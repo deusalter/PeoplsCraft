@@ -4335,6 +4335,14 @@ chips. With D56 (k)'s line in `client/entities.ts` taken out, this check fails. 
 word is gone. One thing was wrong there: his name tag said `Wren · loading` over the body while the list said
 `arriving`, two words for one state. The list's word map is now `STATE_WORD` in `client/social.ts`, which `ui/roster.ts` and
 `tagText` in `ui/hud.ts` both read; `social.test` wants `Bram · arriving` (it failed before) and the run checks the tag.
+(e) Scenarios `abuse` and `basic`, six runs each with the 1-minute load average under 4 (MEASUREMENTS.md, Stage 6).
+`abuse` passed 6 of 6 (step p99 2.26 to 3.11 ms). `basic` failed 1 of 6, and the failure was in the scenario, not
+in timing: "Bram: could not place oak_planks" at the block he sets down before the restart (D41 (c)), on seed 228596104
+every time. That cell, `(x + 2, g + 1, z + 1)` from the site, was added with the restart and never put in `PLACED`, the
+cells `findSite` wants empty or replaceable, and on that seed a berry bush grows there, which a placement may not
+replace. `PLACED` now holds it; the seed then finds another site and passes. `Bot.place` also names what the cell holds
+when it cannot place. Neither scenario failed for its timing at this load, so the stage 4 failures above a load of 8
+(the step p99 of `abuse`, D44; a wait of `basic`) stay what D44 found: a machine with no core to spare.
 
 ---
 

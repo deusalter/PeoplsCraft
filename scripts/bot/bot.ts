@@ -245,7 +245,7 @@ export class Bot {
   }
   /** Put the item `itemKey` (a block, in the hotbar) into the cell, against a face of a block beside it. */
   place(x: number, y: number, z: number, itemKey: string): Promise<void> {
-    if (!this.placeNow(x, y, z, itemKey)) return Promise.reject(new Error(`${this.name}: could not place ${itemKey} at ${x} ${y} ${z}`));
+    if (!this.placeNow(x, y, z, itemKey)) return Promise.reject(new Error(`${this.name}: could not place ${itemKey} at ${x} ${y} ${z} (the cell holds ${BLOCKS[this.vox.getBlock(x, y, z)]?.key})`));
     return this.settle();
   }
   /** Right-click the block at the cell (a chest, a door, a station). Resolves once the host has answered. */

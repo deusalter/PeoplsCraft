@@ -6,8 +6,9 @@ import { Bot } from '../bot/bot';
 import type { Ctx } from '../bot/runner';
 
 const BUILD = 'oak_planks';
-/** The cells at g + 1, from the site (x, z), that the scenario places into: the pillar, Ada's block, Bram's, the chest. */
-const PLACED: [number, number][] = [[0, 0], [-1, 0], [3, -2], [0, 2]];
+/** The cells at g + 1, from the site (x, z), that the scenario places into: the pillar, Ada's block, Bram's, the chest,
+ *  and Bram's block before the restart. */
+const PLACED: [number, number][] = [[0, 0], [-1, 0], [3, -2], [0, 2], [2, 1]];
 
 /** A flat patch the bot can walk to: ground at one height under every cell the scenario uses (x - 1 to x + 3, z - 2
  *  to z + 2), soft enough to dig by hand and dropping something when it is (sandstone wants a pick), open sky over (x, z) for the pillar, and nothing but air or a replaceable
