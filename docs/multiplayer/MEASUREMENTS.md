@@ -540,3 +540,40 @@ same commit as this section: a player who has just come in is not a change.
 - `npm test`, `npm run check` and `npm run build` pass. The build has the worker as its own file
   (`dist/assets/sim-worker-*.js`, which starts its generating worker from `worker-*.js`); `vite preview` of it
   opens a world from the title menu on the worker transport.
+
+## Stage 6
+
+### The soak's tools, tried for 2 minutes (not the 30-minute run)
+
+Command: `npm run scenario -- soak --minutes 2 --bots 8` (random seed), on the tree of commit `91d5c75` (the code of that
+commit, run before it was committed; nothing in `src/`, `server/` or `scripts/` changed between the run and the commit).
+1-minute load average 1.99 to 3.93 during the run (sampled every 15 s), 2.16 at its start and 3.70 at its end. No sleep or
+wake of the machine during it. Output: `out/soak.csv`, 12 rows of 107 columns, one every 10 s.
+
+These are a check that the tools work, not the soak of section 11: 2 minutes is too short to judge memory or the rare step.
+
+| Criterion (Stage 6 soak row) | 2 min, 8 bots | Verdict |
+| --- | --- | --- |
+| step p99 <= 10 ms | 2.78 ms over 7,200 steps; worst 10 s row 3.63 ms | PASS |
+| step max <= 25 ms | 12.26 ms | PASS |
+| no dropped backlog | 0 skips | PASS |
+| RSS < 600 MB and flat | peak 221.4 MB (first row, after the field's fills); 179.4 to 172.9 MB over the second minute | PASS |
+| zero `tp` corrections | 0 on every bot | PASS |
+| zero `rej` | 0 on every bot | PASS |
+| equal world hashes | 375 of 375 chunks | PASS |
+
+Per phase over the last minute, p99 / max in ms: inbox 0.48 / 0.65, chunks 0.48 / 0.69, players 0.13 / 0.37, creatures
+1.17 / 7.68, projectiles 0.11 / 0.13, drops 0.65 / 2.85, world 0.27 / 2.12, snapshots 0.54 / 0.93, fxstate 0.42 / 1.02.
+Per 10 s row: creatures p99 0.98 to 1.70 ms (max up to 10.19 ms), projectiles p99 0.10 to 0.47 ms; 104 to 109 active
+creatures, 0 to 4 live projectiles, 50 to 67 drops. Step p50 1.22 to 1.39 ms. Refused `atk`, `fire`, `edit`: 0. Deaths 0,
+reconnects 0, about 675 chunk records held per bot (25 x 25 subscribed and the ring kept beyond).
+
+Bytes the bots received over the whole run (the bots' own counters, setup included; per bot): snapshot about 3.49 MB
+(about 25 kB/s), fx 138 to 152 kB, st 24 to 47 kB, b 390 kB (almost all of it the field's four fills), ce 11.6 to 13.0 kB,
+other 36 to 38 kB. The server's own counts per connection per 10 s are the `<name>_<stream>` columns of the csv.
+
+Actions done in the 2 minutes, all bots together: 41 walks, 12 mine-and-fill, 14 builds, 10 pillars, 29 fights; given
+up where the bot stood: 3 pillars, 1 build, 1 mine.
+
+A first trial, `npm run scenario -- soak --minutes 1 --bots 3 --csv .claude/mp-work/pad/s6/try1.csv` on the same tree at
+a load of 2.2 to 2.7, passed every line as well (step p99 3.79 ms, max 15.43 ms, 124 of 124 chunks equal).
