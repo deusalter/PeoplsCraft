@@ -335,3 +335,19 @@ test('a participant who says bye is one no longer; one whose link is closed by t
   assert.deepEqual(c.closed, ['idle']);
   assert.ok(c.p.parked && parts.has(c.p.id), 'a lost link does not');
 });
+
+test('a chat line is told on one line: control characters and line breaks become spaces, a stack of marks is cut, a line left empty is not told', async () => {
+  const r = await rig(), all: Client[] = [];
+  const a = await join(r, all, 'Ada'), c = await join(r, all, 'Cyd');
+  const heard: string[] = [];
+  a.s.on('chat', (m) => { if (m.slot === c.p.slot) heard.push(m.text); });
+  const say = async (text: string): Promise<void> => { c.s.send({ t: 'chat', text }); await run(r, 2, all, all); };
+  await say('hi\nAda: meet me at the portal');
+  await say('\n'.repeat(199) + 'x');
+  await say('a' + '̶̍'.repeat(99) + 'b');
+  await say('क़्षि été');
+  await say('\r\n\t ');
+  await run(r, 300, all, all);
+  await say('one\u0007two\u0085three');
+  assert.deepEqual(heard, ['hi Ada: meet me at the portal', 'x', 'a̶̶̍̍b', 'क़्षि été', 'one two three']);
+});

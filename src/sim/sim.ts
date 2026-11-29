@@ -2,7 +2,7 @@
 import { DAY_LENGTH, SEA } from '../core/constants';
 import type { Item } from '../data/items';
 import { type C2S, FORGE_EVERY, type PlayerInfo, RTT_MAX_MS, type S2COf, SLOT_MAX, STATS_PER_SEC, TIME_EVERY, WHERE_EVERY } from '../net/protocol';
-import { endDig, endWindow, onAtk, onDig, onEdit, onFire, onItem, onOp, onTalk, onUse, revalidate, stOf, tickCredits } from './actions';
+import { chatLine, endDig, endWindow, onAtk, onDig, onEdit, onFire, onItem, onOp, onTalk, onUse, revalidate, stOf, tickCredits } from './actions';
 import { PlayerBody } from './body';
 import { cheat } from './cheats';
 import type { ChunkSource } from './chunksource';
@@ -212,7 +212,7 @@ export class Sim {
       case 'fire': onFire(this, p, m); break;
       case 'op': onOp(this, p, m); break;
       case 'respawn': respawn(this, p); break;
-      case 'chat': this.sink.broadcast({ t: 'chat', slot: p.slot, name: p.name, text: m.text }); break;
+      case 'chat': { const text = chatLine(m.text); if (text) this.sink.broadcast({ t: 'chat', slot: p.slot, name: p.name, text }); break; }
       case 'cmd': {
         const text = p.local || this.opt.cheats ? cheat(this, p, m.text.replace(/^\//, '')) : 'Commands are off on this server.';
         p.statsDirty = true;

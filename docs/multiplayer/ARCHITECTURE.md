@@ -1198,7 +1198,7 @@ Client to host
 | `fire` | `seq`, `o: [x, y, z]`, `d: [dx, dy, dz]` | ranged, magic or summon weapon used | `actions.fire` (7.3) |
 | `op` | `seq`, `o`, op fields (section 5) | any inventory or container manipulation | `applyOp` on the authoritative state |
 | `respawn` | none | "Rise again" on the death screen | `player.respawn` if dead |
-| `chat` | `text` (1..200 chars) | chat line not starting with `/` | broadcast `chat` |
+| `chat` | `text` (1..200 chars) | chat line not starting with `/` | broadcast `chat` with `actions.chatLine(text)`, nothing when that is empty (D56 (l)) |
 | `cmd` | `id`, `text` | chat line starting with `/`, or `T.cmd` | if allowed (7.10) `cheats.cheat`; reply `cmdr` |
 | `ping` | `x`, `y`, `z` | ping key (default `V`) on the targeted block or 32 blocks along the view | fx `pg` to the realm |
 | `rtt` | `c` (client ms), `last` (previous measured round trip, ms) | every 2 s | `p.rtt = min(last, 400) / 1000`; echo `rtt` |
@@ -4175,7 +4175,7 @@ when the spiral began 97 to 99 blocks from him. A spiral's shots fly 9 blocks a 
 it was fired or more, so a spiral begun under 99 blocks off reaches his `PROJ_R` too soon. He now waits for a spiral
 begun more than `PROJ_R` + 4 off, standing `PROJ_R` + 12 from where the boss was: 16 to 80 late in 6 runs.
 
-D56. Stage 5, repairs of the co-op rules after an independent reading (2.4, 4.5, 4.6, 7.4, 7.5, 7.9, 7.10, 9).
+D56. Stage 5, repairs of the co-op rules after an independent reading (2.4, 4.3, 4.5, 4.6, 7.4, 7.5, 7.9, 7.10, 9).
 (a) The overworld's event was touched by boss fights in other realms. A boss's adds are marked `event`, as an event's
 creatures are, and every kill in any realm went to `events.onKill`, so sporelings Cyd killed in the Hollow broke Ada's
 raid in the overworld and paid it. Summoning a boss anywhere ended the overworld's event, and `onBossGone` removed adds
@@ -4243,6 +4243,15 @@ kept the entry, and once back saw chips and heard a dig sound off that block eve
 every snapshot she had of him showed `PF_DIG` clear. A tick's fx are sent before its snapshot (4.1), so a snapshot
 showing a player without `PF_DIG` now drops his `Net.digs` entry, and `placePlayer` draws a dig only while the sample it
 shows has `PF_DIG`. `snap.test` covers a stop told to nobody.
+(l) A chat line was checked only for its length and told to everyone as sent, and a log row has `white-space: pre-wrap`
+and no clip, so a raw client drew what it liked over every screen: 199 line breaks and an `x` made a row about 3,400 px
+tall covering the view for its 12 s, five times every 5 s within `CHAT_PER_5S`; `hi\nAda: meet me at the portal` put an
+unprefixed second line, read as Ada's, inside Cyd's row; and `a` with 199 stacked marks drew a smear hundreds of pixels
+high over the other rows and the HUD. The host now tells `actions.chatLine(text)`: every run of control characters (C0,
+DEL, C1) and line or paragraph separators becomes one space, a base character keeps at most 4 marks (enough for any
+script's vowel signs and accents), the ends are trimmed, and a line with nothing left is not told. The log row also
+clips what overflows it. Notes and command replies, which the host writes itself, are untouched. `coop-cross.test`
+covers line breaks, controls, a stack of marks, Devanagari and a line of nothing but breaks.
 
 ---
 

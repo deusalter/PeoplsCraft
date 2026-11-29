@@ -478,6 +478,13 @@ export function onUse(sim: Sim, p: SimPlayer, m: C2SOf<'use'>): boolean {
   if (cur !== m.id || !use || !inReach(p, x, y, z, 1.5) || !useBlock(sim, p, { x, y, z, nx: 0, ny: 0, nz: 0, id: cur }, use)) return refuse(truth(realm, cells));
   return true;
 }
+/** More than 4 marks on one base character of a chat line; 4 hold any script's vowel signs and accents. */
+const CHAT_STACK = /(\p{M}{4})\p{M}+/gu;
+/** `chat`: the line as everyone is told it, on one line and no taller than text, or null when nothing is left to say. */
+export function chatLine(text: string): string | null {
+  const t = text.replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, ' ').replace(CHAT_STACK, '$1').trim();
+  return t ? t : null;
+}
 /** `talk`: open the shop of a townsperson within reach of the eye. */
 export function onTalk(sim: Sim, p: SimPlayer, m: C2SOf<'talk'>): boolean {
   if (!live(p)) return false;

@@ -90,7 +90,7 @@ export class ChatView {
     const lines = this.social.lines, from = Math.max(0, lines.length - SHOWN);
     while (this.rows.length < SHOWN) {
       const e = el('div', '', this.log);
-      e.style.cssText = 'padding:1px 7px;background:rgba(13,15,20,.55);color:#e9e4d6;text-shadow:1px 1px 0 #000;overflow-wrap:anywhere;white-space:pre-wrap;align-self:flex-start;max-width:100%';
+      e.style.cssText = 'padding:1px 7px;background:rgba(13,15,20,.55);color:#e9e4d6;text-shadow:1px 1px 0 #000;overflow-wrap:anywhere;white-space:pre-wrap;overflow:hidden;align-self:flex-start;max-width:100%';
       this.rows.push({ el: e, n: -1 });
     }
     const keep = new Map<number, number>();
