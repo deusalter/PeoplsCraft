@@ -4232,6 +4232,11 @@ record held `arriving -1` and the spot, and after the reload the player stood wh
 `portalReturn[dim]` still pointing at it. `PlayerRecord` gains `retCheck?: true`, written only while the check is still
 owed and read back by `join`; a record without it is one with no check owed, so every record saved before reads as it did.
 `coop-world.test` saves and reloads a player sent to a spot with no sheet beside it.
+(j) A way home to a bed in a loaded area skipped the position check of 4.5. `goHome` stood the body on `standSpot` and sent
+`tp {load: false}`, so it never went through `arrive`, and a bed with no room on any of its 8 neighbours put a 1.8-block
+body at the bed cell's y + 0.6, into a ceiling two blocks up, freed only by the embedded rule 3 s later. `goHome` now runs
+`checkPosition` before that `tp`, which then carries the free spot. `coop-world.test` covers a respawn and a recall to a
+bed walled in on all sides.
 
 ---
 

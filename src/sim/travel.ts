@@ -30,7 +30,7 @@ export function goHome(sim: Sim, p: SimPlayer): void {
   if (p.dim !== 0) { travel(sim, p, 0, true); return; }
   if (s && realm.ready(s[0], s[2]) && BLOCKS[realm.getBlock(s[0], s[1], s[2])].use !== 'bed') { p.bed = null; p.arriveMsg = 'Your bedroll is gone. Returned to the world spawn.'; }
   else if (s) {
-    if (realm.store.areaReady(s[0], s[2], 1)) { const q = standSpot(realm, s[0], s[1], s[2]); b.teleport(q[0], q[1], q[2]); sendTp(sim, p, false); return; }
+    if (realm.store.areaReady(s[0], s[2], 1)) { const q = standSpot(realm, s[0], s[1], s[2]); b.teleport(q[0], q[1], q[2]); checkPosition(sim, p); sendTp(sim, p, false); return; }
     // the bed is out of the loaded area and cannot be checked (or stood beside) yet: go there, load, and let the arrival decide
     b.teleport(s[0] + 0.5, s[1] + 0.6, s[2] + 0.5); p.pendingBed = true; sendTp(sim, p, true, 'Returning');
     return;

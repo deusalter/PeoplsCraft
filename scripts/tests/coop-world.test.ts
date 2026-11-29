@@ -847,3 +847,24 @@ test('a crossing to a return spot cut short by a save and reload still checks th
   assert.equal(Math.floor(back.p.body.y), GROUND, 'a plain footing at that column');
   await r2.host.stop();
 });
+
+test('home to a bed in a loaded area with no room beside it puts the body where it has room', async () => {
+  const r = await rig(), sim = r.host.sim, all: Client[] = [], w = sim.realms[0];
+  const a = await join(r, all, 'Ada');
+  quiet(r);
+  const x = Math.floor(a.p.body.x) + 6, z = Math.floor(a.p.body.z);
+  for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) for (let y = GROUND; y <= GROUND + 2; y++) w.setBlock(x + dx, y, z + dz, B.stone);
+  w.setBlock(x, GROUND, z, B.bedroll); w.setBlock(x, GROUND + 1, z, 0);
+  a.p.bed = [x, GROUND, z];
+  for (const how of ['respawn', 'recall'] as const) {
+    if (how === 'respawn') { for (let i = 0; i < 50 && !a.p.stats.dead; i++) { a.p.stats.hurtT = 0; hurtPlayer(sim, a.p, 999, a.p.body.x + 1, a.p.body.z, 'test'); } assert.ok(a.p.stats.dead); a.s.send({ t: 'respawn' }); }
+    else { a.p.recallT = 0; assert.ok(recall(sim, a.p)); }
+    await run(r, 2, all);
+    const b = a.p.body;
+    assert.ok(Math.abs(b.x - x - 0.5) < 6 && Math.abs(b.z - z - 0.5) < 6, how + ': near the bed');
+    assert.ok(bodyFree(w, b.x, b.y, b.z, b.hw, b.h), how + ': the body has room where it stands');
+    const tp = a.of('tp').at(-1)!;
+    assert.deepEqual([tp.x, tp.y, tp.z], [b.x, b.y, b.z], how + ': the tp carries that position');
+    a.p.body.teleport(x + 10.5, GROUND, z + 0.5);
+  }
+});
