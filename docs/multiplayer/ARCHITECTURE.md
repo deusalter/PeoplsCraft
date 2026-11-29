@@ -4258,6 +4258,14 @@ host in one step for about 2.5e14 cells: no snapshot or answer went out again an
 than `FILL_MAX` = 32,768 cells (Minecraft's own limit for its fill) is now refused whole, with its usage and the limit as
 the answer. The largest box any scenario fills, the cleared corridor of `walledWithCorridor`, is 18,088. `coop-world.test`
 covers a box over the limit, the box of the report, and one of exactly 32,768.
+(n) A departure from 6.4. The snapshot left out every loading player, so bit 11 of a player's flags was never sent and
+the player list's "arriving" never showed: while Bram rose again at a bed out of the loaded area, or came back through a
+gate, Ada's list gave his realm and no state, and his body went from her view after two snapshots and came back when
+his load ended. A loading player now stays in the snapshot, flagged loading, unless his footing is still to be found
+(`arriving >= 0`): that body stands at a placeholder in the air (the world spawn at `SEA + 60`, a new realm at y 120) and
+is still left out. A resume, a bed far away and a gate's spot (`retCheck`) are real places. Placement and gate checks
+already test the bodies of loading players (9), so a body others see is one the host also counts. `snap.test` covers a
+player loading at a bed and one sent to the world spawn.
 
 ---
 

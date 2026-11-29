@@ -55,11 +55,12 @@ export class Interest {
     return out;
   }
 
-  /** The other players of the next snapshot: same realm, online, not loading, within PLAYER_R. */
+  /** The other players of the next snapshot: same realm, online, within PLAYER_R, and not still to find their footing.
+   *  One loading on a spot that is a real place (a bed, a resume, a gate's spot) stays, flagged loading (D56 (n)). */
   takePlayers(realm: Realm, p: SimPlayer, out: SimPlayer[]): SimPlayer[] {
     const b = p.body;
     out.length = 0;
-    for (const q of realm.players) if (q !== p && q.online && !q.loading && within(q.body.x, q.body.z, b.x, b.z, PLAYER_R)) out.push(q);
+    for (const q of realm.players) if (q !== p && q.online && !(q.loading && q.arriving >= 0) && within(q.body.x, q.body.z, b.x, b.z, PLAYER_R)) out.push(q);
     return out;
   }
 

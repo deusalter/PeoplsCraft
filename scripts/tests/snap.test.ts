@@ -11,11 +11,12 @@ import * as THREE from 'three';
 import { EntityStore, type EntityHost } from '../../src/client/entities';
 import { ENTITY_FX, FxPlay, type FxHost } from '../../src/client/fxplay';
 import { Session } from '../../src/client/session';
+import { stateOf } from '../../src/client/social';
 import { B } from '../../src/data/blocks';
 import { MOB_LIST, PROJECTILES } from '../../src/data/mobs';
 import { snapOrigin } from '../../src/net/codec';
 import { SnapService } from '../../src/net/hostsnap';
-import { BOSS_KINDS, EXTRAPOLATE, GHOST_SECONDS, INTERP_LOCAL, INTERP_MAX, INTERP_MIN, MF_GROUND, MF_TP, PF_AWAY, PF_DIG, PF_HURT, PF_SWING_MASK,
+import { BOSS_KINDS, EXTRAPOLATE, GHOST_SECONDS, INTERP_LOCAL, INTERP_MAX, INTERP_MIN, MF_GROUND, MF_TP, PF_AWAY, PF_DIG, PF_HURT, PF_LOADING, PF_SWING_MASK,
   PF_SWING_SHIFT, PF_TP, type S2C, SELF_LOADING, SNAP_EVERY, SWEEP_EVERY } from '../../src/net/protocol';
 import { decodeSnapshot, encodeSnapshot, type SnapMob } from '../../src/net/snapshot';
 import type { Conn, Transport } from '../../src/net/transport';
@@ -168,7 +169,7 @@ test('a host snapshot of a sim with creatures, shots and drops decodes on the cl
 test('the snapshot\'s player records: flags others see, who is left out, and the header', () => {
   const h = host(), A = h.add('a', 0.5, 0.5), Bl = h.add('b', 4.5, 0.5), C = h.add('c', 8.5, 0.5), D = h.add('d', 12.5, 0.5), sim = h.sim;
   const b = Bl.p;
-  C.p.loading = true;
+  C.p.loading = true; C.p.arriving = 0;
   D.p.online = false;
   A.p.moveSeq = 4321; A.p.loading = true;
   h.until(SNAP_EVERY, A);
@@ -176,7 +177,7 @@ test('the snapshot\'s player records: flags others see, who is left out, and the
   h.flush();
   const s = decodeSnapshot(A.cl.bins.at(-1)!)!;
   assert.equal(s.ackMove, 4321); assert.equal(s.flags & SELF_LOADING, SELF_LOADING);
-  assert.deepEqual(s.players.map((q) => q.slot), [b.slot], 'a loading player and a lingering one are not shown');
+  assert.deepEqual(s.players.map((q) => q.slot), [b.slot], 'a player still to find his footing and a lingering one are not shown');
   const f = s.players[0].flags;
   assert.equal(f & PF_AWAY, PF_AWAY, 'a stalled player is shown away');
   assert.equal((f & PF_SWING_MASK) >> PF_SWING_SHIFT, 6 & 3);
@@ -580,4 +581,27 @@ test('another player\'s dig is drawn only while the snapshot says he digs: a sto
   for (let i = 0; i < 8; i++) snap();
   assert.equal(view().dgy, -1, 'no dig drawn once he has stopped');
   assert.equal(A.cl.spawns.length, 0, 'and no chips');
+});
+
+test('a player loading where he stands is shown with the loading flag, so the list says arriving; one whose footing is not found yet is left out', () => {
+  const h = host(), A = h.add('a', 0.5, 0.5), Bl = h.add('b', 4.5, 0.5), C = h.add('c', 8.5, 0.5), sim = h.sim;
+  const snap = (): void => { sim.tick += SNAP_EVERY; h.flush(); for (let i = 0; i < SNAP_EVERY; i++) A.cl.ents.netTick(STEP); };
+  const view = (slot: number) => A.cl.ents.players.find((v) => v.active && v.slot === slot);
+  h.until(SNAP_EVERY, A);
+  snap(); snap();
+  assert.ok(view(Bl.p.slot) && view(C.p.slot));
+  // Bram rises again at a bed out of the loaded area: loading, at the bed; Cyd is sent to the world spawn, footing still to find
+  Bl.p.loading = true; Bl.p.pendingBed = true;
+  C.p.loading = true; C.p.arriving = 0; C.p.body.teleport(8.5, GROUND + 60, 0.5);
+  for (let i = 0; i < 6; i++) snap();
+  const s = decodeSnapshot(A.cl.bins.at(-1)!)!;
+  assert.deepEqual(s.players.map((q) => q.slot), [Bl.p.slot]);
+  assert.equal(s.players[0].flags & PF_LOADING, PF_LOADING);
+  const v = view(Bl.p.slot);
+  assert.ok(v, 'his body stays through the load');
+  assert.equal(stateOf(v.flags), 'loading', 'and the list reads arriving');
+  assert.equal(view(C.p.slot), undefined, 'a body in the air above the spawn is not drawn');
+  Bl.p.loading = false; Bl.p.pendingBed = false;
+  for (let i = 0; i < 6; i++) snap();
+  assert.equal(stateOf(view(Bl.p.slot)!.flags), '');
 });
