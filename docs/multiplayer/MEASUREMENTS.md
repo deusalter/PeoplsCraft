@@ -618,3 +618,45 @@ no crack and no chips within 0.5 s of the host clearing the dig untold; the list
 the body stays drawn. The same run with D56 (k)'s line taken out of `client/entities.ts` failed the dig check (the entry
 stayed), at a load of 3.62.
 
+### The first 30-minute soak (failed, D59)
+
+`.claude/mp-work/pad/s6/run-soak.sh soak1 soak --minutes 30 --bots 8 --csv out/soak.csv`: `npm start -- --harness
+--cheats` on a free port and `npm run scenario -- soak ... --server <it>`, tree of commit `510a4ea`, 23:54 to 00:24,
+1-minute load 2.06 to 5.59, no sleep or wake of the machine during it.
+
+| Criterion (Stage 6 soak row) | 30 min, 8 bots | Verdict |
+| --- | --- | --- |
+| step p99 <= 10 ms | 3.15 ms over 107,989 steps; worst 10 s row 23.82 ms | PASS |
+| step max <= 25 ms | 96.80 ms | FAIL |
+| no dropped backlog | 5 skips, 97 ms given up | FAIL |
+| RSS < 600 MB and flat | peak 181.2 MB; -24.0 % over the last 10 min, -17.8 % over the last 20 | PASS |
+| zero `tp` corrections | 0 on every bot | PASS |
+| zero `rej` | Cyd 11, Gro 12, all without cells, from bots that had starved (D59 (a)) | FAIL |
+| equal world hashes | 530 of 530 chunks | PASS |
+
+A second soak with D59 (a) and (b) started at 00:26 and ran into the machine's clamshell sleep at 00:31; it is discarded.
+
+### Not proven
+
+Each line below is a row or check of Stage 6 that has no passing measurement on the current tree. None is claimed.
+
+1. The soak row: 8 bots, 30 minutes, every criterion. The one 30-minute run failed (above); the fix of its `rej` and the
+   counters that should explain its spikes (D59) have not had a 30-minute run.
+2. Risk R9: the soak variant with one bot placing 200,000 blocks (scenario `bigbuild`; a trial of 3,000 blocks only).
+3. The lag row: scenario `boss` through `lagproxy` at 150 ms +- 40 ms with stalls, its corrections, `rej`, `sim.refused` and
+   hashes.
+4. The restart row: `SIGTERM`, and `kill -9` 0.2 s and 5 s after the summon, in the middle of `boss`; reconnection, one
+   offering per summon, item totals.
+5. Plain http from a non-localhost address: smoke `golden --server` over the LAN address in headless Chrome. Firefox is not
+   installed on this machine and is not tested at all. The `git grep` for `crypto.subtle`, `randomUUID`,
+   `navigator.clipboard` and `serviceWorker` in `src` is empty, which is the part that is proven.
+6. Smoke `legacy` and the three forms of smoke `golden` (`''`, `?clone`, `?worker`) on the final build.
+7. 60 fps: the performance sum against the stage 0 control (`4ff2b0d`) at view 12, solo and with 7 bots nearby.
+8. `dist/server/main.js` copied alone to an empty folder, started, and taking a bot.
+9. The fifteen stage 5 scenarios and `basic` and `abuse`, twice each, on the Stage 6 tree (only `abuse` and `basic` have
+   runs, six each, at `aa61aff` and `b99f9d9`).
+10. `npm test` green on this tree: `server.test`'s tests that wait on the wall clock time out whenever a run crosses one
+    of the machine's sleeps (6, the keepalive, at 1,078 s against 60; 10, the pause menu, at 956 s against 180; in an
+    earlier run 11, hello after a restart, and then 12 on the socket 11 left), and every run since the lid was shut has
+    crossed one. Every other test passed, and `npm run check` passed.
+

@@ -5,6 +5,7 @@
 // world is saved, the storage is closed, then the process exits.
 import { mkdirSync } from 'node:fs';
 import { basename } from 'node:path';
+import { PerformanceObserver } from 'node:perf_hooks';
 import { fileURLToPath } from 'node:url';
 import { strSeed } from '../src/core/noise';
 import { SimHost } from '../src/net/host';
@@ -76,6 +77,13 @@ function backends(f: ServerFlags, env: HostEnv, seed: () => number): { storage: 
   return { storage, source };
 }
 
+/** Garbage-collection pauses of the main thread, watched only under `--harness`: count and ms so far, and the longest
+ *  since the last `/stats?since=` reading. */
+const gc = { n: 0, ms: 0, max: 0 };
+function watchGc(): void {
+  new PerformanceObserver((l) => { for (const e of l.getEntries()) { gc.n++; gc.ms += e.duration; if (e.duration > gc.max) gc.max = e.duration; } }).observe({ entryTypes: ['gc'] });
+}
+
 /** The harness's questions (10.2), answered only under `--harness`: what the host holds, and how long its steps took. */
 function harness(h: SimHost, path: string, q: URLSearchParams): unknown {
   if (path === '/hash') {
@@ -125,7 +133,9 @@ function harness(h: SimHost, path: string, q: URLSearchParams): unknown {
     const raw = q.get('raw') === '1' ? a.map((v) => Math.round(v * 1000) / 1000) : undefined;
     a.sort((x, y) => x - y);
     const at = (f: number): number => (a.length ? a[Math.min(a.length - 1, Math.floor(f * a.length))] : 0);
-    const players = [...h.sim.players.values()], m = h.measured(last), mem = process.memoryUsage();
+    const players = [...h.sim.players.values()], m = h.measured(last), mem = process.memoryUsage(), use = process.resourceUsage();
+    const gcMax = gc.max;
+    if (q.has('since')) gc.max = 0;
     let mobs = 0, projectiles = 0, drops = 0;
     for (const r of h.sim.realms) {
       for (const x of r.mobs.list) if (x.active) mobs++;
@@ -134,7 +144,8 @@ function harness(h: SimHost, path: string, q: URLSearchParams): unknown {
     return {
       steps, n: a.length, p50: at(0.5), p99: at(0.99), max: a.length ? a[a.length - 1] : 0, stepErrors: h.stats.stepErrors,
       simPlayers: players.length, online: h.sim.online(), names: players.map((p) => p.name), refused: h.sim.refused,
-      skips: h.stats.skips, skippedMs: h.stats.skippedMs, saves: h.stats.saves, saveMs: h.stats.saveMs, saveSyncMs: h.stats.saveSyncMs, rss: mem.rss, heap: mem.heapUsed, mobs, projectiles, drops,
+      skips: h.stats.skips, skippedMs: h.stats.skippedMs, saves: h.stats.saves, saveMs: h.stats.saveMs, saveSyncMs: h.stats.saveSyncMs, rss: mem.rss, heap: mem.heapUsed,
+      gcN: gc.n, gcMs: gc.ms, gcMaxMs: gcMax, faults: use.majorPageFault, preempted: use.involuntaryContextSwitches, mobs, projectiles, drops,
       phases: m.phases, conns: m.conns, ...(raw ? { raw } : {}),
     };
   }
@@ -176,6 +187,7 @@ async function main(): Promise<number> {
     return msg ? 2 : 0;
   }
   mkdirSync(f.data, { recursive: true });
+  if (f.harness) watchGc();
   const seedText = f.seed ?? String(Math.floor(Math.random() * 1e9));
   const seed = /^-?\d+$/.test(seedText) ? Number(seedText) | 0 : strSeed(seedText);
   let host: SimHost | null = null;

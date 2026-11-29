@@ -4344,6 +4344,25 @@ replace. `PLACED` now holds it; the seed then finds another site and passes, and
 of 2.65 to 3.36. `Bot.place` also names what the cell holds when it cannot place. Neither scenario failed for its timing at this load, so the stage 4 failures above a load of 8
 (the step p99 of `abuse`, D44; a wait of `basic`) stay what D44 found: a machine with no core to spare.
 
+D59. Stage 6, the first 30-minute soak and what it changed in the soak (6.6, 10.2, 11, R9).
+(a) The first 30-minute soak, 8 bots against `npm start` on commit `510a4ea` (MEASUREMENTS.md, Stage 6), failed three
+lines: step max 96.80 ms against 25, 5 skips (97 ms of backlog given up), and 11 `rej` on Cyd and 12 on Gro. The `rej`
+came from the bots, not the host: god mode (D57 (f)) stops harm but not hunger, so about 1,400 s in every bot had starved,
+died, and went on sending edits as a dead player, which the host refuses with no cells. A bot now types `heal` when its
+hunger is under 8, as a player would eat; the soak still measures the host, and a refused edit of a living bot is still a
+failure.
+(b) The spikes behind the max and the skips fell in every phase at once and with drops of the server's RSS, which points at
+the machine (memory pressure; 4.3 GB of swap in use) or the collector rather than at one phase's code. To tell the two
+apart, `/stats` under `--harness` now also gives `gcN` and `gcMs` (the main thread's collection pauses so far, from a
+`PerformanceObserver` started only under `--harness`), `gcMaxMs` (the longest since the last `since=` reading), `faults`
+(major page faults) and `preempted` (involuntary context switches), and the soak's csv has `gc_n`, `gc_ms`, `gc_max_ms`,
+`faults` and `preempted` per 10 s row. A server without `--harness` observes nothing.
+(c) Not yet measured: the soak of (a) again with (a) and (b), and the other Stage 6 rows (lag, restart, plain http from the
+LAN address, smoke `legacy` and `golden` in the final build, the 60 fps sum against the stage 0 control) and R9. A second
+soak started on this tree ran into the machine's clamshell sleep at 00:31 (load average over 30 afterwards) and was
+discarded, as was every timed run since: with its lid shut the machine sleeps about 16 minutes in each 17, and a
+`caffeinate -s` assertion does not keep it awake. MEASUREMENTS.md, Stage 6, "Not proven", lists each open line.
+
 ---
 
 ## 14. Review log

@@ -78,11 +78,12 @@ export default async function soak(ctx: Ctx): Promise<void> {
 
   mkdirSync(dirname(csv), { recursive: true });
   const header = ['t_s', 'steps', 'step_p50', 'step_p99', 'step_max', ...PHASES.flatMap((k) => [`${k}_p50`, `${k}_p99`, `${k}_max`]),
-    'rss_mb', 'heap_mb', 'skips', 'skipped_ms', 'saves', 'save_ms', 'save_sync_max_ms', 'mobs', 'projectiles', 'drops', 'refused_atk', 'refused_fire', 'refused_edit', 'online',
+    'rss_mb', 'heap_mb', 'skips', 'skipped_ms', 'saves', 'save_ms', 'save_sync_max_ms', 'gc_n', 'gc_ms', 'gc_max_ms', 'faults', 'preempted', 'mobs', 'projectiles', 'drops', 'refused_atk', 'refused_fire', 'refused_edit', 'online',
     ...bots.flatMap((q) => [...STREAMS.map((s) => `${q.name}_${s}`), `${q.name}_tp`, `${q.name}_rej`])];
   writeFileSync(csv, header.join(',') + '\n');
   const first = await ctx.stats();
   let steps = first.steps, skips0 = first.skips, skipped0 = first.skippedMs, skipsPrev = first.skips, skippedPrev = first.skippedMs;
+  let gcPrev = { n: first.gcN, ms: first.gcMs, faults: first.faults, pre: first.preempted };
   const sent = new Map<string, { id: number; b: Record<Stream, number> }>();
   for (const c of first.conns) sent.set(c.name, { id: c.id, b: bytesOf(c) });
   const all: number[] = [], rss: { t: number; v: number }[] = [], p99s: number[] = [];
@@ -101,9 +102,10 @@ export default async function soak(ctx: Ctx): Promise<void> {
     rss.push({ t, v: st.rss });
     const row: (string | number)[] = [t.toFixed(1), fresh, f3(q.p50), f3(q.p99), f3(q.max)];
     for (const k of PHASES) { const p = st.phases[k]; row.push(f3(p.p50), f3(p.p99), f3(p.max)); }
-    row.push(mb(st.rss), mb(st.heap), st.skips - skipsPrev, f3(st.skippedMs - skippedPrev), st.saves, f3(st.saveMs), f3(st.saveSyncMs), st.mobs, st.projectiles, st.drops,
+    row.push(mb(st.rss), mb(st.heap), st.skips - skipsPrev, f3(st.skippedMs - skippedPrev), st.saves, f3(st.saveMs), f3(st.saveSyncMs),
+      st.gcN - gcPrev.n, f3(st.gcMs - gcPrev.ms), f3(st.gcMaxMs), st.faults - gcPrev.faults, st.preempted - gcPrev.pre, st.mobs, st.projectiles, st.drops,
       st.refused.atk, st.refused.fire, st.refused.edit, st.online);
-    skipsPrev = st.skips; skippedPrev = st.skippedMs;
+    skipsPrev = st.skips; skippedPrev = st.skippedMs; gcPrev = { n: st.gcN, ms: st.gcMs, faults: st.faults, pre: st.preempted };
     for (const b of bots) {
       const c = st.conns.find((x) => x.name === b.name), was = sent.get(b.name);
       for (const s of STREAMS) row.push(c ? c[s] - (was && was.id === c.id ? was.b[s] : 0) : 0);
@@ -198,6 +200,8 @@ async function life(q: Bot, home: readonly [number, number], fd: Field, over: ()
       if (process.env.BOT_DEBUG) console.log(`${q.name}: ${what} given up: ${e instanceof Error ? e.message : String(e)}`);
       q.keys.releaseAll();
     }
+    // god mode does not stop starving, and a starved bot dies and goes on acting dead: a player would eat
+    if (q.invc.stats.hunger < 8) await q.cmd('heal').catch(() => '');
     if (q.count(DIRT) < 16) await q.cmd(`give ${DIRT} 32`).catch(() => '');
     if (q.count(BUILD) < 8) await q.cmd(`give ${BUILD} 16`).catch(() => '');
     await sleep(rand(200, 600));

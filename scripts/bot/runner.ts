@@ -45,6 +45,9 @@ export interface Stats {
   saves: number; saveMs: number; saveSyncMs: number;
   /** The server process's resident set and heap in use, bytes. */
   rss: number; heap: number;
+  /** Garbage-collection pauses so far and their ms; the longest since the reading before (with `since`). The process's
+   *  major page faults and involuntary context switches so far. */
+  gcN: number; gcMs: number; gcMaxMs: number; faults: number; preempted: number;
   mobs: number; projectiles: number; drops: number;
   /** Each phase over the same steps as p50 and p99, no further back than the first reading of /stats. */
   phases: Record<Phase, Quantiles>;
