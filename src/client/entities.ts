@@ -7,7 +7,7 @@
 import { DIMS } from '../data/dims';
 import { MOB_LIST, type MobDef, PROJECTILES } from '../data/mobs';
 import { BLOCKS, T_LAYER } from '../data/blocks';
-import { BOSS_KINDS, EXTRAPOLATE, GHOST_SECONDS, INTERP_LOCAL, INTERP_MAX, INTERP_MIN, MF_ATK, MF_FLEE, MF_FRESH, MF_GROUND, MF_HURT, MF_TP, PF_DEAD, PF_GROUND, PF_HURT,
+import { BOSS_KINDS, EXTRAPOLATE, GHOST_SECONDS, INTERP_LOCAL, INTERP_MAX, INTERP_MIN, MF_ATK, MF_FLEE, MF_FRESH, MF_GROUND, MF_HURT, MF_TP, PF_DEAD, PF_DIG, PF_GROUND, PF_HURT,
   PF_SLEEP, PF_SNEAK, PF_SWING_MASK, PF_SWING_SHIFT, PF_TP, PF_WATER, type PlayerInfo, SNAP_EVERY, SNAP_KEEP } from '../net/protocol';
 import { decodeSnapshot, type SnapBoss, type Snapshot } from '../net/snapshot';
 import type { BoxBatch } from '../render/batches';
@@ -255,6 +255,8 @@ export class EntityStore implements Bodies, Ghosts {
       let tr = net.players.get(q.slot);
       if (!tr) { tr = new PlayerTrack(this.freePlayer()); Object.assign(tr.v, new PlayerView()); tr.v.active = true; tr.v.slot = q.slot; net.players.set(q.slot, tr); }
       tr.push(s.tick, q.x, q.y, q.z, q.yaw, q.pitch, q.flags, q.hp, q.dig, null);
+      // a tick's fx come before its snapshot, so an unflagged digger has stopped, though the `dg` off reaches only DIG_R
+      if (!(q.flags & PF_DIG)) net.digs.delete(q.slot);
     }
     for (const q of s.mobs) {
       const def = MOB_LIST[q.def];
@@ -363,7 +365,7 @@ export class EntityStore implements Bodies, Ghosts {
     // the ease never reaches 0 by itself, and the pose holds the head and legs still while any lie is left
     if (!(f & PF_SLEEP) && v.lie < 1e-3) v.lie = 0;
     v.deadT = f & PF_DEAD ? (v.deadT < 0 ? 0 : v.deadT + dt) : -1;
-    const dg = v.deadT < 0 ? this.net!.digs.get(v.slot) : undefined;
+    const dg = v.deadT < 0 && f & PF_DIG ? this.net!.digs.get(v.slot) : undefined;
     if (dg) { v.dgx = dg.x; v.dgy = dg.y; v.dgz = dg.z; } else { v.dgy = -1; v.chipT = 0; }
     // the sample that sets the water bit is where the fall into it ends, so the speed it came in at is the one before
     const fall = Math.max(-o.vy, v.fallV);

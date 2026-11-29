@@ -26,6 +26,7 @@ import { PROJ_KEYS } from '../../src/sim/projectiles';
 import type { RealmStore } from '../../src/sim/realm';
 import { Sim } from '../../src/sim/sim';
 import { travel } from '../../src/sim/travel';
+import { onDig } from '../../src/sim/actions';
 import type { ChunkSource } from '../../src/sim/chunksource';
 import { MemStorage, type WorldRecord } from '../../src/sim/storage';
 import { type BlockEnt, EditMaps } from '../../src/sim/voxels';
@@ -559,4 +560,24 @@ test('a boss\'s rain marks flicker on the client from the tick after they arrive
     assert.equal(at(30, 40), 0, 'its boss removed, its marks go with it');
     assert.equal(at(-50, -60), 1, 'another boss\'s marks stay');
   } finally { Math.random = R; }
+});
+
+test('another player\'s dig is drawn only while the snapshot says he digs: a stop not told to a viewer out of DIG_R does not leave chips', () => {
+  const h = host(), A = h.add('a', 0.5, 0.5), Bl = h.add('b', 4.5, 0.5), sim = h.sim, a = A.p.body;
+  const snap = (): void => { sim.tick += SNAP_EVERY; h.flush(); for (let i = 0; i < SNAP_EVERY; i++) A.cl.ents.netTick(STEP); };
+  const view = () => A.cl.ents.players.find((v) => v.active && v.slot === Bl.p.slot)!;
+  h.until(SNAP_EVERY, A); h.flush();
+  onDig(sim, Bl.p, { t: 'dig', on: true, x: 5, y: GROUND - 1, z: 1 });
+  for (let i = 0; i < 6; i++) snap();
+  assert.equal(view().dgy, GROUND - 1, 'the dig is drawn');
+  assert.ok(A.cl.spawns.length > 0, 'with chips');
+  a.x = 60.5; snap();
+  onDig(sim, Bl.p, { t: 'dig', on: false, x: 5, y: GROUND - 1, z: 1 });
+  assert.ok(!A.cl.fx.slice(-4).some((e) => e[0] === 'dg' && !e[2]));
+  snap(); snap();
+  a.x = 0.5;
+  A.cl.spawns.length = 0;
+  for (let i = 0; i < 8; i++) snap();
+  assert.equal(view().dgy, -1, 'no dig drawn once he has stopped');
+  assert.equal(A.cl.spawns.length, 0, 'and no chips');
 });

@@ -4175,7 +4175,7 @@ when the spiral began 97 to 99 blocks from him. A spiral's shots fly 9 blocks a 
 it was fired or more, so a spiral begun under 99 blocks off reaches his `PROJ_R` too soon. He now waits for a spiral
 begun more than `PROJ_R` + 4 off, standing `PROJ_R` + 12 from where the boss was: 16 to 80 late in 6 runs.
 
-D56. Stage 5, repairs of the co-op rules after an independent reading (4.5, 4.6, 7.4, 7.5, 7.9, 7.10, 9).
+D56. Stage 5, repairs of the co-op rules after an independent reading (2.4, 4.5, 4.6, 7.4, 7.5, 7.9, 7.10, 9).
 (a) The overworld's event was touched by boss fights in other realms. A boss's adds are marked `event`, as an event's
 creatures are, and every kill in any realm went to `events.onKill`, so sporelings Cyd killed in the Hollow broke Ada's
 raid in the overworld and paid it. Summoning a boss anywhere ended the overworld's event, and `onBossGone` removed adds
@@ -4237,6 +4237,12 @@ owed and read back by `join`; a record without it is one with no check owed, so 
 body at the bed cell's y + 0.6, into a ceiling two blocks up, freed only by the embedded rule 3 s later. `goHome` now runs
 `checkPosition` before that `tp`, which then carries the free spot. `coop-world.test` covers a respawn and a recall to a
 bed walled in on all sides.
+(k) Another player's dig was drawn from `Net.digs` alone, which only a `dg` off or a `pl del` cleared, and the off goes
+only to those within `DIG_R` of the block: Ada, who got the `dg` on at 45 blocks and walked to 50 before Bram let go,
+kept the entry, and once back saw chips and heard a dig sound off that block every `CHIP_T` until his next dig, though
+every snapshot she had of him showed `PF_DIG` clear. A tick's fx are sent before its snapshot (4.1), so a snapshot
+showing a player without `PF_DIG` now drops his `Net.digs` entry, and `placePlayer` draws a dig only while the sample it
+shows has `PF_DIG`. `snap.test` covers a stop told to nobody.
 
 ---
 
