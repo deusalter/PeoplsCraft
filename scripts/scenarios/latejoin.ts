@@ -1,6 +1,6 @@
 // Scenario latejoin (9, "Joining late"; 11). Ada and Bram make a world worth joining: a quest three steps on, two flags
 // that unlock tiers, a raid under way at night, and a base of stone laid under the 81 chunks round the world spawn.
-// Three Kantak wait at the spot where every newcomer lands, and the two of them stand 60 blocks off. Cyd joins: his
+// Three Kantak wait on a levelled floor at the spot where every newcomer lands, and the two of them stand 60 blocks off. Cyd joins: his
 // welcome carries the clock, flags, quest index, event and roster the host holds; the host makes him at the world spawn,
 // level 1, with nothing in his pack. He holds his `ready` back for 6 s: loading, he is no target, and nothing hurts him.
 // Meanwhile the base reaches him as `ce`, nearest chunks first and in messages of at most 32 KB. Once he says `ready`
@@ -11,7 +11,7 @@ import { playerIdOf } from '../../src/sim/identity';
 import { Bot } from '../bot/bot';
 import type { Ctx, HostPlayer } from '../bot/runner';
 import { fills, held, sleep } from './arena';
-import { calm } from './site';
+import { calm, pad } from './site';
 
 /** The base covers the chunks within BASE of the world spawn's chunk; Cyd keeps those within VIEW. */
 const BASE = 4, VIEW = 7;
@@ -23,6 +23,8 @@ export default async function latejoin(ctx: Ctx): Promise<void> {
   await Promise.all([a.connect(ctx.url), b.connect(ctx.url)]);
   await Promise.all([a.loaded(), b.loaded()]);
   await calm(ctx, [a, b]);
+  // a creature walks straight at its target, so on a hillside the Kantak can end up under a ledge he stands on
+  await pad(ctx, a, 8, 10);
   const sh0 = await ctx.shared(), ws = sh0.spawn;
   const land = { x: a.body.x, y: a.body.y, z: a.body.z };
   ctx.log(`world spawn ${ws[0]} ${ws[1]}; Ada landed at ${land.x.toFixed(1)} ${land.y.toFixed(1)} ${land.z.toFixed(1)}`);

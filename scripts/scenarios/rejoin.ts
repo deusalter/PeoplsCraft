@@ -83,6 +83,10 @@ export default async function rejoin(ctx: Ctx): Promise<void> {
   let dead: boolean;
   try { dead = await bossGone(ctx, 150000); } finally { stopAll(); }
   ctx.check(dead, 'the boss is dead');
+  // his snapshots come at half the rate of the near two, so the one that drops the boss may not have reached him yet;
+  // the second after the host's boss is gone was surely made after it
+  const n0 = b.counts.snapshots;
+  await b.until(() => b.counts.snapshots >= n0 + 2, 5000, 'two snapshots').catch(() => {});
   const m = seenBoss(b);
   ctx.check(hits.get(b)!.length === 0, 'Bram never hit it');
   await Promise.all(bots.map((q) => q.until(() => q.count(LOOT) > loot.get(q)!, 15000, 'the heartroot').catch(() => {})));
