@@ -868,3 +868,18 @@ test('home to a bed in a loaded area with no room beside it puts the body where 
     a.p.body.teleport(x + 10.5, GROUND, z + 0.5);
   }
 });
+
+test('fill sets a box of at most FILL_MAX cells in one step, and refuses a larger one whole', async () => {
+  const r = await rig(), w = r.host.sim.realms[0], all: Client[] = [];
+  const a = await join(r, all, 'Ada');
+  const x = Math.floor(a.p.body.x), z = Math.floor(a.p.body.z), g = GROUND;
+  const say = async (text: string): Promise<string> => { const n = a.of('cmdr').length; a.s.send({ t: 'cmd', id: 9, text }); await until(r, () => a.of('cmdr').length > n, 10, all); return a.of('cmdr').at(-1)!.text; };
+  const before = w.getBlock(x + 40, g + 40, z + 40);
+  assert.equal(await say(`fill ${x} ${g} ${z} ${x + 40} ${g + 40} ${z + 40} glass`), 'fill x0 y0 z0 x1 y1 z1 <block>: at most 32768 blocks');
+  assert.equal(w.getBlock(x, g, z), B.air);
+  assert.equal(w.getBlock(x + 40, g + 40, z + 40), before);
+  assert.equal(await say('fill -500000 0 -500000 500000 255 500000 stone'), 'fill x0 y0 z0 x1 y1 z1 <block>: at most 32768 blocks');
+  assert.equal(await say(`fill ${x} ${g} ${z} ${x + 31} ${g + 31} ${z + 31} glass`), 'filled');
+  assert.equal(w.getBlock(x, g, z), B.glass);
+  assert.equal(w.getBlock(x + 31, g + 31, z + 31), B.glass);
+});

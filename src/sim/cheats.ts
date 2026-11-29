@@ -11,6 +11,8 @@ import type { Sim } from './sim';
 import { sendTp, travel } from './travel';
 
 let climate: Climate | null = null, climateSeed = NaN;
+/** The most cells one `fill` sets. */
+const FILL_MAX = 32768;
 
 /** A number typed into a command, when it is one and lies in [lo, hi]; else null. A command never puts NaN or an
  *  infinity into the world: a body there could never move again, and the save would write it as null. */
@@ -80,7 +82,9 @@ export function cheat(sim: Sim, p: SimPlayer, cmd: string): string {
     case 'fill': {
       const id = (B as Record<string, number>)[a[7]], c = a.slice(1, 7).map((v) => num(v, -XZ_MAX, XZ_MAX));
       if (id === undefined || c.length < 6 || c.some((v) => v === null)) return 'fill x0 y0 z0 x1 y1 z1 <block>';
-      const n = c as number[];
+      const n = c as number[], side = (i: number): number => (n[i + 3] < n[i] ? 0 : Math.floor(n[i + 3] - n[i]) + 1);
+      // the whole box is set inside one step, which nothing else may wait on for long
+      if (side(0) * side(1) * side(2) > FILL_MAX) return `fill x0 y0 z0 x1 y1 z1 <block>: at most ${FILL_MAX} blocks`;
       for (let x = n[0]; x <= n[3]; x++) for (let y = n[1]; y <= n[4]; y++) for (let z = n[2]; z <= n[5]; z++) realm.setBlock(x, y, z, id);
       return 'filled';
     }

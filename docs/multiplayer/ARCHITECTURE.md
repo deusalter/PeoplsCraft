@@ -2532,7 +2532,7 @@ a yield to the event loop.
 | `T.showcase`, `T.orbit` | same behaviour, built on commands instead of reaching into the game: `god on`, `caps 0 0`, `time`, `fill x0 y0 z0 x1 y1 z1 <block>`, `clearmobs`, `spawnat <key> x y z yaw`, `freeze on` |
 
 New commands for tests (cheat-gated like the others): `caps <hostile> <passive>`, `clearmobs`,
-`freeze on|off` (creatures stop ticking), `fill`, `spawnat`, `god on|off`, `hash cx0 cz0 cx1 cz1`
+`freeze on|off` (creatures stop ticking), `fill` (a box of at most 32,768 cells, D56 (m)), `spawnat`, `god on|off`, `hash cx0 cz0 cx1 cz1`
 (FNV-1a of each sim chunk's blocks), `simhash` (hash of players, creatures, shared state), `tickstats`.
 
 Determinism. Three things would let the wall clock into a manually stepped sim; each is closed.
@@ -4175,7 +4175,7 @@ when the spiral began 97 to 99 blocks from him. A spiral's shots fly 9 blocks a 
 it was fired or more, so a spiral begun under 99 blocks off reaches his `PROJ_R` too soon. He now waits for a spiral
 begun more than `PROJ_R` + 4 off, standing `PROJ_R` + 12 from where the boss was: 16 to 80 late in 6 runs.
 
-D56. Stage 5, repairs of the co-op rules after an independent reading (2.4, 4.3, 4.5, 4.6, 7.4, 7.5, 7.9, 7.10, 9).
+D56. Stage 5, repairs of the co-op rules after an independent reading (2.4, 4.3, 4.5, 4.6, 7.4, 7.5, 7.9, 7.10, 9, 10.1).
 (a) The overworld's event was touched by boss fights in other realms. A boss's adds are marked `event`, as an event's
 creatures are, and every kill in any realm went to `events.onKill`, so sporelings Cyd killed in the Hollow broke Ada's
 raid in the overworld and paid it. Summoning a boss anywhere ended the overworld's event, and `onBossGone` removed adds
@@ -4252,6 +4252,12 @@ DEL, C1) and line or paragraph separators becomes one space, a base character ke
 script's vowel signs and accents), the ends are trimmed, and a line with nothing left is not told. The log row also
 clips what overflows it. Notes and command replies, which the host writes itself, are untouched. `coop-cross.test`
 covers line breaks, controls, a stack of marks, Devanagari and a line of nothing but breaks.
+(m) `fill` checked each corner against `XZ_MAX` and set the whole box inside the step that ran the command, and nothing
+bounded its size, so on a `--cheats` server any player's `/fill -500000 0 -500000 500000 255 500000 stone` held the
+host in one step for about 2.5e14 cells: no snapshot or answer went out again and every link timed out. A box of more
+than `FILL_MAX` = 32,768 cells (Minecraft's own limit for its fill) is now refused whole, with its usage and the limit as
+the answer. The largest box any scenario fills, the cleared corridor of `walledWithCorridor`, is 18,088. `coop-world.test`
+covers a box over the limit, the box of the report, and one of exactly 32,768.
 
 ---
 
