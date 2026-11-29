@@ -9,6 +9,7 @@ import { ITEMS, item } from '../../src/data/items';
 import { BOSSES } from '../../src/data/mobs';
 import { fire, onAtk, trySummon } from '../../src/sim/actions';
 import { bossSummoned, onBossGone, partLeft, refundSummons } from '../../src/sim/boss';
+import { cheat } from '../../src/sim/cheats';
 import type { ChunkSource } from '../../src/sim/chunksource';
 import type { Fx, Scope, Sink } from '../../src/sim/fx';
 import { toMail } from '../../src/sim/loot';
@@ -923,6 +924,36 @@ test('7.9: a boss\'s adds go with it in its realm while the overworld has an eve
     assert.deepEqual(adds.map((s) => s.active), [false, false, false], won ? 'killed' : 'withdrawn');
     assert.equal(ow.active, true, 'the overworld\'s raiders stay');
     assert.equal(r.sim.shared.events.k, 0);
+  }
+});
+
+test('7.5 and 7.9: no overworld event runs beside an overworld boss fight, whichever cheat asks; the adds go with the boss', () => {
+  for (const order of ['event during the fight', 'boss during the event']) for (const won of [true, false]) {
+    const r = rig(), a = play(r, 'a', 0.5, 0.5), c = play(r, 'c', 0.5, 0.5);
+    a.modes.god = c.modes.god = true;
+    toRealm(r, c, 1);
+    let m: Mob;
+    if (order === 'event during the fight') {
+      m = boss1(r, a);
+      // asked from another realm too: the overworld's fight is what counts
+      assert.match(cheat(r.sim, a, 'event raid'), /boss/);
+      assert.match(cheat(r.sim, c, 'event moon'), /boss/);
+      assert.equal(r.sim.shared.events.a, null);
+    } else {
+      raid(r, 4, 30);
+      cheat(r.sim, a, 'boss 1');
+      m = r.realm.mobs.boss()!;
+      assert.equal(r.sim.shared.events.a, null, 'the boss ends the raid, as a summon does');
+    }
+    const adds = [0, 1, 2].map((i) => { const s = r.realm.mobs.spawn('sproutling', 4.5 + i, GROUND, 0.5)!; s.event = true; return s; });
+    if (won) r.realm.mobs.hurt(m, 1e9, 0, 1, 0, false, a);
+    else { r.realm.mobs.remove(m, 2); onBossGone(r.realm, m, false); }
+    assert.equal(m.active, false);
+    assert.deepEqual(adds.map((s) => s.active), [false, false, false], `${order}, ${won ? 'killed' : 'withdrawn'}: the adds are gone`);
+    assert.ok(!r.sim.flags.has('event:raid'));
+    // with the fight over, the cheat starts an event again
+    assert.equal(cheat(r.sim, a, 'event raid'), 'event started');
+    assert.equal(r.sim.shared.events.a, 'raid');
   }
 });
 

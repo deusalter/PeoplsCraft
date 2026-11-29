@@ -4312,6 +4312,16 @@ were before the kill, wants coins in `shared.owed` beside the experience, and wa
 and coins raised by his join. No code changed: the shares were already keyed by record id. A planted fault that paid the
 experience and coins of an absent id to everyone else in memory, and left the items alone, passed the old test and fails
 this one; `coop-fight.test` already checked all three in the sim alone.
+(c) The cheat `event` started an Overworld event during an Overworld boss fight, and the cheat `boss` called up a boss in
+the Overworld beside a running event. In the Overworld a boss's adds and an event's creatures are both marked `event`,
+so with both running the adds counted toward the event's goal and its live cap, and `onBossGone`, which cannot tell them
+apart and so leaves them all while an event runs (D56 (a)), left the adds standing after the kill or the withdrawal.
+In play the two never meet: a summon in the Overworld ends its event (D56 (a)), and no dusk, dawn or moon starts one while a
+boss lives there. The cheats now keep that rule: `event` answers `not during a boss fight in the Overworld` while the
+Overworld has a live boss, from whatever realm it is typed, and `boss` typed in the Overworld ends a running event as lost,
+as a summon does. Marking adds apart from event creatures was the other way; it would make a state that play never
+reaches well defined, and nothing else needs it. `coop-fight.test` runs both orders, the boss killed and withdrawn, and
+wants every add gone and the cheat working again once the fight is over.
 
 ---
 
