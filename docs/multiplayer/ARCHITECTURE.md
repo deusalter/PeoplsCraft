@@ -4183,6 +4183,12 @@ only while no event ran anywhere, so a Hollow boss's adds stayed after its kill 
 raid or a dark moon. Solo none of this could happen: an event ends when no one is online in the overworld. Now
 `onKill` takes the realm and counts only overworld kills, only a summon in the overworld ends its event, and outside the
 overworld `onBossGone` removes every creature marked `event`. `coop-fight.test` covers each case.
+(b) Thorns could kill a creature or a boss inside its own damage loop, and the loop went on: the dead creature's touch
+hurt the players after the one whose thorns killed it, and a boss killed at a slam's impact went on striking and then
+fired its ring of rootspikes after `onBossGone` had cleared the realm's shots, so they flew after "has fallen". Every
+loop that hurts players (a creature's touch; a boss's charge, slam, burrow and touch) now stops when the creature is no
+longer active, a slam fires its ring only from a live boss, and the rest of the tick is skipped for one thorns killed.
+`coop-fight.test` covers a Kantak and Vanahar's ringed slam.
 
 ---
 

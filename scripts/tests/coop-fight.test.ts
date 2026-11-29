@@ -925,3 +925,31 @@ test('7.9: a boss\'s adds go with it in its realm while the overworld has an eve
     assert.equal(r.sim.shared.events.k, 0);
   }
 });
+
+test('7.4: a creature killed by thorns stops hurting the players after the one whose thorns killed it', () => {
+  const r = rig(), a = play(r, 'a', 0.5, 0.5), b = play(r, 'b', 0.9, 0.5);
+  a.stats.d.thorns = 0.4; a.stats.hp = b.stats.hp = 1e9;
+  const k = r.realm.mobs.spawn('thornling', 0.7, GROUND, 0.5)!;
+  k.hp = 1;
+  run(r, 1, pin(k, 0.7, 0.5));
+  assert.equal(a.hurtTick, r.sim.tick, 'a was touched');
+  assert.equal(k.active, false, 'thorns killed it');
+  assert.ok(b.hurtTick < 0, 'b is not hurt by the dead creature');
+});
+
+test('7.4: a boss killed by thorns at a slam\'s impact strikes no one after and fires no ring', () => {
+  const r = rig(), a = play(r, 'a', 2.5, 6.5), b = play(r, 'b', -1.5, 6.5);
+  const m = boss1(r, a), hits = sturdy(a, b);
+  m.atkCd = 1e9;
+  run(r, 1, () => { m.atkCd = 1e9; });
+  a.stats.d.thorns = 1e6;
+  m.tp = a;
+  const bs = m.boss!;
+  // the slam of the second phase, the one with a ring of rootspikes
+  bs.atk = BOSSES[0].boss!.phases[1].attacks.find((x) => x.t === 'slam' && x.ring)!; bs.t = 0; bs.step = 0;
+  for (let i = 0; i < 300 && m.active; i++) run(r, 1, () => { if (m.active) { m.x = 0.5; m.z = 6.5; m.vx = m.vz = 0; m.atkCd = 1e9; } count(r, hits); });
+  assert.equal(m.active, false, 'thorns killed it');
+  assert.equal(hits.get(a), 1);
+  assert.equal(hits.get(b), 0, 'b, struck by a dead boss');
+  assert.equal(r.realm.proj.list.filter((p) => p.active).length, 0, 'no ring after the fall');
+});

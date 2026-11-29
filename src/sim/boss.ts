@@ -344,7 +344,7 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
           if (b.step < 2) { b.step = 2; b.strike = 1; }
           vx = b.ax * a.speed; vz = b.az * a.speed; vy = spec.move === 'walk' ? 0 : b.ay * a.speed;
           m.yaw = Math.atan2(vx, vz); b.openT = 1;
-          for (const q of TG) { const qx = q.body.x - m.x, qy = q.body.y + 0.9 - (m.y + m.h * 0.5), qz = q.body.z - m.z; if (Math.abs(qx) < m.hw + 0.7 && Math.abs(qz) < m.hw + 0.7 && Math.abs(qy) < m.h * 0.5 + 1.2) strike(realm, m, q, a.dmg * dmgMul, 9); }
+          for (const q of TG) { if (!m.active) break; const qx = q.body.x - m.x, qy = q.body.y + 0.9 - (m.y + m.h * 0.5), qz = q.body.z - m.z; if (Math.abs(qx) < m.hw + 0.7 && Math.abs(qz) < m.hw + 0.7 && Math.abs(qy) < m.h * 0.5 + 1.2) strike(realm, m, q, a.dmg * dmgMul, 9); }
           b.fxm |= FXM.chargeDust;
         } else { b.openT = 0; end(); }
         break;
@@ -359,11 +359,12 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
             realm.burst(BURST.slamRing, m.x, gy + 0.2, m.z, a.radius);
             // each player once, at the impact
             for (const q of TG) {
+              if (!m.active) break;
               const qb = q.body, qd = flat(qb.x, qb.z, m.x, m.z);
               sim.sink.emit({ p: q.slot }, ['k', Math.max(0.2, 0.9 - qd * 0.05)]);
               if (qd < a.radius && Math.abs(qb.y - gy) < 2.6 && qb.onGround) strike(realm, m, q, a.dmg * dmgMul, 10);
             }
-            if (a.ring) for (let i = 0; i < a.ring[1]; i++) { const an = (i / a.ring[1]) * 6.283; shoot(realm, m, a.ring[0], m.x, gy + 0.9, m.z, Math.cos(an), 0, Math.sin(an), a.dmg * 0.7 * dmgMul); }
+            if (a.ring && m.active) for (let i = 0; i < a.ring[1]; i++) { const an = (i / a.ring[1]) * 6.283; shoot(realm, m, a.ring[0], m.x, gy + 0.9, m.z, Math.cos(an), 0, Math.sin(an), a.dmg * 0.7 * dmgMul); }
           }
         } else if (b.t > a.windup + 0.5 && b.step === 2) end();
         break;
@@ -468,13 +469,15 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
             realm.burst(BURST.eruption, m.x, gy + 0.3, m.z);
             if (a.ring) for (let i = 0; i < a.ring[1]; i++) { const an = (i / a.ring[1]) * 6.283; shoot(realm, m, a.ring[0], m.x, gy + 1, m.z, Math.cos(an), 0.15, Math.sin(an), a.dmg * 0.6 * dmgMul); }
           }
-          for (const q of TG) if (Math.abs(q.body.x - m.x) < 1.9 && Math.abs(q.body.z - m.z) < 1.9 && Math.abs(q.body.y - m.y) < 3.2) strike(realm, m, q, a.dmg * dmgMul, 10);
+          for (const q of TG) if (m.active && Math.abs(q.body.x - m.x) < 1.9 && Math.abs(q.body.z - m.z) < 1.9 && Math.abs(q.body.y - m.y) < 3.2) strike(realm, m, q, a.dmg * dmgMul, 10);
         } else { b.openT = 0.3; end(); }
         break;
       }
     }
   }
 
+  // thorns may have killed it in an attack: onBossGone has run and nothing more of it may act
+  if (!m.active) return;
   // ---- integrate ----
   if (spec.move === 'walk') {
     const k = Math.min(1, dt * 8);
@@ -520,7 +523,7 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
   // contact damage while not attacking
   if (m.atkCd <= 0) {
     let hit = false;
-    for (const q of TG) { const qb = q.body; if (Math.abs(qb.x - m.x) < m.hw + 0.5 && Math.abs(qb.z - m.z) < m.hw + 0.5 && qb.y < m.y + m.h && qb.y + qb.h > m.y) { hit = true; strike(realm, m, q, m.def.dmg * dmgMul, 7); } }
+    for (const q of TG) { if (!m.active) return; const qb = q.body; if (Math.abs(qb.x - m.x) < m.hw + 0.5 && Math.abs(qb.z - m.z) < m.hw + 0.5 && qb.y < m.y + m.h && qb.y + qb.h > m.y) { hit = true; strike(realm, m, q, m.def.dmg * dmgMul, 7); } }
     if (hit) m.atkCd = 0.9;
   }
   // serpent body follows the head

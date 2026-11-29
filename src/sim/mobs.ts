@@ -340,7 +340,10 @@ export class MobSim {
             const b = q.body;
             if (Math.abs(b.x - m.x) > TOUCH_R || Math.abs(b.z - m.z) > TOUCH_R || !this.isTarget(q)) continue;
             if (Math.abs(b.x - m.x) < m.hw + b.hw + 0.25 && Math.abs(b.z - m.z) < m.hw + b.hw + 0.25 && b.y < m.y + m.h + 0.2 && b.y + b.h > m.y - 0.2) { hit = true; hurtPlayer(sim, q, d.dmg * m.dmgMul, m.x, m.z, d.name, m); }
+            // thorns can kill it mid-loop
+            if (!m.active) break;
           }
+          if (!m.active) continue;
           if (hit) { m.atkCd = d.rate ?? 1; m.atk = 0.3; }
         }
         // shades come apart in direct sun; the light is looked at every RETARGET ticks, staggered by id
