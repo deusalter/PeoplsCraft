@@ -4322,6 +4322,19 @@ Overworld has a live boss, from whatever realm it is typed, and `boss` typed in 
 as a summon does. Marking adds apart from event creatures was the other way; it would make a state that play never
 reaches well defined, and nothing else needs it. `coop-fight.test` runs both orders, the boss killed and withdrawn, and
 wants every add gone and the cheat working again once the fight is over.
+(d) Three client changes of D56 had been checked only in Node; `scripts/playerview.mjs` (D47 (f)) now checks each in headless
+Chrome and fails the run when one shows wrong, after taking every picture. Chat: a raw client sends 199 line breaks and an
+`x`, `hi` with a forged `Ada:` line after a break, `a` with 197 marks, and a Devanagari line; each comes as one row 19 px
+tall (one line), the marks cut to 4 and the Devanagari whole; a line of 199 marks put straight into the page's log, which
+no host cut, still makes a row one line tall whose `overflow` is `hidden`, and the picture shows no smear over the rows
+above. (A raw line must stay within `CHAT_MAX`: one over it is a malformed frame, on which the host closes the socket.)
+Dig: Wren digs a block before the camera, the page shows its crack and chips; the host then clears his dig without a `dg`
+off, as when the viewer had walked out of `DIG_R`, and within 0.5 s the page has no `Net.digs` entry, no crack and no
+chips. With D56 (k)'s line in `client/entities.ts` taken out, this check fails. Arriving: the host sends Wren a `tp` with
+`load` and his client holds its `ready`; his body is still drawn, the list says `arriving`, and once his `ready` goes the
+word is gone. One thing was wrong there: his name tag said `Wren · loading` over the body while the list said
+`arriving`, two words for one state. The list's word map is now `STATE_WORD` in `client/social.ts`, which `ui/roster.ts` and
+`tagText` in `ui/hud.ts` both read; `social.test` wants `Bram · arriving` (it failed before) and the run checks the tag.
 
 ---
 

@@ -44,6 +44,8 @@ export function stateOf(flags: number): '' | 'away' | 'asleep' | 'fallen' | 'loa
   if (flags & PF_AWAY) return 'away';
   return '';
 }
+/** What the player list and a name tag say for a state of `stateOf`. */
+export const STATE_WORD: Record<string, string> = { away: 'away', asleep: 'asleep', fallen: 'fallen', loading: 'arriving' };
 /** At most `n` UTF-16 units (what the host counts), never half a surrogate pair. */
 function cut(t: string, n: number): string {
   if (t.length <= n) return t;

@@ -1,6 +1,7 @@
 // Another player as this page draws it: a second client joins the in-page host of a `?quick` world over a loopback that
 // stands in for a socket, walks a path the script gives it at walking pace, swings, digs, sleeps and wears armour, while
-// this page's camera looks on. Screenshots for a person to look at; the run fails only when the body never appears.
+// this page's camera looks on. Screenshots for a person to look at. The run fails when the body never appears, and when
+// a raw client's chat, another player's dig that ends untold, or a loading player's list entry shows wrong.
 //
 //   node scripts/headless.mjs --query "quick=pview&fresh" --run scripts/playerview.mjs --out <folder>
 export default async ({ page, shot, log }) => {
@@ -29,10 +30,10 @@ export default async ({ page, shot, log }) => {
     const s = new Session(transport);
     const B = window.B2 = { s, tp: 0, active: false, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, vx: 0, vz: 0, flags: 1, to: null, speed: 4.3, tick: host.sim.tick, log: [], cmdN: 0, cmds: new Map(), corrections: 0 };
     s.mover = () => ({ tp: B.tp, x: B.x, y: B.y, z: B.z, vx: B.vx, vy: 0, vz: B.vz, yaw: B.yaw, pitch: B.pitch, flags: B.flags });
-    s.on('welcome', (m) => { B.tp = m.tp; [B.x, B.y, B.z, B.yaw, B.pitch] = m.pos; s.send({ t: 'ready', tp: m.tp }); });
+    s.on('welcome', (m) => { B.tp = m.tp; B.slot = m.you.slot; [B.x, B.y, B.z, B.yaw, B.pitch] = m.pos; s.send({ t: 'ready', tp: m.tp }); });
     s.on('tp', (m) => {
       B.tp = m.id; B.x = m.x; B.y = m.y; B.z = m.z; B.log.push(`tp load=${m.load} ${m.x.toFixed(1)} ${m.y.toFixed(1)} ${m.z.toFixed(1)}`);
-      if (m.load) { B.active = false; s.send({ t: 'ready', tp: m.id }); } else { if (B.active) B.corrections++; B.active = true; }
+      if (m.load) { B.active = false; if (B.holdReady) B.held = m.id; else s.send({ t: 'ready', tp: m.id }); } else { if (B.active) B.corrections++; B.active = true; }
     });
     s.on('cmdr', (m) => { const f = B.cmds.get(m.id); if (f) { B.cmds.delete(m.id); f(m.text); } });
     s.on('error', (m) => B.log.push('error ' + m.code));
@@ -67,6 +68,97 @@ export default async ({ page, shot, log }) => {
     return T.ask((0, eval)(src));
   }, src);
   const run = (ms) => page.evaluate((ms) => window.T.run(ms), ms);
+
+  // what a check below found wrong, thrown at the end so that every picture is still taken
+  const faults = [];
+  const expect = (ok, what) => { log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) faults.push(what); };
+  const rows = () => page.evaluate(() => [...document.querySelectorAll('#chat > div:first-child > div')].filter((e) => e.style.display !== 'none').map((e) => {
+    const r = e.getBoundingClientRect();
+    return { text: e.textContent, h: Math.round(r.height), w: Math.round(r.width), top: Math.round(r.top), clip: getComputedStyle(e).overflow };
+  }));
+
+  // A raw client's chat lines (D56 (l)): line breaks, controls and a stack of 199 marks, as the host tells them; then the
+  // row's own clip, with a line the host never saw put straight into this page's log
+  const rawChat = async () => {
+    await page.evaluate(() => {
+      const s = window.B2.s;
+      s.send({ t: 'chat', text: '\n'.repeat(199) + 'x' });
+      s.send({ t: 'chat', text: 'hi\nAda: meet me at the portal' });
+      s.send({ t: 'chat', text: 'a' + '\u0301'.repeat(197) + ' b' });
+      s.send({ t: 'chat', text: 'नमस्ते, दोस्त' });
+    });
+    await run(500);
+    const told = await rows();
+    log('chat rows', JSON.stringify(told.map((r) => ({ ...r, text: r.text.length > 40 ? r.text.slice(0, 40) + '...' : r.text }))));
+    const wren = told.filter((r) => r.text.startsWith('Wren '));
+    // a line over CHAT_MAX would be a malformed frame, and the host closes the socket on one (4.1)
+    expect(wren.length >= 4, `the four raw lines were told (${wren.length} rows of Wren's)`);
+    expect(wren.every((r) => r.h <= 19), `every row of Wren's is one line tall (${wren.map((r) => r.h).join(', ')} px)`);
+    expect(wren.some((r) => r.text === 'Wren x'), 'the 199 breaks and an x came as one space, trimmed');
+    expect(wren.some((r) => r.text === 'Wren hi Ada: meet me at the portal'), 'the forged second line stays inside his row');
+    const marks = wren.find((r) => r.text.startsWith('Wren a'));
+    expect(!!marks && [...marks.text.slice(6)].filter((c) => /\p{M}/u.test(c)).length === 4, 'the stack of marks was cut to 4');
+    await shot('10-chat-raw');
+    // the view alone: a line of 199 marks put into the log here, which no host cut
+    await page.evaluate(() => { window.T.game.hud.social.add('chat', 3, 'Raw', 'a' + '\u0301'.repeat(199) + ' z'); });
+    await run(300);
+    const after = await rows(), raw = after.find((r) => r.text.startsWith('Raw '));
+    expect(!!raw && raw.h <= 19 && raw.clip === 'hidden', `the uncut row is still one line tall and clips (${raw && raw.h} px, ${raw && raw.clip})`);
+    await shot('10b-chat-clip');
+    await shot('10c-chat-clip-zoom', { clip: { x: 0, y: 330, width: 480, height: 200 } });
+  };
+
+  // Another player's dig (D56 (k)): the cracks and chips stop when his snapshot drops PF_DIG, though no `dg` off came
+  const digEnds = async () => {
+    await page.evaluate(([X, Y, Z]) => window.T.cmd(`fill ${X + 2} ${Y + 1} ${Z - 8} ${X + 2} ${Y + 1} ${Z - 8} dirt`), [X, Y, Z]);
+    await page.evaluate(() => { const B = window.B2; B.yaw = -Math.PI / 2; });
+    await run(300);
+    await page.evaluate(([X, Y, Z]) => window.B2.s.act({ t: 'dig', on: true, x: X + 2, y: Y + 1, z: Z - 8 }), [X, Y, Z]);
+    await run(1200);
+    const on = await page.evaluate(() => { const e = window.T.game.ents, sl = window.B2.slot; return { digs: e.net.digs.has(sl), cracks: e.playerRender.shownCracks(), dgy: e.player(sl).dgy }; });
+    log('digging', JSON.stringify(on));
+    expect(on.digs && on.cracks.length === 1 && on.dgy >= 0, 'his dig shows: a crack on the block, chips');
+    await shot('11-dig');
+    // the host ends it and tells nobody, as when the viewer had walked out of DIG_R
+    await wren(`(sim) => { const p = [...sim.players.values()].find((q) => q.name === 'Wren'); p.dig = null; return true; }`);
+    await run(500);
+    const off = await page.evaluate(() => { const e = window.T.game.ents, sl = window.B2.slot, v = e.player(sl); return { digs: e.net.digs.has(sl), cracks: e.playerRender.shownCracks().length, dgy: v.dgy, chipT: v.chipT }; });
+    log('dig ended', JSON.stringify(off));
+    expect(!off.digs && off.cracks === 0 && off.dgy < 0, 'with PF_DIG gone the entry, the crack and the chips are gone');
+    await shot('11b-dig-ended');
+  };
+
+  // A player loading in a real place (D56 (n)): his body stays and the list says "arriving"
+  const arriving = async () => {
+    await page.evaluate(async () => {
+      const T = window.T, B = window.B2, { sendTp } = await import('/src/sim/travel.ts');
+      const host = await T.ask((s, a, h) => h), p = [...host.sim.players.values()].find((q) => q.name === 'Wren');
+      B.holdReady = true;
+      sendTp(host.sim, p, true);
+    });
+    await run(600);
+    await page.keyboard.down('Tab');
+    await run(400);
+    const list = await page.evaluate(() => document.getElementById('roster').innerText);
+    const seen = await page.evaluate(() => window.T.game.ents.players.filter((v) => v.active).length);
+    const tag = await page.evaluate(() => [...document.querySelectorAll('.float.tag')].filter((e) => e.style.display !== 'none').map((e) => e.innerText).find((t) => t.startsWith('Wren')) ?? null);
+    log('roster while loading', JSON.stringify(list), 'tag', JSON.stringify(tag));
+    expect(tag === 'Wren · arriving', 'his name tag says the same word as the list');
+    expect(/Wren[\s\S]*arriving/.test(list), 'the list says Wren is arriving');
+    expect(seen === 1, 'his body is still drawn');
+    await shot('12-roster-arriving');
+    await page.keyboard.up('Tab');
+    await page.evaluate(() => { const B = window.B2; B.holdReady = false; B.s.send({ t: 'ready', tp: B.held }); });
+    await page.evaluate(() => window.T.until(() => window.B2.active, 10000));
+    await run(500);
+    await page.keyboard.down('Tab');
+    await run(400);
+    const back = await page.evaluate(() => document.getElementById('roster').innerText);
+    log('roster after', JSON.stringify(back));
+    expect(!/arriving/.test(back), 'once in play he is no longer arriving');
+    await shot('12b-roster-arrived');
+    await page.keyboard.up('Tab');
+  };
 
   await shot('1-standing');
   // chat both ways, typed here through the keys the game listens to; a command and its answer; pings from each side
@@ -133,6 +225,9 @@ export default async ({ page, shot, log }) => {
   await run(800);
   await shot('7-sneak');
   await page.evaluate(() => { const B = window.B2; B.flags = 1; });
+  await rawChat();
+  await digEnds();
+  await arriving();
   await page.evaluate(([X, Z]) => { window.B2.speed = 8; window.B2.to = [X + 0.5, Z - 30]; }, [X, Z]);
   await page.evaluate(() => window.T.until(() => !window.B2.to, 10000));
   await page.evaluate(() => { window.B2.yaw = Math.PI * 0.8; });
@@ -144,5 +239,6 @@ export default async ({ page, shot, log }) => {
   await shot('9-away');
   const end = await page.evaluate(() => ({ log: window.B2.log, corrections: window.B2.corrections, views: window.T.game.ents.players.filter((v) => v.active).map((v) => v.flags) }));
   log('end', JSON.stringify(end));
+  if (faults.length) throw new Error('wrong: ' + faults.join('; '));
   return 'done';
 };

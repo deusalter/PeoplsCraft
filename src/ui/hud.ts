@@ -6,7 +6,7 @@ import { BOSS_BARS } from '../data/hudstyle';
 import { HOTBAR } from '../sim/inventory';
 import { eventLabel, eventProgress } from '../client/invclient';
 import { BUFFS } from '../sim/stats';
-import { Social, bearing, stateOf } from '../client/social';
+import { STATE_WORD, Social, bearing, stateOf } from '../client/social';
 import { PF_DEAD, PF_LOADING, PF_SLEEP, PING_REACH, SELF_DEAD, SELF_LOADING, SELF_SLEEPING } from '../net/protocol';
 import { newRayHit, raycast } from '../sim/physics';
 import { ChatView, SEAT } from './chat';
@@ -64,7 +64,7 @@ export function tagSight(t: { look: number; seen: boolean }, dist: number, dt: n
   return t.seen;
 }
 /** The name line of a player's tag: the name, and what the player is doing when it is anything but playing. */
-export function tagText(name: string, flags: number): string { const st = stateOf(flags); return st ? `${name} · ${st}` : name; }
+export function tagText(name: string, flags: number): string { const st = stateOf(flags); return st ? `${name} · ${STATE_WORD[st]}` : name; }
 /** How full a tag's 40 px health bar is drawn at health `hp` (0..1): whole pixels, so a bar is rewritten only when a pixel changes. */
 export const tagFill = (hp: number): number => Math.round(Math.max(0, Math.min(1, hp)) * 40) / 40;
 /** What a key does on the HUD: open the chat line (empty, or with a slash), show the player list, ping; or nothing. `typing`:

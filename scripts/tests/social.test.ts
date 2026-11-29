@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { CHAT_KEEP, Social, bearing, stateOf, wrapPi } from '../../src/client/social';
 import { Session } from '../../src/client/session';
-import { CHAT_MAX, PF_AWAY, PF_DEAD, PF_GROUND, PF_SLEEP, PF_SNEAK, PF_USING, PING_SECONDS, type C2S, type PlayerInfo, type S2C } from '../../src/net/protocol';
+import { CHAT_MAX, PF_AWAY, PF_DEAD, PF_GROUND, PF_LOADING, PF_SLEEP, PF_SNEAK, PF_USING, PING_SECONDS, type C2S, type PlayerInfo, type S2C } from '../../src/net/protocol';
 import type { Transport } from '../../src/net/transport';
 import * as THREE from 'three';
 import { EntityStore, type EntityHost } from '../../src/client/entities';
@@ -490,6 +490,7 @@ test("a name tag reads the player's name and what it is doing, and its health ba
   assert.equal(tagText('Bram', PF_GROUND | PF_SLEEP), 'Bram · asleep');
   assert.equal(tagText('Bram', PF_AWAY), 'Bram · away');
   assert.equal(tagText('Bram', PF_DEAD), 'Bram · fallen');
+  assert.equal(tagText('Bram', PF_LOADING), 'Bram · arriving', 'the word the player list uses');
   assert.equal(tagFill(1), 1); assert.equal(tagFill(0), 0);
   assert.equal(tagFill(0.5), 0.5);
   assert.equal(tagFill(0.33), 13 / 40, 'a third is 13 of 40 pixels');
