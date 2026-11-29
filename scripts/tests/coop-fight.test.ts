@@ -953,3 +953,32 @@ test('7.4: a boss killed by thorns at a slam\'s impact strikes no one after and 
   assert.equal(hits.get(b), 0, 'b, struck by a dead boss');
   assert.equal(r.realm.proj.list.filter((p) => p.active).length, 0, 'no ring after the fall');
 });
+
+test('7.9: a player struck by the boss while in i-frames from another blow this tick took nothing and does not join the fight', () => {
+  const r = rig(), a = play(r, 'a', 0.5, 0.5), c = play(r, 'c', 100.5, 0.5);
+  a.modes.god = true;
+  const m = boss1(r, a);
+  run(r, 2);
+  assert.ok(!m.boss!.parts.has('c'));
+  put(c, 0.5, 6.5);
+  m.atkCd = 0;
+  r.sim.tick++;
+  hurtPlayer(r.sim, c, 1, c.body.x, c.body.z, 'lava');
+  const hp = c.stats.hp;
+  r.realm.mobs.tick(STEP);
+  assert.equal(c.stats.hp, hp, 'the touch did no damage');
+  assert.ok(!m.boss!.parts.has('c'), 'the touch in i-frames');
+  // a boss shot that lands in i-frames
+  put(c, 30.5, 0.5); c.stats.hurtT = 0;
+  r.sim.tick++;
+  hurtPlayer(r.sim, c, 1, c.body.x, c.body.z, 'lava');
+  const s = r.realm.proj.fire('rootspike', 28.5, GROUND + 0.9, 0.5, 1, 0, 0, 5, null, 0, 20)!;
+  s.src = m.id;
+  r.realm.proj.tick(STEP); r.realm.proj.tick(STEP); r.realm.proj.tick(STEP); r.realm.proj.tick(STEP); r.realm.proj.tick(STEP); r.realm.proj.tick(STEP);
+  assert.equal(r.realm.proj.list.filter((p) => p.active).length, 0, 'the shot hit');
+  assert.ok(!m.boss!.parts.has('c'), 'the shot in i-frames');
+  // the same blow on a player out of i-frames does make him one
+  c.stats.hurtT = 0; put(c, 0.5, 6.5); m.atkCd = 0;
+  r.sim.tick++; r.realm.mobs.tick(STEP);
+  assert.ok(m.boss!.parts.has('c'), 'damaged by the boss: a participant');
+});

@@ -101,8 +101,8 @@ export class ProjSim {
         if (t >= 0) { who = q; stop = t; }
       }
       if (who) {
-        hurtPlayer(sim, who, p.dmg, p.x - dx, p.z - dz, 'a projectile', null, 4); dead = true; how = 2;
-        if (p.src && who.hurtTick === sim.tick) { const b = realm.mobs.byId(p.src); if (b && b.boss) b.boss.parts.add(who.id); }
+        const took = hurtPlayer(sim, who, p.dmg, p.x - dx, p.z - dz, 'a projectile', null, 4); dead = true; how = 2;
+        if (p.src && took > 0) { const b = realm.mobs.byId(p.src); if (b && b.boss) b.boss.parts.add(who.id); }
       }
     }
     p.x += dx * stop; p.y += dy * stop; p.z += dz * stop;

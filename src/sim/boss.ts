@@ -157,8 +157,7 @@ function bossSecond(realm: Realm, m: Mob): void {
 }
 /** Boss damage to one player; a player it damages joins the fight. */
 function strike(realm: Realm, m: Mob, q: SimPlayer, dmg: number, knock: number): void {
-  hurtPlayer(realm.sim, q, dmg, m.x, m.z, m.def.name, m, knock);
-  if (q.hurtTick === realm.sim.tick) m.boss!.parts.add(q.id);
+  if (hurtPlayer(realm.sim, q, dmg, m.x, m.z, m.def.name, m, knock) > 0) m.boss!.parts.add(q.id);
 }
 /** A boss's shot, marked as its own so that a player it hits joins the fight. */
 function shoot(realm: Realm, m: Mob, kind: string, x: number, y: number, z: number, dx: number, dy: number, dz: number, dmg: number, speed?: number): void {

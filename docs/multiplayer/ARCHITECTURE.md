@@ -4195,6 +4195,11 @@ ran, and the last save held the drops in no record: after a kill in the seconds 
 experience, the coins and the `boss:n` flag but none of the items. `stop()` now calls `Sim.holdOwned()` after the kicks and
 before the last save: every owned drop of every realm goes to its owner's `mail`, or to `shared.owed` for an owner not in
 memory, as a suspension does. `host.test` stops a host with two players' owned drops and one for an absent id lying about.
+(d) Whether a boss's blow or shot made its victim a participant was read from `hurtTick === tick`, which a hurt earlier
+in the same step (a creature's touch, lava, a damaging block) also sets. A bystander in i-frames whom the slam or a shot
+then struck for nothing joined `parts`, became a valid target and was paid at the kill. `hurtPlayer` now returns the damage
+taken (0 for none: god, creative, out of play, dead, i-frames, a dodge), and the boss's `strike` and its projectiles add
+the victim only when it is more than 0. `coop-fight.test` puts a player in i-frames in the tick of a touch and of a shot.
 
 ---
 

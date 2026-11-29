@@ -127,18 +127,20 @@ export function gainXp(sim: Sim, p: SimPlayer, n: number): void {
 }
 
 /** Damage from something at (fx, fz). `from` is the creature that dealt it, when thorns should answer. */
-export function hurtPlayer(sim: Sim, p: SimPlayer, dmg: number, fx: number, fz: number, cause: string, from: Mob | null = null, knock = 6): void {
+/** The damage the player took: 0 when none (god or creative, out of play, dead, in i-frames, or a dodge). */
+export function hurtPlayer(sim: Sim, p: SimPlayer, dmg: number, fx: number, fz: number, cause: string, from: Mob | null = null, knock = 6): number {
   const b = p.body, st = p.stats;
-  if (p.modes.god || p.modes.creative || st.dead || !active(p)) return;
+  if (p.modes.god || p.modes.creative || st.dead || !active(p)) return 0;
   const took = st.damage(dmg, sim.rnd);
-  if (took === 0) return;
-  if (took < 0) { sim.realms[p.dim].floater(b.x, b.y + 2, b.z, 'Dodged', '#9ad0ff', false); return; }
+  if (took === 0) return 0;
+  if (took < 0) { sim.realms[p.dim].floater(b.x, b.y + 2, b.z, 'Dodged', '#9ad0ff', false); return 0; }
   p.hurtTick = sim.tick; wake(p);
   // the knock carries the body farther than its own legs would: the movement check allows for it
   if (knock > 0) p.speedBudget += 2;
   sim.sink.send(p.slot, { t: 'hurt', dmg: took, fx, fz, knock, cause });
   if (from && st.d.thorns > 0) sim.realms[p.dim].mobs.hurt(from, took * st.d.thorns + 1, fx - b.x, fz - b.z, 2, false, p);
   if (st.dead) onDeath(sim, p, cause);
+  return took;
 }
 
 export function onDeath(sim: Sim, p: SimPlayer, cause: string): void {
