@@ -4175,6 +4175,15 @@ when the spiral began 97 to 99 blocks from him. A spiral's shots fly 9 blocks a 
 it was fired or more, so a spiral begun under 99 blocks off reaches his `PROJ_R` too soon. He now waits for a spiral
 begun more than `PROJ_R` + 4 off, standing `PROJ_R` + 12 from where the boss was: 16 to 80 late in 6 runs.
 
+D56. Stage 5, repairs of the co-op rules after an independent reading (7.4, 7.5, 7.9).
+(a) The overworld's event was touched by boss fights in other realms. A boss's adds are marked `event`, as an event's
+creatures are, and every kill in any realm went to `events.onKill`, so sporelings Cyd killed in the Hollow broke Ada's
+raid in the overworld and paid it. Summoning a boss anywhere ended the overworld's event, and `onBossGone` removed adds
+only while no event ran anywhere, so a Hollow boss's adds stayed after its kill or withdrawal while the overworld had a
+raid or a dark moon. Solo none of this could happen: an event ends when no one is online in the overworld. Now
+`onKill` takes the realm and counts only overworld kills, only a summon in the overworld ends its event, and outside the
+overworld `onBossGone` removes every creature marked `event`. `coop-fight.test` covers each case.
+
 ---
 
 ## 14. Review log

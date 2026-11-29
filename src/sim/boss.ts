@@ -218,7 +218,8 @@ const WIND: Record<string, number> = { volley: 0.5, spiral: 0.6, ring: 0.55, sum
 
 /** The fight is over, won or not: what the boss called up goes with it. */
 export function onBossGone(realm: Realm, _m: Mob, _won: boolean): void {
-  for (const q of realm.mobs.list) if (q.active && q.event && !q.boss && realm.sim.shared.events.a === null) realm.mobs.remove(q);
+  // outside the overworld every creature marked event is an add; in it, a running event's creatures are marked so too
+  if (realm.dim !== 0 || realm.sim.shared.events.a === null) for (const q of realm.mobs.list) if (q.active && q.event && !q.boss) realm.mobs.remove(q);
   realm.proj.clear();
 }
 

@@ -48,9 +48,10 @@ export class EventSim {
     } else sim.sink.emit(to, ['n', kind === 'raid' ? 'Dawn scatters the raid' : 'The march turns for home', '', '#c8d0e8']);
     for (const m of mobs.list) if (m.active && m.event && !m.boss) mobs.remove(m);
   }
-  onKill(m: Mob): void {
+  /** A kill in realm `dim`: only the overworld's count toward its event (a boss's adds elsewhere are marked event too). */
+  onKill(m: Mob, dim: number): void {
     const ev = this.sim.shared.events;
-    if (!ev.a || ev.a === 'moon' || !m.event) return;
+    if (dim !== 0 || !ev.a || ev.a === 'moon' || !m.event) return;
     ev.k++;
     if (ev.k >= ev.g) this.end(true);
   }

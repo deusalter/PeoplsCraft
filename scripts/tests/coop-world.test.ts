@@ -528,7 +528,7 @@ test('events grow with the players in the Overworld when they start, and a win p
   assert.equal(ev.g, Math.round((10 + sim.difficulty() * 3) * (1 + 0.5 * (2 - 1))), 'two online in the Overworld');
   const coins = [a, b, c, l].map((q) => q.p.inv.coins);
   ev.k = ev.g - 1;
-  sim.events.onKill({ event: true } as never);
+  sim.events.onKill({ event: true } as never, 0);
   assert.equal(ev.a, null);
   assert.equal(a.p.inv.coins - coins[0], 25); assert.equal(b.p.inv.coins - coins[1], 25);
   assert.equal(c.p.inv.coins, coins[2], 'elsewhere'); assert.equal(l.p.inv.coins, coins[3], 'away');

@@ -81,7 +81,7 @@ function share(realm: Realm, m: Mob, id: string): void {
 export function onMobKilled(realm: Realm, m: Mob): void {
   const sim = realm.sim, d = m.def;
   for (const id of eligible(realm, m)) share(realm, m, id);
-  sim.events.onKill(m);
+  sim.events.onKill(m, realm.dim);
   if (d.boss) {
     endFight(realm, m, 'won');
     sim.addFlag('boss:' + d.boss.n);

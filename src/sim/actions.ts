@@ -269,7 +269,7 @@ export function trySummon(sim: Sim, p: SimPlayer, n: number, x: number, y: numbe
   if (w.mobs.boss()) return;
   if (!it || item(it.k).use !== 'summon' + n) { const need = [...ITEMS.values()].find((q) => q.use === 'summon' + n); const name = need?.name ?? 'summoning item'; tell(sim, p, `The altar waits for ${article(name)} ${name}.`, '#ffd9a0'); return; }
   if (n === 7 && !sim.isNight()) { tell(sim, p, 'Kuranga comes up only at night.', '#ffd9a0'); return; }
-  if (sim.events.active) sim.events.end(false);
+  if (p.dim === 0 && sim.events.active) sim.events.end(false);
   const offering = it.k;
   p.inv.consumeHeld();
   const m = w.mobs.spawn(boss.key, x + 0.5, y + (boss.boss!.move === 'walk' ? 1.2 : 5), z + 6.5);

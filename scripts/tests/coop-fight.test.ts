@@ -5,10 +5,10 @@ import test from 'node:test';
 import { SEA } from '../../src/core/constants';
 import { BIOME } from '../../src/data/biomes';
 import { B } from '../../src/data/blocks';
-import { item } from '../../src/data/items';
+import { ITEMS, item } from '../../src/data/items';
 import { BOSSES } from '../../src/data/mobs';
-import { fire, onAtk } from '../../src/sim/actions';
-import { bossSummoned, partLeft, refundSummons } from '../../src/sim/boss';
+import { fire, onAtk, trySummon } from '../../src/sim/actions';
+import { bossSummoned, onBossGone, partLeft, refundSummons } from '../../src/sim/boss';
 import type { ChunkSource } from '../../src/sim/chunksource';
 import type { Fx, Scope, Sink } from '../../src/sim/fx';
 import { toMail } from '../../src/sim/loot';
@@ -858,4 +858,70 @@ test('7.4: a stalled player takes neither its mail nor its drops until it is bac
   a.stalled = false;
   run(r, 60);
   assert.equal(a.mail.length, 0); assert.equal(a.inv.count('flint'), 2); assert.equal(a.inv.count('stick'), 1);
+});
+
+// ---- 7.5 and 7.9: an overworld event and a boss fight in another realm ----
+
+function toRealm(r: Rig, p: SimPlayer, dim: 0 | 1 | 2): void {
+  const from = r.sim.realms[p.dim].players;
+  from.splice(from.indexOf(p), 1); p.dim = dim; r.sim.realms[dim].players.push(p);
+}
+function raid(r: Rig, k: number, g: number): void {
+  r.sim.events.start('raid');
+  const ev = r.sim.shared.events; ev.k = k; ev.g = g;
+}
+const mycelarch = BOSSES[3];
+
+test('7.5: a boss\'s adds killed in another realm do not count toward the overworld\'s raid', () => {
+  const r = rig(), a = play(r, 'a', 0.5, 0.5), c = play(r, 'c', 0.5, 0.5), hollow = r.sim.realms[1];
+  toRealm(r, c, 1);
+  raid(r, 10, 30);
+  for (let i = 0; i < 25; i++) {
+    const s = hollow.mobs.spawn('sporeling', 3.5, GROUND, 0.5)!;
+    s.event = true;
+    hollow.mobs.hurt(s, 1e6, 0, 1, 0, false, c);
+    assert.equal(s.active, false);
+  }
+  assert.equal(r.sim.shared.events.a, 'raid', 'the raid goes on');
+  assert.equal(r.sim.shared.events.k, 10);
+  assert.ok(!r.sim.flags.has('event:raid'));
+  assert.equal(a.inv.coins, 0);
+});
+
+test('7.9: a boss summoned in another realm leaves the overworld\'s raid running; one summoned in the overworld ends it', () => {
+  const r = rig(), a = play(r, 'a', 0.5, 0.5), c = play(r, 'c', 0.5, 0.5);
+  a.modes.god = c.modes.god = true;
+  toRealm(r, c, 1);
+  raid(r, 25, 30);
+  const k4 = [...ITEMS.values()].find((q) => q.use === 'summon4')!.key, k1 = [...ITEMS.values()].find((q) => q.use === 'summon1')!.key;
+  c.inv.slots[c.inv.sel] = { k: k4, n: 1 };
+  trySummon(r.sim, c, 4, 0, GROUND - 1, 0);
+  assert.ok(r.sim.realms[1].mobs.boss(), 'the Hollow\'s boss is up');
+  assert.equal(r.sim.shared.events.a, 'raid');
+  assert.equal(r.sim.shared.events.k, 25);
+  a.inv.slots[a.inv.sel] = { k: k1, n: 1 };
+  trySummon(r.sim, a, 1, 0, GROUND - 1, 0);
+  assert.ok(r.realm.mobs.boss());
+  assert.equal(r.sim.shared.events.a, null, 'the overworld\'s own boss ends it');
+});
+
+test('7.9: a boss\'s adds go with it in its realm while the overworld has an event, killed or withdrawn', () => {
+  for (const won of [true, false]) {
+    const r = rig(), a = play(r, 'a', 0.5, 0.5), c = play(r, 'c', 0.5, 0.5), hollow = r.sim.realms[1];
+    a.modes.god = c.modes.god = true;
+    toRealm(r, c, 1);
+    raid(r, 0, 30);
+    const ow = r.realm.mobs.spawn('bog_lurker', 30.5, GROUND, 0.5)!;
+    ow.event = true;
+    const m = hollow.mobs.spawn(mycelarch.key, 0.5, GROUND, 6.5)!;
+    m.boss!.altar = [0, GROUND - 1, 0];
+    bossSummoned(hollow, m, c, 'x');
+    const adds = [0, 1, 2].map((i) => { const s = hollow.mobs.spawn('sporeling', 4.5 + i, GROUND, 0.5)!; s.event = true; return s; });
+    if (won) hollow.mobs.hurt(m, 1e9, 0, 1, 0, false, c);
+    else { hollow.mobs.remove(m, 2); onBossGone(hollow, m, false); }
+    assert.equal(m.active, false);
+    assert.deepEqual(adds.map((s) => s.active), [false, false, false], won ? 'killed' : 'withdrawn');
+    assert.equal(ow.active, true, 'the overworld\'s raiders stay');
+    assert.equal(r.sim.shared.events.k, 0);
+  }
 });
