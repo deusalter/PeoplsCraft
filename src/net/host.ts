@@ -496,6 +496,7 @@ export class SimHost {
     if (this.saveTimer !== null) { this.env.clearTimer(this.saveTimer); this.saveTimer = null; }
     if (this.changeTimer !== null) { this.env.clearTimer(this.changeTimer); this.changeTimer = null; }
     for (const l of [...this.links]) this.kick(l, 'shutdown', 'The host is stopping.');
+    this.sim.holdOwned();
     for (let i = 0; i < tries; i++) { await this.save(); if (!this.saveFailed) break; }
     const ok = !this.saveFailed;
     await this.storage.close();

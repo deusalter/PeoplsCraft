@@ -180,6 +180,9 @@ export class Sim {
     }
     if (how === 'bye') this.park(p);
   }
+  /** The host is stopping: no realm will be suspended and nobody parked, so every owned drop is held for its owner now and
+   *  the last save carries it. */
+  holdOwned(): void { for (const r of this.realms) mailDrops(this, r, null); }
   /** Out of its realm and off its slot. The player stays in memory until a commit has made its record durable. */
   private park(p: SimPlayer): void {
     const realm = this.realms[p.dim], i = realm.players.indexOf(p);

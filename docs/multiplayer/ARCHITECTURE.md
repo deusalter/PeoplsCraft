@@ -4189,6 +4189,12 @@ fired its ring of rootspikes after `onBossGone` had cleared the realm's shots, s
 loop that hurts players (a creature's touch; a boss's charge, slam, burrow and touch) now stops when the creature is no
 longer active, a slam fires its ring only from a live boss, and the rest of the tick is skipped for one thorns killed.
 `coop-fight.test` covers a Kantak and Vanahar's ringed slam.
+(c) A clean stop lost every owned drop still on the ground, boss loot included. `stop()` kicks each connection, which
+makes its player lingering (`leave(p, 'drop')`), not parked, so neither the parking's `mailDrops` nor a realm's suspension
+ran, and the last save held the drops in no record: after a kill in the seconds before Ctrl-C, both fighters had the
+experience, the coins and the `boss:n` flag but none of the items. `stop()` now calls `Sim.holdOwned()` after the kicks and
+before the last save: every owned drop of every realm goes to its owner's `mail`, or to `shared.owed` for an owner not in
+memory, as a suspension does. `host.test` stops a host with two players' owned drops and one for an absent id lying about.
 
 ---
 

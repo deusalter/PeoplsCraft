@@ -616,3 +616,17 @@ test('after a reconnect, what the game sends before the new welcome has arrived 
   assert.equal(p.inv.sel, 3);
   t.close();
 });
+
+test('a clean stop keeps the owned drops still on the ground: each goes into its owner\'s mail, in the last save', async () => {
+  const r = await rig(false), a = client(r.host, { local: false }), b = client(r.host, { local: false });
+  a.hello('Ada', 'a'.repeat(32)); b.hello('Bram', 'b'.repeat(32));
+  await enter(r, a); await enter(r, b);
+  const sim = r.host.sim, [pa, pb] = [...sim.players.values()], realm = sim.realms[0];
+  realm.drops.spawn(pa.body.x + 9, pa.body.y + 1, pa.body.z, { k: 'gold_bar', n: 2 }, 0, 0, 0, 0.3, pa.id);
+  realm.drops.spawn(pb.body.x - 9, pb.body.y + 1, pb.body.z, { k: 'flint', n: 1 }, 0, 0, 0, 0.3, pb.id);
+  realm.drops.spawn(pb.body.x - 9, pb.body.y + 1, pb.body.z + 3, { k: 'stick', n: 1 }, 0, 0, 0, 0.3, 'gone-for-good');
+  assert.equal(await r.host.stop(), true);
+  assert.deepEqual(r.storage.players.get(pa.id)!.mail, [{ k: 'gold_bar', n: 2 }]);
+  assert.deepEqual(r.storage.players.get(pb.id)!.mail, [{ k: 'flint', n: 1 }]);
+  assert.deepEqual(r.storage.world!.state.owed['gone-for-good']?.items, [{ k: 'stick', n: 1 }], 'an owner not in memory is owed it');
+});
