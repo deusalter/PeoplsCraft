@@ -3,7 +3,7 @@ import { T_LIQUID } from '../data/blocks';
 import { DIMS } from '../data/dims';
 import { MOB_LIST, MobDef, mob as mobDef } from '../data/mobs';
 import { ID_MAX } from '../net/protocol';
-import { type BossState, bossTick, endFight, newBossState } from './boss';
+import { type BossState, bossTick, endFight, mayHurt, newBossState } from './boss';
 import { dayAmount } from './clock';
 import { BURST } from './fx';
 import { onMobKilled } from './loot';
@@ -151,6 +151,7 @@ export class MobSim {
     const realm = this.realm;
     if (!m.active || m.def.ai === 'minion') return;
     if (m.def.ai === 'npc') { m.hurt = 0.2; return; }
+    if (!mayHurt(realm, m, by)) return;
     const dmg = Math.max(1, Math.round(raw - m.def.def * 0.5));
     m.hp -= dmg; m.hurt = 0.22; m.flee = 5;
     if (by) {

@@ -107,15 +107,22 @@ export function endFight(realm: Realm, m: Mob, how: 'won' | 'withdrew' | 'remove
 }
 
 const VALID: SimPlayer[] = [], TG: SimPlayer[] = [], NOW = new Set<string>();
+/** A valid target, but for being a participant. */
+function targetable(realm: Realm, m: Mob, q: SimPlayer): boolean {
+  const a = m.boss!.altar;
+  return !q.parked && q.dim === realm.dim && active(q) && !q.stats.dead && !q.modes.hidden && flat(q.body.x, q.body.z, a[0], a[2]) <= LEASH_R;
+}
 /** Participants that are active, alive, shown and within the leash of the altar, in the order they joined the fight. */
 function validTargets(realm: Realm, m: Mob): SimPlayer[] {
-  const b = m.boss!, a = b.altar, l = VALID;
+  const b = m.boss!, l = VALID;
   l.length = 0;
-  for (const id of b.parts) {
-    const q = realm.sim.players.get(id);
-    if (q && !q.parked && q.dim === realm.dim && active(q) && !q.stats.dead && !q.modes.hidden && flat(q.body.x, q.body.z, a[0], a[2]) <= LEASH_R) l.push(q);
-  }
+  for (const id of b.parts) { const q = realm.sim.players.get(id); if (q && targetable(realm, m, q)) l.push(q); }
   return l;
+}
+/** A boss holding for want of a valid target is hurt only by a blow that makes its giver one (D56 (f)): a holding boss
+ *  does not act, so a blow from past the leash would cost nothing. */
+export function mayHurt(realm: Realm, m: Mob, by: SimPlayer | null): boolean {
+  return !m.boss || m.boss.holdT <= 0 || !by || targetable(realm, m, by);
 }
 function nearestOf(l: readonly SimPlayer[], m: Mob): SimPlayer | null {
   let best: SimPlayer | null = null, bd = Infinity;

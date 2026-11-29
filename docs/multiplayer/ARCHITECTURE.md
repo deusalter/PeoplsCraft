@@ -4204,6 +4204,17 @@ the victim only when it is more than 0. `coop-fight.test` puts a player in i-fra
 destroy someone's owned boss loot lying by the arena; 7.4 lets an owned drop leave play only into `mail` or
 `shared.owed`. The pool now gives up its oldest shared drop, and only a pool holding nothing but owned drops gives up its
 oldest owned one, posted to its owner as one that leaves play. `coop-fight.test` covers both cases.
+(f) A departure from 7.9. With no valid target the boss holds: it neither moves nor chooses an attack. Blows still
+landed, so a participant standing past the 80 blocks of the leash could shoot a held boss at no risk; one who stepped
+within the leash for half a second every 9 s kept the hold from running out, and left again before any wind-up ended,
+until the boss died. A holding boss is now hurt only by a blow that makes its giver a valid target: a player who is
+active, alive, not hidden, in its realm and within the leash (a blow with no player behind it lands as before). A
+bystander walking up to a held boss therefore can still join by hitting it. The leash, the hold and the withdrawal after
+10 s are unchanged: archers past it shoot as before while someone within it keeps the boss fighting (scenario `boss`), and
+when nobody is left within it the boss withdraws whoever still shoots, with no refund for a party that is connected. The
+other reading, that a recent blow from anywhere makes its giver a valid target, would send a walker after archers 84
+blocks out, the chase D53 (a) moved them out of the leash to stop. `coop-fight.test` covers the archers of `boss` after
+Ada's death, the lone archer stepping in and out, and a newcomer's blow on a held boss.
 
 ---
 

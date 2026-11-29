@@ -954,6 +954,51 @@ test('7.4: a boss killed by thorns at a slam\'s impact strikes no one after and 
   assert.equal(r.realm.proj.list.filter((p) => p.active).length, 0, 'no ring after the fall');
 });
 
+test('7.9: a boss holding for want of a valid target cannot be hurt, so archers past the leash shoot it at no risk only while someone else fights it', () => {
+  const r = rig(), a = play(r, 'a', 0.5, 0.5), b = play(r, 'b', 84.5, 0.5), c = play(r, 'c', 84.5, 3.5);
+  b.modes.god = c.modes.god = true;
+  const m = boss1(r, a);
+  run(r, 30);
+  const keep = (): void => { put(b, 84.5, 0.5); put(c, 84.5, 3.5); };
+  // Ada fights: the archers' blows land
+  let hp = m.hp;
+  r.realm.mobs.hurt(m, 5, 0, 1, 0, false, b);
+  assert.ok(m.hp < hp, 'a blow while the boss has a valid target');
+  a.stats.dead = true;
+  run(r, 2, keep);
+  assert.ok(m.boss!.holdT > 0, 'Ada is dead: it holds');
+  hp = m.hp;
+  for (let s = 0; s < 12 * 60 && m.active; s++) {
+    if (s % 90 === 0) for (const q of [b, c]) r.realm.mobs.hurt(m, 5, 0, 1, 0, false, q);
+    if (m.active) assert.equal(m.hp, hp, 'no blow lands while it holds');
+    run(r, 1, keep);
+  }
+  assert.equal(m.active, false, 'nobody valid for 10 s: it withdraws, as 7.9 says');
+  assert.equal(a.inv.count('verdant_idol') + a.mail.length, 0, 'connected throughout: no refund');
+});
+
+test('7.9: a lone archer stepping in and out of the leash hurts the boss only while he stands within it', () => {
+  const r = rig(), a = play(r, 'a', 0.5, 0.5);
+  a.modes.god = true;
+  const m = boss1(r, a);
+  run(r, 10);
+  put(a, 82.5, 0.5);
+  run(r, 60);
+  let hp = m.hp;
+  for (let s = 0; s < 8 * 60; s++) { if (s % 90 === 0) r.realm.mobs.hurt(m, 5, 0, 1, 0, false, a); run(r, 1, () => put(a, 82.5, 0.5)); }
+  assert.ok(m.active, 'held 9 s');
+  assert.equal(m.hp, hp, 'from 82 blocks: nothing');
+  put(a, 79.5, 0.5);
+  run(r, 1);
+  r.realm.mobs.hurt(m, 5, 0, 1, 0, false, a);
+  assert.ok(m.hp < hp, 'from 79 blocks: a hit');
+  hp = m.hp;
+  put(a, 82.5, 0.5);
+  run(r, 1);
+  r.realm.mobs.hurt(m, 5, 0, 1, 0, false, a);
+  assert.equal(m.hp, hp, 'out again: nothing');
+});
+
 test('7.9: a player struck by the boss while in i-frames from another blow this tick took nothing and does not join the fight', () => {
   const r = rig(), a = play(r, 'a', 0.5, 0.5), c = play(r, 'c', 100.5, 0.5);
   a.modes.god = true;
@@ -996,4 +1041,20 @@ test('7.4: a full drop pool gives up its oldest shared drop, never an owned one;
   drops.spawn(0.5, GROUND + 0.5, 40.5, { k: 'flint', n: 1 }, 0, 0, 0);
   assert.equal(owned(r, 'a', 'gold_bar'), 0, 'the oldest owned one left the ground');
   assert.deepEqual(a.mail, [{ k: 'gold_bar', n: 1 }], 'into its owner\'s mail');
+});
+
+test('7.9: a holding boss is hurt by a blow from within the leash, and the one who gave it is its target', () => {
+  const r = rig(), a = play(r, 'a', 0.5, 0.5), d = play(r, 'd', 40.5, 0.5);
+  a.modes.god = d.modes.god = true;
+  const m = boss1(r, a);
+  run(r, 10);
+  a.modes.hidden = true;
+  run(r, 2);
+  assert.ok(m.boss!.holdT > 0 && !m.boss!.parts.has('d'), 'holding; d came from 40 blocks after the summon');
+  const hp = m.hp;
+  r.realm.mobs.hurt(m, 5, 0, 1, 0, false, d);
+  assert.ok(m.hp < hp, 'the blow landed');
+  run(r, 1);
+  assert.equal(m.tp, d);
+  assert.equal(m.boss!.holdT, 0);
 });
