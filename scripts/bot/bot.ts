@@ -248,6 +248,8 @@ export class Bot {
     if (!this.placeNow(x, y, z, itemKey)) return Promise.reject(new Error(`${this.name}: could not place ${itemKey} at ${x} ${y} ${z} (the cell holds ${BLOCKS[this.vox.getBlock(x, y, z)]?.key})`));
     return this.settle();
   }
+  /** `place` without waiting for the host: false when the bot itself finds the cell cannot take the block. */
+  put(x: number, y: number, z: number, itemKey: string): boolean { return this.placeNow(x, y, z, itemKey); }
   /** Right-click the block at the cell (a chest, a door, a station). Resolves once the host has answered. */
   use(x: number, y: number, z: number): Promise<void> {
     const id = this.vox.getBlock(x, y, z), use = BLOCKS[id]?.use;

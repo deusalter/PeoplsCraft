@@ -134,7 +134,7 @@ function harness(h: SimHost, path: string, q: URLSearchParams): unknown {
     return {
       steps, n: a.length, p50: at(0.5), p99: at(0.99), max: a.length ? a[a.length - 1] : 0, stepErrors: h.stats.stepErrors,
       simPlayers: players.length, online: h.sim.online(), names: players.map((p) => p.name), refused: h.sim.refused,
-      skips: h.stats.skips, skippedMs: h.stats.skippedMs, rss: mem.rss, heap: mem.heapUsed, mobs, projectiles, drops,
+      skips: h.stats.skips, skippedMs: h.stats.skippedMs, saves: h.stats.saves, saveMs: h.stats.saveMs, saveSyncMs: h.stats.saveSyncMs, rss: mem.rss, heap: mem.heapUsed, mobs, projectiles, drops,
       phases: m.phases, conns: m.conns, ...(raw ? { raw } : {}),
     };
   }

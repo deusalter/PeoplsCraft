@@ -78,7 +78,7 @@ export default async function soak(ctx: Ctx): Promise<void> {
 
   mkdirSync(dirname(csv), { recursive: true });
   const header = ['t_s', 'steps', 'step_p50', 'step_p99', 'step_max', ...PHASES.flatMap((k) => [`${k}_p50`, `${k}_p99`, `${k}_max`]),
-    'rss_mb', 'heap_mb', 'skips', 'skipped_ms', 'mobs', 'projectiles', 'drops', 'refused_atk', 'refused_fire', 'refused_edit', 'online',
+    'rss_mb', 'heap_mb', 'skips', 'skipped_ms', 'saves', 'save_ms', 'save_sync_max_ms', 'mobs', 'projectiles', 'drops', 'refused_atk', 'refused_fire', 'refused_edit', 'online',
     ...bots.flatMap((q) => [...STREAMS.map((s) => `${q.name}_${s}`), `${q.name}_tp`, `${q.name}_rej`])];
   writeFileSync(csv, header.join(',') + '\n');
   const first = await ctx.stats();
@@ -101,7 +101,7 @@ export default async function soak(ctx: Ctx): Promise<void> {
     rss.push({ t, v: st.rss });
     const row: (string | number)[] = [t.toFixed(1), fresh, f3(q.p50), f3(q.p99), f3(q.max)];
     for (const k of PHASES) { const p = st.phases[k]; row.push(f3(p.p50), f3(p.p99), f3(p.max)); }
-    row.push(mb(st.rss), mb(st.heap), st.skips - skipsPrev, f3(st.skippedMs - skippedPrev), st.mobs, st.projectiles, st.drops,
+    row.push(mb(st.rss), mb(st.heap), st.skips - skipsPrev, f3(st.skippedMs - skippedPrev), st.saves, f3(st.saveMs), f3(st.saveSyncMs), st.mobs, st.projectiles, st.drops,
       st.refused.atk, st.refused.fire, st.refused.edit, st.online);
     skipsPrev = st.skips; skippedPrev = st.skippedMs;
     for (const b of bots) {
@@ -145,22 +145,29 @@ export default async function soak(ctx: Ctx): Promise<void> {
   const sorted = Float64Array.from(all).sort(), whole = quantilesOf(sorted);
   const tp = bots.map((q) => q.counts.corrections - base.get(q)!.tp), rej = bots.map((q) => q.counts.rej - base.get(q)!.rej);
   const peak = Math.max(...rss.map((r) => r.v));
-  // "flat": growth over the last 10 minutes under 5 % (6.6); a run shorter than 20 minutes is judged on its second half
-  const span = minutes >= 20 ? 600 : minutes * 30, tail = rss.filter((r) => r.t >= rss[rss.length - 1].t - span);
+  // "flat": growth under 5 % over the last 10 minutes (6.6) and over the last 20; a run shorter than 30 minutes is judged
+  // on its second half for both
   const med = (l: number[]): number => [...l].sort((x, y) => x - y)[Math.floor(l.length / 2)];
-  const r0 = med(tail.slice(0, 3).map((r) => r.v)), r1 = med(tail.slice(-3).map((r) => r.v)), growth = (r1 - r0) / r0;
+  const growthOver = (span: number): { span: number; r0: number; r1: number; g: number } => {
+    const tail = rss.filter((r) => r.t >= rss[rss.length - 1].t - span);
+    const r0 = med(tail.slice(0, 3).map((r) => r.v)), r1 = med(tail.slice(-3).map((r) => r.v));
+    return { span, r0, r1, g: (r1 - r0) / r0 };
+  };
+  const flat = (minutes >= 30 ? [600, 1200] : [minutes * 30]).map(growthOver);
   const backlog = last.skips - skips0;
   const lines: [boolean, string][] = [
     [whole.p99 <= 10 && lost === 0, `step p99 <= 10 ms: ${whole.p99.toFixed(2)} ms over ${all.length} steps (worst 10 s p99 ${Math.max(...p99s).toFixed(2)} ms${lost ? `, ${lost} steps unread` : ''})`],
     [whole.max <= 25 && lost === 0, `step max <= 25 ms: ${whole.max.toFixed(2)} ms`],
     [backlog === 0, `no dropped backlog: ${backlog} skips, ${(last.skippedMs - skipped0).toFixed(0)} ms given up`],
-    [peak < 600 * 1048576 && growth < 0.05, `RSS < 600 MB and flat: peak ${mb(peak)} MB, ${(growth * 100).toFixed(1)} % over the last ${Math.round(span / 60)} min (${mb(r0)} to ${mb(r1)} MB)`],
+    [peak < 600 * 1048576 && flat.every((f) => f.g < 0.05), `RSS < 600 MB and flat: peak ${mb(peak)} MB, ` +
+      flat.map((f) => `${(f.g * 100).toFixed(1)} % over the last ${Math.round(f.span / 60)} min (${mb(f.r0)} to ${mb(f.r1)} MB)`).join(', ')],
     [tp.every((n) => n === 0), `zero tp corrections: ${bots.map((q, i) => `${q.name} ${tp[i]}`).join(', ')}`],
     [rej.every((n) => n === 0), `zero rej outside deliberate same-block races (there are none here): ${bots.map((q, i) => `${q.name} ${rej[i]}`).join(', ')}`],
     [!unequal.length && compared > 0, `equal world hashes at the end: ${compared - unequal.length} of ${compared} chunks equal on the bots and the host${unequal.length ? '; ' + unequal.slice(0, 8).join('; ') : ''}`],
   ];
   const ph = last.phases;
   ctx.log(`last minute's phases (p99/max ms): ${PHASES.map((k) => `${k} ${ph[k].p99.toFixed(2)}/${ph[k].max.toFixed(2)}`).join(', ')}`);
+  ctx.log(`${last.saves} saves, the last ${last.saveMs.toFixed(1)} ms, at most ${last.saveSyncMs.toFixed(1)} ms holding the thread`);
   ctx.log(`${rows} rows in ${csv}; step errors ${last.stepErrors}; refused ${JSON.stringify(last.refused)}; deaths ${bots.map((q) => q.counts.deaths - base.get(q)!.deaths).join(' ')}; ` +
     `reconnects ${bots.map((q) => q.counts.welcomes - base.get(q)!.welcomes).join(' ')}; chunks held per bot ${bots.map((q) => q.vox.chunks.size).join(' ')}`);
   for (const [ok, what] of lines) { console.log(`${ok ? 'PASS' : 'FAIL'} ${what}`); ctx.check(ok, what); }

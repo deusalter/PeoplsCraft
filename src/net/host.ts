@@ -74,7 +74,9 @@ function same(a: string, b: string): boolean {
 export class SimHost {
   sim!: Sim;
   /** `skips` and `skippedMs`: wakes of the real clock that gave a backlog up, and the time given up. */
-  readonly stats = { tickMs: new Float32Array(3600), saveMs: 0, players: 0, stepErrors: 0, skips: 0, skippedMs: 0 };
+  /** `saveMs`: the last commit, start to written; `saveSyncMs`: the part of it that held the thread (gathering the
+   *  records), the most of any commit; `saves`: commits so far. */
+  readonly stats = { tickMs: new Float32Array(3600), saveMs: 0, saveSyncMs: 0, saves: 0, players: 0, stepErrors: 0, skips: 0, skippedMs: 0 };
   /** Phase timers and byte counters (6.6 item 3, 6.5): off until `meter()`, so that a host nobody measures pays for neither. */
   private timing: PhaseTimes | null = null;
   private edits!: EditMaps; private chunks!: ChunkService; private snap!: SnapService;
@@ -505,6 +507,9 @@ export class SimHost {
     const acks = new Map<Link, number>();
     for (const l of this.links) if (l.p && l.c.local) acks.set(l, l.p.ackSeq);
     const batch = sim.takeDirty(false, Date.now()), tick = sim.tick;
+    const sync = env.now() - t0;
+    if (sync > this.stats.saveSyncMs) this.stats.saveSyncMs = sync;
+    this.stats.saves++;
     const run = this.storage.commit(batch).then(() => '', (e) => (e instanceof Error ? e.message : String(e)) || 'failed').then((err) => {
       const ok = err === '';
       sim.committed(batch, ok);

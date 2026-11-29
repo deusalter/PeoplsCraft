@@ -1,17 +1,20 @@
 // The scenario runner: builds the server, starts it on a free port with a fresh data folder and the harness on, runs
 // one scenario against it with bots, stops it, and prints what happened. Exit code 1 when a check failed.
 //
-//   npm run scenario -- <name> [--runs N] [--lag] [--keep] [--seed <text>] [scenario flags]
+//   npm run scenario -- <name> [--runs N] [--lag] [--keep] [--seed <text>] [--server http://h:p] [scenario flags]
 //
+// --server runs against a server already listening (`npm start -- --harness --cheats ...`): nothing is built, started or
+// stopped, and a scenario that restarts the server cannot run that way.
 // --lag puts every bot behind scripts/lagproxy.ts at its defaults (the Stage 6 numbers). --keep leaves the data folder.
 // The world's seed is random unless --seed is given; the server's first line names it. Flags the runner does not know are
-// the scenario's (`soak` takes --minutes and --bots).
+// the scenario's (`soak` takes --minutes and --bots, `bigbuild` --blocks).
 import { type ChildProcess, spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { type LagProxy, startLagProxy } from '../lagproxy';
 import abuse from '../scenarios/abuse';
 import basic from '../scenarios/basic';
+import bigbuild from '../scenarios/bigbuild';
 import boss from '../scenarios/boss';
 import chest2 from '../scenarios/chest2';
 import chestbreak from '../scenarios/chestbreak';
@@ -38,6 +41,8 @@ export interface Stats {
   simPlayers: number; online: number; names: string[]; refused: { atk: number; fire: number; edit: number };
   /** Wakes of the clock that gave a backlog up, and the ms given up, since the start. */
   skips: number; skippedMs: number;
+  /** Commits so far; the last one's ms from start to written; the most any commit held the thread gathering its records. */
+  saves: number; saveMs: number; saveSyncMs: number;
   /** The server process's resident set and heap in use, bytes. */
   rss: number; heap: number;
   mobs: number; projectiles: number; drops: number;
@@ -102,7 +107,7 @@ export interface Ctx {
   alive(): boolean;
 }
 type Scenario = (ctx: Ctx) => Promise<void>;
-const SCENARIOS: Record<string, Scenario> = { basic, abuse, crew, boss, rejoin, stall, lateloot, projjoin, sameblock, chest2, chestbreak, embed, travel2, gatecut, bed, sleep, latejoin, restart, soak };
+const SCENARIOS: Record<string, Scenario> = { basic, abuse, crew, boss, rejoin, stall, lateloot, projjoin, sameblock, chest2, chestbreak, embed, travel2, gatecut, bed, sleep, latejoin, restart, soak, bigbuild };
 
 const root = resolve('.'), out = resolve('out/scenario'), pad = resolve('.claude/mp-work/pad/scenarios');
 
@@ -112,7 +117,7 @@ function buildServer(): void {
   if (r.status !== 0) throw new Error('the server did not build');
 }
 
-interface Server { proc: ChildProcess; base: string; logs: string[] }
+interface Server { proc: ChildProcess | null; base: string; logs: string[] }
 function startServer(data: string, extra: string[], port = 0): Promise<Server> {
   const logs: string[] = [];
   const proc = spawn(process.execPath, [join(out, 'server', 'main.js'), '--data', data, '--port', String(port), '--host', '127.0.0.1', '--harness', '--cheats', '--max-players', '32', ...extra],
@@ -129,22 +134,24 @@ function startServer(data: string, extra: string[], port = 0): Promise<Server> {
   });
 }
 async function stopServer(s: Server): Promise<number | null> {
-  if (s.proc.exitCode !== null) return s.proc.exitCode;
-  const gone = new Promise<number | null>((ok) => s.proc.once('exit', (c) => ok(c)));
-  s.proc.kill('SIGTERM');
+  const proc = s.proc;
+  if (!proc) return 0;
+  if (proc.exitCode !== null) return proc.exitCode;
+  const gone = new Promise<number | null>((ok) => proc.once('exit', (c) => ok(c)));
+  proc.kill('SIGTERM');
   const code = await Promise.race([gone, new Promise<'late'>((ok) => setTimeout(() => ok('late'), 15000))]);
-  if (code === 'late') { s.proc.kill('SIGKILL'); await gone; return null; }
+  if (code === 'late') { proc.kill('SIGKILL'); await gone; return null; }
   return code;
 }
 
-async function runOnce(name: string, scenario: Scenario, lag: boolean, keep: boolean, i: number, seed: string | null, args: string[]): Promise<boolean> {
+async function runOnce(name: string, scenario: Scenario, lag: boolean, keep: boolean, i: number, seed: string | null, args: string[], external: string | null): Promise<boolean> {
   const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14), data = join(pad, `${name}-${stamp}-${i}${lag ? '-lag' : ''}`);
   mkdirSync(data, { recursive: true });
   const checks: [boolean, string][] = [], bots: Bot[] = [];
   const t0 = performance.now();
   const say = (l: string): void => console.log(`  ${((performance.now() - t0) / 1000).toFixed(1).padStart(6)}s  ${l}`);
   const world = join(data, 'world'), extra = seed !== null ? ['--seed', seed] : [];
-  let server = await startServer(world, extra);
+  let server: Server = external ? { proc: null, base: external, logs: [] } : await startServer(world, extra);
   let proxy: LagProxy | null = null;
   const lagOn = async (): Promise<void> => { const u = new URL(server.base); proxy = await startLagProxy({ host: u.hostname, port: Number(u.port) }); };
   if (lag) await lagOn();
@@ -166,11 +173,12 @@ async function runOnce(name: string, scenario: Scenario, lag: boolean, keep: boo
     check: (ok, what) => { checks.push([ok, what]); say(`${ok ? 'ok  ' : 'FAIL'} ${what}`); },
     log: say,
     restart: async (o = {}) => {
+      if (!server.proc) throw new Error('a server given with --server cannot be restarted');
       if (proxy) { await proxy.close(); proxy = null; }
       let rc: number | null;
       if (o.kill) {
-        const gone = new Promise<number | null>((ok) => server.proc.once('exit', (c) => ok(c)));
-        server.proc.kill('SIGKILL');
+        const proc = server.proc, gone = new Promise<number | null>((ok) => proc.once('exit', (c) => ok(c)));
+        proc.kill('SIGKILL');
         rc = await gone;
       } else rc = await stopServer(server);
       earlier.push(...server.logs);
@@ -184,7 +192,7 @@ async function runOnce(name: string, scenario: Scenario, lag: boolean, keep: boo
     serverLog: () => earlier.join('') + server.logs.join(''),
     data: world,
     args,
-    alive: () => server.proc.exitCode === null,
+    alive: () => !server.proc || server.proc.exitCode === null,
   };
   console.log(`scenario ${name}${lag ? ' through the lag proxy' : ''}, run ${i + 1}: server ${server.base}, data ${data}`);
   let error: unknown = null;
@@ -198,8 +206,10 @@ async function runOnce(name: string, scenario: Scenario, lag: boolean, keep: boo
   }
   if (proxy) { const p: LagProxy = proxy; say(`lag proxy: ${p.stats.segments} segments, ${p.stats.stalls} stalled`); await p.close(); }
   const errs = ctx.serverLog().split('\n').filter((l) => / error /.test(l));
-  const rc = await stopServer(server);
-  ctx.check(rc === 0, `the server stopped cleanly on SIGTERM (exit ${rc})`);
+  if (server.proc) {
+    const rc = await stopServer(server);
+    ctx.check(rc === 0, `the server stopped cleanly on SIGTERM (exit ${rc})`);
+  }
   if (errs.length) say('server errors:\n' + errs.slice(0, 20).join('\n'));
   if (!keep) rmSync(data, { recursive: true, force: true });
   const failed = checks.filter((c) => !c[0]);
@@ -212,14 +222,16 @@ async function main(): Promise<number> {
   const a = process.argv.slice(2), name = a[0], runs = Number(a[a.indexOf('--runs') + 1]) || 1;
   const scenario = SCENARIOS[name];
   if (!scenario) { console.error(`usage: npm run scenario -- <${Object.keys(SCENARIOS).join('|')}> [--runs N] [--lag] [--keep] [--seed <text>] [scenario flags]`); return 2; }
-  buildServer();
+  const external = a.includes('--server') ? a[a.indexOf('--server') + 1].replace(/\/+$/, '') : null;
+  if (external === null) buildServer();
   let pass = 0;
   const seed = a.includes('--seed') ? a[a.indexOf('--seed') + 1] : null, rest: string[] = [];
+  if (external && seed !== null) { console.error('--seed names the world of a server the runner starts; give it to the server instead'); return 2; }
   for (let i = 1; i < a.length; i++) {
-    if (a[i] === '--runs' || a[i] === '--seed') i++;
+    if (a[i] === '--runs' || a[i] === '--seed' || a[i] === '--server') i++;
     else if (a[i] !== '--lag' && a[i] !== '--keep') rest.push(a[i]);
   }
-  for (let i = 0; i < runs; i++) if (await runOnce(name, scenario, a.includes('--lag'), a.includes('--keep'), i, seed, rest)) pass++;
+  for (let i = 0; i < runs; i++) if (await runOnce(name, scenario, a.includes('--lag'), a.includes('--keep'), i, seed, rest, external)) pass++;
   console.log(`${name}: ${pass} of ${runs} run(s) passed`);
   return pass === runs ? 0 : 1;
 }
