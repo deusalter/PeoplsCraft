@@ -630,3 +630,56 @@ test('a clean stop keeps the owned drops still on the ground: each goes into its
   assert.deepEqual(r.storage.players.get(pb.id)!.mail, [{ k: 'flint', n: 1 }]);
   assert.deepEqual(r.storage.world!.state.owed['gone-for-good']?.items, [{ k: 'stick', n: 1 }], 'an owner not in memory is owed it');
 });
+
+test('the phase timers cost a step nothing until `meter()`; then each phase of 6.6 is charged with its own share', async () => {
+  let calls = 0;
+  const r = await rig(false, new MemStorage(), 4, () => ++calls), c = client(r.host, { local: false });
+  c.hello('Ada', 'a'.repeat(32)); await enter(r, c);
+  await run(r, 5, c);
+  assert.equal(r.host.sim.timing, null);
+  assert.equal(r.host.measured().phases, null);
+  calls = 0; await run(r, 1, c);
+  assert.equal(calls, 2, 'an unmetered step reads the clock only for its own length');
+  r.host.meter();
+  assert.ok(r.host.sim.timing && r.host.metering);
+  calls = 0; await run(r, 1, c);
+  // every lap reads the clock once, so each share is the number of laps it took: one realm in play, one connection
+  const ph = r.host.measured(1).phases!;
+  for (const k of ['inbox', 'players', 'creatures', 'projectiles', 'drops', 'snapshots'] as const) assert.equal(ph[k].max, 1, k);
+  // two laps each: the connections' subscriptions and the sim's chunk step; the realm's block tick and the shared world's
+  // tick; the state the sim builds and the flush of state, `b`, fx and `ce`
+  for (const k of ['chunks', 'world', 'fxstate'] as const) assert.equal(ph[k].max, 2, k);
+  assert.ok(calls > 2);
+  // the ring holds only the steps since the arming
+  await run(r, 3, c);
+  assert.equal(r.host.measured(3600).phases!.creatures.p50, 1);
+  assert.match(r.host.tickStats(), /creatures 1\.00\/1\.00 .*projectiles 1\.00\/1\.00/);
+});
+
+test('`meter()` gives every connection, now and to come, a byte counter by stream; until then none has one', async () => {
+  const r = await rig(false), a = client(r.host, { local: false });
+  a.hello('Ada', 'a'.repeat(32)); await enter(r, a);
+  assert.deepEqual(r.host.measured().conns, []);
+  r.host.meter();
+  const b = client(r.host, { local: false });
+  b.hello('Bram', 'b'.repeat(32)); await enter(r, b);
+  const conns = r.host.measured().conns;
+  assert.deepEqual(conns.map((x) => x.name), ['Ada', 'Bram']);
+  for (const x of conns) assert.deepEqual({ snapshot: x.snapshot, fx: x.fx, st: x.st, b: x.b, ce: x.ce, other: x.other }, { snapshot: 0, fx: 0, st: 0, b: 0, ce: 0, other: 0 }, 'a transport that serialises nothing counts nothing');
+});
+
+test('a wake of the real clock that gives a backlog up is counted, with the time given up', async () => {
+  let now = 0, wake: (() => void) | null = null;
+  const host = new SimHost({ now: () => now, setTimer: (fn) => { wake = fn; return 1; }, clearTimer: () => {}, log: () => {} },
+    new MemStorage(), new FlatSource(), { id: 'w', name: 'Test', seed: 7, seedText: '7', cheats: true, password: null, maxPlayers: 4, viewMax: 8, clock: 'real', saveEvery: 0, solo: false });
+  await host.start();
+  now = 20; wake!();
+  assert.equal(host.stats.skips, 0, 'a step owed is a step run');
+  assert.equal(host.stepCount, 1);
+  now = 1020; wake!();
+  assert.equal(host.stepCount, 6, 'five steps at most in one wake');
+  assert.equal(host.stats.skips, 1);
+  assert.ok(Math.abs(host.stats.skippedMs - (1020 - (1000 / 60) * 7)) < 1e-6, String(host.stats.skippedMs));
+  assert.match(host.tickStats(), /skipped 1/);
+  await host.stop();
+});

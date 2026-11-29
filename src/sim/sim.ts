@@ -16,6 +16,7 @@ import { QuestSim } from './quests';
 import { Realm, type RealmStore } from './realm';
 import type { Batch, PlayerRecord, WorldRecord } from './storage';
 import { arrive, suspendRealm, tickPortal } from './travel';
+import { PH, type PhaseTimes } from './phases';
 import { type EditMaps, SimChunks, pumpChunks } from './voxels';
 
 export interface SimDeps {
@@ -83,6 +84,8 @@ export class Sim {
   readonly refused = { atk: 0, fire: 0, edit: 0 };
   readonly sink: Sink;
   readonly events: EventSim; readonly npcs: NpcSim; readonly quests: QuestSim;
+  /** The host's phase timers, set only while someone reads them. */
+  timing: PhaseTimes | null = null;
   /** The next creature id; one counter for all realms. */
   mobId = 1;
   /** Ask the realms for their chunks at the next step instead of at the next whole second: a body was put somewhere. */
@@ -255,9 +258,11 @@ export class Sim {
   }
   /** Exactly one STEP. */
   step(): void {
-    const dt = STEP, s = this.shared, live = this.live;
+    const dt = STEP, s = this.shared, live = this.live, tm = this.timing;
+    let t = tm ? tm.now() : 0;
     s.tick++;
     this.load(1);
+    if (tm) t = tm.lap(PH.chunks, t);
     const second = s.tick % 60 === 0;
     for (const p of this.players.values()) {
       if (p.parked) continue;
@@ -269,16 +274,20 @@ export class Sim {
       tickEmbedded(this, p);
       if (second && p.window) revalidate(this, p);
     }
+    if (tm) t = tm.lap(PH.players, t);
     live.length = 0;
     for (const r of this.realms) if (r.players.length) live.push(r);
     for (const r of live) r.tick(dt);
+    if (tm) t = tm.now();
     // a crossing moves its player to another realm: every realm above has had its tick by now
     for (const p of this.players.values()) if (active(p)) tickPortal(this, p, dt);
     for (const r of live) r.fluids.tick(dt);
     this.events.tick(dt); this.npcs.tick(dt); this.quests.tick(dt);
     s.clock += dt / DAY_LENGTH;
     if (this.tick % 60 === 0) tickSleep(this);
+    if (tm) t = tm.lap(PH.world, t);
     this.replicate(dt);
+    if (tm) tm.lap(PH.fxstate, t);
   }
   online(): number { let n = 0; for (const p of this.players.values()) if (p.online) n++; return n; }
 

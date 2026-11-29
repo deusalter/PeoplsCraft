@@ -5,8 +5,8 @@
 import type { IncomingMessage, Server } from 'node:http';
 import type { Duplex } from 'node:stream';
 import { type RawData, WebSocket, WebSocketServer } from 'ws';
-import { type C2S, MAX_BIN, MAX_JSON, type S2C, WS_PING_EVERY, WS_SILENCE } from '../src/net/protocol';
-import type { Conn, HostEnv } from '../src/net/transport';
+import { type C2S, MAX_BIN, MAX_JSON, MSG_SNAPSHOT, type S2C, WS_PING_EVERY, WS_SILENCE } from '../src/net/protocol';
+import { type Conn, type HostEnv, type Stream, streamOf } from '../src/net/transport';
 
 /** Frames above this never reach the code below: `ws` closes the socket itself (1009). Between it and the
  *  protocol's own limits the socket is told `error proto` first. */
@@ -27,8 +27,20 @@ class WsConn implements Conn {
   constructor(readonly id: number, readonly addr: string, private ws: WebSocket, private sock: Duplex, now: number) { this.heard = this.framesAt = now; }
   get buffered(): number { return this.ws.bufferedAmount; }
   get open(): boolean { return !this.done && this.ws.readyState === WebSocket.OPEN; }
-  send(m: S2C): void { if (this.open) { this.hold(); this.ws.send(JSON.stringify(m)); } }
-  sendBin(b: ArrayBuffer): void { if (this.open) { this.hold(); this.ws.send(b, { binary: true }); } }
+  sent?: Record<Stream, number>;
+  send(m: S2C): void {
+    if (!this.open) return;
+    this.hold();
+    const text = JSON.stringify(m);
+    if (this.sent) this.sent[streamOf(m.t)] += Buffer.byteLength(text);
+    this.ws.send(text);
+  }
+  sendBin(b: ArrayBuffer): void {
+    if (!this.open) return;
+    this.hold();
+    if (this.sent) this.sent[b.byteLength && new Uint8Array(b, 0, 1)[0] === MSG_SNAPSHOT ? 'snapshot' : 'other'] += b.byteLength;
+    this.ws.send(b, { binary: true });
+  }
   /** What the host sends in one turn of the event loop (its steps, a kick) leaves in one write once that turn is over:
    *  a write per frame would wake the client, and the scheduler with it, in the middle of a step. */
   private hold(): void {

@@ -1,10 +1,11 @@
 // The scenario runner: builds the server, starts it on a free port with a fresh data folder and the harness on, runs
 // one scenario against it with bots, stops it, and prints what happened. Exit code 1 when a check failed.
 //
-//   npm run scenario -- <name> [--runs N] [--lag] [--keep] [--seed <text>]
+//   npm run scenario -- <name> [--runs N] [--lag] [--keep] [--seed <text>] [scenario flags]
 //
 // --lag puts every bot behind scripts/lagproxy.ts at its defaults (the Stage 6 numbers). --keep leaves the data folder.
-// The world's seed is random unless --seed is given; the server's first line names it.
+// The world's seed is random unless --seed is given; the server's first line names it. Flags the runner does not know are
+// the scenario's (`soak` takes --minutes and --bots).
 import { type ChildProcess, spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -27,11 +28,25 @@ import bed from '../scenarios/bed';
 import latejoin from '../scenarios/latejoin';
 import restart from '../scenarios/restart';
 import sleep from '../scenarios/sleep';
+import soak from '../scenarios/soak';
+import type { Phase, Quantiles } from '../../src/sim/phases';
+import type { Stream } from '../../src/net/transport';
 import type { Bot } from './bot';
 
 export interface Stats {
   steps: number; n: number; p50: number; p99: number; max: number; stepErrors: number;
   simPlayers: number; online: number; names: string[]; refused: { atk: number; fire: number; edit: number };
+  /** Wakes of the clock that gave a backlog up, and the ms given up, since the start. */
+  skips: number; skippedMs: number;
+  /** The server process's resident set and heap in use, bytes. */
+  rss: number; heap: number;
+  mobs: number; projectiles: number; drops: number;
+  /** Each phase over the same steps as p50 and p99, no further back than the first reading of /stats. */
+  phases: Record<Phase, Quantiles>;
+  /** Bytes sent so far on each connection with a player, by stream, counted from the first reading of /stats. */
+  conns: ({ id: number; name: string; slot: number } & Record<Stream, number>)[];
+  /** With `raw`: the step times themselves, newest first. */
+  raw?: number[];
 }
 /** A player in the host's memory, as `/players` gives it. */
 export interface HostPlayer {
@@ -60,7 +75,9 @@ export interface Ctx {
   lag: boolean;
   /** Bots made here are closed by the runner at the end. */
   bot(b: Bot): Bot;
-  stats(last?: number): Promise<Stats>;
+  stats(last?: number, raw?: boolean): Promise<Stats>;
+  /** The same over the steps after step `steps` (at most the last 3,600), with the step times themselves. */
+  statsSince(steps: number): Promise<Stats>;
   hash(dim: number, cx0: number, cz0: number, cx1: number, cz1: number): Promise<Record<string, string>>;
   /** Every player in the host's memory, and the world record's summons and shares. */
   players(): Promise<HostPlayer[]>;
@@ -78,12 +95,14 @@ export interface Ctx {
   restart(opts?: { kill?: boolean; samePort?: boolean; downMs?: number; onStopped?: () => void }): Promise<number | null>;
   /** The server's data folder. */
   data: string;
+  /** The command line's flags the runner did not take. */
+  args: string[];
   /** The server's output so far. */
   serverLog(): string;
   alive(): boolean;
 }
 type Scenario = (ctx: Ctx) => Promise<void>;
-const SCENARIOS: Record<string, Scenario> = { basic, abuse, crew, boss, rejoin, stall, lateloot, projjoin, sameblock, chest2, chestbreak, embed, travel2, gatecut, bed, sleep, latejoin, restart };
+const SCENARIOS: Record<string, Scenario> = { basic, abuse, crew, boss, rejoin, stall, lateloot, projjoin, sameblock, chest2, chestbreak, embed, travel2, gatecut, bed, sleep, latejoin, restart, soak };
 
 const root = resolve('.'), out = resolve('out/scenario'), pad = resolve('.claude/mp-work/pad/scenarios');
 
@@ -118,7 +137,7 @@ async function stopServer(s: Server): Promise<number | null> {
   return code;
 }
 
-async function runOnce(name: string, scenario: Scenario, lag: boolean, keep: boolean, i: number, seed: string | null): Promise<boolean> {
+async function runOnce(name: string, scenario: Scenario, lag: boolean, keep: boolean, i: number, seed: string | null, args: string[]): Promise<boolean> {
   const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14), data = join(pad, `${name}-${stamp}-${i}${lag ? '-lag' : ''}`);
   mkdirSync(data, { recursive: true });
   const checks: [boolean, string][] = [], bots: Bot[] = [];
@@ -136,7 +155,8 @@ async function runOnce(name: string, scenario: Scenario, lag: boolean, keep: boo
     get direct() { return server.base; },
     lag,
     bot: (b) => { bots.push(b); return b; },
-    stats: (last) => get<Stats>('/stats' + (last ? `?last=${last}` : '')),
+    stats: (last, raw) => get<Stats>('/stats' + (last ? `?last=${last}${raw ? '&raw=1' : ''}` : raw ? '?raw=1' : '')),
+    statsSince: (steps) => get<Stats>(`/stats?since=${steps}&raw=1`),
     hash: (dim, cx0, cz0, cx1, cz1) => get<Record<string, string>>(`/hash?dim=${dim}&cx0=${cx0}&cz0=${cz0}&cx1=${cx1}&cz1=${cz1}`),
     players: () => get<HostPlayer[]>('/players'),
     shared: () => get<HostShared>('/shared'),
@@ -163,6 +183,7 @@ async function runOnce(name: string, scenario: Scenario, lag: boolean, keep: boo
     },
     serverLog: () => earlier.join('') + server.logs.join(''),
     data: world,
+    args,
     alive: () => server.proc.exitCode === null,
   };
   console.log(`scenario ${name}${lag ? ' through the lag proxy' : ''}, run ${i + 1}: server ${server.base}, data ${data}`);
@@ -190,11 +211,15 @@ async function runOnce(name: string, scenario: Scenario, lag: boolean, keep: boo
 async function main(): Promise<number> {
   const a = process.argv.slice(2), name = a[0], runs = Number(a[a.indexOf('--runs') + 1]) || 1;
   const scenario = SCENARIOS[name];
-  if (!scenario) { console.error(`usage: npm run scenario -- <${Object.keys(SCENARIOS).join('|')}> [--runs N] [--lag] [--keep] [--seed <text>]`); return 2; }
+  if (!scenario) { console.error(`usage: npm run scenario -- <${Object.keys(SCENARIOS).join('|')}> [--runs N] [--lag] [--keep] [--seed <text>] [scenario flags]`); return 2; }
   buildServer();
   let pass = 0;
-  const seed = a.includes('--seed') ? a[a.indexOf('--seed') + 1] : null;
-  for (let i = 0; i < runs; i++) if (await runOnce(name, scenario, a.includes('--lag'), a.includes('--keep'), i, seed)) pass++;
+  const seed = a.includes('--seed') ? a[a.indexOf('--seed') + 1] : null, rest: string[] = [];
+  for (let i = 1; i < a.length; i++) {
+    if (a[i] === '--runs' || a[i] === '--seed') i++;
+    else if (a[i] !== '--lag' && a[i] !== '--keep') rest.push(a[i]);
+  }
+  for (let i = 0; i < runs; i++) if (await runOnce(name, scenario, a.includes('--lag'), a.includes('--keep'), i, seed, rest)) pass++;
   console.log(`${name}: ${pass} of ${runs} run(s) passed`);
   return pass === runs ? 0 : 1;
 }

@@ -114,15 +114,28 @@ function harness(h: SimHost, path: string, q: URLSearchParams): unknown {
     return { summons: s.summons, owed: s.owed, gates: s.gates, clock: s.clock, flags: [...h.sim.flags], quest: s.quest, event: { a: s.events.a, k: s.events.k, g: s.events.g }, spawn: s.worldSpawn };
   }
   if (path === '/stats') {
-    const t = h.stats.tickMs, steps = h.stepCount, last = Math.min(steps, t.length, Math.max(1, Number(q.get('last')) || t.length));
+    // the first reading starts the phase timers and the byte counters: a host nobody reads pays for neither
+    h.meter();
+    // `since`: the steps after the one a reading before this one named
+    const t = h.stats.tickMs, steps = h.stepCount, since = Number(q.get('since'));
+    const ask = q.has('since') && Number.isInteger(since) ? steps - since : Number(q.get('last')) || t.length;
+    const last = Math.min(steps, t.length, Math.max(1, ask));
     const a: number[] = [];
     for (let i = 0; i < last; i++) a.push(t[(steps - i) % t.length]);
+    const raw = q.get('raw') === '1' ? a.map((v) => Math.round(v * 1000) / 1000) : undefined;
     a.sort((x, y) => x - y);
     const at = (f: number): number => (a.length ? a[Math.min(a.length - 1, Math.floor(f * a.length))] : 0);
-    const players = [...h.sim.players.values()];
+    const players = [...h.sim.players.values()], m = h.measured(last), mem = process.memoryUsage();
+    let mobs = 0, projectiles = 0, drops = 0;
+    for (const r of h.sim.realms) {
+      for (const x of r.mobs.list) if (x.active) mobs++;
+      projectiles += r.proj.alive; for (const d of r.drops.list) if (d.active) drops++;
+    }
     return {
       steps, n: a.length, p50: at(0.5), p99: at(0.99), max: a.length ? a[a.length - 1] : 0, stepErrors: h.stats.stepErrors,
       simPlayers: players.length, online: h.sim.online(), names: players.map((p) => p.name), refused: h.sim.refused,
+      skips: h.stats.skips, skippedMs: h.stats.skippedMs, rss: mem.rss, heap: mem.heapUsed, mobs, projectiles, drops,
+      phases: m.phases, conns: m.conns, ...(raw ? { raw } : {}),
     };
   }
   return undefined;

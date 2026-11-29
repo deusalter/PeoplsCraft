@@ -15,6 +15,7 @@ import { partLeft, refundSummons } from '../sim/boss';
 import type { SimPlayer } from '../sim/player';
 import { findSpawn } from '../sim/rules';
 import { Sim, playerInfo } from '../sim/sim';
+import { PH, PHASES, type Phase, PhaseTimes, type Quantiles } from '../sim/phases';
 import type { Storage, WorldRecord } from '../sim/storage';
 import { EditMaps, SIM_RADIUS } from '../sim/voxels';
 import { Climate } from '../world/gen/climate';
@@ -22,7 +23,7 @@ import { ChunkService } from './hostchunks';
 import { SnapService } from './hostsnap';
 import { BUF_SLOW, type C2S, type C2SOf, CHAT_PER_5S, CHUNKS_BURST, CHUNKS_PER_SEC, type ErrorCode, HELLO_WITHIN, IDLE_CLOSE, LOAD_CLOSE, MOVE_BYTES, MSG_MOVE, PASSWORD_TRIES, PASSWORD_WINDOW,
   type PlayerInfo, PROTO, RATE, RATE_CLOSE, dataHash } from './protocol';
-import type { Conn, HostEnv } from './transport';
+import { type Conn, type HostEnv, type Stream, noBytes } from './transport';
 import { checkC2S } from './validate';
 
 export interface HostOptions {
@@ -72,7 +73,10 @@ function same(a: string, b: string): boolean {
 
 export class SimHost {
   sim!: Sim;
-  readonly stats = { tickMs: new Float32Array(3600), saveMs: 0, players: 0, stepErrors: 0 };
+  /** `skips` and `skippedMs`: wakes of the real clock that gave a backlog up, and the time given up. */
+  readonly stats = { tickMs: new Float32Array(3600), saveMs: 0, players: 0, stepErrors: 0, skips: 0, skippedMs: 0 };
+  /** Phase timers and byte counters (6.6 item 3, 6.5): off until `meter()`, so that a host nobody measures pays for neither. */
+  private timing: PhaseTimes | null = null;
   private edits!: EditMaps; private chunks!: ChunkService; private snap!: SnapService;
   /** Connections in the order they were made. */
   private links: Link[] = [];
@@ -134,6 +138,7 @@ export class SimHost {
     for (const k of Object.keys(RATE)) rate[k] = { n: RATE[k as keyof typeof RATE][1], over: -1 };
     const l: Link = { c, p: null, inbox: [], closed: false, hello: false, rate, chunksN: CHUNKS_BURST, chunksMs: this.env.now(), chatAt: [], loadAt: -1 };
     this.links.push(l);
+    if (this.timing) c.sent ??= noBytes();
     c.onMessage = (m) => {
       if (l.closed) return;
       // a local client's words to the host itself are not the simulation's and do not wait for a step
@@ -361,20 +366,25 @@ export class SimHost {
   }
   /** What each connection is due, in the order of the protocol: state, live block changes, fx, edit sets, snapshot. */
   private flush(): void {
-    const snap = this.snap, chunks = this.chunks, n = this.steps;
+    const snap = this.snap, chunks = this.chunks, n = this.steps, tm = this.timing;
+    let t = tm ? tm.now() : 0;
     for (const l of [...this.links]) {
       const c = l.c;
       if (!l.p || l.closed) continue;
       if (c.buffered > BUF_SLOW) { this.kick(l, 'slow', 'The connection cannot keep up.'); continue; }
-      snap.flushState(c); chunks.flushLive(c); snap.flushFx(c); chunks.flushCe(c); snap.flushSnap(c, n);
+      snap.flushState(c); chunks.flushLive(c); snap.flushFx(c); chunks.flushCe(c);
+      if (tm) t = tm.lap(PH.fxstate, t);
+      snap.flushSnap(c, n);
+      if (tm) t = tm.lap(PH.snapshots, t);
     }
   }
   /** One step now: inboxes, the simulation (or only its chunk loading and arrivals while it stands still), then the flush.
    *  It does not wait for storage; `stepManual` does. */
   step(): void {
-    const env = this.env, sim = this.sim, t0 = env.now();
+    const env = this.env, sim = this.sim, t0 = env.now(), tm = this.timing;
     this.steps++;
     this.drain();
+    let t = tm ? tm.lap(PH.inbox, t0) : 0;
     // from the newest back: a connection closed here leaves the list
     for (let i = this.links.length - 1; i >= 0; i--) {
       const l = this.links[i], p = l.p;
@@ -388,6 +398,7 @@ export class SimHost {
       if (!p.loading && sim.tick - p.lastMoveTick >= IDLE_CLOSE * 60) { this.park(p); this.kick(l, 'idle', 'No movement for 30 seconds.'); }
       else if (waiting && this.steps - l.loadAt >= LOAD_CLOSE * 60) { this.park(p); this.kick(l, 'idle', 'The world did not finish loading in 2 minutes.'); }
     }
+    if (tm) tm.lap(PH.chunks, t);
     try { if (sim.running()) sim.step(); else sim.prepare(); } catch (e) {
       this.stats.stepErrors++;
       env.log('error', `step ${sim.tick} failed: ${e instanceof Error ? e.stack ?? e.message : String(e)}`);
@@ -397,6 +408,7 @@ export class SimHost {
       env.log('error', `flush after step ${sim.tick} failed: ${e instanceof Error ? e.stack ?? e.message : String(e)}`);
     }
     this.stats.tickMs[this.steps % 3600] = env.now() - t0;
+    if (tm) tm.end(this.steps);
     this.stats.players = sim.online();
     const o = this.opt;
     if (o.solo && this.changeTimer === null && !this.saveFailed && this.changed()) {
@@ -428,12 +440,29 @@ export class SimHost {
   }
   /** Steps run so far; the newest step's time is at `stats.tickMs[stepCount % 3600]`. */
   get stepCount(): number { return this.steps; }
-  /** Step times over the last 3,600 steps (6.6 item 3), in ms. */
+  /** Start the phase timers and the byte counters of every connection, now and to come. Once on, they stay on. */
+  meter(): void {
+    if (this.timing) return;
+    this.timing = this.sim.timing = new PhaseTimes(() => this.env.now());
+    for (const l of this.links) l.c.sent ??= noBytes();
+  }
+  get metering(): boolean { return this.timing !== null; }
+  /** Each phase over the newest `last` steps since `meter()`, and the bytes sent so far on each connection that has a player. */
+  measured(last = 3600): { phases: Record<Phase, Quantiles> | null; conns: ({ id: number; name: string; slot: number } & Record<Stream, number>)[] } {
+    const conns: ({ id: number; name: string; slot: number } & Record<Stream, number>)[] = [];
+    for (const l of this.links) if (l.p && l.c.sent) conns.push({ id: l.c.id, name: l.p.name, slot: l.p.slot, ...l.c.sent });
+    return { phases: this.timing ? this.timing.quantiles(this.steps, last) : null, conns };
+  }
+  /** Step times over the last 3,600 steps (6.6 item 3), in ms, and each phase's p99 and max since the timers started;
+   *  asking starts them. */
   tickStats(): string {
+    this.meter();
     const t = this.stats.tickMs, n = Math.min(this.steps, 3600), a = Array.from(this.steps >= 3600 ? t : t.subarray(1, n + 1)).sort((x, y) => x - y);
     if (!n) return 'no steps yet';
     const q = (f: number): string => a[Math.min(n - 1, Math.floor(f * n))].toFixed(2);
-    return `steps ${n}  p50 ${q(0.5)}  p95 ${q(0.95)}  p99 ${q(0.99)}  max ${a[n - 1].toFixed(2)} ms  save ${this.stats.saveMs.toFixed(1)} ms`;
+    const ph = this.timing!.steps ? this.measured().phases! : null;
+    const per = ph ? '\n' + PHASES.map((k) => `${k} ${ph[k].p99.toFixed(2)}/${ph[k].max.toFixed(2)}`).join('  ') + ' ms (p99/max)' : '\nphase timers started';
+    return `steps ${n}  p50 ${q(0.5)}  p95 ${q(0.95)}  p99 ${q(0.99)}  max ${a[n - 1].toFixed(2)} ms  save ${this.stats.saveMs.toFixed(1)} ms  skipped ${this.stats.skips}` + per;
   }
   /** Manual clock: `n` steps, each after every storage read issued so far has come back, so that what a step finds
    *  loaded does not depend on how fast the storage answered. */
@@ -449,7 +478,10 @@ export class SimHost {
     if (!this.paused) {
       let n = 0;
       while (now >= this.due && n < CATCH_UP) { this.step(); this.due += STEP_MS; n++; }
-      if (now >= this.due) { env.log('warn', `the clock fell ${Math.round(now - this.due)} ms behind: skipped`); this.due = now + STEP_MS; }
+      if (now >= this.due) {
+        this.stats.skips++; this.stats.skippedMs += now - this.due;
+        env.log('warn', `the clock fell ${Math.round(now - this.due)} ms behind: skipped`); this.due = now + STEP_MS;
+      }
     }
     // a paused clock looks again a step from now rather than spinning on a `due` that no longer moves
     this.timer = env.setTimer(this.wake, this.paused ? STEP_MS : Math.max(1, this.due - env.now()));

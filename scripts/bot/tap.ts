@@ -1,10 +1,9 @@
 // A WebSocket as WsTransport sees one, with the bot's hands on the wire: it counts the bytes of every message by
 // stream, can hold both directions as a dead link does, and can be cut. WsTransport opens one per connection through
 // `WsEnv.open`, so a reconnect gets a fresh one.
+import { STREAMS, type Stream, streamOf as streamOfType } from '../../src/net/transport';
 
-/** Streams of 10.2's byte counters. */
-export type Stream = 'snapshot' | 'fx' | 'st' | 'b' | 'ce' | 'other';
-export const STREAMS: readonly Stream[] = ['snapshot', 'fx', 'st', 'b', 'ce', 'other'];
+export { STREAMS, type Stream };
 
 export interface Wire {
   bytesIn: Record<Stream, number>;
@@ -13,11 +12,7 @@ export interface Wire {
   heldUntil: number;
 }
 
-const streamOf = (text: string): Stream => {
-  const m = /^\{"t":"(\w+)"/.exec(text);
-  const t = m ? m[1] : '';
-  return t === 'fx' || t === 'st' || t === 'b' || t === 'ce' ? t : 'other';
-};
+const streamOf = (text: string): Stream => streamOfType(/^\{"t":"(\w+)"/.exec(text)?.[1] ?? '');
 
 type Listener = ((e: never) => void) | null;
 

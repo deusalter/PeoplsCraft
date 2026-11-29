@@ -7,6 +7,7 @@ import { BURST_R, FLOAT_R, SOUND_R } from './fx';
 import { gateHas } from './gates';
 import type { LightSource } from './light';
 import { MobSim } from './mobs';
+import { PH } from './phases';
 import { active, type SimPlayer } from './player';
 import { ProjSim } from './projectiles';
 import type { Sim } from './sim';
@@ -58,8 +59,16 @@ export class Realm implements VoxelWrite, BlockEnts {
 
   /** Creatures, shots, drops and block ticks. Fluids run after the portal timers of the step (see Sim.step). */
   tick(dt: number): void {
-    this.mobs.tick(dt); this.proj.tick(dt); this.drops.tick(dt);
+    const tm = this.sim.timing;
+    let t = tm ? tm.now() : 0;
+    this.mobs.tick(dt);
+    if (tm) t = tm.lap(PH.creatures, t);
+    this.proj.tick(dt);
+    if (tm) t = tm.lap(PH.projectiles, t);
+    this.drops.tick(dt);
+    if (tm) t = tm.lap(PH.drops, t);
     this.blockT -= dt; if (this.blockT <= 0) { this.blockT = 0.25; this.blockN++; tickBlocks(this, 0.25); }
+    if (tm) tm.lap(PH.world, t);
   }
   /** Nobody is left here: what lived in this realm is gone. */
   suspend(): void { this.mobs.clear(); this.proj.clear(); this.drops.clear(); this.fluids.clear(); this.viewers.clear(); this.chunks.clear(); }

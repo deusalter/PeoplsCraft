@@ -4268,6 +4268,39 @@ is still left out. A resume, a bed far away and a gate's spot (`retCheck`) are r
 already test the bodies of loading players (9), so a body others see is one the host also counts. `snap.test` covers a
 player loading at a bed and one sent to the world spawn.
 
+D57. Stage 6, the soak's measuring tools (6.5, 6.6 item 3, 10.2, 11).
+(a) The phase timers of 6.6 item 3 are nine, the rows of its table: `inbox`, `chunks` (the connections' subscription
+service and the sim's chunk step with its arrivals), `players`, `creatures`, `projectiles`, `drops`, `world` (block ticks,
+portals, fluids, events, townsfolk, quests, sleep), `snapshots` and `fxstate` (the state the sim builds in `replicate` and
+the flush of state, `b`, fx and `ce`). They live in `sim/phases.ts`; the clock is the host's, handed to the sim as
+`Sim.timing`, which is null until `SimHost.meter()`. The first reading of `/stats` (under `--harness`) or of `/tickstats`
+calls it, and it stays on: a host nobody reads runs each phase behind one null test and reads the clock twice a step, as
+before (`host.test` counts the reads).
+(b) Bytes per stream are counted where a `WsConn` serialises a message, the payload without the frame's header, by the
+six streams of 6.5 (`snapshot`, `fx`, `st`, `b`, `ce`, `other`; the Stage 6 row's "chunks" is `ce`). `Conn.sent` is set by
+`meter()`, for every connection then open and every later one; a local transport serialises nothing and counts nothing.
+(c) The host counts the wakes of its real clock that give a backlog up (`stats.skips`, `stats.skippedMs`): "no dropped
+backlog" is that count staying at 0. `/stats` also gives `skips`, `skippedMs`, the server's `rss` and `heap`, the active
+creatures, projectiles and drops, `phases` and `conns` (bytes by stream per connection with a player), takes `since=<step>`
+for the steps after an earlier reading, and with `raw=1` the step times themselves.
+(d) The runner hands the flags it does not know to the scenario (`Ctx.args`). `npm run scenario -- soak [--minutes 30]
+[--bots 8] [--csv out/soak.csv]`.
+(e) "Each at a 12-chunk subscription view": `Bot.view` subscribes the 25 x 25 chunks round the bot, as a page at view 12
+does, and generates only those within `radius` (2), which physics needs; the host's cost is the same, and eight bots in one
+process do not generate 5,000 chunks.
+(f) The soak levels a field 73 x 41 round the spawn (stone, dirt, air 12 high), gives each bot dirt, planks and the kit of
+`gear 2`, sends it to its own home there with `tp`, and leaves the world's creatures on, calling up a Kantak, a Nihirakka or
+an Angar beside a bot with none near, at most once in 40 s each. The bots are in god mode: a death would stop a bot's
+script, and the hurt and knock of a blow are not what the soak measures; creatures still chase and strike them. A bot's
+round: walk anywhere on the field, mine beside its feet and fill back, set two planks and take them back, pillar 3 and
+mine down, fight the nearest hostile creature (arrows at 6 to 20 blocks, the sword within reach, never faster than the held
+weapon's rate). An action that cannot be done where the bot stands is given up and counted.
+(g) The criteria are read so: step p99 and max over every step from the first row to the end (the field's fills and the
+joins come before); corrections and `rej` counted from the first row (the `tp` home counts as a correction on the bot);
+"flat" as 6.6's growth over the last 10 minutes under 5 %, the median of the first three rows of that window against the
+last three, and for a run under 20 minutes its second half; no `rej` at all, since the soak has no deliberate same-block
+race; equal world hashes as every chunk each bot has generated against the host's `/hash`, after the bots have settled.
+
 ---
 
 ## 14. Review log

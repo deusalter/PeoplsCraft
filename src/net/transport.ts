@@ -22,6 +22,12 @@ export interface Transport {
   close(): void;
 }
 
+/** The streams of 6.5 a connection's bytes are counted by: the binary snapshot, then JSON messages by their `t`. */
+export type Stream = 'snapshot' | 'fx' | 'st' | 'b' | 'ce' | 'other';
+export const STREAMS: readonly Stream[] = ['snapshot', 'fx', 'st', 'b', 'ce', 'other'];
+export const streamOf = (t: string): Stream => (t === 'fx' || t === 'st' || t === 'b' || t === 'ce' ? t : 'other');
+export const noBytes = (): Record<Stream, number> => ({ snapshot: 0, fx: 0, st: 0, b: 0, ce: 0, other: 0 });
+
 /** Host side, one per client. */
 export interface Conn {
   readonly id: number;
@@ -30,6 +36,9 @@ export interface Conn {
   readonly addr: string;
   send(m: S2C): void;
   sendBin(b: ArrayBuffer): void;
+  /** Bytes handed to the socket by stream, frames' own headers left out. The host sets it when it starts to meter its
+   *  connections; until then a transport counts nothing. One that serialises nothing (local) never adds to it. */
+  sent?: Record<Stream, number>;
   /** Bytes queued and not yet written (0 on local transports). */
   readonly buffered: number;
   close(code: string): void;

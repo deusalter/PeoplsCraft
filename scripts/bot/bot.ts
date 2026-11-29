@@ -65,6 +65,9 @@ export class Bot {
   autoJump = true;
   /** Chunks kept round the bot, generated and subscribed; play needs only those within RADIUS. */
   radius = RADIUS;
+  /** Chunks subscribed round the bot, as a page at that view distance holds them; those beyond `radius` are never
+   *  generated here, so a wide view costs the bot only the host's answers. */
+  view = 0;
   /** While set, the bot does not say `ready`: the host keeps it loading. */
   holdReady = false;
   /** When each socket was dialled (performance.now() ms), and the `boot` of each welcome. */
@@ -75,6 +78,7 @@ export class Bot {
   private jumpsSent = 0; private jumpsSeen = 0; private moveMark = 0;
   private mv: MoveState = { tp: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, flags: 0 };
   private taps = new Set<Tap>();
+  private keptAt = '';
   private timer: ReturnType<typeof setInterval> | null = null;
   private acc = 0; private lastT = 0; private frameN = 0;
   private task: (() => boolean) | null = null;
@@ -402,8 +406,14 @@ export class Bot {
   /** The chunks within RADIUS are kept and those beyond RADIUS + 1 let go; one missing generation is made per frame. */
   private keepChunks(): void {
     const v = this.vox, cx = Math.floor(this.body.x / 16), cz = Math.floor(this.body.z / 16);
-    const r = this.radius;
-    for (const c of [...v.chunks.values()]) if (Math.abs(c.cx - cx) > r + 1 || Math.abs(c.cz - cz) > r + 1) v.drop(c);
+    const r = this.radius, w = Math.max(r, this.view);
+    // the ring beyond `radius` changes only when the bot enters another chunk (or the store was emptied)
+    const at = `${cx},${cz},${this.dim},${v.chunks.size}`;
+    if (w > r && at !== this.keptAt) {
+      for (const c of [...v.chunks.values()]) if (Math.abs(c.cx - cx) > w + 1 || Math.abs(c.cz - cz) > w + 1) v.drop(c);
+      for (let dx = -w; dx <= w; dx++) for (let dz = -w; dz <= w; dz++) v.create(cx + dx, cz + dz);
+      this.keptAt = `${cx},${cz},${this.dim},${v.chunks.size}`;
+    } else if (w === r) for (const c of [...v.chunks.values()]) if (Math.abs(c.cx - cx) > r + 1 || Math.abs(c.cz - cz) > r + 1) v.drop(c);
     let best: VoxChunk | null = null, bestD = Infinity;
     for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) {
       const c = v.create(cx + dx, cz + dz), d = dx * dx + dz * dz;
