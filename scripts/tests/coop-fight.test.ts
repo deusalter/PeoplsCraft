@@ -982,3 +982,18 @@ test('7.9: a player struck by the boss while in i-frames from another blow this 
   r.sim.tick++; r.realm.mobs.tick(STEP);
   assert.ok(m.boss!.parts.has('c'), 'damaged by the boss: a participant');
 });
+
+test('7.4: a full drop pool gives up its oldest shared drop, never an owned one; with only owned ones left, the oldest goes to its owner\'s mail', () => {
+  const r = rig(), a = play(r, 'a', 900.5, 0.5), drops = r.realm.drops;
+  drops.spawn(-5.5, GROUND + 0.5, 0.5, { k: 'gold_bar', n: 1 }, 0, 0, 0, 0.3, 'a');
+  for (let i = 0; i < 479; i++) drops.spawn(i * 2 + 0.5, GROUND + 0.5, 0.5, { k: 'stick', n: 1 }, 0, 0, 0);
+  for (const d of drops.list) d.age = d.owner ? 1000 : d.x;
+  drops.spawn(0.5, GROUND + 0.5, 30.5, { k: 'flint', n: 1 }, 0, 0, 0);
+  assert.equal(drops.alive, 480);
+  assert.equal(owned(r, 'a', 'gold_bar'), 1, 'the owned drop is still there');
+  assert.ok(!drops.list.some((d) => d.active && d.x === 479 * 2 - 1.5), 'the oldest shared one went');
+  for (const d of drops.list) if (d.active && !d.owner) { d.owner = 'a'; d.age = 1; }
+  drops.spawn(0.5, GROUND + 0.5, 40.5, { k: 'flint', n: 1 }, 0, 0, 0);
+  assert.equal(owned(r, 'a', 'gold_bar'), 0, 'the oldest owned one left the ground');
+  assert.deepEqual(a.mail, [{ k: 'gold_bar', n: 1 }], 'into its owner\'s mail');
+});

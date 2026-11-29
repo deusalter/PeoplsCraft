@@ -69,8 +69,13 @@ export class DropSim {
     }
     let i = 0;
     while (i < this.hi && list[i].active) i++;
-    // a full pool gives up its oldest drop
-    if (i >= list.length) { i = 0; for (let j = 1; j < list.length; j++) if (list[j].age >= list[i].age) i = j; this.gone(list[i], 0); }
+    // a full pool gives up its oldest shared drop; only a pool of owned ones gives up an owned one, held for its owner
+    if (i >= list.length) {
+      i = 0;
+      for (let j = 1; j < list.length; j++) { const a = list[j], o = list[i]; if (!a.owner === !o.owner ? a.age >= o.age : !a.owner) i = j; }
+      if (list[i].owner) this.post(list[i]);
+      this.gone(list[i], 0);
+    }
     const d = list[i];
     if (i >= this.hi) this.hi = i + 1;
     let id = this.nextId;

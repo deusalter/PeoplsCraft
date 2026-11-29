@@ -4200,6 +4200,10 @@ in the same step (a creature's touch, lava, a damaging block) also sets. A bysta
 then struck for nothing joined `parts`, became a valid target and was paid at the kill. `hurtPlayer` now returns the damage
 taken (0 for none: god, creative, out of play, dead, i-frames, a dodge), and the boss's `strike` and its projectiles add
 the victim only when it is more than 0. `coop-fight.test` puts a player in i-frames in the tick of a touch and of a shot.
+(e) A full drop pool (480) gave up its oldest drop whatever it was, so another player's mining or an event's kills could
+destroy someone's owned boss loot lying by the arena; 7.4 lets an owned drop leave play only into `mail` or
+`shared.owed`. The pool now gives up its oldest shared drop, and only a pool holding nothing but owned drops gives up its
+oldest owned one, posted to its owner as one that leaves play. `coop-fight.test` covers both cases.
 
 ---
 
