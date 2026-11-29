@@ -31,6 +31,7 @@ export interface PlayerRecord {
   portalReturn: Record<number, [number, number, number]>;
   safe: [number, number, number];
   arriving: number; pendingBed: boolean; recallT: number;
+  retCheck?: true;   // sent to a portalReturn spot not yet verified (9); absent otherwise
   modes: { creative: boolean; hidden: boolean; god: boolean; fly: boolean };
   mail: Item[];
 }

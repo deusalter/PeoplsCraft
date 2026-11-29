@@ -823,3 +823,27 @@ test('a dropped player\'s dig ends with the connection and observers are told; a
   assert.equal(back.p.slot, slot);
   assert.equal(back.p.dig, null);
 });
+
+test('a crossing to a return spot cut short by a save and reload still checks the gate there', async () => {
+  const storage = new MemStorage(), r = await rig({ storage }), sim = r.host.sim, all: Client[] = [];
+  const a = await join(r, all, 'Ada');
+  quiet(r);
+  await cross(r, a, 1, all);
+  quiet(r);
+  // the way back points at a spot where no gate stands
+  const x = Math.floor(a.p.body.x) + 30, z = Math.floor(a.p.body.z);
+  a.p.portalReturn[0] = [x, GROUND + 6, z];
+  travel(sim, a.p, 0);
+  assert.ok(a.p.retCheck && a.p.loading && a.p.dim === 0);
+  a.s.send({ t: 'bye' });
+  await run(r, 1, all);
+  await r.host.save();
+  assert.ok(!sim.players.has(a.p.id), 'evicted');
+  await r.host.stop();
+  const r2 = await rig({ storage }), all2: Client[] = [];
+  const back = await join(r2, all2, 'Ada', false, a);
+  assert.equal(back.p.dim, 0);
+  assert.equal(back.p.portalReturn[0], undefined, 'a way back with no sheet beside it is forgotten');
+  assert.equal(Math.floor(back.p.body.y), GROUND, 'a plain footing at that column');
+  await r2.host.stop();
+});

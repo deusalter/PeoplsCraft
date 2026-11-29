@@ -141,7 +141,7 @@ export class Sim {
       body.teleport(rec.pos.x, rec.pos.y, rec.pos.z); body.yaw = rec.pos.yaw; body.pitch = rec.pos.pitch;
       p.bed = rec.bed; p.deathAt = rec.deathAt; p.portalReturn = rec.portalReturn; p.safe = [rec.safe[0], rec.safe[1], rec.safe[2]];
       // a record taken mid-arrival (death screen quit, a crossing cut short) finishes landing after the reload
-      p.arriving = rec.arriving as -1 | 0 | 1 | 2; p.pendingBed = rec.pendingBed; p.recallT = rec.recallT;
+      p.arriving = rec.arriving as -1 | 0 | 1 | 2; p.pendingBed = rec.pendingBed; p.retCheck = rec.retCheck === true; p.recallT = rec.recallT;
       p.modes = { ...rec.modes }; p.mail = rec.mail;
     } else {
       body.teleport(ws[0] + 0.5, SEA + 60, ws[1] + 0.5);

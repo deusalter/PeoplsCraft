@@ -4226,6 +4226,12 @@ at death, before a crossing leaves the realm, and with every `tp` that sends the
 (h) A connection lost mid-dig cleared `p.dig` without a `dg` off, and a lingering player gets no `pl del`, so a resume in
 the grace, which keeps the slot, found the observers' stale `Net.digs` entry and showed chips and dig sounds on the
 returning body. `leave` now ends the dig with `endDig`. `coop-world.test` covers a drop and a resume.
+(i) A departure from 3.6. `retCheck` was not saved, so a crossing to a `portalReturn` spot cut short by a save and a
+reload (a stop before `ready`, or a link lost and the player parked and evicted) skipped the return check of 9: the
+record held `arriving -1` and the spot, and after the reload the player stood where a gone gate had been, with
+`portalReturn[dim]` still pointing at it. `PlayerRecord` gains `retCheck?: true`, written only while the check is still
+owed and read back by `join`; a record without it is one with no check owed, so every record saved before reads as it did.
+`coop-world.test` saves and reloads a player sent to a spot with no sheet beside it.
 
 ---
 

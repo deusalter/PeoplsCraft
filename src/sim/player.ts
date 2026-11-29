@@ -107,7 +107,7 @@ export function toRecord(p: SimPlayer, seen: number): PlayerRecord {
     v: 1, id: p.id, name: p.name, seen, dim: p.dim, pos: { x: b.x, y: b.y, z: b.z, yaw: b.yaw, pitch: b.pitch },
     inv: p.inv.serialize(), stats: p.stats.serialize(), bed: p.bed, deathAt: p.deathAt, portalReturn: p.portalReturn,
     safe: [p.safe[0], p.safe[1], p.safe[2]], arriving: p.arriving, pendingBed: p.pendingBed, recallT: p.recallT,
-    modes: { ...p.modes }, mail: p.mail.map((it) => ({ ...it })),
+    modes: { ...p.modes }, mail: p.mail.map((it) => ({ ...it })), ...(p.retCheck ? { retCheck: true as const } : {}),
   };
 }
 
