@@ -4145,6 +4145,19 @@ connected party all dead kept every test green. `coop-fight.test` now kills both
 connected and lets it withdraw with no refund, then the same with one dead and the other walked away; with that change
 it fails.
 
+D54. Stage 5, a second repair of `boss` after an independent check (7.9, 11; amends D50 (b) and D53 (a)).
+`boss` failed "maxHp stayed 924" in 2 of 7 runs at a load under 4 (seen 924 then 672, and 924 then 420), and here once in
+3 a later check ("Cyd hit it 0 more times in the kill"). The sim was right: an archer past 64 blocks counts only for 20 s
+after a hit, so one who goes 10 s from leaving without a hit lowers `n`. The archers missed for two reasons, read from the
+host's boss position logged every 500 ms. (a) The corridor was 7 blocks wide and the walled arena 17 inside: when the boss
+stood more than 3 blocks north or south of the altar, the line from 84 blocks crossed the ground beside the corridor, and
+in those stretches no arrow arrived. The corridor is now cleared as wide as the wall (9 each side of the altar's line).
+(b) The shot was led by a velocity smoothed from snapshots. Vanahar charges for 1.2 s and then stands; over a flight of
+about 2 s a lead taken in a charge lands where the boss has stopped short of, and the next shots, aimed while the smoothed
+velocity decays, miss it standing. Shots are now aimed where the boss stands, unled. Together: 11 to 13 hits each in the
+16 s against 3 to 8 before, the first within 3.7 to 5.4 s of leaving. The scenario now also checks, for each archer, that
+it never went 10 s without a hit from the moment it left, so that the premise of "still 924" is shown and not assumed.
+
 ---
 
 ## 14. Review log

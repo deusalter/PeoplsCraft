@@ -74,13 +74,16 @@ export const FAR = 76;
 /** Past the 80 of a valid target: the boss never chases a bot there. One it chases presses the wall on that side, where
  *  arrows from afar hardly reach it, and after 2.5 s against it the stuck rule puts it within 6 blocks of that bot. */
 export const BEYOND = 84;
+/** Half the corridor's width: as wide as the wall, so that the line from an archer near its middle to a boss anywhere
+ *  inside the wall never crosses the ground beside the corridor. */
+const SIDE = 9;
 /** The walled arena of `arena` with a corridor east of it, floored and cleared, out to FAR + 3 blocks from the altar. */
 export async function walledWithCorridor(ctx: Ctx, a: Bot): Promise<Arena> {
   const px = Math.floor(a.body.x), pz = Math.floor(a.body.z), g = Math.round(a.body.y) - 1, az = pz - 4;
-  await held(ctx, px - 12, az - 4, px + FAR + 3, az + 4);
+  await held(ctx, px - 12, az - SIDE - 1, px + FAR + 3, az + SIDE + 1);
   return arena(ctx, a, {
     walled: true,
-    extra: [[px + 12, g - 2, az - 3, px + FAR + 3, g, az + 3, 'stone'], [px + 12, g + 1, az - 3, px + FAR + 3, g + 14, az + 3, 'air']],
+    extra: [[px + 12, g - 2, az - SIDE, px + FAR + 3, g, az + SIDE, 'stone'], [px + 12, g + 1, az - SIDE, px + FAR + 3, g + 14, az + SIDE, 'air']],
   });
 }
 /** The corridor carried on to `far` + 3 blocks east of the altar. The host holds chunks only within 5 of a player, so `q`
@@ -88,8 +91,8 @@ export async function walledWithCorridor(ctx: Ctx, a: Bot): Promise<Arena> {
 export async function lengthen(ctx: Ctx, q: Bot, ar: Arena, far: number): Promise<void> {
   const [bx, by, bz] = [q.body.x, q.body.y, q.body.z], { g, az } = ar, x0 = ar.ax + FAR + 4, x1 = ar.ax + far + 3;
   await toFar(ctx, q, ar, 0);
-  await held(ctx, x0, az - 4, x1, az + 4);
-  await fills(ctx, q, [[x0, g - 2, az - 3, x1, g, az + 3, 'stone'], [x0, g + 1, az - 3, x1, g + 14, az + 3, 'air']]);
+  await held(ctx, x0, az - SIDE - 1, x1, az + SIDE + 1);
+  await fills(ctx, q, [[x0, g - 2, az - SIDE, x1, g, az + SIDE, 'stone'], [x0, g + 1, az - SIDE, x1, g + 14, az + SIDE, 'air']]);
   ctx.check((await q.cmd(`tp ${bx} ${by + 0.01} ${bz}`)) === 'teleported', `${q.name} comes back`);
   await q.until(() => q.ready && Math.abs(q.body.x - bx) < 0.5 && Math.abs(q.body.z - bz) < 0.5 && q.body.onGround, 8000, 'back');
 }
@@ -108,45 +111,19 @@ export async function hostBoss(ctx: Ctx): Promise<HostMob | null> {
 /** The boss as bot `q` sees it in its latest snapshot. */
 export const seenBoss = (q: Bot): SnapMob | undefined => q.mobs.find((x) => x.boss);
 
-/** Watches the boss through `q`'s snapshots and keeps its velocity, for leading a shot. */
-export class Tracker {
-  vx = 0; vy = 0; vz = 0;
-  private last: { x: number; y: number; z: number; t: number } | null = null;
-  private timer: ReturnType<typeof setInterval>;
-  constructor(q: Bot) {
-    this.timer = setInterval(() => {
-      const m = seenBoss(q), t = performance.now();
-      if (!m) { this.last = null; return; }
-      const l = this.last;
-      if (l && t - l.t > 150) {
-        const dt = (t - l.t) / 1000, k = 0.5;
-        this.vx += ((m.x - l.x) / dt - this.vx) * k; this.vy += ((m.y - l.y) / dt - this.vy) * k; this.vz += ((m.z - l.z) / dt - this.vz) * k;
-        this.last = { x: m.x, y: m.y, z: m.z, t };
-      } else if (!l) this.last = { x: m.x, y: m.y, z: m.z, t };
-    }, 50);
-  }
-  stop(): void { clearInterval(this.timer); }
-}
-
-/** The direction that puts an arrow of speed `v` (gravity `g`) from the eye of `q` onto (x, y, z), led by the boss's
- *  velocity over the flight; the lower of the two arcs. */
-export function aim(q: Bot, m: SnapMob, v: number, g: number, tr: Tracker | null): [number, number, number] {
+/** The direction that puts an arrow of speed `v` (gravity `g`) from the eye of `q` onto the boss where it stands; the
+ *  lower of the two arcs. Not led: Vanahar moves in bursts of about a second and stands between them, so over an
+ *  84-block flight a lead taken from a charge lands where it has already stopped short of. */
+export function aim(q: Bot, m: SnapMob, v: number, g: number): [number, number, number] {
   const h = MOB_LIST[m.def]?.h ?? 2, ex = q.body.x, ey = q.body.y + EYE, ez = q.body.z;
-  let tx = m.x, ty = m.y + h * 0.45, tz = m.z, dir: [number, number, number] = [tx - ex, ty - ey, tz - ez];
-  for (let i = 0; i < 3; i++) {
-    const dx = tx - ex, dz = tz - ez, d = Math.hypot(dx, dz) || 1e-6, dy = ty - ey;
-    const disc = v ** 4 - g * (g * d * d + 2 * dy * v * v);
-    const th = disc < 0 ? Math.PI / 4 : Math.atan((v * v - Math.sqrt(disc)) / (g * d));
-    dir = [Math.cos(th) * dx / d, Math.sin(th), Math.cos(th) * dz / d];
-    if (!tr) break;
-    const t = d / (v * Math.cos(th));
-    tx = m.x + tr.vx * t; tz = m.z + tr.vz * t; ty = m.y + h * 0.45 + Math.max(0, tr.vy) * t;
-  }
-  return dir;
+  const dx = m.x - ex, dz = m.z - ez, d = Math.hypot(dx, dz) || 1e-6, dy = m.y + h * 0.45 - ey;
+  const disc = v ** 4 - g * (g * d * d + 2 * dy * v * v);
+  const th = disc < 0 ? Math.PI / 4 : Math.atan((v * v - Math.sqrt(disc)) / (g * d));
+  return [Math.cos(th) * dx / d, Math.sin(th), Math.cos(th) * dz / d];
 }
 
 /** Each bot in `who` shoots at the boss with `bow`, one shot per `every` ms, while `on()` holds; returns the stop. */
-export function shooting(who: Bot[], bow: string, on: () => boolean, every = 1250, tr: Tracker | null = null): () => void {
+export function shooting(who: Bot[], bow: string, on: () => boolean, every = 1250): () => void {
   const v = item(bow).weapon?.projSpeed ?? 34, g = PROJECTILES.arrow.gravity;
   const t = setInterval(() => {
     if (!on()) return;
@@ -154,7 +131,7 @@ export function shooting(who: Bot[], bow: string, on: () => boolean, every = 125
       const m = seenBoss(q);
       if (!q.ready || !m || q.count('arrow') === 0) continue;
       if (q.invc.inv.sel !== q.hotbar(bow)) { q.invc.setSel(q.hotbar(bow)); continue; }
-      const d = aim(q, m, v, g, tr);
+      const d = aim(q, m, v, g);
       q.look(Math.atan2(-d[0], -d[2]), Math.atan2(d[1], Math.hypot(d[0], d[2])));
       q.fire(d);
     }
