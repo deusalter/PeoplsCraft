@@ -4340,8 +4340,8 @@ word is gone. One thing was wrong there: his name tag said `Wren · loading` ove
 in timing: "Bram: could not place oak_planks" at the block he sets down before the restart (D41 (c)), on seed 228596104
 every time. That cell, `(x + 2, g + 1, z + 1)` from the site, was added with the restart and never put in `PLACED`, the
 cells `findSite` wants empty or replaceable, and on that seed a berry bush grows there, which a placement may not
-replace. `PLACED` now holds it; the seed then finds another site and passes. `Bot.place` also names what the cell holds
-when it cannot place. Neither scenario failed for its timing at this load, so the stage 4 failures above a load of 8
+replace. `PLACED` now holds it; the seed then finds another site and passes, and six more runs passed 6 of 6 at a load
+of 2.65 to 3.36. `Bot.place` also names what the cell holds when it cannot place. Neither scenario failed for its timing at this load, so the stage 4 failures above a load of 8
 (the step p99 of `abuse`, D44; a wait of `basic`) stay what D44 found: a machine with no core to spare.
 
 ---

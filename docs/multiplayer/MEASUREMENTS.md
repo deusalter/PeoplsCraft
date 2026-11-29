@@ -577,3 +577,44 @@ up where the bot stood: 3 pillars, 1 build, 1 mine.
 
 A first trial, `npm run scenario -- soak --minutes 1 --bots 3 --csv .claude/mp-work/pad/s6/try1.csv` on the same tree at
 a load of 2.2 to 2.7, passed every line as well (step p99 3.79 ms, max 15.43 ms, 124 of 124 chunks equal).
+
+### Stage 5's loose ends: `abuse` and `basic` six times each at a load under 4 (D58 (e))
+
+Each run is its own `npm run scenario -- <name>` (random seed), started only while the 1-minute load average was under 4,
+one at a time under the smoke lock. No sleep or wake of the machine during any of them (`pmset -g log`: the last sleep was
+hours before). Load averages are 1, 5 and 15 minutes, read by `uptime` at the start of each run.
+
+`npm run scenario -- abuse`, tree of commit `aa61aff`, 1-minute load 2.00 to 2.73:
+
+| Run | Load at start | Steps of the abuse | Step p99 | Step max | Result |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 2.73 3.69 3.70 | 773 | 2.27 ms | 3.86 ms | pass |
+| 2 | 2.64 3.62 3.67 | 735 | 2.45 ms | 2.93 ms | pass |
+| 3 | 2.49 3.54 3.64 | 752 | 2.47 ms | 17.35 ms | pass |
+| 4 | 2.24 3.43 3.60 | 1,057 | 2.26 ms | 24.34 ms | pass |
+| 5 | 2.00 3.30 3.55 | 767 | 2.28 ms | 9.81 ms | pass |
+| 6 | 2.15 3.27 3.54 | 683 | 3.11 ms | 7.56 ms | pass |
+
+`npm run scenario -- basic`, tree of commit `aa61aff`, 1-minute load 2.02 to 3.15: 5 of 6 passed. Run 3 (load 2.79,
+seed 228596104) failed "Bram: could not place oak_planks at 21 111 -20", and `npm run scenario -- basic --seed 228596104`
+failed the same way twice more (load 2.28, 3.52), the second time naming a berry bush in the cell: a fault of the
+scenario's site search, not of timing (D58 (e)). Host steps over the whole run (`/stats`): p99 1.55 to 2.22 ms, max 6.36
+to 13.00 ms; refused `atk`, `fire`, `edit`: 0; every bot 0 `rej` and 0 corrections.
+
+After the fix, commit `b99f9d9`: the same seed passed (load 2.86), and six more runs of `npm run scenario -- basic` passed 6
+of 6 at a 1-minute load of 2.65 to 3.36 (at the starts: 2.98, 3.06, 3.06, 3.15, 3.36, 2.65). Host steps: p99 1.58 to
+2.30 ms, max 6.10 to 9.39 ms; refused 0; 0 `rej` and 0 corrections on every bot.
+
+Neither scenario's timing failed at this load: `abuse`'s step p99 was at most 3.11 ms against its 10 ms, and no wait of
+`basic` ran out.
+
+### Stage 5's client changes in headless Chrome (D58 (d))
+
+`node scripts/headless.mjs --query "quick=pview&fresh" --run scripts/playerview.mjs --out .claude/mp-work/pad/s6/pview3`,
+tree of commit `aa61aff` before it was committed (the run is the commit's code), 1-minute load 5.12 at its start (a
+picture check, not a timed one). All 12 checks passed: every raw chat row 19 px tall (one line), marks cut to 4, the uncut
+row of 199 marks 19 px with `overflow: hidden`; the dig's crack (stage 7 of 8) and chips shown, then no `Net.digs` entry,
+no crack and no chips within 0.5 s of the host clearing the dig untold; the list and the name tag both `arriving` while
+the body stays drawn. The same run with D56 (k)'s line taken out of `client/entities.ts` failed the dig check (the entry
+stayed), at a load of 3.62.
+
