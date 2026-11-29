@@ -45,7 +45,9 @@ export default async function latejoin(ctx: Ctx): Promise<void> {
   const x0 = (scx - BASE) * 16, x1 = (scx + BASE) * 16 + 15, z0 = (scz - BASE) * 16, z1 = (scz + BASE) * 16 + 15;
   await held(ctx, x0, z0, x1, z1);
   const rows: [number, number, number, number, number, number, string][] = [];
-  for (let i = -BASE; i <= BASE; i++) rows.push([(scx + i) * 16, g - 30, z0, (scx + i) * 16 + 15, g - 8, z1, 'stone']);
+  // in two halves along z: a whole column of the base is more than the FILL_MAX of a fill
+  const zm = z0 + (z1 - z0 + 1) / 2;
+  for (let i = -BASE; i <= BASE; i++) for (const [za, zb] of [[z0, zm - 1], [zm, z1]]) rows.push([(scx + i) * 16, g - 30, za, (scx + i) * 16 + 15, g - 8, zb, 'stone']);
   // under a hill the slab can already be solid stone, and a fill that changes nothing leaves a chunk with no edits;
   // the generator never lays bricks
   rows.push([x0, g - 30, z0, x1, g - 30, z1, 'bricks']);

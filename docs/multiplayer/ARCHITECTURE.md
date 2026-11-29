@@ -4256,7 +4256,8 @@ covers line breaks, controls, a stack of marks, Devanagari and a line of nothing
 bounded its size, so on a `--cheats` server any player's `/fill -500000 0 -500000 500000 255 500000 stone` held the
 host in one step for about 2.5e14 cells: no snapshot or answer went out again and every link timed out. A box of more
 than `FILL_MAX` = 32,768 cells (Minecraft's own limit for its fill) is now refused whole, with its usage and the limit as
-the answer. The largest box any scenario fills, the cleared corridor of `walledWithCorridor`, is 18,088. `coop-world.test`
+the answer. The one box of a scenario over it, a 16 x 23 x 144 column of `latejoin`'s base (52,992), is now filled in two halves
+along z; the largest left, of 26,496 cells, is one of those halves. `coop-world.test`
 covers a box over the limit, the box of the report, and one of exactly 32,768.
 (n) A departure from 6.4. The snapshot left out every loading player, so bit 11 of a player's flags was never sent and
 the player list's "arriving" never showed: while Bram rose again at a bed out of the loaded area, or came back through a
