@@ -12,6 +12,12 @@ const BOW = 'eclipse_bow', TIER = 9, START = 120;
 const KANKAL = BOSSES[2], SPIRAL = BOSS_KINDS.indexOf('spiral');
 /** Hits wanted before the walk is called done; and the longest it may take once in the arena. */
 const HITS = 5, STAY_MS = 90000;
+/** A spiral's shots fly 9 blocks a second, and the sweep counts one as late when it is told 0.3 s or more after it was
+ *  fired: begun nearer than this, its shots reach PROJ_R of him too soon for any to be late. */
+const LATE_D = PROJ_R + 4;
+/** How far from Ada Bram stands, on the boss's side of her: her body, which shots aimed at her end on, is then never
+ *  between him and it. */
+const SIDE = 1.5;
 
 interface Known { at: number; life: number; kind: number; d: number }
 interface End { id: number; at: number; x: number; y: number; z: number; known: boolean }
@@ -76,7 +82,8 @@ export default async function projjoin(ctx: Ctx): Promise<void> {
   ctx.check(d0 > PROJ_R + 10, `Bram starts ${d0.toFixed(0)} blocks from it, beyond PROJ_R (${PROJ_R})`);
 
   // ---- the walk in: from just outside PROJ_R, as a spiral starts ----
-  const edge = PROJ_R + 6;
+  // the boss keeps moving round Ada, up to 11 blocks off the altar
+  const edge = LATE_D + 8;
   if (b.body.x > m0.x + edge + 1) await walk(b, m0.x + edge, pz + 0.5);
   // a spiral that starts while every shot of it is fired beyond PROJ_R of him: the first he hears of them is the sweep's
   const spiralAt = performance.now();
@@ -87,17 +94,19 @@ export default async function projjoin(ctx: Ctx): Promise<void> {
     const on = s.kind === SPIRAL && s.running, d = flatDist(b.body.x, b.body.z, m.x, m.z), start = on && !was;
     was = on;
     if (start) startD = d;
-    return start && d > PROJ_R + 1;
+    return start && d > LATE_D;
   }, 90000, 'a spiral').catch(() => {});
-  ctx.check(startD > PROJ_R + 1, `Bram waits out there until a spiral starts ${startD.toFixed(0)} blocks from him (${((performance.now() - spiralAt) / 1000).toFixed(1)} s)`);
+  ctx.check(startD > LATE_D,`Bram waits out there until a spiral starts ${startD.toFixed(0)} blocks from him (${((performance.now() - spiralAt) / 1000).toFixed(1)} s)`);
   const k0 = known.size;
   // beside Ada: a spiral is thrown flat at the height of the one it is aimed at, and comes down to them at their distance
-  await walk(b, a.body.x + 1.5, a.body.z);
+  await walk(b, a.body.x + SIDE, a.body.z);
   ctx.log(`Bram is beside Ada after the walk: ${hurts.length} projectile hits on the way, ${known.size - k0} projectiles told`);
   const t1 = performance.now();
   while (hurts.length < HITS && performance.now() - t1 < STAY_MS && (await hostBoss(ctx))) {
-    if (flatDist(a.body.x, a.body.z, b.body.x, b.body.z) > 3) await b.goto(a.body.x + 1.5, a.body.z, 8000).catch(() => {});
-    await sleep(500);
+    const m = seenBoss(b), d = m ? flatDist(a.body.x, a.body.z, m.x, m.z) : 0;
+    const sx = d > 1 ? a.body.x + ((m!.x - a.body.x) / d) * SIDE : a.body.x + SIDE, sz = d > 1 ? a.body.z + ((m!.z - a.body.z) / d) * SIDE : a.body.z;
+    if (flatDist(sx, sz, b.body.x, b.body.z) > 1) await b.goto(sx, sz, 3000).catch(() => {});
+    await sleep(250);
   }
   await sleep(500);
 

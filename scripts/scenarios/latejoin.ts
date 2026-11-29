@@ -46,6 +46,9 @@ export default async function latejoin(ctx: Ctx): Promise<void> {
   await held(ctx, x0, z0, x1, z1);
   const rows: [number, number, number, number, number, number, string][] = [];
   for (let i = -BASE; i <= BASE; i++) rows.push([(scx + i) * 16, g - 30, z0, (scx + i) * 16 + 15, g - 8, z1, 'stone']);
+  // under a hill the slab can already be solid stone, and a fill that changes nothing leaves a chunk with no edits;
+  // the generator never lays bricks
+  rows.push([x0, g - 30, z0, x1, g - 30, z1, 'bricks']);
   await fills(ctx, a, rows);
   await a.wait(500);
   const baseHash = await ctx.hash(0, scx - BASE, scz - BASE, scx + BASE, scz + BASE);

@@ -4158,6 +4158,23 @@ velocity decays, miss it standing. Shots are now aimed where the boss stands, un
 16 s against 3 to 8 before, the first within 3.7 to 5.4 s of leaving. The scenario now also checks, for each archer, that
 it never went 10 s without a hit from the moment it left, so that the premise of "still 924" is shown and not assumed.
 
+D55. Stage 5, repairs of `latejoin` and `projjoin` after an independent check (9, 11; amends D50 (g) and D52).
+(a) `latejoin` failed "every chunk of the base came with its edits (80 of 81)" once in 2: the first `ce` of one base chunk
+carried rev 0. The chunk service was right. The base is stone laid 8 to 30 blocks under the landing, and under a hill
+that slab can already be solid stone; a `fill` that changes no cell makes no edit, so the chunk stays at rev 0. Seed
+240187633 shows it every time (chunk -2,4: the host's hash the same before and after the fill). The base now also has one
+layer of bricks at its floor, a block the generator never lays, so every one of its 81 chunks is edited. With that seed,
+and in 3 runs on random seeds, it passes.
+(b) `projjoin` failed "Bram was hit by 5 projectiles" once in 2 (4 in the 90 s). Bram is no participant until a shot of the
+boss hurts him, so until then every attack is aimed at Ada, who is in god mode: a shot that meets her body ends there.
+Counted over 4 runs, she took 11 to 19 of the shots that ended on a body against Bram's 0 to 7, and with Bram standing
+1.5 blocks east of her, a boss to the west had her between them. Bram now keeps 1.5 blocks from Ada on the boss's side,
+read from his snapshot every 250 ms: 5 hits in 11 to 25 s of the stay in 6 runs, against 11 to 40 s and more than 90
+before. The 7 runs before that change showed a second fault in the scenario: the sweep check got 0 late projectiles once and 1 once,
+when the spiral began 97 to 99 blocks from him. A spiral's shots fly 9 blocks a second and a late one is told 0.3 s after
+it was fired or more, so a spiral begun under 99 blocks off reaches his `PROJ_R` too soon. He now waits for a spiral
+begun more than `PROJ_R` + 4 off, standing `PROJ_R` + 12 from where the boss was: 16 to 80 late in 6 runs.
+
 ---
 
 ## 14. Review log
