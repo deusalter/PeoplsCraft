@@ -2,7 +2,7 @@
 import { DAY_LENGTH, SEA } from '../core/constants';
 import type { Item } from '../data/items';
 import { type C2S, FORGE_EVERY, type PlayerInfo, RTT_MAX_MS, type S2COf, SLOT_MAX, STATS_PER_SEC, TIME_EVERY, WHERE_EVERY } from '../net/protocol';
-import { endWindow, onAtk, onDig, onEdit, onFire, onItem, onOp, onTalk, onUse, revalidate, stOf, tickCredits } from './actions';
+import { endDig, endWindow, onAtk, onDig, onEdit, onFire, onItem, onOp, onTalk, onUse, revalidate, stOf, tickCredits } from './actions';
 import { PlayerBody } from './body';
 import { cheat } from './cheats';
 import type { ChunkSource } from './chunksource';
@@ -174,7 +174,7 @@ export class Sim {
   leave(p: SimPlayer, how: 'bye' | 'drop'): void {
     if (p.parked) return;
     if (p.online) {
-      p.online = false; p.stalled = false; p.dig = null; p.sleeping = false;
+      p.online = false; p.stalled = false; p.sleeping = false; endDig(this, p);
       if (p.window) endWindow(this, p);
       p.lingerT = Math.max(0, LINGER - (this.tick - p.lastMoveTick) * STEP);
     }

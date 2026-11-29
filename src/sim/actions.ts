@@ -429,11 +429,20 @@ export function placeDoorCell(sim: Sim, p: SimPlayer, x: number, y: number, z: n
 
 /** `dig`: mining starts on a block, moves to another, or stops. Others within DIG_R hear of it. */
 export function onDig(sim: Sim, p: SimPlayer, m: C2SOf<'dig'>): void {
-  if (!live(p)) return;
+  // a client sends its stop once, and it may arrive after the player went out of play
+  if (m.on && !live(p)) return;
   const { x, y, z } = m;
   if (m.on) { const id = sim.realms[p.dim].getBlock(x, y, z); p.dig = { x, y, z, id, bt: rules.breakTimeMin(id, p.inv, p.stats, p.modes), t0: sim.tick }; }
   else p.dig = null;
   sim.sink.emit({ dim: p.dim, x: x + 0.5, y: y + 0.5, z: z + 0.5, r: DIG_R, not: p.slot }, ['dg', p.slot, m.on, x, y, z]);
+}
+/** The dig the host holds for the player, if any, is over (a stop, death, a lost connection, a journey), and those who
+ *  heard it start hear it stop. Called while `p.dim` is still the realm of the dig. */
+export function endDig(sim: Sim, p: SimPlayer): void {
+  const d = p.dig;
+  if (!d) return;
+  p.dig = null;
+  sim.sink.emit({ dim: p.dim, x: d.x + 0.5, y: d.y + 0.5, z: d.z + 0.5, r: DIG_R, not: p.slot }, ['dg', p.slot, false, d.x, d.y, d.z]);
 }
 /** `edit`: a break, placement or door the client has already shown. True when it took effect; else `rej` has been sent. */
 export function onEdit(sim: Sim, p: SimPlayer, m: C2SOf<'edit'>): boolean {

@@ -4175,7 +4175,7 @@ when the spiral began 97 to 99 blocks from him. A spiral's shots fly 9 blocks a 
 it was fired or more, so a spiral begun under 99 blocks off reaches his `PROJ_R` too soon. He now waits for a spiral
 begun more than `PROJ_R` + 4 off, standing `PROJ_R` + 12 from where the boss was: 16 to 80 late in 6 runs.
 
-D56. Stage 5, repairs of the co-op rules after an independent reading (7.4, 7.5, 7.9).
+D56. Stage 5, repairs of the co-op rules after an independent reading (4.5, 4.6, 7.4, 7.5, 7.9, 7.10, 9).
 (a) The overworld's event was touched by boss fights in other realms. A boss's adds are marked `event`, as an event's
 creatures are, and every kill in any realm went to `events.onKill`, so sporelings Cyd killed in the Hollow broke Ada's
 raid in the overworld and paid it. Summoning a boss anywhere ended the overworld's event, and `onBossGone` removed adds
@@ -4215,6 +4215,17 @@ when nobody is left within it the boss withdraws whoever still shoots, with no r
 other reading, that a recent blow from anywhere makes its giver a valid target, would send a walker after archers 84
 blocks out, the chase D53 (a) moved them out of the leash to stop. `coop-fight.test` covers the archers of `boss` after
 Ada's death, the lone archer stepping in and out, and a newcomer's blow on a held boss.
+(g) Death did not end a dig. `onDeath` left `p.dig`, and `onDig` dropped a stop from a player out of play before clearing
+it, so the stop a client sends once as it turns inactive was lost: after Bram died mid-dig, every snapshot to Ada kept his
+`PF_DIG` flag and a dig byte climbing to 1, and her `Net.digs` kept the block, so she saw a full crack on a block 20 blocks
+from his respawn, chips and a dig sound, until his next dig. The same held for a stop sent while loading after a
+crossing, and `onEdit` could then take the old realm's break time for the same cell in the new one. A stop is now heard
+whatever state the player is in, and `actions.ts endDig` (clear `p.dig`, send `dg` off to the observers of its cell) runs
+at death, before a crossing leaves the realm, and with every `tp` that sends the client back to loading.
+`coop-world.test` covers a death mid-dig and a stop from a stalled player.
+(h) A connection lost mid-dig cleared `p.dig` without a `dg` off, and a lingering player gets no `pl del`, so a resume in
+the grace, which keeps the slot, found the observers' stale `Net.digs` entry and showed chips and dig sounds on the
+returning body. `leave` now ends the dig with `endDig`. `coop-world.test` covers a drop and a resume.
 
 ---
 

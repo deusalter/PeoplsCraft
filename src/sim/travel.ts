@@ -2,7 +2,7 @@
 import { DIM_NAMES, SEA } from '../core/constants';
 import { B, BLOCKS, T_LIQUID, T_OPAQUE, T_SOLID } from '../data/blocks';
 import { DIMS } from '../data/dims';
-import { endWindow, fillCredits } from './actions';
+import { endDig, endWindow, fillCredits } from './actions';
 import { buildGate, cellClear, gateClear, gateIntact, gateStand, gatesNear, portalNear } from './gates';
 import { checkPosition } from './movement';
 import { mailDrops, type SimPlayer } from './player';
@@ -18,7 +18,7 @@ export function sendTp(sim: Sim, p: SimPlayer, load: boolean, msg?: string): voi
   const b = p.body;
   p.tp = (p.tp + 1) & 255;
   p.moveOkTick = p.riseTick = sim.tick; p.riseY = p.fallPeak = b.y; p.airJumps = 0; p.embedded = null;
-  if (load) { p.loading = true; p.clientReady = false; }
+  if (load) { p.loading = true; p.clientReady = false; endDig(sim, p); }
   // the chunks round the new place are wanted now, not at the next whole second
   sim.chunkDue = true;
   sim.sink.send(p.slot, { t: 'tp', id: p.tp, dim: p.dim, x: b.x, y: b.y, z: b.z, load, msg });
@@ -43,7 +43,7 @@ export function travel(sim: Sim, p: SimPlayer, to: 0 | 1 | 2, home = false): voi
   if (to === p.dim) { goHome(sim, p); return; }
   if (!home) p.portalReturn[p.dim] = [Math.floor(b.x), Math.floor(b.y), Math.floor(b.z)];
   const px = Math.floor(b.x), pz = Math.floor(b.z);
-  endWindow(sim, p);
+  endWindow(sim, p); endDig(sim, p);
   // a world event does not outlive the last player in the Overworld, and that player sees it end
   if (from.dim === 0 && from.players.length === 1 && sim.events.active) sim.events.end(false);
   const i = from.players.indexOf(p);

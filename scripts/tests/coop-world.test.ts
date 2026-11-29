@@ -19,9 +19,10 @@ import { STEP } from '../../src/sim/clock';
 import { buildGate, collapseGate, gateClear, gateStand } from '../../src/sim/gates';
 import { hashBlocks } from '../../src/sim/genjob';
 import { playerIdOf } from '../../src/sim/identity';
-import { LINGER, STALL_AFTER, active, hurtPlayer, type SimPlayer, useBed } from '../../src/sim/player';
+import { LINGER, STALL_AFTER, active, hurtPlayer, recall, type SimPlayer, useBed } from '../../src/sim/player';
+import { bodyFree } from '../../src/sim/rules';
 import type { Batch } from '../../src/sim/storage';
-import { arrive, goHome } from '../../src/sim/travel';
+import { arrive, goHome, travel } from '../../src/sim/travel';
 import { MemStorage, StorageError } from '../../src/sim/storage';
 
 const GROUND = 64;
@@ -777,4 +778,48 @@ test('a gate that goes dark clears the way back to it for every player in memory
   assert.equal(w.getBlock(gx, GROUND + 1, gz), 0, 'the sheet is gone');
   for (const q of [a, b, c]) assert.equal(q.p.portalReturn[0], undefined, q.name);
   assert.deepEqual(d.p.portalReturn[0], far, 'a way back to somewhere else stays');
+});
+
+/** The `dg` events one client was sent about one slot, as [on, x, y, z]. */
+const digsOf = (c: Client, slot: number): [boolean, number, number, number][] =>
+  c.of('fx').flatMap((m) => m.l).filter((e: Fx) => e[0] === 'dg' && e[1] === slot).map((e) => [e[2], e[3], e[4], e[5]] as [boolean, number, number, number]);
+
+test('death ends a dig, a stop sent while out of play is still heard, and observers are told it stopped', async () => {
+  const r = await rig(), sim = r.host.sim, all: Client[] = [];
+  const a = await join(r, all, 'Ada'), b = await join(r, all, 'Bram');
+  quiet(r);
+  const x = Math.floor(b.p.body.x) + 1, y = GROUND - 1, z = Math.floor(b.p.body.z);
+  b.s.act({ t: 'dig', on: true, x, y, z });
+  await run(r, 2, all, all);
+  assert.ok(b.p.dig, 'digging');
+  assert.deepEqual(digsOf(a, b.p.slot).at(-1), [true, x, y, z]);
+  for (let i = 0; i < 50 && !b.p.stats.dead; i++) { b.p.stats.hurtT = 0; hurtPlayer(sim, b.p, 999, b.p.body.x + 1, b.p.body.z, 'test'); }
+  assert.ok(b.p.stats.dead);
+  assert.equal(b.p.dig, null, 'death ends the dig');
+  await run(r, 2, all, all);
+  assert.deepEqual(digsOf(a, b.p.slot).at(-1), [false, x, y, z], 'Ada is told it stopped');
+  // a stop that reaches the host while the player is out of play still ends the dig it holds
+  b.p.dig = { x, y, z, id: B.stone, bt: 1, t0: sim.tick };
+  b.p.stalled = true;
+  b.s.act({ t: 'dig', on: false, x, y, z });
+  await run(r, 1, all);
+  assert.equal(b.p.dig, null, 'the stop of a player out of play');
+});
+
+test('a dropped player\'s dig ends with the connection and observers are told; a resume does not bring it back', async () => {
+  const r = await rig(), sim = r.host.sim, all: Client[] = [];
+  const a = await join(r, all, 'Ada'), b = await join(r, all, 'Bram');
+  quiet(r);
+  const x = Math.floor(b.p.body.x) + 1, y = GROUND - 1, z = Math.floor(b.p.body.z), slot = b.p.slot;
+  b.s.act({ t: 'dig', on: true, x, y, z });
+  await run(r, 2, all, all);
+  assert.deepEqual(digsOf(a, slot).at(-1), [true, x, y, z]);
+  b.t.close();
+  await run(r, 2, all, [a]);
+  assert.ok(!b.p.online && !b.p.parked, 'lingering');
+  assert.equal(b.p.dig, null);
+  assert.deepEqual(digsOf(a, slot).at(-1), [false, x, y, z], 'Ada is told it stopped');
+  const back = await join(r, all, 'Bram', false, b);
+  assert.equal(back.p.slot, slot);
+  assert.equal(back.p.dig, null);
 });
