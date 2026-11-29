@@ -4306,6 +4306,12 @@ D58. Stage 6, what stage 5's checks left open, closed before the soak is measure
 `hash -31250 -31250 31250 31250` looped about 3.9e9 times in the step that ran it, as `fill` did before D56 (m). A box of
 more than `HASH_MAX` = 1,024 chunks, the bound the harness's `/hash` already had, is now refused whole with its usage and
 the limit. `coop-world.test` sends that box, one of 33 x 32 and one of exactly 32 x 32.
+(b) The test of 7.4 through the host that a newcomer on a parked fighter's slot gets none of that fighter's share
+(`coop-cross.test`) looked only at heartroot. It now also holds the newcomer's level, experience, coins and mail as they
+were before the kill, wants coins in `shared.owed` beside the experience, and wants the returning fighter's experience
+and coins raised by his join. No code changed: the shares were already keyed by record id. A planted fault that paid the
+experience and coins of an absent id to everyone else in memory, and left the items alone, passed the old test and fails
+this one; `coop-fight.test` already checked all three in the sim alone.
 
 ---
 

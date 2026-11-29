@@ -242,15 +242,19 @@ test('a share for a fighter parked and evicted before the kill waits in shared.o
   assert.equal(c.p.slot, slot, 'the newcomer took the freed slot');
   // far from the fight: a newcomer standing by would earn a share of its own
   await tpTo(r, c, m.boss!.altar[0] + 200.5, GROUND + 0.01, m.boss!.altar[2] + 0.5, [a, c]);
+  const was = { level: c.p.stats.level, xp: c.p.stats.xp, coins: c.p.inv.coins };
   realm0hit(r, m, a.p, 5000);
   assert.ok(!m.active);
   const owed = sim.shared.owed[bid];
-  assert.ok(owed && owed.xp > 0 && owed.items.some((s) => s.k === 'heartroot'), 'held in the world record');
+  assert.ok(owed && owed.xp > 0 && owed.coins > 0 && owed.items.some((s) => s.k === 'heartroot'), 'held in the world record');
   await run(r, 120, all, [a, c]);
   assert.equal(count(c.p, 'heartroot'), 0, 'nothing for the stranger on the slot');
+  assert.deepEqual({ level: c.p.stats.level, xp: c.p.stats.xp, coins: c.p.inv.coins }, was, 'no experience or coins for him either');
+  assert.equal(c.p.mail.length, 0, 'and nothing in his mail');
   const back = await join(r, all, 'Bram', false, b);
   assert.notEqual(back.p, b.p, 'loaded again from storage');
   assert.ok(!sim.shared.owed[bid], 'paid at the join');
+  assert.ok(back.p.stats.xp + back.p.stats.level * 1e6 > b.p.stats.xp + b.p.stats.level * 1e6 && back.p.inv.coins >= b.p.inv.coins + owed.coins, 'his experience and coins with it');
   await run(r, 30, all, [a, c, back]);
   assert.ok(count(back.p, 'heartroot') >= 6, 'in the pack once in play');
 });
