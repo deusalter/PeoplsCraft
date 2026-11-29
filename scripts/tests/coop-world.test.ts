@@ -883,3 +883,18 @@ test('fill sets a box of at most FILL_MAX cells in one step, and refuses a large
   assert.equal(w.getBlock(x, g, z), B.glass);
   assert.equal(w.getBlock(x + 31, g + 31, z + 31), B.glass);
 });
+
+test('hash answers a box of at most HASH_MAX chunks, as /hash does, and refuses a larger one whole', async () => {
+  const r = await rig(), all: Client[] = [];
+  const a = await join(r, all, 'Ada');
+  const say = async (text: string): Promise<string> => { const n = a.of('cmdr').length; a.s.send({ t: 'cmd', id: 9, text }); await until(r, () => a.of('cmdr').length > n, 10, all); return a.of('cmdr').at(-1)!.text; };
+  const refused = 'hash cx0 cz0 cx1 cz1: at most 1024 chunks';
+  assert.equal(await say('hash 0 0 32 31'), refused);
+  // about 3.9e9 chunks inside the corners' range, which would hold the host in this one step
+  const t0 = performance.now();
+  assert.equal(await say('hash -31250 -31250 31250 31250'), refused);
+  assert.ok(performance.now() - t0 < 2000);
+  const ok = await say('hash 0 0 31 31');
+  assert.equal(ok.split(' ').length, 1024);
+  assert.match(ok, /^0,0:/);
+});

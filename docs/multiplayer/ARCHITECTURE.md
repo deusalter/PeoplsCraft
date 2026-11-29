@@ -2533,7 +2533,7 @@ a yield to the event loop.
 
 New commands for tests (cheat-gated like the others): `caps <hostile> <passive>`, `clearmobs`,
 `freeze on|off` (creatures stop ticking), `fill` (a box of at most 32,768 cells, D56 (m)), `spawnat`, `god on|off`, `hash cx0 cz0 cx1 cz1`
-(FNV-1a of each sim chunk's blocks), `simhash` (hash of players, creatures, shared state), `tickstats`.
+(FNV-1a of each sim chunk's blocks, a box of at most 1,024 chunks, D58 (a)), `simhash` (hash of players, creatures, shared state), `tickstats`.
 
 Determinism. Three things would let the wall clock into a manually stepped sim; each is closed.
 
@@ -4300,6 +4300,12 @@ joins come before); corrections and `rej` counted from the first row (the `tp` h
 "flat" as 6.6's growth over the last 10 minutes under 5 %, the median of the first three rows of that window against the
 last three, and for a run under 20 minutes its second half; no `rej` at all, since the soak has no deliberate same-block
 race; equal world hashes as every chunk each bot has generated against the host's `/hash`, after the bots have settled.
+
+D58. Stage 6, what stage 5's checks left open, closed before the soak is measured (4.3, 7.4, 7.5, 7.9, 10.1, 11).
+(a) `hash cx0 cz0 cx1 cz1` checked each corner against `XZ_MAX >> 4` and nothing bounded the box, so on a `--cheats` server
+`hash -31250 -31250 31250 31250` looped about 3.9e9 times in the step that ran it, as `fill` did before D56 (m). A box of
+more than `HASH_MAX` = 1,024 chunks, the bound the harness's `/hash` already had, is now refused whole with its usage and
+the limit. `coop-world.test` sends that box, one of 33 x 32 and one of exactly 32 x 32.
 
 ---
 

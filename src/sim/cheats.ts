@@ -13,6 +13,8 @@ import { sendTp, travel } from './travel';
 let climate: Climate | null = null, climateSeed = NaN;
 /** The most cells one `fill` sets. */
 const FILL_MAX = 32768;
+/** The most chunks one `hash` answers: the bound of the harness's `/hash`. */
+const HASH_MAX = 1024;
 
 /** A number typed into a command, when it is one and lies in [lo, hi]; else null. A command never puts NaN or an
  *  infinity into the world: a body there could never move again, and the save would write it as null. */
@@ -93,6 +95,7 @@ export function cheat(sim: Sim, p: SimPlayer, cmd: string): string {
       const c = a.slice(1, 5).map((v) => num(v, -XZ_MAX >> 4, XZ_MAX >> 4, true));
       if (c.length < 4 || c.some((v) => v === null)) return 'hash cx0 cz0 cx1 cz1';
       const n = c as number[], out: string[] = [];
+      if (Math.max(0, n[2] - n[0] + 1) * Math.max(0, n[3] - n[1] + 1) > HASH_MAX) return `hash cx0 cz0 cx1 cz1: at most ${HASH_MAX} chunks`;
       for (let cx = n[0]; cx <= n[2]; cx++) for (let cz = n[1]; cz <= n[3]; cz++) {
         const ch = realm.chunks.chunk(cx, cz);
         out.push(`${cx},${cz}:${ch && ch.state === 2 && ch.blocks ? hashBlocks(ch.blocks).toString(16) : '-'}`);
