@@ -38,7 +38,8 @@ test('burned hearths: what its lines name stands in every house of a burned vill
           const cx = h.hx + dx, cz = h.hz + dz, now = g.get(cx, y, cz), was = old.get(cx, y, cz);
           const inRound = v.burned && y === hy && Math.abs(cx - hx) <= 1 && Math.abs(cz - hz) <= 1 && (cx !== hx || cz !== hz);
           if (inRound) ok(now === B.charred_planks && was === B.oak_planks, `the floor round the hearth at ${cx - hx},${cz - hz} is burned black`);
-          else if (now !== was && !hearthDiff(cx, y, cz)) ok(false, `the house at ${h.hx},${h.hz} is as an unburned one at ${dx},${y - h.hy},${dz}: ${g.key(cx, y, cz)} for ${old.key(cx, y, cz)}`);
+          // from step 4 on a path stops a stride short of every house (K.1 of the village)
+          else if (now !== was && !hearthDiff(cx, y, cz) && was !== B.path && old.get(cx, y - 1, cz) !== B.path) ok(false, `the house at ${h.hx},${h.hz} is as an unburned one at ${dx},${y - h.hy},${dz}: ${g.key(cx, y, cz)} for ${old.key(cx, y, cz)}`);
         }
         const sx = h.face === 0 ? 1 : h.face === 1 ? -1 : 0, sz = h.face === 2 ? 1 : h.face === 3 ? -1 : 0;
         const cx = h.hx - sx * (h.hw - 1) - (sx === 0 ? h.hw - 1 : 0), cz = h.hz - sz * (h.hd - 1) - (sz === 0 ? h.hd - 1 : 0), e = g.ent(cx, h.hy + 1, cz);

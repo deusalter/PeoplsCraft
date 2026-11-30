@@ -589,6 +589,7 @@ export function lampRowSeen(x: number, y: number, z: number, seed: number, gen: 
 
 export const LAMP_ROW: StructType = {
   key: 'lamp_row', dim: 1, cell: 6, chance: 0.6, radius: 5, salt: 137, y: 'under', since: GEN_TRACES, long: true, reach: 24,
+  fits(x, z, cl, seed, gen, base) { return structRow('cache1')!.fits!(x, z, cl, seed, gen, base); },
   sight: { dist: 12, point: (o, _cl, seed, gen) => (lampRowSeen(o[0], o[1], o[2], seed, gen) ? [o[0], o[1] + 2, o[2] + 10] : null) },
   build(w, x, y, z, _r, _cl, seed, gen) {
     const b = lampBounds(x, z, seed, gen);

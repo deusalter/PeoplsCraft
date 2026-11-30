@@ -7,6 +7,7 @@ import { B } from '../../data/blocks';
 import { BIOME } from '../../data/biomes';
 import type { Climate } from './climate';
 import { COLUMN, CROSSING, FIRE_RING, FOLD, LAMP_ROW, LONE_TREE, PAN, PRINTS, QUARRY, SHAFT, STUMP, TREE_FLOOR } from './traces';
+import { skyOf } from './sky';
 import type { ChunkWriter } from './types';
 
 export { crossingLine, fireRing, foldRuns, iceAt, lampRowSeen, loneTree, panClean, printsLine, quarryAxes, shaftTop, spireColumn, summitColumn, treeFloorRise, DIRS, DIRS8 } from './traces';
@@ -126,6 +127,8 @@ export const STRUCTS: StructType[] = [
       for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) w.set(x + dx, y + 4, z + dz, roof);
       w.set(x, y + 3, z, B.lantern);
       const v = housesOf(x, y, z, r, seed, cl!);
+      // from step 4 on a path stops short of the well and of every house, so it breaks no rim, post, wall or door
+      const built = (qx: number, qz: number): boolean => gen >= 2 && ((Math.abs(qx - x) <= 2 && Math.abs(qz - z) <= 2) || v.houses.some((o) => Math.abs(qx - o.hx) <= o.hw + 1 && Math.abs(qz - o.hz) <= o.hd + 1));
       for (const h of v.houses) {
         const { a, R, hx, hz, hw } = h;
         house(w, hx, h.hy, hz, hw, h.hd, h.face, h.bed, wall, post, roof, 'village', gen >= 2 && v.burned, gen >= 2, h.core);
@@ -133,12 +136,14 @@ export const STRUCTS: StructType[] = [
         const steps = Math.ceil(R);
         for (let s = 3; s < steps - hw; s++) {
           const px = Math.round(x + Math.cos(a) * s), pz = Math.round(z + Math.sin(a) * s);
-          for (let o = 0; o <= 1; o++) { const qx = px + (Math.abs(Math.sin(a)) > 0.7 ? o : 0), qz = pz + (Math.abs(Math.sin(a)) > 0.7 ? 0 : o); if (w.inside(qx, 100, qz)) { const h = cl!.heightAt(qx, qz); if (h >= SEA) { w.set(qx, h, qz, B.path); w.set(qx, h + 1, qz, 0); } } }
+          for (let o = 0; o <= 1; o++) { const qx = px + (Math.abs(Math.sin(a)) > 0.7 ? o : 0), qz = pz + (Math.abs(Math.sin(a)) > 0.7 ? 0 : o); if (w.inside(qx, 100, qz) && !built(qx, qz)) { const h = cl!.heightAt(qx, qz); if (h >= SEA) { w.set(qx, h, qz, B.path); w.set(qx, h + 1, qz, 0); } } }
         }
       }
     } },
   { key: 'ruin', dim: 0, cell: 8, chance: 0.5, radius: 6, salt: 23, y: 'surface', dry: true, sight: { dist: 12 },
-    build(w, x, y, z, r) {
+    // from step 4 on no killing floor, stamped after the ruin, takes part of it
+    fits(x, z, cl, seed, gen) { return gen < 2 || !STRUCTS.some((u) => u.dim === 0 && u.key.startsWith('arena') && regionsNear(u, x, z, 8 + u.radius, (rx, rz) => near(structAt(u, rx, rz, seed, cl, gen), x, z, 8 + u.radius + 1))); },
+    build(w, x, y, z, r, _cl, _seed, gen) {
       for (let dz = -4; dz <= 4; dz++) for (let dx = -4; dx <= 4; dx++) {
         const edge = Math.abs(dx) === 4 || Math.abs(dz) === 4, f = r(), hgt = edge ? ((r() * 5) | 0) : 0;
         for (let k = 1; k <= 3; k++) w.set(x + dx, y - k, z + dz, B.cobble);
@@ -147,16 +152,30 @@ export const STRUCTS: StructType[] = [
       }
       w.set(x + 4, y + 1, z, 0); w.set(x + 4, y + 2, z, 0);
       w.set(x - 2, y + 1, z - 2, B.chest); w.ent(x - 2, y + 1, z - 2, 'chest', 'ruin');
-      if (r() < 0.45) { w.set(x + 2, y + 1, z + 2, B.brood_nest); w.ent(x + 2, y + 1, z + 2, 'nest', 'gloomshade'); }
+      // from step 4 on the nest lies under the floor, in a pit the floor stone was lifted from
+      if (r() < 0.45) { const ny = gen >= 2 ? y - 1 : y + 1; if (gen >= 2) w.set(x + 2, y, z + 2, 0); w.set(x + 2, ny, z + 2, B.brood_nest); w.ent(x + 2, ny, z + 2, 'nest', 'gloomshade'); }
       pillar(w, x, y, z, 2, B.stone_bricks, B.lantern);
     } },
   { key: 'dungeon', dim: 0, cell: 10, chance: 0.8, radius: 34, salt: 37, y: 'under',
-    build(w, x, y, z, r) {
-      const rooms = dungeonRooms(x, z, r);
+    // from step 4 on no two rooms share a cell, and the rock stands over every room
+    fits(x, z, cl, seed, gen) {
+      if (gen < 2) return true;
+      const rx = Math.floor(x / 160), rz = Math.floor(z / 160), y = 26 + Math.floor(hash01(rx, 40, rz, seed) * 22);
+      const rooms = dungeonRooms(x, z, mulberry32(hashInt(rx, 37, rz, seed)));
+      for (let i = 0; i < rooms.length; i++) for (let j = i + 1; j < rooms.length; j++) if (Math.max(Math.abs(rooms[i][0] - rooms[j][0]), Math.abs(rooms[i][1] - rooms[j][1])) < 10) return false;
+      return !cl || rooms.every((p) => { for (let dz = -5; dz <= 5; dz++) for (let dx = -5; dx <= 5; dx++) if (cl.heightAt(p[0] + dx, p[1] + dz) <= y + 5) return false; return true; });
+    },
+    build(w, x, y, z, r, _cl, _seed, gen) {
+      const rooms = dungeonRooms(x, z, r), sealed = gen >= 2;
+      const halls = rooms.slice(1).map((b, i) => { const a = rooms[i]; return [Math.min(a[0], b[0]) - 1, Math.min(a[1], b[1]) - 1, Math.max(a[0], b[0]) + 1, Math.max(a[1], b[1]) + 1]; });
+      // from step 4 on the store is shut: a shell is dressed stone wherever it is not the inside of a room or a passage,
+      // and a room has a doorway only where a passage meets it
+      const inside = (xx: number, k: number, zz: number): boolean => (k >= 0 && k <= 2 && halls.some((h) => xx >= h[0] && xx <= h[2] && zz >= h[1] && zz <= h[3])) || (k >= 0 && k <= 4 && rooms.some((p) => Math.abs(xx - p[0]) <= 4 && Math.abs(zz - p[1]) <= 4));
       const box = (x0: number, z0: number, x1: number, z1: number, h: number): void => {
         for (let zz = z0 - 1; zz <= z1 + 1; zz++) for (let xx = x0 - 1; xx <= x1 + 1; xx++) for (let k = -1; k <= h; k++) {
           const shell = xx < x0 || xx > x1 || zz < z0 || zz > z1 || k < 0 || k === h;
-          if (shell) { if (w.get(xx, y + k, zz) !== 0) w.set(xx, y + k, zz, B.wardstone); } else w.set(xx, y + k, zz, 0);
+          if (!shell) w.set(xx, y + k, zz, 0);
+          else if (sealed ? !inside(xx, k, zz) : w.get(xx, y + k, zz) !== 0) w.set(xx, y + k, zz, B.wardstone);
         }
       };
       // corridors first so rooms overwrite their ends
@@ -165,12 +184,13 @@ export const STRUCTS: StructType[] = [
         // walls are solid here even where a cave used to be
         for (let zz = p[1] - 5; zz <= p[1] + 5; zz++) for (let xx = p[0] - 5; xx <= p[0] + 5; xx++) for (let k = -1; k <= 5; k++) {
           const shell = Math.abs(xx - p[0]) === 5 || Math.abs(zz - p[1]) === 5 || k < 0 || k === 5;
-          const door = shell && k >= 0 && k < 3 && (Math.abs(xx - p[0]) <= 1 || Math.abs(zz - p[1]) <= 1) && k !== 5;
+          const door = sealed ? shell && inside(xx, k, zz) : shell && k >= 0 && k < 3 && (Math.abs(xx - p[0]) <= 1 || Math.abs(zz - p[1]) <= 1) && k !== 5;
           w.set(xx, y + k, zz, shell && !door ? B.wardstone : 0);
         }
         for (const [dx, dz] of [[-4, -4], [4, -4], [-4, 4], [4, 4]]) pillar(w, p[0] + dx, y - 1, p[1] + dz, 3, B.stone_bricks, i % 2 ? B.crystal_cyan : B.lantern);
         if (i === rooms.length - 1) { w.set(p[0], y, p[1], B.chest); w.ent(p[0], y, p[1], 'chest', 'dungeon'); w.set(p[0] + 1, y, p[1], B.crate); w.ent(p[0] + 1, y, p[1], 'crate', 'crate'); }
-        else if (i > 0 || rooms.length < 4) { w.set(p[0], y, p[1], B.brood_nest); w.ent(p[0], y, p[1], 'nest', i % 2 ? 'rustbound' : 'stonegnawer'); }
+        // from step 4 on the first room of four holds a nest too, so that most rooms hold one
+        else if (i > 0 || rooms.length < (sealed ? 5 : 4)) { w.set(p[0], y, p[1], B.brood_nest); w.ent(p[0], y, p[1], 'nest', i % 2 ? 'rustbound' : 'stonegnawer'); }
         if (r() < 0.5) { w.set(p[0] - 3, y, p[1] + 2, B.crate); w.ent(p[0] - 3, y, p[1] + 2, 'crate', 'crate'); }
       });
     } },
@@ -230,7 +250,7 @@ export const STRUCTS: StructType[] = [
       ringOf(4, 6, (dx, dz) => w.set(x + dx, y + 1, z + dz, B.sporelamp), 0.4);
       dais(w, x, y, z, B.gloomstone, B.altar4);
     } },
-  { key: 'cache1', dim: 1, cell: 6, chance: 0.6, radius: 5, salt: 137, y: 'under', sight: { dist: 8 },
+  { key: 'cache1', dim: 1, cell: 6, chance: 0.6, radius: 5, salt: 137, y: 'under', sight: { dist: 8 }, fits: vaultFits,
     build(w, x, y, z) {
       for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) for (let k = -1; k <= 4; k++) {
         const shell = Math.abs(dx) === 3 || Math.abs(dz) === 3 || k < 0 || k === 4, gap = shell && dz === 3 && Math.abs(dx) <= 0 && k >= 0 && k < 2;
@@ -250,6 +270,18 @@ export const STRUCTS: StructType[] = [
       dais(w, x, y, z, B.riftstone, B.altar6);
     } },
   { key: 'cache2', dim: 2, cell: 6, chance: 0.6, radius: 5, salt: 149, y: 132, sight: { dist: 8 },
+    // from step 4 on no island, nor a tree or a spire on one, comes within a piece of the store
+    fits(x, z, _cl, seed, gen) {
+      if (gen < 2) return true;
+      // an island layer fills from its foot to its top, and a tree or a spire on it stands up to ten over the top,
+      // its crown three to the side; the store and the air round it take 129 to 137
+      const sky = skyOf(seed);
+      for (let dz = -8; dz <= 8; dz++) for (let dx = -8; dx <= 8; dx++) for (let layer = 0; layer < 2; layer++) {
+        const l = sky.layer(x + dx, z + dz, layer);
+        if (l && Math.max(2, l[0]) <= 132 + 5 && l[1] + 10 >= 132 - 3) return false;
+      }
+      return true;
+    },
     build(w, x, y, z, r) {
       for (let k = 0; k < 3; k++) disc(w, x, y - k, z, 4 - k, k === 0 ? B.skyturf : B.riftstone);
       w.set(x, y + 1, z, B.chest); w.ent(x, y + 1, z, 'chest', 'rift');
@@ -258,6 +290,13 @@ export const STRUCTS: StructType[] = [
     } },
 ];
 const BY_KEY = new Map(STRUCTS.map((s) => [s.key, s]));
+/** From step 4 on a vault of the hollow lies outside the round of every killing floor near it, so its doorway opens on
+ *  the passage its lamp row cuts. `lamp_row` takes the same test, so that it keeps the vault's origins. */
+function vaultFits(x: number, z: number, _cl: Climate | null, seed: number, gen: number): boolean {
+  if (gen < 2) return true;
+  const a4 = BY_KEY.get('arena4')!;
+  return !regionsNear(a4, x, z, 25, (rx, rz) => near(structAt(a4, rx, rz, seed, null, gen), x, z, 26));
+}
 /** The rows a site keeps 40 strides from, in its own realm. */
 const OLD_NEAR = (k: string): boolean => k === 'village' || k === 'ruin' || k.startsWith('arena');
 const SPAWN_CLEAR = 48, OLD_CLEAR = 40;
@@ -285,7 +324,7 @@ function draw(t: StructType, rx: number, rz: number, seed: number, cl: Climate |
   const hit = memo.get(k);
   if (hit !== undefined) return hit;
   let o = place(t, rx, rz, seed, cl);
-  if (o && t.dim === 0 && cl) { const sp = cl.spawn; if (near(o, sp[0], sp[1], SPAWN_CLEAR)) o = null; }
+  if (o && t.site && t.dim === 0 && cl) { const sp = cl.spawn; if (near(o, sp[0], sp[1], SPAWN_CLEAR)) o = null; }
   if (o && t.fits && !t.fits(o[0], o[2], cl, seed, gen, base)) o = null;
   if (o && t.site) {
     const [x, , z] = o;
