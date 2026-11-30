@@ -15,7 +15,8 @@ import { genChunk } from '../../src/sim/genjob';
 import { LEGACY_DENSE_AT, LOCAL_ID, blockKeys, diffLegacyChunk, splitLegacyWorld } from '../../src/sim/migrate';
 import { unrle } from '../../src/sim/rle';
 import { Sim } from '../../src/sim/sim';
-import { type PlayerRecord, StorageError, type WorldRecord } from '../../src/sim/storage';
+import { type PlayerRecord, StorageError, type WorldRecord, genOf } from '../../src/sim/storage';
+import { STRUCTS, type StructType } from '../../src/world/gen/structures';
 import { EditMaps, SimChunks } from '../../src/sim/voxels';
 import { DB_NAME, type IdbEnv, IdbStorage, deleteWorld, listWorlds, openDb, storageReady } from '../../src/storage/idb';
 
@@ -159,7 +160,7 @@ async function opened(idb: FakeIdb, id: string) {
   const stores = sim.realms.map((r) => r.chunks);
   const keys = fixture.chunks.map(([k]: [string]) => k.split('|')).filter((k: string[]) => k[0] === id);
   for (const [, d, cx, cz] of keys) {
-    const dim = +d, e = await edits.load(dim, +cx, +cz), g = genChunk(world.seed, dim, +cx, +cz, 1);
+    const dim = +d, e = await edits.load(dim, +cx, +cz), g = genChunk(world.seed, dim, +cx, +cz, genOf(world));
     stores[dim].integrate({ dim, cx: +cx, cz: +cz, ...g }, e);
   }
   const rec = await st.loadPlayer(LOCAL_ID);
@@ -228,6 +229,30 @@ test('the fixture: blocks in all three dimensions, and each legacy chunk rebuilt
     for (let i = 0; i < CVOL; i++) if (keys[ch.blocks![i]] !== pal[saved[i]]) diff++;
     assert.equal(diff, 0, `chunk ${k}: every cell as saved`);
   }
+});
+
+test('the fixture under a later generator version: a world of version 1, every chunk still as saved, the record written back with no version', async () => {
+  // a row of version 2 with a block in every chunk of the living ground
+  const every: StructType = { key: 't_every_chunk', dim: 0, cell: 1, chance: 1, radius: 0, salt: 4101, y: 200, since: 2, build(w, x, y, z) { w.set(x, y, z, BLOCKS.findIndex((b) => b.key === 'gold_block')); } };
+  STRUCTS.push(every);
+  try {
+    const idb = oldProfile(), o = await opened(idb, MAIN);
+    assert.equal(o.world.gen, undefined);
+    assert.equal(o.sim.gen, 1);
+    const pal = o.world.palettes[0], keys = blockKeys();
+    let moved = 0;
+    for (const [k, v] of fixture.chunks) {
+      const [id, d, cx, cz] = k.split('|');
+      if (id !== MAIN) continue;
+      const saved = unrle(dec(v).d, CVOL), ch = o.stores[+d].chunk(+cx, +cz)!;
+      for (let i = 0; i < CVOL; i++) assert.equal(keys[ch.blocks![i]], pal[saved[i]], `chunk ${k} cell ${i}`);
+      if (+d === 0 && genChunk(o.world.seed, 0, +cx, +cz, 2).hash !== genChunk(o.world.seed, 0, +cx, +cz, 1).hash) moved++;
+    }
+    assert.ok(moved > 0, 'version 2 would have moved the ground under those chunks');
+    await o.st.commit({ world: o.sim.world, players: [], chunks: [] });
+    const again = await new IdbStorage(MAIN, idb.env()).open();
+    assert.equal(again!.gen, undefined);
+  } finally { STRUCTS.splice(STRUCTS.indexOf(every), 1); }
 });
 
 test('the fixture: chest contents, the unopened ruin chest, the forge mid-smelt', async () => {

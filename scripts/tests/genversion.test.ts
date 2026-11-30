@@ -1,0 +1,90 @@
+// Worlds made before generator versions keep the ground they were made on (docs/multiplayer/ARCHITECTURE.md 13, D61).
+// A saved chunk holds only its edits, so the generated ground under them must come out as it did when they were made.
+// scripts/fixtures/server-v1 is a server world folder made by the build before versions (scenario basic, seed
+// "oldworld"); its expect.json holds, for each edited chunk, the hash of that build's rebuild of it: generated ground,
+// then the edits, written as block keys.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { cp, mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import test from 'node:test';
+import { GEN } from '../../src/core/constants';
+import { B, BLOCKS } from '../../src/data/blocks';
+import { SimHost } from '../../src/net/host';
+import { unpackFull, unpackSparse } from '../../src/net/codec';
+import type { ChunkSource } from '../../src/sim/chunksource';
+import { genChunk, hashBlocks } from '../../src/sim/genjob';
+import { type ChunkRecord, type WorldRecord, genOf } from '../../src/sim/storage';
+import { STRUCTS, type StructType } from '../../src/world/gen/structures';
+import { DiskStorage } from '../../server/diskstorage';
+
+const FIX = resolve('scripts/fixtures/server-v1');
+const expect = JSON.parse(readFileSync(join(FIX, 'expect.json'), 'utf8')) as { seed: number; chunks: Record<string, number> };
+const quiet = { log: () => {} };
+const env = { now: () => performance.now(), setTimer: (fn: () => void, ms: number) => setTimeout(fn, ms), clearTimer: (h: unknown) => clearTimeout(h as NodeJS.Timeout), log: () => {} };
+const noSource: ChunkSource = { request() {}, cancel() {}, poll: () => [], pending: 0, dispose() {} };
+const opts = (seed: number) => ({ id: 'world', name: 'Peopls Craft', seed, seedText: String(seed), cheats: false, password: null, maxPlayers: 8, viewMax: 8, clock: 'manual' as const, saveEvery: 0 });
+/** A row of version 2 with a block in every chunk of the living ground. */
+const EVERY: StructType = { key: 't_every_chunk', dim: 0, cell: 1, chance: 1, radius: 0, salt: 4101, y: 200, since: 2, build(w, x, y, z) { w.set(x, y, z, B.gold_block); } };
+const keys = BLOCKS.map((b) => b.key), enc = new TextEncoder();
+
+/** The chunk as a host rebuilds it for a world of version `gen`: generated ground, then the stored edits. */
+function rebuild(world: WorldRecord, r: ChunkRecord, gen: number): number {
+  const pal = world.palettes[r.pal], b = genChunk(world.seed, r.dim, r.cx, r.cz, gen).blocks.slice();
+  if (r.enc === 1) { const f = unpackFull(r.data)!; for (let i = 0; i < b.length; i++) b[i] = keys.indexOf(pal[f[i]]); }
+  else unpackSparse(r.data, (i, id) => { b[i] = keys.indexOf(pal[id]); });
+  return hashBlocks(enc.encode(Array.from(b, (id) => keys[id]).join(',')));
+}
+async function copy(): Promise<string> {
+  const dir = await mkdtemp(join(tmpdir(), 'genv-'));
+  await cp(FIX, dir, { recursive: true });
+  return dir;
+}
+
+test('a server folder of the build before versions is a world of version 1, rebuilt as that build rebuilt it', async () => {
+  const dir = await copy();
+  try {
+    const st = new DiskStorage(dir, quiet), world = (await st.open())!;
+    assert.equal(world.seed, expect.seed);
+    assert.equal(world.gen, undefined);
+    assert.equal(genOf(world), 1);
+    STRUCTS.push(EVERY);
+    try {
+      for (const [k, h] of Object.entries(expect.chunks)) {
+        const [d, cx, cz] = k.split(',').map(Number), rec = (await st.loadChunk(d, cx, cz))!;
+        assert.ok(rec, `chunk ${k} has edits`);
+        assert.equal(rebuild(world, rec, genOf(world)), h, `chunk ${k} as the old build had it, with a row of version 2 in the table`);
+        assert.notEqual(rebuild(world, rec, 2), h, `chunk ${k} would change under version 2`);
+      }
+    } finally { STRUCTS.splice(STRUCTS.indexOf(EVERY), 1); }
+    await st.close();
+
+    const host = new SimHost(env, new DiskStorage(dir, quiet), noSource, opts(1));
+    await host.start();
+    assert.equal(host.sim.gen, 1, 'the host runs it at version 1');
+    assert.equal(host.sim.seed, expect.seed, 'and on its own seed, not the one it was started with');
+    const tick = host.sim.tick;
+    await host.stepManual(3);
+    await host.stop();
+    const back = JSON.parse(await readFile(join(dir, 'world.json'), 'utf8')) as WorldRecord;
+    assert.equal(back.state.tick, tick + 3, 'the record was written back');
+    assert.equal(back.gen, undefined, 'the record written back still has no version');
+  } finally { await rm(dir, { recursive: true, force: true }); }
+});
+
+test('a world made now is of the newest version, and keeps it', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'genv-'));
+  try {
+    let host = new SimHost(env, new DiskStorage(join(dir, 'w'), quiet), noSource, opts(5));
+    await host.start();
+    assert.equal(host.sim.gen, GEN);
+    await host.save();
+    await host.stop();
+    assert.equal((JSON.parse(await readFile(join(dir, 'w', 'world.json'), 'utf8')) as WorldRecord).gen, GEN);
+    host = new SimHost(env, new DiskStorage(join(dir, 'w'), quiet), noSource, opts(5));
+    await host.start();
+    assert.equal(host.sim.gen, GEN);
+    await host.stop();
+  } finally { await rm(dir, { recursive: true, force: true }); }
+});
