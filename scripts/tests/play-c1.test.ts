@@ -6,14 +6,19 @@ import test from 'node:test';
 import { DAY_LENGTH, SEA } from '../../src/core/constants';
 import { BIOME } from '../../src/data/biomes';
 import { B } from '../../src/data/blocks';
-import type { ChunkSource } from '../../src/sim/chunksource';
+import { mob } from '../../src/data/mobs';
+import { type ChunkSource, InlineSource } from '../../src/sim/chunksource';
 import { DARK_MOON_DAY, STEP, moonPhase } from '../../src/sim/clock';
 import type { Fx, Scope, Sink } from '../../src/sim/fx';
 import type { Mob } from '../../src/sim/mobs';
 import type { SimPlayer } from '../../src/sim/player';
 import type { Realm, RealmStore } from '../../src/sim/realm';
 import { Sim } from '../../src/sim/sim';
+import { SAND_KIND } from '../../src/sim/spawn';
 import { MemStorage, type WorldRecord } from '../../src/sim/storage';
+import { Climate } from '../../src/world/gen/climate';
+import { STRUCTS, structAt } from '../../src/world/gen/structures';
+import { genChunk } from '../../src/sim/genjob';
 import { type BlockEnt, EditMaps } from '../../src/sim/voxels';
 
 const NO_SOURCE: ChunkSource = { request() {}, cancel() {}, poll: () => [], pending: 0, dispose() {} };
@@ -43,14 +48,16 @@ class Ground implements RealmStore {
   touch(): void {}
 }
 interface Rig { sim: Sim; realm: Realm; store: Ground; ev: [Scope, Fx][] }
-function rig(o: { clock?: number; flags?: string[]; top?: number; bio?: (x: number, z: number) => number } = {}): Rig {
+function rig(o: { clock?: number; flags?: string[]; top?: number; bio?: (x: number, z: number) => number; seed?: number; real?: boolean } = {}): Rig {
   const store = new Ground(o.top ?? SEA + 10, o.bio ?? (() => BIOME.desert)), ev: [Scope, Fx][] = [];
   const world: WorldRecord = {
-    format: 2, id: 'w', name: 'Test', seed: 7, seedText: '7', created: 0, played: 0, owner: null, palettes: [], names: {},
+    format: 2, id: 'w', name: 'Test', seed: o.seed ?? 7, seedText: String(o.seed ?? 7), created: 0, played: 0, owner: null, palettes: [], names: {},
     state: { clock: o.clock ?? 0.2, tick: 0, rnd: 12345, flags: o.flags ?? [], quest: 0, events: { a: null, k: 0, g: 0, l: -10 }, homes: [], worldSpawn: [0, 0], gates: [], summons: [], owed: {} },
   };
   const sink: Sink = { emit: (to, e) => { ev.push([to, e]); }, send: () => {}, broadcast: () => {} };
-  const sim = new Sim(world, { cheats: true, maxPlayers: 8, solo: false, manual: true }, { sink, chunks: NO_SOURCE, edits: new EditMaps(new MemStorage(), []), store: () => store, log: () => {}, requestSave: () => {} });
+  const sim = new Sim(world, { cheats: true, maxPlayers: 8, solo: false, manual: true }, o.real
+    ? { sink, chunks: new InlineSource(o.seed ?? 7, () => performance.now()), edits: new EditMaps(new MemStorage(), []), log: () => {}, requestSave: () => {} }
+    : { sink, chunks: NO_SOURCE, edits: new EditMaps(new MemStorage(), []), store: () => store, log: () => {}, requestSave: () => {} });
   return { sim, realm: sim.realms[0], store, ev };
 }
 /** A player in play standing at (x, y, z). */
@@ -61,15 +68,28 @@ function play(r: Rig, id: string, x: number, y: number, z: number): SimPlayer {
   return p;
 }
 interface Seen { key: string; x: number; y: number; z: number; event: boolean }
-/** Every creature that comes up from here on, as it comes up; each is taken out again at once, so that no cap fills. */
-function watch(r: Rig): Seen[] {
-  const mobs = r.realm.mobs, spawn = mobs.spawn.bind(mobs), seen: Seen[] = [];
-  const gone: [Mob, Seen][] = [];
+interface Watch { seen: Seen[]; flush(): void }
+/** Every creature that comes up from here on, as it comes up. Each is taken out again at the next tick of the creatures or
+ *  the next `flush`, so that no cap fills; an event creature is marked just after it comes up, and the mark is read then. */
+function watch(r: Rig): Watch {
+  const mobs = r.realm.mobs, spawn = mobs.spawn.bind(mobs), seen: Seen[] = [], gone: [Mob, Seen][] = [];
+  const flush = (): void => { for (const [m, s] of gone.splice(0)) { s.event = m.event; if (m.active) mobs.remove(m); } };
   mobs.spawn = (key, x, y, z) => { const m = spawn(key, x, y, z); if (m) { const s = { key, x, y, z, event: false }; seen.push(s); gone.push([m, s]); } return m; };
   const tick = mobs.tick.bind(mobs);
-  // an event creature is marked just after it comes up, so the mark is read before it goes
-  mobs.tick = (dt) => { for (const [m, s] of gone.splice(0)) { s.event = m.event; if (m.active) mobs.remove(m); } tick(dt); };
-  return seen;
+  mobs.tick = (dt) => { flush(); tick(dt); };
+  return { seen, flush };
+}
+const hostile = (key: string): boolean => mob(key).hostile;
+/** A raid started round the player, its waves stepped until `n` creatures have come up in them. */
+function raid(r: Rig, w: Watch, n: number): Seen[] {
+  r.realm.mobs.hostileCap = 0;
+  r.sim.events.start('raid');
+  const from = w.seen.length;
+  for (let i = 0; i < 400000 && w.seen.length - from < n; i++) { r.sim.events.tick(STEP); w.flush(); }
+  const l = w.seen.slice(from);
+  assert.ok(l.length >= n, `${l.length} wave spawns`);
+  assert.ok(l.every((q) => q.event), 'every one of them a wave creature');
+  return l.slice(0, n);
 }
 /** `n` steps of the overworld's creatures and blocks, the events and the clock, with every player pinned where it stands. */
 function run(r: Rig, n: number, pin = true): void {
@@ -99,3 +119,77 @@ test('row 1: the moon is dark on the night of moon, day % 8 === 7, and whole on 
   assert.equal(Math.floor(r.sim.shared.clock) % 8, 7);
   assert.equal(moonPhase(r.sim.shared.clock), 0);
 });
+
+// ---- row 2 ----
+
+const NIGHT = 0.7, DAY = 0.2;
+test('row 2, natural spawns: on desert at night only cinder_wisp comes up at or above SEA; the caves under it are as they were; boss:2 opens the sand', () => {
+  for (const boss2 of [false, true]) {
+    const r = rig({ clock: NIGHT, flags: boss2 ? ['boss:1', 'boss:2'] : ['boss:1'] }), w = watch(r);
+    play(r, 'a', 0.5, r.store.top, 0.5);
+    run(r, 2000);
+    const up = w.seen.filter((q) => hostile(q.key) && q.y >= SEA);
+    assert.ok(up.length > 0, `${up.length} hostile creatures came up on the sand`);
+    const kinds = new Set(up.map((q) => q.key));
+    if (!boss2) assert.deepEqual([...kinds], [SAND_KIND], 'nothing but cinder_wisp');
+    else assert.ok(kinds.has('gloomshade'), `with boss:2, gloomshade comes up on the sand (${[...kinds].join(', ')})`);
+  }
+  // a player at the floor of the cave under the same desert
+  const r = rig({ clock: NIGHT, flags: ['boss:1'] }), w = watch(r);
+  play(r, 'a', 0.5, CAVE, 0.5);
+  run(r, 2000);
+  const low = w.seen.filter((q) => hostile(q.key) && q.y < SEA);
+  assert.ok(low.some((q) => q.key === 'stonegnawer'), `stonegnawer still comes up in the cave (${[...new Set(low.map((q) => q.key))].join(', ')})`);
+  assert.ok(w.seen.filter((q) => hostile(q.key) && q.y >= SEA).every((q) => q.key === SAND_KIND), 'and nothing but cinder_wisp over it');
+});
+
+/** For the first seed from 1 that has one: a ruin whose nest stands on a column of desert, and the nest's cell. */
+function desertNest(): { seed: number; nest: [number, number, number] } {
+  const t = STRUCTS.find((q) => q.key === 'ruin')!;
+  for (let seed = 1; seed < 60; seed++) {
+    const cl = new Climate(seed);
+    for (let rz = -3; rz <= 3; rz++) for (let rx = -3; rx <= 3; rx++) {
+      const o = structAt(t, rx, rz, seed, cl);
+      if (!o || cl.biomeAt(o[0] + 2, o[2] + 2) !== BIOME.desert) continue;
+      const e = genChunk(seed, 0, (o[0] + 2) >> 4, (o[2] + 2) >> 4).ents.find((q) => q.kind === 'nest' && q.x === o[0] + 2 && q.z === o[2] + 2);
+      if (e) return { seed, nest: [e.x, e.y, e.z] };
+    }
+  }
+  throw new Error('no ruin with a nest on desert in 59 seeds');
+}
+test('row 2, nests: the nest of a ruin on desert breeds nothing by day or by night until boss:2, and then it breeds', async () => {
+  const { seed, nest } = desertNest();
+  assert.ok(nest[1] >= SEA, `the nest stands at ${nest[1]}, on the ground`);
+  for (const boss2 of [false, true]) {
+    const r = rig({ seed, real: true, clock: DAY, flags: boss2 ? ['boss:1', 'boss:2'] : ['boss:1'] });
+    const x = nest[0] - 8 + 0.5, z = nest[2] + 0.5, p = play(r, 'a', x, nest[1] + 20, z);
+    // the edits of a chunk are read from storage, which answers in a promise
+    for (let i = 0; i < 2000 && !r.realm.store.areaReady(x, z, 3); i++) { r.sim.prepare(); await new Promise((ok) => setImmediate(ok)); }
+    assert.ok(r.realm.store.areaReady(x, z, 3), 'the ground round the ruin is loaded');
+    assert.equal(r.realm.getBlock(nest[0], nest[1], nest[2]), B.brood_nest);
+    let y = r.realm.topY(Math.floor(x), Math.floor(z));
+    while (y > 1 && r.realm.getBlock(Math.floor(x), y, Math.floor(z)) === 0) y--;
+    p.body.teleport(x, y + 1, z);
+    // only what the nest breeds: the caps keep every natural spawn out
+    r.realm.mobs.hostileCap = 0; r.realm.mobs.passiveCap = 0;
+    const w = watch(r);
+    run(r, 2000);
+    r.sim.shared.clock = NIGHT;
+    run(r, 2000);
+    const near = w.seen.filter((q) => q.key === 'gloomshade' && Math.hypot(q.x - nest[0], q.z - nest[2]) <= 32);
+    if (!boss2) assert.equal(near.length, 0, 'no gloomshade within 32 strides of the nest');
+    else assert.ok(near.length > 0, 'with boss:2 the nest breeds gloomshade');
+  }
+});
+
+test('row 2, raids: with boss:1 and not boss:2 no wave creature comes up on desert, and some come up on the country beside it', () => {
+  const bio = (x: number): number => (x < 0 ? BIOME.desert : BIOME.plains);
+  for (const boss2 of [false, true]) {
+    const r = rig({ clock: NIGHT, flags: boss2 ? ['boss:1', 'boss:2'] : ['boss:1'], bio }), w = watch(r);
+    play(r, 'a', -10.5, r.store.top, 0.5);
+    const l = raid(r, w, 300), sand = l.filter((q) => bio(Math.floor(q.x)) === BIOME.desert);
+    if (!boss2) { assert.equal(sand.length, 0, 'none on desert'); assert.ok(l.length - sand.length > 0, 'some on the plains'); }
+    else assert.ok(sand.length > 0, `with boss:2 some come up on desert (${sand.length})`);
+  }
+});
+

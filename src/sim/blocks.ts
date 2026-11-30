@@ -1,6 +1,6 @@
 // Blocks that do something by themselves: forges smelt, nests breed, bushes regrow, and what stands on a
 // block falls when the block goes.
-import { DAY_LENGTH, chunkKey } from '../core/constants';
+import { DAY_LENGTH, SEA, chunkKey } from '../core/constants';
 import { B, T_LIQUID, T_OPAQUE, T_REPLACE, T_SOLID, T_SUPPORT } from '../data/blocks';
 import { item, matches } from '../data/items';
 import { SMELTS } from '../data/recipes';
@@ -8,6 +8,7 @@ import { breakNatural } from './actions';
 import { BURST, SMOKE_R } from './fx';
 import type { Slot } from './inventory';
 import type { Realm } from './realm';
+import { SAND_KIND, sandHeld } from './spawn';
 import type { BlockEnt } from './voxels';
 
 /** After any block change that was not silent: pop what the block was holding up, and wake the fluids beside it. */
@@ -41,6 +42,8 @@ export function tickBlocks(realm: Realm, dt: number): void {
           const dist = Math.hypot(e.x - p.x, e.y - p.y, e.z - p.z);
           if (d.t <= 0 && dist < 18 && dist > 3) {
             d.t = 7;
+            // a ruin's nest on the sand breeds nothing until the sand country's great feeder is dead; the deep nests are left as they are
+            if (e.y >= SEA && d.mob !== SAND_KIND && sandHeld(realm, e.x, e.z)) continue;
             if (realm.mobs.count((m) => m.def.key === d.mob && Math.hypot(m.x - e.x, m.z - e.z) < 14) < 3) {
               const m = realm.mobs.spawn(d.mob, e.x + 0.5 + (rnd() - 0.5) * 3, e.y + 1.1, e.z + 0.5 + (rnd() - 0.5) * 3);
               if (m) realm.burst(BURST.puff, e.x + 0.5, e.y + 1, e.z + 0.5, 14, 0xff6a5a);

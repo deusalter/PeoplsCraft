@@ -7,6 +7,7 @@ import { DARK_MOON_DAY } from './clock';
 import type { Mob } from './mobs';
 import { active, gainXp, type SimPlayer } from './player';
 import type { Sim } from './sim';
+import { sandHeld } from './spawn';
 
 /** The goal of a raid or a march for one player. */
 const baseGoal = (kind: 'raid' | 'ashen', diff: number): number => (kind === 'raid' ? 10 + diff * 3 : 18 + diff * 6);
@@ -91,7 +92,7 @@ export class EventSim {
       const a = rnd() * 6.283, r = 18 + rnd() * 10, x = Math.floor(p.x + Math.cos(a) * r), z = Math.floor(p.z + Math.sin(a) * r);
       let y = w.topY(x, z);
       while (y > 1 && !T_SOLID[w.getBlock(x, y, z)]) y--;
-      if (y < 2 || T_LIQUID[w.getBlock(x, y + 1, z)]) continue;
+      if (y < 2 || T_LIQUID[w.getBlock(x, y + 1, z)] || sandHeld(realm, x, z)) continue;
       const roll = rnd();
       const key = ev.a === 'raid' ? (roll < 0.6 ? 'gloomshade' : roll < 0.85 ? 'thornling' : diff >= 2 ? 'ashen_raider' : 'gloomshade')
         : roll < 0.55 ? 'ashen_raider' : roll < 0.85 ? 'ashen_hexer' : diff >= 3 || ev.k > ev.g * 0.5 ? 'siege_brute' : 'ashen_raider';
