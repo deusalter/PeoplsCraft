@@ -34,6 +34,7 @@ const tell = (sim: Sim, p: SimPlayer, text: string, color: string): void => sim.
 export function dropItem(sim: Sim, p: SimPlayer, it: Item): void {
   const b = p.body, [dx, dy, dz] = dirOf(p);
   sim.realms[p.dim].drops.spawn(b.x + dx * 0.4, b.y + b.eye - 0.3, b.z + dz * 0.4, it, dx * 5, dy * 5 + 1.5, dz * 5, 1.2);
+  sim.fires.dropped(p, it.k);
 }
 /** One inventory or container op of this player, carried out on the state the simulation holds.
  *  `seq` is the op's place in the player's stream; it seeds the op's own random draws. An op that reaches into the open
@@ -413,6 +414,7 @@ export function placeCell(sim: Sim, p: SimPlayer, x: number, y: number, z: numbe
   if (!p.modes.creative) p.inv.consumeHeld();
   if (b.use === 'guestbed') { if (p.dim === 0) sim.npcs.addBed(x, y, z); else tell(sim, p, 'Townsfolk settle only on the living ground.', '#ff9a8a'); }
   sim.addFlag('place:' + b.key);
+  sim.fires.placed(p, x, z, id);
   sim.sink.emit({ dim: p.dim, x, y, z, r: 40, not: p.slot }, ['s', placeSound(id), 0.8, 0.9, x + 0.5, y + 0.5, z + 0.5]);
   return true;
 }

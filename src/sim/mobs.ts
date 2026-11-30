@@ -4,6 +4,7 @@ import { DIMS } from '../data/dims';
 import { MOB_LIST, MobDef, mob as mobDef } from '../data/mobs';
 import { ID_MAX } from '../net/protocol';
 import { type BossState, bossTick, endFight, mayHurt, newBossState } from './boss';
+import type { Camp } from './fires';
 import { dayAmount } from './clock';
 import { BURST } from './fx';
 import { onMobKilled } from './loot';
@@ -39,6 +40,11 @@ export class Mob implements Body {
   hitBy = new Map<string, number>();
   /** Record id of the player whose spawn attempt made it. */
   by: string | null = null;
+  /** The fire whose people it is one of (fires.ts): it goes for nobody but the players they are driving out. `post`: 1
+   *  or 2 for the two who stand at the edge of the fire at night, else 0. */
+  camp: Camp | null = null; post = 0;
+  /** It hangs at `home` while it is after nobody (an Angār over a fire). */
+  hang = false;
 }
 
 export const POOL = 320;
@@ -110,13 +116,13 @@ export class MobSim {
   /** 7.1: keep the current target unless a candidate is closer than SWITCH of its distance or it stopped being one; the
    *  player who last hurt the creature stays its target for HURT_LOCK seconds. */
   private aim(m: Mob): void {
-    if (m.tp && !this.isTarget(m.tp)) { m.tp = null; m.tpT = 0; }
+    if (m.tp && (!this.isTarget(m.tp) || (m.camp && !m.camp.foe(m.tp)))) { m.tp = null; m.tpT = 0; }
     if (m.tp && m.tpT > 0) return;
     if (m.age > 0 && (this.realm.sim.tick + m.id) % RETARGET !== 0) return;
     const d = m.def, aggro = d.aggro ?? (d.ai === 'ranged' || d.ai === 'flyer' ? 18 : 16);
     let best: SimPlayer | null = null, bd = aggro;
     for (const q of this.tg) {
-      if (!this.isTarget(q)) continue;
+      if (!this.isTarget(q) || (m.camp && !m.camp.foe(q))) continue;
       const dd = Math.hypot(q.body.x - m.x, q.body.y - m.y, q.body.z - m.z);
       if (dd < bd) { bd = dd; best = q; }
     }
@@ -154,6 +160,7 @@ export class MobSim {
     if (!mayHurt(realm, m, by)) return;
     const dmg = Math.max(1, Math.round(raw - m.def.def * 0.5));
     m.hp -= dmg; m.hurt = 0.22; m.flee = 5;
+    if (by && m.camp) m.camp.provoke(by);
     if (by) {
       m.hitBy.set(by.id, (m.hitBy.get(by.id) ?? 0) + dmg);
       if (m.boss) { m.boss.parts.add(by.id); m.boss.hitAt.set(by.id, realm.sim.tick); }
@@ -171,6 +178,7 @@ export class MobSim {
   private kill(m: Mob, _by: SimPlayer | null): void {
     const realm = this.realm;
     m.active = false;
+    if (m.camp) m.camp.killed();
     realm.sound('mobdie', 0.7, m.def.voice ?? 1, m.x, m.y, m.z);
     realm.sim.sink.emit({ dim: realm.dim }, ['md', m.id, 1]);
     // rewards are paid now, so leaving mid-animation cannot lose the kill
@@ -206,7 +214,7 @@ export class MobSim {
       const dx = p ? p.x - m.x : 0, dz = p ? p.z - m.z : 0, dy = p ? p.y - m.y : 0, dist = p ? Math.hypot(dx, dz) : Infinity, d3 = Math.hypot(dist, dy);
       // despawn rules, by the nearest player of the realm, so creatures around a player who is away stay
       const dn = nearestAny(realm, m.x, m.y, m.z);
-      if (!m.boss && d.ai !== 'npc' && d.ai !== 'minion') {
+      if (!m.boss && !m.camp && d.ai !== 'npc' && d.ai !== 'minion') {
         if (dn > 110 || (dn > 56 && m.age > 40 && rnd() < dt * 0.1)) { this.remove(m); continue; }
       }
       if (!w.ready(Math.floor(m.x), Math.floor(m.z))) continue;
@@ -214,7 +222,13 @@ export class MobSim {
       if (d.ai === 'boss') { bossTick(realm, m, dt); continue; }
       let wx = 0, wz = 0, speed = d.speed, wantJump = false, fly = false, vyWant = 0;
 
-      switch (d.ai) {
+      if (m.camp && !pl) {
+        // at home: by the fire or out on the sand, or at night at the post the fire gives it
+        m.timer -= dt;
+        if (m.timer <= 0) { const s = sim.fires.spot(m, rnd); m.tx = s.x; m.tz = s.z; m.state = s.yaw ?? 99; m.timer = 5 + rnd() * 8; }
+        wx = m.tx - m.x; wz = m.tz - m.z; speed *= 0.5;
+        if (Math.hypot(wx, wz) < 0.6) { wx = 0; wz = 0; if (m.state !== 99) m.yaw = m.state; }
+      } else switch (d.ai) {
         case 'passive': {
           m.timer -= dt;
           if (m.flee > 0 && p) { wx = -dx; wz = -dz; speed *= 1.7; }
@@ -272,6 +286,10 @@ export class MobSim {
               realm.proj.fire(d.proj!, m.x, m.y + m.h * 0.5, m.z, dx / tl, (dy + p.h * 0.5 - m.h * 0.5) / tl, dz / tl, d.dmg * m.dmgMul, null);
               realm.sound('shoot', 0.5, (d.voice ?? 1) * 1.2, m.x, m.y, m.z);
             }
+          } else if (m.hang && m.home) {
+            const hx = m.home[0] + 0.5 - m.x, hy = m.home[1] - m.y, hz = m.home[2] + 0.5 - m.z;
+            if (Math.hypot(hx, hz) > 0.4) { wx = hx; wz = hz; speed *= Math.min(1, Math.hypot(hx, hz) / 3); }
+            vyWant = Math.max(-1, Math.min(1, hy)) * speed;
           } else { m.timer -= dt; if (m.timer <= 0) { m.timer = 2 + rnd() * 4; const a = rnd() * 6.283; m.tx = Math.cos(a); m.tz = Math.sin(a); m.state = rnd() < 0.5 ? 1 : -1; } wx = m.tx; wz = m.tz; speed *= 0.4; vyWant = m.state * 0.5; }
           if (m.hitH) vyWant = speed;
           break;
@@ -339,7 +357,7 @@ export class MobSim {
           let hit = false;
           for (const q of this.tg) {
             const b = q.body;
-            if (Math.abs(b.x - m.x) > TOUCH_R || Math.abs(b.z - m.z) > TOUCH_R || !this.isTarget(q)) continue;
+            if (Math.abs(b.x - m.x) > TOUCH_R || Math.abs(b.z - m.z) > TOUCH_R || !this.isTarget(q) || (m.camp && !m.camp.foe(q))) continue;
             if (Math.abs(b.x - m.x) < m.hw + b.hw + 0.25 && Math.abs(b.z - m.z) < m.hw + b.hw + 0.25 && b.y < m.y + m.h + 0.2 && b.y + b.h > m.y - 0.2) { hit = true; hurtPlayer(sim, q, d.dmg * m.dmgMul, m.x, m.z, d.name, m); }
             // thorns can kill it mid-loop
             if (!m.active) break;

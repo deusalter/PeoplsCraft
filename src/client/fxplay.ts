@@ -9,9 +9,10 @@ import type { Particles } from '../render/batches';
 import { BURST, type Fx } from '../sim/fx';
 import type { Hud } from '../ui/hud';
 import type { World } from '../world/world';
+import { peopleLine } from './peopletext';
 import type { Session } from './session';
 
-export interface FxHost { audio: GameAudio; particles: Particles; hud: Hud; player: Player; world: World }
+export interface FxHost { audio: GameAudio; particles: Particles; hud: Hud; player: Player; world: World; ents: { mob(id: number): { x: number; y: number; z: number; h: number } | null } }
 
 /** The codes the entity store plays itself: projectiles, drops, creature removals, boss marks. */
 export const ENTITY_FX: ReadonlySet<string> = new Set(['ps', 'pe', 'da', 'dn', 'dd', 'md', 'mk']);
@@ -33,6 +34,7 @@ export class FxPlay {
       case 's': g.audio.play(ev[1], ev[2], ev[3], ev[4] === undefined ? undefined : [ev[4], ev[5]!, ev[6]!]); break;
       case 'p': this.burst(ev[1], ev[2], ev[3], ev[4], ev[5], ev[6]); break;
       case 'f': g.hud.floater(ev[1], ev[2], ev[3], ev[4], ev[5], ev[6]); break;
+      case 'sy': { const m = g.ents.mob(ev[1]), t = peopleLine(ev[2], ev[3]); if (m && t) g.hud.floater(m.x, m.y + m.h + 0.6, m.z, t, '#ffd9a0', false); break; }
       case 't': if (ev[1]) g.hud.toast(ev[1], ev[2] || undefined); break;
       case 'n': g.hud.showBanner(ev[1], ev[2], ev[3]); break;
       case 'k': g.player.shake(ev[1]); break;

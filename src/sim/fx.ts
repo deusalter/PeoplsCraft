@@ -38,7 +38,9 @@ export type Fx =
   /** Another player started or stopped digging a block: slot, on, cell. */
   | ['dg', number, boolean, number, number, number]
   /** Ping: slot, position. */
-  | ['pg', number, number, number, number];
+  | ['pg', number, number, number, number]
+  /** A creature says a line over its head: its id, the key of the lines (people.json) and a number that picks one. */
+  | ['sy', number, string, number];
 
 /** Who an event is for. The host resolves it against its connections.
  *  `ps`, `pe`, `da`, `dn` and `dd` are not culled by the scope's reach: of the connections a scope names, the host tells

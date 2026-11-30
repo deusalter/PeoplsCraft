@@ -153,6 +153,8 @@ export class EntityStore implements Bodies, Ghosts {
   }
   /** The view of the player in `slot`, while one is in view. */
   player(slot: number): PlayerView | null { const tr = this.net?.players.get(slot); return tr ? tr.v : null; }
+  /** A creature in view, by its id. */
+  mob(id: number): MobView | null { const tr = this.net?.mobs.get(id); return tr ? tr.v : null; }
 
   /** The first boss in view, for the boss bar and the music. */
   boss(): MobView | null { for (const m of this.mobs) if (m.active && m.boss) return m; return null; }

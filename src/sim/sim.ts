@@ -11,6 +11,7 @@ import { STEP, isNight } from './clock';
 import { EventSim } from './events';
 import type { Sink } from './fx';
 import { checkStall, handleMove, tickEmbedded } from './movement';
+import { Fires } from './fires';
 import { NpcSim } from './npcs';
 import { LINGER, active, mailDrops, newPlayer, respawn, type SimPlayer, tickPlayer, tickSleep, toRecord } from './player';
 import { QuestSim } from './quests';
@@ -89,7 +90,7 @@ export class Sim {
   readonly flags: Set<string>;
   readonly refused = { atk: 0, fire: 0, edit: 0 };
   readonly sink: Sink;
-  readonly events: EventSim; readonly npcs: NpcSim; readonly quests: QuestSim;
+  readonly events: EventSim; readonly npcs: NpcSim; readonly quests: QuestSim; readonly fires: Fires;
   /** The host's phase timers, set only while someone reads them. */
   timing: PhaseTimes | null = null;
   /** The next creature id; one counter for all realms. */
@@ -110,7 +111,7 @@ export class Sim {
     const realm = (d: 0 | 1 | 2): Realm => new Realm(this, d, new SimChunks(d, deps.chunks, deps.edits), deps.store?.(d));
     this.realms = [realm(0), realm(1), realm(2)];
     this.stores = this.realms.map((r) => r.chunks);
-    this.events = new EventSim(this); this.npcs = new NpcSim(this); this.quests = new QuestSim(this);
+    this.events = new EventSim(this); this.npcs = new NpcSim(this); this.quests = new QuestSim(this); this.fires = new Fires(this);
     this.questSent = this.shared.quest; this.eventSent = this.eventKey(); this.clockSeen = this.shared.clock;
   }
 
@@ -292,6 +293,7 @@ export class Sim {
     s.clock += dt / DAY_LENGTH;
     if (this.tick % 60 === 0) tickSleep(this);
     if (this.tick % 60 === 30) tickSites(this);
+    if (this.tick % 60 === 45) this.fires.tick();
     if (tm) t = tm.lap(PH.world, t);
     this.replicate(dt);
     if (tm) tm.lap(PH.fxstate, t);

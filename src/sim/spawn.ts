@@ -37,7 +37,8 @@ export function trySpawn(realm: Realm, pl: SimPlayer): void {
     if (!m.active) continue;
     const d = m.def, within = Math.hypot(m.x - p.x, m.y - p.y, m.z - p.z);
     if (m.boss) { if (within < BOSS_R) boss = true; continue; }
-    if (d.hostile) { allH++; if (within < CAP_R) hostile++; }
+    // the people of a fire are at home there, and take no feeder's place
+    if (d.hostile && !m.camp) { allH++; if (within < CAP_R) hostile++; }
     else if (d.ai !== 'minion' && d.ai !== 'npc') { allP++; if (within < CAP_R) { passive++; if (d.ai === 'fish') fish++; } }
   }
   const hCap = (boss ? 2 : mobs.hostileCap + mobs.pressure * 8) * near, pCap = mobs.passiveCap * near;
