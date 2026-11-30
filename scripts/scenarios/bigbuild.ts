@@ -11,6 +11,7 @@ import { quantilesOf } from '../../src/sim/phases';
 import { Bot } from '../bot/bot';
 import type { Ctx } from '../bot/runner';
 import { fills, held } from './arena';
+import { tx } from '../../src/core/text';
 
 const VIEW = 12, SAMPLE_MS = 10000, BLOCK = 'dirt';
 /** Half a tower's width: every cell of a layer is within the page's reach (5) of an eye standing in the middle. */
@@ -70,7 +71,7 @@ export default async function bigbuild(ctx: Ctx): Promise<void> {
       if (tower >= GRID * GRID) throw new Error('out of towers');
       const cx = ox + (tower % GRID) * PITCH, cz = oz + Math.floor(tower / GRID) * PITCH;
       await fills(ctx, q, [[cx - R, g, cz - R, cx + R, g, cz + R, 'stone'], [cx - R, g + 1, cz - R, cx + R, TOP + 3, cz + R, 'air']]);
-      ctx.check((await q.cmd(`tp ${cx + 0.5} ${g + 1.01} ${cz + 0.5}`)) === 'teleported', `Ada goes to the foot of tower ${tower + 1}`);
+      ctx.check((await q.cmd(`tp ${cx + 0.5} ${g + 1.01} ${cz + 0.5}`)) === tx('cmd:teleported'), `Ada goes to the foot of tower ${tower + 1}`);
       await q.until(() => q.ready && q.body.onGround && Math.abs(q.body.x - cx - 0.5) < 0.2, 10000, 'the foot of the tower');
       for (let f = g + 1; f <= TOP && placed < want; f++) {
         await q.until(() => q.body.onGround && Math.round(q.body.y) === f, 5000, `standing on layer ${f - 1}`);

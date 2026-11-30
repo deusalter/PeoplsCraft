@@ -12,6 +12,7 @@ import { Bot } from '../bot/bot';
 import type { Ctx, HostPlayer } from '../bot/runner';
 import { fills, held, sleep } from './arena';
 import { calm, pad } from './site';
+import { tx } from '../../src/core/text';
 
 /** The base covers the chunks within BASE of the world spawn's chunk; Cyd keeps those within VIEW. */
 const BASE = 4, VIEW = 7;
@@ -66,7 +67,7 @@ export default async function latejoin(ctx: Ctx): Promise<void> {
     await q.wait(250);
     // creative: the fall onto unknown ground does not hurt
     ctx.check((await q.cmd('creative')) === 'creative true', `${q.name} is creative`);
-    ctx.check((await q.cmd(`tp ${land.x + 60} ${land.y + 40} ${land.z + (q === a ? 0 : 2)}`)) === 'teleported', `${q.name} goes 60 blocks east`);
+    ctx.check((await q.cmd(`tp ${land.x + 60} ${land.y + 40} ${land.z + (q === a ? 0 : 2)}`)) === tx('cmd:teleported'), `${q.name} goes 60 blocks east`);
   }
   await sleep(1500);
   const sh = await ctx.shared(), before = await ctx.players();

@@ -6,6 +6,7 @@ import { MOB_LIST } from '../../src/data/mobs';
 import type { S2COf } from '../../src/net/protocol';
 import { Bot } from '../bot/bot';
 import type { Ctx } from '../bot/runner';
+import { tx } from '../../src/core/text';
 
 const OFFERING = 'verdant_idol', BOW = 'iron_bow', LOOT = 'heartroot';
 /** Seconds between two shots of a bot: more than the cost of a shot of the iron bow, so the credit of 7.3 never runs dry. */
@@ -106,7 +107,7 @@ export default async function crew(ctx: Ctx): Promise<void> {
   const stop = shooting(bots, () => true);
   await a.wait(4000);
   stop();
-  for (const q of [b, c]) ctx.check((await q.cmd(`tp ${px + 100.5} ${g + 1.01} ${pz + 0.5}`)) === 'teleported', `${q.name} steps 100 blocks off, out of the boss's reach`);
+  for (const q of [b, c]) ctx.check((await q.cmd(`tp ${px + 100.5} ${g + 1.01} ${pz + 0.5}`)) === tx('cmd:teleported'), `${q.name} steps 100 blocks off, out of the boss's reach`);
   await Promise.all([b, c].map((q) => q.until(() => q.ready && Math.abs(q.body.x - (px + 100.5)) < 1, 5000, 'the step away')));
   const welcomes = a.counts.welcomes;
   a.silence(9000);

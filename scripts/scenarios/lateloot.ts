@@ -8,6 +8,7 @@ import { playerIdOf } from '../../src/sim/identity';
 import { Bot } from '../bot/bot';
 import type { Ctx, HostPlayer } from '../bot/runner';
 import { LOOT, arena, bossGone, flatDist, hitLog, quiet, seenBoss, shooting, sleep, summon, xpOf } from './arena';
+import { tx } from '../../src/core/text';
 
 const BOW = 'umbrite_bow', TIER = 5;
 /** East of the spawn, so that the arena is not where a newcomer lands. */
@@ -56,7 +57,7 @@ export default async function lateloot(ctx: Ctx): Promise<void> {
   ctx.check(d.slot === cydSlot, `Dot was given Cyd's slot (${cydSlot}, Dot ${d.slot})`);
   await d.loaded();
   ctx.check((await d.cmd('god on')) === 'god true', 'Dot is protected');
-  ctx.check((await d.cmd(`tp ${sx - 100} ${g + 60} ${sz}`)) === 'teleported', 'Dot goes 150 blocks from the altar, out of every distance of the fight');
+  ctx.check((await d.cmd(`tp ${sx - 100} ${g + 60} ${sz}`)) === tx('cmd:teleported'), 'Dot goes 150 blocks from the altar, out of every distance of the fight');
   await d.until(() => d.ready && d.body.onGround && d.body.x < sx - 99, 20000, 'the landing');
   const dot0 = { xp: xpOf(d), coins: d.invc.inv.coins, loot: d.count(LOOT) };
 

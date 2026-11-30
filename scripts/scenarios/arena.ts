@@ -6,6 +6,7 @@ import type { S2COf } from '../../src/net/protocol';
 import type { SnapMob } from '../../src/net/snapshot';
 import type { Bot } from '../bot/bot';
 import type { Ctx, HostMob } from '../bot/runner';
+import { tx } from '../../src/core/text';
 
 export const OFFERING = 'verdant_idol', LOOT = 'heartroot';
 /** Vanahar's health: 924 with three near is round(420 x 2.2). */
@@ -93,13 +94,13 @@ export async function lengthen(ctx: Ctx, q: Bot, ar: Arena, far: number): Promis
   await toFar(ctx, q, ar, 0);
   await held(ctx, x0, az - SIDE - 1, x1, az + SIDE + 1);
   await fills(ctx, q, [[x0, g - 2, az - SIDE, x1, g, az + SIDE, 'stone'], [x0, g + 1, az - SIDE, x1, g + 14, az + SIDE, 'air']]);
-  ctx.check((await q.cmd(`tp ${bx} ${by + 0.01} ${bz}`)) === 'teleported', `${q.name} comes back`);
+  ctx.check((await q.cmd(`tp ${bx} ${by + 0.01} ${bz}`)) === tx('cmd:teleported'), `${q.name} comes back`);
   await q.until(() => q.ready && Math.abs(q.body.x - bx) < 0.5 && Math.abs(q.body.z - bz) < 0.5 && q.body.onGround, 8000, 'back');
 }
 /** Sends `q` to the corridor's far end, `dz` blocks off its middle line, and waits until it stands there. */
 export async function toFar(ctx: Ctx, q: Bot, ar: Arena, dz: number, far = FAR): Promise<void> {
   const x = ar.ax + far + 0.5, z = ar.az + dz;
-  ctx.check((await q.cmd(`tp ${x} ${ar.g + 1.01} ${z}`)) === 'teleported', `${q.name} goes ${far} blocks east of the altar`);
+  ctx.check((await q.cmd(`tp ${x} ${ar.g + 1.01} ${z}`)) === tx('cmd:teleported'), `${q.name} goes ${far} blocks east of the altar`);
   await q.until(() => q.ready && Math.abs(q.body.x - x) < 0.5 && Math.abs(q.body.z - z) < 0.5 && q.body.onGround, 8000, 'the far spot');
   ctx.check(Math.abs(q.body.y - (ar.g + 1)) < 0.05, `${q.name} stands on the corridor's floor (y ${q.body.y.toFixed(2)})`);
 }

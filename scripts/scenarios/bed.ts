@@ -40,7 +40,7 @@ export default async function bed(ctx: Ctx): Promise<void> {
   await held(ctx, px - 5, pz - 5, px + 5, pz + 5);
   await fills(ctx, a, [[px - 4, g - 2, pz - 4, px + 4, g, pz + 4, 'stone'], [px - 4, g + 1, pz - 4, px + 4, g + 8, pz + 4, 'air']]);
   const onPad = async (q: Bot, dx: number): Promise<void> => {
-    ctx.check((await q.cmd(`tp ${px + dx + 0.5} ${g + 1.01} ${pz + 0.5}`)) === 'teleported', `${q.name} goes to the pad`);
+    ctx.check((await q.cmd(`tp ${px + dx + 0.5} ${g + 1.01} ${pz + 0.5}`)) === tx('cmd:teleported'), `${q.name} goes to the pad`);
     await q.until(() => q.ready && q.body.onGround && Math.abs(q.body.x - (px + dx + 0.5)) < 0.3, 10000, 'the pad');
   };
   await onPad(a, -2); await onPad(b, 2);
@@ -70,7 +70,7 @@ export default async function bed(ctx: Ctx): Promise<void> {
     await q.wait(300);
     ctx.check((await q.cmd(`fill ${fx - 1} ${fy + 2} ${fz - 1} ${fx + 1} ${fy + 34} ${fz + 1} air`)) === 'filled', `${q.name} has open sky over her`);
     await q.wait(300);
-    ctx.check((await q.cmd(`tp ${x.toFixed(2)} ${(y + 30).toFixed(2)} ${z.toFixed(2)}`)) === 'teleported', `${q.name} is put 30 blocks up (${what})`);
+    ctx.check((await q.cmd(`tp ${x.toFixed(2)} ${(y + 30).toFixed(2)} ${z.toFixed(2)}`)) === tx('cmd:teleported'), `${q.name} is put 30 blocks up (${what})`);
     await q.until(() => q.counts.deaths > d0, 15000, 'the death');
     ctx.check(q.counts.deaths === d0 + 1, `${q.name} fell to her death`);
     await sleep(500);
@@ -102,7 +102,7 @@ export default async function bed(ctx: Ctx): Promise<void> {
   // 240 blocks west of the bed, far out of every chunk the host holds round it; creative keeps the fall from hurting
   ctx.check((await a.cmd('creative')) === 'creative true', 'Ada is made creative for the long fall');
   const fx = BED[0] - 240, fy = 120;
-  ctx.check((await a.cmd(`tp ${fx + 0.5} 200 ${pz + 0.5}`)) === 'teleported', 'Ada goes 240 blocks west of the bed');
+  ctx.check((await a.cmd(`tp ${fx + 0.5} 200 ${pz + 0.5}`)) === tx('cmd:teleported'), 'Ada goes 240 blocks west of the bed');
   // a stone floor there at a known height, whatever the ground (a sea, a peak)
   await held(ctx, fx - 3, pz - 3, fx + 3, pz + 3, 60000);
   await fills(ctx, a, [[fx - 2, fy - 2, pz - 2, fx + 2, fy, pz + 2, 'stone'], [fx - 2, fy + 1, pz - 2, fx + 2, 210, pz + 2, 'air']]);

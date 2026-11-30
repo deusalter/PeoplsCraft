@@ -7,6 +7,8 @@ import { BOSS_KINDS, PROJ_R, type S2COf } from '../../src/net/protocol';
 import { Bot } from '../bot/bot';
 import type { Ctx } from '../bot/runner';
 import { type Arena, arena, fills, flatDist, held, hostBoss, quiet, seenBoss, shooting, sleep } from './arena';
+import { tx } from '../../src/core/text';
+import { SHOT } from '../../src/sim/rules';
 
 const BOW = 'eclipse_bow', TIER = 9, START = 120;
 const KANKAL = BOSSES[2], SPIRAL = BOSS_KINDS.indexOf('spiral');
@@ -43,11 +45,11 @@ export default async function projjoin(ctx: Ctx): Promise<void> {
   const px = Math.floor(a.body.x), pz = Math.floor(a.body.z), g = Math.round(a.body.y) - 1;
   const ar: Arena = await arena(ctx, a);
   // Bram goes out first, so that the host holds the far end of the corridor
-  ctx.check((await b.cmd(`tp ${px + START + 0.5} ${g + 40} ${pz + 0.5}`)) === 'teleported', `Bram goes ${START} blocks east`);
+  ctx.check((await b.cmd(`tp ${px + START + 0.5} ${g + 40} ${pz + 0.5}`)) === tx('cmd:teleported'), `Bram goes ${START} blocks east`);
   await b.until(() => b.ready && b.body.onGround, 20000, 'the landing');
   await held(ctx, px - 12, pz - 4, px + START + 6, pz + 4);
   await fills(ctx, a, [[px + 12, g - 2, pz - 3, px + START + 6, g, pz + 3, 'stone'], [px + 12, g + 1, pz - 3, px + START + 6, g + 12, pz + 3, 'air']]);
-  ctx.check((await b.cmd(`tp ${px + START + 0.5} ${g + 1.01} ${pz + 0.5}`)) === 'teleported', 'Bram stands at the corridor\'s far end');
+  ctx.check((await b.cmd(`tp ${px + START + 0.5} ${g + 1.01} ${pz + 0.5}`)) === tx('cmd:teleported'), 'Bram stands at the corridor\'s far end');
   await b.until(() => b.ready && b.body.onGround && Math.abs(b.body.y - (g + 1)) < 0.05, 8000, 'the corridor floor');
   // Bram is not protected: a hit must be a hit. Level 40 has 256 health, and he is healed when low.
   ctx.check((await b.cmd('god off')) === 'god false' && (await b.cmd('level 40')) === 'level set' && (await b.cmd('heal')) === 'healed', 'Bram is unprotected, at level 40 and full health');
@@ -63,7 +65,7 @@ export default async function projjoin(ctx: Ctx): Promise<void> {
   });
   let healing = false;
   b.on('hurt', (m: S2COf<'hurt'>) => {
-    if (m.cause === 'a projectile') hurts.push({ at: performance.now(), x: b.body.x, y: b.body.y, z: b.body.z });
+    if (m.cause === SHOT) hurts.push({ at: performance.now(), x: b.body.x, y: b.body.y, z: b.body.z });
     const hp = b.snap?.hp ?? b.invc.stats.hp;
     if (!healing && hp < b.invc.stats.maxHp * 0.5) { healing = true; void b.cmd('heal').finally(() => { healing = false; }); }
   });

@@ -42,7 +42,7 @@ export default async function sleepScenario(ctx: Ctx): Promise<void> {
   await calm(ctx, bots);
 
   // Dov goes to the Hollows and stays there
-  ctx.check((await d.cmd('dim 1')) === 'travelling', 'Dov crosses to the Hollows');
+  ctx.check((await d.cmd('dim 1')) === tx('cmd:travelling'), 'Dov crosses to the Hollows');
   await d.until(() => d.dim === 1 && d.ready, 60000, 'Dov in the Hollows');
   await d.loaded();
   ctx.check((await host(d)).dim === 1, 'the host has Dov in the Hollows');

@@ -18,6 +18,7 @@ import { attackRate } from '../../src/sim/rules';
 import { Bot } from '../bot/bot';
 import type { Ctx, Stats } from '../bot/runner';
 import { fills, held } from './arena';
+import { tx } from '../../src/core/text';
 
 const NAMES = ['Ada', 'Bram', 'Cyd', 'Dag', 'Eir', 'Fen', 'Gro', 'Hal', 'Ise', 'Jor', 'Kai', 'Liv'];
 const VIEW = 12, SAMPLE_MS = 10000;
@@ -72,7 +73,7 @@ export default async function soak(ctx: Ctx): Promise<void> {
   const homes = bots.map((_, i) => [px + Math.round(-27 + (i % 4) * 18), pz + (i < 4 ? -10 : 10)] as const);
   for (let i = 0; i < count; i++) {
     const q = bots[i], [hx, hz] = homes[i];
-    ctx.check((await q.cmd(`tp ${hx + 0.5} ${g + 1.01} ${hz + 0.5}`)) === 'teleported', `${q.name} goes to its home on the field`);
+    ctx.check((await q.cmd(`tp ${hx + 0.5} ${g + 1.01} ${hz + 0.5}`)) === tx('cmd:teleported'), `${q.name} goes to its home on the field`);
   }
   await Promise.all(bots.map((q, i) => q.until(() => q.ready && Math.hypot(q.body.x - homes[i][0] - 0.5, q.body.z - homes[i][1] - 0.5) < 1 && q.body.onGround, 10000, 'home')));
   await Promise.all(bots.map((q) => q.loaded(60000)));
