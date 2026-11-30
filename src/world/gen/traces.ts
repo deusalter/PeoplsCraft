@@ -387,3 +387,48 @@ export const TREE_FLOOR: StructType = {
     w.ent(x + 1, F + 1, z, 'crate', 'crate');
   },
 };
+
+// ---- quarry --------------------------------------------------------------------------------
+
+/** The cut of a quarry: `d`, the direction of the most rise to 8 strides out (the first on a tie), and `p`, that
+ *  direction turned a quarter to the left. A cell of the cut is `origin + a d + b p`. */
+export function quarryAxes(x: number, z: number, cl: Climate): { d: [number, number]; p: [number, number]; rise: number } {
+  const y = cl.heightAt(x, z);
+  let best = 0, rise = -Infinity;
+  for (let i = 0; i < 4; i++) { const v = cl.heightAt(x + DIRS[i][0] * 8, z + DIRS[i][1] * 8) - y; if (v > rise) { rise = v; best = i; } }
+  return { d: DIRS[best], p: DIRS[(best + 3) % 4], rise };
+}
+
+export const QUARRY: StructType = {
+  key: 'quarry', dim: 0, cell: 8, chance: 0.5, radius: 9, salt: 211, y: 'surface', since: GEN_TRACES, site: true, sight: { dist: 12 },
+  fits(x, z, cl) {
+    if (!cl || cl.biomeAt(x, z) !== BIOME.crags) return false;
+    const y = cl.heightAt(x, z);
+    if (y < SEA + 20) return false;
+    const { d, p, rise } = quarryAxes(x, z, cl);
+    if (rise < 5) return false;
+    for (let b = -3; b <= 3; b++) if (cl.heightAt(x + 7 * d[0] + b * p[0], z + 7 * d[1] + b * p[1]) < y + 3) return false;
+    return true;
+  },
+  build(w, x, y, z, _r, cl) {
+    const { d, p } = quarryAxes(x, z, cl!), at = (a: number, b: number): [number, number] => [x + a * d[0] + b * p[0], z + a * d[1] + b * p[1]];
+    for (let a = 1; a <= 6; a++) for (let b = -3; b <= 3; b++) {
+      const [cx, cz] = at(a, b);
+      if (!w.inside(cx, 0, cz)) continue;
+      const h = cl!.heightAt(cx, cz);
+      for (let k = h + 1; k <= y; k++) w.set(cx, k, cz, B.stone);
+      w.set(cx, y, cz, B.stone);
+      clearUp(w, cx, y + 1, cz);
+    }
+    const face = (a: number, b: number): void => {
+      const [cx, cz] = at(a, b);
+      if (!w.inside(cx, 0, cz)) return;
+      const h = cl!.heightAt(cx, cz);
+      for (let k = y + 1; k <= h; k++) w.set(cx, k, cz, B.stone);
+    };
+    for (let b = -4; b <= 4; b++) face(7, b);
+    for (let a = 1; a <= 6; a++) { face(a, -4); face(a, 4); }
+    const [rx, rz] = at(1, 0);
+    w.set(rx, y + 1, rz, B.rough_block);
+  },
+};
