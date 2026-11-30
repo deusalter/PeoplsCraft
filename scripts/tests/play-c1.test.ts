@@ -64,11 +64,11 @@ interface Seen { key: string; x: number; y: number; z: number; event: boolean }
 /** Every creature that comes up from here on, as it comes up; each is taken out again at once, so that no cap fills. */
 function watch(r: Rig): Seen[] {
   const mobs = r.realm.mobs, spawn = mobs.spawn.bind(mobs), seen: Seen[] = [];
-  const gone: Mob[] = [];
-  mobs.spawn = (key, x, y, z) => { const m = spawn(key, x, y, z); if (m) { seen.push({ key, x, y, z, event: false }); gone.push(m); } return m; };
+  const gone: [Mob, Seen][] = [];
+  mobs.spawn = (key, x, y, z) => { const m = spawn(key, x, y, z); if (m) { const s = { key, x, y, z, event: false }; seen.push(s); gone.push([m, s]); } return m; };
   const tick = mobs.tick.bind(mobs);
-  // an event creature is marked just after it comes up, so the marks are read before it goes
-  mobs.tick = (dt) => { for (const m of gone.splice(0)) { const s = seen.findLast((q) => q.key === m.def.key); if (s) s.event = m.event; if (m.active) mobs.remove(m); } tick(dt); };
+  // an event creature is marked just after it comes up, so the mark is read before it goes
+  mobs.tick = (dt) => { for (const [m, s] of gone.splice(0)) { s.event = m.event; if (m.active) mobs.remove(m); } tick(dt); };
   return seen;
 }
 /** `n` steps of the overworld's creatures and blocks, the events and the clock, with every player pinned where it stands. */
