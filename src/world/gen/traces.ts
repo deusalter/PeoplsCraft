@@ -292,3 +292,64 @@ export const PRINTS: StructType = {
     }
   },
 };
+
+// ---- fire_ring -----------------------------------------------------------------------------
+
+export interface FireHouse { hx: number; hz: number; face: number }
+/** The houses and the three stacks of fuel of a fire ring, as the build draws them: each stack as the column of its
+ *  corner nearest the fire and the signs of the steps outward. */
+export function fireRing(x: number, z: number, seed: number): { houses: FireHouse[]; stacks: { cx: number; cz: number; sx: number; sz: number; log: number }[] } {
+  const r = mulberry32(hashInt(region(FIRE_RING, x), FIRE_RING.salt, region(FIRE_RING, z), seed));
+  const n = 6 + Math.floor(r() * 5), a0 = r() * Math.PI * 2, part = (Math.PI * 2) / n, houses: FireHouse[] = [];
+  for (let i = 0; i < n; i++) {
+    const b = a0 + i * part, c = Math.cos(b), s = Math.sin(b);
+    // the door faces the fire, by the larger part of the way to it, as a village's houses face the well
+    houses.push({ hx: x + Math.round(c * 11), hz: z + Math.round(s * 11), face: Math.abs(c) > Math.abs(s) ? (c > 0 ? 1 : 0) : s > 0 ? 3 : 2 });
+  }
+  const stacks = [0, Math.floor(n / 3), Math.floor((2 * n) / 3)].map((i, k) => {
+    const a = a0 + (i + 0.5) * part, c = Math.cos(a), s = Math.sin(a);
+    return { cx: x + Math.round(c * 6), cz: z + Math.round(s * 6), sx: c < 0 ? -1 : 1, sz: s < 0 ? -1 : 1, log: k < 2 ? B.kapok_log : B.oak_log };
+  });
+  return { houses, stacks };
+}
+const FIRE_CLEAR = 64, DUNGEON_SQUARE = 44;
+
+export const FIRE_RING: StructType = {
+  key: 'fire_ring', dim: 0, cell: 20, chance: 0.6, radius: 16, salt: 191, y: 'surface', dry: true, since: GEN_TRACES, site: true,
+  sight: { dist: 16, point: (o) => [o[0], o[1] + 1, o[2]] },
+  fits(x, z, cl, seed, gen) {
+    if (!cl || cl.biomeAt(x, z) !== BIOME.desert) return false;
+    const a = cl.heightAt(x + 14, z), b = cl.heightAt(x - 14, z), c = cl.heightAt(x, z + 14), d = cl.heightAt(x, z - 14);
+    if (Math.max(a, b, c, d) - Math.min(a, b, c, d) > 9 || Math.min(a, b, c, d) < SEA) return false;
+    for (const u of STRUCTS) {
+      if (u.dim !== 0 || (u.since ?? 1) > gen) continue;
+      // a dungeon's chest and crates lie within 27 of its origin in x and in z, so none lies under the ring
+      if (u.key === 'dungeon') { if (regionsNear(u, x, z, DUNGEON_SQUARE * 1.5, (rx, rz) => { const o = structAt(u, rx, rz, seed, cl, gen); return !!o && Math.abs(o[0] - x) <= DUNGEON_SQUARE && Math.abs(o[2] - z) <= DUNGEON_SQUARE; })) return false; continue; }
+      if (!(u.key === 'village' || u.key === 'ruin' || u.key.startsWith('arena'))) continue;
+      if (regionsNear(u, x, z, FIRE_CLEAR, (rx, rz) => { const o = structAt(u, rx, rz, seed, cl, gen); return !!o && (o[0] - x) ** 2 + (o[2] - z) ** 2 < FIRE_CLEAR * FIRE_CLEAR; })) return false;
+    }
+    return true;
+  },
+  build(w, x, y, z, _r, cl, seed) {
+    for (let dz = -15; dz <= 15; dz++) for (let dx = -15; dx <= 15; dx++) {
+      const d = dx * dx + dz * dz, cx = x + dx, cz = z + dz;
+      if (d > 225 || !w.inside(cx, 0, cz)) continue;
+      const h = cl!.heightAt(cx, cz);
+      for (let k = Math.min(y - 4, h + 1); k <= y - 1; k++) w.set(cx, k, cz, B.sandstone);
+      w.set(cx, y, cz, d <= 25 ? B.ash_glass : B.sand);
+      clearUp(w, cx, y + 1, cz);
+    }
+    w.set(x, y + 1, z, B.great_fire); w.ent(x, y + 1, z, 'fire');
+    const { houses, stacks } = fireRing(x, z, seed);
+    for (const { hx, hz, face } of houses) {
+      for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) {
+        const edge = Math.abs(dx) === 2 || Math.abs(dz) === 2;
+        w.set(hx + dx, y, hz + dz, B.sandstone); w.set(hx + dx, y + 3, hz + dz, B.sandstone);
+        for (let k = 1; k <= 2; k++) w.set(hx + dx, y + k, hz + dz, edge ? B.sandstone_bricks : 0);
+      }
+      const ox = face === 0 ? 2 : face === 1 ? -2 : 0, oz = face === 2 ? 2 : face === 3 ? -2 : 0, door = face < 2 ? B.door_z : B.door_x;
+      w.set(hx + ox, y + 1, hz + oz, door); w.set(hx + ox, y + 2, hz + oz, door);
+    }
+    for (const s of stacks) for (const [a, b] of [[0, 0], [s.sx, 0], [0, s.sz], [s.sx, s.sz]]) for (let k = 1; k <= 2; k++) w.set(s.cx + a, y + k, s.cz + b, s.log);
+  },
+};

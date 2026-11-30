@@ -1,7 +1,7 @@
 // The block store as the simulation, the client and bots see it, and the simulation's own store:
 // the sim chunks round the players, and the edit maps that are saved and sent.
 import { BUILD_MAX, CH, CVOL, chunkKey } from '../core/constants';
-import { BLOCKS, T_EMITS, T_OPAQUE } from '../data/blocks';
+import { B, BLOCKS, T_EMITS, T_OPAQUE } from '../data/blocks';
 import { DIMS } from '../data/dims';
 import { packFull, packSparse, unpackFull, unpackSparse } from '../net/codec';
 import type { ChunkSource, GenResult } from './chunksource';
@@ -326,8 +326,8 @@ export class SimChunks implements RealmStore, LightField {
       if (edits.ents.has(i)) continue;
       if (edits.full || edits.cells?.has(i)) continue;
       // a structure stamped later can overwrite the block (overlapping dungeon rooms): do not keep its entity
-      if (BLOCKS[b[i]].use !== e.kind) continue;
-      c.ents.set(i, { x: e.x, y: e.y, z: e.z, kind: e.kind, data: e.kind === 'nest' ? { mob: e.data, t: 0 } : { loot: e.data, s: null } });
+      if ((b[i] === B.great_fire ? 'fire' : BLOCKS[b[i]].use) !== e.kind) continue;
+      c.ents.set(i, { x: e.x, y: e.y, z: e.z, kind: e.kind, data: e.kind === 'nest' ? { mob: e.data, t: 0 } : e.kind === 'fire' ? {} : { loot: e.data, s: null } });
     }
     c.state = 2;
     if (first && this.onGen) this.onGen(c.cx, c.cz, gen.hash);
