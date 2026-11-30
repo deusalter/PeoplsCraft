@@ -207,6 +207,8 @@ const INIT: BlockInit[] = [
   rock('rough_block', 'Half-dressed Stone', 3, 2, { tex: ['wardstone', 'stone', 'stone'] }),
   { key: 'ward_core', name: 'Ward Core', tex: 'bedrock', hard: 3, sound: 'stone' },
   rock('cairn_base', 'Dressed Stone', 6, 2, { tex: 'cairn_base' }),
+  // the second state of a guest bed while a townsperson holds it (plan C row 17), as furnace_lit is of furnace
+  { key: 'guest_bed_held', name: "Holder's Bed", tex: ['guestbed_held_top', 'oak_planks', 'guestbed_held_side'], shape: 'box', box: [0, 0, 0, 16, 9, 16], hard: 0.3, sound: 'cloth', use: 'guestbed', drops: [['guest_bed', 1, 1, 1]] },
 ];
 
 /** The second look of the eighth stone and its base once `boss:8` is set (plan F.2): a texture layer and the tile it is

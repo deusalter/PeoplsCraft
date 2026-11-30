@@ -545,6 +545,15 @@ export const PAINTERS: Record<string, P> = {
   bedroll_side: (t, r) => t.each((_x, y) => sh(0x9a9a62, (y > 12 ? -0.3 : 0) + (r() - 0.5) * 0.12)),
   guestbed_top: (t, r) => t.each((x, y) => (y < 5 ? sh(0xf2efe6, (r() - 0.5) * 0.08 + (x < 2 || x > 13 ? -0.15 : 0)) : sh(0xc2463c, (y === 5 ? 0.25 : 0) + (r() - 0.5) * 0.12 + (x < 1 || x > 14 ? -0.25 : 0)))),
   guestbed_side: station(planks(C.wood), (t) => { t.rect(0, 7, 15, 11, 0xc2463c); t.rect(0, 7, 15, 7, 0xe06a5c); }),
+  // a held bed: at its foot a clay pot of lees and a slab of hard stone with lines cut in it (1.6 Rooms and townsfolk)
+  guestbed_held_top: (t, r, s) => {
+    PAINTERS.guestbed_top(t, r, s);
+    for (let y = 10; y <= 15; y++) for (let x = 1; x <= 6; x++) { const d = Math.hypot(x - 3.5, y - 12.5); if (d <= 2.6) t.set(x, y, d > 1.7 ? (y < 12 ? 0xb07a4e : 0x8a5a3a) : 0x2a1c16); }
+    t.put(3, 12, 0x5a3a52); t.put(4, 13, 0x5a3a52);
+    t.rect(9, 11, 14, 15, 0x6e727c); t.rect(9, 11, 14, 11, 0x8c909a); t.rect(14, 11, 14, 15, 0x50545e);
+    t.line(10, 13, 13, 13, 0x3e424a); t.put(11, 12, 0x3e424a); t.put(12, 14, 0x3e424a);
+  },
+  guestbed_held_side: station(planks(C.wood), (t) => { t.rect(0, 7, 15, 11, 0xc2463c); t.rect(0, 7, 15, 7, 0xe06a5c); t.rect(1, 5, 5, 6, 0x8a5a3a); t.rect(9, 5, 14, 6, 0x6e727c); }),
   door: station(planks(0xa77a44), (t) => { frame(t, 0x5a3f22); t.rect(4, 3, 11, 9, 0, 0); t.line(7, 3, 7, 9, 0x5a3f22); t.line(8, 3, 8, 9, 0x5a3f22); t.line(4, 6, 11, 6, 0x5a3f22); }),
   door_lower: station(planks(0xa77a44), (t) => { frame(t, 0x5a3f22); t.rect(3, 3, 12, 12, 0x94683a); t.rect(11, 1, 12, 2, 0xd8d8e0); }),
 

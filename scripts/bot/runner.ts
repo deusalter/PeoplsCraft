@@ -33,6 +33,7 @@ import latejoin from '../scenarios/latejoin';
 import restart from '../scenarios/restart';
 import sleep from '../scenarios/sleep';
 import codex from '../scenarios/codex';
+import turn from '../scenarios/turn';
 import soak from '../scenarios/soak';
 import type { Phase, Quantiles } from '../../src/sim/phases';
 import type { Stream } from '../../src/net/transport';
@@ -114,7 +115,7 @@ export interface Ctx {
   alive(): boolean;
 }
 type Scenario = (ctx: Ctx) => Promise<void>;
-const SCENARIOS: Record<string, Scenario> = { basic, abuse, crew, boss, bossstay, rejoin, stall, lateloot, projjoin, sameblock, chest2, chestbreak, embed, travel2, gatecut, bed, sleep, latejoin, restart, soak, bigbuild, codex };
+const SCENARIOS: Record<string, Scenario> = { basic, abuse, crew, boss, bossstay, rejoin, stall, lateloot, projjoin, sameblock, chest2, chestbreak, embed, travel2, gatecut, bed, sleep, latejoin, restart, soak, bigbuild, codex, turn };
 
 const root = resolve('.'), out = resolve('out/scenario'), pad = resolve('.claude/mp-work/pad/scenarios');
 

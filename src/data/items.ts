@@ -217,7 +217,7 @@ add('cutter_saw', 'Steel Saw', { t: 'saw', a: 0xc8ccd4, b: 0x6a4a2a }, {
 
 // ---- block items ----
 const FUEL: Record<string, number> = { oak_log: 15, pine_log: 15, pale_log: 15, kapok_log: 15, rose_log: 15, oak_planks: 12, pine_planks: 12, pale_planks: 12, kapok_planks: 12, rose_planks: 12, gloom_stem: 15, star_log: 15 };
-const HIDDEN = new Set(['air', 'water7', 'water6', 'water5', 'water4', 'water3', 'water2', 'water1', 'furnace_lit', 'door_x', 'door_z', 'door_x_open', 'door_z_open', 'berry_bush_empty', 'hollow_portal', 'rift_portal', 'snow_prints']);
+const HIDDEN = new Set(['air', 'water7', 'water6', 'water5', 'water4', 'water3', 'water2', 'water1', 'furnace_lit', 'door_x', 'door_z', 'door_x_open', 'door_z_open', 'berry_bush_empty', 'hollow_portal', 'rift_portal', 'snow_prints', 'guest_bed_held']);
 for (const b of BLOCKS) {
   if (HIDDEN.has(b.key)) continue;
   const tags: string[] = [];

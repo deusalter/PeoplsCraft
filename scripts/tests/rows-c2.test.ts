@@ -4,7 +4,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { SEA } from '../../src/core/constants';
+import { B, BLOCKS } from '../../src/data/blocks';
 import { mob } from '../../src/data/mobs';
+import { breakBlock } from '../../src/sim/actions';
 import { tx } from '../../src/core/text';
 import { STEP } from '../../src/sim/clock';
 import { crew, put } from './codexlib';
@@ -86,4 +88,23 @@ test('row 22: the fixed hour of the islands is a dusk, the sun just under the ed
   const a = 0.515 * Math.PI * 2;
   assert.ok(Math.sin(a) < 0 && Math.sin(a) > -0.15 && Math.cos(a) < 0, 'below the edge, on the side the sun sets');
   assert.ok(dayAmount(0, 2) < 0.1 && dayAmount(0.25, 2) === dayAmount(0, 2), 'dusk light, whatever the clock');
+});
+
+test('row 17: a guest bed takes its held look while its townsperson lives there, and gives it up when the bed is broken', () => {
+  const r = crew({ flags: ['started'] }), w = r.realm, g = r.store.top, hx = 10, hz = 0;
+  for (let x = hx - 3; x <= hx + 3; x++) for (let z = hz - 3; z <= hz + 3; z++) for (let y = g; y <= g + 3; y++) {
+    const wall = Math.abs(x - hx) === 3 || Math.abs(z - hz) === 3 || y === g + 3;
+    w.setBlock(x, y, z, wall ? B.stone : 0);
+  }
+  w.setBlock(hx - 3, g, hz, B.door_x); w.setBlock(hx - 3, g + 1, hz, B.door_x); w.setBlock(hx + 2, g, hz + 2, B.torch);
+  w.setBlock(hx, g, hz, B.guest_bed); r.sim.npcs.addBed(hx, g, hz);
+  assert.equal(r.sim.npcs.check(hx, g, hz), null, 'a valid room');
+  for (let i = 0; i < 4 && !r.sim.flags.has('npc:wayfinder'); i++) r.sim.npcs.tick(5);
+  assert.ok(r.sim.flags.has('npc:wayfinder'));
+  assert.equal(w.getBlock(hx, g, hz), B.guest_bed_held, 'held');
+  assert.equal(r.sim.npcs.check(hx, g, hz), null, 'the held bed is the same room');
+  r.a.modes.creative = false;
+  breakBlock(r.sim, r.a, hx, g, hz, B.guest_bed_held);
+  assert.ok(!r.sim.flags.has('npc:wayfinder'), 'gone with the bed');
+  assert.deepEqual(BLOCKS.find((b) => b.key === 'guest_bed_held')!.drops, [['guest_bed', 1, 1, 1]], 'it drops the bed');
 });

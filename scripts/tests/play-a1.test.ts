@@ -241,7 +241,8 @@ test('A.2: the eight blocks and two items stand in the tables as the plan gives 
   assert.deepEqual([jar.rarity, jar.stack], [2, 99]);
   assert.ok(RECIPES.some((q) => q.out === 'mana_crystal' && q.n === 8 && q.station === 'hand' && q.in?.length === 1 && q.in[0][0] === 'pot_crystal' && q.in[0][1] === 1));
   const all = BLOCKS.map((q) => q.key);
-  assert.deepEqual(all.slice(-8), ['salt_crust', 'snow_prints', 'ash_glass', 'great_fire', 'charred_planks', 'rough_block', 'ward_core', 'cairn_base'], 'at the end of the table, so no old id moves');
+  // then the held state of the guest bed (plan C row 17), added after them
+  assert.deepEqual(all.slice(-9), ['salt_crust', 'snow_prints', 'ash_glass', 'great_fire', 'charred_planks', 'rough_block', 'ward_core', 'cairn_base', 'guest_bed_held'], 'at the end of the table, so no old id moves');
 });
 
 test('A.2: a body standing in the fire is harmed as in molten rock at a quarter of the harm', () => {

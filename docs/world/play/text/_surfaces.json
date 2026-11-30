@@ -673,13 +673,13 @@
   },
   {
    "file": "src/data/blocks.ts",
-   "line": 243,
+   "line": 245,
    "text": "'block table exceeds Uint8 range'",
    "why": "an assertion on the block table, thrown as the module loads: it fails only in a broken build, which the tests stop, and reaches a developer's console"
   },
   {
    "file": "src/data/blocks.ts",
-   "line": 250,
+   "line": 252,
    "text": "'unknown block: '",
    "why": "thrown when code names a block key the table lacks: a fault of the build that the tests stop, never a state of play"
   },
@@ -1064,7 +1064,7 @@
    "key": "moved_in",
    "needs": [],
    "file": "src/sim/npcs.ts",
-   "line": 81,
+   "line": 87,
    "now": "{name} has moved in",
    "voice": "sight",
    "limit": 40,
@@ -3093,7 +3093,7 @@
    "key": "all_housed",
    "needs": [],
    "file": "src/sim/npcs.ts",
-   "line": 107,
+   "line": 115,
    "now": "Everyone has a home.",
    "voice": "label",
    "limit": 90,
@@ -3104,7 +3104,7 @@
    "key": "lives_here",
    "needs": [],
    "file": "src/sim/npcs.ts",
-   "line": 103,
+   "line": 111,
    "now": "{name} lives here.",
    "voice": "label",
    "limit": 90,
@@ -3118,7 +3118,7 @@
    "key": "no_door",
    "needs": [],
    "file": "src/sim/npcs.ts",
-   "line": 50,
+   "line": 56,
    "now": "The room needs a door.",
    "voice": "label",
    "limit": 90,
@@ -3129,7 +3129,7 @@
    "key": "no_light",
    "needs": [],
    "file": "src/sim/npcs.ts",
-   "line": 51,
+   "line": 57,
    "now": "The room needs a light source.",
    "voice": "label",
    "limit": 90,
@@ -3140,7 +3140,7 @@
    "key": "not_enclosed",
    "needs": [],
    "file": "src/sim/npcs.ts",
-   "line": 39,
+   "line": 45,
    "now": "The room is not enclosed.",
    "voice": "label",
    "limit": 90,
@@ -3151,7 +3151,7 @@
    "key": "not_enclosed_big",
    "needs": [],
    "file": "src/sim/npcs.ts",
-   "line": 35,
+   "line": 41,
    "now": "The room is not enclosed (or is larger than 32 blocks across).",
    "voice": "label",
    "limit": 90,
@@ -3162,7 +3162,7 @@
    "key": "ready",
    "needs": [],
    "file": "src/sim/npcs.ts",
-   "line": 107,
+   "line": 115,
    "now": "This room is ready. ",
    "voice": "label",
    "limit": 90,
@@ -3173,7 +3173,7 @@
    "key": "soon",
    "needs": [],
    "file": "src/sim/npcs.ts",
-   "line": 107,
+   "line": 115,
    "now": "Someone will arrive shortly.",
    "voice": "label",
    "limit": 90,
@@ -3184,7 +3184,7 @@
    "key": "too_small",
    "needs": [],
    "file": "src/sim/npcs.ts",
-   "line": 49,
+   "line": 55,
    "now": "The room is too small.",
    "voice": "label",
    "limit": 90,
@@ -3972,6 +3972,7 @@
    "key": "guest_bed",
    "needs": [
     "block:guest_bed",
+    "block:guest_bed_held",
     "item:guest_bed"
    ],
    "file": "src/data/blocks.ts",
@@ -22531,7 +22532,7 @@
    "assign": "system",
    "at": [
     "src/sim/actions.ts:459",
-    "src/sim/npcs.ts:102"
+    "src/sim/npcs.ts:110"
    ]
   },
   "toast:folk_leaves": {

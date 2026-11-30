@@ -20,8 +20,14 @@ export class NpcSim {
     const sim = this.sim, mobs = sim.realms[0].mobs, i = this.homes.findIndex((h) => h.x === x && h.y === y && h.z === z);
     if (i < 0) return;
     const h = this.homes[i];
-    if (h.npc) { const d = NPCS.find((n) => n.key === h.npc)!; sim.sink.emit({ all: true }, ['t', tx('toast:folk_leaves', { name: d.name }), '#ff9a8a']); for (const m of mobs.list) if (m.active && m.def.key === d.mob) mobs.remove(m); sim.delFlag('npc:' + h.npc); }
+    if (h.npc) { this.held(h, false); const d = NPCS.find((n) => n.key === h.npc)!; sim.sink.emit({ all: true }, ['t', tx('toast:folk_leaves', { name: d.name }), '#ff9a8a']); for (const m of mobs.list) if (m.active && m.def.key === d.mob) mobs.remove(m); sim.delFlag('npc:' + h.npc); }
     this.homes.splice(i, 1); this.sync();
+  }
+  /** A bed whose townsperson lives there carries the pot and the slab (plan C row 17); the block swaps back when they go. */
+  private held(h: { x: number; y: number; z: number }, on: boolean): void {
+    const w = this.sim.realms[0], id = w.getBlock(h.x, h.y, h.z);
+    if (on && id === B.guest_bed) w.setBlock(h.x, h.y, h.z, B.guest_bed_held, true);
+    else if (!on && id === B.guest_bed_held) w.setBlock(h.x, h.y, h.z, B.guest_bed, true);
   }
   private sync(): void { this.sim.realms[0].mobs.safeZones = this.homes.filter((h) => h.npc).map((h) => [h.x, h.y, h.z]); }
 
@@ -77,7 +83,7 @@ export class NpcSim {
       if (this.homes.some((h) => h.npc === n.key) || !this.met(n)) continue;
       const home = this.homes.find((h) => !h.npc && realm.ready(h.x, h.z) && this.check(h.x, h.y, h.z) === null);
       if (!home) continue;
-      home.npc = n.key; sim.addFlag('npc:' + n.key);
+      home.npc = n.key; sim.addFlag('npc:' + n.key); this.held(home, true);
       sim.sink.emit({ all: true }, ['n', tx('banner:moved_in', { name: n.name }), '', '#b8f070']); sim.sink.emit({ all: true }, ['s', 'quest', 1, 1]);
       this.sync();
       return;
@@ -91,6 +97,8 @@ export class NpcSim {
       if (!h.npc) continue;
       const d = NPCS.find((n) => n.key === h.npc)!, m = mobs.list.find((q) => q.active && q.def.key === d.mob);
       if (!realm.ready(h.x, h.z)) { if (m) mobs.remove(m); continue; }
+      // a bed held in a world saved before it had a held state takes it now
+      this.held(h, true);
       if (m) continue;
       const q = standSpot(realm, h.x, h.y, h.z), s = mobs.spawn(d.mob, q[0], q[1], q[2]);
       if (s) s.home = [h.x, h.y, h.z];

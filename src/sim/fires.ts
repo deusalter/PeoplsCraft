@@ -26,7 +26,7 @@ export interface Camp {
  *  the place to be kept; the round they walk by day, and the round they keep at night once the burrower is dead. */
 const MEET = 10, OUT = 30, LIGHT = 16, KEEP = 96, WALK = 30, NEAR = 8, NIGHT_IN = 6;
 /** The blocks whose setting inside the light turns them (5.3). */
-const DRAWS = new Set(['chest', 'crate', 'emberforge', 'voidkiln', 'prism_crucible', 'eclipse_forge', 'tinker_bench', 'runeloom', 'hollow_frame', 'rift_frame', 'bedroll', 'guest_bed'].map((k) => B[k]));
+const DRAWS = new Set(['chest', 'crate', 'emberforge', 'voidkiln', 'prism_crucible', 'eclipse_forge', 'tinker_bench', 'runeloom', 'hollow_frame', 'rift_frame', 'bedroll', 'guest_bed', 'guest_bed_held'].map((k) => B[k]));
 
 class Fire implements Camp {
   readonly want: number;

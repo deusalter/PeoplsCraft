@@ -8,7 +8,7 @@ import { STRUCTS, fireRing } from '../../src/world/gen/structures';
 import { Faults, type Origin, SEEDS, originsOf } from './sitelib';
 
 const T = STRUCTS.find((t) => t.key === 'fire_ring')!;
-const NONE = ['chest', 'crate', 'bedroll', 'guest_bed', 'furnace', 'furnace_lit', 'emberforge', 'voidkiln', 'prism_crucible', 'eclipse_forge', 'lantern', 'workbench'].map((k) => B[k]);
+const NONE = ['chest', 'crate', 'bedroll', 'guest_bed', 'guest_bed_held', 'furnace', 'furnace_lit', 'emberforge', 'voidkiln', 'prism_crucible', 'eclipse_forge', 'lantern', 'workbench'].map((k) => B[k]);
 
 /** Every wall cell of every house but its doorway, with what it holds. */
 function walls(q: Origin, ok: (c: boolean, w: string) => void): void {
