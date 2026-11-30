@@ -178,6 +178,8 @@ const fish = (c: number, belly: number): Part[] => [{ s: [0.16, 0.24, 0.5], p: [
   { s: [0.04, 0.26, 0.2], p: [0, 0.16, -0.25], o: [0, 0, -0.1], c: dark(c), a: 'tail' }, ...eyes(0.2, 0.2, 0.085, 0x101018, 0, 0.05)];
 
 // ---- definitions ---------------------------------------------------------------------
+/** The sand-country fighters are people: dark eyes, and nothing on them glows (plan C.1 row 6). */
+const SAND_EYE = 0x3a2616;
 const LAND = ['plains', 'forest', 'palewood', 'bloomvale', 'taiga', 'savanna', 'jungle', 'swamp', 'crags'];
 const M: MobDef[] = [
   // passive
@@ -255,11 +257,11 @@ const M: MobDef[] = [
 
   // event creatures
   { key: 'ashen_raider', name: 'Shūra', hp: 34, dmg: 13, def: 3, speed: 2.9, xp: 14, coins: [3, 8], hw: 0.3, h: 1.8, ai: 'melee', hostile: true, aggro: 40, voice: 0.7,
-    parts: biped(0x5a5a62, { h: 1.8, w: 0.55, skin: 0x8a8a92, legs: 0x3a3a42, glow: 0.8, eye: 0xff6a3a, hat: 0x8a2a22, weapon: 0xc8c8d0 }), drops: [['ash_token', 0.5, 1, 1], ['iron_bar', 0.2, 1, 1]] },
+    parts: biped(0x5a5a62, { h: 1.8, w: 0.55, skin: 0x8a8a92, legs: 0x3a3a42, eye: SAND_EYE, hat: 0x8a2a22, weapon: 0xc8c8d0 }), drops: [['ash_token', 0.5, 1, 1], ['iron_bar', 0.2, 1, 1]] },
   { key: 'ashen_hexer', name: 'Dāhaga', hp: 26, dmg: 14, def: 1, speed: 2.2, xp: 16, coins: [3, 9], hw: 0.3, h: 1.8, ai: 'ranged', hostile: true, aggro: 40, range: 13, proj: 'hex', rate: 2.4, voice: 1.1,
-    parts: biped(0x3a2a4a, { h: 1.8, w: 0.5, skin: 0x8a8a92, glow: 1, eye: 0xd86af6, hat: 0x2a1a3a, cape: 0x2a1a3a }), drops: [['ash_token', 0.6, 1, 2], ['mana_crystal', 0.3, 1, 1]] },
-  { key: 'siege_brute', name: 'Bedaga', hp: 120, dmg: 24, def: 8, speed: 1.9, xp: 45, coins: [10, 22], hw: 0.55, h: 2.5, ai: 'melee', hostile: true, aggro: 40, knockRes: 0.8, voice: 0.3,
-    parts: biped(0x4a4a52, { h: 2.5, w: 1.0, skin: 0x7a7a82, legs: 0x2a2a32, glow: 1, eye: 0xff6a3a, long: true, club: 0x6a4a2a, pads: 0x8a2a22 }), drops: [['ash_token', 1, 2, 4], ['iron_bar', 0.6, 1, 3]] },
+    parts: biped(0x3a2a4a, { h: 1.8, w: 0.5, skin: 0x8a8a92, eye: SAND_EYE, hat: 0x2a1a3a, cape: 0x2a1a3a }), drops: [['ash_token', 0.6, 1, 2], ['mana_crystal', 0.3, 1, 1]] },
+  { key: 'siege_brute', name: 'Bedaga', hp: 120, dmg: 24, def: 8, speed: 1.9, xp: 45, coins: [10, 22], hw: 0.4, h: 1.95, ai: 'melee', hostile: true, aggro: 40, knockRes: 0.8, voice: 0.3,
+    parts: biped(0x4a4a52, { h: 1.95, w: 0.7, skin: 0x7a7a82, legs: 0x2a2a32, eye: SAND_EYE, long: true, club: 0x6a4a2a, pads: 0x8a2a22 }), drops: [['ash_token', 1, 2, 4], ['iron_bar', 0.6, 1, 3]] },
   { key: 'moonspawn', name: 'Chandasāvak', hp: 150, dmg: 44, def: 14, speed: 3.6, xp: 90, coins: [12, 26], hw: 0.3, h: 1.9, ai: 'melee', hostile: true, aggro: 40, voice: 0.6,
     parts: biped(0x1e1830, { h: 1.9, w: 0.55, skin: 0x3a2a5a, glow: 1, eye: 0xfff0d0, long: true, cape: 0x120e1e }), drops: [['moon_sliver', 0.5, 1, 1], ['shade_essence', 0.6, 1, 2]],
     spawn: [{ dim: 0, where: 'surface', time: 'night', weight: 14, group: [1, 3], event: 'moon' }] },

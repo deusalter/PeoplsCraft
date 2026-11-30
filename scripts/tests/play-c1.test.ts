@@ -204,3 +204,17 @@ test('row 3: sand-country fighters join a raid on boss:2, not on the count of ki
     else assert.ok(n > 0, `with boss:2, ${n} ashen_raider`);
   }
 });
+
+// ---- row 6 ----
+
+test('row 6: the sand-country fighters are drawn as people: nothing on them glows, and none stands over 2', () => {
+  for (const k of ['ashen_raider', 'ashen_hexer', 'siege_brute']) {
+    const d = mob(k);
+    assert.ok(d.parts.every((q) => !(q.e && q.e > 0)), `${k}: no box glows`);
+    assert.ok(!d.glow, `${k}: not drawn as a glowing kind`);
+    assert.ok(d.h <= 2, `${k}: ${d.h} tall`);
+  }
+  const b = mob('siege_brute');
+  assert.equal(b.h, 1.95); assert.equal(b.hw, 0.4);
+  assert.ok(Math.abs(Math.max(...b.parts.map((q) => q.p[1] + (q.o?.[1] ?? 0) + q.s[1] / 2)) - 1.95) < 0.2, 'its boxes stand 1.95 high');
+});
