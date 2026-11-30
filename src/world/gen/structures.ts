@@ -6,10 +6,10 @@ import { hash01, hashInt, mulberry32 } from '../../core/noise';
 import { B } from '../../data/blocks';
 import { BIOME } from '../../data/biomes';
 import type { Climate } from './climate';
-import { COLUMN, CROSSING, FIRE_RING, FOLD, LAMP_ROW, LONE_TREE, PAN, PRINTS, QUARRY, STUMP, TREE_FLOOR } from './traces';
+import { COLUMN, CROSSING, FIRE_RING, FOLD, LAMP_ROW, LONE_TREE, PAN, PRINTS, QUARRY, SHAFT, STUMP, TREE_FLOOR } from './traces';
 import type { ChunkWriter } from './types';
 
-export { crossingLine, fireRing, foldRuns, iceAt, lampRowSeen, loneTree, panClean, printsLine, quarryAxes, spireColumn, summitColumn, treeFloorRise, DIRS, DIRS8 } from './traces';
+export { crossingLine, fireRing, foldRuns, iceAt, lampRowSeen, loneTree, panClean, printsLine, quarryAxes, shaftTop, spireColumn, summitColumn, treeFloorRise, DIRS, DIRS8 } from './traces';
 
 type Rnd = () => number;
 export type Vec3 = [number, number, number];
@@ -102,7 +102,7 @@ function house(w: ChunkWriter, x: number, y: number, z: number, hw: number, hd: 
 const LANDS = [BIOME.plains, BIOME.forest, BIOME.palewood, BIOME.bloomvale, BIOME.taiga, BIOME.savanna, BIOME.desert];
 export const STRUCTS: StructType[] = [
   // the sites of plan A.3 on the living ground, in the order A.1 fixes, ahead of the village
-  CROSSING, PAN, FOLD, LONE_TREE, PRINTS, FIRE_RING, TREE_FLOOR, QUARRY, COLUMN,
+  CROSSING, PAN, FOLD, LONE_TREE, PRINTS, FIRE_RING, TREE_FLOOR, QUARRY, COLUMN, SHAFT,
   { key: 'village', dim: 0, cell: 20, chance: 0.75, radius: 30, salt: 11, y: 'surface', biomes: LANDS, dry: true, sight: { dist: 12 },
     // from step 4 on no ruin or killing floor, stamped after the village, takes part of it
     fits(x, z, cl, seed, gen) { return gen < 2 || !STRUCTS.some((u) => u.dim === 0 && (u.key === 'ruin' || u.key.startsWith('arena')) && regionsNear(u, x, z, 32 + u.radius, (rx, rz) => near(structAt(u, rx, rz, seed, cl, gen), x, z, 32 + u.radius + 1))); },

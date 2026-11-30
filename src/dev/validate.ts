@@ -34,7 +34,7 @@ export function validateData(): string[] {
     }
   }
   for (const s of SMELTS) { has(s.in, 'smelt'); has(s.out, 'smelt'); }
-  for (const [k, t] of Object.entries(LOOT)) for (const e of t.entries) has(e[0], 'loot ' + k);
+  for (const [k, t] of Object.entries(LOOT)) for (const e of [...t.entries, ...(t.always ?? [])]) has(e[0], 'loot ' + k);
   for (const m of MOB_LIST) {
     for (const d of m.drops) has(d[0], 'mob ' + m.key);
     if (m.proj && !PROJECTILES[m.proj]) bad.push(`mob ${m.key}: unknown projectile ${m.proj}`);

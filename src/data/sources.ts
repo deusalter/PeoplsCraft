@@ -19,7 +19,7 @@ function build(): Map<string, string[]> {
   for (const b of BLOCKS) for (const d of b.drops) if (ITEMS.has(d[0])) { if (d[0] === b.key) natural.push(d[0]); else put(d[0], 'Mine ' + b.name); }
   for (const mb of MOB_LIST) for (const d of mb.drops) put(d[0], 'Dropped by ' + (mb.boss ? 'the ' : '') + mb.name);
   for (const n of NPCS) for (const g of n.goods) put(g[0], 'Sold by the ' + n.name);
-  for (const t of Object.values(LOOT)) for (const e of t.entries) put(e[0], 'Found in chests');
+  for (const t of Object.values(LOOT)) for (const e of [...t.entries, ...(t.always ?? [])]) put(e[0], 'Found in chests');
   // a block that only drops itself: say so only when nothing better is known (crafted blocks drop themselves too)
   for (const k of natural) if (!m.has(k)) put(k, 'Found in the world');
   return m;

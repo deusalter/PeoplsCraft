@@ -94,7 +94,9 @@ export function goods(n: NpcDef, flags: ReadonlySet<string>): [string, number, s
 export function rollLoot(table: string, rnd: () => number): { items: Item[]; coins: number } {
   const t = LOOT[table];
   if (!t) return { items: [], coins: 0 };
-  const items: Item[] = [], total = t.entries.reduce((s, e) => s + e[1], 0), rolls = t.rolls[0] + Math.floor(rnd() * (t.rolls[1] - t.rolls[0] + 1));
+  const items: Item[] = [], total = t.entries.reduce((s, e) => s + e[1], 0);
+  for (const a of t.always ?? []) if (ITEMS.has(a[0])) items.push({ k: a[0], n: a[1] + Math.floor(rnd() * (a[2] - a[1] + 1)), m: rollModifier(a[0], rnd, t.mod) });
+  const rolls = t.rolls[0] + Math.floor(rnd() * (t.rolls[1] - t.rolls[0] + 1));
   for (let i = 0; i < rolls; i++) {
     let r = rnd() * total;
     for (const e of t.entries) { r -= e[1]; if (r <= 0) { if (ITEMS.has(e[0])) items.push({ k: e[0], n: e[2] + Math.floor(rnd() * (e[3] - e[2] + 1)), m: rollModifier(e[0], rnd, t.mod) }); break; } }

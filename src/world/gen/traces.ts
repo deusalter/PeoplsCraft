@@ -3,7 +3,7 @@
 // structures.ts are called only once a build or a test runs, after both modules are loaded.
 import { BUILD_MAX, SEA } from '../../core/constants';
 import { hash01, hashInt, mulberry32 } from '../../core/noise';
-import { B, BLOCKS } from '../../data/blocks';
+import { B, BLOCKS, T_OPAQUE, T_SOLID } from '../../data/blocks';
 import { BIOME } from '../../data/biomes';
 import { type Climate, newCol } from './climate';
 import { STRUCTS, type StructType, type Vec3, regionsNear, structAt, structBase, structRow } from './structures';
@@ -464,6 +464,52 @@ export const COLUMN: StructType = {
     for (let k = 1; k <= c.n; k++) w.set(c.x, c.h + k, c.z, B.cobble);
     w.set(c.x + 1, cl!.heightAt(c.x + 1, c.z) + 1, c.z, B.bedroll);
     w.set(c.x - 1, cl!.heightAt(c.x - 1, c.z) + 1, c.z, B.torch);
+  },
+};
+
+// ---- shaft ---------------------------------------------------------------------------------
+
+const SHAFT_SPAWN = 96, SHAFT_DUNGEON = 50;
+const SOLID_OPAQUE = (id: number): boolean => T_SOLID[id] === 1 && T_OPAQUE[id] === 1;
+/** `T`, one over the highest ground of the sixteen columns of a shaft and its ring. */
+export function shaftTop(x: number, z: number, cl: Climate): number {
+  let h = -1;
+  for (let dz = -1; dz <= 2; dz++) for (let dx = -1; dx <= 2; dx++) h = Math.max(h, cl.heightAt(x + dx, z + dz));
+  return h + 1;
+}
+
+export const SHAFT: StructType = {
+  key: 'shaft', dim: 0, cell: 16, chance: 0.4, radius: 3, salt: 233, y: 'surface', dry: true, since: GEN_TRACES, site: true,
+  sight: { dist: 12, point: (o, cl) => [o[0], cl!.heightAt(o[0], o[2]) + 1, o[2]] },
+  fits(x, z, cl, seed, gen) {
+    if (!cl) return false;
+    const bio = cl.biomeAt(x, z);
+    if (bio === BIOME.ocean || bio === BIOME.beach || bio === BIOME.swamp) return false;
+    let lo = Infinity, hi = -Infinity;
+    for (let dz = -1; dz <= 2; dz++) for (let dx = -1; dx <= 2; dx++) { const h = cl.heightAt(x + dx, z + dz); lo = Math.min(lo, h); hi = Math.max(hi, h); }
+    if (hi - lo > 1) return false;
+    const sp = cl.spawn;
+    if ((sp[0] - x) ** 2 + (sp[1] - z) ** 2 < SHAFT_SPAWN * SHAFT_SPAWN) return false;
+    const du = structRow('dungeon')!;
+    return !regionsNear(du, x, z, SHAFT_DUNGEON, (rx, rz) => { const o = structAt(du, rx, rz, seed, cl, gen); return !!o && (o[0] - x) ** 2 + (o[2] - z) ** 2 < SHAFT_DUNGEON * SHAFT_DUNGEON; });
+  },
+  build(w, x, _y, z, _r, cl) {
+    const T = shaftTop(x, z, cl!);
+    for (let dz = -1; dz <= 2; dz++) for (let dx = -1; dx <= 2; dx++) {
+      const cx = x + dx, cz = z + dz;
+      if (!w.inside(cx, 0, cz)) continue;
+      const h = cl!.heightAt(cx, cz), shaft = dx >= 0 && dx <= 1 && dz >= 0 && dz <= 1;
+      for (let y = h + 1; y <= BUILD_MAX; y++) if (isWoody(w.get(cx, y, cz))) w.set(cx, y, cz, 0);
+      if (shaft) {
+        for (let y = h + 1; y <= T; y++) w.set(cx, y, cz, 0);
+        let y = h;
+        for (; y > 0 && w.get(cx, y, cz) !== B.bedrock; y--) w.set(cx, y, cz, 0);
+        if (dx === 0 && dz === 0) { w.set(cx, y + 1, cz, B.chest); w.ent(cx, y + 1, cz, 'chest', 'shaft'); }
+        continue;
+      }
+      for (let y = 1; y < T; y++) if (!SOLID_OPAQUE(w.get(cx, y, cz))) w.set(cx, y, cz, B.wardstone);
+      w.set(cx, T, cz, B.wardstone);
+    }
   },
 };
 
