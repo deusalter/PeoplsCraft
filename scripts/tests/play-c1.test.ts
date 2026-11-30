@@ -193,3 +193,14 @@ test('row 2, raids: with boss:1 and not boss:2 no wave creature comes up on dese
   }
 });
 
+// ---- row 3 ----
+
+test('row 3: sand-country fighters join a raid on boss:2, not on the count of kills', () => {
+  for (const boss2 of [false, true]) {
+    const r = rig({ clock: NIGHT, flags: boss2 ? ['boss:1', 'boss:2', 'boss:3'] : ['boss:1', 'boss:3'], bio: () => BIOME.plains }), w = watch(r);
+    play(r, 'a', 0.5, r.store.top, 0.5);
+    const n = raid(r, w, 300).filter((q) => q.key === 'ashen_raider').length;
+    if (!boss2) assert.equal(n, 0, 'no ashen_raider before boss:2');
+    else assert.ok(n > 0, `with boss:2, ${n} ashen_raider`);
+  }
+});

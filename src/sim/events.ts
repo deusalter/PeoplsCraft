@@ -94,7 +94,7 @@ export class EventSim {
       while (y > 1 && !T_SOLID[w.getBlock(x, y, z)]) y--;
       if (y < 2 || T_LIQUID[w.getBlock(x, y + 1, z)] || sandHeld(realm, x, z)) continue;
       const roll = rnd();
-      const key = ev.a === 'raid' ? (roll < 0.6 ? 'gloomshade' : roll < 0.85 ? 'thornling' : diff >= 2 ? 'ashen_raider' : 'gloomshade')
+      const key = ev.a === 'raid' ? (roll < 0.6 ? 'gloomshade' : roll < 0.85 ? 'thornling' : sim.flags.has('boss:2') ? 'ashen_raider' : 'gloomshade')
         : roll < 0.55 ? 'ashen_raider' : roll < 0.85 ? 'ashen_hexer' : diff >= 3 || ev.k > ev.g * 0.5 ? 'siege_brute' : 'ashen_raider';
       const m = mobs.spawn(key, x + 0.5, y + 1.05, z + 0.5);
       if (m) { m.event = true; m.dmgMul = 1 + diff * 0.45; m.hp = m.maxHp = Math.round(m.def.hp * (1 + diff * 0.7)); }
