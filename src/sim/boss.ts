@@ -66,6 +66,7 @@ export function bossSummoned(realm: Realm, m: Mob, p: SimPlayer, item: string): 
   for (const q of realm.players) if (active(q) && flat(q.body.x, q.body.z, a[0], a[2]) <= SUMMON_R) b.parts.add(q.id);
   sim.shared.summons.push({ n: m.def.boss!.n, item, by: p.id, dim: realm.dim, altar: [a[0], a[1], a[2]] });
   sim.deps.requestSave();
+  sim.codex.bossUp(m);
 }
 /** A player left while connected (`bye`): it is no longer part of any fight. */
 export function partLeft(sim: Sim, p: SimPlayer): void {
@@ -107,6 +108,18 @@ export function endFight(realm: Realm, m: Mob, how: 'won' | 'withdrew' | 'remove
   if (how !== 'won' && b.by && k && interrupted(realm, m)) refund(realm.sim, b.by, k);
 }
 
+/** The trunk of one of the six posts of the `arena1` round the stone lies within a stride, across the ground, of the line
+ *  from the animal's middle to its target's feet, between the two ends (plan D.3 `eight.once`). */
+function postBetween(m: Mob, pl: SimPlayer): boolean {
+  const a = m.boss!.altar, ax = m.x, az = m.z, bx = pl.body.x, bz = pl.body.z, ex = bx - ax, ez = bz - az, l2 = ex * ex + ez * ez;
+  for (let i = 0; i < 6; i++) {
+    const an = (i / 6) * Math.PI * 2, px = a[0] + Math.round(Math.cos(an) * 11) + 0.5, pz = a[2] + Math.round(Math.sin(an) * 11) + 0.5;
+    const t = l2 > 0 ? ((px - ax) * ex + (pz - az) * ez) / l2 : -1;
+    if (t <= 0 || t >= 1) continue;
+    if (Math.hypot(ax + ex * t - px, az + ez * t - pz) <= 1) return true;
+  }
+  return false;
+}
 const VALID: SimPlayer[] = [], TG: SimPlayer[] = [], NOW = new Set<string>();
 /** A valid target, but for being a participant. */
 function targetable(realm: Realm, m: Mob, q: SimPlayer): boolean {
@@ -173,9 +186,10 @@ function shoot(realm: Realm, m: Mob, kind: string, x: number, y: number, z: numb
   if (p) p.src = m.id;
 }
 /** The fight ends without a kill: today's toast, the adds and shots cleared, and the refund rule. */
-function withdraw(realm: Realm, m: Mob): void {
+function withdraw(realm: Realm, m: Mob, dawn = false): void {
   const sim = realm.sim;
-  sim.sink.emit({ dim: realm.dim }, ['t', tx('eight.line:withdraws', { name: m.def.name }), '']); sim.sink.emit({ dim: realm.dim }, ['s', 'teleport', 0.8, 1]);
+  sim.sink.emit({ dim: realm.dim }, ['t', tx(dawn ? 'eight.line:dawn_down' : 'eight.line:withdraws', { name: m.def.name }), '']); sim.sink.emit({ dim: realm.dim }, ['s', 'teleport', 0.8, 1]);
+  sim.codex.bossGone(realm, m);
   for (const q of realm.mobs.list) if (q.active && (q.def.key === 'sproutling' || q.def.key === 'dune_mite')) realm.mobs.remove(q);
   endFight(realm, m, 'withdrew');
   realm.mobs.remove(m, 2); onBossGone(realm, m, false);
@@ -236,6 +250,8 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
     b.init = true;
     for (const q of realm.players) if (active(q) && flat(q.body.x, q.body.z, b.altar[0], b.altar[2]) <= SUMMON_R) b.parts.add(q.id);
   }
+  // the strongest of the deep kind goes back down at first light (plan C row 11)
+  if (spec.n === 7 && !sim.isNight()) { sim.codex.eightOnce(m.def.key); withdraw(realm, m, true); return; }
   b.scaleT -= dt;
   if (b.scaleT <= 0) { b.scaleT += 1; bossSecond(realm, m); }
   const valid = validTargets(realm, m);
@@ -346,7 +362,7 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
     b.t += dt;
     switch (a.t) {
       case 'charge': {
-        if (b.t < a.windup) { wn = b.t / a.windup; telegraph(); aim(); vx = -b.ax * 2; vz = -b.az * 2; if (b.step === 0) { b.step = 1; realm.sound('growl', 1, 0.5, m.x, m.y, m.z); } }
+        if (b.t < a.windup) { wn = b.t / a.windup; telegraph(); aim(); vx = -b.ax * 2; vz = -b.az * 2; if (b.step === 0) { b.step = 1; realm.sound('growl', 1, 0.5, m.x, m.y, m.z); if (m.def.key === 'b_colossus' && postBetween(m, pl)) sim.codex.eightOnce('b_colossus'); } }
         else if (b.t < a.windup + a.dur) {
           if (b.step < 2) { b.step = 2; b.strike = 1; }
           vx = b.ax * a.speed; vz = b.az * a.speed; vy = spec.move === 'walk' ? 0 : b.ay * a.speed;
@@ -423,7 +439,11 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
         if (b.t < 0.7) { wn = b.t / 0.7; telegraph(); }
         else {
           b.strike = 1; realm.sound('summon', 1, 0.8, m.x, m.y, m.z);
-          if (realm.mobs.count((q) => q.def.key === a.mob) < 7) for (let i = 0; i < a.n; i++) { const an = rnd() * 6.283, sx = m.x + Math.cos(an) * (m.hw + 2.5), sz = m.z + Math.sin(an) * (m.hw + 2.5); const s = realm.mobs.spawn(a.mob, sx, groundY(w, sx, sz, m.y + 4) + 0.1, sz); if (s) { s.event = true; s.dmgMul = dmgMul; realm.burst(BURST.summoned, sx, s.y + 0.1, sz, 0x9aff6a); } }
+          let up = 0;
+          // the deep kind comes to the eighth only at night: by day the sun would undo it at once (plan C row 12)
+          if (realm.mobs.count((q) => q.def.key === a.mob) < 7 && (a.mob !== 'moonspawn' || sim.isNight())) for (let i = 0; i < a.n; i++) { const an = rnd() * 6.283, sx = m.x + Math.cos(an) * (m.hw + 2.5), sz = m.z + Math.sin(an) * (m.hw + 2.5); const s = realm.mobs.spawn(a.mob, sx, groundY(w, sx, sz, m.y + 4) + 0.1, sz); if (s) { up++; s.event = true; s.of = m.id; s.dmgMul = dmgMul; realm.burst(BURST.summoned, sx, s.y + 0.1, sz, 0x9aff6a); } }
+          if (up && m.def.key === 'b_sporemother' && a.mob === 'sporeling' && realm.players.some((q) => active(q) && Math.hypot(q.body.x - m.x, q.body.y - m.y, q.body.z - m.z) <= 12)) sim.codex.eightOnce('b_sporemother');
+          if (up && m.def.key === 'b_luminarch' && a.mob === 'shardling' && b.phase === spec.phases.length - 1 && a === spec.phases[b.phase].enter) sim.codex.eightOnce('b_luminarch');
           end();
         }
         break;
@@ -473,6 +493,7 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
           vy = b.t < 2.3 ? 26 : -6; b.openT = 1; m.yaw += dt * 3;
           if (b.step === 1 && m.y > gy - 1) {
             b.step = 2; b.strike = 1; realm.sound('slam', 1, 1.2, m.x, gy, m.z); sim.sink.emit({ p: pl.slot }, ['k', 0.5]);
+            if (m.def.key === 'b_maw' && sim.codex.broughtUp(realm, m, 'dune_mite')) sim.codex.eightOnce('b_maw');
             realm.burst(BURST.eruption, m.x, gy + 0.3, m.z);
             if (a.ring) for (let i = 0; i < a.ring[1]; i++) { const an = (i / a.ring[1]) * 6.283; shoot(realm, m, a.ring[0], m.x, gy + 1, m.z, Math.cos(an), 0.15, Math.sin(an), a.dmg * 0.6 * dmgMul); }
           }

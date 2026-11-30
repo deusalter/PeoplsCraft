@@ -343,6 +343,26 @@
    "why": "A totem carries food, and a small feeder forms on it and stays for the food (5.7, 6.6). Nothing is summoned or bound, so the label is the thing that is carried."
   },
   {
+   "kind": "label",
+   "key": "codex",
+   "old": "(none; new in step 4)",
+   "name": "Known",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "what is known",
+   "why": "The third page beside the Guide: what the crew has seen and worked out for itself, as against what householders tell (plan D, I). A crew says it plainly."
+  },
+  {
+   "kind": "label",
+   "key": "bestiary",
+   "old": "(none; new in step 4)",
+   "name": "Creatures",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "the creatures",
+   "why": "The first list of Known: every creature and each of the eight a crew has met (plan D). The plain word."
+  },
+  {
    "kind": "realm",
    "key": "dim:0",
    "old": "Overworld",
@@ -907,6 +927,146 @@
    "why": "Nobody needs another word: four to six houses round a well, whole and empty, which householders on the road still use (3.7 village)."
   },
   {
+   "kind": "structure",
+   "key": "crossing",
+   "old": "(none; new in step 4)",
+   "name": "Stone Crossing",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "a crossing of stones",
+   "why": "Single dressed stones set at the waterline out from a shore (plan A.3). Nobody on the ground names it, and a crew says what it sees."
+  },
+  {
+   "kind": "structure",
+   "key": "pan",
+   "old": "(none; new in step 4)",
+   "name": "Salt Pan",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "a pan of salt",
+   "why": "A square rim of sandstone on the shore sand, full or clean with a crust of salt (plan A.3). The plain words."
+  },
+  {
+   "kind": "structure",
+   "key": "fold",
+   "old": "(none; new in step 4)",
+   "name": "Fold Corner",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "the corner of a fold",
+   "why": "Two runs of rubble meeting at a corner with an oak in the angle (plan A.3): what is left of a fold. The plain words."
+  },
+  {
+   "kind": "structure",
+   "key": "lone_tree",
+   "old": "(none; new in step 4)",
+   "name": "Island Tree",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "a tree of the islands",
+   "why": "A tree of the island kind standing alone on the living ground, with nothing else growing round it (plan A.3). The plain words."
+  },
+  {
+   "kind": "structure",
+   "key": "prints",
+   "old": "(none; new in step 4)",
+   "name": "Prints",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "prints",
+   "why": "A short line of prints over clean snow (plan A.3). The name the block has."
+  },
+  {
+   "kind": "structure",
+   "key": "fire_ring",
+   "old": "(none; new in step 4)",
+   "name": "Sand-country Fire",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "a fire of the sand country",
+   "why": "One great fire on a floor of ash glass, with houses round it, where sand-country people live (plan A.3). The plain words the crew uses for the people."
+  },
+  {
+   "kind": "structure",
+   "key": "burned_hearths",
+   "old": "(none; new in step 4)",
+   "name": "Burned Hearths",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "burned hearths",
+   "why": "A village of the dry grass whose house floors are burned black round the hearthstone (plan A.3). The plain words."
+  },
+  {
+   "kind": "structure",
+   "key": "tree_floor",
+   "old": "(none; new in step 4)",
+   "name": "Tree Floor",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "a floor in the trees",
+   "why": "A floor of planks among the trunks over jungle ground, with a lamp, a crate and a bedroll on it (plan A.3). The plain words."
+  },
+  {
+   "kind": "structure",
+   "key": "quarry",
+   "old": "(none; new in step 4)",
+   "name": "Quarry",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "a quarry",
+   "why": "A squared cut into a slope, with one block cut free and left (plan A.3). The plain word."
+  },
+  {
+   "kind": "structure",
+   "key": "column",
+   "old": "(none; new in step 4)",
+   "name": "Stone Column",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "a column of stone",
+   "why": "A column of rubble one piece wide on a summit, with a bedroll and a torch at its foot (plan A.3). The plain words."
+  },
+  {
+   "kind": "structure",
+   "key": "lamp_row",
+   "old": "(none; new in step 4)",
+   "name": "Lamp Row",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "a row of lamps",
+   "why": "A passage from the doorway of a vault with three lamp fungus hung four apart along it (plan A.3). The plain words."
+  },
+  {
+   "kind": "structure",
+   "key": "stump",
+   "old": "(none; new in step 4)",
+   "name": "Crystal Stump",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "a stump of crystal",
+   "why": "Spires of the island crystal eaten down to a single piece (plan A.3). The plain words."
+  },
+  {
+   "kind": "structure",
+   "key": "shaft",
+   "old": "(none; new in step 4)",
+   "name": "Shaft",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "a shaft",
+   "why": "Four columns cut from the ground down to the first bedrock, walled in dressed stone (plan A.5). The plain word."
+  },
+  {
+   "kind": "structure",
+   "key": "hearth",
+   "old": "(none; new in step 4)",
+   "name": "Hearthstone",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "a stone of the hearth",
+   "why": "The dressed stone in the floor of every old house, opposite the door (plan A.5). The plain word."
+  },
+  {
    "kind": "people",
    "key": "people:arrivals",
    "old": "Peopls",
@@ -940,8 +1100,7 @@
      "meaning": "what arrivals also say among themselves, words of the trade they came with (5.6)"
     }
    ],
-   "limit": 24,
-   "shown": false
+   "limit": 24
   },
   {
    "kind": "people",
@@ -962,8 +1121,7 @@
      "meaning": "the master of a house: what one of them is called in their own tongue. For the glossary only"
     }
    ],
-   "limit": 24,
-   "shown": false
+   "limit": 24
   },
   {
    "kind": "people",
@@ -994,8 +1152,7 @@
      "meaning": "the householders' form of the same two words"
     }
    ],
-   "limit": 24,
-   "shown": false
+   "limit": 24
   },
   {
    "kind": "boss",
@@ -7218,6 +7375,146 @@
    "meaning": "a staff of dressed stone",
    "why": "A first comers' rod of dressed stone with cut lines and a gem seat, from before anyone here cut lines in wood; it lies in a vault in the hollow, where no born person goes, so it has only the crew's plain name (6.11, 3.6).",
    "shown": false
+  },
+  {
+   "kind": "codex",
+   "key": "ground:floor",
+   "old": "(none; new in step 4)",
+   "name": "The Floor",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "the floor",
+   "why": "What lies under all the rock and does not break (1.10). The plain words a crew uses."
+  },
+  {
+   "kind": "codex",
+   "key": "ground:set",
+   "old": "(none; new in step 4)",
+   "name": "Set Ground",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "ground that is set",
+   "why": "Ground that stays where it is put, even with nothing under it (1.2, 1.10). The plain words."
+  },
+  {
+   "kind": "codex",
+   "key": "ground:way",
+   "old": "(none; new in step 4)",
+   "name": "The Way",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "the way",
+   "why": "How a peopl who goes down comes up again (1.5, 1.10). The plain words."
+  },
+  {
+   "kind": "codex",
+   "key": "ground:light",
+   "old": "(none; new in step 4)",
+   "name": "Light",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "light",
+   "why": "What a torch or a lamp does to what comes up in the dark (1.10). The plain word."
+  },
+  {
+   "kind": "codex",
+   "key": "ground:moon",
+   "old": "(none; new in step 4)",
+   "name": "The Moon",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "the moon",
+   "why": "The moon and its dark night (1.3). The plain words."
+  },
+  {
+   "kind": "codex",
+   "key": "ground:ward",
+   "old": "(none; new in step 4)",
+   "name": "House Ward",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "the ward of a house",
+   "why": "What a held house keeps off (1.6 Rooms and townsfolk). The plain words."
+  },
+  {
+   "kind": "codex",
+   "key": "ground:hosts",
+   "old": "(none; new in step 4)",
+   "name": "Hosts",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "hosts",
+   "why": "The kinds that answer to each of the eight (1.6, 4). The plain word."
+  },
+  {
+   "kind": "codex",
+   "key": "ground:mouth",
+   "old": "(none; new in step 4)",
+   "name": "The Mouth",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "the mouth",
+   "why": "The place where peopls come up (1.5). The plain words."
+  },
+  {
+   "kind": "codex",
+   "key": "matter:lees",
+   "old": "(none; new in step 4)",
+   "name": "Lees",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "lees",
+   "why": "What is left in the pot when a kill is boiled down, and what coin is (1.6 Coin, 6.3). The plain word."
+  },
+  {
+   "kind": "codex",
+   "key": "matter:salt",
+   "old": "(none; new in step 4)",
+   "name": "Salt",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "salt",
+   "why": "What every charge is salted with (6.3). The plain word."
+  },
+  {
+   "kind": "codex",
+   "key": "matter:remains",
+   "old": "(none; new in step 4)",
+   "name": "Raw Remains",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "raw remains",
+   "why": "The drops that are a feeder's own body (6.3, 7.3). The plain words."
+  },
+  {
+   "kind": "codex",
+   "key": "matter:great_remains",
+   "old": "(none; new in step 4)",
+   "name": "Great Remains",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "great remains",
+   "why": "What is left of one of the eight (1.6 Great remains). The plain words."
+  },
+  {
+   "kind": "codex",
+   "key": "old:made_bait",
+   "old": "(none; new in step 4)",
+   "name": "Made Bait",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "a bait made",
+   "why": "A bait made ahead and never laid, found in an old store (2.4, 2.7). The plain words."
+  },
+  {
+   "kind": "codex",
+   "key": "old:old_bed",
+   "old": "(none; new in step 4)",
+   "name": "Old Bedroll",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "an old bedroll",
+   "why": "A bedroll of the kind only an arrival uses, found in an old house (1.5). The plain words."
   }
  ]
 }

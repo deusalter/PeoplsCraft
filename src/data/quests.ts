@@ -3,7 +3,12 @@
 import { tx } from '../core/text';
 
 export interface Quest { key: string; chapter: string; title: string; hint: string; have?: [string, number]; flag?: string; level?: number; where?: string }
-const C = ['I. Empty Hands', 'II. Iron and Root', 'III. The Deep Stone', 'IV. Under the World', 'V. Above the World', 'VI. The Dark Night'];
+/** The seven chapters by the names names.json gives `chapter:1` to `chapter:7` (plan E.1). */
+export const CHAPTER_NAMES = ['Empty Hands', 'Iron and Root', 'The Deep Stone', 'Under the World', 'Above the World', 'The Dark Night', 'After the Last'];
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
+/** The numeral and the name, joined with a full stop and a space, since the font has no middle dot. */
+export const CHAPTERS = CHAPTER_NAMES.map((n, i) => ROMAN[i] + '. ' + n);
+const C = CHAPTERS;
 export const QUESTS: Quest[] = [
   { key: 'wood', chapter: C[0], title: tx('task.title:wood'), hint: tx('task.how:wood'), have: ['#log', 4] },
   { key: 'bench', chapter: C[0], title: tx('task.title:bench'), hint: tx('task.how:bench'), flag: 'craft:workbench' },
@@ -49,5 +54,5 @@ export const QUESTS: Quest[] = [
   { key: 'eclipse', chapter: C[5], title: tx('task.title:eclipse'), hint: tx('task.how:eclipse'), have: ['eclipse_bar', 3] },
   { key: 'key', chapter: C[5], title: tx('task.title:key'), hint: tx('task.how:key'), have: ['cairn_key', 1] },
   { key: 'boss8', chapter: C[5], title: tx('task.title:boss8'), hint: tx('task.how:boss8'), flag: 'boss:8', where: 'arena8' },
-  { key: 'end', chapter: 'After the Last', title: tx('task.title:end'), hint: tx('task.how:end'), flag: 'never' },
+  { key: 'end', chapter: C[6], title: tx('task.title:end'), hint: tx('task.how:end'), flag: 'never' },
 ];

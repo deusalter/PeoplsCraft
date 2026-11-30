@@ -15,6 +15,9 @@ export class Drop implements Body {
   owner: string | null = null;
   it: Item = { k: 'stick', n: 1 }; x = 0; y = 0; z = 0; vx = 0; vy = 0; vz = 0; hw = 0.12; h = 0.24;
   onGround = false; hitH = false; hitUp = false; age = 0; delay = 0;
+  /** Host only, never sent nor saved (plan D.3): the creature kind it came off, and the site of the old chest whose roll
+   *  made it (D.4 *taken from an old chest*); null for any other drop. */
+  src: string | null = null; old: string | null = null;
 }
 
 /** The `da` event of a drop as it is now. */
@@ -54,14 +57,14 @@ export class DropSim {
   /** `slot`: the player who picked it up, 0 when nobody did. */
   private gone(d: Drop, slot: number): void { d.active = false; this.realm.sim.sink.emit({ dim: this.realm.dim }, ['dd', d.id, slot]); }
 
-  spawn(x: number, y: number, z: number, it: Item, vx = (this.realm.sim.rnd() - 0.5) * 2.4, vy = 3 + this.realm.sim.rnd() * 1.5, vz = (this.realm.sim.rnd() - 0.5) * 2.4, delay = 0.35, owner: string | null = null): void {
+  spawn(x: number, y: number, z: number, it: Item, vx = (this.realm.sim.rnd() - 0.5) * 2.4, vy = 3 + this.realm.sim.rnd() * 1.5, vz = (this.realm.sim.rnd() - 0.5) * 2.4, delay = 0.35, owner: string | null = null, src: string | null = null, old: string | null = null): void {
     if (it.n <= 0) return;
     const realm = this.realm, sim = realm.sim;
     // fold into an identical stack lying nearby
     const list = this.list;
     if (!it.m) for (let i = 0; i < this.hi; i++) {
       const o = list[i];
-      if (o.active && o.owner === owner && o.it.k === it.k && !o.it.m && Math.abs(o.x - x) < 1.2 && Math.abs(o.y - y) < 1.2 && Math.abs(o.z - z) < 1.2 && o.it.n + it.n <= item(it.k).stack) {
+      if (o.active && o.owner === owner && o.src === src && o.old === old && o.it.k === it.k && !o.it.m && Math.abs(o.x - x) < 1.2 && Math.abs(o.y - y) < 1.2 && Math.abs(o.z - z) < 1.2 && o.it.n + it.n <= item(it.k).stack) {
         o.it.n += it.n; o.age = Math.min(o.age, 2);
         sim.sink.emit({ dim: realm.dim }, ['dn', o.id, o.it.n]);
         return;
@@ -82,7 +85,7 @@ export class DropSim {
     // only a counter that has been round once can meet an id still lying about
     if (this.wrapped) while (this.byId(id)) id = id >= ID_MAX ? 1 : id + 1;
     if (id >= ID_MAX) { this.nextId = 1; this.wrapped = true; } else this.nextId = id + 1;
-    d.active = true; d.id = id; d.owner = owner; d.it = { ...it }; d.x = x; d.y = y; d.z = z; d.vx = vx; d.vy = vy; d.vz = vz; d.age = 0; d.delay = delay;
+    d.active = true; d.id = id; d.owner = owner; d.src = src; d.old = old; d.it = { ...it }; d.x = x; d.y = y; d.z = z; d.vx = vx; d.vy = vy; d.vz = vz; d.age = 0; d.delay = delay;
     // an owned drop is its owner's alone; an owner who is elsewhere learns of it by interest on coming near
     if (!owner) sim.sink.emit({ dim: realm.dim }, daOf(d));
     else { const o = sim.players.get(owner); if (o && o.dim === realm.dim && !o.parked) sim.sink.emit({ p: o.slot }, daOf(d)); }
@@ -115,7 +118,7 @@ export class DropSim {
         d.x += (dx / dist) * sp * dt; d.y += (dy / dist) * sp * dt; d.z += (dz / dist) * sp * dt; d.vy = 0;
         if (dist < 0.75) {
           const before = d.it.n, left = pl.inv.add(d.it);
-          if (left < before) { sim.sink.emit({ p: pl.slot }, ['u', d.it.k, before - left, pl.inv.count(d.it.k)]); d.it.n = left; }
+          if (left < before) { sim.sink.emit({ p: pl.slot }, ['u', d.it.k, before - left, pl.inv.count(d.it.k)]); d.it.n = left; sim.codex.pickup(pl, d.it.k, d.src, d.old); }
           if (left === 0) { this.gone(d, pl.slot); continue; }
           if (left < before) sim.sink.emit({ dim: realm.dim }, ['dn', d.id, left]);
           d.delay = 1;

@@ -56,7 +56,7 @@ function applyPixelScale(): void {
 
 /** The list of controls: the key or button, and what it does. */
 const KEYS: [string, string][] = [['key:press.move', 'key:move'], ['key:press.jump_swim_up', 'key:jump_swim_up'], ['key:press.sneak', 'key:sneak'], ['key:press.sprint', 'key:sprint'], ['key:press.mine_attack', 'key:mine_attack'], ['key:press.use_place', 'key:use_place'], ['key:press.pick_block', 'key:pick_block'],
-  ['key:press.inventory_and_crafting', 'key:inventory_and_crafting'], ['key:press.guide', 'key:guide'], ['key:press.drop_item', 'key:drop_item'], ['key:press.drop_stack', 'key:drop_stack'], ['key:press.use_best_salve', 'key:use_best_salve'], ['key:press.hotbar', 'key:hotbar'], ['key:press.quick_move', 'key:quick_move'],
+  ['key:press.inventory_and_crafting', 'key:inventory_and_crafting'], ['key:press.guide', 'key:guide'], ['key:press.codex', 'key:codex'], ['key:press.drop_item', 'key:drop_item'], ['key:press.drop_stack', 'key:drop_stack'], ['key:press.use_best_salve', 'key:use_best_salve'], ['key:press.hotbar', 'key:hotbar'], ['key:press.quick_move', 'key:quick_move'],
   ['key:press.split_stack', 'key:split_stack'], ['key:press.hide_hud', 'key:hide_hud'], ['key:press.debug_overlay', 'key:debug_overlay'], ['key:press.command_line', 'key:command_line'], ['key:press.pause', 'key:pause']];
 
 /** The tab the settings plate was last left on, kept for the next time it opens. */

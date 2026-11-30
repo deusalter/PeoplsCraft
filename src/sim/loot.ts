@@ -60,7 +60,7 @@ function share(realm: Realm, m: Mob, id: string): void {
   payXp(sim, q, d.xp);
   const c = coins();
   if (c > 0) {
-    q.inv.coins += c; q.inv.touch();
+    q.inv.coins += c; q.inv.touch(); sim.codex.paid();
     if (here) {
       sim.sink.emit({ p: q.slot }, ['f', m.x, m.y + m.h + 0.6, m.z, tx('toast:kill_coins', { n: c }), '#f2c14e', false]);
       if (c > 20) sim.sink.emit({ p: q.slot }, ['s', 'coin', 1, 1]);
@@ -75,7 +75,7 @@ function share(realm: Realm, m: Mob, id: string): void {
     const it = { k, n: a + Math.floor(rnd() * (b - a + 1)), m: rollModifier(k, rnd, d.boss ? 0.7 : 0.4) };
     if (!here) toMail(q, it);
     else if (d.boss) realm.drops.spawn(lx, ly, lz, it, (rnd() - 0.5) * 1.5, 3.5, (rnd() - 0.5) * 1.5, 0.3, id);
-    else realm.drops.spawn(m.x, m.y + m.h * 0.5, m.z, it, undefined, undefined, undefined, 0.35, id);
+    else realm.drops.spawn(m.x, m.y + m.h * 0.5, m.z, it, undefined, undefined, undefined, 0.35, id, d.key);
   }
 }
 
@@ -85,6 +85,8 @@ export function onMobKilled(realm: Realm, m: Mob): void {
   sim.events.onKill(m, realm.dim);
   if (d.boss) {
     endFight(realm, m, 'won');
+    // the day of the first kill, kept for what changes eight nights after it (plan D.2)
+    if (!sim.flags.has('boss:' + d.boss.n)) sim.addFlag('bossday:' + d.boss.n + ':' + Math.floor(sim.shared.clock));
     sim.addFlag('boss:' + d.boss.n);
     sim.sink.emit({ dim: realm.dim }, ['n', tx('eight.line:fallen', { name: d.name }), d.boss.n === 8 ? '' : tx('eight.line:fallen.sub'), '#ffe27a']);
     sim.sink.emit({ dim: realm.dim }, ['s', 'levelup', 1, 1]); sim.sink.emit({ dim: realm.dim }, ['k', 0.6]);

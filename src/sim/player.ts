@@ -148,6 +148,7 @@ export function onDeath(sim: Sim, p: SimPlayer, cause: string): void {
   const lost = Math.floor(p.inv.coins * 0.15), b = p.body, mobs = sim.realms[p.dim].mobs;
   p.deathAt = [p.dim, Math.floor(b.x), Math.floor(b.y), Math.floor(b.z)];
   p.inv.coins -= lost; p.inv.touch(); endWindow(sim, p); endDig(sim, p); wake(p);
+  sim.codex.fell(sim, p);
   for (const m of mobs.list) if (m.active && m.def.ai === 'minion' && m.owner === p.id) mobs.remove(m);
   sim.sink.send(p.slot, { t: 'dead', cause, lost, at: p.deathAt });
 }
@@ -160,6 +161,7 @@ export function respawn(sim: Sim, p: SimPlayer): void {
 export function recall(sim: Sim, p: SimPlayer): boolean {
   if (p.recallT > 0 || p.stats.dead) return false;
   p.recallT = 30; sim.sink.emit({ p: p.slot }, ['s', 'teleport', 1, 1]);
+  sim.codex.recalled();
   goHome(sim, p);
   return true;
 }
@@ -194,7 +196,7 @@ export function tickPlayer(sim: Sim, p: SimPlayer, dt: number): void {
   if (b.y < (p.dim === 2 ? 20 : -16) && !st.dead) {
     if (p.dim === 2 && !p.modes.creative) {
       st.hurtT = 0; hit(st.damage(st.maxHp * 0.35, rnd, true), 'void');
-      if (st.dead) onDeath(sim, p, 'void'); else { b.teleport(p.safe[0], p.safe[1] + 0.2, p.safe[2]); sendTp(sim, p, false); sim.sink.emit({ p: p.slot }, ['t', tx('toast:last_footing'), '#c8d0ff']); }
+      if (st.dead) onDeath(sim, p, 'void'); else { b.teleport(p.safe[0], p.safe[1] + 0.2, p.safe[2]); sendTp(sim, p, false); sim.sink.emit({ p: p.slot }, ['t', tx('toast:last_footing'), '#c8d0ff']); sim.codex.footing(); }
     } else { b.teleport(b.x, 220, b.z); sendTp(sim, p, false); }
   }
   st.tick(dt, inv, b.sprinting);
@@ -233,6 +235,7 @@ export function useBed(sim: Sim, p: SimPlayer, x: number, y: number, z: number):
   if (!sim.isNight()) { tell(tx('toast:bed_set'), '#b8f070'); return; }
   if (sim.realms[0].mobs.nearestHostile(b.x, b.y, b.z, 14) || sim.events.active) { tell(tx('toast:no_rest'), '#ff9a8a'); return; }
   p.sleeping = true; p.sleepAt = [b.x, b.y, b.z];
+  sim.codex.rested(sim.realms[0].getBlock(x, y, z));
   nightCheck(sim);
 }
 

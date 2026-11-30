@@ -1,5 +1,5 @@
 // Creatures: pooled entities and their archetype AI.
-import { T_LIQUID } from '../data/blocks';
+import { B, T_LIQUID } from '../data/blocks';
 import { DIMS } from '../data/dims';
 import { MOB_LIST, MobDef, mob as mobDef } from '../data/mobs';
 import { ID_MAX } from '../net/protocol';
@@ -45,6 +45,12 @@ export class Mob implements Body {
   camp: Camp | null = null; post = 0;
   /** It hangs at `home` while it is after nobody (an Angār over a fire). */
   hang = false;
+  /** The cell of the nest that put it out, or null (plan D.3). Host only: not sent, not saved. */
+  nest: [number, number, number] | null = null;
+  /** The id of the great feeder that brought it up in its fight, or 0. */
+  of = 0;
+  /** It has moved since it came up. */
+  moved = false;
 }
 
 export const POOL = 320;
@@ -153,7 +159,7 @@ export class MobSim {
 
   // ---- damage ----
   /** `by`: the player the damage counts for (own blows, projectiles, minions, thorns), or null. */
-  hurt(m: Mob, raw: number, kx: number, kz: number, knock: number, crit: boolean, by: SimPlayer | null): void {
+  hurt(m: Mob, raw: number, kx: number, kz: number, knock: number, crit: boolean, by: SimPlayer | null, via: Mob | null = null): void {
     const realm = this.realm;
     if (!m.active || m.def.ai === 'minion') return;
     if (m.def.ai === 'npc') { m.hurt = 0.2; return; }
@@ -164,7 +170,11 @@ export class MobSim {
     if (by) {
       m.hitBy.set(by.id, (m.hitBy.get(by.id) ?? 0) + dmg);
       if (m.boss) { m.boss.parts.add(by.id); m.boss.hitAt.set(by.id, realm.sim.tick); }
-      else if (this.isTarget(by)) { m.tp = by; m.tpT = HURT_LOCK; }
+      else if (this.isTarget(by)) {
+        m.tp = by; m.tpT = HURT_LOCK;
+        // plan D.3, added: a Kavak struck brings every Kavak within 16 strides on the striker
+        if (m.def.key === 'sporeling') for (let i = 0; i < this.hi; i++) { const q = this.list[i]; if (q.active && q !== m && q.def.key === 'sporeling' && Math.hypot(q.x - m.x, q.y - m.y, q.z - m.z) <= 16) { q.tp = by; q.tpT = HURT_LOCK; } }
+      }
     }
     const kr = 1 - (m.def.knockRes ?? 0), kl = Math.hypot(kx, kz) || 1;
     m.kbx += (kx / kl) * knock * kr; m.kbz += (kz / kl) * knock * kr;
@@ -173,11 +183,13 @@ export class MobSim {
     realm.sound(crit ? 'crit' : 'hit', 0.8, 1, m.x, m.y, m.z);
     realm.sound('mobhurt', 0.5, m.def.voice ?? 1, m.x, m.y, m.z);
     realm.burst(BURST.mobHit, m.x, m.y + m.h * 0.6, m.z, defIndex(m.def));
-    if (m.hp <= 0) this.kill(m, by);
+    if (m.hp <= 0) this.kill(m, by, via);
   }
-  private kill(m: Mob, _by: SimPlayer | null): void {
+  /** `via`: the small feeder of a totem whose blow it was. */
+  private kill(m: Mob, by: SimPlayer | null, via: Mob | null): void {
     const realm = this.realm;
     m.active = false;
+    realm.sim.codex.killed(realm, m, by, via);
     if (m.camp) m.camp.killed();
     realm.sound('mobdie', 0.7, m.def.voice ?? 1, m.x, m.y, m.z);
     realm.sim.sink.emit({ dim: realm.dim }, ['md', m.id, 1]);
@@ -251,6 +263,8 @@ export class MobSim {
           break;
         }
         case 'melee': case 'hopper': {
+          // plan D.3, added: a Kantak by day and a Sakal with no target stand rooted until a body comes near
+          if ((d.key === 'thornling' && !sim.isNight() && !(p && d3 <= 14)) || (d.key === 'shardling' && !p)) { m.timer = 0; break; }
           const chase = !!p;
           if (chase) { wx = dx; wz = dz; } else { m.timer -= dt; if (m.timer <= 0) { m.timer = 3 + rnd() * 5; const a = rnd() * 6.283; m.tx = m.x + Math.cos(a) * 5; m.tz = m.z + Math.sin(a) * 5; } wx = m.tx - m.x; wz = m.tz - m.z; speed *= 0.45; if (Math.hypot(wx, wz) < 0.5) wx = wz = 0; }
           if (d.ai === 'hopper') {
@@ -322,7 +336,7 @@ export class MobSim {
           if (t && el < t.hw + 0.9 && m.atkCd <= 0) {
             m.atkCd = 0.55; m.atk = 0.2;
             const crit = rnd() < pl!.stats.d.crit;
-            this.hurt(t, m.minionDmg * pl!.stats.dmgMult('summon') * (crit ? 2 : 1), ex, ez, 3, crit, pl);
+            this.hurt(t, m.minionDmg * pl!.stats.dmgMult('summon') * (crit ? 2 : 1), ex, ez, 3, crit, pl, m);
           }
           m.moving = Math.hypot(m.vx, m.vz); m.anim += dt * 8;
           continue;
@@ -347,6 +361,15 @@ export class MobSim {
         }
         const vy0 = m.vy;
         moveBody(w, m, (m.vx + m.kbx) * dt, m.vy * dt, (m.vz + m.kbz) * dt);
+        // plan D.3, added: a Nihirakka of a nest goes no farther than 10 strides from the nest's cell
+        const nest = m.nest;
+        if (nest && d.key === 'rustbound') { const nd = Math.hypot(m.x - nest[0] - 0.5, m.z - nest[2] - 0.5); if (nd > 10 && nd > Math.hypot(px - nest[0] - 0.5, pz - nest[2] - 0.5)) { m.x = px; m.z = pz; m.vx = 0; m.vz = 0; m.kbx = 0; m.kbz = 0; } }
+        // plan D.3, added: where a Kinva first moves off its patch, the tall grass of the patch is gone
+        if (d.key === 'gelcap' && !m.moved && (m.x !== px || m.z !== pz)) {
+          m.moved = true;
+          const gx = Math.floor(px), gy = Math.floor(m.y + 0.1), gz = Math.floor(pz);
+          if (w.getBlock(gx, gy, gz) === B.tall_grass) w.setBlock(gx, gy, gz, 0);
+        }
         if (m.sq > 0) m.sq = Math.max(0, m.sq - dt * 6);
         if (vy0 < -4 && m.onGround) m.sq = 1;
         const kd = Math.max(0, 1 - 6 * dt); m.kbx *= kd; m.kbz *= kd;
@@ -365,12 +388,12 @@ export class MobSim {
           if (!m.active) continue;
           if (hit) { m.atkCd = d.rate ?? 1; m.atk = 0.3; }
         }
-        // shades come apart in direct sun; the light is looked at every RETARGET ticks, staggered by id
-        if (d.key === 'gloomshade' || d.key === 'moonspawn') {
+        // shades and the deep kind come apart in direct sun; the light is looked at every RETARGET ticks, staggered by id
+        if (d.key === 'gloomshade' || d.key === 'moonspawn' || d.key === 'lunar_howler') {
           if ((sim.tick + m.id) % RETARGET === 0) m.burn = !m.event && DIMS[realm.dim].hasSky && dayAmount(sim.shared.clock, realm.dim) > 0.75 && realm.light.sky(Math.floor(m.x), Math.floor(m.y + 1), Math.floor(m.z)) >= 14;
           if (m.burn) {
             m.hp -= dt * m.maxHp * 0.25; m.hurt = 0.1;
-            if (m.hp <= 0) { m.active = false; sim.sink.emit({ dim: realm.dim }, ['md', m.id, 1]); continue; }
+            if (m.hp <= 0) { m.active = false; sim.sink.emit({ dim: realm.dim }, ['md', m.id, 1]); sim.codex.undone(realm, m); continue; }
           }
         }
         if (m.y < -10) this.remove(m);

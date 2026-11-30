@@ -5,6 +5,7 @@ import { T_LIQUID, T_SOLID } from '../data/blocks';
 import { tx } from '../core/text';
 import { dropItem } from './actions';
 import { DARK_MOON_DAY } from './clock';
+import { PEOPLE } from './codex';
 import type { Mob } from './mobs';
 import { active, gainXp, type SimPlayer } from './player';
 import type { Sim } from './sim';
@@ -34,11 +35,13 @@ export class EventSim {
     if (kind === 'raid') { ev.g = goal('raid'); sim.sink.emit(to, ['n', tx('banner:raid.start'), tx('banner.sub:raid.start'), '#ff9a8a']); sim.sink.emit(to, ['s', 'horn', 1, 1]); mobs.pressure = 1; }
     else if (kind === 'ashen') { ev.g = goal('ashen'); sim.sink.emit(to, ['n', tx('banner:ashen.start'), tx('banner.sub:ashen.start'), '#ffb86a']); sim.sink.emit(to, ['s', 'horn', 1, 1]); mobs.pressure = 1; ev.l = Math.floor(sim.shared.clock); }
     else { sim.sink.emit(to, ['n', tx('banner:moon.start'), tx('banner.sub:moon.start'), '#ff8ad0']); sim.sink.emit(to, ['s', 'bell', 1, 1]); mobs.pressure = 0.8; }
+    sim.codex.started(kind);
   }
   end(won: boolean): void {
     const sim = this.sim, ev = sim.shared.events, kind = ev.a, realm = sim.realms[0], mobs = realm.mobs, to = { dim: 0 };
     if (!kind) return;
     ev.a = null; mobs.pressure = 0;
+    sim.codex.ended(kind);
     if (kind === 'moon') { sim.sink.emit(to, ['n', tx('banner:moon.end'), '', '#c8d0e8']); return; }
     if (won) {
       const coins = (kind === 'ashen' ? 60 : 25) * (1 + sim.difficulty());
@@ -51,12 +54,21 @@ export class EventSim {
     } else sim.sink.emit(to, ['n', kind === 'raid' ? tx('banner:raid.lost') : tx('banner:ashen.lost'), '', '#c8d0e8']);
     for (const m of mobs.list) if (m.active && m.event && !m.boss) mobs.remove(m);
   }
-  /** A kill in realm `dim`: only the overworld's count toward its event (a boss's adds elsewhere are marked event too). */
+  /** A kill in realm `dim`: only the overworld's count toward its event (a boss's adds elsewhere are marked event too).
+   *  Nobody counts the dead people (plan D.2): a fighter killed adds nothing. A raid counts its feeders killed; a march
+   *  counts its fighters as they come up, and is beaten off once all of them have and none is still standing. */
   onKill(m: Mob, dim: number): void {
     const ev = this.sim.shared.events;
     if (dim !== 0 || !ev.a || ev.a === 'moon' || !m.event) return;
+    if (ev.a === 'ashen') { this.checkMarch(); return; }
+    if (PEOPLE.has(m.def.key)) return;
     ev.k++;
     if (ev.k >= ev.g) this.end(true);
+  }
+  /** The march is beaten off when every fighter of its count has come up and none of them is standing. */
+  private checkMarch(): void {
+    const ev = this.sim.shared.events;
+    if (ev.a === 'ashen' && ev.k >= ev.g && this.sim.realms[0].mobs.count((q) => q.event && !q.boss && PEOPLE.has(q.def.key)) === 0) this.end(true);
   }
 
   tick(dt: number): void {
@@ -80,6 +92,7 @@ export class EventSim {
     // fight would otherwise skip it for another eight days.
     if (!ev.a && phase === 1 && day % 8 === DARK_MOON_DAY && sim.flags.has('boss:3') && !mobs.boss()) this.start('moon');
     if (ev.a !== 'raid' && ev.a !== 'ashen') return;
+    if (ev.a === 'ashen' && ev.k >= ev.g) { this.checkMarch(); return; }
     this.spawnT -= dt;
     if (this.spawnT > 0 || mobs.count((m) => m.event) >= 8 + sim.difficulty() + 3 * (this.n - 1)) return;
     // each wave gathers round one player in play, drawn at random. With nobody in play the wave waits.
@@ -95,10 +108,13 @@ export class EventSim {
       while (y > 1 && !T_SOLID[w.getBlock(x, y, z)]) y--;
       if (y < 2 || T_LIQUID[w.getBlock(x, y + 1, z)] || sandHeld(realm, x, z)) continue;
       const roll = rnd();
-      const key = ev.a === 'raid' ? (roll < 0.6 ? 'gloomshade' : roll < 0.85 ? 'thornling' : sim.flags.has('boss:2') ? 'ashen_raider' : 'gloomshade')
+      const key = ev.a === 'raid' && sim.flags.has('boss:8') && rnd() < 0.2 ? 'stonegnawer' : ev.a === 'raid' ? (roll < 0.6 ? 'gloomshade' : roll < 0.85 ? 'thornling' : sim.flags.has('boss:2') ? 'ashen_raider' : 'gloomshade')
         : roll < 0.55 ? 'ashen_raider' : roll < 0.85 ? 'ashen_hexer' : diff >= 3 || ev.k > ev.g * 0.5 ? 'siege_brute' : 'ashen_raider';
       const m = mobs.spawn(key, x + 0.5, y + 1.05, z + 0.5);
-      if (m) { m.event = true; m.dmgMul = 1 + diff * 0.45; m.hp = m.maxHp = Math.round(m.def.hp * (1 + diff * 0.7)); }
+      if (m) {
+        m.event = true; m.dmgMul = 1 + diff * 0.45; m.hp = m.maxHp = Math.round(m.def.hp * (1 + diff * 0.7));
+        if (ev.a === 'ashen') { sim.codex.marchUp(key, ev.k, ev.g); ev.k++; if (ev.k >= ev.g) break; }
+      }
     }
   }
 }

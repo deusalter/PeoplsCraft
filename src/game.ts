@@ -407,6 +407,7 @@ export class Game {
     if (this.win.open && this.win.key(code, e)) return true;
     if (code === 'KeyE') { if (this.win.open) this.win.close(); else this.win.show('inv'); return true; }
     if (code === 'KeyG') { this.win.toggleGuide(); return true; }
+    if (code === 'KeyK') { this.win.toggleCodex(); return true; }
     if (code === 'F3') { this.debug.toggle(); return true; }
     if (code === 'F1') { this.hudOn = !this.hudOn; this.hud.setVisible(this.hudOn); return true; }
     return false;

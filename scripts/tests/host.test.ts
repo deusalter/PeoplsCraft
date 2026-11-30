@@ -438,7 +438,7 @@ test('a solo world saves 3 s after a change, once for a run of changes, and not 
     await host.start();
     const r: Rig = { host, storage, logs: [] }, c = client(host);
     c.hello(); await enter(r, c);
-    await run(r, 10, c); await pass(5000);
+    await run(r, 70, c); await pass(5000);
     return { host, r, c };
   };
   // a new world begins (its first flag): that is saved

@@ -32,6 +32,7 @@ import bed from '../scenarios/bed';
 import latejoin from '../scenarios/latejoin';
 import restart from '../scenarios/restart';
 import sleep from '../scenarios/sleep';
+import codex from '../scenarios/codex';
 import soak from '../scenarios/soak';
 import type { Phase, Quantiles } from '../../src/sim/phases';
 import type { Stream } from '../../src/net/transport';
@@ -70,6 +71,8 @@ export interface HostShared {
   /** The gate registry of 9: every gate `land()` raised, by the cell `buildGate` was called with. */
   gates: { kind: 1 | 2; dim: number; x: number; y: number; z: number; alongX: boolean }[];
   clock: number; flags: string[]; quest: number; event: { a: 'raid' | 'moon' | 'ashen' | null; k: number; g: number }; spawn: [number, number];
+  /** The crew's counts of kills (plan D.2), which only the harness reads. */
+  kills?: Record<string, number>;
 }
 /** An item lying in a realm, as `/drops` gives it. */
 export interface HostDrop { id: number; k: string; n: number; x: number; y: number; z: number; owner: string | null }
@@ -111,7 +114,7 @@ export interface Ctx {
   alive(): boolean;
 }
 type Scenario = (ctx: Ctx) => Promise<void>;
-const SCENARIOS: Record<string, Scenario> = { basic, abuse, crew, boss, bossstay, rejoin, stall, lateloot, projjoin, sameblock, chest2, chestbreak, embed, travel2, gatecut, bed, sleep, latejoin, restart, soak, bigbuild };
+const SCENARIOS: Record<string, Scenario> = { basic, abuse, crew, boss, bossstay, rejoin, stall, lateloot, projjoin, sameblock, chest2, chestbreak, embed, travel2, gatecut, bed, sleep, latejoin, restart, soak, bigbuild, codex };
 
 const root = resolve('.'), out = resolve('out/scenario'), pad = resolve('.claude/mp-work/pad/scenarios');
 

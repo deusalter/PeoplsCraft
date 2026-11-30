@@ -4,7 +4,7 @@ Every display name in the game, with its meaning, its roots, who named the thing
 
 ## A one-page guide
 
-**Plain English.** All game text is English, and an ordinary thing has its ordinary name: turf, rubble, oak, torch, pick. A thing has a name in a tongue only where some people on the ground had a reason to name it and no plain word is true of it. 328 of the names shown in play are plain English.
+**Plain English.** All game text is English, and an ordinary thing has its ordinary name: turf, rubble, oak, torch, pick. A thing has a name in a tongue only where some people on the ground had a reason to name it and no plain word is true of it. 361 of the names shown in play are plain English.
 
 **The householders' tongue.** The speech of the born who hold hearths: what the old trade speech became in their mouths over many generations. It names the countries, the kinds of feeder and the eight great ones, the trades of the townsfolk, and the metals found only on this ground. It is heard in doubled consonants, an h between vowels and clipped ends, and 161 names shown in play are in it or begin with a word of it.
 
@@ -43,7 +43,7 @@ Every display name in the game, with its meaning, its roots, who named the thing
 
 ## Labels
 
-The title, the attributes, the four ways of fighting and the chapters of the Guide.
+The title, the attributes, the four ways of fighting, the chapters of the Guide, and the page Known with its list of creatures.
 
 | Name | Key | Old name | Meaning | Why |
 | --- | --- | --- | --- | --- |
@@ -64,6 +64,8 @@ The title, the attributes, the four ways of fighting and the chapters of the Gui
 | Melee | `style:melee` | unchanged | fighting hand to hand | Standing between the animals and the hand on the stone (5.7, 8.4). The plain word stays. |
 | Ranged | `style:ranged` | unchanged | fighting from a distance | The bow is how a held place kills from inside what it has turned back and what flies over (5.7, 8.4). The plain word stays. |
 | Totem | `style:summon` | Summoner | totem work | A totem carries food, and a small feeder forms on it and stays for the food (5.7, 6.6). Nothing is summoned or bound, so the label is the thing that is carried. |
+| Known | `codex` | (none; new in step 4) | what is known | The third page beside the Guide: what the crew has seen and worked out for itself, as against what householders tell (plan D, I). A crew says it plainly. |
+| Creatures | `bestiary` | (none; new in step 4) | the creatures | The first list of Known: every creature and each of the eight a crew has met (plan D). The plain word. |
 
 ## The three places
 
@@ -230,7 +232,7 @@ householders' tongue · key `tundra` · was "Whitefell"
 
 ## Old structures
 
-None has a name in play today, except that the compass says altar. The names are for the compass and for later text.
+The headings of the sites in Known. A killing floor is headed by the name of its stone.
 
 ### Names in a tongue, and names other peoples say differently
 
@@ -323,14 +325,28 @@ plain English · key `arena8` · was (none; the compass says Nearest altar)
 | Sealed Store | `dungeon` | (none) | a store sealed under rock | Plain words for what it is: a crews' store of dressed stone cut under solid rock with no way in from above, sealed and full (3.7 dungeon, 2.3). |
 | Broken Store | `ruin` | (none) | a store that has been broken into | Plain words for what it is: a small surface store of the born hunters, its walls broken out by feeders, sand-country people and householders short of lees; nothing on this ground falls into ruin by itself (3.1, 3.7 ruin, 2.4). |
 | Village | `village` | (none) | a village | Nobody needs another word: four to six houses round a well, whole and empty, which householders on the road still use (3.7 village). |
+| Stone Crossing | `crossing` | (none; new in step 4) | a crossing of stones | Single dressed stones set at the waterline out from a shore (plan A.3). Nobody on the ground names it, and a crew says what it sees. |
+| Salt Pan | `pan` | (none; new in step 4) | a pan of salt | A square rim of sandstone on the shore sand, full or clean with a crust of salt (plan A.3). The plain words. |
+| Fold Corner | `fold` | (none; new in step 4) | the corner of a fold | Two runs of rubble meeting at a corner with an oak in the angle (plan A.3): what is left of a fold. The plain words. |
+| Island Tree | `lone_tree` | (none; new in step 4) | a tree of the islands | A tree of the island kind standing alone on the living ground, with nothing else growing round it (plan A.3). The plain words. |
+| Prints | `prints` | (none; new in step 4) | prints | A short line of prints over clean snow (plan A.3). The name the block has. |
+| Sand-country Fire | `fire_ring` | (none; new in step 4) | a fire of the sand country | One great fire on a floor of ash glass, with houses round it, where sand-country people live (plan A.3). The plain words the crew uses for the people. |
+| Burned Hearths | `burned_hearths` | (none; new in step 4) | burned hearths | A village of the dry grass whose house floors are burned black round the hearthstone (plan A.3). The plain words. |
+| Tree Floor | `tree_floor` | (none; new in step 4) | a floor in the trees | A floor of planks among the trunks over jungle ground, with a lamp, a crate and a bedroll on it (plan A.3). The plain words. |
+| Quarry | `quarry` | (none; new in step 4) | a quarry | A squared cut into a slope, with one block cut free and left (plan A.3). The plain word. |
+| Stone Column | `column` | (none; new in step 4) | a column of stone | A column of rubble one piece wide on a summit, with a bedroll and a torch at its foot (plan A.3). The plain words. |
+| Lamp Row | `lamp_row` | (none; new in step 4) | a row of lamps | A passage from the doorway of a vault with three lamp fungus hung four apart along it (plan A.3). The plain words. |
+| Crystal Stump | `stump` | (none; new in step 4) | a stump of crystal | Spires of the island crystal eaten down to a single piece (plan A.3). The plain words. |
+| Shaft | `shaft` | (none; new in step 4) | a shaft | Four columns cut from the ground down to the first bedrock, walled in dressed stone (plan A.5). The plain word. |
+| Hearthstone | `hearth` | (none; new in step 4) | a stone of the hearth | The dressed stone in the floor of every old house, opposite the door (plan A.5). The plain word. |
 
 ## The peoples
 
-For writers. Game text says these in English.
+Game text says these in English. They head the three peoples in Known.
 
 #### Peopls
 
-plain English · key `people:arrivals` · unchanged · not shown in play
+plain English · key `people:arrivals` · unchanged
 
 - Meaning: persons with a sound left out; ones who look like persons and do not die when killed.
 - Why: Already right: the born's word for arrivals, written peopls in the game's English in every mouth, and taken by arrivals for themselves (1.5, 5.6, L.9).
@@ -341,7 +357,7 @@ plain English · key `people:arrivals` · unchanged · not shown in play
 
 #### Householders
 
-plain English · key `people:householders` · was (none) · not shown in play
+plain English · key `people:householders` · was (none)
 
 - Meaning: people who hold a house.
 - Why: The ground chapter's plain word for the born who hold hearths (1.4, 5.2).
@@ -350,13 +366,34 @@ plain English · key `people:householders` · was (none) · not shown in play
 
 #### sand-country people
 
-plain English · key `people:sand` · was "Ashen" · not shown in play
+plain English · key `people:sand` · was "Ashen"
 
 - Meaning: the people of the sand country.
 - Why: The plain words of the ground chapter for the born who burn what they kill (1.4, 5.3). Game text says them in English. Ashen was a word for a faction and had no cause.
 - Other names for it:
   - **Maruzana** (sand-country tongue): people of the waste: what they call themselves, after the country the burrower held (5.3). From *maru*, a wilderness, sandy waste, desert (MW 790,1); *jana*, a living being, person; people, a race (MW 410,1).
   - **Marujan** (householders' tongue): the householders' form of the same two words. From *maru*, a wilderness, sandy waste, desert (MW 790,1); *jana*, a living being, person; people, a race (MW 410,1).
+
+## Headings in Known
+
+The subjects of Known that have no other name: the workings of the ground, the kinds of matter and the old things.
+
+| Name | Key | Old name | Meaning | Why |
+| --- | --- | --- | --- | --- |
+| The Floor | `ground:floor` | (none; new in step 4) | the floor | What lies under all the rock and does not break (1.10). The plain words a crew uses. |
+| Set Ground | `ground:set` | (none; new in step 4) | ground that is set | Ground that stays where it is put, even with nothing under it (1.2, 1.10). The plain words. |
+| The Way | `ground:way` | (none; new in step 4) | the way | How a peopl who goes down comes up again (1.5, 1.10). The plain words. |
+| Light | `ground:light` | (none; new in step 4) | light | What a torch or a lamp does to what comes up in the dark (1.10). The plain word. |
+| The Moon | `ground:moon` | (none; new in step 4) | the moon | The moon and its dark night (1.3). The plain words. |
+| House Ward | `ground:ward` | (none; new in step 4) | the ward of a house | What a held house keeps off (1.6 Rooms and townsfolk). The plain words. |
+| Hosts | `ground:hosts` | (none; new in step 4) | hosts | The kinds that answer to each of the eight (1.6, 4). The plain word. |
+| The Mouth | `ground:mouth` | (none; new in step 4) | the mouth | The place where peopls come up (1.5). The plain words. |
+| Lees | `matter:lees` | (none; new in step 4) | lees | What is left in the pot when a kill is boiled down, and what coin is (1.6 Coin, 6.3). The plain word. |
+| Salt | `matter:salt` | (none; new in step 4) | salt | What every charge is salted with (6.3). The plain word. |
+| Raw Remains | `matter:remains` | (none; new in step 4) | raw remains | The drops that are a feeder's own body (6.3, 7.3). The plain words. |
+| Great Remains | `matter:great_remains` | (none; new in step 4) | great remains | What is left of one of the eight (1.6 Great remains). The plain words. |
+| Made Bait | `old:made_bait` | (none; new in step 4) | a bait made | A bait made ahead and never laid, found in an old store (2.4, 2.7). The plain words. |
+| Old Bedroll | `old:old_bed` | (none; new in step 4) | an old bedroll | A bedroll of the kind only an arrival uses, found in an old house (1.5). The plain words. |
 
 ## The eight great feeders
 

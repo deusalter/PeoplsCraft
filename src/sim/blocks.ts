@@ -46,7 +46,7 @@ export function tickBlocks(realm: Realm, dt: number): void {
             if (e.y >= SEA && d.mob !== SAND_KIND && sandHeld(realm, e.x, e.z)) continue;
             if (realm.mobs.count((m) => m.def.key === d.mob && Math.hypot(m.x - e.x, m.z - e.z) < 14) < 3) {
               const m = realm.mobs.spawn(d.mob, e.x + 0.5 + (rnd() - 0.5) * 3, e.y + 1.1, e.z + 0.5 + (rnd() - 0.5) * 3);
-              if (m) realm.burst(BURST.puff, e.x + 0.5, e.y + 1, e.z + 0.5, 14, 0xff6a5a);
+              if (m) { m.nest = [e.x, e.y, e.z]; realm.burst(BURST.puff, e.x + 0.5, e.y + 1, e.z + 0.5, 14, 0xff6a5a); }
             }
           }
         }
@@ -74,7 +74,7 @@ function tickForge(realm: Realm, e: BlockEnt, dt: number, quiet = false): void {
   const was = d.burn > 0;
   if (d.burn > 0) d.burn -= dt;
   if (r && room) {
-    if (d.burn <= 0 && s[1] && item(s[1].k).fuel) { d.burn = d.burnMax = item(s[1].k).fuel!; if (--s[1].n <= 0) s[1] = null; d.rev++; changed(realm, e); }
+    if (d.burn <= 0 && s[1] && item(s[1].k).fuel) { sim.codex.forgeLit(d.level); d.burn = d.burnMax = item(s[1].k).fuel!; if (--s[1].n <= 0) s[1] = null; d.rev++; changed(realm, e); }
     if (d.burn > 0) {
       d.need = r.time / (1 + (d.level - r.forge) * 0.6); d.prog += dt;
       if (d.prog >= d.need) {

@@ -21,11 +21,12 @@ for (const t of Object.values(RULES.tongues)) for (const a of t.affixes) AFFIX.s
 
 const TONGUE = { plain: 'plain English', hearth: "householders' tongue", sand: 'sand-country tongue', cutters: "cutters' tongue" };
 const KINDS = [
-  ['label', 'Labels', 'The title, the attributes, the four ways of fighting and the chapters of the Guide.'],
+  ['label', 'Labels', 'The title, the attributes, the four ways of fighting, the chapters of the Guide, and the page Known with its list of creatures.'],
   ['realm', 'The three places', 'The living ground and the two remains that the gates lead to.'],
   ['biome', 'The countries', 'The eighteen kinds of country. The names are shown only in the debug overlay today.'],
-  ['structure', 'Old structures', 'None has a name in play today, except that the compass says altar. The names are for the compass and for later text.'],
-  ['people', 'The peoples', 'For writers. Game text says these in English.'],
+  ['structure', 'Old structures', 'The headings of the sites in Known. A killing floor is headed by the name of its stone.'],
+  ['people', 'The peoples', 'Game text says these in English. They head the three peoples in Known.'],
+  ['codex', 'Headings in Known', 'The subjects of Known that have no other name: the workings of the ground, the kinds of matter and the old things.'],
   ['boss', 'The eight great feeders', 'The names on the boss bars.'],
   ['host', 'The eight kinds of host', 'For writers. The game shows no name for a kind.'],
   ['creature', 'Creatures', 'Ordinary animals, feeders, the sand-country fighters, and what forms on a totem.'],

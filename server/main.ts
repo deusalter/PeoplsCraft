@@ -121,7 +121,7 @@ function harness(h: SimHost, path: string, q: URLSearchParams): unknown {
   });
   if (path === '/shared') {
     const s = h.sim.shared;
-    return { summons: s.summons, owed: s.owed, gates: s.gates, clock: s.clock, flags: [...h.sim.flags], quest: s.quest, event: { a: s.events.a, k: s.events.k, g: s.events.g }, spawn: s.worldSpawn };
+    return { summons: s.summons, owed: s.owed, gates: s.gates, clock: s.clock, flags: [...h.sim.flags], quest: s.quest, event: { a: s.events.a, k: s.events.k, g: s.events.g }, spawn: s.worldSpawn, kills: s.kills ?? {} };
   }
   if (path === '/stats') {
     // the first reading starts the phase timers and the byte counters: a host nobody reads pays for neither

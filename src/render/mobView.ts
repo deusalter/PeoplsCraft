@@ -3,7 +3,7 @@
 // and the corpses that play a death after the creature itself is gone.
 import * as THREE from 'three';
 import type { GameAudio } from '../audio/audio';
-import { T_LIQUID, T_OPAQUE, T_SOLID } from '../data/blocks';
+import { B, T_LIQUID, T_OPAQUE, T_SOLID } from '../data/blocks';
 import { MAX_PARTS, MobDef, type Part, rigOf } from '../data/mobs';
 import { segK } from '../sim/mobhit';
 import type { World } from '../world/world';
@@ -20,6 +20,8 @@ export class MobView {
   x = 0; y = 0; z = 0; vy = 0; px = 0; py = 0; pz = 0;
   hw = 0.3; h = 1; onGround = false; yaw = 0; hp = 1; maxHp = 1; hurt = 0; anim = 0; atk = 0; moving = 0;
   age = 0; flee = 0; noclip = false; scale = 1; open = 0; sq = 0; tpn = 0;
+  /** How far an idle Kaddam on mud has drawn itself down, 0 to 1 (plan D.3). */
+  sunk = 0;
   boss: BossView | null = null;
   /** `open` one tick ago, and on a corpse how far a dying flyer may fall before it reaches the floor. */
   popen = 0; drop = 0;
@@ -146,6 +148,13 @@ export class MobRender {
       }
     }
     if (s <= 0.001) return;
+    if (d.key === 'bog_lurker' && ci < 0) {
+      // idle on mud it is drawn sunk to the head; it comes up as soon as it moves
+      const mud = this.g.world.getBlock(Math.floor(x), Math.floor(y - 0.1), Math.floor(z)) === B.mud || this.g.world.getBlock(Math.floor(x), Math.floor(y + 0.1), Math.floor(z)) === B.mud;
+      const want = mud && m.moving < 0.3 && m.atk <= 0 ? 1 : 0, rate = g.paused ? 0 : alpha > 0 ? 1 / 60 : 0;
+      m.sunk += Math.sign(want - m.sunk) * Math.min(Math.abs(want - m.sunk), rate * (want ? 0.8 : 4));
+      fall += m.sunk * (m.h - 0.45) * s;
+    }
     const amp = Math.min(1, m.moving / 2.5) * 0.7;
     // stretch and squash: bosses rise into a wind-up and flatten at the strike, and a gallop bounds
     let q = 1, lift = 0;

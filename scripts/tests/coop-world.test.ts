@@ -530,7 +530,7 @@ test('events grow with the players in the Overworld when they start, and a win p
   assert.equal(ev.g, Math.round((10 + sim.difficulty() * 3) * (1 + 0.5 * (2 - 1))), 'two online in the Overworld');
   const coins = [a, b, c, l].map((q) => q.p.inv.coins);
   ev.k = ev.g - 1;
-  sim.events.onKill({ event: true } as never, 0);
+  sim.events.onKill({ event: true, def: { key: 'gloomshade' } } as never, 0);
   assert.equal(ev.a, null);
   assert.equal(a.p.inv.coins - coins[0], 25); assert.equal(b.p.inv.coins - coins[1], 25);
   assert.equal(c.p.inv.coins, coins[2], 'elsewhere'); assert.equal(l.p.inv.coins, coins[3], 'away');
@@ -932,4 +932,60 @@ test('plan C.3: a gate comes out at its own matching spot, the same for everyone
   await cross(r, a, 0, all);
   assert.ok(Math.hypot(a.p.body.x - sb[0] - 0.5, a.p.body.z - sb[2] - 0.5) <= 2, `back at gate B (${a.p.body.x.toFixed(1)}, ${a.p.body.z.toFixed(1)})`);
   assert.ok(Math.hypot(b.p.body.x - farA.x, b.p.body.z - farA.z) <= 3, 'Bram still stands at the far mouth of A');
+});
+
+test('plan D: a step one player opens is the crew\'s; both are told; a late joiner is welcomed with it; a restart keeps the steps and the counts', async () => {
+  const storage = new MemStorage(), r = await rig({ storage }), sim = r.host.sim, all: Client[] = [];
+  const a = await join(r, all, 'Ada'), b = await join(r, all, 'Bram');
+  quiet(r);
+  const realm = sim.realms[0], m = realm.mobs.spawn('gelcap', a.p.body.x + 3, GROUND, a.p.body.z)!;
+  realm.mobs.hurt(m, 1e6, 0, 0, 0, false, a.p);
+  await run(r, 2, all, all);
+  for (const c of [a, b]) {
+    assert.ok(c.of('flags').some((f) => f.add.includes('cx:gelcap.kill')), c.name + ' has the flag');
+    assert.ok(c.texts().includes(tx('toast:codex_new', { subject: 'Kinva' })), c.name + ' is told');
+  }
+  assert.equal(sim.shared.kills!.gelcap, 1);
+  assert.ok(!b.of('fx').some(() => false) && !JSON.stringify(b.got).includes('"kills"'), 'the counts are never sent');
+  const c = await join(r, all, 'Cyd');
+  assert.ok(c.of('welcome')[0].flags.includes('cx:gelcap.kill'), 'a late joiner has it');
+  await r.host.save();
+  await r.host.stop();
+  const r2 = await rig({ storage });
+  assert.ok(r2.host.sim.flags.has('cx:gelcap.kill'));
+  assert.equal(r2.host.sim.shared.kills!.gelcap, 1);
+  const all2: Client[] = [], d = await join(r2, all2, 'Ada', false, a);
+  assert.ok(d.of('welcome')[0].flags.includes('cx:gelcap.kill'));
+  await r2.host.stop();
+});
+
+test('plan D.2: a march counts its fighters as they come up and ends beaten off when the last of its count is down; no count of the dead', async () => {
+  const r = await rig(), sim = r.host.sim, all: Client[] = [];
+  const a = await join(r, all, 'Ada');
+  quiet(r);
+  sim.addFlag('boss:2');
+  sim.events.start('ashen');
+  const ev = sim.shared.events, realm = sim.realms[0];
+  realm.mobs.hostileCap = 0;
+  const fighters = (): typeof realm.mobs.list => realm.mobs.list.filter((q) => q.active && q.event);
+  // the fighters are cut down as they come, all but one once the count is full
+  for (let i = 0; i < 20000 && ev.a === 'ashen' && ev.k < ev.g; i++) {
+    const k0 = ev.k;
+    await run(r, 1, all, all);
+    assert.ok(ev.k >= k0, 'the count never falls');
+    if (ev.k < ev.g) for (const q of fighters()) realm.mobs.hurt(q, 1e6, 0, 0, 0, false, a.p);
+  }
+  assert.equal(ev.a, 'ashen', 'the march stands while its fighters stand');
+  assert.equal(ev.k, ev.g);
+  const up = fighters();
+  assert.ok(up.length > 0);
+  for (const q of up.slice(0, -1)) realm.mobs.hurt(q, 1e6, 0, 0, 0, false, a.p);
+  await run(r, 2, all, all);
+  assert.equal(ev.a, 'ashen', 'one is still standing');
+  realm.mobs.hurt(up.at(-1)!, 1e6, 0, 0, 0, false, a.p);
+  await run(r, 2, all, all);
+  assert.equal(ev.a, null);
+  assert.ok(sim.flags.has('event:ashen'), 'beaten off');
+  for (const k of ['ashen_raider', 'ashen_hexer', 'siege_brute']) assert.equal(sim.shared.kills?.[k], undefined);
+  assert.ok(!/\d/.test(tx('hud:event.ashen')), 'the HUD line of a march holds no number');
 });

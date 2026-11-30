@@ -11,6 +11,8 @@ import { BOSSES } from '../data/mobs';
 import { chestWire, forgeWire, invWire, shopWire } from '../net/invsync';
 import { type BoxWire, type C2SOf, DIG_R, type S2COf } from '../net/protocol';
 import { BURST } from './fx';
+import { OLD, inSight } from './codex';
+import type { BlockEnt } from './voxels';
 import { bossSummoned } from './boss';
 import { collapseGate, placeGate } from './gates';
 import { type InvOp, type OpResult, type OpState, applyOp } from './invops';
@@ -52,12 +54,14 @@ export function invOp(sim: Sim, p: SimPlayer, seq: number, op: InvOp): OpResult 
   if (ent && (ent.kind !== w!.mode || !ent.data.s)) ent = null;
   let rnd: (() => number) | null = null;
   const st: OpState = { inv: p.inv, stats: p.stats, window: w, box: ent ? { kind: ent.kind as 'chest' | 'forge', s: ent.data.s, level: ent.data.level } : null };
+  const before = wire ? opWatch(p, ent, op) : null;
   const r = wire ? applyOp(st, op, {
     seq, flags: sim.flags, creative: p.modes.creative,
     rnd: () => (rnd ??= mulberry32(hashInt(p.rngSeed, seq, 40503, 0)))(),
     drop: (it) => dropItem(sim, p, it), flag: (f) => sim.addFlag(f),
   }) : { ok: false as const };
   p.ackSeq = seq; p.invDirty = true;
+  if (before && r.ok) opSeen(sim, p, ent, op, before);
   if (w && !st.window) { leaveViewers(sim, p, w); p.window = null; }
   if (r.ok) {
     // anything done with a container open may have moved items into it: its chunk is saved, a forge window redraws,
@@ -73,6 +77,33 @@ export function invOp(sim: Sim, p: SimPlayer, seq: number, op: InvOp): OpResult 
     if (d) d.bt = Math.min(d.bt, rules.breakTimeMin(d.id, p.inv, p.stats, p.modes));
   }
   return r;
+}
+/** What the codex needs from before an op (plan D.4): the stacks an old chest's roll made in the open chest, and the
+ *  count in the pack of each such kind, of jars and of tokens. */
+interface OpBefore { marked: [i: number, it: Item, site: string][]; counts: Map<string, number> }
+const packCount = (p: SimPlayer, k: string): number => p.inv.count(k) + (p.inv.cursor?.k === k ? p.inv.cursor.n : 0);
+function opWatch(p: SimPlayer, ent: BlockEnt | null, op: InvOp): OpBefore | null {
+  const marked: OpBefore['marked'] = [];
+  if (ent && ent.kind === 'chest') (ent.data.s as Slot[]).forEach((it, i) => { const site = it ? OLD.get(it) : undefined; if (it && site) marked.push([i, it, site]); });
+  const counts = new Map<string, number>();
+  for (const [, it] of marked) counts.set(it.k, packCount(p, it.k));
+  if (op.o === 'out' || op.o === 'book') counts.set('pot_crystal', packCount(p, 'pot_crystal') + p.inv.craft.reduce((n, s) => n + (s && s.k === 'pot_crystal' ? s.n : 0), 0));
+  if (op.o === 'buy' && p.window?.npc === 'deserter') counts.set('ash_token', packCount(p, 'ash_token'));
+  return marked.length || counts.size ? { marked, counts } : null;
+}
+function opSeen(sim: Sim, p: SimPlayer, ent: BlockEnt | null, op: InvOp, b: OpBefore): void {
+  for (const [i, it, site] of b.marked) {
+    const now = (ent!.data.s as Slot[])[i];
+    if (now === it && it.n > 0) continue;
+    // the mark goes with the stack's slot; the stack counts as taken only where the pack holds more of its kind than before
+    OLD.delete(it);
+    if (packCount(p, it.k) > (b.counts.get(it.k) ?? 0)) sim.codex.taken(p, it.k, site);
+  }
+  if ((op.o === 'out' || op.o === 'book') && b.counts.has('pot_crystal')) {
+    const n = packCount(p, 'pot_crystal') + p.inv.craft.reduce((m, s) => m + (s && s.k === 'pot_crystal' ? s.n : 0), 0);
+    if (n < b.counts.get('pot_crystal')!) sim.codex.jarBroken();
+  }
+  if (op.o === 'buy' && b.counts.has('ash_token') && packCount(p, 'ash_token') < b.counts.get('ash_token')!) sim.codex.tokenSpent();
 }
 /** Does the op reach into the open window: its container, its grid at a station, its recipes, its shelf? */
 function touches(op: InvOp, w: NonNullable<SimPlayer['window']>): boolean {
@@ -210,8 +241,11 @@ export function breakBlock(sim: Sim, p: SimPlayer, x: number, y: number, z: numb
   // nobody may still be looking into a container whose stacks are about to lie on the ground
   if (e) w.closeViewers(x, y, z);
   if (e) {
+    // a stack an old chest's roll made keeps its mark on the drop (plan D.4)
+    const old = e.kind === 'chest' ? sim.codex.oldChest(w, x, y, z, e.data.s ? null : e.data.loot) : null;
+    const rolled = e.kind === 'chest' && !e.data.s && !!e.data.loot;
     const s: Slot[] = e.kind === 'crate' ? rollLoot(sim, p, e.data.loot) : e.data.s || (e.data.loot ? rollLoot(sim, p, e.data.loot) : []);
-    for (const it of s) if (it) w.drops.spawn(x + 0.5, y + 0.5, z + 0.5, it);
+    for (const it of s) if (it) w.drops.spawn(x + 0.5, y + 0.5, z + 0.5, it, undefined, undefined, undefined, undefined, null, null, rolled || OLD.has(it) ? old : null);
     w.removeEnt(x, y, z);
   }
   if (b.use === 'guestbed' && p.dim === 0) sim.npcs.removeBed(x, y, z);
@@ -222,7 +256,9 @@ export function breakBlock(sim: Sim, p: SimPlayer, x: number, y: number, z: numb
   sim.sink.emit({ dim: p.dim, x, y, z, r: 40, not: p.slot }, ['s', 'break_' + b.sound, 0.9, 1, x + 0.5, y + 0.5, z + 0.5]);
   p.stats.exhaustion += 0.02;
   sim.addFlag('mine:' + b.key);
-  if (harvest) for (const [k, c, lo, hi] of b.drops) if (rnd() < c) w.drops.spawn(x + 0.5, y + 0.4, z + 0.5, { k, n: lo + Math.floor(rnd() * (hi - lo + 1)) }, undefined, undefined, undefined, 0.25);
+  const got: string[] = [];
+  if (harvest) for (const [k, c, lo, hi] of b.drops) if (rnd() < c) { got.push(k); w.drops.spawn(x + 0.5, y + 0.4, z + 0.5, { k, n: lo + Math.floor(rnd() * (hi - lo + 1)) }, undefined, undefined, undefined, 0.25); }
+  sim.codex.broke(p, x, y, z, id, got);
   return true;
 }
 
@@ -243,7 +279,9 @@ export function useBlock(sim: Sim, p: SimPlayer, hit: BlockHit, use: string): bo
     let e = w.getEnt(x, y, z);
     if (!e) e = w.setEnt(x, y, z, 'chest', { s: null, loot: null });
     if (!e) return true;
-    if (!e.data.s) { e.data.s = new Array(27).fill(null); if (e.data.loot) rollLoot(sim, p, e.data.loot).forEach((it, i) => (e!.data.s[(i * 5 + 3) % 27] = it)); e.data.loot = null; }
+    const old = sim.codex.oldChest(w, x, y, z, e.data.s ? null : e.data.loot);
+    if (!e.data.s) { e.data.s = new Array(27).fill(null); if (e.data.loot) rollLoot(sim, p, e.data.loot).forEach((it, i) => { e!.data.s[(i * 5 + 3) % 27] = it; if (old) OLD.set(it, old); }); e.data.loot = null; }
+    if (old) sim.codex.chestOpened(old);
     w.touchEnt(e);
     setWindow(sim, p, { mode: 'chest', x, y, z, sold: [] }); announce(sim, p, { t: 'open', mode: 'chest' });
     return true;
@@ -278,6 +316,7 @@ export function trySummon(sim: Sim, p: SimPlayer, n: number, x: number, y: numbe
   if (!m) return;
   m.boss!.altar = [x, y, z];
   bossSummoned(w, m, p, offering);
+  if (boss.key === 'b_regent') for (const q of w.players) { const h = q.inv.held(); if (active(q) && h?.k === 'storm_plume' && Math.hypot(q.body.x - x - 0.5, q.body.y - y - 1.2, q.body.z - z - 0.5) <= 16 && inSight(w, q, x + 0.5, y + 1.2, z + 0.5)) { sim.codex.eightOnce('b_regent'); break; } }
   sim.sink.emit(all, ['n', boss.name, boss.boss!.intro, '#ffb86a']);
   sim.sink.emit(all, ['s', 'roar', 1, boss.voice ?? 0.3]); sim.sink.emit(all, ['s', 'bell', 0.7, 1]); sim.sink.emit(all, ['k', 0.5]);
   w.burst(BURST.bossSummon, x + 0.5, y + 1.2, z + 0.5, defIndex(boss));
@@ -348,7 +387,7 @@ export function fire(sim: Sim, p: SimPlayer, ox: number, oy: number, oz: number,
     const mine = w.mobs.list.filter((m) => m.active && m.def.ai === 'minion' && m.owner === p.id);
     if (mine.length >= st.d.minions) w.mobs.remove(mine.sort((q, r) => q.id - r.id)[0]);
     const m = w.mobs.spawn(wpn.minion!, b.x + dx, b.y + 1.5, b.z + dz);
-    if (m) { m.minionDmg = wpn.dmg; m.owner = p.id; sim.sink.emit({ p: p.slot }, ['s', 'summon', 1, 1]); w.burst(BURST.puff, m.x, m.y + 0.3, m.z, 14, m.def.parts[0].c); }
+    if (m) { m.minionDmg = wpn.dmg; m.owner = p.id; sim.codex.formed(m); sim.sink.emit({ p: p.slot }, ['s', 'summon', 1, 1]); w.burst(BURST.puff, m.x, m.y + 0.3, m.z, 14, m.def.parts[0].c); }
   }
   p.swingSeq++;
   return 1;
@@ -416,6 +455,7 @@ export function placeCell(sim: Sim, p: SimPlayer, x: number, y: number, z: numbe
   if (b.use === 'guestbed') { if (p.dim === 0) sim.npcs.addBed(x, y, z); else tell(sim, p, tx('toast:folk_ground'), '#ff9a8a'); }
   sim.addFlag('place:' + b.key);
   sim.fires.placed(p, x, z, id);
+  sim.codex.placed(p, x, y, z, id);
   sim.sink.emit({ dim: p.dim, x, y, z, r: 40, not: p.slot }, ['s', placeSound(id), 0.8, 0.9, x + 0.5, y + 0.5, z + 0.5]);
   return true;
 }
@@ -435,7 +475,11 @@ export function onDig(sim: Sim, p: SimPlayer, m: C2SOf<'dig'>): void {
   // a client sends its stop once, and it may arrive after the player went out of play
   if (m.on && !live(p)) return;
   const { x, y, z } = m;
-  if (m.on) { const id = sim.realms[p.dim].getBlock(x, y, z); p.dig = { x, y, z, id, bt: rules.breakTimeMin(id, p.inv, p.stats, p.modes), t0: sim.tick }; }
+  if (m.on) {
+    const id = sim.realms[p.dim].getBlock(x, y, z); p.dig = { x, y, z, id, bt: rules.breakTimeMin(id, p.inv, p.stats, p.modes), t0: sim.tick };
+    const h = p.inv.held();
+    if (id === B.bedrock && h && item(h.k).tool?.kind === 'pick' && inReach(p, x, y, z, 1.5)) sim.codex.struck(p, x, z);
+  }
   else p.dig = null;
   sim.sink.emit({ dim: p.dim, x: x + 0.5, y: y + 0.5, z: z + 0.5, r: DIG_R, not: p.slot }, ['dg', p.slot, m.on, x, y, z]);
 }

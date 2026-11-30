@@ -416,7 +416,8 @@ export class SimHost {
     this.stats.players = sim.online();
     const o = this.opt;
     if (o.solo && this.changeTimer === null && !this.saveFailed && this.changed()) {
-      this.changeTimer = env.setTimer(() => { this.changeTimer = null; this.requestSave(); }, CHANGE_SAVE_MS);
+      // what changed while the timer ran goes into this save: the marks are taken now, so it is not seen as a change again
+      this.changeTimer = env.setTimer(() => { this.changeTimer = null; this.changed(); this.requestSave(); }, CHANGE_SAVE_MS);
     }
     if (o.saveEvery > 0 && sim.tick !== this.savedTick && env.now() - this.saveEnd >= o.saveEvery * 1000) this.saveWanted = true;
     if (this.saveWanted) this.saveSoon();

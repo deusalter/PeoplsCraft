@@ -7,6 +7,7 @@ import { type C2S, FORGE_EVERY, type PlayerInfo, RTT_MAX_MS, type S2COf, SLOT_MA
 import { chatLine, endDig, endWindow, onAtk, onDig, onEdit, onFire, onItem, onOp, onTalk, onUse, revalidate, stOf, tickCredits } from './actions';
 import { PlayerBody } from './body';
 import { cheat } from './cheats';
+import { CodexSim } from './codex';
 import type { ChunkSource } from './chunksource';
 import { STEP, isNight } from './clock';
 import { EventSim } from './events';
@@ -51,6 +52,9 @@ export interface SharedState {
   gates: { kind: 1 | 2; dim: number; x: number; y: number; z: number; alongX: boolean }[];
   summons: { n: number; item: string; by: string; dim: number; altar: [number, number, number] }[];
   owed: Record<string, { xp: number; coins: number; items: Item[] }>;
+  /** Kills by the crew, by creature key (plan D.2): feeders, the five animals and the eight, never a person. Saved, never
+   *  sent; only the step a count opens is. Absent in a world saved before step 4. */
+  kills?: Record<string, number>;
 }
 
 /** Milliseconds of generation one step may spend under a real clock when the chunk source generates in this thread. */
@@ -91,7 +95,7 @@ export class Sim {
   readonly flags: Set<string>;
   readonly refused = { atk: 0, fire: 0, edit: 0 };
   readonly sink: Sink;
-  readonly events: EventSim; readonly npcs: NpcSim; readonly quests: QuestSim; readonly fires: Fires;
+  readonly events: EventSim; readonly npcs: NpcSim; readonly quests: QuestSim; readonly fires: Fires; readonly codex: CodexSim;
   /** The host's phase timers, set only while someone reads them. */
   timing: PhaseTimes | null = null;
   /** The next creature id; one counter for all realms. */
@@ -112,7 +116,7 @@ export class Sim {
     const realm = (d: 0 | 1 | 2): Realm => new Realm(this, d, new SimChunks(d, deps.chunks, deps.edits), deps.store?.(d));
     this.realms = [realm(0), realm(1), realm(2)];
     this.stores = this.realms.map((r) => r.chunks);
-    this.events = new EventSim(this); this.npcs = new NpcSim(this); this.quests = new QuestSim(this); this.fires = new Fires(this);
+    this.events = new EventSim(this); this.npcs = new NpcSim(this); this.quests = new QuestSim(this); this.fires = new Fires(this); this.codex = new CodexSim(this);
     this.questSent = this.shared.quest; this.eventSent = this.eventKey(); this.clockSeen = this.shared.clock;
   }
 
@@ -170,6 +174,7 @@ export class Sim {
     this.world.names[id] = { name, seen: this.world.names[id]?.seen ?? 0 };
     this.players.set(id, p); this.realms[p.dim].players.push(p);
     this.chunkDue = true;
+    this.codex.joined();
     return p;
   }
   /** For a player that is in `players`, lingering, parked or about to be taken over by a new connection: the same
@@ -295,6 +300,8 @@ export class Sim {
     if (this.tick % 60 === 0) tickSleep(this);
     if (this.tick % 60 === 30) tickSites(this);
     if (this.tick % 60 === 45) this.fires.tick();
+    if (this.tick % 60 === 15) this.codex.tick();
+    this.codex.step();
     if (tm) t = tm.lap(PH.world, t);
     this.replicate(dt);
     if (tm) tm.lap(PH.fxstate, t);
@@ -355,7 +362,7 @@ export class Sim {
   exportShared(): SharedState {
     const s = this.shared;
     return { ...s, flags: [...this.flags], events: { ...s.events }, homes: s.homes.map((h) => ({ ...h })), worldSpawn: [s.worldSpawn[0], s.worldSpawn[1]],
-      gates: s.gates.map((g) => ({ ...g })), summons: s.summons.map((q) => ({ ...q })), owed: plain(s.owed) };
+      gates: s.gates.map((g) => ({ ...g })), summons: s.summons.map((q) => ({ ...q })), owed: plain(s.owed), ...(s.kills ? { kills: { ...s.kills } } : {}) };
   }
   /** Every record that may have changed, as copies taken at this instant: the world, every player in memory, and the edit
    *  maps touched since the last call (`all`: every edit map in memory). `now` is the wall time the records are stamped with. */
