@@ -248,3 +248,47 @@ export const LONE_TREE: StructType = {
     for (let k = 1; k <= th; k++) w.set(x, h0 + k, z, B.star_log);
   },
 };
+
+// ---- prints --------------------------------------------------------------------------------
+
+/** The four directions and the four between them. */
+export const DIRS8: [number, number][] = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], [-1, -1], [1, -1]];
+/** The direction and the count of a line of prints, as the build draws them. */
+export function printsLine(x: number, z: number, seed: number): { d: [number, number]; count: number } {
+  const r = mulberry32(hashInt(region(PRINTS, x), PRINTS.salt, region(PRINTS, z), seed));
+  const d = DIRS8[Math.floor(r() * 8)];
+  return { d, count: 7 + Math.floor(r() * 7) };
+}
+
+export const PRINTS: StructType = {
+  key: 'prints', dim: 0, cell: 4, chance: 0.5, radius: 19, salt: 179, y: 'surface', since: GEN_TRACES, site: true, sight: { dist: 12 },
+  fits(x, z, cl, seed, gen, base) {
+    if (!cl) return false;
+    for (let dz = -6; dz <= 6; dz++) for (let dx = -6; dx <= 6; dx++) {
+      if (dx * dx + dz * dz > 36) continue;
+      if (cl.biomeAt(x + dx, z + dz) !== BIOME.tundra || cl.heightAt(x + dx, z + dz) <= SEA) return false;
+    }
+    // the draw that stands a pine on a column of tundra (overworld.ts, the trees)
+    for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) if (hash01(x + dx, 20, z + dz, seed) < 0.003) return false;
+    if (base) return true;
+    const rx = region(this, x), rz = region(this, z);
+    for (let qz = rz - 1; qz <= rz + 1; qz++) for (let qx = rx - 1; qx <= rx + 1; qx++) {
+      if (qx === rx && qz === rz) continue;
+      const o = structBase(this, qx, qz, seed, cl, gen);
+      if (o && (o[0] - x) ** 2 + (o[2] - z) ** 2 < 32 * 32) return false;
+    }
+    return true;
+  },
+  build(w, x, _y, z, _r, cl, seed) {
+    const { d, count } = printsLine(x, z, seed);
+    for (let i = 0; i < count; i++) {
+      const cx = x + d[0] * i, cz = z + d[1] * i;
+      if (i >= 3 && cl!.biomeAt(cx, cz) !== BIOME.tundra) break;
+      if (!w.inside(cx, 0, cz)) continue;
+      const h = cl!.heightAt(cx, cz);
+      if (i < 3) { w.set(cx, h, cz, B.snowy_grass); w.set(cx, h + 1, cz, B.snow_prints); continue; }
+      const top = w.get(cx, h, cz);
+      if (top === B.snowy_grass || top === B.snow) w.set(cx, h + 1, cz, B.snow_prints);
+    }
+  },
+};
