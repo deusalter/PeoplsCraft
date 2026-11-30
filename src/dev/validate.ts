@@ -4,7 +4,7 @@ import { PAINTERS } from '../render/textures';
 import { BLOCKS, TEXTURE_NAMES } from '../data/blocks';
 import { ITEMS, TAGGED } from '../data/items';
 import { LOOT } from '../data/loot';
-import { MAX_PARTS, MOB_LIST, MOBS, PROJECTILES } from '../data/mobs';
+import { MAX_PARTS, MOB_LIST, MOBS, PROJECTILES, type Part } from '../data/mobs';
 import { BOSS_BARS } from '../data/hudstyle';
 import { NPCS } from '../data/npcs';
 import { QUESTS } from '../data/quests';
@@ -74,5 +74,43 @@ export function validateData(): string[] {
     }
   }
   for (const k in BOSS_BARS) if (!MOBS.get(k)?.boss) bad.push(`boss bar colours for unknown boss ${k}`);
+  bad.push(...facelessFaults());
+  return bad;
+}
+
+/** The upright feeders made by `biped`, with the colour each gave its eyes before they lost them (plan C.1 row 7). */
+const FACELESS: Record<string, number> = { gloomshade: 0xc8a0ff, thornling: 0xffe06a, bog_lurker: 0xb8ff6a, rustbound: 0xff8a3a, mycelid_knight: 0x4ae6b8, shardling: 0xf6a0f0, moonspawn: 0xfff0d0, sproutling: 0xffe06a };
+/** The four great feeders drawn upright. */
+const HANDLESS = ['b_colossus', 'b_warden', 'b_sporemother', 'b_sovereign'];
+const y0 = (q: Part): number => q.p[1] + (q.o?.[1] ?? 0);
+/** No upright feeder has a face or hands: no eyes on the front of a small kind's head, and on the four great ones no hand,
+ *  jaw or fist, nothing glowing on the head or the eye stone, no glowing face on Guhamāt's stalk and nothing past a forearm's end. */
+export function facelessFaults(): string[] {
+  const bad: string[] = [];
+  for (const [k, eye] of Object.entries(FACELESS)) {
+    const m = MOBS.get(k);
+    if (!m) { bad.push(`faceless: no creature ${k}`); continue; }
+    const head = m.parts.find((q) => q.a === 'head' && !q.o);
+    if (!head) { bad.push(`faceless ${k}: no head box`); continue; }
+    m.parts.forEach((q, i) => {
+      if (q !== head && q.a === 'head' && q.o && q.o[2] >= head.s[0] / 2 - 1e-9) bad.push(`faceless ${k}: box ${i} sits on the front of the head`);
+      if (Math.abs(q.s[2] - 0.04) < 1e-9) bad.push(`faceless ${k}: box ${i} is an eye's depth`);
+      if (q.c === eye) bad.push(`faceless ${k}: box ${i} has the colour of its old eyes`);
+      if (q.par) bad.push(`faceless ${k}: box ${i} rides on ${q.par}`);
+    });
+  }
+  for (const k of HANDLESS) {
+    const m = MOBS.get(k);
+    if (!m) { bad.push(`faceless: no creature ${k}`); continue; }
+    const named = new Map(m.parts.filter((q) => q.n).map((q) => [q.n!, q]));
+    m.parts.forEach((q, i) => {
+      const n = q.n?.replace(/'$/, '');
+      if (n === 'hand' || n === 'jaw' || n === 'fist') bad.push(`faceless ${k}: box ${i} is named ${q.n}`);
+      if ((q.e ?? 0) > 0 && (q.par === 'head' || q.par === 's4')) bad.push(`faceless ${k}: box ${i} glows on ${q.par}`);
+      if (k === 'b_sporemother' && (q.e ?? 0) > 0 && !q.par && q.p[2] >= 1.4 && q.p[1] < 3.4) bad.push(`faceless ${k}: box ${i} glows on the front of the stalk`);
+      const f = q.par ? named.get(q.par) : undefined;
+      if (f && f.n!.replace(/'$/, '') === 'fore' && y0(q) < (f.o?.[1] ?? 0) - f.s[1] / 2 - 1e-9) bad.push(`faceless ${k}: box ${i} rides past the end of the forearm`);
+    });
+  }
   return bad;
 }

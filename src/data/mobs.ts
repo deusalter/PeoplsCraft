@@ -132,9 +132,10 @@ function quad(c: number, o: QuadOpt): Part[] {
   return ps;
 }
 /** Two-legged body. Optional extras: `weapon` (a blade held in the armA hand, so the melee swing becomes a chop) or `club`,
- *  `pads` (shoulder guards), and for townsfolk `apron`, `pack` and `hair` (worn instead of a hat). */
+ *  `pads` (shoulder guards), and for townsfolk `apron`, `pack` and `hair` (worn instead of a hat). `face: false` leaves the
+ *  eyes off: an upright feeder is no likeness of a person (plan C.1 row 7). */
 interface BipedOpt { h: number; w: number; skin?: number; legs?: number; arms?: number; glow?: number; eye?: number; hat?: number; long?: boolean; cape?: number;
-  weapon?: number; club?: number; pads?: number; apron?: number; pack?: number; hair?: number }
+  weapon?: number; club?: number; pads?: number; apron?: number; pack?: number; hair?: number; face?: boolean }
 function biped(c: number, o: BipedOpt): Part[] {
   const leg = o.h * 0.42, torso = o.h * 0.33, head = o.h * 0.25, lw = o.w * 0.42, aw = o.w * 0.32, al = torso * (o.long ? 1.45 : 1.05);
   const ty = leg + torso / 2, hy = leg + torso + head / 2, skin = o.skin ?? c, ax = o.w / 2 + aw / 2, ay = leg + torso - 0.04;
@@ -143,7 +144,7 @@ function biped(c: number, o: BipedOpt): Part[] {
     { s: [o.w, torso, o.w * 0.55], p: [0, ty, 0], c },
     { s: [aw, al, aw], p: [-ax, ay, 0], o: [0, -al / 2, 0], c: o.arms ?? skin, a: 'armA' }, { s: [aw, al, aw], p: [ax, ay, 0], o: [0, -al / 2, 0], c: o.arms ?? skin, a: 'armB' },
     { s: [head, head, head], p: [0, hy, 0], c: skin, a: 'head' },
-    ...eyes(hy + head * 0.08, head / 2, head * 0.24, o.eye ?? 0x15131c, o.glow ?? 0, head * 0.2, [0, hy, 0]),
+    ...(o.face === false ? [] : eyes(hy + head * 0.08, head / 2, head * 0.24, o.eye ?? 0x15131c, o.glow ?? 0, head * 0.2, [0, hy, 0])),
   ];
   if (o.hat) ps.push({ s: [head * 1.2, head * 0.3, head * 1.2], p: [0, hy, 0], o: [0, head * 0.55, 0], c: o.hat, a: 'head' });
   if (o.hair) ps.push({ s: [head * 1.1, head * 0.3, head * 1.1], p: [0, hy, 0], o: [0, head * 0.45, -head * 0.02], c: o.hair, a: 'head' }, { s: [head * 1.1, head * 0.62, head * 0.22], p: [0, hy, 0], o: [0, head * 0.08, -head * 0.5], c: o.hair, a: 'head' });
@@ -202,16 +203,16 @@ const M: MobDef[] = [
 
   // overworld hostiles
   { key: 'gloomshade', name: 'Tama', hp: 22, dmg: 9, def: 1, speed: 2.5, xp: 8, coins: [1, 4], hw: 0.3, h: 1.8, ai: 'melee', hostile: true, aggro: 22, voice: 0.5,
-    parts: biped(0x2a2440, { h: 1.8, w: 0.5, skin: 0x3a3258, glow: 1, eye: 0xc8a0ff, long: true }),
+    parts: biped(0x2a2440, { h: 1.8, w: 0.5, skin: 0x3a3258, long: true, face: false }),
     drops: [['shade_essence', 0.45, 1, 1], ['bone', 0.4, 1, 2]], spawn: [{ dim: 0, where: 'surface', time: 'night', weight: 12, group: [1, 3] }, { dim: 0, where: 'cave', time: 'any', y: [8, 70], weight: 5, group: [1, 2] }] },
   { key: 'thornling', name: 'Kantak', hp: 16, dmg: 7, def: 0, speed: 2.1, xp: 6, coins: [0, 3], hw: 0.3, h: 1.0, ai: 'melee', hostile: true, aggro: 14, voice: 1.2,
-    parts: [...biped(0x5a8a3a, { h: 1.0, w: 0.5, skin: 0x6a9a44, legs: 0x6a4a2a, glow: 0.8, eye: 0xffe06a }), { s: [0.1, 0.3, 0.1], p: [0, 0.875, 0], o: [0, 0.225, 0], c: 0xe2452f, a: 'head' }],
+    parts: [...biped(0x5a8a3a, { h: 1.0, w: 0.5, skin: 0x6a9a44, legs: 0x6a4a2a, face: false }), { s: [0.1, 0.3, 0.1], p: [0, 0.875, 0], o: [0, 0.225, 0], c: 0xe2452f, a: 'head' }],
     drops: [['thorn', 0.7, 1, 2], ['fiber', 0.8, 1, 3]], spawn: [{ dim: 0, biomes: ['forest', 'jungle', 'palewood', 'bloomvale', 'swamp'], where: 'surface', time: 'any', weight: 5, group: [1, 2] }] },
   { key: 'gelcap', name: 'Kinva', hp: 14, dmg: 6, def: 0, speed: 2.4, xp: 5, coins: [0, 3], hw: 0.4, h: 0.7, ai: 'hopper', hostile: true, aggro: 14, voice: 1.5,
     parts: [...blob(0x7ad6a0, 0.8, 0x3f8a5a), { s: [0.9, 0.16, 0.9], p: [0, 0.72, 0], c: 0xd86a5a, a: 'squash' }],
     drops: [['gel', 0.9, 1, 2]], spawn: [{ dim: 0, biomes: ['plains', 'swamp', 'forest', 'bloomvale', 'savanna'], where: 'surface', time: 'any', weight: 6, group: [1, 3] }] },
   { key: 'bog_lurker', name: 'Kaddam', hp: 30, dmg: 12, def: 2, speed: 1.9, xp: 12, coins: [2, 6], hw: 0.4, h: 1.5, ai: 'melee', hostile: true, aggro: 16, voice: 0.4,
-    parts: biped(0x4a5a34, { h: 1.5, w: 0.7, skin: 0x5a6a3a, glow: 0.9, eye: 0xb8ff6a, long: true }),
+    parts: biped(0x4a5a34, { h: 1.5, w: 0.7, skin: 0x5a6a3a, long: true, face: false }),
     drops: [['bog_pearl', 0.3, 1, 1], ['fiber', 0.8, 1, 3], ['bone', 0.3, 1, 1]], spawn: [{ dim: 0, biomes: ['swamp'], where: 'surface', time: 'any', weight: 8, group: [1, 2] }] },
   { key: 'frost_stalker', name: 'Vaka', hp: 26, dmg: 12, def: 1, speed: 3.2, xp: 12, coins: [2, 6], hw: 0.4, h: 0.9, ai: 'melee', hostile: true, aggro: 24, voice: 0.7,
     parts: quad(0xd8e6f2, { w: 0.55, h: 0.5, l: 1.1, leg: 0.4, head: 0.4, glow: 1, eye: 0x6ad0ff, tail: 0xb8cce0, legC: 0xa8bcd0, snout: 0xb8cce0, ears: 0xa8bcd0, pat: 1 }),
@@ -229,7 +230,7 @@ const M: MobDef[] = [
     parts: flyer(0x3a3440, 0.3, 0.45, 0x5a4a5a), drops: [['feather', 0.3, 1, 1], ['hide', 0.3, 1, 1]],
     spawn: [{ dim: 0, where: 'cave', time: 'any', y: [10, 110], weight: 7, group: [1, 3] }, { dim: 0, biomes: ['crags', 'peaks'], where: 'air', time: 'night', weight: 6, group: [1, 3] }] },
   { key: 'rustbound', name: 'Nihirakka', hp: 40, dmg: 14, def: 5, speed: 1.5, xp: 20, coins: [4, 10], hw: 0.4, h: 1.9, ai: 'ranged', hostile: true, aggro: 20, range: 12, proj: 'rustbolt', rate: 2.2, voice: 0.3,
-    parts: biped(0x8a5a3a, { h: 1.9, w: 0.7, skin: 0x6a6e78, legs: 0x4a4e58, glow: 1, eye: 0xff8a3a, hat: 0x4a4e58, pads: 0x9a6a44 }),
+    parts: biped(0x8a5a3a, { h: 1.9, w: 0.7, skin: 0x6a6e78, legs: 0x4a4e58, hat: 0x4a4e58, pads: 0x9a6a44, face: false }),
     drops: [['rust_core', 0.6, 1, 1], ['iron_bar', 0.5, 1, 2], ['barbed_arrow', 0.4, 2, 6]] },
 
   // Gloomroot Hollows
@@ -237,7 +238,7 @@ const M: MobDef[] = [
     parts: [...blob(0x3f8f86, 0.85, 0x8af0d8, 0x101018, 0.8), { s: [1.0, 0.2, 1.0], p: [0, 0.78, 0], c: 0x6a3f9a, a: 'squash', e: 0.3 }],
     drops: [['spore_sac', 0.6, 1, 2], ['glowshroom', 0.3, 1, 1]], spawn: [{ dim: 1, where: 'cave', time: 'any', weight: 10, group: [1, 3] }] },
   { key: 'mycelid_knight', name: 'Asikavak', hp: 110, dmg: 30, def: 12, speed: 2.2, xp: 50, coins: [8, 18], hw: 0.4, h: 2.0, ai: 'melee', hostile: true, aggro: 20, knockRes: 0.5, voice: 0.4,
-    parts: biped(0x4a5a6a, { h: 2.0, w: 0.75, skin: 0xa8b4c8, legs: 0x3f4f5c, glow: 1, eye: 0x4ae6b8, hat: 0x6a3f9a, weapon: 0x8af0d8, pads: 0x6a3f9a }),
+    parts: biped(0x4a5a6a, { h: 2.0, w: 0.75, skin: 0xa8b4c8, legs: 0x3f4f5c, hat: 0x6a3f9a, weapon: 0x8af0d8, pads: 0x6a3f9a, face: false }),
     drops: [['spore_sac', 0.7, 1, 2], ['umbrite_ore', 0.3, 1, 2], ['bone', 0.5, 1, 3]], spawn: [{ dim: 1, where: 'cave', time: 'any', weight: 7, group: [1, 2] }] },
   { key: 'umbral_moth', name: 'Salaha', hp: 45, dmg: 20, def: 3, speed: 3.6, xp: 30, coins: [4, 10], hw: 0.3, h: 0.5, ai: 'flyer', hostile: true, aggro: 20, range: 9, proj: 'mothdust', rate: 2.6, voice: 2.2,
     parts: flyer(0x3a2a5a, 0.34, 0.6, 0x9a5af0, 0xf0e0ff, 1), drops: [['moth_dust', 0.7, 1, 2]], spawn: [{ dim: 1, where: 'cave', time: 'any', weight: 8, group: [1, 3] }] },
@@ -250,7 +251,7 @@ const M: MobDef[] = [
     parts: [...flyer(0x4a5ab0, 0.5, 1.1, 0x9ab6ff, 0xffffff, 1), { s: [0.08, 0.08, 0.9], p: [0, 0.3, -0.5], o: [0, 0, -0.45], c: 0x9ab6ff, a: 'tail' }],
     drops: [['rift_scale', 0.8, 1, 2]], spawn: [{ dim: 2, where: 'air', time: 'any', weight: 9, group: [1, 2] }] },
   { key: 'shardling', name: 'Sakal', hp: 200, dmg: 46, def: 22, speed: 2.4, xp: 110, coins: [14, 30], hw: 0.45, h: 1.7, ai: 'melee', hostile: true, aggro: 20, knockRes: 0.6, voice: 1.9,
-    parts: biped(0xd8d0f6, { h: 1.7, w: 0.8, skin: 0xf4f0ff, legs: 0xa8a0d6, glow: 1, eye: 0xf6a0f0 }).map((p) => ({ ...p, e: p.e || 0.25 })),
+    parts: biped(0xd8d0f6, { h: 1.7, w: 0.8, skin: 0xf4f0ff, legs: 0xa8a0d6, face: false }).map((p) => ({ ...p, e: p.e || 0.25 })),
     drops: [['shard', 0.8, 1, 2], ['prismite_ore', 0.12, 1, 1]], spawn: [{ dim: 2, where: 'surface', time: 'any', weight: 8, group: [1, 2] }] },
   { key: 'aether_wisp', name: 'Kajjot', hp: 90, dmg: 38, def: 6, speed: 3.4, xp: 70, coins: [10, 22], hw: 0.3, h: 0.6, ai: 'flyer', hostile: true, aggro: 24, range: 12, proj: 'aetherbolt', rate: 2, glow: true, voice: 2.4,
     parts: wisp(0x6fc0f0, 0.36, 0xf4f8ff), drops: [['rift_scale', 0.3, 1, 1], ['mana_crystal', 0.6, 1, 3]], spawn: [{ dim: 2, where: 'air', time: 'any', weight: 8, group: [1, 3] }] },
@@ -263,14 +264,14 @@ const M: MobDef[] = [
   { key: 'siege_brute', name: 'Bedaga', hp: 120, dmg: 24, def: 8, speed: 1.9, xp: 45, coins: [10, 22], hw: 0.4, h: 1.95, ai: 'melee', hostile: true, aggro: 40, knockRes: 0.8, voice: 0.3,
     parts: biped(0x4a4a52, { h: 1.95, w: 0.7, skin: 0x7a7a82, legs: 0x2a2a32, eye: SAND_EYE, long: true, club: 0x6a4a2a, pads: 0x8a2a22 }), drops: [['ash_token', 1, 2, 4], ['iron_bar', 0.6, 1, 3]] },
   { key: 'moonspawn', name: 'Chandasāvak', hp: 150, dmg: 44, def: 14, speed: 3.6, xp: 90, coins: [12, 26], hw: 0.3, h: 1.9, ai: 'melee', hostile: true, aggro: 40, voice: 0.6,
-    parts: biped(0x1e1830, { h: 1.9, w: 0.55, skin: 0x3a2a5a, glow: 1, eye: 0xfff0d0, long: true, cape: 0x120e1e }), drops: [['moon_sliver', 0.5, 1, 1], ['shade_essence', 0.6, 1, 2]],
+    parts: biped(0x1e1830, { h: 1.9, w: 0.55, skin: 0x3a2a5a, long: true, cape: 0x120e1e, face: false }), drops: [['moon_sliver', 0.5, 1, 1], ['shade_essence', 0.6, 1, 2]],
     spawn: [{ dim: 0, where: 'surface', time: 'night', weight: 14, group: [1, 3], event: 'moon' }] },
   { key: 'lunar_howler', name: 'Ulūk', hp: 110, dmg: 40, def: 8, speed: 4.4, xp: 80, coins: [10, 24], hw: 0.35, h: 0.6, ai: 'flyer', hostile: true, aggro: 40, voice: 1.4,
     parts: flyer(0x2a2040, 0.4, 0.8, 0xfff0d0, 0xfff0d0, 1), drops: [['moon_sliver', 0.45, 1, 1]], spawn: [{ dim: 0, where: 'air', time: 'night', weight: 9, group: [1, 2], event: 'moon' }] },
 
   // boss adds
   { key: 'sproutling', name: 'Paroha', hp: 18, dmg: 9, def: 0, speed: 2.8, xp: 2, coins: [0, 0], hw: 0.25, h: 0.6, ai: 'melee', hostile: true, aggro: 40, voice: 1.8,
-    parts: biped(0x6ae05a, { h: 0.6, w: 0.36, legs: 0x6a4a2a, glow: 1, eye: 0xffe06a }), drops: [] },
+    parts: biped(0x6ae05a, { h: 0.6, w: 0.36, legs: 0x6a4a2a, face: false }), drops: [] },
   { key: 'dune_mite', name: 'Kīta', hp: 30, dmg: 14, def: 2, speed: 3.6, xp: 3, coins: [0, 0], hw: 0.3, h: 0.4, ai: 'melee', hostile: true, aggro: 40, voice: 2,
     parts: quad(0xcfae62, { w: 0.5, h: 0.25, l: 0.7, leg: 0.15, head: 0.25, glow: 1, eye: 0xff6a3a, legs: 6, plates: 0x8a6a34 }), drops: [] },
 ];
@@ -311,7 +312,7 @@ function sym(ps: Part[], ap = 0): Part[] {
   return [...ps, ...ps.map(flip)];
 }
 
-// Mossback Colossus: a hunched hill of masonry on short legs, long arms ending in boulder fists, a moss mantle with a tree
+// Mossback Colossus: a hunched hill of masonry on short legs, long arms each ending in its own stone, a moss mantle with a tree
 // growing from one shoulder, and a green heart caged by roots in its chest. Roots burst from its back in the second phase.
 const ST1 = 0x85837a, ST2 = 0x6c6b62, ST3 = 0x53524a, MOSS = 0x47852f, MOSS2 = 0x346326, MOSS3 = 0x64a83e, WOOD = 0x6a4a2a, WOOD2 = 0x4e3620;
 const colossus: Part[] = [
@@ -337,20 +338,16 @@ const colossus: Part[] = [
   // shoulders: the right one is the bigger, and carries the tree
   B(1.7, 1.5, 1.8, 0, 0, 0, ST2, { o: [-2.4, 2.5, 0], t: 3, par: 'torso' }), B(1.95, 1.75, 2.05, 0, 0, 0, ST2, { o: [2.5, 2.6, 0], t: 3, par: 'torso' }),
   B(1.5, 0.3, 1.6, 0, 0, 0, MOSS, { o: [-2.4, 3.35, 0], t: 2, par: 'torso' }), B(1.7, 0.3, 1.8, 0, 0, 0, MOSS3, { o: [2.5, 3.6, 0], t: 2, par: 'torso' }),
-  // arms: upper arm, then forearm and fist riding the elbow
+  // arms: upper arm, then the forearm riding the elbow
   ...sym([
     B(1.0, 1.5, 1.0, -2.45, 2.3, 0, ST2, { o: [0, -0.8, 0], a: 'armA', par: 'torso', n: 'arm' }),
     B(1.35, 1.5, 1.35, 0, -1.55, 0, ST1, { o: [0, -0.7, 0], t: 3, a: 'foreA', par: 'arm', n: 'fore' }),
     B(1.45, 0.24, 1.45, 0, 0, 0, WOOD, { o: [0, -0.15, 0], t: 7, par: 'fore' }),
-    B(1.65, 1.3, 1.65, 0, 0, 0, ST3, { o: [0, -1.95, 0], t: 6, par: 'fore' }),
     B(1.2, 0.2, 1.3, 0, 0, 0, MOSS, { o: [0, -1.22, 0.1], t: 2, par: 'fore' }),
   ]),
-  // head, sunk between the shoulders, with a hanging jaw
+  // head: a plain block sunk between the shoulders, moss on its top
   B(1.3, 1.1, 1.3, 0, 2.85, 0.8, ST1, { a: 'head', par: 'torso', n: 'head' }),
-  B(1.5, 0.3, 0.6, 0, 0, 0, ST3, { o: [0, 0.3, 0.45], par: 'head' }), B(1.4, 0.26, 1.3, 0, 0, 0, MOSS3, { o: [0, 0.66, -0.05], t: 2, par: 'head' }),
-  B(0.32, 0.18, 0.08, 0, 0, 0, 0xc4ff8a, { o: [-0.33, 0.07, 0.66], e: 1, par: 'head' }), B(0.32, 0.18, 0.08, 0, 0, 0, 0xc4ff8a, { o: [0.33, 0.07, 0.66], e: 1, par: 'head' }),
-  B(1.1, 0.36, 1.1, 0, -0.45, 0.05, ST3, { o: [0, -0.12, 0.2], a: 'jawB', k: 0.6, par: 'head', n: 'jaw' }),
-  B(0.2, 0.3, 0.2, 0, 0, 0, 0xd8d2bc, { o: [-0.36, 0.16, 0.62], par: 'jaw' }), B(0.2, 0.3, 0.2, 0, 0, 0, 0xd8d2bc, { o: [0.36, 0.16, 0.62], par: 'jaw' }),
+  B(1.4, 0.26, 1.3, 0, 0, 0, MOSS3, { o: [0, 0.66, -0.05], t: 2, par: 'head' }),
   // back: a tree on the right shoulder, a broken stump and a leaning menhir
   B(0.42, 1.7, 0.42, 1.4, 3.3, -0.7, WOOD, { o: [0, 0.8, 0], r: [0, 0, -0.12], t: 7, a: 'sway', k: 0.25, par: 'torso', n: 'tree' }),
   B(1.9, 0.8, 1.9, 0, 0, 0, MOSS2, { o: [0.2, 1.85, 0], t: 2, par: 'tree' }), B(1.4, 0.7, 1.5, 0, 0, 0, MOSS, { o: [0.05, 2.5, 0.1], r: [0, 0.5, 0], t: 2, par: 'tree' }),
@@ -396,8 +393,8 @@ const mawSeg: Part[] = [
   B(1.15, 0.14, 0.95, 0, -0.9, 0, EMBER, { e: 0.6 }),
   ...sym([B(0.6, 0.14, 0.7, -0.95, -0.25, 0, SHELL, { o: [-0.3, 0, 0], r: [0, 0, 0.35], a: 'sway', k: 1.4 })]),
 ];
-// The Pale Warden: a hooded keeper whose robe is a bell. The tiers swing from one hinge with a glowing clapper under them, the
-// hands float free of the sleeves, a square seal wheels behind the head (and breaks in the last phase) and lanterns circle it.
+// The Pale Warden: a hooded figure whose robe is a bell. The tiers swing from one hinge with a glowing clapper under them, the
+// sleeves end in lit cuffs, a square seal wheels behind the head (and breaks in the last phase) and lanterns circle it.
 const ROBE1 = 0xaab4c8, ROBE2 = 0x7e8aa6, ROBE3 = 0x5a6584, ROBE4 = 0x333a50, PALE = 0xe9e2cf, WGLOW = 0x6ab8f6, GOLD = 0xd8b44a;
 const warden: Part[] = [
   B(1.45, 1.0, 1.0, 0, 3.8, 0, ROBE1, { t: 7 }),
@@ -418,14 +415,11 @@ const warden: Part[] = [
   B(0.9, 1.15, 0.8, 0, 5.0, 0.15, PALE, { a: 'head', n: 'head' }),
   B(1.2, 1.35, 0.95, 0, 0, 0, ROBE4, { o: [0, 0.14, -0.32], t: 7, par: 'head' }), B(0.66, 0.66, 0.66, 0, 0, 0, ROBE4, { o: [0, 0.95, -0.55], r: [-0.4, 0, 0], par: 'head' }),
   B(1.0, 0.16, 0.5, 0, 0, 0, ROBE3, { o: [0, 0.66, 0.02], par: 'head' }),
-  B(0.15, 0.4, 0.06, 0, 0, 0, WGLOW, { o: [-0.22, 0.12, 0.41], e: 1, par: 'head' }), B(0.15, 0.4, 0.06, 0, 0, 0, WGLOW, { o: [0.22, 0.12, 0.41], e: 1, par: 'head' }),
-  B(0.44, 0.06, 0.06, 0, 0, 0, ROBE4, { o: [0, -0.32, 0.41], par: 'head' }), B(0.5, 0.3, 0.5, 0, 0, 0, PALE, { o: [0, -0.68, 0.08], par: 'head' }),
-  // arms: sleeve, then a flared cuff and a free-floating hand riding the elbow
+  // arms: sleeve, then a flared cuff riding the elbow
   ...sym([
     B(0.56, 1.3, 0.62, -1.42, 4.3, 0, ROBE1, { o: [0, -0.65, 0], t: 7, a: 'armA', n: 'arm' }),
     B(0.78, 0.9, 0.84, 0, -1.3, 0, ROBE2, { o: [0, -0.4, 0], t: 7, a: 'foreA', par: 'arm', n: 'fore' }),
     B(0.84, 0.12, 0.9, 0, 0, 0, WGLOW, { o: [0, -0.8, 0], e: 0.6, par: 'fore' }),
-    B(0.36, 0.48, 0.36, 0, -1.1, 0, PALE, { e: 0.25, a: 'drift', k: 0.35, par: 'fore', n: 'hand' }), B(0.12, 0.26, 0.12, 0, 0, 0, PALE, { o: [0.22, -0.02, 0.06], e: 0.25, par: 'hand' }),
   ], 1.3),
   // the seal: an outer square that turns and an inner one that turns against it; two bars are gone in the last phase
   B(3.9, 0.18, 0.16, 0, 4.5, -0.95, WGLOW, { o: [0, 1.86, 0], e: 0.9, a: 'seal', n: 'seal' }),
@@ -435,8 +429,7 @@ const warden: Part[] = [
   B(0.4, 0.4, 0.2, 0, 0, 0, GOLD, { o: [1.86, 1.86, 0], par: 'seal' }), B(0.4, 0.4, 0.2, 0, 0, 0, GOLD, { o: [-1.86, -1.86, 0], par: 'seal' }),
   B(2.5, 0.12, 0.12, 0, 4.5, -0.85, 0xd0e6ff, { o: [0, 1.2, 0], e: 0.8, a: 'seal', k: -1.6, n: 'seal2' }), B(2.5, 0.12, 0.12, 0, 0, 0, 0xd0e6ff, { o: [0, -1.2, 0], e: 0.8, par: 'seal2' }),
   B(0.12, 2.5, 0.12, 0, 0, 0, 0xd0e6ff, { o: [-1.2, 0, 0], e: 0.8, par: 'seal2' }), B(0.12, 2.5, 0.12, 0, 0, 0, 0xd0e6ff, { o: [1.2, 0, 0], e: 0.8, par: 'seal2' }),
-  // last phase: cracks of light across the mask, the mantle and the bell
-  B(0.08, 0.75, 0.07, 0, 0, 0, WGLOW, { o: [0.1, 0.12, 0.41], r: [0, 0, 0.3], e: 1, ph: [2, 2], par: 'head' }),
+  // last phase: cracks of light across the mantle and the bell
   B(0.1, 0.9, 0.07, 0.35, 3.85, 0.5, WGLOW, { r: [0, 0, -0.4], e: 1, ph: [2, 2] }),
   B(0.1, 1.2, 0.08, 0, 0, 0, WGLOW, { o: [-0.5, -1.5, 1.08], r: [0, 0, 0.5], e: 1, ph: [2, 2], par: 'bell' }), B(0.1, 0.8, 0.08, 0, 0, 0, WGLOW, { o: [0.7, -1.9, 1.24], r: [0, 0, -0.6], e: 1, ph: [2, 2], par: 'bell' }),
   // three lanterns circling
@@ -446,7 +439,7 @@ const warden: Part[] = [
   ]),
 ];
 // Sporemother: a mushroom the size of a house. A stepped, spotted cap over glowing gills, a veil of tendrils round the rim, a
-// stalk with a cluster of eyes and a slit mouth, two tentacle arms that cast, brood sacs on her back and roots trailing under
+// bare stalk, two tentacle arms that cast, brood sacs on her back and roots trailing under
 // her until the last phase tears them off. The cap splits and glows from the second phase.
 const SP_TEAL = 0x3f8f86, SP_TEAL2 = 0x2c6a66, SP_PALE = 0xb9c4d4, SP_CAP1 = 0x6a3f9a, SP_CAP2 = 0x7d4eae, SP_CAP3 = 0x9060c2, SP_RIM = 0x4c2c74, SP_GLOW = 0x8af0d8, SP_SPOT = 0xe0b4ff;
 const ring = <T>(n: number, f: (cos: number, sin: number, i: number) => T): T[] => Array.from({ length: n }, (_, i) => f(Math.cos((i / n) * 6.2832), Math.sin((i / n) * 6.2832), i));
@@ -467,14 +460,10 @@ const sporemother: Part[] = [
   B(0.6, 0.34, 0.1, 0, 0, 0, SP_SPOT, { o: [0.4, 0.7, -2.81], e: 0.8, par: 'cap' }),
   // the veil: eight tendrils with glowing tips
   ...ring(8, (c, sn, i) => [B(0.2, 1.2, 0.2, c * 2.6, 0.2, sn * 2.6, 0x9a6ad0, { o: [0, -0.6, 0], a: 'sway', ap: i * 1.1, par: 'cap', n: 'veil' + i }), B(0.28, 0.28, 0.28, 0, 0, 0, SP_GLOW, { o: [0, -1.3, 0], e: 0.9, par: 'veil' + i })]).flat(),
-  // face: one great eye, four lesser ones and a slit mouth
-  B(0.8, 0.66, 0.1, 0, 2.55, 1.44, SP_GLOW, { e: 1 }), B(0.2, 0.5, 0.1, 0, 2.55, 1.5, 0x10202a),
-  ...sym([B(0.34, 0.3, 0.1, -0.8, 2.85, 1.44, SP_GLOW, { e: 1 }), B(0.26, 0.24, 0.1, -0.62, 2.05, 1.44, SP_GLOW, { e: 1 })]),
-  B(0.4, 0.8, 0.1, 0, 1.75, 1.44, 0x1a1024), B(0.16, 0.5, 0.1, 0, 1.75, 1.48, 0xd86af6, { e: 0.8, a: 'pulse' }),
   // tentacle arms ending in spore bulbs
   ...sym([
     B(0.5, 1.3, 0.5, -1.55, 2.95, 0.2, SP_TEAL2, { o: [0, -0.65, 0], a: 'armA', n: 'arm' }),
-    B(0.4, 1.2, 0.4, 0, -1.3, 0, SP_TEAL, { o: [0, -0.6, 0], a: 'foreA', par: 'arm', n: 'fore' }), B(0.62, 0.62, 0.62, 0, 0, 0, SP_GLOW, { o: [0, -1.4, 0], e: 0.8, par: 'fore' }),
+    B(0.4, 1.2, 0.4, 0, -1.3, 0, SP_TEAL, { o: [0, -0.6, 0], a: 'foreA', par: 'arm', n: 'fore' }), B(0.62, 0.62, 0.62, 0, 0, 0, SP_GLOW, { o: [0, -1.2, 0], e: 0.8, par: 'fore' }),
   ], 2),
   // brood sacs
   B(1.0, 1.0, 1.0, -1.3, 1.9, -1.1, SP_GLOW, { e: 0.5, a: 'pulse' }), B(0.8, 0.8, 0.8, 1.35, 1.6, -0.9, SP_GLOW, { e: 0.5, a: 'pulse', ap: 1.3 }), B(0.7, 0.7, 0.7, 0.1, 1.5, -1.5, SP_GLOW, { e: 0.5, a: 'pulse', ap: 2.5 }),
@@ -594,8 +583,8 @@ const hart: Part[] = [
   B(0.3, 0.8, 0.3, 0, 3.2, -0.9, HT_V, { o: [0, 0.35, 0], e: 1, a: 'sway', ap: 3, ph: [2, 2] }),
 ];
 
-// Cairn Sovereign: a cairn taller than a tree. Six loose stones turn and breathe over a column of kept light, the fourth
-// carries a lidded eye that opens in the second phase, two jointed stone arms hang free beside it and a crown of lit menhirs
+// Cairn Sovereign: a cairn taller than a tree. Six loose stones turn and breathe over a column of kept light, two
+// jointed stone arms hang free beside them and a crown of lit menhirs
 // circles the capstone. In the last phase the stones lift apart on sheets of white light.
 const CS1 = 0x4a5162, CS2 = 0x5d6578, CS3 = 0x6e768a, CS4 = 0x838b9f, CS5 = 0x9aa1b3, CS_D = 0x2e3340, KEPT = 0xffd27a, RUNE = 0xffb84a;
 const sovereign: Part[] = [
@@ -609,21 +598,15 @@ const sovereign: Part[] = [
   B(0.9, 5.0, 0.9, 0, 3.3, 0, KEPT, { e: 1 }), B(1.7, 0.3, 1.7, 0, 0.32, 0, KEPT, { e: 1 }),
   B(0.6, 0.6, 0.6, 0, 0, 0, KEPT, { o: [0, 0.8, 0], r: [0.62, 0.79, 0], e: 1, par: 's6' }), B(0.24, 1.1, 0.24, 0, 0, 0, 0xffffff, { o: [0, 0.95, 0], e: 1, par: 's6' }),
   B(0.5, 0.5, 0.5, -0.9, -0.1, 0.4, CS2, { r: [0.4, 0.3, 0], a: 'drift' }), B(0.4, 0.4, 0.4, 0.8, -0.3, -0.3, CS3, { r: [0.2, 0.6, 0.3], a: 'drift', ap: 2 }), B(0.3, 0.3, 0.3, 0.1, -0.6, 0.2, CS1, { r: [0.5, 0.1, 0.4], a: 'drift', ap: 4 }),
-  // the eye: a lit slit under a heavy brow, wide open from the second phase
-  B(1.7, 0.28, 0.45, 0, 0, 0, CS1, { o: [0, 0.52, 0.82], par: 's4' }), B(1.4, 0.18, 0.32, 0, 0, 0, CS1, { o: [0, -0.46, 0.86], par: 's4' }),
-  B(1.15, 0.1, 0.08, 0, 0, 0, KEPT, { o: [0, 0.04, 0.96], e: 0.8, ph: [0, 0], par: 's4' }),
-  B(1.15, 0.72, 0.1, 0, 0, 0, 0xfff4d6, { o: [0, 0.04, 0.96], e: 1, ph: [1, 2], par: 's4' }), B(0.5, 0.62, 0.1, 0, 0, 0, RUNE, { o: [0, 0.04, 1.0], e: 0.6, ph: [1, 2], par: 's4' }),
-  B(0.18, 0.56, 0.1, 0, 0, 0, 0x1a1410, { o: [0, 0.04, 1.04], ph: [1, 2], par: 's4' }),
   // runes cut into the lower stones
   B(0.14, 0.5, 0.06, 0, 0, 0, RUNE, { o: [-0.5, 0, 1.1], e: 0.8, par: 's3' }), B(0.4, 0.12, 0.06, 0, 0, 0, RUNE, { o: [-0.5, 0.1, 1.1], e: 0.8, par: 's3' }), B(0.14, 0.4, 0.06, 0, 0, 0, RUNE, { o: [0.5, 0, 1.1], e: 0.8, par: 's3' }),
   B(0.5, 0.12, 0.06, 0, 0, 0, RUNE, { o: [0.3, 0.15, 1.4], e: 0.8, par: 's2' }), B(0.12, 0.44, 0.06, 0, 0, 0, RUNE, { o: [0.3, 0, 1.4], e: 0.8, par: 's2' }), B(0.3, 0.12, 0.06, 0, 0, 0, RUNE, { o: [-0.6, -0.1, 1.4], e: 0.8, par: 's2' }),
   B(0.12, 0.5, 0.06, 0, 0, 0, RUNE, { o: [0, 0, 1.5], e: 0.8, par: 's1' }), B(0.5, 0.12, 0.06, 0, 0, 0, RUNE, { o: [0.75, 0.1, 1.5], e: 0.8, par: 's1' }), B(0.5, 0.12, 0.06, 0, 0, 0, RUNE, { o: [-0.75, -0.1, 1.5], e: 0.8, par: 's1' }),
-  // arms: shoulder stone and upper arm, then forearm and fist riding the elbow, with light in every joint
+  // arms: shoulder stone and upper arm, then the forearm riding the elbow and ending at its lit joint
   ...sym([
     B(1.15, 1.0, 1.15, -2.8, 4.7, 0, CS3, { o: [0, -0.1, 0], r: [0, 0.3, 0], t: 3, a: 'armA', n: 'arm' }),
     B(0.8, 1.0, 0.8, 0, 0, 0, CS2, { o: [0, -1.1, 0], par: 'arm' }), B(0.5, 0.2, 0.5, 0, 0, 0, KEPT, { o: [0, -1.72, 0], e: 1, par: 'arm' }),
-    B(0.95, 1.0, 0.95, 0, -1.85, 0, CS3, { o: [0, -0.5, 0], t: 3, a: 'foreA', par: 'arm', n: 'fore' }), B(0.5, 0.2, 0.5, 0, 0, 0, KEPT, { o: [0, -1.1, 0], e: 1, par: 'fore' }),
-    B(1.35, 1.1, 1.35, 0, 0, 0, CS1, { o: [0, -1.75, 0], t: 6, par: 'fore' }), B(0.5, 0.14, 0.06, 0, 0, 0, RUNE, { o: [0, -1.75, 0.69], e: 0.8, par: 'fore' }),
+    B(0.95, 1.0, 0.95, 0, -1.85, 0, CS3, { o: [0, -0.5, 0], t: 3, a: 'foreA', par: 'arm', n: 'fore' }), B(0.5, 0.2, 0.5, 0, 0, 0, KEPT, { o: [0, -1.0, 0], e: 1, par: 'fore' }),
   ], 1.6),
   // crown of menhirs
   ...[0, 1, 2, 3, 4, 5].map((i) => B(0.36, 1.0 + (i % 2) * 0.4, 0.36, 0, 6.3, 0, KEPT, { o: [2.1, (i % 2) * 0.2, 0], e: 1, a: 'halo', ap: i * 1.0472 })),

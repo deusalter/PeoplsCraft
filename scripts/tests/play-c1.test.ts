@@ -7,6 +7,7 @@ import { DAY_LENGTH, SEA } from '../../src/core/constants';
 import { BIOME } from '../../src/data/biomes';
 import { B } from '../../src/data/blocks';
 import { mob } from '../../src/data/mobs';
+import { facelessFaults, validateData } from '../../src/dev/validate';
 import { type ChunkSource, InlineSource } from '../../src/sim/chunksource';
 import { DARK_MOON_DAY, STEP, moonPhase } from '../../src/sim/clock';
 import type { Fx, Scope, Sink } from '../../src/sim/fx';
@@ -217,4 +218,21 @@ test('row 6: the sand-country fighters are drawn as people: nothing on them glow
   const b = mob('siege_brute');
   assert.equal(b.h, 1.95); assert.equal(b.hw, 0.4);
   assert.ok(Math.abs(Math.max(...b.parts.map((q) => q.p[1] + (q.o?.[1] ?? 0) + q.s[1] / 2)) - 1.95) < 0.2, 'its boxes stand 1.95 high');
+});
+
+// ---- row 7 ----
+
+test('row 7: no upright feeder has a face or hands, and the data check says so', () => {
+  assert.deepEqual(facelessFaults(), []);
+  assert.ok(!validateData().some((l) => l.startsWith('faceless')));
+  // the check finds what was taken off: a fist on Vanahar's forearm, and eyes on a small kind's head
+  const c = mob('b_colossus'), fore = c.parts.findIndex((q) => q.n === 'fore');
+  c.parts.splice(fore + 1, 0, { s: [1.65, 1.3, 1.65], p: [0, 0, 0], o: [0, -1.95, 0], c: 0x53524a, par: 'fore' });
+  const g = mob('gloomshade'), head = g.parts.find((q) => q.a === 'head' && !q.o)!;
+  g.parts.push({ s: [0.09, 0.09, 0.04], p: head.p, o: [0.1, 0.04, head.s[0] / 2], c: 0xc8a0ff, e: 1, a: 'head' });
+  try {
+    const f = facelessFaults();
+    assert.ok(f.some((l) => l.includes('b_colossus') && l.includes('forearm')), f.join('; '));
+    assert.ok(f.some((l) => l.includes('gloomshade') && l.includes('front of the head')), f.join('; '));
+  } finally { c.parts.splice(fore + 1, 1); g.parts.pop(); }
 });
