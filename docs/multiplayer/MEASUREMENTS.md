@@ -636,12 +636,65 @@ stayed), at a load of 3.62.
 
 A second soak with D59 (a) and (b) started at 00:26 and ran into the machine's clamshell sleep at 00:31; it is discarded.
 
+### The soak on `ac3ebd1` and after, and what stops its step max on this machine (D60)
+
+Every run is `npm run scenario -- soak --minutes 30 --bots 8 --csv <file>`, taken under the smoke lock, with
+`pmset -g log` read afterwards (no sleep inside any of them). Load is the 1-minute load average, read every 15 s.
+
+| Run | Tree | Time, power, load | p99 | max | Backlog | RSS | `tp` | `rej` | Hashes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Independent check | `ac3ebd1` | 13:26 to 13:57, AC, lid shut (DarkWake), 0.98 to 2.92 | PASS | 71.15 ms FAIL | 0 PASS | PASS | 0 | 0 | PASS |
+| Reproduction | `ac3ebd1` | 14:46 to 15:17, AC, lid open, 1.83 to 3.89 | 2.57 ms | 22.34 ms PASS | 1 skip, 35 ms FAIL | 237.5 MB peak, falling, PASS | 0 | 0 | 534 of 534 |
+| With the control | `ac3ebd1` + D60 (c) | 16:16 to 16:46, battery, 2.32 to 24.36 (discarded for load) | 3.56 ms | 313.74 ms | 37 skips | rising 38 % over 20 min | 0 | 0 | 507 of 507 |
+| With the control | `ac3ebd1` + D60 (c) | 16:49 to 17:20, battery, 1.56 to 6.28 | 5.01 ms | 152.65 ms FAIL | 13 skips, 1,064 ms FAIL | 230.2 MB peak, PASS | 0 | Eir 1 FAIL | 543 of 543 |
+| With the control and (b) | this commit's `soak.ts` | 17:21 to 17:51, battery, 2.06 to 7.33 | 5.25 ms | 322.31 ms FAIL | 29 skips, 2,698 ms FAIL | 215.8 MB peak, rising 28.6 % over 10 min FAIL | 0 | 0 PASS | 556 of 556 |
+
+What the long steps are. A scratch build of `ac3ebd1` timed every creature's tick and logged every step over 8 ms with
+its phases and the process's page faults and context switches (10 and 6 minutes, 8 bots). Its worst step, 93.35 ms, was
+slow in every phase at once (inbox 9.38, chunks 10.75, players 5.05, creatures 42.70 ms), and inside it the tick of one
+wandering sheep took 22.53 ms; in the other run one hopper's tick took 22.36 ms with no minor or major page fault and one
+involuntary context switch in that span. Those ticks are a few microseconds of arithmetic. Collections stayed under 5 ms
+in those rows and major faults were 0. The time is not in the host's code: the process was not running.
+
+The control (D60 (c)) is a second process, started by the soak, that runs a fixed job of about 2 ms 60 times a second; it
+allocates nothing and touches no memory to speak of. Alone, with no soak running (15:58 to 16:07, battery, load 2.69 to
+3.67), 31,730 runs had p50 1.93 ms, p99 3.62 ms and max 171.63 ms, 14 of them over 25 ms. Beside the three soaks above it
+ran up to 267.25, 267.47 and 203.20 ms and went over 25 ms 101, 30 and 93 times; of the 10 s rows in which the host's step
+max went over 25 ms (34, 23 and 56), the control went over 25 ms in the same row in 29, 13 and 32. The machine is a
+16 GB M2 with 5.2 to 6.8 GB of swap in use and the compressor holding more pages than the machine has; the host's RSS
+falls from about 230 MB to under 90 MB while its heap stays at 23 to 38 MB, which is the system paging it out, and the
+RSS line's "rising" in two runs is those pages coming back.
+
+So the step max of 25 ms and the backlog line cannot be measured on this machine: a process that does nothing but a
+2 ms sum is held off the CPU for 25 to 270 ms tens of times in 30 minutes, at a load average under 4. The independent
+check's reading (a 1-minute load under 4, so a real failure) does not hold: the load average does not show these stalls.
+No change to the host was made for them. The soak row stays unproven (item 1 below) until it runs on a machine that
+gives a process its CPU; its csv now carries `probe_max_ms` and `probe_over25` for every row, so a run can show which of
+its long steps the machine made.
+
+The `rej` of Eir at about 1,225 s (with cells, one `sim.refused.edit`, in rows whose step max was 3.86 ms) was the
+soak's own doing: `mineAndFill` waited 1.5 s for a body to leave the hole and then placed the block whether it had left or
+not, and the host refuses a block placed into a body (D60 (b)). With the fill waiting until the cell is clear (the last
+run), `rej` was 0 on every bot; 17 fills of 30 minutes gave up after 15 s and left their hole.
+
+### Rejoin (D60 (a))
+
+`npm run scenario -- rejoin --runs 6` on the tree of this commit, 16:09 to 16:14, 1-minute load 2.97 to 15.27, no sleep:
+6 of 6 passed. The boss held at 301 hp of 672 while Bram was away (the shooters hold fire under half), "the boss counts
+him again at once (maxHp 924)" and every bot's own heartroot passed in each. The other sixteen scenarios passed twice
+each on `ac3ebd1` in the independent check (boss, stall, lateloot, projjoin, sameblock, chest2, chestbreak, embed,
+travel2, gatecut, bed, sleep, latejoin, restart, basic, abuse; load 1.3 to 3.9, one spike to 5.68 during boss); rejoin's
+change touches only its own file.
+
+`npm run check` and `npm test` (22 files) passed on the tree of this commit, 17:53 to 17:55, with no sleep.
+
 ### Not proven
 
-Each line below is a row or check of Stage 6 that has no passing measurement on the current tree. None is claimed.
+Each line below is a row or check of Stage 6 that has no passing measurement on the current tree. None is claimed. The
+scenarios twice each and `npm test`, items 9 and 10 of the previous version, are measured above.
 
-1. The soak row: 8 bots, 30 minutes, every criterion. The one 30-minute run failed (above); the fix of its `rej` and the
-   counters that should explain its spikes (D59) have not had a 30-minute run.
+1. The soak row: 8 bots, 30 minutes, every criterion. Five 30-minute runs since D59 (above, D60) failed the step max or
+   the backlog line, or both, on stalls the control shows are the machine's; the other lines passed in the last run.
 2. Risk R9: the soak variant with one bot placing 200,000 blocks (scenario `bigbuild`; a trial of 3,000 blocks only).
 3. The lag row: scenario `boss` through `lagproxy` at 150 ms +- 40 ms with stalls, its corrections, `rej`, `sim.refused` and
    hashes.
@@ -653,10 +706,4 @@ Each line below is a row or check of Stage 6 that has no passing measurement on 
 6. Smoke `legacy` and the three forms of smoke `golden` (`''`, `?clone`, `?worker`) on the final build.
 7. 60 fps: the performance sum against the stage 0 control (`4ff2b0d`) at view 12, solo and with 7 bots nearby.
 8. `dist/server/main.js` copied alone to an empty folder, started, and taking a bot.
-9. The fifteen stage 5 scenarios and `basic` and `abuse`, twice each, on the Stage 6 tree (only `abuse` and `basic` have
-   runs, six each, at `aa61aff` and `b99f9d9`).
-10. `npm test` green on this tree: `server.test`'s tests that wait on the wall clock time out whenever a run crosses one
-    of the machine's sleeps (6, the keepalive, at 1,078 s against 60; 10, the pause menu, at 956 s against 180; in an
-    earlier run 11, hello after a restart, and then 12 on the socket 11 left), and every run since the lid was shut has
-    crossed one. Every other test passed, and `npm run check` passed.
 

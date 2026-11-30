@@ -4363,6 +4363,22 @@ soak started on this tree ran into the machine's clamshell sleep at 00:31 (load 
 discarded, as was every timed run since: with its lid shut the machine sleeps about 16 minutes in each 17, and a
 `caffeinate -s` assertion does not keep it awake. MEASUREMENTS.md, Stage 6, "Not proven", lists each open line.
 
+D60. Stage 6, the soak's step max on this machine, and two scenario races (6.6, 10.2, 11).
+(a) Scenario `rejoin` failed 1 run in 8 on `ac3ebd1`: Ada and Cyd shot the boss from about 800 hp to 121 to 181 in the
+18 s Bram was away, and once it died before his return was checked, so "the boss counts him again" and every bot's own
+heartroot failed. The two now hold fire while the boss, as Ada sees it, is under half its health, until Bram's return
+has been checked; the kill afterwards is as before. Six runs of six passed.
+(b) Scenario `soak`'s `mineAndFill` waited 1.5 s for a body to leave the hole and then filled it regardless; the host
+refuses a block placed into a body, which gave Eir one `rej` in one run. The fill now waits until the cell is clear, as
+`clear` judges a placement, and gives up after 15 s with the hole left.
+(c) The step max and backlog lines of the soak row (25 ms; no skips) failed in five 30-minute runs on stalls that are
+the machine's and not the host's: a step slow in every phase at once, single creature ticks of 22 ms with no page fault,
+and a separate process running a fixed 2 ms sum that is itself held off the CPU for up to 171 ms with no soak running and
+270 ms beside one, at load averages under 4 (MEASUREMENTS.md, Stage 6). Nothing in the host was changed for them. The
+soak starts that process as a control and its csv gains `probe_max_ms` and `probe_over25` per row, with a closing line
+giving the control's worst run and its count over 25 ms; the criteria and their thresholds are unchanged, and the soak
+row stays unproven until it runs on a machine that does not stall a process this way.
+
 ---
 
 ## 14. Review log

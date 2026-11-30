@@ -34,7 +34,9 @@ export default async function rejoin(ctx: Ctx): Promise<void> {
   await summon(ctx, a, ar);
   await a.until(() => seenBoss(a)?.boss?.maxHp === maxHpFor(3), 5000, 'maxHp 924').catch(() => {});
   ctx.check(seenBoss(a)?.boss?.maxHp === maxHpFor(3), `maxHp ${seenBoss(a)?.boss?.maxHp} with three near`);
-  const stop = shooting([a, c], BOW, () => true, 1250);
+  // two bows take it from about 800 to about 150 in the 18 s he is away, and it has died before his return was looked
+  // at; under half its health they hold fire, so it is alive when he comes back and dies only after he is far off
+  const stop = shooting([a, c], BOW, () => { const m = seenBoss(a)?.boss; return !m || m.hp > m.maxHp / 2; }, 1250);
   try {
     await a.wait(4000);
     ctx.check(hits.get(b)!.length === 0, 'Bram has not hit it: he is in the fight only as a participant');

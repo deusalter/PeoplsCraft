@@ -6,6 +6,7 @@
 // one line per criterion of the Stage 6 soak row says PASS or FAIL.
 //
 //   npm run scenario -- soak [--minutes 30] [--bots 8] [--csv out/soak.csv]
+import { spawn } from 'node:child_process';
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { BLOCKS, T_SOLID } from '../../src/data/blocks';
@@ -33,6 +34,13 @@ const rand = (a: number, b: number): number => a + Math.random() * (b - a);
 const mb = (b: number): number => Math.round(b / 1048576 * 10) / 10;
 const bytesOf = (c: Record<Stream, number>): Record<Stream, number> => Object.fromEntries(STREAMS.map((k) => [k, c[k]])) as Record<Stream, number>;
 const f3 = (v: number): string => (Math.round(v * 1000) / 1000).toString();
+/** A control beside the host (D60): a separate process that runs the same job of about 2 ms 60 times a second and says
+ *  each second how long the slowest run took and how many took over 25 ms. The job touches no memory, so a long run is
+ *  the machine not running the process, and the same stall in a host step is not the host's code. */
+const PROBE = `let x = 0, max = 0, over = 0;
+setInterval(() => { const a = performance.now(); for (let i = 0; i < 60000; i++) x = (x * 1664525 + 1013904223) >>> 0;
+  const d = performance.now() - a; if (d > max) max = d; if (d > 25) over++; }, 1000 / 60);
+setInterval(() => { process.stdout.write(max.toFixed(3) + ' ' + over + ' ' + (x & 1) + '\\n'); max = 0; over = 0; }, 1000);`;
 
 interface Field { px: number; pz: number; g: number }
 
@@ -75,10 +83,21 @@ export default async function soak(ctx: Ctx): Promise<void> {
   const t0 = performance.now(), end = t0 + minutes * 60000;
   let stopping = false;
   const loops = bots.map((q, i) => life(q, homes[i], fd, () => stopping || performance.now() >= end, fails, done));
+  const probe = spawn(process.execPath, ['-e', PROBE], { stdio: ['ignore', 'pipe', 'ignore'] });
+  process.once('exit', () => probe.kill());
+  let probeBuf = '', probeMax = 0, probeOver = 0, probeAllMax = 0, probeAllOver = 0;
+  probe.stdout!.on('data', (b: Buffer) => {
+    probeBuf += b.toString();
+    let i: number;
+    while ((i = probeBuf.indexOf('\n')) >= 0) {
+      const [m, o] = probeBuf.slice(0, i).split(' ').map(Number); probeBuf = probeBuf.slice(i + 1);
+      probeMax = Math.max(probeMax, m); probeOver += o; probeAllMax = Math.max(probeAllMax, m); probeAllOver += o;
+    }
+  });
 
   mkdirSync(dirname(csv), { recursive: true });
   const header = ['t_s', 'steps', 'step_p50', 'step_p99', 'step_max', ...PHASES.flatMap((k) => [`${k}_p50`, `${k}_p99`, `${k}_max`]),
-    'rss_mb', 'heap_mb', 'skips', 'skipped_ms', 'saves', 'save_ms', 'save_sync_max_ms', 'gc_n', 'gc_ms', 'gc_max_ms', 'faults', 'preempted', 'mobs', 'projectiles', 'drops', 'refused_atk', 'refused_fire', 'refused_edit', 'online',
+    'rss_mb', 'heap_mb', 'skips', 'skipped_ms', 'saves', 'save_ms', 'save_sync_max_ms', 'gc_n', 'gc_ms', 'gc_max_ms', 'faults', 'preempted', 'mobs', 'projectiles', 'drops', 'refused_atk', 'refused_fire', 'refused_edit', 'online', 'probe_max_ms', 'probe_over25',
     ...bots.flatMap((q) => [...STREAMS.map((s) => `${q.name}_${s}`), `${q.name}_tp`, `${q.name}_rej`])];
   writeFileSync(csv, header.join(',') + '\n');
   const first = await ctx.stats();
@@ -104,7 +123,8 @@ export default async function soak(ctx: Ctx): Promise<void> {
     for (const k of PHASES) { const p = st.phases[k]; row.push(f3(p.p50), f3(p.p99), f3(p.max)); }
     row.push(mb(st.rss), mb(st.heap), st.skips - skipsPrev, f3(st.skippedMs - skippedPrev), st.saves, f3(st.saveMs), f3(st.saveSyncMs),
       st.gcN - gcPrev.n, f3(st.gcMs - gcPrev.ms), f3(st.gcMaxMs), st.faults - gcPrev.faults, st.preempted - gcPrev.pre, st.mobs, st.projectiles, st.drops,
-      st.refused.atk, st.refused.fire, st.refused.edit, st.online);
+      st.refused.atk, st.refused.fire, st.refused.edit, st.online, f3(probeMax), probeOver);
+    probeMax = 0; probeOver = 0;
     skipsPrev = st.skips; skippedPrev = st.skippedMs; gcPrev = { n: st.gcN, ms: st.gcMs, faults: st.faults, pre: st.preempted };
     for (const b of bots) {
       const c = st.conns.find((x) => x.name === b.name), was = sent.get(b.name);
@@ -118,6 +138,7 @@ export default async function soak(ctx: Ctx): Promise<void> {
       `projectiles p99 ${st.phases.projectiles.p99.toFixed(2)} ms, rss ${mb(st.rss)} MB, ${st.mobs} creatures, ${st.projectiles} shots`);
   }
   stopping = true;
+  probe.kill();
   await Promise.all(loops);
   ctx.log(`actions done: ${JSON.stringify(done)}; given up: ${JSON.stringify(fails)}`);
 
@@ -172,6 +193,8 @@ export default async function soak(ctx: Ctx): Promise<void> {
   ctx.log(`${last.saves} saves, the last ${last.saveMs.toFixed(1)} ms, at most ${last.saveSyncMs.toFixed(1)} ms holding the thread`);
   ctx.log(`${rows} rows in ${csv}; step errors ${last.stepErrors}; refused ${JSON.stringify(last.refused)}; deaths ${bots.map((q) => q.counts.deaths - base.get(q)!.deaths).join(' ')}; ` +
     `reconnects ${bots.map((q) => q.counts.welcomes - base.get(q)!.welcomes).join(' ')}; chunks held per bot ${bots.map((q) => q.vox.chunks.size).join(' ')}`);
+  // not a criterion: what the machine did to a process that is not the host over the same time
+  ctx.log(`control: a 2 ms job in a separate process ran up to ${probeAllMax.toFixed(2)} ms, ${probeAllOver} times over 25 ms`);
   for (const [ok, what] of lines) { console.log(`${ok ? 'PASS' : 'FAIL'} ${what}`); ctx.check(ok, what); }
   ctx.check(rows >= Math.floor(minutes * 6), `${rows} samples taken, one every 10 s`);
 }
@@ -249,10 +272,16 @@ async function mineAndFill(q: Bot, fd: Field): Promise<void> {
   const deep = T_SOLID[below] === 1 && BLOCKS[below].hard >= 0 && BLOCKS[below].hard <= 2 && Math.random() < 0.5;
   if (deep) await q.mine(c[0], y - 1, c[2]);
   await q.wait(rand(300, 900));
-  // back-filled, the floor as it was for whoever walks here next
-  if (deep) { if (!clear(q, c[0], y - 1, c[2])) await q.wait(1500); await q.place(c[0], y - 1, c[2], DIRT); }
-  if (!clear(q, ...c)) await q.wait(1500);
+  // back-filled, the floor as it was for whoever walks here next, and only once nobody is in the
+  // hole: a placement into a body is refused with a `rej`
+  if (deep) { await whenClear(q, c[0], y - 1, c[2]); await q.place(c[0], y - 1, c[2], DIRT); }
+  await whenClear(q, ...c);
   await q.place(...c, DIRT);
+}
+/** Until nobody is in or beside the cell, as `clear` judges it before a placement; gives the action up after 15 s,
+ *  leaving the hole. */
+async function whenClear(q: Bot, x: number, y: number, z: number): Promise<void> {
+  await q.until(() => clear(q, x, y, z), 15000, 'a clear cell to fill');
 }
 
 async function build(q: Bot): Promise<void> {
