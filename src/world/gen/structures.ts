@@ -3,7 +3,7 @@
 // overlap it (and the guide can locate the nearest one) from the seed alone.
 import { SEA } from '../../core/constants';
 import { hash01, hashInt, mulberry32 } from '../../core/noise';
-import { B } from '../../data/blocks';
+import { B, T_SOLID } from '../../data/blocks';
 import { BIOME } from '../../data/biomes';
 import type { Climate } from './climate';
 import { COLUMN, CROSSING, FIRE_RING, FOLD, LAMP_ROW, LONE_TREE, PAN, PRINTS, QUARRY, SHAFT, STUMP, TREE_FLOOR } from './traces';
@@ -263,20 +263,38 @@ export const STRUCTS: StructType[] = [
       w.set(x, y + 3, z, B.altar8);
     } },
   // Gloomroot Hollows
-  { key: 'arena4', dim: 1, cell: 12, chance: 1, radius: 18, salt: 131, y: 70,
-    build(w, x, y, z, r) {
+  { key: 'arena4', dim: 1, cell: 12, chance: 1, radius: 18, salt: 131, y: 70, sight: { dist: 16, since: 2, point: stoneOn(2) },
+    build(w, x, y, z, r, _cl, seed, gen) {
       for (let dz = -17; dz <= 17; dz++) for (let dx = -17; dx <= 17; dx++) {
         const d = Math.sqrt(dx * dx + dz * dz);
         if (d > 17) continue;
         const bare = r() < 0.2;
         if (!w.inside(x + dx, y, z + dz)) continue;
-        const dome = Math.round(Math.sqrt(Math.max(0, 16 * 16 - d * d)) * 0.8);
+        const dome = domeOf(dx, dz);
         for (let k = 1; k <= 5; k++) w.set(x + dx, y - k, z + dz, B.gloomstone);
         w.set(x + dx, y, z + dz, d > 15.5 || bare ? B.gloomstone : B.mycel);
         for (let k = 1; k <= dome; k++) w.set(x + dx, y + k, z + dz, 0);
       }
-      ringOf(6, 12, (dx, dz, i) => pillar(w, x + dx, y, z + dz, 4, B.gloom_stem, i % 2 ? B.gloomcap_teal : B.gloomcap_violet));
-      ringOf(4, 6, (dx, dz) => w.set(x + dx, y + 1, z + dz, B.sporelamp), 0.4);
+      if (gen < 2) {
+        ringOf(6, 12, (dx, dz, i) => pillar(w, x + dx, y, z + dz, 4, B.gloom_stem, i % 2 ? B.gloomcap_teal : B.gloomcap_violet));
+        ringOf(4, 6, (dx, dz) => w.set(x + dx, y + 1, z + dz, B.sporelamp), 0.4);
+        dais(w, x, y, z, B.gloomstone, B.altar4);
+        return;
+      }
+      // from step 4 on the dome is the animal's growth: its inner face is fungus cap, in rock wherever the hollow had
+      // none behind it; each post carries a wide cap, the four lamps hang under the roof, and three more hang east
+      for (let dz = -18; dz <= 18; dz++) for (let dx = -18; dx <= 18; dx++) for (let k = 1; k <= 15; k++) {
+        if (domeAir(dx, k, dz)) continue;
+        const face = domeFace(dx, k, dz);
+        if (face) w.set(x + dx, y + k, z + dz, hash01(x + dx, y + k, z + dz, seed) < 0.2 ? B.gloomcap_teal : B.gloomcap_violet);
+        else if (dx * dx + dz * dz <= 324 && !T_SOLID[w.get(x + dx, y + k, z + dz)] && STEPS.some(([a, b, c]) => domeFace(dx + a, k + b, dz + c))) w.set(x + dx, y + k, z + dz, B.gloomstone);
+      }
+      ringOf(6, 12, (dx, dz, i) => {
+        pillar(w, x + dx, y, z + dz, 4, B.gloom_stem);
+        for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) w.set(x + dx + a, y + 5, z + dz + b, i % 2 ? B.gloomcap_teal : B.gloomcap_violet);
+      });
+      ringOf(4, 6, (dx, dz) => w.set(x + dx, y + domeOf(dx, dz) - 2, z + dz, B.sporelamp), 0.4);
+      for (const d of [7, 11, 15]) w.set(x + d, y + domeOf(d, 0), z, B.sporelamp);
       dais(w, x, y, z, B.gloomstone, B.altar4);
     } },
   { key: 'cache1', dim: 1, cell: 6, chance: 0.6, radius: 5, salt: 137, y: 'under', sight: { dist: 8 }, fits: vaultFits,
@@ -326,6 +344,13 @@ function vaultFits(x: number, z: number, _cl: Climate | null, seed: number, gen:
   const a4 = BY_KEY.get('arena4')!;
   return !regionsNear(a4, x, z, 25, (rx, rz) => near(structAt(a4, rx, rz, seed, null, gen), x, z, 26));
 }
+/** The height of the dome of `arena4` over the column (dx, dz) of its origin, and whether a cell of it is air or its inner
+ *  face: a cell outside the air beside one in it, or over one. */
+const DOME = Array.from({ length: 41 * 41 }, (_, i) => { const dx = (i % 41) - 20, dz = Math.floor(i / 41) - 20, d = Math.sqrt(dx * dx + dz * dz); return d > 17 ? 0 : Math.round(Math.sqrt(Math.max(0, 16 * 16 - d * d)) * 0.8); });
+const domeOf = (dx: number, dz: number): number => (Math.abs(dx) > 20 || Math.abs(dz) > 20 ? 0 : DOME[(dz + 20) * 41 + dx + 20]);
+const domeAir = (dx: number, k: number, dz: number): boolean => k >= 1 && k <= domeOf(dx, dz);
+const STEPS = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0], [0, 1, 0]];
+const domeFace = (dx: number, k: number, dz: number): boolean => k >= 1 && !domeAir(dx, k, dz) && STEPS.some(([a, b, c]) => domeAir(dx + a, k + b, dz + c));
 /** From step 4 on a killing floor gives way to every floor of a lower number in its realm that lies within the two radii
  *  plus 2, so that no floor is stamped over another. */
 function floorFits(this: StructType, x: number, z: number, cl: Climate | null, seed: number, gen: number): boolean {
