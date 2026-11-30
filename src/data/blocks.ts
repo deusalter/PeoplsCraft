@@ -204,7 +204,7 @@ const INIT: BlockInit[] = [
   { key: 'snow_prints', name: 'Prints', tex: ['snow_prints', 'snow', 'snow'], shape: 'box', box: [0, 0, 0, 16, 1, 16], solid: false, replaceable: true, hard: 0, sound: 'snow', drops: [], desc: 'A run of prints begins in clean snow, with nothing leading to it.' },
   rock('ash_glass', 'Ash Glass', 6, 3, { sound: 'glass', drops: [['ash_token', 1 / 6, 1, 1]], desc: 'Sand runs to glass, black and grey, under a fire that burned kills for a long time. A piece sometimes comes away whole.' }),
   { key: 'great_fire', name: 'Fire', tex: 'great_fire', mat: 'cutout', solid: false, opaque: false, atten: 1, light: [15, 11, 5], emissive: 255, hard: 1, sound: 'wood', damage: 2, drops: [['coal', 1, 1, 2]], desc: 'A sand-country place has one fire, on its glassed floor. It burns day and night and harms a body standing in it.' },
-  wood('charred_planks', 'Charred Planks', 'charred_planks'),
+  wood('charred_planks', 'Charred Planks', 'charred_planks', { desc: 'A hearth floor burned black. Householders say a march did it. The Deserter says the household did it on leaving.' }),
   rock('rough_block', 'Half-dressed Stone', 3, 2, { tex: ['wardstone', 'stone', 'stone'], desc: 'It was cut free in a quarry and dressed on its top face only.' }),
   { key: 'ward_core', name: 'Ward Core', tex: 'bedrock', hard: 3, sound: 'stone' },
   rock('cairn_base', 'Dressed Stone', 6, 2, { tex: 'wardstone' }),

@@ -67,7 +67,8 @@ function dais(w: ChunkWriter, x: number, y: number, z: number, block: number, al
   w.set(x, y + 2, z, altar);
 }
 
-function house(w: ChunkWriter, x: number, y: number, z: number, hw: number, hd: number, face: number, bed: boolean, wall: number, post: number, roof: number, loot: string): void {
+/** `burned`: the floor round the hearthstone's cell is burned black (plan A.3 `burned_hearths`). */
+function house(w: ChunkWriter, x: number, y: number, z: number, hw: number, hd: number, face: number, bed: boolean, wall: number, post: number, roof: number, loot: string, burned = false): void {
   // foundation + floor
   for (let dz = -hd; dz <= hd; dz++) for (let dx = -hw; dx <= hw; dx++) {
     for (let k = 1; k <= 5; k++) w.set(x + dx, y - k, z + dz, B.cobble);
@@ -92,6 +93,9 @@ function house(w: ChunkWriter, x: number, y: number, z: number, hw: number, hd: 
   w.set(cx, y + 1, cz, B.crate); w.ent(cx, y + 1, cz, 'crate', loot);
   w.set(x + (sx === 0 ? hw - 1 : -sx * (hw - 1)), y + 1, z + (sz === 0 ? 0 : -sz * (hd - 1)) + (sx === 0 ? 0 : hd - 1), B.lantern);
   w.set(x - sx, y + 1, z - sz, bed ? B.bedroll : B.workbench);
+  if (!burned) return;
+  const hx = x - sx * (hw - 1), hz = z - sz * (hd - 1);
+  for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if ((dx || dz) && w.get(hx + dx, y, hz + dz) === B.oak_planks) w.set(hx + dx, y, hz + dz, B.charred_planks);
 }
 
 // ---- structure table -----------------------------------------------------------------
@@ -100,7 +104,9 @@ export const STRUCTS: StructType[] = [
   // the sites of plan A.3 on the living ground, in the order A.1 fixes, ahead of the village
   CROSSING, PAN, FOLD, LONE_TREE, PRINTS, FIRE_RING, TREE_FLOOR, QUARRY, COLUMN,
   { key: 'village', dim: 0, cell: 20, chance: 0.75, radius: 30, salt: 11, y: 'surface', biomes: LANDS, dry: true, sight: { dist: 12 },
-    build(w, x, y, z, r, cl, seed) {
+    // from step 4 on no ruin or killing floor, stamped after the village, takes part of it
+    fits(x, z, cl, seed, gen) { return gen < 2 || !STRUCTS.some((u) => u.dim === 0 && (u.key === 'ruin' || u.key.startsWith('arena')) && regionsNear(u, x, z, 32 + u.radius, (rx, rz) => near(structAt(u, rx, rz, seed, cl, gen), x, z, 32 + u.radius + 1))); },
+    build(w, x, y, z, r, cl, seed, gen) {
       const bio = cl!.biomeAt(x, z), desert = bio === BIOME.desert, taiga = bio === BIOME.taiga;
       const wall = desert ? B.sandstone_bricks : taiga ? B.pine_planks : B.oak_planks, post = desert ? B.sandstone : taiga ? B.pine_log : B.oak_log, roof = desert ? B.sandstone : B.thatch;
       // well
@@ -116,7 +122,7 @@ export const STRUCTS: StructType[] = [
       const v = housesOf(x, y, z, r, seed, cl!);
       for (const h of v.houses) {
         const { a, R, hx, hz, hw } = h;
-        house(w, hx, h.hy, hz, hw, h.hd, h.face, h.bed, wall, post, roof, 'village');
+        house(w, hx, h.hy, hz, hw, h.hd, h.face, h.bed, wall, post, roof, 'village', gen >= 2 && v.burned);
         // path back to the well, laid on the natural surface
         const steps = Math.ceil(R);
         for (let s = 3; s < steps - hw; s++) {
@@ -283,7 +289,7 @@ function draw(t: StructType, rx: number, rz: number, seed: number, cl: Climate |
       if (regionsNear(u, x, z, d, (ux, uz) => near(structAt(u, ux, uz, seed, cl, gen), x, z, d))) { o = null; break; }
     }
   }
-  if (o && apart && t.dim === 0 && !t.walks) {
+  if (o && apart && t.site && t.dim === 0 && !t.walks) {
     const [x, , z] = o;
     for (const u of STRUCTS) {
       if (u === t || u.dim !== 0 || !u.site || u.walks || !has(u, gen)) continue;
