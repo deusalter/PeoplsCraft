@@ -6,7 +6,7 @@ import { hash01, hashInt, mulberry32 } from '../../core/noise';
 import { B, T_SOLID } from '../../data/blocks';
 import { BIOME } from '../../data/biomes';
 import type { Climate } from './climate';
-import { COLUMN, CROSSING, FIRE_RING, FOLD, LAMP_ROW, LONE_TREE, PAN, PRINTS, QUARRY, SHAFT, STUMP, TREE_FLOOR } from './traces';
+import { COLUMN, CROSSING, DIRS, FIRE_RING, FOLD, LAMP_ROW, LONE_TREE, PAN, PRINTS, QUARRY, SHAFT, STUMP, TREE_FLOOR } from './traces';
 import { stampTree } from './overworld';
 import { skyOf } from './sky';
 import type { ChunkWriter } from './types';
@@ -315,12 +315,23 @@ export const STRUCTS: StructType[] = [
   LAMP_ROW,
   // The Skyrift
   STUMP,
-  { key: 'arena6', dim: 2, cell: 12, chance: 1, radius: 18, salt: 139, y: 150,
-    build(w, x, y, z, r) {
+  // `long` for the line of stones of step 4; a world of version 1 writes nothing past the radius
+  { key: 'arena6', dim: 2, cell: 12, chance: 1, radius: 18, salt: 139, y: 150, long: true, reach: 56, sight: { dist: 16, since: 2, point: stoneOn(2) },
+    // from step 4 on the disc and its line lie in open air: no island, nor a tree or a spire on one, comes near them
+    fits(x, z, _cl, seed, gen) {
+      if (gen < 2) return true;
+      for (let dz = -17; dz <= 17; dz++) for (let dx = -17; dx <= 17; dx++) if (dx * dx + dz * dz <= 289 && !skyClear(seed, x + dx, z + dz)) return false;
+      return !!floorLine(x, z, seed);
+    },
+    build(w, x, y, z, r, _cl, seed, gen) {
       for (let k = 0; k < 5; k++) disc(w, x, y - k, z, 15 - k * 2, B.riftstone, B.prism_crystal, r, k === 0 ? 0.06 : 0);
       for (let dz = -15; dz <= 15; dz++) for (let dx = -15; dx <= 15; dx++) if (dx * dx + dz * dz <= 240) for (let k = 1; k <= 18; k++) w.set(x + dx, y + k, z + dz, 0);
       ringOf(8, 13, (dx, dz, i) => pillar(w, x + dx, y, z + dz, 3 + (i % 2) * 4, B.prism_crystal));
       dais(w, x, y, z, B.riftstone, B.altar6);
+      if (gen < 2) return;
+      // from step 4 on a line of single stones runs off the rim at the disc's height, one to every second cell, and stops
+      const [dir, n] = floorLine(x, z, seed)!, [ax, az] = DIRS[dir];
+      for (let j = 1; j <= n; j++) w.set(x + ax * (15 + 2 * j), y, z + az * (15 + 2 * j), B.riftstone);
     } },
   { key: 'cache2', dim: 2, cell: 6, chance: 0.6, radius: 5, salt: 149, y: 132, sight: { dist: 8 },
     // from step 4 on no island, nor a tree or a spire on one, comes within a piece of the store
@@ -359,6 +370,26 @@ const STEPS = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0], [0, 1, 
 const domeFace = (dx: number, k: number, dz: number): boolean => k >= 1 && !domeAir(dx, k, dz) && STEPS.some(([a, b, c]) => domeAir(dx + a, k + b, dz + c));
 /** Whether cell `k` (1 at the foot) of a mast of `h` of `arena5` is glassed stone. */
 export const mastGlassed = (k: number, h: number): boolean => { const third = Math.floor((3 * (k - 1)) / h); return third === 2 || (third === 1 ? k % 3 !== 0 : k % 3 === 0); };
+/** Whether a column of the islands is clear of every island, and of a tree or a spire on one, from 6 under the height of
+ *  `arena6` to 19 over it: the floor's disc, its pillars, the air it clears and a cell round them. */
+function skyClear(seed: number, x: number, z: number): boolean {
+  const sky = skyOf(seed);
+  for (let layer = 0; layer < 2; layer++) { const l = sky.layer(x, z, layer); if (l && Math.max(2, l[0]) <= 150 + 19 && l[1] + 10 >= 150 - 6) return false; }
+  return true;
+}
+/** The line of stones off the rim of the `arena6` with its origin at (x, z): one of the four directions and the count of
+ *  stones, 15 + 2 to 15 + 2 * count strides out, from a hashed 12 to 40 strides. The direction is the hashed one or, where
+ *  an island lies by that line, the next of the four in order with none; null where all four have one. */
+export function floorLine(x: number, z: number, seed: number): [number, number] | null {
+  const size = 12 * 16, h = hash01(Math.floor(x / size), 142, Math.floor(z / size), seed) * 4, first = Math.floor(h), n = Math.floor((12 + Math.floor((h - first) * 29)) / 2);
+  for (let i = 0; i < 4; i++) {
+    const dir = (first + i) % 4, [ax, az] = DIRS[dir];
+    let clear = true;
+    for (let s = 16; s <= 16 + 2 * n && clear; s++) for (let o = -1; o <= 1; o++) if (!skyClear(seed, x + ax * s - az * o, z + az * s + ax * o)) { clear = false; break; }
+    if (clear) return [dir, n];
+  }
+  return null;
+}
 /** From step 4 on a killing floor gives way to every floor of a lower number in its realm that lies within the two radii
  *  plus 2, so that no floor is stamped over another. */
 function floorFits(this: StructType, x: number, z: number, cl: Climate | null, seed: number, gen: number): boolean {
