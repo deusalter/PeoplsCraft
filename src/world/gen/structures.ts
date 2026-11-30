@@ -6,10 +6,10 @@ import { hash01, hashInt, mulberry32 } from '../../core/noise';
 import { B } from '../../data/blocks';
 import { BIOME } from '../../data/biomes';
 import type { Climate } from './climate';
-import { COLUMN, CROSSING, FIRE_RING, FOLD, LONE_TREE, PAN, PRINTS, QUARRY, TREE_FLOOR } from './traces';
+import { COLUMN, CROSSING, FIRE_RING, FOLD, LONE_TREE, PAN, PRINTS, QUARRY, STUMP, TREE_FLOOR } from './traces';
 import type { ChunkWriter } from './types';
 
-export { crossingLine, fireRing, foldRuns, iceAt, loneTree, panClean, printsLine, quarryAxes, summitColumn, treeFloorRise, DIRS, DIRS8 } from './traces';
+export { crossingLine, fireRing, foldRuns, iceAt, loneTree, panClean, printsLine, quarryAxes, spireColumn, summitColumn, treeFloorRise, DIRS, DIRS8 } from './traces';
 
 type Rnd = () => number;
 export type Vec3 = [number, number, number];
@@ -228,6 +228,7 @@ export const STRUCTS: StructType[] = [
       w.set(x + 2, y, z + 1, B.brood_nest); w.ent(x + 2, y, z + 1, 'nest', 'mycelid_knight');
     } },
   // The Skyrift
+  STUMP,
   { key: 'arena6', dim: 2, cell: 12, chance: 1, radius: 18, salt: 139, y: 150,
     build(w, x, y, z, r) {
       for (let k = 0; k < 5; k++) disc(w, x, y - k, z, 15 - k * 2, B.riftstone, B.prism_crystal, r, k === 0 ? 0.06 : 0);

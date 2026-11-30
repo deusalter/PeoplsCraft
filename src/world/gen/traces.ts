@@ -8,6 +8,7 @@ import { BIOME } from '../../data/biomes';
 import { type Climate, newCol } from './climate';
 import { STRUCTS, type StructType, type Vec3, regionsNear, structAt, structBase, structRow } from './structures';
 import { stampTree } from './overworld';
+import { skyColumn, skyOf } from './sky';
 import type { ChunkWriter } from './types';
 
 /** +x, +z, -x, -z: the four directions in the order the rows name them. */
@@ -463,5 +464,53 @@ export const COLUMN: StructType = {
     for (let k = 1; k <= c.n; k++) w.set(c.x, c.h + k, c.z, B.cobble);
     w.set(c.x + 1, cl!.heightAt(c.x + 1, c.z) + 1, c.z, B.bedroll);
     w.set(c.x - 1, cl!.heightAt(c.x - 1, c.z) + 1, c.z, B.torch);
+  },
+};
+
+// ---- stump ---------------------------------------------------------------------------------
+
+/** A column of the islands where the generator raises a spire of crystal (dims.ts): shard country, island turf on top
+ *  over the highest cloud, and the spire's draw. */
+export function spireColumn(seed: number, wx: number, wz: number): { top: number } | null {
+  const c = skyColumn(seed, wx, wz);
+  return c.shards && c.turf && c.top > 108 && hash01(wx, 5, wz, seed) < 0.03 ? c : null;
+}
+
+export const STUMP: StructType = {
+  key: 'stump', dim: 2, cell: 3, chance: 0.8, radius: 4, salt: 229, y: 150, since: GEN_TRACES, site: true,
+  sight: {
+    dist: 12,
+    point(o, _cl, seed) {
+      for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) {
+        if (dx * dx + dz * dz > 9) continue;
+        const c = spireColumn(seed, o[0] + dx, o[2] + dz);
+        if (c) return [o[0] + dx, c.top + 1, o[2] + dz];
+      }
+      return null;
+    },
+  },
+  fits(x, z, _cl, seed, gen) {
+    let near = 0, ring = 0;
+    for (let dz = -9; dz <= 9; dz++) for (let dx = -9; dx <= 9; dx++) {
+      const d = dx * dx + dz * dz;
+      if (d > 81) continue;
+      if (!skyOf(seed).shards(x + dx, z + dz)) return false;
+      if (d <= 36 && spireColumn(seed, x + dx, z + dz)) { if (d <= 9) near++; else ring++; }
+    }
+    if (near < 2 || ring < 1) return false;
+    const c2 = structRow('cache2')!;
+    return !regionsNear(c2, x, z, 12, (rx, rz) => { const o = structAt(c2, rx, rz, seed, null, gen); return !!o && (o[0] - x) ** 2 + (o[2] - z) ** 2 <= 144; });
+  },
+  build(w, x, _y, z) {
+    for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) {
+      const cx = x + dx, cz = z + dz;
+      if (dx * dx + dz * dz > 9 || !w.inside(cx, 0, cz)) continue;
+      let inRun = false;
+      for (let y = 90; y <= 200; y++) {
+        if (w.get(cx, y, cz) !== B.prism_crystal) { inRun = false; continue; }
+        if (inRun) w.set(cx, y, cz, 0);
+        else inRun = true;
+      }
+    }
   },
 };

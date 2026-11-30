@@ -23,10 +23,16 @@ export function skyOf(seed: number): Sky {
   return s;
 }
 
-/** `shards`: the column is of `rift_shards`. `top`: the highest top of its island layers, -1 where it has none. */
-export function skyColumn(seed: number, wx: number, wz: number): { shards: boolean; top: number } {
+/** `shards`: the column is of `rift_shards`. `top`: the highest top of its island layers, -1 where it has none, as the
+ *  generator keeps it. `turf`: the generator set `skyturf` in that cell; a layer so thin that its foot lies over its
+ *  top sets no cell, though its top still counts. */
+export function skyColumn(seed: number, wx: number, wz: number): { shards: boolean; top: number; turf: boolean } {
   const s = skyOf(seed);
-  let top = -1;
-  for (let layer = 0; layer < 2; layer++) { const l = s.layer(wx, wz, layer); if (l && l[1] > top) top = l[1]; }
-  return { shards: s.shards(wx, wz), top };
+  let top = -1, turf = false;
+  for (let layer = 0; layer < 2; layer++) {
+    const l = s.layer(wx, wz, layer);
+    if (!l) continue;
+    if (l[1] > top) { top = l[1]; turf = Math.max(2, l[0]) <= l[1]; } else if (l[1] === top && Math.max(2, l[0]) <= l[1]) turf = true;
+  }
+  return { shards: s.shards(wx, wz), top, turf };
 }
