@@ -514,3 +514,49 @@ export const STUMP: StructType = {
     }
   },
 };
+
+// ---- lamp_row ------------------------------------------------------------------------------
+
+const ROUND = 18, LAMPS = [10, 14, 18];
+/** What a vault's row keeps clear of: the rounds of the killing floors of the hollow near it, and the cells of the
+ *  vault of the next region along z. */
+function lampBounds(x: number, z: number, seed: number, gen: number): { round(cx: number, cz: number): boolean; vault(cx: number, cy: number, cz: number): boolean } {
+  const a4 = structRow('arena4')!, c1 = structRow('cache1')!, floors: Vec3[] = [];
+  regionsNear(a4, x, z, LAMP_ROW.reach! + ROUND, (rx, rz) => { const o = structAt(a4, rx, rz, seed, null, gen); if (o) floors.push(o); return false; });
+  const n = structAt(c1, region(c1, x), region(c1, z) + 1, seed, null, gen);
+  return {
+    round: (cx, cz) => floors.some((o) => (cx - o[0]) ** 2 + (cz - o[2]) ** 2 <= ROUND * ROUND),
+    vault: (cx, cy, cz) => !!n && Math.abs(cx - n[0]) <= 3 && Math.abs(cz - n[2]) <= 3 && cy >= n[1] - 1 && cy <= n[1] + 4,
+  };
+}
+const KEEP = (id: number): boolean => id === B.wardstone || id === B.chest || id === B.brood_nest;
+/** The vault at (x, y, z) has its row to see: the whole passage, its three lamps and the rock over them lie outside
+ *  every round and every cell of the next vault, so all of it is built as the row gives it. */
+export function lampRowSeen(x: number, y: number, z: number, seed: number, gen: number): boolean {
+  const b = lampBounds(x, z, seed, gen);
+  for (let dz = 4; dz <= 23; dz++) for (let dx = -1; dx <= 1; dx++) {
+    if (b.round(x + dx, z + dz)) return false;
+    for (let k = 0; k <= 3; k++) if ((k < 3 || dx === 0) && b.vault(x + dx, y + k, z + dz)) return false;
+  }
+  return true;
+}
+
+export const LAMP_ROW: StructType = {
+  key: 'lamp_row', dim: 1, cell: 6, chance: 0.6, radius: 5, salt: 137, y: 'under', since: GEN_TRACES, long: true, reach: 24,
+  sight: { dist: 12, point: (o, _cl, seed, gen) => (lampRowSeen(o[0], o[1], o[2], seed, gen) ? [o[0], o[1] + 2, o[2] + 10] : null) },
+  build(w, x, y, z, _r, _cl, seed, gen) {
+    const b = lampBounds(x, z, seed, gen);
+    for (let dz = 4; dz <= 23; dz++) for (let dx = -1; dx <= 1; dx++) {
+      const cx = x + dx, cz = z + dz;
+      if (!w.inside(cx, 0, cz) || b.round(cx, cz)) continue;
+      // the passage takes the growth it crosses, lamp fungus with it, so that no lamp in it was not hung there
+      for (let k = 0; k <= 2; k++) if (!b.vault(cx, y + k, cz) && !KEEP(w.get(cx, y + k, cz))) w.set(cx, y + k, cz, 0);
+    }
+    for (const dz of LAMPS) {
+      const cz = z + dz;
+      if (!w.inside(x, 0, cz) || b.round(x, cz)) continue;
+      if (!b.vault(x, y + 2, cz)) w.set(x, y + 2, cz, B.sporelamp);
+      if (!b.vault(x, y + 3, cz) && !KEEP(w.get(x, y + 3, cz))) w.set(x, y + 3, cz, B.gloomstone);
+    }
+  },
+};
