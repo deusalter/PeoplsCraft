@@ -6,10 +6,10 @@ import { hash01, hashInt, mulberry32 } from '../../core/noise';
 import { B } from '../../data/blocks';
 import { BIOME } from '../../data/biomes';
 import type { Climate } from './climate';
-import { CROSSING, FIRE_RING, FOLD, LONE_TREE, PAN, PRINTS, QUARRY, TREE_FLOOR } from './traces';
+import { COLUMN, CROSSING, FIRE_RING, FOLD, LONE_TREE, PAN, PRINTS, QUARRY, TREE_FLOOR } from './traces';
 import type { ChunkWriter } from './types';
 
-export { crossingLine, fireRing, foldRuns, iceAt, loneTree, panClean, printsLine, quarryAxes, treeFloorRise, DIRS, DIRS8 } from './traces';
+export { crossingLine, fireRing, foldRuns, iceAt, loneTree, panClean, printsLine, quarryAxes, summitColumn, treeFloorRise, DIRS, DIRS8 } from './traces';
 
 type Rnd = () => number;
 export type Vec3 = [number, number, number];
@@ -98,7 +98,7 @@ function house(w: ChunkWriter, x: number, y: number, z: number, hw: number, hd: 
 const LANDS = [BIOME.plains, BIOME.forest, BIOME.palewood, BIOME.bloomvale, BIOME.taiga, BIOME.savanna, BIOME.desert];
 export const STRUCTS: StructType[] = [
   // the sites of plan A.3 on the living ground, in the order A.1 fixes, ahead of the village
-  CROSSING, PAN, FOLD, LONE_TREE, PRINTS, FIRE_RING, TREE_FLOOR, QUARRY,
+  CROSSING, PAN, FOLD, LONE_TREE, PRINTS, FIRE_RING, TREE_FLOOR, QUARRY, COLUMN,
   { key: 'village', dim: 0, cell: 20, chance: 0.75, radius: 30, salt: 11, y: 'surface', biomes: LANDS, dry: true, sight: { dist: 12 },
     build(w, x, y, z, r, cl, seed) {
       const bio = cl!.biomeAt(x, z), desert = bio === BIOME.desert, taiga = bio === BIOME.taiga;

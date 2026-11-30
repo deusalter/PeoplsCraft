@@ -432,3 +432,36 @@ export const QUARRY: StructType = {
     w.set(rx, y + 1, rz, B.rough_block);
   },
 };
+
+// ---- column --------------------------------------------------------------------------------
+
+const COLUMN_TOP = BUILD_MAX - 8;
+/** The column of a summit: the moved origin (the highest column within 6 strides, the first in a scan from -6 to 6, z
+ *  then x, on a tie), its ground `h`, and the height of the column, cut short at COLUMN_TOP. */
+export function summitColumn(x: number, z: number, cl: Climate, seed: number): { x: number; z: number; h: number; n: number } {
+  let mx = x, mz = z, h = -1;
+  for (let dz = -6; dz <= 6; dz++) for (let dx = -6; dx <= 6; dx++) { const v = cl.heightAt(x + dx, z + dz); if (v > h) { h = v; mx = x + dx; mz = z + dz; } }
+  const n = 30 + Math.floor(mulberry32(hashInt(region(COLUMN, x), COLUMN.salt, region(COLUMN, z), seed))() * 41);
+  return { x: mx, z: mz, h, n: Math.min(n, COLUMN_TOP - h) };
+}
+
+export const COLUMN: StructType = {
+  key: 'column', dim: 0, cell: 8, chance: 0.4, radius: 8, salt: 223, y: 'surface', since: GEN_TRACES, site: true,
+  sight: { dist: 12, point: (o, cl, seed) => { const c = summitColumn(o[0], o[2], cl!, seed); return [c.x, c.h + 1, c.z]; } },
+  fits(x, z, cl, seed) {
+    if (!cl || cl.biomeAt(x, z) !== BIOME.peaks) return false;
+    // the column stands ten high at the least, and the bedroll and the torch beside its foot lie no more than two
+    // below its lowest piece
+    const c = summitColumn(x, z, cl, seed);
+    if (c.n < 10 || cl.heightAt(c.x + 1, c.z) < c.h - 2 || cl.heightAt(c.x - 1, c.z) < c.h - 2) return false;
+    // and it is a summit: no ground within six strides of the moved origin stands higher
+    for (let dz = -6; dz <= 6; dz++) for (let dx = -6; dx <= 6; dx++) if (cl.heightAt(c.x + dx, c.z + dz) > c.h) return false;
+    return true;
+  },
+  build(w, x, _y, z, _r, cl, seed) {
+    const c = summitColumn(x, z, cl!, seed);
+    for (let k = 1; k <= c.n; k++) w.set(c.x, c.h + k, c.z, B.cobble);
+    w.set(c.x + 1, cl!.heightAt(c.x + 1, c.z) + 1, c.z, B.bedroll);
+    w.set(c.x - 1, cl!.heightAt(c.x - 1, c.z) + 1, c.z, B.torch);
+  },
+};
