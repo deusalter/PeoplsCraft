@@ -214,12 +214,21 @@ export const STRUCTS: StructType[] = [
       ringOf(6, 8, (dx, dz) => w.set(x + dx, y + 1, z + dz, B.glowshroom), 0.5);
       dais(w, x, y, z, B.mossy_bricks, B.altar1);
     } },
-  { key: 'arena2', dim: 0, cell: 18, chance: 1, radius: 18, salt: 103, y: 'surface',
+  { key: 'arena2', dim: 0, cell: 18, chance: 1, radius: 18, salt: 103, y: 'surface', sight: { dist: 16, since: 2, point: stoneOn(-1) },
     fits: floorFits,
-    build(w, x, y, z, r) {
+    build(w, x, y, z, r, _cl, _seed, gen) {
       pad(w, x, y - 3, z, 14, B.sandstone, B.sand, r, 0.4, B.sandstone, 19);
-      for (let dz = -16; dz <= 16; dz++) for (let dx = -16; dx <= 16; dx++) { const d = Math.sqrt(dx * dx + dz * dz); if (d > 14.4 && d < 16.4) { for (let k = -2; k <= 0; k++) w.set(x + dx, y + k, z + dz, B.gilded_bricks); for (let k = 1; k <= 8; k++) w.set(x + dx, y + k, z + dz, 0); } }
-      ringOf(4, 11, (dx, dz) => pillar(w, x + dx, y - 3, z + dz, 4, B.sandstone_bricks, B.lantern), 0.78);
+      // from step 4 on the bowl is sand two deep over sandstone, the rim three wide, and the pillars stand on the rim
+      const v2 = gen >= 2, out = v2 ? 17.4 : 16.4;
+      if (v2) for (let dz = -14; dz <= 14; dz++) for (let dx = -14; dx <= 14; dx++) if (dx * dx + dz * dz <= 210) { w.set(x + dx, y - 3, z + dz, B.sand); w.set(x + dx, y - 4, z + dz, B.sand); }
+      for (let dz = -17; dz <= 17; dz++) for (let dx = -17; dx <= 17; dx++) {
+        const d = Math.sqrt(dx * dx + dz * dz);
+        if (d <= 14.4 || d >= out) continue;
+        for (let k = v2 ? -5 : -2; k <= 0; k++) w.set(x + dx, y + k, z + dz, k < -2 ? B.sandstone : B.gilded_bricks);
+        for (let k = 1; k <= 8; k++) w.set(x + dx, y + k, z + dz, 0);
+      }
+      if (v2) ringOf(4, 15, (dx, dz) => pillar(w, x + dx, y, z + dz, 4, B.sandstone_bricks, B.lantern), 0.78);
+      else ringOf(4, 11, (dx, dz) => pillar(w, x + dx, y - 3, z + dz, 4, B.sandstone_bricks, B.lantern), 0.78);
       dais(w, x, y - 3, z, B.gilded_bricks, B.altar2);
     } },
   { key: 'arena3', dim: 0, cell: 22, chance: 1, radius: 17, salt: 107, y: 'surface',
