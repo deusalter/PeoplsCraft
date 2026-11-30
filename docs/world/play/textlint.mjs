@@ -74,6 +74,9 @@ const STONE_LIT_VOICES = ['label', 'sight', 'note'];
 const STONE_LIT = ['4.10: no text says a stone is lit by a kill', ['lit', 'relit', 'rekindled', 'rekindle', 'relight', 'relights', 'unlit']];
 const STONE_WORD = /\b(stones?|altars?|cairns?|housings?|base)\b/i;
 const LIGHT_WORD = /\b(light|lights|lighted|lighting)\b/i;
+// Words a surface's every line has to carry, whatever _surfaces.json says of the entry: a townsperson's first line calls the
+// player peopl to the face (1.5, 8.10).
+const MUST_SURFACE = { 'folk.meet': ['peopl'] };
 // The baits: the born's verbs for them belong only in a born mouth (4.2). Checked on item.desc of these keys.
 const BAIT_KEYS = ['verdant_idol', 'sunken_lure', 'warden_bell', 'spore_censer', 'storm_kite', 'prism_lens', 'eclipse_mask', 'cairn_key'];
 // `forms` makes the regular inflections (flies, flying, opened); the irregular ones are listed after the verbs.
@@ -196,7 +199,7 @@ export function lint(surfaces, names, files, only = null) {
       for (const h of new Set(have)) if (!slots.includes(h)) bad(file, key, 'slots', `${h} is no slot of this entry${slots.length ? ` (its slots: ${slots.join(' ')})` : ''}`);
       if (/[{}]/.test(s.replace(/\{[^{}]*\}/g, ''))) bad(file, key, 'slots', 'a brace without its pair');
       const body = s.replace(/\{[^{}]*\}/g, ' ');
-      for (const w of e.must ?? []) if (!new RegExp(`\\b${esc(w)}s?\\b`).test(body)) bad(file, key, 'must', `the text has to contain "${w}"`);
+      for (const w of new Set([...(e.must ?? []), ...(MUST_SURFACE[e.surface] ?? [])])) if (!new RegExp(`\\b${esc(w)}s?\\b`).test(body)) bad(file, key, 'must', `the text has to contain "${w}"`);
       // old names
       for (const o of olds) {
         const single = !/\s/.test(o.old), plain = PLAIN_OLD.has(o.old);
@@ -246,6 +249,7 @@ function selftest() {
     'fall:d': ent('fall', 'd', 'sight', 60),
     'folk.housed:e': ent('folk.housed', 'e', 'born', 60, { assign: 'people', lines: [2, 3] }),
     'folk.meet:e': ent('folk.meet', 'e', 'born', 80, { assign: 'people', must: ['peopl'] }),
+    'folk.meet:o': ent('folk.meet', 'o', 'sand', 80, { assign: 'people' }),
     'fire.say:f': ent('fire.say', 'f', 'sand', 60, { assign: 'people', lines: [1, 2] }),
     'item.desc:g': ent('item.desc', 'g', 'note', 80, { assign: 'items-b' }),
     'item.desc:warden_bell': ent('item.desc', 'warden_bell', 'note', 80, { assign: 'items-b' }),
@@ -261,7 +265,8 @@ function selftest() {
   const good = {
     'system.json': { 'toast:a': 'The pack is full.', 'toast:b': '{name} has moved in.', 'banner:c': 'Packs come up at dusk', 'fall:d': 'The drop was too long for the body.',
       'task.how:l': 'Lay the key on the stone. Lamps stand round the base.', 'task.said:m': 'A stone is lit while one of us sits at it, peopl.' },
-    'people.json': { 'folk.housed:e': ['Put it on the table, away from the pot.', 'I buy anything, peopl.'], 'fire.say:f': ['Nothing of ours draws.'], 'folk.meet:e': 'You have a room and a light, peopl. I will hold here.' },
+    'people.json': { 'folk.housed:e': ['Put it on the table, away from the pot.', 'I buy anything, peopl.'], 'fire.say:f': ['Nothing of ours draws.'], 'folk.meet:e': 'You have a room and a light, peopl. I will hold here.',
+      'folk.meet:o': 'I came with the march, peopl. I sell what it left.' },
     'items-b.json': { 'item.desc:g': 'A tooth of Maruhar. Harder than its plates.', 'item.desc:warden_bell': 'Lay it on a Kankāl Altar. Kankāl comes up to it.',
       'item.desc:storm_kite': 'Cloth and feather round a bar, laid on its stone.' },
     'creatures.json': { 'eight.intro:h': 'Roots come up through the paving.', 'eight.line:k': 'It goes back down into the base.' },
@@ -299,6 +304,7 @@ function selftest() {
     ['slots', 'a slot left out', (f) => { f['system.json']['toast:b'] = 'Someone has moved in.'; }],
     ['slots', 'a slot the entry does not have', (f) => { f['system.json']['toast:a'] = 'The pack of {name} is full.'; }],
     ['must', 'a first meeting that does not say peopl (8.10)', (f) => { f['people.json']['folk.meet:e'] = 'You have a room and a light. I will hold here.'; }],
+    ['must', 'a first meeting without peopl, on an entry that does not list the word (8.10)', (f) => { f['people.json']['folk.meet:o'] = 'I came with the march. I sell what it left.'; }],
     ['old-name', 'an old name of a creature (Gloomshade)', (f) => { f['items-b.json']['item.desc:g'] = 'What a Gloomshade leaves in the pot.'; }],
     ['old-name', 'an old name in lower case (wardstone)', (f) => { f['items-b.json']['item.desc:g'] = 'Cut from wardstone.'; }],
     ['old-name', 'an old name with an English plural (Gloomshades)', (f) => { f['items-b.json']['item.desc:g'] = 'Gloomshades came at dusk.'; }],
