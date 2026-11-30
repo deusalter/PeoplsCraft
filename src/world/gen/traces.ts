@@ -3,7 +3,7 @@
 // structures.ts are called only once a build or a test runs, after both modules are loaded.
 import { BUILD_MAX, SEA } from '../../core/constants';
 import { hash01, hashInt, mulberry32 } from '../../core/noise';
-import { B } from '../../data/blocks';
+import { B, BLOCKS } from '../../data/blocks';
 import { BIOME } from '../../data/biomes';
 import { type Climate, newCol } from './climate';
 import { STRUCTS, type StructType, type Vec3, regionsNear, structAt, structBase, structRow } from './structures';
@@ -13,6 +13,7 @@ import type { ChunkWriter } from './types';
 /** +x, +z, -x, -z: the four directions in the order the rows name them. */
 export const DIRS: [number, number][] = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 const GEN_TRACES = 2;
+const BLOCK_KEYS = BLOCKS.map((b) => b.key);
 const region = (t: StructType, v: number): number => Math.floor(v / (t.cell * 16));
 
 const col = newCol();
@@ -351,5 +352,38 @@ export const FIRE_RING: StructType = {
       w.set(hx + ox, y + 1, hz + oz, door); w.set(hx + ox, y + 2, hz + oz, door);
     }
     for (const s of stacks) for (const [a, b] of [[0, 0], [s.sx, 0], [0, s.sz], [s.sx, s.sz]]) for (let k = 1; k <= 2; k++) w.set(s.cx + a, y + k, s.cz + b, s.log);
+  },
+};
+
+// ---- tree_floor ----------------------------------------------------------------------------
+
+let logs: Uint8Array | null = null;
+const isLog = (id: number): boolean => {
+  if (!logs) { logs = new Uint8Array(256); for (const k of TREE_KEYS) logs[B[k + '_log']] = 1; }
+  return logs[id] === 1;
+};
+/** The height of a tree floor over the ground at its origin, as the build draws it. */
+export function treeFloorRise(x: number, z: number, seed: number): number {
+  return 7 + Math.floor(mulberry32(hashInt(region(TREE_FLOOR, x), TREE_FLOOR.salt, region(TREE_FLOOR, z), seed))() * 4);
+}
+
+export const TREE_FLOOR: StructType = {
+  key: 'tree_floor', dim: 0, cell: 6, chance: 0.5, radius: 4, salt: 197, y: 'surface', dry: true, since: GEN_TRACES, site: true, sight: { dist: 12 },
+  fits(x, z, cl) {
+    if (!cl || cl.biomeAt(x, z) !== BIOME.jungle) return false;
+    const h = cl.heightAt(x, z);
+    for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) if (Math.abs(cl.heightAt(x + dx, z + dz) - h) > 2) return false;
+    return true;
+  },
+  build(w, x, _y, z, _r, cl, seed) {
+    const F = cl!.heightAt(x, z) + treeFloorRise(x, z, seed);
+    for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) {
+      const cx = x + dx, cz = z + dz;
+      if (!w.inside(cx, 0, cz)) continue;
+      if (!isLog(w.get(cx, F, cz))) w.set(cx, F, cz, B.kapok_planks);
+      for (let k = 1; k <= 3; k++) if (BLOCK_KEYS[w.get(cx, F + k, cz)]?.endsWith('_leaves')) w.set(cx, F + k, cz, 0);
+    }
+    for (const [dx, dz, id] of [[-2, -2, B.lantern], [1, 0, B.crate], [1, 1, B.bedroll]]) { w.set(x + dx, F, z + dz, B.kapok_planks); w.set(x + dx, F + 1, z + dz, id); }
+    w.ent(x + 1, F + 1, z, 'crate', 'crate');
   },
 };
