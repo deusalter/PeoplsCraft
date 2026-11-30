@@ -7,7 +7,7 @@ import { Climate } from '../../src/world/gen/climate';
 import { type StructType, type Vec3, structAt } from '../../src/world/gen/structures';
 import type { GenOut } from '../../src/world/gen/types';
 
-export const SEEDS = [1, 42, 20261129, -9001, 7, 123456, 99, -31337, 2024, 555, 8080, 31, 4242, -77, 610, 1999];
+export const SEEDS = [1, 42, 20261129, -9001, 7, 123456, 99, -31337, 2024, 555, 8080, 31, 4242, -77, 610, 1999, ...Array.from({ length: 112 }, (_, i) => 7919 * (i + 3) - 50000)];
 
 /** The generated cells of one seed and realm, made a chunk at a time as they are asked for. */
 export class Ground {

@@ -6,7 +6,8 @@ import { hash01, hashInt, mulberry32 } from '../../core/noise';
 import { B } from '../../data/blocks';
 import { BIOME } from '../../data/biomes';
 import { type Climate, newCol } from './climate';
-import { STRUCTS, type StructType, type Vec3, regionsNear, structAt, structBase } from './structures';
+import { STRUCTS, type StructType, type Vec3, regionsNear, structAt, structBase, structRow } from './structures';
+import type { ChunkWriter } from './types';
 
 /** +x, +z, -x, -z: the four directions in the order the rows name them. */
 export const DIRS: [number, number][] = [[1, 0], [0, 1], [-1, 0], [0, -1]];
@@ -113,4 +114,46 @@ export const CROSSING: StructType = {
     w.set(l.x + l.dx * l.last, SEA + 1, l.z + l.dz * l.last, B.wardstone);
   },
 };
-void BUILD_MAX;
+
+// ---- pan -----------------------------------------------------------------------------------
+
+const VILLAGE_NEAR = 160;
+/** A pan is clean where the origin of a village lies within 160 strides. */
+export function panClean(x: number, z: number, seed: number, cl: Climate, gen: number): boolean {
+  const v = structRow('village')!;
+  return regionsNear(v, x, z, VILLAGE_NEAR, (rx, rz) => { const o = structAt(v, rx, rz, seed, cl, gen); return !!o && (o[0] - x) ** 2 + (o[2] - z) ** 2 <= VILLAGE_NEAR * VILLAGE_NEAR; });
+}
+/** Every cell from `y0` up to BUILD_MAX of a column is air. */
+function clearUp(w: ChunkWriter, x: number, y0: number, z: number): void {
+  if (!w.inside(x, 0, z)) return;
+  for (let y = y0; y <= BUILD_MAX; y++) w.set(x, y, z, 0);
+}
+
+export const PAN: StructType = {
+  key: 'pan', dim: 0, cell: 5, chance: 0.6, radius: 5, salt: 163, y: 'surface', since: GEN_TRACES, site: true, sight: { dist: 12 },
+  fits(x, z, cl) {
+    if (!cl || cl.biomeAt(x, z) !== BIOME.beach) return false;
+    const h = cl.heightAt(x, z);
+    if (h < SEA || h > SEA + 2) return false;
+    let lo = h, hi = h;
+    for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) { const v = cl.heightAt(x + dx, z + dz); lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    if (hi - lo > 1) return false;
+    // the ring a stride outside the rim is shore sand: dry shore or sand country, where the top of the ground is sand
+    for (let dz = -4; dz <= 4; dz++) for (let dx = -4; dx <= 4; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dz)) !== 4) continue;
+      const b = cl.biomeAt(x + dx, z + dz);
+      if ((b !== BIOME.beach && b !== BIOME.desert) || cl.heightAt(x + dx, z + dz) < SEA) return false;
+    }
+    return true;
+  },
+  build(w, x, y, z, _r, cl, seed, gen) {
+    const clean = panClean(x, z, seed, cl!, gen);
+    for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) {
+      const rim = Math.max(Math.abs(dx), Math.abs(dz)) === 3, cx = x + dx, cz = z + dz;
+      for (let k = rim ? 1 : 2; k <= 3; k++) w.set(cx, y - k, cz, B.sandstone);
+      if (rim) w.set(cx, y, cz, B.sandstone);
+      else { w.set(cx, y - 1, cz, clean ? B.salt_crust : B.sandstone); w.set(cx, y, cz, clean ? 0 : B.sand); }
+      clearUp(w, cx, y + 1, cz);
+    }
+  },
+};
