@@ -231,11 +231,13 @@ export const STRUCTS: StructType[] = [
       else ringOf(4, 11, (dx, dz) => pillar(w, x + dx, y - 3, z + dz, 4, B.sandstone_bricks, B.lantern), 0.78);
       dais(w, x, y - 3, z, B.gilded_bricks, B.altar2);
     } },
-  { key: 'arena3', dim: 0, cell: 22, chance: 1, radius: 17, salt: 107, y: 'surface',
+  { key: 'arena3', dim: 0, cell: 22, chance: 1, radius: 17, salt: 107, y: 'surface', sight: { dist: 16, since: 2, point: stoneOn(2) },
     fits: floorFits,
-    build(w, x, y, z, r) {
+    build(w, x, y, z, r, _cl, _seed, gen) {
       pad(w, x, y, z, 14, B.wardstone, B.stone_bricks, r, 0.3);
       ringOf(8, 12, (dx, dz, i) => pillar(w, x + dx, y, z + dz, 4 + (i % 2) * 2, B.bone_block, B.crystal_cyan));
+      // from step 4 on lees that ran off every second stack have set in the paving at its foot, on the side of the stone
+      if (gen >= 2) ringOf(8, 12, (dx, dz, i) => { if (i % 2) w.set(x + dx - Math.round(dx / 12), y, z + dz - Math.round(dz / 12), B.crystal_cyan); });
       dais(w, x, y, z, B.wardstone, B.altar3);
     } },
   { key: 'arena5', dim: 0, cell: 24, chance: 1, radius: 17, salt: 109, y: 'surface',
