@@ -38,6 +38,9 @@ export function goHome(sim: Sim, p: SimPlayer): void {
   b.teleport(ws[0] + 0.5, SEA + 60, ws[1] + 0.5); p.arriving = 0; sendTp(sim, p, true, 'Returning');
 }
 
+/** How far across the ground from the column a player steps from a gate may stand and still be the one it comes out of (9, 3.1). */
+export const GATE_R = 24;
+
 export function travel(sim: Sim, p: SimPlayer, to: 0 | 1 | 2, home = false): void {
   const b = p.body, from = sim.realms[p.dim], ws = sim.shared.worldSpawn;
   if (to === p.dim) { goHome(sim, p); return; }
@@ -51,7 +54,9 @@ export function travel(sim: Sim, p: SimPlayer, to: 0 | 1 | 2, home = false): voi
   if (!from.players.length) suspendRealm(sim, from);
   p.dim = to; sim.realms[to].players.push(p);
   p.portalT = 0; p.portalArmed = false;
-  const ret = home ? null : p.portalReturn[to];
+  // the spot a player last crossed from is a hint: it is used only when it lies at the gate stepped through, so a gate raised
+  // somewhere else comes out at its own matching spot, and two players at one gate come out together (plan C.3)
+  const hint = home ? null : p.portalReturn[to], ret = hint && Math.hypot(hint[0] - px, hint[2] - pz) <= GATE_R ? hint : null;
   if (home) { const s = p.bed; if (s) { b.teleport(s[0] + 0.5, s[1] + 0.6, s[2] + 0.5); p.pendingBed = true; } else { b.teleport(ws[0] + 0.5, SEA + 60, ws[1] + 0.5); p.arriving = 0; } }
   // a gate that is no longer there is found out on arrival (9)
   else if (ret) { b.teleport(ret[0] + 0.5, ret[1] + 0.1, ret[2] + 0.5); p.retCheck = true; }
@@ -73,7 +78,7 @@ export function land(sim: Sim, p: SimPlayer): void {
   p.arriving = -1;
   const free = (x: number, y: number, z: number): boolean => T_SOLID[w.getBlock(x, y - 1, z)] === 1 && T_OPAQUE[w.getBlock(x, y - 1, z)] === 1 && !w.getBlock(x, y, z) && !w.getBlock(x, y + 1, z) && !w.getBlock(x, y + 2, z) && !w.getBlock(x, y + 3, z);
   if (kind > 0) {
-    for (const g of gatesNear(sim, w, kind, x0, z0, 24)) {
+    for (const g of gatesNear(sim, w, kind, x0, z0, GATE_R)) {
       if (!w.ready(g.x, g.z)) continue;
       const st = gateStand(g);
       if (!gateIntact(w, g) || !free(st[0], st[1], st[2])) { sim.shared.gates.splice(sim.shared.gates.indexOf(g), 1); continue; }

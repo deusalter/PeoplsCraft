@@ -830,8 +830,8 @@ test('a crossing to a return spot cut short by a save and reload still checks th
   quiet(r);
   await cross(r, a, 1, all);
   quiet(r);
-  // the way back points at a spot where no gate stands
-  const x = Math.floor(a.p.body.x) + 30, z = Math.floor(a.p.body.z);
+  // the way back points at a spot where no gate stands, near enough to the column to be taken (plan C.3)
+  const x = Math.floor(a.p.body.x) + 20, z = Math.floor(a.p.body.z);
   a.p.portalReturn[0] = [x, GROUND + 6, z];
   travel(sim, a.p, 0);
   assert.ok(a.p.retCheck && a.p.loading && a.p.dim === 0);
@@ -897,4 +897,38 @@ test('hash answers a box of at most HASH_MAX chunks, as /hash does, and refuses 
   const ok = await say('hash 0 0 31 31');
   assert.equal(ok.split(' ').length, 1024);
   assert.match(ok, /^0,0:/);
+});
+
+test('plan C.3: a gate comes out at its own matching spot, the same for everyone; the way back is the gate stepped from', async () => {
+  const r = await rig(), sim = r.host.sim, all: Client[] = [], o = sim.realms[0];
+  const a = await join(r, all, 'Ada'), b = await join(r, all, 'Bram');
+  quiet(r);
+  // gate A where Ada stands; both stand in front of it and cross
+  const ax = Math.floor(a.p.body.x), az = Math.floor(a.p.body.z);
+  buildGate(o, 1, ax, GROUND - 1, az, true);
+  const sa = gateStand({ x: ax, y: GROUND - 1, z: az, alongX: true });
+  for (const [c, dx] of [[a, 0], [b, 1]] as const) await tpTo(r, c, sa[0] + dx + 0.5, sa[1], sa[2] + 0.5, all);
+  await cross(r, a, 1, all);
+  await cross(r, b, 1, all);
+  quiet(r);
+  assert.ok(Math.hypot(a.p.body.x - b.p.body.x, a.p.body.z - b.p.body.z) <= 3, 'the two stand within 3 blocks of each other');
+  const farA = { ...sim.shared.gates[0] };
+  assert.equal(sim.shared.gates.length, 1);
+  // Ada goes back through A's far mouth and stands at A
+  await cross(r, a, 0, all);
+  assert.ok(Math.hypot(a.p.body.x - sa[0] - 0.5, a.p.body.z - sa[2] - 0.5) <= 2, 'back at gate A');
+  // 300 blocks on she raises gate B and crosses there
+  const bx = ax + 300, bz = az;
+  await tpTo(r, a, bx + 0.5, GROUND, bz + 3.5, all);
+  buildGate(o, 1, bx, GROUND - 1, bz, true);
+  const sb = gateStand({ x: bx, y: GROUND - 1, z: bz, alongX: true });
+  await tpTo(r, a, sb[0] + 0.5, sb[1], sb[2] + 0.5, all);
+  await cross(r, a, 1, all);
+  assert.ok(Math.hypot(a.p.body.x - bx, a.p.body.z - bz) <= 24, `within 24 blocks of B's column (${a.p.body.x.toFixed(1)}, ${a.p.body.z.toFixed(1)})`);
+  assert.ok(Math.hypot(a.p.body.x - farA.x, a.p.body.z - farA.z) > 24, 'not at the far mouth of A');
+  assert.equal(sim.shared.gates.length, 2, 'B has a far mouth of its own');
+  // and back through that far mouth, to B
+  await cross(r, a, 0, all);
+  assert.ok(Math.hypot(a.p.body.x - sb[0] - 0.5, a.p.body.z - sb[2] - 0.5) <= 2, `back at gate B (${a.p.body.x.toFixed(1)}, ${a.p.body.z.toFixed(1)})`);
+  assert.ok(Math.hypot(b.p.body.x - farA.x, b.p.body.z - farA.z) <= 3, 'Bram still stands at the far mouth of A');
 });
