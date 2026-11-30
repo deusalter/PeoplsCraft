@@ -1,7 +1,8 @@
 // What the site tests of plan K.1 share: the ground as the real generator makes it, chunk by chunk, and the origins of
 // a row drawn region by region over several seeds.
 import { CH, GEN } from '../../src/core/constants';
-import { BLOCKS } from '../../src/data/blocks';
+import { BLOCKS, T_EMITS } from '../../src/data/blocks';
+import { blockLightApprox } from '../../src/sim/light';
 import { genChunk } from '../../src/sim/genjob';
 import { Climate } from '../../src/world/gen/climate';
 import { type StructType, type Vec3, structAt } from '../../src/world/gen/structures';
@@ -29,6 +30,14 @@ export class Ground {
     return this.chunk(x >> 4, z >> 4).ents.find((e) => e.x === x && e.y === y && e.z === z);
   }
   top(x: number, z: number): number { return this.cl.heightAt(x, z); }
+  /** Block light at a cell as the simulation reckons it (src/sim/light.ts), which its spawn test reads. */
+  blockLight(x: number, y: number, z: number): number {
+    return blockLightApprox({
+      skyHeight: () => -1,
+      emitters: (cx, cz) => { const b = this.chunk(cx, cz).blocks, l: number[] = []; for (let i = 0; i < b.length; i++) if (T_EMITS[b[i]]) l.push(i); return l; },
+      blockAtCell: (cx, cz, i) => this.chunk(cx, cz).blocks[i],
+    }, x, y, z);
+  }
 }
 
 export interface Origin { seed: number; rx: number; rz: number; o: Vec3; g: Ground }

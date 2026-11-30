@@ -165,7 +165,7 @@ const INIT: BlockInit[] = [
   { key: 'skyturf', name: 'Island Turf', tex: ['skyturf_top', 'skysoil', 'skyturf_side'], hard: 0.7, tool: 'shovel', sound: 'grass', drops: [['skysoil', 1, 1, 1]] },
   { key: 'skysoil', name: 'Island Soil', tex: 'skysoil', hard: 0.6, tool: 'shovel', sound: 'dirt' },
   wood('star_log', 'Island Log', ['star_log_top', 'star_log_top', 'star_log']),
-  { ...leaf('star_leaves', 'Island Leaves', 0), light: [6, 7, 11], emissive: 90 },
+  { ...leaf('star_leaves', 'Island Leaves', 0, [['skyfruit', 0.02, 1, 1]]), light: [6, 7, 11], emissive: 90 },
   wood('star_planks', 'Island Planks', 'star_planks'),
   ore('aetherium_ore', 'Ākās Ore', 8, 7, { light: [4, 9, 13], emissive: 160 }),
   ore('prismite_ore', 'Patik Ore', 9, 8, { light: [11, 9, 13], emissive: 180, sound: 'crystal' }),

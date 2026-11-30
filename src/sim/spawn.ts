@@ -12,6 +12,8 @@ import type { Realm } from './realm';
 export const NEAR_R = 48, CAP_R = 110, BOSS_R = 96, CLEAR_R = 20;
 /** Caps over the whole realm, whoever's attempts filled it. */
 export const REALM_HOSTILE = 160, REALM_PASSIVE = 120, FISH_CAP = 6;
+/** No hostile creature comes up where the block light is above this. */
+export const FEEDER_LIGHT = 6;
 
 /** The sand country before its great feeder falls (plan C.1 row 2): on a column of `desert` in the Overworld, while `boss:2`
  *  is not set, nothing hostile but `cinder_wisp` comes up on the sand or in the air over it, into a raid's waves, or out of
@@ -76,7 +78,7 @@ export function trySpawn(realm: Realm, pl: SimPlayer): void {
       if (s.event && sim.shared.events.a !== s.event) continue;
       if (s.flag && !sim.flags.has(s.flag)) continue;
       if (held && d.hostile && d.key !== SAND_KIND) continue;
-      if (d.hostile && blk > 6) continue;
+      if (d.hostile && blk > FEEDER_LIGHT) continue;
       if (d.hostile ? hostile >= hCap || allH >= REALM_HOSTILE : (d.ai === 'fish' ? fish >= FISH_CAP : passive >= pCap) || allP >= REALM_PASSIVE) continue;
       rules.push([d, s]); total += s.weight * (s.event ? 3 : 1);
     }

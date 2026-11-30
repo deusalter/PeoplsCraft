@@ -193,3 +193,58 @@ export const FOLD: StructType = {
     stampTree(w, 0, ox, cl!.heightAt(ox, oz), oz, seed);
   },
 };
+
+// ---- lone_tree -----------------------------------------------------------------------------
+
+const TREE_KEYS = ['oak', 'pine', 'pale', 'kapok', 'rose', 'star'];
+let woody: Uint8Array | null = null;
+/** The leaves and logs of every kind of tree, which the round of a lone tree is cleared of. */
+function isWoody(id: number): boolean {
+  if (!woody) { woody = new Uint8Array(256); for (const k of TREE_KEYS) { woody[B[k + '_leaves']] = 1; woody[B[k + '_log']] = 1; } }
+  return woody[id] === 1;
+}
+/** The island tree a lone tree is, as the island generator stamps one (dims.ts), drawn from the row's own `r`: the
+ *  trunk's height and the cells of the crown over the trunk's top, as offsets from the cell over the top. */
+export function loneTree(x: number, z: number, seed: number): { th: number; crown: Vec3[] } {
+  const r = mulberry32(hashInt(region(LONE_TREE, x), LONE_TREE.salt, region(LONE_TREE, z), seed)), th = 4 + ((r() * 4) | 0), crown: Vec3[] = [];
+  for (let dy = -2; dy <= 2; dy++) for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) {
+    const d = (dx * dx + dz * dz) / 8.5 + (dy * dy) / 4.6;
+    if (d <= 1 && !(d > 0.6 && r() < 0.3)) crown.push([dx, th + 1 + dy, dz]);
+  }
+  return { th, crown };
+}
+/** Every column the crown hangs over has, in the cell over its top, the light of a leaf within four steps: the light
+ *  the spawn test (src/sim/spawn.ts) refuses a feeder in, as the simulation reckons light (src/sim/light.ts). A leaf
+ *  counts only where it stands clear over its own column's ground and plants, and only the crown's own light counts. */
+function lightUnder(x: number, z: number, cl: Climate, seed: number): boolean {
+  const { th, crown } = loneTree(x, z, seed), h0 = cl.heightAt(x, z), hs = new Map<number, number>();
+  const ht = (dx: number, dz: number): number => { const k = dx * 16 + dz; let v = hs.get(k); if (v === undefined) { v = cl.heightAt(x + dx, z + dz); hs.set(k, v); } return v; };
+  const leaves = crown.map(([dx, dy, dz]) => [dx, h0 + dy, dz]).filter(([dx, y, dz]) => y > ht(dx, dz) + 1 && !(dx === 0 && dz === 0 && y <= h0 + th));
+  const under = new Set(leaves.map(([dx, , dz]) => dx * 16 + dz));
+  for (const k of under) {
+    const dx = Math.round(k / 16), dz = k - dx * 16, y = ht(dx, dz) + 1;
+    if (!leaves.some(([lx, ly, lz]) => Math.abs(lx - dx) + Math.abs(ly - y) + Math.abs(lz - dz) <= 4)) return false;
+  }
+  return true;
+}
+
+export const LONE_TREE: StructType = {
+  key: 'lone_tree', dim: 0, cell: 10, chance: 0.5, radius: 8, salt: 173, y: 'surface', dry: true, since: GEN_TRACES, site: true, sight: { dist: 12 },
+  fits(x, z, cl, seed) { return !!cl && cl.biomeAt(x, z) === BIOME.bloomvale && lightUnder(x, z, cl, seed); },
+  build(w, x, _y, z, _r, cl, seed) {
+    for (let dz = -6; dz <= 6; dz++) for (let dx = -6; dx <= 6; dx++) {
+      const d = dx * dx + dz * dz, cx = x + dx, cz = z + dz;
+      if (d > 36 || !w.inside(cx, 0, cz)) continue;
+      const h = cl!.heightAt(cx, cz);
+      for (let y = h + 1; y <= BUILD_MAX; y++) if (isWoody(w.get(cx, y, cz))) w.set(cx, y, cz, 0);
+      if (d > 9 && w.get(cx, h, cz) === B.grass) w.set(cx, h + 1, cz, (dx + dz) % 2 === 0 ? B.flower_white : B.flower_blue);
+    }
+    for (const [dx, dz, f] of [[4, 0, B.flower_white], [-4, 1, B.flower_blue]]) {
+      const h = cl!.heightAt(x + dx, z + dz);
+      w.set(x + dx, h, z + dz, B.grass); w.set(x + dx, h + 1, z + dz, f);
+    }
+    const { th, crown } = loneTree(x, z, seed), h0 = cl!.heightAt(x, z);
+    for (const [dx, dy, dz] of crown) w.soft(x + dx, h0 + dy, z + dz, B.star_leaves);
+    for (let k = 1; k <= th; k++) w.set(x, h0 + k, z, B.star_log);
+  },
+};
