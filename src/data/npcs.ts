@@ -1,5 +1,5 @@
 // Townsfolk: who they are, what brings them, and what they sell. Goods may be gated by a flag.
-import { tx, txLines } from '../core/text';
+import { hasText, tx, txLines } from '../core/text';
 
 export interface NpcDef {
   key: string; mob: string; name: string;
@@ -33,3 +33,20 @@ export const NPCS: NpcDef[] = [
     lines: txLines('folk.housed:deserter'),
     goods: [['shadow_cloak', 30, 'ash_token'], ['duelists_sigil', 45, 'ash_token'], ['greater_salve', 3, 'ash_token'], ['ember_arrow', 1, 'ash_token'], ['heart_locket', 12, 'ash_token'], ['gale_emblem', 50, 'ash_token']] },
 ];
+
+/** What a townsperson says when trade opens (text/README.md, the `folk` surfaces): the first trade of the crew with them
+ *  (`folk.meet`), then once each the first trade after the first kill of each of the eight that has a line
+ *  (`folk.stage:<who>.<n>`), and the Deserter's line on the burrower once `boss:2` is set; otherwise what the hour
+ *  holds: packs or a march at the walls, the dark night, any night; otherwise `null`, an ordinary line. `told` is the
+ *  crew's flag the host sets as the line is said, so that the line is said once for the crew. The host and the client
+ *  read it from the same flags, the client before the host's `told` reaches it. */
+export function folkOccasion(who: string, flags: ReadonlySet<string>, event: string | null, night: boolean): { id: string; told?: string } | null {
+  const t = (k: string): string => 'told:' + who + '.' + k;
+  if (!flags.has(t('meet')) && hasText('folk.meet:' + who)) return { id: 'folk.meet:' + who, told: t('meet') };
+  for (let n = 1; n <= 8; n++) if (flags.has('boss:' + n) && !flags.has(t(String(n))) && hasText('folk.stage:' + who + '.' + n)) return { id: 'folk.stage:' + who + '.' + n, told: t(String(n)) };
+  if (who === 'deserter' && flags.has('boss:2') && !flags.has(t('burrower'))) return { id: 'folk.extra:deserter.burrower', told: t('burrower') };
+  if (event === 'raid' || event === 'ashen') return { id: 'folk.attack:' + who };
+  if (event === 'moon') return { id: 'folk.dark:' + who };
+  if (night) return { id: 'folk.night:' + who };
+  return null;
+}

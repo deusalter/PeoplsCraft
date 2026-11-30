@@ -49,7 +49,7 @@ const flow = (n: number): BlockInit => ({
   liqH: Math.max(2, Math.round(n * 1.75)), hard: -1, drops: [], sound: 'liquid',
 });
 const altar = (n: number, name: string, light: [number, number, number]): BlockInit => ({
-  key: 'altar' + n, name, tex: { top: 'altar' + n + '_top', bottom: 'wardstone', side: 'altar' + n, front: 'altar' + n },
+  key: 'altar' + n, name, tex: { top: 'altar' + n + '_top', bottom: n === 8 ? 'cairn_base' : 'wardstone', side: 'altar' + n, front: 'altar' + n },
   hard: -1, light, emissive: 150, use: 'altar' + n, sound: 'stone', drops: [],
 });
 
@@ -206,8 +206,13 @@ const INIT: BlockInit[] = [
   wood('charred_planks', 'Charred Planks', 'charred_planks'),
   rock('rough_block', 'Half-dressed Stone', 3, 2, { tex: ['wardstone', 'stone', 'stone'] }),
   { key: 'ward_core', name: 'Ward Core', tex: 'bedrock', hard: 3, sound: 'stone' },
-  rock('cairn_base', 'Dressed Stone', 6, 2, { tex: 'wardstone' }),
+  rock('cairn_base', 'Dressed Stone', 6, 2, { tex: 'cairn_base' }),
 ];
+
+/** The second look of the eighth stone and its base once `boss:8` is set (plan F.2): a texture layer and the tile it is
+ *  painted with instead. The client repaints the layers in place, so no chunk is made again. */
+export const BROKEN_FLAG = 'boss:8';
+export const BROKEN_LOOK: Record<string, string> = { cairn_base: 'cairn_base_broken', altar8: 'altar8_broken', altar8_top: 'altar8_top_broken' };
 
 function faces(t: Tex | undefined, key: string): string[] {
   if (t === undefined) return [key, key, key, key, key, key];

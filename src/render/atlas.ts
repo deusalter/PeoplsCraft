@@ -1,7 +1,7 @@
 // Builds every block texture at startup and uploads them as layers of one array texture.
 // An array texture is an atlas without the bleeding: greedy quads can tile with plain REPEAT.
 import * as THREE from 'three';
-import { TEXTURE_NAMES } from '../data/blocks';
+import { BROKEN_LOOK, TEXTURE_NAMES } from '../data/blocks';
 import { TS, paintTile } from './textures';
 
 export class Atlas {
@@ -36,5 +36,20 @@ export class Atlas {
     };
     this.texture = make(THREE.NearestFilter, THREE.NearestMipmapLinearFilter);
     this.filtered = make(THREE.LinearFilter, THREE.LinearMipmapLinearFilter);
+    this.data = data;
+  }
+  private readonly data: Uint8Array;
+  private broken = false;
+  /** Paint the layers of BROKEN_LOOK with their second look, or with their own again (plan F.2). */
+  setBroken(on: boolean): void {
+    if (on === this.broken) return;
+    this.broken = on;
+    for (const [name, second] of Object.entries(BROKEN_LOOK)) {
+      const i = TEXTURE_NAMES.indexOf(name);
+      if (i < 0) continue;
+      const t = paintTile(on ? second : name);
+      this.tiles[i].set(t); this.data.set(t, i * TS * TS * 4);
+    }
+    this.texture.needsUpdate = true; this.filtered.needsUpdate = true;
   }
 }

@@ -7,6 +7,7 @@ import { hash01, hashInt, mulberry32 } from '../../src/core/noise';
 import { B, BLOCKS, BLOCK_BY_KEY } from '../../src/data/blocks';
 import { ITEMS, item } from '../../src/data/items';
 import { RECIPES } from '../../src/data/recipes';
+import { paintTile } from '../../src/render/textures';
 import { STEP } from '../../src/sim/clock';
 import { tickPlayer } from '../../src/sim/player';
 import type { ChunkSource } from '../../src/sim/chunksource';
@@ -229,8 +230,11 @@ test('A.2: the eight blocks and two items stand in the tables as the plan gives 
   assert.deepEqual([r.faces[2], r.faces[3], r.faces[0], r.hard, r.tool, r.power, r.drops], ['wardstone', 'stone', 'stone', 3, 'pick', 2, [['rough_block', 1, 1, 1]]]);
   const w = b('ward_core');
   assert.deepEqual([w.faces[0], w.hard, w.power, w.drops], ['bedrock', 3, 0, [['ward_core', 1, 1, 1]]]);
+  // as wardstone, on a layer of its own that only the base and the eighth stone's foot use, for the look of F.2
   const cb = b('cairn_base'), ws = b('wardstone');
-  assert.deepEqual([cb.faces, cb.hard, cb.tool, cb.power, cb.name], [ws.faces, ws.hard, ws.tool, ws.power, ws.name]);
+  assert.deepEqual([cb.hard, cb.tool, cb.power, cb.name], [ws.hard, ws.tool, ws.power, ws.name]);
+  assert.deepEqual(cb.faces, ws.faces.map(() => 'cairn_base'));
+  assert.deepEqual(paintTile('cairn_base'), paintTile(ws.faces[0]), 'the look of wardstone, texel for texel');
   const saw = item('cutter_saw');
   assert.deepEqual([saw.tool, saw.weapon?.dmg, saw.stack, saw.rarity], [{ kind: 'axe', speed: 30, power: 1 }, 5, 1, 2]);
   const jar = item('pot_crystal');

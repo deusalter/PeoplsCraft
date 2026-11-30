@@ -78,3 +78,12 @@ test('row 19: in a raid one spawn in five is a gnawer once boss:8 is set, and no
     assert.ok(f >= lo && f <= hi, `${flags.join(' ')}: ${f}`);
   }
 });
+
+test('row 22: the fixed hour of the islands is a dusk, the sun just under the edge on the evening side', async () => {
+  const { DIMS } = await import('../../src/data/dims');
+  const { dayAmount } = await import('../../src/sim/clock');
+  assert.equal(DIMS[2].fixedTime, 0.515);
+  const a = 0.515 * Math.PI * 2;
+  assert.ok(Math.sin(a) < 0 && Math.sin(a) > -0.15 && Math.cos(a) < 0, 'below the edge, on the side the sun sets');
+  assert.ok(dayAmount(0, 2) < 0.1 && dayAmount(0.25, 2) === dayAmount(0, 2), 'dusk light, whatever the clock');
+});

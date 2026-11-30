@@ -1,9 +1,10 @@
 // Inventory, crafting, chest, forge, shop and guide windows, plus the cursor stack and tooltips.
-import { hasText, joined, tx } from '../core/text';
+import { hasText, joined, tx, txLines } from '../core/text';
 import { BLOCKS } from '../data/blocks';
 import { Item, MOD_BY_KEY, RARITY, STYLE_INFO, Stats, item, itemName, itemRarity, matches, setBonus } from '../data/items';
 import { RECIPES, Recipe, SMELTS, STATION_NAMES } from '../data/recipes';
-import type { NpcDef } from '../data/npcs';
+import { type NpcDef, folkOccasion } from '../data/npcs';
+import { isNight } from '../sim/clock';
 import { sourceOf, tagName } from '../data/sources';
 import type { Game } from '../game';
 import { Slot, canAfford, matchRecipe, needs, recipesFor } from '../sim/inventory';
@@ -69,6 +70,8 @@ export class Windows {
   private coinEl: HTMLElement | null = null; private coinShown = -1;
   private sellConfirm: { v: View; t: number } | null = null; private shopHead: HTMLElement | null = null;
   private back: { mode: WinMode; o: WinOpts } | null = null;
+  /** What the townsperson of an open shop said last. */
+  private sayEl: HTMLElement | null = null;
   /** The subject chosen in Known and the task chosen in the Guide; what the page was drawn from. */
   private cxSel: string | null = null; private taskSel: string | null = null; private pageSig = ''; private pageEl: HTMLElement | null = null;
   private lastV: View | null = null; private lastT = 0; private dragSet: Set<View> | null = null;
@@ -270,7 +273,8 @@ export class Windows {
     } else if (this.mode === 'shop') {
       const n = this.shop!;
       el('div', 'ttl', mid, n.name);
-      const say = el('div', '', mid, '"' + npcLine(g, n) + '"'); say.style.cssText = 'font-size:12px;color:#c4c9d8;max-width:300px;font-style:italic';
+      this.sayEl = el('div', '', mid); this.sayEl.style.cssText = 'font-size:12px;color:#c4c9d8;max-width:300px;font-style:italic';
+      this.say(npcLine(g, n));
       this.shopHead = el('div', 'shophead', mid);
       this.shopEl = el('div', 'scroll', mid); this.shopEl.style.width = '300px';
       const hint = el('div', '', mid, tx('win:shop.hint')); hint.style.cssText = 'font-size:11px;color:#9aa0b2;max-width:300px;line-height:1.4';
@@ -478,7 +482,12 @@ export class Windows {
     const g = this.g, r = this.op(op);
     if (r.msg) g.toast(r.msg, REFUSED);
     if (r.ok) g.audio.play('coin'); else if (r.snd) g.audio.play('error', 0.5);
+    // on a purchase the townsperson says a line of selling, and one of the short purse where the price could not be met
+    const short = r.msg === tx('toast:not_enough_coins') || r.msg === tx('toast:not_enough', { thing: item('ash_token').name });
+    if (this.shop && op.o === 'buy' && (r.ok || short)) this.sayOne((r.ok ? 'folk.sell:' : 'folk.short:') + this.shop.key);
   }
+  private say(line: string): void { if (this.sayEl) this.sayEl.textContent = '"' + line + '"'; }
+  private sayOne(id: string): void { if (hasText(id)) { const l = txLines(id); this.say(l[(Math.random() * l.length) | 0]); } }
   /** Rare and boss-summoning items ask for a second shift-click before they are sold. */
   private confirmSale(v: View, s: Item): boolean {
     const g = this.g, d = item(s.k);
@@ -549,6 +558,8 @@ export class Windows {
     if (r.snd === 'coin') g.audio.play('coin'); else if (r.snd) g.audio.play(r.snd, 0.6);
     if (r.msg) g.toast(r.msg, '#f2c14e');
     g.audio.play('click', 0.5);
+    // a sale to the townsperson: a line of buying
+    if (this.shop && v.kind === 'inv') this.sayOne('folk.buy:' + this.shop.key);
   }
 
   // ---- tooltips ----
@@ -673,8 +684,11 @@ export class Windows {
   }
 }
 
-/** What a townsperson says when the shop opens. */
+/** What a townsperson says when the shop opens: the occasion the flags give, said once for the crew where it is one,
+ *  and otherwise an ordinary line. */
 function npcLine(g: Game, n: NpcDef): string {
+  const o = folkOccasion(n.key, g.flags, g.event.a, isNight(g.clock));
+  if (o && hasText(o.id)) { const l = txLines(o.id); return l[(Math.random() * l.length) | 0]; }
   if (n.key === 'wayfinder') {
     const moon = moonIn(g.flags, g.clock), r = Math.random();
     if (moon >= 0 && r > 0.85) return moon === 0 ? tx('folk.extra:wayfinder.moon_tonight') : moon === 1 ? tx('folk.extra:wayfinder.moon_in_one') : tx('folk.extra:wayfinder.moon_in', { n: moon });

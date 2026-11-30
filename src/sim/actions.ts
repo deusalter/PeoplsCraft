@@ -19,6 +19,7 @@ import { type InvOp, type OpResult, type OpState, applyOp } from './invops';
 import { mobDist } from './mobhit';
 import { defIndex } from './mobs';
 import { npcOf } from './npcs';
+import { folkOccasion } from '../data/npcs';
 import { type SimPlayer, active, recall, useBed } from './player';
 import type { Realm } from './realm';
 import * as rules from './rules';
@@ -326,7 +327,10 @@ export function talk(sim: Sim, p: SimPlayer, mobId: number): boolean {
   const m = sim.realms[p.dim].mobs.byId(mobId), n = m ? npcOf(m.def.key) : undefined;
   if (!m || !n) return false;
   m.talk = TALK_HOLD;
+  // a line said once for the crew is marked as said; the client chose it from the flags as they stood before this
+  const said = folkOccasion(n.key, sim.flags, sim.shared.events.a, sim.isNight());
   setWindow(sim, p, { mode: 'shop', npc: n.key, mob: m.id, sold: [] }); announce(sim, p, { t: 'open', mode: 'shop', npc: n.key });
+  if (said?.told) sim.addFlag(said.told);
   return true;
 }
 

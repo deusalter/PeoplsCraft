@@ -605,6 +605,34 @@ export const PAINTERS: Record<string, P> = {
 const ALTAR_C = [0x6ae05a, 0xf6b83a, 0x6ab8f6, 0x4ae6b8, 0x9ab6ff, 0xf4f0ff, 0xd86af6, 0xffd27a];
 ALTAR_C.forEach((c, i) => { PAINTERS['altar' + (i + 1)] = altarSide(i, c); PAINTERS['altar' + (i + 1) + '_top'] = altarTop(i, c); });
 for (let i = 0; i < 8; i++) PAINTERS['crack' + i] = crack(i);
+/** The base of the eighth stone is dressed stone, painted as `wardstone` is to the last texel, on a layer of its own so
+ *  that it alone takes the second look. */
+PAINTERS.cairn_base = (t) => { const s = strSeed('wardstone'); wardP(t, mulberry32(s), s); };
+/** The second look (plan F.2): the same tile with dark gaps eaten into it, each a run of cells from a seed point with a lit
+ *  rim on its upper and left edges, as hollows in dressed stone show under a light from above. */
+const eaten = (name: string, n: number): P => (t, r) => {
+  // the stone is painted as its own layer is, from that layer's seed, so that only the gaps differ
+  const s = strSeed(name);
+  PAINTERS[name](t, mulberry32(s), s);
+  const hole = new Set<number>();
+  for (let i = 0; i < n; i++) {
+    let x = 1 + ((r() * 14) | 0), y = 1 + ((r() * 14) | 0);
+    for (let k = 0, len = 4 + ((r() * 6) | 0); k < len; k++) {
+      hole.add(y * 16 + x);
+      if (r() < 0.5) x += r() < 0.5 ? -1 : 1; else y += r() < 0.5 ? -1 : 1;
+      x = Math.max(0, Math.min(15, x)); y = Math.max(0, Math.min(15, y));
+    }
+  }
+  for (const c of hole) {
+    const x = c & 15, y = c >> 4;
+    t.set(x, y, hole.has((y + 1) * 16 + x) ? 0x08070c : 0x141218);
+    if (!hole.has((y - 1) * 16 + x)) t.shade(x, y - 1, 0.18);
+    if (!hole.has(y * 16 + x - 1)) t.shade(x - 1, y, 0.12);
+  }
+};
+PAINTERS.cairn_base_broken = eaten('cairn_base', 4);
+PAINTERS.altar8_broken = eaten('altar8', 3);
+PAINTERS.altar8_top_broken = eaten('altar8_top', 2);
 
 export function paintTile(name: string): Uint8ClampedArray {
   const t = new Px(), p = PAINTERS[name], seed = strSeed(name);

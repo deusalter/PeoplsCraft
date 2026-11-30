@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { GameAudio } from './audio/audio';
 import { DAY_LENGTH } from './core/constants';
 import { clamp } from './core/noise';
-import { B, BLOCKS, T_LAYER } from './data/blocks';
+import { B, BLOCKS, BROKEN_FLAG, T_LAYER } from './data/blocks';
 import { BIOMES } from './data/biomes';
 import { DIMS } from './data/dims';
 import { type Item, ITEMS, TIERS, article, item } from './data/items';
@@ -224,6 +224,7 @@ export class Game {
     s.on('flags', (m) => {
       for (const f of m.add) { this.flags.add(f); const k = /^cx:site:(\w+)\.seen$/.exec(f); if (k) this.cameOn(k[1]); }
       for (const f of m.del) this.flags.delete(f);
+      this.gfx.atlas.setBroken(this.flags.has(BROKEN_FLAG));
     });
     s.on('quest', (m) => { this.quest = m.index; });
     s.on('time', (m) => { this.clock = m.clock; });
@@ -253,7 +254,7 @@ export class Game {
     if (this.boot && this.boot !== m.boot) this.toast(tx('toast:restarted'));
     this.boot = m.boot; this.slot = m.you.slot;
     this.seed = m.world.seed; this.gen = m.world.gen; this.seedText = m.world.seedText; this.worldName = m.world.name;
-    this.flags = new Set(m.flags); this.clock = m.clock; this.quest = m.quest; this.event = m.event; this.worldSpawn = m.spawn; this.dim = m.dim;
+    this.flags = new Set(m.flags); this.gfx.atlas.setBroken(this.flags.has(BROKEN_FLAG)); this.clock = m.clock; this.quest = m.quest; this.event = m.event; this.worldSpawn = m.spawn; this.dim = m.dim;
     if (this.win.open) this.win.ended();
     this.climate = new Climate(m.world.seed);
     this.world.seed = m.world.seed; this.world.gen = m.world.gen;
