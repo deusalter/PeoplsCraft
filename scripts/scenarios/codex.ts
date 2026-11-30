@@ -28,7 +28,8 @@ export default async function codex(ctx: Ctx): Promise<void> {
   const [x, y, z] = [+at[1], +at[2], +at[3]];
   ctx.check((await a.cmd(`tp ${x + 0.5} ${y + 2} ${z + 3.5}`)).length > 0, `Ada goes to the village at ${x} ${z}`);
   await a.loaded();
-  await b.until(() => b.flags.has(cxFlag('site:village', 'seen')), 20000, 'the village seen').catch(() => {});
+  // the host sends a flag to every socket in one step; each bot reads its own socket in its own time
+  await Promise.all([a, b].map((q) => q.until(() => q.flags.has(cxFlag('site:village', 'seen')), 20000, 'the village seen').catch(() => {})));
   ctx.check(b.flags.has(cxFlag('site:village', 'seen')), 'Bram, far off, has the village Ada came on');
   ctx.check(a.flags.has(cxFlag('site:village', 'seen')) && [...a.flags].some((f) => f.startsWith('cx:site:village.at:')), 'with the region it was first seen in');
   await calm(ctx, [a]);
@@ -38,22 +39,23 @@ export default async function codex(ctx: Ctx): Promise<void> {
     ctx.check((await a.cmd('spawn gelcap')) === tx('cmd:spawned'), `Kinva ${i + 1} comes up beside Ada`);
     if (i === 0) await a.until(() => a.flags.has(cxFlag('gelcap', 'sight')), 5000, 'first sight').catch(() => {});
     await a.cmd('kill');
-    await a.wait(150);
+    // a client has five commands a second (RATE.cmd): two to a Kinva, and the rest of the second to spare
+    await a.wait(450);
     if (i === 0) {
       await b.until(() => b.flags.has(cxFlag('gelcap', 'kill')), 5000, 'first kill').catch(() => {});
       ctx.check(b.flags.has(cxFlag('gelcap', 'sight')) && b.flags.has(cxFlag('gelcap', 'kill')), 'the first sight and the first kill are open for Bram too');
     }
     if (i === KINVA_HABIT - 2) ctx.check(!a.flags.has(cxFlag('gelcap', 'habit')), `no habit at ${KINVA_HABIT - 1} kills`);
   }
-  await b.until(() => b.flags.has(cxFlag('gelcap', 'habit')), 5000, 'many kills').catch(() => {});
-  ctx.check(b.flags.has(cxFlag('gelcap', 'habit')), `the habit opens at ${KINVA_HABIT} kills, for both`);
+  await Promise.all([a, b].map((q) => q.until(() => q.flags.has(cxFlag('gelcap', 'habit')), 5000, 'many kills').catch(() => {})));
+  ctx.check(a.flags.has(cxFlag('gelcap', 'habit')) && b.flags.has(cxFlag('gelcap', 'habit')), `the habit opens at ${KINVA_HABIT} kills, for both`);
   // the jelly went into the first bait: the step the Guide marks when the likeness is held
   ctx.check((await a.cmd('flag had:idol')) === tx('cmd:flag'), 'the first bait is made');
-  await b.until(() => b.flags.has(cxFlag('gelcap', 'once')), 5000, 'seen once').catch(() => {});
+  await Promise.all([a, b].map((q) => q.until(() => q.flags.has(cxFlag('gelcap', 'once')), 5000, 'seen once').catch(() => {})));
 
   // ---- Bram carries a found thing and reads it ----
   ctx.check((await b.cmd('give pot_crystal 1')).startsWith('gave'), 'Bram has a Crystal Jar');
-  await a.until(() => a.flags.has(cxFlag('old:pot_crystal', 'seen')), 5000, 'the jar').catch(() => {});
+  await Promise.all([a, b].map((q) => q.until(() => q.flags.has(cxFlag('old:pot_crystal', 'seen')), 5000, 'the jar').catch(() => {})));
   const page = codexModel(b.flags), jar = page.lists[1].subjects.find((s) => s.key === 'old:pot_crystal');
   ctx.check(!!jar && jar.steps[0].text === tx('codex.seen:old:pot_crystal') && jar.steps[1].text === null, `Bram reads the jar's first step and the second is not known yet`);
   ctx.check(hasText('item.desc:pot_crystal'), 'the jar has its description');
