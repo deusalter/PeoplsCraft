@@ -450,7 +450,8 @@ for (const r of rarities) add('rarity.desc', r.key, { needs: ['rarity:' + r.key]
 const npcMobs = new Set(npcs.map((n) => n.mob));
 for (const m of mobs) {
   if (m.act === 'boss') continue;
-  if (m.act === 'npc') { if (!npcMobs.has(m.key)) fail(`${F_MOBS}:${m.line}: the townsperson body '${m.key}' belongs to nobody in ${F_NPCS}`); continue; }
+  // the householder on the road (plan C row 18) is a body of no townsperson: its lines are walker.say
+  if (m.act === 'npc') { if (!npcMobs.has(m.key) && m.key !== 'n_walker') fail(`${F_MOBS}:${m.line}: the townsperson body '${m.key}' belongs to nobody in ${F_NPCS}`); continue; }
   if (!['passive', 'fish', 'melee', 'ranged', 'hopper', 'flyer', 'minion'].includes(m.act)) { fail(`${F_MOBS}:${m.line}: creature '${m.key}' has a way of acting ('${m.act}') this script does not know`); continue; }
   const needs = ['mob:' + m.key];
   add('beast.sight', m.key, { needs, file: F_MOBS, line: m.line, voice: SIGHT_BY_CREW.has(m.key) ? 'note' : 'born' });
@@ -479,9 +480,9 @@ add('folk.extra', 'wayfinder.moon_in', { needs: ['npc:wayfinder', 'event:moon'],
 add('folk.extra', 'wayfinder.moon_in_one', { needs: ['npc:wayfinder', 'event:moon'], planned: true, note: 'the form for one night' });
 add('folk.extra', 'wayfinder.next', { needs: ['npc:wayfinder'], file: 'src/ui/windows.ts', ...find('src/ui/windows.ts', "'Next: '", 'Next: {said}'), limit: 20, note: 'what comes before the telling of the next task; {said} is the task.said line, and the text may be {said} alone' });
 add('folk.extra', 'deserter.burrower', { needs: ['npc:deserter', 'boss:2'], voice: 'sand', planned: true, note: 'said once: what was in the body of the burrower when the crew boiled it down (4.4)' });
-add('walker.say', 'dusk', { planned: true, lines: [4, 6] });
-add('walker.say', 'dark', { planned: true, lines: [1, 2], needs: ['event:moon'] });
-add('walker.say', 'raid', { planned: true, lines: [1, 2], needs: ['event:raid'] });
+add('walker.say', 'dusk', { planned: true, lines: [4, 6], needs: ['mob:n_walker'] });
+add('walker.say', 'dark', { planned: true, lines: [1, 2], needs: ['mob:n_walker', 'event:moon'] });
+add('walker.say', 'raid', { planned: true, lines: [1, 2], needs: ['mob:n_walker', 'event:raid'] });
 for (const k of ['before', 'after', 'night', 'struck', 'fuel']) add('fire.say', k, { planned: true, note: { before: 'by day, before boss:2 is set', after: 'by day, once boss:2 is set', night: 'at night inside the light', struck: 'when a peopl strikes one of them or breaks a piece of the place', fuel: 'when a peopl sets timber or coal down inside the ring' }[k] });
 add('march.say', 'march', { planned: true, needs: ['event:ashen'] });
 add('march.say', 'beaten', { planned: true, needs: ['event:ashen'], lines: [2, 3] });
@@ -684,6 +685,7 @@ for (const [n, now] of [[0, 'the living ground'], [1, 'the hollow'], [2, 'the is
 L('prompt', 'offer', G, 'Right-click: offer the ${it.name}', { now: 'Right-click: offer the {item}' });
 L('prompt', 'needs_bait', G, 'Needs ${article(it.name)} ${it.name}', { now: 'Needs {a} {item}' });
 L('prompt', 'trade', G, 'Right-click: trade with ${r.m.def.name}', { now: 'Right-click: trade with {name}' });
+add('prompt', 'talk', { now: 'Right-click: speak to {name}', slots: ['{name}'], needs: ['mob:n_walker'], note: 'plan C row 18: the householder on the road, who does not trade; {name} is its name' });
 L('prompt', 'night_only', G, 'Answers only at night', { needs: ['boss:7'] });
 L('prompt', 'bed', G, 'Right-click: rest / set spawn');
 L('prompt', 'room', G, 'Right-click: check this room');

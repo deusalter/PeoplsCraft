@@ -2333,6 +2333,16 @@
    "same": "townsperson:wayfinder"
   },
   {
+   "kind": "creature",
+   "key": "n_walker",
+   "old": "(none; new in step 4)",
+   "name": "Householder",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "one who holds a house",
+   "why": "A householder met on the road in a village at dusk (plan C row 18). It has no name of its own to a crew; people:householders has the word."
+  },
+  {
    "kind": "townsperson",
    "key": "provisioner",
    "old": "Provisioner",

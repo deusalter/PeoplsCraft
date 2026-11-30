@@ -86,15 +86,20 @@ export function trySpawn(realm: Realm, pl: SimPlayer): void {
   }
   if (!rules.length) return;
   // towns are quiet: nothing hostile appears near an occupied home unless an event is on
-  if (!sim.shared.events.a && dim === 0) for (const h of mobs.safeZones) if (Math.hypot(h[0] - x, h[2] - z) < 28 && rules.every((q) => q[0].hostile)) return;
+  // a held house ward: an occupied guest bed, or a householder on the road at a hearthstone (plan C row 18)
+  const zones = dim === 0 ? [...mobs.safeZones, ...sim.walkers.zones()] : [];
+  if (!sim.shared.events.a && dim === 0) for (const h of zones) if (Math.hypot(h[0] - x, h[2] - z) < 28 && rules.every((q) => q[0].hostile)) return;
   let pick = rnd() * total;
   for (const [d, s] of rules) {
     pick -= s.weight * (s.event ? 3 : 1);
     if (pick > 0) continue;
-    if (d.hostile && !sim.shared.events.a && dim === 0 && mobs.safeZones.some((h) => Math.hypot(h[0] - x, h[2] - z) < 28)) return;
+    if (d.hostile && !sim.shared.events.a && dim === 0 && zones.some((h) => Math.hypot(h[0] - x, h[2] - z) < 28)) return;
     const n = s.group[0] + Math.floor(rnd() * (s.group[1] - s.group[0] + 1));
     for (let i = 0; i < n; i++) {
-      const m = mobs.spawn(d.key, x + 0.5 + (rnd() - 0.5) * 3, y + 0.05, z + 0.5 + (rnd() - 0.5) * 3);
+      const mx = x + 0.5 + (rnd() - 0.5) * 3, mz = z + 0.5 + (rnd() - 0.5) * 3;
+      // a member of the group scattered inside a held house ward does not come up
+      if (d.hostile && !sim.shared.events.a && zones.some((h) => Math.hypot(h[0] + 0.5 - mx, h[2] + 0.5 - mz) < 28)) continue;
+      const m = mobs.spawn(d.key, mx, y + 0.05, mz);
       if (m) m.by = pl.id;
       if (m && d.hostile) { m.dmgMul = 1 + sim.difficulty() * 0.12; m.hp = m.maxHp = Math.round(d.hp * (1 + sim.difficulty() * 0.15)); }
     }

@@ -298,7 +298,9 @@ const npc = (key: string, name: string, shirt: number, hat: number, skin = 0xe0b
 // each trade is told apart by what its keeper wears: a pack, an apron, bare hair instead of a hat, a cape
 M.push(npc('n_wayfinder', 'Desik', 0x3a7a5a, 0x8a5f34, undefined, { pack: 0x8a6a3a }), npc('n_provisioner', 'Vāhak', 0xb86a3a, 0xe6d6a8, undefined, { apron: 0xe6dfcc }), npc('n_smith', 'Kammār', 0x5a5a62, 0x2a2a32, 0xc89870, { apron: 0x4a3222 }),
   npc('n_apothecary', 'Vejja', 0x7a4a8a, 0, undefined, { hair: 0x4a9a3c, apron: 0xd8cfe6 }), npc('n_tinker', 'Kāru', 0xb8943a, 0x4a4e5a, 0xd0a078, { pack: 0x5a5a62 }), npc('n_runescribe', 'Rehakār', 0x3a4a9a, 0, undefined, { hair: 0xd8d8e0, cape: 0x2a3878 }),
-  npc('n_beastcaller', 'Posak', 0x2f8a7a, 0xece6d2, 0xb88860, { cape: 0x6a4a2a }), npc('n_deserter', 'Deserter', 0x5a5a62, 0x8a2a22, 0xa8a8b0, { pads: 0x3a3a42 }));
+  npc('n_beastcaller', 'Posak', 0x2f8a7a, 0xece6d2, 0xb88860, { cape: 0x6a4a2a }), npc('n_deserter', 'Deserter', 0x5a5a62, 0x8a2a22, 0xa8a8b0, { pads: 0x3a3a42 }),
+  // a householder on the road (plan C row 18): the clay pot carried on the back, the cut slab hung over it
+  npc('n_walker', 'Householder', 0x6a5a42, 0x5a4a32, undefined, { pack: 0x9a6a42, apron: 0x7a7e88 }));
 
 // ---- bosses --------------------------------------------------------------------------------
 type PartX = Omit<Partial<Part>, 's' | 'p' | 'c'>;

@@ -256,6 +256,8 @@ export class MobSim {
           const night = sim.isNight() || this.pressure > 0;
           const hx = m.home ? m.home[0] + 0.5 : m.x, hz = m.home ? m.home[2] + 0.5 : m.z;
           if (m.talk > 0) { const t = this.talker(m); if (t) m.yaw = Math.atan2(t.body.x - m.x, t.body.z - m.z); break; }
+          // a householder on the road sits where it was set (src/sim/walker.ts)
+          if (d.key === 'n_walker') { m.timer = 0; break; }
           if (m.timer <= 0) { m.timer = 4 + rnd() * 7; const a = rnd() * 6.283, r = night ? rnd() * 1.5 : 1 + rnd() * 7; m.tx = hx + Math.cos(a) * r; m.tz = hz + Math.sin(a) * r; }
           wx = m.tx - m.x; wz = m.tz - m.z; speed *= 0.7;
           if (Math.hypot(wx, wz) < 0.6) { wx = 0; wz = 0; }

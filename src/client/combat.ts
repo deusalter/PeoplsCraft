@@ -94,7 +94,7 @@ export class Combat implements ActHost {
     // townsfolk first
     if (pressed) {
       const r = rayHitMobs(this.v.ents.mobs, p.x, p.y + p.eye, p.z, dir.x, dir.y, dir.z, hit ? Math.min(4, hit.dist) : 4, 0.15, IS_NPC);
-      if (r && npcOf(r.m.def.key)) { this.session.act({ t: 'talk', id: r.m.id }); return true; }
+      if (r && (npcOf(r.m.def.key) || r.m.def.key === 'n_walker')) { this.session.act({ t: 'talk', id: r.m.id }); return true; }
     }
     const it = inv.held(), d = it ? item(it.k) : null;
     if (hit && pressed && !p.sneaking) {

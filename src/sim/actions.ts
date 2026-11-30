@@ -2,7 +2,7 @@
 // Effects the acting client has already played for itself (the break burst and sound, a placement
 // sound, its bow) go to everyone else: they are emitted with `not` set to the actor's slot.
 import { BUILD_MAX } from '../core/constants';
-import { tx } from '../core/text';
+import { tx, txLines } from '../core/text';
 import { B, BLOCKS, T_LIQUID, T_OPAQUE, T_REPLACE, T_SOLID } from '../data/blocks';
 import { hashInt, mulberry32 } from '../core/noise';
 import type { Slot } from './inventory';
@@ -540,7 +540,14 @@ export function chatLine(text: string): string | null {
 export function onTalk(sim: Sim, p: SimPlayer, m: C2SOf<'talk'>): boolean {
   if (!live(p)) return false;
   const mob = sim.realms[p.dim].mobs.byId(m.id), [ex, ey, ez] = eyeOf(p);
-  if (!mob || !npcOf(mob.def.key) || mobDist(mob, ex, ey, ez) > TALK_R) return false;
+  if (!mob || mobDist(mob, ex, ey, ez) > TALK_R) return false;
+  // a householder on the road does not trade: it says one line of the hour (plan C row 18)
+  if (mob.def.key === 'n_walker') {
+    const ev = sim.shared.events.a, id = ev === 'raid' || ev === 'ashen' ? 'walker.say:raid' : ev === 'moon' ? 'walker.say:dark' : 'walker.say:dusk', l = txLines(id);
+    mob.talk = TALK_HOLD; tell(sim, p, l[Math.floor(sim.rnd() * l.length)], '#d8c8a0');
+    return true;
+  }
+  if (!npcOf(mob.def.key)) return false;
   return talk(sim, p, m.id);
 }
 /** `item`: a consumable, the recall stone, or a gate kit set on the cell `at`. 0 nothing happened, 1 refused with a reason

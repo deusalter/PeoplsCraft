@@ -473,9 +473,10 @@ export class Game {
       this.npcPromptT = 6;
       const d = p.dir(this.v), r = rayHitMobs(this.ents.mobs, p.x, p.y + p.eye, p.z, d.x, d.y, d.z, h.hit ? Math.min(4, h.dist) : 4, 0.15, IS_NPC);
       this.npcPrompt = null;
-      if (r && npcOf(r.m.def.key)) {
+      if (r && (npcOf(r.m.def.key) || r.m.def.key === 'n_walker')) {
         let t = TRADE_PROMPT.get(r.m.def.key);
-        if (!t) { t = tx('prompt:trade', { name: r.m.def.name }); TRADE_PROMPT.set(r.m.def.key, t); }
+        // a householder on the road does not trade: it is spoken to
+        if (!t) { t = npcOf(r.m.def.key) ? tx('prompt:trade', { name: r.m.def.name }) : tx('prompt:talk', { name: r.m.def.name }); TRADE_PROMPT.set(r.m.def.key, t); }
         this.npcPrompt = t;
       }
     }

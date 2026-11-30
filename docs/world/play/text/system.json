@@ -254,6 +254,7 @@
  "prompt:room": "Right-click: check this room",
  "prompt:take_control": "Click to take control",
  "prompt:trade": "Right-click: trade with {name}",
+ "prompt:talk": "Right-click: speak to {name}",
  "hud:coins": "{n} coins",
  "hud:event.ashen": "Sand March",
  "hud:event.moon": "Amāvassa",

@@ -4,7 +4,7 @@ Every display name in the game, with its meaning, its roots, who named the thing
 
 ## A one-page guide
 
-**Plain English.** All game text is English, and an ordinary thing has its ordinary name: turf, rubble, oak, torch, pick. A thing has a name in a tongue only where some people on the ground had a reason to name it and no plain word is true of it. 361 of the names shown in play are plain English.
+**Plain English.** All game text is English, and an ordinary thing has its ordinary name: turf, rubble, oak, torch, pick. A thing has a name in a tongue only where some people on the ground had a reason to name it and no plain word is true of it. 362 of the names shown in play are plain English.
 
 **The householders' tongue.** The speech of the born who hold hearths: what the old trade speech became in their mouths over many generations. It names the countries, the kinds of feeder and the eight great ones, the trades of the townsfolk, and the metals found only on this ground. It is heard in doubled consonants, an h between vowels and clipped ends, and 161 names shown in play are in it or begin with a word of it.
 
@@ -853,6 +853,7 @@ householders' tongue · key `umbral_moth` · was "Umbral Moth"
 | Fish | `glimmerfin` | Glimmerfin | fish | A bright fish in any water, the one creature no feeder shares its country with (7.2, 3.1), is an ordinary fish; the glued Glimmer+fin goes. |
 | Grouse | `gobblet` | Gobblet | grouse | A knee-high ground bird of woods, grass and wet country that calls all day (7.2) is a bird arrivals know as a grouse; the cute coinage goes. |
 | Sheep | `woolback` | Woolback | sheep | A horned grazer in a heavy coat that runs in small herds is the flocks gone wild that people here live on (1.6, 7.2); arrivals know the animal, so it has the plain word, and the glued Wool+back goes. |
+| Householder | `n_walker` | (none; new in step 4) | one who holds a house | A householder met on the road in a village at dusk (plan C row 18). It has no name of its own to a crew; people:householders has the word. |
 
 ## Townsfolk
 
