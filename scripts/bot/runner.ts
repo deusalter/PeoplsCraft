@@ -16,6 +16,7 @@ import abuse from '../scenarios/abuse';
 import basic from '../scenarios/basic';
 import bigbuild from '../scenarios/bigbuild';
 import boss from '../scenarios/boss';
+import bossstay from '../scenarios/bossstay';
 import chest2 from '../scenarios/chest2';
 import chestbreak from '../scenarios/chestbreak';
 import crew from '../scenarios/crew';
@@ -73,7 +74,7 @@ export interface HostShared {
 /** An item lying in a realm, as `/drops` gives it. */
 export interface HostDrop { id: number; k: string; n: number; x: number; y: number; z: number; owner: string | null }
 /** An active creature of a realm, as `/mobs` gives it. */
-export interface HostMob { id: number; key: string; x: number; y: number; z: number; h: number; hp: number; boss: boolean }
+export interface HostMob { id: number; key: string; x: number; y: number; z: number; h: number; hp: number; boss: boolean; tp?: string | null; holdT?: number }
 /** What a scenario is given. */
 export interface Ctx {
   /** Where bots connect (the lag proxy when there is one). */
@@ -110,7 +111,7 @@ export interface Ctx {
   alive(): boolean;
 }
 type Scenario = (ctx: Ctx) => Promise<void>;
-const SCENARIOS: Record<string, Scenario> = { basic, abuse, crew, boss, rejoin, stall, lateloot, projjoin, sameblock, chest2, chestbreak, embed, travel2, gatecut, bed, sleep, latejoin, restart, soak, bigbuild };
+const SCENARIOS: Record<string, Scenario> = { basic, abuse, crew, boss, bossstay, rejoin, stall, lateloot, projjoin, sameblock, chest2, chestbreak, embed, travel2, gatecut, bed, sleep, latejoin, restart, soak, bigbuild };
 
 const root = resolve('.'), out = resolve('out/scenario'), pad = resolve('.claude/mp-work/pad/scenarios');
 

@@ -100,7 +100,9 @@ function harness(h: SimHost, path: string, q: URLSearchParams): unknown {
   if (path === '/ent' || path === '/mobs' || path === '/drops') {
     const n = ['dim', 'x', 'y', 'z'].map((k) => Number(q.get(k))), realm = h.sim.realms[n[0]];
     if (!Number.isInteger(n[0]) || !realm) return { error: `${path}?dim${path === '/ent' ? '&x&y&z' : ''}` };
-    if (path === '/mobs') return realm.mobs.list.filter((m) => m.active).map((m) => ({ id: m.id, key: m.def.key, x: m.x, y: m.y, z: m.z, h: m.h, hp: m.hp, boss: !!m.boss }));
+    // a boss also says whom it is after and how long it has held for want of anyone (bossstay)
+    if (path === '/mobs') return realm.mobs.list.filter((m) => m.active).map((m) => ({ id: m.id, key: m.def.key, x: m.x, y: m.y, z: m.z, h: m.h, hp: m.hp, boss: !!m.boss,
+      ...(m.boss ? { tp: m.tp ? m.tp.name : null, holdT: m.boss.holdT } : {}) }));
     if (path === '/drops') return realm.drops.list.filter((d) => d.active).map((d) => ({ id: d.id, k: d.it.k, n: d.it.n, x: d.x, y: d.y, z: d.z, owner: d.owner }));
     if (n.some((v) => !Number.isInteger(v))) return { error: '/ent?dim&x&y&z' };
     const e = realm.getEnt(n[1], n[2], n[3]);
