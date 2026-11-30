@@ -6,6 +6,7 @@ import { Simplex, fbm2, hash01, hashInt, mulberry32, smoothstep } from '../../co
 import { B, T_EMITS } from '../../data/blocks';
 import { BIOME } from '../../data/biomes';
 import { OverworldGen, placeOres } from './overworld';
+import { Sky } from './sky';
 import { stampStructures } from './structures';
 import { ChunkWriter, GenOut, Generator } from './types';
 
@@ -93,8 +94,8 @@ class HollowsGen implements Generator {
 }
 
 class RiftGen implements Generator {
-  private mask: Simplex; private lift: Simplex; private d3: Simplex; private nB: Simplex;
-  constructor(readonly seed: number, readonly gen: number) { this.mask = new Simplex(seed + 701); this.lift = new Simplex(seed + 703); this.d3 = new Simplex(seed + 707); this.nB = new Simplex(seed + 709); }
+  private sky: Sky;
+  constructor(readonly seed: number, readonly gen: number) { this.sky = new Sky(seed); }
 
   generate(cx: number, cz: number): GenOut {
     const blocks = new Uint8Array(CVOL), biomes = new Uint8Array(CAREA), ox = cx * CS, oz = cz * CS, seed = this.seed;
@@ -102,20 +103,18 @@ class RiftGen implements Generator {
     const tops = new Int16Array(CAREA).fill(-1);
     for (let lz = 0; lz < CS; lz++) for (let lx = 0; lx < CS; lx++) {
       const wx = ox + lx, wz = oz + lz, base = ((lz << 4) | lx) << 8, ci = (lz << 4) | lx;
-      const shards = fbm2(this.nB, wx / 260, wz / 260, 2) > 0.2;
+      const shards = this.sky.shards(wx, wz);
       biomes[ci] = shards ? BIOME.rift_shards : BIOME.rift;
       // two island layers at different heights
       for (let layer = 0; layer < 2; layer++) {
-        const m = fbm2(this.mask, wx / (layer ? 70 : 110) + layer * 40, wz / (layer ? 70 : 110), 3) * 1.5 - (layer ? 0.42 : 0.18);
-        if (m <= 0) continue;
-        const centre = (layer ? 168 : 120) + fbm2(this.lift, wx / 200 + layer * 9, wz / 200, 2) * 16;
-        const up = Math.min(5, m * 9) + this.d3.n2(wx / 18, wz / 18) * 1.2, down = Math.min(26, m * 44) * (0.7 + this.d3.n2(wx / 9 + 5, wz / 9) * 0.3);
-        const y1 = Math.floor(centre + up), y0 = Math.floor(centre - down);
+        const l = this.sky.layer(wx, wz, layer);
+        if (!l) continue;
+        const [y0, y1] = l;
         for (let y = Math.max(2, y0); y <= y1; y++) blocks[base + y] = y === y1 ? B.skyturf : y >= y1 - 2 ? B.skysoil : B.riftstone;
         if (y1 > tops[ci]) tops[ci] = y1;
       }
       // drifting cloudstuff
-      const cl = fbm2(this.d3, wx / 60 + 90, wz / 60, 2);
+      const cl = fbm2(this.sky.d3, wx / 60 + 90, wz / 60, 2);
       if (cl > 0.42) { const cy = 96 + ((hash01(wx >> 3, 0, wz >> 3, seed) * 12) | 0); for (let k = 0; k < (cl > 0.52 ? 2 : 1); k++) if (blocks[base + cy + k] === 0) blocks[base + cy + k] = B.cloud; }
     }
     placeOres(blocks, cx, cz, seed + 2, [{ b: 'aetherium_ore', n: 16, size: 6, y0: 90, y1: 180 }, { b: 'prismite_ore', n: 9, size: 5, y0: 90, y1: 180 }, { b: 'mana_ore', n: 6, size: 4, y0: 90, y1: 180 }], [B.riftstone]);

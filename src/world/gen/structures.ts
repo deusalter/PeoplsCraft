@@ -6,7 +6,10 @@ import { hash01, hashInt, mulberry32 } from '../../core/noise';
 import { B } from '../../data/blocks';
 import { BIOME } from '../../data/biomes';
 import type { Climate } from './climate';
+import { CROSSING } from './traces';
 import type { ChunkWriter } from './types';
+
+export { crossingLine, iceAt, DIRS } from './traces';
 
 type Rnd = () => number;
 export type Vec3 = [number, number, number];
@@ -23,11 +26,12 @@ export interface StructType {
   /** `reach`: the farthest any cell it writes lies from its origin, less than a region's width. Built from the regions of
    *  the chunk and its eight neighbours. */
   long?: boolean; reach?: number;
-  /** Once x and z are drawn: false and the region has no origin. */
-  fits?(x: number, z: number, cl: Climate | null, seed: number): boolean;
+  /** Once x and z are drawn: false and the region has no origin. `base`: the test as another origin of the row asks
+   *  it, without the part that looks at the row's own origins in other regions. */
+  fits?(x: number, z: number, cl: Climate | null, seed: number, gen: number, base: boolean): boolean;
   /** Where the crew comes on it: the event of `cx:site:<key>.seen` fires within `dist` strides of `point` (the origin when
    *  absent; null where the build has not set what its sight names), in worlds of generator version `since` or later. */
-  sight?: { dist: number; since?: number; point?(o: Vec3, cl: Climate | null, seed: number): Vec3 | null };
+  sight?: { dist: number; since?: number; point?(o: Vec3, cl: Climate | null, seed: number, gen: number): Vec3 | null };
   build(w: ChunkWriter, x: number, y: number, z: number, r: Rnd, cl: Climate | null, seed: number, gen: number): void;
 }
 
@@ -93,6 +97,8 @@ function house(w: ChunkWriter, x: number, y: number, z: number, hw: number, hd: 
 // ---- structure table -----------------------------------------------------------------
 const LANDS = [BIOME.plains, BIOME.forest, BIOME.palewood, BIOME.bloomvale, BIOME.taiga, BIOME.savanna, BIOME.desert];
 export const STRUCTS: StructType[] = [
+  // the sites of plan A.3 on the living ground, in the order A.1 fixes, ahead of the village
+  CROSSING,
   { key: 'village', dim: 0, cell: 20, chance: 0.75, radius: 30, salt: 11, y: 'surface', biomes: LANDS, dry: true, sight: { dist: 12 },
     build(w, x, y, z, r, cl, seed) {
       const bio = cl!.biomeAt(x, z), desert = bio === BIOME.desert, taiga = bio === BIOME.taiga;
@@ -250,7 +256,7 @@ const memo = new Map<string, Vec3 | null>();
 const MEMO_MAX = 50000;
 
 /** The regions of a row whose origins can lie within `d` of (x, z) across the ground. */
-function regionsNear(t: StructType, x: number, z: number, d: number, fn: (rx: number, rz: number) => boolean): boolean {
+export function regionsNear(t: StructType, x: number, z: number, d: number, fn: (rx: number, rz: number) => boolean): boolean {
   const size = t.cell * 16;
   for (let rz = Math.floor((z - d) / size); rz <= Math.floor((z + d) / size); rz++)
     for (let rx = Math.floor((x - d) / size); rx <= Math.floor((x + d) / size); rx++) if (fn(rx, rz)) return true;
@@ -259,15 +265,15 @@ function regionsNear(t: StructType, x: number, z: number, d: number, fn: (rx: nu
 const near = (o: Vec3 | null, x: number, z: number, d: number): boolean => !!o && (o[0] - x) ** 2 + (o[2] - z) ** 2 < d * d;
 
 /** The origin a row draws for a region with every part of its test; `apart` false leaves out the rule of sites apart. */
-function draw(t: StructType, rx: number, rz: number, seed: number, cl: Climate | null, gen: number, apart: boolean): Vec3 | null {
-  if (!t.site) return place(t, rx, rz, seed, cl);
-  const k = `${t.key},${rx},${rz},${seed},${gen},${cl ? 1 : 0},${apart ? 1 : 0}`;
+function draw(t: StructType, rx: number, rz: number, seed: number, cl: Climate | null, gen: number, apart: boolean, base = false): Vec3 | null {
+  if (!t.site && !t.fits) return place(t, rx, rz, seed, cl);
+  const k = `${t.key},${rx},${rz},${seed},${gen},${cl ? 1 : 0},${apart ? 1 : 0},${base ? 1 : 0}`;
   const hit = memo.get(k);
   if (hit !== undefined) return hit;
   let o = place(t, rx, rz, seed, cl);
   if (o && t.dim === 0 && cl) { const sp = cl.spawn; if (near(o, sp[0], sp[1], SPAWN_CLEAR)) o = null; }
-  if (o && t.fits && !t.fits(o[0], o[2], cl, seed)) o = null;
-  if (o) {
+  if (o && t.fits && !t.fits(o[0], o[2], cl, seed, gen, base)) o = null;
+  if (o && t.site) {
     const [x, , z] = o;
     for (const u of STRUCTS) {
       if (u.dim !== t.dim || !OLD_NEAR(u.key) || !has(u, gen)) continue;
@@ -307,6 +313,10 @@ function place(t: StructType, rx: number, rz: number, seed: number, cl: Climate 
   return [x, y, z];
 }
 
+/** The origin as `structAt` draws it, but with the row's test in its `base` form. */
+export function structBase(t: StructType, rx: number, rz: number, seed: number, cl: Climate | null, gen: number): Vec3 | null {
+  return has(t, gen) ? draw(t, rx, rz, seed, cl, gen, true, true) : null;
+}
 /** Origin of the structure in a region, or null if the region has none. `gen` is the world's generator version. */
 export function structAt(t: StructType, rx: number, rz: number, seed: number, cl: Climate | null, gen: number): Vec3 | null {
   return has(t, gen) ? draw(t, rx, rz, seed, cl, gen, true) : null;
@@ -410,7 +420,7 @@ export function sightNear(t: StructType, x: number, y: number, z: number, seed: 
   const s = t.sight!, d = s.dist + slack;
   let hit: { o: Vec3; rx: number; rz: number } | null = null;
   regionsNear(t, x, z, (t.long ? t.reach! : t.radius) + d, (rx, rz) => {
-    const o = structAt(t, rx, rz, seed, cl, gen), p = o && (s.point ? s.point(o, cl, seed) : o);
+    const o = structAt(t, rx, rz, seed, cl, gen), p = o && (s.point ? s.point(o, cl, seed, gen) : o);
     if (!o || !p || (p[0] + 0.5 - x) ** 2 + (p[1] + 0.5 - y) ** 2 + (p[2] + 0.5 - z) ** 2 > d * d) return false;
     hit = { o, rx, rz };
     return true;

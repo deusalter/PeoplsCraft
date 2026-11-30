@@ -1,0 +1,116 @@
+// The sites of plan A.3 (docs/world/play/plan.md): one row of STRUCTS each, placed and built from the seed and the
+// climate alone. structures.ts puts the rows into STRUCTS in the order A.1 fixes. The helpers this file takes from
+// structures.ts are called only once a build or a test runs, after both modules are loaded.
+import { BUILD_MAX, SEA } from '../../core/constants';
+import { hash01, hashInt, mulberry32 } from '../../core/noise';
+import { B } from '../../data/blocks';
+import { BIOME } from '../../data/biomes';
+import { type Climate, newCol } from './climate';
+import { STRUCTS, type StructType, type Vec3, regionsNear, structAt, structBase } from './structures';
+
+/** +x, +z, -x, -z: the four directions in the order the rows name them. */
+export const DIRS: [number, number][] = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+const GEN_TRACES = 2;
+const region = (t: StructType, v: number): number => Math.floor(v / (t.cell * 16));
+
+const col = newCol();
+/** The cell at `SEA` of a column under water is ice (overworld.ts, the solid columns). */
+export function iceAt(cl: Climate, x: number, z: number, seed: number): boolean {
+  cl.sample(x, z, col);
+  return col.temp < -0.52 + (hash01(x, 3, z, seed) - 0.5) * 0.06;
+}
+
+// ---- crossing ------------------------------------------------------------------------------
+
+/** A crossing's line: the column of its first stone, its direction, and the index of its last stone along it (the
+ *  stones stand on the even indices 0 to `last`, the gaps on the odd ones); `shore`, the shore end it runs from. */
+export interface Line { x: number; z: number; dx: number; dz: number; last: number; shore: [number, number] }
+const lines = new Map<string, Line | null>();
+const STONES_MAX = 120;
+
+/** What a line keeps clear of: the origins of the rows A.3 names, each with its radius plus 2, and of the dungeons, whose
+ *  dressed stone under the sea floor would stand in a column of the line at another height than the waterline. */
+function obstacles(x: number, z: number, reach: number, seed: number, cl: Climate, gen: number): [number, number, number][] {
+  const l: [number, number, number][] = [];
+  for (const u of STRUCTS) {
+    if (u.dim !== 0 || u.walks || (u.since ?? 1) > gen) continue;
+    if (!(u.key === 'village' || u.key === 'ruin' || u.key === 'dungeon' || u.key.startsWith('arena') || u.site)) continue;
+    regionsNear(u, x, z, reach + u.radius + 2, (rx, rz) => {
+      const o = structAt(u, rx, rz, seed, cl, gen);
+      if (o) l.push([o[0], o[2], u.radius + 2]);
+      return false;
+    });
+  }
+  return l;
+}
+
+/** The line of the crossing of region (rx, rz) with origin (x, z), or null where the row's test fails. `raw`: the line
+ *  as another crossing sees it, without the rule that it gives way to the lines of the crossings before it. */
+function walkLine(t: StructType, rx: number, rz: number, x: number, z: number, seed: number, cl: Climate, gen: number, raw: boolean): Line | null {
+  if (cl.biomeAt(x, z) !== BIOME.ocean || cl.heightAt(x, z) >= SEA - 2) return null;
+  const [dx, dz] = DIRS[Math.floor(hash01(rx, t.salt + 3, rz, seed) * 4)];
+  let back = 0;
+  for (let k = 1; k <= 48 && !back; k++) if (cl.heightAt(x - k * dx, z - k * dz) >= SEA) back = k;
+  if (!back) return null;
+  const sx = x - back * dx, sz = z - back * dz;
+  // below the shore end the sea floor is shore country for some strides before it is open sea: the line starts at the
+  // first column of open sea, which the origin is
+  let k0 = 1;
+  while (cl.biomeAt(sx + k0 * dx, sz + k0 * dz) !== BIOME.ocean) k0++;
+  const fx = sx + k0 * dx, fz = sz + k0 * dz;
+  const r = mulberry32(hashInt(rx, t.salt, rz, seed)), count = 16 + Math.floor(r() * 57), runOn = r() < 1 / 6;
+  const obs = obstacles(x, z, t.reach!, seed, cl, gen);
+  const before: Line[] = [];
+  if (!raw) for (let qz = rz - 2; qz <= rz + 2; qz++) for (let qx = rx - 2; qx <= rx + 2; qx++) {
+    if (!(qz < rz || (qz === rz && qx < rx))) continue;
+    const l = crossingLine(qx, qz, seed, cl, gen, true);
+    if (l) before.push(l);
+  }
+  /** The walk stops at column `i` (index 0 is the first stone's). */
+  const stops = (i: number): boolean => {
+    const cx = fx + i * dx, cz = fz + i * dz;
+    // the line keeps to the sea: a river bed or a shore below the waterline is no part of it
+    if (cl.heightAt(cx, cz) >= SEA || cl.biomeAt(cx, cz) !== BIOME.ocean || iceAt(cl, cx, cz, seed)) return true;
+    // measured square, as stampStructures measures a radius: a dungeon's rooms reach into the corners of its square
+    for (const [ox, oz, d] of obs) if (Math.abs(cx - ox) <= d && Math.abs(cz - oz) <= d) return true;
+    for (const l of before) {
+      const ex = l.x + l.dx * l.last, ez = l.z + l.dz * l.last;
+      const nx = Math.max(Math.min(l.x, ex), Math.min(Math.max(l.x, ex), cx)), nz = Math.max(Math.min(l.z, ez), Math.min(Math.max(l.z, ez), cz));
+      if (Math.abs(nx - cx) <= 1 && Math.abs(nz - cz) <= 1) return true;
+    }
+    return false;
+  };
+  for (let i = 0; i < 5; i++) if (stops(i)) return null;
+  let stones = 0, last = 0;
+  for (let i = 0; !stops(i); i++) {
+    if (i % 2) continue;
+    stones++; last = i;
+    if ((!runOn && stones === count) || stones === STONES_MAX) break;
+  }
+  return { x: fx, z: fz, dx, dz, last, shore: [sx, sz] };
+}
+
+/** The line of the crossing of a region, or null where it has none. */
+export function crossingLine(rx: number, rz: number, seed: number, cl: Climate, gen: number, raw = false): Line | null {
+  const t = CROSSING, k = `${rx},${rz},${seed},${gen},${raw ? 1 : 0}`;
+  const hit = lines.get(k);
+  if (hit !== undefined) return hit;
+  const o = raw ? structBase(t, rx, rz, seed, cl, gen) : structAt(t, rx, rz, seed, cl, gen);
+  const l = o ? walkLine(t, rx, rz, o[0], o[2], seed, cl, gen, raw) : null;
+  if (lines.size > 20000) lines.clear();
+  lines.set(k, l);
+  return l;
+}
+
+export const CROSSING: StructType = {
+  key: 'crossing', dim: 0, cell: 16, chance: 0.5, radius: 2, salt: 157, y: SEA, since: GEN_TRACES, site: true, walks: true, long: true, reach: 240,
+  fits(x, z, cl, seed, gen, base) { return !!cl && !!walkLine(this, region(this, x), region(this, z), x, z, seed, cl, gen, base); },
+  sight: { dist: 12, point(o, cl, seed, gen) { const l = cl && crossingLine(region(CROSSING, o[0]), region(CROSSING, o[2]), seed, cl, gen); return l ? [l.x, SEA, l.z] : null; } },
+  build(w, x, _y, z, _r, cl, seed, gen) {
+    const l = crossingLine(region(this, x), region(this, z), seed, cl!, gen);
+    if (!l) return;
+    for (let i = 0; i <= l.last; i += 2) w.set(l.x + l.dx * i, SEA, l.z + l.dz * i, B.wardstone);
+    w.set(l.x + l.dx * l.last, SEA + 1, l.z + l.dz * l.last, B.wardstone);
+  },
+};
+void BUILD_MAX;
