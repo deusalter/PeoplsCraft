@@ -15,7 +15,6 @@
 //   2. Entries for sentences that are literals in the code (toasts, banners, prompts, menus, errors). Each is
 //      listed below with the file it is in and the text it has now. A literal that is no longer in its file
 //      stops the script: the source moved, and the list has to follow it. A literal written in several places records each in `at`.
-//      A literal the multiplayer job has put on main and this tree lacks is read from main with git and marked `branch: "main"`.
 //   3. Entries that have no text in the game yet: the sites, found things, codex subjects, townsfolk
 //      situations and task lines that plan.md adds. Their keys are the constants in the PLANNED section.
 //
@@ -23,7 +22,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { execFileSync } from 'node:child_process';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 // --root <dir> reads another copy of the game (a test plants a fault in a copy and expects this script to stop).
@@ -42,8 +40,6 @@ function src(rel) {
   }
   return cache.get(rel);
 }
-/** The text of a file of this tree, or '' when this tree lacks it: for a file the multiplayer job has put on main, which is then read from main. */
-const here = (rel) => (fs.existsSync(path.join(ROOT, rel)) ? src(rel) : '');
 const lineAt = (text, index) => { let n = 1; for (let i = 0; i < index; i++) if (text.charCodeAt(i) === 10) n++; return n; };
 
 /** Decode one JS string literal ('..', "..", `..`), or return null when the text is not exactly one. */
@@ -323,7 +319,6 @@ function add(surface, key, o = {}) {
   if (o.empty) e.empty = true;
   if (o.must) e.must = o.must;
   if (o.at) e.at = o.at;
-  if (o.branch) e.branch = o.branch;
   entries.set(id, e);
   for (const n of e.needs) covered.add(n);
 }
@@ -508,60 +503,16 @@ function find(file, needle, now, alsoIn = [], alsoAt = []) {
   const t = src(file), form = formIn(t, needle);
   if (!form) { fail(`${file}: the text "${needle}" is no longer there`); return { line: null, now: now ?? needle }; }
   const at = allAt(t, form).map((i) => `${file}:${lineAt(t, i)}`);
-  for (const f of alsoIn) {
-    // a copy the multiplayer job has put on main and this tree lacks is listed with "(main)" after it
-    let u = here(f), g = formIn(u, needle), tag = '';
-    if (!g) { const m = mainSrc(f); g = m === null ? null : formIn(m, needle); if (g) { u = m; tag = ' (main)'; } }
-    if (!g) { fail(`${f}: the text "${needle}" is no longer there`); continue; }
-    for (const i of allAt(u, g)) at.push(`${f}:${lineAt(u, i)}${tag}`);
-  }
-  // the same words written by other code, in another form (a concatenation where the first place has a template, or the like)
-  for (const [f, n] of alsoAt) {
-    // as above, a place the multiplayer job has put on main and this tree lacks is listed with "(main)" after it
-    let u = here(f), g = formIn(u, n), tag = '';
-    if (!g) { const m = mainSrc(f); g = m === null ? null : formIn(m, n); if (g) { u = m; tag = ' (main)'; } }
+  for (const [f, n] of [...alsoIn.map((f) => [f, needle]), ...alsoAt]) {
+    const u = src(f), g = formIn(u, n);
     if (!g) { fail(`${f}: the text "${n}" is no longer there`); continue; }
-    for (const i of allAt(u, g)) at.push(`${f}:${lineAt(u, i)}${tag}`);
+    for (const i of allAt(u, g)) at.push(`${f}:${lineAt(u, i)}`);
   }
   return { line: lineAt(t, t.indexOf(form)), now: now ?? needle, ...(at.length > 1 ? { at } : {}) };
 }
 /** One literal sentence: surface, key, file, the text to look for, and what to record as the present text when it differs. */
 function L(surface, key, file, needle, o = {}) {
   add(surface, key, { file, ...find(file, needle, o.now, o.alsoIn, o.alsoAt), needs: o.needs, voice: o.voice, limit: o.limit, lines: o.lines, note: o.note, empty: o.empty, slots: o.slots });
-}
-/**
- * A literal the multiplayer job has put on `main` and this tree does not have yet. When the text is in this tree's file it is an
- * ordinary literal. Otherwise it is looked for in `main` (git show main:<file>), and the entry records where it is there, with
- * `branch: "main"`. After the merge every such entry is an ordinary one, and surfaces.mjs is run again (plan.md J step 2).
- */
-let mainGit = null;
-function mainSrc(file) {
-  mainGit ??= new Map();
-  if (!mainGit.has(file)) {
-    let t = null;
-    try { t = execFileSync('git', ['-C', HERE, 'show', `main:${file}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); } catch { t = null; }
-    mainGit.set(file, t);
-  }
-  return mainGit.get(file);
-}
-function LM(surface, key, file, needle, o = {}) {
-  if (formIn(here(file), needle)) { L(surface, key, file, needle, o); return; }
-  const t = mainSrc(file);
-  if (t === null) { fail(`${file}: the text "${needle}" is not in this tree, and main could not be read with git`); return; }
-  const form = formIn(t, needle);
-  if (!form) { fail(`${file}: the text "${needle}" is in neither this tree nor main`); return; }
-  const at = allAt(t, form).map((i) => `${file}:${lineAt(t, i)}`);
-  // `alsoAt` on main: [file, needle] pairs of the same words written in another form, each place of which is added to `at`
-  for (const [f, n] of o.alsoAt ?? []) {
-    const u = mainSrc(f), g = u === null ? null : formIn(u, n);
-    if (!g) { fail(`${f}: the text "${n}" is in neither this tree nor main`); continue; }
-    for (const i of allAt(u, g)) at.push(`${f}:${lineAt(u, i)}`);
-  }
-  // in order of file, as first listed, and of line within a file
-  const files = [...new Set(at.map((a) => a.replace(/:\d+$/, '')))];
-  at.sort((a, b) => files.indexOf(a.replace(/:\d+$/, '')) - files.indexOf(b.replace(/:\d+$/, '')) || +a.split(':').pop() - +b.split(':').pop());
-  add(surface, key, { file, line: lineAt(t, t.indexOf(form)), ...(at.length > 1 ? { at } : {}), now: o.now ?? needle, needs: o.needs, voice: o.voice, limit: o.limit, slots: o.slots,
-    branch: 'main', note: o.note });
 }
 const G = 'src/game.ts', ACT = 'src/sim/actions.ts', EV = 'src/sim/events.ts', TRV = 'src/sim/travel.ts', NPC = 'src/sim/npcs.ts', PLY = 'src/sim/player.ts',
   GATE = 'src/sim/gates.ts', OPS = 'src/sim/invops.ts', CMB = 'src/client/combat.ts', WIN = 'src/ui/windows.ts', MENU = 'src/ui/menus.ts', HUD = 'src/ui/hud.ts',
@@ -596,8 +547,8 @@ add('eight.line', 'dawn_down', { needs: ['boss:7'], planned: true, now: '', slot
 L('banner', 'moved_in', NPC, '${n.name} has moved in', { now: '{name} has moved in' });
 L('banner', 'level', PLY, 'Level ${st.level}', { now: 'Level {n}', voice: 'label' });
 L('banner.sub', 'level', PLY, '+2 attribute points · press E to spend', { voice: 'label' });
-L('banner', 'morning', ACT, "'Morning'", { now: 'Morning' });
-L('banner.sub', 'morning', ACT, 'You wake rested');
+L('banner', 'morning', PLY, "'Morning'", { now: 'Morning' });
+L('banner.sub', 'morning', PLY, 'You wake rested');
 L('banner.sub', 'first', TRV, 'Click to look around · E for inventory · G for the guide', { voice: 'label', note: 'under the name of the world, the first time a player stands on the ground over the mouth' });
 // ---- toasts ----
 L('toast', 'task_done', 'src/sim/quests.ts', 'Guide: ${q.title} ✔  (+${xp} xp)', { now: 'Guide: {title} ✔  (+{xp} xp)', note: 'the tick is not in the font' });
@@ -612,15 +563,15 @@ L('toast', 'recipe_here', OPS, 'That recipe cannot be laid out here');
 L('toast', 'not_enough', OPS, "'Not enough '", { now: 'Not enough {thing}' });
 L('toast', 'last_footing', PLY, 'You are back on the last footing.', { voice: 'sight' });
 L('toast', 'coins', ACT, '`+${coins} coins`', { now: '+{n} coins' });
-L('toast', 'kill_coins', 'src/sim/loot.ts', '+${coins}c', { now: '+{n}c', voice: 'label', alsoAt: [['src/sim/loot.ts', '+${c}c']],
+L('toast', 'kill_coins', 'src/sim/loot.ts', '+${c}c', { now: '+{n}c', voice: 'label',
   note: 'the coins a kill gives, floated up over the creature for the player they go to (src/client/fxplay.ts draws it through hud.floater); the same words as toast:coins' });
-L('toast', 'bed_place', ACT, 'A bedroll marks your place only on the living ground.');
-L('toast', 'no_rest', ACT, 'You cannot rest with enemies near.');
-L('toast', 'bed_set', ACT, 'Spawn point set.');
+L('toast', 'bed_place', PLY, 'A bedroll marks your place only on the living ground.');
+L('toast', 'no_rest', PLY, 'You cannot rest with enemies near.');
+L('toast', 'bed_set', PLY, 'Spawn point set.');
 L('toast', 'folk_ground', ACT, 'Townsfolk settle only on the living ground.', { alsoIn: [NPC] });
 L('toast', 'bed_gone', TRV, 'Your bedroll is gone. Returned to the world spawn.');
-LM('toast', 'bed_lost', PLY, 'Your bedroll is gone.', { note: 'tickSleep, once a second: the block of a bed the player has set is no longer a bed. The player stays where they are; toast:bed_gone is the line when they are sent to the spawn' });
-LM('toast', 'bait_returned', 'src/sim/boss.ts', 'The offering is returned to you.', { note: 'refund(): a fight ended unfinished and the bait goes back to the player who laid it, into the pack, or into the mail when the pack is full' });
+L('toast', 'bed_lost', PLY, 'Your bedroll is gone.', { note: 'tickSleep, once a second: the block of a bed the player has set is no longer a bed. The player stays where they are; toast:bed_gone is the line when they are sent to the spawn' });
+L('toast', 'bait_returned', 'src/sim/boss.ts', 'The offering is returned to you.', { note: 'refund(): a fight ended unfinished and the bait goes back to the player who laid it, into the pack, or into the mail when the pack is full' });
 L('toast', 'no_land', TRV, 'No land within reach. Build outward from the gate.');
 L('toast', 'restarted', G, 'Server restarted');
 L('toast', 'use_at_altar', CMB, 'Use this at its altar. The guide points the way.');
@@ -641,9 +592,9 @@ L('toast', 'no_smelt', RULES, 'That cannot be smelted', { note: 'a refusal shown
 L('toast', 'needs_forge', RULES, "'Needs a '", { now: 'Needs a {forge}', note: '{forge} is the name of the furnace that works the ore' });
 L('toast', 'needs_hotter', RULES, 'hotter forge', { now: 'Needs a hotter forge', note: 'the same refusal when no furnace of the table works the ore' });
 add('toast', 'codex_new', { planned: true, slots: ['{subject}'], note: 'plan D: a step of the codex has opened; {subject} is the name of the subject' });
-LM('toast', 'resting.one', PLY, '${who} resting (${sleepers.length}/${all.length})', { now: '{name} is resting ({n}/{m})', slots: ['{name}', '{n}', '{m}'], alsoAt: [[PLY, "sleepers[0] + ' is'"]],
+L('toast', 'resting.one', PLY, '${who} resting (${sleepers.length}/${all.length})', { now: '{name} is resting ({n}/{m})', slots: ['{name}', '{n}', '{m}'], alsoAt: [[PLY, "sleepers[0] + ' is'"]],
   note: 'tickSleep, to everyone on the living ground, when one player is in a bed and not all are; {n} is how many are in a bed and {m} how many the night waits for. The loader writes the whole line through this entry or toast:resting.many' });
-LM('toast', 'resting.many', PLY, '${who} resting (${sleepers.length}/${all.length})', { now: '{names} and {name} are resting ({n}/{m})', slots: ['{names}', '{name}', '{n}', '{m}'], alsoAt: [[PLY, "' and ' + sleepers.at(-1) + ' are'"]],
+L('toast', 'resting.many', PLY, '${who} resting (${sleepers.length}/${all.length})', { now: '{names} and {name} are resting ({n}/{m})', slots: ['{names}', '{name}', '{n}', '{m}'], alsoAt: [[PLY, "' and ' + sleepers.at(-1) + ' are'"]],
   note: 'the same toast when two or more are in a bed; {names} is every name but the last, joined with a comma and a space, and {name} the last' });
 // ---- beds and rooms ----
 L('bed', 'not_enclosed_big', NPC, 'The room is not enclosed (or is larger than 32 blocks across).');
@@ -656,7 +607,7 @@ L('bed', 'ready', NPC, "'This room is ready. '", { now: 'This room is ready. ' }
 L('bed', 'soon', NPC, 'Someone will arrive shortly.');
 L('bed', 'all_housed', NPC, 'Everyone has a home.');
 // ---- a fall ----
-L('fall', 'title', MENU, 'YOU FELL');
+L('fall', 'title', MENU, "'You fell'", { now: 'You fell' });
 L('fall', 'rise', MENU, 'Rise again');
 L('fall', 'lost', MENU, ' · ${lost} coins lost', { now: ' · {n} coins lost' });
 L('fall', 'cause.fall', G, 'The ground was farther than it looked');
@@ -701,17 +652,17 @@ L('hud', 'no_arrows', HUD, '  ·  no arrows', { now: '  ·  no arrows' });
 L('hud', 'hungry', HUD, 'HUNGRY ${foodI} / 20', { now: 'HUNGRY {n} / 20' });
 L('hud', 'saved', HUD, "'Saved'", { now: 'Saved' });
 L('hud', 'coins', HUD, '${inv.coins} coins', { now: '{n} coins', alsoAt: [[WIN, "inv.coins + ' coins'"]], note: 'the coins on the HUD, and the same words at the head of the inventory window' });
-L('hud', 'level', HUD, 'Lv ${st.level}', { now: 'Lv {n}', alsoAt: [[ROSTER, 'Lv ${m.level}']], note: 'the level on the HUD, and the level of each player in the list held open by Tab (src/ui/roster.ts, main)' });
+L('hud', 'level', HUD, 'Lv ${st.level}', { now: 'Lv {n}', alsoAt: [[ROSTER, 'Lv ${m.level}']], note: 'the level on the HUD, and the level of each player in the list held open by Tab (src/ui/roster.ts)' });
 L('hud', 'dodged', PLY, "'Dodged'", { now: 'Dodged', note: 'a word that floats up over a player when a blow does no harm' });
 L('hud', 'coords', HUD, 'X ${x}  Y ${y}  Z ${z}  ·  ${Math.floor(min / 60)}', { now: 'X {x}  Y {y}  Z {z}  ·  {h}:{mm}', voice: 'label',
   note: 'the line of position and time of day under the compass; {h} is the hour and {mm} the minutes in two digits. The font has no middle dot: the code writes the line as the text gives it' });
 L('hud', 'dist.m', HUD, "' m'", { now: '{n} m', limit: 16, alsoAt: [[ROSTER, 'me.z))} m`'], [HUD, '${d} m`']],
-  note: 'the distance under the compass marker, below 1000, the distance to another player in the list held open by Tab (src/ui/roster.ts, main), and the distance on a ping marker in the world (src/ui/hud.ts, main); {n} is a whole number' });
+  note: 'the distance under the compass marker, below 1000, the distance to another player in the list held open by Tab (src/ui/roster.ts), and the distance on a ping marker in the world (src/ui/hud.ts); {n} is a whole number' });
 L('hud', 'dist.km', HUD, "' km'", { now: '{n} km', limit: 24, note: 'the distance under the compass marker from 1000 on; {n} is the distance in thousands, with one decimal' });
-// the name tag over another player, and the label of a ping: put on main by the multiplayer job
-LM('hud', 'tag.state', HUD, '${name} · ${st}', { now: '{name} · {state}', limit: 40,
+// the name tag over another player, and the label of a ping
+L('hud', 'tag.state', HUD, '${name} · ${STATE_WORD[st]}', { now: '{name} · {state}', limit: 40,
   note: 'the name tag over another player who is away, in a bed, fallen or still loading; {state} is filled from hud:roster.state.away, .asleep, .fallen and .loading by key, as in the list of players, and the bare key is never written' });
-LM('hud', 'ping.unnamed', HUD, "q.name || 'Ping'", { now: 'Ping', limit: 16,
+L('hud', 'ping.unnamed', HUD, "q.name || 'Ping'", { now: 'Ping', limit: 16,
   note: 'stands in place of the name on a ping marker in the world when the ping carries no name; the loader writes the name, a comma and a space, and then hud:dist.m' });
 // the eight points of the compass strip, in the order of COMPASS_NAMES (every other one is drawn small)
 for (const [k, now] of [['n', 'N'], ['ne', 'NE'], ['e', 'E'], ['se', 'SE'], ['s', 'S'], ['sw', 'SW'], ['w', 'W'], ['nw', 'NW']])
@@ -724,13 +675,13 @@ for (const [k, now] of [['n', 'N'], ['ne', 'NE'], ['e', 'E'], ['se', 'SE'], ['s'
     note: 'the word after a number in the line under an active state on the HUD, as "+6 defense"; the same thing as the bonus of the same key in a tooltip (stat:*), in as few words' });
   if (![...entries.keys()].some((k) => k.startsWith('hud:buff.'))) fail(`${HUD}: no words were read from STAT_WORDS`);
 }
-// the list of players, shown while Tab is held: put on main by the multiplayer job
-LM('hud', 'roster.alone', ROSTER, 'Only you are here', { note: 'the head of the list of players when no one else is on the server' });
-LM('hud', 'roster.count', ROSTER, '${list.length} here', { now: '{n} here', note: 'the head of the list of players; {n} is how many are on the server, the player included, and is 2 or more' });
-LM('hud', 'roster.you', ROSTER, "m.self ? 'you'", { now: 'you', limit: 16, note: 'stands in the distance column of the list, on the player\'s own row' });
+// the list of players, shown while Tab is held
+L('hud', 'roster.alone', ROSTER, 'Only you are here', { note: 'the head of the list of players when no one else is on the server' });
+L('hud', 'roster.count', ROSTER, '${list.length} here', { now: '{n} here', note: 'the head of the list of players; {n} is how many are on the server, the player included, and is 2 or more' });
+L('hud', 'roster.you', ROSTER, "m.self ? 'you'", { now: 'you', limit: 16, note: 'stands in the distance column of the list, on the player\'s own row' });
 for (const [k, now] of [['away', 'away'], ['asleep', 'asleep'], ['fallen', 'fallen'], ['loading', 'arriving']])
-  LM('hud', 'roster.state.' + k, ROSTER, "away: 'away', asleep: 'asleep', fallen: 'fallen', loading: 'arriving'", { now, limit: 16,
-    note: { away: 'after the place of a player whose connection is gone and not yet given up', asleep: 'after the place of a player in a bed', fallen: 'after the place of a player who has fallen and not yet risen', loading: 'after the place of a player whose ground is still loading' }[k] + ', in the list of players; the loader joins the place and this word with a comma and a space' });
+  L('hud', 'roster.state.' + k, SOC, "away: 'away', asleep: 'asleep', fallen: 'fallen', loading: 'arriving'", { now, limit: 16,
+    note: { away: 'after the place of a player whose connection is gone and not yet given up', asleep: 'after the place of a player in a bed', fallen: 'after the place of a player who has fallen and not yet risen', loading: 'after the place of a player whose ground is still loading' }[k] + ', in the list of players and on the name tag; in the list the loader joins the place and this word with a comma and a space' });
 // ---- windows ----
 for (const [k, text] of [['equipment', 'Equipment'], ['book', 'Recipe book'], ['guide', 'Guide'], ['can_make', 'Can make'], ['none_match', 'Nothing here matches'], ['chest', 'Chest'], ['smelting', 'Smelting'],
   ['inventory', 'Inventory'], ['buy_back', 'Buy back'], ['for_sale', 'For sale'], ['buy', 'Buy'], ['take_all', 'Take all'], ['back_crafting', 'Back to crafting']]) L('win', k, WIN, `'${text}'`, { now: text, limit: 24 });
@@ -782,6 +733,7 @@ for (const [k, why] of [['codex.none', 'shown in the codex before anything is kn
   ['codex.seen', 'heading: what the crew saw'], ['codex.read', 'heading: what the crew makes of it'], ['codex.born', 'heading: what householders say'], ['codex.sand', 'heading: what the Deserter says'],
   ['codex.closed', 'stands in place of a step that has not opened'], ['journal.said', 'heading over the householders\' telling of a task']]) add('win', k, { planned: true, limit: 40, note: 'plan D: ' + why });
 // ---- tooltip lines made from numbers ----
+const SHIFT_TIPS = new Set(['sell_stack', 'to_chest', 'to_forge', 'equip', 'to_pack', 'to_hotbar', 'take']);
 for (const [k, needle, now] of [
   ['slot_empty', ' slot is empty', '{slot} slot is empty'], ['set_completes', 'Completes set: ', 'Completes set: {bonus}'], ['set_breaks', 'Breaks set: ', 'Breaks set: {bonus}'],
   ['cmp_damage', "${dd} damage</div>", '{n} damage'], ['cmp_dps', "${dp} damage per second</div>", '{n} damage per second'], ['worn', 'Already worn: a second one adds nothing', null],
@@ -794,8 +746,9 @@ for (const [k, needle, now] of [
   ['heal', 'Restores ${d.heal} health', 'Restores {n} health'], ['arm', 'Restores ${d.restoreMana} mana', 'Restores {n} mana'], ['fuel', 'Fuel: burns ${d.fuel}s', 'Fuel: burns {n}s'],
   ['light', 'Gives off light', null], ['sells_for', 'Sells for ${sellPrice(s.k)} coins', 'Sells for {n} coins'], ['craft_anywhere', 'Craft anywhere', null], ['made_at', "'Made at: '", 'Made at: {station}'],
   ['makes', 'Makes up to ${most * r.n}', 'Makes up to {n}'],
-]) L('tip', k, WIN, needle, { now: now ?? needle, needs: k === 'craft_anywhere' ? ['station:hand'] : undefined,
-  note: k === 'damage' ? '{style} is the way of fighting in lower case; for a totem the code adds " per hit"' : k === 'slot_empty' ? '{slot} is the text of win:slot.head, win:slot.body or win:slot.legs' : undefined });
+]) L('tip', k, WIN, needle, { now: now ?? needle, needs: k === 'craft_anywhere' ? ['station:hand'] : undefined, alsoAt: SHIFT_TIPS.has(k) ? [[WIN, "'Shift-click: '"]] : undefined,
+  note: k === 'damage' ? '{style} is the way of fighting in lower case; for a totem the code adds " per hit"' : k === 'slot_empty' ? '{slot} is the text of win:slot.head, win:slot.body or win:slot.legs'
+    : SHIFT_TIPS.has(k) ? 'the code writes the words after "Shift-click: ", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both' : undefined });
 for (const [k, needle, now] of [['kind', '${RARITY[r].name} · ${kind}', '{grade} · {kind}']]) L('tip', k, WIN, needle, { now });
 // the kind of a thing, put into {kind} above
 for (const [k, needle, now] of [['kind.weapon', "' weapon'", '{style} weapon'], ['kind.tool', "'Tool'", 'Tool'], ['kind.armour', "d.armor ? 'Armour'", 'Armour'], ['kind.trinket', "d.acc ? 'Trinket'", 'Trinket'],
@@ -838,38 +791,44 @@ L('tip', 'src.any_in', SRC, "'any '", { now: 'any {tag}', limit: 30, note: 'a ki
 }
 // ---- menus ----
 L('menu', 'game_name', G, '<h1>PEOPLS CRAFT</h1>', { now: 'PEOPLS CRAFT', voice: 'label', limit: 24, alsoIn: [MAIN], slots: ['{title}'],
-  note: 'the heading of the loading box and of the join, wait and error boxes; the text is the slot alone, and the loader fills {title} with the name of GAME_TITLE in names.json, written in capitals as the menu headings are, so the name is never written in a text file' });
-L('menu', 'title.sub', MENU, 'a voxel sandbox of lost lights', { limit: 48, note: 'the line under the title; no light is lost or won in this world (8.11)' });
-for (const [k, text] of [['paused', 'PAUSED'], ['controls', 'CONTROLS'], ['settings', 'SETTINGS'], ['resume', 'Resume'], ['settings_btn', 'Settings'], ['controls_btn', 'Controls'], ['back', 'Back'],
+  alsoAt: [['src/ui/kit/art/title.ts', "text: 'PEOPLS'"], ['src/ui/kit/art/title.ts', "text: 'CRAFT'"]],
+  note: 'the heading of the loading box and of the join, wait and error boxes, and the two words of the mark drawn in the sky of the title screen (src/ui/kit/art/title.ts, one word to a line); the text is the slot alone, and the loader fills {title} with the name of GAME_TITLE in names.json, written in capitals, so the name is never written in a text file' });
+// A word the menus write both as a button and as the heading of the screen it opens is one literal, and so one entry.
+const MENU_NOTE = {
+  paused: 'the heading of the pause screen', controls: 'the button that opens the list of controls, and the heading of that list', settings: 'the button that opens the settings, and the heading over them',
+  new_world: 'the button that makes a world when the list has some, and the heading of the screen that makes one', effects: 'a tab of the settings', 'tab.picture': 'a tab of the settings',
+  'tab.sound': 'a tab of the settings', 'tab.play': 'a tab of the settings', preset: 'the row of the three preset buttons, on the Picture tab of the settings',
+};
+for (const [k, text] of [['paused', 'Paused'], ['controls', 'Controls'], ['settings', 'Settings'], ['resume', 'Resume'], ['back', 'Back'],
   ['quit', 'Save and quit to title'], ['saving', 'Saving...'], ['saved', 'Progress saved'], ['save_late', 'Could not save just now'], ['new_world', 'New world'], ['begin', 'Begin'], ['delete', 'Delete'],
   ['sure', 'Sure?'], ['other_tab', 'Open in another tab'], ['create', 'Create world'], ['name_field', 'World name'], ['name_default', 'New World'], ['seed_field', 'Seed (leave blank for a random one)'],
-  ['head.new', 'new world'], ['head.controls', 'controls'], ['on', 'On'], ['off', 'Off'], ['preset', 'Graphics preset'], ['effects', 'Effects'], ['controls_sound', 'Controls and sound'],
+  ['on', 'On'], ['off', 'Off'], ['preset', 'Preset'], ['effects', 'Effects'], ['tab.picture', 'Picture'], ['tab.sound', 'Sound'], ['tab.play', 'Play'],
   ['render_distance', 'Render distance'], ['fov', 'Field of view'], ['resolution', 'Resolution scale'], ['filtering', 'Texture filtering'], ['adaptive', 'Adaptive resolution'], ['bloom', 'Bloom'],
   ['shadows', 'Sun shadows'], ['tonemap', 'Tone mapping'], ['vignette', 'Vignette'], ['msaa', 'Anti-aliasing (MSAA)'], ['fxaa', 'Edge smoothing (FXAA)'], ['clouds', 'Clouds'], ['sway', 'Swaying foliage and waves'],
   ['adapt', 'Eye adaptation'], ['ui_scale', 'UI scale'], ['sensitivity', 'Mouse sensitivity'], ['sfx', 'Effects volume'], ['music', 'Music volume'], ['bob', 'View bobbing'], ['shake', 'Screen shake'],
-  ['auto_jump', 'Auto-jump up single blocks'], ['auto_tool', 'Switch tools automatically'], ['fly_toggle', 'Double-tap Space to fly (creative)'], ['raw_mouse', 'Raw mouse input (no acceleration)']]) L('menu', k, MENU, `'${text}'`, { now: text, limit: 40 });
+  ['auto_jump', 'Auto-jump up single blocks'], ['auto_tool', 'Switch tools automatically'], ['fly_toggle', 'Double-tap Space to fly (creative)'], ['raw_mouse', 'Raw mouse input']]) L('menu', k, MENU, `'${text}'`, { now: text, limit: 40, note: MENU_NOTE[k] });
 for (const p of ['low', 'medium', 'high']) L('menu', 'preset.' + p, MENU, "['low', 'medium', 'high']", { now: p, limit: 12, note: 'a button of the graphics preset, under menu:preset' });
 L('menu', 'unit.chunks', MENU, "' chunks'", { now: '{n} chunks', limit: 20, note: 'the value of the menu:render_distance slider; {n} is the distance in chunks' });
 L('menu', 'unit.percent', MENU, "'%'", { now: '{n}%', limit: 12, note: 'the value of a slider given in hundredths: resolution scale, UI scale, the two volumes and screen shake' });
 L('menu', 'unit.times', MENU, "'x'", { now: '{n}x', limit: 12, note: 'the value of the menu:filtering slider when it is on; {n} is 2, 4, 8 or 16. At 0 the slider shows menu:off' });
-L('menu', 'ui_auto', MENU, 'Auto (${Math.round(autoUiScale() * 100)}%)', { now: 'Auto ({n}%)', limit: 20, note: 'the value of the menu:ui_scale slider at its leftmost stop: the size is chosen from the window, and {n} is that size in hundredths' });
+L('menu', 'ui_auto', MENU, "'Auto'", { now: 'Auto', limit: 20, note: 'the value of the menu:ui_scale slider at its leftmost stop: the size is chosen from the window' });
 L('menu', 'world.line', MENU, 'seed ${w.seedText} · ${new Date(w.played).toLocaleDateString()} · level ${w.level}', { now: 'seed {seed} · {date} · level {n}', limit: 60 });
 L('menu', 'quick_world', MAIN, 'Quick world', { limit: 28 });
 L('menu', 'player_default', MAIN, "'Player'", { now: 'Player', limit: 16, alsoIn: ['src/net/host.ts', 'src/sim/migrate.ts'],
   note: 'the name of the player of a world played alone, and of a world from before names; other players see it over the head and in the list. 1 to 16 letters, digits, spaces, _ or -' });
-// ---- joining a server: put on main by the multiplayer job ----
+// ---- joining a server ----
 for (const [k, needle, now, note] of [
   ['join.here', 'Join ${here.name}', 'Join {name}', 'the title-screen button on a server\'s own page; {name} is the server\'s name'],
   ['join.server', 'Join a server', null, 'the title-screen button on any other page'],
-  ['join.head', 'join a world', null, 'the heading of the join screen, in lower case as the other headings'],
+  ['join.head', 'Join a world', null, 'the heading of the join screen and of a join under way'],
   ['join.players', '${here.name} · ${here.players} of ${here.max} playing', '{name} · {n} of {max} playing', 'the line on the join screen of a server\'s own page'],
   ['join.address', 'Address (host:port)', null, 'the empty address field'], ['join.name', 'Your name', null, 'the empty name field'],
   ['join.password', "here ? 'Password'", 'Password', 'the empty password field on a server that has one'],
   ['join.password_maybe', 'Password (if the server has one)', null, 'the empty password field when the server is not known yet'],
   ['join.go', "col, 'Join')", 'Join', 'the button that joins'], ['join.connecting', 'Connecting...', null, 'shown while a join is under way'],
   ['join.cancel', 'Cancel', null, 'gives up a join under way'], ['server_keeps', 'The server keeps this world', null, 'the pause screen on a server, in place of the saving line'],
-]) LM('menu', k, MENU, needle, { now: now ?? needle, limit: 48, note: k === 'join.connecting' ? note + ', on the join screen and on the reconnect path of src/main.ts' : note, alsoAt: k === 'join.connecting' ? [[MAIN, 'Connecting...']] : undefined });
-LM('menu', 'back_title', MAIN, 'Back to the title', { limit: 28, note: 'the button over the game when a server has closed the connection for good' });
+]) L('menu', k, MENU, needle, { now: now ?? needle, limit: 48, note: k === 'join.connecting' ? note + ', on the join screen and on the reconnect path of src/main.ts' : note, alsoAt: k === 'join.connecting' ? [[MAIN, 'Connecting...']] : undefined });
+L('menu', 'back_title', MAIN, 'Back to the title', { limit: 28, note: 'the button over the game when a server has closed the connection for good' });
 {
   // the list of controls: the second word of each pair in KEYS
   const t = src(MENU), a = /const KEYS: \[string, string\]\[\] = \[([\s\S]*?)\]\];/.exec(t);
@@ -903,13 +862,13 @@ for (const [k, file, text, note] of [
   ['unreachable', MAIN, 'Cannot reach the server. Trying again...', 'the join screen, while the first connection is tried again'],
   ['reconnecting', MAIN, 'Connection lost. Reconnecting...', 'a strip at the top of the screen while a dropped connection is tried again'],
   ['load_timeout', HOST, 'The world did not finish loading in 2 minutes.', 'the host closes the connection with it; the page shows it on the join screen'],
-]) LM('error', k, file, text, { note });
+]) L('error', k, file, text, { note });
 L('error', 'format_newer', IDB, 'is newer than this build', { now: 'world format {n} is newer than this build', note: 'shown after error:world_open' });
-// ---- notes in the chat log: put on main by the multiplayer job (src/client/social.ts adds them; src/ui/chat.ts draws them in italic) ----
-LM('chat', 'joined', SOC, '${q.name} joined', { now: '{name} joined', note: 'another player has come onto the server' });
-LM('chat', 'renamed', SOC, '${was} is now ${q.name}', { now: '{old} is now {name}', alsoAt: [[SOC, '${old.name} is now ${q.name}']], note: 'another player has joined again, or is shown, under another name' });
-LM('chat', 'went', SOC, '${q.name} went to ${realmName(q.dim)}', { now: '{name} went to {place}', note: '{place} is filled from realm:place.<n> by the number of the place, as in realm:compass.in' });
-LM('chat', 'left', SOC, '${old.name} left', { now: '{name} left', note: 'another player has left the server' });
+// ---- notes in the chat log (src/client/social.ts adds them; src/ui/chat.ts draws them in italic) ----
+L('chat', 'joined', SOC, '${q.name} joined', { now: '{name} joined', note: 'another player has come onto the server' });
+L('chat', 'renamed', SOC, '${was} is now ${q.name}', { now: '{old} is now {name}', alsoAt: [[SOC, '${old.name} is now ${q.name}']], note: 'another player has joined again, or is shown, under another name' });
+L('chat', 'went', SOC, '${q.name} went to ${realmName(q.dim)}', { now: '{name} went to {place}', note: '{place} is filled from realm:place.<n> by the number of the place, as in realm:compass.in' });
+L('chat', 'left', SOC, '${old.name} left', { now: '{name} left', note: 'another player has left the server' });
 // ---- the command line ----
 for (const [k, needle, now] of [['help', 'commands: give time tp fly creative god heal level kill spawn boss flag event dim gear locate', null], ['unknown_item', "'unknown item '", 'unknown item {key}'],
   ['unknown_creature', "'unknown creature '", 'unknown creature {key}'], ['full', "'inventory full'", 'inventory full'], ['gave', 'gave ${n} ${a[1]}', 'gave {n} {key}'], ['none_found', "'none found'", 'none found'],
@@ -939,17 +898,37 @@ const NEVER_SHOWN_TEXT = [
   [CH, "'god ' + p.modes.god", 'a developer toggle answering with its own name and true or false'],
   [CH, "'freeze ' + on", 'a developer toggle answering with its own name and true or false'],
   [ACT, "'summoning item'", 'fallback when no item has use summon<n>; every altar has a bait in src/data/items.ts, so eight.line:altar_waits always names one'],
-  // on main, put there by the multiplayer job: looked for in main when this tree lacks it, and marked branch main
-  [CH, "'flag <name>'", 'a developer command\'s usage line (main)'],
-  [CH, "'event raid|moon|ashen'", 'a developer command\'s usage line (main)'],
-  [MAIN, "new Error('the simulation runs on the server')", 'the rejection of the developer tools\' ask on a joined client (main): it reaches only a developer\'s console, never a player'],
-  [SOC, "?? 'Elsewhere'", 'the fallback of realmName (main) for a place number DIMS lacks; DIMS has the three places 0 to 2 and a player is only ever in one of them, so the fallback is never reached'],
+  [CH, "'flag <name>'", 'a developer command\'s usage line'],
+  [CH, "'event raid|moon|ashen'", 'a developer command\'s usage line'],
+  [MAIN, "new Error('the simulation runs on the server')", 'the rejection of the developer tools\' ask on a joined client: it reaches only a developer\'s console, never a player'],
+  [G, 'draw    ${info.render.calls} calls', 'a line of the F3 overlay: part of the same developer readout'],
+  [G, 'cpu     chunks ${this.prof.world', 'a line of the F3 overlay: part of the same developer readout'],
+  [G, 'pos     ${p.x.toFixed(2)}', 'a line of the F3 overlay: part of the same developer readout'],
+  [G, 'world   ${DIMS[this.dim].name}', 'a line of the F3 overlay: part of the same developer readout'],
+  [G, 'ents    ${this.ents.mobCount} creatures', 'a line of the F3 overlay: part of the same developer readout'],
+  [G, 'view    ${w.renderDist} chunks', 'a line of the F3 overlay: part of the same developer readout'],
+  [CH, 'fill x0 y0 z0 x1 y1 z1 <block>: at most ${FILL_MAX} blocks', 'a developer command\'s usage line, with the most it may fill'],
+  [CH, 'hash cx0 cz0 cx1 cz1: at most ${HASH_MAX} chunks', 'a developer command\'s usage line, with the most it may hash'],
+  [HOST, "' ms (p99/max)' : '\\nphase timers started'", 'the second line of the tickstats reply, the times of each phase of a step: part of the same developer readout'],
+  ['src/data/blocks.ts', "'block table exceeds Uint8 range'", 'an assertion on the block table, thrown as the module loads: it fails only in a broken build, which the tests stop, and reaches a developer\'s console'],
+  ['src/data/blocks.ts', "'unknown block: '", 'thrown when code names a block key the table lacks: a fault of the build that the tests stop, never a state of play'],
+  ['src/data/items.ts', "'unknown item: '", 'thrown when code names an item key the table lacks: a fault of the build that the tests stop, never a state of play'],
+  ['src/data/mobs.ts', "'unknown mob: '", 'thrown when code names a creature key the table lacks: a fault of the build that the tests stop, never a state of play'],
+  ...[['font/face.ts', '${face} face: a group has'], ['font/face.ts', '${face} face: ${names.length} names'], ['font/face.ts', '${face} face: glyph ${ch} is missing row'], ['font/face.ts', '${face} face: glyph ${ch} is not'],
+    ['font/face.ts', '${face} face: glyph ${ch} is drawn twice'], ['font/face.ts', 'text face: glyph ${ch} is drawn twice'], ['palette.ts', 'palette: names or codes are not unique'], ['palette.ts', 'palette: no colour'],
+    ['pixmap.ts', 'pixmap ${name}: no rows'], ['pixmap.ts', 'pixmap ${name}: bad key character'], ['pixmap.ts', 'is neither a colour, a role nor tint'], ['pixmap.ts', 'pixmap ${name}: row ${y} is'],
+    ['pixmap.ts', 'pixmap ${name}: character'], ['pixmap.ts', 'pixmap ${name}: slice'], ['pixmap.ts', 'is not a palette code'], ['pixmap.ts', 'nine: map ${m.name} has no slice'], ['pixmap.ts', 'nine: ${m.name} cannot be']]
+    .map(([f, n]) => ['src/ui/kit/' + f, n, 'an assertion on the kit\'s drawn letters, colours and pictures, thrown as they are read: it fails only in a broken build and reaches a developer\'s console']),
+  ['src/ui/kit/pixmap.ts', '${m.id}|flat|${v.flat}', 'the key under which a picture painted in one colour is kept, never drawn'],
+  ['src/ui/pixelfont.ts', "PIXEL_FAMILY = 'Peopls Text'", 'the family name of the font built at load, which the stylesheet asks for; it is written into the font file and never drawn'],
+  ['src/ui/pixelfont.ts', "[2, 'Regular'], [3, PIXEL_FAMILY + ' Regular']", 'the style and the names written into the name table of the font built at load: read by the browser, never drawn'],
+  ['src/ui/pixelfont.ts', "['OS/2', os2]", 'the tags of the tables of the font built at load, never drawn'],
+  [SOC, "?? 'Elsewhere'", 'the fallback of realmName for a place number DIMS lacks; DIMS has the three places 0 to 2 and a player is only ever in one of them, so the fallback is never reached'],
 ];
 const neverShown = NEVER_SHOWN_TEXT.map(([file, needle, why]) => {
-  let t = here(file), i = t.indexOf(needle), branch = null;
-  if (i < 0) { const m = mainSrc(file); const j = m === null ? -1 : m.indexOf(needle); if (j >= 0) { t = m; i = j; branch = 'main'; } }
+  const t = src(file), i = t.indexOf(needle);
   if (i < 0) fail(`${file}: the text "${needle}", listed as never shown, is no longer there`);
-  return { file, line: i < 0 ? null : lineAt(t, i), text: needle, why, ...(branch ? { branch } : {}) };
+  return { file, line: i < 0 ? null : lineAt(t, i), text: needle, why };
 });
 
 // ====================================================================================================

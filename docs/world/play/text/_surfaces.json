@@ -430,7 +430,7 @@
    "voice": "label",
    "limit": 90,
    "assign": "system",
-   "entries": 76
+   "entries": 73
   },
   "key": {
    "about": "What a control does, in the list of controls",
@@ -499,13 +499,13 @@
  "never_shown": [
   {
    "file": "src/game.ts",
-   "line": 636,
+   "line": 645,
    "text": "chunks  ${c.meshed} meshed",
    "why": "the F3 overlay (game.ts debugLines: chunks, draw, cpu, pos, world, ents, view, with facing words such as \"north (-z)\"): a developer readout of counts, timings and positions, not game text"
   },
   {
    "file": "src/game.ts",
-   "line": 633,
+   "line": 642,
    "text": "'north (-z)', 'west (-x)', 'south (+z)', 'east (+x)'",
    "why": "the facing words of the F3 overlay's pos line: part of the same developer readout"
   },
@@ -517,115 +517,315 @@
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 48,
+   "line": 52,
    "text": "give <item> [count]",
    "why": "the usage line of a developer command, given only to someone typing commands where they are on; its words are argument names"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 54,
+   "line": 58,
    "text": "tp <x> <y> <z>",
    "why": "a developer command's usage line"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 81,
+   "line": 87,
    "text": "fill x0 y0 z0 x1 y1 z1 <block>",
    "why": "a developer command's usage line"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 100,
+   "line": 109,
    "text": "spawnat <creature> <x> <y> <z> [yaw]",
    "why": "a developer command's usage line"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 89,
+   "line": 97,
    "text": "hash cx0 cz0 cx1 cz1",
    "why": "a developer command's usage line"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 86,
+   "line": 94,
    "text": "simhash ${fnv(simState(sim)).toString(16)} tick ${sim.tick}",
    "why": "a hash of the simulation's state, for comparing two runs: a developer readout"
   },
   {
    "file": "src/net/host.ts",
-   "line": 409,
+   "line": 463,
    "text": "'no steps yet'",
    "why": "the reply of the tickstats command before the first step: a developer readout of step times, given only where commands are on, like simhash"
   },
   {
    "file": "src/net/host.ts",
-   "line": 411,
+   "line": 467,
    "text": "return `steps ${n}  p50 ${q(0.5)}",
    "why": "the reply of the tickstats command, the step times and the save time: a developer readout, given only where commands are on, like simhash"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 93,
+   "line": 102,
    "text": "out.push(`${cx},${cz}:",
    "why": "the reply of the hash command, one hash of blocks for each chunk: a developer readout"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 57,
+   "line": 61,
    "text": "'fly ' + b.flying",
    "why": "a developer toggle answering with its own name and true or false"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 58,
+   "line": 62,
    "text": "'creative ' + p.modes.creative",
    "why": "a developer toggle answering with its own name and true or false"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 59,
+   "line": 63,
    "text": "'god ' + p.modes.god",
    "why": "a developer toggle answering with its own name and true or false"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 78,
+   "line": 84,
    "text": "'freeze ' + on",
    "why": "a developer toggle answering with its own name and true or false"
   },
   {
    "file": "src/sim/actions.ts",
-   "line": 277,
+   "line": 270,
    "text": "'summoning item'",
    "why": "fallback when no item has use summon<n>; every altar has a bait in src/data/items.ts, so eight.line:altar_waits always names one"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 66,
+   "line": 71,
    "text": "'flag <name>'",
-   "why": "a developer command's usage line (main)",
-   "branch": "main"
+   "why": "a developer command's usage line"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 67,
+   "line": 72,
    "text": "'event raid|moon|ashen'",
-   "why": "a developer command's usage line (main)",
-   "branch": "main"
+   "why": "a developer command's usage line"
   },
   {
    "file": "src/main.ts",
-   "line": 131,
+   "line": 133,
    "text": "new Error('the simulation runs on the server')",
-   "why": "the rejection of the developer tools' ask on a joined client (main): it reaches only a developer's console, never a player",
-   "branch": "main"
+   "why": "the rejection of the developer tools' ask on a joined client: it reaches only a developer's console, never a player"
+  },
+  {
+   "file": "src/game.ts",
+   "line": 646,
+   "text": "draw    ${info.render.calls} calls",
+   "why": "a line of the F3 overlay: part of the same developer readout"
+  },
+  {
+   "file": "src/game.ts",
+   "line": 647,
+   "text": "cpu     chunks ${this.prof.world",
+   "why": "a line of the F3 overlay: part of the same developer readout"
+  },
+  {
+   "file": "src/game.ts",
+   "line": 648,
+   "text": "pos     ${p.x.toFixed(2)}",
+   "why": "a line of the F3 overlay: part of the same developer readout"
+  },
+  {
+   "file": "src/game.ts",
+   "line": 649,
+   "text": "world   ${DIMS[this.dim].name}",
+   "why": "a line of the F3 overlay: part of the same developer readout"
+  },
+  {
+   "file": "src/game.ts",
+   "line": 650,
+   "text": "ents    ${this.ents.mobCount} creatures",
+   "why": "a line of the F3 overlay: part of the same developer readout"
+  },
+  {
+   "file": "src/game.ts",
+   "line": 651,
+   "text": "view    ${w.renderDist} chunks",
+   "why": "a line of the F3 overlay: part of the same developer readout"
+  },
+  {
+   "file": "src/sim/cheats.ts",
+   "line": 90,
+   "text": "fill x0 y0 z0 x1 y1 z1 <block>: at most ${FILL_MAX} blocks",
+   "why": "a developer command's usage line, with the most it may fill"
+  },
+  {
+   "file": "src/sim/cheats.ts",
+   "line": 99,
+   "text": "hash cx0 cz0 cx1 cz1: at most ${HASH_MAX} chunks",
+   "why": "a developer command's usage line, with the most it may hash"
+  },
+  {
+   "file": "src/net/host.ts",
+   "line": 466,
+   "text": "' ms (p99/max)' : '\\nphase timers started'",
+   "why": "the second line of the tickstats reply, the times of each phase of a step: part of the same developer readout"
+  },
+  {
+   "file": "src/data/blocks.ts",
+   "line": 228,
+   "text": "'block table exceeds Uint8 range'",
+   "why": "an assertion on the block table, thrown as the module loads: it fails only in a broken build, which the tests stop, and reaches a developer's console"
+  },
+  {
+   "file": "src/data/blocks.ts",
+   "line": 235,
+   "text": "'unknown block: '",
+   "why": "thrown when code names a block key the table lacks: a fault of the build that the tests stop, never a state of play"
+  },
+  {
+   "file": "src/data/items.ts",
+   "line": 227,
+   "text": "'unknown item: '",
+   "why": "thrown when code names an item key the table lacks: a fault of the build that the tests stop, never a state of play"
+  },
+  {
+   "file": "src/data/mobs.ts",
+   "line": 693,
+   "text": "'unknown mob: '",
+   "why": "thrown when code names a creature key the table lacks: a fault of the build that the tests stop, never a state of play"
+  },
+  {
+   "file": "src/ui/kit/font/face.ts",
+   "line": 32,
+   "text": "${face} face: a group has",
+   "why": "an assertion on the kit's drawn letters, colours and pictures, thrown as they are read: it fails only in a broken build and reaches a developer's console"
+  },
+  {
+   "file": "src/ui/kit/font/face.ts",
+   "line": 36,
+   "text": "${face} face: ${names.length} names",
+   "why": "an assertion on the kit's drawn letters, colours and pictures, thrown as they are read: it fails only in a broken build and reaches a developer's console"
+  },
+  {
+   "file": "src/ui/kit/font/face.ts",
+   "line": 40,
+   "text": "${face} face: glyph ${ch} is missing row",
+   "why": "an assertion on the kit's drawn letters, colours and pictures, thrown as they are read: it fails only in a broken build and reaches a developer's console"
+  },
+  {
+   "file": "src/ui/kit/font/face.ts",
+   "line": 43,
+   "text": "${face} face: glyph ${ch} is not",
+   "why": "an assertion on the kit's drawn letters, colours and pictures, thrown as they are read: it fails only in a broken build and reaches a developer's console"
+  },
+  {
+   "file": "src/ui/kit/font/face.ts",
+   "line": 44,
+   "text": "${face} face: glyph ${ch} is drawn twice",
+   "why": "an assertion on the kit's drawn letters, colours and pictures, thrown as they are read: it fails only in a broken build and reaches a developer's console"
+  },
+  {
+   "file": "src/ui/kit/font/face.ts",
+   "line": 55,
+   "text": "text face: glyph ${ch} is drawn twice",
+   "why": "an assertion on the kit's drawn letters, colours and pictures, thrown as they are read: it fails only in a broken build and reaches a developer's console"
+  },
+  {
+   "file": "src/ui/kit/palette.ts",
+   "line": 75,
+   "text": "palette: names or codes are not unique",
+   "why": "an assertion on the kit's drawn letters, colours and pictures, thrown as they are read: it fails only in a broken build and reaches a developer's console"
+  },
+  {
+   "file": "src/ui/kit/palette.ts",
+   "line": 83,
+   "text": "palette: no colour",
+   "why": "an assertion on the kit's drawn letters, colours and pictures, thrown as they are read: it fails only in a broken build and reaches a developer's console"
+  },
+  {
+   "file": "src/ui/kit/pixmap.ts",
+   "line": 47,
+   "text": "pixmap ${name}: no rows",
+   "why": "an assertion on the kit's drawn letters, colours and pictures, thrown as they are read: it fails only in a broken build and reaches a developer's console"
+  },
+  {
+   "file": "src/ui/kit/pixmap.ts",
+   "line": 53,
+   "text": "pixmap ${name}: bad key character",
+   "why": "an assertion on the kit's drawn letters, colours and pictures, thrown as they are read: it fails only in a broken build and reaches a developer's console"
+  },
+  {
+   "file": "src/ui/kit/pixmap.ts",
+   "line": 58,
+   "text": "is neither a colour, a role nor tint",
+   "why": "an assertion on the kit's drawn letters, colours and pictures, thrown as they are read: it fails only in a broken build and reaches a developer's console"
+  },
+  {
+   "file": "src/ui/kit/pixmap.ts",
+   "line": 62,
+   "text": "pixmap ${name}: row ${y} is",
+   "why": "an assertion on the kit's drawn letters, colours and pictures, thrown as they are read: it fails only in a broken build and reaches a developer's console"
+  },
+  {
+   "file": "src/ui/kit/pixmap.ts",
+   "line": 67,
+   "text": "pixmap ${name}: character",
+   "why": "an assertion on the kit's drawn letters, colours and pictures, thrown as they are read: it fails only in a broken build and reaches a developer's console"
+  },
+  {
+   "file": "src/ui/kit/pixmap.ts",
+   "line": 75,
+   "text": "pixmap ${name}: slice",
+   "why": "an assertion on the kit's drawn letters, colours and pictures, thrown as they are read: it fails only in a broken build and reaches a developer's console"
+  },
+  {
+   "file": "src/ui/kit/pixmap.ts",
+   "line": 96,
+   "text": "is not a palette code",
+   "why": "an assertion on the kit's drawn letters, colours and pictures, thrown as they are read: it fails only in a broken build and reaches a developer's console"
+  },
+  {
+   "file": "src/ui/kit/pixmap.ts",
+   "line": 143,
+   "text": "nine: map ${m.name} has no slice",
+   "why": "an assertion on the kit's drawn letters, colours and pictures, thrown as they are read: it fails only in a broken build and reaches a developer's console"
+  },
+  {
+   "file": "src/ui/kit/pixmap.ts",
+   "line": 145,
+   "text": "nine: ${m.name} cannot be",
+   "why": "an assertion on the kit's drawn letters, colours and pictures, thrown as they are read: it fails only in a broken build and reaches a developer's console"
+  },
+  {
+   "file": "src/ui/kit/pixmap.ts",
+   "line": 103,
+   "text": "${m.id}|flat|${v.flat}",
+   "why": "the key under which a picture painted in one colour is kept, never drawn"
+  },
+  {
+   "file": "src/ui/pixelfont.ts",
+   "line": 7,
+   "text": "PIXEL_FAMILY = 'Peopls Text'",
+   "why": "the family name of the font built at load, which the stylesheet asks for; it is written into the font file and never drawn"
+  },
+  {
+   "file": "src/ui/pixelfont.ts",
+   "line": 166,
+   "text": "[2, 'Regular'], [3, PIXEL_FAMILY + ' Regular']",
+   "why": "the style and the names written into the name table of the font built at load: read by the browser, never drawn"
+  },
+  {
+   "file": "src/ui/pixelfont.ts",
+   "line": 180,
+   "text": "['OS/2', os2]",
+   "why": "the tags of the tables of the font built at load, never drawn"
   },
   {
    "file": "src/client/social.ts",
-   "line": 53,
+   "line": 55,
    "text": "?? 'Elsewhere'",
-   "why": "the fallback of realmName (main) for a place number DIMS lacks; DIMS has the three places 0 to 2 and a player is only ever in one of them, so the fallback is never reached",
-   "branch": "main"
+   "why": "the fallback of realmName for a place number DIMS lacks; DIMS has the three places 0 to 2 and a player is only ever in one of them, so the fallback is never reached"
   }
  ],
  "entries": {
@@ -688,7 +888,7 @@
     "event:ashen"
    ],
    "file": "src/sim/events.ts",
-   "line": 22,
+   "line": 32,
    "now": "Beat them off before dusk",
    "voice": "sight",
    "limit": 60,
@@ -699,7 +899,7 @@
    "key": "event.won",
    "needs": [],
    "file": "src/sim/events.ts",
-   "line": 33,
+   "line": 44,
    "now": "+{n} coins",
    "voice": "sight",
    "limit": 60,
@@ -713,7 +913,7 @@
    "key": "first",
    "needs": [],
    "file": "src/sim/travel.ts",
-   "line": 109,
+   "line": 156,
    "now": "Click to look around · E for inventory · G for the guide",
    "voice": "label",
    "limit": 60,
@@ -725,7 +925,7 @@
    "key": "level",
    "needs": [],
    "file": "src/sim/player.ts",
-   "line": 119,
+   "line": 125,
    "now": "+2 attribute points · press E to spend",
    "voice": "label",
    "limit": 60,
@@ -738,7 +938,7 @@
     "event:moon"
    ],
    "file": "src/sim/events.ts",
-   "line": 23,
+   "line": 33,
    "now": "The moon is dark tonight",
    "voice": "sight",
    "limit": 60,
@@ -748,8 +948,8 @@
    "surface": "banner.sub",
    "key": "morning",
    "needs": [],
-   "file": "src/sim/actions.ts",
-   "line": 254,
+   "file": "src/sim/player.ts",
+   "line": 256,
    "now": "You wake rested",
    "voice": "sight",
    "limit": 60,
@@ -762,7 +962,7 @@
     "event:raid"
    ],
    "file": "src/sim/events.ts",
-   "line": 21,
+   "line": 31,
    "now": "Hold until dawn or break them",
    "voice": "sight",
    "limit": 60,
@@ -775,7 +975,7 @@
     "event:ashen"
    ],
    "file": "src/sim/events.ts",
-   "line": 37,
+   "line": 48,
    "now": "The march turns for home",
    "voice": "sight",
    "limit": 40,
@@ -788,7 +988,7 @@
     "event:ashen"
    ],
    "file": "src/sim/events.ts",
-   "line": 22,
+   "line": 32,
    "now": "A march from the sand country",
    "voice": "sight",
    "limit": 40,
@@ -801,7 +1001,7 @@
     "event:ashen"
    ],
    "file": "src/sim/events.ts",
-   "line": 33,
+   "line": 44,
    "now": "The march is beaten off",
    "voice": "sight",
    "limit": 40,
@@ -812,7 +1012,7 @@
    "key": "level",
    "needs": [],
    "file": "src/sim/player.ts",
-   "line": 119,
+   "line": 125,
    "now": "Level {n}",
    "voice": "label",
    "limit": 40,
@@ -828,7 +1028,7 @@
     "event:moon"
    ],
    "file": "src/sim/events.ts",
-   "line": 29,
+   "line": 39,
    "now": "The moon sets",
    "voice": "sight",
    "limit": 40,
@@ -841,7 +1041,7 @@
     "event:moon"
    ],
    "file": "src/sim/events.ts",
-   "line": 23,
+   "line": 33,
    "now": "Amāvassa",
    "voice": "sight",
    "limit": 40,
@@ -852,8 +1052,8 @@
    "surface": "banner",
    "key": "morning",
    "needs": [],
-   "file": "src/sim/actions.ts",
-   "line": 254,
+   "file": "src/sim/player.ts",
+   "line": 256,
    "now": "Morning",
    "voice": "sight",
    "limit": 40,
@@ -864,7 +1064,7 @@
    "key": "moved_in",
    "needs": [],
    "file": "src/sim/npcs.ts",
-   "line": 73,
+   "line": 80,
    "now": "{name} has moved in",
    "voice": "sight",
    "limit": 40,
@@ -880,7 +1080,7 @@
     "event:raid"
    ],
    "file": "src/sim/events.ts",
-   "line": 37,
+   "line": 48,
    "now": "Dawn scatters the raid",
    "voice": "sight",
    "limit": 40,
@@ -893,7 +1093,7 @@
     "event:raid"
    ],
    "file": "src/sim/events.ts",
-   "line": 21,
+   "line": 31,
    "now": "A raid gathers in the dark",
    "voice": "sight",
    "limit": 40,
@@ -906,7 +1106,7 @@
     "event:raid"
    ],
    "file": "src/sim/events.ts",
-   "line": 33,
+   "line": 44,
    "now": "The raid is broken",
    "voice": "sight",
    "limit": 40,
@@ -2893,7 +3093,7 @@
    "key": "all_housed",
    "needs": [],
    "file": "src/sim/npcs.ts",
-   "line": 95,
+   "line": 106,
    "now": "Everyone has a home.",
    "voice": "label",
    "limit": 90,
@@ -2904,7 +3104,7 @@
    "key": "lives_here",
    "needs": [],
    "file": "src/sim/npcs.ts",
-   "line": 91,
+   "line": 102,
    "now": "{name} lives here.",
    "voice": "label",
    "limit": 90,
@@ -2962,7 +3162,7 @@
    "key": "ready",
    "needs": [],
    "file": "src/sim/npcs.ts",
-   "line": 95,
+   "line": 106,
    "now": "This room is ready. ",
    "voice": "label",
    "limit": 90,
@@ -2973,7 +3173,7 @@
    "key": "soon",
    "needs": [],
    "file": "src/sim/npcs.ts",
-   "line": 95,
+   "line": 106,
    "now": "Someone will arrive shortly.",
    "voice": "label",
    "limit": 90,
@@ -4752,7 +4952,7 @@
    "key": "joined",
    "needs": [],
    "file": "src/client/social.ts",
-   "line": 111,
+   "line": 113,
    "now": "{name} joined",
    "voice": "label",
    "limit": 60,
@@ -4760,15 +4960,14 @@
    "slots": [
     "{name}"
    ],
-   "note": "another player has come onto the server",
-   "branch": "main"
+   "note": "another player has come onto the server"
   },
   "chat:left": {
    "surface": "chat",
    "key": "left",
    "needs": [],
    "file": "src/client/social.ts",
-   "line": 128,
+   "line": 130,
    "now": "{name} left",
    "voice": "label",
    "limit": 60,
@@ -4776,15 +4975,14 @@
    "slots": [
     "{name}"
    ],
-   "note": "another player has left the server",
-   "branch": "main"
+   "note": "another player has left the server"
   },
   "chat:renamed": {
    "surface": "chat",
    "key": "renamed",
    "needs": [],
    "file": "src/client/social.ts",
-   "line": 112,
+   "line": 114,
    "now": "{old} is now {name}",
    "voice": "label",
    "limit": 60,
@@ -4795,17 +4993,16 @@
    ],
    "note": "another player has joined again, or is shown, under another name",
    "at": [
-    "src/client/social.ts:112",
-    "src/client/social.ts:118"
-   ],
-   "branch": "main"
+    "src/client/social.ts:114",
+    "src/client/social.ts:120"
+   ]
   },
   "chat:went": {
    "surface": "chat",
    "key": "went",
    "needs": [],
    "file": "src/client/social.ts",
-   "line": 117,
+   "line": 119,
    "now": "{name} went to {place}",
    "voice": "label",
    "limit": 60,
@@ -4814,15 +5011,14 @@
     "{name}",
     "{place}"
    ],
-   "note": "{place} is filled from realm:place.<n> by the number of the place, as in realm:compass.in",
-   "branch": "main"
+   "note": "{place} is filled from realm:place.<n> by the number of the place, as in realm:compass.in"
   },
   "cmd:caps": {
    "surface": "cmd",
    "key": "caps",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 76,
+   "line": 82,
    "now": "caps set",
    "voice": "label",
    "limit": 110,
@@ -4833,14 +5029,14 @@
    "key": "cleared",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 62,
+   "line": 67,
    "now": "cleared",
    "voice": "label",
    "limit": 110,
    "assign": "system",
    "at": [
-    "src/sim/cheats.ts:62",
-    "src/sim/cheats.ts:77"
+    "src/sim/cheats.ts:67",
+    "src/sim/cheats.ts:83"
    ]
   },
   "cmd:event": {
@@ -4848,7 +5044,7 @@
    "key": "event",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 66,
+   "line": 72,
    "now": "event started",
    "voice": "label",
    "limit": 110,
@@ -4859,14 +5055,14 @@
    "key": "failed",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 63,
+   "line": 68,
    "now": "failed",
    "voice": "label",
    "limit": 110,
    "assign": "system",
    "at": [
-    "src/sim/cheats.ts:63",
-    "src/sim/cheats.ts:103"
+    "src/sim/cheats.ts:68",
+    "src/sim/cheats.ts:112"
    ]
   },
   "cmd:filled": {
@@ -4874,7 +5070,7 @@
    "key": "filled",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 84,
+   "line": 92,
    "now": "filled",
    "voice": "label",
    "limit": 110,
@@ -4885,7 +5081,7 @@
    "key": "flag",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 65,
+   "line": 71,
    "now": "flag set",
    "voice": "label",
    "limit": 110,
@@ -4896,7 +5092,7 @@
    "key": "full",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 49,
+   "line": 53,
    "now": "inventory full",
    "voice": "label",
    "limit": 110,
@@ -4907,7 +5103,7 @@
    "key": "gave",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 49,
+   "line": 53,
    "now": "gave {n} {key}",
    "voice": "label",
    "limit": 110,
@@ -4922,7 +5118,7 @@
    "key": "gear",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 68,
+   "line": 74,
    "now": "{name} kit",
    "voice": "label",
    "limit": 110,
@@ -4937,7 +5133,7 @@
    "key": "healed",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 60,
+   "line": 64,
    "now": "healed",
    "voice": "label",
    "limit": 110,
@@ -4948,7 +5144,7 @@
    "key": "help",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 105,
+   "line": 114,
    "now": "commands: give time tp fly creative god heal level kill spawn boss flag event dim gear locate",
    "voice": "label",
    "limit": 110,
@@ -4959,7 +5155,7 @@
    "key": "level",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 61,
+   "line": 65,
    "now": "level set",
    "voice": "label",
    "limit": 110,
@@ -4970,7 +5166,7 @@
    "key": "located",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 72,
+   "line": 78,
    "now": "{key} at {x} {y} {z}",
    "voice": "label",
    "limit": 110,
@@ -4988,7 +5184,7 @@
    "key": "none_found",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 72,
+   "line": 78,
    "now": "none found",
    "voice": "label",
    "limit": 110,
@@ -4999,7 +5195,7 @@
    "key": "off",
    "needs": [],
    "file": "src/sim/sim.ts",
-   "line": 212,
+   "line": 220,
    "now": "Commands are off on this server.",
    "voice": "label",
    "limit": 110,
@@ -5011,14 +5207,14 @@
    "key": "spawned",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 63,
+   "line": 68,
    "now": "spawned",
    "voice": "label",
    "limit": 110,
    "assign": "system",
    "at": [
-    "src/sim/cheats.ts:63",
-    "src/sim/cheats.ts:103"
+    "src/sim/cheats.ts:68",
+    "src/sim/cheats.ts:112"
    ]
   },
   "cmd:teleported": {
@@ -5026,7 +5222,7 @@
    "key": "teleported",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 55,
+   "line": 59,
    "now": "teleported",
    "voice": "label",
    "limit": 110,
@@ -5037,7 +5233,7 @@
    "key": "time",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 51,
+   "line": 55,
    "now": "time set",
    "voice": "label",
    "limit": 110,
@@ -5048,7 +5244,7 @@
    "key": "travelling",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 67,
+   "line": 73,
    "now": "travelling",
    "voice": "label",
    "limit": 110,
@@ -5059,7 +5255,7 @@
    "key": "unknown_creature",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 63,
+   "line": 68,
    "now": "unknown creature {key}",
    "voice": "label",
    "limit": 110,
@@ -5068,8 +5264,8 @@
     "{key}"
    ],
    "at": [
-    "src/sim/cheats.ts:63",
-    "src/sim/cheats.ts:98"
+    "src/sim/cheats.ts:68",
+    "src/sim/cheats.ts:107"
    ]
   },
   "cmd:unknown_item": {
@@ -5077,7 +5273,7 @@
    "key": "unknown_item",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 46,
+   "line": 50,
    "now": "unknown item {key}",
    "voice": "label",
    "limit": 110,
@@ -8321,7 +8517,7 @@
    "key": "altar_waits",
    "needs": [],
    "file": "src/sim/actions.ts",
-   "line": 277,
+   "line": 270,
    "now": "The altar waits for {a} {item}.",
    "voice": "sight",
    "limit": 60,
@@ -8354,7 +8550,7 @@
    "key": "fallen",
    "needs": [],
    "file": "src/sim/loot.ts",
-   "line": 34,
+   "line": 88,
    "now": "{name} has fallen",
    "voice": "sight",
    "limit": 60,
@@ -8368,7 +8564,7 @@
    "key": "fallen.sub",
    "needs": [],
    "file": "src/sim/loot.ts",
-   "line": 34,
+   "line": 88,
    "now": "Check the guide for what this unlocks",
    "voice": "sight",
    "limit": 60,
@@ -8381,7 +8577,7 @@
     "boss:7"
    ],
    "file": "src/sim/actions.ts",
-   "line": 278,
+   "line": 271,
    "now": "Kuranga comes up only at night.",
    "voice": "sight",
    "limit": 60,
@@ -8392,7 +8588,7 @@
    "key": "withdraws",
    "needs": [],
    "file": "src/sim/boss.ts",
-   "line": 71,
+   "line": 177,
    "now": "{name} withdraws.",
    "voice": "sight",
    "limit": 60,
@@ -9050,20 +9246,19 @@
    "key": "address",
    "needs": [],
    "file": "src/main.ts",
-   "line": 117,
+   "line": 119,
    "now": "That is not an address. Type it as host:port, for example 192.168.1.20:8080.",
    "voice": "label",
    "limit": 100,
    "assign": "system",
-   "note": "the join screen, when the address cannot be read",
-   "branch": "main"
+   "note": "the join screen, when the address cannot be read"
   },
   "error:blocked.banner": {
    "surface": "error",
    "key": "blocked.banner",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 113,
+   "line": 135,
    "now": "This browser is blocking storage. Progress is lost when the tab closes.",
    "voice": "label",
    "limit": 100,
@@ -9074,7 +9269,7 @@
    "key": "blocked.menu",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 112,
+   "line": 134,
    "now": "This browser is blocking storage. Worlds will not be saved.",
    "voice": "label",
    "limit": 100,
@@ -9085,7 +9280,7 @@
    "key": "blocked.pause",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 113,
+   "line": 135,
    "now": "Saving is unavailable in this browser",
    "voice": "label",
    "limit": 100,
@@ -9096,7 +9291,7 @@
    "key": "character",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 236,
+   "line": 252,
    "now": "Your character could not be read.",
    "voice": "label",
    "limit": 100,
@@ -9107,7 +9302,7 @@
    "key": "chunk_rate",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 318,
+   "line": 337,
    "now": "Too many chunk requests.",
    "voice": "label",
    "limit": 100,
@@ -9118,7 +9313,7 @@
    "key": "closed",
    "needs": [],
    "file": "src/game.ts",
-   "line": 229,
+   "line": 221,
    "now": "The connection was closed.",
    "voice": "label",
    "limit": 100,
@@ -9144,14 +9339,14 @@
    "key": "full",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 218,
+   "line": 234,
    "now": "The world is full.",
    "voice": "label",
    "limit": 100,
    "assign": "system",
    "at": [
-    "src/net/host.ts:218",
-    "src/net/host.ts:227"
+    "src/net/host.ts:234",
+    "src/net/host.ts:243"
    ]
   },
   "error:host_message": {
@@ -9159,7 +9354,7 @@
    "key": "host_message",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 340,
+   "line": 359,
    "now": "The host could not handle a message.",
    "voice": "label",
    "limit": 100,
@@ -9170,7 +9365,7 @@
    "key": "idle",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 371,
+   "line": 400,
    "now": "No movement for 30 seconds.",
    "voice": "label",
    "limit": 100,
@@ -9181,28 +9376,27 @@
    "key": "load_timeout",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 389,
+   "line": 401,
    "now": "The world did not finish loading in 2 minutes.",
    "voice": "label",
    "limit": 100,
    "assign": "system",
-   "note": "the host closes the connection with it; the page shows it on the join screen",
-   "branch": "main"
+   "note": "the host closes the connection with it; the page shows it on the join screen"
   },
   "error:name_form": {
    "surface": "error",
    "key": "name_form",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 204,
+   "line": 220,
    "now": "A name is 1 to 16 letters, digits, spaces, _ or -.",
    "voice": "label",
    "limit": 100,
    "assign": "system",
    "note": "the host answers with it, and on main the join screen writes the same sentence before it sends anything",
    "at": [
-    "src/net/host.ts:204",
-    "src/ui/menus.ts:244 (main)"
+    "src/net/host.ts:220",
+    "src/ui/menus.ts:278"
    ]
   },
   "error:name_taken": {
@@ -9210,7 +9404,7 @@
    "key": "name_taken",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 205,
+   "line": 221,
    "now": "That name belongs to someone else here.",
    "voice": "label",
    "limit": 100,
@@ -9221,7 +9415,7 @@
    "key": "newer.banner",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 111,
+   "line": 133,
    "now": "These worlds were saved by a newer version of the game. Progress is lost when the tab closes.",
    "voice": "label",
    "limit": 100,
@@ -9232,7 +9426,7 @@
    "key": "newer.menu",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 110,
+   "line": 132,
    "now": "These worlds were saved by a newer version of the game. Nothing will be saved here.",
    "voice": "label",
    "limit": 100,
@@ -9243,7 +9437,7 @@
    "key": "newer.pause",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 111,
+   "line": 133,
    "now": "Saving is unavailable: a newer version saved these worlds",
    "voice": "label",
    "limit": 100,
@@ -9254,20 +9448,19 @@
    "key": "no_address",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 245,
+   "line": 279,
    "now": "Which server? Type its address, for example 192.168.1.20:8080.",
    "voice": "label",
    "limit": 100,
    "assign": "system",
-   "note": "the join screen, when the address field is empty",
-   "branch": "main"
+   "note": "the join screen, when the address field is empty"
   },
   "error:no_save": {
    "surface": "error",
    "key": "no_save",
    "needs": [],
    "file": "src/game.ts",
-   "line": 279,
+   "line": 271,
    "now": "Saving is unavailable",
    "voice": "label",
    "limit": 100,
@@ -9278,14 +9471,14 @@
    "key": "old_page",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 189,
+   "line": 205,
    "now": "This page is older than the game it reached. Reload to update.",
    "voice": "label",
    "limit": 100,
    "assign": "system",
    "at": [
-    "src/net/host.ts:189",
-    "src/net/host.ts:190"
+    "src/net/host.ts:205",
+    "src/net/host.ts:206"
    ]
   },
   "error:password": {
@@ -9293,7 +9486,7 @@
    "key": "password",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 196,
+   "line": 212,
    "now": "Wrong password.",
    "voice": "label",
    "limit": 100,
@@ -9304,7 +9497,7 @@
    "key": "password_wait",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 193,
+   "line": 209,
    "now": "Too many wrong passwords. Wait a minute.",
    "voice": "label",
    "limit": 100,
@@ -9315,7 +9508,7 @@
    "key": "proto.bad_token",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 203,
+   "line": 219,
    "now": "bad token",
    "voice": "label",
    "limit": 100,
@@ -9327,15 +9520,15 @@
    "key": "proto.hello_first",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 295,
+   "line": 311,
    "now": "hello first",
    "voice": "label",
    "limit": 100,
    "assign": "system",
    "note": "the host closes the connection with it; the page shows it on the loading screen",
    "at": [
-    "src/net/host.ts:295",
-    "src/net/host.ts:306"
+    "src/net/host.ts:311",
+    "src/net/host.ts:322"
    ]
   },
   "error:proto.malformed": {
@@ -9343,15 +9536,15 @@
    "key": "proto.malformed",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 140,
+   "line": 156,
    "now": "malformed message",
    "voice": "label",
    "limit": 100,
    "assign": "system",
    "note": "the host closes the connection with it; the page shows it on the loading screen",
    "at": [
-    "src/net/host.ts:140",
-    "src/net/host.ts:302"
+    "src/net/host.ts:156",
+    "src/net/host.ts:318"
    ]
   },
   "error:proto.no_hello": {
@@ -9359,7 +9552,7 @@
    "key": "proto.no_hello",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 136,
+   "line": 152,
    "now": "no hello",
    "voice": "label",
    "limit": 100,
@@ -9371,7 +9564,7 @@
    "key": "proto.not_move",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 296,
+   "line": 312,
    "now": "not a movement message",
    "voice": "label",
    "limit": 100,
@@ -9383,7 +9576,7 @@
    "key": "proto.second_hello",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 303,
+   "line": 319,
    "now": "a second hello",
    "voice": "label",
    "limit": 100,
@@ -9395,7 +9588,7 @@
    "key": "proto.sequence",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 308,
+   "line": 324,
    "now": "sequence out of order",
    "voice": "label",
    "limit": 100,
@@ -9407,7 +9600,7 @@
    "key": "rate",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 267,
+   "line": 283,
    "now": "Too many messages.",
    "voice": "label",
    "limit": 100,
@@ -9418,27 +9611,26 @@
    "key": "reconnecting",
    "needs": [],
    "file": "src/main.ts",
-   "line": 148,
+   "line": 150,
    "now": "Connection lost. Reconnecting...",
    "voice": "label",
    "limit": 100,
    "assign": "system",
-   "note": "a strip at the top of the screen while a dropped connection is tried again",
-   "branch": "main"
+   "note": "a strip at the top of the screen while a dropped connection is tried again"
   },
   "error:replaced": {
    "surface": "error",
    "key": "replaced",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 213,
+   "line": 229,
    "now": "Joined from somewhere else.",
    "voice": "label",
    "limit": 100,
    "assign": "system",
    "at": [
-    "src/net/host.ts:213",
-    "src/net/host.ts:221"
+    "src/net/host.ts:229",
+    "src/net/host.ts:237"
    ]
   },
   "error:save_failed": {
@@ -9446,7 +9638,7 @@
    "key": "save_failed",
    "needs": [],
    "file": "src/game.ts",
-   "line": 306,
+   "line": 298,
    "now": "Save failed. Your progress may not be kept.",
    "voice": "label",
    "limit": 100,
@@ -9469,7 +9661,7 @@
    "key": "slow",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 356,
+   "line": 376,
    "now": "The connection cannot keep up.",
    "voice": "label",
    "limit": 100,
@@ -9540,7 +9732,7 @@
    "key": "stopping",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 472,
+   "line": 535,
    "now": "The host is stopping.",
    "voice": "label",
    "limit": 100,
@@ -9562,20 +9754,19 @@
    "key": "unreachable",
    "needs": [],
    "file": "src/main.ts",
-   "line": 147,
+   "line": 149,
    "now": "Cannot reach the server. Trying again...",
    "voice": "label",
    "limit": 100,
    "assign": "system",
-   "note": "the join screen, while the first connection is tried again",
-   "branch": "main"
+   "note": "the join screen, while the first connection is tried again"
   },
   "error:world_open": {
    "surface": "error",
    "key": "world_open",
    "needs": [],
    "file": "src/main.ts",
-   "line": 55,
+   "line": 58,
    "now": "This world could not be opened: ",
    "voice": "label",
    "limit": 100,
@@ -9586,7 +9777,7 @@
    "key": "world_other_tab",
    "needs": [],
    "file": "src/main.ts",
-   "line": 62,
+   "line": 65,
    "now": "This world is open in another tab. Close it there to play it here.",
    "voice": "label",
    "limit": 100,
@@ -9597,7 +9788,7 @@
    "key": "at",
    "needs": [],
    "file": "src/game.ts",
-   "line": 302,
+   "line": 294,
    "now": "  ·  at {x}, {y}, {z}",
    "voice": "label",
    "limit": 60,
@@ -9613,7 +9804,7 @@
    "key": "cause.fall",
    "needs": [],
    "file": "src/game.ts",
-   "line": 302,
+   "line": 294,
    "now": "The ground was farther than it looked",
    "voice": "sight",
    "limit": 60,
@@ -9624,7 +9815,7 @@
    "key": "cause.hunger",
    "needs": [],
    "file": "src/game.ts",
-   "line": 302,
+   "line": 294,
    "now": "Starved",
    "voice": "sight",
    "limit": 60,
@@ -9635,7 +9826,7 @@
    "key": "cause.lava",
    "needs": [],
    "file": "src/game.ts",
-   "line": 302,
+   "line": 294,
    "now": "Lava does not negotiate",
    "voice": "sight",
    "limit": 60,
@@ -9646,7 +9837,7 @@
    "key": "cause.none",
    "needs": [],
    "file": "src/game.ts",
-   "line": 300,
+   "line": 292,
    "now": "You did not get back up",
    "voice": "sight",
    "limit": 60,
@@ -9658,7 +9849,7 @@
    "key": "cause.shot",
    "needs": [],
    "file": "src/sim/projectiles.ts",
-   "line": 100,
+   "line": 104,
    "now": "Slain by a projectile",
    "voice": "sight",
    "limit": 60,
@@ -9670,7 +9861,7 @@
    "key": "cause.slain",
    "needs": [],
    "file": "src/game.ts",
-   "line": 302,
+   "line": 294,
    "now": "Slain by {name}",
    "voice": "sight",
    "limit": 60,
@@ -9684,7 +9875,7 @@
    "key": "cause.void",
    "needs": [],
    "file": "src/game.ts",
-   "line": 302,
+   "line": 294,
    "now": "There was nothing under you",
    "voice": "sight",
    "limit": 60,
@@ -9695,7 +9886,7 @@
    "key": "lost",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 226,
+   "line": 342,
    "now": " · {n} coins lost",
    "voice": "sight",
    "limit": 60,
@@ -9709,7 +9900,7 @@
    "key": "rise",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 228,
+   "line": 344,
    "now": "Rise again",
    "voice": "sight",
    "limit": 60,
@@ -9720,8 +9911,8 @@
    "key": "title",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 225,
-   "now": "YOU FELL",
+   "line": 341,
+   "now": "You fell",
    "voice": "sight",
    "limit": 60,
    "assign": "system"
@@ -15042,7 +15233,7 @@
    "key": "buff.crit",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 32,
+   "line": 37,
    "now": "crit",
    "voice": "label",
    "limit": 24,
@@ -15054,7 +15245,7 @@
    "key": "buff.def",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 32,
+   "line": 37,
    "now": "defense",
    "voice": "label",
    "limit": 24,
@@ -15066,7 +15257,7 @@
    "key": "buff.hp",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 32,
+   "line": 37,
    "now": "health",
    "voice": "label",
    "limit": 24,
@@ -15078,7 +15269,7 @@
    "key": "buff.magic",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 32,
+   "line": 37,
    "now": "crystal-work",
    "voice": "label",
    "limit": 24,
@@ -15090,7 +15281,7 @@
    "key": "buff.mana",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 32,
+   "line": 37,
    "now": "mana",
    "voice": "label",
    "limit": 24,
@@ -15102,7 +15293,7 @@
    "key": "buff.melee",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 32,
+   "line": 37,
    "now": "melee",
    "voice": "label",
    "limit": 24,
@@ -15114,7 +15305,7 @@
    "key": "buff.mining",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 32,
+   "line": 37,
    "now": "mining",
    "voice": "label",
    "limit": 24,
@@ -15126,7 +15317,7 @@
    "key": "buff.ranged",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 32,
+   "line": 37,
    "now": "ranged",
    "voice": "label",
    "limit": 24,
@@ -15138,7 +15329,7 @@
    "key": "buff.regen",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 32,
+   "line": 37,
    "now": "regen",
    "voice": "label",
    "limit": 24,
@@ -15150,7 +15341,7 @@
    "key": "buff.speed",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 32,
+   "line": 37,
    "now": "speed",
    "voice": "label",
    "limit": 24,
@@ -15162,7 +15353,7 @@
    "key": "buff.summon",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 32,
+   "line": 37,
    "now": "totem",
    "voice": "label",
    "limit": 24,
@@ -15174,7 +15365,7 @@
    "key": "coins",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 283,
+   "line": 476,
    "now": "{n} coins",
    "voice": "label",
    "limit": 40,
@@ -15184,7 +15375,7 @@
    ],
    "note": "the coins on the HUD, and the same words at the head of the inventory window",
    "at": [
-    "src/ui/hud.ts:283",
+    "src/ui/hud.ts:476",
     "src/ui/windows.ts:293"
    ]
   },
@@ -15193,7 +15384,7 @@
    "key": "compass.e",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 28,
+   "line": 33,
    "now": "E",
    "voice": "label",
    "limit": 3,
@@ -15205,7 +15396,7 @@
    "key": "compass.n",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 28,
+   "line": 33,
    "now": "N",
    "voice": "label",
    "limit": 3,
@@ -15217,7 +15408,7 @@
    "key": "compass.ne",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 28,
+   "line": 33,
    "now": "NE",
    "voice": "label",
    "limit": 3,
@@ -15229,7 +15420,7 @@
    "key": "compass.nw",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 28,
+   "line": 33,
    "now": "NW",
    "voice": "label",
    "limit": 3,
@@ -15241,7 +15432,7 @@
    "key": "compass.s",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 28,
+   "line": 33,
    "now": "S",
    "voice": "label",
    "limit": 3,
@@ -15253,7 +15444,7 @@
    "key": "compass.se",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 28,
+   "line": 33,
    "now": "SE",
    "voice": "label",
    "limit": 3,
@@ -15265,7 +15456,7 @@
    "key": "compass.sw",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 28,
+   "line": 33,
    "now": "SW",
    "voice": "label",
    "limit": 3,
@@ -15277,7 +15468,7 @@
    "key": "compass.w",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 28,
+   "line": 33,
    "now": "W",
    "voice": "label",
    "limit": 3,
@@ -15289,7 +15480,7 @@
    "key": "coords",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 217,
+   "line": 338,
    "now": "X {x}  Y {y}  Z {z}  ·  {h}:{mm}",
    "voice": "label",
    "limit": 40,
@@ -15308,7 +15499,7 @@
    "key": "dist.km",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 230,
+   "line": 351,
    "now": "{n} km",
    "voice": "label",
    "limit": 24,
@@ -15316,14 +15507,18 @@
    "slots": [
     "{n}"
    ],
-   "note": "the distance under the compass marker from 1000 on; {n} is the distance in thousands, with one decimal"
+   "note": "the distance under the compass marker from 1000 on; {n} is the distance in thousands, with one decimal",
+   "at": [
+    "src/ui/hud.ts:351",
+    "src/ui/hud.ts:373"
+   ]
   },
   "hud:dist.m": {
    "surface": "hud",
    "key": "dist.m",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 230,
+   "line": 351,
    "now": "{n} m",
    "voice": "label",
    "limit": 16,
@@ -15331,11 +15526,12 @@
    "slots": [
     "{n}"
    ],
-   "note": "the distance under the compass marker, below 1000, the distance to another player in the list held open by Tab (src/ui/roster.ts, main), and the distance on a ping marker in the world (src/ui/hud.ts, main); {n} is a whole number",
+   "note": "the distance under the compass marker, below 1000, the distance to another player in the list held open by Tab (src/ui/roster.ts), and the distance on a ping marker in the world (src/ui/hud.ts); {n} is a whole number",
    "at": [
-    "src/ui/hud.ts:230",
-    "src/ui/roster.ts:45 (main)",
-    "src/ui/hud.ts:413 (main)"
+    "src/ui/hud.ts:351",
+    "src/ui/hud.ts:373",
+    "src/ui/roster.ts:43",
+    "src/ui/hud.ts:413"
    ]
   },
   "hud:dodged": {
@@ -15343,7 +15539,7 @@
    "key": "dodged",
    "needs": [],
    "file": "src/sim/player.ts",
-   "line": 129,
+   "line": 136,
    "now": "Dodged",
    "voice": "label",
    "limit": 40,
@@ -15400,7 +15596,7 @@
    "key": "hungry",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 273,
+   "line": 466,
    "now": "HUNGRY {n} / 20",
    "voice": "label",
    "limit": 40,
@@ -15414,7 +15610,7 @@
    "key": "level",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 286,
+   "line": 479,
    "now": "Lv {n}",
    "voice": "label",
    "limit": 40,
@@ -15422,10 +15618,10 @@
    "slots": [
     "{n}"
    ],
-   "note": "the level on the HUD, and the level of each player in the list held open by Tab (src/ui/roster.ts, main)",
+   "note": "the level on the HUD, and the level of each player in the list held open by Tab (src/ui/roster.ts)",
    "at": [
-    "src/ui/hud.ts:286",
-    "src/ui/roster.ts:46 (main)"
+    "src/ui/hud.ts:479",
+    "src/ui/roster.ts:44"
    ]
   },
   "hud:no_arrows": {
@@ -15433,7 +15629,7 @@
    "key": "no_arrows",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 254,
+   "line": 447,
    "now": "  ·  no arrows",
    "voice": "label",
    "limit": 40,
@@ -15449,28 +15645,26 @@
    "voice": "label",
    "limit": 16,
    "assign": "system",
-   "note": "stands in place of the name on a ping marker in the world when the ping carries no name; the loader writes the name, a comma and a space, and then hud:dist.m",
-   "branch": "main"
+   "note": "stands in place of the name on a ping marker in the world when the ping carries no name; the loader writes the name, a comma and a space, and then hud:dist.m"
   },
   "hud:roster.alone": {
    "surface": "hud",
    "key": "roster.alone",
    "needs": [],
    "file": "src/ui/roster.ts",
-   "line": 38,
+   "line": 36,
    "now": "Only you are here",
    "voice": "label",
    "limit": 40,
    "assign": "system",
-   "note": "the head of the list of players when no one else is on the server",
-   "branch": "main"
+   "note": "the head of the list of players when no one else is on the server"
   },
   "hud:roster.count": {
    "surface": "hud",
    "key": "roster.count",
    "needs": [],
    "file": "src/ui/roster.ts",
-   "line": 38,
+   "line": 36,
    "now": "{n} here",
    "voice": "label",
    "limit": 40,
@@ -15478,80 +15672,74 @@
    "slots": [
     "{n}"
    ],
-   "note": "the head of the list of players; {n} is how many are on the server, the player included, and is 2 or more",
-   "branch": "main"
+   "note": "the head of the list of players; {n} is how many are on the server, the player included, and is 2 or more"
   },
   "hud:roster.state.asleep": {
    "surface": "hud",
    "key": "roster.state.asleep",
    "needs": [],
-   "file": "src/ui/roster.ts",
-   "line": 5,
+   "file": "src/client/social.ts",
+   "line": 48,
    "now": "asleep",
    "voice": "label",
    "limit": 16,
    "assign": "system",
-   "note": "after the place of a player in a bed, in the list of players; the loader joins the place and this word with a comma and a space",
-   "branch": "main"
+   "note": "after the place of a player in a bed, in the list of players and on the name tag; in the list the loader joins the place and this word with a comma and a space"
   },
   "hud:roster.state.away": {
    "surface": "hud",
    "key": "roster.state.away",
    "needs": [],
-   "file": "src/ui/roster.ts",
-   "line": 5,
+   "file": "src/client/social.ts",
+   "line": 48,
    "now": "away",
    "voice": "label",
    "limit": 16,
    "assign": "system",
-   "note": "after the place of a player whose connection is gone and not yet given up, in the list of players; the loader joins the place and this word with a comma and a space",
-   "branch": "main"
+   "note": "after the place of a player whose connection is gone and not yet given up, in the list of players and on the name tag; in the list the loader joins the place and this word with a comma and a space"
   },
   "hud:roster.state.fallen": {
    "surface": "hud",
    "key": "roster.state.fallen",
    "needs": [],
-   "file": "src/ui/roster.ts",
-   "line": 5,
+   "file": "src/client/social.ts",
+   "line": 48,
    "now": "fallen",
    "voice": "label",
    "limit": 16,
    "assign": "system",
-   "note": "after the place of a player who has fallen and not yet risen, in the list of players; the loader joins the place and this word with a comma and a space",
-   "branch": "main"
+   "note": "after the place of a player who has fallen and not yet risen, in the list of players and on the name tag; in the list the loader joins the place and this word with a comma and a space"
   },
   "hud:roster.state.loading": {
    "surface": "hud",
    "key": "roster.state.loading",
    "needs": [],
-   "file": "src/ui/roster.ts",
-   "line": 5,
+   "file": "src/client/social.ts",
+   "line": 48,
    "now": "arriving",
    "voice": "label",
    "limit": 16,
    "assign": "system",
-   "note": "after the place of a player whose ground is still loading, in the list of players; the loader joins the place and this word with a comma and a space",
-   "branch": "main"
+   "note": "after the place of a player whose ground is still loading, in the list of players and on the name tag; in the list the loader joins the place and this word with a comma and a space"
   },
   "hud:roster.you": {
    "surface": "hud",
    "key": "roster.you",
    "needs": [],
    "file": "src/ui/roster.ts",
-   "line": 45,
+   "line": 43,
    "now": "you",
    "voice": "label",
    "limit": 16,
    "assign": "system",
-   "note": "stands in the distance column of the list, on the player's own row",
-   "branch": "main"
+   "note": "stands in the distance column of the list, on the player's own row"
   },
   "hud:saved": {
    "surface": "hud",
    "key": "saved",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 117,
+   "line": 181,
    "now": "Saved",
    "voice": "label",
    "limit": 40,
@@ -15571,8 +15759,7 @@
     "{name}",
     "{state}"
    ],
-   "note": "the name tag over another player who is away, in a bed, fallen or still loading; {state} is filled from hud:roster.state.away, .asleep, .fallen and .loading by key, as in the list of players, and the bare key is never written",
-   "branch": "main"
+   "note": "the name tag over another player who is away, in a bed, fallen or still loading; {state} is filled from hud:roster.state.away, .asleep, .fallen and .loading by key, as in the list of players, and the bare key is never written"
   },
   "item.desc:aether_bar": {
    "surface": "item.desc",
@@ -16883,7 +17070,7 @@
    "key": "command_line",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 35,
+   "line": 58,
    "now": "Command line",
    "voice": "label",
    "limit": 28,
@@ -16895,7 +17082,7 @@
    "key": "debug_overlay",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 35,
+   "line": 58,
    "now": "Debug overlay",
    "voice": "label",
    "limit": 28,
@@ -16907,7 +17094,7 @@
    "key": "drop_item",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 34,
+   "line": 57,
    "now": "Drop item",
    "voice": "label",
    "limit": 28,
@@ -16919,7 +17106,7 @@
    "key": "drop_stack",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 34,
+   "line": 57,
    "now": "Drop stack",
    "voice": "label",
    "limit": 28,
@@ -16931,7 +17118,7 @@
    "key": "guide",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 34,
+   "line": 57,
    "now": "Guide",
    "voice": "label",
    "limit": 28,
@@ -16943,7 +17130,7 @@
    "key": "hide_hud",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 35,
+   "line": 58,
    "now": "Hide HUD",
    "voice": "label",
    "limit": 28,
@@ -16955,7 +17142,7 @@
    "key": "hotbar",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 34,
+   "line": 57,
    "now": "Hotbar",
    "voice": "label",
    "limit": 28,
@@ -16967,7 +17154,7 @@
    "key": "inventory_and_crafting",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 34,
+   "line": 57,
    "now": "Inventory and crafting",
    "voice": "label",
    "limit": 28,
@@ -16979,7 +17166,7 @@
    "key": "jump_swim_up",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 33,
+   "line": 56,
    "now": "Jump / swim up",
    "voice": "label",
    "limit": 28,
@@ -16991,7 +17178,7 @@
    "key": "mine_attack",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 33,
+   "line": 56,
    "now": "Mine / attack",
    "voice": "label",
    "limit": 28,
@@ -17003,7 +17190,7 @@
    "key": "move",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 33,
+   "line": 56,
    "now": "Move",
    "voice": "label",
    "limit": 28,
@@ -17015,7 +17202,7 @@
    "key": "pause",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 35,
+   "line": 58,
    "now": "Pause",
    "voice": "label",
    "limit": 28,
@@ -17027,7 +17214,7 @@
    "key": "pick_block",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 33,
+   "line": 56,
    "now": "Pick block",
    "voice": "label",
    "limit": 28,
@@ -17039,7 +17226,7 @@
    "key": "press.command_line",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 35,
+   "line": 58,
    "now": "T",
    "voice": "label",
    "limit": 28,
@@ -17051,7 +17238,7 @@
    "key": "press.debug_overlay",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 35,
+   "line": 58,
    "now": "F3",
    "voice": "label",
    "limit": 28,
@@ -17063,7 +17250,7 @@
    "key": "press.drop_item",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 34,
+   "line": 57,
    "now": "Q",
    "voice": "label",
    "limit": 28,
@@ -17075,7 +17262,7 @@
    "key": "press.drop_stack",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 34,
+   "line": 57,
    "now": "Ctrl+Q",
    "voice": "label",
    "limit": 28,
@@ -17087,7 +17274,7 @@
    "key": "press.guide",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 34,
+   "line": 57,
    "now": "G",
    "voice": "label",
    "limit": 28,
@@ -17099,7 +17286,7 @@
    "key": "press.hide_hud",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 35,
+   "line": 58,
    "now": "F1",
    "voice": "label",
    "limit": 28,
@@ -17111,7 +17298,7 @@
    "key": "press.hotbar",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 34,
+   "line": 57,
    "now": "1-9, wheel",
    "voice": "label",
    "limit": 28,
@@ -17123,7 +17310,7 @@
    "key": "press.inventory_and_crafting",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 34,
+   "line": 57,
    "now": "E",
    "voice": "label",
    "limit": 28,
@@ -17135,7 +17322,7 @@
    "key": "press.jump_swim_up",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 33,
+   "line": 56,
    "now": "Space",
    "voice": "label",
    "limit": 28,
@@ -17147,7 +17334,7 @@
    "key": "press.mine_attack",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 33,
+   "line": 56,
    "now": "Left mouse",
    "voice": "label",
    "limit": 28,
@@ -17159,7 +17346,7 @@
    "key": "press.move",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 33,
+   "line": 56,
    "now": "W A S D",
    "voice": "label",
    "limit": 28,
@@ -17171,7 +17358,7 @@
    "key": "press.pause",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 35,
+   "line": 58,
    "now": "Esc",
    "voice": "label",
    "limit": 28,
@@ -17183,7 +17370,7 @@
    "key": "press.pick_block",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 33,
+   "line": 56,
    "now": "Middle mouse",
    "voice": "label",
    "limit": 28,
@@ -17195,7 +17382,7 @@
    "key": "press.quick_move",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 34,
+   "line": 57,
    "now": "Shift-click",
    "voice": "label",
    "limit": 28,
@@ -17207,7 +17394,7 @@
    "key": "press.sneak",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 33,
+   "line": 56,
    "now": "Shift",
    "voice": "label",
    "limit": 28,
@@ -17219,7 +17406,7 @@
    "key": "press.split_stack",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 34,
+   "line": 57,
    "now": "Right-click",
    "voice": "label",
    "limit": 28,
@@ -17231,7 +17418,7 @@
    "key": "press.sprint",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 33,
+   "line": 56,
    "now": "R, Ctrl or double-tap W",
    "voice": "label",
    "limit": 28,
@@ -17243,7 +17430,7 @@
    "key": "press.use_best_salve",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 34,
+   "line": 57,
    "now": "H",
    "voice": "label",
    "limit": 28,
@@ -17255,7 +17442,7 @@
    "key": "press.use_place",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 33,
+   "line": 56,
    "now": "Right mouse",
    "voice": "label",
    "limit": 28,
@@ -17267,7 +17454,7 @@
    "key": "quick_move",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 34,
+   "line": 57,
    "now": "Quick move",
    "voice": "label",
    "limit": 28,
@@ -17279,7 +17466,7 @@
    "key": "sneak",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 33,
+   "line": 56,
    "now": "Sneak",
    "voice": "label",
    "limit": 28,
@@ -17291,7 +17478,7 @@
    "key": "split_stack",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 34,
+   "line": 57,
    "now": "Split stack",
    "voice": "label",
    "limit": 28,
@@ -17303,7 +17490,7 @@
    "key": "sprint",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 33,
+   "line": 56,
    "now": "Sprint",
    "voice": "label",
    "limit": 28,
@@ -17315,7 +17502,7 @@
    "key": "use_best_salve",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 34,
+   "line": 57,
    "now": "Use best salve",
    "voice": "label",
    "limit": 28,
@@ -17327,7 +17514,7 @@
    "key": "use_place",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 33,
+   "line": 56,
    "now": "Use / place",
    "voice": "label",
    "limit": 28,
@@ -17375,7 +17562,7 @@
    "key": "adapt",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 79,
+   "line": 102,
    "now": "Eye adaptation",
    "voice": "label",
    "limit": 40,
@@ -17386,7 +17573,7 @@
    "key": "adaptive",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 73,
+   "line": 98,
    "now": "Adaptive resolution",
    "voice": "label",
    "limit": 40,
@@ -17397,7 +17584,7 @@
    "key": "auto_jump",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 94,
+   "line": 112,
    "now": "Auto-jump up single blocks",
    "voice": "label",
    "limit": 40,
@@ -17408,7 +17595,7 @@
    "key": "auto_tool",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 94,
+   "line": 113,
    "now": "Switch tools automatically",
    "voice": "label",
    "limit": 40,
@@ -17419,17 +17606,18 @@
    "key": "back",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 157,
+   "line": 230,
    "now": "Back",
    "voice": "label",
    "limit": 40,
    "assign": "system",
    "at": [
-    "src/ui/menus.ts:157",
-    "src/ui/menus.ts:172",
-    "src/ui/menus.ts:179",
-    "src/ui/menus.ts:208",
-    "src/ui/menus.ts:219"
+    "src/ui/menus.ts:230",
+    "src/ui/menus.ts:245",
+    "src/ui/menus.ts:252",
+    "src/ui/menus.ts:286",
+    "src/ui/menus.ts:324",
+    "src/ui/menus.ts:335"
    ]
   },
   "menu:back_title": {
@@ -17437,20 +17625,19 @@
    "key": "back_title",
    "needs": [],
    "file": "src/main.ts",
-   "line": 141,
+   "line": 143,
    "now": "Back to the title",
    "voice": "label",
    "limit": 28,
    "assign": "system",
-   "note": "the button over the game when a server has closed the connection for good",
-   "branch": "main"
+   "note": "the button over the game when a server has closed the connection for good"
   },
   "menu:begin": {
    "surface": "menu",
    "key": "begin",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 155,
+   "line": 228,
    "now": "Begin",
    "voice": "label",
    "limit": 40,
@@ -17461,7 +17648,7 @@
    "key": "bloom",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 74,
+   "line": 102,
    "now": "Bloom",
    "voice": "label",
    "limit": 40,
@@ -17472,7 +17659,7 @@
    "key": "bob",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 87,
+   "line": 110,
    "now": "View bobbing",
    "voice": "label",
    "limit": 40,
@@ -17483,7 +17670,7 @@
    "key": "clouds",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 78,
+   "line": 103,
    "now": "Clouds",
    "voice": "label",
    "limit": 40,
@@ -17494,44 +17681,25 @@
    "key": "controls",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 208,
-   "now": "CONTROLS",
-   "voice": "label",
-   "limit": 40,
-   "assign": "system"
-  },
-  "menu:controls_btn": {
-   "surface": "menu",
-   "key": "controls_btn",
-   "needs": [],
-   "file": "src/ui/menus.ts",
-   "line": 157,
+   "line": 230,
    "now": "Controls",
    "voice": "label",
    "limit": 40,
    "assign": "system",
+   "note": "the button that opens the list of controls, and the heading of that list",
    "at": [
-    "src/ui/menus.ts:157",
-    "src/ui/menus.ts:208"
+    "src/ui/menus.ts:230",
+    "src/ui/menus.ts:230",
+    "src/ui/menus.ts:324",
+    "src/ui/menus.ts:324"
    ]
-  },
-  "menu:controls_sound": {
-   "surface": "menu",
-   "key": "controls_sound",
-   "needs": [],
-   "file": "src/ui/menus.ts",
-   "line": 80,
-   "now": "Controls and sound",
-   "voice": "label",
-   "limit": 40,
-   "assign": "system"
   },
   "menu:create": {
    "surface": "menu",
    "key": "create",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 164,
+   "line": 237,
    "now": "Create world",
    "voice": "label",
    "limit": 40,
@@ -17542,7 +17710,7 @@
    "key": "delete",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 144,
+   "line": 217,
    "now": "Delete",
    "voice": "label",
    "limit": 40,
@@ -17553,18 +17721,19 @@
    "key": "effects",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 77,
+   "line": 62,
    "now": "Effects",
    "voice": "label",
    "limit": 40,
-   "assign": "system"
+   "assign": "system",
+   "note": "a tab of the settings"
   },
   "menu:filtering": {
    "surface": "menu",
    "key": "filtering",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 72,
+   "line": 99,
    "now": "Texture filtering",
    "voice": "label",
    "limit": 40,
@@ -17575,7 +17744,7 @@
    "key": "fly_toggle",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 95,
+   "line": 114,
    "now": "Double-tap Space to fly (creative)",
    "voice": "label",
    "limit": 40,
@@ -17586,7 +17755,7 @@
    "key": "fov",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 70,
+   "line": 96,
    "now": "Field of view",
    "voice": "label",
    "limit": 40,
@@ -17597,7 +17766,7 @@
    "key": "fxaa",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 75,
+   "line": 100,
    "now": "Edge smoothing (FXAA)",
    "voice": "label",
    "limit": 40,
@@ -17616,116 +17785,91 @@
    "slots": [
     "{title}"
    ],
-   "note": "the heading of the loading box and of the join, wait and error boxes; the text is the slot alone, and the loader fills {title} with the name of GAME_TITLE in names.json, written in capitals as the menu headings are, so the name is never written in a text file",
+   "note": "the heading of the loading box and of the join, wait and error boxes, and the two words of the mark drawn in the sky of the title screen (src/ui/kit/art/title.ts, one word to a line); the text is the slot alone, and the loader fills {title} with the name of GAME_TITLE in names.json, written in capitals, so the name is never written in a text file",
    "at": [
     "src/game.ts:181",
-    "src/game.ts:368",
-    "src/main.ts:40",
-    "src/main.ts:54",
-    "src/main.ts:61"
+    "src/game.ts:376",
+    "src/main.ts:42",
+    "src/main.ts:57",
+    "src/main.ts:64",
+    "src/ui/kit/art/title.ts:27",
+    "src/ui/kit/art/title.ts:28"
    ]
-  },
-  "menu:head.controls": {
-   "surface": "menu",
-   "key": "head.controls",
-   "needs": [],
-   "file": "src/ui/menus.ts",
-   "line": 157,
-   "now": "controls",
-   "voice": "label",
-   "limit": 40,
-   "assign": "system"
-  },
-  "menu:head.new": {
-   "surface": "menu",
-   "key": "head.new",
-   "needs": [],
-   "file": "src/ui/menus.ts",
-   "line": 160,
-   "now": "new world",
-   "voice": "label",
-   "limit": 40,
-   "assign": "system"
   },
   "menu:join.address": {
    "surface": "menu",
    "key": "join.address",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 232,
+   "line": 267,
    "now": "Address (host:port)",
    "voice": "label",
    "limit": 48,
    "assign": "system",
-   "note": "the empty address field",
-   "branch": "main"
+   "note": "the empty address field"
   },
   "menu:join.cancel": {
    "surface": "menu",
    "key": "join.cancel",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 261,
+   "line": 295,
    "now": "Cancel",
    "voice": "label",
    "limit": 48,
    "assign": "system",
-   "note": "gives up a join under way",
-   "branch": "main"
+   "note": "gives up a join under way"
   },
   "menu:join.connecting": {
    "surface": "menu",
    "key": "join.connecting",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 249,
+   "line": 283,
    "now": "Connecting...",
    "voice": "label",
    "limit": 48,
    "assign": "system",
    "note": "shown while a join is under way, on the join screen and on the reconnect path of src/main.ts",
    "at": [
-    "src/ui/menus.ts:249",
-    "src/main.ts:156"
-   ],
-   "branch": "main"
+    "src/ui/menus.ts:283",
+    "src/main.ts:158"
+   ]
   },
   "menu:join.go": {
    "surface": "menu",
    "key": "join.go",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 240,
+   "line": 274,
    "now": "Join",
    "voice": "label",
    "limit": 48,
    "assign": "system",
-   "note": "the button that joins",
-   "branch": "main"
+   "note": "the button that joins"
   },
   "menu:join.head": {
    "surface": "menu",
    "key": "join.head",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 228,
-   "now": "join a world",
+   "line": 263,
+   "now": "Join a world",
    "voice": "label",
    "limit": 48,
    "assign": "system",
-   "note": "the heading of the join screen, in lower case as the other headings",
+   "note": "the heading of the join screen and of a join under way",
    "at": [
-    "src/ui/menus.ts:228",
-    "src/ui/menus.ts:257"
-   ],
-   "branch": "main"
+    "src/ui/menus.ts:263",
+    "src/ui/menus.ts:291"
+   ]
   },
   "menu:join.here": {
    "surface": "menu",
    "key": "join.here",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 176,
+   "line": 211,
    "now": "Join {name}",
    "voice": "label",
    "limit": 48,
@@ -17733,54 +17877,50 @@
    "slots": [
     "{name}"
    ],
-   "note": "the title-screen button on a server's own page; {name} is the server's name",
-   "branch": "main"
+   "note": "the title-screen button on a server's own page; {name} is the server's name"
   },
   "menu:join.name": {
    "surface": "menu",
    "key": "join.name",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 233,
+   "line": 268,
    "now": "Your name",
    "voice": "label",
    "limit": 48,
    "assign": "system",
-   "note": "the empty name field",
-   "branch": "main"
+   "note": "the empty name field"
   },
   "menu:join.password": {
    "surface": "menu",
    "key": "join.password",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 236,
+   "line": 271,
    "now": "Password",
    "voice": "label",
    "limit": 48,
    "assign": "system",
-   "note": "the empty password field on a server that has one",
-   "branch": "main"
+   "note": "the empty password field on a server that has one"
   },
   "menu:join.password_maybe": {
    "surface": "menu",
    "key": "join.password_maybe",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 236,
+   "line": 271,
    "now": "Password (if the server has one)",
    "voice": "label",
    "limit": 48,
    "assign": "system",
-   "note": "the empty password field when the server is not known yet",
-   "branch": "main"
+   "note": "the empty password field when the server is not known yet"
   },
   "menu:join.players": {
    "surface": "menu",
    "key": "join.players",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 231,
+   "line": 266,
    "now": "{name} · {n} of {max} playing",
    "voice": "label",
    "limit": 48,
@@ -17790,28 +17930,26 @@
     "{n}",
     "{max}"
    ],
-   "note": "the line on the join screen of a server's own page",
-   "branch": "main"
+   "note": "the line on the join screen of a server's own page"
   },
   "menu:join.server": {
    "surface": "menu",
    "key": "join.server",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 176,
+   "line": 211,
    "now": "Join a server",
    "voice": "label",
    "limit": 48,
    "assign": "system",
-   "note": "the title-screen button on any other page",
-   "branch": "main"
+   "note": "the title-screen button on any other page"
   },
   "menu:msaa": {
    "surface": "menu",
    "key": "msaa",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 75,
+   "line": 100,
    "now": "Anti-aliasing (MSAA)",
    "voice": "label",
    "limit": 40,
@@ -17822,7 +17960,7 @@
    "key": "music",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 86,
+   "line": 106,
    "now": "Music volume",
    "voice": "label",
    "limit": 40,
@@ -17833,14 +17971,14 @@
    "key": "name_default",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 162,
+   "line": 235,
    "now": "New World",
    "voice": "label",
    "limit": 40,
    "assign": "system",
    "at": [
-    "src/ui/menus.ts:162",
-    "src/ui/menus.ts:169"
+    "src/ui/menus.ts:235",
+    "src/ui/menus.ts:242"
    ]
   },
   "menu:name_field": {
@@ -17848,7 +17986,7 @@
    "key": "name_field",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 162,
+   "line": 235,
    "now": "World name",
    "voice": "label",
    "limit": 40,
@@ -17859,27 +17997,30 @@
    "key": "new_world",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 155,
+   "line": 228,
    "now": "New world",
    "voice": "label",
    "limit": 40,
-   "assign": "system"
+   "assign": "system",
+   "note": "the button that makes a world when the list has some, and the heading of the screen that makes one",
+   "at": [
+    "src/ui/menus.ts:228",
+    "src/ui/menus.ts:233"
+   ]
   },
   "menu:off": {
    "surface": "menu",
    "key": "off",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 59,
+   "line": 79,
    "now": "Off",
    "voice": "label",
    "limit": 40,
    "assign": "system",
    "at": [
-    "src/ui/menus.ts:59",
-    "src/ui/menus.ts:72",
-    "src/ui/menus.ts:88",
-    "src/ui/menus.ts:92"
+    "src/ui/menus.ts:79",
+    "src/ui/menus.ts:99"
    ]
   },
   "menu:on": {
@@ -17887,23 +18028,18 @@
    "key": "on",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 59,
+   "line": 79,
    "now": "On",
    "voice": "label",
    "limit": 40,
-   "assign": "system",
-   "at": [
-    "src/ui/menus.ts:59",
-    "src/ui/menus.ts:88",
-    "src/ui/menus.ts:92"
-   ]
+   "assign": "system"
   },
   "menu:other_tab": {
    "surface": "menu",
    "key": "other_tab",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 149,
+   "line": 222,
    "now": "Open in another tab",
    "voice": "label",
    "limit": 40,
@@ -17914,26 +18050,27 @@
    "key": "paused",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 202,
-   "now": "PAUSED",
+   "line": 317,
+   "now": "Paused",
    "voice": "label",
    "limit": 40,
-   "assign": "system"
+   "assign": "system",
+   "note": "the heading of the pause screen"
   },
   "menu:player_default": {
    "surface": "menu",
    "key": "player_default",
    "needs": [],
    "file": "src/main.ts",
-   "line": 96,
+   "line": 99,
    "now": "Player",
    "voice": "label",
    "limit": 16,
    "assign": "system",
    "note": "the name of the player of a world played alone, and of a world from before names; other players see it over the head and in the list. 1 to 16 letters, digits, spaces, _ or -",
    "at": [
-    "src/main.ts:96",
-    "src/net/host.ts:200",
+    "src/main.ts:99",
+    "src/net/host.ts:216",
     "src/sim/migrate.ts:45",
     "src/sim/migrate.ts:55"
    ]
@@ -17943,18 +18080,19 @@
    "key": "preset",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 54,
-   "now": "Graphics preset",
+   "line": 91,
+   "now": "Preset",
    "voice": "label",
    "limit": 40,
-   "assign": "system"
+   "assign": "system",
+   "note": "the row of the three preset buttons, on the Picture tab of the settings"
   },
   "menu:preset.high": {
    "surface": "menu",
    "key": "preset.high",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 56,
+   "line": 92,
    "now": "high",
    "voice": "label",
    "limit": 12,
@@ -17966,7 +18104,7 @@
    "key": "preset.low",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 56,
+   "line": 92,
    "now": "low",
    "voice": "label",
    "limit": 12,
@@ -17978,7 +18116,7 @@
    "key": "preset.medium",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 56,
+   "line": 92,
    "now": "medium",
    "voice": "label",
    "limit": 12,
@@ -17990,7 +18128,7 @@
    "key": "quick_world",
    "needs": [],
    "file": "src/main.ts",
-   "line": 105,
+   "line": 108,
    "now": "Quick world",
    "voice": "label",
    "limit": 28,
@@ -18001,14 +18139,14 @@
    "key": "quit",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 209,
+   "line": 325,
    "now": "Save and quit to title",
    "voice": "label",
    "limit": 40,
    "assign": "system",
    "at": [
-    "src/ui/menus.ts:209",
-    "src/ui/menus.ts:228"
+    "src/ui/menus.ts:325",
+    "src/ui/menus.ts:344"
    ]
   },
   "menu:raw_mouse": {
@@ -18016,8 +18154,8 @@
    "key": "raw_mouse",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 95,
-   "now": "Raw mouse input (no acceleration)",
+   "line": 109,
+   "now": "Raw mouse input",
    "voice": "label",
    "limit": 40,
    "assign": "system"
@@ -18027,7 +18165,7 @@
    "key": "render_distance",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 69,
+   "line": 95,
    "now": "Render distance",
    "voice": "label",
    "limit": 40,
@@ -18038,7 +18176,7 @@
    "key": "resolution",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 71,
+   "line": 97,
    "now": "Resolution scale",
    "voice": "label",
    "limit": 40,
@@ -18049,7 +18187,7 @@
    "key": "resume",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 206,
+   "line": 322,
    "now": "Resume",
    "voice": "label",
    "limit": 40,
@@ -18060,7 +18198,7 @@
    "key": "save_late",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 210,
+   "line": 326,
    "now": "Could not save just now",
    "voice": "label",
    "limit": 40,
@@ -18071,7 +18209,7 @@
    "key": "saved",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 210,
+   "line": 326,
    "now": "Progress saved",
    "voice": "label",
    "limit": 40,
@@ -18082,7 +18220,7 @@
    "key": "saving",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 203,
+   "line": 319,
    "now": "Saving...",
    "voice": "label",
    "limit": 40,
@@ -18093,7 +18231,7 @@
    "key": "seed_field",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 163,
+   "line": 236,
    "now": "Seed (leave blank for a random one)",
    "voice": "label",
    "limit": 40,
@@ -18104,7 +18242,7 @@
    "key": "sensitivity",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 84,
+   "line": 108,
    "now": "Mouse sensitivity",
    "voice": "label",
    "limit": 40,
@@ -18115,38 +18253,29 @@
    "key": "server_keeps",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 285,
+   "line": 319,
    "now": "The server keeps this world",
    "voice": "label",
    "limit": 48,
    "assign": "system",
-   "note": "the pause screen on a server, in place of the saving line",
-   "branch": "main"
+   "note": "the pause screen on a server, in place of the saving line"
   },
   "menu:settings": {
    "surface": "menu",
    "key": "settings",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 217,
-   "now": "SETTINGS",
-   "voice": "label",
-   "limit": 40,
-   "assign": "system"
-  },
-  "menu:settings_btn": {
-   "surface": "menu",
-   "key": "settings_btn",
-   "needs": [],
-   "file": "src/ui/menus.ts",
-   "line": 156,
+   "line": 229,
    "now": "Settings",
    "voice": "label",
    "limit": 40,
    "assign": "system",
+   "note": "the button that opens the settings, and the heading over them",
    "at": [
-    "src/ui/menus.ts:156",
-    "src/ui/menus.ts:207"
+    "src/ui/menus.ts:229",
+    "src/ui/menus.ts:249",
+    "src/ui/menus.ts:323",
+    "src/ui/menus.ts:333"
    ]
   },
   "menu:sfx": {
@@ -18154,7 +18283,7 @@
    "key": "sfx",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 85,
+   "line": 105,
    "now": "Effects volume",
    "voice": "label",
    "limit": 40,
@@ -18165,7 +18294,7 @@
    "key": "shadows",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 74,
+   "line": 102,
    "now": "Sun shadows",
    "voice": "label",
    "limit": 40,
@@ -18176,7 +18305,7 @@
    "key": "shake",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 89,
+   "line": 111,
    "now": "Screen shake",
    "voice": "label",
    "limit": 40,
@@ -18187,14 +18316,14 @@
    "key": "sure",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 147,
+   "line": 220,
    "now": "Sure?",
    "voice": "label",
    "limit": 40,
    "assign": "system",
    "at": [
-    "src/ui/menus.ts:147",
-    "src/ui/menus.ts:147"
+    "src/ui/menus.ts:220",
+    "src/ui/menus.ts:220"
    ]
   },
   "menu:sway": {
@@ -18202,30 +18331,54 @@
    "key": "sway",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 78,
+   "line": 103,
    "now": "Swaying foliage and waves",
    "voice": "label",
    "limit": 40,
    "assign": "system"
   },
-  "menu:title.sub": {
+  "menu:tab.picture": {
    "surface": "menu",
-   "key": "title.sub",
+   "key": "tab.picture",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 137,
-   "now": "a voxel sandbox of lost lights",
+   "line": 62,
+   "now": "Picture",
    "voice": "label",
-   "limit": 48,
+   "limit": 40,
    "assign": "system",
-   "note": "the line under the title; no light is lost or won in this world (8.11)"
+   "note": "a tab of the settings"
+  },
+  "menu:tab.play": {
+   "surface": "menu",
+   "key": "tab.play",
+   "needs": [],
+   "file": "src/ui/menus.ts",
+   "line": 62,
+   "now": "Play",
+   "voice": "label",
+   "limit": 40,
+   "assign": "system",
+   "note": "a tab of the settings"
+  },
+  "menu:tab.sound": {
+   "surface": "menu",
+   "key": "tab.sound",
+   "needs": [],
+   "file": "src/ui/menus.ts",
+   "line": 62,
+   "now": "Sound",
+   "voice": "label",
+   "limit": 40,
+   "assign": "system",
+   "note": "a tab of the settings"
   },
   "menu:tonemap": {
    "surface": "menu",
    "key": "tonemap",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 74,
+   "line": 102,
    "now": "Tone mapping",
    "voice": "label",
    "limit": 40,
@@ -18236,22 +18389,19 @@
    "key": "ui_auto",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 82,
-   "now": "Auto ({n}%)",
+   "line": 116,
+   "now": "Auto",
    "voice": "label",
    "limit": 20,
    "assign": "system",
-   "slots": [
-    "{n}"
-   ],
-   "note": "the value of the menu:ui_scale slider at its leftmost stop: the size is chosen from the window, and {n} is that size in hundredths"
+   "note": "the value of the menu:ui_scale slider at its leftmost stop: the size is chosen from the window"
   },
   "menu:ui_scale": {
    "surface": "menu",
    "key": "ui_scale",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 82,
+   "line": 116,
    "now": "UI scale",
    "voice": "label",
    "limit": 40,
@@ -18262,7 +18412,7 @@
    "key": "unit.chunks",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 69,
+   "line": 95,
    "now": "{n} chunks",
    "voice": "label",
    "limit": 20,
@@ -18277,7 +18427,7 @@
    "key": "unit.percent",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 71,
+   "line": 97,
    "now": "{n}%",
    "voice": "label",
    "limit": 12,
@@ -18287,11 +18437,11 @@
    ],
    "note": "the value of a slider given in hundredths: resolution scale, UI scale, the two volumes and screen shake",
    "at": [
-    "src/ui/menus.ts:71",
-    "src/ui/menus.ts:82",
-    "src/ui/menus.ts:85",
-    "src/ui/menus.ts:86",
-    "src/ui/menus.ts:89"
+    "src/ui/menus.ts:97",
+    "src/ui/menus.ts:105",
+    "src/ui/menus.ts:106",
+    "src/ui/menus.ts:111",
+    "src/ui/menus.ts:116"
    ]
   },
   "menu:unit.times": {
@@ -18299,7 +18449,7 @@
    "key": "unit.times",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 72,
+   "line": 99,
    "now": "{n}x",
    "voice": "label",
    "limit": 12,
@@ -18314,7 +18464,7 @@
    "key": "vignette",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 74,
+   "line": 103,
    "now": "Vignette",
    "voice": "label",
    "limit": 40,
@@ -18325,7 +18475,7 @@
    "key": "world.line",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 142,
+   "line": 215,
    "now": "seed {seed} · {date} · level {n}",
    "voice": "label",
    "limit": 60,
@@ -18536,7 +18686,7 @@
    "key": "bed",
    "needs": [],
    "file": "src/game.ts",
-   "line": 454,
+   "line": 460,
    "now": "Right-click: rest / set spawn",
    "voice": "label",
    "limit": 48,
@@ -18547,7 +18697,7 @@
    "key": "berries",
    "needs": [],
    "file": "src/game.ts",
-   "line": 454,
+   "line": 460,
    "now": "Right-click: pick berries",
    "voice": "label",
    "limit": 48,
@@ -18573,7 +18723,7 @@
    "key": "needs_pick",
    "needs": [],
    "file": "src/game.ts",
-   "line": 455,
+   "line": 461,
    "now": "Needs {a} {tier} pick or better",
    "voice": "label",
    "limit": 48,
@@ -18590,7 +18740,7 @@
     "boss:7"
    ],
    "file": "src/game.ts",
-   "line": 453,
+   "line": 459,
    "now": "Answers only at night",
    "voice": "label",
    "limit": 48,
@@ -18615,7 +18765,7 @@
    "key": "open",
    "needs": [],
    "file": "src/game.ts",
-   "line": 454,
+   "line": 460,
    "now": "Right-click: open",
    "voice": "label",
    "limit": 48,
@@ -18626,7 +18776,7 @@
    "key": "resume",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 195,
+   "line": 310,
    "now": "Click to resume",
    "voice": "label",
    "limit": 48,
@@ -18637,7 +18787,7 @@
    "key": "room",
    "needs": [],
    "file": "src/game.ts",
-   "line": 454,
+   "line": 460,
    "now": "Right-click: check this room",
    "voice": "label",
    "limit": 48,
@@ -18648,7 +18798,7 @@
    "key": "take_control",
    "needs": [],
    "file": "src/game.ts",
-   "line": 457,
+   "line": 463,
    "now": "Click to take control",
    "voice": "label",
    "limit": 48,
@@ -18659,7 +18809,7 @@
    "key": "trade",
    "needs": [],
    "file": "src/game.ts",
-   "line": 446,
+   "line": 452,
    "now": "Right-click: trade with {name}",
    "voice": "label",
    "limit": 48,
@@ -18815,7 +18965,7 @@
     "dim:0"
    ],
    "file": "src/sim/travel.ts",
-   "line": 58,
+   "line": 60,
    "now": "Returning to the living ground",
    "voice": "sight",
    "limit": 60,
@@ -18826,7 +18976,7 @@
    "key": "cross.out",
    "needs": [],
    "file": "src/sim/travel.ts",
-   "line": 58,
+   "line": 60,
    "now": "Crossing to {place}",
    "voice": "sight",
    "limit": 60,
@@ -18938,11 +19088,15 @@
     "dim:1"
    ],
    "file": "src/sim/travel.ts",
-   "line": 81,
+   "line": 82,
    "now": "No sky here. Bring light.",
    "voice": "sight",
    "limit": 60,
-   "assign": "system"
+   "assign": "system",
+   "at": [
+    "src/sim/travel.ts:82",
+    "src/sim/travel.ts:123"
+   ]
   },
   "realm:enter.2": {
    "surface": "realm",
@@ -18951,11 +19105,15 @@
     "dim:2"
    ],
    "file": "src/sim/travel.ts",
-   "line": 81,
+   "line": 82,
    "now": "Mind the edges",
    "voice": "sight",
    "limit": 60,
-   "assign": "system"
+   "assign": "system",
+   "at": [
+    "src/sim/travel.ts:82",
+    "src/sim/travel.ts:123"
+   ]
   },
   "realm:place.0": {
    "surface": "realm",
@@ -19011,7 +19169,7 @@
    "assign": "system",
    "at": [
     "src/game.ts:97",
-    "src/game.ts:261"
+    "src/game.ts:253"
    ]
   },
   "realm:returning": {
@@ -19019,14 +19177,14 @@
    "key": "returning",
    "needs": [],
    "file": "src/sim/travel.ts",
-   "line": 34,
+   "line": 35,
    "now": "Returning",
    "voice": "sight",
    "limit": 60,
    "assign": "system",
    "at": [
-    "src/sim/travel.ts:34",
-    "src/sim/travel.ts:37"
+    "src/sim/travel.ts:35",
+    "src/sim/travel.ts:38"
    ]
   },
   "site.sight:arena1": {
@@ -21522,7 +21680,12 @@
    "now": "Shift-click: equip",
    "voice": "label",
    "limit": 70,
-   "assign": "system"
+   "assign": "system",
+   "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both",
+   "at": [
+    "src/ui/windows.ts:578",
+    "src/ui/windows.ts:582"
+   ]
   },
   "tip:food": {
    "surface": "tip",
@@ -21808,6 +21971,11 @@
    "assign": "system",
    "slots": [
     "{n}"
+   ],
+   "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both",
+   "at": [
+    "src/ui/windows.ts:575",
+    "src/ui/windows.ts:582"
    ]
   },
   "tip:sells_each": {
@@ -22133,7 +22301,12 @@
    "now": "Shift-click: take",
    "voice": "label",
    "limit": 70,
-   "assign": "system"
+   "assign": "system",
+   "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both",
+   "at": [
+    "src/ui/windows.ts:580",
+    "src/ui/windows.ts:582"
+   ]
   },
   "tip:take_half": {
    "surface": "tip",
@@ -22155,7 +22328,12 @@
    "now": "Shift-click: move to chest",
    "voice": "label",
    "limit": 70,
-   "assign": "system"
+   "assign": "system",
+   "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both",
+   "at": [
+    "src/ui/windows.ts:576",
+    "src/ui/windows.ts:582"
+   ]
   },
   "tip:to_forge": {
    "surface": "tip",
@@ -22166,7 +22344,12 @@
    "now": "Shift-click: load into forge",
    "voice": "label",
    "limit": 70,
-   "assign": "system"
+   "assign": "system",
+   "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both",
+   "at": [
+    "src/ui/windows.ts:577",
+    "src/ui/windows.ts:582"
+   ]
   },
   "tip:to_hotbar": {
    "surface": "tip",
@@ -22177,7 +22360,12 @@
    "now": "Shift-click: move to hotbar",
    "voice": "label",
    "limit": 70,
-   "assign": "system"
+   "assign": "system",
+   "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both",
+   "at": [
+    "src/ui/windows.ts:579",
+    "src/ui/windows.ts:582"
+   ]
   },
   "tip:to_pack": {
    "surface": "tip",
@@ -22188,7 +22376,12 @@
    "now": "Shift-click: move to backpack",
    "voice": "label",
    "limit": 70,
-   "assign": "system"
+   "assign": "system",
+   "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both",
+   "at": [
+    "src/ui/windows.ts:579",
+    "src/ui/windows.ts:582"
+   ]
   },
   "tip:uses_arm": {
    "surface": "tip",
@@ -22236,22 +22429,21 @@
    "voice": "label",
    "limit": 90,
    "assign": "system",
-   "note": "refund(): a fight ended unfinished and the bait goes back to the player who laid it, into the pack, or into the mail when the pack is full",
-   "branch": "main"
+   "note": "refund(): a fight ended unfinished and the bait goes back to the player who laid it, into the pack, or into the mail when the pack is full"
   },
   "toast:bed_gone": {
    "surface": "toast",
    "key": "bed_gone",
    "needs": [],
    "file": "src/sim/travel.ts",
-   "line": 30,
+   "line": 31,
    "now": "Your bedroll is gone. Returned to the world spawn.",
    "voice": "label",
    "limit": 90,
    "assign": "system",
    "at": [
-    "src/sim/travel.ts:30",
-    "src/sim/travel.ts:97"
+    "src/sim/travel.ts:31",
+    "src/sim/travel.ts:139"
    ]
   },
   "toast:bed_lost": {
@@ -22259,20 +22451,19 @@
    "key": "bed_lost",
    "needs": [],
    "file": "src/sim/player.ts",
-   "line": 265,
+   "line": 267,
    "now": "Your bedroll is gone.",
    "voice": "label",
    "limit": 90,
    "assign": "system",
-   "note": "tickSleep, once a second: the block of a bed the player has set is no longer a bed. The player stays where they are; toast:bed_gone is the line when they are sent to the spawn",
-   "branch": "main"
+   "note": "tickSleep, once a second: the block of a bed the player has set is no longer a bed. The player stays where they are; toast:bed_gone is the line when they are sent to the spawn"
   },
   "toast:bed_place": {
    "surface": "toast",
    "key": "bed_place",
    "needs": [],
-   "file": "src/sim/actions.ts",
-   "line": 250,
+   "file": "src/sim/player.ts",
+   "line": 226,
    "now": "A bedroll marks your place only on the living ground.",
    "voice": "label",
    "limit": 90,
@@ -22282,8 +22473,8 @@
    "surface": "toast",
    "key": "bed_set",
    "needs": [],
-   "file": "src/sim/actions.ts",
-   "line": 255,
+   "file": "src/sim/player.ts",
+   "line": 228,
    "now": "Spawn point set.",
    "voice": "label",
    "limit": 90,
@@ -22310,7 +22501,7 @@
    "key": "coins",
    "needs": [],
    "file": "src/sim/actions.ts",
-   "line": 192,
+   "line": 193,
    "now": "+{n} coins",
    "voice": "label",
    "limit": 90,
@@ -22324,14 +22515,14 @@
    "key": "folk_ground",
    "needs": [],
    "file": "src/sim/actions.ts",
-   "line": 419,
+   "line": 414,
    "now": "Townsfolk settle only on the living ground.",
    "voice": "label",
    "limit": 90,
    "assign": "system",
    "at": [
-    "src/sim/actions.ts:419",
-    "src/sim/npcs.ts:90"
+    "src/sim/actions.ts:414",
+    "src/sim/npcs.ts:101"
    ]
   },
   "toast:folk_leaves": {
@@ -22364,7 +22555,7 @@
    "key": "gate_dark",
    "needs": [],
    "file": "src/sim/gates.ts",
-   "line": 53,
+   "line": 94,
    "now": "The gate goes dark.",
    "voice": "sight",
    "limit": 90,
@@ -22375,7 +22566,7 @@
    "key": "gate_ground",
    "needs": [],
    "file": "src/sim/gates.ts",
-   "line": 61,
+   "line": 102,
    "now": "Place the gate on the ground.",
    "voice": "label",
    "limit": 90,
@@ -22386,7 +22577,7 @@
    "key": "gate_space",
    "needs": [],
    "file": "src/sim/gates.ts",
-   "line": 62,
+   "line": 103,
    "now": "The gate needs a clear space 4 wide and 5 tall.",
    "voice": "label",
    "limit": 90,
@@ -22397,7 +22588,7 @@
    "key": "kill_coins",
    "needs": [],
    "file": "src/sim/loot.ts",
-   "line": 17,
+   "line": 64,
    "now": "+{n}c",
    "voice": "label",
    "limit": 90,
@@ -22405,18 +22596,14 @@
    "slots": [
     "{n}"
    ],
-   "note": "the coins a kill gives, floated up over the creature for the player they go to (src/client/fxplay.ts draws it through hud.floater); the same words as toast:coins",
-   "at": [
-    "src/sim/loot.ts:17",
-    "src/sim/loot.ts:64 (main)"
-   ]
+   "note": "the coins a kill gives, floated up over the creature for the player they go to (src/client/fxplay.ts draws it through hud.floater); the same words as toast:coins"
   },
   "toast:last_footing": {
    "surface": "toast",
    "key": "last_footing",
    "needs": [],
    "file": "src/sim/player.ts",
-   "line": 181,
+   "line": 192,
    "now": "You are back on the last footing.",
    "voice": "sight",
    "limit": 90,
@@ -22517,7 +22704,7 @@
    "key": "no_land",
    "needs": [],
    "file": "src/sim/travel.ts",
-   "line": 74,
+   "line": 103,
    "now": "No land within reach. Build outward from the gate.",
    "voice": "label",
    "limit": 90,
@@ -22527,8 +22714,8 @@
    "surface": "toast",
    "key": "no_rest",
    "needs": [],
-   "file": "src/sim/actions.ts",
-   "line": 253,
+   "file": "src/sim/player.ts",
+   "line": 229,
    "now": "You cannot rest with enemies near.",
    "voice": "label",
    "limit": 90,
@@ -22587,7 +22774,7 @@
    "key": "pack_full",
    "needs": [],
    "file": "src/sim/player.ts",
-   "line": 112,
+   "line": 118,
    "now": "Inventory full",
    "voice": "label",
    "limit": 90,
@@ -22598,7 +22785,7 @@
    "key": "pickup",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 148,
+   "line": 254,
    "now": "+{n} {item}  ({total})",
    "voice": "label",
    "limit": 90,
@@ -22625,7 +22812,7 @@
    "key": "restarted",
    "needs": [],
    "file": "src/game.ts",
-   "line": 249,
+   "line": 241,
    "now": "Server restarted",
    "voice": "label",
    "limit": 90,
@@ -22636,7 +22823,7 @@
    "key": "resting.many",
    "needs": [],
    "file": "src/sim/player.ts",
-   "line": 248,
+   "line": 250,
    "now": "{names} and {name} are resting ({n}/{m})",
    "voice": "label",
    "limit": 90,
@@ -22649,17 +22836,16 @@
    ],
    "note": "the same toast when two or more are in a bed; {names} is every name but the last, joined with a comma and a space, and {name} the last",
    "at": [
-    "src/sim/player.ts:247",
-    "src/sim/player.ts:248"
-   ],
-   "branch": "main"
+    "src/sim/player.ts:250",
+    "src/sim/player.ts:249"
+   ]
   },
   "toast:resting.one": {
    "surface": "toast",
    "key": "resting.one",
    "needs": [],
    "file": "src/sim/player.ts",
-   "line": 248,
+   "line": 250,
    "now": "{name} is resting ({n}/{m})",
    "voice": "label",
    "limit": 90,
@@ -22671,10 +22857,9 @@
    ],
    "note": "tickSleep, to everyone on the living ground, when one player is in a bed and not all are; {n} is how many are in a bed and {m} how many the night waits for. The loader writes the whole line through this entry or toast:resting.many",
    "at": [
-    "src/sim/player.ts:247",
-    "src/sim/player.ts:248"
-   ],
-   "branch": "main"
+    "src/sim/player.ts:250",
+    "src/sim/player.ts:249"
+   ]
   },
   "toast:salve_wait": {
    "surface": "toast",
@@ -22737,7 +22922,7 @@
    "key": "task_done",
    "needs": [],
    "file": "src/sim/quests.ts",
-   "line": 37,
+   "line": 38,
    "now": "Guide: {title} ✔  (+{xp} xp)",
    "voice": "label",
    "limit": 90,

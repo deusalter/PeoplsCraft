@@ -19,7 +19,7 @@ One file for each assignment, named `<assignment>.json`. The file is one flat ob
 }
 ```
 
-`_surfaces.json` also lists, under `never_shown`, the literals of the source that no writer supplies: the F3 overlay and the developer commands' usage lines and readouts. Each has its place and the reason. They are not game text and nobody writes them.
+`_surfaces.json` also lists, under `never_shown`, the literals of the source that no writer supplies: the F3 overlay, the developer commands' usage lines and readouts, the assertions a broken build throws, and the names written inside the font the game builds. Each has its place and the reason. They are not game text and nobody writes them.
 
 Each entry of `_surfaces.json` gives:
 
@@ -28,8 +28,7 @@ Each entry of `_surfaces.json` gives:
 | `surface`, `key` | The two halves of the id |
 | `needs` | The internal keys the text is about, as `item:bone`, `mob:gelcap`, `boss:3` |
 | `file`, `line`, `now` | Where the present text is in the source, and what it says today. Empty when the game shows nothing there yet |
-| `at` | Present when the same literal is written in more than one place: every place, as `file:line`. A place marked `(main)` is on the branch `main` and not yet in this tree |
-| `branch` | `main` when the text is on the branch `main` and not yet in this tree; `file` and `line` are then those of `main` |
+| `at` | Present when the same literal is written in more than one place: every place, as `file:line` |
 | `voice` | One of `label`, `sight`, `note`, `born`, `sand` (plan H) |
 | `limit` | The most characters one line may have |
 | `lines` | Present when the value is a list: the fewest and the most lines |
@@ -100,7 +99,7 @@ The eight are animals (rule 19). The sand-country fighters are people: their ent
 
 Chapter 5 gives each townsperson's trade, belief and manner, with lines as a guide. Seven are `born`. Every entry of the Deserter is `sand`, whatever its surface. All eight say peopl to the face.
 
-### `system.json`: journal, banners, toasts, falls, places and countries, menus, hints, errors (634 entries)
+### `system.json`: journal, banners, toasts, falls, places and countries, menus, hints, errors (635 entries)
 
 | Surface | Key | What it is |
 | --- | --- | --- |
@@ -113,7 +112,7 @@ Chapter 5 gives each townsperson's trade, belief and manner, with lines as a gui
 | `realm` | fixed keys | Crossing, loading and the compass |
 | `country.enter` | country key | One line the first time the crew stands in a kind of country |
 | `prompt`, `hud`, `win`, `tip`, `stat`, `attr.desc`, `state.desc` | fixed keys | Prompts, HUD words, the eight points of the compass (`hud:compass.*`), the line of position and time (`hud:coords`), the list of players held open by Tab (`hud:roster.*`), window titles, buttons, slot labels, the furnace window's title when its block has no name (`win:forge`), the pieces the code adds to a heading (`win:stats.to_spend`, `win:shop.tokens`), the recipe book's categories and hints, tooltip lines made from numbers, the kind of a thing and where it comes from (`tip:src.*`), names of bonuses |
-| `menu`, `key` | fixed keys | Title screen, pause, settings and the value of a slider (`menu:ui_auto`), the join screen, and the name a player has before typing one. The list of controls has two columns: `key:<action>` is what a control does, and `key:press.<action>` is the key or button for it |
+| `menu`, `key` | fixed keys | Title screen, pause, the settings and their four tabs (`menu:effects`, `menu:tab.*`), the value of a slider (`menu:ui_auto`), the join screen, and the name a player has before typing one. A word written both as a button and as the heading of the screen it opens is one entry (`menu:settings`, `menu:controls`, `menu:new_world`). The list of controls has two columns: `key:<action>` is what a control does, and `key:press.<action>` is the key or button for it |
 | `error`, `cmd` | fixed keys | Failures a player is told of, the reasons the host gives for closing a connection, and the command line's answers |
 | `chat` | fixed keys | The notes the chat log adds when another player joins, leaves, takes another name or crosses to another place |
 
@@ -138,6 +137,7 @@ node docs/world/play/surfaces.mjs --check    # fails if _surfaces.json no longer
 node docs/world/play/textlint.mjs people.json   # checks one file
 node docs/world/play/textlint.mjs               # checks all six; every key must be present
 node docs/world/play/textlint.mjs --selftest    # plants a fault for each check and shows it caught
+node docs/world/play/sweep.mjs                  # fails on any literal of the source that may reach the screen with no entry (plan K.2)
 ```
 
 A failure is one line: file, key, check, reason. The check does not read for sense. A line can pass it and still be a quip, a saying, or a thing no cause covers. Rule 2 of the bible is the test for those: say it in plain, ugly words, and if it is dull that way, cut it.
