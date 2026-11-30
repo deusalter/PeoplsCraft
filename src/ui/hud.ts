@@ -113,6 +113,7 @@ export class Hud {
   private v = new THREE.Vector3();
   private marks: { el: HTMLElement; b: number; px: number }[] = [];
   private pips: { el: HTMLElement; d: HTMLElement; px: number; on: boolean; edge: boolean; m: number }[] = [];
+  private sightEl: HTMLElement; private sightT: ReturnType<typeof setTimeout> | undefined;
   private coord: HTMLElement; private cX = NaN; private cY = NaN; private cZ = NaN; private cMin = -1;
   private buffRows = new Map<string, { el: HTMLElement; time: HTMLElement; sec: number; gen: number; exp: boolean }>();
   /** Bound once so the per-frame buff pass allocates nothing; text is written only when a second ticks over. */
@@ -169,7 +170,7 @@ export class Hud {
       const e = el('div', 'pip ' + PIP_CLS[i], pipL); el('i', '', e);
       this.pips.push({ el: e, d: el('b', '', e), px: 1e9, on: true, edge: false, m: -1 });
     }
-    this.coord = el('div', 'xyz', cw);
+    this.coord = el('div', 'xyz', cw); this.sightEl = el('div', 'sight', cw);
     this.lvl = el('div', '#lvl', r); this.itemName = el('div', '#itemname', r);
     this.toasts = el('div', '#toasts', r); this.banner = el('div', '#banner', r);
     this.boss = el('div', '#boss', r); this.bossTitle = el('div', 'tt', this.boss); this.bossName = el('div', 'nm', this.boss); this.bossBar = bar('', this.boss, true);
@@ -229,6 +230,13 @@ export class Hud {
   private phaseOf(phases: { below: number }[], f: number): number { let n = 0; for (let i = 0; i < phases.length; i++) if (phases[i].below < 1 && f <= phases[i].below) n++; return n; }
   setVisible(v: boolean): void { this.root.classList.toggle('hidden', !v); }
 
+  /** A site's line under the compass, for a while. */
+  sight(text: string): void {
+    const e = this.sightEl;
+    clearTimeout(this.sightT);
+    e.textContent = text; e.classList.remove('out'); e.classList.add('on');
+    this.sightT = setTimeout(() => { e.classList.add('out'); this.sightT = setTimeout(() => e.classList.remove('on', 'out'), 600); }, 8000);
+  }
   toast(text: string, color = '#e9e4d6'): HTMLElement {
     const t = el('div', 'toast', undefined, text);
     t.style.color = color;

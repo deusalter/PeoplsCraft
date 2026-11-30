@@ -93,7 +93,7 @@ function house(w: ChunkWriter, x: number, y: number, z: number, hw: number, hd: 
 // ---- structure table -----------------------------------------------------------------
 const LANDS = [BIOME.plains, BIOME.forest, BIOME.palewood, BIOME.bloomvale, BIOME.taiga, BIOME.savanna, BIOME.desert];
 export const STRUCTS: StructType[] = [
-  { key: 'village', dim: 0, cell: 20, chance: 0.75, radius: 30, salt: 11, y: 'surface', biomes: LANDS, dry: true,
+  { key: 'village', dim: 0, cell: 20, chance: 0.75, radius: 30, salt: 11, y: 'surface', biomes: LANDS, dry: true, sight: { dist: 12 },
     build(w, x, y, z, r, cl, seed) {
       const bio = cl!.biomeAt(x, z), desert = bio === BIOME.desert, taiga = bio === BIOME.taiga;
       const wall = desert ? B.sandstone_bricks : taiga ? B.pine_planks : B.oak_planks, post = desert ? B.sandstone : taiga ? B.pine_log : B.oak_log, roof = desert ? B.sandstone : B.thatch;
@@ -119,7 +119,7 @@ export const STRUCTS: StructType[] = [
         }
       }
     } },
-  { key: 'ruin', dim: 0, cell: 8, chance: 0.5, radius: 6, salt: 23, y: 'surface', dry: true,
+  { key: 'ruin', dim: 0, cell: 8, chance: 0.5, radius: 6, salt: 23, y: 'surface', dry: true, sight: { dist: 12 },
     build(w, x, y, z, r) {
       for (let dz = -4; dz <= 4; dz++) for (let dx = -4; dx <= 4; dx++) {
         const edge = Math.abs(dx) === 4 || Math.abs(dz) === 4, f = r(), hgt = edge ? ((r() * 5) | 0) : 0;
@@ -182,7 +182,7 @@ export const STRUCTS: StructType[] = [
       ringOf(6, 12, (dx, dz, i) => pillar(w, x + dx, y, z + dz, 8 + (i % 3) * 3, B.storm_block));
       dais(w, x, y, z, B.stone_bricks, B.altar5);
     } },
-  { key: 'arena7', dim: 0, cell: 26, chance: 1, radius: 17, salt: 113, y: 'surface',
+  { key: 'arena7', dim: 0, cell: 26, chance: 1, radius: 17, salt: 113, y: 'surface', sight: { dist: 16, point: (o) => [o[0], o[1] + 2, o[2]] },
     build(w, x, y, z, r) {
       pad(w, x, y, z, 14, B.nightglass, B.deepstone, r, 0.5, B.deepstone);
       ringOf(10, 12, (dx, dz, i) => pillar(w, x + dx, y, z + dz, 2 + (i % 2) * 3, B.nightglass, B.crystal_violet));
@@ -212,7 +212,7 @@ export const STRUCTS: StructType[] = [
       ringOf(4, 6, (dx, dz) => w.set(x + dx, y + 1, z + dz, B.sporelamp), 0.4);
       dais(w, x, y, z, B.gloomstone, B.altar4);
     } },
-  { key: 'cache1', dim: 1, cell: 6, chance: 0.6, radius: 5, salt: 137, y: 'under',
+  { key: 'cache1', dim: 1, cell: 6, chance: 0.6, radius: 5, salt: 137, y: 'under', sight: { dist: 8 },
     build(w, x, y, z) {
       for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) for (let k = -1; k <= 4; k++) {
         const shell = Math.abs(dx) === 3 || Math.abs(dz) === 3 || k < 0 || k === 4, gap = shell && dz === 3 && Math.abs(dx) <= 0 && k >= 0 && k < 2;
@@ -229,7 +229,7 @@ export const STRUCTS: StructType[] = [
       ringOf(8, 13, (dx, dz, i) => pillar(w, x + dx, y, z + dz, 3 + (i % 2) * 4, B.prism_crystal));
       dais(w, x, y, z, B.riftstone, B.altar6);
     } },
-  { key: 'cache2', dim: 2, cell: 6, chance: 0.6, radius: 5, salt: 149, y: 132,
+  { key: 'cache2', dim: 2, cell: 6, chance: 0.6, radius: 5, salt: 149, y: 132, sight: { dist: 8 },
     build(w, x, y, z, r) {
       for (let k = 0; k < 3; k++) disc(w, x, y - k, z, 4 - k, k === 0 ? B.skyturf : B.riftstone);
       w.set(x, y + 1, z, B.chest); w.ent(x, y + 1, z, 'chest', 'rift');
@@ -395,4 +395,50 @@ export function dungeonRooms(x: number, z: number, r: Rnd): [number, number][] {
   const n = 3 + ((r() * 3) | 0);
   for (let i = 1; i < n; i++) { const p = rooms[i - 1], horiz = r() < 0.5, d = (12 + ((r() * 5) | 0)) * (r() < 0.5 ? -1 : 1); rooms.push([Math.max(x - 24, Math.min(x + 24, p[0] + (horiz ? d : 0))), Math.max(z - 24, Math.min(z + 24, p[1] + (horiz ? 0 : d)))]); }
   return rooms;
+}
+
+// ---- where the crew comes on a site (plan A.1, D.4) -----------------------------------------
+
+/** The rows of a realm that the crew comes on by a distance from a sight point, in a world of version `gen`. A row
+ *  changed by a later version, whose lines name what an older build does not set, has a sight there only from then. */
+export function sightRows(dim: number, gen: number): StructType[] {
+  return STRUCTS.filter((t) => t.dim === dim && t.sight && has(t, gen) && (t.sight.since ?? 1) <= gen);
+}
+/** The origin of `t` whose sight point lies within the row's distance, plus `slack`, of the feet at (x, y, z), measured
+ *  to the middle of the cell; with the region it was drawn for. */
+export function sightNear(t: StructType, x: number, y: number, z: number, seed: number, cl: Climate | null, gen: number, slack = 0): { o: Vec3; rx: number; rz: number } | null {
+  const s = t.sight!, d = s.dist + slack;
+  let hit: { o: Vec3; rx: number; rz: number } | null = null;
+  regionsNear(t, x, z, (t.long ? t.reach! : t.radius) + d, (rx, rz) => {
+    const o = structAt(t, rx, rz, seed, cl, gen), p = o && (s.point ? s.point(o, cl, seed) : o);
+    if (!o || !p || (p[0] + 0.5 - x) ** 2 + (p[1] + 0.5 - y) ** 2 + (p[2] + 0.5 - z) ** 2 > d * d) return false;
+    hit = { o, rx, rz };
+    return true;
+  });
+  return hit;
+}
+/** The region of a dungeon one of whose rooms holds the feet at (x, y, z): within 4 of the room's middle in x and in z,
+ *  from the origin's height to 4 above it, the air inside its shell. */
+export function dungeonRoomAt(x: number, y: number, z: number, seed: number, cl: Climate, gen: number): [number, number] | null {
+  const t = BY_KEY.get('dungeon')!, fx = Math.floor(x), fy = Math.floor(y), fz = Math.floor(z);
+  let hit: [number, number] | null = null;
+  regionsNear(t, x, z, 40, (rx, rz) => {
+    const o = structAt(t, rx, rz, seed, cl, gen);
+    if (!o || fy < o[1] || fy > o[1] + 4) return false;
+    for (const m of dungeonRooms(o[0], o[2], mulberry32(hashInt(rx, t.salt, rz, seed)))) if (Math.abs(fx - m[0]) <= 4 && Math.abs(fz - m[1]) <= 4) { hit = [rx, rz]; return true; }
+    return false;
+  });
+  return hit;
+}
+/** The house of a village whose inside holds the feet at (x, y, z): within its walls, over its floor and under its roof. */
+export function houseAt(x: number, y: number, z: number, seed: number, cl: Climate, gen: number): { v: Village; h: House } | null {
+  const t = BY_KEY.get('village')!, fx = Math.floor(x), fy = Math.floor(y), fz = Math.floor(z);
+  let hit: { v: Village; h: House } | null = null;
+  regionsNear(t, x, z, 40, (rx, rz) => {
+    const v = villageHouses(rx, rz, seed, cl, gen);
+    if (!v) return false;
+    for (const h of v.houses) if (Math.abs(fx - h.hx) < h.hw && Math.abs(fz - h.hz) < h.hd && fy > h.hy && fy <= h.hy + 3) { hit = { v, h }; return true; }
+    return false;
+  });
+  return hit;
 }

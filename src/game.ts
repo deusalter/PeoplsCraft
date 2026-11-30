@@ -15,6 +15,7 @@ import { Combat } from './client/combat';
 import { EntityStore } from './client/entities';
 import { FxPlay, tintOf } from './client/fxplay';
 import { InvClient, moonTint } from './client/invclient';
+import { siteSight } from './client/sitetext';
 import { type MoveState, type Session, moveFlags } from './client/session';
 import { type EventWire, MOVE_EVERY, type S2COf } from './net/protocol';
 import { Input } from './player/input';
@@ -40,6 +41,7 @@ import { QuestView } from './ui/questView';
 import { Windows } from './ui/windows';
 import { Climate } from './world/gen/climate';
 import type { WorkerPool } from './world/pool';
+import { dungeonRoomAt, houseAt, sightNear, structRow } from './world/gen/structures';
 import { World } from './world/world';
 
 export interface GameConfig {
@@ -214,7 +216,10 @@ export class Game {
     s.on('tp', (m) => this.onTp(m));
     s.on('hurt', (m) => this.onHurt(m));
     s.on('dead', (m) => this.onDead(m));
-    s.on('flags', (m) => { for (const f of m.add) this.flags.add(f); for (const f of m.del) this.flags.delete(f); });
+    s.on('flags', (m) => {
+      for (const f of m.add) { this.flags.add(f); const k = /^cx:site:(\w+)\.seen$/.exec(f); if (k) this.cameOn(k[1]); }
+      for (const f of m.del) this.flags.delete(f);
+    });
     s.on('quest', (m) => { this.quest = m.index; });
     s.on('time', (m) => { this.clock = m.clock; });
     s.on('event', (m) => { this.event = { a: m.a, k: m.k, g: m.g }; });
@@ -324,6 +329,17 @@ export class Game {
 
   // ---- small services the windows, the menus and the HUD call ----------------------------------------------
   toast(text: string, color?: string): void { if (text) this.hud.toast(text, color); }
+  /** The crew has come on a site of `key`: its line goes under the compass for a player who stands at one. The host's
+   *  test is run again here, with room for the steps between its check and this message. */
+  private cameOn(key: string): void {
+    const p = this.player, cl = this.dim === 0 ? this.climate : null, line = siteSight(key);
+    if (!line) return;
+    const t = structRow(key);
+    const here = t?.sight ? !!sightNear(t, p.x, p.y, p.z, this.seed, cl, this.gen, 8)
+      : key === 'dungeon' ? this.dim === 0 && !!dungeonRoomAt(p.x, p.y, p.z, this.seed, this.climate, this.gen)
+        : (key === 'hearth' || key === 'burned_hearths') && this.dim === 0 && !!houseAt(p.x, p.y, p.z, this.seed, this.climate, this.gen);
+    if (here) this.hud.sight(line);
+  }
   respawn(): void { this.session.send({ t: 'respawn' }); }
   /** A solo host on its own clock stands still while the game is paused or the tab is hidden, as a world stepped by this
    *  page's frames does; the clock the entity store reads stands still with it. A hidden tab whose frames a script runs is

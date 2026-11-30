@@ -94,6 +94,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color:
 #compass .death i { background: #e5544b; } #compass .death b { color: #ff9a8a; }
 #compass .goal i { background: var(--gold); } #compass .goal b { color: #ffe08a; }
 #compass .pip.edge { opacity: 0.6; } #compass .pip.edge i { transform: rotate(45deg) scale(0.75); } #compass .home.edge i { transform: scale(0.75); }
+#compass .sight { position: absolute; left: -60px; right: -60px; top: 52px; padding: 4px 10px; text-align: center; font-size: 12px; line-height: 1.35; color: #e9e4d6; background: rgba(13, 15, 20, 0.62); border-top: 2px solid var(--gold); text-shadow: 1px 1px 0 #000; display: none; transition: opacity 0.6s; }
+#compass .sight.on { display: block; } #compass .sight.out { opacity: 0; }
 #compass .xyz { position: absolute; left: 0; right: 0; top: 35px; text-align: center; font-size: 10px; color: #b4bacb; text-shadow: 1px 1px 0 #000, 0 0 4px #000; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
 #quest .t { font-size: 10px; letter-spacing: 0.18em; color: var(--gold); text-transform: uppercase; }
 #quest .h { font-size: 13px; font-weight: 600; margin: 2px 0; } #quest .d { font-size: 11px; color: #c4c9d8; line-height: 1.35; } #quest .w { font-size: 11px; color: #8fd0ff; margin-top: 3px; }

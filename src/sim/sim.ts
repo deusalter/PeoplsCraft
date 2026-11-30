@@ -16,6 +16,7 @@ import { LINGER, active, mailDrops, newPlayer, respawn, type SimPlayer, tickPlay
 import { QuestSim } from './quests';
 import { Realm, type RealmStore } from './realm';
 import { type Batch, type PlayerRecord, type WorldRecord, genOf } from './storage';
+import { tickSites } from './sites';
 import { arrive, suspendRealm, tickPortal } from './travel';
 import { PH, type PhaseTimes } from './phases';
 import { type EditMaps, SimChunks, pumpChunks } from './voxels';
@@ -290,6 +291,7 @@ export class Sim {
     this.events.tick(dt); this.npcs.tick(dt); this.quests.tick(dt);
     s.clock += dt / DAY_LENGTH;
     if (this.tick % 60 === 0) tickSleep(this);
+    if (this.tick % 60 === 30) tickSites(this);
     if (tm) t = tm.lap(PH.world, t);
     this.replicate(dt);
     if (tm) tm.lap(PH.fxstate, t);
