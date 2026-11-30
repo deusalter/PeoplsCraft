@@ -331,6 +331,8 @@ function selftest() {
     ['banned', 'a first sight of a site that says a stone is lit (site.sight, H.2)', (f) => { f['sites.json']['site.sight:i'] = 'Since the kill the stone is lit.'; }, '4.10'],
     ['banned', 'a toast that says a stone is lit (toast, H.1)', (f) => { f['system.json']['toast:a'] = 'The stone is lit.'; }, '4.10'],
     ['banned', 'a codex step that puts light on a stone, as a word (codex.read)', (f) => { f['sites.json']['codex.read:n'] = 'Since the kill there is light on the stone.'; }, '4.10'],
+    ['banned', 'a toast that says a cairn is rekindled (toast, 4.10)', (f) => { f['system.json']['toast:a'] = 'The cairn is rekindled.'; }, '4.10'],
+    ['banned', 'a banner that says light at all, with no stone named (banner, 4.10)', (f) => { f['system.json']['banner:c'] = 'Light comes back'; }, '4.10'],
     ['banned', 'a line at a fall that writes a death (rule 20)', (f) => { f['system.json']['fall:d'] = 'The drop killed the body.'; }],
     ['banned', 'a bait described with a born verb (ring)', (f) => { f['items-b.json']['item.desc:warden_bell'] = 'Ring it at a Kankāl Altar.'; }],
     ['banned', 'a bait described with a born verb (fly)', (f) => { f['items-b.json']['item.desc:storm_kite'] = 'Fly it over the stone on a windy day.'; }, '4.2'],
