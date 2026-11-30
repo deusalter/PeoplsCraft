@@ -33,6 +33,12 @@ const D: Record<string, Draw> = {
   gem: (t, a) => { fillRows(t, 3, [[6, 9], [5, 10], [4, 11], [4, 11], [5, 10], [6, 9], [7, 8], [7, 8]], a); t.line(6, 3, 5, 6, sh(a, 0.6)); t.put(7, 4, 0xffffff); t.line(8, 6, 8, 10, sh(a, -0.35)); },
   cloth: (t, a, b) => { for (let y = 4; y < 13; y++) for (let x = 3; x < 13; x++) t.put(x, y, sh((x + y) % 3 === 0 ? b : a, (x + y) % 2 ? 0.08 : -0.08)); },
   idol: (t, a, b) => { fillRows(t, 2, [[7, 8], [6, 9], [6, 9], [7, 8], [5, 10], [4, 11], [6, 9], [6, 9], [6, 9], [5, 10], [5, 10], [4, 11]], b); t.put(7, 3, a); t.put(8, 3, a); t.rect(7, 7, 8, 9, a); t.put(7, 7, sh(a, 0.6)); },
+  // crystal in the shape of a jar's inside: neck, shoulder and belly, with flakes of fired clay on it
+  jar: (t, a, b) => {
+    fillRows(t, 2, [[6, 9], [6, 9], [5, 10], [4, 11], [3, 12], [3, 12], [3, 12], [3, 12], [4, 11], [4, 11], [5, 10], [6, 9]], a);
+    t.line(5, 6, 4, 10, sh(a, 0.55)); t.put(7, 3, 0xffffff); t.line(10, 7, 10, 11, sh(a, -0.35));
+    for (const [x, y] of [[9, 5], [10, 5], [5, 11], [6, 12], [11, 9], [7, 8]] as const) t.put(x, y, b);
+  },
   orb: (t, a, b) => { disc(t, 7.5, 8, 4.6, a); disc(t, 8.5, 9, 2, b); t.put(6, 6, 0xffffff); t.put(5, 7, sh(a, 0.6)); },
   fang: (t, a, b) => { for (let i = 0; i < 9; i++) { const w = Math.max(0, 3 - (i >> 1)); for (let x = 0; x <= w; x++) t.put(5 + i * 0.6 + x, 3 + i, sh(x === 0 ? a : b, x === 0 ? 0.2 : 0)); } },
   dust: (t, a, b, r) => {
@@ -76,6 +82,11 @@ const D: Record<string, Draw> = {
     const edge = c ?? sh(a, 0.55);
     t.put(12, 1, edge); t.put(12, 7, edge); for (let y = 2; y <= 7; y++) t.put(13, y, edge);
     t.put(9, 1, sh(a, 0.3)); t.put(8, 2, sh(a, 0.3)); t.put(8, 3, sh(a, 0.3)); t.put(10, 4, sh(a, -0.3)); t.put(11, 5, sh(a, -0.3)); t.put(11, 6, sh(a, -0.3));
+  },
+  // a two-handled saw on a slant: a broad blade with its teeth on the lower edge, a grip across each end
+  saw: (t, a, b) => {
+    for (let i = 0; i < 10; i++) { const x = 3 + i, y = 10 - Math.round(i * 0.6); t.put(x, y - 2, sh(a, 0.45)); t.put(x, y - 1, a); t.put(x, y, sh(a, -0.15)); if (i % 2 === 0) t.put(x, y + 1, sh(a, -0.4)); }
+    for (const [x, y] of [[2, 9], [13, 3]] as const) { t.rect(x - 1, y - 2, x, y + 2, b); t.put(x - 1, y - 2, sh(b, 0.3)); t.put(x, y + 2, sh(b, -0.3)); }
   },
   shovel: (t, a, b, _r, c) => { thick(t, 3, 13, 9, 7, b); fillRows(t, 2, [[11, 13], [10, 13], [9, 13], [9, 12], [10, 11]], a); t.put(12, 3, c ?? sh(a, 0.6)); t.put(13, 2, c ?? sh(a, 0.6)); },
   sword: (t, a, b, _r, c) => {

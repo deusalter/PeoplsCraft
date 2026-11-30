@@ -21,6 +21,7 @@ shaped('thatch', 4, 'hand', ['FF', 'FF'], { F: 'fiber' });
 loose('iron_bar', 9, 'hand', ['iron_block', 1]);
 loose('gold_bar', 9, 'hand', ['gold_block', 1]);
 loose('lumenite', 9, 'hand', ['lumenite_block', 1]);
+loose('mana_crystal', 8, 'hand', ['pot_crystal', 1]);
 
 // ---- workbench ----
 shaped('furnace', 1, 'workbench', ['CCC', 'C C', 'CCC'], { C: 'cobble' });

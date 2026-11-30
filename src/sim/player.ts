@@ -1,5 +1,5 @@
 // One player as the simulation holds it.
-import { BLOCKS, T_DAMAGE, T_LIQUID } from '../data/blocks';
+import { BLOCKS, T_DAMAGE, T_LIQUID, T_SOLID } from '../data/blocks';
 import type { Item } from '../data/items';
 import { isNight } from './clock';
 import { endDig, endWindow } from './actions';
@@ -180,7 +180,11 @@ export function tickPlayer(sim: Sim, p: SimPlayer, dt: number): void {
     if (b.inLava && !p.modes.creative && !p.modes.god) { st.hurtT = 0; const took = st.damage(8, rnd, true); if (took > 0) { hit(took, 'lava'); if (st.dead) onDeath(sim, p, 'lava'); } }
     else for (let dy = 0; dy < 2; dy++) for (const [dx, dz] of AROUND) {
       const id = w.getBlock(Math.floor(b.x + dx), Math.floor(b.y + dy * 0.9 - (dx || dz ? 0 : 0.1)), Math.floor(b.z + dz));
-      if (T_DAMAGE[id] && !T_LIQUID[id]) { hurtPlayer(sim, p, T_DAMAGE[id] * 3, Math.floor(b.x + dx) + 0.5, Math.floor(b.z + dz) + 0.5, BLOCKS[id].name, null, 3); dy = 2; break; }
+      if (!T_DAMAGE[id] || T_LIQUID[id]) continue;
+      if (T_SOLID[id]) hurtPlayer(sim, p, T_DAMAGE[id] * 3, Math.floor(b.x + dx) + 0.5, Math.floor(b.z + dz) + 0.5, BLOCKS[id].name, null, 3);
+      // a block a body stands in harms it as molten rock does, by the block's own amount
+      else if (!p.modes.creative && !p.modes.god) { st.hurtT = 0; const took = st.damage(T_DAMAGE[id], rnd, true), name = BLOCKS[id].name; if (took > 0) { hit(took, name); if (st.dead) onDeath(sim, p, name); } }
+      dy = 2; break;
     }
     const da = p.deathAt;
     if (da && da[0] === p.dim && !st.dead && Math.abs(b.x - da[1]) < 6 && Math.abs(b.z - da[3]) < 6 && Math.abs(b.y - da[2]) < 8) p.deathAt = null;

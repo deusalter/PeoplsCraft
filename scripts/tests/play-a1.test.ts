@@ -4,7 +4,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { CS, GEN, SEA } from '../../src/core/constants';
 import { hash01, hashInt, mulberry32 } from '../../src/core/noise';
-import { B } from '../../src/data/blocks';
+import { B, BLOCKS, BLOCK_BY_KEY } from '../../src/data/blocks';
+import { ITEMS, item } from '../../src/data/items';
+import { RECIPES } from '../../src/data/recipes';
+import { STEP } from '../../src/sim/clock';
+import { tickPlayer } from '../../src/sim/player';
 import type { ChunkSource } from '../../src/sim/chunksource';
 import type { Sink } from '../../src/sim/fx';
 import { genChunk } from '../../src/sim/genjob';
@@ -205,4 +209,44 @@ test('a site whose lines name what a later version builds has no sight in a worl
   });
   assert.equal(host(3).sim.gen, 1, 'a record with no version is a world of version 1');
   assert.equal(host(3, GEN).sim.gen, GEN);
+});
+
+// ---- the blocks and items of A.2 ----
+
+test('A.2: the eight blocks and two items stand in the tables as the plan gives them', () => {
+  const b = (k: string) => BLOCK_BY_KEY.get(k)!;
+  assert.deepEqual([b('salt_crust').hard, b('salt_crust').tool, b('salt_crust').drops, b('salt_crust').opaque], [0.3, 'none', [], true]);
+  const p = b('snow_prints');
+  assert.deepEqual([p.shape, p.box, p.solid, p.replaceable, p.drops, ITEMS.has('snow_prints')], ['box', [0, 0, 0, 16, 1, 16], false, true, [], false]);
+  const g = b('ash_glass');
+  assert.deepEqual([g.hard, g.tool, g.power, g.drops], [6, 'pick', 3, [['ash_token', 1 / 6, 1, 1]]]);
+  const f = b('great_fire');
+  assert.deepEqual([f.shape, f.solid, f.light, f.hard, f.drops, f.damage], ['cube', false, [15, 11, 5], 1, [['coal', 1, 1, 2]], 2]);
+  const c = b('charred_planks'), o = b('oak_planks');
+  assert.deepEqual([c.hard, c.tool, c.sound, c.drops], [o.hard, o.tool, o.sound, [['charred_planks', 1, 1, 1]]]);
+  assert.equal(ITEMS.get('charred_planks')!.fuel, undefined, 'no fuel');
+  const r = b('rough_block');
+  assert.deepEqual([r.faces[2], r.faces[3], r.faces[0], r.hard, r.tool, r.power, r.drops], ['wardstone', 'stone', 'stone', 3, 'pick', 2, [['rough_block', 1, 1, 1]]]);
+  const w = b('ward_core');
+  assert.deepEqual([w.faces[0], w.hard, w.power, w.drops], ['bedrock', 3, 0, [['ward_core', 1, 1, 1]]]);
+  const cb = b('cairn_base'), ws = b('wardstone');
+  assert.deepEqual([cb.faces, cb.hard, cb.tool, cb.power, cb.name], [ws.faces, ws.hard, ws.tool, ws.power, ws.name]);
+  const saw = item('cutter_saw');
+  assert.deepEqual([saw.tool, saw.weapon?.dmg, saw.stack, saw.rarity], [{ kind: 'axe', speed: 30, power: 1 }, 5, 1, 2]);
+  const jar = item('pot_crystal');
+  assert.deepEqual([jar.rarity, jar.stack], [2, 99]);
+  assert.ok(RECIPES.some((q) => q.out === 'mana_crystal' && q.n === 8 && q.station === 'hand' && q.in?.length === 1 && q.in[0][0] === 'pot_crystal' && q.in[0][1] === 1));
+  const all = BLOCKS.map((q) => q.key);
+  assert.deepEqual(all.slice(-8), ['salt_crust', 'snow_prints', 'ash_glass', 'great_fire', 'charred_planks', 'rough_block', 'ward_core', 'cairn_base'], 'at the end of the table, so no old id moves');
+});
+
+test('A.2: a body standing in the fire is harmed as in molten rock at a quarter of the harm', () => {
+  const { sim, store } = host(9), x = 4, z = 4;
+  store.cells.set(`${x},${SEA},${z}`, B.great_fire);
+  stand(sim, 'a', x + 0.5, SEA, z + 0.5);
+  const p = sim.players.get('a')!, hp0 = p.stats.hp;
+  p.hazardT = 0; p.stats.hurtT = 0;
+  tickPlayer(sim, p, STEP);
+  assert.equal(hp0 - p.stats.hp, 2);
+  assert.equal(p.body.vx, 0, 'no knock');
 });

@@ -2909,6 +2909,16 @@
   },
   {
    "kind": "block",
+   "key": "ash_glass",
+   "old": "(none; new in step 4)",
+   "name": "Ash Glass",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "glass of ash",
+   "why": "The floor under a sand-country fire, sand run to glass, black and grey; the sand-country people would have a word for it and the bible gives none, so the plain words stand (3.2 desert, 5.3)."
+  },
+  {
+   "kind": "block",
    "key": "bedrock",
    "old": "Bedrock",
    "name": "Bedrock",
@@ -2986,6 +2996,27 @@
    "namer": "nobody",
    "meaning": "cactus",
    "why": "The bible calls it cactus; the coined name goes (3.2 desert)."
+  },
+  {
+   "kind": "block",
+   "key": "cairn_base",
+   "old": "(none; new in step 4)",
+   "name": "Dressed Stone",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "stone dressed by hand",
+   "why": "The dressed stone of the raised base under the Cairn: the stone of the old wards, with the name that stone has (4.10).",
+   "same": "block:wardstone"
+  },
+  {
+   "kind": "block",
+   "key": "charred_planks",
+   "old": "(none; new in step 4)",
+   "name": "Charred Planks",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "planks burned black",
+   "why": "The floor round a hearthstone in some villages of the dry grass, burned black; householders and the Deserter tell it two ways, and the name says only what is seen (3.2 savanna, 2.8)."
   },
   {
    "kind": "block",
@@ -3411,6 +3442,16 @@
    "namer": "nobody",
    "meaning": "gravel",
    "why": "Floor of the deep sea, with flint in it (3.2 ocean). The present name is the plain word for what it is and stays."
+  },
+  {
+   "kind": "block",
+   "key": "great_fire",
+   "old": "(none; new in step 4)",
+   "name": "Fire",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "fire",
+   "why": "The one fire of a sand-country place, kept burning day and night on its floor of glass; plain words say what it is (3.2 desert, 5.3)."
   },
   {
    "kind": "block",
@@ -3909,6 +3950,16 @@
   },
   {
    "kind": "block",
+   "key": "rough_block",
+   "old": "(none; new in step 4)",
+   "name": "Half-dressed Stone",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "stone dressed on one face",
+   "why": "A block cut free in a quarry of the crags and dressed on its top face only, then left where it was cut; plain words for what a crew sees (3.2 crags)."
+  },
+  {
+   "kind": "block",
    "key": "runeloom",
    "old": "Runeloom",
    "name": "Line Frame",
@@ -3916,6 +3967,16 @@
    "namer": "nobody",
    "meaning": "a frame for cutting lines",
    "why": "The block of the same station; a frame for cutting lines evenly and laying fibre under tension, named in the plain words the trade already uses (6.4, 6.6)."
+  },
+  {
+   "kind": "block",
+   "key": "salt_crust",
+   "old": "(none; new in step 4)",
+   "name": "Salt Crust",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "a crust of salt",
+   "why": "Salt dried white on the floor of a clean pan at the shore; nobody on the ground has a word for a pan of salt, and a crew says what it sees (3.2 beach, 6.3)."
   },
   {
    "kind": "block",
@@ -3986,6 +4047,16 @@
    "namer": "nobody",
    "meaning": "snow",
    "why": "Snow lies where it lies and has never been seen to melt (3.1). The present name is the plain word for what it is and stays."
+  },
+  {
+   "kind": "block",
+   "key": "snow_prints",
+   "old": "(none; new in step 4)",
+   "name": "Prints",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "marks left in snow",
+   "why": "A short run of marks in clean snow with nothing leading to it; the crew names them by what they are, since the ground does not say what made them (3.2 tundra)."
   },
   {
    "kind": "block",
@@ -4144,6 +4215,16 @@
    "meaning": "the furnace built round the remains of Guhamāt",
    "why": "The block of forge3. It has the same name.",
    "same": "station:forge3"
+  },
+  {
+   "kind": "block",
+   "key": "ward_core",
+   "old": "a core under a hearth",
+   "name": "Ward Core",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "the core of a ward",
+   "why": "A core cut on another world, set under an old hearthstone by first comers who built house wards the way they are built elsewhere; core is the fixed plain word (6.11, 1.2 Wards)."
   },
   {
    "kind": "block",
@@ -4659,6 +4740,16 @@
    "namer": "nobody",
    "meaning": "roasted meat",
    "why": "Fire trebles what meat is worth (6.9). The present name is already right and stays."
+  },
+  {
+   "kind": "item",
+   "key": "cutter_saw",
+   "old": "a cutter's saw",
+   "name": "Steel Saw",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "a saw of steel",
+   "why": "A two-handled saw of steel from another world, made by cutters for broken root-wood; steel is a metal nobody makes on this ground, and plain words say what a crew sees (6.11)."
   },
   {
    "kind": "item",
@@ -5448,6 +5539,16 @@
    "namer": "the born",
    "meaning": "a totem with a billet of Tala",
    "why": "A totem is two carved bones and a billet of metal, and what forms on it takes its body from the billet (6.6, 7.5). It is said by that metal and the plain word."
+  },
+  {
+   "kind": "item",
+   "key": "pot_crystal",
+   "old": "a crystal in the shape of a pot",
+   "name": "Crystal Jar",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "crystal in the shape of a jar",
+   "why": "A single crystal with the form of the inside of a jar whose clay broke off it; plain words say what it is, and it is where a player sees that crystal is lees (6.11)."
   },
   {
    "kind": "item",
@@ -7065,17 +7166,6 @@
   },
   {
    "kind": "find",
-   "key": "find:cutter_saw",
-   "old": "a cutter's saw",
-   "name": "Steel Saw",
-   "tongue": "plain",
-   "namer": "nobody",
-   "meaning": "a saw of steel",
-   "why": "A two-handled saw of steel from another world, made by cutters for broken root-wood; steel is a metal nobody makes on this ground, and plain words say what a crew sees (6.11).",
-   "shown": false
-  },
-  {
-   "kind": "find",
    "key": "find:flier_net",
    "old": "a net for fliers",
    "name": "Wire Net",
@@ -7098,17 +7188,6 @@
   },
   {
    "kind": "find",
-   "key": "find:hearth_core",
-   "old": "a core under a hearth",
-   "name": "Ward Core",
-   "tongue": "plain",
-   "namer": "nobody",
-   "meaning": "the core of a ward",
-   "why": "A core cut on another world, set under an old hearthstone by first comers who built house wards the way they are built elsewhere; core is the fixed plain word (6.11, 1.2 Wards).",
-   "shown": false
-  },
-  {
-   "kind": "find",
    "key": "find:hunter_harness",
    "old": "a harness made for a born hunter",
    "name": "Heavy Harness",
@@ -7116,17 +7195,6 @@
    "namer": "nobody",
    "meaning": "a heavy harness",
    "why": "Gem scale over cinder plate, heavier than anything an arrival wears; householders deny that the born ever hunted, so nobody on the ground calls it a hunter's, and a crew calls it by what it is (6.11, 1.5, 2.4).",
-   "shown": false
-  },
-  {
-   "kind": "find",
-   "key": "find:pot_crystal",
-   "old": "a crystal in the shape of a pot",
-   "name": "Crystal Jar",
-   "tongue": "plain",
-   "namer": "nobody",
-   "meaning": "crystal in the shape of a jar",
-   "why": "A single crystal with the form of the inside of a jar whose clay broke off it; plain words say what it is, and it is where a player sees that crystal is lees (6.11).",
    "shown": false
   },
   {

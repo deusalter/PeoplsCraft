@@ -7,13 +7,14 @@ import { dungeonRoomAt, houseAt, sightNear, sightRows } from '../world/gen/struc
 import { active } from './player';
 import type { Sim } from './sim';
 
+const seen = (key: string): string => 'cx:site:' + key + '.seen';
+
 /** The crew has come on a site of `key`. A site opened by a distance from its sight point also keeps the region of the
  *  origin first seen, `cx:site:<key>.at:<rx>,<rz>`, once. */
 export function cameOn(sim: Sim, key: string, at?: [number, number]): void {
-  const f = `cx:site:${key}.seen`;
-  if (sim.flags.has(f)) return;
-  sim.addFlag(f);
-  if (at) sim.addFlag(`cx:site:${key}.at:${at[0]},${at[1]}`);
+  if (sim.flags.has(seen(key))) return;
+  sim.addFlag(seen(key));
+  if (at) sim.addFlag('cx:site:' + key + '.at:' + at[0] + ',' + at[1]);
 }
 
 export function tickSites(sim: Sim): void {
@@ -21,13 +22,13 @@ export function tickSites(sim: Sim): void {
     if (!active(p)) continue;
     const b = p.body, cl = p.dim === 0 ? sim.climate : null;
     for (const t of sightRows(p.dim, sim.gen)) {
-      if (sim.flags.has(`cx:site:${t.key}.seen`)) continue;
+      if (sim.flags.has(seen(t.key))) continue;
       const h = sightNear(t, b.x, b.y, b.z, sim.seed, cl, sim.gen);
       if (h) cameOn(sim, t.key, [h.rx, h.rz]);
     }
     if (p.dim !== 0) continue;
-    if (!sim.flags.has('cx:site:dungeon.seen') && dungeonRoomAt(b.x, b.y, b.z, sim.seed, sim.climate, sim.gen)) cameOn(sim, 'dungeon');
-    if (sim.flags.has('cx:site:hearth.seen') && sim.flags.has('cx:site:burned_hearths.seen')) continue;
+    if (!sim.flags.has(seen('dungeon')) && dungeonRoomAt(b.x, b.y, b.z, sim.seed, sim.climate, sim.gen)) cameOn(sim, 'dungeon');
+    if (sim.flags.has(seen('hearth')) && sim.flags.has(seen('burned_hearths'))) continue;
     const at = houseAt(b.x, b.y, b.z, sim.seed, sim.climate, sim.gen);
     if (!at) continue;
     // a house built before the hearthstone was laid has a plank there, and opens neither

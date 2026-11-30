@@ -99,6 +99,8 @@ mat('storm_plume', 'Jīmūt Remains', 'feather', 0x9ab6ff, 0xf4f8ff, 4, 'Crackle
 mat('prism_heart', 'Ratan Remains', 'gem', 0xf4f0ff, undefined, 5, 'Splits light, heat and ore alike.');
 mat('eclipse_ember', 'Kuranga Remains', 'dust', 0xd86af6, 0x2a0a3a, 5, 'A coal from the last eclipse. It has not gone out.');
 mat('cairn_heart', 'Nihān Remains', 'gem', 0xffd27a, undefined, 6, 'The first light, returned.');
+// found in old stores (docs/world/play/plan.md A.2)
+mat('pot_crystal', 'Crystal Jar', 'jar', 0x4f86f6, 0xa8623c, 2, 'One crystal, shaped like the inside of a jar, with fired clay flaking off it. Broken up, it is a great deal of crystal.');
 
 // ---- food and consumables ----
 add('apple', 'Apple', { t: 'fruit', a: 0xd83a32, b: 0x4a9a3c }, { food: 4 });
@@ -205,13 +207,16 @@ add('cairn_edge', 'Cairn Sword', { t: 'sword', a: 0xffd27a, b: 0xffffff }, { sta
 add('cairn_bow', 'Cairn Bow', { t: 'bow', a: 0xffd27a, b: 0xffffff }, { stack: 1, rarity: 6, tier: 10, weapon: { style: 'ranged', dmg: 78, rate: 2, knock: 4, proj: 'arrow', ammo: true, projSpeed: 60 } });
 add('cairn_staff', 'Cairn Staff', { t: 'staff', a: 0xffd27a, b: 0xffffff }, { stack: 1, rarity: 6, tier: 10, weapon: { style: 'magic', dmg: 96, rate: 2.6, knock: 3, proj: 'bolt10', mana: 12, projSpeed: 34 } });
 add('cairn_totem', 'Cairn Lamp', { t: 'totem', a: 0xffd27a, b: 0xffffff }, { stack: 1, rarity: 6, tier: 10, weapon: { style: 'summon', dmg: 52, rate: 1, knock: 3, minion: 'm_cairn', mana: 20 } });
+// found at the foot of a shaft (docs/world/play/plan.md A.2)
+add('cutter_saw', 'Steel Saw', { t: 'saw', a: 0xc8ccd4, b: 0x6a4a2a }, { desc: "A cutter's two-handled steel saw. It fells timber faster than any axe made here.",
+  stack: 1, rarity: 2, tool: { kind: 'axe', speed: 30, power: 1 }, weapon: { style: 'melee', dmg: 5, rate: 1.8, knock: 3 } });
 // starter leather set (no playstyle)
 ['Cap', 'Vest', 'Trousers'].forEach((p, slot) => add(`hide_${slot}`, `Hide ${p}`, { t: ['helm', 'chest', 'legs'][slot], a: 0xa8703c, b: 0x6a4420 },
   { stack: 1, armor: { slot: slot as 0 | 1 | 2, set: 'hide' }, stats: { def: 1 } }));
 
 // ---- block items ----
 const FUEL: Record<string, number> = { oak_log: 15, pine_log: 15, pale_log: 15, kapok_log: 15, rose_log: 15, oak_planks: 12, pine_planks: 12, pale_planks: 12, kapok_planks: 12, rose_planks: 12, gloom_stem: 15, star_log: 15 };
-const HIDDEN = new Set(['air', 'water7', 'water6', 'water5', 'water4', 'water3', 'water2', 'water1', 'furnace_lit', 'door_x', 'door_z', 'door_x_open', 'door_z_open', 'berry_bush_empty', 'hollow_portal', 'rift_portal']);
+const HIDDEN = new Set(['air', 'water7', 'water6', 'water5', 'water4', 'water3', 'water2', 'water1', 'furnace_lit', 'door_x', 'door_z', 'door_x_open', 'door_z_open', 'berry_bush_empty', 'hollow_portal', 'rift_portal', 'snow_prints']);
 for (const b of BLOCKS) {
   if (HIDDEN.has(b.key)) continue;
   const tags: string[] = [];

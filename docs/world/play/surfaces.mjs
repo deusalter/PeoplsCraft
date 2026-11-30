@@ -326,22 +326,23 @@ function add(surface, key, o = {}) {
 // ====================================================================================================
 // 3. PLANNED: keys that plan.md adds and the game does not have yet
 // ====================================================================================================
-// New blocks (plan.md A). The names shown are proposals for names.json, which is where a name is fixed.
-const PLANNED_BLOCKS = [
-  ['salt_crust', 'the white floor of a clean salt pan at the shore (3.2 beach)'],
-  ['snow_prints', 'a print in snow; a run of them begins in clean snow (3.2 tundra)'],
-  ['ash_glass', 'the floor under a sand-country fire; a token is a piece of it (5.3)'],
-  ['great_fire', 'the one fire of a sand-country place, burning day and night (3.2 desert)'],
-  ['charred_planks', 'a hearth floor burned black in some villages of the dry grass (3.2 savanna)'],
-  ['rough_block', 'a block cut free in a quarry and dressed on one face only (3.2 crags)'],
-  ['ward_core', 'a ward core cut on another world, found under an old hearthstone (6.11)'],
-  ['cairn_base', 'the dressed stone of the base under the eighth kind of stone; it looks broken once boss:8 is set (4.10)'],
-];
-// New items (plan.md A and G).
-const PLANNED_ITEMS = [
-  ['cutter_saw', 'gear.desc', 'a two-handled steel saw from another world, found at the bottom of a shaft sunk to the floor (6.11)'],
-  ['pot_crystal', 'item.desc', 'a single crystal in the shape of the inside of a jar: a store where the salt failed and nothing found the lees (6.11)'],
-];
+// New blocks and items (plan.md A, G) not yet in src/data. The names shown are proposals for names.json, which is where
+// a name is fixed. Empty since plan.md J step 3: the eight blocks and two items of A.2 are in the tables.
+const PLANNED_BLOCKS = [];
+const PLANNED_ITEMS = [];
+// What the things of A.2 are, for the writers: the tables say nothing of where they are found.
+const FOUND = {
+  salt_crust: 'the white floor of a clean salt pan at the shore (3.2 beach)',
+  snow_prints: 'a print in snow; a run of them begins in clean snow (3.2 tundra)',
+  ash_glass: 'the floor under a sand-country fire; a token is a piece of it (5.3)',
+  great_fire: 'the one fire of a sand-country place, burning day and night (3.2 desert)',
+  charred_planks: 'a hearth floor burned black in some villages of the dry grass (3.2 savanna)',
+  rough_block: 'a block cut free in a quarry and dressed on one face only (3.2 crags)',
+  ward_core: 'a ward core cut on another world, found under an old hearthstone (6.11)',
+  cairn_base: 'the dressed stone of the base under the eighth kind of stone; it looks broken once boss:8 is set (4.10)',
+  cutter_saw: 'a two-handled steel saw from another world, found at the bottom of a shaft sunk to the floor (6.11)',
+  pot_crystal: 'a single crystal in the shape of the inside of a jar: a store where the salt failed and nothing found the lees (6.11)',
+};
 // Sites: the thirteen structures the generator builds, and the ones plan.md A adds.
 const SITES_BUILT = ['village', 'ruin', 'dungeon', 'cache1', 'cache2', 'arena1', 'arena2', 'arena3', 'arena4', 'arena5', 'arena6', 'arena7', 'arena8'];
 const SITES_NEW = ['crossing', 'pan', 'fold', 'lone_tree', 'prints', 'fire_ring', 'burned_hearths', 'tree_floor', 'quarry', 'column', 'lamp_row', 'stump', 'shaft', 'hearth'];
@@ -391,7 +392,7 @@ for (const b of blocks) {
   if (!hidden.has(b.key)) needs.push('item:' + b.key);
   const st = stations.find((s) => s.key === b.use || (s.key === 'tinker' && b.key === 'tinker_bench'));
   if (st) needs.push('station:' + st.key);
-  add('block.desc', b.key, { needs, file: F_BLOCKS, line: b.line, now: b.desc });
+  add('block.desc', b.key, { needs, file: F_BLOCKS, line: b.line, now: b.desc, note: FOUND[b.key] });
 }
 for (const [k, why] of PLANNED_BLOCKS) add('block.desc', k, { planned: true, note: why });
 for (const k of Object.keys(BLOCK_STATE)) if (!blockKeys.has(k)) fail(`${F_BLOCKS}: the block state '${k}' this script folds into another block is gone`);
@@ -402,7 +403,7 @@ for (const it of items) {
   const surface = it.cls === 'tool' || it.cls === 'weapon' || it.cls === 'armour' || it.cls === 'ammo' ? 'gear.desc' : 'item.desc';
   const needs = ['item:' + it.key];
   if (it.key === 'door') for (const d of DOORS) needs.push('block:' + d);
-  add(surface, it.key, { needs, file: F_ITEMS, line: it.line, now: it.desc, note: it.tier ? `made by the generator; hardness ${it.tier}` : undefined });
+  add(surface, it.key, { needs, file: F_ITEMS, line: it.line, now: it.desc, note: it.tier ? `made by the generator; hardness ${it.tier}` : FOUND[it.key] });
 }
 for (const [k, surface, why] of PLANNED_ITEMS) add(surface, k, { planned: true, note: why });
 if (!stations.some((s) => s.key === 'hand')) fail(`${F_RECIPES}: the station 'hand' is gone`);

@@ -576,6 +576,31 @@ export const PAINTERS: Record<string, P> = {
   brood_nest: (t, r, s) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const web = ((x + y) & 7) === 0 || ((x - y) & 7) === 3 || vn(x, y, 4, s) > 0.62; t.set(x, y, sh(0x5a2630, (r() - 0.5) * 0.4), web ? 255 : 0); } t.rect(6, 6, 9, 9, 0xff6a5a); t.put(7, 7, 0xffd0c0); },
   crate: station(planks(0xb89458), (t) => { frame(t, 0x6a4a28); t.line(1, 1, 14, 14, 0x7a5a30); t.line(14, 1, 1, 14, 0x7a5a30); }),
   storm_block: station(mineral(0x4a5a8a, 0.24, 3), (t) => { t.line(9, 1, 6, 7, 0xd0e6ff, 0); t.line(6, 7, 10, 8, 0xd0e6ff, 0); t.line(10, 8, 6, 14, 0xd0e6ff, 0); }),
+
+  // the sites of step 4
+  salt_crust: station(mineral(0xe6e2d6, 0.1, 5), (t, r) => {
+    for (let i = 0; i < 4; i++) { let x = (r() * 16) | 0, y = (r() * 16) | 0; for (let k = 0; k < 6; k++) { t.put(x, y, 0xbcb6a6); x += r() < 0.5 ? 1 : 0; y += r() < 0.5 ? 1 : -1; } }
+    for (let i = 0; i < 8; i++) t.put((r() * 16) | 0, (r() * 16) | 0, 0xffffff);
+  }),
+  snow_prints: (t, r, s) => {
+    PAINTERS.snow(t, r, s);
+    // two prints of a stride, each a pressed oval with the snow piled at its rim
+    for (const [x, y] of [[3, 2], [9, 9]] as const) {
+      t.rect(x, y + 1, x + 3, y + 3, 0xa6b6d0); t.rect(x + 1, y, x + 2, y + 4, 0xa6b6d0); t.rect(x + 1, y + 1, x + 2, y + 3, 0x8e9fbe);
+      t.rect(x + 1, y + 5, x + 2, y + 5, 0xffffff); t.put(x + 4, y + 2, 0xffffff);
+    }
+  },
+  ash_glass: station(mineral(0x1c1b22, 0.3, 3), (t, r) => {
+    for (let i = 0; i < 5; i++) { const x = (r() * 14) | 0, y = (r() * 14) | 0; t.line(x, y, x + 1 + ((r() * 3) | 0), y + 1, r() < 0.5 ? 0x6a6a72 : 0x8a8a92); }
+    t.put(3, 4, 0xc8c8d0); t.put(11, 10, 0xc8c8d0);
+  }),
+  great_fire: plantP((t, r) => {
+    for (let x = 0; x < 16; x++) {
+      const h = 7 + ((r() * 6) | 0) + (x > 3 && x < 12 ? 3 : 0);
+      for (let k = 0; k < Math.min(16, h); k++) { const f = k / h; t.put(x, 15 - k, f < 0.35 ? 0xd8401a : f < 0.7 ? 0xff8a24 : f < 0.9 ? 0xffc844 : 0xfff0a0); }
+    }
+  }),
+  charred_planks: station(planks(0x2e2622, [5, 5, 6], 2), (t, r) => { for (let i = 0; i < 10; i++) t.put((r() * 16) | 0, (r() * 16) | 0, r() < 0.7 ? 0x55504c : 0x8a3a1a); }),
 };
 const ALTAR_C = [0x6ae05a, 0xf6b83a, 0x6ab8f6, 0x4ae6b8, 0x9ab6ff, 0xf4f0ff, 0xd86af6, 0xffd27a];
 ALTAR_C.forEach((c, i) => { PAINTERS['altar' + (i + 1)] = altarSide(i, c); PAINTERS['altar' + (i + 1) + '_top'] = altarTop(i, c); });

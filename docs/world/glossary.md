@@ -4,7 +4,7 @@ Every display name in the game, with its meaning, its roots, who named the thing
 
 ## A one-page guide
 
-**Plain English.** All game text is English, and an ordinary thing has its ordinary name: turf, rubble, oak, torch, pick. A thing has a name in a tongue only where some people on the ground had a reason to name it and no plain word is true of it. 318 of the names shown in play are plain English.
+**Plain English.** All game text is English, and an ordinary thing has its ordinary name: turf, rubble, oak, torch, pick. A thing has a name in a tongue only where some people on the ground had a reason to name it and no plain word is true of it. 328 of the names shown in play are plain English.
 
 **The householders' tongue.** The speech of the born who hold hearths: what the old trade speech became in their mouths over many generations. It names the countries, the kinds of feeder and the eight great ones, the trades of the townsfolk, and the metals found only on this ground. It is heard in doubled consonants, an h between vowels and clipped ends, and 161 names shown in play are in it or begin with a word of it.
 
@@ -1301,6 +1301,7 @@ householders' tongue · key `voidkiln` · was "Voidkiln" · the same thing as `f
 | --- | --- | --- | --- | --- |
 | Air | `air` | unchanged | air | Hidden state with no item. The present name is the plain word for what it is and stays. |
 | Anvil | `anvil` | unchanged | an anvil | Seven iron bars made into a block to hammer on; ordinary smithing (6.2, 6.4). The present name is already right and stays. |
+| Ash Glass | `ash_glass` | (none; new in step 4) | glass of ash | The floor under a sand-country fire, sand run to glass, black and grey; the sand-country people would have a word for it and the bible gives none, so the plain words stand (3.2 desert, 5.3). |
 | Bedrock | `bedrock` | unchanged | the rock at the bottom | The block is the root's upper face, but arrivals take the floor for stone, and the plain word carries their belief (1.3, 1.8). |
 | Bedroll | `bedroll` | unchanged | a roll of bedding | Fibre over boards, where a peopl lies down and the near end of the way moves (1.6, 6.9). The present name is already right and stays. |
 | Berry Bush | `berry_bush` | unchanged | a bush with berries | Fruit that grows without being sown (1.6, 6.9). The present name is the plain word for what it is and stays. |
@@ -1309,6 +1310,8 @@ householders' tongue · key `voidkiln` · was "Voidkiln" · the same thing as `f
 | Clay Bricks | `bricks` | unchanged | fired clay bricks | Clay set by fire (6.4). The present name is the plain word for what it is and stays. |
 | Brood Nest | `brood_nest` | unchanged | a nest where feeders breed | A store where the salt failed and feeders have bred since; nest is the bible's own word and the beastcaller asks what was breeding in one (1.6, 5.5 beastcaller). The present name is already right and stays. |
 | Cactus | `cactus` | Needlepod | cactus | The bible calls it cactus; the coined name goes (3.2 desert). |
+| Dressed Stone | `cairn_base` | (none; new in step 4) | stone dressed by hand | The dressed stone of the raised base under the Cairn: the stone of the old wards, with the name that stone has (4.10). |
+| Charred Planks | `charred_planks` | (none; new in step 4) | planks burned black | The floor round a hearthstone in some villages of the dry grass, burned black; householders and the Deserter tell it two ways, and the name says only what is seen (3.2 savanna, 2.8). |
 | Chest | `chest` | unchanged | a chest | A box (6.4). The present name is already right and stays. |
 | Clay | `clay` | unchanged | clay | Clay of the shallows, for brick and for every lees pot (3.2 ocean, 3.8). The present name is the plain word for what it is and stays. |
 | Cloud | `cloud` | Cloudstuff | cloud | Ground that was going when that sky stopped, hanging in sheets; arrivals say the islands are in the sky, so to them the sheets under the islands are cloud, and the plain word carries that belief (1.8, 3.5). |
@@ -1344,6 +1347,7 @@ householders' tongue · key `voidkiln` · was "Voidkiln" · the same thing as `f
 | Gold Ore | `gold_ore` | unchanged | rock with gold in it | Gold lies deep and stays soft (6.3). The present name is the plain word for what it is and stays. |
 | Turf | `grass` | Grass Block | grass with the soil it grows in | A piece of grassed soil lifted whole; "block" is a game word and the plain word for the thing is turf, as the bible says of the hollow and the islands (3.1, 3.4, 3.5). |
 | Gravel | `gravel` | unchanged | gravel | Floor of the deep sea, with flint in it (3.2 ocean). The present name is the plain word for what it is and stays. |
+| Fire | `great_fire` | (none; new in step 4) | fire | The one fire of a sand-country place, kept burning day and night on its floor of glass; plain words say what it is (3.2 desert, 5.3). |
 | Holder's Bed | `guest_bed` | Guest Bed | a holder's bed | It is a holder's seat for the night, hide over boards because a holder sits up on it every night, and the householder who takes it is no guest, since the hearth under that roof is the householder's (1.6, 5.2, 6.9); holder is the plain word the ground chapter fixes. |
 | Hollow Gate Frame | `hollow_frame` | unchanged | the frame of a gate to the hollow | The frame block of the hollow gate; plain words of the crews who build it (1.6 Gates, 6.4 Gate frames). The present name is already right and stays. |
 | Hollow Gate | `hollow_portal` | unchanged | a gate to the hollow | The opening the remains loosen inside the frame (1.6 Gates). The present name is already right and stays. |
@@ -1379,7 +1383,9 @@ householders' tongue · key `voidkiln` · was "Voidkiln" · the same thing as `f
 | Island Gate Frame | `rift_frame` | Rift Gate Frame | the frame of a gate to the islands | The frame block of the gate to the islands; "rift" claimed a tear that is not there (1.3, 1.6 Gates). |
 | Island Gate | `rift_portal` | Rift Gate | a gate to the islands | The opening to the islands inside its frame; named for the place it reaches, which is the islands (1.3). |
 | Island Rock | `riftstone` | Riftstone | the rock of the islands | The rock under the turf of the islands, which rings the fourth forge (3.5, 6.4). Every other block of the islands has a plain name, and so has its rock. The old name glued two nouns. |
+| Half-dressed Stone | `rough_block` | (none; new in step 4) | stone dressed on one face | A block cut free in a quarry of the crags and dressed on its top face only, then left where it was cut; plain words for what a crew sees (3.2 crags). |
 | Line Frame | `runeloom` | Runeloom | a frame for cutting lines | The block of the same station; a frame for cutting lines evenly and laying fibre under tension, named in the plain words the trade already uses (6.4, 6.6). |
+| Salt Crust | `salt_crust` | (none; new in step 4) | a crust of salt | Salt dried white on the floor of a clean pan at the shore; nobody on the ground has a word for a pan of salt, and a crew says what it sees (3.2 beach, 6.3). |
 | Sand | `sand` | unchanged | sand | Rock with the firmness eaten out of it by the sand kinds (3.2 desert). The present name is the plain word for what it is and stays. |
 | Sandstone | `sandstone` | unchanged | sand set again into stone | Loose ground that lay long enough over the root and set again (3.2 beach). The present name is the plain word for what it is and stays. |
 | Sandstone Bricks | `sandstone_bricks` | unchanged | bricks cut from sandstone | The present name is the plain word for what it is and stays. |
@@ -1387,6 +1393,7 @@ householders' tongue · key `voidkiln` · was "Voidkiln" · the same thing as `f
 | Island Soil | `skysoil` | Skysoil | soil of the islands | As island turf (3.5 rift). |
 | Island Turf | `skyturf` | Skyturf | turf of the islands | The surface of the earlier world as it stood at its last dusk; no people of the ground lives there or has a word for the islands, and the bible says island turf (3.5 rift, 3.6). |
 | Snow | `snow` | unchanged | snow | Snow lies where it lies and has never been seen to melt (3.1). The present name is the plain word for what it is and stays. |
+| Prints | `snow_prints` | (none; new in step 4) | marks left in snow | A short run of marks in clean snow with nothing leading to it; the crew names them by what they are, since the ground does not say what made them (3.2 tundra). |
 | Snowy Turf | `snowy_grass` | Snowy Grass | turf with snow on it | Snow on the grass of the cold country; named to match turf (3.2 tundra). |
 | Lamp Fungus | `sporelamp` | Sporelamp | a fungus that hangs like a lamp | The bible calls these the lamps that hang from the roofs, and they are growth, not made lamps; the joined name is replaced by a plain one that says both (3.4). |
 | Island Leaves | `star_leaves` | Starwood Leaves | leaves of the island tree | Its leaves give light, so nothing comes up under it (3.5 rift). |
@@ -1399,6 +1406,7 @@ householders' tongue · key `voidkiln` · was "Voidkiln" · the same thing as `f
 | Thatch | `thatch` | unchanged | thatch | Roofing of the plank and thatch villages (3.7). The present name is the plain word for what it is and stays. |
 | Joining Bench | `tinker_bench` | Tinker's Bench | a bench for joining two worked pieces into one | A piece of the remains of the first great feeder held between two iron bars over a plank top. Two worked pieces laid against the remains go soft enough to be pressed into one (6.4). The plain name says what is done on it. |
 | Torch | `torch` | unchanged | a torch | Light stops feeders coming up; a torch is a torch (1.6 Night, L.11). The present name is already right and stays. |
+| Ward Core | `ward_core` | a core under a hearth | the core of a ward | A core cut on another world, set under an old hearthstone by first comers who built house wards the way they are built elsewhere; core is the fixed plain word (6.11, 1.2 Wards). |
 | Dressed Stone | `wardstone` | Wardstone | stone dressed by hand | The first comers' dressed stone, common stone that has lain dressed ever since and now needs a stone pick; the bible says dressed stone, and the joined name goes (1.6 The old stonework, 2.3, 6.1). |
 | Water | `water` | unchanged | water | The one sheet of water, in which nothing comes up (3.1). The present name is the plain word for what it is and stays. |
 | Water | `water1` | unchanged | water | A flowing state with no item, sharing the one literal. The present name is the plain word for what it is and stays. |
@@ -1965,6 +1973,7 @@ householders' tongue · key `wardens_aegis` · was "Warden's Aegis"
 | Coal | `coal` | unchanged | coal | Old timber in the rock, or timber charred in the fire (6.3). The present name is the plain word for what it is and stays. |
 | Roast Fish | `cooked_fish` | Seared Glimmerfin | roasted fish | Plain, matching Roast Meat (6.9). |
 | Roast Meat | `cooked_meat` | unchanged | roasted meat | Fire trebles what meat is worth (6.9). The present name is already right and stays. |
+| Steel Saw | `cutter_saw` | a cutter's saw | a saw of steel | A two-handled saw of steel from another world, made by cutters for broken root-wood; steel is a metal nobody makes on this ground, and plain words say what a crew sees (6.11). |
 | Wrist Scale | `delvers_charm` | Delver's Charm | a scale worn at the wrist | A scale of the stone-eating kind worn at the wrist, which loosens rock a little under the pick (6.7). |
 | Door | `door` | unchanged | a door | The item that places a door (1.6 Rooms and townsfolk). The present name is already right and stays. |
 | Knuckle Band | `duelists_sigil` | Duelist's Sigil | a band worn over the knuckles | One of the two bands that add to a blow, which belong to the game and have no cause (6.7, 1.9). The plain name says where it is worn and claims nothing. The old name claimed a duel and a sign. |
@@ -2000,6 +2009,7 @@ householders' tongue · key `wardens_aegis` · was "Warden's Aegis"
 | Eyeglass | `marksman_lens` | Marksman's Lens | a lens of ground glass for the eye | Plain good gear: the ground glass that helps an archer's eye (6.7). |
 | Moon Sliver | `moon_sliver` | unchanged | a sliver of the moon | Everyone says the things of the dark night come down from the moon and that their slivers are pieces of it (1.8, 7.3 moonspawn); the name carries that false belief, as names here do. The present name is already right and stays. |
 | Moth Dust | `moth_dust` | unchanged | dust of the moth | The flier of the hollow is bodied in the dust that falls from the great caps and leaves it (7.3 umbral_moth). The present name is already right and stays. |
+| Crystal Jar | `pot_crystal` | a crystal in the shape of a pot | crystal in the shape of a jar | A single crystal with the form of the inside of a jar whose clay broke off it; plain words say what it is, and it is where a player sees that crystal is lees (6.11). |
 | Raw Fish | `raw_fish` | Glimmerfin | raw fish | The fish as food is plain fish; the creature has its own name, and food takes the plain word (6.9). |
 | Raw Meat | `raw_meat` | unchanged | raw meat | Meat of the ordinary animals (6.9). The present name is already right and stays. |
 | Long Glove | `reach_gauntlet` | Longarm Gauntlet | a long glove | The long glove that adds reach (6.7); Longarm is two words glued. |
@@ -2195,11 +2205,8 @@ Proposed in the materials chapter. None has a key in the game yet.
 
 | Name | Key | Old name | Meaning | Why |
 | --- | --- | --- | --- | --- |
-| Steel Saw | `find:cutter_saw` | a cutter's saw | a saw of steel | A two-handled saw of steel from another world, made by cutters for broken root-wood; steel is a metal nobody makes on this ground, and plain words say what a crew sees (6.11). |
 | Wire Net | `find:flier_net` | a net for fliers | a net of wire | A throwing net of island wire with weighted rim, from a store on the islands, for which the born have no word at all (6.11, 3.6). |
 | Sealed Jar | `find:great_lees_jar` | a sealed jar of great lees | a sealed jar | A first comers' clay jar of salted great lees; to the householders it is lees in a jar, the plain thing every hearth wants, and nobody living has seen one opened (6.11, 1.6 Coin). |
-| Ward Core | `find:hearth_core` | a core under a hearth | the core of a ward | A core cut on another world, set under an old hearthstone by first comers who built house wards the way they are built elsewhere; core is the fixed plain word (6.11, 1.2 Wards). |
 | Heavy Harness | `find:hunter_harness` | a harness made for a born hunter | a heavy harness | Gem scale over cinder plate, heavier than anything an arrival wears; householders deny that the born ever hunted, so nobody on the ground calls it a hunter's, and a crew calls it by what it is (6.11, 1.5, 2.4). |
-| Crystal Jar | `find:pot_crystal` | a crystal in the shape of a pot | crystal in the shape of a jar | A single crystal with the form of the inside of a jar whose clay broke off it; plain words say what it is, and it is where a player sees that crystal is lees (6.11). |
 | Sealed Bench | `find:remains_bench` | a bench with stronger remains in it | a bench found sealed | A bench built round the remains of the hollow's strongest, sealed in a room of a dungeon; the tinker has never seen one, and a crew names it for how it is found (6.11, 6.12, 5.5 tinker). |
 | Stone Staff | `find:stone_staff` | a staff of stone | a staff of dressed stone | A first comers' rod of dressed stone with cut lines and a gem seat, from before anyone here cut lines in wood; it lies in a vault in the hollow, where no born person goes, so it has only the crew's plain name (6.11, 3.6). |
