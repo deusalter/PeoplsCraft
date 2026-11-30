@@ -240,11 +240,17 @@ export const STRUCTS: StructType[] = [
       if (gen >= 2) ringOf(8, 12, (dx, dz, i) => { if (i % 2) w.set(x + dx - Math.round(dx / 12), y, z + dz - Math.round(dz / 12), B.crystal_cyan); });
       dais(w, x, y, z, B.wardstone, B.altar3);
     } },
-  { key: 'arena5', dim: 0, cell: 24, chance: 1, radius: 17, salt: 109, y: 'surface',
+  { key: 'arena5', dim: 0, cell: 24, chance: 1, radius: 17, salt: 109, y: 'surface', sight: { dist: 16, since: 2, point: stoneOn(2) },
     fits: floorFits,
-    build(w, x, y, z, r) {
+    build(w, x, y, z, r, _cl, _seed, gen) {
       pad(w, x, y, z, 14, B.stone_bricks, B.storm_block, r, 0.12, B.stone, 30);
-      ringOf(6, 12, (dx, dz, i) => pillar(w, x + dx, y, z + dz, 8 + (i % 3) * 3, B.storm_block));
+      ringOf(6, 12, (dx, dz, i) => {
+        const h = 8 + (i % 3) * 3;
+        if (gen < 2) { pillar(w, x + dx, y, z + dz, h, B.storm_block); return; }
+        // from step 4 on a mast is brick at its foot and glassed by height: one cell in three of its lowest third, two
+        // in three of the middle, all of the top
+        for (let k = 1; k <= h; k++) w.set(x + dx, y + k, z + dz, mastGlassed(k, h) ? B.storm_block : B.stone_bricks);
+      });
       dais(w, x, y, z, B.stone_bricks, B.altar5);
     } },
   { key: 'arena7', dim: 0, cell: 26, chance: 1, radius: 17, salt: 113, y: 'surface', sight: { dist: 16, point: (o) => [o[0], o[1] + 2, o[2]] },
@@ -351,6 +357,8 @@ const domeOf = (dx: number, dz: number): number => (Math.abs(dx) > 20 || Math.ab
 const domeAir = (dx: number, k: number, dz: number): boolean => k >= 1 && k <= domeOf(dx, dz);
 const STEPS = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0], [0, 1, 0]];
 const domeFace = (dx: number, k: number, dz: number): boolean => k >= 1 && !domeAir(dx, k, dz) && STEPS.some(([a, b, c]) => domeAir(dx + a, k + b, dz + c));
+/** Whether cell `k` (1 at the foot) of a mast of `h` of `arena5` is glassed stone. */
+export const mastGlassed = (k: number, h: number): boolean => { const third = Math.floor((3 * (k - 1)) / h); return third === 2 || (third === 1 ? k % 3 !== 0 : k % 3 === 0); };
 /** From step 4 on a killing floor gives way to every floor of a lower number in its realm that lies within the two radii
  *  plus 2, so that no floor is stamped over another. */
 function floorFits(this: StructType, x: number, z: number, cl: Climate | null, seed: number, gen: number): boolean {
