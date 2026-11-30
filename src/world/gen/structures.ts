@@ -67,8 +67,10 @@ function dais(w: ChunkWriter, x: number, y: number, z: number, block: number, al
   w.set(x, y + 2, z, altar);
 }
 
-/** `burned`: the floor round the hearthstone's cell is burned black (plan A.3 `burned_hearths`). */
-function house(w: ChunkWriter, x: number, y: number, z: number, hw: number, hd: number, face: number, bed: boolean, wall: number, post: number, roof: number, loot: string, burned = false): void {
+/** `hearth`: a hearthstone in the floor opposite the door, a `ward_core` under it where `core`, and the bedroll or
+ *  workbench moved off the line from the door to it (plan A.5). `burned`: the floor round the hearthstone's cell is
+ *  burned black (plan A.3 `burned_hearths`). */
+export function house(w: ChunkWriter, x: number, y: number, z: number, hw: number, hd: number, face: number, bed: boolean, wall: number, post: number, roof: number, loot: string, burned = false, hearth = false, core = false): void {
   // foundation + floor
   for (let dz = -hd; dz <= hd; dz++) for (let dx = -hw; dx <= hw; dx++) {
     for (let k = 1; k <= 5; k++) w.set(x + dx, y - k, z + dz, B.cobble);
@@ -92,9 +94,13 @@ function house(w: ChunkWriter, x: number, y: number, z: number, hw: number, hd: 
   const cx = x - sx * (hw - 1) - (sx === 0 ? hw - 1 : 0), cz = z - sz * (hd - 1) - (sz === 0 ? hd - 1 : 0);
   w.set(cx, y + 1, cz, B.crate); w.ent(cx, y + 1, cz, 'crate', loot);
   w.set(x + (sx === 0 ? hw - 1 : -sx * (hw - 1)), y + 1, z + (sz === 0 ? 0 : -sz * (hd - 1)) + (sx === 0 ? 0 : hd - 1), B.lantern);
-  w.set(x - sx, y + 1, z - sz, bed ? B.bedroll : B.workbench);
-  if (!burned) return;
   const hx = x - sx * (hw - 1), hz = z - sz * (hd - 1);
+  if (hearth) {
+    w.set(face < 2 ? x : x + 1, y + 1, face < 2 ? z + 1 : z, bed ? B.bedroll : B.workbench);
+    w.set(hx, y, hz, B.wardstone);
+    if (core) w.set(hx, y - 1, hz, B.ward_core);
+  } else w.set(x - sx, y + 1, z - sz, bed ? B.bedroll : B.workbench);
+  if (!burned) return;
   for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if ((dx || dz) && w.get(hx + dx, y, hz + dz) === B.oak_planks) w.set(hx + dx, y, hz + dz, B.charred_planks);
 }
 
@@ -122,7 +128,7 @@ export const STRUCTS: StructType[] = [
       const v = housesOf(x, y, z, r, seed, cl!);
       for (const h of v.houses) {
         const { a, R, hx, hz, hw } = h;
-        house(w, hx, h.hy, hz, hw, h.hd, h.face, h.bed, wall, post, roof, 'village', gen >= 2 && v.burned);
+        house(w, hx, h.hy, hz, hw, h.hd, h.face, h.bed, wall, post, roof, 'village', gen >= 2 && v.burned, gen >= 2, h.core);
         // path back to the well, laid on the natural surface
         const steps = Math.ceil(R);
         for (let s = 3; s < steps - hw; s++) {

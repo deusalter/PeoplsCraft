@@ -206,7 +206,7 @@ const INIT: BlockInit[] = [
   { key: 'great_fire', name: 'Fire', tex: 'great_fire', mat: 'cutout', solid: false, opaque: false, atten: 1, light: [15, 11, 5], emissive: 255, hard: 1, sound: 'wood', damage: 2, drops: [['coal', 1, 1, 2]], desc: 'A sand-country place has one fire, on its glassed floor. It burns day and night and harms a body standing in it.' },
   wood('charred_planks', 'Charred Planks', 'charred_planks', { desc: 'A hearth floor burned black. Householders say a march did it. The Deserter says the household did it on leaving.' }),
   rock('rough_block', 'Half-dressed Stone', 3, 2, { tex: ['wardstone', 'stone', 'stone'], desc: 'It was cut free in a quarry and dressed on its top face only.' }),
-  { key: 'ward_core', name: 'Ward Core', tex: 'bedrock', hard: 3, sound: 'stone' },
+  { key: 'ward_core', name: 'Ward Core', tex: 'bedrock', hard: 3, sound: 'stone', desc: 'A ward core like those cut at home: black, cold, heavier than stone many times its size. No tool marks it.' },
   rock('cairn_base', 'Dressed Stone', 6, 2, { tex: 'wardstone' }),
 ];
 

@@ -28,12 +28,17 @@ test('burned hearths: what its lines name stands in every house of a burned vill
         const [hx, hy, hz] = h.hearth;
         for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (dx || dz) round.add(`${hx + dx},${hy},${hz + dz}`);
         if (v.burned) houses++;
-        // the house against the same house built before step 4: only the burned floor differs
+        // the house against the same house built before step 4: only the burned floor, the hearthstone with the cell
+        // under it, and the furnishing moved off the line from the door to the stone differ (plan A.5)
+        const fx = h.face < 2 ? h.hx : h.hx + 1, fz = h.face < 2 ? h.hz + 1 : h.hz;
+        const ox = h.hx - (h.face === 0 ? 1 : h.face === 1 ? -1 : 0), oz = h.hz - (h.face === 2 ? 1 : h.face === 3 ? -1 : 0);
+        const hearthDiff = (cx: number, y: number, cz: number): boolean =>
+          (cx === hx && cz === hz && (y === hy || y === hy - 1)) || (y === hy + 1 && ((cx === fx && cz === fz) || (cx === ox && cz === oz)));
         for (let dz = -h.hd - 1; dz <= h.hd + 1; dz++) for (let dx = -h.hw - 1; dx <= h.hw + 1; dx++) for (let y = h.hy - 5; y <= h.hy + 6; y++) {
           const cx = h.hx + dx, cz = h.hz + dz, now = g.get(cx, y, cz), was = old.get(cx, y, cz);
           const inRound = v.burned && y === hy && Math.abs(cx - hx) <= 1 && Math.abs(cz - hz) <= 1 && (cx !== hx || cz !== hz);
           if (inRound) ok(now === B.charred_planks && was === B.oak_planks, `the floor round the hearth at ${cx - hx},${cz - hz} is burned black`);
-          else if (now !== was) ok(false, `the house at ${h.hx},${h.hz} is as an unburned one at ${dx},${y - h.hy},${dz}: ${g.key(cx, y, cz)} for ${old.key(cx, y, cz)}`);
+          else if (now !== was && !hearthDiff(cx, y, cz)) ok(false, `the house at ${h.hx},${h.hz} is as an unburned one at ${dx},${y - h.hy},${dz}: ${g.key(cx, y, cz)} for ${old.key(cx, y, cz)}`);
         }
         const sx = h.face === 0 ? 1 : h.face === 1 ? -1 : 0, sz = h.face === 2 ? 1 : h.face === 3 ? -1 : 0;
         const cx = h.hx - sx * (h.hw - 1) - (sx === 0 ? h.hw - 1 : 0), cz = h.hz - sz * (h.hd - 1) - (sz === 0 ? h.hd - 1 : 0), e = g.ent(cx, h.hy + 1, cz);

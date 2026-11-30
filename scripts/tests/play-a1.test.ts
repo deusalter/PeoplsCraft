@@ -103,10 +103,10 @@ test('villageHouses and dungeonRooms give what the builds set', () => {
     for (let rz = -2; rz <= 1; rz++) for (let rx = -2; rx <= 1; rx++) {
       const v = villageHouses(rx, rz, seed, cl, GEN);
       if (v) for (const h of v.houses) {
-        const sx = h.face === 0 ? 1 : h.face === 1 ? -1 : 0, sz = h.face === 2 ? 1 : h.face === 3 ? -1 : 0, fx = h.hx - sx, fz = h.hz - sz;
+        const fx = h.face < 2 ? h.hx : h.hx + 1, fz = h.face < 2 ? h.hz + 1 : h.hz;
         const g = genChunk(seed, 0, fx >> 4, fz >> 4, GEN), gh = genChunk(seed, 0, h.hearth[0] >> 4, h.hearth[2] >> 4, GEN);
         assert.equal(cell(g, fx, h.hy + 1, fz), h.bed ? B.bedroll : B.workbench, `seed ${seed} house at ${h.hx},${h.hz}`);
-        assert.equal(cell(gh, h.hearth[0], h.hearth[1], h.hearth[2]), B.oak_planks, 'the hearth cell is the floor today');
+        assert.equal(cell(gh, h.hearth[0], h.hearth[1], h.hearth[2]), B.wardstone, 'the hearthstone');
         assert.equal(h.core, hash01(h.hx, 239, h.hz, seed) < 0.125);
         houses++;
       }
