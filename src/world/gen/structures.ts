@@ -7,6 +7,7 @@ import { B } from '../../data/blocks';
 import { BIOME } from '../../data/biomes';
 import type { Climate } from './climate';
 import { COLUMN, CROSSING, FIRE_RING, FOLD, LAMP_ROW, LONE_TREE, PAN, PRINTS, QUARRY, SHAFT, STUMP, TREE_FLOOR } from './traces';
+import { stampTree } from './overworld';
 import { skyOf } from './sky';
 import type { ChunkWriter } from './types';
 
@@ -63,6 +64,8 @@ function pillar(w: ChunkWriter, x: number, y: number, z: number, h: number, id: 
 function ringOf(n: number, R: number, fn: (dx: number, dz: number, i: number) => void, phase = 0): void {
   for (let i = 0; i < n; i++) { const a = phase + (i / n) * Math.PI * 2; fn(Math.round(Math.cos(a) * R), Math.round(Math.sin(a) * R), i); }
 }
+/** The sight point of a killing floor: its stone, `dy` over the origin. */
+const stoneOn = (dy: number) => (o: Vec3): Vec3 => [o[0], o[1] + dy, o[2]];
 function dais(w: ChunkWriter, x: number, y: number, z: number, block: number, altar: number): void {
   for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) w.set(x + dx, y + 1, z + dz, block);
   w.set(x, y + 2, z, altar);
@@ -194,14 +197,25 @@ export const STRUCTS: StructType[] = [
         if (r() < 0.5) { w.set(p[0] - 3, y, p[1] + 2, B.crate); w.ent(p[0] - 3, y, p[1] + 2, 'crate', 'crate'); }
       });
     } },
-  { key: 'arena1', dim: 0, cell: 14, chance: 1, radius: 16, salt: 101, y: 'surface',
-    build(w, x, y, z, r) {
+  { key: 'arena1', dim: 0, cell: 14, chance: 1, radius: 16, salt: 101, y: 'surface', sight: { dist: 16, since: 2, point: stoneOn(2) },
+    // from step 4 on no other floor of the row lies as near the spawn as the first
+    fits(x, z, cl, seed, gen) {
+      if (gen < 2 || !cl) return true;
+      const t = BY_KEY.get('arena1')!, size = t.cell * 16, p = firstStone(cl, seed), sp = cl.spawn, rx = Math.floor(p[0] / size), rz = Math.floor(p[1] / size);
+      if (Math.floor(x / size) === rx && Math.floor(z / size) === rz) return true;
+      const o = place(t, rx, rz, seed, cl, gen)!;
+      return Math.hypot(x - sp[0], z - sp[1]) > Math.hypot(o[0] - sp[0], o[2] - sp[1]);
+    },
+    build(w, x, y, z, r, _cl, seed, gen) {
       pad(w, x, y, z, 13, B.moss_stone, B.grass, r, 0.35, B.dirt);
-      ringOf(6, 11, (dx, dz) => { pillar(w, x + dx, y, z + dz, 5, B.oak_log, B.oak_leaves); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) w.set(x + dx + a, y + 5, z + dz + b, B.oak_leaves); });
+      // from step 4 on the six posts are whole oaks, the trunk standing where the pole stood
+      if (gen >= 2) ringOf(6, 11, (dx, dz) => stampTree(w, 0, x + dx, y - 1, z + dz, seed, 6));
+      else ringOf(6, 11, (dx, dz) => { pillar(w, x + dx, y, z + dz, 5, B.oak_log, B.oak_leaves); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) w.set(x + dx + a, y + 5, z + dz + b, B.oak_leaves); });
       ringOf(6, 8, (dx, dz) => w.set(x + dx, y + 1, z + dz, B.glowshroom), 0.5);
       dais(w, x, y, z, B.mossy_bricks, B.altar1);
     } },
   { key: 'arena2', dim: 0, cell: 18, chance: 1, radius: 18, salt: 103, y: 'surface',
+    fits: floorFits,
     build(w, x, y, z, r) {
       pad(w, x, y - 3, z, 14, B.sandstone, B.sand, r, 0.4, B.sandstone, 19);
       for (let dz = -16; dz <= 16; dz++) for (let dx = -16; dx <= 16; dx++) { const d = Math.sqrt(dx * dx + dz * dz); if (d > 14.4 && d < 16.4) { for (let k = -2; k <= 0; k++) w.set(x + dx, y + k, z + dz, B.gilded_bricks); for (let k = 1; k <= 8; k++) w.set(x + dx, y + k, z + dz, 0); } }
@@ -209,24 +223,28 @@ export const STRUCTS: StructType[] = [
       dais(w, x, y - 3, z, B.gilded_bricks, B.altar2);
     } },
   { key: 'arena3', dim: 0, cell: 22, chance: 1, radius: 17, salt: 107, y: 'surface',
+    fits: floorFits,
     build(w, x, y, z, r) {
       pad(w, x, y, z, 14, B.wardstone, B.stone_bricks, r, 0.3);
       ringOf(8, 12, (dx, dz, i) => pillar(w, x + dx, y, z + dz, 4 + (i % 2) * 2, B.bone_block, B.crystal_cyan));
       dais(w, x, y, z, B.wardstone, B.altar3);
     } },
   { key: 'arena5', dim: 0, cell: 24, chance: 1, radius: 17, salt: 109, y: 'surface',
+    fits: floorFits,
     build(w, x, y, z, r) {
       pad(w, x, y, z, 14, B.stone_bricks, B.storm_block, r, 0.12, B.stone, 30);
       ringOf(6, 12, (dx, dz, i) => pillar(w, x + dx, y, z + dz, 8 + (i % 3) * 3, B.storm_block));
       dais(w, x, y, z, B.stone_bricks, B.altar5);
     } },
   { key: 'arena7', dim: 0, cell: 26, chance: 1, radius: 17, salt: 113, y: 'surface', sight: { dist: 16, point: (o) => [o[0], o[1] + 2, o[2]] },
+    fits: floorFits,
     build(w, x, y, z, r) {
       pad(w, x, y, z, 14, B.nightglass, B.deepstone, r, 0.5, B.deepstone);
       ringOf(10, 12, (dx, dz, i) => pillar(w, x + dx, y, z + dz, 2 + (i % 2) * 3, B.nightglass, B.crystal_violet));
       dais(w, x, y, z, B.nightglass, B.altar7);
     } },
   { key: 'arena8', dim: 0, cell: 30, chance: 1, radius: 20, salt: 127, y: 'surface',
+    fits: floorFits,
     build(w, x, y, z, r) {
       pad(w, x, y, z, 17, B.stone_bricks, B.cobble, r, 0.4);
       ringOf(8, 14, (dx, dz) => { for (let k = 0; k < 4; k++) disc(w, x + dx, y + 1 + k, z + dz, Math.max(0, 2 - k), B.cobble); w.set(x + dx, y + 5, z + dz, B.lantern); });
@@ -297,6 +315,14 @@ function vaultFits(x: number, z: number, _cl: Climate | null, seed: number, gen:
   const a4 = BY_KEY.get('arena4')!;
   return !regionsNear(a4, x, z, 25, (rx, rz) => near(structAt(a4, rx, rz, seed, null, gen), x, z, 26));
 }
+/** From step 4 on a killing floor gives way to every floor of a lower number in its realm that lies within the two radii
+ *  plus 2, so that no floor is stamped over another. */
+function floorFits(this: StructType, x: number, z: number, cl: Climate | null, seed: number, gen: number): boolean {
+  if (gen < 2) return true;
+  const n = Number(this.key.slice(5));
+  return !STRUCTS.some((u) => u.dim === this.dim && u.key.startsWith('arena') && Number(u.key.slice(5)) < n &&
+    regionsNear(u, x, z, this.radius + u.radius + 2, (rx, rz) => near(structAt(u, rx, rz, seed, cl, gen), x, z, this.radius + u.radius + 2)));
+}
 /** The rows a site keeps 40 strides from, in its own realm. */
 const OLD_NEAR = (k: string): boolean => k === 'village' || k === 'ruin' || k.startsWith('arena');
 const SPAWN_CLEAR = 48, OLD_CLEAR = 40;
@@ -319,11 +345,11 @@ const near = (o: Vec3 | null, x: number, z: number, d: number): boolean => !!o &
 
 /** The origin a row draws for a region with every part of its test; `apart` false leaves out the rule of sites apart. */
 function draw(t: StructType, rx: number, rz: number, seed: number, cl: Climate | null, gen: number, apart: boolean, base = false): Vec3 | null {
-  if (!t.site && !t.fits) return place(t, rx, rz, seed, cl);
+  if (!t.site && !t.fits) return place(t, rx, rz, seed, cl, gen);
   const k = `${t.key},${rx},${rz},${seed},${gen},${cl ? 1 : 0},${apart ? 1 : 0},${base ? 1 : 0}`;
   const hit = memo.get(k);
   if (hit !== undefined) return hit;
-  let o = place(t, rx, rz, seed, cl);
+  let o = place(t, rx, rz, seed, cl, gen);
   if (o && t.site && t.dim === 0 && cl) { const sp = cl.spawn; if (near(o, sp[0], sp[1], SPAWN_CLEAR)) o = null; }
   if (o && t.fits && !t.fits(o[0], o[2], cl, seed, gen, base)) o = null;
   if (o && t.site) {
@@ -347,13 +373,19 @@ function draw(t: StructType, rx: number, rz: number, seed: number, cl: Climate |
   return o;
 }
 /** The placement fields alone: chance, the drawn x and z, the dry and biome tests, and the height. */
-function place(t: StructType, rx: number, rz: number, seed: number, cl: Climate | null): Vec3 | null {
+function place(t: StructType, rx: number, rz: number, seed: number, cl: Climate | null, gen: number): Vec3 | null {
   if (hash01(rx, t.salt, rz, seed) >= t.chance) return null;
   const size = t.cell * 16, margin = t.radius + 2;
   let x = rx * size + margin + Math.floor(hash01(rx, t.salt + 1, rz, seed) * (size - margin * 2));
   let z = rz * size + margin + Math.floor(hash01(rx, t.salt + 2, rz, seed) * (size - margin * 2));
-  // the very first arena sits near the world origin so the opening hours are not a trek
-  if (t.key === 'arena1' && rx === 0 && rz === 0) { x = 70 + Math.floor(hash01(1, 2, 3, seed) * 50); z = 60 + Math.floor(hash01(3, 2, 1, seed) * 50); }
+  if (t.key === 'arena1' && gen >= 2) {
+    // from step 4 on the first stone is taken from the spawn, and the region that holds it is moved to it
+    const p = cl && firstStone(cl, seed);
+    if (p && Math.floor(p[0] / size) === rx && Math.floor(p[1] / size) === rz) {
+      x = Math.max(rx * size + margin, Math.min(rx * size + size - margin - 1, p[0]));
+      z = Math.max(rz * size + margin, Math.min(rz * size + size - margin - 1, p[1]));
+    }
+  } else if (t.key === 'arena1' && rx === 0 && rz === 0) { x = 70 + Math.floor(hash01(1, 2, 3, seed) * 50); z = 60 + Math.floor(hash01(3, 2, 1, seed) * 50); }
   let y: number;
   if (t.y === 'surface') {
     const h = cl ? cl.heightAt(x, z) : 100;
@@ -364,6 +396,14 @@ function place(t: StructType, rx: number, rz: number, seed: number, cl: Climate 
   } else if (t.y === 'under') y = t.dim === 0 ? 26 + Math.floor(hash01(rx, t.salt + 3, rz, seed) * 22) : 40 + Math.floor(hash01(rx, t.salt + 3, rz, seed) * 80);
   else y = t.y;
   return [x, y, z];
+}
+
+/** Where the first `arena1` of a world stands, from the spawn: a hashed 120 to 260 strides off, south-east (between +x
+ *  and +z) for three seeds in four and in a hashed direction for the fourth. */
+export function firstStone(cl: Climate, seed: number): [number, number] {
+  const sp = cl.spawn, d = 120 + Math.floor(hash01(7, 101, 5, seed) * 141);
+  const a = hash01(5, 101, 9, seed) < 0.75 ? hash01(9, 101, 5, seed) * Math.PI / 2 : hash01(9, 102, 5, seed) * Math.PI * 2;
+  return [Math.round(sp[0] + Math.cos(a) * d), Math.round(sp[1] + Math.sin(a) * d)];
 }
 
 /** The origin as `structAt` draws it, but with the row's test in its `base` form. */

@@ -66,3 +66,8 @@ export class Faults {
   }
   report(): string { return `${this.list.length} fault(s)\n` + this.list.slice(0, 30).join('\n'); }
 }
+
+/** The places `ringOf` of src/world/gen/structures.ts gives: `n` round a circle of `R`, from `phase`. */
+export function ring(n: number, R: number, phase = 0): [number, number, number][] {
+  return Array.from({ length: n }, (_, i) => { const a = phase + (i / n) * Math.PI * 2; return [Math.round(Math.cos(a) * R), Math.round(Math.sin(a) * R), i]; });
+}

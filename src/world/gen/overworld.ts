@@ -65,20 +65,21 @@ function disk(w: ChunkWriter, cx: number, y: number, cz: number, r: number, id: 
   }
 }
 
-/** Stamp a tree. kinds: 0 oak, 1 pine, 2 palebark, 3 kapok, 4 flat-top kapok, 5 rosewood, 6 swamp oak */
-export function stampTree(w: ChunkWriter, kind: number, x: number, y: number, z: number, seed: number): void {
-  const rnd = mulberry32(hashInt(x, y, z, seed));
+/** Stamp a tree. kinds: 0 oak, 1 pine, 2 palebark, 3 kapok, 4 flat-top kapok, 5 rosewood, 6 swamp oak. `trunk`: the
+ *  trunk's height in place of the drawn one, which is still drawn, so that every draw after it is as without. */
+export function stampTree(w: ChunkWriter, kind: number, x: number, y: number, z: number, seed: number, trunk?: number): void {
+  const rnd = mulberry32(hashInt(x, y, z, seed)), T = (drawn: number): number => trunk ?? drawn;
   let log: number, leaves: number, th: number;
   switch (kind) {
     case 1: {
-      log = B.pine_log; leaves = B.pine_leaves; th = 6 + ((rnd() * 4) | 0);
+      log = B.pine_log; leaves = B.pine_leaves; th = T(6 + ((rnd() * 4) | 0));
       w.soft(x, y + th + 1, z, leaves);
       for (let k = 0, yy = y + th; yy >= y + 3; yy--, k++) disk(w, x, yy, z, Math.min(3, 1 + (k % 2) + ((k / 4) | 0)), leaves, rnd);
       break;
     }
-    case 2: log = B.pale_log; leaves = B.pale_leaves; th = 5 + ((rnd() * 3) | 0); blob(w, x, y + th, z, 2.1, 2.5, leaves, rnd); break;
+    case 2: log = B.pale_log; leaves = B.pale_leaves; th = T(5 + ((rnd() * 3) | 0)); blob(w, x, y + th, z, 2.1, 2.5, leaves, rnd); break;
     case 3: {
-      log = B.kapok_log; leaves = B.kapok_leaves; th = 9 + ((rnd() * 7) | 0);
+      log = B.kapok_log; leaves = B.kapok_leaves; th = T(9 + ((rnd() * 7) | 0));
       blob(w, x, y + th, z, 3.7, 2.3, leaves, rnd);
       const n = 1 + ((rnd() * 2) | 0);
       for (let i = 0; i < n; i++) {
@@ -87,10 +88,10 @@ export function stampTree(w: ChunkWriter, kind: number, x: number, y: number, z:
       }
       break;
     }
-    case 4: log = B.kapok_log; leaves = B.kapok_leaves; th = 4 + ((rnd() * 3) | 0); disk(w, x, y + th, z, 3, leaves, rnd); disk(w, x, y + th + 1, z, 2, leaves, rnd); break;
-    case 5: log = B.rose_log; leaves = B.rose_leaves; th = 4 + ((rnd() * 3) | 0); blob(w, x, y + th + 1, z, 3.3, 2.3, leaves, rnd); break;
-    case 6: log = B.oak_log; leaves = B.oak_leaves; th = 4 + ((rnd() * 3) | 0); blob(w, x, y + th, z, 3.4, 1.9, leaves, rnd); break;
-    default: log = B.oak_log; leaves = B.oak_leaves; th = 4 + ((rnd() * 3) | 0); blob(w, x, y + th + 1, z, 2.7, 2.2, leaves, rnd);
+    case 4: log = B.kapok_log; leaves = B.kapok_leaves; th = T(4 + ((rnd() * 3) | 0)); disk(w, x, y + th, z, 3, leaves, rnd); disk(w, x, y + th + 1, z, 2, leaves, rnd); break;
+    case 5: log = B.rose_log; leaves = B.rose_leaves; th = T(4 + ((rnd() * 3) | 0)); blob(w, x, y + th + 1, z, 3.3, 2.3, leaves, rnd); break;
+    case 6: log = B.oak_log; leaves = B.oak_leaves; th = T(4 + ((rnd() * 3) | 0)); blob(w, x, y + th, z, 3.4, 1.9, leaves, rnd); break;
+    default: log = B.oak_log; leaves = B.oak_leaves; th = T(4 + ((rnd() * 3) | 0)); blob(w, x, y + th + 1, z, 2.7, 2.2, leaves, rnd);
   }
   for (let i = 1; i <= th; i++) w.set(x, y + i, z, log);
   if (w.get(x, y, z) === B.grass || w.get(x, y, z) === B.snowy_grass) w.set(x, y, z, B.dirt);

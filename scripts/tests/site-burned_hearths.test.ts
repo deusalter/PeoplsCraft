@@ -5,7 +5,7 @@ import test from 'node:test';
 import { GEN } from '../../src/core/constants';
 import { B } from '../../src/data/blocks';
 import { BIOME } from '../../src/data/biomes';
-import { villageHouses } from '../../src/world/gen/structures';
+import { STRUCTS, regionsNear, structAt, villageHouses } from '../../src/world/gen/structures';
 import { Faults, Ground, SEEDS } from './sitelib';
 
 test('burned hearths: what its lines name stands in every house of a burned village', () => {
@@ -19,6 +19,9 @@ test('burned hearths: what its lines name stands in every house of a burned vill
       if (Math.max(Math.abs(rx), Math.abs(rz)) !== ring) continue;
       const v = villageHouses(rx, rz, seed, g.cl, GEN);
       if (!v) continue;
+      // before step 4 killing floors were stamped over one another and over villages; where a floor of then stands
+      // over this village, the old build is no measure of it (plan B keeps the floors apart from step 4 on)
+      if (STRUCTS.some((u) => u.key.startsWith('arena') && u.dim === 0 && regionsNear(u, v.x, v.z, 32 + u.radius, (ux, uz) => { const a = structAt(u, ux, uz, seed, g.cl, 1); return !!a && Math.hypot(a[0] - v.x, a[2] - v.z) < 32 + u.radius + 1; }))) continue;
       const q = { seed, rx, rz, o: [v.x, v.y, v.z] as [number, number, number], g }, ok = f.at(q);
       if (v.burned) { burned++; seeds.add(seed); ok(g.cl.biomeAt(v.x, v.z) === BIOME.savanna, 'a burned village stands in savanna'); }
       else if (whole > 40) continue;
