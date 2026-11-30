@@ -26,7 +26,7 @@ import { Env, Gfx } from './render/gfx';
 import { Icons } from './render/icons';
 import { ItemModels } from './render/itemModel';
 import type { MobView } from './render/mobView';
-import { STEP, isNight } from './sim/clock';
+import { STEP, isNight, moonPhase } from './sim/clock';
 import { BURST } from './sim/fx';
 import type { Inventory } from './sim/inventory';
 import { rayHitMobs } from './sim/mobhit';
@@ -606,7 +606,7 @@ export class Game {
     const caveT = DIMS[this.dim].hasSky && sky < 5 && y < w.topY(x, z) - 4 ? 1 : 0;
     e.cave += (caveT - e.cave) * Math.min(1, dt * 1.2);
     e.underwater = p.headInWater; e.time = this.clock % 1; e.dim = this.dim;
-    e.moonPhase = (Math.floor(this.clock) % 8) / 4 - 1; e.moonTint = moonTint(this.event);
+    e.moonPhase = moonPhase(this.clock); e.moonTint = moonTint(this.event);
     const boss = this.ents.boss();
     this.audio.setMood(!this.ready ? 'none' : boss ? 'boss' : this.dim === 1 ? 'hollows' : this.dim === 2 ? 'rift' : e.cave > 0.5 ? 'cave' : isNight(this.clock) ? 'night' : 'day');
   }

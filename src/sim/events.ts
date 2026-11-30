@@ -3,6 +3,7 @@
 // (a: which is running, k: kills, g: goal, l: day of the last Ashen Host). More players make a bigger host (7.5).
 import { T_LIQUID, T_SOLID } from '../data/blocks';
 import { dropItem } from './actions';
+import { DARK_MOON_DAY } from './clock';
 import type { Mob } from './mobs';
 import { active, gainXp, type SimPlayer } from './player';
 import type { Sim } from './sim';
@@ -65,7 +66,7 @@ export class EventSim {
         // dusk
         if (ev.a === 'ashen') this.end(false);
         // no raid is rolled on a moon night (the moon itself rises from state, below)
-        if (!(day % 8 === 7 && sim.flags.has('boss:3')) && (sim.flags.has('boss:1') || sim.npcs.count() >= 2) && rnd() < 0.22) this.start('raid');
+        if (!(day % 8 === DARK_MOON_DAY && sim.flags.has('boss:3')) && (sim.flags.has('boss:1') || sim.npcs.count() >= 2) && rnd() < 0.22) this.start('raid');
       } else {
         // dawn
         if (ev.a === 'raid' || ev.a === 'moon') this.end(false);
@@ -75,7 +76,7 @@ export class EventSim {
     this.lastPhase = phase;
     // The moon starts from state, not from the dusk edge: a dusk spent in another dimension or in a boss
     // fight would otherwise skip it for another eight days.
-    if (!ev.a && phase === 1 && day % 8 === 7 && sim.flags.has('boss:3') && !mobs.boss()) this.start('moon');
+    if (!ev.a && phase === 1 && day % 8 === DARK_MOON_DAY && sim.flags.has('boss:3') && !mobs.boss()) this.start('moon');
     if (ev.a !== 'raid' && ev.a !== 'ashen') return;
     this.spawnT -= dt;
     if (this.spawnT > 0 || mobs.count((m) => m.event) >= 8 + sim.difficulty() + 3 * (this.n - 1)) return;
