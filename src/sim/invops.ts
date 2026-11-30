@@ -3,6 +3,7 @@
 // out: the simulation applies it to the state it owns, a client applies it to its own copy to show
 // the result at once. An op never throws on bad input; a refused op changes nothing.
 import { BLOCKS } from '../data/blocks';
+import { tx } from '../core/text';
 import { ITEMS, type Item, item, itemName, itemRarity } from '../data/items';
 import { NPCS } from '../data/npcs';
 import { RECIPES, type Recipe } from '../data/recipes';
@@ -63,7 +64,12 @@ export type InvOp =
   /** Prediction only: `n` of slot `i` used up (a consumable, an arrow). */
   | { o: '_slot'; i: number; n: number };
 
-const FULL = 'No room in your pack', FORGE_KIND: SlotKind[] = ['fin', 'ffuel', 'fout'];
+/** A stack sold at a shop: one is written by its name alone, where the line has its count. */
+const soldLine = (name: string, n: number, coins: number): string => {
+  const line = tx('toast:sold', { coins });
+  return n > 1 ? line.replace('{n}', String(n)).replace('{item}', name) : line.replace('{n} {item}', name);
+};
+const FULL = (): string => tx('toast:no_room'), FORGE_KIND: SlotKind[] = ['fin', 'ffuel', 'fout'];
 const no = (snd?: string, msg?: string): OpResult => ({ ok: false, snd, msg });
 const yes = (snd?: string, msg?: string, n?: number): OpResult => ({ ok: true, snd, msg, n });
 const int = (x: unknown, lo: number, hi: number): x is number => Number.isInteger(x) && (x as number) >= lo && (x as number) <= hi;
@@ -227,7 +233,7 @@ export function applyOp(s: OpState, op: InvOp, ctx: OpCtx): OpResult {
           const val = sellPrice(t.k) * t.n, sold = e.win.sold;
           inv.coins += val; v.arr[v.i] = null;
           sold.push({ id: ctx.seq, it: { ...t }, price: val }); if (sold.length > 8) sold.shift();
-          snd = 'coin'; msg = `Sold ${itemName(t)}${t.n > 1 ? ' x' + t.n : ''} for ${val} coins`;
+          snd = 'coin'; msg = soldLine(itemName(t), t.n, val);
         }
         else if (e.chest) moveInto(v.arr, v.i, e.chest, 0, 27);
         else if (e.forge) {
@@ -236,7 +242,7 @@ export function applyOp(s: OpState, op: InvOp, ctx: OpCtx): OpResult {
           else return no('error', refusal('fin', t));
         }
         else if (d.armor) { const cur = inv.armor[d.armor.slot]; inv.armor[d.armor.slot] = t; v.arr[v.i] = cur; snd = 'dig_cloth'; }
-        else if (d.acc && inv.acc.some((a) => a && a.k === t.k)) return no('error', 'Already wearing one: a second adds nothing');
+        else if (d.acc && inv.acc.some((a) => a && a.k === t.k)) return no('error', tx('toast:worn_twice'));
         else if (d.acc && inv.acc.includes(null)) { inv.acc[inv.acc.indexOf(null)] = t; v.arr[v.i] = null; snd = 'dig_cloth'; }
         else if (v.i < 9) moveInto(v.arr, v.i, inv.slots, 9, 36); else moveInto(v.arr, v.i, inv.slots, 0, 9);
       } else {
@@ -261,7 +267,7 @@ export function applyOp(s: OpState, op: InvOp, ctx: OpCtx): OpResult {
           made += out.n;
           break;
         }
-        if (inv.room(r.out) < r.n) { if (!made) msg = FULL; break; }
+        if (inv.room(r.out) < r.n) { if (!made) msg = FULL(); break; }
         const out = craft(e, r), left = inv.add(out);
         if (left) ctx.drop({ ...out, n: left });
         made += out.n;
@@ -286,8 +292,8 @@ export function applyOp(s: OpState, op: InvOp, ctx: OpCtx): OpResult {
         if (!canAfford(inv, r, inv.craft)) break;
         if (!fillGrid(inv, r, inv.craft, e.gridW)) break;
         // the laid-out grid must spell exactly this recipe (tag overlaps can leave a cell short)
-        if (matchRecipe(grid(e), e.gridW, e.station) !== r) { if (!made) { msg = 'That recipe cannot be laid out here'; returnGrid(e); } break; }
-        if (inv.room(r.out) < r.n) { msg = FULL; returnGrid(e); break; }
+        if (matchRecipe(grid(e), e.gridW, e.station) !== r) { if (!made) { msg = tx('toast:recipe_here'); returnGrid(e); } break; }
+        if (inv.room(r.out) < r.n) { msg = FULL(); returnGrid(e); break; }
         const out = craft(e, r), left = inv.add(out);
         if (left) ctx.drop({ ...out, n: left });
         made += out.n;
@@ -342,7 +348,7 @@ export function applyOp(s: OpState, op: InvOp, ctx: OpCtx): OpResult {
       if (!c) return no();
       let moved = false;
       for (let i = 0; i < c.length; i++) { const t = c[i]; if (!t) continue; const left = inv.add(t); if (left !== t.n) moved = true; if (left) t.n = left; else c[i] = null; }
-      if (!moved) return no(undefined, c.some((t) => t) ? FULL : undefined);
+      if (!moved) return no(undefined, c.some((t) => t) ? FULL() : undefined);
       inv.touch();
       return yes();
     }
@@ -369,7 +375,7 @@ export function applyOp(s: OpState, op: InvOp, ctx: OpCtx): OpResult {
       const [k, price, cur] = g, d = item(k);
       const funds = cur === 'coins' ? inv.coins : inv.count(cur);
       const n = Math.min(op.bulk ? Math.min(10, d.stack) : 1, Math.floor(funds / price), inv.room(k));
-      if (n <= 0) return no('error', funds < price ? 'Not enough ' + (cur === 'coins' ? 'coins' : item(cur).name) : FULL);
+      if (n <= 0) return no('error', funds < price ? (cur === 'coins' ? tx('toast:not_enough_coins') : tx('toast:not_enough', { thing: item(cur).name })) : FULL());
       if (cur === 'coins') inv.coins -= price * n; else if (!inv.remove(cur, price * n)) return no();
       const left = inv.add({ k, n }); if (left) ctx.drop({ k, n: left });
       inv.touch();
@@ -380,7 +386,7 @@ export function applyOp(s: OpState, op: InvOp, ctx: OpCtx): OpResult {
       if (!sold || i < 0) return no('error');
       const x = sold[i];
       if (inv.coins < x.price) return no('error');
-      if (x.it.m ? !inv.slots.includes(null) : inv.room(x.it.k) < x.it.n) return no('error', FULL);
+      if (x.it.m ? !inv.slots.includes(null) : inv.room(x.it.k) < x.it.n) return no('error', FULL());
       inv.coins -= x.price; sold.splice(i, 1);
       const left = inv.add(x.it); if (left) ctx.drop({ ...x.it, n: left });
       inv.touch();

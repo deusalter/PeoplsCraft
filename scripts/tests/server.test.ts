@@ -14,6 +14,7 @@ import { after, before, test } from 'node:test';
 import { type BrowserContext, type Page, chromium } from 'playwright-core';
 import { WebSocket } from 'ws';
 import { Session } from '../../src/client/session';
+import { tx } from '../../src/core/text';
 import { MAX_JSON, PASSWORD_TRIES, PROTO, type S2C, WS_SILENCE, dataHash } from '../../src/net/protocol';
 import { WsTransport, serverUrl } from '../../src/net/ws-client';
 import { stepFaults } from '../../server/main';
@@ -250,7 +251,7 @@ test('a page the server served offers to join it, refuses a wrong password on th
     await page.goto(lan + '/', { waitUntil: 'load' });
     assert.equal(await page.evaluate(() => isSecureContext), false, 'plain http from a LAN host');
     await page.getByRole('button', { name: 'Join Peopls Craft' }).click();
-    await said(page, 'Peopls Craft · 0 of 8 playing');
+    await said(page, tx('menu:join.players', { name: 'Peopls Craft', n: 0, max: 8 }));
     assert.equal(await page.locator('#menu input[placeholder="Address (host:port)"]').count(), 0, 'the address is the page\'s own');
     await page.locator('#menu input[placeholder="Your name"]').fill('Hal');
     await page.locator('#menu input[type=password]').fill('not-it');
@@ -267,9 +268,9 @@ test('a page the server served offers to join it, refuses a wrong password on th
 
     const port = new URL(base).port;
     await halt();
-    await said(page, 'Connection lost. Reconnecting...');
+    await said(page, tx('error:reconnecting'));
     await serve(port);
-    await page.waitForFunction(() => !document.body.innerText.includes('Connection lost.'), null, { timeout: 30000 });
+    await page.waitForFunction((t) => !document.body.innerText.includes(t), tx('error:reconnecting'), { timeout: 30000 });
     assert.match(logs.join(''), /Hal joined/, 'joined the new boot by itself');
     assert.equal(await page.locator('#menu.solid').count(), 0, 'still in play, not sent back to the title');
 
@@ -291,10 +292,10 @@ test('`?server=` opens the join screen with an address field, and `&name=` joins
     await addr.waitFor();
     await page.locator('#menu input[placeholder="Your name"]').fill('Ivy');
     await page.getByRole('button', { name: 'Join', exact: true }).click();
-    await said(page, 'Which server?');
+    await said(page, tx('error:no_address'));
     await addr.fill('ftp://x');
     await page.getByRole('button', { name: 'Join', exact: true }).click();
-    await said(page, 'That is not an address.');
+    await said(page, tx('error:address'));
     // nobody listens there: the screen says it keeps trying, and Cancel gives up
     const shut = createServer();
     await new Promise<void>((ok) => shut.listen(0, '127.0.0.1', ok));
@@ -302,7 +303,7 @@ test('`?server=` opens the join screen with an address field, and `&name=` joins
     await new Promise((ok) => shut.close(ok));
     await addr.fill(nobody);
     await page.getByRole('button', { name: 'Join', exact: true }).click();
-    await said(page, 'Cannot reach the server. Trying again...');
+    await said(page, tx('error:unreachable'));
     await page.getByRole('button', { name: 'Cancel' }).click();
     await addr.waitFor();
     assert.equal(await page.evaluate(() => localStorage.getItem('peopls.server')), nobody);
@@ -323,12 +324,12 @@ test('a game whose reconnect is refused for good takes down the reconnecting ban
     await inPlay(page);
     await page.waitForFunction(() => !document.getElementById('loading'), null, { timeout: 60000 });
     await halt();
-    await said(page, 'Connection lost. Reconnecting...');
+    await said(page, tx('error:reconnecting'));
     // the server comes back asking another password: the retry is answered `password`, which is final
     await serve(port, 'another-one');
     await page.waitForFunction(() => document.querySelector('#loading .msg')?.textContent === 'Wrong password.', null, { timeout: 30000 });
     await page.waitForTimeout(1000);
-    assert.equal(await page.evaluate(() => document.body.innerText.includes('Reconnecting')), false, 'no banner says it is still reconnecting');
+    assert.equal(await page.evaluate((t) => document.body.innerText.includes(t), tx('error:reconnecting')), false, 'no banner says it is still reconnecting');
     await page.getByRole('button', { name: 'Back to the title' }).click();
     await said(page, 'Wrong password.');
     await page.locator('#menu input[placeholder="Your name"]').waitFor({ timeout: 20000 });

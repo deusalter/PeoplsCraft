@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Session } from '../../src/client/session';
 import { CVOL } from '../../src/core/constants';
+import { tx } from '../../src/core/text';
 import { B } from '../../src/data/blocks';
 import { QUESTS } from '../../src/data/quests';
 import { ClientVoxels, VoxChunk } from '../../src/net/clientvoxels';
@@ -297,7 +298,7 @@ test('the night passes only when every active player of the Overworld sleeps; st
   useBed(sim, b.p, ...beds[1]);
   await run(r, 61, all, all);
   assert.ok(sim.isNight(), 'Cyd is awake');
-  assert.ok(a.texts().some((t) => t === 'Ada and Bram are resting (2/3)'), 'the toast names who rests and the count');
+  assert.ok(a.texts().some((t) => t === tx('toast:resting.many', { names: 'Ada', name: 'Bram', n: 2, m: 3 })), 'the toast names who rests and the count');
   // Cyd goes silent: stalled, and the once-a-second check lets the night go
   await until(r, () => !sim.isNight(), 200, all, [a, b, d]);
   assert.ok(c.p.stalled);
@@ -305,7 +306,7 @@ test('the night passes only when every active player of the Overworld sleeps; st
   assert.ok(!a.p.sleeping && !b.p.sleeping);
   assert.ok(a.p.stats.buffs.has('dawn') && b.p.stats.buffs.has('dawn'));
   assert.ok(!c.p.stats.buffs.has('dawn') && !d.p.stats.buffs.has('dawn'), 'dawn is for those who slept');
-  assert.ok(a.texts().includes('Morning') && c.texts().includes('Morning') && !d.texts().includes('Morning'), 'the banner is the Overworld\'s');
+  assert.ok(a.texts().includes(tx('banner:morning')) && c.texts().includes(tx('banner:morning')) && !d.texts().includes(tx('banner:morning')), 'the banner is the Overworld\'s');
   // a lingering player is not needed either; one who is in play and awake holds the night
   await wakeAll(r, all);
   night();
@@ -346,7 +347,7 @@ test('sleep ends when the sleeper moves 0.3 blocks or is hurt; a bed whose block
   b.p.bed = [x, GROUND, z];
   w.setBlock(x, GROUND, z, 0);
   await until(r, () => a.p.bed === null && b.p.bed === null, 70, all);
-  assert.ok(a.texts().includes('Your bedroll is gone.') && b.texts().includes('Your bedroll is gone.'));
+  assert.ok(a.texts().includes(tx('toast:bed_lost')) && b.texts().includes(tx('toast:bed_lost')));
 });
 
 test('journal: flags are shared; craft, have and level steps are met by any one online player, never summed; completion pays every online player', async () => {
@@ -635,7 +636,7 @@ test('a bed at night refuses rest with a hostile within 14 blocks or an event ru
   assert.ok(a.p.sleeping, 'a hostile 15 blocks off');
   w.mobs.remove(m);
   await run(r, 1, all);
-  assert.ok(a.texts().includes('You cannot rest with enemies near.'));
+  assert.ok(a.texts().includes(tx('toast:no_rest')));
   a.p.sleeping = false;
   sim.events.start('moon');
   useBed(sim, a.p, x, GROUND, z);
@@ -728,7 +729,7 @@ test('the way home: a bed in reach, a bed seen from another realm, a bed gone on
   assert.ok(a.p.pendingBed);
   await settle(r, a, all);
   assert.equal(a.p.bed, null);
-  assert.ok(a.texts().includes('Your bedroll is gone. Returned to the world spawn.'));
+  assert.ok(a.texts().includes(tx('toast:bed_gone')));
   assert.ok(Math.abs(a.p.body.x - ws[0]) < 48 && Math.abs(a.p.body.z - ws[1]) < 48, 'at the world spawn');
   assert.ok(active(a.p));
   // the arrival itself looks, before the once-a-second sweep can: the bed's chunk ready, its block gone
@@ -738,7 +739,7 @@ test('the way home: a bed in reach, a bed seen from another realm, a bed gone on
   arrive(sim, a.p);
   assert.equal(a.p.bed, null); assert.equal(a.p.arriving, 0); assert.ok(a.p.loading);
   assert.ok(Math.abs(a.p.body.x - ws[0] - 0.5) < 1 && Math.abs(a.p.body.z - ws[1] - 0.5) < 1, 'sent to the world spawn');
-  assert.equal(a.p.arriveMsg, 'Your bedroll is gone. Returned to the world spawn.');
+  assert.equal(a.p.arriveMsg, tx('toast:bed_gone'));
   await settle(r, a, all);
   assert.ok(active(a.p));
 });

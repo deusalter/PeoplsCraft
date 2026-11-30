@@ -4,6 +4,7 @@
 // refused op is undone, and a container that ends on the host ends on the client.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { tx } from '../../src/core/text';
 import { mulberry32 } from '../../src/core/noise';
 import { B } from '../../src/data/blocks';
 import { ITEMS, type Item, MOD_BY_KEY, item } from '../../src/data/items';
@@ -690,13 +691,13 @@ test('the HUD reads the world event as the wire carries it: the label, the bar a
   r.sim.events.start('raid');
   const g = ev.g;
   assert.ok(g > 0);
-  assert.deepEqual([eventLabel(wire()), eventProgress(wire(), 0.7), moonTint(wire())], [`Night raid  0 / ${g}`, 0, null]);
+  assert.deepEqual([eventLabel(wire()), eventProgress(wire(), 0.7), moonTint(wire())], [tx('hud:event.raid', { k: 0, g }), 0, null]);
   ev.k = 3;
-  assert.deepEqual([eventLabel(wire()), eventProgress(wire(), 0.7)], [`Night raid  3 / ${g}`, 3 / g]);
+  assert.deepEqual([eventLabel(wire()), eventProgress(wire(), 0.7)], [tx('hud:event.raid', { k: 3, g }), 3 / g]);
   r.sim.events.end(false);
   assert.equal(eventLabel(wire()), '');
   r.sim.events.start('ashen');
-  assert.deepEqual([eventLabel(wire()), eventProgress(wire(), 0.3)], [`Sand March  0 / ${ev.g}`, 0]);
+  assert.deepEqual([eventLabel(wire()), eventProgress(wire(), 0.3)], [tx('hud:event.ashen'), 0]);
   r.sim.events.end(false);
   // the moon: its bar is the night that is left, whatever its count says
   r.sim.events.start('moon');

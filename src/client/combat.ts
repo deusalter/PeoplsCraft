@@ -2,6 +2,7 @@
 // kept here and what it changes asked of the host. Each action leaves through session.act, behind
 // the movement message of where it was made; what it uses up is taken off the inventory view at
 // once, under the action's seq, until the host has answered.
+import { tx } from '../core/text';
 import * as THREE from 'three';
 import { BLOCKS } from '../data/blocks';
 import { item } from '../data/items';
@@ -59,8 +60,8 @@ export class Combat implements ActHost {
       if (this.atkCd > 0) return true;
       this.atkCd = 1 / rate;
       const arrow = style === 'ranged' ? inv.findTagged('arrow') : -1;
-      if (style === 'ranged' && arrow < 0) { this.warn('No arrows', '#ff9a8a', 1.5, true); return true; }
-      if (style !== 'ranged' && st.mana < (wpn.mana ?? 0)) { this.warn('Not enough mana', '#9ad0ff', 1.5, true); return true; }
+      if (style === 'ranged' && arrow < 0) { this.warn(tx('toast:no_arrows'), '#ff9a8a', 1.5, true); return true; }
+      if (style !== 'ranged' && st.mana < (wpn.mana ?? 0)) { this.warn(tx('toast:no_arm'), '#9ad0ff', 1.5, true); return true; }
       const seq = c.nextSeq();
       if (arrow >= 0) c.internal(seq, { o: '_slot', i: arrow, n: 1 });
       // shown at once; the snapshot header says what the host made of it
@@ -114,11 +115,11 @@ export class Combat implements ActHost {
         this.session.act({ t: 'item', seq, slot: inv.sel, at: [hit.x + hit.nx, hit.y + hit.ny, hit.z + hit.nz], ax: Math.abs(dir.z) > Math.abs(dir.x) });
         return true;
       }
-      if (d.use.startsWith('summon')) { this.v.toast('Use this at its altar. The guide points the way.', '#ffd9a0'); return true; }
+      if (d.use.startsWith('summon')) { this.v.toast(tx('toast:use_at_altar'), '#ffd9a0'); return true; }
     }
     if (!pressed || this.useCd > 0) return false;
     if (d.use === 'recall') {
-      if (c.recallT > 0 || c.stats.dead) this.v.toast('The stone is still warm.', '#ff9a8a');
+      if (c.recallT > 0 || c.stats.dead) this.v.toast(tx('toast:stone_warm'), '#ff9a8a');
       else { const seq = c.nextSeq(); this.session.act({ t: 'item', seq, slot: inv.sel }); }
       return true;
     }
@@ -142,8 +143,8 @@ export class Combat implements ActHost {
       if (d.heal >= miss && (best < 0 || d.heal < bestHeal)) { best = i; bestHeal = d.heal; }
       if (d.heal > bigHeal) { big = i; bigHeal = d.heal; }
     }
-    if (big < 0) { if (this.warnT <= 0) { this.v.toast('No salves', '#ff9a8a'); this.v.audio.play('error', 0.5); this.warnT = 1.5; } return; }
-    if (miss < 1) { if (this.warnT <= 0) { this.v.toast('Already at full health', '#9aa0b2'); this.warnT = 1.5; } return; }
+    if (big < 0) { if (this.warnT <= 0) { this.v.toast(tx('toast:no_salves'), '#ff9a8a'); this.v.audio.play('error', 0.5); this.warnT = 1.5; } return; }
+    if (miss < 1) { if (this.warnT <= 0) { this.v.toast(tx('toast:full_health'), '#9aa0b2'); this.warnT = 1.5; } return; }
     this.consume(best >= 0 ? best : big);
   }
 
@@ -164,7 +165,7 @@ export class Combat implements ActHost {
   private consume(slot: number): number {
     const c = this.inv, st = c.stats, it = c.inv.slots[slot], d = it ? item(it.k) : null;
     if (!d) return 0;
-    if (d.heal && !d.food && st.salveCd > 0) { this.warn(`Salves need ${Math.ceil(st.salveCd)}s more`, '#ff9a8a', 1, false); return 1; }
+    if (d.heal && !d.food && st.salveCd > 0) { this.warn(tx('toast:salve_wait', { n: Math.ceil(st.salveCd) }), '#ff9a8a', 1, false); return 1; }
     if (d.food && st.hunger >= 20 && !d.heal && !d.restoreMana) return 0;
     const seq = c.nextSeq();
     c.internal(seq, { o: '_slot', i: slot, n: 1 });

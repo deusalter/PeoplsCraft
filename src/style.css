@@ -128,7 +128,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color:
 .wcol { display: flex; flex-direction: column; gap: 8px; }
 .grid { display: grid; gap: 3px; }
 .ttl { font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold); margin-bottom: 2px; }
-.arrow { align-self: center; font-size: 22px; color: var(--dim); padding: 0 4px; }
+.arrow { align-self: center; position: relative; width: 21px; height: 15px; margin: 0 6px; }
+.arrow::before { content: ''; position: absolute; left: -3px; top: -3px; width: 3px; height: 3px; box-shadow: 15px 3px 0 0 var(--dim), 15px 6px 0 0 var(--dim), 18px 6px 0 0 var(--dim), 3px 9px 0 0 var(--dim), 6px 9px 0 0 var(--dim), 9px 9px 0 0 var(--dim), 12px 9px 0 0 var(--dim), 15px 9px 0 0 var(--dim), 18px 9px 0 0 var(--dim), 21px 9px 0 0 var(--dim), 15px 12px 0 0 var(--dim), 18px 12px 0 0 var(--dim), 15px 15px 0 0 var(--dim); }
 #win .slot[data-v]:hover { background: rgba(80, 90, 120, 0.9); }
 #win .slot.ok { box-shadow: inset 0 0 0 2px var(--good), 0 0 8px rgba(127, 214, 107, 0.35); }
 #book { display: grid; grid-template-columns: repeat(7, 38px); gap: 3px; max-height: 208px; overflow-y: auto; padding-right: 4px; align-content: start; }
@@ -156,11 +157,15 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color:
 .prog { position: relative; width: 44px; height: 8px; background: #0c0e13; box-shadow: inset 0 0 0 1px #2c3242; align-self: center; } .prog > i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ember); transition: width 0.25s linear; }
 .cap { font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; color: #6a7088; text-align: center; max-width: 290px; }
 .shoprow { display: flex; align-items: center; gap: 8px; padding: 2px 4px; font-size: 12px; } .shoprow:hover { background: rgba(255, 255, 255, 0.05); }
-.shoprow .nm { flex: 1; } .shoprow .pr { color: var(--gold); width: 54px; text-align: right; }
+.shoprow .nm { flex: 1; } .shoprow .pr { color: var(--gold); min-width: 54px; text-align: right; white-space: nowrap; }
 .shoprow .pr.short { color: var(--bad); } .shophead { font-size: 12px; color: var(--dim); } .shophead b { color: var(--gold); font-weight: 600; }
 .scroll { max-height: 300px; overflow-y: auto; padding-right: 6px; }
-.qrow { font-size: 12px; padding: 3px 0; color: var(--dim); } .qrow.done { color: #6f9a62; } .qrow.cur { color: var(--text); } .qrow.cur b { color: var(--gold); }
-.qrow small { display: block; color: #9aa0b2; font-size: 11px; margin-left: 18px; }
+.qrow { position: relative; font-size: 12px; padding: 3px 0 3px 18px; color: var(--dim); } .qrow.done { color: #6f9a62; } .qrow.cur { color: var(--text); }
+.qrow::before { content: ''; position: absolute; width: 2px; height: 2px; }
+.qrow.done::before { left: -4px; top: 4px; box-shadow: 14px 2px 0 0 #6f9a62, 12px 4px 0 0 #6f9a62, 2px 6px 0 0 #6f9a62, 10px 6px 0 0 #6f9a62, 4px 8px 0 0 #6f9a62, 8px 8px 0 0 #6f9a62, 6px 10px 0 0 #6f9a62; }
+.qrow.cur::before { left: -2px; top: 4px; box-shadow: 2px 2px 0 0 var(--gold), 2px 4px 0 0 var(--gold), 4px 4px 0 0 var(--gold), 2px 6px 0 0 var(--gold), 4px 6px 0 0 var(--gold), 6px 6px 0 0 var(--gold), 2px 8px 0 0 var(--gold), 4px 8px 0 0 var(--gold), 2px 10px 0 0 var(--gold); }
+.qrow.todo::before { left: 0; top: 6px; box-shadow: 2px 2px 0 0 var(--dim), 4px 2px 0 0 var(--dim), 2px 4px 0 0 var(--dim), 4px 4px 0 0 var(--dim); }
+.qrow small { display: block; color: #9aa0b2; font-size: 11px; }
 
 /* ---------- menus ---------- */
 #menu { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 16px; pointer-events: auto; z-index: 40; overflow-y: auto; padding: 16px 0;

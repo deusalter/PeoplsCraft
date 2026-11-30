@@ -1,5 +1,5 @@
 // What the HUD shows of the guide: the current step, its progress, and where it points.
-import { DIM_NAMES } from '../core/constants';
+import { PLACES, tx } from '../core/text';
 import { QUESTS } from '../data/quests';
 import type { Game } from '../game';
 import { locate, structDim } from '../world/gen/structures';
@@ -34,14 +34,14 @@ export class QuestView {
   /** Compass text for quests that point at a structure. */
   private compass(key: string): string {
     const g = this.g, dim = structDim(key);
-    if (dim !== g.dim) { this.target = null; return `In ${DIM_NAMES[dim]}`; }
+    if (dim !== g.dim) { this.target = null; return tx('realm:compass.in', { place: tx(PLACES[dim]) }); }
     const o = locate(key, g.player.x, g.player.z, g.seed, dim === 0 ? g.climate : null, g.gen);
     if (!o) { this.target = null; return ''; }
     if (!this.target || this.target[0] !== o[0] || this.target[1] !== o[2]) this.target = [o[0], o[2]];
     const dx = o[0] - g.player.x, dz = o[2] - g.player.z, d = Math.hypot(dx, dz);
-    if (d < 14) return 'You are here';
-    const dir = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'][((Math.round(Math.atan2(dz, dx) / (Math.PI / 4)) % 8) + 8) % 8];
-    return `Nearest altar: ${Math.round(d)} m ${dir}  (${o[0]}, ${o[2]})`;
+    if (d < 14) return tx('realm:compass.here');
+    const dir = tx(['realm:dir.e', 'realm:dir.se', 'realm:dir.s', 'realm:dir.sw', 'realm:dir.w', 'realm:dir.nw', 'realm:dir.n', 'realm:dir.ne'][((Math.round(Math.atan2(dz, dx) / (Math.PI / 4)) % 8) + 8) % 8]);
+    return tx('realm:compass.altar', { n: Math.round(d), direction: dir, x: o[0], z: o[2] });
   }
   /** Cached; built on first use too, because the HUD asks before the first tick (and while paused). */
   tracker(): Tracker {

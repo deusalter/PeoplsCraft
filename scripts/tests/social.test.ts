@@ -2,6 +2,7 @@
 // keeps its last lines whole, pings age out, and compass bearings point the right way all round.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { tx } from '../../src/core/text';
 import { CHAT_KEEP, Social, bearing, stateOf, wrapPi } from '../../src/client/social';
 import { Session } from '../../src/client/session';
 import { CHAT_MAX, PF_AWAY, PF_DEAD, PF_GROUND, PF_LOADING, PF_SLEEP, PF_SNEAK, PF_USING, PING_SECONDS, type C2S, type PlayerInfo, type S2C } from '../../src/net/protocol';
@@ -47,12 +48,12 @@ test('the roster follows joins, leaves, renames and realm changes', () => {
   say({ t: 'pl', add: [info(3, 'Cato')] });
   assert.ok(so.rosterRev > r0);
   assert.deepEqual(so.list().map((m) => m.name), ['Asha', 'Bram', 'Cato']);
-  assert.equal(so.lines.at(-1)!.text, 'Cato joined');
+  assert.equal(so.lines.at(-1)!.text, tx('chat:joined', { name: 'Cato' }));
   // the same seat bound again under another name (a resume): one entry, renamed
   say({ t: 'pl', add: [info(3, 'Corin')] });
   assert.equal(so.members.size, 3);
   assert.equal(so.member(3)!.name, 'Corin');
-  assert.equal(so.lines.at(-1)!.text, 'Cato is now Corin');
+  assert.equal(so.lines.at(-1)!.text, tx('chat:renamed', { old: 'Cato', name: 'Corin' }));
   // a realm change: the coarse position no longer counts until the next `where`
   say({ t: 'where', l: [2, 0, 100, -40, 3, 0, 5, 5] });
   assert.deepEqual([so.member(2)!.x, so.member(2)!.z, so.member(2)!.placed], [100, -40, true]);
@@ -60,7 +61,7 @@ test('the roster follows joins, leaves, renames and realm changes', () => {
   say({ t: 'pl', upd: [info(2, 'Bram', 1)] });
   assert.equal(so.member(2)!.dim, 1);
   assert.equal(so.member(2)!.placed, false);
-  assert.equal(so.lines.at(-1)!.text, 'Bram went to The Hollow');
+  assert.equal(so.lines.at(-1)!.text, tx('chat:went', { name: 'Bram', place: tx('realm:place.1') }));
   assert.deepEqual(so.friends().map((m) => m.slot), [3], 'a friend in another realm has no pip here');
   say({ t: 'where', l: [2, 1, 7, 8] });
   assert.deepEqual(so.friends().map((m) => m.slot), [3]);
@@ -71,9 +72,9 @@ test('the roster follows joins, leaves, renames and realm changes', () => {
   assert.equal(so.member(3)!.level, 4); assert.equal(so.member(3)!.held, 'iron_sword');
   say({ t: 'pl', del: [3] });
   assert.equal(so.member(3), undefined);
-  assert.equal(so.lines.at(-1)!.text, 'Corin left');
+  assert.equal(so.lines.at(-1)!.text, tx('chat:left', { name: 'Corin' }));
   say({ t: 'pl', del: [9] });
-  assert.equal(so.lines.at(-1)!.text, 'Corin left', 'a seat never seen leaves nothing to say');
+  assert.equal(so.lines.at(-1)!.text, tx('chat:left', { name: 'Corin' }), 'a seat never seen leaves nothing to say');
   // this client's own realm follows its `tp`
   say({ t: 'tp', id: 1, dim: 2, x: 0, y: 80, z: 0, load: true });
   assert.equal(so.dim, 2); assert.equal(so.self!.dim, 2);
@@ -487,10 +488,10 @@ test('a ping reaches 32 blocks: a block 31.5 below is hit, one 32.5 below is not
 
 test("a name tag reads the player's name and what it is doing, and its health bar fills by whole pixels of 40", () => {
   assert.equal(tagText('Bram', PF_GROUND), 'Bram');
-  assert.equal(tagText('Bram', PF_GROUND | PF_SLEEP), 'Bram · asleep');
-  assert.equal(tagText('Bram', PF_AWAY), 'Bram · away');
-  assert.equal(tagText('Bram', PF_DEAD), 'Bram · fallen');
-  assert.equal(tagText('Bram', PF_LOADING), 'Bram · arriving', 'the word the player list uses');
+  assert.equal(tagText('Bram', PF_GROUND | PF_SLEEP), tx('hud:tag.state', { name: 'Bram', state: tx('hud:roster.state.asleep') }));
+  assert.equal(tagText('Bram', PF_AWAY), tx('hud:tag.state', { name: 'Bram', state: tx('hud:roster.state.away') }));
+  assert.equal(tagText('Bram', PF_DEAD), tx('hud:tag.state', { name: 'Bram', state: tx('hud:roster.state.fallen') }));
+  assert.equal(tagText('Bram', PF_LOADING), tx('hud:tag.state', { name: 'Bram', state: tx('hud:roster.state.loading') }), 'the word the player list uses');
   assert.equal(tagFill(1), 1); assert.equal(tagFill(0), 0);
   assert.equal(tagFill(0.5), 0.5);
   assert.equal(tagFill(0.33), 13 / 40, 'a third is 13 of 40 pixels');

@@ -11,8 +11,9 @@ import { Bot } from '../bot/bot';
 import type { Ctx, HostPlayer } from '../bot/runner';
 import { fills, held, sleep } from './arena';
 import { blockId } from './site';
+import { tx } from '../../src/core/text';
 
-const GONE = 'Your bedroll is gone.', RETURNED = 'Your bedroll is gone. Returned to the world spawn.', SET = 'Spawn point set.';
+const GONE = tx('toast:bed_lost'), RETURNED = tx('toast:bed_gone'), SET = tx('toast:bed_set');
 
 /** Every toast a bot was shown, with when. */
 function toasts(q: Bot): { text: string; t: number }[] {

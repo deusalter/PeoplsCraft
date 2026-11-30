@@ -2,6 +2,7 @@
 // morning anyone whose condition is met and who has no home moves into one. Homes are Overworld
 // places and live in shared.homes.
 import { BLOCKS, B, T_OPAQUE, T_SHAPE } from '../data/blocks';
+import { tx } from '../core/text';
 import { NPCS, NpcDef } from '../data/npcs';
 import { standSpot } from './rules';
 import type { Sim } from './sim';
@@ -19,7 +20,7 @@ export class NpcSim {
     const sim = this.sim, mobs = sim.realms[0].mobs, i = this.homes.findIndex((h) => h.x === x && h.y === y && h.z === z);
     if (i < 0) return;
     const h = this.homes[i];
-    if (h.npc) { const d = NPCS.find((n) => n.key === h.npc)!; sim.sink.emit({ all: true }, ['t', `${d.name} has nowhere to stay and leaves.`, '#ff9a8a']); for (const m of mobs.list) if (m.active && m.def.key === d.mob) mobs.remove(m); sim.delFlag('npc:' + h.npc); }
+    if (h.npc) { const d = NPCS.find((n) => n.key === h.npc)!; sim.sink.emit({ all: true }, ['t', tx('toast:folk_leaves', { name: d.name }), '#ff9a8a']); for (const m of mobs.list) if (m.active && m.def.key === d.mob) mobs.remove(m); sim.delFlag('npc:' + h.npc); }
     this.homes.splice(i, 1); this.sync();
   }
   private sync(): void { this.sim.realms[0].mobs.safeZones = this.homes.filter((h) => h.npc).map((h) => [h.x, h.y, h.z]); }
@@ -31,11 +32,11 @@ export class NpcSim {
     const key = (a: number, b: number, c: number): number => ((a - x + 64) * 128 + (c - z + 64)) * 64 + (b - y + 32);
     while (stack.length) {
       const cz = stack.pop()!, cy = stack.pop()!, cx = stack.pop()!;
-      if (Math.abs(cx - x) > 16 || Math.abs(cz - z) > 16 || Math.abs(cy - y) > 10) return 'The room is not enclosed (or is larger than 32 blocks across).';
+      if (Math.abs(cx - x) > 16 || Math.abs(cz - z) > 16 || Math.abs(cy - y) > 10) return tx('bed:not_enclosed_big');
       const k = key(cx, cy, cz);
       if (seen.has(k)) continue;
       seen.add(k);
-      if (++n > 900) return 'The room is not enclosed.';
+      if (++n > 900) return tx('bed:not_enclosed');
       for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) {
         const nx = cx + dx, ny = cy + dy, nz = cz + dz, id = w.getBlock(nx, ny, nz), b = BLOCKS[id];
         if (b.light) light = true;
@@ -45,9 +46,9 @@ export class NpcSim {
         stack.push(nx, ny, nz);
       }
     }
-    if (n < 10) return 'The room is too small.';
-    if (!door) return 'The room needs a door.';
-    if (!light) return 'The room needs a light source.';
+    if (n < 10) return tx('bed:too_small');
+    if (!door) return tx('bed:no_door');
+    if (!light) return tx('bed:no_light');
     return null;
   }
 
@@ -77,7 +78,7 @@ export class NpcSim {
       const home = this.homes.find((h) => !h.npc && realm.ready(h.x, h.z) && this.check(h.x, h.y, h.z) === null);
       if (!home) continue;
       home.npc = n.key; sim.addFlag('npc:' + n.key);
-      sim.sink.emit({ all: true }, ['n', `${n.name} has moved in`, '', '#b8f070']); sim.sink.emit({ all: true }, ['s', 'quest', 1, 1]);
+      sim.sink.emit({ all: true }, ['n', tx('banner:moved_in', { name: n.name }), '', '#b8f070']); sim.sink.emit({ all: true }, ['s', 'quest', 1, 1]);
       this.sync();
       return;
     }
@@ -98,11 +99,11 @@ export class NpcSim {
   /** One-line status for a bed, shown when a player right-clicks it. */
   status(x: number, y: number, z: number, dim: number): string {
     const h = this.homes.find((q) => q.x === x && q.y === y && q.z === z);
-    if (dim !== 0) return 'Townsfolk settle only on the living ground.';
-    if (h?.npc) return `${NPCS.find((n) => n.key === h.npc)!.name} lives here.`;
+    if (dim !== 0) return tx('toast:folk_ground');
+    if (h?.npc) return tx('bed:lives_here', { name: NPCS.find((n) => n.key === h.npc)!.name });
     const bad = this.check(x, y, z);
     if (bad) return bad;
     const next = NPCS.find((n) => !this.homes.some((q) => q.npc === n.key) && !this.met(n));
-    return 'This room is ready. ' + (NPCS.some((n) => !this.homes.some((q) => q.npc === n.key) && this.met(n)) ? 'Someone will arrive shortly.' : next ? `${next.name}: ${next.why}` : 'Everyone has a home.');
+    return tx('bed:ready') + ' ' + (NPCS.some((n) => !this.homes.some((q) => q.npc === n.key) && this.met(n)) ? tx('bed:soon') : next ? `${next.name}: ${tx('folk.why:' + next.key)}` : tx('bed:all_housed'));
   }
 }

@@ -1,5 +1,6 @@
 // The simulation: three realms, the players in memory and the state every realm shares.
 import { DAY_LENGTH, SEA } from '../core/constants';
+import { tx } from '../core/text';
 import { Climate } from '../world/gen/climate';
 import type { Item } from '../data/items';
 import { type C2S, FORGE_EVERY, type PlayerInfo, RTT_MAX_MS, type S2COf, SLOT_MAX, STATS_PER_SEC, TIME_EVERY, WHERE_EVERY } from '../net/protocol';
@@ -224,7 +225,7 @@ export class Sim {
       case 'respawn': respawn(this, p); break;
       case 'chat': { const text = chatLine(m.text); if (text) this.sink.broadcast({ t: 'chat', slot: p.slot, name: p.name, text }); break; }
       case 'cmd': {
-        const text = p.local || this.opt.cheats ? cheat(this, p, m.text.replace(/^\//, '')) : 'Commands are off on this server.';
+        const text = p.local || this.opt.cheats ? cheat(this, p, m.text.replace(/^\//, '')) : tx('cmd:off');
         p.statsDirty = true;
         this.sink.send(p.slot, { t: 'cmdr', id: m.id, text });
         break;

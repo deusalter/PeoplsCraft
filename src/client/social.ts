@@ -1,5 +1,6 @@
 // Who else is in the world and what they said: the roster, the chat log, pings, and where friends are.
 // State only, no DOM: the HUD, the chat line and the player list read it, and a test drives it in Node.
+import { PLACES, tx } from '../core/text';
 import { DIMS } from '../data/dims';
 import { CHAT_MAX, CMD_MAX, PF_AWAY, PF_DEAD, PF_LOADING, PF_SLEEP, PING_SECONDS, type ActMsg, type C2S, type PlayerInfo, type S2COf } from '../net/protocol';
 
@@ -45,7 +46,8 @@ export function stateOf(flags: number): '' | 'away' | 'asleep' | 'fallen' | 'loa
   return '';
 }
 /** What the player list and a name tag say for a state of `stateOf`. */
-export const STATE_WORD: Record<string, string> = { away: 'away', asleep: 'asleep', fallen: 'fallen', loading: 'arriving' };
+const STATE_IDS: Record<string, string> = { away: 'hud:roster.state.away', asleep: 'hud:roster.state.asleep', fallen: 'hud:roster.state.fallen', loading: 'hud:roster.state.loading' };
+export const stateWord = (state: string): string => (STATE_IDS[state] ? tx(STATE_IDS[state]) : '');
 /** At most `n` UTF-16 units (what the host counts), never half a surrogate pair. */
 function cut(t: string, n: number): string {
   if (t.length <= n) return t;
@@ -110,14 +112,14 @@ export class Social {
       const old = this.members.get(q.slot), was = old?.name;
       this.put(q);
       if (q.slot === this.slot) continue;
-      if (!old) this.add('note', q.slot, q.name, `${q.name} joined`);
-      else if (was !== q.name) this.add('note', q.slot, q.name, `${was} is now ${q.name}`);
+      if (!old) this.add('note', q.slot, q.name, tx('chat:joined', { name: q.name }));
+      else if (was !== q.name) this.add('note', q.slot, q.name, tx('chat:renamed', { old: was ?? '', name: q.name }));
     }
     if (m.upd) for (const q of m.upd) {
       const old = this.members.get(q.slot);
       if (!old) { this.put(q); continue; }
-      if (old.dim !== q.dim && q.slot !== this.slot) this.add('note', q.slot, q.name, `${q.name} went to ${realmName(q.dim)}`);
-      if (old.name !== q.name && q.slot !== this.slot) this.add('note', q.slot, q.name, `${old.name} is now ${q.name}`);
+      if (old.dim !== q.dim && q.slot !== this.slot) this.add('note', q.slot, q.name, tx('chat:went', { name: q.name, place: tx(PLACES[q.dim] ?? '') }));
+      if (old.name !== q.name && q.slot !== this.slot) this.add('note', q.slot, q.name, tx('chat:renamed', { old: old.name, name: q.name }));
       // a realm change makes the last coarse position meaningless until the next `where`
       if (old.dim !== q.dim) { old.placed = false; old.flags = -1; }
       this.put(q);
@@ -127,7 +129,7 @@ export class Social {
       if (!old) continue;
       this.members.delete(slot);
       for (let i = this.pings.length - 1; i >= 0; i--) if (this.pings[i].slot === slot) this.pings.splice(i, 1);
-      if (slot !== this.slot) this.add('note', slot, old.name, `${old.name} left`);
+      if (slot !== this.slot) this.add('note', slot, old.name, tx('chat:left', { name: old.name }));
     }
     this.rosterRev++;
   }

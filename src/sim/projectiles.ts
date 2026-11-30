@@ -4,6 +4,7 @@
 import type { Style } from '../data/items';
 import { PROJECTILES, ProjDef } from '../data/mobs';
 import { ID_MAX } from '../net/protocol';
+import { SHOT } from './rules';
 import { STEP } from './clock';
 import type { Fx } from './fx';
 import { rayHitMobs } from './mobhit';
@@ -101,7 +102,7 @@ export class ProjSim {
         if (t >= 0) { who = q; stop = t; }
       }
       if (who) {
-        const took = hurtPlayer(sim, who, p.dmg, p.x - dx, p.z - dz, 'a projectile', null, 4); dead = true; how = 2;
+        const took = hurtPlayer(sim, who, p.dmg, p.x - dx, p.z - dz, SHOT, null, 4); dead = true; how = 2;
         if (p.src && took > 0) { const b = realm.mobs.byId(p.src); if (b && b.boss) b.boss.parts.add(who.id); }
       }
     }

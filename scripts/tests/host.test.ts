@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Session } from '../../src/client/session';
 import { CVOL } from '../../src/core/constants';
+import { tx } from '../../src/core/text';
 import { B } from '../../src/data/blocks';
 import { ClientVoxels, VoxChunk } from '../../src/net/clientvoxels';
 import { SimHost } from '../../src/net/host';
@@ -394,7 +395,7 @@ test('a command with numbers that are not numbers, or out of their range, change
     assert.match(await say(t), /^tp /, t);
     assert.deepEqual([p.body.x, p.body.y, p.body.z], at, t); assert.equal(p.tp, tp, t);
   }
-  assert.equal(await say('/tp 3.5 70 4.5'), 'teleported');
+  assert.equal(await say('/tp 3.5 70 4.5'), tx('cmd:teleported'));
   assert.deepEqual([p.body.x, p.body.y, p.body.z], [3.5, 70, 4.5]);
   assert.ok(a.of('tp').every((m) => Number.isFinite(m.x) && Number.isFinite(m.y) && Number.isFinite(m.z)));
   const sticks = (): number => p.inv.slots.reduce((n, s) => n + (s?.k === 'stick' ? s.n : 0), 0);

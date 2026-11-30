@@ -1,5 +1,6 @@
 // Moving a player between places the client has to load: dimension crossings, the way home, landing.
-import { DIM_NAMES, SEA } from '../core/constants';
+import { SEA } from '../core/constants';
+import { PLACES, tx } from '../core/text';
 import { B, BLOCKS, T_LIQUID, T_OPAQUE, T_SOLID } from '../data/blocks';
 import { DIMS } from '../data/dims';
 import { endDig, endWindow, fillCredits } from './actions';
@@ -28,14 +29,14 @@ export function sendTp(sim: Sim, p: SimPlayer, load: boolean, msg?: string): voi
 export function goHome(sim: Sim, p: SimPlayer): void {
   const s = p.bed, b = p.body, realm = sim.realms[p.dim], ws = sim.shared.worldSpawn;
   if (p.dim !== 0) { travel(sim, p, 0, true); return; }
-  if (s && realm.ready(s[0], s[2]) && BLOCKS[realm.getBlock(s[0], s[1], s[2])].use !== 'bed') { p.bed = null; p.arriveMsg = 'Your bedroll is gone. Returned to the world spawn.'; }
+  if (s && realm.ready(s[0], s[2]) && BLOCKS[realm.getBlock(s[0], s[1], s[2])].use !== 'bed') { p.bed = null; p.arriveMsg = tx('toast:bed_gone'); }
   else if (s) {
     if (realm.store.areaReady(s[0], s[2], 1)) { const q = standSpot(realm, s[0], s[1], s[2]); b.teleport(q[0], q[1], q[2]); checkPosition(sim, p); sendTp(sim, p, false); return; }
     // the bed is out of the loaded area and cannot be checked (or stood beside) yet: go there, load, and let the arrival decide
-    b.teleport(s[0] + 0.5, s[1] + 0.6, s[2] + 0.5); p.pendingBed = true; sendTp(sim, p, true, 'Returning');
+    b.teleport(s[0] + 0.5, s[1] + 0.6, s[2] + 0.5); p.pendingBed = true; sendTp(sim, p, true, tx('realm:returning'));
     return;
   }
-  b.teleport(ws[0] + 0.5, SEA + 60, ws[1] + 0.5); p.arriving = 0; sendTp(sim, p, true, 'Returning');
+  b.teleport(ws[0] + 0.5, SEA + 60, ws[1] + 0.5); p.arriving = 0; sendTp(sim, p, true, tx('realm:returning'));
 }
 
 /** How far across the ground from the column a player steps from a gate may stand and still be the one it comes out of (9, 3.1). */
@@ -62,7 +63,7 @@ export function travel(sim: Sim, p: SimPlayer, to: 0 | 1 | 2, home = false): voi
   else if (ret) { b.teleport(ret[0] + 0.5, ret[1] + 0.1, ret[2] + 0.5); p.retCheck = true; }
   else { b.teleport(px + 0.5, 120, pz + 0.5); p.arriving = to; }
   if (to !== 0) sim.addFlag('dim:' + to);
-  sendTp(sim, p, true, to === 0 ? 'Returning to the living ground' : `Crossing to ${DIM_NAMES[to]}`);
+  sendTp(sim, p, true, to === 0 ? tx('realm:cross.home') : tx('realm:cross.out', { place: tx(PLACES[to]) }));
 }
 
 /** Nobody is left in this realm (7.9): owned drops are held for their owners, and what lived here is gone. */
@@ -84,7 +85,7 @@ export function land(sim: Sim, p: SimPlayer): void {
       if (!gateIntact(w, g) || !free(st[0], st[1], st[2])) { sim.shared.gates.splice(sim.shared.gates.indexOf(g), 1); continue; }
       b.teleport(st[0] + 0.5, st[1] + 0.05, st[2] + 0.5);
       p.portalReturn[kind] = [g.x, g.y + 1, g.z];
-      sim.sink.emit({ p: p.slot }, ['n', DIMS[kind].name, kind === 1 ? 'No sky here. Bring light.' : 'Mind the edges', kind === 1 ? '#8af0d8' : '#c8d0ff']);
+      sim.sink.emit({ p: p.slot }, ['n', DIMS[kind].name, kind === 1 ? tx('realm:enter.1') : tx('realm:enter.2'), kind === 1 ? '#8af0d8' : '#c8d0ff']);
       p.safe[0] = b.x; p.safe[1] = b.y; p.safe[2] = b.z;
       return;
     }
@@ -105,7 +106,7 @@ export function land(sim: Sim, p: SimPlayer): void {
     else { let y = w.topY(x, z); while (y > 2 && !T_SOLID[w.getBlock(x, y, z)]) y--; if (y > 4 && free(x, y + 1, z) && !T_LIQUID[w.getBlock(x, y, z)] && w.getBlock(x, y, z) !== B.cloud && room(x, y + 1, z)) { best = [x, y + 1, z]; break search; } }
   }
   if (!best) {
-    if (kind === 2) p.arriveMsg = 'No land within reach. Build outward from the gate.';
+    if (kind === 2) p.arriveMsg = tx('toast:no_land');
     const fy = kind === 2 ? 130 : 100;
     // the platform moves along x until it lies under nobody
     let fx = x0;
@@ -125,7 +126,7 @@ export function land(sim: Sim, p: SimPlayer): void {
     sim.shared.gates.push({ kind: kind as 1 | 2, dim: p.dim, x: best[0], y: best[1] - 1, z: best[2], alongX: true });
     b.teleport(best[0] + 0.5, best[1] + 0.05, best[2] + 1.5);
     p.portalReturn[kind] = [best[0], best[1], best[2]];
-    sim.sink.emit({ p: p.slot }, ['n', DIMS[kind].name, kind === 1 ? 'No sky here. Bring light.' : 'Mind the edges', kind === 1 ? '#8af0d8' : '#c8d0ff']);
+    sim.sink.emit({ p: p.slot }, ['n', DIMS[kind].name, kind === 1 ? tx('realm:enter.1') : tx('realm:enter.2'), kind === 1 ? '#8af0d8' : '#c8d0ff']);
   } else b.teleport(best[0] + 0.5, best[1] + 0.05, best[2] + 0.5);
   p.safe[0] = b.x; p.safe[1] = b.y; p.safe[2] = b.z;
 }
@@ -141,7 +142,7 @@ export function arrive(sim: Sim, p: SimPlayer): void {
     const s = p.bed;
     p.pendingBed = false;
     if (s && p.dim === 0 && BLOCKS[w.getBlock(s[0], s[1], s[2])].use === 'bed') { const q = standSpot(w, s[0], s[1], s[2]); b.teleport(q[0], q[1], q[2]); }
-    else { p.bed = null; p.arriveMsg = 'Your bedroll is gone. Returned to the world spawn.'; b.teleport(ws[0] + 0.5, SEA + 60, ws[1] + 0.5); p.arriving = 0; sendTp(sim, p, true); return; }
+    else { p.bed = null; p.arriveMsg = tx('toast:bed_gone'); b.teleport(ws[0] + 0.5, SEA + 60, ws[1] + 0.5); p.arriving = 0; sendTp(sim, p, true); return; }
   }
   if (p.retCheck) {
     // sent to where a gate was: a sheet of its kind must still be beside the spot, else the way home is gone
@@ -158,7 +159,7 @@ export function arrive(sim: Sim, p: SimPlayer): void {
   if (p.deadOnJoin) { p.deadOnJoin = false; sim.sink.send(p.slot, { t: 'dead', cause: '', lost: 0, at: p.deathAt ?? [p.dim, Math.floor(b.x), Math.floor(b.y), Math.floor(b.z)] }); }
   if (p.fresh && p.dim === 0 && !sim.flags.has('started')) {
     sim.addFlag('started');
-    sim.sink.emit({ p: p.slot }, ['n', sim.world.name, 'Click to look around · E for inventory · G for the guide', '#ffe9a8']);
+    sim.sink.emit({ p: p.slot }, ['n', sim.world.name, tx('banner.sub:first'), '#ffe9a8']);
   }
 }
 

@@ -169,6 +169,7 @@
  "toast:no_room": "No room in your pack",
  "toast:no_salves": "No salves",
  "toast:not_enough": "Not enough {thing}",
+ "toast:not_enough_coins": "Not enough coins",
  "toast:pack_full": "Your pack is full",
  "toast:pickup": "+{n} {item} ({total})",
  "toast:recipe_here": "That recipe cannot be laid out here",

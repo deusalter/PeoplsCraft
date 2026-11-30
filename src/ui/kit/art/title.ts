@@ -1,3 +1,4 @@
+import { gameName } from '../../../core/text';
 import { coded } from '../pixmap';
 
 // The title mark (5.28): "PEOPLS CRAFT" drawn by hand for the mark alone, not the text face enlarged. Each letter is
@@ -23,10 +24,12 @@ const LETTERS: Record<string, string[]> = {
 };
 
 /** The two words, each with its ramp's tones as palette codes: hi, face, sh, and the grain. */
-const WORDS: { text: string; hi: string; face: string; sh: string; grain: string; drop: number }[] = [
-  { text: 'PEOPLS', hi: 'e', face: 'T', sh: 't', grain: 't', drop: 0 },
-  { text: 'CRAFT', hi: 'W', face: 'F', sh: 'S', grain: 'S', drop: DROP },
+const TONES: { hi: string; face: string; sh: string; grain: string; drop: number }[] = [
+  { hi: 'e', face: 'T', sh: 't', grain: 't', drop: 0 },
+  { hi: 'W', face: 'F', sh: 'S', grain: 'S', drop: DROP },
 ];
+// the words of `menu:game_name`; LETTERS draws the letters they use
+const WORDS = gameName().split(' ').slice(0, TONES.length).map((text, i) => ({ text, ...TONES[i] }));
 
 function hash(a: number, b: number): number {
   let h = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b + 0x632be5ab, 0xc2b2ae35);

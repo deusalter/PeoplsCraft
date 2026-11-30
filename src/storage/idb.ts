@@ -3,6 +3,7 @@
 //
 // The database is reached through the few calls declared below, so the same code runs on a browser's
 // IndexedDB and, in Node tests, on a stand-in.
+import { tx } from '../core/text';
 import { CVOL } from '../core/constants';
 import { genChunk } from '../sim/genjob';
 import { type LegacyChunk, type LegacyWorld, currentPalette, diffLegacyChunk, paletteMap, splitLegacyWorld } from '../sim/migrate';
@@ -45,14 +46,14 @@ const req = <T>(r: IdbRequest<T>): Promise<T> => new Promise((res, rej) => { r.o
 const done = (t: IdbTransaction): Promise<void> => new Promise((res, rej) => {
   t.oncomplete = () => res();
   t.onerror = () => rej(t.error);
-  t.onabort = () => rej(t.error ?? new StorageError('io', 'transaction aborted'));
+  t.onabort = () => rej(t.error ?? new StorageError('io', tx('error:step.aborted')));
 });
 
 /** An open refused because another tab holds the database at an older version and does not let go. The request
  *  stays queued in the browser: `through` settles when it finally goes through (its handle is then closed, since
  *  nobody is waiting for it) or fails. */
 export class LockedError extends StorageError {
-  constructor(readonly through: Promise<void>) { super('locked', 'Another tab holds this game open: close it to continue.'); }
+  constructor(readonly through: Promise<void>) { super('locked', tx('error:tab_holds')); }
 }
 
 /** Open (and if need be create or upgrade) the database. The upgrade creates stores and touches no data. */
@@ -145,14 +146,14 @@ export class IdbStorage implements Storage {
     const db = await this.handle();
     let rec: any;
     try { rec = await req(db.transaction('worlds', 'readonly').objectStore('worlds').get(this.worldId)); }
-    catch (e) { throw fail(e, 'open world'); }
+    catch (e) { throw fail(e, tx('error:step.open')); }
     if (!rec) { this.known = new Set(); return null; }
-    if (rec.format !== undefined && rec.format !== 2) throw new StorageError('version', `world format ${rec.format} is newer than this build`);
+    if (rec.format !== undefined && rec.format !== 2) throw new StorageError('version', tx('error:format_newer', { n: rec.format }));
     try {
       const t = db.transaction(['edits', 'chunks'], 'readonly'), range = this.env.bound(this.worldId + '|', this.worldId + '|\uffff');
       const [a, b] = await Promise.all([req(t.objectStore('edits').getAllKeys(range)), req(t.objectStore('chunks').getAllKeys(range))]);
       this.known = new Set([...a, ...b] as string[]);
-    } catch (e) { throw fail(e, 'list chunks'); }
+    } catch (e) { throw fail(e, tx('error:step.list')); }
     if (rec.format === undefined) return this.migrate(db, rec as LegacyWorld);
     const { summary, ...world } = rec;
     this.level = summary?.level ?? 1;
@@ -169,7 +170,7 @@ export class IdbStorage implements Storage {
       const t = db.transaction('backup', 'readwrite'), s = t.objectStore('backup'), k = this.key('v1');
       if ((await req(s.get(k))) === undefined) s.put(legacy, k);
       await done(t);
-    } catch (e) { throw fail(e, 'back up the old world'); }
+    } catch (e) { throw fail(e, tx('error:step.backup')); }
     const { world, player } = splitLegacyWorld(legacy);
     this.level = (legacy.data?.stats?.level as number) ?? 1;
     try {
@@ -177,7 +178,7 @@ export class IdbStorage implements Storage {
       t.objectStore('worlds').put({ ...world, summary: { level: this.level } });
       if (player) t.objectStore('players').put(player, this.key(player.id));
       await done(t);
-    } catch (e) { throw fail(e, 'migrate the world'); }
+    } catch (e) { throw fail(e, tx('error:step.migrate')); }
     return this.adopt(world);
   }
 

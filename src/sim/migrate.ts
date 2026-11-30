@@ -1,6 +1,7 @@
 // Saves of the build before multiplayer, turned into the records of this one (8.4). Pure: the store that
 // reads the old records hands them in and writes what comes out.
 import { CVOL } from '../core/constants';
+import { tx } from '../core/text';
 import { BLOCKS } from '../data/blocks';
 import { packFull, packSparse } from '../net/codec';
 import { Climate } from '../world/gen/climate';
@@ -42,7 +43,7 @@ export function splitLegacyWorld(rec: LegacyWorld): { world: WorldRecord; player
   currentPalette(palettes);
   const world: WorldRecord = {
     format: 2, id: rec.id, name: rec.name, seed: rec.seed, seedText: rec.seedText, created: rec.created, played: rec.played,
-    owner: LOCAL_ID, palettes, names: { [LOCAL_ID]: { name: 'Player', seen: rec.played } },
+    owner: LOCAL_ID, palettes, names: { [LOCAL_ID]: { name: tx('menu:player_default'), seen: rec.played } },
     state: {
       clock: d?.clock ?? 0.06, tick: d?.tick ?? 0, rnd: d?.rnd ?? ((rec.seed ^ 0x5bd1e995) | 0), flags: [...(d?.flags || [])], quest: d?.quests ?? 0,
       events: { a: ev?.a ?? null, k: ev?.k ?? 0, g: ev?.g ?? 0, l: ev?.l ?? -10 }, homes: Array.isArray(d?.npcs) ? d.npcs.map((h: object) => ({ ...h })) : [],
@@ -52,7 +53,7 @@ export function splitLegacyWorld(rec: LegacyWorld): { world: WorldRecord; player
   if (!d) return { world, player: null };
   const pos = d.player ?? { x: world.state.worldSpawn[0] + 0.5, y: 160, z: world.state.worldSpawn[1] + 0.5, yaw: 0, pitch: 0 };
   const player: PlayerRecord = {
-    v: 1, id: LOCAL_ID, name: 'Player', seen: rec.played, dim: d.dim ?? 0, pos: { x: pos.x, y: pos.y, z: pos.z, yaw: pos.yaw ?? 0, pitch: pos.pitch ?? 0 },
+    v: 1, id: LOCAL_ID, name: tx('menu:player_default'), seen: rec.played, dim: d.dim ?? 0, pos: { x: pos.x, y: pos.y, z: pos.z, yaw: pos.yaw ?? 0, pitch: pos.pitch ?? 0 },
     inv: d.inv, stats: d.stats, bed: Array.isArray(d.spawn) ? [d.spawn[0], d.spawn[1], d.spawn[2]] : null, deathAt: d.deathAt ?? null, portalReturn: { ...(d.portalReturn || {}) },
     safe: Array.isArray(d.safe) ? [d.safe[0], d.safe[1], d.safe[2]] : [pos.x, pos.y, pos.z],
     arriving: d.arriving ?? -1, pendingBed: !!d.pendingBed, recallT: 0, modes: { creative: false, hidden: false, god: false, fly: false }, mail: [],

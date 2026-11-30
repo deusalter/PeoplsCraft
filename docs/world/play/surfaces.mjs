@@ -18,6 +18,12 @@
 //   3. Entries that have no text in the game yet: the sites, found things, codex subjects, townsfolk
 //      situations and task lines that plan.md adds. Their keys are the constants in the PLANNED section.
 //
+// Since plan.md J step 4 the game reads every entry's text from the six files through src/core/text.ts, so the source
+// writes the id, "<surface>:<key>", where the literal stood. An entry whose id is written in the source has its place at
+// every line that writes it; the literal it replaced is the one this script still names, and stays its `now`. Where the
+// source no longer gives the present text at all (a description gone from a table row), `now` is carried from the last
+// _surfaces.json.
+//
 // No dependencies. Node 18 or later.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -30,6 +36,7 @@ const ROOT = rootArg > 0 ? path.resolve(process.argv[rootArg + 1]) : path.resolv
 const OUT = path.join(HERE, 'text', '_surfaces.json');
 const problems = [];
 const fail = (msg) => { problems.push(msg); };
+const PREV = (() => { try { return JSON.parse(fs.readFileSync(OUT, 'utf8')).entries ?? {}; } catch { return {}; } })();
 
 const cache = new Map();
 function src(rel) {
@@ -75,6 +82,27 @@ function lits(text) {
   return out;
 }
 const STR = `('(?:[^'\\\\\\n]|\\\\.)*'|"(?:[^"\\\\\\n]|\\\\.)*")`;
+
+// ---- where the source writes an id ----
+// Every quoted "<surface>:<key>" in the files the game shows text from, and the calls that stand for one (aliases).
+const ID_DIRS = ['src/ui', 'src/client', 'src/sim', 'src/data', 'src/net', 'src/core', 'src/storage'], ID_FILES = ['src/game.ts', 'src/main.ts'];
+const ALIASES = [[/\bgameName\(\)/g, ['menu:game_name']], [/\btx\(PLACES\[/g, ['realm:place.0', 'realm:place.1', 'realm:place.2']]];
+const idAt = new Map();
+{
+  const files = [...ID_FILES];
+  const walk = (d) => { const abs = path.join(ROOT, d); if (!fs.existsSync(abs)) return; for (const e of fs.readdirSync(abs, { withFileTypes: true })) { const q = `${d}/${e.name}`; if (e.isDirectory()) walk(q); else if (/\.ts$/.test(e.name) && !/\.d\.ts$/.test(e.name)) files.push(q); } };
+  ID_DIRS.forEach(walk);
+  const put = (id, at) => { const l = idAt.get(id) ?? []; if (!l.includes(at)) l.push(at); idAt.set(id, l); };
+  for (const f of files) {
+    const t = src(f);
+    for (const m of t.matchAll(/'([a-z][a-z.]*:[A-Za-z0-9_.]+)'/g)) put(m[1], `${f}:${lineAt(t, m.index)}`);
+    for (const [re, ids] of ALIASES) for (const m of t.matchAll(re)) for (const id of ids) put(id, `${f}:${lineAt(t, m.index)}`);
+  }
+}
+/** A text an id stands in for: '' when the source writes the id (or an id) where the text was. */
+const shown = (s) => (s == null || /^[a-z][a-z.]*:[A-Za-z0-9_.]+$/.test(s) ? '' : s);
+/** A string literal, or a call of the loader with an id, in a table row: group 1 is the literal when it is one. */
+const TXS = `(?:${STR}|tx(?:Lines)?\\('[^']*'\\))`;
 
 // ====================================================================================================
 // 1. The data tables
@@ -187,11 +215,11 @@ const bosses = [];   // { key, name, n, intro, introLine, says: [{ text, line }]
   while ((m = br.exec(t))) starts.push([m.index, m[1], m[2]]);
   starts.forEach((s, i) => {
     const end = i + 1 < starts.length ? starts[i + 1][0] : t.indexOf('\n);', s[0]), body = t.slice(s[0], end);
-    const n = /\bn: (\d)/.exec(body), intro = new RegExp(`intro: ${STR}`).exec(body), says = [];
-    const sr = new RegExp(`say: ${STR}`, 'g'); let q;
-    while ((q = sr.exec(body))) says.push({ text: lit(q[1]), line: lineAt(t, s[0] + q.index) });
+    const n = /\bn: (\d)/.exec(body), intro = new RegExp(`intro: ${TXS}`).exec(body), says = [];
+    const sr = new RegExp(`say: ${TXS}`, 'g'); let q;
+    while ((q = sr.exec(body))) says.push({ text: lit(q[1] ?? '') ?? '', line: lineAt(t, s[0] + q.index) });
     if (!n || !intro) { fail(`${F_MOBS}: the script of ${s[1]} was not understood`); return; }
-    bosses.push({ key: s[1], name: s[2], n: +n[1], intro: lit(intro[1]), introLine: lineAt(t, s[0] + intro.index), says });
+    bosses.push({ key: s[1], name: s[2], n: +n[1], intro: lit(intro[1] ?? '') ?? '', introLine: lineAt(t, s[0] + intro.index), says });
     mobs.push({ key: s[1], name: s[2], act: 'boss', hostile: true, line: lineAt(t, s[0]) });
   });
   if (bosses.length !== 8) fail(`${F_MOBS}: expected eight great feeders, found ${bosses.length}`);
@@ -200,16 +228,16 @@ const bosses = [];   // { key, name, n, intro, introLine, says: [{ text, line }]
 // ---- townsfolk ----
 const npcs = [];     // { key, mob, name, why, lines, line, need }
 {
-  const t = src(F_NPCS), re = new RegExp(`\\{ key: '(\\w+)', mob: '(\\w+)', name: '([^']+)', need: (\\{[^}]*\\}), why: ${STR},\\s*\\n\\s*lines: \\[(.*)\\],\\s*\\n`, 'g'); let m;
-  while ((m = re.exec(t))) npcs.push({ key: m[1], mob: m[2], name: m[3], need: m[4], why: lit(m[5]), lines: lits(m[6]), line: lineAt(t, m.index) });
+  const t = src(F_NPCS), re = new RegExp(`\\{ key: '(\\w+)', mob: '(\\w+)', name: '([^']+)', need: (\\{[^}]*\\}), why: ${TXS},\\s*\\n\\s*lines: (?:\\[(.*)\\]|txLines\\('[^']*'\\)),\\s*\\n`, 'g'); let m;
+  while ((m = re.exec(t))) npcs.push({ key: m[1], mob: m[2], name: m[3], need: m[4], why: lit(m[5] ?? '') ?? '', lines: m[6] ? lits(m[6]) : [], line: lineAt(t, m.index) });
   if (npcs.length !== 8) fail(`${F_NPCS}: expected eight townsfolk, found ${npcs.length}`);
 }
 
 // ---- tasks of the Guide ----
 const quests = [];   // { key, chapter, title, hint, line }
 {
-  const t = src(F_QUESTS), re = new RegExp(`\\{ key: '(\\w+)', chapter: ([^,]+), title: ${STR}, hint: ${STR}`, 'g'); let m;
-  while ((m = re.exec(t))) quests.push({ key: m[1], chapter: m[2].trim(), title: lit(m[3]), hint: lit(m[4]), line: lineAt(t, m.index) });
+  const t = src(F_QUESTS), re = new RegExp(`\\{ key: '(\\w+)', chapter: ([^,]+), title: ${TXS}, hint: ${TXS}`, 'g'); let m;
+  while ((m = re.exec(t))) quests.push({ key: m[1], chapter: m[2].trim(), title: lit(m[3] ?? '') ?? '', hint: lit(m[4] ?? '') ?? '', line: lineAt(t, m.index) });
   if (quests.length < 40) fail(`${F_QUESTS}: expected the tasks of the Guide, found ${quests.length}`);
 }
 
@@ -221,7 +249,7 @@ if (dims.length !== 3) fail(`${F_DIMS}: expected three places, found ${dims.leng
 const attrs = [], buffs = [];
 {
   const t = src(F_STATS), a = /export const ATTR_DESC[^{]*\{([\s\S]*?)\n\};/.exec(t), b = /export const BUFFS\b[^=]*=\s*\{([\s\S]*?)\n\};/.exec(t);
-  if (!a) fail(`${F_STATS}: ATTR_DESC was not found`); else for (const m of a[1].matchAll(new RegExp(`(\\w+): ${STR}`, 'g'))) attrs.push({ key: m[1], desc: lit(m[2]), line: lineAt(t, a.index + a[0].indexOf(a[1]) + m.index) });
+  if (!a) fail(`${F_STATS}: ATTR_DESC was not found`); else for (const m of a[1].matchAll(new RegExp(`(\\w+): ${TXS}`, 'g'))) attrs.push({ key: m[1], desc: lit(m[2] ?? '') ?? '', line: lineAt(t, a.index + a[0].indexOf(a[1]) + m.index) });
   if (!b) fail(`${F_STATS}: BUFFS was not found`); else for (const m of b[1].matchAll(/(\w+): \{ name: '([^']+)'/g)) buffs.push({ key: m[1], name: m[2], line: lineAt(t, b.index + b[0].indexOf(b[1]) + m.index) });
 }
 const stations = [...(/STATION_NAMES[^{]*\{([^}]*)\}/.exec(src(F_RECIPES))?.[1] ?? '').matchAll(/(\w+): '([^']+)'/g)].map((m) => ({ key: m[1], name: m[2] }));
@@ -309,7 +337,15 @@ function add(surface, key, o = {}) {
   if (!s) { fail(`surface '${surface}' is not in SURFACES`); return; }
   const id = `${surface}:${key}`;
   if (entries.has(id)) { fail(`entry ${id} is made twice`); return; }
-  const e = { surface, key, needs: o.needs ?? [], file: o.file ?? null, line: o.line ?? null, now: o.now ?? '', voice: o.voice ?? s.voice, limit: o.limit ?? s.limit, assign: s.assign };
+  // where the source writes the id, that is the entry's place; otherwise the literal's, which must still be there
+  const ids = idAt.get(id);
+  let file = o.file ?? null, line = o.line ?? null, at = o.at;
+  if (ids?.length) {
+    const own = ids.find((a) => a.startsWith(file + ':')) ?? ids[0], i = own.lastIndexOf(':');
+    file = own.slice(0, i); line = +own.slice(i + 1); at = ids.length > 1 ? ids : undefined;
+  } else if (o.missing) { fail(o.missing); }
+  const now = o.now || (o.planned ? '' : PREV[id]?.now ?? '');
+  const e = { surface, key, needs: o.needs ?? [], file, line, now, voice: o.voice ?? s.voice, limit: o.limit ?? s.limit, assign: s.assign };
   const lines = o.lines ?? s.lines;
   if (lines) e.lines = lines;
   const slots = o.slots ?? [...new Set(e.now.match(/\{[a-z_]+\}/g) ?? [])];
@@ -318,7 +354,7 @@ function add(surface, key, o = {}) {
   if (o.planned) e.planned = true;
   if (o.empty) e.empty = true;
   if (o.must) e.must = o.must;
-  if (o.at) e.at = o.at;
+  if (at) e.at = at;
   entries.set(id, e);
   for (const n of e.needs) covered.add(n);
 }
@@ -502,18 +538,25 @@ function formIn(t, needle) { return [`'${needle.replace(/'/g, "\\'")}'`, `"${nee
  */
 function find(file, needle, now, alsoIn = [], alsoAt = []) {
   const t = src(file), form = formIn(t, needle);
-  if (!form) { fail(`${file}: the text "${needle}" is no longer there`); return { line: null, now: now ?? needle }; }
+  // gone from its file: add() takes the places where the source writes the entry's id, and fails where it writes none
+  if (!form) return { line: null, now: now ?? needle, missing: `${file}: the text "${needle}" is no longer there` };
   const at = allAt(t, form).map((i) => `${file}:${lineAt(t, i)}`);
   for (const [f, n] of [...alsoIn.map((f) => [f, needle]), ...alsoAt]) {
     const u = src(f), g = formIn(u, n);
-    if (!g) { fail(`${f}: the text "${n}" is no longer there`); continue; }
+    if (!g) continue;
     for (const i of allAt(u, g)) at.push(`${f}:${lineAt(u, i)}`);
   }
   return { line: lineAt(t, t.indexOf(form)), now: now ?? needle, ...(at.length > 1 ? { at } : {}) };
 }
+/** Whether the literal of L() is gone from its file or from one of the other places it lists. */
+function missingOf(file, needle, o) {
+  if (!formIn(src(file), needle)) return { missing: `${file}: the text "${needle}" is no longer there` };
+  for (const [f, n] of [...(o.alsoIn ?? []).map((f) => [f, needle]), ...(o.alsoAt ?? [])]) if (!formIn(src(f), n)) return { missing: `${f}: the text "${n}" is no longer there` };
+  return {};
+}
 /** One literal sentence: surface, key, file, the text to look for, and what to record as the present text when it differs. */
 function L(surface, key, file, needle, o = {}) {
-  add(surface, key, { file, ...find(file, needle, o.now, o.alsoIn, o.alsoAt), needs: o.needs, voice: o.voice, limit: o.limit, lines: o.lines, note: o.note, empty: o.empty, slots: o.slots });
+  add(surface, key, { file, ...find(file, needle, o.now, o.alsoIn, o.alsoAt), missing: undefined, ...missingOf(file, needle, o), needs: o.needs, voice: o.voice, limit: o.limit, lines: o.lines, note: o.note, empty: o.empty, slots: o.slots });
 }
 const G = 'src/game.ts', ACT = 'src/sim/actions.ts', EV = 'src/sim/events.ts', TRV = 'src/sim/travel.ts', NPC = 'src/sim/npcs.ts', PLY = 'src/sim/player.ts',
   GATE = 'src/sim/gates.ts', OPS = 'src/sim/invops.ts', CMB = 'src/client/combat.ts', WIN = 'src/ui/windows.ts', MENU = 'src/ui/menus.ts', HUD = 'src/ui/hud.ts',
@@ -561,7 +604,8 @@ L('toast', 'pack_full', PLY, 'Inventory full');
 L('toast', 'no_room', OPS, 'No room in your pack');
 L('toast', 'worn_twice', OPS, 'Already wearing one: a second adds nothing', { alsoIn: [RULES] });
 L('toast', 'recipe_here', OPS, 'That recipe cannot be laid out here');
-L('toast', 'not_enough', OPS, "'Not enough '", { now: 'Not enough {thing}' });
+L('toast', 'not_enough', OPS, "'Not enough '", { now: 'Not enough {thing}', note: '{thing} is the name of the token a shop asks for; toast:not_enough_coins is the line when the price is in coins' });
+add('toast', 'not_enough_coins', { now: 'Not enough coins', note: 'a shop row paid in coins, when the pack holds too few; the code wrote it as toast:not_enough with the word coins in {thing}' });
 L('toast', 'last_footing', PLY, 'You are back on the last footing.', { voice: 'sight' });
 L('toast', 'coins', ACT, '`+${coins} coins`', { now: '+{n} coins' });
 L('toast', 'kill_coins', 'src/sim/loot.ts', '+${c}c', { now: '+{n}c', voice: 'label',
@@ -672,7 +716,7 @@ for (const [k, now] of [['n', 'N'], ['ne', 'NE'], ['e', 'E'], ['se', 'SE'], ['s'
   // the words of the buff line under each active state: STAT_WORDS in the HUD, joined by buffLine() after a number
   const t = src(HUD), a = /const STAT_WORDS[^{]*\{([^}]*)\}/.exec(t);
   if (!a) fail(`${HUD}: STAT_WORDS was not found`);
-  else for (const m of a[1].matchAll(/(\w+): '([^']+)'/g)) add('hud', 'buff.' + m[1], { file: HUD, line: lineAt(t, a.index + a[0].indexOf(a[1]) + m.index), now: m[2], limit: 24,
+  else for (const m of a[1].matchAll(/(\w+): '([^']+)'/g)) add('hud', 'buff.' + m[1], { file: HUD, line: lineAt(t, a.index + a[0].indexOf(a[1]) + m.index), now: shown(m[2]), limit: 24,
     note: 'the word after a number in the line under an active state on the HUD, as "+6 defense"; the same thing as the bonus of the same key in a tooltip (stat:*), in as few words' });
   if (![...entries.keys()].some((k) => k.startsWith('hud:buff.'))) fail(`${HUD}: no words were read from STAT_WORDS`);
 }
@@ -693,7 +737,7 @@ for (const [k, text] of [['equipment', 'Equipment'], ['book', 'Recipe book'], ['
   else {
     const cats = lits(a[1]);
     if (cats.length !== keys.length) fail(`${WIN}: BOOK_CATS has ${cats.length} categories; this script names ${keys.length}`);
-    cats.forEach((c, i) => add('win', 'cat.' + (keys[i] ?? i), { file: WIN, line: lineAt(t, a.index), now: c, limit: 12, note: 'a category chip of the recipe book' }));
+    cats.forEach((c, i) => add('win', 'cat.' + (keys[i] ?? i), { file: WIN, line: lineAt(t, a.index), now: shown(c), limit: 12, note: 'a category chip of the recipe book' }));
   }
 }
 // the labels under the armour slots; the same three words fill {slot} of tip:slot_empty
@@ -779,15 +823,14 @@ L('tip', 'src.any_in', SRC, "'any '", { now: 'any {tag}', limit: 30, note: 'a ki
     ['set.ranged', '% ranged damage, +${Math.round((0.04 + ti * 0.005) * 100)}% critical chance', '+{pct}% ranged damage, +{crit}% critical chance'],
     ['set.magic', '% crystal-work damage, +${20 + ti * 10} mana', '+{pct}% crystal-work damage, +{n} mana'], ['set.summon', "% totem damage, +${ti >= 6 ? 2 : 1} minion", '+{pct}% totem damage, +{n} minion(s)']]) {
     const i = t.indexOf(needle);
-    if (i < 0) fail(`${F_ITEMS}: the set bonus text "${needle}" is no longer there`);
-    add('tip', k, { file: F_ITEMS, line: i < 0 ? null : lineAt(t, i), now: now ?? needle });
+    add('tip', k, { file: F_ITEMS, line: i < 0 ? null : lineAt(t, i), now: now ?? needle, missing: i < 0 ? `${F_ITEMS}: the set bonus text "${needle}" is no longer there` : undefined });
   }
 }
 {
   // the names of bonuses: STAT_TEXT in the inventory window
   const t = src(WIN), a = /const STAT_TEXT[^{]*\{([\s\S]*?)\n\};/.exec(t);
   if (!a) fail(`${WIN}: STAT_TEXT was not found`);
-  else for (const m of a[1].matchAll(/(\w+): \['([^']+)', (?:true|false)\]/g)) add('stat', m[1], { file: WIN, line: lineAt(t, a.index + a[0].indexOf(a[1]) + m.index), now: m[2] });
+  else for (const m of a[1].matchAll(/(\w+): \['([^']+)', (?:true|false)\]/g)) add('stat', m[1], { file: WIN, line: lineAt(t, a.index + a[0].indexOf(a[1]) + m.index), now: shown(m[2]) });
   if (![...entries.keys()].some((k) => k.startsWith('stat:'))) fail(`${WIN}: no bonus names were read from STAT_TEXT`);
 }
 // ---- menus ----
@@ -835,10 +878,11 @@ L('menu', 'back_title', MAIN, 'Back to the title', { limit: 28, note: 'the butto
   const t = src(MENU), a = /const KEYS: \[string, string\]\[\] = \[([\s\S]*?)\]\];/.exec(t);
   if (!a) fail(`${MENU}: KEYS was not found`);
   else for (const m of (a[1] + ']').matchAll(/\['([^']+)', '([^']+)'\]/g)) {
-    const k = m[2].toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''), line = lineAt(t, a.index + a[0].indexOf(a[1]) + m.index);
-    add('key', k, { file: MENU, line, now: m[2], note: 'for ' + m[1] });
+    // the pairs are the ids of the two columns since the loader (plan.md J step 4); the action is the key of the second
+    const k = m[2].startsWith('key:') ? m[2].slice(4) : m[2].toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''), line = lineAt(t, a.index + a[0].indexOf(a[1]) + m.index);
+    add('key', k, { file: MENU, line, now: shown(m[2]), note: 'for ' + (shown(m[1]) || PREV['key:press.' + k]?.now || m[1]) });
     // the first word of the pair: the key or button, in the left column of the list
-    add('key', 'press.' + k, { file: MENU, line, now: m[1], note: 'the key or button for key:' + k + ', in the left column of the list of controls' });
+    add('key', 'press.' + k, { file: MENU, line, now: shown(m[1]), note: 'the key or button for key:' + k + ', in the left column of the list of controls' });
   }
 }
 // ---- errors ----
@@ -973,7 +1017,7 @@ const ASSIGN = ['items-a', 'items-b', 'creatures', 'people', 'system', 'sites'];
 const counts = {};
 for (const e of entries.values()) { const c = (counts[e.surface] ??= { entries: 0, lines: 0 }); c.entries++; c.lines += e.lines ? e.lines[0] : 1; }
 const out = {
-  about: 'Written by surfaces.mjs from the game\'s source. Do not edit by hand. Each entry is one string a writer supplies, or one list of strings where `lines` gives the fewest and the most. `now` is the text the game shows today, with {braces} where the code puts a value in; `slots` lists those, and the new text carries each of them once. `empty` marks an entry that may be left as an empty string. `must` lists words the text has to contain. `planned` marks an entry for something plan.md adds and the game does not have yet. `needs` lists the internal keys the text is about.',
+  about: 'Written by surfaces.mjs from the game\'s source. Do not edit by hand. Each entry is one string a writer supplies, or one list of strings where `lines` gives the fewest and the most. `file` and `line` are where the source reads the entry through src/core/text.ts, and `now` the literal it showed there before, with {braces} where the code puts a value in; `slots` lists those, and the new text carries each of them once. `empty` marks an entry that may be left as an empty string. `must` lists words the text has to contain. `planned` marks an entry for something plan.md adds and the game does not have yet. `needs` lists the internal keys the text is about.',
   letters: 'Āāīū',
   voices: ['label', 'sight', 'note', 'born', 'sand'],
   assignments: ASSIGN,

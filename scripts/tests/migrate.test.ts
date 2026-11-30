@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import test from 'node:test';
 import { CVOL } from '../../src/core/constants';
+import { tx } from '../../src/core/text';
 import { BLOCKS } from '../../src/data/blocks';
 import { useBlock } from '../../src/sim/actions';
 import type { ChunkSource } from '../../src/sim/chunksource';
@@ -419,7 +420,7 @@ test('the title menu waits out a tab that holds the old version open, says why, 
   const ready = storageReady((msg) => told.push(msg), idb.env()).then((a) => { answer = a; });
   await new Promise((res) => setTimeout(res, 20));
   assert.equal(answer, undefined, 'nothing is decided while the other tab holds the database');
-  assert.equal(told.length, 1); assert.match(told[0], /close it/);
+  assert.equal(told.length, 1); assert.equal(told[0], tx('error:tab_holds'));
   idb.release();
   await ready;
   assert.equal(answer, null, 'saving is available');

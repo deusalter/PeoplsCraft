@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { B, BLOCKS, T_SOLID } from '../../src/data/blocks';
+import { item } from '../../src/data/items';
 import { STRUCTS } from '../../src/world/gen/structures';
 import { Faults, originsOf, ring } from './sitelib';
 
@@ -11,7 +12,7 @@ const T = STRUCTS.find((t) => t.key === 'arena8')!;
 const N6 = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0], [0, 1, 0]];
 
 test('arena8: the base has a description', () => {
-  assert.ok((BLOCKS[B.cairn_base] as { desc?: string }).desc, 'cairn_base has its description');
+  assert.ok(item('cairn_base').desc, 'cairn_base has its description');
 });
 
 test('arena8: what its lines name stands at every floor', () => {

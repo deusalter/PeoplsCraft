@@ -27,7 +27,7 @@ Each entry of `_surfaces.json` gives:
 | --- | --- |
 | `surface`, `key` | The two halves of the id |
 | `needs` | The internal keys the text is about, as `item:bone`, `mob:gelcap`, `boss:3` |
-| `file`, `line`, `now` | Where the present text is in the source, and what it says today. Empty when the game shows nothing there yet |
+| `file`, `line`, `now` | Where the source reads the text through the loader (src/core/text.ts, which writes the id where the literal stood), and the literal the game showed there before. Empty when the game shows nothing there yet |
 | `at` | Present when the same literal is written in more than one place: every place, as `file:line` |
 | `voice` | One of `label`, `sight`, `note`, `born`, `sand` (plan H) |
 | `limit` | The most characters one line may have |
@@ -99,7 +99,7 @@ The eight are animals (rule 19). The sand-country fighters are people: their ent
 
 Chapter 5 gives each townsperson's trade, belief and manner, with lines as a guide. Seven are `born`. Every entry of the Deserter is `sand`, whatever its surface. All eight say peopl to the face.
 
-### `system.json`: journal, banners, toasts, falls, places and countries, menus, hints, errors (635 entries)
+### `system.json`: journal, banners, toasts, falls, places and countries, menus, hints, errors (636 entries)
 
 | Surface | Key | What it is |
 | --- | --- | --- |

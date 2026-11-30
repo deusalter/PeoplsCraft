@@ -1,5 +1,6 @@
 // One player as the simulation holds it.
 import { BLOCKS, T_DAMAGE, T_LIQUID, T_SOLID } from '../data/blocks';
+import { tx } from '../core/text';
 import type { Item } from '../data/items';
 import { isNight } from './clock';
 import { endDig, endWindow } from './actions';
@@ -115,14 +116,14 @@ export function toRecord(p: SimPlayer, seen: number): PlayerRecord {
 export function warnFull(sim: Sim, p: SimPlayer): void {
   if (p.fullT > 0) return;
   p.fullT = 8;
-  sim.sink.emit({ p: p.slot }, ['t', 'Inventory full', '#ff9a8a']); sim.sink.emit({ p: p.slot }, ['s', 'error', 0.4, 1]);
+  sim.sink.emit({ p: p.slot }, ['t', tx('toast:pack_full'), '#ff9a8a']); sim.sink.emit({ p: p.slot }, ['s', 'error', 0.4, 1]);
 }
 
 export function gainXp(sim: Sim, p: SimPlayer, n: number): void {
   const st = p.stats, ups = st.addXp(Math.round(n));
   if (!ups) return;
   st.recompute(p.inv); st.hp = st.maxHp;
-  sim.sink.emit({ p: p.slot }, ['n', `Level ${st.level}`, '+2 attribute points · press E to spend', '#c8f58a']);
+  sim.sink.emit({ p: p.slot }, ['n', tx('banner:level', { n: st.level }), tx('banner.sub:level'), '#c8f58a']);
   sim.sink.emit({ p: p.slot }, ['s', 'levelup', 1, 1]);
 }
 
@@ -133,7 +134,7 @@ export function hurtPlayer(sim: Sim, p: SimPlayer, dmg: number, fx: number, fz: 
   if (p.modes.god || p.modes.creative || st.dead || !active(p)) return 0;
   const took = st.damage(dmg, sim.rnd);
   if (took === 0) return 0;
-  if (took < 0) { sim.realms[p.dim].floater(b.x, b.y + 2, b.z, 'Dodged', '#9ad0ff', false); return 0; }
+  if (took < 0) { sim.realms[p.dim].floater(b.x, b.y + 2, b.z, tx('hud:dodged'), '#9ad0ff', false); return 0; }
   p.hurtTick = sim.tick; wake(p);
   // the knock carries the body farther than its own legs would: the movement check allows for it
   if (knock > 0) p.speedBudget += 2;
@@ -193,7 +194,7 @@ export function tickPlayer(sim: Sim, p: SimPlayer, dt: number): void {
   if (b.y < (p.dim === 2 ? 20 : -16) && !st.dead) {
     if (p.dim === 2 && !p.modes.creative) {
       st.hurtT = 0; hit(st.damage(st.maxHp * 0.35, rnd, true), 'void');
-      if (st.dead) onDeath(sim, p, 'void'); else { b.teleport(p.safe[0], p.safe[1] + 0.2, p.safe[2]); sendTp(sim, p, false); sim.sink.emit({ p: p.slot }, ['t', 'You are back on the last footing.', '#c8d0ff']); }
+      if (st.dead) onDeath(sim, p, 'void'); else { b.teleport(p.safe[0], p.safe[1] + 0.2, p.safe[2]); sendTp(sim, p, false); sim.sink.emit({ p: p.slot }, ['t', tx('toast:last_footing'), '#c8d0ff']); }
     } else { b.teleport(b.x, 220, b.z); sendTp(sim, p, false); }
   }
   st.tick(dt, inv, b.sprinting);
@@ -227,10 +228,10 @@ function wake(p: SimPlayer): void { if (p.sleeping) { p.sleeping = false; p.stat
 /** `use` on a bed (7.10): the spawn point, and at night a sleep that may end it for everyone. */
 export function useBed(sim: Sim, p: SimPlayer, x: number, y: number, z: number): void {
   const b = p.body, tell = (text: string, color: string): void => sim.sink.emit({ p: p.slot }, ['t', text, color]);
-  if (p.dim !== 0) { tell('A bedroll marks your place only on the living ground.', '#ff9a8a'); return; }
+  if (p.dim !== 0) { tell(tx('toast:bed_place'), '#ff9a8a'); return; }
   p.bed = [x, y, z]; p.statsDirty = true;
-  if (!sim.isNight()) { tell('Spawn point set.', '#b8f070'); return; }
-  if (sim.realms[0].mobs.nearestHostile(b.x, b.y, b.z, 14) || sim.events.active) { tell('You cannot rest with enemies near.', '#ff9a8a'); return; }
+  if (!sim.isNight()) { tell(tx('toast:bed_set'), '#b8f070'); return; }
+  if (sim.realms[0].mobs.nearestHostile(b.x, b.y, b.z, 14) || sim.events.active) { tell(tx('toast:no_rest'), '#ff9a8a'); return; }
   p.sleeping = true; p.sleepAt = [b.x, b.y, b.z];
   nightCheck(sim);
 }
@@ -250,14 +251,15 @@ function nightCheck(sim: Sim): void {
     const k = `${sleepers.join('\n')}|${all.length}`;
     if (restTold.get(sim) === k) return;
     restTold.set(sim, k);
-    const who = sleepers.length === 1 ? sleepers[0] + ' is' : sleepers.slice(0, -1).join(', ') + ' and ' + sleepers.at(-1) + ' are';
-    sim.sink.emit({ dim: 0 }, ['t', `${who} resting (${sleepers.length}/${all.length})`, '#c8d0e8']);
+    const n = sleepers.length, m = all.length;
+    const line = n === 1 ? tx('toast:resting.one', { name: sleepers[0], n, m }) : tx('toast:resting.many', { names: sleepers.slice(0, -1).join(', '), name: sleepers.at(-1)!, n, m });
+    sim.sink.emit({ dim: 0 }, ['t', line, '#c8d0e8']);
     return;
   }
   restTold.delete(sim);
   sim.shared.clock = Math.floor(sim.shared.clock) + 1.02;
   for (const q of all) { wake(q); q.stats.buffs.set('dawn', 180); q.stats.recompute(q.inv); }
-  sim.sink.emit({ dim: 0 }, ['n', 'Morning', 'You wake rested', '#ffe9a8']);
+  sim.sink.emit({ dim: 0 }, ['n', tx('banner:morning'), tx('banner.sub:morning'), '#ffe9a8']);
 }
 
 /** Once a second (7.10): the night check, and every bed in memory whose block is no longer a bed is forgotten, its owner told. */
@@ -268,6 +270,6 @@ export function tickSleep(sim: Sim): void {
     const s = q.bed;
     if (!s || !w.ready(s[0], s[2]) || BLOCKS[w.getBlock(s[0], s[1], s[2])].use === 'bed') continue;
     q.bed = null; q.statsDirty = true;
-    if (q.online) sim.sink.emit({ p: q.slot }, ['t', 'Your bedroll is gone.', '#ff9a8a']);
+    if (q.online) sim.sink.emit({ p: q.slot }, ['t', tx('toast:bed_lost'), '#ff9a8a']);
   }
 }

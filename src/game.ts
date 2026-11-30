@@ -1,6 +1,7 @@
 // Game: the client. Owns the view, the input, the HUD and the audio, runs the local player's body, and
 // talks to the simulation through its session and nothing else: what it shows of the world, the player
 // and the creatures are mirrors that the host's messages fill.
+import { gameName, tx } from './core/text';
 import * as THREE from 'three';
 import { GameAudio } from './audio/audio';
 import { DAY_LENGTH } from './core/constants';
@@ -33,6 +34,7 @@ import type { Inventory } from './sim/inventory';
 import { rayHitMobs } from './sim/mobhit';
 import { npcOf } from './sim/npcs';
 import * as rules from './sim/rules';
+import { SHOT } from './sim/rules';
 import type { PlayerStats } from './sim/stats';
 import { DebugOverlay } from './ui/debug';
 import { Hud, el } from './ui/hud';
@@ -69,8 +71,11 @@ const IS_NPC = (m: MobView): boolean => m.def.ai === 'npc';
 const SUMMON_USE: string[] = [], ALTAR_OFFER: string[] = [], ALTAR_NEED: string[] = [], TRADE_PROMPT = new Map<string, string>();
 for (const it of ITEMS.values()) if (it.use?.startsWith('summon')) {
   const n = +it.use.slice(6);
-  SUMMON_USE[n] = it.use; ALTAR_OFFER[n] = `Right-click: offer the ${it.name}`; ALTAR_NEED[n] = `Needs ${article(it.name)} ${it.name}`;
+  SUMMON_USE[n] = it.use; ALTAR_OFFER[n] = tx('prompt:offer', { item: it.name }); ALTAR_NEED[n] = tx('prompt:needs_bait', { a: article(it.name), item: it.name });
 }
+
+/** The loading box: the name of the game over a bar and a line of what is happening. */
+const loadingBox = (): string => `<h1>${gameName()}</h1><div class="bar"><i></i></div><div class="msg"></div>`;
 
 export class Game {
   readonly gfx: Gfx; readonly pool: WorkerPool; readonly world: World; readonly input: Input;
@@ -96,7 +101,7 @@ export class Game {
   /** When a script last ran a frame, and the timer that looks, once it has stopped, whether a hidden tab should stand still. */
   private drivenAt = -Infinity; private driveT: ReturnType<typeof setTimeout> | null = null;
   private env: Env = { time: 0, dim: 0, fogTint: [1, 1, 1], haze: 0, cave: 0, underwater: false, moonTint: null, moonPhase: 0, darkness: 0 };
-  private loading: HTMLElement | null = null; private loadMsg = 'Raising the land';
+  private loading: HTMLElement | null = null; private loadMsg = tx('realm:raising');
   private swing = 0; private equip = 0; private handKey = '?'; private hand: THREE.Mesh; private handLight = new THREE.Vector4(1, 0, 0, 0);
   private armGeo: THREE.BufferGeometry;
   private swayX = 0; private swayY = 0; private fallY = 0; private lastYaw = 0; private lastPitch = 0;   // held-item inertia
@@ -182,7 +187,7 @@ export class Game {
     this.gfx.handScene.add(this.hand);
 
     this.loading = el('div', '#loading', ui);
-    this.loading.innerHTML = '<h1>PEOPLS CRAFT</h1><div class="bar"><i></i></div><div class="msg"></div>';
+    this.loading.innerHTML = loadingBox();
 
     this.input.onKey = (code, e) => this.onKey(code, e);
     this.input.onLockChange = (locked) => {
@@ -225,7 +230,7 @@ export class Game {
     s.on('event', (m) => { this.event = { a: m.a, k: m.k, g: m.g }; });
     s.on('cmdr', (m) => { const f = this.cmds.get(m.id); if (f) { this.cmds.delete(m.id); f(m.text); } });
     s.on('saved', (m) => this.onSaved(m));
-    s.on('error', (m) => { this.ready = false; this.showLoading(m.msg || 'The connection was closed.'); });
+    s.on('error', (m) => { this.ready = false; this.showLoading(m.msg || tx('error:closed')); });
     this.invc.onOpen = (m, box) => {
       const n = m.mode === 'shop' ? NPCS.find((q) => q.key === m.npc) : undefined;
       if (m.mode === 'forge' && box?.kind === 'forge') { this.audio.play('click'); this.win.show('forge', { forge: box }); }
@@ -245,7 +250,7 @@ export class Game {
   /** A new connection, or the same one bound again: every mirror starts over, the world is emptied and loaded afresh. */
   private onWelcome(m: S2COf<'welcome'>): void {
     const p = this.player, cfg = this.cfg;
-    if (this.boot && this.boot !== m.boot) this.toast('Server restarted');
+    if (this.boot && this.boot !== m.boot) this.toast(tx('toast:restarted'));
     this.boot = m.boot; this.slot = m.you.slot;
     this.seed = m.world.seed; this.gen = m.world.gen; this.seedText = m.world.seedText; this.worldName = m.world.name;
     this.flags = new Set(m.flags); this.clock = m.clock; this.quest = m.quest; this.event = m.event; this.worldSpawn = m.spawn; this.dim = m.dim;
@@ -257,7 +262,7 @@ export class Game {
     p.teleport(m.pos[0], m.pos[1], m.pos[2]); p.yaw = m.pos[3]; p.pitch = m.pos[4];
     this.tpId = m.tp; this.readySent = -1; this.ready = false; this.joined = true;
     this.portalT = 0; this.portalArmed = false; this.portalA = 0; this.portalGold = false; this.hud.setPortal(0, false);
-    this.showLoading('Raising the land');
+    this.showLoading(tx('realm:raising'));
   }
   /** The host moved the player. A crossing swaps the world; `load` puts up the loading screen until the place is meshed. */
   private onTp(m: S2COf<'tp'>): void {
@@ -275,7 +280,7 @@ export class Game {
     if (m.load) { this.ready = false; p.frozen = true; this.readySent = -1; this.showLoading(m.msg ?? this.loadMsg); return; }
     if (this.ready) return;
     p.frozen = false; this.ready = true; this.everReady = true; this.moveT = MOVE_EVERY;
-    if (cfg.canSave === false && !this.noSaveWarned) { this.noSaveWarned = true; this.hud.showBanner('Saving is unavailable', noSaveText(cfg.noSave).banner, '#ff9a8a'); }
+    if (cfg.canSave === false && !this.noSaveWarned) { this.noSaveWarned = true; this.hud.showBanner(tx('error:no_save'), noSaveText(cfg.noSave).banner, '#ff9a8a'); }
     const l = this.loading; this.loading = null;
     if (l) { const rm = (): void => l.remove(); l.classList.add('out'); l.addEventListener('transitionend', rm, { once: true }); setTimeout(rm, 700); }
   }
@@ -296,13 +301,14 @@ export class Game {
     const c = m.cause, st = this.stats;
     // the snapshot that says so too may be a few ticks behind this message
     st.dead = this.invc.dead = true; st.hp = 0;
-    if (c === '') { this.menu.death('You did not get back up', 0); return; }
+    if (c === '') { this.menu.death(tx('fall:cause.none'), 0); return; }
     this.audio.play('death'); this.win.close(true);
-    this.menu.death((c === 'fall' ? 'The ground was farther than it looked' : c === 'lava' ? 'Lava does not negotiate' : c === 'void' ? 'There was nothing under you' : c === 'hunger' ? 'Starved' : `Slain by ${c}`) + `  ·  at ${m.at[1]}, ${m.at[2]}, ${m.at[3]}`, m.lost);
+    const line = c === 'fall' ? tx('fall:cause.fall') : c === 'lava' ? tx('fall:cause.lava') : c === 'void' ? tx('fall:cause.void') : c === 'hunger' ? tx('fall:cause.hunger') : c === SHOT ? tx('fall:cause.shot') : tx('fall:cause.slain', { name: c });
+    this.menu.death(line, m.lost, tx('fall:at', { x: m.at[1], y: m.at[2], z: m.at[3] }));
   }
   private onSaved(m: S2COf<'saved'>): void {
     if (m.ok) { this.lastSave = Date.now(); if (this.cfg.canSave !== false) this.hud.saved(); }
-    else if (performance.now() - this.saveFailT > 60000) { this.saveFailT = performance.now(); this.toast('Save failed. Your progress may not be kept.', '#ff9a8a'); }
+    else if (performance.now() - this.saveFailT > 60000) { this.saveFailT = performance.now(); this.toast(tx('error:save_failed'), '#ff9a8a'); }
     const w = this.saveWaiters;
     this.saveWaiters = [];
     for (const f of w) f();
@@ -391,7 +397,7 @@ export class Game {
   // ---- loading ---------------------------------------------------------------------
   private showLoading(msg: string): void {
     this.loadMsg = msg;
-    if (!this.loading) { this.loading = el('div', '#loading', this.ui); this.loading.innerHTML = '<h1>PEOPLS CRAFT</h1><div class="bar"><i></i></div><div class="msg"></div>'; }
+    if (!this.loading) { this.loading = el('div', '#loading', this.ui); this.loading.innerHTML = loadingBox(); }
   }
   // ---- input ----------------------------------------------------------------------------------
   private onKey(code: string, e: KeyboardEvent): boolean {
@@ -467,18 +473,18 @@ export class Game {
       this.npcPrompt = null;
       if (r && npcOf(r.m.def.key)) {
         let t = TRADE_PROMPT.get(r.m.def.key);
-        if (!t) { t = `Right-click: trade with ${r.m.def.name}`; TRADE_PROMPT.set(r.m.def.key, t); }
+        if (!t) { t = tx('prompt:trade', { name: r.m.def.name }); TRADE_PROMPT.set(r.m.def.key, t); }
         this.npcPrompt = t;
       }
     }
     if (this.npcPrompt) prompt = this.npcPrompt;
     else if (h.hit && h.dist < this.blocks.reach()) {
       const u = BLOCKS[h.id].use;
-      if (u && u.startsWith('altar')) { const n = +u.slice(5), held = inv.held(); prompt = this.ents.boss() ? null : held && item(held.k).use === SUMMON_USE[n] ? (n === 7 && !isNight(this.clock) ? 'Answers only at night' : ALTAR_OFFER[n]) : ALTAR_NEED[n]; }
-      else if (u) prompt = u === 'bed' ? 'Right-click: rest / set spawn' : u === 'guestbed' ? 'Right-click: check this room' : u === 'berries' ? 'Right-click: pick berries' : u === 'nest' ? null : 'Right-click: open';
-      else if (!rules.canHarvest(h.id, inv) && BLOCKS[h.id].hard >= 0) { const tier = TIERS[Math.max(0, BLOCKS[h.id].power - 1)].name; prompt = `Needs ${article(tier)} ${tier} pick or better`; }
+      if (u && u.startsWith('altar')) { const n = +u.slice(5), held = inv.held(); prompt = this.ents.boss() ? null : held && item(held.k).use === SUMMON_USE[n] ? (n === 7 && !isNight(this.clock) ? tx('prompt:night_only') : ALTAR_OFFER[n]) : ALTAR_NEED[n]; }
+      else if (u) prompt = u === 'bed' ? tx('prompt:bed') : u === 'guestbed' ? tx('prompt:room') : u === 'berries' ? tx('prompt:berries') : u === 'nest' ? null : tx('prompt:open');
+      else if (!rules.canHarvest(h.id, inv) && BLOCKS[h.id].hard >= 0) { const tier = TIERS[Math.max(0, BLOCKS[h.id].power - 1)].name; prompt = tx('prompt:needs_pick', { a: article(tier), tier }); }
     }
-    this.hud.setPrompt(this.win.open || this.menu.open ? null : !inp.locked && !inp.uiMode ? 'Click to take control' : prompt);
+    this.hud.setPrompt(this.win.open || this.menu.open ? null : !inp.locked && !inp.uiMode ? tx('prompt:take_control') : prompt);
   }
 
   /** The portal overlay. The crossing is the host's to time; the same test on this client's own position draws the veil. */

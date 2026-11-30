@@ -43,7 +43,7 @@ export async function run({ page, ctx, origin, log, extra, errors }) {
   const b = await open();
   await b.waitForSelector(row, { timeout: 20000 });
   await b.click(`${row} button:has-text("Delete")`);
-  await b.click(`${row} button:has-text("Sure?")`);
+  await b.click(`${row} button:has-text("Delete it?")`);
   // a refusal is looked at again for 2 s, in case the tab that holds the world is only reloading
   await b.waitForTimeout(3000);
   p['b.deleteKept'] = await b.evaluate((n) => [...document.querySelectorAll('.world .nm')].some((e) => e.textContent === n), NAME);

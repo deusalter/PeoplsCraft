@@ -2,6 +2,7 @@
 // sequence counter, `st` reconciles (net/invsync.ts), and the mirrors the HUD and the windows read
 // are kept here: the Inventory and PlayerStats instances (`game.inv`, `game.stats`), the open
 // container, and what `stats` and the snapshot header say of the player.
+import { tx } from '../core/text';
 import { InvSync, type ViewBox, type Win } from '../net/invsync';
 import { type EventWire, SELF_DEAD, SELF_LOADING, SELF_SLEEPING, type S2COf } from '../net/protocol';
 import { decodeHead } from '../net/snapshot';
@@ -92,9 +93,9 @@ const NOTHING: Win['sold'] = [];
 // The world event as the HUD and the sky show it, from what the `event` message carries; free of the DOM so a test can run it.
 export function eventLabel(ev: EventWire): string {
   switch (ev.a) {
-    case 'raid': return `Night raid  ${ev.k} / ${ev.g}`;
-    case 'ashen': return `Sand March  ${ev.k} / ${ev.g}`;
-    case 'moon': return 'Amāvassa';
+    case 'raid': return tx('hud:event.raid', { k: ev.k, g: ev.g });
+    case 'ashen': return tx('hud:event.ashen');
+    case 'moon': return tx('hud:event.moon');
     default: return '';
   }
 }

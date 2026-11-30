@@ -1,5 +1,6 @@
 // Developer commands: the cheat console, and what the test harness needs to set a scene.
 import { B } from '../data/blocks';
+import { tx } from '../core/text';
 import { ITEMS, TIERS } from '../data/items';
 import { BOSSES, MOBS } from '../data/mobs';
 import { Climate } from '../world/gen/climate';
@@ -47,40 +48,40 @@ export function cheat(sim: Sim, p: SimPlayer, cmd: string): string {
   const onOff = (cur: boolean): boolean => (a[1] === 'on' ? true : a[1] === 'off' ? false : !cur);
   switch (a[0]) {
     case 'give': {
-      if (!ITEMS.has(a[1])) return 'unknown item ' + a[1];
+      if (!ITEMS.has(a[1])) return tx('cmd:unknown_item', { key: a[1] });
       const n = a[2] === undefined ? 1 : num(a[2], 1, 1e6, true);
       if (n === null) return 'give <item> [count]';
-      return p.inv.add({ k: a[1], n }) ? 'inventory full' : `gave ${n} ${a[1]}`;
+      return p.inv.add({ k: a[1], n }) ? tx('cmd:full') : tx('cmd:gave', { n, key: a[1] });
     }
-    case 'time': sim.shared.clock = Math.floor(sim.shared.clock) + (a[1] === 'day' ? 0.15 : a[1] === 'night' ? 0.6 : a[1] === 'dusk' ? 0.49 : num(a[1], -1e6, 1e6) ?? 0); return 'time set';
+    case 'time': sim.shared.clock = Math.floor(sim.shared.clock) + (a[1] === 'day' ? 0.15 : a[1] === 'night' ? 0.6 : a[1] === 'dusk' ? 0.49 : num(a[1], -1e6, 1e6) ?? 0); return tx('cmd:time');
     case 'tp': {
       const x = xz(a[1]), ty = y(a[2]), z = xz(a[3]);
       if (x === null || ty === null || z === null) return 'tp <x> <y> <z>';
-      b.teleport(x, ty, z); sendTp(sim, p, false); return 'teleported';
+      b.teleport(x, ty, z); sendTp(sim, p, false); return tx('cmd:teleported');
     }
     case 'fly': p.modes.fly = b.flying = !b.flying; return 'fly ' + b.flying;
     case 'creative': p.modes.creative = !p.modes.creative; p.modes.fly = false; b.flying = p.modes.creative; return 'creative ' + p.modes.creative;
     case 'god': p.modes.god = onOff(p.modes.god); return 'god ' + p.modes.god;
-    case 'heal': st.hp = st.maxHp; st.hunger = 20; st.mana = st.maxMana; return 'healed';
-    case 'level': { const n = num(a[1], 1, 1000, true) ?? 1; st.level = n; st.points += 2 * n; st.recompute(p.inv); return 'level set'; }
+    case 'heal': st.hp = st.maxHp; st.hunger = 20; st.mana = st.maxMana; return tx('cmd:healed');
+    case 'level': { const n = num(a[1], 1, 1000, true) ?? 1; st.level = n; st.points += 2 * n; st.recompute(p.inv); return tx('cmd:level'); }
     // the world's hostiles, wherever they are; the caller is credited with those of its own realm
-    case 'kill': for (const r of sim.realms) for (const m of r.mobs.list) if (m.active && m.def.hostile) r.mobs.hurt(m, 1e6, 0, 0, 0, false, r === realm ? p : null); return 'cleared';
-    case 'spawn': if (!MOBS.has(a[1])) return 'unknown creature ' + a[1]; return mobs.spawn(a[1], b.x + 3, b.y + 1, b.z) ? 'spawned' : 'failed';
+    case 'kill': for (const r of sim.realms) for (const m of r.mobs.list) if (m.active && m.def.hostile) r.mobs.hurt(m, 1e6, 0, 0, 0, false, r === realm ? p : null); return tx('cmd:cleared');
+    case 'spawn': if (!MOBS.has(a[1])) return tx('cmd:unknown_creature', { key: a[1] }); return mobs.spawn(a[1], b.x + 3, b.y + 1, b.z) ? tx('cmd:spawned') : tx('cmd:failed');
     // an overworld event and an overworld boss fight never run together: their creatures are both marked event
     case 'boss': { const d = BOSSES[(num(a[1], 1, BOSSES.length, true) ?? 1) - 1]; if (p.dim === 0 && sim.events.active) sim.events.end(false); const m = mobs.spawn(d.key, b.x, b.y + 3, b.z + 8); if (m) m.boss!.altar = [b.x, b.y, b.z]; return d.name; }
-    case 'flag': if (!a[1]) return 'flag <name>'; sim.addFlag(a[1]); return 'flag set';
-    case 'event': if (a[1] !== 'raid' && a[1] !== 'moon' && a[1] !== 'ashen') return 'event raid|moon|ashen'; if (sim.realms[0].mobs.boss()) return 'not during a boss fight in the Overworld'; sim.events.start(a[1]); return 'event started';
-    case 'dim': travel(sim, p, (num(a[1], 0, sim.realms.length - 1, true) ?? 0) as 0 | 1 | 2); return 'travelling';
-    case 'gear': { const t = TIERS[num(a[1], 0, TIERS.length - 1, true) ?? 2]; for (const k of ['sword', 'pickaxe', 'axe', 'bow', 'staff', 'totem', 'melee_0', 'melee_1', 'melee_2']) if (ITEMS.has(`${t.key}_${k}`)) p.inv.add({ k: `${t.key}_${k}`, n: 1 }); p.inv.add({ k: 'arrow', n: 99 }); p.inv.add({ k: 'salve', n: 10 }); return t.name + ' kit'; }
+    case 'flag': if (!a[1]) return 'flag <name>'; sim.addFlag(a[1]); return tx('cmd:flag');
+    case 'event': if (a[1] !== 'raid' && a[1] !== 'moon' && a[1] !== 'ashen') return 'event raid|moon|ashen'; if (sim.realms[0].mobs.boss()) return 'not during a boss fight in the Overworld'; sim.events.start(a[1]); return tx('cmd:event');
+    case 'dim': travel(sim, p, (num(a[1], 0, sim.realms.length - 1, true) ?? 0) as 0 | 1 | 2); return tx('cmd:travelling');
+    case 'gear': { const t = TIERS[num(a[1], 0, TIERS.length - 1, true) ?? 2]; for (const k of ['sword', 'pickaxe', 'axe', 'bow', 'staff', 'totem', 'melee_0', 'melee_1', 'melee_2']) if (ITEMS.has(`${t.key}_${k}`)) p.inv.add({ k: `${t.key}_${k}`, n: 1 }); p.inv.add({ k: 'arrow', n: 99 }); p.inv.add({ k: 'salve', n: 10 }); return tx('cmd:gear', { name: t.name }); }
     case 'locate': {
       if (climateSeed !== sim.seed) { climate = new Climate(sim.seed); climateSeed = sim.seed; }
       const o = locate(a[1], b.x, b.z, sim.seed, p.dim === 0 ? climate : null, sim.gen);
-      return o ? `${a[1]} at ${o[0]} ${o[1]} ${o[2]}` : 'none found';
+      return o ? tx('cmd:located', { key: a[1], x: o[0], y: o[1], z: o[2] }) : tx('cmd:none_found');
     }
     case 'seed': return String(sim.seed);
     // ---- scene setting for tests ----
-    case 'caps': for (const r of sim.realms) { r.mobs.hostileCap = num(a[1], 0, 1000, true) ?? 0; r.mobs.passiveCap = num(a[2], 0, 1000, true) ?? 0; } return 'caps set';
-    case 'clearmobs': mobs.clear(); return 'cleared';
+    case 'caps': for (const r of sim.realms) { r.mobs.hostileCap = num(a[1], 0, 1000, true) ?? 0; r.mobs.passiveCap = num(a[2], 0, 1000, true) ?? 0; } return tx('cmd:caps');
+    case 'clearmobs': mobs.clear(); return tx('cmd:cleared');
     case 'freeze': { const on = onOff(mobs.frozen); for (const r of sim.realms) r.mobs.frozen = on; return 'freeze ' + on; }
     case 'fill': {
       const id = (B as Record<string, number>)[a[7]], c = a.slice(1, 7).map((v) => num(v, -XZ_MAX, XZ_MAX));
@@ -89,7 +90,7 @@ export function cheat(sim: Sim, p: SimPlayer, cmd: string): string {
       // the whole box is set inside one step, which nothing else may wait on for long
       if (side(0) * side(1) * side(2) > FILL_MAX) return `fill x0 y0 z0 x1 y1 z1 <block>: at most ${FILL_MAX} blocks`;
       for (let x = n[0]; x <= n[3]; x++) for (let y = n[1]; y <= n[4]; y++) for (let z = n[2]; z <= n[5]; z++) realm.setBlock(x, y, z, id);
-      return 'filled';
+      return tx('cmd:filled');
     }
     case 'simhash': return `simhash ${fnv(simState(sim)).toString(16)} tick ${sim.tick}`;
     case 'hash': {
@@ -104,13 +105,13 @@ export function cheat(sim: Sim, p: SimPlayer, cmd: string): string {
       return out.join(' ');
     }
     case 'spawnat': {
-      if (!MOBS.has(a[1])) return 'unknown creature ' + a[1];
+      if (!MOBS.has(a[1])) return tx('cmd:unknown_creature', { key: a[1] });
       const x = xz(a[2]), sy = y(a[3]), z = xz(a[4]), yaw = a[5] === undefined ? null : num(a[5], -1e3, 1e3);
       if (x === null || sy === null || z === null || (a[5] !== undefined && yaw === null)) return 'spawnat <creature> <x> <y> <z> [yaw]';
       const m = mobs.spawn(a[1], x, sy, z);
       if (m && yaw !== null) m.yaw = yaw;
-      return m ? 'spawned' : 'failed';
+      return m ? tx('cmd:spawned') : tx('cmd:failed');
     }
-    default: return 'commands: give time tp fly creative god heal level kill spawn boss flag event dim gear locate';
+    default: return tx('cmd:help');
   }
 }

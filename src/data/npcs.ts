@@ -1,4 +1,6 @@
 // Townsfolk: who they are, what brings them, and what they sell. Goods may be gated by a flag.
+import { tx, txLines } from '../core/text';
+
 export interface NpcDef {
   key: string; mob: string; name: string;
   need: { flag?: string; coins?: number; npcs?: number }; why: string;
@@ -6,28 +8,28 @@ export interface NpcDef {
   goods: [item: string, price: number, currency?: string, flag?: string][];
 }
 export const NPCS: NpcDef[] = [
-  { key: 'wayfinder', mob: 'n_wayfinder', name: 'Desik', need: {}, why: 'Arrives as soon as there is a room to stay in.',
-    lines: ['They said every stone on this road was lit once.', 'A door, a light, a bed, four walls. That is all anyone asks.', 'When you are lost, open the Guide.'],
+  { key: 'wayfinder', mob: 'n_wayfinder', name: 'Desik', need: {}, why: tx('folk.why:wayfinder'),
+    lines: txLines('folk.housed:wayfinder'),
     goods: [['torch', 2], ['bedroll', 20], ['recall_stone', 180], ['arrow', 1], ['oak_planks', 1], ['salve', 14]] },
-  { key: 'provisioner', mob: 'n_provisioner', name: 'Vāhak', need: { coins: 40 }, why: 'Follows the smell of coin: carry 40 or more.',
-    lines: ['Eat before you go under. The dark is hungry enough for both of you.', 'I buy anything. I sell most things.'],
+  { key: 'provisioner', mob: 'n_provisioner', name: 'Vāhak', need: { coins: 40 }, why: tx('folk.why:provisioner'),
+    lines: txLines('folk.housed:provisioner'),
     goods: [['cooked_meat', 8], ['apple', 3], ['stew', 12], ['arrow', 1], ['fiber', 2], ['hide', 6], ['feather', 4], ['coal', 4], ['skyfruit', 60, 'coins', 'dim:2']] },
-  { key: 'smith', mob: 'n_smith', name: 'Kammār', need: { flag: 'craft:anvil' }, why: 'Comes when she hears an anvil ring.',
-    lines: ['Iron lifts with a stone pick, and Hīrak does not.', 'Bring me something worth hammering and I will stay.'],
+  { key: 'smith', mob: 'n_smith', name: 'Kammār', need: { flag: 'craft:anvil' }, why: tx('folk.why:smith'),
+    lines: txLines('folk.housed:smith'),
     goods: [['iron_bar', 14], ['coal', 4], ['barbed_arrow', 3], ['iron_bracer', 90], ['gold_bar', 40], ['lantern', 12], ['cinder_bar', 70, 'coins', 'boss:2'], ['umbrite_bar', 140, 'coins', 'boss:4'], ['ember_arrow', 6, 'coins', 'boss:2']] },
-  { key: 'apothecary', mob: 'n_apothecary', name: 'Vejja', need: { flag: 'boss:1' }, why: 'Comes for the fresh remains of Vanahar.',
-    lines: ['Put it on the table, away from the pot.', 'A salve now is worth ten after.'],
+  { key: 'apothecary', mob: 'n_apothecary', name: 'Vejja', need: { flag: 'boss:1' }, why: tx('folk.why:apothecary'),
+    lines: txLines('folk.housed:apothecary'),
     goods: [['salve', 12], ['tonic', 14], ['ironbark', 30], ['swiftroot', 30], ['greater_salve', 60, 'coins', 'boss:3'], ['greater_tonic', 60, 'coins', 'boss:3'], ['glow_broth', 45, 'coins', 'dim:1']] },
-  { key: 'tinker', mob: 'n_tinker', name: 'Kāru', need: { flag: 'craft:tinker_bench' }, why: 'Comes to see a Joining Bench.',
-    lines: ['Two good things, one better thing. That is the whole trade.', 'I had a Cloud Bottle once, and sold it.'],
+  { key: 'tinker', mob: 'n_tinker', name: 'Kāru', need: { flag: 'craft:tinker_bench' }, why: tx('folk.why:tinker'),
+    lines: txLines('folk.housed:tinker'),
     goods: [['magnet_shell', 160], ['spring_anklet', 140], ['strider_boots', 120], ['cloud_bottle', 320], ['delvers_charm', 220], ['lucky_coin', 400], ['reach_gauntlet', 500, 'coins', 'boss:2']] },
-  { key: 'runescribe', mob: 'n_runescribe', name: 'Rehakār', need: { flag: 'craft:runeloom' }, why: 'Comes to a working Line Frame.',
-    lines: ['A staff is the same work as a hearthstone, pointed away from you.', 'The geodes sing if you hold them to your ear. Do not answer.'],
+  { key: 'runescribe', mob: 'n_runescribe', name: 'Rehakār', need: { flag: 'craft:runeloom' }, why: tx('folk.why:runescribe'),
+    lines: txLines('folk.housed:runescribe'),
     goods: [['mana_crystal', 18], ['weave', 22], ['tonic', 14], ['sages_ring', 150], ['mana_charm', 150], ['iron_staff', 120], ['recall_stone', 160]] },
-  { key: 'beastcaller', mob: 'n_beastcaller', name: 'Posak', need: { flag: 'boss:3' }, why: 'Comes to a crew that has killed Kankāl.',
-    lines: ['Things follow you if you ask correctly.', 'It stays for what is on the bone.'],
+  { key: 'beastcaller', mob: 'n_beastcaller', name: 'Posak', need: { flag: 'boss:3' }, why: tx('folk.why:beastcaller'),
+    lines: txLines('folk.housed:beastcaller'),
     goods: [['effigy', 26], ['bone', 4], ['binders_whistle', 260], ['iron_totem', 130], ['shade_essence', 20], ['spore_sac', 40, 'coins', 'dim:1']] },
-  { key: 'deserter', mob: 'n_deserter', name: 'Deserter', need: { flag: 'event:ashen' }, why: 'Stays behind after a Sand March is beaten off.',
-    lines: ['I marched with them. I will not again.', 'Mūda is a night inside the light at any fire of ours.'],
+  { key: 'deserter', mob: 'n_deserter', name: 'Deserter', need: { flag: 'event:ashen' }, why: tx('folk.why:deserter'),
+    lines: txLines('folk.housed:deserter'),
     goods: [['shadow_cloak', 30, 'ash_token'], ['duelists_sigil', 45, 'ash_token'], ['greater_salve', 3, 'ash_token'], ['ember_arrow', 1, 'ash_token'], ['heart_locket', 12, 'ash_token'], ['gale_emblem', 50, 'ash_token']] },
 ];

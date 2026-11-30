@@ -5,6 +5,7 @@
 // inbox; a step drains every inbox (rate caps, checkC2S, then the handler, each message inside its own
 // try / catch), runs one simulation step (or only chunk loading and arrivals while a solo world
 // stands still), and flushes what each connection is due in the order of the protocol.
+import { tx } from '../core/text';
 import { GEN } from '../core/constants';
 import { BLOCKS } from '../data/blocks';
 import { stOf } from '../sim/actions';
@@ -150,11 +151,11 @@ export class SimHost {
     };
     c.onBinary = (b) => { if (!l.closed) l.inbox.push(b); };
     c.onClose = () => this.gone(l);
-    if (!c.local) this.env.setTimer(() => { if (!l.hello && !l.closed) this.kick(l, 'proto', 'no hello'); }, HELLO_WITHIN * 1000);
+    if (!c.local) this.env.setTimer(() => { if (!l.hello && !l.closed) this.kick(l, 'proto', tx('error:proto.no_hello')); }, HELLO_WITHIN * 1000);
   }
   private control(l: Link, raw: unknown): void {
     const m = checkC2S(raw);
-    if (!m) { this.kick(l, 'proto', 'malformed message'); return; }
+    if (!m) { this.kick(l, 'proto', tx('error:proto.malformed')); return; }
     if (m.t === 'step') { if (this.opt.clock === 'manual') void this.stepManual(m.n).then(() => { if (!l.closed) l.c.send({ t: 'stepped', tick: this.sim.tick }); }); }
     else if (m.t === 'pause') { this.paused = m.on; if (m.on) this.requestSave(); else this.due = this.env.now() + STEP_MS; }
     else if (m.t === 'save') {
@@ -203,23 +204,23 @@ export class SimHost {
   private hello(l: Link, m: C2SOf<'hello'>): void {
     const c = l.c, sim = this.sim, o = this.opt, env = this.env;
     l.hello = true;
-    if (m.proto !== PROTO) return this.kick(l, 'version', 'This page is older than the game it reached. Reload to update.');
-    if (m.data !== dataHash()) return this.kick(l, 'data', 'This page is older than the game it reached. Reload to update.');
+    if (m.proto !== PROTO) return this.kick(l, 'version', tx('error:old_page'));
+    if (m.data !== dataHash()) return this.kick(l, 'data', tx('error:old_page'));
     if (o.password !== null && !c.local) {
       const f = this.fails.get(c.addr), now = env.now();
-      if (f && f.n >= PASSWORD_TRIES && now - f.t < PASSWORD_WINDOW * 1000) return this.kick(l, 'password', 'Too many wrong passwords. Wait a minute.');
+      if (f && f.n >= PASSWORD_TRIES && now - f.t < PASSWORD_WINDOW * 1000) return this.kick(l, 'password', tx('error:password_wait'));
       if (!same(m.password ?? '', o.password)) {
         if (f && now - f.t < PASSWORD_WINDOW * 1000) f.n++; else this.fails.set(c.addr, { n: 1, t: now });
-        return this.kick(l, 'password', 'Wrong password.');
+        return this.kick(l, 'password', tx('error:password'));
       }
     }
     let id: string, name: string;
-    if (c.local) { id = sim.world.owner ?? LOCAL_ID; name = cleanName(m.name) ?? 'Player'; }
+    if (c.local) { id = sim.world.owner ?? LOCAL_ID; name = cleanName(m.name) ?? tx('menu:player_default'); }
     else {
       const pid = playerIdOf(m.token), n = cleanName(m.name);
-      if (!pid) return this.kick(l, 'proto', 'bad token');
-      if (!n) return this.kick(l, 'name_invalid', 'A name is 1 to 16 letters, digits, spaces, _ or -.');
-      if (this.nameTaken(pid, n)) return this.kick(l, 'name_taken', 'That name belongs to someone else here.');
+      if (!pid) return this.kick(l, 'proto', tx('error:proto.bad_token'));
+      if (!n) return this.kick(l, 'name_invalid', tx('error:name_form'));
+      if (this.nameTaken(pid, n)) return this.kick(l, 'name_taken', tx('error:name_taken'));
       id = pid; name = n;
     }
     const j = this.joining.get(id);
@@ -227,21 +228,21 @@ export class SimHost {
       // a load for this id is under way: the newest connection inherits it
       const old = j.link;
       j.link = l; j.name = name;
-      this.kick(old, 'replaced', 'Joined from somewhere else.');
+      this.kick(old, 'replaced', tx('error:replaced'));
       return;
     }
     const p = sim.players.get(id);
     if (p) {
-      if (p.parked && sim.seated() + this.joining.size >= o.maxPlayers) return this.kick(l, 'full', 'The world is full.');
+      if (p.parked && sim.seated() + this.joining.size >= o.maxPlayers) return this.kick(l, 'full', tx('error:full'));
       const old = this.bound.get(p);
       // what the older connection had under way (a window, a dig, a sleep) ends as if it had dropped
-      if (old) { this.bound.delete(p); this.kick(old, 'replaced', 'Joined from somewhere else.'); sim.leave(p, 'drop'); }
+      if (old) { this.bound.delete(p); this.kick(old, 'replaced', tx('error:replaced')); sim.leave(p, 'drop'); }
       // `nameTaken` reads the world's list: the new name is held, and the old one free, from here on
       p.name = name; sim.world.names[id] = { name, seen: sim.world.names[id]?.seen ?? 0 };
       sim.resume(p); this.bind(p, l);
       return;
     }
-    if (sim.seated() + this.joining.size >= o.maxPlayers) return this.kick(l, 'full', 'The world is full.');
+    if (sim.seated() + this.joining.size >= o.maxPlayers) return this.kick(l, 'full', tx('error:full'));
     const entry = { link: l, name };
     this.joining.set(id, entry);
     const load: Promise<void> = this.storage.loadPlayer(id).then((rec) => {
@@ -250,7 +251,7 @@ export class SimHost {
     }, (e) => {
       this.joining.delete(id);
       env.log('error', `player ${id} could not be loaded: ${e instanceof Error ? e.message : String(e)}`);
-      this.kick(entry.link, 'proto', 'Your character could not be read.');
+      this.kick(entry.link, 'proto', tx('error:character'));
     }).finally(() => { this.loads.delete(load); });
     this.loads.add(load);
   }
@@ -281,7 +282,7 @@ export class SimHost {
     const b = l.rate[kind];
     if (b.n >= 1) { b.n--; b.over = -1; return true; }
     if (b.over < 0) b.over = this.steps;
-    else if (this.steps - b.over >= RATE_CLOSE * 60) this.kick(l, 'rate', 'Too many messages.');
+    else if (this.steps - b.over >= RATE_CLOSE * 60) this.kick(l, 'rate', tx('error:rate'));
     return false;
   }
   /** At most `max` arrivals inside the last `ticks` steps. */
@@ -309,20 +310,20 @@ export class SimHost {
     const sim = this.sim, c = l.c;
     if (raw instanceof ArrayBuffer) {
       const p = l.p;
-      if (!p) { if (!l.hello) this.kick(l, 'proto', 'hello first'); return; }
-      if (raw.byteLength !== MOVE_BYTES || new Uint8Array(raw, 0, 1)[0] !== MSG_MOVE) { this.kick(l, 'proto', 'not a movement message'); return; }
+      if (!p) { if (!l.hello) this.kick(l, 'proto', tx('error:proto.hello_first')); return; }
+      if (raw.byteLength !== MOVE_BYTES || new Uint8Array(raw, 0, 1)[0] !== MSG_MOVE) { this.kick(l, 'proto', tx('error:proto.not_move')); return; }
       if (this.bound.get(p) !== l || (!c.local && !this.allow(l, 'move'))) return;
       sim.handleMove(p, new DataView(raw));
       return;
     }
     const m: C2S | null = checkC2S(raw);
-    if (!m) { this.kick(l, 'proto', 'malformed message'); return; }
-    if (m.t === 'hello') { if (l.hello) this.kick(l, 'proto', 'a second hello'); else this.hello(l, m); return; }
+    if (!m) { this.kick(l, 'proto', tx('error:proto.malformed')); return; }
+    if (m.t === 'hello') { if (l.hello) this.kick(l, 'proto', tx('error:proto.second_hello')); else this.hello(l, m); return; }
     const p = l.p;
     // between a hello and its welcome there is no player to act for
-    if (!p) { if (!l.hello) this.kick(l, 'proto', 'hello first'); return; }
+    if (!p) { if (!l.hello) this.kick(l, 'proto', tx('error:proto.hello_first')); return; }
     if (this.bound.get(p) !== l) return;
-    if ('seq' in m && m.seq !== p.ackSeq + 1) { this.kick(l, 'proto', 'sequence out of order'); return; }
+    if ('seq' in m && m.seq !== p.ackSeq + 1) { this.kick(l, 'proto', tx('error:proto.sequence')); return; }
     if (!c.local) {
       if (SEQ_KIND[m.t]) {
         // a `close` refused would leave the host holding a window the client has already taken down
@@ -335,7 +336,7 @@ export class SimHost {
           return;
         }
         if (l.closed) return;
-      } else if (m.t === 'chunks') { if (!this.chunksAllowed(l)) { this.kick(l, 'rate', 'Too many chunk requests.'); return; } }
+      } else if (m.t === 'chunks') { if (!this.chunksAllowed(l)) { this.kick(l, 'rate', tx('error:chunk_rate')); return; } }
       else if (m.t === 'chat') { if (!this.window(l.chatAt, 300, CHAT_PER_5S)) return; }
       else if (m.t in RATE && !this.allow(l, m.t as keyof typeof RATE)) return;
     }
@@ -357,7 +358,7 @@ export class SimHost {
       if (l.closed) break;
       try { this.one(l, raw); } catch (e) {
         this.env.log('error', `message from ${l.p?.name ?? l.c.addr} failed: ${e instanceof Error ? e.stack ?? e.message : String(e)}`);
-        this.kick(l, 'proto', 'The host could not handle a message.');
+        this.kick(l, 'proto', tx('error:host_message'));
       }
     }
   }
@@ -374,7 +375,7 @@ export class SimHost {
     for (const l of [...this.links]) {
       const c = l.c;
       if (!l.p || l.closed) continue;
-      if (c.buffered > BUF_SLOW) { this.kick(l, 'slow', 'The connection cannot keep up.'); continue; }
+      if (c.buffered > BUF_SLOW) { this.kick(l, 'slow', tx('error:slow')); continue; }
       snap.flushState(c); chunks.flushLive(c); snap.flushFx(c); chunks.flushCe(c);
       if (tm) t = tm.lap(PH.fxstate, t);
       snap.flushSnap(c, n);
@@ -398,8 +399,8 @@ export class SimHost {
       const waiting = p.loading && !p.clientReady;
       if (!waiting) l.loadAt = -1;
       else if (l.loadAt < 0) l.loadAt = this.steps;
-      if (!p.loading && sim.tick - p.lastMoveTick >= IDLE_CLOSE * 60) { this.park(p); this.kick(l, 'idle', 'No movement for 30 seconds.'); }
-      else if (waiting && this.steps - l.loadAt >= LOAD_CLOSE * 60) { this.park(p); this.kick(l, 'idle', 'The world did not finish loading in 2 minutes.'); }
+      if (!p.loading && sim.tick - p.lastMoveTick >= IDLE_CLOSE * 60) { this.park(p); this.kick(l, 'idle', tx('error:idle')); }
+      else if (waiting && this.steps - l.loadAt >= LOAD_CLOSE * 60) { this.park(p); this.kick(l, 'idle', tx('error:load_timeout')); }
     }
     if (tm) tm.lap(PH.chunks, t);
     try { if (sim.running()) sim.step(); else sim.prepare(); } catch (e) {
@@ -533,7 +534,7 @@ export class SimHost {
     if (this.timer !== null) this.env.clearTimer(this.timer);
     if (this.saveTimer !== null) { this.env.clearTimer(this.saveTimer); this.saveTimer = null; }
     if (this.changeTimer !== null) { this.env.clearTimer(this.changeTimer); this.changeTimer = null; }
-    for (const l of [...this.links]) this.kick(l, 'shutdown', 'The host is stopping.');
+    for (const l of [...this.links]) this.kick(l, 'shutdown', tx('error:stopping'));
     this.sim.holdOwned();
     for (let i = 0; i < tries; i++) { await this.save(); if (!this.saveFailed) break; }
     const ok = !this.saveFailed;

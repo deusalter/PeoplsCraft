@@ -118,7 +118,7 @@ for (const x of N.names) { for (const k of ['name', 'old']) if (typeof x[k] === 
   for (const a of g.armour) for (const p of a.pieces) names.add(p.word);
   for (const w of g.weapons) names.add(w);
 }
-const isName = (t) => names.has(t) || names.has(t.replace(/^[IVX]+ · /, ''));
+const isName = (t) => names.has(t) || names.has(t.replace(/^[IVX]+\. /, ''));
 
 // ---- what is no text ----
 const KEY_CODE = /^(Key[A-Z]|Digit\d?|Numpad\w*|Arrow(Up|Down|Left|Right)|Enter|Escape|Tab|Space|Slash|Backquote|Backspace|Delete|Shift(Left|Right)?|Control(Left|Right)?|Alt(Left|Right)?|Meta(Left|Right)?|F\d{1,2})$/;

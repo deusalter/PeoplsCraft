@@ -2,6 +2,7 @@
 // Effects the acting client has already played for itself (the break burst and sound, a placement
 // sound, its bow) go to everyone else: they are emitted with `not` set to the actor's slot.
 import { BUILD_MAX } from '../core/constants';
+import { tx } from '../core/text';
 import { B, BLOCKS, T_LIQUID, T_OPAQUE, T_REPLACE, T_SOLID } from '../data/blocks';
 import { hashInt, mulberry32 } from '../core/noise';
 import type { Slot } from './inventory';
@@ -191,7 +192,7 @@ function announce(sim: Sim, p: SimPlayer, m: S2COf<'open'>): void {
 /** Roll a loot table for the player who opened or broke its container; the coins are theirs. */
 function rollLoot(sim: Sim, p: SimPlayer, table: string): Item[] {
   const { items, coins } = rules.rollLoot(table, sim.rnd);
-  if (coins) { p.inv.coins += coins; p.inv.touch(); tell(sim, p, `+${coins} coins`, '#f2c14e'); }
+  if (coins) { p.inv.coins += coins; p.inv.touch(); tell(sim, p, tx('toast:coins', { n: coins }), '#f2c14e'); }
   return items;
 }
 
@@ -268,8 +269,8 @@ export function useBlock(sim: Sim, p: SimPlayer, hit: BlockHit, use: string): bo
 export function trySummon(sim: Sim, p: SimPlayer, n: number, x: number, y: number, z: number): void {
   const w = sim.realms[p.dim], boss = BOSSES[n - 1], it = p.inv.held(), all = { dim: p.dim };
   if (w.mobs.boss()) return;
-  if (!it || item(it.k).use !== 'summon' + n) { const need = [...ITEMS.values()].find((q) => q.use === 'summon' + n); const name = need?.name ?? 'summoning item'; tell(sim, p, `The altar waits for ${article(name)} ${name}.`, '#ffd9a0'); return; }
-  if (n === 7 && !sim.isNight()) { tell(sim, p, 'Kuranga comes up only at night.', '#ffd9a0'); return; }
+  if (!it || item(it.k).use !== 'summon' + n) { const need = [...ITEMS.values()].find((q) => q.use === 'summon' + n); const name = need?.name ?? 'summoning item'; tell(sim, p, tx('eight.line:altar_waits', { a: article(name), item: name }), '#ffd9a0'); return; }
+  if (n === 7 && !sim.isNight()) { tell(sim, p, tx('eight.line:night_only'), '#ffd9a0'); return; }
   if (p.dim === 0 && sim.events.active) sim.events.end(false);
   const offering = it.k;
   p.inv.consumeHeld();
@@ -412,7 +413,7 @@ export function placeCell(sim: Sim, p: SimPlayer, x: number, y: number, z: numbe
   }
   if (!w.setBlock(x, y, z, id)) return false;
   if (!p.modes.creative) p.inv.consumeHeld();
-  if (b.use === 'guestbed') { if (p.dim === 0) sim.npcs.addBed(x, y, z); else tell(sim, p, 'Townsfolk settle only on the living ground.', '#ff9a8a'); }
+  if (b.use === 'guestbed') { if (p.dim === 0) sim.npcs.addBed(x, y, z); else tell(sim, p, tx('toast:folk_ground'), '#ff9a8a'); }
   sim.addFlag('place:' + b.key);
   sim.fires.placed(p, x, z, id);
   sim.sink.emit({ dim: p.dim, x, y, z, r: 40, not: p.slot }, ['s', placeSound(id), 0.8, 0.9, x + 0.5, y + 0.5, z + 0.5]);

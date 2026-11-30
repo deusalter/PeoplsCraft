@@ -3,6 +3,7 @@
 // appear or vanish only where an op makes or uses them by definition.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { tx } from '../../src/core/text';
 import { mulberry32 } from '../../src/core/noise';
 import { B, BLOCKS } from '../../src/data/blocks';
 import { ITEMS, type Item, MOD_BY_KEY, item } from '../../src/data/items';
@@ -172,7 +173,7 @@ test('quick', () => {
   ok(r, { o: 'quick', v: [0, 21], e: CHARM });
   eq([inv.acc[0], inv.slots[21]], [stack(CHARM, 1), null]);
   inv.slots[21] = stack(CHARM, 1);
-  assert.equal(refused(r, { o: 'quick', v: [0, 21], e: CHARM }).msg, 'Already wearing one: a second adds nothing');
+  assert.equal(refused(r, { o: 'quick', v: [0, 21], e: CHARM }).msg, tx('toast:worn_twice'));
   inv.slots[22] = stack(CHARM2, 1);
   ok(r, { o: 'quick', v: [0, 22], e: CHARM2 });
   eq([inv.acc[1], inv.slots[22]], [stack(CHARM2, 1), null], 'a different trinket takes the next free place');

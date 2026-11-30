@@ -1,6 +1,7 @@
 // Boss brain. Interprets the phase scripts in data/mobs.ts: picks attacks from the current
 // phase, telegraphs them, and runs each attack primitive as a small timed state machine.
 import { T_SOLID } from '../data/blocks';
+import { tx } from '../core/text';
 import type { Attack } from '../data/mobs';
 import { BURST } from './fx';
 import { owe, toMail } from './loot';
@@ -90,7 +91,7 @@ function interrupted(realm: Realm, m: Mob): boolean {
 /** The offering back to its summoner: the pack when in play, else the mail, else what the world owes the id. */
 function refund(sim: Sim, by: string, k: string): void {
   const q = sim.players.get(by), it = { k, n: 1 };
-  if (q && active(q)) { if (q.inv.add(it) > 0) toMail(q, it); sim.sink.emit({ p: q.slot }, ['t', 'The offering is returned to you.', '#ffd9a0']); }
+  if (q && active(q)) { if (q.inv.add(it) > 0) toMail(q, it); sim.sink.emit({ p: q.slot }, ['t', tx('toast:bait_returned'), '#ffd9a0']); }
   else if (q) toMail(q, it);
   else owe(sim.shared, by, 0, 0, [it]);
   sim.deps.requestSave();
@@ -174,7 +175,7 @@ function shoot(realm: Realm, m: Mob, kind: string, x: number, y: number, z: numb
 /** The fight ends without a kill: today's toast, the adds and shots cleared, and the refund rule. */
 function withdraw(realm: Realm, m: Mob): void {
   const sim = realm.sim;
-  sim.sink.emit({ dim: realm.dim }, ['t', `${m.def.name} withdraws.`, '']); sim.sink.emit({ dim: realm.dim }, ['s', 'teleport', 0.8, 1]);
+  sim.sink.emit({ dim: realm.dim }, ['t', tx('eight.line:withdraws', { name: m.def.name }), '']); sim.sink.emit({ dim: realm.dim }, ['s', 'teleport', 0.8, 1]);
   for (const q of realm.mobs.list) if (q.active && (q.def.key === 'sproutling' || q.def.key === 'dune_mite')) realm.mobs.remove(q);
   endFight(realm, m, 'withdrew');
   realm.mobs.remove(m, 2); onBossGone(realm, m, false);

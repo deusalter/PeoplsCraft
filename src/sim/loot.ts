@@ -1,5 +1,6 @@
 // What a kill pays (7.4): experience, coins and the drop table, to every player the kill counts for, by record id.
 import { type Item, item, rollModifier } from '../data/items';
+import { tx } from '../core/text';
 import { endFight, onBossGone, SCALE_R } from './boss';
 import { BURST } from './fx';
 import { type Mob, defIndex } from './mobs';
@@ -61,7 +62,7 @@ function share(realm: Realm, m: Mob, id: string): void {
   if (c > 0) {
     q.inv.coins += c; q.inv.touch();
     if (here) {
-      sim.sink.emit({ p: q.slot }, ['f', m.x, m.y + m.h + 0.6, m.z, `+${c}c`, '#f2c14e', false]);
+      sim.sink.emit({ p: q.slot }, ['f', m.x, m.y + m.h + 0.6, m.z, tx('toast:kill_coins', { n: c }), '#f2c14e', false]);
       if (c > 20) sim.sink.emit({ p: q.slot }, ['s', 'coin', 1, 1]);
     }
   }
@@ -85,7 +86,7 @@ export function onMobKilled(realm: Realm, m: Mob): void {
   if (d.boss) {
     endFight(realm, m, 'won');
     sim.addFlag('boss:' + d.boss.n);
-    sim.sink.emit({ dim: realm.dim }, ['n', `${d.name} has fallen`, d.boss.n === 8 ? '' : 'Check the guide for what this unlocks', '#ffe27a']);
+    sim.sink.emit({ dim: realm.dim }, ['n', tx('eight.line:fallen', { name: d.name }), d.boss.n === 8 ? '' : tx('eight.line:fallen.sub'), '#ffe27a']);
     sim.sink.emit({ dim: realm.dim }, ['s', 'levelup', 1, 1]); sim.sink.emit({ dim: realm.dim }, ['k', 0.6]);
     realm.burst(BURST.bossDeath, m.x, m.y + m.h * 0.5, m.z, defIndex(m.def));
     onBossGone(realm, m, true);

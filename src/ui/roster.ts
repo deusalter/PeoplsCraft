@@ -1,6 +1,7 @@
 // Who is online, shown while Tab is held: name, level, realm, what they are doing, how far. It only shows what
 // client/social.ts holds.
-import { STATE_WORD, type Social, realmName } from '../client/social';
+import { type Social, realmName, stateWord } from '../client/social';
+import { joined, tx } from '../core/text';
 
 export class RosterView {
   readonly root: HTMLElement;
@@ -33,15 +34,15 @@ export class RosterView {
     const so = this.social, me = this.where(), list = so.list(), b = this.body;
     b.textContent = '';
     const head = document.createElement('div');
-    head.textContent = list.length === 1 ? 'Only you are here' : `${list.length} here`;
+    head.textContent = list.length === 1 ? tx('hud:roster.alone') : tx('hud:roster.count', { n: list.length });
     head.style.cssText = 'color:#ffd27a;font-weight:700;margin-bottom:3px';
     b.appendChild(head);
     const grid = document.createElement('div');
     grid.style.cssText = 'display:grid;grid-template-columns:auto auto auto auto;column-gap:14px';
     for (const m of list) {
-      const st = STATE_WORD[so.state(m)] ?? '';
-      const far = m.self ? 'you' : m.dim === so.dim && m.placed ? `${Math.round(Math.hypot(m.x - me.x, m.z - me.z))} m` : '';
-      const cells = [m.name, `Lv ${m.level}`, realmName(m.dim) + (st ? ` · ${st}` : ''), far];
+      const st = stateWord(so.state(m));
+      const far = m.self ? tx('hud:roster.you') : m.dim === so.dim && m.placed ? tx('hud:dist.m', { n: Math.round(Math.hypot(m.x - me.x, m.z - me.z)) }) : '';
+      const cells = [m.name, tx('hud:level', { n: m.level }), joined(realmName(m.dim), st), far];
       cells.forEach((t, i) => {
         const c = document.createElement('span');
         c.textContent = t;

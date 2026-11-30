@@ -2,6 +2,7 @@
 // with how many bosses have fallen. They belong to the Overworld; their state is shared.events
 // (a: which is running, k: kills, g: goal, l: day of the last Ashen Host). More players make a bigger host (7.5).
 import { T_LIQUID, T_SOLID } from '../data/blocks';
+import { tx } from '../core/text';
 import { dropItem } from './actions';
 import { DARK_MOON_DAY } from './clock';
 import type { Mob } from './mobs';
@@ -30,24 +31,24 @@ export class EventSim {
     ev.a = kind; ev.k = 0; this.spawnT = 3;
     this.n = Math.max(1, online(sim.realms[0].players).length);
     const goal = (k: 'raid' | 'ashen'): number => Math.round(baseGoal(k, diff) * (1 + 0.5 * (this.n - 1)));
-    if (kind === 'raid') { ev.g = goal('raid'); sim.sink.emit(to, ['n', 'A raid gathers in the dark', 'Hold until dawn or break them', '#ff9a8a']); sim.sink.emit(to, ['s', 'horn', 1, 1]); mobs.pressure = 1; }
-    else if (kind === 'ashen') { ev.g = goal('ashen'); sim.sink.emit(to, ['n', 'A march from the sand country', 'Beat them off before dusk', '#ffb86a']); sim.sink.emit(to, ['s', 'horn', 1, 1]); mobs.pressure = 1; ev.l = Math.floor(sim.shared.clock); }
-    else { sim.sink.emit(to, ['n', 'Amāvassa', 'The moon is dark tonight', '#ff8ad0']); sim.sink.emit(to, ['s', 'bell', 1, 1]); mobs.pressure = 0.8; }
+    if (kind === 'raid') { ev.g = goal('raid'); sim.sink.emit(to, ['n', tx('banner:raid.start'), tx('banner.sub:raid.start'), '#ff9a8a']); sim.sink.emit(to, ['s', 'horn', 1, 1]); mobs.pressure = 1; }
+    else if (kind === 'ashen') { ev.g = goal('ashen'); sim.sink.emit(to, ['n', tx('banner:ashen.start'), tx('banner.sub:ashen.start'), '#ffb86a']); sim.sink.emit(to, ['s', 'horn', 1, 1]); mobs.pressure = 1; ev.l = Math.floor(sim.shared.clock); }
+    else { sim.sink.emit(to, ['n', tx('banner:moon.start'), tx('banner.sub:moon.start'), '#ff8ad0']); sim.sink.emit(to, ['s', 'bell', 1, 1]); mobs.pressure = 0.8; }
   }
   end(won: boolean): void {
     const sim = this.sim, ev = sim.shared.events, kind = ev.a, realm = sim.realms[0], mobs = realm.mobs, to = { dim: 0 };
     if (!kind) return;
     ev.a = null; mobs.pressure = 0;
-    if (kind === 'moon') { sim.sink.emit(to, ['n', 'The moon sets', '', '#c8d0e8']); return; }
+    if (kind === 'moon') { sim.sink.emit(to, ['n', tx('banner:moon.end'), '', '#c8d0e8']); return; }
     if (won) {
       const coins = (kind === 'ashen' ? 60 : 25) * (1 + sim.difficulty());
       const won = online(realm.players);
       for (const p of won) { p.inv.coins += coins; p.inv.touch(); gainXp(sim, p, 40 + sim.difficulty() * 30); }
-      sim.sink.emit(to, ['n', kind === 'ashen' ? 'The march is beaten off' : 'The raid is broken', `+${coins} coins`, '#b8f070']);
+      sim.sink.emit(to, ['n', kind === 'ashen' ? tx('banner:ashen.won') : tx('banner:raid.won'), tx('banner.sub:event.won', { n: coins }), '#b8f070']);
       sim.sink.emit(to, ['s', 'levelup', 1, 1]);
       if (kind === 'ashen') { sim.addFlag('event:ashen'); for (const p of won) { const left = p.inv.add({ k: 'ash_token', n: 4 + sim.difficulty() * 2 }); if (left) dropItem(sim, p, { k: 'ash_token', n: left }); } }
       sim.addFlag('event:' + kind);
-    } else sim.sink.emit(to, ['n', kind === 'raid' ? 'Dawn scatters the raid' : 'The march turns for home', '', '#c8d0e8']);
+    } else sim.sink.emit(to, ['n', kind === 'raid' ? tx('banner:raid.lost') : tx('banner:ashen.lost'), '', '#c8d0e8']);
     for (const m of mobs.list) if (m.active && m.event && !m.boss) mobs.remove(m);
   }
   /** A kill in realm `dim`: only the overworld's count toward its event (a boss's adds elsewhere are marked event too). */

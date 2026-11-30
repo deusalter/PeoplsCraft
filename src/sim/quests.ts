@@ -1,5 +1,6 @@
 // Progress through the guide: which step the world is on (shared.quest) and when it is met.
 import { item } from '../data/items';
+import { tx } from '../core/text';
 import { QUESTS } from '../data/quests';
 import { gainXp, type SimPlayer } from './player';
 import type { Sim } from './sim';
@@ -35,7 +36,7 @@ export class QuestSim {
       sim.addFlag('had:' + q.key);
       s.quest++;
       const xp = 15 + s.quest * 6;
-      sim.sink.emit({ all: true }, ['t', `Guide: ${q.title} ✔  (+${xp} xp)`, '#b8f070']);
+      sim.sink.emit({ all: true }, ['t', tx('toast:task_done', { title: tx('task.title:' + q.key), xp }), '#b8f070']);
       sim.sink.emit({ all: true }, ['s', 'quest', 1, 1]);
       for (const p of sim.players.values()) if (p.online) gainXp(sim, p, xp);
     }

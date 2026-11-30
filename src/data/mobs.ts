@@ -1,5 +1,6 @@
 // Creature table: stats, AI archetype, box model, drops and spawn rules. Bosses carry a phase
 // script built from reusable attack primitives, so a new boss is data only.
+import { tx } from '../core/text';
 import type { Drop } from './blocks';
 
 /**
@@ -619,55 +620,55 @@ const boss = (key: string, name: string, hp: number, dmg: number, def: number, h
 
 M.push(
   boss('b_colossus', 'Vanahar', 420, 12, 4, 1.7, 5.8, 150, colossus, [['heartroot', 1, 6, 9], ['mossheart_sprig', 0.33, 1, 1], ['salve', 1, 3, 5], ['iron_bar', 1, 4, 8]], {
-    n: 1, move: 'walk', stomp: 0.12, cast: 4.05, title: '', intro: 'Roots come up through the paving.', phases: [
+    n: 1, move: 'walk', stomp: 0.12, cast: 4.05, title: '', intro: tx('eight.intro:b_colossus'), phases: [
       { below: 1, speed: 2.6, cd: [1.8, 2.8], attacks: [{ t: 'slam', radius: 6, dmg: 14, windup: 0.9 }, { t: 'charge', speed: 11, dmg: 12, windup: 0.8, dur: 1.2 }] },
-      { below: 0.5, speed: 3.3, cd: [1.3, 2.1], say: 'Its roots tear up out of the paving.', enter: { t: 'summon', mob: 'sproutling', n: 4 },
+      { below: 0.5, speed: 3.3, cd: [1.3, 2.1], say: tx('eight.phase:b_colossus.1'), enter: { t: 'summon', mob: 'sproutling', n: 4 },
         attacks: [{ t: 'slam', radius: 7, dmg: 16, windup: 0.75, ring: ['rootspike', 10] }, { t: 'charge', speed: 13, dmg: 14, windup: 0.6, dur: 1.2 }, { t: 'rain', proj: 'rootspike', n: 7, radius: 7, dmg: 12 }, { t: 'summon', mob: 'sproutling', n: 2 }] },
     ] }),
   boss('b_maw', 'Maruhar', 900, 20, 8, 1.2, 2.2, 320, maw, [['scorched_core', 1, 6, 9], ['maw_fang', 0.33, 1, 1], ['gold_bar', 1, 5, 10], ['salve', 1, 3, 6]], {
-    n: 2, move: 'burrow', segments: 12, seg: mawSeg, title: '', intro: 'The sand in the bowl begins to move.', phases: [
+    n: 2, move: 'burrow', segments: 12, seg: mawSeg, title: '', intro: tx('eight.intro:b_maw'), phases: [
       { below: 1, speed: 9, cd: [2.2, 3.2], attacks: [{ t: 'burrow', dmg: 22 }, { t: 'volley', proj: 'sandball', n: 5, spread: 0.6, dmg: 14 }] },
-      { below: 0.45, speed: 12, cd: [1.4, 2.2], say: 'It stays up and thrashes, shedding grit.', enter: { t: 'summon', mob: 'dune_mite', n: 4 },
+      { below: 0.45, speed: 12, cd: [1.4, 2.2], say: tx('eight.phase:b_maw.1'), enter: { t: 'summon', mob: 'dune_mite', n: 4 },
         attacks: [{ t: 'burrow', dmg: 26, ring: ['sandball', 12] }, { t: 'volley', proj: 'sandball', n: 7, spread: 0.8, dmg: 16, bursts: 2, gap: 0.35 }, { t: 'summon', mob: 'dune_mite', n: 2 }] },
     ] }),
   boss('b_warden', 'Kankāl', 1500, 26, 12, 1.3, 5.6, 600, warden, [['warden_sigil', 1, 6, 9], ['wardens_aegis', 0.33, 1, 1], ['lumenite', 1, 4, 8], ['greater_salve', 1, 2, 4]], {
-    n: 3, move: 'hover', cast: 3.85, spin: [0.7, 1.1], castSound: 'bell', title: '', intro: 'The bell is rung, and something pale comes up.', phases: [
+    n: 3, move: 'hover', cast: 3.85, spin: [0.7, 1.1], castSound: 'bell', title: '', intro: tx('eight.intro:b_warden'), phases: [
       { below: 1, speed: 3.4, cd: [1.6, 2.4], attacks: [{ t: 'volley', proj: 'wardenorb', n: 3, spread: 0.3, dmg: 20, bursts: 2, gap: 0.4 }, { t: 'teleport' }, { t: 'ring', proj: 'wardenorb', n: 12, dmg: 18 }] },
-      { below: 0.6, speed: 4, cd: [1.3, 2], say: 'It turns, throwing pale matter in spirals.', attacks: [{ t: 'spiral', proj: 'wardenorb', arms: 3, dur: 3, dmg: 18, spin: 1.6 }, { t: 'volley', proj: 'wardenorb', n: 5, spread: 0.5, dmg: 22, bursts: 2, gap: 0.3 }, { t: 'teleport' }] },
-      { below: 0.25, speed: 4.8, cd: [0.9, 1.5], say: 'It is coming apart, and the smaller ones come for it.', enter: { t: 'summon', mob: 'gloomshade', n: 4 },
+      { below: 0.6, speed: 4, cd: [1.3, 2], say: tx('eight.phase:b_warden.1'), attacks: [{ t: 'spiral', proj: 'wardenorb', arms: 3, dur: 3, dmg: 18, spin: 1.6 }, { t: 'volley', proj: 'wardenorb', n: 5, spread: 0.5, dmg: 22, bursts: 2, gap: 0.3 }, { t: 'teleport' }] },
+      { below: 0.25, speed: 4.8, cd: [0.9, 1.5], say: tx('eight.phase:b_warden.2'), enter: { t: 'summon', mob: 'gloomshade', n: 4 },
         attacks: [{ t: 'rain', proj: 'wardenorb', n: 10, radius: 8, dmg: 22 }, { t: 'spiral', proj: 'wardenorb', arms: 4, dur: 3, dmg: 20, spin: -2 }, { t: 'teleport' }, { t: 'ring', proj: 'wardenorb', n: 18, dmg: 20 }] },
     ] }),
   boss('b_sporemother', 'Guhamāt', 2600, 34, 16, 2.3, 5.6, 1100, sporemother, [['queen_spore', 1, 6, 9], ['mycelial_crown', 0.33, 1, 1], ['umbrite_bar', 1, 6, 12], ['greater_salve', 1, 3, 5]], {
-    n: 4, move: 'hover', cast: 2.55, spin: [0.8, 0.8], title: '', intro: 'The smoke reaches the roof, and the roof moves.', phases: [
+    n: 4, move: 'hover', cast: 2.55, spin: [0.8, 0.8], title: '', intro: tx('eight.intro:b_sporemother'), phases: [
       { below: 1, speed: 1.6, cd: [1.8, 2.6], attacks: [{ t: 'rain', proj: 'sporebomb', n: 8, radius: 9, dmg: 28 }, { t: 'summon', mob: 'sporeling', n: 2 }, { t: 'ring', proj: 'sporebomb', n: 14, dmg: 24 }] },
-      { below: 0.55, speed: 2.2, cd: [1.4, 2.1], say: 'Its cap splits, and the inside glows.', attacks: [{ t: 'spiral', proj: 'sporebomb', arms: 4, dur: 3.5, dmg: 26, spin: 1.2 }, { t: 'ring', proj: 'sporebomb', n: 20, dmg: 26 }, { t: 'rain', proj: 'sporebomb', n: 12, radius: 10, dmg: 30 }, { t: 'summon', mob: 'sporeling', n: 3 }] },
-      { below: 0.2, speed: 5.5, cd: [1, 1.6], say: 'Its growth tears from the roof, and it swings.', attacks: [{ t: 'charge', speed: 14, dmg: 40, windup: 0.7, dur: 1.4 }, { t: 'slam', radius: 8, dmg: 36, windup: 0.6, ring: ['sporebomb', 16] }, { t: 'spiral', proj: 'sporebomb', arms: 5, dur: 3, dmg: 28, spin: -1.8 }] },
+      { below: 0.55, speed: 2.2, cd: [1.4, 2.1], say: tx('eight.phase:b_sporemother.1'), attacks: [{ t: 'spiral', proj: 'sporebomb', arms: 4, dur: 3.5, dmg: 26, spin: 1.2 }, { t: 'ring', proj: 'sporebomb', n: 20, dmg: 26 }, { t: 'rain', proj: 'sporebomb', n: 12, radius: 10, dmg: 30 }, { t: 'summon', mob: 'sporeling', n: 3 }] },
+      { below: 0.2, speed: 5.5, cd: [1, 1.6], say: tx('eight.phase:b_sporemother.2'), attacks: [{ t: 'charge', speed: 14, dmg: 40, windup: 0.7, dur: 1.4 }, { t: 'slam', radius: 8, dmg: 36, windup: 0.6, ring: ['sporebomb', 16] }, { t: 'spiral', proj: 'sporebomb', arms: 5, dur: 3, dmg: 28, spin: -1.8 }] },
     ] }),
   boss('b_regent', 'Jīmūt', 3800, 42, 18, 1.5, 3.0, 1800, regent, [['storm_plume', 1, 6, 9], ['tempest_feather', 0.33, 1, 1], ['noctrium_bar', 1, 6, 12], ['greater_salve', 1, 3, 6]], {
-    n: 5, move: 'fly', cast: 2.6, title: '', intro: 'Something large circles over the kite.', phases: [
+    n: 5, move: 'fly', cast: 2.6, title: '', intro: tx('eight.intro:b_regent'), phases: [
       { below: 1, speed: 8, cd: [1.6, 2.4], attacks: [{ t: 'charge', speed: 22, dmg: 40, windup: 0.7, dur: 1.3 }, { t: 'volley', proj: 'lightning', n: 5, spread: 0.5, dmg: 30 }] },
-      { below: 0.6, speed: 9.5, cd: [1.3, 2], say: 'Pieces of it begin to fall on the floor.', attacks: [{ t: 'rain', proj: 'lightning', n: 12, radius: 10, dmg: 36 }, { t: 'ring', proj: 'lightning', n: 16, dmg: 30 }, { t: 'charge', speed: 26, dmg: 44, windup: 0.55, dur: 1.2 }] },
-      { below: 0.25, speed: 11, cd: [0.9, 1.5], say: 'It screams and stoops lower.', attacks: [{ t: 'spiral', proj: 'lightning', arms: 4, dur: 3, dmg: 32, spin: 2.2 }, { t: 'charge', speed: 30, dmg: 48, windup: 0.45, dur: 1.1 }, { t: 'rain', proj: 'lightning', n: 16, radius: 11, dmg: 38 }] },
+      { below: 0.6, speed: 9.5, cd: [1.3, 2], say: tx('eight.phase:b_regent.1'), attacks: [{ t: 'rain', proj: 'lightning', n: 12, radius: 10, dmg: 36 }, { t: 'ring', proj: 'lightning', n: 16, dmg: 30 }, { t: 'charge', speed: 26, dmg: 44, windup: 0.55, dur: 1.2 }] },
+      { below: 0.25, speed: 11, cd: [0.9, 1.5], say: tx('eight.phase:b_regent.2'), attacks: [{ t: 'spiral', proj: 'lightning', arms: 4, dur: 3, dmg: 32, spin: 2.2 }, { t: 'charge', speed: 30, dmg: 48, windup: 0.45, dur: 1.1 }, { t: 'rain', proj: 'lightning', n: 16, radius: 11, dmg: 38 }] },
     ] }),
   boss('b_luminarch', 'Ratan', 5400, 50, 22, 1.7, 5.6, 2800, luminarch, [['prism_heart', 1, 6, 9], ['prism_core', 0.33, 1, 1], ['aether_bar', 1, 6, 12], ['greater_salve', 1, 4, 6]], {
-    n: 6, move: 'hover', cast: 2.8, spin: [0.5, 2.5], title: '', intro: 'Crystal gathers over the stone and turns.', phases: [
+    n: 6, move: 'hover', cast: 2.8, spin: [0.5, 2.5], title: '', intro: tx('eight.intro:b_luminarch'), phases: [
       { below: 1, speed: 4.5, cd: [1.5, 2.2], attacks: [{ t: 'beam', proj: 'prismray', dmg: 40, windup: 0.9, dur: 1.6 }, { t: 'volley', proj: 'prismray', n: 4, spread: 0.4, dmg: 36, bursts: 3, gap: 0.25 }, { t: 'teleport' }] },
-      { below: 0.6, speed: 5.5, cd: [1.2, 1.8], say: 'The crystals round it begin to turn.', attacks: [{ t: 'spiral', proj: 'prismray', arms: 4, dur: 3.5, dmg: 36, spin: 1.8 }, { t: 'beam', proj: 'prismray', dmg: 44, windup: 0.7, dur: 2 }, { t: 'ring', proj: 'prismray', n: 20, dmg: 34 }, { t: 'teleport' }] },
-      { below: 0.25, speed: 6.5, cd: [0.8, 1.3], say: 'It stops holding its shape, and pieces come away.', enter: { t: 'summon', mob: 'shardling', n: 2 },
+      { below: 0.6, speed: 5.5, cd: [1.2, 1.8], say: tx('eight.phase:b_luminarch.1'), attacks: [{ t: 'spiral', proj: 'prismray', arms: 4, dur: 3.5, dmg: 36, spin: 1.8 }, { t: 'beam', proj: 'prismray', dmg: 44, windup: 0.7, dur: 2 }, { t: 'ring', proj: 'prismray', n: 20, dmg: 34 }, { t: 'teleport' }] },
+      { below: 0.25, speed: 6.5, cd: [0.8, 1.3], say: tx('eight.phase:b_luminarch.2'), enter: { t: 'summon', mob: 'shardling', n: 2 },
         attacks: [{ t: 'rain', proj: 'prismray', n: 16, radius: 11, dmg: 42 }, { t: 'beam', proj: 'prismray', dmg: 48, windup: 0.5, dur: 2.2 }, { t: 'spiral', proj: 'prismray', arms: 6, dur: 3, dmg: 36, spin: -2.4 }, { t: 'teleport' }] },
     ] }),
   boss('b_hart', 'Kuranga', 7200, 60, 26, 1.25, 3.9, 4000, hart, [['eclipse_ember', 1, 6, 9], ['eclipse_shard', 0.33, 1, 1], ['prism_bar', 1, 6, 12], ['moon_sliver', 1, 4, 8]], {
-    n: 7, move: 'walk', gallop: true, cast: 4.3, head: [2.4, 2.2, 4.7, 0.9], title: '', intro: 'Hoofbeats come up out of the dark.', phases: [
+    n: 7, move: 'walk', gallop: true, cast: 4.3, head: [2.4, 2.2, 4.7, 0.9], title: '', intro: tx('eight.intro:b_hart'), phases: [
       { below: 1, speed: 7, cd: [1.3, 2], attacks: [{ t: 'charge', speed: 24, dmg: 58, windup: 0.6, dur: 1.1 }, { t: 'slam', radius: 7, dmg: 50, windup: 0.6, ring: ['moonblade', 12] }, { t: 'volley', proj: 'moonblade', n: 5, spread: 0.5, dmg: 44 }] },
-      { below: 0.6, speed: 8.5, cd: [1, 1.6], say: 'Its tines light up violet.', enter: { t: 'summon', mob: 'moonspawn', n: 3 },
+      { below: 0.6, speed: 8.5, cd: [1, 1.6], say: tx('eight.phase:b_hart.1'), enter: { t: 'summon', mob: 'moonspawn', n: 3 },
         attacks: [{ t: 'teleport' }, { t: 'charge', speed: 28, dmg: 62, windup: 0.45, dur: 1 }, { t: 'ring', proj: 'moonblade', n: 20, dmg: 44 }, { t: 'rain', proj: 'moonblade', n: 12, radius: 9, dmg: 48 }] },
-      { below: 0.25, speed: 10, cd: [0.7, 1.2], say: 'It charges, and is somewhere else.', attacks: [{ t: 'charge', speed: 32, dmg: 66, windup: 0.35, dur: 0.9 }, { t: 'teleport' }, { t: 'spiral', proj: 'moonblade', arms: 5, dur: 3, dmg: 44, spin: 2.6 }, { t: 'slam', radius: 9, dmg: 56, windup: 0.5, ring: ['moonblade', 18] }] },
+      { below: 0.25, speed: 10, cd: [0.7, 1.2], say: tx('eight.phase:b_hart.2'), attacks: [{ t: 'charge', speed: 32, dmg: 66, windup: 0.35, dur: 0.9 }, { t: 'teleport' }, { t: 'spiral', proj: 'moonblade', arms: 5, dur: 3, dmg: 44, spin: 2.6 }, { t: 'slam', radius: 9, dmg: 56, windup: 0.5, ring: ['moonblade', 18] }] },
     ] }),
   boss('b_sovereign', 'Nihān', 11000, 72, 30, 1.9, 6.8, 8000, sovereign, [['cairn_heart', 1, 1, 1], ['sovereign_light', 1, 1, 1], ['cairn_edge', 0.5, 1, 1], ['cairn_bow', 0.5, 1, 1], ['cairn_staff', 0.5, 1, 1], ['cairn_totem', 0.5, 1, 1], ['eclipse_bar', 1, 8, 14]], {
-    n: 8, move: 'hover', cast: 4.25, spin: [0.9, 1.4], title: '', intro: 'Stone moves inside the cairn.', phases: [
+    n: 8, move: 'hover', cast: 4.25, spin: [0.9, 1.4], title: '', intro: tx('eight.intro:b_sovereign'), phases: [
       { below: 1, speed: 4, cd: [1.4, 2], attacks: [{ t: 'volley', proj: 'cairnstar', n: 5, spread: 0.5, dmg: 54, bursts: 2, gap: 0.3 }, { t: 'slam', radius: 8, dmg: 64, windup: 0.8, ring: ['cairnstar', 14] }, { t: 'ring', proj: 'cairnstar', n: 18, dmg: 50 }] },
-      { below: 0.66, speed: 5, cd: [1.1, 1.7], say: 'Stone grinds on stone. The stack parts, and its lit middle shows.', attacks: [{ t: 'spiral', proj: 'cairnstar', arms: 5, dur: 3.5, dmg: 50, spin: 1.6 }, { t: 'beam', proj: 'cairnstar', dmg: 60, windup: 0.7, dur: 2 }, { t: 'rain', proj: 'cairnstar', n: 16, radius: 11, dmg: 58 }, { t: 'teleport' }] },
-      { below: 0.33, speed: 6.5, cd: [0.7, 1.2], say: 'It is coming apart, and everything in it shows.', enter: { t: 'summon', mob: 'moonspawn', n: 3 },
+      { below: 0.66, speed: 5, cd: [1.1, 1.7], say: tx('eight.phase:b_sovereign.1'), attacks: [{ t: 'spiral', proj: 'cairnstar', arms: 5, dur: 3.5, dmg: 50, spin: 1.6 }, { t: 'beam', proj: 'cairnstar', dmg: 60, windup: 0.7, dur: 2 }, { t: 'rain', proj: 'cairnstar', n: 16, radius: 11, dmg: 58 }, { t: 'teleport' }] },
+      { below: 0.33, speed: 6.5, cd: [0.7, 1.2], say: tx('eight.phase:b_sovereign.2'), enter: { t: 'summon', mob: 'moonspawn', n: 3 },
         attacks: [{ t: 'charge', speed: 22, dmg: 76, windup: 0.5, dur: 1.2 }, { t: 'spiral', proj: 'cairnstar', arms: 7, dur: 3, dmg: 52, spin: -2.4 }, { t: 'beam', proj: 'cairnstar', dmg: 66, windup: 0.5, dur: 2.4 }, { t: 'rain', proj: 'cairnstar', n: 22, radius: 12, dmg: 60 }, { t: 'teleport' }, { t: 'ring', proj: 'cairnstar', n: 26, dmg: 54 }] },
     ] }),
 );

@@ -1,14 +1,15 @@
 // Player vitals and the RPG layer: levels, stat points, and every bonus derived from gear.
 import { MOD_BY_KEY, StatKey, Stats, Style, item, setBonus } from '../data/items';
+import { tx } from '../core/text';
 import type { Inventory } from './inventory';
 
 export const STAT_NAMES = { str: 'Strength', agi: 'Agility', vit: 'Vitality', arc: 'Arm' } as const;
 export type Attr = keyof typeof STAT_NAMES;
 export const ATTR_DESC: Record<Attr, string> = {
-  str: '+2% melee damage and +1% mining speed per point',
-  agi: '+1.5% ranged damage, +0.5% critical chance and +0.4% speed per point',
-  vit: '+6 health and +0.25 defense per point',
-  arc: '+2% crystal-work and totem damage, +6 mana per point',
+  str: tx('attr.desc:str'),
+  agi: tx('attr.desc:agi'),
+  vit: tx('attr.desc:vit'),
+  arc: tx('attr.desc:arc'),
 };
 export const BUFFS: Record<string, { name: string; stats: Stats }> = {
   ironbark: { name: 'Toughened', stats: { def: 6 } },

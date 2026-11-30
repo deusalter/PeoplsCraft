@@ -3,6 +3,7 @@
 // them: the inline chunk source, the in-memory store, breakTimeMin, maxSpeed, the flight grant, freeSpot, what
 // the movement check keeps of a body, the body's count of its jumps, and the distance to a creature's hit volumes.
 import { GEN } from '../../src/core/constants';
+import { tx } from '../../src/core/text';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { B } from '../../src/data/blocks';
@@ -436,7 +437,7 @@ test('what the movement check keeps of a body starts again wherever the simulati
   }
   // the command
   sim.tick += 7; dirty();
-  assert.equal(cheat(sim, p, 'tp 1.5 81 2.5'), 'teleported');
+  assert.equal(cheat(sim, p, 'tp 1.5 81 2.5'), tx('cmd:teleported'));
   assert.equal(b.y, 81); fresh(sim.tick);
   // a respawn: home, here the world spawn
   sim.tick += 7; dirty(); p.stats.dead = true;

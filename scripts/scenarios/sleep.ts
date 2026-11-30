@@ -12,8 +12,9 @@ import { Bot } from '../bot/bot';
 import type { Ctx, HostPlayer } from '../bot/runner';
 import { sleep } from './arena';
 import { calm, pad } from './site';
+import { tx } from '../../src/core/text';
 
-const SET = 'Spawn point set.', ENEMIES = 'You cannot rest with enemies near.';
+const SET = tx('toast:bed_set'), ENEMIES = tx('toast:no_rest');
 const DAWN_S = 180;
 
 interface Heard { toasts: string[]; banners: string[]; clock: number }

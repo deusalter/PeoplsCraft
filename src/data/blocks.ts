@@ -20,11 +20,11 @@ export interface BlockInit {
   box?: number[];                // [x0,y0,z0,x1,y1,z1] in 1/16ths
   replaceable?: boolean; liquid?: 0 | 1 | 2; liqH?: number;
   use?: string; support?: boolean; selfCull?: 0 | 1 | 2; door?: boolean;
-  damage?: number; desc?: string;
+  damage?: number;
 }
-export interface BlockDef extends Required<Omit<BlockInit, 'tex' | 'drops' | 'light' | 'box' | 'use' | 'desc'>> {
+export interface BlockDef extends Required<Omit<BlockInit, 'tex' | 'drops' | 'light' | 'box' | 'use'>> {
   id: number; faces: string[]; drops: Drop[]; light: [number, number, number] | null;
-  box: number[]; use: string | null; desc: string;
+  box: number[]; use: string | null;
 }
 
 const warm: [number, number, number] = [15, 12, 8];
@@ -70,7 +70,7 @@ const INIT: BlockInit[] = [
   { key: 'mud', name: 'Mud', tex: 'mud', hard: 0.5, tool: 'shovel', sound: 'dirt' },
   { key: 'snowy_grass', name: 'Snowy Turf', tex: ['snow', 'dirt', 'snowy_side'], hard: 0.6, tool: 'shovel', sound: 'snow', drops: [['dirt', 1, 1, 1]] },
   rock('scoria', 'Scoria', 2),
-  rock('nightglass', 'Black Glass', 14, 4, { sound: 'glass', desc: 'Glass from the deepest rock. Only a Hīrak pick bites into it.' }),
+  rock('nightglass', 'Black Glass', 14, 4, { sound: 'glass' }),
   { key: 'water', name: 'Water', tex: 'water', shape: 'liquid', mat: 'translucent', atten: 2, tint: 3, liquid: 1, liqH: 14, hard: -1, drops: [], sound: 'liquid' },
   flow(7), flow(6), flow(5), flow(4), flow(3), flow(2), flow(1),
   { key: 'lava', name: 'Lava', tex: 'lava', shape: 'liquid', mat: 'opaque', atten: 0, liquid: 2, liqH: 14, light: [15, 9, 3], emissive: 150, hard: -1, drops: [], sound: 'liquid', damage: 4 },
@@ -119,7 +119,7 @@ const INIT: BlockInit[] = [
   rock('sandstone_bricks', 'Sandstone Bricks', 1.2),
   rock('bricks', 'Clay Bricks', 2),
   { key: 'glass', name: 'Glass', tex: 'glass', mat: 'cutout', opaque: false, atten: 0, selfCull: 1, hard: 0.3, sound: 'glass', drops: [] },
-  rock('wardstone', 'Dressed Stone', 6, 2, { desc: 'Dense masonry laid by whoever built the old wards.' }),
+  rock('wardstone', 'Dressed Stone', 6, 2),
 
   { key: 'torch', name: 'Torch', tex: 'torch', shape: 'box', box: [7, 0, 7, 9, 10, 9], solid: false, light: warm, emissive: 255, hard: 0, sound: 'wood', support: true },
   { key: 'lantern', name: 'Lantern', tex: ['lantern_top', 'lantern_top', 'lantern'], shape: 'box', box: [5, 0, 5, 11, 9, 11], solid: false, light: [15, 13, 10], emissive: 230, hard: 0.3, sound: 'metal', support: true },
@@ -135,7 +135,7 @@ const INIT: BlockInit[] = [
   wood('tinker_bench', 'Joining Bench', { top: 'tinker_top', bottom: 'oak_planks', side: 'tinker_side', front: 'tinker_side' }, { hard: 2.5, use: 'tinker' }),
   wood('runeloom', 'Line Frame', { top: 'runeloom_top', bottom: 'oak_planks', side: 'runeloom_side', front: 'runeloom_side' }, { hard: 2.5, use: 'runeloom', light: [4, 3, 8], emissive: 120 }),
   { key: 'bedroll', name: 'Bedroll', tex: ['bedroll_top', 'oak_planks', 'bedroll_side'], shape: 'box', box: [0, 0, 0, 16, 5, 16], hard: 0.3, sound: 'cloth', use: 'bed' },
-  { key: 'guest_bed', name: "Holder's Bed", tex: ['guestbed_top', 'oak_planks', 'guestbed_side'], shape: 'box', box: [0, 0, 0, 16, 9, 16], hard: 0.3, sound: 'cloth', use: 'guestbed', desc: 'Place inside a closed, lit room with a door and someone may move in.' },
+  { key: 'guest_bed', name: "Holder's Bed", tex: ['guestbed_top', 'oak_planks', 'guestbed_side'], shape: 'box', box: [0, 0, 0, 16, 9, 16], hard: 0.3, sound: 'cloth', use: 'guestbed' },
   { key: 'door_x', name: 'Door', tex: 'door', shape: 'box', box: [0, 0, 6, 16, 16, 10], door: true, hard: 1.5, tool: 'axe', sound: 'wood', use: 'door', drops: [['door', 1, 1, 1]] },
   { key: 'door_z', name: 'Door', tex: 'door', shape: 'box', box: [6, 0, 0, 10, 16, 16], door: true, hard: 1.5, tool: 'axe', sound: 'wood', use: 'door', drops: [['door', 1, 1, 1]] },
   { key: 'door_x_open', name: 'Door', tex: 'door', shape: 'box', box: [0, 0, 0, 4, 16, 16], door: true, hard: 1.5, tool: 'axe', sound: 'wood', use: 'door', drops: [['door', 1, 1, 1]] },
@@ -198,16 +198,15 @@ const INIT: BlockInit[] = [
   wood('crate', 'Supply Crate', 'crate', { hard: 1, use: 'crate', drops: [] }),
   rock('storm_block', 'Glassed Stone', 3, 2, { light: [6, 8, 13], emissive: 140, sound: 'glass' }),
 
-  // The sites of step 4 (docs/world/play/plan.md A.2), last so that no id moves. A description comes with the row that
-  // first sets the block on the ground: until then it names a find the game does not have
-  { key: 'salt_crust', name: 'Salt Crust', tex: 'salt_crust', hard: 0.3, sound: 'sand', drops: [], desc: 'Salt dried white on the floor of a shore pan. It breaks to nothing.' },
-  { key: 'snow_prints', name: 'Prints', tex: ['snow_prints', 'snow', 'snow'], shape: 'box', box: [0, 0, 0, 16, 1, 16], solid: false, replaceable: true, hard: 0, sound: 'snow', drops: [], desc: 'A run of prints begins in clean snow, with nothing leading to it.' },
-  rock('ash_glass', 'Ash Glass', 6, 3, { sound: 'glass', drops: [['ash_token', 1 / 6, 1, 1]], desc: 'Sand runs to glass, black and grey, under a fire that burned kills for a long time. A piece sometimes comes away whole.' }),
-  { key: 'great_fire', name: 'Fire', tex: 'great_fire', mat: 'cutout', solid: false, opaque: false, atten: 1, light: [15, 11, 5], emissive: 255, hard: 1, sound: 'wood', damage: 2, drops: [['coal', 1, 1, 2]], desc: 'A sand-country place has one fire, on its glassed floor. It burns day and night and harms a body standing in it.' },
-  wood('charred_planks', 'Charred Planks', 'charred_planks', { desc: 'A hearth floor burned black. Householders say a march did it. The Deserter says the household did it on leaving.' }),
-  rock('rough_block', 'Half-dressed Stone', 3, 2, { tex: ['wardstone', 'stone', 'stone'], desc: 'It was cut free in a quarry and dressed on its top face only.' }),
-  { key: 'ward_core', name: 'Ward Core', tex: 'bedrock', hard: 3, sound: 'stone', desc: 'A ward core like those cut at home: black, cold, heavier than stone many times its size. No tool marks it.' },
-  rock('cairn_base', 'Dressed Stone', 6, 2, { tex: 'wardstone', desc: 'The base under a Cairn is this dressed stone, and Nihān was bodied in it.' }),
+  // The sites of step 4 (docs/world/play/plan.md A.2), last so that no id moves
+  { key: 'salt_crust', name: 'Salt Crust', tex: 'salt_crust', hard: 0.3, sound: 'sand', drops: [] },
+  { key: 'snow_prints', name: 'Prints', tex: ['snow_prints', 'snow', 'snow'], shape: 'box', box: [0, 0, 0, 16, 1, 16], solid: false, replaceable: true, hard: 0, sound: 'snow', drops: [] },
+  rock('ash_glass', 'Ash Glass', 6, 3, { sound: 'glass', drops: [['ash_token', 1 / 6, 1, 1]] }),
+  { key: 'great_fire', name: 'Fire', tex: 'great_fire', mat: 'cutout', solid: false, opaque: false, atten: 1, light: [15, 11, 5], emissive: 255, hard: 1, sound: 'wood', damage: 2, drops: [['coal', 1, 1, 2]] },
+  wood('charred_planks', 'Charred Planks', 'charred_planks'),
+  rock('rough_block', 'Half-dressed Stone', 3, 2, { tex: ['wardstone', 'stone', 'stone'] }),
+  { key: 'ward_core', name: 'Ward Core', tex: 'bedrock', hard: 3, sound: 'stone' },
+  rock('cairn_base', 'Dressed Stone', 6, 2, { tex: 'wardstone' }),
 ];
 
 function faces(t: Tex | undefined, key: string): string[] {
@@ -233,7 +232,7 @@ export const BLOCKS: BlockDef[] = INIT.map((b, id) => {
     box: b.box ?? (shape === 'cross' ? [3, 0, 3, 13, 13, 13] : [0, 0, 0, 16, 16, 16]),
     replaceable: b.replaceable ?? (shape === 'none' || shape === 'liquid'),
     liquid: b.liquid ?? 0, liqH: b.liqH ?? 16, use: b.use ?? null, support: b.support ?? false,
-    selfCull: b.selfCull ?? 0, door: b.door ?? false, damage: b.damage ?? 0, desc: b.desc ?? '',
+    selfCull: b.selfCull ?? 0, door: b.door ?? false, damage: b.damage ?? 0,
   };
 });
 if (BLOCKS.length > 255) throw new Error('block table exceeds Uint8 range');

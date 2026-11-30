@@ -1,3 +1,4 @@
+import { gameName, tx } from './core/text';
 import { PoolSource } from './client/poolsource';
 import { GEN } from './core/constants';
 import { Session } from './client/session';
@@ -40,7 +41,7 @@ async function boot(): Promise<void> {
   const wait: HTMLElement[] = [];
   const noSave = await storageReady((msg) => {
     const box = wait[0] ?? (wait[0] = el('div', '#loading', ui));
-    box.innerHTML = '<h1>PEOPLS CRAFT</h1><div class="msg"></div>';
+    box.innerHTML = `<h1>${gameName()}</h1><div class="msg"></div>`;
     (box.querySelector('.msg') as HTMLElement).textContent = msg;
   });
   wait[0]?.remove();
@@ -55,15 +56,15 @@ async function boot(): Promise<void> {
     console.warn('the world could not be opened', e);
     pool.dispose();
     const box = el('div', '#loading', ui);
-    box.innerHTML = '<h1>PEOPLS CRAFT</h1><div class="msg"></div>';
-    (box.querySelector('.msg') as HTMLElement).textContent = 'This world could not be opened: ' + (e instanceof Error ? e.message : String(e));
+    box.innerHTML = `<h1>${gameName()}</h1><div class="msg"></div>`;
+    (box.querySelector('.msg') as HTMLElement).textContent = tx('error:world_open') + ' ' + (e instanceof Error ? e.message : String(e));
   };
   // A world from the title menu runs in the simulation's worker on its own clock. `?quick` runs it in this page, stepped by
   // the game's frames, and `?quick&worker` in the worker, stepped by the game's frames over messages.
   const inUse = (): void => {
     const box = el('div', '#loading', ui);
-    box.innerHTML = '<h1>PEOPLS CRAFT</h1><div class="msg"></div>';
-    (box.querySelector('.msg') as HTMLElement).textContent = 'This world is open in another tab. Close it there to play it here.';
+    box.innerHTML = `<h1>${gameName()}</h1><div class="msg"></div>`;
+    (box.querySelector('.msg') as HTMLElement).textContent = tx('error:world_other_tab');
   };
   /** `held`: this page already holds the world (D38). The hold lasts as long as the page. */
   const play = async (w: WorldChoice, quick: boolean, held = false): Promise<void> => {
@@ -98,7 +99,7 @@ async function boot(): Promise<void> {
       ask = async (src, arg) => (new Function('return (' + src + ')')() as (s: Sim, a: unknown, h: SimHost) => unknown)(host.sim, arg, host);
     }
     const game = new Game(canvas, ui, { session, settings, pool, canSave, noSave: noSave?.code, quick, det, step });
-    session.hello({ name: 'Player', token: '', view: Math.max(VIEW_MIN, Math.min(VIEW_MAX, Math.round(settings.gfx.renderDist))), build: BUILD });
+    session.hello({ name: tx('menu:player_default'), token: '', view: Math.max(VIEW_MIN, Math.min(VIEW_MAX, Math.round(settings.gfx.renderDist))), build: BUILD });
     installDevTools(game, { sim, ask });
     game.start();
   };
@@ -107,7 +108,7 @@ async function boot(): Promise<void> {
     const seedText = q.get('quick') || 'cairn', id = 'quick-' + seedText;
     if (canSave && !(await claimWorld(id))) { inUse(); return; }
     if (q.has('fresh') && canSave) await deleteWorld(id);
-    await play({ id, name: 'Quick world', seed: /^-?\d+$/.test(seedText) ? Number(seedText) | 0 : strSeed(seedText), seedText }, true, true);
+    await play({ id, name: tx('menu:quick_world'), seed: /^-?\d+$/.test(seedText) ? Number(seedText) | 0 : strSeed(seedText), seedText }, true, true);
     return;
   }
   // A server's page plays on that server; `?server=<address>` names one from any page (development, bots), and with
@@ -118,7 +119,7 @@ async function boot(): Promise<void> {
   const devTools = import.meta.env.DEV || (here ?? (forced !== null ? await serverHere() : null))?.harness === true;
   const join = (j: JoinChoice): (() => void) => {
     const url = here && !j.address ? ownSocket() : serverUrl(j.address, location);
-    if (!url) { setTimeout(() => menu.join('That is not an address. Type it as host:port, for example 192.168.1.20:8080.')); return () => {}; }
+    if (!url) { setTimeout(() => menu.join(tx('error:address'))); return () => {}; }
     const t = new WsTransport(url), session = new Session(t);
     let game: Game | null = null, over = false, lost: HTMLElement | null = null;
     const stop = (): void => { over = true; t.close(); };
@@ -142,14 +143,14 @@ async function boot(): Promise<void> {
         lost?.remove(); lost = null;
         // the game's loading screen says why; a game cannot be taken down in place, so the way back is a fresh page
         if (game) {
-          const back = el('button', 'btn', ui, 'Back to the title');
+          const back = el('button', 'btn', ui, tx('menu:back_title'));
           back.style.cssText = 'position:absolute;bottom:18%;left:50%;transform:translateX(-50%);z-index:60;pointer-events:auto';
           back.onclick = () => location.reload();
         }
         return;
       }
-      if (!game) menu.status('Cannot reach the server. Trying again...', () => { stop(); menu.join(); });
-      else if (!lost) { lost = el('div', '', ui, 'Connection lost. Reconnecting...'); lost.style.cssText = 'position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:60;padding:6px 14px;background:rgba(10,12,18,0.85);color:#ff9a8a;font-size:13px;letter-spacing:0.06em'; }
+      if (!game) menu.status(tx('error:unreachable'), () => { stop(); menu.join(); });
+      else if (!lost) { lost = el('div', '', ui, tx('error:reconnecting')); lost.style.cssText = 'position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:60;padding:6px 14px;background:rgba(10,12,18,0.85);color:#ff9a8a;font-size:13px;letter-spacing:0.06em'; }
     };
     session.join({ name: j.name, token: playerToken(), password: j.password, view: Math.max(VIEW_MIN, Math.min(VIEW_MAX, Math.round(settings.gfx.renderDist))), build: BUILD });
     return stop;
@@ -157,7 +158,7 @@ async function boot(): Promise<void> {
   const autoName = forced !== null ? q.get('name') : null;
   const menu = new TitleMenu(ui, settings, (w) => void play(w, false), canSave, noSaveText(noSave?.code).menu,
     { here, address: forced ?? '', onJoin: join, open: forced !== null });
-  if (autoName) { const stop = join({ address: forced!, name: autoName, password: q.get('password') ?? undefined }); menu.status('Connecting...', () => { stop(); menu.join(); }); }
+  if (autoName) { const stop = join({ address: forced!, name: autoName, password: q.get('password') ?? undefined }); menu.status(tx('menu:join.connecting'), () => { stop(); menu.join(); }); }
 }
 
 /** The socket of the server that served this page: the same origin, over the same plain or secure scheme. */

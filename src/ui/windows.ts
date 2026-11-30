@@ -1,9 +1,10 @@
 // Inventory, crafting, chest, forge, shop and guide windows, plus the cursor stack and tooltips.
+import { hasText, joined, tx } from '../core/text';
 import { BLOCKS } from '../data/blocks';
 import { Item, MOD_BY_KEY, RARITY, STYLE_INFO, Stats, item, itemName, itemRarity, matches, setBonus } from '../data/items';
 import { RECIPES, Recipe, SMELTS, STATION_NAMES } from '../data/recipes';
 import type { NpcDef } from '../data/npcs';
-import { sourceOf } from '../data/sources';
+import { sourceOf, tagName } from '../data/sources';
 import type { Game } from '../game';
 import { Slot, canAfford, matchRecipe, needs, recipesFor } from '../sim/inventory';
 import type { InvOp, OpResult, SlotRef } from '../sim/invops';
@@ -19,11 +20,12 @@ interface View { arr: Slot[]; i: number; kind: Kind; root: HTMLElement; ic: HTML
 export type WinMode = 'inv' | 'station' | 'chest' | 'forge' | 'shop' | 'guide';
 type WinOpts = { station?: string; chest?: Slot[]; forge?: BlockEnt; shop?: NpcDef };
 
+// the name of each bonus, and whether its number is a fraction written as a percentage
 const STAT_TEXT: Record<string, [string, boolean]> = {
-  melee: ['melee damage', true], ranged: ['ranged damage', true], magic: ['crystal-work damage', true], summon: ['totem damage', true], dmg: ['damage', true], crit: ['critical chance', true],
-  def: ['defense', false], hp: ['maximum health', false], mana: ['maximum mana', false], manaRegen: ['mana regeneration', false], regen: ['health regeneration', false], speed: ['movement speed', true],
-  jump: ['jump height', true], minions: ['minion slot', false], mining: ['mining speed', true], atkSpeed: ['attack speed', true], knockRes: ['knockback resistance', true], pickup: ['pickup range', false],
-  thorns: ['damage reflected', true], dodge: ['dodge chance', true], luck: ['luck', true], swim: ['swim speed', true], reach: ['reach', false],
+  melee: ['stat:melee', true], ranged: ['stat:ranged', true], magic: ['stat:magic', true], summon: ['stat:summon', true], dmg: ['stat:dmg', true], crit: ['stat:crit', true],
+  def: ['stat:def', false], hp: ['stat:hp', false], mana: ['stat:mana', false], manaRegen: ['stat:manaRegen', false], regen: ['stat:regen', false], speed: ['stat:speed', true],
+  jump: ['stat:jump', true], minions: ['stat:minions', false], mining: ['stat:mining', true], atkSpeed: ['stat:atkSpeed', true], knockRes: ['stat:knockRes', true], pickup: ['stat:pickup', false],
+  thorns: ['stat:thorns', true], dodge: ['stat:dodge', true], luck: ['stat:luck', true], swim: ['stat:swim', true], reach: ['stat:reach', false],
 };
 function statLines(s: Stats | undefined, cls = 'gd'): string {
   if (!s) return '';
@@ -32,11 +34,12 @@ function statLines(s: Stats | undefined, cls = 'gd'): string {
     const v = (s as Record<string, number>)[k], t = STAT_TEXT[k];
     if (!t) continue;
     const txt = t[1] ? `${v > 0 ? '+' : ''}${Math.round(v * 100)}%` : `${v > 0 ? '+' : ''}${Math.round(v * 10) / 10}`;
-    h += `<div class="${v < 0 ? 'bd' : cls}">${txt} ${t[0]}</div>`;
+    h += `<div class="${v < 0 ? 'bd' : cls}">${txt} ${esc(tx(t[0]))}</div>`;
   }
   return h;
 }
-const BOOK_CATS = ['All', 'Tools', 'Weapons', 'Armour', 'Trinkets', 'Blocks', 'Other'];
+const BOOK_CATS = ['win:cat.all', 'win:cat.tools', 'win:cat.weapons', 'win:cat.armour', 'win:cat.trinkets', 'win:cat.blocks', 'win:cat.other'];
+const ARMOUR_SLOTS = ['win:slot.head', 'win:slot.body', 'win:slot.legs'];
 function bookCat(k: string): number { const d = item(k); return d.tool ? 1 : d.weapon ? 2 : d.armor ? 3 : d.acc ? 4 : d.block !== undefined ? 5 : 6; }
 const EMPTY_GRID: Slot[] = [], REFUSED = '#ff9a8a';
 const SA: Record<string, number> = {}, SB: Record<string, number> = {};
@@ -172,35 +175,35 @@ export class Windows {
 
     // equipment + stats
     const ch = el('div', 'wcol', top);
-    el('div', 'ttl', ch, 'Equipment');
+    el('div', 'ttl', ch, tx('win:equipment'));
     const eq = el('div', 'wrow', ch), ar = el('div', 'grid', eq), ac = el('div', 'grid', eq);
-    ['Head', 'Body', 'Legs'].forEach((l, i) => this.slot(ar, inv.armor, i, 'armor', l));
+    ARMOUR_SLOTS.forEach((l, i) => this.slot(ar, inv.armor, i, 'armor', tx(l)));
     ac.style.gridTemplateColumns = 'repeat(2, 44px)';
-    for (let i = 0; i < 5; i++) this.slot(ac, inv.acc, i, 'acc', 'Trinket');
+    for (let i = 0; i < 5; i++) this.slot(ac, inv.acc, i, 'acc', tx('win:slot.trinket'));
     this.statsEl = el('div', '', ch); this.statsEl.style.minWidth = '190px';
 
     // middle
     const mid = el('div', 'wcol', top);
     if (this.mode === 'inv' || this.mode === 'station') {
-      el('div', 'ttl', mid, this.mode === 'station' ? STATION_NAMES[this.station] : 'Crafting');
+      el('div', 'ttl', mid, this.mode === 'station' ? STATION_NAMES[this.station] : tx('win:crafting'));
       const row = el('div', 'wrow', mid), grid = el('div', 'grid', row);
       grid.style.gridTemplateColumns = `repeat(${this.gridW}, 44px)`;
       for (let i = 0; i < this.gridW * this.gridW; i++) this.slot(grid, inv.craft, i, 'craft');
-      el('div', 'arrow', row, '→');
+      el('div', 'arrow', row);
       this.outView = this.slot(row, this.outArr, 0, 'out'); this.outView.root.style.alignSelf = 'center';
       const hd = el('div', 'wrow', mid); hd.style.cssText = 'justify-content:space-between;align-items:center;gap:6px';
-      el('div', 'ttl', hd, 'Recipe book');
-      const sr = el('input', 'search', hd); sr.type = 'text'; sr.placeholder = 'Search'; sr.spellcheck = false; sr.value = this.bookQuery;
+      el('div', 'ttl', hd, tx('win:book'));
+      const sr = el('input', 'search', hd); sr.type = 'text'; sr.placeholder = tx('win:search'); sr.spellcheck = false; sr.value = this.bookQuery;
       // the game's key handler listens on window: keep typed letters (E, G, digits) from reaching it
       sr.onkeydown = (e) => { if (e.key !== 'Escape') e.stopPropagation(); if (e.key === 'Enter') sr.blur(); };
       sr.oninput = () => { this.bookQuery = sr.value.trim().toLowerCase(); this.updateBook(); };
       this.search = sr;
-      const gb = el('button', 'btn sm', hd, 'Guide'); gb.onclick = () => this.show('guide');
+      const gb = el('button', 'btn sm', hd, tx('win:guide')); gb.onclick = () => this.show('guide');
       const tabs = this.bookTabs();
       if (!tabs.includes(this.bookTab)) this.bookTab = this.station;
       if (tabs.length > 1) {
         const tr = el('div', 'chips', mid);
-        for (const t of tabs) { const b = el('button', 'btn chip' + (t === this.bookTab ? ' on' : ''), tr, t === 'hand' ? 'Hand' : STATION_NAMES[t]); b.dataset.tab = t; b.dataset.tip = t === this.station ? 'What you can make here' : 'Browse what the ' + STATION_NAMES[t] + ' makes'; }
+        for (const t of tabs) { const b = el('button', 'btn chip' + (t === this.bookTab ? ' on' : ''), tr, t === 'hand' ? 'Hand' : STATION_NAMES[t]); b.dataset.tab = t; b.dataset.tip = t === this.station ? tx('win:book.here') : tx('win:book.browse', { station: STATION_NAMES[t] }); }
         tr.onmousedown = (e) => {
           e.stopPropagation();
           const b = (e.target as HTMLElement).closest('[data-tab]') as HTMLElement | null;
@@ -210,8 +213,8 @@ export class Windows {
         };
       }
       const cr = el('div', 'chips', mid);
-      this.makeChip = el('button', 'btn chip', cr, 'Can make'); this.makeChip.dataset.c = '-1';
-      this.bookChips = BOOK_CATS.map((c, i) => { const b = el('button', 'btn chip', cr, c); b.dataset.c = String(i); return b; });
+      this.makeChip = el('button', 'btn chip', cr, tx('win:can_make')); this.makeChip.dataset.c = '-1';
+      this.bookChips = BOOK_CATS.map((c, i) => { const b = el('button', 'btn chip', cr, tx(c)); b.dataset.c = String(i); return b; });
       cr.onmousedown = (e) => {
         e.stopPropagation();
         const b = (e.target as HTMLElement).closest('[data-c]') as HTMLElement | null;
@@ -226,59 +229,60 @@ export class Windows {
         const b = (e.target as HTMLElement).closest('[data-r]') as HTMLElement | null;
         if (b) this.bookClick(this.bookRecipes[+b.dataset.r!], e);
       };
-      this.bookEmpty = el('div', 'cap', mid, 'Nothing here matches');
-      el('div', 'cap', mid, 'Click: lay out · Right-click: craft one · Shift-click: craft all').style.textAlign = 'left';
+      this.bookEmpty = el('div', 'cap', mid, tx('win:none_match'));
+      el('div', 'cap', mid, tx('win:book.keys')).style.textAlign = 'left';
       this.makeBook();
     } else if (this.mode === 'chest') {
       const hd = el('div', 'wrow', mid); hd.style.cssText = 'justify-content:space-between;align-items:center;gap:6px';
-      el('div', 'ttl', hd, 'Chest');
+      el('div', 'ttl', hd, tx('win:chest'));
       const bs = el('div', 'wrow', hd); bs.style.gap = '4px';
-      this.button(bs, 'Take all', 'Move everything into your pack', { o: 'takeAll' });
-      this.button(bs, 'Stash', 'Move stacks the chest already holds out of your backpack (not the hotbar)', { o: 'stash' });
-      this.button(bs, 'Sort', 'Merge stacks and sort the chest', { o: 'sort', w: 1 });
+      this.button(bs, tx('win:take_all'), tx('win:chest.take_tip'), { o: 'takeAll' });
+      this.button(bs, tx('win:stash'), tx('win:chest.stack_tip'), { o: 'stash' });
+      this.button(bs, tx('win:sort'), tx('win:chest.sort_tip'), { o: 'sort', w: 1 });
       const grid = el('div', 'grid', mid); grid.style.gridTemplateColumns = 'repeat(9, 44px)';
       for (let i = 0; i < 27; i++) this.slot(grid, this.chest!, i, 'chest');
     } else if (this.mode === 'forge') {
       const f = this.forge!;
-      el('div', 'ttl', mid, BLOCKS[g.world.getBlock(f.x, f.y, f.z)]?.name ?? 'Forge');
+      el('div', 'ttl', mid, BLOCKS[g.world.getBlock(f.x, f.y, f.z)]?.name ?? tx('win:forge'));
       const row = el('div', 'wrow', mid);
       const c1 = el('div', 'wcol', row);
-      this.slot(c1, f.data.s, 0, 'fin', 'Ore');
-      const flame = el('div', 'prog', c1); this.forgeEls.push(el('i', '', flame)); flame.style.height = '6px'; flame.dataset.tip = 'Heat: fuel left in the fire';
-      this.slot(c1, f.data.s, 1, 'ffuel', 'Fuel');
-      const pc = el('div', 'wcol', row); pc.style.cssText = 'align-self:center;gap:2px'; const pr = el('div', 'prog', pc); this.forgeEls.push(el('i', '', pr)); el('div', 'cap', pc, 'Smelting');
+      this.slot(c1, f.data.s, 0, 'fin', tx('win:slot.ore'));
+      const flame = el('div', 'prog', c1); this.forgeEls.push(el('i', '', flame)); flame.style.height = '6px'; flame.dataset.tip = tx('win:forge.heat');
+      this.slot(c1, f.data.s, 1, 'ffuel', tx('win:slot.fuel'));
+      const pc = el('div', 'wcol', row); pc.style.cssText = 'align-self:center;gap:2px'; const pr = el('div', 'prog', pc); this.forgeEls.push(el('i', '', pr)); el('div', 'cap', pc, tx('win:smelting'));
       const o = this.slot(row, f.data.s, 2, 'fout'); o.root.style.alignSelf = 'center';
       const lv = f.data.level as number;
       const list = el('div', '', mid); list.style.cssText = 'font-size:11px;color:#9aa0b2;max-width:260px;line-height:1.5';
-      list.textContent = 'Smelts: ' + SMELTS.filter((s) => s.forge <= lv).map((s) => item(s.out).name).filter((v, i, a) => a.indexOf(v) === i).join(', ');
+      list.textContent = tx('win:forge.smelts', { list: SMELTS.filter((s) => s.forge <= lv).map((s) => item(s.out).name).filter((v, i, a) => a.indexOf(v) === i).join(', ') });
     } else if (this.mode === 'shop') {
       const n = this.shop!;
       el('div', 'ttl', mid, n.name);
       const say = el('div', '', mid, '"' + npcLine(g, n) + '"'); say.style.cssText = 'font-size:12px;color:#c4c9d8;max-width:300px;font-style:italic';
       this.shopHead = el('div', 'shophead', mid);
       this.shopEl = el('div', 'scroll', mid); this.shopEl.style.width = '300px';
-      const hint = el('div', '', mid, 'Shift-click an item in your pack to sell the stack. Sold items can be bought back until you leave. Shift-click Buy for up to 10.'); hint.style.cssText = 'font-size:11px;color:#9aa0b2;max-width:300px;line-height:1.4';
+      const hint = el('div', '', mid, tx('win:shop.hint')); hint.style.cssText = 'font-size:11px;color:#9aa0b2;max-width:300px;line-height:1.4';
     } else {
-      el('div', 'ttl', mid, 'Guide');
+      el('div', 'ttl', mid, tx('win:guide'));
       const sc = el('div', 'scroll', mid); sc.style.width = '360px';
       for (const q of g.quests.list()) {
-        const r = el('div', 'qrow' + (q.done ? ' done' : q.current ? ' cur' : ''), sc);
-        r.innerHTML = `${q.done ? '✔' : q.current ? '<b>➤</b>' : '·'} ${esc(q.title)}` + (q.current ? `<small>${esc(q.hint)}</small>` : '');
+        // the mark of a done, current or later row is drawn by the stylesheet from its class
+        const r = el('div', 'qrow' + (q.done ? ' done' : q.current ? ' cur' : ' todo'), sc);
+        r.innerHTML = esc(q.title) + (q.current ? `<small>${esc(q.hint)}</small>` : '');
       }
-      const b = this.back, label = !b ? 'Back to crafting' : b.mode === 'station' ? 'Back to ' + STATION_NAMES[b.o.station!] : b.mode === 'inv' ? 'Back to crafting' : 'Back';
+      const b = this.back, label = !b ? tx('win:back_crafting') : b.mode === 'station' ? tx('win:back_to', { window: STATION_NAMES[b.o.station!] }) : b.mode === 'inv' ? tx('win:back_crafting') : tx('menu:back');
       const back = el('button', 'btn sm', mid, label); back.onclick = () => this.leaveGuide();
       requestAnimationFrame(() => sc.querySelector('.cur')?.scrollIntoView({ block: 'center' }));
     }
 
     const ih = el('div', 'wrow', panel); ih.style.cssText = 'align-items:center;gap:8px';
-    el('div', 'ttl', ih, 'Inventory');
-    this.button(ih, 'Sort', 'Merge stacks and sort the backpack (the hotbar stays as it is)', { o: 'sort', w: 0 });
+    el('div', 'ttl', ih, tx('win:inventory'));
+    this.button(ih, tx('win:sort'), tx('win:pack.sort_tip'), { o: 'sort', w: 0 });
     this.coinEl = el('div', 'coins', ih);
     const main = el('div', 'grid', panel); main.style.gridTemplateColumns = 'repeat(9, 44px)';
     for (let i = 9; i < 36; i++) this.slot(main, inv.slots, i, 'inv');
     const hot = el('div', 'grid', panel); hot.style.gridTemplateColumns = 'repeat(9, 44px)'; hot.style.marginTop = '4px';
     for (let i = 0; i < 9; i++) this.slot(hot, inv.slots, i, 'inv');
-    const kh = el('div', 'cap', panel, 'Shift-click: move · Right-click: half · Double-click: gather · 1-9: to hotbar · Q: drop'); kh.style.cssText = 'text-align:left;max-width:none';
+    const kh = el('div', 'cap', panel, tx('win:pack.keys')); kh.style.cssText = 'text-align:left;max-width:none';
   }
 
   // ---- refresh ----
@@ -290,7 +294,7 @@ export class Windows {
       this.forgeEls[0].style.width = (d.burnMax > 0 ? (d.burn / d.burnMax) * 100 : 0) + '%';
       this.forgeEls[1].style.width = (d.need > 0 ? (d.prog / d.need) * 100 : 0) + '%';
     }
-    if (this.coinEl && inv.coins !== this.coinShown) { this.coinShown = inv.coins; this.coinEl.textContent = inv.coins + ' coins'; }
+    if (this.coinEl && inv.coins !== this.coinShown) { this.coinShown = inv.coins; this.coinEl.textContent = tx('hud:coins', { n: inv.coins }); }
     const fr = this.forge ? this.forge.data.rev : 0;
     if (inv.rev + fr * 1e6 === this.rev) return;
     this.rev = inv.rev + fr * 1e6;
@@ -364,11 +368,11 @@ export class Windows {
   }
   private bookClick(r: Recipe, e: MouseEvent): void {
     const g = this.g, i = RECIPES.indexOf(r);
-    if (this.bookTab !== this.station) { g.toast('Made at the ' + STATION_NAMES[r.station], REFUSED); g.audio.play('error', 0.5); return; }
+    if (this.bookTab !== this.station) { g.toast(tx('toast:made_at', { station: STATION_NAMES[r.station] }), REFUSED); g.audio.play('error', 0.5); return; }
     if (e.button === 2 || e.shiftKey) {
       // lay the recipe out and craft it straight into the pack: once, or as often as the pack allows
       const max = e.shiftKey ? 64 : 1, q = this.op({ o: 'book', r: i, max });
-      if (q.ok && q.n) { g.audio.play('craft'); if (max > 1) g.toast(`Made ${q.n} ${item(r.out).name}`, RARITY[item(r.out).rarity].color); }
+      if (q.ok && q.n) { g.audio.play('craft'); if (max > 1) g.toast(tx('toast:made_n', { n: q.n, item: item(r.out).name }), RARITY[item(r.out).rarity].color); }
       else g.audio.play('error', 0.5);
       if (q.msg) g.toast(q.msg, REFUSED);
       return;
@@ -390,11 +394,11 @@ export class Windows {
   private buildStats(): void {
     const g = this.g, st = g.stats, d = st.d, e = this.statsEl!;
     const pct = (v: number): string => (v >= 0 ? '+' : '') + Math.round(v * 100) + '%';
-    let h = `<div class="ttl" style="margin-top:6px">Level ${st.level} · ${st.xp}/${st.xpNeeded()} xp</div>`;
-    h += `<div class="stat"><span>Defense</span><b>${Math.round(d.def * 10) / 10}</b></div>`;
+    let h = `<div class="ttl" style="margin-top:6px">${esc(tx('win:stats.level', { n: st.level, xp: st.xp, need: st.xpNeeded() }))}</div>`;
+    h += `<div class="stat"><span>${esc(tx('win:stats.defense'))}</span><b>${Math.round(d.def * 10) / 10}</b></div>`;
     for (const s of ['melee', 'ranged', 'magic', 'summon'] as const) h += `<div class="stat"><span>${STYLE_INFO[s].label}</span><b>${pct(d[s] + d.dmg)}</b></div>`;
-    h += `<div class="stat"><span>Critical</span><b>${Math.round(d.crit * 100)}%</b></div><div class="stat"><span>Speed</span><b>${pct(d.speed)}</b></div><div class="stat"><span>Minions</span><b>${d.minions}</b></div>`;
-    h += `<div class="ttl" style="margin-top:6px">Attributes${st.points > 0 ? ` · ${st.points} to spend` : ''}</div>`;
+    h += `<div class="stat"><span>${esc(tx('win:stats.critical'))}</span><b>${Math.round(d.crit * 100)}%</b></div><div class="stat"><span>${esc(tx('win:stats.speed'))}</span><b>${pct(d.speed)}</b></div><div class="stat"><span>${esc(tx('win:stats.minions'))}</span><b>${d.minions}</b></div>`;
+    h += `<div class="ttl" style="margin-top:6px">${esc(joined(tx('win:stats.attributes'), st.points > 0 && tx('win:stats.to_spend', { n: st.points })))}</div>`;
     for (const a of Object.keys(STAT_NAMES) as Attr[]) h += `<div class="stat" data-tip="${esc(ATTR_DESC[a])}"><span>${STAT_NAMES[a]}</span><b>${st.attr[a]} ${st.points > 0 ? `<button class="btn sm gold" data-a="${a}">+</button>` : ''}</b></div>`;
     if (st.sets.length) h += `<div class="stat" style="margin-top:4px"><span style="color:#8fd0ff">${st.sets.map((s) => setBonus(s)!.text).join('; ')}</span></div>`;
     e.innerHTML = h;
@@ -402,33 +406,33 @@ export class Windows {
   }
   private buildShop(): void {
     const g = this.g, inv = g.inv, e = this.shopEl!, n = this.shop!, top = e.scrollTop, stock = goods(n, g.flags);
-    let hd = `Your coins: <b>${inv.coins}</b>`;
+    let hd = esc(tx('win:shop.coins', { n: '\u0000' })).replace('\u0000', `<b>${inv.coins}</b>`);
     const tok = stock.find((x) => x[2] !== 'coins')?.[2];
-    if (tok) hd += ` · ${esc(item(tok).name)}: <b>${inv.count(tok)}</b>`;
+    if (tok) hd += ', ' + esc(tx('win:shop.tokens', { item: item(tok).name, n: '\u0000' })).replace('\u0000', `<b>${inv.count(tok)}</b>`);
     this.shopHead!.innerHTML = hd;
     e.innerHTML = '';
     const row = (k: string, label: string, price: string, have: number, cost: number, tip: string, buy: (ev: MouseEvent) => void, m?: string): void => {
       const r = el('div', 'shoprow', e), ic = el('div', 'slot', r), d = item(k);
       ic.style.cssText = 'width:36px;height:36px'; const i2 = el('div', 'ic', ic); i2.style.cssText = 'left:2px;top:2px'; g.icons.apply(i2, k);
       const nm = el('div', 'nm', r, label); nm.style.color = RARITY[m ? itemRarity({ k, n: 1, m }) : d.rarity].color;
-      r.dataset.k = k; if (m) r.dataset.m = m; if (have < cost) r.dataset.need = tip + `Need ${cost - have} more`;
+      r.dataset.k = k; if (m) r.dataset.m = m; if (have < cost) r.dataset.need = tip + tx('tip:need_more', { n: cost - have });
       el('div', 'pr' + (have < cost ? ' short' : ''), r, price);
-      const b = el('button', 'btn sm' + (have >= cost ? ' gold' : ''), r, 'Buy');
+      const b = el('button', 'btn sm' + (have >= cost ? ' gold' : ''), r, tx('win:buy'));
       if (have < cost) b.setAttribute('disabled', '');
       b.onmousedown = (ev) => { ev.stopPropagation(); if (ev.button === 0) buy(ev); };
     };
     const sold = g.sold;
     if (sold.length) {
-      el('div', 'ttl', e, 'Buy back').style.marginTop = '2px';
+      el('div', 'ttl', e, tx('win:buy_back')).style.marginTop = '2px';
       for (let i = sold.length - 1; i >= 0; i--) {
         const x = sold[i];
-        row(x.it.k, itemName(x.it) + (x.it.n > 1 ? ' x' + x.it.n : ''), x.price + ' c', inv.coins, x.price, '', () => this.trade({ o: 'buyBack', id: x.id }));
+        row(x.it.k, itemName(x.it) + (x.it.n > 1 ? ' x' + x.it.n : ''), tx('win:shop.price_coins', { n: x.price }), inv.coins, x.price, '', () => this.trade({ o: 'buyBack', id: x.id }));
       }
-      el('div', 'ttl', e, 'For sale').style.marginTop = '6px';
+      el('div', 'ttl', e, tx('win:for_sale')).style.marginTop = '6px';
     }
     for (const [k, price, cur] of stock) {
       const have = cur === 'coins' ? inv.coins : inv.count(cur);
-      row(k, item(k).name, `${price} ${cur === 'coins' ? 'c' : 'tokens'}`, have, price, '', (ev) => this.trade({ o: 'buy', k, bulk: ev.shiftKey }));
+      row(k, item(k).name, tx(cur === 'coins' ? 'win:shop.price_coins' : 'win:shop.price_tokens', { n: price }), have, price, '', (ev) => this.trade({ o: 'buy', k, bulk: ev.shiftKey }));
     }
     e.scrollTop = top;
   }
@@ -442,7 +446,7 @@ export class Windows {
     const g = this.g, d = item(s.k);
     const precious = itemRarity(s) >= 4 || !!d.use?.startsWith('summon') || d.use === 'recall';
     if (precious && !(this.sellConfirm && this.sellConfirm.v === v && performance.now() - this.sellConfirm.t < 2500)) {
-      this.sellConfirm = { v, t: performance.now() }; g.toast('Shift-click again to sell ' + itemName(s), '#ffd9a0'); g.audio.play('click', 0.4); return false;
+      this.sellConfirm = { v, t: performance.now() }; g.toast(tx('toast:sell_again', { item: itemName(s) }), '#ffd9a0'); g.audio.play('click', 0.4); return false;
     }
     this.sellConfirm = null;
     return true;
@@ -539,22 +543,22 @@ export class Windows {
     let other: Slot = null, h = '';
     if (d.armor && v?.kind !== 'armor') {
       other = inv.armor[d.armor.slot];
-      if (!other) return `<div class="ty" style="margin-top:4px">${['Head', 'Body', 'Legs'][d.armor.slot]} slot is empty</div>`;
+      if (!other) return `<div class="ty" style="margin-top:4px">${esc(tx('tip:slot_empty', { slot: tx(ARMOUR_SLOTS[d.armor.slot]) }))}</div>`;
       const set = d.armor.set, os = item(other.k).armor?.set;
       let worn = 0; for (const a of inv.armor) if (a && item(a.k).armor?.set === set) worn++;
       const after = worn - (os === set ? 1 : 0) + 1;
-      if (worn < 3 && after >= 3) h += `<div class="st">Completes set: ${esc(setBonus(set)?.text ?? '')}</div>`;
-      if (os && os !== set && this.g.stats.sets.includes(os)) h += `<div class="bd">Breaks set: ${esc(setBonus(os)?.text ?? '')}</div>`;
+      if (worn < 3 && after >= 3) h += `<div class="st">${esc(tx('tip:set_completes', { bonus: setBonus(set)?.text ?? '' }))}</div>`;
+      if (os && os !== set && this.g.stats.sets.includes(os)) h += `<div class="bd">${esc(tx('tip:set_breaks', { bonus: setBonus(os)?.text ?? '' }))}</div>`;
     } else if (d.weapon && !d.weapon.minion && !d.tool) {
       const held = inv.held();
       if (held && held !== s && v?.arr[v.i] !== held && item(held.k).weapon?.style === d.weapon.style) {
         other = held;
         const a = this.weaponNums(s), b = this.weaponNums(held), dd = a[0] - b[0], dp = a[1] - b[1];
-        if (dd) h += `<div class="${dd > 0 ? 'gd' : 'bd'}">${dd > 0 ? '+' : ''}${dd} damage</div>`;
-        if (dp) h += `<div class="${dp > 0 ? 'gd' : 'bd'}">${dp > 0 ? '+' : ''}${dp} damage per second</div>`;
+        if (dd) h += `<div class="${dd > 0 ? 'gd' : 'bd'}">${esc(tx('tip:cmp_damage', { n: (dd > 0 ? '+' : '') + dd }))}</div>`;
+        if (dp) h += `<div class="${dp > 0 ? 'gd' : 'bd'}">${esc(tx('tip:cmp_dps', { n: (dp > 0 ? '+' : '') + dp }))}</div>`;
       }
     } else if (d.acc && v?.kind !== 'acc') {
-      for (const a of inv.acc) if (a && a.k === s.k) return `<div class="bd" style="margin-top:4px">Already worn: a second one adds nothing</div>`;
+      for (const a of inv.acc) if (a && a.k === s.k) return `<div class="bd" style="margin-top:4px">${esc(tx('tip:worn'))}</div>`;
       return '';
     }
     if (!other) return h;
@@ -563,70 +567,70 @@ export class Windows {
       const x = (SA[k] ?? 0) - (SB[k] ?? 0);
       if (Math.abs(x) < 1e-6) continue;
       const t = STAT_TEXT[k], txt = t[1] ? `${x > 0 ? '+' : ''}${Math.round(x * 100)}%` : `${x > 0 ? '+' : ''}${Math.round(x * 10) / 10}`;
-      h += `<div class="${x > 0 ? 'gd' : 'bd'}">${txt} ${t[0]}</div>`;
+      h += `<div class="${x > 0 ? 'gd' : 'bd'}">${txt} ${esc(tx(t[0]))}</div>`;
     }
-    return `<div class="ty" style="margin:4px 0 0">Compared with ${esc(itemName(other))}</div>` + (h || '<div class="ln">No difference</div>');
+    return `<div class="ty" style="margin:4px 0 0">${esc(tx('tip:compared', { name: itemName(other) }))}</div>` + (h || `<div class="ln">${esc(tx('tip:no_difference'))}</div>`);
   }
   /** What shift-click and right-click do on this slot right now. */
   private clickHint(s: Item, v: View): string {
     const d = item(s.k);
     let sh = '';
     if (v.kind === 'inv') {
-      if (this.shop) sh = `sell stack for ${sellPrice(s.k) * s.n} coins`;
-      else if (this.chest) sh = 'move to chest';
-      else if (this.forge) sh = smeltable(s.k, this.forgeLevel()) || d.fuel ? 'load into forge' : '';
-      else if (d.armor || d.acc) sh = 'equip';
-      else sh = v.i < 9 ? 'move to backpack' : 'move to hotbar';
-    } else if (v.kind !== 'out') sh = 'take';
-    const parts: string[] = [];
-    if (sh) parts.push('Shift-click: ' + sh);
-    if (s.n > 1 && v.kind !== 'fout' && v.kind !== 'out') parts.push('Right-click: take half');
-    return parts.length ? `<div class="hint">${parts.join(' · ')}</div>` : '';
+      if (this.shop) sh = tx('tip:sell_stack', { n: sellPrice(s.k) * s.n });
+      else if (this.chest) sh = tx('tip:to_chest');
+      else if (this.forge) sh = smeltable(s.k, this.forgeLevel()) || d.fuel ? tx('tip:to_forge') : '';
+      else if (d.armor || d.acc) sh = tx('tip:equip');
+      else sh = v.i < 9 ? tx('tip:to_pack') : tx('tip:to_hotbar');
+    } else if (v.kind !== 'out') sh = tx('tip:take');
+    const line = joined(sh, s.n > 1 && v.kind !== 'fout' && v.kind !== 'out' && tx('tip:take_half'));
+    return line ? `<div class="hint">${esc(line)}</div>` : '';
   }
   itemTip(s: Item, ctx: 'slot' | 'buy' | 'recipe' = 'slot', v?: View): string {
     const g = this.g, d = item(s.k), r = itemRarity(s);
-    const kind = d.weapon && !d.tool ? STYLE_INFO[d.weapon.style].label + ' weapon' : d.tool ? 'Tool' : d.armor ? 'Armour' : d.acc ? 'Trinket' : d.food ? 'Food' : d.block !== undefined ? 'Block' : d.use ? 'Usable' : 'Material';
-    let h = `<div class="nm" style="color:${RARITY[r].color}">${esc(itemName(s))}</div><div class="ty">${RARITY[r].name} · ${kind}</div>`;
+    const material = !(d.weapon || d.tool || d.armor || d.acc || d.food || d.block !== undefined || d.use);
+    const kind = d.weapon && !d.tool ? tx('tip:kind.weapon', { style: STYLE_INFO[d.weapon.style].label }) : d.tool ? tx('tip:kind.tool') : d.armor ? tx('tip:kind.armour') : d.acc ? tx('tip:kind.trinket') : d.food ? tx('tip:kind.food') : d.block !== undefined ? tx('tip:kind.block') : d.use ? tx('tip:kind.usable') : tx('tip:kind.material');
+    let h = `<div class="nm" style="color:${RARITY[r].color}">${esc(itemName(s))}</div><div class="ty">${esc(tx('tip:kind', { grade: RARITY[r].name, kind }))}</div>`;
     if (d.weapon) {
       const wpn = d.weapon, [dmg, dps] = this.weaponNums(s);
-      h += `<div class="ln">${dmg} ${STYLE_INFO[wpn.style].label.toLowerCase()} damage${wpn.minion ? ' per hit' : ''}</div>`;
-      if (!wpn.minion) h += `<div class="ln">${wpn.rate.toFixed(1)} attacks per second · ${dps} damage per second</div>`;
-      if (wpn.mana) h += `<div class="ln">Uses ${wpn.mana} mana</div>`;
-      if (wpn.ammo) h += `<div class="ln">Uses arrows</div>`;
+      h += `<div class="ln">${esc(tx('tip:damage', { n: dmg, style: STYLE_INFO[wpn.style].label.toLowerCase() }))}</div>`;
+      if (!wpn.minion) h += `<div class="ln">${esc(tx('tip:rate', { rate: wpn.rate.toFixed(1), dps }))}</div>`;
+      if (wpn.mana) h += `<div class="ln">${esc(tx('tip:uses_arm', { n: wpn.mana }))}</div>`;
+      if (wpn.ammo) h += `<div class="ln">${esc(tx('tip:uses_arrows'))}</div>`;
     }
-    if (d.tool) h += `<div class="ln">Mining power ${d.tool.power} · speed ${d.tool.speed}</div>`;
-    if (d.ammoDmg) h += `<div class="ln">+${d.ammoDmg} arrow damage</div>`;
+    if (d.tool) h += `<div class="ln">${esc(tx('tip:mining', { power: d.tool.power, speed: d.tool.speed }))}</div>`;
+    if (d.ammoDmg) h += `<div class="ln">${esc(tx('tip:arrow_damage', { n: d.ammoDmg }))}</div>`;
     h += statLines(d.stats);
     if (s.m) h += statLines(MOD_BY_KEY.get(s.m)!.stats);
     if (d.armor) {
       const b = setBonus(d.armor.set), n = g.inv.armor.filter((a) => a && item(a.k).armor?.set === d.armor!.set).length;
-      if (b) h += `<div class="${n >= 3 ? 'st' : 'st off'}">Set (${n}/3): ${b.text}</div>`;
+      if (b) h += `<div class="${n >= 3 ? 'st' : 'st off'}">${esc(tx('tip:set', { n, bonus: b.text }))}</div>`;
     }
-    if (d.food) h += `<div class="ln">Restores ${d.food} hunger</div>`;
-    if (d.heal) h += `<div class="ln">Restores ${d.heal} health</div>`;
-    if (d.restoreMana) h += `<div class="ln">Restores ${d.restoreMana} mana</div>`;
-    if (d.fuel) h += `<div class="ln">Fuel: burns ${d.fuel}s</div>`;
-    if (d.block !== undefined && BLOCKS[d.block].light) h += `<div class="ln">Gives off light</div>`;
+    if (d.food) h += `<div class="ln">${esc(tx('tip:food', { n: d.food }))}</div>`;
+    if (d.heal) h += `<div class="ln">${esc(tx('tip:heal', { n: d.heal }))}</div>`;
+    if (d.restoreMana) h += `<div class="ln">${esc(tx('tip:arm', { n: d.restoreMana }))}</div>`;
+    if (d.fuel) h += `<div class="ln">${esc(tx('tip:fuel', { n: d.fuel }))}</div>`;
+    if (d.block !== undefined && BLOCKS[d.block].light) h += `<div class="ln">${esc(tx('tip:light'))}</div>`;
     if (d.desc) h += `<div class="ds">${esc(d.desc)}</div>`;
-    else if (kind === 'Material' && ctx !== 'recipe') { const src = sourceOf(s.k); if (src) h += `<div class="src" style="margin:4px 0 0">${esc(src)}</div>`; }
+    if (s.m && hasText('mod.desc:' + s.m)) h += `<div class="ds">${esc(tx('mod.desc:' + s.m))}</div>`;
+    else if (material && ctx !== 'recipe') { const src = sourceOf(s.k); if (src) h += `<div class="src" style="margin:4px 0 0">${esc(src)}</div>`; }
     h += this.compare(s, v);
-    if (this.shop && ctx === 'slot' && v?.kind === 'inv') h += `<div class="ty" style="margin-top:4px">Sells for ${sellPrice(s.k)} coins${s.n > 1 ? ` each (${sellPrice(s.k) * s.n} for the stack)` : ''}</div>`;
+    if (this.shop && ctx === 'slot' && v?.kind === 'inv') h += `<div class="ty" style="margin-top:4px">${esc(tx('tip:sells_for', { n: sellPrice(s.k) }) + (s.n > 1 ? ' ' + tx('tip:sells_each', { total: sellPrice(s.k) * s.n }) : ''))}</div>`;
     if (ctx === 'slot' && v) h += this.clickHint(s, v);
     return h;
   }
   private recipeTip(r: Recipe): string {
     const g = this.g, d = item(r.out);
-    let h = `<div class="nm" style="color:${RARITY[d.rarity].color}">${esc(d.name)}${r.n > 1 ? ' x' + r.n : ''}</div><div class="ty">${r.station === 'hand' ? 'Craft anywhere' : 'Made at: ' + STATION_NAMES[r.station]}</div>`;
+    let h = `<div class="nm" style="color:${RARITY[d.rarity].color}">${esc(d.name)}${r.n > 1 ? ' x' + r.n : ''}</div><div class="ty">${esc(r.station === 'hand' ? tx('tip:craft_anywhere') : tx('tip:made_at', { station: STATION_NAMES[r.station] }))}</div>`;
     for (const [want, n] of needs(r)) {
       let have = g.inv.count(want);
       for (const s of g.inv.craft) if (s && matches(want, s.k)) have += s.n;
-      const name = want[0] === '#' ? 'Any ' + want.slice(1) : item(want).name;
-      h += `<div class="${have >= n ? 'gd' : 'bd'}">${n} × ${esc(name)} <span style="color:#6a7088">(${have})</span></div>`;
+      const name = want[0] === '#' ? tx('tip:src.any', { tag: tagName(want.slice(1)) }) : item(want).name;
+      h += `<div class="${have >= n ? 'gd' : 'bd'}">${esc(tx('tip:needs_n', { n, item: name, have }))}</div>`;
       if (have < n) { const src = sourceOf(want); if (src) h += `<div class="src">${esc(src)}</div>`; }
     }
     let most = Infinity;
     for (const [want, n] of needs(r)) { let have = g.inv.count(want); for (const c of g.inv.craft) if (c && matches(want, c.k)) have += c.n; most = Math.min(most, Math.floor(have / n)); }
-    if (most > 0 && most < Infinity) h += `<div class="ln" style="margin-top:2px">Makes up to ${most * r.n}</div>`;
+    if (most > 0 && most < Infinity) h += `<div class="ln" style="margin-top:2px">${esc(tx('tip:makes', { n: most * r.n }))}</div>`;
     return h + this.itemTip({ k: r.out, n: 1 }, 'recipe').replace(/^<div class="nm".*?<\/div><div class="ty">.*?<\/div>/, '<div style="height:4px"></div>');
   }
 }
@@ -635,8 +639,9 @@ export class Windows {
 function npcLine(g: Game, n: NpcDef): string {
   if (n.key === 'wayfinder') {
     const moon = moonIn(g.flags, g.clock), r = Math.random();
-    if (moon >= 0 && r > 0.85) return moon === 0 ? 'Amāvassa is tonight. The Chandasāvak carry the slivers.' : `Amāvassa is in ${moon} night${moon > 1 ? 's' : ''}.`;
-    if (r < 0.6 && QUESTS[g.quests.index].hint) return 'Next: ' + QUESTS[g.quests.index].hint;
+    if (moon >= 0 && r > 0.85) return moon === 0 ? tx('folk.extra:wayfinder.moon_tonight') : moon === 1 ? tx('folk.extra:wayfinder.moon_in_one') : tx('folk.extra:wayfinder.moon_in', { n: moon });
+    const said = 'task.said:' + QUESTS[g.quests.index].key;
+    if (r < 0.6 && hasText(said)) return tx('folk.extra:wayfinder.next', { said: tx(said) });
   }
   return n.lines[(Math.random() * n.lines.length) | 0];
 }

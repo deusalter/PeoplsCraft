@@ -1,4 +1,5 @@
 // Heads-up display: hotbar, vitals, boss bar, quest tracker, toasts and floating combat text.
+import { joined, tx } from '../core/text';
 import * as THREE from 'three';
 import { RARITY, item, itemName, itemRarity } from '../data/items';
 import type { Game } from '../game';
@@ -6,7 +7,7 @@ import { BOSS_BARS } from '../data/hudstyle';
 import { HOTBAR } from '../sim/inventory';
 import { eventLabel, eventProgress } from '../client/invclient';
 import { BUFFS } from '../sim/stats';
-import { STATE_WORD, Social, bearing, stateOf } from '../client/social';
+import { Social, bearing, stateOf, stateWord } from '../client/social';
 import { PF_DEAD, PF_LOADING, PF_SLEEP, PING_REACH, SELF_DEAD, SELF_LOADING, SELF_SLEEPING } from '../net/protocol';
 import { newRayHit, raycast } from '../sim/physics';
 import { ChatView, SEAT } from './chat';
@@ -30,17 +31,21 @@ function setBar(b: Bar, frac: number, text: string): void {
   if (Math.abs(frac - b.v) > 0.002) { b.v = frac; b.fill.style.transform = `scaleX(${frac})`; if (b.ghost) b.ghost.style.transform = b.fill.style.transform; }
   if (text !== b.t) { b.t = text; b.label.textContent = text; }
 }
-const COMPASS_NAMES = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'], PIP_CLS = ['home', 'death', 'goal'];
+const COMPASS_NAMES = ['hud:compass.n', 'hud:compass.ne', 'hud:compass.e', 'hud:compass.se', 'hud:compass.s', 'hud:compass.sw', 'hud:compass.w', 'hud:compass.nw'].map((id) => tx(id)), PIP_CLS = ['home', 'death', 'goal'];
 /** Half the strip in pixels, and the bearing (radians either side of straight ahead) it spans. */
 const CW = 150, CSPAN = 1.2;
 const wrapPi = (a: number): number => { a %= Math.PI * 2; return a > Math.PI ? a - Math.PI * 2 : a < -Math.PI ? a + Math.PI * 2 : a; };
-const STAT_WORDS: Record<string, string> = { def: 'defense', speed: 'speed', regen: 'regen', hp: 'health', mana: 'mana', crit: 'crit', melee: 'melee', ranged: 'ranged', magic: 'crystal-work', summon: 'totem', mining: 'mining' };
+const STAT_WORDS: Record<string, string> = { def: 'hud:buff.def', speed: 'hud:buff.speed', regen: 'hud:buff.regen', hp: 'hud:buff.hp', mana: 'hud:buff.mana', crit: 'hud:buff.crit', melee: 'hud:buff.melee', ranged: 'hud:buff.ranged', magic: 'hud:buff.magic', summon: 'hud:buff.summon', mining: 'hud:buff.mining' };
+/** The word after a number of a state's line: its `hud:buff` entry, else the name of the bonus. */
+const buffWord = (k: string): string => tx(STAT_WORDS[k] ?? 'stat:' + k);
 /** "+6 defense, +20% speed": fractional stats read as percentages. */
 function buffLine(stats: Record<string, number | undefined>): string {
   const out: string[] = [];
-  for (const k in stats) { const v = stats[k]; if (!v) continue; out.push((v > 0 ? '+' : '') + (Math.abs(v) < 1 && k !== 'regen' ? Math.round(v * 100) + '%' : v) + ' ' + (STAT_WORDS[k] ?? k)); }
+  for (const k in stats) { const v = stats[k]; if (!v) continue; out.push((v > 0 ? '+' : '') + (Math.abs(v) < 1 && k !== 'regen' ? Math.round(v * 100) + '%' : v) + ' ' + buffWord(k)); }
   return out.join(', ');
 }
+/** A distance under the compass and in the list: strides below 1000, thousands from 1000 on. */
+export const distText = (m: number): string => (m < 1000 ? tx('hud:dist.m', { n: m }) : tx('hud:dist.km', { n: (m / 1000).toFixed(1) }));
 const HURT_FX: Keyframe[] = [{ opacity: 0.8 }, { opacity: 0 }];
 const HURT_T: KeyframeAnimationOptions = { duration: 550, easing: 'ease-out' }, DIR_T: KeyframeAnimationOptions = { duration: 1000, easing: 'ease-in' };
 interface Floater { el: HTMLElement; x: number; y: number; z: number; life: number; max: number; vy: number }
@@ -64,7 +69,7 @@ export function tagSight(t: { look: number; seen: boolean }, dist: number, dt: n
   return t.seen;
 }
 /** The name line of a player's tag: the name, and what the player is doing when it is anything but playing. */
-export function tagText(name: string, flags: number): string { const st = stateOf(flags); return st ? `${name} · ${STATE_WORD[st]}` : name; }
+export function tagText(name: string, flags: number): string { const st = stateOf(flags); return st ? tx('hud:tag.state', { name, state: stateWord(st) }) : name; }
 /** How full a tag's 40 px health bar is drawn at health `hp` (0..1): whole pixels, so a bar is rewritten only when a pixel changes. */
 export const tagFill = (hp: number): number => Math.round(Math.max(0, Math.min(1, hp)) * 40) / 40;
 /** What a key does on the HUD: open the chat line (empty, or with a slash), show the player list, ping; or nothing. `typing`:
@@ -179,7 +184,7 @@ export class Hud {
     this.quest = el('div', '#quest', side);
     this.event = el('div', '#event', side); this.eventText = el('div', '', this.event); this.eventBar = bar('', this.event); this.event.classList.add('hidden');
     this.buffs = el('div', '#buffs', r); this.prompt = el('div', '#prompt', r); this.prompt.classList.add('hidden');
-    this.savedEl = el('div', '#saved', r, 'Saved');
+    this.savedEl = el('div', '#saved', r, tx('hud:saved'));
     for (let i = 0; i < 48; i++) { const e = el('div', 'float', r); e.style.display = 'none'; this.floats.push({ el: e, x: 0, y: 0, z: 0, life: 0, max: 1, vy: 0 }); }
     for (let i = 0; i < 10; i++) { const e = el('div', 'float tag', r); e.style.display = 'none'; this.tags.push(e); }
     for (let i = 0; i < 8; i++) {
@@ -253,13 +258,13 @@ export class Hud {
   pickup(key: string, n: number, name: string, color: string, total: number): void {
     const pk = this.pick;
     if (pk.el && pk.key === key && pk.el.isConnected && !pk.el.classList.contains('out')) {
-      pk.n += n; pk.el.textContent = `+${pk.n} ${name}  (${total})`;
+      pk.n += n; pk.el.textContent = tx('toast:pickup', { n: pk.n, item: name, total });
       if (this.toasts.firstElementChild !== pk.el) this.toasts.prepend(pk.el);
       pk.el.classList.remove('bump'); void pk.el.offsetWidth; pk.el.classList.add('bump');
       clearTimeout(pk.timer);
     } else {
       pk.el = null; pk.key = key; pk.n = n;
-      const t = this.toast(`+${n} ${name}  (${total})`, color); pk.el = t;
+      const t = this.toast(tx('toast:pickup', { n, item: name, total }), color); pk.el = t;
     }
     const t = pk.el!;
     pk.timer = setTimeout(() => { if (pk.el === t) pk.el = null; this.fadeToast(t); }, 5200);
@@ -343,7 +348,7 @@ export class Hud {
     const x = Math.floor(p.x), y = Math.floor(p.y), z = Math.floor(p.z), tod = ((g.clock % 1) * 24 + 6) % 24, min = Math.floor(tod * 60);
     if (x !== this.cX || y !== this.cY || z !== this.cZ || min !== this.cMin) {
       this.cX = x; this.cY = y; this.cZ = z; this.cMin = min;
-      this.coord.textContent = `X ${x}  Y ${y}  Z ${z}  ·  ${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')}`;
+      this.coord.textContent = tx('hud:coords', { x, y, z, h: Math.floor(min / 60), mm: String(min % 60).padStart(2, '0') });
     }
   }
   private pip(i: number, on: boolean, tx: number, tz: number, x: number, z: number, yaw: number): void {
@@ -356,7 +361,7 @@ export class Hud {
     const px = Math.round((Math.max(-CSPAN, Math.min(CSPAN, rel)) / CSPAN) * CW), m = Math.round(Math.hypot(dx, dz));
     if (px !== q.px) { q.px = px; q.el.style.transform = `translateX(${px}px)`; }
     if (edge !== q.edge) { q.edge = edge; q.el.classList.toggle('edge', edge); }
-    if (m !== q.m) { q.m = m; q.d.textContent = m < 1000 ? m + ' m' : (m / 1000).toFixed(1) + ' km'; }
+    if (m !== q.m) { q.m = m; q.d.textContent = distText(m); }
   }
 
   /** Extra pip `i`: a friend in `slot` labelled `name`, or (slot -1) a ping `m` metres away. */
@@ -378,7 +383,7 @@ export class Hud {
     if (px !== q.px) { q.px = px; q.el.style.transform = `translateX(${px}px)`; }
     if (edge !== q.edge) { q.edge = edge; q.el.classList.toggle('edge', edge); }
     if (slot >= 0 && name !== q.name) { q.name = name; q.d.textContent = name; }
-    else if (slot < 0 && m !== q.m) { q.m = m; q.d.textContent = m < 1000 ? m + ' m' : (m / 1000).toFixed(1) + ' km'; }
+    else if (slot < 0 && m !== q.m) { q.m = m; q.d.textContent = distText(m); }
   }
 
   /** Name tags over other players within TAG_R that terrain does not hide, and the pings in the world. */
@@ -418,7 +423,7 @@ export class Hud {
     for (const q of so.pings) {
       if (mi >= this.marks2.length) break;
       if (!screenAt(cam, q.x, q.y + 0.6, q.z, w, h, sp)) continue;
-      const k = this.marks2[mi++], d = Math.round(Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z)), text = `${q.name || 'Ping'} · ${d} m`;
+      const k = this.marks2[mi++], d = Math.round(Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z)), text = joined(q.name || tx('hud:ping.unnamed'), tx('hud:dist.m', { n: d }));
       if (text !== k.text) { k.text = text; k.label.textContent = text; k.label.style.color = SEAT[q.slot % SEAT.length]; }
       if (!k.on) { k.on = true; k.el.style.display = 'block'; }
       k.el.style.opacity = String(Math.min(1, q.t));
@@ -452,7 +457,7 @@ export class Hud {
       if (wpn?.ammo) {
         // bows keep their name up with the arrows they will fire next
         const a = inv.findTagged('arrow');
-        this.itemName.textContent = itemName(h!) + (a < 0 ? '  ·  no arrows' : `  ·  ${item(inv.slots[a]!.k).name} x${inv.count(inv.slots[a]!.k)}`);
+        this.itemName.textContent = joined(itemName(h!), a < 0 ? tx('hud:no_arrows') : `${item(inv.slots[a]!.k).name} x${inv.count(inv.slots[a]!.k)}`);
         this.itemName.style.color = RARITY[itemRarity(h!)].color; this.itemName.style.opacity = '1'; this.nameT = 0; this.ammoName = true;
       } else if (selChanged || sig !== this.heldSig || this.ammoName) {
         this.ammoName = false;
@@ -471,7 +476,7 @@ export class Hud {
     const hpI = Math.ceil(st.hp), manaI = Math.floor(st.mana), foodI = Math.ceil(st.hunger);
     if (hpI !== this.hpI || st.maxHp !== this.maxHpI) { this.hpI = hpI; this.maxHpI = st.maxHp; this.hpText = `${hpI} / ${st.maxHp}`; }
     if (manaI !== this.manaI || st.maxMana !== this.maxManaI) { this.manaI = manaI; this.maxManaI = st.maxMana; this.manaText = `${manaI} / ${st.maxMana}`; }
-    if (foodI !== this.foodI) { this.foodI = foodI; this.foodText = foodI <= 4 ? `HUNGRY ${foodI} / 20` : `${foodI} / 20`; }
+    if (foodI !== this.foodI) { this.foodI = foodI; this.foodText = foodI <= 4 ? tx('hud:hungry', { n: foodI }) : `${foodI} / 20`; }
     setBar(this.hp, st.hp / st.maxHp, this.hpText);
     const hpLow = st.hp / st.maxHp < 0.25;
     if (hpLow !== this.hpLow) { this.hpLow = hpLow; this.hp.root.classList.toggle('low', hpLow); this.root.classList.toggle('lowhp', hpLow); }
@@ -481,10 +486,10 @@ export class Hud {
     if (foodLow !== this.foodLow) { this.foodLow = foodLow; this.food.root.classList.toggle('low', foodLow); }
     setBar(this.mana, st.mana / st.maxMana, this.manaText);
     setBar(this.xp, st.xp / st.xpNeeded(), '');
-    if (inv.coins !== this.coinV) { this.coinV = inv.coins; this.coins.textContent = `${inv.coins} coins`; }
+    if (inv.coins !== this.coinV) { this.coinV = inv.coins; this.coins.textContent = tx('hud:coins', { n: inv.coins }); }
     if (st.level !== this.lvlV || st.points !== this.ptsV) {
       this.lvlV = st.level; this.ptsV = st.points;
-      this.lvl.textContent = `Lv ${st.level}` + (st.points > 0 ? `  (+${st.points})` : '');
+      this.lvl.textContent = tx('hud:level', { n: st.level }) + (st.points > 0 ? ` (+${st.points})` : '');
     }
     if (this.bannerT > 0) { this.bannerT -= dt; if (this.bannerT <= 0) { this.banner.style.opacity = '0'; if (this.bannerQ.length) this.bannerGap = 0.6; } }
     else if (this.bannerGap > 0) { this.bannerGap -= dt; if (this.bannerGap <= 0) { const q = this.bannerQ.shift(); if (q) this.showBanner(q[0], q[1], q[2]); } }

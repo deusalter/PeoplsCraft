@@ -1,6 +1,7 @@
 // Rules both sides of the game apply: the simulation to decide, the client to predict and to prompt.
 // Pure functions of their arguments.
 import { CH } from '../core/constants';
+import { tx } from '../core/text';
 import { BLOCKS, T_DAMAGE, T_LIQUID, T_SOLID } from '../data/blocks';
 import { Item, ITEMS, item, matches, rollModifier } from '../data/items';
 import { LOOT } from '../data/loot';
@@ -62,14 +63,18 @@ export function accepts(kind: SlotKind, i: number, it: Item, acc: Slot[], level:
     default: return true;
   }
 }
+/** The cause a shot sends at a fall: the fall screen writes `fall:cause.shot` for it. */
+export const SHOT = 'shot';
+
 /** Why accepts() said no, for a toast; '' when there is nothing useful to say. */
 export function refusal(kind: SlotKind, it: Item): string {
-  if (kind === 'acc' && item(it.k).acc) return 'Already wearing one: a second adds nothing';
-  if (kind === 'ffuel') return 'That does not burn';
+  if (kind === 'acc' && item(it.k).acc) return tx('toast:worn_twice');
+  if (kind === 'ffuel') return tx('toast:no_burn');
   if (kind === 'fin') {
     const q = SMELTS.find((q) => matches(q.in, it.k));
-    if (!q) return 'That cannot be smelted';
-    return 'Needs a ' + (BLOCKS.find((b) => b.use === 'forge' + q.forge)?.name ?? 'hotter forge');
+    if (!q) return tx('toast:no_smelt');
+    const forge = BLOCKS.find((b) => b.use === 'forge' + q.forge)?.name;
+    return forge ? tx('toast:needs_forge', { forge }) : tx('toast:needs_hotter');
   }
   return '';
 }

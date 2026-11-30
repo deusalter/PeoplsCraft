@@ -2,6 +2,7 @@
 // JSON-shaped messages cross by structured clone, binary ones are transferred. A few words that are not
 // the protocol's (open the world, a harness question, its answer) travel as objects with `ctl` instead
 // of `t`, so neither end can take one for the other.
+import { tx } from '../core/text';
 import type { C2S, S2C } from './protocol';
 import type { Transport } from './transport';
 
@@ -38,7 +39,7 @@ export class WorkerTransport implements Transport {
   constructor(private w: Worker) {
     w.onmessage = (e: MessageEvent) => this.recv(e.data);
     w.onerror = (e: ErrorEvent) => {
-      const msg = e.message || 'the simulation stopped';
+      const msg = e.message || tx('error:sim_stopped');
       if (this.started) { this.started.no(new Error(msg)); this.started = null; }
       else console.error('simulation worker: ' + msg);
     };
