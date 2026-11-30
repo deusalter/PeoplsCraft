@@ -7,6 +7,7 @@ import { B } from '../../data/blocks';
 import { BIOME } from '../../data/biomes';
 import { type Climate, newCol } from './climate';
 import { STRUCTS, type StructType, type Vec3, regionsNear, structAt, structBase, structRow } from './structures';
+import { stampTree } from './overworld';
 import type { ChunkWriter } from './types';
 
 /** +x, +z, -x, -z: the four directions in the order the rows name them. */
@@ -155,5 +156,40 @@ export const PAN: StructType = {
       else { w.set(cx, y - 1, cz, clean ? B.salt_crust : B.sandstone); w.set(cx, y, cz, clean ? 0 : B.sand); }
       clearUp(w, cx, y + 1, cz);
     }
+  },
+};
+
+// ---- fold ----------------------------------------------------------------------------------
+
+/** A fold's two runs: the turn (the first run's direction; the second goes along the next of the four) and the length
+ *  of each, as the build draws them. */
+export function foldRuns(x: number, z: number, seed: number): { turn: number; n: [number, number] } {
+  const rx = region(FOLD, x), rz = region(FOLD, z), r = mulberry32(hashInt(rx, FOLD.salt, rz, seed));
+  const n1 = 5 + Math.floor(r() * 5), n2 = 5 + Math.floor(r() * 5);
+  return { turn: Math.floor(hash01(rx, FOLD.salt + 3, rz, seed) * 4), n: [n1, n2] };
+}
+
+export const FOLD: StructType = {
+  key: 'fold', dim: 0, cell: 6, chance: 0.5, radius: 10, salt: 167, y: 'surface', since: GEN_TRACES, site: true, sight: { dist: 12 },
+  fits(x, z, cl, seed) {
+    if (!cl || cl.biomeAt(x, z) !== BIOME.plains) return false;
+    const h = cl.heightAt(x, z), { turn } = foldRuns(x, z, seed), a = DIRS[turn], b = DIRS[(turn + 1) % 4];
+    const cols: [number, number][] = [[x + a[0] + b[0], z + a[1] + b[1]]];
+    for (let i = 0; i <= 8; i++) cols.push([x + a[0] * i, z + a[1] * i], [x + b[0] * i, z + b[1] * i]);
+    return cols.every(([cx, cz]) => { const v = cl.heightAt(cx, cz); return v > SEA && Math.abs(v - h) <= 2; });
+  },
+  build(w, x, _y, z, _r, cl, seed) {
+    const { turn, n } = foldRuns(x, z, seed);
+    for (let k = 0; k < 2; k++) {
+      const [dx, dz] = DIRS[(turn + k) % 4];
+      for (let i = 0; i < n[k]; i++) {
+        const cx = x + dx * i, cz = z + dz * i;
+        if (!w.inside(cx, 0, cz)) continue;
+        const h = cl!.heightAt(cx, cz);
+        w.set(cx, h + 1, cz, B.cobble); w.set(cx, h + 2, cz, B.cobble);
+      }
+    }
+    const a = DIRS[turn], b = DIRS[(turn + 1) % 4], ox = x + a[0] + b[0], oz = z + a[1] + b[1];
+    stampTree(w, 0, ox, cl!.heightAt(ox, oz), oz, seed);
   },
 };
