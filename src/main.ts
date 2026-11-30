@@ -1,4 +1,5 @@
 import { PoolSource } from './client/poolsource';
+import { GEN } from './core/constants';
 import { Session } from './client/session';
 import { strSeed } from './core/noise';
 import { installDevTools } from './dev';
@@ -81,11 +82,12 @@ async function boot(): Promise<void> {
     } else {
       const storage: Storage = canSave ? new IdbStorage(w.id) : new MemStorage();
       // &det generates in this thread, two chunks a step, so that which step a chunk arrives in does not depend on the workers
-      const pooled = det ? null : new PoolSource(pool, w.seed), source = pooled ?? new InlineSource(w.seed, () => performance.now());
+      const pooled = det ? null : new PoolSource(pool, w.seed, GEN), inline = pooled ? null : new InlineSource(w.seed, () => performance.now(), GEN), source = pooled ?? inline!;
       const host = new SimHost(env, storage, source, { id: w.id, name: w.name, seed: w.seed, seedText: w.seedText, cheats: true, password: null, maxPlayers: 1,
         viewMax: VIEW_MAX, clock: 'manual', saveEvery: 30, solo: true });
       try { await host.start(); } catch (e) { failed(pool, e); return; }
-      if (pooled) pooled.seed = host.sim.seed;
+      // the world as storage holds it: an old world keeps the generator version it was made with
+      for (const s of [pooled, inline]) if (s) { s.seed = host.sim.seed; s.gen = host.sim.gen; }
       // ?clone: every message crosses as it would cross a socket, so a value that would not survive one shows up here
       const { transport, conn } = loopback({ clone: q.has('clone') });
       host.connect(conn);

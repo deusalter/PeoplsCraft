@@ -1,13 +1,12 @@
 // Rules both sides of the game apply: the simulation to decide, the client to predict and to prompt.
 // Pure functions of their arguments.
-import { CH, SEA } from '../core/constants';
-import { BIOME } from '../data/biomes';
+import { CH } from '../core/constants';
 import { BLOCKS, T_DAMAGE, T_LIQUID, T_SOLID } from '../data/blocks';
 import { Item, ITEMS, item, matches, rollModifier } from '../data/items';
 import { LOOT } from '../data/loot';
 import type { NpcDef } from '../data/npcs';
 import { SMELTS } from '../data/recipes';
-import { Climate, newCol } from '../world/gen/climate';
+import type { Climate } from '../world/gen/climate';
 import { SPRINT } from './body';
 import type { Inventory, Slot } from './inventory';
 import { boxFree } from './physics';
@@ -144,11 +143,6 @@ export function freeSpot(w: VoxelRead, x: number, y: number, z: number, hw = 0.3
 }
 /** Where a new world starts, as x and z: the first gentle dry land on a spiral out from the origin. */
 export function findSpawn(climate: Climate): [number, number] {
-  const c = newCol();
-  for (let r = 0; r < 3000; r += 12) for (let a = 0; a < 8; a++) {
-    const x = Math.round(Math.cos(a * 0.785 + r) * r), z = Math.round(Math.sin(a * 0.785 + r) * r);
-    climate.sample(x, z, c);
-    if (c.biome !== BIOME.ocean && c.biome !== BIOME.beach && c.h > SEA + 2 && c.h < SEA + 40 && c.mount < 0.25) return [x, z];
-  }
-  return [0, 0];
+  const s = climate.spawn;
+  return [s[0], s[1]];
 }

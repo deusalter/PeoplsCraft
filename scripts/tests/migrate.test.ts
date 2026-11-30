@@ -159,7 +159,7 @@ async function opened(idb: FakeIdb, id: string) {
   const stores = sim.realms.map((r) => r.chunks);
   const keys = fixture.chunks.map(([k]: [string]) => k.split('|')).filter((k: string[]) => k[0] === id);
   for (const [, d, cx, cz] of keys) {
-    const dim = +d, e = await edits.load(dim, +cx, +cz), g = genChunk(world.seed, dim, +cx, +cz);
+    const dim = +d, e = await edits.load(dim, +cx, +cz), g = genChunk(world.seed, dim, +cx, +cz, 1);
     stores[dim].integrate({ dim, cx: +cx, cz: +cz, ...g }, e);
   }
   const rec = await st.loadPlayer(LOCAL_ID);
@@ -317,7 +317,7 @@ test('risk R3: dense conversions, bytes and time per legacy chunk of the fixture
   console.log(`R3: ${m.chunks} legacy chunks converted, ${m.dense} dense, ${m.edits} edited cells, ${m.bytes} bytes of edits (legacy RLE ${raw} bytes), ${(m.ms / m.chunks).toFixed(2)} ms per chunk (generation included)`);
   assert.equal(m.dense, 0, 'saved by a build with the same generator: no chunk is rewritten whole');
   // a chunk that differs almost everywhere is stored whole
-  const g = genChunk(o.world.seed, 0, 40, 40), saved = new Uint8Array(CVOL).fill(2);
+  const g = genChunk(o.world.seed, 0, 40, 40, 1), saved = new Uint8Array(CVOL).fill(2);
   const big = diffLegacyChunk(0, 40, 40, saved, g, [], o.world.palettes.length - 1);
   assert.equal(big.dense, true); assert.equal(big.rec.enc, 1); assert.ok(big.edits > LEGACY_DENSE_AT);
 });
@@ -408,7 +408,7 @@ test('the title menu waits out a tab that holds the old version open, says why, 
 
 test('diffLegacyChunk: a generator container the player removed stays removed; one in the legacy list is stored', async () => {
   const legacy = dec(fixture.worlds.find((w: any) => w.id === MAIN)), seed = legacy.seed, [rx, ry, rz] = X.ruinChest.at;
-  const g = genChunk(seed, 0, rx >> 4, rz >> 4), ruin = g.ents.find((e) => e.x === rx && e.y === ry && e.z === rz);
+  const g = genChunk(seed, 0, rx >> 4, rz >> 4, 1), ruin = g.ents.find((e) => e.x === rx && e.y === ry && e.z === rz);
   assert.ok(ruin, 'the generator places the ruin chest');
   const i = ((((rz & 15) << 4) | (rx & 15)) << 8) | ry, edits = new EditMaps({ loadChunk: async () => null } as any, [blockKeys()]);
   const run = (ents: { x: number; y: number; z: number; kind: string; data: any }[]) => {

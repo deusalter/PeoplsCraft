@@ -9,10 +9,26 @@ import type { Climate } from './climate';
 import type { ChunkWriter } from './types';
 
 type Rnd = () => number;
-interface StructType {
+export type Vec3 = [number, number, number];
+export interface StructType {
   key: string; dim: number; cell: number; chance: number; radius: number; salt: number;
   y: 'surface' | 'under' | number; biomes?: number[]; dry?: boolean;
-  build(w: ChunkWriter, x: number, y: number, z: number, r: Rnd, cl: Climate | null, seed: number): void;
+  /** The generator version that first builds the row (1 when absent). A world made with an older version has none of it. */
+  since?: number;
+  /** A site of plan A: no origin within 40 strides of a `village`, a `ruin` or an arena of its realm, nor on the living
+   *  ground within 48 of the spawn, nor near another site of the living ground (`apart`). */
+  site?: boolean;
+  /** A site that keeps clear of the others in its own walk and so takes no part in `apart` (`crossing`). */
+  walks?: boolean;
+  /** `reach`: the farthest any cell it writes lies from its origin, less than a region's width. Built from the regions of
+   *  the chunk and its eight neighbours. */
+  long?: boolean; reach?: number;
+  /** Once x and z are drawn: false and the region has no origin. */
+  fits?(x: number, z: number, cl: Climate | null, seed: number): boolean;
+  /** Where the crew comes on it: the event of `cx:site:<key>.seen` fires within `dist` strides of `point` (the origin when
+   *  absent; null where the build has not set what its sight names), in worlds of generator version `since` or later. */
+  sight?: { dist: number; since?: number; point?(o: Vec3, cl: Climate | null, seed: number): Vec3 | null };
+  build(w: ChunkWriter, x: number, y: number, z: number, r: Rnd, cl: Climate | null, seed: number, gen: number): void;
 }
 
 // ---- helpers ------------------------------------------------------------------------
@@ -47,7 +63,7 @@ function dais(w: ChunkWriter, x: number, y: number, z: number, block: number, al
   w.set(x, y + 2, z, altar);
 }
 
-function house(w: ChunkWriter, x: number, y: number, z: number, hw: number, hd: number, face: number, r: Rnd, wall: number, post: number, roof: number, loot: string): void {
+function house(w: ChunkWriter, x: number, y: number, z: number, hw: number, hd: number, face: number, bed: boolean, wall: number, post: number, roof: number, loot: string): void {
   // foundation + floor
   for (let dz = -hd; dz <= hd; dz++) for (let dx = -hw; dx <= hw; dx++) {
     for (let k = 1; k <= 5; k++) w.set(x + dx, y - k, z + dz, B.cobble);
@@ -71,14 +87,14 @@ function house(w: ChunkWriter, x: number, y: number, z: number, hw: number, hd: 
   const cx = x - sx * (hw - 1) - (sx === 0 ? hw - 1 : 0), cz = z - sz * (hd - 1) - (sz === 0 ? hd - 1 : 0);
   w.set(cx, y + 1, cz, B.crate); w.ent(cx, y + 1, cz, 'crate', loot);
   w.set(x + (sx === 0 ? hw - 1 : -sx * (hw - 1)), y + 1, z + (sz === 0 ? 0 : -sz * (hd - 1)) + (sx === 0 ? 0 : hd - 1), B.lantern);
-  if (r() < 0.5) w.set(x - sx, y + 1, z - sz, B.workbench); else w.set(x - sx, y + 1, z - sz, B.bedroll);
+  w.set(x - sx, y + 1, z - sz, bed ? B.bedroll : B.workbench);
 }
 
 // ---- structure table -----------------------------------------------------------------
 const LANDS = [BIOME.plains, BIOME.forest, BIOME.palewood, BIOME.bloomvale, BIOME.taiga, BIOME.savanna, BIOME.desert];
 export const STRUCTS: StructType[] = [
   { key: 'village', dim: 0, cell: 20, chance: 0.75, radius: 30, salt: 11, y: 'surface', biomes: LANDS, dry: true,
-    build(w, x, y, z, r, cl) {
+    build(w, x, y, z, r, cl, seed) {
       const bio = cl!.biomeAt(x, z), desert = bio === BIOME.desert, taiga = bio === BIOME.taiga;
       const wall = desert ? B.sandstone_bricks : taiga ? B.pine_planks : B.oak_planks, post = desert ? B.sandstone : taiga ? B.pine_log : B.oak_log, roof = desert ? B.sandstone : B.thatch;
       // well
@@ -91,12 +107,10 @@ export const STRUCTS: StructType[] = [
       for (const [dx, dz] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) { pillar(w, x + dx, y + 1, z + dz, 2, post); }
       for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) w.set(x + dx, y + 4, z + dz, roof);
       w.set(x, y + 3, z, B.lantern);
-      const n = 4 + ((r() * 3) | 0), phase = r() * 6.283;
-      for (let i = 0; i < n; i++) {
-        const a = phase + (i / n) * 6.283, R = 13 + r() * 9, hx = Math.round(x + Math.cos(a) * R), hz = Math.round(z + Math.sin(a) * R);
-        const hw = 2 + ((r() * 2) | 0), hd = 2 + ((r() * 2) | 0), hy = Math.max(SEA + 1, cl!.heightAt(hx, hz));
-        const face = Math.abs(Math.cos(a)) > Math.abs(Math.sin(a)) ? (Math.cos(a) > 0 ? 1 : 0) : Math.sin(a) > 0 ? 3 : 2;
-        house(w, hx, hy, hz, hw, hd, face, r, wall, post, roof, 'village');
+      const v = housesOf(x, y, z, r, seed, cl!);
+      for (const h of v.houses) {
+        const { a, R, hx, hz, hw } = h;
+        house(w, hx, h.hy, hz, hw, h.hd, h.face, h.bed, wall, post, roof, 'village');
         // path back to the well, laid on the natural surface
         const steps = Math.ceil(R);
         for (let s = 3; s < steps - hw; s++) {
@@ -120,9 +134,7 @@ export const STRUCTS: StructType[] = [
     } },
   { key: 'dungeon', dim: 0, cell: 10, chance: 0.8, radius: 34, salt: 37, y: 'under',
     build(w, x, y, z, r) {
-      const rooms: [number, number][] = [[x, z]];
-      const n = 3 + ((r() * 3) | 0);
-      for (let i = 1; i < n; i++) { const p = rooms[i - 1], horiz = r() < 0.5, d = (12 + ((r() * 5) | 0)) * (r() < 0.5 ? -1 : 1); rooms.push([Math.max(x - 24, Math.min(x + 24, p[0] + (horiz ? d : 0))), Math.max(z - 24, Math.min(z + 24, p[1] + (horiz ? 0 : d)))]); }
+      const rooms = dungeonRooms(x, z, r);
       const box = (x0: number, z0: number, x1: number, z1: number, h: number): void => {
         for (let zz = z0 - 1; zz <= z1 + 1; zz++) for (let xx = x0 - 1; xx <= x1 + 1; xx++) for (let k = -1; k <= h; k++) {
           const shell = xx < x0 || xx > x1 || zz < z0 || zz > z1 || k < 0 || k === h;
@@ -226,9 +238,57 @@ export const STRUCTS: StructType[] = [
     } },
 ];
 const BY_KEY = new Map(STRUCTS.map((s) => [s.key, s]));
+/** The rows a site keeps 40 strides from, in its own realm. */
+const OLD_NEAR = (k: string): boolean => k === 'village' || k === 'ruin' || k.startsWith('arena');
+const SPAWN_CLEAR = 48, OLD_CLEAR = 40;
+export const structRow = (key: string): StructType | undefined => BY_KEY.get(key);
+const has = (t: StructType, gen: number): boolean => (t.since ?? 1) <= gen;
 
-/** Origin of the structure in a region, or null if the region has none. */
-export function structAt(t: StructType, rx: number, rz: number, seed: number, cl: Climate | null): [number, number, number] | null {
+// Origins of site rows, which the rules of other rows ask for again and again. Pure in (seed, gen, row, region), so one
+// table serves every caller in a thread; it is emptied when it grows large rather than kept in order.
+const memo = new Map<string, Vec3 | null>();
+const MEMO_MAX = 50000;
+
+/** The regions of a row whose origins can lie within `d` of (x, z) across the ground. */
+function regionsNear(t: StructType, x: number, z: number, d: number, fn: (rx: number, rz: number) => boolean): boolean {
+  const size = t.cell * 16;
+  for (let rz = Math.floor((z - d) / size); rz <= Math.floor((z + d) / size); rz++)
+    for (let rx = Math.floor((x - d) / size); rx <= Math.floor((x + d) / size); rx++) if (fn(rx, rz)) return true;
+  return false;
+}
+const near = (o: Vec3 | null, x: number, z: number, d: number): boolean => !!o && (o[0] - x) ** 2 + (o[2] - z) ** 2 < d * d;
+
+/** The origin a row draws for a region with every part of its test; `apart` false leaves out the rule of sites apart. */
+function draw(t: StructType, rx: number, rz: number, seed: number, cl: Climate | null, gen: number, apart: boolean): Vec3 | null {
+  if (!t.site) return place(t, rx, rz, seed, cl);
+  const k = `${t.key},${rx},${rz},${seed},${gen},${cl ? 1 : 0},${apart ? 1 : 0}`;
+  const hit = memo.get(k);
+  if (hit !== undefined) return hit;
+  let o = place(t, rx, rz, seed, cl);
+  if (o && t.dim === 0 && cl) { const sp = cl.spawn; if (near(o, sp[0], sp[1], SPAWN_CLEAR)) o = null; }
+  if (o && t.fits && !t.fits(o[0], o[2], cl, seed)) o = null;
+  if (o) {
+    const [x, , z] = o;
+    for (const u of STRUCTS) {
+      if (u.dim !== t.dim || !OLD_NEAR(u.key) || !has(u, gen)) continue;
+      const d = Math.max(OLD_CLEAR, t.radius + u.radius + 2);
+      if (regionsNear(u, x, z, d, (ux, uz) => near(structAt(u, ux, uz, seed, cl, gen), x, z, d))) { o = null; break; }
+    }
+  }
+  if (o && apart && t.dim === 0 && !t.walks) {
+    const [x, , z] = o;
+    for (const u of STRUCTS) {
+      if (u === t || u.dim !== 0 || !u.site || u.walks || !has(u, gen)) continue;
+      const d = t.radius + u.radius + 2;
+      if (regionsNear(u, x, z, d, (ux, uz) => near(draw(u, ux, uz, seed, cl, gen, false), x, z, d))) { o = null; break; }
+    }
+  }
+  if (memo.size >= MEMO_MAX) memo.clear();
+  memo.set(k, o);
+  return o;
+}
+/** The placement fields alone: chance, the drawn x and z, the dry and biome tests, and the height. */
+function place(t: StructType, rx: number, rz: number, seed: number, cl: Climate | null): Vec3 | null {
   if (hash01(rx, t.salt, rz, seed) >= t.chance) return null;
   const size = t.cell * 16, margin = t.radius + 2;
   let x = rx * size + margin + Math.floor(hash01(rx, t.salt + 1, rz, seed) * (size - margin * 2));
@@ -247,28 +307,42 @@ export function structAt(t: StructType, rx: number, rz: number, seed: number, cl
   return [x, y, z];
 }
 
-export function stampStructures(w: ChunkWriter, dim: number, cx: number, cz: number, seed: number, cl: Climate | null): void {
+/** Origin of the structure in a region, or null if the region has none. `gen` is the world's generator version. */
+export function structAt(t: StructType, rx: number, rz: number, seed: number, cl: Climate | null, gen: number): Vec3 | null {
+  return has(t, gen) ? draw(t, rx, rz, seed, cl, gen, true) : null;
+}
+
+export function stampStructures(w: ChunkWriter, dim: number, cx: number, cz: number, seed: number, cl: Climate | null, gen: number): void {
   const x0 = cx * 16, z0 = cz * 16;
   for (const t of STRUCTS) {
-    if (t.dim !== dim) continue;
+    if (t.dim !== dim || !has(t, gen)) continue;
     const rx = Math.floor(cx / t.cell), rz = Math.floor(cz / t.cell);
-    const o = structAt(t, rx, rz, seed, cl);
-    if (!o) continue;
-    if (o[0] + t.radius < x0 || o[0] - t.radius > x0 + 15 || o[2] + t.radius < z0 || o[2] - t.radius > z0 + 15) continue;
-    t.build(w, o[0], o[1], o[2], mulberry32(hashInt(rx, t.salt, rz, seed)), cl, seed);
+    if (!t.long) {
+      const o = structAt(t, rx, rz, seed, cl, gen);
+      if (!o) continue;
+      if (o[0] + t.radius < x0 || o[0] - t.radius > x0 + 15 || o[2] + t.radius < z0 || o[2] - t.radius > z0 + 15) continue;
+      t.build(w, o[0], o[1], o[2], mulberry32(hashInt(rx, t.salt, rz, seed)), cl, seed, gen);
+      continue;
+    }
+    const R = t.reach!;
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+      const o = structAt(t, rx + dx, rz + dz, seed, cl, gen);
+      if (!o || o[0] + R < x0 || o[0] - R > x0 + 15 || o[2] + R < z0 || o[2] - R > z0 + 15) continue;
+      t.build(w, o[0], o[1], o[2], mulberry32(hashInt(rx + dx, t.salt, rz + dz, seed)), cl, seed, gen);
+    }
   }
 }
 
 /** Nearest structure of a type to (x, z), searching outward ring by ring. */
-export function locate(key: string, x: number, z: number, seed: number, cl: Climate | null): [number, number, number] | null {
+export function locate(key: string, x: number, z: number, seed: number, cl: Climate | null, gen: number): Vec3 | null {
   const t = BY_KEY.get(key);
-  if (!t) return null;
+  if (!t || !has(t, gen)) return null;
   const size = t.cell * 16, rx0 = Math.floor(x / size), rz0 = Math.floor(z / size);
-  let best: [number, number, number] | null = null, bd = Infinity;
+  let best: Vec3 | null = null, bd = Infinity;
   for (let ring = 0; ring <= 5; ring++) {
     for (let dz = -ring; dz <= ring; dz++) for (let dx = -ring; dx <= ring; dx++) {
       if (Math.max(Math.abs(dx), Math.abs(dz)) !== ring) continue;
-      const o = structAt(t, rx0 + dx, rz0 + dz, seed, cl);
+      const o = structAt(t, rx0 + dx, rz0 + dz, seed, cl, gen);
       if (!o) continue;
       const d = (o[0] - x) ** 2 + (o[2] - z) ** 2;
       if (d < bd) { bd = d; best = o; }
@@ -278,3 +352,47 @@ export function locate(key: string, x: number, z: number, seed: number, cl: Clim
   return best;
 }
 export const structDim = (key: string): number => BY_KEY.get(key)?.dim ?? 0;
+
+// ---- what the builds put where, for the host ----------------------------------------------
+
+export interface House {
+  hx: number; hy: number; hz: number; hw: number; hd: number;
+  /** 0 door at +x, 1 at -x, 2 at +z, 3 at -z. */
+  face: number;
+  /** Angle from the well and distance from it, for the path. */
+  a: number; R: number;
+  /** A bedroll in it; false, a workbench. */
+  bed: boolean;
+  /** The hearthstone's cell: the middle of the row against the wall opposite the door, at floor height. */
+  hearth: Vec3;
+  /** A ward core under the hearthstone. */
+  core: boolean;
+}
+export interface Village { x: number; y: number; z: number; burned: boolean; houses: House[] }
+
+/** The houses of a village with its origin at (x, y, z), from the draws the village build makes of `r`, in its order. */
+function housesOf(x: number, y: number, z: number, r: Rnd, seed: number, cl: Climate): Village {
+  const n = 4 + ((r() * 3) | 0), phase = r() * 6.283, houses: House[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = phase + (i / n) * 6.283, R = 13 + r() * 9, hx = Math.round(x + Math.cos(a) * R), hz = Math.round(z + Math.sin(a) * R);
+    const hw = 2 + ((r() * 2) | 0), hd = 2 + ((r() * 2) | 0), hy = Math.max(SEA + 1, cl.heightAt(hx, hz));
+    const face = Math.abs(Math.cos(a)) > Math.abs(Math.sin(a)) ? (Math.cos(a) > 0 ? 1 : 0) : Math.sin(a) > 0 ? 3 : 2;
+    const bed = r() >= 0.5, sx = face === 0 ? 1 : face === 1 ? -1 : 0, sz = face === 2 ? 1 : face === 3 ? -1 : 0;
+    houses.push({ hx, hy, hz, hw, hd, face, a, R, bed, hearth: [hx - sx * (hw - 1), hy, hz - sz * (hd - 1)], core: hash01(hx, 239, hz, seed) < 0.125 });
+  }
+  const rx = Math.floor(x / (BY_KEY.get('village')!.cell * 16)), rz = Math.floor(z / (BY_KEY.get('village')!.cell * 16));
+  return { x, y, z, burned: cl.biomeAt(x, z) === BIOME.savanna && hash01(rx, 18, rz, seed) < 0.4, houses };
+}
+/** The village of a region and its houses, as its build puts them; null where the region has none. */
+export function villageHouses(rx: number, rz: number, seed: number, cl: Climate, gen: number): Village | null {
+  const t = BY_KEY.get('village')!, o = structAt(t, rx, rz, seed, cl, gen);
+  return o ? housesOf(o[0], o[1], o[2], mulberry32(hashInt(rx, t.salt, rz, seed)), seed, cl) : null;
+}
+/** The middle of each room of a dungeon with its origin at (x, z), from the draws that open its build: the first room
+ *  at the origin, then for each next one across or along, the length and the sign, clamped 24 from the origin. */
+export function dungeonRooms(x: number, z: number, r: Rnd): [number, number][] {
+  const rooms: [number, number][] = [[x, z]];
+  const n = 3 + ((r() * 3) | 0);
+  for (let i = 1; i < n; i++) { const p = rooms[i - 1], horiz = r() < 0.5, d = (12 + ((r() * 5) | 0)) * (r() < 0.5 ? -1 : 1); rooms.push([Math.max(x - 24, Math.min(x + 24, p[0] + (horiz ? d : 0))), Math.max(z - 24, Math.min(z + 24, p[1] + (horiz ? 0 : d)))]); }
+  return rooms;
+}

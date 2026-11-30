@@ -13,6 +13,8 @@ import type { BlockEnt } from './voxels';
 export interface WorldRecord {
   format: 2;
   id: string; name: string; seed: number; seedText: string; created: number; played: number;
+  /** The generator version the world was made with (core/constants.ts GEN). Absent in a record made before versions: 1. */
+  gen?: number;
   /** Record id that a local transport always maps to (solo), null on a server. */
   owner: string | null;
   /** Block-key tables; a chunk record's `pal` indexes this. */
@@ -35,6 +37,8 @@ export interface PlayerRecord {
   modes: { creative: boolean; hidden: boolean; god: boolean; fly: boolean };
   mail: Item[];
 }
+/** The generator version of a world record. */
+export const genOf = (w: WorldRecord): number => w.gen ?? 1;
 /** One chunk's edits. `data` is `packSparse` of the edited cells (enc 0) or `packFull` of the whole array (enc 1),
  *  the bytes of net/codec.ts; block ids are those of palette `pal`. A record with `rev` 0 holds entities only. */
 export interface ChunkRecord {

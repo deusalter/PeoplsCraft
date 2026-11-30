@@ -10,11 +10,11 @@ export type GenReplyMsg =
   | { t: 'ready' }
   | { t: 'gen'; id: number; blocks: Uint8Array; biomes: Uint8Array; ents: unknown[]; hash: number; emit: Uint16Array; ms: number }
   | { t: 'err'; id: number; msg: string };
-export interface GenWorkerData { seed: number; faults: Int32Array | null }
+export interface GenWorkerData { seed: number; gen: number; faults: Int32Array | null }
 
 const port = parentPort;
 if (!port) throw new Error('genworker runs only as a worker thread');
-const { seed, faults } = workerData as GenWorkerData;
+const { seed, gen, faults } = workerData as GenWorkerData;
 
 /** Takes one from cell `i` of the shared fault counters when it is above 0. */
 function fault(i: number): boolean {
@@ -27,7 +27,7 @@ port.on('message', (m: GenJobMsg) => {
   if (fault(1)) throw new Error('fault injected: worker dies');
   try {
     if (fault(0)) throw new Error('fault injected: job fails');
-    const t0 = performance.now(), g = genChunk(seed, m.dim, m.cx, m.cz), ms = performance.now() - t0, b = g.blocks, l: number[] = [];
+    const t0 = performance.now(), g = genChunk(seed, m.dim, m.cx, m.cz, gen), ms = performance.now() - t0, b = g.blocks, l: number[] = [];
     if (g.hasEmit) for (let i = 0; i < CVOL; i++) if (T_EMITS[b[i]]) l.push(i);
     const emit = Uint16Array.from(l);
     const r: GenReplyMsg = { t: 'gen', id: m.id, blocks: b, biomes: g.biomes, ents: g.ents, hash: g.hash, emit, ms };

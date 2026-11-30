@@ -5,6 +5,7 @@
 // inbox; a step drains every inbox (rate caps, checkC2S, then the handler, each message inside its own
 // try / catch), runs one simulation step (or only chunk loading and arrivals while a solo world
 // stands still), and flushes what each connection is due in the order of the protocol.
+import { GEN } from '../core/constants';
 import { BLOCKS } from '../data/blocks';
 import { stOf } from '../sim/actions';
 import type { ChunkSource } from '../sim/chunksource';
@@ -125,7 +126,7 @@ export class SimHost {
   private newWorld(): WorldRecord {
     const o = this.opt, owner = o.solo ? LOCAL_ID : null, now = Date.now();
     return {
-      format: 2, id: o.id ?? 'world', name: o.name, seed: o.seed, seedText: o.seedText, created: now, played: now, owner,
+      format: 2, id: o.id ?? 'world', name: o.name, seed: o.seed, seedText: o.seedText, created: now, played: now, gen: GEN, owner,
       palettes: [BLOCKS.map((b) => b.key)], names: {},
       state: { clock: 0.06, tick: 0, rnd: (o.seed ^ 0x5bd1e995) | 0, flags: [], quest: 0, events: { a: null, k: 0, g: 0, l: -10 }, homes: [],
         worldSpawn: findSpawn(new Climate(o.seed)), gates: [], summons: [], owed: {} },
@@ -262,7 +263,7 @@ export class SimHost {
     const players: PlayerInfo[] = [];
     for (const q of sim.players.values()) if (q.online) players.push(playerInfo(q));
     c.send({
-      t: 'welcome', proto: PROTO, boot: this.boot, you: { slot: p.slot, id: p.id }, world: { name: sim.world.name, seed: sim.seed, seedText: sim.world.seedText },
+      t: 'welcome', proto: PROTO, boot: this.boot, you: { slot: p.slot, id: p.id }, world: { name: sim.world.name, seed: sim.seed, seedText: sim.world.seedText, gen: sim.gen },
       dim: p.dim, pos: [b.x, b.y, b.z, b.yaw, b.pitch], tp: p.tp, tick: sim.tick, clock: s.clock, flags: [...sim.flags], quest: s.quest,
       event: { a: s.events.a, k: s.events.k, g: s.events.g }, spawn: [s.worldSpawn[0], s.worldSpawn[1]],
       cfg: { cheats: c.local || o.cheats, simRadius: SIM_RADIUS, viewMax: o.viewMax, maxPlayers: o.maxPlayers }, players,

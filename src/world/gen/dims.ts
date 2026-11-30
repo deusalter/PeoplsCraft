@@ -14,7 +14,7 @@ const LY = 65;
 class HollowsGen implements Generator {
   private a: Simplex; private b: Simplex; private c: Simplex; private nB: Simplex;
   private f = new Float32Array(25 * LY);
-  constructor(readonly seed: number) { this.a = new Simplex(seed + 501); this.b = new Simplex(seed + 503); this.c = new Simplex(seed + 507); this.nB = new Simplex(seed + 509); }
+  constructor(readonly seed: number, readonly gen: number) { this.a = new Simplex(seed + 501); this.b = new Simplex(seed + 503); this.c = new Simplex(seed + 507); this.nB = new Simplex(seed + 509); }
 
   generate(cx: number, cz: number): GenOut {
     const blocks = new Uint8Array(CVOL), biomes = new Uint8Array(CAREA), ox = cx * CS, oz = cz * CS, seed = this.seed, f = this.f;
@@ -85,7 +85,7 @@ class HollowsGen implements Generator {
         } else if (above === STONE && r < 0.012) blocks[base + y] = B.sporelamp;
       }
     }
-    stampStructures(w, 1, cx, cz, seed, null);
+    stampStructures(w, 1, cx, cz, seed, null, this.gen);
     let hasEmit = false;
     for (let i = 0; i < CVOL; i++) if (T_EMITS[blocks[i]]) { hasEmit = true; break; }
     return { blocks, biomes, hasEmit, ents: w.ents };
@@ -94,7 +94,7 @@ class HollowsGen implements Generator {
 
 class RiftGen implements Generator {
   private mask: Simplex; private lift: Simplex; private d3: Simplex; private nB: Simplex;
-  constructor(readonly seed: number) { this.mask = new Simplex(seed + 701); this.lift = new Simplex(seed + 703); this.d3 = new Simplex(seed + 707); this.nB = new Simplex(seed + 709); }
+  constructor(readonly seed: number, readonly gen: number) { this.mask = new Simplex(seed + 701); this.lift = new Simplex(seed + 703); this.d3 = new Simplex(seed + 707); this.nB = new Simplex(seed + 709); }
 
   generate(cx: number, cz: number): GenOut {
     const blocks = new Uint8Array(CVOL), biomes = new Uint8Array(CAREA), ox = cx * CS, oz = cz * CS, seed = this.seed;
@@ -136,13 +136,13 @@ class RiftGen implements Generator {
         for (let k = 1; k <= th; k++) blocks[base + top + k] = B.star_log;
       } else if (r < 0.24) blocks[base + top + 1] = r < 0.2 ? B.tall_grass : r < 0.22 ? B.flower_blue : B.flower_white;
     }
-    stampStructures(w, 2, cx, cz, seed, null);
+    stampStructures(w, 2, cx, cz, seed, null, this.gen);
     let hasEmit = false;
     for (let i = 0; i < CVOL; i++) if (T_EMITS[blocks[i]]) { hasEmit = true; break; }
     return { blocks, biomes, hasEmit, ents: w.ents };
   }
 }
 
-export function makeDimGen(seed: number, dim: number): Generator {
-  return dim === 1 ? new HollowsGen(seed) : dim === 2 ? new RiftGen(seed) : new OverworldGen(seed);
+export function makeDimGen(seed: number, dim: number, gen: number): Generator {
+  return dim === 1 ? new HollowsGen(seed, gen) : dim === 2 ? new RiftGen(seed, gen) : new OverworldGen(seed, gen);
 }

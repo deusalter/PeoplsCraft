@@ -6,7 +6,7 @@ import { after, before, test } from 'node:test';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
-import { CVOL } from '../../src/core/constants';
+import { CVOL, GEN } from '../../src/core/constants';
 import { T_EMITS } from '../../src/data/blocks';
 import type { GenResult } from '../../src/sim/chunksource';
 import { genChunk } from '../../src/sim/genjob';
@@ -52,7 +52,7 @@ test('same blocks, biomes, entities, hash and emitters as genChunk inline, 64 ch
   let k = 0;
   for (let dim = 0; dim < 3; dim++) for (let i = 0; i < 64; i++) {
     const cx = ((i * 37) % 23) - 11 + (i >> 3) * 40, cz = ((i * 53) % 19) - 9 - (i & 7) * 25;
-    want.set(`${dim},${cx},${cz}`, genChunk(SEED, dim, cx, cz));
+    want.set(`${dim},${cx},${cz}`, genChunk(SEED, dim, cx, cz, GEN));
     p.request(dim, cx, cz, k++);
   }
   assert.equal(p.pending, 192);
@@ -99,7 +99,7 @@ test('a worker that dies is replaced and its request answered', async () => {
   p.request(1, 7, -3, 0);
   const [g] = await collect(p, 1);
   assert.ok(g, 'answered');
-  assert.deepEqual([g.dim, g.cx, g.cz, g.hash], [1, 7, -3, genChunk(SEED, 1, 7, -3).hash]);
+  assert.deepEqual([g.dim, g.cx, g.cz, g.hash], [1, 7, -3, genChunk(SEED, 1, 7, -3, GEN).hash]);
   assert.equal(Atomics.load(faults, 1), 0);
   assert.ok(logs.slice(before).some((l) => l.includes('fault injected: worker dies')), 'the death is logged');
   // wait for the replacement to come up, then it works like the others
@@ -134,7 +134,7 @@ test('the seed may be given as a function, read at the first request', async () 
   p.request(0, 3, 4, 0); p.request(0, 4, 4, 0);
   const got = await collect(p, 2);
   assert.equal(asked, 1);
-  assert.equal(got[0].hash, genChunk(SEED + 1, 0, 3, 4).hash);
+  assert.equal(got[0].hash, genChunk(SEED + 1, 0, 3, 4, GEN).hash);
 });
 
 test('the pool shuts down cleanly', async () => {

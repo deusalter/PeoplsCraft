@@ -30,8 +30,8 @@ interface Job { dim: number; cx: number; cz: number; prio: number; n: number }
 export class InlineSource implements ChunkSource {
   private jobs = new Map<string, Job>();
   private n = 0;
-  /** `now`: milliseconds, monotonic; read only to keep a poll within its budget. */
-  constructor(private seed: number, private now: () => number) {}
+  /** `now`: milliseconds, monotonic; read only to keep a poll within its budget. `gen`: the world's generator version. */
+  constructor(public seed: number, private now: () => number, public gen: number) {}
 
   get pending(): number { return this.jobs.size; }
   request(dim: number, cx: number, cz: number, prio: number): void {
@@ -47,7 +47,7 @@ export class InlineSource implements ChunkSource {
       let best: Job | null = null, key = '';
       for (const [k, j] of this.jobs) if (!best || j.prio < best.prio || (j.prio === best.prio && j.n < best.n)) { best = j; key = k; }
       this.jobs.delete(key);
-      const j = best!, g = genChunk(this.seed, j.dim, j.cx, j.cz);
+      const j = best!, g = genChunk(this.seed, j.dim, j.cx, j.cz, this.gen);
       out.push({ dim: j.dim, cx: j.cx, cz: j.cz, blocks: g.blocks, biomes: g.biomes, ents: g.ents, hash: g.hash });
       if (this.now() - t0 >= budgetMs) break;
     }

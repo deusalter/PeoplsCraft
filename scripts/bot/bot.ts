@@ -59,7 +59,7 @@ export class Bot {
   session!: Session; transport!: WsTransport; invc!: InvClient; blocks!: BlockClient;
   /** Others as the latest snapshot has them, by slot; and the creatures. */
   players = new Map<number, SnapPlayer>(); mobs: SnapMob[] = []; snap: Snapshot | null = null;
-  seed = 0; dim = 0; slot = 0; tpId = 0; ready = false; joined = false;
+  seed = 0; gen = 1; dim = 0; slot = 0; tpId = 0; ready = false; joined = false;
   flags = new Set<string>();
   /** Whether the body steps up one block by itself, as the setting does in the browser. */
   autoJump = true;
@@ -372,7 +372,7 @@ export class Bot {
   private onWelcome(m: S2COf<'welcome'>): void {
     const b = this.body;
     this.counts.welcomes++; this.boots.push(m.boot);
-    this.seed = m.world.seed; this.dim = m.dim; this.slot = m.you.slot; this.flags = new Set(m.flags);
+    this.seed = m.world.seed; this.gen = m.world.gen; this.dim = m.dim; this.slot = m.you.slot; this.flags = new Set(m.flags);
     b.frozen = true; b.flying = false;
     b.teleport(m.pos[0], m.pos[1], m.pos[2]); b.yaw = m.pos[3]; b.pitch = m.pos[4];
     this.tpId = m.tp; this.readySent = -1; this.ready = false; this.joined = true;
@@ -421,7 +421,7 @@ export class Bot {
       const c = v.create(cx + dx, cz + dz), d = dx * dx + dz * dz;
       if (!c.blocks && d < bestD) { best = c; bestD = d; }
     }
-    if (best) { const g = genChunk(this.seed, this.dim, best.cx, best.cz); v.generated(best, g.blocks, g.biomes, g.hasEmit, g.hash); }
+    if (best) { const g = genChunk(this.seed, this.dim, best.cx, best.cz, this.gen); v.generated(best, g.blocks, g.biomes, g.hasEmit, g.hash); }
   }
   /** One frame, as Game.runFrame orders it: pump, chunks, the ready check, then the whole steps owed (at most five), each
    *  pumped before and after. */

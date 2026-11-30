@@ -3,6 +3,7 @@
 // its own, so that no step waits for a chunk; stepped by the page (the harness) it generates inline, two chunks a
 // step, so that which step a chunk lands in never depends on another thread.
 import { PoolSource } from './client/poolsource';
+import { GEN } from './core/constants';
 import { SimHost } from './net/host';
 import type { C2S, S2C } from './net/protocol';
 import type { Conn, HostEnv } from './net/transport';
@@ -35,9 +36,9 @@ const conn: Conn = {
 /** The generator takes the seed of the world as storage holds it, which is known only once the host has opened it. */
 function source(fallback: number, clock: WorkerInit['clock']): ChunkSource {
   // one generating worker: a chunk takes 2 ms to make, and now and then over 20 ms, which a step cannot spare (R10)
-  if (clock === 'real' && typeof Worker !== 'undefined') return new PoolSource(new WorkerPool(1), fallback);
+  if (clock === 'real' && typeof Worker !== 'undefined') return new PoolSource(new WorkerPool(1), fallback, GEN);
   let inner: InlineSource | null = null;
-  const get = (): InlineSource => (inner ??= new InlineSource(host?.sim?.seed ?? fallback, env.now));
+  const get = (): InlineSource => (inner ??= new InlineSource(host?.sim?.seed ?? fallback, env.now, host?.sim?.gen ?? GEN));
   return {
     request: (dim, cx, cz, prio) => get().request(dim, cx, cz, prio),
     cancel: (dim, cx, cz) => get().cancel(dim, cx, cz),
@@ -57,7 +58,7 @@ async function open(o: WorkerInit): Promise<void> {
   });
   try { await h.start(); } catch (e) { post({ ctl: 'failed', msg: e instanceof Error ? e.message : String(e) }); return; }
   host = h;
-  if (src instanceof PoolSource) src.seed = h.sim.seed;
+  if (src instanceof PoolSource) { src.seed = h.sim.seed; src.gen = h.sim.gen; }
   h.connect(conn);
   post({ ctl: 'started', seed: h.sim.seed });
 }

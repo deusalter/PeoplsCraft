@@ -51,6 +51,8 @@ export class World {
 
   private spare: ArrayBuffer[] = [];   // region buffers returned by finished mesh jobs
   private kick = new MessageChannel(); private kicked = false;
+  /** The world's generator version, from the welcome with the seed. */
+  gen = 1;
   constructor(readonly pool: WorkerPool, readonly materials: THREE.Material[], public seed: number, public dim: number) {
     this.setRenderDist(this.renderDist);
     this.group.matrixAutoUpdate = false;
@@ -234,7 +236,7 @@ export class World {
   private requestChunk(c: Chunk): boolean {
     const dim = this.dim, v = this.vox;
     c.state = 1;
-    this.pool.run({ t: 'gen', cx: c.cx, cz: c.cz, dim, seed: this.seed }, [], (m) => {
+    this.pool.run({ t: 'gen', cx: c.cx, cz: c.cz, dim, seed: this.seed, gen: this.gen }, [], (m) => {
       if (this.dim !== dim || this.chunks.get(c.key) !== c) return;
       if (!m) {
         // try once more, then take an empty chunk: its hash differs from the host's, which then sends the true array

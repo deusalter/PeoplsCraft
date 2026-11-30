@@ -20,7 +20,7 @@ class Wire implements Transport {
 }
 const body = (x: number): MoveState => ({ tp: 0, x, y: 64, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, flags: MV_GROUND });
 const chat = (text: string): S2C => ({ t: 'chat', slot: 0, name: '', text });
-const welcome = (): S2C => ({ t: 'welcome', proto: 1, boot: 1, you: { slot: 1, id: 'a' }, world: { name: 'w', seed: 1, seedText: '1' }, dim: 0, pos: [0, 64, 0, 0, 0], tp: 0, tick: 0, clock: 0,
+const welcome = (): S2C => ({ t: 'welcome', proto: 1, boot: 1, you: { slot: 1, id: 'a' }, world: { name: 'w', seed: 1, seedText: '1', gen: 2 }, dim: 0, pos: [0, 64, 0, 0, 0], tp: 0, tick: 0, clock: 0,
   flags: [], quest: 0, event: { a: null, k: 0, g: 0 }, spawn: [0, 0], cfg: { cheats: true, simRadius: 5, viewMax: 16, maxPlayers: 8 }, players: [] });
 
 test('nothing is delivered until pump, then everything in arrival order, to every handler of its type', () => {

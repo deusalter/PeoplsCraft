@@ -68,12 +68,12 @@ export function parseFlags(argv: string[]): ServerFlags {
 
 /** Where the world is kept and where its terrain comes from: the one place either is chosen. The pool reads the seed
  *  at its first request, which comes from a step, after `host.start()` has opened the world. */
-function backends(f: ServerFlags, env: HostEnv, seed: () => number): { storage: DiskStorage; source: ChunkSource } {
+function backends(f: ServerFlags, env: HostEnv, seed: () => number, gen: () => number): { storage: DiskStorage; source: ChunkSource } {
   const storage = new DiskStorage(f.data, {
     backupInterval: f.backupInterval, backupKeep: f.backupKeep, ...(f.restore !== null ? { restore: f.restore } : {}),
     log: (level, msg) => env.log(level, msg),
   });
-  const source = new NodePoolSource(seed, { entry: new URL('./genworker.js', import.meta.url), log: (level, msg) => env.log(level, msg) });
+  const source = new NodePoolSource(seed, { entry: new URL('./genworker.js', import.meta.url), log: (level, msg) => env.log(level, msg), gen });
   return { storage, source };
 }
 
@@ -193,7 +193,7 @@ async function main(): Promise<number> {
   const seedText = f.seed ?? String(Math.floor(Math.random() * 1e9));
   const seed = /^-?\d+$/.test(seedText) ? Number(seedText) | 0 : strSeed(seedText);
   let host: SimHost | null = null;
-  const { storage, source } = backends(f, env, () => host!.sim.seed);
+  const { storage, source } = backends(f, env, () => host!.sim.seed, () => host!.sim.gen);
   host = new SimHost(env, storage, source, {
     id: 'world', name: f.name, seed, seedText, cheats: f.cheats, password: f.password, maxPlayers: f.maxPlayers, viewMax: f.viewMax,
     clock: 'real', saveEvery: f.saveInterval, solo: false,

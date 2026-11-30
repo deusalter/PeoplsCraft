@@ -512,7 +512,7 @@ function fakeLink(): { tr: Transport; out: C2S[]; push(m: S2C | ArrayBuffer): vo
   const tr: Transport = { kind: 'loopback', state: 'open', send: (m) => { out.push(m); }, sendBin: () => {}, onOpen: null, onMessage: null, onBinary: null, onClose: null, close: () => {} };
   return { tr, out, push: (m) => { if (m instanceof ArrayBuffer) tr.onBinary!(m); else tr.onMessage!(m); } };
 }
-const welcome = (): S2C => ({ t: 'welcome', proto: 1, boot: 1, you: { slot: 1, id: 'a' }, world: { name: 'w', seed: 1, seedText: '1' }, dim: 0, pos: [0, 64, 0, 0, 0], tp: 0, tick: 0, clock: 0.2,
+const welcome = (): S2C => ({ t: 'welcome', proto: 1, boot: 1, you: { slot: 1, id: 'a' }, world: { name: 'w', seed: 1, seedText: '1', gen: 2 }, dim: 0, pos: [0, 64, 0, 0, 0], tp: 0, tick: 0, clock: 0.2,
   flags: [], quest: 0, event: { a: null, k: 0, g: 0 }, spawn: [0, 0], cfg: { cheats: true, simRadius: 5, viewMax: 16, maxPlayers: 8 }, players: [] });
 
 test('the inventory client keeps the mirrors: st reconciles, stats and the snapshot header fill the stats, open and an ended window reach their hooks', () => {

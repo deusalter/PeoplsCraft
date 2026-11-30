@@ -7,7 +7,7 @@ import { CVOL } from '../core/constants';
 import { genChunk } from '../sim/genjob';
 import { type LegacyChunk, type LegacyWorld, currentPalette, diffLegacyChunk, paletteMap, splitLegacyWorld } from '../sim/migrate';
 import { unrle } from '../sim/rle';
-import { type Batch, type ChunkRecord, type PlayerRecord, type Storage, StorageError, type WorldRecord } from '../sim/storage';
+import { type Batch, type ChunkRecord, type PlayerRecord, type Storage, StorageError, type WorldRecord, genOf } from '../sim/storage';
 import type { BlockEnt } from '../sim/voxels';
 
 // The database keeps the project's working name so worlds saved before the rename still load.
@@ -206,7 +206,7 @@ export class IdbStorage implements Storage {
     if (!w) throw new StorageError('io', 'loadChunk before open');
     const t0 = this.env.now(), saved = unrle(legacy.d, CVOL), map = paletteMap(w.palettes[legacy.p ?? 0] ?? null);
     if (map) for (let i = 0; i < saved.length; i++) saved[i] = map[saved[i]];
-    const g = genChunk(w.seed, dim, cx, cz), out = diffLegacyChunk(dim, cx, cz, saved, g, legacy.e ?? [], this.pal), r = out.rec;
+    const g = genChunk(w.seed, dim, cx, cz, genOf(w)), out = diffLegacyChunk(dim, cx, cz, saved, g, legacy.e ?? [], this.pal), r = out.rec;
     const m = this.migrated;
     m.chunks++; m.edits += out.edits; m.bytes += r.data.length; if (out.dense) m.dense++; m.ms += this.env.now() - t0;
     try {

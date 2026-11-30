@@ -2,6 +2,7 @@
 import { existsSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { GEN } from '../src/core/constants';
 import { Worker } from 'node:worker_threads';
 import type { ChunkSource, GenResult } from '../src/sim/chunksource';
 import type { EntInit } from '../src/world/gen/types';
@@ -16,6 +17,8 @@ export interface NodePoolOptions {
   /** Tests: shared counters. While cell 0 is above 0 a job takes one from it and fails inside the worker; while
    *  cell 1 is above 0 a job takes one from it and kills its worker with an uncaught throw. */
   faults?: Int32Array;
+  /** The world's generator version, read with the seed (a function at the first request). Default the newest, GEN. */
+  gen?: number | (() => number);
 }
 
 interface Job { dim: number; cx: number; cz: number; prio: number; n: number; sent: boolean; fails: number }
@@ -39,6 +42,7 @@ export class NodePoolSource implements ChunkSource {
   private n = 0; private ids = 0;
   private seedOf: () => number;
   private seed: number | null = null;
+  private gen = GEN;
   private entry: URL;
   private log: NonNullable<NodePoolOptions['log']>;
   private disposed = false;
@@ -86,10 +90,12 @@ export class NodePoolSource implements ChunkSource {
 
   private startAll(): void {
     this.seed = this.seedOf();
+    const g = this.opt.gen ?? GEN;
+    this.gen = typeof g === 'number' ? g : g();
     for (let i = 0; i < this.size; i++) this.start(i);
   }
   private start(i: number): void {
-    const data: GenWorkerData = { seed: this.seed!, faults: this.opt.faults ?? null };
+    const data: GenWorkerData = { seed: this.seed!, gen: this.gen, faults: this.opt.faults ?? null };
     const w = new Worker(this.entry, { workerData: data });
     const s: Slot = { w, ready: false, job: null, key: '', id: 0 };
     this.slots[i] = s;

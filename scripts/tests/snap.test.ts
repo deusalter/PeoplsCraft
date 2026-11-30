@@ -75,7 +75,7 @@ function client(kind: Transport['kind'], store: Flat | null, me?: { x: number; y
 }
 /** Hand a client what its connection was sent, as the transport would. */
 const deliver = (c: Client, m: S2C | ArrayBuffer): void => { if (m instanceof ArrayBuffer) { c.bins.push(m); c.tr.onBinary!(m); } else { c.msgs.push(m); c.tr.onMessage!(m); } };
-const welcome = (slot: number, tick: number, dim = 0): S2C => ({ t: 'welcome', proto: 1, boot: 1, you: { slot, id: 'x' }, world: { name: 'T', seed: 7, seedText: '7' }, dim, pos: [0, 0, 0, 0, 0],
+const welcome = (slot: number, tick: number, dim = 0): S2C => ({ t: 'welcome', proto: 1, boot: 1, you: { slot, id: 'x' }, world: { name: 'T', seed: 7, seedText: '7', gen: 2 }, dim, pos: [0, 0, 0, 0, 0],
   tp: 0, tick, clock: 0.2, flags: [], quest: 0, event: { a: null, k: 0, g: 0 }, spawn: [0, 0], cfg: { cheats: true, simRadius: 5, viewMax: 12, maxPlayers: 8 }, players: [] });
 
 interface Host { sim: Sim; store: Flat; snap: SnapService; links: { p: SimPlayer; c: Conn; cl: Client }[]; add(id: string, x: number, z: number): { p: SimPlayer; c: Conn; cl: Client };

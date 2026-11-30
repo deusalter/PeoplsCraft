@@ -125,6 +125,8 @@ export class Game {
   /** Where the player starts without a bed, as x and z. */
   worldSpawn: [number, number] = [0, 0];
   seed = 0; seedText = ''; worldName = '';
+  /** The world's generator version: which structures its ground has (core/constants.ts GEN). */
+  gen = 1;
   /** This client's slot on the host. */
   slot = 0;
   get inv(): Inventory { return this.invc.inv; }
@@ -240,11 +242,11 @@ export class Game {
     const p = this.player, cfg = this.cfg;
     if (this.boot && this.boot !== m.boot) this.toast('Server restarted');
     this.boot = m.boot; this.slot = m.you.slot;
-    this.seed = m.world.seed; this.seedText = m.world.seedText; this.worldName = m.world.name;
+    this.seed = m.world.seed; this.gen = m.world.gen; this.seedText = m.world.seedText; this.worldName = m.world.name;
     this.flags = new Set(m.flags); this.clock = m.clock; this.quest = m.quest; this.event = m.event; this.worldSpawn = m.spawn; this.dim = m.dim;
     if (this.win.open) this.win.ended();
     this.climate = new Climate(m.world.seed);
-    this.world.seed = m.world.seed;
+    this.world.seed = m.world.seed; this.world.gen = m.world.gen;
     this.world.setDim(m.dim, DIMS[m.dim].hasSky); this.world.setView(cfg.settings.gfx.renderDist, DIMS[m.dim].fogScale);
     p.frozen = true; p.flying = false;
     p.teleport(m.pos[0], m.pos[1], m.pos[2]); p.yaw = m.pos[3]; p.pitch = m.pos[4];

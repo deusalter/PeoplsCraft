@@ -2,6 +2,7 @@
 // drop and a creature begin and end with), and the small pieces the contracts step added beside
 // them: the inline chunk source, the in-memory store, breakTimeMin, maxSpeed, the flight grant, freeSpot, what
 // the movement check keeps of a body, the body's count of its jumps, and the distance to a creature's hit volumes.
+import { GEN } from '../../src/core/constants';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { B } from '../../src/data/blocks';
@@ -275,7 +276,7 @@ test('a creature set down somewhere else counts the jump in tpn, and one that wa
 
 test('InlineSource: lowest prio first, in asking order among equals, a bounded number per poll', () => {
   let t = 0;
-  const src = new InlineSource(7, () => (t += 5));
+  const src = new InlineSource(7, () => (t += 5), GEN);
   src.request(1, 0, 0, 5); src.request(1, 1, 0, 2); src.request(1, 2, 0, 2); src.request(1, 3, 0, 9);
   src.request(1, 0, 0, 0);   // already pending: nothing changes
   assert.equal(src.pending, 4);
@@ -284,7 +285,7 @@ test('InlineSource: lowest prio first, in asking order among equals, a bounded n
   const two = src.poll(2, Infinity);
   assert.deepEqual(two.map((g) => [g.dim, g.cx, g.cz]), [[1, 1, 0], [1, 2, 0]]);
   assert.equal(src.pending, 1);
-  const want = genChunk(7, 1, 1, 0);
+  const want = genChunk(7, 1, 1, 0, GEN);
   assert.equal(two[0].hash, want.hash); assert.equal(two[0].hash, hashBlocks(two[0].blocks)); assert.deepEqual(two[0].blocks, want.blocks); assert.deepEqual(two[0].ents, want.ents);
   assert.equal(two[0].biomes.length > 0, true);
   // a spent budget still finishes one job, and only one

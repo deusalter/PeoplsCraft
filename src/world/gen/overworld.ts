@@ -105,7 +105,8 @@ export class OverworldGen implements Generator {
   private f1 = new Float32Array(25 * LY); private f2 = new Float32Array(25 * LY); private f3 = new Float32Array(25 * LY);
   private col = newCol(); private pLow = new Int16Array(CAREA);
 
-  constructor(readonly seed: number) {
+  /** `gen`: the world's generator version (core/constants.ts GEN). */
+  constructor(readonly seed: number, readonly gen: number) {
     this.cl = new Climate(seed);
     this.c1 = new Simplex(seed + 101); this.c2 = new Simplex(seed + 103); this.t1 = new Simplex(seed + 107); this.t2 = new Simplex(seed + 109);
     this.nEnt = new Simplex(seed + 113); this.nRav = new Simplex(seed + 127); this.nRavG = new Simplex(seed + 131);
@@ -327,7 +328,7 @@ export class OverworldGen implements Generator {
       if (put) blocks[base + h + 1] = put;
     }
 
-    stampStructures(w, 0, cx, cz, seed, this.cl);
+    stampStructures(w, 0, cx, cz, seed, this.cl, this.gen);
 
     let hasEmit = false;
     for (let i = 0; i < CVOL; i++) if (T_EMITS[blocks[i]]) { hasEmit = true; break; }

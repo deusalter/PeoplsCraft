@@ -3,7 +3,7 @@
 // test chooses.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { DAY_LENGTH, SEA } from '../../src/core/constants';
+import { DAY_LENGTH, GEN, SEA } from '../../src/core/constants';
 import { BIOME } from '../../src/data/biomes';
 import { B } from '../../src/data/blocks';
 import { mob } from '../../src/data/mobs';
@@ -57,7 +57,7 @@ function rig(o: { clock?: number; flags?: string[]; top?: number; bio?: (x: numb
   };
   const sink: Sink = { emit: (to, e) => { ev.push([to, e]); }, send: () => {}, broadcast: () => {} };
   const sim = new Sim(world, { cheats: true, maxPlayers: 8, solo: false, manual: true }, o.real
-    ? { sink, chunks: new InlineSource(o.seed ?? 7, () => performance.now()), edits: new EditMaps(new MemStorage(), []), log: () => {}, requestSave: () => {} }
+    ? { sink, chunks: new InlineSource(o.seed ?? 7, () => performance.now(), GEN), edits: new EditMaps(new MemStorage(), []), log: () => {}, requestSave: () => {} }
     : { sink, chunks: NO_SOURCE, edits: new EditMaps(new MemStorage(), []), store: () => store, log: () => {}, requestSave: () => {} });
   return { sim, realm: sim.realms[0], store, ev };
 }
@@ -150,9 +150,9 @@ function desertNest(): { seed: number; nest: [number, number, number] } {
   for (let seed = 1; seed < 60; seed++) {
     const cl = new Climate(seed);
     for (let rz = -3; rz <= 3; rz++) for (let rx = -3; rx <= 3; rx++) {
-      const o = structAt(t, rx, rz, seed, cl);
+      const o = structAt(t, rx, rz, seed, cl, GEN);
       if (!o || cl.biomeAt(o[0] + 2, o[2] + 2) !== BIOME.desert) continue;
-      const e = genChunk(seed, 0, (o[0] + 2) >> 4, (o[2] + 2) >> 4).ents.find((q) => q.kind === 'nest' && q.x === o[0] + 2 && q.z === o[2] + 2);
+      const e = genChunk(seed, 0, (o[0] + 2) >> 4, (o[2] + 2) >> 4, GEN).ents.find((q) => q.kind === 'nest' && q.x === o[0] + 2 && q.z === o[2] + 2);
       if (e) return { seed, nest: [e.x, e.y, e.z] };
     }
   }

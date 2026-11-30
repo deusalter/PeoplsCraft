@@ -30,7 +30,7 @@ class Wire implements Transport {
   close(): void { this.state = 'closed'; }
 }
 const info = (slot: number, name: string, dim = 0): PlayerInfo => ({ slot, name, dim, held: '', armor: ['', '', ''], level: 1 });
-const welcome = (players: PlayerInfo[], slot = 1): S2C => ({ t: 'welcome', proto: 1, boot: 1, you: { slot, id: 'a' }, world: { name: 'w', seed: 1, seedText: '1' }, dim: 0,
+const welcome = (players: PlayerInfo[], slot = 1): S2C => ({ t: 'welcome', proto: 1, boot: 1, you: { slot, id: 'a' }, world: { name: 'w', seed: 1, seedText: '1', gen: 2 }, dim: 0,
   pos: [10, 64, -20, 0, 0], tp: 0, tick: 0, clock: 0, flags: [], quest: 0, event: { a: null, k: 0, g: 0 }, spawn: [0, 0], cfg: { cheats: false, simRadius: 5, viewMax: 16, maxPlayers: 8 }, players });
 function setup(): { w: Wire; s: Session; so: Social; say: (...m: S2C[]) => void } {
   const w = new Wire(), s = new Session(w), so = new Social();

@@ -74,7 +74,7 @@ export function cheat(sim: Sim, p: SimPlayer, cmd: string): string {
     case 'gear': { const t = TIERS[num(a[1], 0, TIERS.length - 1, true) ?? 2]; for (const k of ['sword', 'pickaxe', 'axe', 'bow', 'staff', 'totem', 'melee_0', 'melee_1', 'melee_2']) if (ITEMS.has(`${t.key}_${k}`)) p.inv.add({ k: `${t.key}_${k}`, n: 1 }); p.inv.add({ k: 'arrow', n: 99 }); p.inv.add({ k: 'salve', n: 10 }); return t.name + ' kit'; }
     case 'locate': {
       if (climateSeed !== sim.seed) { climate = new Climate(sim.seed); climateSeed = sim.seed; }
-      const o = locate(a[1], b.x, b.z, sim.seed, p.dim === 0 ? climate : null);
+      const o = locate(a[1], b.x, b.z, sim.seed, p.dim === 0 ? climate : null, sim.gen);
       return o ? `${a[1]} at ${o[0]} ${o[1]} ${o[2]}` : 'none found';
     }
     case 'seed': return String(sim.seed);

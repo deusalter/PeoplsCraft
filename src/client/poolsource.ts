@@ -11,7 +11,8 @@ export class PoolSource implements ChunkSource {
   private n = 0; private out = 0;
 
   /** At most `most` jobs are with the workers at once; the rest wait here, where they can still be cancelled or overtaken. */
-  constructor(private pool: WorkerPool, public seed: number, private most = Math.max(1, pool.size - 1)) {}
+  /** `seed` and `gen` (the generator version) are the world's, set again once the host has opened it. */
+  constructor(private pool: WorkerPool, public seed: number, public gen: number, private most = Math.max(1, pool.size - 1)) {}
 
   get pending(): number { return this.jobs.size + this.done.length; }
   request(dim: number, cx: number, cz: number, prio: number): void {
@@ -35,7 +36,7 @@ export class PoolSource implements ChunkSource {
       if (!best) return;
       const j = best;
       j.sent = true; this.out++;
-      this.pool.urgent({ t: 'gen', cx: j.cx, cz: j.cz, dim: j.dim, seed: this.seed, emit: true }, [], (m) => {
+      this.pool.urgent({ t: 'gen', cx: j.cx, cz: j.cz, dim: j.dim, seed: this.seed, gen: this.gen, emit: true }, [], (m) => {
         this.out--;
         // cancelled, or cancelled and asked for again, while it ran
         if (this.jobs.get(key) === j) {

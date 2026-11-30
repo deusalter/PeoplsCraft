@@ -12,7 +12,7 @@ import type { InvOp } from '../sim/invops';
 
 // ---- numbers ---------------------------------------------------------------------------------
 
-export const PROTO = 1;
+export const PROTO = 2;
 /** A snapshot per connection and a movement message per client every this many ticks (20 Hz). */
 export const SNAP_EVERY = 3, MOVE_EVERY = 3;
 /** Interpolation delay in ticks: the bounds on a socket, and the fixed delay on a local transport. */
@@ -209,7 +209,7 @@ export type ActMsg = Extract<C2S, { t: 'edit' | 'use' | 'talk' | 'item' | 'atk' 
 
 export type S2C =
   /** The hello was accepted (first join, resume or takeover): every mirror starts again from this. */
-  | { t: 'welcome'; proto: number; boot: number; you: { slot: number; id: string }; world: { name: string; seed: number; seedText: string };
+  | { t: 'welcome'; proto: number; boot: number; you: { slot: number; id: string }; world: { name: string; seed: number; seedText: string; gen: number };
       dim: number; pos: [x: number, y: number, z: number, yaw: number, pitch: number]; tp: number; tick: number; clock: number;
       flags: string[]; quest: number; event: EventWire; spawn: [number, number];
       cfg: { cheats: boolean; simRadius: number; viewMax: number; maxPlayers: number }; players: PlayerInfo[] }

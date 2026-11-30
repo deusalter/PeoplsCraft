@@ -306,7 +306,7 @@ test('welcome over a session: config taken, every record and queue cleared, noth
   deliver({ t: 'ce', dim: 0, l: [[0, 0, c.subN, 0, 0]] });
   assert.equal(c.state, 2);
   cv.create(1, 1);
-  deliver({ t: 'welcome', proto: 1, boot: 1, you: { slot: 1, id: 'a' }, world: { name: 'w', seed: 1, seedText: '1' }, dim: 2, pos: [0, 64, 0, 0, 0], tp: 0, tick: 0, clock: 0,
+  deliver({ t: 'welcome', proto: 1, boot: 1, you: { slot: 1, id: 'a' }, world: { name: 'w', seed: 1, seedText: '1', gen: 2 }, dim: 2, pos: [0, 64, 0, 0, 0], tp: 0, tick: 0, clock: 0,
     flags: [], quest: 0, event: { a: null, k: 0, g: 0 }, spawn: [0, 0], cfg: { cheats: true, simRadius: 4, viewMax: 10, maxPlayers: 8 }, players: [] });
   assert.equal(cv.chunks.size, 0); assert.equal(dropped.length, 2); assert.equal(cv.dim, 2);
   assert.deepEqual(cv.cfg, { simRadius: 4, viewMax: 10 });

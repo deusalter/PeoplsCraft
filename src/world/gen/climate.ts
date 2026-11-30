@@ -65,6 +65,19 @@ export class Climate {
   }
 
   private tmp = newCol();
+  private sp: [number, number] | null = null;
+  /** Where a new world starts, as x and z: the first gentle dry land on a spiral out from the origin. The walk takes up
+   *  to about 2,000 samples, so it is made once for a climate and kept. */
+  get spawn(): [number, number] {
+    if (this.sp) return this.sp;
+    const c = newCol();
+    for (let r = 0; r < 3000; r += 12) for (let a = 0; a < 8; a++) {
+      const x = Math.round(Math.cos(a * 0.785 + r) * r), z = Math.round(Math.sin(a * 0.785 + r) * r);
+      this.sample(x, z, c);
+      if (c.biome !== BIOME.ocean && c.biome !== BIOME.beach && c.h > SEA + 2 && c.h < SEA + 40 && c.mount < 0.25) return (this.sp = [x, z]);
+    }
+    return (this.sp = [0, 0]);
+  }
   heightAt(x: number, z: number): number { this.sample(x, z, this.tmp); return Math.floor(this.tmp.h); }
   biomeAt(x: number, z: number): number { this.sample(x, z, this.tmp); return this.tmp.biome; }
 }

@@ -10,7 +10,7 @@ const ctx = self as unknown as { postMessage(m: unknown, t?: Transferable[]): vo
 ctx.onmessage = (e: MessageEvent) => {
   const m = e.data;
   if (m.t === 'gen') {
-    const out = genChunk(m.seed, m.dim, m.cx, m.cz), tr: Transferable[] = [out.blocks.buffer, out.biomes.buffer];
+    const out = genChunk(m.seed, m.dim, m.cx, m.cz, m.gen), tr: Transferable[] = [out.blocks.buffer, out.biomes.buffer];
     // `emit`: the caller wants the cells that give light listed (a simulation's chunk source)
     let emit: Uint16Array | undefined;
     if (m.emit) {
