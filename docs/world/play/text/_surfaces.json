@@ -3454,7 +3454,7 @@
    ],
    "file": "src/data/blocks.ts",
    "line": 210,
-   "now": "",
+   "now": "The base under a Cairn is this dressed stone, and Nihān was bodied in it.",
    "voice": "note",
    "limit": 120,
    "assign": "items-b",

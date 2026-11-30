@@ -260,13 +260,23 @@ export const STRUCTS: StructType[] = [
       ringOf(10, 12, (dx, dz, i) => pillar(w, x + dx, y, z + dz, 2 + (i % 2) * 3, B.nightglass, B.crystal_violet));
       dais(w, x, y, z, B.nightglass, B.altar7);
     } },
-  { key: 'arena8', dim: 0, cell: 30, chance: 1, radius: 20, salt: 127, y: 'surface',
+  { key: 'arena8', dim: 0, cell: 30, chance: 1, radius: 20, salt: 127, y: 'surface', sight: { dist: 16, since: 2, point: stoneOn(4) },
     fits: floorFits,
-    build(w, x, y, z, r) {
+    build(w, x, y, z, r, _cl, seed, gen) {
       pad(w, x, y, z, 17, B.stone_bricks, B.cobble, r, 0.4);
       ringOf(8, 14, (dx, dz) => { for (let k = 0; k < 4; k++) disc(w, x + dx, y + 1 + k, z + dz, Math.max(0, 2 - k), B.cobble); w.set(x + dx, y + 5, z + dz, B.lantern); });
-      for (let k = 0; k < 2; k++) disc(w, x, y + 1 + k, z, 3 - k, B.wardstone);
-      w.set(x, y + 3, z, B.altar8);
+      if (gen < 2) {
+        for (let k = 0; k < 2; k++) disc(w, x, y + 1 + k, z, 3 - k, B.wardstone);
+        w.set(x, y + 3, z, B.altar8);
+        return;
+      }
+      // from step 4 on the base is three discs of dressed stone with the stone on top, eaten from beneath: under it, six
+      // down and three out, about half the cells are clean gaps, shut in by the base and the pad round them
+      [4, 4, 3].forEach((R, k) => disc(w, x, y + 1 + k, z, R, B.cairn_base));
+      w.set(x, y + 4, z, B.altar8);
+      for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) for (let k = 0; k <= 5; k++) {
+        if (dx * dx + dz * dz <= 12 && hash01(x + dx, y - k, z + dz, seed + 127) < 0.5) w.set(x + dx, y - k, z + dz, 0);
+      }
     } },
   // Gloomroot Hollows
   { key: 'arena4', dim: 1, cell: 12, chance: 1, radius: 18, salt: 131, y: 70, sight: { dist: 16, since: 2, point: stoneOn(2) },

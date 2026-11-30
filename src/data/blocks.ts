@@ -207,7 +207,7 @@ const INIT: BlockInit[] = [
   wood('charred_planks', 'Charred Planks', 'charred_planks', { desc: 'A hearth floor burned black. Householders say a march did it. The Deserter says the household did it on leaving.' }),
   rock('rough_block', 'Half-dressed Stone', 3, 2, { tex: ['wardstone', 'stone', 'stone'], desc: 'It was cut free in a quarry and dressed on its top face only.' }),
   { key: 'ward_core', name: 'Ward Core', tex: 'bedrock', hard: 3, sound: 'stone', desc: 'A ward core like those cut at home: black, cold, heavier than stone many times its size. No tool marks it.' },
-  rock('cairn_base', 'Dressed Stone', 6, 2, { tex: 'wardstone' }),
+  rock('cairn_base', 'Dressed Stone', 6, 2, { tex: 'wardstone', desc: 'The base under a Cairn is this dressed stone, and Nihān was bodied in it.' }),
 ];
 
 function faces(t: Tex | undefined, key: string): string[] {
