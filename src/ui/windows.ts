@@ -468,7 +468,7 @@ export class Windows {
       el('div', 'ttl', e, tx('win:buy_back')).style.marginTop = '2px';
       for (let i = sold.length - 1; i >= 0; i--) {
         const x = sold[i];
-        row(x.it.k, itemName(x.it) + (x.it.n > 1 ? ' x' + x.it.n : ''), tx('win:shop.price_coins', { n: x.price }), inv.coins, x.price, '', () => this.trade({ o: 'buyBack', id: x.id }));
+        row(x.it.k, x.it.n > 1 ? tx('tip:stack', { item: itemName(x.it), n: x.it.n }) : itemName(x.it), tx('win:shop.price_coins', { n: x.price }), inv.coins, x.price, '', () => this.trade({ o: 'buyBack', id: x.id }));
       }
       el('div', 'ttl', e, tx('win:for_sale')).style.marginTop = '6px';
     }
@@ -667,7 +667,7 @@ export class Windows {
   }
   private recipeTip(r: Recipe): string {
     const g = this.g, d = item(r.out);
-    let h = `<div class="nm" style="color:${RARITY[d.rarity].color}">${esc(d.name)}${r.n > 1 ? ' x' + r.n : ''}</div><div class="ty">${esc(r.station === 'hand' ? tx('tip:craft_anywhere') : tx('tip:made_at', { station: STATION_NAMES[r.station] }))}</div>`;
+    let h = `<div class="nm" style="color:${RARITY[d.rarity].color}">${esc(r.n > 1 ? tx('tip:stack', { item: d.name, n: r.n }) : d.name)}</div><div class="ty">${esc(r.station === 'hand' ? tx('tip:craft_anywhere') : tx('tip:made_at', { station: STATION_NAMES[r.station] }))}</div>`;
     for (const [want, n] of needs(r)) {
       let have = g.inv.count(want);
       for (const s of g.inv.craft) if (s && matches(want, s.k)) have += s.n;

@@ -395,7 +395,7 @@
    "voice": "label",
    "limit": 70,
    "assign": "system",
-   "entries": 60
+   "entries": 61
   },
   "tag.name": {
    "about": "Name of a kind of ingredient, which fills {tag} in \"Any {tag}\"",
@@ -22338,6 +22338,27 @@
    "voice": "label",
    "limit": 70,
    "assign": "system"
+  },
+  "tip:stack": {
+   "surface": "tip",
+   "key": "stack",
+   "needs": [],
+   "file": "src/ui/windows.ts",
+   "line": 471,
+   "now": "{item} x{n}",
+   "voice": "label",
+   "limit": 40,
+   "assign": "system",
+   "slots": [
+    "{item}",
+    "{n}"
+   ],
+   "note": "a name with how many: the head of a recipe tooltip when the recipe makes more than one, a row of the shop's buy-back list, and the arrows a held bow will fire next beside its name",
+   "at": [
+    "src/ui/hud.ts:460",
+    "src/ui/windows.ts:471",
+    "src/ui/windows.ts:670"
+   ]
   },
   "tip:take": {
    "surface": "tip",

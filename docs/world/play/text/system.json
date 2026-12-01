@@ -409,6 +409,7 @@
  "tip:kind.usable": "For use",
  "tip:kind.weapon": "{style} weapon",
  "tip:needs_n": "{n} {item}, {have} in the pack",
+ "tip:stack": "{item} x{n}",
  "tip:need_more": "{n} more needed",
  "tip:sells_each": "each, {total} for the stack",
  "tip:src.any": "Any {tag}",

@@ -457,7 +457,7 @@ export class Hud {
       if (wpn?.ammo) {
         // bows keep their name up with the arrows they will fire next
         const a = inv.findTagged('arrow');
-        this.itemName.textContent = joined(itemName(h!), a < 0 ? tx('hud:no_arrows') : `${item(inv.slots[a]!.k).name} x${inv.count(inv.slots[a]!.k)}`);
+        this.itemName.textContent = joined(itemName(h!), a < 0 ? tx('hud:no_arrows') : tx('tip:stack', { item: item(inv.slots[a]!.k).name, n: inv.count(inv.slots[a]!.k) }));
         this.itemName.style.color = RARITY[itemRarity(h!)].color; this.itemName.style.opacity = '1'; this.nameT = 0; this.ammoName = true;
       } else if (selChanged || sig !== this.heldSig || this.ammoName) {
         this.ammoName = false;

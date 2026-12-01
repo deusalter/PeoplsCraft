@@ -802,6 +802,7 @@ for (const [k, needle, now] of [['kind.weapon', "' weapon'", '{style} weapon'], 
   ['kind.food', "'Food'", 'Food'], ['kind.block', "'Block'", 'Block'], ['kind.usable', "'Usable'", 'Usable'], ['kind.material', "'Material'", 'Material']])
   L('tip', k, WIN, needle, { now, limit: 24, note: k === 'kind.weapon' ? 'the kind of a weapon; {style} is the way of fighting' : 'the kind of a thing, put into {kind} of tip:kind' });
 L('tip', 'sells_each', WIN, 'for the stack)', { now: 'each ({total} for the stack)', note: 'follows tip:sells_for, with a space, when the stack holds more than one' });
+L('tip', 'stack', WIN, "' x'", { now: '{item} x{n}', slots: ['{item}', '{n}'], limit: 40, note: 'a name with how many: the head of a recipe tooltip when the recipe makes more than one, a row of the shop\'s buy-back list, and the arrows a held bow will fire next beside its name' });
 L('tip', 'need_more', WIN, 'Need ${cost - have} more', { now: 'Need {n} more', slots: ['{n}'], voice: 'label', limit: 70, note: 'the shop tooltip when the pack holds too little to pay; the code adds it after the price line' });
 L('tip', 'needs_n', WIN, '${n} × ${esc(name)}', { now: '{n} x {item} ({have})', note: 'one ingredient of a recipe and how many the pack holds; the multiplication sign is not in the font' });
 // where a thing comes from (src/data/sources.ts), under the description of a material and under a missing ingredient. Two are joined in code.
