@@ -9,11 +9,14 @@ import { Bot } from '../bot/bot';
 import type { Ctx } from '../bot/runner';
 import { calm, pad } from './site';
 
+let lastLay = '';
 /** Move the first stack of `key` in the pack into slot `j` of the open box. */
 async function lay(q: Bot, key: string, j: number): Promise<boolean> {
   const i = q.invc.inv.slots.findIndex((s) => s?.k === key);
-  if (i < 0) return false;
-  return (await q.op({ o: 'click', v: [0, i], r: false, e: key })) && (await q.op({ o: 'click', v: [4, j], r: false, e: '' }));
+  if (i < 0) { lastLay = `${q.name}: no ${key}`; return false; }
+  const up = await q.op({ o: 'click', v: [0, i], r: false, e: key }), down = up && (await q.op({ o: 'click', v: [4, j], r: false, e: '' }));
+  lastLay = `${q.name} ${key}: up ${up} down ${down} box ${q.invc.box?.kind ?? 'none'}`;
+  return down;
 }
 const benchU = (q: Bot): number => { const b = q.invc.box; return b && b.kind === 'bench' ? b.u : -1; };
 
@@ -27,9 +30,10 @@ export default async function rework(ctx: Ctx): Promise<void> {
   await b.cmd(`tp ${p.px - 1.5} ${feet} ${p.pz + 1.5}`); await b.loaded();
   await a.cmd('give bench2 1'); await a.cmd('give umbrite_sword 1'); await a.cmd('give umbrite_bar 4');
   await a.wait(1200);
-  await a.cmd('give coal 2'); await b.cmd('give cinder_melee_0 1'); await b.cmd('give cinder_bar 1'); await b.cmd('give coal 1');
+  await a.cmd('give coal 2'); await b.cmd('give cinder_melee_0 1'); await b.cmd('give cinder_bar 2'); await b.cmd('give coal 1');
   await b.wait(1200);
   await b.cmd('give mana_crystal 1');
+  await b.until(() => ['cinder_melee_0', 'cinder_bar', 'coal', 'mana_crystal'].every((k) => b.invc.inv.slots.some((q) => q?.k === k)), 5000, 'Bea\'s things');
   await a.until(() => a.invc.inv.slots.some((s) => s?.k === 'bench2'), 5000, 'the bench item');
   await a.place(bx, feet, bz, 'bench2');
   await a.until(() => a.vox.getBlock(bx, feet, bz) === B.bench2, 5000, 'the bench placed');
@@ -44,24 +48,27 @@ export default async function rework(ctx: Ctx): Promise<void> {
   // the sword back into the pack, its setting the host's
   const sw = a.invc.box && a.invc.box.kind === 'bench' ? a.invc.box.s[0] : null;
   ctx.check(!!sw && sw.k === 'umbrite_sword', 'the sword lies worked in the bench');
-  await a.op({ o: 'click', v: [4, 0], r: false, e: 'umbrite_sword' });
+  // the sword and what is left of Ada's bars and coal back into her pack
+  for (let i = 0; i < 4; i++) { const it = a.invc.box && a.invc.box.kind === 'bench' ? a.invc.box.s[i] : null; if (it) await a.op({ o: 'quick', v: [4, i], e: it.k }); }
   await b.use(bx, feet, bz);
   await b.until(() => benchU(b) === 11, 5000, 'Bea\'s bench window').catch(() => {});
-  ctx.check(await lay(b, 'cinder_melee_0', 0) && await lay(b, 'cinder_bar', 1) && await lay(b, 'coal', 2) && await lay(b, 'mana_crystal', 3), 'Bea lays the helm, the bar, the coal and a crystal');
+  ctx.check(await lay(b, 'cinder_melee_0', 0) && await lay(b, 'cinder_bar', 1) && await lay(b, 'coal', 2) && await lay(b, 'mana_crystal', 3), `Bea lays the helm, the bar, the coal and a crystal (${lastLay})`);
   ctx.check(await b.op({ o: 'work' }), 'Bea works it');
   await b.until(() => benchU(b) === 10, 5000, 'ten left').catch(() => {});
   ctx.check(benchU(b) === 10, `10 left (${benchU(b)})`);
   const host = await ctx.ent(0, bx, feet, bz);
   ctx.check(host?.kind === 'bench' && host.data.u === 10, `the host's bench has 10 (${host?.data.u})`);
   await b.wait(3500);
+  const w0 = [a.counts.welcomes, b.counts.welcomes];
   await ctx.restart({ samePort: true, downMs: 500 });
+  // the bots come back by themselves
+  await Promise.all([a.until(() => a.counts.welcomes > w0[0], 20000, 'Ada back'), b.until(() => b.counts.welcomes > w0[1], 20000, 'Bea back')]);
+  await Promise.all([a.loaded(), b.loaded()]);
   const after = await ctx.ent(0, bx, feet, bz);
   ctx.check(after?.kind === 'bench' && after.data.u === 10, `after the restart the bench keeps 10 (${after?.data.u})`);
 
-  // ---- a Dull sword left a round of the moon in a chest low down ----
-  const a2 = ctx.bot(new Bot('Ada', a.token)), b2 = ctx.bot(new Bot('Bea', b.token));
-  await Promise.all([a2.connect(ctx.url), b2.connect(ctx.url)]);
-  await Promise.all([a2.loaded(), b2.loaded()]);
+  // ---- a plain sword left a round of the moon in a chest low down ----
+  const a2 = a, b2 = b;
   const toasts: string[] = [];
   b2.on('fx', (m: S2COf<'fx'>) => { for (const e of m.l) if (e[0] === 't') toasts.push(String(e[1])); });
   const low = 10;

@@ -302,8 +302,8 @@ export function psOf(sim: Sim, p: SimPlayer): [string, number, number][] {
 /** The cheat `harmtest` (2.12, scenario `harm`): `spore <chance>` sets the spore chance of every carrier (-1 back to the
  *  table's); `spore+ <n>` puts stacks on the player; `od <n>` sets overdrive steps. Its reply. */
 export function harmTest(sim: Sim, p: SimPlayer, a: readonly string[]): string {
-  const v = Number(a[1]);
-  switch (a[0]) {
+  const v = Number(a[2]);
+  switch (a[1]) {
     case 'spore': if (!Number.isFinite(v)) break; sporeOverride.set(sim, v); return `spore ${v}`;
     case 'spore+': if (!(v > 0)) break; addSpore(sim, p, v); return `spore ${p.stats.spore}`;
     case 'od': if (!(v >= 0)) break; p.stats.od = Math.min(OD_MAX, v); p.statsDirty = true; sim.rpgRev++; return `od ${p.stats.od}`;

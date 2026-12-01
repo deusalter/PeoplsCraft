@@ -12,7 +12,7 @@ const secs = (r: { sim: Parameters<typeof sweep>[0] }, n: number): void => { for
 test('spore: a hit leaves a stack, it bites every 5 s, grows in the dark and stops healing at 3', () => {
   const r = crew({ clock: 0.25 }), a = r.a, sp = put(r, 'sporeling', 2.5, CAVE + 1, 0.5);
   a.body.teleport(0.5, CAVE + 1, 0.5); a.stats.d.dodge = 0;
-  harmTest(r.sim, a, ['spore', '1']);
+  harmTest(r.sim, a, ['harmtest', 'spore', '1']);
   hurtPlayer(r.sim, a, 2, 0, 0, 'sporeling', sp, 0, 'edge');
   assert.equal(a.stats.spore, 1);
   const hp = a.stats.hp;
@@ -22,7 +22,7 @@ test('spore: a hit leaves a stack, it bites every 5 s, grows in the dark and sto
   assert.equal(a.stats.spore, 1);
   secs(r, 1);
   assert.equal(a.stats.spore, 2, 'a second stack at 90 s in the dark');
-  harmTest(r.sim, a, ['spore+', '1']);
+  harmTest(r.sim, a, ['harmtest', 'spore+', '1']);
   assert.equal(healStops(a), true, 'no healing at 3');
   a.stats.hp = 2;
   secs(r, 10);
@@ -31,7 +31,7 @@ test('spore: a hit leaves a stack, it bites every 5 s, grows in the dark and sto
 
 test('spore: daylight takes a stack each 6 s; a Greater Salve and a torch held to it clear it', () => {
   const r = crew({ clock: 0.25 }), a = r.a;
-  harmTest(r.sim, a, ['spore+', '3']);
+  harmTest(r.sim, a, ['harmtest', 'spore+', '3']);
   secs(r, 1);
   assert.equal(a.stats.spore, 3);
   secs(r, 6);
@@ -39,7 +39,7 @@ test('spore: daylight takes a stack each 6 s; a Greater Salve and a torch held t
   a.inv.slots[0] = { k: 'greater_salve', n: 1 }; a.inv.touch();
   assert.equal(consume(r.sim, a, 0), 2);
   assert.equal(a.stats.spore, 0);
-  harmTest(r.sim, a, ['spore+', '2']);
+  harmTest(r.sim, a, ['harmtest', 'spore+', '2']);
   a.inv.slots[1] = { k: 'torch', n: 2 }; a.inv.touch();
   a.stats.hp = 30;
   assert.equal(torchWound(r.sim, a, 1), false, 'not while standing up');
@@ -96,7 +96,7 @@ test('burning ends in water; a fall keeps spore and overdrive and ends burning',
   tickPlayerStates(r.sim, a, 1 / 60);
   assert.equal(a.stats.burnT, 0);
   a.body.inWater = false;
-  harmTest(r.sim, a, ['spore+', '2']); harmTest(r.sim, a, ['od', '2']);
+  harmTest(r.sim, a, ['harmtest', 'spore+', '2']); harmTest(r.sim, a, ['harmtest', 'od', '2']);
   a.stats.hurtT = 0;
   hurtPlayer(r.sim, a, 2, 0, 0, 'hex', null, 0, 'fire');
   a.stats.respawn();

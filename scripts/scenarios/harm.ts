@@ -43,7 +43,8 @@ export default async function harm(ctx: Ctx): Promise<void> {
     const fb = b.floaters.length;
     b.attack(id);
     await b.until(() => b.floaters.length > fb, 5000, 'Bea\'s number');
-    bea = b.floaters[b.floaters.length - 1];
+    // the number of the blow, not a line of coins a kill may bring with it
+    bea = b.floaters.slice(fb).find((f) => /^\d+$/.test(f.text)) ?? null;
   }
   ctx.check(!!ada && !!bea, `both blows landed: Ada ${ada?.text} ${ada?.color}, Bea ${bea?.text} ${bea?.color}`);
   if (!ada || !bea) return;

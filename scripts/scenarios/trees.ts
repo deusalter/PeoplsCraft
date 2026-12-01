@@ -25,8 +25,8 @@ const digit = (sk: string | undefined, id: string): number => Number((sk ?? '')[
 
 export default async function trees(ctx: Ctx): Promise<void> {
   const a = ctx.bot(new Bot('Ada')), b = ctx.bot(new Bot('Bea'));
-  const ra = roster(a), rb = roster(b);
-  await Promise.all([a.connect(ctx.url), b.connect(ctx.url)]);
+  const joining = [a.connect(ctx.url), b.connect(ctx.url)], ra = roster(a), rb = roster(b);
+  await Promise.all(joining);
   await Promise.all([a.loaded(), b.loaded()]);
   await calm(ctx, [a, b]);
   await a.cmd('level 12'); await b.cmd('level 12');
@@ -65,6 +65,7 @@ export default async function trees(ctx: Ctx): Promise<void> {
   await b.until(() => b.invc.inv.slots.some((s) => s?.k === 'iron_staff'), 5000, 'the staff');
   await a.op({ o: 'sel', i: a.invc.inv.slots.findIndex((s) => s?.k === 'iron_sword') });
   await b.op({ o: 'sel', i: b.invc.inv.slots.findIndex((s) => s?.k === 'iron_staff') });
+  await a.cmd(`tp ${p.px - 1.5} ${feet} ${p.pz + 0.5}`); await a.loaded();
   await a.cmd('freeze on');
   await a.cmd(`spawnat stonegnawer ${p.px + 0.5} ${feet} ${p.pz + 0.5}`);
   await a.until(() => a.mobs.some((m) => m.def === GNAWER) && b.mobs.some((m) => m.def === GNAWER), 5000, 'the gnawer in view');
@@ -104,17 +105,17 @@ export default async function trees(ctx: Ctx): Promise<void> {
 
   // ---- a restart keeps every rank; a third bot reads both trees from the roster ----
   await a.wait(3500);
+  const w0 = [a.counts.welcomes, b.counts.welcomes];
   await ctx.restart({ samePort: true, downMs: 500 });
-  const c = ctx.bot(new Bot('Cyd')), rc = roster(c);
-  const a2 = ctx.bot(new Bot('Ada', a.token)), b2 = ctx.bot(new Bot('Bea', b.token));
-  await Promise.all([a2.connect(ctx.url), b2.connect(ctx.url)]);
-  await c.connect(ctx.url);
-  await c.loaded();
+  await Promise.all([a.until(() => a.counts.welcomes > w0[0], 20000, 'Ada back'), b.until(() => b.counts.welcomes > w0[1], 20000, 'Bea back')]);
+  const c = ctx.bot(new Bot('Cyd')), cj = c.connect(ctx.url), rc = roster(c);
+  await cj; await c.loaded();
+  const a2 = a, b2 = b;
   const ha2 = await host(ida), hb2 = await host(idb);
   ctx.check(digit(ha2.sk, 'm1') === 3 && digit(ha2.sk, 'm2') === 3 && digit(ha2.sk, 'm3a') === 0, `Ada's ranks after the restart (${ha2.sk})`);
   ctx.check(hb2.sk === hb.sk, `Bea's ranks after the restart (${hb2.sk})`);
   await c.until(() => [...rc.values()].filter((q) => q.sk && q.sk !== '0'.repeat(40)).length >= 2, 5000, 'the trees in the roster').catch(() => {});
   const sks = [...rc.values()].map((q) => q.sk);
   ctx.check(sks.some((s) => digit(s, 'm2') === 3) && sks.some((s) => digit(s, 'c3b') === 1), 'Cyd reads both trees from the roster');
-  ctx.check(!a2.counts.errors.length && !b2.counts.errors.length && !c.counts.errors.length, 'no bot was sent an error');
+  ctx.check([a2, b2, c].every((q) => q.counts.errors.every((e) => e === 'shutdown')), 'no bot was sent an error');
 }

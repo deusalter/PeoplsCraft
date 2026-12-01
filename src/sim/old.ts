@@ -1,6 +1,6 @@
 // The named old things' behaviours (docs/rpg/DESIGN.md 4), each a function the shared files call.
 import { BIOMES } from '../data/biomes';
-import { type Item, item } from '../data/items';
+import { ITEMS, type Item, item } from '../data/items';
 import { MOB_LIST, PROJECTILES } from '../data/mobs';
 import { MS_DOWN } from '../data/states';
 import type { Inventory } from './inventory';
@@ -90,8 +90,9 @@ const forced = new WeakMap<Sim, string>();
 export function forcedDrop(sim: Sim, key: string): boolean { if (forced.get(sim) !== key) return false; return true; }
 /** The cheat `droptest <item>` (4.10, scenario `old`): every drop row of that old thing falls until `droptest off`. */
 export function dropTest(sim: Sim, _p: SimPlayer, a: readonly string[]): string {
-  if (a[0] === 'off') { forced.delete(sim); return `droptest ${a[0]}`; }
-  if (!a[0] || !tagsOf(a[0]).includes('old')) return laterCmd();
-  forced.set(sim, a[0]);
-  return 'droptest ' + a[0];
+  const k = a[1];
+  if (k === 'off') { forced.delete(sim); return `droptest ${k}`; }
+  if (!k || !ITEMS.has(k) || !tagsOf(k).includes('old')) return laterCmd();
+  forced.set(sim, k);
+  return `droptest ${k}`;
 }
