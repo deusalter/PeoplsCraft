@@ -139,6 +139,8 @@ export class CodexSim {
       this.evidence('site:arena' + n);
       if (f.has('npc:wayfinder')) this.open(k, 'said');
       if ((this.kills[k] ?? 0) >= 3) this.open(k, 'habit');
+      // a world saved before the day of a kill was kept holds the kill with no day: its eight nights count from now
+      if (n >= 4 && ![...f].some((x) => x.startsWith('bossday:' + n + ':'))) sim.addFlag('bossday:' + n + ':' + Math.floor(s.clock));
       if (n >= 4 && !this.has(k, 'loss')) for (const x of f) if (x.startsWith('bossday:' + n + ':') && s.clock >= +x.split(':')[2] + 8) this.open(k, 'loss');
     }
     if (s.events.a === 'moon') this.moonRan = true;
