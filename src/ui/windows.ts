@@ -3,7 +3,7 @@ import { hasText, joined, tx, txLines } from '../core/text';
 import { BLOCKS } from '../data/blocks';
 import { Item, MOD_BY_KEY, RARITY, STYLE_INFO, Stats, item, itemName, itemRarity, matches, setBonus } from '../data/items';
 import { RECIPES, Recipe, SMELTS, STATION_NAMES } from '../data/recipes';
-import { type NpcDef, folkOccasion, folkTradeLine } from '../data/npcs';
+import { type NpcDef, folkHour, folkTradeLine } from '../data/npcs';
 import { isNight } from '../sim/clock';
 import { sourceOf, tagName } from '../data/sources';
 import type { Game } from '../game';
@@ -23,7 +23,7 @@ interface View { arr: Slot[]; i: number; kind: Kind; root: HTMLElement; ic: HTML
 export type WinMode = 'inv' | 'station' | 'chest' | 'forge' | 'shop' | 'guide' | 'codex';
 /** The Guide and Known are pages: they lie over the window they were opened from, which the host keeps open. */
 const page = (m: WinMode): boolean => m === 'guide' || m === 'codex';
-type WinOpts = { station?: string; chest?: Slot[]; forge?: BlockEnt; shop?: NpcDef };
+type WinOpts = { station?: string; chest?: Slot[]; forge?: BlockEnt; shop?: NpcDef; said?: string };
 
 // the name of each bonus, and whether its number is a fraction written as a percentage
 const STAT_TEXT: Record<string, [string, boolean]> = {
@@ -61,6 +61,8 @@ export class Windows {
   private root: HTMLElement; private cursor: HTMLElement; private cursorN: HTMLElement; private tip: HTMLElement;
   private views: View[] = []; private outView: View | null = null; private recipe: Recipe | null = null;
   private station = 'hand'; private gridW = 2; private chest: Slot[] | null = null; private forge: BlockEnt | null = null; private shop: NpcDef | null = null;
+  /** The line said once for the crew the host sent with the shop now opening; said at its first build only. */
+  private said: string | undefined;
   private book: HTMLElement | null = null; private bookRecipes: Recipe[] = []; private statsEl: HTMLElement | null = null; private forgeEls: HTMLElement[] = [];
   private rev = -1; private dragFrom: View | null = null; private mx = 0; private my = 0; private hover: View | null = null; private outArr: Slot[] = [null];
   private shopEl: HTMLElement | null = null;
@@ -127,7 +129,7 @@ export class Windows {
     this.back = page(mode) ? from ?? keep : null;
     this.open = true; this.mode = mode;
     this.station = mode === 'station' ? o.station! : 'hand'; this.gridW = mode === 'station' ? 3 : 2;
-    this.chest = o.chest ?? null; this.forge = o.forge ?? null; this.shop = o.shop ?? null;
+    this.chest = o.chest ?? null; this.forge = o.forge ?? null; this.shop = o.shop ?? null; this.said = o.said;
     this.build();
     this.root.classList.remove('hidden');
     g.input.uiMode = true; g.input.unlock();
@@ -274,7 +276,7 @@ export class Windows {
       const n = this.shop!;
       el('div', 'ttl', mid, n.name);
       this.sayEl = el('div', '', mid); this.sayEl.style.cssText = 'font-size:12px;color:#c4c9d8;max-width:300px;font-style:italic';
-      this.say(npcLine(g, n));
+      this.say(npcLine(g, n, this.said)); this.said = undefined;
       this.shopHead = el('div', 'shophead', mid);
       this.shopEl = el('div', 'scroll', mid); this.shopEl.style.width = '300px';
       const hint = el('div', '', mid, tx('win:shop.hint')); hint.style.cssText = 'font-size:11px;color:#9aa0b2;max-width:300px;line-height:1.4';
@@ -682,11 +684,11 @@ export class Windows {
   }
 }
 
-/** What a townsperson says when the shop opens: the occasion the flags give, said once for the crew where it is one,
- *  and otherwise an ordinary line. */
-function npcLine(g: Game, n: NpcDef): string {
-  const o = folkOccasion(n.key, g.flags, g.event.a, isNight(g.clock));
-  if (o && hasText(o.id)) { const l = txLines(o.id); return l[(Math.random() * l.length) | 0]; }
+/** What a townsperson says when the shop opens: `said`, the line said once for the crew that the host gave this player,
+ *  or what the hour holds, and otherwise an ordinary line. */
+function npcLine(g: Game, n: NpcDef, said: string | undefined): string {
+  const o = said ?? folkHour(n.key, g.event.a, isNight(g.clock));
+  if (o && hasText(o)) { const l = txLines(o); return l[(Math.random() * l.length) | 0]; }
   if (n.key === 'wayfinder') {
     const moon = moonIn(g.flags, g.clock), r = Math.random();
     if (moon >= 0 && r > 0.85) return moon === 0 ? tx('folk.extra:wayfinder.moon_tonight') : moon === 1 ? tx('folk.extra:wayfinder.moon_in_one') : tx('folk.extra:wayfinder.moon_in', { n: moon });

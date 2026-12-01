@@ -236,7 +236,7 @@ export class Game {
       const n = m.mode === 'shop' ? NPCS.find((q) => q.key === m.npc) : undefined;
       if (m.mode === 'forge' && box?.kind === 'forge') { this.audio.play('click'); this.win.show('forge', { forge: box }); }
       else if (m.mode === 'chest' && box?.kind === 'chest') { this.audio.play('chest'); this.win.show('chest', { chest: box.s }); }
-      else if (n) { this.audio.play('click'); this.win.show('shop', { shop: n }); }
+      else if (n) { this.audio.play('click'); this.win.show('shop', { shop: n, said: m.said }); }
       // nothing to show for it: the host must not go on holding a window this client never opened
       else this.invc.send({ o: 'close' });
     };
