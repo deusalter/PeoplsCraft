@@ -3,10 +3,10 @@
 // once is said once for the crew: the host sets its flag when trade opens, and the next trade, by anyone, says the next.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { hasText } from '../../src/core/text';
+import { hasText, tx } from '../../src/core/text';
 import { NPCS, folkOccasion } from '../../src/data/npcs';
 import { talk } from '../../src/sim/actions';
-import { crew, put } from './codexlib';
+import { crew, put, toasts } from './codexlib';
 
 const id = (who: string, flags: string[], ev: string | null = null, night = false): string | null => folkOccasion(who, new Set(flags), ev, night)?.id ?? null;
 
@@ -46,4 +46,43 @@ test('the host marks a line said once as said, for the crew, when trade opens', 
   talk(r.sim, r.a, m.id); talk(r.sim, r.a, m.id);
   assert.ok(r.sim.flags.has('told:wayfinder.3'));
   assert.equal(said(), null);
+});
+
+const said = (r: ReturnType<typeof crew>, key: string): number => r.ev.filter(([, e]) => e[0] === 'sy' && e[2] === key).length;
+
+test('a townsperson speaks unasked to a player who stands near and does not trade, and not again for a while', () => {
+  const r = crew({ flags: ['started', 'npc:wayfinder'] }), top = r.store.top;
+  r.sim.shared.homes.push({ x: 20, y: top, z: 20, npc: 'wayfinder' });
+  const m = put(r, 'n_wayfinder', 2.5, top, 6.5);
+  r.b.body.teleport(40.5, top, 40.5);
+  // Ada is 6 off: too far
+  for (let i = 0; i < 8; i++) r.sim.npcs.tick(1);
+  assert.equal(said(r, 'folk.idle:wayfinder'), 0, 'nothing said to a player 6 strides off');
+  r.a.body.teleport(2.5, top, 3.5);
+  for (let i = 0; i < 4; i++) r.sim.npcs.tick(1);
+  assert.equal(said(r, 'folk.idle:wayfinder'), 0, 'nothing in the first four seconds');
+  for (let i = 0; i < 2; i++) r.sim.npcs.tick(1);
+  assert.equal(said(r, 'folk.idle:wayfinder'), 1, 'one line after five seconds near');
+  const ev = r.ev.find(([, e]) => e[0] === 'sy')!;
+  assert.equal(ev[1][1], m.id, 'over the townsperson\'s head');
+  assert.ok(hasText('folk.idle:wayfinder'));
+  for (let i = 0; i < 20; i++) r.sim.npcs.tick(1);
+  assert.equal(said(r, 'folk.idle:wayfinder'), 1, 'nothing more for thirty seconds');
+  for (let i = 0; i < 12; i++) r.sim.npcs.tick(1);
+  assert.equal(said(r, 'folk.idle:wayfinder'), 2, 'then once more');
+  // while Ada trades, nothing unasked
+  talk(r.sim, r.a, m.id);
+  for (let i = 0; i < 60; i++) r.sim.npcs.tick(1);
+  assert.equal(said(r, 'folk.idle:wayfinder'), 2, 'nothing said while trade is open');
+});
+
+test('a townsperson whose bed is broken says the leaving line to the crew as they go', () => {
+  const r = crew({ flags: ['started', 'npc:smith'] }), top = r.store.top;
+  r.sim.shared.homes.push({ x: 20, y: top, z: 20, npc: 'smith' });
+  r.sim.npcs.removeBed(20, top, 20);
+  const t = toasts(r);
+  assert.ok(t.includes(tx('folk.leave:smith')), 'the line of the smith is said to everyone');
+  assert.ok(t.indexOf(tx('folk.leave:smith')) > t.indexOf(tx('toast:folk_leaves', { name: NPCS.find((n) => n.key === 'smith')!.name })), 'after the toast that she leaves');
+  assert.ok(!r.sim.flags.has('npc:smith'));
+  for (const n of NPCS) assert.ok(hasText('folk.leave:' + n.key) && hasText('folk.idle:' + n.key), n.key);
 });

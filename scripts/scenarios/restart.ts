@@ -86,7 +86,10 @@ export default async function restart(ctx: Ctx): Promise<void> {
     const d = Math.hypot(q.body.x - was[k].x, q.body.y - was[k].y, q.body.z - was[k].z);
     ctx.check(d < 0.01, `${q.name} stands where the stop found ${q === a ? 'her' : 'him'} (${d.toFixed(3)} blocks off)`);
   }
-  ctx.check(!(await hostBoss(ctx)) && !seenBoss(a) && (await ctx.mobs(0)).length === 0, 'the boss and every creature are gone');
+  // what lived before the stop stood by the bots; a creature the new server brings up stands 20 or more off any player
+  // (CLEAR_R in src/sim/spawn.ts), and the server runs its spawns from the first step, so only those near count here
+  const left = (await ctx.mobs(0)).filter((m) => [a, b].some((q) => Math.hypot(m.x - q.body.x, m.z - q.body.z) < 18)).map((m) => m.key);
+  ctx.check(!(await hostBoss(ctx)) && !seenBoss(a) && left.length === 0, `the boss and every creature are gone (${left.join(' ') || 'none'})`);
   ctx.check((await ctx.drops(0)).length === 0, 'and so are the thrown planks');
   const [qa, qb] = [await me(ida), await me(idb)];
   const wantA = { ...pa!.items, [OFFERING]: 1 }, wantB = pb!.items;

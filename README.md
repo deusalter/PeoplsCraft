@@ -2,7 +2,8 @@
 
 A first-person voxel sandbox RPG for the browser. Mine, build and survive in a procedurally
 generated world, then keep going: ten material tiers, eight summoned bosses, two extra
-dimensions, townsfolk, world events and a guide that always names the next step.
+dimensions, townsfolk, world events, places built into the ground to come on, a Guide that always
+names the next step, and Known, a record of what the crew has seen and worked out.
 
 Everything is generated at runtime. There are no image, model or audio files in this repo.
 
@@ -12,7 +13,9 @@ Everything is generated at runtime. There are no image, model or audio files in 
 npm install
 npm run dev        # http://localhost:5173
 npm run build      # type-check + production bundle in dist/
-npm run check      # the three type-checks (client, simulation, scripts) and the simulation lint
+npm run check      # the three type-checks (client, simulation, scripts), the simulation lint, and the checks of
+                   # the text: every shown string has its entry (surfaces.mjs --check, sweep.mjs) and every entry
+                   # keeps the rules of docs/world/play/text/README.md (textlint.mjs)
 npm test           # unit tests of the simulation, the host and the pure client code under plain Node, no browser
 npm run smoke -- golden   # a scripted play-through in headless Chrome, compared with a recorded baseline
                           # (add '?clone' to take every message between client and host through JSON)
@@ -124,7 +127,7 @@ with Ctrl-C once it says it is listening, then `systemctl start peopls-craft`.
 | Left mouse | Mine, attack, fire |
 | Right mouse | Use, place, eat, talk |
 | Middle mouse | Pick the targeted block into your hand |
-| E / G | Inventory and crafting / Guide |
+| E / G / K | Inventory and crafting / Guide / Known |
 | H | Use the best salve in your pack |
 | 1-9, wheel, Q | Hotbar, drop item |
 | F3 / F1 | Debug overlay / hide HUD |
@@ -140,19 +143,59 @@ Settings worth knowing about: interface scale, screen shake, auto-jump, automati
 edge smoothing (FXAA) and eye adaptation on the medium and high presets, and sun shadows plus
 MSAA on the high preset.
 
+## What is in the world
+
+**Places.** Besides villages, ruins and dungeons, the ground holds what the seed and
+the climate place, the same on every machine of a server:
+
+- each of the eight altars stands on its own killing floor, built to the animal it calls up
+  (six oaks round the first, a sand bowl, a paved ring with crystal, a fungus dome with lamps,
+  masts of stone and glass, a disc in open air with a line of stones off its rim, black glass
+  pillars, a raised base of cairn stone that breaks after the last kill);
+- every village house has a hearthstone opposite its door, with a ward core under it in some;
+  villages in savanna have their hearths burned round;
+- vaults in the hollow and on the islands, rows of three lamps run from the hollow vaults' doors;
+- small traces: a line of stepping stones across the sea, a salt pan on a beach, stone folds with
+  an oak, a lone star-wood tree with flowers by it, footprints across snow, a ring of sand-country
+  houses round a great fire, a platform in a kapok tree, a quarry face with one rough block left,
+  a rubble column on a summit, crystal spires cut down to stumps on the islands, and in dry country
+  a walled shaft to bedrock with a chest at its foot.
+
+Worlds made before these were added keep their ground as it was: the places above appear only in
+worlds made by this build. Coming close to a place names it under the compass.
+
+**Known** (K) is a page beside the Guide. Its first list has every creature and each of the eight,
+the second has places, countries, sites, matter, the peoples, old things and the workings of the
+ground. Each subject opens step by step on what the crew does: a creature on first sight, a kill,
+a number of kills, something seen once; a site on coming close and on what is found there. One
+player's step opens for the whole crew, a player who joins later has it, and the host saves it.
+A subject with nothing open is not listed.
+
+**The Guide** (G) is the order of work in seven chapters, three lines to a task: what to do, how
+it is done, and, once a townsperson lives in a house, what the townsfolk say of it.
+
+**Two changes of the world.** After the third kill the deep kind comes up on every dark night,
+the moon's face counts down to it, and at dawn the sun undoes every one still up, the fliers too.
+After the eighth, the base of every last killing floor shows broken, and stone gnawers come up at
+night and with raids. Each change shows for the whole crew at once.
+
 ## How it is put together
 
 ```
 src/
-  core/        constants, seeded noise
-  data/        every table: blocks, items, recipes, mobs + bosses, loot, npcs, quests, biomes, dims
+  core/        constants, seeded noise, text.ts: every sentence the game shows, read from the six files under
+               docs/world/play/text/ by "<surface>:<key>"
+  data/        every table: blocks, items, recipes, mobs + bosses, loot, npcs, quests, biomes, dims, and the
+               subjects and steps of Known (codex.ts)
   world/       the client's chunks: scheduling, worker pool and worker entry, lighting, greedy mesher (world.ts
                keeps the block data in a ClientVoxels and meshes it)
-    gen/       climate, overworld, the two dimensions, structures
+    gen/       climate, overworld, the two dimensions, structures (sites and floors), traces, the islands' shape
   sim/         the whole simulation, with no Three.js and no DOM: Sim (three realms, the players, shared state,
                one seeded random stream, one step at a time), the sim's own chunks and edit maps (voxels.ts),
                approximate light, creatures + AI, boss brain, spawning, projectiles, drops, loot, world events,
-               townsfolk, the guide, what a player's messages ask for (actions.ts), the check of the movement
+               townsfolk, the householder on the road (walker.ts), the guide, the steps of Known (codex.ts) and
+               where a player stands among the sites (sites.ts), what a player's messages ask for (actions.ts),
+               the check of the movement
                a client reports (movement.ts), gates, travel, block ticking, cheats;
                swept-AABB physics, the player body, inventory + crafting, stats, fluids, shared rules,
                the chunk generation job, the storage interface and the conversion of old saves;
@@ -176,7 +219,8 @@ src/
                creatures, projectiles and drops as drawn (mobView, projView, dropView)
   player/      input, first-person camera, block targeting and mining progress
   ui/          HUD, windows (inventory / crafting / chest / forge / shop / guide: they draw the state and
-               send ops), guide tracker, menus, debug overlay
+               send ops), Known and the Guide's page (codexView.ts: one function gives the model, one draws it),
+               guide tracker, menus, debug overlay
   audio/       synthesized effects and generative music
   dev/         the data cross-check that runs at startup in development
   game.ts      the client: view, input, HUD and audio, the local player's body; it knows the simulation only
@@ -274,8 +318,9 @@ All content is data. Nothing below needs engine changes.
   old tab, `solofar` checks that nothing far away is culled, `tpfar` times the worker's steps on far jumps.
   Run them one at a time. `npm run smoke -- golden --server` plays the same script on the Node server,
   opened from this machine's LAN address over plain http, against the same baseline.
-- `npm run scenario -- basic` and `npm run scenario -- abuse` build the server, start it on a free port and
-  play headless bots on it (`--runs N`, `--lag` behind a delaying proxy, `--seed <text>`).
+- `npm run scenario -- <name>` builds the server, starts it on a free port and plays headless bots on it
+  (`--runs N`, `--lag` behind a delaying proxy, `--seed <text>`); the scenarios are the files of
+  `scripts/scenarios/` (`basic`, `abuse`, `codex`, `turn` ...).
 - `?gallery` shows every block tile (as a 2x2 repeat, so seams show) and every item icon enlarged;
   `?gallery=tiles&scale=6` and `?gallery=icons` narrow it down.
 
@@ -284,3 +329,8 @@ All content is data. Nothing below needs engine changes.
 Stated plainly so nobody goes looking: no flowing-water levels (water only seeps into gaps,
 lava is static), no buckets, no farming or saplings, no drowning, torches stand on floors only,
 furnace and chest fronts do not rotate to face you, dungeons have no surface entrance.
+
+Nothing written is placed in the world: no books, letters, signs or maps. There are no damage
+kinds or states of a body, no skill trees, no upgrading of gear, no named unique pieces, no bounties
+or standing with the peoples, no lesser boss for each country, no dungeons with keys, no map, and
+nothing to do after the last kill. The Guide's second list, for tasks the townsfolk ask, is empty.

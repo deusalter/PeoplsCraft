@@ -129,6 +129,8 @@ export class CodexSim {
       const n = m.boss!.n, k = m.key;
       if (!f.has('boss:' + n)) continue;
       this.open(k, 'kill');
+      // the stone's first kill is the evidence of its floor's read
+      this.evidence('site:arena' + n);
       if (f.has('npc:wayfinder')) this.open(k, 'said');
       if ((this.kills[k] ?? 0) >= 3) this.open(k, 'habit');
       if (n >= 4 && !this.has(k, 'loss')) for (const x of f) if (x.startsWith('bossday:' + n + ':') && s.clock >= +x.split(':')[2] + 8) this.open(k, 'loss');
@@ -189,6 +191,16 @@ export class CodexSim {
     if (keys.has('pot_crystal')) this.crystalRead();
   }
   private crystalRead(): void { if (this.has('old:pot_crystal', 'seen') && this.sim.flags.has('cx:matter:crystal.broken')) this.evidence('matter:crystal'); }
+  /** A kind first in a player's sight: within 16 strides of the eye and no opaque block between. */
+  private firstSight(p: SimPlayer, realm: Realm): void {
+    const mobs = realm.mobs, b = p.body;
+    for (let i = 0; i < mobs.hi; i++) {
+      const m = mobs.list[i];
+      if (!m.active || m.def.ai === 'npc' || m.def.ai === 'boss' || m.def.ai === 'minion' || this.has(m.def.key, 'sight')) continue;
+      const cy = m.y + m.h * 0.5;
+      if (Math.hypot(m.x - b.x, cy - b.y - b.eye, m.z - b.z) <= SIGHT_R && inSight(realm, p, m.x, cy, m.z)) this.open(m.def.key, 'sight');
+    }
+  }
   /** The creatures in a player's sight: within 16 strides of the eye and no opaque block between. */
   private look(p: SimPlayer, realm: Realm): void {
     const mobs = realm.mobs, b = p.body, sim = this.sim, night = sim.isNight(), ev = sim.shared.events;
@@ -223,8 +235,16 @@ export class CodexSim {
     const sim = this.sim, o = locate('village', x, z, sim.seed, sim.climate, sim.gen);
     return !!o && Math.hypot(o[0] + 0.5 - x, o[2] + 0.5 - z) <= r;
   }
-  /** Once a step: a gloomshade that walks from the dark into light (`ground:light` read). */
+  /** The inventory revision of each player at the last look at its pack. */
+  private rev = new WeakMap<SimPlayer, number>();
+  /** Once a step: a first sight, a pack that changed, and a gloomshade that walks from the dark into light (`ground:light`
+   *  read). A sight or a find is looked for at every step, so that what opens does not hang on where in the second it fell. */
   step(): void {
+    for (const p of this.sim.players.values()) {
+      if (!p.online || !active(p)) continue;
+      if (this.rev.get(p) !== p.inv.rev) { this.rev.set(p, p.inv.rev); this.pack(p); }
+      this.firstSight(p, this.sim.realms[p.dim]);
+    }
     if (this.has('ground:light', 'read') || !this.has('ground:light', 'seen')) return;
     for (const realm of this.sim.realms) {
       if (!realm.players.length) continue;

@@ -4,13 +4,21 @@
 import { BLOCKS, B, T_OPAQUE, T_SHAPE } from '../data/blocks';
 import { tx } from '../core/text';
 import { NPCS, NpcDef } from '../data/npcs';
+import type { Mob } from './mobs';
+import { active } from './player';
 import { standSpot } from './rules';
 import type { Sim } from './sim';
+
+/** A townsperson speaks unasked (`folk.idle`) to a player who has stood within IDLE_R strides of them for IDLE_WAIT
+ *  looks of a second without trading, and then not again for IDLE_GAP seconds. */
+const IDLE_R = 4, IDLE_WAIT = 5, IDLE_GAP = 30;
 
 export const npcOf = (mobKey: string): NpcDef | undefined => NPCS.find((n) => n.mob === mobKey);
 
 export class NpcSim {
   private t = 2; private bodyT = 1;
+  /** Kept in memory only: what is said unasked needs nothing to outlast a session. */
+  private near = new Map<string, number>(); private quiet = new Map<string, number>();
   constructor(private sim: Sim) { this.sync(); }
   get homes(): Sim['shared']['homes'] { return this.sim.shared.homes; }
 
@@ -20,7 +28,7 @@ export class NpcSim {
     const sim = this.sim, mobs = sim.realms[0].mobs, i = this.homes.findIndex((h) => h.x === x && h.y === y && h.z === z);
     if (i < 0) return;
     const h = this.homes[i];
-    if (h.npc) { this.held(h, false); const d = NPCS.find((n) => n.key === h.npc)!; sim.sink.emit({ all: true }, ['t', tx('toast:folk_leaves', { name: d.name }), '#ff9a8a']); for (const m of mobs.list) if (m.active && m.def.key === d.mob) mobs.remove(m); sim.delFlag('npc:' + h.npc); }
+    if (h.npc) { this.held(h, false); const d = NPCS.find((n) => n.key === h.npc)!; sim.sink.emit({ all: true }, ['t', tx('toast:folk_leaves', { name: d.name }), '#ff9a8a']); sim.sink.emit({ all: true }, ['t', tx('folk.leave:' + d.key), '#d8c8a0']); for (const m of mobs.list) if (m.active && m.def.key === d.mob) mobs.remove(m); sim.delFlag('npc:' + h.npc); }
     this.homes.splice(i, 1); this.sync();
   }
   /** A bed whose townsperson lives there carries the pot and the slab (plan C row 17); the block swaps back when they go. */
@@ -99,10 +107,24 @@ export class NpcSim {
       if (!realm.ready(h.x, h.z)) { if (m) mobs.remove(m); continue; }
       // a bed held in a world saved before it had a held state takes it now
       this.held(h, true);
-      if (m) continue;
+      if (m) { this.idle(d, m); continue; }
       const q = standSpot(realm, h.x, h.y, h.z), s = mobs.spawn(d.mob, q[0], q[1], q[2]);
       if (s) s.home = [h.x, h.y, h.z];
     }
+  }
+  /** Once a second for a townsperson whose body stands: a line unasked to a player who stays near and does not trade. */
+  private idle(d: NpcDef, m: Mob): void {
+    const sim = this.sim, quiet = (this.quiet.get(d.key) ?? 0) - 1;
+    let by = false, trading = false;
+    for (const p of sim.realms[0].players) {
+      if (p.window?.mode === 'shop' && p.window.npc === d.key) trading = true;
+      else if (active(p) && Math.hypot(p.body.x - m.x, p.body.y - m.y, p.body.z - m.z) <= IDLE_R) by = true;
+    }
+    const near = by && !trading ? (this.near.get(d.key) ?? 0) + 1 : 0;
+    this.quiet.set(d.key, quiet); this.near.set(d.key, near);
+    if (near < IDLE_WAIT || quiet > 0) return;
+    this.quiet.set(d.key, IDLE_GAP); this.near.set(d.key, 0);
+    sim.sink.emit({ dim: 0, x: m.x, y: m.y, z: m.z, r: 32 }, ['sy', m.id, 'folk.idle:' + d.key, Math.floor(sim.rnd() * 8)]);
   }
   /** One-line status for a bed, shown when a player right-clicks it. */
   status(x: number, y: number, z: number, dim: number): string {

@@ -238,7 +238,10 @@ export async function run({ page, url, log }) {
 
   await step('give and gear', async () => {
     for (const c of ['give cobble 64', 'give oak_log 4', 'give chest 1', 'give furnace 1', 'give bedroll 1', 'give altar1 1', 'give verdant_idol 1', 'give hollow_gate_kit 1',
-      'give eclipse_sword 1', 'give iron_ore 3', 'give coal 3', 'give flint 5', 'give feather 7', 'gear 2']) {
+      'give eclipse_sword 1', 'give iron_ore 3', 'give coal 3', 'give flint 5', 'give feather 7', 'gear 2',
+      // a feeder's own remains in the pack from the start: whether a kill's drop falls and is picked up hangs on the chase, and
+      // the crew's codex opens a step on it (plan D.4 matter:remains)
+      'give thorn 1']) {
       const r = await cmd(c);
       if (/unknown|full/.test(r)) throw new Error(`${c}: ${r}`);
     }
@@ -349,7 +352,9 @@ export async function run({ page, url, log }) {
     await tp(sx - 2 + 0.5, gy + 1, sz - 1 + 0.5);
     await hold('iron_sword');
     const killed = [];
-    for (const k of ['thornling', 'burrowhog']) {
+    // a Paroha too: the first sight of one opens a step of the crew's codex (plan D.3), and whether the boss below brings
+    // one up before it dies hangs on the fight
+    for (const k of ['thornling', 'burrowhog', 'sproutling']) {
       const before = new Set((await ev(() => R.mobs())).map((m) => m.id));
       if ((await cmd('spawn ' + k)) !== 'spawned') throw new Error('could not spawn ' + k);
       const m = (await ev(() => R.mobs())).find((q) => !before.has(q.id));
