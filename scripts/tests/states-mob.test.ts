@@ -8,6 +8,8 @@ import { RpgMirror, type RpgLink } from '../../src/client/rpg';
 import { Interest } from '../../src/net/interest';
 import type { Fx } from '../../src/sim/fx';
 import { apply, burnedRows, tickMobStates } from '../../src/sim/states';
+import { beastNotes } from '../../src/ui/models/states';
+import { tx } from '../../src/core/text';
 import { crew, put } from './codexlib';
 
 test('loosening takes on set matter and plate, not on growth or on Kankal', () => {
@@ -69,4 +71,10 @@ test('a creature turned before a connection sees it is told its mask when it com
   const mir = new RpgMirror(); mir.connect(link, () => 0);
   h.get('fx')!({ t: 'fx', l: out });
   assert.equal(mir.stateOf(m.id) & MS_TURNED, MS_TURNED);
+});
+
+test('Known says what a creature yields to, with the tool, and what it turns, then its note', () => {
+  assert.deepEqual(beastNotes('stonegnawer'), ['Yields to: Weight, Loosening', 'Turns: Edge, Fire', tx('beast.matter:stonegnawer')]);
+  assert.deepEqual(beastNotes('dune_mite'), ['Yields to: Weight', 'Turns: Edge, Fire, Loosening', tx('beast.matter:dune_mite')]);
+  assert.deepEqual(beastNotes('woolback'), [tx('beast.matter:woolback')]);
 });

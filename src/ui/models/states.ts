@@ -1,7 +1,7 @@
 // The pack's States tab and the HUD's state frames (docs/rpg/DESIGN.md 2.11).
 import type { RpgMirror } from '../../client/rpg';
 import { hasText, tx } from '../../core/text';
-import { MULT, creatureHarm, type HarmKind } from '../../data/harm';
+import { MULT, creatureHarm, harmMult, type HarmKind } from '../../data/harm';
 import { PSTATES } from '../../data/states';
 import { BUFFS } from '../../sim/stats';
 
@@ -33,7 +33,10 @@ const KINDS: readonly HarmKind[] = ['edge', 'weight', 'fire', 'loose'];
  *  tool), "Turns: ..." (0.75 or less) and its `beast.matter` note. */
 export function beastNotes(key: string): string[] {
   const m = creatureHarm(key).matter, out: string[] = [];
-  const yields = KINDS.filter((k) => MULT[k][m] >= 1.25).map((k) => tx('harm.name:' + k));
+  // a kind yields with the tool that strikes it, where that tool takes the matter (2.2.1): an axe is an edge, a pick and a
+  // shovel are weight
+  const best = (k: HarmKind): number => Math.max(MULT[k][m], k === 'edge' ? harmMult(k, m, 'axe') : k === 'weight' ? Math.max(harmMult(k, m, 'pick'), harmMult(k, m, 'shovel')) : 0);
+  const yields = KINDS.filter((k) => best(k) >= 1.25).map((k) => tx('harm.name:' + k));
   const turns = KINDS.filter((k) => MULT[k][m] <= 0.75).map((k) => tx('harm.name:' + k));
   if (yields.length) out.push(`${tx('tip:yields')}: ${yields.join(', ')}`);
   if (turns.length) out.push(`${tx('tip:turns')}: ${turns.join(', ')}`);

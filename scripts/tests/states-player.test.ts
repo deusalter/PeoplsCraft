@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { consume, fire } from '../../src/sim/actions';
 import { hurtPlayer, useBed } from '../../src/sim/player';
+import { trySpawn } from '../../src/sim/spawn';
 import { armMul, capMul, drawFirst, harmTest, healStops, nearAdd, sweep, tickPlayerStates, torchWound } from '../../src/sim/states';
 import { CAVE, crew, put } from './codexlib';
 
@@ -80,6 +81,9 @@ test('the draw: great remains pull feeders to the carrier and count a player mor
   a.body.teleport(20.5, r.store.top, 0.5); b.body.teleport(3.5, r.store.top, 0.5);
   const m = put(r, 'gloomshade', 0.5, r.store.top, 0.5);
   assert.equal(drawFirst(r.realm, m), a, 'the drawing player 20 strides off before a nearer one');
+  m.tp = null; m.tpT = 0;
+  for (let i = 0; i < 5; i++) r.realm.mobs.tick(1 / 60);
+  assert.equal(m.tp, a, 'and it takes the drawing player as its target');
   a.inv.slots[0] = { k: 'thorn', n: 1 }; a.inv.touch(); sweep(r.sim);
   assert.equal(a.stats.draw, 0); assert.equal(a.stats.carry, 1);
   assert.equal(nearAdd(a), 0.25);
@@ -101,4 +105,21 @@ test('burning ends in water; a fall keeps spore and overdrive and ends burning',
   hurtPlayer(r.sim, a, 2, 0, 0, 'hex', null, 0, 'fire');
   a.stats.respawn();
   assert.equal(a.stats.spore, 2); assert.equal(a.stats.od, 2); assert.equal(a.stats.burnT, 0);
+});
+
+// 600 attempts with one fixed draw of numbers: a drawing player counts one player more and the cap near them is half as
+// much again, so at least twice the feeders come up and stay round them.
+test('the draw: spawning near a player with great remains comes to at least twice as many feeders', () => {
+  const near = (draw: boolean): number => {
+    const r = crew({ clock: 0.6 }), a = r.a;
+    r.b.body.teleport(5000.5, r.store.top, 0.5);
+    if (draw) { a.inv.slots[0] = { k: 'heartroot', n: 1 }; a.inv.touch(); }
+    sweep(r.sim);
+    let s = 12345;
+    r.sim.rnd = () => ((s = (s * 1103515245 + 12345) >>> 0) / 4294967296);
+    for (let i = 0; i < 600; i++) trySpawn(r.realm, a);
+    return r.realm.mobs.count((m) => m.def.hostile && Math.hypot(m.x - a.body.x, m.z - a.body.z) < 64);
+  };
+  const plain = near(false), drawn = near(true);
+  assert.ok(plain > 0 && drawn >= 2 * plain, `${drawn} feeders drawn against ${plain}`);
 });
