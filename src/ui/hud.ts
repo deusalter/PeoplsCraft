@@ -8,6 +8,8 @@ import { HOTBAR } from '../sim/inventory';
 import { eventLabel, eventProgress } from '../client/invclient';
 import { BUFFS } from '../sim/stats';
 import { Social, bearing, stateOf, stateWord } from '../client/social';
+import { spotVisible } from '../client/skillsight';
+import { hudModel } from './models/hud';
 import { PF_DEAD, PF_LOADING, PF_SLEEP, PING_REACH, SELF_DEAD, SELF_LOADING, SELF_SLEEPING } from '../net/protocol';
 import { newRayHit, raycast } from '../sim/physics';
 import { ChatView, SEAT } from './chat';
@@ -109,6 +111,9 @@ export class Hud {
   private bannerQ: [string, string, string][] = [];
   private pick: { key: string; n: number; el: HTMLElement | null; timer: ReturnType<typeof setTimeout> | undefined } = { key: '', n: 0, el: null, timer: undefined };
   private boss: HTMLElement; private bossName: HTMLElement; private bossTitle: HTMLElement; private bossBar: Bar;
+  private elder: HTMLElement; private elderName: HTMLElement; private elderBar: Bar; private elderOn = false;
+  private rpgHeld: HTMLElement; private rpgFrames: HTMLElement; private rpgMarks: HTMLElement; private rpgFramesSig = ''; private rpgHeldSig = '';
+  private readonly rpgSp = { x: 0, y: 0 };
   private bossKey = ''; private bossNotches: HTMLElement[] = []; private bossHpI = -1; private bossText = ''; private bossPhase = 0;
   private quest: HTMLElement; private event: HTMLElement; private eventBar: Bar; private eventText: HTMLElement;
   private buffs: HTMLElement; private prompt: HTMLElement; private hurt: HTMLElement; private portal: HTMLElement;
@@ -179,6 +184,12 @@ export class Hud {
     this.lvl = el('div', '#lvl', r); this.itemName = el('div', '#itemname', r);
     this.toasts = el('div', '#toasts', r); this.banner = el('div', '#banner', r);
     this.boss = el('div', '#boss', r); this.bossTitle = el('div', 'tt', this.boss); this.bossName = el('div', 'nm', this.boss); this.bossBar = bar('', this.boss, true);
+    // step 5 (docs/rpg/DESIGN.md 8.9, 11.9, 2.11, 1.6): an older animal's bar apart from the eight's, the held-stone strips,
+    // the state frames, and the marks of Listen at the rock and Spotter
+    this.elder = el('div', '#elder', r); this.elder.style.cssText = 'display:none;position:absolute;top:64px;left:50%;transform:translateX(-50%);width:320px'; this.elderName = el('div', 'nm', this.elder); this.elderBar = bar('', this.elder, true);
+    this.rpgHeld = el('div', 'cap', r); this.rpgHeld.style.cssText = 'position:absolute;top:120px;left:50%;transform:translateX(-50%)';
+    this.rpgFrames = el('div', 'wrow', r); this.rpgFrames.style.cssText = 'position:absolute;bottom:96px;left:50%;transform:translateX(-50%);gap:4px';
+    this.rpgMarks = el('div', '', r); this.rpgMarks.style.cssText = 'position:absolute;inset:0;pointer-events:none';
     // the tracker and the event box share one flowing column so neither can cover the other
     const side = el('div', '#side', r);
     this.quest = el('div', '#quest', side);
@@ -552,6 +563,7 @@ export class Hud {
       f.el.style.opacity = String(Math.min(1, f.life / (f.max * 0.4)));
       f.el.style.transform = `translate(${((v.x + 1) / 2) * w}px, ${((1 - v.y) / 2) * h}px) translate(-50%, -50%)`;
     }
+    this.updateRpg();
     // name tags over nearby townsfolk
     let ti = 0;
     for (const m of g.ents.mobs) {
@@ -564,6 +576,36 @@ export class Hud {
       t.style.display = 'block'; t.style.transform = `translate(${((v.x + 1) / 2) * w}px, ${((1 - v.y) / 2) * h}px) translate(-50%, -50%)`;
     }
     for (; ti < this.tags.length; ti++) if (this.tags[ti].style.display !== 'none') this.tags[ti].style.display = 'none';
+  }
+  /** What step 5 shows on the HUD, from `hudModel` (src/ui/models/hud.ts): each part fills its own field. */
+  private updateRpg(): void {
+    const g = this.g, p = g.player, now = performance.now();
+    const m = hudModel({ rpg: g.rpg, buffs: g.stats.buffs, elders: g.ents.elder(), x: p.x, z: p.z, now });
+    const e = m.elderBar;
+    if (!!e !== this.elderOn) { this.elderOn = !!e; this.elder.style.display = e ? 'block' : 'none'; }
+    if (e) { if (this.elderName.textContent !== e.name) this.elderName.textContent = e.name; setBar(this.elderBar, e.most > 0 ? e.life / e.most : 0, ''); }
+    const hs = m.held.map((h) => `${h.stone} ${Math.round(h.hand)} ${h.sitter}`).join('\n');
+    if (hs !== this.rpgHeldSig) { this.rpgHeldSig = hs; this.rpgHeld.textContent = hs; }
+    const fs = m.frames.map((f) => f.key + (f.stacks ?? '') + (f.seconds === null ? '' : Math.ceil(f.seconds))).join('|');
+    if (fs !== this.rpgFramesSig) {
+      this.rpgFramesSig = fs; this.rpgFrames.innerHTML = '';
+      for (const f of m.frames) { const d = el('div', 'cap', this.rpgFrames, f.name + (f.stacks ? ` ${f.stacks}` : f.seconds !== null ? ` ${Math.ceil(f.seconds)}` : '')); d.dataset.tip = f.does; }
+    }
+    if (!m.listen.length && !m.spots.length) { if (this.rpgMarks.firstChild) this.rpgMarks.innerHTML = ''; return; }
+    this.rpgMarks.innerHTML = '';
+    const cam = g.gfx.camera, w = this.vw, h = this.vh, sp = this.rpgSp;
+    for (const k of m.listen) {
+      // at the edge of sight, in the direction of the grinding (1.2 k3a)
+      const b = bearing(p.x, p.z, p.yaw, k.x, k.z), d = el('div', 'cap', this.rpgMarks, k.kind === 'nest' ? '*' : '+');
+      d.style.cssText = `position:absolute;left:${w / 2 + Math.sin(b) * w * 0.42}px;top:${h / 2 - Math.cos(b) * h * 0.42}px`;
+    }
+    const ex = p.x, ey = p.y + p.eye, ez = p.z;
+    for (const id of m.spots) {
+      const mv = g.ents.mobs.find((q) => q.active && q.id === id);
+      if (!mv || !spotVisible(g.world, ex, ey, ez, mv.x, mv.y + mv.h * 0.5, mv.z) || !screenAt(cam, mv.x, mv.y + mv.h + 0.6, mv.z, w, h, sp)) continue;
+      const d = el('div', 'cap', this.rpgMarks, mv.maxHp > 0 ? `${Math.round(mv.hp)}` : '');
+      d.style.cssText = `position:absolute;left:${sp.x}px;top:${sp.y}px;transform:translate(-50%,-50%)`;
+    }
   }
 }
 

@@ -58,6 +58,17 @@ const SAMPLES: Sample[] = [
   { m: { t: 'op', seq: 19, o: 'pick', id: BLOCKS.length - 1 }, f: { seq: 'int', o: 'enum', id: 'int' } },
   { m: { t: 'op', seq: 20, o: 'tidy', cover: true }, f: { seq: 'int', o: 'enum', cover: 'bool' } },
   { m: { t: 'op', seq: 0x7fffffff, o: 'close' }, f: { seq: 'int', o: 'enum' } },
+  // step 5 (docs/rpg/DESIGN.md 0.7)
+  { m: { t: 'op', seq: 21, o: 'learn', n: 39 }, f: { seq: 'int', o: 'enum', n: 'int' } },
+  { m: { t: 'op', seq: 22, o: 'letgo', n: 0 }, f: { seq: 'int', o: 'enum', n: 'int' } },
+  { m: { t: 'op', seq: 23, o: 'keep', n: 7 }, f: { seq: 'int', o: 'enum', n: 'int' } },
+  { m: { t: 'op', seq: 24, o: 'work' }, f: { seq: 'int', o: 'enum' } },
+  { m: { t: 'op', seq: 25, o: 'give', a: 9 }, f: { seq: 'int', o: 'enum', a: 'int' } },
+  { m: { t: 'walk', id: 65535 }, f: { id: 'int' } },
+  { m: { t: 'sit', npc: 7, n: 8, x: -500000, z: 500000 }, f: { npc: 'int', n: 'enum', x: 'int', z: 'int' } },
+  { m: { t: 'mark', d: 2, x: 120, z: -40, i: 7 }, f: { d: 'int', x: 'int', z: 'int', i: 'int' } },
+  { m: { t: 'unmark', id: 32 }, f: { id: 'int' } },
+  { m: { t: 'travel' }, f: {} },
 ];
 
 const LONG = 'x'.repeat(20000), OTHER: unknown[] = [null, {}, [], () => 0];
@@ -83,9 +94,10 @@ function breakers(kind: Kind, v: unknown): unknown[] {
 const show = (v: unknown): string => (typeof v === 'function' ? 'function' : typeof v === 'string' && v.length > 40 ? `string of ${v.length}` : typeof v === 'number' ? String(v) : JSON.stringify(v));
 
 test('every message type has a sample, and every sample passes untouched', () => {
-  const types = ['hello', 'ready', 'chunks', 'dig', 'edit', 'use', 'talk', 'item', 'atk', 'fire', 'op', 'respawn', 'chat', 'cmd', 'ping', 'rtt', 'bye', 'step', 'pause', 'save'];
+  const types = ['hello', 'ready', 'chunks', 'dig', 'edit', 'use', 'talk', 'item', 'atk', 'fire', 'op', 'respawn', 'chat', 'cmd', 'ping', 'rtt', 'bye', 'step', 'pause', 'save',
+    'walk', 'sit', 'mark', 'unmark', 'travel'];
   assert.deepEqual([...new Set(SAMPLES.map((s) => s.m.t))].sort(), [...types].sort());
-  const ops = ['sel', 'click', 'place', 'gather', 'quick', 'out', 'lay', 'book', 'hotkey', 'dropSlot', 'dropCur', 'dropHeld', 'sort', 'takeAll', 'stash', 'buy', 'buyBack', 'spend', 'pick', 'tidy', 'close'];
+  const ops = ['sel', 'click', 'place', 'gather', 'quick', 'out', 'lay', 'book', 'hotkey', 'dropSlot', 'dropCur', 'dropHeld', 'sort', 'takeAll', 'stash', 'buy', 'buyBack', 'spend', 'pick', 'tidy', 'learn', 'letgo', 'keep', 'work', 'give', 'close'];
   assert.deepEqual(SAMPLES.filter((s) => s.m.t === 'op').map((s) => s.m.o).sort(), [...ops].sort());
   for (const s of SAMPLES) {
     assert.deepEqual(Object.keys(s.m).filter((k) => k !== 't').sort(), Object.keys(s.f).sort(), `the field list of ${s.m.t} ${s.m.o ?? ''}`);
@@ -129,6 +141,16 @@ test('the edges of the ranges', () => {
   const base = (t: string): Rec => ({ ...SAMPLES.find((s) => s.m.t === t)!.m });
   const op = (o: string): Rec => ({ ...SAMPLES.find((s) => s.m.o === o)!.m });
 
+  // step 5 (docs/rpg/DESIGN.md 5.5, 10.5, 11.5, 1.5)
+  for (const a of [0, 7, 8, 9]) pass({ ...op('give'), a });
+  fail({ ...op('give'), a: 10 }); fail({ ...op('give'), a: -1 });
+  pass({ ...op('learn'), n: 0 }); fail({ ...op('learn'), n: 40 }); fail({ ...op('letgo'), n: -1 });
+  pass({ ...base('unmark'), id: 1 }); fail({ ...base('unmark'), id: 33 }); fail({ ...base('unmark'), id: 0 });
+  for (const n of [1, 2, 3, 5, 7, 8]) pass({ ...base('sit'), n });
+  for (const n of [0, 4, 6, 9]) fail({ ...base('sit'), n });
+  fail({ ...base('sit'), npc: 8 }); fail({ ...base('sit'), x: 500001 });
+  pass({ ...base('mark'), i: 0, d: 0 }); fail({ ...base('mark'), i: 8 }); fail({ ...base('mark'), d: 3 }); fail({ ...base('mark'), z: -500001 });
+  fail({ ...base('walk'), id: 0 }); fail({ ...base('travel'), x: 1 });
   pass({ ...base('hello'), view: 4 }); pass({ ...base('hello'), view: 16 }); fail({ ...base('hello'), view: 3 }); fail({ ...base('hello'), view: 17 });
   pass({ ...base('hello'), name: '', token: '', build: '' }); fail({ ...base('hello'), name: 'n'.repeat(65) }); fail({ ...base('hello'), password: 'p'.repeat(129) });
   pass({ ...base('hello'), name: 'n'.repeat(64), token: 't'.repeat(64), build: 'b'.repeat(64), password: 'p'.repeat(128) });

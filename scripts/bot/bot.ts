@@ -18,6 +18,7 @@ import { genChunk, hashBlocks } from '../../src/sim/genjob';
 import type { InvOp } from '../../src/sim/invops';
 import type { RayHit } from '../../src/sim/physics';
 import { STREAMS, type Stream, Tap, type Wire } from './tap';
+import { RpgMirror } from '../../src/client/rpg';
 
 /** Chunks kept around the bot: 5 x 5, as 10.2 has it. */
 export const RADIUS = 2;
@@ -56,6 +57,12 @@ export class Bot {
   readonly body = new PlayerBody();
   readonly vox = new ClientVoxels<VoxChunk>((cx, cz, key) => new VoxChunk(cx, cz, key));
   readonly keys = new Keys();
+  /** The step 5 mirrors as the game keeps them (docs/rpg/DESIGN.md 0.7). */
+  readonly rpg = new RpgMirror();
+  /** Floating numbers the bot was shown, oldest first: their text, colour and size (2.7). */
+  readonly floaters: { text: string; color: string; big: boolean; t: number }[] = [];
+  /** The bot's own states as the last `stats` gave them (2.7). */
+  ps: [string, number, number][] = [];
   session!: Session; transport!: WsTransport; invc!: InvClient; blocks!: BlockClient;
   /** Others as the latest snapshot has them, by slot; and the creatures. */
   players = new Map<number, SnapPlayer>(); mobs: SnapMob[] = []; snap: Snapshot | null = null;
@@ -106,6 +113,10 @@ export class Bot {
     this.blocks.attach(s);
     s.mover = () => this.moveState();
     s.on('welcome', (m) => this.onWelcome(m));
+    // the step 5 mirrors (docs/rpg/DESIGN.md 0.7), and every floater the bot is shown, for the scenarios to read
+    this.rpg.connect(s);
+    s.on('fx', (m) => { for (const ev of m.l) if (ev[0] === 'f') this.floaters.push({ text: ev[4], color: ev[5], big: ev[6], t: performance.now() }); });
+    s.on('stats', (m) => { this.ps = m.ps ?? []; });
     s.on('tp', (m) => this.onTp(m));
     s.on('rej', (m) => {
       this.counts.rej++; if (m.cells.length) this.counts.rejCells++; else this.counts.rejEmpty++;

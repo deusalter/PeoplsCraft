@@ -8965,6 +8965,16 @@
    "namer": "nobody",
    "meaning": "what is left in a great stone after a held night",
    "why": "The charge laid in a stone is spent by dawn (4.10); plain words, namer nobody."
+  },
+  {
+   "kind": "label",
+   "key": "ui:states",
+   "old": "(none; new in step 5)",
+   "name": "States",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "states of the body",
+   "why": "The pack's tab of the states of a body (docs/rpg/DESIGN.md 2.11): plain words."
   }
  ]
 }

@@ -87,7 +87,7 @@ export class Interact {
     if (h.hit && held && !consumed) {
       if (h.x !== this.tx || h.y !== this.ty || h.z !== this.tz) { this.tx = h.x; this.ty = h.y; this.tz = h.z; this.progress = 0; if (auto) dig.onDigStart(h.id); }
       else if (this.progress === 0 && auto) dig.onDigStart(h.id);   // a fresh press on the block mined last
-      const bt = dig.breakTime(h.id);
+      const bt = dig.breakTime(h.id, h.x, h.y, h.z);
       mining = this.breakCd <= 0 && bt !== Infinity;
       if (mining) {
         this.digging(dig, true, h.x, h.y, h.z);

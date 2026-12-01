@@ -6,6 +6,12 @@ import { CODEX_NAMES, SUBJECTS, type Step, cxFlag } from '../data/codex';
 import { NPCS } from '../data/npcs';
 import { QUESTS } from '../data/quests';
 import { el } from './hud';
+import type { RpgMirror } from '../client/rpg';
+import type { Inventory } from '../sim/inventory';
+import { type AskedRow, asksModel } from './models/asks';
+import { stonesTonight } from './models/stones';
+/** The journal's second list (names.json `ui:asked`). */
+const ASKED = 'Asked';
 
 // ---- Known ----
 export interface StepView { step: Step; head: string; text: string | null }
@@ -54,10 +60,11 @@ export function drawCodex(root: HTMLElement, m: CodexModel, sel: string | null, 
 // ---- the Guide ----
 export interface TaskView { key: string; title: string; how: string; said: string | null; state: 'done' | 'cur' | 'todo' }
 export interface ChapterView { title: string; tasks: TaskView[] }
-export interface JournalModel { title: string; chapters: ChapterView[]; saidHead: string; asked: TaskView[] }
+/** `asked`: what householders ask (docs/rpg/DESIGN.md 5.9, part 6); `tonight`: the stones held tonight, drawn above it (11.9, part 10). */
+export interface JournalModel { title: string; chapters: ChapterView[]; saidHead: string; asked: AskedRow[]; tonight: { stone: string; sitter: string }[] }
 
 /** The tasks by chapter, each with its three lines (E.1): the telling only while a householder is housed. */
-export function journalModel(index: number, flags: ReadonlySet<string>): JournalModel {
+export function journalModel(index: number, flags: ReadonlySet<string>, rpg: RpgMirror | null = null, inv: Inventory | null = null): JournalModel {
   const told = NPCS.some((n) => n.key !== 'deserter' && flags.has('npc:' + n.key)), chapters: ChapterView[] = [];
   QUESTS.forEach((q, i) => {
     let c = chapters[chapters.length - 1];
@@ -66,12 +73,17 @@ export function journalModel(index: number, flags: ReadonlySet<string>): Journal
     c.tasks.push({ key: q.key, title: q.title, how: q.hint, said: told && hasText(said) ? tx(said) : null, state: i < index ? 'done' : i === index ? 'cur' : 'todo' });
   });
   // the tasks householders ask of a crew come with standing (step 5): the list is there and empty
-  return { title: tx('win:guide'), chapters, saidHead: tx('win:journal.said'), asked: [] };
+  return { title: tx('win:guide'), chapters, saidHead: tx('win:journal.said'), asked: rpg && inv ? asksModel(rpg, inv) : [], tonight: rpg ? stonesTonight(rpg) : [] };
 }
 /** Draw the journal into `root`. The chosen task (the current one at first) shows its three lines; a task not reached
  *  shows its title alone. */
 export function drawJournal(root: HTMLElement, m: JournalModel, sel: string | null, choose: (key: string) => void): void {
   const sc = el('div', 'scroll jr', root);
+  for (const t of m.tonight.slice(0, 2)) el('div', 'jrch', sc, `${t.stone}, ${t.sitter}`);
+  if (m.asked.length) {
+    el('div', 'jrch', sc, ASKED);
+    for (const a of m.asked) { const r = el('div', 'qrow ' + (a.state === 'open' ? 'cur' : 'done'), sc, a.title); el('small', '', r, a.said); el('small', 'jrsaid', r, a.pay); }
+  }
   const cur = sel ?? m.chapters.flatMap((c) => c.tasks).find((t) => t.state === 'cur')?.key ?? null;
   for (const c of m.chapters) {
     el('div', 'jrch', sc, c.title);

@@ -4,7 +4,7 @@ Every display name in the game, with its meaning, its roots, who named the thing
 
 ## A one-page guide
 
-**Plain English.** All game text is English, and an ordinary thing has its ordinary name: turf, rubble, oak, torch, pick. A thing has a name in a tongue only where some people on the ground had a reason to name it and no plain word is true of it. 486 of the names shown in play are plain English.
+**Plain English.** All game text is English, and an ordinary thing has its ordinary name: turf, rubble, oak, torch, pick. A thing has a name in a tongue only where some people on the ground had a reason to name it and no plain word is true of it. 487 of the names shown in play are plain English.
 
 **The householders' tongue.** The speech of the born who hold hearths: what the old trade speech became in their mouths over many generations. It names the countries, the kinds of feeder and the eight great ones, the trades of the townsfolk, and the metals found only on this ground. It is heard in doubled consonants, an h between vowels and clipped ends, and 175 names shown in play are in it or begin with a word of it.
 
@@ -153,6 +153,7 @@ The title, the attributes, the four ways of fighting, the chapters of the Guide,
 | Gate | `mark:gate` | (none; new in step 5) | gate | A kind of mark a crew sets on the map (10.2): plain words. |
 | Ore | `mark:ore` | (none; new in step 5) | ore | A kind of mark a crew sets on the map (10.2): plain words. |
 | Way | `mark:path` | (none; new in step 5) | way | A kind of mark a crew sets on the map (10.2): plain words. |
+| States | `ui:states` | (none; new in step 5) | states of the body | The pack's tab of the states of a body (docs/rpg/DESIGN.md 2.11): plain words. |
 
 ## The three places
 

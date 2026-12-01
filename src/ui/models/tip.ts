@@ -1,0 +1,70 @@
+// The tooltip of an item as a model (docs/rpg/DESIGN.md 4.9): no DOM, read by `drawTip` (src/ui/tipView.ts). Part 1 moved
+// today's tooltip here unchanged; part 4 adds the harm line of 2.11 and the old things' notes.
+import { hasText, tx } from '../../core/text';
+import { BLOCKS } from '../../data/blocks';
+import { type Item, MOD_BY_KEY, RARITY, STYLE_INFO, type Stats, item, itemName, itemRarity, setBonus } from '../../data/items';
+import { sourceOf } from '../../data/sources';
+import type { Slot } from '../../sim/inventory';
+
+/** One line of a tooltip: its class in the window's style sheet and its text. */
+export interface TipRow { cls: string; text: string; style?: string }
+export interface TipModel {
+  name: string; color: string; grade: string; kind: string;
+  /** Lines made from numbers, the lines of what it does, and an old thing's note (null for any other item). */
+  numbers: string[]; does: string[]; note: string[] | null;
+  /** Every line under the heading, in the order drawn. */
+  rows: TipRow[];
+  /** Drawn after the rows, as the window gives them: the comparison with what is worn or held, the price and the hint. */
+  compare: string; after: string;
+}
+/** The name of each bonus, and whether its number is a fraction written as a percentage. */
+export const STAT_TEXT: Record<string, [string, boolean]> = {
+  melee: ['stat:melee', true], ranged: ['stat:ranged', true], magic: ['stat:magic', true], summon: ['stat:summon', true], dmg: ['stat:dmg', true], crit: ['stat:crit', true],
+  def: ['stat:def', false], hp: ['stat:hp', false], mana: ['stat:mana', false], manaRegen: ['stat:manaRegen', false], regen: ['stat:regen', false], speed: ['stat:speed', true],
+  jump: ['stat:jump', true], minions: ['stat:minions', false], mining: ['stat:mining', true], atkSpeed: ['stat:atkSpeed', true], knockRes: ['stat:knockRes', true], pickup: ['stat:pickup', false],
+  thorns: ['stat:thorns', true], dodge: ['stat:dodge', true], luck: ['stat:luck', true], swim: ['stat:swim', true], reach: ['stat:reach', false],
+};
+export function statRows(s: Stats | undefined, cls = 'gd'): TipRow[] {
+  const out: TipRow[] = [];
+  if (!s) return out;
+  for (const k in s) {
+    const v = (s as Record<string, number>)[k], t = STAT_TEXT[k];
+    if (!t) continue;
+    const txt = t[1] ? `${v > 0 ? '+' : ''}${Math.round(v * 100)}%` : `${v > 0 ? '+' : ''}${Math.round(v * 10) / 10}`;
+    out.push({ cls: v < 0 ? 'bd' : cls, text: `${txt} ${tx(t[0])}` });
+  }
+  return out;
+}
+export interface TipInput { armor: readonly Slot[]; weaponNums: [dmg: number, dps: number]; compare: string; after: string }
+/** The tooltip of `s`; `ctx`: where it is shown. */
+export function tipModel(s: Item, ctx: 'slot' | 'buy' | 'recipe', o: TipInput): TipModel {
+  const d = item(s.k), r = itemRarity(s);
+  const material = !(d.weapon || d.tool || d.armor || d.acc || d.food || d.block !== undefined || d.use);
+  const kind = d.weapon && !d.tool ? tx('tip:kind.weapon', { style: STYLE_INFO[d.weapon.style].label }) : d.tool ? tx('tip:kind.tool') : d.armor ? tx('tip:kind.armour') : d.acc ? tx('tip:kind.trinket') : d.food ? tx('tip:kind.food') : d.block !== undefined ? tx('tip:kind.block') : d.use ? tx('tip:kind.usable') : tx('tip:kind.material');
+  const rows: TipRow[] = [], numbers: string[] = [], does: string[] = [];
+  const ln = (text: string): void => { rows.push({ cls: 'ln', text }); numbers.push(text); };
+  if (d.weapon) {
+    const wpn = d.weapon, [dmg, dps] = o.weaponNums;
+    ln(tx('tip:damage', { n: dmg, style: STYLE_INFO[wpn.style].label.toLowerCase() }));
+    if (!wpn.minion) ln(tx('tip:rate', { rate: wpn.rate.toFixed(1), dps }));
+    if (wpn.mana) ln(tx('tip:uses_arm', { n: wpn.mana }));
+    if (wpn.ammo) ln(tx('tip:uses_arrows'));
+  }
+  if (d.tool) ln(tx('tip:mining', { power: d.tool.power, speed: d.tool.speed }));
+  if (d.ammoDmg) ln(tx('tip:arrow_damage', { n: d.ammoDmg }));
+  rows.push(...statRows(d.stats));
+  if (s.m) rows.push(...statRows(MOD_BY_KEY.get(s.m)!.stats));
+  if (d.armor) {
+    const b = setBonus(d.armor.set), n = o.armor.filter((a) => a && item(a.k).armor?.set === d.armor!.set).length;
+    if (b) rows.push({ cls: n >= 3 ? 'st' : 'st off', text: tx('tip:set', { n, bonus: b.text }) });
+  }
+  if (d.food) ln(tx('tip:food', { n: d.food }));
+  if (d.heal) ln(tx('tip:heal', { n: d.heal }));
+  if (d.restoreMana) ln(tx('tip:arm', { n: d.restoreMana }));
+  if (d.fuel) ln(tx('tip:fuel', { n: d.fuel }));
+  if (d.block !== undefined && BLOCKS[d.block].light) ln(tx('tip:light'));
+  if (d.desc) { rows.push({ cls: 'ds', text: d.desc }); does.push(d.desc); }
+  if (s.m && hasText('mod.desc:' + s.m)) rows.push({ cls: 'ds', text: tx('mod.desc:' + s.m) });
+  else if (material && ctx !== 'recipe') { const src = sourceOf(s.k); if (src) rows.push({ cls: 'src', text: src, style: 'margin:4px 0 0' }); }
+  return { name: itemName(s), color: RARITY[r].color, grade: RARITY[r].name, kind, numbers, does, note: null, rows, compare: o.compare, after: o.after };
+}

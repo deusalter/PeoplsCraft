@@ -157,7 +157,12 @@ export class EntityStore implements Bodies, Ghosts {
   mob(id: number): MobView | null { const tr = this.net?.mobs.get(id); return tr ? tr.v : null; }
 
   /** The first boss in view, for the boss bar and the music. */
-  boss(): MobView | null { for (const m of this.mobs) if (m.active && m.boss) return m; return null; }
+  /** One of the eight in view: a creature with the boss extension whose def is one of them (docs/rpg/DESIGN.md 8.2). */
+  boss(): MobView | null { for (const m of this.mobs) if (m.active && m.boss && m.def.boss) return m; return null; }
+  /** Older animals in view (8.2, Its bar). */
+  elder(): MobView[] { const l: MobView[] = []; for (const m of this.mobs) if (m.active && m.def.elder) l.push(m); return l; }
+  /** A creature left view (the step 5 mirrors forget its states). */
+  onGone: ((id: number) => void) | null = null;
   get mobCount(): number { let n = 0; for (const m of this.mobs) if (m.active) n++; return n; }
   get projCount(): number { let n = 0; for (const p of this.projs) if (p.active) n++; return n; }
   get dropCount(): number { let n = 0; for (const d of this.drops) if (d.active) n++; return n; }
@@ -265,13 +270,13 @@ export class EntityStore implements Bodies, Ghosts {
       if (!def) continue;
       let tr = net.mobs.get(q.id);
       // an id can come back as something else once its creature is gone
-      if (tr && tr.v.def !== def) { tr.v.active = false; net.mobs.delete(q.id); tr = undefined; }
+      if (tr && tr.v.def !== def) { tr.v.active = false; net.mobs.delete(q.id); this.onGone?.(q.id); tr = undefined; }
       if (!tr) { tr = new MobTrack(this.freeMob()); this.initMob(tr.v, q.id, def, q.flags, q.boss); net.mobs.set(q.id, tr); }
       tr.push(s.tick, q.x, q.y, q.z, q.yaw, 0, q.flags, q.boss ? q.boss.hp : 0, 0, q.boss);
     }
     // gone from two snapshots in a row: out of view, with no corpse (a death comes as `md`)
     for (const [slot, tr] of net.players) if (tr.seen !== s.tick && ++tr.miss >= 2) { tr.v.active = false; net.players.delete(slot); }
-    for (const [id, tr] of net.mobs) if (tr.seen !== s.tick && !tr.dying && ++tr.miss >= 2) { tr.v.active = false; net.mobs.delete(id); }
+    for (const [id, tr] of net.mobs) if (tr.seen !== s.tick && !tr.dying && ++tr.miss >= 2) { tr.v.active = false; net.mobs.delete(id); this.onGone?.(id); }
   }
 
   private freeMob(): MobView { for (const v of this.mobs) if (!v.active) return v; const v = new MobView(); this.mobs.push(v); return v; }

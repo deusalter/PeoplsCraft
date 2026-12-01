@@ -957,11 +957,11 @@ L('tip', 'src.any_in', SRC, "'any '", { now: 'any {tag}', limit: 30, note: 'a ki
   }
 }
 {
-  // the names of bonuses: STAT_TEXT in the inventory window
-  const t = src(WIN), a = /const STAT_TEXT[^{]*\{([\s\S]*?)\n\};/.exec(t);
-  if (!a) fail(`${WIN}: STAT_TEXT was not found`);
-  else for (const m of a[1].matchAll(/(\w+): \['([^']+)', (?:true|false)\]/g)) add('stat', m[1], { file: WIN, line: lineAt(t, a.index + a[0].indexOf(a[1]) + m.index), now: shown(m[2]) });
-  if (![...entries.keys()].some((k) => k.startsWith('stat:'))) fail(`${WIN}: no bonus names were read from STAT_TEXT`);
+  // the names of bonuses: STAT_TEXT of the tooltip's model
+  const TIPM = 'src/ui/models/tip.ts', t = src(TIPM), a = /const STAT_TEXT[^{]*\{([\s\S]*?)\n\};/.exec(t);
+  if (!a) fail(`${TIPM}: STAT_TEXT was not found`);
+  else for (const m of a[1].matchAll(/(\w+): \['([^']+)', (?:true|false)\]/g)) add('stat', m[1], { file: TIPM, line: lineAt(t, a.index + a[0].indexOf(a[1]) + m.index), now: shown(m[2]) });
+  if (![...entries.keys()].some((k) => k.startsWith('stat:'))) fail(`${TIPM}: no bonus names were read from STAT_TEXT`);
 }
 // ---- menus ----
 L('menu', 'game_name', G, '<h1>PEOPLS CRAFT</h1>', { now: 'PEOPLS CRAFT', voice: 'label', limit: 24, alsoIn: [MAIN], slots: ['{title}'],
@@ -1056,6 +1056,8 @@ L('cmd', 'off', SIM, 'Commands are off on this server.', { note: 'the answer to 
 // ---- literals that are never shown to a player in play ----
 // Each stays in the source and is checked to be there, so the list follows the source. None is a surface: the loader leaves them as they are.
 const NEVER_SHOWN_TEXT = [
+  ['src/ui/hud.ts', "k.kind === 'nest'", 'a kind of Listen at the rock\'s edge marks compared as a key (docs/rpg/DESIGN.md 1.6 k3a); the mark drawn is a sign, not a word'],
+  ['src/ui/tipView.ts', ' style="${r.style}"', 'markup of the tooltip: an attribute of a line, never a word shown'],
   ['src/game.ts', 'chunks  ${c.meshed} meshed', 'the F3 overlay (game.ts debugLines: chunks, draw, cpu, pos, world, ents, view, with facing words such as "north (-z)"): a developer readout of counts, timings and positions, not game text'],
   ['src/game.ts', "'north (-z)', 'west (-x)', 'south (+z)', 'east (+x)'", 'the facing words of the F3 overlay\'s pos line: part of the same developer readout'],
   ['src/ui/debug.ts', '${this.fps.toFixed(0)} fps', 'the frame-time line at the head of the F3 overlay: a developer readout'],

@@ -37,6 +37,9 @@ import * as rules from './sim/rules';
 import { SHOT } from './sim/rules';
 import type { PlayerStats } from './sim/stats';
 import { oldGait, oldPlanted } from './sim/old';
+import { RpgMirror } from './client/rpg';
+import { openMap } from './ui/mapView';
+import { type MapModel, mapModel } from './ui/models/map';
 import { DebugOverlay } from './ui/debug';
 import { Hud, el } from './ui/hud';
 import { GameMenu, Settings, noSaveText } from './ui/menus';
@@ -84,6 +87,8 @@ export class Game {
   readonly session: Session; readonly invc: InvClient; readonly blocks: BlockClient; readonly combat: Combat; readonly fx: FxPlay;
   readonly particles = new Particles(); readonly boxes = new BoxBatch(); readonly audio = new GameAudio();
   readonly ents: EntityStore;
+  /** The mirrors of step 5 state (docs/rpg/DESIGN.md 0.7). */
+  readonly rpg = new RpgMirror();
   readonly icons: Icons; readonly models: ItemModels; readonly hud: Hud; readonly win: Windows; readonly menu: GameMenu;
   readonly quests: QuestView;
   time = 0; ready = false; paused = false;
@@ -164,13 +169,14 @@ export class Game {
     this.input = new Input(canvas);
     this.interact = new Interact(this.gfx.scene, this.world, this.player);
     this.ents = new EntityStore(this, this.models); this.ents.connect(s);
+    this.rpg.connect(s); this.ents.onGone = (id) => this.rpg.forget(id);
     this.gfx.scene.add(this.ents.mobRender.shadows.mesh, this.ents.dropRender.group, this.ents.playerRender.group);
     this.hud = new Hud(ui, this); this.win = new Windows(ui, this); this.win.channel = this.invc; this.menu = new GameMenu(ui, this);
     this.debug = new DebugOverlay(ui);
     this.quests = new QuestView(this);
     this.fx = new FxPlay(this); this.fx.connect(s);
     this.blocks = new BlockClient({
-      vox: this.world.vox, session: s, inv: this.invc, bodies: this.ents, me: this.invc, body: this.player, autoTool: () => cfg.settings.autoTool,
+      vox: this.world.vox, session: s, inv: this.invc, bodies: this.ents, me: this.invc, body: this.player, autoTool: () => cfg.settings.autoTool, loose: (x, y, z) => this.rpg.isLoose(x, y, z),
       view: { burst: (x, y, z, id) => this.fx.burst(BURST.block, x, y, z, id, 0), play: (n, v, r) => this.audio.play(n, v, r), digTick: (x, y, z, id, nx, ny, nz) => this.digTick(x, y, z, id, nx, ny, nz) },
     });
     this.blocks.attach(s);
@@ -237,6 +243,7 @@ export class Game {
       const n = m.mode === 'shop' ? NPCS.find((q) => q.key === m.npc) : undefined;
       if (m.mode === 'forge' && box?.kind === 'forge') { this.audio.play('click'); this.win.show('forge', { forge: box }); }
       else if (m.mode === 'chest' && box?.kind === 'chest') { this.audio.play('chest'); this.win.show('chest', { chest: box.s }); }
+      else if (m.mode === 'bench' && box?.kind === 'bench') { this.audio.play('click'); this.win.show('bench', { bench: box }); }
       else if (n) { this.audio.play('click'); this.win.show('shop', { shop: n }); }
       // nothing to show for it: the host must not go on holding a window this client never opened
       else this.invc.send({ o: 'close' });
@@ -285,6 +292,12 @@ export class Game {
     if (cfg.canSave === false && !this.noSaveWarned) { this.noSaveWarned = true; this.hud.showBanner(tx('error:no_save'), noSaveText(cfg.noSave).banner, '#ff9a8a'); }
     const l = this.loading; this.loading = null;
     if (l) { const rm = (): void => l.remove(); l.classList.add('out'); l.addEventListener('transitionend', rm, { once: true }); setTimeout(rm, 700); }
+  }
+  /** What the map is drawn from (docs/rpg/DESIGN.md 10.9). */
+  mapInput(tab: 0 | 1 | 2 | string = this.dim as 0 | 1 | 2, scale: 8 | 4 | 2 = 4): MapModel {
+    const p = this.player, so = this.hud.social;
+    return mapModel({ seed: this.seed, gen: this.gen, climate: this.climate, rpg: this.rpg, members: so.list(), pings: so.pings, me: { dim: this.dim, x: p.x, z: p.z, yaw: p.yaw },
+      bed: this.spawn, fall: this.deathAt, flags: this.flags, tab, scale });
   }
   private onHurt(m: S2COf<'hurt'>): void {
     const p = this.player, st = this.stats;
@@ -410,6 +423,8 @@ export class Game {
     if (this.menu.open) return false;
     if (this.win.open && this.win.key(code, e)) return true;
     if (code === 'KeyE') { if (this.win.open) this.win.close(); else this.win.show('inv'); return true; }
+    // docs/rpg/DESIGN.md 10.1: M opens the map
+    if (code === 'KeyM' && !this.win.open) return openMap(this.ui, () => this.mapInput());
     if (code === 'KeyG') { this.win.toggleGuide(); return true; }
     if (code === 'KeyK') { this.win.toggleCodex(); return true; }
     if (code === 'F3') { this.debug.toggle(); return true; }

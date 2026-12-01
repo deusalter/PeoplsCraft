@@ -7,7 +7,7 @@ import type { RayHit } from '../sim/physics';
 export interface DigHost {
   reach(): number;
   /** Seconds to break the block with the held item; Infinity if it cannot be broken. */
-  breakTime(id: number): number;
+  breakTime(id: number, x?: number, y?: number, z?: number): number;
   onBroken(x: number, y: number, z: number, id: number): void;
   /** Called once when mining turns to a new block, before its break time is read.
    *  Not called while the press began as an attack, or within a second of the last attack. */

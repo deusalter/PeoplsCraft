@@ -451,3 +451,44 @@ test('diffLegacyChunk: a generator container the player removed stays removed; o
   assert.equal(kept.cells.has(i), false);
   assert.deepEqual(kept.ent?.data, { loot: 'ruin', s: null });
 });
+
+// ---- step 5 (docs/rpg/DESIGN.md 0.5): every new field is optional, absent in an older save, and read with its default ----
+
+const V2 = resolve('scripts/fixtures/server-v2');
+const quietSink: Sink = { emit() {}, send() {}, broadcast() {} };
+const noChunks: ChunkSource = { request() {}, cancel() {}, poll: () => [], pending: 0, dispose() {} };
+function simOf(world: WorldRecord): Sim {
+  return new Sim(world, { cheats: false, maxPlayers: 8, solo: false, manual: true }, { sink: quietSink, chunks: noChunks, edits: new EditMaps(new MemStore(), []), log() {}, requestSave() {} });
+}
+class MemStore { async loadChunk(): Promise<null> { return null; } }
+
+test('step 5: a world and players of the step 4 build load with no step 5 field, and are written back with none they did not have', () => {
+  const world = JSON.parse(readFileSync(resolve(V2, 'world.json'), 'utf8')) as WorldRecord;
+  for (const k of ['standing', 'asks', 'askN', 'night', 'spent', 'stones', 'elders', 'stores', 'known', 'marks', 'fireFuel', 'fireStruck', 'fireWalk', 'altar2At']) assert.equal(k in world.state, false, `${k} absent in the fixture`);
+  const sim = simOf(world), out = sim.exportShared();
+  for (const k of ['standing', 'asks', 'stones', 'known', 'marks']) assert.equal(k in out, false, `${k} not written for a world that never had it`);
+  const id = '2bfe3627a8cc12814fd1c060', rec = JSON.parse(readFileSync(resolve(V2, 'players', id + '.json'), 'utf8')) as PlayerRecord;
+  const p = sim.join(id, rec.name, rec, false);
+  assert.equal(p.stats.sk, '0'.repeat(40)); assert.equal(p.stats.sl, '0'.repeat(40)); assert.equal(p.stats.sb, 0);
+  assert.equal(p.stats.spore, 0); assert.equal(p.stats.od, 0); assert.equal(p.stats.burnT, 0);
+  assert.deepEqual(p.inv.slots.filter(Boolean).map((it) => [it!.k, it!.n]), [['dirt', 1]], 'the pack as saved');
+  const back = p.stats.serialize() as Record<string, unknown>;
+  for (const k of ['sk', 'sl', 'sb', 'ps']) assert.equal(k in back, false, `${k} not written while it holds nothing`);
+});
+
+test('step 5: the new fields of a player and of the world round trip through a save', () => {
+  const world = JSON.parse(readFileSync(resolve(V2, 'world.json'), 'utf8')) as WorldRecord;
+  const sim = simOf(world), id = 'fe5d17a6ed79ee13a4532ff2', rec = JSON.parse(readFileSync(resolve(V2, 'players', id + '.json'), 'utf8')) as PlayerRecord;
+  const p = sim.join(id, rec.name, rec, false), st = p.stats;
+  st.sk = '3'.repeat(4) + '0'.repeat(36); st.sl = '1' + '0'.repeat(39); st.sb = 5; st.spore = 2; st.sporeT = 3.5; st.od = 1; st.burnT = 2;
+  const again = simOf(JSON.parse(JSON.stringify(world))).join(id, rec.name, JSON.parse(JSON.stringify({ ...rec, stats: st.serialize() })), false).stats;
+  assert.equal(again.sk, st.sk); assert.equal(again.sl, st.sl); assert.equal(again.sb, 5);
+  assert.equal(again.spore, 2); assert.equal(again.sporeT, 3.5); assert.equal(again.od, 1);
+  assert.equal(again.burnT, 0, 'burning is not saved (2.6)');
+  sim.shared.standing = { h: 120, s: -20, hc: 7 }; sim.shared.marks = [{ id: 1, by: id, d: 0, x: 4, z: 5, i: 2 }]; sim.shared.stones = { 1: { g: 0, held: 0, killed: 3 } };
+  const out = JSON.parse(JSON.stringify(sim.exportShared()));
+  assert.deepEqual(out.standing, { h: 120, s: -20, hc: 7 }); assert.deepEqual(out.marks, sim.shared.marks); assert.deepEqual(out.stones, sim.shared.stones);
+  assert.notEqual(sim.exportShared().standing, sim.shared.standing, 'the save holds a copy');
+  const bad = simOf(JSON.parse(JSON.stringify(world))).join(id, rec.name, { ...rec, stats: { ...(rec.stats as object), sk: 'xx', sb: 'q' } } as PlayerRecord, false).stats;
+  assert.equal(bad.sk, '0'.repeat(40), 'a malformed sk reads as none'); assert.equal(bad.sb, 0);
+});
