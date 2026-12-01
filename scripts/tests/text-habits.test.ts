@@ -568,3 +568,26 @@ test('no line of Kāru ties the Long Glove to the smith', () => {
   assert.ok(said.length > 20);
   for (const l of said) assert.doesNotMatch(l, /Kammār|smith/, l);
 });
+
+// Lines a reader found built for effect (plan H: no saying, no set-up knocked down, no closer that states a moral, no
+// ending on an image), and lines that gave a power or a habit play does not show: Kāru reads no store off a piece, and
+// a feeder goes into water after a player like anywhere else (src/sim/mobs.ts has no rule of water for it).
+test('the lines found built for effect or for a power play does not show say plain things', () => {
+  const found: [string, RegExp][] = [
+    ['folk.leave:runescribe', /is no \w+ for|no seat/i], ['folk.night:deserter', /walls I was sent|nobody taught/i],
+    ['codex.read:people:householders', /hunting falls to us|holding to them/i],
+    ['folk.housed:tinker', /which store it came from|skill that nobody has|nobody has now/i],
+    ['beast.once:glimmerfin', /edge of the water|stopped there|round our legs/i],
+  ];
+  for (const [id, re] of found) for (const l of lines(id)) assert.doesNotMatch(l, re, `${id}: ${l}`);
+  assert.doesNotMatch(readFileSync('src/sim/mobs.ts', 'utf8'), /hostile[^\n]*T_LIQUID|T_LIQUID[^\n]*hostile/);
+  // what Kāru says a piece of his does, it does
+  const goods = new Set(NPCS.find((n) => n.key === 'tinker')!.goods.map((g) => g[0]));
+  const does: [string, string, RegExp][] = [['magnet_shell', 'pickup', /further/], ['lucky_coin', 'luck', /takes more/], ['strider_boots', 'speed', /faster/], ['spring_anklet', 'jump', /higher/]];
+  for (const l of lines('folk.housed:tinker')) for (const [k, stat, re] of does) {
+    if (!l.includes(item(k).name)) continue;
+    assert.ok(goods.has(k), `${k}: ${l}`);
+    assert.match(l, re, l);
+    assert.ok(((item(k).stats as Record<string, number>)[stat] ?? 0) > 0, `${k} has ${stat}: ${l}`);
+  }
+});

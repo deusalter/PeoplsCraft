@@ -53,9 +53,9 @@
   "The one who taught me had never joined two pieces either.",
   "A peopl can wear only one piece of each kind. A second of the same will not go on.",
   "If you get into a Sealed Store, bring out the small things as well as the bars.",
-  "Hold a piece out to me and I can tell you which store it came from.",
+  "A peopl who wears the Shell draws loose things off the ground from further away.",
   "One piece of mine has a part of Jalit in it. I keep it off the table until Maruhar is down.",
-  "The old pieces were made by hands with a skill that nobody has now, I think."
+  "A peopl who wears the Worn Coin takes more off a kill, in lees and in what drops."
  ],
  "folk.housed:runescribe": [
   "My lines are the ones that join a holder's hand to the charge.",
@@ -301,7 +301,7 @@
  ],
  "folk.night:deserter": [
   "I hold badly, peopl. My arm is shaking before the night is half gone.",
-  "Nobody taught me. I watched it done through walls I was sent to break."
+  "No one at the fires holds a pot. I have held one only since I came to this house."
  ],
 
  "folk.dark:wayfinder": [
@@ -485,7 +485,7 @@
  "folk.leave:smith": "The anvil is yours, peopl. Bring bars to my next hearth if you want them worked.",
  "folk.leave:apothecary": "My salves are packed. Holders at other hearths have arms that need seeing to.",
  "folk.leave:tinker": "Your Joining Bench is the first I have seen. Other walkers will hear of it from me.",
- "folk.leave:runescribe": "A broken bed is no seat for the night. Build the room up again and send for me.",
+ "folk.leave:runescribe": "I cannot hold here with my bed broken. Build the room up again and send for me.",
  "folk.leave:beastcaller": "Nothing holds this ground tonight. My box of raw remains would draw them.",
  "folk.leave:deserter": "No fire of ours will take me back. Tonight I hold in an empty house.",
 
