@@ -339,3 +339,25 @@ test('the read of the house ward says only that a raid comes up beside a held ro
   assert.ok(wave.some((m) => Math.hypot(m.x, m.z) < 28), 'inside the ward of two held homes');
   for (const l of lines('codex.read:ground:ward')) assert.doesNotMatch(l, /weaker|stronger|\bdraws?\b|\bled\b|\bleads?\b|two held/i, l);
 });
+
+// Glassed Stone is set only by the generator, on the pad and the masts of an arena5 (src/world/gen/structures.ts). Jīmūt's
+// lightning strikes and changes no block, so no line has its throws glass stone or the glass lie where they struck.
+test('no line has the throws of Jīmūt turn stone to glass', () => {
+  const r = crew(), top = r.store.top;
+  r.a.body.teleport(6.5, top, 0.5); r.b.body.teleport(-30.5, top, 30.5);
+  const glassed = (): number => {
+    let n = 0;
+    for (let x = -16; x <= 16; x++) for (let z = -16; z <= 16; z++) for (let y = top - 3; y <= top + 16; y++) if (r.realm.getBlock(x, y, z) === B.storm_block) n++;
+    return n;
+  };
+  const rain = bossSpec('b_regent').phases[1].attacks.find((a) => a.t === 'rain')!;
+  fight(r, 'b_regent', 0.5, 0.5, rain);
+  let shots = 0;
+  for (let i = 0; i < 240; i++) { r.realm.tick(STEP); shots = Math.max(shots, r.realm.proj.alive); }
+  assert.ok(shots > 0, 'its lightning fell');
+  assert.equal(glassed(), 0, 'no glass where it struck');
+  for (const f of ['actions', 'blocks', 'boss', 'mobs', 'projectiles', 'realm', 'sim'].map((n) => `src/sim/${n}.ts`)) assert.doesNotMatch(readFileSync(f, 'utf8'), /storm_block/, f);
+  for (const id of ['block.desc:storm_block', 'codex.read:site:arena5', 'codex.seen:site:arena5', 'site.sight:arena5', 'block.desc:altar5']) for (const l of lines(id)) {
+    assert.doesNotMatch(l, /throws?|struck|strikes|loosen|sets again/i, `${id}: ${l}`);
+  }
+});
