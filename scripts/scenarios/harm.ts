@@ -6,7 +6,8 @@ import { FLOAT_TURNED, FLOAT_YIELDS } from '../../src/data/harm';
 import { MOB_LIST } from '../../src/data/mobs';
 import { Bot } from '../bot/bot';
 import type { Ctx } from '../bot/runner';
-import { calm, fills, pad } from './site';
+import { fills } from './arena';
+import { calm, pad } from './site';
 
 const GNAWER = MOB_LIST.findIndex((m) => m.key === 'stonegnawer'), WISP = MOB_LIST.findIndex((m) => m.key === 'cinder_wisp');
 const CRIT = '#ffd34a';
@@ -27,7 +28,7 @@ export default async function harm(ctx: Ctx): Promise<void> {
   await a.cmd('freeze on');
 
   // ---- one blow each on a stonegnawer between them; a crit would hide the colour, so one is struck again ----
-  let ada: { text: string; color: string } | null = null, bea: { text: string; color: string } | null = null;
+  let ada: Bot['floaters'][number] | null = null, bea: Bot['floaters'][number] | null = null;
   for (let tryN = 0; tryN < 4 && !(ada && bea && ada.color !== CRIT && bea.color !== CRIT); tryN++) {
     await a.cmd('clearmobs');
     ctx.check((await a.cmd(`spawnat stonegnawer ${p.px + 0.5} ${feet} ${p.pz + 0.5}`)).length > 0, `a stonegnawer between them (try ${tryN + 1})`);

@@ -16,7 +16,7 @@ import { genChunk } from '../../src/sim/genjob';
 import { LEGACY_DENSE_AT, LOCAL_ID, blockKeys, diffLegacyChunk, splitLegacyWorld } from '../../src/sim/migrate';
 import { unrle } from '../../src/sim/rle';
 import { Sim } from '../../src/sim/sim';
-import { type PlayerRecord, StorageError, type WorldRecord, genOf } from '../../src/sim/storage';
+import { MemStorage, type PlayerRecord, StorageError, type WorldRecord, genOf } from '../../src/sim/storage';
 import { STRUCTS, type StructType } from '../../src/world/gen/structures';
 import { EditMaps, SimChunks } from '../../src/sim/voxels';
 import { DB_NAME, type IdbEnv, IdbStorage, deleteWorld, listWorlds, openDb, storageReady } from '../../src/storage/idb';
@@ -458,9 +458,8 @@ const V2 = resolve('scripts/fixtures/server-v2');
 const quietSink: Sink = { emit() {}, send() {}, broadcast() {} };
 const noChunks: ChunkSource = { request() {}, cancel() {}, poll: () => [], pending: 0, dispose() {} };
 function simOf(world: WorldRecord): Sim {
-  return new Sim(world, { cheats: false, maxPlayers: 8, solo: false, manual: true }, { sink: quietSink, chunks: noChunks, edits: new EditMaps(new MemStore(), []), log() {}, requestSave() {} });
+  return new Sim(world, { cheats: false, maxPlayers: 8, solo: false, manual: true }, { sink: quietSink, chunks: noChunks, edits: new EditMaps(new MemStorage(), []), log() {}, requestSave() {} });
 }
-class MemStore { async loadChunk(): Promise<null> { return null; } }
 
 test('step 5: a world and players of the step 4 build load with no step 5 field, and are written back with none they did not have', () => {
   const world = JSON.parse(readFileSync(resolve(V2, 'world.json'), 'utf8')) as WorldRecord;
