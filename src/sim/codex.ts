@@ -1,6 +1,7 @@
 // What the crew knows (plan D): the host opens each step of the bestiary and the codex once, for the whole crew, as the
 // shared flag `cx:<subject>.<step>`. Flags are saved with the world, sent in `welcome` and to everyone when added, so a
-// late joiner and a restart have every step already open. The counts of kills (`shared.kills`) are saved and never sent.
+// late joiner and a restart have every step already open. The counts of kills (`shared.kills`), and what the running moon
+// or march has shown (`shared.moonRan`, `shared.march`), are saved and never sent.
 // What a step waits on is either a flag (read once a second) or an event the rest of the sim reports here.
 import { BIOMES } from '../data/biomes';
 import { B, BLOCKS, T_LIQUID } from '../data/blocks';
@@ -70,10 +71,8 @@ export class CodexSim {
   private met = new Set<string>();
   /** Per player: the country stood in and for how long. */
   private stand = new WeakMap<SimPlayer, { b: number; dim: number; t: number }>();
-  /** The kinds of sand-country fighter seen on the march now running. */
-  private marchSeen = new Set<string>();
-  /** A moon ran since the last dawn; the day of the clock at the last tick. */
-  private moonRan = false; private day: number;
+  /** The day of the clock at the last tick. */
+  private day: number;
   /** The block light at the feet of each gloomshade at the last step. */
   private lit = new WeakMap<Mob, number>();
   /** A second player has come into the world since the last tick. */
@@ -82,6 +81,11 @@ export class CodexSim {
   constructor(private sim: Sim) { this.day = Math.floor(sim.shared.clock); }
 
   private get kills(): Record<string, number> { return (this.sim.shared.kills ??= {}); }
+  /** A moon ran since the last dawn (`shared.moonRan`, saved and never sent, absent when false). */
+  private get moonRan(): boolean { return !!this.sim.shared.moonRan; }
+  private set moonRan(on: boolean) { if (on) this.sim.shared.moonRan = true; else delete this.sim.shared.moonRan; }
+  /** The kinds of sand-country fighter seen on the march now running (`shared.march`, saved and never sent). */
+  private marchSeen(k: string): boolean { return !!this.sim.shared.march?.includes(k); }
   has(subject: string, step: Step): boolean { return this.sim.flags.has(cxFlag(subject, step)); }
   /** Open a step for the crew, once. Everyone online is told the subject's name. */
   open(subject: string, step: Step): boolean {
@@ -200,14 +204,14 @@ export class CodexSim {
       const march = this.marchUnseen(m);
       if (!march && this.has(m.def.key, 'sight')) continue;
       const cy = m.y + m.h * 0.5;
-      if (Math.hypot(m.x - b.x, cy - b.y - b.eye, m.z - b.z) <= SIGHT_R && inSight(realm, p, m.x, cy, m.z)) { this.open(m.def.key, 'sight'); if (march) this.marchSeen.add(m.def.key); }
+      if (Math.hypot(m.x - b.x, cy - b.y - b.eye, m.z - b.z) <= SIGHT_R && inSight(realm, p, m.x, cy, m.z)) { this.open(m.def.key, 'sight'); if (march) (this.sim.shared.march ??= []).push(m.def.key); }
     }
   }
   /** A fighter of the running march whose kind nobody has seen on it yet. */
-  private marchUnseen(m: Mob): boolean { return this.sim.shared.events.a === 'ashen' && m.event && PEOPLE.has(m.def.key) && !this.marchSeen.has(m.def.key); }
+  private marchUnseen(m: Mob): boolean { return this.sim.shared.events.a === 'ashen' && m.event && PEOPLE.has(m.def.key) && !this.marchSeen(m.def.key); }
   /** The creatures in a player's sight: within 16 strides of the eye and no opaque block between. */
   private look(p: SimPlayer, realm: Realm): void {
-    const mobs = realm.mobs, b = p.body, sim = this.sim, night = sim.isNight(), ev = sim.shared.events;
+    const mobs = realm.mobs, b = p.body, sim = this.sim, night = sim.isNight();
     for (let i = 0; i < mobs.hi; i++) {
       const m = mobs.list[i];
       if (!m.active || m.def.ai === 'npc' || m.def.ai === 'boss' || m.def.ai === 'minion') continue;
@@ -216,7 +220,7 @@ export class CodexSim {
       const march = this.marchUnseen(m);
       const want = !this.has(k, 'sight') || march || (!this.has(k, 'once') && (k === 'woolback' || k === 'burrowhog' || k === 'dune_skipper' || k === 'frost_stalker' || k === 'rift_ray'));
       if (!want || !inSight(realm, p, m.x, cy, m.z)) continue;
-      if (d <= SIGHT_R) { this.open(k, 'sight'); if (march) this.marchSeen.add(k); }
+      if (d <= SIGHT_R) { this.open(k, 'sight'); if (march) (sim.shared.march ??= []).push(k); }
       const fx = Math.floor(m.x), fy = Math.floor(m.y), fz = Math.floor(m.z), bio = BIOMES[realm.biomeAt(fx, fz)]?.key;
       if (k === 'frost_stalker' && !night) this.open(k, 'once');
       if (d > SIGHT_R || realm.dim !== 0 && k !== 'rift_ray') continue;
@@ -419,13 +423,14 @@ export class CodexSim {
   started(kind: 'raid' | 'moon' | 'ashen'): void {
     const f = this.sim.flags;
     if (kind === 'raid') { if (f.has('boss:1')) this.open('b_colossus', 'loss'); if (NPCS.some((n) => f.has('npc:' + n.key))) this.evidence('ground:ward'); }
-    if (kind === 'ashen') { this.open('people:sand', 'seen'); if (f.has('boss:2')) this.open('b_maw', 'loss'); this.marchSeen.clear(); }
+    if (kind === 'ashen') { this.open('people:sand', 'seen'); if (f.has('boss:2')) this.open('b_maw', 'loss'); delete this.sim.shared.march; }
     if (kind === 'moon') this.moonRan = true;
   }
   /** An attack ended, beaten off or not. */
   ended(kind: 'raid' | 'moon' | 'ashen'): void {
-    if (kind === 'moon') this.evidence('ground:moon');
-    if (kind === 'ashen') { for (const k of this.marchSeen) this.open(k, 'habit'); this.marchSeen.clear(); }
+    // a moon that ends ran since the last dawn, though it ended at the first step after a restart, before any tick saw it
+    if (kind === 'moon') { this.evidence('ground:moon'); this.moonRan = true; }
+    if (kind === 'ashen') { for (const k of this.sim.shared.march ?? []) this.open(k, 'habit'); delete this.sim.shared.march; }
   }
   /** A fighter of a march came up, after `k` of the march's `g` had. */
   marchUp(key: string, k: number, g: number): void { if (key === 'siege_brute' && k > g * 0.5) this.open('siege_brute', 'once'); }

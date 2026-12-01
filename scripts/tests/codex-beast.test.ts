@@ -294,6 +294,42 @@ test('the eight: the loss of boss:3 opens at the dawn that ends the first moon',
   assert.ok(open(r, 'ground:moon', 'read') || !open(r, 'ground:moon', 'seen'));
 });
 
+/** The same world started again from its save, with nobody online: its first step ends a running attack. */
+function restarted(r: ReturnType<typeof crew>): ReturnType<typeof rig> {
+  const st = r.sim.exportShared(), q = rig({ flags: st.flags, clock: st.clock });
+  Object.assign(q.sim.shared, structuredClone(st));
+  q.sim.step();
+  return q;
+}
+
+test('a restart while the moon runs, or after it ended and before dawn, keeps the loss of boss:3 for that dawn', () => {
+  for (const endedFirst of [false, true]) {
+    const r = crew({ flags: ['boss:3'], clock: 7.6 });
+    r.realm.mobs.hostileCap = 0;
+    r.sim.events.start('moon');
+    if (endedFirst) r.sim.events.end(false);
+    const q = restarted(r);
+    assert.equal(q.sim.shared.events.a, null, 'nobody online: the first step ends the moon');
+    tick(q);
+    assert.ok(!open(q, 'b_warden', 'loss'), 'not before dawn');
+    q.sim.shared.clock = 8.01; tick(q);
+    assert.ok(open(q, 'b_warden', 'loss'), endedFirst ? 'the moon ended before the restart' : 'the restart ended the moon');
+  }
+});
+
+test('a restart during a march ends it with the kinds seen on it', () => {
+  const r = crew({ flags: ['boss:2'] });
+  r.realm.mobs.hostileCap = 0;
+  r.sim.events.start('ashen');
+  const m = put(r, 'ashen_raider', 0.5, TOP, 8.5); m.event = true;
+  tick(r);
+  assert.ok(open(r, 'ashen_raider', 'sight'));
+  const q = restarted(r);
+  assert.equal(q.sim.shared.events.a, null, 'nobody online: the first step ends the march');
+  assert.ok(open(q, 'ashen_raider', 'habit'), 'turned for home');
+  assert.ok(!open(q, 'ashen_hexer', 'habit'));
+});
+
 test('the eight: the loss of boss:4 to boss:8 at the first step the clock reaches the day of the kill plus 8, read from its flag', () => {
   const r = crew({ clock: 3.7 });
   const m = put(r, 'b_sporemother', 0.5, TOP, 20.5);
