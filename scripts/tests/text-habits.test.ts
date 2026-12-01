@@ -387,3 +387,16 @@ test('the lines on thorn have it cut only from the guard that answers a blow', (
   assert.ok(struck('briar_bracer') > 0, 'a Thorned Guard cuts');
   for (const id of ['item.desc:thorn', 'item.desc:warriors_band']) for (const l of lines(id)) assert.doesNotMatch(l, /\bband\b.*\bcuts?\b|\bcuts?\b.*\bband\b/i, `${id}: ${l}`);
 });
+
+// A blow takes max(1, raw - def/2) from any creature (hurt in src/sim/mobs.ts); no weapon is barred from a great feeder.
+test('a wooden sword kills a great feeder, and no line says it cannot', () => {
+  const r = crew(), top = r.store.top;
+  r.b.body.teleport(-30.5, top, 30.5);
+  const m = fight(r, 'b_colossus', 0.5, 0.5, bossSpec('b_colossus').phases[0].attacks[0]);
+  r.a.body.teleport(2.5, top, 0.5);
+  r.a.inv.slots[r.a.inv.sel] = { k: 'wood_sword', n: 1 }; r.a.stats.recompute(r.a.inv);
+  let blows = 0;
+  while (m.active && blows < 2000) { attack(r.sim, r.a, m.id, -1, 0); blows++; }
+  assert.equal(m.active, false, `Vanahar fell to wood after ${blows} blows`);
+  for (const l of lines('gear.desc:wood_sword')) assert.doesNotMatch(l, /cannot be killed|wood cannot|no great feeder/i, l);
+});
