@@ -77,3 +77,17 @@ test('none comes where a townsperson of the crew is housed within 64 strides, an
   assert.ok(said.some((s) => txLines('walker.say:dusk').includes(s as string)), 'a dusk line');
   assert.ok(tx('prompt:talk', { name: m.def.name }).includes('Householder'));
 });
+
+// walker.say:dusk is said whenever no event runs: at dusk at the well, at night at the hearthstone, and at night at the
+// well where no house passes. Each line has to be true in all three.
+test('the lines it says when no event runs are true at the well and at the hearthstone, with a house or without', () => {
+  const { r, v } = village();
+  r.sim.shared.clock = Math.floor(r.sim.shared.clock) + 0.6;
+  r.sim.walkers.tick();
+  const m = walker(r)!;
+  assert.ok(v.houses.some((h) => Math.floor(m.x) === h.hearth[0] && Math.floor(m.z) === h.hearth[2]), 'at night at a hearthstone');
+  for (const l of txLines('walker.say:dusk')) {
+    assert.doesNotMatch(l, /until dark|by day|reach by dusk/i, l);
+    if (/\b(house|stone)\b/.test(l) && !/\b(roof|crate)\b/.test(l)) assert.match(l, /\bif\b|house I hold/, `a house only where one passes: ${l}`);
+  }
+});

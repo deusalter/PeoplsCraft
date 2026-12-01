@@ -496,12 +496,12 @@
  "folk.extra:wayfinder.next": "{said}",
 
  "walker.say:dusk": [
-  "I sit at this well until dark, peopl. Then I take my pot into the nearest house and hold it.",
+  "When dark comes I take my pot into the nearest house with a sound room, if one is free, and hold it.",
   "The crate in the end house has food in it. Fill it again when you pass.",
-  "I walk by day and sit down in whatever old house I reach by dusk.",
+  "At dusk I sit down by the well, and by first light I am gone from this village.",
   "Two pots this close would bring a pack, so I am the only one here.",
   "Holders on this road would sit down under your roof, peopl, if it had a bed, a door and a light.",
-  "At dark my hand goes on the stone, and it stays there until first light."
+  "In a house I hold, my hand stays on the stone from dark until first light."
  ],
  "walker.say:dark": [
   "It is Amāvassa, peopl. I am inside with the door shut.",
