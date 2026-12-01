@@ -509,10 +509,11 @@ function place(t: StructType, rx: number, rz: number, seed: number, cl: Climate 
 }
 
 /** Where the first `arena1` of a world stands, from the spawn: a hashed 120 to 260 strides off, south-east (between +x
- *  and +z) for three seeds in four and in a hashed direction for the fourth. */
+ *  and +z) for three seeds in four and in a hashed direction for the fourth. Each draw is the chance draw of an `arena1`
+ *  region, which its chance of 1 never reads, so none moves another origin. */
 export function firstStone(cl: Climate, seed: number): [number, number] {
   const sp = cl.spawn, d = 120 + Math.floor(hash01(7, 101, 5, seed) * 141);
-  const a = hash01(5, 101, 9, seed) < 0.75 ? hash01(9, 101, 5, seed) * Math.PI / 2 : hash01(9, 102, 5, seed) * Math.PI * 2;
+  const a = hash01(5, 101, 9, seed) < 0.75 ? hash01(9, 101, 5, seed) * Math.PI / 2 : hash01(5, 101, 7, seed) * Math.PI * 2;
   return [Math.round(sp[0] + Math.cos(a) * d), Math.round(sp[1] + Math.sin(a) * d)];
 }
 
