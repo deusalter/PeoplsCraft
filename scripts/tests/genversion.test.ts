@@ -88,3 +88,30 @@ test('a world made now is of the newest version, and keeps it', async () => {
     await host.stop();
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
+
+const FIX2 = resolve('scripts/fixtures/server-v2');
+const expect2 = JSON.parse(readFileSync(join(FIX2, 'expect.json'), 'utf8')) as { seed: number; gen: number; chunks: Record<string, number> };
+
+test('a server folder of the step 4 build is a world of version 2, rebuilt as that build rebuilt it, and GEN is still 2', async () => {
+  assert.equal(GEN, 2, 'no world is stamped version 3 before its ground exists (design 0.5)');
+  const dir = await mkdtemp(join(tmpdir(), 'genv2-'));
+  await cp(FIX2, dir, { recursive: true });
+  try {
+    const st = new DiskStorage(dir, quiet), world = (await st.open())!;
+    assert.equal(world.seed, expect2.seed);
+    assert.equal(genOf(world), 2);
+    for (const [k, h] of Object.entries(expect2.chunks)) {
+      const [d, cx, cz] = k.split(',').map(Number), rec = (await st.loadChunk(d, cx, cz))!;
+      assert.ok(rec, `chunk ${k} has edits`);
+      assert.equal(rebuild(world, rec, genOf(world)), h, `chunk ${k} as the step 4 build had it`);
+    }
+    await st.close();
+    const host = new SimHost(env, new DiskStorage(dir, quiet), noSource, opts(1));
+    await host.start();
+    assert.equal(host.sim.gen, 2, 'the host runs it at version 2');
+    await host.stepManual(3);
+    await host.stop();
+    const back = JSON.parse(await readFile(join(dir, 'world.json'), 'utf8')) as WorldRecord;
+    assert.equal(back.gen, 2, 'the record written back keeps its version');
+  } finally { await rm(dir, { recursive: true, force: true }); }
+});
