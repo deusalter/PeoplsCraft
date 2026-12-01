@@ -8,7 +8,7 @@ import { tx } from '../core/text';
 import { carryNear, carryReach } from './skills';
 import { item } from '../data/items';
 import type { Drop } from '../data/blocks';
-import { MS_BURN, MS_DOWN, MS_GRIP, MS_LOOSE, MS_PIN, MS_TURNED, msIndex } from '../data/states';
+import { MS_BURN, MS_DOWN, MS_GRIP, MS_LOOSE, MS_PIN, MS_TURNED, msIndex, odMul } from '../data/states';
 import { STEP, dayAmount } from './clock';
 import type { Mob } from './mobs';
 import { laterCmd } from './later';
@@ -185,8 +185,8 @@ export function tickPlayerStates(sim: Sim, p: SimPlayer, dt: number): void {
 }
 /** Spore (2.3): most stacks, seconds between its bites, between a growth in darkness and a loss in daylight. */
 export const SPORE_MAX = 5, SPORE_BITE = 5, SPORE_GROW = 90, SPORE_LOSE = 6;
-/** Overdrive's most steps, and the arm a working costs more for each. */
-export const OD_MAX = 3, OD_STEP = 0.2;
+/** Overdrive's most steps. */
+export const OD_MAX = 3;
 /** What the torch held to a wound costs in life (2.3). */
 export const TORCH_COST = 6;
 /** The spore chance the cheat `harmtest spore <chance>` sets for every carrier, for the scenario `harm` and tests; -1 is none. */
@@ -242,7 +242,7 @@ export function torchWound(sim: Sim, p: SimPlayer, slot: number): boolean {
   return true;
 }
 /** The multiplier of the arm a working costs (2.3: 20% more for each step of overdrive). */
-export function armMul(p: SimPlayer): number { return 1 + OD_STEP * p.stats.od; }
+export function armMul(p: SimPlayer): number { return odMul(p.stats.od); }
 /** Player `p` slept the night through (the clock passed first light while they slept, or the night was jumped with them
  *  asleep): overdrive ends. Called beside `dawnPoints` (`src/sim/skills.ts`). */
 export function sleptStates(sim: Sim, p: SimPlayer): void {

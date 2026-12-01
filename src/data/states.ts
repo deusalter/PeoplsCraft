@@ -16,3 +16,7 @@ export interface MState { bit: number; key: 'loose' | 'burn' | 'down' | 'pin' | 
 /** The six bits of `Mob.st`; the index of a row is its slot in `Mob.stT`. */
 export const MSTATES: readonly MState[] = (['loose', 'burn', 'down', 'pin', 'grip', 'turned'] as const).map((key, i) => ({ bit: 1 << i, key, name: `state.name:m_${key}` }));
 export const msIndex = (bit: number): number => 31 - Math.clz32(bit);
+
+/** The arm a working costs for `steps` of overdrive (2.3: a fifth more for each), on the host and in the client's guess. */
+export const OD_STEP = 0.2;
+export const odMul = (steps: number): number => 1 + OD_STEP * steps;

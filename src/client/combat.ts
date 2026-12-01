@@ -6,6 +6,7 @@ import { tx } from '../core/text';
 import * as THREE from 'three';
 import { BLOCKS } from '../data/blocks';
 import { GREAT_REMAINS } from '../data/harm';
+import { odMul } from '../data/states';
 import { item } from '../data/items';
 import { STATIONS, USE_COST, placeSound } from '../sim/actions';
 import { type RayMob, rayHitMobs } from '../sim/mobhit';
@@ -74,11 +75,12 @@ export class Combat implements ActHost {
       this.atkCd = 1 / rate;
       const arrow = style === 'ranged' ? inv.findTagged('arrow') : -1;
       if (style === 'ranged' && arrow < 0) { this.warn(tx('toast:no_arrows'), '#ff9a8a', 1.5, true); return true; }
-      if (style !== 'ranged' && st.mana < (wpn.mana ?? 0)) { this.warn(tx('toast:no_arm'), '#9ad0ff', 1.5, true); return true; }
+      const od = this.v.states().find((e) => e[0] === 'overdrive'), cost = (wpn.mana ?? 0) * odMul(od ? od[1] : 0);
+      if (style !== 'ranged' && st.mana < cost) { this.warn(tx('toast:no_arm'), '#9ad0ff', 1.5, true); return true; }
       const seq = c.nextSeq();
       if (arrow >= 0) c.internal(seq, { o: '_slot', i: arrow, n: 1 });
       // shown at once; the snapshot header says what the host made of it
-      st.mana -= wpn.mana ?? 0;
+      st.mana -= cost;
       // the stand-in leaves where the host's shot will: the same offsets as actions.fire
       if (style === 'ranged') this.ghosts.ghost(seq, 'arrow', ex + dir.x * 0.4, ey - 0.12 + dir.y * 0.4, ez + dir.z * 0.4, dir.x, dir.y + 0.02, dir.z, wpn.projSpeed);
       else if (style === 'magic' && wpn.proj) this.ghosts.ghost(seq, wpn.proj, ex + dir.x * 0.5, ey - 0.15 + dir.y * 0.5, ez + dir.z * 0.5, dir.x, dir.y, dir.z, wpn.projSpeed);
