@@ -34,6 +34,12 @@ export const NPCS: NpcDef[] = [
     goods: [['shadow_cloak', 30, 'ash_token'], ['duelists_sigil', 45, 'ash_token'], ['greater_salve', 3, 'ash_token'], ['ember_arrow', 1, 'ash_token'], ['heart_locket', 12, 'ash_token'], ['gale_emblem', 50, 'ash_token']] },
 ];
 
+/** The line a townsperson says at the counter: `folk.buy` when the peopl has bought from them, `folk.sell` when the peopl
+ *  has sold to them, `folk.short` when the peopl could not pay (text/README.md). */
+export function folkTradeLine(who: string, trade: 'bought' | 'sold' | 'short'): string {
+  return (trade === 'bought' ? 'folk.buy:' : trade === 'sold' ? 'folk.sell:' : 'folk.short:') + who;
+}
+
 /** What a townsperson says when trade opens (text/README.md, the `folk` surfaces): the first trade of the crew with them
  *  (`folk.meet`), then once each the first trade after the first kill of each of the eight that has a line
  *  (`folk.stage:<who>.<n>`), and the Deserter's line on the burrower once `boss:2` is set; otherwise what the hour

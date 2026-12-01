@@ -3,7 +3,7 @@ import { hasText, joined, tx, txLines } from '../core/text';
 import { BLOCKS } from '../data/blocks';
 import { Item, MOD_BY_KEY, RARITY, STYLE_INFO, Stats, item, itemName, itemRarity, matches, setBonus } from '../data/items';
 import { RECIPES, Recipe, SMELTS, STATION_NAMES } from '../data/recipes';
-import { type NpcDef, folkOccasion } from '../data/npcs';
+import { type NpcDef, folkOccasion, folkTradeLine } from '../data/npcs';
 import { isNight } from '../sim/clock';
 import { sourceOf, tagName } from '../data/sources';
 import type { Game } from '../game';
@@ -482,9 +482,8 @@ export class Windows {
     const g = this.g, r = this.op(op);
     if (r.msg) g.toast(r.msg, REFUSED);
     if (r.ok) g.audio.play('coin'); else if (r.snd) g.audio.play('error', 0.5);
-    // on a purchase the townsperson says a line of selling, and one of the short purse where the price could not be met
     const short = r.msg === tx('toast:not_enough_coins') || r.msg === tx('toast:not_enough', { thing: item('ash_token').name });
-    if (this.shop && op.o === 'buy' && (r.ok || short)) this.sayOne((r.ok ? 'folk.sell:' : 'folk.short:') + this.shop.key);
+    if (this.shop && op.o === 'buy' && (r.ok || short)) this.sayOne(folkTradeLine(this.shop.key, r.ok ? 'bought' : 'short'));
   }
   private say(line: string): void { if (this.sayEl) this.sayEl.textContent = '"' + line + '"'; }
   private sayOne(id: string): void { if (hasText(id)) { const l = txLines(id); this.say(l[(Math.random() * l.length) | 0]); } }
@@ -558,8 +557,7 @@ export class Windows {
     if (r.snd === 'coin') g.audio.play('coin'); else if (r.snd) g.audio.play(r.snd, 0.6);
     if (r.msg) g.toast(r.msg, '#f2c14e');
     g.audio.play('click', 0.5);
-    // a sale to the townsperson: a line of buying
-    if (this.shop && v.kind === 'inv') this.sayOne('folk.buy:' + this.shop.key);
+    if (this.shop && v.kind === 'inv') this.sayOne(folkTradeLine(this.shop.key, 'sold'));
   }
 
   // ---- tooltips ----
