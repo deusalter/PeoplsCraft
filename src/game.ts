@@ -43,7 +43,7 @@ import { QuestView } from './ui/questView';
 import { Windows } from './ui/windows';
 import { Climate } from './world/gen/climate';
 import type { WorkerPool } from './world/pool';
-import { dungeonRoomAt, houseAt, sightNear, structRow } from './world/gen/structures';
+import { standsAt } from './world/gen/structures';
 import { World } from './world/world';
 
 export interface GameConfig {
@@ -339,13 +339,8 @@ export class Game {
   /** The crew has come on a site of `key`: its line goes under the compass for a player who stands at one. The host's
    *  test is run again here, with room for the steps between its check and this message. */
   private cameOn(key: string): void {
-    const p = this.player, cl = this.dim === 0 ? this.climate : null, line = siteSight(key);
-    if (!line) return;
-    const t = structRow(key);
-    const here = t?.sight ? !!sightNear(t, p.x, p.y, p.z, this.seed, cl, this.gen, 8)
-      : key === 'dungeon' ? this.dim === 0 && !!dungeonRoomAt(p.x, p.y, p.z, this.seed, this.climate, this.gen)
-        : (key === 'hearth' || key === 'burned_hearths') && this.dim === 0 && !!houseAt(p.x, p.y, p.z, this.seed, this.climate, this.gen);
-    if (here) this.hud.sight(line);
+    const p = this.player, line = siteSight(key);
+    if (line && standsAt(key, this.dim, p.x, p.y, p.z, this.seed, this.climate, this.gen, 8)) this.hud.sight(line);
   }
   respawn(): void { this.session.send({ t: 'respawn' }); }
   /** A solo host on its own clock stands still while the game is paused or the tab is hidden, as a world stepped by this

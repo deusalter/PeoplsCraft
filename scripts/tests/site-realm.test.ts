@@ -12,7 +12,7 @@ import { Sim } from '../../src/sim/sim';
 import { MemStorage, type WorldRecord } from '../../src/sim/storage';
 import { type BlockEnt, EditMaps } from '../../src/sim/voxels';
 import { tx } from '../../src/core/text';
-import { locate } from '../../src/world/gen/structures';
+import { locate, standsAt, structAt, structRow } from '../../src/world/gen/structures';
 
 const NO_SOURCE: ChunkSource = { request() {}, cancel() {}, poll: () => [], pending: 0, dispose() {} };
 class Empty implements RealmStore {
@@ -49,5 +49,29 @@ test('locate draws a row with the climate of the row\'s realm, from any realm', 
       const want = o ? tx('cmd:located', { key, x: o[0], y: o[1], z: o[2] }) : tx('cmd:none_found');
       for (const dim of [0, 1, 2] as const) { p.dim = dim; assert.equal(cheat(s, p, 'locate ' + key), want, `seed ${seed}, ${key} asked from realm ${dim}`); }
     }
+  }
+});
+
+// the client's test of whether its player stands at a site the crew has just come on (Game.cameOn), run on the client
+// of a player in another realm at the same x and z, and on one in the site's own realm
+test('a site is stood at only in its own realm', () => {
+  const seed = 12345, cl = sim(seed).climate;
+  for (const [key, dim] of [['ruin', 0], ['village', 0], ['cache1', 1], ['arena4', 1]] as const) {
+    const t = structRow(key)!;
+    let n = 0;
+    for (let rz = -4; rz <= 4; rz++) for (let rx = -4; rx <= 4; rx++) {
+      const o = structAt(t, rx, rz, seed, dim === 0 ? cl : null, GEN);
+      if (!o) continue;
+      const pt = t.sight!.point ? t.sight!.point(o, dim === 0 ? cl : null, seed, GEN) : o;
+      if (!pt) continue;
+      n++;
+      assert.ok(standsAt(key, dim, pt[0] + 0.5, pt[1], pt[2] + 0.5, seed, cl, GEN, 8), `${key} ${rx},${rz} stood at in its realm`);
+      for (const other of [0, 1, 2]) {
+        if (other === dim) continue;
+        // the same column in the other realm, at the site's height and at the height the climate-free draw gives
+        for (const y of [pt[1], 100, o[1]]) assert.ok(!standsAt(key, other, pt[0] + 0.5, y, pt[2] + 0.5, seed, cl, GEN, 8), `${key} ${rx},${rz} not stood at from realm ${other}`);
+      }
+    }
+    assert.ok(n > 5, `${key}: ${n} origins`);
   }
 });
