@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { txLines } from '../../src/core/text';
+import { item } from '../../src/data/items';
+import { RECIPES } from '../../src/data/recipes';
 import { accepts } from '../../src/sim/rules';
 import { crew } from './codexlib';
 
@@ -62,5 +64,27 @@ test('the tinker does not say a peopl is sold one of a kind, or that a second do
   for (const l of lines('folk.housed:tinker')) {
     assert.doesNotMatch(l, /sell one piece/, l);
     assert.doesNotMatch(l, /nothing when worn/, l);
+  }
+});
+
+// The pale stuff under the islands is the block `cloud`. A description is true of a made piece and of a found one (plan
+// G), so a line gives a piece that is made the stuff only where it is made from cloud, at some depth of its recipes. The
+// pieces of Jimut are its body, not made, and are left out.
+test('no line puts the pale stuff in a made piece that is not made from cloud', () => {
+  const madeOf = (k: string, seen = new Set<string>()): Set<string> => {
+    for (const r of RECIPES) {
+      if (r.out !== k) continue;
+      const ins = r.in ? r.in.map(([w]) => w) : Object.values(r.key ?? {});
+      for (const w of ins) if (!seen.has(w)) { seen.add(w); madeOf(w, seen); }
+    }
+    return seen;
+  };
+  const made = [...new Set(RECIPES.map((r) => r.out))].filter((k) => !madeOf(k).has('cloud'));
+  for (const id of Object.keys(ENTRIES)) for (const l of lines(id)) {
+    if (!/pale stuff/i.test(l)) continue;
+    for (const k of made) {
+      assert.notEqual(id, 'item.desc:' + k, `${id}: ${l}`);
+      assert.ok(!l.includes(item(k).name), `${id}: ${l}`);
+    }
   }
 });
