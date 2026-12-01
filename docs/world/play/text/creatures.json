@@ -1,6 +1,6 @@
 {
  "beast.sight:woolback": "We live on the wild sheep. They are horned, in heavy coats, and come out on the grass and the open wood two to four at a time, only by day. One out at dusk stays out all night.",
- "beast.kill:woolback": "Meat, fat and a hide. Nothing in it boils down to lees, because it is an ordinary animal of this ground and no feeder.",
+ "beast.kill:woolback": "Meat, and most often a hide. Nothing in it boils down to lees, because it is an ordinary animal of this ground and no feeder.",
  "beast.habit:woolback": "Two to four come out at a time onto open grass, and only by day. A struck one runs. One that is out at dusk stays out on the grass through the night.",
  "beast.once:woolback": "One was grazing between the doors of an empty village, beside the well. The flocks walk right up to the old houses.",
 
@@ -20,7 +20,7 @@
  "beast.once:dune_skipper": "Hares were the only thing on the sand of Marudesha by day while Maruhar still lived. Nothing hostile shared it with them.",
 
  "beast.sight:glimmerfin": "In the sea and the channels these fish swim by night and by day, and their scales shine. Nothing comes up in water, so no feeder swims with them.",
- "beast.kill:glimmerfin": "Raw flesh and fine bones, and it pays nothing. No feeder takes a body in water, so whatever swims is an ordinary animal.",
+ "beast.kill:glimmerfin": "Raw flesh, and it pays nothing. No feeder takes a body in water, so whatever swims is an ordinary animal.",
  "beast.habit:glimmerfin": "Shoals of two to five keep together in any open water and turn as one.",
  "beast.once:glimmerfin": "A feeder that was after one of us came to the edge of the water and stopped there. The fish went on swimming round our legs.",
 
@@ -40,7 +40,7 @@
  "beast.once:gelcap": "Our first Vanahar Likeness took two lumps of its jelly. Laid on the stone, the likeness brings Vanahar up for what is in it.",
 
  "beast.sight:bog_lurker": "Out in the mud of Panka they lie sunk to the head, by day as by night. Come close and one stands up, chest-high, reed and peat with roots trailing.",
- "beast.kill:bog_lurker": "Reed fibre and peat, and the bones of whatever had died in the mud where it lay.",
+ "beast.kill:bog_lurker": "Reed fibre, and at times the bones of whatever had died in the mud where it lay.",
  "beast.habit:bog_lurker": "Kaddam lie sunk in the mud with only the head showing until something comes near. They come up in mud and never in open water.",
  "beast.once:bog_lurker": "One dropped a Lees Lump in Panka. It had come up out of the mud with the lump inside it.",
 
@@ -258,7 +258,7 @@
  "eight.phase:b_hart.2": "Between charges it is in one place and then another.",
 
  "eight.sight:b_sovereign": "Standing stones rode on top of a stack of dressed stone that rose out of the base into the air. Bright stones broke from its sides and flew at us.",
- "eight.kill:b_sovereign": "Nihān held what it had eaten of the housing: dressed stone, gems, lamps and Gahan. Arms lay in it, better than any store holds. Nihān Remains are the strongest raw remains anyone carries.",
+ "eight.kill:b_sovereign": "Nihān held what it had eaten of the housing: a gem and Gahan. There may be arms in it too, better than any store holds. Nihān Remains are the strongest raw remains anyone carries.",
  "eight.loss:b_sovereign": "Silahādak were on the surface after dark and came in with the dusk packs. The base under every Cairn we passed stood broken.",
  "eight.habit:b_sovereign": "When it drops onto the paving, the ground round it jumps. Its beam comes only after the stack has parted. Late in a fight after dark Chandasāvak fall in behind it, with nothing else to follow. By day none came.",
  "eight.once:b_sovereign": "After the kill we stood on the base and found it hollow under the paving. Clean gaps ran through it where the animal had eaten its way in.",

@@ -277,3 +277,20 @@ test('the kill line on the Dāhaga names only what a fallen one can carry', () =
   assert.doesNotMatch(l, /\b(He|They) carried\b/, l);
   if (/long iron/.test(l)) assert.match(l, /\b(no|not|none)\b[^.]*long iron|long iron[^.]*\b(not|never)\b/i, l);
 });
+
+// A kill line names what came off the body (plan D), so it names nothing the drop table lacks (src/data/mobs.ts).
+test('the kill lines on the sheep, the fish, the Kaddam and Nihān name no find their drops lack', () => {
+  const drops = (k: string): string[] => (MOBS.get(k) ?? BOSSES.find((b) => b.key === k)!).drops.map(([d]) => d);
+  const lack: [string, string, RegExp][] = [
+    ['woolback', 'beast.kill:woolback', /\bfat\b/i],
+    ['glimmerfin', 'beast.kill:glimmerfin', /\bbones?\b/i],
+    ['bog_lurker', 'beast.kill:bog_lurker', /\bpeat\b/i],
+    ['b_sovereign', 'eight.kill:b_sovereign', /dressed stone|\blamps?\b|lantern/i],
+  ];
+  assert.ok(!drops('glimmerfin').includes('bone'));
+  for (const k of ['stone_bricks', 'lantern']) assert.ok(!drops('b_sovereign').includes(k), k);
+  for (const [k, id, re] of lack) for (const l of lines(id)) assert.doesNotMatch(l, re, `${k}: ${l}`);
+  const sov = BOSSES.find((b) => b.key === 'b_sovereign')!.drops.filter(([d]) => d.startsWith('cairn_') && d !== 'cairn_heart');
+  assert.ok(sov.every(([, p]) => p < 1), 'no Cairn arm comes every time');
+  assert.doesNotMatch(lines('eight.kill:b_sovereign')[0], /\bArms lay\b/);
+});
