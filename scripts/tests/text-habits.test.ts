@@ -11,7 +11,8 @@ import { folkOccasion } from '../../src/data/npcs';
 import { RECIPES } from '../../src/data/recipes';
 import { bossTick } from '../../src/sim/boss';
 import type { Mob } from '../../src/sim/mobs';
-import { accepts } from '../../src/sim/rules';
+import { accepts, rollLoot } from '../../src/sim/rules';
+import { mulberry32 } from '../../src/core/noise';
 import { hurtPlayer, onDeath } from '../../src/sim/player';
 import { attack } from '../../src/sim/actions';
 import { B } from '../../src/data/blocks';
@@ -429,4 +430,15 @@ test('a stack of shards carried does nothing, and no line says it cuts what hold
   assert.equal(r.a.stats.hp, r.b.stats.hp, 'the bearer is as whole as one without');
   for (const f of ['actions', 'player', 'stats', 'inventory', 'realm', 'sim'].map((n) => `src/sim/${n}.ts`)) assert.doesNotMatch(readFileSync(f, 'utf8'), /'shard'/, f);
   for (const l of lines('item.desc:shard')) assert.doesNotMatch(l, /\bcuts?\b|loosens?/i, l);
+});
+
+// Every crate the generator sets is rolled from its table when it is opened (breakBlock in src/sim/actions.ts), and every
+// table has at least one roll, so none is ever found empty. Nothing in the sim puts a stack into a crate or takes one out.
+test('every crate opens stocked, and no line has householders stocking or emptying one', () => {
+  for (const table of ['village', 'crate']) for (let s = 1; s <= 300; s++) assert.ok(rollLoot(table, mulberry32(s)).items.length > 0, `${table} ${s}`);
+  for (const f of ['npcs', 'walker'].map((n) => `src/sim/${n}.ts`)) assert.doesNotMatch(readFileSync(f, 'utf8'), /crate/, f);
+  for (const id of ['folk.housed:wayfinder', 'block.desc:crate']) for (const l of lines(id)) {
+    assert.doesNotMatch(l, /crates?\b.*\bempty|empty\b.*\bcrates?/i, `${id}: ${l}`);
+    assert.doesNotMatch(l, /\b(stock|fill|put (food|it|them))\b.*\bcrates?|\bcrates?\b.*\b(stock|fill)\b|householders?\b.*\bstock/i, `${id}: ${l}`);
+  }
 });
