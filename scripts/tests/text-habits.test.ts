@@ -197,3 +197,12 @@ test('the reads of the Vault, the island store and the Sealed Store name only wh
   assert.doesNotMatch(l, /\b(gear|lees)\b/, l);
   if (/recall stone/i.test(l)) assert.match(l, /\bbait\b.*\bor\b.*recall stone|recall stone.*\bor\b.*\bbait\b/i, l);
 });
+
+// The `read` of a village opens when a player walks into a house with a bed in it or breaks that bed, the read of a
+// tree floor when its lamp or its bed is broken, and of a column when its bed is broken (evidence() calls in
+// src/sim/codex.ts). None of these is a rest on the bed: only `old:old_bed`'s read opens on that.
+test('the reads of the village, the tree floor and the column do not say the bed there works for us', () => {
+  for (const site of ['village', 'tree_floor', 'column']) for (const l of lines('codex.read:site:' + site)) {
+    assert.doesNotMatch(l, /\bworks?\b|\blying on\b|\brest(s|ed)?\b|\bslept on\b/i, `${site}: ${l}`);
+  }
+});
