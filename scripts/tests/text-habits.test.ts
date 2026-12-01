@@ -528,3 +528,31 @@ test('the line on the shore names every kind that comes up on it or in the water
     assert.doesNotMatch(l, /no (creature|feeder)|nothing (is|lives|comes)/i, l);
   }
 });
+
+// What forms on a totem differs only in its look, its speed and the blow of its totem head: the rest is the one 'minion'
+// case of src/sim/mobs.ts for all nine (no harm taken, through rock, back to the bearer past 40, a touch every 0.55 s,
+// a feeder within 18 and let go past 24, a ring over the head) and the one count of the hand in attack().
+const SHARED: [string, RegExp][] = [
+  ['no harm', /\bhurt\b|pass through|blows from feeders/i], ['back at once', /beside (its|the) bearer again|strides? behind/i],
+  ['through rock', /\brock\b|\bwalls?\b/i], ['touch', /\bthrow\b|touch/i], ['hunt', /eighteen|within .* strides/i], ['let go', /twenty-four|lets it go/i],
+  ['ring', /circles|above the bearer/i], ['hand', /at a time|one hand/i],
+];
+const ALL = /every kind that forms on a totem|all the kinds that form on a totem|as they all do|whatever its kind|any other kind that forms on a totem|one of the kinds that form on a totem/i;
+test('no habit of a kind that forms on a totem gives it as its own what all nine do, and its speed is told true', () => {
+  const src = readFileSync('src/sim/mobs.ts', 'utf8');
+  assert.match(src, /if \(!m\.active \|\| m\.def\.ai === 'minion'\) return;/);
+  assert.match(src, /m\.noclip = d\.ai === 'minion'/);
+  assert.match(src, /if \(el > 40\) \{ m\.x = p\.x;/);
+  assert.match(src, /m\.atkCd = 0\.55;/);
+  const speed = new Map(NINE.map((k) => [MOBS.get(k)!.name, MOBS.get(k)!.speed]));
+  const sp = [...speed.values()];
+  for (const k of NINE) for (const l of lines('beast.habit:' + k)) {
+    for (const [what, re] of SHARED) if (re.test(l)) assert.match(l, ALL, `${k} tells ${what} as its own: ${l}`);
+    const own = MOBS.get(k)!.speed, by = (n: string): number => { assert.ok(speed.has(n), `${k}: ${n}`); return speed.get(n)!; };
+    if (/slowest/.test(l)) assert.equal(own, Math.min(...sp), l);
+    if (/faster than any other/.test(l)) assert.equal(own, Math.max(...sp), l);
+    for (const m of l.matchAll(/(?<!as )faster than (?:an? )?(\p{Lu}[\p{L}]*)/gu)) assert.ok(own > by(m[1]), l);
+    for (const m of l.matchAll(/as fast as (?:an? )?(\p{Lu}[\p{L}]*)/gu)) assert.equal(own, by(m[1]), l);
+    for (const m of l.matchAll(/Only (\p{Lu}[\p{L}]*) is faster/gu)) assert.deepEqual(sp.filter((s) => s > own), [by(m[1])], l);
+  }
+});

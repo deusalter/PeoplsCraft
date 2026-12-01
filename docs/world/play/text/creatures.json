@@ -146,42 +146,42 @@
 
  "beast.sight:m_thornling": "When we first drove the bones of the Iron Totem, a green lump the size of a fist came off it, with one red thorn.",
  "beast.kill:m_thornling": "It struck its first feeder down as hard as iron would. Its body is the iron of the totem head.",
- "beast.habit:m_thornling": "Sūlak is the slowest of the kinds that form on a totem. With nothing to fight, it circles a little above the bearer's head.",
+ "beast.habit:m_thornling": "Sūlak is the slowest of the kinds that form on a totem. With nothing to fight it circles a little above the bearer's head, as they all do.",
  "beast.once:m_thornling": "One of us went down with it out. The totem came back with the body when it rose, food and all, and the lump was gone from the ground.",
 
  "beast.sight:m_wisp": "Hīrak gives it its colour. What forms on the Hīrak Totem is a point of that colour with no shape beyond the point, and it hangs beside the bearer.",
  "beast.kill:m_wisp": "Its blows land as hard as gem. It took its body from the Hīrak of the totem head.",
- "beast.habit:m_wisp": "Within eighteen strides of its bearer, the Kanik goes for any feeder it finds.",
+ "beast.habit:m_wisp": "Within eighteen strides of its bearer, the Kanik goes for any feeder it finds, as every kind that forms on a totem does. It flies faster than a Sūlak.",
  "beast.once:m_wisp": "One of us went down with a Kanik out. It was gone from the ground at once, and no other formed until the bones were driven again.",
 
  "beast.sight:m_brazier": "An ember hangs in the air beside the Jalit Totem. Its body is the Jalit of the totem head, and its food is the Shade Flesh bound to the bones.",
  "beast.kill:m_brazier": "Its blows came as hard as Jalit, and the feeder went down under them.",
- "beast.habit:m_brazier": "Once a feeder is twenty-four strides from the bearer, the Jālak lets it go and comes back.",
+ "beast.habit:m_brazier": "Once a feeder is twenty-four strides from the bearer, the Jālak lets it go and comes back, as all the kinds that form on a totem do. It is faster than a Kanik.",
  "beast.once:m_brazier": "A Jālak was out when its bearer fell. The ember was gone as the bearer went down.",
 
  "beast.sight:m_shade": "Round the one holding the Antar Totem flies a small dark thing with violet at the edges of its wings.",
  "beast.kill:m_shade": "It took down a feeder. Its blows land as hard as Antar, the metal of its totem head.",
- "beast.habit:m_shade": "The Jatuk has no throw. It strikes by touching the feeder, and strikes again almost at once.",
+ "beast.habit:m_shade": "Like every kind that forms on a totem, the Jatuk has no throw. It strikes by touching the feeder, and strikes again almost at once. It is faster than a Jālak.",
  "beast.once:m_shade": "Its bearer went down with a Jatuk out. The Jatuk was gone with the fall, and the totem was still in the pack when the bearer rose.",
 
  "beast.sight:m_mycelid": "Teal is the colour of Tala Ore, and the cap that formed on the Tala Totem is that teal. It is small and glows, with a dark band round it.",
  "beast.kill:m_mycelid": "The feeder it killed lay on the ground like any other kill, with its own remains in it. We boiled that kill down as usual.",
- "beast.habit:m_mycelid": "One hand carries one Chattak at a time, or two with a Whistle or a worn piece. When one more forms than the hand allows, the first is gone.",
+ "beast.habit:m_mycelid": "One hand carries one of the kinds that form on a totem at a time, more with a Whistle, a Guhamāt Cap, or mask, mantle and wraps of one make worn. Past that, a new Chattak replaces the oldest.",
  "beast.once:m_mycelid": "When its bearer fell, the little cap was gone at once.",
 
  "beast.sight:m_zephyr": "With the Ākās Totem comes a small white flier, blue at the wings, that stays over the bearer's shoulder.",
  "beast.kill:m_zephyr": "It brought a feeder down and was still beside the bearer afterwards. It is Ākās through and through.",
- "beast.habit:m_zephyr": "Blows from feeders pass through a Setasalaha. Nothing we have seen has hurt one.",
+ "beast.habit:m_zephyr": "Nothing we have seen has hurt a Setasalaha, or any other kind that forms on a totem. It flies as fast as a Sakalak.",
  "beast.once:m_zephyr": "Its bearer fell with a Setasalaha out. The flier was gone as the bearer went down.",
 
  "beast.sight:m_shardling": "It looks like a Sakal made small: a glowing splinter, pale pink. It formed on the raw remains bound to the bones of the Patik Totem.",
  "beast.kill:m_shardling": "A feeder fell to it. It hits as hard as Patik, the metal of its totem head.",
- "beast.habit:m_shardling": "However far behind it is left, the Sakalak is beside its bearer again at once, without crossing the ground between.",
+ "beast.habit:m_shardling": "Left more than forty strides behind, the Sakalak is beside its bearer again at once without crossing the ground between, as every kind that forms on a totem is. It flies as fast as a Setasalaha.",
  "beast.once:m_shardling": "Its bearer fell with a Sakalak out. The splinter was gone at once and was not with the bearer on rising.",
 
  "beast.sight:m_moon": "The Gahan Totem has a dark thing on four legs at its side, a hand high, with pale tines and a pale tail. It runs on the air.",
  "beast.kill:m_moon": "It ran a feeder down and killed it. Gahan is the hardest metal we have, and that is its body.",
- "beast.habit:m_moon": "For all its four legs, the Harinak keeps to the air like the rest. Rock and walls do not stop it on the way to a feeder.",
+ "beast.habit:m_moon": "For all its four legs, the Harinak keeps to the air. Like every kind that forms on a totem, it goes through rock and walls on the way to a feeder. Only Dīpik is faster.",
  "beast.once:m_moon": "One of us went down with a Harinak out. It was gone from that place at once.",
 
  "beast.sight:m_cairn": "A point of yellow light hangs by the lamp at the head of this totem. That lamp was taken from the housing of the Cairn. The point is larger than the one off the Hīrak Totem.",
