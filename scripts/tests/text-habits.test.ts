@@ -14,6 +14,7 @@ import type { Mob } from '../../src/sim/mobs';
 import { accepts } from '../../src/sim/rules';
 import { onDeath } from '../../src/sim/player';
 import { B } from '../../src/data/blocks';
+import { LOOT } from '../../src/data/loot';
 import { crew, kill, open, put, tick } from './codexlib';
 
 const lines = (id: string): string[] => txLines(id);
@@ -176,4 +177,23 @@ test('the sightings of the boar, the stalker, the bat and the coal name no count
     for (const b of BIOMES) assert.ok(!new RegExp(`(?<!\\p{L})${b.name}(?!\\p{L})`, 'u').test(l), `names ${b.name}: ${l}`);
   }
   assert.match(lines('beast.once:cinder_wisp')[0], /\bby day\b/);
+});
+
+// The `read` of a Vault and of an island store opens when its chest is first opened, whatever the roll gave, and the
+// Sealed Store's when a made bait or a recall stone comes out of its chest (chestOpened() and taken() in
+// src/sim/codex.ts). Of what the roll can give, only the coins come every time.
+test('the reads of the Vault, the island store and the Sealed Store name only what every chest that opens them holds', () => {
+  const r = crew();
+  for (const site of ['cache1', 'cache2', 'dungeon']) r.sim.flags.add(`cx:site:${site}.seen`);
+  r.sim.codex.chestOpened('cache1'); r.sim.codex.chestOpened('cache2');
+  r.sim.codex.taken(r.a, 'warden_bell', 'dungeon');
+  for (const site of ['cache1', 'cache2', 'dungeon']) assert.ok(open(r, 'site:' + site, 'read'), site);
+  for (const [site, table] of [['cache1', 'hollow'], ['cache2', 'rift']] as const) for (const l of lines('codex.read:site:' + site)) {
+    for (const [k] of LOOT[table].entries) assert.ok(!l.includes(item(k).name), `${site} names ${item(k).name}: ${l}`);
+    assert.doesNotMatch(l, /\bbait\b/, l);
+  }
+  const l = lines('codex.read:site:dungeon')[0];
+  for (const [k] of LOOT.dungeon.entries) if (k !== 'recall_stone') assert.ok(!l.includes(item(k).name), l);
+  assert.doesNotMatch(l, /\b(gear|lees)\b/, l);
+  if (/recall stone/i.test(l)) assert.match(l, /\bbait\b.*\bor\b.*recall stone|recall stone.*\bor\b.*\bbait\b/i, l);
 });
