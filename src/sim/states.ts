@@ -38,7 +38,8 @@ export function canTake(m: Mob, bit: number): boolean {
     case MS_DOWN: return d.ai === 'flyer' || (!!d.boss && d.key === 'b_regent') || (!!d.elder && !!d.elder.air) || d.key === 'elder_bat';
     case MS_PIN: return !great(m);
     case MS_GRIP: return !d.boss;
-    case MS_TURNED: return !great(m) && !ch.air && !m.event && d.hostile;
+    // a host rank of 0 is people (the sand-country fighters), whom no ward turns (2.4)
+    case MS_TURNED: return !great(m) && !ch.air && !m.event && d.hostile && ch.host > 0;
   }
   return false;
 }
