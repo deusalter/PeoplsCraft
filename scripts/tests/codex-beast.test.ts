@@ -88,6 +88,19 @@ test('the fighters\' habit: the first march that ends on which one of the kind w
   assert.ok(!open(r, 'ashen_raider', 'habit'), 'none of that kind was seen');
 });
 
+test('the fighters\' habit: a fighter in sight only between two once-a-second looks counts for its march', () => {
+  const r = crew({ flags: ['boss:2'] });
+  r.realm.mobs.hostileCap = 0;
+  r.sim.events.start('ashen');
+  const m = put(r, 'ashen_hexer', 0.5, TOP, 14.5); m.event = true;
+  r.sim.codex.step();
+  assert.ok(open(r, 'ashen_hexer', 'sight'), 'seen at a step');
+  r.realm.mobs.remove(m);
+  tick(r);
+  r.sim.events.end(false);
+  assert.ok(open(r, 'ashen_hexer', 'habit'), 'the march it was seen on ended');
+});
+
 test('once, by flags: the first arrow, the first bait, the kite', () => {
   const r = crew();
   for (const [f, k] of [['craft:arrow', 'gobblet'], ['had:idol', 'gelcap'], ['had:kite', 'umbral_moth']]) {

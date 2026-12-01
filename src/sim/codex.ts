@@ -196,11 +196,15 @@ export class CodexSim {
     const mobs = realm.mobs, b = p.body;
     for (let i = 0; i < mobs.hi; i++) {
       const m = mobs.list[i];
-      if (!m.active || m.def.ai === 'npc' || m.def.ai === 'boss' || m.def.ai === 'minion' || this.has(m.def.key, 'sight')) continue;
+      if (!m.active || m.def.ai === 'npc' || m.def.ai === 'boss' || m.def.ai === 'minion') continue;
+      const march = this.marchUnseen(m);
+      if (!march && this.has(m.def.key, 'sight')) continue;
       const cy = m.y + m.h * 0.5;
-      if (Math.hypot(m.x - b.x, cy - b.y - b.eye, m.z - b.z) <= SIGHT_R && inSight(realm, p, m.x, cy, m.z)) this.open(m.def.key, 'sight');
+      if (Math.hypot(m.x - b.x, cy - b.y - b.eye, m.z - b.z) <= SIGHT_R && inSight(realm, p, m.x, cy, m.z)) { this.open(m.def.key, 'sight'); if (march) this.marchSeen.add(m.def.key); }
     }
   }
+  /** A fighter of the running march whose kind nobody has seen on it yet. */
+  private marchUnseen(m: Mob): boolean { return this.sim.shared.events.a === 'ashen' && m.event && PEOPLE.has(m.def.key) && !this.marchSeen.has(m.def.key); }
   /** The creatures in a player's sight: within 16 strides of the eye and no opaque block between. */
   private look(p: SimPlayer, realm: Realm): void {
     const mobs = realm.mobs, b = p.body, sim = this.sim, night = sim.isNight(), ev = sim.shared.events;
@@ -209,7 +213,7 @@ export class CodexSim {
       if (!m.active || m.def.ai === 'npc' || m.def.ai === 'boss' || m.def.ai === 'minion') continue;
       const k = m.def.key, cy = m.y + m.h * 0.5, d = Math.hypot(m.x - b.x, cy - b.y - b.eye, m.z - b.z);
       if (d > 24) continue;
-      const march = ev.a === 'ashen' && m.event && PEOPLE.has(k) && !this.marchSeen.has(k);
+      const march = this.marchUnseen(m);
       const want = !this.has(k, 'sight') || march || (!this.has(k, 'once') && (k === 'woolback' || k === 'burrowhog' || k === 'dune_skipper' || k === 'frost_stalker' || k === 'rift_ray'));
       if (!want || !inSight(realm, p, m.x, cy, m.z)) continue;
       if (d <= SIGHT_R) { this.open(k, 'sight'); if (march) this.marchSeen.add(k); }
