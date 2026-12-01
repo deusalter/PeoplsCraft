@@ -8,8 +8,9 @@ export class ElderSim {
   constructor(readonly sim: Sim) {}
   /** Once a second (offset 20). */
   tick(): void {}
-  /** One step of an older animal's body. */
-  step(_realm: Realm, _m: Mob, _dt: number): void {}
-  /** Whom it goes for (8.2 Target). */
+  /** One step of an older animal's body, before its kind's way of moving: its attacks (`runAttack`), its hours and habit.
+   *  Where it goes this step as a direction, or null to leave the step to its kind's `ai`. */
+  step(_realm: Realm, _m: Mob, _dt: number): [number, number] | null { return null; }
+  /** Whom it goes for (8.2 Target), asked on every step of `MobSim.aim`; it keeps its own 4 s pace. */
   target(_realm: Realm, _m: Mob): SimPlayer | null { return null; }
 }

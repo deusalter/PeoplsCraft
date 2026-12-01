@@ -11,6 +11,9 @@ export function drawSources(_sim: Sim): number { return 0; }
 export function unsupplied(_sim: Sim): boolean { return false; }
 /** A march fighter with no player near: what it goes for (7.2). */
 export function marchTarget(_realm: Realm, _m: Mob): BlockHit | null { return null; }
+/** A line of the house's said when a townsperson's trade opens (7.2: `folk.unsupplied:<who>` after an unsupplied night;
+ *  `folk.draw` from the wayfinder when the draw count is 3 or more): a text id, or null. */
+export function turnLine(_sim: Sim, _npc: string): string | null { return null; }
 /** Raids fall on the dark night too (from `boss:7`, 7.2). */
 export function darkRaids(_sim: Sim): boolean { return false; }
 /** Whether a spawn rule's `event` holds now: the running event, or the dark night's moon rules during a raid (7.2). */

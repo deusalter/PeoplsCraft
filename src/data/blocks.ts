@@ -202,7 +202,7 @@ const INIT: BlockInit[] = [
   { key: 'salt_crust', name: 'Salt Crust', tex: 'salt_crust', hard: 0.3, sound: 'sand', drops: [] },
   { key: 'snow_prints', name: 'Prints', tex: ['snow_prints', 'snow', 'snow'], shape: 'box', box: [0, 0, 0, 16, 1, 16], solid: false, replaceable: true, hard: 0, sound: 'snow', drops: [] },
   rock('ash_glass', 'Ash Glass', 6, 3, { sound: 'glass', drops: [['ash_token', 1 / 6, 1, 1]] }),
-  { key: 'great_fire', name: 'Fire', tex: 'great_fire', mat: 'cutout', solid: false, opaque: false, atten: 1, light: [15, 11, 5], emissive: 255, hard: 1, sound: 'wood', damage: 2, drops: [['coal', 1, 1, 2]] },
+  { key: 'great_fire', name: 'Fire', tex: 'great_fire', mat: 'cutout', use: 'burn', solid: false, opaque: false, atten: 1, light: [15, 11, 5], emissive: 255, hard: 1, sound: 'wood', damage: 2, drops: [['coal', 1, 1, 2]] },
   wood('charred_planks', 'Charred Planks', 'charred_planks'),
   rock('rough_block', 'Half-dressed Stone', 3, 2, { tex: ['wardstone', 'stone', 'stone'] }),
   { key: 'ward_core', name: 'Ward Core', tex: 'bedrock', hard: 3, sound: 'stone' },

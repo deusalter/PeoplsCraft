@@ -3,10 +3,10 @@ import { BLOCKS, T_DAMAGE, T_LIQUID, T_SOLID } from '../data/blocks';
 import { tx } from '../core/text';
 import type { Item } from '../data/items';
 import { type HarmKind, harmIndex } from '../data/harm';
-import { BURN_S, LOOSE_S, applyPlayer, looseDef, tickPlayerStates } from './states';
+import { BURN_S, LOOSE_S, applyPlayer, healStops, looseDef, sleptStates, sporeHit, tickPlayerStates } from './states';
 import { oldPlanted } from './old';
 import { inFight } from './known';
-import { knockMul, takenMul, tickSkills } from './skills';
+import { dawnPoints, knockMul, takenMul, tickSkills } from './skills';
 import { isNight } from './clock';
 import { endDig, endWindow } from './actions';
 import { PlayerBody } from './body';
@@ -147,6 +147,7 @@ export function hurtPlayer(sim: Sim, p: SimPlayer, dmg: number, fx: number, fz: 
   if (took < 0) { sim.realms[p.dim].floater(b.x, b.y + 2, b.z, tx('hud:dodged'), '#9ad0ff', false); return 0; }
   p.hurtTick = sim.tick; wake(p);
   if (kind === 'fire') applyPlayer(sim, p, 'burn', BURN_S); else if (kind === 'loose') applyPlayer(sim, p, 'loose', LOOSE_S);
+  if (from) sporeHit(sim, p, from);
   // the knock carries the body farther than its own legs would: the movement check allows for it
   if (knock > 0) p.speedBudget += 2;
   sim.sink.send(p.slot, { t: 'hurt', dmg: took, fx, fz, knock, cause, k: harmIndex(kind) });
@@ -216,7 +217,7 @@ export function tickPlayer(sim: Sim, p: SimPlayer, dt: number): void {
   }
   tickPlayerStates(sim, p, dt);
   tickSkills(sim, p, dt);
-  st.tick(dt, inv, b.sprinting);
+  st.tick(dt, inv, b.sprinting, healStops(p));
 }
 
 /** What was held for the player (refunds, loot, drops it could not reach) goes into the pack as room allows, oldest first. */
@@ -256,6 +257,9 @@ export function useBed(sim: Sim, p: SimPlayer, x: number, y: number, z: number):
   nightCheck(sim);
 }
 
+/** A player slept the night through: the clock passed first light while they slept, or the night was jumped with them
+ *  asleep (docs/rpg/DESIGN.md 2.3 overdrive, 1.4 let-go points). Whether the bed was their own is for each to judge. */
+function slept(sim: Sim, p: SimPlayer): void { sleptStates(sim, p); dawnPoints(sim, p); }
 /** Who rests, as last told to the Overworld: a toast goes out when it changes. */
 const restTold = new WeakMap<Sim, string>();
 /** The night passes when every active, living player of the Overworld sleeps. Stalled, lingering and loading players, and
@@ -263,7 +267,7 @@ const restTold = new WeakMap<Sim, string>();
 function nightCheck(sim: Sim): void {
   const night = isNight(sim.shared.clock), all: SimPlayer[] = [], sleepers: string[] = [];
   for (const q of sim.players.values()) {
-    if (q.sleeping && (!night || q.dim !== 0 || q.stats.dead || q.parked)) wake(q);
+    if (q.sleeping && (!night || q.dim !== 0 || q.stats.dead || q.parked)) { if (!night && q.dim === 0 && !q.stats.dead && !q.parked) slept(sim, q); wake(q); }
     if (q.dim === 0 && !q.parked && active(q) && !q.stats.dead) { all.push(q); if (q.sleeping) sleepers.push(q.name); }
   }
   if (!all.length || !sleepers.length) { restTold.delete(sim); return; }
@@ -278,7 +282,7 @@ function nightCheck(sim: Sim): void {
   }
   restTold.delete(sim);
   sim.shared.clock = Math.floor(sim.shared.clock) + 1.02;
-  for (const q of all) { wake(q); q.stats.buffs.set('dawn', 180); q.stats.recompute(q.inv); }
+  for (const q of all) { slept(sim, q); wake(q); q.stats.buffs.set('dawn', 180); q.stats.recompute(q.inv); }
   sim.sink.emit({ dim: 0 }, ['n', tx('banner:morning'), tx('banner.sub:morning'), '#ffe9a8']);
 }
 

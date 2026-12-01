@@ -77,7 +77,8 @@ export class PlayerStats {
 
   dmgMult(style: Style): number { return 1 + this.d[style] + this.d.dmg; }
 
-  tick(dt: number, inv: Inventory, sprinting: boolean): void {
+  /** `noHeal`: natural healing stops (docs/rpg/DESIGN.md 2.3, spore). */
+  tick(dt: number, inv: Inventory, sprinting: boolean, noHeal = false): void {
     if (this.dead) return;
     if (this.hurtT > 0) this.hurtT -= dt;
     if (this.salveCd > 0) this.salveCd -= dt;
@@ -89,7 +90,7 @@ export class PlayerStats {
     this.exhaustion += dt * (sprinting ? 0.055 : 0.014);
     if (this.exhaustion >= 1) { this.exhaustion -= 1; this.hunger = Math.max(0, this.hunger - 1); }
     this.regenT += dt;
-    if (this.hunger >= 14 || this.d.regen > 0) {
+    if (!noHeal && (this.hunger >= 14 || this.d.regen > 0)) {
       const every = 3.2 / (1 + this.d.regen + (this.hunger >= 18 ? 0.5 : 0));
       if (this.regenT >= every && this.hunger > 0) { this.regenT = 0; if (this.hp < this.maxHp) { this.hp = Math.min(this.maxHp, this.hp + Math.max(1, this.maxHp * 0.012)); this.exhaustion += 0.12; } }
     }

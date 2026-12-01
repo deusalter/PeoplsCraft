@@ -103,7 +103,7 @@ export class Interact {
     if (!mining) this.digging(dig, false, 0, 0, 0);
 
     if (input.clicks[2] || (input.buttons[2] && this.useCd <= 0)) {
-      if (act.secondary(h.hit ? h : null, input.clicks[2])) this.useCd = 0.22;
+      if (act.secondary(h.hit ? h : null, input.clicks[2])) this.useCd = 0.22 * act.useMul();
       else if (input.clicks[2]) this.useCd = 0.22;
     }
   }

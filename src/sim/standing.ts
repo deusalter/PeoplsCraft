@@ -19,5 +19,16 @@ export function walkTick(_sim: Sim, _camp: Camp, _dt: number): void {}
 export function walkStep(_realm: Realm, _m: Mob, _dt: number): [number, number] | null { return null; }
 /** Called once by the sim: hub listeners. */
 export function initStanding(_sim: Sim): void {}
+/** A townsperson's price as the householders' notch makes it (`PRICE`, 6.3), host and client alike: `buy` for what a
+ *  player buys in `currency`, `sell` for what a player sells. */
+export function notchPrice(price: number, _currency: string, _flags: ReadonlySet<string>, _way: 'buy' | 'sell'): number { return price; }
+/** The multiplier of the dawn chance of a march (6.2: x0.4 at sand notch 1). */
+export function marchMul(_sim: Sim): number { return 1; }
+/** `use` on a `great_fire` with an empty hand (`useBlock` case `burn`, 6.6): lees burned at the fire. True when it was. */
+export function burnLees(_sim: Sim, _p: SimPlayer, _x: number, _y: number, _z: number): boolean { return false; }
+/** `talk` to one of a fire's people: true when the fire's window may open for this player (notch 2, 6.6). */
+export function fireTalk(_sim: Sim, _p: SimPlayer, _m: Mob): boolean { return false; }
+/** The player took a night inside this fire's light (`SimPlayer.fireNight`): its people do not strike them tonight. */
+export function fireGuest(_camp: Camp, _p: SimPlayer): boolean { return false; }
 /** Once a second (offset 25): send `standing` when it changed, the dusk and dawn moves. */
 export function standingTick(_sim: Sim): void {}

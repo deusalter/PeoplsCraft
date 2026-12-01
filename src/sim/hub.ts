@@ -11,16 +11,22 @@ export type HubEvent =
   | 'firstKill'
   /** A householder moved in (not the Deserter): (npc key). */
   | 'housed'
-  /** A world event ended: (kind, won). */
+  /** A world event ended (`EventSim.end`): (kind, won). */
   | 'eventEnd'
   /** A block broken by a player: (player, block id, x, y, z). */
   | 'broke'
-  /** A gate shut: (). */
+  /** A gate shut, its frame broken (`collapseGate`): (player who broke it). */
   | 'gateShut'
   /** Bait laid at an altar: (player, n). */
   | 'bait'
   /** Items dropped near a point: (player, item). */
   | 'dropped'
+  /** `use` with an empty hand on a block that takes it (an altar, a `brood_nest`): (player, use, x, y, z). */
+  | 'bareUse'
+  /** A store chest opened by anyone for the first time (docs/rpg/DESIGN.md 9.5, the asks' `stores.opened`): (player, x, y, z). */
+  | 'storeOpened'
+  /** A blow on one of a fire's people (6.3 `fireStruck`): (player, camp). */
+  | 'fireStruck'
   /** An ask met inside an op's step (docs/rpg/DESIGN.md 5.5): (player, asker index). */
   | 'askPaid'
   /** Section 11's four moves of standing: (count). */

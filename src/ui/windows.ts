@@ -14,7 +14,7 @@ import { ATTR_DESC, Attr, STAT_NAMES } from '../sim/stats';
 import type { BlockEnt } from '../sim/voxels';
 import { CODEX_NAMES } from '../data/codex';
 import { QUESTS } from '../data/quests';
-import { codexModel, drawCodex, drawJournal, journalModel } from './codexView';
+import { codexModel, drawCodex, drawJournal, drawStanding, journalModel } from './codexView';
 import { el, moonIn } from './hud';
 import { uiScale } from './menus';
 import { NPCS } from '../data/npcs';
@@ -29,6 +29,8 @@ import { drawRework } from './reworkView';
 import { shopModel } from './models/shop';
 /** The pack's two tabs of step 5, by the names names.json gives them (`ui:states`, `ui:skills`). */
 const STATES_TAB = 'States', PRACTICE_TAB = 'Practice';
+/** The journal's Standing tab (names.json `ui:standing`, docs/rpg/DESIGN.md 6.10). */
+const STANDING_TAB = 'Standing';
 
 type Kind = SlotKind;
 interface View { arr: Slot[]; i: number; kind: Kind; root: HTMLElement; ic: HTMLElement; n: HTMLElement; sig: string }
@@ -70,6 +72,8 @@ export class Windows {
   private sayEl: HTMLElement | null = null;
   /** The subject chosen in Known and the task chosen in the Guide; what the page was drawn from. */
   private cxSel: string | null = null; private taskSel: string | null = null; private pageSig = ''; private pageEl: HTMLElement | null = null;
+  /** The journal shows its tasks, or the Standing tab. */
+  private jTab: 'tasks' | 'standing' = 'tasks';
   private lastV: View | null = null; private lastT = 0; private dragSet: Set<View> | null = null;
   private bookQuery = ''; private bookCat: Record<string, number> = {}; private bookCan: Record<string, boolean> = {}; private hoverR: Recipe | null = null;
   /** Where ops go: the inventory channel (client/invclient.ts), set by the game before any window opens. */
@@ -294,6 +298,11 @@ export class Windows {
       const hd = el('div', 'wrow', mid); hd.style.cssText = 'justify-content:space-between;align-items:center;gap:6px';
       el('div', 'ttl', hd, tx('win:guide'));
       const kb = el('button', 'btn sm', hd, CODEX_NAMES.codex); kb.onclick = () => this.show('codex');
+      const jt = el('div', 'wrow', mid); jt.style.gap = '4px';
+      for (const [k, name] of [['tasks', tx('win:guide')], ['standing', STANDING_TAB]] as const) {
+        const b = el('button', 'btn chip' + (this.jTab === k ? ' on' : ''), jt, name);
+        b.onclick = () => { if (this.jTab === k) return; this.jTab = k; for (const c of jt.children) c.classList.toggle('on', c === b); this.g.audio.play('click', 0.4); this.pageSig = ''; this.drawPage(); };
+      }
       this.pageEl = el('div', '', mid); this.pageEl.style.width = '360px';
       this.drawPage();
       const back = el('button', 'btn sm', mid, this.backLabel()); back.onclick = () => this.leaveGuide();
@@ -329,11 +338,12 @@ export class Windows {
   private drawPage(): void {
     const g = this.g, e = this.pageEl;
     if (!e) return;
-    const sig = g.flags.size + '|' + g.quest + '|' + (this.mode === 'codex' ? this.cxSel : this.taskSel);
+    const r = g.rpg.rev, sig = g.flags.size + '|' + g.quest + '|' + (this.mode === 'codex' ? this.cxSel : this.jTab + '|' + this.taskSel + '|' + r.standing + '|' + r.asks + '|' + r.held + '|' + g.inv.rev);
     if (sig === this.pageSig) return;
     this.pageSig = sig; e.innerHTML = '';
     const pick = (k: string): void => { g.audio.play('click', 0.4); if (this.mode === 'codex') this.cxSel = k; else this.taskSel = k; this.drawPage(); };
     if (this.mode === 'codex') drawCodex(e, codexModel(g.flags), this.cxSel, pick);
+    else if (this.jTab === 'standing') drawStanding(e, journalModel(g.quest, g.flags, g.rpg, g.inv).standing);
     else drawJournal(e, journalModel(g.quest, g.flags, g.rpg, g.inv), this.taskSel, pick);
   }
 
@@ -637,7 +647,7 @@ export class Windows {
     const d = item(s.k);
     let sh = '';
     if (v.kind === 'inv') {
-      if (this.shop) sh = tx('tip:sell_stack', { n: sellPrice(s.k) * s.n });
+      if (this.shop) sh = tx('tip:sell_stack', { n: sellPrice(s.k, this.g.flags) * s.n });
       else if (this.chest) sh = tx('tip:to_chest');
       else if (this.forge) sh = smeltable(s.k, this.forgeLevel()) || d.fuel ? tx('tip:to_forge') : '';
       else if (d.armor || d.acc) sh = tx('tip:equip');
@@ -649,7 +659,7 @@ export class Windows {
   itemTip(s: Item, ctx: 'slot' | 'buy' | 'recipe' = 'slot', v?: View): string {
     const g = this.g;
     let after = '';
-    if (this.shop && ctx === 'slot' && v?.kind === 'inv') after += `<div class="ty" style="margin-top:4px">${esc(tx('tip:sells_for', { n: sellPrice(s.k) }) + (s.n > 1 ? ' ' + tx('tip:sells_each', { total: sellPrice(s.k) * s.n }) : ''))}</div>`;
+    if (this.shop && ctx === 'slot' && v?.kind === 'inv') after += `<div class="ty" style="margin-top:4px">${esc(tx('tip:sells_for', { n: sellPrice(s.k, this.g.flags) }) + (s.n > 1 ? ' ' + tx('tip:sells_each', { total: sellPrice(s.k, this.g.flags) * s.n }) : ''))}</div>`;
     if (ctx === 'slot' && v) after += this.clickHint(s, v);
     return drawTip(tipModel(s, ctx, { armor: g.inv.armor, weaponNums: item(s.k).weapon ? this.weaponNums(s) : [0, 0], compare: this.compare(s, v), after }));
   }
@@ -695,6 +705,8 @@ export class Windows {
 /** What a townsperson says when the shop opens: the occasion the flags give, said once for the crew where it is one,
  *  and otherwise an ordinary line. */
 function npcLine(g: Game, n: NpcDef): string {
+  // a fire's window has no townsperson to speak
+  if (!n.lines.length) return '';
   const o = folkOccasion(n.key, g.flags, g.event.a, isNight(g.clock));
   if (o && hasText(o.id)) { const l = txLines(o.id); return l[(Math.random() * l.length) | 0]; }
   if (n.key === 'wayfinder') {

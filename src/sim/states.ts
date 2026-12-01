@@ -124,10 +124,11 @@ export function burnedRows(rows: readonly Drop[]): Drop[] {
 /** Whether creature `m`, now dying, is a burned kill. Part 2 fills it. */
 export function burnedKill(_m: Mob): boolean { return false; }
 
-/** The player a feeder choosing a target takes first (2.3: the drawing state within 24, a carrier of raw remains within 6),
- *  or null for its own rule. Part 2 fills it. */
+/** The player a feeder choosing a target takes first (2.3: the drawing state within 24, a carrier of raw remains within
+ *  `carryReach(p.stats)` of `src/sim/skills.ts`, 6 or 12 with `m3a`), or null for its own rule. Part 2 fills it. */
 export function drawFirst(_realm: Realm, _m: Mob): SimPlayer | null { return null; }
-/** What a player adds to the count of players a spawn attempt near them makes (2.3: drawing 1, carrying 0.25). */
+/** What a player adds to the count of players a spawn attempt near them makes (2.3: drawing 1, carrying
+ *  `carryNear(p.stats)` of `src/sim/skills.ts`, 0.25 or 0.5 with `m3a`). */
 export function nearAdd(_p: SimPlayer): number { return 0; }
 /** The multiplier of the hostile cap near a player (2.3: 1.5 while drawing). */
 export function capMul(_p: SimPlayer): number { return 1; }
@@ -162,6 +163,20 @@ export function tickPlayerStates(sim: Sim, p: SimPlayer, dt: number): void {
     if ((st.burnT -= dt) <= 0) { st.burnT = 0; p.statsDirty = true; }
   }
 }
+/** A blow of creature `from` harmed player `p` (`hurtPlayer`): spore, at the creature's `spore` chance. Part 2 fills it. */
+export function sporeHit(_sim: Sim, _p: SimPlayer, _from: Mob): void {}
+/** Natural healing stops (spore of 3 stacks or more); `PlayerStats.tick` is told by `tickPlayer`. Part 2 fills it. */
+export function healStops(_p: SimPlayer): boolean { return false; }
+/** Player `p` drank or applied item `key` (`consume`), with the arm it had before: a tonic under half arm overdrives it,
+ *  a Greater Salve clears spore. Part 2 fills it. */
+export function drank(_sim: Sim, _p: SimPlayer, _key: string, _arm: number): void {}
+/** `item` with a lit torch while sneaking (2.3): spore burnt out for 6 life and the torch. True when it was. Part 2 fills it. */
+export function torchWound(_sim: Sim, _p: SimPlayer, _slot: number): boolean { return false; }
+/** The multiplier of the arm a working costs (2.3: 20% more for each step of overdrive). Part 2 fills it. */
+export function armMul(_p: SimPlayer): number { return 1; }
+/** Player `p` slept the night through (the clock passed first light while they slept, or the night was jumped with them
+ *  asleep): overdrive ends. Part 2 fills it; it is called beside `dawnPoints` (`src/sim/skills.ts`). */
+export function sleptStates(_sim: Sim, _p: SimPlayer): void {}
 /** The armour share a loosened player keeps (2.2.3: half for every kind until it ends). */
 export const looseDef = (p: SimPlayer): number => (p.stats.looseT > 0 ? 0.5 : 1);
 

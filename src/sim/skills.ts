@@ -54,6 +54,17 @@ export function projHit(_realm: Realm, _proj: Proj, _m: Mob, _by: SimPlayer | nu
 export function projBlock(_realm: Realm, _proj: Proj, _x: number, _y: number, _z: number): void {}
 /** `m3a`: one of the eight or an older animal choosing a target takes a carrier with the node first (chance 0.8). */
 export function drawTarget(_realm: Realm, _m: Mob, _l: readonly SimPlayer[]): SimPlayer | null { return null; }
+/** `m3a`: how far a carrier of raw remains draws feeders (2.3: 6, 12 with the node), read by `drawFirst` of
+ *  `src/sim/states.ts`; and what the carrier adds to a spawn attempt's count of players (0.25, 0.5 with it), read by `nearAdd`. */
+export function carryReach(_st: PlayerStats): number { return 6; }
+export function carryNear(_st: PlayerStats): number { return 0.25; }
+/** Let-go points come back (1.4): player `p` slept the night through, called with `sleptStates` of `src/sim/states.ts`. */
+export function dawnPoints(_sim: Sim, _p: SimPlayer): void {}
+/** `t5`: the small feeder creature `m` goes for now (within 4 strides, 1.5 s, once per creature per 8 s), or null. Called
+ *  on each target pass of `MobSim.aim`; the result is kept in `Mob.tm`. */
+export function minionBait(_realm: Realm, _m: Mob): Mob | null { return null; }
+/** `t5`: creature `m` touched small feeder `t` (its `Mob.tm`) with its cooldown run out: the blow on a small feeder. */
+export function minionTouched(_realm: Realm, _m: Mob, _t: Mob): void {}
 /** `c5`: the multiplier of the arm's return. */
 export function manaMul(_st: PlayerStats): number { return 1; }
 /** `k2`: more of an ore broken by `p`. */

@@ -11,6 +11,7 @@ import { type RayMob, rayHitMobs } from '../sim/mobhit';
 import { npcOf } from '../sim/npcs';
 import type { RayHit } from '../sim/physics';
 import { attackRate } from '../sim/rules';
+import { placeCost } from '../sim/skills';
 import type { Player } from '../player/player';
 import type { ActHost, EditHost, Ghosts } from './api';
 import type { InvClient } from './invclient';
@@ -24,6 +25,8 @@ export interface CombatView {
   readonly audio: { play(name: string, vol?: number, pitch?: number): void };
   readonly win: { show(mode: 'station', o: { station: string }): void };
   toast(text: string, color?: string): void;
+  /** The player's states as the last `stats` gave them (`stats.ps`). */
+  states(): readonly (readonly [string, number, number])[];
   /** Start the held item's swing. */
   swing(): void;
   /** A crate this player just broke open: its burst and sound, which the host leaves to the client that broke it. */
@@ -33,6 +36,10 @@ export interface CombatView {
 /** A creature as the hands see it: what the ray tests, and the id a blow or a word names (a MobView is one). */
 export type HandMob = RayMob & { readonly id: number };
 const IS_NPC = (m: HandMob): boolean => m.def.ai === 'npc';
+/** A fire's people (`ashen_raider`, `ashen_hexer`); the host knows which belong to a fire. */
+const IS_FIRE = (m: HandMob): boolean => m.def.key === 'ashen_raider' || m.def.key === 'ashen_hexer';
+/** Uses the host acts on only with an empty hand. */
+const BARE = new Set(['burn', 'nest']);
 const NOT_FRIEND = (m: HandMob): boolean => m.def.ai !== 'minion' && m.def.ai !== 'npc';
 /** Uses the host acts on; any other right-click on a block goes on to the held item, as today. */
 const ACTS = (use: string): boolean => !!STATIONS[use] || use.startsWith('forge') || use.startsWith('altar') || use === 'chest' || use === 'crate' || use === 'bed' || use === 'guestbed' || use === 'door' || use === 'berries';
@@ -41,6 +48,8 @@ export class Combat implements ActHost {
   /** The client's own cadence: swings and uses are made at the rate they always were; the host judges them by its credits. */
   atkCd = 0; useCd = 0;
   private warnT = 0; private d = new THREE.Vector3();
+  /** The last right-click placed a block. */
+  private placed = false;
 
   constructor(private v: CombatView, private session: Session, private inv: InvClient, private edit: EditHost, private ghosts: Ghosts) {}
 
@@ -89,22 +98,36 @@ export class Combat implements ActHost {
 
   secondary(hit: RayHit | null, pressed: boolean): boolean {
     const c = this.inv, inv = c.inv, p = this.v.player;
+    this.placed = false;
     if (c.dead) return false;
     const dir = p.dir(this.d);
     // townsfolk first
     if (pressed) {
       const r = rayHitMobs(this.v.ents.mobs, p.x, p.y + p.eye, p.z, dir.x, dir.y, dir.z, hit ? Math.min(4, hit.dist) : 4, 0.15, IS_NPC);
       if (r && (npcOf(r.m.def.key) || r.m.def.key === 'n_walker')) { this.session.act({ t: 'talk', id: r.m.id }); return true; }
+      // one of a fire's people: the host opens the fire's window when it may (docs/rpg/DESIGN.md 6.6)
+      const f = rayHitMobs(this.v.ents.mobs, p.x, p.y + p.eye, p.z, dir.x, dir.y, dir.z, hit ? Math.min(4, hit.dist) : 4, 0.15, IS_FIRE);
+      if (f) { this.session.act({ t: 'talk', id: f.m.id }); return true; }
     }
     const it = inv.held(), d = it ? item(it.k) : null;
     if (hit && pressed && !p.sneaking) {
       const use = BLOCKS[hit.id].use;
-      if (use && ACTS(use) && this.useBlock(hit, use)) return true;
+      // an empty hand on a fire burns lees, on a nest tells what breeds there (docs/rpg/DESIGN.md 6.6, 5.5)
+      if (use && (ACTS(use) || (!it && BARE.has(use))) && this.useBlock(hit, use)) return true;
     }
     if (!it || !d) return false;
+    // 2.3: a lit torch held to the wound while sneaking, with spore to burn out
+    if (pressed && p.sneaking && it.k === 'torch' && this.useCd <= 0 && this.v.states().some((s) => s[0] === 'spore')) {
+      const seq = c.nextSeq();
+      c.internal(seq, { o: '_slot', i: inv.sel, n: 1 });
+      this.session.act({ t: 'item', seq, slot: inv.sel });
+      this.useCd = USE_COST; this.v.swing();
+      return true;
+    }
     if (d.block !== undefined && hit) {
       if (!this.edit.place(hit, d.block)) return false;
       this.v.audio.play(placeSound(d.block), 0.8, 0.9); this.v.swing();
+      this.placed = true;
       return true;
     }
     if (d.use && hit && pressed) {
@@ -130,6 +153,8 @@ export class Combat implements ActHost {
     }
     return false;
   }
+
+  useMul(): number { return this.placed ? placeCost(this.inv.stats) : 1; }
 
   /** H: apply the salve that best covers missing health without scrolling to it. */
   quickHeal(): void {

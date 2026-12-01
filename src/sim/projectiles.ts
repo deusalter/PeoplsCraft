@@ -6,6 +6,7 @@ import { type HarmKind, projHarm } from '../data/harm';
 import { MS_BURN, MS_LOOSE } from '../data/states';
 import { BURN_S, MOB_LOOSE_S, apply as applyState } from './states';
 import { projBlock, projHit } from './skills';
+import { oldProjEnd } from './old';
 import { PROJECTILES, ProjDef } from '../data/mobs';
 import { ID_MAX } from '../net/protocol';
 import { SHOT } from './rules';
@@ -59,6 +60,8 @@ export class ProjSim {
   get alive(): number { let n = 0; for (const p of this.list) if (p.active) n++; return n; }
   byId(id: number): Proj | null { for (let i = 0; i < this.hi; i++) { const p = this.list[i]; if (p.active && p.id === id) return p; } return null; }
 
+  /** A flight over: a player's shot is told to the old things first (the Wire Net, docs/rpg/DESIGN.md 4.2). */
+  private ended(p: Proj, how: number): void { if (p.player) oldProjEnd(this.realm, p, how); this.end(p, how); }
   private end(p: Proj, how: number): void { p.active = false; this.realm.sim.sink.emit({ dim: this.realm.dim }, ['pe', p.id, p.x, p.y, p.z, how]); }
 
   /** `by`: the player who shot it, or null for a creature's shot (which only players can be hit by). `cseq`: the `seq`
@@ -84,7 +87,7 @@ export class ProjSim {
     // the shooter is told which of their shots this is; everyone else learns of it by interest
     if (by) { sink.emit({ p: by.slot }, psOf(p, true)); sink.emit({ dim: realm.dim, not: by.slot }, psOf(p, false)); }
     else sink.emit({ dim: realm.dim }, psOf(p, false));
-    if (how >= 0) this.end(p, how);
+    if (how >= 0) this.ended(p, how);
     return p;
   }
 
@@ -137,7 +140,7 @@ export class ProjSim {
       const p = list[i];
       if (!p.active) continue;
       const how = this.step(p, dt);
-      if (how >= 0) this.end(p, how);
+      if (how >= 0) this.ended(p, how);
     }
     while (this.hi > 0 && !list[this.hi - 1].active) this.hi--;
   }

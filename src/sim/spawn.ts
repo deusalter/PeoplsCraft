@@ -8,7 +8,7 @@ import { active, type SimPlayer } from './player';
 import type { Realm } from './realm';
 import { creatureHarm } from '../data/harm';
 import { capMul, nearAdd } from './states';
-import { eventOn, gateCap, gateNear, nearGate } from './turn';
+import { eventOn, gateCap, gateNear, nearGate, unsupplied } from './turn';
 import { quietMul, turnedBy } from './stones';
 
 /** Others within this many blocks raise a player's caps; creatures within this many count against them; a boss this close
@@ -102,7 +102,8 @@ export function trySpawn(realm: Realm, pl: SimPlayer): void {
   if (!rules.length) return;
   // towns are quiet: nothing hostile appears near an occupied home unless an event is on
   // a held house ward: an occupied guest bed, or a householder on the road at a hearthstone (plan C row 18)
-  const zones = dim === 0 ? [...mobs.safeZones, ...sim.walkers.zones()] : [];
+  // docs/rpg/DESIGN.md 7.2: an unsupplied night's guest beds do not hold
+  const zones = dim === 0 ? [...(unsupplied(sim) ? [] : mobs.safeZones), ...sim.walkers.zones()] : [];
   if (!sim.shared.events.a && dim === 0) for (const h of zones) if (Math.hypot(h[0] - x, h[2] - z) < 28 && rules.every((q) => q[0].hostile)) return;
   let pick = rnd() * total;
   for (const [d, s] of rules) {

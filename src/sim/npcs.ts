@@ -8,7 +8,7 @@ import type { Mob } from './mobs';
 import { active } from './player';
 import { standSpot } from './rules';
 import type { Sim } from './sim';
-import { sitting } from './stones';
+import { mourned, sitting } from './stones';
 
 /** A townsperson speaks unasked (`folk.idle`) to a player who has stood within IDLE_R strides of them for IDLE_WAIT
  *  looks of a second without trading, and then not again for IDLE_GAP seconds. */
@@ -89,7 +89,8 @@ export class NpcSim {
   private moveIn(): void {
     const sim = this.sim, realm = sim.realms[0];
     for (const n of NPCS) {
-      if (this.homes.some((h) => h.npc === n.key) || !this.met(n)) continue;
+      // docs/rpg/DESIGN.md 11.2: none of a trade lost at a stone moves in for 8 days
+      if (this.homes.some((h) => h.npc === n.key) || !this.met(n) || mourned(sim, n.key)) continue;
       const home = this.homes.find((h) => !h.npc && realm.ready(h.x, h.z) && this.check(h.x, h.y, h.z) === null);
       if (!home) continue;
       home.npc = n.key; sim.addFlag('npc:' + n.key); this.held(home, true);

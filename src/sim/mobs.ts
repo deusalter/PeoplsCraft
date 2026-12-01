@@ -18,7 +18,9 @@ import { standSpot } from './rules';
 import { trySpawn } from './spawn';
 import { walkStep } from './standing';
 import { drawFirst } from './states';
-import { minionFormed, minionIdle, minionMult, minionRange, minionStruck } from './skills';
+import { minionBait, minionFormed, minionIdle, minionMult, minionRange, minionStruck, minionTouched } from './skills';
+import { turnedGoal } from './turned';
+import { marchTarget } from './turn';
 
 export class Mob implements Body {
   active = false; def!: MobDef; id = 0;
@@ -65,6 +67,10 @@ export class Mob implements Body {
   lastKind: HarmKind = 'edge';
   /** An older animal: its site key and the state its attacks run on (8.4). Part 7 sets them. */
   elder: string | null = null; es: ElderState | null = null;
+  /** A small feeder this creature goes for instead of its player (`t5`, docs/rpg/DESIGN.md 1.6), or null. Part 3 sets it. */
+  tm: Mob | null = null;
+  /** A small feeder fed well (`t3b`): 1, else 0. Part 3 sets it. */
+  fed = 0;
 }
 
 export const POOL = 320;
@@ -138,6 +144,11 @@ export class MobSim {
   /** 7.1: keep the current target unless a candidate is closer than SWITCH of its distance or it stopped being one; the
    *  player who last hurt the creature stays its target for HURT_LOCK seconds. */
   private aim(m: Mob): void {
+    // docs/rpg/DESIGN.md 8.2: an older animal chooses by its own rule (the elder job keeps its pace)
+    if (m.elder) { m.tp = this.realm.sim.elders.target(this.realm, m); return; }
+    if (m.tm && !m.tm.active) m.tm = null;
+    // 1.6 t5: a feeder near a small feeder may go for it instead
+    if ((m.age <= 0 || (this.realm.sim.tick + m.id) % RETARGET === 0) && m.def.hostile && !m.camp) m.tm = minionBait(this.realm, m);
     if (m.tp && (!this.isTarget(m.tp) || (m.camp && !m.camp.foe(m.tp)))) { m.tp = null; m.tpT = 0; }
     if (m.tp && m.tpT > 0) return;
     if (m.age > 0 && (this.realm.sim.tick + m.id) % RETARGET !== 0) return;
@@ -200,7 +211,7 @@ export class MobSim {
   private wound(m: Mob, dmg: number, by: SimPlayer | null): void {
     const realm = this.realm;
     m.hp -= dmg; m.hurt = 0.22; m.flee = 5;
-    if (by && m.camp) m.camp.provoke(by);
+    if (by && m.camp) { m.camp.provoke(by); realm.sim.hub.emit('fireStruck', by, m.camp); }
     if (by) {
       m.hitBy.set(by.id, (m.hitBy.get(by.id) ?? 0) + dmg);
       if (m.boss) { m.boss.parts.add(by.id); m.boss.hitAt.set(by.id, realm.sim.tick); }
@@ -264,10 +275,13 @@ export class MobSim {
       if (m.flee > 0) m.flee -= dt;
       if (m.talk > 0) m.talk -= dt;
       if (m.tpT > 0) m.tpT -= dt;
-      const dx = p ? p.x - m.x : 0, dz = p ? p.z - m.z : 0, dy = p ? p.y - m.y : 0, dist = p ? Math.hypot(dx, dz) : Infinity, d3 = Math.hypot(dist, dy);
+      // a feeder drawn off by a small feeder closes on it as on a player (1.6 t5)
+      const g = m.tm ?? p;
+      const dx = g ? g.x - m.x : 0, dz = g ? g.z - m.z : 0, dy = g ? g.y - m.y : 0, dist = g ? Math.hypot(dx, dz) : Infinity, d3 = Math.hypot(dist, dy);
       // despawn rules, by the nearest player of the realm, so creatures around a player who is away stay
       const dn = nearestAny(realm, m.x, m.y, m.z);
-      if (!m.boss && !m.camp && d.ai !== 'npc' && d.ai !== 'minion') {
+      // an older animal is removed by the elder job alone (docs/rpg/DESIGN.md 8.2 Despawn)
+      if (!m.boss && !m.camp && !m.elder && d.ai !== 'npc' && d.ai !== 'minion') {
         if (dn > 110 || (dn > 56 && m.age > 40 && rnd() < dt * 0.1)) { this.remove(m); continue; }
       }
       if (!w.ready(Math.floor(m.x), Math.floor(m.z))) continue;
@@ -275,8 +289,14 @@ export class MobSim {
       if (d.ai === 'boss') { bossTick(realm, m, dt); continue; }
       let wx = 0, wz = 0, speed = d.speed, wantJump = false, fly = false, vyWant = 0;
 
-      const walk = m.camp?.walk ? walkStep(realm, m, dt) : null;
+      // a fire's walker, an older animal's own job (8.2), a feeder turned at a ward's edge (2.4), a march fighter with no
+      // player near going for what draws (7.2): each says where the body goes, or leaves it to its kind
+      const walk = m.camp?.walk ? walkStep(realm, m, dt) : m.elder ? sim.elders.step(realm, m, dt) : null;
+      const goal = walk || !d.hostile ? null : turnedGoal(realm, m);
+      const march = walk || goal || !m.event || !(d.key === 'ashen_raider' || d.key === 'siege_brute') || (p && d3 <= 24) ? null : marchTarget(realm, m);
       if (walk) { wx = walk[0]; wz = walk[1]; }
+      else if (goal) { wx = goal[0] - m.x; wz = goal[1] - m.z; }
+      else if (march) { wx = march.x + 0.5 - m.x; wz = march.z + 0.5 - m.z; if (Math.hypot(wx, wz) < 1.2) { wx = 0; wz = 0; } }
       else if (m.camp && !pl) {
         // at home: by the fire or out on the sand, or at night at the post the fire gives it
         m.timer -= dt;
@@ -310,7 +330,7 @@ export class MobSim {
         case 'melee': case 'hopper': {
           // plan D.3, added: a Kantak by day and a Sakal with no target stand rooted until a body comes near
           if ((d.key === 'thornling' && !sim.isNight() && !(p && d3 <= 14)) || (d.key === 'shardling' && !p)) { m.timer = 0; break; }
-          const chase = !!p;
+          const chase = !!g;
           if (chase) { wx = dx; wz = dz; } else { m.timer -= dt; if (m.timer <= 0) { m.timer = 3 + rnd() * 5; const a = rnd() * 6.283; m.tx = m.x + Math.cos(a) * 5; m.tz = m.z + Math.sin(a) * 5; } wx = m.tx - m.x; wz = m.tz - m.z; speed *= 0.45; if (Math.hypot(wx, wz) < 0.5) wx = wz = 0; }
           if (d.ai === 'hopper') {
             m.hop -= dt;
@@ -438,6 +458,8 @@ export class MobSim {
             if (!m.active) break;
           }
           if (!m.active) continue;
+          const t = m.tm;
+          if (t && t.active && Math.abs(t.x - m.x) < m.hw + t.hw + 0.25 && Math.abs(t.z - m.z) < m.hw + t.hw + 0.25 && t.y < m.y + m.h + 0.2 && t.y + t.h > m.y - 0.2) { hit = true; minionTouched(realm, m, t); }
           if (hit) { m.atkCd = d.rate ?? 1; m.atk = 0.3; }
         }
         // shades and the deep kind come apart in direct sun; the light is looked at every RETARGET ticks, staggered by id

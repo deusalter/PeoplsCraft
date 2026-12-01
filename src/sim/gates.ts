@@ -91,6 +91,7 @@ export function collapseGate(realm: Realm, by: SimPlayer, x: number, y: number, 
     first = false;
   }
   if (!n) return;
+  sim.hub.emit('gateShut', by);
   realm.drops.spawn(x + 0.5, y + 0.5, z + 0.5, { k: kind === 1 ? 'hollow_gate_kit' : 'rift_gate_kit', n: 1 });
   sim.sink.emit({ p: by.slot }, ['s', 'portal', 0.6, 0.7]); sim.sink.emit({ p: by.slot }, ['t', tx('toast:gate_dark'), '#c8d0ff']);
 }

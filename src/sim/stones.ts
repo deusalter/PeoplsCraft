@@ -27,5 +27,7 @@ export function altarUse(_sim: Sim, _p: SimPlayer, _n: number, _x: number, _y: n
 export function stonesTick(_sim: Sim): void {}
 /** A townsperson named in tonight's sitters: `NpcSim` leaves their body alone. */
 export function sitting(_sim: Sim, _npc: string): boolean { return false; }
+/** A townsperson of trade `npc` was lost at a stone within 8 days (flag `gone:<key>.<day>`, 11.2): none moves in. */
+export function mourned(_sim: Sim, _npc: string): boolean { return false; }
 /** Tonight's held stones as they travel (11.5). */
 export function heldWire(_sim: Sim): HeldWire[] { return []; }

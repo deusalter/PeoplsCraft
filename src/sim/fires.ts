@@ -10,11 +10,13 @@ import type { Mob } from './mobs';
 import { active, type SimPlayer } from './player';
 import type { Sim } from './sim';
 import { SAND_KIND } from './spawn';
-import { walkTick } from './standing';
+import { fireGuest, walkTick } from './standing';
 
 /** What a creature of a fire asks of its place. */
 export interface Camp {
   x: number; y: number; z: number;
+  /** The fire's region, `rx,rz` (docs/rpg/DESIGN.md 6.5 `fireKey`). */
+  readonly key: string;
   /** The player is one they are driving out. */
   foe(p: SimPlayer): boolean;
   /** A player struck one of them, or set a thing that draws inside their light. */
@@ -45,7 +47,8 @@ class Fire implements Camp {
   constructor(readonly fires: Fires, readonly key: string, readonly x: number, readonly y: number, readonly z: number, seed: number) {
     this.want = 4 + Math.floor(hash01(x, 193, z, seed) * 3);
   }
-  foe(p: SimPlayer): boolean { return this.foes.has(p.id); }
+  // a player let in for the night inside the light is not struck by its people (docs/rpg/DESIGN.md 6.2, sand notch 2)
+  foe(p: SimPlayer): boolean { return this.foes.has(p.id) && !fireGuest(this, p); }
   provoke(p: SimPlayer): void {
     if (p.dim !== 0) return;
     const fresh = !this.foes.has(p.id);

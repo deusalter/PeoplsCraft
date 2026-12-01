@@ -25,6 +25,9 @@ export interface ActHost {
   primary(pressed: boolean, held: boolean): boolean;
   /** Right click. `hit` is the targeted block if any. Return true if consumed. */
   secondary(hit: RayHit | null, pressed: boolean): boolean;
+  /** The share of the right-click cadence the last consumed right-click costs: a placement less with Quick setting
+   *  (docs/rpg/DESIGN.md 1.2 `k3b`), anything else 1. */
+  useMul(): number;
 }
 
 /** Block edits the client makes ahead of the host: each checks what the client can check, writes the cells, and sends

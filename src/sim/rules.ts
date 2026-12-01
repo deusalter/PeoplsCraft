@@ -16,6 +16,7 @@ import type { VoxelRead } from './voxels';
 import { benchAccepts, benchRefusal } from './bench';
 import { oldGait } from './old';
 import { breakMul, harvestUp, rateMul } from './skills';
+import { notchPrice } from './standing';
 
 // ---- digging and reach -----------------------------------------------------------------------
 export function reach(stats: PlayerStats, modes: { creative: boolean }): number { return (modes.creative ? 7 : 5) + stats.d.reach * 0.5; }
@@ -100,13 +101,15 @@ export function itemValue(k: string): number {
   const base = [2, 8, 25, 70, 160, 380, 900][d.rarity];
   return Math.round(base * (d.weapon || d.armor || d.acc ? 3 : 1));
 }
-export const sellPrice = (k: string): number => Math.max(1, Math.floor(itemValue(k) * 0.3));
+const NO_FLAGS: ReadonlySet<string> = new Set();
+/** What a townsperson pays for one; `flags` carry the householders' notch (docs/rpg/DESIGN.md 6.3). */
+export const sellPrice = (k: string, flags: ReadonlySet<string> = NO_FLAGS): number => notchPrice(Math.max(1, Math.floor(itemValue(k) * 0.3)), 'coins', flags, 'sell');
 /** What a townsperson sells right now, as [item, price, currency]. A row's flag may name several, joined by `+`, all of
  *  which must be set (docs/rpg/DESIGN.md 6.3). */
 export function goods(n: NpcDef, flags: ReadonlySet<string>): [string, number, string][] {
   const l = n.goods.filter((x) => !x[3] || x[3].split('+').every((f) => flags.has(f)));
   // a standing row of an item already sold replaces that item's price while its flag holds
-  return l.filter((x) => x[3]?.includes('notch:') || !l.some((y) => y !== x && y[0] === x[0] && y[3]?.includes('notch:'))).map((x) => [x[0], x[1], x[2] ?? 'coins']);
+  return l.filter((x) => x[3]?.includes('notch:') || !l.some((y) => y !== x && y[0] === x[0] && y[3]?.includes('notch:'))).map((x) => [x[0], notchPrice(x[1], x[2] ?? 'coins', flags, 'buy'), x[2] ?? 'coins']);
 }
 /** Roll a loot table. The coins are for the caller to credit. */
 export function rollLoot(table: string, rnd: () => number): { items: Item[]; coins: number } {

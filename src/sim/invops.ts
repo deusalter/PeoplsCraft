@@ -248,8 +248,9 @@ export function applyOp(s: OpState, op: InvOp, ctx: OpCtx): OpResult {
       const d = item(t.k);
       let snd: string | undefined, msg: string | undefined;
       if (v.kind === 'inv') {
-        if (e.win?.mode === 'shop') {
-          const val = sellPrice(t.k) * t.n, sold = e.win.sold;
+        // a fire takes no goods for coins (docs/rpg/DESIGN.md 6.6)
+        if (e.win?.mode === 'shop' && e.win.npc !== 'fire') {
+          const val = sellPrice(t.k, ctx.flags) * t.n, sold = e.win.sold;
           inv.coins += val; v.arr[v.i] = null;
           sold.push({ id: ctx.seq, it: { ...t }, price: val }); if (sold.length > 8) sold.shift();
           snd = 'coin'; msg = soldLine(itemName(t), t.n, val);

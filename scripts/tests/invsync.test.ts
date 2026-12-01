@@ -580,7 +580,7 @@ test('the hands: a shot, a swing, a station, a meal and a gate kit each leave as
   const mobs: HandMob[] = [];
   const view: CombatView = {
     player, interact: { hit }, ents: { mobs }, audio: { play: () => {} }, win: { show: (_m, o) => shown.push(o.station) },
-    toast: () => {}, swing: () => {}, burst: () => {},
+    toast: () => {}, swing: () => {}, burst: () => {}, states: () => [],
   };
   const edit: EditHost = { place: () => { edits.push('place'); return true; }, placeDoor: () => { edits.push('door'); return true; }, toggleDoor: () => { edits.push('toggle'); return true; } };
   const ghost: Ghosts = { ghost: (...a) => { ghosts.push(a); } };

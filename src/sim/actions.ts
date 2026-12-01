@@ -22,7 +22,10 @@ import { npcOf } from './npcs';
 import { folkOccasion } from '../data/npcs';
 import { type SimPlayer, active, recall, useBed } from './player';
 import { benchPlaced, benchTier, settle, settleClock } from './bench';
-import { fittedUse, storeChest } from './stores';
+import { chestHeld, fittedUse, storeChest } from './stores';
+import { burnLees, fireTalk } from './standing';
+import { armMul, drank, torchWound } from './states';
+import { turnLine } from './turn';
 import { altarUse, baitRefused } from './stones';
 import { oreExtra, placeReach } from './skills';
 import { keepAmmo, meleeAfter, meleeBlow, minionFormed, overdrive, pitch, shotMods, skillMult } from './skills';
@@ -156,7 +159,7 @@ export function resolve(sim: Sim, p: SimPlayer): boolean {
   const realm = sim.realms[p.dim], [ex, ey, ez] = eyeOf(p);
   if (w.mode === 'shop') {
     const m = w.mob !== undefined ? realm.mobs.byId(w.mob) : null;
-    return !!m && npcOf(m.def.key)?.key === w.npc && mobDist(m, ex, ey, ez) <= SHOP_R;
+    return !!m && (w.npc === 'fire' ? !!m.camp : npcOf(m.def.key)?.key === w.npc) && mobDist(m, ex, ey, ez) <= SHOP_R;
   }
   const { x, y, z } = w;
   if (x === undefined || y === undefined || z === undefined || !realm.ready(x, z)) return false;
@@ -254,6 +257,8 @@ export function breakNatural(realm: Realm, x: number, y: number, z: number): voi
 export function breakBlock(sim: Sim, p: SimPlayer, x: number, y: number, z: number, id: number): boolean {
   const w = sim.realms[p.dim], rnd = sim.rnd, b = BLOCKS[id], harvest = rules.canHarvest(id, p.inv, p.stats) && !p.modes.creative;
   const e = w.getEnt(x, y, z);
+  // docs/rpg/DESIGN.md 9.5: a store chest stands until every share of it is open
+  if (chestHeld(e)) return false;
   // nobody may still be looking into a container whose stacks are about to lie on the ground
   if (e) w.closeViewers(x, y, z);
   if (e) {
@@ -299,6 +304,11 @@ export function useBlock(sim: Sim, p: SimPlayer, hit: BlockHit, use: string): bo
     return true;
   }
   if (use === 'fitted') return fittedUse(sim, p, x, y, z);
+  // docs/rpg/DESIGN.md 6.6, 5.5: an empty hand on a fire burns lees there; on a nest or an altar it is what an ask listens for
+  const bare = !p.inv.held();
+  if (use === 'burn') return bare && burnLees(sim, p, x, y, z);
+  if (bare && (use === 'nest' || use.startsWith('altar'))) sim.hub.emit('bareUse', p, use, x, y, z);
+  if (use === 'nest') return bare;
   if (use === 'chest') {
     let e = w.getEnt(x, y, z);
     if (!e) e = w.setEnt(x, y, z, 'chest', { s: null, loot: null });
@@ -360,6 +370,9 @@ export function talk(sim: Sim, p: SimPlayer, mobId: number): boolean {
   const said = folkOccasion(n.key, sim.flags, sim.shared.events.a, sim.isNight());
   setWindow(sim, p, { mode: 'shop', npc: n.key, mob: m.id, sold: [] }); announce(sim, p, { t: 'open', mode: 'shop', npc: n.key });
   if (said?.told) sim.addFlag(said.told);
+  // docs/rpg/DESIGN.md 7.2, 7.5: what the house says of an unsupplied night or of the draw near the beds, as speech
+  const tl = turnLine(sim, n.key);
+  if (tl) tell(sim, p, tx(tl), '#d8c8a0');
   return true;
 }
 
@@ -367,13 +380,15 @@ export function talk(sim: Sim, p: SimPlayer, mobId: number): boolean {
 export function consume(sim: Sim, p: SimPlayer, slot: number): number {
   const inv = p.inv, st = p.stats, b = p.body, it = inv.slots[slot], d = it ? item(it.k) : null;
   if (!it || !d) return 0;
-  const [dx, , dz] = dirOf(p);
+  const [dx, , dz] = dirOf(p), arm = st.mana;
   if (d.heal && !d.food) { if (st.salveCd > 0) return 1; st.salveCd = 9; }
   else if (d.food && st.hunger >= 20 && !d.heal && !d.restoreMana) return 0;
   if (d.food) { st.hunger = Math.min(20, st.hunger + d.food); if (d.food >= 8) st.buffs.set('fed', 120); }
   if (d.heal) { st.heal(d.heal); sim.sink.emit({ p: p.slot }, ['f', b.x + dx, b.y + 1.6, b.z + dz, '+' + d.heal, '#7fd66b', false]); }
   if (d.restoreMana) st.mana = Math.min(st.maxMana, st.mana + d.restoreMana);
   if (d.buff) st.buffs.set(d.buff[0], d.buff[1]);
+  // docs/rpg/DESIGN.md 2.3: a tonic drunk under half arm overdrives it; a Greater Salve clears spore
+  drank(sim, p, it.k, arm);
   if (--it.n <= 0) inv.slots[slot] = null;
   inv.touch(); st.recompute(inv);
   sim.sink.emit({ dim: p.dim, x: b.x, y: b.y, z: b.z, r: 40, not: p.slot }, ['s', d.food ? 'eat' : 'drink', 1, 1, b.x, b.y + b.eye, b.z]);
@@ -415,7 +430,8 @@ export function fire(sim: Sim, p: SimPlayer, ox: number, oy: number, oz: number,
     p.swingSeq++;
     return 1;
   }
-  const mod = style === 'magic' ? shotMods(p, 'magic') : null, cost = (wpn.mana ?? 0) * (mod ? mod.mana : 1);
+  // 2.3: every working costs more arm for each step of overdrive
+  const mod = style === 'magic' ? shotMods(p, 'magic') : null, cost = (wpn.mana ?? 0) * (mod ? mod.mana : 1) * armMul(p);
   // Overdrive (1.2 c4): with the arm too spent, the throw may be paid in life
   if (st.mana < cost && !(style === 'magic' && overdrive(sim, p, cost))) return 3;
   if (st.mana >= cost) st.mana -= cost;
@@ -585,6 +601,13 @@ export function onTalk(sim: Sim, p: SimPlayer, m: C2SOf<'talk'>): boolean {
     mob.talk = TALK_HOLD; tell(sim, p, l[Math.floor(sim.rnd() * l.length)], '#d8c8a0');
     return true;
   }
+  // docs/rpg/DESIGN.md 6.6: one of a fire's people opens the fire's window, with no goods
+  if (mob.camp) {
+    if (!fireTalk(sim, p, mob)) return false;
+    mob.talk = TALK_HOLD;
+    setWindow(sim, p, { mode: 'shop', npc: 'fire', mob: mob.id, sold: [] }); announce(sim, p, { t: 'open', mode: 'shop', npc: 'fire' });
+    return true;
+  }
   if (!npcOf(mob.def.key)) return false;
   return talk(sim, p, m.id);
 }
@@ -603,6 +626,8 @@ export function onItem(sim: Sim, p: SimPlayer, m: C2SOf<'item'>): number {
   if (d.use === 'recall') return recall(sim, p) ? 2 : 0;
   // docs/rpg/DESIGN.md 4.5: the Wire Net and the Sealed Jar, within the use credit
   if (d.use === 'net' || d.use === 'jar') { if (p.useCredit < USE_COST || !oldUse(sim, p, it!)) return 0; p.useCredit -= USE_COST; return 2; }
+  // docs/rpg/DESIGN.md 2.3: a lit torch held to the wound while sneaking burns spore out
+  if (it!.k === 'torch') { if (p.useCredit < USE_COST || !torchWound(sim, p, m.slot)) return 0; p.useCredit -= USE_COST; return 2; }
   if (!(d.food || d.heal || d.restoreMana || d.buff) || p.useCredit < USE_COST) return 0;
   const r = consume(sim, p, m.slot);
   if (r === 2) p.useCredit -= USE_COST;

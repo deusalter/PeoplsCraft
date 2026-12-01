@@ -111,7 +111,7 @@ export class Hud {
   private bannerQ: [string, string, string][] = [];
   private pick: { key: string; n: number; el: HTMLElement | null; timer: ReturnType<typeof setTimeout> | undefined } = { key: '', n: 0, el: null, timer: undefined };
   private boss: HTMLElement; private bossName: HTMLElement; private bossTitle: HTMLElement; private bossBar: Bar;
-  private elder: HTMLElement; private elderName: HTMLElement; private elderBar: Bar; private elderOn = false;
+  private elder: HTMLElement; private elderName: HTMLElement; private elderBar: Bar; private elderOn = false; private elderUpSaid: string | null = null;
   private rpgHeld: HTMLElement; private rpgFrames: HTMLElement; private rpgMarks: HTMLElement; private rpgFramesSig = ''; private rpgHeldSig = '';
   private readonly rpgSp = { x: 0, y: 0 };
   private bossKey = ''; private bossNotches: HTMLElement[] = []; private bossHpI = -1; private bossText = ''; private bossPhase = 0;
@@ -580,7 +580,9 @@ export class Hud {
   /** What step 5 shows on the HUD, from `hudModel` (src/ui/models/hud.ts): each part fills its own field. */
   private updateRpg(): void {
     const g = this.g, p = g.player, now = performance.now();
-    const m = hudModel({ rpg: g.rpg, buffs: g.stats.buffs, elders: g.ents.elder(), x: p.x, z: p.z, now });
+    const held = g.inv.held();
+    const m = hudModel({ rpg: g.rpg, buffs: g.stats.buffs, elders: g.ents.elder(), x: p.x, z: p.z, now, listen: { now, mobs: g.ents.mobs, world: g.world, x: p.x, y: p.y, z: p.z, sneaking: p.sneaking, held: held ? held.k : null, stats: g.stats } });
+    if (m.elderUp !== this.elderUpSaid) { this.elderUpSaid = m.elderUp; if (m.elderUp) this.sight(m.elderUp); }
     const e = m.elderBar;
     if (!!e !== this.elderOn) { this.elderOn = !!e; this.elder.style.display = e ? 'block' : 'none'; }
     if (e) { if (this.elderName.textContent !== e.name) this.elderName.textContent = e.name; setBar(this.elderBar, e.most > 0 ? e.life / e.most : 0, ''); }

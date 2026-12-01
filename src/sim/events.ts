@@ -13,6 +13,7 @@ import { sandHeld } from './spawn';
 import type { Realm } from './realm';
 import { darkRaids, drawSources } from './turn';
 import { duskPack } from './stones';
+import { marchMul } from './standing';
 
 /** The goal of a raid or a march for one player. */
 const baseGoal = (kind: 'raid' | 'ashen', diff: number): number => (kind === 'raid' ? 10 + diff * 3 : 18 + diff * 6);
@@ -45,6 +46,7 @@ export class EventSim {
     if (!kind) return;
     ev.a = null; mobs.pressure = 0;
     sim.codex.ended(kind);
+    sim.hub.emit('eventEnd', kind, won);
     if (kind === 'moon') { sim.sink.emit(to, ['n', tx('banner:moon.end'), '', '#c8d0e8']); return; }
     if (won) {
       const coins = (kind === 'ashen' ? 60 : 25) * (1 + sim.difficulty());
@@ -91,7 +93,8 @@ export class EventSim {
       } else {
         // dawn
         if (ev.a === 'raid' || ev.a === 'moon') this.end(false);
-        if (sim.flags.has('boss:2') && day - ev.l >= 3 && rnd() < 0.2) this.start('ashen');
+        // docs/rpg/DESIGN.md 6.2: at sand notch 1 marches pass the crew's houses by more often
+        if (sim.flags.has('boss:2') && day - ev.l >= 3 && rnd() < 0.2 * marchMul(sim)) this.start('ashen');
       }
     }
     this.lastPhase = phase;

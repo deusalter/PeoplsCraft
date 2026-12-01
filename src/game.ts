@@ -10,7 +10,7 @@ import { B, BLOCKS, BROKEN_FLAG, T_LAYER } from './data/blocks';
 import { BIOMES } from './data/biomes';
 import { DIMS } from './data/dims';
 import { type Item, ITEMS, TIERS, article, item } from './data/items';
-import { NPCS } from './data/npcs';
+import { NPCS, type NpcDef } from './data/npcs';
 import { BlockClient } from './client/blocks';
 import { Combat } from './client/combat';
 import { EntityStore } from './client/entities';
@@ -72,6 +72,8 @@ const DIGITS = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Dig
 const DRIVEN_MS = 500;
 // Interaction prompts, built once so the per-tick prompt check allocates nothing.
 const IS_NPC = (m: MobView): boolean => m.def.ai === 'npc';
+/** A fire's window (docs/rpg/DESIGN.md 6.10): the shop with no goods, under the fire's name (names.json `fire_ring`). */
+const FIRE_SHOP: NpcDef = { key: 'fire', mob: 'ashen_raider', name: 'Sand-country Fire', need: {}, why: '', lines: [], goods: [] };
 const SUMMON_USE: string[] = [], ALTAR_OFFER: string[] = [], ALTAR_NEED: string[] = [], TRADE_PROMPT = new Map<string, string>();
 for (const it of ITEMS.values()) if (it.use?.startsWith('summon')) {
   const n = +it.use.slice(6);
@@ -181,7 +183,7 @@ export class Game {
     });
     this.blocks.attach(s);
     this.combat = new Combat({
-      player: this.player, interact: this.interact, ents: this.ents, audio: this.audio, win: this.win, toast: (t, c) => this.toast(t, c), swing: () => { this.swing = 1; },
+      player: this.player, interact: this.interact, ents: this.ents, audio: this.audio, win: this.win, toast: (t, c) => this.toast(t, c), swing: () => { this.swing = 1; }, states: () => this.rpg.ps,
       burst: (x, y, z, id) => { this.fx.burst(BURST.block, x, y, z, id, 0); this.audio.play('break_' + BLOCKS[id].sound, 0.9); },
     }, s, this.invc, this.blocks, this.ents);
 
@@ -240,7 +242,7 @@ export class Game {
     s.on('saved', (m) => this.onSaved(m));
     s.on('error', (m) => { this.ready = false; this.showLoading(m.msg || tx('error:closed')); });
     this.invc.onOpen = (m, box) => {
-      const n = m.mode === 'shop' ? NPCS.find((q) => q.key === m.npc) : undefined;
+      const n = m.mode === 'shop' ? (m.npc === 'fire' ? FIRE_SHOP : NPCS.find((q) => q.key === m.npc)) : undefined;
       if (m.mode === 'forge' && box?.kind === 'forge') { this.audio.play('click'); this.win.show('forge', { forge: box }); }
       else if (m.mode === 'chest' && box?.kind === 'chest') { this.audio.play('chest'); this.win.show('chest', { chest: box.s }); }
       else if (m.mode === 'bench' && box?.kind === 'bench') { this.audio.play('click'); this.win.show('bench', { bench: box }); }
@@ -503,7 +505,7 @@ export class Game {
     else if (h.hit && h.dist < this.blocks.reach()) {
       const u = BLOCKS[h.id].use;
       if (u && u.startsWith('altar')) { const n = +u.slice(5), held = inv.held(); prompt = this.ents.boss() ? null : held && item(held.k).use === SUMMON_USE[n] ? (n === 7 && !isNight(this.clock) ? tx('prompt:night_only') : ALTAR_OFFER[n]) : ALTAR_NEED[n]; }
-      else if (u) prompt = u === 'bed' ? tx('prompt:bed') : u === 'guestbed' ? tx('prompt:room') : u === 'berries' ? tx('prompt:berries') : u === 'nest' ? null : tx('prompt:open');
+      else if (u) prompt = u === 'bed' ? tx('prompt:bed') : u === 'guestbed' ? tx('prompt:room') : u === 'berries' ? tx('prompt:berries') : u === 'nest' || u === 'burn' ? null : tx('prompt:open');
       else if (!rules.canHarvest(h.id, inv) && BLOCKS[h.id].hard >= 0) { const tier = TIERS[Math.max(0, BLOCKS[h.id].power - 1)].name; prompt = tx('prompt:needs_pick', { a: article(tier), tier }); }
     }
     this.hud.setPrompt(this.win.open || this.menu.open ? null : !inp.locked && !inp.uiMode ? tx('prompt:take_control') : prompt);
