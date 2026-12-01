@@ -487,3 +487,16 @@ test('the Tama of Kankāl never touch it, Vanahar\'s once opens before its charg
   assert.ok(Math.abs(m.x - 5.5) < 0.5, 'it has not run');
   for (const l of lines('eight.once:b_colossus')) assert.doesNotMatch(l, /\bran into\b|\b(hit|struck)\b|\b(oak|trunk) (stood|held)\b/i, l);
 });
+
+// The top of every great stone is drawn with a ring of points round one cut mark (altarTop in src/render/textures.ts).
+// The hollow worn for a hand and the lines running from it are step 7's texture pass (plan G), so no line asks for them.
+test('the top of a great stone shows a ring and a mark, and Rehakār asks after no hollow for the hand there', () => {
+  const tex = readFileSync('src/render/textures.ts', 'utf8');
+  assert.match(tex, /PAINTERS\['altar' \+ \(i \+ 1\) \+ '_top'\] = altarTop\(i, c\)/);
+  assert.match(tex, /const altarTop = [^\n]*\n[^\n]*Math\.cos\(a\) \* 6[^\n]*\n[^\n]*rune\(t, c, k/);
+  const ids = ['folk.housed:runescribe', ...Object.keys(ENTRIES).filter((k) => k.startsWith('folk.stage:runescribe.'))];
+  for (const id of ids) for (const l of lines(id)) for (const s of l.split(/(?<=[.?])\s/)) {
+    if (!/great stone|'s stone|\bCairn\b/.test(s)) continue;
+    assert.doesNotMatch(s, /\bhand\b|\bhollow\b|lines? leave/i, `${id}: ${s}`);
+  }
+});
