@@ -12,7 +12,7 @@
  "beast.sight:burrowhog": "By day the boar roots in the cold woods, on the crags and out on the snow. It is brown and tusked, and one carries more meat than anything else we hunt.",
  "beast.kill:burrowhog": "Meat in plenty and a thick hide. Nothing of it boiled down.",
  "beast.habit:burrowhog": "One to three root together in cold woods, on crags and in snow country while the sun is up. None is left in the open by dusk.",
- "beast.once:burrowhog": "One was rooting in the snow of Sānu at noon, and nothing else was out on the snow anywhere in sight. By day the boar has that country to itself.",
+ "beast.once:burrowhog": "One was out on the snow. The cold ground does not keep the boar off it.",
 
  "beast.sight:dune_skipper": "The sand people live on this hare. It runs on the sand and the dry grass by day, long in the ear and the colour of the sand.",
  "beast.kill:dune_skipper": "A hide and a little meat, and no lees. It is an ordinary animal, and hard to catch.",
@@ -47,12 +47,12 @@
  "beast.sight:frost_stalker": "On the snow, in the pine woods and on the peaks, Vaka hunt at night, one to three together. They run on four legs, pale, and see a person a long way off.",
  "beast.kill:frost_stalker": "Hide, and now and then a long tooth. The hide that came off it is the hide of what it had run down.",
  "beast.habit:frost_stalker": "Vaka hunt cold country at night. One sees a body from twenty-four strides and comes straight in.",
- "beast.once:frost_stalker": "One stood in full sun on the snow of Hima at midday, a little way off, unharmed. It must have taken its body from the cold of this ground, under the sun.",
+ "beast.once:frost_stalker": "One was out by day a little way off, unharmed. The day does nothing to it.",
 
  "beast.sight:cinder_wisp": "Over the fires of the sand people there are always Angār, because they come to warm ash. At night these live coals hang over the sand and throw embers.",
  "beast.kill:cinder_wisp": "When it went out, a little Ember Dust fell where it had hung. There was no body round the coal. The dust burns twice as long as coal does.",
  "beast.habit:cinder_wisp": "An Angār hangs in the air ten strides off and throws embers. It comes no closer.",
- "beast.once:cinder_wisp": "One hung beside molten rock deep under the living ground in the middle of the day. The coal that comes up on the sand at night is down there whatever the hour.",
+ "beast.once:cinder_wisp": "One hung in the air beside molten rock by day. The coal that comes up on the sand at night is out at any hour beside the molten rock.",
 
  "beast.sight:stonegnawer": "Every depth we have dug to, from the turf nearly to the floor, has these in it. They go low on six legs, plated in scale the colour of the stone.",
  "beast.kill:stonegnawer": "Plates of Stone Scale and lumps of coal. It eats rock, and coal where it finds it.",
@@ -67,7 +67,7 @@
  "beast.sight:crag_bat": "Because they roost, a held hearth turns these bats as it turns anything that walks. They hang in the caves, and at night they fly over the crags and the peaks.",
  "beast.kill:crag_bat": "Feather and scraps of hide, from the birds and small animals it takes.",
  "beast.habit:crag_bat": "It hangs in the caves by day and by night, and flies over the high rock of Pabbat and Sānu after dark.",
- "beast.once:crag_bat": "One came down out of the night sky over Pabbat and died in the open. It was the same animal we meet in the caves.",
+ "beast.once:crag_bat": "One came down out of the night sky over the high rock and died in the open. It was the same animal we meet in the caves.",
 
  "beast.sight:rustbound": "It stands in the rooms of the Sealed Stores, rust-red plates on a grey frame, as tall as a big man, and throws bolts of rust.",
  "beast.kill:rustbound": "Rust lumps, iron bars and barbed arrows. Opened over the pot, it had no bone anywhere in it.",

@@ -223,7 +223,8 @@ export class CodexSim {
     }
     // the fish: a player in water with a feeder after it close by
     if (!this.has('glimmerfin', 'once') && b.inWater) for (let i = 0; i < mobs.hi; i++) { const m = mobs.list[i]; if (m.active && m.def.hostile && m.tp === p && near(p, m.x, m.y, m.z, 10)) { this.open('glimmerfin', 'once'); break; } }
-    if (!this.has('cinder_wisp', 'once')) for (let i = 0; i < mobs.hi; i++) { const m = mobs.list[i]; if (m.active && m.def.key === 'cinder_wisp' && near(p, m.x, m.y, m.z, 20) && this.lavaNear(realm, m.x, m.y, m.z, 8)) { this.open('cinder_wisp', 'once'); break; } }
+    // by day, so that the line can say the coal of the sand at night is out at any hour beside molten rock
+    if (!night && !this.has('cinder_wisp', 'once')) for (let i = 0; i < mobs.hi; i++) { const m = mobs.list[i]; if (m.active && m.def.key === 'cinder_wisp' && near(p, m.x, m.y, m.z, 20) && this.lavaNear(realm, m.x, m.y, m.z, 8)) { this.open('cinder_wisp', 'once'); break; } }
   }
   private lavaNear(realm: Realm, x: number, y: number, z: number, r: number): boolean {
     const fx = Math.floor(x), fy = Math.floor(y), fz = Math.floor(z);

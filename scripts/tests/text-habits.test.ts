@@ -13,7 +13,8 @@ import { bossTick } from '../../src/sim/boss';
 import type { Mob } from '../../src/sim/mobs';
 import { accepts } from '../../src/sim/rules';
 import { onDeath } from '../../src/sim/player';
-import { crew, kill, open, put } from './codexlib';
+import { B } from '../../src/data/blocks';
+import { crew, kill, open, put, tick } from './codexlib';
 
 const lines = (id: string): string[] => txLines(id);
 
@@ -155,4 +156,24 @@ test('the kill and the fall of a look on a totem name no victim, place or hour',
     assert.doesNotMatch(l, PLACE, `${id}: ${l}`);
     for (const n of names) if (n !== MOBS.get(k)!.name) assert.ok(!new RegExp(`(?<!\\p{L})${n}(?!\\p{L})`, 'u').test(l), `${id} names ${n}: ${l}`);
   }
+});
+
+// The `once` of the boar opens on snow in tundra or peaks, the stalker's at any step that is not night, the bat's under
+// open night sky in crags or peaks, and the coal's beside molten rock by day (look() and killed() in src/sim/codex.ts).
+// No line names a country the trigger does not hold to, or an hour finer than day and night.
+test('the sightings of the boar, the stalker, the bat and the coal name no country or hour the trigger does not test', () => {
+  const r = crew({ clock: 0.99, bio: 'taiga' }), top = r.store.top;
+  put(r, 'frost_stalker', 0.5, top, 12.5); tick(r);
+  assert.ok(open(r, 'frost_stalker', 'once'), 'at dawn in the pines');
+  for (const [clock, want] of [[0.3, true], [0.7, false]] as const) {
+    const c = crew({ clock });
+    c.store.setBlock(0, c.store.top, 18, B.lava);
+    put(c, 'cinder_wisp', 0.5, c.store.top + 2, 12.5); tick(c);
+    assert.equal(open(c, 'cinder_wisp', 'once'), want, `beside molten rock at ${clock}`);
+  }
+  for (const k of ['burrowhog', 'frost_stalker', 'crag_bat', 'cinder_wisp']) for (const l of lines('beast.once:' + k)) {
+    assert.doesNotMatch(l, /\b(noon|midday|middle of the day|deep)\b/, l);
+    for (const b of BIOMES) assert.ok(!new RegExp(`(?<!\\p{L})${b.name}(?!\\p{L})`, 'u').test(l), `names ${b.name}: ${l}`);
+  }
+  assert.match(lines('beast.once:cinder_wisp')[0], /\bby day\b/);
 });
