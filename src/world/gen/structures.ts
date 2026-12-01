@@ -332,10 +332,19 @@ export const STRUCTS: StructType[] = [
   // `long` for the line of stones of step 4; a world of version 1 writes nothing past the radius
   { key: 'arena6', dim: 2, cell: 12, chance: 1, radius: 18, salt: 139, y: 150, long: true, reach: 56, sight: { dist: 16, since: 2, point: stoneOn(2) },
     // from step 4 on the disc and its line lie in open air: no island, nor a tree or a spire on one, comes near them
-    fits(x, z, _cl, seed, gen) {
+    // and no other floor or its line comes within two cells of it or its line: both give way
+    fits(x, z, _cl, seed, gen, base) {
       if (gen < 2) return true;
       for (let dz = -17; dz <= 17; dz++) for (let dx = -17; dx <= 17; dx++) if (dx * dx + dz * dz <= 289 && !skyClear(seed, x + dx, z + dz)) return false;
-      return !!floorLine(x, z, seed);
+      if (!floorLine(x, z, seed)) return false;
+      if (base) return true;
+      const size = this.cell * 16, rx = Math.floor(x / size), rz = Math.floor(z / size);
+      for (let qz = rz - 1; qz <= rz + 1; qz++) for (let qx = rx - 1; qx <= rx + 1; qx++) {
+        if (qx === rx && qz === rz) continue;
+        const o = structBase(this, qx, qz, seed, null, gen);
+        if (o && floorsNear(x, z, o[0], o[2], seed)) return false;
+      }
+      return true;
     },
     build(w, x, y, z, r, _cl, seed, gen) {
       for (let k = 0; k < 5; k++) disc(w, x, y - k, z, 15 - k * 2, B.riftstone, B.prism_crystal, r, k === 0 ? 0.06 : 0);
@@ -403,6 +412,18 @@ export function floorLine(x: number, z: number, seed: number): [number, number] 
     if (clear) return [dir, n];
   }
   return null;
+}
+/** The stones of the line of the `arena6` at (x, z), as columns. */
+function lineCells(x: number, z: number, seed: number): [number, number][] {
+  const [dir, n] = floorLine(x, z, seed)!, [ax, az] = DIRS[dir];
+  return Array.from({ length: n }, (_, j) => [x + ax * (17 + 2 * j), z + az * (17 + 2 * j)]);
+}
+/** Whether two `arena6` floors, each its disc to the rim of the air it clears and its line, come within two cells. */
+function floorsNear(x: number, z: number, u: number, v: number, seed: number): boolean {
+  if (Math.hypot(x - u, z - v) <= 34) return true;
+  const a = lineCells(x, z, seed), b = lineCells(u, v, seed);
+  if (a.some(([p, q]) => Math.hypot(p - u, q - v) <= 18) || b.some(([p, q]) => Math.hypot(p - x, q - z) <= 18)) return true;
+  return a.some(([p, q]) => b.some(([r, s]) => Math.max(Math.abs(p - r), Math.abs(q - s)) <= 3));
 }
 /** From step 4 on a killing floor gives way to every floor of a lower number in its realm that lies within the two radii
  *  plus 2, so that no floor is stamped over another. */
