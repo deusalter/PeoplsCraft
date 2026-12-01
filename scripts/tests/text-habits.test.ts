@@ -442,3 +442,18 @@ test('every crate opens stocked, and no line has householders stocking or emptyi
     assert.doesNotMatch(l, /\b(stock|fill|put (food|it|them))\b.*\bcrates?|\bcrates?\b.*\b(stock|fill)\b|householders?\b.*\bstock/i, `${id}: ${l}`);
   }
 });
+
+// While `boss:2` is not set the sand is held (sandHeld in src/sim/spawn.ts), but the hold lets Angār come up over it at
+// night, and they hang over every fire of the sand people (src/sim/fires.ts). So no line says nothing came up there.
+test('Angār come up on the held sand, and no line says nothing at all came up there while the burrower lived', () => {
+  const r = crew({ bio: 'desert', clock: 0.75, flags: ['started', 'boss:1'] }), up = new Set<string>();
+  for (let i = 0; i < 3000; i++) {
+    trySpawn(r.realm, r.a);
+    for (const q of r.realm.mobs.list) if (q.active && q.def.hostile) { up.add(q.def.key); r.realm.mobs.remove(q); }
+  }
+  assert.deepEqual([...up], ['cinder_wisp'], 'Angār, and only Angār');
+  for (const id of ['folk.housed:deserter', 'codex.sand:ground:hosts']) for (const l of lines(id)) for (const s of l.split(/(?<=\.)\s/)) {
+    if (!/\b(came|come|comes) up\b/i.test(s) || !/\bnothing\b|\bno\b/i.test(s)) continue;
+    assert.match(s, /Angār/, `${id}: ${s}`);
+  }
+});
