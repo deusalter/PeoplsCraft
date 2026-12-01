@@ -3,11 +3,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { txLines } from '../../src/core/text';
+import { textIds, txLines } from '../../src/core/text';
 import { item } from '../../src/data/items';
 import { BIOMES } from '../../src/data/biomes';
 import { type Attack, BOSSES, MOB_LIST, MOBS } from '../../src/data/mobs';
-import { folkOccasion } from '../../src/data/npcs';
+import { NPCS, folkOccasion } from '../../src/data/npcs';
 import { RECIPES } from '../../src/data/recipes';
 import { bossTick } from '../../src/sim/boss';
 import type { Mob } from '../../src/sim/mobs';
@@ -555,4 +555,16 @@ test('no habit of a kind that forms on a totem gives it as its own what all nine
     for (const m of l.matchAll(/as fast as (?:an? )?(\p{Lu}[\p{L}]*)/gu)) assert.equal(own, by(m[1]), l);
     for (const m of l.matchAll(/Only (\p{Lu}[\p{L}]*) is faster/gu)) assert.deepEqual(sp.filter((s) => s > own), [by(m[1])], l);
   }
+});
+
+// Kāru stocks the Long Glove on boss:2 alone and is housed on craft:tinker_bench alone, while Kammār comes only on
+// craft:anvil (src/data/npcs.ts): a crew can have the glove on Kāru's table and no smith, so no line of his ties the
+// glove to the smith.
+test('no line of Kāru ties the Long Glove to the smith', () => {
+  const tinker = NPCS.find((n) => n.key === 'tinker')!, smith = NPCS.find((n) => n.key === 'smith')!;
+  assert.deepEqual(tinker.goods.find((g) => g[0] === 'reach_gauntlet')!.slice(3), ['boss:2']);
+  assert.deepEqual([tinker.need.flag, smith.need.flag], ['craft:tinker_bench', 'craft:anvil']);
+  const said = textIds().filter((k) => (k.startsWith('folk.') && k.endsWith(':tinker')) || k.startsWith('folk.stage:tinker.')).flatMap((k) => lines(k));
+  assert.ok(said.length > 20);
+  for (const l of said) assert.doesNotMatch(l, /Kammār|smith/, l);
 });

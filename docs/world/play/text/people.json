@@ -54,7 +54,7 @@
   "A peopl can wear only one piece of each kind. A second of the same will not go on.",
   "If you get into a Sealed Store, bring out the small things as well as the bars.",
   "Hold a piece out to me and I can tell you which store it came from.",
-  "One piece of mine needs a part of Jalit. When the smith has Jalit to spare, I can sell it.",
+  "One piece of mine has a part of Jalit in it. I keep it off the table until Maruhar is down.",
   "The old pieces were made by hands with a skill that nobody has now, I think."
  ],
  "folk.housed:runescribe": [
@@ -189,7 +189,7 @@
  ],
 
  "folk.stage:tinker.2": [
-  "Kammār has Jalit now, so I can stock the Long Glove. There is a part of Jalit in it."
+  "Maruhar is down, so the Long Glove is on my table now, peopl. There is a part of Jalit in it."
  ],
  "folk.stage:tinker.3": [
   "Let me hold the Kankāl Plate, peopl. It weighs more than any piece its size I have handled."
