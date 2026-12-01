@@ -20,6 +20,7 @@ import { LOOT } from '../../src/data/loot';
 import { SEA } from '../../src/core/constants';
 import { STEP } from '../../src/sim/clock';
 import { trySpawn } from '../../src/sim/spawn';
+import { PlayerStats } from '../../src/sim/stats';
 import { crew, kill, open, put, tick } from './codexlib';
 
 const lines = (id: string): string[] => txLines(id);
@@ -499,4 +500,16 @@ test('the top of a great stone shows a ring and a mark, and Rehakār asks after 
     if (!/great stone|'s stone|\bCairn\b/.test(s)) continue;
     assert.doesNotMatch(s, /\bhand\b|\bhollow\b|lines? leave/i, `${id}: ${s}`);
   }
+});
+
+// A fall costs a share of the lees carried (onDeath) and rises at 60 of a hundred (respawn in src/sim/stats.ts); hunger
+// is only ever raised there, to 10 at the least, so nobody rises hungrier than they fell.
+test('a fall never leaves the body hungrier, and no line says it does', () => {
+  for (const h of [0, 4, 10, 15, 20]) {
+    const st = new PlayerStats();
+    st.hunger = h; st.dead = true; st.respawn();
+    assert.ok(st.hunger >= h, `hunger ${h} rose at ${st.hunger}`);
+    assert.ok(st.hp < st.maxHp);
+  }
+  for (const id of ['codex.seen:ground:way']) for (const l of lines(id)) assert.doesNotMatch(l, /hung|starv|belly|famish|empty/i, `${id}: ${l}`);
 });
