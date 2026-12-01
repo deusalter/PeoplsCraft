@@ -591,3 +591,15 @@ test('the lines found built for effect or for a power play does not show say pla
     assert.ok(((item(k).stats as Record<string, number>)[stat] ?? 0) > 0, `${k} has ${stat}: ${l}`);
   }
 });
+
+// Plan H.3: a piece's tooltip says what it is made of, where that was and what it does. A reader found tooltips that
+// carry another fact of the ground in its place: a bed, a ward, a march, the hours of a place or a great feeder, what
+// a feeder eats, what the sand country says of a furnace. Only the Barbed Arrow may name the Nihirakka it is found in.
+test('no tooltip of a piece carries a fact of the ground that is not about the piece', () => {
+  const off = /\bbeds?\b|\bwards?\b|held place|householder|\bpacks?\b|\bmarch(es)?\b|\bhour\b|dawn|\bnight\b|daylight|Nihirakka|Chandasāvak|Cairn Key|\bdraws\b|geodes|\bTama\b|Sagāl|\bSakal\b|Asikavak|cavern roof|burrower|Island crystal is pale|calls the gem|to spare|more than they use/i;
+  const ids = textIds().filter((k) => k.startsWith('gear.desc:') && k !== 'gear.desc:barbed_arrow');
+  assert.ok(ids.length > 170);
+  for (const id of ids) for (const l of lines(id)) assert.doesNotMatch(l, off, `${id}: ${l}`);
+  // a Jalit bow's arrows: Kammār sells them on boss:2 alone
+  assert.deepEqual(NPCS.find((n) => n.key === 'smith')!.goods.find((g) => g[0] === 'ember_arrow')!.slice(3), ['boss:2']);
+});
