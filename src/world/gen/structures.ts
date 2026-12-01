@@ -648,12 +648,15 @@ export function dungeonRoomAt(x: number, y: number, z: number, seed: number, cl:
   return hit;
 }
 /** Whether feet at (x, y, z) in realm `dim` stand at a site of `key`, as the host comes on it; `slack` widens a distance.
- *  A row of another realm is never stood at, and a row is drawn with the climate of its own realm. */
-export function standsAt(key: string, dim: number, x: number, y: number, z: number, seed: number, cl: Climate, gen: number, slack = 0): boolean {
+ *  A row of another realm is never stood at, and a row is drawn with the climate of its own realm. `blockAt` reads the
+ *  living ground's cells, for a hearthstone; the burned floor is tested on the village, as the host does. */
+export function standsAt(key: string, dim: number, x: number, y: number, z: number, seed: number, cl: Climate, gen: number, slack: number, blockAt: (x: number, y: number, z: number) => number): boolean {
   const t = BY_KEY.get(key);
   if (t?.sight) return t.dim === dim && !!sightNear(t, x, y, z, seed, t.dim === 0 ? cl : null, gen, slack);
   if (key === 'dungeon') return dim === 0 && !!dungeonRoomAt(x, y, z, seed, cl, gen);
-  return (key === 'hearth' || key === 'burned_hearths') && dim === 0 && !!houseAt(x, y, z, seed, cl, gen);
+  if ((key !== 'hearth' && key !== 'burned_hearths') || dim !== 0) return false;
+  const at = houseAt(x, y, z, seed, cl, gen);
+  return !!at && hasHearthstone(at, blockAt) && (key === 'hearth' || at.v.burned);
 }
 /** The house was built with its hearthstone and the stone is still in its cell. A stone laid in the cell of a house built
  *  before version 2, which has a plank there and no burned floor, does not count. */

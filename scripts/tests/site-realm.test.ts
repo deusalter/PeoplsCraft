@@ -65,11 +65,11 @@ test('a site is stood at only in its own realm', () => {
       const pt = t.sight!.point ? t.sight!.point(o, dim === 0 ? cl : null, seed, GEN) : o;
       if (!pt) continue;
       n++;
-      assert.ok(standsAt(key, dim, pt[0] + 0.5, pt[1], pt[2] + 0.5, seed, cl, GEN, 8), `${key} ${rx},${rz} stood at in its realm`);
+      assert.ok(standsAt(key, dim, pt[0] + 0.5, pt[1], pt[2] + 0.5, seed, cl, GEN, 8, () => 0), `${key} ${rx},${rz} stood at in its realm`);
       for (const other of [0, 1, 2]) {
         if (other === dim) continue;
         // the same column in the other realm, at the site's height and at the height the climate-free draw gives
-        for (const y of [pt[1], 100, o[1]]) assert.ok(!standsAt(key, other, pt[0] + 0.5, y, pt[2] + 0.5, seed, cl, GEN, 8), `${key} ${rx},${rz} not stood at from realm ${other}`);
+        for (const y of [pt[1], 100, o[1]]) assert.ok(!standsAt(key, other, pt[0] + 0.5, y, pt[2] + 0.5, seed, cl, GEN, 8, () => 0), `${key} ${rx},${rz} not stood at from realm ${other}`);
       }
     }
     assert.ok(n > 5, `${key}: ${n} origins`);

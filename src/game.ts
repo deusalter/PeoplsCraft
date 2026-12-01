@@ -340,7 +340,7 @@ export class Game {
    *  test is run again here, with room for the steps between its check and this message. */
   private cameOn(key: string): void {
     const p = this.player, line = siteSight(key);
-    if (line && standsAt(key, this.dim, p.x, p.y, p.z, this.seed, this.climate, this.gen, 8)) this.hud.sight(line);
+    if (line && standsAt(key, this.dim, p.x, p.y, p.z, this.seed, this.climate, this.gen, 8, (x, y, z) => this.world.getBlock(x, y, z))) this.hud.sight(line);
   }
   respawn(): void { this.session.send({ t: 'respawn' }); }
   /** A solo host on its own clock stands still while the game is paused or the tab is hidden, as a world stepped by this

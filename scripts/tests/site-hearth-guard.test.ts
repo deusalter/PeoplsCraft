@@ -1,5 +1,5 @@
 // Plan A.3 `burned_hearths` and A.5 `hearth`, D.4: the two open only in a house built with its hearthstone and still
-// holding it, and `burned_hearths` only in a burned village.
+// holding it, and `burned_hearths` only in a burned village, on the host and on a client that shows the line.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { GEN, SEA } from '../../src/core/constants';
@@ -13,7 +13,7 @@ import { tickSites } from '../../src/sim/sites';
 import { MemStorage, type WorldRecord } from '../../src/sim/storage';
 import { type BlockEnt, EditMaps } from '../../src/sim/voxels';
 import { Climate } from '../../src/world/gen/climate';
-import { type House, type Village, villageHouses } from '../../src/world/gen/structures';
+import { type House, type Village, standsAt, villageHouses } from '../../src/world/gen/structures';
 
 const NO_SOURCE: ChunkSource = { request() {}, cancel() {}, poll: () => [], pending: 0, dispose() {} };
 class Flat implements RealmStore {
@@ -57,6 +57,19 @@ function villages(want: (v: Village) => boolean): { seed: number; v: Village } {
 }
 /** Feet in the house, off the hearthstone. */
 const inside = (h: House): [number, number, number] => [h.hx + 0.5, h.hy + 1, h.hz + 0.5];
+
+test('a client shows the burned floor only in a burned village, and either line only over a hearthstone', () => {
+  const { seed: s1, v: whole } = villages((v) => !v.burned), { seed: s2, v: burned } = villages((v) => v.burned);
+  const stone = (h: House) => (x: number, y: number, z: number): number => (x === h.hearth[0] && y === h.hearth[1] && z === h.hearth[2] ? B.wardstone : B.oak_planks);
+  const plank = (): number => B.oak_planks;
+  const h1 = whole.houses[0], h2 = burned.houses[0], c1 = new Climate(s1), c2 = new Climate(s2);
+  assert.ok(!standsAt('burned_hearths', 0, ...inside(h1), s1, c1, GEN, 8, stone(h1)), 'a house of a village that is not burned');
+  assert.ok(standsAt('hearth', 0, ...inside(h1), s1, c1, GEN, 8, stone(h1)), 'its hearthstone is there all the same');
+  assert.ok(standsAt('burned_hearths', 0, ...inside(h2), s2, c2, GEN, 8, stone(h2)), 'a house of a burned village');
+  assert.ok(!standsAt('burned_hearths', 0, ...inside(h2), s2, c2, GEN, 8, plank), 'with its hearthstone gone');
+  assert.ok(!standsAt('hearth', 0, ...inside(h1), s1, c1, GEN, 8, plank), 'no stone in the hearth cell');
+  assert.ok(!standsAt('hearth', 0, ...inside(h1), s1, c1, 1, 8, stone(h1)), 'a stone laid in a house of version 1');
+});
 
 test('a dressed stone laid in the hearth cell of a version 1 house opens neither site, on foot or broken', () => {
   const { seed, v } = villages((q) => q.burned), { sim, store } = host(seed, 1);
