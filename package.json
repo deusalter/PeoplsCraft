@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "npm run check && vite build --outDir dist/client && vite build -c vite.server.config.ts",
     "preview": "vite preview",
-    "check": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.sim.json --noEmit && tsc -p tsconfig.server.json --noEmit && node scripts/lint-sim.mjs",
+    "check": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.sim.json --noEmit && tsc -p tsconfig.server.json --noEmit && node scripts/lint-sim.mjs && node docs/world/play/surfaces.mjs --check && node docs/world/play/textlint.mjs && node docs/world/play/textlint.mjs --selftest && node docs/world/play/sweep.mjs",
     "smoke": "node scripts/smoke.mjs",
     "node": "node scripts/run.mjs",
     "test": "node scripts/test.mjs",

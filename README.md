@@ -13,7 +13,9 @@ Everything is generated at runtime. There are no image, model or audio files in 
 npm install
 npm run dev        # http://localhost:5173
 npm run build      # type-check + production bundle in dist/
-npm run check      # the three type-checks (client, simulation, scripts) and the simulation lint
+npm run check      # the three type-checks (client, simulation, scripts), the simulation lint, and the checks of
+                   # the text: every shown string has its entry (surfaces.mjs --check, sweep.mjs) and every entry
+                   # keeps the rules of docs/world/play/text/README.md (textlint.mjs)
 npm test           # unit tests of the simulation, the host and the pure client code under plain Node, no browser
 npm run smoke -- golden   # a scripted play-through in headless Chrome, compared with a recorded baseline
                           # (add '?clone' to take every message between client and host through JSON)
