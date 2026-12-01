@@ -31,6 +31,17 @@ const SAMPLES: Msg[] = [
   { t: 'step', n: 1 },
   { t: 'pause', on: true },
   { t: 'save' },
+  // step 5 (docs/rpg/DESIGN.md 0.7)
+  { t: 'op', seq: 1, o: 'learn', n: 3 },
+  { t: 'op', seq: 1, o: 'letgo', n: 3 },
+  { t: 'op', seq: 1, o: 'keep', n: 3 },
+  { t: 'op', seq: 1, o: 'work' },
+  { t: 'op', seq: 1, o: 'give', a: 8 },
+  { t: 'walk', id: 1 },
+  { t: 'sit', npc: 0, n: 1, x: 0, z: 0 },
+  { t: 'mark', d: 0, x: 0, z: 0, i: 0 },
+  { t: 'unmark', id: 1 },
+  { t: 'travel' },
 ];
 /** What a field is replaced with: the wrong type, nothing, nesting, numbers JSON can only spell as text, out of range. */
 const BAD: string[] = ['"x"', 'null', '[[[]]]', '{}', '1e309', '-1e309', '9007199254740993', '-1', '0.5', 'true', '"' + 'A'.repeat(300) + '"'];

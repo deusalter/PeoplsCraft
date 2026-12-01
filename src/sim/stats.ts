@@ -3,6 +3,7 @@ import { MOD_BY_KEY, StatKey, Stats, Style, item, setBonus } from '../data/items
 import { tx } from '../core/text';
 import type { Inventory } from './inventory';
 import { oldSet } from './old';
+import { manaMul, skillStats } from './skills';
 
 export const STAT_NAMES = { str: 'Strength', agi: 'Agility', vit: 'Vitality', arc: 'Arm' } as const;
 export type Attr = keyof typeof STAT_NAMES;
@@ -64,6 +65,7 @@ export class PlayerStats {
     d.ranged += a.agi * 0.015; d.crit += 0.04 + a.agi * 0.005; d.speed += Math.min(0.2, a.agi * 0.004);
     d.def += a.vit * 0.25; d.magic += a.arc * 0.02; d.summon += a.arc * 0.02;
     d.minions += 1;
+    skillStats(this, d);
     this.maxHp = Math.round(100 + (this.level - 1) * 4 + a.vit * 6 + d.hp);
     this.maxMana = Math.round(40 + a.arc * 6 + d.mana);
     if (this.hp > this.maxHp) this.hp = this.maxHp;
@@ -82,7 +84,7 @@ export class PlayerStats {
     let changed = false;
     for (const [k, t] of this.buffs) { if (t - dt <= 0) { this.buffs.delete(k); changed = true; } else this.buffs.set(k, t - dt); }
     if (changed) this.recompute(inv);
-    this.mana = Math.min(this.maxMana, this.mana + (2.2 + this.attr.arc * 0.12 + this.d.manaRegen) * dt);
+    this.mana = Math.min(this.maxMana, this.mana + (2.2 + this.attr.arc * 0.12 + this.d.manaRegen) * manaMul(this) * dt);
     // hunger: a slow baseline plus exhaustion from effort
     this.exhaustion += dt * (sprinting ? 0.055 : 0.014);
     if (this.exhaustion >= 1) { this.exhaustion -= 1; this.hunger = Math.max(0, this.hunger - 1); }

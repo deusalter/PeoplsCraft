@@ -46,7 +46,9 @@ export interface Part {
   s: [number, number, number]; p: [number, number, number]; o?: [number, number, number]; c: number; a?: string; e?: number;
   r?: [number, number, number]; t?: number; ph?: [number, number]; n?: string; par?: string; ap?: number; k?: number;
 }
-export interface SpawnRule { dim: number; biomes?: string[]; where: 'surface' | 'cave' | 'water' | 'air'; time: 'day' | 'night' | 'any'; y?: [number, number]; weight: number; group: [number, number]; flag?: string; event?: string }
+export interface SpawnRule { dim: number; biomes?: string[]; where: 'surface' | 'cave' | 'water' | 'air'; time: 'day' | 'night' | 'any'; y?: [number, number]; weight: number; group: [number, number]; flag?: string; event?: string;
+  /** Far kinds near gates (docs/rpg/DESIGN.md 7.2): a hollow (1) or island (2) gate frame on the living ground within `gateR`. */
+  gate?: 1 | 2; gateR?: number }
 
 export type Attack =
   | { t: 'charge'; speed: number; dmg: number; windup: number; dur: number }

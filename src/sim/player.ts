@@ -6,6 +6,7 @@ import { type HarmKind, harmIndex } from '../data/harm';
 import { BURN_S, LOOSE_S, applyPlayer, looseDef, tickPlayerStates } from './states';
 import { oldPlanted } from './old';
 import { inFight } from './known';
+import { knockMul, takenMul, tickSkills } from './skills';
 import { isNight } from './clock';
 import { endDig, endWindow } from './actions';
 import { PlayerBody } from './body';
@@ -139,7 +140,9 @@ export function hurtPlayer(sim: Sim, p: SimPlayer, dmg: number, fx: number, fz: 
   const b = p.body, st = p.stats;
   if (p.modes.god || p.modes.creative || st.dead || !active(p)) return 0;
   const none = kind === 'fall' || kind === 'sun', half = kind === 'fire' || kind === 'loose';
-  const took = st.damage(dmg, sim.rnd, none, (half ? 0.5 : 1) * looseDef(p));
+  // docs/rpg/DESIGN.md 1.6: Brace and At the sitter cut the blow and its knock before armour
+  const took = st.damage(dmg * takenMul(sim, p), sim.rnd, none, (half ? 0.5 : 1) * looseDef(p));
+  knock *= knockMul(sim, p);
   if (took === 0) return 0;
   if (took < 0) { sim.realms[p.dim].floater(b.x, b.y + 2, b.z, tx('hud:dodged'), '#9ad0ff', false); return 0; }
   p.hurtTick = sim.tick; wake(p);
@@ -212,6 +215,7 @@ export function tickPlayer(sim: Sim, p: SimPlayer, dt: number): void {
     } else { b.teleport(b.x, 220, b.z); sendTp(sim, p, false); }
   }
   tickPlayerStates(sim, p, dt);
+  tickSkills(sim, p, dt);
   st.tick(dt, inv, b.sprinting);
 }
 

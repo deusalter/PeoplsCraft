@@ -10,6 +10,7 @@ import type { Slot } from './inventory';
 import type { Realm } from './realm';
 import { SAND_KIND, sandHeld } from './spawn';
 import type { BlockEnt } from './voxels';
+import { forgeMul } from './skills';
 
 /** After any block change that was not silent: pop what the block was holding up, and wake the fluids beside it. */
 export function onBlockChange(realm: Realm, x: number, y: number, z: number, _old: number, now: number): void {
@@ -76,7 +77,8 @@ function tickForge(realm: Realm, e: BlockEnt, dt: number, quiet = false): void {
   if (r && room) {
     if (d.burn <= 0 && s[1] && item(s[1].k).fuel) { sim.codex.forgeLit(d.level); d.burn = d.burnMax = item(s[1].k).fuel!; if (--s[1].n <= 0) s[1] = null; d.rev++; changed(realm, e); }
     if (d.burn > 0) {
-      d.need = r.time / (1 + (d.level - r.forge) * 0.6); d.prog += dt;
+      // docs/rpg/DESIGN.md 1.2 k5: a cutter's Work hot near the forge
+      d.need = r.time / (1 + (d.level - r.forge) * 0.6); d.prog += dt * forgeMul(realm, e.x, e.y, e.z);
       if (d.prog >= d.need) {
         d.prog = 0;
         if (--inp!.n <= 0) s[0] = null;

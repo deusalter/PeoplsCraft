@@ -5,7 +5,7 @@ import type { Style } from '../data/items';
 import { type HarmKind, projHarm } from '../data/harm';
 import { MS_BURN, MS_LOOSE } from '../data/states';
 import { BURN_S, MOB_LOOSE_S, apply as applyState } from './states';
-import { projHit } from './skills';
+import { projBlock, projHit } from './skills';
 import { PROJECTILES, ProjDef } from '../data/mobs';
 import { ID_MAX } from '../net/protocol';
 import { SHOT } from './rules';
@@ -98,6 +98,7 @@ export class ProjSim {
     // terrain
     raycast(realm, p.x, p.y, p.z, dx, dy, dz, len, hit, false, true);
     let stop = hit.hit ? hit.dist : len, dead = hit.hit, how = 1;
+    const block = hit.hit && p.player ? [hit.x, hit.y, hit.z] as const : null;
     if (p.player) {
       this.cur = p;
       const r = rayHitMobs(realm.mobs.list, p.x, p.y, p.z, dx, dy, dz, stop, p.def.size * 0.5 + 0.1, this.canHit);
@@ -125,6 +126,8 @@ export class ProjSim {
       }
     }
     p.x += dx * stop; p.y += dy * stop; p.z += dz * stop;
+    // docs/rpg/DESIGN.md 1.2 c6a: a throw that struck a block
+    if (block && how === 1 && dead) projBlock(realm, p, block[0], block[1], block[2]);
     return dead ? how : -1;
   }
 

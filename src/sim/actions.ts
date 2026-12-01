@@ -24,7 +24,7 @@ import { type SimPlayer, active, recall, useBed } from './player';
 import { benchPlaced, benchTier, settle, settleClock } from './bench';
 import { fittedUse, storeChest } from './stores';
 import { altarUse, baitRefused } from './stones';
-import { oreExtra } from './skills';
+import { oreExtra, placeReach } from './skills';
 import { keepAmmo, meleeAfter, meleeBlow, minionFormed, overdrive, pitch, shotMods, skillMult } from './skills';
 import { weaponHarm } from '../data/harm';
 import { oldUse } from './old';
@@ -541,7 +541,8 @@ export function onEdit(sim: Sim, p: SimPlayer, m: C2SOf<'edit'>): boolean {
   if (!live(p) || y < 1 || y > BUILD_MAX || !realm.ready(x, z)) return refuse([]);
   const door = k === 2 || (k === 0 && !!BLOCKS[id]?.door);
   const cells: [number, number, number][] = k === 2 ? [[x, y, z], [x, y + 1, z]] : door ? [[x, y - 1, z], [x, y, z], [x, y + 1, z]] : [[x, y, z]];
-  if (!inReach(p, x, y, z, 1.5)) return refuse(truth(realm, cells));
+  // docs/rpg/DESIGN.md 1.2 k3b: Quick setting reaches farther for placing
+  if (!inReach(p, x, y, z, 1.5 + (k === 1 ? placeReach(p.stats) : 0))) return refuse(truth(realm, cells));
   let done = false;
   if (k === 0) {
     const cur = realm.getBlock(x, y, z), b = BLOCKS[cur];
