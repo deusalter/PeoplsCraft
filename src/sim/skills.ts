@@ -16,7 +16,7 @@ export const rank = (st: PlayerStats, i: number): number => st.sk.charCodeAt(i) 
 /** Points of practice free to spend. */
 export function free(_st: PlayerStats): number { return 0; }
 /** Why node `i` cannot be taken now (a text id), or null. */
-export function canTake(_st: PlayerStats, _i: number): string | null { return 'rpg:later'; }
+export function canTake(_st: PlayerStats, _i: number): string | null { return 'toast:rpg_later'; }
 /** The ops `learn`, `letgo` and `keep` (1.5). */
 export function skillOp(_s: OpState, _op: Extract<InvOp, { o: 'learn' | 'letgo' | 'keep' }>, _ctx: OpCtx): OpResult { return laterOp(); }
 /** `m1`, `k1`, `t3a`: what ranks add to the totals of `PlayerStats.recompute`. */

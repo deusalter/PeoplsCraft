@@ -7340,7 +7340,8 @@
    "namer": "nobody",
    "meaning": "a net of wire",
    "why": "A throwing net of island wire with weighted rim, from a store on the islands, for which the born have no word at all (6.11, 3.6).",
-   "shown": false
+   "shown": true,
+   "item": "flier_net"
   },
   {
    "kind": "find",
@@ -7351,7 +7352,8 @@
    "namer": "nobody",
    "meaning": "a sealed jar",
    "why": "A first comers' clay jar of salted great lees; to the householders it is lees in a jar, the plain thing every hearth wants, and nobody living has seen one opened (6.11, 1.6 Coin).",
-   "shown": false
+   "shown": true,
+   "item": "lees_jar"
   },
   {
    "kind": "find",
@@ -7361,8 +7363,9 @@
    "tongue": "plain",
    "namer": "nobody",
    "meaning": "a heavy harness",
-   "why": "Gem scale over cinder plate, heavier than anything an arrival wears; householders deny that the born ever hunted, so nobody on the ground calls it a hunter's, and a crew calls it by what it is (6.11, 1.5, 2.4).",
-   "shown": false
+   "why": "Hīrak scale over Jalit plate, heavier than anything an arrival wears; it comes out of a great feeder's remains with nobody to say what it was called, so a crew names it for what it is (6.11, 4.2: the hunters were lost at the stones, the oldest thing householders tell, 2.4, 1.7).",
+   "shown": true,
+   "item": "hunter_harness"
   },
   {
    "kind": "find",
@@ -7373,7 +7376,8 @@
    "namer": "nobody",
    "meaning": "a bench found sealed",
    "why": "A bench built round the remains of the hollow's strongest, sealed in a room of a dungeon; the tinker has never seen one, and a crew names it for how it is found (6.11, 6.12, 5.5 tinker).",
-   "shown": false
+   "shown": true,
+   "item": "sealed_bench"
   },
   {
    "kind": "find",
@@ -7384,7 +7388,8 @@
    "namer": "nobody",
    "meaning": "a staff of dressed stone",
    "why": "A first comers' rod of dressed stone with cut lines and a gem seat, from before anyone here cut lines in wood; it lies in a vault in the hollow, where no born person goes, so it has only the crew's plain name (6.11, 3.6).",
-   "shown": false
+   "shown": true,
+   "item": "stone_staff"
   },
   {
    "kind": "codex",
@@ -7525,6 +7530,1441 @@
    "namer": "nobody",
    "meaning": "an old bedroll",
    "why": "A bedroll of the kind only an arrival uses, found in an old house (1.5). The plain words."
+  },
+  {
+   "kind": "label",
+   "key": "harm:edge",
+   "old": "(none; new in step 5)",
+   "name": "Edge",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "a kind of harm: edge",
+   "why": "One of the six kinds of harm a blow can be (6.8); plain words for how it goes in (docs/rpg/DESIGN.md 2.2)."
+  },
+  {
+   "kind": "label",
+   "key": "harm:weight",
+   "old": "(none; new in step 5)",
+   "name": "Weight",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "a kind of harm: weight",
+   "why": "One of the six kinds of harm a blow can be (6.8); plain words for how it goes in (docs/rpg/DESIGN.md 2.2)."
+  },
+  {
+   "kind": "label",
+   "key": "harm:fire",
+   "old": "(none; new in step 5)",
+   "name": "Fire",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "a kind of harm: fire",
+   "why": "One of the six kinds of harm a blow can be (6.8); plain words for how it goes in (docs/rpg/DESIGN.md 2.2)."
+  },
+  {
+   "kind": "label",
+   "key": "harm:loose",
+   "old": "(none; new in step 5)",
+   "name": "Loosening",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "a kind of harm: loosening",
+   "why": "One of the six kinds of harm a blow can be (6.8); plain words for how it goes in (docs/rpg/DESIGN.md 2.2)."
+  },
+  {
+   "kind": "label",
+   "key": "harm:fall",
+   "old": "(none; new in step 5)",
+   "name": "Fall",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "a kind of harm: fall",
+   "why": "One of the six kinds of harm a blow can be (6.8); plain words for how it goes in (docs/rpg/DESIGN.md 2.2)."
+  },
+  {
+   "kind": "label",
+   "key": "harm:sun",
+   "old": "(none; new in step 5)",
+   "name": "Sun",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "a kind of harm: sun",
+   "why": "One of the six kinds of harm a blow can be (6.8); plain words for how it goes in (docs/rpg/DESIGN.md 2.2)."
+  },
+  {
+   "kind": "status",
+   "key": "spore",
+   "old": "(none; new in step 5)",
+   "name": "Spore",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "spore",
+   "why": "A cut from the fungus kinds carries spore that grows in the dark (6.8)."
+  },
+  {
+   "kind": "status",
+   "key": "overdrive",
+   "old": "(none; new in step 5)",
+   "name": "Overdriven",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "overdriven",
+   "why": "An arm driven past what it will take costs more until a night's sleep (6.8)."
+  },
+  {
+   "kind": "status",
+   "key": "draw",
+   "old": "(none; new in step 5)",
+   "name": "Drawing",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "drawing",
+   "why": "A body carrying great remains draws every feeder near (6.8, 6.5)."
+  },
+  {
+   "kind": "status",
+   "key": "loose",
+   "old": "(none; new in step 5)",
+   "name": "Loosened",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "loosened",
+   "why": "A body or plate of set matter struck by crystal counts for less for a few moments (6.8)."
+  },
+  {
+   "kind": "status",
+   "key": "burn",
+   "old": "(none; new in step 5)",
+   "name": "Burning",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "burning",
+   "why": "A body on fire (6.8)."
+  },
+  {
+   "kind": "status",
+   "key": "down",
+   "old": "(none; new in step 5)",
+   "name": "Downed",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "downed",
+   "why": "A flier brought to the ground (7.3)."
+  },
+  {
+   "kind": "status",
+   "key": "pin",
+   "old": "(none; new in step 5)",
+   "name": "Pinned",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "pinned",
+   "why": "A walker held in place by an arrow."
+  },
+  {
+   "kind": "status",
+   "key": "grip",
+   "old": "(none; new in step 5)",
+   "name": "Gripped",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "gripped",
+   "why": "Held in two small feeders' jaws; not \"Held\": holding is the householder's word (8.4, 5.2)."
+  },
+  {
+   "kind": "status",
+   "key": "turned",
+   "old": "(none; new in step 5)",
+   "name": "Turned",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "turned",
+   "why": "A feeder that will not step inside a held ward (6.8 Turned)."
+  },
+  {
+   "kind": "status",
+   "key": "carry",
+   "old": "(none; new in step 5)",
+   "name": "Carrying",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "carrying",
+   "why": "A body carrying raw remains draws feeders a little (6.6 Limits, 7.3)."
+  },
+  {
+   "kind": "label",
+   "key": "matter:growth",
+   "old": "(none; new in step 5)",
+   "name": "Growth",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "what a body is made of: growth",
+   "why": "What a kind of body is bodied in (7.3, 7.1); plain words (docs/rpg/DESIGN.md 2.2)."
+  },
+  {
+   "kind": "label",
+   "key": "matter:jelly",
+   "old": "(none; new in step 5)",
+   "name": "Jelly",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "what a body is made of: jelly",
+   "why": "What a kind of body is bodied in (7.3, 7.1); plain words (docs/rpg/DESIGN.md 2.2)."
+  },
+  {
+   "kind": "label",
+   "key": "matter:fungus",
+   "old": "(none; new in step 5)",
+   "name": "Fungus",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "what a body is made of: fungus",
+   "why": "What a kind of body is bodied in (7.3, 7.1); plain words (docs/rpg/DESIGN.md 2.2)."
+  },
+  {
+   "kind": "label",
+   "key": "matter:shade",
+   "old": "(none; new in step 5)",
+   "name": "Shade",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "what a body is made of: shade",
+   "why": "What a kind of body is bodied in (7.3, 7.1); plain words (docs/rpg/DESIGN.md 2.2)."
+  },
+  {
+   "kind": "label",
+   "key": "matter:hide",
+   "old": "(none; new in step 5)",
+   "name": "Hide",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "what a body is made of: hide",
+   "why": "What a kind of body is bodied in (7.3, 7.1); plain words (docs/rpg/DESIGN.md 2.2)."
+  },
+  {
+   "kind": "label",
+   "key": "matter:stone",
+   "old": "(none; new in step 5)",
+   "name": "Stone",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "what a body is made of: stone",
+   "why": "What a kind of body is bodied in (7.3, 7.1); plain words (docs/rpg/DESIGN.md 2.2)."
+  },
+  {
+   "kind": "label",
+   "key": "matter:crystal",
+   "old": "(none; new in step 5)",
+   "name": "Crystal",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "what a body is made of: crystal",
+   "why": "What a kind of body is bodied in (7.3, 7.1); plain words (docs/rpg/DESIGN.md 2.2)."
+  },
+  {
+   "kind": "label",
+   "key": "matter:coal",
+   "old": "(none; new in step 5)",
+   "name": "Coal",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "what a body is made of: coal",
+   "why": "What a kind of body is bodied in (7.3, 7.1); plain words (docs/rpg/DESIGN.md 2.2)."
+  },
+  {
+   "kind": "label",
+   "key": "matter:grit",
+   "old": "(none; new in step 5)",
+   "name": "Grit",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "what a body is made of: grit",
+   "why": "What a kind of body is bodied in (7.3, 7.1); plain words (docs/rpg/DESIGN.md 2.2)."
+  },
+  {
+   "kind": "label",
+   "key": "matter:lees",
+   "old": "(none; new in step 5)",
+   "name": "Lees",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "what a body is made of: lees",
+   "why": "What a kind of body is bodied in (7.3, 7.1); plain words (docs/rpg/DESIGN.md 2.2)."
+  },
+  {
+   "kind": "label",
+   "key": "matter:pale",
+   "old": "(none; new in step 5)",
+   "name": "Pale stuff",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "what a body is made of: pale stuff",
+   "why": "What a kind of body is bodied in (7.3, 7.1); plain words (docs/rpg/DESIGN.md 2.2)."
+  },
+  {
+   "kind": "label",
+   "key": "matter:flesh",
+   "old": "(none; new in step 5)",
+   "name": "Flesh",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "what a body is made of: flesh",
+   "why": "What a kind of body is bodied in (7.3, 7.1); plain words (docs/rpg/DESIGN.md 2.2)."
+  },
+  {
+   "kind": "label",
+   "key": "style:cut",
+   "old": "(none; new in step 5)",
+   "name": "Cutting",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "digging, building and smelting",
+   "why": "The fifth practice an arrival can take up (5.7); no people on the ground names a practice, and the kit sample's \"Cutter's trade\" is replaced by the plain word."
+  },
+  {
+   "kind": "label",
+   "key": "skill:m1",
+   "old": "(none; new in step 5)",
+   "name": "Stand fast",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "stand fast",
+   "why": "A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice."
+  },
+  {
+   "kind": "label",
+   "key": "skill:m2",
+   "old": "(none; new in step 5)",
+   "name": "Follow through",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "follow through",
+   "why": "A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice."
+  },
+  {
+   "kind": "label",
+   "key": "skill:m3a",
+   "old": "(none; new in step 5)",
+   "name": "Carry the draw",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "carry the draw",
+   "why": "A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice."
+  },
+  {
+   "kind": "label",
+   "key": "skill:m3b",
+   "old": "(none; new in step 5)",
+   "name": "Break the blow",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "break the blow",
+   "why": "A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice."
+  },
+  {
+   "kind": "label",
+   "key": "skill:m4",
+   "old": "(none; new in step 5)",
+   "name": "Brace",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "brace",
+   "why": "A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice."
+  },
+  {
+   "kind": "label",
+   "key": "skill:m5",
+   "old": "(none; new in step 5)",
+   "name": "Shoulder",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "shoulder",
+   "why": "A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice."
+  },
+  {
+   "kind": "label",
+   "key": "skill:m6a",
+   "old": "(none; new in step 5)",
+   "name": "At the sitter",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "at the sitter",
+   "why": "A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice."
+  },
+  {
+   "kind": "label",
+   "key": "skill:m6b",
+   "old": "(none; new in step 5)",
+   "name": "Finish",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "finish",
+   "why": "A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice."
+  },
+  {
+   "kind": "label",
+   "key": "skill:r1",
+   "old": "(none; new in step 5)",
+   "name": "Draw weight",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "draw weight",
+   "why": "A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice."
+  },
+  {
+   "kind": "label",
+   "key": "skill:r2",
+   "old": "(none; new in step 5)",
+   "name": "Wing shot",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "wing shot",
+   "why": "A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice."
+  },
+  {
+   "kind": "label",
+   "key": "skill:r3a",
+   "old": "(none; new in step 5)",
+   "name": "Steady stance",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "steady stance",
+   "why": "A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice."
+  },
+  {
+   "kind": "label",
+   "key": "skill:r3b",
+   "old": "(none; new in step 5)",
+   "name": "Quick nock",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "quick nock",
+   "why": "A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice."
+  },
+  {
+   "kind": "label",
+   "key": "skill:r4",
+   "old": "(none; new in step 5)",
+   "name": "Fletcher",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "fletcher",
+   "why": "A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice."
+  },
+  {
+   "kind": "label",
+   "key": "skill:r5",
+   "old": "(none; new in step 5)",
+   "name": "Pin",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "pin",
+   "why": "A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice."
+  },
+  {
+   "kind": "label",
+   "key": "skill:r6a",
+   "old": "(none; new in step 5)",
+   "name": "Pitch",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "pitch",
+   "why": "A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice."
+  },
+  {
+   "kind": "label",
+   "key": "skill:r6b",
+   "old": "(none; new in step 5)",
+   "name": "Spotter",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "spotter",
+   "why": "A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice."
+  },
+  {
+   "kind": "label",
+   "key": "skill:c1",
+   "old": "(none; new in step 5)",
+   "name": "Clean line",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "clean line",
+   "why": "A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice."
+  },
+  {
+   "kind": "label",
+   "key": "skill:c2",
+   "old": "(none; new in step 5)",
+   "name": "Loosen",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "loosen",
+   "why": "A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice."
+  },
+  {
+   "kind": "label",
+   "key": "skill:c3a",
+   "old": "(none; new in step 5)",
+   "name": "Long throw",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "long throw",
+   "why": "A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice."
+  },
+  {
+   "kind": "label",
+   "key": "skill:c3b",
+   "old": "(none; new in step 5)",
+   "name": "Split throw",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "split throw",
+   "why": "A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice."
+  },
+  {
+   "kind": "label",
+   "key": "skill:c4",
+   "old": "(none; new in step 5)",
+   "name": "Overdrive",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "overdrive",
+   "why": "A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice."
+  },
+  {
+   "kind": "label",
+   "key": "skill:c5",
+   "old": "(none; new in step 5)",
+   "name": "Steady hand",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "steady hand",
+   "why": "A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice."
+  },
+  {
+   "kind": "label",
+   "key": "skill:c6a",
+   "old": "(none; new in step 5)",
+   "name": "Loosen stone",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "loosen stone",
+   "why": "A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice."
+  },
+  {
+   "kind": "label",
+   "key": "skill:c6b",
+   "old": "(none; new in step 5)",
+   "name": "Against the great",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "against the great",
+   "why": "A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice."
+  },
+  {
+   "kind": "label",
+   "key": "skill:t1",
+   "old": "(none; new in step 5)",
+   "name": "Feeding",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "feeding",
+   "why": "A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice."
+  },
+  {
+   "kind": "label",
+   "key": "skill:t2",
+   "old": "(none; new in step 5)",
+   "name": "Long leash",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "long leash",
+   "why": "A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice."
+  },
+  {
+   "kind": "label",
+   "key": "skill:t3a",
+   "old": "(none; new in step 5)",
+   "name": "Second bone",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "second bone",
+   "why": "A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice."
+  },
+  {
+   "kind": "label",
+   "key": "skill:t3b",
+   "old": "(none; new in step 5)",
+   "name": "One fed well",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "one fed well",
+   "why": "A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice."
+  },
+  {
+   "kind": "label",
+   "key": "skill:t4",
+   "old": "(none; new in step 5)",
+   "name": "On the nest",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "on the nest",
+   "why": "A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice."
+  },
+  {
+   "kind": "label",
+   "key": "skill:t5",
+   "old": "(none; new in step 5)",
+   "name": "Draw off",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "draw off",
+   "why": "A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice."
+  },
+  {
+   "kind": "label",
+   "key": "skill:t6a",
+   "old": "(none; new in step 5)",
+   "name": "In the jaws",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "in the jaws",
+   "why": "A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice."
+  },
+  {
+   "kind": "label",
+   "key": "skill:t6b",
+   "old": "(none; new in step 5)",
+   "name": "Forming again",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "forming again",
+   "why": "A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice."
+  },
+  {
+   "kind": "label",
+   "key": "skill:k1",
+   "old": "(none; new in step 5)",
+   "name": "Along the joint",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "along the joint",
+   "why": "A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice."
+  },
+  {
+   "kind": "label",
+   "key": "skill:k2",
+   "old": "(none; new in step 5)",
+   "name": "Clean ore",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "clean ore",
+   "why": "A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice."
+  },
+  {
+   "kind": "label",
+   "key": "skill:k3a",
+   "old": "(none; new in step 5)",
+   "name": "Listen at the rock",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "listen at the rock",
+   "why": "A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice."
+  },
+  {
+   "kind": "label",
+   "key": "skill:k3b",
+   "old": "(none; new in step 5)",
+   "name": "Quick setting",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "quick setting",
+   "why": "A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice."
+  },
+  {
+   "kind": "label",
+   "key": "skill:k4",
+   "old": "(none; new in step 5)",
+   "name": "Cut a body",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "cut a body",
+   "why": "A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice."
+  },
+  {
+   "kind": "label",
+   "key": "skill:k5",
+   "old": "(none; new in step 5)",
+   "name": "Work hot",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "work hot",
+   "why": "A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice."
+  },
+  {
+   "kind": "label",
+   "key": "skill:k6a",
+   "old": "(none; new in step 5)",
+   "name": "Hard edge",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "hard edge",
+   "why": "A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice."
+  },
+  {
+   "kind": "label",
+   "key": "skill:k6b",
+   "old": "(none; new in step 5)",
+   "name": "Through dressed stone",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "through dressed stone",
+   "why": "A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice.",
+   "limit": 22
+  },
+  {
+   "kind": "label",
+   "key": "ui:skills",
+   "old": "(none; new in step 5)",
+   "name": "Practice",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "practice",
+   "why": "The tab of the skill trees: 1.6's word for what levels measure."
+  },
+  {
+   "kind": "station",
+   "key": "bench2",
+   "old": "(none; new in step 5)",
+   "name": "Maruhar Bench",
+   "tongue": "hearth",
+   "from": [
+    [
+     "maru",
+     "dhara"
+    ],
+    {
+     "plain": "Bench"
+    }
+   ],
+   "namer": "the born",
+   "meaning": "the bench built round the remains of Maruhar",
+   "why": "The born carry the pattern of building round great remains and know each by the animal whose remains lie in it, as the furnaces (6.12, 6.4). Bench is the plain word."
+  },
+  {
+   "kind": "station",
+   "key": "bench3",
+   "old": "(none; new in step 5)",
+   "name": "Guhamāt Bench",
+   "tongue": "hearth",
+   "from": [
+    [
+     "guhā",
+     "mātṛ"
+    ],
+    {
+     "plain": "Bench"
+    }
+   ],
+   "namer": "the born",
+   "meaning": "the bench built round the remains of Guhamāt",
+   "why": "The born carry the pattern of building round great remains and know each by the animal whose remains lie in it, as the furnaces (6.12, 6.4). Bench is the plain word."
+  },
+  {
+   "kind": "station",
+   "key": "bench4",
+   "old": "(none; new in step 5)",
+   "name": "Ratan Bench",
+   "tongue": "hearth",
+   "from": [
+    [
+     "ratna"
+    ],
+    {
+     "plain": "Bench"
+    }
+   ],
+   "namer": "the born",
+   "meaning": "the bench built round the remains of Ratan",
+   "why": "The born carry the pattern of building round great remains and know each by the animal whose remains lie in it, as the furnaces (6.12, 6.4). Bench is the plain word."
+  },
+  {
+   "kind": "station",
+   "key": "bench5",
+   "old": "(none; new in step 5)",
+   "name": "Kuranga Bench",
+   "tongue": "hearth",
+   "from": [
+    [
+     "kuraṅga"
+    ],
+    {
+     "plain": "Bench"
+    }
+   ],
+   "namer": "the born",
+   "meaning": "the bench built round the remains of Kuranga",
+   "why": "The born carry the pattern of building round great remains and know each by the animal whose remains lie in it, as the furnaces (6.12, 6.4). Bench is the plain word."
+  },
+  {
+   "kind": "label",
+   "key": "ui:rework",
+   "old": "(none; new in step 5)",
+   "name": "Rework",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "rework",
+   "why": "A label of a step 5 window (docs/rpg/DESIGN.md): plain words."
+  },
+  {
+   "kind": "label",
+   "key": "ui:work_it",
+   "old": "(none; new in step 5)",
+   "name": "Work it",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "work it",
+   "why": "A label of a step 5 window (docs/rpg/DESIGN.md): plain words."
+  },
+  {
+   "kind": "label",
+   "key": "ui:asked",
+   "old": "(none; new in step 5)",
+   "name": "Asked",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "asked",
+   "why": "A label of a step 5 window (docs/rpg/DESIGN.md): plain words."
+  },
+  {
+   "kind": "label",
+   "key": "ui:standing",
+   "old": "(none; new in step 5)",
+   "name": "Standing",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "standing",
+   "why": "A label of a step 5 window (docs/rpg/DESIGN.md): plain words."
+  },
+  {
+   "kind": "label",
+   "key": "ui:map",
+   "old": "(none; new in step 5)",
+   "name": "Map",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "map",
+   "why": "A label of a step 5 window (docs/rpg/DESIGN.md): plain words."
+  },
+  {
+   "kind": "label",
+   "key": "ui:travel",
+   "old": "(none; new in step 5)",
+   "name": "Travel",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "travel",
+   "why": "A label of a step 5 window (docs/rpg/DESIGN.md): plain words."
+  },
+  {
+   "kind": "label",
+   "key": "ui:your_bed",
+   "old": "(none; new in step 5)",
+   "name": "Your bed",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "your bed",
+   "why": "A label of a step 5 window (docs/rpg/DESIGN.md): plain words."
+  },
+  {
+   "kind": "label",
+   "key": "ui:sit",
+   "old": "(none; new in step 5)",
+   "name": "Sit at a great stone tonight",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "sit at a great stone tonight",
+   "why": "A label of a step 5 window (docs/rpg/DESIGN.md): plain words.",
+   "limit": 40
+  },
+  {
+   "kind": "label",
+   "key": "ui:hand",
+   "old": "(none; new in step 5)",
+   "name": "Hand",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "hand",
+   "why": "A label of a step 5 window (docs/rpg/DESIGN.md): plain words."
+  },
+  {
+   "kind": "label",
+   "key": "ui:roads",
+   "old": "(none; new in step 5)",
+   "name": "Roads",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "roads",
+   "why": "A label of a step 5 window (docs/rpg/DESIGN.md): plain words."
+  },
+  {
+   "kind": "codex",
+   "key": "ground:rework",
+   "old": "(none; new in step 5)",
+   "name": "Rework",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "rework",
+   "why": "The heading of 6.12: working a blade again round stronger remains."
+  },
+  {
+   "kind": "codex",
+   "key": "ground:settle",
+   "old": "(none; new in step 5)",
+   "name": "Leave It to Lie",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "leave it to lie",
+   "why": "The heading of 6.12: gear left alone settles."
+  },
+  {
+   "kind": "codex",
+   "key": "ground:draw",
+   "old": "(none; new in step 5)",
+   "name": "What Draws",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "what draws",
+   "why": "6.5: built pieces stand unheld and draw."
+  },
+  {
+   "kind": "codex",
+   "key": "ground:held",
+   "old": "(none; new in step 5)",
+   "name": "A Held Stone",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "a held stone",
+   "why": "4.10: a great stone held a night."
+  },
+  {
+   "kind": "codex",
+   "key": "ground:grown",
+   "old": "(none; new in step 5)",
+   "name": "Gathering Again",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "gathering again",
+   "why": "4.10: a host left alone gathers again; no adjective on one of the eight (L.8)."
+  },
+  {
+   "kind": "label",
+   "key": "standing.notch:h.1",
+   "old": "(none; new in step 5)",
+   "name": "Better weight",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "better weight",
+   "why": "What a notch of standing opens (6.2); no coined word, since neither people has a word for standing."
+  },
+  {
+   "kind": "label",
+   "key": "standing.notch:h.2",
+   "old": "(none; new in step 5)",
+   "name": "Asks",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "asks",
+   "why": "What a notch of standing opens (6.2); no coined word, since neither people has a word for standing."
+  },
+  {
+   "kind": "label",
+   "key": "standing.notch:h.3",
+   "old": "(none; new in step 5)",
+   "name": "What each killing loosed",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "what each killing loosed",
+   "why": "What a notch of standing opens (6.2); no coined word, since neither people has a word for standing.",
+   "limit": 30
+  },
+  {
+   "kind": "label",
+   "key": "standing.notch:h.4",
+   "old": "(none; new in step 5)",
+   "name": "A sitter at a great stone",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "a sitter at a great stone",
+   "why": "What a notch of standing opens (6.2); no coined word, since neither people has a word for standing.",
+   "limit": 30
+  },
+  {
+   "kind": "label",
+   "key": "standing.notch:s.1",
+   "old": "(none; new in step 5)",
+   "name": "Marches pass by",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "marches pass by",
+   "why": "What a notch of standing opens (6.2); no coined word, since neither people has a word for standing."
+  },
+  {
+   "kind": "label",
+   "key": "standing.notch:s.2",
+   "old": "(none; new in step 5)",
+   "name": "Trade at a fire",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "trade at a fire",
+   "why": "What a notch of standing opens (6.2); no coined word, since neither people has a word for standing."
+  },
+  {
+   "kind": "label",
+   "key": "standing.notch:s.3",
+   "old": "(none; new in step 5)",
+   "name": "Where their stores lie",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "where their stores lie",
+   "why": "What a notch of standing opens (6.2); no coined word, since neither people has a word for standing.",
+   "limit": 30
+  },
+  {
+   "kind": "label",
+   "key": "standing.notch:s.4",
+   "old": "(none; new in step 5)",
+   "name": "Walkers by day",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "walkers by day",
+   "why": "What a notch of standing opens (6.2); no coined word, since neither people has a word for standing."
+  },
+  {
+   "kind": "label",
+   "key": "standing.notch:s.5",
+   "old": "(none; new in step 5)",
+   "name": "Their telling",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "their telling",
+   "why": "What a notch of standing opens (6.2); no coined word, since neither people has a word for standing."
+  },
+  {
+   "kind": "item",
+   "key": "long_pike",
+   "old": "(none; new in step 5)",
+   "name": "Long Pike",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "a long pike",
+   "why": "It comes out of a great feeder's remains with nobody to say what it was called, so a crew names it for what it is, as with the harness (4.2, 6.11)."
+  },
+  {
+   "kind": "creature",
+   "key": "elder_shade",
+   "old": "(none; new in step 5)",
+   "name": "Mahatam",
+   "tongue": "hearth",
+   "from": [
+    "mahā-",
+    "tamas"
+   ],
+   "namer": "the born",
+   "meaning": "great darkness",
+   "why": "The born walk the living ground by day and know this place; an older animal of the kind, named in the householders' tongue with the ending for great (L.4 mahā-, 7.8)."
+  },
+  {
+   "kind": "item",
+   "key": "elder_shade_remains",
+   "old": "(none; new in step 5)",
+   "name": "Mahatam Remains",
+   "tongue": "hearth",
+   "from": [
+    [
+     "mahā-",
+     "tamas"
+    ],
+    {
+     "plain": "Remains"
+    }
+   ],
+   "namer": "the born",
+   "meaning": "the raw remains of a Mahatam",
+   "why": "Remains is the trade's plain word (6.3), with the name of the animal (8.7)."
+  },
+  {
+   "kind": "creature",
+   "key": "elder_lurker",
+   "old": "(none; new in step 5)",
+   "name": "Mahakaddam",
+   "tongue": "hearth",
+   "from": [
+    "mahā-",
+    "kardama"
+   ],
+   "namer": "the born",
+   "meaning": "great mud",
+   "why": "The born walk the living ground by day and know this place; an older animal of the kind, named in the householders' tongue with the ending for great (L.4 mahā-, 7.8)."
+  },
+  {
+   "kind": "item",
+   "key": "elder_lurker_remains",
+   "old": "(none; new in step 5)",
+   "name": "Mahakaddam Remains",
+   "tongue": "hearth",
+   "from": [
+    [
+     "mahā-",
+     "kardama"
+    ],
+    {
+     "plain": "Remains"
+    }
+   ],
+   "namer": "the born",
+   "meaning": "the raw remains of a Mahakaddam",
+   "why": "Remains is the trade's plain word (6.3), with the name of the animal (8.7)."
+  },
+  {
+   "kind": "creature",
+   "key": "elder_stalker",
+   "old": "(none; new in step 5)",
+   "name": "Mahavak",
+   "tongue": "hearth",
+   "from": [
+    "mahā-",
+    "vṛka"
+   ],
+   "namer": "the born",
+   "meaning": "great wolf",
+   "why": "The born walk the living ground by day and know this place; an older animal of the kind, named in the householders' tongue with the ending for great (L.4 mahā-, 7.8)."
+  },
+  {
+   "kind": "item",
+   "key": "elder_stalker_remains",
+   "old": "(none; new in step 5)",
+   "name": "Mahavak Remains",
+   "tongue": "hearth",
+   "from": [
+    [
+     "mahā-",
+     "vṛka"
+    ],
+    {
+     "plain": "Remains"
+    }
+   ],
+   "namer": "the born",
+   "meaning": "the raw remains of a Mahavak",
+   "why": "Remains is the trade's plain word (6.3), with the name of the animal (8.7)."
+  },
+  {
+   "kind": "creature",
+   "key": "elder_thorn",
+   "old": "(none; new in step 5)",
+   "name": "Mahakantak",
+   "tongue": "hearth",
+   "from": [
+    "mahā-",
+    "kaṇṭaka"
+   ],
+   "namer": "the born",
+   "meaning": "great thorn",
+   "why": "The born walk the living ground by day and know this place; an older animal of the kind, named in the householders' tongue with the ending for great (L.4 mahā-, 7.8)."
+  },
+  {
+   "kind": "item",
+   "key": "elder_thorn_remains",
+   "old": "(none; new in step 5)",
+   "name": "Mahakantak Remains",
+   "tongue": "hearth",
+   "from": [
+    [
+     "mahā-",
+     "kaṇṭaka"
+    ],
+    {
+     "plain": "Remains"
+    }
+   ],
+   "namer": "the born",
+   "meaning": "the raw remains of a Mahakantak",
+   "why": "Remains is the trade's plain word (6.3), with the name of the animal (8.7)."
+  },
+  {
+   "kind": "creature",
+   "key": "elder_bat",
+   "old": "(none; new in step 5)",
+   "name": "Mahajat",
+   "tongue": "hearth",
+   "from": [
+    "mahā-",
+    "jatū"
+   ],
+   "namer": "the born",
+   "meaning": "great bat",
+   "why": "The born walk the living ground by day and know this place; an older animal of the kind, named in the householders' tongue with the ending for great (L.4 mahā-, 7.8).",
+   "note": "The root is easily taken for lac (jatu)."
+  },
+  {
+   "kind": "item",
+   "key": "elder_bat_remains",
+   "old": "(none; new in step 5)",
+   "name": "Mahajat Remains",
+   "tongue": "hearth",
+   "from": [
+    [
+     "mahā-",
+     "jatū"
+    ],
+    {
+     "plain": "Remains"
+    }
+   ],
+   "namer": "the born",
+   "meaning": "the raw remains of a Mahajat",
+   "why": "Remains is the trade's plain word (6.3), with the name of the animal (8.7)."
+  },
+  {
+   "kind": "creature",
+   "key": "elder_gnawer",
+   "old": "(none; new in step 5)",
+   "name": "Store Silahādak",
+   "tongue": "plain",
+   "namer": "arrivals",
+   "meaning": "the one at the walls of a sealed store",
+   "why": "No born person goes where it lives (3.6), and the kind's name is already two roots (L.8 step 4), so arrivals name it, in plain English beside the kind's name, for the one place it holds (L.8 step 6, README rule 9)."
+  },
+  {
+   "kind": "creature",
+   "key": "elder_knight",
+   "old": "(none; new in step 5)",
+   "name": "Vault Asikavak",
+   "tongue": "plain",
+   "namer": "arrivals",
+   "meaning": "the oldest of a vault's nest",
+   "why": "No born person goes where it lives (3.6), and the kind's name is already two roots (L.8 step 4), so arrivals name it, in plain English beside the kind's name, for the one place it holds (L.8 step 6, README rule 9)."
+  },
+  {
+   "kind": "creature",
+   "key": "elder_ray",
+   "old": "(none; new in step 5)",
+   "name": "Rim Vihanga",
+   "tongue": "plain",
+   "namer": "arrivals",
+   "meaning": "it circles one island rim",
+   "why": "No born person goes where it lives (3.6), and the kind's name is already two roots (L.8 step 4), so arrivals name it, in plain English beside the kind's name, for the one place it holds (L.8 step 6, README rule 9)."
+  },
+  {
+   "kind": "creature",
+   "key": "elder_shard",
+   "old": "(none; new in step 5)",
+   "name": "Spire Sakal",
+   "tongue": "plain",
+   "namer": "arrivals",
+   "meaning": "it stands among the spires, as tall as they",
+   "why": "No born person goes where it lives (3.6), and the kind's name is already two roots (L.8 step 4), so arrivals name it, in plain English beside the kind's name, for the one place it holds (L.8 step 6, README rule 9)."
+  },
+  {
+   "kind": "item",
+   "key": "elder_gnawer_remains",
+   "old": "(none; new in step 5)",
+   "name": "Dressed Plate",
+   "tongue": "plain",
+   "namer": "arrivals",
+   "meaning": "plate of the dressed stone it ate; Store Silahādak Remains is over the 18-character limit",
+   "why": "Named for the piece by the arrivals who take it (8.7)."
+  },
+  {
+   "kind": "item",
+   "key": "elder_knight_remains",
+   "old": "(none; new in step 5)",
+   "name": "Grown Edge",
+   "tongue": "plain",
+   "namer": "arrivals",
+   "meaning": "one of its two grown edges",
+   "why": "Named for the piece by the arrivals who take it (8.7)."
+  },
+  {
+   "kind": "item",
+   "key": "elder_ray_remains",
+   "old": "(none; new in step 5)",
+   "name": "Broad Scale",
+   "tongue": "plain",
+   "namer": "arrivals",
+   "meaning": "a scale of it",
+   "why": "Named for the piece by the arrivals who take it (8.7)."
+  },
+  {
+   "kind": "item",
+   "key": "elder_shard_remains",
+   "old": "(none; new in step 5)",
+   "name": "Spire Crystal",
+   "tongue": "plain",
+   "namer": "arrivals",
+   "meaning": "crystal off it",
+   "why": "Named for the piece by the arrivals who take it (8.7)."
+  },
+  {
+   "kind": "structure",
+   "key": "sea_store",
+   "old": "(none; new in step 5)",
+   "name": "Sunk Store",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "a store under the bed of the open sea",
+   "why": "Arrivals name what they find, and no born person goes into a store (5.2, 9.10)."
+  },
+  {
+   "kind": "structure",
+   "key": "mud_store",
+   "old": "(none; new in step 5)",
+   "name": "Mud Store",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "a store under a swamp",
+   "why": "Arrivals name what they find, and no born person goes into a store (5.2, 9.10)."
+  },
+  {
+   "kind": "structure",
+   "key": "quarry_store",
+   "old": "(none; new in step 5)",
+   "name": "Quarry Store",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "a store cut back from a quarry's back face",
+   "why": "Arrivals name what they find, and no born person goes into a store (5.2, 9.10)."
+  },
+  {
+   "kind": "structure",
+   "key": "sand_store",
+   "old": "(none; new in step 5)",
+   "name": "Sand Store",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "a store under the desert",
+   "why": "Arrivals name what they find, and no born person goes into a store (5.2, 9.10)."
+  },
+  {
+   "kind": "structure",
+   "key": "air_store",
+   "old": "(none; new in step 5)",
+   "name": "Hung Store",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "a store on the islands, far from any island",
+   "why": "Arrivals name what they find, and no born person goes into a store (5.2, 9.10)."
+  },
+  {
+   "kind": "block",
+   "key": "fitted_stone",
+   "old": "(none; new in step 5)",
+   "name": "Fitted Stone",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "dressed stone set back into the cell it was cut from",
+   "why": "A piece set back flush, with no open joint (2.3, 9.2); a loosened one keeps the name."
+  },
+  {
+   "kind": "block",
+   "key": "loose_stone",
+   "old": "(none; new in step 5)",
+   "name": "Fitted Stone",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "dressed stone set back into the cell it was cut from",
+   "why": "A piece set back flush, with no open joint (2.3, 9.2); a loosened one keeps the name."
+  },
+  {
+   "kind": "label",
+   "key": "mark:point",
+   "old": "(none; new in step 5)",
+   "name": "Mark",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "mark",
+   "why": "A kind of mark a crew sets on the map (10.2): plain words."
+  },
+  {
+   "kind": "label",
+   "key": "mark:house",
+   "old": "(none; new in step 5)",
+   "name": "House",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "house",
+   "why": "A kind of mark a crew sets on the map (10.2): plain words."
+  },
+  {
+   "kind": "label",
+   "key": "mark:danger",
+   "old": "(none; new in step 5)",
+   "name": "Danger",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "danger",
+   "why": "A kind of mark a crew sets on the map (10.2): plain words."
+  },
+  {
+   "kind": "label",
+   "key": "mark:store",
+   "old": "(none; new in step 5)",
+   "name": "Store",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "store",
+   "why": "A kind of mark a crew sets on the map (10.2): plain words."
+  },
+  {
+   "kind": "label",
+   "key": "mark:stone",
+   "old": "(none; new in step 5)",
+   "name": "Stone",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "stone",
+   "why": "A kind of mark a crew sets on the map (10.2): plain words."
+  },
+  {
+   "kind": "label",
+   "key": "mark:gate",
+   "old": "(none; new in step 5)",
+   "name": "Gate",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "gate",
+   "why": "A kind of mark a crew sets on the map (10.2): plain words."
+  },
+  {
+   "kind": "label",
+   "key": "mark:ore",
+   "old": "(none; new in step 5)",
+   "name": "Ore",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "ore",
+   "why": "A kind of mark a crew sets on the map (10.2): plain words."
+  },
+  {
+   "kind": "label",
+   "key": "mark:path",
+   "old": "(none; new in step 5)",
+   "name": "Way",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "way",
+   "why": "A kind of mark a crew sets on the map (10.2): plain words."
+  },
+  {
+   "kind": "item",
+   "key": "spent_charge",
+   "old": "(none; new in step 5)",
+   "name": "Spent Charge",
+   "tongue": "plain",
+   "namer": "nobody",
+   "meaning": "what is left in a great stone after a held night",
+   "why": "The charge laid in a stone is spent by dawn (4.10); plain words, namer nobody."
   }
  ]
 }

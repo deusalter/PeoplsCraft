@@ -104,16 +104,16 @@ mat('cairn_heart', 'Nihān Remains', 'gem', 0xffd27a, undefined, 6);
 mat('pot_crystal', 'Crystal Jar', 'jar', 0x4f86f6, 0xa8623c, 2);
 // the raw remains of the nine older animals (docs/rpg/DESIGN.md 8.3), and what a held night leaves in a great stone (11.3);
 // part 1 adds them with no source, so the benches and fitted stones can take them before the animals and stones come
-const elder = (key: string, name: string, t: string, a: number, b: number, rarity: number): void => { mat(key, name, t, a, b, rarity); const i = L[L.length - 1]; i.stack = 16; i.tags = ['remains', 'elder']; };
-elder('elder_shade_remains', 'Mahatam Remains', 'orb', 0x3a2e5a, 0x120c20, 3);
-elder('elder_lurker_remains', 'Mahakaddam Remains', 'root', 0x5a6a3a, 0x2a2014, 3);
-elder('elder_gnawer_remains', 'Dressed Plate', 'scale', 0x9a9690, 0x4a463e, 3);
-elder('elder_knight_remains', 'Grown Edge', 'fang', 0x8af0d8, 0x2a4a44, 4);
-elder('elder_stalker_remains', 'Mahavak Remains', 'fang', 0xe6f4ff, 0x6a90b8, 3);
-elder('elder_thorn_remains', 'Mahakantak Remains', 'root', 0x6ae05a, 0x3a5a1a, 4);
-elder('elder_bat_remains', 'Mahajat Remains', 'feather', 0x8a4a3a, 0x3a1a14, 4);
-elder('elder_ray_remains', 'Broad Scale', 'scale', 0xc8d6ff, 0x5a6ac0, 5);
-elder('elder_shard_remains', 'Spire Crystal', 'gem', 0xf4f0ff, 0x9ab6ff, 5);
+mat('elder_shade_remains', 'Mahatam Remains', 'orb', 0x3a2e5a, 0x120c20, 3);
+mat('elder_lurker_remains', 'Mahakaddam Remains', 'root', 0x5a6a3a, 0x2a2014, 3);
+mat('elder_gnawer_remains', 'Dressed Plate', 'scale', 0x9a9690, 0x4a463e, 3);
+mat('elder_knight_remains', 'Grown Edge', 'fang', 0x8af0d8, 0x2a4a44, 4);
+mat('elder_stalker_remains', 'Mahavak Remains', 'fang', 0xe6f4ff, 0x6a90b8, 3);
+mat('elder_thorn_remains', 'Mahakantak Remains', 'root', 0x6ae05a, 0x3a5a1a, 4);
+mat('elder_bat_remains', 'Mahajat Remains', 'feather', 0x8a4a3a, 0x3a1a14, 4);
+mat('elder_ray_remains', 'Broad Scale', 'scale', 0xc8d6ff, 0x5a6ac0, 5);
+mat('elder_shard_remains', 'Spire Crystal', 'gem', 0xf4f0ff, 0x9ab6ff, 5);
+for (const i of L) if (i.key.startsWith('elder_') && i.key.endsWith('_remains')) { i.stack = 16; i.tags = ['remains', 'elder']; }
 mat('spent_charge', 'Spent Charge', 'dust', 0xb8a890, 0x4a3a2a, 6); L[L.length - 1].stack = 1;
 // raw feeder remains (1.3): a carrier draws feeders, and a bench takes them as a quench
 for (const k of ['gel', 'thorn', 'shade_essence', 'chitin', 'frost_fang', 'bog_pearl', 'rust_core', 'spore_sac', 'moth_dust', 'rift_scale', 'shard', 'moon_sliver']) { const i = L.find((q) => q.key === k)!; i.tags = [...(i.tags ?? []), 'remains']; }

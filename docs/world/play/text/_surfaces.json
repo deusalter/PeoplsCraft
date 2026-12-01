@@ -14,7 +14,17 @@
   "creatures",
   "people",
   "system",
-  "sites"
+  "sites",
+  "rpg-harm",
+  "rpg-skills",
+  "rpg-gear",
+  "rpg-standing",
+  "rpg-asks",
+  "rpg-elders",
+  "rpg-stores",
+  "rpg-map",
+  "rpg-turn",
+  "rpg-stones"
  ],
  "surfaces": {
   "gear.desc": {
@@ -22,7 +32,7 @@
    "voice": "note",
    "limit": 120,
    "assign": "items-a",
-   "entries": 175
+   "entries": 178
   },
   "mod.desc": {
    "about": "Tooltip line for a modifier on a piece: what it is a fact about (6.10)",
@@ -36,14 +46,14 @@
    "voice": "note",
    "limit": 120,
    "assign": "items-b",
-   "entries": 101
+   "entries": 112
   },
   "block.desc": {
    "about": "Tooltip line of a block, shown on its item",
    "voice": "note",
    "limit": 120,
    "assign": "items-b",
-   "entries": 125
+   "entries": 132
   },
   "rarity.desc": {
    "about": "Tooltip line for a grade: what it is a fact about (6.10)",
@@ -57,14 +67,14 @@
    "voice": "born",
    "limit": 200,
    "assign": "creatures",
-   "entries": 38
+   "entries": 47
   },
   "beast.kill": {
    "about": "Bestiary, first kill: what was inside it",
    "voice": "note",
    "limit": 200,
    "assign": "creatures",
-   "entries": 38
+   "entries": 47
   },
   "beast.habit": {
    "about": "Bestiary, many kills: its habit (chapter 7)",
@@ -286,7 +296,7 @@
     4
    ],
    "assign": "people",
-   "entries": 5
+   "entries": 10
   },
   "march.say": {
    "about": "Sand-country fighters on a march, shown over the head",
@@ -325,7 +335,7 @@
    "voice": "sight",
    "limit": 40,
    "assign": "system",
-   "entries": 11
+   "entries": 16
   },
   "banner.sub": {
    "about": "Small line under a banner title",
@@ -339,7 +349,7 @@
    "voice": "label",
    "limit": 90,
    "assign": "system",
-   "entries": 42
+   "entries": 62
   },
   "bed": {
    "about": "Answer of a bed or a room when it is checked",
@@ -353,7 +363,7 @@
    "voice": "sight",
    "limit": 60,
    "assign": "system",
-   "entries": 11
+   "entries": 14
   },
   "realm": {
    "about": "Lines on crossing between the three places, and on loading",
@@ -395,7 +405,7 @@
    "voice": "label",
    "limit": 70,
    "assign": "system",
-   "entries": 60
+   "entries": 63
   },
   "tag.name": {
    "about": "Name of a kind of ingredient, which fills {tag} in \"Any {tag}\"",
@@ -465,14 +475,14 @@
    "voice": "sight",
    "limit": 90,
    "assign": "sites",
-   "entries": 27
+   "entries": 32
   },
   "codex.seen": {
    "about": "Codex: what the crew saw there, or what the thing is in the hand",
    "voice": "note",
    "limit": 220,
    "assign": "sites",
-   "entries": 81
+   "entries": 97
   },
   "codex.read": {
    "about": "Codex: what a crew can work out from it, said as a guess",
@@ -493,7 +503,229 @@
    "voice": "sand",
    "limit": 220,
    "assign": "sites",
-   "entries": 18
+   "entries": 20
+  },
+  "harm.name": {
+   "about": "Name of a kind of harm (2.2)",
+   "voice": "label",
+   "limit": 12,
+   "assign": "rpg-harm",
+   "entries": 6
+  },
+  "matter.name": {
+   "about": "Name of what a body is made of (2.2)",
+   "voice": "label",
+   "limit": 14,
+   "assign": "rpg-harm",
+   "entries": 12
+  },
+  "state.name": {
+   "about": "Name of a state of a body, a player's or (m_) a creature's (2.3)",
+   "voice": "label",
+   "limit": 14,
+   "assign": "rpg-harm",
+   "entries": 12
+  },
+  "state.does": {
+   "about": "What a player's state does, on the States tab (2.11)",
+   "voice": "label",
+   "limit": 80,
+   "assign": "rpg-harm",
+   "entries": 6
+  },
+  "state.ends": {
+   "about": "What ends a player's state, on the States tab (2.11)",
+   "voice": "label",
+   "limit": 80,
+   "assign": "rpg-harm",
+   "entries": 6
+  },
+  "beast.matter": {
+   "about": "Bestiary: what a creature is made of and what goes through it (2.11)",
+   "voice": "note",
+   "limit": 90,
+   "assign": "rpg-harm",
+   "entries": 29
+  },
+  "skill.name": {
+   "about": "Name of a node of a skill tree (1.2)",
+   "voice": "label",
+   "limit": 22,
+   "assign": "rpg-skills",
+   "entries": 40
+  },
+  "skill.does": {
+   "about": "What a node does, with its numbers as slots (1.9)",
+   "voice": "label",
+   "limit": 96,
+   "assign": "rpg-skills",
+   "entries": 40
+  },
+  "skill.tree": {
+   "about": "Name of a tree (1.1)",
+   "voice": "label",
+   "limit": 14,
+   "assign": "rpg-skills",
+   "entries": 5
+  },
+  "skill.ui": {
+   "about": "Words of the Practice tab (1.10)",
+   "voice": "label",
+   "limit": 40,
+   "assign": "rpg-skills",
+   "entries": 13
+  },
+  "rework.ui": {
+   "about": "Words of the bench window (3.9)",
+   "voice": "label",
+   "limit": 48,
+   "assign": "rpg-gear",
+   "entries": 14
+  },
+  "old.note": {
+   "about": "An arrival's working note on a named old thing, in its tooltip (4.8)",
+   "voice": "note",
+   "limit": 90,
+   "lines": [
+    2,
+    3
+   ],
+   "assign": "rpg-gear",
+   "entries": 5
+  },
+  "ask.title": {
+   "about": "Journal, Asked: what an ask is, as a label (5.8)",
+   "voice": "label",
+   "limit": 48,
+   "assign": "rpg-asks",
+   "entries": 15
+  },
+  "ask.said": {
+   "about": "Journal, Asked: the asker's own sentence (5.8)",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-asks",
+   "entries": 15
+  },
+  "ask.met": {
+   "about": "The asker's line when an ask is paid (5.8)",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-asks",
+   "entries": 15
+  },
+  "ask.ui": {
+   "about": "Words of the Asked list and the shop's give button (5.9)",
+   "voice": "label",
+   "limit": 40,
+   "assign": "rpg-asks",
+   "entries": 7
+  },
+  "standing.notch": {
+   "about": "What a notch of standing opens, on the Standing tab (6.10)",
+   "voice": "label",
+   "limit": 30,
+   "assign": "rpg-standing",
+   "entries": 9
+  },
+  "standing.rise": {
+   "about": "What raises standing with a people, a line each (6.10)",
+   "voice": "label",
+   "limit": 60,
+   "lines": [
+    5,
+    7
+   ],
+   "assign": "rpg-standing",
+   "entries": 2
+  },
+  "standing.fall": {
+   "about": "What lowers standing with a people, a line each (6.10)",
+   "voice": "label",
+   "limit": 60,
+   "lines": [
+    5,
+    7
+   ],
+   "assign": "rpg-standing",
+   "entries": 2
+  },
+  "folk.loose": {
+   "about": "Townsperson at householder notch 3: what a killing let loose; key is <who>.<n> (6.2)",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "entries": 56
+  },
+  "fire.tell": {
+   "about": "Sand-country people at notch 5: their telling of a kind of stone (6.2)",
+   "voice": "sand",
+   "limit": 160,
+   "assign": "rpg-standing",
+   "entries": 6
+  },
+  "eight.born": {
+   "about": "The eight, bestiary step born: what householders saw that killing let loose (0.9)",
+   "voice": "born",
+   "limit": 200,
+   "assign": "rpg-standing",
+   "entries": 8
+  },
+  "elder.up": {
+   "about": "Under the compass when an older animal's bar first shows (8.8)",
+   "voice": "sight",
+   "limit": 80,
+   "assign": "rpg-elders",
+   "entries": 9
+  },
+  "folk.elder": {
+   "about": "The wayfinder's telling of an older animal, for the bounty ask (8.8)",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-elders",
+   "entries": 1
+  },
+  "map.ui": {
+   "about": "Words of the map (10.8)",
+   "voice": "label",
+   "limit": 40,
+   "assign": "rpg-map",
+   "entries": 13
+  },
+  "mark.name": {
+   "about": "Name of a kind of mark on the map (10.8)",
+   "voice": "label",
+   "limit": 12,
+   "assign": "rpg-map",
+   "entries": 8
+  },
+  "folk.unsupplied": {
+   "about": "Townsperson the morning after a night their hearth was not supplied (7.8)",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-turn",
+   "entries": 7
+  },
+  "folk.draw": {
+   "about": "The wayfinder, when what draws stands near the beds (7.5)",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-turn",
+   "entries": 1
+  },
+  "folk.sit": {
+   "about": "Townsperson who sits at a great stone; key is <who>.<asked|dusk|held|dark> (11.8)",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-stones",
+   "entries": 28
+  },
+  "stone.ui": {
+   "about": "Words of the sit list, the charge and the held-stone strip (11.8)",
+   "voice": "label",
+   "limit": 48,
+   "assign": "rpg-stones",
+   "entries": 13
   }
  },
  "never_shown": [
@@ -829,6 +1061,630 @@
   }
  ],
  "entries": {
+  "ask.met:altar2": {
+   "surface": "ask.met",
+   "key": "altar2",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sand",
+   "limit": 120,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.met:breed": {
+   "surface": "ask.met",
+   "key": "breed",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.met:caps": {
+   "surface": "ask.met",
+   "key": "caps",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.met:coal": {
+   "surface": "ask.met",
+   "key": "coal",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.met:elder": {
+   "surface": "ask.met",
+   "key": "elder",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.met:floor": {
+   "surface": "ask.met",
+   "key": "floor",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.met:fresh": {
+   "surface": "ask.met",
+   "key": "fresh",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.met:fuel": {
+   "surface": "ask.met",
+   "key": "fuel",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sand",
+   "limit": 120,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.met:hide": {
+   "surface": "ask.met",
+   "key": "hide",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.met:lines": {
+   "surface": "ask.met",
+   "key": "lines",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.met:nest": {
+   "surface": "ask.met",
+   "key": "nest",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.met:ore": {
+   "surface": "ask.met",
+   "key": "ore",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.met:rust": {
+   "surface": "ask.met",
+   "key": "rust",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.met:sandstore": {
+   "surface": "ask.met",
+   "key": "sandstore",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sand",
+   "limit": 120,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.met:stock": {
+   "surface": "ask.met",
+   "key": "stock",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.said:altar2": {
+   "surface": "ask.said",
+   "key": "altar2",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sand",
+   "limit": 140,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.said:breed": {
+   "surface": "ask.said",
+   "key": "breed",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.said:caps": {
+   "surface": "ask.said",
+   "key": "caps",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.said:coal": {
+   "surface": "ask.said",
+   "key": "coal",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.said:elder": {
+   "surface": "ask.said",
+   "key": "elder",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.said:floor": {
+   "surface": "ask.said",
+   "key": "floor",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.said:fresh": {
+   "surface": "ask.said",
+   "key": "fresh",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.said:fuel": {
+   "surface": "ask.said",
+   "key": "fuel",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sand",
+   "limit": 140,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.said:hide": {
+   "surface": "ask.said",
+   "key": "hide",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.said:lines": {
+   "surface": "ask.said",
+   "key": "lines",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.said:nest": {
+   "surface": "ask.said",
+   "key": "nest",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.said:ore": {
+   "surface": "ask.said",
+   "key": "ore",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.said:rust": {
+   "surface": "ask.said",
+   "key": "rust",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.said:sandstore": {
+   "surface": "ask.said",
+   "key": "sandstore",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sand",
+   "limit": 140,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.said:stock": {
+   "surface": "ask.said",
+   "key": "stock",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.title:altar2": {
+   "surface": "ask.title",
+   "key": "altar2",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.title:breed": {
+   "surface": "ask.title",
+   "key": "breed",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.title:caps": {
+   "surface": "ask.title",
+   "key": "caps",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.title:coal": {
+   "surface": "ask.title",
+   "key": "coal",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.title:elder": {
+   "surface": "ask.title",
+   "key": "elder",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.title:floor": {
+   "surface": "ask.title",
+   "key": "floor",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.title:fresh": {
+   "surface": "ask.title",
+   "key": "fresh",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.title:fuel": {
+   "surface": "ask.title",
+   "key": "fuel",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.title:hide": {
+   "surface": "ask.title",
+   "key": "hide",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.title:lines": {
+   "surface": "ask.title",
+   "key": "lines",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.title:nest": {
+   "surface": "ask.title",
+   "key": "nest",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.title:ore": {
+   "surface": "ask.title",
+   "key": "ore",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.title:rust": {
+   "surface": "ask.title",
+   "key": "rust",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.title:sandstore": {
+   "surface": "ask.title",
+   "key": "sandstore",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.title:stock": {
+   "surface": "ask.title",
+   "key": "stock",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.ui:give": {
+   "surface": "ask.ui",
+   "key": "give",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 40,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.ui:lapsed": {
+   "surface": "ask.ui",
+   "key": "lapsed",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 40,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.ui:met": {
+   "surface": "ask.ui",
+   "key": "met",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 40,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.ui:none_yet": {
+   "surface": "ask.ui",
+   "key": "none_yet",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 40,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.ui:pay": {
+   "surface": "ask.ui",
+   "key": "pay",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 40,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.ui:told": {
+   "surface": "ask.ui",
+   "key": "told",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 40,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "ask.ui:you_carry": {
+   "surface": "ask.ui",
+   "key": "you_carry",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 40,
+   "assign": "rpg-asks",
+   "planned": true
+  },
   "attr.desc:agi": {
    "surface": "attr.desc",
    "key": "agi",
@@ -1007,6 +1863,42 @@
    "limit": 40,
    "assign": "system"
   },
+  "banner:dusk_pack": {
+   "surface": "banner",
+   "key": "dusk_pack",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sight",
+   "limit": 60,
+   "assign": "rpg-stones",
+   "planned": true
+  },
+  "banner:flood": {
+   "surface": "banner",
+   "key": "flood",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sight",
+   "limit": 60,
+   "assign": "rpg-stores",
+   "planned": true
+  },
+  "banner:held_dawn": {
+   "surface": "banner",
+   "key": "held_dawn",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sight",
+   "limit": 60,
+   "assign": "rpg-stones",
+   "planned": true
+  },
   "banner:level": {
    "surface": "banner",
    "key": "level",
@@ -1020,6 +1912,18 @@
    "slots": [
     "{n}"
    ]
+  },
+  "banner:march_breaks": {
+   "surface": "banner",
+   "key": "march_breaks",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sight",
+   "limit": 60,
+   "assign": "rpg-turn",
+   "planned": true
   },
   "banner:moon.end": {
    "surface": "banner",
@@ -1111,6 +2015,18 @@
    "voice": "sight",
    "limit": 40,
    "assign": "system"
+  },
+  "banner:stone_dark": {
+   "surface": "banner",
+   "key": "stone_dark",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sight",
+   "limit": 60,
+   "assign": "rpg-stones",
+   "planned": true
   },
   "beast.habit:aether_wisp": {
    "surface": "beast.habit",
@@ -1736,6 +2652,132 @@
    "limit": 200,
    "assign": "creatures"
   },
+  "beast.kill:elder_bat": {
+   "surface": "beast.kill",
+   "key": "elder_bat",
+   "needs": [
+    "mob:elder_bat"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 200,
+   "assign": "rpg-elders",
+   "planned": true
+  },
+  "beast.kill:elder_gnawer": {
+   "surface": "beast.kill",
+   "key": "elder_gnawer",
+   "needs": [
+    "mob:elder_gnawer"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 200,
+   "assign": "rpg-elders",
+   "planned": true
+  },
+  "beast.kill:elder_knight": {
+   "surface": "beast.kill",
+   "key": "elder_knight",
+   "needs": [
+    "mob:elder_knight"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 200,
+   "assign": "rpg-elders",
+   "planned": true
+  },
+  "beast.kill:elder_lurker": {
+   "surface": "beast.kill",
+   "key": "elder_lurker",
+   "needs": [
+    "mob:elder_lurker"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 200,
+   "assign": "rpg-elders",
+   "planned": true
+  },
+  "beast.kill:elder_ray": {
+   "surface": "beast.kill",
+   "key": "elder_ray",
+   "needs": [
+    "mob:elder_ray"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 200,
+   "assign": "rpg-elders",
+   "planned": true
+  },
+  "beast.kill:elder_shade": {
+   "surface": "beast.kill",
+   "key": "elder_shade",
+   "needs": [
+    "mob:elder_shade"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 200,
+   "assign": "rpg-elders",
+   "planned": true
+  },
+  "beast.kill:elder_shard": {
+   "surface": "beast.kill",
+   "key": "elder_shard",
+   "needs": [
+    "mob:elder_shard"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 200,
+   "assign": "rpg-elders",
+   "planned": true
+  },
+  "beast.kill:elder_stalker": {
+   "surface": "beast.kill",
+   "key": "elder_stalker",
+   "needs": [
+    "mob:elder_stalker"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 200,
+   "assign": "rpg-elders",
+   "planned": true
+  },
+  "beast.kill:elder_thorn": {
+   "surface": "beast.kill",
+   "key": "elder_thorn",
+   "needs": [
+    "mob:elder_thorn"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 200,
+   "assign": "rpg-elders",
+   "planned": true
+  },
   "beast.kill:frost_stalker": {
    "surface": "beast.kill",
    "key": "frost_stalker",
@@ -2099,6 +3141,412 @@
    "voice": "note",
    "limit": 200,
    "assign": "creatures"
+  },
+  "beast.matter:aether_wisp": {
+   "surface": "beast.matter",
+   "key": "aether_wisp",
+   "needs": [
+    "mob:aether_wisp"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 90,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "beast.matter:ashen_hexer": {
+   "surface": "beast.matter",
+   "key": "ashen_hexer",
+   "needs": [
+    "mob:ashen_hexer"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 90,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "beast.matter:ashen_raider": {
+   "surface": "beast.matter",
+   "key": "ashen_raider",
+   "needs": [
+    "mob:ashen_raider"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 90,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "beast.matter:bog_lurker": {
+   "surface": "beast.matter",
+   "key": "bog_lurker",
+   "needs": [
+    "mob:bog_lurker"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 90,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "beast.matter:burrowhog": {
+   "surface": "beast.matter",
+   "key": "burrowhog",
+   "needs": [
+    "mob:burrowhog"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 90,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "beast.matter:cave_skitter": {
+   "surface": "beast.matter",
+   "key": "cave_skitter",
+   "needs": [
+    "mob:cave_skitter"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 90,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "beast.matter:cinder_wisp": {
+   "surface": "beast.matter",
+   "key": "cinder_wisp",
+   "needs": [
+    "mob:cinder_wisp"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 90,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "beast.matter:crag_bat": {
+   "surface": "beast.matter",
+   "key": "crag_bat",
+   "needs": [
+    "mob:crag_bat"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 90,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "beast.matter:dune_mite": {
+   "surface": "beast.matter",
+   "key": "dune_mite",
+   "needs": [
+    "mob:dune_mite"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 90,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "beast.matter:dune_skipper": {
+   "surface": "beast.matter",
+   "key": "dune_skipper",
+   "needs": [
+    "mob:dune_skipper"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 90,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "beast.matter:frost_stalker": {
+   "surface": "beast.matter",
+   "key": "frost_stalker",
+   "needs": [
+    "mob:frost_stalker"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 90,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "beast.matter:gelcap": {
+   "surface": "beast.matter",
+   "key": "gelcap",
+   "needs": [
+    "mob:gelcap"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 90,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "beast.matter:glimmerfin": {
+   "surface": "beast.matter",
+   "key": "glimmerfin",
+   "needs": [
+    "mob:glimmerfin"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 90,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "beast.matter:gloomshade": {
+   "surface": "beast.matter",
+   "key": "gloomshade",
+   "needs": [
+    "mob:gloomshade"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 90,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "beast.matter:glowmaw": {
+   "surface": "beast.matter",
+   "key": "glowmaw",
+   "needs": [
+    "mob:glowmaw"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 90,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "beast.matter:gobblet": {
+   "surface": "beast.matter",
+   "key": "gobblet",
+   "needs": [
+    "mob:gobblet"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 90,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "beast.matter:lunar_howler": {
+   "surface": "beast.matter",
+   "key": "lunar_howler",
+   "needs": [
+    "mob:lunar_howler"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 90,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "beast.matter:moonspawn": {
+   "surface": "beast.matter",
+   "key": "moonspawn",
+   "needs": [
+    "mob:moonspawn"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 90,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "beast.matter:mycelid_knight": {
+   "surface": "beast.matter",
+   "key": "mycelid_knight",
+   "needs": [
+    "mob:mycelid_knight"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 90,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "beast.matter:rift_ray": {
+   "surface": "beast.matter",
+   "key": "rift_ray",
+   "needs": [
+    "mob:rift_ray"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 90,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "beast.matter:rustbound": {
+   "surface": "beast.matter",
+   "key": "rustbound",
+   "needs": [
+    "mob:rustbound"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 90,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "beast.matter:shardling": {
+   "surface": "beast.matter",
+   "key": "shardling",
+   "needs": [
+    "mob:shardling"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 90,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "beast.matter:siege_brute": {
+   "surface": "beast.matter",
+   "key": "siege_brute",
+   "needs": [
+    "mob:siege_brute"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 90,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "beast.matter:sporeling": {
+   "surface": "beast.matter",
+   "key": "sporeling",
+   "needs": [
+    "mob:sporeling"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 90,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "beast.matter:sproutling": {
+   "surface": "beast.matter",
+   "key": "sproutling",
+   "needs": [
+    "mob:sproutling"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 90,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "beast.matter:stonegnawer": {
+   "surface": "beast.matter",
+   "key": "stonegnawer",
+   "needs": [
+    "mob:stonegnawer"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 90,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "beast.matter:thornling": {
+   "surface": "beast.matter",
+   "key": "thornling",
+   "needs": [
+    "mob:thornling"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 90,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "beast.matter:umbral_moth": {
+   "surface": "beast.matter",
+   "key": "umbral_moth",
+   "needs": [
+    "mob:umbral_moth"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 90,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "beast.matter:woolback": {
+   "surface": "beast.matter",
+   "key": "woolback",
+   "needs": [
+    "mob:woolback"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 90,
+   "assign": "rpg-harm",
+   "planned": true
   },
   "beast.once:aether_wisp": {
    "surface": "beast.once",
@@ -2723,6 +4171,132 @@
    "voice": "born",
    "limit": 200,
    "assign": "creatures"
+  },
+  "beast.sight:elder_bat": {
+   "surface": "beast.sight",
+   "key": "elder_bat",
+   "needs": [
+    "mob:elder_bat"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sight",
+   "limit": 160,
+   "assign": "rpg-elders",
+   "planned": true
+  },
+  "beast.sight:elder_gnawer": {
+   "surface": "beast.sight",
+   "key": "elder_gnawer",
+   "needs": [
+    "mob:elder_gnawer"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sight",
+   "limit": 160,
+   "assign": "rpg-elders",
+   "planned": true
+  },
+  "beast.sight:elder_knight": {
+   "surface": "beast.sight",
+   "key": "elder_knight",
+   "needs": [
+    "mob:elder_knight"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sight",
+   "limit": 160,
+   "assign": "rpg-elders",
+   "planned": true
+  },
+  "beast.sight:elder_lurker": {
+   "surface": "beast.sight",
+   "key": "elder_lurker",
+   "needs": [
+    "mob:elder_lurker"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sight",
+   "limit": 160,
+   "assign": "rpg-elders",
+   "planned": true
+  },
+  "beast.sight:elder_ray": {
+   "surface": "beast.sight",
+   "key": "elder_ray",
+   "needs": [
+    "mob:elder_ray"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sight",
+   "limit": 160,
+   "assign": "rpg-elders",
+   "planned": true
+  },
+  "beast.sight:elder_shade": {
+   "surface": "beast.sight",
+   "key": "elder_shade",
+   "needs": [
+    "mob:elder_shade"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sight",
+   "limit": 160,
+   "assign": "rpg-elders",
+   "planned": true
+  },
+  "beast.sight:elder_shard": {
+   "surface": "beast.sight",
+   "key": "elder_shard",
+   "needs": [
+    "mob:elder_shard"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sight",
+   "limit": 160,
+   "assign": "rpg-elders",
+   "planned": true
+  },
+  "beast.sight:elder_stalker": {
+   "surface": "beast.sight",
+   "key": "elder_stalker",
+   "needs": [
+    "mob:elder_stalker"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sight",
+   "limit": 160,
+   "assign": "rpg-elders",
+   "planned": true
+  },
+  "beast.sight:elder_thorn": {
+   "surface": "beast.sight",
+   "key": "elder_thorn",
+   "needs": [
+    "mob:elder_thorn"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sight",
+   "limit": 160,
+   "assign": "rpg-elders",
+   "planned": true
   },
   "beast.sight:frost_stalker": {
    "surface": "beast.sight",
@@ -3374,6 +4948,54 @@
    "limit": 120,
    "assign": "items-b"
   },
+  "block.desc:bench2": {
+   "surface": "block.desc",
+   "key": "bench2",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 90,
+   "assign": "rpg-gear",
+   "planned": true
+  },
+  "block.desc:bench3": {
+   "surface": "block.desc",
+   "key": "bench3",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 90,
+   "assign": "rpg-gear",
+   "planned": true
+  },
+  "block.desc:bench4": {
+   "surface": "block.desc",
+   "key": "bench4",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 90,
+   "assign": "rpg-gear",
+   "planned": true
+  },
+  "block.desc:bench5": {
+   "surface": "block.desc",
+   "key": "bench5",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 90,
+   "assign": "rpg-gear",
+   "planned": true
+  },
   "block.desc:berry_bush": {
    "surface": "block.desc",
    "key": "berry_bush",
@@ -3712,6 +5334,18 @@
    "voice": "note",
    "limit": 120,
    "assign": "items-b"
+  },
+  "block.desc:fitted_stone": {
+   "surface": "block.desc",
+   "key": "fitted_stone",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 90,
+   "assign": "rpg-stores",
+   "planned": true
   },
   "block.desc:flower_blue": {
    "surface": "block.desc",
@@ -4108,6 +5742,18 @@
    "voice": "note",
    "limit": 120,
    "assign": "items-b"
+  },
+  "block.desc:loose_stone": {
+   "surface": "block.desc",
+   "key": "loose_stone",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 90,
+   "assign": "rpg-stores",
+   "planned": true
   },
   "block.desc:lumen_frond": {
    "surface": "block.desc",
@@ -4644,6 +6290,18 @@
    "voice": "note",
    "limit": 120,
    "assign": "items-b"
+  },
+  "block.desc:sealed_bench": {
+   "surface": "block.desc",
+   "key": "sealed_bench",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 90,
+   "assign": "rpg-gear",
+   "planned": true
   },
   "block.desc:skysoil": {
    "surface": "block.desc",
@@ -6822,6 +8480,18 @@
    "assign": "sites",
    "planned": true
   },
+  "codex.sand:people:sand": {
+   "surface": "codex.sand",
+   "key": "people:sand",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sand",
+   "limit": 220,
+   "assign": "rpg-standing",
+   "planned": true
+  },
   "codex.sand:site:arena1": {
    "surface": "codex.sand",
    "key": "site:arena1",
@@ -6904,6 +8574,30 @@
    "voice": "sand",
    "limit": 220,
    "assign": "sites",
+   "planned": true
+  },
+  "codex.sand:site:sand_store": {
+   "surface": "codex.sand",
+   "key": "site:sand_store",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sand",
+   "limit": 220,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "codex.seen:block:fitted_stone": {
+   "surface": "codex.seen",
+   "key": "block:fitted_stone",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 220,
+   "assign": "rpg-stores",
    "planned": true
   },
   "codex.seen:country:beach": {
@@ -7158,6 +8852,18 @@
    "assign": "sites",
    "planned": true
   },
+  "codex.seen:ground:draw": {
+   "surface": "codex.seen",
+   "key": "ground:draw",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 220,
+   "assign": "rpg-turn",
+   "planned": true
+  },
   "codex.seen:ground:floor": {
    "surface": "codex.seen",
    "key": "ground:floor",
@@ -7168,6 +8874,30 @@
    "voice": "note",
    "limit": 220,
    "assign": "sites",
+   "planned": true
+  },
+  "codex.seen:ground:grown": {
+   "surface": "codex.seen",
+   "key": "ground:grown",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 220,
+   "assign": "rpg-stones",
+   "planned": true
+  },
+  "codex.seen:ground:held": {
+   "surface": "codex.seen",
+   "key": "ground:held",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 220,
+   "assign": "rpg-stones",
    "planned": true
   },
   "codex.seen:ground:hosts": {
@@ -7218,6 +8948,18 @@
    "assign": "sites",
    "planned": true
   },
+  "codex.seen:ground:rework": {
+   "surface": "codex.seen",
+   "key": "ground:rework",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 220,
+   "assign": "rpg-gear",
+   "planned": true
+  },
   "codex.seen:ground:set": {
    "surface": "codex.seen",
    "key": "ground:set",
@@ -7228,6 +8970,18 @@
    "voice": "note",
    "limit": 220,
    "assign": "sites",
+   "planned": true
+  },
+  "codex.seen:ground:settle": {
+   "surface": "codex.seen",
+   "key": "ground:settle",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 220,
+   "assign": "rpg-gear",
    "planned": true
   },
   "codex.seen:ground:ward": {
@@ -7478,6 +9232,54 @@
    "assign": "sites",
    "planned": true
   },
+  "codex.seen:old:flier_net": {
+   "surface": "codex.seen",
+   "key": "old:flier_net",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 220,
+   "assign": "rpg-gear",
+   "planned": true
+  },
+  "codex.seen:old:hunter_harness": {
+   "surface": "codex.seen",
+   "key": "old:hunter_harness",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 220,
+   "assign": "rpg-gear",
+   "planned": true
+  },
+  "codex.seen:old:lees_jar": {
+   "surface": "codex.seen",
+   "key": "old:lees_jar",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 220,
+   "assign": "rpg-gear",
+   "planned": true
+  },
+  "codex.seen:old:long_pike": {
+   "surface": "codex.seen",
+   "key": "old:long_pike",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 220,
+   "assign": "rpg-gear",
+   "planned": true
+  },
   "codex.seen:old:made_bait": {
    "surface": "codex.seen",
    "key": "old:made_bait",
@@ -7524,6 +9326,18 @@
    "voice": "note",
    "limit": 220,
    "assign": "sites",
+   "planned": true
+  },
+  "codex.seen:old:stone_staff": {
+   "surface": "codex.seen",
+   "key": "old:stone_staff",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 220,
+   "assign": "rpg-gear",
    "planned": true
   },
   "codex.seen:old:token": {
@@ -7614,6 +9428,18 @@
    "voice": "note",
    "limit": 220,
    "assign": "sites",
+   "planned": true
+  },
+  "codex.seen:site:air_store": {
+   "surface": "codex.seen",
+   "key": "site:air_store",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 220,
+   "assign": "rpg-stores",
    "planned": true
   },
   "codex.seen:site:arena1": {
@@ -7844,6 +9670,18 @@
    "assign": "sites",
    "planned": true
   },
+  "codex.seen:site:mud_store": {
+   "surface": "codex.seen",
+   "key": "site:mud_store",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 220,
+   "assign": "rpg-stores",
+   "planned": true
+  },
   "codex.seen:site:pan": {
    "surface": "codex.seen",
    "key": "site:pan",
@@ -7880,6 +9718,18 @@
    "assign": "sites",
    "planned": true
   },
+  "codex.seen:site:quarry_store": {
+   "surface": "codex.seen",
+   "key": "site:quarry_store",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 220,
+   "assign": "rpg-stores",
+   "planned": true
+  },
   "codex.seen:site:ruin": {
    "surface": "codex.seen",
    "key": "site:ruin",
@@ -7890,6 +9740,30 @@
    "voice": "note",
    "limit": 220,
    "assign": "sites",
+   "planned": true
+  },
+  "codex.seen:site:sand_store": {
+   "surface": "codex.seen",
+   "key": "site:sand_store",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 220,
+   "assign": "rpg-stores",
+   "planned": true
+  },
+  "codex.seen:site:sea_store": {
+   "surface": "codex.seen",
+   "key": "site:sea_store",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 220,
+   "assign": "rpg-stores",
    "planned": true
   },
   "codex.seen:site:shaft": {
@@ -8190,6 +10064,126 @@
    "voice": "sight",
    "limit": 70,
    "assign": "system",
+   "planned": true
+  },
+  "eight.born:b_colossus": {
+   "surface": "eight.born",
+   "key": "b_colossus",
+   "needs": [
+    "mob:b_colossus",
+    "boss:1"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 200,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "eight.born:b_hart": {
+   "surface": "eight.born",
+   "key": "b_hart",
+   "needs": [
+    "mob:b_hart",
+    "boss:7"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 200,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "eight.born:b_luminarch": {
+   "surface": "eight.born",
+   "key": "b_luminarch",
+   "needs": [
+    "mob:b_luminarch",
+    "boss:6"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 200,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "eight.born:b_maw": {
+   "surface": "eight.born",
+   "key": "b_maw",
+   "needs": [
+    "mob:b_maw",
+    "boss:2"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 200,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "eight.born:b_regent": {
+   "surface": "eight.born",
+   "key": "b_regent",
+   "needs": [
+    "mob:b_regent",
+    "boss:5"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 200,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "eight.born:b_sovereign": {
+   "surface": "eight.born",
+   "key": "b_sovereign",
+   "needs": [
+    "mob:b_sovereign",
+    "boss:8"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 200,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "eight.born:b_sporemother": {
+   "surface": "eight.born",
+   "key": "b_sporemother",
+   "needs": [
+    "mob:b_sporemother",
+    "boss:4"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 200,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "eight.born:b_warden": {
+   "surface": "eight.born",
+   "key": "b_warden",
+   "needs": [
+    "mob:b_warden",
+    "boss:3"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 200,
+   "assign": "rpg-standing",
    "planned": true
   },
   "eight.habit:b_colossus": {
@@ -8558,8 +10552,7 @@
    "slots": [
     "{name}"
    ],
-   "note": "plan C: the strongest of the deep kind goes back down at dawn",
-   "planned": true
+   "note": "plan C: the strongest of the deep kind goes back down at dawn"
   },
   "eight.line:fallen": {
    "surface": "eight.line",
@@ -9257,6 +11250,114 @@
    "limit": 220,
    "assign": "creatures"
   },
+  "elder.up:elder_bat": {
+   "surface": "elder.up",
+   "key": "elder_bat",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sight",
+   "limit": 80,
+   "assign": "rpg-elders",
+   "planned": true
+  },
+  "elder.up:elder_gnawer": {
+   "surface": "elder.up",
+   "key": "elder_gnawer",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sight",
+   "limit": 80,
+   "assign": "rpg-elders",
+   "planned": true
+  },
+  "elder.up:elder_knight": {
+   "surface": "elder.up",
+   "key": "elder_knight",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sight",
+   "limit": 80,
+   "assign": "rpg-elders",
+   "planned": true
+  },
+  "elder.up:elder_lurker": {
+   "surface": "elder.up",
+   "key": "elder_lurker",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sight",
+   "limit": 80,
+   "assign": "rpg-elders",
+   "planned": true
+  },
+  "elder.up:elder_ray": {
+   "surface": "elder.up",
+   "key": "elder_ray",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sight",
+   "limit": 80,
+   "assign": "rpg-elders",
+   "planned": true
+  },
+  "elder.up:elder_shade": {
+   "surface": "elder.up",
+   "key": "elder_shade",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sight",
+   "limit": 80,
+   "assign": "rpg-elders",
+   "planned": true
+  },
+  "elder.up:elder_shard": {
+   "surface": "elder.up",
+   "key": "elder_shard",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sight",
+   "limit": 80,
+   "assign": "rpg-elders",
+   "planned": true
+  },
+  "elder.up:elder_stalker": {
+   "surface": "elder.up",
+   "key": "elder_stalker",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sight",
+   "limit": 80,
+   "assign": "rpg-elders",
+   "planned": true
+  },
+  "elder.up:elder_thorn": {
+   "surface": "elder.up",
+   "key": "elder_thorn",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sight",
+   "limit": 80,
+   "assign": "rpg-elders",
+   "planned": true
+  },
   "error:address": {
    "surface": "error",
    "key": "address",
@@ -9815,6 +11916,30 @@
     "{z}"
    ]
   },
+  "fall:cause.arm": {
+   "surface": "fall",
+   "key": "cause.arm",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sight",
+   "limit": 60,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "fall:cause.burning": {
+   "surface": "fall",
+   "key": "cause.burning",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sight",
+   "limit": 60,
+   "assign": "rpg-harm",
+   "planned": true
+  },
   "fall:cause.fall": {
    "surface": "fall",
    "key": "cause.fall",
@@ -9885,6 +12010,18 @@
    "slots": [
     "{name}"
    ]
+  },
+  "fall:cause.spore": {
+   "surface": "fall",
+   "key": "cause.spore",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sight",
+   "limit": 60,
+   "assign": "rpg-harm",
+   "planned": true
   },
   "fall:cause.void": {
    "surface": "fall",
@@ -9984,6 +12121,22 @@
    "note": "when a peopl sets timber or coal down inside the ring",
    "planned": true
   },
+  "fire.say:fuel_taken": {
+   "surface": "fire.say",
+   "key": "fuel_taken",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sand",
+   "limit": 100,
+   "assign": "rpg-standing",
+   "lines": [
+    1,
+    2
+   ],
+   "planned": true
+  },
   "fire.say:night": {
    "surface": "fire.say",
    "key": "night",
@@ -10001,6 +12154,22 @@
    "note": "at night inside the light",
    "planned": true
   },
+  "fire.say:night_token": {
+   "surface": "fire.say",
+   "key": "night_token",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sand",
+   "limit": 100,
+   "assign": "rpg-standing",
+   "lines": [
+    1,
+    2
+   ],
+   "planned": true
+  },
   "fire.say:struck": {
    "surface": "fire.say",
    "key": "struck",
@@ -10016,6 +12185,126 @@
     4
    ],
    "note": "when a peopl strikes one of them or breaks a piece of the place",
+   "planned": true
+  },
+  "fire.say:walk": {
+   "surface": "fire.say",
+   "key": "walk",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sand",
+   "limit": 100,
+   "assign": "rpg-standing",
+   "lines": [
+    1,
+    2
+   ],
+   "planned": true
+  },
+  "fire.say:walk_home": {
+   "surface": "fire.say",
+   "key": "walk_home",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sand",
+   "limit": 100,
+   "assign": "rpg-standing",
+   "lines": [
+    1,
+    2
+   ],
+   "planned": true
+  },
+  "fire.say:walk_refused": {
+   "surface": "fire.say",
+   "key": "walk_refused",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sand",
+   "limit": 100,
+   "assign": "rpg-standing",
+   "lines": [
+    1,
+    2
+   ],
+   "planned": true
+  },
+  "fire.tell:altar1": {
+   "surface": "fire.tell",
+   "key": "altar1",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sand",
+   "limit": 160,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "fire.tell:altar2": {
+   "surface": "fire.tell",
+   "key": "altar2",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sand",
+   "limit": 160,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "fire.tell:altar3": {
+   "surface": "fire.tell",
+   "key": "altar3",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sand",
+   "limit": 160,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "fire.tell:altar5": {
+   "surface": "fire.tell",
+   "key": "altar5",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sand",
+   "limit": 160,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "fire.tell:altar7": {
+   "surface": "fire.tell",
+   "key": "altar7",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sand",
+   "limit": 160,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "fire.tell:altar8": {
+   "surface": "fire.tell",
+   "key": "altar8",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sand",
+   "limit": 160,
+   "assign": "rpg-standing",
    "planned": true
   },
   "folk.attack:apothecary": {
@@ -10474,6 +12763,30 @@
    ],
    "planned": true
   },
+  "folk.draw:wayfinder": {
+   "surface": "folk.draw",
+   "key": "wayfinder",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-turn",
+   "planned": true
+  },
+  "folk.elder:wayfinder": {
+   "surface": "folk.elder",
+   "key": "wayfinder",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-elders",
+   "planned": true
+  },
   "folk.extra:deserter.burrower": {
    "surface": "folk.extra",
    "key": "deserter.burrower",
@@ -10487,8 +12800,7 @@
    "voice": "sand",
    "limit": 110,
    "assign": "people",
-   "note": "said once: what was in the body of the burrower when the crew boiled it down (4.4)",
-   "planned": true
+   "note": "said once: what was in the body of the burrower when the crew boiled it down (4.4)"
   },
   "folk.extra:wayfinder.moon_in": {
    "surface": "folk.extra",
@@ -10521,8 +12833,7 @@
    "voice": "born",
    "limit": 110,
    "assign": "people",
-   "note": "the form for one night",
-   "planned": true
+   "note": "the form for one night"
   },
   "folk.extra:wayfinder.moon_tonight": {
    "surface": "folk.extra",
@@ -10969,6 +13280,846 @@
    "voice": "born",
    "limit": 90,
    "assign": "people",
+   "planned": true
+  },
+  "folk.loose:apothecary.1": {
+   "surface": "folk.loose",
+   "key": "apothecary.1",
+   "needs": [
+    "npc:apothecary",
+    "boss:1"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:apothecary.2": {
+   "surface": "folk.loose",
+   "key": "apothecary.2",
+   "needs": [
+    "npc:apothecary",
+    "boss:2"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:apothecary.3": {
+   "surface": "folk.loose",
+   "key": "apothecary.3",
+   "needs": [
+    "npc:apothecary",
+    "boss:3"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:apothecary.4": {
+   "surface": "folk.loose",
+   "key": "apothecary.4",
+   "needs": [
+    "npc:apothecary",
+    "boss:4"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:apothecary.5": {
+   "surface": "folk.loose",
+   "key": "apothecary.5",
+   "needs": [
+    "npc:apothecary",
+    "boss:5"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:apothecary.6": {
+   "surface": "folk.loose",
+   "key": "apothecary.6",
+   "needs": [
+    "npc:apothecary",
+    "boss:6"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:apothecary.7": {
+   "surface": "folk.loose",
+   "key": "apothecary.7",
+   "needs": [
+    "npc:apothecary",
+    "boss:7"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:apothecary.8": {
+   "surface": "folk.loose",
+   "key": "apothecary.8",
+   "needs": [
+    "npc:apothecary",
+    "boss:8"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:beastcaller.1": {
+   "surface": "folk.loose",
+   "key": "beastcaller.1",
+   "needs": [
+    "npc:beastcaller",
+    "boss:1"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:beastcaller.2": {
+   "surface": "folk.loose",
+   "key": "beastcaller.2",
+   "needs": [
+    "npc:beastcaller",
+    "boss:2"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:beastcaller.3": {
+   "surface": "folk.loose",
+   "key": "beastcaller.3",
+   "needs": [
+    "npc:beastcaller",
+    "boss:3"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:beastcaller.4": {
+   "surface": "folk.loose",
+   "key": "beastcaller.4",
+   "needs": [
+    "npc:beastcaller",
+    "boss:4"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:beastcaller.5": {
+   "surface": "folk.loose",
+   "key": "beastcaller.5",
+   "needs": [
+    "npc:beastcaller",
+    "boss:5"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:beastcaller.6": {
+   "surface": "folk.loose",
+   "key": "beastcaller.6",
+   "needs": [
+    "npc:beastcaller",
+    "boss:6"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:beastcaller.7": {
+   "surface": "folk.loose",
+   "key": "beastcaller.7",
+   "needs": [
+    "npc:beastcaller",
+    "boss:7"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:beastcaller.8": {
+   "surface": "folk.loose",
+   "key": "beastcaller.8",
+   "needs": [
+    "npc:beastcaller",
+    "boss:8"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:provisioner.1": {
+   "surface": "folk.loose",
+   "key": "provisioner.1",
+   "needs": [
+    "npc:provisioner",
+    "boss:1"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:provisioner.2": {
+   "surface": "folk.loose",
+   "key": "provisioner.2",
+   "needs": [
+    "npc:provisioner",
+    "boss:2"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:provisioner.3": {
+   "surface": "folk.loose",
+   "key": "provisioner.3",
+   "needs": [
+    "npc:provisioner",
+    "boss:3"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:provisioner.4": {
+   "surface": "folk.loose",
+   "key": "provisioner.4",
+   "needs": [
+    "npc:provisioner",
+    "boss:4"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:provisioner.5": {
+   "surface": "folk.loose",
+   "key": "provisioner.5",
+   "needs": [
+    "npc:provisioner",
+    "boss:5"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:provisioner.6": {
+   "surface": "folk.loose",
+   "key": "provisioner.6",
+   "needs": [
+    "npc:provisioner",
+    "boss:6"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:provisioner.7": {
+   "surface": "folk.loose",
+   "key": "provisioner.7",
+   "needs": [
+    "npc:provisioner",
+    "boss:7"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:provisioner.8": {
+   "surface": "folk.loose",
+   "key": "provisioner.8",
+   "needs": [
+    "npc:provisioner",
+    "boss:8"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:runescribe.1": {
+   "surface": "folk.loose",
+   "key": "runescribe.1",
+   "needs": [
+    "npc:runescribe",
+    "boss:1"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:runescribe.2": {
+   "surface": "folk.loose",
+   "key": "runescribe.2",
+   "needs": [
+    "npc:runescribe",
+    "boss:2"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:runescribe.3": {
+   "surface": "folk.loose",
+   "key": "runescribe.3",
+   "needs": [
+    "npc:runescribe",
+    "boss:3"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:runescribe.4": {
+   "surface": "folk.loose",
+   "key": "runescribe.4",
+   "needs": [
+    "npc:runescribe",
+    "boss:4"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:runescribe.5": {
+   "surface": "folk.loose",
+   "key": "runescribe.5",
+   "needs": [
+    "npc:runescribe",
+    "boss:5"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:runescribe.6": {
+   "surface": "folk.loose",
+   "key": "runescribe.6",
+   "needs": [
+    "npc:runescribe",
+    "boss:6"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:runescribe.7": {
+   "surface": "folk.loose",
+   "key": "runescribe.7",
+   "needs": [
+    "npc:runescribe",
+    "boss:7"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:runescribe.8": {
+   "surface": "folk.loose",
+   "key": "runescribe.8",
+   "needs": [
+    "npc:runescribe",
+    "boss:8"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:smith.1": {
+   "surface": "folk.loose",
+   "key": "smith.1",
+   "needs": [
+    "npc:smith",
+    "boss:1"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:smith.2": {
+   "surface": "folk.loose",
+   "key": "smith.2",
+   "needs": [
+    "npc:smith",
+    "boss:2"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:smith.3": {
+   "surface": "folk.loose",
+   "key": "smith.3",
+   "needs": [
+    "npc:smith",
+    "boss:3"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:smith.4": {
+   "surface": "folk.loose",
+   "key": "smith.4",
+   "needs": [
+    "npc:smith",
+    "boss:4"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:smith.5": {
+   "surface": "folk.loose",
+   "key": "smith.5",
+   "needs": [
+    "npc:smith",
+    "boss:5"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:smith.6": {
+   "surface": "folk.loose",
+   "key": "smith.6",
+   "needs": [
+    "npc:smith",
+    "boss:6"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:smith.7": {
+   "surface": "folk.loose",
+   "key": "smith.7",
+   "needs": [
+    "npc:smith",
+    "boss:7"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:smith.8": {
+   "surface": "folk.loose",
+   "key": "smith.8",
+   "needs": [
+    "npc:smith",
+    "boss:8"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:tinker.1": {
+   "surface": "folk.loose",
+   "key": "tinker.1",
+   "needs": [
+    "npc:tinker",
+    "boss:1"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:tinker.2": {
+   "surface": "folk.loose",
+   "key": "tinker.2",
+   "needs": [
+    "npc:tinker",
+    "boss:2"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:tinker.3": {
+   "surface": "folk.loose",
+   "key": "tinker.3",
+   "needs": [
+    "npc:tinker",
+    "boss:3"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:tinker.4": {
+   "surface": "folk.loose",
+   "key": "tinker.4",
+   "needs": [
+    "npc:tinker",
+    "boss:4"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:tinker.5": {
+   "surface": "folk.loose",
+   "key": "tinker.5",
+   "needs": [
+    "npc:tinker",
+    "boss:5"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:tinker.6": {
+   "surface": "folk.loose",
+   "key": "tinker.6",
+   "needs": [
+    "npc:tinker",
+    "boss:6"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:tinker.7": {
+   "surface": "folk.loose",
+   "key": "tinker.7",
+   "needs": [
+    "npc:tinker",
+    "boss:7"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:tinker.8": {
+   "surface": "folk.loose",
+   "key": "tinker.8",
+   "needs": [
+    "npc:tinker",
+    "boss:8"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:wayfinder.1": {
+   "surface": "folk.loose",
+   "key": "wayfinder.1",
+   "needs": [
+    "npc:wayfinder",
+    "boss:1"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:wayfinder.2": {
+   "surface": "folk.loose",
+   "key": "wayfinder.2",
+   "needs": [
+    "npc:wayfinder",
+    "boss:2"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:wayfinder.3": {
+   "surface": "folk.loose",
+   "key": "wayfinder.3",
+   "needs": [
+    "npc:wayfinder",
+    "boss:3"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:wayfinder.4": {
+   "surface": "folk.loose",
+   "key": "wayfinder.4",
+   "needs": [
+    "npc:wayfinder",
+    "boss:4"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:wayfinder.5": {
+   "surface": "folk.loose",
+   "key": "wayfinder.5",
+   "needs": [
+    "npc:wayfinder",
+    "boss:5"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:wayfinder.6": {
+   "surface": "folk.loose",
+   "key": "wayfinder.6",
+   "needs": [
+    "npc:wayfinder",
+    "boss:6"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:wayfinder.7": {
+   "surface": "folk.loose",
+   "key": "wayfinder.7",
+   "needs": [
+    "npc:wayfinder",
+    "boss:7"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "folk.loose:wayfinder.8": {
+   "surface": "folk.loose",
+   "key": "wayfinder.8",
+   "needs": [
+    "npc:wayfinder",
+    "boss:8"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 140,
+   "assign": "rpg-standing",
    "planned": true
   },
   "folk.meet:apothecary": {
@@ -11545,6 +14696,398 @@
    "voice": "born",
    "limit": 70,
    "assign": "people",
+   "planned": true
+  },
+  "folk.sit:apothecary.asked": {
+   "surface": "folk.sit",
+   "key": "apothecary.asked",
+   "needs": [
+    "npc:apothecary"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-stones",
+   "planned": true
+  },
+  "folk.sit:apothecary.dark": {
+   "surface": "folk.sit",
+   "key": "apothecary.dark",
+   "needs": [
+    "npc:apothecary"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-stones",
+   "planned": true
+  },
+  "folk.sit:apothecary.dusk": {
+   "surface": "folk.sit",
+   "key": "apothecary.dusk",
+   "needs": [
+    "npc:apothecary"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-stones",
+   "planned": true
+  },
+  "folk.sit:apothecary.held": {
+   "surface": "folk.sit",
+   "key": "apothecary.held",
+   "needs": [
+    "npc:apothecary"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-stones",
+   "planned": true
+  },
+  "folk.sit:beastcaller.asked": {
+   "surface": "folk.sit",
+   "key": "beastcaller.asked",
+   "needs": [
+    "npc:beastcaller"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-stones",
+   "planned": true
+  },
+  "folk.sit:beastcaller.dark": {
+   "surface": "folk.sit",
+   "key": "beastcaller.dark",
+   "needs": [
+    "npc:beastcaller"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-stones",
+   "planned": true
+  },
+  "folk.sit:beastcaller.dusk": {
+   "surface": "folk.sit",
+   "key": "beastcaller.dusk",
+   "needs": [
+    "npc:beastcaller"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-stones",
+   "planned": true
+  },
+  "folk.sit:beastcaller.held": {
+   "surface": "folk.sit",
+   "key": "beastcaller.held",
+   "needs": [
+    "npc:beastcaller"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-stones",
+   "planned": true
+  },
+  "folk.sit:provisioner.asked": {
+   "surface": "folk.sit",
+   "key": "provisioner.asked",
+   "needs": [
+    "npc:provisioner"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-stones",
+   "planned": true
+  },
+  "folk.sit:provisioner.dark": {
+   "surface": "folk.sit",
+   "key": "provisioner.dark",
+   "needs": [
+    "npc:provisioner"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-stones",
+   "planned": true
+  },
+  "folk.sit:provisioner.dusk": {
+   "surface": "folk.sit",
+   "key": "provisioner.dusk",
+   "needs": [
+    "npc:provisioner"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-stones",
+   "planned": true
+  },
+  "folk.sit:provisioner.held": {
+   "surface": "folk.sit",
+   "key": "provisioner.held",
+   "needs": [
+    "npc:provisioner"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-stones",
+   "planned": true
+  },
+  "folk.sit:runescribe.asked": {
+   "surface": "folk.sit",
+   "key": "runescribe.asked",
+   "needs": [
+    "npc:runescribe"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-stones",
+   "planned": true
+  },
+  "folk.sit:runescribe.dark": {
+   "surface": "folk.sit",
+   "key": "runescribe.dark",
+   "needs": [
+    "npc:runescribe"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-stones",
+   "planned": true
+  },
+  "folk.sit:runescribe.dusk": {
+   "surface": "folk.sit",
+   "key": "runescribe.dusk",
+   "needs": [
+    "npc:runescribe"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-stones",
+   "planned": true
+  },
+  "folk.sit:runescribe.held": {
+   "surface": "folk.sit",
+   "key": "runescribe.held",
+   "needs": [
+    "npc:runescribe"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-stones",
+   "planned": true
+  },
+  "folk.sit:smith.asked": {
+   "surface": "folk.sit",
+   "key": "smith.asked",
+   "needs": [
+    "npc:smith"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-stones",
+   "planned": true
+  },
+  "folk.sit:smith.dark": {
+   "surface": "folk.sit",
+   "key": "smith.dark",
+   "needs": [
+    "npc:smith"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-stones",
+   "planned": true
+  },
+  "folk.sit:smith.dusk": {
+   "surface": "folk.sit",
+   "key": "smith.dusk",
+   "needs": [
+    "npc:smith"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-stones",
+   "planned": true
+  },
+  "folk.sit:smith.held": {
+   "surface": "folk.sit",
+   "key": "smith.held",
+   "needs": [
+    "npc:smith"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-stones",
+   "planned": true
+  },
+  "folk.sit:tinker.asked": {
+   "surface": "folk.sit",
+   "key": "tinker.asked",
+   "needs": [
+    "npc:tinker"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-stones",
+   "planned": true
+  },
+  "folk.sit:tinker.dark": {
+   "surface": "folk.sit",
+   "key": "tinker.dark",
+   "needs": [
+    "npc:tinker"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-stones",
+   "planned": true
+  },
+  "folk.sit:tinker.dusk": {
+   "surface": "folk.sit",
+   "key": "tinker.dusk",
+   "needs": [
+    "npc:tinker"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-stones",
+   "planned": true
+  },
+  "folk.sit:tinker.held": {
+   "surface": "folk.sit",
+   "key": "tinker.held",
+   "needs": [
+    "npc:tinker"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-stones",
+   "planned": true
+  },
+  "folk.sit:wayfinder.asked": {
+   "surface": "folk.sit",
+   "key": "wayfinder.asked",
+   "needs": [
+    "npc:wayfinder"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-stones",
+   "planned": true
+  },
+  "folk.sit:wayfinder.dark": {
+   "surface": "folk.sit",
+   "key": "wayfinder.dark",
+   "needs": [
+    "npc:wayfinder"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-stones",
+   "planned": true
+  },
+  "folk.sit:wayfinder.dusk": {
+   "surface": "folk.sit",
+   "key": "wayfinder.dusk",
+   "needs": [
+    "npc:wayfinder"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-stones",
+   "planned": true
+  },
+  "folk.sit:wayfinder.held": {
+   "surface": "folk.sit",
+   "key": "wayfinder.held",
+   "needs": [
+    "npc:wayfinder"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-stones",
    "planned": true
   },
   "folk.stage:apothecary.2": {
@@ -12687,6 +16230,104 @@
    ],
    "planned": true
   },
+  "folk.unsupplied:apothecary": {
+   "surface": "folk.unsupplied",
+   "key": "apothecary",
+   "needs": [
+    "npc:apothecary"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-turn",
+   "planned": true
+  },
+  "folk.unsupplied:beastcaller": {
+   "surface": "folk.unsupplied",
+   "key": "beastcaller",
+   "needs": [
+    "npc:beastcaller"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-turn",
+   "planned": true
+  },
+  "folk.unsupplied:provisioner": {
+   "surface": "folk.unsupplied",
+   "key": "provisioner",
+   "needs": [
+    "npc:provisioner"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-turn",
+   "planned": true
+  },
+  "folk.unsupplied:runescribe": {
+   "surface": "folk.unsupplied",
+   "key": "runescribe",
+   "needs": [
+    "npc:runescribe"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-turn",
+   "planned": true
+  },
+  "folk.unsupplied:smith": {
+   "surface": "folk.unsupplied",
+   "key": "smith",
+   "needs": [
+    "npc:smith"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-turn",
+   "planned": true
+  },
+  "folk.unsupplied:tinker": {
+   "surface": "folk.unsupplied",
+   "key": "tinker",
+   "needs": [
+    "npc:tinker"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-turn",
+   "planned": true
+  },
+  "folk.unsupplied:wayfinder": {
+   "surface": "folk.unsupplied",
+   "key": "wayfinder",
+   "needs": [
+    "npc:wayfinder"
+   ],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "born",
+   "limit": 120,
+   "assign": "rpg-turn",
+   "planned": true
+  },
   "folk.why:apothecary": {
    "surface": "folk.why",
    "key": "apothecary",
@@ -13749,6 +17390,18 @@
    "limit": 120,
    "assign": "items-a"
   },
+  "gear.desc:hunter_harness": {
+   "surface": "gear.desc",
+   "key": "hunter_harness",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "rpg-gear",
+   "planned": true
+  },
   "gear.desc:iron_axe": {
    "surface": "gear.desc",
    "key": "iron_axe",
@@ -14014,6 +17667,18 @@
    "limit": 120,
    "assign": "items-a",
    "note": "made by the generator; hardness iron"
+  },
+  "gear.desc:long_pike": {
+   "surface": "gear.desc",
+   "key": "long_pike",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "rpg-gear",
+   "planned": true
   },
   "gear.desc:lumenite_axe": {
    "surface": "gear.desc",
@@ -14882,6 +18547,18 @@
    "assign": "items-a",
    "note": "made by the generator; hardness stone"
   },
+  "gear.desc:stone_staff": {
+   "surface": "gear.desc",
+   "key": "stone_staff",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "rpg-gear",
+   "planned": true
+  },
   "gear.desc:stone_sword": {
    "surface": "gear.desc",
    "key": "stone_sword",
@@ -15244,6 +18921,78 @@
    "limit": 120,
    "assign": "items-a",
    "note": "made by the generator; hardness wood"
+  },
+  "harm.name:edge": {
+   "surface": "harm.name",
+   "key": "edge",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 12,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "harm.name:fall": {
+   "surface": "harm.name",
+   "key": "fall",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 12,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "harm.name:fire": {
+   "surface": "harm.name",
+   "key": "fire",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 12,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "harm.name:loose": {
+   "surface": "harm.name",
+   "key": "loose",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 12,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "harm.name:sun": {
+   "surface": "harm.name",
+   "key": "sun",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 12,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "harm.name:weight": {
+   "surface": "harm.name",
+   "key": "weight",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 12,
+   "assign": "rpg-harm",
+   "planned": true
   },
   "hud:buff.crit": {
    "surface": "hud",
@@ -16102,6 +19851,123 @@
    "limit": 120,
    "assign": "items-b"
   },
+  "item.desc:elder_bat_remains": {
+   "surface": "item.desc",
+   "key": "elder_bat_remains",
+   "needs": [
+    "item:elder_bat_remains"
+   ],
+   "file": "src/data/items.ts",
+   "line": 113,
+   "now": "",
+   "voice": "note",
+   "limit": 120,
+   "assign": "rpg-elders"
+  },
+  "item.desc:elder_gnawer_remains": {
+   "surface": "item.desc",
+   "key": "elder_gnawer_remains",
+   "needs": [
+    "item:elder_gnawer_remains"
+   ],
+   "file": "src/data/items.ts",
+   "line": 109,
+   "now": "",
+   "voice": "note",
+   "limit": 120,
+   "assign": "rpg-elders"
+  },
+  "item.desc:elder_knight_remains": {
+   "surface": "item.desc",
+   "key": "elder_knight_remains",
+   "needs": [
+    "item:elder_knight_remains"
+   ],
+   "file": "src/data/items.ts",
+   "line": 110,
+   "now": "",
+   "voice": "note",
+   "limit": 120,
+   "assign": "rpg-elders"
+  },
+  "item.desc:elder_lurker_remains": {
+   "surface": "item.desc",
+   "key": "elder_lurker_remains",
+   "needs": [
+    "item:elder_lurker_remains"
+   ],
+   "file": "src/data/items.ts",
+   "line": 108,
+   "now": "",
+   "voice": "note",
+   "limit": 120,
+   "assign": "rpg-elders"
+  },
+  "item.desc:elder_ray_remains": {
+   "surface": "item.desc",
+   "key": "elder_ray_remains",
+   "needs": [
+    "item:elder_ray_remains"
+   ],
+   "file": "src/data/items.ts",
+   "line": 114,
+   "now": "",
+   "voice": "note",
+   "limit": 120,
+   "assign": "rpg-elders"
+  },
+  "item.desc:elder_shade_remains": {
+   "surface": "item.desc",
+   "key": "elder_shade_remains",
+   "needs": [
+    "item:elder_shade_remains"
+   ],
+   "file": "src/data/items.ts",
+   "line": 107,
+   "now": "",
+   "voice": "note",
+   "limit": 120,
+   "assign": "rpg-elders"
+  },
+  "item.desc:elder_shard_remains": {
+   "surface": "item.desc",
+   "key": "elder_shard_remains",
+   "needs": [
+    "item:elder_shard_remains"
+   ],
+   "file": "src/data/items.ts",
+   "line": 115,
+   "now": "",
+   "voice": "note",
+   "limit": 120,
+   "assign": "rpg-elders"
+  },
+  "item.desc:elder_stalker_remains": {
+   "surface": "item.desc",
+   "key": "elder_stalker_remains",
+   "needs": [
+    "item:elder_stalker_remains"
+   ],
+   "file": "src/data/items.ts",
+   "line": 111,
+   "now": "",
+   "voice": "note",
+   "limit": 120,
+   "assign": "rpg-elders"
+  },
+  "item.desc:elder_thorn_remains": {
+   "surface": "item.desc",
+   "key": "elder_thorn_remains",
+   "needs": [
+    "item:elder_thorn_remains"
+   ],
+   "file": "src/data/items.ts",
+   "line": 112,
+   "now": "",
+   "voice": "note",
+   "limit": 120,
+   "assign": "rpg-elders"
+  },
   "item.desc:ember_dust": {
    "surface": "item.desc",
    "key": "ember_dust",
@@ -16153,6 +20019,18 @@
    "voice": "note",
    "limit": 120,
    "assign": "items-b"
+  },
+  "item.desc:flier_net": {
+   "surface": "item.desc",
+   "key": "flier_net",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "rpg-gear",
+   "planned": true
   },
   "item.desc:flint": {
    "surface": "item.desc",
@@ -16348,6 +20226,18 @@
    "voice": "note",
    "limit": 120,
    "assign": "items-b"
+  },
+  "item.desc:lees_jar": {
+   "surface": "item.desc",
+   "key": "lees_jar",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "rpg-gear",
+   "planned": true
   },
   "item.desc:lucky_coin": {
    "surface": "item.desc",
@@ -16816,7 +20706,7 @@
    "now": "",
    "voice": "note",
    "limit": 120,
-   "assign": "items-b"
+   "assign": "rpg-stones"
   },
   "item.desc:spore_censer": {
    "surface": "item.desc",
@@ -17571,6 +21461,162 @@
    "assign": "system",
    "note": "for Right mouse"
   },
+  "map.ui:bed": {
+   "surface": "map.ui",
+   "key": "bed",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 40,
+   "assign": "rpg-map",
+   "planned": true
+  },
+  "map.ui:cooling": {
+   "surface": "map.ui",
+   "key": "cooling",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 40,
+   "assign": "rpg-map",
+   "planned": true
+  },
+  "map.ui:fall": {
+   "surface": "map.ui",
+   "key": "fall",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 40,
+   "assign": "rpg-map",
+   "planned": true
+  },
+  "map.ui:fight": {
+   "surface": "map.ui",
+   "key": "fight",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 40,
+   "assign": "rpg-map",
+   "planned": true
+  },
+  "map.ui:killed": {
+   "surface": "map.ui",
+   "key": "killed",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 40,
+   "assign": "rpg-map",
+   "planned": true
+  },
+  "map.ui:known_none": {
+   "surface": "map.ui",
+   "key": "known_none",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 40,
+   "assign": "rpg-map",
+   "planned": true
+  },
+  "map.ui:mark_add": {
+   "surface": "map.ui",
+   "key": "mark_add",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 40,
+   "assign": "rpg-map",
+   "planned": true
+  },
+  "map.ui:mark_remove": {
+   "surface": "map.ui",
+   "key": "mark_remove",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 40,
+   "assign": "rpg-map",
+   "planned": true
+  },
+  "map.ui:near_end": {
+   "surface": "map.ui",
+   "key": "near_end",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 40,
+   "assign": "rpg-map",
+   "planned": true
+  },
+  "map.ui:no_crossing": {
+   "surface": "map.ui",
+   "key": "no_crossing",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 40,
+   "assign": "rpg-map",
+   "planned": true
+  },
+  "map.ui:no_stone": {
+   "surface": "map.ui",
+   "key": "no_stone",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 40,
+   "assign": "rpg-map",
+   "planned": true
+  },
+  "map.ui:title": {
+   "surface": "map.ui",
+   "key": "title",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 40,
+   "assign": "rpg-map",
+   "planned": true
+  },
+  "map.ui:travel": {
+   "surface": "map.ui",
+   "key": "travel",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 40,
+   "assign": "rpg-map",
+   "planned": true
+  },
   "march.say:beaten": {
    "surface": "march.say",
    "key": "beaten",
@@ -17605,6 +21651,246 @@
     3,
     5
    ],
+   "planned": true
+  },
+  "mark.name:danger": {
+   "surface": "mark.name",
+   "key": "danger",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 12,
+   "assign": "rpg-map",
+   "planned": true
+  },
+  "mark.name:gate": {
+   "surface": "mark.name",
+   "key": "gate",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 12,
+   "assign": "rpg-map",
+   "planned": true
+  },
+  "mark.name:house": {
+   "surface": "mark.name",
+   "key": "house",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 12,
+   "assign": "rpg-map",
+   "planned": true
+  },
+  "mark.name:ore": {
+   "surface": "mark.name",
+   "key": "ore",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 12,
+   "assign": "rpg-map",
+   "planned": true
+  },
+  "mark.name:path": {
+   "surface": "mark.name",
+   "key": "path",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 12,
+   "assign": "rpg-map",
+   "planned": true
+  },
+  "mark.name:point": {
+   "surface": "mark.name",
+   "key": "point",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 12,
+   "assign": "rpg-map",
+   "planned": true
+  },
+  "mark.name:stone": {
+   "surface": "mark.name",
+   "key": "stone",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 12,
+   "assign": "rpg-map",
+   "planned": true
+  },
+  "mark.name:store": {
+   "surface": "mark.name",
+   "key": "store",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 12,
+   "assign": "rpg-map",
+   "planned": true
+  },
+  "matter.name:coal": {
+   "surface": "matter.name",
+   "key": "coal",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 14,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "matter.name:crystal": {
+   "surface": "matter.name",
+   "key": "crystal",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 14,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "matter.name:flesh": {
+   "surface": "matter.name",
+   "key": "flesh",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 14,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "matter.name:fungus": {
+   "surface": "matter.name",
+   "key": "fungus",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 14,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "matter.name:grit": {
+   "surface": "matter.name",
+   "key": "grit",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 14,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "matter.name:growth": {
+   "surface": "matter.name",
+   "key": "growth",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 14,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "matter.name:hide": {
+   "surface": "matter.name",
+   "key": "hide",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 14,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "matter.name:jelly": {
+   "surface": "matter.name",
+   "key": "jelly",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 14,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "matter.name:lees": {
+   "surface": "matter.name",
+   "key": "lees",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 14,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "matter.name:pale": {
+   "surface": "matter.name",
+   "key": "pale",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 14,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "matter.name:shade": {
+   "surface": "matter.name",
+   "key": "shade",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 14,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "matter.name:stone": {
+   "surface": "matter.name",
+   "key": "stone",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 14,
+   "assign": "rpg-harm",
    "planned": true
   },
   "menu:adapt": {
@@ -17841,7 +22127,7 @@
     "src/main.ts:59",
     "src/main.ts:66",
     "src/ui/kit/art/title.ts:32",
-    "src/core/text.ts:39"
+    "src/core/text.ts:51"
    ]
   },
   "menu:join.address": {
@@ -18718,6 +23004,86 @@
    "limit": 90,
    "assign": "items-a"
   },
+  "old.note:flier_net": {
+   "surface": "old.note",
+   "key": "flier_net",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 90,
+   "assign": "rpg-gear",
+   "lines": [
+    2,
+    3
+   ],
+   "planned": true
+  },
+  "old.note:hunter_harness": {
+   "surface": "old.note",
+   "key": "hunter_harness",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 90,
+   "assign": "rpg-gear",
+   "lines": [
+    2,
+    3
+   ],
+   "planned": true
+  },
+  "old.note:lees_jar": {
+   "surface": "old.note",
+   "key": "lees_jar",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 90,
+   "assign": "rpg-gear",
+   "lines": [
+    2,
+    3
+   ],
+   "planned": true
+  },
+  "old.note:long_pike": {
+   "surface": "old.note",
+   "key": "long_pike",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 90,
+   "assign": "rpg-gear",
+   "lines": [
+    2,
+    3
+   ],
+   "planned": true
+  },
+  "old.note:stone_staff": {
+   "surface": "old.note",
+   "key": "stone_staff",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "note",
+   "limit": 90,
+   "assign": "rpg-gear",
+   "lines": [
+    2,
+    3
+   ],
+   "planned": true
+  },
   "prompt:bed": {
    "surface": "prompt",
    "key": "bed",
@@ -19186,7 +23552,7 @@
     "src/ui/questView.ts:37",
     "src/client/social.ts:121",
     "src/sim/travel.ts:66",
-    "src/core/text.ts:45"
+    "src/core/text.ts:57"
    ]
   },
   "realm:place.1": {
@@ -19206,7 +23572,7 @@
     "src/ui/questView.ts:37",
     "src/client/social.ts:121",
     "src/sim/travel.ts:66",
-    "src/core/text.ts:45"
+    "src/core/text.ts:57"
    ]
   },
   "realm:place.2": {
@@ -19226,7 +23592,7 @@
     "src/ui/questView.ts:37",
     "src/client/social.ts:121",
     "src/sim/travel.ts:66",
-    "src/core/text.ts:45"
+    "src/core/text.ts:57"
    ]
   },
   "realm:raising": {
@@ -19258,6 +23624,191 @@
     "src/sim/travel.ts:36",
     "src/sim/travel.ts:39"
    ]
+  },
+  "rework.ui:costs": {
+   "surface": "rework.ui",
+   "key": "costs",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "rpg-gear",
+   "slots": [
+    "{n}",
+    "{bar}",
+    "{fuel}"
+   ],
+   "planned": true
+  },
+  "rework.ui:no_bars": {
+   "surface": "rework.ui",
+   "key": "no_bars",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "rpg-gear",
+   "planned": true
+  },
+  "rework.ui:no_fuel": {
+   "surface": "rework.ui",
+   "key": "no_fuel",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "rpg-gear",
+   "planned": true
+  },
+  "rework.ui:old": {
+   "surface": "rework.ui",
+   "key": "old",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "rpg-gear",
+   "planned": true
+  },
+  "rework.ui:quench_bar": {
+   "surface": "rework.ui",
+   "key": "quench_bar",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "rpg-gear",
+   "planned": true
+  },
+  "rework.ui:quench_charge": {
+   "surface": "rework.ui",
+   "key": "quench_charge",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "rpg-gear",
+   "planned": true
+  },
+  "rework.ui:quench_crystal": {
+   "surface": "rework.ui",
+   "key": "quench_crystal",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "rpg-gear",
+   "planned": true
+  },
+  "rework.ui:quench_elder": {
+   "surface": "rework.ui",
+   "key": "quench_elder",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "rpg-gear",
+   "planned": true
+  },
+  "rework.ui:quench_none": {
+   "surface": "rework.ui",
+   "key": "quench_none",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "rpg-gear",
+   "planned": true
+  },
+  "rework.ui:quench_remains": {
+   "surface": "rework.ui",
+   "key": "quench_remains",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "rpg-gear",
+   "planned": true
+  },
+  "rework.ui:spent": {
+   "surface": "rework.ui",
+   "key": "spent",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "rpg-gear",
+   "planned": true
+  },
+  "rework.ui:title": {
+   "surface": "rework.ui",
+   "key": "title",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "rpg-gear",
+   "planned": true
+  },
+  "rework.ui:too_hard": {
+   "surface": "rework.ui",
+   "key": "too_hard",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "rpg-gear",
+   "planned": true
+  },
+  "rework.ui:work": {
+   "surface": "rework.ui",
+   "key": "work",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "rpg-gear",
+   "planned": true
+  },
+  "site.sight:air_store": {
+   "surface": "site.sight",
+   "key": "air_store",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sight",
+   "limit": 160,
+   "assign": "rpg-stores",
+   "planned": true
   },
   "site.sight:arena1": {
    "surface": "site.sight",
@@ -19525,6 +24076,18 @@
    "assign": "sites",
    "planned": true
   },
+  "site.sight:mud_store": {
+   "surface": "site.sight",
+   "key": "mud_store",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sight",
+   "limit": 160,
+   "assign": "rpg-stores",
+   "planned": true
+  },
   "site.sight:pan": {
    "surface": "site.sight",
    "key": "pan",
@@ -19567,6 +24130,18 @@
    "assign": "sites",
    "planned": true
   },
+  "site.sight:quarry_store": {
+   "surface": "site.sight",
+   "key": "quarry_store",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sight",
+   "limit": 160,
+   "assign": "rpg-stores",
+   "planned": true
+  },
   "site.sight:ruin": {
    "surface": "site.sight",
    "key": "ruin",
@@ -19579,6 +24154,30 @@
    "voice": "sight",
    "limit": 90,
    "assign": "sites",
+   "planned": true
+  },
+  "site.sight:sand_store": {
+   "surface": "site.sight",
+   "key": "sand_store",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sight",
+   "limit": 160,
+   "assign": "rpg-stores",
+   "planned": true
+  },
+  "site.sight:sea_store": {
+   "surface": "site.sight",
+   "key": "sea_store",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "sight",
+   "limit": 160,
+   "assign": "rpg-stores",
    "planned": true
   },
   "site.sight:shaft": {
@@ -19635,6 +24234,1354 @@
    "voice": "sight",
    "limit": 90,
    "assign": "sites",
+   "planned": true
+  },
+  "skill.does:c1": {
+   "surface": "skill.does",
+   "key": "c1",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 96,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.does:c2": {
+   "surface": "skill.does",
+   "key": "c2",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 96,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.does:c3a": {
+   "surface": "skill.does",
+   "key": "c3a",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 96,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.does:c3b": {
+   "surface": "skill.does",
+   "key": "c3b",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 96,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.does:c4": {
+   "surface": "skill.does",
+   "key": "c4",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 96,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.does:c5": {
+   "surface": "skill.does",
+   "key": "c5",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 96,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.does:c6a": {
+   "surface": "skill.does",
+   "key": "c6a",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 96,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.does:c6b": {
+   "surface": "skill.does",
+   "key": "c6b",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 96,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.does:k1": {
+   "surface": "skill.does",
+   "key": "k1",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 96,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.does:k2": {
+   "surface": "skill.does",
+   "key": "k2",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 96,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.does:k3a": {
+   "surface": "skill.does",
+   "key": "k3a",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 96,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.does:k3b": {
+   "surface": "skill.does",
+   "key": "k3b",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 96,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.does:k4": {
+   "surface": "skill.does",
+   "key": "k4",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 96,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.does:k5": {
+   "surface": "skill.does",
+   "key": "k5",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 96,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.does:k6a": {
+   "surface": "skill.does",
+   "key": "k6a",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 96,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.does:k6b": {
+   "surface": "skill.does",
+   "key": "k6b",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 96,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.does:m1": {
+   "surface": "skill.does",
+   "key": "m1",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 96,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.does:m2": {
+   "surface": "skill.does",
+   "key": "m2",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 96,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.does:m3a": {
+   "surface": "skill.does",
+   "key": "m3a",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 96,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.does:m3b": {
+   "surface": "skill.does",
+   "key": "m3b",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 96,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.does:m4": {
+   "surface": "skill.does",
+   "key": "m4",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 96,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.does:m5": {
+   "surface": "skill.does",
+   "key": "m5",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 96,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.does:m6a": {
+   "surface": "skill.does",
+   "key": "m6a",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 96,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.does:m6b": {
+   "surface": "skill.does",
+   "key": "m6b",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 96,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.does:r1": {
+   "surface": "skill.does",
+   "key": "r1",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 96,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.does:r2": {
+   "surface": "skill.does",
+   "key": "r2",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 96,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.does:r3a": {
+   "surface": "skill.does",
+   "key": "r3a",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 96,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.does:r3b": {
+   "surface": "skill.does",
+   "key": "r3b",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 96,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.does:r4": {
+   "surface": "skill.does",
+   "key": "r4",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 96,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.does:r5": {
+   "surface": "skill.does",
+   "key": "r5",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 96,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.does:r6a": {
+   "surface": "skill.does",
+   "key": "r6a",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 96,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.does:r6b": {
+   "surface": "skill.does",
+   "key": "r6b",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 96,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.does:t1": {
+   "surface": "skill.does",
+   "key": "t1",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 96,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.does:t2": {
+   "surface": "skill.does",
+   "key": "t2",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 96,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.does:t3a": {
+   "surface": "skill.does",
+   "key": "t3a",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 96,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.does:t3b": {
+   "surface": "skill.does",
+   "key": "t3b",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 96,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.does:t4": {
+   "surface": "skill.does",
+   "key": "t4",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 96,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.does:t5": {
+   "surface": "skill.does",
+   "key": "t5",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 96,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.does:t6a": {
+   "surface": "skill.does",
+   "key": "t6a",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 96,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.does:t6b": {
+   "surface": "skill.does",
+   "key": "t6b",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 96,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.name:c1": {
+   "surface": "skill.name",
+   "key": "c1",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 22,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.name:c2": {
+   "surface": "skill.name",
+   "key": "c2",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 22,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.name:c3a": {
+   "surface": "skill.name",
+   "key": "c3a",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 22,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.name:c3b": {
+   "surface": "skill.name",
+   "key": "c3b",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 22,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.name:c4": {
+   "surface": "skill.name",
+   "key": "c4",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 22,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.name:c5": {
+   "surface": "skill.name",
+   "key": "c5",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 22,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.name:c6a": {
+   "surface": "skill.name",
+   "key": "c6a",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 22,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.name:c6b": {
+   "surface": "skill.name",
+   "key": "c6b",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 22,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.name:k1": {
+   "surface": "skill.name",
+   "key": "k1",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 22,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.name:k2": {
+   "surface": "skill.name",
+   "key": "k2",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 22,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.name:k3a": {
+   "surface": "skill.name",
+   "key": "k3a",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 22,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.name:k3b": {
+   "surface": "skill.name",
+   "key": "k3b",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 22,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.name:k4": {
+   "surface": "skill.name",
+   "key": "k4",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 22,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.name:k5": {
+   "surface": "skill.name",
+   "key": "k5",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 22,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.name:k6a": {
+   "surface": "skill.name",
+   "key": "k6a",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 22,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.name:k6b": {
+   "surface": "skill.name",
+   "key": "k6b",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 22,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.name:m1": {
+   "surface": "skill.name",
+   "key": "m1",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 22,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.name:m2": {
+   "surface": "skill.name",
+   "key": "m2",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 22,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.name:m3a": {
+   "surface": "skill.name",
+   "key": "m3a",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 22,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.name:m3b": {
+   "surface": "skill.name",
+   "key": "m3b",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 22,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.name:m4": {
+   "surface": "skill.name",
+   "key": "m4",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 22,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.name:m5": {
+   "surface": "skill.name",
+   "key": "m5",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 22,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.name:m6a": {
+   "surface": "skill.name",
+   "key": "m6a",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 22,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.name:m6b": {
+   "surface": "skill.name",
+   "key": "m6b",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 22,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.name:r1": {
+   "surface": "skill.name",
+   "key": "r1",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 22,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.name:r2": {
+   "surface": "skill.name",
+   "key": "r2",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 22,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.name:r3a": {
+   "surface": "skill.name",
+   "key": "r3a",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 22,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.name:r3b": {
+   "surface": "skill.name",
+   "key": "r3b",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 22,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.name:r4": {
+   "surface": "skill.name",
+   "key": "r4",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 22,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.name:r5": {
+   "surface": "skill.name",
+   "key": "r5",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 22,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.name:r6a": {
+   "surface": "skill.name",
+   "key": "r6a",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 22,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.name:r6b": {
+   "surface": "skill.name",
+   "key": "r6b",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 22,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.name:t1": {
+   "surface": "skill.name",
+   "key": "t1",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 22,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.name:t2": {
+   "surface": "skill.name",
+   "key": "t2",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 22,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.name:t3a": {
+   "surface": "skill.name",
+   "key": "t3a",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 22,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.name:t3b": {
+   "surface": "skill.name",
+   "key": "t3b",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 22,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.name:t4": {
+   "surface": "skill.name",
+   "key": "t4",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 22,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.name:t5": {
+   "surface": "skill.name",
+   "key": "t5",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 22,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.name:t6a": {
+   "surface": "skill.name",
+   "key": "t6a",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 22,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.name:t6b": {
+   "surface": "skill.name",
+   "key": "t6b",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 22,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.tree:cut": {
+   "surface": "skill.tree",
+   "key": "cut",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 14,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.tree:magic": {
+   "surface": "skill.tree",
+   "key": "magic",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 14,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.tree:melee": {
+   "surface": "skill.tree",
+   "key": "melee",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 14,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.tree:ranged": {
+   "surface": "skill.tree",
+   "key": "ranged",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 14,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.tree:summon": {
+   "surface": "skill.tree",
+   "key": "summon",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 14,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.ui:back_at_dawn": {
+   "surface": "skill.ui",
+   "key": "back_at_dawn",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 40,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.ui:deeper_first": {
+   "surface": "skill.ui",
+   "key": "deeper_first",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 40,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.ui:fork_taken": {
+   "surface": "skill.ui",
+   "key": "fork_taken",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 40,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.ui:full": {
+   "surface": "skill.ui",
+   "key": "full",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 40,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.ui:keep": {
+   "surface": "skill.ui",
+   "key": "keep",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 40,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.ui:letgo": {
+   "surface": "skill.ui",
+   "key": "letgo",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 40,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.ui:main_tree": {
+   "surface": "skill.ui",
+   "key": "main_tree",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 40,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.ui:needs_row": {
+   "surface": "skill.ui",
+   "key": "needs_row",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 40,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.ui:no_points": {
+   "surface": "skill.ui",
+   "key": "no_points",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 40,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.ui:points": {
+   "surface": "skill.ui",
+   "key": "points",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 40,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.ui:read_only": {
+   "surface": "skill.ui",
+   "key": "read_only",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 40,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.ui:take": {
+   "surface": "skill.ui",
+   "key": "take",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 40,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "skill.ui:too_many": {
+   "surface": "skill.ui",
+   "key": "too_many",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 40,
+   "assign": "rpg-skills",
+   "planned": true
+  },
+  "standing.fall:h": {
+   "surface": "standing.fall",
+   "key": "h",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "rpg-standing",
+   "lines": [
+    5,
+    7
+   ],
+   "planned": true
+  },
+  "standing.fall:s": {
+   "surface": "standing.fall",
+   "key": "s",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "rpg-standing",
+   "lines": [
+    5,
+    7
+   ],
+   "planned": true
+  },
+  "standing.notch:h.1": {
+   "surface": "standing.notch",
+   "key": "h.1",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 30,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "standing.notch:h.2": {
+   "surface": "standing.notch",
+   "key": "h.2",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 30,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "standing.notch:h.3": {
+   "surface": "standing.notch",
+   "key": "h.3",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 30,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "standing.notch:h.4": {
+   "surface": "standing.notch",
+   "key": "h.4",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 30,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "standing.notch:s.1": {
+   "surface": "standing.notch",
+   "key": "s.1",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 30,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "standing.notch:s.2": {
+   "surface": "standing.notch",
+   "key": "s.2",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 30,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "standing.notch:s.3": {
+   "surface": "standing.notch",
+   "key": "s.3",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 30,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "standing.notch:s.4": {
+   "surface": "standing.notch",
+   "key": "s.4",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 30,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "standing.notch:s.5": {
+   "surface": "standing.notch",
+   "key": "s.5",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 30,
+   "assign": "rpg-standing",
+   "planned": true
+  },
+  "standing.rise:h": {
+   "surface": "standing.rise",
+   "key": "h",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "rpg-standing",
+   "lines": [
+    5,
+    7
+   ],
+   "planned": true
+  },
+  "standing.rise:s": {
+   "surface": "standing.rise",
+   "key": "s",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "rpg-standing",
+   "lines": [
+    5,
+    7
+   ],
    "planned": true
   },
   "stat:atkSpeed": {
@@ -19944,6 +25891,450 @@
    "voice": "note",
    "limit": 70,
    "assign": "system",
+   "planned": true
+  },
+  "state.does:burn": {
+   "surface": "state.does",
+   "key": "burn",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 80,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "state.does:carry": {
+   "surface": "state.does",
+   "key": "carry",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 80,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "state.does:draw": {
+   "surface": "state.does",
+   "key": "draw",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 80,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "state.does:loose": {
+   "surface": "state.does",
+   "key": "loose",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 80,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "state.does:overdrive": {
+   "surface": "state.does",
+   "key": "overdrive",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 80,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "state.does:spore": {
+   "surface": "state.does",
+   "key": "spore",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 80,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "state.ends:burn": {
+   "surface": "state.ends",
+   "key": "burn",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 80,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "state.ends:carry": {
+   "surface": "state.ends",
+   "key": "carry",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 80,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "state.ends:draw": {
+   "surface": "state.ends",
+   "key": "draw",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 80,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "state.ends:loose": {
+   "surface": "state.ends",
+   "key": "loose",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 80,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "state.ends:overdrive": {
+   "surface": "state.ends",
+   "key": "overdrive",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 80,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "state.ends:spore": {
+   "surface": "state.ends",
+   "key": "spore",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 80,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "state.name:burn": {
+   "surface": "state.name",
+   "key": "burn",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 14,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "state.name:carry": {
+   "surface": "state.name",
+   "key": "carry",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 14,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "state.name:draw": {
+   "surface": "state.name",
+   "key": "draw",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 14,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "state.name:loose": {
+   "surface": "state.name",
+   "key": "loose",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 14,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "state.name:m_burn": {
+   "surface": "state.name",
+   "key": "m_burn",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 14,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "state.name:m_down": {
+   "surface": "state.name",
+   "key": "m_down",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 14,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "state.name:m_grip": {
+   "surface": "state.name",
+   "key": "m_grip",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 14,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "state.name:m_loose": {
+   "surface": "state.name",
+   "key": "m_loose",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 14,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "state.name:m_pin": {
+   "surface": "state.name",
+   "key": "m_pin",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 14,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "state.name:m_turned": {
+   "surface": "state.name",
+   "key": "m_turned",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 14,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "state.name:overdrive": {
+   "surface": "state.name",
+   "key": "overdrive",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 14,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "state.name:spore": {
+   "surface": "state.name",
+   "key": "spore",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 14,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "stone.ui:already_held": {
+   "surface": "stone.ui",
+   "key": "already_held",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "rpg-stones",
+   "planned": true
+  },
+  "stone.ui:ask": {
+   "surface": "stone.ui",
+   "key": "ask",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "rpg-stones",
+   "planned": true
+  },
+  "stone.ui:charge": {
+   "surface": "stone.ui",
+   "key": "charge",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "rpg-stones",
+   "planned": true
+  },
+  "stone.ui:choose": {
+   "surface": "stone.ui",
+   "key": "choose",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "rpg-stones",
+   "planned": true
+  },
+  "stone.ui:dark": {
+   "surface": "stone.ui",
+   "key": "dark",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "rpg-stones",
+   "planned": true
+  },
+  "stone.ui:hand": {
+   "surface": "stone.ui",
+   "key": "hand",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "rpg-stones",
+   "planned": true
+  },
+  "stone.ui:held": {
+   "surface": "stone.ui",
+   "key": "held",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "rpg-stones",
+   "planned": true
+  },
+  "stone.ui:held_title": {
+   "surface": "stone.ui",
+   "key": "held_title",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "rpg-stones",
+   "planned": true
+  },
+  "stone.ui:least": {
+   "surface": "stone.ui",
+   "key": "least",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "rpg-stones",
+   "planned": true
+  },
+  "stone.ui:no_sitter": {
+   "surface": "stone.ui",
+   "key": "no_sitter",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "rpg-stones",
+   "planned": true
+  },
+  "stone.ui:roads": {
+   "surface": "stone.ui",
+   "key": "roads",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "rpg-stones",
+   "planned": true
+  },
+  "stone.ui:spent": {
+   "surface": "stone.ui",
+   "key": "spent",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "rpg-stones",
+   "planned": true
+  },
+  "stone.ui:too_weak": {
+   "surface": "stone.ui",
+   "key": "too_weak",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "rpg-stones",
    "planned": true
   },
   "tag.name:log": {
@@ -21783,6 +28174,21 @@
     "{n}"
    ]
   },
+  "tip:harm_kind": {
+   "surface": "tip",
+   "key": "harm_kind",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 70,
+   "assign": "rpg-harm",
+   "slots": [
+    "{kind}"
+   ],
+   "planned": true
+  },
   "tip:heal": {
    "surface": "tip",
    "key": "heal",
@@ -22423,6 +28829,18 @@
    "assign": "system",
    "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both"
   },
+  "tip:turns": {
+   "surface": "tip",
+   "key": "turns",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 70,
+   "assign": "rpg-harm",
+   "planned": true
+  },
   "tip:uses_arm": {
    "surface": "tip",
    "key": "uses_arm",
@@ -22458,6 +28876,42 @@
    "voice": "label",
    "limit": 70,
    "assign": "system"
+  },
+  "tip:yields": {
+   "surface": "tip",
+   "key": "yields",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 70,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "toast:ask_met": {
+   "surface": "toast",
+   "key": "ask_met",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "rpg-asks",
+   "planned": true
+  },
+  "toast:ask_new": {
+   "surface": "toast",
+   "key": "ask_new",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "rpg-asks",
+   "planned": true
   },
   "toast:bait_returned": {
    "surface": "toast",
@@ -22520,6 +28974,30 @@
    "limit": 90,
    "assign": "system"
   },
+  "toast:bench_spent": {
+   "surface": "toast",
+   "key": "bench_spent",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "rpg-gear",
+   "planned": true
+  },
+  "toast:burned_kill": {
+   "surface": "toast",
+   "key": "burned_kill",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 90,
+   "assign": "rpg-harm",
+   "planned": true
+  },
   "toast:codex_new": {
    "surface": "toast",
    "key": "codex_new",
@@ -22533,8 +29011,7 @@
    "slots": [
     "{subject}"
    ],
-   "note": "plan D: a step of the codex has opened; {subject} is the name of the subject",
-   "planned": true
+   "note": "plan D: a step of the codex has opened; {subject} is the name of the subject"
   },
   "toast:coins": {
    "surface": "toast",
@@ -22549,6 +29026,54 @@
    "slots": [
     "{n}"
    ]
+  },
+  "toast:draw_on": {
+   "surface": "toast",
+   "key": "draw_on",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 90,
+   "assign": "rpg-harm",
+   "planned": true
+  },
+  "toast:fitted_loose": {
+   "surface": "toast",
+   "key": "fitted_loose",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "rpg-stores",
+   "planned": true
+  },
+  "toast:fitted_sets": {
+   "surface": "toast",
+   "key": "fitted_sets",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "rpg-stores",
+   "planned": true
+  },
+  "toast:fitted_weak": {
+   "surface": "toast",
+   "key": "fitted_weak",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "rpg-stores",
+   "planned": true
   },
   "toast:folk_ground": {
    "surface": "toast",
@@ -22623,6 +29148,18 @@
    "limit": 90,
    "assign": "system"
   },
+  "toast:jar_gone": {
+   "surface": "toast",
+   "key": "jar_gone",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "rpg-stores",
+   "planned": true
+  },
   "toast:kill_coins": {
    "surface": "toast",
    "key": "kill_coins",
@@ -22648,6 +29185,18 @@
    "voice": "sight",
    "limit": 90,
    "assign": "system"
+  },
+  "toast:lees_taken": {
+   "surface": "toast",
+   "key": "lees_taken",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "rpg-stores",
+   "planned": true
   },
   "toast:made_at": {
    "surface": "toast",
@@ -22704,6 +29253,18 @@
    "limit": 90,
    "assign": "system",
    "note": "the same refusal when no furnace of the table works the ore"
+  },
+  "toast:night_paid": {
+   "surface": "toast",
+   "key": "night_paid",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "rpg-stones",
+   "planned": true
   },
   "toast:no_arm": {
    "surface": "toast",
@@ -22830,6 +29391,38 @@
     "src/sim/invops.ts:397"
    ]
   },
+  "toast:notch_down": {
+   "surface": "toast",
+   "key": "notch_down",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "rpg-standing",
+   "slots": [
+    "{people}",
+    "{opens}"
+   ],
+   "planned": true
+  },
+  "toast:notch_up": {
+   "surface": "toast",
+   "key": "notch_up",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "rpg-standing",
+   "slots": [
+    "{people}",
+    "{opens}"
+   ],
+   "planned": true
+  },
   "toast:pack_full": {
    "surface": "toast",
    "key": "pack_full",
@@ -22860,6 +29453,21 @@
     "src/ui/hud.ts:261",
     "src/ui/hud.ts:267"
    ]
+  },
+  "toast:practice_back": {
+   "surface": "toast",
+   "key": "practice_back",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 90,
+   "assign": "rpg-skills",
+   "slots": [
+    "{n}"
+   ],
+   "planned": true
   },
   "toast:recipe_here": {
    "surface": "toast",
@@ -22918,6 +29526,22 @@
    ],
    "note": "tickSleep, to everyone on the living ground, when one player is in a bed and not all are; {n} is how many are in a bed and {m} how many the night waits for. The loader writes the whole line through this entry or toast:resting.many"
   },
+  "toast:rpg_later": {
+   "surface": "toast",
+   "key": "rpg_later",
+   "needs": [],
+   "file": "src/sim/later.ts",
+   "line": 8,
+   "now": "",
+   "voice": "label",
+   "limit": 90,
+   "assign": "rpg-harm",
+   "at": [
+    "src/sim/later.ts:8",
+    "src/sim/later.ts:11",
+    "src/sim/skills.ts:19"
+   ]
+  },
   "toast:salve_wait": {
    "surface": "toast",
    "key": "salve_wait",
@@ -22946,6 +29570,42 @@
     "{item}"
    ]
   },
+  "toast:settled": {
+   "surface": "toast",
+   "key": "settled",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "rpg-gear",
+   "planned": true
+  },
+  "toast:share": {
+   "surface": "toast",
+   "key": "share",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "rpg-stores",
+   "planned": true
+  },
+  "toast:sitter_lost": {
+   "surface": "toast",
+   "key": "sitter_lost",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "rpg-stones",
+   "planned": true
+  },
   "toast:sold": {
    "surface": "toast",
    "key": "sold",
@@ -22963,6 +29623,18 @@
    ],
    "note": "a stack sold at a shop. Today the code writes the count after the name with \" x\" and writes no count for one, the join tip:needs_n also has; the line puts {n} where the count is read, and for one the code fills {n} {item} with the name alone"
   },
+  "toast:spore_first": {
+   "surface": "toast",
+   "key": "spore_first",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 90,
+   "assign": "rpg-harm",
+   "planned": true
+  },
   "toast:stone_warm": {
    "surface": "toast",
    "key": "stone_warm",
@@ -22973,6 +29645,18 @@
    "voice": "sight",
    "limit": 90,
    "assign": "system"
+  },
+  "toast:store_quiet": {
+   "surface": "toast",
+   "key": "store_quiet",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "rpg-stores",
+   "planned": true
   },
   "toast:task_done": {
    "surface": "toast",
@@ -23032,8 +29716,7 @@
    "lines": [
     1,
     2
-   ],
-   "planned": true
+   ]
   },
   "walker.say:dusk": {
    "surface": "walker.say",
@@ -23050,8 +29733,7 @@
    "lines": [
     4,
     6
-   ],
-   "planned": true
+   ]
   },
   "walker.say:raid": {
    "surface": "walker.say",
@@ -23069,8 +29751,7 @@
    "lines": [
     1,
     2
-   ],
-   "planned": true
+   ]
   },
   "win:back_crafting": {
    "surface": "win",
@@ -23328,8 +30009,7 @@
    "voice": "label",
    "limit": 40,
    "assign": "system",
-   "note": "plan D: stands in place of a step that has not opened",
-   "planned": true
+   "note": "plan D: stands in place of a step that has not opened"
   },
   "win:codex.habit": {
    "surface": "win",
@@ -23380,8 +30060,7 @@
    "voice": "label",
    "limit": 40,
    "assign": "system",
-   "note": "plan D: shown in the codex before anything is known",
-   "planned": true
+   "note": "plan D: shown in the codex before anything is known"
   },
   "win:codex.once": {
    "surface": "win",
@@ -23570,8 +30249,7 @@
    "voice": "label",
    "limit": 40,
    "assign": "system",
-   "note": "plan D: heading over the householders' telling of a task",
-   "planned": true
+   "note": "plan D: heading over the householders' telling of a task"
   },
   "win:none_match": {
    "surface": "win",

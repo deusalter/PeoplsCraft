@@ -4,9 +4,9 @@ Every display name in the game, with its meaning, its roots, who named the thing
 
 ## A one-page guide
 
-**Plain English.** All game text is English, and an ordinary thing has its ordinary name: turf, rubble, oak, torch, pick. A thing has a name in a tongue only where some people on the ground had a reason to name it and no plain word is true of it. 362 of the names shown in play are plain English.
+**Plain English.** All game text is English, and an ordinary thing has its ordinary name: turf, rubble, oak, torch, pick. A thing has a name in a tongue only where some people on the ground had a reason to name it and no plain word is true of it. 486 of the names shown in play are plain English.
 
-**The householders' tongue.** The speech of the born who hold hearths: what the old trade speech became in their mouths over many generations. It names the countries, the kinds of feeder and the eight great ones, the trades of the townsfolk, and the metals found only on this ground. It is heard in doubled consonants, an h between vowels and clipped ends, and 161 names shown in play are in it or begin with a word of it.
+**The householders' tongue.** The speech of the born who hold hearths: what the old trade speech became in their mouths over many generations. It names the countries, the kinds of feeder and the eight great ones, the trades of the townsfolk, and the metals found only on this ground. It is heard in doubled consonants, an h between vowels and clipped ends, and 175 names shown in play are in it or begin with a word of it.
 
 **The sand-country tongue.** The sister speech of the people of the sand, who walked away from the hearths. It names their country, their fighters and their token, and it has its own forms of words both peoples share. It is heard in long vowels, sh, z and b, and every word of it ends in a vowel. 5 names shown in play are in it.
 
@@ -66,6 +66,93 @@ The title, the attributes, the four ways of fighting, the chapters of the Guide,
 | Totem | `style:summon` | Summoner | totem work | A totem carries food, and a small feeder forms on it and stays for the food (5.7, 6.6). Nothing is summoned or bound, so the label is the thing that is carried. |
 | Known | `codex` | (none; new in step 4) | what is known | The third page beside the Guide: what the crew has seen and worked out for itself, as against what householders tell (plan D, I). A crew says it plainly. |
 | Creatures | `bestiary` | (none; new in step 4) | the creatures | The first list of Known: every creature and each of the eight a crew has met (plan D). The plain word. |
+| Edge | `harm:edge` | (none; new in step 5) | a kind of harm: edge | One of the six kinds of harm a blow can be (6.8); plain words for how it goes in (docs/rpg/DESIGN.md 2.2). |
+| Weight | `harm:weight` | (none; new in step 5) | a kind of harm: weight | One of the six kinds of harm a blow can be (6.8); plain words for how it goes in (docs/rpg/DESIGN.md 2.2). |
+| Fire | `harm:fire` | (none; new in step 5) | a kind of harm: fire | One of the six kinds of harm a blow can be (6.8); plain words for how it goes in (docs/rpg/DESIGN.md 2.2). |
+| Loosening | `harm:loose` | (none; new in step 5) | a kind of harm: loosening | One of the six kinds of harm a blow can be (6.8); plain words for how it goes in (docs/rpg/DESIGN.md 2.2). |
+| Fall | `harm:fall` | (none; new in step 5) | a kind of harm: fall | One of the six kinds of harm a blow can be (6.8); plain words for how it goes in (docs/rpg/DESIGN.md 2.2). |
+| Sun | `harm:sun` | (none; new in step 5) | a kind of harm: sun | One of the six kinds of harm a blow can be (6.8); plain words for how it goes in (docs/rpg/DESIGN.md 2.2). |
+| Growth | `matter:growth` | (none; new in step 5) | what a body is made of: growth | What a kind of body is bodied in (7.3, 7.1); plain words (docs/rpg/DESIGN.md 2.2). |
+| Jelly | `matter:jelly` | (none; new in step 5) | what a body is made of: jelly | What a kind of body is bodied in (7.3, 7.1); plain words (docs/rpg/DESIGN.md 2.2). |
+| Fungus | `matter:fungus` | (none; new in step 5) | what a body is made of: fungus | What a kind of body is bodied in (7.3, 7.1); plain words (docs/rpg/DESIGN.md 2.2). |
+| Shade | `matter:shade` | (none; new in step 5) | what a body is made of: shade | What a kind of body is bodied in (7.3, 7.1); plain words (docs/rpg/DESIGN.md 2.2). |
+| Hide | `matter:hide` | (none; new in step 5) | what a body is made of: hide | What a kind of body is bodied in (7.3, 7.1); plain words (docs/rpg/DESIGN.md 2.2). |
+| Stone | `matter:stone` | (none; new in step 5) | what a body is made of: stone | What a kind of body is bodied in (7.3, 7.1); plain words (docs/rpg/DESIGN.md 2.2). |
+| Crystal | `matter:crystal` | (none; new in step 5) | what a body is made of: crystal | What a kind of body is bodied in (7.3, 7.1); plain words (docs/rpg/DESIGN.md 2.2). |
+| Coal | `matter:coal` | (none; new in step 5) | what a body is made of: coal | What a kind of body is bodied in (7.3, 7.1); plain words (docs/rpg/DESIGN.md 2.2). |
+| Grit | `matter:grit` | (none; new in step 5) | what a body is made of: grit | What a kind of body is bodied in (7.3, 7.1); plain words (docs/rpg/DESIGN.md 2.2). |
+| Lees | `matter:lees` | (none; new in step 5) | what a body is made of: lees | What a kind of body is bodied in (7.3, 7.1); plain words (docs/rpg/DESIGN.md 2.2). |
+| Pale stuff | `matter:pale` | (none; new in step 5) | what a body is made of: pale stuff | What a kind of body is bodied in (7.3, 7.1); plain words (docs/rpg/DESIGN.md 2.2). |
+| Flesh | `matter:flesh` | (none; new in step 5) | what a body is made of: flesh | What a kind of body is bodied in (7.3, 7.1); plain words (docs/rpg/DESIGN.md 2.2). |
+| Cutting | `style:cut` | (none; new in step 5) | digging, building and smelting | The fifth practice an arrival can take up (5.7); no people on the ground names a practice, and the kit sample's "Cutter's trade" is replaced by the plain word. |
+| Stand fast | `skill:m1` | (none; new in step 5) | stand fast | A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice. |
+| Follow through | `skill:m2` | (none; new in step 5) | follow through | A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice. |
+| Carry the draw | `skill:m3a` | (none; new in step 5) | carry the draw | A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice. |
+| Break the blow | `skill:m3b` | (none; new in step 5) | break the blow | A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice. |
+| Brace | `skill:m4` | (none; new in step 5) | brace | A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice. |
+| Shoulder | `skill:m5` | (none; new in step 5) | shoulder | A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice. |
+| At the sitter | `skill:m6a` | (none; new in step 5) | at the sitter | A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice. |
+| Finish | `skill:m6b` | (none; new in step 5) | finish | A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice. |
+| Draw weight | `skill:r1` | (none; new in step 5) | draw weight | A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice. |
+| Wing shot | `skill:r2` | (none; new in step 5) | wing shot | A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice. |
+| Steady stance | `skill:r3a` | (none; new in step 5) | steady stance | A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice. |
+| Quick nock | `skill:r3b` | (none; new in step 5) | quick nock | A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice. |
+| Fletcher | `skill:r4` | (none; new in step 5) | fletcher | A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice. |
+| Pin | `skill:r5` | (none; new in step 5) | pin | A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice. |
+| Pitch | `skill:r6a` | (none; new in step 5) | pitch | A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice. |
+| Spotter | `skill:r6b` | (none; new in step 5) | spotter | A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice. |
+| Clean line | `skill:c1` | (none; new in step 5) | clean line | A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice. |
+| Loosen | `skill:c2` | (none; new in step 5) | loosen | A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice. |
+| Long throw | `skill:c3a` | (none; new in step 5) | long throw | A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice. |
+| Split throw | `skill:c3b` | (none; new in step 5) | split throw | A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice. |
+| Overdrive | `skill:c4` | (none; new in step 5) | overdrive | A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice. |
+| Steady hand | `skill:c5` | (none; new in step 5) | steady hand | A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice. |
+| Loosen stone | `skill:c6a` | (none; new in step 5) | loosen stone | A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice. |
+| Against the great | `skill:c6b` | (none; new in step 5) | against the great | A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice. |
+| Feeding | `skill:t1` | (none; new in step 5) | feeding | A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice. |
+| Long leash | `skill:t2` | (none; new in step 5) | long leash | A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice. |
+| Second bone | `skill:t3a` | (none; new in step 5) | second bone | A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice. |
+| One fed well | `skill:t3b` | (none; new in step 5) | one fed well | A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice. |
+| On the nest | `skill:t4` | (none; new in step 5) | on the nest | A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice. |
+| Draw off | `skill:t5` | (none; new in step 5) | draw off | A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice. |
+| In the jaws | `skill:t6a` | (none; new in step 5) | in the jaws | A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice. |
+| Forming again | `skill:t6b` | (none; new in step 5) | forming again | A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice. |
+| Along the joint | `skill:k1` | (none; new in step 5) | along the joint | A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice. |
+| Clean ore | `skill:k2` | (none; new in step 5) | clean ore | A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice. |
+| Listen at the rock | `skill:k3a` | (none; new in step 5) | listen at the rock | A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice. |
+| Quick setting | `skill:k3b` | (none; new in step 5) | quick setting | A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice. |
+| Cut a body | `skill:k4` | (none; new in step 5) | cut a body | A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice. |
+| Work hot | `skill:k5` | (none; new in step 5) | work hot | A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice. |
+| Hard edge | `skill:k6a` | (none; new in step 5) | hard edge | A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice. |
+| Through dressed stone | `skill:k6b` | (none; new in step 5) | through dressed stone | A node of a skill tree (docs/rpg/DESIGN.md 1.2): plain words for what the practice does, since no people on the ground names a practice. |
+| Practice | `ui:skills` | (none; new in step 5) | practice | The tab of the skill trees: 1.6's word for what levels measure. |
+| Rework | `ui:rework` | (none; new in step 5) | rework | A label of a step 5 window (docs/rpg/DESIGN.md): plain words. |
+| Work it | `ui:work_it` | (none; new in step 5) | work it | A label of a step 5 window (docs/rpg/DESIGN.md): plain words. |
+| Asked | `ui:asked` | (none; new in step 5) | asked | A label of a step 5 window (docs/rpg/DESIGN.md): plain words. |
+| Standing | `ui:standing` | (none; new in step 5) | standing | A label of a step 5 window (docs/rpg/DESIGN.md): plain words. |
+| Map | `ui:map` | (none; new in step 5) | map | A label of a step 5 window (docs/rpg/DESIGN.md): plain words. |
+| Travel | `ui:travel` | (none; new in step 5) | travel | A label of a step 5 window (docs/rpg/DESIGN.md): plain words. |
+| Your bed | `ui:your_bed` | (none; new in step 5) | your bed | A label of a step 5 window (docs/rpg/DESIGN.md): plain words. |
+| Sit at a great stone tonight | `ui:sit` | (none; new in step 5) | sit at a great stone tonight | A label of a step 5 window (docs/rpg/DESIGN.md): plain words. |
+| Hand | `ui:hand` | (none; new in step 5) | hand | A label of a step 5 window (docs/rpg/DESIGN.md): plain words. |
+| Roads | `ui:roads` | (none; new in step 5) | roads | A label of a step 5 window (docs/rpg/DESIGN.md): plain words. |
+| Better weight | `standing.notch:h.1` | (none; new in step 5) | better weight | What a notch of standing opens (6.2); no coined word, since neither people has a word for standing. |
+| Asks | `standing.notch:h.2` | (none; new in step 5) | asks | What a notch of standing opens (6.2); no coined word, since neither people has a word for standing. |
+| What each killing loosed | `standing.notch:h.3` | (none; new in step 5) | what each killing loosed | What a notch of standing opens (6.2); no coined word, since neither people has a word for standing. |
+| A sitter at a great stone | `standing.notch:h.4` | (none; new in step 5) | a sitter at a great stone | What a notch of standing opens (6.2); no coined word, since neither people has a word for standing. |
+| Marches pass by | `standing.notch:s.1` | (none; new in step 5) | marches pass by | What a notch of standing opens (6.2); no coined word, since neither people has a word for standing. |
+| Trade at a fire | `standing.notch:s.2` | (none; new in step 5) | trade at a fire | What a notch of standing opens (6.2); no coined word, since neither people has a word for standing. |
+| Where their stores lie | `standing.notch:s.3` | (none; new in step 5) | where their stores lie | What a notch of standing opens (6.2); no coined word, since neither people has a word for standing. |
+| Walkers by day | `standing.notch:s.4` | (none; new in step 5) | walkers by day | What a notch of standing opens (6.2); no coined word, since neither people has a word for standing. |
+| Their telling | `standing.notch:s.5` | (none; new in step 5) | their telling | What a notch of standing opens (6.2); no coined word, since neither people has a word for standing. |
+| Mark | `mark:point` | (none; new in step 5) | mark | A kind of mark a crew sets on the map (10.2): plain words. |
+| House | `mark:house` | (none; new in step 5) | house | A kind of mark a crew sets on the map (10.2): plain words. |
+| Danger | `mark:danger` | (none; new in step 5) | danger | A kind of mark a crew sets on the map (10.2): plain words. |
+| Store | `mark:store` | (none; new in step 5) | store | A kind of mark a crew sets on the map (10.2): plain words. |
+| Stone | `mark:stone` | (none; new in step 5) | stone | A kind of mark a crew sets on the map (10.2): plain words. |
+| Gate | `mark:gate` | (none; new in step 5) | gate | A kind of mark a crew sets on the map (10.2): plain words. |
+| Ore | `mark:ore` | (none; new in step 5) | ore | A kind of mark a crew sets on the map (10.2): plain words. |
+| Way | `mark:path` | (none; new in step 5) | way | A kind of mark a crew sets on the map (10.2): plain words. |
 
 ## The three places
 
@@ -339,6 +426,11 @@ plain English · key `arena8` · was (none; the compass says Nearest altar)
 | Crystal Stump | `stump` | (none; new in step 4) | a stump of crystal | Spires of the island crystal eaten down to a single piece (plan A.3). The plain words. |
 | Shaft | `shaft` | (none; new in step 4) | a shaft | Four columns cut from the ground down to the first bedrock, walled in dressed stone (plan A.5). The plain word. |
 | Hearthstone | `hearth` | (none; new in step 4) | a stone of the hearth | The dressed stone in the floor of every old house, opposite the door (plan A.5). The plain word. |
+| Sunk Store | `sea_store` | (none; new in step 5) | a store under the bed of the open sea | Arrivals name what they find, and no born person goes into a store (5.2, 9.10). |
+| Mud Store | `mud_store` | (none; new in step 5) | a store under a swamp | Arrivals name what they find, and no born person goes into a store (5.2, 9.10). |
+| Quarry Store | `quarry_store` | (none; new in step 5) | a store cut back from a quarry's back face | Arrivals name what they find, and no born person goes into a store (5.2, 9.10). |
+| Sand Store | `sand_store` | (none; new in step 5) | a store under the desert | Arrivals name what they find, and no born person goes into a store (5.2, 9.10). |
+| Hung Store | `air_store` | (none; new in step 5) | a store on the islands, far from any island | Arrivals name what they find, and no born person goes into a store (5.2, 9.10). |
 
 ## The peoples
 
@@ -394,6 +486,11 @@ The subjects of Known that have no other name: the workings of the ground, the k
 | Great Remains | `matter:great_remains` | (none; new in step 4) | great remains | What is left of one of the eight (1.6 Great remains). The plain words. |
 | Made Bait | `old:made_bait` | (none; new in step 4) | a bait made | A bait made ahead and never laid, found in an old store (2.4, 2.7). The plain words. |
 | Old Bedroll | `old:old_bed` | (none; new in step 4) | an old bedroll | A bedroll of the kind only an arrival uses, found in an old house (1.5). The plain words. |
+| Rework | `ground:rework` | (none; new in step 5) | rework | The heading of 6.12: working a blade again round stronger remains. |
+| Leave It to Lie | `ground:settle` | (none; new in step 5) | leave it to lie | The heading of 6.12: gear left alone settles. |
+| What Draws | `ground:draw` | (none; new in step 5) | what draws | 6.5: built pieces stand unheld and draw. |
+| A Held Stone | `ground:held` | (none; new in step 5) | a held stone | 4.10: a great stone held a night. |
+| Gathering Again | `ground:grown` | (none; new in step 5) | gathering again | 4.10: a host left alone gathers again; no adjective on one of the eight (L.8). |
 
 ## The eight great feeders
 
@@ -844,6 +941,46 @@ householders' tongue · key `umbral_moth` · was "Umbral Moth"
 - Roots: *śalabha*, a moth, grasshopper, locust (MW 1059,2).
 - Named by the first comers, through the born. Its dust is what the kite bait carries up, which the born teach in the Guide, and they call the flier that leaves it a moth (7.3, 4.7).
 
+#### Mahatam
+
+householders' tongue · key `elder_shade` · was (none; new in step 5)
+
+- Meaning: great darkness. Said MA-ha-tam.
+- Roots: *mahā-*, great (the form of mahat at the head of a compound) (MW 794,3); *tamas*, darkness (MW 438,1).
+- Named by the born. The born walk the living ground by day and know this place; an older animal of the kind, named in the householders' tongue with the ending for great (L.4 mahā-, 7.8).
+
+#### Mahakaddam
+
+householders' tongue · key `elder_lurker` · was (none; new in step 5)
+
+- Meaning: great mud. Said ma-ha-KAD-dam.
+- Roots: *mahā-*, great (the form of mahat at the head of a compound) (MW 794,3); *kardama*, mud, mire (MW 258,1).
+- Named by the born. The born walk the living ground by day and know this place; an older animal of the kind, named in the householders' tongue with the ending for great (L.4 mahā-, 7.8).
+
+#### Mahavak
+
+householders' tongue · key `elder_stalker` · was (none; new in step 5)
+
+- Meaning: great wolf. Said MA-ha-vak.
+- Roots: *mahā-*, great (the form of mahat at the head of a compound) (MW 794,3); *vṛka*, a wolf (MW 1008,1).
+- Named by the born. The born walk the living ground by day and know this place; an older animal of the kind, named in the householders' tongue with the ending for great (L.4 mahā-, 7.8).
+
+#### Mahakantak
+
+householders' tongue · key `elder_thorn` · was (none; new in step 5)
+
+- Meaning: great thorn. Said ma-ha-KAN-tak.
+- Roots: *mahā-*, great (the form of mahat at the head of a compound) (MW 794,3); *kaṇṭaka*, a thorn (MW 245,2).
+- Named by the born. The born walk the living ground by day and know this place; an older animal of the kind, named in the householders' tongue with the ending for great (L.4 mahā-, 7.8).
+
+#### Mahajat
+
+householders' tongue · key `elder_bat` · was (none; new in step 5)
+
+- Meaning: great bat. Said MA-ha-jat.
+- Roots: *mahā-*, great (the form of mahat at the head of a compound) (MW 794,3); *jatū*, a bat (MW 409,3 (under jatu)). Note: Vedic only; easily taken for jatu (n.), lac or gum.
+- Named by the born. The born walk the living ground by day and know this place; an older animal of the kind, named in the householders' tongue with the ending for great (L.4 mahā-, 7.8).
+
 ### Plain English
 
 | Name | Key | Old name | Meaning | Why |
@@ -854,6 +991,10 @@ householders' tongue · key `umbral_moth` · was "Umbral Moth"
 | Grouse | `gobblet` | Gobblet | grouse | A knee-high ground bird of woods, grass and wet country that calls all day (7.2) is a bird arrivals know as a grouse; the cute coinage goes. |
 | Sheep | `woolback` | Woolback | sheep | A horned grazer in a heavy coat that runs in small herds is the flocks gone wild that people here live on (1.6, 7.2); arrivals know the animal, so it has the plain word, and the glued Wool+back goes. |
 | Householder | `n_walker` | (none; new in step 4) | one who holds a house | A householder met on the road in a village at dusk (plan C row 18). It has no name of its own to a crew; people:householders has the word. |
+| Store Silahādak | `elder_gnawer` | (none; new in step 5) | the one at the walls of a sealed store | No born person goes where it lives (3.6), and the kind's name is already two roots (L.8 step 4), so arrivals name it, in plain English beside the kind's name, for the one place it holds (L.8 step 6, README rule 9). |
+| Vault Asikavak | `elder_knight` | (none; new in step 5) | the oldest of a vault's nest | No born person goes where it lives (3.6), and the kind's name is already two roots (L.8 step 4), so arrivals name it, in plain English beside the kind's name, for the one place it holds (L.8 step 6, README rule 9). |
+| Rim Vihanga | `elder_ray` | (none; new in step 5) | it circles one island rim | No born person goes where it lives (3.6), and the kind's name is already two roots (L.8 step 4), so arrivals name it, in plain English beside the kind's name, for the one place it holds (L.8 step 6, README rule 9). |
+| Spire Sakal | `elder_shard` | (none; new in step 5) | it stands among the spires, as tall as they | No born person goes where it lives (3.6), and the kind's name is already two roots (L.8 step 4), so arrivals name it, in plain English beside the kind's name, for the one place it holds (L.8 step 6, README rule 9). |
 
 ## Townsfolk
 
@@ -1455,6 +1596,8 @@ householders' tongue · key `voidkiln` · was "Voidkiln" · the same thing as `f
 | Water | `water6` | unchanged | water | A flowing state with no item, sharing the one literal. The present name is the plain word for what it is and stays. |
 | Water | `water7` | unchanged | water | A flowing state with no item, sharing the one literal. The present name is the plain word for what it is and stays. |
 | Workbench | `workbench` | unchanged | a bench to work at | Four planks fitted square; an ordinary made thing with a plain name (6.4). The present name is already right and stays. |
+| Fitted Stone | `fitted_stone` | (none; new in step 5) | dressed stone set back into the cell it was cut from | A piece set back flush, with no open joint (2.3, 9.2); a loosened one keeps the name. |
+| Fitted Stone | `loose_stone` | (none; new in step 5) | dressed stone set back into the cell it was cut from | A piece set back flush, with no open joint (2.3, 9.2); a loosened one keeps the name. |
 
 ## Items
 
@@ -1989,6 +2132,46 @@ householders' tongue · key `wardens_aegis` · was "Warden's Aegis"
 - Roots: *kaṅkāla*, skeleton (MW 242,2); with English "Plate".
 - Named by the born. It is a plate of the pale set matter of its body (4.5); warden and aegis claim a guard. Householders who work remains know each piece by holding it and by what it came from (5.5, tinker).
 
+#### Mahatam Remains
+
+householders' tongue · key `elder_shade_remains` · was (none; new in step 5)
+
+- Meaning: the raw remains of a Mahatam. Said MA-ha-tam.
+- Roots: *mahā-*, great (the form of mahat at the head of a compound) (MW 794,3); *tamas*, darkness (MW 438,1); with English "Remains".
+- Named by the born. Remains is the trade's plain word (6.3), with the name of the animal (8.7).
+
+#### Mahakaddam Remains
+
+householders' tongue · key `elder_lurker_remains` · was (none; new in step 5)
+
+- Meaning: the raw remains of a Mahakaddam. Said ma-ha-KAD-dam.
+- Roots: *mahā-*, great (the form of mahat at the head of a compound) (MW 794,3); *kardama*, mud, mire (MW 258,1); with English "Remains".
+- Named by the born. Remains is the trade's plain word (6.3), with the name of the animal (8.7).
+
+#### Mahavak Remains
+
+householders' tongue · key `elder_stalker_remains` · was (none; new in step 5)
+
+- Meaning: the raw remains of a Mahavak. Said MA-ha-vak.
+- Roots: *mahā-*, great (the form of mahat at the head of a compound) (MW 794,3); *vṛka*, a wolf (MW 1008,1); with English "Remains".
+- Named by the born. Remains is the trade's plain word (6.3), with the name of the animal (8.7).
+
+#### Mahakantak Remains
+
+householders' tongue · key `elder_thorn_remains` · was (none; new in step 5)
+
+- Meaning: the raw remains of a Mahakantak. Said ma-ha-KAN-tak.
+- Roots: *mahā-*, great (the form of mahat at the head of a compound) (MW 794,3); *kaṇṭaka*, a thorn (MW 245,2); with English "Remains".
+- Named by the born. Remains is the trade's plain word (6.3), with the name of the animal (8.7).
+
+#### Mahajat Remains
+
+householders' tongue · key `elder_bat_remains` · was (none; new in step 5)
+
+- Meaning: the raw remains of a Mahajat. Said MA-ha-jat.
+- Roots: *mahā-*, great (the form of mahat at the head of a compound) (MW 794,3); *jatū*, a bat (MW 409,3 (under jatu)). Note: Vedic only; easily taken for jatu (n.), lac or gum; with English "Remains".
+- Named by the born. Remains is the trade's plain word (6.3), with the name of the animal (8.7).
+
 ### Plain English
 
 | Name | Key | Old name | Meaning | Why |
@@ -2078,6 +2261,12 @@ householders' tongue · key `wardens_aegis` · was "Warden's Aegis"
 | Crystal Fiber | `weave` | Spellweave | fibre laid round crystal | It is fibre laid round crystal, the same path as a cut line made up as cloth (6.4); there are no spells (8.11), so it takes the plain words for what it is. |
 | Wooden Bow | `wood_bow` | Shortbow | a bow of wood | A bow is an ordinary thing. It is said by the hardness of its make and the plain word, as the picks and the bars are (6.2, 5.7, L.11). |
 | Wooden Sword | `wood_sword` | unchanged | a sword of wood | A sword of this hardness is an ordinary thing and is said as one: the word for what it is made of and the plain word for the weapon, as the picks and the bars are (6.2, L.11). |
+| Long Pike | `long_pike` | (none; new in step 5) | a long pike | It comes out of a great feeder's remains with nobody to say what it was called, so a crew names it for what it is, as with the harness (4.2, 6.11). |
+| Dressed Plate | `elder_gnawer_remains` | (none; new in step 5) | plate of the dressed stone it ate; Store Silahādak Remains is over the 18-character limit | Named for the piece by the arrivals who take it (8.7). |
+| Grown Edge | `elder_knight_remains` | (none; new in step 5) | one of its two grown edges | Named for the piece by the arrivals who take it (8.7). |
+| Broad Scale | `elder_ray_remains` | (none; new in step 5) | a scale of it | Named for the piece by the arrivals who take it (8.7). |
+| Spire Crystal | `elder_shard_remains` | (none; new in step 5) | crystal off it | Named for the piece by the arrivals who take it (8.7). |
+| Spent Charge | `spent_charge` | (none; new in step 5) | what is left in a great stone after a held night | The charge laid in a stone is spent by dawn (4.10); plain words, namer nobody. |
 
 ## Stations
 
@@ -2114,6 +2303,38 @@ householders' tongue · key `forge5` · was "Eclipse Forge"
 - Meaning: the furnace built round the remains of Kuranga. Said ku-RAN-ga.
 - Roots: *kuraṅga*, a species of antelope; an antelope or deer in general (MW 293,3). Note: also, as mṛga is, the spot in the moon; with English "Furnace".
 - Named by the born. The born carry the pattern of the four forges built round great remains (2.3), and each is known by the animal whose remains lie in its bed. This one is a piece of Kuranga in a ring of black glass, with a fire under it (6.4). Furnace is the plain word, as for the stone one. The old name glued two nouns.
+
+#### Maruhar Bench
+
+householders' tongue · key `bench2` · was (none; new in step 5)
+
+- Meaning: the bench built round the remains of Maruhar. Said MA-ru-har.
+- Roots: *maru*, a wilderness, sandy waste, desert (MW 790,1); *dhara*, holding, bearing, supporting (MW 510,1). Note: chiefly the last part of a compound; alone it is said of two gods as bearers of the world; with English "Bench".
+- Named by the born. The born carry the pattern of building round great remains and know each by the animal whose remains lie in it, as the furnaces (6.12, 6.4). Bench is the plain word.
+
+#### Guhamāt Bench
+
+householders' tongue · key `bench3` · was (none; new in step 5)
+
+- Meaning: the bench built round the remains of Guhamāt. Said gu-ha-MĀT.
+- Roots: *guhā*, a cave, hiding-place (MW 360,3); *mātṛ*, mother (MW 807,1); with English "Bench".
+- Named by the born. The born carry the pattern of building round great remains and know each by the animal whose remains lie in it, as the furnaces (6.12, 6.4). Bench is the plain word.
+
+#### Ratan Bench
+
+householders' tongue · key `bench4` · was (none; new in step 5)
+
+- Meaning: the bench built round the remains of Ratan. Said RA-tan.
+- Roots: *ratna*, a jewel, gem; a treasure (MW 864,2); with English "Bench".
+- Named by the born. The born carry the pattern of building round great remains and know each by the animal whose remains lie in it, as the furnaces (6.12, 6.4). Bench is the plain word.
+
+#### Kuranga Bench
+
+householders' tongue · key `bench5` · was (none; new in step 5)
+
+- Meaning: the bench built round the remains of Kuranga. Said ku-RAN-ga.
+- Roots: *kuraṅga*, a species of antelope; an antelope or deer in general (MW 293,3). Note: also, as mṛga is, the spot in the moon; with English "Bench".
+- Named by the born. The born carry the pattern of building round great remains and know each by the animal whose remains lie in it, as the furnaces (6.12, 6.4). Bench is the plain word.
 
 ### Plain English
 
@@ -2169,6 +2390,16 @@ A modifier goes in front of the name of a piece of gear.
 | Well Fed | `fed` | unchanged | well fed | A full meal leaves a body mending faster for a while (6.9). The present name is already right and stays. |
 | Toughened | `ironbark` | Ironbark | with toughened skin | The status from the bark draught, which toughens the skin (6.9); plain, like Well Fed and Rested. |
 | Quickened | `swift` | Swiftroot | with quickened legs | The status from the flower tea, which quickens the legs (6.9). |
+| Spore | `spore` | (none; new in step 5) | spore | A cut from the fungus kinds carries spore that grows in the dark (6.8). |
+| Overdriven | `overdrive` | (none; new in step 5) | overdriven | An arm driven past what it will take costs more until a night's sleep (6.8). |
+| Drawing | `draw` | (none; new in step 5) | drawing | A body carrying great remains draws every feeder near (6.8, 6.5). |
+| Loosened | `loose` | (none; new in step 5) | loosened | A body or plate of set matter struck by crystal counts for less for a few moments (6.8). |
+| Burning | `burn` | (none; new in step 5) | burning | A body on fire (6.8). |
+| Downed | `down` | (none; new in step 5) | downed | A flier brought to the ground (7.3). |
+| Pinned | `pin` | (none; new in step 5) | pinned | A walker held in place by an arrow. |
+| Gripped | `grip` | (none; new in step 5) | gripped | Held in two small feeders' jaws; not "Held": holding is the householder's word (8.4, 5.2). |
+| Turned | `turned` | (none; new in step 5) | turned | A feeder that will not step inside a held ward (6.8 Turned). |
+| Carrying | `carry` | (none; new in step 5) | carrying | A body carrying raw remains draws feeders a little (6.6 Limits, 7.3). |
 
 ## The three attacks
 
@@ -2245,6 +2476,6 @@ Proposed in the materials chapter. None has a key in the game yet.
 | --- | --- | --- | --- | --- |
 | Wire Net | `find:flier_net` | a net for fliers | a net of wire | A throwing net of island wire with weighted rim, from a store on the islands, for which the born have no word at all (6.11, 3.6). |
 | Sealed Jar | `find:great_lees_jar` | a sealed jar of great lees | a sealed jar | A first comers' clay jar of salted great lees; to the householders it is lees in a jar, the plain thing every hearth wants, and nobody living has seen one opened (6.11, 1.6 Coin). |
-| Heavy Harness | `find:hunter_harness` | a harness made for a born hunter | a heavy harness | Gem scale over cinder plate, heavier than anything an arrival wears; householders deny that the born ever hunted, so nobody on the ground calls it a hunter's, and a crew calls it by what it is (6.11, 1.5, 2.4). |
+| Heavy Harness | `find:hunter_harness` | a harness made for a born hunter | a heavy harness | Hīrak scale over Jalit plate, heavier than anything an arrival wears; it comes out of a great feeder's remains with nobody to say what it was called, so a crew names it for what it is (6.11, 4.2: the hunters were lost at the stones, the oldest thing householders tell, 2.4, 1.7). |
 | Sealed Bench | `find:remains_bench` | a bench with stronger remains in it | a bench found sealed | A bench built round the remains of the hollow's strongest, sealed in a room of a dungeon; the tinker has never seen one, and a crew names it for how it is found (6.11, 6.12, 5.5 tinker). |
 | Stone Staff | `find:stone_staff` | a staff of stone | a staff of dressed stone | A first comers' rod of dressed stone with cut lines and a gem seat, from before anyone here cut lines in wood; it lies in a vault in the hollow, where no born person goes, so it has only the crew's plain name (6.11, 3.6). |

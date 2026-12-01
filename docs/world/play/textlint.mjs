@@ -1,18 +1,18 @@
 #!/usr/bin/env node
 // textlint.mjs: checks the writers' JSON files under text/ against text/_surfaces.json and names.json.
 //
-//   node docs/world/play/textlint.mjs                 check every assignment; all six files must be there
+//   node docs/world/play/textlint.mjs                 check every assignment; all sixteen files must be there
 //   node docs/world/play/textlint.mjs people.json     check one file (several may be named)
 //   node docs/world/play/textlint.mjs --selftest      plant one fault for each check and show that it is caught
 //
 // Exit code 1 on any failure. Each failure is one line: file, key, the check, the reason.
 // The checks, by the name printed:
 //   json       the file is JSON, a flat object, and every value is a string or a list of strings
-//   file       the file is one of the six assignments
+//   file       the file is one of the sixteen assignments (the six of step 4, the ten of step 5)
 //   unknown    the key is in _surfaces.json
 //   owner      the key belongs to this file's assignment
 //   twice      the key is written once in its file
-//   missing    every key of the assignment is there
+//   missing    every key of the assignment is there, but a step 5 entry the source does not read yet
 //   shape      a list where _surfaces.json gives `lines`, with that many lines, none repeated; a string elsewhere
 //   empty      no empty string (unless the entry is marked `empty`)
 //   length     no line longer than the entry's limit, counted in characters
@@ -34,7 +34,11 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const TEXT = path.join(HERE, 'text');
 const NAMES = path.join(HERE, '..', 'names.json');
-const ASSIGNMENTS = ['items-a', 'items-b', 'creatures', 'people', 'system', 'sites'];
+const ASSIGNMENTS = ['items-a', 'items-b', 'creatures', 'people', 'system', 'sites',
+  // step 5 (docs/rpg/DESIGN.md 0.8): one file for each part's lines
+  'rpg-harm', 'rpg-skills', 'rpg-gear', 'rpg-standing', 'rpg-asks', 'rpg-elders', 'rpg-stores', 'rpg-map', 'rpg-turn', 'rpg-stones'];
+/** An entry of step 5 that the source does not read yet waits for the part that builds it: it is not missing. */
+const waits = (e) => e.planned && e.assign.startsWith('rpg-');
 
 // ---- banned words -------------------------------------------------------------------------------
 // A word bans itself and its inflections (see `forms`). Each list gives the rule it comes from.
@@ -166,7 +170,7 @@ export function lint(surfaces, names, files, only = null) {
   for (const f of want) if (!files.has(f)) bad(f, '', 'missing', `the file is not there (${Object.values(E).filter((e) => e.assign + '.json' === f).length} entries wait for it)`);
   for (const [file, text] of files) {
     const assign = file.replace(/\.json$/, '');
-    if (!ASSIGNMENTS.includes(assign)) { bad(file, '', 'file', `not one of the six assignments (${ASSIGNMENTS.join(', ')})`); continue; }
+    if (!ASSIGNMENTS.includes(assign)) { bad(file, '', 'file', `not one of the assignments (${ASSIGNMENTS.join(', ')})`); continue; }
     let data;
     try { data = JSON.parse(text); } catch (e) { bad(file, '', 'json', 'not JSON: ' + e.message); continue; }
     if (!data || typeof data !== 'object' || Array.isArray(data)) { bad(file, '', 'json', 'the top of the file must be one object from "<surface>:<key>" to text'); continue; }
@@ -184,7 +188,7 @@ export function lint(surfaces, names, files, only = null) {
       const linesOf = isList ? val : [val];
       linesOf.forEach((s, i) => checkLine(s, isList ? `${key} [${i + 1}]` : key, e));
     }
-    for (const [key, e] of Object.entries(E)) if (e.assign === assign && !(key in data)) bad(file, key, 'missing', `no text (${e.voice}, at most ${e.limit} characters${e.lines ? `, ${e.lines[0]} to ${e.lines[1]} lines` : ''})`);
+    for (const [key, e] of Object.entries(E)) if (e.assign === assign && !(key in data) && !waits(e)) bad(file, key, 'missing', `no text (${e.voice}, at most ${e.limit} characters${e.lines ? `, ${e.lines[0]} to ${e.lines[1]} lines` : ''})`);
 
     function checkLine(s, key, e) {
       if (s === '') { if (!e.empty) bad(file, key, 'empty', 'empty text'); return; }
@@ -272,6 +276,8 @@ function selftest() {
     'creatures.json': { 'eight.intro:h': 'Roots come up through the paving.', 'eight.line:k': 'It goes back down into the base.' },
     'items-a.json': { 'gear.desc:j': 'Flint on a shaft, fletched with grouse feather.' }, 'sites.json': { 'site.sight:i': 'Single dressed stones run out from the shore and stop.',
       'codex.read:n': 'Iron bars lay in the floor, so born hunters failed here, it seems.' },
+    // the ten files of step 5, empty until their parts write in them
+    ...Object.fromEntries(ASSIGNMENTS.filter((a) => a.startsWith('rpg-')).map((a) => [a + '.json', {}])),
   };
   const run = (change) => {
     const f = JSON.parse(JSON.stringify(good)); const raw = new Map();
