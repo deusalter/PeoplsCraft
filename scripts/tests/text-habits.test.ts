@@ -300,3 +300,26 @@ test('the kill lines on the sheep, the fish, the Kaddam and Nihān name no find 
 test('the once of the Silahādak does not put gaps in the walls of a Sealed Store', () => {
   for (const l of lines('beast.once:stonegnawer')) assert.doesNotMatch(l, /\bgaps?\b|\bmissing\b|been at the stone|eaten/i, l);
 });
+
+// The house ward is one rule (trySpawn in src/sim/spawn.ts): outside an event, nothing hostile comes up within 28 strides
+// of an occupied home or a seated householder. It asks nothing of the kind, so a flier that never sets down is kept off
+// as a walker is, and it moves nothing already up. Jatu never roost in the sim (the flyer ai in src/sim/mobs.ts).
+test('a held house keeps Jatu off as it keeps off any kind, and no line ties the ward to roosting or landing', () => {
+  const near = (held: boolean): number => {
+    const r = crew({ flags: ['started', 'boss:5'], clock: 0.75 }), top = r.store.top;
+    r.realm.mobs.safeZones = held ? [[0, top, 0]] : [];
+    let n = 0;
+    for (let i = 0; i < 3000; i++) {
+      trySpawn(r.realm, r.a);
+      for (const q of r.realm.mobs.list) if (q.active && q.def.hostile) { if (q.def.key === 'crag_bat' && Math.hypot(q.x - 0.5, q.z - 0.5) < 28) n++; r.realm.mobs.remove(q); }
+    }
+    return n;
+  };
+  assert.ok(near(false) > 0, 'Jatu come up near an unheld spot');
+  assert.equal(near(true), 0, 'none near a held one');
+  for (const id of Object.keys(ENTRIES)) for (const l of lines(id)) for (const s of l.split(/(?<=\.)\s/)) {
+    if (!/hearth|\bward/i.test(s)) continue;
+    assert.doesNotMatch(s, /roost|\blands?\b|to ground|anything that walks/i, `${id}: ${s}`);
+  }
+  for (const l of lines('beast.sight:crag_bat')) assert.doesNotMatch(l, /\bhang|roost/i, l);
+});

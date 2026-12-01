@@ -64,7 +64,7 @@
  "beast.habit:cave_skitter": "Packs of two to four run on the cave rock, small and fast.",
  "beast.once:cave_skitter": "One died on Fungal Turf on the living ground, and inside it was all white thread, the kind fungus puts through rock. Where nobody has worked, it takes its body from that thread.",
 
- "beast.sight:crag_bat": "Because they roost, a held hearth turns these bats as it turns anything that walks. They hang in the caves, and at night they fly over the crags and the peaks.",
+ "beast.sight:crag_bat": "Jatu come up in the caves at any hour, and at night in the air over the crags and the peaks. None comes up near a held hearth.",
  "beast.kill:crag_bat": "Feather and scraps of hide, from the birds and small animals it takes.",
  "beast.habit:crag_bat": "It hangs in the caves by day and by night, and flies over the high rock of Pabbat and Sānu after dark.",
  "beast.once:crag_bat": "One came down out of the night sky over the high rock and died in the open. It was the same animal we meet in the caves.",
@@ -229,10 +229,10 @@
 
  "eight.sight:b_regent": "Nothing came down to land. Something very large circled over the kite on the masts. Its bolts were bits of the same stuff as its body.",
  "eight.kill:b_regent": "Most of it weighed almost nothing: the pale stuff that hangs under the islands, which its kind feeds on. Its remains are a plume of the same stuff.",
- "eight.loss:b_regent": "Jatu fly over every country we walk now, where before they kept to the caves and the high rock. A held hearth still turns them, since they roost.",
+ "eight.loss:b_regent": "Jatu fly over every country we walk now, where before they kept to the caves and the high rock. None comes up near a held hearth, and one that came up farther out still flies at us there.",
  "eight.habit:b_regent": "It circles wide of the floor and high over it, and comes in only to stoop. We strike it as it stoops. Few lesser feeders come near the floor during the fight.",
  "eight.once:b_regent": "One of us held Jīmūt Remains from an earlier kill when the kite went up. Jīmūt came to the kite.",
- "eight.said:b_regent": "Jīmūt flies and never lands, so no hearth turns it. The storm over its floor is Jīmūt itself.",
+ "eight.said:b_regent": "Jīmūt flies and never lands. It comes to a kite, and no hearth keeps it off. The storm over its floor is Jīmūt itself.",
  "eight.intro:b_regent": "A pale flier, far larger than a Jatu, drops out of the high air.",
  "eight.phase:b_regent.1": "Strikes fall on marked ground all over the floor.",
  "eight.phase:b_regent.2": "It stoops lower, and more often.",
