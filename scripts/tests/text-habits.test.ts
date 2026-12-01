@@ -294,3 +294,9 @@ test('the kill lines on the sheep, the fish, the Kaddam and Nihān name no find 
   assert.ok(sov.every(([, p]) => p < 1), 'no Cairn arm comes every time');
   assert.doesNotMatch(lines('eight.kill:b_sovereign')[0], /\bArms lay\b/);
 });
+
+// The once of the Silahādak opens on a kill within 12 of a nest in a Sealed Store (killed() in src/sim/codex.ts). From
+// worlds of version 2 on every cell of a store's shell is dressed stone (site-dungeon.test.ts), so its walls have no gaps.
+test('the once of the Silahādak does not put gaps in the walls of a Sealed Store', () => {
+  for (const l of lines('beast.once:stonegnawer')) assert.doesNotMatch(l, /\bgaps?\b|\bmissing\b|been at the stone|eaten/i, l);
+});
