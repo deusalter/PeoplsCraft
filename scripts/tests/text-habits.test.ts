@@ -12,7 +12,8 @@ import { RECIPES } from '../../src/data/recipes';
 import { bossTick } from '../../src/sim/boss';
 import type { Mob } from '../../src/sim/mobs';
 import { accepts } from '../../src/sim/rules';
-import { onDeath } from '../../src/sim/player';
+import { hurtPlayer, onDeath } from '../../src/sim/player';
+import { attack } from '../../src/sim/actions';
 import { B } from '../../src/data/blocks';
 import { LOOT } from '../../src/data/loot';
 import { SEA } from '../../src/core/constants';
@@ -368,4 +369,21 @@ test('no line has a Jalit arrow burn what it hits', () => {
   assert.equal(a.ammoDmg, 9);
   for (const k of ['buff', 'burn', 'fire', 'dot', 'effect']) assert.equal(a[k], undefined, k);
   for (const l of [...lines('gear.desc:ember_arrow'), ...lines('folk.stage:smith.2')]) assert.doesNotMatch(l, /\bburns?\b|\bburning\b/i, l);
+});
+
+// Thorns answer a blow only from what is worn with `thorns` (hurtPlayer in src/sim/player.ts). The Thorned Guard has it;
+// the Arm Ring is made with thorn and has only its melee share.
+test('the lines on thorn have it cut only from the guard that answers a blow', () => {
+  const r = crew(), top = r.store.top;
+  r.a.body.teleport(0.5, top, 0.5); r.b.body.teleport(-30.5, top, 30.5);
+  const m = put(r, 'gloomshade', 1.5, top, 0.5);
+  const struck = (acc: string): number => {
+    r.a.inv.acc[0] = { k: acc, n: 1 }; r.a.stats.recompute(r.a.inv); r.a.stats.hp = r.a.stats.maxHp; r.a.stats.hurtT = 0;
+    const hp = m.hp;
+    hurtPlayer(r.sim, r.a, 4, m.x, m.z, 'Tama', m);
+    return hp - m.hp;
+  };
+  assert.equal(struck('warriors_band'), 0, 'an Arm Ring cuts nothing');
+  assert.ok(struck('briar_bracer') > 0, 'a Thorned Guard cuts');
+  for (const id of ['item.desc:thorn', 'item.desc:warriors_band']) for (const l of lines(id)) assert.doesNotMatch(l, /\bband\b.*\bcuts?\b|\bcuts?\b.*\bband\b/i, `${id}: ${l}`);
 });
