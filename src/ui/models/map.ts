@@ -27,6 +27,8 @@ export interface MapModel {
   scale: 8 | 4 | 2;
   centre: { x: number; z: number };
   cells(x0: number, z0: number, x1: number, z1: number): { cx: number; cz: number; kind: number }[];
+  /** The kinds of a known cell's 4 by 4 samples of 8 strides, row by row; null until worked out, which `work` asks for. */
+  sub(cx: number, cz: number, work: boolean): Uint8Array | null;
   me: { x: number; z: number; yaw: number } | null;
   friends: { seat: number; name: string; x: number; z: number; exact: boolean }[];
   pings: { seat: number; x: number; z: number; age: number }[];
@@ -53,6 +55,20 @@ function cellKind(d: number, seed: number, cl: Climate, cx: number, cz: number):
   const k = `${seed},${d},${cx},${cz}`;
   let v = kinds.get(k);
   if (v === undefined) { if (kinds.size > 200000) kinds.clear(); v = groundKind(d, seed, cl, (cx + 0.5) * CELL, (cz + 0.5) * CELL); kinds.set(k, v); }
+  return v;
+}
+
+/** The 4 by 4 samples of each known cell, kept like the cells' kinds. */
+const subs = new Map<string, Uint8Array>();
+const SUB = CELL / 4;
+function cellSub(d: number, seed: number, cl: Climate, cx: number, cz: number, work: boolean): Uint8Array | null {
+  const k = `${seed},${d},${cx},${cz}`;
+  let v = subs.get(k);
+  if (v || !work) return v ?? null;
+  if (subs.size > 50000) subs.clear();
+  v = new Uint8Array(16);
+  for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) v[j * 4 + i] = groundKind(d, seed, cl, cx * CELL + (i + 0.5) * SUB, cz * CELL + (j + 0.5) * SUB);
+  subs.set(k, v);
   return v;
 }
 
@@ -165,6 +181,7 @@ export function mapModel(v: MapInput): MapModel {
           if (r.known.has(d, cx, cz)) out.push({ cx, cz, kind: cellKind(d, v.seed, v.climate, cx, cz) });
       return out;
     },
+    sub: (cx, cz, work) => (isStore || !r.known.has(d, cx, cz) ? null : cellSub(d, v.seed, v.climate, cx, cz, work)),
     me: here ? { x: me.x, z: me.z, yaw: me.yaw } : null,
     friends,
     pings: here ? v.pings.map((p) => ({ seat: p.slot, x: p.x, z: p.z, age: p.t })) : [],
