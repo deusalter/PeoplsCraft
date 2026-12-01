@@ -114,3 +114,15 @@ test('the hunt of Guhamāt does not have Kavak form on the marks of its cap', ()
   for (const l of lines('task.how:boss4')) assert.doesNotMatch(l, /form on|on (the )?marks/i, l);
 });
 
+// Nihān's last phase brings Chandasāvak up only at night: by day the summon passes (plan C row 12).
+test('the lines on Nihān give the Chandasāvak of its last phase only after dark', () => {
+  const enter = bossSpec('b_sovereign').phases[2].enter!;
+  for (const [clock, want] of [[0.25, false], [0.75, true]] as const) {
+    const r = crew({ clock }), top = r.store.top;
+    r.a.body.teleport(8.5, top, 0.5); r.b.body.teleport(-30.5, top, 30.5);
+    const m = fight(r, 'b_sovereign', 0.5, 0.5, enter);
+    bossTick(r.realm, m, 0.02);
+    assert.equal(r.realm.mobs.count((q) => q.def.key === 'moonspawn') > 0, want, `at ${clock}`);
+  }
+  for (const id of ['task.how:boss8', 'eight.habit:b_sovereign']) for (const l of lines(id)) if (/Chandasāvak/.test(l)) assert.match(l, /\b(dark|night)\b/, `${id}: ${l}`);
+});
