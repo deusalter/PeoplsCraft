@@ -5,13 +5,15 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { txLines } from '../../src/core/text';
 import { item } from '../../src/data/items';
-import { type Attack, BOSSES } from '../../src/data/mobs';
+import { BIOMES } from '../../src/data/biomes';
+import { type Attack, BOSSES, MOBS } from '../../src/data/mobs';
 import { folkOccasion } from '../../src/data/npcs';
 import { RECIPES } from '../../src/data/recipes';
 import { bossTick } from '../../src/sim/boss';
 import type { Mob } from '../../src/sim/mobs';
 import { accepts } from '../../src/sim/rules';
-import { crew, put } from './codexlib';
+import { onDeath } from '../../src/sim/player';
+import { crew, kill, open, put } from './codexlib';
 
 const lines = (id: string): string[] => txLines(id);
 
@@ -135,4 +137,22 @@ test('Desik does not say the Chandasāvak are already down on the day of the dar
   assert.notEqual(folkOccasion('wayfinder', flags, null, true), null, 'at night an occasion stands');
   assert.equal(folkOccasion('wayfinder', flags, null, false), null, 'by day none does');
   for (const l of lines('folk.extra:wayfinder.moon_tonight')) assert.doesNotMatch(l, /\b(have|has) come\b|\bare (up|down|out)\b/, l);
+});
+
+// The `kill` of a look on a totem opens on the first feeder of any kind it kills, anywhere, and its `once` on any fall
+// with one of that look out (killed() and fell() in src/sim/codex.ts): neither looks at the victim, the place or the hour.
+const NINE = [...MOBS.values()].filter((d) => d.ai === 'minion').map((d) => d.key);
+const PLACE = /\b(night|dark|day|noon|hollow|islands?|spires?|sand|Stores?|Vaults?|Cairn|deep|under the)\b/;
+test('the kill and the fall of a look on a totem name no victim, place or hour', () => {
+  const r = crew({ clock: 0.25 }), top = r.store.top;
+  const via = put(r, 'm_shade', 2.5, top, 0.5); via.owner = r.a.id;
+  kill(r, put(r, 'gloomshade', 4.5, top, 0.5), r.a, r.realm, via);
+  assert.ok(open(r, 'm_shade', 'kill'), 'a kill by day on plain ground');
+  onDeath(r.sim, r.a, 'test');
+  assert.ok(open(r, 'm_shade', 'once'), 'a fall by day on plain ground');
+  const names = [...MOBS.values()].map((d) => d.name).concat(BIOMES.map((b) => b.name));
+  for (const k of NINE) for (const id of ['beast.kill:' + k, 'beast.once:' + k]) for (const l of lines(id)) {
+    assert.doesNotMatch(l, PLACE, `${id}: ${l}`);
+    for (const n of names) if (n !== MOBS.get(k)!.name) assert.ok(!new RegExp(`(?<!\\p{L})${n}(?!\\p{L})`, 'u').test(l), `${id} names ${n}: ${l}`);
+  }
 });
