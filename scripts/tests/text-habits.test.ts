@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { txLines } from '../../src/core/text';
 import { item } from '../../src/data/items';
 import { type Attack, BOSSES } from '../../src/data/mobs';
+import { folkOccasion } from '../../src/data/npcs';
 import { RECIPES } from '../../src/data/recipes';
 import { bossTick } from '../../src/sim/boss';
 import type { Mob } from '../../src/sim/mobs';
@@ -125,4 +126,13 @@ test('the lines on Nihān give the Chandasāvak of its last phase only after dar
     assert.equal(r.realm.mobs.count((q) => q.def.key === 'moonspawn') > 0, want, `at ${clock}`);
   }
   for (const id of ['task.how:boss8', 'eight.habit:b_sovereign']) for (const l of lines(id)) if (/Chandasāvak/.test(l)) assert.match(l, /\b(dark|night)\b/, `${id}: ${l}`);
+});
+
+// Desik's moon lines come only where no occasion of the flags stands (npcLine in src/ui/windows.ts), and at night one
+// always does, so the line for the dark-moon night is said by day, before the event `moon` brings the Chandasāvak at dusk.
+test('Desik does not say the Chandasāvak are already down on the day of the dark moon', () => {
+  const flags = new Set(['boss:3', 'told:wayfinder.meet', ...[1, 2, 3].map((n) => 'told:wayfinder.' + n)]);
+  assert.notEqual(folkOccasion('wayfinder', flags, null, true), null, 'at night an occasion stands');
+  assert.equal(folkOccasion('wayfinder', flags, null, false), null, 'by day none does');
+  for (const l of lines('folk.extra:wayfinder.moon_tonight')) assert.doesNotMatch(l, /\b(have|has) come\b|\bare (up|down|out)\b/, l);
 });
