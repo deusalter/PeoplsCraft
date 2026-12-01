@@ -52,19 +52,22 @@ export default async function harm(ctx: Ctx): Promise<void> {
   await a.cmd('clearmobs');
 
   // ---- an ember sets Ada burning; water puts it out ----
-  await a.cmd('god off');
-  await a.cmd('heal');
-  await a.cmd('freeze off');
+  // a client has five commands a second (RATE.cmd): the rest of this second is let go by
+  await a.wait(1200);
+  await a.cmd('god off'); await a.cmd('heal'); await a.cmd('freeze off');
+  await a.wait(1200);
   let burning = false;
   for (let tryN = 0; tryN < 3 && !burning; tryN++) {
     await a.cmd(`spawnat cinder_wisp ${p.px - 2.5} ${feet + 4} ${p.pz + 6.5}`);
     try { await a.until(() => a.ps.some((s) => s[0] === 'burn'), 20000, 'Ada burning'); burning = true; } catch { /* the wisp missed; another comes */ }
     await a.cmd('clearmobs');
+    await a.wait(600);
   }
   ctx.check(burning, `an ember sets Ada burning, and her stats say so (${JSON.stringify(a.ps)})`);
   const host = (await ctx.players()).find((q) => q.name === 'Ada')!;
   ctx.check(host.ps.some((s) => s[0] === 'burn') || !burning, 'the host has her burning too');
   await a.cmd('god on');
+  await a.wait(1200);
   await fills(ctx, a, [[p.px + 6, p.g - 1, p.pz - 2, p.px + 8, p.g, p.pz, 'water']]);
   await a.wait(300);
   await a.cmd(`tp ${p.px + 7.5} ${p.g - 0.9} ${p.pz - 0.5}`);
