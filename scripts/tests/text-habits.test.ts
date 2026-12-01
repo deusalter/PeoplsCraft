@@ -5,9 +5,12 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { txLines } from '../../src/core/text';
 import { item } from '../../src/data/items';
+import { type Attack, BOSSES } from '../../src/data/mobs';
 import { RECIPES } from '../../src/data/recipes';
+import { bossTick } from '../../src/sim/boss';
+import type { Mob } from '../../src/sim/mobs';
 import { accepts } from '../../src/sim/rules';
-import { crew } from './codexlib';
+import { crew, put } from './codexlib';
 
 const lines = (id: string): string[] => txLines(id);
 
@@ -88,3 +91,26 @@ test('no line puts the pale stuff in a made piece that is not made from cloud', 
     }
   }
 });
+
+const bossSpec = (key: string) => BOSSES.find((b) => b.key === key)!.boss!;
+/** `key` at (x, z) on the flat top with its altar at the origin, in a fight with Ada, about to do `atk`. */
+function fight(r: ReturnType<typeof crew>, key: string, x: number, z: number, atk: Attack): Mob {
+  const top = r.store.top, m = put(r, key, x, top, z), b = m.boss!;
+  b.altar = [0, top - 1, 0]; b.init = true; b.parts.add(r.a.id); b.phase = 0; b.atk = atk; b.t = 0.71; b.step = 0;
+  return m;
+}
+
+// Guhamāt's summon brings Kavak up in a ring round its own body (the attack `summon` in src/sim/boss.ts). Its rain
+// marks fall round a player and only strike: nothing forms on them.
+test('the hunt of Guhamāt does not have Kavak form on the marks of its cap', () => {
+  const r = crew(), top = r.store.top;
+  r.a.body.teleport(10.5, top, 0.5); r.b.body.teleport(-30.5, top, 30.5);
+  const sum = bossSpec('b_sporemother').phases[0].attacks.find((a) => a.t === 'summon')!;
+  const m = fight(r, 'b_sporemother', 0.5, 0.5, sum);
+  bossTick(r.realm, m, 0.02);
+  const up = r.realm.mobs.list.filter((q) => q.active && q.def.key === 'sporeling');
+  assert.ok(up.length > 0, 'Kavak came up');
+  for (const q of up) assert.ok(Math.abs(Math.hypot(q.x - m.x, q.z - m.z) - (m.hw + 2.5)) < 0.01, 'round its body');
+  for (const l of lines('task.how:boss4')) assert.doesNotMatch(l, /form on|on (the )?marks/i, l);
+});
+
