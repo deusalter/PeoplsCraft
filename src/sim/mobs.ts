@@ -272,8 +272,8 @@ export class MobSim {
           break;
         }
         case 'melee': case 'hopper': {
-          // plan D.3, added: a Kantak by day and a Sakal with no target stand rooted until a body comes near
-          if ((d.key === 'thornling' && !sim.isNight() && !(p && d3 <= 14)) || (d.key === 'shardling' && !p)) { m.timer = 0; break; }
+          // plan D.3, added: a Kantak by day, and a Sakal or a Kinva with no target, stand rooted until a body comes near
+          if ((d.key === 'thornling' && !sim.isNight() && !(p && d3 <= 14)) || ((d.key === 'shardling' || d.key === 'gelcap') && !p)) { m.timer = 0; break; }
           const chase = !!p;
           if (chase) { wx = dx; wz = dz; } else { m.timer -= dt; if (m.timer <= 0) { m.timer = 3 + rnd() * 5; const a = rnd() * 6.283; m.tx = m.x + Math.cos(a) * 5; m.tz = m.z + Math.sin(a) * 5; } wx = m.tx - m.x; wz = m.tz - m.z; speed *= 0.45; if (Math.hypot(wx, wz) < 0.5) wx = wz = 0; }
           if (d.ai === 'hopper') {

@@ -246,3 +246,15 @@ test('the lines on the sheep and the boar do not have them leave the open at dus
     assert.doesNotMatch(l, /\b(off the open|left the open|left in the open|gone|leaves?)\b/i, `${id}: ${l}`);
   }
 });
+
+// The bestiary has a Kinva sit on one patch until something disturbs it, and plan C.2 row 14 has it sit.
+test('a Kinva with nobody near sits on its patch, and hops once one comes near', () => {
+  for (const clock of [0.25, 0.75]) {
+    const r = crew({ clock }), top = r.store.top, k = put(r, 'gelcap', 0.5, top, 30.5);
+    for (let i = 0; i < 60 * 20; i++) { r.sim.tick++; r.realm.mobs.tick(STEP); }
+    assert.ok(Math.hypot(k.x - 0.5, k.z - 30.5) < 0.05, `sat at ${clock}`);
+    r.a.body.teleport(0.5, top, 22.5);
+    for (let i = 0; i < 60 * 5; i++) { r.sim.tick++; r.realm.mobs.tick(STEP); }
+    assert.ok(Math.hypot(k.x - 0.5, k.z - 30.5) > 0.5, `hopped at ${clock}`);
+  }
+});
