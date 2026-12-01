@@ -33,6 +33,10 @@ const MEET = 10, OUT = 30, LIGHT = 16, KEEP = 96, WALK = 30, NEAR = 8, NIGHT_IN 
 /** The blocks whose setting inside the light turns them (5.3). */
 const DRAWS = new Set(['chest', 'crate', 'emberforge', 'voidkiln', 'prism_crucible', 'eclipse_forge', 'tinker_bench', 'runeloom', 'hollow_frame', 'rift_frame', 'bedroll', 'guest_bed', 'guest_bed_held'].map((k) => B[k]));
 
+/** How many people a fire at (x, z) keeps, four to six. Its salt lies more than 3 from every row's, so the count takes no
+ *  draw a placement uses. */
+export const fireWant = (x: number, z: number, seed: number): number => 4 + Math.floor(hash01(x, 245, z, seed) * 3);
+
 class Fire implements Camp {
   readonly want: number;
   /** Killed since the last dawn. */
@@ -45,7 +49,7 @@ class Fire implements Camp {
   seen = 0;
   walk: Camp['walk'] = null;
   constructor(readonly fires: Fires, readonly key: string, readonly x: number, readonly y: number, readonly z: number, seed: number) {
-    this.want = 4 + Math.floor(hash01(x, 193, z, seed) * 3);
+    this.want = fireWant(x, z, seed);
   }
   // a player let in for the night inside the light is not struck by its people (docs/rpg/DESIGN.md 6.2, sand notch 2)
   foe(p: SimPlayer): boolean { return this.foes.has(p.id) && !fireGuest(this, p); }

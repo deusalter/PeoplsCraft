@@ -19,7 +19,7 @@
 
  "folk.housed:wayfinder": [
   "They said every stone on this road was lit once.",
-  "The crates in the next old houses are empty. Put food in them if you pass that way.",
+  "The crates in the old houses on this road are stocked. Take what you need from them as you go.",
   "Ask me which stone comes next. I know where each kind lies and how each offering is made.",
   "Bedrolls and recall stones come out of the old houses. No one born here has a use for either.",
   "If a nest has got into a Broken Store by the road, clear it before a walker sits down there.",
@@ -36,7 +36,7 @@
  "folk.housed:smith": [
   "Iron lifts with a stone pick. Hīrak needs an iron one.",
   "I can shape a bar of any metal. From Jalit up I cannot make the bar.",
-  "A forge of remains against my wall draws, and I am the one sitting up beside it.",
+  "They say on the road that a forge of remains draws. Do not build one against my wall.",
   "I have looked all my life for a forge of the forebears and never found a ring standing.",
   "Bring me raw ore of a metal I have only seen poured.",
   "If you get a tool whole out of a Sealed Store, let me see it before you use it."
@@ -51,11 +51,11 @@
  ],
  "folk.housed:tinker": [
   "The one who taught me had never joined two pieces either.",
-  "I sell one piece of each kind to a peopl. A second of the same does nothing when worn.",
+  "A peopl can wear only one piece of each kind. A second of the same will not go on.",
   "If you get into a Sealed Store, bring out the small things as well as the bars.",
-  "Hold a piece out to me and I can tell you which store it came from.",
-  "One piece of mine needs a part of Jalit. When the smith has Jalit to spare, I can sell it.",
-  "The old pieces were made by hands with a skill that nobody has now, I think."
+  "A peopl who wears the Shell draws loose things off the ground from further away.",
+  "One piece of mine has a part of Jalit in it. I keep it off the table until Maruhar is down.",
+  "A peopl who wears the Worn Coin takes more off a kill, in lees and in what drops."
  ],
  "folk.housed:runescribe": [
   "My lines are the ones that join a holder's hand to the charge.",
@@ -63,7 +63,7 @@
   "My teacher had me cut slab after slab before one of mine carried a night's holding.",
   "I held one of those recall stones all night once, and it did nothing for me.",
   "Crystal grows in the dark rock. There is nothing of any kill in it.",
-  "At a great stone, look at the place for the hand. Tell me how many lines leave it."
+  "At a great stone, look at its top. Tell me the shape of the mark cut inside the ring."
  ],
  "folk.housed:beastcaller": [
   "Your small one stays by you for the Tama flesh on the bone.",
@@ -76,7 +76,7 @@
  "folk.housed:deserter": [
   "I marched with them and I will not again.",
   "A Mūda is a night inside the light at any fire of ours.",
-  "While the burrower lived nothing else came up on the sand.",
+  "While the burrower lived no feeder but the Angār came up on the sand.",
   "Everything I sell, a march took from a store and could not burn.",
   "The old at the fires say another burrower will come onto the sand if the stones there are left alone.",
   "Some stores in the sand country are already broken. Ask me which before you walk out to one."
@@ -145,7 +145,7 @@
  ],
  "folk.stage:smith.2": [
   "I sell Jalit bars and Jalit arrows now, from what your furnace runs.",
-  "A Jalit arrowhead burns what it goes into."
+  "A Jalit arrowhead goes in deeper than barbed iron."
  ],
  "folk.stage:smith.3": [
   "The Hollow Gate is seven pieces of Black Glass round Kankāl's remains, fitted on an anvil."
@@ -189,7 +189,7 @@
  ],
 
  "folk.stage:tinker.2": [
-  "Kammār has Jalit now, so I can stock the Long Glove. There is a part of Jalit in it."
+  "Maruhar is down, so the Long Glove is on my table now, peopl. There is a part of Jalit in it."
  ],
  "folk.stage:tinker.3": [
   "Let me hold the Kankāl Plate, peopl. It weighs more than any piece its size I have handled."
@@ -198,7 +198,7 @@
   "Posak says one more small one stays by a hand that wears the Guhamāt Cap. I have never had a piece like it."
  ],
  "folk.stage:tinker.5": [
-  "Cloud Bottles in the old stores hold the same pale stuff as the Jīmūt Feather."
+  "A peopl who wears the Jīmūt Feather lands softly, as on a Feather Charm, and walks faster besides."
  ],
  "folk.stage:tinker.6": [
   "Worn on the driving arm, the Ratan Crystal makes it tire slower. I can tell that by holding it."
@@ -211,7 +211,7 @@
  ],
 
  "folk.stage:runescribe.1": [
-  "Was the hollow for the hand at Vanahar's stone worn smooth, peopl? Long holding wears it."
+  "They say a mark is cut in the top of Vanahar's stone, inside a ring. Tell me its shape, peopl."
  ],
  "folk.stage:runescribe.2": [
   "Maruhar's stone sits in a bowl of sand. Was its housing cut the way Vanahar's was?"
@@ -232,14 +232,14 @@
   "The telling says the Cairn was the first stone, peopl, the one that covered most ground."
  ],
  "folk.stage:runescribe.8": [
-  "If anyone sits at a great stone now the Cairn is open, tell me how its lines carry under the hand."
+  "The Cairn is open, peopl. Tell me whether the mark in its top is like the marks on the other stones."
  ],
 
  "folk.stage:beastcaller.4": [
   "You say small ones formed on the cap Guhamāt dropped. Bring me a piece of that cap, peopl."
  ],
  "folk.stage:beastcaller.5": [
-  "Jīmūt never came to ground, so no hearth turned it. Show me how the Jīmūt Feather sits on a bone."
+  "Jīmūt never came to ground, and you brought it down. Show me how the Jīmūt Feather sits on a bone."
  ],
  "folk.stage:beastcaller.6": [
   "You say Sakal formed where pieces of Ratan fell to the floor. I have never bound crystal to bone."
@@ -301,7 +301,7 @@
  ],
  "folk.night:deserter": [
   "I hold badly, peopl. My arm is shaking before the night is half gone.",
-  "Nobody taught me. I watched it done through walls I was sent to break."
+  "No one at the fires holds a pot. I have held one only since I came to this house."
  ],
 
  "folk.dark:wayfinder": [
@@ -309,7 +309,7 @@
   "Shut the door and stay inside until the sun is up."
  ],
  "folk.dark:provisioner": [
-  "No pack will come for the stores tonight. The things from the moon are out instead."
+  "No pack comes up tonight. The things from the moon are out instead."
  ],
  "folk.dark:smith": [
   "My door stays shut from now until first light, peopl. The moon is dark."
@@ -336,20 +336,20 @@
   "Fight them at the walls, peopl. I hold until they are gone."
  ],
  "folk.attack:provisioner": [
-  "They have come for the stores. Get between them and the chests.",
-  "I do not fight, peopl. If they reach the bed I will have to go."
+  "Each pack comes up round one peopl, wherever that peopl stands. Stay near the others.",
+  "I do not fight, peopl. I can sell you arrows while it lasts."
  ],
  "folk.attack:smith": [
-  "They will break my anvil and the bed first, peopl. I am holding and cannot lift the hammer.",
-  "A forge of remains draws as well as the chests. They will go for it."
+  "I am holding and cannot lift the hammer tonight, peopl. Bring me what breaks at first light.",
+  "They go for the nearest peopl. Keep your edge between you and them."
  ],
  "folk.attack:apothecary": [
   "Stand at the edge, peopl. I am staying by the bed.",
   "Bring me whoever is hurt when it is over."
  ],
  "folk.attack:tinker": [
-  "They want what is in the chests. Do not let them have it.",
-  "My pieces are in the box by the bed. Stand over it."
+  "They go for the nearest peopl, and the next pack comes up round another.",
+  "Wear what I sold you, peopl. A piece left in a box does nothing out there."
  ],
  "folk.attack:runescribe": [
   "No cut in any stone turns these. Fight them.",
@@ -485,31 +485,31 @@
  "folk.leave:smith": "The anvil is yours, peopl. Bring bars to my next hearth if you want them worked.",
  "folk.leave:apothecary": "My salves are packed. Holders at other hearths have arms that need seeing to.",
  "folk.leave:tinker": "Your Joining Bench is the first I have seen. Other walkers will hear of it from me.",
- "folk.leave:runescribe": "A broken bed is no seat for the night. Build the room up again and send for me.",
+ "folk.leave:runescribe": "I cannot hold here with my bed broken. Build the room up again and send for me.",
  "folk.leave:beastcaller": "Nothing holds this ground tonight. My box of raw remains would draw them.",
  "folk.leave:deserter": "No fire of ours will take me back. Tonight I hold in an empty house.",
 
  "folk.extra:deserter.burrower": "The burrower took our people while we lived on its sand. They were in it when you boiled it down.",
  "folk.extra:wayfinder.moon_in": "Amāvassa is in {n} nights, peopl. Be under a roof or where you mean to fight.",
  "folk.extra:wayfinder.moon_in_one": "Amāvassa is tomorrow night. Have a roof over you by dusk.",
- "folk.extra:wayfinder.moon_tonight": "The moon is hollow tonight, peopl. It is Amāvassa, and the Chandasāvak have come down with its slivers.",
+ "folk.extra:wayfinder.moon_tonight": "The moon is hollow tonight, peopl. It is Amāvassa. At dusk the Chandasāvak come down with its slivers.",
  "folk.extra:wayfinder.next": "{said}",
 
  "walker.say:dusk": [
-  "I sit at this well until dark, peopl. Then I take my pot into the nearest house and hold it.",
+  "When dark comes I take my pot into the nearest house with a sound room, if one is free, and hold it.",
   "The crate in the end house has food in it. Fill it again when you pass.",
-  "I walk by day and sit down in whatever old house I reach by dusk.",
+  "At dusk I sit down by the well, and by first light I am gone from this village.",
   "Two pots this close would bring a pack, so I am the only one here.",
   "Holders on this road would sit down under your roof, peopl, if it had a bed, a door and a light.",
-  "At dark my hand goes on the stone, and it stays there until first light."
+  "In a house I hold, my hand stays on the stone from dark until first light."
  ],
  "walker.say:dark": [
   "It is Amāvassa, peopl. I am inside with the door shut.",
   "The moon is hollow tonight. Get under a roof."
  ],
  "walker.say:raid": [
-  "Packs are out for the stores tonight, and my pot is a store too.",
-  "Keep away from this house tonight, peopl. A pack that follows you here will cross my pot."
+  "Packs are out tonight, peopl. They come up round whoever is walking.",
+  "Keep away from here tonight, peopl. A pack comes up wherever you stand, and my hand is on the stone."
  ],
 
  "fire.say:before": [
@@ -537,10 +537,9 @@
  ],
 
  "march.say:march": [
-  "Find the lees. It goes to the fire.",
-  "Cut the peopl down and get to the chests.",
-  "Every store here draws. Burn it.",
-  "The bed it comes back to draws too. Break it.",
+  "Find the peopls. Each one carries lees.",
+  "Cut the peopl down and keep it down.",
+  "Spread out round it. It cannot face all of us.",
   "Back inside the light before dusk."
  ],
  "march.say:beaten": [

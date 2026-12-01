@@ -4,7 +4,7 @@ import { tx } from '../core/text';
 import { ITEMS, TIERS } from '../data/items';
 import { BOSSES, MOBS } from '../data/mobs';
 import { Climate } from '../world/gen/climate';
-import { locate } from '../world/gen/structures';
+import { locate, structDim } from '../world/gen/structures';
 import { BODY_Y_MAX, BODY_Y_MIN, XZ_MAX } from '../net/protocol';
 import { hashBlocks } from './genjob';
 import { type SimPlayer, toRecord } from './player';
@@ -78,7 +78,7 @@ export function cheat(sim: Sim, p: SimPlayer, cmd: string): string {
     case 'gear': { const t = TIERS[num(a[1], 0, TIERS.length - 1, true) ?? 2]; for (const k of ['sword', 'pickaxe', 'axe', 'bow', 'staff', 'totem', 'melee_0', 'melee_1', 'melee_2']) if (ITEMS.has(`${t.key}_${k}`)) p.inv.add({ k: `${t.key}_${k}`, n: 1 }); p.inv.add({ k: 'arrow', n: 99 }); p.inv.add({ k: 'salve', n: 10 }); return tx('cmd:gear', { name: t.name }); }
     case 'locate': {
       if (climateSeed !== sim.seed) { climate = new Climate(sim.seed); climateSeed = sim.seed; }
-      const o = locate(a[1], b.x, b.z, sim.seed, p.dim === 0 ? climate : null, sim.gen);
+      const o = locate(a[1], b.x, b.z, sim.seed, structDim(a[1]) === 0 ? climate : null, sim.gen);
       return o ? tx('cmd:located', { key: a[1], x: o[0], y: o[1], z: o[2] }) : tx('cmd:none_found');
     }
     case 'seed': return String(sim.seed);

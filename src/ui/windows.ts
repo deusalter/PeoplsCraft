@@ -3,7 +3,7 @@ import { hasText, joined, tx, txLines } from '../core/text';
 import { BLOCKS } from '../data/blocks';
 import { Item, MOD_BY_KEY, RARITY, STYLE_INFO, Stats, item, itemName, itemRarity, matches, setBonus } from '../data/items';
 import { RECIPES, Recipe, SMELTS, STATION_NAMES } from '../data/recipes';
-import { type NpcDef, folkOccasion } from '../data/npcs';
+import { type NpcDef, folkHour, folkTradeLine } from '../data/npcs';
 import { isNight } from '../sim/clock';
 import { sourceOf, tagName } from '../data/sources';
 import type { Game } from '../game';
@@ -37,7 +37,7 @@ interface View { arr: Slot[]; i: number; kind: Kind; root: HTMLElement; ic: HTML
 export type WinMode = 'inv' | 'station' | 'chest' | 'forge' | 'shop' | 'guide' | 'codex' | 'bench';
 /** The Guide and Known are pages: they lie over the window they were opened from, which the host keeps open. */
 const page = (m: WinMode): boolean => m === 'guide' || m === 'codex';
-type WinOpts = { station?: string; chest?: Slot[]; forge?: BlockEnt; shop?: NpcDef; bench?: BenchBox };
+type WinOpts = { station?: string; chest?: Slot[]; forge?: BlockEnt; shop?: NpcDef; bench?: BenchBox; said?: string };
 
 function statLines(s: Stats | undefined, cls = 'gd'): string { return rowsHtml(statRows(s, cls)); }
 const BOOK_CATS = ['win:cat.all', 'win:cat.tools', 'win:cat.weapons', 'win:cat.armour', 'win:cat.trinkets', 'win:cat.blocks', 'win:cat.other'];
@@ -61,6 +61,8 @@ export class Windows {
   private side: 'attr' | 'states' | 'skills' = 'attr';
   /** The crew member whose practice the tab shows, null for the player's own. */
   private skillSeat: number | null = null;
+  /** The line said once for the crew the host sent with the shop now opening; said at its first build only. */
+  private said: string | undefined;
   private book: HTMLElement | null = null; private bookRecipes: Recipe[] = []; private statsEl: HTMLElement | null = null; private forgeEls: HTMLElement[] = [];
   private rev = -1; private dragFrom: View | null = null; private mx = 0; private my = 0; private hover: View | null = null; private outArr: Slot[] = [null];
   private shopEl: HTMLElement | null = null;
@@ -129,7 +131,7 @@ export class Windows {
     this.back = page(mode) ? from ?? keep : null;
     this.open = true; this.mode = mode;
     this.station = mode === 'station' ? o.station! : 'hand'; this.gridW = mode === 'station' ? 3 : 2;
-    this.chest = o.chest ?? null; this.forge = o.forge ?? null; this.shop = o.shop ?? null; this.bench = o.bench ?? null;
+    this.chest = o.chest ?? null; this.forge = o.forge ?? null; this.shop = o.shop ?? null; this.bench = o.bench ?? null; this.said = o.said;
     this.build();
     this.root.classList.remove('hidden');
     g.input.uiMode = true; g.input.unlock();
@@ -292,7 +294,7 @@ export class Windows {
       el('div', 'ttl', mid, n.name);
       this.shopRpg(el('div', 'wcol', mid), n.key);
       this.sayEl = el('div', '', mid); this.sayEl.style.cssText = 'font-size:12px;color:#c4c9d8;max-width:300px;font-style:italic';
-      this.say(npcLine(g, n));
+      this.say(npcLine(g, n, this.said)); this.said = undefined;
       this.shopHead = el('div', 'shophead', mid);
       this.shopEl = el('div', 'scroll', mid); this.shopEl.style.width = '300px';
       const hint = el('div', '', mid, tx('win:shop.hint')); hint.style.cssText = 'font-size:11px;color:#9aa0b2;max-width:300px;line-height:1.4';
@@ -492,7 +494,7 @@ export class Windows {
       el('div', 'ttl', e, tx('win:buy_back')).style.marginTop = '2px';
       for (let i = sold.length - 1; i >= 0; i--) {
         const x = sold[i];
-        row(x.it.k, itemName(x.it) + (x.it.n > 1 ? ' x' + x.it.n : ''), tx('win:shop.price_coins', { n: x.price }), inv.coins, x.price, '', () => this.trade({ o: 'buyBack', id: x.id }));
+        row(x.it.k, x.it.n > 1 ? tx('tip:stack', { item: itemName(x.it), n: x.it.n }) : itemName(x.it), tx('win:shop.price_coins', { n: x.price }), inv.coins, x.price, '', () => this.trade({ o: 'buyBack', id: x.id }));
       }
       el('div', 'ttl', e, tx('win:for_sale')).style.marginTop = '6px';
     }
@@ -506,9 +508,8 @@ export class Windows {
     const g = this.g, r = this.op(op);
     if (r.msg) g.toast(r.msg, REFUSED);
     if (r.ok) g.audio.play('coin'); else if (r.snd) g.audio.play('error', 0.5);
-    // on a purchase the townsperson says a line of selling, and one of the short purse where the price could not be met
     const short = r.msg === tx('toast:not_enough_coins') || r.msg === tx('toast:not_enough', { thing: item('ash_token').name });
-    if (this.shop && op.o === 'buy' && (r.ok || short)) this.sayOne((r.ok ? 'folk.sell:' : 'folk.short:') + this.shop.key);
+    if (this.shop && op.o === 'buy' && (r.ok || short)) this.sayOne(folkTradeLine(this.shop.key, r.ok ? 'bought' : 'short'));
   }
   private say(line: string): void { if (this.sayEl) this.sayEl.textContent = '"' + line + '"'; }
   private sayOne(id: string): void { if (hasText(id)) { const l = txLines(id); this.say(l[(Math.random() * l.length) | 0]); } }
@@ -582,8 +583,7 @@ export class Windows {
     if (r.snd === 'coin') g.audio.play('coin'); else if (r.snd) g.audio.play(r.snd, 0.6);
     if (r.msg) g.toast(r.msg, '#f2c14e');
     g.audio.play('click', 0.5);
-    // a sale to the townsperson: a line of buying
-    if (this.shop && v.kind === 'inv') this.sayOne('folk.buy:' + this.shop.key);
+    if (this.shop && v.kind === 'inv') this.sayOne(folkTradeLine(this.shop.key, 'sold'));
   }
 
   // ---- tooltips ----
@@ -689,7 +689,7 @@ export class Windows {
   }
   private recipeTip(r: Recipe): string {
     const g = this.g, d = item(r.out);
-    let h = `<div class="nm" style="color:${RARITY[d.rarity].color}">${esc(d.name)}${r.n > 1 ? ' x' + r.n : ''}</div><div class="ty">${esc(r.station === 'hand' ? tx('tip:craft_anywhere') : tx('tip:made_at', { station: STATION_NAMES[r.station] }))}</div>`;
+    let h = `<div class="nm" style="color:${RARITY[d.rarity].color}">${esc(r.n > 1 ? tx('tip:stack', { item: d.name, n: r.n }) : d.name)}</div><div class="ty">${esc(r.station === 'hand' ? tx('tip:craft_anywhere') : tx('tip:made_at', { station: STATION_NAMES[r.station] }))}</div>`;
     for (const [want, n] of needs(r)) {
       let have = g.inv.count(want);
       for (const s of g.inv.craft) if (s && matches(want, s.k)) have += s.n;
@@ -704,13 +704,13 @@ export class Windows {
   }
 }
 
-/** What a townsperson says when the shop opens: the occasion the flags give, said once for the crew where it is one,
- *  and otherwise an ordinary line. */
-function npcLine(g: Game, n: NpcDef): string {
+/** What a townsperson says when the shop opens: `said`, the line said once for the crew that the host gave this player,
+ *  or what the hour holds, and otherwise an ordinary line. */
+function npcLine(g: Game, n: NpcDef, said: string | undefined): string {
   // a fire's window has no townsperson to speak
   if (!n.lines.length) return '';
-  const o = folkOccasion(n.key, g.flags, g.event.a, isNight(g.clock));
-  if (o && hasText(o.id)) { const l = txLines(o.id); return l[(Math.random() * l.length) | 0]; }
+  const o = said ?? folkHour(n.key, g.event.a, isNight(g.clock));
+  if (o && hasText(o)) { const l = txLines(o); return l[(Math.random() * l.length) | 0]; }
   if (n.key === 'wayfinder') {
     const moon = moonIn(g.flags, g.clock), r = Math.random();
     if (moon >= 0 && r > 0.85) return moon === 0 ? tx('folk.extra:wayfinder.moon_tonight') : moon === 1 ? tx('folk.extra:wayfinder.moon_in_one') : tx('folk.extra:wayfinder.moon_in', { n: moon });

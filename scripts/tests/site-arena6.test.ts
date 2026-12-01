@@ -3,8 +3,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { B } from '../../src/data/blocks';
-import { DIRS, STRUCTS, floorLine } from '../../src/world/gen/structures';
-import { Faults, originsOf, ring } from './sitelib';
+import { GEN } from '../../src/core/constants';
+import { DIRS, STRUCTS, floorLine, structAt } from '../../src/world/gen/structures';
+import { Faults, Ground, SEEDS, originsOf, ring } from './sitelib';
 
 const T = STRUCTS.find((t) => t.key === 'arena6')!;
 const N6 = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0], [0, 1, 0]];
@@ -56,4 +57,39 @@ test('arena6: what its lines name stands at every floor', () => {
   }
   assert.equal(f.list.length, 0, f.report());
   assert.ok(dirs.every((d) => d > 30) && fewest <= 7 && most >= 19, `lines in the four directions ${dirs}, of ${fewest} to ${most} stones`);
+});
+
+/** The columns a floor and its line stand on: the disc to the rim of the air it clears, and each stone of the line. */
+function footprint(o: [number, number, number], seed: number): { x: number; z: number; line: [number, number][] } {
+  const [dir, n] = floorLine(o[0], o[2], seed)!, [ax, az] = DIRS[dir];
+  return { x: o[0], z: o[2], line: Array.from({ length: n }, (_, j) => [o[0] + ax * (17 + 2 * j), o[2] + az * (17 + 2 * j)] as [number, number]) };
+}
+/** Whether two floors' footprints come within `gap` cells of each other. */
+function touch(a: ReturnType<typeof footprint>, b: ReturnType<typeof footprint>, gap: number): boolean {
+  if (Math.hypot(a.x - b.x, a.z - b.z) <= 32 + gap) return true;
+  for (const [p, q] of [[a, b], [b, a]]) for (const [x, z] of p.line) if (Math.hypot(x - q.x, z - q.z) <= 16 + gap) return true;
+  return a.line.some(([x, z]) => b.line.some(([u, v]) => Math.max(Math.abs(x - u), Math.abs(z - v)) <= gap + 1));
+}
+
+test('arena6: no floor or line runs into another floor or its line', () => {
+  const faults: string[] = [];
+  let floors = 0;
+  for (const seed of [17, ...SEEDS.slice(0, 13)]) {
+    const at = new Map<string, [number, number, number]>();
+    for (let rz = -20; rz <= 20; rz++) for (let rx = -20; rx <= 20; rx++) { const o = structAt(T, rx, rz, seed, null, GEN); if (o) { at.set(`${rx},${rz}`, o); floors++; } }
+    for (const [k, o] of at) {
+      const [rx, rz] = k.split(',').map(Number);
+      for (const [dx, dz] of [[1, 0], [0, 1], [1, 1], [1, -1]]) {
+        const p = at.get(`${rx + dx},${rz + dz}`);
+        if (p && touch(footprint(o, seed), footprint(p, seed), 2)) faults.push(`seed ${seed}: the floors at ${o.join(',')} and ${p.join(',')}`);
+      }
+    }
+  }
+  assert.ok(floors > 4000, `${floors} floors`);
+  assert.deepEqual(faults, []);
+  // seed 17, the pair of the regions 9,10 and 10,10 a reader found joined into one line of stones
+  const g = new Ground(17, 2);
+  let run = 0, longest = 0;
+  for (let x = 1880; x <= 1932; x++) { if (g.get(x, 150, 2037) === B.riftstone || g.get(x - 1, 150, 2037) === B.riftstone) run++; else run = 0; longest = Math.max(longest, run); }
+  assert.ok(longest < 45, `stones every second cell across ${longest} cells at y 150, z 2037`);
 });

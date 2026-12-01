@@ -111,12 +111,14 @@ export function trySpawn(realm: Realm, pl: SimPlayer): void {
     if (pick > 0) continue;
     if (d.hostile && homeHolds(d) && !sim.shared.events.a && dim === 0 && zones.some((h) => Math.hypot(h[0] - x, h[2] - z) < 28)) return;
     const n = s.group[0] + Math.floor(rnd() * (s.group[1] - s.group[0] + 1));
+    let shoal = 0;
     for (let i = 0; i < n; i++) {
       const mx = x + 0.5 + (rnd() - 0.5) * 3, mz = z + 0.5 + (rnd() - 0.5) * 3;
       // a member of the group scattered inside a held house ward does not come up
       if (d.hostile && homeHolds(d) && !sim.shared.events.a && zones.some((h) => Math.hypot(h[0] + 0.5 - mx, h[2] + 0.5 - mz) < 28)) continue;
       const m = mobs.spawn(d.key, mx, y + 0.05, mz);
       if (m) m.by = pl.id;
+      if (m && d.ai === 'fish') m.shoal = shoal ||= m.id;
       if (m && d.hostile) { m.dmgMul = 1 + sim.difficulty() * 0.12; m.hp = m.maxHp = Math.round(d.hp * (1 + sim.difficulty() * 0.15)); }
     }
     return;

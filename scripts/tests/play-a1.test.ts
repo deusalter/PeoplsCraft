@@ -179,7 +179,7 @@ test('coming on a village sets seen and the region it was first seen in, once fo
 });
 
 test('coming on a dungeon is standing in one of its rooms; the hearth opens only on a hearthstone of dressed stone', () => {
-  const seed = 1, { sim, store } = host(seed), cl = sim.climate, dt = STRUCTS.find((q) => q.key === 'dungeon')!;
+  const seed = 1, { sim, store } = host(seed, GEN), cl = sim.climate, dt = STRUCTS.find((q) => q.key === 'dungeon')!;
   const o = locate('dungeon', 0, 0, seed, cl, GEN)!, rx = Math.floor(o[0] / 160), rz = Math.floor(o[2] / 160);
   const rooms = dungeonRooms(o[0], o[2], mulberry32(hashInt(rx, dt.salt, rz, seed)));
   stand(sim, 'a', o[0] + 0.5, o[1] + 6, o[2] + 0.5);

@@ -129,12 +129,12 @@ export const STRUCTS: StructType[] = [
       for (const [dx, dz] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) { pillar(w, x + dx, y + 1, z + dz, 2, post); }
       for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) w.set(x + dx, y + 4, z + dz, roof);
       w.set(x, y + 3, z, B.lantern);
-      const v = housesOf(x, y, z, r, seed, cl!);
+      const v = housesOf(x, y, z, r, seed, cl!, gen);
       // from step 4 on a path stops short of the well and of every house, so it breaks no rim, post, wall or door
       const built = (qx: number, qz: number): boolean => gen >= 2 && ((Math.abs(qx - x) <= 2 && Math.abs(qz - z) <= 2) || v.houses.some((o) => Math.abs(qx - o.hx) <= o.hw + 1 && Math.abs(qz - o.hz) <= o.hd + 1));
       for (const h of v.houses) {
         const { a, R, hx, hz, hw } = h;
-        house(w, hx, h.hy, hz, hw, h.hd, h.face, h.bed, wall, post, roof, 'village', gen >= 2 && v.burned, gen >= 2, h.core);
+        house(w, hx, h.hy, hz, hw, h.hd, h.face, h.bed, wall, post, roof, 'village', v.burned, v.hearths, h.core);
         // path back to the well, laid on the natural surface
         const steps = Math.ceil(R);
         for (let s = 3; s < steps - hw; s++) {
@@ -299,11 +299,15 @@ export const STRUCTS: StructType[] = [
       }
       // from step 4 on the dome is the animal's growth: its inner face is fungus cap, in rock wherever the hollow had
       // none behind it; each post carries a wide cap, the four lamps hang under the roof, and three more hang east
-      for (let dz = -18; dz <= 18; dz++) for (let dx = -18; dx <= 18; dx++) for (let k = 1; k <= 15; k++) {
-        if (domeAir(dx, k, dz)) continue;
-        const face = domeFace(dx, k, dz);
-        if (face) w.set(x + dx, y + k, z + dz, hash01(x + dx, y + k, z + dz, seed) < 0.2 ? B.gloomcap_teal : B.gloomcap_violet);
-        else if (dx * dx + dz * dz <= 324 && !T_SOLID[w.get(x + dx, y + k, z + dz)] && STEPS.some(([a, b, c]) => domeFace(dx + a, k + b, dz + c))) w.set(x + dx, y + k, z + dz, B.gloomstone);
+      // only the columns of the chunk being built: the build runs once for every chunk in its reach
+      for (let dz = -18; dz <= 18; dz++) for (let dx = -18; dx <= 18; dx++) {
+        if (!w.inside(x + dx, y, z + dz)) continue;
+        for (let k = 1; k <= 15; k++) {
+          if (domeAir(dx, k, dz)) continue;
+          const face = domeFace(dx, k, dz);
+          if (face) w.set(x + dx, y + k, z + dz, hash01(x + dx, y + k, z + dz, seed) < 0.2 ? B.gloomcap_teal : B.gloomcap_violet);
+          else if (dx * dx + dz * dz <= 324 && !T_SOLID[w.get(x + dx, y + k, z + dz)] && STEPS.some(([a, b, c]) => domeFace(dx + a, k + b, dz + c))) w.set(x + dx, y + k, z + dz, B.gloomstone);
+        }
       }
       ringOf(6, 12, (dx, dz, i) => {
         pillar(w, x + dx, y, z + dz, 4, B.gloom_stem);
@@ -328,10 +332,19 @@ export const STRUCTS: StructType[] = [
   // `long` for the line of stones of step 4; a world of version 1 writes nothing past the radius
   { key: 'arena6', dim: 2, cell: 12, chance: 1, radius: 18, salt: 139, y: 150, long: true, reach: 56, sight: { dist: 16, since: 2, point: stoneOn(2) },
     // from step 4 on the disc and its line lie in open air: no island, nor a tree or a spire on one, comes near them
-    fits(x, z, _cl, seed, gen) {
+    // and no other floor or its line comes within two cells of it or its line: both give way
+    fits(x, z, _cl, seed, gen, base) {
       if (gen < 2) return true;
       for (let dz = -17; dz <= 17; dz++) for (let dx = -17; dx <= 17; dx++) if (dx * dx + dz * dz <= 289 && !skyClear(seed, x + dx, z + dz)) return false;
-      return !!floorLine(x, z, seed);
+      if (!floorLine(x, z, seed)) return false;
+      if (base) return true;
+      const size = this.cell * 16, rx = Math.floor(x / size), rz = Math.floor(z / size);
+      for (let qz = rz - 1; qz <= rz + 1; qz++) for (let qx = rx - 1; qx <= rx + 1; qx++) {
+        if (qx === rx && qz === rz) continue;
+        const o = structBase(this, qx, qz, seed, null, gen);
+        if (o && floorsNear(x, z, o[0], o[2], seed)) return false;
+      }
+      return true;
     },
     build(w, x, y, z, r, _cl, seed, gen) {
       for (let k = 0; k < 5; k++) disc(w, x, y - k, z, 15 - k * 2, B.riftstone, B.prism_crystal, r, k === 0 ? 0.06 : 0);
@@ -399,6 +412,18 @@ export function floorLine(x: number, z: number, seed: number): [number, number] 
     if (clear) return [dir, n];
   }
   return null;
+}
+/** The stones of the line of the `arena6` at (x, z), as columns. */
+function lineCells(x: number, z: number, seed: number): [number, number][] {
+  const [dir, n] = floorLine(x, z, seed)!, [ax, az] = DIRS[dir];
+  return Array.from({ length: n }, (_, j) => [x + ax * (17 + 2 * j), z + az * (17 + 2 * j)]);
+}
+/** Whether two `arena6` floors, each its disc to the rim of the air it clears and its line, come within two cells. */
+function floorsNear(x: number, z: number, u: number, v: number, seed: number): boolean {
+  if (Math.hypot(x - u, z - v) <= 34) return true;
+  const a = lineCells(x, z, seed), b = lineCells(u, v, seed);
+  if (a.some(([p, q]) => Math.hypot(p - u, q - v) <= 18) || b.some(([p, q]) => Math.hypot(p - x, q - z) <= 18)) return true;
+  return a.some(([p, q]) => b.some(([r, s]) => Math.max(Math.abs(p - r), Math.abs(q - s)) <= 3));
 }
 /** From step 4 on a killing floor gives way to every floor of a lower number in its realm that lies within the two radii
  *  plus 2, so that no floor is stamped over another. */
@@ -484,10 +509,11 @@ function place(t: StructType, rx: number, rz: number, seed: number, cl: Climate 
 }
 
 /** Where the first `arena1` of a world stands, from the spawn: a hashed 120 to 260 strides off, south-east (between +x
- *  and +z) for three seeds in four and in a hashed direction for the fourth. */
+ *  and +z) for three seeds in four and in a hashed direction for the fourth. Each draw is the chance draw of an `arena1`
+ *  region, which its chance of 1 never reads, so none moves another origin. */
 export function firstStone(cl: Climate, seed: number): [number, number] {
   const sp = cl.spawn, d = 120 + Math.floor(hash01(7, 101, 5, seed) * 141);
-  const a = hash01(5, 101, 9, seed) < 0.75 ? hash01(9, 101, 5, seed) * Math.PI / 2 : hash01(9, 102, 5, seed) * Math.PI * 2;
+  const a = hash01(5, 101, 9, seed) < 0.75 ? hash01(9, 101, 5, seed) * Math.PI / 2 : hash01(5, 101, 7, seed) * Math.PI * 2;
   return [Math.round(sp[0] + Math.cos(a) * d), Math.round(sp[1] + Math.sin(a) * d)];
 }
 
@@ -556,10 +582,12 @@ export interface House {
   /** A ward core under the hearthstone. */
   core: boolean;
 }
-export interface Village { x: number; y: number; z: number; burned: boolean; houses: House[] }
+/** `hearths`: its houses have the hearthstone, from generator version 2 on. `burned`: its hearth floors are burned, which
+ *  only such a village has. */
+export interface Village { x: number; y: number; z: number; burned: boolean; hearths: boolean; houses: House[] }
 
 /** The houses of a village with its origin at (x, y, z), from the draws the village build makes of `r`, in its order. */
-function housesOf(x: number, y: number, z: number, r: Rnd, seed: number, cl: Climate): Village {
+function housesOf(x: number, y: number, z: number, r: Rnd, seed: number, cl: Climate, gen: number): Village {
   const n = 4 + ((r() * 3) | 0), phase = r() * 6.283, houses: House[] = [];
   for (let i = 0; i < n; i++) {
     const a = phase + (i / n) * 6.283, R = 13 + r() * 9, hx = Math.round(x + Math.cos(a) * R), hz = Math.round(z + Math.sin(a) * R);
@@ -569,12 +597,13 @@ function housesOf(x: number, y: number, z: number, r: Rnd, seed: number, cl: Cli
     houses.push({ hx, hy, hz, hw, hd, face, a, R, bed, hearth: [hx - sx * (hw - 1), hy, hz - sz * (hd - 1)], core: hash01(hx, 239, hz, seed) < 0.125 });
   }
   const rx = Math.floor(x / (BY_KEY.get('village')!.cell * 16)), rz = Math.floor(z / (BY_KEY.get('village')!.cell * 16));
-  return { x, y, z, burned: cl.biomeAt(x, z) === BIOME.savanna && hash01(rx, 18, rz, seed) < 0.4, houses };
+  const hearths = gen >= 2;
+  return { x, y, z, burned: hearths && cl.biomeAt(x, z) === BIOME.savanna && hash01(rx, 18, rz, seed) < 0.4, hearths, houses };
 }
 /** The village of a region and its houses, as its build puts them; null where the region has none. */
 export function villageHouses(rx: number, rz: number, seed: number, cl: Climate, gen: number): Village | null {
   const t = BY_KEY.get('village')!, o = structAt(t, rx, rz, seed, cl, gen);
-  return o ? housesOf(o[0], o[1], o[2], mulberry32(hashInt(rx, t.salt, rz, seed)), seed, cl) : null;
+  return o ? housesOf(o[0], o[1], o[2], mulberry32(hashInt(rx, t.salt, rz, seed)), seed, cl, gen) : null;
 }
 /** The middle of each room of a dungeon with its origin at (x, z), from the draws that open its build: the first room
  *  at the origin, then for each next one across or along, the length and the sign, clamped 24 from the origin. */
@@ -617,6 +646,23 @@ export function dungeonRoomAt(x: number, y: number, z: number, seed: number, cl:
     return false;
   });
   return hit;
+}
+/** Whether feet at (x, y, z) in realm `dim` stand at a site of `key`, as the host comes on it; `slack` widens a distance.
+ *  A row of another realm is never stood at, and a row is drawn with the climate of its own realm. `blockAt` reads the
+ *  living ground's cells, for a hearthstone; the burned floor is tested on the village, as the host does. */
+export function standsAt(key: string, dim: number, x: number, y: number, z: number, seed: number, cl: Climate, gen: number, slack: number, blockAt: (x: number, y: number, z: number) => number): boolean {
+  const t = BY_KEY.get(key);
+  if (t?.sight) return t.dim === dim && !!sightNear(t, x, y, z, seed, t.dim === 0 ? cl : null, gen, slack);
+  if (key === 'dungeon') return dim === 0 && !!dungeonRoomAt(x, y, z, seed, cl, gen);
+  if ((key !== 'hearth' && key !== 'burned_hearths') || dim !== 0) return false;
+  const at = houseAt(x, y, z, seed, cl, gen);
+  return !!at && hasHearthstone(at, blockAt) && (key === 'hearth' || at.v.burned);
+}
+/** The house was built with its hearthstone and the stone is still in its cell. A stone laid in the cell of a house built
+ *  before version 2, which has a plank there and no burned floor, does not count. */
+export function hasHearthstone(at: { v: Village; h: House }, blockAt: (x: number, y: number, z: number) => number): boolean {
+  const [hx, hy, hz] = at.h.hearth;
+  return at.v.hearths && blockAt(hx, hy, hz) === B.wardstone;
 }
 /** The house of a village whose inside holds the feet at (x, y, z): within its walls, over its floor and under its roof. */
 export function houseAt(x: number, y: number, z: number, seed: number, cl: Climate, gen: number): { v: Village; h: House } | null {

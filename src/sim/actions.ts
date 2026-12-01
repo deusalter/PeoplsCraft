@@ -370,9 +370,10 @@ export function talk(sim: Sim, p: SimPlayer, mobId: number): boolean {
   const m = sim.realms[p.dim].mobs.byId(mobId), n = m ? npcOf(m.def.key) : undefined;
   if (!m || !n) return false;
   m.talk = TALK_HOLD;
-  // a line said once for the crew is marked as said; the client chose it from the flags as they stood before this
+  // a line said once for the crew is marked as said and sent with the shop, since the flag reaches the clients only at the step's end
   const said = folkOccasion(n.key, sim.flags, sim.shared.events.a, sim.isNight());
-  setWindow(sim, p, { mode: 'shop', npc: n.key, mob: m.id, sold: [] }); announce(sim, p, { t: 'open', mode: 'shop', npc: n.key });
+  setWindow(sim, p, { mode: 'shop', npc: n.key, mob: m.id, sold: [] });
+  announce(sim, p, said?.told ? { t: 'open', mode: 'shop', npc: n.key, said: said.id } : { t: 'open', mode: 'shop', npc: n.key });
   if (said?.told) sim.addFlag(said.told);
   // docs/rpg/DESIGN.md 7.2, 7.5: what the house says of an unsupplied night or of the draw near the beds, as speech
   const tl = turnLine(sim, n.key);

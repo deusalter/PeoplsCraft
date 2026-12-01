@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { hasText, tx } from '../../src/core/text';
-import { NPCS, folkOccasion } from '../../src/data/npcs';
+import { NPCS, folkHour, folkOccasion } from '../../src/data/npcs';
 import { talk } from '../../src/sim/actions';
 import { crew, put, toasts } from './codexlib';
 
@@ -46,6 +46,20 @@ test('the host marks a line said once as said, for the crew, when trade opens', 
   talk(r.sim, r.a, m.id); talk(r.sim, r.a, m.id);
   assert.ok(r.sim.flags.has('told:wayfinder.3'));
   assert.equal(said(), null);
+});
+
+test('two players who open trade at the same step are each told the line the host marked for them, before the flags reach them', () => {
+  const r = crew({ flags: ['started', 'boss:1', 'npc:wayfinder'] });
+  const m = put(r, 'n_wayfinder', 2.5, r.store.top, 2.5), opened = new Map<number, { said?: string }>();
+  r.sim.sink.send = (slot, msg) => { if (msg.t === 'open') opened.set(slot, msg); };
+  talk(r.sim, r.a, m.id); talk(r.sim, r.b, m.id);
+  assert.equal(opened.get(r.a.slot)?.said, 'folk.meet:wayfinder');
+  assert.equal(opened.get(r.b.slot)?.said, 'folk.stage:wayfinder.1');
+  talk(r.sim, r.a, m.id);
+  assert.equal(opened.get(r.a.slot)?.said, undefined, 'nothing left to say once');
+  // a client told nothing chooses only from the hour, whatever its flags still hold
+  assert.equal(folkHour('wayfinder', null, false), null);
+  assert.equal(folkHour('wayfinder', 'moon', true), 'folk.dark:wayfinder');
 });
 
 const said = (r: ReturnType<typeof crew>, key: string): number => r.ev.filter(([, e]) => e[0] === 'sy' && e[2] === key).length;

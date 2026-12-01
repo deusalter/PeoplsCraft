@@ -65,6 +65,10 @@ export interface SharedState extends RpgShared {
   /** Kills by the crew, by creature key (plan D.2): feeders, the five animals and the eight, never a person. Saved, never
    *  sent; only the step a count opens is. Absent in a world saved before step 4. */
   kills?: Record<string, number>;
+  /** The kinds of sand-country fighter seen on the running march, and whether a moon ran since the last dawn (plan D.3).
+   *  Saved, so that an attack a restart ends at its first step still opens what it would have; never sent. */
+  march?: string[];
+  moonRan?: boolean;
 }
 
 /** Milliseconds of generation one step may spend under a real clock when the chunk source generates in this thread. */
@@ -401,7 +405,7 @@ export class Sim {
   exportShared(): SharedState {
     const s = this.shared;
     return { ...s, flags: [...this.flags], events: { ...s.events }, homes: s.homes.map((h) => ({ ...h })), worldSpawn: [s.worldSpawn[0], s.worldSpawn[1]],
-      gates: s.gates.map((g) => ({ ...g })), summons: s.summons.map((q) => ({ ...q })), owed: plain(s.owed), ...(s.kills ? { kills: { ...s.kills } } : {}), ...exportRpg(s) };
+      gates: s.gates.map((g) => ({ ...g })), summons: s.summons.map((q) => ({ ...q })), owed: plain(s.owed), ...(s.kills ? { kills: { ...s.kills } } : {}), ...(s.march ? { march: [...s.march] } : {}), ...exportRpg(s) };
   }
   /** Every record that may have changed, as copies taken at this instant: the world, every player in memory, and the edit
    *  maps touched since the last call (`all`: every edit map in memory). `now` is the wall time the records are stamped with. */

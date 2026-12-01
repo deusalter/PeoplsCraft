@@ -2,7 +2,7 @@
 // through src/core/text.ts there, no shown literal is left at an entry's place, and every character the shipped text uses
 // is a glyph of the font the menus are drawn in.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
 import { GAME_TITLE } from '../../src/core/constants';
 import { PLACES, gameName, hasText, textIds, tx, txLines } from '../../src/core/text';
@@ -73,6 +73,17 @@ test('no shown literal is left at the place of an entry', () => {
     }
   }
   assert.deepEqual(bad, []);
+});
+
+// a count after a name ('Torch x4') is a shown word too; sweep.mjs passes a one-letter literal as a key, so look for it here
+test('no name and count is joined with a letter written in the source', () => {
+  const bad: string[] = [];
+  const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${d}/${e.name}`) : e.name.endsWith('.ts') ? [`${d}/${e.name}`] : []));
+  for (const f of [...walk('src/ui'), ...walk('src/client'), 'src/game.ts']) {
+    readFileSync(f, 'utf8').split('\n').forEach((l, i) => { if (/(['"`])\s*x\s*\1\s*\+|\}\s*x\$\{/.test(l)) bad.push(`${f}:${i + 1}`); });
+  }
+  assert.deepEqual(bad, []);
+  assert.equal(tx('tip:stack', { item: 'A', n: 4 }), tx('tip:stack').replace('{item}', 'A').replace('{n}', '4'));
 });
 
 test('every id the source passes to the loader has text, and every text has an entry', () => {
