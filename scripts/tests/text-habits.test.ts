@@ -400,3 +400,20 @@ test('a wooden sword kills a great feeder, and no line says it cannot', () => {
   assert.equal(m.active, false, `Vanahar fell to wood after ${blows} blows`);
   for (const l of lines('gear.desc:wood_sword')) assert.doesNotMatch(l, /cannot be killed|wood cannot|no great feeder/i, l);
 });
+
+// Hīrak drops whole from its ore and goes straight into the anvil's recipes; nothing splits it. Gear has no wear and never
+// breaks (src/data/items.ts carries no durability), so no line has a Hīrak piece split under a blow.
+const HIRAK_LINES = [
+  'item.desc:lumenite', 'block.desc:anvil', 'codex.seen:material:lumenite', 'gear.desc:lumenite_axe', 'gear.desc:lumenite_shovel',
+  'gear.desc:lumenite_sword', 'gear.desc:lumenite_ranged_1', 'gear.desc:lumenite_summon_1', 'gear.desc:cinder_sword', 'gear.desc:prism_sword',
+];
+test('no line has Hīrak split or cleaved, at the anvil or under a blow', () => {
+  assert.ok(RECIPES.every((rc) => !(rc.in ?? []).some(([k]) => k === 'lumenite') || rc.out !== 'lumenite'), 'no recipe turns Hīrak into Hīrak');
+  for (const k of ['lumenite_axe', 'lumenite_shovel', 'lumenite_sword']) {
+    const rc = RECIPES.find((x) => x.out === k)!;
+    assert.equal(rc.station, 'anvil', k);
+    assert.ok(Object.values(rc.key ?? {}).includes('lumenite'), `${k} takes the gem as it comes`);
+  }
+  assert.doesNotMatch(readFileSync('src/data/items.ts', 'utf8'), /durab|breaks?\b/i);
+  for (const id of HIRAK_LINES) for (const l of lines(id)) assert.doesNotMatch(l, /split|cleav|joints/i, `${id}: ${l}`);
+});
