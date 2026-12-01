@@ -323,3 +323,19 @@ test('a held house keeps Jatu off as it keeps off any kind, and no line ties the
   }
   for (const l of lines('beast.sight:crag_bat')) assert.doesNotMatch(l, /\bhang|roost/i, l);
 });
+
+// The evidence for the read of the house ward is a raid started with a townsperson housed (src/sim/codex.ts). A raid's
+// waves come up round a player and the ward is not asked (src/sim/events.ts); two homes are as one, and nothing in a
+// wave is weighed against a hearth or leads the rest.
+test('the read of the house ward says only that a raid comes up beside a held room', () => {
+  const r = crew({ flags: ['started', 'boss:1', 'npc:provisioner', 'npc:smith'] }), top = r.store.top;
+  r.sim.shared.homes.push({ x: 0, y: top, z: 0, npc: 'provisioner' }, { x: 4, y: top, z: 0, npc: 'smith' });
+  r.realm.mobs.safeZones = [[0, top, 0], [4, top, 0]];
+  r.realm.mobs.hostileCap = 0;
+  r.sim.events.start('raid');
+  for (let i = 0; i < 40; i++) r.sim.events.tick(0.25);
+  const wave = r.realm.mobs.list.filter((m) => m.active && m.event);
+  assert.ok(wave.length >= 2, 'a wave came up');
+  assert.ok(wave.some((m) => Math.hypot(m.x, m.z) < 28), 'inside the ward of two held homes');
+  for (const l of lines('codex.read:ground:ward')) assert.doesNotMatch(l, /weaker|stronger|\bdraws?\b|\bled\b|\bleads?\b|two held/i, l);
+});
