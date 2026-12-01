@@ -32,7 +32,7 @@
  "beast.sight:thornling": "Kantak pass for bushes by day: waist-high bramble and sapling with a red bud on top. At night they walk.",
  "beast.kill:thornling": "Thorn and plant fibre. It eats green growth and is made of it, and nothing else came out.",
  "beast.habit:thornling": "Kantak stand still among the bushes by day until a body comes within fourteen strides. After dark they walk.",
- "beast.once:thornling": "One went down at our walls in a Night raid. Since Vanahar was killed, its packs come for the stores at dusk.",
+ "beast.once:thornling": "One went down in a Night raid. Since Vanahar was killed, its packs come up round us at dusk, wherever we are.",
 
  "beast.sight:gelcap": "Their jelly is what goes into the offering for Vanahar. Kinva sit in the grass by day, knee-high and red-skinned, and hop at anyone who comes near.",
  "beast.kill:gelcap": "Nothing under the skin but jelly. It has no shape of its own inside.",
@@ -129,20 +129,20 @@
  "beast.habit:dune_mite": "They come off the burrower when it thrashes, and leave nothing behind when killed.",
  "beast.once:dune_mite": "Maruhar went back under the sand at its altar while Kīta were still on the floor. None of them was left on the sand afterwards.",
 
- "beast.sight:ashen_raider": "Sand people with blades march on peopls' houses at first light, grey with the ash of their own fires. They go for what is stored and go home at dusk.",
+ "beast.sight:ashen_raider": "Sand people with blades come at peopls at first light, grey with the ash of their own fires. They fight until they are beaten off, or go home at dusk.",
  "beast.kill:ashen_raider": "He carried a Mūda, a grey token broken from the glass under one of their fires, and now and then an iron bar. The lees on him had been taken on the way, for the fire.",
  "beast.habit:ashen_raider": "He fights with a blade, comes with the Sand March at dawn, and goes home at dusk.",
- "beast.once:ashen_raider": "A fighter of theirs fell at our walls during a Night raid. A few of his people now come in behind the dusk packs, to reach a store while the pack has us busy.",
+ "beast.once:ashen_raider": "A fighter of theirs fell during a Night raid. A few of his people now come up among the dusk packs, blades out.",
 
  "beast.sight:ashen_hexer": "His people burn a kill where it lies, with a long iron whose head is a basket of pitch. On a march he throws that burning pitch at the peopls.",
  "beast.kill:ashen_hexer": "He carried Mūda, and the long iron with its basket head packed with pitch and Ember Dust.",
  "beast.habit:ashen_hexer": "He throws burning pitch from thirteen strides and does not close.",
- "beast.once:ashen_hexer": "One carried a Crystal from one of our stores. A march takes what it finds for the fire, and crystal is lees to them.",
+ "beast.once:ashen_hexer": "One fell with a Crystal on it. At their fires, the Deserter says, crystal is lees and goes in the fire.",
 
- "beast.sight:siege_brute": "The biggest of a march comes behind the rest, in thick padding, with a beam for doors and chests.",
+ "beast.sight:siege_brute": "The biggest of a march comes up behind the rest, in thick padding, swinging a wooden beam at the nearest peopl.",
  "beast.kill:siege_brute": "He carried more Mūda than the rest of the march, and iron.",
  "beast.habit:siege_brute": "He is the biggest of the march, slow and hard to knock back.",
- "beast.once:siege_brute": "He came up to our walls last on a Sand March, when half the march was already there.",
+ "beast.once:siege_brute": "He came up last on a Sand March, when half the march was already on us.",
 
  "beast.sight:m_thornling": "When we first drove the bones of the Iron Totem, a green lump the size of a fist came off it, with one red thorn.",
  "beast.kill:m_thornling": "It struck its first feeder down as hard as iron would. Its body is the iron of the totem head.",
@@ -191,7 +191,7 @@
 
  "eight.sight:b_colossus": "Root, bark and moss made a body larger than anything else in the wood. Its roots went down into the joints of the paving and up the six oaks of the floor. Each footfall could be heard.",
  "eight.kill:b_colossus": "Root and wood came out of it, and worked iron bars with them. Nothing in a wood makes bars. Vanahar Remains still moved in the hand after the kill.",
- "eight.loss:b_colossus": "Every hostile thing we met was harder to kill from the day it died. Some dusks later Tama and Kantak were round our houses in twos and threes, going for the stores until dawn.",
+ "eight.loss:b_colossus": "Every hostile thing we met was harder to kill from the day it died. Some dusks later Tama and Kantak came up round us in twos and threes wherever we stood, and kept coming until dawn.",
  "eight.habit:b_colossus": "Each bait laid at its stone has brought one up, as large as the first. Close in, it stamps and the paving heaves. Further off, it runs at us.",
  "eight.once:b_colossus": "One of us stood behind an oak of the floor when it began a charge. It ran into the trunk, and the oak stood.",
  "eight.said:b_colossus": "The forebears set Vanahar over Vana when the stones were raised. Lees from it turns everything of the woods that walks. Vana comes back to us with it.",

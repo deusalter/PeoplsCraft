@@ -309,7 +309,7 @@
   "Shut the door and stay inside until the sun is up."
  ],
  "folk.dark:provisioner": [
-  "No pack will come for the stores tonight. The things from the moon are out instead."
+  "No pack comes up tonight. The things from the moon are out instead."
  ],
  "folk.dark:smith": [
   "My door stays shut from now until first light, peopl. The moon is dark."
@@ -336,20 +336,20 @@
   "Fight them at the walls, peopl. I hold until they are gone."
  ],
  "folk.attack:provisioner": [
-  "They have come for the stores. Get between them and the chests.",
-  "I do not fight, peopl. If they reach the bed I will have to go."
+  "Each pack comes up round one peopl, wherever that peopl stands. Stay near the others.",
+  "I do not fight, peopl. I can sell you arrows while it lasts."
  ],
  "folk.attack:smith": [
-  "They will break my anvil and the bed first, peopl. I am holding and cannot lift the hammer.",
-  "A forge of remains draws as well as the chests. They will go for it."
+  "I am holding and cannot lift the hammer tonight, peopl. Bring me what breaks at first light.",
+  "They go for the nearest peopl. Keep your edge between you and them."
  ],
  "folk.attack:apothecary": [
   "Stand at the edge, peopl. I am staying by the bed.",
   "Bring me whoever is hurt when it is over."
  ],
  "folk.attack:tinker": [
-  "They want what is in the chests. Do not let them have it.",
-  "My pieces are in the box by the bed. Stand over it."
+  "They go for the nearest peopl, and the next pack comes up round another.",
+  "Wear what I sold you, peopl. A piece left in a box does nothing out there."
  ],
  "folk.attack:runescribe": [
   "No cut in any stone turns these. Fight them.",
@@ -508,8 +508,8 @@
   "The moon is hollow tonight. Get under a roof."
  ],
  "walker.say:raid": [
-  "Packs are out for the stores tonight, and my pot is a store too.",
-  "Keep away from this house tonight, peopl. A pack that follows you here will cross my pot."
+  "Packs are out tonight, peopl. They come up round whoever is walking.",
+  "Keep away from here tonight, peopl. A pack comes up wherever you stand, and my hand is on the stone."
  ],
 
  "fire.say:before": [
@@ -537,10 +537,9 @@
  ],
 
  "march.say:march": [
-  "Find the lees. It goes to the fire.",
-  "Cut the peopl down and get to the chests.",
-  "Every store here draws. Burn it.",
-  "The bed it comes back to draws too. Break it.",
+  "Find the peopls. Each one carries lees.",
+  "Cut the peopl down and keep it down.",
+  "Spread out round it. It cannot face all of us.",
   "Back inside the light before dusk."
  ],
  "march.say:beaten": [
