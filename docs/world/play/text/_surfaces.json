@@ -499,13 +499,13 @@
  "never_shown": [
   {
    "file": "src/game.ts",
-   "line": 672,
+   "line": 667,
    "text": "chunks  ${c.meshed} meshed",
    "why": "the F3 overlay (game.ts debugLines: chunks, draw, cpu, pos, world, ents, view, with facing words such as \"north (-z)\"): a developer readout of counts, timings and positions, not game text"
   },
   {
    "file": "src/game.ts",
-   "line": 669,
+   "line": 664,
    "text": "'north (-z)', 'west (-x)', 'south (+z)', 'east (+x)'",
    "why": "the facing words of the F3 overlay's pos line: part of the same developer readout"
   },
@@ -619,37 +619,37 @@
   },
   {
    "file": "src/game.ts",
-   "line": 673,
+   "line": 668,
    "text": "draw    ${info.render.calls} calls",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 674,
+   "line": 669,
    "text": "cpu     chunks ${this.prof.world",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 675,
+   "line": 670,
    "text": "pos     ${p.x.toFixed(2)}",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 676,
+   "line": 671,
    "text": "world   ${DIMS[this.dim].name}",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 677,
+   "line": 672,
    "text": "ents    ${this.ents.mobCount} creatures",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 678,
+   "line": 673,
    "text": "view    ${w.renderDist} chunks",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
@@ -18710,7 +18710,7 @@
    "key": "bed",
    "needs": [],
    "file": "src/game.ts",
-   "line": 487,
+   "line": 482,
    "now": "Right-click: rest / set spawn",
    "voice": "label",
    "limit": 48,
@@ -18721,7 +18721,7 @@
    "key": "berries",
    "needs": [],
    "file": "src/game.ts",
-   "line": 487,
+   "line": 482,
    "now": "Right-click: pick berries",
    "voice": "label",
    "limit": 48,
@@ -18747,7 +18747,7 @@
    "key": "needs_pick",
    "needs": [],
    "file": "src/game.ts",
-   "line": 488,
+   "line": 483,
    "now": "Needs {a} {tier} pick or better",
    "voice": "label",
    "limit": 48,
@@ -18764,7 +18764,7 @@
     "boss:7"
    ],
    "file": "src/game.ts",
-   "line": 486,
+   "line": 481,
    "now": "Answers only at night",
    "voice": "label",
    "limit": 48,
@@ -18789,7 +18789,7 @@
    "key": "open",
    "needs": [],
    "file": "src/game.ts",
-   "line": 487,
+   "line": 482,
    "now": "Right-click: open",
    "voice": "label",
    "limit": 48,
@@ -18811,7 +18811,7 @@
    "key": "room",
    "needs": [],
    "file": "src/game.ts",
-   "line": 487,
+   "line": 482,
    "now": "Right-click: check this room",
    "voice": "label",
    "limit": 48,
@@ -18822,7 +18822,7 @@
    "key": "take_control",
    "needs": [],
    "file": "src/game.ts",
-   "line": 490,
+   "line": 485,
    "now": "Click to take control",
    "voice": "label",
    "limit": 48,
@@ -18835,7 +18835,7 @@
     "mob:n_walker"
    ],
    "file": "src/game.ts",
-   "line": 479,
+   "line": 474,
    "now": "Right-click: speak to {name}",
    "voice": "label",
    "limit": 48,
@@ -18850,7 +18850,7 @@
    "key": "trade",
    "needs": [],
    "file": "src/game.ts",
-   "line": 479,
+   "line": 474,
    "now": "Right-click: trade with {name}",
    "voice": "label",
    "limit": 48,
