@@ -80,6 +80,15 @@ test('ground:mouth read: bedrock struck within 16 strides of the spawn; ground:f
   }
 });
 
+test('two players who stand their tenth second in a country at the same look both get its line', () => {
+  const r = crew({ bio: 'desert' });
+  tick(r, 10);
+  const to = r.ev.filter(([, e]) => e[0] === 'n' && e[1] === BIOMES.find((b) => b.key === 'desert')!.name).map(([s]) => (s as { p?: number }).p).sort();
+  assert.deepEqual(to, [r.a.slot, r.b.slot].sort());
+  tick(r, 10);
+  assert.equal(r.ev.filter(([, e]) => e[0] === 'n').length, 2, 'and once only');
+});
+
 test('countries: 10 seconds stood in one, with its line to the player; read by the site, by a find, by a broken crystal', () => {
   const r = crew({ bio: 'swamp' });
   tick(r, 9);

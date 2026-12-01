@@ -71,6 +71,8 @@ export class CodexSim {
   private met = new Set<string>();
   /** Per player: the country stood in and for how long. */
   private stand = new WeakMap<SimPlayer, { b: number; dim: number; t: number }>();
+  /** The countries opened at this look, so that every player who stood their tenth second in one at it gets its line. */
+  private entered = new Set<string>();
   /** The day of the clock at the last tick. */
   private day: number;
   /** The block light at the feet of each gloomshade at the last step. */
@@ -150,6 +152,7 @@ export class CodexSim {
       if (sub.steps.includes('born') && !this.has(sub.key, 'born') && this.housed(BORN[sub.key] ?? 'any')) this.open(sub.key, 'born');
       if (sub.steps.includes('sand') && f.has('npc:deserter')) this.open(sub.key, 'sand');
     }
+    this.entered.clear();
     for (const p of sim.players.values()) if (p.online && active(p)) this.player(p);
     for (const k of this.met) if (this.has(k, 'seen')) { this.open(k, 'read'); this.met.delete(k); }
   }
@@ -160,7 +163,8 @@ export class CodexSim {
     if (!st || st.b !== bio || st.dim !== p.dim) this.stand.set(p, { b: bio, dim: p.dim, t: 1 });
     else if (++st.t >= COUNTRY_T && BIOMES[bio]) {
       const key = BIOMES[bio].key;
-      if (this.open('country:' + key, 'seen')) sim.sink.emit({ p: p.slot }, ['n', BIOMES[bio].name, tx('country.enter:' + key), '#d8c8a0']);
+      if (this.open('country:' + key, 'seen')) this.entered.add(key);
+      if (this.entered.has(key)) sim.sink.emit({ p: p.slot }, ['n', BIOMES[bio].name, tx('country.enter:' + key), '#d8c8a0']);
     }
     this.pack(p);
     this.look(p, realm);
