@@ -2334,7 +2334,7 @@ consistent older state, never a torn one. Stage 3 tests it (`closetab`); it is r
 
 ### 8.3 Versioning
 
-`WorldRecord.format = 2`, `PlayerRecord.v = 1`, region magic `PCR1`, database version 2, `PROTO = 1`.
+`WorldRecord.format = 2` (3 for a world of generator version 2 on, D61), `PlayerRecord.v = 1`, region magic `PCR1`, database version 2, `PROTO = 1`.
 A loader that meets a higher number throws `StorageError('version')`; nothing is rewritten.
 Block-id palettes work as today: `world.palettes` gains a table when the block list changes; a chunk
 record whose `pal` is not the last one is remapped on load (unknown keys become air) and marked dirty.
@@ -4407,6 +4407,11 @@ SimHost and finds the record written back still has no version; a world made now
 `migrate.test.ts` does the same for `scripts/fixtures/legacy-v1.json` through IdbStorage, every cell of every chunk as
 saved. `scripts/genhash.ts` hashes 2,000 chunks of each realm over 4 seeds for a version and lists the chunks that
 differ from an earlier run: with no row of version 2 yet, versions 1 and 2 and the tree before both matched.
+(e) A world of version 2 on is written with `format: 3` (`formatOf`, `src/sim/storage.ts`); a world of version 1 keeps
+`format: 2`. A build from before versions reads only format 2 and would build such a world at version 1, laying its
+edits over the old ground and saving them so; it refuses format 3 as newer (8.3) and changes nothing. This build reads
+both, and a record of version 2 that a build of step 4 wrote in format 2 is written back in format 3 at its next save.
+`genversion.test.ts` checks both formats against what the older builds accept.
 
 ---
 

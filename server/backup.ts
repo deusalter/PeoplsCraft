@@ -7,7 +7,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { link, open, mkdir, readFile, readdir, rename, rm, stat, unlink, writeFile } from 'node:fs/promises';
 import { uptime } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
-import { StorageError, type PlayerRecord, type WorldRecord } from '../src/sim/storage';
+import { StorageError, type PlayerRecord, WORLD_FORMAT, type WorldRecord } from '../src/sim/storage';
 import { FormatError, decodeRegion, parseRegionName } from './region';
 
 /** Every byte the folder storage writes goes through here, so a test can stand a full disk in for the real one. */
@@ -136,8 +136,8 @@ export function parseWorld(text: string): WorldRecord {
   let w: unknown;
   try { w = JSON.parse(text); } catch { throw new FormatError('corrupt', 'world.json is not JSON'); }
   if (!isObj(w)) throw new FormatError('corrupt', 'world.json is not a world record');
-  if (typeof w.format === 'number' && w.format > 2) throw new FormatError('version', `world format ${w.format} is newer than this build`);
-  if (w.format !== 2) throw new FormatError('corrupt', `world.json has an unknown format (${String(w.format)})`);
+  if (typeof w.format === 'number' && w.format > WORLD_FORMAT) throw new FormatError('version', `world format ${w.format} is newer than this build`);
+  if (w.format !== 2 && w.format !== 3) throw new FormatError('corrupt', `world.json has an unknown format (${String(w.format)})`);
   if (typeof w.id !== 'string' || typeof w.seed !== 'number' || !Array.isArray(w.palettes) || !isObj(w.state) || !isObj(w.names))
     throw new FormatError('corrupt', 'world.json lacks fields of a world record');
   return w as unknown as WorldRecord;

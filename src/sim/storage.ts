@@ -11,7 +11,8 @@ import type { SharedState } from './sim';
 import type { BlockEnt } from './voxels';
 
 export interface WorldRecord {
-  format: 2;
+  /** 3 for a world of generator version 2 on (`formatOf`), so that a build from before versions refuses it as newer. */
+  format: 2 | 3;
   id: string; name: string; seed: number; seedText: string; created: number; played: number;
   /** The generator version the world was made with (core/constants.ts GEN). Absent in a record made before versions: 1. */
   gen?: number;
@@ -39,6 +40,12 @@ export interface PlayerRecord {
 }
 /** The generator version of a world record. */
 export const genOf = (w: WorldRecord): number => w.gen ?? 1;
+/** The newest world format this build reads. */
+export const WORLD_FORMAT = 3;
+/** The format a world of generator version `gen` is written in. A build from before versions reads format 2 and builds
+ *  every chunk at version 1, so it must not open a world of a later version: it would lay that world's edits over the
+ *  old ground and save them so. */
+export const formatOf = (gen: number): 2 | 3 => (gen >= 2 ? 3 : 2);
 /** One chunk's edits. `data` is `packSparse` of the edited cells (enc 0) or `packFull` of the whole array (enc 1),
  *  the bytes of net/codec.ts; block ids are those of palette `pal`. A record with `rev` 0 holds entities only. */
 export interface ChunkRecord {

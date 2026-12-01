@@ -8,7 +8,7 @@ import { CVOL } from '../core/constants';
 import { genChunk } from '../sim/genjob';
 import { type LegacyChunk, type LegacyWorld, currentPalette, diffLegacyChunk, paletteMap, splitLegacyWorld } from '../sim/migrate';
 import { unrle } from '../sim/rle';
-import { type Batch, type ChunkRecord, type PlayerRecord, type Storage, StorageError, type WorldRecord, genOf } from '../sim/storage';
+import { type Batch, type ChunkRecord, type PlayerRecord, type Storage, StorageError, WORLD_FORMAT, type WorldRecord, genOf } from '../sim/storage';
 import type { BlockEnt } from '../sim/voxels';
 
 // The database keeps the project's working name so worlds saved before the rename still load.
@@ -148,7 +148,7 @@ export class IdbStorage implements Storage {
     try { rec = await req(db.transaction('worlds', 'readonly').objectStore('worlds').get(this.worldId)); }
     catch (e) { throw fail(e, tx('error:step.open')); }
     if (!rec) { this.known = new Set(); return null; }
-    if (rec.format !== undefined && rec.format !== 2) throw new StorageError('version', tx('error:format_newer', { n: rec.format }));
+    if (rec.format !== undefined && rec.format !== 2 && rec.format !== WORLD_FORMAT) throw new StorageError('version', tx('error:format_newer', { n: rec.format }));
     try {
       const t = db.transaction(['edits', 'chunks'], 'readonly'), range = this.env.bound(this.worldId + '|', this.worldId + '|\uffff');
       const [a, b] = await Promise.all([req(t.objectStore('edits').getAllKeys(range)), req(t.objectStore('chunks').getAllKeys(range))]);

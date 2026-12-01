@@ -18,7 +18,7 @@ import type { SimPlayer } from '../sim/player';
 import { findSpawn } from '../sim/rules';
 import { Sim, playerInfo } from '../sim/sim';
 import { PH, PHASES, type Phase, PhaseTimes, type Quantiles } from '../sim/phases';
-import type { Storage, WorldRecord } from '../sim/storage';
+import { type Storage, type WorldRecord, formatOf } from '../sim/storage';
 import { EditMaps, SIM_RADIUS } from '../sim/voxels';
 import { Climate } from '../world/gen/climate';
 import { ChunkService } from './hostchunks';
@@ -127,7 +127,7 @@ export class SimHost {
   private newWorld(): WorldRecord {
     const o = this.opt, owner = o.solo ? LOCAL_ID : null, now = Date.now();
     return {
-      format: 2, id: o.id ?? 'world', name: o.name, seed: o.seed, seedText: o.seedText, created: now, played: now, gen: GEN, owner,
+      format: formatOf(GEN), id: o.id ?? 'world', name: o.name, seed: o.seed, seedText: o.seedText, created: now, played: now, gen: GEN, owner,
       palettes: [BLOCKS.map((b) => b.key)], names: {},
       state: { clock: 0.06, tick: 0, rnd: (o.seed ^ 0x5bd1e995) | 0, flags: [], quest: 0, events: { a: null, k: 0, g: 0, l: -10 }, homes: [],
         worldSpawn: findSpawn(new Climate(o.seed)), gates: [], summons: [], owed: {} },
