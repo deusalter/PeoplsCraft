@@ -4,10 +4,12 @@ import type { StateRow } from './models/states';
 
 export function drawStates(root: HTMLElement, rows: readonly StateRow[]): void {
   root.innerHTML = '';
+  // no taller than the attributes it stands in for, so the pack below keeps its place
+  root.style.maxHeight = '260px'; root.style.overflowY = 'auto';
   for (const r of rows) {
     const row = el('div', 'strow' + (r.bad ? ' bad' : ''), root);
-    const head = r.stacks !== null ? `${r.name} ${r.stacks}` : r.seconds !== null ? `${r.name} ${Math.ceil(r.seconds)}s` : r.name;
-    el('div', 'stname', row, head);
+    el('div', 'stname', row, r.name);
+    el('div', 'stval', row, r.stacks !== null ? String(r.stacks) : r.seconds !== null ? `${Math.ceil(r.seconds)}s` : '');
     if (r.does) el('div', 'stdoes', row, r.does);
     if (r.ends) el('div', 'stends', row, r.ends);
   }

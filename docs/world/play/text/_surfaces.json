@@ -731,7 +731,7 @@
  "never_shown": [
   {
    "file": "src/ui/hud.ts",
-   "line": 617,
+   "line": 616,
    "text": "k.kind === 'nest'",
    "why": "a kind of Listen at the rock's edge marks compared as a key (docs/rpg/DESIGN.md 1.6 k3a); the mark drawn is a sign, not a word"
   },
@@ -19161,7 +19161,7 @@
    "key": "coins",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 510,
+   "line": 509,
    "now": "{n} coins",
    "voice": "label",
    "limit": 40,
@@ -19171,7 +19171,7 @@
    ],
    "note": "the coins on the HUD, and the same words at the head of the inventory window",
    "at": [
-    "src/ui/hud.ts:510",
+    "src/ui/hud.ts:509",
     "src/ui/windows.ts:365"
    ]
   },
@@ -19276,7 +19276,7 @@
    "key": "coords",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 372,
+   "line": 371,
    "now": "X {x}  Y {y}  Z {z}  ·  {h}:{mm}",
    "voice": "label",
    "limit": 40,
@@ -19321,7 +19321,7 @@
    "note": "the distance under the compass marker, below 1000, the distance to another player in the list held open by Tab (src/ui/roster.ts), and the distance on a ping marker in the world (src/ui/hud.ts); {n} is a whole number",
    "at": [
     "src/ui/hud.ts:50",
-    "src/ui/hud.ts:447",
+    "src/ui/hud.ts:446",
     "src/ui/roster.ts:44"
    ]
   },
@@ -19387,7 +19387,7 @@
    "key": "hungry",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 500,
+   "line": 499,
    "now": "HUNGRY {n} / 20",
    "voice": "label",
    "limit": 40,
@@ -19401,7 +19401,7 @@
    "key": "level",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 513,
+   "line": 512,
    "now": "Lv {n}",
    "voice": "label",
    "limit": 40,
@@ -19411,7 +19411,7 @@
    ],
    "note": "the level on the HUD, and the level of each player in the list held open by Tab (src/ui/roster.ts)",
    "at": [
-    "src/ui/hud.ts:513",
+    "src/ui/hud.ts:512",
     "src/ui/roster.ts:45"
    ]
   },
@@ -19420,7 +19420,7 @@
    "key": "no_arrows",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 481,
+   "line": 480,
    "now": "  ·  no arrows",
    "voice": "label",
    "limit": 40,
@@ -19431,7 +19431,7 @@
    "key": "ping.unnamed",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 447,
+   "line": 446,
    "now": "Ping",
    "voice": "label",
    "limit": 16,
@@ -19530,7 +19530,7 @@
    "key": "saved",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 203,
+   "line": 202,
    "now": "Saved",
    "voice": "label",
    "limit": 40,
@@ -28820,7 +28820,7 @@
    ],
    "note": "a name with how many: the head of a recipe tooltip when the recipe makes more than one, a row of the shop's buy-back list, and the arrows a held bow will fire next beside its name",
    "at": [
-    "src/ui/hud.ts:481",
+    "src/ui/hud.ts:480",
     "src/ui/windows.ts:497",
     "src/ui/windows.ts:692"
    ]
@@ -29501,7 +29501,7 @@
    "key": "pickup",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 277,
+   "line": 276,
    "now": "+{n} {item}  ({total})",
    "voice": "label",
    "limit": 90,
@@ -29512,8 +29512,8 @@
     "{total}"
    ],
    "at": [
-    "src/ui/hud.ts:277",
-    "src/ui/hud.ts:283"
+    "src/ui/hud.ts:276",
+    "src/ui/hud.ts:282"
    ]
   },
   "toast:practice_back": {

@@ -193,13 +193,12 @@ export class Hud {
     // the state frames, and the marks of Listen at the rock and Spotter
     this.elder = el('div', '#elder', r); this.elder.style.cssText = 'display:none;position:absolute;top:64px;left:50%;transform:translateX(-50%);width:320px'; this.elderName = el('div', 'nm', this.elder); this.elderBar = bar('', this.elder, true);
     this.rpgHeld = el('div', 'cap', r); this.rpgHeld.style.cssText = 'position:absolute;top:120px;left:50%;transform:translateX(-50%)';
-    this.rpgFrames = el('div', 'wrow', r); this.rpgFrames.style.cssText = 'position:absolute;bottom:96px;left:50%;transform:translateX(-50%);gap:4px';
     this.rpgMarks = el('div', '', r); this.rpgMarks.style.cssText = 'position:absolute;inset:0;pointer-events:none';
     // the tracker and the event box share one flowing column so neither can cover the other
     const side = el('div', '#side', r);
     this.quest = el('div', '#quest', side);
     this.event = el('div', '#event', side); this.eventText = el('div', '', this.event); this.eventBar = bar('', this.event); this.event.classList.add('hidden');
-    this.buffs = el('div', '#buffs', r); this.prompt = el('div', '#prompt', r); this.prompt.classList.add('hidden');
+    this.buffs = el('div', '#buffs', r); this.rpgFrames = el('div', 'sframes', this.buffs); this.prompt = el('div', '#prompt', r); this.prompt.classList.add('hidden');
     this.savedEl = el('div', '#saved', r, tx('hud:saved'));
     for (let i = 0; i < 48; i++) { const e = el('div', 'float', r); e.style.display = 'none'; this.floats.push({ el: e, x: 0, y: 0, z: 0, life: 0, max: 1, vy: 0 }); }
     for (let i = 0; i < 10; i++) { const e = el('div', 'float tag', r); e.style.display = 'none'; this.tags.push(e); }
@@ -607,7 +606,7 @@ export class Hud {
     const fs = m.frames.map((f) => f.key + (f.stacks ?? '') + (f.seconds === null ? '' : Math.ceil(f.seconds))).join('|');
     if (fs !== this.rpgFramesSig) {
       this.rpgFramesSig = fs; this.rpgFrames.innerHTML = '';
-      for (const f of m.frames) { const d = el('div', 'cap', this.rpgFrames, f.name + (f.stacks ? ` ${f.stacks}` : f.seconds !== null ? ` ${Math.ceil(f.seconds)}` : '')); d.dataset.tip = f.does; }
+      for (const f of m.frames) { const d = el('div', 'bad', this.rpgFrames); el('b', '', d, f.name); el('span', 't', d, f.stacks !== null ? String(f.stacks) : f.seconds !== null ? `${Math.ceil(f.seconds)}s` : ''); }
     }
     if (!m.listen.length && !m.spots.length) { if (this.rpgMarks.firstChild) this.rpgMarks.innerHTML = ''; return; }
     this.rpgMarks.innerHTML = '';

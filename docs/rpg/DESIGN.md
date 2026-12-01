@@ -609,7 +609,7 @@ File `docs/world/play/text/rpg-harm.json` (parts 1 and 2):
 ### 2.11 Windows
 
 - **Pack, States tab** (`src/ui/models/states.ts`, `statesModel(stats: StatsView): StateRow[]`): `{ key, name, icon, does, ends, stacks: number | null, seconds: number | null, bad: boolean }`, in the HUD's order (draw, spore, overdrive, burn, loose, then the four buffs). Drawn by `drawStates` in `src/ui/statesView.ts` (part 2); the tab button and the one call to `drawStates` are part 1's lines in `Windows` (`src/ui/windows.ts`).
-- **HUD status frames**: the same rows, icon and seconds (or stacks) under each.
+- **HUD status frames**: the same rows that have an icon, drawn in the column of the buffs at the top left as the buffs are: the state's name with its seconds (or stacks) beside it, edged in the colour of a bad state.
 - **Codex creature entry** (`codexModel`, `src/ui/codexView.ts`): after the `kill` step, two lines from the tables: "Yields to: ..." (kinds of multiplier 1.25 or more, with the tool) and "Turns: ..." (0.75 or less), and its `beast.matter` note. No wire: tables and the flags already sent.
 - **Tooltip** (`Windows.itemTip`): a weapon's harm line carries its kind's mark and name; an `ember_arrow` adds "Burns".
 
