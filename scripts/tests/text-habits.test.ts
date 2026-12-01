@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { txLines } from '../../src/core/text';
 import { item } from '../../src/data/items';
 import { BIOMES } from '../../src/data/biomes';
-import { type Attack, BOSSES, MOBS } from '../../src/data/mobs';
+import { type Attack, BOSSES, MOB_LIST, MOBS } from '../../src/data/mobs';
 import { folkOccasion } from '../../src/data/npcs';
 import { RECIPES } from '../../src/data/recipes';
 import { bossTick } from '../../src/sim/boss';
@@ -512,4 +512,19 @@ test('a fall never leaves the body hungrier, and no line says it does', () => {
     assert.ok(st.hp < st.maxHp);
   }
   for (const id of ['codex.seen:ground:way']) for (const l of lines(id)) assert.doesNotMatch(l, /hung|starv|belly|famish|empty/i, `${id}: ${l}`);
+});
+
+// The shore is open ground: a kind whose surface rule names no country, or names the shore, comes up on it (trySpawn), and
+// a water rule names no country at all.
+test('the line on the shore names every kind that comes up on it or in the water beside it, and says none is absent', () => {
+  const on = (where: string, time: string): string[] => [...MOBS.values()].filter((d) => d.spawn?.some((s) => s.dim === 0 && s.where === where
+    && (s.time === time || s.time === 'any') && !s.flag && !s.event && (!s.biomes || s.biomes.includes('beach')))).map((d) => d.name);
+  const night = on('surface', 'night'), water = on('water', 'day');
+  assert.ok(night.length && water.length);
+  // what the line does say is absent: no animal comes up on the shore at any hour
+  assert.deepEqual([...on('surface', 'day'), ...night].filter((n) => !MOB_LIST.find((d) => d.name === n)!.hostile), []);
+  for (const l of lines('codex.seen:country:beach')) {
+    for (const n of [...night, ...water]) assert.match(l, new RegExp(`(?<!\\p{L})${n}(?!\\p{L})`, 'u'), `${n}: ${l}`);
+    assert.doesNotMatch(l, /no (creature|feeder)|nothing (is|lives|comes)/i, l);
+  }
 });
