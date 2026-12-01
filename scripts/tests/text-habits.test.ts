@@ -265,3 +265,15 @@ test('the lines on Paroha do not call them slow', () => {
   for (const k of ['gloomshade', 'thornling', 'gelcap', 'bog_lurker', 'stonegnawer', 'woolback']) assert.ok(sp('sproutling') > sp(k), k);
   for (const id of ['beast.sight:sproutling', 'beast.habit:sproutling']) for (const l of lines(id)) assert.doesNotMatch(l, /\bslow/i, `${id}: ${l}`);
 });
+
+// A fighter's entry says what a fallen fighter carried (text/README.md). A Dāhaga drops Mūda and at times a Crystal
+// (src/data/mobs.ts), and the kill step opens on the first one killed, whatever it dropped (killed() in src/sim/codex.ts).
+test('the kill line on the Dāhaga names only what a fallen one can carry', () => {
+  const drops = MOBS.get('ashen_hexer')!.drops;
+  assert.deepEqual(drops.map(([k]) => k).sort(), ['ash_token', 'mana_crystal']);
+  const l = lines('beast.kill:ashen_hexer')[0];
+  assert.ok(drops.every(([, p]) => p < 1), 'nothing comes off every one');
+  assert.doesNotMatch(l, new RegExp(item('ember_dust').name), l);
+  assert.doesNotMatch(l, /\b(He|They) carried\b/, l);
+  if (/long iron/.test(l)) assert.match(l, /\b(no|not|none)\b[^.]*long iron|long iron[^.]*\b(not|never)\b/i, l);
+});
