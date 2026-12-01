@@ -2,6 +2,7 @@
 // game does not have. Each test pairs the lines about one habit with what the sim does.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import { txLines } from '../../src/core/text';
 import { crew } from './codexlib';
 
@@ -34,4 +35,21 @@ test('a raid comes up round the players, far from any house', () => {
     assert.ok(Math.hypot(m.x - 302.5, m.z - 300.5) < 32, 'round the players');
     assert.ok(Math.hypot(m.x, m.z) > 250, 'nowhere near the house');
   }
+});
+
+// Nothing in the game is drawn by a chest or a forge: spawning and aim() never look at one. The one draw the game has is
+// the fire people's (src/sim/fires.ts DRAWS), who turn on whoever sets a chest, empty or full, inside their light. So a
+// note, which states only what was seen, gives drawing as what someone says or as a guess.
+const ENTRIES: Record<string, { voice: string }> = JSON.parse(readFileSync('docs/world/play/text/_surfaces.json', 'utf8')).entries;
+const BOW = new Set(['gear.desc:iron_ranged_1', 'item.desc:marksman_lens']);
+
+test('a note gives a draw only as what someone says or as a guess', () => {
+  for (const [id, e] of Object.entries(ENTRIES)) {
+    if (e.voice !== 'note' || BOW.has(id)) continue;
+    for (const l of lines(id)) if (/\bdraws?\b/i.test(l)) assert.match(l, /\b(say|says|said|seems|would)\b/, `${id}: ${l}`);
+  }
+});
+
+test('the householders do not say they sit up beside a forge of remains', () => {
+  for (const l of lines('folk.housed:smith')) assert.doesNotMatch(l, /sitting up/, l);
 });

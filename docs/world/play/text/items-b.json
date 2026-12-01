@@ -162,7 +162,7 @@
  "block.desc:lantern": "A lantern is a torch in an iron case, and it gives the same light.",
  "block.desc:workbench": "Four planks fitted square, with a true face and a vice. Tools, beds and draughts are made at it.",
  "block.desc:furnace": "A ring of rubble round a wood or coal fire melts the soft ores, fires sand and clay, and cooks meat.",
- "block.desc:chest": "Ordinary goods in a chest draw nothing. Great remains in it make it a store, and it draws.",
+ "block.desc:chest": "A lidded box of planks. The people at a fire drive out whoever sets one down inside their light.",
  "block.desc:anvil": "Hard metal is shaped on this block of iron, and Hīrak is split on its edge.",
  "block.desc:emberforge": "Fire under Maruhar Remains wakes them, and they loosen ore that no fire melts. Deep Rock rings the bed.",
  "block.desc:voidkiln": "In a ring of Hollow Rock, Guhamāt Remains loosen ore over a fire. The ore never gets hot.",
