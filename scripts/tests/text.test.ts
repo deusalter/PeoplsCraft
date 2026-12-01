@@ -84,7 +84,7 @@ test('every id the source passes to the loader has text, and every text has an e
   for (const id of seen) assert.ok(hasText(id), id);
   for (const id of textIds()) assert.ok(S.entries[id], `text for ${id}, which _surfaces.json does not list`);
   // a step 5 entry the source does not read yet waits for the part that builds it (docs/rpg/DESIGN.md 0.8)
-  for (const [id, e] of Object.entries(S.entries) as [string, { planned?: boolean; assign: string }][]) assert.ok(hasText(id) || (e.planned && e.assign.startsWith('rpg-')), `no text for ${id}`);
+  for (const [id, e] of Object.entries(S.entries)) { const w = e as unknown as { planned?: boolean; assign: string }; assert.ok(hasText(id) || (w.planned && w.assign.startsWith('rpg-')), `no text for ${id}`); }
 });
 
 test('the loader fills slots and never gives a bare id', () => {
