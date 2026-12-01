@@ -234,3 +234,15 @@ test('a shoal of fish keeps together and turns as one', () => {
   }
   assert.ok(looks > 0 && agree / looks > 0.8, `turned as one in ${agree} of ${looks} looks`);
 });
+
+// Sheep and boar come up only by day (their spawn rules), but a passive animal is removed only by its distance from the
+// players (src/sim/mobs.ts), so one that is out at dusk stays out through the night.
+test('the lines on the sheep and the boar do not have them leave the open at dusk', () => {
+  for (const k of ['woolback', 'burrowhog']) assert.ok(MOBS.get(k)!.spawn!.every((s) => s.time === 'day'), k);
+  const r = crew({ clock: 0.75 }), top = r.store.top, s = put(r, 'woolback', 4.5, top, 6.5);
+  for (let i = 0; i < 60 * 20; i++) r.realm.mobs.tick(STEP);
+  assert.ok(s.active && Math.hypot(s.x - 4.5, s.z - 6.5) < 20, 'still out at night');
+  for (const id of ['beast.sight:woolback', 'beast.habit:woolback', 'beast.habit:burrowhog']) for (const l of lines(id)) {
+    assert.doesNotMatch(l, /\b(off the open|left the open|left in the open|gone|leaves?)\b/i, `${id}: ${l}`);
+  }
+});

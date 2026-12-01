@@ -1,7 +1,7 @@
 {
- "beast.sight:woolback": "We live on the wild sheep. They are horned, in heavy coats, and graze the grass and the open wood two to four together. By dusk they are off the open ground.",
+ "beast.sight:woolback": "We live on the wild sheep. They are horned, in heavy coats, and come out on the grass and the open wood two to four at a time, only by day. One out at dusk stays out all night.",
  "beast.kill:woolback": "Meat, fat and a hide. Nothing in it boils down to lees, because it is an ordinary animal of this ground and no feeder.",
- "beast.habit:woolback": "Two to four graze together on open grass by day. A struck one runs. By dusk the herd has left the open.",
+ "beast.habit:woolback": "Two to four come out at a time onto open grass, and only by day. A struck one runs. One that is out at dusk stays out on the grass through the night.",
  "beast.once:woolback": "One was grazing between the doors of an empty village, beside the well. The flocks walk right up to the old houses.",
 
  "beast.sight:gobblet": "These birds walk the woods, the grass and the wet ground by day. They are brown, pale in the head, and stand as high as the knee. We take them for meat and feathers.",
@@ -11,7 +11,7 @@
 
  "beast.sight:burrowhog": "By day the boar roots in the cold woods, on the crags and out on the snow. It is brown and tusked, and one carries more meat than anything else we hunt.",
  "beast.kill:burrowhog": "Meat in plenty and a thick hide. Nothing of it boiled down.",
- "beast.habit:burrowhog": "One to three root together in cold woods, on crags and in snow country while the sun is up. None is left in the open by dusk.",
+ "beast.habit:burrowhog": "One to three come out at a time in cold woods, on crags and in snow country, and only while the sun is up. One out at dusk stays out through the night.",
  "beast.once:burrowhog": "One was out on the snow. The cold ground does not keep the boar off it.",
 
  "beast.sight:dune_skipper": "The sand people live on this hare. It runs on the sand and the dry grass by day, long in the ear and the colour of the sand.",
