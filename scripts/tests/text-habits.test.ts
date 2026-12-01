@@ -417,3 +417,16 @@ test('no line has Hīrak split or cleaved, at the anvil or under a blow', () => 
   assert.doesNotMatch(readFileSync('src/data/items.ts', 'utf8'), /durab|breaks?\b/i);
   for (const id of HIRAK_LINES) for (const l of lines(id)) assert.doesNotMatch(l, /split|cleav|joints/i, `${id}: ${l}`);
 });
+
+// A shard in the pack is an inert stack: only the codex names it among the raw remains, and no step of play reads it.
+test('a stack of shards carried does nothing, and no line says it cuts what holds it', () => {
+  const r = crew(), top = r.store.top;
+  r.a.body.teleport(0.5, top, 0.5); r.b.body.teleport(6.5, top, 0.5);
+  r.a.inv.slots[0] = { k: 'shard', n: 40 }; r.a.inv.sel = 0;
+  for (const p of [r.a, r.b]) p.stats.recompute(p.inv);
+  for (let i = 0; i < 600; i++) r.realm.tick(STEP);
+  assert.equal(r.a.inv.count('shard'), 40, 'the stack is whole');
+  assert.equal(r.a.stats.hp, r.b.stats.hp, 'the bearer is as whole as one without');
+  for (const f of ['actions', 'player', 'stats', 'inventory', 'realm', 'sim'].map((n) => `src/sim/${n}.ts`)) assert.doesNotMatch(readFileSync(f, 'utf8'), /'shard'/, f);
+  for (const l of lines('item.desc:shard')) assert.doesNotMatch(l, /\bcuts?\b|loosens?/i, l);
+});
