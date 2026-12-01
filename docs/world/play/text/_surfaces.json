@@ -21509,13 +21509,19 @@
    "surface": "map.ui",
    "key": "cooling",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/ui/models/map.ts",
+   "line": 185,
    "now": "",
    "voice": "label",
    "limit": 40,
    "assign": "rpg-map",
-   "planned": true
+   "slots": [
+    "{s}"
+   ],
+   "at": [
+    "src/ui/models/map.ts:185",
+    "src/sim/known.ts:118"
+   ]
   },
   "map.ui:fall": {
    "surface": "map.ui",
@@ -21533,13 +21539,12 @@
    "surface": "map.ui",
    "key": "fight",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/sim/known.ts",
+   "line": 126,
    "now": "",
    "voice": "label",
    "limit": 40,
-   "assign": "rpg-map",
-   "planned": true
+   "assign": "rpg-map"
   },
   "map.ui:killed": {
    "surface": "map.ui",
@@ -21599,6 +21604,9 @@
    "voice": "label",
    "limit": 40,
    "assign": "rpg-map",
+   "slots": [
+    "{name}"
+   ],
    "planned": true
   },
   "map.ui:no_crossing": {
@@ -21617,13 +21625,16 @@
    "surface": "map.ui",
    "key": "no_stone",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/ui/models/map.ts",
+   "line": 184,
    "now": "",
    "voice": "label",
    "limit": 40,
    "assign": "rpg-map",
-   "planned": true
+   "at": [
+    "src/ui/models/map.ts:184",
+    "src/sim/known.ts:117"
+   ]
   },
   "map.ui:title": {
    "surface": "map.ui",

@@ -624,7 +624,7 @@ for (const [key, steps] of CODEX) {
   for (const k of ['fitted_weak', 'fitted_loose', 'fitted_sets', 'share', 'lees_taken', 'jar_gone', 'store_quiet']) e('toast', k, 'rpg-stores', { limit: 60 });
   e('banner', 'flood', 'rpg-stores', { limit: 60 });
   // 10.8 (part 9)
-  for (const k of ['title', 'travel', 'bed', 'fall', 'known_none', 'cooling', 'no_stone', 'fight', 'no_crossing', 'mark_add', 'mark_remove', 'killed', 'near_end']) e('map.ui', k, 'rpg-map');
+  for (const k of ['title', 'travel', 'bed', 'fall', 'known_none', 'cooling', 'no_stone', 'fight', 'no_crossing', 'mark_add', 'mark_remove', 'killed', 'near_end']) e('map.ui', k, 'rpg-map', k === 'cooling' ? { slots: ['{s}'] } : k === 'near_end' ? { slots: ['{name}'] } : {});
   for (const k of ['point', 'house', 'danger', 'store', 'stone', 'gate', 'ore', 'path']) e('mark.name', k, 'rpg-map');
   // 7.8 (part 10)
   for (const w of TOWNSFOLK) e('folk.unsupplied', w, 'rpg-turn', { needs: ['npc:' + w] });

@@ -1,9 +1,19 @@
-// The map (docs/rpg/DESIGN.md 10.9). Part 9 fills it.
+// The map (docs/rpg/DESIGN.md 10.9): the chart of what the crew has walked, who is where, places, marks, gates, the
+// stores entered, beds and travel. Pure: it reads the mirrors and works the rest out from the seed and the climate.
 import type { RpgMirror } from '../../client/rpg';
 import type { Member, Ping } from '../../client/social';
+import { tx } from '../../core/text';
+import { SUBJECT, cxFlag } from '../../data/codex';
+import { DIMS } from '../../data/dims';
+import { CELL, REGION, groundKind } from '../../data/map';
+import { MOB_LIST } from '../../data/mobs';
 import type { PlayerView } from '../../render/playerView';
 import type { Inventory } from '../../sim/inventory';
+import { seenFires } from '../../sim/known';
 import type { Climate } from '../../world/gen/climate';
+import { elderSites } from '../../world/gen/elders';
+import { storePlan } from '../../world/gen/stores';
+import { STRUCTS, type StructType, regionsNear, structAt, structRow } from '../../world/gen/structures';
 
 export interface MapInput {
   seed: number; gen: number; climate: Climate; rpg: RpgMirror; members: readonly Member[]; pings: readonly Ping[];
@@ -28,7 +38,150 @@ export interface MapModel {
   nearEnds: { seat: number; name: string; x: number; z: number; mine: boolean }[];
   travel: { can: boolean; cooling: number; why: string | null };
 }
+type Place = MapModel['places'][number];
+
+/** Friends in the snapshots are placed exactly out to this many strides (10.2). */
+const EXACT_R = 160;
+/** A Sand Store is shown within this many strides of a seen fire, once the fire people have told where they lie (10.2). */
+const SAND_R = 1200;
+/** Rows drawn as places once their cell is walked: every row of the realm but the stores, which show only once entered. */
+const STORE_ROWS = new Set(['dungeon', 'sand_store', 'sea_store', 'mud_store', 'quarry_store', 'air_store']);
+
+/** The kind of each known cell, worked out once for each cell of each world. */
+const kinds = new Map<string, number>();
+function cellKind(d: number, seed: number, cl: Climate, cx: number, cz: number): number {
+  const k = `${seed},${d},${cx},${cz}`;
+  let v = kinds.get(k);
+  if (v === undefined) { if (kinds.size > 200000) kinds.clear(); v = groundKind(d, seed, cl, (cx + 0.5) * CELL, (cz + 0.5) * CELL); kinds.set(k, v); }
+  return v;
+}
+
+/** A store's mirror key, "kind@rx,rz" (9.7). */
+export function storeKey(key: string): { kind: string; rx: number; rz: number } | null {
+  const m = /^([a-z_]+)@(-?\d+),(-?\d+)$/.exec(key);
+  return m ? { kind: m[1], rx: +m[2], rz: +m[3] } : null;
+}
+const nameOf = (subject: string, fallback: string): string => SUBJECT.get(subject)?.name ?? fallback;
+
+/** The places of a realm whose origins lie in known cells, kept until what they are worked out from changes. */
+let placesMemo: { key: string; list: Place[] } | null = null;
+function placesOf(v: MapInput, d: number): Place[] {
+  const r = v.rpg, k = r.known;
+  const memoKey = `${v.seed},${v.gen},${d},${k.rev},${r.rev.stores},${r.rev.elders},${v.flags.size}`;
+  if (placesMemo?.key === memoKey) return placesMemo.list;
+  const out: Place[] = [], seen = new Set<string>();
+  const put = (p: Place): void => { if (!seen.has(p.id)) { seen.add(p.id); out.push(p); } };
+  const known = (x: number, z: number): boolean => k.has(d, Math.floor(x / CELL), Math.floor(z / CELL));
+  const regions = k.regionKeys(d).map((s) => s.split(',').map(Number) as [number, number]);
+  const rows = STRUCTS.filter((t) => t.dim === d && !STORE_ROWS.has(t.key) && (t.since ?? 1) <= v.gen);
+  for (const [rx, rz] of regions) {
+    const x0 = rx * REGION, z0 = rz * REGION;
+    for (const t of rows) {
+      const size = t.cell * 16;
+      for (let sz = Math.floor(z0 / size); sz <= Math.floor((z0 + REGION - 1) / size); sz++)
+        for (let sx = Math.floor(x0 / size); sx <= Math.floor((x0 + REGION - 1) / size); sx++) {
+          const o = structAt(t, sx, sz, v.seed, d === 0 ? v.climate : null, v.gen);
+          if (o && known(o[0], o[2])) put(placeOf(t, sx, sz, o[0], o[2]));
+        }
+    }
+    // older animals' sites, once a crew member has seen the animal (10.2)
+    for (const m of MOB_LIST) {
+      if (!m.elder || !v.flags.has(cxFlag(m.key, 'sight'))) continue;
+      for (const [x, , z, site] of elderSites(m.key, d, x0 + REGION / 2, z0 + REGION / 2, REGION * 0.75, v.seed, v.climate, v.gen))
+        if (known(x, z)) put({ id: 'elder:' + site, kind: 'elder', name: m.name, icon: 'beast:' + m.key, x, z, killed: r.elders.has(site) });
+    }
+  }
+  // the stores the crew has entered, and the Sand Stores the fire people told of (sand notch 3)
+  for (const [key, rooms] of r.stores) {
+    const s = storeKey(key), t = s && structRow(s.kind);
+    if (!s || !t || t.dim !== d || !rooms) continue;
+    const o = structAt(t, s.rx, s.rz, v.seed, v.climate, v.gen);
+    if (o) put({ id: key, kind: s.kind, name: nameOf('site:' + s.kind, s.kind), icon: 'site:' + s.kind, x: o[0], z: o[2], killed: false });
+  }
+  const sand = structRow('sand_store');
+  if (d === 0 && sand && v.flags.has('notch:s.3')) {
+    for (const [fx, fz] of seenFires(k, v.seed, v.climate, v.gen))
+      regionsNear(sand, fx, fz, SAND_R, (sx, sz) => {
+        const o = structAt(sand, sx, sz, v.seed, v.climate, v.gen);
+        if (o && (o[0] - fx) ** 2 + (o[2] - fz) ** 2 <= SAND_R * SAND_R) put(placeOf(sand, sx, sz, o[0], o[2]));
+        return false;
+      });
+  }
+  placesMemo = { key: memoKey, list: out };
+  return out;
+}
+function placeOf(t: StructType, rx: number, rz: number, x: number, z: number): Place {
+  return { id: `${t.key}@${rx},${rz}`, kind: t.key, name: nameOf('site:' + t.key, t.key), icon: 'site:' + t.key, x, z, killed: false };
+}
+
+/** The entered store a player stands over, by its footprint of rooms (9.3); the plan of each entered store is kept. */
+const plans = new Map<string, ReturnType<typeof storePlan>>();
+function planOf(v: MapInput, key: string): ReturnType<typeof storePlan> {
+  const id = `${v.seed},${v.gen},${key}`;
+  if (!plans.has(id)) { const s = storeKey(key); plans.set(id, s ? storePlan(s.kind, s.rx, s.rz, v.seed, v.climate, v.gen) : null); }
+  return plans.get(id)!;
+}
+const over = (plan: NonNullable<ReturnType<typeof storePlan>>, x: number, z: number): boolean =>
+  plan.rooms.some((q) => x >= q.x - 2 && x <= q.x + q.w + 2 && z >= q.z - 2 && z <= q.z + q.d + 2);
+
 export function mapModel(v: MapInput): MapModel {
-  return { tabs: [], tab: v.tab, scale: v.scale, centre: { x: v.me.x, z: v.me.z }, cells: () => [], me: null, friends: [], pings: [], places: [], marks: [], gates: [], store: null,
-    bed: null, fall: null, nearEnds: [], travel: { can: false, cooling: 0, why: null } };
+  const r = v.rpg, me = v.me;
+  const tabs: MapModel['tabs'] = [{ key: 0, name: DIMS[0].name }];
+  for (const d of [1, 2] as const) if (v.flags.has('dim:' + d) || me.dim === d) tabs.push({ key: d, name: DIMS[d].name });
+  // a tab for each entered store someone of the crew stands in (10.1)
+  const crew = [{ dim: me.dim, x: me.x, z: me.z }, ...v.members.filter((m) => !m.self && m.placed)];
+  for (const [key, rooms] of r.stores) {
+    const plan = rooms ? planOf(v, key) : null, s = storeKey(key), t = s && structRow(s.kind);
+    if (!plan || !t || !crew.some((c) => c.dim === t.dim && over(plan, c.x, c.z))) continue;
+    tabs.push({ key, name: nameOf('site:' + s!.kind, s!.kind) });
+  }
+  const tab = tabs.some((t) => t.key === v.tab) ? v.tab : tabs.some((t) => t.key === me.dim) ? (me.dim as 0 | 1 | 2) : 0;
+  const isStore = typeof tab === 'string', d = isStore ? structRow(storeKey(tab)!.kind)!.dim : tab, here = d === me.dim;
+  const travel = travelOf(v);
+  const exact = new Map<number, PlayerView>();
+  for (const q of v.players) if (q.active && here && (q.x - me.x) ** 2 + (q.z - me.z) ** 2 <= EXACT_R * EXACT_R) exact.set(q.slot, q);
+  const friends: MapModel['friends'] = [];
+  for (const m of v.members) {
+    if (m.self) continue;
+    const q = exact.get(m.slot);
+    if (q) friends.push({ seat: m.slot, name: m.name, x: q.x, z: q.z, exact: true });
+    else if (m.placed && m.dim === d) friends.push({ seat: m.slot, name: m.name, x: m.x, z: m.z, exact: false });
+  }
+  let store: MapModel['store'] = null;
+  if (isStore) {
+    const plan = planOf(v, tab), mask = r.stores.find(([k]) => k === tab)?.[1] ?? 0;
+    store = { rooms: (plan?.rooms ?? []).map((q, i) => ({ x: q.x, z: q.z, w: q.w, d: q.d, entered: (mask & (1 << i)) !== 0, fitted: q.fitted })).filter((q) => q.entered) };
+  }
+  const centre = isStore && store?.rooms.length
+    ? { x: store.rooms.reduce((a, q) => a + q.x + q.w / 2, 0) / store.rooms.length, z: store.rooms.reduce((a, q) => a + q.z + q.d / 2, 0) / store.rooms.length }
+    : { x: me.x, z: me.z };
+  return {
+    tabs, tab, scale: v.scale, centre,
+    cells: (x0, z0, x1, z1) => {
+      const out: { cx: number; cz: number; kind: number }[] = [];
+      if (isStore) return out;
+      for (let cz = Math.floor(z0 / CELL); cz <= Math.floor(z1 / CELL); cz++)
+        for (let cx = Math.floor(x0 / CELL); cx <= Math.floor(x1 / CELL); cx++)
+          if (r.known.has(d, cx, cz)) out.push({ cx, cz, kind: cellKind(d, v.seed, v.climate, cx, cz) });
+      return out;
+    },
+    me: here ? { x: me.x, z: me.z, yaw: me.yaw } : null,
+    friends,
+    pings: here ? v.pings.map((p) => ({ seat: p.slot, x: p.x, z: p.z, age: p.t })) : [],
+    places: isStore ? [] : placesOf(v, d),
+    marks: r.marks.filter((m) => m[1] === d).map((m) => ({ id: m[0], icon: m[4], x: m[2], z: m[3], by: m[5] && v.members.some((q) => q.slot === m[5]) ? m[5] : null })),
+    gates: r.gates.filter((g) => g[1] === d).map((g) => ({ kind: g[0] as 1 | 2, x: g[2], z: g[4], far: DIMS[d === 0 ? g[0] : 0].name })),
+    store,
+    bed: d === 0 && v.bed ? { x: v.bed[0], z: v.bed[2] } : null,
+    fall: v.fall && v.fall[0] === d ? { x: v.fall[1], z: v.fall[3] } : null,
+    nearEnds: d === 0 ? v.members.filter((m) => m.bed).map((m) => ({ seat: m.slot, name: m.name, x: m.bed![0], z: m.bed![2], mine: m.self })) : [],
+    travel,
+  };
+}
+/** Travel to the near end (10.2): a Recall Stone anywhere in the pack, and cold. The fight rule is the host's to judge. */
+function travelOf(v: MapInput): MapModel['travel'] {
+  const cooling = Math.max(0, Math.ceil(v.recallT));
+  if (v.inv.count('recall_stone') <= 0) return { can: false, cooling, why: tx('map.ui:no_stone') };
+  if (cooling > 0) return { can: false, cooling, why: tx('map.ui:cooling', { s: cooling }) };
+  return { can: true, cooling: 0, why: null };
 }
