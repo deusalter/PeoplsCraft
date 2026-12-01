@@ -7,7 +7,7 @@ import { settle, settleClock, settleShare } from '../../src/sim/bench';
 import type { BlockEnt } from '../../src/sim/voxels';
 import { crew } from './codexlib';
 
-function chest(r: ReturnType<typeof crew>, y: number, x = 2): BlockEnt { return r.realm.setEnt(x, y, 2, 'chest', { s: new Array(27).fill(null) }); }
+function chest(r: ReturnType<typeof crew>, y: number, x = 2): BlockEnt { return r.realm.setEnt(x, y, 2, 'chest', { s: new Array(27).fill(null) })!; }
 /** Put `it` in slot `i` on `day`, as the host's op does. */
 function put(r: ReturnType<typeof crew>, e: BlockEnt, i: number, it: Item | null, day: number): void {
   r.sim.shared.clock = day + 0.3;

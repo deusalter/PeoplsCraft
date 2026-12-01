@@ -38,7 +38,7 @@ test('the client\'s op takes the inputs and leaves the setting to the host', () 
   assert.ok(w.r.ok); assert.equal(w.s[0]!.m, 'keen'); assert.equal(w.s[1], null);
 });
 test('a spent bench takes its own remains for twelve more', () => {
-  const r = crew(), e = r.realm.setEnt(3, r.store.top, 3, 'bench', { s: [null, null, null, null], u: 0 });
+  const r = crew(), e = r.realm.setEnt(3, r.store.top, 3, 'bench', { s: [null, null, null, null], u: 0 })!;
   r.store.setBlock(3, r.store.top, 3, B.bench2);
   r.a.inv.slots[r.a.inv.sel] = { k: 'queen_spore', n: 1 };
   assert.equal(benchRenew(r.sim, r.a, r.realm, e, 'bench2'), false, 'not another animal\'s');
