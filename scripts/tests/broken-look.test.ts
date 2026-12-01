@@ -2,8 +2,12 @@
 // repaints the layers of BROKEN_LOOK in place from the flag, so every face of both blocks must lie on one of them.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { BLOCKS, BROKEN_FLAG, BROKEN_LOOK, TEXTURE_NAMES } from '../../src/data/blocks';
+import { GEN } from '../../src/core/constants';
+import { txLines } from '../../src/core/text';
+import { B, BLOCKS, BROKEN_FLAG, BROKEN_LOOK, TEXTURE_NAMES } from '../../src/data/blocks';
 import { PAINTERS, paintTile } from '../../src/render/textures';
+import { STRUCTS, type Vec3, structAt } from '../../src/world/gen/structures';
+import { Ground } from './sitelib';
 
 test('every face of the base and of the eighth stone lies on a layer that has a second look, and no other block shares one', () => {
   assert.equal(BROKEN_FLAG, 'boss:8');
@@ -23,5 +27,20 @@ test('the second look is the first with dark gaps eaten into it', () => {
     }
     assert.ok(dark >= 8, `${second}: ${dark} dark texels`);
     assert.ok(same >= 128, `${second}: the stone still shows round the gaps (${same} of 256 unchanged)`);
+  }
+});
+
+test('the loss of Nihan calls broken only what the second look breaks at a Cairn of every generator version', () => {
+  const t = STRUCTS.find((s) => s.key === 'arena8')!, broken = (id: number): boolean => BLOCKS[id].faces.every((f) => f in BROKEN_LOOK);
+  const line = txLines('eight.loss:b_sovereign').join(' ');
+  for (const gen of [1, GEN]) for (const seed of [1, 42, 7]) {
+    const g = new Ground(seed, 0, gen);
+    let o: Vec3 | null = null;
+    for (let r = 0; r < 4 && !o; r++) for (let rz = -r; rz <= r && !o; rz++) for (let rx = -r; rx <= r && !o; rx++) o = structAt(t, rx, rz, seed, g.cl, gen);
+    assert.ok(o, `an arena8 for seed ${seed}`);
+    let y = o[1];
+    while (g.get(o[0], y, o[2]) !== B.altar8) y++;
+    assert.ok(broken(B.altar8));
+    if (/\bbase\b/i.test(line)) assert.ok(broken(g.get(o[0], y - 1, o[2])), `version ${gen}, seed ${seed}: the line has the base broken, and under the stone is ${g.key(o[0], y - 1, o[2])}`);
   }
 });
