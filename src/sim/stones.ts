@@ -31,3 +31,11 @@ export function sitting(_sim: Sim, _npc: string): boolean { return false; }
 export function mourned(_sim: Sim, _npc: string): boolean { return false; }
 /** Tonight's held stones as they travel (11.5). */
 export function heldWire(_sim: Sim): HeldWire[] { return []; }
+
+/** The sitter's body a feeder goes for in place of its player, when it is nearer (11.2 What the charge does not turn), or
+ *  null. Asked on each target pass of `aim`; the answer is kept in `Mob.ts`. */
+export function sitterTarget(_realm: Realm, _m: Mob): Mob | null { return null; }
+/** A feeder's touch reached the sitter's body `t` (townsfolk take no blow through `MobSim.hurt`, so the sitter's harm is here). */
+export function sitterTouched(_realm: Realm, _m: Mob, _t: Mob): void {}
+/** The experience multiplier of a kill of one of the eight grown `g` steps (11.2: x(1 + 0.25 g)), 1 for any other. */
+export function grownXp(_m: Mob): number { return 1; }

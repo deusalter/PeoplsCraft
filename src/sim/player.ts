@@ -16,6 +16,7 @@ import type { Realm } from './realm';
 import { PlayerStats } from './stats';
 import type { Sim } from './sim';
 import { goHome, sendTp } from './travel';
+import { SHOT } from './rules';
 import type { PlayerRecord } from './storage';
 
 export const STALL_AFTER = 90, LINGER = 30;
@@ -87,6 +88,12 @@ export interface SimPlayer {
   deadOnJoin: boolean;
   /** Shown as a toast when the player next turns active. */
   arriveMsg: string;
+  /** Seconds the body has stood still (`r3a`), counted by `tickSkills`. */
+  stillT: number;
+  /** Tick of the last blow the player struck on a creature or took from one (10.2, the fight rule); not saved. */
+  fightT: number;
+  /** The fire whose light the player was let into tonight (6.5), set by `fireNight` of src/sim/standing.ts; not saved. */
+  fireNight?: string;
 }
 
 /** Online, loaded, landed and heard from: the only state in which a player is hurt, targeted or ticked. */
@@ -102,7 +109,7 @@ export function newPlayer(id: string, slot: number, name: string, local: boolean
     loading: true, clientReady: false, arriving: -1, pendingBed: false, retCheck: false, tp: 0, sleeping: false, sleepAt: null, embedded: null,
     recallT: 0, hazardT: 0, fullT: 0, portalT: 0, portalArmed: true, actCredit: 0, useCredit: 0, digCredit: 0, dig: null,
     fallPeak: 0, grounded: false, speedBudget: 0, moveSeq: 0, lastMoveTick: 0, moveOkTick: 0, riseY: 0, riseTick: -1e9, airJumps: 0, uiOpen: false, usingItem: false, swingSeq: 0, hurtTick: -1e9, rtt: 0,
-    ackSeq: 0, rngSeed: 0, invDirty: false, statsDirty: false, window: null, fresh: true, deadOnJoin: false, arriveMsg: '',
+    ackSeq: 0, rngSeed: 0, invDirty: false, statsDirty: false, window: null, fresh: true, deadOnJoin: false, arriveMsg: '', stillT: 0, fightT: -1e9,
   };
 }
 
@@ -146,6 +153,7 @@ export function hurtPlayer(sim: Sim, p: SimPlayer, dmg: number, fx: number, fz: 
   if (took === 0) return 0;
   if (took < 0) { sim.realms[p.dim].floater(b.x, b.y + 2, b.z, tx('hud:dodged'), '#9ad0ff', false); return 0; }
   p.hurtTick = sim.tick; wake(p);
+  if (from || cause === SHOT) p.fightT = sim.tick;
   if (kind === 'fire') applyPlayer(sim, p, 'burn', BURN_S); else if (kind === 'loose') applyPlayer(sim, p, 'loose', LOOSE_S);
   if (from) sporeHit(sim, p, from);
   // the knock carries the body farther than its own legs would: the movement check allows for it

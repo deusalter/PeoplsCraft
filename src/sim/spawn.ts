@@ -8,7 +8,7 @@ import { active, type SimPlayer } from './player';
 import type { Realm } from './realm';
 import { creatureHarm } from '../data/harm';
 import { capMul, nearAdd } from './states';
-import { eventOn, gateCap, gateNear, nearGate, unsupplied } from './turn';
+import { eventOn, gateCap, gateNear, homeHolds, nearGate, unsupplied } from './turn';
 import { quietMul, turnedBy } from './stones';
 
 /** Others within this many blocks raise a player's caps; creatures within this many count against them; a boss this close
@@ -104,17 +104,17 @@ export function trySpawn(realm: Realm, pl: SimPlayer): void {
   // a held house ward: an occupied guest bed, or a householder on the road at a hearthstone (plan C row 18)
   // docs/rpg/DESIGN.md 7.2: an unsupplied night's guest beds do not hold
   const zones = dim === 0 ? [...(unsupplied(sim) ? [] : mobs.safeZones), ...sim.walkers.zones()] : [];
-  if (!sim.shared.events.a && dim === 0) for (const h of zones) if (Math.hypot(h[0] - x, h[2] - z) < 28 && rules.every((q) => q[0].hostile)) return;
+  if (!sim.shared.events.a && dim === 0) for (const h of zones) if (Math.hypot(h[0] - x, h[2] - z) < 28 && rules.every((q) => q[0].hostile && homeHolds(q[0]))) return;
   let pick = rnd() * total;
   for (const [d, s] of rules) {
     pick -= weightOf(realm, x, z, d, s);
     if (pick > 0) continue;
-    if (d.hostile && !sim.shared.events.a && dim === 0 && zones.some((h) => Math.hypot(h[0] - x, h[2] - z) < 28)) return;
+    if (d.hostile && homeHolds(d) && !sim.shared.events.a && dim === 0 && zones.some((h) => Math.hypot(h[0] - x, h[2] - z) < 28)) return;
     const n = s.group[0] + Math.floor(rnd() * (s.group[1] - s.group[0] + 1));
     for (let i = 0; i < n; i++) {
       const mx = x + 0.5 + (rnd() - 0.5) * 3, mz = z + 0.5 + (rnd() - 0.5) * 3;
       // a member of the group scattered inside a held house ward does not come up
-      if (d.hostile && !sim.shared.events.a && zones.some((h) => Math.hypot(h[0] + 0.5 - mx, h[2] + 0.5 - mz) < 28)) continue;
+      if (d.hostile && homeHolds(d) && !sim.shared.events.a && zones.some((h) => Math.hypot(h[0] + 0.5 - mx, h[2] + 0.5 - mz) < 28)) continue;
       const m = mobs.spawn(d.key, mx, y + 0.05, mz);
       if (m) m.by = pl.id;
       if (m && d.hostile) { m.dmgMul = 1 + sim.difficulty() * 0.12; m.hp = m.maxHp = Math.round(d.hp * (1 + sim.difficulty() * 0.15)); }

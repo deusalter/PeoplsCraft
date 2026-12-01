@@ -3,7 +3,7 @@
 import type { C2SOf } from '../net/protocol';
 import type { Camp } from './fires';
 import type { InvOp, OpCtx, OpResult, OpState } from './invops';
-import { laterMsg, laterOp } from './later';
+import { laterCmd, laterMsg, laterOp } from './later';
 import type { SimPlayer } from './player';
 import type { Sim } from './sim';
 import type { Mob } from './mobs';
@@ -32,3 +32,9 @@ export function fireTalk(_sim: Sim, _p: SimPlayer, _m: Mob): boolean { return fa
 export function fireGuest(_camp: Camp, _p: SimPlayer): boolean { return false; }
 /** Once a second (offset 25): send `standing` when it changed, the dusk and dawn moves. */
 export function standingTick(_sim: Sim): void {}
+
+/** The cheat `standing h|s <n>` (6.11, 5.10, 11.10): a people's standing set to `n`, its notches with it. Its reply. */
+export function standingCheat(_sim: Sim, _a: readonly string[]): string { return laterCmd(); }
+
+/** After a successful `give` with `a` 9 (6.6): `p.fireNight` set to the fire of the open window, and `fed` given. */
+export function fireNight(_sim: Sim, _p: SimPlayer): void {}

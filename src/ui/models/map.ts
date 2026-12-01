@@ -1,12 +1,16 @@
 // The map (docs/rpg/DESIGN.md 10.9). Part 9 fills it.
 import type { RpgMirror } from '../../client/rpg';
 import type { Member, Ping } from '../../client/social';
+import type { PlayerView } from '../../render/playerView';
+import type { Inventory } from '../../sim/inventory';
 import type { Climate } from '../../world/gen/climate';
 
 export interface MapInput {
   seed: number; gen: number; climate: Climate; rpg: RpgMirror; members: readonly Member[]; pings: readonly Ping[];
   me: { dim: number; x: number; z: number; yaw: number }; bed: [number, number, number] | null; fall: [number, number, number, number] | null;
   flags: ReadonlySet<string>; tab: 0 | 1 | 2 | string; scale: 8 | 4 | 2;
+  /** Other players in the snapshots (10.2: exact within 160 strides), the pack (a `recall_stone` anywhere in it) and the stone's warmth. */
+  players: readonly PlayerView[]; inv: Inventory; recallT: number;
 }
 export interface MapModel {
   tabs: { key: 0 | 1 | 2 | string; name: string }[]; tab: 0 | 1 | 2 | string;

@@ -5,6 +5,7 @@
 import { tx } from '../core/text';
 import * as THREE from 'three';
 import { BLOCKS } from '../data/blocks';
+import { GREAT_REMAINS } from '../data/harm';
 import { item } from '../data/items';
 import { STATIONS, USE_COST, placeSound } from '../sim/actions';
 import { type RayMob, rayHitMobs } from '../sim/mobhit';
@@ -42,7 +43,10 @@ const IS_FIRE = (m: HandMob): boolean => m.def.key === 'ashen_raider' || m.def.k
 const BARE = new Set(['burn', 'nest']);
 const NOT_FRIEND = (m: HandMob): boolean => m.def.ai !== 'minion' && m.def.ai !== 'npc';
 /** Uses the host acts on; any other right-click on a block goes on to the held item, as today. */
-const ACTS = (use: string): boolean => !!STATIONS[use] || use.startsWith('forge') || use.startsWith('altar') || use === 'chest' || use === 'crate' || use === 'bed' || use === 'guestbed' || use === 'door' || use === 'berries';
+const ACTS = (use: string): boolean => !!STATIONS[use] || use.startsWith('forge') || use.startsWith('bench') || use.startsWith('altar') || use === 'chest' || use === 'crate' || use === 'bed' || use === 'guestbed' || use === 'door' || use === 'berries';
+/** A fitted stone is used with an older animal's remains or great remains in hand (docs/rpg/DESIGN.md 9.2); with
+ *  anything else the right-click places or uses the item as it would on any block. */
+const KEY_IN_HAND = (k: string | undefined): boolean => !!k && (GREAT_REMAINS.includes(k) || !!item(k).tags?.includes('elder'));
 
 export class Combat implements ActHost {
   /** The client's own cadence: swings and uses are made at the rate they always were; the host judges them by its credits. */
@@ -113,7 +117,7 @@ export class Combat implements ActHost {
     if (hit && pressed && !p.sneaking) {
       const use = BLOCKS[hit.id].use;
       // an empty hand on a fire burns lees, on a nest tells what breeds there (docs/rpg/DESIGN.md 6.6, 5.5)
-      if (use && (ACTS(use) || (!it && BARE.has(use))) && this.useBlock(hit, use)) return true;
+      if (use && (ACTS(use) || (!it && BARE.has(use)) || (use === 'fitted' && KEY_IN_HAND(it?.k))) && this.useBlock(hit, use)) return true;
     }
     if (!it || !d) return false;
     // 2.3: a lit torch held to the wound while sneaking, with spore to burn out

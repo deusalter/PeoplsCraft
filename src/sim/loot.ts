@@ -10,7 +10,7 @@ import type { SharedState, Sim } from './sim';
 import { GREAT_REMAINS } from '../data/harm';
 import type { Drop } from '../data/blocks';
 import { burnedKill, burnedRows } from './states';
-import { dealGreat } from './stones';
+import { dealGreat, grownXp } from './stones';
 
 /** Stacks `mail` holds at most; what comes beyond them is lost. */
 export const MAIL_MAX = 36;
@@ -57,7 +57,7 @@ function rows(d: Mob['def'], burned: boolean, dealt: boolean): readonly Drop[] {
 /** One eligible id's share, rolled for it alone. In play here: owned drops. In memory elsewhere: mail. Absent: `shared.owed`, luck 0.
  *  `burned`: no coins (2.3); an older animal's share goes into the pack (8.2 Pay). */
 function share(realm: Realm, m: Mob, id: string, burned: boolean, dealt: boolean): void {
-  const sim = realm.sim, rnd = sim.rnd, d = m.def, q = sim.players.get(id) ?? null, drops = rows(d, burned, dealt);
+  const sim = realm.sim, rnd = sim.rnd, d = m.def, q = sim.players.get(id) ?? null, drops = rows(d, burned, dealt), xp = d.xp * grownXp(m);
   const here = !!q && active(q) && q.dim === realm.dim, luck = q ? 1 + q.stats.d.luck : 1;
   const coins = (): number => (burned ? 0 : Math.round((d.coins[0] + rnd() * (d.coins[1] - d.coins[0])) * luck));
   if (!q) {
@@ -67,10 +67,10 @@ function share(realm: Realm, m: Mob, id: string, burned: boolean, dealt: boolean
       if (rnd() > chance) continue;
       items.push({ k, n: a + Math.floor(rnd() * (b - a + 1)), m: rollModifier(k, rnd, d.boss ? 0.7 : 0.4) });
     }
-    owe(sim.shared, id, Math.round(d.xp), Math.max(0, c), items);
+    owe(sim.shared, id, Math.round(xp), Math.max(0, c), items);
     return;
   }
-  payXp(sim, q, d.xp);
+  payXp(sim, q, xp);
   // the eight paid for, by bit (docs/rpg/DESIGN.md 1.2: a point of practice for each)
   if (d.boss && !(q.stats.sb & (1 << (d.boss.n - 1)))) { q.stats.sb |= 1 << (d.boss.n - 1); q.invDirty = true; sim.rpgRev++; }
   const c = coins();

@@ -10,6 +10,9 @@ import { hashBlocks } from './genjob';
 import { type SimPlayer, toRecord } from './player';
 import type { Sim } from './sim';
 import { sendTp, travel } from './travel';
+import { dropTest } from './old';
+import { standingCheat } from './standing';
+import { harmTest } from './states';
 
 let climate: Climate | null = null, climateSeed = NaN;
 /** The most cells one `fill` sets. */
@@ -112,6 +115,10 @@ export function cheat(sim: Sim, p: SimPlayer, cmd: string): string {
       if (m && yaw !== null) m.yaw = yaw;
       return m ? tx('cmd:spawned') : tx('cmd:failed');
     }
+    // step 5's scene setting: each part's own body (docs/rpg/DESIGN.md 2.12, 4.10, 6.11)
+    case 'harmtest': return harmTest(sim, p, a);
+    case 'droptest': return dropTest(sim, p, a);
+    case 'standing': return standingCheat(sim, a);
     default: return tx('cmd:help');
   }
 }

@@ -9,6 +9,8 @@ export interface AskedRow {
   carry: { item: string; have: number; need: number }[];
   state: 'open' | 'met' | 'lapsed';
 }
+/** The places of the player's open asks in realm `dim`, drawn as compass pips (5.9 `AskedRow.where`). */
+export function askPips(_m: RpgMirror, _dim: number): { x: number; z: number }[] { return []; }
 export function asksModel(_m: RpgMirror, _inv: Inventory): AskedRow[] { return []; }
 /** The ask of the townsperson whose shop is open, and whether `give` can be pressed. */
 export function shopAsk(_m: RpgMirror, _inv: Inventory, _npc: string): { ask: AskedRow | null; give: boolean } { return { ask: null, give: false }; }

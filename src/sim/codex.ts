@@ -65,6 +65,8 @@ function dungeonChest(o: [number, number, number], rx: number, rz: number, salt:
 }
 const near = (p: SimPlayer, x: number, y: number, z: number, r: number): boolean => Math.hypot(p.body.x - x, p.body.y - y, p.body.z - z) <= r;
 
+/** The named old things of step 5 (docs/rpg/DESIGN.md 0.9, 4.2). */
+const OLD_FINDS: readonly string[] = ['hunter_harness', 'long_pike', 'stone_staff', 'flier_net', 'lees_jar'];
 export class CodexSim {
   /** Subjects whose `read` evidence has been met while their `seen` was still closed. Kept in memory only. */
   private met = new Set<string>();
@@ -307,11 +309,15 @@ export class CodexSim {
   /** A player picked up a drop: `src` is the kind it came off, `old` the site of the old chest whose roll made it. */
   pickup(p: SimPlayer, k: string, src: string | null, old: string | null): void {
     if (k === 'bog_pearl') this.open('bog_lurker', 'once');
+    // docs/rpg/DESIGN.md 4.2: each named old thing opens its subject on its first pickup, off the ground here and out of a
+    // chest in `taken` (the subject stands once part 4's item does)
+    if (OLD_FINDS.includes(k)) this.open('old:' + k, 'seen');
     if (src) for (const [kind, items] of DROP_ONCE) if (src === kind && items.includes(k)) this.open(kind, 'once');
     if (old) this.taken(p, k, old);
   }
   /** A stack an old chest's roll made went into a player's pack. */
   taken(_p: SimPlayer, k: string, site: string): void {
+    if (OLD_FINDS.includes(k)) this.open('old:' + k, 'seen');
     if (BAITS.has(k)) {
       // the kind of the first is kept as a flag no step is named for, so that a second kind is known across a restart
       if (this.open('old:made_bait', 'seen')) this.sim.addFlag('cx:old:made_bait.first:' + k);

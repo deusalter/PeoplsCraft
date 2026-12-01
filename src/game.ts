@@ -299,7 +299,7 @@ export class Game {
   mapInput(tab: 0 | 1 | 2 | string = this.dim as 0 | 1 | 2, scale: 8 | 4 | 2 = 4): MapModel {
     const p = this.player, so = this.hud.social;
     return mapModel({ seed: this.seed, gen: this.gen, climate: this.climate, rpg: this.rpg, members: so.list(), pings: so.pings, me: { dim: this.dim, x: p.x, z: p.z, yaw: p.yaw },
-      bed: this.spawn, fall: this.deathAt, flags: this.flags, tab, scale });
+      bed: this.spawn, fall: this.deathAt, flags: this.flags, tab, scale, players: this.ents.players, inv: this.invc.inv, recallT: this.invc.recallT });
   }
   private onHurt(m: S2COf<'hurt'>): void {
     const p = this.player, st = this.stats;
@@ -426,7 +426,13 @@ export class Game {
     if (this.win.open && this.win.key(code, e)) return true;
     if (code === 'KeyE') { if (this.win.open) this.win.close(); else this.win.show('inv'); return true; }
     // docs/rpg/DESIGN.md 10.1: M opens the map
-    if (code === 'KeyM' && !this.win.open) return openMap(this.ui, () => this.mapInput());
+    if (code === 'KeyM' && !this.win.open) {
+      return openMap(this.ui, {
+        model: (tab, scale) => this.mapInput(tab, scale),
+        mark: (d, x, z, i) => this.session.send({ t: 'mark', d, x, z, i }), unmark: (id) => this.session.send({ t: 'unmark', id }),
+        travel: () => this.session.send({ t: 'travel' }),
+      });
+    }
     if (code === 'KeyG') { this.win.toggleGuide(); return true; }
     if (code === 'KeyK') { this.win.toggleCodex(); return true; }
     if (code === 'F3') { this.debug.toggle(); return true; }

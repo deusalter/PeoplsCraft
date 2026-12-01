@@ -5,7 +5,8 @@ import { type EdgeMark, type ListenView, listenMarks } from '../../client/skills
 import type { MobView } from '../../render/mobView';
 import { type ElderBar, elderBar, elderUp } from './elders';
 import { type StateRow, statesModel } from './states';
-import { type HeldStrip, heldStrips } from './stones';
+import { askPips } from './asks';
+import { type HeldStrip, bossMarks, heldStrips } from './stones';
 
 export interface HudModel {
   elderBar: ElderBar | null;
@@ -17,10 +18,17 @@ export interface HudModel {
   listen: EdgeMark[];
   /** Creatures under a Spotter's mark: their ids (`r6b`), drawn while in sight. */
   spots: number[];
+  /** Where the player's open asks point in this realm (5.9): compass pips. */
+  askPips: { x: number; z: number }[];
+  /** The growth of the one of the eight whose bar shows: up to four marks beside its name (11.2). */
+  bossMarks: number;
 }
-export interface HudInput { rpg: RpgMirror; buffs: ReadonlyMap<string, number>; elders: readonly MobView[]; x: number; z: number; now: number; listen: ListenView }
+export interface HudInput { rpg: RpgMirror; buffs: ReadonlyMap<string, number>; elders: readonly MobView[]; x: number; z: number; now: number; listen: ListenView;
+  /** The realm the player is in, and the creature key of the one of the eight whose bar shows, or null. */
+  dim: number; boss: string | null }
 export function hudModel(i: HudInput): HudModel {
   const spots: number[] = [];
   for (const [id, until] of i.rpg.spots) if (until > i.now) spots.push(id);
-  return { elderBar: elderBar(i.elders, i.x, i.z), elderUp: elderUp(i.elders, i.x, i.z), held: heldStrips(i.rpg, i.x, i.z), frames: statesModel({ buffs: i.buffs, rpg: i.rpg }), listen: listenMarks(i.listen), spots };
+  return { elderBar: elderBar(i.elders, i.x, i.z), elderUp: elderUp(i.elders, i.x, i.z), held: heldStrips(i.rpg, i.x, i.z), frames: statesModel({ buffs: i.buffs, rpg: i.rpg }), listen: listenMarks(i.listen), spots,
+    askPips: askPips(i.rpg, i.dim), bossMarks: Math.max(0, Math.min(4, bossMarks(i.rpg, i.boss))) };
 }

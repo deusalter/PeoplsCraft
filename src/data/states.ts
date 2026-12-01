@@ -1,12 +1,13 @@
 // States of a body (docs/rpg/DESIGN.md 2.3, 2.5): their names, icons and the text ids that say what they do.
 // Player states travel in `stats.ps` by key; creature states in the `ms` fx as one mask, by bit.
 
-export type PStateKey = 'draw' | 'spore' | 'overdrive' | 'burn' | 'loose';
+export type PStateKey = 'draw' | 'spore' | 'overdrive' | 'burn' | 'loose' | 'carry';
 export interface PState { key: PStateKey | 'fed' | 'dawn' | 'ironbark' | 'swift'; icon: string; name: string; does: string; ends: string; bad: boolean }
 const P = (key: PState['key'], icon: string, bad: boolean): PState => ({ key, icon, name: `state.name:${key}`, does: `state.does:${key}`, ends: `state.ends:${key}`, bad });
-/** In the HUD's order: the draw, spore, overdrive, burning, loosened, then the four buffs (2.11). */
+/** The draw, spore, overdrive, burning, loosened and carrying raw remains, then the four buffs (2.11). Carrying has no
+ *  icon of its own (2.3): its row is named in the States tab, and the HUD draws no frame for it. */
 export const PSTATES: readonly PState[] = [
-  P('draw', 'draw', true), P('spore', 'spore', true), P('overdrive', 'overdrive', true), P('burn', 'burn', true), P('loose', 'loose', true),
+  P('draw', 'draw', true), P('spore', 'spore', true), P('overdrive', 'overdrive', true), P('burn', 'burn', true), P('loose', 'loose', true), P('carry', '', true),
   P('fed', 'fed', false), P('dawn', 'dawn', false), P('ironbark', 'ironbark', false), P('swift', 'swift', false),
 ];
 

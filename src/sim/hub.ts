@@ -27,6 +27,10 @@ export type HubEvent =
   | 'storeOpened'
   /** A blow on one of a fire's people (6.3 `fireStruck`): (player, camp). */
   | 'fireStruck'
+  /** A night decided unsupplied at dusk (7.2), sent by `src/sim/turn.ts`: (housed householders). */
+  | 'unsupplied'
+  /** A householder on the road held a night with a player within 64 strides of its hearth at first light (6.2): (walker). */
+  | 'walkerSeen'
   /** An ask met inside an op's step (docs/rpg/DESIGN.md 5.5): (player, asker index). */
   | 'askPaid'
   /** Section 11's four moves of standing: (count). */

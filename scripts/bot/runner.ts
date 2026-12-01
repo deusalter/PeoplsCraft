@@ -37,6 +37,17 @@ import turn from '../scenarios/turn';
 import sites from '../scenarios/sites';
 import soak from '../scenarios/soak';
 import harm from '../scenarios/harm';
+// step 5's scenarios, one file for each part (docs/rpg/DESIGN.md 13)
+import trees from '../scenarios/trees';
+import rework from '../scenarios/rework';
+import old from '../scenarios/old';
+import standing from '../scenarios/standing';
+import asks from '../scenarios/asks';
+import elders from '../scenarios/elders';
+import stores from '../scenarios/stores';
+import map from '../scenarios/map';
+import turn2 from '../scenarios/turn2';
+import loop, { loop1 } from '../scenarios/loop';
 import type { Phase, Quantiles } from '../../src/sim/phases';
 import type { Stream } from '../../src/net/transport';
 import type { Bot } from './bot';
@@ -132,7 +143,8 @@ export interface Ctx {
   alive(): boolean;
 }
 type Scenario = (ctx: Ctx) => Promise<void>;
-const SCENARIOS: Record<string, Scenario> = { basic, abuse, crew, boss, bossstay, rejoin, stall, lateloot, projjoin, sameblock, chest2, chestbreak, embed, travel2, gatecut, bed, sleep, latejoin, restart, soak, bigbuild, codex, turn, sites, harm };
+const SCENARIOS: Record<string, Scenario> = { basic, abuse, crew, boss, bossstay, rejoin, stall, lateloot, projjoin, sameblock, chest2, chestbreak, embed, travel2, gatecut, bed, sleep, latejoin, restart, soak, bigbuild, codex, turn, sites, harm,
+  trees, rework, old, standing, asks, elders, stores, map, turn2, loop, loop1 };
 
 const root = resolve('.'), out = resolve('out/scenario'), pad = resolve('.claude/mp-work/pad/scenarios');
 

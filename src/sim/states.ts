@@ -9,6 +9,7 @@ import type { Drop } from '../data/blocks';
 import { MS_BURN, MS_DOWN, MS_GRIP, MS_LOOSE, MS_PIN, MS_TURNED, msIndex } from '../data/states';
 import { STEP } from './clock';
 import type { Mob } from './mobs';
+import { laterCmd } from './later';
 import { oldLoose } from './old';
 import { active, onDeath, type SimPlayer } from './player';
 import type { Realm } from './realm';
@@ -191,3 +192,6 @@ export function psOf(sim: Sim, p: SimPlayer): [string, number, number][] {
   if (st.looseT > 0) l.push(['loose', 1, at(st.looseT)]);
   return l;
 }
+
+/** The cheat `harmtest` (2.12, scenario `harm`): the scene of the spore half, such as a spore chance of 1. Its reply. */
+export function harmTest(_sim: Sim, _p: SimPlayer, _a: readonly string[]): string { return laterCmd(); }

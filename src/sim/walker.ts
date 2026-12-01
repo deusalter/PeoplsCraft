@@ -53,7 +53,13 @@ export class WalkerSim {
         });
       }
     }
-    for (const [k, w] of this.walkers) if (!want.has(k) || !w.m.active) { if (w.m.active) realm.mobs.remove(w.m); this.walkers.delete(k); }
+    for (const [k, w] of this.walkers) {
+      if (want.has(k) && w.m.active) continue;
+      // first light ends a night it held: seen, if a player stands within 64 strides of its hearth (docs/rpg/DESIGN.md 6.2)
+      if (!out && w.house && w.m.active && this.seen(w.house)) sim.hub.emit('walkerSeen', w.m);
+      if (w.m.active) realm.mobs.remove(w.m);
+      this.walkers.delete(k);
+    }
   }
   private keep(k: string, v: Village, night: boolean): void {
     const realm = this.sim.realms[0];
@@ -74,6 +80,10 @@ export class WalkerSim {
     const s = w.m.home!;
     if (Math.hypot(w.m.x - s[0] - 0.5, w.m.z - s[2] - 0.5) > 1.2) this.seat(w, [s[0] + 0.5, s[1], s[2] + 0.5]);
     if (w.house) this.shut(w.house);
+  }
+  private seen(h: House): boolean {
+    for (const p of this.sim.realms[0].players) if (active(p) && Math.hypot(p.body.x - h.hearth[0] - 0.5, p.body.z - h.hearth[2] - 0.5) <= KEEP_R) return true;
+    return false;
   }
   /** The cell beside the well under its lamp, on the side away from the houses' first door. */
   private well(v: Village): [number, number, number] {

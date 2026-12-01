@@ -2,7 +2,7 @@
 // as part 1 leaves them, play is as it was.
 import type { Item } from '../data/items';
 import type { Inventory } from './inventory';
-import { laterMsg } from './later';
+import { laterCmd, laterMsg } from './later';
 import type { SimPlayer } from './player';
 import type { Sim } from './sim';
 import type { PlayerStats } from './stats';
@@ -24,3 +24,6 @@ export function oldSet(_inv: Inventory, _counts: Map<string, number>): void {}
 export function oldProjEnd(_realm: Realm, _proj: Proj, _how: number): void {}
 /** The multiplier of the loosening a player's throw leaves (`loose2`). */
 export function oldLoose(_p: SimPlayer): number { return 1; }
+
+/** The cheat `droptest` (4.10, scenario `old`): the next drop of an old thing forced. Its reply. */
+export function dropTest(_sim: Sim, _p: SimPlayer, _a: readonly string[]): string { return laterCmd(); }

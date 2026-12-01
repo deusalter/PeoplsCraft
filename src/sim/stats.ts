@@ -37,6 +37,8 @@ export class PlayerStats {
   spore = 0; sporeT = 0; od = 0; burnT = 0; burnAcc = 0; looseT = 0; draw = 0;
   /** Skill ranks (1.4): active ranks and ranks let go, forty digits each, and the bits of the eight paid for. */
   sk = SK_NONE; sl = SK_NONE; sb = 0;
+  /** Seconds since the last throw of a staff (`c5`: the arm comes back faster after this long), counted in `tick`; not saved. */
+  lastThrowT = 0;
   private regenT = 0; private starveT = 0; private gearRev = -1; private gearSel = -1;
 
   xpNeeded(): number { return Math.floor(30 + this.level * 22 + this.level * this.level * 4); }

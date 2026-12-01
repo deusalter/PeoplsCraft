@@ -1,5 +1,6 @@
 // The turn in the middle of the world (docs/rpg/DESIGN.md 7). Part 10 fills these bodies.
 import type { BlockHit } from './actions';
+import type { MobDef } from '../data/mobs';
 import type { Mob } from './mobs';
 import type { SimPlayer } from './player';
 import type { Realm } from './realm';
@@ -23,3 +24,6 @@ export function nearGate(_realm: Realm, _x: number, _z: number, _kind: number, _
 /** Gates draw: the players a spawn attempt near a frame counts more, and the hostile cap added (7.2). */
 export function gateNear(_realm: Realm, _p: SimPlayer): number { return 0; }
 export function gateCap(_realm: Realm, _p: SimPlayer): number { return 0; }
+/** A held house ward's spawn rule covers creature kind `d` (7.2: an air feeder that never lands is not covered, so it may
+ *  come up within 28 strides of a held home). */
+export function homeHolds(_d: MobDef): boolean { return true; }

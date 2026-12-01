@@ -21,6 +21,7 @@ import { drawFirst } from './states';
 import { minionBait, minionFormed, minionIdle, minionMult, minionRange, minionStruck, minionTouched } from './skills';
 import { turnedGoal } from './turned';
 import { marchTarget } from './turn';
+import { sitterTarget, sitterTouched } from './stones';
 
 export class Mob implements Body {
   active = false; def!: MobDef; id = 0;
@@ -46,6 +47,8 @@ export class Mob implements Body {
   burn = false;
   /** Damage taken, by the record id of the player who dealt it. */
   hitBy = new Map<string, number>();
+  /** The tick of the last blow of each player who struck it, by record id (10.2: struck it in the last 20 s). */
+  hitAt = new Map<string, number>();
   /** Record id of the player whose spawn attempt made it. */
   by: string | null = null;
   /** The fire whose people it is one of (fires.ts): it goes for nobody but the players they are driving out. `post`: 1
@@ -71,6 +74,8 @@ export class Mob implements Body {
   tm: Mob | null = null;
   /** A small feeder fed well (`t3b`): 1, else 0. Part 3 sets it. */
   fed = 0;
+  /** The sitter's body at a held great stone this creature goes for instead of its player (11.2), or null. Part 10 sets it. */
+  ts: Mob | null = null;
 }
 
 export const POOL = 320;
@@ -147,8 +152,9 @@ export class MobSim {
     // docs/rpg/DESIGN.md 8.2: an older animal chooses by its own rule (the elder job keeps its pace)
     if (m.elder) { m.tp = this.realm.sim.elders.target(this.realm, m); return; }
     if (m.tm && !m.tm.active) m.tm = null;
+    if (m.ts && !m.ts.active) m.ts = null;
     // 1.6 t5: a feeder near a small feeder may go for it instead
-    if ((m.age <= 0 || (this.realm.sim.tick + m.id) % RETARGET === 0) && m.def.hostile && !m.camp) m.tm = minionBait(this.realm, m);
+    if ((m.age <= 0 || (this.realm.sim.tick + m.id) % RETARGET === 0) && m.def.hostile && !m.camp) { m.tm = minionBait(this.realm, m); m.ts = sitterTarget(this.realm, m); }
     if (m.tp && (!this.isTarget(m.tp) || (m.camp && !m.camp.foe(m.tp)))) { m.tp = null; m.tpT = 0; }
     if (m.tp && m.tpT > 0) return;
     if (m.age > 0 && (this.realm.sim.tick + m.id) % RETARGET !== 0) return;
@@ -195,6 +201,8 @@ export class MobSim {
     if (!m.active || m.def.ai === 'minion') return;
     if (m.def.ai === 'npc') { m.hurt = 0.2; return; }
     if (!mayHurt(realm, m, by)) return;
+    // the player's own blow or shot, not a small feeder's (10.2: the player struck a creature)
+    if (by && !via) by.fightT = realm.sim.tick;
     const mult = harmMult(kind, creatureHarm(m.def.key).matter, tool);
     const plate = m.def.def * (m.st & MS_LOOSE ? 0 : 1) * (kind === 'loose' ? 0.5 : 1);
     const dmg = Math.max(1, Math.round(raw * mult - plate * 0.5));
@@ -213,7 +221,7 @@ export class MobSim {
     m.hp -= dmg; m.hurt = 0.22; m.flee = 5;
     if (by && m.camp) { m.camp.provoke(by); realm.sim.hub.emit('fireStruck', by, m.camp); }
     if (by) {
-      m.hitBy.set(by.id, (m.hitBy.get(by.id) ?? 0) + dmg);
+      m.hitBy.set(by.id, (m.hitBy.get(by.id) ?? 0) + dmg); m.hitAt.set(by.id, realm.sim.tick);
       if (m.boss) { m.boss.parts.add(by.id); m.boss.hitAt.set(by.id, realm.sim.tick); }
       else if (this.isTarget(by)) {
         m.tp = by; m.tpT = HURT_LOCK;
@@ -275,8 +283,8 @@ export class MobSim {
       if (m.flee > 0) m.flee -= dt;
       if (m.talk > 0) m.talk -= dt;
       if (m.tpT > 0) m.tpT -= dt;
-      // a feeder drawn off by a small feeder closes on it as on a player (1.6 t5)
-      const g = m.tm ?? p;
+      // a feeder drawn off by a small feeder (1.6 t5) or by a held stone's sitter (11.2) closes on it as on a player
+      const g = m.tm ?? m.ts ?? p;
       const dx = g ? g.x - m.x : 0, dz = g ? g.z - m.z : 0, dy = g ? g.y - m.y : 0, dist = g ? Math.hypot(dx, dz) : Infinity, d3 = Math.hypot(dist, dy);
       // despawn rules, by the nearest player of the realm, so creatures around a player who is away stay
       const dn = nearestAny(realm, m.x, m.y, m.z);
@@ -460,6 +468,8 @@ export class MobSim {
           if (!m.active) continue;
           const t = m.tm;
           if (t && t.active && Math.abs(t.x - m.x) < m.hw + t.hw + 0.25 && Math.abs(t.z - m.z) < m.hw + t.hw + 0.25 && t.y < m.y + m.h + 0.2 && t.y + t.h > m.y - 0.2) { hit = true; minionTouched(realm, m, t); }
+          const s = m.ts;
+          if (s && s.active && Math.abs(s.x - m.x) < m.hw + s.hw + 0.25 && Math.abs(s.z - m.z) < m.hw + s.hw + 0.25 && s.y < m.y + m.h + 0.2 && s.y + s.h > m.y - 0.2) { hit = true; sitterTouched(realm, m, s); }
           if (hit) { m.atkCd = d.rate ?? 1; m.atk = 0.3; }
         }
         // shades and the deep kind come apart in direct sun; the light is looked at every RETARGET ticks, staggered by id

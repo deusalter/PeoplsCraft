@@ -23,7 +23,7 @@ import { folkOccasion } from '../data/npcs';
 import { type SimPlayer, active, recall, useBed } from './player';
 import { benchPlaced, benchTier, settle, settleClock } from './bench';
 import { chestHeld, fittedUse, storeChest } from './stores';
-import { burnLees, fireTalk } from './standing';
+import { burnLees, fireNight, fireTalk } from './standing';
 import { armMul, drank, torchWound } from './states';
 import { turnLine } from './turn';
 import { altarUse, baitRefused } from './stones';
@@ -77,6 +77,8 @@ export function invOp(sim: Sim, p: SimPlayer, seq: number, op: InvOp): OpResult 
     secretRnd: sim.rnd, asks: sim.shared.asks ?? [], paid: (a) => sim.hub.emit('askPaid', p, a),
   }) : { ok: false as const };
   if (r.ok && op.o === 'buy' && p.inv.coins < coins) sim.hub.emit('buy', p, coins - p.inv.coins);
+  // docs/rpg/DESIGN.md 6.6: a night inside a fire's light bought (`give` 9): the host's half, `p.fireNight` and `fed`
+  if (r.ok && op.o === 'give' && op.a === 9) fireNight(sim, p);
   if (r.ok && op.o === 'work' && ent) ent.data.u = st.box?.u ?? ent.data.u;
   if (r.ok && was && ent) settleClock(sim, realm, ent.x, ent.y, ent.z, was, ent);
   p.ackSeq = seq; p.invDirty = true;
