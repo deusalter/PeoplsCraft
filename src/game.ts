@@ -36,6 +36,7 @@ import { npcOf } from './sim/npcs';
 import * as rules from './sim/rules';
 import { SHOT } from './sim/rules';
 import type { PlayerStats } from './sim/stats';
+import { oldGait, oldPlanted } from './sim/old';
 import { DebugOverlay } from './ui/debug';
 import { Hud, el } from './ui/hud';
 import { GameMenu, Settings, noSaveText } from './ui/menus';
@@ -289,6 +290,7 @@ export class Game {
     const p = this.player, st = this.stats;
     if (m.cause === 'fall') { this.hud.flashHurt(); this.audio.play('hurt'); p.shake(0.4); return; }
     if (m.cause === 'lava') { this.hud.flashHurt(); this.audio.play('fizz'); return; }
+    if (m.cause === 'burning') { this.hud.flashHurt(); return; }
     if (m.cause === 'void') { this.hud.flashHurt(); this.audio.play('teleport'); return; }
     // where the blow came from, in view space: forward is (-sin yaw, -cos yaw), right is (cos yaw, -sin yaw)
     const sx = m.fx - p.x, sz = m.fz - p.z, sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
@@ -296,7 +298,8 @@ export class Game {
     p.shake(Math.min(0.7, 0.25 + m.dmg / st.maxHp)); this.audio.play('hurt');
     const dx = p.x - m.fx, dz = p.z - m.fz, l = Math.hypot(dx, dz) || 1, kr = 1 - Math.min(0.9, st.d.knockRes);
     p.kbx += (dx / l) * m.knock * kr; p.kbz += (dz / l) * m.knock * kr;
-    if (p.onGround && kr > 0.3) p.vy = 5;
+    // docs/rpg/DESIGN.md 4.2: a planted body is not lifted by a knock
+    if (p.onGround && kr > 0.3 && !oldPlanted(st)) p.vy = 5;
   }
   private onDead(m: S2COf<'dead'>): void {
     const c = m.cause, st = this.stats;
@@ -427,7 +430,8 @@ export class Game {
     if (inp.hit('KeyQ')) invc.send({ o: 'dropHeld', all: inp.down('ControlLeft') || inp.down('ControlRight') });
     // the body and the hand read derived stats below: fold in what the keys above and the host's last word changed
     st.sync(inv);
-    p.moveMult = (1 + st.d.speed) * (p.inWater ? 1 + st.d.swim : 1); p.jumpMult = Math.sqrt(1 + st.d.jump); p.extraJumps = st.d.extraJump;
+    const gait = oldGait(st);
+    p.moveMult = (1 + st.d.speed) * (p.inWater ? 1 + st.d.swim : 1) * gait.mul; p.canSprint = gait.sprint; p.jumpMult = Math.sqrt(1 + st.d.jump); p.extraJumps = st.d.extraJump;
     p.autoJump = this.cfg.settings.autoJump; p.canFly = invc.modes.creative && this.cfg.settings.flyToggle;
     p.frozen = st.dead;
     p.tick(dt, inp, w, this.time);

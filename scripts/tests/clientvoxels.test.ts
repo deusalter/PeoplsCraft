@@ -9,7 +9,7 @@ import { BlockClient, type BlockBody } from '../../src/client/blocks';
 import { TIERS } from '../../src/data/items';
 import { ClientVoxels, VoxChunk } from '../../src/net/clientvoxels';
 import { encodeEdits } from '../../src/net/codec';
-import { FULL_RETRY_MS, RESUB_MS, SUB_MAX, type ActMsg, type C2S, type C2SOf, type CeEntry, type S2C, type S2COf } from '../../src/net/protocol';
+import { FULL_RETRY_MS, RESUB_MS, SUB_MAX, type ActMsg, type C2S, type C2SOf, type CeEntry, type S2C, type S2COf, rpgEmpty } from '../../src/net/protocol';
 import { hashBlocks } from '../../src/sim/genjob';
 import { Inventory } from '../../src/sim/inventory';
 import type { InvOp } from '../../src/sim/invops';
@@ -306,7 +306,7 @@ test('welcome over a session: config taken, every record and queue cleared, noth
   deliver({ t: 'ce', dim: 0, l: [[0, 0, c.subN, 0, 0]] });
   assert.equal(c.state, 2);
   cv.create(1, 1);
-  deliver({ t: 'welcome', proto: 1, boot: 1, you: { slot: 1, id: 'a' }, world: { name: 'w', seed: 1, seedText: '1', gen: 2 }, dim: 2, pos: [0, 64, 0, 0, 0], tp: 0, tick: 0, clock: 0,
+  deliver({ ...rpgEmpty(), t: 'welcome', proto: 1, boot: 1, you: { slot: 1, id: 'a' }, world: { name: 'w', seed: 1, seedText: '1', gen: 2 }, dim: 2, pos: [0, 64, 0, 0, 0], tp: 0, tick: 0, clock: 0,
     flags: [], quest: 0, event: { a: null, k: 0, g: 0 }, spawn: [0, 0], cfg: { cheats: true, simRadius: 4, viewMax: 10, maxPlayers: 8 }, players: [] });
   assert.equal(cv.chunks.size, 0); assert.equal(dropped.length, 2); assert.equal(cv.dim, 2);
   assert.deepEqual(cv.cfg, { simRadius: 4, viewMax: 10 });

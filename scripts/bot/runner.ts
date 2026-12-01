@@ -66,6 +66,8 @@ export interface HostPlayer {
   x: number; y: number; z: number; hp: number; dead: boolean; level: number; xp: number; coins: number;
   items: Record<string, number>; mail: { k: string; n: number }[];
   bed: [number, number, number] | null; sleeping: boolean; buffs: Record<string, number>;
+  /** Skill ranks and the states of the body (docs/rpg/DESIGN.md 1.4, 2.7). */
+  sk: string; sl: string; sb: number; ps: [string, number, number][];
 }
 export interface HostShared {
   summons: { n: number; item: string; by: string; dim: number; altar: [number, number, number] }[];
@@ -75,6 +77,19 @@ export interface HostShared {
   clock: number; flags: string[]; quest: number; event: { a: 'raid' | 'moon' | 'ashen' | null; k: number; g: number }; spawn: [number, number];
   /** The crew's counts of kills (plan D.2), which only the harness reads. */
   kills?: Record<string, number>;
+  /** Step 5's shared state (docs/rpg/DESIGN.md 0.3), each field with its default. */
+  standing: { h: number; s: number; hc: number };
+  fireFuel?: { day: number; n: number; s: number; dealt: boolean };
+  fireStruck: Record<string, number>; fireWalk: Record<string, Record<string, number>>; altar2At?: number;
+  asks: { a: string; t: number; n: number; c: number; st: 0 | 1; dim: number; x: number; y: number; z: number; item?: string; day: number; by?: string[]; got?: number }[];
+  askN: Record<string, number>;
+  night?: { day: number; uns: boolean; overrun: number[]; sit?: { npc: string; n: number; x: number; y: number; z: number }[]; held?: { n: number; x: number; y: number; z: number; k: number; H: number; npc: string; roads: number[]; pending: number[]; start: number; kills: Record<string, number> }[] };
+  spent: { n: number; x: number; y: number; z: number; day: number }[];
+  stones: Record<number, { g: number; held: number; killed: number }>;
+  elders: Record<string, number>;
+  stores: Record<string, { r: number; o: 0 | 1; f?: number }>;
+  known: [Record<string, string>, Record<string, string>, Record<string, string>];
+  marks: { id: number; by: string; d: number; x: number; z: number; i: number }[];
 }
 /** An item lying in a realm, as `/drops` gives it. */
 export interface HostDrop { id: number; k: string; n: number; x: number; y: number; z: number; owner: string | null }

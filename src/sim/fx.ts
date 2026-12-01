@@ -40,7 +40,13 @@ export type Fx =
   /** Ping: slot, position. */
   | ['pg', number, number, number, number]
   /** A creature says a line over its head: its id, the key of the lines (people.json) and a number that picks one. */
-  | ['sy', number, string, number];
+  | ['sy', number, string, number]
+  /** A creature's states changed (docs/rpg/DESIGN.md 2.7): its id and the mask of MSTATES bits. */
+  | ['ms', number, number]
+  /** A block loosened (`c6a`): its cell and seconds until it sets again. */
+  | ['lb', number, number, number, number]
+  /** A creature marked by a Spotter's hit (`r6b`): its id and seconds. */
+  | ['sp', number, number];
 
 /** Who an event is for. The host resolves it against its connections.
  *  `ps`, `pe`, `da`, `dn` and `dd` are not culled by the scope's reach: of the connections a scope names, the host tells

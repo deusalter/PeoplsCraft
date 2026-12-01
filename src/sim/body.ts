@@ -19,6 +19,8 @@ export class PlayerBody implements Body {
   sprinting = false; sneaking = false; flying = false; noclip = false;
   inWater = false; headInWater = false; inLava = false;
   moveMult = 1; jumpMult = 1; extraJumps = 0; private jumpsLeft = 0;
+  /** False while worn gear will not let the body sprint (docs/rpg/DESIGN.md 4.2, `oldGait`): a sprint is read as a walk. */
+  canSprint = true;
   frozen = false;
   autoJump = false; canFly = false;       // options pushed in by the game each tick
   walkDist = 0; protected lastMoved = 0;  // ground distance walked, and the share of it added by the last tick
@@ -71,7 +73,7 @@ export class PlayerBody implements Body {
     if (input.hit('KeyW')) { if (time - this.lastW < 0.28) this.sprinting = true; this.lastW = time; }
     if ((ctrl || input.down('KeyR')) && f > 0) this.sprinting = true;
     this.sneaking = shift && !this.flying;
-    if (f <= 0 || this.sneaking) this.sprinting = false;
+    if (f <= 0 || this.sneaking || !this.canSprint) this.sprinting = false;
 
     // double-tap Space takes off and lands when flight is allowed
     if (this.canFly && tap) {

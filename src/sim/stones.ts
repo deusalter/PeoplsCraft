@@ -1,0 +1,31 @@
+// Holding a great stone (docs/rpg/DESIGN.md 11): sitters, charges, the night, growth and the dusk pack. Part 1 places
+// every call and leaves each neutral; part 10 fills the bodies.
+import type { C2SOf, HeldWire } from '../net/protocol';
+import { laterMsg } from './later';
+import type { Mob } from './mobs';
+import type { SimPlayer } from './player';
+import type { Realm } from './realm';
+import type { Sim } from './sim';
+
+/** The charge of the held ward covering (x, z) tonight, 0 for none: a held great stone (2.4). */
+export function turnedBy(_realm: Realm, _x: number, _z: number): number { return 0; }
+/** C2S `sit` (11.5). */
+export function sitMsg(sim: Sim, p: SimPlayer, _m: C2SOf<'sit'>): boolean { return laterMsg(sim, p); }
+/** The dusk tick, before anything else is judged (11.2): true when the dusk pack comes. */
+export function duskPack(): boolean { return false; }
+/** Growth `g` of great feeder `n` (11.2). */
+export function grown(_n: number): number { return 0; }
+/** Bait refused at a held altar (11.2). */
+export function baitRefused(_realm: Realm, _x: number, _y: number, _z: number): boolean { return false; }
+/** Growth's spawn weight near the altars of kind `host` and lower (11.2). */
+export function quietMul(_realm: Realm, _x: number, _z: number, _host: number): number { return 1; }
+/** A second kill of one of the eight: true when its great remains were dealt among the strikers here (11.2). */
+export function dealGreat(_realm: Realm, _m: Mob): boolean { return false; }
+/** `use` on an altar with great remains in the evening, or an empty hand on a spent one; true when it was dealt with here. */
+export function altarUse(_sim: Sim, _p: SimPlayer, _n: number, _x: number, _y: number, _z: number): boolean { return false; }
+/** Once a second (offset 40): roads, packs, the hand, first light; the evening seating. */
+export function stonesTick(_sim: Sim): void {}
+/** A townsperson named in tonight's sitters: `NpcSim` leaves their body alone. */
+export function sitting(_sim: Sim, _npc: string): boolean { return false; }
+/** Tonight's held stones as they travel (11.5). */
+export function heldWire(_sim: Sim): HeldWire[] { return []; }

@@ -12,6 +12,9 @@ import { active, hurtPlayer, type SimPlayer } from './player';
 import type { Realm } from './realm';
 import type { SharedState, Sim } from './sim';
 import type { VoxelRead } from './voxels';
+import { type HarmKind, creatureHarm } from '../data/harm';
+import { drawTarget } from './skills';
+import { grown } from './stones';
 
 export interface BossState {
   phase: number; cd: number; atk: Attack | null; t: number; step: number; last: number;
@@ -147,6 +150,9 @@ function nearestOf(l: readonly SimPlayer[], m: Mob): SimPlayer | null {
 function chooseTarget(realm: Realm, m: Mob, l: readonly SimPlayer[]): SimPlayer | null {
   const near = nearestOf(l, m);
   if (l.length < 2) return near;
+  // docs/rpg/DESIGN.md 1.2 m3a: a carrier with Carry the draw is taken first
+  const drawn = drawTarget(realm, m, l);
+  if (drawn) return drawn;
   const rnd = realm.sim.rnd;
   if (rnd() < 0.6) return near;
   const i = Math.floor(rnd() * (l.length - 1));
@@ -157,9 +163,11 @@ function chooseTarget(realm: Realm, m: Mob, l: readonly SimPlayer[]): SimPlayer 
 function setN(m: Mob, n: number): void {
   const b = m.boss!, frac = m.hp / m.maxHp;
   b.n = n;
-  m.maxHp = Math.round(m.def.hp * (1 + 0.6 * (n - 1)));
+  // a grown animal is harder and no richer (docs/rpg/DESIGN.md 11.2)
+  const g = grown(m.def.boss!.n);
+  m.maxHp = Math.round(m.def.hp * (1 + 0.6 * (n - 1)) * (1 + 0.25 * g));
   m.hp = frac * m.maxHp;
-  m.dmgMul = 1.4 * (1 + 0.1 * (n - 1));
+  m.dmgMul = 1.4 * (1 + 0.1 * (n - 1)) * (1 + 0.1 * g);
 }
 /** Once a second: participants who walked into another realm are no longer ones; the scaling of 7.9. */
 function bossSecond(realm: Realm, m: Mob): void {
@@ -177,14 +185,29 @@ function bossSecond(realm: Realm, m: Mob): void {
   else b.lowAt = -1;
 }
 /** Boss damage to one player; a player it damages joins the fight. */
-function strike(realm: Realm, m: Mob, q: SimPlayer, dmg: number, knock: number): void {
-  if (hurtPlayer(realm.sim, q, dmg, m.x, m.z, m.def.name, m, knock) > 0) m.boss!.parts.add(q.id);
+/** Charges, slams and burrows are weight (docs/rpg/DESIGN.md 2.2.4); contact is the creature's own kind. */
+function strike(realm: Realm, m: Mob, q: SimPlayer, dmg: number, knock: number, kind: HarmKind = 'weight'): void {
+  if (hurtPlayer(realm.sim, q, dmg, m.x, m.z, m.def.name, m, knock, kind) > 0) m.boss!.parts.add(q.id);
 }
-/** A boss's shot, marked as its own so that a player it hits joins the fight. */
-function shoot(realm: Realm, m: Mob, kind: string, x: number, y: number, z: number, dx: number, dy: number, dz: number, dmg: number, speed?: number): void {
+/** A boss's shot, marked as its own so that a player it hits joins the fight. Its kind is its projectile's unless given
+ *  (a beam loosens, 2.2.4). */
+function shoot(realm: Realm, m: Mob, kind: string, x: number, y: number, z: number, dx: number, dy: number, dz: number, dmg: number, speed?: number, harm?: HarmKind): void {
   const p = realm.proj.fire(kind, x, y, z, dx, dy, dz, dmg, null, 0, speed);
-  if (p) p.src = m.id;
+  if (p) { p.src = m.id; if (harm) p.harm = harm; }
 }
+/** What an older animal's body holds for the attack primitives (docs/rpg/DESIGN.md 8.3): the fields `bossTick` keeps
+ *  on a `BossState`. Part 7 fills `runAttack` and runs it on these. */
+export interface ElderState {
+  phase: number; kind: string; atk: Attack | null; t: number; step: number; cd: number; wind: number; strike: number; pose: number; aim: number;
+  ax: number; ay: number; az: number;
+  /** Players counted for its life (8.2 More players). */
+  n: number;
+  /** The harm each striker did in the last 4 s, by record id (8.2 Target). */
+  harm4: Record<string, number>;
+}
+export interface AttackRunner { target: SimPlayer | null; dmgMul: number; end(): void }
+/** One step of attack `a` on creature `m` (8.3). The eight still run theirs inside `bossTick`; part 7 moves them here. */
+export function runAttack(_realm: Realm, _m: Mob, _a: Attack, _s: AttackRunner): void {}
 /** The fight ends without a kill: today's toast, the adds and shots cleared, and the refund rule. */
 function withdraw(realm: Realm, m: Mob, dawn = false): void {
   const sim = realm.sim;
@@ -475,7 +498,7 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
           b.ax += (tx - b.ax) * k; b.ay += (ty - b.ay) * k; b.az += (tz - b.az) * k;
           const l = Math.hypot(b.ax, b.ay, b.az) || 1; b.ax /= l; b.ay /= l; b.az /= l;
           const n = Math.floor((b.t - a.windup) / 0.045);
-          while (b.step <= n) { shoot(realm, m, a.proj, cx, cy, cz, b.ax, b.ay, b.az, a.dmg * dmgMul, 42); b.step++; }
+          while (b.step <= n) { shoot(realm, m, a.proj, cx, cy, cz, b.ax, b.ay, b.az, a.dmg * dmgMul, 42, 'loose'); b.step++; }
           if (rnd() < dt * 8) realm.sound('magic', 0.5, 0.5, m.x, m.y, m.z);
         } else end();
         break;
@@ -551,7 +574,7 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
   // contact damage while not attacking
   if (m.atkCd <= 0) {
     let hit = false;
-    for (const q of TG) { if (!m.active) return; const qb = q.body; if (Math.abs(qb.x - m.x) < m.hw + 0.5 && Math.abs(qb.z - m.z) < m.hw + 0.5 && qb.y < m.y + m.h && qb.y + qb.h > m.y) { hit = true; strike(realm, m, q, m.def.dmg * dmgMul, 7); } }
+    for (const q of TG) { if (!m.active) return; const qb = q.body; if (Math.abs(qb.x - m.x) < m.hw + 0.5 && Math.abs(qb.z - m.z) < m.hw + 0.5 && qb.y < m.y + m.h && qb.y + qb.h > m.y) { hit = true; strike(realm, m, q, m.def.dmg * dmgMul, 7, creatureHarm(m.def.key).harm); } }
     if (hit) m.atkCd = 0.9;
   }
   // serpent body follows the head

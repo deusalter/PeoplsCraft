@@ -1,9 +1,12 @@
 // Creatures: pooled entities and their archetype AI.
 import { B, T_LIQUID } from '../data/blocks';
 import { DIMS } from '../data/dims';
+import { FLOAT_TURNED, FLOAT_YIELDS, type HarmKind, creatureHarm, harmMult } from '../data/harm';
+import type { ToolKind } from '../data/blocks';
 import { MOB_LIST, MobDef, mob as mobDef } from '../data/mobs';
+import { MS_DOWN, MS_GRIP, MS_LOOSE, MS_PIN } from '../data/states';
 import { ID_MAX } from '../net/protocol';
-import { type BossState, bossTick, endFight, mayHurt, newBossState } from './boss';
+import { type BossState, type ElderState, bossTick, endFight, mayHurt, newBossState } from './boss';
 import type { Camp } from './fires';
 import { dayAmount } from './clock';
 import { BURST } from './fx';
@@ -13,6 +16,9 @@ import { active, hurtPlayer, type SimPlayer } from './player';
 import type { Realm } from './realm';
 import { standSpot } from './rules';
 import { trySpawn } from './spawn';
+import { walkStep } from './standing';
+import { drawFirst } from './states';
+import { minionFormed, minionIdle, minionMult, minionRange, minionStruck } from './skills';
 
 export class Mob implements Body {
   active = false; def!: MobDef; id = 0;
@@ -51,6 +57,14 @@ export class Mob implements Body {
   of = 0;
   /** It has moved since it came up. */
   moved = false;
+  /** States of the body (docs/rpg/DESIGN.md 2.3): a mask of `MSTATES` bits, and each bit's seconds left. */
+  st = 0; stT = new Float32Array(6);
+  /** Burning: life lost each second, the seconds counted toward the next, and the record id of the player who set it. */
+  burnRate = 0; burnAcc = 0; burnBy: string | null = null;
+  /** The kind of the last blow it took (a kill whose last blow was fire is burned, 2.3). */
+  lastKind: HarmKind = 'edge';
+  /** An older animal: its site key and the state its attacks run on (8.4). Part 7 sets them. */
+  elder: string | null = null; es: ElderState | null = null;
 }
 
 export const POOL = 320;
@@ -81,6 +95,8 @@ export class MobSim {
   safeZones: [number, number, number][] = [];
   /** Creatures stand still and nothing spawns (a test scene). */
   frozen = false;
+  /** The creatures whose state mask is not 0 (src/sim/states.ts keeps it). */
+  readonly stateList: Mob[] = [];
   private found: Mob[] = [];
   private tg: SimPlayer[] = [];
 
@@ -125,6 +141,9 @@ export class MobSim {
     if (m.tp && (!this.isTarget(m.tp) || (m.camp && !m.camp.foe(m.tp)))) { m.tp = null; m.tpT = 0; }
     if (m.tp && m.tpT > 0) return;
     if (m.age > 0 && (this.realm.sim.tick + m.id) % RETARGET !== 0) return;
+    // docs/rpg/DESIGN.md 2.3: a feeder near a drawing player or a carrier of raw remains chooses that player first
+    const first = m.camp ? null : drawFirst(this.realm, m);
+    if (first) { m.tp = first; return; }
     const d = m.def, aggro = d.aggro ?? (d.ai === 'ranged' || d.ai === 'flyer' ? 18 : 16);
     let best: SimPlayer | null = null, bd = aggro;
     for (const q of this.tg) {
@@ -158,13 +177,28 @@ export class MobSim {
   }
 
   // ---- damage ----
-  /** `by`: the player the damage counts for (own blows, projectiles, minions, thorns), or null. */
-  hurt(m: Mob, raw: number, kx: number, kz: number, knock: number, crit: boolean, by: SimPlayer | null, via: Mob | null = null): void {
+  /** `by`: the player the damage counts for (own blows, projectiles, minions, thorns), or null. `kind`: the kind of harm
+   *  (2.2.2), and `tool` the kind of tool the blow was struck with, for the tool rule. */
+  hurt(m: Mob, raw: number, kx: number, kz: number, knock: number, crit: boolean, by: SimPlayer | null, via: Mob | null = null, kind: HarmKind = 'edge', tool: ToolKind | null = null): void {
     const realm = this.realm;
     if (!m.active || m.def.ai === 'minion') return;
     if (m.def.ai === 'npc') { m.hurt = 0.2; return; }
     if (!mayHurt(realm, m, by)) return;
-    const dmg = Math.max(1, Math.round(raw - m.def.def * 0.5));
+    const mult = harmMult(kind, creatureHarm(m.def.key).matter, tool);
+    const plate = m.def.def * (m.st & MS_LOOSE ? 0 : 1) * (kind === 'loose' ? 0.5 : 1);
+    const dmg = Math.max(1, Math.round(raw * mult - plate * 0.5));
+    m.lastKind = kind;
+    this.wound(m, dmg, by);
+    this.knock(m, kx, kz, knock);
+    realm.floater(m.x, m.y + m.h + 0.2, m.z, String(dmg), crit ? '#ffd34a' : mult <= 0.75 ? FLOAT_TURNED : mult >= 1.5 ? FLOAT_YIELDS : '#ffffff', crit || mult >= 1.5);
+    realm.sound(crit ? 'crit' : 'hit', 0.8, 1, m.x, m.y, m.z);
+    realm.sound('mobhurt', 0.5, m.def.voice ?? 1, m.x, m.y, m.z);
+    realm.burst(BURST.mobHit, m.x, m.y + m.h * 0.6, m.z, defIndex(m.def));
+    if (m.hp <= 0) this.kill(m, by, via);
+  }
+  /** Life taken and who took it: the striker's share of the kill and the target it fixes. */
+  private wound(m: Mob, dmg: number, by: SimPlayer | null): void {
+    const realm = this.realm;
     m.hp -= dmg; m.hurt = 0.22; m.flee = 5;
     if (by && m.camp) m.camp.provoke(by);
     if (by) {
@@ -176,14 +210,21 @@ export class MobSim {
         if (m.def.key === 'sporeling') for (let i = 0; i < this.hi; i++) { const q = this.list[i]; if (q.active && q !== m && q.def.key === 'sporeling' && Math.hypot(q.x - m.x, q.y - m.y, q.z - m.z) <= 16) { q.tp = by; q.tpT = HURT_LOCK; } }
       }
     }
+  }
+  /** A knock of `knock` strides along (kx, kz), less what the creature resists. */
+  knock(m: Mob, kx: number, kz: number, knock: number): void {
     const kr = 1 - (m.def.knockRes ?? 0), kl = Math.hypot(kx, kz) || 1;
     m.kbx += (kx / kl) * knock * kr; m.kbz += (kz / kl) * knock * kr;
     if (kr > 0.3 && m.onGround) m.vy = 4.5;
-    realm.floater(m.x, m.y + m.h + 0.2, m.z, String(dmg), crit ? '#ffd34a' : '#ffffff', crit);
-    realm.sound(crit ? 'crit' : 'hit', 0.8, 1, m.x, m.y, m.z);
-    realm.sound('mobhurt', 0.5, m.def.voice ?? 1, m.x, m.y, m.z);
-    realm.burst(BURST.mobHit, m.x, m.y + m.h * 0.6, m.z, defIndex(m.def));
-    if (m.hp <= 0) this.kill(m, by, via);
+  }
+  /** A second of burning (2.3): fire harm, plate not counting, with no knock. */
+  burnTick(m: Mob, n: number, by: SimPlayer | null): void {
+    if (!m.active || n <= 0) return;
+    const realm = this.realm, dmg = Math.max(1, Math.round(n));
+    m.lastKind = 'fire';
+    this.wound(m, dmg, by);
+    realm.floater(m.x, m.y + m.h + 0.2, m.z, String(dmg), FLOAT_YIELDS, false);
+    if (m.hp <= 0) this.kill(m, by, null);
   }
   /** `via`: the small feeder of a totem whose blow it was. */
   private kill(m: Mob, by: SimPlayer | null, via: Mob | null): void {
@@ -234,7 +275,9 @@ export class MobSim {
       if (d.ai === 'boss') { bossTick(realm, m, dt); continue; }
       let wx = 0, wz = 0, speed = d.speed, wantJump = false, fly = false, vyWant = 0;
 
-      if (m.camp && !pl) {
+      const walk = m.camp?.walk ? walkStep(realm, m, dt) : null;
+      if (walk) { wx = walk[0]; wz = walk[1]; }
+      else if (m.camp && !pl) {
         // at home: by the fire or out on the sand, or at night at the post the fire gives it
         m.timer -= dt;
         if (m.timer <= 0) { const s = sim.fires.spot(m, rnd); m.tx = s.x; m.tz = s.z; m.state = s.yaw ?? 99; m.timer = 5 + rnd() * 8; }
@@ -280,7 +323,7 @@ export class MobSim {
             const want = d.range ?? 10;
             if (dist > want * 0.85) { wx = dx; wz = dz; } else if (dist < want * 0.4) { wx = -dx; wz = -dz; }
             m.yaw = Math.atan2(dx, dz);
-            if (m.atkCd <= 0 && dist < want * 1.3 && this.canSee(m, pl)) {
+            if (m.atkCd <= 0 && !(m.st & (MS_DOWN | MS_GRIP)) && dist < want * 1.3 && this.canSee(m, pl)) {
               m.atkCd = d.rate ?? 2; m.atk = 0.3;
               const ox = m.x, oy = m.y + m.h * 0.8, oz = m.z, tl = Math.hypot(dx, dy + p.h * 0.6 - m.h * 0.8, dz) || 1;
               realm.proj.fire(d.proj!, ox, oy, oz, dx / tl, (dy + p.h * 0.6 - m.h * 0.8) / tl + 0.03, dz / tl, d.dmg * m.dmgMul, null);
@@ -296,7 +339,7 @@ export class MobSim {
             const want = ranged ? (d.range ?? 9) * 0.75 : 0;
             if (dist > want + 1) { wx = dx; wz = dz; } else if (dist < want - 2) { wx = -dx; wz = -dz; } else { wx = -dz; wz = dx; speed *= 0.5; }
             vyWant = Math.max(-1, Math.min(1, (p.y + hover + (ranged ? 0 : 0.6) - m.y) * 0.9)) * speed;
-            if (ranged && m.atkCd <= 0 && dist < (d.range ?? 9) * 1.4 && this.canSee(m, pl)) {
+            if (ranged && m.atkCd <= 0 && !(m.st & (MS_DOWN | MS_GRIP)) && dist < (d.range ?? 9) * 1.4 && this.canSee(m, pl)) {
               m.atkCd = d.rate ?? 2;
               const tl = Math.hypot(dx, dy + p.h * 0.5 - m.h * 0.5, dz) || 1;
               realm.proj.fire(d.proj!, m.x, m.y + m.h * 0.5, m.z, dx / tl, (dy + p.h * 0.5 - m.h * 0.5) / tl, dz / tl, d.dmg * m.dmgMul, null);
@@ -324,8 +367,10 @@ export class MobSim {
           // an owner who is away leaves its minions waiting where they are
           if (!pl!.online || pl!.stalled) { m.vx = m.vy = m.vz = 0; m.moving = 0; continue; }
           const p = pl!.body;
-          if (!m.target || !m.target.active || Math.hypot(m.target.x - p.x, m.target.z - p.z) > 24) m.target = this.nearestHostile(p.x, p.y + 1, p.z, 18);
+          const reach = minionRange(pl!);
+          if (!m.target || !m.target.active || Math.hypot(m.target.x - p.x, m.target.z - p.z) > reach + 6) m.target = this.nearestHostile(p.x, p.y + 1, p.z, reach);
           const t = m.target;
+          if (!t && minionIdle(realm, pl!, m, dt)) { m.moving = Math.hypot(m.vx, m.vz); m.anim += dt * 8; continue; }
           let gx: number, gy: number, gz: number;
           if (t) { gx = t.x; gy = t.y + t.h * 0.5; gz = t.z; }
           else { const a = m.id * 2.4 + time * 0.7; gx = p.x + Math.cos(a) * 1.6; gy = p.y + 2.1 + Math.sin(time * 2 + m.id) * 0.2; gz = p.z + Math.sin(a) * 1.6; }
@@ -338,7 +383,8 @@ export class MobSim {
           if (t && el < t.hw + 0.9 && m.atkCd <= 0) {
             m.atkCd = 0.55; m.atk = 0.2;
             const crit = rnd() < pl!.stats.d.crit;
-            this.hurt(t, m.minionDmg * pl!.stats.dmgMult('summon') * (crit ? 2 : 1), ex, ez, 3, crit, pl, m);
+            this.hurt(t, m.minionDmg * pl!.stats.dmgMult('summon') * (crit ? 2 : 1) * minionMult(pl!, m), ex, ez, 3, crit, pl, m);
+            if (t.active) minionStruck(realm, pl!, m, t);
           }
           m.moving = Math.hypot(m.vx, m.vz); m.anim += dt * 8;
           continue;
@@ -346,6 +392,10 @@ export class MobSim {
       }
 
       {
+        // 2.3: downed, a flier falls and cannot fly; pinned or gripped, it cannot move
+        const down = (m.st & MS_DOWN) !== 0;
+        if (down) fly = false;
+        if (m.st & (MS_PIN | MS_GRIP)) { wx = 0; wz = 0; }
         const wl = Math.hypot(wx, wz);
         if (wl > 0.01) { wx /= wl; wz /= wl; m.yaw = Math.atan2(wx, wz); }
         const tvx = wx * speed, tvz = wz * speed;
@@ -355,7 +405,7 @@ export class MobSim {
         if (fly) m.vy += (vyWant - m.vy) * Math.min(1, dt * 5);
         else if (inW) { m.vy = Math.min(m.vy + 20 * dt, 2.2); }
         else {
-          m.vy = Math.max(m.vy - 30 * dt, -50);
+          m.vy = Math.max(m.vy - (down ? 20 : 30) * dt, -50);
           if (m.hitH && m.onGround && wl > 0.01) wantJump = true;
           if (wantJump && m.onGround) m.vy = 8.4;
           // ground creatures avoid stepping off ledges when they are just wandering
@@ -378,12 +428,12 @@ export class MobSim {
         m.moving = Math.hypot(m.x - px, m.z - pz) / dt;
         m.anim += m.moving * dt * 2.4 + (fly ? dt * 4 : 0);
         // touch damage, on every target in reach of the body
-        if (d.hostile && d.dmg > 0 && !d.proj && m.atkCd <= 0) {
+        if (d.hostile && d.dmg > 0 && !d.proj && m.atkCd <= 0 && !(m.st & MS_GRIP)) {
           let hit = false;
           for (const q of this.tg) {
             const b = q.body;
             if (Math.abs(b.x - m.x) > TOUCH_R || Math.abs(b.z - m.z) > TOUCH_R || !this.isTarget(q) || (m.camp && !m.camp.foe(q))) continue;
-            if (Math.abs(b.x - m.x) < m.hw + b.hw + 0.25 && Math.abs(b.z - m.z) < m.hw + b.hw + 0.25 && b.y < m.y + m.h + 0.2 && b.y + b.h > m.y - 0.2) { hit = true; hurtPlayer(sim, q, d.dmg * m.dmgMul, m.x, m.z, d.name, m); }
+            if (Math.abs(b.x - m.x) < m.hw + b.hw + 0.25 && Math.abs(b.z - m.z) < m.hw + b.hw + 0.25 && b.y < m.y + m.h + 0.2 && b.y + b.h > m.y - 0.2) { hit = true; hurtPlayer(sim, q, d.dmg * m.dmgMul, m.x, m.z, d.name, m, 6, creatureHarm(d.key).harm); }
             // thorns can kill it mid-loop
             if (!m.active) break;
           }

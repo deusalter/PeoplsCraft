@@ -13,6 +13,8 @@ import { VIEW_MAX, VIEW_MIN } from '../src/net/protocol';
 import type { HostEnv } from '../src/net/transport';
 import type { ChunkSource } from '../src/sim/chunksource';
 import { hashBlocks } from '../src/sim/genjob';
+import { sharedView } from '../src/sim/rpgstate';
+import { psOf } from '../src/sim/states';
 import { DiskStorage } from './diskstorage';
 import { createHttp } from './http';
 import { NodePoolSource } from './nodepool';
@@ -117,11 +119,12 @@ function harness(h: SimHost, path: string, q: URLSearchParams): unknown {
       id: p.id, name: p.name, slot: p.slot, state, dim: p.dim, x: p.body.x, y: p.body.y, z: p.body.z,
       hp: p.stats.hp, dead: p.stats.dead, level: p.stats.level, xp: p.stats.xp, coins: p.inv.coins, items, mail: p.mail.map((it) => ({ k: it.k, n: it.n })),
       bed: p.bed, sleeping: p.sleeping, buffs: Object.fromEntries(p.stats.buffs),
+      sk: p.stats.sk, sl: p.stats.sl, sb: p.stats.sb, ps: psOf(h.sim, p),
     };
   });
   if (path === '/shared') {
     const s = h.sim.shared;
-    return { summons: s.summons, owed: s.owed, gates: s.gates, clock: s.clock, flags: [...h.sim.flags], quest: s.quest, event: { a: s.events.a, k: s.events.k, g: s.events.g }, spawn: s.worldSpawn, kills: s.kills ?? {} };
+    return { summons: s.summons, owed: s.owed, gates: s.gates, clock: s.clock, flags: [...h.sim.flags], quest: s.quest, event: { a: s.events.a, k: s.events.k, g: s.events.g }, spawn: s.worldSpawn, kills: s.kills ?? {}, ...sharedView(s) };
   }
   if (path === '/stats') {
     // the first reading starts the phase timers and the byte counters: a host nobody reads pays for neither

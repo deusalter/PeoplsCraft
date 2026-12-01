@@ -68,7 +68,9 @@ function op(m: Rec): boolean {
     case 'spend': return fields(m, 4) && (m.a === 'str' || m.a === 'agi' || m.a === 'vit' || m.a === 'arc');
     case 'pick': return fields(m, 4) && block(m.id);
     case 'tidy': return fields(m, 4) && bool(m.cover);
-    case 'gather': case 'dropCur': case 'takeAll': case 'stash': case 'close': return fields(m, 3);
+    case 'gather': case 'dropCur': case 'takeAll': case 'stash': case 'close': case 'work': return fields(m, 3);
+    case 'learn': case 'letgo': case 'keep': return fields(m, 4) && int(m.n, 0, 39);
+    case 'give': return fields(m, 4) && int(m.a, 0, 9);
     default: return false;
   }
 }
@@ -91,6 +93,11 @@ const CHECKS = new Map<string, (m: Rec) => boolean>([
   ['cmd', (m) => fields(m, 3) && int(m.id, 0, SEQ_MAX) && str(m.text, 1, CMD_MAX)],
   ['ping', (m) => fields(m, 4) && point(m.x, m.y, m.z, PING_REACH)],
   ['rtt', (m) => fields(m, 3) && num(m.c, 0, 1e15) && num(m.last, 0, 600000)],
+  ['walk', (m) => fields(m, 2) && mobId(m.id)],
+  ['sit', (m) => fields(m, 5) && int(m.npc, 0, 7) && (m.n === 1 || m.n === 2 || m.n === 3 || m.n === 5 || m.n === 7 || m.n === 8) && int(m.x, -XZ_MAX, XZ_MAX) && int(m.z, -XZ_MAX, XZ_MAX)],
+  ['mark', (m) => fields(m, 5) && int(m.d, 0, 2) && int(m.x, -XZ_MAX, XZ_MAX) && int(m.z, -XZ_MAX, XZ_MAX) && int(m.i, 0, 7)],
+  ['unmark', (m) => fields(m, 2) && int(m.id, 1, 32)],
+  ['travel', (m) => fields(m, 1)],
   ['bye', (m) => fields(m, 1)],
   ['step', (m) => fields(m, 2) && int(m.n, 1, STEP_MAX)],
   ['pause', (m) => fields(m, 2) && bool(m.on)],

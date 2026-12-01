@@ -10,6 +10,7 @@ import type { Mob } from './mobs';
 import { active, type SimPlayer } from './player';
 import type { Sim } from './sim';
 import { SAND_KIND } from './spawn';
+import { walkTick } from './standing';
 
 /** What a creature of a fire asks of its place. */
 export interface Camp {
@@ -20,6 +21,8 @@ export interface Camp {
   provoke(p: SimPlayer): void;
   /** One of them was killed: it is gone until the next dawn. */
   killed(): void;
+  /** Two of them walking with a player by day (docs/rpg/DESIGN.md 6.4): the player's record id and the bodies' ids. */
+  walk: { with: string; ids: number[] } | null;
 }
 
 /** Strides within which a player is met, driven out to, and set a thing that draws at; how near a player must come for
@@ -38,6 +41,7 @@ class Fire implements Camp {
   /** The night whose Angār has come up. */
   wispNight = -1;
   seen = 0;
+  walk: Camp['walk'] = null;
   constructor(readonly fires: Fires, readonly key: string, readonly x: number, readonly y: number, readonly z: number, seed: number) {
     this.want = 4 + Math.floor(hash01(x, 193, z, seed) * 3);
   }
@@ -96,6 +100,7 @@ export class Fires {
       }
       for (const id of c.foes) { const q = sim.players.get(id); if (!q || q.dim !== 0) c.foes.delete(id); }
       if (night && c.wispNight !== Math.floor(sim.shared.clock)) this.wisp(c);
+      if (c.walk) walkTick(sim, c, 1);
     }
   }
   /** One Angār comes up 18 to 24 strides out, in the dark, and goes to hang three over the fire. */

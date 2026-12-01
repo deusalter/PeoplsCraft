@@ -2,6 +2,10 @@
 import { BLOCKS, T_DAMAGE, T_LIQUID, T_SOLID } from '../data/blocks';
 import { tx } from '../core/text';
 import type { Item } from '../data/items';
+import { type HarmKind, harmIndex } from '../data/harm';
+import { BURN_S, LOOSE_S, applyPlayer, looseDef, tickPlayerStates } from './states';
+import { oldPlanted } from './old';
+import { inFight } from './known';
 import { isNight } from './clock';
 import { endDig, endWindow } from './actions';
 import { PlayerBody } from './body';
@@ -72,7 +76,7 @@ export interface SimPlayer {
   rtt: number;
   ackSeq: number; rngSeed: number; invDirty: boolean; statsDirty: boolean;
   /** Open window. Containers are named by cell only. */
-  window: null | { mode: 'station' | 'chest' | 'forge' | 'shop'; station?: string; x?: number; y?: number; z?: number; npc?: string; mob?: number;
+  window: null | { mode: 'station' | 'chest' | 'forge' | 'shop' | 'bench'; station?: string; x?: number; y?: number; z?: number; npc?: string; mob?: number;
                    /** The Guide lies over it: it is kept, and ops act as with no window. */
                    covered?: boolean;
                    sold: { id: number; it: Item; price: number }[] };
@@ -127,22 +131,28 @@ export function gainXp(sim: Sim, p: SimPlayer, n: number): void {
   sim.sink.emit({ p: p.slot }, ['s', 'levelup', 1, 1]);
 }
 
-/** Damage from something at (fx, fz). `from` is the creature that dealt it, when thorns should answer. */
+/** Damage from something at (fx, fz). `from` is the creature that dealt it, when thorns should answer. `kind`: the kind
+ *  of harm (docs/rpg/DESIGN.md 2.2.3): fire and loosening count half the armour and leave the player burning or
+ *  loosened 3 s; fall and sun count none. */
 /** The damage the player took: 0 when none (god or creative, out of play, dead, in i-frames, or a dodge). */
-export function hurtPlayer(sim: Sim, p: SimPlayer, dmg: number, fx: number, fz: number, cause: string, from: Mob | null = null, knock = 6): number {
+export function hurtPlayer(sim: Sim, p: SimPlayer, dmg: number, fx: number, fz: number, cause: string, from: Mob | null = null, knock = 6, kind: HarmKind = 'edge'): number {
   const b = p.body, st = p.stats;
   if (p.modes.god || p.modes.creative || st.dead || !active(p)) return 0;
-  const took = st.damage(dmg, sim.rnd);
+  const none = kind === 'fall' || kind === 'sun', half = kind === 'fire' || kind === 'loose';
+  const took = st.damage(dmg, sim.rnd, none, (half ? 0.5 : 1) * looseDef(p));
   if (took === 0) return 0;
   if (took < 0) { sim.realms[p.dim].floater(b.x, b.y + 2, b.z, tx('hud:dodged'), '#9ad0ff', false); return 0; }
   p.hurtTick = sim.tick; wake(p);
+  if (kind === 'fire') applyPlayer(sim, p, 'burn', BURN_S); else if (kind === 'loose') applyPlayer(sim, p, 'loose', LOOSE_S);
   // the knock carries the body farther than its own legs would: the movement check allows for it
   if (knock > 0) p.speedBudget += 2;
-  sim.sink.send(p.slot, { t: 'hurt', dmg: took, fx, fz, knock, cause });
-  if (from && st.d.thorns > 0) sim.realms[p.dim].mobs.hurt(from, took * st.d.thorns + 1, fx - b.x, fz - b.z, 2, false, p);
+  sim.sink.send(p.slot, { t: 'hurt', dmg: took, fx, fz, knock, cause, k: harmIndex(kind) });
+  if (from && st.d.thorns > 0) sim.realms[p.dim].mobs.hurt(from, took * st.d.thorns + 1, fx - b.x, fz - b.z, 2, false, p, null, 'edge');
   if (st.dead) onDeath(sim, p, cause);
   return took;
 }
+/** Whether a knock lifts this player's body (4.2: the Heavy Harness keeps it on its feet). The host's movement check reads it. */
+export const knockLifts = (p: SimPlayer): boolean => !oldPlanted(p.stats);
 
 export function onDeath(sim: Sim, p: SimPlayer, cause: string): void {
   const lost = Math.floor(p.inv.coins * 0.15), b = p.body, mobs = sim.realms[p.dim].mobs;
@@ -159,7 +169,7 @@ export function respawn(sim: Sim, p: SimPlayer): void {
 }
 /** The Recall Stone: home, then 30 s before it works again. False while it is still warm. */
 export function recall(sim: Sim, p: SimPlayer): boolean {
-  if (p.recallT > 0 || p.stats.dead) return false;
+  if (p.recallT > 0 || p.stats.dead || inFight(sim, p)) return false;
   p.recallT = 30; sim.sink.emit({ p: p.slot }, ['s', 'teleport', 1, 1]);
   sim.codex.recalled();
   goHome(sim, p);
@@ -171,7 +181,9 @@ const AROUND: readonly (readonly [number, number])[] = [[0.36, 0], [-0.36, 0], [
  *  The fall is judged where the body's moves are (movement.ts). */
 export function tickPlayer(sim: Sim, p: SimPlayer, dt: number): void {
   const b = p.body, st = p.stats, inv = p.inv, w = sim.realms[p.dim], rnd = sim.rnd;
-  const hit = (took: number, cause: string): void => { p.hurtTick = sim.tick; wake(p); sim.sink.send(p.slot, { t: 'hurt', dmg: took, fx: b.x, fz: b.z, knock: 0, cause }); };
+  const hit = (took: number, cause: string, kind: HarmKind): void => { p.hurtTick = sim.tick; wake(p); sim.sink.send(p.slot, { t: 'hurt', dmg: took, fx: b.x, fz: b.z, knock: 0, cause, k: harmIndex(kind) }); };
+  // lava and a great fire are fire (2.2.3): half the armour counts and the body burns; no dodge is rolled, as before
+  const burn = (raw: number, cause: string): void => { st.hurtT = 0; const took = st.damage(raw, rnd, false, 0.5 * looseDef(p), false); if (took > 0) { applyPlayer(sim, p, 'burn', BURN_S); hit(took, cause, 'fire'); if (st.dead) onDeath(sim, p, cause); } };
   st.sync(inv);
   const lay = p.sleepAt;
   if (p.sleeping && lay && Math.hypot(b.x - lay[0], b.y - lay[1], b.z - lay[2]) > SLEEP_MOVE) wake(p);
@@ -180,13 +192,13 @@ export function tickPlayer(sim: Sim, p: SimPlayer, dt: number): void {
   p.hazardT -= dt;
   if (p.hazardT <= 0) {
     p.hazardT = 0.5;
-    if (b.inLava && !p.modes.creative && !p.modes.god) { st.hurtT = 0; const took = st.damage(8, rnd, true); if (took > 0) { hit(took, 'lava'); if (st.dead) onDeath(sim, p, 'lava'); } }
+    if (b.inLava && !p.modes.creative && !p.modes.god) burn(8, 'lava');
     else for (let dy = 0; dy < 2; dy++) for (const [dx, dz] of AROUND) {
       const id = w.getBlock(Math.floor(b.x + dx), Math.floor(b.y + dy * 0.9 - (dx || dz ? 0 : 0.1)), Math.floor(b.z + dz));
       if (!T_DAMAGE[id] || T_LIQUID[id]) continue;
-      if (T_SOLID[id]) hurtPlayer(sim, p, T_DAMAGE[id] * 3, Math.floor(b.x + dx) + 0.5, Math.floor(b.z + dz) + 0.5, BLOCKS[id].name, null, 3);
+      if (T_SOLID[id]) hurtPlayer(sim, p, T_DAMAGE[id] * 3, Math.floor(b.x + dx) + 0.5, Math.floor(b.z + dz) + 0.5, BLOCKS[id].name, null, 3, 'edge');
       // a block a body stands in harms it as molten rock does, by the block's own amount
-      else if (!p.modes.creative && !p.modes.god) { st.hurtT = 0; const took = st.damage(T_DAMAGE[id], rnd, true), name = BLOCKS[id].name; if (took > 0) { hit(took, name); if (st.dead) onDeath(sim, p, name); } }
+      else if (!p.modes.creative && !p.modes.god) burn(T_DAMAGE[id], BLOCKS[id].name);
       dy = 2; break;
     }
     const da = p.deathAt;
@@ -195,10 +207,11 @@ export function tickPlayer(sim: Sim, p: SimPlayer, dt: number): void {
   }
   if (b.y < (p.dim === 2 ? 20 : -16) && !st.dead) {
     if (p.dim === 2 && !p.modes.creative) {
-      st.hurtT = 0; hit(st.damage(st.maxHp * 0.35, rnd, true), 'void');
+      st.hurtT = 0; hit(st.damage(st.maxHp * 0.35, rnd, true), 'void', 'fall');
       if (st.dead) onDeath(sim, p, 'void'); else { b.teleport(p.safe[0], p.safe[1] + 0.2, p.safe[2]); sendTp(sim, p, false); sim.sink.emit({ p: p.slot }, ['t', tx('toast:last_footing'), '#c8d0ff']); sim.codex.footing(); }
     } else { b.teleport(b.x, 220, b.z); sendTp(sim, p, false); }
   }
+  tickPlayerStates(sim, p, dt);
   st.tick(dt, inv, b.sprinting);
 }
 

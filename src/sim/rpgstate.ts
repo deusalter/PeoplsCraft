@@ -1,0 +1,65 @@
+// Step 5's shared state as the host holds, saves and tells it (docs/rpg/DESIGN.md 0.3, 0.5): the optional fields of
+// `SharedState`, their copies for a save, and what `welcome` carries. Every field is absent in a world saved before
+// step 5 and read with its default.
+import type { Item } from '../data/items';
+import type { GateWire, MarkWire, RpgWelcome, StoneWire, StoreWire } from '../net/protocol';
+import { asksWire } from './asks';
+import { heldWire } from './stones';
+import type { Sim } from './sim';
+
+/** One open ask (5.4). */
+export interface Ask { a: string; t: number; n: number; c: number; st: 0 | 1; dim: number; x: number; y: number; z: number; item?: string; day: number; by?: string[]; got?: number }
+/** A sitter seated tonight, and a stone held tonight (11.4). */
+export interface Sit { npc: string; n: number; x: number; y: number; z: number }
+export interface Held { n: number; x: number; y: number; z: number; k: number; H: number; npc: string; roads: number[]; pending: number[]; start: number; kills: Record<string, number> }
+export interface RpgShared {
+  standing?: { h: number; s: number; hc: number };
+  fireFuel?: { day: number; n: number; s: number; dealt: boolean };
+  fireStruck?: Record<string, number>;
+  fireWalk?: Record<string, Record<string, number>>;
+  altar2At?: number;
+  asks?: Ask[];
+  askN?: Record<string, number>;
+  night?: { day: number; uns: boolean; overrun: number[]; sit?: Sit[]; held?: Held[] };
+  spent?: { n: number; x: number; y: number; z: number; day: number }[];
+  stones?: Record<number, { g: number; held: number; killed: number }>;
+  elders?: Record<string, number>;
+  stores?: Record<string, { r: number; o: 0 | 1; f?: number }>;
+  known?: [Record<string, string>, Record<string, string>, Record<string, string>];
+  marks?: { id: number; by: string; d: number; x: number; z: number; i: number }[];
+}
+/** The step 5 keys of `SharedState`, in the order a save writes them. */
+export const RPG_KEYS = ['standing', 'fireFuel', 'fireStruck', 'fireWalk', 'altar2At', 'asks', 'askN', 'night', 'spent', 'stones', 'elders', 'stores', 'known', 'marks'] as const;
+
+const plain = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+/** Detached copies of the step 5 fields that are present, for `exportShared`. */
+export function exportRpg(s: RpgShared): RpgShared {
+  const o: Record<string, unknown> = {};
+  for (const k of RPG_KEYS) if (s[k] !== undefined) o[k] = plain(s[k]);
+  return o as RpgShared;
+}
+/** The step 5 state as the harness answer `/shared` gives it, every field with its default. */
+export function sharedView(s: RpgShared): Required<Pick<RpgShared, 'standing' | 'asks' | 'askN' | 'stones' | 'elders' | 'stores' | 'marks' | 'spent'>> & RpgShared {
+  return {
+    standing: s.standing ?? { h: 0, s: 0, hc: 0 }, fireFuel: s.fireFuel, fireStruck: s.fireStruck ?? {}, fireWalk: s.fireWalk ?? {}, altar2At: s.altar2At,
+    asks: s.asks ?? [], askN: s.askN ?? {}, night: s.night, spent: s.spent ?? [], stones: s.stones ?? {}, elders: s.elders ?? {}, stores: s.stores ?? {},
+    known: s.known ?? [{}, {}, {}], marks: s.marks ?? [],
+  };
+}
+/** The crew's marks as they travel: the setter by slot, 0 when not online (10.5). */
+export function marksWire(sim: Sim): MarkWire[] {
+  return (sim.shared.marks ?? []).map((m) => [m.id, m.d, m.x, m.z, m.i, sim.players.get(m.by)?.online ? sim.players.get(m.by)!.slot : 0]);
+}
+export const gatesWire = (sim: Sim): GateWire[] => sim.shared.gates.map((g) => [g.kind, g.dim, g.x, g.y, g.z]);
+export const storesWire = (sim: Sim): StoreWire[] => Object.entries(sim.shared.stores ?? {}).map(([k, v]) => [k, v.r, v.o]);
+export const stonesWire = (sim: Sim): StoneWire[] => Object.entries(sim.shared.stones ?? {}).map(([n, v]) => [+n, v.g]);
+/** What `welcome` carries of step 5 (0.7). */
+export function rpgWelcome(sim: Sim): RpgWelcome {
+  const s = sim.shared, st = s.standing ?? { h: 0, s: 0 };
+  return {
+    standing: { h: st.h, s: st.s }, asks: asksWire(sim), known: s.known ?? [{}, {}, {}], marks: marksWire(sim), gates: gatesWire(sim),
+    stores: storesWire(sim), elders: Object.entries(s.elders ?? {}), held: heldWire(sim), stones: stonesWire(sim),
+  };
+}
+/** Owed pay of a player who earned it away (contract 1.1 rule 3): the shape `shared.owed` holds. */
+export type Owed = { xp: number; coins: number; items: Item[] };

@@ -8,6 +8,7 @@ import type { Mob } from './mobs';
 import { active } from './player';
 import { standSpot } from './rules';
 import type { Sim } from './sim';
+import { sitting } from './stones';
 
 /** A townsperson speaks unasked (`folk.idle`) to a player who has stood within IDLE_R strides of them for IDLE_WAIT
  *  looks of a second without trading, and then not again for IDLE_GAP seconds. */
@@ -92,6 +93,7 @@ export class NpcSim {
       const home = this.homes.find((h) => !h.npc && realm.ready(h.x, h.z) && this.check(h.x, h.y, h.z) === null);
       if (!home) continue;
       home.npc = n.key; sim.addFlag('npc:' + n.key); this.held(home, true);
+      if (n.key !== 'deserter') sim.hub.emit('housed', n.key);
       sim.sink.emit({ all: true }, ['n', tx('banner:moved_in', { name: n.name }), '', '#b8f070']); sim.sink.emit({ all: true }, ['s', 'quest', 1, 1]);
       this.sync();
       return;
@@ -102,7 +104,8 @@ export class NpcSim {
   private bodies(): void {
     const realm = this.sim.realms[0], mobs = realm.mobs;
     for (const h of this.homes) {
-      if (!h.npc) continue;
+      // a townsperson sitting at a great stone tonight is the stones' to move (docs/rpg/DESIGN.md 11.2)
+      if (!h.npc || sitting(this.sim, h.npc)) continue;
       const d = NPCS.find((n) => n.key === h.npc)!, m = mobs.list.find((q) => q.active && q.def.key === d.mob);
       if (!realm.ready(h.x, h.z)) { if (m) mobs.remove(m); continue; }
       // a bed held in a world saved before it had a held state takes it now

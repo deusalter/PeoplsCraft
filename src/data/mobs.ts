@@ -58,7 +58,9 @@ export type Attack =
   | { t: 'summon'; mob: string; n: number }
   | { t: 'teleport' }
   | { t: 'beam'; proj: string; dmg: number; windup: number; dur: number }
-  | { t: 'burrow'; dmg: number; ring?: [proj: string, n: number] };
+  | { t: 'burrow'; dmg: number; ring?: [proj: string, n: number] }
+  /** The Mahakaddam's stand-and-slam from sunk (docs/rpg/DESIGN.md 8.2); run by part 7's `runAttack`. */
+  | { t: 'rise'; radius: number; dmg: number; windup: number };
 export interface Phase { below: number; speed: number; cd: [number, number]; attacks: Attack[]; enter?: Attack; say?: string }
 /** A boss script. Optional model hooks: `seg` is the box list of one body segment (drawn `segments` times along the trail behind a
  *  burrower, tapering, each turned toward the link ahead; built round its own centre, facing +z); `cast` the height above the feet
@@ -78,6 +80,25 @@ export interface MobDef {
   hostile: boolean; parts: Part[]; drops: Drop[];
   aggro?: number; range?: number; proj?: string; rate?: number; knockRes?: number; voice?: number;
   spawn?: SpawnRule[]; boss?: BossSpec; glow?: boolean;
+  /** An older animal (docs/rpg/DESIGN.md 8.3): not one of the eight, held to one site. */
+  elder?: ElderSpec;
+}
+/** What makes a creature an older animal (8.3). The nine rows come with part 7. */
+export interface ElderSpec {
+  /** The ordinary kind it is an older one of. */
+  kind: string;
+  sites: ('ruinNest' | 'swampMud' | 'mudStore' | 'storeRoom' | 'vault' | 'columnTop' | 'oldStand' | 'roost' | 'raySpot' | 'stump')[];
+  /** 1: grown old in one place, never returns; 2: a pack's strongest, back after 8 days. */
+  sort: 1 | 2;
+  need?: string;
+  hours: 'any' | 'night' | 'rootedDay';
+  attacks: Attack[];
+  cd: [number, number];
+  adds?: { mob: string; n: number; at?: number[]; stay?: boolean };
+  /** Its raw remains item. */
+  remains: string;
+  target: 'striker' | 'coins';
+  air?: boolean;
 }
 
 /** Most boxes one model may have (the renderer keeps one joint matrix per box). */

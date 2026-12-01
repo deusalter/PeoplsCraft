@@ -20,7 +20,7 @@ import type { Conn } from './transport';
 interface Link { c: Conn; p: SimPlayer; state: S2C[]; fx: Fx[]; fxDim: number[]; known: Interest }
 
 /** Events that name something of a realm's interest sets, whatever scope they were sent under. */
-const REALM_FX = new Set<Fx[0]>(['ps', 'pe', 'da', 'dn', 'dd', 'md', 'mk', 'dg', 'pg']);
+const REALM_FX = new Set<Fx[0]>(['ps', 'pe', 'da', 'dn', 'dd', 'md', 'mk', 'dg', 'pg', 'ms', 'lb', 'sp']);
 
 const HURT_TICKS = HURT_SECONDS / STEP;
 
@@ -139,6 +139,9 @@ export class SnapService implements Sink {
       const s = m.boss;
       if (s) w.boss({ hp: m.hp, maxHp: m.maxHp, phase: Math.max(0, s.phase), kind: bossKind(s.kind), running: s.atk !== null, wind: s.wind, strike: s.strike,
         pose: s.pose, aim: s.aim, rage: s.rage, open: m.open, scale: m.scale, pitch: s.pitch, roll: s.roll, ax: s.ax, ay: s.ay, az: s.az, age: m.age, fxm: s.fxm });
+      // an older animal travels with the same extension, so its bar has its life (docs/rpg/DESIGN.md 8.5)
+      else if (m.es) { const e = m.es; w.boss({ hp: m.hp, maxHp: m.maxHp, phase: e.phase, kind: bossKind(e.kind), running: e.atk !== null, wind: e.wind, strike: e.strike,
+        pose: e.pose, aim: e.aim, rage: 0, open: m.open, scale: m.scale, pitch: 0, roll: 0, ax: e.ax, ay: e.ay, az: e.az, age: m.age, fxm: 0 }); }
     }
     return w.end();
   }
