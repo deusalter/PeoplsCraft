@@ -115,8 +115,7 @@ test('the draw: spawning near a player with great remains comes to at least twic
     r.b.body.teleport(5000.5, r.store.top, 0.5);
     if (draw) { a.inv.slots[0] = { k: 'heartroot', n: 1 }; a.inv.touch(); }
     sweep(r.sim);
-    let s = 12345;
-    r.sim.rnd = () => ((s = (s * 1103515245 + 12345) >>> 0) / 4294967296);
+    r.sim.shared.rnd = 12345;
     for (let i = 0; i < 600; i++) trySpawn(r.realm, a);
     return r.realm.mobs.count((m) => m.def.hostile && Math.hypot(m.x - a.body.x, m.z - a.body.z) < 64);
   };
