@@ -48,3 +48,16 @@ test('the killing floors: read opens on the stone\'s first kill, once the floor 
   r.sim.addFlag('boss:5'); tick(r);
   assert.ok(open(r, 'site:arena5', 'read'));
 });
+
+test('a ruin, the two vaults and a shaft: read opens when an old chest of one is opened, now or once it is seen', () => {
+  for (const k of ['ruin', 'cache1', 'cache2', 'shaft']) {
+    const r = crew();
+    r.sim.codex.chestOpened(k); tick(r);
+    assert.ok(!open(r, 'site:' + k, 'read'), k + ' not seen yet');
+    r.sim.codex.open('site:' + k, 'seen'); tick(r);
+    assert.ok(open(r, 'site:' + k, 'read'), k + ': the chest opened before it was seen counts once it is');
+  }
+  const r = crew();
+  r.sim.codex.open('site:dungeon', 'seen'); r.sim.codex.chestOpened('dungeon'); tick(r);
+  assert.ok(!open(r, 'site:dungeon', 'read'), 'a dungeon\'s read is a bait or a recall stone out of its chest');
+});
