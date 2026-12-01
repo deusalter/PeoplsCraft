@@ -10,6 +10,7 @@ import type { SharedState, Sim } from './sim';
 import { GREAT_REMAINS } from '../data/harm';
 import type { Drop } from '../data/blocks';
 import { burnedKill, burnedRows } from './states';
+import { forcedDrop } from './old';
 import { dealGreat, grownXp } from './stones';
 
 /** Stacks `mail` holds at most; what comes beyond them is lost. */
@@ -64,7 +65,7 @@ function share(realm: Realm, m: Mob, id: string, burned: boolean, dealt: boolean
     const c = coins(), items: Item[] = [];
     if (d.elder) items.push({ k: d.elder.remains, n: 1 });
     for (const [k, chance, a, b] of drops) {
-      if (rnd() > chance) continue;
+      if (rnd() > chance && !forcedDrop(sim, k)) continue;
       items.push({ k, n: a + Math.floor(rnd() * (b - a + 1)), m: rollModifier(k, rnd, d.boss ? 0.7 : 0.4) });
     }
     owe(sim.shared, id, Math.round(xp), Math.max(0, c), items);
@@ -89,7 +90,7 @@ function share(realm: Realm, m: Mob, id: string, burned: boolean, dealt: boolean
   const pack = (it: Item): void => { const left = q.inv.add(it); if (left) toMail(q, { ...it, n: left }); q.inv.touch(); };
   if (d.elder) pack({ k: d.elder.remains, n: 1 });
   for (const [k, chance, a, b] of drops) {
-    if (rnd() > chance * (d.boss ? 1 : luck)) continue;
+    if (rnd() > chance * (d.boss ? 1 : luck) && !forcedDrop(sim, k)) continue;
     const it = { k, n: a + Math.floor(rnd() * (b - a + 1)), m: rollModifier(k, rnd, d.boss ? 0.7 : 0.4) };
     if (d.elder) pack(it);
     else if (!here) toMail(q, it);
@@ -103,7 +104,10 @@ export function onMobKilled(realm: Realm, m: Mob): void {
   const sim = realm.sim, d = m.def, burned = burnedKill(m);
   // a repeat kill of one of the eight deals its great remains among the strikers (11.2)
   const dealt = !!d.boss && sim.flags.has('boss:' + d.boss.n) && dealGreat(realm, m);
-  for (const id of eligible(realm, m)) share(realm, m, id, burned, dealt);
+  const ids = eligible(realm, m);
+  for (const id of ids) share(realm, m, id, burned, dealt);
+  // a burned feeder's strikers are told why it paid no coin (2.3)
+  if (burned && !d.boss && !d.elder) for (const id of ids) { const q = sim.players.get(id); if (q) sim.sink.emit({ p: q.slot }, ['t', tx('toast:burned_kill'), '#e0a060']); }
   if (burned) sim.hub.emit('burnedKill', m, m.burnBy ? sim.players.get(m.burnBy) ?? null : null);
   sim.events.onKill(m, realm.dim);
   if (d.boss) {

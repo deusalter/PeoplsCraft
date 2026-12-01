@@ -167,7 +167,7 @@ const modifiers = [], rarities = [];
     else {
       const o = a.list[3] ?? '', d = new RegExp(`desc: ${STR}`).exec(o);
       desc = d ? lit(d[1]) : '';
-      cls = /weapon:/.test(o) ? 'weapon' : /ammoDmg:/.test(o) ? 'ammo' : /use: '(door|gate\d)'/.test(o) ? 'placed' : /food:|heal:|restoreMana:|buff:|use: 'recall'/.test(o) ? 'food' : '';
+      cls = /weapon:/.test(o) ? 'weapon' : /armor:/.test(o) ? 'armour' : /ammoDmg:/.test(o) ? 'ammo' : /use: '(net|jar)'/.test(o) ? 'food' : /use: '(door|gate\d)'/.test(o) ? 'placed' : /food:|heal:|restoreMana:|buff:|use: 'recall'/.test(o) ? 'food' : '';
       if (!cls) { fail(`${F_ITEMS}:${line}: item '${key}' is of no class this script knows (tool, weapon, armour, ammunition, material, food, trinket, bait, placed)`); continue; }
     }
     items.push({ key, name, desc, line, cls });
@@ -577,7 +577,7 @@ for (const [key, steps] of CODEX) {
   // 2.10 (parts 1 and 2)
   for (const k of ['edge', 'weight', 'fire', 'loose', 'fall', 'sun']) e('harm.name', k, 'rpg-harm');
   for (const k of ['growth', 'jelly', 'fungus', 'shade', 'hide', 'stone', 'crystal', 'coal', 'grit', 'lees', 'pale', 'flesh']) e('matter.name', k, 'rpg-harm');
-  for (const k of ['draw', 'spore', 'overdrive', 'burn', 'loose', 'carry']) { e('state.name', k, 'rpg-harm'); e('state.does', k, 'rpg-harm'); e('state.ends', k, 'rpg-harm'); }
+  for (const k of ['draw', 'spore', 'overdrive', 'burn', 'loose', 'carry']) { e('state.name', k, 'rpg-harm'); e('state.does', k, 'rpg-harm', k === 'spore' || k === 'overdrive' ? { slots: ['{n}'] } : {}); e('state.ends', k, 'rpg-harm'); }
   for (const k of ['loose', 'burn', 'down', 'pin', 'grip', 'turned']) e('state.name', 'm_' + k, 'rpg-harm');
   for (const k of BEASTS) e('beast.matter', k, 'rpg-harm', { needs: ['mob:' + k] });
   for (const k of ['spore', 'burning', 'arm']) e('fall', 'cause.' + k, 'rpg-harm');
@@ -1100,6 +1100,7 @@ const NEVER_SHOWN_TEXT = [
   ['src/ui/pixelfont.ts', "PIXEL_FAMILY = 'Peopls Text'", 'the family name of the font built at load, which the stylesheet asks for; it is written into the font file and never drawn'],
   ['src/ui/pixelfont.ts', "[2, 'Regular'], [3, PIXEL_FAMILY + ' Regular']", 'the style and the names written into the name table of the font built at load: read by the browser, never drawn'],
   ['src/ui/pixelfont.ts', "['OS/2', os2]", 'the tags of the tables of the font built at load, never drawn'],
+  ['src/data/skills.ts', "'no skill node '", 'an assertion thrown for a node id no table holds: it fails only in a broken build and reaches a developer\'s console'],
   [SOC, "?? 'Elsewhere'", 'the fallback of realmName for a place number DIMS lacks; DIMS has the three places 0 to 2 and a player is only ever in one of them, so the fallback is never reached'],
 ];
 const neverShown = NEVER_SHOWN_TEXT.map(([file, needle, why]) => {

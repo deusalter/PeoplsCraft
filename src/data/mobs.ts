@@ -698,6 +698,8 @@ M.push(
     ] }),
 );
 
+// the old things the eight carry (docs/rpg/DESIGN.md 4.2), at 0.10 for each player paid
+for (const [k, it] of [['b_maw', 'hunter_harness'], ['b_warden', 'hunter_harness'], ['b_sporemother', 'hunter_harness'], ['b_regent', 'long_pike'], ['b_luminarch', 'long_pike'], ['b_hart', 'long_pike']] as const) M.find((m) => m.key === k)!.drops.push([it, 0.1, 1, 1]);
 export const MOBS = new Map<string, MobDef>(M.map((m) => [m.key, m]));
 export const MOB_LIST = M;
 export const BOSSES = M.filter((m) => m.boss).sort((a, b) => a.boss!.n - b.boss!.n);
@@ -721,6 +723,8 @@ export const PROJECTILES: Record<string, ProjDef> = {
   prismray: { color: 0xf4f0ff, size: 0.28, speed: 19, gravity: 0, life: 5, glow: 1, trail: 0xf6a0f0 },
   moonblade: { color: 0xfff0d0, size: 0.32, speed: 17, gravity: 0, life: 5, glow: 1, trail: 0xd86af6 },
   cairnstar: { color: 0xffd27a, size: 0.34, speed: 16, gravity: 0, life: 6, glow: 1, trail: 0xffffff },
+  // the Wire Net (docs/rpg/DESIGN.md 4.3)
+  net: { color: 0xb8c8d8, size: 0.4, speed: 18, gravity: 8, life: 3, glow: 0 },
 };
 const BOLT = [0, 0, 0xfff0a0, 0x4fe6e0, 0xff7a2a, 0x9a5af0, 0x2ad6b0, 0x4fb6f6, 0xf6a0f0, 0xc06af6, 0xffd27a];
 for (let i = 2; i <= 10; i++) PROJECTILES['bolt' + i] = { color: BOLT[i], size: 0.2 + i * 0.012, speed: 26, gravity: 0, life: 2.5, glow: 1, trail: 0xffffff, pierce: i >= 7 };

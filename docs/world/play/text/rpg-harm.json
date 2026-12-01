@@ -66,5 +66,18 @@
  "tip:harm_kind": "{kind} harm",
  "tip:yields": "Yields to",
  "tip:turns": "Turns",
- "toast:rpg_later": "This does nothing yet."
+ "toast:rpg_later": "This does nothing yet.",
+ "state.does:draw": "Feeders near choose this body first, and more of them come up around it.",
+ "state.ends:draw": "Put the great remains down: build them in, chest them, or lay them in a stone.",
+ "state.does:spore": "Takes {n} life every 5 seconds. At 3 or more, no healing. Grows in the dark.",
+ "state.ends:spore": "Daylight, fire held to it, or a Greater Salve.",
+ "state.does:overdrive": "Every working costs the arm more, {n} steps of a fifth each.",
+ "state.ends:overdrive": "A night's sleep.",
+ "state.does:carry": "Feeders close by choose this body first, and a few more come up around it.",
+ "state.ends:carry": "Put the raw remains down.",
+ "fall:cause.spore": "The spore took what life was left.",
+ "fall:cause.arm": "The arm drew on the body, and the body gave out.",
+ "toast:spore_first": "Spore is in the cut. It grows in the dark.",
+ "toast:draw_on": "The great remains in the pack draw feeders.",
+ "toast:burned_kill": "Burned. No coin and no remains in it."
 }

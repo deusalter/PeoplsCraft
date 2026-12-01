@@ -16,3 +16,6 @@ export const LOOT: Record<string, LootTable> = {
   rift: { rolls: [4, 6], mod: 0.7, coins: [60, 160], entries: [['aether_bar', 5, 1, 4], ['noctrium_bar', 5, 2, 5], ['shard', 5, 1, 4], ['rift_scale', 5, 1, 4], ['skyfruit', 5, 1, 4], ['greater_salve', 4, 2, 4], ['prism_arrow', 3, 10, 24],
     ['aether_sword', 1, 1, 1], ['aether_staff', 1, 1, 1], ['aether_bow', 1, 1, 1], ['aether_totem', 1, 1, 1], ['gale_emblem', 0.6, 1, 1], ['duelists_sigil', 0.5, 1, 1], ['prism_lens', 0.8, 1, 1]] },
 };
+// the old things of step 5 found in vaults and island stores (docs/rpg/DESIGN.md 4.2, 4.3)
+LOOT.hollow.entries.push(['stone_staff', 0.6, 1, 1]);
+LOOT.rift.entries.push(['flier_net', 0.8, 1, 1]);

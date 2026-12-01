@@ -33,7 +33,10 @@ export class RpgMirror {
   /** Raised by every change, one counter per mirror, so a model redraws only when there is something new. */
   rev = { standing: 0, asks: 0, known: 0, marks: 0, gates: 0, stores: 0, elders: 0, held: 0, stones: 0, states: 0, ps: 0 };
 
+  /** The clock the mirror counts by: the one `connect` was given. */
+  private clock: () => number = () => performance.now();
   connect(s: RpgLink, now: () => number = () => performance.now()): void {
+    this.clock = now;
     s.on('welcome', (m) => {
       this.standing = { ...m.standing }; this.asks = m.asks; this.known.fromWire(m.known); this.marks = m.marks; this.gates = m.gates; this.stores = m.stores;
       this.elders.clear(); for (const [k, d] of m.elders) this.elders.set(k, d);
@@ -63,7 +66,7 @@ export class RpgMirror {
     });
   }
   /** The sim tick the client's clock stands at, counted on from the last `time`. */
-  nowTick(t = performance.now()): number { return this.tick + Math.floor(((t - this.tickAt) / 1000) * 60); }
+  nowTick(t = this.clock()): number { return this.tick + Math.floor(((t - this.tickAt) / 1000) * 60); }
   /** A creature left view: what was known of its states goes, to be told again when it comes back. */
   forget(id: number): void { if (this.states.delete(id)) this.rev.states++; this.spots.delete(id); }
   /** The mask of a creature in view, 0 for none. */

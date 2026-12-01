@@ -539,6 +539,12 @@ export const PAINTERS: Record<string, P> = {
   eclforge_top: forgeTop(nightP, 0xe06af6), eclforge_side: forgeSide(nightP, 0xe06af6, 3), eclforge_front: forgeFront(nightP, 0xffd0ff, 0xb02ad6, 3),
   tinker_top: station(planks(0x9a7448), (t) => { frame(t, 0x4a3420); for (const [cx, cy, rr] of [[5, 5, 3], [11, 10, 2.4]] as const) for (let i = 0; i < 16; i++) { const a = (i / 16) * 6.283; t.put(Math.round(cx + Math.cos(a) * rr), Math.round(cy + Math.sin(a) * rr), i % 2 ? 0xd8b04a : 0x8a6a22); } t.put(5, 5, 0x3a2a12); t.put(11, 10, 0x3a2a12); }),
   tinker_side: station(planks(0x9a7448), (t) => { t.rect(0, 0, 15, 2, 0x6a4a28); for (const y of [5, 10]) { t.rect(2, y, 13, y + 3, 0x7a5834); t.rect(2, y + 3, 13, y + 3, 0x4a3420); t.rect(7, y + 1, 8, y + 1, 0xd8b04a); } }),
+  // the benches of step 5 (docs/rpg/DESIGN.md 3.3): the Joining Bench's shape, the remains set in the top in their colour
+  ...Object.fromEntries(([['bench2_top', 0xff7a2a, 0x3a1a0a], ['bench3_top', 0x6ae0b0, 0x1a3a2a], ['bench4_top', 0xf6a0f0, 0x4a2a4a], ['bench5_top', 0x9a5af0, 0x1a0a2a], ['sealed_bench_top', 0x6ae0b0, 0x2a2a2a]] as const).map(([k, glow, dark]) => [k, station(planks(0x8a6a40), (t) => {
+    frame(t, 0x4a3420); t.rect(5, 5, 10, 10, dark); t.rect(6, 6, 9, 9, glow); t.put(7, 7, 0xffffff); t.line(1, 12, 14, 12, 0x6a4a28);
+    for (const x of [2, 13]) { t.rect(x, 2, x, 3, 0xb0b0b8); t.rect(x, 12, x, 13, 0xb0b0b8); }
+  })])),
+  bench_side: station(planks(0x8a6a40), (t) => { t.rect(0, 0, 15, 2, 0x6a4a28); t.rect(2, 5, 13, 8, 0x7a5834); t.rect(2, 8, 13, 8, 0x4a3420); t.rect(4, 10, 11, 11, 0xb0b0b8); t.rect(0, 13, 1, 15, 0x4a321a); t.rect(14, 13, 15, 15, 0x4a321a); }),
   runeloom_top: station((t, r) => t.each((x, y) => sh(0x5a3f8a, ((x + y) % 2 ? 0.1 : -0.1) + (r() - 0.5) * 0.08)), (t) => { frame(t, 0x4a3420); t.rect(4, 4, 11, 12, 0x3a2860); rune(t, 0xc8a0ff, 10, 0x241840); }),
   runeloom_side: station(planks(0x7a5a8a), (t) => { t.rect(0, 0, 15, 2, 0x4a3420); for (let x = 2; x < 15; x += 3) t.line(x, 3, x, 13, 0xc8a0ff, x % 2 ? 0 : 255); t.rect(0, 14, 15, 15, 0x4a3420); }),
   bedroll_top: (t, r) => t.each((x, y) => sh(y % 5 < 2 ? 0x8a9a5a : 0xb8a878, (r() - 0.5) * 0.14 + (x < 2 || x > 13 ? -0.2 : 0))),

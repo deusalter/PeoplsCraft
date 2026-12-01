@@ -1,9 +1,10 @@
 // The tooltip of an item as a model (docs/rpg/DESIGN.md 4.9): no DOM, read by `drawTip` (src/ui/tipView.ts). Part 1 moved
 // today's tooltip here unchanged; part 4 adds the harm line of 2.11 and the old things' notes.
-import { hasText, tx } from '../../core/text';
+import { hasText, tx, txLines } from '../../core/text';
 import { BLOCKS } from '../../data/blocks';
 import { type Item, MOD_BY_KEY, RARITY, STYLE_INFO, type Stats, item, itemName, itemRarity, setBonus } from '../../data/items';
 import { sourceOf } from '../../data/sources';
+import { weaponHarm } from '../../data/harm';
 import type { Slot } from '../../sim/inventory';
 
 /** One line of a tooltip: its class in the window's style sheet and its text. */
@@ -49,6 +50,8 @@ export function tipModel(s: Item, ctx: 'slot' | 'buy' | 'recipe', o: TipInput): 
     if (!wpn.minion) ln(tx('tip:rate', { rate: wpn.rate.toFixed(1), dps }));
     if (wpn.mana) ln(tx('tip:uses_arm', { n: wpn.mana }));
     if (wpn.ammo) ln(tx('tip:uses_arrows'));
+    // docs/rpg/DESIGN.md 2.11: the kind of harm it deals
+    if (!wpn.minion) ln(tx('tip:harm_kind', { kind: tx('harm.name:' + weaponHarm(d)) }));
   }
   if (d.tool) ln(tx('tip:mining', { power: d.tool.power, speed: d.tool.speed }));
   if (d.ammoDmg) ln(tx('tip:arrow_damage', { n: d.ammoDmg }));
@@ -66,5 +69,8 @@ export function tipModel(s: Item, ctx: 'slot' | 'buy' | 'recipe', o: TipInput): 
   if (d.desc) { rows.push({ cls: 'ds', text: d.desc }); does.push(d.desc); }
   if (s.m && hasText('mod.desc:' + s.m)) rows.push({ cls: 'ds', text: tx('mod.desc:' + s.m) });
   else if (material && ctx !== 'recipe') { const src = sourceOf(s.k); if (src) rows.push({ cls: 'src', text: src, style: 'margin:4px 0 0' }); }
-  return { name: itemName(s), color: RARITY[r].color, grade: RARITY[r].name, kind, numbers, does, note: null, rows, compare: o.compare, after: o.after };
+  // docs/rpg/DESIGN.md 4.9: an old thing carries an arrival's working note
+  const note = d.tags?.includes('old') && hasText('old.note:' + s.k) ? txLines('old.note:' + s.k) : null;
+  if (note) for (const l of note) rows.push({ cls: 'src', text: l });
+  return { name: itemName(s), color: RARITY[r].color, grade: RARITY[r].name, kind, numbers, does, note, rows, compare: o.compare, after: o.after };
 }

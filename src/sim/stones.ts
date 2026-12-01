@@ -9,6 +9,8 @@ import type { Sim } from './sim';
 
 /** The charge of the held ward covering (x, z) tonight, 0 for none: a held great stone (2.4). */
 export function turnedBy(_realm: Realm, _x: number, _z: number): number { return 0; }
+/** Tonight's held great stones as wards for the turned rule (2.4): centre, reach and charge. */
+export function heldWards(_realm: Realm): { x: number; z: number; r: number; c: number }[] { return []; }
 /** C2S `sit` (11.5). */
 export function sitMsg(sim: Sim, p: SimPlayer, _m: C2SOf<'sit'>): boolean { return laterMsg(sim, p); }
 /** The dusk tick, before anything else is judged (11.2): true when the dusk pack comes. */

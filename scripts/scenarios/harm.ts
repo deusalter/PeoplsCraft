@@ -1,7 +1,8 @@
 // Scenario harm (docs/rpg/DESIGN.md 2.12, part 1's half): kinds of harm and matter reach the players. Ada holds an iron sword,
 // Bea an iron pick; each strikes a stonegnawer once, and the numbers each bot is shown say Bea's blow went in more than twice
 // as far as Ada's, Ada's in the colour of a turned blow. Then an Angār's ember sets Ada burning, her own `stats` says so,
-// and stepping into water puts it out. Part 2 adds the spore half.
+// and stepping into water puts it out. Then both cross to the hollow, a Kavak struck with a spore chance of 1 (cheat
+// `harmtest`) leaves Bea a stack, and back on the living ground at noon daylight takes it within 6 s.
 import { FLOAT_TURNED, FLOAT_YIELDS } from '../../src/data/harm';
 import { MOB_LIST } from '../../src/data/mobs';
 import { Bot } from '../bot/bot';
@@ -76,5 +77,32 @@ export default async function harm(ctx: Ctx): Promise<void> {
   const took = performance.now() - t0;
   ctx.check(!a.ps.some((s) => s[0] === 'burn'), `in the water the burning ends (${took.toFixed(0)} ms after the step in)`);
   ctx.check(!a.ps.some((s) => s[0] === 'burn') && took < 1200, 'within a moment of stepping in (0.2 s of the host, and the trip there and back)');
+
+  // ---- spore in the hollow; daylight takes it ----
+  await a.wait(1200);
+  await a.cmd('dim 1'); await b.cmd('dim 1');
+  await Promise.all([a.loaded(), b.loaded()]);
+  await b.cmd('harmtest spore 1'); await b.cmd('god off'); await b.cmd('heal');
+  await b.wait(1200);
+  const me = { x: b.body.x, y: b.body.y, z: b.body.z };
+  let spored = false;
+  for (let tryN = 0; tryN < 3 && !spored; tryN++) {
+    await b.cmd(`spawnat sporeling ${me.x + 1.5} ${me.y} ${me.z + 0.5}`);
+    try { await b.until(() => b.ps.some((s) => s[0] === 'spore'), 15000, 'Bea spored'); spored = true; } catch { /* it did not reach her; another comes */ }
+    await b.cmd('clearmobs');
+    await b.wait(600);
+  }
+  ctx.check(spored, `a Kavak's blow leaves Bea a stack of spore (${JSON.stringify(b.ps)})`);
+  await b.cmd('god on'); await b.cmd('harmtest spore -1');
+  await b.wait(1200);
+  await b.cmd('time 0.25'); await a.cmd('dim 0'); await b.cmd('dim 0');
+  await Promise.all([a.loaded(), b.loaded()]);
+  await b.cmd(`tp ${p.px + 3.5} ${feet} ${p.pz + 0.5}`);
+  await b.loaded();
+  const t1 = performance.now();
+  await b.until(() => !b.ps.some((s) => s[0] === 'spore'), 9000, 'the spore gone').catch(() => {});
+  const gone = performance.now() - t1;
+  ctx.check(!b.ps.some((s) => s[0] === 'spore'), `back at noon the stack is gone (${gone.toFixed(0)} ms)`);
+  ctx.check(gone < 7000, 'within 6 s of daylight (and the second the host looks)');
   ctx.check(!a.counts.errors.length && !b.counts.errors.length, 'no bot was sent an error');
 }

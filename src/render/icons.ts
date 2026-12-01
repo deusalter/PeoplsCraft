@@ -88,6 +88,15 @@ const D: Record<string, Draw> = {
     for (let i = 0; i < 10; i++) { const x = 3 + i, y = 10 - Math.round(i * 0.6); t.put(x, y - 2, sh(a, 0.45)); t.put(x, y - 1, a); t.put(x, y, sh(a, -0.15)); if (i % 2 === 0) t.put(x, y + 1, sh(a, -0.4)); }
     for (const [x, y] of [[2, 9], [13, 3]] as const) { t.rect(x - 1, y - 2, x, y + 2, b); t.put(x - 1, y - 2, sh(b, 0.3)); t.put(x, y + 2, sh(b, -0.3)); }
   },
+  pike: (t, a, b) => {
+    for (let i = 0; i < 11; i++) t.put(2 + i, 13 - i, sh(b, i % 3 === 0 ? 0.2 : 0));
+    fillRows(t, 1, [[12, 13], [11, 14], [12, 14], [12, 13]], a); t.put(13, 1, sh(a, 0.6));
+  },
+  net: (t, a, b) => {
+    for (let y = 3; y <= 12; y += 3) t.line(3, y, 12, y, a);
+    for (let x = 3; x <= 12; x += 3) t.line(x, 3, x, 12, a);
+    for (const [x, y] of [[3, 3], [12, 3], [3, 12], [12, 12]] as const) t.put(x, y, sh(b, 0.2));
+  },
   shovel: (t, a, b, _r, c) => { thick(t, 3, 13, 9, 7, b); fillRows(t, 2, [[11, 13], [10, 13], [9, 13], [9, 12], [10, 11]], a); t.put(12, 3, c ?? sh(a, 0.6)); t.put(13, 2, c ?? sh(a, 0.6)); },
   sword: (t, a, b, _r, c) => {
     // three-pixel blade: lit edge, flat, shaded edge. This sprite is also extruded into the held weapon.

@@ -226,13 +226,20 @@ add('cairn_totem', 'Cairn Lamp', { t: 'totem', a: 0xffd27a, b: 0xffffff }, { sta
 // found at the foot of a shaft (docs/world/play/plan.md A.2)
 add('cutter_saw', 'Steel Saw', { t: 'saw', a: 0xc8ccd4, b: 0x6a4a2a }, {
   stack: 1, rarity: 2, tool: { kind: 'axe', speed: 30, power: 1 }, weapon: { style: 'melee', dmg: 5, rate: 1.8, knock: 3 } });
+// the named old things of step 5 (docs/rpg/DESIGN.md 4.2, 4.3): fixed numbers, never a modifier (tag `old`)
+add('hunter_harness', 'Heavy Harness', { t: 'chest', a: 0x4fe6e0, b: 0xff7a2a }, { stack: 1, rarity: 2, tier: 4, armor: { slot: 1, set: 'hunter' }, stats: { def: 9, knockRes: 0.4, speed: -0.12 }, tags: ['old', 'nosprint', 'planted'] });
+add('long_pike', 'Long Pike', { t: 'pike', a: 0x4fb6f6, b: 0x6a4a2a }, { stack: 1, rarity: 4, tier: 7, weapon: { style: 'melee', dmg: 52, rate: 1.3, knock: 8, reach: 5.5 }, tags: ['old'] });
+add('stone_staff', 'Stone Staff', { t: 'staff', a: 0x8b8f96, b: 0x4fe6e0 }, { stack: 1, rarity: 6, tier: 5, weapon: { style: 'magic', dmg: 30, rate: 1.3, knock: 2, proj: 'bolt3', mana: 3, projSpeed: 26 }, tags: ['old', 'slow10', 'loose2'] });
+add('flier_net', 'Wire Net', { t: 'net', a: 0xb8c8d8, b: 0x6a6a72 }, { stack: 1, rarity: 6, use: 'net', tags: ['old'] });
+add('lees_jar', 'Sealed Jar', { t: 'jar', a: 0xe6dcc0, b: 0x6a5a3a }, { stack: 1, rarity: 6, use: 'jar', tags: ['old'] });
+for (const k of ['cairn_edge', 'cairn_bow', 'cairn_staff', 'cairn_totem', 'cutter_saw']) { const i = L.find((q) => q.key === k)!; i.tags = [...(i.tags ?? []), 'old']; }
 // starter leather set (no playstyle)
 ['Cap', 'Vest', 'Trousers'].forEach((p, slot) => add(`hide_${slot}`, `Hide ${p}`, { t: ['helm', 'chest', 'legs'][slot], a: 0xa8703c, b: 0x6a4420 },
   { stack: 1, armor: { slot: slot as 0 | 1 | 2, set: 'hide' }, stats: { def: 1 } }));
 
 // ---- block items ----
 const FUEL: Record<string, number> = { oak_log: 15, pine_log: 15, pale_log: 15, kapok_log: 15, rose_log: 15, oak_planks: 12, pine_planks: 12, pale_planks: 12, kapok_planks: 12, rose_planks: 12, gloom_stem: 15, star_log: 15 };
-const HIDDEN = new Set(['air', 'water7', 'water6', 'water5', 'water4', 'water3', 'water2', 'water1', 'furnace_lit', 'door_x', 'door_z', 'door_x_open', 'door_z_open', 'berry_bush_empty', 'hollow_portal', 'rift_portal', 'snow_prints', 'guest_bed_held']);
+const HIDDEN = new Set(['air', 'water7', 'water6', 'water5', 'water4', 'water3', 'water2', 'water1', 'furnace_lit', 'door_x', 'door_z', 'door_x_open', 'door_z_open', 'berry_bush_empty', 'hollow_portal', 'rift_portal', 'snow_prints', 'guest_bed_held', 'sealed_bench']);
 for (const b of BLOCKS) {
   if (HIDDEN.has(b.key)) continue;
   const tags: string[] = [];
@@ -301,7 +308,8 @@ export const itemRarity = (it: Item): number => Math.max(0, Math.min(6, item(it.
 /** Roll a modifier for an item that can carry one. `chance` is the odds of getting any at all. */
 export function rollModifier(key: string, rnd: () => number, chance: number): string | undefined {
   const d = item(key), kind = d.weapon && !d.tool ? 'weapon' : d.armor ? 'armor' : d.acc ? 'acc' : null;
-  if (!kind || rnd() > chance) return undefined;
+  // an old thing has set for good (docs/rpg/DESIGN.md 4.2)
+  if (!kind || d.tags?.includes('old') || rnd() > chance) return undefined;
   const pool = MODIFIERS.filter((m) => m.on === kind || m.on === 'any');
   let r = rnd() * pool.reduce((s, m) => s + m.weight, 0);
   for (const m of pool) { r -= m.weight; if (r <= 0) return m.key; }

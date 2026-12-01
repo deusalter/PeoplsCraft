@@ -1,1 +1,55 @@
-{}
+{
+ "block.desc:bench2": "Maruhar Remains in a bench. A blade or plate up to Antar loosens on it and sets again.",
+ "block.desc:bench3": "Guhamāt Remains in a bench. A blade or plate up to Ākās loosens on it and sets again.",
+ "block.desc:bench4": "Ratan Remains in a bench. A blade or plate up to Patik loosens on it and sets again.",
+ "block.desc:bench5": "Kuranga Remains in a bench. A blade or plate up to Gahan loosens on it and sets again.",
+ "block.desc:sealed_bench": "A bench round old remains, found sealed in. It still loosens metal up to Ākās.",
+ "rework.ui:title": "Rework",
+ "rework.ui:work": "Work it",
+ "rework.ui:costs": "Costs {n} {bar}, 1 {fuel}",
+ "rework.ui:quench_none": "No quench: the hammer closes the edge",
+ "rework.ui:quench_bar": "A second bar: sets dense",
+ "rework.ui:quench_remains": "Raw remains: quenched in lees",
+ "rework.ui:quench_elder": "An older animal's remains: less risk",
+ "rework.ui:quench_crystal": "Crystal: old lees in the metal",
+ "rework.ui:quench_charge": "Spent Charge: no risk, the better of two",
+ "rework.ui:spent": "The remains in it are spent.",
+ "rework.ui:too_hard": "Too hard for this bench.",
+ "rework.ui:old": "It has set for good.",
+ "rework.ui:no_bars": "Not enough bars of its metal.",
+ "rework.ui:no_fuel": "No coal or ember dust.",
+ "toast:settled": "The gear in this chest has settled.",
+ "toast:bench_spent": "The remains in the bench are spent.",
+ "codex.seen:ground:rework": "Laid on a bench built round great remains, a blade loosens and sets again. What it is quenched in changes how it sets. The same remains go only so far.",
+ "codex.seen:ground:settle": "Gear left shut in a chest near the floor of the world sets a little better each round of the moon. Higher up it is slower, and on the islands it does not happen.",
+ "old.note:hunter_harness": [
+  "Hīrak scale riveted over Jalit plate. Heavier than anything we wear.",
+  "It turns more than our harness, and the one inside it cannot run."
+ ],
+ "old.note:long_pike": [
+  "An Ākās head on a long haft, the wood worn dark where hands held it.",
+  "It keeps a feeder at length. It is slow to bring round."
+ ],
+ "old.note:stone_staff": [
+  "A line cut in stone, with a seat of Hīrak. It leaks almost nothing.",
+  "What it loosens stays loose longer than with our staffs."
+ ],
+ "old.note:flier_net": [
+  "Fine wire knotted to a frame, weighted at the corners.",
+  "Thrown over a flier it brings it down. It has to be picked up again."
+ ],
+ "old.note:lees_jar": [
+  "A jar of fired clay, sealed with pitch. It is heavy for its size.",
+  "Lees inside it, a great deal. Opened in the open, it draws."
+ ],
+ "gear.desc:hunter_harness": "Cannot sprint. Hard to knock down.",
+ "gear.desc:long_pike": "Reaches 5.5 strides. Slow.",
+ "gear.desc:stone_staff": "Cheap on the arm. Loosens twice as long. Slower walk.",
+ "item.desc:flier_net": "Thrown at fliers: downs them for 4 seconds.",
+ "item.desc:lees_jar": "Holds a great stone one night. Opened elsewhere, it draws.",
+ "codex.seen:old:hunter_harness": "Out of a great feeder's remains: a harness made for someone bigger than us, scale over plate. The householders say hunters went to the stones and did not come back.",
+ "codex.seen:old:long_pike": "Out of a great feeder's remains: a pike with an Ākās head. Whoever carried it kept feeders at the length of the haft.",
+ "codex.seen:old:stone_staff": "In a vault in the hollow: a staff cut from stone. It throws as well as ours and costs the arm almost nothing.",
+ "codex.seen:old:flier_net": "In a store on the islands: a net of wire. Someone went up there for what never lands, and brought it down.",
+ "codex.seen:old:lees_jar": "Behind fitted stone: a sealed jar of lees. Laid in a great stone, it holds a night as a kill would."
+}

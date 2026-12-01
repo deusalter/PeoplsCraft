@@ -35,10 +35,15 @@ export class PlayerStats {
   /** States of the body (docs/rpg/DESIGN.md 2.3, 2.6): spore stacks and the seconds to the next growth or loss, overdrive
    *  steps, seconds of burning and loosened left (with the second counted toward the next burn), and the drawing state. */
   spore = 0; sporeT = 0; od = 0; burnT = 0; burnAcc = 0; looseT = 0; draw = 0;
+  /** Not saved: the seconds counted toward spore's next bite, whether spore now grows (1), wanes (-1) or neither (0), and
+   *  whether the pack holds raw remains (2.3, carrying). */
+  sporeAcc = 0; sporeMode = 0; carry = 0;
   /** Skill ranks (1.4): active ranks and ranks let go, forty digits each, and the bits of the eight paid for. */
   sk = SK_NONE; sl = SK_NONE; sb = 0;
   /** Seconds since the last throw of a staff (`c5`: the arm comes back faster after this long), counted in `tick`; not saved. */
   lastThrowT = 0;
+  /** What the old things worn or held do to the body (docs/rpg/DESIGN.md 4.2), set by `oldSet` in `recompute`. */
+  old = { sprint: true, mul: 1, planted: false, loose: 1 };
   private regenT = 0; private starveT = 0; private gearRev = -1; private gearSel = -1;
 
   xpNeeded(): number { return Math.floor(30 + this.level * 22 + this.level * this.level * 4); }
@@ -54,7 +59,7 @@ export class PlayerStats {
       add(it.stats); if (s.m) add(MOD_BY_KEY.get(s.m)?.stats);
       if (it.armor) counts.set(it.armor.set, (counts.get(it.armor.set) ?? 0) + 1);
     }
-    oldSet(inv, counts);
+    oldSet(inv, counts, this);
     this.sets = [];
     for (const [set, n] of counts) if (n >= 3) { const b = setBonus(set); if (b) { add(b.stats); this.sets.push(set); } }
     const seen = new Set<string>();
@@ -140,6 +145,6 @@ export class PlayerStats {
     const digits = (v: unknown): string => (typeof v === 'string' && /^[0-3]{40}$/.test(v) ? v : SK_NONE);
     this.sk = digits(d.sk); this.sl = digits(d.sl); this.sb = Number.isInteger(d.sb) ? d.sb & 255 : 0;
     this.spore = d.ps?.sp ?? 0; this.sporeT = d.ps?.spT ?? 0; this.od = d.ps?.od ?? 0;
-    this.burnT = 0; this.burnAcc = 0; this.looseT = 0; this.draw = 0;
+    this.burnT = 0; this.burnAcc = 0; this.looseT = 0; this.draw = 0; this.sporeAcc = 0; this.sporeMode = 0; this.carry = 0;
   }
 }

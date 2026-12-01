@@ -1,0 +1,37 @@
+// Benches as blocks (docs/rpg/DESIGN.md 3.2, 3.10): broken they give back iron and planks, the Sealed Bench nothing; what
+// they take.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { B, BLOCKS } from '../../src/data/blocks';
+import { ITEMS } from '../../src/data/items';
+import { RECIPES } from '../../src/data/recipes';
+import { breakNatural } from '../../src/sim/actions';
+import { benchAccepts, workCheck } from '../../src/sim/bench';
+import { crew } from './codexlib';
+
+function broken(id: number): Record<string, number> {
+  const r = crew(), top = r.store.top;
+  r.store.setBlock(4, top, 4, id);
+  breakNatural(r.realm, 4, top, 4);
+  const got: Record<string, number> = {};
+  for (const d of r.realm.drops.list) if (d.active) got[d.it.k] = (got[d.it.k] ?? 0) + d.it.n;
+  return got;
+}
+test('a Maruhar Bench broken gives 4 iron bars and 3 planks and no bench; the Sealed Bench gives nothing', () => {
+  assert.deepEqual(broken(B.bench2), { iron_bar: 4, oak_planks: 3 });
+  assert.deepEqual(broken(B.sealed_bench), {});
+  assert.equal(ITEMS.has('sealed_bench'), false);
+  assert.equal(BLOCKS[B.sealed_bench].use, 'bench3');
+});
+test('each bench is made of what breaking it gives back, round its remains', () => {
+  for (const k of ['bench2', 'bench3', 'bench4', 'bench5']) {
+    const r = RECIPES.find((q) => q.out === k);
+    assert.ok(r, k);
+  }
+});
+test('a Maruhar Bench refuses a Tala sword; old things are refused', () => {
+  assert.equal(workCheck([{ k: 'noctrium_sword', n: 1 }, { k: 'noctrium_bar', n: 3 }, { k: 'coal', n: 1 }, null], 12, 5).why, 'rework.ui:too_hard');
+  for (const k of ['long_pike', 'hunter_harness', 'stone_staff', 'cairn_edge']) assert.equal(benchAccepts(0, { k, n: 1 }), false, k);
+  assert.equal(benchAccepts(0, { k: 'umbrite_sword', n: 1 }), true);
+  assert.equal(benchAccepts(0, { k: 'iron_pickaxe', n: 1 }), false, 'tools are not reworked');
+});

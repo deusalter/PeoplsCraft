@@ -3,11 +3,13 @@
 // gripped, with the player's burning and loosened of the harm path (2.2.3); part 2 writes spore, overdrive, the draw,
 // carrying raw remains, burned kills and turned.
 import { B, T_LIQUID } from '../data/blocks';
-import { MULT, SET, creatureHarm } from '../data/harm';
+import { GREAT_REMAINS, MULT, SET, creatureHarm } from '../data/harm';
+import { tx } from '../core/text';
+import { carryNear, carryReach } from './skills';
 import { item } from '../data/items';
 import type { Drop } from '../data/blocks';
 import { MS_BURN, MS_DOWN, MS_GRIP, MS_LOOSE, MS_PIN, MS_TURNED, msIndex } from '../data/states';
-import { STEP } from './clock';
+import { STEP, dayAmount } from './clock';
 import type { Mob } from './mobs';
 import { laterCmd } from './later';
 import { oldLoose } from './old';
@@ -70,7 +72,7 @@ export function apply(realm: Realm, m: Mob, bit: number, secs: number, o: ApplyO
 export function end(realm: Realm, m: Mob, bit: number): void {
   if (!(m.st & bit)) return;
   m.stT[msIndex(bit)] = 0;
-  if (bit === MS_BURN) { m.burnRate = 0; m.burnAcc = 0; }
+  if (bit === MS_BURN) { m.burnRate = 0; m.burnAcc = 0; m.burnRest = 0; }
   setMask(realm, m, m.st & ~bit);
 }
 function setMask(realm: Realm, m: Mob, mask: number): void {
@@ -97,15 +99,18 @@ export function tickMobStates(realm: Realm, dt: number): void {
       if (m.burnAcc >= 1) {
         m.burnAcc -= 1;
         const by = m.burnBy ? realm.sim.players.get(m.burnBy) ?? null : null;
-        realm.mobs.burnTick(m, m.burnRate, by);
+        const n = m.burnRate + m.burnRest, whole = Math.floor(n);
+        m.burnRest = n - whole;
+        if (whole > 0) realm.mobs.burnTick(m, whole, by);
       }
     }
     if (!m.active) l.splice(i, 1);
   }
 }
 
-/** Once a second (offset 5): creatures standing in lava or a great fire catch fire. Part 2 adds the player sweep. */
+/** Once a second (offset 5): creatures standing in lava or a great fire catch fire; each player's draw, carrying and spore. */
 export function sweep(sim: Sim): void {
+  for (const p of sim.players.values()) playerSecond(sim, p);
   for (const realm of sim.realms) {
     if (!realm.players.length) continue;
     for (let i = 0, l = realm.mobs.list; i < realm.mobs.hi; i++) {
@@ -122,17 +127,30 @@ export function sweep(sim: Sim): void {
 export function burnedRows(rows: readonly Drop[]): Drop[] {
   return rows.filter((r) => { const t = item(r[0]).tags ?? []; return !t.includes('remains') || t.includes('elder'); });
 }
-/** Whether creature `m`, now dying, is a burned kill. Part 2 fills it. */
-export function burnedKill(_m: Mob): boolean { return false; }
+/** Whether creature `m`, now dying, is a burned kill: it dies burning, or its last blow was fire (2.3). */
+export function burnedKill(m: Mob): boolean { return (m.st & MS_BURN) !== 0 || m.lastKind === 'fire'; }
 
+/** How far a drawing player draws every feeder choosing a target (2.3). */
+export const DRAW_R = 24;
+const feeder = (m: Mob): boolean => m.def.hostile && !m.def.boss && !m.def.elder && !m.camp && m.def.ai !== 'npc' && m.def.ai !== 'minion';
 /** The player a feeder choosing a target takes first (2.3: the drawing state within 24, a carrier of raw remains within
- *  `carryReach(p.stats)` of `src/sim/skills.ts`, 6 or 12 with `m3a`), or null for its own rule. Part 2 fills it. */
-export function drawFirst(_realm: Realm, _m: Mob): SimPlayer | null { return null; }
+ *  `carryReach(p.stats)` of `src/sim/skills.ts`, 6 or 12 with `m3a`), or null for its own rule. */
+export function drawFirst(realm: Realm, m: Mob): SimPlayer | null {
+  if (!feeder(m)) return null;
+  let best: SimPlayer | null = null, bd = Infinity, carrier: SimPlayer | null = null, cd = Infinity;
+  for (const q of realm.players) {
+    if (!(q.stats.draw || q.stats.carry) || !realm.mobs.isTarget(q)) continue;
+    const d = Math.hypot(q.body.x - m.x, q.body.y - m.y, q.body.z - m.z);
+    if (q.stats.draw && d <= DRAW_R && d < bd) { bd = d; best = q; }
+    else if (q.stats.carry && d <= carryReach(q.stats) && d < cd) { cd = d; carrier = q; }
+  }
+  return best ?? carrier;
+}
 /** What a player adds to the count of players a spawn attempt near them makes (2.3: drawing 1, carrying
  *  `carryNear(p.stats)` of `src/sim/skills.ts`, 0.25 or 0.5 with `m3a`). */
-export function nearAdd(_p: SimPlayer): number { return 0; }
+export function nearAdd(p: SimPlayer): number { return (p.stats.draw ? 1 : 0) + (p.stats.carry ? carryNear(p.stats) : 0); }
 /** The multiplier of the hostile cap near a player (2.3: 1.5 while drawing). */
-export function capMul(_p: SimPlayer): number { return 1; }
+export function capMul(p: SimPlayer): number { return p.stats.draw ? 1.5 : 1; }
 
 // ---- players ----
 
@@ -164,20 +182,107 @@ export function tickPlayerStates(sim: Sim, p: SimPlayer, dt: number): void {
     if ((st.burnT -= dt) <= 0) { st.burnT = 0; p.statsDirty = true; }
   }
 }
-/** A blow of creature `from` harmed player `p` (`hurtPlayer`): spore, at the creature's `spore` chance. Part 2 fills it. */
-export function sporeHit(_sim: Sim, _p: SimPlayer, _from: Mob): void {}
-/** Natural healing stops (spore of 3 stacks or more); `PlayerStats.tick` is told by `tickPlayer`. Part 2 fills it. */
-export function healStops(_p: SimPlayer): boolean { return false; }
+/** Spore (2.3): most stacks, seconds between its bites, between a growth in darkness and a loss in daylight. */
+export const SPORE_MAX = 5, SPORE_BITE = 5, SPORE_GROW = 90, SPORE_LOSE = 6;
+/** Overdrive's most steps, and the arm a working costs more for each. */
+export const OD_MAX = 3, OD_STEP = 0.2;
+/** What the torch held to a wound costs in life (2.3). */
+export const TORCH_COST = 6;
+/** The spore chance the cheat `harmtest spore <chance>` sets for every carrier, for the scenario `harm` and tests; -1 is none. */
+const sporeOverride = new WeakMap<Sim, number>();
+
+/** A blow of creature `from` harmed player `p` (`hurtPlayer`): spore, at the creature's `spore` chance. */
+export function sporeHit(sim: Sim, p: SimPlayer, from: Mob): void {
+  const base = creatureHarm(from.def.key).spore ?? 0;
+  if (!base) return;
+  const o = sporeOverride.get(sim), chance = o !== undefined && o >= 0 ? o : base;
+  if (sim.rnd() >= chance) return;
+  addSpore(sim, p, 1);
+}
+/** Put `n` stacks of spore on player `p`. */
+export function addSpore(sim: Sim, p: SimPlayer, n: number): void {
+  const st = p.stats, was = st.spore;
+  st.spore = Math.min(SPORE_MAX, st.spore + n);
+  if (st.spore === was) return;
+  if (!was) { st.sporeAcc = 0; st.sporeMode = sporeMode(sim, p); st.sporeT = st.sporeMode < 0 ? SPORE_LOSE : SPORE_GROW; sim.sink.emit({ p: p.slot }, ['t', tx('toast:spore_first'), '#c8b46a']); }
+  p.statsDirty = true; sim.rpgRev++;
+}
+function clearSpore(sim: Sim, p: SimPlayer): void {
+  const st = p.stats;
+  if (!st.spore) return;
+  st.spore = 0; st.sporeT = 0; st.sporeAcc = 0; st.sporeMode = 0;
+  p.statsDirty = true; sim.rpgRev++;
+}
+/** Natural healing stops (spore of 3 stacks or more); `PlayerStats.tick` is told by `tickPlayer`. */
+export function healStops(p: SimPlayer): boolean { return p.stats.spore >= 3; }
+const TONICS = new Set(['tonic', 'greater_tonic']);
 /** Player `p` drank or applied item `key` (`consume`), with the arm it had before: a tonic under half arm overdrives it,
- *  a Greater Salve clears spore. Part 2 fills it. */
-export function drank(_sim: Sim, _p: SimPlayer, _key: string, _arm: number): void {}
-/** `item` with a lit torch while sneaking (2.3): spore burnt out for 6 life and the torch. True when it was. Part 2 fills it. */
-export function torchWound(_sim: Sim, _p: SimPlayer, _slot: number): boolean { return false; }
-/** The multiplier of the arm a working costs (2.3: 20% more for each step of overdrive). Part 2 fills it. */
-export function armMul(_p: SimPlayer): number { return 1; }
+ *  a Greater Salve clears spore. */
+export function drank(sim: Sim, p: SimPlayer, key: string, arm: number): void {
+  if (TONICS.has(key) && arm < p.stats.maxMana * 0.5) overdrive(sim, p);
+  if (key === 'greater_salve') clearSpore(sim, p);
+}
+/** One step of overdrive on player `p` (a tonic under half arm; every fifth throw of `c4`). */
+export function overdrive(sim: Sim, p: SimPlayer): void {
+  const st = p.stats;
+  if (st.od >= OD_MAX) return;
+  st.od++; p.statsDirty = true; sim.rpgRev++;
+}
+/** `item` with a lit torch while sneaking (2.3): spore burnt out for 6 life and the torch. True when it was. */
+export function torchWound(sim: Sim, p: SimPlayer, slot: number): boolean {
+  const st = p.stats, it = p.inv.slots[slot];
+  if (!st.spore || !p.body.sneaking || !it || it.k !== 'torch' || st.dead) return false;
+  st.hp = Math.max(1, st.hp - TORCH_COST);
+  if (--it.n <= 0) p.inv.slots[slot] = null;
+  p.inv.touch();
+  clearSpore(sim, p);
+  const b = p.body;
+  sim.sink.send(p.slot, { t: 'hurt', dmg: TORCH_COST, fx: b.x, fz: b.z, knock: 0, cause: 'burning', k: 2 });
+  return true;
+}
+/** The multiplier of the arm a working costs (2.3: 20% more for each step of overdrive). */
+export function armMul(p: SimPlayer): number { return 1 + OD_STEP * p.stats.od; }
 /** Player `p` slept the night through (the clock passed first light while they slept, or the night was jumped with them
- *  asleep): overdrive ends. Part 2 fills it; it is called beside `dawnPoints` (`src/sim/skills.ts`). */
-export function sleptStates(_sim: Sim, _p: SimPlayer): void {}
+ *  asleep): overdrive ends. Called beside `dawnPoints` (`src/sim/skills.ts`). */
+export function sleptStates(sim: Sim, p: SimPlayer): void {
+  if (!p.stats.od) return;
+  p.stats.od = 0; p.statsDirty = true; sim.rpgRev++;
+}
+
+/** Whether item `k` is one of the great remains the drawing state names. */
+const GREAT = new Set(GREAT_REMAINS);
+const RAW = (k: string): boolean => !GREAT.has(k) && (item(k).tags ?? []).includes('remains');
+/** Whether spore wanes now (-1: daylight on the living ground at the head), grows (1: darkness, light under 7 with sky
+ *  light counted only by day) or neither (0). */
+function sporeMode(sim: Sim, p: SimPlayer): number {
+  const realm = sim.realms[p.dim], b = p.body, x = Math.floor(b.x), y = Math.floor(b.y + b.eye), z = Math.floor(b.z);
+  const day = dayAmount(sim.shared.clock, p.dim), sky = realm.light.sky(x, y, z), lit = Math.max(realm.light.block(x, y, z), day > 0.5 ? sky : 0);
+  return p.dim === 0 && sky >= 12 && day > 0.5 ? -1 : lit < 7 ? 1 : 0;
+}
+/** Once a second: drawing and carrying from the pack, and spore's growth, loss and bite. */
+function playerSecond(sim: Sim, p: SimPlayer): void {
+  const st = p.stats;
+  let draw = 0, carry = 0;
+  for (const it of p.inv.slots) if (it) { if (GREAT.has(it.k)) draw = 1; else if (RAW(it.k)) carry = 1; }
+  if (draw !== st.draw) { if (draw && active(p)) sim.sink.emit({ p: p.slot }, ['t', tx('toast:draw_on'), '#e0a060']); st.draw = draw; p.statsDirty = true; }
+  if (carry !== st.carry) { st.carry = carry; p.statsDirty = true; }
+  if (!st.spore || st.dead || !active(p)) return;
+  const b = p.body, mode = sporeMode(sim, p);
+  if (mode !== st.sporeMode) { st.sporeMode = mode; st.sporeT = mode < 0 ? SPORE_LOSE : mode > 0 ? SPORE_GROW : 0; p.statsDirty = true; }
+  else if (mode && --st.sporeT <= 0) {
+    if (mode < 0) { st.spore--; if (!st.spore) { clearSpore(sim, p); return; } }
+    else st.spore = Math.min(SPORE_MAX, st.spore + 1);
+    st.sporeT = mode < 0 ? SPORE_LOSE : SPORE_GROW; p.statsDirty = true; sim.rpgRev++;
+  }
+  if (++st.sporeAcc >= SPORE_BITE) {
+    st.sporeAcc = 0;
+    const took = Math.min(st.spore, st.hp - 1);
+    if (took > 0 && !p.modes.god && !p.modes.creative) {
+      st.hp -= took; p.hurtTick = sim.tick;
+      sim.sink.send(p.slot, { t: 'hurt', dmg: took, fx: b.x, fz: b.z, knock: 0, cause: 'spore', k: 0 });
+    }
+  }
+}
 /** The armour share a loosened player keeps (2.2.3: half for every kind until it ends). */
 export const looseDef = (p: SimPlayer): number => (p.stats.looseT > 0 ? 0.5 : 1);
 
@@ -186,12 +291,22 @@ export function psOf(sim: Sim, p: SimPlayer): [string, number, number][] {
   const st = p.stats, t = sim.tick, l: [string, number, number][] = [];
   const at = (s: number): number => t + Math.round(s / STEP);
   if (st.draw) l.push(['draw', 1, 0]);
-  if (st.spore > 0) l.push(['spore', st.spore, at(st.sporeT)]);
+  if (st.spore > 0) l.push(['spore', st.spore, st.sporeMode ? at(st.sporeT) : 0]);
   if (st.od > 0) l.push(['overdrive', st.od, 0]);
   if (st.burnT > 0) l.push(['burn', 1, at(st.burnT)]);
   if (st.looseT > 0) l.push(['loose', 1, at(st.looseT)]);
+  if (st.carry) l.push(['carry', 1, 0]);
   return l;
 }
 
-/** The cheat `harmtest` (2.12, scenario `harm`): the scene of the spore half, such as a spore chance of 1. Its reply. */
-export function harmTest(_sim: Sim, _p: SimPlayer, _a: readonly string[]): string { return laterCmd(); }
+/** The cheat `harmtest` (2.12, scenario `harm`): `spore <chance>` sets the spore chance of every carrier (-1 back to the
+ *  table's); `spore+ <n>` puts stacks on the player; `od <n>` sets overdrive steps. Its reply. */
+export function harmTest(sim: Sim, p: SimPlayer, a: readonly string[]): string {
+  const v = Number(a[1]);
+  switch (a[0]) {
+    case 'spore': if (!Number.isFinite(v)) break; sporeOverride.set(sim, v); return `spore ${v}`;
+    case 'spore+': if (!(v > 0)) break; addSpore(sim, p, v); return `spore ${p.stats.spore}`;
+    case 'od': if (!(v >= 0)) break; p.stats.od = Math.min(OD_MAX, v); p.statsDirty = true; sim.rpgRev++; return `od ${p.stats.od}`;
+  }
+  return laterCmd();
+}

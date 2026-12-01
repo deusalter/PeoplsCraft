@@ -59,6 +59,8 @@ export class Windows {
   private station = 'hand'; private gridW = 2; private chest: Slot[] | null = null; private forge: BlockEnt | null = null; private shop: NpcDef | null = null; private bench: BenchBox | null = null;
   /** What the pack's side panel shows: the attributes, the States tab or the Practice tab (docs/rpg/DESIGN.md 2.11, 1.10). */
   private side: 'attr' | 'states' | 'skills' = 'attr';
+  /** The crew member whose practice the tab shows, null for the player's own. */
+  private skillSeat: number | null = null;
   private book: HTMLElement | null = null; private bookRecipes: Recipe[] = []; private statsEl: HTMLElement | null = null; private forgeEls: HTMLElement[] = [];
   private rev = -1; private dragFrom: View | null = null; private mx = 0; private my = 0; private hover: View | null = null; private outArr: Slot[] = [null];
   private shopEl: HTMLElement | null = null;
@@ -203,7 +205,7 @@ export class Windows {
     }
     this.statsEl = el('div', '', ch); this.statsEl.style.minWidth = '190px';
     if (this.side === 'states') drawStates(this.statsEl, statesModel({ buffs: g.stats.buffs, rpg: g.rpg }));
-    else if (this.side === 'skills') drawSkills(this.statsEl, skillsModel(inv, g.stats, g.hud.social.list(), g.hud.social.slot), (op) => { this.op(op); });
+    else if (this.side === 'skills') drawSkills(this.statsEl, skillsModel(inv, g.stats, g.hud.social.list(), this.skillSeat ?? g.hud.social.slot, g.hud.social.slot), (op) => { this.op(op); }, (seat) => { this.skillSeat = seat; this.build(); });
 
     // middle
     const mid = el('div', 'wcol', top);

@@ -209,6 +209,12 @@ const INIT: BlockInit[] = [
   rock('cairn_base', 'Dressed Stone', 6, 2, { tex: 'cairn_base' }),
   // the second state of a guest bed while a townsperson holds it (plan C row 17), as furnace_lit is of furnace
   { key: 'guest_bed_held', name: "Holder's Bed", tex: ['guestbed_held_top', 'oak_planks', 'guestbed_held_side'], shape: 'box', box: [0, 0, 0, 16, 9, 16], hard: 0.3, sound: 'cloth', use: 'guestbed', drops: [['guest_bed', 1, 1, 1]] },
+  // the benches of step 5 (docs/rpg/DESIGN.md 3.2): built round great remains; broken, they give back iron and planks
+  wood('bench2', 'Maruhar Bench', { top: 'bench2_top', bottom: 'oak_planks', side: 'bench_side', front: 'bench_side' }, { hard: 2.5, use: 'bench2', drops: [['iron_bar', 1, 4, 4], ['oak_planks', 1, 3, 3]] }),
+  wood('bench3', 'Guhamāt Bench', { top: 'bench3_top', bottom: 'oak_planks', side: 'bench_side', front: 'bench_side' }, { hard: 2.5, use: 'bench3', drops: [['iron_bar', 1, 4, 4], ['oak_planks', 1, 3, 3]] }),
+  wood('bench4', 'Ratan Bench', { top: 'bench4_top', bottom: 'oak_planks', side: 'bench_side', front: 'bench_side' }, { hard: 2.5, use: 'bench4', drops: [['iron_bar', 1, 4, 4], ['oak_planks', 1, 3, 3]] }),
+  wood('bench5', 'Kuranga Bench', { top: 'bench5_top', bottom: 'oak_planks', side: 'bench_side', front: 'bench_side' }, { hard: 2.5, use: 'bench5', drops: [['iron_bar', 1, 4, 4], ['oak_planks', 1, 3, 3]] }),
+  wood('sealed_bench', 'Sealed Bench', { top: 'sealed_bench_top', bottom: 'oak_planks', side: 'bench_side', front: 'bench_side' }, { hard: 2.5, use: 'bench3', drops: [] }),
 ];
 
 /** The second look of the eighth stone and its base once `boss:8` is set (plan F.2): a texture layer and the tile it is

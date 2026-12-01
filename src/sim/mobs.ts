@@ -66,6 +66,8 @@ export class Mob implements Body {
   st = 0; stT = new Float32Array(6);
   /** Burning: life lost each second, the seconds counted toward the next, and the record id of the player who set it. */
   burnRate = 0; burnAcc = 0; burnBy: string | null = null;
+  /** The part of a life burning has taken but not yet struck, so a rate such as 6.75 a second is kept over the seconds. */
+  burnRest = 0;
   /** The kind of the last blow it took (a kill whose last blow was fire is burned, 2.3). */
   lastKind: HarmKind = 'edge';
   /** An older animal: its site key and the state its attacks run on (8.4). Part 7 sets them. */
@@ -412,7 +414,7 @@ export class MobSim {
             m.atkCd = 0.55; m.atk = 0.2;
             const crit = rnd() < pl!.stats.d.crit;
             this.hurt(t, m.minionDmg * pl!.stats.dmgMult('summon') * (crit ? 2 : 1) * minionMult(pl!, m), ex, ez, 3, crit, pl, m);
-            if (t.active) minionStruck(realm, pl!, m, t);
+            minionStruck(realm, pl!, m, t);
           }
           m.moving = Math.hypot(m.vx, m.vz); m.anim += dt * 8;
           continue;
