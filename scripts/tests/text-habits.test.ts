@@ -361,3 +361,11 @@ test('no line has the throws of Jīmūt turn stone to glass', () => {
     assert.doesNotMatch(l, /throws?|struck|strikes|loosen|sets again/i, `${id}: ${l}`);
   }
 });
+
+// A Jalit Arrow is an arrow that hits for more (src/data/items.ts) and nothing else: no burning follows its hit.
+test('no line has a Jalit arrow burn what it hits', () => {
+  const a = item('ember_arrow') as unknown as Record<string, unknown>;
+  assert.equal(a.ammoDmg, 9);
+  for (const k of ['buff', 'burn', 'fire', 'dot', 'effect']) assert.equal(a[k], undefined, k);
+  for (const l of [...lines('gear.desc:ember_arrow'), ...lines('folk.stage:smith.2')]) assert.doesNotMatch(l, /\bburns?\b|\bburning\b/i, l);
+});
