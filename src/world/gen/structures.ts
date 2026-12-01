@@ -299,11 +299,15 @@ export const STRUCTS: StructType[] = [
       }
       // from step 4 on the dome is the animal's growth: its inner face is fungus cap, in rock wherever the hollow had
       // none behind it; each post carries a wide cap, the four lamps hang under the roof, and three more hang east
-      for (let dz = -18; dz <= 18; dz++) for (let dx = -18; dx <= 18; dx++) for (let k = 1; k <= 15; k++) {
-        if (domeAir(dx, k, dz)) continue;
-        const face = domeFace(dx, k, dz);
-        if (face) w.set(x + dx, y + k, z + dz, hash01(x + dx, y + k, z + dz, seed) < 0.2 ? B.gloomcap_teal : B.gloomcap_violet);
-        else if (dx * dx + dz * dz <= 324 && !T_SOLID[w.get(x + dx, y + k, z + dz)] && STEPS.some(([a, b, c]) => domeFace(dx + a, k + b, dz + c))) w.set(x + dx, y + k, z + dz, B.gloomstone);
+      // only the columns of the chunk being built: the build runs once for every chunk in its reach
+      for (let dz = -18; dz <= 18; dz++) for (let dx = -18; dx <= 18; dx++) {
+        if (!w.inside(x + dx, y, z + dz)) continue;
+        for (let k = 1; k <= 15; k++) {
+          if (domeAir(dx, k, dz)) continue;
+          const face = domeFace(dx, k, dz);
+          if (face) w.set(x + dx, y + k, z + dz, hash01(x + dx, y + k, z + dz, seed) < 0.2 ? B.gloomcap_teal : B.gloomcap_violet);
+          else if (dx * dx + dz * dz <= 324 && !T_SOLID[w.get(x + dx, y + k, z + dz)] && STEPS.some(([a, b, c]) => domeFace(dx + a, k + b, dz + c))) w.set(x + dx, y + k, z + dz, B.gloomstone);
+        }
       }
       ringOf(6, 12, (dx, dz, i) => {
         pillar(w, x + dx, y, z + dz, 4, B.gloom_stem);
