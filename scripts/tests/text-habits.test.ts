@@ -457,3 +457,33 @@ test('Angār come up on the held sand, and no line says nothing at all came up t
     assert.match(s, /Angār/, `${id}: ${s}`);
   }
 });
+
+// The Tama Kankāl brings up aim only at players, as every creature does (aim() in src/sim/mobs.ts): none harms another
+// creature. Vanahar's once opens at the wind-up of a charge with a post near the line (bossTick in src/sim/boss.ts),
+// before it has moved a stride, so nothing is known then of the trunk and the charge.
+test('the Tama of Kankāl never touch it, Vanahar\'s once opens before its charge, and neither once says otherwise', () => {
+  const r = crew(), top = r.store.top;
+  r.a.body.teleport(6.5, top, 20.5); r.b.body.teleport(-30.5, top, 30.5);
+  const w = put(r, 'b_warden', 0.5, top, 20.5); w.boss!.altar = [0, top - 1, 20];
+  for (let i = 0; i < 4; i++) put(r, 'gloomshade', 2.5 + i, top, 22.5).of = w.id;
+  const mobs = r.realm.mobs, hurt = mobs.hurt.bind(mobs);
+  let hits = 0;
+  mobs.hurt = ((t: Mob, ...rest: unknown[]) => { if (t === w) hits++; return (hurt as (...a: unknown[]) => unknown)(t, ...rest); }) as typeof mobs.hurt;
+  for (let i = 0; i < 600 && w.active; i++) r.realm.tick(STEP);
+  assert.ok(r.realm.mobs.count((t) => t.of === w.id) > 0 && w.active, 'the fight went on with its Tama up');
+  assert.equal(hits, 0, 'no Tama struck Kankāl');
+  mobs.hurt = hurt;
+  kill(r, w, r.a);
+  assert.ok(open(r, 'b_warden', 'once'));
+  for (const l of lines('eight.once:b_warden')) assert.doesNotMatch(l, /\beat\b|\bstood between\b/i, l);
+
+  const q = crew();
+  q.a.body.teleport(17.5, top, 0.5); q.b.body.teleport(-30.5, top, 30.5);
+  const m = fight(q, 'b_colossus', 5.5, 0.5, bossSpec('b_colossus').phases[0].attacks.find((a) => a.t === 'charge')!);
+  m.boss!.t = 0;
+  bossTick(q.realm, m, 0.02);
+  assert.ok(open(q, 'b_colossus', 'once'));
+  assert.equal(m.boss!.step, 1, 'still winding up');
+  assert.ok(Math.abs(m.x - 5.5) < 0.5, 'it has not run');
+  for (const l of lines('eight.once:b_colossus')) assert.doesNotMatch(l, /\bran into\b|\b(hit|struck)\b|\b(oak|trunk) (stood|held)\b/i, l);
+});
