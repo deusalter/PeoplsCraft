@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { txLines } from '../../src/core/text';
+import { accepts } from '../../src/sim/rules';
 import { crew } from './codexlib';
 
 const lines = (id: string): string[] => txLines(id);
@@ -52,4 +53,14 @@ test('a note gives a draw only as what someone says or as a guess', () => {
 
 test('the householders do not say they sit up beside a forge of remains', () => {
   for (const l of lines('folk.housed:smith')) assert.doesNotMatch(l, /sitting up/, l);
+});
+
+// Kāru's shop sells as many of a piece as the purse holds (the op `buy` in src/sim/invops.ts keeps no count per player),
+// and a second piece of a kind already worn will not go on at all (accepts() and refusal() in src/sim/rules.ts).
+test('the tinker does not say a peopl is sold one of a kind, or that a second does nothing when worn', () => {
+  assert.equal(accepts('acc', 1, { k: 'magnet_shell', n: 1 }, [{ k: 'magnet_shell', n: 1 }, null, null, null, null], 99), false, 'a second will not go on');
+  for (const l of lines('folk.housed:tinker')) {
+    assert.doesNotMatch(l, /sell one piece/, l);
+    assert.doesNotMatch(l, /nothing when worn/, l);
+  }
 });
