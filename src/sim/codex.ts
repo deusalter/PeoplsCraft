@@ -440,7 +440,7 @@ export class CodexSim {
   private hearthCell(x: number, y: number, z: number): boolean {
     const sim = this.sim, t = STRUCTS.find((q) => q.key === 'village')!;
     let hit = false;
-    regionsNear(t, x, z, 40, (rx, rz) => { const v = villageHouses(rx, rz, sim.seed, sim.climate, sim.gen); hit = !!v && v.houses.some((h) => h.hearth[0] === x && h.hearth[1] === y && h.hearth[2] === z); return hit; });
+    regionsNear(t, x, z, 40, (rx, rz) => { const v = villageHouses(rx, rz, sim.seed, sim.climate, sim.gen); hit = !!v && v.hearths && v.houses.some((h) => h.hearth[0] === x && h.hearth[1] === y && h.hearth[2] === z); return hit; });
     return hit;
   }
   private villageBed(x: number, y: number, z: number): boolean {

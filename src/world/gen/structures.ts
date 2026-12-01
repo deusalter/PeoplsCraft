@@ -129,12 +129,12 @@ export const STRUCTS: StructType[] = [
       for (const [dx, dz] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) { pillar(w, x + dx, y + 1, z + dz, 2, post); }
       for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) w.set(x + dx, y + 4, z + dz, roof);
       w.set(x, y + 3, z, B.lantern);
-      const v = housesOf(x, y, z, r, seed, cl!);
+      const v = housesOf(x, y, z, r, seed, cl!, gen);
       // from step 4 on a path stops short of the well and of every house, so it breaks no rim, post, wall or door
       const built = (qx: number, qz: number): boolean => gen >= 2 && ((Math.abs(qx - x) <= 2 && Math.abs(qz - z) <= 2) || v.houses.some((o) => Math.abs(qx - o.hx) <= o.hw + 1 && Math.abs(qz - o.hz) <= o.hd + 1));
       for (const h of v.houses) {
         const { a, R, hx, hz, hw } = h;
-        house(w, hx, h.hy, hz, hw, h.hd, h.face, h.bed, wall, post, roof, 'village', gen >= 2 && v.burned, gen >= 2, h.core);
+        house(w, hx, h.hy, hz, hw, h.hd, h.face, h.bed, wall, post, roof, 'village', v.burned, v.hearths, h.core);
         // path back to the well, laid on the natural surface
         const steps = Math.ceil(R);
         for (let s = 3; s < steps - hw; s++) {
@@ -582,10 +582,12 @@ export interface House {
   /** A ward core under the hearthstone. */
   core: boolean;
 }
-export interface Village { x: number; y: number; z: number; burned: boolean; houses: House[] }
+/** `hearths`: its houses have the hearthstone, from generator version 2 on. `burned`: its hearth floors are burned, which
+ *  only such a village has. */
+export interface Village { x: number; y: number; z: number; burned: boolean; hearths: boolean; houses: House[] }
 
 /** The houses of a village with its origin at (x, y, z), from the draws the village build makes of `r`, in its order. */
-function housesOf(x: number, y: number, z: number, r: Rnd, seed: number, cl: Climate): Village {
+function housesOf(x: number, y: number, z: number, r: Rnd, seed: number, cl: Climate, gen: number): Village {
   const n = 4 + ((r() * 3) | 0), phase = r() * 6.283, houses: House[] = [];
   for (let i = 0; i < n; i++) {
     const a = phase + (i / n) * 6.283, R = 13 + r() * 9, hx = Math.round(x + Math.cos(a) * R), hz = Math.round(z + Math.sin(a) * R);
@@ -595,12 +597,13 @@ function housesOf(x: number, y: number, z: number, r: Rnd, seed: number, cl: Cli
     houses.push({ hx, hy, hz, hw, hd, face, a, R, bed, hearth: [hx - sx * (hw - 1), hy, hz - sz * (hd - 1)], core: hash01(hx, 239, hz, seed) < 0.125 });
   }
   const rx = Math.floor(x / (BY_KEY.get('village')!.cell * 16)), rz = Math.floor(z / (BY_KEY.get('village')!.cell * 16));
-  return { x, y, z, burned: cl.biomeAt(x, z) === BIOME.savanna && hash01(rx, 18, rz, seed) < 0.4, houses };
+  const hearths = gen >= 2;
+  return { x, y, z, burned: hearths && cl.biomeAt(x, z) === BIOME.savanna && hash01(rx, 18, rz, seed) < 0.4, hearths, houses };
 }
 /** The village of a region and its houses, as its build puts them; null where the region has none. */
 export function villageHouses(rx: number, rz: number, seed: number, cl: Climate, gen: number): Village | null {
   const t = BY_KEY.get('village')!, o = structAt(t, rx, rz, seed, cl, gen);
-  return o ? housesOf(o[0], o[1], o[2], mulberry32(hashInt(rx, t.salt, rz, seed)), seed, cl) : null;
+  return o ? housesOf(o[0], o[1], o[2], mulberry32(hashInt(rx, t.salt, rz, seed)), seed, cl, gen) : null;
 }
 /** The middle of each room of a dungeon with its origin at (x, z), from the draws that open its build: the first room
  *  at the origin, then for each next one across or along, the length and the sign, clamped 24 from the origin. */
@@ -651,6 +654,12 @@ export function standsAt(key: string, dim: number, x: number, y: number, z: numb
   if (t?.sight) return t.dim === dim && !!sightNear(t, x, y, z, seed, t.dim === 0 ? cl : null, gen, slack);
   if (key === 'dungeon') return dim === 0 && !!dungeonRoomAt(x, y, z, seed, cl, gen);
   return (key === 'hearth' || key === 'burned_hearths') && dim === 0 && !!houseAt(x, y, z, seed, cl, gen);
+}
+/** The house was built with its hearthstone and the stone is still in its cell. A stone laid in the cell of a house built
+ *  before version 2, which has a plank there and no burned floor, does not count. */
+export function hasHearthstone(at: { v: Village; h: House }, blockAt: (x: number, y: number, z: number) => number): boolean {
+  const [hx, hy, hz] = at.h.hearth;
+  return at.v.hearths && blockAt(hx, hy, hz) === B.wardstone;
 }
 /** The house of a village whose inside holds the feet at (x, y, z): within its walls, over its floor and under its roof. */
 export function houseAt(x: number, y: number, z: number, seed: number, cl: Climate, gen: number): { v: Village; h: House } | null {
