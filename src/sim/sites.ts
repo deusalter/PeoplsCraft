@@ -8,6 +8,8 @@ import { active } from './player';
 import type { Sim } from './sim';
 
 const seen = (key: string): string => 'cx:site:' + key + '.seen';
+/** The sites whose `read` is the site seen in a second place: at an origin of another region than its `at` flag (D.4). */
+const SECOND = new Set(['crossing', 'fold', 'prints', 'lamp_row', 'stump']);
 
 /** The crew has come on a site of `key`. A site opened by a distance from its sight point also keeps the region of the
  *  origin first seen, `cx:site:<key>.at:<rx>,<rz>`, once. */
@@ -22,9 +24,13 @@ export function tickSites(sim: Sim): void {
     if (!active(p)) continue;
     const b = p.body, cl = p.dim === 0 ? sim.climate : null;
     for (const t of sightRows(p.dim, sim.gen)) {
-      if (sim.flags.has(seen(t.key))) continue;
+      const was = sim.flags.has(seen(t.key));
+      if (was && (!SECOND.has(t.key) || sim.codex.has('site:' + t.key, 'read'))) continue;
       const h = sightNear(t, b.x, b.y, b.z, sim.seed, cl, sim.gen);
-      if (h) cameOn(sim, t.key, [h.rx, h.rz]);
+      if (!h) continue;
+      if (!was) { cameOn(sim, t.key, [h.rx, h.rz]); continue; }
+      const at = 'cx:site:' + t.key + '.at:';
+      if (!sim.flags.has(at + h.rx + ',' + h.rz) && [...sim.flags].some((f) => f.startsWith(at))) sim.codex.evidence('site:' + t.key);
     }
     if (p.dim !== 0) continue;
     if (!sim.flags.has(seen('dungeon')) && dungeonRoomAt(b.x, b.y, b.z, sim.seed, sim.climate, sim.gen)) cameOn(sim, 'dungeon');

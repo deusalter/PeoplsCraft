@@ -129,6 +129,8 @@ export class CodexSim {
       const n = m.boss!.n, k = m.key;
       if (!f.has('boss:' + n)) continue;
       this.open(k, 'kill');
+      // the stone's first kill is the evidence of its floor's read
+      this.evidence('site:arena' + n);
       if (f.has('npc:wayfinder')) this.open(k, 'said');
       if ((this.kills[k] ?? 0) >= 3) this.open(k, 'habit');
       if (n >= 4 && !this.has(k, 'loss')) for (const x of f) if (x.startsWith('bossday:' + n + ':') && s.clock >= +x.split(':')[2] + 8) this.open(k, 'loss');
