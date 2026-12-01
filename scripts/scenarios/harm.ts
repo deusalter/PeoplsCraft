@@ -2,7 +2,8 @@
 // Bea an iron pick; each strikes a stonegnawer once, and the numbers each bot is shown say Bea's blow went in more than twice
 // as far as Ada's, Ada's in the colour of a turned blow. Then an Angār's ember sets Ada burning, her own `stats` says so,
 // and stepping into water puts it out. Then both cross to the hollow, a Kavak struck with a spore chance of 1 (cheat
-// `harmtest`) leaves Bea a stack, and back on the living ground at noon daylight takes it within 6 s.
+// `harmtest`) leaves Bea a stack, and back on the living ground at noon daylight takes it within 6 s. With `--bots 1` one
+// player alone does all of it, striking first with the sword and then with the pick.
 import { FLOAT_TURNED, FLOAT_YIELDS } from '../../src/data/harm';
 import { MOB_LIST } from '../../src/data/mobs';
 import { Bot } from '../bot/bot';
@@ -12,20 +13,25 @@ import { calm, pad } from './site';
 
 const GNAWER = MOB_LIST.findIndex((m) => m.key === 'stonegnawer'), WISP = MOB_LIST.findIndex((m) => m.key === 'cinder_wisp');
 const CRIT = '#ffd34a';
+const flag = (args: string[], k: string, d: string): string => { const i = args.indexOf(k); return i >= 0 && args[i + 1] !== undefined ? args[i + 1] : d; };
 
 export default async function harm(ctx: Ctx): Promise<void> {
-  const a = ctx.bot(new Bot('Ada')), b = ctx.bot(new Bot('Bea'));
-  await Promise.all([a.connect(ctx.url), b.connect(ctx.url)]);
-  await Promise.all([a.loaded(), b.loaded()]);
-  await calm(ctx, [a, b]);
+  const solo = flag(ctx.args, '--bots', '2') === '1';
+  const a = ctx.bot(new Bot('Ada')), b = solo ? a : ctx.bot(new Bot('Bea')), both = solo ? [a] : [a, b];
+  await Promise.all(both.map((q) => q.connect(ctx.url)));
+  await Promise.all(both.map((q) => q.loaded()));
+  await calm(ctx, both);
   const p = await pad(ctx, a, 10, 8), feet = p.g + 1;
-  await b.cmd(`tp ${p.px + 3.5} ${feet} ${p.pz + 0.5}`); await a.cmd(`tp ${p.px - 2.5} ${feet} ${p.pz + 0.5}`);
-  await Promise.all([a.loaded(), b.loaded()]);
+  if (!solo) await b.cmd(`tp ${p.px + 3.5} ${feet} ${p.pz + 0.5}`);
+  await a.cmd(`tp ${p.px - 2.5} ${feet} ${p.pz + 0.5}`);
+  await Promise.all(both.map((q) => q.loaded()));
   await a.cmd('give iron_sword 1'); await b.cmd('give iron_pickaxe 1');
   await a.until(() => a.invc.inv.slots.some((s) => s?.k === 'iron_sword'), 5000, 'the sword');
   await b.until(() => b.invc.inv.slots.some((s) => s?.k === 'iron_pickaxe'), 5000, 'the pick');
   await a.op({ o: 'sel', i: a.invc.inv.slots.findIndex((s) => s?.k === 'iron_sword') });
-  await b.op({ o: 'sel', i: b.invc.inv.slots.findIndex((s) => s?.k === 'iron_pickaxe') });
+  if (!solo) await b.op({ o: 'sel', i: b.invc.inv.slots.findIndex((s) => s?.k === 'iron_pickaxe') });
+  // alone, one client sends every command, and has five a second (RATE.cmd)
+  if (solo) await a.wait(1200);
   await a.cmd('freeze on');
 
   // ---- one blow each on a stonegnawer between them; a crit would hide the colour, so one is struck again ----
@@ -40,11 +46,13 @@ export default async function harm(ctx: Ctx): Promise<void> {
     await a.until(() => a.floaters.length > fa, 5000, 'Ada\'s number');
     ada = a.floaters[fa];
     await b.wait(600);
+    if (solo) await a.op({ o: 'sel', i: a.invc.inv.slots.findIndex((s) => s?.k === 'iron_pickaxe') });
     const fb = b.floaters.length;
     b.attack(id);
     await b.until(() => b.floaters.length > fb, 5000, 'Bea\'s number');
     // the number of the blow, not a line of coins a kill may bring with it
     bea = b.floaters.slice(fb).find((f) => /^\d+$/.test(f.text)) ?? null;
+    if (solo) await a.op({ o: 'sel', i: a.invc.inv.slots.findIndex((s) => s?.k === 'iron_sword') });
   }
   ctx.check(!!ada && !!bea, `both blows landed: Ada ${ada?.text} ${ada?.color}, Bea ${bea?.text} ${bea?.color}`);
   if (!ada || !bea) return;
@@ -81,8 +89,8 @@ export default async function harm(ctx: Ctx): Promise<void> {
 
   // ---- spore in the hollow; daylight takes it ----
   await a.wait(1200);
-  await a.cmd('dim 1'); await b.cmd('dim 1');
-  await Promise.all([a.loaded(), b.loaded()]);
+  for (const q of both) await q.cmd('dim 1');
+  await Promise.all(both.map((q) => q.loaded()));
   await b.cmd('harmtest spore 1'); await b.cmd('god off'); await b.cmd('heal');
   await b.wait(1200);
   const me = { x: b.body.x, y: b.body.y, z: b.body.z };
@@ -96,8 +104,9 @@ export default async function harm(ctx: Ctx): Promise<void> {
   ctx.check(spored, `a Kavak's blow leaves Bea a stack of spore (${JSON.stringify(b.ps)})`);
   await b.cmd('god on'); await b.cmd('harmtest spore -1');
   await b.wait(1200);
-  await b.cmd('time 0.25'); await a.cmd('dim 0'); await b.cmd('dim 0');
-  await Promise.all([a.loaded(), b.loaded()]);
+  await b.cmd('time 0.25');
+  for (const q of both) await q.cmd('dim 0');
+  await Promise.all(both.map((q) => q.loaded()));
   await b.cmd(`tp ${p.px + 3.5} ${feet} ${p.pz + 0.5}`);
   await b.loaded();
   const t1 = performance.now();
@@ -105,5 +114,5 @@ export default async function harm(ctx: Ctx): Promise<void> {
   const gone = performance.now() - t1;
   ctx.check(!b.ps.some((s) => s[0] === 'spore'), `back at noon the stack is gone (${gone.toFixed(0)} ms)`);
   ctx.check(gone < 7000, 'within 6 s of daylight (and the second the host looks)');
-  ctx.check(!a.counts.errors.length && !b.counts.errors.length, 'no bot was sent an error');
+  ctx.check(both.every((q) => !q.counts.errors.length), 'no bot was sent an error');
 }
