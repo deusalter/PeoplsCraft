@@ -15,6 +15,9 @@ import { accepts } from '../../src/sim/rules';
 import { onDeath } from '../../src/sim/player';
 import { B } from '../../src/data/blocks';
 import { LOOT } from '../../src/data/loot';
+import { SEA } from '../../src/core/constants';
+import { STEP } from '../../src/sim/clock';
+import { trySpawn } from '../../src/sim/spawn';
 import { crew, kill, open, put, tick } from './codexlib';
 
 const lines = (id: string): string[] => txLines(id);
@@ -205,4 +208,29 @@ test('the reads of the village, the tree floor and the column do not say the bed
   for (const site of ['village', 'tree_floor', 'column']) for (const l of lines('codex.read:site:' + site)) {
     assert.doesNotMatch(l, /\bworks?\b|\blying on\b|\brest(s|ed)?\b|\bslept on\b/i, `${site}: ${l}`);
   }
+});
+
+// Fish come up in groups of two to five (their spawn rule in src/data/mobs.ts), and the bestiary says the shoal keeps
+// together and turns as one (plan D.3 marks that habit as in play).
+test('a shoal of fish keeps together and turns as one', () => {
+  const r = crew(), g = r.store;
+  g.getBlock = (x, y, z) => (y === 0 ? B.bedrock : y < SEA - 12 ? B.stone : y < SEA ? B.water : 0);
+  g.topY = () => SEA - 1;
+  r.a.body.teleport(0.5, SEA - 2, 0.5); r.b.body.teleport(3.5, SEA - 2, 0.5);
+  const fish = (): Mob[] => r.realm.mobs.list.filter((m) => m.active && m.def.key === 'glimmerfin');
+  for (let i = 0; i < 400 && fish().length < 2; i++) trySpawn(r.realm, r.a);
+  const shoal = fish();
+  assert.ok(shoal.length >= 2, 'a shoal came up');
+  r.realm.mobs.passiveCap = 0;
+  let agree = 0, looks = 0;
+  for (let s = 0; s < 30; s++) {
+    for (let i = 0; i < 60; i++) { r.realm.mobs.tick(STEP); r.a.body.teleport(0.5, SEA - 2, 0.5); r.b.body.teleport(3.5, SEA - 2, 0.5); }
+    const live = shoal.filter((m) => m.active);
+    assert.equal(live.length, shoal.length, 'none of the shoal went');
+    const cx = live.reduce((a, m) => a + m.x, 0) / live.length, cz = live.reduce((a, m) => a + m.z, 0) / live.length;
+    if (s >= 5) for (const m of live) assert.ok(Math.hypot(m.x - cx, m.z - cz) < 4, `kept together at ${s} s: ${Math.hypot(m.x - cx, m.z - cz).toFixed(1)}`);
+    const hx = live.reduce((a, m) => a + m.vx, 0), hz = live.reduce((a, m) => a + m.vz, 0), hl = Math.hypot(hx, hz);
+    for (const m of live) { const v = Math.hypot(m.vx, m.vz); if (v > 0.2 && hl > 0.2) { looks++; if ((m.vx * hx + m.vz * hz) / (v * hl) > 0.7) agree++; } }
+  }
+  assert.ok(looks > 0 && agree / looks > 0.8, `turned as one in ${agree} of ${looks} looks`);
 });

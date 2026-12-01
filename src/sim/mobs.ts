@@ -51,6 +51,8 @@ export class Mob implements Body {
   of = 0;
   /** It has moved since it came up. */
   moved = false;
+  /** A fish: the id the first of its group came up under, shared by the whole shoal, or 0 (plan D.3). Host only. */
+  shoal = 0;
 }
 
 export const POOL = 320;
@@ -100,6 +102,11 @@ export class MobSim {
     m.noclip = d.ai === 'minion' || (!!d.boss && d.boss.move !== 'walk');
     if (d.boss) { m.boss = newBossState(m, rnd); m.dmgMul = 1.4; }
     m.ry = m.yaw;
+    return m;
+  }
+  /** The first fish of `m`'s shoal still alive, in the order of the pool, which every member finds alike. */
+  private shoalLead(m: Mob): Mob {
+    for (let i = 0, l = this.list; i < this.hi; i++) { const q = l[i]; if (q.active && q.shoal === m.shoal && q.def === m.def) return q; }
     return m;
   }
   /** The id a creature travels under: 1..65535 from one counter for all realms, passing over any still alive here. */
@@ -311,9 +318,19 @@ export class MobSim {
           break;
         }
         case 'fish': {
-          fly = true; m.timer -= dt;
-          if (m.timer <= 0) { m.timer = 1 + rnd() * 3; const a = rnd() * 6.283; m.tx = Math.cos(a); m.tz = Math.sin(a); m.state = rnd() * 2 - 1; }
-          wx = m.tx; wz = m.tz; vyWant = m.state * 0.6;
+          fly = true;
+          const lead = m.shoal ? this.shoalLead(m) : m;
+          if (lead === m) {
+            m.timer -= dt;
+            if (m.timer <= 0) { m.timer = 1 + rnd() * 3; const a = rnd() * 6.283; m.tx = Math.cos(a); m.tz = Math.sin(a); m.state = rnd() * 2 - 1; }
+            wx = m.tx; wz = m.tz; vyWant = m.state * 0.6;
+          } else {
+            // the rest of the shoal swims the lead's way and closes on it when it falls behind
+            m.tx = lead.tx; m.tz = lead.tz; m.state = lead.state;
+            const gx = lead.x - m.x, gz = lead.z - m.z, gd = Math.hypot(gx, gz), pull = gd > 1.2 ? Math.min(2, (gd - 1.2) * 0.8) / gd : 0;
+            wx = m.tx + gx * pull; wz = m.tz + gz * pull; vyWant = Math.max(-1, Math.min(1, m.state * 0.3 + (lead.y - m.y) * 0.8));
+            if (gd > 2.5) speed *= 1.4;
+          }
           const inW = T_LIQUID[w.getBlock(Math.floor(m.x), Math.floor(m.y + 0.2), Math.floor(m.z))] === 1;
           if (!inW) { fly = false; speed = 0.3; } else if (T_LIQUID[w.getBlock(Math.floor(m.x), Math.floor(m.y + 1.1), Math.floor(m.z))] !== 1) vyWant = -0.8;
           if (m.hitH) m.timer = 0;
