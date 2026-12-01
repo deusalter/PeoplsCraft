@@ -258,3 +258,10 @@ test('a Kinva with nobody near sits on its patch, and hops once one comes near',
     assert.ok(Math.hypot(k.x - 0.5, k.z - 30.5) > 0.5, `hopped at ${clock}`);
   }
 });
+
+// Paroha walk at 2.8 (src/data/mobs.ts), faster than every walker of the open ground but Vaka and the night's raiders.
+test('the lines on Paroha do not call them slow', () => {
+  const sp = (k: string): number => MOBS.get(k)!.speed;
+  for (const k of ['gloomshade', 'thornling', 'gelcap', 'bog_lurker', 'stonegnawer', 'woolback']) assert.ok(sp('sproutling') > sp(k), k);
+  for (const id of ['beast.sight:sproutling', 'beast.habit:sproutling']) for (const l of lines(id)) assert.doesNotMatch(l, /\bslow/i, `${id}: ${l}`);
+});
