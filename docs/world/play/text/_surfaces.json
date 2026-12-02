@@ -761,37 +761,37 @@
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 56,
-   "text": "give <item> [count]",
+   "line": 58,
+   "text": "give <item> [count] [setting]",
    "why": "the usage line of a developer command, given only to someone typing commands where they are on; its words are argument names"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 62,
+   "line": 64,
    "text": "tp <x> <y> <z>",
    "why": "a developer command's usage line"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 91,
+   "line": 93,
    "text": "fill x0 y0 z0 x1 y1 z1 <block>",
    "why": "a developer command's usage line"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 113,
+   "line": 115,
    "text": "spawnat <creature> <x> <y> <z> [yaw]",
    "why": "a developer command's usage line"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 101,
+   "line": 103,
    "text": "hash cx0 cz0 cx1 cz1",
    "why": "a developer command's usage line"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 98,
+   "line": 100,
    "text": "simhash ${fnv(simState(sim)).toString(16)} tick ${sim.tick}",
    "why": "a hash of the simulation's state, for comparing two runs: a developer readout"
   },
@@ -809,31 +809,31 @@
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 106,
+   "line": 108,
    "text": "out.push(`${cx},${cz}:",
    "why": "the reply of the hash command, one hash of blocks for each chunk: a developer readout"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 65,
+   "line": 67,
    "text": "'fly ' + b.flying",
    "why": "a developer toggle answering with its own name and true or false"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 66,
+   "line": 68,
    "text": "'creative ' + p.modes.creative",
    "why": "a developer toggle answering with its own name and true or false"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 67,
+   "line": 69,
    "text": "'god ' + p.modes.god",
    "why": "a developer toggle answering with its own name and true or false"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 88,
+   "line": 90,
    "text": "'freeze ' + on",
    "why": "a developer toggle answering with its own name and true or false"
   },
@@ -845,13 +845,13 @@
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 75,
+   "line": 77,
    "text": "'flag <name>'",
    "why": "a developer command's usage line"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 76,
+   "line": 78,
    "text": "'event raid|moon|ashen'",
    "why": "a developer command's usage line"
   },
@@ -899,13 +899,13 @@
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 94,
+   "line": 96,
    "text": "fill x0 y0 z0 x1 y1 z1 <block>: at most ${FILL_MAX} blocks",
    "why": "a developer command's usage line, with the most it may fill"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 103,
+   "line": 105,
    "text": "hash cx0 cz0 cx1 cz1: at most ${HASH_MAX} chunks",
    "why": "a developer command's usage line, with the most it may hash"
   },
@@ -6719,7 +6719,7 @@
    "key": "caps",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 86,
+   "line": 88,
    "now": "caps set",
    "voice": "label",
    "limit": 110,
@@ -6730,14 +6730,14 @@
    "key": "cleared",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 71,
+   "line": 73,
    "now": "cleared",
    "voice": "label",
    "limit": 110,
    "assign": "system",
    "at": [
-    "src/sim/cheats.ts:71",
-    "src/sim/cheats.ts:87"
+    "src/sim/cheats.ts:73",
+    "src/sim/cheats.ts:89"
    ]
   },
   "cmd:event": {
@@ -6745,7 +6745,7 @@
    "key": "event",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 76,
+   "line": 78,
    "now": "event started",
    "voice": "label",
    "limit": 110,
@@ -6756,14 +6756,14 @@
    "key": "failed",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 72,
+   "line": 74,
    "now": "failed",
    "voice": "label",
    "limit": 110,
    "assign": "system",
    "at": [
-    "src/sim/cheats.ts:72",
-    "src/sim/cheats.ts:116"
+    "src/sim/cheats.ts:74",
+    "src/sim/cheats.ts:118"
    ]
   },
   "cmd:filled": {
@@ -6771,7 +6771,7 @@
    "key": "filled",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 96,
+   "line": 98,
    "now": "filled",
    "voice": "label",
    "limit": 110,
@@ -6782,7 +6782,7 @@
    "key": "flag",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 75,
+   "line": 77,
    "now": "flag set",
    "voice": "label",
    "limit": 110,
@@ -6793,7 +6793,7 @@
    "key": "full",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 57,
+   "line": 59,
    "now": "inventory full",
    "voice": "label",
    "limit": 110,
@@ -6804,7 +6804,7 @@
    "key": "gave",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 57,
+   "line": 59,
    "now": "gave {n} {key}",
    "voice": "label",
    "limit": 110,
@@ -6819,7 +6819,7 @@
    "key": "gear",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 78,
+   "line": 80,
    "now": "{name} kit",
    "voice": "label",
    "limit": 110,
@@ -6834,7 +6834,7 @@
    "key": "healed",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 68,
+   "line": 70,
    "now": "healed",
    "voice": "label",
    "limit": 110,
@@ -6845,7 +6845,7 @@
    "key": "help",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 122,
+   "line": 124,
    "now": "commands: give time tp fly creative god heal level kill spawn boss flag event dim gear locate",
    "voice": "label",
    "limit": 110,
@@ -6856,7 +6856,7 @@
    "key": "level",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 69,
+   "line": 71,
    "now": "level set",
    "voice": "label",
    "limit": 110,
@@ -6867,7 +6867,7 @@
    "key": "located",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 82,
+   "line": 84,
    "now": "{key} at {x} {y} {z}",
    "voice": "label",
    "limit": 110,
@@ -6885,7 +6885,7 @@
    "key": "none_found",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 82,
+   "line": 84,
    "now": "none found",
    "voice": "label",
    "limit": 110,
@@ -6908,14 +6908,14 @@
    "key": "spawned",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 72,
+   "line": 74,
    "now": "spawned",
    "voice": "label",
    "limit": 110,
    "assign": "system",
    "at": [
-    "src/sim/cheats.ts:72",
-    "src/sim/cheats.ts:116"
+    "src/sim/cheats.ts:74",
+    "src/sim/cheats.ts:118"
    ]
   },
   "cmd:teleported": {
@@ -6923,7 +6923,7 @@
    "key": "teleported",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 63,
+   "line": 65,
    "now": "teleported",
    "voice": "label",
    "limit": 110,
@@ -6934,7 +6934,7 @@
    "key": "time",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 59,
+   "line": 61,
    "now": "time set",
    "voice": "label",
    "limit": 110,
@@ -6945,7 +6945,7 @@
    "key": "travelling",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 77,
+   "line": 79,
    "now": "travelling",
    "voice": "label",
    "limit": 110,
@@ -6956,7 +6956,7 @@
    "key": "unknown_creature",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 72,
+   "line": 74,
    "now": "unknown creature {key}",
    "voice": "label",
    "limit": 110,
@@ -6965,8 +6965,8 @@
     "{key}"
    ],
    "at": [
-    "src/sim/cheats.ts:72",
-    "src/sim/cheats.ts:111"
+    "src/sim/cheats.ts:74",
+    "src/sim/cheats.ts:113"
    ]
   },
   "cmd:unknown_item": {

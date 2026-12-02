@@ -1064,7 +1064,7 @@ const NEVER_SHOWN_TEXT = [
   ['src/game.ts', 'chunks  ${c.meshed} meshed', 'the F3 overlay (game.ts debugLines: chunks, draw, cpu, pos, world, ents, view, with facing words such as "north (-z)"): a developer readout of counts, timings and positions, not game text'],
   ['src/game.ts', "'north (-z)', 'west (-x)', 'south (+z)', 'east (+x)'", 'the facing words of the F3 overlay\'s pos line: part of the same developer readout'],
   ['src/ui/debug.ts', '${this.fps.toFixed(0)} fps', 'the frame-time line at the head of the F3 overlay: a developer readout'],
-  [CH, 'give <item> [count]', 'the usage line of a developer command, given only to someone typing commands where they are on; its words are argument names'],
+  [CH, 'give <item> [count] [setting]', 'the usage line of a developer command, given only to someone typing commands where they are on; its words are argument names'],
   [CH, 'tp <x> <y> <z>', 'a developer command\'s usage line'],
   [CH, 'fill x0 y0 z0 x1 y1 z1 <block>', 'a developer command\'s usage line'],
   [CH, 'spawnat <creature> <x> <y> <z> [yaw]', 'a developer command\'s usage line'],
