@@ -5,7 +5,7 @@ import { tx } from '../../src/core/text';
 import { SK_ZERO } from '../../src/data/skills';
 import { earned, free } from '../../src/sim/skills';
 import { PlayerStats } from '../../src/sim/stats';
-import { crew } from './codexlib';
+import { crew, kill, put } from './codexlib';
 import { op, ranks } from './skillslib';
 
 test('points: a level each from 2 to 32, and one for each of the eight paid for', () => {
@@ -13,6 +13,20 @@ test('points: a level each from 2 to 32, and one for each of the eight paid for'
   for (const [lv, n] of [[1, 0], [5, 4], [32, 31], [60, 31]]) { st.level = lv; assert.equal(earned(st), n, `level ${lv}`); }
   st.sb = 2; assert.equal(earned(st), 32, 'boss:2 paid');
   st.sb = 255; assert.equal(earned(st), 39, 'all eight at level 60');
+});
+
+test('a share of one of the eight gives a point the first time only', () => {
+  const r = crew({ clock: 0.6 }), a = r.a, top = r.store.top;
+  // past level 32, so the experience of the kill adds no point of its own
+  a.stats.level = 40;
+  assert.equal(earned(a.stats), 31);
+  kill(r, put(r, 'b_maw', 2.5, top, 2.5), a);
+  assert.equal(a.stats.sb, 2, 'the bit of boss 2');
+  assert.equal(earned(a.stats), 32, '+1 for the share');
+  kill(r, put(r, 'b_maw', 2.5, top, 2.5), a);
+  assert.equal(earned(a.stats), 32, 'not again');
+  // the eight pay every active player near them, striker or not (who), so b is paid for it too
+  assert.equal(r.b.stats.sb, 2, 'b, beside it, paid as well');
 });
 
 test('each refusal of 1.5 with its text', () => {
