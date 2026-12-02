@@ -103,6 +103,8 @@ export class InvSync {
   /** The last `seq` the host acknowledged, and the ops sent since that it has not. */
   get ack(): number { return this.acked; }
   get unacked(): number { return this.pending.length; }
+  /** Whether an op of this kind was sent and the host has not answered it yet. */
+  waiting(o: InvOp['o']): boolean { return this.pending.some((e) => e.op.o === o); }
 
   /** The `seq` for the next sequenced message. The waiting selection goes out first, under the number before it. */
   nextSeq(): number { this.flushSel(); return ++this.seqN; }

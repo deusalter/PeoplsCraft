@@ -18,6 +18,11 @@
  "rework.ui:old": "It has set for good.",
  "rework.ui:no_bars": "Not enough bars of its metal.",
  "rework.ui:no_fuel": "No coal or ember dust.",
+ "rework.ui:not_piece": "Lay a blade or a piece of plate on it.",
+ "rework.ui:not_quench": "It does not quench metal.",
+ "rework.ui:left": "{n} workings left",
+ "rework.ui:odds": "Comes out worse {hazard}%, plain {plain}%",
+ "rework.ui:likely": "Most likely: {list}",
  "toast:settled": "The gear in this chest has settled.",
  "toast:bench_spent": "The remains in the bench are spent.",
  "codex.seen:ground:rework": "Laid on a bench built round great remains, a blade loosens and sets again. What it is quenched in changes how it sets. The same remains go only so far.",
@@ -51,5 +56,6 @@
  "codex.seen:old:long_pike": "Out of a great feeder's remains: a pike with an Ākās head. Whoever carried it kept feeders at the length of the haft.",
  "codex.seen:old:stone_staff": "In a vault in the hollow: a staff cut from stone. It throws as well as ours and costs the arm almost nothing.",
  "codex.seen:old:flier_net": "In a store on the islands: a net of wire. Someone went up there for what never lands, and brought it down.",
- "codex.seen:old:lees_jar": "Behind fitted stone: a sealed jar of lees. Laid in a great stone, it holds a night as a kill would."
+ "codex.seen:old:lees_jar": "Behind fitted stone: a sealed jar of lees. Laid in a great stone, it holds a night as a kill would.",
+ "tip:burns": "Burns"
 }

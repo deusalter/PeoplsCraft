@@ -55,6 +55,8 @@ export function tipModel(s: Item, ctx: 'slot' | 'buy' | 'recipe', o: TipInput): 
   }
   if (d.tool) ln(tx('tip:mining', { power: d.tool.power, speed: d.tool.speed }));
   if (d.ammoDmg) ln(tx('tip:arrow_damage', { n: d.ammoDmg }));
+  // docs/rpg/DESIGN.md 2.11: the Jalit arrowhead burns (2.2)
+  if (s.k === 'ember_arrow') { rows.push({ cls: 'gd', text: tx('tip:burns') }); does.push(tx('tip:burns')); }
   rows.push(...statRows(d.stats));
   if (s.m) rows.push(...statRows(MOD_BY_KEY.get(s.m)!.stats));
   if (d.armor) {

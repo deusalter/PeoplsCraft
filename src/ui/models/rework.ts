@@ -14,8 +14,10 @@ export interface ReworkModel {
   quenchKind: QuenchKey;
   odds: { hazard: number; plain: number; likely: string[] };
   can: boolean; why: string | null;
+  /** A `work` sent and not yet answered: the piece slot is drawn as working, and its setting is the host's to write. */
+  working: boolean;
 }
-export function reworkModel(box: BenchBox, _inv: Inventory, bench: string): ReworkModel {
+export function reworkModel(box: BenchBox, _inv: Inventory, bench: string, working = false): ReworkModel {
   const s = box.s, piece = s[0] ?? null, { why, need, q } = workCheck(s, box.u, box.tier);
   const t = piece ? item(piece.k).tier : undefined, mat = t !== undefined ? TIERS[t].mat : null;
   const qk: QuenchKey = q ?? 'none', qq = quench(qk);
@@ -27,5 +29,5 @@ export function reworkModel(box: BenchBox, _inv: Inventory, bench: string): Rewo
   }
   return { bench, tier: box.tier, left: box.u, piece, bar: s[1] ?? null, fuel: s[2] ?? null, quench: s[3] ?? null,
     needBars: need, barKey: mat ? (mat.startsWith('#') ? 'oak_planks' : mat) : null, quenchKind: qk,
-    odds: { hazard: qq.hazard, plain: qq.plain, likely }, can: !why, why: why ? tx(why) : null };
+    odds: { hazard: qq.hazard, plain: qq.plain, likely }, can: !why && !working, why: why && piece ? tx(why) : null, working };
 }

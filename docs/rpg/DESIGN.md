@@ -126,7 +126,7 @@ Each file is under `docs/world/play/text/`; the count is the sum of the surfaces
 | --- | --- | --- | --- |
 | `rpg-harm.json` | 1, 2 | 80 | label, note, sight |
 | `rpg-skills.json` | 3 | 99 | label |
-| `rpg-gear.json` | 4 | 46 (23 for rework and settling, 23 for the old things) | label, note |
+| `rpg-gear.json` | 4 | 52 (28 for rework and settling, 23 for the old things, 1 for the tooltip of 2.11) | label, note |
 | `rpg-standing.json` | 5 | 92 | label, born, sand |
 | `rpg-asks.json` | 6 | 54 | label, born, sand |
 | `rpg-elders.json` | 7 | 37 | sight, note, born |
@@ -134,7 +134,7 @@ Each file is under `docs/world/play/text/`; the count is the sum of the surfaces
 | `rpg-map.json` | 9 | 21 | label |
 | `rpg-turn.json` | 10 | 10 | born, sight, note |
 | `rpg-stones.json` | 10 | 49 | born, label, sight, note |
-| All | | 509 | |
+| All | | 515 | |
 
 How the files reach play, all written by part 1 so that no two later parts edit the same lines: part 1 creates the nine files other than `rpg-harm.json` as `{}`, but for the `item.desc` lines of the ten items it adds with no source (the nine older animals' remains in `rpg-elders.json`, the Spent Charge in `rpg-stones.json`), since every item has its line; an entry of these files that the source does not read yet is `planned`, and `textlint.mjs` and the text tests do not count it missing until a part's code reads it; adds one `import` line for each of the ten to `src/core/text.ts` and puts all ten into its `TEXT` table (`Object.assign`), beside the six files of step 4; adds the ten names to `ASSIGN` in `docs/world/play/surfaces.mjs` and to `ASSIGNMENTS` in `docs/world/play/textlint.mjs`; and writes in `surfaces.mjs` every surface of every Text heading of this design (its `about`, voice, limit and file) and every entry those headings list, with each codex subject of 0.9. A later part then writes only lines into its own file and runs `node docs/world/play/surfaces.mjs` to regenerate `_surfaces.json`. Where one surface has entries in two files (`item.desc`, `block.desc`, `toast`, `codex.seen`, `folk.*`), the file is given per entry, not per surface.
 
@@ -611,7 +611,7 @@ File `docs/world/play/text/rpg-harm.json` (parts 1 and 2):
 - **Pack, States tab** (`src/ui/models/states.ts`, `statesModel(stats: StatsView): StateRow[]`): `{ key, name, icon, does, ends, stacks: number | null, seconds: number | null, bad: boolean }`, in the HUD's order (draw, spore, overdrive, burn, loose, then the four buffs). Drawn by `drawStates` in `src/ui/statesView.ts` (part 2); the tab button and the one call to `drawStates` are part 1's lines in `Windows` (`src/ui/windows.ts`).
 - **HUD status frames**: the same rows that have an icon, drawn in the column of the buffs at the top left as the buffs are: the state's name with its seconds (or stacks) beside it, edged in the colour of a bad state.
 - **Codex creature entry** (`codexModel`, `src/ui/codexView.ts`): after the `kill` step, two lines from the tables: "Yields to: ..." (kinds of multiplier 1.25 or more, with the tool) and "Turns: ..." (0.75 or less), and its `beast.matter` note. No wire: tables and the flags already sent.
-- **Tooltip** (`Windows.itemTip`): a weapon's harm line carries its kind's mark and name; an `ember_arrow` adds "Burns".
+- **Tooltip** (`Windows.itemTip`): a weapon's harm line carries its kind's name ("Edge harm"); an `ember_arrow` adds "Burns" (`tip:burns`, in `rpg-gear.json` with the rest of the tooltip, 4.9).
 
 ### 2.12 Proof
 
@@ -744,13 +744,14 @@ File `docs/world/play/text/rpg-gear.json` (part 4):
 | Surface | Keys | Lines | Voice | Limit |
 | --- | --- | --- | --- | --- |
 | `block.desc` | 5 benches | 5 | note | 90 |
-| `rework.ui` | `title`, `work`, `costs` ("Costs {n} {bar}, 1 {fuel}"), `quench_none` .. `quench_charge` (6), `spent` ("The remains in it are spent."), `too_hard` ("Too hard for this bench."), `old` ("It has set for good."), `no_bars`, `no_fuel` | 14 | label | 48 |
+| `rework.ui` | `title`, `work`, `costs` ("Costs {n} {bar}, 1 {fuel}"), `quench_none` .. `quench_charge` (6), `spent` ("The remains in it are spent."), `too_hard` ("Too hard for this bench."), `old` ("It has set for good."), `no_bars`, `no_fuel`, `not_piece` (an empty piece slot, or a thing that is no blade or plate), `not_quench` (a thing in the quench slot that is no quench, or a bar of another metal), `left` ("{n} workings left"), `odds` (the hazard and plain chances), `likely` (the three likeliest settings) | 19 | label | 48 |
 | `toast` | `settled` ("The gear in this chest has settled."), `bench_spent` | 2 | label | 60 |
 | `codex.seen` | `ground:rework`, `ground:settle` (two codex subjects of the workings, opened by the first working and the first settling; 0.9) | 2 | note | 160 |
+| `tip` | `burns` ("Burns", the `ember_arrow`'s line of 2.11) | 1 | label | 30 |
 
 ### 3.9 Windows
 
-`src/ui/models/rework.ts`: `reworkModel(box: BenchBox, inv: InvView): ReworkModel`:
+`src/ui/models/rework.ts`: `reworkModel(box: BenchBox, inv: Inventory, bench: string, working: boolean): ReworkModel` (`bench` the bench block's name, `working` a `work` sent and not yet answered, from `InvSync.waiting('work')`):
 
 ```ts
 interface ReworkModel {
@@ -759,7 +760,8 @@ interface ReworkModel {
   needBars: number; barKey: string | null;                  // what the piece wants
   quenchKind: 'none' | 'bar' | 'remains' | 'elder' | 'crystal' | 'charge';
   odds: { hazard: number; plain: number; likely: string[] };   // the three likeliest settings, by name
-  can: boolean; why: string | null;                         // the refusal line when "Work it" cannot be pressed
+  can: boolean; why: string | null;                         // the refusal line when "Work it" cannot be pressed (none for an empty bench)
+  working: boolean;                                         // the piece slot drawn as working; "Work it" not pressed again
 }
 ```
 

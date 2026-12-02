@@ -6,12 +6,16 @@ import { el } from './hud';
 import type { ReworkModel } from './models/rework';
 
 export function drawRework(root: HTMLElement, m: ReworkModel, send: (op: WireOp) => void): void {
-  el('div', 'ttl', root, `${m.bench} (${m.left})`);
-  if (m.barKey && m.needBars) el('div', 'ln', root, tx('rework.ui:costs', { n: m.needBars, bar: item(m.barKey).name, fuel: item('coal').name }));
+  root.className = 'rework';
+  el('div', 'ln', root, `${m.bench}: ${tx('rework.ui:left', { n: m.left })}`);
+  if (m.barKey && m.needBars) el('div', 'ln dim', root, tx('rework.ui:costs', { n: m.needBars, bar: item(m.barKey).name, fuel: item('coal').name }));
   el('div', 'ln', root, tx('rework.ui:quench_' + m.quenchKind));
-  el('div', 'ln dim', root, `${Math.round(m.odds.hazard * 100)}% / ${Math.round(m.odds.plain * 100)}% / ${m.odds.likely.join(', ')}`);
+  if (m.piece) {
+    el('div', 'ln dim', root, tx('rework.ui:odds', { hazard: Math.round(m.odds.hazard * 100), plain: Math.round(m.odds.plain * 100) }));
+    if (m.odds.likely.length) el('div', 'ln dim', root, tx('rework.ui:likely', { list: m.odds.likely.join(', ') }));
+  }
   if (m.why) el('div', 'ln bad', root, m.why);
-  const b = el('button', 'btn' + (m.can ? '' : ' off'), root, tx('rework.ui:work')) as HTMLButtonElement;
+  const b = el('button', 'btn gold', root, tx('rework.ui:work')) as HTMLButtonElement;
   b.disabled = !m.can;
   b.onclick = () => { if (m.can) send({ o: 'work' } as WireOp); };
 }

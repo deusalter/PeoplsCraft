@@ -83,7 +83,9 @@ export class Windows {
   private lastV: View | null = null; private lastT = 0; private dragSet: Set<View> | null = null;
   private bookQuery = ''; private bookCat: Record<string, number> = {}; private bookCan: Record<string, boolean> = {}; private hoverR: Recipe | null = null;
   /** Where ops go: the inventory channel (client/invclient.ts), set by the game before any window opens. */
-  channel!: { send(op: InvOp): OpResult };
+  channel!: { send(op: InvOp): OpResult; readonly sync?: { waiting(o: InvOp['o']): boolean } };
+  /** The bench window's lower part, drawn again whenever the bench, its slots or a pending `work` change. */
+  private benchEl: HTMLElement | null = null; private benchSig = ''; private benchPiece: View | null = null;
 
   constructor(ui: HTMLElement, private g: Game) {
     this.root = el('div', '#win', ui); this.root.classList.add('hidden');
@@ -190,7 +192,7 @@ export class Windows {
     const g = this.g, inv = g.inv;
     this.hover = null; this.dragFrom = null; this.dragSet = null; this.lastV = null; this.hoverR = null;
     this.root.innerHTML = ''; this.views = []; this.outView = null; this.book = null; this.statsEl = null; this.forgeEls = []; this.shopEl = null; this.search = null; this.shopHead = null; this.coinEl = null; this.coinShown = -1;
-    this.pageEl = null; this.pageSig = '';
+    this.pageEl = null; this.pageSig = ''; this.benchEl = null; this.benchPiece = null;
     if (this.mode === 'codex') { this.buildCodex(); return; }
     const panel = el('div', 'panel wcol', this.root), top = el('div', 'wrow', panel);
 
@@ -286,11 +288,11 @@ export class Windows {
       list.textContent = tx('win:forge.smelts', { list: SMELTS.filter((s) => s.forge <= lv).map((s) => item(s.out).name).filter((v, i, a) => a.indexOf(v) === i).join(', ') });
     } else if (this.mode === 'bench') {
       // docs/rpg/DESIGN.md 3.9: the piece, the bars, the fuel and the quench, then the bench's own drawing
-      const bx = this.bench!, name = BLOCKS[g.world.getBlock(bx.x, bx.y, bx.z)]?.name ?? '';
-      el('div', 'ttl', mid, name);
+      el('div', 'ttl', mid, tx('rework.ui:title'));
       const row = el('div', 'wrow', mid);
-      for (let i = 0; i < 4; i++) this.slot(row, bx.s, i, 'bench');
-      drawRework(el('div', '', mid), reworkModel(bx, inv, name), (op) => { this.op(op); });
+      for (let i = 0; i < 4; i++) { const v = this.slot(row, this.bench!.s, i, 'bench'); if (i === 0) this.benchPiece = v; }
+      this.benchEl = el('div', '', mid); this.benchSig = '';
+      this.drawBench();
     } else if (this.mode === 'shop') {
       const n = this.shop!;
       el('div', 'ttl', mid, n.name);
@@ -359,6 +361,7 @@ export class Windows {
     const g = this.g, inv = g.inv;
     if (this.pageEl) this.drawPage();
     if (this.mode === 'codex') return;
+    if (this.benchEl) this.drawBench();
     if (this.forge) {
       const d = this.forge.data;
       this.forgeEls[0].style.width = (d.burnMax > 0 ? (d.burn / d.burnMax) * 100 : 0) + '%';
@@ -383,13 +386,13 @@ export class Windows {
       g.icons.apply(v.ic, s ? s.k : null);
       v.n.textContent = s && s.n > 1 ? String(s.n) : '';
       const r = s ? itemRarity(s) : 0;
-      v.root.className = 'slot' + (v.arr === inv.slots && v.i === inv.sel ? ' sel' : '') + (r > 0 ? ' r' + r : '');
+      v.root.className = 'slot' + (v.arr === inv.slots && v.i === inv.sel ? ' sel' : '') + (r > 0 ? ' r' + r : '') + (v === this.benchPiece && v.root.classList.contains('working') ? ' working' : '');
       const lbl = v.root.querySelector('.lbl') as HTMLElement | null;
       if (lbl) lbl.style.display = s ? 'none' : '';
     }
     const c = inv.cursor;
     // equipment and forge slots that would take the carried item light up
-    for (const v of this.views) if (v.kind === 'armor' || v.kind === 'acc' || v.kind === 'fin' || v.kind === 'ffuel') v.root.classList.toggle('ok', !!c && this.accepts(v, c));
+    for (const v of this.views) if (v.kind === 'armor' || v.kind === 'acc' || v.kind === 'fin' || v.kind === 'ffuel' || v.kind === 'bench') v.root.classList.toggle('ok', !!c && this.accepts(v, c));
     if (c) { this.cursor.style.display = 'block'; g.icons.apply(this.cursor, c.k, Math.round(32 * uiScale())); this.cursorN.textContent = c.n > 1 ? String(c.n) : ''; }
     else this.cursor.style.display = 'none';
     if (this.book) this.updateBook();
@@ -680,6 +683,19 @@ export class Windows {
     if (this.shop && ctx === 'slot' && v?.kind === 'inv') after += `<div class="ty" style="margin-top:4px">${esc(tx('tip:sells_for', { n: sellPrice(s.k, this.g.flags) }) + (s.n > 1 ? ' ' + tx('tip:sells_each', { total: sellPrice(s.k, this.g.flags) * s.n }) : ''))}</div>`;
     if (ctx === 'slot' && v) after += this.clickHint(s, v);
     return drawTip(tipModel(s, ctx, { armor: g.inv.armor, weaponNums: item(s.k).weapon ? this.weaponNums(s) : [0, 0], compare: this.compare(s, v), after }));
+  }
+  /** The bench window under its four slots (docs/rpg/DESIGN.md 3.9), drawn again only when what it shows changed. */
+  private drawBench(): void {
+    const bx = this.bench, root = this.benchEl;
+    if (!bx || !root) return;
+    const working = this.channel.sync?.waiting('work') ?? false;
+    const sig = `${bx.u}|${bx.tier}|${working}|` + bx.s.map((s) => (s ? `${s.k}:${s.n}:${s.m ?? ''}` : '')).join('|');
+    if (sig === this.benchSig) return;
+    this.benchSig = sig;
+    this.benchPiece?.root.classList.toggle('working', working);
+    root.innerHTML = '';
+    const name = BLOCKS[this.g.world.getBlock(bx.x, bx.y, bx.z)]?.name ?? '';
+    drawRework(root, reworkModel(bx, this.g.inv, name, working), (op) => { this.op(op); });
   }
   /** What a shop shows of step 5 (docs/rpg/DESIGN.md 5.9, 6.10, 11.9): the townsperson's ask and the give button, a fire's
    *  three buttons, and the sit list, each from `shopModel` and only where its part has filled it. */

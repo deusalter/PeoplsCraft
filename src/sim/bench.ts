@@ -48,10 +48,10 @@ export function benchAccepts(i: number, it: Item): boolean {
 }
 /** Why not, for a toast. */
 export function benchRefusal(i: number, it: Item): string {
-  if (i === 0) return tx(isOld(it.k) ? 'rework.ui:old' : 'rework.ui:too_hard');
+  if (i === 0) return tx(isOld(it.k) ? 'rework.ui:old' : 'rework.ui:not_piece');
   if (i === 1) return tx('rework.ui:no_bars');
   if (i === 2) return tx('rework.ui:no_fuel');
-  return tx('rework.ui:quench_none');
+  return tx('rework.ui:not_quench');
 }
 /** The hardest tier the bench block `key` reworks, 0 for none. */
 export function benchTier(key: string): number { return BENCH_TIER[key] ?? 0; }
@@ -60,13 +60,13 @@ export function benchTier(key: string): number { return BENCH_TIER[key] ?? 0; }
 export function workCheck(s: readonly (Item | null)[], u: number, tier: number): { why: string | null; need: number; q: QuenchKey | null } {
   const [piece, bar, fuel, qi] = s, q = quenchOf(qi?.k ?? null, piece?.k ?? null);
   if (u <= 0) return { why: 'rework.ui:spent', need: 0, q };
-  if (!piece) return { why: 'rework.ui:title', need: 0, q };
+  if (!piece) return { why: 'rework.ui:not_piece', need: 0, q };
   if (isOld(piece.k)) return { why: 'rework.ui:old', need: 0, q };
   const t = item(piece.k).tier ?? 0, need = barsFor(t);
   if (!reworkable(piece.k) || t > tier) return { why: 'rework.ui:too_hard', need, q };
   if (!bar || !matches(TIERS[t].mat, bar.k) || bar.n < need) return { why: 'rework.ui:no_bars', need, q };
   if (!fuel || (item(fuel.k).fuel ?? 0) < 80) return { why: 'rework.ui:no_fuel', need, q };
-  if (q === null) return { why: 'rework.ui:quench_none', need, q };
+  if (q === null) return { why: 'rework.ui:not_quench', need, q };
   return { why: null, need, q };
 }
 /** One draw of a setting for `piece` under quench `q` (3.2). Undefined is plain. */
