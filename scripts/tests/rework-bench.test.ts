@@ -5,28 +5,34 @@ import test from 'node:test';
 import { B, BLOCKS } from '../../src/data/blocks';
 import { ITEMS } from '../../src/data/items';
 import { RECIPES } from '../../src/data/recipes';
-import { breakNatural } from '../../src/sim/actions';
+import { breakBlock } from '../../src/sim/actions';
 import { benchAccepts, workCheck } from '../../src/sim/bench';
 import { crew } from './codexlib';
 
-function broken(id: number): Record<string, number> {
+function broken(id: number, ent = false): Record<string, number> {
   const r = crew(), top = r.store.top;
   r.store.setBlock(4, top, 4, id);
-  breakNatural(r.realm, 4, top, 4);
+  // a spent bench, its entity left as the last working left it
+  if (ent) r.realm.setEnt(4, top, 4, 'bench', { s: [null, null, null, null], u: 0 });
+  // broken by a player's hand, as in play
+  breakBlock(r.sim, r.a, 4, top, 4, id);
+  if (ent) assert.equal(r.realm.getEnt(4, top, 4), null, 'the entity goes with the block');
   const got: Record<string, number> = {};
   for (const d of r.realm.drops.list) if (d.active) got[d.it.k] = (got[d.it.k] ?? 0) + d.it.n;
   return got;
 }
 test('a Maruhar Bench broken gives 4 iron bars and 3 planks and no bench; the Sealed Bench gives nothing', () => {
-  assert.deepEqual(broken(B.bench2), { iron_bar: 4, oak_planks: 3 });
+  assert.deepEqual(broken(B.bench2, true), { iron_bar: 4, oak_planks: 3 });
   assert.deepEqual(broken(B.sealed_bench), {});
   assert.equal(ITEMS.has('sealed_bench'), false);
   assert.equal(BLOCKS[B.sealed_bench].use, 'bench3');
 });
 test('each bench is made of what breaking it gives back, round its remains', () => {
   for (const k of ['bench2', 'bench3', 'bench4', 'bench5']) {
-    const r = RECIPES.find((q) => q.out === k);
-    assert.ok(r, k);
+    const r = RECIPES.find((q) => q.out === k)!, n: Record<string, number> = {};
+    assert.ok(r && r.shape && r.key, k);
+    for (const row of r.shape!) for (const c of row) if (c !== ' ') n[r.key![c]] = (n[r.key![c]] ?? 0) + 1;
+    assert.deepEqual(n, { iron_bar: 4, '#planks': 3, [({ bench2: 'scorched_core', bench3: 'queen_spore', bench4: 'prism_heart', bench5: 'eclipse_ember' } as Record<string, string>)[k]]: 1 }, k);
   }
 });
 test('a Maruhar Bench refuses a Tala sword; old things are refused', () => {

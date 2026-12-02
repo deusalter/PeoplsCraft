@@ -66,3 +66,19 @@ test('40 days apply 4 rounds, not 5; the same whoever opens it; a chest with no 
   open(r3, e3, 40);
   assert.equal(e3.data.s[0].m, 'dull');
 });
+test('armour and trinkets climb their own ladders; old things, tools and stacks lie as they are', () => {
+  const r = crew(), e = chest(r, 3);
+  put(r, e, 0, { k: 'iron_melee_0', n: 1, m: 'brittle' }, 0);
+  put(r, e, 1, { k: 'feather_charm', n: 1 }, 0);
+  put(r, e, 2, { k: 'lees_jar', n: 1 }, 0);
+  put(r, e, 3, { k: 'hunter_harness', n: 1 }, 0);
+  put(r, e, 4, { k: 'iron_pickaxe', n: 1 }, 0);
+  put(r, e, 5, { k: 'arrow', n: 20 }, 0);
+  for (const i of [2, 3, 4, 5]) assert.equal(e.data.ls[i], null, `no clock for slot ${i}`);
+  open(r, e, 8);
+  assert.equal(e.data.s[0].m, undefined, 'Brittle to plain');
+  assert.ok(['fleet', 'vital', 'arcane'].includes(e.data.s[1].m), `a plain trinket to Fleet, Vital or True: ${e.data.s[1].m}`);
+  open(r, e, 16);
+  assert.equal(e.data.s[0].m, 'warding', 'plain armour to Thick');
+  assert.equal(e.data.s[3].m, undefined); assert.equal(e.data.s[4].m, undefined); assert.equal(e.data.s[2].m, undefined);
+});

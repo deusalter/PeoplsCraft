@@ -5,13 +5,14 @@ import { MS_DOWN, MS_LOOSE, msIndex } from '../../src/data/states';
 import { MOBS } from '../../src/data/mobs';
 import { mulberry32 } from '../../src/core/noise';
 import { rollModifier } from '../../src/data/items';
-import { onAtk, onItem } from '../../src/sim/actions';
+import { fire, onAtk, onItem } from '../../src/sim/actions';
+import { knockLifts } from '../../src/sim/player';
 import { benchAccepts } from '../../src/sim/bench';
 import { maxSpeed } from '../../src/sim/rules';
 import { oldPlanted } from '../../src/sim/old';
 import { apply } from '../../src/sim/states';
 import { WALK } from '../../src/sim/body';
-import { crew, put } from './codexlib';
+import { crew, kill, put } from './codexlib';
 
 function wear(p: ReturnType<typeof crew>['a'], helm: string | null, body: string | null, legs: string | null): void {
   p.inv.armor[0] = helm ? { k: helm, n: 1 } : null; p.inv.armor[1] = body ? { k: body, n: 1 } : null; p.inv.armor[2] = legs ? { k: legs, n: 1 } : null;
@@ -22,9 +23,15 @@ test('the Heavy Harness: no sprint, planted, def 9, and the set of the helm and 
   wear(a, null, 'hunter_harness', null);
   assert.equal(a.stats.d.def >= 9, true);
   assert.equal(oldPlanted(a.stats), true);
+  assert.equal(knockLifts(a), false, 'the host allows no rise after a blow');
   assert.ok(Math.abs(maxSpeed(a.stats, false) - (WALK * (1 + a.stats.d.speed) + 1.2)) < 1e-9, 'sprint reads as walk');
+  wear(a, 'cinder_melee_0', null, 'cinder_melee_2');
+  const def2 = a.stats.d.def, melee2 = a.stats.d.melee;
   wear(a, 'cinder_melee_0', 'hunter_harness', 'cinder_melee_2');
   assert.ok(a.stats.sets.includes('cinder_melee'), 'the Jalit melee set holds');
+  // the set's bonus (def 6, melee +10.8%) and the harness's own def 9 on top of the helm and legs
+  assert.ok(Math.abs(a.stats.d.def - def2 - 9 - 6) < 1e-9, `def ${a.stats.d.def} against ${def2}`);
+  assert.ok(Math.abs(a.stats.d.melee - melee2 - 0.108) < 1e-9, `melee ${a.stats.d.melee} against ${melee2}`);
   wear(a, 'cinder_melee_0', 'hunter_harness', 'umbrite_melee_2');
   assert.equal(a.stats.sets.length, 0);
 });
@@ -43,9 +50,19 @@ test('the Long Pike reaches 5.4 strides where an Ākās sword does not', () => {
 test('the Stone Staff: arm 3, loosening twice as long, a tenth slower held', () => {
   const r = crew(), a = r.a, m = put(r, 'stonegnawer', 5.5, r.store.top, 0.5);
   a.inv.slots[0] = { k: 'stone_staff', n: 1 }; a.inv.sel = 0; a.inv.touch(); a.stats.recompute(a.inv);
-  assert.equal(a.stats.old.mul, 0.9);
-  apply(r.realm, m, MS_LOOSE, 2, { by: a });
-  assert.equal(m.stT[msIndex(MS_LOOSE)], 4);
+  const bare = crew().a;
+  assert.ok(Math.abs(maxSpeed(a.stats, false) / maxSpeed(bare.stats, false) - (0.9 * (maxSpeed(bare.stats, false) - 1.2) + 1.2) / maxSpeed(bare.stats, false)) < 1e-9, 'a tenth slower held');
+  a.stats.mana = 50;
+  a.body.teleport(0.5, r.store.top, 0.5);
+  assert.equal(fire(r.sim, a, 0.5, r.store.top + 1.6, 0.5, 1, 0, 0), 1);
+  assert.equal(a.stats.mana, 47, 'arm 3 a throw');
+  // a body the one throw does not kill
+  m.y = r.store.top + 1.6 - m.h / 2; m.z = 0.5; m.hp = m.maxHp = 1000;
+  for (let i = 0; i < 60 && !(m.st & MS_LOOSE); i++) { m.x = 5.5; m.z = 0.5; r.realm.proj.tick(1 / 60); }
+  assert.ok(m.st & MS_LOOSE, 'the throw loosens it');
+  assert.ok(Math.abs(m.stT[msIndex(MS_LOOSE)] - 4) < 0.05, `loosened ${m.stT[msIndex(MS_LOOSE)]} s, twice 2`);
+  apply(r.realm, m, MS_LOOSE, 2, { by: bare });
+  assert.ok(m.stT[msIndex(MS_LOOSE)] >= 3.9, 'a longer loosening is not cut short');
 });
 test('the Wire Net downs two crag_bats 1.5 apart for 4 s and lies there to be picked up', () => {
   const r = crew(), a = r.a, top = r.store.top;
@@ -71,9 +88,15 @@ test('the Sealed Jar opened in the open brings 6 + 2n feeders within 28; old thi
   for (const k of ['lees_jar', 'long_pike', 'hunter_harness', 'stone_staff']) { for (let i = 0; i < 50; i++) assert.equal(rollModifier(k, rnd, 1), undefined, k); assert.equal(benchAccepts(0, { k, n: 1 }), false); }
 });
 test('over 20,000 shares of Kankāl the harness falls 0.10 a player', () => {
-  const row = MOBS.get('b_warden')!.drops.find((d) => d[0] === 'hunter_harness')!;
-  const rnd = mulberry32(99);
-  let n = 0;
-  for (let i = 0; i < 20000; i++) if (!(rnd() > row[1])) n++;
-  assert.ok(Math.abs(n / 20000 - 0.1) <= 0.01, `${n}`);
+  assert.ok(MOBS.get('b_warden')!.drops.some((d) => d[0] === 'hunter_harness'));
+  // real kills of Kankāl struck by both: each kill rolls a share for each striker from the host's own draw
+  const r = crew(), top = r.store.top, got = { a: 0, b: 0 }, N = 10000;
+  for (let i = 0; i < N; i++) {
+    const m = put(r, 'b_warden', 0.5, top, 3.5);
+    m.hitBy.set(r.b.id, 1);
+    kill(r, m, r.a);
+    for (const d of r.realm.drops.list) if (d.active) { if (d.it.k === 'hunter_harness') got[d.owner === r.a.id ? 'a' : 'b']++; d.active = false; }
+    r.realm.mobs.list.forEach((q) => { if (q.active) q.active = false; });
+  }
+  for (const k of ['a', 'b'] as const) assert.ok(Math.abs(got[k] / N - 0.1) <= 0.01, `${k}: ${got[k]} of ${N}`);
 });
