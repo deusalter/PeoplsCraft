@@ -1704,10 +1704,10 @@ The near end moves to any bedroll a player lays a hand on, at any hour, whoever 
 | A known cell | 32 x 32 strides (`cx = floor(x / 32)`), per realm | The UI direction's unit; a few kilobytes for a crew's months of walking |
 | Discovery | Once a second (offset 35), for each active player, every cell whose centre lies within 56 strides of the player is known to the crew | What a way walked passes within sight of; 56 is about the near chunks a client has drawn |
 | Shared | One set for the crew; a late arrival sees it all | 5.6: what the crew has, a late arrival comes into |
-| What is drawn in a known cell | The country's colour from the climate (eight ground kinds: water, sand, grass, wood, cold, rock, mud, snow on the living ground; rock, fungus, crystal, water in the hollow; island top or open air on the islands) and the places of 10.1 whose origin lies in it | Derived from the seed and climate on the client; nothing travels |
+| What is drawn in a known cell | The country's colour from the climate (eight ground kinds: water, sand, grass, wood, cold, rock, mud, snow on the living ground; rock, fungus, crystal, water in the hollow; island top or open air on the islands) and the places of 10.1 whose origin lies in it | Derived from the seed and climate on the client (the hollow from its generator's cavern noise at a walking height: open cavern its country's kind, a pool under rock water, solid rock rock; the islands from `skyColumn`); nothing travels |
 | Stores | Drawn only once entered (the `stores` mirror), each room filled as entered; the Sand Stores also once `notch:s.3` is set (every Sand Store within 1200 strides of each seen fire: a `fire_ring` origin whose cell is a known cell, 5.2) | A store is underground; nobody sees it from the road |
 | Older animals' sites | Drawn once their codex `sight` step is open, greyed while in `shared.elders` | |
-| Near ends | Each crew member's `p.bed` (the bedroll they last laid a hand on), from the roster's new `PlayerInfo.bed` | A crew sees whose falls and travel end where, and finds a camp |
+| Near ends | Each crew member's `p.bed` (the bedroll they last laid a hand on), from the roster's new `PlayerInfo.bed`; one's own from one's own `stats.bed`, since a lone player's roster entry is not sent again | A crew sees whose falls and travel end where, and finds a camp |
 | Friends | From `where` (1 Hz, all online players, all realms, rounded `x, z`) and from snapshots within 160 strides (exact) | In play |
 | Marks | At most 32 for the crew; each `{ id, by, dim, x, z, icon }` with icon 0..7 (point, house, danger, store, stone, gate, ore, path); any crew member sets or removes any mark; a 33rd removes the oldest first; a new mark takes the lowest id from 1 that no live mark holds, so ids are always 1..32 | A crew's marks; bounded, and ids never run out however long the server runs |
 | Travel to the near end | Needs a `recall_stone` in the pack (anywhere in it) and the stone cold (`recallT <= 0`); then `recall(sim, p)` as the stone's use does today, to `p.bed` (the mouth if there is none) | 6.6: the stone loosens the bearer and the way takes them |
@@ -1742,7 +1742,7 @@ Size: a crew that has walked 4 by 4 kilometres of the living ground knows about 
 - S2C `marks { l }` (the whole list, at most 32 x 30 bytes) on change; S2C `gates { l }` on change.
 - C2S `mark { d, x, z, i }` (`d` 0..2, `|x|, |z| <= 500000`, `i` 0..7) and `unmark { id }` (`id` 1..32): a new `RATE` bucket `mark`, 2 a second, burst 4; `CHECKS` entries; the host checks the player is seated.
 - C2S `travel {}`: a new `RATE` bucket `travel`, 1 a second, burst 2; the host checks active, alive, a stone in the pack, cold, not in a fight (10.2), then `recall`, which goes through `goHome` and `sendTp(load: true)`, `ready`, `arrive` and the position check as today.
-- What a raw client could try: travel with no stone, warm, or in a fight: refused with `rej` and the reason; travel to anywhere but the near end: the message names no place; a mark with a forged `by`: the host writes `by` from the sender; a flood of marks: the bucket and the 32 cap.
+- What a raw client could try: travel with no stone, warm, or in a fight: refused with a toast that gives the reason (`travel` carries no `seq`, so there is no `rej` to send); travel to anywhere but the near end: the message names no place; a mark with a forged `by`: the host writes `by` from the sender; a flood of marks: the bucket and the 32 cap.
 
 ### 10.6 Alone and together
 
@@ -1766,7 +1766,7 @@ File `docs/world/play/text/rpg-map.json` (part 9), all `label`:
 
 ### 10.9 Windows
 
-`src/ui/models/map.ts`: `mapModel(view: MapInput): MapModel` where `MapInput` is the seed, `gen`, the climate, the known mirror, `where`, the roster, the snapshot's players, pings, `stats.bed`, `stats.deathAt`, marks, gates, stores, elders, flags, the tab and scale, the pack and the stone's `recallT` (for `travel`). The view (`openMap(root, host)`, `src/ui/mapView.ts`) gets a `MapHost` from the game: `model(tab, scale)`, and `mark`, `unmark` and `travel`, which send those messages.
+`src/ui/models/map.ts`: `mapModel(view: MapInput): MapModel` where `MapInput` is the seed, `gen`, the climate, the known mirror, `where`, the roster, the snapshot's players, pings, `stats.bed`, `stats.deathAt`, marks, gates, stores, elders, flags, the tab and scale, the pack and the stone's `recallT` (for `travel`). The view (`openMap(root, host)`, `src/ui/mapView.ts`) gets a `MapHost` from the game: `model(tab, scale)`, and `mark`, `unmark` and `travel`, which send those messages, and `opened` and `closed`, which free the pointer for the chart while the map is open and take it back after.
 
 ```ts
 interface MapModel {
@@ -1774,6 +1774,7 @@ interface MapModel {
   scale: 8 | 4 | 2;                                   // strides to the unit
   centre: { x: number; z: number };
   cells(x0: number, z0: number, x1: number, z1: number): { cx: number; cz: number; kind: number }[];  // lazily, known only
+  sub(cx: number, cz: number, work: boolean): Uint8Array | null;    // a known cell's 4 by 4 kinds at 8 strides; null until worked out, which `work` asks for
   me: { x: number; z: number; yaw: number } | null;
   friends: { seat: number; name: string; x: number; z: number; exact: boolean }[];
   pings: { seat: number; x: number; z: number; age: number }[];
