@@ -426,6 +426,7 @@ export class Game {
         model: (tab, scale) => this.mapInput(tab, scale),
         mark: (d, x, z, i) => this.session.send({ t: 'mark', d, x, z, i }), unmark: (id) => this.session.send({ t: 'unmark', id }),
         travel: () => this.session.send({ t: 'travel' }),
+        opened: () => { this.input.uiMode = true; this.input.unlock(); }, closed: () => { this.input.uiMode = false; void this.input.lock(); },
       });
     }
     if (code === 'KeyG') { this.win.toggleGuide(); return true; }

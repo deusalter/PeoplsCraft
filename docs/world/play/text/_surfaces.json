@@ -743,13 +743,13 @@
   },
   {
    "file": "src/game.ts",
-   "line": 694,
+   "line": 695,
    "text": "chunks  ${c.meshed} meshed",
    "why": "the F3 overlay (game.ts debugLines: chunks, draw, cpu, pos, world, ents, view, with facing words such as \"north (-z)\"): a developer readout of counts, timings and positions, not game text"
   },
   {
    "file": "src/game.ts",
-   "line": 691,
+   "line": 692,
    "text": "'north (-z)', 'west (-x)', 'south (+z)', 'east (+x)'",
    "why": "the facing words of the F3 overlay's pos line: part of the same developer readout"
   },
@@ -863,37 +863,37 @@
   },
   {
    "file": "src/game.ts",
-   "line": 695,
+   "line": 696,
    "text": "draw    ${info.render.calls} calls",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 696,
+   "line": 697,
    "text": "cpu     chunks ${this.prof.world",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 697,
+   "line": 698,
    "text": "pos     ${p.x.toFixed(2)}",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 698,
+   "line": 699,
    "text": "world   ${DIMS[this.dim].name}",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 699,
+   "line": 700,
    "text": "ents    ${this.ents.mobCount} creatures",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 700,
+   "line": 701,
    "text": "view    ${w.renderDist} chunks",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
@@ -21497,157 +21497,167 @@
    "surface": "map.ui",
    "key": "bed",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/ui/mapView.ts",
+   "line": 126,
    "now": "",
    "voice": "label",
    "limit": 40,
    "assign": "rpg-map",
-   "planned": true
+   "at": [
+    "src/ui/mapView.ts:126",
+    "src/ui/mapView.ts:155",
+    "src/ui/mapView.ts:156"
+   ]
   },
   "map.ui:cooling": {
    "surface": "map.ui",
    "key": "cooling",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/ui/models/map.ts",
+   "line": 209,
    "now": "",
    "voice": "label",
    "limit": 40,
    "assign": "rpg-map",
-   "planned": true
+   "slots": [
+    "{s}"
+   ],
+   "at": [
+    "src/ui/models/map.ts:209",
+    "src/sim/known.ts:118"
+   ]
   },
   "map.ui:fall": {
    "surface": "map.ui",
    "key": "fall",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/ui/mapView.ts",
+   "line": 132,
    "now": "",
    "voice": "label",
    "limit": 40,
    "assign": "rpg-map",
-   "planned": true
+   "at": [
+    "src/ui/mapView.ts:132",
+    "src/ui/mapView.ts:157"
+   ]
   },
   "map.ui:fight": {
    "surface": "map.ui",
    "key": "fight",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/sim/known.ts",
+   "line": 126,
    "now": "",
    "voice": "label",
    "limit": 40,
-   "assign": "rpg-map",
-   "planned": true
+   "assign": "rpg-map"
   },
   "map.ui:killed": {
    "surface": "map.ui",
    "key": "killed",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/ui/mapView.ts",
+   "line": 159,
    "now": "",
    "voice": "label",
    "limit": 40,
-   "assign": "rpg-map",
-   "planned": true
+   "assign": "rpg-map"
   },
   "map.ui:known_none": {
    "surface": "map.ui",
    "key": "known_none",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/ui/mapView.ts",
+   "line": 225,
    "now": "",
    "voice": "label",
    "limit": 40,
-   "assign": "rpg-map",
-   "planned": true
+   "assign": "rpg-map"
   },
   "map.ui:mark_add": {
    "surface": "map.ui",
    "key": "mark_add",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/ui/mapView.ts",
+   "line": 139,
    "now": "",
    "voice": "label",
    "limit": 40,
-   "assign": "rpg-map",
-   "planned": true
+   "assign": "rpg-map"
   },
   "map.ui:mark_remove": {
    "surface": "map.ui",
    "key": "mark_remove",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/ui/mapView.ts",
+   "line": 142,
    "now": "",
    "voice": "label",
    "limit": 40,
-   "assign": "rpg-map",
-   "planned": true
+   "assign": "rpg-map"
   },
   "map.ui:near_end": {
    "surface": "map.ui",
    "key": "near_end",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/ui/mapView.ts",
+   "line": 155,
    "now": "",
    "voice": "label",
    "limit": 40,
    "assign": "rpg-map",
-   "planned": true
+   "slots": [
+    "{name}"
+   ]
   },
   "map.ui:no_crossing": {
    "surface": "map.ui",
    "key": "no_crossing",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/ui/mapView.ts",
+   "line": 158,
    "now": "",
    "voice": "label",
    "limit": 40,
-   "assign": "rpg-map",
-   "planned": true
+   "assign": "rpg-map"
   },
   "map.ui:no_stone": {
    "surface": "map.ui",
    "key": "no_stone",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/ui/models/map.ts",
+   "line": 208,
    "now": "",
    "voice": "label",
    "limit": 40,
    "assign": "rpg-map",
-   "planned": true
+   "at": [
+    "src/ui/models/map.ts:208",
+    "src/sim/known.ts:117"
+   ]
   },
   "map.ui:title": {
    "surface": "map.ui",
    "key": "title",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/ui/mapView.ts",
+   "line": 118,
    "now": "",
    "voice": "label",
    "limit": 40,
-   "assign": "rpg-map",
-   "planned": true
+   "assign": "rpg-map"
   },
   "map.ui:travel": {
    "surface": "map.ui",
    "key": "travel",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/ui/mapView.ts",
+   "line": 128,
    "now": "",
    "voice": "label",
    "limit": 40,
-   "assign": "rpg-map",
-   "planned": true
+   "assign": "rpg-map"
   },
   "march.say:beaten": {
    "surface": "march.say",
@@ -21689,97 +21699,89 @@
    "surface": "mark.name",
    "key": "danger",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/ui/mapView.ts",
+   "line": 30,
    "now": "",
    "voice": "label",
    "limit": 12,
-   "assign": "rpg-map",
-   "planned": true
+   "assign": "rpg-map"
   },
   "mark.name:gate": {
    "surface": "mark.name",
    "key": "gate",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/ui/mapView.ts",
+   "line": 30,
    "now": "",
    "voice": "label",
    "limit": 12,
-   "assign": "rpg-map",
-   "planned": true
+   "assign": "rpg-map"
   },
   "mark.name:house": {
    "surface": "mark.name",
    "key": "house",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/ui/mapView.ts",
+   "line": 30,
    "now": "",
    "voice": "label",
    "limit": 12,
-   "assign": "rpg-map",
-   "planned": true
+   "assign": "rpg-map"
   },
   "mark.name:ore": {
    "surface": "mark.name",
    "key": "ore",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/ui/mapView.ts",
+   "line": 30,
    "now": "",
    "voice": "label",
    "limit": 12,
-   "assign": "rpg-map",
-   "planned": true
+   "assign": "rpg-map"
   },
   "mark.name:path": {
    "surface": "mark.name",
    "key": "path",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/ui/mapView.ts",
+   "line": 30,
    "now": "",
    "voice": "label",
    "limit": 12,
-   "assign": "rpg-map",
-   "planned": true
+   "assign": "rpg-map"
   },
   "mark.name:point": {
    "surface": "mark.name",
    "key": "point",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/ui/mapView.ts",
+   "line": 30,
    "now": "",
    "voice": "label",
    "limit": 12,
-   "assign": "rpg-map",
-   "planned": true
+   "assign": "rpg-map"
   },
   "mark.name:stone": {
    "surface": "mark.name",
    "key": "stone",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/ui/mapView.ts",
+   "line": 30,
    "now": "",
    "voice": "label",
    "limit": 12,
-   "assign": "rpg-map",
-   "planned": true
+   "assign": "rpg-map"
   },
   "mark.name:store": {
    "surface": "mark.name",
    "key": "store",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/ui/mapView.ts",
+   "line": 30,
    "now": "",
    "voice": "label",
    "limit": 12,
-   "assign": "rpg-map",
-   "planned": true
+   "assign": "rpg-map"
   },
   "matter.name:coal": {
    "surface": "matter.name",
@@ -23121,7 +23123,7 @@
    "key": "bed",
    "needs": [],
    "file": "src/game.ts",
-   "line": 509,
+   "line": 510,
    "now": "Right-click: rest / set spawn",
    "voice": "label",
    "limit": 48,
@@ -23132,7 +23134,7 @@
    "key": "berries",
    "needs": [],
    "file": "src/game.ts",
-   "line": 509,
+   "line": 510,
    "now": "Right-click: pick berries",
    "voice": "label",
    "limit": 48,
@@ -23158,7 +23160,7 @@
    "key": "needs_pick",
    "needs": [],
    "file": "src/game.ts",
-   "line": 510,
+   "line": 511,
    "now": "Needs {a} {tier} pick or better",
    "voice": "label",
    "limit": 48,
@@ -23175,7 +23177,7 @@
     "boss:7"
    ],
    "file": "src/game.ts",
-   "line": 508,
+   "line": 509,
    "now": "Answers only at night",
    "voice": "label",
    "limit": 48,
@@ -23200,7 +23202,7 @@
    "key": "open",
    "needs": [],
    "file": "src/game.ts",
-   "line": 509,
+   "line": 510,
    "now": "Right-click: open",
    "voice": "label",
    "limit": 48,
@@ -23222,7 +23224,7 @@
    "key": "room",
    "needs": [],
    "file": "src/game.ts",
-   "line": 509,
+   "line": 510,
    "now": "Right-click: check this room",
    "voice": "label",
    "limit": 48,
@@ -23233,7 +23235,7 @@
    "key": "take_control",
    "needs": [],
    "file": "src/game.ts",
-   "line": 512,
+   "line": 513,
    "now": "Click to take control",
    "voice": "label",
    "limit": 48,
@@ -23246,7 +23248,7 @@
     "mob:n_walker"
    ],
    "file": "src/game.ts",
-   "line": 501,
+   "line": 502,
    "now": "Right-click: speak to {name}",
    "voice": "label",
    "limit": 48,
@@ -23261,7 +23263,7 @@
    "key": "trade",
    "needs": [],
    "file": "src/game.ts",
-   "line": 501,
+   "line": 502,
    "now": "Right-click: trade with {name}",
    "voice": "label",
    "limit": 48,
