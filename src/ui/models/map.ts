@@ -191,9 +191,16 @@ export function mapModel(v: MapInput): MapModel {
     store,
     bed: d === 0 && v.bed ? { x: v.bed[0], z: v.bed[2] } : null,
     fall: v.fall && v.fall[0] === d ? { x: v.fall[1], z: v.fall[3] } : null,
-    nearEnds: d === 0 ? v.members.filter((m) => m.bed).map((m) => ({ seat: m.slot, name: m.name, x: m.bed![0], z: m.bed![2], mine: m.self })) : [],
+    nearEnds: d === 0 ? nearEndsOf(v) : [],
     travel,
   };
+}
+/** Every crew member's near end from the roster; one's own from one's own stats, which a lone player's roster is not sent. */
+function nearEndsOf(v: MapInput): MapModel['nearEnds'] {
+  const out: MapModel['nearEnds'] = [], self = v.members.find((m) => m.self);
+  for (const m of v.members) if (!m.self && m.bed) out.push({ seat: m.slot, name: m.name, x: m.bed[0], z: m.bed[2], mine: false });
+  if (v.bed) out.push({ seat: self?.slot ?? 1, name: self?.name ?? '', x: v.bed[0], z: v.bed[2], mine: true });
+  return out;
 }
 /** Travel to the near end (10.2): a Recall Stone anywhere in the pack, and cold. The fight rule is the host's to judge. */
 function travelOf(v: MapInput): MapModel['travel'] {
