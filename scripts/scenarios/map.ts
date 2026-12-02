@@ -122,12 +122,12 @@ export default async function map(ctx: Ctx): Promise<void> {
   // ---- a blow on a creature holds travel; 15 s later it goes ----
   const awayX = homeX - 60;
   const w = await floor(ada, awayX, homeZ);
-  await ada.cmd('freeze on');
+  await ada.cmd('freeze on'); await ada.cmd('clearmobs');
   await ada.cmd(`spawnat gloomshade ${w[0] + 2.0} ${w[1] + 0.05} ${w[2] + 0.5}`);
   await ada.until(() => ada.mobs.some((q) => q.def === SHADE), 5000, 'the creature in view');
   const f0 = ada.floaters.length;
   for (let k = 0; k < 6 && ada.floaters.length === f0; k++) {
-    const m = ada.mobs.find((q) => q.def === SHADE);
+    const m = ada.mobs.filter((q) => q.def === SHADE).sort((p, q) => Math.hypot(p.x - ada.body.x, p.z - ada.body.z) - Math.hypot(q.x - ada.body.x, q.z - ada.body.z))[0];
     if (m) ada.attack(m.id);
     await ada.wait(700);
     if (ada.floaters.length === f0) ctx.log(`no blow yet: Ada ${ada.body.x.toFixed(1)} ${ada.body.y.toFixed(1)} ${ada.body.z.toFixed(1)}, creature ${m ? `${m.x.toFixed(1)} ${m.y.toFixed(1)} ${m.z.toFixed(1)}` : 'none'}, host ${JSON.stringify((await ctx.mobs()).map((q) => [q.key, q.x, q.y, q.z, q.hp]))}`);
