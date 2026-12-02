@@ -22,7 +22,7 @@ export type Fx =
   | ['u', string, number, number]
   /** A projectile as it is now: id, kind (index into PROJ_KEYS), position, velocity, seconds of life left, flags
    *  (bit 0: fired by a player), and the `seq` of the `fire` that caused it (for the shooter alone, else 0). */
-  | ['ps', number, number, number, number, number, number, number, number, number, number, number]
+  | ['ps', number, number, number, number, number, number, number, number, number, number, number, number?]
   /** Projectile ended: id, where, how (0 expired or withdrawn, 1 terrain, 2 hit). */
   | ['pe', number, number, number, number, number]
   /** A drop as it is now: id, item key, count, modifier ('' for none), position, velocity, seconds until it can be picked up. */

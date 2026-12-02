@@ -6,6 +6,7 @@ import { B } from '../../src/data/blocks';
 import { MS_LOOSE, msIndex } from '../../src/data/states';
 import { fire } from '../../src/sim/actions';
 import type { Proj } from '../../src/sim/projectiles';
+import { item } from '../../src/data/items';
 import { breakTime } from '../../src/sim/rules';
 import { projBlock, projHit } from '../../src/sim/skills';
 import { crew, put } from './codexlib';
@@ -48,4 +49,36 @@ test('Loosen stone thirds the break time of dressed stone for 10 s, on the host 
   now = 9900; assert.equal(mir.isLoose(5, top, 0), true);
   now = 10100; assert.equal(mir.isLoose(5, top, 0), false, 'ten seconds');
   r.sim.tick += 601; assert.equal(r.realm.isLoose(5, top, 0), false);
+});
+test('Steady hand at rank 3: the arm comes back 1.36 times as fast once 2 s pass without a throw, and a throw starts the count again', () => {
+  const r = crew(), a = r.a, st = a.stats;
+  a.inv.slots[0] = { k: 'iron_staff', n: 1 }; a.inv.sel = 0; a.inv.touch(); st.recompute(a.inv);
+  const back = (): number => { st.mana = 0; st.tick(0.5, a.inv, false); return st.mana; };
+  st.lastThrowT = 0; const plain = back();
+  ranks(a, { c5: 3 });
+  st.lastThrowT = 0; assert.equal(back(), plain, 'not within 2 s of a throw');
+  for (let i = 0; i < 4; i++) st.tick(0.5, a.inv, false);
+  assert.ok(st.lastThrowT >= 2, 'counted by tick');
+  assert.ok(Math.abs(back() / plain - 1.36) < 1e-9);
+  st.mana = st.maxMana;
+  assert.equal(fire(r.sim, a, a.body.x, a.body.y + 1.6, a.body.z, 1, 0, 0), 1);
+  assert.equal(st.lastThrowT, 0, 'a throw starts it again');
+});
+test('Clean line and Long throw: a throw costs 0.76 of its arm at rank 3, and flies 1.4 times as fast for half again as long', () => {
+  const r = crew(), a = r.a, st = a.stats;
+  a.inv.slots[0] = { k: 'iron_staff', n: 1 }; a.inv.sel = 0; a.inv.touch(); st.recompute(a.inv);
+  const cost = item('iron_staff').weapon!.mana!;
+  const one = (): { spent: number; speed: number; life: number } => {
+    st.mana = st.maxMana; r.ev.length = 0;
+    fire(r.sim, a, a.body.x, a.body.y + 1.6, a.body.z, 1, 0, 0);
+    const ps = r.ev.find(([to, e]) => e[0] === 'ps' && 'p' in to)![1] as number[];
+    return { spent: st.maxMana - st.mana, speed: Math.hypot(ps[6], ps[7], ps[8]), life: ps[9] };
+  };
+  const plain = one();
+  assert.equal(plain.spent, cost);
+  ranks(a, { c1: 3, c3a: 1 });
+  const done = one();
+  assert.ok(Math.abs(done.spent - cost * 0.76) < 1e-9);
+  assert.ok(Math.abs(done.speed / plain.speed - 1.4) < 1e-9);
+  assert.ok(Math.abs(done.life / plain.life - 1.5) < 1e-9, 'the ps carries the longer life');
 });

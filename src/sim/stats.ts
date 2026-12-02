@@ -92,6 +92,7 @@ export class PlayerStats {
     let changed = false;
     for (const [k, t] of this.buffs) { if (t - dt <= 0) { this.buffs.delete(k); changed = true; } else this.buffs.set(k, t - dt); }
     if (changed) this.recompute(inv);
+    this.lastThrowT += dt;
     this.mana = Math.min(this.maxMana, this.mana + (2.2 + this.attr.arc * 0.12 + this.d.manaRegen) * manaMul(this) * dt);
     // hunger: a slow baseline plus exhaustion from effort
     this.exhaustion += dt * (sprinting ? 0.055 : 0.014);

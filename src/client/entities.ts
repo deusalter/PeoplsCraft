@@ -423,13 +423,13 @@ export class EntityStore implements Bodies, Ghosts {
     if (!net) return;
     switch (ev[0]) {
       case 'ps': {
-        const [, id, kind, x, y, z, vx, vy, vz, life, , cseq] = ev;
+        const [, id, kind, x, y, z, vx, vy, vz, life, , cseq, grav] = ev;
         let v: ProjView | null = null;
         // the shooter's own shot takes the place of the stand-in it flew for that `fire`
         if (cseq) for (const q of this.projs) if (q.active && q.ghost === cseq) { v = q; break; }
         v = v ?? net.projs.get(id) ?? this.freeProj();
         v.active = true; v.id = id; v.ghost = 0; v.def = PROJECTILES[PROJ_KEYS[kind]] ?? PROJECTILES.arrow;
-        v.x = v.px = x; v.y = v.py = y; v.z = v.pz = z; v.vx = vx; v.vy = vy; v.vz = vz; v.life = life;
+        v.x = v.px = x; v.y = v.py = y; v.z = v.pz = z; v.vx = vx; v.vy = vy; v.vz = vz; v.life = life; v.grav = grav ?? 1;
         net.projs.set(id, v);
         break;
       }
@@ -478,9 +478,9 @@ export class EntityStore implements Bodies, Ghosts {
   }
 
   /** Ghosts: a shooter's shot, flown at once, until the host's `ps` for it arrives or GHOST_SECONDS pass without one. */
-  ghost(seq: number, kind: string, x: number, y: number, z: number, dx: number, dy: number, dz: number, speed?: number): void {
+  ghost(seq: number, kind: string, x: number, y: number, z: number, dx: number, dy: number, dz: number, speed?: number, grav = 1): void {
     const d = PROJECTILES[kind] ?? PROJECTILES.arrow, sp = speed || d.speed, l = Math.hypot(dx, dy, dz) || 1, v = this.freeProj();
-    v.active = true; v.id = 0; v.ghost = seq; v.def = d; v.life = GHOST_SECONDS;
+    v.active = true; v.id = 0; v.ghost = seq; v.def = d; v.life = GHOST_SECONDS; v.grav = grav;
     v.x = v.px = x; v.y = v.py = y; v.z = v.pz = z; v.vx = (dx / l) * sp; v.vy = (dy / l) * sp; v.vz = (dz / l) * sp;
   }
 
@@ -501,7 +501,7 @@ export class EntityStore implements Bodies, Ghosts {
       v.px = v.x; v.py = v.y; v.pz = v.z;
       v.life -= dt;
       if (v.life <= 0) { this.endProj(v); continue; }
-      v.vy -= v.def.gravity * dt;
+      v.vy -= v.def.gravity * v.grav * dt;
       const sx = v.vx * dt, sy = v.vy * dt, sz = v.vz * dt, len = Math.hypot(sx, sy, sz) || 1e-6;
       raycast(w, v.x, v.y, v.z, sx / len, sy / len, sz / len, len, ray, false, true);
       const t = ray.hit ? ray.dist : len;

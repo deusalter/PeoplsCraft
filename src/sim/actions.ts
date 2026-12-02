@@ -429,8 +429,7 @@ export function fire(sim: Sim, p: SimPlayer, ox: number, oy: number, oz: number,
     // a Jalit arrow burns what it strikes (6.7); Pitch sets any arrow burning with coal from the pack (1.2 r6a)
     const burn = a.k === 'ember_arrow' ? extra : pitch(sim, p, extra);
     if (!keepAmmo(sim, p)) { if (--a.n <= 0) inv.slots[slot] = null; inv.touch(); }
-    const pr = w.proj.fire('arrow', ox + dx * 0.4, oy - 0.12 + dy * 0.4, oz + dz * 0.4, dx, dy + 0.02, dz, (wpn.dmg + extra) * st.dmgMult('ranged') * (crit ? 2 : 1) * mod.dmg, p, cseq, wpn.projSpeed === undefined ? undefined : wpn.projSpeed * mod.speed, 'ranged', wpn.knock, crit, lead, burn);
-    if (pr) { pr.grav = mod.grav; pr.life *= mod.life; }
+    w.proj.fire('arrow', ox + dx * 0.4, oy - 0.12 + dy * 0.4, oz + dz * 0.4, dx, dy + 0.02, dz, (wpn.dmg + extra) * st.dmgMult('ranged') * (crit ? 2 : 1) * mod.dmg, p, cseq, wpn.projSpeed === undefined ? undefined : wpn.projSpeed * mod.speed, 'ranged', wpn.knock, crit, lead, burn, mod.grav, mod.life);
     sim.sink.emit(others, ['s', 'bow', 1, 1, ox, oy, oz]);
     p.swingSeq++;
     return 1;
@@ -441,8 +440,8 @@ export function fire(sim: Sim, p: SimPlayer, ox: number, oy: number, oz: number,
   if (st.mana < cost && !(style === 'magic' && overdrive(sim, p, cost))) return 3;
   if (st.mana >= cost) st.mana -= cost;
   if (style === 'magic') {
-    const pr = w.proj.fire(wpn.proj!, ox + dx * 0.5, oy - 0.15 + dy * 0.5, oz + dz * 0.5, dx, dy, dz, wpn.dmg * st.dmgMult('magic') * (crit ? 2 : 1) * mod!.dmg, p, cseq, wpn.projSpeed === undefined ? undefined : wpn.projSpeed * mod!.speed, 'magic', wpn.knock, crit, lead);
-    if (pr) pr.life *= mod!.life;
+    st.lastThrowT = 0;
+    w.proj.fire(wpn.proj!, ox + dx * 0.5, oy - 0.15 + dy * 0.5, oz + dz * 0.5, dx, dy, dz, wpn.dmg * st.dmgMult('magic') * (crit ? 2 : 1) * mod!.dmg, p, cseq, wpn.projSpeed === undefined ? undefined : wpn.projSpeed * mod!.speed, 'magic', wpn.knock, crit, lead, 0, mod!.grav, mod!.life);
     sim.sink.emit(others, ['s', 'magic', 1, 1, ox, oy, oz]);
   } else {
     const mine = w.mobs.list.filter((m) => m.active && m.def.ai === 'minion' && m.owner === p.id);

@@ -42,9 +42,12 @@ export class Proj {
 }
 const hit = newRayHit();
 
-/** The `ps` event of a projectile as it is now. `own`: for its shooter, who is told which of their shots it is. */
+/** The `ps` event of a projectile as it is now. `own`: for its shooter, who is told which of their shots it is. A shot
+ *  that falls by less than its kind's gravity (`r1`) carries the share last. */
 export function psOf(p: Proj, own: boolean): Fx {
-  return ['ps', p.id, KIND.get(p.def) ?? 0, p.x, p.y, p.z, p.vx, p.vy, p.vz, Math.max(0, p.life), p.player ? 1 : 0, own ? p.cseq : 0];
+  const ev: Fx = ['ps', p.id, KIND.get(p.def) ?? 0, p.x, p.y, p.z, p.vx, p.vy, p.vz, Math.max(0, p.life), p.player ? 1 : 0, own ? p.cseq : 0];
+  if (p.grav !== 1) ev.push(p.grav);
+  return ev;
 }
 
 export class ProjSim {
@@ -66,8 +69,9 @@ export class ProjSim {
 
   /** `by`: the player who shot it, or null for a creature's shot (which only players can be hit by). `cseq`: the `seq`
    *  of the player's `fire` message. `lead`: seconds the shot is flown at once, with full hit testing, before anyone is
-   *  told of it: the time the shooter's message spent on its way. Null when the pool is full. */
-  fire(kind: string, x: number, y: number, z: number, dx: number, dy: number, dz: number, dmg: number, by: SimPlayer | null, cseq = 0, speed?: number, style: Style = 'ranged', knock = 3, crit = false, lead = 0, burn = 0): Proj | null {
+   *  told of it: the time the shooter's message spent on its way. `grav` and `lifeMul`: the share of its kind's gravity and
+   *  life it flies with (`r1`, `c3a`), set before the lead flight and the `ps`. Null when the pool is full. */
+  fire(kind: string, x: number, y: number, z: number, dx: number, dy: number, dz: number, dmg: number, by: SimPlayer | null, cseq = 0, speed?: number, style: Style = 'ranged', knock = 3, crit = false, lead = 0, burn = 0, grav = 1, lifeMul = 1): Proj | null {
     const list = this.list, realm = this.realm, sink = realm.sim.sink;
     let i = 0;
     while (i < this.hi && list[i].active) i++;
@@ -80,8 +84,8 @@ export class ProjSim {
     if (this.wrapped) while (this.byId(id)) id = id >= ID_MAX ? 1 : id + 1;
     if (id >= ID_MAX) { this.nextId = 1; this.wrapped = true; } else this.nextId = id + 1;
     p.active = true; p.id = id; p.def = d; p.x = x; p.y = y; p.z = z; p.vx = (dx / l) * sp; p.vy = (dy / l) * sp; p.vz = (dz / l) * sp;
-    p.life = d.life; p.dmg = dmg; p.player = !!by; p.by = by ? by.id : null; p.cseq = cseq; p.style = style; p.knock = knock; p.crit = crit; p.hit.clear(); p.src = 0;
-    p.key = PROJECTILES[kind] ? kind : 'arrow'; p.harm = projHarm(p.key); p.burn = burn; p.grav = 1;
+    p.life = d.life * lifeMul; p.dmg = dmg; p.player = !!by; p.by = by ? by.id : null; p.cseq = cseq; p.style = style; p.knock = knock; p.crit = crit; p.hit.clear(); p.src = 0;
+    p.key = PROJECTILES[kind] ? kind : 'arrow'; p.harm = projHarm(p.key); p.burn = burn; p.grav = grav;
     let how = -1;
     for (let t = lead; t > 1e-6 && how < 0; t -= STEP) how = this.step(p, Math.min(STEP, t));
     // the shooter is told which of their shots this is; everyone else learns of it by interest

@@ -4,6 +4,7 @@ import test from 'node:test';
 import { B } from '../../src/data/blocks';
 import { MS_BURN, MS_DOWN, MS_PIN, msIndex } from '../../src/data/states';
 import { spotVisible } from '../../src/client/skillsight';
+import { fire } from '../../src/sim/actions';
 import type { Proj } from '../../src/sim/projectiles';
 import { pitch, projHit, shotMods } from '../../src/sim/skills';
 import { apply } from '../../src/sim/states';
@@ -58,4 +59,33 @@ test('Spotter tells the crew within 64; the mark hides behind a wall', () => {
   assert.equal(spotVisible(r.realm, 0.5, eye, 0.5, 5.5, top + 0.5, 0.5), true);
   r.store.setBlock(3, top, 0, B.stone); r.store.setBlock(3, top + 1, 0, B.stone);
   assert.equal(spotVisible(r.realm, 0.5, eye, 0.5, 5.5, top + 0.5, 0.5), false);
+});
+test('Draw weight at rank 3: the arrow flies 30% faster and falls by 0.7 of its gravity, and its ps says so', () => {
+  const r = crew(), a = r.a, top = r.store.top;
+  a.inv.slots[0] = { k: 'iron_bow', n: 1 }; a.inv.slots[1] = { k: 'arrow', n: 10 }; a.inv.sel = 0; a.inv.touch(); a.stats.recompute(a.inv);
+  const shoot = (): { speed: number; ps: unknown[]; grav: number } => {
+    r.ev.length = 0;
+    assert.equal(fire(r.sim, a, a.body.x, top + 1.6, a.body.z, 1, 0, 0), 1);
+    const ps = r.ev.find(([to, e]) => e[0] === 'ps' && 'p' in to)![1] as unknown[];
+    const pr = r.realm.proj.byId(ps[1] as number)!;
+    return { speed: Math.hypot(pr.vx, pr.vy, pr.vz), ps, grav: pr.grav };
+  };
+  const plain = shoot();
+  assert.equal(plain.ps.length, 12, 'a plain shot carries no gravity');
+  ranks(a, { r1: 3 });
+  const drawn = shoot();
+  assert.ok(Math.abs(drawn.speed / plain.speed - 1.3) < 1e-9);
+  assert.ok(Math.abs(drawn.grav - 0.7) < 1e-9);
+  assert.ok(Math.abs((drawn.ps[12] as number) - 0.7) < 1e-9, 'the client flies it with the same fall');
+});
+test('Pitch: an arrow loosed with coal in the pack sets a thornling burning 3 s', () => {
+  const r = crew(), a = r.a, top = r.store.top, m = put(r, 'thornling', 4.5, top, 0.5);
+  r.b.body.teleport(0.5, top, 6.5);
+  ranks(a, { r6a: 1 });
+  a.inv.slots[0] = { k: 'iron_bow', n: 1 }; a.inv.slots[1] = { k: 'arrow', n: 10 }; a.inv.slots[2] = { k: 'coal', n: 1 }; a.inv.sel = 0; a.inv.touch(); a.stats.recompute(a.inv);
+  m.hp = m.maxHp = 1e4;
+  assert.equal(fire(r.sim, a, 0.5, top + m.h * 0.5, 0.5, 1, -0.02, 0), 1);
+  for (let i = 0; i < 60 && !(m.st & MS_BURN); i++) r.realm.proj.tick(1 / 60);
+  assert.ok(m.st & MS_BURN, 'burning');
+  assert.ok(m.stT[msIndex(MS_BURN)] > 2.8 && m.stT[msIndex(MS_BURN)] <= 3, `for 3 s (${m.stT[msIndex(MS_BURN)]})`);
 });
