@@ -629,7 +629,7 @@ export function onItem(sim: Sim, p: SimPlayer, m: C2SOf<'item'>): number {
   }
   if (d.use === 'recall') return recall(sim, p) ? 2 : 0;
   // docs/rpg/DESIGN.md 4.5: the Wire Net and the Sealed Jar, within the use credit
-  if (d.use === 'net' || d.use === 'jar') { if (p.useCredit < USE_COST || !oldUse(sim, p, it!)) return 0; p.useCredit -= USE_COST; return 2; }
+  if (d.use === 'net' || d.use === 'jar') { if (m.slot !== p.inv.sel || p.useCredit < USE_COST || !oldUse(sim, p, it!)) return 0; p.useCredit -= USE_COST; return 2; }
   // docs/rpg/DESIGN.md 2.3: a lit torch held to the wound while sneaking burns spore out
   if (it!.k === 'torch') { if (p.useCredit < USE_COST || !torchWound(sim, p, m.slot)) return 0; p.useCredit -= USE_COST; return 2; }
   if (!(d.food || d.heal || d.restoreMana || d.buff) || p.useCredit < USE_COST) return 0;

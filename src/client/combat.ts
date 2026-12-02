@@ -155,6 +155,14 @@ export class Combat implements ActHost {
       else { const seq = c.nextSeq(); this.session.act({ t: 'item', seq, slot: inv.sel }); }
       return true;
     }
+    // docs/rpg/DESIGN.md 4.5: the host throws the Wire Net along the look it holds, or opens the Sealed Jar; either is spent
+    if (d.use === 'net' || d.use === 'jar') {
+      const seq = c.nextSeq();
+      c.internal(seq, { o: '_held', n: 1 });
+      this.session.act({ t: 'item', seq, slot: inv.sel });
+      this.useCd = USE_COST; this.v.swing();
+      return true;
+    }
     if (d.food || d.heal || d.restoreMana || d.buff) {
       const r = this.consume(inv.sel);
       if (r === 2) this.v.swing();
