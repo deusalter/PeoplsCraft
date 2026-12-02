@@ -19,7 +19,7 @@ import { NpcSim } from './npcs';
 import { LINGER, active, mailDrops, newPlayer, respawn, type SimPlayer, tickPlayer, tickSleep, toRecord } from './player';
 import { QuestSim } from './quests';
 import { Realm, type RealmStore } from './realm';
-import { type Batch, type PlayerRecord, type WorldRecord, genOf } from './storage';
+import { type Batch, type PlayerRecord, type WorldRecord, formatOf, genOf } from './storage';
 import { tickSites } from './sites';
 import { arrive, suspendRealm, tickPortal } from './travel';
 import { PH, type PhaseTimes } from './phases';
@@ -419,7 +419,7 @@ export class Sim {
       if (p.parked) parked.set(p.id, JSON.stringify(rec));
       players.push(rec);
     }
-    const batch: Batch = { world: plain({ ...w, state: this.exportShared() }), players, chunks: this.deps.edits.take(all) };
+    const batch: Batch = { world: plain({ ...w, format: formatOf(this.gen), state: this.exportShared() }), players, chunks: this.deps.edits.take(all) };
     this.taken.set(batch, parked);
     return batch;
   }

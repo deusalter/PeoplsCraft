@@ -349,6 +349,20 @@ test('the eight: the loss of boss:4 to boss:8 at the first step the clock reache
   assert.equal(r.sim.shared.kills!.b_sporemother, 2);
 });
 
+test('the eight: a world saved before the day of a kill was kept still opens the loss of boss:4 to boss:8, eight dawns after this build first looks', () => {
+  const r = crew({ clock: 20.4, flags: ['boss:4', 'boss:5', 'boss:6', 'boss:7', 'boss:8'] });
+  tick(r);
+  for (const n of [4, 5, 6, 7, 8]) assert.ok(r.sim.flags.has(`bossday:${n}:20`), [...r.sim.flags].join(' '));
+  r.sim.shared.clock = 27.99; tick(r);
+  assert.ok(!open(r, 'b_regent', 'loss'));
+  const s = crew({ clock: 28.0, flags: [...r.sim.flags] }); tick(s);
+  for (const k of ['b_sporemother', 'b_regent', 'b_luminarch', 'b_hart', 'b_sovereign']) assert.ok(open(s, k, 'loss'), k);
+  // a later kill of one of them changes no day
+  const m = put(s, 'b_regent', 0.5, TOP, 20.5); m.boss!.altar = [0, TOP - 1, 20];
+  kill(s, m, s.a);
+  assert.deepEqual([...s.sim.flags].filter((f) => f.startsWith('bossday:5:')), ['bossday:5:20']);
+});
+
 test('eight.once: Kankāl killed while a Tama it brought up is still active; Maruhar and its Kīta', () => {
   const r = crew();
   const m = put(r, 'b_warden', 0.5, TOP, 20.5); m.boss!.altar = [0, TOP - 1, 20];

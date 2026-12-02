@@ -161,7 +161,7 @@ function stand(sim: Sim, id: string, x: number, y: number, z: number): void {
 const seen = (sim: Sim, k: string): string[] => [...sim.flags].filter((f) => f.startsWith(`cx:site:${k}.`)).sort();
 
 test('coming on a village sets seen and the region it was first seen in, once for the crew', () => {
-  const seed = 42, { sim } = host(seed), cl = sim.climate, t = STRUCTS.find((q) => q.key === 'village')!, size = t.cell * 16;
+  const seed = 42, { sim } = host(seed, GEN), cl = sim.climate, t = STRUCTS.find((q) => q.key === 'village')!, size = t.cell * 16;
   const sp = cl.spawn, a = locate('village', sp[0], sp[1], seed, cl, GEN)!;
   stand(sim, 'far', a[0] + 40, a[1] + 1, a[2]);
   tickSites(sim);

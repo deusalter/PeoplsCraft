@@ -383,8 +383,10 @@ test('IdbStorage: a newer world format or database version is refused, nothing r
   const idb = new FakeIdb(), st = new IdbStorage('w', idb.env());
   await st.commit({ world: worldRec('w'), players: [], chunks: [] });
   (idb.store('worlds').get('w') as any).format = 3;
+  assert.equal((await new IdbStorage('w', idb.env()).open())!.format, 3, 'a world of generator version 2 on is format 3');
+  (idb.store('worlds').get('w') as any).format = 4;
   await assert.rejects(new IdbStorage('w', idb.env()).open(), (e: unknown) => e instanceof StorageError && e.code === 'version');
-  assert.equal((idb.store('worlds').get('w') as any).format, 3);
+  assert.equal((idb.store('worlds').get('w') as any).format, 4);
   idb.dbs.get(DB_NAME)!.version = 3;
   await assert.rejects(new IdbStorage('w', idb.env()).open(), (e: unknown) => e instanceof StorageError && e.code === 'version');
 });

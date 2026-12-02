@@ -113,7 +113,7 @@ const LANDS = [BIOME.plains, BIOME.forest, BIOME.palewood, BIOME.bloomvale, BIOM
 export const STRUCTS: StructType[] = [
   // the sites of plan A.3 on the living ground, in the order A.1 fixes, ahead of the village
   CROSSING, PAN, FOLD, LONE_TREE, PRINTS, FIRE_RING, TREE_FLOOR, QUARRY, COLUMN, SHAFT,
-  { key: 'village', dim: 0, cell: 20, chance: 0.75, radius: 30, salt: 11, y: 'surface', biomes: LANDS, dry: true, sight: { dist: 12 },
+  { key: 'village', dim: 0, cell: 20, chance: 0.75, radius: 30, salt: 11, y: 'surface', biomes: LANDS, dry: true, sight: { dist: 12, since: 2 },
     // from step 4 on no ruin or killing floor, stamped after the village, takes part of it
     fits(x, z, cl, seed, gen) { return gen < 2 || !STRUCTS.some((u) => u.dim === 0 && (u.key === 'ruin' || u.key.startsWith('arena')) && regionsNear(u, x, z, 32 + u.radius, (rx, rz) => near(structAt(u, rx, rz, seed, cl, gen), x, z, 32 + u.radius + 1))); },
     build(w, x, y, z, r, cl, seed, gen) {
@@ -143,7 +143,7 @@ export const STRUCTS: StructType[] = [
         }
       }
     } },
-  { key: 'ruin', dim: 0, cell: 8, chance: 0.5, radius: 6, salt: 23, y: 'surface', dry: true, sight: { dist: 12 },
+  { key: 'ruin', dim: 0, cell: 8, chance: 0.5, radius: 6, salt: 23, y: 'surface', dry: true, sight: { dist: 12, since: 2 },
     // from step 4 on no killing floor, stamped after the ruin, takes part of it
     fits(x, z, cl, seed, gen) { return gen < 2 || !STRUCTS.some((u) => u.dim === 0 && u.key.startsWith('arena') && regionsNear(u, x, z, 8 + u.radius, (rx, rz) => near(structAt(u, rx, rz, seed, cl, gen), x, z, 8 + u.radius + 1))); },
     build(w, x, y, z, r, _cl, _seed, gen) {
@@ -317,7 +317,7 @@ export const STRUCTS: StructType[] = [
       for (const d of [7, 11, 15]) w.set(x + d, y + domeOf(d, 0), z, B.sporelamp);
       dais(w, x, y, z, B.gloomstone, B.altar4);
     } },
-  { key: 'cache1', dim: 1, cell: 6, chance: 0.6, radius: 5, salt: 137, y: 'under', sight: { dist: 8 }, fits: vaultFits,
+  { key: 'cache1', dim: 1, cell: 6, chance: 0.6, radius: 5, salt: 137, y: 'under', sight: { dist: 8, since: 2 }, fits: vaultFits,
     build(w, x, y, z) {
       for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) for (let k = -1; k <= 4; k++) {
         const shell = Math.abs(dx) === 3 || Math.abs(dz) === 3 || k < 0 || k === 4, gap = shell && dz === 3 && Math.abs(dx) <= 0 && k >= 0 && k < 2;
@@ -356,7 +356,7 @@ export const STRUCTS: StructType[] = [
       const [dir, n] = floorLine(x, z, seed)!, [ax, az] = DIRS[dir];
       for (let j = 1; j <= n; j++) w.set(x + ax * (15 + 2 * j), y, z + az * (15 + 2 * j), B.riftstone);
     } },
-  { key: 'cache2', dim: 2, cell: 6, chance: 0.6, radius: 5, salt: 149, y: 132, sight: { dist: 8 },
+  { key: 'cache2', dim: 2, cell: 6, chance: 0.6, radius: 5, salt: 149, y: 132, sight: { dist: 8, since: 2 },
     // from step 4 on no island, nor a tree or a spire on one, comes within a piece of the store
     fits(x, z, _cl, seed, gen) {
       if (gen < 2) return true;
@@ -635,8 +635,10 @@ export function sightNear(t: StructType, x: number, y: number, z: number, seed: 
   return hit;
 }
 /** The region of a dungeon one of whose rooms holds the feet at (x, y, z): within 4 of the room's middle in x and in z,
- *  from the origin's height to 4 above it, the air inside its shell. */
+ *  from the origin's height to 4 above it, the air inside its shell. None in a world of version 1, whose stores are open
+ *  to the rock and are not the stores the lines name, as a row's `sight.since` keeps it. */
 export function dungeonRoomAt(x: number, y: number, z: number, seed: number, cl: Climate, gen: number): [number, number] | null {
+  if (gen < 2) return null;
   const t = BY_KEY.get('dungeon')!, fx = Math.floor(x), fy = Math.floor(y), fz = Math.floor(z);
   let hit: [number, number] | null = null;
   regionsNear(t, x, z, 40, (rx, rz) => {
@@ -652,7 +654,7 @@ export function dungeonRoomAt(x: number, y: number, z: number, seed: number, cl:
  *  living ground's cells, for a hearthstone; the burned floor is tested on the village, as the host does. */
 export function standsAt(key: string, dim: number, x: number, y: number, z: number, seed: number, cl: Climate, gen: number, slack: number, blockAt: (x: number, y: number, z: number) => number): boolean {
   const t = BY_KEY.get(key);
-  if (t?.sight) return t.dim === dim && !!sightNear(t, x, y, z, seed, t.dim === 0 ? cl : null, gen, slack);
+  if (t?.sight) return t.dim === dim && (t.sight.since ?? 1) <= gen && !!sightNear(t, x, y, z, seed, t.dim === 0 ? cl : null, gen, slack);
   if (key === 'dungeon') return dim === 0 && !!dungeonRoomAt(x, y, z, seed, cl, gen);
   if ((key !== 'hearth' && key !== 'burned_hearths') || dim !== 0) return false;
   const at = houseAt(x, y, z, seed, cl, gen);

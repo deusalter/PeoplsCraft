@@ -317,9 +317,9 @@ function tests(): void {
     await writeFile(join(dir, 'backups', stamps[1], 'world.json'), 'garbage');
     e = await rejects(new DiskStorage(dir, quiet).open(), 'corrupt');
     assert.match(e.message, new RegExp(`newest backup that reads is ${stamps[0]}`));
-    await writeFile(join(dir, 'world.json'), JSON.stringify({ ...worldRec(3), format: 3 }));
+    await writeFile(join(dir, 'world.json'), JSON.stringify({ ...worldRec(3), format: 4 }));
     e = await rejects(new DiskStorage(dir, quiet).open(), 'version');
-    assert.equal(JSON.parse(await readFile(join(dir, 'world.json'), 'utf8')).format, 3, 'nothing is rewritten');
+    assert.equal(JSON.parse(await readFile(join(dir, 'world.json'), 'utf8')).format, 4, 'nothing is rewritten');
     await rm(join(dir, 'world.json'));
     await rejects(new DiskStorage(dir, quiet).open(), 'corrupt');
 
