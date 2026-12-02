@@ -590,7 +590,7 @@ for (const [key, steps] of CODEX) {
   e('toast', 'practice_back', 'rpg-skills', { slots: ['{n}'] });
   // 3.8, 4.8 (part 4)
   for (const k of ['bench2', 'bench3', 'bench4', 'bench5', 'sealed_bench']) e('block.desc', k, 'rpg-gear', { limit: 90 });
-  for (const k of ['title', 'work', 'costs', 'quench_none', 'quench_bar', 'quench_remains', 'quench_elder', 'quench_crystal', 'quench_charge', 'spent', 'too_hard', 'old', 'no_bars', 'no_fuel', 'not_piece', 'not_quench', 'left', 'odds', 'likely']) e('rework.ui', k, 'rpg-gear', { slots: { costs: ['{n}', '{bar}', '{fuel}'], left: ['{n}'], odds: ['{hazard}', '{plain}'], likely: ['{list}'] }[k] });
+  for (const k of ['title', 'work', 'costs', 'quench_none', 'quench_bar', 'quench_remains', 'quench_elder', 'quench_crystal', 'quench_charge', 'spent', 'too_hard', 'old', 'no_bars', 'no_fuel', 'not_piece', 'not_quench', 'left', 'odds', 'likely', 'slot_piece', 'slot_bars', 'slot_quench']) e('rework.ui', k, 'rpg-gear', { slots: { costs: ['{n}', '{bar}', '{fuel}'], left: ['{n}'], odds: ['{hazard}', '{plain}'], likely: ['{list}'] }[k] });
   e('tip', 'burns', 'rpg-gear');
   for (const k of ['settled', 'bench_spent']) e('toast', k, 'rpg-gear', { limit: 60 });
   for (const k of ['hunter_harness', 'long_pike', 'stone_staff', 'flier_net', 'lees_jar']) e('old.note', k, 'rpg-gear');

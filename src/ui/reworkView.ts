@@ -9,8 +9,10 @@ export function drawRework(root: HTMLElement, m: ReworkModel, send: (op: WireOp)
   root.className = 'rework';
   el('div', 'ln', root, `${m.bench}: ${tx('rework.ui:left', { n: m.left })}`);
   if (m.barKey && m.needBars) el('div', 'ln dim', root, tx('rework.ui:costs', { n: m.needBars, bar: item(m.barKey).name, fuel: item('coal').name }));
-  el('div', 'ln', root, tx('rework.ui:quench_' + m.quenchKind));
-  if (m.piece) {
+  // with nothing on the bench, what to lay on it; the quench and its odds once there is a piece
+  if (!m.piece) el('div', 'ln dim', root, tx('rework.ui:not_piece'));
+  else {
+    el('div', 'ln', root, tx('rework.ui:quench_' + m.quenchKind));
     el('div', 'ln dim', root, tx('rework.ui:odds', { hazard: Math.round(m.odds.hazard * 100), plain: Math.round(m.odds.plain * 100) }));
     if (m.odds.likely.length) el('div', 'ln dim', root, tx('rework.ui:likely', { list: m.odds.likely.join(', ') }));
   }

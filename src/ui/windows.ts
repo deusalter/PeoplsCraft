@@ -290,7 +290,8 @@ export class Windows {
       // docs/rpg/DESIGN.md 3.9: the piece, the bars, the fuel and the quench, then the bench's own drawing
       el('div', 'ttl', mid, tx('rework.ui:title'));
       const row = el('div', 'wrow', mid);
-      for (let i = 0; i < 4; i++) { const v = this.slot(row, this.bench!.s, i, 'bench'); if (i === 0) this.benchPiece = v; }
+      const lbl = [tx('rework.ui:slot_piece'), tx('rework.ui:slot_bars'), tx('win:slot.fuel'), tx('rework.ui:slot_quench')];
+      for (let i = 0; i < 4; i++) { const v = this.slot(row, this.bench!.s, i, 'bench', lbl[i]); if (i === 0) this.benchPiece = v; }
       this.benchEl = el('div', '', mid); this.benchSig = '';
       this.drawBench();
     } else if (this.mode === 'shop') {
