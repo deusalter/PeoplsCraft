@@ -40,13 +40,13 @@
  ],
  "old.note:lees_jar": [
   "A jar of fired clay, sealed with pitch. It is heavy for its size.",
-  "Lees inside it, a great deal. Opened in the open, it draws."
+  "Lees inside it, a great deal. Opened in the open, it would draw."
  ],
  "gear.desc:hunter_harness": "Cannot sprint. Hard to knock down.",
  "gear.desc:long_pike": "Reaches 5.5 strides. Slow.",
  "gear.desc:stone_staff": "Cheap on the arm. Loosens twice as long. Slower walk.",
  "item.desc:flier_net": "Thrown at fliers: downs them for 4 seconds.",
- "item.desc:lees_jar": "Holds a great stone one night. Opened elsewhere, it draws.",
+ "item.desc:lees_jar": "Holds a great stone one night. Opened elsewhere, it would draw.",
  "codex.seen:old:hunter_harness": "Out of a great feeder's remains: a harness made for someone bigger than us, scale over plate. The householders say hunters went to the stones and did not come back.",
  "codex.seen:old:long_pike": "Out of a great feeder's remains: a pike with an Ākās head. Whoever carried it kept feeders at the length of the haft.",
  "codex.seen:old:stone_staff": "In a vault in the hollow: a staff cut from stone. It throws as well as ours and costs the arm almost nothing.",

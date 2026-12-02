@@ -21514,7 +21514,7 @@
    "key": "cooling",
    "needs": [],
    "file": "src/ui/models/map.ts",
-   "line": 202,
+   "line": 209,
    "now": "",
    "voice": "label",
    "limit": 40,
@@ -21523,7 +21523,7 @@
     "{s}"
    ],
    "at": [
-    "src/ui/models/map.ts:202",
+    "src/ui/models/map.ts:209",
     "src/sim/known.ts:118"
    ]
   },
@@ -21627,13 +21627,13 @@
    "key": "no_stone",
    "needs": [],
    "file": "src/ui/models/map.ts",
-   "line": 201,
+   "line": 208,
    "now": "",
    "voice": "label",
    "limit": 40,
    "assign": "rpg-map",
    "at": [
-    "src/ui/models/map.ts:201",
+    "src/ui/models/map.ts:208",
     "src/sim/known.ts:117"
    ]
   },
