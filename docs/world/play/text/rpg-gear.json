@@ -21,7 +21,7 @@
  "toast:settled": "The gear in this chest has settled.",
  "toast:bench_spent": "The remains in the bench are spent.",
  "codex.seen:ground:rework": "Laid on a bench built round great remains, a blade loosens and sets again. What it is quenched in changes how it sets. The same remains go only so far.",
- "codex.seen:ground:settle": "Gear left shut in a chest near the floor of the world sets a little better each round of the moon. Higher up it is slower, and on the islands it does not happen.",
+ "codex.seen:ground:settle": "Gear left shut in a chest near the floor of the world sets a little better each round of the moon. Higher up it is slower; on the islands it does not happen.",
  "old.note:hunter_harness": [
   "Hīrak scale riveted over Jalit plate. Heavier than anything we wear.",
   "It turns more than our harness, and the one inside it cannot run."
@@ -46,7 +46,7 @@
  "gear.desc:long_pike": "Reaches 5.5 strides. Slow.",
  "gear.desc:stone_staff": "Cheap on the arm. Loosens twice as long. Slower walk.",
  "item.desc:flier_net": "Thrown at fliers: downs them for 4 seconds.",
- "item.desc:lees_jar": "Holds a great stone one night. Opened anywhere else, feeders come up all round.",
+ "item.desc:lees_jar": "A night at a great stone. Opened elsewhere, feeders come up.",
  "codex.seen:old:hunter_harness": "Out of a great feeder's remains: a harness made for someone bigger than us, scale over plate. The householders say hunters went to the stones and did not come back.",
  "codex.seen:old:long_pike": "Out of a great feeder's remains: a pike with an Ākās head. Whoever carried it kept feeders at the length of the haft.",
  "codex.seen:old:stone_staff": "In a vault in the hollow: a staff cut from stone. It throws as well as ours and costs the arm almost nothing.",

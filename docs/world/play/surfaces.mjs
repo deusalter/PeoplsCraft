@@ -647,7 +647,8 @@ for (const [key, steps] of CODEX) {
     const id = `${surface}:${key}`;
     RPG_ASSIGN.set(id, file);
     const have = entries.get(id);
-    if (have) { have.assign = file; continue; }
+    // an entry the step 4 sweeps already made (an item's or block's line) takes the voice and limit its Text heading gives
+    if (have) { have.assign = file; if (o.voice) have.voice = o.voice; if (o.limit) have.limit = o.limit; if (o.lines) have.lines = o.lines; continue; }
     add(surface, key, { ...o, planned: true });
   }
 }

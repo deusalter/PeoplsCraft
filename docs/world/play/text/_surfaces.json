@@ -4977,7 +4977,7 @@
    "line": 213,
    "now": "",
    "voice": "note",
-   "limit": 120,
+   "limit": 90,
    "assign": "rpg-gear"
   },
   "block.desc:bench3": {
@@ -4991,7 +4991,7 @@
    "line": 214,
    "now": "",
    "voice": "note",
-   "limit": 120,
+   "limit": 90,
    "assign": "rpg-gear"
   },
   "block.desc:bench4": {
@@ -5005,7 +5005,7 @@
    "line": 215,
    "now": "",
    "voice": "note",
-   "limit": 120,
+   "limit": 90,
    "assign": "rpg-gear"
   },
   "block.desc:bench5": {
@@ -5019,7 +5019,7 @@
    "line": 216,
    "now": "",
    "voice": "note",
-   "limit": 120,
+   "limit": 90,
    "assign": "rpg-gear"
   },
   "block.desc:berry_bush": {
@@ -6327,7 +6327,7 @@
    "line": 217,
    "now": "",
    "voice": "note",
-   "limit": 120,
+   "limit": 90,
    "assign": "rpg-gear"
   },
   "block.desc:skysoil": {
@@ -17426,8 +17426,8 @@
    "file": "src/data/items.ts",
    "line": 230,
    "now": "",
-   "voice": "note",
-   "limit": 120,
+   "voice": "label",
+   "limit": 60,
    "assign": "rpg-gear"
   },
   "gear.desc:iron_axe": {
@@ -17705,8 +17705,8 @@
    "file": "src/data/items.ts",
    "line": 231,
    "now": "",
-   "voice": "note",
-   "limit": 120,
+   "voice": "label",
+   "limit": 60,
    "assign": "rpg-gear"
   },
   "gear.desc:lumenite_axe": {
@@ -18585,8 +18585,8 @@
    "file": "src/data/items.ts",
    "line": 232,
    "now": "",
-   "voice": "note",
-   "limit": 120,
+   "voice": "label",
+   "limit": 60,
    "assign": "rpg-gear"
   },
   "gear.desc:stone_sword": {
@@ -19891,7 +19891,7 @@
    "line": 113,
    "now": "",
    "voice": "note",
-   "limit": 120,
+   "limit": 90,
    "assign": "rpg-elders"
   },
   "item.desc:elder_gnawer_remains": {
@@ -19904,7 +19904,7 @@
    "line": 109,
    "now": "",
    "voice": "note",
-   "limit": 120,
+   "limit": 90,
    "assign": "rpg-elders"
   },
   "item.desc:elder_knight_remains": {
@@ -19917,7 +19917,7 @@
    "line": 110,
    "now": "",
    "voice": "note",
-   "limit": 120,
+   "limit": 90,
    "assign": "rpg-elders"
   },
   "item.desc:elder_lurker_remains": {
@@ -19930,7 +19930,7 @@
    "line": 108,
    "now": "",
    "voice": "note",
-   "limit": 120,
+   "limit": 90,
    "assign": "rpg-elders"
   },
   "item.desc:elder_ray_remains": {
@@ -19943,7 +19943,7 @@
    "line": 114,
    "now": "",
    "voice": "note",
-   "limit": 120,
+   "limit": 90,
    "assign": "rpg-elders"
   },
   "item.desc:elder_shade_remains": {
@@ -19956,7 +19956,7 @@
    "line": 107,
    "now": "",
    "voice": "note",
-   "limit": 120,
+   "limit": 90,
    "assign": "rpg-elders"
   },
   "item.desc:elder_shard_remains": {
@@ -19969,7 +19969,7 @@
    "line": 115,
    "now": "",
    "voice": "note",
-   "limit": 120,
+   "limit": 90,
    "assign": "rpg-elders"
   },
   "item.desc:elder_stalker_remains": {
@@ -19982,7 +19982,7 @@
    "line": 111,
    "now": "",
    "voice": "note",
-   "limit": 120,
+   "limit": 90,
    "assign": "rpg-elders"
   },
   "item.desc:elder_thorn_remains": {
@@ -19995,7 +19995,7 @@
    "line": 112,
    "now": "",
    "voice": "note",
-   "limit": 120,
+   "limit": 90,
    "assign": "rpg-elders"
   },
   "item.desc:ember_dust": {
@@ -20059,8 +20059,8 @@
    "file": "src/data/items.ts",
    "line": 233,
    "now": "",
-   "voice": "note",
-   "limit": 120,
+   "voice": "label",
+   "limit": 60,
    "assign": "rpg-gear"
   },
   "item.desc:flint": {
@@ -20267,8 +20267,8 @@
    "file": "src/data/items.ts",
    "line": 234,
    "now": "",
-   "voice": "note",
-   "limit": 120,
+   "voice": "label",
+   "limit": 60,
    "assign": "rpg-gear"
   },
   "item.desc:lucky_coin": {
@@ -20737,7 +20737,7 @@
    "line": 117,
    "now": "",
    "voice": "note",
-   "limit": 120,
+   "limit": 90,
    "assign": "rpg-stones"
   },
   "item.desc:spore_censer": {
