@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { hurtPlayer } from '../../src/sim/player';
-import { drawTarget, meleeBlow } from '../../src/sim/skills';
+import { drawTarget, meleeAfter, meleeBlow, tickSkills } from '../../src/sim/skills';
 import { sweep } from '../../src/sim/states';
 import { crew, put } from './codexlib';
 import { ranks } from './skillslib';
@@ -68,4 +68,38 @@ test('Break the blow on an older animal ends its wind-up, once in 6 s', () => {
   Object.assign(m.es!, { atk, t: 0.9 });
   r.sim.tick += 400; meleeBlow(r.sim, r.a, m);
   assert.equal(m.es!.atk, atk, 'a blow after the wind-up stops nothing');
+});
+test('Brace at rank 3: standing still half a second with a sword, a blow takes 76%; on the move, all of it', () => {
+  const r = crew(), a = r.a;
+  ranks(a, { m4: 3 });
+  a.inv.slots[0] = { k: 'iron_sword', n: 1 }; a.inv.sel = 0; a.inv.touch(); a.stats.recompute(a.inv);
+  const blow = (): number => { a.stats.d.dodge = 0; a.stats.d.def = 0; a.stats.hurtT = 0; a.stats.hp = a.stats.maxHp; return hurtPlayer(r.sim, a, 50, 0, 0, 'x', null, 0); };
+  a.body.vx = 2; tickSkills(r.sim, a, 1);
+  assert.equal(blow(), 50, 'moving');
+  a.body.vx = 0; tickSkills(r.sim, a, 0.3);
+  assert.equal(blow(), 50, 'not yet half a second');
+  tickSkills(r.sim, a, 0.3);
+  assert.equal(blow(), 38, 'braced');
+});
+test('Shoulder at rank 2: sprinting into a feeder throws it and resets its stroke, once in 3 s', () => {
+  const r = crew(), a = r.a, top = r.store.top, m = put(r, 'thornling', 1.1, top, 0.5);
+  ranks(a, { m5: 2 });
+  a.body.sprinting = true; a.body.vx = 5; m.atkCd = 0.1;
+  tickSkills(r.sim, a, 1 / 60);
+  assert.equal(m.atkCd, m.def.rate ?? 1, 'its stroke reset');
+  assert.ok(Math.abs(Math.hypot(m.kbx, m.kbz) - 6 * (1 - (m.def.knockRes ?? 0))) < 1e-9, 'thrown by the knock of rank 2');
+  assert.ok(m.kbx > 0, 'away from the body');
+  m.atkCd = 0.1;
+  tickSkills(r.sim, a, 1 / 60);
+  assert.equal(m.atkCd, 0.1, 'not again within 3 s');
+});
+test('Finish: a blow that leaves a feeder under 15% kills it; never one of the eight', () => {
+  const r = crew(), top = r.store.top, t = put(r, 'thornling', 2.5, top, 0.5), boss = put(r, 'b_colossus', 6.5, top, 6.5);
+  ranks(r.a, { m6b: 1 });
+  t.hp = t.maxHp * 0.2; meleeAfter(r.sim, r.a, t);
+  assert.equal(t.active, true, 'at 20% it stands');
+  t.hp = t.maxHp * 0.1; meleeAfter(r.sim, r.a, t);
+  assert.equal(t.active, false, 'finished');
+  boss.hp = boss.maxHp * 0.1; meleeAfter(r.sim, r.a, boss);
+  assert.equal(boss.active, true);
 });
