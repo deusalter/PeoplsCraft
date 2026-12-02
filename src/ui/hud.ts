@@ -613,15 +613,19 @@ export class Hud {
     const cam = g.gfx.camera, w = this.vw, h = this.vh, sp = this.rpgSp;
     for (const k of m.listen) {
       // at the edge of sight, in the direction of the grinding (1.2 k3a)
-      const b = bearing(p.x, p.z, p.yaw, k.x, k.z), d = el('div', 'cap', this.rpgMarks, k.kind === 'nest' ? '*' : '+');
-      d.style.cssText = `position:absolute;left:${w / 2 + Math.sin(b) * w * 0.42}px;top:${h / 2 - Math.cos(b) * h * 0.42}px`;
+      const b = bearing(p.x, p.z, p.yaw, k.x, k.z), d = el('div', 'lmark ' + k.kind, this.rpgMarks);
+      // the lower half of the ring stays above the bars and the hotbar
+      const c = Math.cos(b);
+      d.style.left = `${w / 2 + Math.sin(b) * w * 0.42}px`; d.style.top = `${h / 2 - c * h * (c > 0 ? 0.42 : 0.26)}px`;
     }
     const ex = p.x, ey = p.y + p.eye, ez = p.z;
     for (const id of m.spots) {
       const mv = g.ents.mobs.find((q) => q.active && q.id === id);
       if (!mv || !spotVisible(g.world, ex, ey, ez, mv.x, mv.y + mv.h * 0.5, mv.z) || !screenAt(cam, mv.x, mv.y + mv.h + 0.6, mv.z, w, h, sp)) continue;
-      const d = el('div', 'cap', this.rpgMarks, mv.maxHp > 0 ? `${Math.round(mv.hp)}` : '');
-      d.style.cssText = `position:absolute;left:${sp.x}px;top:${sp.y}px;transform:translate(-50%,-50%)`;
+      // the mark over it, and its life under the mark (1.2 r6b)
+      const d = el('div', 'smark', this.rpgMarks);
+      el('i', '', d); if (mv.maxHp > 0) el('b', '', d, `${Math.max(0, Math.round(mv.hp))}/${Math.round(mv.maxHp)}`);
+      d.style.left = `${sp.x}px`; d.style.top = `${sp.y}px`;
     }
   }
 }

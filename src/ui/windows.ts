@@ -61,6 +61,8 @@ export class Windows {
   private side: 'attr' | 'states' | 'skills' = 'attr';
   /** The crew member whose practice the tab shows, null for the player's own. */
   private skillSeat: number | null = null;
+  /** What the Practice tab was last drawn from. */
+  private sideSig = '';
   /** The line said once for the crew the host sent with the shop now opening; said at its first build only. */
   private said: string | undefined;
   private book: HTMLElement | null = null; private bookRecipes: Recipe[] = []; private statsEl: HTMLElement | null = null; private forgeEls: HTMLElement[] = [];
@@ -206,8 +208,8 @@ export class Windows {
       b.onclick = () => { this.side = this.side === k ? 'attr' : k; this.g.audio.play('click', 0.4); this.build(); };
     }
     this.statsEl = el('div', '', ch); this.statsEl.style.minWidth = '190px';
-    if (this.side === 'states') drawStates(this.statsEl, statesModel({ buffs: g.stats.buffs, rpg: g.rpg }));
-    else if (this.side === 'skills') drawSkills(this.statsEl, skillsModel(inv, g.stats, g.hud.social.list(), this.skillSeat ?? g.hud.social.slot, g.hud.social.slot), (op) => { this.op(op); }, (seat) => { this.skillSeat = seat; this.build(); });
+    this.sideSig = '';
+    if (this.side !== 'attr') this.drawSide();
 
     // middle
     const mid = el('div', 'wcol', top);
@@ -363,6 +365,8 @@ export class Windows {
       this.forgeEls[1].style.width = (d.need > 0 ? (d.prog / d.need) * 100 : 0) + '%';
     }
     if (this.coinEl && inv.coins !== this.coinShown) { this.coinShown = inv.coins; this.coinEl.textContent = tx('hud:coins', { n: inv.coins }); }
+    // a crew member's ranks reach the Practice tab with no change to the pack
+    if (this.statsEl && this.side === 'skills') this.drawSide();
     const fr = this.forge ? this.forge.data.rev : 0;
     if (inv.rev + fr * 1e6 === this.rev) return;
     this.rev = inv.rev + fr * 1e6;
@@ -389,7 +393,7 @@ export class Windows {
     if (c) { this.cursor.style.display = 'block'; g.icons.apply(this.cursor, c.k, Math.round(32 * uiScale())); this.cursorN.textContent = c.n > 1 ? String(c.n) : ''; }
     else this.cursor.style.display = 'none';
     if (this.book) this.updateBook();
-    if (this.statsEl) this.buildStats();
+    if (this.statsEl) this.drawSide();
     if (this.shopEl) this.buildShop();
     if (this.hover) { const s = this.hover.arr[this.hover.i]; if (s && !c) this.showTip(this.itemTip(s, 'slot', this.hover)); else this.hideTip(); }
     else if (this.hoverR) this.showTip(this.recipeTip(this.hoverR));
@@ -458,6 +462,18 @@ export class Windows {
       if (r.ok) g.audio.play('click', 0.5); else g.audio.play('error', 0.4);
     };
     return b;
+  }
+  /** The column under the tabs: the attributes, the States tab or the Practice tab, whichever is open. */
+  private drawSide(): void {
+    const g = this.g, e = this.statsEl!;
+    if (this.side === 'attr') { this.buildStats(); return; }
+    if (this.side === 'states') { drawStates(e, statesModel({ buffs: g.stats.buffs, rpg: g.rpg })); return; }
+    const so = g.hud.social, seat = this.skillSeat ?? so.slot, roster = so.list();
+    // drawn again when the pack's revision, a crew member's ranks or the seat shown changes (1.10)
+    const sig = `${g.inv.rev}|${seat}|${roster.map((q) => `${q.slot}:${q.name}:${q.sk}`).join(',')}`;
+    if (sig === this.sideSig) return;
+    this.sideSig = sig;
+    drawSkills(e, skillsModel(g.inv, g.stats, roster, seat, so.slot), (op) => { this.op(op); }, (s) => { this.skillSeat = s; this.drawSide(); });
   }
   private buildStats(): void {
     const g = this.g, st = g.stats, d = st.d, e = this.statsEl!;

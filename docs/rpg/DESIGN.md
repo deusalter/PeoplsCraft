@@ -360,7 +360,7 @@ File `docs/world/play/text/rpg-skills.json` (part 3), all `label` voice:
 
 ### 1.10 Windows
 
-`src/ui/models/skills.ts`: `skillsModel(inv: InvView, roster: PlayerInfo[], seat: number): SkillsModel`.
+`src/ui/models/skills.ts`: `skillsModel(inv: Inventory, stats: PlayerStats, roster: PlayerInfo[], seat: number, own: number): SkillsModel` (the client's pack and stats, the roster, the seat shown and the player's own seat).
 
 ```ts
 interface SkillsModel {
@@ -374,7 +374,7 @@ interface SkillsModel {
 }
 ```
 
-Callbacks become ops: Take sends `learn`, Let go `letgo`, Take back `keep`. Revision: `inv.rev ^ roster revision ^ seat`. Drawn by `drawSkills` in `src/ui/skillsView.ts` (part 3); the pack's **Practice** tab and its one call are part 1's lines in `Windows` (`src/ui/windows.ts`).
+Callbacks become ops: Take sends `learn`, Let go `letgo`, Take back `keep`. Revision: the pack's `rev`, the seat shown and each roster member's `sk`, compared every frame while the tab is open. Drawn by `drawSkills` in `src/ui/skillsView.ts` (part 3): one tree at a time behind five tree chips, its eight nodes in four rows of two, each with its ranks as pips (let-go ranks marked), its buttons, and what it does as the tooltip; a node whose row is shut or whose pair is held is dimmed. The pack's **Practice** tab and its one call are part 1's lines in `Windows` (`src/ui/windows.ts`), which draws the column under the tabs by the tab open.
 
 ### 1.11 Proof
 
