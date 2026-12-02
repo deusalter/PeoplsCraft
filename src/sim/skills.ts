@@ -104,10 +104,17 @@ export function skillMult(p: SimPlayer, m: Mob): number {
   if (k4) { const t = p.inv.held(), tool = t ? item(t.k).tool : undefined; if (tool && TOOL_TAKES[tool.kind]?.includes(creatureHarm(m.def.key).matter)) k *= 1 + 0.15 * k4; }
   return k;
 }
-/** `m3b`: before a melee blow lands, a feeder about to strike has its stroke reset. */
-export function meleeBlow(_sim: Sim, p: SimPlayer, m: Mob): void {
-  if (!R(p.stats, 'm3b') || !feeder(m)) return;
-  if (m.atkCd <= 0.3) m.atkCd = m.def.rate ?? 1;
+/** The tick before which Break the blow does not end an older animal's wind-up again (`m3b`: once per 6 s each). */
+const brokeAt = new WeakMap<Mob, number>();
+/** `m3b`: before a melee blow lands, a feeder about to strike has its stroke reset; an older animal winding up an attack
+ *  loses it (the attack is dropped, so its runner starts the next from nothing), once per 6 s for each. */
+export function meleeBlow(sim: Sim, p: SimPlayer, m: Mob): void {
+  if (!R(p.stats, 'm3b')) return;
+  if (feeder(m)) { if (m.atkCd <= 0.3) m.atkCd = m.def.rate ?? 1; return; }
+  const es = m.es;
+  if (!m.def.elder || !es || !es.atk || !('windup' in es.atk) || es.t >= es.atk.windup || (brokeAt.get(m) ?? -1) > sim.tick) return;
+  es.atk = null; es.wind = 0; es.t = 0; es.step = 0;
+  brokeAt.set(m, sim.tick + 360);
 }
 /** `m6b`: after a melee blow landed, a feeder under 15% of its life is finished. */
 export function meleeAfter(sim: Sim, p: SimPlayer, m: Mob): void {

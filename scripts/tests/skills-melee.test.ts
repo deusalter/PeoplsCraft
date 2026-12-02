@@ -50,3 +50,22 @@ test('At the sitter: inside a held home at night a blow takes 75%', () => {
   const held = hurtPlayer(r.sim, a, 40, 0, 0, 'x', null, 0);
   assert.equal(plain, 40); assert.equal(held, 30);
 });
+test('Break the blow on an older animal ends its wind-up, once in 6 s', () => {
+  const r = crew(), m = put(r, 'thornling', 2.5, r.store.top, 0.5);
+  ranks(r.a, { m3b: 1 });
+  // an older animal's body as part 7's elder job holds it: the attack it winds up
+  const atk = { t: 'slam', radius: 3, dmg: 10, windup: 0.8 } as const;
+  Object.assign(m, { def: { ...m.def, hostile: true, elder: { air: false } } });
+  m.es = { phase: 0, kind: 'slam', atk, t: 0.3, step: 1, cd: 0, wind: 0.4, strike: 0, pose: 0, aim: 0, ax: 0, ay: 0, az: 0, n: 1, harm4: {} } as NonNullable<typeof m.es>;
+  meleeBlow(r.sim, r.a, m);
+  assert.equal(m.es!.atk, null, 'the wind-up is gone');
+  assert.equal(m.es!.wind, 0);
+  Object.assign(m.es!, { atk, t: 0.3, wind: 0.4 });
+  r.sim.tick += 300; meleeBlow(r.sim, r.a, m);
+  assert.equal(m.es!.atk, atk, 'not again within 6 s');
+  r.sim.tick += 61; meleeBlow(r.sim, r.a, m);
+  assert.equal(m.es!.atk, null, 'again after 6 s');
+  Object.assign(m.es!, { atk, t: 0.9 });
+  r.sim.tick += 400; meleeBlow(r.sim, r.a, m);
+  assert.equal(m.es!.atk, atk, 'a blow after the wind-up stops nothing');
+});
