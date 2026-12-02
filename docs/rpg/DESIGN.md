@@ -660,7 +660,7 @@ The found **Sealed Bench** (section 9) is a Guhamāt Bench in a sealed room of a
 | Rule | Number | Reason |
 | --- | --- | --- |
 | Recipe of each bench | Workbench, shaped `IRI / IPI / P P`: `I` 4 `iron_bar`, `R` one great remains, `P` 3 planks | The Joining Bench's shape with stronger remains (6.4) |
-| A bench's entity | Made when a player places the bench (`placeCell` sets `bench {s: [null x 4], u: 12}`); the Sealed Bench's comes from the generator with `u = 12` | Built round one piece of remains |
+| A bench's entity | Made when a player places the bench (`placeCell` sets `bench {s: [null x 4], u: 12}`); a Sealed Bench the generator laid gets its entity, with `u = 12`, at its first use (`benchEnt`), as a generated chest gets its own at its first opening | Built round one piece of remains; the generator lays blocks, not entities |
 | Workings per remains | 12; then the bench is spent (it stays, draws nothing, and works nothing); using the same great remains on it gives 12 more | One great remains piece buys about two pieces brought to the setting a player wants, which is the price of one gate or forge |
 | Broken | A bench drops 4 `iron_bar` and 3 `planks` and no bench item, whatever its workings; the remains in it are lost. The Sealed Bench drops nothing | The workings live in the block's entity and an `Item` cannot carry them (contract mistake 5), so a bench that could be picked up and set down again would be full each time; the remains were worked into the bench and come away spent |
 | What can be reworked | A weapon that is not a tool, or a piece of armour, whose `tier` is at most the bench's tier; never an item tagged `old` (the named old things and the Cairn arms) | 6.12: blades and plate; old things have set for good |

@@ -21,7 +21,7 @@ import { defIndex } from './mobs';
 import { npcOf } from './npcs';
 import { folkOccasion } from '../data/npcs';
 import { type SimPlayer, active, recall, useBed } from './player';
-import { benchPlaced, benchRenew, benchTier, settle, settleClock } from './bench';
+import { benchEnt, benchPlaced, benchRenew, benchTier, settle, settleClock } from './bench';
 import { chestHeld, fittedUse, storeChest } from './stores';
 import { burnLees, fireNight, fireTalk } from './standing';
 import { armMul, drank, torchWound } from './states';
@@ -300,8 +300,8 @@ export function useBlock(sim: Sim, p: SimPlayer, hit: BlockHit, use: string): bo
     return true;
   }
   if (use.startsWith('bench')) {
-    // docs/rpg/DESIGN.md 3.2: the entity is made when the bench is placed, or by the generator for the Sealed Bench
-    const e = w.getEnt(x, y, z);
+    // docs/rpg/DESIGN.md 3.2: the entity is made when the bench is placed, or at the first use of a Sealed Bench the generator laid
+    const e = benchEnt(w, x, y, z, BLOCKS[w.getBlock(x, y, z)].key);
     // a spent bench takes its own great remains for twelve more workings
     if (e && e.kind === 'bench' && benchRenew(sim, p, w, e, BLOCKS[w.getBlock(x, y, z)].key)) return true;
     if (e && e.kind === 'bench' && e.data.s) { setWindow(sim, p, { mode: 'bench', x, y, z, sold: [] }); announce(sim, p, { t: 'open', mode: 'bench' }); }

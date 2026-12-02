@@ -105,6 +105,15 @@ export function workOp(s: OpState, _op: Extract<InvOp, { o: 'work' }>, ctx: OpCt
 export function benchPlaced(realm: Realm, x: number, y: number, z: number, _key: string): void {
   realm.setEnt(x, y, z, 'bench', { s: [null, null, null, null], u: WORKINGS });
 }
+/** The entity of the bench at a cell: a Sealed Bench the generator laid has none until it is first used, and is then made
+ *  with its twelve workings, as a generated chest's entity is made at its first opening. */
+export function benchEnt(realm: Realm, x: number, y: number, z: number, key: string): BlockEnt | null {
+  const e = realm.getEnt(x, y, z);
+  if (e || key !== 'sealed_bench') return e;
+  const made = realm.setEnt(x, y, z, 'bench', { s: [null, null, null, null], u: WORKINGS });
+  if (made) realm.touchEnt(made);
+  return made;
+}
 /** `use` on a spent bench with its own great remains in hand: twelve more workings. True when it took them. */
 export function benchRenew(sim: Sim, p: SimPlayer, realm: Realm, e: BlockEnt, key: string): boolean {
   const h = p.inv.held(), want = BENCH_REMAINS[key];

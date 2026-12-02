@@ -5,7 +5,7 @@ import test from 'node:test';
 import { B, BLOCKS } from '../../src/data/blocks';
 import { ITEMS } from '../../src/data/items';
 import { RECIPES } from '../../src/data/recipes';
-import { breakBlock } from '../../src/sim/actions';
+import { breakBlock, useBlock } from '../../src/sim/actions';
 import { benchAccepts, workCheck } from '../../src/sim/bench';
 import { crew } from './codexlib';
 
@@ -40,4 +40,13 @@ test('a Maruhar Bench refuses a Tala sword; old things are refused', () => {
   for (const k of ['long_pike', 'hunter_harness', 'stone_staff', 'cairn_edge']) assert.equal(benchAccepts(0, { k, n: 1 }), false, k);
   assert.equal(benchAccepts(0, { k: 'umbrite_sword', n: 1 }), true);
   assert.equal(benchAccepts(0, { k: 'iron_pickaxe', n: 1 }), false, 'tools are not reworked');
+});
+test('a Sealed Bench the generator laid is given its twelve workings at its first use, and opens', () => {
+  const r = crew(), top = r.store.top;
+  r.store.setBlock(2, top, 2, B.sealed_bench);
+  assert.equal(r.realm.getEnt(2, top, 2), null);
+  assert.ok(useBlock(r.sim, r.a, { x: 2, y: top, z: 2, nx: 0, ny: 1, nz: 0, id: B.sealed_bench }, 'bench3'));
+  const e = r.realm.getEnt(2, top, 2);
+  assert.equal(e?.kind, 'bench'); assert.equal(e?.data.u, 12);
+  assert.equal(r.a.window?.mode, 'bench');
 });
