@@ -157,13 +157,15 @@ export function tickSkills(sim: Sim, p: SimPlayer, dt: number): void {
 }
 /** `r1`, `r3a`, `r3b`, `c1`, `c3a`: a shot's harm, speed, drop and life, and the arm a throw costs. */
 export interface ShotMods { dmg: number; speed: number; grav: number; life: number; mana: number }
-export function shotMods(p: SimPlayer, style: 'ranged' | 'magic'): ShotMods {
-  const st = p.stats, o: ShotMods = { dmg: 1, speed: 1, grav: 1, life: 1, mana: 1 };
+export function shotMods(p: SimPlayer, style: 'ranged' | 'magic'): ShotMods { return shotModsOf(p.stats, p.stillT, style); }
+/** The same from the stats alone, as the client's prediction has them; `stillT` the seconds stood still (`r3a`). */
+export function shotModsOf(st: PlayerStats, stillT: number, style: 'ranged' | 'magic'): ShotMods {
+  const o: ShotMods = { dmg: 1, speed: 1, grav: 1, life: 1, mana: 1 };
   if (st.sk === SK_ZERO) return o;
   if (style === 'ranged') {
     const r1 = R(st, 'r1');
     o.speed += 0.1 * r1; o.grav -= 0.1 * r1;
-    if (R(st, 'r3a') && p.stillT >= 0.5) o.dmg *= 1.25;
+    if (R(st, 'r3a') && stillT >= 0.5) o.dmg *= 1.25;
     if (R(st, 'r3b')) o.dmg *= 0.9;
   } else {
     o.mana -= 0.08 * R(st, 'c1');
@@ -199,6 +201,8 @@ export function overdrive(sim: Sim, p: SimPlayer, _cost: number): boolean {
   p.statsDirty = true;
   return true;
 }
+/** `c4`: whether a throw with the arm too spent is made all the same, paid in life (the client's guess of `overdrive`). */
+export const drives = (st: PlayerStats): boolean => R(st, 'c4') > 0;
 /** `r3b`: the multiplier of `attackRate` (shared with the client) with a bow held. */
 export function rateMul(inv: Inventory, st: PlayerStats): number {
   if (!R(st, 'r3b')) return 1;

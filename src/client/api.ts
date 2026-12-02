@@ -28,6 +28,8 @@ export interface ActHost {
   /** The share of the right-click cadence the last consumed right-click costs: a placement less with Quick setting
    *  (docs/rpg/DESIGN.md 1.2 `k3b`), anything else 1. */
   useMul(): number;
+  /** Strides a right-click on a block reaches past the dig reach (Quick setting, `k3b`: the host allows it for a placing). */
+  placeReach(): number;
 }
 
 /** Block edits the client makes ahead of the host: each checks what the client can check, writes the cells, and sends
@@ -70,5 +72,5 @@ export interface Ghosts {
   /** Fly a stand-in for the shot of the `fire` message `seq`: projectile kind (key of PROJECTILES), origin, unit direction,
    *  and the speed when the weapon sets one. It gives way to the real projectile when the `ps` naming `seq` arrives,
    *  and is dropped after GHOST_SECONDS without one. */
-  ghost(seq: number, kind: string, x: number, y: number, z: number, dx: number, dy: number, dz: number, speed?: number): void;
+  ghost(seq: number, kind: string, x: number, y: number, z: number, dx: number, dy: number, dz: number, speed?: number, grav?: number): void;
 }

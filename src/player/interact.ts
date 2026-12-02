@@ -14,6 +14,7 @@ void main() { vec4 t = texture(uAtlas, vec3(vUv, uLayer)); if (t.a < 0.05) disca
 
 export class Interact {
   readonly hit: RayHit = newRayHit();
+  private far: RayHit = newRayHit();
   progress = 0;
   private tx = 0; private ty = -1; private tz = 0;
   private breakCd = 0; private useCd = 0; private digT = 0;
@@ -103,7 +104,11 @@ export class Interact {
     if (!mining) this.digging(dig, false, 0, 0, 0);
 
     if (input.clicks[2] || (input.buttons[2] && this.useCd <= 0)) {
-      if (act.secondary(h.hit ? h : null, input.clicks[2])) this.useCd = 0.22 * act.useMul();
+      // a block placed past the dig reach (Quick setting, k3b): the right click alone looks that much farther
+      let use: RayHit | null = h.hit ? h : null;
+      const more = use ? 0 : act.placeReach();
+      if (more > 0) { raycast(this.world, p.ex, p.ey, p.ez, d.x, d.y, d.z, dig.reach() + more, this.far); if (this.far.hit) use = this.far; }
+      if (act.secondary(use, input.clicks[2])) this.useCd = 0.22 * act.useMul();
       else if (input.clicks[2]) this.useCd = 0.22;
     }
   }

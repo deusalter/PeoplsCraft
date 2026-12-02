@@ -13,7 +13,7 @@ import { type RayMob, rayHitMobs } from '../sim/mobhit';
 import { npcOf } from '../sim/npcs';
 import type { RayHit } from '../sim/physics';
 import { attackRate } from '../sim/rules';
-import { placeCost } from '../sim/skills';
+import { drives, placeCost, placeReach, shotModsOf } from '../sim/skills';
 import type { Player } from '../player/player';
 import type { ActHost, EditHost, Ghosts } from './api';
 import type { InvClient } from './invclient';
@@ -75,15 +75,18 @@ export class Combat implements ActHost {
       this.atkCd = 1 / rate;
       const arrow = style === 'ranged' ? inv.findTagged('arrow') : -1;
       if (style === 'ranged' && arrow < 0) { this.warn(tx('toast:no_arrows'), '#ff9a8a', 1.5, true); return true; }
-      const od = this.v.states().find((e) => e[0] === 'overdrive'), cost = (wpn.mana ?? 0) * odMul(od ? od[1] : 0);
-      if (style !== 'ranged' && st.mana < cost) { this.warn(tx('toast:no_arm'), '#9ad0ff', 1.5, true); return true; }
+      const od = this.v.states().find((e) => e[0] === 'overdrive'), mod = shotModsOf(st, 0, style === 'ranged' ? 'ranged' : 'magic');
+      const cost = (wpn.mana ?? 0) * (style === 'magic' ? mod.mana : 1) * odMul(od ? od[1] : 0);
+      // Overdrive (c4) pays a throw the arm cannot in life, on the host
+      if (style !== 'ranged' && st.mana < cost && !(style === 'magic' && drives(st))) { this.warn(tx('toast:no_arm'), '#9ad0ff', 1.5, true); return true; }
       const seq = c.nextSeq();
       if (arrow >= 0) c.internal(seq, { o: '_slot', i: arrow, n: 1 });
       // shown at once; the snapshot header says what the host made of it
-      st.mana -= cost;
-      // the stand-in leaves where the host's shot will: the same offsets as actions.fire
-      if (style === 'ranged') this.ghosts.ghost(seq, 'arrow', ex + dir.x * 0.4, ey - 0.12 + dir.y * 0.4, ez + dir.z * 0.4, dir.x, dir.y + 0.02, dir.z, wpn.projSpeed);
-      else if (style === 'magic' && wpn.proj) this.ghosts.ghost(seq, wpn.proj, ex + dir.x * 0.5, ey - 0.15 + dir.y * 0.5, ez + dir.z * 0.5, dir.x, dir.y, dir.z, wpn.projSpeed);
+      if (st.mana >= cost) st.mana -= cost;
+      // the stand-in leaves where the host's shot will: the same offsets, speed and fall as actions.fire
+      const speed = wpn.projSpeed === undefined ? undefined : wpn.projSpeed * mod.speed;
+      if (style === 'ranged') this.ghosts.ghost(seq, 'arrow', ex + dir.x * 0.4, ey - 0.12 + dir.y * 0.4, ez + dir.z * 0.4, dir.x, dir.y + 0.02, dir.z, speed, mod.grav);
+      else if (style === 'magic' && wpn.proj) this.ghosts.ghost(seq, wpn.proj, ex + dir.x * 0.5, ey - 0.15 + dir.y * 0.5, ez + dir.z * 0.5, dir.x, dir.y, dir.z, speed);
       this.session.act({ t: 'fire', seq, o: [ex, ey, ez], d: [dir.x, dir.y, dir.z] });
       this.v.swing();
       if (style === 'ranged') this.v.audio.play('bow'); else if (style === 'magic') this.v.audio.play('magic'); else this.atkCd = 0.6;
@@ -161,6 +164,7 @@ export class Combat implements ActHost {
   }
 
   useMul(): number { return this.placed ? placeCost(this.inv.stats) : 1; }
+  placeReach(): number { const h = this.inv.inv.held(); return h && item(h.k).block !== undefined ? placeReach(this.inv.stats) : 0; }
 
   /** H: apply the salve that best covers missing health without scrolling to it. */
   quickHeal(): void {
