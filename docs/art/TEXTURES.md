@@ -478,7 +478,7 @@ Columns: **ramps** (main ramp first), **kind** (section 5; a second letter is in
 
 | tile | ramps | kind | var | rot | motif |
 | --- | --- | --- | --- | --- | --- |
-| `dirt` | clay (sh, dk, pit), timber (dk, pit) | m | 4 | T | — |
+| `dirt` | timber (dk, pit), clay (dk, pit) | m | 4 | M | — (two soil steps of two ramps drift across the ring, so it mirrors only) |
 | `grass_top` | turf (tint), timber.dk | l | 4 +7 | T | plains, palewood, forest, bloomvale, swamp, savanna, jungle (marked) |
 | `grass_side` | clay and timber as `dirt` (soil), turf (tint fringe) | m l | 3 | M | — |
 | `sand` | clay (salt to sh) | m | 4 +3 | M | ocean, beach, desert (marked) |
