@@ -33,8 +33,25 @@ export function reliefLayer(name: string, v: number): Uint8Array {
     const l = Math.hypot(gx, gy, 1);
     out[i * 4] = Math.round((-gx / l) * 127 + 128);
     out[i * 4 + 1] = Math.round((-gy / l) * 127 + 128);
-    out[i * 4 + 2] = k * 32 + (d.tint[i] ? 16 : 0);
+    out[i * 4 + 2] = k * 32 + ((d.rgba[i * 4 + 3] ? d.tint[i] : holeTint(d, x, y)) ? 16 : 0);
     out[i * 4 + 3] = d.glow[i];
   }
   return out;
+}
+
+/**
+ * The tint of a cut-out texel, taken from the opaque texels round it. At range the colour is read from a mip level,
+ * where a hole holds the average of its neighbours and passes the alpha test, but the tint mask is read at the texel
+ * itself: an untinted hole in a tinted canopy showed as a pale fleck of the untinted grey.
+ */
+function holeTint(d: { rgba: Uint8ClampedArray; tint: Uint8Array }, x: number, y: number): number {
+  for (let r = 1; r < 16; r++) {
+    let on = 0, all = 0;
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      const j = ((y + dy + 16) & 15) * 16 + ((x + dx + 16) & 15);
+      if (d.rgba[j * 4 + 3]) { all++; on += d.tint[j]; }
+    }
+    if (all) return on * 2 >= all ? 1 : 0;
+  }
+  return 0;
 }
