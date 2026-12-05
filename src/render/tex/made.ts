@@ -2260,48 +2260,49 @@ tile('furnace_front_lit', {
   ],
 });
 
-// The anvil: the side draws its face over its waist over its foot, the room round the waist in shadow; the top
-// is the hard face, worn bright, with the square hole for a hardy and the round one for a punch.
+// The anvil's side as worked iron, its shape left to the block: the hard face plate across the top, polished by the
+// hammer in a bright band with streaks along it, the weld under its lip in shadow; the forged body below keeps flat
+// hammer facets, each lit on its upper left and dark on its lower right; a chamfered foot at the bottom.
 tile('anvil_side', {
   kind: 'metal', rot: 'none',
-  pal: { l: 'iron.lt', f: 'iron.face', s: 'iron.sh', d: 'iron.dk', p: 'iron.pit' },
+  pal: { h: 'iron.hi', l: 'iron.lt', f: 'iron.face', s: 'iron.sh', d: 'iron.dk' },
   v: [
     {
       px: [
-        'llllllfllllffffs',
+        'llllllllllllllll',
+        'lhhhllllllhhhlls',
+        'llllllhhhhllllls',
         'ffffffffffffffss',
+        'dddddddddddddddd',
+        'ffffffffffffffff',
+        'fflsfffffffflfss',
+        'ffssffflffffssff',
+        'fffffffssfffffff',
+        'fflffffffffflsff',
+        'ffsfffflsfffssff',
+        'ffffffffsfffffff',
+        'ssssssssssssssss',
+        'llllllllllllllls',
         'ffffffffffffffss',
         'sssssssssssssssd',
-        'dpppsffffffspppd',
-        'dddddlfffffsdddd',
-        'dddddlfffffsdddd',
-        'dddddlfffffsdddd',
-        'dddddlfffffsdddd',
-        'ddddsfffffffsddd',
-        'dllllfffffffffsd',
-        'dfffffffffffffsd',
-        'dfffffffffffffsd',
-        'dfffffffffffffsd',
-        'dsssssssssssssss',
-        'dddddddddddddddd',
       ],
       h: [
+        '6666666666666665',
+        '6666666666666665',
+        '6666666666666665',
+        '5555555555555544',
+        '2222222222222222',
+        '4444444444444444',
+        '4454444444454444',
+        '4433444544443344',
+        '4444444334444444',
+        '4454444444445344',
+        '4434444543443344',
+        '4444444434444444',
+        '3333333333333333',
         '5555555555555554',
-        '5555555555555544',
-        '5555555555555544',
-        '4444444444444441',
-        '1000455555540001',
-        '1111155555541111',
-        '1111155555541111',
-        '1111155555541111',
-        '1111155555541111',
-        '1111455555554111',
-        '1555555555555541',
-        '1555555555555541',
-        '1555555555555541',
-        '1555555555555541',
-        '1444444444444444',
-        '1111111111111111',
+        '4444444444444433',
+        '3333333333333332',
       ],
     },
   ],
@@ -2399,25 +2400,29 @@ tile('emberforge_side', {
   ],
 });
 
+// The emberforge's top: the ring's stones round a crucible mouth sunk into them and lined with the burrower's plate.
+// The mouth is square with its corners worn round; its rim is the plate's dark edge; inside, the near walls fall into
+// shadow and the far walls take the warm colour of the hearth below, brightest on the lip where the heat comes up.
+// Nothing here glows: a forge shows its fire only at the mouth on its front.
 tile('emberforge_top', {
   kind: 'matte', rot: 'none',
-  pal: { a: 'root.4', b: 'root.3', j: 'root.2', d: 'root.1', m: 'cinder.face', n: 'cinder.dk' },
+  pal: { a: 'root.4', b: 'root.3', j: 'root.2', d: 'root.1', m: 'cinder.face', n: 'cinder.dk', l: 'cinder.lt' },
   v: [
     {
       px: [
-        'aabbjaabbbbjaabj',
+        'abbbjabbbbbjabbj',
         'bbbbjbbbbbbjbbbj',
         'bbbbjbbbbbbjbbbj',
-        'bbbbjbbbbbbjbbbj',
-        'jjjjdjjjjjjjjjjd',
-        'aabbjjmmmmjjaabj',
-        'bbbbjmmnmmnjbbbj',
-        'bbbbjmnmmnmjbbbj',
-        'bbbbjmmmnmmjbbbj',
-        'bbbbjnmmnmnjbbbj',
-        'bbbbjjnnnnjjbbbj',
-        'jjjjjjjjjjjdjjjj',
-        'aabbjaabbbbjaabj',
+        'jjjjjnnnnnnnjjjd',
+        'abbjnjjjjjjjnbbj',
+        'bbbjnjjdddjmnbbj',
+        'bbbjnjddddjmnbbj',
+        'bbbjnjdddjnlnbbj',
+        'bbbjnjjddjnlnbbj',
+        'bbbjnjnnnmmlnbbj',
+        'bbbjnmmmmmllnbbj',
+        'jjjjjnnnnnnnjjjj',
+        'abbbjabbbbbjabbj',
         'bbbbjbbbbbbjbbbj',
         'bbbbjbbbbbbjbbbj',
         'jjjjdjjjjjjdjjjj',
@@ -2426,15 +2431,15 @@ tile('emberforge_top', {
         '4444244444424442',
         '4444244444424442',
         '4444244444424442',
-        '4444244444424442',
-        '2222122222222221',
-        '4444225555224442',
-        '4444255455424442',
-        '4444254554524442',
-        '4444255545524442',
-        '4444245545424442',
-        '4444224444224442',
-        '2222222222212222',
+        '2222255555552221',
+        '4442411111154442',
+        '4442411111134442',
+        '4442411111134442',
+        '4442411112334442',
+        '4442411112334442',
+        '4442412223334442',
+        '4442433333334442',
+        '2222255555552222',
         '4444244444424442',
         '4444244444424442',
         '4444244444424442',
@@ -2817,11 +2822,12 @@ tile('crucible_front', {
   ],
 });
 
-// The eclforge: black glass round a piece of the eighth strongest. Top: the eight stones round the remains. Side: the ring's courses with the remains'
-// bed in the joint between them. Front: the mouth, the fire in it and the remains hung over the fire.
+// The eclforge: black glass round a piece of the eighth strongest, its steps lifted one above the deep rock's so the
+// ring reads in the gallery and in the cave: ground root.3, joints root.2, the deepest root.1. The side: the ring's courses
+// with the remains' bed in the joint between them.
 tile('eclforge_side', {
   kind: 'glass', rot: 'none',
-  pal: { a: 'root.3', b: 'root.2', j: 'root.1', d: 'root.0', m: 'eclipse.lt', n: 'eclipse.face' },
+  pal: { a: 'root.4', b: 'root.3', j: 'root.2', d: 'root.1', m: 'eclipse.lt', n: 'eclipse.face' },
   v: [
     {
       px: [
@@ -2864,25 +2870,29 @@ tile('eclforge_side', {
   ],
 });
 
+// The eclforge: black glass round a piece of the eighth strongest, its steps lifted one above the deep rock's so the
+// ring reads in the gallery and in the cave: ground root.3, joints root.2, the deepest root.1. The top holds the remains as a
+// cut stone in a seat: its table one plane, the crown facets toward the light pale with a glint on the edge, those
+// turned away dark.
 tile('eclforge_top', {
   kind: 'glass', rot: 'none',
-  pal: { a: 'root.3', b: 'root.2', j: 'root.1', d: 'root.0', m: 'eclipse.lt', n: 'eclipse.face' },
+  pal: { b: 'root.3', j: 'root.2', d: 'root.1', h: 'eclipse.hi', m: 'eclipse.lt', n: 'eclipse.face', s: 'eclipse.sh' },
   v: [
     {
       px: [
-        'aabbjaabbbbjaabj',
         'bbbbjbbbbbbjbbbj',
         'bbbbjbbbbbbjbbbj',
         'bbbbjbbbbbbjbbbj',
-        'jjjjdjjjjjjjjjjd',
-        'aabbjjmmmjjjaabj',
-        'bbbbjmmnnmjjbbbj',
-        'bbbbjmnnnnmjbbbj',
-        'bbbbjmnnnnmjbbbj',
-        'bbbbjjmnnnjjbbbj',
-        'bbbbjjjnnjjjbbbj',
-        'jjjjjjjjjjjdjjjj',
-        'aabbjaabbbbjaabj',
+        'bbbbjbbbbbbjbbbj',
+        'jjjjjjjjjjjjjjjd',
+        'bbbbjjmmmnjjbbbj',
+        'bbbbdmhmmnndbbbj',
+        'bbbbdmmnnnsdbbbj',
+        'bbbbdmnnnssdbbbj',
+        'bbbbdnnnsssdbbbj',
+        'bbbbjjnsssjjbbbj',
+        'jjjjjjjjjjjjdjjj',
+        'bbbbjbbbbbbjbbbj',
         'bbbbjbbbbbbjbbbj',
         'bbbbjbbbbbbjbbbj',
         'jjjjdjjjjjjdjjjj',
@@ -2892,14 +2902,14 @@ tile('eclforge_top', {
         '4444244444424442',
         '4444244444424442',
         '4444244444424442',
-        '2222122222222221',
-        '4444225552224442',
-        '4444255445224442',
-        '4444254444524442',
-        '4444254444524442',
-        '4444225444224442',
-        '4444222442224442',
-        '2222222222212222',
+        '2222221111222221',
+        '4444215556142442',
+        '4444156665514442',
+        '4444155666514442',
+        '4444156665514442',
+        '4444155655514442',
+        '4444215555124442',
+        '2222221111221222',
         '4444244444424442',
         '4444244444424442',
         '4444244444424442',
@@ -2909,9 +2919,12 @@ tile('eclforge_top', {
   ],
 });
 
+// The eclforge: black glass round a piece of the eighth strongest, its steps lifted one above the deep rock's so the
+// ring reads in the gallery and in the cave: ground root.3, joints root.2, the deepest root.1. The front: the mouth, the fire in
+// it and the remains hung over the fire.
 tile('eclforge_front', {
   kind: 'glass', rot: 'none',
-  pal: { a: 'root.3', b: 'root.2', j: 'root.1', d: 'root.0', n: 'eclipse.face', y: { c: 'ember.hi', glow: 1 }, e: { c: 'ember.lt', glow: 0.8 } },
+  pal: { a: 'root.4', b: 'root.3', j: 'root.2', d: 'root.1', n: 'eclipse.face', y: { c: 'ember.hi', glow: 1 }, e: { c: 'ember.lt', glow: 0.8 } },
   v: [
     {
       px: [
