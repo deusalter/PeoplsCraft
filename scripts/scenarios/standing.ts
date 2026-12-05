@@ -14,10 +14,10 @@ const flag = (args: string[], k: string, d: string): string => { const i = args.
 const idx = (k: string): number => MOB_LIST.findIndex((m) => m.key === k);
 const WAYFINDER = idx('n_wayfinder'), THORN = idx('thornling'), RAIDER = idx('ashen_raider');
 /** Commands a bot sends are kept under the host's 5 a second. */
-/** The feet of the highest standing place in the column at (x, z), from 24 above `y` down to 96 below, as the bot holds it. */
+/** The feet of the highest standing place in the column at (x, z), from 96 above `y` down to 96 below, as the bot holds it. */
 function feet(q: Bot, x: number, y: number, z: number): number {
   const bx = Math.floor(x), bz = Math.floor(z), open = (h: number): boolean => { const id = q.vox.getBlock(bx, h, bz); return !T_SOLID[id] && !T_LIQUID[id]; };
-  for (let h = Math.round(y) + 24; h > y - 96; h--) if (T_SOLID[q.vox.getBlock(bx, h - 1, bz)] && open(h) && open(h + 1)) return h;
+  for (let h = Math.round(y) + 96; h > y - 96; h--) if (T_SOLID[q.vox.getBlock(bx, h - 1, bz)] && open(h) && open(h + 1)) return h;
   return Math.round(y);
 }
 function paced(q: Bot): Bot { const cmd = q.cmd.bind(q); q.cmd = async (t, ms) => { const r = await cmd(t, ms); await q.wait(230); return r; }; return q; }
