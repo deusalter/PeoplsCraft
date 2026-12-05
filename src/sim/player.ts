@@ -133,6 +133,8 @@ export function warnFull(sim: Sim, p: SimPlayer): void {
 
 export function gainXp(sim: Sim, p: SimPlayer, n: number): void {
   const st = p.stats, ups = st.addXp(Math.round(n));
+  // told in the step it is paid, with what the same kill puts in the pack (an older animal's share, dealt great remains)
+  p.statsDirty = true;
   if (!ups) return;
   st.recompute(p.inv); st.hp = st.maxHp;
   sim.sink.emit({ p: p.slot }, ['n', tx('banner:level', { n: st.level }), tx('banner.sub:level'), '#c8f58a']);
