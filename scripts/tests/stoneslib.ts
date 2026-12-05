@@ -27,17 +27,17 @@ export class Ground extends Flat {
   }
 }
 export interface StoneRig { sim: Sim; ground: Ground; ev: [Scope, Fx][]; sent: [number, S2C][]; join(id: string, x: number, z?: number): SimPlayer; said(p: SimPlayer): string[]; run(ticks: number): void; to(t: number): void; second(): void }
-export function stoneRig(o: { seed?: number; clock?: number; flags?: string[]; gen?: number; homes?: { x: number; y: number; z: number; npc: string | null }[] } = {}): StoneRig {
+export function stoneRig(o: { seed?: number; clock?: number; flags?: string[]; gen?: number; homes?: { x: number; y: number; z: number; npc: string | null }[]; state?: WorldRecord['state'] } = {}): StoneRig {
   const ev: [Scope, Fx][] = [], sent: [number, S2C][] = [], ground = new Ground();
   const seed = o.seed ?? 7;
   const world: WorldRecord = {
     format: 3, id: 'w', name: 'Test', seed, seedText: String(seed), created: 0, played: 0, owner: 'local', palettes: [], names: {}, gen: o.gen ?? GEN,
-    state: { clock: o.clock ?? 0.2, tick: 0, rnd: 12345, flags: o.flags ?? [], quest: 0, events: { a: null, k: 0, g: 0, l: -10 }, homes: o.homes ?? [], worldSpawn: [0, 0], gates: [], summons: [], owed: {} },
+    state: o.state ?? { clock: o.clock ?? 0.2, tick: 0, rnd: 12345, flags: o.flags ?? [], quest: 0, events: { a: null, k: 0, g: 0, l: -10 }, homes: o.homes ?? [], worldSpawn: [0, 0], gates: [], summons: [], owed: {} },
   };
   const sink: Sink = { emit: (to, e) => { ev.push([to, e]); }, send: (slot, m) => { sent.push([slot, m]); }, broadcast: (m) => { sent.push([0, m]); } };
   const sim = new Sim(world, { cheats: true, maxPlayers: 8, solo: false, manual: true }, { sink, chunks: NO_SOURCE, edits: new EditMaps(new MemStorage(), []), store: () => ground, log: () => {}, requestSave: () => {} });
   for (const r of sim.realms) { r.mobs.hostileCap = 0; r.mobs.passiveCap = 0; }
-  for (const h of o.homes ?? []) if (h.npc) ground.setBlock(h.x, h.y, h.z, B.guest_bed_held);
+  for (const h of o.homes ?? o.state?.homes ?? []) if (h.npc) ground.setBlock(h.x, h.y, h.z, B.guest_bed_held);
   const run = (n: number): void => { for (let i = 0; i < n; i++) { for (const p of sim.players.values()) { p.lastMoveTick = sim.tick; p.stalled = false; } sim.step(); } };
   return {
     sim, ground, ev, sent, run,

@@ -8,6 +8,8 @@ import { mob } from '../../src/data/mobs';
 import { sweep } from '../../src/sim/states';
 import type { Mob } from '../../src/sim/mobs';
 import type { SimPlayer } from '../../src/sim/player';
+import { B } from '../../src/data/blocks';
+import { trySummon } from '../../src/sim/actions';
 import { crew } from './codexlib';
 import { ranks } from './skillslib';
 
@@ -81,6 +83,15 @@ test('it is not one of the eight: no boss in the realm, no event stopped', () =>
   assert.ok(m.active);
   assert.equal(r.realm.mobs.bosses().length, 0);
   assert.equal(r.sim.shared.events.a, 'raid');
+  // an offering laid at an altar of the same realm with the older animal up still calls the first of the eight
+  const top = r.store.top;
+  r.store.setBlock(20, top, 0, B.altar1);
+  r.a.inv.slots[0] = { k: 'verdant_idol', n: 1 }; r.a.inv.sel = 0; r.a.inv.touch();
+  trySummon(r.sim, r.a, 1, 20, top, 0);
+  assert.ok(m.active, 'the older animal is still up');
+  assert.equal(r.realm.mobs.bosses().length, 1, 'the summon is not blocked');
+  assert.equal(r.realm.mobs.boss()?.def.key, 'b_colossus');
+  assert.equal(r.a.inv.count('verdant_idol'), 0, 'the offering was taken');
 });
 test('Mahatam chooses the player with more coins', () => {
   const r = crew({ clock: 0.6 }), m = elder(r, 'elder_shade');

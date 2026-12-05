@@ -35,6 +35,12 @@ test('a heartroot holds a stone of the first kind; the least charge rises with g
   assert.equal(held(r)[0].k, 3, 'a stronger charge replaces it');
   assert.equal(held(r).length, 1, 'still one hold');
 
+  const t = sitRig([3]);
+  assert.equal(charge(t.r, t.a, 3, 'heartroot'), true);
+  assert.equal(held(t.r).length, 0, 'a heartroot does not hold a stone of the third kind');
+  assert.ok(t.r.said(t.a).includes(tx('stone.ui:too_weak')), 'it is refused as too weak');
+  assert.equal(t.a.inv.held()?.k, 'heartroot', 'and kept');
+
   const g = sitRig([1]);
   g.r.sim.shared.stones = { 1: { g: 2, held: 0, killed: 0 } };
   assert.equal(charge(g.r, g.a, 1, 'heartroot'), true);

@@ -65,7 +65,18 @@ test('a spent bench takes its own remains for twelve more', () => {
   assert.equal(benchRenew(r.sim, r.a, r.realm, e, 'bench2'), true);
   assert.equal(e.data.u, 12);
 });
+/** 3.2's table of quenches, written out here so a change to QUENCH is caught (the weapon's multipliers; internal keys:
+ *  Lean swift, Thick warding, Dense stalwart, Quenched savage, Favoured blessed, True arcane, Glowing radiant). */
+const ODDS: Record<string, { hazard: number; plain: number; mul: Record<string, number> }> = {
+  none: { hazard: 0.12, plain: 0.08, mul: { keen: 2, swift: 2 } },
+  bar: { hazard: 0.12, plain: 0.08, mul: { heavy: 3, warding: 3, stalwart: 3 } },
+  remains: { hazard: 0.12, plain: 0.08, mul: { savage: 3 } },
+  elder: { hazard: 0.06, plain: 0.08, mul: { savage: 3, blessed: 3 } },
+  crystal: { hazard: 0.12, plain: 0.08, mul: { arcane: 3, radiant: 2 } },
+  charge: { hazard: 0, plain: 0, mul: { savage: 3, blessed: 3 } },
+};
 test('over 10,000 workings each quench falls at its odds; the Spent Charge keeps the better of two', () => {
+  assert.deepEqual(QUENCH.map((q) => q.key).sort(), Object.keys(ODDS).sort(), 'the six quenches of 3.2');
   const rnd = mulberry32(1234), N = 10000;
   for (const q of QUENCH) {
     let hazard = 0, plain = 0, top = 0, good = 0;
@@ -77,13 +88,14 @@ test('over 10,000 workings each quench falls at its odds; the Spent Charge keeps
       if (m && MOD_BY_KEY.get(m)!.rar >= 2) top++;
       if (m && MOD_BY_KEY.get(m)!.rar >= 1) good++;
     }
-    assert.ok(Math.abs(hazard / N - q.hazard) <= 0.015, `${q.key} hazard ${hazard / N}`);
-    assert.ok(Math.abs(plain / N - q.plain) <= 0.015, `${q.key} plain ${plain / N}`);
+    const o = ODDS[q.key];
+    assert.ok(Math.abs(hazard / N - o.hazard) <= 0.015, `${q.key} hazard ${hazard / N} against ${o.hazard}`);
+    assert.ok(Math.abs(plain / N - o.plain) <= 0.015, `${q.key} plain ${plain / N} against ${o.plain}`);
     if (q.draws === 1) {
       // each setting at its share of the pool, as 3.2 multiplies today's weights
       const pool = MODIFIERS.filter((m) => (m.on === 'weapon' || m.on === 'any') && m.key !== 'dull');
-      const w = pool.map((m) => m.weight * (q.mul[m.key] ?? 1)), total = w.reduce((a, b) => a + b, 0);
-      pool.forEach((m, i) => { const want = (1 - q.hazard - q.plain) * w[i] / total; assert.ok(Math.abs((got.get(m.key) ?? 0) / N - want) <= 0.015, `${q.key} ${m.key} ${(got.get(m.key) ?? 0) / N} against ${want}`); });
+      const w = pool.map((m) => m.weight * (o.mul[m.key] ?? 1)), total = w.reduce((a, b) => a + b, 0);
+      pool.forEach((m, i) => { const want = (1 - o.hazard - o.plain) * w[i] / total; assert.ok(Math.abs((got.get(m.key) ?? 0) / N - want) <= 0.015, `${q.key} ${m.key} ${(got.get(m.key) ?? 0) / N} against ${want}`); });
     }
     if (q.key === 'charge') {
       assert.ok(Math.abs(top / N - 0.15) <= 0.015, `charge Favoured or Glowing ${top / N}`);
