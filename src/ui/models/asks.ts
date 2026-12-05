@@ -47,7 +47,8 @@ function row(w: AskWire, inv: Inventory): AskedRow {
     asker: npc?.name ?? '', seat: null, title: title(w), said: tx('ask.said:' + t.id),
     where: t.kind === 'bring' ? null : { dim: w[3], x: w[4], z: w[5] },
     pay: t.tokens ? `${w[8]} ${item('ash_token').name}` : tx('ask.ui:pay', { n: w[8] }),
-    carry: carryOf(w, inv),
+    // what is carried matters only while the ask is open
+    carry: st === OPEN ? carryOf(w, inv) : [],
     state: st === OPEN ? 'open' : st === LAPSED ? 'lapsed' : 'met',
     line: st === MET ? tx('ask.ui:met') : st === TOLD ? tx('ask.ui:told') : st === LAPSED ? tx('ask.ui:lapsed') : null,
   };

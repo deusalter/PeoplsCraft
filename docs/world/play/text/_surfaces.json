@@ -846,7 +846,7 @@
   },
   {
    "file": "src/sim/actions.ts",
-   "line": 354,
+   "line": 355,
    "text": "'summoning item'",
    "why": "fallback when no item has use summon<n>; every altar has a bait in src/data/items.ts, so eight.line:altar_waits always names one"
   },
@@ -1696,7 +1696,7 @@
    "key": "give",
    "needs": [],
    "file": "src/ui/models/asks.ts",
-   "line": 74,
+   "line": 75,
    "now": "",
    "voice": "label",
    "limit": 40,
@@ -1707,7 +1707,7 @@
    "key": "lapsed",
    "needs": [],
    "file": "src/ui/models/asks.ts",
-   "line": 52,
+   "line": 53,
    "now": "",
    "voice": "label",
    "limit": 40,
@@ -1718,7 +1718,7 @@
    "key": "met",
    "needs": [],
    "file": "src/ui/models/asks.ts",
-   "line": 52,
+   "line": 53,
    "now": "",
    "voice": "label",
    "limit": 40,
@@ -1729,7 +1729,7 @@
    "key": "none_yet",
    "needs": [],
    "file": "src/ui/models/asks.ts",
-   "line": 73,
+   "line": 74,
    "now": "",
    "voice": "label",
    "limit": 40,
@@ -1754,7 +1754,7 @@
    "key": "told",
    "needs": [],
    "file": "src/ui/models/asks.ts",
-   "line": 52,
+   "line": 53,
    "now": "",
    "voice": "label",
    "limit": 40,
@@ -1765,7 +1765,7 @@
    "key": "you_carry",
    "needs": [],
    "file": "src/ui/models/asks.ts",
-   "line": 70,
+   "line": 71,
    "now": "",
    "voice": "label",
    "limit": 40,
@@ -10629,7 +10629,7 @@
    "key": "altar_waits",
    "needs": [],
    "file": "src/sim/actions.ts",
-   "line": 354,
+   "line": 355,
    "now": "The altar waits for {a} {item}.",
    "voice": "sight",
    "limit": 60,
@@ -10688,7 +10688,7 @@
     "boss:7"
    ],
    "file": "src/sim/actions.ts",
-   "line": 355,
+   "line": 356,
    "now": "Kuranga comes up only at night.",
    "voice": "sight",
    "limit": 60,
@@ -12944,7 +12944,7 @@
     "event:moon"
    ],
    "file": "src/ui/windows.ts",
-   "line": 754,
+   "line": 757,
    "now": "Amāvassa is in {n} night(s).",
    "voice": "born",
    "limit": 110,
@@ -12962,7 +12962,7 @@
     "event:moon"
    ],
    "file": "src/ui/windows.ts",
-   "line": 754,
+   "line": 757,
    "now": "",
    "voice": "born",
    "limit": 110,
@@ -12977,7 +12977,7 @@
     "event:moon"
    ],
    "file": "src/ui/windows.ts",
-   "line": 754,
+   "line": 757,
    "now": "Amāvassa is tonight. The Chandasāvak carry the slivers.",
    "voice": "born",
    "limit": 110,
@@ -12990,7 +12990,7 @@
     "npc:wayfinder"
    ],
    "file": "src/ui/windows.ts",
-   "line": 756,
+   "line": 759,
    "now": "Next: {said}",
    "voice": "born",
    "limit": 20,
@@ -28386,7 +28386,7 @@
     "station:hand"
    ],
    "file": "src/ui/windows.ts",
-   "line": 730,
+   "line": 733,
    "now": "Craft anywhere",
    "voice": "label",
    "limit": 70,
@@ -28606,7 +28606,7 @@
    "key": "made_at",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 730,
+   "line": 733,
    "now": "Made at: {station}",
    "voice": "label",
    "limit": 70,
@@ -28620,7 +28620,7 @@
    "key": "makes",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 740,
+   "line": 743,
    "now": "Makes up to {n}",
    "voice": "label",
    "limit": 70,
@@ -28664,7 +28664,7 @@
    "key": "needs_n",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 735,
+   "line": 738,
    "now": "{n} x {item} ({have})",
    "voice": "label",
    "limit": 70,
@@ -28890,7 +28890,7 @@
    ],
    "note": "{tag} is a kind of ingredient, filled from tag.name:<tag>; the same words head an ingredient line of the recipe tooltip of src/ui/windows.ts, also listed in at",
    "at": [
-    "src/ui/windows.ts:734",
+    "src/ui/windows.ts:737",
     "src/data/sources.ts:35"
    ]
   },
@@ -29049,7 +29049,7 @@
    "at": [
     "src/ui/hud.ts:480",
     "src/ui/windows.ts:519",
-    "src/ui/windows.ts:730"
+    "src/ui/windows.ts:733"
    ]
   },
   "tip:take": {
@@ -29316,7 +29316,7 @@
    "key": "coins",
    "needs": [],
    "file": "src/sim/actions.ts",
-   "line": 248,
+   "line": 249,
    "now": "+{n} coins",
    "voice": "label",
    "limit": 90,
@@ -29325,7 +29325,7 @@
     "{n}"
    ],
    "at": [
-    "src/sim/actions.ts:248",
+    "src/sim/actions.ts:249",
     "src/sim/asks.ts:267"
    ]
   },
@@ -29378,13 +29378,13 @@
    "key": "folk_ground",
    "needs": [],
    "file": "src/sim/actions.ts",
-   "line": 516,
+   "line": 517,
    "now": "Townsfolk settle only on the living ground.",
    "voice": "label",
    "limit": 90,
    "assign": "system",
    "at": [
-    "src/sim/actions.ts:516",
+    "src/sim/actions.ts:517",
     "src/sim/npcs.ts:136"
    ]
   },
@@ -30006,7 +30006,7 @@
     "event:moon"
    ],
    "file": "src/sim/actions.ts",
-   "line": 605,
+   "line": 606,
    "now": "",
    "voice": "born",
    "limit": 110,
@@ -30023,7 +30023,7 @@
     "mob:n_walker"
    ],
    "file": "src/sim/actions.ts",
-   "line": 605,
+   "line": 606,
    "now": "",
    "voice": "born",
    "limit": 110,
@@ -30041,7 +30041,7 @@
     "event:raid"
    ],
    "file": "src/sim/actions.ts",
-   "line": 605,
+   "line": 606,
    "now": "",
    "voice": "born",
    "limit": 110,

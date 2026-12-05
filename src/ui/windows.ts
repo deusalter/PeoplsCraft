@@ -705,12 +705,15 @@ export class Windows {
   private shopRpg(root: HTMLElement, npc: string): void {
     const g = this.g, held = g.inv.held(), m = shopModel(g.rpg, g.inv, g.flags, npc, npc === 'fire' ? fireAt(g.clock, g.player.x, g.player.z, held ? held.k : null, g.ents.mobs) : undefined);
     if (m.ask) {
-      const a = m.ask;
-      el('div', 'ln', root, a.title); el('div', 'ds', root, a.said);
-      for (const c of a.carry) el('div', 'ds', root, carryLine(a, c));
-      el('div', 'ds', root, a.line ? `${a.pay}. ${a.line}` : a.pay);
+      // as wide as the goods below it, so a long ask wraps there and does not push the window wider
+      const a = m.ask, box = el('div', 'wcol', root);
+      box.style.cssText = 'max-width:300px;gap:2px';
+      el('div', 'ln', box, a.title);
+      const said = el('div', 'ds', box, a.said); said.style.cssText = 'font-size:12px;color:#c4c9d8;line-height:1.35';
+      for (const c of a.carry) el('div', 'ds', box, carryLine(a, c));
+      el('div', 'ds', box, a.line ? `${a.pay}. ${a.line}` : a.pay);
       const i = NPCS.findIndex((q) => q.key === npc);
-      if (m.give && i >= 0) { const b = el('button', 'btn sm', root, GIVE()); b.onclick = () => { this.op({ o: 'give', a: i }); }; }
+      if (m.give && i >= 0) { const b = el('button', 'btn sm', box, GIVE()); b.onclick = () => { this.op({ o: 'give', a: i }); }; }
     }
     if (m.fire) {
       const f = m.fire;
