@@ -139,7 +139,8 @@ function touches(op: InvOp, w: NonNullable<SimPlayer['window']>): boolean {
     case 'out': case 'lay': case 'book': return w.mode === 'station';
     case 'sort': return op.w === 1;
     case 'takeAll': case 'stash': return true;
-    case 'buy': case 'buyBack': return w.mode === 'shop';
+    // a `give` is checked against the townsperson of the window found again (docs/rpg/DESIGN.md 5.5)
+    case 'buy': case 'buyBack': case 'give': return w.mode === 'shop';
     default: return false;
   }
 }
