@@ -5,7 +5,7 @@
 //   node scripts/texshot.mjs <folder>                 everything into <folder>
 //   node scripts/texshot.mjs <folder> --only gallery  only the gallery pages (or --only views)
 //
-// Headless only (scripts/headless.mjs). A gallery page that the tree does not have yet is skipped with a line.
+// Headless only (scripts/headless.mjs). A gallery page with no canvas is skipped with a line.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createServer } from 'vite';
@@ -142,10 +142,10 @@ async function views() {
 
 try {
   if (only !== 'views') {
-    await gallery('gallery=tiles&scale=1', 'gallery-tiles-x1');
-    await gallery('gallery=tiles&scale=8', 'gallery-tiles-x8');
-    await gallery('gallery=icons&scale=4', 'gallery-icons');
-    await gallery('gallery&old&scale=8', 'gallery-old-x8');
+    // every tile at 1 and 8 times with its lit 6 by 6 field; the same from the old painters; the item icons
+    await gallery('gallery', 'gallery-tiles', 4000);
+    await gallery('gallery&old', 'gallery-old', 4000);
+    await gallery('gallery&icons', 'gallery-icons');
   }
   if (only !== 'gallery') await views();
 } finally {
