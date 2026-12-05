@@ -13,7 +13,7 @@ export type HubEvent =
   | 'housed'
   /** A world event ended (`EventSim.end`): (kind, won). */
   | 'eventEnd'
-  /** A block broken by a player: (player, block id, x, y, z). */
+  /** A block broken: (player, or null for a fire's walker, block id, x, y, z). */
   | 'broke'
   /** A gate shut, its frame broken (`collapseGate`): (player who broke it). */
   | 'gateShut'

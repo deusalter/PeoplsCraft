@@ -67,9 +67,10 @@ const WIRED = new WeakSet<Sim>();
 function wire(sim: Sim): void {
   if (WIRED.has(sim)) return;
   WIRED.add(sim);
-  sim.hub.on('broke', (p: SimPlayer, id: number, x: number, y: number, z: number) => {
+  // a fire's walkers break nests with no player (`walkTick`), and walk only the living ground
+  sim.hub.on('broke', (p: SimPlayer | null, id: number, x: number, y: number, z: number) => {
     if (id === B.fitted_stone) sim.codex.open('block:fitted_stone', 'seen');
-    if (id === B.brood_nest) nestBroken(sim, p, x, y, z);
+    if (id === B.brood_nest) nestBroken(sim, p ? p.dim : 0, x, y, z);
   });
 }
 
@@ -201,8 +202,8 @@ export function nestEvery(realm: Realm, e: BlockEnt): number {
   return NEST_SLOW;
 }
 /** A nest broken: when it was the last of its store, each player inside the store's rooms is paid (9.4). */
-function nestBroken(sim: Sim, by: SimPlayer, x: number, y: number, z: number): void {
-  const realm = sim.realms[by.dim], s = storeOfCell(sim, by.dim, x, y, z, 'nests');
+function nestBroken(sim: Sim, dim: number, x: number, y: number, z: number): void {
+  const realm = sim.realms[dim], s = storeOfCell(sim, dim, x, y, z, 'nests');
   if (!s) return;
   if (s.plan.nests.some(([nx, ny, nz]) => realm.getBlock(nx, ny, nz) === B.brood_nest || !realm.ready(nx, nz))) return;
   const xp = 40 + 30 * sim.difficulty();
