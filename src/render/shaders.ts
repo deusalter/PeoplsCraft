@@ -209,8 +209,13 @@ vec4 tileTex(vec2 uv, float layer) {
       if (abs(vNormal.y) > 0.5 && fract(h * 2.0) > 0.5) { f.y = 16.0 - f.y; gx.y = -gx.y; gy.y = -gy.y; }
     }
   }
+#if defined(CUTOUT)
+  // a cut-out texel is in or out: the seam blend would let the alpha test land on the edge between two texels
+  f = floor(f) + 0.5;
+#else
   vec2 seam = floor(f + 0.5);
   f = seam + clamp((f - seam) / clamp(fwidth(uv) * 16.0, 1e-5, 1.0), -0.5, 0.5);
+#endif
   gF = clamp(f, 0.5, 15.5); gLayer = layer;
   return textureGrad(uAtlasF, vec3(gF / 16.0, layer), gx, gy);
 }
