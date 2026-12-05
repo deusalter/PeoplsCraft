@@ -68,7 +68,7 @@ export const WALK = {
   strike: 12, nest: 8, nestT: 4,
   /** They go home when the player is this far off. */
   leash: 64,
-  /** One farther than this from its place by the player, or held this many seconds beyond `far + 2` without drawing nearer, is set down there. */
+  /** One farther than this from its place by the player, or held this many seconds beyond `far` without drawing nearer, is set down there. */
   catchUp: 16, stuck: 3,
   /** At the walk's end each goes to a place this far from its fire. */
   home: 4,

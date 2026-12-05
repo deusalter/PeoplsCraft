@@ -437,7 +437,7 @@ export function walkTick(sim: Sim, camp: Camp, _dt: number): void {
       // one more than `catchUp` strides off, or `stuck` seconds beyond `far` without drawing nearer (a step it cannot climb,
       // a dune's face), is set down at its place
       const d = Math.hypot(m.x - g.tx, m.z - g.tz);
-      if (d > WALK.far + 2 && d > g.best - 1) g.held++;
+      if (d > WALK.far && d > g.best - 1) g.held++;
       else { g.held = 0; g.best = d; }
       if (d < g.best) g.best = d;
       if (d > WALK.catchUp || g.held >= WALK.stuck) {
