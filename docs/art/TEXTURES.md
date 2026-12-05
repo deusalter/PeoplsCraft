@@ -478,7 +478,7 @@ Columns: **ramps** (main ramp first), **kind** (section 5; a second letter is in
 
 | tile | ramps | kind | var | rot | motif |
 | --- | --- | --- | --- | --- | --- |
-| `dirt` | timber (sh, dk, pit), clay.dk | m | 4 | T | — |
+| `dirt` | clay (sh, dk, pit), timber (dk, pit) | m | 4 | T | — |
 | `grass_top` | turf (tint), timber.dk | l | 4 +7 | T | plains, palewood, forest, bloomvale, swamp, savanna, jungle (marked) |
 | `grass_side` | timber (soil), turf (tint fringe) | m l | 3 | M | — |
 | `sand` | clay (salt to sh), straw.lt | m | 4 +3 | T | ocean, beach, desert (marked) |
@@ -765,7 +765,7 @@ Written after the engine was built and four tiles were drawn through it end to e
 
 **What to avoid (seen at pixel level in play, not guessed).**
 
-- **Spots.** Marks of one shape and size scattered on a flat ground tone read as spots at eye height, even when each mark is irregular and the variants differ: the first `dirt` (damp hollows of 12 to 20 texels in `timber.dk` on `timber.sh`) read as an animal's print across a field. Two steps that far apart in lightness must not form many separate islands; let the second step be one or two large areas that run off the edge, and keep the darkest step to pores.
+- **Spots.** Marks of one shape and size scattered on a flat ground tone read as spots at eye height, even when each mark is irregular and the variants differ: the first `dirt` (damp hollows of 12 to 20 texels in `timber.dk` on `timber.sh`) read as an animal's print across a field. Two steps that far apart in lightness must not form many separate islands; let the second step be one or two large areas that run off the edge, and keep the darkest step to pores. The second `dirt` (one damp band one or two texels wide, running on the slant) read as slashes laid in a herringbone across a field once turned, and its `timber.sh` ground read orange beside grass and stone. The third, on `clay.pit`, breaks the dark soil with many pieces of crust in `clay.dk` of every size, several running off each edge, so that a field joins them into drifts and no piece stands for its block; the pores and the warm damp texels are kept inside.
 - **A blob per block.** One loud mark in one variant of one comes back on every block. The loud mark belongs in one variant of four; the quiet ones carry nearly nothing (thin joints, a chip).
 - **Pillow shapes.** A darker blob with a pit in its middle is a target; put the pit on the blob's edge where two areas meet.
 - **Faces.** Two small bright marks side by side above a third read as eyes and a nose. Rivets and knots go in a row or off the centre line.
