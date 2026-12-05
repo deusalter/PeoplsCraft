@@ -20,6 +20,7 @@ process.argv = [process.argv[0], process.argv[1], '--out', out];
 const { launch } = await import('./headless.mjs');
 
 const SEED = 20261204;
+const SHEET = 3000;
 // Each view stands in the first country looking into the second where they meet within 48 blocks (else alone).
 const PAIRS = [['plains', 'forest'], ['palewood', 'bloomvale'], ['ocean', 'beach'], ['desert', 'savanna'], ['jungle', 'swamp'], ['taiga', 'tundra'], ['crags', 'peaks']];
 
@@ -35,8 +36,32 @@ async function gallery(query, name, wait = 2500) {
     await s.page.waitForTimeout(wait);
     const n = await s.page.evaluate(() => document.querySelectorAll('canvas').length);
     if (!n) { say(`${name}: page has no canvas, skipped`); return; }
-    await s.shot(name, { fullPage: true });
-    say(`${name}: ${n} canvases`);
+    // A page tens of thousands of pixels tall cannot be taken in one shot: the browser draws only the canvases near
+    // the view, and a capture past its texture limit comes out black. So the page is cut at the tops of its rows
+    // into sheets of at most SHEET pixels, and each sheet is taken as the whole view, the body (the page's scroller,
+    // since the game's sheet holds the root at the window's height) scrolled to its top.
+    const { tops, end } = await s.page.evaluate(() => {
+      const kids = [...document.querySelectorAll('body > div > *')];
+      const tops = [...new Set(kids.map((k) => Math.floor(k.getBoundingClientRect().top + document.body.scrollTop)))].sort((a, b) => a - b);
+      return { tops, end: document.body.scrollHeight };
+    });
+    const sheets = [], cuts = [...tops.filter((t) => t > 0 && t < end), end];
+    let from = 0;
+    while (from < end) {
+      const fit = cuts.filter((t) => t > from && t - from <= SHEET);
+      const to = fit.length ? fit[fit.length - 1] : cuts.find((t) => t > from);
+      sheets.push([from, to]); from = to;
+    }
+    const vp = s.page.viewportSize();
+    for (let i = 0; i < sheets.length; i++) {
+      const [a, b] = sheets[i];
+      await s.page.setViewportSize({ width: vp.width, height: b - a });
+      await s.page.evaluate((y) => new Promise((r) => { document.body.scrollTop = y; requestAnimationFrame(() => requestAnimationFrame(r)); }), a);
+      await s.page.waitForTimeout(150);
+      await s.shot(sheets.length > 1 ? `${name}-${String(i + 1).padStart(2, '0')}` : name);
+    }
+    await s.page.setViewportSize(vp);
+    say(`${name}: ${n} canvases on ${sheets.length} sheet(s) of at most ${SHEET} px`);
   } finally { await s.close(); }
 }
 
