@@ -55,6 +55,8 @@ export default async function stores(ctx: Ctx): Promise<void> {
   const d = doorway(jarStore), [wx, wy, wz] = d.wall;
   for (const q of all) await go(q, d.stand, [wx, wy, wz, B.fitted_stone]);
   ctx.check(a.vox.getBlock(wx, wy, wz) === B.fitted_stone && a.vox.getBlock(wx, wy + 1, wz) === B.fitted_stone, 'the passage stops at a fitted wall');
+  // alone, Ada's shares would fill her hotbar before the cut: she carries the Jalit pick from the start
+  if (!crew) await a.cmd('give cinder_pickaxe 1');
   await a.cmd('give elder_shade_remains 1');
   await a.until(() => a.hotbar('elder_shade_remains') >= 0, 5000, 'the remains').catch(() => {});
   a.invc.setSel(a.hotbar('elder_shade_remains'));
@@ -87,12 +89,14 @@ export default async function stores(ctx: Ctx): Promise<void> {
   await ctx.restart();
   const back = tokens.map((t, i) => ctx.bot(new Bot(i ? 'Bea' : 'Ada', t)));
   await Promise.all(back.map((q) => q.connect(ctx.url)));
-  const e = await ctx.ent(0, cx, cy, cz);
-  const ids = tokens.map((t) => playerIdOf(t)!);
-  ctx.check(!!e && ids.every((id) => e.data.took?.includes(id)) && e.data.took.length === ids.length, `after the restart took holds ${ids.length === 2 ? 'both' : 'Ada'} (${JSON.stringify(e?.data.took)})`);
   const ada = back[0];
   await Promise.all(back.map((q) => q.loaded()));
   await calm(ctx, back);
+  // the host reads the chest's chunk from the save once a player near it has it loaded again
+  await ada.until(() => ada.vox.getBlock(cx, cy, cz) === B.chest, 15000, 'the chest again').catch(() => {});
+  const e = await ctx.ent(0, cx, cy, cz);
+  const ids = tokens.map((t) => playerIdOf(t)!);
+  ctx.check(!!e && ids.every((id) => e.data.took?.includes(id)) && e.data.took.length === ids.length, `after the restart took holds ${ids.length === 2 ? 'both' : 'Ada'} (${JSON.stringify(e?.data.took ?? e)})`);
 
   // ---- the last room's chest: a share for a third (alone, for Ada) ----
   const cleo = crew ? ctx.bot(new Bot('Cleo')) : ada;
@@ -107,7 +111,7 @@ export default async function stores(ctx: Ctx): Promise<void> {
   // ---- a Cutter digs through a second store's fitted wall ----
   await cleo.cmd('level 30');
   for (const id of ['k1', 'k1', 'k1', 'k2', 'k2', 'k2', 'k3a', 'k4', 'k4', 'k4', 'k6b']) ctx.check(await cleo.op({ o: 'learn', n: nodeIndex(id) }), `${cleo.name} takes ${id}`);
-  await cleo.cmd('give cinder_pickaxe 1');
+  if (crew) await cleo.cmd('give cinder_pickaxe 1');
   const o = doorway(other), [ox, oy, oz] = o.wall;
   await go(cleo, o.stand, [ox, oy, oz, B.fitted_stone]);
   await cleo.until(() => cleo.hotbar('cinder_pickaxe') >= 0, 5000, 'the pick').catch(() => {});
