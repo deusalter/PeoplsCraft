@@ -191,7 +191,7 @@ export class Hud {
     this.bossGrow = el('div', 'gr', this.boss); this.bossGrow.style.cssText = 'display:flex;justify-content:center;gap:3px;height:6px;margin-top:2px';
     // step 5 (docs/rpg/DESIGN.md 8.9, 11.9, 2.11, 1.6): an older animal's bar apart from the eight's, the held-stone strips,
     // the state frames, and the marks of Listen at the rock and Spotter
-    this.elder = el('div', '#elder', r); this.elder.style.cssText = 'display:none;position:absolute;top:64px;left:50%;transform:translateX(-50%);width:320px'; this.elderName = el('div', 'nm', this.elder); this.elderBar = bar('', this.elder, true);
+    this.elder = el('div', '#elder', r); this.elder.style.cssText = 'display:none;position:absolute;top:108px;left:50%;transform:translateX(-50%);width:320px'; this.elderName = el('div', 'nm', this.elder); this.elderBar = bar('', this.elder, true);
     this.rpgHeld = el('div', 'cap', r); this.rpgHeld.style.cssText = 'position:absolute;top:120px;left:50%;transform:translateX(-50%)';
     this.rpgMarks = el('div', '', r); this.rpgMarks.style.cssText = 'position:absolute;inset:0;pointer-events:none';
     // the tracker and the event box share one flowing column so neither can cover the other
