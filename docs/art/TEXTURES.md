@@ -510,11 +510,11 @@ Columns: **ramps** (main ramp first), **kind** (section 5; a second letter is in
 | `coal_ore` | stone, root.1, ink | m g | 3 | T | — |
 | `iron_ore` | stone, brick (rust), iron | m t | 3 | T | — |
 | `gold_ore` | stone, gold | m t | 3 | T | — |
-| `mana_ore` | stone, arm, aether (glow) | m c | 3 | T | — |
+| `mana_ore` | stone, arm (glow) | m c | 3 | T | — |
 | `lumenite_ore` | root, lumen (glow) | m c | 3 | T | — |
 | `cindrite_ore` | root, cinder | m t | 3 | T | — |
 | `eclipsium_ore` | root, iron, eclipse (glow) | m t | 3 | T | — |
-| `crystal_cyan` | arm, aether.hi (glow) | c | 2 | T | spire |
+| `crystal_cyan` | aether, arm.dk (glow) | c | 2 | M | spire (standing columns, so it only mirrors) |
 | `crystal_violet` | eclipse (glow) | c | 2 | T | spire |
 | `crystal_amber` | ember, gold (glow) | c | 2 | T | spire |
 | `moss_stone` | stone, pine, sap | m | 3 | T | forest |
