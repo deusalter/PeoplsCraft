@@ -679,7 +679,7 @@ The broken looks are eaten from beneath, in clean bites (nothing on this ground 
 | `aetherium_ore` | rift, aether | m t | 3 | T | — |
 | `prismite_ore` | rift, prism | m t | 3 | T | bitten spire |
 | `cloud` | snow (hi, lt), rift.hi | m | 3 | T | — |
-| `prism_crystal` | prism, aether, salt (glow) | c | 2 | T | bitten spire |
+| `prism_crystal` | prism (glow) | c | 2 | T | bitten spire |
 | `riftstone` | rift | m | 4 | T | — |
 
 ### 9.6 gear (175 icons)
