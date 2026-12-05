@@ -644,8 +644,8 @@ Columns: **ramps** (main ramp first), **kind** (section 5; a second letter is in
 | `great_fire` | ember, cinder (glow, cut-out) | m | 1 | M | — |
 | `hollow_frame` | root, eclipse.pit | g | 1 | N | — |
 | `rift_frame` | noct | t | 1 | N | — |
-| `hollow_portal` | umbra, eclipse, lumen (glow) | — | 1 | N | — |
-| `rift_portal` | rift, aether, ember (glow) | — | 1 | N | — |
+| `hollow_portal` | umbra, lumen (glow) | — | 4 | M | — |
+| `rift_portal` | aether, rift, ember (glow) | — | 4 | M | — |
 | `cairn_base_broken` (painter) | as `cairn_base` | p | 1 | N | crags |
 | `altar8_broken` (painter) | as `altar8` | p | 1 | N | crags |
 | `altar8_top_broken` (painter) | as `altar8_top` | p | 1 | N | crags |
