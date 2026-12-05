@@ -76,7 +76,9 @@ function setNotches(sim: Sim, s: St, say: boolean): void {
   }
 }
 function toast(sim: Sim, k: People, n: number, up: boolean): void {
-  sim.sink.emit({ all: true }, ['t', tx(up ? 'toast:notch_up' : 'toast:notch_down', { people: SUBJECT.get(PEOPLE[k])?.name ?? '', opens: tx('standing.' + nf(k, n)) }), up ? '#b8f070' : '#ff9a8a']);
+  // the people's name opens the line, and the sand-country people's is written in small letters
+  const name = SUBJECT.get(PEOPLE[k])?.name ?? '', people = name.charAt(0).toUpperCase() + name.slice(1);
+  sim.sink.emit({ all: true }, ['t', tx(up ? 'toast:notch_up' : 'toast:notch_down', { people, opens: tx('standing.' + nf(k, n)) }), up ? '#b8f070' : '#ff9a8a']);
 }
 
 /** Move standing by `dh` and `ds` points: clamped, notches tested, `standing` sent within the second. */
