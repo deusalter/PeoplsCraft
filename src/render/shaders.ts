@@ -314,12 +314,22 @@ void main() {
   float skyL = curve(vLight.x);
   vec3 blk = curve3(vLight.yzw);
   float shade = 0.78 + 0.22 * N.y - 0.06 * abs(N.x) + 0.06 * abs(N.z);
-  // the relief bends the fixed face shade and the block light by up to 12%, so bumps still read by torchlight
+  // the relief bends the fixed face shade by up to 12%, so bumps still read where the sky is the only light
   float bend = clamp(1.0 + (dot(Nr, vec3(-0.36, 0.8, -0.48)) - dot(N, vec3(-0.36, 0.8, -0.48))) * 0.7, 0.88, 1.12);
+  // Block light carries no direction, but it is smooth across a face and grows toward its torch: its gradient over
+  // the face, leaning out of it, stands in for the way to the torch, so a bump's lit side turns to the flame. The
+  // derivatives are taken here, outside any branch, where every fragment of the quad runs them.
+  float bl = max(vLight.y, max(vLight.z, vLight.w));
+  vec3 wx = dFdx(vWorld), wy = dFdy(vWorld), r1 = cross(wy, N), r2 = cross(N, wx);
+  float det = dot(wx, r1), lx = dFdx(bl), ly = dFdy(bl);
+  vec3 gb = abs(det) > 1e-12 ? (r1 * lx + r2 * ly) * (12.0 / det) : vec3(0.0);
+  float gl = length(gb);
+  vec3 Lb = normalize(N + (gl > 1.5 ? gb * (1.5 / gl) : gb));
+  float bendB = clamp(1.0 + (dot(Nr, Lb) - dot(N, Lb)) * 0.9, 0.82, 1.18);
   float ndl = max(dot(Nr, uLightDir), 0.0) * step(0.0, dot(N, uLightDir));
   float skyVis = smoothstep(0.5, 0.98, vLight.x), sunVis = skyVis;
   if (sunVis > 0.0 && ndl > 0.0) sunVis *= sunShadow() * cloudShade(vWorld);
-  vec3 amb = (uSkyLight * skyL * shade + blk * vec3(1.75, 1.6, 1.45) + uAmbient * shade) * bend;
+  vec3 amb = (uSkyLight * skyL * shade + uAmbient * shade) * bend + blk * vec3(1.75, 1.6, 1.45) * bendB;
   // a little warm light bounced off the ground onto walls and undersides
   amb += uLightColor * vec3(1.0, 0.92, 0.8) * (skyL * 0.07 * (1.0 - max(N.y, 0.0)));
   vec3 sun = uLightColor * (ndl * sunVis);
