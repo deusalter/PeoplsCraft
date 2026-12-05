@@ -400,6 +400,12 @@ export const STRUCTS: StructType[] = [
     fits(x, z, cl, seed, gen) {
       const rx = regionOf('quarry_store', x), rz = regionOf('quarry_store', z), q = structAt(QUARRY, rx, rz, seed, cl, gen);
       if (!q || q[0] !== x || q[2] !== z || hash01(rx, 271, rz, seed) >= 0.5) return false;
+      // two stores' reaches never cross: the one of the later region gives way
+      for (let qz = rz - 2; qz <= rz + 2; qz++) for (let qx = rx - 2; qx <= rx + 2; qx++) {
+        if (qz > rz || (qz === rz && qx >= rx) || hash01(qx, 271, qz, seed) >= 0.5) continue;
+        const o = structAt(QUARRY, qx, qz, seed, cl, gen);
+        if (o && near(o, x, z, 2 * 72 + 2)) return false;
+      }
       if (!cl) return true;
       const { d } = quarryAxes(x, z, cl), line: [number, number][] = [];
       for (let a = 7; a <= 64; a += 4) line.push([x + a * d[0], z + a * d[1]]);
