@@ -12,10 +12,12 @@ import { calm, pad } from './site';
 const flag = (args: string[], k: string, d: string): string => { const i = args.indexOf(k); return i >= 0 && args[i + 1] !== undefined ? args[i + 1] : d; };
 const idx = (k: string): number => MOB_LIST.findIndex((m) => m.key === k);
 const WAYFINDER = idx('n_wayfinder'), THORN = idx('thornling'), RAIDER = idx('ashen_raider');
+/** Commands a bot sends are kept under the host's 5 a second. */
+function paced(q: Bot): Bot { const cmd = q.cmd.bind(q); q.cmd = async (t, ms) => { const r = await cmd(t, ms); await q.wait(230); return r; }; return q; }
 
 export default async function standing(ctx: Ctx): Promise<void> {
   const solo = flag(ctx.args, '--bots', '2') === '1';
-  const a = ctx.bot(new Bot('Ada')), b = solo ? a : ctx.bot(new Bot('Bea')), both = solo ? [a] : [a, b];
+  const a = paced(ctx.bot(new Bot('Ada'))), b = solo ? a : paced(ctx.bot(new Bot('Bea'))), both = solo ? [a] : [a, b];
   await Promise.all(both.map((q) => q.connect(ctx.url)));
   await Promise.all(both.map((q) => q.loaded()));
   await calm(ctx, both);
@@ -51,23 +53,23 @@ export default async function standing(ctx: Ctx): Promise<void> {
     await a.until(() => a.count('gold_bar') > 0, 5000, 'the gold');
     const slot = a.invc.inv.slots.findIndex((s) => s?.k === 'gold_bar');
     ctx.check(await a.op({ o: 'quick', v: [0, slot], e: 'gold_bar' }), 'Ada sells her gold');
-    const hb = (await ctx.shared()).standing;
-    ctx.check(await a.op({ o: 'buy', k: 'recall_stone', bulk: false }), 'Ada buys a Recall Stone');
+    await a.wait(500);
+    const hb = (await ctx.shared()).standing, c0 = a.invc.inv.coins;
+    for (let i = 0; i < 2; i++) ctx.check(await a.op({ o: 'buy', k: 'bedroll', bulk: false }), `Ada buys a bedroll (coins ${a.invc.inv.coins})`);
     await a.wait(800);
-    const ha = (await ctx.shared()).standing;
-    ctx.check(ha.h - hb.h === Math.floor((hb.hc + 180) / 20), `buying 180 coins: h +${Math.floor((hb.hc + 180) / 20)} (${hb.h} to ${ha.h})`);
-    await a.op({ o: 'close' } as never).catch(() => false);
+    const ha = (await ctx.shared()).standing, spent = c0 - a.invc.inv.coins;
+    ctx.check(spent >= 38 && ha.h - hb.h === Math.floor((hb.hc + spent) / 20), `buying for ${spent} coins: h +${Math.floor((hb.hc + spent) / 20)} (${hb.h} to ${ha.h})`);
   }
 
   // ---- Bea burns three Kantak with Jalit arrows ----
-  await b.cmd(`tp ${x + 0.5} ${g + 1} ${z + 8.5}`);
+  await b.cmd(`tp ${x + 0.5} ${g + 1} ${z + 5.5}`);
   await b.loaded();
-  await b.cmd('give iron_bow 1'); await b.cmd('give ember_arrow 60');
-  await b.until(() => b.count('iron_bow') > 0 && b.count('ember_arrow') > 0, 5000, 'the bow');
-  await b.op({ o: 'sel', i: b.hotbar('iron_bow') });
+  await b.cmd('give wood_bow 1'); await b.cmd('give ember_arrow 60');
+  await b.until(() => b.count('wood_bow') > 0 && b.count('ember_arrow') > 0, 5000, 'the bow');
+  await b.op({ o: 'sel', i: b.hotbar('wood_bow') });
   await b.cmd('freeze on');
   const before = await sh();
-  for (let i = 0; i < 3; i++) await b.cmd(`spawnat thornling ${x - 2 + i * 2 + 0.5} ${g + 1} ${z + 12.5}`);
+  for (let i = 0; i < 3; i++) await b.cmd(`spawnat thornling ${x - 2 + i * 2 + 0.5} ${g + 1} ${z + 8.5}`);
   await b.until(() => b.mobs.filter((m) => m.def === THORN).length >= 3, 6000, 'three Kantak');
   for (let n = 0; n < 60 && b.mobs.some((m) => m.def === THORN); n++) {
     const t = b.mobs.find((m) => m.def === THORN)!;
@@ -120,14 +122,15 @@ export default async function standing(ctx: Ctx): Promise<void> {
   // ---- a restart keeps it ----
   const kept = await sh(), keptFlags = (await ctx.shared()).flags.filter((f) => f.startsWith('notch:')).sort().join(',');
   await a.wait(4000);
+  const w0 = both.map((o) => o.counts.welcomes);
   await ctx.restart({ samePort: true });
+  await Promise.all(both.map((o, i) => o.until(() => o.counts.welcomes > w0[i], 30000, `${o.name} back`)));
+  await Promise.all(both.map((o) => o.loaded()));
   const back = await sh(), backFlags = (await ctx.shared()).flags.filter((f) => f.startsWith('notch:')).sort().join(',');
   ctx.check(back.h === kept.h && back.s === kept.s && backFlags === keptFlags, `a restart keeps standing and notches (${JSON.stringify(kept)} ${keptFlags} / ${JSON.stringify(back)} ${backFlags})`);
 
   // ---- walkers by day ----
-  const q = ctx.bot(new Bot('Bea', b.token));
-  await q.connect(ctx.url);
-  await q.loaded();
+  const q = b;
   await q.cmd('god on'); await q.cmd('caps 0 0');
   await q.cmd('standing s 800');
   await q.cmd('time day');
@@ -137,13 +140,24 @@ export default async function standing(ctx: Ctx): Promise<void> {
     const fx = +m[1], fz = +m[3];
     await q.cmd(`tp ${fx + 6.5} ${Math.round(q.body.y) + 1} ${fz + 0.5}`);
     await q.until(() => q.mobs.some((r) => r.def === RAIDER), 15000, 'a fire\'s fighter in view').catch(() => {});
-    const r = q.mobs.filter((o) => o.def === RAIDER).sort((u, v) => Math.hypot(u.x - q.body.x, u.z - q.body.z) - Math.hypot(v.x - q.body.x, v.z - q.body.z))[0];
+    const nearest = (): typeof q.mobs[number] | undefined => q.mobs.filter((o) => o.def === RAIDER).sort((u, v) => Math.hypot(u.x - q.body.x, u.z - q.body.z) - Math.hypot(v.x - q.body.x, v.z - q.body.z))[0];
+    const r = nearest();
     ctx.check(!!r, 'one of the fire\'s fighters stands near');
     if (r) {
-      await q.cmd(`tp ${r.x + 1.5} ${Math.round(r.y)} ${r.z + 0.5}`);
-      await q.wait(800);
-      q.send({ t: 'walk', id: r.id });
-      await q.wait(1500);
+      // the fighter wanders: she steps up to it and asks, again if it walked off before the ask arrived
+      let with2 = false;
+      for (let t = 0; t < 4 && !with2; t++) {
+        const f = nearest()!;
+        await q.cmd(`tp ${f.x + 1} ${Math.round(f.y)} ${f.z}`);
+        const g2 = nearest()!;
+        q.send({ t: 'walk', id: g2.id });
+        await q.wait(1200);
+        const hx = q.body.x + 4;
+        await q.cmd(`tp ${hx} ${Math.round(q.body.y)} ${q.body.z}`);
+        await q.wait(2500);
+        with2 = (await ctx.mobs(0)).filter((o) => o.key === 'ashen_raider' && Math.hypot(o.x - q.body.x, o.z - q.body.z) < 7).length >= 2;
+      }
+      ctx.check(with2, 'two of the fire\'s fighters walk with her');
       const sx = q.body.x, sz = q.body.z;
       // she walks 20 strides away from the fire
       for (let i = 1; i <= 10; i++) { await q.cmd(`tp ${sx + i * 2} ${Math.round(q.body.y)} ${sz}`); await q.wait(700); }
@@ -156,5 +170,6 @@ export default async function standing(ctx: Ctx): Promise<void> {
       ctx.check(left.length === 0, `at dusk they go home (${left.length} still within 9)`);
     }
   }
-  ctx.check([q, ...both.filter((o) => o !== b && o.ready)].every((o) => !o.counts.errors.length), 'no bot was sent an error');
+  const errs = both.flatMap((o) => o.counts.errors).filter((c) => c !== 'shutdown' && c !== 'restart');
+  ctx.check(!errs.length, `no bot was sent an error but the restart's (${both.flatMap((o) => o.counts.errors).join(', ')})`);
 }

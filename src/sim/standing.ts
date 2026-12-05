@@ -42,16 +42,20 @@ const bedKey = (x: number, y: number, z: number): number => ((x * 73856093) ^ (y
 const seen = new WeakMap<Sim, { clock: number; dirty: boolean }>();
 const job = (sim: Sim): { clock: number; dirty: boolean } => { let j = seen.get(sim); if (!j) seen.set(sim, (j = { clock: sim.shared.clock, dirty: false })); return j; };
 
+/** Worlds whose history gave 0 and 0 at load: their standing starts from nothing at the first move, whatever has happened
+ *  since (a householder housed by that move is counted by the move, not again by a seed). */
+const quiet = new WeakSet<Sim>();
 /** The crew's standing, seeded from the world's history the first time a world saved before step 5 is loaded (6.2). */
 function st(sim: Sim, write = true): St {
   let s = sim.shared.standing;
+  if (!s && write && quiet.has(sim)) s = sim.shared.standing = { h: 0, s: 0, hc: 0 };
   if (!s) {
     let bosses = 0;
     for (const f of sim.flags) if (f.startsWith('boss:')) bosses++;
     const n = housed(sim).length;
     s = { h: clamp(80 * bosses + 40 * n), s: Math.max(MIN, -20 * n - 60 * (sim.flags.has('boss:2') ? 1 : 0)), hc: 0 };
     // a world whose history gives nothing is written with standing at its first move, not at its load
-    if (write || s.h || s.s) { sim.shared.standing = s; setNotches(sim, s, false); }
+    if (s.h || s.s) { sim.shared.standing = s; setNotches(sim, s, false); } else quiet.add(sim);
   }
   return s;
 }
