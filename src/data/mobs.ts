@@ -700,6 +700,47 @@ M.push(
 
 // the old things the eight carry (docs/rpg/DESIGN.md 4.2), at 0.10 for each player paid
 for (const [k, it] of [['b_maw', 'hunter_harness'], ['b_warden', 'hunter_harness'], ['b_sporemother', 'hunter_harness'], ['b_regent', 'long_pike'], ['b_luminarch', 'long_pike'], ['b_hart', 'long_pike']] as const) M.find((m) => m.key === k)!.drops.push([it, 0.1, 1, 1]);
+// the nine older animals (docs/rpg/DESIGN.md 8.2, 8.3): each an older one of its kind, its kind's model grown by `scale`
+const grown = (key: string, k: number, f?: (p: Part) => Part): Part[] => M.find((m) => m.key === key)!.parts.map((q) => {
+  const g: Part = { ...q, s: [q.s[0] * k, q.s[1] * k, q.s[2] * k], p: [q.p[0] * k, q.p[1] * k, q.p[2] * k], o: q.o ? [q.o[0] * k, q.o[1] * k, q.o[2] * k] : undefined };
+  return f ? f(g) : g;
+});
+const CD: [number, number] = [2.5, 4];
+const elder = (key: string, name: string, kind: string, hp: number, dmg: number, def: number, speed: number, k: number, xp: number, coins: [number, number], drops: Drop[], spec: ElderSpec, parts?: Part[]): MobDef => {
+  const b = M.find((m) => m.key === kind)!;
+  return { key, name, hp, dmg, def, speed, xp, coins, hw: b.hw * Math.min(k, 2), h: b.h * k, ai: b.ai === 'hopper' ? 'melee' : b.ai, hostile: true, aggro: Math.max(24, b.aggro ?? 16), knockRes: 0.9,
+    voice: (b.voice ?? 1) * 0.6, parts: parts ?? grown(kind, k), drops, elder: spec };
+};
+const WARD_PLATE = 0x9a9690;
+M.push(
+  elder('elder_shade', 'Mahatam', 'gloomshade', 1700, 16, 2, 2.8, 1.6, 160, [40, 70], [['shade_essence', 1, 3, 5], ['bone', 1, 3, 6]],
+    { kind: 'gloomshade', sites: ['ruinNest'], sort: 1, hours: 'night', attacks: [{ t: 'charge', speed: 9, dmg: 16, windup: 0.8, dur: 0.8 }], cd: CD, adds: { mob: 'gloomshade', n: 3, at: [0.66, 0.33] }, remains: 'elder_shade_remains', target: 'coins' },
+    grown('gloomshade', 1.6, (q) => ({ ...q, c: dark(q.c, 0.55) }))),
+  elder('elder_lurker', 'Mahakaddam', 'bog_lurker', 3300, 20, 4, 1.6, 1.7, 220, [50, 80], [['fiber', 1, 4, 8], ['bone', 1, 3, 6], ['bog_pearl', 1, 1, 3]],
+    { kind: 'bog_lurker', sites: ['swampMud', 'mudStore'], sort: 1, hours: 'any', attacks: [{ t: 'rise', radius: 4, dmg: 28, windup: 0.6 }, { t: 'slam', radius: 4, dmg: 24, windup: 1 }], cd: CD, remains: 'elder_lurker_remains', target: 'striker' }),
+  elder('elder_gnawer', 'Store Silahādak', 'stonegnawer', 850, 18, 20, 1.8, 1.8, 240, [50, 90], [['chitin', 1, 4, 8], ['coal', 1, 4, 8], ['lumenite', 1, 1, 2]],
+    { kind: 'stonegnawer', sites: ['storeRoom'], sort: 1, hours: 'any', attacks: [{ t: 'charge', speed: 10, dmg: 18, windup: 0.8, dur: 0.8 }, { t: 'burrow', dmg: 23.4, ring: ['sandball', 6] }], cd: CD,
+      adds: { mob: 'stonegnawer', n: 2, at: [0.75, 0.5, 0.25] }, remains: 'elder_gnawer_remains', target: 'striker' },
+    grown('stonegnawer', 1.8, (q) => (q.c === 0x7a6e62 ? { ...q, c: WARD_PLATE, t: 6 } : q))),
+  elder('elder_knight', 'Vault Asikavak', 'mycelid_knight', 3450, 34, 14, 2.3, 1.3, 420, [80, 140], [['spore_sac', 1, 3, 6], ['umbrite_ore', 1, 4, 8], ['bone', 1, 2, 4]],
+    { kind: 'mycelid_knight', sites: ['vault'], sort: 1, hours: 'any', attacks: [{ t: 'slam', radius: 3.5, dmg: 34, windup: 0.7 }, { t: 'charge', speed: 10, dmg: 34, windup: 0.8, dur: 0.8 }], cd: CD,
+      adds: { mob: 'sporeling', n: 2, at: [0.5] }, remains: 'elder_knight_remains', target: 'striker' },
+    // both upper limbs grown to edges: the first limb's blade copied onto the second
+    ((ps) => [...ps, ...ps.filter((q) => q.a === 'armA' && q.c === 0x8af0d8).map((q) => ({ ...q, p: [-q.p[0], q.p[1], q.p[2]] as [number, number, number], a: 'armB' }))])(grown('mycelid_knight', 1.3))),
+  elder('elder_stalker', 'Mahavak', 'frost_stalker', 3400, 22, 3, 4.2, 1.5, 200, [40, 70], [['hide', 1, 4, 8], ['frost_fang', 1, 2, 4]],
+    { kind: 'frost_stalker', sites: ['columnTop'], sort: 1, hours: 'any', attacks: [{ t: 'charge', speed: 14, dmg: 22, windup: 0.5, dur: 0.8 }], cd: CD, adds: { mob: 'frost_stalker', n: 2, stay: true }, remains: 'elder_stalker_remains', target: 'striker' }),
+  elder('elder_thorn', 'Mahakantak', 'thornling', 4150, 18, 2, 1.8, 2.2, 260, [50, 90], [['thorn', 1, 6, 10], ['fiber', 1, 4, 8]],
+    { kind: 'thornling', sites: ['oldStand'], sort: 2, need: 'boss:1', hours: 'rootedDay', attacks: [{ t: 'volley', proj: 'rootspike', n: 5, spread: 0.5, dmg: 14.4 }, { t: 'slam', radius: 3, dmg: 18, windup: 1 }], cd: CD,
+      adds: { mob: 'sproutling', n: 3, stay: true }, remains: 'elder_thorn_remains', target: 'striker' },
+    // a crest of three buds
+    [...grown('thornling', 2.2), ...[-0.3, 0, 0.3].map((x): Part => ({ s: [0.22, 0.5, 0.22], p: [0, 1.925, 0], o: [x, 0.5 + (x ? 0 : 0.15), 0], c: 0xe2452f, a: 'head' }))]),
+  elder('elder_bat', 'Mahajat', 'crag_bat', 4550, 24, 2, 4.6, 2.5, 340, [70, 110], [['feather', 1, 6, 10], ['hide', 1, 4, 6]],
+    { kind: 'crag_bat', sites: ['roost'], sort: 2, need: 'boss:5', hours: 'any', attacks: [{ t: 'charge', speed: 12, dmg: 24, windup: 0.8, dur: 0.8 }], cd: CD, adds: { mob: 'crag_bat', n: 3, at: [0.66, 0.33] }, remains: 'elder_bat_remains', target: 'striker' }),
+  elder('elder_ray', 'Rim Vihanga', 'rift_ray', 3300, 44, 12, 5.2, 3, 900, [160, 260], [['rift_scale', 1, 6, 10]],
+    { kind: 'rift_ray', sites: ['raySpot'], sort: 2, need: 'boss:5', hours: 'any', attacks: [{ t: 'charge', speed: 12, dmg: 44, windup: 0.8, dur: 0.8 }, { t: 'rain', proj: 'lightning', n: 8, radius: 6, dmg: 30.8 }], cd: CD, remains: 'elder_ray_remains', target: 'striker', air: true }),
+  elder('elder_shard', 'Spire Sakal', 'shardling', 4350, 50, 24, 2, 2.4, 1300, [220, 360], [['shard', 1, 6, 10], ['prismite_ore', 1, 3, 6]],
+    { kind: 'shardling', sites: ['stump'], sort: 2, need: 'boss:6', hours: 'any', attacks: [{ t: 'slam', radius: 5, dmg: 60, windup: 1, ring: ['aetherbolt', 8] }], cd: CD, adds: { mob: 'shardling', n: 2, at: [0.5] }, remains: 'elder_shard_remains', target: 'striker' }),
+);
 export const MOBS = new Map<string, MobDef>(M.map((m) => [m.key, m]));
 export const MOB_LIST = M;
 export const BOSSES = M.filter((m) => m.boss).sort((a, b) => a.boss!.n - b.boss!.n);
