@@ -107,10 +107,12 @@ export async function toFar(ctx: Ctx, q: Bot, ar: Arena, dz: number, far = FAR):
 
 /** The boss as the host holds it, or null. */
 export async function hostBoss(ctx: Ctx): Promise<HostMob | null> {
-  return (await ctx.mobs(0)).find((m) => m.boss) ?? null;
+  return (await ctx.mobs(0)).find(eight) ?? null;
 }
 /** The boss as bot `q` sees it in its latest snapshot. */
-export const seenBoss = (q: Bot): SnapMob | undefined => q.mobs.find((x) => x.boss);
+export const seenBoss = (q: Bot): SnapMob | undefined => q.mobs.find((x) => !!x.boss && !!MOB_LIST[x.def]?.boss);
+/** One of the eight on the host: an older animal carries the boss state too, as the client's split (`EntityStore.boss`) knows. */
+export const eight = (m: { key: string; boss: boolean }): boolean => m.boss && !!MOB_LIST.find((d) => d.key === m.key)?.boss;
 
 /** The direction that puts an arrow of speed `v` (gravity `g`) from the eye of `q` onto the boss where it stands; the
  *  lower of the two arcs. Not led: Vanahar moves in bursts of about a second and stands between them, so over an

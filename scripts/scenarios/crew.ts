@@ -7,6 +7,7 @@ import type { S2COf } from '../../src/net/protocol';
 import { Bot } from '../bot/bot';
 import type { Ctx } from '../bot/runner';
 import { tx } from '../../src/core/text';
+import { eight, seenBoss } from './arena';
 
 const OFFERING = 'verdant_idol', BOW = 'iron_bow', LOOT = 'heartroot';
 /** Seconds between two shots of a bot: more than the cost of a shot of the iron bow, so the credit of 7.3 never runs dry. */
@@ -22,7 +23,7 @@ export default async function crew(ctx: Ctx): Promise<void> {
   for (const q of bots) q.on('fx', (m: S2COf<'fx'>) => { for (const e of m.l) if (e[0] === 'h') hits.set(q, hits.get(q)! + 1); });
   const boss = async (): Promise<HostMob | null> => {
     const r = await fetch(`${ctx.direct}/mobs?dim=0`);
-    return ((await r.json()) as HostMob[]).find((m) => m.boss) ?? null;
+    return ((await r.json()) as HostMob[]).find(eight) ?? null;
   };
 
   // a pad levelled where Ada stands, the altar at its north end, everyone on the south end together
@@ -49,7 +50,7 @@ export default async function crew(ctx: Ctx): Promise<void> {
     const t = setInterval(() => {
       if (!on()) return;
       for (const q of who) {
-        const m = q.mobs.find((x) => x.boss);
+        const m = seenBoss(q);
         if (!q.ready || !m) continue;
         if (q.invc.inv.sel !== q.hotbar(BOW)) { q.invc.setSel(q.hotbar(BOW)); continue; }
         const h = MOB_LIST[m.def]?.h ?? 2, d = Math.hypot(m.x - q.body.x, m.z - q.body.z), lift = d * d / 900;
@@ -70,7 +71,7 @@ export default async function crew(ctx: Ctx): Promise<void> {
     const back: [number, number] = [q.body.x, q.body.z];
     await q.goto(ax + 0.5, az + 2.5);
     await q.use(ax, ay, az);
-    await q.until(() => q.mobs.some((m) => m.boss), 10000, 'the boss in a snapshot');
+    await q.until(() => !!seenBoss(q), 10000, 'the boss in a snapshot');
     await q.goto(back[0], back[1]);
     ctx.check(q.count(OFFERING) === 0, `${q.name} laid the offering on the altar`);
     const m = await boss();
@@ -96,8 +97,8 @@ export default async function crew(ctx: Ctx): Promise<void> {
 
   // ---- the first fight: three near, boss 1 at 924 ----
   await summon(a);
-  await a.until(() => { const m = a.mobs.find((x) => x.boss); return !!m && !!m.boss && m.boss.maxHp === 924; }, 5000, 'maxHp 924').catch(() => {});
-  const mh = a.mobs.find((x) => x.boss)?.boss?.maxHp;
+  await a.until(() => { const m = seenBoss(a); return !!m && !!m.boss && m.boss.maxHp === 924; }, 5000, 'maxHp 924').catch(() => {});
+  const mh = seenBoss(a)?.boss?.maxHp;
   ctx.check(mh === 924, `maxHp is ${mh} with three near`);
   await fight('first fight', bots);
 
