@@ -1137,3 +1137,385 @@ icon('warden_sigil', {
     '................',
   ],
 });
+
+// ---- food ----
+
+// An apple off the oak: round and red, a dimple at the top with its stem and one leaf, lit on the upper
+// left.
+icon('apple', {
+  pal: { K: 'root.0', L: 'growth', d: 'ink', f: 'blood', h: 'blood.lt', l: 'blood.lt', s: 'blood.dk', t: 'timber.dk' },
+  px: [
+    '................',
+    '........K.KK....',
+    '.......KtKLLK...',
+    '....KKKKtLLK....',
+    '...KlllKtllK....',
+    '..KlhlflfffsK...',
+    '.KllffffffffsK..',
+    '.KlfffffffffsK..',
+    '.KlffffffffssK..',
+    '.KfffffffffssK..',
+    '.KfffffffffsdK..',
+    '..KfffffffsddK..',
+    '...KsfsssddKK...',
+    '....KssKddK.....',
+    '.....KK.KK......',
+    '................',
+  ],
+});
+
+// An Island Fruit, which neither ripens nor rots: long and pale green-blue, a dry crown at its foot and a
+// curled tendril at its top.
+icon('skyfruit', {
+  pal: { C: 'straw.sh', K: 'root.0', d: 'sky.dk', f: 'sky.face', h: 'sky.hi', l: 'sky.lt', s: 'sky.sh', t: 'pine.face' },
+  px: [
+    '........KK......',
+    '.......KttK.....',
+    '......KtKKtK....',
+    '......KtK.K.....',
+    '.....KllfK......',
+    '....KlhlfsK.....',
+    '...KllfffsK.....',
+    '...KlffffssK....',
+    '...KlffffssK....',
+    '...KlfffsssK....',
+    '...KffffssdK....',
+    '....KffssdK.....',
+    '....KsCsCsK.....',
+    '.....KCKCK......',
+    '......K.K.......',
+    '................',
+  ],
+});
+
+// Wild berries: a sprig of five red berries on a short twig, each lit on its upper left.
+icon('berries', {
+  pal: { K: 'root.0', f: 'blood', l: 'blood.lt', s: 'blood.dk', t: 'timber.sh' },
+  px: [
+    '................',
+    '........KK......',
+    '.......KttK.....',
+    '......KtKKtK....',
+    '.....KtK..KtK...',
+    '....KlftKKlfKK..',
+    '...KlfffsKlffsK.',
+    '..KKffsssKffssK.',
+    '.KlfKsssKlfKssK.',
+    'KlffsKKKlffsKK..',
+    'KffssKlfffssK...',
+    '.KssKKlffsssK...',
+    '..KK.KfffssK....',
+    '......KsssK.....',
+    '.......KKK......',
+    '................',
+  ],
+});
+
+// A slab of raw meat cut from the haunch: red, marbled pale, a rind of fat along its top edge.
+icon('raw_meat', {
+  pal: { F: 'clay.lt', K: 'root.0', W: 'blossom.lt', f: 'clay.face', h: 'salt', l: 'blood.lt', m: 'blood', s: 'blood.dk' },
+  px: [
+    '................',
+    '................',
+    '................',
+    '.....KKKKKK.....',
+    '...KKFFFFFhK....',
+    '..KFFfffffFFK...',
+    '.KFflllllllmfK..',
+    '.KflllllWlmmmsK.',
+    '.KllWlllllmmmsK.',
+    '.KlllllmWmmmssK.',
+    '.KllllWmmmmsssK.',
+    '..KlmmmmmmssssK.',
+    '...KmmmmssssKK..',
+    '....KKssssKK....',
+    '......KKKK......',
+    '................',
+  ],
+});
+
+// A roast joint on its bone: a browned crust, two dark char lines across it, and the bone left bare at
+// the narrow end.
+icon('cooked_meat', {
+  pal: { B: 'clay.lt', K: 'root.0', b: 'clay.sh', d: 'timber.dk', f: 'timber.face', l: 'timber.lt', s: 'timber.sh' },
+  px: [
+    '................',
+    '....KKK.........',
+    '...KlllKK.......',
+    '..KlfffflK......',
+    '.KlfdffffsK.....',
+    '.KlffdfffsK.....',
+    '.KffffdffssK....',
+    '.KsffffdsssK....',
+    '..KssfffsssK....',
+    '...KssssssBK....',
+    '....KKKsBBbK....',
+    '.......KBbBK....',
+    '........KbBBK...',
+    '.........KbbK...',
+    '..........KK....',
+    '................',
+  ],
+});
+
+// A raw fish from open water: silver along its back, pale belly, the tail fin spread, one dark eye.
+icon('raw_fish', {
+  pal: { G: 'clay.lt', K: 'root.0', f: 'snow.face', g: 'root.1', l: 'snow.lt', s: 'snow.sh' },
+  px: [
+    '................',
+    '................',
+    '................',
+    '.....KKKKK......',
+    '...KKlllllKK..K.',
+    '..KlllffffllKKlK',
+    '.KlgllffffflllfK',
+    '.KlllfffffffsfsK',
+    '.KfffffffffssfK.',
+    '..KGGGGGGGssKfsK',
+    '...KGGGGssKK.KsK',
+    '....KKKKKK....K.',
+    '................',
+    '................',
+    '................',
+    '................',
+  ],
+});
+
+// A roast fish split along its belly and laid open: its flesh browned, the char of the fire across it, the
+// bones showing where the meat is lifted off.
+icon('cooked_fish', {
+  pal: { B: 'clay.lt', K: 'root.0', d: 'timber.dk', f: 'timber.face', g: 'root.1', l: 'timber.lt', s: 'timber.sh' },
+  px: [
+    '................',
+    '................',
+    '................',
+    '...KKKKKKK......',
+    '.KKlllllllKK..K.',
+    'KllKffffffflKKlK',
+    'KlgfdffdffdlllfK',
+    'KllfBfBfBfBfsfsK',
+    'KffffffffffssfK.',
+    '.KsssdsssdssKfsK',
+    '..KssssssKKKKsK.',
+    '...KKKKKK....K..',
+    '................',
+    '................',
+    '................',
+    '................',
+  ],
+});
+
+// Mushroom stew in a turned wooden bowl: brown broth heaped with pieces of the red and the brown cap.
+icon('stew', {
+  pal: { C: 'clay.face', K: 'root.0', L: 'timber.lt', R: 'blood', c: 'clay.dk', f: 'timber.face', l: 'timber.lt', r: 'blood.lt', s: 'timber.sh' },
+  px: [
+    '................',
+    '................',
+    '................',
+    '................',
+    '.....KKKK.......',
+    '...KKRrcCKKK....',
+    '..KccRrccCccK...',
+    '.KlccccCCcccsK..',
+    '.KLLLLLLLLLLsK..',
+    '.KlfffffffffsK..',
+    '..KlffffffssK...',
+    '...KlfffsssK....',
+    '....KsssssK.....',
+    '.....KKKKK......',
+    '................',
+    '................',
+  ],
+});
+
+// Fungus Broth in a clay crock with two ears: the pale broth of the hollow's growth, a frond tip standing
+// out of it.
+icon('glow_broth', {
+  pal: { B: 'lumen.face', K: 'root.0', W: 'lumen.hi', b: 'lumen.sh', f: 'clay.face', l: 'clay.lt', s: 'clay.sh', w: 'lumen.lt' },
+  px: [
+    '................',
+    '................',
+    '........K.......',
+    '.......KbK......',
+    '....KKKbBKK.....',
+    '...KwwwBwwwK....',
+    '..KlwWWWwwwsKK..',
+    '.KlKlffffffsKsK.',
+    '.KllffffffffssK.',
+    '..KlfffffffssK..',
+    '..KlfffffffssK..',
+    '...KfffffsssK...',
+    '....KsssssKK....',
+    '.....KKKKK......',
+    '................',
+    '................',
+  ],
+});
+
+// ---- draughts ----
+
+// A Healing Salve: a wad of cloth bound on with fibre, the berry and red mushroom inside staining through
+// it.
+icon('salve', {
+  pal: { K: 'root.0', R: 'blood', c: 'straw.face', f: 'clay.lt', h: 'salt', l: 'clay.lt', r: 'blood.lt', s: 'clay.face' },
+  px: [
+    '................',
+    '................',
+    '................',
+    '.......KK.......',
+    '.....KKhhKK.....',
+    '....KhllfflKK...',
+    '...KllffffffsK..',
+    '..KlffRffffssK..',
+    '..KccccccccssK..',
+    '..KlffrRfffssK..',
+    '...KffrffsssK...',
+    '....KsssssKK....',
+    '.....KKKKK......',
+    '................',
+    '................',
+    '................',
+  ],
+});
+
+// A Greater Salve: a bigger poultice bound twice, the spore sac and glowing mushroom worked into it showing
+// as pale blue flecks.
+icon('greater_salve', {
+  pal: { B: 'lumen.face', K: 'root.0', c: 'straw.face', f: 'clay.lt', h: 'salt', l: 'clay.lt', s: 'clay.face' },
+  px: [
+    '................',
+    '................',
+    '......KKK.......',
+    '....KKhhlKK.....',
+    '...KhlfffflKK...',
+    '..KlffffBfffsK..',
+    '.KlfcccccccfssK.',
+    '.KlfBffffffffsK.',
+    '.KlffffBfffBssK.',
+    '.KlfcccccccfssK.',
+    '..KfffBfffsssK..',
+    '...KffffssssK...',
+    '....KsssssKK....',
+    '.....KKKKK......',
+    '................',
+    '................',
+  ],
+});
+
+// A Tonic in a round flask: berry juice with ground crystal in it, a wooden stopper in the neck.
+icon('tonic', {
+  pal: { C: 'timber.sh', G: 'snow.lt', K: 'root.0', Q: 'snow.sh', c: 'timber.lt', d: 'prism.dk', f: 'prism.face', g: 'snow.hi', h: 'prism.lt', q: 'snow.face', s: 'prism.sh' },
+  px: [
+    '................',
+    '.......KK.......',
+    '......KccK......',
+    '......KCCK......',
+    '......KgqK......',
+    '.....KKGqK......',
+    '....KGGGqqK.....',
+    '...KGffffqQK....',
+    '..KGhffffssQK...',
+    '..KGffffsssQK...',
+    '..KqfffsssdQK...',
+    '...KqsssddQK....',
+    '....KQQQQQK.....',
+    '.....KKKKK......',
+    '................',
+    '................',
+  ],
+});
+
+// A Greater Tonic in a bigger flask with a long neck, its stopper sealed with red wax, Salaha dust
+// clouding the juice.
+icon('greater_tonic', {
+  pal: { G: 'snow.lt', K: 'root.0', Q: 'snow.sh', W: 'blood.dk', c: 'timber.lt', d: 'prism.dk', f: 'prism.face', g: 'snow.hi', h: 'prism.lt', q: 'snow.face', r: 'rift.lt', s: 'prism.sh', w: 'blood' },
+  px: [
+    '......KKK.......',
+    '.....KwWwK......',
+    '......KcWK......',
+    '......KgqK......',
+    '......KGqK......',
+    '....KKGGqqKK....',
+    '...KGGffffqQK...',
+    '..KGhffffffsQK..',
+    '.KGffrffffsssQK.',
+    '.KGfffffrfsssQK.',
+    '.KqffffffsssdQK.',
+    '.KqffrfsssdddQK.',
+    '..KqsssssdddQK..',
+    '...KQQQQQQQQK...',
+    '....KKKKKKKK....',
+    '................',
+  ],
+});
+
+// A Bark Draught in a cup of rolled bark, its seam pinned, the dark draught of bark, mushroom and flint
+// inside.
+icon('ironbark', {
+  pal: { D: 'timber.pit', K: 'root.0', L: 'timber.lt', b: 'ink', c: 'ink.faded', d: 'timber.dk', f: 'timber.sh', l: 'timber.face', s: 'timber.pit' },
+  px: [
+    '................',
+    '................',
+    '................',
+    '...KKKKKKKKK....',
+    '..KLLLLLLLLLK...',
+    '.KLccccbccccLK..',
+    '.KlLLLLLLLLLsK..',
+    '.KlfffDfffffsK..',
+    '..KlffDffffsK...',
+    '..KlfdDfffdsK...',
+    '..KlffDffffsK...',
+    '..KlffDfffssK...',
+    '...KfffDfssK....',
+    '...KssssssK.....',
+    '....KKKKKK......',
+    '................',
+  ],
+});
+
+// Flower Tea in a wide shallow bowl of fired clay, a yellow flower floating on the pale tea.
+icon('swiftroot', {
+  pal: { K: 'root.0', L: 'brick.lt', Y: 'ember.lt', f: 'brick.face', l: 'brick.lt', s: 'brick.sh', t: 'straw.lt', y: 'ember.hi' },
+  px: [
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '.....KKK........',
+    '..KKKtYtKK......',
+    '.KttYyYtttKK....',
+    'KlttttYttttsK...',
+    'KLLLLLLLLLLLsK..',
+    '.KlfffffffssK...',
+    '..KlffffsssK....',
+    '...KsssssKK.....',
+    '....KKKKK.......',
+    '................',
+    '................',
+  ],
+});
+
+// A Cloud Bottle: a stoppered glass with a long neck, a pale wad of the islands' stuff sealed in it with
+// two specks of crystal.
+icon('cloud_bottle', {
+  pal: { C: 'timber.sh', G: 'snow.lt', K: 'root.0', Q: 'snow.sh', W: 'snow.hi', a: 'arm.lt', c: 'timber.lt', g: 'snow.hi', q: 'snow.face', w: 'snow.lt' },
+  px: [
+    '.......KK.......',
+    '......KccK......',
+    '......KCCK......',
+    '......KgqK......',
+    '......KGqK......',
+    '......KGqK......',
+    '.....KGGqqKK....',
+    '....KGwwwwqQK...',
+    '...KGwWwwwaQK...',
+    '...KGWwwwwwQK...',
+    '...KGwwawwwQK...',
+    '...KqwwwwwqQK...',
+    '...KqqqqqqqQK...',
+    '....KQQQQQQK....',
+    '.....KKKKKK.....',
+    '................',
+  ],
+});
