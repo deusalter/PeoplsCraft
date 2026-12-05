@@ -193,15 +193,12 @@ vec4 tileTex(vec2 uv, float layer) {
       // The filter footprint is turned with the picture
       float hb = floor(h * 4096.0);
       if (vTile.y > 1.5) { float k = mod(floor(hb / 8.0), vTile.y); if (k > 0.5) layer = vTile.x + k - 1.0; }
-      if (vTile.z > 1.5 && mod(hb, 2.0) > 0.5) { f.x = 16.0 - f.x; gx.x = -gx.x; gy.x = -gy.x; gA0.x = -1.0; }
-      if (vTile.z > 2.5) {
-        float r = mod(floor(hb / 2.0), 4.0);
-        vec2 c = f - 8.0;
-        if (r > 2.5) { c = vec2(-c.y, c.x); gx = vec2(-gx.y, gx.x); gy = vec2(-gy.y, gy.x); gA0 = vec2(-gA0.y, gA0.x); gA1 = vec2(-gA1.y, gA1.x); }
-        else if (r > 1.5) { c = -c; gx = -gx; gy = -gy; gA0 = -gA0; gA1 = -gA1; }
-        else if (r > 0.5) { c = vec2(c.y, -c.x); gx = vec2(gx.y, -gx.x); gy = vec2(gy.y, -gy.x); gA0 = vec2(gA0.y, -gA0.x); gA1 = vec2(gA1.y, -gA1.x); }
-        f = c + 8.0;
-      }
+      // mirror, then quarter turn, as one matrix M = R * S, applied once to the texel, the footprint and the axes
+      float sm = (vTile.z > 1.5 && mod(hb, 2.0) > 0.5) ? -1.0 : 1.0;
+      float r = vTile.z > 2.5 ? mod(floor(hb / 2.0), 4.0) : 0.0;
+      float rc = step(abs(r), 0.5) - step(abs(r - 2.0), 0.5), rs = step(abs(r - 1.0), 0.5) - step(abs(r - 3.0), 0.5);
+      mat2 M = mat2(sm * rc, -sm * rs, rs, rc);
+      f = M * (f - 8.0) + 8.0; gx = M * gx; gy = M * gy; gA0 = M[0]; gA1 = M[1];
     } else {
       // an old painter's natural ground: mirror the tile at random per block so it does not repeat on a one-block grid.
       // Sides only flip left to right, which keeps a grass fringe or strata the right way up
