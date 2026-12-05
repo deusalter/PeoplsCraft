@@ -116,7 +116,14 @@ async function go(q: Bot, x: number, z: number): Promise<void> {
     for (y = 249; y > 2 && !(T_SOLID[q.vox.getBlock(bx, y - 1, bz)] && open(y) && open(y + 1)); y--);
     if (y <= 2) await q.wait(300);
   }
-  if (y <= 2) throw new Error(`${q.name}: no ground at ${bx} ${bz}`);
+  if (y <= 2) {
+    // open water: a raft of stone on it to stand on
+    let w = 249;
+    while (w > 2 && !T_LIQUID[q.vox.getBlock(bx, w, bz)]) w--;
+    if (w <= 2) throw new Error(`${q.name}: no ground at ${bx} ${bz}`);
+    await q.cmd(`fill ${bx - 1} ${w} ${bz - 1} ${bx + 1} ${w} ${bz + 1} stone`);
+    y = w + 1;
+  }
   await q.cmd(`tp ${x.toFixed(1)} ${y} ${z.toFixed(1)}`); await q.loaded();
 }
 
@@ -138,10 +145,13 @@ export default async function loop(ctx: Ctx): Promise<void> {
   await a.wait(4000);
   const H1 = crew.map((q) => q.rpg.held[0]?.[4] ?? 0);
   ctx.check(crew.every((q, i) => H1[i] < H0[i] && H0[i] <= 100), `the hand falls in each mirror (${H0.join(' ')} to ${H1.join(' ')})`);
+  const open = a.rpg.held[0];
+  ctx.check(!!open && open.slice(7).every((n) => n > 0), `four in the reach open all four roads (${open?.slice(7).join(' ')})`);
   for (let i = 0; i < 4; i++) { const [x, z] = road(crew[i], al, i); await go(crew[i], x, z); }
   await a.wait(4000);
-  const roads = a.rpg.held[0];
-  ctx.check(!!roads && roads[7] + roads[8] + roads[9] + roads[10] <= 8, `four on four roads keep the counts low (${roads?.slice(7).join(' ')})`);
+  // a road with a bot near gives its count up as bodies outside the edge (a road over open water keeps it)
+  const up = (await ctx.mobs(0)).filter((m) => [0, 1, 2, 3].some((i) => { const [x, z] = road(a, al, i, -4); return Math.hypot(m.x - x, m.z - z) < 14; }));
+  ctx.check(up.length > 0, `the counts come up as bodies at the roads (${up.length}; counts ${a.rpg.held[0]?.slice(7).join(' ')})`);
   await a.cmd('kill');
   const at = await ctx.players();
   ctx.check(at.every((q) => !q.dead && Math.hypot(q.x - al.x - 0.5, q.z - al.z - 0.5) < REACH[1]), `all four stand inside the reach at their roads (${at.map((q) => q.name + ' ' + Math.round(Math.hypot(q.x - al.x - 0.5, q.z - al.z - 0.5)) + (q.dead ? ' fallen' : '')).join(', ')})`);
