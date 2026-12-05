@@ -874,27 +874,27 @@ icon('spore_sac', {
   ],
 });
 
-// A thorn of a Kantak: one long hooked spine on the stub of dry bramble it grew from, its point turned
-// back, a lesser spine below.
+// A thorn of a Kantak: one dark spine, broad where it broke from the stem and hooked over at its point,
+// // lit along its back.
 icon('thorn', {
-  pal: { D: 'timber.dk', F: 'timber.sh', K: 'root.0', L: 'timber.face', f: 'straw.face', l: 'straw.lt', s: 'straw.sh' },
+  pal: { D: 'timber.dk', H: 'timber.face', I: 'ink', K: 'root.0', L: 'timber.sh', P: 'timber.pit' },
   px: [
-    '..........K.....',
-    '.........KlK....',
-    '........KlfK....',
-    '........KlfK....',
-    '.......KlfsK....',
-    '.......KlfsK....',
-    '..K...KlffsK....',
-    '.KfK..KlfsK.....',
-    '..KfKKlffsK.....',
-    '..KlflffsK......',
-    '...KlffDsK......',
-    '..KLLFFDDK......',
-    '.KLFFFDDK.......',
-    '.KFFDDDK........',
-    '.KDDKKK.........',
-    '..KK............',
+    '................',
+    '................',
+    '................',
+    '......KKKK......',
+    '.....KHLLDKK....',
+    '....KLDDDIIIK...',
+    '....KLDKKKKIIK..',
+    '...KLDIK...KIK..',
+    '...KLDIK....KK..',
+    '..KLDDIK........',
+    '..KLDDIK........',
+    '..KLDDIIK.......',
+    '.KLDDDIIK.......',
+    '.KPIPIIPK.......',
+    '..KKKKKK........',
+    '................',
   ],
 });
 
@@ -945,27 +945,27 @@ icon('moon_sliver', {
   ],
 });
 
-// A tooth of Maruhar, harder than its plates: a heavy blade of a tooth, broad at the root and stained dark
-// where it sat in the jaw, the edge pale.
+// A tooth of Maruhar, harder than its plates: the crown pale and curving to one side at its point, the root
+// // split in two prongs and stained dark where it sat in the jaw.
 icon('maw_fang', {
-  pal: { D: 'timber.dk', K: 'root.0', S: 'timber.sh', f: 'clay.face', h: 'salt', l: 'clay.lt', s: 'clay.sh' },
+  pal: { K: 'root.0', S: 'clay.sh', d: 'clay.dk', f: 'clay.face', h: 'salt', l: 'clay.lt', p: 'clay.pit', s: 'clay.sh' },
   px: [
     '................',
-    '...KKKKKKKK.....',
-    '..KDDDDDDDDK....',
-    '.KSSSDSSSSDDK...',
-    '.KlllfffffssK...',
-    '.KhlffffffssK...',
-    '.KlffffffsssK...',
-    '..KlfffffssK....',
-    '..KlffffssK.....',
-    '...KlfffsK......',
-    '...KlffsK.......',
-    '....KlfsK.......',
-    '....KlfK........',
-    '.....KlK........',
-    '......K.........',
-    '................',
+    '...KK....KK.....',
+    '..KSdK..KSdK....',
+    '..KSdK..KSpK....',
+    '..KSdpKKSdpK....',
+    '..KSddddddpK....',
+    '..KSdddddppK....',
+    '..KhllllllsK....',
+    '..KhlllllfsK....',
+    '..KlllllffsK....',
+    '...KllllfsK.....',
+    '...KlllfssK.....',
+    '..KlllfsKK......',
+    '..KllfsK........',
+    '.KlfsK..........',
+    '.KKKK...........',
   ],
 });
 
@@ -1089,26 +1089,26 @@ icon('tempest_feather', {
   ],
 });
 
-// Kuranga Remains: three pieces of it heaped, black-violet, their cracks still holding the violet light
-// of its kind.
+// Kuranga Remains: one lump of it, black and cracked through, the cracks still holding the violet light of
+// // its kind.
 icon('eclipse_ember', {
-  pal: { K: 'root.0', d: 'eclipse.pit', f: 'eclipse.lt', h: 'eclipse.hi', s: 'eclipse.dk' },
+  pal: { 1: 'root.1', 2: 'root.2', 3: 'root.3', 4: 'root.4', E: 'eclipse.hi', K: 'root.0', c: 'eclipse.face', e: 'eclipse.lt' },
   px: [
     '................',
     '................',
     '................',
-    '................',
-    '.......KKK......',
-    '......KsssK.....',
-    '.....KshffsK....',
-    '...KKKsfhddK....',
-    '..KsssKsddK.....',
-    '.KshfdsKsssK....',
-    '.KsfdfdssffsK...',
-    '.KsddddsfffdK...',
-    '..KdddKsddddK...',
-    '...KKK.KdddK....',
-    '........KKK.....',
+    '......KKKKK.....',
+    '....KK33322KK...',
+    '...K3342c2222K..',
+    '..K334222e2221K.',
+    '..K3222222eE21K.',
+    '.K32cee222e2211K',
+    '.K322ceeEee2211K',
+    '.K222222c22e211K',
+    '.K2222222222c11K',
+    '..K12222221111K.',
+    '...KK111111KKK..',
+    '.....KKKKKK.....',
     '................',
   ],
 });
@@ -1615,25 +1615,25 @@ icon('ironbark', {
   ],
 });
 
-// Flower Tea in a wide shallow bowl of fired clay, a yellow flower floating on the pale tea.
+// Flower Tea in a cup of fired clay, a yellow flower floating on the pale tea.
 icon('swiftroot', {
-  pal: { K: 'root.0', L: 'brick.lt', Y: 'ember.lt', f: 'brick.face', l: 'brick.lt', s: 'brick.sh', t: 'straw.lt', y: 'ember.hi' },
+  pal: { K: 'root.0', T: 'straw.face', Y: 'gold.lt', d: 'brick.dk', f: 'brick.face', g: 'gold.face', h: 'brick.hi', r: 'brick.lt', s: 'brick.sh', t: 'straw.lt', y: 'gold.hi', z: 'turf.face' },
   px: [
     '................',
     '................',
     '................',
     '................',
-    '................',
-    '.....KKK........',
-    '..KKKtYtKK......',
-    '.KttYyYtttKK....',
-    'KlttttYttttsK...',
-    'KLLLLLLLLLLLsK..',
-    '.KlfffffffssK...',
-    '..KlffffsssK....',
-    '...KsssssKK.....',
-    '....KKKKK.......',
-    '................',
+    '....KKKKKKKK....',
+    '..KKrrrrrrrrKK..',
+    '.KrtttyYtttTTsK.',
+    '.KrttyYgYzTTTsK.',
+    '.KhrtTyYTTTTssK.',
+    '.KhfrrrrrrrrssK.',
+    '.KrffffffffssdK.',
+    '..KrfffffffsdK..',
+    '..KrffffffssdK..',
+    '...KssssssddK...',
+    '....KKKKKKKK....',
     '................',
   ],
 });
@@ -1898,49 +1898,51 @@ icon('delvers_charm', {
   ],
 });
 
-// An Arm Guard: iron plates riveted over hide and strapped along the forearm, wider at the elbow.
+// An Arm Guard: a cuff of iron lying on its side, its open end toward the eye showing the hide lining, a
+// // strap round its waist and two rivets.
 icon('iron_bracer', {
-  pal: { K: 'root.0', L: 'timber.sh', d: 'iron.dk', f: 'iron.face', h: 'iron.hi', l: 'iron.lt', s: 'iron.sh' },
+  pal: { B: 'timber.lt', K: 'root.0', T: 'timber.dk', b: 'timber.face', d: 'iron.dk', f: 'iron.face', h: 'iron.hi', l: 'iron.lt', p: 'iron.pit', s: 'iron.sh', t: 'timber.sh' },
   px: [
-    '................',
-    '.....KKKKK......',
-    '....KlllllK.....',
-    '..KKlffffdsKK...',
-    '.KLLLLLLLLLLLK..',
-    '..KKlfhffdsKK...',
-    '...KlffffdsK....',
-    '..KlfffffddsK...',
-    '.KKlfdffdfdsKK..',
-    'KLLLLLLLLLLLLLK.',
-    '.KKlfffffffdsK..',
-    '.KlffffffffddsK.',
-    '.KlffdfffdffdsK.',
-    '.KsssssssssssK..',
-    '..KKKKKKKKKKK...',
-    '................',
+    '..........K.....',
+    '........KKlK....',
+    '.......KlllfK...',
+    '......KlllfhfK..',
+    '....KKBBBfffdsK.',
+    '...KlllBbbfssdK.',
+    '..KllhlfbbbsddK.',
+    '.KhllfdffbtsddK.',
+    'KhhhlfffssttdK..',
+    'KhttTlfsssttK...',
+    '.KTTppfssddK....',
+    '.KlpppfsddK.....',
+    '..KlpTTsdK......',
+    '...KfsssK.......',
+    '....KKsK........',
+    '......K.........',
   ],
 });
 
-// A Thorned Guard: the Arm Guard with Kantak thorns pressed through its iron, standing out on both sides.
+// A Thorned Guard: a cuff of bramble stems wound round and round, their cut ends at the open mouth, the
+// // thorns standing out of the turns.
 icon('briar_bracer', {
-  pal: { K: 'root.0', L: 'timber.sh', d: 'iron.dk', f: 'iron.face', h: 'iron.hi', l: 'iron.lt', s: 'iron.sh', t: 'straw.lt' },
+  pal: { I: 'ink', K: 'root.0', T: 'timber.dk', d: 'pine.dk', f: 'pine.face', h: 'pine.hi', l: 'pine.lt', s: 'pine.sh', t: 'timber.sh', w: 'timber.face' },
   px: [
-    '................',
-    '.....KKKKK......',
-    '...KKlllllKK....',
-    '..KtlffffdstK...',
-    '.KLLLLLLLLLLLK..',
-    '..KKlfhffdsKK...',
-    '..KtlffffdstK...',
-    '..KlfffffddsK...',
-    '.KtlfdffdfdstK..',
-    'KLLLLLLLLLLLLLK.',
-    '.KKlfffffffdsKK.',
-    'KtlffffffffddstK',
-    '.KlffdfffdffdsK.',
-    '.KsssssssssssK..',
-    '..KKKKKKKKKKK...',
-    '................',
+    '..........K.....',
+    '.....K..KKfK....',
+    '....KwKKThlfK...',
+    '.....KtlfThfsK..',
+    '.K..KKThlfTlfdK.',
+    'KwKKhlfTlfsTfsTK',
+    '.KtfThlsTlfdIfKt',
+    '.KwlfTlfsTfsdIKK',
+    'KwwwwsTlfdIfsK..',
+    'KwttTtsTfsdITK..',
+    '.KTTTTtdIfsKKtK.',
+    '.KtTTITsdIK..K..',
+    '..KtIIITsK......',
+    '...KTTTTK.......',
+    '....KKTK........',
+    '......K.........',
   ],
 });
 
