@@ -110,7 +110,8 @@ test('a Mahakaddam lies sunk and rises and slams when a player comes within 4', 
   const hp = r.a.stats.hp;
   r.a.body.teleport(3.0, top, 0.5);
   r.sim.shared.tick++; r.realm.mobs.tick(1 / 60);
-  assert.equal(m.es!.atk?.t, 'rise');
+  const atk = m.es!.atk as { t: string } | null;
+  assert.equal(atk?.t, 'rise');
   for (let i = 0; i < 60; i++) { r.sim.shared.tick++; r.realm.mobs.tick(1 / 60); }
   assert.ok(r.a.stats.hp < hp, 'the rise struck');
 });
