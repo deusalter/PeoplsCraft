@@ -343,7 +343,9 @@ export function walkMsg(sim: Sim, p: SimPlayer, m: C2SOf<'walk'>): boolean {
   if (fw[camp.key]?.[p.id] === d) return false;
   const why = walkRefusal(sim, p);
   if (why) { sayAt(sim, body, 'walk_refused'); return false; }
-  const two = [body, ...realm.mobs.list.filter((q) => q !== body && q.active && q.camp === camp && q.def.key === 'ashen_raider')].filter((q) => q.def.key === 'ashen_raider' || q === body).slice(0, 2);
+  // the one asked and the nearest of its fire's other fighters
+  const near = (q: Mob): number => Math.hypot(q.x - body.x, q.z - body.z);
+  const two = [body, ...realm.mobs.list.filter((q) => q !== body && q.active && q.camp === camp && q.def.key === 'ashen_raider').sort((a, b) => near(a) - near(b))].slice(0, 2);
   if (two.length < 2) return false;
   (fw[camp.key] ??= {})[p.id] = d; sim.rpgRev++;
   camp.walk = { with: p.id, ids: two.map((q) => q.id) };

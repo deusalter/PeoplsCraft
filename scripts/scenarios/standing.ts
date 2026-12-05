@@ -172,13 +172,20 @@ export default async function standing(ctx: Ctx): Promise<void> {
       let most = 0;
       for (let t = 0; t < 12 && most < 2; t++) {
         await q.wait(1000);
-        most = Math.max(most, (await ctx.mobs(0)).filter((o) => o.key === 'ashen_raider' && Math.hypot(o.x - q.body.x, o.z - q.body.z) < 10).length);
+        const rs = (await ctx.mobs(0)).filter((o) => o.key === 'ashen_raider');
+        ctx.log(`raiders: ${rs.map((o) => `${o.id}@${Math.hypot(o.x - q.body.x, o.z - q.body.z).toFixed(1)}/${(o.y - q.body.y).toFixed(1)}`).join(' ')}`);
+        most = Math.max(most, rs.filter((o) => Math.hypot(o.x - q.body.x, o.z - q.body.z) < 10).length);
       }
       ctx.log(`fighters from her: ${(await ctx.mobs(0)).filter((o) => o.key === 'ashen_raider').map((o) => `${Math.hypot(o.x - q.body.x, o.z - q.body.z).toFixed(1)}/${(o.y - q.body.y).toFixed(1)}`).join(' ')}`);
       ctx.check(most >= 2, `two walkers follow her 20 strides (${most} within 10)`);
       await q.cmd('time dusk');
-      await q.wait(28000);
-      const left = (await ctx.mobs(0)).filter((o) => o.key === 'ashen_raider' && Math.hypot(o.x - q.body.x, o.z - q.body.z) < 9);
+      // the walk ends at the clock's 0.50, about 13 s after `time dusk`; then they walk home at a fire body's pace
+      let left = [] as Awaited<ReturnType<typeof ctx.mobs>>;
+      for (let t = 0; t < 50; t++) {
+        await q.wait(1000);
+        left = (await ctx.mobs(0)).filter((o) => o.key === 'ashen_raider' && Math.hypot(o.x - q.body.x, o.z - q.body.z) < 9);
+        if (t >= 14 && !left.length && said.includes('fire.say:walk_home')) break;
+      }
       ctx.check(left.length === 0 && said.includes('fire.say:walk_home'), `at dusk they go home (${left.length} still within 9; ${said.join(', ')})`);
     }
   }
