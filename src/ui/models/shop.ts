@@ -4,10 +4,10 @@ import type { RpgMirror } from '../../client/rpg';
 import type { Inventory } from '../../sim/inventory';
 import { type AskedRow, shopAsk } from './asks';
 import { type FireAt, type FireShop, fireShop } from './standing';
-import { type SitChoice, sitList } from './stones';
+import { type SitAt, type SitChoice, sitList } from './stones';
 
 export interface ShopModel { ask: AskedRow | null; give: boolean; fire: FireShop | null; sit: SitChoice[] | null }
-export function shopModel(m: RpgMirror, inv: Inventory, flags: ReadonlySet<string>, npc: string, at?: FireAt): ShopModel {
+export function shopModel(m: RpgMirror, inv: Inventory, flags: ReadonlySet<string>, npc: string, at?: FireAt, sit?: SitAt): ShopModel {
   const a = shopAsk(m, inv, npc);
-  return { ask: a.ask, give: a.give, fire: fireShop(m, inv, flags, npc, at), sit: sitList(m, flags, npc) };
+  return { ask: a.ask, give: a.give, fire: fireShop(m, inv, flags, npc, at), sit: sitList(m, flags, npc, sit) };
 }

@@ -702,7 +702,8 @@ export class Windows {
   /** What a shop shows of step 5 (docs/rpg/DESIGN.md 5.9, 6.10, 11.9): the townsperson's ask and the give button, a fire's
    *  three buttons, and the sit list, each from `shopModel` and only where its part has filled it. */
   private shopRpg(root: HTMLElement, npc: string): void {
-    const g = this.g, held = g.inv.held(), m = shopModel(g.rpg, g.inv, g.flags, npc, npc === 'fire' ? fireAt(g.clock, g.player.x, g.player.z, held ? held.k : null, g.ents.mobs) : undefined);
+    const g = this.g, held = g.inv.held(), m = shopModel(g.rpg, g.inv, g.flags, npc, npc === 'fire' ? fireAt(g.clock, g.player.x, g.player.z, held ? held.k : null, g.ents.mobs) : undefined,
+      { seed: g.seed, gen: g.gen, climate: g.climate, x: g.player.x, z: g.player.z, clock: g.clock });
     if (m.ask) {
       el('div', 'ln', root, m.ask.title); el('div', 'ds', root, m.ask.said);
       const i = NPCS.findIndex((q) => q.key === npc);
@@ -715,10 +716,11 @@ export class Windows {
       if (f.walk && f.walkId !== null) { const b = el('button', 'btn sm', root, f.labels.walk); const id = f.walkId; b.onclick = () => { g.session.send({ t: 'walk', id }); }; }
       if (m.fire.why) el('div', 'bd', root, m.fire.why);
     }
+    if (m.sit?.length) el('div', 'ln', root, tx('stone.ui:ask'));
     if (m.sit) for (const c of m.sit) {
-      const b = el('button', 'btn sm', root, `${c.name}, ${c.distance}`); b.dataset.tip = c.least;
-      const i = NPCS.findIndex((q) => q.key === npc), p = g.player;
-      b.onclick = () => { if (i >= 0) g.session.send({ t: 'sit', npc: i, n: c.n, x: Math.round(p.x), z: Math.round(p.z) }); };
+      const b = el('button', 'btn sm', root, tx('stone.ui:choose', { stone: c.name, n: c.distance })); b.dataset.tip = c.least;
+      const i = NPCS.findIndex((q) => q.key === npc);
+      b.onclick = () => { if (i >= 0) g.session.send({ t: 'sit', npc: i, n: c.n, x: c.x, z: c.z }); };
     }
   }
   private recipeTip(r: Recipe): string {

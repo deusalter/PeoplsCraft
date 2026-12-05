@@ -738,7 +738,7 @@
  "never_shown": [
   {
    "file": "src/ui/hud.ts",
-   "line": 616,
+   "line": 617,
    "text": "'lmark ' + k.kind",
    "why": "the class of a Listen at the rock edge mark, by its kind (docs/rpg/DESIGN.md 1.6 k3a); the mark drawn is a sign, not a word"
   },
@@ -1934,13 +1934,12 @@
    "surface": "banner",
    "key": "dusk_pack",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/sim/stones.ts",
+   "line": 257,
    "now": "",
    "voice": "sight",
    "limit": 60,
-   "assign": "rpg-stones",
-   "planned": true
+   "assign": "rpg-stones"
   },
   "banner:flood": {
    "surface": "banner",
@@ -1957,13 +1956,12 @@
    "surface": "banner",
    "key": "held_dawn",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/sim/stones.ts",
+   "line": 439,
    "now": "",
    "voice": "sight",
    "limit": 60,
-   "assign": "rpg-stones",
-   "planned": true
+   "assign": "rpg-stones"
   },
   "banner:level": {
    "surface": "banner",
@@ -1983,13 +1981,12 @@
    "surface": "banner",
    "key": "march_breaks",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/sim/turn.ts",
+   "line": 228,
    "now": "",
    "voice": "sight",
    "limit": 60,
-   "assign": "rpg-turn",
-   "planned": true
+   "assign": "rpg-turn"
   },
   "banner:moon.end": {
    "surface": "banner",
@@ -2086,13 +2083,12 @@
    "surface": "banner",
    "key": "stone_dark",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/sim/stones.ts",
+   "line": 422,
    "now": "",
    "voice": "sight",
    "limit": 60,
-   "assign": "rpg-stones",
-   "planned": true
+   "assign": "rpg-stones"
   },
   "beast.habit:aether_wisp": {
    "surface": "beast.habit",
@@ -12878,13 +12874,12 @@
    "surface": "folk.draw",
    "key": "wayfinder",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/sim/turn.ts",
+   "line": 137,
    "now": "",
    "voice": "born",
    "limit": 120,
-   "assign": "rpg-turn",
-   "planned": true
+   "assign": "rpg-turn"
   },
   "folk.elder:wayfinder": {
    "surface": "folk.elder",
@@ -12921,7 +12916,7 @@
     "event:moon"
    ],
    "file": "src/ui/windows.ts",
-   "line": 750,
+   "line": 752,
    "now": "Amāvassa is in {n} night(s).",
    "voice": "born",
    "limit": 110,
@@ -12939,7 +12934,7 @@
     "event:moon"
    ],
    "file": "src/ui/windows.ts",
-   "line": 750,
+   "line": 752,
    "now": "",
    "voice": "born",
    "limit": 110,
@@ -12954,7 +12949,7 @@
     "event:moon"
    ],
    "file": "src/ui/windows.ts",
-   "line": 750,
+   "line": 752,
    "now": "Amāvassa is tonight. The Chandasāvak carry the slivers.",
    "voice": "born",
    "limit": 110,
@@ -12967,7 +12962,7 @@
     "npc:wayfinder"
    ],
    "file": "src/ui/windows.ts",
-   "line": 752,
+   "line": 754,
    "now": "Next: {said}",
    "voice": "born",
    "limit": 20,
@@ -19113,7 +19108,7 @@
    "key": "buff.crit",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 40,
+   "line": 41,
    "now": "crit",
    "voice": "label",
    "limit": 24,
@@ -19125,7 +19120,7 @@
    "key": "buff.def",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 40,
+   "line": 41,
    "now": "defense",
    "voice": "label",
    "limit": 24,
@@ -19137,7 +19132,7 @@
    "key": "buff.hp",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 40,
+   "line": 41,
    "now": "health",
    "voice": "label",
    "limit": 24,
@@ -19149,7 +19144,7 @@
    "key": "buff.magic",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 40,
+   "line": 41,
    "now": "crystal-work",
    "voice": "label",
    "limit": 24,
@@ -19161,7 +19156,7 @@
    "key": "buff.mana",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 40,
+   "line": 41,
    "now": "mana",
    "voice": "label",
    "limit": 24,
@@ -19173,7 +19168,7 @@
    "key": "buff.melee",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 40,
+   "line": 41,
    "now": "melee",
    "voice": "label",
    "limit": 24,
@@ -19185,7 +19180,7 @@
    "key": "buff.mining",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 40,
+   "line": 41,
    "now": "mining",
    "voice": "label",
    "limit": 24,
@@ -19197,7 +19192,7 @@
    "key": "buff.ranged",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 40,
+   "line": 41,
    "now": "ranged",
    "voice": "label",
    "limit": 24,
@@ -19209,7 +19204,7 @@
    "key": "buff.regen",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 40,
+   "line": 41,
    "now": "regen",
    "voice": "label",
    "limit": 24,
@@ -19221,7 +19216,7 @@
    "key": "buff.speed",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 40,
+   "line": 41,
    "now": "speed",
    "voice": "label",
    "limit": 24,
@@ -19233,7 +19228,7 @@
    "key": "buff.summon",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 40,
+   "line": 41,
    "now": "totem",
    "voice": "label",
    "limit": 24,
@@ -19245,7 +19240,7 @@
    "key": "coins",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 509,
+   "line": 510,
    "now": "{n} coins",
    "voice": "label",
    "limit": 40,
@@ -19255,7 +19250,7 @@
    ],
    "note": "the coins on the HUD, and the same words at the head of the inventory window",
    "at": [
-    "src/ui/hud.ts:509",
+    "src/ui/hud.ts:510",
     "src/ui/windows.ts:372"
    ]
   },
@@ -19264,7 +19259,7 @@
    "key": "compass.e",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 36,
+   "line": 37,
    "now": "E",
    "voice": "label",
    "limit": 3,
@@ -19276,7 +19271,7 @@
    "key": "compass.n",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 36,
+   "line": 37,
    "now": "N",
    "voice": "label",
    "limit": 3,
@@ -19288,7 +19283,7 @@
    "key": "compass.ne",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 36,
+   "line": 37,
    "now": "NE",
    "voice": "label",
    "limit": 3,
@@ -19300,7 +19295,7 @@
    "key": "compass.nw",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 36,
+   "line": 37,
    "now": "NW",
    "voice": "label",
    "limit": 3,
@@ -19312,7 +19307,7 @@
    "key": "compass.s",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 36,
+   "line": 37,
    "now": "S",
    "voice": "label",
    "limit": 3,
@@ -19324,7 +19319,7 @@
    "key": "compass.se",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 36,
+   "line": 37,
    "now": "SE",
    "voice": "label",
    "limit": 3,
@@ -19336,7 +19331,7 @@
    "key": "compass.sw",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 36,
+   "line": 37,
    "now": "SW",
    "voice": "label",
    "limit": 3,
@@ -19348,7 +19343,7 @@
    "key": "compass.w",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 36,
+   "line": 37,
    "now": "W",
    "voice": "label",
    "limit": 3,
@@ -19360,7 +19355,7 @@
    "key": "coords",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 371,
+   "line": 372,
    "now": "X {x}  Y {y}  Z {z}  ·  {h}:{mm}",
    "voice": "label",
    "limit": 40,
@@ -19379,7 +19374,7 @@
    "key": "dist.km",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 50,
+   "line": 51,
    "now": "{n} km",
    "voice": "label",
    "limit": 24,
@@ -19394,7 +19389,7 @@
    "key": "dist.m",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 50,
+   "line": 51,
    "now": "{n} m",
    "voice": "label",
    "limit": 16,
@@ -19404,8 +19399,8 @@
    ],
    "note": "the distance under the compass marker, below 1000, the distance to another player in the list held open by Tab (src/ui/roster.ts), and the distance on a ping marker in the world (src/ui/hud.ts); {n} is a whole number",
    "at": [
-    "src/ui/hud.ts:50",
-    "src/ui/hud.ts:446",
+    "src/ui/hud.ts:51",
+    "src/ui/hud.ts:447",
     "src/ui/roster.ts:44"
    ]
   },
@@ -19471,7 +19466,7 @@
    "key": "hungry",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 499,
+   "line": 500,
    "now": "HUNGRY {n} / 20",
    "voice": "label",
    "limit": 40,
@@ -19485,7 +19480,7 @@
    "key": "level",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 512,
+   "line": 513,
    "now": "Lv {n}",
    "voice": "label",
    "limit": 40,
@@ -19495,7 +19490,7 @@
    ],
    "note": "the level on the HUD, and the level of each player in the list held open by Tab (src/ui/roster.ts)",
    "at": [
-    "src/ui/hud.ts:512",
+    "src/ui/hud.ts:513",
     "src/ui/roster.ts:45"
    ]
   },
@@ -19504,7 +19499,7 @@
    "key": "no_arrows",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 480,
+   "line": 481,
    "now": "  ·  no arrows",
    "voice": "label",
    "limit": 40,
@@ -19515,7 +19510,7 @@
    "key": "ping.unnamed",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 446,
+   "line": 447,
    "now": "Ping",
    "voice": "label",
    "limit": 16,
@@ -19614,7 +19609,7 @@
    "key": "saved",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 202,
+   "line": 203,
    "now": "Saved",
    "voice": "label",
    "limit": 40,
@@ -19625,7 +19620,7 @@
    "key": "tag.state",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 76,
+   "line": 77,
    "now": "{name} · {state}",
    "voice": "label",
    "limit": 40,
@@ -26425,157 +26420,155 @@
    "surface": "stone.ui",
    "key": "already_held",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/sim/stones.ts",
+   "line": 155,
    "now": "",
    "voice": "label",
    "limit": 48,
-   "assign": "rpg-stones",
-   "planned": true
+   "assign": "rpg-stones"
   },
   "stone.ui:ask": {
    "surface": "stone.ui",
    "key": "ask",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/ui/windows.ts",
+   "line": 719,
    "now": "",
    "voice": "label",
    "limit": 48,
-   "assign": "rpg-stones",
-   "planned": true
+   "assign": "rpg-stones"
   },
   "stone.ui:charge": {
    "surface": "stone.ui",
    "key": "charge",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/sim/stones.ts",
+   "line": 139,
    "now": "",
    "voice": "label",
    "limit": 48,
-   "assign": "rpg-stones",
-   "planned": true
+   "assign": "rpg-stones"
   },
   "stone.ui:choose": {
    "surface": "stone.ui",
    "key": "choose",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/ui/windows.ts",
+   "line": 721,
    "now": "",
    "voice": "label",
    "limit": 48,
    "assign": "rpg-stones",
-   "planned": true
+   "slots": [
+    "{stone}",
+    "{n}"
+   ]
   },
   "stone.ui:dark": {
    "surface": "stone.ui",
    "key": "dark",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/sim/stones.ts",
+   "line": 422,
    "now": "",
    "voice": "label",
    "limit": 48,
-   "assign": "rpg-stones",
-   "planned": true
+   "assign": "rpg-stones"
   },
   "stone.ui:hand": {
    "surface": "stone.ui",
    "key": "hand",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/ui/models/stones.ts",
+   "line": 59,
    "now": "",
    "voice": "label",
    "limit": 48,
-   "assign": "rpg-stones",
-   "planned": true
+   "assign": "rpg-stones"
   },
   "stone.ui:held": {
    "surface": "stone.ui",
    "key": "held",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/sim/stones.ts",
+   "line": 159,
    "now": "",
    "voice": "label",
    "limit": 48,
    "assign": "rpg-stones",
-   "planned": true
+   "at": [
+    "src/sim/stones.ts:159",
+    "src/sim/stones.ts:164"
+   ]
   },
   "stone.ui:held_title": {
    "surface": "stone.ui",
    "key": "held_title",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/ui/models/stones.ts",
+   "line": 59,
    "now": "",
    "voice": "label",
    "limit": 48,
-   "assign": "rpg-stones",
-   "planned": true
+   "assign": "rpg-stones"
   },
   "stone.ui:least": {
    "surface": "stone.ui",
    "key": "least",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/ui/models/stones.ts",
+   "line": 45,
    "now": "",
    "voice": "label",
    "limit": 48,
    "assign": "rpg-stones",
-   "planned": true
+   "slots": [
+    "{item}"
+   ]
   },
   "stone.ui:no_sitter": {
    "surface": "stone.ui",
    "key": "no_sitter",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/sim/stones.ts",
+   "line": 152,
    "now": "",
    "voice": "label",
    "limit": 48,
-   "assign": "rpg-stones",
-   "planned": true
+   "assign": "rpg-stones"
   },
   "stone.ui:roads": {
    "surface": "stone.ui",
    "key": "roads",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/ui/models/stones.ts",
+   "line": 59,
    "now": "",
    "voice": "label",
    "limit": 48,
-   "assign": "rpg-stones",
-   "planned": true
+   "assign": "rpg-stones"
   },
   "stone.ui:spent": {
    "surface": "stone.ui",
    "key": "spent",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/sim/stones.ts",
+   "line": 147,
    "now": "",
    "voice": "label",
    "limit": 48,
-   "assign": "rpg-stones",
-   "planned": true
+   "assign": "rpg-stones"
   },
   "stone.ui:too_weak": {
    "surface": "stone.ui",
    "key": "too_weak",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/sim/stones.ts",
+   "line": 153,
    "now": "",
    "voice": "label",
    "limit": 48,
-   "assign": "rpg-stones",
-   "planned": true
+   "assign": "rpg-stones"
   },
   "tag.name:log": {
    "surface": "tag.name",
@@ -28363,7 +28356,7 @@
     "station:hand"
    ],
    "file": "src/ui/windows.ts",
-   "line": 726,
+   "line": 728,
    "now": "Craft anywhere",
    "voice": "label",
    "limit": 70,
@@ -28583,7 +28576,7 @@
    "key": "made_at",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 726,
+   "line": 728,
    "now": "Made at: {station}",
    "voice": "label",
    "limit": 70,
@@ -28597,7 +28590,7 @@
    "key": "makes",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 736,
+   "line": 738,
    "now": "Makes up to {n}",
    "voice": "label",
    "limit": 70,
@@ -28641,7 +28634,7 @@
    "key": "needs_n",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 731,
+   "line": 733,
    "now": "{n} x {item} ({have})",
    "voice": "label",
    "limit": 70,
@@ -28867,7 +28860,7 @@
    ],
    "note": "{tag} is a kind of ingredient, filled from tag.name:<tag>; the same words head an ingredient line of the recipe tooltip of src/ui/windows.ts, also listed in at",
    "at": [
-    "src/ui/windows.ts:730",
+    "src/ui/windows.ts:732",
     "src/data/sources.ts:35"
    ]
   },
@@ -29024,9 +29017,9 @@
    ],
    "note": "a name with how many: the head of a recipe tooltip when the recipe makes more than one, a row of the shop's buy-back list, and the arrows a held bow will fire next beside its name",
    "at": [
-    "src/ui/hud.ts:480",
+    "src/ui/hud.ts:481",
     "src/ui/windows.ts:518",
-    "src/ui/windows.ts:726"
+    "src/ui/windows.ts:728"
    ]
   },
   "tip:take": {
@@ -29522,13 +29515,15 @@
    "surface": "toast",
    "key": "night_paid",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/sim/stones.ts",
+   "line": 437,
    "now": "",
    "voice": "label",
    "limit": 60,
    "assign": "rpg-stones",
-   "planned": true
+   "slots": [
+    "{n}"
+   ]
   },
   "toast:no_arm": {
    "surface": "toast",
@@ -29701,7 +29696,7 @@
    "key": "pickup",
    "needs": [],
    "file": "src/ui/hud.ts",
-   "line": 276,
+   "line": 277,
    "now": "+{n} {item}  ({total})",
    "voice": "label",
    "limit": 90,
@@ -29712,8 +29707,8 @@
     "{total}"
    ],
    "at": [
-    "src/ui/hud.ts:276",
-    "src/ui/hud.ts:282"
+    "src/ui/hud.ts:277",
+    "src/ui/hud.ts:283"
    ]
   },
   "toast:practice_back": {
@@ -29860,13 +29855,15 @@
    "surface": "toast",
    "key": "sitter_lost",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/sim/stones.ts",
+   "line": 228,
    "now": "",
    "voice": "label",
    "limit": 60,
    "assign": "rpg-stones",
-   "planned": true
+   "slots": [
+    "{name}"
+   ]
   },
   "toast:sold": {
    "surface": "toast",

@@ -135,7 +135,8 @@ export function altarUse(sim: Sim, p: SimPlayer, n: number, x: number, y: number
   const it = p.inv.held(), spent = sim.shared.spent ?? [];
   if (!it) {
     const i = spent.findIndex((s) => at(s, x, y, z));
-    if (i < 0) return false;
+    // in the evening a seated sitter waits for the charge
+    if (i < 0) { if (hour(sim) >= EVENING && hour(sim) < 0.5 && sits(sim).some((q) => at(q, x, y, z))) tell(sim, p, tx('stone.ui:charge')); return false; }
     const left = p.inv.add({ k: 'spent_charge', n: 1 });
     if (left) return true;
     spent.splice(i, 1); p.inv.touch(); sim.rpgRev++;
@@ -143,6 +144,7 @@ export function altarUse(sim: Sim, p: SimPlayer, n: number, x: number, y: number
     return true;
   }
   const k = CHARGE[it.k];
+  if (spent.some((s) => at(s, x, y, z)) && !(hour(sim) >= EVENING && hour(sim) < 0.5)) tell(sim, p, tx('stone.ui:spent'));
   if (k === undefined || !(HOLDABLE as readonly number[]).includes(n) || !sim.flags.has('boss:' + n)) return false;
   const t = hour(sim);
   if (t < EVENING || t >= 0.5) return false;
@@ -248,6 +250,7 @@ export function duskPack(sim: Sim): number {
     left++; sim.hub.emit('spentLeft');
     return false;
   });
+  for (const h of held) for (const q of within(sim.realms[0], h.x + 0.5, h.z + 0.5, REACH[h.n] + PRESS_R)) tell(sim, q, tx('folk.sit:' + h.npc + '.dusk'));
   turnDusk(sim);
   if (d % 8 === DARK_MOON_DAY) growth(sim);
   if (!sim.flags.has('boss:8') || held.length) return 0;
@@ -415,7 +418,10 @@ function heldSecond(sim: Sim, h: Held): boolean {
   if (h.H > 0) return true;
   h.H = 0;
   // the stone goes dark: the sitter stands and walks home, and nothing at the edge is turned any more
-  for (const q of within(realm, cx, cz, R + PRESS_R)) { sim.sink.emit({ p: q.slot }, ['n', tx('banner:stone_dark'), '', '#c8d0e8']); tell(sim, q, tx('folk.sit:' + h.npc + '.dark')); }
+  for (const q of within(realm, cx, cz, R + PRESS_R)) {
+    sim.sink.emit({ p: q.slot }, ['n', tx('banner:stone_dark'), tx('stone.ui:dark'), '#c8d0e8']);
+    tell(sim, q, tx('folk.sit:' + h.npc + '.dark'));
+  }
   sim.hub.emit('stoneDark');
   return false;
 }

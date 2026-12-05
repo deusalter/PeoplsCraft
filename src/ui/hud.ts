@@ -10,6 +10,7 @@ import { BUFFS } from '../sim/stats';
 import { Social, bearing, stateOf, stateWord } from '../client/social';
 import { spotVisible } from '../client/skillsight';
 import { hudModel } from './models/hud';
+import { stripLines } from './models/stones';
 import { PF_DEAD, PF_LOADING, PF_SLEEP, PING_REACH, SELF_DEAD, SELF_LOADING, SELF_SLEEPING } from '../net/protocol';
 import { newRayHit, raycast } from '../sim/physics';
 import { ChatView, SEAT } from './chat';
@@ -601,7 +602,7 @@ export class Hud {
     const e = m.elderBar;
     if (!!e !== this.elderOn) { this.elderOn = !!e; this.elder.style.display = e ? 'block' : 'none'; }
     if (e) { if (this.elderName.textContent !== e.name) this.elderName.textContent = e.name; setBar(this.elderBar, e.most > 0 ? e.life / e.most : 0, ''); }
-    const hs = m.held.map((h) => `${h.stone} ${Math.round(h.hand)} ${h.sitter}`).join('\n');
+    const hs = m.held.map((h) => stripLines(h).join('\n')).join('\n');
     if (hs !== this.rpgHeldSig) { this.rpgHeldSig = hs; this.rpgHeld.textContent = hs; }
     const fs = m.frames.map((f) => f.key + (f.stacks ?? '') + (f.seconds === null ? '' : Math.ceil(f.seconds))).join('|');
     if (fs !== this.rpgFramesSig) {

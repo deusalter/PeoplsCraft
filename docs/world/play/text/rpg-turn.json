@@ -1,1 +1,12 @@
-{}
+{
+ "folk.unsupplied:wayfinder": "Nobody of yours was on this ground at dusk, peopl, and my pot went thin. Leave one of you home when the rest cross.",
+ "folk.unsupplied:provisioner": "The pot had nothing new in it last night, peopl. Feeders were at the door before I could hold the room.",
+ "folk.unsupplied:smith": "My hearth went thin last night with all of you away. Come back before dusk, or leave one of you here.",
+ "folk.unsupplied:apothecary": "Nobody fed the pot last night, peopl. I sat up with the door shut and heard them at it.",
+ "folk.unsupplied:tinker": "With every one of you through the gate the pot was thin last night. Keep one of you on this side at dusk.",
+ "folk.unsupplied:runescribe": "I could not hold the room last night, peopl. None of you was on this ground when the light went.",
+ "folk.unsupplied:beastcaller": "Kantak came to my wall last night and the pot was thin, peopl. One of you on this ground at dusk is enough.",
+ "folk.draw:wayfinder": "Your forges and the gate stand near the beds, peopl. What stands near where you sleep brings them at dusk.",
+ "banner:march_breaks": "They are at the chests.",
+ "codex.seen:ground:draw": "Forges of remains, benches and chests with great remains in them stand unheld, and feeders come for them. The more of them near our beds, the more often a pack comes at dusk."
+}
