@@ -452,12 +452,13 @@ const clocks = new WeakMap<Sim, number>();
 /** Once a second (offset 40): the evening seating, the night at each held stone, first light, and what travels. */
 export function stonesTick(sim: Sim): void {
   current = sim;
-  const now = sim.shared.clock, was = clocks.get(sim) ?? now, t = hour(sim);
+  const now = sim.shared.clock, seen = clocks.has(sim), was = clocks.get(sim) ?? now, t = hour(sim);
   clocks.set(sim, now);
   const crossed = (a: number): boolean => now > was && Math.floor(now - a) > Math.floor(was - a);
-  // a dusk the event job did not judge (nobody on the living ground, or one of the eight up): judged here, with no pack
-  const n = sim.shared.night;
-  if (t >= 0.5 && t < FIRST_LIGHT && !(n && n.day === day(sim) && n.dusk) && sim.players.size) duskPack(sim);
+  // a dusk the event job did not judge (nobody on the living ground, or one of the eight up): judged here, with no pack,
+  // and only once the event job has had its step past 0.50, so a pack it owes is never swallowed here
+  const n = sim.shared.night, past = seen && Math.floor(was) === day(sim) && was % 1 >= 0.5;
+  if (t >= 0.5 && t < FIRST_LIGHT && past && !(n && n.day === day(sim) && n.dusk) && sim.players.size) duskPack(sim);
   if (t >= EVENING && t < FIRST_LIGHT) seat(sim);
   for (const h of [...helds(sim)]) {
     if (heldSecond(sim, h)) continue;
