@@ -379,6 +379,9 @@ function raise(realm: Realm, h: Held, i: number, count: number): number {
   }
   return made;
 }
+/** What the hand loses in one second of the night at a stone of kind `n`, with `press` pressing and `near` creatures at the
+ *  sitter (11.2 The hand). */
+export const handDrop = (n: number, press: number, near: number): number => HAND.base + HAND.perN * n + HAND.perPress * press + HAND.perNear * near;
 /** Players of the living ground within `r` of (x, z). */
 const within = (realm: Realm, x: number, z: number, r: number): SimPlayer[] => realm.players.filter((q) => active(q) && !q.stats.dead && Math.hypot(q.body.x - x, q.body.z - z) <= r);
 /** One second of a held stone's night: roads, packs, pending, pressing and the hand. False when it went dark. */
@@ -413,7 +416,7 @@ function heldSecond(sim: Sim, h: Held): boolean {
     if (d > R && d <= R + PRESS_R) press++;
     if (body && Math.hypot(m.x - body.x, m.y - body.y, m.z - body.z) <= SITTER_NEAR) c++;
   }
-  h.H -= HAND.base + HAND.perN * h.n + HAND.perPress * press + HAND.perNear * c;
+  h.H -= handDrop(h.n, press, c);
   sim.rpgRev++;
   if (h.H > 0) return true;
   h.H = 0;

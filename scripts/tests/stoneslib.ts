@@ -2,11 +2,14 @@
 // knows which cells were built, players stood on it, and a clock to move.
 import { GEN } from '../../src/core/constants';
 import { B } from '../../src/data/blocks';
+import { NPCS } from '../../src/data/npcs';
 import type { S2C } from '../../src/net/protocol';
 import type { ChunkSource } from '../../src/sim/chunksource';
 import type { Fx, Scope, Sink } from '../../src/sim/fx';
 import type { SimPlayer } from '../../src/sim/player';
 import { Sim } from '../../src/sim/sim';
+import { standingCheat } from '../../src/sim/standing';
+import { altarNear, altarUse, sitMsg } from '../../src/sim/stones';
 import { MemStorage, type WorldRecord } from '../../src/sim/storage';
 import { EditMaps } from '../../src/sim/voxels';
 import { Flat, GROUND } from './storelib';
@@ -48,4 +51,33 @@ export function stoneRig(o: { seed?: number; clock?: number; flags?: string[]; g
     /** Run to the next tick of the stones job (offset 40), and that tick. */
     second() { do run(1); while (sim.tick % 60 !== 40); },
   };
+}
+
+/** The nearest altar of kind `n` to the origin. */
+export const altarOf = (r: StoneRig, n: number): [number, number, number] => altarNear(r.sim, n, 0, 0)!;
+/** Player `p` asks townsperson `npc` (housed) at its shop, by day, to sit at the nearest altar of kind `n`. */
+export function ask(r: StoneRig, p: SimPlayer, npc: string, n: number, o: Partial<{ x: number; z: number; npcIndex: number }> = {}): boolean {
+  const [x, , z] = altarOf(r, n);
+  p.window = { mode: 'shop', npc, mob: 0, sold: [] } as SimPlayer['window'];
+  return sitMsg(r.sim, p, { t: 'sit', npc: o.npcIndex ?? NPCS.findIndex((q) => q.key === npc), n, x: o.x ?? x, z: o.z ?? z });
+}
+/** A world with townsfolk housed near the altars of kinds `ns`, notch 4 and the kills; Ada stands by the first altar. */
+export function sitRig(ns: number[], o: { clock?: number; flags?: string[]; npcs?: string[] } = {}): { r: StoneRig; a: SimPlayer } {
+  const probe = stoneRig(), [x, , z] = altarOf(probe, ns[0]);
+  const npcs = o.npcs ?? ['smith'];
+  const homes = npcs.map((k, i) => ({ x: x + 40 + 4 * i, y: GROUND, z: z + 30, npc: k }));
+  const r = stoneRig({ clock: o.clock ?? 0.3, flags: ['notch:h.4', ...ns.map((n) => 'boss:' + n), ...(o.flags ?? [])], homes });
+  for (const k of npcs) r.sim.addFlag('npc:' + k);
+  standingCheat(r.sim, ['standing', 'h', '1500']);
+  const a = r.join('a', x + 6.5, z + 0.5);
+  return { r, a };
+}
+/** Ask the smith by day, seat him at 0.40 and lay `item` on the altar of kind `n` at 0.45: what `altarUse` answered. */
+export function charge(r: StoneRig, a: SimPlayer, n: number, item: string, npc = 'smith'): boolean {
+  if (!r.sim.shared.night?.sit?.some((s) => s.npc === npc)) { r.to(0.3); ask(r, a, npc, n); }
+  if (r.sim.shared.clock % 1 < 0.4) { r.to(0.4); r.second(); }
+  r.to(0.45);
+  const [x, y, z] = altarOf(r, n);
+  a.inv.slots[0] = { k: item, n: 1 }; a.inv.sel = 0; a.inv.touch();
+  return altarUse(r.sim, a, n, x, y, z);
 }
