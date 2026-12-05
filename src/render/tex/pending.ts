@@ -30,7 +30,7 @@ export const PENDING_TILES: readonly string[] = [
 ];
 
 export const PENDING_ICONS: readonly string[] = [
-  'stick', 'coal', 'flint', 'fiber', 'feather', 'hide', 'bone', 'iron_bar', 'gold_bar', 'lumenite', 'mana_crystal',
+  'stick', 'coal', 'flint', 'fiber', 'feather', 'hide', 'bone', 'gold_bar', 'lumenite', 'mana_crystal',
   'cinder_bar', 'umbrite_bar', 'noctrium_bar', 'aether_bar', 'prism_bar', 'eclipse_bar', 'weave', 'effigy', 'gel',
   'thorn', 'shade_essence', 'ember_dust', 'chitin', 'frost_fang', 'bog_pearl', 'rust_core', 'spore_sac', 'moth_dust',
   'rift_scale', 'shard', 'ash_token', 'moon_sliver', 'heartroot', 'scorched_core', 'warden_sigil', 'queen_spore',

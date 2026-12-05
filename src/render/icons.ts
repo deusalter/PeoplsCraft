@@ -4,6 +4,7 @@ import { mulberry32, strSeed } from '../core/noise';
 import { BLOCKS, TEXTURE_NAMES } from '../data/blocks';
 import { ITEM_LIST, IconSpec } from '../data/items';
 import type { Atlas } from './atlas';
+import { decodeIcon } from './tex';
 import { Px, mix, sh } from './textures';
 
 // a = main colour, b = secondary, c = optional trim (a tier's highlight / guard / band colour)
@@ -170,7 +171,12 @@ function outline(t: Px): void {
   for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (t.getA(x, y) === 255 && t.get(x, y) !== OUTLINE && (edge(x, y - 1) || edge(x - 1, y))) rim.push(x, y);
   for (let i = 0; i < rim.length; i += 2) t.set(rim[i], rim[i + 1], sh(t.get(rim[i], rim[i + 1]), 0.25));
 }
+/** The item's icon: its pixel map when one is drawn (render/tex/gear.ts, things.ts), else its old template painter. */
 function drawIcon(spec: IconSpec, key: string): Uint8ClampedArray {
+  return decodeIcon(key) ?? drawOld(spec, key);
+}
+
+function drawOld(spec: IconSpec, key: string): Uint8ClampedArray {
   const t = new Px(), d = D[spec.t];
   if (d) { d(t, spec.a, spec.b ?? sh(spec.a, -0.4), mulberry32(strSeed(key)), spec.c); outline(t); }
   else { console.warn('no icon template', spec.t); t.rect(4, 4, 11, 11, 0xff00ff); }
