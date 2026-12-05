@@ -56,7 +56,9 @@ export const NIGHT_TOKENS = 1;
 export const BURN_COINS = 20;
 
 /** The forges and benches of remains whose pulling down raises the sand-country people (6.2 `forgeDown`). */
-export const FORGES = ['emberforge', 'voidkiln', 'prism_crucible', 'eclipse_forge', 'bench2', 'bench3', 'bench4', 'bench5'] as const;
+export const FORGES = ['emberforge', 'voidkiln', 'prism_crucible', 'eclipse_forge', 'bench2', 'bench3', 'bench4', 'bench5', 'sealed_bench'] as const;
+/** What the walkers will not go near (6.4): a forge of remains, a bench, a guest bed; they wait outside `door` strides. */
+export const SHUNNED = [...FORGES, 'guest_bed', 'guest_bed_held'] as const;
 
 /** The walkers of sand notch 4 (6.4). */
 export const WALK = {
@@ -68,6 +70,8 @@ export const WALK = {
   leash: 64,
   /** The player must stand within this of the body to ask. */
   ask: 5,
+  /** They wait this far from a gate frame, and from what they shun. */
+  gate: 3, door: 4,
   /** A walker's blow, as the table gives an `ashen_raider`. */
   dmg: 24,
 } as const;

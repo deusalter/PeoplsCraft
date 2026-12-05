@@ -5,7 +5,7 @@ import { GREAT_REMAINS } from '../data/harm';
 import { item } from '../data/items';
 import { SUBJECT } from '../data/codex';
 import {
-  BURN_COINS, FORGES, FUEL_DAY_MAX, FUEL_PER_TOKEN, H_NOTCH, MAX, MIN, MOVE, NIGHT_TOKENS, PRICE, S_NOTCH, type StandingKey,
+  BURN_COINS, FORGES, FUEL_DAY_MAX, SHUNNED, FUEL_PER_TOKEN, H_NOTCH, MAX, MIN, MOVE, NIGHT_TOKENS, PRICE, S_NOTCH, type StandingKey,
   WALK, hNotch, notchOf,
 } from '../data/standing';
 import { tx } from '../core/text';
@@ -26,6 +26,7 @@ const NOTCHES: Record<People, readonly number[]> = { h: H_NOTCH, s: S_NOTCH };
 const PEOPLE: Record<People, string> = { h: 'people:householders', s: 'people:sand' };
 const FORGE_IDS = new Set(FORGES.map((k) => B[k]).filter((id) => id !== undefined));
 const GREAT = new Set<string>(GREAT_REMAINS);
+const SHUN_IDS = new Set(SHUNNED.map((k) => B[k]).filter((id) => id !== undefined));
 /** Strides from a fire within which dropped fuel is taken in, and within which its light is 7 or more (a light of 15
  *  falling one a block). */
 const FUEL_R = 16, WARM = 8;
@@ -394,7 +395,16 @@ export function walkTick(sim: Sim, camp: Camp, _dt: number): void {
     g.nest = null; g.t = 0;
     const a = (i ? Math.PI : 0) + p.body.yaw + Math.PI / 2, r = (WALK.near + WALK.far) / 2;
     g.tx = p.body.x + Math.cos(a) * r; g.tz = p.body.z + Math.sin(a) * r;
+    // they stop short of a gate and at the door of a room with a forge, a bench or a guest bed
+    if (barred(sim, realm, g.tx, m.y, g.tz)) { g.tx = m.x; g.tz = m.z; }
   });
+}
+/** A gate frame within `WALK.gate` of (x, z), or a forge of remains, a bench or a guest bed within `WALK.door`. */
+function barred(sim: Sim, realm: Realm, x: number, y: number, z: number): boolean {
+  for (const q of sim.shared.gates) if (q.dim === 0 && Math.hypot(q.x + 0.5 - x, q.z + 0.5 - z) < WALK.gate + 1.5) return true;
+  const bx = Math.floor(x), by = Math.floor(y), bz = Math.floor(z), d = WALK.door;
+  for (let dy = -2; dy <= 3; dy++) for (let dz = -d; dz <= d; dz++) for (let dx = -d; dx <= d; dx++) if (SHUN_IDS.has(realm.getBlock(bx + dx, by + dy, bz + dz))) return true;
+  return false;
 }
 function nestNear(realm: Realm, x: number, y: number, z: number): [number, number, number] | null {
   const bx = Math.floor(x), by = Math.floor(y), bz = Math.floor(z);
@@ -422,5 +432,7 @@ export function walkStep(realm: Realm, m: Mob, dt: number): [number, number] | n
   }
   const dx = g.tx - m.x, dz = g.tz - m.z, d = Math.hypot(dx, dz);
   if (d < 0.6) return [0, 0];
-  return [dx / d, dz / d];
+  const ux = dx / d, uz = dz / d;
+  for (const q of realm.sim.shared.gates) if (q.dim === 0 && Math.hypot(q.x + 0.5 - m.x - ux, q.z + 0.5 - m.z - uz) < WALK.gate) return [0, 0];
+  return [ux, uz];
 }
