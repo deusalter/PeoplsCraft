@@ -2,7 +2,149 @@
 // and the renderer that draws the block items from their block's tiles. The icons are written in the format of
 // docs/art/TEXTURES.md section 3 (no heights, no kinds) and drawn by its section 8: one texel of root.0 round every
 // silhouette, light from the top left, each thing drawn as what it is.
-import { icon } from './map';
+import { BLOCKS } from '../../data/blocks';
+import { TILES, icon } from './map';
+import { STEPS, entry, entryIndex, rampOf } from './ramps';
+
+// ---- the block-icon renderer (docs/art/TEXTURES.md section 8) ----
+//
+// A block item is drawn from variant 0 of its block's tiles, as the tile families painted them: an iso cube (or a
+// full-footprint slab) whose top face is the tile as painted, whose left face is each texel one step darker in its
+// own ramp and whose right face is two steps darker, with root.0 round the outside of the whole; a block that is not
+// a solid (a plant, a torch, a door, a liquid) is its tile laid flat, outlined. A face whose tile has no map yet is
+// still read from the old painter's picture and shaded by multiplying, as before.
+
+/** Steps of a ramp as named in a palette, light to dark (only the steps the palette has). */
+const rampSteps = (ramp: string): string[] => STEPS.map((s) => `${ramp}.${s}`).filter((n) => entryIndex(n) !== undefined);
+/** Kit colours that stand outside the slab ramps, each in its own short run, light to dark. */
+const KIT_RUNS: readonly (readonly string[])[] = [
+  ['ink.faded', 'ink'], ['blood.lt', 'blood', 'blood.dk'], ['ember.hi', 'ember.lt', 'ember', 'ember.dk'],
+  ['growth.lt', 'growth', 'growth.dk'], ['arm.lt', 'arm', 'arm.dk'], ['rose.lt', 'rose.dk'], ['cyan.lt', 'cyan.dk'],
+  ['violet.lt', 'violet.dk'],
+];
+
+/** The palette name n steps darker (negative: lighter) than `name` in the ramp it was named in, clamped at its ends. */
+export function stepped(name: string, n: number): string {
+  if (!n) return name;
+  const { ramp, step } = rampOf(name);
+  let run: readonly string[] | undefined, at = step;
+  if (step >= 0) run = rampSteps(ramp);
+  else {
+    const canon = entry(name).name;
+    run = KIT_RUNS.find((r) => r.includes(canon));
+    at = run ? run.indexOf(canon) : -1;
+  }
+  if (!run || at < 0) return name;
+  return run[Math.max(0, Math.min(run.length - 1, at + n))];
+}
+
+/** One texel of a face as the renderer needs it: rgb, covered, and tinted. */
+interface Face { rgb(x: number, y: number, dark: number): [number, number, number] | null; tinted(x: number, y: number): boolean }
+
+/** A face read from a tile's pixel map: dark steps darker per texel, in the texel's own ramp. */
+function mapFace(name: string): Face | undefined {
+  const d = TILES.get(name);
+  if (!d) return undefined;
+  const v = d.v[0], pal = d.pal;
+  const nameOf = (ch: string): string => { const e = pal[ch]; return typeof e === 'string' ? e : e.c; };
+  const tint = (ch: string): boolean => { const e = pal[ch]; return typeof e !== 'string' && !!e.tint; };
+  const cache = new Map<string, [number, number, number]>();
+  return {
+    rgb(x, y, dark) {
+      const ch = v.px[y][x];
+      if (ch === '.') return null;
+      const k = ch + dark;
+      let c = cache.get(k);
+      if (!c) { const [r, g, b] = entry(stepped(nameOf(ch), dark)).rgb; c = [r, g, b]; cache.set(k, c); }
+      return c;
+    },
+    tinted: (x, y) => v.px[y][x] !== '.' && tint(v.px[y][x]),
+  };
+}
+
+/** A face read from the old painter's picture (alpha below 128 on a solid block meant tinted; on others, coverage). */
+function oldFace(px: Uint8ClampedArray, opaque: boolean, tintedBlock: boolean): Face {
+  const shade = [1, 0.78, 0.58];
+  return {
+    rgb(x, y, dark) {
+      const s = (y * 16 + x) * 4;
+      if (!opaque && px[s + 3] < 110) return null;
+      const k = shade[Math.min(2, Math.max(0, dark))] * (dark < 0 ? 1.15 : 1);
+      return [px[s] * k, px[s + 1] * k, px[s + 2] * k];
+    },
+    tinted: (x, y) => tintedBlock && (!opaque || px[(y * 16 + x) * 4 + 3] < 128),
+  };
+}
+
+const OUT = entry('root.0').rgb;
+
+/**
+ * Draw block `id` into `out`, a 32 by 32 RGBA cell. `h` is the block's solid height (1 a cube, below 1 a slab, 0 drawn
+ * flat), `tint` the 0xrrggbb its tinted texels are multiplied by, `old` the old painter's picture of a tile.
+ */
+export function drawBlockIcon(id: number, h: number, tint: number, out: Uint8ClampedArray, old: (name: string) => Uint8ClampedArray): void {
+  const b = BLOCKS[id], opaque = b.mat === 'opaque';
+  const face = (f: number): Face => mapFace(b.faces[f]) ?? oldFace(old(b.faces[f]), opaque, !!b.tint);
+  const tr = (tint >> 16) & 255, tg = (tint >> 8) & 255, tb = tint & 255;
+  const put = (x: number, y: number, fc: Face, u: number, v: number, dark: number): void => {
+    u = Math.min(15, u | 0); v = Math.min(15, v | 0);
+    const c = fc.rgb(u, v, dark);
+    if (!c) return;
+    const d = (y * 32 + x) * 4, t = b.tint && fc.tinted(u, v);
+    out[d] = t ? (c[0] * tr) / 255 : c[0]; out[d + 1] = t ? (c[1] * tg) / 255 : c[1]; out[d + 2] = t ? (c[2] * tb) / 255 : c[2];
+    out[d + 3] = 255;
+  };
+  if (!h) {
+    // flat: the tile at two pixels a texel, outlined a texel wide like a drawn icon
+    const t = face(0), solid = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < 16 && y < 16 && (b.shape === 'liquid' || t.rgb(x, y, 0) !== null);
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const ring = !solid(x, y) && (solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1));
+      for (let k = 0; k < 4; k++) {
+        const px = x * 2 + (k & 1), py = y * 2 + (k >> 1), d = (py * 32 + px) * 4;
+        if (solid(x, y)) put(px, py, t, x, y, 0);
+        else if (ring) { out[d] = OUT[0]; out[d + 1] = OUT[1]; out[d + 2] = OUT[2]; out[d + 3] = 255; }
+      }
+    }
+    return;
+  }
+  // iso cube, or a slab of height h whose top face is lowered and whose sides are cut short
+  const top = face(2), left = face(4), right = face(0), drop = 15 * (1 - h);
+  for (let py = 0; py < 32; py++) for (let px = 0; px < 32; px++) {
+    const x = px + 0.5, y = py + 0.5, dx = (x - 16) / 16, dy = (y - 1 - drop) / 7.5;
+    const u = (dx + dy) / 2, v = (dy - dx) / 2;
+    // the two front edges of the top face are its lit lip, one step lighter
+    if (u >= 0 && u < 1 && v >= 0 && v < 1) { put(px, py, top, u * 16, v * 16, u * 16 >= 15 || v * 16 >= 15 ? -1 : 0); continue; }
+    if (x < 16) { const vv = (y - (8.5 + x * 0.469)) / 15; if (vv >= 1 - h && vv < 1) put(px, py, left, x, vv * 16, 1); }
+    else { const vv = (y - (16 - (x - 16) * 0.469)) / 15; if (vv >= 1 - h && vv < 1) put(px, py, right, x - 16, vv * 16, 2); }
+  }
+  outline(out);
+}
+
+/**
+ * root.0 round the silhouette: every drawn pixel that touches the outside (a hole inside, as in leaves or glass,
+ * is not the outside) becomes the outline, so the cube keeps its size in the cell.
+ */
+function outline(out: Uint8ClampedArray): void {
+  const outside = new Uint8Array(1024), stack: number[] = [];
+  for (let i = 0; i < 32; i++) stack.push(i, 31 * 32 + i, i * 32, i * 32 + 31);
+  while (stack.length) {
+    const p = stack.pop()!;
+    if (outside[p] || out[p * 4 + 3]) continue;
+    outside[p] = 1;
+    const x = p & 31, y = p >> 5;
+    if (x > 0) stack.push(p - 1);
+    if (x < 31) stack.push(p + 1);
+    if (y > 0) stack.push(p - 32);
+    if (y < 31) stack.push(p + 32);
+  }
+  const edge: number[] = [];
+  for (let p = 0; p < 1024; p++) {
+    if (!out[p * 4 + 3]) continue;
+    const x = p & 31, y = p >> 5;
+    if (x === 0 || y === 0 || x === 31 || y === 31 || outside[p - 1] || outside[p + 1] || outside[p - 32] || outside[p + 32]) edge.push(p);
+  }
+  for (const p of edge) { out[p * 4] = OUT[0]; out[p * 4 + 1] = OUT[1]; out[p * 4 + 2] = OUT[2]; }
+}
 
 // ---- materials ----
 

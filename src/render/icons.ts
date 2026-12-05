@@ -5,6 +5,7 @@ import { BLOCKS, TEXTURE_NAMES } from '../data/blocks';
 import { ITEM_LIST, IconSpec } from '../data/items';
 import type { Atlas } from './atlas';
 import { decodeIcon } from './tex';
+import { drawBlockIcon } from './tex/things';
 import { Px, mix, sh } from './textures';
 
 // a = main colour, b = secondary, c = optional trim (a tier's highlight / guard / band colour)
@@ -223,37 +224,9 @@ export class Icons {
     this.url = this.sheet.toDataURL();
   }
 
+  /** The block's item: drawn by the things family's renderer from the block's tiles (render/tex/things.ts). */
   private blockIcon(atlas: Atlas, id: number, out: Uint8ClampedArray): void {
-    const b = BLOCKS[id], tint = TINT[b.tint], opaque = b.mat === 'opaque';
-    const tile = (f: number): Uint8ClampedArray => atlas.tiles[Math.max(0, TEXTURE_NAMES.indexOf(b.faces[f]))];
-    const put = (x: number, y: number, t: Uint8ClampedArray, u: number, v: number, shade: number): void => {
-      const s = ((Math.min(15, v | 0) << 4) | Math.min(15, u | 0)) << 2, d = (y * CELL + x) << 2;
-      const a = t[s + 3];
-      if (!opaque && a < 110) return;
-      let c = (t[s] << 16) | (t[s + 1] << 8) | t[s + 2];
-      if (b.tint && (!opaque || a < 128)) c = (((c >> 16) * (tint >> 16)) / 255) << 16 | ((((c >> 8) & 255) * ((tint >> 8) & 255)) / 255) << 8 | (((c & 255) * (tint & 255)) / 255);
-      out[d] = (c >> 16) * shade; out[d + 1] = ((c >> 8) & 255) * shade; out[d + 2] = (c & 255) * shade; out[d + 3] = 255;
-    };
-    const h = slabHeight(id);
-    if (!h) {
-      const t = tile(0);
-      for (let y = 0; y < CELL; y++) for (let x = 0; x < CELL; x++) {
-        const s = (((y >> 1) << 4) | (x >> 1)) << 2;
-        if (b.shape !== 'liquid' && t[s + 3] < 110) continue;
-        put(x, y, t, x >> 1, y >> 1, 1);
-      }
-      return;
-    }
-    // isometric cube, or a slab of height h whose top face is lowered and whose sides are cut short
-    const top = tile(2), left = tile(4), right = tile(0), drop = 15 * (1 - h);
-    for (let py = 0; py < CELL; py++) for (let px = 0; px < CELL; px++) {
-      const x = px + 0.5, y = py + 0.5, dx = (x - 16) / 16, dy = (y - 1 - drop) / 7.5;
-      const u = (dx + dy) / 2, v = (dy - dx) / 2, mid = px === 15 || px === 16 ? 0.9 : 1;
-      // the two front edges of the top face catch the light, the vertical edge between the sides is in shade
-      if (u >= 0 && u < 1 && v >= 0 && v < 1) { put(px, py, top, u * 16, v * 16, u * 16 >= 15 || v * 16 >= 15 ? 1.15 : 1); continue; }
-      if (x < 16) { const vv = (y - (8.5 + x * 0.469)) / 15; if (vv >= 1 - h && vv < 1) put(px, py, left, x, vv * 16, 0.78 * mid); }
-      else { const vv = (y - (16 - (x - 16) * 0.469)) / 15; if (vv >= 1 - h && vv < 1) put(px, py, right, x - 16, vv * 16, 0.58 * mid); }
-    }
+    drawBlockIcon(id, slabHeight(id), TINT[BLOCKS[id].tint], out, (n) => atlas.tiles[Math.max(0, TEXTURE_NAMES.indexOf(n))]);
   }
 
   has(key: string): boolean { return this.index.has(key); }
