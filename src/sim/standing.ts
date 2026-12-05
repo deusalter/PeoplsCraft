@@ -372,8 +372,8 @@ export function walkTick(sim: Sim, camp: Camp, _dt: number): void {
   const t = sim.shared.clock % 1;
   if (!p || !p.online || p.dim !== 0 || p.parked || p.sleeping || t >= 0.5 || t < 0.02 || walkRefusal(sim, p) ||
       Math.hypot(p.body.x - live[0].x, p.body.z - live[0].z) > WALK.leash) { walkEnd(sim, camp, true); return; }
-  // a player arriving from a step or a stall is waited for where the walkers stand
-  if (!active(p)) return;
+  // a player still loading after a step is waited for where the walkers stand; one stalled is followed where it stands
+  if (p.loading) return;
   w.ids = live.map((m) => m.id);
   // the nearest hostile feeder within 12 strides of the player, and a nest within 8
   let foe: Mob | null = null, fd: number = WALK.strike;
@@ -399,8 +399,9 @@ export function walkTick(sim: Sim, camp: Camp, _dt: number): void {
       return;
     }
     g.nest = null; g.t = 0;
-    const a = (i ? Math.PI : 0) + p.body.yaw + Math.PI / 2, r = (WALK.near + WALK.far) / 2;
-    g.tx = p.body.x + Math.cos(a) * r; g.tz = p.body.z + Math.sin(a) * r;
+    // a little behind the player, one to each side (forward is -sin(yaw), -cos(yaw))
+    const a = p.body.yaw + (i ? 0.7 : -0.7), r = (WALK.near + WALK.far) / 2;
+    g.tx = p.body.x + Math.sin(a) * r; g.tz = p.body.z + Math.cos(a) * r;
     // they stop short of a gate and at the door of a room with a forge, a bench or a guest bed
     if (barred(sim, realm, g.tx, m.y, g.tz)) { g.tx = m.x; g.tz = m.z; }
   });

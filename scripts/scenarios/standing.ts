@@ -152,14 +152,14 @@ export default async function standing(ctx: Ctx): Promise<void> {
     if (r) {
       // the fighter wanders: she steps up to it and asks, again if it walked off before the ask arrived
       const said: string[] = [];
-      q.session.on('fx', (fx) => { for (const ev of fx.l) if (ev[0] === 'sy') said.push(ev[2] as string); });
+      q.session.on('fx', (fx) => { for (const ev of fx.l) if (ev[0] === 'sy') { said.push(ev[2] as string); ctx.log(`said ${ev[2]} by ${ev[1]}`); } });
       for (let t = 0; t < 5 && !said.includes('fire.say:walk'); t++) {
         const f = nearest()!;
         await q.cmd(`tp ${f.x + 1} ${Math.round(f.y)} ${f.z}`);
         await q.wait(1000);
         const g2 = nearest()!;
         if (Math.hypot(g2.x - q.body.x, g2.z - q.body.z) > 4) continue;
-        q.send({ t: 'walk', id: g2.id });
+        q.send({ t: 'walk', id: g2.id }); ctx.log(`asks ${g2.id} at ${Math.hypot(g2.x - q.body.x, g2.z - q.body.z).toFixed(1)}`);
         await q.wait(1200);
       }
       ctx.check(said.includes('fire.say:walk'), `two of the fire's fighters say they will walk with her (${said.join(', ')})`);
