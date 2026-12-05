@@ -463,3 +463,677 @@ icon('eclipse_bar', {
     '................',
   ],
 });
+
+// ---- gems ----
+
+// Hirak, the clear gem of the deep rock, cleaved flat: a tilted tablet whose top shows two cleavage
+// planes, its thickness dark along the lower edges.
+icon('lumenite', {
+  pal: { K: 'root.0', d: 'lumen.dk', f: 'lumen.face', h: 'lumen.hi', l: 'lumen.lt', s: 'lumen.sh' },
+  px: [
+    '................',
+    '................',
+    '................',
+    '.......KK.......',
+    '......KhlK......',
+    '.....KllllKK....',
+    '....KllllfffKK..',
+    '...KlllfffffffK.',
+    '..KllffffffffdK.',
+    '.KffffffffffdK..',
+    '.KssfffffffdK...',
+    '..KKssffffdK....',
+    '....KKssfdK.....',
+    '......KsdK......',
+    '.......KK.......',
+    '................',
+  ],
+});
+
+// A piece of crystal grown as a spire: six-sided, its left facet lit, its point up and a little to the
+// right, its foot broken off flat.
+icon('mana_crystal', {
+  pal: { K: 'root.0', d: 'arm.dk', f: 'arm', h: 'aether.hi', l: 'arm.lt', p: 'aether.pit' },
+  px: [
+    '........K.......',
+    '.......KhK......',
+    '......KhlK......',
+    '......KllfK.....',
+    '.....KlllffK....',
+    '.....KllffdK....',
+    '....KlllffdK....',
+    '....KllfffddK...',
+    '....KllfffddK...',
+    '...KlllfffddK...',
+    '...KllffffddK...',
+    '...KllffffddK...',
+    '...KllffffddK...',
+    '...KppppppppK...',
+    '....KKKKKKKK....',
+    '................',
+  ],
+});
+
+// A shard: a splinter of a Sakal, thin and uneven, broken square at the foot and to a sharp point at the
+// top, a lit edge along its upper side.
+icon('shard', {
+  pal: { K: 'root.0', f: 'aether.face', l: 'aether.lt', s: 'aether.sh' },
+  px: [
+    '.............K..',
+    '............KlK.',
+    '...........KlfK.',
+    '..........KlfsK.',
+    '.........KlfsK..',
+    '........KllfsK..',
+    '.......KlfssK...',
+    '.......KlfsK....',
+    '......KlfsK.....',
+    '.....KlffsK.....',
+    '....KlfssK......',
+    '...KlfsKK.......',
+    '...KfsK.........',
+    '..KfssK.........',
+    '..KssK..........',
+    '...KK...........',
+  ],
+});
+
+// Ratan Remains: a set cluster of crystal, three spires grown out of one foot, the middle one tallest,
+// each lit on its left facet.
+icon('prism_heart', {
+  pal: { K: 'root.0', d: 'prism.dk', f: 'prism.face', h: 'prism.hi', l: 'prism.lt', s: 'prism.sh' },
+  px: [
+    '................',
+    '........K.......',
+    '.......KhK......',
+    '......KlfK......',
+    '..K...KlfsK.....',
+    '.KlK..KlfsK..K..',
+    '.KlfK.KlfsK.KfK.',
+    '.KlfsKKlfsKKlfsK',
+    '..KlfsKlfsKlfsK.',
+    '..KlfsslfsslfsK.',
+    '...KlfslfsllfsK.',
+    '...KlfslfslfsK..',
+    '...KdssssssssdK.',
+    '....KddddddddK..',
+    '.....KKKKKKKK...',
+    '................',
+  ],
+});
+
+// Nihan Remains: a broken piece of its dressed housing, the first comers' tooling on the dressed face, and at
+// the break the set lees of its middle, bright as an ember.
+icon('cairn_heart', {
+  pal: { E: 'ember.lt', H: 'ember.hi', K: 'root.0', d: 'stone.dk', e: 'ember', f: 'stone.face', l: 'stone.lt', s: 'stone.sh' },
+  px: [
+    '................',
+    '.....KKKKKK.....',
+    '...KKllllllKKK..',
+    '..KllllllllllsK.',
+    '.KlflllllllllK..',
+    '.KfsffffffEeK...',
+    '.KfffsffffEHsK..',
+    '.KffffffsEHEesK.',
+    '.KfsffffEHeKsK..',
+    '.KfffsffEeK.K...',
+    '.KffffsfeesK....',
+    '.KfffffseessK...',
+    '..KssssdddddK...',
+    '...KKKKKKKKK....',
+    '................',
+    '................',
+  ],
+});
+
+// Ratan Crystal, denser than any crystal cut: a double point, its upper facets lit, its lower facets
+// sunk deep in shade below the girdle.
+icon('prism_core', {
+  pal: { K: 'root.0', d: 'prism.dk', f: 'prism.face', h: 'prism.hi', l: 'prism.lt', p: 'prism.pit', s: 'prism.sh' },
+  px: [
+    '................',
+    '.......K........',
+    '......KlK.......',
+    '.....KlhfK......',
+    '....KllffsK.....',
+    '...KlllffssK....',
+    '..KllllfffssK...',
+    '.KlllllffffddK..',
+    '.KsssssddddppK..',
+    '..KssssdddppK...',
+    '...KsssddppK....',
+    '....KssdppK.....',
+    '.....KsdpK......',
+    '......KpK.......',
+    '.......K........',
+    '................',
+  ],
+});
+
+// A Crystal Jar: one crystal shaped like the inside of a jar, neck, shoulder and belly, with flakes of the
+// fired clay it set in still stuck to it.
+icon('pot_crystal', {
+  pal: { B: 'brick.face', C: 'brick.lt', K: 'root.0', b: 'brick.sh', d: 'arm.dk', f: 'arm', h: 'aether.hi', l: 'arm.lt' },
+  px: [
+    '......KKKK......',
+    '.....KllfdK.....',
+    '.....KlffdK.....',
+    '....KllffddK....',
+    '...KlllfffddK...',
+    '..KllhffffdddK..',
+    '.KllfffffBbddK..',
+    '.KlCBfffffbddK..',
+    '.KlBbfffffffdK..',
+    '.KllfffffffddK..',
+    '..KlffffffCBdK..',
+    '..KlfffffffbdK..',
+    '...KfffffdddK...',
+    '....KddddddK....',
+    '.....KKKKKK.....',
+    '................',
+  ],
+});
+
+// ---- remains raw ----
+
+// Jelly that rots out of fallen growth: a slab of it sagging over its own weight, a drop hanging off the
+// right, a wet glint on its top.
+icon('gel', {
+  pal: { K: 'root.0', d: 'sap.dk', f: 'sap.face', h: 'sap.hi', l: 'sap.lt', s: 'sap.sh' },
+  px: [
+    '................',
+    '................',
+    '................',
+    '.....KKKKK......',
+    '...KKlllllKK....',
+    '..KllhlllfffK...',
+    '.KllfffffffsK...',
+    '.KlffffffffssK..',
+    'KlfffffffffssK..',
+    'KffffffffffssKK.',
+    'KfffffffffssdKsK',
+    '.KsfffffsssddKdK',
+    '..KsssssdddKK.K.',
+    '...KKKKKKKK.....',
+    '................',
+    '................',
+  ],
+});
+
+// Shade Flesh, the dark matter of a Tama, raw: a soft dark lump whose top frays away into the air in
+// ragged tails.
+icon('shade_essence', {
+  pal: { K: 'root.0', d: 'ink', f: 'umbra.face', l: 'umbra.lt', s: 'umbra.sh' },
+  px: [
+    '................',
+    '....K.....K.....',
+    '...KlK.K.KfK.K..',
+    '..KlK.KfKKfKKsK.',
+    '..KlfKKffKfsKsK.',
+    '...KlfKfffsssK..',
+    '...KllffffsssK..',
+    '..KllffffffssK..',
+    '.KlffffffsfssdK.',
+    '.KlffffsffffddK.',
+    '.KfffffffffsddK.',
+    '..KffsffffsddK..',
+    '...KssssddddK...',
+    '....KKdddKKK....',
+    '......KKK.......',
+    '................',
+  ],
+});
+
+// A Lees Lump: lees set hard in the mud of the bog, small and dark violet with one pale glint, a smear of
+// mud still on its foot.
+icon('bog_pearl', {
+  pal: { K: 'root.0', b: 'clay.dk', c: 'clay.pit', d: 'umbra.pit', f: 'umbra.sh', h: 'salt', l: 'umbra.face', s: 'umbra.dk' },
+  px: [
+    '................',
+    '................',
+    '................',
+    '................',
+    '.......KK.......',
+    '.....KKllK......',
+    '....KlhlffK.....',
+    '....KlffffsK....',
+    '...KlffffsssK...',
+    '...KffffssssK...',
+    '...KfffsssddK...',
+    '....KbsssddK....',
+    '....KbbbcbK.....',
+    '.....KKKKK......',
+    '................',
+    '................',
+  ],
+});
+
+// A Kavak's spore sac: a pale bag with its neck pinched shut at the top, the spore inside showing through
+// the skin as dark specks.
+icon('spore_sac', {
+  pal: { K: 'root.0', d: 'gloom.dk', f: 'gloom.face', l: 'gloom.lt', s: 'gloom.sh' },
+  px: [
+    '................',
+    '........KK......',
+    '.......KllK.....',
+    '......KlfsK.....',
+    '......KKfKK.....',
+    '.....KllffsK....',
+    '....KlfffffsK...',
+    '...KlffdfffssK..',
+    '...KlffffdfssK..',
+    '..KlfdffffffsK..',
+    '..KlffffdffssK..',
+    '..KfffffffsssK..',
+    '...KfdffssssK...',
+    '....KsssssKK....',
+    '.....KKKKK......',
+    '................',
+  ],
+});
+
+// A thorn of a Kantak: one long hooked spine on the stub of dry bramble it grew from, its point turned
+// back, a lesser spine below.
+icon('thorn', {
+  pal: { D: 'timber.dk', F: 'timber.sh', K: 'root.0', L: 'timber.face', f: 'straw.face', l: 'straw.lt', s: 'straw.sh' },
+  px: [
+    '..........K.....',
+    '.........KlK....',
+    '........KlfK....',
+    '........KlfK....',
+    '.......KlfsK....',
+    '.......KlfsK....',
+    '..K...KlffsK....',
+    '.KfK..KlfsK.....',
+    '..KfKKlffsK.....',
+    '..KlflffsK......',
+    '...KlffDsK......',
+    '..KLLFFDDK......',
+    '.KLFFFDDK.......',
+    '.KFFDDDK........',
+    '.KDDKKK.........',
+    '..KK............',
+  ],
+});
+
+// A Vaka's tooth: a long curved canine, cold white, its point down and to the left, the root broad and
+// open at the top where it left the jaw.
+icon('frost_fang', {
+  pal: { K: 'root.0', d: 'snow.dk', f: 'snow.face', h: 'snow.hi', l: 'snow.lt', s: 'snow.sh' },
+  px: [
+    '................',
+    '.......KKKKK....',
+    '......KlllldK...',
+    '.....KlhllfdK...',
+    '.....KllffsdK...',
+    '.....KlfffsK....',
+    '.....KlffssK....',
+    '....KlfffsK.....',
+    '....KlffsK......',
+    '...KlffssK......',
+    '...KlfssK.......',
+    '..KlffsK........',
+    '..KlfsK.........',
+    '..KfsK..........',
+    '.KfsK...........',
+    '..KK............',
+  ],
+});
+
+// A Moon Sliver: a thin crescent of a Chandasavak's body, lees set hard and pale, lit along its outer curve.
+icon('moon_sliver', {
+  pal: { K: 'root.0', f: 'rift.face', l: 'rift.lt', s: 'rift.sh' },
+  px: [
+    '................',
+    '.....KKK........',
+    '...KKlllK.......',
+    '..KllfffK.......',
+    '.KlffKKK........',
+    '.KlfK...........',
+    'KlffK...........',
+    'KlfK............',
+    'KlfK............',
+    'KlffK...........',
+    '.KlfK...........',
+    '.KlfsKK.........',
+    '..KsfssK........',
+    '...KssssK.......',
+    '....KKKK........',
+    '................',
+  ],
+});
+
+// A tooth of Maruhar, harder than its plates: a heavy blade of a tooth, broad at the root and stained dark
+// where it sat in the jaw, the edge pale.
+icon('maw_fang', {
+  pal: { D: 'timber.dk', K: 'root.0', S: 'timber.sh', f: 'clay.face', h: 'salt', l: 'clay.lt', s: 'clay.sh' },
+  px: [
+    '................',
+    '...KKKKKKKK.....',
+    '..KDDDDDDDDK....',
+    '.KSSSDSSSSDDK...',
+    '.KlllfffffssK...',
+    '.KhlffffffssK...',
+    '.KlffffffsssK...',
+    '..KlfffffssK....',
+    '..KlffffssK.....',
+    '...KlfffsK......',
+    '...KlffsK.......',
+    '....KlfsK.......',
+    '....KlfK........',
+    '.....KlK........',
+    '......K.........',
+    '................',
+  ],
+});
+
+// A Kuranga tine: a pale prong of its antler with one branch off it, lees set hard, the base broken from
+// the crown.
+icon('eclipse_shard', {
+  pal: { K: 'root.0', d: 'eclipse.face', f: 'rift.face', l: 'rift.lt', s: 'rift.sh' },
+  px: [
+    '.........K......',
+    '........KlK.....',
+    '........KlfK....',
+    '..K.....KlfK....',
+    '.KlK...KlfsK....',
+    '.KlfK..KlfK.....',
+    '..KlfKKlfsK.....',
+    '..KlffKlfK......',
+    '...KlfflfsK.....',
+    '....KlffsK......',
+    '....KlffsK......',
+    '...KlffsK.......',
+    '...KlfssK.......',
+    '..KsssdK........',
+    '...KKKK.........',
+    '................',
+  ],
+});
+
+// A scale of a Vihanga: long and narrow, a keel ridge down its middle lit on one side, the tip rounded and
+// the root cut square.
+icon('rift_scale', {
+  pal: { K: 'root.0', f: 'aether.face', h: 'aether.hi', l: 'aether.lt', s: 'aether.sh' },
+  px: [
+    '........K.......',
+    '.......KlK......',
+    '......KlflK.....',
+    '.....KlfflsK....',
+    '.....KlfhlsK....',
+    '....KlfflssK....',
+    '....KlfflssK....',
+    '....KlfflssK....',
+    '....KlfflssK....',
+    '....KlfflssK....',
+    '.....KfflsK.....',
+    '.....KfflsK.....',
+    '.....KssssK.....',
+    '......KKKK......',
+    '................',
+    '................',
+  ],
+});
+
+// A Rust Lump out of a Nihirakka: harness it ate, rusted into one knobbly lump, an iron ring still standing
+// out of its side.
+icon('rust_core', {
+  pal: { I: 'iron.lt', K: 'root.0', d: 'brick.dk', f: 'brick.face', i: 'iron.sh', l: 'brick.lt', s: 'brick.sh' },
+  px: [
+    '................',
+    '..........KKK...',
+    '.....KKK.KIIiK..',
+    '...KKlllKIKKiK..',
+    '..KllffflKIKiK..',
+    '.KlffsfffsIIK...',
+    '.KlffffsffsK....',
+    '.KfsfffffsssK...',
+    '.KffffsffssdK...',
+    '.KfffffssfsdK...',
+    '..KfsffsssddK...',
+    '..KffsssdsdK....',
+    '...KssddddK.....',
+    '....KKKKKK......',
+    '................',
+    '................',
+  ],
+});
+
+// Jimut Remains: a plume of the pale stuff that hangs under the islands, curling like cloud from a
+// thin grey stem.
+icon('storm_plume', {
+  pal: { K: 'root.0', d: 'snow.dk', f: 'snow.face', l: 'snow.lt', s: 'snow.sh' },
+  px: [
+    '.......KKK......',
+    '.....KKlllKK....',
+    '....KllfffflK...',
+    '...KlffKKlffsK..',
+    '..KlffKllKfsK...',
+    '..KlfKlffKfsK...',
+    '..KlfKlfsKfsK...',
+    '..KlffKsfsKK....',
+    '...KlffKssK.....',
+    '....KlfffK......',
+    '.....KKfsK......',
+    '.....KsdK.......',
+    '....KsdK........',
+    '...KddK.........',
+    '....KK..........',
+    '................',
+  ],
+});
+
+// A Jimut Feather: long and almost weightless, its vane broad and pale and parted into wisps along its
+// lower edge, its quill grey.
+icon('tempest_feather', {
+  pal: { K: 'root.0', d: 'aether.dk', f: 'aether.face', l: 'aether.lt', s: 'aether.sh' },
+  px: [
+    '..........KKK...',
+    '.........KlllK..',
+    '........KlffsK..',
+    '.......KlffsdK..',
+    '......KlffsdK...',
+    '.....KlffsdK....',
+    '....KlffsdKsK...',
+    '...KlffsdKsK....',
+    '..KlffsdKsK.....',
+    '..KlfsdKsK......',
+    '..KlsdKsK.......',
+    '.KddKK.K........',
+    'KddK............',
+    '.KK.............',
+    '................',
+    '................',
+  ],
+});
+
+// Kuranga Remains: three pieces of it heaped, black-violet, their cracks still holding the violet light
+// of its kind.
+icon('eclipse_ember', {
+  pal: { K: 'root.0', d: 'eclipse.pit', f: 'eclipse.lt', h: 'eclipse.hi', s: 'eclipse.dk' },
+  px: [
+    '................',
+    '................',
+    '................',
+    '................',
+    '.......KKK......',
+    '......KsssK.....',
+    '.....KshffsK....',
+    '...KKKsfhddK....',
+    '..KsssKsddK.....',
+    '.KshfdsKsssK....',
+    '.KsfdfdssffsK...',
+    '.KsddddsfffdK...',
+    '..KdddKsddddK...',
+    '...KKK.KdddK....',
+    '........KKK.....',
+    '................',
+  ],
+});
+
+// A Muda: a small token of pressed ash, grey and dull, with a square hole through it; it charges no pot.
+icon('ash_token', {
+  pal: { K: 'root.0', f: 'stone.face', l: 'stone.lt', s: 'stone.sh' },
+  px: [
+    '................',
+    '................',
+    '................',
+    '......KKKK......',
+    '.....KllllK.....',
+    '....KlffffsK....',
+    '...KlfffffssK...',
+    '...KlffKKfssK...',
+    '...KlffKKfssK...',
+    '...KfffffsssK...',
+    '....KfsssssK....',
+    '.....KssssK.....',
+    '......KKKK......',
+    '................',
+    '................',
+    '................',
+  ],
+});
+
+// Carved Bone: a small figure carved from bone, raw Tama flesh bound to its middle with cord.
+icon('effigy', {
+  pal: { A: 'umbra.sh', C: 'straw.face', D: 'ink', K: 'root.0', f: 'clay.face', h: 'salt', l: 'clay.lt', s: 'clay.sh' },
+  px: [
+    '.......KK.......',
+    '......KllK......',
+    '.....KlhlfK.....',
+    '.....KllffK.....',
+    '.....KKlfKK.....',
+    '....KllffffK....',
+    '...KlfffffsK....',
+    '...KlAAAAAsK....',
+    '...KCDDCDDsK....',
+    '...KlAAAAAsK....',
+    '....KlffsKK.....',
+    '....KlffsK......',
+    '....KlfKfsK.....',
+    '...KlffKfsK.....',
+    '...KffKKssK.....',
+    '....KK..KK......',
+  ],
+});
+
+// The Vanahar Likeness: a short log carved into a figure, Kinva jelly bound to its chest with fibre and a
+// red flower set on its head.
+icon('verdant_idol', {
+  pal: { B: 'blood', C: 'straw.lt', J: 'sap.lt', K: 'root.0', b: 'ember.hi', d: 'timber.dk', f: 'timber.face', g: 'growth.dk', j: 'sap.hi', l: 'timber.lt', s: 'timber.sh' },
+  px: [
+    '.......KKK......',
+    '......KBbBK.....',
+    '......KKBgK.....',
+    '.....KlllfK.....',
+    '.....KlsfsK.....',
+    '.....KlffsK.....',
+    '.....KKffKK.....',
+    '....KllfffsK....',
+    '...KlCCCCCCsK...',
+    '...KlfJJJfssK...',
+    '...KlfJjJffsK...',
+    '...KlCCCCCCsK...',
+    '...KlffsfffsK...',
+    '...KlfffsffsK...',
+    '...KsssssssdK...',
+    '....KKKKKKKK....',
+  ],
+});
+
+// ---- remains great ----
+
+// Vanahar Remains: a knot of root cut from its body, rootlets curling off it every way and one pale shoot
+// still putting out a leaf.
+icon('heartroot', {
+  pal: { G: 'sap.face', K: 'root.0', f: 'timber.face', g: 'sap.lt', l: 'timber.lt', s: 'timber.sh' },
+  px: [
+    '.........KK.....',
+    '........KgGK....',
+    '...K...KgGK.....',
+    '..KlK..KfK......',
+    '..KlfKKlfsK.K...',
+    '...KlflffsKKsK..',
+    '...KKlfffsssK...',
+    '..KllfffffsK....',
+    '.KlfKlffsffsK...',
+    '..KKKlfsfsKssK..',
+    '...KlfsKfsKKK...',
+    '..KlfsKKfsK.....',
+    '..KfsK.KssK.....',
+    '.KfsK...KsK.....',
+    '..KK.....K......',
+    '................',
+  ],
+});
+
+// Maruhar Remains: its middle, a round of grit and deep rock fused in the heat, cracked open on a seam
+// that still holds a dull red.
+icon('scorched_core', {
+  pal: { C: 'cinder.lt', K: 'root.0', c: 'cinder.face', d: 'root.1', f: 'root.3', h: 'root.4', l: 'root.3', s: 'root.2' },
+  px: [
+    '................',
+    '......KKKK......',
+    '....KKhhllK.....',
+    '...KhlffffsK....',
+    '..KlffffsfssK...',
+    '..KlfsfffffsK...',
+    '.KlfffffcsfssK..',
+    '.KffffffCcsssK..',
+    '.KfsffffcCsfsK..',
+    '.KfffffcsssssK..',
+    '..KffsfcssfsK...',
+    '..KfffsssssK....',
+    '...KsssssdK.....',
+    '....KKdddK......',
+    '......KKK.......',
+    '................',
+  ],
+});
+
+// Guhamat Remains: a piece of its cap, dark violet with pale spots, and the threads it grew from hanging
+// under it.
+icon('queen_spore', {
+  pal: { K: 'root.0', d: 'umbra.dk', f: 'umbra.face', l: 'umbra.lt', s: 'umbra.sh', t: 'gloom.lt', w: 'lumen.lt' },
+  px: [
+    '................',
+    '................',
+    '.....KKKKK......',
+    '...KKlllllK.....',
+    '..KllffffffK....',
+    '.KlfffwfffssK...',
+    'KlffwfffffwssK..',
+    'KlffffffwffssK..',
+    'KsssssssssssdK..',
+    '.KKtKttKtKtKK...',
+    '..KtKKtKtKKtK...',
+    '.KtK.KtKKtKtK...',
+    '.KtKKtK.KtKK....',
+    '..K.KtK..K......',
+    '.....K..........',
+    '................',
+  ],
+});
+
+// Kankal Remains: a block of its pale set matter, dense and cut flat on two faces, the uncut back rough.
+icon('warden_sigil', {
+  pal: { K: 'root.0', d: 'clay.dk', f: 'clay.face', h: 'salt', l: 'clay.lt', s: 'clay.sh' },
+  px: [
+    '................',
+    '................',
+    '.....KKKKKKKK...',
+    '....KhlllllllK..',
+    '...KlllllllllK..',
+    '..KlllllllllfK..',
+    '.KffffffffffsdK.',
+    '.KffffffffffsKdK',
+    '.KfsffffffffsdK.',
+    '.KffffffffffsddK',
+    '.KfffffsffffsdK.',
+    '.KffffffffffsKdK',
+    '.KssssssssssddK.',
+    '..KKKKKKKKKKKK..',
+    '................',
+    '................',
+  ],
+});
