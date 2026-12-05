@@ -1773,11 +1773,11 @@ tile('water', {
 
 // A packed path, walked from the well to each door since the villages were raised: soil trodden hard and paler
 // than open dirt, polished smooth in flecks where feet fall most, a small stone pressed flush here and there with a
-// dark seam round it, and a fine crack where the packed face has dried. In one variant a woolback's cloven print,
+// dark seam on its far side, and a fine crack where the packed face has dried. In one variant a woolback's cloven print,
 // since the flocks use the paths too. It turns freely.
 tile('path_top', {
   kind: 'matte', rot: 'turn',
-  pal: { a: 'clay.lt', f: 'clay.face', b: 'clay.sh', l: 'clay.dk', t: 'timber.sh', d: 'timber.dk' },
+  pal: { a: 'clay.lt', f: 'clay.face', b: 'clay.sh', l: 'clay.dk', t: 'timber.sh' },
   v: [
     {
       // Polished flecks, a stone pressed in, a dry crack.
@@ -1792,8 +1792,8 @@ tile('path_top', {
         'bbbbbbbbbbbbbbbb',
         'bbbbbbfbbbbbbbbb',
         'bbbbbbffbbbbbbbb',
-        'bbbbbbbbbbbadbbb',
-        'bblbbbbbbbbddbbb',
+        'bbbbbbbbbbbafbbb',
+        'bblbbbbbbbbllbbb',
         'bbblbbbbbbbbbbfb',
         'bbbbllbbbbbbbbbb',
         'bbbbbbbbbffbbbbb',
@@ -1810,7 +1810,7 @@ tile('path_top', {
         '4444444444444444',
         '4444444444444444',
         '4444444444444444',
-        '4444444444453444',
+        '4444444444454444',
         '4434444444433444',
         '4443444444444444',
         '4444334444444444',
@@ -1826,14 +1826,14 @@ tile('path_top', {
         'bbbbbbbffbbbbbbb',
         'bbbbbbbbbbbbbbbb',
         'bfbbbbbbbbbbbbbb',
-        'bbadbbbbbbbbffbb',
-        'bbddbbbbbbbbbbbb',
+        'bbafbbbbbbbbffbb',
+        'bbllbbbbbbbbbbbb',
         'bbbbbbbbbbbbbbbb',
         'bbbbbbbbbfbbbbbb',
         'bbbbbbbbbbbbbbbb',
         'bbbbbffbbbbbbbbb',
-        'bbbbbbbbbbabbbbb',
-        'bbbbbbbbbbddbbbf',
+        'bbbbbbbbbbafbbbb',
+        'bbbbbbbbbbllbbbf',
         'bbbbbbbbbbbbbbbb',
         'bbffbbbbbbbbbbbb',
         'bbbbbbbbbbbbbbbb',
@@ -1844,7 +1844,7 @@ tile('path_top', {
         '4444444444444444',
         '4444444444444444',
         '4444444444444444',
-        '4453444444444444',
+        '4454444444444444',
         '4433444444444444',
         '4444444444444444',
         '4444444444444444',
@@ -1869,12 +1869,12 @@ tile('path_top', {
         'bbbbbbbffbbbbbbb',
         'bbbbbbbbbbbbbbbb',
         'bbbbbbbbbbbbbbbb',
-        'bbbbbbbbbldbbbbb',
-        'bbbbbbbblbbldbbb',
-        'bbbbbbbbdbbldbbb',
+        'bbbbbbbbbllbbbbb',
+        'bbbbbbbblbbllbbb',
+        'bbbbbbbblbbllbbb',
         'bbbbbbbbbbbbbbbb',
         'bbbbbbbbbbbbbbbb',
-        'bbbttdbbbbbbffbb',
+        'bbbttlbbbbbbffbb',
         'bbbbbbbbbbbbbbbb',
       ],
       h: [
