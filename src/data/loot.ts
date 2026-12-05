@@ -19,3 +19,23 @@ export const LOOT: Record<string, LootTable> = {
 // the old things of step 5 found in vaults and island stores (docs/rpg/DESIGN.md 4.2, 4.3)
 LOOT.hollow.entries.push(['stone_staff', 0.6, 1, 1]);
 LOOT.rift.entries.push(['flier_net', 0.8, 1, 1]);
+
+// the store chests of step 5 (docs/rpg/DESIGN.md 9.5): each opener rolls the small pieces once; the `always` rows and the
+// coins go to the first opener alone. A `_jar` or `_net` variant is the table with a Sealed Jar or a Wire Net always in it.
+const gear = (t: string): [string, number, number, number][] => ['sword', 'bow', 'staff', 'totem'].map((w) => [`${t}_${w}`, 1, 1, 1]);
+Object.assign(LOOT, {
+  store: { ...LOOT.dungeon, rolls: [4, 6], mod: 0.5, coins: [20, 60] },
+  sealed: { rolls: [3, 4], mod: 0.6, coins: [30, 80], entries: [['lumenite', 4, 2, 4], ['pot_crystal', 3, 1, 1], ['recall_stone', 2, 1, 1], ['warden_bell', 2, 1, 1], ['mana_crystal', 4, 2, 5], ['greater_salve', 2, 1, 1], ...gear('iron'), ...gear('lumenite')] },
+  sea: { rolls: [5, 7], mod: 0.6, coins: [60, 140], entries: [['gold_bar', 5, 2, 5], ['lumenite', 4, 2, 4], ['cinder_bar', 3, 1, 3], ['pot_crystal', 2, 1, 1], ['recall_stone', 2, 1, 1], ['barbed_arrow', 4, 10, 24], ['greater_salve', 2, 1, 1], ['cloud_bottle', 1, 1, 1], ...gear('lumenite')] },
+  sea_inner: { rolls: [3, 4], mod: 0.7, coins: [80, 160], entries: [['lumenite', 4, 3, 6], ['pot_crystal', 3, 1, 1], ['mana_crystal', 4, 3, 6], ['shadow_cloak', 0.6, 1, 1], ['gale_emblem', 0.4, 1, 1]] },
+  mud: { rolls: [3, 5], mod: 0.4, coins: [20, 50], entries: [['bog_pearl', 5, 1, 3], ['salve', 4, 1, 1], ['tonic', 3, 1, 1], ['iron_bar', 4, 2, 5], ['lumenite', 2, 1, 1]], always: [['pot_crystal', 1, 1]] },
+  quarry_inner: { rolls: [3, 5], mod: 0.5, coins: [40, 90], entries: [['lumenite', 6, 3, 6], ['rough_block', 3, 4, 8], ['gold_bar', 3, 1, 1], ['mana_crystal', 3, 1, 1]] },
+  sand: { rolls: [3, 5], mod: 0.5, coins: [80, 200], entries: [['cinder_bar', 4, 1, 4], ['ember_arrow', 4, 8, 20], ['greater_salve', 3, 1, 1], ['glass', 3, 4, 10], ['ember_dust', 3, 2, 5]] },
+  air: { ...LOOT.rift, rolls: [5, 7], mod: 0.7, coins: [80, 200] },
+  air_inner: { rolls: [3, 4], mod: 0.8, coins: [120, 240], entries: [['aether_bar', 4, 2, 4], ['prism_arrow', 3, 10, 24], ['shard', 4, 2, 4], ['duelists_sigil', 0.6, 1, 1], ['gale_emblem', 0.6, 1, 1]] },
+} satisfies Record<string, LootTable>);
+const JAR: [string, number, number] = ['lees_jar', 1, 1], NET: [string, number, number] = ['flier_net', 1, 1];
+for (const [k, base, add] of [['sealed_jar', 'sealed', [JAR]], ['sea_inner_jar', 'sea_inner', [JAR]], ['quarry_inner_jar', 'quarry_inner', [JAR]],
+  ['air_inner_jar', 'air_inner', [JAR]], ['air_inner_net', 'air_inner', [NET]], ['air_inner_jar_net', 'air_inner', [JAR, NET]]] as const) {
+  LOOT[k] = { ...LOOT[base], always: [...(LOOT[base].always ?? []), ...add] };
+}

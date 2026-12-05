@@ -42,16 +42,16 @@ export class Ground {
 
 export interface Origin { seed: number; rx: number; rz: number; o: Vec3; g: Ground }
 
-/** At least `want` origins of `t`, over at least `minSeeds` seeds, from regions in rings round the zero region. */
-export function originsOf(t: StructType, want: number, minSeeds = 8, maxRing = 40): Origin[] {
+/** At least `want` origins of `t` in worlds of version `gen`, over at least `minSeeds` seeds, from regions in rings round the zero region. */
+export function originsOf(t: StructType, want: number, minSeeds = 8, maxRing = 40, gen = GEN): Origin[] {
   const out: Origin[] = [];
   const per = Math.ceil(want / minSeeds);
   for (let s = 0; s < SEEDS.length && (out.length < want || s < minSeeds); s++) {
-    const seed = SEEDS[s], g = new Ground(seed, t.dim), cl = t.dim === 0 ? g.cl : null, cap = Math.max(per, want - out.length);
+    const seed = SEEDS[s], g = new Ground(seed, t.dim, gen), cl = t.dim === 0 ? g.cl : null, cap = Math.max(per, want - out.length);
     let n = 0;
     for (let ring = 0; ring <= maxRing && n < cap; ring++) for (let rz = -ring; rz <= ring && n < cap; rz++) for (let rx = -ring; rx <= ring && n < cap; rx++) {
       if (Math.max(Math.abs(rx), Math.abs(rz)) !== ring) continue;
-      const o = structAt(t, rx, rz, seed, cl, GEN);
+      const o = structAt(t, rx, rz, seed, cl, gen);
       if (o) { out.push({ seed, rx, rz, o, g }); n++; }
     }
   }

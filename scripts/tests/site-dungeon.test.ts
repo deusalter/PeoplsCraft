@@ -12,8 +12,9 @@ import { Faults, originsOf } from './sitelib';
 const T = STRUCTS.find((t) => t.key === 'dungeon')!;
 const CAPS = new Set([B.lantern, B.crystal_cyan]);
 
+// the stores of step 4, in worlds of version 2; version 3's fitted room is asserted in site-dungeon-v3.test.ts
 test('dungeon: what its lines name stands at every dungeon', () => {
-  const all = originsOf(T, 300, 8, 20), f = new Faults();
+  const all = originsOf(T, 300, 8, 20, 2), f = new Faults();
   assert.ok(all.length >= 300 && new Set(all.map((q) => q.seed)).size >= 8, `${all.length} dungeons`);
   for (const q of all) {
     const ok = f.at(q), g = q.g, [x, y, z] = q.o, rooms = dungeonRooms(x, z, mulberry32(hashInt(q.rx, T.salt, q.rz, q.seed)));

@@ -218,15 +218,19 @@ export function rateMul(inv: Inventory, st: PlayerStats): number {
 }
 /** The blocks `c6a` loosens: picks break them in a third of the time while loose. */
 export const LOOSENS: ReadonlySet<number> = new Set(BLOCKS.map((b, i) => (b.key === 'wardstone' || b.key === 'fitted_stone' || b.key === 'rough_block' || b.key === 'sandstone_bricks' || b.key.endsWith('_ore') ? i : -1)).filter((i) => i >= 0));
+const FITTED = BLOCKS.findIndex((b) => b.key === 'fitted_stone');
 /** Tool power one short of what `id` needs, with the right kind of tool held: Hard edge forces it (`k6a`). */
 function oneShort(id: number, inv: Inventory): boolean {
   const b = BLOCKS[id], h = inv.held(), t = h ? item(h.k).tool : undefined;
   return !!t && b.power > 0 && t.kind === b.tool && t.power + 1 === b.power;
 }
-/** `c6a`, `k6a`: the multiplier of `breakTime`; `loose`: the cell is loosened (2.6). Part 8 adds `k6b`. */
+/** `c6a`, `k6a`, `k6b`: the multiplier of `breakTime`; `loose`: the cell is loosened (2.6). */
 export function breakMul(id: number, inv: Inventory, st: PlayerStats, loose: boolean): number {
   let k = 1;
-  if (loose && LOOSENS.has(id)) { const h = inv.held(), t = h ? item(h.k).tool : undefined; if (t && t.kind === 'pick') k /= 3; }
+  const h = inv.held(), t = h ? item(h.k).tool : undefined;
+  if (loose && LOOSENS.has(id) && t && t.kind === 'pick') k /= 3;
+  // docs/rpg/DESIGN.md 1.2, 9.2: a fitted stone takes a cutter's pick four times dressed stone's time, not twenty
+  if (id === FITTED && t && t.kind === 'pick' && R(st, 'k6b')) k /= 5;
   if (R(st, 'k6a') && oneShort(id, inv)) k *= 4;
   return k;
 }

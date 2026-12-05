@@ -215,6 +215,10 @@ const INIT: BlockInit[] = [
   wood('bench4', 'Ratan Bench', { top: 'bench4_top', bottom: 'oak_planks', side: 'bench_side', front: 'bench_side' }, { hard: 2.5, use: 'bench4', drops: [['iron_bar', 1, 4, 4], ['oak_planks', 1, 3, 3]] }),
   wood('bench5', 'Kuranga Bench', { top: 'bench5_top', bottom: 'oak_planks', side: 'bench_side', front: 'bench_side' }, { hard: 2.5, use: 'bench5', drops: [['iron_bar', 1, 4, 4], ['oak_planks', 1, 3, 3]] }),
   wood('sealed_bench', 'Sealed Bench', { top: 'sealed_bench_top', bottom: 'oak_planks', side: 'bench_side', front: 'bench_side' }, { hard: 2.5, use: 'bench3', drops: [] }),
+  // the stores of step 5 (docs/rpg/DESIGN.md 9.2): dressed stone set back into the cell it was cut from, and the same stone
+  // loosened by remains, which a touch breaks and which sets again
+  rock('fitted_stone', 'Fitted Stone', 120, 2, { use: 'fitted', drops: [] }),
+  { key: 'loose_stone', name: 'Fitted Stone', tex: 'loose_stone', hard: 0.2, sound: 'stone', drops: [] },
 ];
 
 /** The second look of the eighth stone and its base once `boss:8` is set (plan F.2): a texture layer and the tile it is

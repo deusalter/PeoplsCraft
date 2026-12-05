@@ -924,13 +924,13 @@
   },
   {
    "file": "src/data/blocks.ts",
-   "line": 251,
+   "line": 255,
    "text": "'block table exceeds Uint8 range'",
    "why": "an assertion on the block table, thrown as the module loads: it fails only in a broken build, which the tests stop, and reaches a developer's console"
   },
   {
    "file": "src/data/blocks.ts",
-   "line": 258,
+   "line": 262,
    "text": "'unknown block: '",
    "why": "thrown when code names a block key the table lacks: a fault of the build that the tests stop, never a state of play"
   },
@@ -1946,13 +1946,12 @@
    "surface": "banner",
    "key": "flood",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/sim/stores.ts",
+   "line": 273,
    "now": "",
    "voice": "sight",
    "limit": 60,
-   "assign": "rpg-stores",
-   "planned": true
+   "assign": "rpg-stores"
   },
   "banner:held_dawn": {
    "surface": "banner",
@@ -5413,14 +5412,16 @@
   "block.desc:fitted_stone": {
    "surface": "block.desc",
    "key": "fitted_stone",
-   "needs": [],
-   "file": null,
-   "line": null,
+   "needs": [
+    "block:fitted_stone",
+    "item:fitted_stone"
+   ],
+   "file": "src/data/blocks.ts",
+   "line": 220,
    "now": "",
    "voice": "note",
    "limit": 90,
-   "assign": "rpg-stores",
-   "planned": true
+   "assign": "rpg-stores"
   },
   "block.desc:flower_blue": {
    "surface": "block.desc",
@@ -5821,14 +5822,16 @@
   "block.desc:loose_stone": {
    "surface": "block.desc",
    "key": "loose_stone",
-   "needs": [],
-   "file": null,
-   "line": null,
+   "needs": [
+    "block:loose_stone",
+    "item:loose_stone"
+   ],
+   "file": "src/data/blocks.ts",
+   "line": 221,
    "now": "",
    "voice": "note",
    "limit": 90,
-   "assign": "rpg-stores",
-   "planned": true
+   "assign": "rpg-stores"
   },
   "block.desc:lumen_frond": {
    "surface": "block.desc",
@@ -29306,37 +29309,34 @@
    "surface": "toast",
    "key": "fitted_loose",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/sim/stores.ts",
+   "line": 93,
    "now": "",
    "voice": "label",
    "limit": 60,
-   "assign": "rpg-stores",
-   "planned": true
+   "assign": "rpg-stores"
   },
   "toast:fitted_sets": {
    "surface": "toast",
    "key": "fitted_sets",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/sim/stores.ts",
+   "line": 116,
    "now": "",
    "voice": "label",
    "limit": 60,
-   "assign": "rpg-stores",
-   "planned": true
+   "assign": "rpg-stores"
   },
   "toast:fitted_weak": {
    "surface": "toast",
    "key": "fitted_weak",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/sim/stores.ts",
+   "line": 83,
    "now": "",
    "voice": "label",
    "limit": 60,
-   "assign": "rpg-stores",
-   "planned": true
+   "assign": "rpg-stores"
   },
   "toast:folk_ground": {
    "surface": "toast",
@@ -29415,13 +29415,12 @@
    "surface": "toast",
    "key": "jar_gone",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/sim/stores.ts",
+   "line": 165,
    "now": "",
    "voice": "label",
    "limit": 60,
-   "assign": "rpg-stores",
-   "planned": true
+   "assign": "rpg-stores"
   },
   "toast:kill_coins": {
    "surface": "toast",
@@ -29453,13 +29452,15 @@
    "surface": "toast",
    "key": "lees_taken",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/sim/stores.ts",
+   "line": 164,
    "now": "",
    "voice": "label",
    "limit": 60,
    "assign": "rpg-stores",
-   "planned": true
+   "slots": [
+    "{n}"
+   ]
   },
   "toast:made_at": {
    "surface": "toast",
@@ -29720,7 +29721,7 @@
    "key": "practice_back",
    "needs": [],
    "file": "src/sim/skills.ts",
-   "line": 289,
+   "line": 293,
    "now": "",
    "voice": "label",
    "limit": 90,
@@ -29845,13 +29846,15 @@
    "surface": "toast",
    "key": "share",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/sim/stores.ts",
+   "line": 163,
    "now": "",
    "voice": "label",
    "limit": 60,
    "assign": "rpg-stores",
-   "planned": true
+   "slots": [
+    "{items}"
+   ]
   },
   "toast:sitter_lost": {
    "surface": "toast",
@@ -29908,13 +29911,15 @@
    "surface": "toast",
    "key": "store_quiet",
    "needs": [],
-   "file": null,
-   "line": null,
+   "file": "src/sim/stores.ts",
+   "line": 213,
    "now": "",
    "voice": "label",
    "limit": 60,
    "assign": "rpg-stores",
-   "planned": true
+   "slots": [
+    "{n}"
+   ]
   },
   "toast:task_done": {
    "surface": "toast",
