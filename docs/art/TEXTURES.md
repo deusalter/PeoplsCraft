@@ -488,7 +488,7 @@ Columns: **ramps** (main ramp first), **kind** (section 5; a second letter is in
 | `clay` | stone (hi to dk) | w | 2 | T | — |
 | `snow` | snow | m | 4 +3 | M | taiga, tundra, peaks (marked) |
 | `ice` | snow, aether | g | 2 | T | — |
-| `mud` | ink, clay.dk, clay.pit, timber.pit | w | 3 | T | swamp |
+| `mud` | clay (dk, pit), ink | w | 3 | T | swamp |
 | `snowy_side` | snow (fringe), timber (soil) | m | 3 | M | tundra |
 | `water` | snow (tint water) | w | 3 | T | — |
 | `path_top` | timber, clay | m | 3 | T | plains |
@@ -504,7 +504,7 @@ Columns: **ramps** (main ramp first), **kind** (section 5; a second letter is in
 | `stone` | stone (lt to dk) | m | 4 +2 | T | crags, peaks (marked) |
 | `cobble` | stone (hi to dk) | m | 3 | T | — |
 | `deepstone` | root (3, 2, 0), stone.pit | m | 3 | M | — |
-| `scoria` | ink.faded, clay.pit, timber.pit, cinder.dk | m | 3 | T | — |
+| `scoria` | clay (sh, dk, pit), ink, cinder.sh | m | 3 | T | — |
 | `nightglass` | root (2 to 0), eclipse.pit | g | 2 | T | — |
 | `lava` | cinder (pit to sh), ember (glow) | m | 4 | N | — (every variant lets its channels out at the same edge texels) |
 | `coal_ore` | stone, root.1, ink | m g | 3 | T | — |
