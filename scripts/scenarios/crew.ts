@@ -1,7 +1,7 @@
 // Scenario crew (stage 5, by hand before the scenarios of stage 5 lane D): three bots stand together, one lays the
 // offering on Vanahar's altar, all three shoot it, it dies, and each ends with its own heartroot and its own experience.
 // Then a second fight: the others step out of its reach, the summoner's link goes silent, and the boss holds where
-// it is until she is back inside the grace; then the fight goes on and ends the same way. `--bots N` (2 to 8, default 3)
+// it is until she is back inside the grace; then the fight goes on, and this repeat kill's heartroot is dealt round them. `--bots N` (2 to 8, default 3)
 // fights with N bots, for the budgets of 8 players in a fight (docs/rpg/DESIGN.md 12.4).
 import { MOB_LIST } from '../../src/data/mobs';
 import type { S2COf } from '../../src/net/protocol';
@@ -92,7 +92,9 @@ export default async function crew(ctx: Ctx): Promise<void> {
     return m;
   };
   const xpOf = (q: Bot): number => q.invc.stats.level * 1e6 + q.invc.stats.xp;
-  const fight = async (label: string, who: Bot[]): Promise<void> => {
+  /** `repeat`: the boss was killed before, so its 6 to 9 heartroot are rolled once and dealt round the strikers in turn,
+   *  the most harm first, straight into the pack (docs/rpg/DESIGN.md 11.2); with more than six a bot may get none. */
+  const fight = async (label: string, who: Bot[], repeat = false): Promise<void> => {
     const loot = new Map(who.map((q) => [q, q.count(LOOT)])), xp = new Map(who.map((q) => [q, xpOf(q)]));
     const h0 = new Map(who.map((q) => [q, hits.get(q)!]));
     const stop = shooting(who, () => true);
@@ -101,9 +103,16 @@ export default async function crew(ctx: Ctx): Promise<void> {
     } finally { stop(); }
     ctx.check(!(await boss()), `${label}: the boss is dead`);
     for (const q of who) ctx.check(hits.get(q)! > h0.get(q)!, `${label}: ${q.name} hit it ${hits.get(q)! - h0.get(q)!} times`);
-    await Promise.all(who.map((q) => q.until(() => q.count(LOOT) > loot.get(q)!, 15000, 'the heartroot').catch(() => {})));
+    const got = (q: Bot): number => q.count(LOOT) - loot.get(q)!;
+    if (repeat) {
+      await a.until(() => who.reduce((n, q) => n + got(q), 0) >= 6, 15000, 'the dealt heartroot').catch(() => {});
+      await a.wait(500);
+      const sum = who.reduce((n, q) => n + got(q), 0), lo = Math.floor(sum / who.length);
+      ctx.check(sum >= 6 && sum <= 9, `${label}: one roll of ${sum} heartroot dealt round the crew (${who.map(got).join(', ')})`);
+      for (const q of who) ctx.check(got(q) === lo || got(q) === lo + 1, `${label}: ${q.name} was dealt ${got(q)} in turn`);
+    } else await Promise.all(who.map((q) => q.until(() => got(q) > 0, 15000, 'the heartroot').catch(() => {})));
     for (const q of who) {
-      ctx.check(q.count(LOOT) > loot.get(q)!, `${label}: ${q.name} picked up ${q.count(LOOT) - loot.get(q)!} heartroot of its own`);
+      if (!repeat) ctx.check(got(q) > 0, `${label}: ${q.name} picked up ${got(q)} heartroot of its own`);
       ctx.check(xpOf(q) > xp.get(q)!, `${label}: ${q.name} gained experience (level ${q.invc.stats.level}, ${q.invc.stats.xp} xp)`);
     }
   };
@@ -148,7 +157,7 @@ export default async function crew(ctx: Ctx): Promise<void> {
   ctx.check(hits.get(a)! > h1 && !!going && going.hp < held.hp, `the fight goes on: ${hits.get(a)! - h1} more hits, hp ${held.hp} to ${going?.hp}`);
   for (const [i, q] of others.entries()) await q.cmd(`tp ${px + 0.5 + dx(i + 1)} ${g + 1.01} ${pz + 0.5}`);
   await Promise.all(others.map((q, i) => q.until(() => q.ready && Math.abs(q.body.z - (pz + 0.5)) < 1 && Math.abs(q.body.x - (px + 0.5 + dx(i + 1))) < 1, 5000, 'the way back')));
-  await fight('second fight', bots);
+  await fight('second fight', bots, true);
 
   const end = await ctx.stats();
   for (const q of bots) ctx.check(q.counts.deaths === 0, `${q.name}: ${q.counts.deaths} deaths`);
