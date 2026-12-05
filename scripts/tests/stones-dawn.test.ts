@@ -30,7 +30,7 @@ test('first light pays each player in the reach and each with five kills of the 
   const h = r.sim.shared.night!.held![0];
   assert.ok(h.H > 0, 'held to first light');
   h.kills = { b: 5, c: 4, d: 6 };
-  r.sim.leave(d, 'quit');
+  r.sim.leave(d, 'bye');
   r.sim.players.delete('d');
   const st0 = { ...r.sim.shared.standing! }, day = Math.floor(r.sim.shared.clock);
   const paid = tx('toast:night_paid', { n: 350 });
