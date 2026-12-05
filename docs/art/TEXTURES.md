@@ -222,9 +222,9 @@ The exact count of each tile is in section 9. Rules for a set of variants:
 
 | Rotation | Meaning | Who |
 | --- | --- | --- |
-| `turn` | any of four quarter-turns, and mirrored, on every face | anything with no grain, no top and no writing: natural rock and soil, sand, snow, gravel, clay, mud, ores, crystal, leaves, caps, the hollow's and the islands' grounds, log ends, the nest, the moss stone |
-| `mirror` | left-right flip only | anything with a grain or an up: bark, strata (`deepstone`, `sandstone`), turf and snow sides, thatch, cross plants, the torch, the lantern, fire |
-| `none` | never changes | boards, bricks, every made block, every station face, altars, frames, doors, chests, metal blocks, the gate openings, water and lava (they move on their own) |
+| `turn` | any of four quarter-turns, and mirrored, on every face | anything with no grain, no top and no writing: natural rock and soil, gravel, clay, mud, ores, crystal, leaves, caps, the hollow's and the islands' grounds, log ends, the nest, the moss stone |
+| `mirror` | left-right flip only | anything with a grain or an up: bark, strata (`deepstone`, `sandstone`), the root's grain (`bedrock`), sand ripples and snow drifts (one wind lays them all one way), turf and snow sides, thatch, cross plants, the torch, the lantern, fire |
+| `none` | never changes | boards, bricks, every made block, every station face, altars, frames, doors, chests, metal blocks, the gate openings, lava (it moves on its own; water turns, since its two drifting copies are each picked per cell) |
 
 A turn on a side face is allowed for `turn` tiles: stone has no up. Writing, mouths, rows and anything a viewer would see upside down are `none`.
 
@@ -481,16 +481,16 @@ Columns: **ramps** (main ramp first), **kind** (section 5; a second letter is in
 | `dirt` | clay (sh, dk, pit), timber (dk, pit) | m | 4 | T | — |
 | `grass_top` | turf (tint), timber.dk | l | 4 +7 | T | plains, palewood, forest, bloomvale, swamp, savanna, jungle (marked) |
 | `grass_side` | clay and timber as `dirt` (soil), turf (tint fringe) | m l | 3 | M | — |
-| `sand` | clay (salt to sh), straw.lt | m | 4 +3 | T | ocean, beach, desert (marked) |
+| `sand` | clay (salt to sh) | m | 4 +3 | M | ocean, beach, desert (marked) |
 | `sandstone` | clay, straw | m | 2 | M | desert |
 | `sandstone_top` | clay, straw | m | 3 | T | beach |
 | `gravel` | stone, root.3 | m | 3 | T | ocean |
 | `clay` | stone (hi to dk) | w | 2 | T | — |
-| `snow` | snow | m | 4 +3 | T | taiga, tundra, peaks (marked) |
+| `snow` | snow | m | 4 +3 | M | taiga, tundra, peaks (marked) |
 | `ice` | snow, aether | g | 2 | T | — |
 | `mud` | ink, clay.dk, clay.pit, timber.pit | w | 3 | T | swamp |
 | `snowy_side` | snow (fringe), timber (soil) | m | 3 | M | tundra |
-| `water` | snow (tint water) | w | 1 | N | — |
+| `water` | snow (tint water) | w | 3 | T | — |
 | `path_top` | timber, clay | m | 3 | T | plains |
 | `salt_crust` | clay (salt, lt, face, sh) | m | 2 | T | beach |
 | `snow_prints` | snow | m | 2 | T | tundra |

@@ -244,8 +244,11 @@ void main() {
 #if defined(TRANSLUCENT)
   vec4 tex;
   if (vWater > 0.5) {
+    // two drifting copies that cross, each picking its own variant and turn per cell as it drifts, so no ripple
+    // stands at the same place on every block
     vec2 flow = vec2(uTime * 0.035, uTime * 0.022);
-    tex = mix(texture(uAtlas, vec3(vUv + flow, vLayer)), texture(uAtlas, vec3(vUv * 1.0 - flow.yx + 0.37, vLayer)), 0.5);
+    vec4 wa = tileTex(vUv + flow, vLayer);
+    tex = mix(wa, tileTex(vUv.yx - flow.yx + 0.37, vLayer), 0.5);
     ao = 1.0;   // water carries its shoreline factor in the AO channel
   } else tex = tileTex(vUv, vLayer);
   vec3 base = tex.rgb * vTint.rgb;
