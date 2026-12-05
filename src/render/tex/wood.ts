@@ -2775,7 +2775,7 @@ tile('mushroom_red', {
 // uneven heights, and the grooves deepen where a rib swells.
 tile('cactus', {
   kind: 'leaf', rot: 'mirror',
-  pal: { f: 'sap.face', l: 'sap.lt', s: 'sap.sh', g: 'pine.sh', h: 'sap.hi' },
+  pal: { f: 'sap.sh', l: 'sap.face', s: 'sap.dk', g: 'pine.dk', h: 'sap.lt' },
   v: [
     {
       // Spine tufts high on the outer ribs.
@@ -2862,7 +2862,7 @@ tile('cactus', {
 // shaded between them.
 tile('cactus_top', {
   kind: 'leaf', rot: 'turn',
-  pal: { f: 'sap.face', l: 'sap.lt', s: 'sap.sh', h: 'sap.hi', g: 'pine.sh' },
+  pal: { f: 'sap.sh', l: 'sap.face', s: 'sap.dk', h: 'sap.lt', g: 'pine.dk' },
   v: [
     {
       px: [
