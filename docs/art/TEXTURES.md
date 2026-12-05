@@ -482,7 +482,7 @@ Columns: **ramps** (main ramp first), **kind** (section 5; a second letter is in
 | `grass_top` | turf (tint), timber.dk | l | 4 +7 | T | plains, palewood, forest, bloomvale, swamp, savanna, jungle (marked) |
 | `grass_side` | clay and timber as `dirt` (soil), turf (tint fringe) | m l | 3 | M | — |
 | `sand` | clay (salt to sh) | m | 4 +3 | M | ocean, beach, desert (marked) |
-| `sandstone` | clay, straw | m | 2 | M | desert |
+| `sandstone` | clay (lt to dk) | m | 3 | M | desert |
 | `sandstone_top` | clay, straw | m | 3 | T | beach |
 | `gravel` | stone, root.3 | m | 3 | T | ocean |
 | `clay` | stone (hi to dk) | w | 2 | T | — |
