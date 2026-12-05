@@ -639,7 +639,7 @@ Columns: **ramps** (main ramp first), **kind** (section 5; a second letter is in
 | `cairn_base` | stone (sh to pit), root.3 | p | 1 | N | crags |
 | `gilded_bricks` | clay, gold | p t | 2 | N | — |
 | `thatch` | straw | m | 2 | M | — |
-| `brood_nest` | root, clay, blood.dk (cut-out) | m | 1 | T | — |
+| `brood_nest` | root, blood (cut-out) | m | 3 | T | — |
 | `crate` | timber | m | 1 | N | — |
 | `great_fire` | ember, cinder (glow, cut-out) | m | 1 | M | — |
 | `hollow_frame` | root, eclipse.pit | g | 1 | N | — |
