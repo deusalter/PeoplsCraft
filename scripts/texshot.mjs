@@ -1,0 +1,154 @@
+// The pictures step 7 is judged by, taken the same way every time so that a "before" and an "after" can be laid side by
+// side: every gallery page there is, and twelve views in play at a fixed seed and fixed places that cover every country
+// of the living ground, the hollow and the islands, by day, at dusk and in a cave by torchlight.
+//
+//   node scripts/texshot.mjs <folder>                 everything into <folder>
+//   node scripts/texshot.mjs <folder> --only gallery  only the gallery pages (or --only views)
+//
+// Headless only (scripts/headless.mjs). A gallery page that the tree does not have yet is skipped with a line.
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { createServer } from 'vite';
+
+const argv = process.argv.slice(2);
+const folder = argv.find((a) => !a.startsWith('--'));
+if (!folder) { console.error('usage: node scripts/texshot.mjs <folder> [--only gallery|views]'); process.exit(2); }
+const only = argv.includes('--only') ? argv[argv.indexOf('--only') + 1] : '';
+const out = resolve(folder);
+mkdirSync(out, { recursive: true });
+process.argv = [process.argv[0], process.argv[1], '--out', out];
+const { launch } = await import('./headless.mjs');
+
+const SEED = 20261204;
+// Each view stands in the first country looking into the second where they meet within 48 blocks (else alone).
+const PAIRS = [['plains', 'forest'], ['palewood', 'bloomvale'], ['ocean', 'beach'], ['desert', 'savanna'], ['jungle', 'swamp'], ['taiga', 'tundra'], ['crags', 'peaks']];
+
+const server = await createServer({ server: { port: 0, strictPort: false, host: '127.0.0.1' }, logLevel: 'error' });
+await server.listen();
+const base = `http://127.0.0.1:${server.httpServer.address().port}`;
+const log = [];
+const say = (s) => { console.log(s); log.push(s); };
+
+async function gallery(query, name, wait = 2500) {
+  const s = await launch({ query, base });
+  try {
+    await s.page.waitForTimeout(wait);
+    const n = await s.page.evaluate(() => document.querySelectorAll('canvas').length);
+    if (!n) { say(`${name}: page has no canvas, skipped`); return; }
+    await s.shot(name, { fullPage: true });
+    say(`${name}: ${n} canvases`);
+  } finally { await s.close(); }
+}
+
+async function views() {
+  const s = await launch({ query: `quick=${SEED}&fresh`, base });
+  const { page } = s;
+  try {
+    await page.waitForFunction(() => window.T, null, { timeout: 90000 });
+    await page.evaluate(async () => {
+      if (!(await T.loaded())) throw new Error('no world');
+      T.grab(true); T.game.hud?.setVisible?.(false);
+      if (!String(await T.cmd('god')).includes('true')) await T.cmd('god');
+      if (!String(await T.cmd('fly')).includes('true')) await T.cmd('fly');
+      await T.cmd('caps 0 0'); await T.cmd('clearmobs');
+    });
+    const found = await page.evaluate(async (pairs) => {
+      const { Climate, newCol } = await import('/src/world/gen/climate.ts');
+      const { BIOMES } = await import('/src/data/biomes.ts');
+      const c = new Climate(+(await T.cmd('seed'))), o = newCol(), key = (x, z) => { c.sample(x, z, o); return BIOMES[o.biome]?.key; };
+      const res = {};
+      for (const [a, b] of pairs) {
+        let best = null;
+        for (let r = 64; r < 9000 && !best; r += 40) for (let k = 0; k < 96 && !best; k++) {
+          const x = Math.round(Math.cos(k / 96 * 6.2832) * r), z = Math.round(Math.sin(k / 96 * 6.2832) * r);
+          if (key(x, z) !== a || key(x + 16, z) !== a || key(x - 16, z) !== a || key(x, z + 16) !== a || key(x, z - 16) !== a) continue;
+          for (let d = 0; d < 8 && !best; d++) {
+            const dx = Math.cos(d / 8 * 6.2832), dz = Math.sin(d / 8 * 6.2832);
+            if (key(Math.round(x + dx * 40), Math.round(z + dz * 40)) === b && key(Math.round(x + dx * 70), Math.round(z + dz * 70)) === b) best = [x, z, Math.atan2(-dx, -dz)];
+          }
+        }
+        res[a + '-' + b] = best;
+      }
+      return res;
+    }, PAIRS);
+    say('places: ' + JSON.stringify(found));
+    const stand = async (x, z, yaw, pitch, up = 4) => page.evaluate(async ([x, z, yaw, pitch, up]) => {
+      const g = T.game;
+      await T.cmd(`tp ${x + 0.5} 200 ${z + 0.5}`);
+      await T.until(() => g.ready && g.world.counts().waiting === 0, 60000).catch(() => {});
+      const y = g.world.topY(x, z);
+      await T.cmd(`tp ${x + 0.5} ${y + up} ${z + 0.5}`);
+      g.player.yaw = yaw; g.player.pitch = pitch;
+      await T.until(() => g.world.counts().waiting === 0, 60000).catch(() => {});
+      await T.run(2000);
+      return y;
+    }, [x, z, yaw, pitch, up]);
+    let i = 0;
+    const name = (s) => `view-${String(++i).padStart(2, '0')}-${s}`;
+    await page.evaluate(() => T.cmd('time day'));
+    for (const [a, b] of PAIRS) {
+      const p = found[a + '-' + b];
+      if (!p) { say(`${a}-${b}: no meeting place found`); i++; continue; }
+      await stand(p[0], p[1], p[2], -0.28);
+      await s.shot(name(`${a}-${b}-day`));
+    }
+    // Dusk over the first pair, looking the other way so the sun is behind the ground.
+    const p0 = found[PAIRS[0].join('-')];
+    if (p0) {
+      await page.evaluate(() => T.cmd('time dusk'));
+      await stand(p0[0], p0[1], p0[2] + Math.PI * 0.75, -0.22);
+      await s.shot(name(`${PAIRS[0].join('-')}-dusk`));
+    } else i++;
+    // A room cut into the rock under the first place, lit by four torches only.
+    if (p0) {
+      const y = await page.evaluate(async ([x, z]) => {
+        const g = T.game, top = g.world.topY(x, z), y = Math.max(12, top - 34);
+        await T.cmd('time night');
+        await T.cmd(`fill ${x - 7} ${y} ${z - 7} ${x + 7} ${y + 5} ${z + 7} air`);
+        for (const [dx, dz] of [[-6, -6], [6, -6], [-6, 6], [6, 6]]) await T.cmd(`fill ${x + dx} ${y} ${z + dz} ${x + dx} ${y} ${z + dz} torch`);
+        await T.cmd(`tp ${x + 0.5} ${y + 1.6} ${z + 6.5}`);
+        g.player.yaw = 0; g.player.pitch = -0.25;
+        await T.until(() => g.world.counts().waiting === 0, 60000).catch(() => {});
+        await T.run(2500);
+        return y;
+      }, p0);
+      say(`cave at y ${y}`);
+      await s.shot(name('cave-torch'));
+    } else i++;
+    // The hollow and the islands, at their arrival point and at a place further off.
+    for (const [dim, label] of [[1, 'hollow'], [2, 'islands']]) {
+      await page.evaluate(async (dim) => {
+        await T.cmd('time day'); await T.cmd('dim ' + dim); await T.run(4000); await T.loaded();
+        const g = T.game;
+        await T.until(() => g.ready && g.world.counts().waiting === 0, 60000).catch(() => {});
+        if (!String(await T.cmd('fly')).includes('true')) await T.cmd('fly');
+        g.player.pitch = -0.22; await T.run(2500);
+      }, dim);
+      await s.shot(name(label));
+      if (dim === 2) {
+        // The islands are many and unlike: a second one, further out.
+        await page.evaluate(async () => {
+          const g = T.game, p = g.player, x = Math.round(p.x) + 160, z = Math.round(p.z) + 96;
+          await T.cmd(`tp ${x} ${Math.round(p.y) + 10} ${z}`);
+          await T.until(() => g.world.counts().waiting === 0, 60000).catch(() => {});
+          p.yaw = 2.2; p.pitch = -0.35; await T.run(2500);
+        });
+        await s.shot(name('islands-far'));
+      }
+    }
+    if (s.errors.length) say('page errors: ' + s.errors.slice(0, 5).join(' | '));
+  } finally { await s.close(); }
+}
+
+try {
+  if (only !== 'views') {
+    await gallery('gallery=tiles&scale=1', 'gallery-tiles-x1');
+    await gallery('gallery=tiles&scale=8', 'gallery-tiles-x8');
+    await gallery('gallery=icons&scale=4', 'gallery-icons');
+    await gallery('gallery&old&scale=8', 'gallery-old-x8');
+  }
+  if (only !== 'gallery') await views();
+} finally {
+  writeFileSync(resolve(out, 'texshot.log'), log.join('\n') + '\n');
+  await server.close();
+}
