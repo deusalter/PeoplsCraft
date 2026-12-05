@@ -500,9 +500,9 @@ Columns: **ramps** (main ramp first), **kind** (section 5; a second letter is in
 
 | tile | ramps | kind | var | rot | motif |
 | --- | --- | --- | --- | --- | --- |
-| `bedrock` | root (4 to 1), ink | m | 3 | M | — (the black wood of the root: a dead grain, no edge marks) |
+| `bedrock` | root (3 to 0) | m | 3 | M | — (the black wood of the root: furrowed grain checked across into blocks, no edge marks) |
 | `stone` | stone (lt to dk) | m | 4 +2 | T | crags, peaks (marked) |
-| `cobble` | stone, root.3 | m | 3 | T | — |
+| `cobble` | stone (hi to dk) | m | 3 | T | — |
 | `deepstone` | root (4 to 2), stone.pit | m | 3 | M | — |
 | `scoria` | ink.faded, clay.pit, timber.pit, cinder.dk | m | 3 | T | — |
 | `nightglass` | root (2 to 0), eclipse.pit | g | 2 | T | — |
