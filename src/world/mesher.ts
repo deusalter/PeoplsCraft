@@ -309,11 +309,13 @@ export function meshCenter(biomes: Uint8Array[], wx0: number, wz0: number): (Mes
           if (T_LIQUID[nb] === fam || T_OPAQUE[nb]) continue;
           const c = pack(L(nI), 1, 3), fl = d | wf, ft = d | wave;
           o.reserve();
-          if (d === 0) { o.vert(X + 16, Y, Z, fl, 0, 16, layer, aux, c, t); o.vert(X + 16, Y, Z + 16, fl, 16, 16, layer, aux, c, t); o.vert(X + 16, yt, Z + 16, ft, 16, 0, layer, aux, c, t); o.vert(X + 16, yt, Z, ft, 0, 0, layer, aux, c, t); o.quad(true, false); }
-          else if (d === 1) { o.vert(X, Y, Z, fl, 0, 16, layer, aux, c, t); o.vert(X, Y, Z + 16, fl, 16, 16, layer, aux, c, t); o.vert(X, yt, Z + 16, ft, 16, 0, layer, aux, c, t); o.vert(X, yt, Z, ft, 0, 0, layer, aux, c, t); o.quad(false, false); }
-          else if (d === 3) { o.vert(X, Y, Z, fl, 0, 0, layer, aux, c, t); o.vert(X + 16, Y, Z, fl, 16, 0, layer, aux, c, t); o.vert(X + 16, Y, Z + 16, fl, 16, 16, layer, aux, c, t); o.vert(X, Y, Z + 16, fl, 0, 16, layer, aux, c, t); o.quad(false, false); }
-          else if (d === 4) { o.vert(X, Y, Z + 16, fl, 0, 16, layer, aux, c, t); o.vert(X + 16, Y, Z + 16, fl, 16, 16, layer, aux, c, t); o.vert(X + 16, yt, Z + 16, ft, 16, 0, layer, aux, c, t); o.vert(X, yt, Z + 16, ft, 0, 0, layer, aux, c, t); o.quad(false, false); }
-          else { o.vert(X, Y, Z, fl, 0, 16, layer, aux, c, t); o.vert(X + 16, Y, Z, fl, 16, 16, layer, aux, c, t); o.vert(X + 16, yt, Z, ft, 16, 0, layer, aux, c, t); o.vert(X, yt, Z, ft, 0, 0, layer, aux, c, t); o.quad(true, false); }
+          // uv in the chunk's own frame, as the greedy faces have it (u along the face, v = 4096 - height), so the
+          // shader's per-block hash gives each side of a pool or a fall its own variant and the picture does not stretch
+          if (d === 0) { o.vert(X + 16, Y, Z, fl, Z, 4096 - Y, layer, aux, c, t); o.vert(X + 16, Y, Z + 16, fl, Z + 16, 4096 - Y, layer, aux, c, t); o.vert(X + 16, yt, Z + 16, ft, Z + 16, 4096 - yt, layer, aux, c, t); o.vert(X + 16, yt, Z, ft, Z, 4096 - yt, layer, aux, c, t); o.quad(true, false); }
+          else if (d === 1) { o.vert(X, Y, Z, fl, Z, 4096 - Y, layer, aux, c, t); o.vert(X, Y, Z + 16, fl, Z + 16, 4096 - Y, layer, aux, c, t); o.vert(X, yt, Z + 16, ft, Z + 16, 4096 - yt, layer, aux, c, t); o.vert(X, yt, Z, ft, Z, 4096 - yt, layer, aux, c, t); o.quad(false, false); }
+          else if (d === 3) { o.vert(X, Y, Z, fl, X, Z, layer, aux, c, t); o.vert(X + 16, Y, Z, fl, X + 16, Z, layer, aux, c, t); o.vert(X + 16, Y, Z + 16, fl, X + 16, Z + 16, layer, aux, c, t); o.vert(X, Y, Z + 16, fl, X, Z + 16, layer, aux, c, t); o.quad(false, false); }
+          else if (d === 4) { o.vert(X, Y, Z + 16, fl, X, 4096 - Y, layer, aux, c, t); o.vert(X + 16, Y, Z + 16, fl, X + 16, 4096 - Y, layer, aux, c, t); o.vert(X + 16, yt, Z + 16, ft, X + 16, 4096 - yt, layer, aux, c, t); o.vert(X, yt, Z + 16, ft, X, 4096 - yt, layer, aux, c, t); o.quad(false, false); }
+          else { o.vert(X, Y, Z, fl, X, 4096 - Y, layer, aux, c, t); o.vert(X + 16, Y, Z, fl, X + 16, 4096 - Y, layer, aux, c, t); o.vert(X + 16, yt, Z, ft, X + 16, 4096 - yt, layer, aux, c, t); o.vert(X, yt, Z, ft, X, 4096 - yt, layer, aux, c, t); o.quad(true, false); }
         }
       } else if (sh === SHAPE_BOX) {
         const b = id * 6, c = pack(L(i), 1, 3);

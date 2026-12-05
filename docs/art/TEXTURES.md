@@ -506,7 +506,7 @@ Columns: **ramps** (main ramp first), **kind** (section 5; a second letter is in
 | `deepstone` | root (4 to 2), stone.pit | m | 3 | M | — |
 | `scoria` | ink.faded, clay.pit, timber.pit, cinder.dk | m | 3 | T | — |
 | `nightglass` | root (2 to 0), eclipse.pit | g | 2 | T | — |
-| `lava` | ember, cinder.lt (glow) | m | 1 | N | — |
+| `lava` | cinder (pit to sh), ember (glow) | m | 4 | N | — (every variant lets its channels out at the same edge texels) |
 | `coal_ore` | stone, root.1, ink | m g | 3 | T | — |
 | `iron_ore` | stone, brick (rust), iron | m t | 3 | T | — |
 | `gold_ore` | stone, gold | m t | 3 | T | — |

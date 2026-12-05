@@ -270,9 +270,14 @@ void main() {
 #else
   vec4 tex;
   if (vLava > 0.5) {
-    // two crossed, slowly drifting copies of the tile, and a glow that breathes
+    // the tile drifting slowly, each block of it its own variant, and a second copy crossing it whose channels show
+    // faintly through the crust, so the plates hold their shape while the melt moves; and a glow that breathes
     vec2 fl = vec2(uTime * 0.012, uTime * 0.008);
-    tex = mix(texture(uAtlas, vec3(vUv + fl, vLayer)), texture(uAtlas, vec3(vUv.yx - fl + 0.41, vLayer)), 0.5);
+    vec4 ta = tileTex(vUv + fl, vLayer);
+    vec2 fa = gF; float la = gLayer;
+    vec4 tb = tileTex(vUv.yx - fl * 0.6 + 0.41, vLayer);
+    tex = mix(ta, max(ta, tb), 0.2);
+    gF = fa; gLayer = la;
     em *= 0.82 + 0.18 * sin(uTime * 1.1 + vWorld.x * 0.6 + vWorld.z * 0.8);
   } else tex = tileTex(vUv, vLayer);
   float mask = 1.0 - tex.a;
@@ -284,6 +289,9 @@ void main() {
     ax = texelFetch(uAtlasN, ivec3(ivec2(gF), int(gLayer + 0.5)), 0);
     mask = mod(floor(floor(ax.b * 255.0 + 0.5) / 16.0), 2.0);
     glow = ax.a;
+  } else if (vTile.z > 0.5) {
+    // drawn lava: each texel glows as its map says (the melt fully, the crust a quarter), read where the main copy sampled
+    glow = texelFetch(uAtlasN, ivec3(ivec2(gF), int(gLayer + 0.5)), 0).a;
   }
   vec3 base = em > 0.0 ? tex.rgb : tex.rgb * mix(vec3(1.0), vTint.rgb, mask);
 #endif

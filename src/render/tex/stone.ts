@@ -702,33 +702,100 @@ tile('nightglass', {
   }],
 });
 
-// The molten rock: stone the sand kinds fed on until it ran. Floes of cooler crust drift on it, and the melt
-// shows between them, brightest where the channels are widest. All of it is light; nothing in it shines. It never turns, and its edges meet
-// its own copy, since it moves on its own.
+// The molten rock: stone the sand kinds fed on until it ran. A crust has cooled on it in plates of every size, darker at
+// their hearts, and the melt glows in the channels between them, hottest where channels meet or run wide. Plates are
+// larger than a block: every variant lets its channels out at the same four edge texels, so any two blocks meet in one
+// channel, and the four variants join them inside in four ways. All of it is light; nothing in it shines. It never
+// turns, since it moves on its own.
 tile('lava', {
   kind: 'matte', rot: 'none',
-  pal: { c: { c: 'cinder.lt', glow: 0.5 }, e: { c: 'ember', glow: 0.8 }, l: { c: 'ember.lt', glow: 1 }, h: { c: 'ember.hi', glow: 1 } },
-  v: [{
-    // Floes of crust adrift on the melt, which runs hottest where the channels between them are widest.
-    px: [
-      'ccccccccceellele',
-      'cccccceellecceel',
-      'ccccccceleccccel',
-      'ccccccceleccccce',
-      'cccccceelhccccce',
-      'leecceelhlecccce',
-      'hleeeellhleccele',
-      'ccceelllleeeeecc',
-      'cccceeccccceelcc',
-      'ccccelcccccceecc',
-      'cccceecccccceccc',
-      'ccceleccccccelcc',
-      'cceelleeecceeecc',
-      'celhhlleeleeelcc',
-      'eeleccccccccelcc',
-      'elecccccceccelee',
-    ],
-  }],
+  pal: { p: { c: 'cinder.pit', glow: 0.25 }, s: { c: 'cinder.dk', glow: 0.25 }, d: { c: 'cinder.sh', glow: 0.3 }, r: { c: 'ember.dk', glow: 0.5 }, e: { c: 'ember', glow: 0.8 }, l: { c: 'ember.lt', glow: 1 }, h: { c: 'ember.hi', glow: 1 } },
+  v: [
+    {
+      // Two channels pass through the block apart, round a cooled plate.
+      px: [
+        'dddddedddssssddd',
+        'dddrdeddsssssssd',
+        'dddrreddsssssssd',
+        'sdddeeddssssssss',
+        'seeeedddssssssss',
+        'sllrddddssssssss',
+        'drlrdddssssssssd',
+        'drerddsssssddddd',
+        'deedddssssspdddd',
+        'eeddddsssddddeee',
+        'dddddssssddreedd',
+        'ddddsssssddelddd',
+        'dssdddddsddelddd',
+        'dsssddddsddelddd',
+        'dssddeeeeeeerddd',
+        'dddddedddssssddd',
+      ],
+    },
+    {
+      // One channel runs across and two more meet it where it is widest.
+      px: [
+        'dddddedddssssddd',
+        'dssddeeddddddssd',
+        'dssdddeeddddsssd',
+        'sssdddderrrssdss',
+        'ssssddelllrdddds',
+        'spssdddrdlhrddds',
+        'dssssddddlhlrddd',
+        'ddsdddddddlddddd',
+        'dsddddsddllrdddd',
+        'eeeedddddeleeeee',
+        'dddedddddeeddddd',
+        'ddderrdddedddddd',
+        'dddeelrdelrddssd',
+        'dddddlllllrddssd',
+        'ddddreeeeedddssd',
+        'dddddedddssssddd',
+      ],
+    },
+    {
+      // Four channels meet at one hot pool low on the left.
+      px: [
+        'dddddedddssssddd',
+        'dsddeeddsssssssd',
+        'dsddedddsssssssd',
+        'sdddedddssssssss',
+        'sdddlrdsssssssss',
+        'sddlldpdddsdssss',
+        'ddreerdddddsdddd',
+        'dddeeddddrdsdddd',
+        'dddrlreeeleeeedd',
+        'eeerllerelldseee',
+        'ddllllrrrdrdsddd',
+        'drdhhlddddddsddd',
+        'drrrllrddddddssd',
+        'ddddllrddssssssd',
+        'dddrderddssssssd',
+        'dddddedddssssddd',
+      ],
+    },
+    {
+      // Two channels cut the corners, the plate between them cold.
+      px: [
+        'dddddedddssssddd',
+        'dssddeeeedddddsd',
+        'dssdddddeerrdddd',
+        'sssddddprlldddds',
+        'sssssssddeleedds',
+        'ssssssddddereeds',
+        'dsdsdddddddddedd',
+        'ddsddddddddssedd',
+        'ddddrrdpsssddeed',
+        'eeeeldddsssdddee',
+        'dddelrddsssddddd',
+        'dddeldddssspdddd',
+        'dddreedssssssssd',
+        'ddddeeddsssssssd',
+        'dddddeddsssssssd',
+        'dddddedddssssddd',
+      ],
+    },
+  ],
 });
 
 // Coal: old timber in the rock, broken into lumps that shine black where the pick parted them. The rock round it
