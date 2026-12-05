@@ -356,7 +356,7 @@ function sayAt(sim: Sim, m: Mob, kind: string): void {
   sim.sink.emit({ dim: 0, x: m.x, y: m.y, z: m.z, r: 40 }, ['sy', m.id, 'fire.say:' + kind, Math.floor(sim.rnd() * 8)]);
 }
 /** Where each walker is bound this second, and the nest it is breaking (by its cell) with the seconds spent. */
-const walkGoal = new WeakMap<Mob, { tx: number; tz: number; nest: string | null; t: number; foe: number; cd: number }>();
+const walkGoal = new WeakMap<Mob, { tx: number; tz: number; nest: string | null; t: number; foe: number; cd: number; held: number; best: number }>();
 
 /** The walk ends: the bodies go back to their fire. */
 function walkEnd(sim: Sim, camp: Camp, say: boolean): void {
@@ -386,7 +386,7 @@ export function walkTick(sim: Sim, camp: Camp, _dt: number): void {
   }
   const nest = foe ? null : nestNear(realm, p.body.x, p.body.y, p.body.z);
   live.forEach((m, i) => {
-    const g = walkGoal.get(m) ?? { tx: p.body.x, tz: p.body.z, nest: null, t: 0, foe: 0, cd: 0 };
+    const g = walkGoal.get(m) ?? { tx: p.body.x, tz: p.body.z, nest: null, t: 0, foe: 0, cd: 0, held: 0, best: Infinity };
     walkGoal.set(m, g);
     g.foe = foe ? foe.id : 0;
     if (nest && i === 0) {
@@ -406,9 +406,17 @@ export function walkTick(sim: Sim, camp: Camp, _dt: number): void {
     g.tx = p.body.x + Math.sin(a) * r; g.tz = p.body.z + Math.cos(a) * r;
     // they stop short of a gate and at the door of a room with a forge, a bench or a guest bed
     if (barred(sim, realm, g.tx, m.y, g.tz)) { g.tx = m.x; g.tz = m.z; }
-    // one held more than `catchUp` strides off (a step it cannot climb, a dune's face) is set down at its place
-    else if (Math.hypot(m.x - g.tx, m.z - g.tz) > WALK.catchUp) {
-      m.x = g.tx; m.z = g.tz; m.y = realm.topY(Math.floor(g.tx), Math.floor(g.tz)) + 1.5; m.vx = 0; m.vz = 0; m.vy = 0;
+    else {
+      // one more than `catchUp` strides off, or `stuck` seconds beyond `far` without drawing nearer (a step it cannot climb,
+      // a dune's face), is set down at its place
+      const d = Math.hypot(m.x - g.tx, m.z - g.tz);
+      if (d > WALK.far + 2 && d > g.best - 1) g.held++;
+      else { g.held = 0; g.best = d; }
+      if (d < g.best) g.best = d;
+      if (d > WALK.catchUp || g.held >= WALK.stuck) {
+        m.x = g.tx; m.z = g.tz; m.y = realm.topY(Math.floor(g.tx), Math.floor(g.tz)) + 1.5; m.vx = 0; m.vz = 0; m.vy = 0;
+        g.held = 0; g.best = Infinity;
+      }
     }
   });
 }

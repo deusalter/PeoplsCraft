@@ -68,8 +68,8 @@ export const WALK = {
   strike: 12, nest: 8, nestT: 4,
   /** They go home when the player is this far off. */
   leash: 64,
-  /** One farther than this from its place by the player is set down there. */
-  catchUp: 16,
+  /** One farther than this from its place by the player, or held this many seconds beyond `far + 2` without drawing nearer, is set down there. */
+  catchUp: 16, stuck: 3,
   /** The player must stand within this of the body to ask. */
   ask: 5,
   /** They wait this far from a gate frame, and from what they shun. */
