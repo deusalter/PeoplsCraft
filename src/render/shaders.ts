@@ -1,5 +1,6 @@
 // GLSL for terrain, sky, clouds and post-processing. Lighting is done in linear HDR;
 // the composite pass tone-maps and encodes to sRGB.
+import { KIND_GLSL } from './tex/relief';
 
 export const SKY_COMMON = /* glsl */ `
 uniform vec3 uZenith;
@@ -139,6 +140,8 @@ precision highp sampler2DArray;
 precision highp sampler2DShadow;
 uniform sampler2DArray uAtlas;
 uniform sampler2DArray uAtlasF;   // the same tiles with linear and anisotropic filtering
+uniform sampler2DArray uAtlasN;   // per texel: relief normal xy, surface kind and tint, glow (render/tex/relief.ts)
+${KIND_GLSL}
 uniform sampler2DShadow uShadowMap;
 uniform float uShadowOn;
 uniform float uShadowTexel;
@@ -173,6 +176,9 @@ float curve(float x) { return x * x * (0.35 + 0.65 * x); }
 vec3 curve3(vec3 x) { return x * x * (0.35 + 0.65 * x); }
 // Block texture lookup that keeps hard texels up close (with their seams antialiased over one pixel) and is trilinear
 // and anisotropic at range. The position is clamped inside its tile so a face never picks up the tile's opposite edge.
+// Where tileTex last sampled, after variant, mirror and turn: the texel, the layer, and the turned u and v axes (the
+// columns of the turn), so the relief layer is read at the same texel and its normal turned back into uv space
+vec2 gF; float gLayer; vec2 gA0 = vec2(1.0, 0.0), gA1 = vec2(0.0, 1.0);
 vec4 tileTex(vec2 uv, float layer) {
   vec2 cell = floor(uv), f = (uv - cell) * 16.0, gx = dFdx(uv), gy = dFdy(uv);
   if (vTile.z > 0.5 || vVary > 0.5) {
@@ -184,13 +190,13 @@ vec4 tileTex(vec2 uv, float layer) {
       // The filter footprint is turned with the picture
       float hb = floor(h * 4096.0);
       if (vTile.y > 1.5) { float k = mod(floor(hb / 8.0), vTile.y); if (k > 0.5) layer = vTile.x + k - 1.0; }
-      if (vTile.z > 1.5 && mod(hb, 2.0) > 0.5) { f.x = 16.0 - f.x; gx.x = -gx.x; gy.x = -gy.x; }
+      if (vTile.z > 1.5 && mod(hb, 2.0) > 0.5) { f.x = 16.0 - f.x; gx.x = -gx.x; gy.x = -gy.x; gA0.x = -1.0; }
       if (vTile.z > 2.5) {
         float r = mod(floor(hb / 2.0), 4.0);
         vec2 c = f - 8.0;
-        if (r > 2.5) { c = vec2(-c.y, c.x); gx = vec2(-gx.y, gx.x); gy = vec2(-gy.y, gy.x); }
-        else if (r > 1.5) { c = -c; gx = -gx; gy = -gy; }
-        else if (r > 0.5) { c = vec2(c.y, -c.x); gx = vec2(gx.y, -gx.x); gy = vec2(gy.y, -gy.x); }
+        if (r > 2.5) { c = vec2(-c.y, c.x); gx = vec2(-gx.y, gx.x); gy = vec2(-gy.y, gy.x); gA0 = vec2(-gA0.y, gA0.x); gA1 = vec2(-gA1.y, gA1.x); }
+        else if (r > 1.5) { c = -c; gx = -gx; gy = -gy; gA0 = -gA0; gA1 = -gA1; }
+        else if (r > 0.5) { c = vec2(c.y, -c.x); gx = vec2(gx.y, -gx.x); gy = vec2(gy.y, -gy.x); gA0 = vec2(gA0.y, -gA0.x); gA1 = vec2(gA1.y, -gA1.x); }
         f = c + 8.0;
       }
     } else {
@@ -202,7 +208,8 @@ vec4 tileTex(vec2 uv, float layer) {
   }
   vec2 seam = floor(f + 0.5);
   f = seam + clamp((f - seam) / clamp(fwidth(uv) * 16.0, 1e-5, 1.0), -0.5, 0.5);
-  return textureGrad(uAtlasF, vec3(clamp(f, 0.5, 15.5) / 16.0, layer), gx, gy);
+  gF = clamp(f, 0.5, 15.5); gLayer = layer;
+  return textureGrad(uAtlasF, vec3(gF / 16.0, layer), gx, gy);
 }
 
 float sunShadow() {
@@ -260,13 +267,39 @@ void main() {
   glow = mask;
 #endif
   vec3 albedo = base * base;
+  // relief and specular of a drawn tile (TEXTURES.md 5), near the eye only: the texel's normal from the second layer,
+  // turned back by the tile's own mirror and turn, then through the face's tangent frame
+  vec3 Nr = N;
+  float spS = 0.0, spT = 1.0, metal = 0.0;
+#if !defined(TRANSLUCENT)
+#if defined(CUTOUT)
+  float rf = vFol > 1.5 ? 0.0 : 1.0 - smoothstep(8.0, 16.0, dist);
+#else
+  float rf = vLava > 0.5 ? 0.0 : 1.0 - smoothstep(16.0, 32.0, dist);
+#endif
+  if (rf > 0.0) {
+    vec4 ax = texelFetch(uAtlasN, ivec3(ivec2(gF), int(gLayer + 0.5)), 0);
+    float kb = floor(ax.b * 255.0 + 0.5);
+    if (kb < 250.0) {
+      vec2 nt = ax.rg * (255.0 / 127.0) - (128.0 / 127.0);
+      vec2 nu = vec2(dot(gA0, nt), dot(gA1, nt)) * rf;
+      vec3 T = abs(vNormal.x) > 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
+      vec3 Bt = abs(vNormal.y) > 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, -1.0, 0.0);
+      Nr = normalize(T * nu.x + Bt * nu.y + N * sqrt(max(1.0 - dot(nu, nu), 0.0)));
+      int k = int(kb / 32.0);
+      spS = KIND_SPEC[k] * rf; spT = KIND_TIGHT[k]; metal = k == 3 ? 1.0 : 0.0;
+    }
+  }
+#endif
   float skyL = curve(vLight.x);
   vec3 blk = curve3(vLight.yzw);
   float shade = 0.78 + 0.22 * N.y - 0.06 * abs(N.x) + 0.06 * abs(N.z);
-  float ndl = max(dot(N, uLightDir), 0.0);
+  // the relief bends the fixed face shade and the block light by up to 12%, so bumps still read by torchlight
+  float bend = clamp(1.0 + (dot(Nr, vec3(-0.36, 0.8, -0.48)) - dot(N, vec3(-0.36, 0.8, -0.48))) * 0.7, 0.88, 1.12);
+  float ndl = max(dot(Nr, uLightDir), 0.0) * step(0.0, dot(N, uLightDir));
   float skyVis = smoothstep(0.5, 0.98, vLight.x), sunVis = skyVis;
   if (sunVis > 0.0 && ndl > 0.0) sunVis *= sunShadow() * cloudShade(vWorld);
-  vec3 amb = uSkyLight * skyL * shade + blk * vec3(1.75, 1.6, 1.45) + uAmbient * shade;
+  vec3 amb = (uSkyLight * skyL * shade + blk * vec3(1.75, 1.6, 1.45) + uAmbient * shade) * bend;
   // a little warm light bounced off the ground onto walls and undersides
   amb += uLightColor * vec3(1.0, 0.92, 0.8) * (skyL * 0.07 * (1.0 - max(N.y, 0.0)));
   vec3 sun = uLightColor * (ndl * sunVis);
@@ -287,6 +320,12 @@ void main() {
   // corners keep full ambient occlusion in shade but only a hint of it in direct sun
   vec3 light = amb * ao + sun * mix(ao, 1.0, 0.55);
   vec3 col = albedo * light;
+  if (spS > 0.0 && ndl > 0.0) {
+    // a highlight from the sun or moon only, under the shadow and the sky light, white or the metal's own colour, and
+    // kept below the bloom threshold: shine never blooms, only glow does
+    float sp = spS * pow(max(dot(Nr, normalize(uLightDir - dir)), 0.0), spT) * sunVis * min(ndl * 4.0, 1.0);
+    col = max(col, min(col + uLightColor * mix(vec3(1.0), base, metal) * sp, vec3(0.9)));
+  }
   float pulse = 0.93 + 0.07 * sin(uTime * 1.7 + dot(vWorld, vec3(0.35, 0.5, 0.45)));
 
 #if defined(TRANSLUCENT)

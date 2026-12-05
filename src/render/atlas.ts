@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { BROKEN_LOOK, TEXTURE_NAMES } from '../data/blocks';
 import { type Layout, layout, layoutTable } from './tex/layout';
+import { reliefLayer } from './tex/relief';
 import { TS, paintTile } from './textures';
 
 const LAYER = TS * TS * 4;
@@ -15,6 +16,8 @@ export class Atlas {
   /** The same tiles, linearly filtered, for the terrain shader: it snaps to texels itself, and three only applies
    *  anisotropic filtering to a texture that is not nearest-filtered. */
   filtered!: THREE.DataArrayTexture;
+  /** The second layer of every atlas layer: relief normal, surface kind and tint, glow (render/tex/relief.ts). */
+  relief!: THREE.DataArrayTexture;
   /** Per name index: variant count, first layer of the further variants, rotation, for the vertex shader. */
   info!: THREE.DataTexture;
   /** Average opaque colour per layer (0xRRGGBB), used for particles and map colours. */
@@ -28,17 +31,18 @@ export class Atlas {
   /** Lay the atlas out again for a GPU that holds fewer array layers than every variant needs. */
   limit(maxLayers: number): void {
     if (maxLayers >= this.lay.layers) return;
-    this.texture.dispose(); this.filtered.dispose(); this.info.dispose();
+    this.texture.dispose(); this.filtered.dispose(); this.info.dispose(); this.relief.dispose();
     this.build(maxLayers);
   }
 
   private build(maxLayers: number): void {
-    const n = TEXTURE_NAMES.length, lay = layout(maxLayers), data = new Uint8Array(lay.layers * LAYER);
+    const n = TEXTURE_NAMES.length, lay = layout(maxLayers), data = new Uint8Array(lay.layers * LAYER), rel = new Uint8Array(lay.layers * LAYER);
     this.lay = lay; this.tiles.length = 0; this.avg.length = 0;
     for (let i = 0; i < n; i++) {
       for (let v = 0; v < lay.count[i]; v++) {
         const t = fill(paintTile(TEXTURE_NAMES[i], v));
         data.set(t, (v === 0 ? i : lay.extra[i] + v - 1) * LAYER);
+        rel.set(reliefLayer(TEXTURE_NAMES[i], v), (v === 0 ? i : lay.extra[i] + v - 1) * LAYER);
         if (v === 0) { this.tiles.push(t); this.avg.push(t.avg); }
       }
     }
@@ -53,6 +57,12 @@ export class Atlas {
     };
     this.texture = make(THREE.NearestFilter, THREE.NearestMipmapLinearFilter);
     this.filtered = make(THREE.LinearFilter, THREE.LinearMipmapLinearFilter);
+    // read texel by texel: a kind or a glow must never be averaged with its neighbour's
+    const relief = new THREE.DataArrayTexture(rel, TS, TS, lay.layers);
+    relief.format = THREE.RGBAFormat; relief.type = THREE.UnsignedByteType;
+    relief.magFilter = relief.minFilter = THREE.NearestFilter; relief.generateMipmaps = false; relief.colorSpace = THREE.NoColorSpace;
+    relief.needsUpdate = true;
+    this.relief = relief;
     const info = new THREE.DataTexture(layoutTable(lay), n, 1, THREE.RGBAFormat, THREE.UnsignedByteType);
     info.magFilter = info.minFilter = THREE.NearestFilter; info.generateMipmaps = false; info.colorSpace = THREE.NoColorSpace;
     info.needsUpdate = true;
@@ -70,10 +80,12 @@ export class Atlas {
       for (let v = 0; v < this.lay.count[i]; v++) {
         const t = fill(paintTile(on ? second : name, v));
         if (v === 0) this.tiles[i].set(t);
-        this.data.set(t, (v === 0 ? i : this.lay.extra[i] + v - 1) * LAYER);
+        const at = (v === 0 ? i : this.lay.extra[i] + v - 1) * LAYER;
+        this.data.set(t, at);
+        (this.relief.image.data as Uint8Array).set(reliefLayer(on ? second : name, v), at);
       }
     }
-    this.texture.needsUpdate = true; this.filtered.needsUpdate = true;
+    this.texture.needsUpdate = true; this.filtered.needsUpdate = true; this.relief.needsUpdate = true;
   }
 }
 
