@@ -493,7 +493,7 @@ Columns: **ramps** (main ramp first), **kind** (section 5; a second letter is in
 | `water` | snow (tint water) | w | 1 | N | — |
 | `path_top` | timber, clay | m | 3 | T | plains |
 | `salt_crust` | clay (salt, lt, face, sh) | m | 2 | T | beach |
-| `snow_prints` | snow | m | 1 | N | tundra |
+| `snow_prints` | snow | m | 2 | T | tundra |
 | `ash_glass` | root, ink, ember.dk | g | 2 | T | — |
 
 ### 9.2 stone (28)
