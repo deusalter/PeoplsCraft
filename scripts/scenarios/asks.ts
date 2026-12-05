@@ -6,7 +6,7 @@
 import { GEN } from '../../src/core/constants';
 import { ASKS } from '../../src/data/asks';
 import { T_LIQUID, T_SOLID } from '../../src/data/blocks';
-import { MOB_LIST } from '../../src/data/mobs';
+import { MOB_LIST, MOBS } from '../../src/data/mobs';
 import { NPCS } from '../../src/data/npcs';
 import { asksModel } from '../../src/ui/models/asks';
 import { Climate } from '../../src/world/gen/climate';
@@ -118,9 +118,13 @@ export default async function asks(ctx: Ctx): Promise<void> {
       for (const k of ['cooked_meat', 'torch']) { const i = b.invc.inv.slots.findIndex((s) => s?.k === k); await b.op({ o: 'quick', v: [0, i], e: k }); }
       await b.op({ o: 'close' });
     } else if (id === 'elder') {
+      // Mahatam comes up only at night, Mahakantak only by day
+      const hours = MOBS.get(way.item!)?.elder?.hours;
+      if (hours === 'night') await b.cmd('time night'); else if (hours === 'rootedDay') await b.cmd('time day');
       await stand(way.x + 4, way.z);
       await b.until(() => b.mobs.some((m) => m.def === idx(way.item!)), 15000, 'the older animal').catch(() => {});
       await b.cmd('kill');
+      await b.cmd('time day');
     }
     await b.until(() => b.rpg.asks.find((w) => w[0] === npcAt('wayfinder'))?.[2] === 1, 15000, 'Desik\'s ask met').catch(() => {});
   }
