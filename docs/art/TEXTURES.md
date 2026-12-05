@@ -541,7 +541,7 @@ Columns: **ramps** (main ramp first), **kind** (section 5; a second letter is in
 | `pine_log_top` | straw, timber | m | 2 | T | — |
 | `pine_leaves` | pine (cut-out) | l | 3 | T | taiga |
 | `pine_planks` | straw, timber | m | 2 | N | taiga |
-| `pale_log` | stone (hi, lt), iron.sh, ink | m | 3 | M | — |
+| `pale_log` | stone (hi to dk) | m | 3 | M | — |
 | `pale_log_top` | clay | m | 2 | T | — |
 | `pale_leaves` | sap (cut-out) | l | 3 | T | palewood |
 | `pale_planks` | clay (lt, face, sh) | m | 2 | N | — |
