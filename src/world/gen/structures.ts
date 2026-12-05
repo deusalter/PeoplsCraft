@@ -9,7 +9,7 @@ import type { Climate } from './climate';
 import { COLUMN, CROSSING, DIRS, FIRE_RING, FOLD, LAMP_ROW, LONE_TREE, PAN, PRINTS, QUARRY, SHAFT, STUMP, TREE_FLOOR, quarryAxes } from './traces';
 import { stampTree } from './overworld';
 import { skyColumn, skyOf } from './sky';
-import { buildStore, planAt, regionOf, sealDungeon, storePlan } from './stores';
+import { buildStore, planAt, regionOf, sealDungeon, storePlan, storeRoomAt } from './stores';
 import type { ChunkWriter } from './types';
 
 export { crossingLine, fireRing, foldRuns, iceAt, lampRowSeen, loneTree, panClean, printsLine, quarryAxes, shaftTop, spireColumn, summitColumn, treeFloorRise, DIRS, DIRS8 } from './traces';
@@ -722,6 +722,8 @@ export function standsAt(key: string, dim: number, x: number, y: number, z: numb
   const t = BY_KEY.get(key);
   if (t?.sight) return t.dim === dim && (t.sight.since ?? 1) <= gen && !!sightNear(t, x, y, z, seed, t.dim === 0 ? cl : null, gen, slack);
   if (key === 'dungeon') return dim === 0 && !!dungeonRoomAt(x, y, z, seed, cl, gen);
+  // the stores of step 5 are come on in their rooms (docs/rpg/DESIGN.md 9.11)
+  if (t && t.since === 3 && key.endsWith('_store')) return t.dim === dim && storeRoomAt(key, x, y, z, seed, cl, gen);
   if ((key !== 'hearth' && key !== 'burned_hearths') || dim !== 0) return false;
   const at = houseAt(x, y, z, seed, cl, gen);
   return !!at && hasHearthstone(at, blockAt) && (key === 'hearth' || at.v.burned);

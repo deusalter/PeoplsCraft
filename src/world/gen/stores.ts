@@ -5,7 +5,7 @@ import { hash01, hashInt, mulberry32 } from '../../core/noise';
 import { B } from '../../data/blocks';
 import { STORE_SPECS, type StoreKind } from '../../data/stores';
 import type { Climate } from './climate';
-import { dungeonRooms, structAt, structRow } from './structures';
+import { dungeonRooms, regionsNear, structAt, structRow } from './structures';
 import { quarryAxes } from './traces';
 import type { ChunkWriter } from './types';
 
@@ -255,3 +255,12 @@ export function storePlan(kind: string, rx: number, rz: number, seed: number, cl
 }
 /** The kinds of store, each a row of `STRUCTS`. */
 export const STORE_KINDS = Object.keys(STORE_SPECS) as StoreKind[];
+/** Whether feet at (x, y, z) stand in a room of a store of `kind`, in the realm of its row. */
+export function storeRoomAt(kind: string, x: number, y: number, z: number, seed: number, cl: Climate, gen: number): boolean {
+  const t = structRow(kind);
+  if (!t) return false;
+  return regionsNear(t, x, z, (t.long ? t.reach! : t.radius) + 2, (rx, rz) => {
+    const plan = storePlan(kind, rx, rz, seed, cl, gen);
+    return !!plan && roomAt(plan, Math.floor(x), Math.floor(y), Math.floor(z)) >= 0;
+  });
+}
