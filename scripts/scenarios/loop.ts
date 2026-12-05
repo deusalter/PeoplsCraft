@@ -5,6 +5,7 @@
 // raid starts; a restart in the night keeps the held stone. `loop1`: one bot holds the first altar alone through a whole
 // night, walking between its two roads, and the hand is above 0 at first light.
 import { tx } from '../../src/core/text';
+import { T_LIQUID, T_SOLID } from '../../src/data/blocks';
 import { MOB_LIST } from '../../src/data/mobs';
 import { NPCS } from '../../src/data/npcs';
 import { REACH } from '../../src/data/stones';
@@ -50,13 +51,13 @@ async function ready(ctx: Ctx, crew: Bot[]): Promise<Altar | null> {
   const p = await pad(ctx, a, 12, 10);
   ctx.check(await room(ctx, a, p.px - 6, p.g, p.pz - 4, 'npc:wayfinder'), 'Desik moved in');
   ctx.check(await room(ctx, a, p.px + 6, p.g, p.pz - 4, 'npc:smith'), 'Kammār the smith moved in');
-  const loc = await a.cmd('locate arena1'), m = /(-?\d+)[^\d-]+(-?\d+)[^\d-]+(-?\d+)/.exec(loc);
+  const loc = await a.cmd('locate arena1'), m = / at (-?\d+) (-?\d+) (-?\d+)/.exec(loc);
   ctx.check(!!m, `the nearest first altar (${loc})`);
   if (!m) return null;
   return { x: 0, y: 0, z: 0, ox: +m[1], oz: +m[3], px: p.px, pz: p.pz, g: p.g };
 }
 /** By day Ada opens the smith's shop and asks him to sit at the altar; at 0.40 he stands beside it. */
-async function sit(ctx: Ctx, a: Bot, al: Altar): Promise<boolean> {
+async function sit(ctx: Ctx, a: Bot, al: Altar, lines: string[] = []): Promise<boolean> {
   await a.cmd('time 0.3');
   await a.cmd(`tp ${al.px + 0.5} ${al.g + 1} ${al.pz + 6.5}`);
   await a.loaded();
@@ -73,9 +74,11 @@ async function sit(ctx: Ctx, a: Bot, al: Altar): Promise<boolean> {
   let sh = await ctx.shared();
   for (let i = 0; i < 20 && !sh.night?.sit?.length; i++) { await a.wait(250); sh = await ctx.shared(); }
   const st = sh.night?.sit?.find((q) => q.npc === 'smith');
-  ctx.check(!!st, `the smith will sit tonight (${JSON.stringify(sh.night?.sit)})`);
+  ctx.check(!!st, `the smith will sit tonight (${JSON.stringify(sh.night?.sit)}; ${lines.slice(-3).join(' / ')}; clock ${sh.clock.toFixed(3)}, ${a.flags.has('notch:h.4')}, ${JSON.stringify(sh.night)})`);
   if (!st) return false;
   al.x = st.x; al.y = st.y; al.z = st.z;
+  // the sitter is seated where the stone's ground is simulated: Ada walks out to it
+  await go(a, al.x + 3.5, al.z + 3.5);
   await a.cmd('time 0.4');
   let up = false;
   for (let i = 0; i < 20 && !up; i++) { await a.wait(500); up = (await ctx.mobs(0)).some((m) => m.key === 'n_smith' && Math.hypot(m.x - al.x - 0.5, m.z - al.z - 0.5) < 4); }
@@ -83,34 +86,49 @@ async function sit(ctx: Ctx, a: Bot, al: Altar): Promise<boolean> {
   return up;
 }
 /** `q` lays a heartroot on the altar at 0.45. */
-async function lay(ctx: Ctx, q: Bot, al: Altar): Promise<boolean> {
+async function lay(ctx: Ctx, q: Bot, al: Altar, lines: string[] = []): Promise<boolean> {
   await q.cmd('time 0.45');
-  await q.cmd(`tp ${al.x + 2.5} ${al.y + 1} ${al.z + 0.5}`);
-  await q.loaded();
+  await go(q, al.x + 2.5, al.z + 0.5);
   await hold(q, 'heartroot');
-  await q.use(al.x, al.y, al.z);
   let sh = await ctx.shared();
-  for (let i = 0; i < 20 && !sh.night?.held?.length; i++) { await q.wait(250); sh = await ctx.shared(); }
+  // the host refuses a use on ground it does not simulate yet: she tries again while it comes in
+  for (let i = 0; i < 8 && !sh.night?.held?.length; i++) {
+    await q.use(al.x, al.y, al.z);
+    for (let j = 0; j < 4 && !sh.night?.held?.length; j++) { await q.wait(250); sh = await ctx.shared(); }
+  }
   const ok = !!sh.night?.held?.some((h) => h.n === 1 && h.k === 1);
-  ctx.check(ok, `${q.name} lays a heartroot: the stone is held (${JSON.stringify(sh.night?.held?.map((h) => [h.n, h.k, h.H]))})`);
+  ctx.check(ok, `${q.name} lays a heartroot: the stone is held (${JSON.stringify(sh.night?.held?.map((h) => [h.n, h.k, h.H]))}; ${lines.slice(-3).join(' / ')}; at ${q.body.x.toFixed(1)} ${q.body.y.toFixed(1)} ${q.body.z.toFixed(1)}, hand ${q.invc.inv.slots[q.invc.inv.sel]?.k}, altar ${al.x} ${al.y} ${al.z} ${q.vox.getBlock(al.x, al.y, al.z)}, ${JSON.stringify((await ctx.players()).find((p) => p.name === q.name)?.state)})`);
   return ok;
 }
-/** The point `inside` strides inside the edge on road `i` of the held stone, as the mirror gives it. */
-function road(q: Bot, al: Altar, i: number, inside = 12): [number, number] {
+/** The point `inside` strides inside the edge on road `i` of the held stone, as the mirror gives it: 50 in, the road's
+ *  count comes up for a bot there (64), and the ground there has come in with the stone's. */
+function road(q: Bot, al: Altar, i: number, inside = 50): [number, number] {
   const h = q.rpg.held[0], a = (((h?.[6] ?? 0) + 90 * i) * Math.PI) / 180, r = REACH[1] - inside;
   return [al.x + 0.5 + Math.sin(a) * r, al.z + 0.5 + Math.cos(a) * r];
 }
-async function go(q: Bot, x: number, z: number): Promise<void> { await q.cmd(`tp ${x.toFixed(1)} 250 ${z.toFixed(1)}`); await q.loaded(); await q.until(() => q.body.onGround, 15000, 'on the ground').catch(() => {}); }
+/** `q` is set on the highest standing place of the column at (x, z), as the bot holds it once the place has come in. */
+async function go(q: Bot, x: number, z: number): Promise<void> {
+  await q.cmd(`tp ${x.toFixed(1)} ${Math.round(q.body.y) + 40} ${z.toFixed(1)}`); await q.loaded();
+  const bx = Math.floor(x), bz = Math.floor(z), open = (h: number): boolean => { const id = q.vox.getBlock(bx, h, bz); return !T_SOLID[id] && !T_LIQUID[id]; };
+  // the column may come in a moment after the bot is ready: never set it down before there is ground under it
+  let y = 2;
+  for (let i = 0; i < 30 && y <= 2; i++) {
+    for (y = 249; y > 2 && !(T_SOLID[q.vox.getBlock(bx, y - 1, bz)] && open(y) && open(y + 1)); y--);
+    if (y <= 2) await q.wait(300);
+  }
+  if (y <= 2) throw new Error(`${q.name}: no ground at ${bx} ${bz}`);
+  await q.cmd(`tp ${x.toFixed(1)} ${y} ${z.toFixed(1)}`); await q.loaded();
+}
 
 export default async function loop(ctx: Ctx): Promise<void> {
   const names = ['Ada', 'Bea', 'Cleo', 'Dev'], crew = names.map((n) => paced(ctx.bot(new Bot(n))));
-  const [a, b, c] = crew, said = crew.map(told);
+  const [a, b, c] = crew;
   await Promise.all(crew.map((q) => q.connect(ctx.url)));
+  const said = crew.map(told);
   await Promise.all(crew.map((q) => q.loaded()));
   const al = await ready(ctx, crew);
   if (!al || !(await sit(ctx, a, al))) return;
-  for (const q of crew) { await q.cmd(`tp ${al.x + 3.5} 250 ${al.z + 3.5}`); }
-  await Promise.all(crew.map((q) => q.loaded()));
+  for (const q of crew) await go(q, al.x + 3.5, al.z + 3.5);
   if (!(await lay(ctx, b, al))) return;
 
   // ---- the night: the hand falls in every mirror; each bot goes to a road ----
@@ -125,6 +143,8 @@ export default async function loop(ctx: Ctx): Promise<void> {
   const roads = a.rpg.held[0];
   ctx.check(!!roads && roads[7] + roads[8] + roads[9] + roads[10] <= 8, `four on four roads keep the counts low (${roads?.slice(7).join(' ')})`);
   await a.cmd('kill');
+  const at = await ctx.players();
+  ctx.check(at.every((q) => !q.dead && Math.hypot(q.x - al.x - 0.5, q.z - al.z - 0.5) < REACH[1]), `all four stand inside the reach at their roads (${at.map((q) => q.name + ' ' + Math.round(Math.hypot(q.x - al.x - 0.5, q.z - al.z - 0.5)) + (q.dead ? ' fallen' : '')).join(', ')})`);
   await a.cmd('time 0.979');
   await Promise.all(crew.map((q, i) => q.until(() => said[i].includes(PAID), 8000, 'the pay').catch(() => {})));
   for (let i = 0; i < 4; i++) ctx.check(said[i].includes(PAID), `${names[i]} is paid 350`);
@@ -133,10 +153,9 @@ export default async function loop(ctx: Ctx): Promise<void> {
 
   // ---- Cleo takes the Spent Charge and draws ----
   await c.cmd('time 1.1');
-  await c.cmd(`tp ${al.x + 2.5} ${al.y + 1} ${al.z + 0.5}`);
-  await c.loaded();
+  await go(c, al.x + 2.5, al.z + 0.5);
   await bare(c);
-  await c.use(al.x, al.y, al.z);
+  for (let i = 0; i < 6 && c.count('spent_charge') < 1; i++) { await c.use(al.x, al.y, al.z); await c.wait(500); }
   await c.until(() => c.count('spent_charge') > 0, 5000, 'the charge').catch(() => {});
   ctx.check(c.count('spent_charge') === 1, 'Cleo carries the Spent Charge');
   await c.wait(2000);
@@ -145,8 +164,8 @@ export default async function loop(ctx: Ctx): Promise<void> {
   ctx.check((await ctx.shared()).spent.length === 0, 'the altar is bare');
 
   // ---- the next dusk they hold again: no raid ----
-  if (!(await sit(ctx, a, al))) return;
-  for (const q of crew) await q.cmd(`tp ${al.x + 3.5} 250 ${al.z + 3.5}`);
+  if (!(await sit(ctx, a, al, said[0]))) return;
+  for (const q of crew) await go(q, al.x + 3.5, al.z + 3.5);
   if (!(await lay(ctx, b, al))) return;
   await a.cmd('time 0.4995');
   await a.wait(3000);
@@ -163,12 +182,13 @@ export default async function loop(ctx: Ctx): Promise<void> {
 }
 
 export async function loop1(ctx: Ctx): Promise<void> {
-  const a = paced(ctx.bot(new Bot('Ada'))), said = told(a);
+  const a = paced(ctx.bot(new Bot('Ada')));
   await a.connect(ctx.url); await a.loaded();
+  const said = told(a);
   const al = await ready(ctx, [a]);
   if (!al || !(await sit(ctx, a, al))) return;
-  await a.cmd(`tp ${al.x + 3.5} 250 ${al.z + 3.5}`); await a.loaded();
-  if (!(await lay(ctx, a, al))) return;
+  await go(a, al.x + 3.5, al.z + 3.5);
+  if (!(await lay(ctx, a, al, said))) return;
   await a.cmd('gear 5');
   // ---- a whole night alone: she walks between the two roads and the feeders that come up are put down ----
   await a.cmd('time 0.515');
