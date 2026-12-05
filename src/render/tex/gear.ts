@@ -964,3 +964,797 @@ icon('cairn_edge', {
 });
 
 // ---- bows ----
+
+// A self bow: one stave of wood, thin even limbs, a cord grip and a hemp string.
+icon('wood_bow', {
+  pal: { K: 'root.0', a: 'straw.lt', b: 'straw.sh', f: 'timber.face', l: 'timber.lt', s: 'timber.sh', w: 'straw.lt' },
+  px: [
+    '...KKK..........',
+    '..KlllKK........',
+    '.KlfffllK.......',
+    '..KwKKKflK......',
+    '....w..KflK.....',
+    '.....w..KabK....',
+    '......w..KbaK...',
+    '.......w..KfsK..',
+    '........w..KfsK.',
+    '.........w..KsK.',
+    '..........w.KfsK',
+    '...........wKfsK',
+    '............wfsK',
+    '............KsK.',
+    '.............K..',
+    '................',
+  ],
+});
+
+// A backed bow: a wooden stave with a strip of hide glued down its back, stone nocks knapped at both tips.
+icon('stone_bow', {
+  pal: { F: 'timber.face', K: 'root.0', Q: 'stone.lt', R: 'stone.sh', S: 'timber.sh', a: 'clay.lt', b: 'clay.sh', w: 'straw.lt' },
+  px: [
+    '...KKK..........',
+    '..KaaaKK........',
+    '.KQFFFaaK.......',
+    '..KwKKKFaK......',
+    '....w..KFaK.....',
+    '.....w..KFaK....',
+    '......w..KFbK...',
+    '.......w..KFbK..',
+    '........w..KSbK.',
+    '.........w..KbK.',
+    '..........w.KSbK',
+    '...........wKSbK',
+    '............wSbK',
+    '............KRK.',
+    '.............K..',
+    '................',
+  ],
+});
+
+// An iron recurve: forged limbs whose tips bend back away from the archer, a riveted grip plate.
+icon('iron_bow', {
+  pal: { K: 'root.0', d: 'iron.dk', f: 'iron.face', l: 'iron.lt', s: 'iron.sh', w: 'clay.lt' },
+  px: [
+    'KllKKK..........',
+    'KlKlllKK........',
+    '.KlfffllK.......',
+    '..KwKKKflK......',
+    '....w..KflK.....',
+    '.....w..KldK....',
+    '......w..KdlK...',
+    '.......w..KfsK..',
+    '........w..KfsK.',
+    '.........w..KsK.',
+    '..........w.KfsK',
+    '...........wKfsK',
+    '............wfsK',
+    '............KsKs',
+    '.............Kss',
+    '..............KK',
+  ],
+});
+
+// A lumenite bow: a wooden stave tipped at both ends with a cleaved piece of the gem, its grip bound.
+icon('lumenite_bow', {
+  pal: { F: 'timber.face', K: 'root.0', L: 'timber.lt', S: 'timber.sh', a: 'clay.lt', b: 'clay.sh', f: 'lumen.face', h: 'lumen.hi', l: 'lumen.lt', s: 'lumen.sh', w: 'snow.lt' },
+  px: [
+    '.KK.KK..........',
+    'KhlKLLKK........',
+    'KllFFFLLK.......',
+    '.KKwKKKFLK......',
+    '....w..KFLK.....',
+    '.....w..KabK....',
+    '......w..KbaK...',
+    '.......w..KFSK..',
+    '........w..KFSK.',
+    '.........w..KSK.',
+    '..........w.KFSK',
+    '...........wKFSK',
+    '............wfsK',
+    '............KfsK',
+    '.............KK.',
+    '................',
+  ],
+});
+
+// A cinder bow, heavy: thick dark limbs of the metal with horn tips, a composite for the hardest draw.
+icon('cinder_bow', {
+  pal: { K: 'root.0', a: 'clay.lt', b: 'clay.dk', d: 'cinder.dk', l: 'cinder.lt', s: 'cinder.sh', w: 'clay.sh' },
+  px: [
+    '..KKKKK.........',
+    '.KsssssKK.......',
+    'KaadddsssK......',
+    'KbKwKKddssK.....',
+    '.K..w.KKddsK....',
+    '.....w..KddsK...',
+    '......w..KllsK..',
+    '.......w.KlldK..',
+    '........w.KKddK.',
+    '.........w.KddsK',
+    '..........w.KddK',
+    '...........wKddK',
+    '............wddK',
+    '............KabK',
+    '............KbK.',
+    '.............K..',
+  ],
+});
+
+// An umbrite bow of hollow metal: deep curled limbs, the hollow showing as a dark groove down each, the tips
+// turned in.
+icon('umbrite_bow', {
+  pal: { K: 'root.0', f: 'umbra.face', l: 'umbra.lt', p: 'umbra.pit', s: 'umbra.sh', w: 'gloom.hi' },
+  px: [
+    '...KKKK.........',
+    '..KllllKK.......',
+    '.KlppppllK......',
+    'KlswKKKKplK.....',
+    'KsK.w...KplK....',
+    '.K...w...KplK...',
+    '......w...KpfK..',
+    '.......w..KpfK..',
+    '........w..KpsK.',
+    '.........w.KpsK.',
+    '..........wKpsK.',
+    '...........wKpsK',
+    '..........KswKsK',
+    '...........KsssK',
+    '............KKK.',
+    '................',
+  ],
+});
+
+// A noctrium longbow, thin and hard: narrow limbs that reach into both corners, the tips cut to points.
+icon('noctrium_bow', {
+  pal: { K: 'root.0', f: 'noct.face', h: 'noct.hi', l: 'noct.lt', s: 'noct.sh', w: 'gloom.hi' },
+  px: [
+    'hKKK............',
+    'KlllKK..........',
+    '.wKKllK.........',
+    '..w.KKlK........',
+    '...w..KlK.......',
+    '....w..KlK......',
+    '.....w..KlKK....',
+    '......w..KlfK...',
+    '.......w..KfsK..',
+    '........w..KfK..',
+    '.........w..KsK.',
+    '..........w..KsK',
+    '...........w.KsK',
+    '............wKsK',
+    '.............wsK',
+    '..............Ks',
+  ],
+});
+
+// An aether bow, light and long: each limb two thin rods with the space between them left open, joined at the
+// grip and the tips.
+icon('aether_bow', {
+  pal: { K: 'root.0', f: 'aether.face', l: 'aether.lt', s: 'aether.sh', w: 'snow.hi' },
+  px: [
+    '...KKKK.........',
+    '..KllllKK.......',
+    '.KlKKKKllK......',
+    '..wlllKKKlK.....',
+    '...wKKllKKlK....',
+    '....w.KKlKKlK...',
+    '.....w..KlfflK..',
+    '......w..KffsK..',
+    '.......w..KfKsK.',
+    '........w.KfKsK.',
+    '.........w.KfKsK',
+    '..........wKfKsK',
+    '...........wfKsK',
+    '............wsKs',
+    '.............Kss',
+    '..............KK',
+  ],
+});
+
+// A prism bow: crystal grown through the metal breaks out at both tips and through the grip.
+icon('prism_bow', {
+  pal: { K: 'root.0', c: 'snow.hi', e: 'snow.lt', f: 'prism.face', l: 'prism.lt', s: 'prism.sh', w: 'snow.lt' },
+  px: [
+    'KcK.KK..........',
+    'cecKllKK........',
+    'KelfffllK.......',
+    '.KKwKKKflK..K...',
+    '....w..KflKKcK..',
+    '.....w..KflKeK..',
+    '......w..KcecK..',
+    '.......w..KfsK..',
+    '........w..KfsK.',
+    '.........w..KsK.',
+    '..........w.KfsK',
+    '...........wKfsK',
+    '............wfsK',
+    '............KceK',
+    '.............Kec',
+    '..............KK',
+  ],
+});
+
+// An eclipse bow: violet composite limbs with a vein of lees down each, the tips hooked forward like claws.
+icon('eclipse_bow', {
+  pal: { K: 'root.0', c: 'eclipse.hi', f: 'eclipse.face', l: 'eclipse.lt', s: 'eclipse.sh', w: 'snow.lt' },
+  px: [
+    '...KKK..........',
+    '..KlllKK........',
+    '.KlcccllK.......',
+    'KlfwKKcflK......',
+    'KfK.w.KKclK.....',
+    '.K...w..KcfK....',
+    '......w..KcfK...',
+    '.......w..KcsK..',
+    '........w..KcsK.',
+    '.........w..KcK.',
+    '..........w.KcsK',
+    '...........wKcsK',
+    '...........KwcsK',
+    '..........KssKK.',
+    '.........KsKK...',
+    '..........K.....',
+  ],
+});
+
+// The Cairn's bow: limbs of dressed stone cut with lines that hold a hot light, square tips, a bound grip.
+icon('cairn_bow', {
+  pal: { K: 'root.0', L: 'timber.lt', S: 'timber.sh', c: 'ember.hi', f: 'stone.face', l: 'stone.lt', s: 'stone.sh', w: 'snow.lt' },
+  px: [
+    '..KKKK..........',
+    '.KllllKK........',
+    '.KlfcfllK.......',
+    '.KlwKKKclK......',
+    '..K.w..KclK.....',
+    '.....w..KLSK....',
+    '......w..KSLK...',
+    '.......w..KcsK..',
+    '........w..KcsK.',
+    '.........w..KsK.',
+    '..........w.KcsK',
+    '...........wKcsK',
+    '............wssK',
+    '...........KsssK',
+    '............KKK.',
+    '................',
+  ],
+});
+
+// ---- arrows ----
+
+// An arrow with a knapped flint head, a wooden shaft and pale fletching.
+icon('arrow', {
+  pal: { K: 'root.0', L: 'timber.lt', S: 'timber.sh', a: 'salt', b: 'clay.face', c: 'clay.sh', f: 'stone.face', l: 'stone.lt', s: 'stone.sh' },
+  px: [
+    '................',
+    '...........KK...',
+    '..........KllK..',
+    '.........KlfsK..',
+    '........KLssK...',
+    '.......KLSKK....',
+    '......KLSK......',
+    '..K..KLSK.......',
+    '.KaKKLSK........',
+    '.KabKSK.........',
+    '..KabLK.........',
+    '..KaLScK........',
+    '...KbbcK........',
+    '....KKK.........',
+    '................',
+    '................',
+  ],
+});
+
+// A barbed arrow: a forged iron head with two barbs swept back along the shaft.
+icon('barbed_arrow', {
+  pal: { K: 'root.0', L: 'timber.lt', S: 'timber.sh', a: 'salt', b: 'clay.face', c: 'clay.sh', f: 'iron.face', h: 'iron.hi', l: 'iron.lt', s: 'iron.sh' },
+  px: [
+    '.............K..',
+    '...........KKhK.',
+    '........K.KllfK.',
+    '.......KlKlfsK..',
+    '.......KlffsK...',
+    '.......KKSsKsK..',
+    '......KLSKKsK...',
+    '..K..KLSK..K....',
+    '.KaKKLSK........',
+    '.KabKSK.........',
+    '..KabLK.........',
+    '..KaLScK........',
+    '...KbbcK........',
+    '....KKK.........',
+    '................',
+    '................',
+  ],
+});
+
+// An arrow with a cinder head that came off the anvil holding the heat of the deep: a heavy blunt head, its
+// edge hot.
+icon('ember_arrow', {
+  pal: { K: 'root.0', L: 'timber.lt', S: 'timber.sh', a: 'ember.lt', b: 'ember', c: 'ember.dk', d: 'cinder.dk', l: 'cinder.lt', s: 'cinder.sh' },
+  px: [
+    '................',
+    '..........KKK...',
+    '.........KlllK..',
+    '........KlssddK.',
+    '........KlsddK..',
+    '.......KKsddK...',
+    '......KLSKKK....',
+    '..K..KLSK.......',
+    '.KaKKLSK........',
+    '.KabKSK.........',
+    '..KabLK.........',
+    '..KaLScK........',
+    '...KbbcK........',
+    '....KKK.........',
+    '................',
+    '................',
+  ],
+});
+
+// An arrow with an umbrite head of hollow metal, a curved blade like a crescent, dark fletching.
+icon('void_arrow', {
+  pal: { K: 'root.0', L: 'gloom.lt', S: 'gloom.sh', a: 'umbra.lt', b: 'umbra.sh', c: 'umbra.dk', f: 'umbra.face', l: 'umbra.lt', p: 'umbra.pit', s: 'umbra.sh' },
+  px: [
+    '............KK..',
+    '...........KllK.',
+    '.........KKKKflK',
+    '........KlllKfsK',
+    '.........KfpfsK.',
+    '.......KKSppsK..',
+    '......KLSKssK...',
+    '..K..KLSK.KK....',
+    '.KaKKLSK........',
+    '.KabKSK.........',
+    '..KabLK.........',
+    '..KaLScK........',
+    '...KbbcK........',
+    '....KKK.........',
+    '................',
+    '................',
+  ],
+});
+
+// An arrow with a prism head: a long point of the metal with crystal grown through it standing out as spurs.
+icon('prism_arrow', {
+  pal: { K: 'root.0', L: 'snow.lt', S: 'snow.sh', a: 'salt', b: 'snow.lt', c: 'snow.hi', e: 'snow.lt', f: 'prism.face', l: 'prism.lt', s: 'prism.sh' },
+  px: [
+    '.............KcK',
+    '...........KKceK',
+    '..........KllfK.',
+    '.......K.KlfsKcK',
+    '......KcKlfsKceK',
+    '......KelfsK.KK.',
+    '......KLSKK.....',
+    '..K..KLSK.......',
+    '.KaKKLSK........',
+    '.KabKSK.........',
+    '..KabLK.........',
+    '..KaLScK........',
+    '...KbbcK........',
+    '....KKK.........',
+    '................',
+    '................',
+  ],
+});
+
+// ---- staves ----
+
+// An iron staff: a stave of oak cut with lines from grip to head, a forged iron cup for a seat and the crystal
+// set upright in it.
+icon('iron_staff', {
+  pal: { D: 'timber.dk', K: 'root.0', L: 'timber.lt', S: 'timber.sh', d: 'iron.dk', f: 'iron.face', l: 'iron.lt', s: 'iron.sh', x: 'arm.lt', y: 'arm', z: 'arm.dk' },
+  px: [
+    '............K...',
+    '...........KxK..',
+    '..........KxyzK.',
+    '.........KlxyzsK',
+    '.........KlffsK.',
+    '.........KsdsK..',
+    '........KLSKK...',
+    '.......KLDK.....',
+    '......KLSK......',
+    '.....KDSK.......',
+    '....KLSK........',
+    '...KLDK.........',
+    '..KLSK..........',
+    '.KDSK...........',
+    '.KSK............',
+    '..K.............',
+  ],
+});
+
+// A lumenite staff: the seat a cleaved flat of the gem in a bound fork, the crystal laid against it.
+icon('lumenite_staff', {
+  pal: { D: 'timber.dk', K: 'root.0', L: 'timber.lt', S: 'timber.sh', a: 'clay.lt', b: 'clay.sh', f: 'lumen.face', h: 'lumen.hi', l: 'lumen.lt', x: 'arm.lt', y: 'arm', z: 'arm.dk' },
+  px: [
+    '...........KK...',
+    '..........KhhK..',
+    '.........KhlxK..',
+    '.........KlfxyK.',
+    '........KabfyzK.',
+    '........KbaffK..',
+    '........KLSKK...',
+    '.......KLDK.....',
+    '......KLSK......',
+    '.....KDSK.......',
+    '....KLSK........',
+    '...KLDK.........',
+    '..KLSK..........',
+    '.KDSK...........',
+    '.KSK............',
+    '..K.............',
+  ],
+});
+
+// A cinder staff, heavy: a thick dark seat like a fist closed round the crystal, a hot rim on its knuckles.
+icon('cinder_staff', {
+  pal: { D: 'timber.dk', K: 'root.0', L: 'timber.lt', S: 'timber.sh', d: 'cinder.dk', l: 'cinder.lt', s: 'cinder.sh', x: 'arm.lt', y: 'arm', z: 'arm.dk' },
+  px: [
+    '................',
+    '...........KK...',
+    '.........KKxyK..',
+    '........KlxyzlK.',
+    '........KsxyzsK.',
+    '........KsdddsK.',
+    '........KKddsK..',
+    '.......KLDKKK...',
+    '......KLSK......',
+    '.....KDSK.......',
+    '....KLSK........',
+    '...KLDK.........',
+    '..KLSK..........',
+    '.KDSK...........',
+    '.KSK............',
+    '..K.............',
+  ],
+});
+
+// An umbrite staff: the seat a hook of hollow metal curled over the top of the crystal.
+icon('umbrite_staff', {
+  pal: { D: 'gloom.dk', K: 'root.0', L: 'gloom.lt', S: 'gloom.sh', f: 'umbra.face', l: 'umbra.lt', p: 'umbra.pit', s: 'umbra.sh', x: 'arm.lt', y: 'arm', z: 'arm.dk' },
+  px: [
+    '.........KlllK..',
+    '........KlppplK.',
+    '........KlKKKplK',
+    '........KxK.KpsK',
+    '.......KxyzKKpsK',
+    '.......KyzKKpsK.',
+    '.......KfsssKK..',
+    '.......KLDKK....',
+    '......KLSK......',
+    '.....KDSK.......',
+    '....KLSK........',
+    '...KLDK.........',
+    '..KLSK..........',
+    '.KDSK...........',
+    '.KSK............',
+    '..K.............',
+  ],
+});
+
+// A noctrium staff, thin and hard: a long stave, the seat three narrow prongs holding the crystal high.
+icon('noctrium_staff', {
+  pal: { D: 'gloom.dk', K: 'root.0', L: 'gloom.lt', S: 'gloom.sh', f: 'noct.face', l: 'noct.lt', s: 'noct.sh', x: 'arm.lt', y: 'arm', z: 'arm.dk' },
+  px: [
+    '.........KKlK...',
+    '........KlKlxKK.',
+    '........KlxxyKlK',
+    '.........KxyzlK.',
+    '.........KfzsfK.',
+    '........KlfsKK..',
+    '........KlsK....',
+    '.......KLDK.....',
+    '......KLSK......',
+    '.....KDSK.......',
+    '....KLSK........',
+    '...KLDK.........',
+    '..KLSK..........',
+    '.KDSK...........',
+    'KDSK............',
+    '.KK.............',
+  ],
+});
+
+// An aether staff, light and long: the seat an open ring of the metal with the crystal hung in its middle.
+icon('aether_staff', {
+  pal: { D: 'snow.dk', K: 'root.0', L: 'snow.lt', S: 'snow.sh', f: 'aether.face', l: 'aether.lt', s: 'aether.sh', x: 'arm.lt', y: 'arm', z: 'arm.dk' },
+  px: [
+    '.........KlllK..',
+    '........KlKKKlK.',
+    '.......KlKKxKKfK',
+    '.......KlKxyzKfK',
+    '.......KlKKzKKsK',
+    '........KfKKKsK.',
+    '........KLsssK..',
+    '.......KLDKKK...',
+    '......KLSK......',
+    '.....KDSK.......',
+    '....KLSK........',
+    '...KLDK.........',
+    '..KLSK..........',
+    '.KDSK...........',
+    'KDSK............',
+    '.KK.............',
+  ],
+});
+
+// A prism staff: the crystal is the prism's own, grown up out of the metal seat in three spires.
+icon('prism_staff', {
+  pal: { D: 'snow.dk', K: 'root.0', L: 'snow.lt', S: 'snow.sh', c: 'snow.hi', e: 'snow.lt', f: 'prism.face', l: 'prism.lt', s: 'prism.sh' },
+  px: [
+    '.........KcK.K..',
+    '........KceKKcK.',
+    '........KceKceK.',
+    '.........KceceK.',
+    '.........KllfsK.',
+    '.........KlfsK..',
+    '........KLSKK...',
+    '.......KLDK.....',
+    '......KLSK......',
+    '.....KDSK.......',
+    '....KLSK........',
+    '...KLDK.........',
+    '..KLSK..........',
+    '.KDSK...........',
+    '.KSK............',
+    '..K.............',
+  ],
+});
+
+// An eclipse staff: a violet seat forked like two horns round the crystal, a vein of lees down the stave.
+icon('eclipse_staff', {
+  pal: { K: 'root.0', L: 'root.4', S: 'root.3', c: 'eclipse.hi', f: 'eclipse.face', l: 'eclipse.lt', s: 'eclipse.sh', x: 'arm.lt', y: 'arm', z: 'arm.dk' },
+  px: [
+    '.........K...K..',
+    '........KlK.KlK.',
+    '........KlfKlfK.',
+    '........KlxyzsK.',
+    '.........KyzsK..',
+    '.........KcfsK..',
+    '........KLcKK...',
+    '.......KLcK.....',
+    '......KLSK......',
+    '.....KcSK.......',
+    '....KLSK........',
+    '...KLcK.........',
+    '..KLSK..........',
+    '.KcSK...........',
+    '.KSK............',
+    '..K.............',
+  ],
+});
+
+// The Cairn's staff: a stave of dressed stone, its cut lines holding a hot light, a square stone seat with the
+// light in it for a crystal.
+icon('cairn_staff', {
+  pal: { K: 'root.0', c: 'ember.hi', e: 'ember.lt', f: 'stone.face', l: 'stone.lt', s: 'stone.sh' },
+  px: [
+    '................',
+    '..........KKKK..',
+    '.........KllllK.',
+    '.........KlcefK.',
+    '.........KleefK.',
+    '.........KffssK.',
+    '........KlcKKK..',
+    '.......KlfK.....',
+    '......KlcK......',
+    '.....KlfK.......',
+    '....KlcK........',
+    '...KlfK.........',
+    '..KlcK..........',
+    '.KlfK...........',
+    '.KsK............',
+    '..K.............',
+  ],
+});
+
+// ---- totems ----
+
+// An iron totem: two carved bones crossed over a forged iron billet, square, with the smith's stamp.
+icon('iron_totem', {
+  pal: { B: 'salt', C: 'clay.lt', E: 'clay.sh', K: 'root.0', R: 'clay.dk', d: 'iron.dk', f: 'iron.face', h: 'iron.hi', l: 'iron.lt', s: 'iron.sh' },
+  px: [
+    '.KK..........KK.',
+    'KBCK........KBCK',
+    'KCCEK......KCCEK',
+    '.KECEK....KCEEK.',
+    '..KECEK..KCEEK..',
+    '...KECEKKCEEK...',
+    '....KhlllllK....',
+    '....KlffffsK....',
+    '....KlfddfsK....',
+    '....KssssssK....',
+    '...KCEEKKKERK...',
+    '..KCEEK...KERK..',
+    '.KCEEK.....KERK.',
+    'KBCEK.......KERK',
+    'KCEK........KRRK',
+    '.KK..........KK.',
+  ],
+});
+
+// A lumenite totem: the bones crossed over a billet cleaved from the gem, six flat faces to a point.
+icon('lumenite_totem', {
+  pal: { B: 'salt', C: 'clay.lt', E: 'clay.sh', K: 'root.0', R: 'clay.dk', f: 'lumen.face', h: 'lumen.hi', l: 'lumen.lt', s: 'lumen.sh' },
+  px: [
+    '.KK..........KK.',
+    'KBCK........KBCK',
+    'KCCEK......KCCEK',
+    '.KECEK....KCEEK.',
+    '..KECEK..KCEEK..',
+    '...KECEKKCEEK...',
+    '....KEChlEEK....',
+    '.....KhllfK.....',
+    '.....KlffsK.....',
+    '....KClfssRK....',
+    '...KCEEssKERK...',
+    '..KCEEKKK.KERK..',
+    '.KCEEK.....KERK.',
+    'KBCEK.......KERK',
+    'KCEK........KRRK',
+    '.KK..........KK.',
+  ],
+});
+
+// A cinder totem: the bones lashed over a heavy lump of the dark metal, still hot at its lip.
+icon('cinder_totem', {
+  pal: { B: 'salt', C: 'clay.lt', E: 'clay.sh', K: 'root.0', R: 'clay.dk', d: 'cinder.dk', l: 'cinder.lt', s: 'cinder.sh' },
+  px: [
+    '.KK..........KK.',
+    'KBCK........KBCK',
+    'KCCEK......KCCEK',
+    '.KECEK....KCEEK.',
+    '..KECEK..KCEEK..',
+    '...KECEKKCEEK...',
+    '....KEllllEK....',
+    '....KlsssddK....',
+    '....KsddddsK....',
+    '....KsdddddK....',
+    '...KCEddddERK...',
+    '..KCEEKKKKKERK..',
+    '.KCEEK.....KERK.',
+    'KBCEK.......KERK',
+    'KCEK........KRRK',
+    '.KK..........KK.',
+  ],
+});
+
+// An umbrite totem: the bones crossed over a short tube of hollow metal, its dark bore facing out.
+icon('umbrite_totem', {
+  pal: { B: 'salt', C: 'clay.lt', E: 'clay.sh', K: 'root.0', R: 'clay.dk', f: 'umbra.face', l: 'umbra.lt', p: 'umbra.pit', s: 'umbra.sh' },
+  px: [
+    '.KK..........KK.',
+    'KBCK........KBCK',
+    'KCCEK......KCCEK',
+    '.KECEK....KCEEK.',
+    '..KECEK..KCEEK..',
+    '...KECEKKCEEK...',
+    '....KEClllEK....',
+    '.....KlfppfK....',
+    '.....KlpKpsK....',
+    '....KClfppsK....',
+    '...KCEEsssERK...',
+    '..KCEEKKKKKERK..',
+    '.KCEEK.....KERK.',
+    'KBCEK.......KERK',
+    'KCEK........KRRK',
+    '.KK..........KK.',
+  ],
+});
+
+// A noctrium totem: the bones crossed over a long thin spike of the hard metal driven down between them.
+icon('noctrium_totem', {
+  pal: { B: 'salt', C: 'clay.lt', E: 'clay.sh', K: 'root.0', R: 'clay.dk', f: 'noct.face', h: 'noct.hi', l: 'noct.lt', s: 'noct.sh' },
+  px: [
+    '.KK..........KK.',
+    'KBCK........KBCK',
+    'KCCEK......KCCEK',
+    '.KECEK..K.KCEEK.',
+    '..KECEKKhKCEEK..',
+    '...KECEKlCEEK...',
+    '....KECElEEK....',
+    '.....KECfEK.....',
+    '.....KCEfRK.....',
+    '....KCEEsERK....',
+    '...KCEEKsKERK...',
+    '..KCEEK.K.KERK..',
+    '.KCEEK.....KERK.',
+    'KBCEK.......KERK',
+    'KCEK........KRRK',
+    '.KK..........KK.',
+  ],
+});
+
+// An aether totem: the bones threaded through an open ring of the light metal.
+icon('aether_totem', {
+  pal: { B: 'salt', C: 'clay.lt', E: 'clay.sh', K: 'root.0', R: 'clay.dk', f: 'aether.face', l: 'aether.lt', s: 'aether.sh' },
+  px: [
+    '.KK..........KK.',
+    'KBCK........KBCK',
+    'KCCEK......KCCEK',
+    '.KECEK....KCEEK.',
+    '..KECEK..KCEEK..',
+    '...KECEKKCEEK...',
+    '....KEClllEK....',
+    '.....KlKKKfK....',
+    '.....KlK.KsK....',
+    '....KClKKKsK....',
+    '...KCEEsssERK...',
+    '..KCEEKKKKKERK..',
+    '.KCEEK.....KERK.',
+    'KBCEK.......KERK',
+    'KCEK........KRRK',
+    '.KK..........KK.',
+  ],
+});
+
+// A prism totem: the bones crossed over a billet of the metal with crystal standing up out of it.
+icon('prism_totem', {
+  pal: { B: 'salt', C: 'clay.lt', E: 'clay.sh', K: 'root.0', R: 'clay.dk', c: 'snow.hi', e: 'snow.lt', f: 'prism.face', l: 'prism.lt', s: 'prism.sh' },
+  px: [
+    '.KK..........KK.',
+    'KBCK........KBCK',
+    'KCCEK......KCCEK',
+    '.KECEK....KCEEK.',
+    '..KECEK..KCEEK..',
+    '...KECEKKCEEK...',
+    '....KECcCcEK....',
+    '.....KceceK.....',
+    '.....KlllflK....',
+    '....KClffssK....',
+    '...KCEsssssRK...',
+    '..KCEEKKKKKERK..',
+    '.KCEEK.....KERK.',
+    'KBCEK.......KERK',
+    'KCEK........KRRK',
+    '.KK..........KK.',
+  ],
+});
+
+// An eclipse totem: the bones crossed over a violet billet split by a vein of lees.
+icon('eclipse_totem', {
+  pal: { B: 'salt', C: 'clay.lt', E: 'clay.sh', K: 'root.0', R: 'clay.dk', c: 'eclipse.hi', f: 'eclipse.face', l: 'eclipse.lt', s: 'eclipse.sh' },
+  px: [
+    '.KK..........KK.',
+    'KBCK........KBCK',
+    'KCCEK......KCCEK',
+    '.KECEK....KCEEK.',
+    '..KECEK..KCEEK..',
+    '...KECEKKCEEK...',
+    '....KEllllfK....',
+    '.....KlfcfsK....',
+    '.....KlcffsK....',
+    '....KCsssssK....',
+    '...KCEEKKKERK...',
+    '..KCEEK...KERK..',
+    '.KCEEK.....KERK.',
+    'KBCEK.......KERK',
+    'KCEK........KRRK',
+    '.KK..........KK.',
+  ],
+});
+
+// The Cairn's lamp: a little lantern of dressed stone with the hot light in its window, the two bones crossed
+// behind it.
+icon('cairn_totem', {
+  pal: { B: 'salt', C: 'clay.lt', E: 'clay.sh', K: 'root.0', R: 'clay.dk', c: 'ember.hi', e: 'ember.lt', f: 'stone.face', l: 'stone.lt', s: 'stone.sh' },
+  px: [
+    '.KK..........KK.',
+    'KBCK........KBCK',
+    'KCCEK......KCCEK',
+    '.KECEK....KCEEK.',
+    '..KECEKKKKCEEK..',
+    '...KECElllEEK...',
+    '....KElffffK....',
+    '.....KlfcefK....',
+    '.....KlfeefK....',
+    '....KClffssK....',
+    '...KCEEsssERK...',
+    '..KCEEKKKKKERK..',
+    '.KCEEK.....KERK.',
+    'KBCEK.......KERK',
+    'KCEK........KRRK',
+    '.KK..........KK.',
+  ],
+});
