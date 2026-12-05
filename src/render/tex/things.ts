@@ -1257,26 +1257,27 @@ icon('queen_spore', {
   ],
 });
 
-// Kankal Remains: a block of its pale set matter, dense and cut flat on two faces, the uncut back rough.
+// Kankal Remains: one vertebra of the pale shade strongest, its floor's pillars being stacked bone; the
+// // spine standing up from the arch, the canal through it, the round body below.
 icon('warden_sigil', {
-  pal: { K: 'root.0', d: 'clay.dk', f: 'clay.face', h: 'salt', l: 'clay.lt', s: 'clay.sh' },
+  pal: { K: 'root.0', a: 'snow.dk', b: 'snow.face', c: 'snow.hi', d: 'snow.lt', e: 'snow.pit', f: 'snow.sh' },
   px: [
-    '................',
-    '................',
-    '.....KKKKKKKK...',
-    '....KhlllllllK..',
-    '...KlllllllllK..',
-    '..KlllllllllfK..',
-    '.KffffffffffsdK.',
-    '.KffffffffffsKdK',
-    '.KfsffffffffsdK.',
-    '.KffffffffffsddK',
-    '.KfffffsffffsdK.',
-    '.KffffffffffsKdK',
-    '.KssssssssssddK.',
-    '..KKKKKKKKKKKK..',
-    '................',
-    '................',
+    '.......KK.......',
+    '......KcdK......',
+    '......KdbK......',
+    '.KK..KcdddK..KK.',
+    'KddK.KdddbK.KdbK',
+    '.KddKddbbddKdfK.',
+    '..KdddfeedbdbK..',
+    '...KdbeeeeedbK..',
+    '...KdbbeeeedfK..',
+    '....KaaaaaaKK...',
+    '...KdddddddbK...',
+    '..KdbbbbbbbbbK..',
+    '..KdbbbbbbbbfK..',
+    '..KbbbbbbbbbaK..',
+    '...KbffffffaK...',
+    '....KKKKKKKK....',
   ],
 });
 
@@ -2156,50 +2157,51 @@ icon('marksman_lens', {
   ],
 });
 
-// A Guhamat Cap: a piece of its cap worn on the head, its gills underneath, and the small feeders that
-// form on it standing up as pale knobs.
+// Guhamat Cap: a ring of the cap's flesh with three small caps standing on it, the feeders that form on
+// // it, each lit on its crown with its gills dark under the rim, spores settled on them.
 icon('mycelial_crown', {
-  pal: { K: 'root.0', f: 'umbra.face', k: 'lumen.lt', l: 'umbra.lt', s: 'umbra.sh', t: 'gloom.lt', w: 'umbra.lt' },
+  pal: { K: 'root.0', a: 'umbra.dk', b: 'umbra.face', c: 'umbra.lt', d: 'umbra.pit', e: 'umbra.sh', x: 'lumen.lt' },
   px: [
     '................',
-    '....K...K..K....',
-    '...KkK.KkKKkK...',
-    '..KkKKKkKKkK....',
-    '...KKlllllllK...',
-    '...KlffwffffsK..',
-    '..KlfffffwfffsK.',
-    '.KlfwffffffffsK.',
-    '.KlffffwffffwssK',
-    'KlfffffffffffssK',
-    'KssssssssssssssK',
-    'KtKtKtKtKtKtKtK.',
-    '.KtKtKtKtKtKtK..',
-    '..K.K.K.K.K.K...',
-    '................',
+    '......KKKK......',
+    '..K..KccccK..K..',
+    '.KcKKccxcccKKcK.',
+    'KcxcKccccxeKcccK',
+    'KcbbbKcbbeKcxbeK',
+    'KddddKddddKddddK',
+    '.KcbK.KcbK.KcbK.',
+    '.KceK.KceK.KceK.',
+    '.KbaKKKbaKKKbaK.',
+    'KbbbbbbbbbbbbbeK',
+    'KbeeeeeeeeeeeeaK',
+    'KeeeeeeeeeeeeedK',
+    '.KeaaaaaaaaaadK.',
+    '..KKKKKKKKKKKK..',
     '................',
   ],
 });
 
-// A Cairn Gem: a piece of Nihan's cut housing, dressed stone, the gem it held still set in its face.
+// Cairn Gem: a piece of the housing broken off below a pointed niche, its lamp gem still set in it, bright
+// // and not lit; a course line across its foot.
 icon('sovereign_light', {
-  pal: { E: 'ember.lt', K: 'root.0', d: 'stone.dk', e: 'ember', f: 'stone.face', h: 'ember.hi', l: 'stone.lt', s: 'stone.sh' },
+  pal: { K: 'root.0', a: 'ember.dk', b: 'ember.hi', c: 'ember.lt', d: 'stone.dk', e: 'stone.face', f: 'stone.hi', g: 'stone.lt', h: 'stone.sh' },
   px: [
-    '................',
-    '...KKKKKKKKKK...',
-    '..KhlllllllllK..',
-    '.KllllllllllsK..',
-    '.KffffffffffsK..',
-    '.KfsfsfffffssK..',
-    '.KfffEEEfffssK..',
-    '.KffEhEEefsssK..',
-    '.KffEEEeefsssK..',
-    '.KfffeeeffsssK..',
-    '.KffffffffsssK..',
-    '.KffffffffssdK..',
-    '.KsssssssssddK..',
-    '..KKKKKKKKKKK...',
-    '................',
-    '................',
+    '.......KK.......',
+    '......KfeK......',
+    '.....KgeeeK.....',
+    '....KgehheeK....',
+    '...KgedaaeeeK...',
+    '...KgdabcaehK...',
+    '..KghabbccageK..',
+    '..KghabcccaghK..',
+    '..KghacccaaghK..',
+    '..KgeeaaaagehK..',
+    '..KgeeggggeehK..',
+    '.KghhhheehheeeK.',
+    '.KgeeeeeeeeeedK.',
+    '.KeeeeeeeehhdK..',
+    '..KehhhhhdKKK...',
+    '...KKKKKKK......',
   ],
 });
 
