@@ -6,7 +6,7 @@ import { hash01, hashInt, mulberry32 } from '../../core/noise';
 import { B, T_SOLID } from '../../data/blocks';
 import { BIOME } from '../../data/biomes';
 import type { Climate } from './climate';
-import { COLUMN, CROSSING, DIRS, FIRE_RING, FOLD, LAMP_ROW, LONE_TREE, PAN, PRINTS, QUARRY, SHAFT, STUMP, TREE_FLOOR } from './traces';
+import { COLUMN, CROSSING, DIRS, FIRE_RING, FOLD, LAMP_ROW, LONE_TREE, PAN, PRINTS, QUARRY, SHAFT, STUMP, TREE_FLOOR, quarryAxes } from './traces';
 import { stampTree } from './overworld';
 import { skyColumn, skyOf } from './sky';
 import { buildStore, planAt, regionOf, sealDungeon, storePlan } from './stores';
@@ -396,14 +396,17 @@ export const STRUCTS: StructType[] = [
     build(w, x, y, z, _r, cl, seed, gen) { storeBuild(w, 'mud_store', x, y, z, cl, seed, gen); } },
   { key: 'quarry_store', dim: 0, cell: 8, chance: 0.5, radius: 9, salt: 211, y: 'surface', since: 3, long: true, reach: 72,
     // the quarry's own origin, where the quarry stands and its hash says a store lies behind its face; the cut and the
-    // rooms keep clear of every village, ruin and floor by the whole reach
+    // rooms keep clear of the round of every village, ruin and floor
     fits(x, z, cl, seed, gen) {
       const rx = regionOf('quarry_store', x), rz = regionOf('quarry_store', z), q = structAt(QUARRY, rx, rz, seed, cl, gen);
       if (!q || q[0] !== x || q[2] !== z || hash01(rx, 271, rz, seed) >= 0.5) return false;
+      if (!cl) return true;
+      const { d } = quarryAxes(x, z, cl), line: [number, number][] = [];
+      for (let a = 7; a <= 64; a += 4) line.push([x + a * d[0], z + a * d[1]]);
       for (const u of STRUCTS) {
         if (u.dim !== 0 || !OLD_NEAR(u.key) || !has(u, gen)) continue;
-        const d = 72 + u.radius + 2;
-        if (regionsNear(u, x, z, d, (ux, uz) => near(structAt(u, ux, uz, seed, cl, gen), x, z, d))) return false;
+        const r = u.radius + 8;
+        if (regionsNear(u, x, z, 72 + r, (ux, uz) => { const o = structAt(u, ux, uz, seed, cl, gen); return !!o && line.some(([px, pz]) => near(o, px, pz, r)); })) return false;
       }
       return true;
     },
@@ -421,9 +424,9 @@ export const STRUCTS: StructType[] = [
     },
     build(w, x, y, z, _r, cl, seed, gen) { storeBuild(w, 'sand_store', x, y, z, cl, seed, gen); } },
   { key: 'air_store', dim: 2, cell: 20, chance: 0.5, radius: 14, salt: 283, y: 150, since: 3, site: true,
-    // far from any island: no island top within 48 strides, on a 12-stride grid of 81 samples
+    // far from any island: no island top within 16 strides, on a 4-stride grid of 81 samples
     fits(x, z, _cl, seed) {
-      for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) if (skyColumn(seed, x + 12 * i, z + 12 * j).top >= 0) return false;
+      for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) if (skyColumn(seed, x + 4 * i, z + 4 * j).top >= 0) return false;
       return true;
     },
     build(w, x, y, z, _r, cl, seed, gen) { storeBuild(w, 'air_store', x, y, z, cl, seed, gen); } },

@@ -41,16 +41,22 @@ function hall(a: StoreRoom, b: StoreRoom, y0: number, y1: number, floor?: (x: nu
 }
 
 /** The middle of each room of a store with its origin at (x, z): the `dungeonRooms` walk, each next room 12 to 16 strides
- *  across or along from the last and kept within `keep` of the origin; null where a room would share a cell with another. */
+ *  across or along from the last and kept within `keep` of the origin. Where the drawn step would share a cell with an
+ *  earlier room, the step turns: the other sign, then the other axis; null where every way is taken. */
 export function storeRooms(n: number, x: number, z: number, r: () => number, keep: number): [number, number][] | null {
   const rooms: [number, number][] = [[x, z]];
+  const clamp = (v: number, o: number): number => Math.max(o - keep, Math.min(o + keep, v));
   for (let i = 1; i < n; i++) {
-    const p = rooms[i - 1], horiz = r() < 0.5, d = (12 + ((r() * 5) | 0)) * (r() < 0.5 ? -1 : 1);
-    const q: [number, number] = [Math.max(x - keep, Math.min(x + keep, p[0] + (horiz ? d : 0))), Math.max(z - keep, Math.min(z + keep, p[1] + (horiz ? 0 : d)))];
-    if (rooms.some((o) => Math.max(Math.abs(o[0] - q[0]), Math.abs(o[1] - q[1])) < ROOM + 3)) return null;
-    // the walk goes across or along, so a passage between two rooms is one straight run
-    if (q[0] !== p[0] && q[1] !== p[1]) return null;
-    rooms.push(q);
+    const p = rooms[i - 1], horiz = r() < 0.5, len = 12 + ((r() * 5) | 0), sign = r() < 0.5 ? -1 : 1;
+    let next: [number, number] | null = null;
+    for (const [h, sg] of [[horiz, sign], [horiz, -sign], [!horiz, sign], [!horiz, -sign]] as const) {
+      const q: [number, number] = [clamp(p[0] + (h ? len * sg : 0), x), clamp(p[1] + (h ? 0 : len * sg), z)];
+      if (rooms.some((o) => Math.max(Math.abs(o[0] - q[0]), Math.abs(o[1] - q[1])) < ROOM + 3)) continue;
+      next = q;
+      break;
+    }
+    if (!next) return null;
+    rooms.push(next);
   }
   return rooms;
 }
