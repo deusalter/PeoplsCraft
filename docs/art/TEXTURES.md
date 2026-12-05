@@ -533,11 +533,11 @@ Columns: **ramps** (main ramp first), **kind** (section 5; a second letter is in
 
 | tile | ramps | kind | var | rot | motif |
 | --- | --- | --- | --- | --- | --- |
-| `oak_log` | clay (sh, dk, pit), ink | m | 3 | M | — |
+| `oak_log` | timber (face to pit) | m | 3 | M | — |
 | `oak_log_top` | timber | m | 2 | M | — (the cut is round with bark in the corners, so it mirrors only) |
 | `oak_leaves` | turf (tint, cut-out) | l | 3 | T | forest |
 | `oak_planks` | timber (lt to dk) | m | 3 | N | — |
-| `pine_log` | clay.pit, ink.faded, timber.pit, timber.dk | m | 3 | M | taiga |
+| `pine_log` | timber (sh to pit), ink | m | 3 | M | taiga |
 | `pine_log_top` | straw, timber | m | 2 | M | — (round cut, bark in the corners) |
 | `pine_leaves` | pine (cut-out) | l | 3 | T | taiga |
 | `pine_planks` | straw, timber | m | 2 | N | taiga |
@@ -549,7 +549,7 @@ Columns: **ramps** (main ramp first), **kind** (section 5; a second letter is in
 | `kapok_log_top` | timber | m | 2 | T | — |
 | `kapok_leaves` | turf (tint, cut-out) | l | 3 | T | jungle |
 | `kapok_planks` | timber, brick.lt | m | 2 | N | savanna |
-| `rose_log` | blossom (dk, pit), ink.faded | m | 3 | M | — |
+| `rose_log` | blossom (face to pit) | m | 3 | M | — |
 | `rose_log_top` | blossom | m | 2 | T | — |
 | `rose_leaves` | blossom, salt (cut-out) | l | 3 | T | bloomvale |
 | `rose_planks` | blossom (lt to dk) | m | 2 | N | — |
