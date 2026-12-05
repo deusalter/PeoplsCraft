@@ -1,0 +1,748 @@
+# The tiles and icons of Peopls Craft: direction
+
+This is the whole direction for the world's tiles and for the item icons. A painter who has read nothing else paints from it, and every painter's tile must sit beside every other painter's. Where a diagram and a sentence disagree, the diagram stands. The interface's own direction (`docs/ui/DIRECTION.md`) stands over this one on anything they share: the palette, the light from the top left, the outline of icons.
+
+Contents: 0 What is wrong now. 1 Stance. 2 Palette. 3 The pixel map. 4 Variants and rotation. 5 Relief and specular. 6 Motifs. 7 Glow. 8 Item icons. 9 The list. 10 How a tile is judged.
+
+Words used throughout. A **tile** is one 16 by 16 picture with a name (`stone`, `oak_log_top`); the names never change. A **variant** is one of several pictures of one tile, chosen per block. A **step** is one colour of a ramp. The **ground tone** of a tile is the step that covers most of it. A **texel** is one pixel of a tile. **Turn** is a quarter-turn of the picture on a face; **mirror** is a left-right flip.
+
+---
+
+## 0. What is wrong now
+
+Pictures of the game as it stood at b3a69cf were taken headless: the gallery (`?gallery=tiles&scale=4`, `?gallery=icons`) and the plains, desert, crags, taiga shore, bloomvale, a jungle cut and the hollow. Every tile today is painted at page start by a formula seeded by its name: value noise thresholded into a ramp, Worley cells, distance rings, a per-texel random tone. A formula has no idea what the material is, so it paints the same kind of mark everywhere, at an even density, and the same picture repeats on every block. These are the worst ten, as they look at pixel level.
+
+1. **`stone`.** A flat pale field with three identical "shelf" marks (a light dash over a dark dash, three texels long) at the same three places in every block. Nothing in it is a joint, though the bible says common rock is jointed finer than a stride. On the crags cliff the dashes stand in lockstep rows a block apart, so the cliff reads as dashed wallpaper, not rock.
+2. **`grass_top`.** Grey value noise multiplied by the plains tint: soft one-hue blobs and a darker swirl that is a contour line of the noise. It has no blade, no clump, no bare patch. The swirl falls on the same spot in every block, so a meadow seen from eye height is a green carpet with a faint regular watermark.
+3. **`dirt`** (and **`grass_side`** under its fringe). Three-tone blotches with single light texels peppered at an even spacing. No clod, no stone, no root has a form. The grass fringe is a straight band two texels deep with square dips at fixed columns: a row of grass blocks shows one crenellated ribbon from end to end.
+4. **`sand`.** A near-flat beige with sparse lighter blobs and lone dots; at range in the desert it is a flat colour carrying a faint lattice where the mirrored repeats meet. Nothing in it says the stone was eaten to grit.
+5. **`cobble`.** Worley cells all of one size, each lit on the same corner, each ringed by the same dark tone. It reads as a diagram of cells, not as rubble broken along joints, and the cells cut at the tile edge show the block grid.
+6. **`oak_leaves`** (the same painter for every leaf). An even speckle of four greys with dark "branch" blots placed by the formula; at ten blocks the canopy is a flat tinted mass, and the blots line up block to block.
+7. **Log ends** (`oak_log_top`, `pine_log_top`, `kapok_log_top`, `rose_log_top`, ...). Perfect concentric rings drawn from a distance formula inside a square frame, 32 to 40 colours each. In the 2 by 2 repeat four framed targets sit side by side; no sawn end of a tree has a square border.
+8. **`cactus`** (73 colours), **`bedroll_top`** (108), **`guestbed_top`**, **`iron_block`**: a random tone per texel. That is literally noise painted on, and it shimmers under mips.
+9. **`crystal_violet`** (and the other crystals). Voronoi facets in saturated purples that the interface palette has no home for (mean distance 34 from the nearest kit colour), every texel glowing. It reads as a screen effect, and in the fungal cavern picture the violet glow drowns everything round it.
+10. **`water`.** A near-white Worley web multiplied by the biome blue: one formula's caustic net on every block of every sea, the same net in the hollow's pools.
+
+And across all of them: 2874 colours where the interface uses 49; only a quarter of the atlas within reach of a kit colour; bricks with a random tone per brick (`stone_bricks` 84 colours, `bricks` 88); every station and altar face glowing whether or not it is a light; 166 generated tier icons that are a handful of template shapes recoloured, which the interface's direction forbids outright ("no thing is another's picture in other tones").
+
+---
+
+## 1. Stance
+
+These tiles are drawn by a hand, one texel at a time, for this ground. Each one starts from what the material is in the world bible and what happened to it: stone that parts along even joints, sand that is rock with the firmness eaten out, oak that was never cleared, snow that has never melted, the black wood of the root. A tile shows the material's own marks at the size a 16 by 16 block allows, in the same palette as the interface, lit from the same top left, so that a slot in the inventory and the ground under the player read as one made thing.
+
+They are not noise, not a formula's texture, not a photograph, not another game's tiles, and not decoration. Rules a painter can check on their own picture:
+
+1. **Every texel is written in the map.** Nothing is filled by a random number, a noise function, a gradient or a blur. Code may only copy, mirror and turn what is written.
+2. **Palette only.** Every texel is a step from section 2 (or `.`, no texel, in a cut-out tile). No hex value appears in a family file.
+3. **At most seven entries per tile**, from at most three ramps, and at most five steps of any one ramp.
+4. **One ground tone covers at least 40% of the tile.** Marks sit on it; the material reads before the marks do.
+5. **Every mark is something the material has** (a joint, a clod, a knot, a needle, a bite of the sand kinds). If the painter cannot say in one plain sentence what a mark is, it goes.
+6. **No mark repeats inside the tile at a regular spacing**: no two marks of the same shape in one variant closer than six texels, no row or column of marks at even intervals, unless the material is laid that way (boards, brick courses, strata).
+7. **No orphan texels.** A lone texel two or more steps away from all eight neighbours is noise. One step away is a fleck and is allowed.
+8. **No pillow shading.** A shape is not darkened all round its rim and lit in its middle. Form comes from a plane (one side lighter than the other), from relief (section 5), or from a lit lip and a shadowed lip on opposite sides.
+9. **Original.** Nothing is copied or traced, from memory or otherwise, from another game's tiles. Design each tile from the material; if a tile comes out looking like a famous tile, change its marks until it does not.
+10. **Glow only where there is light.** Section 7 lists the tiles that may glow. No other tile has a glowing texel.
+
+---
+
+## 2. The palette
+
+One table for the world and the interface. It is the kit's 49 colours (`src/ui/kit/palette.ts`, `DIRECTION.md` section 2), unchanged, plus nineteen world ramps the kit lacks. The kit's values are never changed and no tone is slipped inside a kit ramp. `blood.pit`, `grit.lt` and `grit.dk` are reserved by the interface for one use each and no tile or icon uses them.
+
+### 2.1 The kit colours the world uses
+
+| Ramp (kit) | Steps, light to dark | Used by |
+| --- | --- | --- |
+| `root` | `root.4` #8b92a8, `root.3` #454a5e, `root.2` #2a2d3c, `root.1` #191b26, `root.0` #0c0d13 | the root (`bedrock`), deep rock, black glass, nightglass, the ring of `forge5`, coal, the crack overlays; `root.0` is the outline of every icon |
+| `clay` | `salt` #f7f2e3, `clay.lt` #e3d7ba, `clay.face` #c9b896, `clay.sh` #a68d6e, `clay.dk` #7d6756, `clay.pit` #4f403c | sand, sandstone, bone, salt crust, pale end grain, pale boards, hide, the clay pot; `clay.dk`/`clay.pit` in soil and mud |
+| `timber` | `timber.hi` #f0c98d, `timber.lt` #d7a265, `timber.face` #b98049, `timber.sh` #8f5a36, `timber.dk` #663d2c, `timber.pit` #402625 | oak and kapok boards and end grain, soil (`sh`, `dk`, `pit` only), bark, hafts, chests, doors, benches |
+| `stone` | `stone.hi` #e4e8dc, `stone.lt` #c3cab9, `stone.face` #9da695, `stone.sh` #6f7a76, `stone.dk` #4e585d, `stone.pit` #323844 | common rock, rubble, the first comers' dressed stone and bricks, the altars, clay of the shallows, the furnace |
+| `ink` | `ink.faded` #5c4c56, `ink` #2b1f2e | pine bark, mud, scoria, charred wood |
+| `blood` | `blood.lt` #f2785c, `blood` #c9372f, `blood.dk` #7c1c2b | the red flower, red mushroom, berries, the nest's core, raw meat |
+| `ember` | `ember.hi` #ffe08a, `ember.lt` #f7b54a, `ember` #dd7a26, `ember.dk` #8a3a1a | fire, lava, flames in a forge mouth, the yellow flower, amber crystal, sporelamp, the dusk in a gate |
+| `growth` | `growth.lt` #b5e36b, `growth` #63ad3c, `growth.dk` #235c34 | icons only (the green of plant remains and herbs); tiles take their greens from `turf`, `pine` and `sap` |
+| `arm` | `arm.lt` #8fd3f5, `arm` #3d8fdb, `arm.dk` #28488f | azure crystal, the blue flower, the geode (`mana_ore`) |
+| `cyan`, `violet` | `cyan.lt`, `cyan.dk`, `violet.lt`, `violet.dk` | as steps of the `lumen` and `eclipse` ramps below |
+| `gilt.dk` | #6b4d08 | as a step of the `gold` ramp |
+
+### 2.2 The world ramps
+
+Each has six steps, `hi lt face sh dk pit` like the kit's slab ramps. A step written in italics is a kit colour taken into the ramp, not a new value.
+
+| Ramp | hi | lt | face | sh | dk | pit | Used by |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `turf` | #f1f2dc | #d5dcbc | #b3bf9d | #8e9c80 | #6b7a68 | #4b5752 | every tinted tile: grass top and fringe, tall grass, fern, oak and kapok leaves. Light warm grey-green so the biome tint multiplies it into each country's green |
+| `pine` | #a9cf86 | #74a865 | #4b8156 | #2f5f4c | #1f4240 | #14292e | pine needles, flower stems, berry bushes, moss, cactus shade |
+| `sap` | #eef5a8 | #c9df7a | #9fc25b | #76994a | #51703f | #344a31 | pale-tree leaves, cactus, reeds, moss light, the heartroot of the tinker bench |
+| `blossom` | #fde8ee | #f3bccb | #dc8ea8 | #b46782 | #814762 | #512c46 | the blossom tree: bark, end grain, leaves, boards |
+| `snow` | #f5f8fb | #dfe8f1 | #c1d0e2 | #9aaec9 | #7186a8 | #4b5b82 | snow, ice, cloud, the water tile (tinted), glass, star wood, the white flower's shade |
+| `iron` | #f3f5f7 | #d3d8df | #a9b1bd | #7c8594 | #545b6a | *`stone.pit`* | iron in every form: blocks, the anvil, bands on chests, lanterns, iron tier icons |
+| `gold` | #fff4b4 | #ffd95e | #e8ad2e | #b17b1d | *`gilt.dk`* | #3e2b0d | gold ore, the gold block, gilded bricks, gold icons, coins |
+| `lumen` | #e9fffb | #a6f1e9 | *`cyan.lt`* | #2ea4a6 | *`cyan.dk`* | #08333d | `lumenite`, the hollow's cyan growth (glowshroom, frond, teal caps) |
+| `cinder` | #ffb27a | #de6f3b | #a7462b | #6d2f25 | #44211f | #261418 | `cinder` ore and metal, the burrower's forge, scoria's warm specks |
+| `umbra` | #dccbff | #aa8fe2 | #7c64b6 | #57468a | #3b2f61 | #231c3b | `umbrite`, the hollow's turf (`mycel`), the hollow gate's opening |
+| `noct` | #bdf2da | #70cca9 | #3c9c85 | #256d66 | #174949 | #0e2b2f | `noctrium` ore and metal, the second gate's frame |
+| `aether` | #f1f8ff | #badcf9 | #7eb7eb | #5087c7 | #355b95 | #233b66 | the islands' metal, star leaves, azure crystal's light side |
+| `prism` | #fff1fa | #f7c2e3 | #e28ec6 | #b35e9b | #7b3c6f | #4a2346 | `prism` metal and ore, pale crystal, the islands' crucible |
+| `eclipse` | #eadbff | *`violet.lt`* | #8b5edf | *`violet.dk`* | #3b2071 | #1f1340 | `eclipse` ore and metal, violet crystal, the violet caps, the eclipse forge |
+| `gloom` | #aac6c8 | #7c9ea4 | #57797f | #3c5760 | #293d48 | #192530 | the hollow's rock (`gloomstone`), the capped fungus stems and boards, the ring of `forge3` |
+| `rift` | #f3effa | #d7d0ec | #b9b1d6 | #9187b4 | #685f8c | #433d62 | the islands' rock and soil, the ring of `forge4`, the islands' gate |
+| `sky` | #dafff1 | #a0f0d5 | #67d4b8 | #3fa896 | #2a7a73 | #1c4e51 | the islands' turf |
+| `brick` | #ec9e7c | #c96a4b | #a64f39 | #7f3b2f | #592a27 | *`timber.pit`* | fired clay brick, pots in icons, iron ore's rust |
+| `straw` | #fbeaa9 | #e7cb77 | #c6a751 | #987e3d | #695631 | #403424 | thatch, dry bramble, reeds' dry tips, bedroll fibre, the runeloom's strings, pine boards |
+
+Measured: every new step lies at least 4 (CIE76) from every kit colour except where a kit colour is taken in; steps inside a ramp are 7 to 41 apart, lightness falls monotonically. The swatch picture is kept with the step's working pictures.
+
+The tier metals of the icons take these ramps: wood `timber`, stone `stone`, iron `iron`, `lumenite` `lumen`, `cinder` `cinder`, `umbrite` `umbra`, `noctrium` `noct`, `aether` `aether`, `prism` `prism`, `eclipse` `eclipse`, the Cairn's relics `stone` with `ember.hi`. Gold takes `gold`. The creature and armour colours in `mobs.ts` and `items.ts` move onto these steps in the same pass as the icons.
+
+### 2.3 How a ramp is shaded
+
+- **Hue moves with light.** Lit steps lean toward warm yellow (the sun, and the interface's salt and ember); shadow steps lean toward cold blue-violet (the sky, and the root). The tables above already do it: `turf` goes from hue 63 at `hi` to 155 at `pit`, `timber` from orange to wine, `snow` from neutral to blue. A painter never makes a darker step by adding black or a lighter one by adding white: they take the next step.
+- **How many steps.** A tile uses three to five steps of its main ramp. Two-step tiles read as flat; six steps in 256 texels read as noise.
+- **Where the extremes sit.** The darkest step used by a tile covers at most 8% of it and sits only where light cannot reach: the bottom of a joint, between two boards, under a lip, inside a pore. The lightest covers at most 8% and sits only on a lip, an edge or a facet that faces up or (on tiles that never turn) up and left. `hi` and `pit` of one ramp never touch.
+- **Value range.** The lightest and darkest steps a tile uses are at least 25 apart in lightness (L*), so the tile keeps its form at night and in caves; snow, sand and cloud at least 15.
+- **Accents.** A second or third ramp enters a tile only as what the material holds (ore in rock, a flower on its stem, iron bands on wood), never to "liven up" a tile.
+
+---
+
+## 3. The pixel map
+
+### 3.1 The format
+
+Each family writes its tiles in one file under `src/render/tex/` (section 9). The engine supplies the types, the palette table of section 2 (`src/render/tex/ramps.ts`, which imports the kit's `palette.ts`) and the `tile()` helper. A tile is written as rows of characters that index a small palette of its own:
+
+```ts
+tile('stone', {
+  kind: 'matte',                 // default surface kind of every texel (section 5)
+  rot: 'turn',                   // 'turn' | 'mirror' | 'none' (section 4)
+  tint: undefined,               // 'grass' | 'foliage' | 'water' for tinted tiles
+  pal: {                         // one character to one palette entry; at most seven
+    a: 'stone.lt', b: 'stone.face', c: 'stone.sh', d: 'stone.dk',
+  },
+  v: [                           // variants; v[0] is the one icons and the gallery's first column show
+    { px: [ /* 16 rows of 16 characters */ ],
+      h:  [ /* 16 rows of 16 digits, optional */ ],
+      k:  [ /* 16 rows of 16 kind letters, optional */ ] },
+  ],
+});
+```
+
+- **`px`**, sixteen strings of sixteen characters, top row first, left to right, as the face is seen from outside with the tile upright. `.` is no texel and is allowed only in cut-out tiles. Any other character must be a key of `pal`.
+- **`pal`** values are palette names: a kit colour (`'stone.face'`, `'salt'`, `'root.0'`) or a world step (`'turf.lt'`, `'gold.face'`). An entry may be an object instead: `{ c: 'turf.face', tint: true }` marks texels the biome tint multiplies; `{ c: 'ember.hi', glow: 1 }` marks texels that glow at full strength (`glow` 0.25 to 1). Only tiles in section 7's first list may have a `glow` entry, and only tinted tiles a `tint` entry; the build refuses anything else.
+- **`h`**, optional, sixteen strings of sixteen digits 0 to 7: the height of each texel. 4 is the face of the block. Higher is nearer the viewer, lower is sunk. Omitted means every texel at 4 (no relief). The engine turns heights into a normal per texel with the edge wrapped, so a tile's relief meets its neighbour's without a seam if its edge rows meet.
+- **`k`**, optional, sixteen strings of sixteen kind letters (`m w p t g c l k`, section 5) for tiles whose texels are of more than one kind: the glints of ore in matte rock, the iron bands on a chest. Omitted means every texel is `kind`.
+- The engine paints nothing itself. It builds the colour layer from `px` and `pal`, and a second layer of the same size from `h`, `k` and the `glow`/`tint` flags (normal, surface kind, glow strength, tint mask). Alpha in the colour layer then means only coverage, which ends the three meanings it has today.
+
+### 3.2 One tile written out in full
+
+`stone`, variant 0. Common rock, jointed finer than a stride: three pieces meet here, one of them a shadowed plane sunk below the others, with a dark pit where two joints cross. It turns freely, so no light direction is painted into it; its form is in the planes and the heights.
+
+```ts
+tile('stone', {
+  kind: 'matte', rot: 'turn',
+  pal: { a: 'stone.lt', b: 'stone.face', c: 'stone.sh', d: 'stone.dk' },
+  v: [{
+    px: [                       h: [
+      'bbbbbcbbbbbbbbbb',         '4444434444444444',
+      'bbbbbcbbbbaabbbb',         '4444434444554444',
+      'bbbbcbbbbabbbbbb',         '4444344445444444',
+      'cccccbbbbbbbbbcb',         '3333344444444434',
+      'aabbbcbbbbbbbbcb',         '5544434444444434',
+      'abbbbbccbbbbbcbb',         '5444443344444344',
+      'bbbbbbbbcddcccbb',         '4444444431133344',
+      'bbbbbbbbcccccccc',         '4444444433333333',
+      'bbccbbbbcccccccc',         '4433444433333333',
+      'bbbbccbccccccccb',         '4444334333333334',
+      'bbbbbbdcccccccbb',         '4444441333333344',
+      'bbbbbbcccccccbbb',         '4444443333333444',
+      'cbbbbbcbcccccbbb',         '3444443433333444',
+      'bcbbbcbbbbbbbbab',         '4344434444444454',
+      'bbcbcbbbbbbbbbbb',         '4434344444444444',
+      'bbbccbbbbbbbbbbb',         '4443344444444444',
+    ],                          ],
+  }, /* v[1] .. v[3]: three quieter pieces of the same rock */ ],
+});
+```
+
+What the example obeys: the ground tone `b` covers 58%; the darkest step `d` is 4 texels (1.6%), all inside joints and never on the outer ring; the outer ring uses only `a b c`, the ground tone and its two neighbours; the joint `c` that leaves the right edge on rows 7 and 8 meets the joint entering the left edge on row 3 only by one step, so any neighbour in any turn meets it at most one step apart; no mark shape repeats.
+
+### 3.3 Edges: meeting without a seam or a grid
+
+A field of one block must show neither seams (a line where two tiles disagree) nor a grid (an empty frame round every block, or one blob per block at the same place).
+
+1. **The ring rule, for tiles that turn.** The outer ring (rows 0 and 15, columns 0 and 15) uses only the ground tone and the steps next to it in its ramp. Any two ring texels that can meet across an edge then differ by one step at most, whichever variant and turn the neighbour has.
+2. **The ring is not a frame.** The ring carries as many flecks and joint ends as the inside does (count them: within a third either way). A ring of plain ground tone draws the block grid.
+3. **Lines may run to the edge only in the neighbouring step.** A joint, a crack, a furrow drawn one step from the ground tone may leave the tile; anything two or more steps away stops at least one texel inside.
+4. **Large tonal areas.** A natural tile has at least three areas of twelve or more texels in different steps, irregular, at least one of them reaching the ring. Marks scattered on one flat tone read as sprinkles on wallpaper (this was measured on a 12 by 12 field: see section 10).
+5. **Grain tiles (rotation `none` or `mirror`).** Their grain lines (board seams, brick courses, strata, bark furrows) sit at fixed rows or columns that every variant of the tile shares, and cross the edge exactly: the texel in column 15 continues into column 0 of the next block. Boards are 4 texels (four boards) or 5 and 6 (three boards); brick courses are 4 texels. A joint that falls on an edge column (a head joint of a brick, the end of a board) makes the tile `none`: a mirror would double it against its neighbour.
+6. **Turf and snow sides.** The fringe (the turf or snow that hangs over the soil) is identical in rows 0 and 1 of every variant, so a row of blocks shows one unbroken lip. Below row 1 each variant hangs its blades or drifts to different lengths, between 1 and 5 texels, with no period shorter than 16.
+
+### 3.4 The light baked into colour
+
+The interface lights everything from the top left, and so do the tiles, as far as a tile's freedom of turning allows. What a painter paints must agree with the relief they give it.
+
+- **`none` tiles** (stations, bricks, boards, made things, anything with writing): light from the top left, one step. Upper and left lips one step lighter than the face, lower and right lips one step darker, a cast shadow at most one texel deep. On a top face "top left" is toward −x, −z in the world, which is a fixed direction, and that is accepted.
+- **`mirror` tiles** (bark, strata, turf sides, plants): light from the top only. Upper lips lighter, lower lips darker, left and right the same, since a mirrored copy must still be right.
+- **`turn` tiles** (natural ground and stone, leaves, crystals, ores): no light direction in the colour at all. Form comes from planes in different steps, pits in the darkest step, chips in the lightest, and from the heights, which the engine lights from the real sun.
+- Heights agree with colour: a texel painted as a lit lip is higher than the face beside it, a pit is lower. Never paint a bump and give it a hollow's height.
+
+### 3.5 Cut-out and see-through tiles
+
+- **Leaves** (`oak_leaves`, `pine_leaves`, `pale_leaves`, `kapok_leaves`, `rose_leaves`, `star_leaves`): holes `.` cover 15 to 30% of the tile, in clusters of 1 to 4 texels, never a hole wider than 2 texels on the ring. A leaf mass is drawn as clumps of 5 to 12 texels with a lit step on the crown of each clump (on a turning tile: the crown of the clump, not its top-left side) and the darkest step in the gaps between clumps.
+- **Cross plants** (grass, fern, flowers, bushes, mushrooms, reeds, the torch, fire, the frond): the stem stands on row 15 within columns 5 to 10; nothing touches columns 0 and 15; at least half the rows have a texel; a plant's silhouette is readable as that plant from its outline alone. Rotation `mirror`.
+- **Glass**: the frame is 1 texel of the snow ramp on the ring with corners in a darker step; the pane is `.` except 3 to 6 texels of `snow.hi` in one or two short diagonal streaks. No glint pattern repeats on the same spot of two variants.
+- **Ice and the gate openings** are see-through (blended). Their alpha is set per tile by the engine (ice 0.8, openings 0.75), not per texel; the painter paints them opaque.
+- **The crack overlays** `crack0` to `crack7` are cut-outs in `root.0`: stage n has about 12 + 14 n texels of crack in branching lines from the centre, each stage containing the one before.
+
+### 3.6 Tinted tiles
+
+The biome tint multiplies a tinted texel. So a tinted texel is painted only in the `turf` ramp (or `snow` for water), and its entry is marked `tint: true`. The ramp is a light warm grey-green, so the plains tint (#86c653) turns `turf.face` into a mid grass green, the swamp's into a dull olive, and the hue shift of the ramp survives the multiply. Untinted accents on a tinted tile (a soil speck under the grass, a flower's petal) are ordinary entries and are not multiplied. The gallery and the icons tint with the plains values, as the world does on the plains.
+
+---
+
+## 4. Variants and rotation
+
+### 4.1 How many variants
+
+| Kind of tile | Variants |
+| --- | ---: |
+| Natural tops that cover the ground (`grass_top`, `dirt`, `sand`, `snow`, `stone`, `gloomstone`, `mycel_top`, `skyturf_top`, `riftstone`) | 4 |
+| Other natural rock and soil, turf and snow sides, logs' bark, leaves, ores | 3 |
+| Boards, bricks, log ends, crystal, caps, small plants, the rarer grounds | 2 |
+| Stations, altars, frames, metal blocks, flowers, lamps, overlays, water, lava, anything built once | 1 |
+
+The exact count of each tile is in section 9. Rules for a set of variants:
+
+- **One loud, three quiet.** The loudest mark of a tile (a big pebble, a knot, a shadowed plane) is in at most one variant of four (one of three, one of two). The others carry the same material more quietly. That loud variant is the one the shader picks for one cell in four at random, so the eye never finds a rhythm in it.
+- **Same tile, different picture.** Variants share the palette, the ground tone, the ring rule and the grain lines. They differ in where the marks are: no mark of variant 1 sits within three texels of the same mark's place in variant 0.
+- **Country variants.** Four shared ground tops also carry, besides their own variants, one marked variant per country that uses them (section 6): `grass_top` for seven green countries, `sand` for three, `snow` for three, `stone` for two. A marked variant is a quiet variant with the country's mark drawn into it once.
+
+### 4.2 Which tiles turn
+
+| Rotation | Meaning | Who |
+| --- | --- | --- |
+| `turn` | any of four quarter-turns, and mirrored, on every face | anything with no grain, no top and no writing: natural rock and soil, sand, snow, gravel, clay, mud, ores, crystal, leaves, caps, the hollow's and the islands' grounds, log ends, the nest, the moss stone |
+| `mirror` | left-right flip only | anything with a grain or an up: bark, strata (`deepstone`, `sandstone`), turf and snow sides, thatch, cross plants, the torch, the lantern, fire |
+| `none` | never changes | boards, bricks, every made block, every station face, altars, frames, doors, chests, metal blocks, the gate openings, water and lava (they move on their own) |
+
+A turn on a side face is allowed for `turn` tiles: stone has no up. Writing, mouths, rows and anything a viewer would see upside down are `none`.
+
+### 4.3 How the mesher and shader pick them
+
+- The variants of one tile are consecutive layers of the atlas. Layer numbers are not keys (blocks store ids, not layers), so the atlas order is rebuilt; tile names stay as they are.
+- A table beside `T_VARY`, one entry per block face, holds the variant count (1 to 4), the rotation (`turn`, `mirror`, `none`) and whether the tile has country variants. It rides in the free bits of the vertex flags (`aPos.w` bits 9 to 15) and is constant over a block face, so greedy merging is untouched. For a tile with country variants the mesher also writes the column's country into those bits from the biome it already reads for tints; this splits merged quads only where two countries meet.
+- The fragment shader picks per cell, as it mirrors today: `hash(cell)` gives the variant (the loud variant at one in four), a second hash the turn and the mirror where allowed, and one cell in eight of a tile with country variants takes the country's marked variant instead. The texel position and its derivatives are turned with the picture, and the relief normal with them by exactly the inverse (section 5).
+- Icons, the held block and drops always use variant 0, unturned, so the inventory never flickers.
+- **Test.** A 12 by 12 field of one block, from 40 blocks up and from eye height, under a low sun: no repeat can be found by eye and no grid of frames or of blobs shows. The same with the field on a wall.
+- **Budget.** With every variant and country variant in section 9, the atlas has about 340 layers. The engine checks `MAX_ARRAY_TEXTURE_LAYERS` at start (2048 on every GPU this game runs on, 256 guaranteed by WebGL2) and falls back to variant 0 of every tile below the count it needs. The mesher's 10-bit layer field holds 1023.
+
+---
+
+## 5. Relief and specular
+
+### 5.1 The surface kinds
+
+Every texel has one kind (the tile's `kind`, or the letter in its `k` row). The kind sets how deep its heights read and how it answers the sun.
+
+| Kind | Letter | What | Relief per height step (texels) | Specular strength | Tightness (Blinn) |
+| --- | --- | --- | ---: | ---: | ---: |
+| matte earth | `m` | soil, sand, dry rock, rubble, wood, bark, boards, straw, snow, cloud, turf, mycel | 0.35 | 0.03 | 6 |
+| wet | `w` | mud, clay of the shallows, the water tile's own pass, gel | 0.20 | 0.35 | 40 |
+| polished stone | `p` | the first comers' dressed faces: bricks, wardstone, altars, sandstone bricks | 0.25 | 0.20 | 28 |
+| metal | `t` | iron, gold, the anvil, ore metal, bands and nails, frames of metal | 0.20 | 0.55, coloured by the texel | 60 |
+| glass | `g` | glass, ice, nightglass, ash glass, glassed stone | 0 | 0.70 | 140 |
+| crystal | `c` | standing crystal, gems in ore, the lumenite block's gems | 0.50 | 0.60 | 90 |
+| leaf | `l` | leaves, grass blades, fronds, cactus skin | 0.30 | 0.10 | 14 |
+| cloth | `k` | bedroll, beds, hide | 0.15 | 0 | none |
+
+Rules:
+
+- **Depth.** Heights run 0 to 7 around the face at 4. A painter keeps neighbouring texels within 2 steps of each other except at a crystal facet or the edge of a sunk joint; within 3 there. Relief deeper than that reads as a hole in the block.
+- **What never shines.** Soil, sand, snow, wood, bark, boards, straw, turf, mycel, cloud, cloth, ash and every cut-out plant except leaf wax. Lava and fire glow and do not shine. Water keeps its own shader.
+- **Specular only from the sky.** Highlights come from the sun (and the moon at an eighth of the sun) times the shadow and the sky light at the texel; none from block light. In caves and in the hollow, where the sky light is nothing, nothing shines, which keeps glow the only bright thing there.
+- **Below the bloom.** Specular is clamped so that a lit texel plus its highlight never passes the bloom threshold. Shine never blooms; only glow does (section 7).
+- **Readable at night and in caves.** The relief normal also bends the fixed face shade and the block light by up to 12%, so bumps show by torchlight. Every tile must also read with relief off: section 10 checks it flat.
+- **Range.** Relief and specular fade out between 16 and 32 blocks (or from the second mip) and are skipped on cut-out foliage past 16, so the cost stays inside the budget: the chunk fragment pass may grow by at most 1 ms at 1280 by 720 on medium and on high (measured before at 5.6 and 4.3 ms).
+
+### 5.2 Turned and mirrored relief
+
+The engine transforms each texel's normal by exactly the inverse of what was done to its position (mirror, turn), then through the face's tangent frame (faces ±x: tangent +z, bitangent −y; ±y: +x, +z; ±z: +x, −y). Cross plants keep the up normal. A painter does not think about any of this: they paint heights as they see the tile upright. The engine builder tests it on a 3 by 3 by 3 cube of `stone` under a low sun from four sides before anything else; bumps lit from below on any face mean a sign is wrong.
+
+---
+
+## 6. Motifs
+
+Each country and each of the two far places has one small mark that repeats in its own tiles. A mark is never an ornament. It is a thing the country's ground really shows, for the cause the bible gives that country, drawn at the size of a few texels. A walker who sees the mark learns something true about where they are. Where two places share a mark, it is because they share the cause.
+
+The mark is drawn in the host tile's own ramp unless the line says otherwise: `#` is a texel of the mark, `.` is the host tile untouched. "Pressed" marks are one or two steps darker than the ground tone and lie lower in `h`; "standing" marks are lighter and higher.
+
+**`ocean` (Samudda): a flint flake.** The sea floor is sand, clay and gravel, and there is flint in the gravel (03). Five texels, standing, `stone.sh` with one `stone.hi` edge. In `gravel`, and in the ocean's marked `sand` (the sea floor).
+```
+. # #
+# # .
+# . .
+```
+
+**`beach` (Vela): a salt cube.** Salt is dried in pans cut in the shore sandstone (03, 06.3). Six texels: `salt`, `clay.lt`, `clay.sh`. In `salt_crust`, `sandstone_top`, and the beach's marked `sand`.
+```
+W L .
+L L S
+. S .
+```
+
+**`plains` (Yavas): a cloven hoof print.** The flocks still graze it, and their grazing holds it open (03). Four texels, pressed: the two toes of a woolback's hoof. In the plains' marked `grass_top` and in `path_top` (flocks walk the village paths).
+```
+# . #
+# . #
+```
+
+**`palewood` (Davalavan): a winged seed.** The pale tree is the first to seed into open ground (03). Four texels, standing, `clay.lt` wing with a `clay.dk` seed. In `pale_leaves` (seed clusters) and the palewood's marked `grass_top` (fallen seed).
+```
+# . #
+. # .
+. # .
+```
+
+**`forest` (Vana): a fallen oak leaf.** Old oak wood, never cleared or given up longest ago (03). Six texels, standing, in a dry step (`timber.sh` on the floor, a darker turf step in the canopy): the lobed leaf. In `oak_leaves`, `moss_stone` (the killing floor of the first stone is built of this country's stuff), and the forest's marked `grass_top`.
+```
+# . #
+# # #
+. # .
+```
+
+**`bloomvale` (Kusum) and `rift` (the island meadow): the island flower.** Bloomvale is where island growth took, carried home on feet through the first comers' gates (03); the flower is the island's. Five texels: four petals and a heart, `salt` or `arm.lt` petals round an `ember.hi` heart. In `flower_white`, `flower_blue`, `rose_leaves`, the bloomvale's marked `grass_top`, `skyturf_top`, `skyturf_side` and `star_leaves`.
+```
+. # .
+# o #
+. # .
+```
+
+**`swamp` (Panka): a bog pearl.** Lees that lies in mud sets as it does in rock, and the lurker swallows it with the mud (03). Four texels, standing, `umbra.sh` and `umbra.dk` with one `salt` glint. In `mud` and the swamp's marked `grass_top`.
+```
+o #
+# #
+```
+
+**`taiga` (Tusāravan): a hanging needle tuft.** Cold pine wood (03). Three texels, the V of needles hanging from a twig. In `pine_leaves`, `pine_log` (the bark plates break in the same chevron), `pine_planks` (in one knot), and the taiga's marked `snow` (needles fallen on snow).
+```
+# . #
+. # .
+```
+
+**`tundra` (Hima): a wind-cut ridge.** Snow that has lain and never melted is packed and carved (03). Five texels, standing: the crest in `snow.hi` over its shade. In `snowy_side`, `snow_prints`, and the tundra's marked `snow`.
+```
+. . # #
+# # # .
+```
+
+**`desert` (Marudesha): a bite of the sand kinds.** Sand is rock with the firmness eaten out where the sand kinds feed in the open (03). Four texels, pressed: the crescent left where a piece of stone was eaten. In `sandstone` (bites in the faces) and the desert's marked `sand`.
+```
+# . . #
+. # # .
+```
+
+**`savanna` (Kāsa): an axe notch.** The tree of the wet wood stands thin here because it has been cut for fuel as long as fires have burned on the sand (03). Four texels: a diagonal cut showing paler wood (`timber.lt`). In `kapok_log`, `kapok_planks`, `charred_planks`, and the savanna's marked `grass_top` (a chip on the ground).
+```
+# o .
+. # .
+. . #
+```
+(three texels of the cut on the diagonal in `timber.lt`, and `o` one `timber.hi` texel on the cut's lit side).
+
+**`jungle` (Aranna): a drop of water.** Heat and water (03). Five texels, standing: a drop with its lit top, `turf.hi` on leaves, `snow.lt` on soil. In `kapok_leaves`, `fern`, and the jungle's marked `grass_top`.
+```
+. #
+# #
+# #
+```
+
+**`crags` (Pabbat): tooling.** Ward housings need hard stone, and the first comers dressed a great deal of it here (03); hard stone moves from the heights to wherever stone was dressed (03.8). Three strokes, pressed, one texel each with a gap: the chisel marks on dressed stone. In every face of the first comers' dressed hard stone (`stone_bricks`, `mossy_bricks`, `wardstone`, `cairn_base`, the altars) and in the crags' marked `stone` (a quarry face). So the mark of the crags is on every great stone in the world, because the stone came from there.
+```
+# . # . #
+```
+
+**`peaks` (Sānu): rime in a joint.** Above the snow: snow over stone (03). Three texels of `snow.hi` lodged in a joint. In the peaks' marked `stone` and the peaks' marked `snow`.
+```
+# .
+# #
+```
+
+**`hollows` (the fungal country) and the fungal caverns: a spore triad.** Fungus grows on everything that dies there, and nothing is ever boiled down or burned (03.4); the same turf came through the gates into the deep rock (03.3). Three texels, `lumen.lt` on dark, `umbra.dk` on light: spores settled. In `mycel_top`, `mycel_side`, `gloomstone`, `gloom_stem`, `gloom_stem_top`, `gloom_planks`, both caps, `sporelamp`, `glowshroom`.
+```
+. # .
+# . #
+```
+
+**`hollows_crystal` and the crystal caverns: a spire.** Crystal is old lees that lay uneaten and grew outward as it set (03, 06.3); the caverns of the living ground are the same and younger. Four texels, standing: a spire with its lit face. In `crystal_cyan`, `crystal_violet`, `crystal_amber`, `noctrium_ore`.
+```
+. # .
+# # #
+```
+
+**`rift_shards`: a bitten spire.** The kinds of the islands feed on the crystal, and some spires are eaten down to stumps (03.5). Five texels: a spire whose tip is gone. In `prism_crystal` and `prismite_ore`.
+```
+# . #
+# # #
+```
+
+The deep rock, the molten rock and the ores of the living ground lie under every country alike (03.1) and carry no country's mark. The village stuff (bricks, thatch, boards) carries none either: villages were raised by one people in seven countries of what the country had.
+
+---
+
+## 7. Glow
+
+Glow is kept for things that are light. A glowing texel is marked in its tile's palette (`glow`), adds its own colour four times over to the lit colour, and is the only thing in the world that blooms.
+
+**These glow, and only these.** Each glows on the texels named, never the whole face unless said.
+
+| Tile | What glows | Why (bible) |
+| --- | --- | --- |
+| `lava` | the whole tile, breathing | the molten rock |
+| `torch`, `great_fire` | the flame texels | fire |
+| `lantern` | the lamp window | a lamp |
+| `furnace_front_lit` | the fire in the mouth | a forge still has a fire in it (06.4) |
+| `emberforge_front`, `voidkiln_front`, `crucible_front`, `eclforge_front` | the fire in the mouth only | the same |
+| `mana_ore` | the geode's crystal texels | a geode gives the light of crystal (06.3) |
+| `lumenite_ore`, `lumenite_block` | the gem texels only | a clear gem with a cold light (06.2) |
+| `eclipsium_ore` | the lees texels set through the iron | a violet light (06.2) |
+| `crystal_cyan`, `crystal_violet`, `crystal_amber`, `prism_crystal` | the lit faces of each spire at full, the shade faces at a quarter | standing crystal gives light (06.3) |
+| `glowshroom`, `lumen_frond`, `gloomcap_teal`, `gloomcap_violet` | the lit growth: the caps' spots, the frond's tips, the shroom's cap | the hollow's growth (03.4) |
+| `sporelamp` | the whole tile but its darkest step | the lamps of the hollow |
+| `star_leaves` | the bright leaf texels | the island leaves give light (03.5) |
+| `hollow_portal`, `rift_portal` | the whole opening at a quarter | the far side shows through, and it is lit: the hollow's growth, the islands' dusk |
+
+**These glow today and must stop.** Their glowing texels are repainted as plain colour. The blocks' `light` values in `blocks.ts` are data the server reads and are not touched in this step; that a block still gives light where nothing glows is recorded for a later data change.
+
+| Tile | Glowing today | Repainted as |
+| --- | --- | --- |
+| `cindrite_ore` | the iron clusters | dull heat colour, `cinder.lt` at most: still warm when cut, no light |
+| `umbrite_ore`, `noctrium_ore`, `aetherium_ore`, `prismite_ore` | the metal clusters | metal with specular |
+| `storm_block` | the bolt | glassed streaks in `snow` and `arm.lt`, specular |
+| `brood_nest` | its red core | `blood.dk` and `blood`, no light |
+| `hollow_frame`, `rift_frame` | the rune | a cut line in the frame's darkest step |
+| `runeloom_side`, `runeloom_top` | strings and rune | straw strings, a cut line |
+| `altar1` to `altar8`, `altar1_top` to `altar8_top` | glyph and ring | the glyph cut into the stone, its groove holding the residue of that kind's lees one step brighter than the stone; the great stones are dark (03.1) |
+| `emberforge_side`, `emberforge_top`, `voidkiln_side`, `voidkiln_top`, `crucible_side`, `crucible_top`, `eclforge_side`, `eclforge_top` | vents and portholes | the ring stone and the remains, no fire shown |
+| `lumenite_block` | the frame round the gems | only the gems glow |
+| `furnace_side`, `furnace_top` and the stations' bottoms (`scoria`, `gloomstone`, `riftstone`, `nightglass`, `oak_planks`, `wardstone`, `cairn_base`) | nothing, but an alpha-0 texel would glow | no `glow` entry is allowed in any of them |
+
+---
+
+## 8. Item icons
+
+One source for the world and the interface. Every drawn icon is a 16 by 16 pixel map in the format of section 3 (no `h`, no `k`), written in the two icon families' files. The game's sheet (`icons.ts`), the held item and drops (`itemModel.ts`, extruded from the same pixels) and the kit (through its `IconSource`, as a `PixelMap`: the kit imports nothing, the game hands the maps in) all read those maps. The kit's 24 stand-in pictures retire.
+
+**Rules for every icon** (they are the interface's, `DIRECTION.md` 3 and 5):
+
+- Palette only, from section 2. No glow, ever: an icon of a light source is drawn bright, not glowing.
+- **Outline:** one texel of `root.0` all round the silhouette, written in the map as part of it. Inside the silhouette a line between two parts is the darker step of the nearer part, not `root.0`, unless the parts are separate objects (a gem on a ring).
+- **Light from the top left.** Faces that look up or left take `hi`/`lt`; faces that look down or right take `sh`/`dk`. At most three `hi` texels as glints.
+- **Size.** The thing fills 12 to 15 texels along its long axis; small things (a seed, a coin, a pearl) 8 to 10, centred.
+- **No two things share an outline,** and no thing is another's picture in other tones. Within a template of today (sword, pick, flask, orb, ...) every item changes at least four texels of its silhouette from every other, for a reason in what it is.
+- One thing per icon. No background, no frame, no shadow under it.
+
+**Silhouettes by kind.**
+
+- **Tools** (pick, axe, shovel): diagonal, haft from the bottom left to the head at the top right, haft 2 texels wide in the haft's ramp (`lt` and `sh`) inside its outline, head 3 texels at its thickest.
+- **Blades:** blade 4 wide on the diagonal, guard and grip 2 wide (the kit's `blade`); a sword's length, guard and point follow its metal.
+- **Bows:** the arc from top left to bottom right with the string straight on the inside; limbs differ by tier (a self bow of one stave, a backed bow, a recurve, a composite with horn tips, a crystal-tipped bow).
+- **Staves:** the stave on the diagonal with lines cut along it (one darker step every other texel), the metal seat at the head and the crystal on the seat; **totems:** two carved bones crossed over a billet of the metal; **arrows:** the shaft on the diagonal with the tier's head and fletching.
+- **Armour:** front view, centred, symmetric about the middle columns. Four styles have their own silhouettes for each slot: the melee plate (helm, chest, legs), the ranged hide (hood, jerkin, legs), the magic cloth (circlet, robe, skirt), the summoner's (mask, mantle, wraps).
+- **Bars** (the interface's rule): an ingot with a top face 2 deep and a stamp 3 by 1 on its front, each metal at its own length and height and in its own ramp.
+- **Gems and crystal:** facets in three steps with one glint, each gem cut its own way (`lumenite` cleaved flat, `mana_crystal` a spire, `shard` a splinter, `prism_heart` a set cluster). **Raw remains** are drawn as the part they are (a sac with its neck, a slab of gel that sags, a scale, a fang, dust in a heap), never a shaded ball recoloured.
+- **Food:** the thing itself; cooked food differs in shape (a crust, a char line, a bone left bare), not only in tone.
+- **Draughts:** each its own vessel for what it is: the salve a bound poultice, the tonic a flask, the greater tonic a bigger flask with a seal, the bark draught a bark cup, the flower tea a bowl, the cloud bottle a stoppered bottle with a pale wad.
+- **Tier gear.** Each metal changes the make, not only the colour: wood lashed and rough; stone a knapped head bound on; iron forged straight with rivets; `lumenite` cleaved flats and a clear edge; `cinder` heavy and dark with a hot edge in `cinder.lt`; `umbrite` curved hollow-metal; `noctrium` thinner and harder, longer points; `aether` light and long, open work; `prism` crystal set through the metal; `eclipse` violet with lees veins; the Cairn's relics dressed stone with cut lines and `ember.hi`.
+- **Block items:** drawn from the block's variant 0 as today's iso cube or flat sprite, but in the palette: the top face as painted, the left face each texel one step darker in its own ramp, the right face two steps darker, then the `root.0` outline round the whole. Plants, torches and doors are their tile with the outline added.
+
+---
+
+## 9. The list
+
+Seven families. Each owns one source file under `src/render/tex/` and is painted by one painter, so tiles that lie side by side in the world are painted by one hand. The engine owns `src/render/tex/ramps.ts` (section 2 as data) and the `tile()` helper; no family edits another family's file.
+
+| Family | File | Holds | Count |
+| --- | --- | --- | ---: |
+| ground | `src/render/tex/ground.ts` | the surface of the living countries: soils, turf, sand, snow, ice, water, mud and the ground marks of every country | 17 tiles |
+| stone | `src/render/tex/stone.ts` | the rock of the living ground from the root up: rock, rubble, deep rock, molten rock, black glass, ores, standing crystal, the crack overlays | 28 tiles |
+| wood | `src/render/tex/wood.ts` | the five trees of the living ground (bark, ends, leaves, boards) and every plant that grows on its ground | 35 tiles |
+| made | `src/render/tex/made.ts` | everything built: bricks, dressed stone, the altars and the Cairn's base with their broken looks, stations, lamps, beds, doors, chests, metal blocks, gate frames and openings | 73 tiles and 3 broken looks |
+| far | `src/render/tex/far.ts` | the hollow and the islands: their rock, turf, soil, timber, growth, ores, crystal and cloud | 25 tiles |
+| gear | `src/render/tex/gear.ts` | every tool, weapon, arrow, staff, totem and piece of armour, by tier | 175 icons |
+| things | `src/render/tex/things.ts` | every other drawn icon (materials, bars, gems, remains, food, draughts, trinkets, kits) and the block-item renderer for the 124 items drawn from their block's tiles | 100 icons and 124 block icons |
+
+Columns: **ramps** (main ramp first), **kind** (section 5; a second letter is in the `k` row), **var** (variants; `+n` marked country variants), **rot** (`T` turn, `M` mirror, `N` none), **motif** (section 6).
+
+### 9.1 ground (17)
+
+| tile | ramps | kind | var | rot | motif |
+| --- | --- | --- | --- | --- | --- |
+| `dirt` | timber (sh, dk, pit), clay.dk | m | 4 | T | — |
+| `grass_top` | turf (tint), timber.dk | l | 4 +7 | T | plains, palewood, forest, bloomvale, swamp, savanna, jungle (marked) |
+| `grass_side` | timber (soil), turf (tint fringe) | m l | 3 | M | — |
+| `sand` | clay (salt to sh), straw.lt | m | 4 +3 | T | ocean, beach, desert (marked) |
+| `sandstone` | clay, straw | m | 2 | M | desert |
+| `sandstone_top` | clay, straw | m | 3 | T | beach |
+| `gravel` | stone, root.3 | m | 3 | T | ocean |
+| `clay` | stone (lt to dk), snow.sh | w | 2 | T | — |
+| `snow` | snow | m | 4 +3 | T | taiga, tundra, peaks (marked) |
+| `ice` | snow, aether | g | 2 | T | — |
+| `mud` | ink, clay.dk, clay.pit, timber.pit | w | 3 | T | swamp |
+| `snowy_side` | snow (fringe), timber (soil) | m | 3 | M | tundra |
+| `water` | snow (tint water) | w | 1 | N | — |
+| `path_top` | timber, clay | m | 3 | T | plains |
+| `salt_crust` | clay (salt, lt, face, sh) | m | 2 | T | beach |
+| `snow_prints` | snow | m | 1 | N | tundra |
+| `ash_glass` | root, ink, ember.dk | g | 2 | T | — |
+
+### 9.2 stone (28)
+
+| tile | ramps | kind | var | rot | motif |
+| --- | --- | --- | --- | --- | --- |
+| `bedrock` | root (4 to 1), ink | m | 3 | M | — (the black wood of the root: a dead grain, no edge marks) |
+| `stone` | stone (lt to dk) | m | 4 +2 | T | crags, peaks (marked) |
+| `cobble` | stone, root.3 | m | 3 | T | — |
+| `deepstone` | root (4 to 2), stone.pit | m | 3 | M | — |
+| `scoria` | ink.faded, clay.pit, timber.pit, cinder.dk | m | 3 | T | — |
+| `nightglass` | root (2 to 0), eclipse.pit | g | 2 | T | — |
+| `lava` | ember, cinder.lt (glow) | m | 1 | N | — |
+| `coal_ore` | stone, root.1, ink | m g | 3 | T | — |
+| `iron_ore` | stone, brick (rust), iron | m t | 3 | T | — |
+| `gold_ore` | stone, gold | m t | 3 | T | — |
+| `mana_ore` | stone, arm, aether (glow) | m c | 3 | T | — |
+| `lumenite_ore` | root, lumen (glow) | m c | 3 | T | — |
+| `cindrite_ore` | root, cinder | m t | 3 | T | — |
+| `eclipsium_ore` | root, iron, eclipse (glow) | m t | 3 | T | — |
+| `crystal_cyan` | arm, aether.hi (glow) | c | 2 | T | spire |
+| `crystal_violet` | eclipse (glow) | c | 2 | T | spire |
+| `crystal_amber` | ember, gold (glow) | c | 2 | T | spire |
+| `moss_stone` | stone, pine, sap | m | 3 | T | forest |
+| `bone_block` | clay (salt, lt, face) | m | 2 | T | — |
+| `storm_block` | stone, snow, arm.lt | g | 2 | T | — |
+| `crack0` | root.0 (cut-out) | — | 1 | N | — |
+| `crack1` | root.0 (cut-out) | — | 1 | N | — |
+| `crack2` | root.0 (cut-out) | — | 1 | N | — |
+| `crack3` | root.0 (cut-out) | — | 1 | N | — |
+| `crack4` | root.0 (cut-out) | — | 1 | N | — |
+| `crack5` | root.0 (cut-out) | — | 1 | N | — |
+| `crack6` | root.0 (cut-out) | — | 1 | N | — |
+| `crack7` | root.0 (cut-out) | — | 1 | N | — |
+
+### 9.3 wood (35)
+
+| tile | ramps | kind | var | rot | motif |
+| --- | --- | --- | --- | --- | --- |
+| `oak_log` | timber (sh, dk, pit), clay.dk | m | 3 | M | — |
+| `oak_log_top` | timber | m | 2 | T | — |
+| `oak_leaves` | turf (tint, cut-out) | l | 3 | T | forest |
+| `oak_planks` | timber (hi to sh) | m | 2 | N | — |
+| `pine_log` | clay.pit, ink.faded, timber.pit, timber.dk | m | 3 | M | taiga |
+| `pine_log_top` | straw, timber | m | 2 | T | — |
+| `pine_leaves` | pine (cut-out) | l | 3 | T | taiga |
+| `pine_planks` | straw, timber | m | 2 | N | taiga |
+| `pale_log` | stone (hi, lt), iron.sh, ink | m | 3 | M | — |
+| `pale_log_top` | clay | m | 2 | T | — |
+| `pale_leaves` | sap (cut-out) | l | 3 | T | palewood |
+| `pale_planks` | clay (lt, face, sh) | m | 2 | N | — |
+| `kapok_log` | timber, clay.dk | m | 3 | M | savanna |
+| `kapok_log_top` | timber | m | 2 | T | — |
+| `kapok_leaves` | turf (tint, cut-out) | l | 3 | T | jungle |
+| `kapok_planks` | timber, brick.lt | m | 2 | N | savanna |
+| `rose_log` | blossom (dk, pit), ink.faded | m | 3 | M | — |
+| `rose_log_top` | blossom | m | 2 | T | — |
+| `rose_leaves` | blossom, salt (cut-out) | l | 3 | T | bloomvale |
+| `rose_planks` | blossom (lt to dk) | m | 2 | N | — |
+| `tall_grass` | turf (tint, cut-out) | l | 2 | M | — |
+| `fern` | turf (tint, cut-out) | l | 2 | M | jungle |
+| `flower_red` | blood, pine (cut-out) | l | 1 | M | — |
+| `flower_yellow` | ember, pine (cut-out) | l | 1 | M | — |
+| `flower_blue` | arm, aether, pine (cut-out) | l | 1 | M | bloomvale |
+| `flower_white` | salt, snow, pine (cut-out) | l | 1 | M | bloomvale |
+| `dead_bush` | straw (sh, dk), timber.dk (cut-out) | m | 2 | M | — |
+| `reeds` | sap, straw (cut-out) | l | 2 | M | — |
+| `mushroom_brown` | timber, clay (cut-out) | m | 1 | M | — |
+| `mushroom_red` | blood, salt (cut-out) | m | 1 | M | — |
+| `cactus` | sap, pine | l | 2 | M | — |
+| `cactus_top` | sap, pine | l | 1 | T | — |
+| `berry_bush` | pine, blood (cut-out) | l | 1 | M | — |
+| `berry_bush_empty` | pine (cut-out) | l | 1 | M | — |
+| `charred_planks` | root, ink, ember.dk | m | 2 | N | savanna |
+
+### 9.4 made (73 tiles, 3 broken looks)
+
+| tile | ramps | kind | var | rot | motif |
+| --- | --- | --- | --- | --- | --- |
+| `stone_bricks` | stone | p | 2 | N | crags |
+| `mossy_bricks` | stone, pine, sap | p m | 2 | N | crags |
+| `sandstone_bricks` | clay, straw | p | 2 | N | — |
+| `bricks` | brick, clay.lt (mortar) | m | 2 | N | — |
+| `glass` | snow (cut-out) | g | 1 | N | — |
+| `wardstone` | stone (sh to pit), root.3 | p | 2 | N | crags |
+| `torch` | timber, ember (glow) | m | 1 | M | — |
+| `lantern` | iron, ember (glow) | t | 1 | M | — |
+| `lantern_top` | iron | t | 1 | N | — |
+| `workbench_side` | timber, iron | m t | 1 | N | — |
+| `workbench_top` | timber | m | 1 | N | — |
+| `furnace_side` | stone | m | 1 | N | — |
+| `furnace_top` | stone | m | 1 | N | — |
+| `furnace_front` | stone, root | m | 1 | N | — |
+| `furnace_front_lit` | stone, root, ember (glow) | m | 1 | N | — |
+| `chest_side` | timber, iron | m t | 1 | N | — |
+| `chest_top` | timber, iron | m t | 1 | N | — |
+| `chest_front` | timber, iron | m t | 1 | N | — |
+| `anvil_side` | iron | t | 1 | N | — |
+| `anvil_top` | iron | t | 1 | N | — |
+| `emberforge_side` | root, cinder | m | 1 | N | — |
+| `emberforge_top` | root, cinder | m | 1 | N | — |
+| `emberforge_front` | root, cinder, ember (glow) | m | 1 | N | — |
+| `voidkiln_side` | gloom, umbra | m | 1 | N | — |
+| `voidkiln_top` | gloom, umbra | m | 1 | N | — |
+| `voidkiln_front` | gloom, umbra, ember (glow) | m | 1 | N | — |
+| `crucible_side` | rift, prism | m c | 1 | N | — |
+| `crucible_top` | rift, prism | m c | 1 | N | — |
+| `crucible_front` | rift, prism, ember (glow) | m c | 1 | N | — |
+| `eclforge_side` | root, eclipse | g | 1 | N | — |
+| `eclforge_top` | root, eclipse | g | 1 | N | — |
+| `eclforge_front` | root, eclipse, ember (glow) | g | 1 | N | — |
+| `tinker_side` | timber, iron, sap | m t | 1 | N | — |
+| `tinker_top` | timber, iron, sap | m t | 1 | N | — |
+| `runeloom_side` | timber, straw | m | 1 | N | — |
+| `runeloom_top` | timber, straw | m | 1 | N | — |
+| `bedroll_side` | straw, timber (cut-out) | k | 1 | N | — |
+| `bedroll_top` | straw, timber (cut-out) | k | 1 | N | — |
+| `guestbed_side` | clay (hide), timber (cut-out) | k | 1 | N | — |
+| `guestbed_top` | clay (hide), timber (cut-out) | k | 1 | N | — |
+| `guestbed_held_side` | clay, timber, brick (pot) (cut-out) | k | 1 | N | — |
+| `guestbed_held_top` | clay, timber, brick (pot) (cut-out) | k | 1 | N | — |
+| `door` | timber, iron (cut-out) | m t | 1 | N | — |
+| `door_lower` | timber, iron | m t | 1 | N | — |
+| `iron_block` | iron | t | 1 | N | — |
+| `gold_block` | gold | t | 1 | N | — |
+| `lumenite_block` | iron, lumen (glow gems) | t c | 1 | N | — |
+| `altar1` | stone, growth.dk (lees in the cut) | p | 1 | N | crags |
+| `altar1_top` | stone, growth.dk | p | 1 | N | crags |
+| `altar2` | stone, ember.dk | p | 1 | N | crags |
+| `altar2_top` | stone, ember.dk | p | 1 | N | crags |
+| `altar3` | stone, cyan.dk | p | 1 | N | crags |
+| `altar3_top` | stone, cyan.dk | p | 1 | N | crags |
+| `altar4` | stone, lumen.sh | p | 1 | N | crags |
+| `altar4_top` | stone, lumen.sh | p | 1 | N | crags |
+| `altar5` | stone, arm.dk | p | 1 | N | crags |
+| `altar5_top` | stone, arm.dk | p | 1 | N | crags |
+| `altar6` | stone, prism.sh | p | 1 | N | crags |
+| `altar6_top` | stone, prism.sh | p | 1 | N | crags |
+| `altar7` | stone, violet.dk | p | 1 | N | crags |
+| `altar7_top` | stone, violet.dk | p | 1 | N | crags |
+| `altar8` | stone, clay.sh | p | 1 | N | crags |
+| `altar8_top` | stone, clay.sh | p | 1 | N | crags |
+| `cairn_base` | stone (sh to pit), root.3 | p | 1 | N | crags |
+| `gilded_bricks` | clay, gold | p t | 2 | N | — |
+| `thatch` | straw | m | 2 | M | — |
+| `brood_nest` | root, clay, blood.dk (cut-out) | m | 1 | T | — |
+| `crate` | timber | m | 1 | N | — |
+| `great_fire` | ember, cinder (glow, cut-out) | m | 1 | M | — |
+| `hollow_frame` | root, eclipse.pit | g | 1 | N | — |
+| `rift_frame` | noct | t | 1 | N | — |
+| `hollow_portal` | umbra, eclipse, lumen (glow) | — | 1 | N | — |
+| `rift_portal` | rift, aether, ember (glow) | — | 1 | N | — |
+| `cairn_base_broken` (painter) | as `cairn_base` | p | 1 | N | crags |
+| `altar8_broken` (painter) | as `altar8` | p | 1 | N | crags |
+| `altar8_top_broken` (painter) | as `altar8_top` | p | 1 | N | crags |
+
+The broken looks are eaten from beneath, in clean bites (nothing on this ground falls down, 03.1). `Atlas.setBroken()` swaps both layers of the three tiles.
+
+### 9.5 far (25)
+
+| tile | ramps | kind | var | rot | motif |
+| --- | --- | --- | --- | --- | --- |
+| `gloomstone` | gloom | m | 4 | T | spore triad |
+| `mycel_side` | umbra (turf), gloom (rock) | m | 3 | M | spore triad |
+| `mycel_top` | umbra, lumen.lt | m | 4 | T | spore triad |
+| `gloom_stem` | gloom (hi to sh), iron.lt | m | 3 | M | spore triad |
+| `gloom_stem_top` | gloom | m | 2 | T | spore triad |
+| `gloomcap_teal` | lumen, gloom (glow spots) | m | 2 | T | spore triad |
+| `gloomcap_violet` | eclipse, umbra (glow spots) | m | 2 | T | spore triad |
+| `gloom_planks` | gloom | m | 2 | N | spore triad |
+| `umbrite_ore` | gloom, umbra | m t | 3 | T | — |
+| `noctrium_ore` | gloom, noct | m t | 3 | T | spire |
+| `lumen_frond` | lumen, sky (glow, cut-out) | l | 2 | M | — |
+| `sporelamp` | ember, straw (glow) | m | 1 | T | spore triad |
+| `glowshroom` | lumen, snow (glow, cut-out) | m | 1 | M | spore triad |
+| `skyturf_side` | sky (turf), rift (soil) | m l | 3 | M | island flower |
+| `skyturf_top` | sky | l | 4 | T | island flower |
+| `skysoil` | rift (sh, dk, pit) | m | 3 | T | — |
+| `star_log` | snow, aether | m | 3 | M | — |
+| `star_log_top` | snow, aether | m | 2 | T | — |
+| `star_leaves` | aether, snow (glow, cut-out) | l | 3 | T | island flower |
+| `star_planks` | aether.lt, snow | m | 2 | N | — |
+| `aetherium_ore` | rift, aether | m t | 3 | T | — |
+| `prismite_ore` | rift, prism | m t | 3 | T | bitten spire |
+| `cloud` | snow (hi, lt), rift.hi | m | 3 | T | — |
+| `prism_crystal` | prism, aether, salt (glow) | c | 2 | T | bitten spire |
+| `riftstone` | rift | m | 4 | T | — |
+
+### 9.6 gear (175 icons)
+
+By template of today, every key listed. Ramps by tier as in 2.2; the make of each tier as in section 8.
+
+| Template | Icons |
+| --- | --- |
+| pickaxe (10) | `wood_pickaxe` `stone_pickaxe` `iron_pickaxe` `lumenite_pickaxe` `cinder_pickaxe` `umbrite_pickaxe` `noctrium_pickaxe` `aether_pickaxe` `prism_pickaxe` `eclipse_pickaxe` |
+| axe (10) | `wood_axe` `stone_axe` `iron_axe` `lumenite_axe` `cinder_axe` `umbrite_axe` `noctrium_axe` `aether_axe` `prism_axe` `eclipse_axe` |
+| shovel (10) | `wood_shovel` `stone_shovel` `iron_shovel` `lumenite_shovel` `cinder_shovel` `umbrite_shovel` `noctrium_shovel` `aether_shovel` `prism_shovel` `eclipse_shovel` |
+| sword (11) | `wood_sword` `stone_sword` `iron_sword` `lumenite_sword` `cinder_sword` `umbrite_sword` `noctrium_sword` `aether_sword` `prism_sword` `eclipse_sword` `cairn_edge` |
+| bow (11) | `wood_bow` `stone_bow` `iron_bow` `lumenite_bow` `cinder_bow` `umbrite_bow` `noctrium_bow` `aether_bow` `prism_bow` `eclipse_bow` `cairn_bow` |
+| arrow (5) | `arrow` `barbed_arrow` `ember_arrow` `void_arrow` `prism_arrow` |
+| staff (9) | `iron_staff` `lumenite_staff` `cinder_staff` `umbrite_staff` `noctrium_staff` `aether_staff` `prism_staff` `eclipse_staff` `cairn_staff` |
+| totem (9) | `iron_totem` `lumenite_totem` `cinder_totem` `umbrite_totem` `noctrium_totem` `aether_totem` `prism_totem` `eclipse_totem` `cairn_totem` |
+| helm (9) | `iron_melee_0` `lumenite_melee_0` `cinder_melee_0` `umbrite_melee_0` `noctrium_melee_0` `aether_melee_0` `prism_melee_0` `eclipse_melee_0` `hide_0` |
+| chest (9) | `iron_melee_1` `lumenite_melee_1` `cinder_melee_1` `umbrite_melee_1` `noctrium_melee_1` `aether_melee_1` `prism_melee_1` `eclipse_melee_1` `hide_1` |
+| legs (17) | `iron_melee_2` `lumenite_melee_2` `cinder_melee_2` `umbrite_melee_2` `noctrium_melee_2` `aether_melee_2` `prism_melee_2` `eclipse_melee_2` `iron_ranged_2` `lumenite_ranged_2` `cinder_ranged_2` `umbrite_ranged_2` `noctrium_ranged_2` `aether_ranged_2` `prism_ranged_2` `eclipse_ranged_2` `hide_2` |
+| hood (8) | `iron_ranged_0` `lumenite_ranged_0` `cinder_ranged_0` `umbrite_ranged_0` `noctrium_ranged_0` `aether_ranged_0` `prism_ranged_0` `eclipse_ranged_0` |
+| jerkin (8) | `iron_ranged_1` `lumenite_ranged_1` `cinder_ranged_1` `umbrite_ranged_1` `noctrium_ranged_1` `aether_ranged_1` `prism_ranged_1` `eclipse_ranged_1` |
+| circlet (8) | `iron_magic_0` `lumenite_magic_0` `cinder_magic_0` `umbrite_magic_0` `noctrium_magic_0` `aether_magic_0` `prism_magic_0` `eclipse_magic_0` |
+| robe (8) | `iron_magic_1` `lumenite_magic_1` `cinder_magic_1` `umbrite_magic_1` `noctrium_magic_1` `aether_magic_1` `prism_magic_1` `eclipse_magic_1` |
+| skirt (8) | `iron_magic_2` `lumenite_magic_2` `cinder_magic_2` `umbrite_magic_2` `noctrium_magic_2` `aether_magic_2` `prism_magic_2` `eclipse_magic_2` |
+| mask (9) | `iron_summon_0` `lumenite_summon_0` `cinder_summon_0` `umbrite_summon_0` `noctrium_summon_0` `aether_summon_0` `prism_summon_0` `eclipse_summon_0` `eclipse_mask` |
+| mantle (8) | `iron_summon_1` `lumenite_summon_1` `cinder_summon_1` `umbrite_summon_1` `noctrium_summon_1` `aether_summon_1` `prism_summon_1` `eclipse_summon_1` |
+| wraps (8) | `iron_summon_2` `lumenite_summon_2` `cinder_summon_2` `umbrite_summon_2` `noctrium_summon_2` `aether_summon_2` `prism_summon_2` `eclipse_summon_2` |
+
+The two legs of one tier (melee plate and ranged hide) are two silhouettes, not one.
+
+### 9.7 things (100 icons and 124 block icons)
+
+| Sort | Icons |
+| --- | --- |
+| Materials (11) | `stick` `fiber` `hide` `bone` `weave` `coal` `flint` `feather` `ember_dust` `moth_dust` `chitin` |
+| Bars (8) | `iron_bar` `gold_bar` `cinder_bar` `umbrite_bar` `noctrium_bar` `aether_bar` `prism_bar` `eclipse_bar` |
+| Gems and set lees (7) | `lumenite` `mana_crystal` `shard` `prism_heart` `cairn_heart` `prism_core` `pot_crystal` |
+| Raw remains (17) | `gel` `shade_essence` `bog_pearl` `spore_sac` `thorn` `frost_fang` `moon_sliver` `maw_fang` `eclipse_shard` `rift_scale` `rust_core` `storm_plume` `tempest_feather` `eclipse_ember` `ash_token` `effigy` `verdant_idol` |
+| Great remains (4) | `heartroot` `scorched_core` `queen_spore` `warden_sigil` |
+| Food (9) | `apple` `skyfruit` `berries` `raw_meat` `cooked_meat` `raw_fish` `cooked_fish` `stew` `glow_broth` |
+| Draughts (7) | `salve` `greater_salve` `tonic` `greater_tonic` `ironbark` `swiftroot` `cloud_bottle` |
+| Trinkets (31) | `strider_boots` `bounding_boots` `skyrunner_treads` `tide_fins` `spring_anklet` `warriors_band` `sages_ring` `feather_charm` `gale_emblem` `delvers_charm` `iron_bracer` `briar_bracer` `reach_gauntlet` `heart_locket` `mana_charm` `soul_reliquary` `lucky_coin` `mossheart_sprig` `duelists_sigil` `prism_lens` `marksman_lens` `mycelial_crown` `sovereign_light` `binders_whistle` `magnet_shell` `shadow_cloak` `wardens_aegis` `sunken_lure` `warden_bell` `spore_censer` `storm_kite` |
+| Tools and kits (6) | `recall_stone` `door` `cairn_key` `cutter_saw` `hollow_gate_kit` `rift_gate_kit` |
+
+**Block icons (124).** Every item whose `block` is set: drawn by the block-icon renderer of this family from the block's tiles (variant 0) by the rule in section 8. The renderer is this family's; the pixels are the tile families'.
+
+### 9.8 Counts, checked
+
+Tiles: ground 17, stone 28, wood 35, made 73, far 25: 178, every name of `TEXTURE_NAMES` exactly once, plus the three broken painters in made. Icons: gear 175, things 100 drawn and 124 block icons: 399, every item exactly once. The check script (`scripts/texcheck.mjs`, written with the engine) parses this section and fails on a missing or doubled name.
+
+---
+
+## 10. How a tile is judged
+
+A painter runs these on their own picture before calling a tile done, and a critic runs them again on the same pictures. Pictures are taken headless (`node scripts/headless.mjs`) and opened and read at pixel level; nothing is judged from code alone. The gallery views named here (variants side by side, heights and kinds, the 12 by 12 field, the lit patch) are built into `?gallery` by the engine before painting starts.
+
+1. **The map checks** (the engine's `texcheck`, run by `npm test`): sixteen rows of sixteen; every character in `pal`; at most seven entries, three ramps, five steps of a ramp; palette names only, no `blood.pit`, `grit.lt`, `grit.dk`; `glow` only in section 7's list; `tint` only on tinted tiles and only on `turf` or `snow` steps; `.` only in cut-out tiles; heights 0 to 7; the ring rule for `turn` tiles; grain lines shared by every variant of a grain tile.
+2. **The count checks:** ground tone at least 40%; darkest and lightest steps at most 8% each; lightness range at least 25 (15 for snow, sand, cloud); no orphan texel two steps from all its neighbours; ring fleck density within a third of the inside.
+3. **At 1 to 1 and at 8 times** in the gallery (`?gallery=tiles`): every variant side by side, with heights shown as grey and the kind map as colours. Can every mark be named in one plain sentence? Is anything noise?
+4. **The 12 by 12 field** (`?gallery=field&tile=<name>`): one tile laid 12 by 12 with the shader's own variant, turn and mirror picks, lit by a low sun, from straight on and at a glancing angle. No repeat found by eye, no frame grid, no blob grid, no seam darker than one step. (A first stone drawn for this document failed it twice: one version had joints meeting at the same edge points and drew a lattice; one had a plain ring and drew a frame round every block.)
+5. **Beside its neighbours.** The tile is shown in a 4 by 4 patch with the tiles it lies against in the world (grass beside dirt beside stone; sand beside sandstone beside water; oak bark beside oak leaves beside planks). Same palette weight, same density of marks, same light. A tile that looks "nicer" than its neighbours is wrong too.
+6. **Lit and flat.** The same patch with relief and specular on, and with them off; at noon, at dusk, at night by torch, and in a cave by torch only. The tile reads in all of them. Nothing shines in the cave. Nothing outside section 7's list glows. Nothing blooms but glow.
+7. **At range.** A screenshot of the tile's country at 8, 32 and 96 blocks (`?quick=<seed>&fresh`, `window.T`): at range the material still reads as itself (sand is sand, not beige), no shimmer between frames, no tint creeping into untinted texels, no glow smear.
+8. **Beside the interface.** An inventory screenshot with the block's item in a slot over the world showing the same block: the item icon and the ground read as one palette and one light.
+9. **Before and after.** The same headless shot before the step (kept under the step's working pictures) and after, side by side at pixel level. The new one is kept only if it is better there.
+10. **The cost.** After any change to the shader or the atlas: `before/gpu.mjs` on medium and high (chunk fragment within 1 ms of before), and `npm run smoke -- perf` under the machine's lock (frame CPU and intervals no worse). Then the golden baseline, the legacy fixture and the bot scenarios unchanged: this step draws and changes nothing the server simulates or sends.
