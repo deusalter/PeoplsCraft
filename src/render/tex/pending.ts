@@ -3,7 +3,7 @@
 // map, or has neither. Both lists are empty when step 7 ends.
 
 export const PENDING_TILES: readonly string[] = [
-  'bedrock', 'stone', 'cobble', 'deepstone', 'dirt', 'grass_side', 'grass_top', 'sand', 'sandstone', 'sandstone_top',
+  'bedrock', 'cobble', 'deepstone', 'dirt', 'grass_side', 'grass_top', 'sand', 'sandstone', 'sandstone_top',
   'gravel', 'clay', 'snow', 'ice', 'mud', 'snowy_side', 'scoria', 'nightglass', 'water', 'lava', 'oak_log',
   'oak_log_top', 'oak_leaves', 'oak_planks', 'pine_log', 'pine_log_top', 'pine_leaves', 'pine_planks', 'pale_log',
   'pale_log_top', 'pale_leaves', 'pale_planks', 'kapok_log', 'kapok_log_top', 'kapok_leaves', 'kapok_planks',
