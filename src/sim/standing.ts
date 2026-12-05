@@ -404,6 +404,10 @@ export function walkTick(sim: Sim, camp: Camp, _dt: number): void {
     g.tx = p.body.x + Math.sin(a) * r; g.tz = p.body.z + Math.cos(a) * r;
     // they stop short of a gate and at the door of a room with a forge, a bench or a guest bed
     if (barred(sim, realm, g.tx, m.y, g.tz)) { g.tx = m.x; g.tz = m.z; }
+    // one held more than `catchUp` strides off (a step it cannot climb, a dune's face) is set down at its place
+    else if (Math.hypot(m.x - g.tx, m.z - g.tz) > WALK.catchUp) {
+      m.x = g.tx; m.z = g.tz; m.y = realm.topY(Math.floor(g.tx), Math.floor(g.tz)) + 1.5; m.vx = 0; m.vz = 0; m.vy = 0;
+    }
   });
 }
 /** A gate frame within `WALK.gate` of (x, z), or a forge of remains, a bench or a guest bed within `WALK.door`. */

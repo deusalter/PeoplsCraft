@@ -1132,7 +1132,7 @@ A notch is gained when the points reach its threshold and lost only when they fa
 | --- | --- | --- |
 | How | By day (clock 0.02 to 0.50), a player talks to one of a fire's people and presses "Walk with me" | 5.6: fighters who will walk with a crew by day |
 | Who | Two of that fire's bodies (`ashen_raider`), taken out of the fire's count until they return | |
-| What they do | Follow the player at 3 to 6 strides; strike hostile feeders within 12 strides of the player (their `dmg` 24, as the table); break a `brood_nest` within 8 strides in 4 s | Against a nest or a store |
+| What they do | Follow the player at 3 to 6 strides, a little behind, one to each side (a walker more than 16 strides from its place, held by a step it cannot climb, is set down at that place); strike hostile feeders within 12 strides of the player (their `dmg` 24, as the table); break a `brood_nest` within 8 strides in 4 s | Against a nest or a store |
 | What they will not do | Walk with a player who has a small feeder out or holds a staff (`walk` is refused); go through a gate; enter a room with a forge of remains, a bench or a guest bed (they stop at the door); stay past dusk | 5.3 Refusing: pots, salted lees, forges built round remains, gates, crystal-work, and above all a small feeder fed on unsalted remains; the only safe place is inside a fire's light (5.3) |
 | When they go | At dusk (the clock's pass of 0.50) they walk home; at once if the player sleeps, parks, crosses a gate, goes 64 strides away, or puts out a small feeder or takes a staff in hand | |
 | How often | Once per player (by record id) per day per fire, saved in `shared.fireWalk` so a restart does not give a second walk | |
