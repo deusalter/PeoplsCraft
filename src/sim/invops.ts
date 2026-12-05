@@ -41,6 +41,8 @@ export interface OpCtx {
   asks?: readonly unknown[];
   /** On the host: the ask of asker `a` is met at once (5.5); a no-op on the client. */
   paid?(a: number): void;
+  /** On the host: the clock is between dusk and first light (docs/rpg/DESIGN.md 6.6); undefined on the client. */
+  night?: boolean;
 }
 /** `snd` and `msg` name the feedback the outcome calls for; the window that sent the op picks the
  *  volume and colour and adds the plain click of a pointer action. `n`: items a craft made.

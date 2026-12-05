@@ -27,6 +27,7 @@ import { drawSkills } from './skillsView';
 import { type BenchBox, reworkModel } from './models/rework';
 import { drawRework } from './reworkView';
 import { shopModel } from './models/shop';
+import { fireAt } from './models/standing';
 /** The pack's two tabs of step 5, by the names names.json gives them (`ui:states`, `ui:skills`). */
 const STATES_TAB = 'States', PRACTICE_TAB = 'Practice';
 /** The journal's Standing tab (names.json `ui:standing`, docs/rpg/DESIGN.md 6.10). */
@@ -701,7 +702,7 @@ export class Windows {
   /** What a shop shows of step 5 (docs/rpg/DESIGN.md 5.9, 6.10, 11.9): the townsperson's ask and the give button, a fire's
    *  three buttons, and the sit list, each from `shopModel` and only where its part has filled it. */
   private shopRpg(root: HTMLElement, npc: string): void {
-    const g = this.g, m = shopModel(g.rpg, g.inv, g.flags, npc);
+    const g = this.g, held = g.inv.held(), m = shopModel(g.rpg, g.inv, g.flags, npc, npc === 'fire' ? fireAt(g.clock, g.player.x, g.player.z, held ? held.k : null, g.ents.mobs) : undefined);
     if (m.ask) {
       el('div', 'ln', root, m.ask.title); el('div', 'ds', root, m.ask.said);
       const i = NPCS.findIndex((q) => q.key === npc);

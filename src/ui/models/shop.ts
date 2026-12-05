@@ -3,11 +3,11 @@
 import type { RpgMirror } from '../../client/rpg';
 import type { Inventory } from '../../sim/inventory';
 import { type AskedRow, shopAsk } from './asks';
-import { type FireShop, fireShop } from './standing';
+import { type FireAt, type FireShop, fireShop } from './standing';
 import { type SitChoice, sitList } from './stones';
 
 export interface ShopModel { ask: AskedRow | null; give: boolean; fire: FireShop | null; sit: SitChoice[] | null }
-export function shopModel(m: RpgMirror, inv: Inventory, flags: ReadonlySet<string>, npc: string): ShopModel {
+export function shopModel(m: RpgMirror, inv: Inventory, flags: ReadonlySet<string>, npc: string, at?: FireAt): ShopModel {
   const a = shopAsk(m, inv, npc);
-  return { ask: a.ask, give: a.give, fire: fireShop(m, inv, flags, npc), sit: sitList(m, flags, npc) };
+  return { ask: a.ask, give: a.give, fire: fireShop(m, inv, flags, npc, at), sit: sitList(m, flags, npc) };
 }

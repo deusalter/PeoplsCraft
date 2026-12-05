@@ -351,6 +351,7 @@ const SURFACES = {
   'folk.loose':   { about: 'Townsperson at householder notch 3: what a killing let loose; key is <who>.<n> (6.2)', voice: 'born', limit: 140, assign: 'rpg-standing' },
   'fire.tell':    { about: 'Sand-country people at notch 5: their telling of a kind of stone (6.2)', voice: 'sand', limit: 160, assign: 'rpg-standing' },
   'eight.born':   { about: 'The eight, bestiary step born: what householders saw that killing let loose (0.9)', voice: 'born', limit: 200, assign: 'rpg-standing' },
+  'fire.ui':      { about: 'The three buttons of a fire\'s window (6.10)', voice: 'label', limit: 40, assign: 'rpg-standing' },
   'elder.up':     { about: 'Under the compass when an older animal\'s bar first shows (8.8)', voice: 'sight', limit: 80, assign: 'rpg-elders' },
   'folk.elder':   { about: 'The wayfinder\'s telling of an older animal, for the bounty ask (8.8)', voice: 'born', limit: 140, assign: 'rpg-elders' },
   'map.ui':       { about: 'Words of the map (10.8)', voice: 'label', limit: 40, assign: 'rpg-map' },
@@ -604,6 +605,7 @@ for (const [key, steps] of CODEX) {
   for (const k of ['fuel_taken', 'night_token', 'walk', 'walk_home', 'walk_refused']) e('fire.say', k, 'rpg-standing', { lines: [1, 2], limit: 100 });
   for (const b of bosses) e('eight.born', b.key, 'rpg-standing', { needs: ['mob:' + b.key, 'boss:' + b.n] });
   for (const k of ['notch_up', 'notch_down']) e('toast', k, 'rpg-standing', { limit: 60, slots: ['{people}', '{opens}'] });
+  for (const k of ['fuel', 'night', 'walk']) e('fire.ui', k, 'rpg-standing');
   // 5.8 (part 6)
   for (const k of ASKS) {
     const voice = DESERTER_ASKS.has(k) ? 'sand' : 'born';
@@ -1058,6 +1060,7 @@ L('cmd', 'off', SIM, 'Commands are off on this server.', { note: 'the answer to 
 
 // ---- literals that are never shown to a player in play ----
 // Each stays in the source and is checked to be there, so the list follows the source. None is a surface: the loader leaves them as they are.
+const CH5 = 'src/sim/standing.ts';
 const NEVER_SHOWN_TEXT = [
   ['src/ui/hud.ts', "'lmark ' + k.kind", 'the class of a Listen at the rock edge mark, by its kind (docs/rpg/DESIGN.md 1.6 k3a); the mark drawn is a sign, not a word'],
   ['src/ui/tipView.ts', ' style="${r.style}"', 'markup of the tooltip: an attribute of a line, never a word shown'],
@@ -1104,6 +1107,10 @@ const NEVER_SHOWN_TEXT = [
   ['src/ui/pixelfont.ts', "[2, 'Regular'], [3, PIXEL_FAMILY + ' Regular']", 'the style and the names written into the name table of the font built at load: read by the browser, never drawn'],
   ['src/ui/pixelfont.ts', "['OS/2', os2]", 'the tags of the tables of the font built at load, never drawn'],
   ['src/data/skills.ts', "'no skill node '", 'an assertion thrown for a node id no table holds: it fails only in a broken build and reaches a developer\'s console'],
+  [CH5, "'standing h|s <n>'", 'a developer command\'s usage line'],
+  [CH5, 'return `standing h ${s.h} s ${s.s}`', 'the reply of the standing command, the two numbers: a developer readout'],
+  ...["['glow_broth', 40, 'coins', 'dim:1+notch:h.1']", "['skyfruit', 40, 'coins', 'dim:2+notch:h.3']", "['ember_arrow', 4, 'coins', 'boss:2+notch:h.3']", "['greater_salve', 45, 'coins', 'boss:3+notch:h.3']", "['greater_tonic', 45, 'coins', 'boss:3+notch:h.3']"]
+    .map((n) => ['src/data/npcs.ts', n, 'the flags a goods row needs, joined by + (docs/rpg/DESIGN.md 6.3): keys, never drawn']),
   [SOC, "?? 'Elsewhere'", 'the fallback of realmName for a place number DIMS lacks; DIMS has the three places 0 to 2 and a player is only ever in one of them, so the fallback is never reached'],
 ];
 const neverShown = NEVER_SHOWN_TEXT.map(([file, needle, why]) => {

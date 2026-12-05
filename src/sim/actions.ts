@@ -75,10 +75,11 @@ export function invOp(sim: Sim, p: SimPlayer, seq: number, op: InvOp): OpResult 
     drop: (it) => dropItem(sim, p, it), flag: (f) => sim.addFlag(f),
     // docs/rpg/DESIGN.md 3.5, 5.5: the host's own draw, the live asks, and an ask met within the op's step
     secretRnd: sim.rnd, asks: sim.shared.asks ?? [], paid: (a) => sim.hub.emit('askPaid', p, a),
+    night: sim.shared.clock % 1 >= 0.5 && sim.shared.clock % 1 < 0.98,
   }) : { ok: false as const };
   if (r.ok && op.o === 'buy' && p.inv.coins < coins) sim.hub.emit('buy', p, coins - p.inv.coins);
-  // docs/rpg/DESIGN.md 6.6: a night inside a fire's light bought (`give` 9): the host's half, `p.fireNight` and `fed`
-  if (r.ok && op.o === 'give' && op.a === 9) fireNight(sim, p);
+  // docs/rpg/DESIGN.md 6.6: a fuel trade or a night inside a fire's light (`give` 8, 9): the host's half, a dealing at a fire, `p.fireNight` and `fed`
+  if (r.ok && op.o === 'give' && op.a >= 8) fireNight(sim, p, op.a);
   if (r.ok && op.o === 'work' && ent) ent.data.u = st.box?.u ?? ent.data.u;
   if (r.ok && was && ent) settleClock(sim, realm, ent.x, ent.y, ent.z, was, ent);
   p.ackSeq = seq; p.invDirty = true;
