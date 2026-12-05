@@ -1,13 +1,13 @@
-// The pixel maps (docs/art/TEXTURES.md sections 3, 7, 8 and 10.1): every tile name and every drawn item icon has a
-// map or is on the list of those still falling back to the old painters; every map is the right size, uses palette
-// steps only and keeps the direction's limits on entries, ramps, glow, tint and cut-outs.
+// The pixel maps (docs/art/TEXTURES.md sections 3, 7, 8 and 10.1): every map names a real tile or drawn item icon,
+// is the right size, uses palette steps only and keeps the direction's limits on entries, ramps, glow, tint and
+// cut-outs. Which tiles and icons the old painters still draw is not kept in a list: it is whatever has no map, so a
+// painter adds a tile by touching only the family's file, and this test says what is left.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { BLOCKS, BROKEN_LOOK, EXTRA_TEXTURES, TEXTURE_NAMES } from '../../src/data/blocks';
 import { ITEM_LIST } from '../../src/data/items';
 import { ICONS, TILES, decode, mapErrors } from '../../src/render/tex';
 import { GLOW_TILES as GLOW_OK } from '../../src/render/tex/glow';
-import { PENDING_ICONS, PENDING_TILES } from '../../src/render/tex/pending';
 import { RESERVED, entry, rampOf } from '../../src/render/tex/ramps';
 
 const TILE_NAMES = [...TEXTURE_NAMES, ...Object.values(BROKEN_LOOK)];
@@ -19,15 +19,14 @@ for (const b of BLOCKS) for (const f of b.faces) {
   if (b.mat !== 'opaque' || b.shape !== 'cube') CUT_OK.add(f);
 }
 
-test('every tile and every drawn icon has a map or is still on the fallback list, never both', () => {
+test('every map is for a tile or a drawn icon, and what the old painters still draw is told', (t) => {
   const unknownT = [...TILES.keys()].filter((n) => !TILE_NAMES.includes(n));
   assert.deepEqual(unknownT, [], 'maps for names that are not tiles');
   const unknownI = [...ICONS.keys()].filter((n) => !ICON_KEYS.includes(n));
   assert.deepEqual(unknownI, [], 'icons for keys that are not drawn items');
-  assert.deepEqual(TILE_NAMES.filter((n) => TILES.has(n) === PENDING_TILES.includes(n)), [], 'tiles with both or neither');
-  assert.deepEqual(ICON_KEYS.filter((n) => ICONS.has(n) === PENDING_ICONS.includes(n)), [], 'icons with both or neither');
-  assert.deepEqual(PENDING_TILES.filter((n) => !TILE_NAMES.includes(n)), [], 'unknown names on the tile list');
-  assert.deepEqual(PENDING_ICONS.filter((n) => !ICON_KEYS.includes(n)), [], 'unknown keys on the icon list');
+  // step 7 ends when both of these are empty
+  const oldT = TILE_NAMES.filter((n) => !TILES.has(n)), oldI = ICON_KEYS.filter((n) => !ICONS.has(n));
+  t.diagnostic(`old painters still draw ${oldT.length} of ${TILE_NAMES.length} tiles and ${oldI.length} of ${ICON_KEYS.length} icons`);
 });
 
 test('every tile map has the right size and keeps the limits of the direction', () => {
