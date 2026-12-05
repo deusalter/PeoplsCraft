@@ -172,6 +172,7 @@ export default async function standing(ctx: Ctx): Promise<void> {
         await q.wait(1000);
         most = Math.max(most, (await ctx.mobs(0)).filter((o) => o.key === 'ashen_raider' && Math.hypot(o.x - q.body.x, o.z - q.body.z) < 10).length);
       }
+      ctx.log(`fighters from her: ${(await ctx.mobs(0)).filter((o) => o.key === 'ashen_raider').map((o) => `${Math.hypot(o.x - q.body.x, o.z - q.body.z).toFixed(1)}/${(o.y - q.body.y).toFixed(1)}`).join(' ')}`);
       ctx.check(most >= 2, `two walkers follow her 20 strides (${most} within 10)`);
       await q.cmd('time dusk');
       await q.wait(28000);

@@ -370,8 +370,10 @@ export function walkTick(sim: Sim, camp: Camp, _dt: number): void {
   const live = w.ids.map((id) => realm.mobs.byId(id)).filter((m): m is Mob => !!m && m.active && m.camp === camp);
   if (!live.length) { camp.walk = null; return; }
   const t = sim.shared.clock % 1;
-  if (!p || !active(p) || p.dim !== 0 || p.parked || p.sleeping || t >= 0.5 || t < 0.02 || walkRefusal(sim, p) ||
+  if (!p || !p.online || p.dim !== 0 || p.parked || p.sleeping || t >= 0.5 || t < 0.02 || walkRefusal(sim, p) ||
       Math.hypot(p.body.x - live[0].x, p.body.z - live[0].z) > WALK.leash) { walkEnd(sim, camp, true); return; }
+  // a player arriving from a step or a stall is waited for where the walkers stand
+  if (!active(p)) return;
   w.ids = live.map((m) => m.id);
   // the nearest hostile feeder within 12 strides of the player, and a nest within 8
   let foe: Mob | null = null, fd: number = WALK.strike;
