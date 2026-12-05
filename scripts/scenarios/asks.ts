@@ -107,6 +107,10 @@ export default async function asks(ctx: Ctx): Promise<void> {
       await fills(ctx, b, [[way.x - 1, way.y + 1, way.z - 1, way.x + 1, way.y + 3, way.z + 1, 'air']]);
       await b.cmd(`tp ${way.x + 0.5} ${way.y + 1} ${way.z + 0.5}`);
       await b.until(() => b.body.onGround && b.vox.getBlock(way.x, way.y, way.z) !== 0, 8000, 'Bea on the nest').catch(() => {});
+      // a nest is rock to a second-tier pick
+      await b.cmd('give iron_pickaxe 1');
+      await b.until(() => b.count('iron_pickaxe') > 0, 5000, 'the pick').catch(() => {});
+      await b.op({ o: 'sel', i: b.hotbar('iron_pickaxe') });
       await b.mine(way.x, way.y, way.z).catch((e: Error) => ctx.log(e.message));
     } else if (id === 'floor') {
       await stand(way.x + 6, way.z);
