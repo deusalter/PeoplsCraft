@@ -4,7 +4,7 @@ import { mulberry32, strSeed } from '../core/noise';
 import { BLOCKS, TEXTURE_NAMES } from '../data/blocks';
 import { ITEM_LIST, IconSpec } from '../data/items';
 import type { Atlas } from './atlas';
-import { decodeIcon } from './tex';
+import { ICONS, decodeIcon } from './tex';
 import { drawBlockIcon } from './tex/things';
 import { Px, mix, sh } from './textures';
 
@@ -210,7 +210,8 @@ export class Icons {
     ITEM_LIST.forEach((it, i) => {
       this.index.set(it.key, i);
       img.data.fill(0);
-      if (it.block !== undefined) this.blockIcon(atlas, it.block, img.data);
+      // a block item is drawn from its block's tiles, unless it is drawn as a thing of its own (a liquid held in the hand)
+      if (it.block !== undefined && !ICONS.has(it.key)) this.blockIcon(atlas, it.block, img.data);
       else {
         const px = drawIcon(it.icon!, it.key);
         this.pixels.set(it.key, px);

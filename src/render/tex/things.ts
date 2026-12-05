@@ -2488,25 +2488,25 @@ icon('cutter_saw', {
   ],
 });
 
-// A Hollow Gate: an arch of Black Glass raised round a piece of Kankal Remains, the remains pale in its
-// middle.
+// A Hollow Gate: an arch of the hollow's grey-green stone, lit down its left jamb and shaded down its right, raised
+// round an opening on the far side's violet dark, with a piece of Kankal Remains pale in its middle.
 icon('hollow_gate_kit', {
-  pal: { K: 'root.0', W: 'clay.lt', a: 'root.3', b: 'root.2', c: 'root.1', w: 'clay.face' },
+  pal: { K: 'root.0', l: 'gloom.lt', f: 'gloom.face', s: 'gloom.sh', d: 'umbra.dk', W: 'clay.lt', w: 'clay.face' },
   px: [
     '......KKKKK.....',
-    '....KKaaaaaKK...',
-    '...KaabbbbbccK..',
-    '..KabbcccccbccK.',
-    '.KabcKKKKKKKcbcK',
-    '.KabcK.KKK.KcbcK',
-    '.KabcKKWWWKKcbcK',
-    '.KabcKKWwWKKcbcK',
-    '.KabcKKwwWKKcbcK',
-    '.KabcK.KKK.KcbcK',
-    '.KabcK.....KcbcK',
-    '.KabcK.....KcbcK',
-    '.KabcKKKKKKKcbcK',
-    '.KaaaaaaaaaaaaaK',
+    '....KKllllfKK...',
+    '...KllffffffsK..',
+    '..KlffsKKKsfssK.',
+    '.KlfsKKddddKKssK',
+    '.KlfKdddddddKssK',
+    '.KlfKddWWWddKfsK',
+    '.KlfKddWwwddKfsK',
+    '.KlfKdddwwddKfsK',
+    '.KlfKdddddddKfsK',
+    '.KlfKdddddddKfsK',
+    '.KlfKdddddddKfsK',
+    '.KlfKKKKKKKKKfsK',
+    '.KlffffffffffssK',
     '..KKKKKKKKKKKKK.',
     '................',
   ],
@@ -2532,6 +2532,54 @@ icon('rift_gate_kit', {
     '..KKKKKKKKKKKK..',
     '................',
     '................',
+    '................',
+  ],
+});
+
+// Water held in the hand: a drop, lit down its left side with a glint, the deep blue gathering on its right and
+// under it a little of the sky's paler blue; outlined like any thing, not the tile laid flat.
+icon('water', {
+  pal: { O: 'root.0', H: 'snow.hi', L: 'arm.lt', b: 'arm', d: 'arm.dk', a: 'aether.lt' },
+  px: [
+    '................',
+    '.......OO.......',
+    '......OLbO......',
+    '......OLbO......',
+    '.....OLbbdO.....',
+    '.....OLbbdO.....',
+    '....OLLbbbdO....',
+    '....OLbbbbdO....',
+    '...OLHbbbbbdO...',
+    '...OLHbbbbbdO...',
+    '...OLLbbbbbdO...',
+    '...OLbbbbbddO...',
+    '...ObbbbbaddO...',
+    '....ObbbbaddO...',
+    '.....OOOOOO.....',
+    '................',
+  ],
+});
+
+// Lava held in the hand: a lump of crust, the plate on the lit side paler, the melt glowing in the crack that forks
+// through it, brightest where the crack meets itself.
+icon('lava', {
+  pal: { O: 'root.0', f: 'cinder.face', s: 'cinder.sh', k: 'cinder.dk', e: 'ember', l: 'ember.lt', h: 'ember.hi' },
+  px: [
+    '................',
+    '................',
+    '................',
+    '.....OOOOOOO....',
+    '....OffffflsOO..',
+    '...OffffffelssO.',
+    '..OfffffffelsssO',
+    '.OffffffffelsssO',
+    '.OfffffffehlsssO',
+    '.OfffssseellsskO',
+    '.OsssselsselsskO',
+    '.OssselsssslekkO',
+    '..OsselsskkklekO',
+    '...OkekkkkkkkkO.',
+    '....OOOOOOOOOO..',
     '................',
   ],
 });

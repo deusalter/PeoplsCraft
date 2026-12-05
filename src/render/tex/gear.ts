@@ -613,26 +613,27 @@ icon('umbrite_shovel', {
   ],
 });
 
-// A noctrium shovel: a narrow pointed blade, long and thin, like a trowel drawn out.
+// A noctrium shovel, thinner and harder than iron: a long blade drawn to a point, lit down its left shoulder and dark
+// along its right edge, set off from the narrow haft by a collar one texel deep.
 icon('noctrium_shovel', {
   pal: { K: 'root.0', L: 'gloom.lt', S: 'gloom.sh', d: 'noct.dk', f: 'noct.face', h: 'noct.hi', l: 'noct.lt', s: 'noct.sh' },
   px: [
     '.............KK.',
-    '............KhfK',
-    '...........KlfsK',
-    '..........KlfsK.',
-    '.........KlfsK..',
-    '........KlfsK...',
-    '........KfsK....',
-    '.......KdsK.....',
-    '.......KLSK.....',
-    '......KLSK......',
+    '...........KKlhK',
+    '.........KKllfsK',
+    '........KllffsdK',
+    '.......KlfffsdK.',
+    '.......KlffsdK..',
+    '......KlffssdK..',
+    '......KsssddK...',
+    '......KdddKK....',
     '.....KLSK.......',
     '....KLSK........',
     '...KLSK.........',
     '..KLSK..........',
     '.KLSK...........',
-    '..KK............',
+    'KLSK............',
+    '.KK.............',
   ],
 });
 

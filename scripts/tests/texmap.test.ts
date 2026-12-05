@@ -12,6 +12,8 @@ import { RESERVED, entry, rampOf } from '../../src/render/tex/ramps';
 
 const TILE_NAMES = [...TEXTURE_NAMES, ...Object.values(BROKEN_LOOK)];
 const ICON_KEYS = ITEM_LIST.filter((i) => i.icon).map((i) => i.key);
+// a liquid's item is drawn as a thing held in the hand, not as its tile laid flat
+const LIQUID_KEYS = ITEM_LIST.filter((i) => i.block !== undefined && BLOCKS[i.block].shape === 'liquid').map((i) => i.key);
 
 const TINTED = new Set<string>(), CUT_OK = new Set<string>(EXTRA_TEXTURES);
 for (const b of BLOCKS) for (const f of b.faces) {
@@ -22,7 +24,7 @@ for (const b of BLOCKS) for (const f of b.faces) {
 test('every map is for a tile or a drawn icon, and what the old painters still draw is told', (t) => {
   const unknownT = [...TILES.keys()].filter((n) => !TILE_NAMES.includes(n));
   assert.deepEqual(unknownT, [], 'maps for names that are not tiles');
-  const unknownI = [...ICONS.keys()].filter((n) => !ICON_KEYS.includes(n));
+  const unknownI = [...ICONS.keys()].filter((n) => !ICON_KEYS.includes(n) && !LIQUID_KEYS.includes(n));
   assert.deepEqual(unknownI, [], 'icons for keys that are not drawn items');
   // step 7 ends when both of these are empty
   const oldT = TILE_NAMES.filter((n) => !TILES.has(n)), oldI = ICON_KEYS.filter((n) => !ICONS.has(n));
