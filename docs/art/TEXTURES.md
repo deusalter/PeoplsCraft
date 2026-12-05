@@ -746,3 +746,29 @@ A painter runs these on their own picture before calling a tile done, and a crit
 8. **Beside the interface.** An inventory screenshot with the block's item in a slot over the world showing the same block: the item icon and the ground read as one palette and one light.
 9. **Before and after.** The same headless shot before the step (kept under the step's working pictures) and after, side by side at pixel level. The new one is kept only if it is better there.
 10. **The cost.** After any change to the shader or the atlas: `before/gpu.mjs` on medium and high (chunk fragment within 1 ms of before), and `npm run smoke -- perf` under the machine's lock (frame CPU and intervals no worse). Then the golden baseline, the legacy fixture and the bot scenarios unchanged: this step draws and changes nothing the server simulates or sends.
+
+---
+
+## Notes from the engine
+
+Written after the engine was built and four tiles were drawn through it end to end (`stone` from section 3.2 with three quieter variants, `dirt`, `iron_block`, `oak_leaves`).
+
+**How a map gets into the game.** Write `tile('name', { ... })` in your family's file under `src/render/tex/`, then take the name off `src/render/tex/pending.ts`. `npm test -- texmap` then checks the map: size, palette names, entries, ramps and steps, glow and tint, `.` only in tiles that may be cut out, the ring rule on `turn` tiles. A tile not yet drawn keeps its old painter, so the game runs at every step. Variants are laid into the atlas in the order written, so `v[0]` is what icons, held blocks and drops show.
+
+**Where to look.** `?gallery` shows every variant at 1 and 8 times and a 6 by 6 field laid as the shader lays it (variant, mirror, turn), lit by the relief under a light that follows the pointer: move it from every side. `?gallery&old` is the same page from the old painters, for before and after. In play, a 12 by 12 field and a wall of one block, from above and at eye height, is the test that matters: `node scripts/headless.mjs --query "quick=20261204&fresh" --run <script> --out <dir>` with a script that `fill`s the field in the sky (`T.cmd('fill ...')`). `node scripts/texshot.mjs <folder>` writes every gallery page and the twelve fixed views.
+
+**What the format made easy.**
+
+- Heights are cheap and they carry the form. One step of height on a joint (`3` beside `4`) is enough for the sun to draw a lit lip and a dark lip; a raised chip at `5` reads as a chip. Turned and mirrored copies are lit correctly on every face without the painter thinking about it (tested with a raised square swapped into `stone` on a 3 by 3 by 3 cube from four sides).
+- Variants and turns break the repeat well on a `turn` tile with four variants: a stone field showed no repeat and no grid from above or at eye height.
+- A tinted canopy works as written: paint in the `turf` steps, mark every entry `tint: true`, and the forest's tint does the rest.
+
+**What to avoid (seen at pixel level in play, not guessed).**
+
+- **Spots.** Marks of one shape and size scattered on a flat ground tone read as spots at eye height, even when each mark is irregular and the variants differ: the first `dirt` (damp hollows of 12 to 20 texels in `timber.dk` on `timber.sh`) read as an animal's print across a field. Two steps that far apart in lightness must not form many separate islands; let the second step be one or two large areas that run off the edge, and keep the darkest step to pores.
+- **A blob per block.** One loud mark in one variant of one comes back on every block. The loud mark belongs in one variant of four; the quiet ones carry nearly nothing (thin joints, a chip).
+- **Pillow shapes.** A darker blob with a pit in its middle is a target; put the pit on the blob's edge where two areas meet.
+- **Faces.** Two small bright marks side by side above a third read as eyes and a nose. Rivets and knots go in a row or off the centre line.
+- **Too few holes in leaves.** Holes of one texel next to a dark gap barely show at range; a canopy needs its 15 to 30%, in clusters.
+- **Made blocks show their grid** (the iron block's bevel draws a frame round every block): that is right for a made thing and wrong for anything natural.
+- Glow is now cut at the shader for every tile outside section 7, whatever its block's light value, so a map's `glow` entry outside that list is refused by the test and would not show anyway.
