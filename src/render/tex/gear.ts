@@ -1,5 +1,966 @@
 // The gear family: every tool, weapon, arrow, staff, totem and piece of armour, by tier (item icons).
-// Written in the format of docs/art/TEXTURES.md section 3; the tiles of this family are listed in its section 9.
+// Written in the format of docs/art/TEXTURES.md section 3 (no heights, no kinds) and drawn by its section 8: one
+// texel of root.0 round every silhouette, light from the top left, each tier its own make in its metal's ramp.
 import { icon } from './map';
 
-void icon;
+// ---- pickaxes ----
+
+// A pick carved whole from one crook of oak: a blunt head of pale heartwood, rough, lashed to the haft with
+// straw cord at the eye.
+icon('wood_pickaxe', {
+  pal: { F: 'timber.face', K: 'root.0', S: 'timber.sh', a: 'straw.lt', b: 'straw.sh', f: 'timber.face', h: 'timber.hi', l: 'timber.lt', s: 'timber.sh' },
+  px: [
+    '................',
+    '................',
+    '.....KKK........',
+    '....KhllKK......',
+    '...KlfflllKK....',
+    '...KsfKsfflfK...',
+    '....KK.KKsabfK..',
+    '........KbabK...',
+    '.......KFSsfK...',
+    '......KFSKsffK..',
+    '.....KFSK.KsfK..',
+    '....KFSK..KssK..',
+    '...KFSK....KK...',
+    '..KFSK..........',
+    '.KFSK...........',
+    '..KK............',
+  ],
+});
+
+// A knapped stone point bound across the haft with straw cord: one long jagged arm, a short butt behind.
+icon('stone_pickaxe', {
+  pal: { K: 'root.0', L: 'timber.lt', S: 'timber.sh', a: 'straw.lt', b: 'straw.sh', f: 'stone.face', l: 'stone.lt', s: 'stone.sh' },
+  px: [
+    '................',
+    '................',
+    '................',
+    '.......KK.......',
+    '......KllK......',
+    '.....KlfslK.....',
+    '......KKKabKK...',
+    '........KbafsK..',
+    '.......KLSsfflK.',
+    '......KLSKKsfflK',
+    '.....KLSK..KsfK.',
+    '....KLSK...KsflK',
+    '...KLSK.....KsK.',
+    '..KLSK.......K..',
+    '.KLSK...........',
+    '..KK............',
+  ],
+});
+
+// A forged iron pick: two straight drawn arms tapering to points, a riveted eye, a collar on the haft.
+icon('iron_pickaxe', {
+  pal: { K: 'root.0', L: 'timber.lt', S: 'timber.sh', d: 'iron.dk', f: 'iron.face', h: 'iron.hi', l: 'iron.lt', s: 'iron.sh' },
+  px: [
+    '................',
+    '.....KK.........',
+    '....KhlKK.......',
+    '...KfllllKK.....',
+    '...KsKKflllK....',
+    '....K..KsfllK...',
+    '........KsfdlK..',
+    '........KLfhfK..',
+    '.......KLSsfflK.',
+    '......KLSKKsflK.',
+    '.....KLSK..KsfK.',
+    '....KLSK...KsfK.',
+    '...KLSK....KsK..',
+    '..KLSK......K...',
+    '.KLSK...........',
+    '..KK............',
+  ],
+});
+
+// A lumenite pick cleaved from one gem: flat faces meeting at straight ridges, the clear edge at both ends,
+// seated in a bound socket.
+icon('lumenite_pickaxe', {
+  pal: { K: 'root.0', L: 'timber.lt', S: 'timber.sh', a: 'clay.lt', b: 'clay.sh', f: 'lumen.face', h: 'lumen.hi', l: 'lumen.lt', s: 'lumen.sh' },
+  px: [
+    '................',
+    '....KK..........',
+    '...KhhKK........',
+    '...KlhllKK......',
+    '....KsffllK.....',
+    '.....KKsfflK....',
+    '.......KsablK...',
+    '........KbalK...',
+    '.......KLSsflK..',
+    '......KLSKKsflK.',
+    '.....KLSK..KsfhK',
+    '....KLSK....KshK',
+    '...KLSK......KK.',
+    '..KLSK..........',
+    '.KLSK...........',
+    '..KK............',
+  ],
+});
+
+// A heavy cinder pick: a thick dark head, a hammer face at the back and one pick point with a hot edge.
+icon('cinder_pickaxe', {
+  pal: { K: 'root.0', L: 'timber.lt', S: 'timber.sh', d: 'cinder.dk', f: 'cinder.face', l: 'cinder.lt', s: 'cinder.sh' },
+  px: [
+    '................',
+    '................',
+    '....KKKK........',
+    '...KffffK.......',
+    '...KfssffK......',
+    '...KssdssfK.....',
+    '....KKdssflK....',
+    '......KKdsflK...',
+    '.......KLSsflK..',
+    '......KLSKdsflK.',
+    '.....KLSK.KdsflK',
+    '....KLSK...KdslK',
+    '...KLSK.....KdlK',
+    '..KLSK.......KK.',
+    '.KLSK...........',
+    '..KK............',
+  ],
+});
+
+// An umbrite pick of hollow metal: one curved blade bent back on itself like a claw, its hollow showing as a
+// dark channel down the arm.
+icon('umbrite_pickaxe', {
+  pal: { K: 'root.0', L: 'gloom.lt', S: 'gloom.sh', f: 'umbra.face', h: 'umbra.hi', l: 'umbra.lt', p: 'umbra.pit', s: 'umbra.sh' },
+  px: [
+    '................',
+    '....KKK.........',
+    '...KlllKK.......',
+    '..KlhffllK......',
+    '..KfsKKsflKK....',
+    '..KsK..KKpflK...',
+    '...K....KspflK..',
+    '........KLsflK..',
+    '.......KLSspflK.',
+    '......KLSKKspfK.',
+    '.....KLSK.KspfK.',
+    '....KLSK..KssfK.',
+    '...KLSK..KssKK..',
+    '..KLSK....KK....',
+    '.KLSK...........',
+    '..KK............',
+  ],
+});
+
+// A noctrium pick, thinner and harder: two long needle points, the upper one reaching past the eye, a narrow
+// waisted head.
+icon('noctrium_pickaxe', {
+  pal: { K: 'root.0', L: 'gloom.lt', S: 'gloom.sh', d: 'noct.dk', f: 'noct.face', h: 'noct.hi', l: 'noct.lt', s: 'noct.sh' },
+  px: [
+    '..KK............',
+    '.KhlK...........',
+    '..KllK..........',
+    '...KflKK........',
+    '....KfllKK......',
+    '.....KKsflKK....',
+    '.......KsdflK...',
+    '........KLflK...',
+    '.......KLSsflK..',
+    '......KLSKKsfK..',
+    '.....KLSK..KsfK.',
+    '....KLSK....KsfK',
+    '...KLSK......KsK',
+    '..KLSK........K.',
+    '.KLSK...........',
+    '..KK............',
+  ],
+});
+
+// An aether pick, light and long: a slender head pierced through with an open window either side of the eye.
+icon('aether_pickaxe', {
+  pal: { K: 'root.0', L: 'snow.lt', S: 'snow.sh', d: 'aether.dk', f: 'aether.face', h: 'aether.hi', l: 'aether.lt', s: 'aether.sh' },
+  px: [
+    '................',
+    '...KKK..........',
+    '..KhllKK........',
+    '..KlffllK.......',
+    '...KsKKflK......',
+    '....KssKflK.....',
+    '.....KKsfdlK....',
+    '.......KKflKK...',
+    '.......KLsfKfK..',
+    '......KLSKsKKfK.',
+    '.....KLSK.KsffK.',
+    '....KLSK...KsfK.',
+    '...KLSK.....KsK.',
+    '..KLSK.......K..',
+    '.KLSK...........',
+    '..KK............',
+  ],
+});
+
+// A prism pick: the metal grown through with crystal, which stands out of the head in two spires at the eye
+// and forms the upper point.
+icon('prism_pickaxe', {
+  pal: { K: 'root.0', L: 'snow.lt', S: 'snow.sh', c: 'snow.hi', d: 'prism.dk', e: 'snow.lt', f: 'prism.face', l: 'prism.lt', s: 'prism.sh' },
+  px: [
+    '.........K......',
+    '...KK...KcK.....',
+    '..KceK.KcecK....',
+    '..KeelKKKecK....',
+    '...KsfllKeK.....',
+    '....KsffllK.....',
+    '.....KKsfdlK....',
+    '.......KsfflK...',
+    '.......KLSsflK..',
+    '......KLSKsflK..',
+    '.....KLSK.KsfK..',
+    '....KLSK...KsfK.',
+    '...KLSK....KsK..',
+    '..KLSK......K...',
+    '.KLSK...........',
+    '..KK............',
+  ],
+});
+
+// An eclipse pick: dark violet iron with veins of set lees running along each arm, the points flared like
+// hooks.
+icon('eclipse_pickaxe', {
+  pal: { K: 'root.0', L: 'root.4', S: 'root.3', c: 'eclipse.hi', d: 'eclipse.dk', f: 'eclipse.face', l: 'eclipse.lt', s: 'eclipse.sh' },
+  px: [
+    '................',
+    '..KK............',
+    '.KllKK..........',
+    '.KsfllKK........',
+    '..KKsfclKK......',
+    '....KsfcllK.....',
+    '.....KKsdcfK....',
+    '.......KKccfK...',
+    '.......KLsfcfK..',
+    '......KLSKsfcfK.',
+    '.....KLSK.KsflK.',
+    '....KLSK..KssfK.',
+    '...KLSK..KsKsK..',
+    '..KLSK....K.K...',
+    '.KLSK...........',
+    '..KK............',
+  ],
+});
+
+// ---- axes ----
+
+// A wooden axe: a thick wedge of hardwood through a split in the haft, lashed above and below with cord.
+icon('wood_axe', {
+  pal: { F: 'timber.face', K: 'root.0', S: 'timber.sh', a: 'straw.lt', b: 'straw.sh', f: 'timber.face', l: 'timber.lt', s: 'timber.sh' },
+  px: [
+    '................',
+    '........KK......',
+    '.......KllK..KK.',
+    '......KlfffKKFSK',
+    '.....KlfffsKFSK.',
+    '....KlfffsKFSK..',
+    '....KfffsaFSK...',
+    '.....KssabSK....',
+    '......KKFSK.....',
+    '......KFSK......',
+    '.....KFSK.......',
+    '....KFSK........',
+    '...KFSK.........',
+    '..KFSK..........',
+    '.KFSK...........',
+    '..KK............',
+  ],
+});
+
+// A stone axe: a knapped wedge, its edge chipped in scallops, wedged into the haft and bound with cord.
+icon('stone_axe', {
+  pal: { K: 'root.0', L: 'timber.lt', S: 'timber.sh', a: 'straw.lt', b: 'straw.sh', f: 'stone.face', h: 'stone.hi', l: 'stone.lt', s: 'stone.sh' },
+  px: [
+    '................',
+    '.........K......',
+    '.......KKlKK.KK.',
+    '......KlfffaKLSK',
+    '.....KlffsabLSK.',
+    '....KhffsKKLSK..',
+    '.....KlfsKLSK...',
+    '....KlfsKLSK....',
+    '.....KKsLSK.....',
+    '......KLSK......',
+    '.....KLSK.......',
+    '....KLSK........',
+    '...KLSK.........',
+    '..KLSK..........',
+    '.KLSK...........',
+    '..KK............',
+  ],
+});
+
+// A forged iron axe: a straight-edged blade with a square poll behind the eye and one rivet through the cheek.
+icon('iron_axe', {
+  pal: { K: 'root.0', L: 'timber.lt', S: 'timber.sh', d: 'iron.dk', f: 'iron.face', h: 'iron.hi', l: 'iron.lt', s: 'iron.sh' },
+  px: [
+    '................',
+    '.........KKK....',
+    '......KKKlllK...',
+    '.....KhllfffsK..',
+    '....KlfffdfssSK.',
+    '....KlffffsLSK..',
+    '....KlfffsLSK...',
+    '.....KlssLSK....',
+    '......KKLSK.....',
+    '......KLSK......',
+    '.....KLSK.......',
+    '....KLSK........',
+    '...KLSK.........',
+    '..KLSK..........',
+    '.KLSK...........',
+    '..KK............',
+  ],
+});
+
+// A lumenite axe: a blade cleaved flat as a slate, its long straight edge clear, set in a bound socket.
+icon('lumenite_axe', {
+  pal: { K: 'root.0', L: 'timber.lt', S: 'timber.sh', a: 'clay.lt', b: 'clay.sh', f: 'lumen.face', h: 'lumen.hi', l: 'lumen.lt', s: 'lumen.sh' },
+  px: [
+    '................',
+    '.....KK.........',
+    '....KhhKK.......',
+    '....KlhllK......',
+    '....KlffllKKK...',
+    '....KlffflsLSK..',
+    '....KlfffabSK...',
+    '....KlffsbaK....',
+    '....KhssLSK.....',
+    '.....KKLSK......',
+    '.....KLSK.......',
+    '....KLSK........',
+    '...KLSK.........',
+    '..KLSK..........',
+    '.KLSK...........',
+    '..KK............',
+  ],
+});
+
+// A cinder axe, heavy and dark: a deep bearded blade with a hammer poll, its edge still showing the heat.
+icon('cinder_axe', {
+  pal: { K: 'root.0', L: 'timber.lt', S: 'timber.sh', d: 'cinder.dk', f: 'cinder.face', l: 'cinder.lt', s: 'cinder.sh' },
+  px: [
+    '................',
+    '........KKK.....',
+    '......KKsssKK...',
+    '.....KlsdssffK..',
+    '....KlssdsdffSK.',
+    '....KlsssddfSK..',
+    '....KlssddLSK...',
+    '....KlsssLSK....',
+    '.....KlsLSK.....',
+    '......KLSK......',
+    '.....KLSK.......',
+    '....KLSK........',
+    '...KLSK.........',
+    '..KLSK..........',
+    '.KLSK...........',
+    '..KK............',
+  ],
+});
+
+// An umbrite axe: a crescent blade of hollow metal, the hollow open as a dark groove behind the edge.
+icon('umbrite_axe', {
+  pal: { K: 'root.0', L: 'gloom.lt', S: 'gloom.sh', f: 'umbra.face', l: 'umbra.lt', p: 'umbra.pit', s: 'umbra.sh' },
+  px: [
+    '.......KK.......',
+    '......KllK......',
+    '.....KlfsK......',
+    '....KlfpKKKKKK..',
+    '...KlfpKKffsLSK.',
+    '...KlfpfffsLSK..',
+    '...KlfpffsLSK...',
+    '....KlfpsLSK....',
+    '.....KlfsSK.....',
+    '......KssK......',
+    '.....KLSK.......',
+    '....KLSK........',
+    '...KLSK.........',
+    '..KLSK..........',
+    '.KLSK...........',
+    '..KK............',
+  ],
+});
+
+// A noctrium axe: a narrow blade with a long hooked beard that runs down the haft to a hard point.
+icon('noctrium_axe', {
+  pal: { K: 'root.0', L: 'gloom.lt', S: 'gloom.sh', f: 'noct.face', h: 'noct.hi', l: 'noct.lt', s: 'noct.sh' },
+  px: [
+    '................',
+    '........KK......',
+    '.......KhlK..KK.',
+    '......KlffsKKLSK',
+    '.....KlffsKKLSK.',
+    '.....KlfsKKLSK..',
+    '.....KlfsKLSK...',
+    '.....KlfKLSK....',
+    '.....KlfLSK.....',
+    '.....KlsSK......',
+    '.....KLsK.......',
+    '....KLSK........',
+    '...KLSK.........',
+    '..KLSK..........',
+    '.KLSK...........',
+    '..KK............',
+  ],
+});
+
+// An aether axe, light and long: a tall thin blade worked open with two windows, the haft running high past it.
+icon('aether_axe', {
+  pal: { K: 'root.0', L: 'snow.lt', S: 'snow.sh', f: 'aether.face', l: 'aether.lt', s: 'aether.sh' },
+  px: [
+    '.........K......',
+    '........KlK...KK',
+    '.......KlfK..KLS',
+    '......KlfKsKKLSK',
+    '.....KlfKKsKLSK.',
+    '.....KlffKsLSK..',
+    '.....KlfKKfSK...',
+    '.....KlfKfsK....',
+    '......KlfsK.....',
+    '......KLsK......',
+    '.....KLSK.......',
+    '....KLSK........',
+    '...KLSK.........',
+    '..KLSK..........',
+    '.KLSK...........',
+    '..KK............',
+  ],
+});
+
+// A prism axe: a broad blade grown through with crystal, which breaks out of its back in a row of spires.
+icon('prism_axe', {
+  pal: { K: 'root.0', L: 'snow.lt', S: 'snow.sh', c: 'snow.hi', e: 'snow.lt', f: 'prism.face', l: 'prism.lt', s: 'prism.sh' },
+  px: [
+    '..........K.....',
+    '.........KcKK...',
+    '......KKKceKcK..',
+    '.....KllleeKeK..',
+    '....KlfffsKKLSK.',
+    '....KlfffsKLSK..',
+    '....KlffsKLSK...',
+    '.....KlfsLSK....',
+    '......KsLSK.....',
+    '......KLSK......',
+    '.....KLSK.......',
+    '....KLSK........',
+    '...KLSK.........',
+    '..KLSK..........',
+    '.KLSK...........',
+    '..KK............',
+  ],
+});
+
+// An eclipse axe: violet iron with a horn hooked up from the top of the blade and a vein of lees through it.
+icon('eclipse_axe', {
+  pal: { K: 'root.0', L: 'root.4', S: 'root.3', c: 'eclipse.hi', f: 'eclipse.face', l: 'eclipse.lt', s: 'eclipse.sh' },
+  px: [
+    '.....K..........',
+    '....KlK.........',
+    '....KlfKKK......',
+    '.....KlfllK.KK..',
+    '.....KlccfsKLSK.',
+    '....KlffcfsLSK..',
+    '....KlfffcsSK...',
+    '.....KlfssSK....',
+    '......KsLSK.....',
+    '......KLSK......',
+    '.....KLSK.......',
+    '....KLSK........',
+    '...KLSK.........',
+    '..KLSK..........',
+    '.KLSK...........',
+    '..KK............',
+  ],
+});
+
+// ---- shovels ----
+
+// A wooden shovel: a paddle split from one board, its end worn round, lashed to the haft.
+icon('wood_shovel', {
+  pal: { F: 'timber.face', K: 'root.0', S: 'timber.sh', a: 'straw.lt', b: 'straw.sh', f: 'timber.face', l: 'timber.lt', s: 'timber.sh' },
+  px: [
+    '................',
+    '...........KK...',
+    '..........KllK..',
+    '.........KlfflK.',
+    '........KlfffsK.',
+    '.......KlfffsK..',
+    '.......KsffsK...',
+    '......KbaKsK....',
+    '......KabSK.....',
+    '......KFSK......',
+    '.....KFSK.......',
+    '....KFSK........',
+    '...KFSK.........',
+    '..KFSK..........',
+    '.KFSK...........',
+    '..KK............',
+  ],
+});
+
+// A stone shovel: a flat flake of rock knapped to a rough spade, bound into a fork of the haft.
+icon('stone_shovel', {
+  pal: { K: 'root.0', L: 'timber.lt', S: 'timber.sh', a: 'straw.lt', b: 'straw.sh', f: 'stone.face', h: 'stone.hi', l: 'stone.lt', s: 'stone.sh' },
+  px: [
+    '................',
+    '............K...',
+    '..........KKlK..',
+    '.........KhlfK..',
+    '........KlffsfK.',
+    '.......KlfffsK..',
+    '.......KfffsK...',
+    '.......KasbsK...',
+    '......KbKKKK....',
+    '......KLSK......',
+    '.....KLSK.......',
+    '....KLSK........',
+    '...KLSK.........',
+    '..KLSK..........',
+    '.KLSK...........',
+    '..KK............',
+  ],
+});
+
+// A forged iron spade: a square-ended blade on a riveted socket, a step on its shoulder for the foot.
+icon('iron_shovel', {
+  pal: { K: 'root.0', L: 'timber.lt', S: 'timber.sh', d: 'iron.dk', f: 'iron.face', h: 'iron.hi', l: 'iron.lt', s: 'iron.sh' },
+  px: [
+    '................',
+    '..........KKK...',
+    '.........KhllK..',
+    '........KlffflK.',
+    '.......KlffffsK.',
+    '......KsffffsK..',
+    '.......KsffsK...',
+    '........KdsK....',
+    '.......KsdK.....',
+    '......KLSK......',
+    '.....KLSK.......',
+    '....KLSK........',
+    '...KLSK.........',
+    '..KLSK..........',
+    '.KLSK...........',
+    '..KK............',
+  ],
+});
+
+// A lumenite shovel: a cleaved blade with a chisel end, the clear edge across its tip, set in a bound socket.
+icon('lumenite_shovel', {
+  pal: { K: 'root.0', L: 'timber.lt', S: 'timber.sh', a: 'clay.lt', b: 'clay.sh', f: 'lumen.face', h: 'lumen.hi', l: 'lumen.lt', s: 'lumen.sh' },
+  px: [
+    '................',
+    '............KK..',
+    '...........KhhK.',
+    '..........KlhlK.',
+    '.........KlffsK.',
+    '........KlffsK..',
+    '.......KlffsK...',
+    '.......KssaK....',
+    '......KbaKK.....',
+    '......KLSK......',
+    '.....KLSK.......',
+    '....KLSK........',
+    '...KLSK.........',
+    '..KLSK..........',
+    '.KLSK...........',
+    '..KK............',
+  ],
+});
+
+// A cinder shovel, heavy: a deep scoop of dark metal with a thick rolled lip that still glows dull at the edge.
+icon('cinder_shovel', {
+  pal: { K: 'root.0', L: 'timber.lt', S: 'timber.sh', d: 'cinder.dk', l: 'cinder.lt', s: 'cinder.sh' },
+  px: [
+    '................',
+    '..........KKK...',
+    '.........KlllK..',
+    '........KlsdslK.',
+    '.......KlsddslK.',
+    '......KlsddssK..',
+    '......KsssssK...',
+    '.......KsdsK....',
+    '.......KLSK.....',
+    '......KLSK......',
+    '.....KLSK.......',
+    '....KLSK........',
+    '...KLSK.........',
+    '..KLSK..........',
+    '.KLSK...........',
+    '..KK............',
+  ],
+});
+
+// An umbrite shovel: a curled scoop of hollow metal, rolled at both sides so its hollow shows down the middle.
+icon('umbrite_shovel', {
+  pal: { K: 'root.0', L: 'gloom.lt', S: 'gloom.sh', f: 'umbra.face', l: 'umbra.lt', p: 'umbra.pit', s: 'umbra.sh' },
+  px: [
+    '................',
+    '...........KK...',
+    '..........KllK..',
+    '.........KlfplK.',
+    '........KlfpfsK.',
+    '.......KlfpfsK..',
+    '.......KfpfsK...',
+    '.......KsfsK....',
+    '......KssKK.....',
+    '......KLSK......',
+    '.....KLSK.......',
+    '....KLSK........',
+    '...KLSK.........',
+    '..KLSK..........',
+    '.KLSK...........',
+    '..KK............',
+  ],
+});
+
+// A noctrium shovel: a narrow pointed blade, long and thin, like a trowel drawn out.
+icon('noctrium_shovel', {
+  pal: { K: 'root.0', L: 'gloom.lt', S: 'gloom.sh', d: 'noct.dk', f: 'noct.face', h: 'noct.hi', l: 'noct.lt', s: 'noct.sh' },
+  px: [
+    '.............KhK',
+    '............KlfK',
+    '...........KlfsK',
+    '..........KlfsK.',
+    '.........KlfsK..',
+    '........KlfsK...',
+    '........KfsK....',
+    '.......KdsK.....',
+    '.......KLSK.....',
+    '......KLSK......',
+    '.....KLSK.......',
+    '....KLSK........',
+    '...KLSK.........',
+    '..KLSK..........',
+    '.KLSK...........',
+    '..KK............',
+  ],
+});
+
+// An aether shovel, light and long: a long haft and a blade worked open in the middle, its rim left whole.
+icon('aether_shovel', {
+  pal: { K: 'root.0', L: 'snow.lt', S: 'snow.sh', f: 'aether.face', l: 'aether.lt', s: 'aether.sh' },
+  px: [
+    '...........KK...',
+    '..........KllK..',
+    '.........KlfffK.',
+    '........KlfKKfK.',
+    '.......KlfKKfsK.',
+    '.......KfKKfsK..',
+    '.......KsffsK...',
+    '......KsssKK....',
+    '.......KLSK.....',
+    '......KLSK......',
+    '.....KLSK.......',
+    '....KLSK........',
+    '...KLSK.........',
+    '..KLSK..........',
+    '.KLSK...........',
+    '..KK............',
+  ],
+});
+
+// A prism shovel: crystal grown through the metal stands up out of the blade's back as a row of spires.
+icon('prism_shovel', {
+  pal: { K: 'root.0', L: 'snow.lt', S: 'snow.sh', c: 'snow.hi', e: 'snow.lt', f: 'prism.face', l: 'prism.lt', s: 'prism.sh' },
+  px: [
+    '................',
+    '..........KKK...',
+    '.........KlllK..',
+    '........KlffflK.',
+    '.......KlfffsKcK',
+    '.......KfffsKceK',
+    '.......KsfsKceK.',
+    '......KssKKeKK..',
+    '.......KK..K....',
+    '......KLSK......',
+    '.....KLSK.......',
+    '....KLSK........',
+    '...KLSK.........',
+    '..KLSK..........',
+    '.KLSK...........',
+    '..KK............',
+  ],
+});
+
+// An eclipse shovel: a violet blade cut to a forked tip, a vein of lees running from the socket to the fork.
+icon('eclipse_shovel', {
+  pal: { K: 'root.0', L: 'root.4', S: 'root.3', c: 'eclipse.hi', f: 'eclipse.face', l: 'eclipse.lt', s: 'eclipse.sh' },
+  px: [
+    '...........K.K..',
+    '..........KlKlK.',
+    '.........KlfKfK.',
+    '........KlfcfsK.',
+    '.......KlffcsK..',
+    '......KlffcsK...',
+    '......KsfcsK....',
+    '.......KssK.....',
+    '.......KLSK.....',
+    '......KLSK......',
+    '.....KLSK.......',
+    '....KLSK........',
+    '...KLSK.........',
+    '..KLSK..........',
+    '.KLSK...........',
+    '..KK............',
+  ],
+});
+
+// ---- swords ----
+
+// A wooden sword: one length of oak whittled to a blunt rounded blade, a cord wound round the grip.
+icon('wood_sword', {
+  pal: { F: 'timber.face', K: 'root.0', S: 'timber.sh', a: 'straw.lt', b: 'straw.sh', f: 'timber.face', l: 'timber.lt', s: 'timber.sh' },
+  px: [
+    '................',
+    '...........KK...',
+    '..........KllK..',
+    '.........KlfflK.',
+    '........KlffsK..',
+    '.......KlffsK...',
+    '......KlffsK....',
+    '.....KlffsK.....',
+    '....KlffsK......',
+    '...KSFFsK.......',
+    '..KabaKK........',
+    '.KbabK..........',
+    '.KSSK...........',
+    '..KK............',
+    '................',
+    '................',
+  ],
+});
+
+// A stone sword: a wooden blade with knapped flakes of stone set along both edges in a row of teeth.
+icon('stone_sword', {
+  pal: { F: 'timber.face', K: 'root.0', S: 'timber.sh', a: 'straw.lt', b: 'straw.sh', l: 'stone.lt', s: 'stone.sh' },
+  px: [
+    '................',
+    '............K...',
+    '...........KlK..',
+    '.........KKlFK..',
+    '........KllFSK..',
+    '.......KKlFSsK..',
+    '......KllFSKK...',
+    '.....KKlFSsK....',
+    '....KllFSKK.....',
+    '...KaFFSsK......',
+    '..KbabKKK.......',
+    '.KbabK..........',
+    '.KSSK...........',
+    '..KK............',
+    '................',
+    '................',
+  ],
+});
+
+// A forged iron sword: a straight double edge with a dark fuller, a straight crossguard and a round pommel.
+icon('iron_sword', {
+  pal: { K: 'root.0', L: 'timber.lt', S: 'timber.sh', d: 'iron.dk', f: 'iron.face', h: 'iron.hi', l: 'iron.lt', s: 'iron.sh' },
+  px: [
+    '..............K.',
+    '.............KhK',
+    '............KlfK',
+    '...........KldsK',
+    '..........KldsK.',
+    '.........KldsK..',
+    '........KldsK...',
+    '....K..KldsK....',
+    '...KlKKldsK.....',
+    '...KfsfdsK......',
+    '....KLSKK.......',
+    '...KLSsfK.......',
+    '..KLSKKsK.......',
+    '.KlsK..K........',
+    '.KssK...........',
+    '..KK............',
+  ],
+});
+
+// A lumenite sword: a flat blade cleaved from the gem with a slanted chisel point, both edges clear, a square
+// guard of bound cord.
+icon('lumenite_sword', {
+  pal: { K: 'root.0', L: 'timber.lt', S: 'timber.sh', a: 'clay.lt', b: 'clay.sh', f: 'lumen.face', h: 'lumen.hi', l: 'lumen.lt', s: 'lumen.sh' },
+  px: [
+    '..............K.',
+    '............KKhK',
+    '...........KhhlK',
+    '..........KlhfsK',
+    '.........KlhfsK.',
+    '........KlhfsK..',
+    '.......KlhfsK...',
+    '......KlhfsK....',
+    '.....KlhfsK.....',
+    '....KabfsK......',
+    '...KbabKK.......',
+    '...KLSK.........',
+    '..KLSK..........',
+    '.KLSK...........',
+    '.KSK............',
+    '..K.............',
+  ],
+});
+
+// A cinder sword, heavy: a broad blade that widens toward a clipped point, dark, its edge showing the heat.
+icon('cinder_sword', {
+  pal: { K: 'root.0', L: 'timber.lt', S: 'timber.sh', d: 'cinder.dk', l: 'cinder.lt', s: 'cinder.sh' },
+  px: [
+    '..........KKKK..',
+    '.........KllllK.',
+    '........KlssddK.',
+    '.......KlssddK..',
+    '......KlssddK...',
+    '.....KlssddK....',
+    '....KlssddK.....',
+    '....KlsddK......',
+    '...KdsddK.......',
+    '..KddddK........',
+    '...KLSK.........',
+    '..KLSK..........',
+    '.KddK...........',
+    '.KdK............',
+    '..K.............',
+    '................',
+  ],
+});
+
+// An umbrite sword: a curved single-edged blade of hollow metal, its back hollow as a dark groove, a crescent
+// guard.
+icon('umbrite_sword', {
+  pal: { K: 'root.0', L: 'gloom.lt', S: 'gloom.sh', f: 'umbra.face', l: 'umbra.lt', p: 'umbra.pit', s: 'umbra.sh' },
+  px: [
+    '................',
+    '...........KK...',
+    '..........KllK..',
+    '..........KlfsK.',
+    '.........KlfpsK.',
+    '........KlfpsK..',
+    '.......KlfpsK...',
+    '......KlfpsK....',
+    '...K.KlfpsK.....',
+    '..KlKlfpsK......',
+    '..KfslfsK.......',
+    '...KLSsK........',
+    '..KLSKsK........',
+    '.KLSK.K.........',
+    '.KSK............',
+    '..K.............',
+  ],
+});
+
+// A noctrium sword, thin and hard: a long narrow blade to a needle point in the corner, a ring for a guard.
+icon('noctrium_sword', {
+  pal: { K: 'root.0', L: 'gloom.lt', S: 'gloom.sh', f: 'noct.face', h: 'noct.hi', l: 'noct.lt', s: 'noct.sh' },
+  px: [
+    '..............Kh',
+    '.............Klf',
+    '............KlfK',
+    '...........KlfK.',
+    '..........KlfK..',
+    '.........KlfK...',
+    '........KlfK....',
+    '.......KlfK.....',
+    '....KKKlfK......',
+    '...KfflsK.......',
+    '...KfKsK........',
+    '...KLSsK........',
+    '..KLSKK.........',
+    '.KLSK...........',
+    '.KSK............',
+    '..K.............',
+  ],
+});
+
+// An aether sword, light and long: the blade worked open down its middle in three windows, its two edges left
+// whole.
+icon('aether_sword', {
+  pal: { K: 'root.0', L: 'snow.lt', S: 'snow.sh', f: 'aether.face', l: 'aether.lt', s: 'aether.sh' },
+  px: [
+    '..............K.',
+    '.............KlK',
+    '............KlfK',
+    '...........Klffs',
+    '..........KlfKsK',
+    '.........KlfKfsK',
+    '........KlffsKK.',
+    '.......KlfKfsK..',
+    '......KlfKfsK...',
+    '...K.KlffsKK....',
+    '..KlKlfsKK......',
+    '..KfsfsK........',
+    '...KLSK.........',
+    '..KLSK..........',
+    '.KLSK...........',
+    '..KK............',
+  ],
+});
+
+// A prism sword: crystal grown through the blade breaks out of its back in spires along its length.
+icon('prism_sword', {
+  pal: { K: 'root.0', L: 'snow.lt', S: 'snow.sh', c: 'snow.hi', e: 'snow.lt', f: 'prism.face', l: 'prism.lt', s: 'prism.sh' },
+  px: [
+    '..............K.',
+    '..........K..KlK',
+    '.........KcKKlfK',
+    '........KceKlfsK',
+    '.......K.KelfsK.',
+    '......KcKKlfsK..',
+    '.....KceKlfsK...',
+    '......KelfsK....',
+    '....KKKlfsK.....',
+    '...KlffsKK......',
+    '....KLSK........',
+    '...KLSsK........',
+    '..KLSKK.........',
+    '.KLSK...........',
+    '..KK............',
+    '................',
+  ],
+});
+
+// An eclipse sword: a wavy violet blade, both edges rippled as the iron set, a vein of lees down its middle.
+icon('eclipse_sword', {
+  pal: { K: 'root.0', L: 'root.4', S: 'root.3', c: 'eclipse.hi', f: 'eclipse.face', l: 'eclipse.lt', s: 'eclipse.sh' },
+  px: [
+    '..............K.',
+    '.............KlK',
+    '...........KKlfs',
+    '..........KllcsK',
+    '.........KKlcfK.',
+    '........KlfcsK..',
+    '.......KKlcsK...',
+    '......KlfcsK....',
+    '....KKKlcsK.....',
+    '...KlsfcsK......',
+    '....KfsKK.......',
+    '...KLSK.........',
+    '..KLSK..........',
+    '.KllK...........',
+    '.KssK...........',
+    '..KK............',
+  ],
+});
+
+// The Cairn's edge: a blade of dressed stone, cut lines along its length holding a hot light, a squared guard.
+icon('cairn_edge', {
+  pal: { K: 'root.0', L: 'timber.lt', S: 'timber.sh', c: 'ember.hi', f: 'stone.face', h: 'stone.hi', l: 'stone.lt', s: 'stone.sh' },
+  px: [
+    '..............K.',
+    '.............KhK',
+    '............KlfK',
+    '...........KlcsK',
+    '..........KlfsK.',
+    '.........KlcsK..',
+    '........KlfsK...',
+    '...KK..KlcsK....',
+    '..KllKKlfsK.....',
+    '..KlffsfsK......',
+    '...KssKsK.......',
+    '...KLSKK........',
+    '..KLSK..........',
+    '.KlsK...........',
+    '.KssK...........',
+    '..KK............',
+  ],
+});
+
+// ---- bows ----
