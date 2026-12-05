@@ -105,3 +105,46 @@ test('the decoder refuses a malformed map and reads a good one', () => {
   assert.throws(() => decode('t', { a: '#9da695' }, { px: Array(16).fill('aaaaaaaaaaaaaaaa') }));
   assert.throws(() => decode('t', { a: 'stone.face' }, { px: Array(16).fill('aaaaaaaaaaaaaaaa'), h: Array(16).fill('4444444444444448') }));
 });
+
+/** CIE L* of a palette name. */
+function lightness(name: string): number {
+  const [r, g, b] = entry(name).rgb, lin = (v: number): number => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  const y = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  return y > 0.008856 ? 116 * Math.cbrt(y) - 16 : 903.3 * y;
+}
+
+test('every tile keeps the counts of section 10.2', () => {
+  const bad: string[] = [];
+  const pale = /^(snow|sand|cloud|salt_crust|sandstone|ice)/;
+  for (const [name, d] of TILES) d.v.forEach((v, i) => {
+    const what = `${name} v${i}`, nameOf = (ch: string): string => { const e = d.pal[ch]; return typeof e === 'string' ? e : e.c; };
+    const count = new Map<string, number>();
+    let solid = 0;
+    for (const row of v.px) for (const ch of row) if (ch !== '.') { count.set(ch, (count.get(ch) ?? 0) + 1); solid++; }
+    if (!solid) return;
+    const chars = [...count.keys()], ls = new Map(chars.map((c) => [c, lightness(nameOf(c))]));
+    const ground = [...count].sort((a, b) => b[1] - a[1])[0];
+    if (ground[1] < 0.4 * solid) bad.push(`${what}: ground tone covers ${Math.round((100 * ground[1]) / solid)}%, at least 40%`);
+    const dark = chars.reduce((a, c) => (ls.get(c)! < ls.get(a)! ? c : a)), light = chars.reduce((a, c) => (ls.get(c)! > ls.get(a)! ? c : a));
+    for (const [c, w] of [[dark, 'darkest'], [light, 'lightest']] as const)
+      if (c !== ground[0] && count.get(c)! > 0.08 * solid) bad.push(`${what}: the ${w} step covers ${Math.round((100 * count.get(c)!) / solid)}%, at most 8%`);
+    const range = ls.get(light)! - ls.get(dark)!;
+    if (range < (pale.test(name) ? 15 : 25)) bad.push(`${what}: lightness range ${range.toFixed(0)}, at least ${pale.test(name) ? 15 : 25}`);
+    // an orphan: a texel two or more steps of its ramp away from all eight neighbours
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const ch = v.px[y][x];
+      if (ch === '.') continue;
+      const me = rampOf(nameOf(ch));
+      let lone = true;
+      for (let dy = -1; dy <= 1 && lone; dy++) for (let dx = -1; dx <= 1 && lone; dx++) {
+        if (!dx && !dy) continue;
+        const o = v.px[(y + dy + 16) & 15][(x + dx + 16) & 15];
+        if (o === '.') continue;
+        const them = rampOf(nameOf(o));
+        if (them.ramp !== me.ramp || me.step < 0 || them.step < 0 || Math.abs(them.step - me.step) < 2) lone = false;
+      }
+      if (lone) { bad.push(`${what}: orphan texel at ${x},${y}`); break; }
+    }
+  });
+  assert.deepEqual(bad, []);
+});

@@ -6,7 +6,7 @@ import { tile } from './map';
 // hammer facets. Made, so it never turns.
 tile('iron_block', {
   kind: 'metal', rot: 'none',
-  pal: { h: 'iron.hi', l: 'iron.lt', f: 'iron.face', s: 'iron.sh' },
+  pal: { h: 'iron.hi', l: 'iron.lt', f: 'iron.face', s: 'iron.sh', d: 'iron.dk' },
   v: [{
     px: [
       'llllllllllllllls',
@@ -18,7 +18,7 @@ tile('iron_block', {
       'llllllllllllllls',
       'lffhlffffhlfffhs',
       'lffssffffssfffss',
-      'lsssssssssssssss',
+      'ldddddddddddddds',
       'lfffffffffffffss',
       'lffffffflfffffss',
       'lfffffffsfffffss',
@@ -36,7 +36,7 @@ tile('iron_block', {
       '5555555555555553',
       '5446544446544463',
       '5443344443344433',
-      '5333333333333333',
+      '5222222222222223',
       '5444444444444433',
       '5444444454444433',
       '5444444434444433',
