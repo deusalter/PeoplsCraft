@@ -1258,53 +1258,53 @@ tile('snowy_side', {
   ],
 });
 
-// Sea ice: clear, cold and even, crossed by a white fracture that runs off the edges, a darker line along one side
-// of it where the plates have shifted. Of glass kind, so it shines and has no relief; its see-through is set
-// by the engine.
+// Sea ice: clear and cold, with a deeper plane under the surface where the dark water shows through in broad
+// areas that run off the edges, and bubbles trapped in it, small, lit on top with their foot a step down. In one
+// variant a white fracture runs across, a step dimmer where it crosses the deep plane, with the plate beside it sunk a step for part of its length and two thin
+// broken branches off it; in the other only a short hairline. Of glass kind, so it shines and has no relief; its
+// see-through is set by the engine.
 tile('ice', {
   kind: 'glass', rot: 'turn',
   pal: { h: 'aether.hi', b: 'aether.lt', c: 'aether.face', d: 'aether.sh' },
   v: [
     {
-      // A straight fracture across a corner, forked at its end.
       px: [
-        'bbbbbbbbbbbbhbbb',
-        'bbbbbbbbbbbhcbbb',
-        'bbbbbbbbbbhcbbbb',
-        'bbbbbbbbbhcbbbbb',
-        'bbbbbbbbhcbbbbbb',
-        'bbbbbbbhcbbbbbbb',
-        'bbbbbbhbbbbbbbbb',
-        'bbbbbhbbbbbbbbbb',
-        'bbbbhbbbbbbbbbbb',
-        'hhhhcbbbbbbbbbbb',
-        'bbbbbhbbbbbbbbbb',
-        'bbbbbbhbbbbbbbbb',
-        'bbbbbbbbbbbbbbbb',
-        'bbbbbbbbbbbbbbbb',
-        'bbbbbbbbbbbbbbbb',
-        'bbbbbbbbbbbbbbbb',
+        'cccccccbbbbbbbcc',
+        'cccccccbbbbbbbcc',
+        'cccccccbbbbbbbbc',
+        'ccccbbbbbbbbbbbc',
+        'ccbbbbbbbbbbbbbc',
+        'ccbbbbbbbbbbbbbb',
+        'cbbbbbbbbbbbbbbb',
+        'bcbbbbbbbbbbbbbb',
+        'bccbbbbbbbbbbbbb',
+        'bcccbbbbbbbbbbbb',
+        'bbccchbbbhbbbbbb',
+        'bhbccdchbcbbhhbb',
+        'bbchbccccbbbccbb',
+        'bbcccbbchbbcccbb',
+        'bbcccccbhhhbccbb',
+        'ccccccccbbhhhbcc',
       ],
     },
     {
-      // A fracture from edge to edge, stepped, with its shadowed side.
       px: [
-        'bbbbbbbbbbbbbbbb',
-        'bbbbbbbbbbbbbbbb',
-        'bbbbbbbbbbbbbbbb',
-        'bbbbbbbbbbbbbbbb',
-        'bbbbbbbbbbbbbbbb',
-        'bbbbbbbbbbbbbbbb',
-        'hhhbbbbbbbbbbbbb',
-        'cbbhhhbbbbbbbbbb',
-        'bbbccbhhhbbbbbbb',
-        'bbbbbbcccdhhbbbb',
-        'bbbbbbbbbbccdhhh',
-        'bbbbbbbbbbbbbccb',
-        'bbbbbbbbbbbbbbbb',
-        'bbbbbbbbbbbbbbbb',
-        'bbbbbbbbbbbbbbbb',
-        'bbbbbbbbbbbbbbbb',
+        'cccccccbbbbbbbcc',
+        'ccccccbbbbbbbbbc',
+        'cccbbbbbbbbbbbbb',
+        'ccbbbbbbbbbbbbbb',
+        'ccbbbbbbbhbbbbbb',
+        'ccbbbbbbbcbbbbbb',
+        'chbbbbbbbbbbbbbc',
+        'cddbbbbbhhbbbbbc',
+        'cchbbbbhbbbbbbbb',
+        'bbdbbbhbbbbbccbb',
+        'bbbbhhbbbbbccccb',
+        'bbbhhbbbbbcccccb',
+        'bbbbbbbbbbcccccc',
+        'cbbbbccbbbcccccc',
+        'ccbbbcccbbbbcccc',
+        'ccccccccbbbbbccc',
       ],
     },
   ],
