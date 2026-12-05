@@ -122,7 +122,13 @@ async function views() {
         const g = T.game;
         await T.until(() => g.ready && g.world.counts().waiting === 0, 60000).catch(() => {});
         if (!String(await T.cmd('fly')).includes('true')) await T.cmd('fly');
-        g.player.pitch = -0.22; await T.run(2500);
+        // step off the arrival gate, which would fill the picture, onto open ground of the realm
+        const p = g.player, x = Math.round(p.x) + 24, z = Math.round(p.z) + 24;
+        await T.cmd(`tp ${x} ${Math.round(p.y) + 2} ${z}`);
+        await T.until(() => g.world.counts().waiting === 0, 60000).catch(() => {});
+        const y = T.floor(x, Math.round(p.y) + 2, z);
+        await T.cmd(`tp ${x + 0.5} ${y + 2.6} ${z + 0.5}`);
+        p.yaw = 2.4; p.pitch = -0.2; await T.run(2500);
       }, dim);
       await s.shot(name(label));
       if (dim === 2) {
