@@ -2,6 +2,7 @@
 // For opaque tiles the alpha channel is a mask (0 = tinted by biome, or glowing if the block is
 // emissive); for cutout / translucent tiles it is ordinary coverage.
 import { hash01, hashInt, mulberry32, strSeed } from '../core/noise';
+import { TILES, decodeTile } from './tex';
 
 export const TS = 16;
 type Rnd = () => number;
@@ -643,7 +644,36 @@ PAINTERS.cairn_base_broken = eaten('cairn_base', 4);
 PAINTERS.altar8_broken = eaten('altar8', 3);
 PAINTERS.altar8_top_broken = eaten('altar8_top', 2);
 
+/** Tiles the shader blends by their own alpha: their map's texels keep full coverage. */
+const SEE_THROUGH = new Set(['ice', 'hollow_portal', 'rift_portal', 'water']);
+
+/**
+ * The colour layer of a tile drawn as a pixel map, in the alpha convention the chunk shader reads today: on a solid
+ * tile alpha 0 is the tint mask and 1 - alpha the glow mask; on a cut-out or see-through tile alpha is coverage only.
+ */
+function fromMap(name: string): Uint8ClampedArray | undefined {
+  const d = decodeTile(name);
+  if (!d) return undefined;
+  const def = TILES.get(name)!;
+  let cut = false;
+  for (let i = 0; i < 256; i++) if (d.rgba[i * 4 + 3] === 0) { cut = true; break; }
+  if (cut || SEE_THROUGH.has(name) || def.tint === 'foliage') return d.rgba;
+  for (let i = 0; i < 256; i++) {
+    if (d.tint[i]) d.rgba[i * 4 + 3] = 0;
+    else if (d.glow[i]) d.rgba[i * 4 + 3] = 255 - d.glow[i];
+  }
+  return d.rgba;
+}
+
+/** The tile's picture: its pixel map when one is written, else the painter it had before the maps. */
 export function paintTile(name: string): Uint8ClampedArray {
+  const m = fromMap(name);
+  if (m) return m;
+  return paintOld(name);
+}
+
+/** The painter a tile had before the pixel maps, kept for `?gallery&old` and for tiles not yet drawn. */
+export function paintOld(name: string): Uint8ClampedArray {
   const t = new Px(), p = PAINTERS[name], seed = strSeed(name);
   if (p) p(t, mulberry32(seed), seed);
   else { console.warn('no painter for texture', name); t.each((x, y) => ((x >> 2) + (y >> 2)) % 2 ? 0xff00ff : 0x101010); }
