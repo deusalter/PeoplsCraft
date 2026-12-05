@@ -260,25 +260,25 @@ const M: MobDef[] = [
   // Gloomroot Hollows
   { key: 'sporeling', name: 'Kavak', hp: 60, dmg: 22, def: 6, speed: 2.8, xp: 30, coins: [4, 10], hw: 0.4, h: 0.8, ai: 'hopper', hostile: true, aggro: 18, voice: 1.3,
     parts: [...blob(0x3f8f86, 0.85, 0x8af0d8, 0x101018, 0.8), { s: [1.0, 0.2, 1.0], p: [0, 0.78, 0], c: 0x6a3f9a, a: 'squash', e: 0.3 }],
-    drops: [['spore_sac', 0.6, 1, 2], ['glowshroom', 0.3, 1, 1]], spawn: [{ dim: 1, where: 'cave', time: 'any', weight: 10, group: [1, 3] }] },
+    drops: [['spore_sac', 0.6, 1, 2], ['glowshroom', 0.3, 1, 1]], spawn: [{ dim: 1, where: 'cave', time: 'any', weight: 10, group: [1, 3] }, { dim: 0, where: 'surface', time: 'night', weight: 6, group: [2, 4], flag: 'boss:4', gate: 1, gateR: 48 }, { dim: 0, where: 'cave', time: 'night', weight: 6, group: [2, 4], flag: 'boss:4', gate: 1, gateR: 48 }] },
   { key: 'mycelid_knight', name: 'Asikavak', hp: 110, dmg: 30, def: 12, speed: 2.2, xp: 50, coins: [8, 18], hw: 0.4, h: 2.0, ai: 'melee', hostile: true, aggro: 20, knockRes: 0.5, voice: 0.4,
     parts: biped(0x4a5a6a, { h: 2.0, w: 0.75, skin: 0xa8b4c8, legs: 0x3f4f5c, hat: 0x6a3f9a, weapon: 0x8af0d8, pads: 0x6a3f9a, face: false }),
-    drops: [['spore_sac', 0.7, 1, 2], ['umbrite_ore', 0.3, 1, 2], ['bone', 0.5, 1, 3]], spawn: [{ dim: 1, where: 'cave', time: 'any', weight: 7, group: [1, 2] }] },
+    drops: [['spore_sac', 0.7, 1, 2], ['umbrite_ore', 0.3, 1, 2], ['bone', 0.5, 1, 3]], spawn: [{ dim: 1, where: 'cave', time: 'any', weight: 7, group: [1, 2] }, { dim: 0, where: 'surface', time: 'night', weight: 1, group: [1, 1], flag: 'boss:4', gate: 1, gateR: 48 }, { dim: 0, where: 'cave', time: 'night', weight: 1, group: [1, 1], flag: 'boss:4', gate: 1, gateR: 48 }] },
   { key: 'umbral_moth', name: 'Salaha', hp: 45, dmg: 20, def: 3, speed: 3.6, xp: 30, coins: [4, 10], hw: 0.3, h: 0.5, ai: 'flyer', hostile: true, aggro: 20, range: 9, proj: 'mothdust', rate: 2.6, voice: 2.2,
     parts: flyer(0x3a2a5a, 0.34, 0.6, 0x9a5af0, 0xf0e0ff, 1), drops: [['moth_dust', 0.7, 1, 2]], spawn: [{ dim: 1, where: 'cave', time: 'any', weight: 8, group: [1, 3] }] },
   { key: 'glowmaw', name: 'Sagāl', hp: 80, dmg: 28, def: 8, speed: 3.8, xp: 40, coins: [6, 14], hw: 0.45, h: 1.0, ai: 'melee', hostile: true, aggro: 22, voice: 0.5,
     parts: quad(0x24343c, { w: 0.7, h: 0.6, l: 1.3, leg: 0.4, head: 0.55, glow: 1, eye: 0x3fe6c8, tail: 0x3fe6c8, back: 0x2f8a86, snout: 0x16242a, ears: 0x2f8a86, pat: 1 }),
-    drops: [['spore_sac', 0.4, 1, 1], ['hide', 0.6, 1, 2], ['noctrium_ore', 0.15, 1, 1]], spawn: [{ dim: 1, where: 'cave', time: 'any', weight: 6, group: [1, 2] }] },
+    drops: [['spore_sac', 0.4, 1, 1], ['hide', 0.6, 1, 2], ['noctrium_ore', 0.15, 1, 1]], spawn: [{ dim: 1, where: 'cave', time: 'any', weight: 6, group: [1, 2] }, { dim: 0, where: 'surface', time: 'night', weight: 3, group: [1, 2], flag: 'boss:4', gate: 1, gateR: 48 }, { dim: 0, where: 'cave', time: 'night', weight: 3, group: [1, 2], flag: 'boss:4', gate: 1, gateR: 48 }] },
 
   // The Skyrift
   { key: 'rift_ray', name: 'Vihanga', hp: 130, dmg: 40, def: 12, speed: 4.2, xp: 80, coins: [10, 24], hw: 0.5, h: 0.5, ai: 'flyer', hostile: true, aggro: 28, voice: 0.9,
     parts: [...flyer(0x4a5ab0, 0.5, 1.1, 0x9ab6ff, 0xffffff, 1), { s: [0.08, 0.08, 0.9], p: [0, 0.3, -0.5], o: [0, 0, -0.45], c: 0x9ab6ff, a: 'tail' }],
-    drops: [['rift_scale', 0.8, 1, 2]], spawn: [{ dim: 2, where: 'air', time: 'any', weight: 9, group: [1, 2] }] },
+    drops: [['rift_scale', 0.8, 1, 2]], spawn: [{ dim: 2, where: 'air', time: 'any', weight: 9, group: [1, 2] }, { dim: 0, where: 'air', time: 'any', weight: 3, group: [1, 1], flag: 'boss:5', gate: 2, gateR: 64 }] },
   { key: 'shardling', name: 'Sakal', hp: 200, dmg: 46, def: 22, speed: 2.4, xp: 110, coins: [14, 30], hw: 0.45, h: 1.7, ai: 'melee', hostile: true, aggro: 20, knockRes: 0.6, voice: 1.9,
     parts: biped(0xd8d0f6, { h: 1.7, w: 0.8, skin: 0xf4f0ff, legs: 0xa8a0d6, face: false }).map((p) => ({ ...p, e: p.e || 0.25 })),
-    drops: [['shard', 0.8, 1, 2], ['prismite_ore', 0.12, 1, 1]], spawn: [{ dim: 2, where: 'surface', time: 'any', weight: 8, group: [1, 2] }] },
+    drops: [['shard', 0.8, 1, 2], ['prismite_ore', 0.12, 1, 1]], spawn: [{ dim: 2, where: 'surface', time: 'any', weight: 8, group: [1, 2] }, { dim: 0, where: 'surface', time: 'night', weight: 2, group: [1, 1], flag: 'boss:6', gate: 2, gateR: 48 }] },
   { key: 'aether_wisp', name: 'Kajjot', hp: 90, dmg: 38, def: 6, speed: 3.4, xp: 70, coins: [10, 22], hw: 0.3, h: 0.6, ai: 'flyer', hostile: true, aggro: 24, range: 12, proj: 'aetherbolt', rate: 2, glow: true, voice: 2.4,
-    parts: wisp(0x6fc0f0, 0.36, 0xf4f8ff), drops: [['rift_scale', 0.3, 1, 1], ['mana_crystal', 0.6, 1, 3]], spawn: [{ dim: 2, where: 'air', time: 'any', weight: 8, group: [1, 3] }] },
+    parts: wisp(0x6fc0f0, 0.36, 0xf4f8ff), drops: [['rift_scale', 0.3, 1, 1], ['mana_crystal', 0.6, 1, 3]], spawn: [{ dim: 2, where: 'air', time: 'any', weight: 8, group: [1, 3] }, { dim: 0, where: 'air', time: 'night', weight: 3, group: [1, 2], flag: 'boss:6', gate: 2, gateR: 48 }] },
 
   // event creatures
   { key: 'ashen_raider', name: 'Shūra', hp: 34, dmg: 13, def: 3, speed: 2.9, xp: 14, coins: [3, 8], hw: 0.3, h: 1.8, ai: 'melee', hostile: true, aggro: 40, voice: 0.7,
