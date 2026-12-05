@@ -622,7 +622,7 @@ for (const [key, steps] of CODEX) {
   // 9.11 (part 8)
   for (const k of ['sea_store', 'mud_store', 'quarry_store', 'sand_store', 'air_store']) e('site.sight', k, 'rpg-stores', { limit: 160 });
   for (const k of ['fitted_stone', 'loose_stone']) e('block.desc', k, 'rpg-stores', { limit: 90 });
-  for (const k of ['fitted_weak', 'fitted_loose', 'fitted_sets', 'share', 'lees_taken', 'jar_gone', 'store_quiet']) e('toast', k, 'rpg-stores', { limit: 60 });
+  for (const k of ['fitted_weak', 'fitted_loose', 'fitted_sets', 'share', 'lees_taken', 'jar_gone', 'store_quiet']) e('toast', k, 'rpg-stores', { limit: 60, slots: { share: ['{items}'], lees_taken: ['{n}'], store_quiet: ['{n}'] }[k] });
   e('banner', 'flood', 'rpg-stores', { limit: 60 });
   // 10.8 (part 9)
   for (const k of ['title', 'travel', 'bed', 'fall', 'known_none', 'cooling', 'no_stone', 'fight', 'no_crossing', 'mark_add', 'mark_remove', 'killed', 'near_end']) e('map.ui', k, 'rpg-map', k === 'cooling' ? { slots: ['{s}'] } : k === 'near_end' ? { slots: ['{name}'] } : {});

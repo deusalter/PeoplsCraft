@@ -8,7 +8,8 @@ import { BIOME } from '../../data/biomes';
 import type { Climate } from './climate';
 import { COLUMN, CROSSING, DIRS, FIRE_RING, FOLD, LAMP_ROW, LONE_TREE, PAN, PRINTS, QUARRY, SHAFT, STUMP, TREE_FLOOR } from './traces';
 import { stampTree } from './overworld';
-import { skyOf } from './sky';
+import { skyColumn, skyOf } from './sky';
+import { buildStore, planAt, regionOf, sealDungeon, storePlan } from './stores';
 import type { ChunkWriter } from './types';
 
 export { crossingLine, fireRing, foldRuns, iceAt, lampRowSeen, loneTree, panClean, printsLine, quarryAxes, shaftTop, spireColumn, summitColumn, treeFloorRise, DIRS, DIRS8 } from './traces';
@@ -196,6 +197,8 @@ export const STRUCTS: StructType[] = [
         else if (i > 0 || rooms.length < (sealed ? 5 : 4)) { w.set(p[0], y, p[1], B.brood_nest); w.ent(p[0], y, p[1], 'nest', i % 2 ? 'rustbound' : 'stonegnawer'); }
         if (r() < 0.5) { w.set(p[0] - 3, y, p[1] + 2, B.crate); w.ent(p[0] - 3, y, p[1] + 2, 'crate', 'crate'); }
       });
+      // from step 5 on the room before the last is fitted stone, and the chests are store chests (docs/rpg/DESIGN.md 9.3)
+      if (gen >= 3) { const plan = storePlan('dungeon', regionOf('dungeon', x), regionOf('dungeon', z), _seed, _cl!, gen); if (plan) sealDungeon(w, plan); }
     } },
   { key: 'arena1', dim: 0, cell: 14, chance: 1, radius: 16, salt: 101, y: 'surface', sight: { dist: 16, since: 2, point: stoneOn(2) },
     // from step 4 on no other floor of the row lies as near the spawn as the first
@@ -375,7 +378,61 @@ export const STRUCTS: StructType[] = [
       pillar(w, x + 3, y, z, 3, B.star_log, B.prism_crystal); pillar(w, x - 3, y, z, 2, B.star_log, B.prism_crystal);
       void r;
     } },
+  // the stores of step 5 (docs/rpg/DESIGN.md 9.3), each built from its plan
+  { key: 'sea_store', dim: 0, cell: 24, chance: 0.5, radius: 34, salt: 257, y: 'under', since: 3, site: true,
+    fits(x, z, cl, seed, gen) {
+      if (!cl || cl.biomeAt(x, z) !== BIOME.ocean || cl.heightAt(x, z) > SEA - 8) return false;
+      const plan = planAt('sea_store', [x, 0, z], regionOf('sea_store', x), regionOf('sea_store', z), seed, cl, gen);
+      // the rock stands over every room: none breaks the bed but where it is opened
+      return !!plan && plan.rooms[0].y > 6 && plan.rooms.every((q) => { for (let dz = -1; dz <= q.d; dz += 2) for (let dx = -1; dx <= q.w; dx += 2) if (cl.heightAt(q.x + dx, q.z + dz) < q.y + q.h + 2) return false; return true; });
+    },
+    build(w, x, y, z, _r, cl, seed, gen) { storeBuild(w, 'sea_store', x, y, z, cl, seed, gen); } },
+  { key: 'mud_store', dim: 0, cell: 12, chance: 0.5, radius: 30, salt: 263, y: 'under', since: 3, site: true,
+    fits(x, z, cl, seed, gen) {
+      if (!cl || cl.biomeAt(x, z) !== BIOME.swamp || cl.heightAt(x, z) <= SEA) return false;
+      const plan = planAt('mud_store', [x, 0, z], regionOf('mud_store', x), regionOf('mud_store', z), seed, cl, gen);
+      return !!plan && plan.rooms[3].y > 6 && plan.rooms.every((q) => cl.heightAt(q.x + 4, q.z + 4) > q.y + q.h + 2);
+    },
+    build(w, x, y, z, _r, cl, seed, gen) { storeBuild(w, 'mud_store', x, y, z, cl, seed, gen); } },
+  { key: 'quarry_store', dim: 0, cell: 8, chance: 0.5, radius: 9, salt: 211, y: 'surface', since: 3, long: true, reach: 72,
+    // the quarry's own origin, where the quarry stands and its hash says a store lies behind its face; the cut and the
+    // rooms keep clear of every village, ruin and floor by the whole reach
+    fits(x, z, cl, seed, gen) {
+      const rx = regionOf('quarry_store', x), rz = regionOf('quarry_store', z), q = structAt(QUARRY, rx, rz, seed, cl, gen);
+      if (!q || q[0] !== x || q[2] !== z || hash01(rx, 271, rz, seed) >= 0.5) return false;
+      for (const u of STRUCTS) {
+        if (u.dim !== 0 || !OLD_NEAR(u.key) || !has(u, gen)) continue;
+        const d = 72 + u.radius + 2;
+        if (regionsNear(u, x, z, d, (ux, uz) => near(structAt(u, ux, uz, seed, cl, gen), x, z, d))) return false;
+      }
+      return true;
+    },
+    build(w, x, y, z, _r, cl, seed, gen) { storeBuild(w, 'quarry_store', x, y, z, cl, seed, gen); } },
+  { key: 'sand_store', dim: 0, cell: 16, chance: 0.6, radius: 28, salt: 277, y: 'under', since: 3, site: true,
+    fits(x, z, cl, seed, gen) {
+      if (!cl || cl.biomeAt(x, z) !== BIOME.desert) return false;
+      // level as a village's ground
+      const a = cl.heightAt(x + 14, z), b = cl.heightAt(x - 14, z), c = cl.heightAt(x, z + 14), d = cl.heightAt(x, z - 14);
+      if (Math.max(a, b, c, d) - Math.min(a, b, c, d) > 9 || Math.min(a, b, c, d) < SEA) return false;
+      // at least 64 from a fire's ring, as the ring is drawn without the rule of sites apart
+      if (regionsNear(FIRE_RING, x, z, 64, (fx, fz) => near(draw(FIRE_RING, fx, fz, seed, cl, gen, false), x, z, 64))) return false;
+      const plan = planAt('sand_store', [x, 0, z], regionOf('sand_store', x), regionOf('sand_store', z), seed, cl, gen);
+      return !!plan && plan.rooms[0].y > 6;
+    },
+    build(w, x, y, z, _r, cl, seed, gen) { storeBuild(w, 'sand_store', x, y, z, cl, seed, gen); } },
+  { key: 'air_store', dim: 2, cell: 20, chance: 0.5, radius: 14, salt: 283, y: 150, since: 3, site: true,
+    // far from any island: no island top within 48 strides, on a 12-stride grid of 81 samples
+    fits(x, z, _cl, seed) {
+      for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) if (skyColumn(seed, x + 12 * i, z + 12 * j).top >= 0) return false;
+      return true;
+    },
+    build(w, x, y, z, _r, cl, seed, gen) { storeBuild(w, 'air_store', x, y, z, cl, seed, gen); } },
 ];
+/** Build a store of step 5 at its origin from its plan. */
+function storeBuild(w: ChunkWriter, kind: 'sea_store' | 'mud_store' | 'quarry_store' | 'sand_store' | 'air_store', x: number, y: number, z: number, cl: Climate | null, seed: number, gen: number): void {
+  const plan = planAt(kind, [x, y, z], regionOf(kind, x), regionOf(kind, z), seed, cl, gen);
+  if (plan) buildStore(w, plan);
+}
 const BY_KEY = new Map(STRUCTS.map((s) => [s.key, s]));
 /** From step 4 on a vault of the hollow lies outside the round of every killing floor near it, so its doorway opens on
  *  the passage its lamp row cuts. `lamp_row` takes the same test, so that it keeps the vault's origins. */

@@ -1,1 +1,23 @@
-{}
+{
+ "site.sight:sea_store": "Dressed stone under the sea bed, and one dressed stone set on the bed over it, never carried away.",
+ "site.sight:mud_store": "Four dressed stones sunk in a ring in the mud. Under them a fitted stone, flush, with no joint to start a tool in.",
+ "site.sight:quarry_store": "A cut runs back from the quarry's face into the rock, three wide and dark, straighter than any cave.",
+ "site.sight:sand_store": "Rooms of dressed stone under the sand, full of sand to the waist. A hole in the floor goes down into deep rock.",
+ "site.sight:air_store": "Two rooms of dressed stone on a disc of island rock, far out over the void with no island near.",
+ "codex.seen:site:sea_store": "Six rooms under the sea bed, the passages a step higher than the floors. The roof lies four under the bed. Opened, it lets the sea in a room at a time. Nests put out nothing in water.",
+ "codex.seen:site:mud_store": "Every room is fitted stone against the wet, two deep in mud, and each holds a nest. The rooms step down, and the last lies in the deepest mud.",
+ "codex.seen:site:quarry_store": "The cut runs thirty strides into the dark before the rooms. Housings stand half dressed in the first room. Things come up on the cut's floor until torches stand along it.",
+ "codex.seen:site:sand_store": "Full of sand. The hole in the first room goes down to deep rock, where something came up from below. The chest lies under the sand of the last room, by a nest.",
+ "codex.seen:site:air_store": "Reached only by building out to it. Rays come up at anyone standing far from an island. The inner room is fitted stone.",
+ "codex.seen:block:fitted_stone": "Dressed stone set back in the cell it was cut from, with no joint for a tool. A pick still breaks it, slowly. An older animal's or a great feeder's remains loosen it at once.",
+ "block.desc:fitted_stone": "Set back flush, with no open joint. A pick breaks it slowly; strong remains loosen it.",
+ "block.desc:loose_stone": "Loosened. It breaks at a touch, and sets again if left a minute.",
+ "toast:fitted_weak": "Only older animals' or great feeders' remains loosen it.",
+ "toast:fitted_loose": "The stone gives.",
+ "toast:fitted_sets": "The stone has set again.",
+ "toast:share": "Your share: {items}.",
+ "toast:lees_taken": "{n} coins of lees.",
+ "toast:jar_gone": "The jar is gone. Someone opened this first.",
+ "toast:store_quiet": "The store is quiet. {n} experience.",
+ "banner:flood": "The sea is coming in."
+}

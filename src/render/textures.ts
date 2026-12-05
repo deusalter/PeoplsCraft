@@ -645,6 +645,16 @@ const eaten = (name: string, n: number): P => (t, r) => {
     if (!hole.has(y * 16 + x - 1)) t.shade(x - 1, y, 0.12);
   }
 };
+/** A fitted stone is dressed stone with a fine seam just inside its edge, where it was set back flush; loosened, the
+ *  same tile lighter, the seam open. */
+const fitted = (lift: number, seam: number): P => (t) => {
+  const s = strSeed('wardstone');
+  wardP(t, mulberry32(s), s);
+  for (let i = 1; i < 15; i++) for (const [x, y] of [[i, 1], [i, 14], [1, i], [14, i]]) t.shade(x, y, seam);
+  if (lift) for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) t.shade(x, y, lift);
+};
+PAINTERS.fitted_stone = fitted(0, -0.22);
+PAINTERS.loose_stone = fitted(0.22, -0.45);
 PAINTERS.cairn_base_broken = eaten('cairn_base', 4);
 PAINTERS.altar8_broken = eaten('altar8', 3);
 PAINTERS.altar8_top_broken = eaten('altar8_top', 2);
