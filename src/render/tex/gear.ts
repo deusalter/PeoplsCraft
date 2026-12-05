@@ -1758,3 +1758,2329 @@ icon('cairn_totem', {
     '.KK..........KK.',
   ],
 });
+
+// ---- melee armour, helm ----
+
+// Iron a closed helm with a T-shaped sight: forged plain and riveted.
+icon('iron_melee_0', {
+  pal: { K: 'root.0', d: 'iron.dk', f: 'iron.face', h: 'iron.hi', l: 'iron.lt', p: 'iron.pit', s: 'iron.sh' },
+  px: [
+    '................',
+    '.....KKKKKK.....',
+    '...KKhlllllKK...',
+    '..KllfffffflfK..',
+    '.KlfffffffffffK.',
+    '.KlfffffffffffK.',
+    '.KlfppppppppffK.',
+    '.KlffffppfffffK.',
+    '.KlfffffffffffK.',
+    '.KlfdffffffdffK.',
+    '..KlffdffdffsK..',
+    '..KfffssssffdK..',
+    '...KsKKKKKKsK...',
+    '....K......K....',
+    '................',
+    '................',
+  ],
+});
+
+// Lumenite a closed helm with a T-shaped sight: cleaved, its corners cut flat, a ridge along the cleavage.
+icon('lumenite_melee_0', {
+  pal: { K: 'root.0', f: 'lumen.face', h: 'lumen.hi', l: 'lumen.lt', p: 'lumen.pit', s: 'lumen.sh' },
+  px: [
+    '................',
+    '......KKKK......',
+    '....KKlllfKK....',
+    '...KlffhhfffK...',
+    '..KlfflfflffsK..',
+    '.KlfflfffflfffK.',
+    '.KlfppppppppffK.',
+    '.KlffffppfffffK.',
+    '.KlfffffffffffK.',
+    '..KlffffffffsK..',
+    '..KlffffffffsK..',
+    '...KlfssssfsK...',
+    '....KKKKKKKK....',
+    '................',
+    '................',
+    '................',
+  ],
+});
+
+// Cinder a closed helm with a T-shaped sight: heavy and dark, a thick lip at the foot hot at its edge.
+icon('cinder_melee_0', {
+  pal: { K: 'root.0', d: 'cinder.dk', f: 'cinder.face', l: 'cinder.lt', p: 'cinder.pit', s: 'cinder.sh' },
+  px: [
+    '................',
+    '.....KKKKKK.....',
+    '...KKlfffffKK...',
+    '..KlfssssssfsK..',
+    '.KlsssssssssssK.',
+    '.KlsssssssssssK.',
+    '.KlsppppppppssK.',
+    '.KlssssppsssssK.',
+    '.KlsssssssssssK.',
+    '.KlsssssssssssK.',
+    '..KfssssssssdK..',
+    '..KsssddddsspK..',
+    '...KdKKKKKKdK...',
+    '...KlK....KlK...',
+    '....K......K....',
+    '................',
+  ],
+});
+
+// Umbrite a closed helm with a T-shaped sight: hollow metal, its top curled out, the hollow a dark groove.
+icon('umbrite_melee_0', {
+  pal: { K: 'root.0', d: 'umbra.dk', f: 'umbra.face', h: 'umbra.hi', l: 'umbra.lt', p: 'umbra.pit', s: 'umbra.sh' },
+  px: [
+    '...K........K...',
+    '..KlKKKKKKKKlK..',
+    '...KlhllllhfK...',
+    '..KllpffffplfK..',
+    '.KlfpffffffpffK.',
+    '.KlpffffffffpfK.',
+    '.KlfppppppppffK.',
+    '.KlffffppfffffK.',
+    '.KlfffffffffffK.',
+    '.KlfffffffffffK.',
+    '..KlffffffffsK..',
+    '..KfffssssffdK..',
+    '...KsKKKKKKsK...',
+    '....K......K....',
+    '................',
+    '................',
+  ],
+});
+
+// Noctrium a closed helm with a T-shaped sight: drawn thin and hard, a long point above.
+icon('noctrium_melee_0', {
+  pal: { K: 'root.0', f: 'noct.face', h: 'noct.hi', l: 'noct.lt', p: 'noct.pit', s: 'noct.sh' },
+  px: [
+    '......KhlK......',
+    '.....KKlfKK.....',
+    '....KhlllllK....',
+    '...KlfffffffK...',
+    '..KlffffffffsK..',
+    '..KlffffffffsK..',
+    '..KlppppppppsK..',
+    '..KlfffppfffsK..',
+    '..KlffffffffsK..',
+    '..KlffffffffsK..',
+    '...KlffffffsK...',
+    '...KlfssssfsK...',
+    '....KKKKKKKK....',
+    '................',
+    '................',
+    '................',
+  ],
+});
+
+// Aether a closed helm with a T-shaped sight: light, with windows cut through it.
+icon('aether_melee_0', {
+  pal: { K: 'root.0', f: 'aether.face', h: 'aether.hi', l: 'aether.lt', p: 'aether.pit', s: 'aether.sh' },
+  px: [
+    '................',
+    '.....KKKKKK.....',
+    '...KKhlllllKK...',
+    '..KllfffffflfK..',
+    '.KlsKlffffsKlfK.',
+    '.KlfffffffffffK.',
+    '.KlfppppppppffK.',
+    '.KlffffppfffffK.',
+    '.KlfffffffffffK.',
+    '..KfKlffffsKfK..',
+    '..KlffffffffsK..',
+    '...KlfssssfsK...',
+    '....KKKKKKKK....',
+    '................',
+    '................',
+    '................',
+  ],
+});
+
+// Prism a closed helm with a T-shaped sight: with crystal grown up through it.
+icon('prism_melee_0', {
+  pal: { K: 'root.0', c: 'snow.hi', d: 'prism.dk', e: 'prism.hi', f: 'prism.face', h: 'prism.hi', l: 'prism.lt', p: 'prism.pit', s: 'prism.sh' },
+  px: [
+    '......KccK......',
+    '.....KceecK.....',
+    '...KKhlllllKK...',
+    '..KllfffffflfK..',
+    '.KlfffffffffffK.',
+    '.KlfffffffffffK.',
+    '.KlfppppppppffK.',
+    '.KlffffppfffffK.',
+    '.KlfffffffffffK.',
+    '.KlfeffffffeffK.',
+    '..KlffffffffsK..',
+    '..KfffssssffdK..',
+    '...KsKKKKKKsK...',
+    '....K......K....',
+    '................',
+    '................',
+  ],
+});
+
+// Eclipse a closed helm with a T-shaped sight: violet, a vein of lees through it, its foot flared.
+icon('eclipse_melee_0', {
+  pal: { K: 'root.0', c: 'eclipse.hi', d: 'eclipse.dk', f: 'eclipse.face', h: 'eclipse.hi', l: 'eclipse.lt', p: 'eclipse.pit', s: 'eclipse.sh' },
+  px: [
+    '................',
+    '.....KKKKKK.....',
+    '...KKhlllllKK...',
+    '..KllcffffclfK..',
+    '.KlfcffffffcffK.',
+    '.KlcffffffffcfK.',
+    '.KlfppppppppffK.',
+    '.KlffffppfffffK.',
+    '.KlfffffffffffK.',
+    '.KlfffffffffffK.',
+    '..KlffffffffsK..',
+    '..KlffssssffsK..',
+    '..KfdKKKKKKfdK..',
+    '...KK......KK...',
+    '................',
+    '................',
+  ],
+});
+
+// ---- melee armour, chest ----
+
+// Iron a breastplate with its two shoulder plates: forged plain and riveted.
+icon('iron_melee_1', {
+  pal: { K: 'root.0', d: 'iron.dk', f: 'iron.face', l: 'iron.lt', s: 'iron.sh' },
+  px: [
+    '................',
+    '.KKK........KKK.',
+    'KllfKK.KK.KKllfK',
+    'lffflfKlfKllffff',
+    'lfdffllffllffdff',
+    'lfffslfffflsffff',
+    'KffdKlfffffKffdK',
+    '.KsKlfffffffKsK.',
+    '..KKlfffffffKK..',
+    '...KlfdssdffK...',
+    '...KlfffffffK...',
+    '...KlfffffffK...',
+    '....KffssfdK....',
+    '.....KfssdK.....',
+    '......KKKK......',
+    '................',
+  ],
+});
+
+// Lumenite a breastplate with its two shoulder plates: cleaved, its corners cut flat, a ridge along the cleavage.
+icon('lumenite_melee_1', {
+  pal: { K: 'root.0', d: 'lumen.dk', f: 'lumen.face', l: 'lumen.lt', s: 'lumen.sh' },
+  px: [
+    '................',
+    '..KK........KK..',
+    '.KlfKK....KKlfK.',
+    'KlfflfKKKKllffsK',
+    'lffffllffllfffff',
+    'KlffslfffflsffsK',
+    '.KldKlfffffKfsK.',
+    '..KKKlffffsKKK..',
+    '...KlfffffffK...',
+    '...KlffssfffK...',
+    '...KlfffffffK...',
+    '....KlffffsK....',
+    '.....KlsssK.....',
+    '......KfdK......',
+    '.......KK.......',
+    '................',
+  ],
+});
+
+// Cinder a breastplate with its two shoulder plates: heavy and dark, a thick lip at the foot hot at its edge.
+icon('cinder_melee_1', {
+  pal: { K: 'root.0', d: 'cinder.dk', f: 'cinder.face', l: 'cinder.lt', p: 'cinder.pit', s: 'cinder.sh' },
+  px: [
+    '................',
+    '.KKK........KKK.',
+    'KlfsKK.KK.KKlfsK',
+    'lsssfsKlsKlfssss',
+    'lssssffssffsssss',
+    'lsssdfssssfdssss',
+    'KsspKlsssssKsspK',
+    '.KdKlsssssssKdK.',
+    '..KKlsssssssKK..',
+    '...KlssddsssK...',
+    '...KlsssssssK...',
+    '...KlsssssssK...',
+    '....KssddspK....',
+    '.....KsddpK.....',
+    '.....KlssfK.....',
+    '......KKKK......',
+  ],
+});
+
+// Umbrite a breastplate with its two shoulder plates: hollow metal, its top curled out, the hollow a dark groove.
+icon('umbrite_melee_1', {
+  pal: { K: 'root.0', d: 'umbra.dk', f: 'umbra.face', l: 'umbra.lt', p: 'umbra.pit', s: 'umbra.sh' },
+  px: [
+    '................',
+    'KKKK........KKKK',
+    'lllfKK.KK.KKlllf',
+    'lffflfKlfKllffff',
+    'lffffllffllfffff',
+    'lfffslfffflsffff',
+    'KffdKlfffffKffdK',
+    '.KsKlfffffffKsK.',
+    '..KKlpffffpfKK..',
+    '...KlfpsspffK...',
+    '...KlfpffpffK...',
+    '...KlfffffffK...',
+    '....KffssfdK....',
+    '.....KfssdK.....',
+    '......KKKK......',
+    '................',
+  ],
+});
+
+// Noctrium a breastplate with its two shoulder plates: drawn thin and hard, a long point above.
+icon('noctrium_melee_1', {
+  pal: { K: 'root.0', d: 'noct.dk', f: 'noct.face', h: 'noct.hi', l: 'noct.lt', s: 'noct.sh' },
+  px: [
+    '.KhK........KhK.',
+    '.KlK........KlK.',
+    '.KlfKK.KK.KKlfK.',
+    'KlfflfKlfKllffsK',
+    'KlfffllffllfffsK',
+    'KlffslfffflsffsK',
+    '.KldKlfffffKfsK.',
+    '..KKlfffffffKK..',
+    '....KlffffsK....',
+    '....KlfssfsK....',
+    '....KlffffsK....',
+    '....KlffffsK....',
+    '....KffssfdK....',
+    '.....KfssdK.....',
+    '.....KsKKsK.....',
+    '......K..K......',
+  ],
+});
+
+// Aether a breastplate with its two shoulder plates: light, with windows cut through it.
+icon('aether_melee_1', {
+  pal: { K: 'root.0', d: 'aether.dk', f: 'aether.face', l: 'aether.lt', s: 'aether.sh' },
+  px: [
+    '................',
+    '.KKK........KKK.',
+    'KllfKK.KK.KKllfK',
+    'lffflfKlfKllffff',
+    'lffffllffllfffff',
+    'lfffslfffflsffff',
+    'KffdKlKlsKlKffdK',
+    '.KsKlfffffffKsK.',
+    '..KKlfffffffKK..',
+    '...KlffssfffK...',
+    '...KlsKlsKlfK...',
+    '....KlffffsK....',
+    '.....KlsssK.....',
+    '......KfdK......',
+    '.......KK.......',
+    '................',
+  ],
+});
+
+// Prism a breastplate with its two shoulder plates: with crystal grown up through it.
+icon('prism_melee_1', {
+  pal: { K: 'root.0', c: 'snow.hi', d: 'prism.dk', e: 'prism.hi', f: 'prism.face', l: 'prism.lt', s: 'prism.sh' },
+  px: [
+    '.KcK........KcK.',
+    'KceK........KecK',
+    'KllfKK.KK.KKllfK',
+    'lffflfKlfKllffff',
+    'lfeffllffllffeff',
+    'lfffslfffflsffff',
+    'KffdKlfffffKffdK',
+    '.KsKlfffffffKsK.',
+    '..KKlfffffffKK..',
+    '...KlffssfffK...',
+    '...KlfffffffK...',
+    '...KlfffffffK...',
+    '....KffssfdK....',
+    '.....KfssdK.....',
+    '......KKKK......',
+    '................',
+  ],
+});
+
+// Eclipse a breastplate with its two shoulder plates: violet, a vein of lees through it, its foot flared.
+icon('eclipse_melee_1', {
+  pal: { K: 'root.0', c: 'eclipse.hi', d: 'eclipse.dk', f: 'eclipse.face', l: 'eclipse.lt', s: 'eclipse.sh' },
+  px: [
+    '................',
+    '.KKK........KKK.',
+    'KllfKK.KK.KKllfK',
+    'lffflfKlfKllffff',
+    'lffffllffllfffff',
+    'lfffslfffflsffff',
+    'KffdKlfffffKffdK',
+    '.KsKlfffffffKsK.',
+    '..KKlcffffcfKK..',
+    '...KlfcsscffK...',
+    '...KlfcffcffK...',
+    '...KlfffffffK...',
+    '....KlfssfsK....',
+    '....KfssssdK....',
+    '.....KKKKKK.....',
+    '................',
+  ],
+});
+
+// ---- melee armour, legs ----
+
+// Iron plate legs with a girdle and knee cops: forged plain and riveted.
+icon('iron_melee_2', {
+  pal: { K: 'root.0', d: 'iron.dk', f: 'iron.face', h: 'iron.hi', l: 'iron.lt', s: 'iron.sh' },
+  px: [
+    '................',
+    '...KKKKKKKKKK...',
+    '..KlllllllllfK..',
+    '..KlffffffffsK..',
+    '..KfssssssssdK..',
+    '..KldffffffdfK..',
+    '..KlfsKlsKlffK..',
+    '..KlfsKKKKlffK..',
+    '..KlffK..KlffK..',
+    '..KlhsK..KlhsK..',
+    '..KlfsK..KlffK..',
+    '..KlfsK..KlffK..',
+    '..KldsK..KldfK..',
+    '.KlffsK..KlfffK.',
+    '.KfssdK..KfssdK.',
+    '..KKKK....KKKK..',
+  ],
+});
+
+// Lumenite plate legs with a girdle and knee cops: cleaved, its corners cut flat, a ridge along the cleavage.
+icon('lumenite_melee_2', {
+  pal: { K: 'root.0', d: 'lumen.dk', f: 'lumen.face', h: 'lumen.hi', l: 'lumen.lt', s: 'lumen.sh' },
+  px: [
+    '................',
+    '....KKKKKKKK....',
+    '...KlllllllfK...',
+    '..KlffffffffsK..',
+    '..KfssssssssdK..',
+    '..KlfffffffffK..',
+    '..KlfsKKKKlffK..',
+    '..KlfsK..KlffK..',
+    '..KlffK..KlffK..',
+    '..KlhsK..KlhsK..',
+    '..KlhsK..KlhfK..',
+    '..KlfsK..KlffK..',
+    '..KlfsK..KlffK..',
+    '..KlfsK..KlfsK..',
+    '..KfsdK..KfsdK..',
+    '...KKK....KKK...',
+  ],
+});
+
+// Cinder plate legs with a girdle and knee cops: heavy and dark, a thick lip at the foot hot at its edge.
+icon('cinder_melee_2', {
+  pal: { K: 'root.0', d: 'cinder.dk', f: 'cinder.face', l: 'cinder.lt', p: 'cinder.pit', s: 'cinder.sh' },
+  px: [
+    '................',
+    '...KKKKKKKKKK...',
+    '..KlffffffffsK..',
+    '..KfssssssssdK..',
+    '..KsddddddddpK..',
+    '..KlsssssssssK..',
+    '..KlsdKfdKfssK..',
+    '..KlsdKKKKfssK..',
+    '..KlssK..KlssK..',
+    '..KfldK..KfldK..',
+    '..KlsdK..KfssK..',
+    '..KlsdK..KfssK..',
+    '..KlsdK..KfssK..',
+    '.KlssdK..KfsssK.',
+    '.KsddpK..KsddpK.',
+    '.KlssdK..KfssfK.',
+  ],
+});
+
+// Umbrite plate legs with a girdle and knee cops: hollow metal, its top curled out, the hollow a dark groove.
+icon('umbrite_melee_2', {
+  pal: { K: 'root.0', d: 'umbra.dk', f: 'umbra.face', h: 'umbra.hi', l: 'umbra.lt', p: 'umbra.pit', s: 'umbra.sh' },
+  px: [
+    '.K............K.',
+    'KlKKKKKKKKKKKKlK',
+    '.KlllllllllllfK.',
+    '..KlffffffffsK..',
+    '..KfssssssssdK..',
+    '..KlfffffffffK..',
+    '..KlpsKlsKlpfK..',
+    '..KlfpKKKKpffK..',
+    '..KlfpK..KpffK..',
+    '..KlhsK..KlhsK..',
+    '..KlfsK..KlffK..',
+    '..KlfsK..KlffK..',
+    '..KlfsK..KlffK..',
+    '.KlffsK..KlfffK.',
+    '.KfssdK..KfssdK.',
+    '..KKKK....KKKK..',
+  ],
+});
+
+// Noctrium plate legs with a girdle and knee cops: drawn thin and hard, a long point above.
+icon('noctrium_melee_2', {
+  pal: { K: 'root.0', d: 'noct.dk', f: 'noct.face', h: 'noct.hi', l: 'noct.lt', s: 'noct.sh' },
+  px: [
+    '................',
+    '....KKKKKKKK....',
+    '...KlllllllfK...',
+    '...KlffffffsK...',
+    '...KfssssssdK...',
+    '...KlffffffsK...',
+    '...KlsKlsKlsK...',
+    '...KhsKKKKllK...',
+    '...KlfK..KlfK...',
+    '...KhsK..KllK...',
+    '...KlsK..KlsK...',
+    '...KlsK..KlsK...',
+    '...KlsK..KlsK...',
+    '..KlfsK..KlfsK..',
+    '..KfsdK..KfsdK..',
+    '..KsKK....KKsK..',
+  ],
+});
+
+// Aether plate legs with a girdle and knee cops: light, with windows cut through it.
+icon('aether_melee_2', {
+  pal: { K: 'root.0', d: 'aether.dk', f: 'aether.face', h: 'aether.hi', l: 'aether.lt', s: 'aether.sh' },
+  px: [
+    '................',
+    '...KKKKKKKKKK...',
+    '..KlllllllllfK..',
+    '..KlffffffffsK..',
+    '..KfssssssssdK..',
+    '..KlfffffffffK..',
+    '..KlfsKlsKlffK..',
+    '..KlsK.KK.KlfK..',
+    '..KlffK..KlffK..',
+    '..KlhsK..KlhsK..',
+    '..KlfsK..KlffK..',
+    '..KlsK....KlfK..',
+    '..KlfsK..KlffK..',
+    '..KlfsK..KlfsK..',
+    '..KfsdK..KfsdK..',
+    '...KKK....KKK...',
+  ],
+});
+
+// Prism plate legs with a girdle and knee cops: with crystal grown up through it.
+icon('prism_melee_2', {
+  pal: { K: 'root.0', c: 'snow.hi', d: 'prism.dk', e: 'prism.hi', f: 'prism.face', h: 'prism.hi', l: 'prism.lt', s: 'prism.sh' },
+  px: [
+    '................',
+    '...KKKKKKKKKK...',
+    '..KlllllllllfK..',
+    '..KlffffffffsK..',
+    '..KfssssssssdK..',
+    '..KleffffffefK..',
+    '..KlfsKlsKlffK..',
+    '..KlcsKKKKlcfK..',
+    '..KcefK..KlecK..',
+    '..KlhsK..KlhsK..',
+    '..KlfsK..KlffK..',
+    '..KlfsK..KlffK..',
+    '..KlfsK..KlffK..',
+    '.KlffsK..KlfffK.',
+    '.KfssdK..KfssdK.',
+    '..KKKK....KKKK..',
+  ],
+});
+
+// Eclipse plate legs with a girdle and knee cops: violet, a vein of lees through it, its foot flared.
+icon('eclipse_melee_2', {
+  pal: { K: 'root.0', c: 'eclipse.hi', d: 'eclipse.dk', f: 'eclipse.face', h: 'eclipse.hi', l: 'eclipse.lt', s: 'eclipse.sh' },
+  px: [
+    '................',
+    '...KKKKKKKKKK...',
+    '..KlllllllllfK..',
+    '..KlffffffffsK..',
+    '..KfssssssssdK..',
+    '..KlfffffffffK..',
+    '..KlcsKlsKlcfK..',
+    '..KlfcKKKKcffK..',
+    '..KlfcK..KcffK..',
+    '..KlhsK..KlhsK..',
+    '..KlfsK..KlffK..',
+    '..KlfsK..KlffK..',
+    '.KKlfsK..KlffKK.',
+    'KllffsK..KlfflsK',
+    'KfsssdK..KfsssdK',
+    '.KKKKK....KKKKK.',
+  ],
+});
+
+// ---- ranged armour, hood ----
+
+// Iron a hood of small plates over a leather collar: forged plain and riveted.
+icon('iron_ranged_0', {
+  pal: { K: 'root.0', a: 'timber.sh', b: 'timber.dk', d: 'iron.dk', f: 'iron.face', l: 'iron.lt', p: 'iron.pit', s: 'iron.sh' },
+  px: [
+    '.....KKKKKK.....',
+    '....KlllllfK....',
+    '...KlfffffffK...',
+    '..KlfffssffffK..',
+    '..KlffsppsfffK..',
+    '.KlffsppppsfffK.',
+    '.KlfsppppppsffK.',
+    '.KlfsppppppsffK.',
+    '.KlffsppppsfffK.',
+    '.KlfffaaaaffffK.',
+    'KlfdfaabbaafdffK',
+    'KlfffdffffdffffK',
+    '.KfssffffffssdK.',
+    '..KKKfssssdKKK..',
+    '.....KKKKKK.....',
+    '................',
+  ],
+});
+
+// Lumenite a hood of small plates over a leather collar: cleaved, its corners cut flat, a ridge along the cleavage.
+icon('lumenite_ranged_0', {
+  pal: { K: 'root.0', a: 'timber.sh', b: 'timber.dk', d: 'lumen.dk', f: 'lumen.face', h: 'lumen.hi', l: 'lumen.lt', p: 'lumen.pit', s: 'lumen.sh' },
+  px: [
+    '......KKKK......',
+    '.....KlllfK.....',
+    '....KlfhhfsK....',
+    '...KlflsslfsK...',
+    '..KlflsppslffK..',
+    '..KlfsppppsfsK..',
+    '.KlfsppppppsffK.',
+    '.KlfsppppppsffK.',
+    '.KlffsppppsfffK.',
+    '.KlfffaaaaffffK.',
+    '.KlffaabbaaffsK.',
+    '.KlffffffffffsK.',
+    '..KfsffffffsdK..',
+    '...KKKfssdKKK...',
+    '......KKKK......',
+    '................',
+  ],
+});
+
+// Cinder a hood of small plates over a leather collar: heavy and dark, a thick lip at the foot hot at its edge.
+icon('cinder_ranged_0', {
+  pal: { K: 'root.0', a: 'timber.sh', b: 'timber.dk', d: 'cinder.dk', f: 'cinder.face', l: 'cinder.lt', p: 'cinder.pit', s: 'cinder.sh' },
+  px: [
+    '.....KKKKKK.....',
+    '....KlffffsK....',
+    '...KlsssssssK...',
+    '..KlsssddssssK..',
+    '..KlssdppdsssK..',
+    '.KlssdppppdsssK.',
+    '.KlsdppppppdssK.',
+    '.KlsdppppppdssK.',
+    '.KlssdppppdsssK.',
+    '.KlsssaaaassssK.',
+    'KlsssaabbaassssK',
+    'KlsssssssssssssK',
+    '.KsddssssssddpK.',
+    '..KKKsddddpKKK..',
+    '....KlssssfK....',
+    '.....KKKKKK.....',
+  ],
+});
+
+// Umbrite a hood of small plates over a leather collar: hollow metal, its top curled out, the hollow a dark groove.
+icon('umbrite_ranged_0', {
+  pal: { K: 'root.0', a: 'timber.sh', b: 'timber.dk', d: 'umbra.dk', f: 'umbra.face', l: 'umbra.lt', p: 'umbra.pit', s: 'umbra.sh' },
+  px: [
+    '..KlKKKKKKKKlK..',
+    '...KlllllllfK...',
+    '...KlfffffffK...',
+    '..KlpffssffpfK..',
+    '..KpffsppsffpK..',
+    '.KlpfsppppsfpfK.',
+    '.KlfsppppppsffK.',
+    '.KlfsppppppsffK.',
+    '.KlffsppppsfffK.',
+    '.KlfffaaaaffffK.',
+    'KlfffaabbaaffffK',
+    'KlfffffffffffffK',
+    '.KfssffffffssdK.',
+    '..KKKfssssdKKK..',
+    '.....KKKKKK.....',
+    '................',
+  ],
+});
+
+// Noctrium a hood of small plates over a leather collar: drawn thin and hard, a long point above.
+icon('noctrium_ranged_0', {
+  pal: { K: 'root.0', a: 'timber.sh', b: 'timber.dk', d: 'noct.dk', f: 'noct.face', l: 'noct.lt', p: 'noct.pit', s: 'noct.sh' },
+  px: [
+    '.....KKlfKK.....',
+    '....KlllllfK....',
+    '....KlffffsK....',
+    '...KlffssffsK...',
+    '...KlfsppsfsK...',
+    '..KlfsppppsfsK..',
+    '..KlsppppppssK..',
+    '..KlsppppppssK..',
+    '..KlfsppppsfsK..',
+    '..KlffaaaaffsK..',
+    '.KlffaabbaaffsK.',
+    '.KlffffffffffsK.',
+    '..KfsffffffsdK..',
+    '...KKfssssdKK...',
+    '....KsKKKKsK....',
+    '.....K....K.....',
+  ],
+});
+
+// Aether a hood of small plates over a leather collar: light, with windows cut through it.
+icon('aether_ranged_0', {
+  pal: { K: 'root.0', a: 'timber.sh', b: 'timber.dk', d: 'aether.dk', f: 'aether.face', l: 'aether.lt', p: 'aether.pit', s: 'aether.sh' },
+  px: [
+    '.....KKKKKK.....',
+    '....KlllllfK....',
+    '...KlfffffffK...',
+    '..KlfffssffffK..',
+    '..KlffsppsfffK..',
+    '.KlffsppppsfffK.',
+    '.KlKfppppppdKlK.',
+    '.KlfsppppppsffK.',
+    '.KlKlsppppssKlK.',
+    '.KlfffaaaaffffK.',
+    '.KlffaabbaaffsK.',
+    '.KlffffffffffsK.',
+    '..KfsffffffsdK..',
+    '...KKKfssdKKK...',
+    '......KKKK......',
+    '................',
+  ],
+});
+
+// Prism a hood of small plates over a leather collar: with crystal grown up through it.
+icon('prism_ranged_0', {
+  pal: { K: 'root.0', a: 'timber.sh', b: 'timber.dk', c: 'snow.hi', d: 'prism.dk', e: 'prism.hi', f: 'prism.face', l: 'prism.lt', p: 'prism.pit', s: 'prism.sh' },
+  px: [
+    '.....KceecK.....',
+    '....KlllllfK....',
+    '...KlfffffffK...',
+    '..KlfffssffffK..',
+    '..KlffsppsfffK..',
+    '.KlffsppppsfffK.',
+    '.KlfsppppppsffK.',
+    '.KlfsppppppsffK.',
+    '.KlffsppppsfffK.',
+    '.KlfffaaaaffffK.',
+    'KlfefaabbaafeffK',
+    'KlfffffffffffffK',
+    '.KfssffffffssdK.',
+    '..KKKfssssdKKK..',
+    '.....KKKKKK.....',
+    '................',
+  ],
+});
+
+// Eclipse a hood of small plates over a leather collar: violet, a vein of lees through it, its foot flared.
+icon('eclipse_ranged_0', {
+  pal: { K: 'root.0', a: 'timber.sh', b: 'timber.dk', c: 'eclipse.hi', d: 'eclipse.dk', f: 'eclipse.face', l: 'eclipse.lt', p: 'eclipse.pit', s: 'eclipse.sh' },
+  px: [
+    '.....KKKKKK.....',
+    '....KlllllfK....',
+    '...KlfffffffK...',
+    '..KlcffssffcfK..',
+    '..KcffsppsffcK..',
+    '.KlcfsppppsfcfK.',
+    '.KlfsppppppsffK.',
+    '.KlfsppppppsffK.',
+    '.KlffsppppsfffK.',
+    '.KlfffaaaaffffK.',
+    'KlfffaabbaaffffK',
+    'KlfffffffffffffK',
+    '.KfsffffffffsdK.',
+    '..KKfssssssdKK..',
+    '....KKKKKKKK....',
+    '................',
+  ],
+});
+
+// ---- ranged armour, jerkin ----
+
+// Iron a jerkin of plates crossed by leather straps: forged plain and riveted.
+icon('iron_ranged_1', {
+  pal: { K: 'root.0', a: 'timber.sh', b: 'timber.dk', d: 'iron.dk', f: 'iron.face', l: 'iron.lt', s: 'iron.sh' },
+  px: [
+    '................',
+    '..KKK......KKK..',
+    '.KllfK....KllfK.',
+    'KlffffKKKKlffffK',
+    'KldfffaaaafffdfK',
+    'KlfffafbbfaffffK',
+    '.KffflfaaflffdK.',
+    '..KlflfaaflffK..',
+    '..KlfffbbffffK..',
+    '..KaaaaaaaaabK..',
+    '..KlffaffafffK..',
+    '..KldffbbffdfK..',
+    '..KlfffaaffffK..',
+    '..KfssssssssdK..',
+    '...KKKKKKKKKK...',
+    '................',
+  ],
+});
+
+// Lumenite a jerkin of plates crossed by leather straps: cleaved, its corners cut flat, a ridge along the cleavage.
+icon('lumenite_ranged_1', {
+  pal: { K: 'root.0', a: 'timber.sh', b: 'timber.dk', d: 'lumen.dk', f: 'lumen.face', l: 'lumen.lt', s: 'lumen.sh' },
+  px: [
+    '................',
+    '...KK......KK...',
+    '..KlfK....KlfK..',
+    '.KlfffKKKKlffsK.',
+    'KlffffaaaafffffK',
+    '.KlffafbbfaffsK.',
+    '..KlflfaaflfsK..',
+    '..KlflfaaflffK..',
+    '..KlfffbbffffK..',
+    '..KaaaaaaaaabK..',
+    '..KlffaffafffK..',
+    '..KlfffbbffffK..',
+    '..KlfffaaffffK..',
+    '...KfssssssdK...',
+    '....KKKKKKKK....',
+    '................',
+  ],
+});
+
+// Cinder a jerkin of plates crossed by leather straps: heavy and dark, a thick lip at the foot hot at its edge.
+icon('cinder_ranged_1', {
+  pal: { K: 'root.0', a: 'timber.sh', b: 'timber.dk', d: 'cinder.dk', f: 'cinder.face', l: 'cinder.lt', p: 'cinder.pit', s: 'cinder.sh' },
+  px: [
+    '................',
+    '..KKK......KKK..',
+    '.KlfsK....KlfsK.',
+    'KlssssKKKKlssssK',
+    'KlssssaaaasssssK',
+    'KlsssasbbsassssK',
+    '.KsssfsaasfsspK.',
+    '..KlsfsaasfssK..',
+    '..KlsssbbssssK..',
+    '..KaaaaaaaaabK..',
+    '..KlssassasssK..',
+    '..KlsssbbssssK..',
+    '..KlsssaassssK..',
+    '..KsddddddddpK..',
+    '..KlssssssssfK..',
+    '...KKKKKKKKKK...',
+  ],
+});
+
+// Umbrite a jerkin of plates crossed by leather straps: hollow metal, its top curled out, the hollow a dark groove.
+icon('umbrite_ranged_1', {
+  pal: { K: 'root.0', a: 'timber.sh', b: 'timber.dk', d: 'umbra.dk', f: 'umbra.face', l: 'umbra.lt', p: 'umbra.pit', s: 'umbra.sh' },
+  px: [
+    'K..............K',
+    'lKKKK......KKKKl',
+    'KlllfK....KlllfK',
+    'KlffffKKKKlffffK',
+    'KlpfffaaaafffpfK',
+    'KlfpfafbbfafpffK',
+    '.KffplfaaflpfdK.',
+    '..KlflfaaflffK..',
+    '..KlfffbbffffK..',
+    '..KaaaaaaaaabK..',
+    '..KlffaffafffK..',
+    '..KlfffbbffffK..',
+    '..KlfffaaffffK..',
+    '..KfssssssssdK..',
+    '...KKKKKKKKKK...',
+    '................',
+  ],
+});
+
+// Noctrium a jerkin of plates crossed by leather straps: drawn thin and hard, a long point above.
+icon('noctrium_ranged_1', {
+  pal: { K: 'root.0', a: 'timber.sh', b: 'timber.dk', d: 'noct.dk', f: 'noct.face', h: 'noct.hi', l: 'noct.lt', s: 'noct.sh' },
+  px: [
+    '..KhK......KhK..',
+    '..KlK......KlK..',
+    '..KlfK....KlfK..',
+    '.KlfffKKKKlffsK.',
+    '.KlfffaaaafffsK.',
+    '.KlffafbbfaffsK.',
+    '..KlflfaaflfsK..',
+    '...KllfaaflsK...',
+    '...KlffbbffsK...',
+    '...KaaaaaaabK...',
+    '...KlfaffafsK...',
+    '...KlffbbffsK...',
+    '...KlffaaffsK...',
+    '...KfssssssdK...',
+    '...KsKKKKKKsK...',
+    '....K......K....',
+  ],
+});
+
+// Aether a jerkin of plates crossed by leather straps: light, with windows cut through it.
+icon('aether_ranged_1', {
+  pal: { K: 'root.0', a: 'timber.sh', b: 'timber.dk', d: 'aether.dk', f: 'aether.face', l: 'aether.lt', s: 'aether.sh' },
+  px: [
+    '................',
+    '..KKK......KKK..',
+    '.KllfK....KllfK.',
+    'KlffffKKKKlffffK',
+    'KlffffaaaafffffK',
+    'KlfffafbbfaffffK',
+    '.KffflfaaflffdK.',
+    '..KlKlfaaffKlK..',
+    '..KlfffbbffffK..',
+    '..KaaaaaaaaabK..',
+    '..KlffaffafffK..',
+    '..KlKlfbbfsKlK..',
+    '..KlfffaaffffK..',
+    '...KfssssssdK...',
+    '....KKKKKKKK....',
+    '................',
+  ],
+});
+
+// Prism a jerkin of plates crossed by leather straps: with crystal grown up through it.
+icon('prism_ranged_1', {
+  pal: { K: 'root.0', a: 'timber.sh', b: 'timber.dk', c: 'snow.hi', d: 'prism.dk', e: 'prism.hi', f: 'prism.face', l: 'prism.lt', s: 'prism.sh' },
+  px: [
+    '..KcK......KcK..',
+    '.KceK......KecK.',
+    '.KllfK....KllfK.',
+    'KlffffKKKKlffffK',
+    'KlefffaaaafffefK',
+    'KlfffafbbfaffffK',
+    '.KffflfaaflffdK.',
+    '..KlflfaaflffK..',
+    '..KlfffbbffffK..',
+    '..KaaaaaaaaabK..',
+    '..KlffaffafffK..',
+    '..KlfffbbffffK..',
+    '..KlfffaaffffK..',
+    '..KfssssssssdK..',
+    '...KKKKKKKKKK...',
+    '................',
+  ],
+});
+
+// Eclipse a jerkin of plates crossed by leather straps: violet, a vein of lees through it, its foot flared.
+icon('eclipse_ranged_1', {
+  pal: { K: 'root.0', a: 'timber.sh', b: 'timber.dk', c: 'eclipse.hi', d: 'eclipse.dk', f: 'eclipse.face', l: 'eclipse.lt', s: 'eclipse.sh' },
+  px: [
+    '................',
+    '..KKK......KKK..',
+    '.KllfK....KllfK.',
+    'KlffffKKKKlffffK',
+    'KlcfffaaaafffcfK',
+    'KlfcfafbbfafcffK',
+    '.KffclfaaflcfdK.',
+    '..KlflfaaflffK..',
+    '..KlfffbbffffK..',
+    '..KaaaaaaaaabK..',
+    '..KlffaffafffK..',
+    '..KlfffbbffffK..',
+    '.KllfffaaffflsK.',
+    '.KfssssssssssdK.',
+    '..KKKKKKKKKKKK..',
+    '................',
+  ],
+});
+
+// ---- ranged armour, rlegs ----
+
+// Iron close leggings belted in leather: forged plain and riveted.
+icon('iron_ranged_2', {
+  pal: { K: 'root.0', a: 'timber.sh', b: 'timber.dk', d: 'iron.dk', f: 'iron.face', l: 'iron.lt', s: 'iron.sh' },
+  px: [
+    '................',
+    '...KKKKKKKKKK...',
+    '..KaaaaaaaaabK..',
+    '..KlffbffbfffK..',
+    '..KlffsKKlfffK..',
+    '..KldfsKKlfdfK..',
+    '..KlffbKKafffK..',
+    '..KlffbKKafffK..',
+    '..KlffsKKlfffK..',
+    '..KlffsKKlfffK..',
+    '..KaffsKKlffbK..',
+    '..KaffsKKlffbK..',
+    '..KlfdsKKldffK..',
+    '..KlffsKKlfffK..',
+    '..KfssdKKfssdK..',
+    '...KKKK..KKKK...',
+  ],
+});
+
+// Lumenite close leggings belted in leather: cleaved, its corners cut flat, a ridge along the cleavage.
+icon('lumenite_ranged_2', {
+  pal: { K: 'root.0', a: 'timber.sh', b: 'timber.dk', d: 'lumen.dk', f: 'lumen.face', h: 'lumen.hi', l: 'lumen.lt', s: 'lumen.sh' },
+  px: [
+    '................',
+    '....KKKKKKKK....',
+    '...KaaaaaaabK...',
+    '..KlffbffbfffK..',
+    '..KlhfsKKlfhfK..',
+    '..KlffsKKlfffK..',
+    '..KlffbKKafffK..',
+    '..KlffbKKafffK..',
+    '..KlffsKKlfffK..',
+    '..KlffsKKlfffK..',
+    '..KaffsKKlffbK..',
+    '..KaffsKKlffbK..',
+    '..KlffsKKlfffK..',
+    '..KlffsKKlfffK..',
+    '...KfsdKKfsdK...',
+    '....KKK..KKK....',
+  ],
+});
+
+// Cinder close leggings belted in leather: heavy and dark, a thick lip at the foot hot at its edge.
+icon('cinder_ranged_2', {
+  pal: { K: 'root.0', a: 'timber.sh', b: 'timber.dk', d: 'cinder.dk', f: 'cinder.face', l: 'cinder.lt', p: 'cinder.pit', s: 'cinder.sh' },
+  px: [
+    '................',
+    '...KKKKKKKKKK...',
+    '..KaaaaaaaaabK..',
+    '..KlssbssbsssK..',
+    '..KlssdKKfsssK..',
+    '..KlssdKKfsssK..',
+    '..KlssbKKasssK..',
+    '..KlssbKKasssK..',
+    '..KlssdKKfsssK..',
+    '..KlssdKKfsssK..',
+    '..KassdKKfssbK..',
+    '..KassdKKfssbK..',
+    '..KlssdKKfsssK..',
+    '..KlssdKKfsssK..',
+    '..KsddpKKsddpK..',
+    '..KlssdKKfssfK..',
+  ],
+});
+
+// Umbrite close leggings belted in leather: hollow metal, its top curled out, the hollow a dark groove.
+icon('umbrite_ranged_2', {
+  pal: { K: 'root.0', a: 'timber.sh', b: 'timber.dk', d: 'umbra.dk', f: 'umbra.face', l: 'umbra.lt', p: 'umbra.pit', s: 'umbra.sh' },
+  px: [
+    '.K............K.',
+    'KlKKKKKKKKKKKKlK',
+    '.KlaaaaaaaaaafK.',
+    '..KlffbffbfffK..',
+    '..KlffsKKlfffK..',
+    '..KlffsKKlfffK..',
+    '..KlffbKKafffK..',
+    '..KlffbKKafffK..',
+    '..KlpfsKKlfpfK..',
+    '..KlfpsKKlpffK..',
+    '..KafpsKKlpfbK..',
+    '..KaffsKKlffbK..',
+    '..KlffsKKlfffK..',
+    '..KlffsKKlfffK..',
+    '..KfssdKKfssdK..',
+    '...KKKK..KKKK...',
+  ],
+});
+
+// Noctrium close leggings belted in leather: drawn thin and hard, a long point above.
+icon('noctrium_ranged_2', {
+  pal: { K: 'root.0', a: 'timber.sh', b: 'timber.dk', d: 'noct.dk', f: 'noct.face', h: 'noct.hi', l: 'noct.lt', s: 'noct.sh' },
+  px: [
+    '....K......K....',
+    '...KhKKKKKKhK...',
+    '...KlaaaaaafK...',
+    '...KlfbffbfsK...',
+    '...KlfsKKlfsK...',
+    '...KlfsKKlfsK...',
+    '...KlfbKKafsK...',
+    '...KlfbKKafsK...',
+    '...KlfsKKlfsK...',
+    '...KlfsKKlfsK...',
+    '...KlfsKKlfsK...',
+    '...KlfsKKlfsK...',
+    '...KlfsKKlfsK...',
+    '...KlfsKKlfsK...',
+    '...KfsdKKfsdK...',
+    '...KsKK..KKsK...',
+  ],
+});
+
+// Aether close leggings belted in leather: light, with windows cut through it.
+icon('aether_ranged_2', {
+  pal: { K: 'root.0', a: 'timber.sh', b: 'timber.dk', d: 'aether.dk', f: 'aether.face', l: 'aether.lt', s: 'aether.sh' },
+  px: [
+    '................',
+    '...KKKKKKKKKK...',
+    '..KaaaaaaaaabK..',
+    '..KlffbffbfffK..',
+    '..KlsKfKKfKlfK..',
+    '..KlffsKKlfffK..',
+    '..KlffbKKafffK..',
+    '..KlffbKKafffK..',
+    '..KlffsKKlfffK..',
+    '..KlsKfKKfKlfK..',
+    '..KaffsKKlffbK..',
+    '..KaffsKKlffbK..',
+    '..KlffsKKlfffK..',
+    '..KlffsKKlfffK..',
+    '...KfsdKKfsdK...',
+    '....KKK..KKK....',
+  ],
+});
+
+// Prism close leggings belted in leather: with crystal grown up through it.
+icon('prism_ranged_2', {
+  pal: { K: 'root.0', a: 'timber.sh', b: 'timber.dk', c: 'snow.hi', d: 'prism.dk', e: 'prism.hi', f: 'prism.face', l: 'prism.lt', s: 'prism.sh' },
+  px: [
+    '....K......K....',
+    '...KcKKKKKKcK...',
+    '..KceaaaaaaecK..',
+    '..KlffbffbfffK..',
+    '..KlffsKKlfffK..',
+    '..KlefsKKlfefK..',
+    '..KlffbKKafffK..',
+    '..KlffbKKafffK..',
+    '..KlffsKKlfffK..',
+    '..KlffsKKlfffK..',
+    '..KaffsKKlffbK..',
+    '..KaffsKKlffbK..',
+    '..KlffsKKlfffK..',
+    '..KlffsKKlfffK..',
+    '..KfssdKKfssdK..',
+    '...KKKK..KKKK...',
+  ],
+});
+
+// Eclipse close leggings belted in leather: violet, a vein of lees through it, its foot flared.
+icon('eclipse_ranged_2', {
+  pal: { K: 'root.0', a: 'timber.sh', b: 'timber.dk', c: 'eclipse.hi', d: 'eclipse.dk', f: 'eclipse.face', l: 'eclipse.lt', s: 'eclipse.sh' },
+  px: [
+    '................',
+    '...KKKKKKKKKK...',
+    '..KaaaaaaaaabK..',
+    '..KlffbffbfffK..',
+    '..KlffsKKlfffK..',
+    '..KlffsKKlfffK..',
+    '..KlffbKKafffK..',
+    '..KlffbKKafffK..',
+    '..KlcfsKKlfcfK..',
+    '..KlfcsKKlcffK..',
+    '..KafcsKKlcfbK..',
+    '..KaffsKKlffbK..',
+    '..KlffsKKlfffK..',
+    '.KllffsKKlfflsK.',
+    '.KfsssdKKfsssdK.',
+    '..KKKKK..KKKKK..',
+  ],
+});
+
+// ---- magic armour, circlet ----
+
+// Iron a circlet rising to a point at the brow: forged plain and riveted.
+icon('iron_magic_0', {
+  pal: { K: 'root.0', d: 'iron.dk', f: 'iron.face', h: 'iron.hi', l: 'iron.lt', s: 'iron.sh' },
+  px: [
+    '................',
+    '................',
+    '................',
+    '................',
+    '.......KK.......',
+    '......KlfK......',
+    '.K...KlhhfK...K.',
+    'KlK.KlfffffK.KlK',
+    'KlsKlfffffffKlfK',
+    'KlfflffssfflfffK',
+    'KlfdffdssdffdffK',
+    'KfssssssssssssdK',
+    '.KKKKKKKKKKKKKK.',
+    '................',
+    '................',
+    '................',
+  ],
+});
+
+// Lumenite a circlet rising to a point at the brow: cleaved, its corners cut flat, a ridge along the cleavage.
+icon('lumenite_magic_0', {
+  pal: { K: 'root.0', d: 'lumen.dk', f: 'lumen.face', h: 'lumen.hi', l: 'lumen.lt', s: 'lumen.sh' },
+  px: [
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '.......KK.......',
+    '......KhlK......',
+    '.KK..KlffsK..KK.',
+    'KlsKKlffffsKKlfK',
+    'KlfflffssfflfffK',
+    'KlfffffssffffffK',
+    '.KfssssssssssdK.',
+    '..KKKKKKKKKKKK..',
+    '................',
+    '................',
+    '................',
+  ],
+});
+
+// Cinder a circlet rising to a point at the brow: heavy and dark, a thick lip at the foot hot at its edge.
+icon('cinder_magic_0', {
+  pal: { K: 'root.0', d: 'cinder.dk', f: 'cinder.face', l: 'cinder.lt', p: 'cinder.pit', s: 'cinder.sh' },
+  px: [
+    '................',
+    '................',
+    '................',
+    '................',
+    '.......KK.......',
+    '......KlsK......',
+    '.K...KlllsK...K.',
+    'KfK.KlsssssK.KfK',
+    'KldKlsssssssKfsK',
+    'KlssfssddssfsssK',
+    'KlsssssddssssssK',
+    'KsddddddddddddpK',
+    'KlssssssssssssfK',
+    '.KKKKKKKKKKKKKK.',
+    '................',
+    '................',
+  ],
+});
+
+// Umbrite a circlet rising to a point at the brow: hollow metal, its top curled out, the hollow a dark groove.
+icon('umbrite_magic_0', {
+  pal: { K: 'root.0', d: 'umbra.dk', f: 'umbra.face', h: 'umbra.hi', l: 'umbra.lt', p: 'umbra.pit', s: 'umbra.sh' },
+  px: [
+    '................',
+    '................',
+    '................',
+    '.....K....K.....',
+    '....KlKKKKlK....',
+    '.....KlllfK.....',
+    '.K...KlhhfK...K.',
+    'KlK.KlfffffK.KlK',
+    'KlsKlfffffffKlfK',
+    'KlpflffssfflfpfK',
+    'KlfppffssffppffK',
+    'KfssssssssssssdK',
+    '.KKKKKKKKKKKKKK.',
+    '................',
+    '................',
+    '................',
+  ],
+});
+
+// Noctrium a circlet rising to a point at the brow: drawn thin and hard, a long point above.
+icon('noctrium_magic_0', {
+  pal: { K: 'root.0', d: 'noct.dk', f: 'noct.face', h: 'noct.hi', l: 'noct.lt', s: 'noct.sh' },
+  px: [
+    '................',
+    '................',
+    '................',
+    '................',
+    '.K.....KK.....K.',
+    'KhK...KlfK...KhK',
+    'KlK..KlhhfK..KlK',
+    '.KK.KlfffffK.KK.',
+    '.KfKlfffffffKfK.',
+    '.KlflffssfflfsK.',
+    '.KlffffssffffsK.',
+    '.KfssssssssssdK.',
+    '.KsKKKKKKKKKKsK.',
+    '..K..........K..',
+    '................',
+    '................',
+  ],
+});
+
+// Aether a circlet rising to a point at the brow: light, with windows cut through it.
+icon('aether_magic_0', {
+  pal: { K: 'root.0', d: 'aether.dk', f: 'aether.face', h: 'aether.hi', l: 'aether.lt', s: 'aether.sh' },
+  px: [
+    '................',
+    '................',
+    '................',
+    '................',
+    '.......KK.......',
+    '......KlfK......',
+    '.K...KlhhfK...K.',
+    'KlK.KlfffffK.KlK',
+    'KlsKlfffffffKlfK',
+    'KlfflffssfflfffK',
+    'KlsKlsKfdKlsKlfK',
+    '.KfssssssssssdK.',
+    '..KKKKKKKKKKKK..',
+    '................',
+    '................',
+    '................',
+  ],
+});
+
+// Prism a circlet rising to a point at the brow: with crystal grown up through it.
+icon('prism_magic_0', {
+  pal: { K: 'root.0', c: 'snow.hi', d: 'prism.dk', e: 'prism.hi', f: 'prism.face', h: 'prism.hi', l: 'prism.lt', s: 'prism.sh' },
+  px: [
+    '................',
+    '................',
+    '................',
+    '................',
+    '.K.....KK.....K.',
+    'KcK...KlfK...KcK',
+    'ceK..KlhhfK..Kec',
+    'KlK.KlfffffK.KlK',
+    'KlsKlfffffffKlfK',
+    'KlfflffssfflfffK',
+    'KlfefffssfffeffK',
+    'KfssssssssssssdK',
+    '.KKKKKKKKKKKKKK.',
+    '................',
+    '................',
+    '................',
+  ],
+});
+
+// Eclipse a circlet rising to a point at the brow: violet, a vein of lees through it, its foot flared.
+icon('eclipse_magic_0', {
+  pal: { K: 'root.0', c: 'eclipse.hi', d: 'eclipse.dk', f: 'eclipse.face', h: 'eclipse.hi', l: 'eclipse.lt', s: 'eclipse.sh' },
+  px: [
+    '................',
+    '................',
+    '................',
+    '................',
+    '.......KK.......',
+    '......KlfK......',
+    '.K...KlhhfK...K.',
+    'KlK.KlfffffK.KlK',
+    'KlsKlfffffffKlfK',
+    'KlcflffssfflfcfK',
+    'llfccffssffccfls',
+    'fssssssssssssssd',
+    'KKKKKKKKKKKKKKKK',
+    '................',
+    '................',
+    '................',
+  ],
+});
+
+// ---- magic armour, robe ----
+
+// Iron a lined robe with a gilt belt and hem: forged plain and riveted.
+icon('iron_magic_1', {
+  pal: { K: 'root.0', a: 'gold.lt', d: 'iron.dk', f: 'iron.face', l: 'iron.lt', s: 'iron.sh' },
+  px: [
+    '................',
+    '...KKK....KKK...',
+    '..KllfK..KllfK..',
+    '.KlffffKKlffffK.',
+    'KlfdfflaalffdffK',
+    'KlffsKlaafKlfffK',
+    'KlfsKKlfffKKlffK',
+    'KlfdKKlfffKKfffK',
+    '.KsKKlfffffKKsK.',
+    '..K.KlfffffK.K..',
+    '...KlfffffffK...',
+    '...KlffaafffK...',
+    '..KlffdaadfffK..',
+    '..KlffsffsfffK..',
+    '..KfssssssssdK..',
+    '...KKKKKKKKKK...',
+  ],
+});
+
+// Lumenite a lined robe with a gilt belt and hem: cleaved, its corners cut flat, a ridge along the cleavage.
+icon('lumenite_magic_1', {
+  pal: { K: 'root.0', a: 'gold.lt', d: 'lumen.dk', f: 'lumen.face', l: 'lumen.lt', s: 'lumen.sh' },
+  px: [
+    '................',
+    '....KK....KK....',
+    '...KlfK..KlfK...',
+    '..KlfffKKlffsK..',
+    '.KlffflaalfffsK.',
+    'KlffsKlaafKlfffK',
+    'KlfsKKlfffKKlffK',
+    '.KldKKlfffKKfsK.',
+    '..KK.KlffsK.KK..',
+    '....KlfffffK....',
+    '....KlffffsK....',
+    '...KlffaafffK...',
+    '...KlffaaffsK...',
+    '..KlffsffsfffK..',
+    '...KfssssssdK...',
+    '....KKKKKKKK....',
+  ],
+});
+
+// Cinder a lined robe with a gilt belt and hem: heavy and dark, a thick lip at the foot hot at its edge.
+icon('cinder_magic_1', {
+  pal: { K: 'root.0', a: 'gold.lt', d: 'cinder.dk', f: 'cinder.face', l: 'cinder.lt', p: 'cinder.pit', s: 'cinder.sh' },
+  px: [
+    '................',
+    '...KKK....KKK...',
+    '..KlfsK..KlfsK..',
+    '.KlssssKKlssssK.',
+    'KlssssfaafsssssK',
+    'KlssdKlaasKfsssK',
+    'KlsdKKlsssKKfssK',
+    'KlspKKlsssKKsssK',
+    '.KdKKlsssssKKdK.',
+    '..K.KlsssssK.K..',
+    '...KlsssssssK...',
+    '...KlssaasssK...',
+    '..KlsssaassssK..',
+    '..KlssdssdsssK..',
+    '..KsddddddddpK..',
+    '..KlssssssssfK..',
+  ],
+});
+
+// Umbrite a lined robe with a gilt belt and hem: hollow metal, its top curled out, the hollow a dark groove.
+icon('umbrite_magic_1', {
+  pal: { K: 'root.0', a: 'gold.lt', d: 'umbra.dk', f: 'umbra.face', l: 'umbra.lt', p: 'umbra.pit', s: 'umbra.sh' },
+  px: [
+    '.K............K.',
+    'KlKKKK....KKKKlK',
+    '.KlllfK..KlllfK.',
+    '.KlffffKKlffffK.',
+    'KlfffflaalfffffK',
+    'KlpfsKlaafKlfpfK',
+    'KlpsKKlfffKKlpfK',
+    'KlfdKKlfffKKfffK',
+    '.KsKKlfffffKKsK.',
+    '..K.KlfffffK.K..',
+    '...KlpffffpfK...',
+    '...KlffaafffK...',
+    '..KlfffaaffffK..',
+    '..KlffsffsfffK..',
+    '..KfssssssssdK..',
+    '...KKKKKKKKKK...',
+  ],
+});
+
+// Noctrium a lined robe with a gilt belt and hem: drawn thin and hard, a long point above.
+icon('noctrium_magic_1', {
+  pal: { K: 'root.0', a: 'gold.lt', d: 'noct.dk', f: 'noct.face', h: 'noct.hi', l: 'noct.lt', s: 'noct.sh' },
+  px: [
+    '...KhK....KhK...',
+    '...KlK....KlK...',
+    '...KlfK..KlfK...',
+    '..KlfffKKlffsK..',
+    '.KlffflaalfffsK.',
+    '.KlfsKlaafKlfsK.',
+    '.KlsKKlfffKKlsK.',
+    '.KldKKlfffKKfsK.',
+    '..KKKlfffffKKK..',
+    '....KlfffffK....',
+    '....KlffffsK....',
+    '....KlfaafsK....',
+    '...KlffaaffsK...',
+    '...KlfsffsfsK...',
+    '...KfssssssdK...',
+    '...KsKKKKKKsK...',
+  ],
+});
+
+// Aether a lined robe with a gilt belt and hem: light, with windows cut through it.
+icon('aether_magic_1', {
+  pal: { K: 'root.0', a: 'gold.lt', d: 'aether.dk', f: 'aether.face', l: 'aether.lt', s: 'aether.sh' },
+  px: [
+    '................',
+    '...KKK....KKK...',
+    '..KllfK..KllfK..',
+    '.KlffffKKlffffK.',
+    'KlfffflaalfffffK',
+    'KlffsKlaafKlfffK',
+    'KlfsKKlfffKKlffK',
+    'KlfdKKlfffKKfffK',
+    '.KsKKlfffffKKsK.',
+    '..K.KlfffffK.K..',
+    '....KlffffsK....',
+    '...KlKlaasKlK...',
+    '...KlffaaffsK...',
+    '..KlfsKlsKlffK..',
+    '...KfssssssdK...',
+    '....KKKKKKKK....',
+  ],
+});
+
+// Prism a lined robe with a gilt belt and hem: with crystal grown up through it.
+icon('prism_magic_1', {
+  pal: { K: 'root.0', a: 'gold.lt', c: 'snow.hi', d: 'prism.dk', e: 'prism.hi', f: 'prism.face', l: 'prism.lt', s: 'prism.sh' },
+  px: [
+    '...KcK....KcK...',
+    '..KceK....KecK..',
+    '..KllfK..KllfK..',
+    '.KlffffKKlffffK.',
+    'KlfefflaalffeffK',
+    'KlffsKlaafKlfffK',
+    'KlfsKKlfffKKlffK',
+    'KlfdKKlfffKKfffK',
+    '.KsKKlfffffKKsK.',
+    '..K.KlfffffK.K..',
+    '...KlfffffffK...',
+    '...KlffaafffK...',
+    '..KlfffaaffffK..',
+    '..KlffsffsfffK..',
+    '..KfssssssssdK..',
+    '...KKKKKKKKKK...',
+  ],
+});
+
+// Eclipse a lined robe with a gilt belt and hem: violet, a vein of lees through it, its foot flared.
+icon('eclipse_magic_1', {
+  pal: { K: 'root.0', a: 'gold.lt', c: 'eclipse.hi', d: 'eclipse.dk', f: 'eclipse.face', l: 'eclipse.lt', s: 'eclipse.sh' },
+  px: [
+    '................',
+    '...KKK....KKK...',
+    '..KllfK..KllfK..',
+    '.KlffffKKlffffK.',
+    'KlfffflaalfffffK',
+    'KlcfsKlaafKlfcfK',
+    'KlcsKKlfffKKlcfK',
+    'KlfdKKlfffKKfffK',
+    '.KsKKlfffffKKsK.',
+    '..K.KlfffffK.K..',
+    '...KlcffffcfK...',
+    '...KlffaafffK...',
+    '..KlfffaaffffK..',
+    '.KllffsffsfflsK.',
+    '.KfssssssssssdK.',
+    '..KKKKKKKKKKKK..',
+  ],
+});
+
+// ---- magic armour, skirt ----
+
+// Iron a lined skirt under a gilt girdle: forged plain and riveted.
+icon('iron_magic_2', {
+  pal: { K: 'root.0', a: 'gold.lt', b: 'gold.sh', d: 'iron.dk', f: 'iron.face', l: 'iron.lt', s: 'iron.sh' },
+  px: [
+    '................',
+    '................',
+    '....KKKKKKKK....',
+    '...KaaaaaaabK...',
+    '...KlfffffffK...',
+    '...KldffffdfK...',
+    '..KlfffffffffK..',
+    '..KlfffssffffK..',
+    '.KlfffsffsffffK.',
+    '.KlffsffffsfffK.',
+    'KlfdfsffffsfdffK',
+    'KlffsffffffsfffK',
+    'KfssssssssssssdK',
+    '.KKKKKKKKKKKKKK.',
+    '................',
+    '................',
+  ],
+});
+
+// Lumenite a lined skirt under a gilt girdle: cleaved, its corners cut flat, a ridge along the cleavage.
+icon('lumenite_magic_2', {
+  pal: { K: 'root.0', a: 'gold.lt', b: 'gold.sh', d: 'lumen.dk', f: 'lumen.face', l: 'lumen.lt', s: 'lumen.sh' },
+  px: [
+    '................',
+    '................',
+    '.....KKKKKK.....',
+    '....KaaaaabK....',
+    '...KlfffffffK...',
+    '...KlfffffffK...',
+    '...KlffffffsK...',
+    '..KlfffssffffK..',
+    '..KlffsffsffsK..',
+    '.KlffsffffsfffK.',
+    '.KlffsffffsffsK.',
+    'KlffsffffffsfffK',
+    '.KfssssssssssdK.',
+    '..KKKKKKKKKKKK..',
+    '................',
+    '................',
+  ],
+});
+
+// Cinder a lined skirt under a gilt girdle: heavy and dark, a thick lip at the foot hot at its edge.
+icon('cinder_magic_2', {
+  pal: { K: 'root.0', a: 'gold.lt', b: 'gold.sh', d: 'cinder.dk', f: 'cinder.face', l: 'cinder.lt', p: 'cinder.pit', s: 'cinder.sh' },
+  px: [
+    '................',
+    '................',
+    '....KKKKKKKK....',
+    '...KaaaaaaabK...',
+    '...KlsssssssK...',
+    '...KlsssssssK...',
+    '..KlsssssssssK..',
+    '..KlsssddssssK..',
+    '.KlsssdssdssssK.',
+    '.KlssdssssdsssK.',
+    'KlsssdssssdssssK',
+    'KlssdssssssdsssK',
+    'KsddddddddddddpK',
+    'KlssssssssssssfK',
+    '.KKKKKKKKKKKKKK.',
+    '................',
+  ],
+});
+
+// Umbrite a lined skirt under a gilt girdle: hollow metal, its top curled out, the hollow a dark groove.
+icon('umbrite_magic_2', {
+  pal: { K: 'root.0', a: 'gold.lt', d: 'umbra.dk', f: 'umbra.face', l: 'umbra.lt', p: 'umbra.pit', s: 'umbra.sh' },
+  px: [
+    '................',
+    '..K..........K..',
+    '.KlKKKKKKKKKKlK.',
+    '..KlaaaaaaaafK..',
+    '...KlfffffffK...',
+    '...KlfffffffK...',
+    '..KlfpffffpffK..',
+    '..KlpffssffpfK..',
+    '.KlfffsffsffffK.',
+    '.KlpfsffffsfpfK.',
+    'KlfffsffffsffffK',
+    'KlffsffffffsfffK',
+    'KfssssssssssssdK',
+    '.KKKKKKKKKKKKKK.',
+    '................',
+    '................',
+  ],
+});
+
+// Noctrium a lined skirt under a gilt girdle: drawn thin and hard, a long point above.
+icon('noctrium_magic_2', {
+  pal: { K: 'root.0', a: 'gold.lt', b: 'gold.sh', d: 'noct.dk', f: 'noct.face', h: 'noct.hi', l: 'noct.lt', s: 'noct.sh' },
+  px: [
+    '................',
+    '................',
+    '.....KKKKKK.....',
+    '....KaaaaabK....',
+    '....KlffffsK....',
+    '....KlffffsK....',
+    '...KlffffffsK...',
+    '...KlffssffsK...',
+    '.KKlffsffsffsKK.',
+    'KhKlfsffffsfsKhK',
+    'KlfffsffffsffffK',
+    '.KlfsffffffsfsK.',
+    '.KfssssssssssdK.',
+    '.KsKKKKKKKKKKsK.',
+    '..K..........K..',
+    '................',
+  ],
+});
+
+// Aether a lined skirt under a gilt girdle: light, with windows cut through it.
+icon('aether_magic_2', {
+  pal: { K: 'root.0', a: 'gold.lt', b: 'gold.sh', d: 'aether.dk', f: 'aether.face', l: 'aether.lt', s: 'aether.sh' },
+  px: [
+    '................',
+    '................',
+    '....KKKKKKKK....',
+    '...KaaaaaaabK...',
+    '...KlfffffffK...',
+    '...KlfffffffK...',
+    '..KlsKlffsKlfK..',
+    '..KlfffssffffK..',
+    '..KlffsffsffsK..',
+    '.KlsKfffffdKlfK.',
+    '.KlffsffffsffsK.',
+    'KlffsffffffsfffK',
+    '.KfssssssssssdK.',
+    '..KKKKKKKKKKKK..',
+    '................',
+    '................',
+  ],
+});
+
+// Prism a lined skirt under a gilt girdle: with crystal grown up through it.
+icon('prism_magic_2', {
+  pal: { K: 'root.0', a: 'gold.lt', b: 'gold.sh', c: 'snow.hi', d: 'prism.dk', e: 'prism.hi', f: 'prism.face', l: 'prism.lt', s: 'prism.sh' },
+  px: [
+    '................',
+    '................',
+    '....KKKKKKKK....',
+    '...KaaaaaaabK...',
+    '...KlfffffffK...',
+    '...KleffffefK...',
+    '..KlfffffffffK..',
+    '..KlfffssffffK..',
+    '.KlfffsffsffffK.',
+    'KclffsffffsfflcK',
+    'cefffsffffsfffec',
+    'KlffsffffffsfffK',
+    'KfssssssssssssdK',
+    '.KKKKKKKKKKKKKK.',
+    '................',
+    '................',
+  ],
+});
+
+// Eclipse a lined skirt under a gilt girdle: violet, a vein of lees through it, its foot flared.
+icon('eclipse_magic_2', {
+  pal: { K: 'root.0', a: 'gold.lt', b: 'gold.sh', c: 'eclipse.hi', d: 'eclipse.dk', f: 'eclipse.face', l: 'eclipse.lt', s: 'eclipse.sh' },
+  px: [
+    '................',
+    '................',
+    '....KKKKKKKK....',
+    '...KaaaaaaabK...',
+    '...KlfffffffK...',
+    '...KlfffffffK...',
+    '..KlfcffffcffK..',
+    '..KlcffssffcfK..',
+    '.KlfffsffsffffK.',
+    '.KlcfsffffsfcfK.',
+    'KlfffsffffsffffK',
+    'llffsffffffsffls',
+    'fssssssssssssssd',
+    'KKKKKKKKKKKKKKKK',
+    '................',
+    '................',
+  ],
+});
+
+// ---- summon armour, mask ----
+
+// Iron a mask with a brow ridge and a mouth slit: forged plain and riveted.
+icon('iron_summon_0', {
+  pal: { K: 'root.0', d: 'iron.dk', f: 'iron.face', l: 'iron.lt', p: 'iron.pit', s: 'iron.sh' },
+  px: [
+    '................',
+    '................',
+    '....KKKKKKKK....',
+    '...KlllllllfK...',
+    '..KlfffffffffK..',
+    '.KlfdffffffdffK.',
+    '.KlfpppffpppffK.',
+    '.KlffpffffpfffK.',
+    '.KlfffffffffffK.',
+    '..KlfdffffdffK..',
+    '..KlfpffffpffK..',
+    '...KlfffffffK...',
+    '....KfffffdK....',
+    '.....KfssdK.....',
+    '......KKKK......',
+    '................',
+  ],
+});
+
+// Lumenite a mask with a brow ridge and a mouth slit: cleaved, its corners cut flat, a ridge along the cleavage.
+icon('lumenite_summon_0', {
+  pal: { K: 'root.0', d: 'lumen.dk', f: 'lumen.face', l: 'lumen.lt', p: 'lumen.pit', s: 'lumen.sh' },
+  px: [
+    '................',
+    '................',
+    '.....KKKKKK.....',
+    '....KlllllfK....',
+    '...KlffffffsK...',
+    '..KlffffffffsK..',
+    '.KlfpppffpppffK.',
+    '.KlffpffffpfffK.',
+    '..KlffffffffsK..',
+    '..KlfffffffffK..',
+    '...KlpffffpsK...',
+    '....KlffffsK....',
+    '.....KlffsK.....',
+    '......KfdK......',
+    '.......KK.......',
+    '................',
+  ],
+});
+
+// Cinder a mask with a brow ridge and a mouth slit: heavy and dark, a thick lip at the foot hot at its edge.
+icon('cinder_summon_0', {
+  pal: { K: 'root.0', d: 'cinder.dk', f: 'cinder.face', l: 'cinder.lt', p: 'cinder.pit', s: 'cinder.sh' },
+  px: [
+    '................',
+    '................',
+    '....KKKKKKKK....',
+    '...KlffffffsK...',
+    '..KlsssssssssK..',
+    '.KlsssssssssssK.',
+    '.KlspppsspppssK.',
+    '.KlsspsssspsssK.',
+    '.KlsssssssssssK.',
+    '..KlsssssssssK..',
+    '..KlspsssspssK..',
+    '...KlsssssssK...',
+    '....KssssspK....',
+    '.....KsddpK.....',
+    '.....KlssfK.....',
+    '......KKKK......',
+  ],
+});
+
+// Umbrite a mask with a brow ridge and a mouth slit: hollow metal, its top curled out, the hollow a dark groove.
+icon('umbrite_summon_0', {
+  pal: { K: 'root.0', d: 'umbra.dk', f: 'umbra.face', l: 'umbra.lt', p: 'umbra.pit', s: 'umbra.sh' },
+  px: [
+    '................',
+    '..K..........K..',
+    '.KlKKKKKKKKKKlK.',
+    '..KlllllllllfK..',
+    '..KlfffffffffK..',
+    '.KlfffffffffffK.',
+    '.KlppppffppppfK.',
+    '.KlffpffffpfffK.',
+    '.KlfpffffffpffK.',
+    '..KlpffffffpfK..',
+    '..KlfpffffpffK..',
+    '...KlfffffffK...',
+    '....KfffffdK....',
+    '.....KfssdK.....',
+    '......KKKK......',
+    '................',
+  ],
+});
+
+// Noctrium a mask with a brow ridge and a mouth slit: drawn thin and hard, a long point above.
+icon('noctrium_summon_0', {
+  pal: { K: 'root.0', d: 'noct.dk', f: 'noct.face', h: 'noct.hi', l: 'noct.lt', p: 'noct.pit', s: 'noct.sh' },
+  px: [
+    '.....K....K.....',
+    '....KhK..KhK....',
+    '....KlKKKKlK....',
+    '....KlllllfK....',
+    '...KlffffffsK...',
+    '..KlffffffffsK..',
+    '..KlpppffpppsK..',
+    '..KlfpffffpfsK..',
+    '..KlffffffffsK..',
+    '...KlffffffsK...',
+    '...KlpffffpsK...',
+    '....KlffffsK....',
+    '....KfffffdK....',
+    '.....KfssdK.....',
+    '.....KsKKsK.....',
+    '......K..K......',
+  ],
+});
+
+// Aether a mask with a brow ridge and a mouth slit: light, with windows cut through it.
+icon('aether_summon_0', {
+  pal: { K: 'root.0', d: 'aether.dk', f: 'aether.face', l: 'aether.lt', p: 'aether.pit', s: 'aether.sh' },
+  px: [
+    '................',
+    '................',
+    '....KKKKKKKK....',
+    '...KlllllllfK...',
+    '..KlfffffffffK..',
+    '.KlfffffffffffK.',
+    '.KlfpppffpppffK.',
+    '.KlffpffffpfffK.',
+    '.KlfffffffffffK.',
+    '..KlKlffffsKlK..',
+    '...KlpffffpsK...',
+    '....KKlffsKK....',
+    '.....KlffsK.....',
+    '......KfdK......',
+    '.......KK.......',
+    '................',
+  ],
+});
+
+// Prism a mask with a brow ridge and a mouth slit: with crystal grown up through it.
+icon('prism_summon_0', {
+  pal: { K: 'root.0', c: 'snow.hi', d: 'prism.dk', e: 'prism.hi', f: 'prism.face', l: 'prism.lt', p: 'prism.pit', s: 'prism.sh' },
+  px: [
+    '.....K....K.....',
+    '....KcK..KcK....',
+    '...KceKKKKecK...',
+    '...KlllllllfK...',
+    '..KlfffffffffK..',
+    '.KlfeffffffeffK.',
+    '.KlfpppffpppffK.',
+    '.KlffpffffpfffK.',
+    '.KlfffffffffffK.',
+    '..KlfffffffffK..',
+    '..KlfpffffpffK..',
+    '...KlfffffffK...',
+    '....KfffffdK....',
+    '.....KfssdK.....',
+    '......KKKK......',
+    '................',
+  ],
+});
+
+// Eclipse a mask with a brow ridge and a mouth slit: violet, a vein of lees through it, its foot flared.
+icon('eclipse_summon_0', {
+  pal: { K: 'root.0', c: 'eclipse.hi', d: 'eclipse.dk', f: 'eclipse.face', l: 'eclipse.lt', p: 'eclipse.pit', s: 'eclipse.sh' },
+  px: [
+    '................',
+    '................',
+    '....KKKKKKKK....',
+    '...KlllllllfK...',
+    '..KlfffffffffK..',
+    '.KlfffffffffffK.',
+    '.KlcpppffpppcfK.',
+    '.KlffpffffpfffK.',
+    '.KlfcffffffcffK.',
+    '..KlcffffffcfK..',
+    '..KlfpffffpffK..',
+    '...KlfffffffK...',
+    '....KlffffsK....',
+    '....KfssssdK....',
+    '.....KKKKKK.....',
+    '................',
+  ],
+});
+
+// ---- summon armour, mantle ----
+
+// Iron a mantle over the shoulders, fastened with bone: forged plain and riveted.
+icon('iron_summon_1', {
+  pal: { K: 'root.0', a: 'clay.lt', b: 'clay.sh', d: 'iron.dk', f: 'iron.face', l: 'iron.lt', s: 'iron.sh' },
+  px: [
+    '................',
+    '................',
+    '.....KKKKKK.....',
+    '...KKaaaaabKK...',
+    '..KlfbbKKabffK..',
+    '.KlfffsKKlffffK.',
+    'KlfdfffllfffdffK',
+    'lffffffssfffffff',
+    'lffsfffssfffsfff',
+    'lfdKlffssfffKfff',
+    'ldKKldfssfdfKKff',
+    'KsK.KffssfdK.KsK',
+    '.K...KsKKsK...K.',
+    '......K..K......',
+    '................',
+    '................',
+  ],
+});
+
+// Lumenite a mantle over the shoulders, fastened with bone: cleaved, its corners cut flat, a ridge along the cleavage.
+icon('lumenite_summon_1', {
+  pal: { K: 'root.0', a: 'clay.lt', b: 'clay.sh', d: 'lumen.dk', f: 'lumen.face', l: 'lumen.lt', s: 'lumen.sh' },
+  px: [
+    '................',
+    '................',
+    '......KKKK......',
+    '....KKaaabKK....',
+    '...KlbbKKabsK...',
+    '..KlffsKKlffsK..',
+    '.KlffffllffffsK.',
+    'KlfffffssfffffsK',
+    'lffsfffssfffsfff',
+    'lfdKlffssfffKfff',
+    'KsK.KlfssfsK.KsK',
+    '.K...KlsssK...K.',
+    '......KKKK......',
+    '................',
+    '................',
+    '................',
+  ],
+});
+
+// Cinder a mantle over the shoulders, fastened with bone: heavy and dark, a thick lip at the foot hot at its edge.
+icon('cinder_summon_1', {
+  pal: { K: 'root.0', a: 'clay.lt', b: 'clay.sh', d: 'cinder.dk', f: 'cinder.face', l: 'cinder.lt', p: 'cinder.pit', s: 'cinder.sh' },
+  px: [
+    '................',
+    '................',
+    '.....KKKKKK.....',
+    '...KKaaaaabKK...',
+    '..KlsbbKKabssK..',
+    '.KlsssdKKfssssK.',
+    'KlsssssffssssssK',
+    'lssssssddsssssss',
+    'lssdsssddsssdsss',
+    'lspKlssddsssKsss',
+    'lpKKlssddsssKKss',
+    'KdK.KssddspK.KdK',
+    '.K...KdKKdK...K.',
+    '.....KlKKlK.....',
+    '......K..K......',
+    '................',
+  ],
+});
+
+// Umbrite a mantle over the shoulders, fastened with bone: hollow metal, its top curled out, the hollow a dark groove.
+icon('umbrite_summon_1', {
+  pal: { K: 'root.0', a: 'clay.lt', b: 'clay.sh', d: 'umbra.dk', f: 'umbra.face', l: 'umbra.lt', p: 'umbra.pit', s: 'umbra.sh' },
+  px: [
+    '................',
+    '...K........K...',
+    '..KlKKKKKKKKlK..',
+    '...KlaaaaaafK...',
+    '..KlfbbKKabffK..',
+    '.KlfffsKKlffffK.',
+    'KlfffffllffffffK',
+    'lfpffffssffffpff',
+    'lffpfffssfffpfff',
+    'lfdKlpfssfpfKfff',
+    'ldKKlffssfffKKff',
+    'KsK.KffssfdK.KsK',
+    '.K...KsKKsK...K.',
+    '......K..K......',
+    '................',
+    '................',
+  ],
+});
+
+// Noctrium a mantle over the shoulders, fastened with bone: drawn thin and hard, a long point above.
+icon('noctrium_summon_1', {
+  pal: { K: 'root.0', a: 'clay.lt', b: 'clay.sh', d: 'noct.dk', f: 'noct.face', h: 'noct.hi', l: 'noct.lt', s: 'noct.sh' },
+  px: [
+    '................',
+    '................',
+    '.....KKKKKK.....',
+    '....KaaaaabK....',
+    '.K.KlbbKKabsK.K.',
+    'KhKlffsKKlffsKhK',
+    'KlfffffllffffffK',
+    'KlfffffssfffffsK',
+    'KlfsfffssfffsfsK',
+    'KldKlffssfffKfsK',
+    'KsKKlffssfffKKsK',
+    '.K..KffssfdK..K.',
+    '.....KsKKsK.....',
+    '.....KsKKsK.....',
+    '......K..K......',
+    '................',
+  ],
+});
+
+// Aether a mantle over the shoulders, fastened with bone: light, with windows cut through it.
+icon('aether_summon_1', {
+  pal: { K: 'root.0', a: 'clay.lt', b: 'clay.sh', d: 'aether.dk', f: 'aether.face', l: 'aether.lt', s: 'aether.sh' },
+  px: [
+    '................',
+    '................',
+    '.....KKKKKK.....',
+    '...KKaaaaabKK...',
+    '..KlfbbKKabffK..',
+    '.KlfffsKKlffffK.',
+    'KlfffffllffffffK',
+    'lffffffssfffffff',
+    'lsKKlffssffsKKlf',
+    'lfdKlKlsssKlKfff',
+    'KsK.KlfssfsK.KsK',
+    '.K...KlsssK...K.',
+    '......KKKK......',
+    '................',
+    '................',
+    '................',
+  ],
+});
+
+// Prism a mantle over the shoulders, fastened with bone: with crystal grown up through it.
+icon('prism_summon_1', {
+  pal: { K: 'root.0', a: 'clay.lt', b: 'clay.sh', c: 'snow.hi', d: 'prism.dk', e: 'prism.hi', f: 'prism.face', l: 'prism.lt', s: 'prism.sh' },
+  px: [
+    '................',
+    '................',
+    '.....KKKKKK.....',
+    '...KKaaaaabKK...',
+    '.KKlfbbKKabffKK.',
+    'KclfffsKKlffflcK',
+    'cefefffllfffefec',
+    'lffffffssfffffff',
+    'lffsfffssfffsfff',
+    'lfdKlffssfffKfff',
+    'ldKKlffssfffKKff',
+    'KsK.KffssfdK.KsK',
+    '.K...KsKKsK...K.',
+    '......K..K......',
+    '................',
+    '................',
+  ],
+});
+
+// Eclipse a mantle over the shoulders, fastened with bone: violet, a vein of lees through it, its foot flared.
+icon('eclipse_summon_1', {
+  pal: { K: 'root.0', a: 'clay.lt', b: 'clay.sh', c: 'eclipse.hi', d: 'eclipse.dk', f: 'eclipse.face', l: 'eclipse.lt', s: 'eclipse.sh' },
+  px: [
+    '................',
+    '................',
+    '.....KKKKKK.....',
+    '...KKaaaaabKK...',
+    '..KlfbbKKabffK..',
+    '.KlfffsKKlffffK.',
+    'KlfffffllffffffK',
+    'lfcffffssffffcff',
+    'lffcfffssfffcfff',
+    'lfdKlcfssfcfKfff',
+    'ldKKlffssfffKKff',
+    'KsK.KlfssfsK.KsK',
+    '.K..KfdKKfdK..K.',
+    '.....KK..KK.....',
+    '................',
+    '................',
+  ],
+});
+
+// ---- summon armour, wraps ----
+
+// Iron leg wraps bound with bone strips: forged plain and riveted.
+icon('iron_summon_2', {
+  pal: { K: 'root.0', a: 'clay.lt', b: 'clay.sh', d: 'iron.dk', f: 'iron.face', l: 'iron.lt', s: 'iron.sh' },
+  px: [
+    '................',
+    '....KKK..KKK....',
+    '...KaabKKaabK...',
+    '...KlfsKKlffK...',
+    '...KaabKKaabK...',
+    '...KldsKKldfK...',
+    '...KaabKKaabK...',
+    '...KlfsKKlffK...',
+    '...KlfsKKlffK...',
+    '...KaabKKaabK...',
+    '...KldsKKldfK...',
+    '..KlffsKKlfffK..',
+    '..KaaabKKaaabK..',
+    '..KlffsKKlfffK..',
+    '..KfssdKKfssdK..',
+    '...KKKK..KKKK...',
+  ],
+});
+
+// Lumenite leg wraps bound with bone strips: cleaved, its corners cut flat, a ridge along the cleavage.
+icon('lumenite_summon_2', {
+  pal: { K: 'root.0', a: 'clay.lt', b: 'clay.sh', d: 'lumen.dk', f: 'lumen.face', l: 'lumen.lt', s: 'lumen.sh' },
+  px: [
+    '................',
+    '.....KK..KK.....',
+    '....KabKKabK....',
+    '...KlfsKKlffK...',
+    '...KaabKKaabK...',
+    '...KlfsKKlffK...',
+    '...KaabKKaabK...',
+    '...KlfsKKlffK...',
+    '...KlfsKKlffK...',
+    '...KaabKKaabK...',
+    '...KlfsKKlffK...',
+    '...KlfsKKlfsK...',
+    '..KaaabKKaaabK..',
+    '..KlffsKKlfffK..',
+    '...KfsdKKfsdK...',
+    '....KKK..KKK....',
+  ],
+});
+
+// Cinder leg wraps bound with bone strips: heavy and dark, a thick lip at the foot hot at its edge.
+icon('cinder_summon_2', {
+  pal: { K: 'root.0', a: 'clay.lt', b: 'clay.sh', d: 'cinder.dk', f: 'cinder.face', l: 'cinder.lt', p: 'cinder.pit', s: 'cinder.sh' },
+  px: [
+    '................',
+    '....KKK..KKK....',
+    '...KaabKKaabK...',
+    '...KlsdKKfssK...',
+    '...KaabKKaabK...',
+    '...KlsdKKfssK...',
+    '...KaabKKaabK...',
+    '...KlsdKKfssK...',
+    '...KlsdKKfssK...',
+    '...KaabKKaabK...',
+    '...KlsdKKfssK...',
+    '..KlssdKKfsssK..',
+    '..KaaabKKaaabK..',
+    '..KlssdKKfsssK..',
+    '..KsddpKKsddpK..',
+    '..KlssdKKfssfK..',
+  ],
+});
+
+// Umbrite leg wraps bound with bone strips: hollow metal, its top curled out, the hollow a dark groove.
+icon('umbrite_summon_2', {
+  pal: { K: 'root.0', a: 'clay.lt', b: 'clay.sh', d: 'umbra.dk', f: 'umbra.face', l: 'umbra.lt', p: 'umbra.pit', s: 'umbra.sh' },
+  px: [
+    '..K..........K..',
+    '.KlKKKK..KKKKlK.',
+    '..KlaabKKaaafK..',
+    '...KlfsKKlffK...',
+    '...KaabKKaabK...',
+    '...KlpsKKlpfK...',
+    '...KaabKKaabK...',
+    '...KlfsKKlffK...',
+    '...KlpsKKlpfK...',
+    '...KaabKKaabK...',
+    '...KlfsKKlffK...',
+    '..KlfpsKKlpffK..',
+    '..KaaabKKaaabK..',
+    '..KlffsKKlfffK..',
+    '..KfssdKKfssdK..',
+    '...KKKK..KKKK...',
+  ],
+});
+
+// Noctrium leg wraps bound with bone strips: drawn thin and hard, a long point above.
+icon('noctrium_summon_2', {
+  pal: { K: 'root.0', a: 'clay.lt', b: 'clay.sh', d: 'noct.dk', f: 'noct.face', h: 'noct.hi', l: 'noct.lt', s: 'noct.sh' },
+  px: [
+    '....KhK..KhK....',
+    '....KlK..KlK....',
+    '....KabKKabK....',
+    '....KlsKKlsK....',
+    '....KabKKabK....',
+    '....KlsKKlsK....',
+    '....KabKKabK....',
+    '....KlsKKlsK....',
+    '....KlsKKlsK....',
+    '....KabKKabK....',
+    '....KlsKKlsK....',
+    '...KlfsKKlfsK...',
+    '...KaabKKaabK...',
+    '...KlfsKKlfsK...',
+    '...KfsdKKfsdK...',
+    '...KsKK..KKsK...',
+  ],
+});
+
+// Aether leg wraps bound with bone strips: light, with windows cut through it.
+icon('aether_summon_2', {
+  pal: { K: 'root.0', a: 'clay.lt', b: 'clay.sh', d: 'aether.dk', f: 'aether.face', l: 'aether.lt', s: 'aether.sh' },
+  px: [
+    '................',
+    '....KKK..KKK....',
+    '...KaabKKaabK...',
+    '...KlfsKKlffK...',
+    '...KaabKKaabK...',
+    '...KlfsKKlffK...',
+    '...KaabKKaabK...',
+    '...KlKfKKfKlK...',
+    '...KlfsKKlffK...',
+    '...KaabKKaabK...',
+    '...KlKfKKfKlK...',
+    '...KlfsKKlfsK...',
+    '..KaaabKKaaabK..',
+    '..KlffsKKlfffK..',
+    '...KfsdKKfsdK...',
+    '....KKK..KKK....',
+  ],
+});
+
+// Prism leg wraps bound with bone strips: with crystal grown up through it.
+icon('prism_summon_2', {
+  pal: { K: 'root.0', a: 'clay.lt', b: 'clay.sh', c: 'snow.hi', d: 'prism.dk', e: 'prism.hi', f: 'prism.face', l: 'prism.lt', s: 'prism.sh' },
+  px: [
+    '....KcK..KcK....',
+    '...KceK..KecK...',
+    '...KaabKKaabK...',
+    '...KlfsKKlffK...',
+    '...KaabKKaabK...',
+    '...KlesKKlefK...',
+    '...KaabKKaabK...',
+    '...KlfsKKlffK...',
+    '...KlfsKKlffK...',
+    '...KaabKKaabK...',
+    '...KlfsKKlffK...',
+    '..KlffsKKlfffK..',
+    '..KaaabKKaaabK..',
+    '..KlffsKKlfffK..',
+    '..KfssdKKfssdK..',
+    '...KKKK..KKKK...',
+  ],
+});
+
+// Eclipse leg wraps bound with bone strips: violet, a vein of lees through it, its foot flared.
+icon('eclipse_summon_2', {
+  pal: { K: 'root.0', a: 'clay.lt', b: 'clay.sh', c: 'eclipse.hi', d: 'eclipse.dk', f: 'eclipse.face', l: 'eclipse.lt', s: 'eclipse.sh' },
+  px: [
+    '................',
+    '....KKK..KKK....',
+    '...KaabKKaabK...',
+    '...KlfsKKlffK...',
+    '...KaabKKaabK...',
+    '...KlcsKKlcfK...',
+    '...KaabKKaabK...',
+    '...KlfsKKlffK...',
+    '...KlcsKKlcfK...',
+    '...KaabKKaabK...',
+    '...KlfsKKlffK...',
+    '..KlfcsKKlcffK..',
+    '..KaaabKKaaabK..',
+    '.KllffsKKlfflsK.',
+    '.KfsssdKKfsssdK.',
+    '..KKKKK..KKKKK..',
+  ],
+});
+
+// ---- the hide set and the Kuranga mask ----
+
+// A hide cap: a soft cap of tanned hide sewn from four panels, its seam up the middle, a turned-up brim.
+icon('hide_0', {
+  pal: { K: 'root.0', d: 'timber.dk', f: 'timber.face', l: 'timber.lt', s: 'timber.sh' },
+  px: [
+    '................',
+    '................',
+    '.....KKKKKK.....',
+    '....KlllllfK....',
+    '...KlffssfffK...',
+    '..KlfffssffffK..',
+    '.KlffffssfffffK.',
+    '.KlffffssfffffK.',
+    '.KlfffdssdffffK.',
+    'KlllllllllllllfK',
+    'KffffffssfffffdK',
+    '.KfssssssssssdK.',
+    '..KKKKKKKKKKKK..',
+    '................',
+    '................',
+    '................',
+  ],
+});
+
+// A hide vest: two fronts of tanned hide laced across the chest, no sleeves.
+icon('hide_1', {
+  pal: { K: 'root.0', a: 'straw.lt', d: 'timber.dk', f: 'timber.face', l: 'timber.lt', p: 'timber.pit', s: 'timber.sh' },
+  px: [
+    '................',
+    '...KK......KK...',
+    '..KlfK....KlfK..',
+    '.KlfffK..KlfffK.',
+    'KlffffK..KlffffK',
+    'KlffffpKKsfffffK',
+    'KlfffffddffffffK',
+    'KlffffsaasfffffK',
+    'KlffffpKKsfffffK',
+    'KlfffffddffffffK',
+    'KlffffsaasfffffK',
+    'KlffffpKKsfffffK',
+    'KlfffffssffffffK',
+    '.KfsssdKKfsssdK.',
+    '..KKKKK..KKKKK..',
+    '................',
+  ],
+});
+
+// Hide trousers: tanned hide gathered at a drawstring waist, a patch sewn on one knee.
+icon('hide_2', {
+  pal: { K: 'root.0', a: 'straw.lt', d: 'timber.dk', f: 'timber.face', l: 'timber.lt', p: 'timber.pit', s: 'timber.sh' },
+  px: [
+    '................',
+    '...KKKKKKKKKK...',
+    '..KlllllllllfK..',
+    '..KsadaddadapK..',
+    '..KlfffffffffK..',
+    '..KlfffssffffK..',
+    '..KlffdKKffffK..',
+    '..KlffdKKffffK..',
+    '..KldddKKfddfK..',
+    '..KldfdKKffdfK..',
+    '..KlffdKKffffK..',
+    '..KlffdKKffffK..',
+    '..KlffdKKffffK..',
+    '.KlfffdKKfffffK.',
+    '.KfsssdKKfsssdK.',
+    '..KKKKK..KKKKK..',
+  ],
+});
+
+// The Kuranga mask: the face of a deer in violet iron, antlers branching above, the eyes holding lees.
+icon('eclipse_mask', {
+  pal: { K: 'root.0', c: 'eclipse.hi', f: 'eclipse.face', l: 'eclipse.lt', p: 'eclipse.pit', s: 'eclipse.sh' },
+  px: [
+    '..K..........K..',
+    '.KlK.K....K.KlK.',
+    '.KlfKlK..KlKflK.',
+    '..KlflK..KlflK..',
+    '...KlfKKKKflK...',
+    '....KlllllllK...',
+    '...KlfffffffsK..',
+    '..KlfppffppfsK..',
+    '..KlfpcffcpfsK..',
+    '...KlfffffffsK..',
+    '....KlfffffsK...',
+    '.....KlfpfsK....',
+    '.....KlfffsK....',
+    '......KsssK.....',
+    '.......KKK......',
+    '................',
+  ],
+});
