@@ -92,16 +92,21 @@ export default async function asks(ctx: Ctx): Promise<void> {
   if (way) {
     const id = ASKS[way.t].id;
     ctx.log(`Desik asks ${id} at ${way.x} ${way.y} ${way.z} (${way.item ?? ''})`);
+    // dropped in from above the ground to load it, as one who takes no fall, then set on her feet beside the place
+    await b.cmd('creative');
     await b.cmd(`tp ${way.x + 0.5} ${Math.max(way.y + 30, 120)} ${way.z + 4.5}`);
     await b.loaded();
-    await b.wait(1500);
     const stand = async (sx: number, sz: number): Promise<void> => {
       await b.cmd(`tp ${sx + 0.5} ${feet(b, sx, b.body.y, sz)} ${sz + 0.5}`);
       await b.until(() => b.body.onGround, 8000, 'Bea on the ground').catch(() => {});
     };
+    await stand(way.x, way.z + 4);
+    await b.cmd('creative');
     if (id === 'nest') {
+      // the nest lies under the ruin's floor: a pocket opened over it, Bea stands on it and digs it out under her feet
+      await fills(ctx, b, [[way.x - 1, way.y + 1, way.z - 1, way.x + 1, way.y + 3, way.z + 1, 'air']]);
       await b.cmd(`tp ${way.x + 0.5} ${way.y + 1} ${way.z + 0.5}`);
-      await b.wait(1000);
+      await b.until(() => b.body.onGround && b.vox.getBlock(way.x, way.y, way.z) !== 0, 8000, 'Bea on the nest').catch(() => {});
       await b.mine(way.x, way.y, way.z).catch((e: Error) => ctx.log(e.message));
     } else if (id === 'floor') {
       await stand(way.x + 6, way.z);
@@ -110,12 +115,18 @@ export default async function asks(ctx: Ctx): Promise<void> {
       const v = villageHouses(Math.floor(way.x / size), Math.floor(way.z / size), seed, new Climate(seed), GEN)!, h = v.houses[0];
       const cx = h.hx, cy = h.hy + 1, cz = h.hz;
       await fills(ctx, b, [[cx, cy, cz, cx, cy, cz, 'chest']]);
-      await b.cmd(`tp ${cx + 1.5} ${cy} ${cz + 0.5}`);
+      await b.cmd(`tp ${cx + 0.5} ${cy + 1} ${cz + 0.5}`);
+      await b.until(() => b.body.onGround && b.vox.getBlock(cx, cy, cz) !== 0, 8000, 'Bea on the chest').catch(() => {});
       await b.cmd('give cooked_meat 8'); await b.cmd('give torch 4');
       await b.until(() => b.count('cooked_meat') >= 8 && b.count('torch') >= 4, 5000, 'food and torches');
-      await b.wait(1000);
-      await b.use(cx, cy, cz);
-      for (const k of ['cooked_meat', 'torch']) { const i = b.invc.inv.slots.findIndex((s) => s?.k === k); await b.op({ o: 'quick', v: [0, i], e: k }); }
+      for (let k = 0; k < 4 && b.invc.box?.kind !== 'chest'; k++) {
+        await b.use(cx, cy, cz).catch((e: Error) => ctx.log(e.message));
+        await b.until(() => b.invc.box?.kind === 'chest', 2000, 'the chest window').catch((e: Error) => ctx.log(e.message));
+      }
+      for (const k of ['cooked_meat', 'torch']) {
+        const i = b.invc.inv.slots.findIndex((s) => s?.k === k);
+        if (!(await b.op({ o: 'quick', v: [0, i], e: k }))) ctx.log(`Bea could not put ${k} in the chest`);
+      }
       await b.op({ o: 'close' });
     } else if (id === 'elder') {
       // Mahatam comes up only at night, Mahakantak only by day
