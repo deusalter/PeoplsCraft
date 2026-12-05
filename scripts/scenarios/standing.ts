@@ -91,7 +91,9 @@ export default async function standing(ctx: Ctx): Promise<void> {
   // ---- Bea drops 16 coal at a fire ring ----
   // the sand country may lie far off: she looks from farther out until a fire ring is found
   let loc = await b.cmd('locate fire_ring'), m = /(-?\d+)[^\d-]+(-?\d+)[^\d-]+(-?\d+)/.exec(loc);
-  for (const [ox, oz] of [[3000, 0], [0, 3000], [-3000, 0], [0, -3000], [6000, 6000], [-6000, -6000], [6000, -6000], [-6000, 6000]]) {
+  const out: [number, number][] = [];
+  for (let r = 3000; r <= 15000; r += 3000) for (let k = 0; k < 8; k++) out.push([Math.round(Math.cos(k * Math.PI / 4) * r), Math.round(Math.sin(k * Math.PI / 4) * r)]);
+  for (const [ox, oz] of out) {
     if (m) break;
     await b.cmd(`tp ${x + ox} 250 ${z + oz}`);
     loc = await b.cmd('locate fire_ring'); m = /(-?\d+)[^\d-]+(-?\d+)[^\d-]+(-?\d+)/.exec(loc);
