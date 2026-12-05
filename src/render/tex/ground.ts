@@ -1768,6 +1768,186 @@ tile('water', {
   ],
 });
 
+// A packed path, walked from the well to each door since the villages were raised: soil trodden hard and paler
+// than open dirt, polished smooth in flecks where feet fall most, a small stone pressed flush here and there with a
+// dark seam round it, and a fine crack where the packed face has dried. In one variant a woolback's cloven print,
+// since the flocks use the paths too. It turns freely.
+tile('path_top', {
+  kind: 'matte', rot: 'turn',
+  pal: { a: 'clay.lt', f: 'clay.face', b: 'clay.sh', l: 'clay.dk', t: 'timber.sh', d: 'timber.dk' },
+  v: [
+    {
+      // Polished flecks, a stone pressed in, a dry crack.
+      px: [
+        'bbbbbbbbbbbbbbbb',
+        'bbbbbbbbbffbbbbb',
+        'bbbffbbbbbbbbbbb',
+        'bbbbfbbbbbbbbfbb',
+        'bbbbbbbbbbbbffbb',
+        'bbbbbbbbffbbbbbb',
+        'bfbbbbbbbfbbbbbb',
+        'bbbbbbbbbbbbbbbb',
+        'bbbbbbfbbbbbbbbb',
+        'bbbbbbffbbbbbbbb',
+        'bbbbbbbbbbbadbbb',
+        'bblbbbbbbbbddbbb',
+        'bbblbbbbbbbbbbfb',
+        'bbbbllbbbbbbbbbb',
+        'bbbbbbbbbffbbbbb',
+        'bbbbbbbbbbbbbbbb',
+      ],
+      h: [
+        '4444444444444444',
+        '4444444444444444',
+        '4444444444444444',
+        '4444444444444444',
+        '4444444444444444',
+        '4444444444444444',
+        '4444444444444444',
+        '4444444444444444',
+        '4444444444444444',
+        '4444444444444444',
+        '4444444444453444',
+        '4434444444433444',
+        '4443444444444444',
+        '4444334444444444',
+        '4444444444444444',
+        '4444444444444444',
+      ],
+    },
+    {
+      // Polished flecks, two stones pressed in.
+      px: [
+        'bbbbbbbbbbbbbbbb',
+        'bbbbbbbfbbbbbbbb',
+        'bbbbbbbffbbbbbbb',
+        'bbbbbbbbbbbbbbbb',
+        'bfbbbbbbbbbbbbbb',
+        'bbadbbbbbbbbffbb',
+        'bbddbbbbbbbbbbbb',
+        'bbbbbbbbbbbbbbbb',
+        'bbbbbbbbbfbbbbbb',
+        'bbbbbbbbbbbbbbbb',
+        'bbbbbffbbbbbbbbb',
+        'bbbbbbbbbbabbbbb',
+        'bbbbbbbbbbddbbbf',
+        'bbbbbbbbbbbbbbbb',
+        'bbffbbbbbbbbbbbb',
+        'bbbbbbbbbbbbbbbb',
+      ],
+      h: [
+        '4444444444444444',
+        '4444444444444444',
+        '4444444444444444',
+        '4444444444444444',
+        '4444444444444444',
+        '4453444444444444',
+        '4433444444444444',
+        '4444444444444444',
+        '4444444444444444',
+        '4444444444444444',
+        '4444444444444444',
+        '4444444444544444',
+        '4444444444334444',
+        '4444444444444444',
+        '4444444444444444',
+        '4444444444444444',
+      ],
+    },
+    {
+      // A cloven print pressed in the tread.
+      px: [
+        'bbbbbbbbbbbbbbbb',
+        'bbbbbbbbbbbbbbbb',
+        'bbbbbffbbbbbbbbb',
+        'bbbbbbbbbbbbbbbb',
+        'bbbbbbbbbbbbfbbb',
+        'bfbbbbbbbbbbbbbb',
+        'bbbbbbbffbbbbbbb',
+        'bbbbbbbbbbbbbbbb',
+        'bbbbbbbbbbbbbbbb',
+        'bbbbbbbbbldbbbbb',
+        'bbbbbbbblbbldbbb',
+        'bbbbbbbbdbbldbbb',
+        'bbbbbbbbbbbbbbbb',
+        'bbbbbbbbbbbbbbbb',
+        'bbbttdbbbbbbffbb',
+        'bbbbbbbbbbbbbbbb',
+      ],
+      h: [
+        '4444444444444444',
+        '4444444444444444',
+        '4444444444444444',
+        '4444444444444444',
+        '4444444444444444',
+        '4444444444444444',
+        '4444444444444444',
+        '4444444444444444',
+        '4444444444444444',
+        '4444444443244444',
+        '4444444424432444',
+        '4444444424432444',
+        '4444444444444444',
+        '4444444444444444',
+        '4443334444444444',
+        '4444444444444444',
+      ],
+    },
+  ],
+});
+
+// Black glass: sand run to glass under a hard fire that burned on it for generations. Dark and glossy, the glass
+// flowed and set in folds, the crests of the folds a step paler, grey ash caught in a seam, and a dull rust of heat
+// in one fold. Of glass kind, so it shines; no relief. It turns freely.
+tile('ash_glass', {
+  kind: 'glass', rot: 'turn',
+  pal: { h: 'root.4', a: 'root.3', b: 'root.2', c: 'root.1', i: 'ink', e: 'ember.dk' },
+  v: [
+    {
+      // Two folds, each a pale crest over its shadowed trough; ash in a seam.
+      px: [
+        'bbbbbbbbbbbbbbbb',
+        'bbbaaabbbbbbbbbb',
+        'bbbiiiaaabbbbbbb',
+        'bbbbbbiiiaaabbbb',
+        'bbbbbbbbbiiiaabb',
+        'abbbbbbbbbbbiibb',
+        'cabbbbbbbbbbbbbb',
+        'bciibbbbbbbbbbbb',
+        'bbbbbbbbbbbbbbbb',
+        'bbbbbbbbbbbbbbbb',
+        'bbbbbbbbaaahbbbb',
+        'bbbbbaaaiiiiaabb',
+        'bbbbiiibbbbbiicb',
+        'bbbbbbbbbbbbbbbb',
+        'bbbbbbbcccibbbbb',
+        'bbbbbbbbbbbbbbbb',
+      ],
+    },
+    {
+      // A long fold edge to edge, and a short one stained with heat.
+      px: [
+        'bbbbbbbbbbbbbbbb',
+        'bbbbbbbbbbbbbbbb',
+        'aabbbbbbbbbbbbba',
+        'ccaaabbbbbbbbaac',
+        'bbiiiaaaahaaaicb',
+        'bbbbbiiiiiiiiibb',
+        'bbbbbbbbbbbbbbbb',
+        'bbbbbbbbbbbbbbbb',
+        'bbbbbbbbbbbbbbbb',
+        'bbbbbbbbbbbbbbbb',
+        'bbbbbbbbbbbaaabb',
+        'bbbbbbbbaaaiiibb',
+        'bbbbbeeaiiibbbbb',
+        'bbbbaiiibbbbbbbb',
+        'bbbbibbbbbbbbbbb',
+        'bbbbbbbbbbbbbbbb',
+      ],
+    },
+  ],
+});
+
 /**
  * The countries whose marked variants follow a tile's own four (v[4] on), in this order (section 4.1). The chunk
  * shader lays only the first four until it learns the column's country; then one cell in eight of that country
