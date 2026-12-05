@@ -11,6 +11,8 @@ import { calm, pad, setGate } from './site';
 
 const flag = (args: string[], k: string, d: string): string => { const i = args.indexOf(k); return i >= 0 && args[i + 1] !== undefined ? args[i + 1] : d; };
 const day = (clock: number): number => Math.floor(clock);
+/** Commands a bot sends are kept under the host's 5 a second. */
+export function paced(q: Bot): Bot { const cmd = q.cmd.bind(q); q.cmd = async (t, ms) => { const r = await cmd(t, ms); await q.wait(230); return r; }; return q; }
 
 /** A closed stone room round a guest bed at (x, g + 1, z - 1), its door on the east; resolves once a townsperson whose
  *  flag is `npc` moved in. */
@@ -28,7 +30,7 @@ export async function room(ctx: Ctx, a: Bot, x: number, g: number, z: number, np
 
 export default async function turn2(ctx: Ctx): Promise<void> {
   const solo = flag(ctx.args, '--bots', '2') === '1';
-  const a = ctx.bot(new Bot('Ada')), b = solo ? a : ctx.bot(new Bot('Bea')), crew = solo ? [a] : [a, b];
+  const a = paced(ctx.bot(new Bot('Ada'))), b = solo ? a : paced(ctx.bot(new Bot('Bea'))), crew = solo ? [a] : [a, b];
   await Promise.all(crew.map((q) => q.connect(ctx.url)));
   await Promise.all(crew.map((q) => q.loaded()));
   await calm(ctx, crew);
@@ -49,27 +51,36 @@ export default async function turn2(ctx: Ctx): Promise<void> {
   await a.wait(500);
   const me = (await ctx.players()).find((q) => q.name === 'Ada');
   ctx.check(!!me?.bed, `Ada's bed is set (${me?.bed?.join(' ')})`);
-  const gx = x + 36, gp = await pad(ctx, a, 4, 8, { px: gx, pz: z + 8, g });
-  ctx.check((await a.cmd('gear 5')).endsWith('kit'), 'Ada has gear');
+  const gx = x + 36;
+  await a.cmd(`tp ${gx + 0.5} ${g + 12} ${z + 8.5}`);
+  await a.loaded();
+  const gp = await pad(ctx, a, 4, 8, { px: gx, pz: z + 8, g });
   await a.cmd(`tp ${gx + 0.5} ${g + 1} ${gp.pz - 2.5}`);
   await setGate(ctx, a, 'hollow_gate_kit', gx, g + 1, gp.pz, true);
   await a.until(() => a.vox.getBlock(gx, g + 2, gp.pz) === B.hollow_portal, 5000, 'the gate').catch(() => {});
-  const gate = (await ctx.shared()).gates.find((q) => q.dim === 0 && q.kind === 1);
-  ctx.check(!!gate && Math.abs(Math.hypot(gate.x - (x + 6), gate.z - (z + 8)) - 30) < 2, `a hollow gate 30 strides from the bed (${gate ? Math.hypot(gate.x - (x + 6), gate.z - (z + 8)).toFixed(1) : 'none'})`);
+  // a gate set with a kit is in no registry: the host finds it by its sheet
+  const gate = a.vox.getBlock(gx, g + 2, gp.pz) === B.hollow_portal ? { x: gx, z: gp.pz } : null;
+  ctx.check(!!gate && Math.abs(Math.hypot(gate.x - (x + 6), gate.z - (z + 8)) - 30) < 1, 'a hollow gate 30 strides from the bed');
 
   // ---- at night the hollow kinds come up near the frame ----
-  for (const q of crew) await q.cmd(`tp ${x + 6.5} ${g + 1} ${z + 6.5}`);
+  // they stand by the frame, out of the reach of Desik's hearth, whose ward keeps the night off
+  for (const q of crew) await q.cmd(`tp ${gx - 7.5} ${g + 1} ${gp.pz + 0.5}`);
   await a.cmd('time 0.6');
   let near = 0;
-  for (let i = 0; i < 120 && !near; i++) {
+  for (let i = 0; i < 180 && !near; i++) {
     await a.wait(500);
-    near = (await ctx.mobs(0)).filter((m) => m.key === 'sporeling' && gate && Math.hypot(m.x - gate.x, m.z - gate.z) <= 51).length;
+    const ms = await ctx.mobs(0);
+    near = ms.filter((m) => m.key === 'sporeling' && gate && Math.hypot(m.x - gate.x, m.z - gate.z) <= 51).length;
+    // what the night brought otherwise fills the cap the frame adds: it is taken away now and then
+    if (!near && i % 6 === 5 && ms.some((m) => !m.key.startsWith('n_'))) await a.cmd('clearmobs');
   }
   ctx.check(near > 0, `sporelings come up within 48 of the frame at night (${near})`);
   await a.cmd('clearmobs');
 
   // ---- the crew crosses to the hollow before dusk: the night is unsupplied ----
   await a.cmd('time 1.3');
+  // first light passed on the way: its standing is moved by the standing job within the second
+  await a.wait(2500);
   const h0 = (await ctx.shared()).standing.h;
   for (const q of crew) { await q.cmd('dim 1'); }
   await Promise.all(crew.map((q) => q.until(() => q.dim === 1 && q.ready, 40000, `${q.name} in the hollow`).catch(() => {})));

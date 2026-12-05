@@ -68,7 +68,7 @@ export function countDraw(sim: Sim): number {
   let d = 0;
   const seen = new Set<string>();
   const add = (x: number, y: number, z: number, n: number): void => { const k = `${x},${y},${z}`; if (seen.has(k) || !nearAny(beds, x + 0.5, z + 0.5, NEAR_BED)) return; seen.add(k); d += n; };
-  for (const g of sim.shared.gates) if (g.dim === 0) add(g.x, g.y, g.z, 1);
+  for (const g of livingGates(sim)) add(g.x, g.y, g.z, 1);
   for (const [cx, cz] of chunksNear(beds, NEAR_BED)) {
     if (!realm.ready(cx * 16, cz * 16)) continue;
     const ents = realm.store.chunkEnts(cx, cz);
@@ -146,17 +146,43 @@ export function eventOn(sim: Sim, ev: string): boolean {
   return a === ev || (ev === 'moon' && a === 'raid' && darkNight(sim));
 }
 
+/** A gate on the living ground, by the cell under its first sheet cell (as `shared.gates` keeps a gate). */
+interface LivingGate { kind: number; x: number; y: number; z: number }
+const gateList = new WeakMap<Sim, { sec: number; l: LivingGate[] }>();
+/** The gates on the living ground (7.2), made at most once a second: those `land()` raised there (`shared.gates`), and
+ *  the gates a crew set with a kit, which no registry keeps: a lit sheet's first cell among the cells built within 64
+ *  of a player or a bed. */
+export function livingGates(sim: Sim): LivingGate[] {
+  const sec = Math.floor(sim.tick / 60), c = gateList.get(sim);
+  if (c && c.sec === sec) return c.l;
+  const realm = sim.realms[0], l: LivingGate[] = [], seen = new Set<string>();
+  const add = (kind: number, x: number, y: number, z: number): void => { const k = `${x},${y},${z}`; if (!seen.has(k)) { seen.add(k); l.push({ kind, x, y, z }); } };
+  for (const g of sim.shared.gates) if (g.dim === 0) add(g.kind, g.x, g.y, g.z);
+  const at: [number, number, number][] = [...bedsOf(sim)];
+  for (const p of realm.players) if (active(p)) at.push([Math.floor(p.body.x), 0, Math.floor(p.body.z)]);
+  for (const [cx, cz] of chunksNear(at, NEAR_BED)) {
+    if (!realm.ready(cx * 16, cz * 16)) continue;
+    eachBuilt(realm, cx, cz, (x, y, z, id) => {
+      if (id !== B.hollow_portal && id !== B.rift_portal) return;
+      const frame = id === B.hollow_portal ? B.hollow_frame : B.rift_frame, kind = id === B.hollow_portal ? 1 : 2;
+      if (realm.getBlock(x, y - 1, z) !== frame) return;
+      if (realm.getBlock(x - 1, y, z) === frame || realm.getBlock(x, y, z - 1) === frame) add(kind, x, y - 1, z);
+    });
+  }
+  gateList.set(sim, { sec, l });
+  return l;
+}
 /** A gate frame of `kind` within `r` of (x, z) on the living ground (7.2). */
 export function nearGate(realm: Realm, x: number, z: number, kind: number, r: number): boolean {
   if (realm.dim !== 0) return false;
-  for (const g of realm.sim.shared.gates) if (g.dim === 0 && g.kind === kind && Math.hypot(g.x + 0.5 - x, g.z + 0.5 - z) <= r) return true;
+  for (const g of livingGates(realm.sim)) if (g.kind === kind && Math.hypot(g.x + 0.5 - x, g.z + 0.5 - z) <= r) return true;
   return false;
 }
 /** A player within 48 of any gate frame on the living ground at night, from `boss:3`. */
 function byGate(realm: Realm, p: SimPlayer): boolean {
   const sim = realm.sim;
   if (realm.dim !== 0 || !sim.flags.has('boss:3') || !sim.isNight()) return false;
-  for (const g of sim.shared.gates) if (g.dim === 0 && Math.hypot(g.x + 0.5 - p.body.x, g.z + 0.5 - p.body.z) <= GATE_R) return true;
+  for (const g of livingGates(sim)) if (Math.hypot(g.x + 0.5 - p.body.x, g.z + 0.5 - p.body.z) <= GATE_R) return true;
   return false;
 }
 /** Gates draw: the players a spawn attempt near a frame counts more, and the hostile cap added (7.2). */

@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { B } from '../../src/data/blocks';
 import { trySpawn } from '../../src/sim/spawn';
-import { gateCap, gateNear } from '../../src/sim/turn';
+import { buildGate } from '../../src/sim/gates';
+import { gateCap, gateNear, livingGates, nearGate } from '../../src/sim/turn';
 import { GROUND, stoneRig } from './stoneslib';
 
 const Y = GROUND;
@@ -52,4 +53,16 @@ test('a frame near a player counts half a player more and four more hostiles, at
   assert.deepEqual(at([], 0.7, 40), [0, 0], 'before boss:3');
   assert.deepEqual(at(['boss:3'], 0.25, 40), [0, 0], 'by day');
   assert.deepEqual(at(['boss:3'], 0.7, 60), [0, 0], '60 strides off');
+});
+
+test('a gate a crew set with a kit, which no registry keeps, draws as one land() raised does', () => {
+  const r = stoneRig({ flags: ['boss:3', 'boss:4'], clock: 0.7 }), p = r.join('a', 0.5, 0.5), realm = r.sim.realms[0];
+  buildGate(realm, 1, 20, Y, 0, true);
+  assert.equal(r.sim.shared.gates.length, 0, 'not in the registry');
+  assert.deepEqual(livingGates(r.sim).map((g) => [g.kind, g.x, g.y, g.z]), [[1, 20, Y, 0]], 'found by its sheet');
+  assert.deepEqual([gateNear(realm, p), gateCap(realm, p)], [0.5, 4], 'it thickens the night near it');
+  assert.equal(nearGate(realm, 30, 10, 1, 48), true);
+  r.ground.setBlock(20, Y + 1, 0, 0); r.ground.setBlock(21, Y + 1, 0, 0);
+  r.run(60);
+  assert.equal(livingGates(r.sim).length, 0, 'a sheet gone dark is no gate');
 });

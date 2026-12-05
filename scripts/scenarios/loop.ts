@@ -12,7 +12,7 @@ import type { S2COf } from '../../src/net/protocol';
 import { Bot } from '../bot/bot';
 import type { Ctx } from '../bot/runner';
 import { calm, pad } from './site';
-import { room } from './turn2';
+import { paced, room } from './turn2';
 
 const SMITH = NPCS.findIndex((q) => q.key === 'smith'), SMITH_MOB = MOB_LIST.findIndex((m) => m.key === 'n_smith');
 const PAID = tx('toast:night_paid', { n: 350 });
@@ -103,7 +103,7 @@ function road(q: Bot, al: Altar, i: number, inside = 12): [number, number] {
 async function go(q: Bot, x: number, z: number): Promise<void> { await q.cmd(`tp ${x.toFixed(1)} 250 ${z.toFixed(1)}`); await q.loaded(); await q.until(() => q.body.onGround, 15000, 'on the ground').catch(() => {}); }
 
 export default async function loop(ctx: Ctx): Promise<void> {
-  const names = ['Ada', 'Bea', 'Cleo', 'Dev'], crew = names.map((n) => ctx.bot(new Bot(n)));
+  const names = ['Ada', 'Bea', 'Cleo', 'Dev'], crew = names.map((n) => paced(ctx.bot(new Bot(n))));
   const [a, b, c] = crew, said = crew.map(told);
   await Promise.all(crew.map((q) => q.connect(ctx.url)));
   await Promise.all(crew.map((q) => q.loaded()));
@@ -163,7 +163,7 @@ export default async function loop(ctx: Ctx): Promise<void> {
 }
 
 export async function loop1(ctx: Ctx): Promise<void> {
-  const a = ctx.bot(new Bot('Ada')), said = told(a);
+  const a = paced(ctx.bot(new Bot('Ada'))), said = told(a);
   await a.connect(ctx.url); await a.loaded();
   const al = await ready(ctx, [a]);
   if (!al || !(await sit(ctx, a, al))) return;
