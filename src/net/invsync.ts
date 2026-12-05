@@ -82,6 +82,8 @@ export interface SyncHost {
   /** The shared flags and the player's creative mode as the client mirrors them: two ops read them. */
   flags(): ReadonlySet<string>;
   creative(): boolean;
+  /** The `asks` mirror, which `give` reads to predict what leaves the pack (docs/rpg/DESIGN.md 5.5). */
+  asks?(): readonly unknown[];
 }
 
 const NO: OpResult = { ok: false };
@@ -195,7 +197,7 @@ export class InvSync {
     const r = applyOp(s, op, {
       seq, flags: this.host.flags(), creative: this.host.creative(),
       rnd: () => (rnd ??= mulberry32(hashInt(seed, seq, 40503, 0)))(),
-      drop: () => {}, flag: () => {},
+      drop: () => {}, flag: () => {}, asks: this.host.asks?.(),
     });
     v.window = s.window;
     if (!v.window) v.box = null;

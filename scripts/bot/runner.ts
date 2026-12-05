@@ -93,7 +93,7 @@ export interface HostShared {
   standing: { h: number; s: number; hc: number };
   fireFuel?: { day: number; n: number; s: number; dealt: boolean };
   fireStruck: Record<string, number>; fireWalk: Record<string, Record<string, number>>; altar2At?: number;
-  asks: { a: string; t: number; n: number; c: number; st: 0 | 1; dim: number; x: number; y: number; z: number; item?: string; day: number; by?: string[]; got?: number }[];
+  asks: { a: string; t: number; n: number; c: number; st: number; dim: number; x: number; y: number; z: number; item?: string; day: number; by?: string[]; got?: number }[];
   askN: Record<string, number>;
   night?: { day: number; uns: boolean; overrun: number[]; sit?: { npc: string; n: number; x: number; y: number; z: number }[]; held?: { n: number; x: number; y: number; z: number; k: number; H: number; npc: string; roads: number[]; pending: number[]; start: number; kills: Record<string, number> }[] };
   spent: { n: number; x: number; y: number; z: number; day: number }[];

@@ -165,6 +165,7 @@ export class Game {
     this.climate = new Climate(0);
     this.world.vox.attach(s);
     this.invc = new InvClient(s, () => this.flags);
+    this.invc.asks = () => this.rpg.asks;
     this.gfx.scene.add(this.world.group, this.boxes.mesh, this.particles.mesh);
     this.gfx.shadowCasters = this.world.group;
     this.gfx.boxCaster = this.boxes;

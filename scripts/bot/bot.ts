@@ -105,6 +105,7 @@ export class Bot {
     const s = this.session = new Session(this.transport);
     this.vox.attach(s);
     this.invc = new InvClient(s, () => this.flags);
+    this.invc.asks = () => this.rpg.asks;
     this.blocks = new BlockClient({
       vox: this.vox, session: s, inv: this.invc, me: this.invc, body: this.body, autoTool: () => true,
       bodies: { blocked: (x, y, z) => this.blocked(x, y, z) },

@@ -609,10 +609,11 @@ for (const [key, steps] of CODEX) {
   // 5.8 (part 6)
   for (const k of ASKS) {
     const voice = DESERTER_ASKS.has(k) ? 'sand' : 'born';
-    e('ask.title', k, 'rpg-asks'); e('ask.said', k, 'rpg-asks', { voice }); e('ask.met', k, 'rpg-asks', { voice });
+    const slots = { floor: ['{stone}'], elder: ['{name}'], hide: ['{n}'], coal: ['{n}'], ore: ['{n}', '{item}'], caps: ['{n}'], lines: ['{stone}'], fuel: ['{n}'] }[k];
+    e('ask.title', k, 'rpg-asks', slots ? { slots } : {}); e('ask.said', k, 'rpg-asks', { voice }); e('ask.met', k, 'rpg-asks', { voice });
   }
-  for (const k of ['none_yet', 'give', 'you_carry', 'met', 'told', 'lapsed', 'pay']) e('ask.ui', k, 'rpg-asks');
-  for (const k of ['ask_new', 'ask_met']) e('toast', k, 'rpg-asks', { limit: 60 });
+  for (const k of ['none_yet', 'give', 'you_carry', 'met', 'told', 'lapsed', 'pay']) e('ask.ui', k, 'rpg-asks', { slots: { you_carry: ['{n}', '{m}'], pay: ['{n}'] }[k] });
+  for (const k of ['ask_new', 'ask_met']) e('toast', k, 'rpg-asks', { limit: 60, slots: ['{name}'] });
   // 8.8 (part 7); the remains' lines are part 1's, which adds the items
   for (const k of ELDERS) {
     e('beast.sight', k, 'rpg-elders', { voice: 'sight', limit: 160, needs: ['mob:' + k] });

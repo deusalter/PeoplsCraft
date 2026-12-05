@@ -8,7 +8,7 @@ import { QUESTS } from '../data/quests';
 import { el } from './hud';
 import type { RpgMirror } from '../client/rpg';
 import type { Inventory } from '../sim/inventory';
-import { type AskedRow, asksModel } from './models/asks';
+import { type AskedRow, NONE_YET, asksModel, carryLine } from './models/asks';
 import { stonesTonight } from './models/stones';
 import { type PeopleView, standingModel } from './models/standing';
 import { beastNotes } from './models/states';
@@ -105,9 +105,13 @@ export function drawStanding(root: HTMLElement, l: readonly PeopleView[]): void 
 export function drawJournal(root: HTMLElement, m: JournalModel, sel: string | null, choose: (key: string) => void): void {
   const sc = el('div', 'scroll jr', root);
   for (const t of m.tonight.slice(0, 2)) el('div', 'jrch', sc, `${t.stone}, ${t.sitter}`);
-  if (m.asked.length) {
-    el('div', 'jrch', sc, ASKED);
-    for (const a of m.asked) { const r = el('div', 'qrow ' + (a.state === 'open' ? 'cur' : 'done'), sc, a.title); el('small', '', r, a.said); el('small', 'jrsaid', r, a.pay); }
+  el('div', 'jrch', sc, ASKED);
+  if (!m.asked.length) el('div', 'qrow todo', sc, NONE_YET());
+  for (const a of m.asked) {
+    const r = el('div', 'qrow ' + (a.state === 'open' ? 'cur' : 'done'), sc, `${a.asker}: ${a.title}`);
+    el('small', '', r, a.said);
+    for (const c of a.carry) el('small', '', r, carryLine(a, c));
+    el('small', 'jrsaid', r, a.line ? `${a.pay}. ${a.line}` : a.pay);
   }
   const cur = sel ?? m.chapters.flatMap((c) => c.tasks).find((t) => t.state === 'cur')?.key ?? null;
   for (const c of m.chapters) {

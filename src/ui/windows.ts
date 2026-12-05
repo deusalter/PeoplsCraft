@@ -27,6 +27,7 @@ import { drawSkills } from './skillsView';
 import { type BenchBox, reworkModel } from './models/rework';
 import { drawRework } from './reworkView';
 import { shopModel } from './models/shop';
+import { GIVE, carryLine } from './models/asks';
 import { fireAt } from './models/standing';
 /** The pack's two tabs of step 5, by the names names.json gives them (`ui:states`, `ui:skills`). */
 const STATES_TAB = 'States', PRACTICE_TAB = 'Practice';
@@ -704,9 +705,12 @@ export class Windows {
   private shopRpg(root: HTMLElement, npc: string): void {
     const g = this.g, held = g.inv.held(), m = shopModel(g.rpg, g.inv, g.flags, npc, npc === 'fire' ? fireAt(g.clock, g.player.x, g.player.z, held ? held.k : null, g.ents.mobs) : undefined);
     if (m.ask) {
-      el('div', 'ln', root, m.ask.title); el('div', 'ds', root, m.ask.said);
+      const a = m.ask;
+      el('div', 'ln', root, a.title); el('div', 'ds', root, a.said);
+      for (const c of a.carry) el('div', 'ds', root, carryLine(a, c));
+      el('div', 'ds', root, a.line ? `${a.pay}. ${a.line}` : a.pay);
       const i = NPCS.findIndex((q) => q.key === npc);
-      if (m.give && i >= 0) { const b = el('button', 'btn sm', root, m.ask.pay); b.onclick = () => { this.op({ o: 'give', a: i }); }; }
+      if (m.give && i >= 0) { const b = el('button', 'btn sm', root, GIVE()); b.onclick = () => { this.op({ o: 'give', a: i }); }; }
     }
     if (m.fire) {
       const f = m.fire;
