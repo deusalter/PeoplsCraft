@@ -532,7 +532,7 @@ export class Windows {
     const short = r.msg === tx('toast:not_enough_coins') || r.msg === tx('toast:not_enough', { thing: item('ash_token').name });
     if (this.shop && op.o === 'buy' && (r.ok || short)) this.sayOne(folkTradeLine(this.shop.key, r.ok ? 'bought' : 'short'));
   }
-  private say(line: string): void { if (this.sayEl) this.sayEl.textContent = '"' + line + '"'; }
+  private say(line: string): void { if (this.sayEl) this.sayEl.textContent = line ? '"' + line + '"' : ''; }
   private sayOne(id: string): void { if (hasText(id)) { const l = txLines(id); this.say(l[(Math.random() * l.length) | 0]); } }
   /** Rare and boss-summoning items ask for a second shift-click before they are sold. */
   private confirmSale(v: View, s: Item): boolean {
