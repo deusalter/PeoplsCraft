@@ -536,7 +536,7 @@ Columns: **ramps** (main ramp first), **kind** (section 5; a second letter is in
 | `oak_log` | clay (sh, dk, pit), ink | m | 3 | M | — |
 | `oak_log_top` | timber | m | 2 | T | — |
 | `oak_leaves` | turf (tint, cut-out) | l | 3 | T | forest |
-| `oak_planks` | timber (hi to sh) | m | 2 | N | — |
+| `oak_planks` | timber (lt to dk) | m | 3 | N | — |
 | `pine_log` | clay.pit, ink.faded, timber.pit, timber.dk | m | 3 | M | taiga |
 | `pine_log_top` | straw, timber | m | 2 | T | — |
 | `pine_leaves` | pine (cut-out) | l | 3 | T | taiga |
