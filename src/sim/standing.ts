@@ -247,6 +247,7 @@ export function standingTick(sim: Sim): void {
   const crossed = (at: number): boolean => now > was && Math.floor(now - at) > Math.floor(was - at);
   if (crossed(0.5)) dusk(sim);
   if (sim.isNight()) overrun(sim);
+  homeTick(sim);
   if (crossed(0.98)) firstLight(sim);
   if (crossed(0)) dawn(sim);
   if (j.dirty) {
@@ -358,13 +359,39 @@ function sayAt(sim: Sim, m: Mob, kind: string): void {
 /** Where each walker is bound this second, and the nest it is breaking (by its cell) with the seconds spent. */
 const walkGoal = new WeakMap<Mob, { tx: number; tz: number; nest: string | null; t: number; foe: number; cd: number; held: number; best: number }>();
 
-/** The walk ends: the bodies go back to their fire. */
+/** Walkers on their way back to the fire after a walk, with the seconds held and the nearest they have come. */
+const homing = new Map<Mob, { held: number; best: number }>();
+/** The walk ends: the bodies go back to their fire, each to a place within `WALK.home` of it. */
 function walkEnd(sim: Sim, camp: Camp, say: boolean): void {
   const w = camp.walk;
   if (!w) return;
   camp.walk = null;
   const realm = sim.realms[0];
-  for (const id of w.ids) { const m = realm.mobs.byId(id); if (m) { walkGoal.delete(m); if (say) { sayAt(sim, m, 'walk_home'); say = false; } } }
+  for (const id of w.ids) {
+    const m = realm.mobs.byId(id);
+    if (!m) continue;
+    walkGoal.delete(m);
+    const a = (m.id * 2.39996) % (Math.PI * 2);
+    m.tx = camp.x + 0.5 + Math.cos(a) * WALK.home; m.tz = camp.z + 0.5 + Math.sin(a) * WALK.home; m.state = 99; m.timer = 20;
+    homing.set(m, { held: 0, best: Infinity });
+    if (say) { sayAt(sim, m, 'walk_home'); say = false; }
+  }
+}
+/** Once a second: a walker going home that is held `WALK.stuck` seconds without drawing nearer is set down at its place. */
+function homeTick(sim: Sim): void {
+  const realm = sim.realms[0];
+  for (const [m, h] of homing) {
+    const c = m.camp;
+    if (!m.active || !c || c.walk) { homing.delete(m); continue; }
+    const d = Math.hypot(m.x - m.tx, m.z - m.tz);
+    if (d < 2 || m.timer <= 0) { homing.delete(m); continue; }
+    if (d > h.best - 1) h.held++;
+    else { h.held = 0; h.best = d; }
+    if (h.held >= WALK.stuck) {
+      m.x = m.tx; m.z = m.tz; m.y = realm.topY(Math.floor(m.tx), Math.floor(m.tz)) + 1.5; m.vx = 0; m.vz = 0; m.vy = 0;
+      homing.delete(m);
+    }
+  }
 }
 /** One step of a fire's bodies walking with a player (`Camp.walk`), once a second. */
 export function walkTick(sim: Sim, camp: Camp, _dt: number): void {

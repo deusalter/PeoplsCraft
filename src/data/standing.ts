@@ -70,6 +70,8 @@ export const WALK = {
   leash: 64,
   /** One farther than this from its place by the player, or held this many seconds beyond `far + 2` without drawing nearer, is set down there. */
   catchUp: 16, stuck: 3,
+  /** At the walk's end each goes to a place this far from its fire. */
+  home: 4,
   /** The player must stand within this of the body to ask. */
   ask: 5,
   /** They wait this far from a gate frame, and from what they shun. */
