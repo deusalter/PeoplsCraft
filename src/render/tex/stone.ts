@@ -2605,214 +2605,230 @@ tile('storm_block', {
   }],
 });
 
-// Breaking, stage 0 of 7: the overlay drawn over a block as it is dug. Cracks in the root's black run out from
-// where the blow landed, branching, each stage holding the one before; the newest end of each crack is a paler hairline,
-// where it has only just opened.
+// Breaking, stage 0 of 7: the overlay drawn over a block as it is dug. A crack one texel wide in the root's black
+// runs out three ways from where the blow landed; each later stage lengthens and forks these lines toward the edges, and
+// from stage 3 the oldest run near the centre opens wider. Each stage holds the one before.
 tile('crack0', {
   kind: 'matte', rot: 'none',
-  pal: { k: 'root.0', m: 'root.2', h: 'root.3' },
-  v: [{
-    px: [
-      '................',
-      '................',
-      '................',
-      '................',
-      '................',
-      '................',
-      '.......k.h......',
-      '......kkmk......',
-      '......k.kk......',
-      '.......k.k......',
-      '......k.k.......',
-      '................',
-      '................',
-      '................',
-      '................',
-      '................',
-    ],
-  }],
+  pal: { k: 'root.0' },
+  v: [
+    {
+      px: [
+        '................',
+        '................',
+        '................',
+        '................',
+        '................',
+        '................',
+        '.........k......',
+        '....kkk.kk......',
+        '.......k........',
+        '........k.......',
+        '........kk......',
+        '.........k......',
+        '.........k......',
+        '................',
+        '................',
+        '................',
+      ],
+    },
+  ],
 });
 
-// Breaking, stage 1 of 7: cracks from where the blow landed, each stage holding the one before.
+// Breaking, stage 1 of 7: the same cracks run further and fork.
 tile('crack1', {
   kind: 'matte', rot: 'none',
-  pal: { k: 'root.0', m: 'root.2', h: 'root.3' },
-  v: [{
-    px: [
-      '................',
-      '................',
-      '................',
-      '................',
-      '................',
-      '....h.k.kk......',
-      '.....m.k.k......',
-      '......kkkkk.....',
-      '....hmk.kk.k....',
-      '.......k.k.k....',
-      '......k.k.k.....',
-      '.....k..k..k....',
-      '................',
-      '................',
-      '................',
-      '................',
-    ],
-  }],
+  pal: { k: 'root.0' },
+  v: [
+    {
+      px: [
+        '................',
+        '................',
+        '................',
+        '.............kk.',
+        '.............k..',
+        '..........kkk...',
+        '..k......kk.....',
+        '.kkkkkk.kk......',
+        '.......k........',
+        '........k.......',
+        '........kk......',
+        '.........k......',
+        '.........k......',
+        '.........k......',
+        '.........k......',
+        '................',
+      ],
+    },
+  ],
 });
 
-// Breaking, stage 2 of 7: cracks from where the blow landed, each stage holding the one before.
+// Breaking, stage 2 of 7: the same cracks run further and fork.
 tile('crack2', {
   kind: 'matte', rot: 'none',
-  pal: { k: 'root.0', m: 'root.2', h: 'root.3' },
-  v: [{
-    px: [
-      '................',
-      '................',
-      '................',
-      '................',
-      '...k.k..k.h.....',
-      '...kk.k.km......',
-      '.....k.k.k......',
-      '...h..kkkkk.k...',
-      '....mkk.kk.kk...',
-      '.......k.k.m....',
-      '......k.k.k.h...',
-      '....kk..k..k....',
-      '....k..k..k.k...',
-      '................',
-      '................',
-      '................',
-    ],
-  }],
+  pal: { k: 'root.0' },
+  v: [
+    {
+      px: [
+        '................',
+        '.........kkk....',
+        '...........k...k',
+        '...........kkkk.',
+        'k............k..',
+        '.k........kkk...',
+        '.kk......kk.....',
+        'kkkkkkk.kk......',
+        'k......k........',
+        '........k.......',
+        '........kk......',
+        '.........k......',
+        '.........k......',
+        '.........k......',
+        '.........k......',
+        '........k.......',
+      ],
+    },
+  ],
 });
 
-// Breaking, stage 3 of 7: cracks from where the blow landed, each stage holding the one before.
+// Breaking, stage 3 of 7: the same cracks run further and fork, the oldest run opened wider.
 tile('crack3', {
   kind: 'matte', rot: 'none',
-  pal: { k: 'root.0', m: 'root.2', h: 'root.3' },
-  v: [{
-    px: [
-      '................',
-      '................',
-      '................',
-      '.....k..k.h.....',
-      '...k.k..k.m.....',
-      '...kk.k.kk.k....',
-      '.....k.k.k..kk..',
-      '...k..kkkkk.m...',
-      '...kkkk.kk.kkh..',
-      '...k...k.k.k....',
-      '......k.k.k.m...',
-      '....kk..k..k.h..',
-      '....k..k..m.k...',
-      '...k..kk..h.....',
-      '................',
-      '................',
-    ],
-  }],
+  pal: { k: 'root.0' },
+  v: [
+    {
+      px: [
+        '...k...k...k....',
+        '..kk....kkkk....',
+        '.k.........k...k',
+        '.k.........kkkk.',
+        'k............kk.',
+        '.k........kkk...',
+        '.kk......kk.....',
+        'kkkkkkkkkk......',
+        'k......kk.......',
+        '........kk......',
+        '........kk......',
+        '........kk......',
+        '.........k......',
+        '.........k......',
+        '.........k......',
+        '........k.......',
+      ],
+    },
+  ],
 });
 
-// Breaking, stage 4 of 7: cracks from where the blow landed, each stage holding the one before.
+// Breaking, stage 4 of 7: the same cracks run further and fork, the oldest run opened wider.
 tile('crack4', {
   kind: 'matte', rot: 'none',
-  pal: { k: 'root.0', m: 'root.2', h: 'root.3' },
-  v: [{
-    px: [
-      '................',
-      '................',
-      '....k..k..h.....',
-      '..k..k..k.m.....',
-      '...k.k..k.k.h...',
-      '...kk.k.kk.m..h.',
-      '..k..k.k.k..km..',
-      '...k..kkkkk.k...',
-      '..kkkkk.kk.kkm..',
-      '..kk...k.k.k..h.',
-      '......k.k.k.k...',
-      '....kk..k..k.k..',
-      '....k..k..k.k...',
-      '...k..km..k..k..',
-      '..k..k..h.......',
-      '................',
-    ],
-  }],
+  pal: { k: 'root.0' },
+  v: [
+    {
+      px: [
+        '...k...k...k....',
+        '..kk....kkkk...k',
+        '.k.........k...k',
+        '.k.........kkkk.',
+        'k............kkk',
+        '.k........kkk...',
+        '.kk.....kkkk....',
+        'kkkkkkkkkk..k...',
+        'k....k.kk...k...',
+        '........kk..k...',
+        '........kkk..kkk',
+        '........kkk.....',
+        '.........k......',
+        '.........k......',
+        '.........k......',
+        '........k.......',
+      ],
+    },
+  ],
 });
 
-// Breaking, stage 5 of 7: cracks from where the blow landed, each stage holding the one before.
+// Breaking, stage 5 of 7: the same cracks run further and fork, the oldest run opened wider.
 tile('crack5', {
   kind: 'matte', rot: 'none',
-  pal: { k: 'root.0', m: 'root.2', h: 'root.3' },
-  v: [{
-    px: [
-      '................',
-      '....h.kk........',
-      '..k.m..k..k.....',
-      '.kk..k..k.k.....',
-      '...k.k..k.k.k...',
-      '.k.kk.k.kk.k..k.',
-      '.kk..k.k.k..kk..',
-      '...k..kkkkk.k...',
-      '.hmkkkk.kk.kkk..',
-      '..mk...k.k.k..k.',
-      '.h....k.k.k.k...',
-      '....kk..k..k.mh.',
-      '....k..k..k.k...',
-      '...k..kk..m..mk.',
-      '..k..k..kh...kh.',
-      '................',
-    ],
-  }],
+  pal: { k: 'root.0' },
+  v: [
+    {
+      px: [
+        '...k...k...k....',
+        '..kk....kkkk...k',
+        '.k.........k...k',
+        '.k.........kkkk.',
+        'k............kkk',
+        '.k.......kkkk...',
+        '.kk.....kkkk....',
+        'kkkkkkkkkkk.k...',
+        'k...kk.kk...k...',
+        '........kk..k...',
+        '........kkk..kkk',
+        '......kkkkk....k',
+        '......kk.kk.....',
+        '.....k...k......',
+        '...kkk...k......',
+        '........k.......',
+      ],
+    },
+  ],
 });
 
-// Breaking, stage 6 of 7: cracks from where the blow landed, each stage holding the one before.
+// Breaking, stage 6 of 7: the same cracks run further and fork, the oldest run opened wider.
 tile('crack6', {
   kind: 'matte', rot: 'none',
-  pal: { k: 'root.0', m: 'root.2', h: 'root.3' },
-  v: [{
-    px: [
-      '................',
-      '....k.kk..h.....',
-      '..k.k..k..m.....',
-      '.mk..k..k.k.h...',
-      'h..k.k..k.k.m..k',
-      '.k.kk.k.kk.k..k.',
-      '.kk..k.k.k..kk.k',
-      '...k..kkkkk.k...',
-      '.kkkkkk.kk.kkk.k',
-      '..kk...k.k.k..mk',
-      '.k....k.k.k.k..h',
-      '....kk..k..k.km.',
-      '....k..k..k.k..h',
-      '...k..kk..k..kk.',
-      '..k..k..kk...mm.',
-      '.k..k....k....hh',
-    ],
-  }],
+  pal: { k: 'root.0' },
+  v: [
+    {
+      px: [
+        '...k...k...k....',
+        '..kk....kkkk...k',
+        '.k.........k...k',
+        '.k..k......kkkk.',
+        'k...k......k.kkk',
+        '.k..k....kkkkk..',
+        '.kk.k...kkkk....',
+        'kkkkkkkkkkk.k...',
+        'k..kkk.kk...k...',
+        '........kk..k...',
+        '........kkk..kkk',
+        '.....kkkkkk....k',
+        '......kk.kk.....',
+        '.....k...kk.....',
+        '...kkk...kkk....',
+        '..k.....k...k...',
+      ],
+    },
+  ],
 });
 
-// Breaking, stage 7 of 7: cracks from where the blow landed, each stage holding the one before.
+// Breaking, stage 7 of 7: the same cracks run further and fork, the oldest run opened wider.
 tile('crack7', {
   kind: 'matte', rot: 'none',
-  pal: { k: 'root.0', m: 'root.2', h: 'root.3' },
-  v: [{
-    px: [
-      'h...h..h...h..k.',
-      '.m..m.mk..m..kk.',
-      '..k.k..k..k.k...',
-      '.kk..k..k.k.k..h',
-      'k..k.k..k.k.k..m',
-      '.k.kk.k.kk.k..k.',
-      '.kk..k.k.k..kk.k',
-      '...k..kkkkk.k...',
-      'hmkkkkk.kk.kkk.k',
-      '..kk...k.k.k..kk',
-      '.k....k.k.k.k..k',
-      '.m..kk..k..k.kk.',
-      'h...k..k..k.k..k',
-      '...k..kk..k..kk.',
-      '..k..k..kk...kk.',
-      'hm..k....k....kk',
-    ],
-  }],
+  pal: { k: 'root.0' },
+  v: [
+    {
+      px: [
+        '.k.k...k...k....',
+        '..kk.k..kkkk...k',
+        'kk....k....k...k',
+        '.k.kk.k....kkkk.',
+        'k...k.k...kkkkkk',
+        '.k..k.k..kkkkk..',
+        '.kk.k.k.kkkk....',
+        'kkkkkkkkkkk.k...',
+        'k.kkkk.kk...k...',
+        '........kk..k...',
+        '........kkk..kkk',
+        '.....kkkkkk....k',
+        '......kk.kk.....',
+        '.....k...kk.....',
+        '...kkk...kkk....',
+        '..k.....kk..k...',
+      ],
+    },
+  ],
 });
 
 // Country variants (TEXTURES.md 4.1): a quiet variant with the country's mark drawn into it once, laid by the shader

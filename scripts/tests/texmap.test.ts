@@ -116,6 +116,8 @@ test('every tile keeps the counts of section 10.2', () => {
   const bad: string[] = [];
   const pale = /^(snow|sand|cloud|salt_crust|sandstone|ice)/;
   for (const [name, d] of TILES) d.v.forEach((v, i) => {
+    // the crack overlays are lines of one colour (section 3.5), which their own shader draws near black over any block
+    if (/^crack\d$/.test(name)) return;
     const what = `${name} v${i}`, nameOf = (ch: string): string => { const e = d.pal[ch]; return typeof e === 'string' ? e : e.c; };
     const count = new Map<string, number>();
     let solid = 0;
