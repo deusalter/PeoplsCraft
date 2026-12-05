@@ -160,8 +160,8 @@ export function livingGates(sim: Sim): LivingGate[] {
   for (const g of sim.shared.gates) if (g.dim === 0) add(g.kind, g.x, g.y, g.z);
   const at: [number, number, number][] = [...bedsOf(sim)];
   for (const p of realm.players) if (active(p)) at.push([Math.floor(p.body.x), 0, Math.floor(p.body.z)]);
+  // the edit maps of the chunks in memory are enough: a gate on ground nobody simulates draws nothing near anyone
   for (const [cx, cz] of chunksNear(at, NEAR_BED)) {
-    if (!realm.ready(cx * 16, cz * 16)) continue;
     eachBuilt(realm, cx, cz, (x, y, z, id) => {
       if (id !== B.hollow_portal && id !== B.rift_portal) return;
       const frame = id === B.hollow_portal ? B.hollow_frame : B.rift_frame, kind = id === B.hollow_portal ? 1 : 2;
