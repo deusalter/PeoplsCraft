@@ -5,7 +5,7 @@
 export const PENDING_TILES: readonly string[] = [
   'bedrock', 'cobble', 'deepstone', 'grass_side', 'grass_top', 'sand', 'sandstone', 'sandstone_top',
   'gravel', 'clay', 'snow', 'ice', 'mud', 'snowy_side', 'scoria', 'nightglass', 'water', 'lava', 'oak_log',
-  'oak_log_top', 'oak_leaves', 'oak_planks', 'pine_log', 'pine_log_top', 'pine_leaves', 'pine_planks', 'pale_log',
+  'oak_log_top', 'oak_planks', 'pine_log', 'pine_log_top', 'pine_leaves', 'pine_planks', 'pale_log',
   'pale_log_top', 'pale_leaves', 'pale_planks', 'kapok_log', 'kapok_log_top', 'kapok_leaves', 'kapok_planks',
   'rose_log', 'rose_log_top', 'rose_leaves', 'rose_planks', 'tall_grass', 'fern', 'flower_red', 'flower_yellow',
   'flower_blue', 'flower_white', 'dead_bush', 'reeds', 'mushroom_brown', 'mushroom_red', 'cactus', 'cactus_top',
@@ -16,7 +16,8 @@ export const PENDING_TILES: readonly string[] = [
   'emberforge_side', 'emberforge_top', 'emberforge_front', 'voidkiln_side', 'voidkiln_top', 'gloomstone',
   'voidkiln_front', 'crucible_side', 'crucible_top', 'riftstone', 'crucible_front', 'eclforge_side', 'eclforge_top',
   'eclforge_front', 'tinker_side', 'tinker_top', 'runeloom_side', 'runeloom_top', 'bedroll_side', 'bedroll_top',
-  'guestbed_side', 'guestbed_top', 'door', 'crystal_cyan', 'crystal_violet', 'crystal_amber',   'gold_block', 'lumenite_block', 'mycel_side', 'mycel_top', 'gloom_stem', 'gloom_stem_top', 'gloomcap_teal',
+  'guestbed_side', 'guestbed_top', 'door', 'crystal_cyan', 'crystal_violet', 'crystal_amber',
+  'gold_block', 'lumenite_block', 'mycel_side', 'mycel_top', 'gloom_stem', 'gloom_stem_top', 'gloomcap_teal',
   'gloomcap_violet', 'gloom_planks', 'umbrite_ore', 'noctrium_ore', 'lumen_frond', 'sporelamp', 'skyturf_side',
   'skyturf_top', 'skysoil', 'star_log', 'star_log_top', 'star_leaves', 'star_planks', 'aetherium_ore',
   'prismite_ore', 'cloud', 'prism_crystal', 'hollow_frame', 'hollow_portal', 'rift_frame', 'rift_portal', 'altar1',
