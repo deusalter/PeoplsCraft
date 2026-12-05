@@ -1519,3 +1519,877 @@ icon('cloud_bottle', {
     '................',
   ],
 });
+
+// ---- trinkets ----
+
+// Walking Boots: a close-cut boot of hide, the toe low and long, feather lining showing pale at the top
+// of the shaft.
+icon('strider_boots', {
+  pal: { K: 'root.0', W: 'salt', d: 'timber.dk', f: 'timber.face', l: 'timber.lt', s: 'timber.sh', w: 'clay.lt' },
+  px: [
+    '................',
+    '.....KKKK.......',
+    '....KWWWwK......',
+    '....KlffsK......',
+    '....KlffsK......',
+    '....KlffsK......',
+    '....KlffsK......',
+    '....KlfdsK......',
+    '....KlffsK......',
+    '...KllffslKKK...',
+    '...KlffffffflKK.',
+    '...KlfffffffffsK',
+    '...KssssssssssdK',
+    '....KKKKKKKKKKK.',
+    '................',
+    '................',
+  ],
+});
+
+// Spring Boots: the Walking Boot with an Anklet pressed into its heel, a gold coil standing out behind
+// and a pad of jelly under the heel.
+icon('bounding_boots', {
+  pal: { J: 'sap.lt', K: 'root.0', W: 'salt', Y: 'gold.lt', d: 'timber.dk', f: 'timber.face', j: 'sap.sh', l: 'timber.lt', s: 'timber.sh', u: 'gold.sh', w: 'clay.lt', y: 'gold.face' },
+  px: [
+    '......KKKK......',
+    '.....KWWWwK.....',
+    '.....KlffsK.....',
+    '.....KlffsK.....',
+    '.....KlffsK.....',
+    '.....KlffsK.....',
+    '...KKKlffsK.....',
+    '..KYYKlffsK.....',
+    '.KyKKylffsK.....',
+    '..KYYKlffffKKK..',
+    '.KyKKylfffffflK.',
+    '..KuuKlfffffffsK',
+    '...KKKJJssssssdK',
+    '.....KjjKKKKKKK.',
+    '......KK........',
+    '................',
+  ],
+});
+
+// Cloud Treads: pale boots with a thick soft sole, the Cloud Emblem pressed into the heel and a tuft of
+// the islands' stuff curling off it.
+icon('skyrunner_treads', {
+  pal: { A: 'arm.lt', C: 'snow.sh', K: 'root.0', W: 'snow.hi', c: 'snow.face', f: 'aether.face', l: 'aether.lt', s: 'aether.sh', w: 'snow.lt' },
+  px: [
+    '................',
+    '......KKKK......',
+    '.....KlffsK.....',
+    '..K..KlffsK.....',
+    '.KwK.KlffsK.....',
+    'KwWwKKlffsK.....',
+    '.KwwWKlffsK.....',
+    '..KwwAlffsKK....',
+    '...KKAlfffflKK..',
+    '....KlffffffflK.',
+    '....KlffffffffsK',
+    '....KccccccccccK',
+    '.....KCCCCCCCCCK',
+    '......KKKKKKKKK.',
+    '................',
+    '................',
+  ],
+});
+
+// Fins: webbed hide tied over the foot with fibre, the web stretched between five ribs, a Lees Lump
+// worked into the strap.
+icon('tide_fins', {
+  pal: { K: 'root.0', O: 'umbra.face', c: 'straw.face', f: 'noct.face', l: 'noct.lt', o: 'umbra.dk', r: 'noct.sh', s: 'noct.dk' },
+  px: [
+    '................',
+    '..K...K...K...K.',
+    '.KrK.KrK.KrK.KrK',
+    '.KrlKKrlKrlKKrlK',
+    '.KrllKrllrllKrlK',
+    '.KrlllrllrlllrsK',
+    '..KrllrllrllrsK.',
+    '..KrllrllrllrsK.',
+    '...KrlrllrlrsK..',
+    '...KrlllllrssK..',
+    '....KccOoccKK...',
+    '....KlllffsK....',
+    '.....KfffsK.....',
+    '......KKKK......',
+    '................',
+    '................',
+  ],
+});
+
+// An Anklet: a band of gold bent open round the ankle, a green pad of Kinva jelly held in the gap.
+icon('spring_anklet', {
+  pal: { J: 'sap.lt', K: 'root.0', Y: 'gold.lt', j: 'sap.sh', u: 'gold.sh', y: 'gold.face' },
+  px: [
+    '................',
+    '................',
+    '................',
+    '.....KKKKK......',
+    '...KKYYYYYKK....',
+    '..KYYyyyyyYyK...',
+    '.KYyuKKKKKuyuK..',
+    '.KYuK.....KuuK..',
+    '.KyuK.....KuuK..',
+    '.KyuuKKKKKuuK...',
+    '..KuuuJJJuuK....',
+    '...KKJjJjJK.....',
+    '.....KjjjK......',
+    '......KKK.......',
+    '................',
+    '................',
+  ],
+});
+
+// An Arm Ring: a wide band of iron with a gold rim, seen from the side, thorns set standing out of it.
+icon('warriors_band', {
+  pal: { K: 'root.0', Y: 'gold.lt', d: 'iron.dk', f: 'iron.face', l: 'iron.lt', s: 'iron.sh', t: 'straw.lt', u: 'gold.sh', y: 'gold.face' },
+  px: [
+    '................',
+    '................',
+    '......K...K.....',
+    '..KKKKtKKKtKK...',
+    '.KYYYYtYYYtYYK..',
+    'KyYyyyyyyyyyyuK.',
+    'KllllllllllllsK.',
+    'KlffffffffffdsK.',
+    'KlffffffffffdsK.',
+    'KyuuuuuuuuuuuuK.',
+    '.KssKtKKtKKssK..',
+    '..KKKtKKtK.KK...',
+    '.....K..K.......',
+    '................',
+    '................',
+    '................',
+  ],
+});
+
+// A Crystal Ring: a slender gold ring with a blue crystal held on a short line above it.
+icon('sages_ring', {
+  pal: { A: 'arm', K: 'root.0', Y: 'gold.lt', a: 'arm.dk', h: 'aether.hi', l: 'arm.lt', u: 'gold.sh', y: 'gold.face' },
+  px: [
+    '.......K........',
+    '......KhK.......',
+    '.....KlAaK......',
+    '.....KAAaK......',
+    '......KaK.......',
+    '......KuK.......',
+    '.....KKYKK......',
+    '....KYYyyuK.....',
+    '...KYyKKKuuK....',
+    '..KYyK...KuK....',
+    '..KYK....KuK....',
+    '..KyK....KuK....',
+    '...KuKKKKuK.....',
+    '....KuuuuK......',
+    '.....KKKK.......',
+    '................',
+  ],
+});
+
+// A Feather Charm: four small feathers bound in a fan on a gold pin, the pin's head a bead.
+icon('feather_charm', {
+  pal: { K: 'root.0', Y: 'gold.lt', c: 'straw.face', f: 'clay.face', l: 'clay.lt', s: 'clay.sh', u: 'gold.sh', y: 'gold.face' },
+  px: [
+    '..K....K........',
+    '.KlK..KlK.K...K.',
+    '.KlfKKlfKKlK.KlK',
+    '..KlfKlfKlfKKlfK',
+    '..KlfslflfsKlfsK',
+    '...KlfsflfslfsK.',
+    '....KlfsfsfsKK..',
+    '.....KccccKK....',
+    '......KYyK......',
+    '......KYuK......',
+    '......KyuK......',
+    '......KyuK......',
+    '.....KYYuuK.....',
+    '......KuuK......',
+    '.......KK.......',
+    '................',
+  ],
+});
+
+// A Cloud Emblem: a pale glass boss with the cloud sealed in it, set in gold, two feathers spread behind.
+icon('gale_emblem', {
+  pal: { G: 'snow.lt', K: 'root.0', W: 'snow.hi', Y: 'gold.lt', f: 'clay.face', l: 'clay.lt', q: 'snow.sh', u: 'gold.sh', w: 'snow.face', y: 'gold.face' },
+  px: [
+    '................',
+    '.K..........K...',
+    'KlK.......KKlK..',
+    'KlfK.KKKKKlfK...',
+    '.KlfKYYYYKlfK...',
+    '.KlfYyGGyulfK...',
+    '..KYyGwwGyuK....',
+    '..KyGwWwwquK....',
+    '..KyGwwwqquK....',
+    '..KyuGqqquuK....',
+    '..KKyuuuuuK.....',
+    '.KlfKKKKKlfK....',
+    'KlfK.....KlfK...',
+    '.KK.......KK....',
+    '................',
+    '................',
+  ],
+});
+
+// A Wrist Scale: a plate of Stone Scale riveted on a gold cuff.
+icon('delvers_charm', {
+  pal: { K: 'root.0', Y: 'gold.lt', d: 'stone.dk', f: 'stone.face', l: 'stone.lt', s: 'stone.sh', u: 'gold.sh', y: 'gold.face' },
+  px: [
+    '................',
+    '................',
+    '......KKKK......',
+    '.....KllllK.....',
+    '....KlfffflK....',
+    '...KlfsssffsK...',
+    '.KKlfsflllsfsKK.',
+    'KYYlffffffffsYYK',
+    'KyYlfsssssssfyuK',
+    'KyylfflllllffuuK',
+    'KyuuffffffffsuuK',
+    '.KKKKsssssssdKK.',
+    '.....KKKKKKKK...',
+    '................',
+    '................',
+    '................',
+  ],
+});
+
+// An Arm Guard: iron plates riveted over hide and strapped along the forearm, wider at the elbow.
+icon('iron_bracer', {
+  pal: { K: 'root.0', L: 'timber.sh', d: 'iron.dk', f: 'iron.face', h: 'iron.hi', l: 'iron.lt', s: 'iron.sh' },
+  px: [
+    '................',
+    '.....KKKKK......',
+    '....KlllllK.....',
+    '..KKlffffdsKK...',
+    '.KLLLLLLLLLLLK..',
+    '..KKlfhffdsKK...',
+    '...KlffffdsK....',
+    '..KlfffffddsK...',
+    '.KKlfdffdfdsKK..',
+    'KLLLLLLLLLLLLLK.',
+    '.KKlfffffffdsK..',
+    '.KlffffffffddsK.',
+    '.KlffdfffdffdsK.',
+    '.KsssssssssssK..',
+    '..KKKKKKKKKKK...',
+    '................',
+  ],
+});
+
+// A Thorned Guard: the Arm Guard with Kantak thorns pressed through its iron, standing out on both sides.
+icon('briar_bracer', {
+  pal: { K: 'root.0', L: 'timber.sh', d: 'iron.dk', f: 'iron.face', h: 'iron.hi', l: 'iron.lt', s: 'iron.sh', t: 'straw.lt' },
+  px: [
+    '................',
+    '.....KKKKK......',
+    '...KKlllllKK....',
+    '..KtlffffdstK...',
+    '.KLLLLLLLLLLLK..',
+    '..KKlfhffdsKK...',
+    '..KtlffffdstK...',
+    '..KlfffffddsK...',
+    '.KtlfdffdfdstK..',
+    'KLLLLLLLLLLLLLK.',
+    '.KKlfffffffdsKK.',
+    'KtlffffffffddstK',
+    '.KlffdfffdffdsK.',
+    '.KsssssssssssK..',
+    '..KKKKKKKKKKK...',
+    '................',
+  ],
+});
+
+// A Long Glove of hide that runs to the elbow, its four fingers plated in dark Jalit.
+icon('reach_gauntlet', {
+  pal: { C: 'cinder.sh', K: 'root.0', c: 'cinder.lt', d: 'timber.dk', f: 'timber.face', l: 'timber.lt', s: 'timber.sh' },
+  px: [
+    '...K.K.K.K......',
+    '..KcKcKcKcK.....',
+    '..KCKCKCKCK.....',
+    '..KCcCcCcCKK....',
+    '..KCCCCCCCKcK...',
+    '..KlffffffCcK...',
+    '..KlffffffCsK...',
+    '..KlfffffffsK...',
+    '...KlffffsKK....',
+    '...KlffffsK.....',
+    '...KlffffsK.....',
+    '...KlffffsK.....',
+    '...KlffffsK.....',
+    '...KdddddK......',
+    '....KKKKK.......',
+    '................',
+  ],
+});
+
+// A Locket: a small hinged case of gold hung on a fine chain, its hinge on the left and its catch on
+// the right.
+icon('heart_locket', {
+  pal: { K: 'root.0', Y: 'gold.lt', c: 'iron.sh', h: 'gold.hi', u: 'gold.sh', y: 'gold.face' },
+  px: [
+    '..K.........K...',
+    '.KcK.......KcK..',
+    '..KcK.....KcK...',
+    '...KcK...KcK....',
+    '....KcKKKcK.....',
+    '.....KcYcK......',
+    '.....KYYuK......',
+    '....KhyyyuK.....',
+    '...KYyyyyyuK....',
+    '...KYyuyyyuK....',
+    '...KYyyyyyuuK...',
+    '....KyyyyuuK....',
+    '.....KuuuuK.....',
+    '......KKKK......',
+    '................',
+    '................',
+  ],
+});
+
+// A Crystal Charm: a blue crystal in an iron mount of four claws, hung from a cord.
+icon('mana_charm', {
+  pal: { A: 'arm', I: 'iron.lt', K: 'root.0', a: 'arm.dk', c: 'straw.sh', h: 'aether.hi', i: 'iron.sh', l: 'arm.lt' },
+  px: [
+    '.......K........',
+    '......KcK.......',
+    '.....KcKcK......',
+    '....KcKKKcK.....',
+    '.....KcicK......',
+    '......KiK.......',
+    '.....KiIiK......',
+    '....KiAaAiK.....',
+    '....KlAAaaK.....',
+    '....KhAAaaK.....',
+    '....KiAAaiK.....',
+    '.....KiaiK......',
+    '......KiK.......',
+    '.......K........',
+    '................',
+    '................',
+  ],
+});
+
+// A Crystal Pendant: the Locket and the Crystal Charm hung one below the other from a single chain.
+icon('soul_reliquary', {
+  pal: { A: 'arm', I: 'iron.lt', K: 'root.0', Y: 'gold.lt', a: 'arm.dk', c: 'iron.sh', h: 'aether.hi', i: 'iron.sh', l: 'arm.lt', u: 'gold.sh', y: 'gold.face' },
+  px: [
+    '....K.....K.....',
+    '...KcK...KcK....',
+    '....KcKKKcK.....',
+    '.....KcYcK......',
+    '.....KYYuK......',
+    '....KYyyyuK.....',
+    '....KYyyyuK.....',
+    '.....KuuuK......',
+    '......KiK.......',
+    '.....KiIiK......',
+    '....KiAaAiK.....',
+    '....KlAAaaK.....',
+    '....KhAAaaK.....',
+    '.....KAaaK......',
+    '......KaK.......',
+    '.......K........',
+  ],
+});
+
+// A Worn Coin: a disc of gold rubbed smooth, a Lees Lump set in its face.
+icon('lucky_coin', {
+  pal: { K: 'root.0', O: 'umbra.face', Y: 'gold.lt', o: 'umbra.dk', u: 'gold.sh', y: 'gold.face' },
+  px: [
+    '................',
+    '................',
+    '................',
+    '......KKKK......',
+    '.....KYYYYK.....',
+    '....KYyyyyYK....',
+    '...KYyyKyyyuK...',
+    '...KYyOoyyyuK...',
+    '...KYyooyyYuK...',
+    '...KyyyyyyuuK...',
+    '....KyyyyuuK....',
+    '.....KuuuuK.....',
+    '......KKKK......',
+    '................',
+    '................',
+    '................',
+  ],
+});
+
+// A Vanahar Sprig: a shoot off Vanahar's body, three leaves still opening on it and a knot of root at
+// its foot.
+icon('mossheart_sprig', {
+  pal: { G: 'growth.lt', K: 'root.0', g: 'growth', r: 'timber.dk', t: 'timber.sh' },
+  px: [
+    '..........KK....',
+    '.........KGGK...',
+    '.....KK.KGgGK...',
+    '....KGGKKGgK....',
+    '...KGgGGKtK.....',
+    '....KGgtKtK.....',
+    '.....KKttKKK....',
+    '......KtKKGGK...',
+    '......KtKGgGGK..',
+    '......KttGgKK...',
+    '......KtKKK.....',
+    '.....KrtrK......',
+    '....KrKrKrK.....',
+    '...KrKKrKK......',
+    '....K..K........',
+    '................',
+  ],
+});
+
+// A Knuckle Band: the Arm Ring and the Eyeglass worked into one band of four rings over the knuckles,
+// the lens set on the first.
+icon('duelists_sigil', {
+  pal: { G: 'snow.lt', K: 'root.0', Y: 'gold.lt', d: 'iron.dk', f: 'iron.face', g: 'snow.hi', l: 'iron.lt', s: 'iron.sh', u: 'gold.sh', y: 'gold.face' },
+  px: [
+    '................',
+    '................',
+    '..KKK.KK.KK.KK..',
+    '.KYYYKYYKYYKYYK.',
+    'KYgGyKyuYyuYyuK.',
+    'KYGgyKyKyKyKyuK.',
+    'KyGGuKyKyKyKyuK.',
+    '.KuuyyuyuyuyuK..',
+    '..KllllllllllsK.',
+    '..KlffffffffdsK.',
+    '...KssssssssdK..',
+    '....KKKKKKKKK...',
+    '................',
+    '................',
+    '................',
+    '................',
+  ],
+});
+
+// A Ratan Lens: a round glass in a rim of Akas, shards of Sakal laid flat inside it.
+icon('prism_lens', {
+  pal: { A: 'aether.sh', G: 'snow.lt', K: 'root.0', P: 'prism.face', a: 'aether.lt', g: 'snow.hi', p: 'prism.lt' },
+  px: [
+    '................',
+    '.....KKKKK......',
+    '...KKaaaaaKK....',
+    '..KaaGGGGGaAK...',
+    '.KaGGppGGGGAK...',
+    '.KaGpPpGGgGAK...',
+    'KaGGGpGGpGGGAK..',
+    'KaGGGGGpPpGGAK..',
+    'KaGgGGGGpGGGAK..',
+    'KaGGpGGGGGGGAK..',
+    '.KaGpPGGGGGAK...',
+    '.KAGGpGGGGGAK...',
+    '..KAAGGGGGAAK...',
+    '...KKAAAAAKK....',
+    '.....KKKKK......',
+    '................',
+  ],
+});
+
+// An Eyeglass: ground glass in a gold rim with a short handle to hold it to the eye.
+icon('marksman_lens', {
+  pal: { G: 'snow.lt', K: 'root.0', Y: 'gold.lt', g: 'snow.hi', q: 'snow.face', u: 'gold.sh', y: 'gold.face' },
+  px: [
+    '................',
+    '......KKKK......',
+    '.....KYYYYK.....',
+    '....KYGGGGyK....',
+    '...KYGgGGGGuK...',
+    '...KYGGGGGGuK...',
+    '...KyGGGGGquK...',
+    '...KyGGGGqquK...',
+    '....KyGqqquK....',
+    '....KuuyuuuK....',
+    '...KuuKKKKK.....',
+    '..KuuK..........',
+    '.KuuK...........',
+    '.KuK............',
+    '..K.............',
+    '................',
+  ],
+});
+
+// A Guhamat Cap: a piece of its cap worn on the head, its gills underneath, and the small feeders that
+// form on it standing up as pale knobs.
+icon('mycelial_crown', {
+  pal: { K: 'root.0', f: 'umbra.face', k: 'lumen.lt', l: 'umbra.lt', s: 'umbra.sh', t: 'gloom.lt', w: 'umbra.lt' },
+  px: [
+    '................',
+    '....K...K..K....',
+    '...KkK.KkKKkK...',
+    '..KkKKKkKKkK....',
+    '...KKlllllllK...',
+    '...KlffwffffsK..',
+    '..KlfffffwfffsK.',
+    '.KlfwffffffffsK.',
+    '.KlffffwffffwssK',
+    'KlfffffffffffssK',
+    'KssssssssssssssK',
+    'KtKtKtKtKtKtKtK.',
+    '.KtKtKtKtKtKtK..',
+    '..K.K.K.K.K.K...',
+    '................',
+    '................',
+  ],
+});
+
+// A Cairn Gem: a piece of Nihan's cut housing, dressed stone, the gem it held still set in its face.
+icon('sovereign_light', {
+  pal: { E: 'ember.lt', K: 'root.0', d: 'stone.dk', e: 'ember', f: 'stone.face', h: 'ember.hi', l: 'stone.lt', s: 'stone.sh' },
+  px: [
+    '................',
+    '...KKKKKKKKKK...',
+    '..KhlllllllllK..',
+    '.KllllllllllsK..',
+    '.KffffffffffsK..',
+    '.KfsfsfffffssK..',
+    '.KfffEEEfffssK..',
+    '.KffEhEEefsssK..',
+    '.KffEEEeefsssK..',
+    '.KfffeeeffsssK..',
+    '.KffffffffsssK..',
+    '.KffffffffssdK..',
+    '.KsssssssssddK..',
+    '..KKKKKKKKKKK...',
+    '................',
+    '................',
+  ],
+});
+
+// A Whistle: a short tube of bone with its finger hole, the far end packed with dark Tama flesh.
+icon('binders_whistle', {
+  pal: { D: 'umbra.sh', K: 'root.0', d: 'umbra.dk', f: 'clay.face', l: 'clay.lt', s: 'clay.sh' },
+  px: [
+    '................',
+    '................',
+    '................',
+    '................',
+    '..........KK....',
+    '.......KKKDDK...',
+    '.....KKlllDDdK..',
+    '...KKllffDDddK..',
+    '..KllffKffDdK...',
+    '.KlffffffssK....',
+    '.KlfffffssK.....',
+    '.KlsfsssKK......',
+    '..KssKKK........',
+    '...KK...........',
+    '................',
+    '................',
+  ],
+});
+
+// A Shell: iron beaten round a lump of rust, the hammer's facets on it and the rust showing red where the
+// plates part.
+icon('magnet_shell', {
+  pal: { K: 'root.0', d: 'iron.dk', f: 'iron.face', l: 'iron.lt', r: 'brick.sh', s: 'iron.sh' },
+  px: [
+    '................',
+    '.....KKKKK......',
+    '...KKlllllK.....',
+    '..KllffflffK....',
+    '.KlffffrfflsK...',
+    '.KlfflfrfffsK...',
+    'KlffffrrffsssK..',
+    'KlflffrffsfssK..',
+    'KlffffrfffsssK..',
+    '.KlffrrffssssK..',
+    '.KfffrfffssdK...',
+    '..KfssssssdK....',
+    '...KKssdddK.....',
+    '.....KKKKK......',
+    '................',
+    '................',
+  ],
+});
+
+// A Dark Cloak hung by its hood: Crystal Fiber woven with Tama flesh, so dark its edges are hard to see,
+// the hem fraying away.
+icon('shadow_cloak', {
+  pal: { K: 'root.0', d: 'ink', f: 'umbra.dk', l: 'umbra.sh', s: 'umbra.pit' },
+  px: [
+    '......KKK.......',
+    '.....KlllK......',
+    '....KlfffsK.....',
+    '...KlfdddfsK....',
+    '...KlfdddfsK....',
+    '..KlffffffssK...',
+    '..KlffsfffssK...',
+    '.KlfffsffffssK..',
+    '.KlfffsfffsssK..',
+    '.KlffsfffsfssK..',
+    '.KfffsfffsfssK..',
+    '.KffsfffssfssK..',
+    '.KfKffKfsKssK...',
+    '.KfKKfKKsKKsK...',
+    '..K..K..K..K....',
+    '................',
+  ],
+});
+
+// A Kankal Plate: a broad plate of its pale dense matter, worn smooth on the face, the layers of it
+// showing along the broken lower edge.
+icon('wardens_aegis', {
+  pal: { K: 'root.0', d: 'clay.dk', f: 'clay.face', h: 'salt', l: 'clay.lt', s: 'clay.sh' },
+  px: [
+    '................',
+    '...KKKKKKKKKK...',
+    '..KhlllllllllK..',
+    '.KllllllllllsK..',
+    '.KllffffffffsK..',
+    '.KlfffffffffsK..',
+    '.KlfffffffffsK..',
+    '.KlfffffffffsK..',
+    '..KffffffffsK...',
+    '..KssssssssdK...',
+    '...KffffffsK....',
+    '...KsssssdK.....',
+    '....KffsKK......',
+    '.....KdK........',
+    '......K.........',
+    '................',
+  ],
+});
+
+// A Maruhar Lure: a ball of sandstone bound round with gold bands, raw meat showing in the gap, hung on a
+// cord.
+icon('sunken_lure', {
+  pal: { K: 'root.0', R: 'blood', Y: 'gold.lt', c: 'straw.sh', f: 'clay.face', l: 'clay.lt', r: 'blood.dk', s: 'clay.sh', u: 'gold.sh', y: 'gold.face' },
+  px: [
+    '.......K........',
+    '......KcK.......',
+    '......KcK.......',
+    '......KcK.......',
+    '.....KYYuK......',
+    '....KlYyfsK.....',
+    '...KlflYyfsK....',
+    '..KlfffYyffsK...',
+    '..KYYYYYYYYuK...',
+    '..KlffRryffsK...',
+    '..KlffRryfssK...',
+    '..KffffYyfssK...',
+    '...KfffYyssK....',
+    '....KssYusK.....',
+    '.....KuuKK......',
+    '......KK........',
+  ],
+});
+
+// A Kankal Bell: a cup of iron cast with a Hirak gem in its wall, its lip flared, hung from a loop.
+icon('warden_bell', {
+  pal: { G: 'lumen.lt', K: 'root.0', d: 'iron.dk', f: 'iron.face', g: 'lumen.face', l: 'iron.lt', s: 'iron.sh' },
+  px: [
+    '.......KK.......',
+    '......KllK......',
+    '.....KlKKsK.....',
+    '.....KlffsK.....',
+    '....KlfffssK....',
+    '....KlfffssK....',
+    '...KlffGgfssK...',
+    '...KlfGGgssK....',
+    '...KlffgfsssK...',
+    '..KlfffffsssK...',
+    '.KlffffffssssK..',
+    '.KssssssssssdK..',
+    '..KKKKKddKKKK...',
+    '.......KK.......',
+    '................',
+    '................',
+  ],
+});
+
+// A Guhamat Smoker: a cup of Antar on three chains, the Kavak sacs in it smouldering, their smoke
+// rising thin.
+icon('spore_censer', {
+  pal: { K: 'root.0', c: 'umbra.dk', f: 'umbra.face', g: 'lumen.lt', l: 'umbra.lt', s: 'umbra.sh', w: 'rift.lt' },
+  px: [
+    '.......K........',
+    '......KwK.......',
+    '.....KwK........',
+    '.....KKwKK......',
+    '....KcKwKcK.....',
+    '...KcK.K.KcK....',
+    '..KcKKKKKKKcK...',
+    '..KlllllllllK...',
+    '.KlfgfgfgfffsK..',
+    '.KlffffffffssK..',
+    '..KlfffffffsK...',
+    '...KlffffssK....',
+    '....KsssssK.....',
+    '.....KKsKK......',
+    '.....KsssK......',
+    '......KKK.......',
+  ],
+});
+
+// A Jimut Kite: a diamond of Crystal Fiber on a Tala spar, a grouse feather tied to its tail and its cord
+// running off below.
+icon('storm_kite', {
+  pal: { F: 'clay.lt', G: 'clay.dk', K: 'root.0', c: 'clay.face', f: 'straw.face', l: 'straw.lt', o: 'noct.face', p: 'noct.sh', s: 'straw.sh' },
+  px: [
+    '.......K........',
+    '......KpK.......',
+    '.....KlpfK......',
+    '....KllpffK.....',
+    '...KlllpffsK....',
+    '..KllllpfffsK...',
+    '.KoooooooooooK..',
+    '..KlllfpffssK...',
+    '...KllfpfssK....',
+    '....KlfpfsK.....',
+    '.....KfpsK......',
+    '......KpKK......',
+    '......KcKFK.....',
+    '.....KcKFGK.....',
+    '....KcK.KGK.....',
+    '.....K...K......',
+  ],
+});
+
+// ---- kits ----
+
+// A Recall Stone: a smooth river stone with lines cut round it, a Hirak gem set where the lines meet.
+icon('recall_stone', {
+  pal: { G: 'lumen.lt', K: 'root.0', d: 'stone.dk', f: 'stone.face', g: 'lumen.face', l: 'stone.lt', s: 'stone.sh' },
+  px: [
+    '................',
+    '................',
+    '......KKKK......',
+    '....KKllllKK....',
+    '...KllfffffsK...',
+    '..KlffsffffssK..',
+    '.KlfffsfGgfsssK.',
+    '.KlffffsggsfssK.',
+    '.KlfffffssffssK.',
+    '.KffffffsfffsdK.',
+    '..KffffsffsssdK.',
+    '...KfssffsssdK..',
+    '....KKsssddKK...',
+    '......KKKKK.....',
+    '................',
+    '................',
+  ],
+});
+
+// A Door: three planks on a frame, a brace across them, iron hinges on the left and a ring to pull it on
+// the right.
+icon('door', {
+  pal: { I: 'iron.lt', K: 'root.0', L: 'timber.lt', c: 'iron.lt', d: 'timber.dk', f: 'timber.face', i: 'iron.sh', l: 'timber.lt', s: 'timber.sh' },
+  px: [
+    '...KKKKKKKKKK...',
+    '..KllllllllllK..',
+    '..KfffsffsffsK..',
+    '.KIiLLLLLLLLsK..',
+    '..KsssdsssdsdK..',
+    '..KfffsffsLdsK..',
+    '..KfffsffLdfsK..',
+    '..KfffsfLdscsK..',
+    '..KfffsLdfsfsK..',
+    '..KfffLdffsfsK..',
+    '.KIiLLLLLLLLsK..',
+    '..KsssdsssdsdK..',
+    '..KfffsffsffsK..',
+    '..KssssssssssK..',
+    '...KKKKKKKKKK...',
+    '................',
+  ],
+});
+
+// The Cairn Key: a block of Hirak bound in bands of Gahan for its bow, a Gahan shaft, and a bit cut with
+// the slivers and shards set in it.
+icon('cairn_key', {
+  pal: { E: 'eclipse.dk', K: 'root.0', L: 'lumen.lt', e: 'eclipse.face', h: 'lumen.hi', l: 'lumen.face', s: 'aether.lt', w: 'rift.hi' },
+  px: [
+    '..KKKKKK........',
+    '.KeeeeeeK.......',
+    'KeLLeLLeK.......',
+    'KeLhelLEK.......',
+    'KeeeeeeEK.......',
+    'KeLLeLlEK.......',
+    'KeLlelLEK.......',
+    '.KEEeEEEK.......',
+    '..KKKeEK........',
+    '....KeEKK.......',
+    '....KeEeeK......',
+    '....KeEwEK......',
+    '....KeEKK.......',
+    '....KeEeeK......',
+    '....KeEsEK......',
+    '.....KKKK.......',
+  ],
+});
+
+// A Steel Saw: a long blade with its teeth along the lower edge, and a wooden grip standing up at each end
+// for two cutters.
+icon('cutter_saw', {
+  pal: { D: 'timber.dk', F: 'timber.sh', H: 'timber.lt', K: 'root.0', f: 'iron.face', h: 'iron.hi', l: 'iron.lt', s: 'iron.sh' },
+  px: [
+    '................',
+    '................',
+    '..KK........KK..',
+    '.KHHK......KHHK.',
+    '.KHFK......KHFK.',
+    '.KHFKKKKKKKKHFK.',
+    '.KHFhllllllHFsK.',
+    '.KHFlffffffHFK..',
+    '.KHFfffffffHFK..',
+    '.KHFsssssssHFK..',
+    '.KDDKsKsKsKDDK..',
+    '..KK.K.K.K.KK...',
+    '................',
+    '................',
+    '................',
+    '................',
+  ],
+});
+
+// A Hollow Gate: an arch of Black Glass raised round a piece of Kankal Remains, the remains pale in its
+// middle.
+icon('hollow_gate_kit', {
+  pal: { K: 'root.0', W: 'clay.lt', a: 'root.3', b: 'root.2', c: 'root.1', w: 'clay.face' },
+  px: [
+    '......KKKKK.....',
+    '....KKaaaaaKK...',
+    '...KaabbbbbccK..',
+    '..KabbcccccbccK.',
+    '.KabcKKKKKKKcbcK',
+    '.KabcK.KKK.KcbcK',
+    '.KabcKKWWWKKcbcK',
+    '.KabcKKWwWKKcbcK',
+    '.KabcKKwwWKKcbcK',
+    '.KabcK.KKK.KcbcK',
+    '.KabcK.....KcbcK',
+    '.KabcK.....KcbcK',
+    '.KabcKKKKKKKcbcK',
+    '.KaaaaaaaaaaaaaK',
+    '..KKKKKKKKKKKKK.',
+    '................',
+  ],
+});
+
+// An Island Gate: a square frame of Tala bars lashed at the corners round Jimut Remains, the pale stuff
+// curling in its middle.
+icon('rift_gate_kit', {
+  pal: { K: 'root.0', L: 'noct.lt', S: 'noct.sh', W: 'snow.face', f: 'noct.face', w: 'snow.lt' },
+  px: [
+    '..KKKKKKKKKKKK..',
+    '.KLLLLLLLLLLLLK.',
+    '.KLffffffffffSK.',
+    '.KLfKKKKKKKKfSK.',
+    '.KLfKKKwwK.KfSK.',
+    '.KLfKwwwwWKKfSK.',
+    '.KLfKwwwWWWKfSK.',
+    '.KLfKKwWWWKKfSK.',
+    '.KLfK.KKKK.KfSK.',
+    '.KLfKKKKKKKKfSK.',
+    '.KLffffffffffSK.',
+    '.KSSSSSSSSSSSSK.',
+    '..KKKKKKKKKKKK..',
+    '................',
+    '................',
+    '................',
+  ],
+});
