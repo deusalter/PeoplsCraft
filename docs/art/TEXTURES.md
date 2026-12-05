@@ -485,7 +485,7 @@ Columns: **ramps** (main ramp first), **kind** (section 5; a second letter is in
 | `sandstone` | clay, straw | m | 2 | M | desert |
 | `sandstone_top` | clay, straw | m | 3 | T | beach |
 | `gravel` | stone, root.3 | m | 3 | T | ocean |
-| `clay` | stone (lt to dk), snow.sh | w | 2 | T | — |
+| `clay` | stone (hi to dk) | w | 2 | T | — |
 | `snow` | snow | m | 4 +3 | T | taiga, tundra, peaks (marked) |
 | `ice` | snow, aether | g | 2 | T | — |
 | `mud` | ink, clay.dk, clay.pit, timber.pit | w | 3 | T | swamp |
