@@ -4,7 +4,7 @@
 //
 // Vertex layout (24 bytes):
 //   aPos   Int16 x4   position in 1/16 blocks, w = flags (bits 0-2 normal, 3-4 sway, 5 water, 6 mirror the tile
-//                     at random per block, 7 lava, 8 face is under water)
+//                     at random per block, 7 lava, 8 face is under water, 9 face lies between two leaf blocks)
 //   aUv    Uint16 x4  uv in 1/16 tiles, texture layer, aux (emissive strength or water depth)
 //   aLight Uint8 x4   sky, block R, G, B
 //   aTint  Uint8 x4   biome tint RGB, ambient occlusion (on water tops: how much open water surrounds the corner)
@@ -139,8 +139,11 @@ function greedy(U: number, V: number, dir: number, s: number): void {
     } else mKey[k] = 0;
 
     const o = outs[(key >> 18) & 3]; o.reserve();
-    const layer = key & 1023, aux = (key >> 10) & 255, flags = dir | (((key >> 20) & 3) << 3) | (((key >> 22) & 1) << 6) | (((key >> 24) & 1) << 8);
-    const u0 = u * 16, u1 = (u + w) * 16, v0 = v * 16, v1 = (v + h) * 16;
+    const layer = key & 1023, aux = (key >> 10) & 255, flags = dir | (((key >> 20) & 3) << 3) | (((key >> 22) & 1) << 6) | (((key >> 24) & 1) << 8) | (((key >> 25) & 1) << 9);
+    // a face between two blocks of one cut-out kind (leaves) is drawn a texel in from each edge: at full size its edge
+    // lies on the outer face's plane and wins the depth test along it, a dark line along every block row of a canopy
+    const e = (key >> 25) & 1;
+    const u0 = u * 16 + e, u1 = (u + w) * 16 - e, v0 = v * 16 + e, v1 = (v + h) * 16 - e;
     if (dir < 2) {
       const x = (s + (dir === 0 ? 1 : 0)) * 16;
       o.vert(x, v0, u0, flags, u0, 4096 - v0, layer, aux, cA, tA); o.vert(x, v0, u1, flags, u1, 4096 - v0, layer, aux, cB, tB);
@@ -160,7 +163,7 @@ function greedy(U: number, V: number, dir: number, s: number): void {
 }
 
 function setFace(k: number, id: number, dir: number, P: number, SU: number, SV: number, vA: number, vB: number, vC: number, vD: number): void {
-  mKey[k] = keyOf(id, dir) | (T_LIQUID[rb[P]] === 1 ? 1 << 24 : 0);   // faces under water get caustics
+  mKey[k] = keyOf(id, dir) | (T_LIQUID[rb[P]] === 1 ? 1 << 24 : 0) | (rb[P] === id && T_SELFCULL[id] === 2 ? 1 << 25 : 0);   // faces under water get caustics
   faceLight(k, P, SU, SV);
   const tt = T_TINT[id];
   if (tt) { const o = tt * 289; mT0[k] = tintGrid[o + vA]; mT1[k] = tintGrid[o + vB]; mT2[k] = tintGrid[o + vC]; mT3[k] = tintGrid[o + vD]; }

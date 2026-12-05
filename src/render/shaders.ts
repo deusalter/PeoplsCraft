@@ -88,6 +88,7 @@ flat out float vFol;    // 0 solid, 1 leaves, 2 cross plant
 flat out float vLava;
 flat out float vSub;    // face lies under water
 flat out float vVary;   // mirror the tile at random per block
+flat out float vInner;  // a face between two leaf blocks, inside the canopy
 flat out vec2 vCellOrg; // chunk origin on the axes the uv runs along, so that hash differs from chunk to chunk
 const vec3 NORMALS[7] = vec3[7](vec3(1,0,0), vec3(-1,0,0), vec3(0,1,0), vec3(0,-1,0), vec3(0,0,1), vec3(0,0,-1), vec3(0,1,0));
 void main() {
@@ -121,6 +122,7 @@ void main() {
   vLava = float((flags >> 7) & 1);
   vSub = float((flags >> 8) & 1);
   vVary = float((flags >> 6) & 1);
+  vInner = float((flags >> 9) & 1);
   vFol = (flags & 7) == 6 ? 2.0 : sway == 1 ? 1.0 : 0.0;
   // uv is chunk-local: x faces carry z in uv.x, y faces x and z, z faces x (uv.y of a side is height, already global).
   // The origin is a multiple of 16, so adding it to floor(uv) is exact, unlike flooring the interpolated position
@@ -168,6 +170,7 @@ flat in float vFol;
 flat in float vLava;
 flat in float vSub;
 flat in float vVary;
+flat in float vInner;
 flat in vec2 vCellOrg;
 flat in vec3 vTile;
 flat in float vGlowOk;
@@ -296,6 +299,9 @@ void main() {
     // drawn lava: each texel glows as its map says (the melt fully, the crust a quarter), read where the main copy sampled
     glow = texelFetch(uAtlasN, ivec3(ivec2(gF), int(gLayer + 0.5)), 0).a;
   }
+  // the tint takes a little less of a drawn tile's lit steps, so the turf ramp's warm light survives a strong country
+  // tint (the jungle's) instead of every step turning one saturated green (TEXTURES.md 3.6)
+  if (vTile.z > 0.5) mask *= 1.0 - 0.22 * smoothstep(0.62, 0.92, dot(tex.rgb, vec3(0.3, 0.59, 0.11)));
   vec3 base = em > 0.0 ? tex.rgb : tex.rgb * mix(vec3(1.0), vTint.rgb, mask);
 #endif
   vec3 albedo = base * base;
@@ -318,7 +324,7 @@ void main() {
       vec3 Bt = abs(vNormal.y) > 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, -1.0, 0.0);
       Nr = normalize(T * nu.x + Bt * nu.y + N * sqrt(max(1.0 - dot(nu, nu), 0.0)));
       int k = int(kb / 32.0);
-      spS = KIND_SPEC[k] * rf; spT = KIND_TIGHT[k]; metal = k == 3 ? 1.0 : 0.0;
+      spS = KIND_SPEC[k] * rf * (1.0 - vInner); spT = KIND_TIGHT[k]; metal = k == 3 ? 1.0 : 0.0;
     }
   }
 #endif
@@ -338,7 +344,8 @@ void main() {
   vec3 Lb = normalize(N + (gl > 1.5 ? gb * (1.5 / gl) : gb));
   float bendB = clamp(1.0 + (dot(Nr, Lb) - dot(N, Lb)) * 0.9, 0.82, 1.18);
   float ndl = max(dot(Nr, uLightDir), 0.0) * step(0.0, dot(N, uLightDir));
-  float skyVis = smoothstep(0.5, 0.98, vLight.x), sunVis = skyVis;
+  // a face inside a canopy sees the sun only through the leaves in front of it
+  float skyVis = smoothstep(0.5, 0.98, vLight.x) * (1.0 - 0.6 * vInner), sunVis = skyVis;
   if (sunVis > 0.0 && ndl > 0.0) sunVis *= sunShadow() * cloudShade(vWorld);
   vec3 amb = (uSkyLight * skyL * shade + uAmbient * shade) * bend + blk * vec3(1.75, 1.6, 1.45) * bendB;
   // a little warm light bounced off the ground onto walls and undersides
@@ -347,7 +354,7 @@ void main() {
 #if defined(CUTOUT)
   // light passing through leaves and blades. Gated by sky light, not the shadow map, so a leaf cannot shadow its own glow
   float wrap = max((dot(N, uLightDir) + 0.6) / 1.6, 0.0);
-  sun += uLightColor * (min(vFol, 1.0) * (max(wrap * 0.6 - ndl, 0.0) + 0.4 * pow(max(dot(dir, uLightDir), 0.0), 3.0)) * skyVis * 0.6);
+  sun += uLightColor * (min(vFol, 1.0) * (1.0 - vInner) * (max(wrap * 0.6 - ndl, 0.0) + 0.4 * pow(max(dot(dir, uLightDir), 0.0), 3.0)) * skyVis * 0.6);
 #endif
 #if !defined(TRANSLUCENT)
   if (vSub > 0.5) {

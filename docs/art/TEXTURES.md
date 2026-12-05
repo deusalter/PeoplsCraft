@@ -771,4 +771,6 @@ Written after the engine was built and four tiles were drawn through it end to e
 - **Faces.** Two small bright marks side by side above a third read as eyes and a nose. Rivets and knots go in a row or off the centre line.
 - **Too few holes in leaves.** Holes of one texel next to a dark gap barely show at range; a canopy needs its 15 to 30%, in clusters.
 - **Made blocks show their grid** (the iron block's bevel draws a frame round every block): that is right for a made thing and wrong for anything natural.
+- **Faces inside a canopy.** A face between two leaf blocks is drawn a texel in from each of its edges (at full size its edge lay on the outer face's plane and won the depth test along it, a dark line along every block row of a leaf wall), and it takes no specular, no light through the leaf and a little less sun: seen through a hole it is the canopy's inside, not a lit leaf.
+- **The tint and the lit steps.** The biome tint takes up to a fifth less of a drawn tile's lightest steps, so the turf ramp's warm light survives a strong country tint (the jungle's) instead of every step turning one saturated green.
 - Glow is now cut at the shader for every tile outside section 7, whatever its block's light value, so a map's `glow` entry outside that list is refused by the test and would not show anyway.
