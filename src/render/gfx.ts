@@ -28,6 +28,7 @@ function cloudMap(): THREE.DataTexture {
 /** Uniforms shared by every world material. */
 export const U = {
   uAtlas: { value: null as THREE.Texture | null }, uAtlasF: { value: null as THREE.Texture | null },
+  uTileInfo: { value: null as THREE.Texture | null },
   uTime: { value: 0 }, uSway: { value: 1 },
   uLightDir: v3(0, 1, 0), uLightColor: v3(), uSkyLight: v3(), uAmbient: v3(),
   uZenith: v3(), uHorizon: v3(), uSunDir: v3(0, 1, 0), uGlowColor: v3(),
@@ -108,7 +109,8 @@ export class Gfx {
     this.renderer.info.autoReset = false;
     this.renderer.autoClear = false;
     this.black.needsUpdate = true;
-    U.uAtlas.value = this.atlas.texture; U.uAtlasF.value = this.atlas.filtered;
+    this.atlas.limit(this.renderer.getContext().getParameter(WebGL2RenderingContext.MAX_ARRAY_TEXTURE_LAYERS) as number);
+    U.uAtlas.value = this.atlas.texture; U.uAtlasF.value = this.atlas.filtered; U.uTileInfo.value = this.atlas.info;
     U.uCloudMap.value = cloudMap();
 
     this.materials = [

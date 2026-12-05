@@ -1,32 +1,49 @@
 // Builds every block texture at startup and uploads them as layers of one array texture.
 // An array texture is an atlas without the bleeding: greedy quads can tile with plain REPEAT.
+// Layer i is variant 0 of TEXTURE_NAMES[i]; the further variants of the tiles follow (render/tex/layout.ts).
 import * as THREE from 'three';
 import { BROKEN_LOOK, TEXTURE_NAMES } from '../data/blocks';
+import { type Layout, layout, layoutTable } from './tex/layout';
 import { TS, paintTile } from './textures';
 
+const LAYER = TS * TS * 4;
+
 export class Atlas {
+  /** Variant 0 of each tile by name index: what icons, held blocks, drops and the gallery's first column draw. */
   readonly tiles: Uint8ClampedArray[] = [];
-  readonly texture: THREE.DataArrayTexture;
+  texture!: THREE.DataArrayTexture;
   /** The same tiles, linearly filtered, for the terrain shader: it snaps to texels itself, and three only applies
    *  anisotropic filtering to a texture that is not nearest-filtered. */
-  readonly filtered: THREE.DataArrayTexture;
+  filtered!: THREE.DataArrayTexture;
+  /** Per name index: variant count, first layer of the further variants, rotation, for the vertex shader. */
+  info!: THREE.DataTexture;
   /** Average opaque colour per layer (0xRRGGBB), used for particles and map colours. */
   readonly avg: number[] = [];
+  lay!: Layout;
+  private data!: Uint8Array;
+  private broken = false;
 
-  constructor() {
-    const n = TEXTURE_NAMES.length, data = new Uint8Array(n * TS * TS * 4);
+  constructor(maxLayers = 2048) { this.build(maxLayers); }
+
+  /** Lay the atlas out again for a GPU that holds fewer array layers than every variant needs. */
+  limit(maxLayers: number): void {
+    if (maxLayers >= this.lay.layers) return;
+    this.texture.dispose(); this.filtered.dispose(); this.info.dispose();
+    this.build(maxLayers);
+  }
+
+  private build(maxLayers: number): void {
+    const n = TEXTURE_NAMES.length, lay = layout(maxLayers), data = new Uint8Array(lay.layers * LAYER);
+    this.lay = lay; this.tiles.length = 0; this.avg.length = 0;
     for (let i = 0; i < n; i++) {
-      const t = paintTile(TEXTURE_NAMES[i]);
-      // give fully transparent texels the tile's mean colour so mipmaps do not fringe dark
-      let r = 0, g = 0, b = 0, c = 0;
-      for (let p = 0; p < t.length; p += 4) if (t[p + 3] > 0 || t[p] + t[p + 1] + t[p + 2] > 0) { r += t[p]; g += t[p + 1]; b += t[p + 2]; c++; }
-      if (c) { r = (r / c) | 0; g = (g / c) | 0; b = (b / c) | 0; }
-      for (let p = 0; p < t.length; p += 4) if (t[p + 3] === 0 && t[p] + t[p + 1] + t[p + 2] === 0) { t[p] = r; t[p + 1] = g; t[p + 2] = b; }
-      this.tiles.push(t); this.avg.push((r << 16) | (g << 8) | b);
-      data.set(t, i * TS * TS * 4);
+      for (let v = 0; v < lay.count[i]; v++) {
+        const t = fill(paintTile(TEXTURE_NAMES[i], v));
+        data.set(t, (v === 0 ? i : lay.extra[i] + v - 1) * LAYER);
+        if (v === 0) { this.tiles.push(t); this.avg.push(t.avg); }
+      }
     }
     const make = (mag: THREE.MagnificationTextureFilter, min: THREE.MinificationTextureFilter): THREE.DataArrayTexture => {
-      const tex = new THREE.DataArrayTexture(data, TS, TS, n);
+      const tex = new THREE.DataArrayTexture(data, TS, TS, lay.layers);
       tex.format = THREE.RGBAFormat; tex.type = THREE.UnsignedByteType;
       tex.magFilter = mag; tex.minFilter = min;
       tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
@@ -36,10 +53,13 @@ export class Atlas {
     };
     this.texture = make(THREE.NearestFilter, THREE.NearestMipmapLinearFilter);
     this.filtered = make(THREE.LinearFilter, THREE.LinearMipmapLinearFilter);
+    const info = new THREE.DataTexture(layoutTable(lay), n, 1, THREE.RGBAFormat, THREE.UnsignedByteType);
+    info.magFilter = info.minFilter = THREE.NearestFilter; info.generateMipmaps = false; info.colorSpace = THREE.NoColorSpace;
+    info.needsUpdate = true;
+    this.info = info;
     this.data = data;
   }
-  private readonly data: Uint8Array;
-  private broken = false;
+
   /** Paint the layers of BROKEN_LOOK with their second look, or with their own again (plan F.2). */
   setBroken(on: boolean): void {
     if (on === this.broken) return;
@@ -47,9 +67,21 @@ export class Atlas {
     for (const [name, second] of Object.entries(BROKEN_LOOK)) {
       const i = TEXTURE_NAMES.indexOf(name);
       if (i < 0) continue;
-      const t = paintTile(on ? second : name);
-      this.tiles[i].set(t); this.data.set(t, i * TS * TS * 4);
+      for (let v = 0; v < this.lay.count[i]; v++) {
+        const t = fill(paintTile(on ? second : name, v));
+        if (v === 0) this.tiles[i].set(t);
+        this.data.set(t, (v === 0 ? i : this.lay.extra[i] + v - 1) * LAYER);
+      }
     }
     this.texture.needsUpdate = true; this.filtered.needsUpdate = true;
   }
+}
+
+/** Give fully transparent texels the tile's mean colour so mipmaps do not fringe dark; keep the mean. */
+function fill(t: Uint8ClampedArray): Uint8ClampedArray & { avg: number } {
+  let r = 0, g = 0, b = 0, c = 0;
+  for (let p = 0; p < t.length; p += 4) if (t[p + 3] > 0 || t[p] + t[p + 1] + t[p + 2] > 0) { r += t[p]; g += t[p + 1]; b += t[p + 2]; c++; }
+  if (c) { r = (r / c) | 0; g = (g / c) | 0; b = (b / c) | 0; }
+  for (let p = 0; p < t.length; p += 4) if (t[p + 3] === 0 && t[p] + t[p + 1] + t[p + 2] === 0) { t[p] = r; t[p + 1] = g; t[p + 2] = b; }
+  return Object.assign(t, { avg: (r << 16) | (g << 8) | b });
 }

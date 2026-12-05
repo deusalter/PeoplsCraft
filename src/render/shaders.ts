@@ -71,8 +71,10 @@ uniform float uSway;
 uniform mat4 uShadowMatrix;
 uniform float uShadowBias;
 uniform vec3 uLightDir;
+uniform sampler2D uTileInfo; // per tile: first layer of variants 1.. (two bytes), variant count, rotation + 1 (0: no map)
 out vec2 vUv;
 flat out float vLayer;
+flat out vec3 vTile;      // first layer of variants 1.., variant count, rotation + 1
 out float vAux;
 out vec4 vLight;
 out vec4 vTint;
@@ -105,6 +107,8 @@ void main() {
   }
   vUv = aUv.xy / 16.0;
   vLayer = aUv.z;
+  vec4 ti = floor(texelFetch(uTileInfo, ivec2(int(aUv.z) & 1023, 0), 0) * 255.0 + 0.5);
+  vTile = vec3(ti.x + ti.y * 256.0, ti.z, ti.w);
   vAux = aUv.w / 255.0;
   vLight = aLight;
   vTint = aTint;
@@ -160,6 +164,7 @@ flat in float vLava;
 flat in float vSub;
 flat in float vVary;
 flat in vec2 vCellOrg;
+flat in vec3 vTile;
 ${SKY_COMMON}
 ${FOG_COMMON}
 ${CLOUD_COMMON}
@@ -170,14 +175,30 @@ vec3 curve3(vec3 x) { return x * x * (0.35 + 0.65 * x); }
 // and anisotropic at range. The position is clamped inside its tile so a face never picks up the tile's opposite edge.
 vec4 tileTex(vec2 uv, float layer) {
   vec2 cell = floor(uv), f = (uv - cell) * 16.0, gx = dFdx(uv), gy = dFdy(uv);
-  if (vVary > 0.5) {
-    // natural ground: mirror the tile at random per block so it does not repeat on a one-block grid. Sides only flip
-    // left to right, which keeps a grass fringe or strata the right way up. The filter footprint is mirrored with it
+  if (vTile.z > 0.5 || vVary > 0.5) {
     vec3 p = fract(vec3(cell + vCellOrg, floor(dot(vWorld - vNormal * 0.5, abs(vNormal)))) * vec3(0.1031, 0.1030, 0.0973));
     p += dot(p, p.yxz + 33.33);
     float h = fract((p.x + p.y) * p.z);
-    if (h > 0.5) { f.x = 16.0 - f.x; gx.x = -gx.x; gy.x = -gy.x; }
-    if (abs(vNormal.y) > 0.5 && fract(h * 2.0) > 0.5) { f.y = 16.0 - f.y; gx.y = -gx.y; gy.y = -gy.y; }
+    if (vTile.z > 0.5) {
+      // a drawn tile: its variant, then its mirror and quarter turn, picked per block from one hash (TEXTURES.md 4.3).
+      // The filter footprint is turned with the picture
+      float hb = floor(h * 4096.0);
+      if (vTile.y > 1.5) { float k = mod(floor(hb / 8.0), vTile.y); if (k > 0.5) layer = vTile.x + k - 1.0; }
+      if (vTile.z > 1.5 && mod(hb, 2.0) > 0.5) { f.x = 16.0 - f.x; gx.x = -gx.x; gy.x = -gy.x; }
+      if (vTile.z > 2.5) {
+        float r = mod(floor(hb / 2.0), 4.0);
+        vec2 c = f - 8.0;
+        if (r > 2.5) { c = vec2(-c.y, c.x); gx = vec2(-gx.y, gx.x); gy = vec2(-gy.y, gy.x); }
+        else if (r > 1.5) { c = -c; gx = -gx; gy = -gy; }
+        else if (r > 0.5) { c = vec2(c.y, -c.x); gx = vec2(gx.y, -gx.x); gy = vec2(gy.y, -gy.x); }
+        f = c + 8.0;
+      }
+    } else {
+      // an old painter's natural ground: mirror the tile at random per block so it does not repeat on a one-block grid.
+      // Sides only flip left to right, which keeps a grass fringe or strata the right way up
+      if (h > 0.5) { f.x = 16.0 - f.x; gx.x = -gx.x; gy.x = -gy.x; }
+      if (abs(vNormal.y) > 0.5 && fract(h * 2.0) > 0.5) { f.y = 16.0 - f.y; gx.y = -gx.y; gy.y = -gy.y; }
+    }
   }
   vec2 seam = floor(f + 0.5);
   f = seam + clamp((f - seam) / clamp(fwidth(uv) * 16.0, 1e-5, 1.0), -0.5, 0.5);

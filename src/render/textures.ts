@@ -651,8 +651,8 @@ const SEE_THROUGH = new Set(['ice', 'hollow_portal', 'rift_portal', 'water']);
  * The colour layer of a tile drawn as a pixel map, in the alpha convention the chunk shader reads today: on a solid
  * tile alpha 0 is the tint mask and 1 - alpha the glow mask; on a cut-out or see-through tile alpha is coverage only.
  */
-function fromMap(name: string): Uint8ClampedArray | undefined {
-  const d = decodeTile(name);
+function fromMap(name: string, v: number): Uint8ClampedArray | undefined {
+  const d = decodeTile(name, v);
   if (!d) return undefined;
   const def = TILES.get(name)!;
   let cut = false;
@@ -665,9 +665,9 @@ function fromMap(name: string): Uint8ClampedArray | undefined {
   return d.rgba;
 }
 
-/** The tile's picture: its pixel map when one is written, else the painter it had before the maps. */
-export function paintTile(name: string): Uint8ClampedArray {
-  const m = fromMap(name);
+/** Variant v of the tile: its pixel map when one is written, else the painter it had before the maps. */
+export function paintTile(name: string, v = 0): Uint8ClampedArray {
+  const m = fromMap(name, v);
   if (m) return m;
   return paintOld(name);
 }
