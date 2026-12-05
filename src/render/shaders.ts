@@ -76,6 +76,7 @@ uniform sampler2D uTileInfo; // per tile: first layer of variants 1.. (two bytes
 out vec2 vUv;
 flat out float vLayer;
 flat out vec3 vTile;      // first layer of variants 1.., variant count, rotation + 1
+flat out float vGlowOk;   // the tile is a light (TEXTURES.md 7): only then does its block's glow show
 out float vAux;
 out vec4 vLight;
 out vec4 vTint;
@@ -109,7 +110,8 @@ void main() {
   vUv = aUv.xy / 16.0;
   vLayer = aUv.z;
   vec4 ti = floor(texelFetch(uTileInfo, ivec2(int(aUv.z) & 1023, 0), 0) * 255.0 + 0.5);
-  vTile = vec3(ti.x + ti.y * 256.0, ti.z, ti.w);
+  vTile = vec3(ti.x + ti.y * 256.0, ti.z, mod(ti.w, 4.0));
+  vGlowOk = step(3.5, ti.w);
   vAux = aUv.w / 255.0;
   vLight = aLight;
   vTint = aTint;
@@ -168,6 +170,7 @@ flat in float vSub;
 flat in float vVary;
 flat in vec2 vCellOrg;
 flat in vec3 vTile;
+flat in float vGlowOk;
 ${SKY_COMMON}
 ${FOG_COMMON}
 ${CLOUD_COMMON}
@@ -232,7 +235,7 @@ void main() {
   float dist = length(V);
   vec3 dir = V / max(dist, 1e-4);
   vec3 N = vNormal;
-  float em = vAux;
+  float em = vWater > 0.5 ? vAux : vAux * vGlowOk;
   float alpha = 1.0;
   float glow;
   float ao = 0.42 + 0.58 * vTint.a;

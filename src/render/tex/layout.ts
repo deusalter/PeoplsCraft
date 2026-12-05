@@ -3,6 +3,7 @@
 // particles and the item builders read the same layer as before; variants 1 and up follow all the names, each tile's
 // run consecutive. The chunk shader reads this from a small table texture by the layer the mesher already writes.
 import { TEXTURE_NAMES } from '../../data/blocks';
+import { GLOW_TILES } from './glow';
 import { TILES } from './map';
 
 export const ROT_NONE = 0, ROT_MIRROR = 1, ROT_TURN = 2;
@@ -37,13 +38,14 @@ export function layout(maxLayers = 2048): Layout {
 
 /**
  * The table the vertex shader reads, one RGBA texel per name index: the first layer of variants 1.. (low, high
- * byte), the variant count, and the rotation plus one (0 = no map: the block's own old mirror flag decides).
+ * byte), the variant count, and the rotation plus one (0 = no map: the block's own old mirror flag decides) plus 4
+ * if the tile may glow.
  */
 export function layoutTable(l: Layout): Uint8Array {
   const n = l.count.length, t = new Uint8Array(n * 4);
   for (let i = 0; i < n; i++) {
     const mapped = TILES.has(TEXTURE_NAMES[i]);
-    t[i * 4] = l.extra[i] & 255; t[i * 4 + 1] = l.extra[i] >> 8; t[i * 4 + 2] = l.count[i]; t[i * 4 + 3] = mapped ? l.rot[i] + 1 : 0;
+    t[i * 4] = l.extra[i] & 255; t[i * 4 + 1] = l.extra[i] >> 8; t[i * 4 + 2] = l.count[i]; t[i * 4 + 3] = (mapped ? l.rot[i] + 1 : 0) + (GLOW_TILES.has(TEXTURE_NAMES[i]) ? 4 : 0);
   }
   return t;
 }

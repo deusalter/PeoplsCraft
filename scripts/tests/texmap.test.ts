@@ -6,19 +6,13 @@ import test from 'node:test';
 import { BLOCKS, BROKEN_LOOK, EXTRA_TEXTURES, TEXTURE_NAMES } from '../../src/data/blocks';
 import { ITEM_LIST } from '../../src/data/items';
 import { ICONS, TILES, decode, mapErrors } from '../../src/render/tex';
+import { GLOW_TILES as GLOW_OK } from '../../src/render/tex/glow';
 import { PENDING_ICONS, PENDING_TILES } from '../../src/render/tex/pending';
 import { RESERVED, entry, rampOf } from '../../src/render/tex/ramps';
 
 const TILE_NAMES = [...TEXTURE_NAMES, ...Object.values(BROKEN_LOOK)];
 const ICON_KEYS = ITEM_LIST.filter((i) => i.icon).map((i) => i.key);
 
-// Section 7: the only tiles that may have a glowing texel.
-const GLOW_OK = new Set([
-  'lava', 'torch', 'great_fire', 'lantern', 'furnace_front_lit', 'emberforge_front', 'voidkiln_front', 'crucible_front',
-  'eclforge_front', 'mana_ore', 'lumenite_ore', 'lumenite_block', 'eclipsium_ore', 'crystal_cyan', 'crystal_violet',
-  'crystal_amber', 'prism_crystal', 'glowshroom', 'lumen_frond', 'gloomcap_teal', 'gloomcap_violet', 'sporelamp',
-  'star_leaves', 'hollow_portal', 'rift_portal',
-]);
 const TINTED = new Set<string>(), CUT_OK = new Set<string>(EXTRA_TEXTURES);
 for (const b of BLOCKS) for (const f of b.faces) {
   if (b.tint) TINTED.add(f);
