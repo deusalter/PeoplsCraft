@@ -2,6 +2,7 @@
 // altar; not charged by dusk, they go home in the dusk tick; their own guest bed's ward does not hold while they sit.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { tx } from '../../src/core/text';
 import { NPCS } from '../../src/data/npcs';
 import { sitterBody, sitting } from '../../src/sim/stones';
 import { altarOf, ask, sitRig } from './stoneslib';
@@ -31,7 +32,7 @@ test('every refusal of the sit ask', () => {
   assert.equal(ask(r, a, 'smith', 1), false, 'one stone a night for each townsperson');
   assert.equal(ask(r, a, 'tinker', 1), false, 'one sitter a stone');
   assert.deepEqual(r.sim.shared.night!.sit!.map((s) => [s.npc, s.n, s.x, s.z]), [['smith', 1, x, z]]);
-  assert.ok(r.said(a).includes('folk.sit:smith.asked') || r.said(a).some((l) => l.includes('altar')), 'the smith answers');
+  assert.ok(r.said(a).includes(tx('folk.sit:smith.asked')), 'the smith answers');
 });
 
 test('at 0.40 the sitter stands at the altar; not charged by dusk, they go home in the dusk tick', () => {
