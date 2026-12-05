@@ -19,7 +19,7 @@ export function elderShown(elders: readonly MobView[], px: number, pz: number, n
     else s.hp = m.hp;
     const d = Math.hypot(m.x - px, m.z - pz);
     if (d > bd) continue;
-    const hit = now - (struck.get(m.id)!.at) <= STRUCK_S;
+    const hit = now - (struck.get(m.id)!.at) <= STRUCK_S * 1000;
     if (d <= AFTER_R || hit) { bd = d; best = m; }
   }
   if (struck.size > 64) for (const id of struck.keys()) if (!elders.some((m) => m.id === id)) struck.delete(id);
