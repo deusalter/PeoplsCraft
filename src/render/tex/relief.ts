@@ -6,7 +6,7 @@ import { decodeTile } from './map';
 /** Relief per height step, in texels, by kind index (m w p t g c l k). */
 export const RELIEF = [0.35, 0.2, 0.25, 0.2, 0, 0.5, 0.3, 0.15];
 /** Specular strength and Blinn tightness by kind index, read by the chunk shader (kept in step with KIND_GLSL). */
-export const SPEC = [0.03, 0.35, 0.2, 0.55, 0.7, 0.6, 0.1, 0];
+export const SPEC = [0, 0.35, 0.2, 0.55, 0.7, 0.6, 0.1, 0];
 export const TIGHT = [6, 40, 28, 60, 140, 90, 14, 1];
 /** Kind byte of a texel with no map. */
 export const NO_MAP = 255;

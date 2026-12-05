@@ -255,9 +255,11 @@ void main() {
   if (tex.a < mix(0.42, 0.18, min(vFol, 1.0) * smoothstep(48.0, 128.0, dist))) discard;
   vec3 base = tex.rgb * vTint.rgb;
   glow = smoothstep(0.45, 0.85, dot(tex.rgb, vec3(0.3, 0.5, 0.2)));
+  // the second layer of a drawn tile, read once: relief normal, kind and tint, glow
+  vec4 ax = vec4(0.5, 0.5, 1.0, 0.0);
   if (vTile.z > 0.5) {
-    // a drawn tile says per texel what the tint multiplies and what glows (second layer)
-    vec4 ax = texelFetch(uAtlasN, ivec3(ivec2(gF), int(gLayer + 0.5)), 0);
+    // a drawn tile says per texel what the tint multiplies and what glows
+    ax = texelFetch(uAtlasN, ivec3(ivec2(gF), int(gLayer + 0.5)), 0);
     base = tex.rgb * mix(vec3(1.0), vTint.rgb, mod(floor(floor(ax.b * 255.0 + 0.5) / 16.0), 2.0));
     glow = ax.a;
   }
@@ -273,9 +275,11 @@ void main() {
   } else tex = tileTex(vUv, vLayer);
   float mask = 1.0 - tex.a;
   glow = mask;
+  vec4 ax = vec4(0.5, 0.5, 1.0, 0.0);
   if (vTile.z > 0.5 && vLava < 0.5) {
-    // a drawn tile: alpha is coverage only; the tint mask and the glow are in the second layer
-    vec4 ax = texelFetch(uAtlasN, ivec3(ivec2(gF), int(gLayer + 0.5)), 0);
+    // a drawn tile: alpha is coverage only; the tint mask and the glow are in the second layer, read once here and
+    // again by the relief below
+    ax = texelFetch(uAtlasN, ivec3(ivec2(gF), int(gLayer + 0.5)), 0);
     mask = mod(floor(floor(ax.b * 255.0 + 0.5) / 16.0), 2.0);
     glow = ax.a;
   }
@@ -290,10 +294,9 @@ void main() {
 #if defined(CUTOUT)
   float rf = vFol > 1.5 ? 0.0 : 1.0 - smoothstep(8.0, 16.0, dist);
 #else
-  float rf = vLava > 0.5 ? 0.0 : 1.0 - smoothstep(16.0, 32.0, dist);
+  float rf = vLava > 0.5 ? 0.0 : 1.0 - smoothstep(12.0, 24.0, dist);
 #endif
-  if (rf > 0.0) {
-    vec4 ax = texelFetch(uAtlasN, ivec3(ivec2(gF), int(gLayer + 0.5)), 0);
+  if (rf > 0.0 && vTile.z > 0.5) {
     float kb = floor(ax.b * 255.0 + 0.5);
     if (kb < 250.0) {
       vec2 nt = ax.rg * (255.0 / 127.0) - (128.0 / 127.0);
