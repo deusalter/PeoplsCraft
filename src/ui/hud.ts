@@ -10,6 +10,7 @@ import { BUFFS } from '../sim/stats';
 import { Social, bearing, stateOf, stateWord } from '../client/social';
 import { spotVisible } from '../client/skillsight';
 import { hudModel } from './models/hud';
+import { stripLines } from './models/stones';
 import { PF_DEAD, PF_LOADING, PF_SLEEP, PING_REACH, SELF_DEAD, SELF_LOADING, SELF_SLEEPING } from '../net/protocol';
 import { newRayHit, raycast } from '../sim/physics';
 import { ChatView, SEAT } from './chat';
@@ -192,12 +193,13 @@ export class Hud {
     // step 5 (docs/rpg/DESIGN.md 8.9, 11.9, 2.11, 1.6): an older animal's bar apart from the eight's, the held-stone strips,
     // the state frames, and the marks of Listen at the rock and Spotter
     this.elder = el('div', '#elder', r); this.elder.style.cssText = 'display:none;position:absolute;top:108px;left:50%;transform:translateX(-50%);width:320px'; this.elderName = el('div', 'nm', this.elder); this.elderBar = bar('', this.elder, true);
-    this.rpgHeld = el('div', 'cap', r); this.rpgHeld.style.cssText = 'position:absolute;top:120px;left:50%;transform:translateX(-50%)';
     this.rpgMarks = el('div', '', r); this.rpgMarks.style.cssText = 'position:absolute;inset:0;pointer-events:none';
     // the tracker and the event box share one flowing column so neither can cover the other
     const side = el('div', '#side', r);
     this.quest = el('div', '#quest', side);
     this.event = el('div', '#event', side); this.eventText = el('div', '', this.event); this.eventBar = bar('', this.event); this.event.classList.add('hidden');
+    // a held stone's strip stands in the same column, drawn as the tracker is
+    this.rpgHeld = el('div', '', side); this.rpgHeld.style.cssText = 'display:flex;flex-direction:column;gap:8px';
     this.buffs = el('div', '#buffs', r); this.rpgFrames = el('div', 'sframes', this.buffs); this.prompt = el('div', '#prompt', r); this.prompt.classList.add('hidden');
     this.savedEl = el('div', '#saved', r, tx('hud:saved'));
     for (let i = 0; i < 48; i++) { const e = el('div', 'float', r); e.style.display = 'none'; this.floats.push({ el: e, x: 0, y: 0, z: 0, life: 0, max: 1, vy: 0 }); }
@@ -601,8 +603,16 @@ export class Hud {
     const e = m.elderBar;
     if (!!e !== this.elderOn) { this.elderOn = !!e; this.elder.style.display = e ? 'block' : 'none'; }
     if (e) { if (this.elderName.textContent !== e.name) this.elderName.textContent = e.name; setBar(this.elderBar, e.most > 0 ? e.life / e.most : 0, ''); }
-    const hs = m.held.map((h) => `${h.stone} ${Math.round(h.hand)} ${h.sitter}`).join('\n');
-    if (hs !== this.rpgHeldSig) { this.rpgHeldSig = hs; this.rpgHeld.textContent = hs; }
+    const hs = m.held.map((h) => stripLines(h).join('\n')).join('\n');
+    if (hs !== this.rpgHeldSig) {
+      this.rpgHeldSig = hs; this.rpgHeld.innerHTML = '';
+      for (const h of m.held) {
+        const [title, line] = stripLines(h), d = el('div', '', this.rpgHeld);
+        d.style.cssText = `padding:7px 10px;background:rgba(13,15,20,0.62);border-right:2px solid ${h.roads.some((q) => q.here) ? 'var(--gold)' : '#6a7088'};text-align:right`;
+        el('div', '', d, title).style.cssText = 'font-size:10px;letter-spacing:0.18em;color:var(--gold);text-transform:uppercase';
+        el('div', '', d, line).style.cssText = 'font-size:11px;color:#c4c9d8;line-height:1.35;margin-top:2px';
+      }
+    }
     const fs = m.frames.map((f) => f.key + (f.stacks ?? '') + (f.seconds === null ? '' : Math.ceil(f.seconds))).join('|');
     if (fs !== this.rpgFramesSig) {
       this.rpgFramesSig = fs; this.rpgFrames.innerHTML = '';

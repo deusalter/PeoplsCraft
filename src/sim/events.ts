@@ -86,7 +86,9 @@ export class EventSim {
         if (ev.a === 'ashen') this.end(false);
         // docs/rpg/DESIGN.md 11.2: sitters with no charge go home and the charge window shuts before anything is judged;
         // after boss:8 a pack comes unless a stone is held, in place of the roll
-        if (duskPack()) this.start('raid');
+        const pack = duskPack(sim);
+        if (pack) { this.start('raid'); ev.g = Math.round(ev.g * pack); }
+        else if (sim.flags.has('boss:8')) { /* a held stone keeps the night clear */ }
         // no raid is rolled on a moon night (the moon itself rises from state, below), until raids fall on it too (7.2);
         // what the crew stores near its beds raises the chance (7.2)
         else if (!(day % 8 === DARK_MOON_DAY && sim.flags.has('boss:3') && !darkRaids(sim)) && (sim.flags.has('boss:1') || sim.npcs.count() >= 2) && rnd() < Math.min(0.7, 0.22 + 0.04 * drawSources(sim))) this.start('raid');

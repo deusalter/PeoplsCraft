@@ -13,7 +13,7 @@ The hours of a day, which every rule below uses and no rule redefines (clock fra
 | By day | 0.02 to 0.50 | Walkers of a fire walk with a player (6.4); asks are offered at dawn and met at any hour |
 | The asking of a sitter | 0.02 to 0.40 | A townsperson is asked to sit at a great stone tonight (11.2) |
 | The evening | 0.40 to 0.50 | The sitter is seated at the stone and a charge may be laid (11.2); 120 s |
-| **Dusk** | the one tick in which the clock passes 0.50 | The phase change of `EventSim.tick` (`src/sim/events.ts`: `phase` goes from 0 to 1 at `t >= 0.5`), where today's dusk raid is rolled. Every "at dusk" in this design is that tick, and nothing else is called dusk. In it, in this order: sitters with no charge go home, the charge window is closed and spent charges left are judged (11.2, all inside `duskPack()`); the draw sources are counted (7.2); the night is judged supplied or not (7.2); the dusk raid is rolled, or after `boss:8` the dusk pack is judged (11.2). Like today's roll, it is skipped while one of the eight is up (`!mobs.boss()`) |
+| **Dusk** | the one tick in which the clock passes 0.50 | The phase change of `EventSim.tick` (`src/sim/events.ts`: `phase` goes from 0 to 1 at `t >= 0.5`), where today's dusk raid is rolled. Every "at dusk" in this design is that tick, and nothing else is called dusk. In it, in this order: sitters with no charge go home, the charge window is closed and spent charges left are judged (11.2, all inside `duskPack()`); the draw sources are counted (7.2); the night is judged supplied or not (7.2); the dusk raid is rolled, or after `boss:8` the dusk pack is judged (11.2). Like today's roll, it is skipped while one of the eight is up (`!mobs.boss()`). A dusk the event job does not judge (nobody of the crew on the living ground, where `EventSim.tick` returns early; or one of the eight up) is judged by the stones job (offset 40) at its first second that began past 0.50, with no pack |
 | Night | 0.52 to 0.98 | `isNight` (`src/sim/clock.ts`): night spawning, turned (2.4), the roads, packs and hand of a held stone (11.2); 552 s |
 | First light | the tick in which the clock passes 0.98 | Let-go ranks come back (1.2), a held night is paid (11.2), Rested is given (6.2) |
 | Dawn | the tick in which the clock passes a whole day (`phase` from 1 to 0) | The march roll (in play); new asks (5.2) |
@@ -1245,7 +1245,7 @@ Before `boss:3` the world is the living ground: nights of feeders, dusk raids on
 
 | Rule | Number | Reason |
 | --- | --- | --- |
-| A draw source | On the living ground: a gate frame (`shared.gates`, `dim` 0), a forge of remains (`emberforge`, `voidkiln`, `prism_crucible`, `eclipse_forge`), a chest holding great remains, a player in the drawing state: 1 each; a bench of remains with workings left: 2 | 6.5: each built piece stands unheld and draws; 3.4: a gate draws; 6.12: a bench draws harder than a forge, because it has no fire and no ring |
+| A draw source | On the living ground: a gate frame (`livingGates`: the gates `land()` raised there, `shared.gates` with `dim` 0, and each gate set with a kit, which no registry keeps, found by its lit sheet among the cells built within 64 strides of a player or a bed), a forge of remains (`emberforge`, `voidkiln`, `prism_crucible`, `eclipse_forge`; found by its block among the cells built as well as by its entity, which a forge gets only at its first use), a chest holding great remains, a player in the drawing state: 1 each; a bench of remains with workings left: 2 | 6.5: each built piece stands unheld and draws; 3.4: a gate draws; 6.12: a bench draws harder than a forge, because it has no fire and no ring |
 | Counted | At dusk (the tick in which the clock passes 0.50, just before the roll in the same tick), the sources within 64 strides of any player's bed or any occupied guest bed, each counted once, `D` the sum, at most 12 | A pack goes for stores near where the crew sleeps; 12 bounds the scan |
 | Raid chance at dusk | `min(0.7, 0.22 + 0.04 * D)`, under today's condition for a dusk raid (`EventSim.tick`: `boss:1` set or at least two townsfolk housed, and not the dark night after `boss:3` until `boss:7`); today the chance is a flat 0.22 | Five sources make it nearly twice; 0.7 keeps some quiet nights |
 | How the count is made | Chests and forges and benches are block entities in ready chunks; the host walks the entity lists of ready chunks within 64 of each bed (at most 8 players' beds and 8 guest beds, deduplicated): once a day | No world scan |
@@ -1256,7 +1256,7 @@ Before `boss:3` the world is the living ground: nights of feeders, dusk raids on
 | --- | --- | --- |
 | Near a gate frame on the living ground, at night | A player within 48 strides of a gate frame counts one more player for spawning (`near += 0.5`) and the hostile cap near that player is +4 | A gate draws as a forge or a chest of remains does |
 
-**Far kinds near gates** (4.12, 3.4 proposed). New spawn rules in `src/data/mobs.ts` with a new `SpawnRule` field `gate: 1 | 2` (a hollow or island gate frame on the living ground within `gateR` strides of the spawn point):
+**Far kinds near gates** (4.12, 3.4 proposed). New spawn rules in `src/data/mobs.ts` with a new `SpawnRule` field `gate: 1 | 2` (a hollow or island gate frame on the living ground within `gateR` strides of the spawn point). A kind that comes up on the surface or in caves has a row for each, so the six kinds are nine rows:
 
 | Flag | Kind | Where and when | Weight | Group | `gateR` | Reason |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -1297,7 +1297,7 @@ A gate shut (a frame piece pulled, `collapseGate`) is no longer counted; standin
 ### 7.3 Data
 
 - `src/data/mobs.ts`: `SpawnRule.gate?: 1 | 2`, `SpawnRule.gateR?: number`; the six rules above.
-- `src/sim/turn.ts` (new): `drawSources(sim): number` (the dusk count), `nearGate(realm, x, z, kind, r): boolean` (from a per-second list of living-ground gate frames, kept by the standing job at offset 25), `unsupplied(sim): boolean` (decided at dusk and kept in `shared.night.uns` for the night), `marchTarget(realm, m): BlockHit | null`.
+- `src/sim/turn.ts` (new): `drawSources(sim): number` (the dusk count), `nearGate(realm, x, z, kind, r): boolean` (from `livingGates(sim)`, the list of living-ground gates, made at most once a second when first asked), `unsupplied(sim): boolean` (decided at dusk and kept in `shared.night.uns` for the night), `marchTarget(realm, m): BlockHit | null`.
 - `src/sim/events.ts`: the dusk roll reads `drawSources`; the dark-night exclusion becomes `!(darkNight && boss:3 && !boss:7)`.
 
 ### 7.4 State
@@ -1891,7 +1891,7 @@ Alone, a player holds the woodland stone with one householder and Vanahar Remain
 
 | Rule | Number | Reason |
 | --- | --- | --- |
-| Growth | At each dark night after `boss:n`: if no great feeder `n` was killed in the 8 days before, `g` rises by 1 (at most 4) | A round of the moon; 4.10: the animal grows if nobody kills it. Holding its stones does not stop it: a held stone turns lesser things and kills nothing |
+| Growth | At each dark night after `boss:n`: if no great feeder `n` was killed in the 8 days before (`day - killed >= 8`), `g` rises by 1 (at most 4); a kind with no record yet (a world saved before growth) counts from its first dark night | A round of the moon; 4.10: the animal grows if nobody kills it. Holding its stones does not stop it: a held stone turns lesser things and kills nothing |
 | Reset | A kill of great feeder `n` sets `g` to 0 | Hunting keeps the host broken |
 | Its stones ask for more | While `g > 0`, a stone of kind `n` takes only a charge `k >= min(8, n + g)` (The charge, above): at `g = 2` the woodland stone needs Kankāl's remains, not Vanahar's | 2.4: the strongest grew past the kills in store, and a charge made from a lesser kill did not turn it; this is how the first comers' stones went dark. The crew's stock of that kind's remains no longer holds that kind's stones until it kills again |
 | Its ground closes | Within the reach of every altar of kind `n`, natural spawning (and the road packs of a stone held there) of host `n`'s kinds and of every host of lower rank has its weight multiplied by `1 - 0.2 g` (at `g = 4`, a fifth) | 4.10: packs fall in behind it and its ground closes to lesser things; a crew that stops hunting a kind gets that kind's old quiet back in time and loses its lees: the feeders that do not come up pay no coin |
@@ -1953,7 +1953,7 @@ File `docs/world/play/text/rpg-stones.json` (part 10):
 
 ### 11.9 Windows
 
-- The HUD's event strip shows a held stone in place of an event: `{ stone: string; hand: number; roads: { bearing: number; pending: number; here: boolean }[]; sitter: string }` (`src/ui/models/hud.ts`), at most two strips (DIRECTION H3: two bars).
+- The HUD shows each held stone as a strip in the right column under the event box, drawn as the tracker is: `{ stone: string; hand: number; roads: { bearing: number; pending: number; here: boolean }[]; sitter: string }` (`src/ui/models/hud.ts`), at most two strips (DIRECTION H3: two bars).
 - The shop window gains "Sit at a great stone tonight" with a list `{ n, name, distance, least: string }[]` (`least`: the weakest great remains that holds it tonight, from `g`) (`src/ui/models/shop.ts`).
 - The map draws a held stone's reach as a ring and its four roads with their pending counts.
 - The journal's Asked tab shows, while a stone is held, a row above the Asked list, "Tonight: {stone}, {sitter}". It is not a row of the list (which is part 6's `AskedRow[]`, from `src/ui/models/asks.ts`): it is the journal model's own field `tonight: { stone: string; sitter: string }[]` (one entry for each stone held, at most two drawn), declared and drawn by part 1 in the journal model of `src/ui/codexView.ts` and filled by `stonesTonight(m: RpgMirror)` in `src/ui/models/stones.ts` (part 10). So parts 6 and 10 fill separate fields and neither edits the other's file.
@@ -1969,7 +1969,7 @@ File `docs/world/play/text/rpg-stones.json` (part 10):
 | `stones-dusk.test.ts` | With `boss:8` and no stone held, a raid begins in the dusk tick (the clock's pass of 0.50) every night; with one stone charged at 0.45, none; a charge sent in the dusk tick or at 0.55 is refused, the sitter has gone home, and the raid begins; with a spent stone left, the raid's goal is 1.5 times; with one of the eight up at dusk, no raid |
 | `stones-sitter.test.ts` | A sitter killed: h -150, `npc:<key>` gone, the bed empty, no townsperson of that trade for 8 days, then one moves in |
 
-Bot scenario `loop` (`scripts/scenarios/loop.ts`): four bots; flags `boss:1` .. `boss:8`; standing to notch 4 (cheat); the smith housed; by day Ada asks the smith to sit at the nearest `altar1`; at 0.40 the sitter stands there (`/mobs`); Bea lays `heartroot` before dusk; `held` mirrors show `H` falling; each bot goes to a road; `cmd time` to first light; each bot is paid 350 experience; `/shared` shows the spent charge; Cleo takes it and her `stats.ps` shows drawing; the next dusk the four hold again and no raid starts; a restart in the middle of the night keeps the held stone. Bot scenario `loop1`: one bot holds `altar1` alone through a night with the hand above 0 at first light.
+Bot scenario `loop` (`scripts/scenarios/loop.ts`): four bots; flags `boss:1` .. `boss:8`; standing to notch 4 (cheat); the smith housed; by day Ada asks the smith to sit at the nearest `altar1`; at 0.40 the sitter stands there (`/mobs`); Bea lays `heartroot` before dusk; `held` mirrors show `H` falling; each bot goes to a road (50 strides inside the edge, within 64 of the road point); `cmd time` to first light; each bot is paid 350 experience; `/shared` shows the spent charge; Cleo takes it and her `stats.ps` shows drawing; the next dusk the four hold again and no raid starts; a restart in the middle of the night keeps the held stone. Bot scenario `loop1`: one bot holds `altar1` alone through a night with the hand above 0 at first light, walking between its two roads every 14 s and putting down what comes up with the `kill` cheat.
 
 ### 11.11 Cost
 

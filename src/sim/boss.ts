@@ -70,6 +70,8 @@ export function bossSummoned(realm: Realm, m: Mob, p: SimPlayer, item: string): 
   sim.shared.summons.push({ n: m.def.boss!.n, item, by: p.id, dim: realm.dim, altar: [a[0], a[1], a[2]] });
   sim.deps.requestSave();
   sim.codex.bossUp(m);
+  // a grown animal is harder from its first step (docs/rpg/DESIGN.md 11.2), not only once a second player comes
+  if (grown(m.def.boss!.n)) setN(m, b.n);
 }
 /** A player left while connected (`bye`): it is no longer part of any fight. */
 export function partLeft(sim: Sim, p: SimPlayer): void {

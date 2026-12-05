@@ -21,7 +21,7 @@ export interface RpgShared {
   altar2At?: number;
   asks?: Ask[];
   askN?: Record<string, number>;
-  night?: { day: number; uns: boolean; overrun: number[]; sit?: Sit[]; held?: Held[] };
+  night?: { day: number; uns: boolean; overrun: number[]; sit?: Sit[]; held?: Held[]; dusk?: boolean };
   spent?: { n: number; x: number; y: number; z: number; day: number }[];
   stones?: Record<number, { g: number; held: number; killed: number }>;
   elders?: Record<string, number>;
