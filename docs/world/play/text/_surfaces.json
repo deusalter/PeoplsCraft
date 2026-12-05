@@ -1080,13 +1080,13 @@
   },
   {
    "file": "src/sim/standing.ts",
-   "line": 315,
+   "line": 320,
    "text": "'standing h|s <n>'",
    "why": "a developer command's usage line"
   },
   {
    "file": "src/sim/standing.ts",
-   "line": 318,
+   "line": 323,
    "text": "return `standing h ${s.h} s ${s.s}`",
    "why": "the reply of the standing command, the two numbers: a developer readout"
   },
@@ -29659,7 +29659,7 @@
    "key": "notch_down",
    "needs": [],
    "file": "src/sim/standing.ts",
-   "line": 74,
+   "line": 79,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -29674,7 +29674,7 @@
    "key": "notch_up",
    "needs": [],
    "file": "src/sim/standing.ts",
-   "line": 74,
+   "line": 79,
    "now": "",
    "voice": "label",
    "limit": 60,
