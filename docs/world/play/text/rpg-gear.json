@@ -32,11 +32,13 @@
  "codex.seen:ground:settle": "Gear left shut in a chest near the floor of the world sets a little better each round of the moon. Higher up it is slower; on the islands it does not happen.",
  "old.note:hunter_harness": [
   "Hīrak scale riveted over Jalit plate. Heavier than anything we wear.",
-  "It turns more than our harness, and the one inside it cannot run."
+  "It turns more than our harness, and the one inside it cannot run.",
+  "The straps were let out to their last holes."
  ],
  "old.note:long_pike": [
   "An Ākās head on a long haft, the wood worn dark where hands held it.",
-  "It keeps a feeder at length. It is slow to bring round."
+  "It keeps a feeder at length. It is slow to bring round.",
+  "The haft is twice the height of a person and does not bend."
  ],
  "old.note:stone_staff": [
   "A line cut in stone, with a seat of Hīrak. It leaks almost nothing.",
@@ -48,7 +50,8 @@
  ],
  "old.note:lees_jar": [
   "A jar of fired clay, sealed with pitch. It is heavy for its size.",
-  "Lees inside it, a great deal. Opened, it brings feeders up all round it."
+  "Lees inside it, a great deal. Opened, it brings feeders up all round it.",
+  "It came from behind fitted stone. The seal had not been broken."
  ],
  "gear.desc:hunter_harness": "Cannot sprint. Hard to knock down.",
  "gear.desc:long_pike": "Reaches 5.5 strides. Slow.",
