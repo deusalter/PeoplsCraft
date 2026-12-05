@@ -534,15 +534,15 @@ Columns: **ramps** (main ramp first), **kind** (section 5; a second letter is in
 | tile | ramps | kind | var | rot | motif |
 | --- | --- | --- | --- | --- | --- |
 | `oak_log` | clay (sh, dk, pit), ink | m | 3 | M | — |
-| `oak_log_top` | timber | m | 2 | T | — |
+| `oak_log_top` | timber | m | 2 | M | — (the cut is round with bark in the corners, so it mirrors only) |
 | `oak_leaves` | turf (tint, cut-out) | l | 3 | T | forest |
 | `oak_planks` | timber (lt to dk) | m | 3 | N | — |
 | `pine_log` | clay.pit, ink.faded, timber.pit, timber.dk | m | 3 | M | taiga |
-| `pine_log_top` | straw, timber | m | 2 | T | — |
+| `pine_log_top` | straw, timber | m | 2 | M | — (round cut, bark in the corners) |
 | `pine_leaves` | pine (cut-out) | l | 3 | T | taiga |
 | `pine_planks` | straw, timber | m | 2 | N | taiga |
 | `pale_log` | stone (hi to dk) | m | 3 | M | — |
-| `pale_log_top` | clay | m | 2 | T | — |
+| `pale_log_top` | clay, stone (bark) | m | 2 | M | — (round cut, bark in the corners) |
 | `pale_leaves` | sap (cut-out) | l | 3 | T | palewood |
 | `pale_planks` | clay (lt, face, sh) | m | 2 | N | — |
 | `kapok_log` | timber, clay.dk | m | 3 | M | savanna |
