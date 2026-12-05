@@ -55,8 +55,8 @@ One table for the world and the interface. It is the kit's 49 colours (`src/ui/k
 | Ramp (kit) | Steps, light to dark | Used by |
 | --- | --- | --- |
 | `root` | `root.4` #8b92a8, `root.3` #454a5e, `root.2` #2a2d3c, `root.1` #191b26, `root.0` #0c0d13 | the root (`bedrock`), deep rock, black glass, nightglass, the ring of `forge5`, coal, the crack overlays; `root.0` is the outline of every icon |
-| `clay` | `salt` #f7f2e3, `clay.lt` #e3d7ba, `clay.face` #c9b896, `clay.sh` #a68d6e, `clay.dk` #7d6756, `clay.pit` #4f403c | sand, sandstone, bone, salt crust, pale end grain, pale boards, hide, the clay pot; `clay.dk`/`clay.pit` in soil and mud |
-| `timber` | `timber.hi` #f0c98d, `timber.lt` #d7a265, `timber.face` #b98049, `timber.sh` #8f5a36, `timber.dk` #663d2c, `timber.pit` #402625 | oak and kapok boards and end grain, soil (`sh`, `dk`, `pit` only), bark, hafts, chests, doors, benches |
+| `clay` | `salt` #f7f2e3, `clay.lt` #e3d7ba, `clay.face` #c9b896, `clay.sh` #a68d6e, `clay.dk` #7d6756, `clay.pit` #4f403c | sand, sandstone, bone, salt crust, pale end grain, pale boards, hide, the clay pot; `clay.sh`/`clay.dk`/`clay.pit` in soil, `clay.dk`/`clay.pit` in mud |
+| `timber` | `timber.hi` #f0c98d, `timber.lt` #d7a265, `timber.face` #b98049, `timber.sh` #8f5a36, `timber.dk` #663d2c, `timber.pit` #402625 | oak and kapok boards and end grain, the damp texels and pores of soil (`dk`, `pit` only), bark, hafts, chests, doors, benches |
 | `stone` | `stone.hi` #e4e8dc, `stone.lt` #c3cab9, `stone.face` #9da695, `stone.sh` #6f7a76, `stone.dk` #4e585d, `stone.pit` #323844 | common rock, rubble, the first comers' dressed stone and bricks, the altars, clay of the shallows, the furnace |
 | `ink` | `ink.faded` #5c4c56, `ink` #2b1f2e | pine bark, mud, scoria, charred wood |
 | `blood` | `blood.lt` #f2785c, `blood` #c9372f, `blood.dk` #7c1c2b | the red flower, red mushroom, berries, the nest's core, raw meat |
@@ -480,7 +480,7 @@ Columns: **ramps** (main ramp first), **kind** (section 5; a second letter is in
 | --- | --- | --- | --- | --- | --- |
 | `dirt` | clay (sh, dk, pit), timber (dk, pit) | m | 4 | T | — |
 | `grass_top` | turf (tint), timber.dk | l | 4 +7 | T | plains, palewood, forest, bloomvale, swamp, savanna, jungle (marked) |
-| `grass_side` | timber (soil), turf (tint fringe) | m l | 3 | M | — |
+| `grass_side` | clay and timber as `dirt` (soil), turf (tint fringe) | m l | 3 | M | — |
 | `sand` | clay (salt to sh), straw.lt | m | 4 +3 | T | ocean, beach, desert (marked) |
 | `sandstone` | clay, straw | m | 2 | M | desert |
 | `sandstone_top` | clay, straw | m | 3 | T | beach |
