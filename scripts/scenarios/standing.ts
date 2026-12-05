@@ -3,6 +3,7 @@
 // drops 16 coal at a fire ring and `/shared` shows s +4 and h -5; a late third bot joins and is given the same standing and
 // notch flags in `welcome`; a restart keeps it; with the cheat `standing s 800`, by day, Bea asks two walkers, who follow
 // her 20 strides and go home at dusk. With `--bots 1` Ada does all of it alone and no third bot joins.
+import { T_LIQUID, T_SOLID } from '../../src/data/blocks';
 import { MOB_LIST } from '../../src/data/mobs';
 import { Bot } from '../bot/bot';
 import type { Ctx } from '../bot/runner';
@@ -13,6 +14,12 @@ const flag = (args: string[], k: string, d: string): string => { const i = args.
 const idx = (k: string): number => MOB_LIST.findIndex((m) => m.key === k);
 const WAYFINDER = idx('n_wayfinder'), THORN = idx('thornling'), RAIDER = idx('ashen_raider');
 /** Commands a bot sends are kept under the host's 5 a second. */
+/** The feet of the highest standing place in the column at (x, z), from 24 above `y` down to 96 below, as the bot holds it. */
+function feet(q: Bot, x: number, y: number, z: number): number {
+  const bx = Math.floor(x), bz = Math.floor(z), open = (h: number): boolean => { const id = q.vox.getBlock(bx, h, bz); return !T_SOLID[id] && !T_LIQUID[id]; };
+  for (let h = Math.round(y) + 24; h > y - 96; h--) if (T_SOLID[q.vox.getBlock(bx, h - 1, bz)] && open(h) && open(h + 1)) return h;
+  return Math.round(y);
+}
 function paced(q: Bot): Bot { const cmd = q.cmd.bind(q); q.cmd = async (t, ms) => { const r = await cmd(t, ms); await q.wait(230); return r; }; return q; }
 
 export default async function standing(ctx: Ctx): Promise<void> {
@@ -69,21 +76,26 @@ export default async function standing(ctx: Ctx): Promise<void> {
   await b.op({ o: 'sel', i: b.hotbar('wood_bow') });
   await b.cmd('freeze on');
   const before = await sh();
-  for (let i = 0; i < 3; i++) await b.cmd(`spawnat thornling ${x - 2 + i * 2 + 0.5} ${g + 1} ${z + 8.5}`);
-  await b.until(() => b.mobs.filter((m) => m.def === THORN).length >= 3, 6000, 'three Kantak');
-  for (let n = 0; n < 60 && b.mobs.some((m) => m.def === THORN); n++) {
-    const t = b.mobs.find((m) => m.def === THORN)!;
-    b.lookAt(t.x, t.y + 0.5, t.z);
-    b.fire([t.x - b.body.x, t.y + 0.5 - (b.body.y + 1.62), t.z - b.body.z]);
-    await b.wait(900);
+  // a crit can kill a Kantak with the arrow that would have set it burning: that kill is not burned and moves nothing, so
+  // she goes on, one Kantak at a time, until three have burned (at most eight)
+  let k = 0, spawned = 0, dead = true;
+  for (; k < 3 && spawned < 8; spawned++) {
+    await b.cmd(`spawnat thornling ${x - 2 + (spawned % 3) * 2 + 0.5} ${g + 1} ${z + 8.5}`);
+    await b.until(() => b.mobs.some((m) => m.def === THORN), 6000, 'a Kantak');
+    for (let n = 0; n < 20 && b.mobs.some((m) => m.def === THORN); n++) {
+      const t = b.mobs.find((m) => m.def === THORN)!;
+      b.lookAt(t.x, t.y + 0.5, t.z);
+      b.fire([t.x - b.body.x, t.y + 0.5 - (b.body.y + 1.62), t.z - b.body.z]);
+      await b.wait(900);
+    }
+    await b.wait(1500);
+    dead &&= !b.mobs.some((m) => m.def === THORN);
+    k = ((await sh()).s - before.s) / 2;
   }
-  await b.wait(1500);
   await b.cmd('freeze off');
   const after = await sh();
-  ctx.check(!b.mobs.some((m) => m.def === THORN), 'the three Kantak are dead');
-  // a crit can kill a Kantak with the arrow that would have set it burning: that kill is not burned, and moves nothing
-  const k = (after.s - before.s) / 2;
-  ctx.check(k >= 2 && after.h - before.h === -k, `${k} of the three burned: s +${2 * k}, h -${k} (${JSON.stringify(before)} to ${JSON.stringify(after)})`);
+  ctx.check(dead, `each Kantak she shot is dead (${spawned})`);
+  ctx.check(k === 3 && after.h - before.h === -3, `three Kantak burned: s +${2 * k}, h ${after.h - before.h} (${JSON.stringify(before)} to ${JSON.stringify(after)})`);
   await a.wait(1500);
   const now = await sh();
   for (const q of both) ctx.check(q.rpg.standing.h === now.h && q.rpg.standing.s === now.s, `${q.name}'s standing mirror agrees with /shared (${JSON.stringify(q.rpg.standing)}, ${JSON.stringify(now)})`);
@@ -168,8 +180,8 @@ export default async function standing(ctx: Ctx): Promise<void> {
       }
       ctx.check(said.includes('fire.say:walk'), `two of the fire's fighters say they will walk with her (${said.join(', ')})`);
       const sx = q.body.x, sz = q.body.z;
-      // she walks 20 strides away from the fire
-      for (let i = 1; i <= 20; i++) { await q.cmd(`tp ${sx + i} ${Math.round(q.body.y)} ${sz}`); await q.wait(500); }
+      // she walks 20 strides away from the fire, on the ground
+      for (let i = 1; i <= 20; i++) { await q.cmd(`tp ${sx + i} ${feet(q, sx + i, q.body.y, sz)} ${sz}`); await q.wait(500); }
       // they keep 3 to 6 from her where the ground lets them; one held up by a step catches up within some seconds
       let most = 0;
       for (let t = 0; t < 12 && most < 2; t++) {
