@@ -87,7 +87,13 @@ export default async function standing(ctx: Ctx): Promise<void> {
   for (const q of both) ctx.check(q.rpg.standing.h === now.h && q.rpg.standing.s === now.s, `${q.name}'s standing mirror agrees with /shared (${JSON.stringify(q.rpg.standing)}, ${JSON.stringify(now)})`);
 
   // ---- Bea drops 16 coal at a fire ring ----
-  const loc = await b.cmd('locate fire_ring'), m = /(-?\d+)[^\d-]+(-?\d+)[^\d-]+(-?\d+)/.exec(loc);
+  // the sand country may lie far off: she looks from farther out until a fire ring is found
+  let loc = await b.cmd('locate fire_ring'), m = /(-?\d+)[^\d-]+(-?\d+)[^\d-]+(-?\d+)/.exec(loc);
+  for (const [ox, oz] of [[3000, 0], [0, 3000], [-3000, 0], [0, -3000], [6000, 6000], [-6000, -6000], [6000, -6000], [-6000, 6000]]) {
+    if (m) break;
+    await b.cmd(`tp ${x + ox} 250 ${z + oz}`);
+    loc = await b.cmd('locate fire_ring'); m = /(-?\d+)[^\d-]+(-?\d+)[^\d-]+(-?\d+)/.exec(loc);
+  }
   ctx.check(!!m, `a fire ring found (${loc})`);
   if (m) {
     const fx = +m[1], fz = +m[3];
@@ -145,29 +151,32 @@ export default async function standing(ctx: Ctx): Promise<void> {
     ctx.check(!!r, 'one of the fire\'s fighters stands near');
     if (r) {
       // the fighter wanders: she steps up to it and asks, again if it walked off before the ask arrived
-      let with2 = false;
-      for (let t = 0; t < 4 && !with2; t++) {
+      const said: string[] = [];
+      q.session.on('fx', (fx) => { for (const ev of fx.l) if (ev[0] === 'sy') said.push(ev[2] as string); });
+      for (let t = 0; t < 5 && !said.includes('fire.say:walk'); t++) {
         const f = nearest()!;
         await q.cmd(`tp ${f.x + 1} ${Math.round(f.y)} ${f.z}`);
+        await q.wait(1000);
         const g2 = nearest()!;
+        if (Math.hypot(g2.x - q.body.x, g2.z - q.body.z) > 4) continue;
         q.send({ t: 'walk', id: g2.id });
         await q.wait(1200);
-        const hx = q.body.x + 4;
-        await q.cmd(`tp ${hx} ${Math.round(q.body.y)} ${q.body.z}`);
-        await q.wait(2500);
-        with2 = (await ctx.mobs(0)).filter((o) => o.key === 'ashen_raider' && Math.hypot(o.x - q.body.x, o.z - q.body.z) < 7).length >= 2;
       }
-      ctx.check(with2, 'two of the fire\'s fighters walk with her');
+      ctx.check(said.includes('fire.say:walk'), `two of the fire's fighters say they will walk with her (${said.join(', ')})`);
       const sx = q.body.x, sz = q.body.z;
       // she walks 20 strides away from the fire
-      for (let i = 1; i <= 10; i++) { await q.cmd(`tp ${sx + i * 2} ${Math.round(q.body.y)} ${sz}`); await q.wait(700); }
-      await q.wait(5000);
-      const near = (await ctx.mobs(0)).filter((o) => o.key === 'ashen_raider' && Math.hypot(o.x - q.body.x, o.z - q.body.z) < 9);
-      ctx.check(near.length >= 2, `two walkers follow her 20 strides (${near.length} within 9)`);
+      for (let i = 1; i <= 20; i++) { await q.cmd(`tp ${sx + i} ${Math.round(q.body.y)} ${sz}`); await q.wait(500); }
+      // they keep 3 to 6 from her where the ground lets them; one held up by a step catches up within some seconds
+      let most = 0;
+      for (let t = 0; t < 12 && most < 2; t++) {
+        await q.wait(1000);
+        most = Math.max(most, (await ctx.mobs(0)).filter((o) => o.key === 'ashen_raider' && Math.hypot(o.x - q.body.x, o.z - q.body.z) < 10).length);
+      }
+      ctx.check(most >= 2, `two walkers follow her 20 strides (${most} within 10)`);
       await q.cmd('time dusk');
       await q.wait(28000);
       const left = (await ctx.mobs(0)).filter((o) => o.key === 'ashen_raider' && Math.hypot(o.x - q.body.x, o.z - q.body.z) < 9);
-      ctx.check(left.length === 0, `at dusk they go home (${left.length} still within 9)`);
+      ctx.check(left.length === 0 && said.includes('fire.say:walk_home'), `at dusk they go home (${left.length} still within 9; ${said.join(', ')})`);
     }
   }
   const errs = both.flatMap((o) => o.counts.errors).filter((c) => c !== 'shutdown' && c !== 'restart');
