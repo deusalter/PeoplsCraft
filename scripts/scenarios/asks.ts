@@ -147,6 +147,9 @@ export default async function asks(ctx: Ctx): Promise<void> {
   for (const q of both) ctx.check(q.rpg.asks.length === 2 && q.rpg.asks.every((w) => w[2] === 1), `${q.name}: both asks show met (${JSON.stringify(q.rpg.asks)})`);
 
   // ---- the next dawn: two new asks ----
+  // back to the rooms first: Desik may ask the same stone again, and one still standing on it would meet it at once
+  await b.cmd(`tp ${x + 0.5} ${g + 1} ${z + 0.5}`);
+  await b.loaded();
   await dawn('two new asks', (q) => q.rpg.asks.length === 2 && q.rpg.asks.every((w) => w[2] === 0));
   for (const q of both) ctx.check(q.rpg.asks.length === 2 && q.rpg.asks.every((w) => w[2] === 0), `${q.name}: two new asks at the next dawn (${JSON.stringify(q.rpg.asks)})`);
   const n = (await ctx.shared()).askN;
