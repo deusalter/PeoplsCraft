@@ -29,6 +29,6 @@ export interface HudInput { rpg: RpgMirror; buffs: ReadonlyMap<string, number>; 
 export function hudModel(i: HudInput): HudModel {
   const spots: number[] = [];
   for (const [id, until] of i.rpg.spots) if (until > i.now) spots.push(id);
-  return { elderBar: elderBar(i.elders, i.x, i.z), elderUp: elderUp(i.elders, i.x, i.z), held: heldStrips(i.rpg, i.x, i.z), frames: statesModel({ buffs: i.buffs, rpg: i.rpg, now: i.now }).filter((f) => f.bad && f.icon), listen: listenMarks(i.listen), spots,
+  return { elderBar: elderBar(i.elders, i.x, i.z, i.now), elderUp: elderUp(i.elders, i.x, i.z, i.now), held: heldStrips(i.rpg, i.x, i.z), frames: statesModel({ buffs: i.buffs, rpg: i.rpg, now: i.now }).filter((f) => f.bad && f.icon), listen: listenMarks(i.listen), spots,
     askPips: askPips(i.rpg, i.dim), bossMarks: Math.max(0, Math.min(4, bossMarks(i.rpg, i.boss))) };
 }

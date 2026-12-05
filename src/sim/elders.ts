@@ -1,16 +1,271 @@
-// Older animals: the elder job and its target rule (docs/rpg/DESIGN.md 8). Part 7 fills it.
+// Older animals: the elder job and its target rule (docs/rpg/DESIGN.md 8).
+import { DIMS } from '../data/dims';
+import { MOB_LIST, type MobDef } from '../data/mobs';
+import { elderSites } from '../world/gen/elders';
+import { type AttackRunner, type ElderState, runAttack } from './boss';
+import { dayAmount } from './clock';
 import type { Mob } from './mobs';
-import type { SimPlayer } from './player';
+import { active, type SimPlayer } from './player';
 import type { Realm } from './realm';
 import type { Sim } from './sim';
+import { drawTarget } from './skills';
+
+/** Sites looked for round each player; a body is removed when no player has been within `GONE_R` for `GONE_S` seconds. */
+export const SITE_R = 96, GONE_R = 128, GONE_S = 30;
+/** 8.2 More players: the reach of `n`, how long a blow counts for it (ticks), how long a lower count waits (ticks). */
+export const SCALE_R = 48, HIT_TICKS = 1200, FALL_TICKS = 600;
+/** 8.2 Target: the choice is made every 4 s; the striker rule's reach; Mahatam's reach for coins. */
+export const CHOOSE_TICKS = 240, STRIKER_R = 24, COINS_R = 22;
+/** Days a second-sort site stays empty (8.2 Return). */
+export const RETURN_DAYS = 8;
+const ELDERS: MobDef[] = MOB_LIST.filter((d) => d.elder);
+
+/** What the job keeps of one body beyond its `ElderState`. */
+interface Body {
+  site: string; x: number; y: number; z: number;
+  /** The tick a player was last within GONE_R. */
+  nearAt: number;
+  /** Life and harm multipliers of the hardening, before `n`. */
+  hp0: number; dm0: number;
+  lowAt: number; chooseAt: number;
+  /** Harm each striker did in each of the last four seconds, and the `hitBy` totals the last second ended on. */
+  hist: Record<string, number>[]; last: Map<string, number>;
+  /** Fractions of life at which its adds have come. */
+  added: number[];
+  /** Mahakaddam: lying sunk; the tick since which no player has been within 8. Mahajat and Spire Sakal: still unwoken. */
+  sunk: boolean; farAt: number; woke: boolean;
+  /** Ticks to the next grinding sound (Store Silahādak). */
+  grind: number;
+}
+
+export function newElderState(): ElderState {
+  return { phase: 0, kind: '', atk: null, t: 0, step: 0, cd: 2, wind: 0, strike: 0, pose: 0, aim: 0, ax: 0, ay: 0, az: 1, n: 1, harm4: {} };
+}
+const flat = (x: number, z: number, a: number, c: number): number => Math.hypot(x - a, z - c);
+const today = (sim: Sim): number => Math.floor(sim.shared.clock);
 
 export class ElderSim {
+  /** The live bodies by site key. */
+  readonly bodies = new Map<string, Mob>();
+  private readonly of = new WeakMap<Mob, Body>();
   constructor(readonly sim: Sim) {}
+
+  private get killed(): Record<string, number> { return (this.sim.shared.elders ??= {}); }
+  /** Whether a site has no animal for now: a first-sort site once killed, a second-sort one for 8 days. */
+  isGone(site: string, sort: 1 | 2): boolean {
+    const d = this.killed[site];
+    return d !== undefined && (sort === 1 || today(this.sim) - d < RETURN_DAYS);
+  }
+  body(m: Mob): Body | undefined { return this.of.get(m); }
+
   /** Once a second (offset 20). */
-  tick(): void {}
+  tick(): void {
+    const sim = this.sim, tick = sim.tick;
+    this.expire();
+    for (const [site, m] of this.bodies) {
+      const b = this.of.get(m);
+      if (!m.active || m.elder !== site || !b) { this.bodies.delete(site); continue; }
+      const realm = this.realmOf(m);
+      if (!realm) { this.bodies.delete(site); continue; }
+      let near = false;
+      for (const q of realm.players) if (Math.hypot(q.body.x - m.x, q.body.y - m.y, q.body.z - m.z) <= GONE_R) { near = true; break; }
+      if (near) b.nearAt = tick;
+      const e = m.def.elder!;
+      if ((tick - b.nearAt) / 60 >= GONE_S || (e.hours === 'night' && !sim.isNight())) { realm.mobs.remove(m); this.bodies.delete(site); continue; }
+      this.second(realm, m, b);
+    }
+    for (const realm of sim.realms) {
+      if (!realm.players.length) continue;
+      for (const p of realm.players) {
+        if (!active(p) || p.dim !== realm.dim) continue;
+        for (const d of ELDERS) this.look(realm, d, p.body.x, p.body.z);
+      }
+    }
+  }
+  /** A second-sort site whose 8 days have passed is back. */
+  private expire(): void {
+    const k = this.killed, sim = this.sim, del: string[] = [];
+    for (const site in k) {
+      const d = ELDERS.find((q) => site.startsWith(q.key + '@'));
+      if (d && d.elder!.sort === 2 && today(sim) - k[site] >= RETURN_DAYS) { delete k[site]; del.push(site); }
+    }
+    if (del.length) { sim.rpgRev++; sim.sink.broadcast({ t: 'elders', l: [], del }); sim.deps.requestSave(); }
+  }
+  private realmOf(m: Mob): Realm | null {
+    for (const r of this.sim.realms) if (r.mobs.list.includes(m)) return r;
+    return null;
+  }
+  /** Bodies for the sites of kind `d` within SITE_R of (x, z) that are ready, open, in their hours and not killed. */
+  private look(realm: Realm, d: MobDef, x: number, z: number): void {
+    const sim = this.sim, e = d.elder!;
+    if (e.need && !sim.flags.has(e.need)) return;
+    if (e.hours === 'night' && !sim.isNight()) return;
+    for (const [sx, sy, sz, site] of elderSites(d.key, realm.dim, x, z, SITE_R, sim.seed, sim.climate, sim.gen)) {
+      if (this.bodies.has(site) || this.isGone(site, e.sort)) continue;
+      if (!realm.ready(sx, sz)) continue;
+      this.spawnAt(realm, d, sx, sy, sz, site);
+    }
+  }
+  spawnAt(realm: Realm, d: MobDef, sx: number, sy: number, sz: number, site: string): Mob | null {
+    const sim = this.sim, m = realm.mobs.spawn(d.key, sx + 0.5, sy + 0.05, sz + 0.5);
+    if (!m) return null;
+    const diff = sim.difficulty(), hp0 = d.hp * (1 + 0.15 * diff), dm0 = 1 + 0.12 * diff;
+    m.elder = site; m.es = newElderState();
+    m.hp = m.maxHp = Math.round(hp0); m.dmgMul = dm0;
+    m.noclip = false;
+    const e = d.elder!;
+    this.of.set(m, { site, x: sx + 0.5, y: sy + 0.05, z: sz + 0.5, nearAt: sim.tick, hp0, dm0, lowAt: -1, chooseAt: -1e9, hist: [{}, {}, {}, {}], last: new Map(), added: [],
+      sunk: e.attacks.some((a) => a.t === 'rise'), farAt: sim.tick, woke: d.key !== 'elder_bat' && d.key !== 'elder_shard', grind: 0 });
+    this.bodies.set(site, m);
+    return m;
+  }
+  /** 8.2 More players, the harm of the last 4 s, the adds that stand with it. */
+  private second(realm: Realm, m: Mob, b: Body): void {
+    const sim = this.sim, tick = sim.tick, es = m.es!;
+    const now: Record<string, number> = {};
+    for (const [id, v] of m.hitBy) { const dv = v - (b.last.get(id) ?? 0); if (dv > 0) now[id] = dv; b.last.set(id, v); }
+    b.hist.shift(); b.hist.push(now);
+    const h4: Record<string, number> = {};
+    for (const h of b.hist) for (const id in h) h4[id] = (h4[id] ?? 0) + h[id];
+    es.harm4 = h4;
+    let n = 0;
+    for (const q of realm.players) {
+      if (!active(q) || q.stats.dead) continue;
+      const t = m.hitAt.get(q.id);
+      if (flat(q.body.x, q.body.z, m.x, m.z) <= SCALE_R || (t !== undefined && tick - t <= HIT_TICKS)) n++;
+    }
+    n = Math.max(1, n);
+    if (n > es.n) { this.setN(m, b, n); b.lowAt = -1; }
+    else if (n < es.n) { if (b.lowAt < 0) b.lowAt = tick; else if (tick - b.lowAt >= FALL_TICKS) { this.setN(m, b, n); b.lowAt = -1; } }
+    else b.lowAt = -1;
+    const add = m.def.elder!.adds;
+    if (add?.stay && (add.mob !== 'frost_stalker' || sim.isNight()) && b.woke && !b.sunk) {
+      let have = 0;
+      for (const q of realm.mobs.list) if (q.active && q.of === m.id && q.def.key === add.mob) have++;
+      if (have < add.n) this.adds(realm, m, add.mob, add.n - have);
+    }
+  }
+  setN(m: Mob, b: Body, n: number): void {
+    const frac = m.hp / m.maxHp;
+    m.es!.n = n;
+    m.maxHp = Math.round(b.hp0 * (1 + 0.6 * (n - 1)));
+    m.hp = frac * m.maxHp;
+    m.dmgMul = b.dm0 * (1 + 0.1 * (n - 1));
+  }
+  adds(realm: Realm, m: Mob, key: string, n: number): void {
+    const rnd = this.sim.rnd;
+    if (realm.mobs.count((q) => q.def.key === key && q.of === m.id) >= 7) return;
+    for (let i = 0; i < n; i++) {
+      const an = rnd() * 6.283, sx = m.x + Math.cos(an) * (m.hw + 2), sz = m.z + Math.sin(an) * (m.hw + 2);
+      const s = realm.mobs.spawn(key, sx, m.y + 0.5, sz);
+      if (s) { s.of = m.id; s.dmgMul = m.dmgMul / (1 + 0.1 * (m.es!.n - 1)); s.tp = m.tp; }
+    }
+  }
+  /** An older animal died with a kill: its site goes into `shared.elders` with the day (8.2 Return). */
+  killedAt(m: Mob): void {
+    const site = m.elder, sim = this.sim;
+    if (!site) return;
+    this.bodies.delete(site);
+    const day = today(sim);
+    this.killed[site] = day;
+    sim.rpgRev++;
+    sim.sink.broadcast({ t: 'elders', l: [[site, day]] });
+    sim.deps.requestSave();
+  }
+
   /** One step of an older animal's body, before its kind's way of moving: its attacks (`runAttack`), its hours and habit.
    *  Where it goes this step as a direction, or null to leave the step to its kind's `ai`. */
-  step(_realm: Realm, _m: Mob, _dt: number): [number, number] | null { return null; }
+  step(realm: Realm, m: Mob, dt: number): [number, number] | null {
+    const sim = this.sim, b = this.of.get(m), es = m.es, e = m.def.elder;
+    if (!b || !es || !e) return null;
+    const pl = m.tp, fly = m.def.ai === 'flyer';
+    // the sun takes a quarter of a shade's life a second in full daylight (8.2)
+    if (e.hours === 'night' && (sim.tick + m.id) % 15 === 0) m.burn = DIMS[realm.dim].hasSky && dayAmount(sim.shared.clock, realm.dim) > 0.75 && realm.light.sky(Math.floor(m.x), Math.floor(m.y + 1), Math.floor(m.z)) >= 14;
+    if (e.hours === 'night' && m.burn) {
+      m.hp -= dt * m.maxHp * 0.25; m.hurt = 0.1;
+      if (m.hp <= 0) { realm.mobs.remove(m); this.bodies.delete(b.site); return [0, 0]; }
+    }
+    const hold = (): [number, number] => { m.x = b.x; m.y = b.y; m.z = b.z; m.vx = m.vy = m.vz = 0; return [0, 0]; };
+    // Mahakaddam: lies sunk until a body comes within 4, sinks again after 6 s with none within 8
+    if (b.sunk) {
+      const q = this.nearest(realm, m, 4);
+      if (!q) return hold();
+      b.sunk = false; b.farAt = sim.tick; m.tp = q;
+      const rise = e.attacks.find((a) => a.t === 'rise')!;
+      es.atk = rise; es.t = 0; es.step = 0; es.kind = 'rise';
+      realm.sound('slam', 0.8, 0.5, m.x, m.y, m.z);
+    } else if (e.attacks.some((a) => a.t === 'rise') && !es.atk) {
+      if (this.nearest(realm, m, 8)) b.farAt = sim.tick;
+      else if (sim.tick - b.farAt >= 360) { b.sunk = true; b.x = m.x; b.y = m.y; b.z = m.z; return hold(); }
+    }
+    // Mahajat hangs under its roost until a player passes within 16 below; Spire Sakal stands as a spire until one comes within 8
+    if (!b.woke) {
+      const r = m.def.key === 'elder_bat' ? 16 : 8, q = this.nearest(realm, m, r);
+      if (!q || (m.def.key === 'elder_bat' && q.body.y > m.y)) return hold();
+      b.woke = true; m.tp = q;
+    }
+    // Store Silahādak: its grinding carries through rock (7.3)
+    if (m.def.key === 'elder_gnawer' && --b.grind <= 0) { b.grind = 180; realm.sound('growl', 0.9, 0.4, m.x, m.y, m.z); }
+    // adds at fractions of life
+    const frac = m.hp / m.maxHp, add = e.adds;
+    if (add?.at) for (const at of add.at) if (frac <= at && !b.added.includes(at)) { b.added.push(at); this.adds(realm, m, add.mob, add.n); realm.sound('summon', 1, 0.8, m.x, m.y, m.z); }
+    if (!pl) {
+      es.atk = null;
+      // Rim Vihanga circles 20 strides out from its spot when it is after nobody
+      if (e.air) { const a = sim.time * 0.25 + m.id; m.x = b.x + Math.cos(a) * 20; m.z = b.z + Math.sin(a) * 20; m.y = b.y; m.vx = m.vy = m.vz = 0; m.yaw = a + Math.PI; return [0, 0]; }
+      return e.hours === 'rootedDay' && !sim.isNight() ? [0, 0] : null;
+    }
+    const dist = flat(pl.body.x, pl.body.z, m.x, m.z);
+    if (!es.atk) {
+      // its cooldown halves while its target is under half life (Mahavak)
+      const k = m.def.key === 'elder_stalker' && pl.stats.hp < pl.stats.maxHp * 0.5 ? 2 : 1;
+      es.cd -= dt * k;
+      if (es.cd <= 0 && dist < 20) {
+        const l = e.attacks.filter((a) => a.t !== 'rise');
+        if (l.length) { es.atk = l[Math.floor(sim.rnd() * l.length)]; es.t = 0; es.step = 0; es.kind = es.atk.t; }
+      }
+    }
+    es.pose += ((es.atk ? 1 : 0) - es.pose) * Math.min(1, dt * 6);
+    es.strike = Math.max(0, es.strike - dt * 2.5);
+    if (es.atk) {
+      const runner: AttackRunner = { target: pl, dmgMul: m.dmgMul, end: () => { es.atk = null; es.wind = 0; es.cd = e.cd[0] + sim.rnd() * (e.cd[1] - e.cd[0]); } };
+      runAttack(realm, m, es.atk, runner);
+      if (!fly) return [0, 0];
+      return null;
+    }
+    return e.hours === 'rootedDay' && !sim.isNight() ? [0, 0] : null;
+  }
+  private nearest(realm: Realm, m: Mob, r: number): SimPlayer | null {
+    let best: SimPlayer | null = null, bd = r;
+    for (const q of realm.targets()) { const d = Math.hypot(q.body.x - m.x, q.body.y - m.y, q.body.z - m.z); if (d <= bd) { bd = d; best = q; } }
+    return best;
+  }
+
   /** Whom it goes for (8.2 Target), asked on every step of `MobSim.aim`; it keeps its own 4 s pace. */
-  target(_realm: Realm, _m: Mob): SimPlayer | null { return null; }
+  target(realm: Realm, m: Mob): SimPlayer | null {
+    const b = this.of.get(m), sim = this.sim, cur = m.tp;
+    const ok = (q: SimPlayer | null): boolean => !!q && realm.mobs.isTarget(q) && Math.hypot(q.body.x - m.x, q.body.z - m.z) <= Math.max(STRIKER_R, m.def.aggro ?? 24) * 1.5;
+    if (!b) return ok(cur) ? cur : null;
+    if (sim.tick - b.chooseAt < CHOOSE_TICKS && ok(cur)) return cur;
+    b.chooseAt = sim.tick;
+    return this.choose(realm, m);
+  }
+  /** The choice itself: Carry the draw first (0.8), then the striker or coins rule, then the nearest within `aggro`. */
+  choose(realm: Realm, m: Mob): SimPlayer | null {
+    const e = m.def.elder!, es = m.es!, l: SimPlayer[] = [];
+    for (const q of realm.targets()) l.push(q);
+    if (!l.length) return null;
+    const drawn = drawTarget(realm, m, l.filter((q) => flat(q.body.x, q.body.z, m.x, m.z) <= 12));
+    if (drawn) return drawn;
+    let best: SimPlayer | null = null, bv = 0;
+    if (e.target === 'coins') {
+      for (const q of l) if (flat(q.body.x, q.body.z, m.x, m.z) <= COINS_R && q.inv.coins > bv) { bv = q.inv.coins; best = q; }
+    } else {
+      for (const q of l) { const v = es.harm4[q.id] ?? 0; if (v > bv && flat(q.body.x, q.body.z, m.x, m.z) <= STRIKER_R) { bv = v; best = q; } }
+    }
+    if (best) return best;
+    let bd = m.def.aggro ?? 24;
+    for (const q of l) { const d = Math.hypot(q.body.x - m.x, q.body.y - m.y, q.body.z - m.z); if (d <= bd) { bd = d; best = q; } }
+    return best;
+  }
 }

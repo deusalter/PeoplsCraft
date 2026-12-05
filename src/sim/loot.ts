@@ -110,6 +110,7 @@ export function onMobKilled(realm: Realm, m: Mob): void {
   if (burned && !d.boss && !d.elder) for (const id of ids) { const q = sim.players.get(id); if (q) sim.sink.emit({ p: q.slot }, ['t', tx('toast:burned_kill'), '#e0a060']); }
   if (burned) sim.hub.emit('burnedKill', m, m.burnBy ? sim.players.get(m.burnBy) ?? null : null);
   sim.events.onKill(m, realm.dim);
+  if (m.elder) sim.elders.killedAt(m);
   if (d.boss) {
     // the day of every kill of one of the eight, which the fresh ask and growth read (5.2, 11.4)
     const st = (sim.shared.stones ??= {}), day = Math.floor(sim.shared.clock);
