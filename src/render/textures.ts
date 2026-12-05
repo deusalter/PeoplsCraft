@@ -648,12 +648,14 @@ PAINTERS.altar8_top_broken = eaten('altar8_top', 2);
 const SEE_THROUGH = new Set(['ice', 'hollow_portal', 'rift_portal', 'water']);
 
 /**
- * The colour layer of a tile drawn as a pixel map, in the alpha convention the chunk shader reads today: on a solid
- * tile alpha 0 is the tint mask and 1 - alpha the glow mask; on a cut-out or see-through tile alpha is coverage only.
+ * The colour of a tile drawn as a pixel map. On the GPU alpha is coverage only: tint and glow ride the second layer
+ * (render/tex/relief.ts). `masked` gives instead the convention the icon and held-block builders read from the
+ * atlas's variant 0, as the old painters wrote it: on a solid tile alpha 0 is the tint mask and 1 - alpha the glow.
  */
-function fromMap(name: string, v: number): Uint8ClampedArray | undefined {
+function fromMap(name: string, v: number, masked: boolean): Uint8ClampedArray | undefined {
   const d = decodeTile(name, v);
   if (!d) return undefined;
+  if (!masked) return d.rgba;
   const def = TILES.get(name)!;
   let cut = false;
   for (let i = 0; i < 256; i++) if (d.rgba[i * 4 + 3] === 0) { cut = true; break; }
@@ -665,9 +667,12 @@ function fromMap(name: string, v: number): Uint8ClampedArray | undefined {
   return d.rgba;
 }
 
-/** Variant v of the tile: its pixel map when one is written, else the painter it had before the maps. */
-export function paintTile(name: string, v = 0): Uint8ClampedArray {
-  const m = fromMap(name, v);
+/**
+ * Variant v of the tile: its pixel map when one is written, else the painter it had before the maps. `masked`: the
+ * old alpha convention (tint and glow masks in alpha) for the item builders; a tile with no map always has it.
+ */
+export function paintTile(name: string, v = 0, masked = true): Uint8ClampedArray {
+  const m = fromMap(name, v, masked);
   if (m) return m;
   return paintOld(name);
 }

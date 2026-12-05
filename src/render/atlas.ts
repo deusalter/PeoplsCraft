@@ -40,10 +40,11 @@ export class Atlas {
     this.lay = lay; this.tiles.length = 0; this.avg.length = 0;
     for (let i = 0; i < n; i++) {
       for (let v = 0; v < lay.count[i]; v++) {
-        const t = fill(paintTile(TEXTURE_NAMES[i], v));
+        // the GPU's copy carries coverage only; the item builders read variant 0 with the old masks in alpha
+        const t = fill(paintTile(TEXTURE_NAMES[i], v, false));
         data.set(t, (v === 0 ? i : lay.extra[i] + v - 1) * LAYER);
         rel.set(reliefLayer(TEXTURE_NAMES[i], v), (v === 0 ? i : lay.extra[i] + v - 1) * LAYER);
-        if (v === 0) { this.tiles.push(t); this.avg.push(t.avg); }
+        if (v === 0) { const m = fill(paintTile(TEXTURE_NAMES[i], 0)); this.tiles.push(m); this.avg.push(m.avg); }
       }
     }
     const make = (mag: THREE.MagnificationTextureFilter, min: THREE.MinificationTextureFilter): THREE.DataArrayTexture => {
@@ -78,8 +79,8 @@ export class Atlas {
       const i = TEXTURE_NAMES.indexOf(name);
       if (i < 0) continue;
       for (let v = 0; v < this.lay.count[i]; v++) {
-        const t = fill(paintTile(on ? second : name, v));
-        if (v === 0) this.tiles[i].set(t);
+        const t = fill(paintTile(on ? second : name, v, false));
+        if (v === 0) this.tiles[i].set(fill(paintTile(on ? second : name, 0)));
         const at = (v === 0 ? i : this.lay.extra[i] + v - 1) * LAYER;
         this.data.set(t, at);
         (this.relief.image.data as Uint8Array).set(reliefLayer(on ? second : name, v), at);

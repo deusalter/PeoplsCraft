@@ -255,6 +255,12 @@ void main() {
   if (tex.a < mix(0.42, 0.18, min(vFol, 1.0) * smoothstep(48.0, 128.0, dist))) discard;
   vec3 base = tex.rgb * vTint.rgb;
   glow = smoothstep(0.45, 0.85, dot(tex.rgb, vec3(0.3, 0.5, 0.2)));
+  if (vTile.z > 0.5) {
+    // a drawn tile says per texel what the tint multiplies and what glows (second layer)
+    vec4 ax = texelFetch(uAtlasN, ivec3(ivec2(gF), int(gLayer + 0.5)), 0);
+    base = tex.rgb * mix(vec3(1.0), vTint.rgb, mod(floor(floor(ax.b * 255.0 + 0.5) / 16.0), 2.0));
+    glow = ax.a;
+  }
   // cross plants (normal index 6) carry an up normal: keep it on their back faces so both sides are lit like the ground
   if (!gl_FrontFacing && vFol < 1.5) N = -N;
 #else
@@ -266,8 +272,14 @@ void main() {
     em *= 0.82 + 0.18 * sin(uTime * 1.1 + vWorld.x * 0.6 + vWorld.z * 0.8);
   } else tex = tileTex(vUv, vLayer);
   float mask = 1.0 - tex.a;
-  vec3 base = em > 0.0 ? tex.rgb : tex.rgb * mix(vec3(1.0), vTint.rgb, mask);
   glow = mask;
+  if (vTile.z > 0.5 && vLava < 0.5) {
+    // a drawn tile: alpha is coverage only; the tint mask and the glow are in the second layer
+    vec4 ax = texelFetch(uAtlasN, ivec3(ivec2(gF), int(gLayer + 0.5)), 0);
+    mask = mod(floor(floor(ax.b * 255.0 + 0.5) / 16.0), 2.0);
+    glow = ax.a;
+  }
+  vec3 base = em > 0.0 ? tex.rgb : tex.rgb * mix(vec3(1.0), vTint.rgb, mask);
 #endif
   vec3 albedo = base * base;
   // relief and specular of a drawn tile (TEXTURES.md 5), near the eye only: the texel's normal from the second layer,
