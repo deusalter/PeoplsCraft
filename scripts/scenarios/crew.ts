@@ -1,7 +1,8 @@
 // Scenario crew (stage 5, by hand before the scenarios of stage 5 lane D): three bots stand together, one lays the
 // offering on Vanahar's altar, all three shoot it, it dies, and each ends with its own heartroot and its own experience.
-// Then a second fight: the two others step out of its reach, the summoner's link goes silent, and the boss holds where
-// it is until she is back inside the grace; then the fight goes on and ends the same way.
+// Then a second fight: the others step out of its reach, the summoner's link goes silent, and the boss holds where
+// it is until she is back inside the grace; then the fight goes on and ends the same way. `--bots N` (2 to 8, default 3)
+// fights with N bots, for the budgets of 8 players in a fight (docs/rpg/DESIGN.md 12.4).
 import { MOB_LIST } from '../../src/data/mobs';
 import type { S2COf } from '../../src/net/protocol';
 import { Bot } from '../bot/bot';
@@ -12,11 +13,16 @@ import { eight, seenBoss } from './arena';
 const OFFERING = 'verdant_idol', BOW = 'iron_bow', LOOT = 'heartroot';
 /** Seconds between two shots of a bot: more than the cost of a shot of the iron bow, so the credit of 7.3 never runs dry. */
 const SHOT_MS = 1250;
+const NAMES = ['Ada', 'Bram', 'Cyd', 'Dov', 'Eli', 'Fen', 'Gus', 'Hal'];
+const flag = (args: string[], k: string, d: string): string => { const i = args.indexOf(k); return i >= 0 && args[i + 1] !== undefined ? args[i + 1] : d; };
 interface HostMob { id: number; key: string; x: number; y: number; z: number; hp: number; boss: boolean }
 
 export default async function crew(ctx: Ctx): Promise<void> {
-  const bots = ['Ada', 'Bram', 'Cyd'].map((n) => ctx.bot(new Bot(n)));
-  const [a, b, c] = bots;
+  const count = Math.min(8, Math.max(2, Number(flag(ctx.args, '--bots', '3')) || 3));
+  const bots = NAMES.slice(0, count).map((n) => ctx.bot(new Bot(n)));
+  const [a] = bots, others = bots.slice(1);
+  /** Each bot's place on the pad, in a row two blocks apart with Ada in the middle. */
+  const dx = (i: number): number => (i === 0 ? 0 : i % 2 ? -2 * Math.ceil(i / 2) : 2 * (i / 2));
   await Promise.all(bots.map((q) => q.connect(ctx.url)));
   await Promise.all(bots.map((q) => q.loaded()));
   const hits = new Map<Bot, number>(bots.map((q) => [q, 0]));
@@ -26,11 +32,18 @@ export default async function crew(ctx: Ctx): Promise<void> {
     return ((await r.json()) as HostMob[]).find(eight) ?? null;
   };
 
-  // a pad levelled where Ada stands, the altar at its north end, everyone on the south end together
+  // a pad levelled where Ada stands, the altar at its north end, everyone a third of the way from the south end together,
+  // walled so that the boss, which walks through the crew after the one it goes for, cannot step off it into ground the
+  // shots cannot reach
   const px = Math.floor(a.body.x), pz = Math.floor(a.body.z), g = Math.round(a.body.y) - 1;
+  const x0 = px - 12, x1 = px + 12, z0 = pz - 26, z1 = pz + 20;
   for (const [y0, y1, key] of [[g - 2, g, 'stone'], [g + 1, g + 10, 'air']] as const) {
-    ctx.check((await a.cmd(`fill ${px - 7} ${y0} ${pz - 26} ${px + 7} ${y1} ${pz + 4} ${key}`)) === 'filled', `the pad's ${key} is filled in`);
+    ctx.check((await a.cmd(`fill ${x0} ${y0} ${z0} ${x1} ${y1} ${z1} ${key}`)) === 'filled', `the pad's ${key} is filled in`);
     await a.wait(300);
+  }
+  for (const [ax0, az0, ax1, az1] of [[x0, z0, x1, z0], [x0, z1, x1, z1], [x0, z0, x0, z1], [x1, z0, x1, z1]]) {
+    ctx.check((await a.cmd(`fill ${ax0} ${g + 1} ${az0} ${ax1} ${g + 2} ${az1} stone`)) === 'filled', 'a wall round the pad');
+    await a.wait(100);
   }
   const ax = px, ay = g + 1, az = pz - 18;
   ctx.check((await a.cmd(`fill ${ax} ${ay} ${az} ${ax} ${ay} ${az} altar1`)) === 'filled', 'Vanahar\'s altar stands at the north end');
@@ -42,8 +55,8 @@ export default async function crew(ctx: Ctx): Promise<void> {
   }
   await a.cmd('clearmobs');
   await Promise.all(bots.map((q) => q.until(() => q.count(BOW) > 0 && q.count('arrow') > 0, 5000, 'the bow and arrows')));
-  await Promise.all([a.goto(px + 0.5, pz + 0.5), b.goto(px - 1.5, pz + 0.5), c.goto(px + 2.5, pz + 0.5)]);
-  ctx.check(bots.every((q) => Math.hypot(q.body.x - a.body.x, q.body.z - a.body.z) < 4), 'the three stand together');
+  await Promise.all(bots.map((q, i) => q.goto(px + 0.5 + dx(i), pz + 0.5)));
+  ctx.check(bots.every((q) => Math.hypot(q.body.x - a.body.x, q.body.z - a.body.z) < 9), `the ${count} stand together`);
 
   /** Each bot in `who` shoots at the boss from where it stands, one shot per SHOT_MS, while `on()` holds. */
   const shooting = (who: Bot[], on: () => boolean): (() => void) => {
@@ -95,11 +108,12 @@ export default async function crew(ctx: Ctx): Promise<void> {
     }
   };
 
-  // ---- the first fight: three near, boss 1 at 924 ----
+  // ---- the first fight: all near, boss 1 at 420 x (1 + 0.6 (n - 1)), 924 for three ----
+  const life = Math.round(MOB_LIST.find((d) => d.boss?.n === 1)!.hp * (1 + 0.6 * (count - 1)));
   await summon(a);
-  await a.until(() => { const m = seenBoss(a); return !!m && !!m.boss && m.boss.maxHp === 924; }, 5000, 'maxHp 924').catch(() => {});
+  await a.until(() => { const m = seenBoss(a); return !!m && !!m.boss && m.boss.maxHp === life; }, 5000, `maxHp ${life}`).catch(() => {});
   const mh = seenBoss(a)?.boss?.maxHp;
-  ctx.check(mh === 924, `maxHp is ${mh} with three near`);
+  ctx.check(mh === life, `maxHp is ${mh} with ${count} near`);
   await fight('first fight', bots);
 
   // ---- the second fight: the summoner's link goes silent with nobody else in reach, and she comes back ----
@@ -108,8 +122,8 @@ export default async function crew(ctx: Ctx): Promise<void> {
   const stop = shooting(bots, () => true);
   await a.wait(4000);
   stop();
-  for (const q of [b, c]) ctx.check((await q.cmd(`tp ${px + 100.5} ${g + 1.01} ${pz + 0.5}`)) === tx('cmd:teleported'), `${q.name} steps 100 blocks off, out of the boss's reach`);
-  await Promise.all([b, c].map((q) => q.until(() => q.ready && Math.abs(q.body.x - (px + 100.5)) < 1, 5000, 'the step away')));
+  for (const q of others) ctx.check((await q.cmd(`tp ${px + 100.5} ${g + 1.01} ${pz + 0.5}`)) === tx('cmd:teleported'), `${q.name} steps 100 blocks off, out of the boss's reach`);
+  await Promise.all(others.map((q) => q.until(() => q.ready && Math.abs(q.body.x - (px + 100.5)) < 1, 5000, 'the step away')));
   const welcomes = a.counts.welcomes;
   a.silence(9000);
   ctx.log('Ada\'s link goes silent for 9 s');
@@ -124,7 +138,7 @@ export default async function crew(ctx: Ctx): Promise<void> {
   await a.loaded();
   ctx.check(a.counts.welcomes === welcomes + 1, 'Ada reconnected by herself');
   const st = await ctx.stats();
-  ctx.check(st.simPlayers === 3, `the host holds ${st.simPlayers} players: Ada was resumed, not made again`);
+  ctx.check(st.simPlayers === count, `the host holds ${st.simPlayers} players: Ada was resumed, not made again`);
   const back = await boss();
   ctx.check(!!back && back.id === held.id, 'the boss she left is the boss she finds');
   const h1 = hits.get(a)!, stop2 = shooting([a], () => true);
@@ -132,12 +146,12 @@ export default async function crew(ctx: Ctx): Promise<void> {
   stop2();
   const going = await boss();
   ctx.check(hits.get(a)! > h1 && !!going && going.hp < held.hp, `the fight goes on: ${hits.get(a)! - h1} more hits, hp ${held.hp} to ${going?.hp}`);
-  for (const q of [b, c]) await q.cmd(`tp ${px + 0.5 + (q === b ? -2 : 2)} ${g + 1.01} ${pz + 0.5}`);
-  await Promise.all([b, c].map((q) => q.until(() => q.ready && Math.abs(q.body.z - (pz + 0.5)) < 1 && Math.abs(q.body.x - px) < 4, 5000, 'the way back')));
+  for (const [i, q] of others.entries()) await q.cmd(`tp ${px + 0.5 + dx(i + 1)} ${g + 1.01} ${pz + 0.5}`);
+  await Promise.all(others.map((q, i) => q.until(() => q.ready && Math.abs(q.body.z - (pz + 0.5)) < 1 && Math.abs(q.body.x - (px + 0.5 + dx(i + 1))) < 1, 5000, 'the way back')));
   await fight('second fight', bots);
 
   const end = await ctx.stats();
   for (const q of bots) ctx.check(q.counts.deaths === 0, `${q.name}: ${q.counts.deaths} deaths`);
-  ctx.log(`host steps ${end.steps}, p99 ${end.p99.toFixed(2)} ms, max ${end.max.toFixed(2)} ms, refused ${JSON.stringify(end.refused)}`);
+  ctx.log(`host steps ${end.steps}, p50 ${end.p50.toFixed(2)} ms, p99 ${end.p99.toFixed(2)} ms, max ${end.max.toFixed(2)} ms, refused ${JSON.stringify(end.refused)}`);
   ctx.check(end.refused.fire === 0, `no shot refused (${end.refused.fire})`);
 }
