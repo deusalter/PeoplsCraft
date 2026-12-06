@@ -5,8 +5,7 @@ import { marks, tile, type Marked } from './map';
 // The root's upper face: dead wood, whole, older than anything on it. Weather has opened its grain into long sunk
 // furrows (root.2) one to three texels wide that wander and widen down the block, and its standing plates (root.3)
 // have checked across (root.1) the way dead timber cracks across its grain, each check at a row of its own, the plate
-// broken a texel lower at one end of it, a pit (root.0) where it opens into a furrow. Below a few checks the broken
-// top of the plate catches the light (root.4) for a short stretch. The grain runs one way, so it mirrors only.
+// broken a texel lower at one end of it, a pit (root.0) where it opens into a furrow. The grain runs one way, so it mirrors only.
 tile('bedrock', {
   kind: 'matte', rot: 'mirror',
   pal: { h: 'root.4', a: 'root.3', b: 'root.2', c: 'root.1', d: 'root.0' },
@@ -54,13 +53,13 @@ tile('bedrock', {
         'aaaabbaaaaaabaaa',
         'aaaabbaaaaaabaaa',
         'ccaabbaaaaaabacc',
-        'acaabbaaaaaabahh',
+        'acaabbaaaaaabaaa',
         'aaaabbaaaaaabaaa',
         'aaaabbaaaaaabaaa',
         'aaaabbaaaaaabaaa',
         'aaaabbaaaaaabaaa',
         'aaaabaaaaaaabbaa',
-        'aaaabacccccabbaa',
+        'aaaadccccccabbaa',
         'aaaabaaaaacabbaa',
         'aaaabaaaaaaabbaa',
         'aaaabaaaaaaabbaa',
@@ -72,13 +71,13 @@ tile('bedrock', {
         '4444334444443444',
         '4444334444443444',
         '3344334444443433',
-        '4344334444443455',
+        '4344334444443444',
         '4444334444443444',
         '4444334444443444',
         '4444334444443444',
         '4444334444443444',
         '4444344444443344',
-        '4444343333343344',
+        '4444233333343344',
         '4444344444343344',
         '4444344444443344',
         '4444344444443344',
@@ -103,7 +102,7 @@ tile('bedrock', {
         'abbaaaabbaaaaaaa',
         'abbaaaabbaaaaaaa',
         'abbaaaabbaccccaa',
-        'abbaaaabbahhhcaa',
+        'abbaaaabbaaaacaa',
         'abbaaaabbaaaaaaa',
       ],
       h: [
@@ -121,7 +120,7 @@ tile('bedrock', {
         '4334444334444444',
         '4334444334444444',
         '4334444334333344',
-        '4334444334555344',
+        '4334444334444344',
         '4334444334444444',
       ],
     },
