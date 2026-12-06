@@ -142,3 +142,8 @@ test('the smith tells of Antar after Guhamāt as her counter has it: she sells t
   assert.doesNotMatch(tx('folk.loose:smith.4'), /nobody has found|no more|none of that metal/, 'folk.loose:smith.4');
   assert.match(tx('folk.loose:smith.4'), /Antar/);
 });
+
+test('what a march takes is told as the game has it: what draws comes out of a chest, the chest and the worked pieces stay', () => {
+  const ids = [...NPCS.map((n) => `folk.loose:${n.key}.2`).filter(hasText), 'eight.born:b_maw'];
+  for (const k of ids) assert.doesNotMatch(tx(k), /worked piece[^.]*burn|burn[^.]*worked piece|carry off chests|what (is|was) in (a|the) chests?/, k);
+});
