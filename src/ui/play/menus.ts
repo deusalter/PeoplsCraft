@@ -265,7 +265,7 @@ interface Door { label: string; onPress(): void }
 /** The one loading screen of the page, for a connection lost for good to give its way back. */
 let loading: { door(d: Door): void; readonly shown: boolean } | null = null;
 
-export function loadingMenu(_ui: HTMLElement): LoadingView {
+export function loadingMenu(): LoadingView {
   const host = makeHost();
   // once the connection is gone for good the screen keeps its door, whatever the game says on it after
   const st = { wait: null as Wait | null, door: null as Door | null };
@@ -334,7 +334,7 @@ export function lostLine(host: PlayHost): LostLine {
     ended: (onBack) => {
       host.over('lost', null);
       const door = { label: tx('menu:back_title'), onPress: onBack };
-      if (!loading) loadingMenu(document.body);
+      if (!loading) loadingMenu();
       loading?.door(door);
     },
   };
@@ -379,7 +379,7 @@ export class DebugOverlay {
   }
 }
 
-export function debugPlate(_ui: HTMLElement): DebugOverlay { return new DebugOverlay(makeHost()); }
+export function debugPlate(): DebugOverlay { return new DebugOverlay(makeHost()); }
 
 // ---- the menus in play ------------------------------------------------------------------------------------------------
 
@@ -413,7 +413,7 @@ export interface GameMenu {
 
 type InPlay = 'pause' | 'settings' | 'controls' | 'fall';
 
-export function createGameMenu(_ui: HTMLElement, g: MenuGame): GameMenu {
+export function createGameMenu(g: MenuGame): GameMenu {
   const host = makeHost();
   const st = {
     on: null as InPlay | null, opening: 0, saved: null as { text: string; ok: boolean } | null, failed: false, crew: false,

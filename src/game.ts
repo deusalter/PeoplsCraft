@@ -164,7 +164,7 @@ export class Game {
   /** The townsperson, or a fire, that a shop window opens for. */
   npc(key: string): NpcDef | undefined { return key === 'fire' ? FIRE_SHOP : NPCS.find((q) => q.key === key); }
 
-  constructor(canvas: HTMLCanvasElement, readonly ui: HTMLElement, readonly cfg: GameConfig) {
+  constructor(canvas: HTMLCanvasElement, readonly cfg: GameConfig) {
     const s = this.session = cfg.session;
     const g = this;
     this.gfx = new Gfx(canvas);
@@ -187,7 +187,7 @@ export class Game {
     // the route of every key goes in ahead of Input's own listener
     this.host = makeHost({ small: tx('ui.core:small'), icons: iconSource(this.icons) });
     this.host.onCue = (c) => { if (c === 'refuse') this.audio.play('error', 0.4); else if (c === 'press' || c === 'tab' || c === 'page') this.audio.play('click', c === 'press' ? 0.5 : 0.4); };
-    this.hud = new PlayHud(ui, this, this.host); this.win = new PlayWindows(this.host, this, ui); this.menu = createGameMenu(ui, this);
+    this.hud = new PlayHud(this, this.host); this.win = new PlayWindows(this.host, this); this.menu = createGameMenu(this);
     installKeys(this.host, {
       get ready() { return g.ready; }, get menu() { return g.menu; }, get stats() { return g.stats; }, get input() { return g.input; }, get win() { return g.win; },
       chatOpen: () => this.hud.chat.isOpen, openChat: (p) => this.hud.chat.open(p), roster: (on) => this.hud.roster.show(on), ping: () => this.hud.ping(),
@@ -197,7 +197,7 @@ export class Game {
     // and the tick says "Click to take control" until a press on the world takes it
     installReadout(this.host, { play: () => this.ready, chat: () => this.hud.chat.isOpen, title: () => false });
     this.host.onModal((on) => { this.input.uiMode = on; if (on) this.input.unlock(); else void this.input.lock(); });
-    this.debug = debugPlate(ui);
+    this.debug = debugPlate();
     this.quests = new QuestView(this);
     this.fx = new FxPlay(this); this.fx.connect(s);
     this.blocks = new BlockClient({
@@ -218,7 +218,7 @@ export class Game {
     this.hand.onBeforeRender = (_r, _s, _c, _g, m) => { (m as THREE.ShaderMaterial).uniforms.uObj.value.copy(this.handLight); (m as THREE.ShaderMaterial).uniformsNeedUpdate = true; };
     this.gfx.handScene.add(this.hand);
 
-    this.loading = loadingMenu(ui);
+    this.loading = loadingMenu();
     this.loading.show(this.loadMsg);
 
     this.input.onLockChange = (locked) => {
@@ -623,7 +623,6 @@ export class Game {
     this.updateHand(dt);
     this.gfx.flash = 0;
     this.gfx.render(this.ready && !this.stats.dead && this.hudOn);
-    if (this.win.open) this.win.refresh();
     this.hud.update(dt);
     this.host.frame();
     this.audio.update();

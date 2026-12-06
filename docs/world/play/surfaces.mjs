@@ -39,7 +39,11 @@ const fail = (msg) => { problems.push(msg); };
 const PREV = (() => { try { return JSON.parse(fs.readFileSync(OUT, 'utf8')).entries ?? {}; } catch { return {}; } })();
 
 const cache = new Map();
+// Files the game no longer has whose literals this list still names: the old web window's shell, deleted at step 6
+// (docs/ui/WIRING.md 4.1). An entry of one is placed only where the source writes its id, and stops the script where none does.
+const GONE = new Set(['src/ui/web/shell.ts']);
 function src(rel) {
+  if (GONE.has(rel)) return '';
   if (!cache.has(rel)) {
     const p = path.join(ROOT, rel);
     if (!fs.existsSync(p)) { fail(`missing source file ${rel}`); cache.set(rel, ''); }
@@ -735,12 +739,14 @@ function find(file, needle, now, alsoIn = [], alsoAt = []) {
 }
 /** Whether the literal of L() is gone from its file or from one of the other places it lists. */
 function missingOf(file, needle, o) {
+  if (GONE.has(file)) return { missing: `${file} is gone and nothing writes the entry's id` };
   if (!formIn(src(file), needle)) return { missing: `${file}: the text "${needle}" is no longer there` };
-  for (const [f, n] of [...(o.alsoIn ?? []).map((f) => [f, needle]), ...(o.alsoAt ?? [])]) if (!formIn(src(f), n)) return { missing: `${f}: the text "${n}" is no longer there` };
+  for (const [f, n] of [...(o.alsoIn ?? []).map((f) => [f, needle]), ...(o.alsoAt ?? [])]) if (!GONE.has(f) && !formIn(src(f), n)) return { missing: `${f}: the text "${n}" is no longer there` };
   return {};
 }
 /** One literal sentence: surface, key, file, the text to look for, and what to record as the present text when it differs. */
 function L(surface, key, file, needle, o = {}) {
+  if (GONE.has(file)) { add(surface, key, { file, line: null, now: o.now, missing: `${surface}:${key}: ${file} is gone and nothing writes the id`, needs: o.needs, voice: o.voice, limit: o.limit, lines: o.lines, note: o.note, empty: o.empty, slots: o.slots }); return; }
   add(surface, key, { file, ...find(file, needle, o.now, o.alsoIn, o.alsoAt), missing: undefined, ...missingOf(file, needle, o), needs: o.needs, voice: o.voice, limit: o.limit, lines: o.lines, note: o.note, empty: o.empty, slots: o.slots });
 }
 const G = 'src/game.ts', ACT = 'src/sim/actions.ts', EV = 'src/sim/events.ts', TRV = 'src/sim/travel.ts', NPC = 'src/sim/npcs.ts', PLY = 'src/sim/player.ts',
@@ -813,7 +819,6 @@ L('toast', 'full_health', CMB, 'Already at full health');
 L('toast', 'salve_wait', CMB, 'Salves need ${Math.ceil(st.salveCd)}s more', { now: 'Salves need {n}s more' });
 L('toast', 'made_at', WIN, "'Made at the '", { now: 'Made at the {station}' });
 L('toast', 'made_n', WIN, 'Made ${q.n} ${item(r.out).name}', { now: 'Made {n} {item}' });
-L('toast', 'sell_again', WIN, "'Shift-click again to sell '", { now: 'Shift-click again to sell {item}' });
 L('toast', 'sold', OPS, 'Sold ${itemName(t)}', { now: 'Sold {item} x{n} for {coins} coins', slots: ['{item}', '{n}', '{coins}'], voice: 'label', limit: 90,
   note: 'a stack sold at a shop. Today the code writes the count after the name with " x" and writes no count for one, the join tip:needs_n also has; the line puts {n} where the count is read, and for one the code fills {n} {item} with the name alone' });
 L('toast', 'pickup', HUD, '+${n} ${name}  (${total})', { now: '+{n} {item}  ({total})' });
@@ -880,7 +885,6 @@ L('prompt', 'resume', MENU, 'Click to resume');
 // ---- HUD ----
 L('hud', 'no_arrows', HUD, '  ·  no arrows', { now: '  ·  no arrows' });
 L('hud', 'saved', HUD, "'Saved'", { now: 'Saved' });
-L('hud', 'coins', HUD, '${inv.coins} coins', { now: '{n} coins', alsoAt: [[WIN, "inv.coins + ' coins'"]], note: 'the coins on the HUD, and the same words at the head of the inventory window' });
 L('hud', 'level', HUD, 'Lv ${st.level}', { now: 'Lv {n}', alsoAt: [[ROSTER, 'Lv ${m.level}']], note: 'the level on the HUD, and the level of each player in the list held open by Tab (src/ui/roster.ts)' });
 L('hud', 'dodged', PLY, "'Dodged'", { now: 'Dodged', note: 'a word that floats up over a player when a blow does no harm' });
 L('hud', 'coords', HUD, 'X ${x}  Y ${y}  Z ${z}  ·  ${Math.floor(min / 60)}', { now: 'X {x}  Y {y}  Z {z}  ·  {h}:{mm}', voice: 'label',
@@ -905,25 +909,19 @@ for (const [k, now] of [['away', 'away'], ['asleep', 'asleep'], ['fallen', 'fall
   L('hud', 'roster.state.' + k, SOC, "away: 'away', asleep: 'asleep', fallen: 'fallen', loading: 'arriving'", { now, limit: 16,
     note: { away: 'after the place of a player whose connection is gone and not yet given up', asleep: 'after the place of a player in a bed', fallen: 'after the place of a player who has fallen and not yet risen', loading: 'after the place of a player whose ground is still loading' }[k] + ', in the list of players and on the name tag; in the list the loader joins the place and this word with a comma and a space' });
 // ---- windows ----
-for (const [k, text] of [['equipment', 'Equipment'], ['guide', 'Guide'], ['can_make', 'Can make'], ['none_match', 'Nothing here matches'], ['chest', 'Chest'],
-  ['inventory', 'Inventory'], ['take_all', 'Take all'], ['back_crafting', 'Back to crafting']]) L('win', k, WIN, `'${text}'`, { now: text, limit: 24 });
+for (const [k, text] of [['guide', 'Guide'], ['can_make', 'Can make'], ['none_match', 'Nothing here matches'], ['chest', 'Chest'],
+  ['take_all', 'Take all']]) L('win', k, WIN, `'${text}'`, { now: text, limit: 24 });
 // the labels under the armour slots; the same three words fill {slot} of tip:slot_empty
 for (const [k, now] of [['head', 'Head'], ['body', 'Body'], ['legs', 'Legs']]) L('win', 'slot.' + k, WIN, "['Head', 'Body', 'Legs']", { now, limit: 10, note: 'the label under an armour slot, and the word put into {slot} of tip:slot_empty' });
-L('win', 'slot.trinket', WIN, "'acc', 'Trinket'", { now: 'Trinket', limit: 10, note: 'the label under each of the five trinket slots' });
 L('win', 'search', WIN, "placeholder = 'Search'", { now: 'Search', limit: 14 });
 L('win', 'book.keys', WIN, 'Click: lay out · Right-click: craft one · Shift-click: craft all', { limit: 80 });
 L('win', 'chest.take_tip', WIN, 'Move everything into your pack', { limit: 60 });
 L('win', 'chest.stack_tip', WIN, 'Move stacks the chest already holds out of your backpack (not the hotbar)', { limit: 90 });
-L('win', 'pack.sort_tip', WIN, 'Merge stacks and sort the backpack (the hotbar stays as it is)', { limit: 80 });
-L('win', 'pack.keys', WIN, 'Shift-click: move · Right-click: half · Double-click: gather · 1-9: to hotbar · Q: drop', { limit: 100 });
-L('win', 'back_to', WIN, "'Back to '", { now: 'Back to {window}', limit: 30 });
-L('win', 'stats.level', WIN, 'Level ${st.level} · ${st.xp}/${st.xpNeeded()} xp', { now: 'Level {n} · {xp}/{need} xp', limit: 40 });
-for (const [k, text] of [['defense', 'Defense'], ['critical', 'Critical'], ['speed', 'Speed'], ['minions', 'Minions']]) L('win', 'stats.' + k, WIN, `>${text}<`, { now: text, limit: 16 });
-L('win', 'stats.attributes', WIN, '>Attributes$', { now: 'Attributes', limit: 16 });
-L('win', 'stats.to_spend', WIN, '${st.points} to spend', { now: '{n} to spend', limit: 20, note: 'follows win:stats.attributes in the same heading while points are unspent; today the code joins the two with a middle dot, and the loader joins them with a comma and a space' });
+for (const [k, text] of [['defense', 'Defense'], ['critical', 'Critical'], ['speed', 'Speed']]) L('win', 'stats.' + k, WIN, `>${text}<`, { now: text, limit: 16 });
+L('win', 'stats.to_spend', WIN, '${st.points} to spend', { now: '{n} to spend', limit: 20, note: 'how many attribute points are unspent' });
 // buttons and slot labels written once each in the windows
 L('win', 'stash', WIN, "'Stash'", { limit: 10, note: 'the chest button whose tooltip is win:chest.stack_tip' });
-L('win', 'sort', WIN, "'Sort'", { limit: 10, note: 'the button in the chest and in the pack whose tooltips are win:chest.sort_tip and win:pack.sort_tip' });
+L('win', 'sort', WIN, "'Sort'", { limit: 10, note: 'the button in the chest and in the pack' });
 L('win', 'slot.fuel', WIN, "'Fuel'", { limit: 10, note: 'the label under the furnace slot that takes fuel' });
 L('win', 'forge', WIN, "'Forge'", { limit: 24, note: 'the title of the furnace window when the block under it has no name; with a name the title is that name' });
 // plan D: the codex window. Its title is a name and comes from names.json; these are its headings and its empty state.
@@ -943,7 +941,7 @@ for (const [k, needle, now] of [
   ['uses_arm', 'Uses ${wpn.mana} mana', 'Uses {n} mana'], ['uses_arrows', 'Uses arrows', null], ['mining', 'Mining power ${d.tool.power} · speed ${d.tool.speed}', 'Mining power {power} · speed {speed}'],
   ['arrow_damage', '+${d.ammoDmg} arrow damage', '+{n} arrow damage'], ['set', 'Set (${n}/3): ${b.text}', 'Set ({n}/3): {bonus}'], ['food', 'Restores ${d.food} hunger', 'Restores {n} hunger'],
   ['heal', 'Restores ${d.heal} health', 'Restores {n} health'], ['arm', 'Restores ${d.restoreMana} mana', 'Restores {n} mana'], ['fuel', 'Fuel: burns ${d.fuel}s', 'Fuel: burns {n}s'],
-  ['light', 'Gives off light', null], ['sells_for', 'Sells for ${sellPrice(s.k)} coins', 'Sells for {n} coins'], ['craft_anywhere', 'Craft anywhere', null], ['made_at', "'Made at: '", 'Made at: {station}'],
+  ['light', 'Gives off light', null], ['craft_anywhere', 'Craft anywhere', null], ['made_at', "'Made at: '", 'Made at: {station}'],
   ['makes', 'Makes up to ${most * r.n}', 'Makes up to {n}'],
 ]) L('tip', k, WIN, needle, { now: now ?? needle, needs: k === 'craft_anywhere' ? ['station:hand'] : undefined, alsoAt: SHIFT_TIPS.has(k) ? [[WIN, "'Shift-click: '"]] : undefined,
   note: k === 'damage' ? '{style} is the way of fighting in lower case; for a totem the code adds " per hit"' : k === 'slot_empty' ? '{slot} is the text of win:slot.head, win:slot.body or win:slot.legs'
@@ -953,7 +951,6 @@ for (const [k, needle, now] of [['kind', '${RARITY[r].name} · ${kind}', '{grade
 for (const [k, needle, now] of [['kind.weapon', "' weapon'", '{style} weapon'], ['kind.tool', "'Tool'", 'Tool'], ['kind.armour', "d.armor ? 'Armour'", 'Armour'], ['kind.trinket', "d.acc ? 'Trinket'", 'Trinket'],
   ['kind.food', "'Food'", 'Food'], ['kind.block', "'Block'", 'Block'], ['kind.usable', "'Usable'", 'Usable'], ['kind.material', "'Material'", 'Material']])
   L('tip', k, WIN, needle, { now, limit: 24, note: k === 'kind.weapon' ? 'the kind of a weapon; {style} is the way of fighting' : 'the kind of a thing, put into {kind} of tip:kind' });
-L('tip', 'sells_each', WIN, 'for the stack)', { now: 'each ({total} for the stack)', note: 'follows tip:sells_for, with a space, when the stack holds more than one' });
 L('tip', 'stack', WIN, "' x'", { now: '{item} x{n}', slots: ['{item}', '{n}'], limit: 40, note: 'a name with how many: the head of a recipe tooltip when the recipe makes more than one, a row of the shop\'s buy-back list, and the arrows a held bow will fire next beside its name' });
 L('tip', 'needs_n', WIN, '${n} × ${esc(name)}', { now: '{n} x {item} ({have})', note: 'one ingredient of a recipe and how many the pack holds; the multiplication sign is not in the font' });
 // where a thing comes from (src/data/sources.ts), under the description of a material and under a missing ingredient. Two are joined in code.
@@ -1079,7 +1076,6 @@ L('cmd', 'off', SIM, 'Commands are off on this server.', { note: 'the answer to 
 // Each stays in the source and is checked to be there, so the list follows the source. None is a surface: the loader leaves them as they are.
 const CH5 = 'src/sim/standing.ts';
 const NEVER_SHOWN_TEXT = [
-  ['src/ui/web/shell.ts', ' style="${r.style}"', 'markup of the tooltip: an attribute of a line, never a word shown'],
   ['src/game.ts', 'chunks  ${c.meshed} meshed', 'the F3 overlay (game.ts debugLines: chunks, draw, cpu, pos, world, ents, view, with facing words such as "north (-z)"): a developer readout of counts, timings and positions, not game text'],
   ['src/game.ts', "'north (-z)', 'west (-x)', 'south (+z)', 'east (+x)'", 'the facing words of the F3 overlay\'s pos line: part of the same developer readout'],
   ['src/ui/play/menus.ts', '${this.fps.toFixed(0)} fps', 'the frame-time line at the head of the F3 overlay: a developer readout'],

@@ -25,7 +25,6 @@ import { installReadout } from './ui/play/readout';
 import { WorkerPool } from './world/pool';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
-const ui = document.getElementById('ui') as HTMLElement;
 const BUILD = '0.1.0';
 
 const env: HostEnv = {
@@ -94,7 +93,7 @@ async function boot(): Promise<void> {
       sim = host.sim;
       ask = async (src, arg) => (new Function('return (' + src + ')')() as (s: Sim, a: unknown, h: SimHost) => unknown)(host.sim, arg, host);
     }
-    const game = new Game(canvas, ui, { session, settings, pool, canSave, noSave: noSave?.code, quick, det, step });
+    const game = new Game(canvas, { session, settings, pool, canSave, noSave: noSave?.code, quick, det, step });
     session.hello({ name: tx('menu:player_default'), token: '', view: Math.max(VIEW_MIN, Math.min(VIEW_MAX, Math.round(settings.gfx.renderDist))), build: BUILD });
     installDevTools(game, { sim, ask });
     game.start();
@@ -129,7 +128,7 @@ async function boot(): Promise<void> {
         menu.close();
         // the simulation is the server's: every core but the page's own may mesh
         const pool = new WorkerPool(Math.max(2, Math.min(6, cores - 2)));
-        game = new Game(canvas, ui, { session, settings, pool, canSave: true });
+        game = new Game(canvas, { session, settings, pool, canSave: true });
         if (devTools) installDevTools(game, { ask: () => Promise.reject(new Error('the simulation runs on the server')) });
         game.start();
       } else if (m.t === 'error' && !RETRY_CODES.includes(m.code)) { stop(); menu.join(m.msg); }

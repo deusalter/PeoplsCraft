@@ -20,8 +20,6 @@ export interface PlayWindow {
   outside?(e: PointerEv): void;
   /** The window was mounted. */
   opened?(): void;
-  /** A stub still drawn by the old web window (WIRING 4.1): the root mounts nothing for it. */
-  web?: true;
   /** A page (the journal, Known): it lies over the window it was opened from, which the host only covers. */
   page?: true;
 }
@@ -55,7 +53,7 @@ export class PlayHost {
 
   constructor(o: HostOptions = {}) {
     this.root = new Root({ icons: o.icons, keys: 'host', pointer: 'modal', words: o.small ? { small: o.small } : undefined, onCue: (c) => this.onCue?.(c) });
-    // under the web windows and menus still standing (their own layers start at 20), over the world; the pointer over all
+    // over the world, and the pointer over all
     this.root.canvas.style.zIndex = '10';
     this.root.pointerCanvas.style.zIndex = '65';
   }
@@ -71,17 +69,15 @@ export class PlayHost {
     const old = this.win;
     if (old) {
       this.win = null;
-      if (!old.web) this.root.unmount('window');
+      this.root.unmount('window');
       this.root.held = null;
       old.closed?.('cover', w);
     }
     this.win = w;
-    if (!w.web) {
-      this.root.mount('window', {
-        build: (ui) => w.build(ui), rev: () => w.rev(), modal: true,
-        close: () => this.close('esc'), outside: (e) => w.outside?.(e),
-      });
-    }
+    this.root.mount('window', {
+      build: (ui) => w.build(ui), rev: () => w.rev(), modal: true,
+      close: () => this.close('esc'), outside: (e) => w.outside?.(e),
+    });
     w.opened?.();
     this.sync();
   }
@@ -90,7 +86,7 @@ export class PlayHost {
     const w = this.win;
     if (!w) return;
     this.win = null;
-    if (!w.web) this.root.unmount('window');
+    this.root.unmount('window');
     this.root.held = null;
     w.closed?.(why, null);
     this.sync();
@@ -134,7 +130,7 @@ export class PlayHost {
   key(e: KeyboardEvent): boolean {
     const w = this.win;
     if (!w && !this.menuM) return false;
-    if (!w?.web && this.root.offerKey(e)) return true;
+    if (this.root.offerKey(e)) return true;
     if (w?.key?.(keyEv(e))) { e.preventDefault(); return true; }
     if (this.menuM?.key?.(keyEv(e))) { e.preventDefault(); return true; }
     return false;

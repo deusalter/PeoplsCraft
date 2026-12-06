@@ -1,8 +1,5 @@
-/* The page with no interface in it: the world's canvas and the layer the interface stands on (docs/ui/WIRING.md 4.1).
-   Every window, menu and HUD part is drawn by the kit (src/ui/kit) or styled by its own file under src/ui/web. */
+/* The page itself: the world's canvas filling it. Every window, menu and HUD part is drawn by the kit (src/ui/kit) on
+   canvases of its own (docs/ui/WIRING.md 4.1). */
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #191b26; user-select: none; -webkit-user-select: none; }
 #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; }
-/* over the kit canvas (z 10): the web windows and menus still standing lie over the drawn HUD */
-#ui { position: fixed; inset: 0; pointer-events: none; z-index: 20; }
-#ui > * { pointer-events: none; }

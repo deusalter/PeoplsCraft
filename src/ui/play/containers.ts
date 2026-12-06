@@ -25,7 +25,7 @@ import { gridView, makingSource, makingState } from './making';
 import { itemTip } from './stack';
 import { TONE } from './tones';
 import type { PlayWindow } from './host';
-import type { BlockEnt } from './webwin';
+import type { BlockEnt } from '../../sim/voxels';
 
 /** The words of the pack block under every container. */
 export const packWords = (): { pack: string; sortPack: string } => ({ pack: tx('ui.core:pack'), sortPack: tx('ui.benches:sort_pack') });

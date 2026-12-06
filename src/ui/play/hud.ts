@@ -73,7 +73,7 @@ export class PlayHud {
   private view: HudView | null = null;
   private pq = [0, 0, 0];
 
-  constructor(_ui: HTMLElement, private g: HudGame, private host: PlayHost) {
+  constructor(private g: HudGame, private host: PlayHost) {
     const so = this.social;
     so.cmd = (t) => g.cmd(t);
     so.connect(g.session);

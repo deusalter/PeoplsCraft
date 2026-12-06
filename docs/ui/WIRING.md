@@ -64,7 +64,6 @@ export interface PlayWindow {
   rev(): unknown;                       // cheap; compared with Object.is every frame
   key?(e: KeyEvent): boolean;           // screen keys the tree did not take (E, G, M, K, Q and E on the tree...)
   closed?(why: 'esc' | 'key' | 'host' | 'cover'): void;  // what to send: 'close', 'tidy', nothing
-  web?: true;                           // a stub still drawn by the old DOM window (4.1)
 }
 export interface PlayMenu { name: string; build(ui: Ui): Node; rev(): unknown; key?(e: KeyEvent): boolean; esc?(): void }
 export class PlayHost {
@@ -624,7 +623,7 @@ The core cuts the shared web files before the lanes start, without changing what
 - `src/ui/windows.ts` becomes `src/ui/web/shell.ts` (the DOM `#win`, slots, `#cursor`, `#tip`, shared by what remains), `src/ui/web/containers.ts` (modes `chest forge bench shop`, lane A's) and `src/ui/web/books.ts` (modes `guide codex`, and the Practice and States drawings the stub of the skill tree shows until lane B lands, lane B's). The core deletes the modes `inv` and `station` with its pack.
 - `src/style.css` is cut by the rules' owners: the HUD's and the pack's rules die with the core's work; `src/ui/web/containers.css`, `src/ui/web/books.css` and `src/ui/web/menus.css` are imported by the TS file that uses them (`import './containers.css'`), so deleting the TS file drops its CSS and nobody edits `main.ts` for it. `src/style.css` keeps only what the page needs with no interface in it (`html, body, #game, #ui` sizes, no font, no colour but the page's ground in a palette hex). The `tex` run's 69 lines that recolour the old windows die with them: on the merge, a conflict in `style.css` is settled by dropping those lines.
 - `mapView.ts` injects its own style and is lane C's alone; `menus.ts`, `pixelfont.ts`, `titlescene.ts` and `debug.ts` are lane D's alone.
-- Each file still drawing web elements for play carries `// uilint: pending <lane>` (or `/* uilint: pending <lane> */` in CSS) on its first line, and the lint skips it (4.3). `src/ui/web/shell.ts` goes when the last of `web/containers.ts` and `web/books.ts` is gone: the integrator deletes it.
+- Each file still drawing web elements for play carries `// uilint: pending <lane>` (or `/* uilint: pending <lane> */` in CSS) on its first line, and the lint skips it (4.3). `src/ui/web/shell.ts` goes when the last of `web/containers.ts` and `web/books.ts` is gone: the integrator deletes it. (Done at the merge of step 6: `src/ui/web/` and `src/ui/play/webwin.ts` are deleted, the page has no `#ui` element, and `src/style.css` holds only the page and the world's canvas.)
 
 ### 4.2 What is gone when every lane has landed
 

@@ -1,13 +1,10 @@
 // Every window a player can open in play, by name, and the game's one way to open, cover and close them through the
 // play host (docs/ui/WIRING.md 1.2). The lanes fill the opener files; a new window is one import and one row of
 // WINDOWS, and its name is a Mode by that row alone.
-import { tx } from '../../core/text';
 import type { NpcDef } from '../../data/npcs';
-import { STATION_NAMES } from '../../data/recipes';
 import type { Slot } from '../../sim/inventory';
 import type { BlockEnt } from '../../sim/voxels';
 import type { BenchBox } from '../models/rework';
-import { type WinMode, Windows } from '../web/shell';
 import { journalWindow, knownWindow } from './books';
 import { benchWindow, chestWindow, furnaceWindow, stationWindow } from './containers';
 import type { PlayGame } from './game';
@@ -16,7 +13,6 @@ import { mapWindow } from './map';
 import { packWindow } from './pack';
 import { fireWindow, shopWindow } from './shop';
 import { skillsWindow } from './skills';
-import { setShell, shell } from './webwin';
 
 export interface OpenOpts { station?: string; chest?: Slot[]; forge?: BlockEnt; shop?: NpcDef; bench?: BenchBox; said?: string }
 
@@ -37,9 +33,9 @@ const OPENERS = {
   codex: (g) => knownWindow(g),
   map: (g, _o, w) => mapWindow(g, () => w.close()),
   skills: (g) => skillsWindow(g),
-} satisfies Record<WinMode, Opener> & Record<string, Opener>;
+} satisfies Record<string, Opener>;
 
-/** A window's name: a row of WINDOWS. The old web shell's modes are all among them. */
+/** A window's name: a row of WINDOWS. */
 export type Mode = keyof typeof OPENERS;
 export const WINDOWS: Record<Mode, Opener> = OPENERS;
 
@@ -51,14 +47,7 @@ export class PlayWindows {
   /** The window a page was opened from, which Back (or the page's key) returns to. */
   private back: { mode: Mode; o: OpenOpts } | null = null;
 
-  constructor(private host: PlayHost, private g: PlayGame, ui: HTMLElement) {
-    const sh = new Windows(ui, g as never);
-    sh.channel = g.invc;
-    sh.go = (m) => this.show(m);
-    sh.leave = () => this.leave();
-    sh.backTo = () => this.backLabel();
-    setShell(sh);
-  }
+  constructor(private host: PlayHost, private g: PlayGame) {}
 
   get open(): boolean { return this.host.window !== null; }
   get mode(): Mode | null { return this.host.window && this.cur ? this.cur.mode : null; }
@@ -88,10 +77,6 @@ export class PlayWindows {
   /** Back from a page: the window it lay over, else the pack. */
   leave(): void { const b = this.back; this.back = null; this.show(b?.mode ?? 'inv', b?.o ?? {}); }
 
-  private backLabel(): string {
-    const b = this.back;
-    return !b || b.mode === 'inv' ? tx('win:back_crafting') : b.mode === 'station' ? tx('win:back_to', { window: STATION_NAMES[b.o.station!] }) : tx('menu:back');
-  }
 
   close(why: Exclude<CloseWhy, 'cover'> | true = 'key'): void { this.host.close(why === true ? 'key' : why); }
 
@@ -102,7 +87,4 @@ export class PlayWindows {
     if (isPage(this.mode)) { this.back = null; return; }
     this.host.close('host');
   }
-
-  /** Every frame while a web window is open: what it draws from the stores. */
-  refresh(): void { if (this.host.window?.web && shell().open) shell().refresh(); }
 }

@@ -3,7 +3,7 @@
 // the way a player's does. A window still drawn by the old web shell is pressed through its DOM, as before; when no such
 // window is left, the fallback goes.
 
-/** The old web window's slot order (src/ui/web/shell.ts): armour 0-2, trinkets 3-7, then the window's own slots, then the
+/** The old web window's slot order (deleted at step 6): armour 0-2, trinkets 3-7, then the window's own slots, then the
  *  pack 9-35 and the hotbar 0-8. The pack's own window had 4 grid cells and the result at 8-12. */
 function packView(v, win) {
   // a container's own slots stood after the worn and trinket slots, then its pack and hotbar

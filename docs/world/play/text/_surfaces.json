@@ -354,7 +354,7 @@
    "voice": "label",
    "limit": 90,
    "assign": "system",
-   "entries": 62
+   "entries": 61
   },
   "bed": {
    "about": "Answer of a bed or a room when it is checked",
@@ -396,21 +396,21 @@
    "voice": "label",
    "limit": 40,
    "assign": "system",
-   "entries": 27
+   "entries": 26
   },
   "win": {
    "about": "Titles, buttons and hints in the windows",
    "voice": "label",
    "limit": 150,
    "assign": "system",
-   "entries": 43
+   "entries": 33
   },
   "tip": {
    "about": "Lines the tooltip writes from numbers",
    "voice": "label",
    "limit": 70,
    "assign": "system",
-   "entries": 64
+   "entries": 62
   },
   "tag.name": {
    "about": "Name of a kind of ingredient, which fills {tag} in \"Any {tag}\"",
@@ -777,20 +777,14 @@
  },
  "never_shown": [
   {
-   "file": "src/ui/web/shell.ts",
-   "line": 24,
-   "text": " style=\"${r.style}\"",
-   "why": "markup of the tooltip: an attribute of a line, never a word shown"
-  },
-  {
    "file": "src/game.ts",
-   "line": 694,
+   "line": 693,
    "text": "chunks  ${c.meshed} meshed",
    "why": "the F3 overlay (game.ts debugLines: chunks, draw, cpu, pos, world, ents, view, with facing words such as \"north (-z)\"): a developer readout of counts, timings and positions, not game text"
   },
   {
    "file": "src/game.ts",
-   "line": 691,
+   "line": 690,
    "text": "'north (-z)', 'west (-x)', 'south (+z)', 'east (+x)'",
    "why": "the facing words of the F3 overlay's pos line: part of the same developer readout"
   },
@@ -898,43 +892,43 @@
   },
   {
    "file": "src/main.ts",
-   "line": 133,
+   "line": 132,
    "text": "new Error('the simulation runs on the server')",
    "why": "the rejection of the developer tools' ask on a joined client: it reaches only a developer's console, never a player"
   },
   {
    "file": "src/game.ts",
-   "line": 695,
+   "line": 694,
    "text": "draw    ${info.render.calls} calls",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 696,
+   "line": 695,
    "text": "cpu     chunks ${this.prof.world",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 697,
+   "line": 696,
    "text": "pos     ${p.x.toFixed(2)}",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 698,
+   "line": 697,
    "text": "world   ${DIMS[this.dim].name}",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 699,
+   "line": 698,
    "text": "ents    ${this.ents.mobCount} creatures",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 700,
+   "line": 699,
    "text": "view    ${w.renderDist} chunks",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
@@ -11557,14 +11551,14 @@
    "key": "address",
    "needs": [],
    "file": "src/main.ts",
-   "line": 118,
+   "line": 117,
    "now": "That is not an address. Type it as host:port, for example 192.168.1.20:8080.",
    "voice": "label",
    "limit": 100,
    "assign": "system",
    "note": "the join screen, when the address cannot be read",
    "at": [
-    "src/main.ts:118",
+    "src/main.ts:117",
     "src/ui/play/menus.ts:579"
    ]
   },
@@ -12086,7 +12080,7 @@
    "key": "unreachable",
    "needs": [],
    "file": "src/main.ts",
-   "line": 145,
+   "line": 144,
    "now": "Cannot reach the server. Trying again...",
    "voice": "label",
    "limit": 100,
@@ -12098,7 +12092,7 @@
    "key": "world_open",
    "needs": [],
    "file": "src/main.ts",
-   "line": 60,
+   "line": 59,
    "now": "This world could not be opened: ",
    "voice": "label",
    "limit": 100,
@@ -12109,7 +12103,7 @@
    "key": "world_other_tab",
    "needs": [],
    "file": "src/main.ts",
-   "line": 64,
+   "line": 63,
    "now": "This world is open in another tab. Close it there to play it here.",
    "voice": "label",
    "limit": 100,
@@ -19229,21 +19223,6 @@
    "assign": "rpg-harm",
    "planned": true
   },
-  "hud:coins": {
-   "surface": "hud",
-   "key": "coins",
-   "needs": [],
-   "file": "src/ui/web/shell.ts",
-   "line": 204,
-   "now": "{n} coins",
-   "voice": "label",
-   "limit": 40,
-   "assign": "system",
-   "slots": [
-    "{n}"
-   ],
-   "note": "the coins on the HUD, and the same words at the head of the inventory window"
-  },
   "hud:compass.e": {
    "surface": "hud",
    "key": "compass.e",
@@ -22171,8 +22150,7 @@
     "src/ui/play/menus.ts:660",
     "src/ui/play/menus.ts:674",
     "src/ui/play/menus.ts:692",
-    "src/ui/play/menus.ts:754",
-    "src/ui/play/registry.ts:93"
+    "src/ui/play/menus.ts:754"
    ]
   },
   "menu:back_title": {
@@ -22366,7 +22344,7 @@
    "assign": "system",
    "note": "shown while a join is under way, on the join screen and on the reconnect path of src/main.ts",
    "at": [
-    "src/main.ts:154",
+    "src/main.ts:153",
     "src/ui/play/menus.ts:644"
    ]
   },
@@ -22581,14 +22559,14 @@
    "key": "player_default",
    "needs": [],
    "file": "src/main.ts",
-   "line": 98,
+   "line": 97,
    "now": "Player",
    "voice": "label",
    "limit": 16,
    "assign": "system",
    "note": "the name of the player of a world played alone, and of a world from before names; other players see it over the head and in the list. 1 to 16 letters, digits, spaces, _ or -",
    "at": [
-    "src/main.ts:98",
+    "src/main.ts:97",
     "src/sim/migrate.ts:46",
     "src/sim/migrate.ts:56",
     "src/net/host.ts:221"
@@ -22647,7 +22625,7 @@
    "key": "quick_world",
    "needs": [],
    "file": "src/main.ts",
-   "line": 107,
+   "line": 106,
    "now": "Quick world",
    "voice": "label",
    "limit": 28,
@@ -28341,54 +28319,42 @@
    "surface": "tip",
    "key": "cmp_damage",
    "needs": [],
-   "file": "src/ui/web/shell.ts",
-   "line": 376,
+   "file": "src/ui/play/stack.ts",
+   "line": 82,
    "now": "{n} damage",
    "voice": "label",
    "limit": 70,
    "assign": "system",
    "slots": [
     "{n}"
-   ],
-   "at": [
-    "src/ui/play/stack.ts:82",
-    "src/ui/web/shell.ts:376"
    ]
   },
   "tip:cmp_dps": {
    "surface": "tip",
    "key": "cmp_dps",
    "needs": [],
-   "file": "src/ui/web/shell.ts",
-   "line": 377,
+   "file": "src/ui/play/stack.ts",
+   "line": 83,
    "now": "{n} damage per second",
    "voice": "label",
    "limit": 70,
    "assign": "system",
    "slots": [
     "{n}"
-   ],
-   "at": [
-    "src/ui/play/stack.ts:83",
-    "src/ui/web/shell.ts:377"
    ]
   },
   "tip:compared": {
    "surface": "tip",
    "key": "compared",
    "needs": [],
-   "file": "src/ui/web/shell.ts",
-   "line": 391,
+   "file": "src/ui/play/stack.ts",
+   "line": 97,
    "now": "Compared with {name}",
    "voice": "label",
    "limit": 70,
    "assign": "system",
    "slots": [
     "{name}"
-   ],
-   "at": [
-    "src/ui/play/stack.ts:97",
-    "src/ui/web/shell.ts:391"
    ]
   },
   "tip:craft_anywhere": {
@@ -28424,17 +28390,13 @@
    "surface": "tip",
    "key": "equip",
    "needs": [],
-   "file": "src/ui/web/shell.ts",
-   "line": 401,
+   "file": "src/ui/play/stack.ts",
+   "line": 108,
    "now": "Shift-click: equip",
    "voice": "label",
    "limit": 70,
    "assign": "system",
-   "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both",
-   "at": [
-    "src/ui/play/stack.ts:108",
-    "src/ui/web/shell.ts:401"
-   ]
+   "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both"
   },
   "tip:food": {
    "surface": "tip",
@@ -28496,8 +28458,8 @@
    "surface": "tip",
    "key": "kind",
    "needs": [],
-   "file": "src/ui/web/shell.ts",
-   "line": 26,
+   "file": "src/ui/models/tip.ts",
+   "line": 87,
    "now": "{grade} · {kind}",
    "voice": "label",
    "limit": 70,
@@ -28505,10 +28467,6 @@
    "slots": [
     "{grade}",
     "{kind}"
-   ],
-   "at": [
-    "src/ui/models/tip.ts:87",
-    "src/ui/web/shell.ts:26"
    ]
   },
   "tip:kind.armour": {
@@ -28685,16 +28643,12 @@
    "surface": "tip",
    "key": "no_difference",
    "needs": [],
-   "file": "src/ui/web/shell.ts",
-   "line": 391,
+   "file": "src/ui/play/stack.ts",
+   "line": 97,
    "now": "No difference",
    "voice": "label",
    "limit": 70,
-   "assign": "system",
-   "at": [
-    "src/ui/play/stack.ts:97",
-    "src/ui/web/shell.ts:391"
-   ]
+   "assign": "system"
   },
   "tip:rate": {
    "surface": "tip",
@@ -28715,8 +28669,8 @@
    "surface": "tip",
    "key": "sell_stack",
    "needs": [],
-   "file": "src/ui/web/shell.ts",
-   "line": 398,
+   "file": "src/ui/play/stack.ts",
+   "line": 105,
    "now": "Shift-click: sell stack for {n} coins",
    "voice": "label",
    "limit": 70,
@@ -28724,40 +28678,7 @@
    "slots": [
     "{n}"
    ],
-   "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both",
-   "at": [
-    "src/ui/play/stack.ts:105",
-    "src/ui/web/shell.ts:398"
-   ]
-  },
-  "tip:sells_each": {
-   "surface": "tip",
-   "key": "sells_each",
-   "needs": [],
-   "file": "src/ui/web/shell.ts",
-   "line": 410,
-   "now": "each ({total} for the stack)",
-   "voice": "label",
-   "limit": 70,
-   "assign": "system",
-   "slots": [
-    "{total}"
-   ],
-   "note": "follows tip:sells_for, with a space, when the stack holds more than one"
-  },
-  "tip:sells_for": {
-   "surface": "tip",
-   "key": "sells_for",
-   "needs": [],
-   "file": "src/ui/web/shell.ts",
-   "line": 410,
-   "now": "Sells for {n} coins",
-   "voice": "label",
-   "limit": 70,
-   "assign": "system",
-   "slots": [
-    "{n}"
-   ]
+   "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both"
   },
   "tip:set": {
    "surface": "tip",
@@ -28849,44 +28770,36 @@
    "surface": "tip",
    "key": "set_breaks",
    "needs": [],
-   "file": "src/ui/web/shell.ts",
-   "line": 370,
+   "file": "src/ui/play/stack.ts",
+   "line": 75,
    "now": "Breaks set: {bonus}",
    "voice": "label",
    "limit": 70,
    "assign": "system",
    "slots": [
     "{bonus}"
-   ],
-   "at": [
-    "src/ui/play/stack.ts:75",
-    "src/ui/web/shell.ts:370"
    ]
   },
   "tip:set_completes": {
    "surface": "tip",
    "key": "set_completes",
    "needs": [],
-   "file": "src/ui/web/shell.ts",
-   "line": 369,
+   "file": "src/ui/play/stack.ts",
+   "line": 74,
    "now": "Completes set: {bonus}",
    "voice": "label",
    "limit": 70,
    "assign": "system",
    "slots": [
     "{bonus}"
-   ],
-   "at": [
-    "src/ui/play/stack.ts:74",
-    "src/ui/web/shell.ts:369"
    ]
   },
   "tip:slot_empty": {
    "surface": "tip",
    "key": "slot_empty",
    "needs": [],
-   "file": "src/ui/web/shell.ts",
-   "line": 365,
+   "file": "src/ui/play/stack.ts",
+   "line": 70,
    "now": "{slot} slot is empty",
    "voice": "label",
    "limit": 70,
@@ -28894,11 +28807,7 @@
    "slots": [
     "{slot}"
    ],
-   "note": "{slot} is the text of win:slot.head, win:slot.body or win:slot.legs",
-   "at": [
-    "src/ui/play/stack.ts:70",
-    "src/ui/web/shell.ts:365"
-   ]
+   "note": "{slot} is the text of win:slot.head, win:slot.body or win:slot.legs"
   },
   "tip:src.any": {
    "surface": "tip",
@@ -29081,96 +28990,72 @@
    "surface": "tip",
    "key": "take",
    "needs": [],
-   "file": "src/ui/web/shell.ts",
-   "line": 403,
+   "file": "src/ui/play/stack.ts",
+   "line": 110,
    "now": "Shift-click: take",
    "voice": "label",
    "limit": 70,
    "assign": "system",
-   "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both",
-   "at": [
-    "src/ui/play/stack.ts:110",
-    "src/ui/web/shell.ts:403"
-   ]
+   "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both"
   },
   "tip:take_half": {
    "surface": "tip",
    "key": "take_half",
    "needs": [],
-   "file": "src/ui/web/shell.ts",
-   "line": 404,
+   "file": "src/ui/play/stack.ts",
+   "line": 111,
    "now": "Right-click: take half",
    "voice": "label",
    "limit": 70,
-   "assign": "system",
-   "at": [
-    "src/ui/play/stack.ts:111",
-    "src/ui/web/shell.ts:404"
-   ]
+   "assign": "system"
   },
   "tip:to_chest": {
    "surface": "tip",
    "key": "to_chest",
    "needs": [],
-   "file": "src/ui/web/shell.ts",
-   "line": 399,
+   "file": "src/ui/play/stack.ts",
+   "line": 106,
    "now": "Shift-click: move to chest",
    "voice": "label",
    "limit": 70,
    "assign": "system",
-   "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both",
-   "at": [
-    "src/ui/play/stack.ts:106",
-    "src/ui/web/shell.ts:399"
-   ]
+   "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both"
   },
   "tip:to_forge": {
    "surface": "tip",
    "key": "to_forge",
    "needs": [],
-   "file": "src/ui/web/shell.ts",
-   "line": 400,
+   "file": "src/ui/play/stack.ts",
+   "line": 107,
    "now": "Shift-click: load into forge",
    "voice": "label",
    "limit": 70,
    "assign": "system",
-   "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both",
-   "at": [
-    "src/ui/play/stack.ts:107",
-    "src/ui/web/shell.ts:400"
-   ]
+   "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both"
   },
   "tip:to_hotbar": {
    "surface": "tip",
    "key": "to_hotbar",
    "needs": [],
-   "file": "src/ui/web/shell.ts",
-   "line": 402,
+   "file": "src/ui/play/stack.ts",
+   "line": 109,
    "now": "Shift-click: move to hotbar",
    "voice": "label",
    "limit": 70,
    "assign": "system",
-   "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both",
-   "at": [
-    "src/ui/play/stack.ts:109",
-    "src/ui/web/shell.ts:402"
-   ]
+   "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both"
   },
   "tip:to_pack": {
    "surface": "tip",
    "key": "to_pack",
    "needs": [],
-   "file": "src/ui/web/shell.ts",
-   "line": 402,
+   "file": "src/ui/play/stack.ts",
+   "line": 109,
    "now": "Shift-click: move to backpack",
    "voice": "label",
    "limit": 70,
    "assign": "system",
-   "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both",
-   "at": [
-    "src/ui/play/stack.ts:109",
-    "src/ui/web/shell.ts:402"
-   ]
+   "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both"
   },
   "tip:turns": {
    "surface": "tip",
@@ -29212,16 +29097,12 @@
    "surface": "tip",
    "key": "worn",
    "needs": [],
-   "file": "src/ui/web/shell.ts",
-   "line": 380,
+   "file": "src/ui/play/stack.ts",
+   "line": 86,
    "now": "Already worn: a second one adds nothing",
    "voice": "label",
    "limit": 70,
-   "assign": "system",
-   "at": [
-    "src/ui/play/stack.ts:86",
-    "src/ui/web/shell.ts:380"
-   ]
+   "assign": "system"
   },
   "tip:yields": {
    "surface": "tip",
@@ -29901,20 +29782,6 @@
    "assign": "system",
    "slots": [
     "{n}"
-   ]
-  },
-  "toast:sell_again": {
-   "surface": "toast",
-   "key": "sell_again",
-   "needs": [],
-   "file": "src/ui/web/shell.ts",
-   "line": 267,
-   "now": "Shift-click again to sell {item}",
-   "voice": "label",
-   "limit": 90,
-   "assign": "system",
-   "slots": [
-    "{item}"
    ]
   },
   "toast:settled": {
@@ -33107,35 +32974,6 @@
     2
    ]
   },
-  "win:back_crafting": {
-   "surface": "win",
-   "key": "back_crafting",
-   "needs": [],
-   "file": "src/ui/web/shell.ts",
-   "line": 125,
-   "now": "Back to crafting",
-   "voice": "label",
-   "limit": 24,
-   "assign": "system",
-   "at": [
-    "src/ui/play/registry.ts:93",
-    "src/ui/web/shell.ts:125"
-   ]
-  },
-  "win:back_to": {
-   "surface": "win",
-   "key": "back_to",
-   "needs": [],
-   "file": "src/ui/play/registry.ts",
-   "line": 93,
-   "now": "Back to {window}",
-   "voice": "label",
-   "limit": 30,
-   "assign": "system",
-   "slots": [
-    "{window}"
-   ]
-  },
   "win:book.keys": {
    "surface": "win",
    "key": "book.keys",
@@ -33346,17 +33184,6 @@
    "note": "plan D: heading of a bestiary step: first sight",
    "planned": true
   },
-  "win:equipment": {
-   "surface": "win",
-   "key": "equipment",
-   "needs": [],
-   "file": "src/ui/web/shell.ts",
-   "line": 169,
-   "now": "Equipment",
-   "voice": "label",
-   "limit": 24,
-   "assign": "system"
-  },
   "win:forge": {
    "surface": "win",
    "key": "forge",
@@ -33385,17 +33212,6 @@
     "src/ui/play/pack.ts:109"
    ]
   },
-  "win:inventory": {
-   "surface": "win",
-   "key": "inventory",
-   "needs": [],
-   "file": "src/ui/web/shell.ts",
-   "line": 188,
-   "now": "Inventory",
-   "voice": "label",
-   "limit": 24,
-   "assign": "system"
-  },
   "win:journal.said": {
    "surface": "win",
    "key": "journal.said",
@@ -33419,28 +33235,6 @@
    "limit": 24,
    "assign": "system"
   },
-  "win:pack.keys": {
-   "surface": "win",
-   "key": "pack.keys",
-   "needs": [],
-   "file": "src/ui/web/shell.ts",
-   "line": 195,
-   "now": "Shift-click: move · Right-click: half · Double-click: gather · 1-9: to hotbar · Q: drop",
-   "voice": "label",
-   "limit": 100,
-   "assign": "system"
-  },
-  "win:pack.sort_tip": {
-   "surface": "win",
-   "key": "pack.sort_tip",
-   "needs": [],
-   "file": "src/ui/web/shell.ts",
-   "line": 189,
-   "now": "Merge stacks and sort the backpack (the hotbar stays as it is)",
-   "voice": "label",
-   "limit": 80,
-   "assign": "system"
-  },
   "win:search": {
    "surface": "win",
    "key": "search",
@@ -33456,17 +33250,13 @@
    "surface": "win",
    "key": "slot.body",
    "needs": [],
-   "file": "src/ui/web/shell.ts",
-   "line": 46,
+   "file": "src/ui/play/stack.ts",
+   "line": 61,
    "now": "Body",
    "voice": "label",
    "limit": 10,
    "assign": "system",
-   "note": "the label under an armour slot, and the word put into {slot} of tip:slot_empty",
-   "at": [
-    "src/ui/play/stack.ts:61",
-    "src/ui/web/shell.ts:46"
-   ]
+   "note": "the label under an armour slot, and the word put into {slot} of tip:slot_empty"
   },
   "win:slot.fuel": {
    "surface": "win",
@@ -33484,61 +33274,37 @@
    "surface": "win",
    "key": "slot.head",
    "needs": [],
-   "file": "src/ui/web/shell.ts",
-   "line": 46,
+   "file": "src/ui/play/stack.ts",
+   "line": 61,
    "now": "Head",
    "voice": "label",
    "limit": 10,
    "assign": "system",
-   "note": "the label under an armour slot, and the word put into {slot} of tip:slot_empty",
-   "at": [
-    "src/ui/play/stack.ts:61",
-    "src/ui/web/shell.ts:46"
-   ]
+   "note": "the label under an armour slot, and the word put into {slot} of tip:slot_empty"
   },
   "win:slot.legs": {
    "surface": "win",
    "key": "slot.legs",
    "needs": [],
-   "file": "src/ui/web/shell.ts",
-   "line": 46,
+   "file": "src/ui/play/stack.ts",
+   "line": 61,
    "now": "Legs",
    "voice": "label",
    "limit": 10,
    "assign": "system",
-   "note": "the label under an armour slot, and the word put into {slot} of tip:slot_empty",
-   "at": [
-    "src/ui/play/stack.ts:61",
-    "src/ui/web/shell.ts:46"
-   ]
-  },
-  "win:slot.trinket": {
-   "surface": "win",
-   "key": "slot.trinket",
-   "needs": [],
-   "file": "src/ui/web/shell.ts",
-   "line": 173,
-   "now": "Trinket",
-   "voice": "label",
-   "limit": 10,
-   "assign": "system",
-   "note": "the label under each of the five trinket slots"
+   "note": "the label under an armour slot, and the word put into {slot} of tip:slot_empty"
   },
   "win:sort": {
    "surface": "win",
    "key": "sort",
    "needs": [],
-   "file": "src/ui/web/shell.ts",
-   "line": 189,
+   "file": "src/ui/play/pack.ts",
+   "line": 109,
    "now": "'Sort'",
    "voice": "label",
    "limit": 10,
    "assign": "system",
-   "note": "the button in the chest and in the pack whose tooltips are win:chest.sort_tip and win:pack.sort_tip",
-   "at": [
-    "src/ui/play/pack.ts:109",
-    "src/ui/web/shell.ts:189"
-   ]
+   "note": "the button in the chest and in the pack"
   },
   "win:stash": {
    "surface": "win",
@@ -33552,70 +33318,24 @@
    "assign": "system",
    "note": "the chest button whose tooltip is win:chest.stack_tip"
   },
-  "win:stats.attributes": {
-   "surface": "win",
-   "key": "stats.attributes",
-   "needs": [],
-   "file": "src/ui/web/shell.ts",
-   "line": 256,
-   "now": "Attributes",
-   "voice": "label",
-   "limit": 16,
-   "assign": "system"
-  },
   "win:stats.critical": {
    "surface": "win",
    "key": "stats.critical",
    "needs": [],
-   "file": "src/ui/web/shell.ts",
-   "line": 255,
+   "file": "src/ui/play/pack.ts",
+   "line": 72,
    "now": "Critical",
    "voice": "label",
    "limit": 16,
-   "assign": "system",
-   "at": [
-    "src/ui/play/pack.ts:72",
-    "src/ui/web/shell.ts:255"
-   ]
+   "assign": "system"
   },
   "win:stats.defense": {
    "surface": "win",
    "key": "stats.defense",
    "needs": [],
-   "file": "src/ui/web/shell.ts",
-   "line": 253,
+   "file": "src/ui/play/pack.ts",
+   "line": 70,
    "now": "Defense",
-   "voice": "label",
-   "limit": 16,
-   "assign": "system",
-   "at": [
-    "src/ui/play/pack.ts:70",
-    "src/ui/web/shell.ts:253"
-   ]
-  },
-  "win:stats.level": {
-   "surface": "win",
-   "key": "stats.level",
-   "needs": [],
-   "file": "src/ui/web/shell.ts",
-   "line": 252,
-   "now": "Level {n} · {xp}/{need} xp",
-   "voice": "label",
-   "limit": 40,
-   "assign": "system",
-   "slots": [
-    "{n}",
-    "{xp}",
-    "{need}"
-   ]
-  },
-  "win:stats.minions": {
-   "surface": "win",
-   "key": "stats.minions",
-   "needs": [],
-   "file": "src/ui/web/shell.ts",
-   "line": 255,
-   "now": "Minions",
    "voice": "label",
    "limit": 16,
    "assign": "system"
@@ -33624,23 +33344,19 @@
    "surface": "win",
    "key": "stats.speed",
    "needs": [],
-   "file": "src/ui/web/shell.ts",
-   "line": 255,
+   "file": "src/ui/play/pack.ts",
+   "line": 73,
    "now": "Speed",
    "voice": "label",
    "limit": 16,
-   "assign": "system",
-   "at": [
-    "src/ui/play/pack.ts:73",
-    "src/ui/web/shell.ts:255"
-   ]
+   "assign": "system"
   },
   "win:stats.to_spend": {
    "surface": "win",
    "key": "stats.to_spend",
    "needs": [],
-   "file": "src/ui/web/shell.ts",
-   "line": 256,
+   "file": "src/ui/play/pack.ts",
+   "line": 118,
    "now": "{n} to spend",
    "voice": "label",
    "limit": 20,
@@ -33648,11 +33364,7 @@
    "slots": [
     "{n}"
    ],
-   "note": "follows win:stats.attributes in the same heading while points are unspent; today the code joins the two with a middle dot, and the loader joins them with a comma and a space",
-   "at": [
-    "src/ui/play/pack.ts:118",
-    "src/ui/web/shell.ts:256"
-   ]
+   "note": "how many attribute points are unspent"
   },
   "win:take_all": {
    "surface": "win",
