@@ -137,7 +137,7 @@ export function parseWorld(text: string): WorldRecord {
   try { w = JSON.parse(text); } catch { throw new FormatError('corrupt', 'world.json is not JSON'); }
   if (!isObj(w)) throw new FormatError('corrupt', 'world.json is not a world record');
   if (typeof w.format === 'number' && w.format > WORLD_FORMAT) throw new FormatError('version', `world format ${w.format} is newer than this build`);
-  if (w.format !== 2 && w.format !== 3) throw new FormatError('corrupt', `world.json has an unknown format (${String(w.format)})`);
+  if (w.format !== 2 && w.format !== 3 && w.format !== 4) throw new FormatError('corrupt', `world.json has an unknown format (${String(w.format)})`);
   if (typeof w.id !== 'string' || typeof w.seed !== 'number' || !Array.isArray(w.palettes) || !isObj(w.state) || !isObj(w.names))
     throw new FormatError('corrupt', 'world.json lacks fields of a world record');
   return w as unknown as WorldRecord;

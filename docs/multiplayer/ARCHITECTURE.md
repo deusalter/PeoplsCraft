@@ -2334,7 +2334,7 @@ consistent older state, never a torn one. Stage 3 tests it (`closetab`); it is r
 
 ### 8.3 Versioning
 
-`WorldRecord.format = 2` (3 for a world of generator version 2 on, D61), `PlayerRecord.v = 1`, region magic `PCR1`, database version 2, `PROTO = 1`.
+`WorldRecord.format = 2` (3 for a world of generator version 2, 4 for version 3 on, D61), `PlayerRecord.v = 1`, region magic `PCR1`, database version 2, `PROTO = 1`.
 A loader that meets a higher number throws `StorageError('version')`; nothing is rewritten.
 Block-id palettes work as today: `world.palettes` gains a table when the block list changes; a chunk
 record whose `pal` is not the last one is remapped on load (unknown keys become air) and marked dirty.
@@ -4411,7 +4411,10 @@ differ from an earlier run: with no row of version 2 yet, versions 1 and 2 and t
 `format: 2`. A build from before versions reads only format 2 and would build such a world at version 1, laying its
 edits over the old ground and saving them so; it refuses format 3 as newer (8.3) and changes nothing. This build reads
 both, and a record of version 2 that a build of step 4 wrote in format 2 is written back in format 3 at its next save.
-`genversion.test.ts` checks both formats against what the older builds accept.
+A world of version 3 (step 5's stores) is written with `format: 4` for the same cause: the step 4 build reads formats 2
+and 3, builds at most version 2, and on its save would also drop the player and world fields of step 5 it does not
+know, so it must refuse the world as newer. Each later version that changes the ground raises the format again.
+`genversion.test.ts` checks every format against what the older builds accept.
 
 ---
 
