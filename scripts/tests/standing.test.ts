@@ -80,7 +80,7 @@ test('each rise and fall from its event, on two players\' acts', () => {
   assert.deepEqual(moved(sim, () => sim.hub.emit('bait', a, 1)), [0, 0], 'a bait at another stone moves nothing');
   assert.deepEqual(moved(sim, () => sim.hub.emit('broke', b, B.voidkiln, 0, 0, 0)), [0, 15], 'breaking a voidkiln');
   assert.deepEqual(moved(sim, () => sim.hub.emit('broke', b, B.brood_nest, 0, 0, 0)), [0, 5], 'a nest');
-  assert.deepEqual(moved(sim, () => sim.hub.emit('broke', a, B.guest_bed_held, 0, 0, 0)), [-80, 0], 'a bed broken under a householder');
+  assert.deepEqual(moved(sim, () => sim.hub.emit('bedLost', 'smith')), [-80, 0], 'a bed broken under a householder');
   assert.deepEqual(moved(sim, () => sim.hub.emit('broke', a, B.guest_bed, 0, 0, 0)), [0, 0], 'an empty guest bed moves nothing');
   assert.deepEqual(moved(sim, () => sim.hub.emit('gateShut', a, 1)), [0, 15], 'a gate shut');
   assert.deepEqual(moved(sim, () => sim.hub.emit('eventEnd', 'raid', true)), [30, 0], 'a raid beaten off');
@@ -245,6 +245,14 @@ test('a forge of remains taken up with a pick gives up nothing, and one broken w
   assert.deepEqual(moved(sim, () => breakBlock(sim, a, 3, SEA, 3, B.bench2)), [0, 15], 'a bench of remains gives back iron and planks, not its remains');
 });
 
+test('a bed broken under a householder costs the householders 80, and the Deserter\'s bed nothing', () => {
+  const { sim } = rig(0.3, ['npc:smith', 'npc:deserter'], [{ x: 3, y: SEA, z: 3, npc: 'smith' }, { x: -3, y: SEA, z: 3, npc: 'deserter' }]);
+  const a = stand(sim, 'a', 0.5, 0.5), w = sim.realms[0];
+  standingCheat(sim, ['standing', 'h', '1000']);
+  w.setBlock(3, SEA, 3, B.guest_bed_held); w.setBlock(-3, SEA, 3, B.guest_bed_held);
+  assert.deepEqual(moved(sim, () => breakBlock(sim, a, -3, SEA, 3, B.guest_bed_held)), [0, 0], 'the Deserter is no householder');
+  assert.deepEqual(moved(sim, () => breakBlock(sim, a, 3, SEA, 3, B.guest_bed_held)), [-80, 0], 'a householder\'s bed');
+});
 test('a gate shut counts once for each kind of gate, since its kit comes back', () => {
   const { sim } = rig(), a = stand(sim, 'a', 0.5, 0.5);
   const shut = (k: string): [number, number] => {

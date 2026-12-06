@@ -1035,7 +1035,7 @@ Two numbers, `h` (householders) and `s` (sand-country people), each held between
 
 | Rises with | Points | Falls with | Points |
 | --- | --- | --- | --- |
-| Lees weighed in: every purchase from a townsperson | +1 per 20 coins spent (the remainder carried in `hc`) | A bed broken under a householder (a player breaks an occupied `guest_bed`) | -80 |
+| Lees weighed in: every purchase from a townsperson | +1 per 20 coins spent (the remainder carried in `hc`) | A bed broken under a householder (a player breaks a `guest_bed` a householder lives in; the Deserter is no householder) | -80 |
 | A first kill of each of the eight | +80 | A hearth overrun: a feeder (not `air`) within 2 strides of an occupied guest bed at night | -30, once per bed per night (the beds already overrun tonight are saved in `night.overrun`, so a restart does not repeat it) |
 | A householder housed (moves in; not the Deserter) | +40 | Great remains left unheld by a wall: at dusk, each chest holding great remains within 16 strides of an occupied guest bed | -5 each |
 | Each dawn after a night that hearth stayed held (not overrun, not unsupplied, section 7) | +2 per housed householder | Lees burned: a burned kill; lees burned at a fire | -1 each; -2 per 20 coins |
@@ -1094,7 +1094,7 @@ A notch is gained when the points reach its threshold and lost only when they fa
 | `walkerSeen` | +5 | | | the walker job at first light |
 | `ask` | as the ask | as the ask | | `src/sim/asks.ts` |
 | `stoneHeld` | +40 | -30 | each stone held | `src/sim/stones.ts` at first light |
-| `bedBroken` | -80 | | | `breakBlock` of an occupied `guest_bed` |
+| `bedBroken` | -80 | | | `NpcSim.removeBed` of a `guest_bed` a householder lives in (not the Deserter), through the hub event `bedLost` |
 | `overrun` | -30 | | bed, once a night | the standing job |
 | `remainsByWall` | -5 | | chest | the standing job at dusk |
 | `burnedKill` | -1 | +2 | | `share` (a burned kill, section 2) |

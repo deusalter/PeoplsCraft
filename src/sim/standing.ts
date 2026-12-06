@@ -113,9 +113,10 @@ export function initStanding(sim: Sim): void {
     if (kind === 'raid' && won) move(sim, 'raidWon');
     if (kind === 'ashen') move(sim, won ? 'marchBroken' : 'marchLost');
   });
-  hub.on('broke', (p: SimPlayer | null, id: number, _x: number, _y: number, _z: number, got?: readonly string[]) => {
-    if (id === B.guest_bed_held && (!p || p.dim === 0)) move(sim, 'bedBroken');
-    else if (id === B.brood_nest) move(sim, 'nestBroken');
+  // the Deserter is no householder (6.3 `housed`)
+  hub.on('bedLost', (npc: string) => { if (npc !== 'deserter') move(sim, 'bedBroken'); });
+  hub.on('broke', (_p: SimPlayer | null, id: number, _x: number, _y: number, _z: number, got?: readonly string[]) => {
+    if (id === B.brood_nest) move(sim, 'nestBroken');
     // a forge that drops whole, taken up with a pick, has given nothing up
     else if (FORGE_IDS.has(id) && !got?.includes(BLOCKS[id].key)) move(sim, 'forgeDown');
   });

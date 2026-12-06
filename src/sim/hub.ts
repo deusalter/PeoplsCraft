@@ -5,6 +5,8 @@ export type HubEvent =
   | 'paid'
   /** An older animal killed, after every share of it was paid (`ElderSim.killedAt`): (site key, creature key). */
   | 'elderKilled'
+  /** A guest bed broken from under its townsperson (`NpcSim.removeBed`): (npc key). */
+  | 'bedLost'
   /** A burned kill (2.3): (creature, player who struck last or null). */
   | 'burnedKill'
   /** Coins spent at a townsperson's shop: (player, coins). */
