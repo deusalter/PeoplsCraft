@@ -2669,20 +2669,20 @@ tile('emberforge_front', {
 });
 
 // The hollow's forge: a piece of the strongest one's cap bedded in a ring of gloomstone. Gloomstone breaks in curved
-// planes, so the ring is of rounded boulders, set as they fit with no coursing; the cap's threads have grown out of
-// the bed and down over the stones, pale and forking, and spores have settled on them. Nothing on the side glows.
+// planes, so the ring is of rounded boulders set in rough courses, each lit along its crown and shaded at its foot
+// above the joint; a few spores have settled in the lower course. Nothing on the side glows.
 tile('voidkiln_side', {
   kind: 'matte', rot: 'none',
-  pal: { a: 'gloom.lt', b: 'gloom.face', j: 'gloom.sh', d: 'gloom.dk', p: 'gloom.pit', m: 'umbra.lt', s: 'lumen.lt' },
+  pal: { a: 'gloom.lt', b: 'gloom.face', j: 'gloom.sh', d: 'gloom.dk', p: 'gloom.pit', s: 'lumen.lt' },
   v: [
     {
       px: [
-        'bbmbbbbdbbbbmbbb',
-        'bbmbbbbdjbbbmbbb',
-        'bbbmbbbadbbmbmbb',
-        'bbbmbbbjdbbmbbmb',
-        'jbbbmbjdabmbbbmj',
-        'djjmjjddjjjjjjjd',
+        'aaaaaabdbaaaaaaa',
+        'bbaaabbdjbaaaabb',
+        'bbbbbbbadbbbbbbb',
+        'bbbbbbbjdbbbbbbb',
+        'jjjjjjjdajjjjjjj',
+        'djjbjjddjjjjjjjd',
         'pdddppdaaaaadpdp',
         'aaaadpabbbbbadaa',
         'bbbbadbbbbbbbdbb',
@@ -2695,12 +2695,12 @@ tile('voidkiln_side', {
         'bbadbbbdabbbbbba',
       ],
       h: [
-        '4454444244445444',
-        '4454444234445444',
-        '4445444524454544',
-        '4445444324454454',
-        '3444543254544453',
-        '2335332233333332',
+        '5555554245555555',
+        '4455544234555544',
+        '4444444524444444',
+        '4444444324444444',
+        '3333333253333333',
+        '2334332233333332',
         '1222112555552121',
         '5555215444445255',
         '4444524444444244',
