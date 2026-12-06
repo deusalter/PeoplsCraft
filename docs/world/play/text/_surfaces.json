@@ -870,7 +870,7 @@
   },
   {
    "file": "src/main.ts",
-   "line": 143,
+   "line": 141,
    "text": "new Error('the simulation runs on the server')",
    "why": "the rejection of the developer tools' ask on a joined client: it reaches only a developer's console, never a player"
   },
@@ -11509,7 +11509,7 @@
    "key": "address",
    "needs": [],
    "file": "src/main.ts",
-   "line": 129,
+   "line": 127,
    "now": "That is not an address. Type it as host:port, for example 192.168.1.20:8080.",
    "voice": "label",
    "limit": 100,
@@ -11874,7 +11874,7 @@
    "key": "reconnecting",
    "needs": [],
    "file": "src/main.ts",
-   "line": 160,
+   "line": 158,
    "now": "Connection lost. Reconnecting...",
    "voice": "label",
    "limit": 100,
@@ -12017,7 +12017,7 @@
    "key": "unreachable",
    "needs": [],
    "file": "src/main.ts",
-   "line": 159,
+   "line": 157,
    "now": "Cannot reach the server. Trying again...",
    "voice": "label",
    "limit": 100,
@@ -12029,7 +12029,7 @@
    "key": "world_open",
    "needs": [],
    "file": "src/main.ts",
-   "line": 67,
+   "line": 65,
    "now": "This world could not be opened: ",
    "voice": "label",
    "limit": 100,
@@ -12040,7 +12040,7 @@
    "key": "world_other_tab",
    "needs": [],
    "file": "src/main.ts",
-   "line": 74,
+   "line": 72,
    "now": "This world is open in another tab. Close it there to play it here.",
    "voice": "label",
    "limit": 100,
@@ -21972,7 +21972,7 @@
    "key": "back_title",
    "needs": [],
    "file": "src/main.ts",
-   "line": 153,
+   "line": 151,
    "now": "Back to the title",
    "voice": "label",
    "limit": 28,
@@ -22122,7 +22122,7 @@
    "key": "game_name",
    "needs": [],
    "file": "src/main.ts",
-   "line": 48,
+   "line": 46,
    "now": "PEOPLS CRAFT",
    "voice": "label",
    "limit": 24,
@@ -22132,9 +22132,9 @@
    ],
    "note": "the heading of the loading box and of the join, wait and error boxes, and the two words of the mark drawn in the sky of the title screen (src/ui/kit/art/title.ts, one word to a line); the text is the slot alone, and the loader fills {title} with the name of GAME_TITLE in names.json, written in capitals, so the name is never written in a text file",
    "at": [
-    "src/main.ts:48",
-    "src/main.ts:66",
-    "src/main.ts:73",
+    "src/main.ts:46",
+    "src/main.ts:64",
+    "src/main.ts:71",
     "src/ui/kit/art/title.ts:32",
     "src/ui/play/menus.ts:24",
     "src/core/text.ts:58"
@@ -22176,7 +22176,7 @@
    "assign": "system",
    "note": "shown while a join is under way, on the join screen and on the reconnect path of src/main.ts",
    "at": [
-    "src/main.ts:168",
+    "src/main.ts:166",
     "src/ui/menus.ts:286"
    ]
   },
@@ -22406,14 +22406,14 @@
    "key": "player_default",
    "needs": [],
    "file": "src/main.ts",
-   "line": 109,
+   "line": 107,
    "now": "Player",
    "voice": "label",
    "limit": 16,
    "assign": "system",
    "note": "the name of the player of a world played alone, and of a world from before names; other players see it over the head and in the list. 1 to 16 letters, digits, spaces, _ or -",
    "at": [
-    "src/main.ts:109",
+    "src/main.ts:107",
     "src/sim/migrate.ts:46",
     "src/sim/migrate.ts:56",
     "src/net/host.ts:221"
@@ -22472,7 +22472,7 @@
    "key": "quick_world",
    "needs": [],
    "file": "src/main.ts",
-   "line": 118,
+   "line": 116,
    "now": "Quick world",
    "voice": "label",
    "limit": 28,
@@ -30316,11 +30316,7 @@
    "now": "",
    "voice": "label",
    "limit": 48,
-   "assign": "ui-core",
-   "at": [
-    "src/game.ts:189",
-    "src/main.ts:59"
-   ]
+   "assign": "ui-core"
   },
   "ui.core:states": {
    "surface": "ui.core",
