@@ -218,8 +218,8 @@ tile('mossy_bricks', {
 // The first comers' dark dressed hard stone, laid in two courses whose joints sit on the same rows in every variant;
 // the head joints fall at a different place in each course and each variant. The joints are the stone's own next step
 // down, darkest only where a head joint meets a course joint; each stone has a drafted margin a step lighter along its
-// top and left, worn back in places, and a chipped arris catching the light. Tooling, short slanting strokes a step
-// darker, lies on one stone of the first variant; the second is plain.
+// top and left, worn back in places, and a chipped arris catching the light. The crags' tooling, three upright strokes
+// pressed a step darker with a gap between each, lies on one stone of the first variant; the second is plain.
 tile('wardstone', {
   kind: 'polished', rot: 'none',
   pal: { f: 'stone.face', s: 'stone.sh', d: 'stone.dk', p: 'stone.pit', k: 'root.1' },
@@ -229,8 +229,8 @@ tile('wardstone', {
       px: [
         'ssddsspsdsffssds',
         'ddddddpsdddddddd',
-        'ddddddpsdpdpdddd',
-        'ddddddpsddpdpddd',
+        'ddddddpsdpdpdpdd',
+        'ddddddpsdpdpdpdd',
         'ddddddpsdddddddd',
         'ddddddpsdddddddd',
         'ddddddpsdddddddd',
@@ -247,8 +247,8 @@ tile('wardstone', {
       h: [
         '5544552545555545',
         '4444442544444444',
-        '4444442543434444',
-        '4444442544343444',
+        '4444442543434344',
+        '4444442543434344',
         '4444442544444444',
         '4444442544444444',
         '4444442544444444',
@@ -316,8 +316,8 @@ tile('cairn_base', {
       px: [
         'ssddsspsdsffssds',
         'ddddddpsdddddddd',
-        'ddddddpsdpdpdddd',
-        'ddddddpsddpdpddd',
+        'ddddddpsdpdpdpdd',
+        'ddddddpsdpdpdpdd',
         'ddddddpsdddddddd',
         'ddddddpsdddddddd',
         'ddddddpsdddddddd',
@@ -334,8 +334,8 @@ tile('cairn_base', {
       h: [
         '5544552545555545',
         '4444442544444444',
-        '4444442543434444',
-        '4444442544343444',
+        '4444442543434344',
+        '4444442543434344',
         '4444442544444444',
         '4444442544444444',
         '4444442544444444',
