@@ -366,6 +366,7 @@ const SURFACES = {
   // -- lane benches (ui-benches): surfaces here
   'ui.benches':   { about: 'Words of the drawn chest, furnaces, stations, benches, shop and fire (docs/ui/WIRING.md 6.2)', voice: 'label', limit: 64, assign: 'ui-benches' },
   // -- lane books (ui-books): surfaces here
+  'ui.books':     { about: 'Words of the drawn journal, Known and the skill tree (docs/ui/WIRING.md 6.2, lane books)', voice: 'label', limit: 60, assign: 'ui-books' },
   // -- lane crew (ui-crew): surfaces here
   // -- lane menus (ui-menus): surfaces here
 };
@@ -586,6 +587,14 @@ const UI_BENCHES = ['sort_pack', 'sort_chest', 'works', 'from', 'secs', 'only_be
 const UI_BENCHES_SLOTS = { from: ['{item}'], secs: ['{n}'], only_bed: ['{item}'], no_ore: ['{item}'], bed_lit: ['{n}'], fuel_for: ['{time}'],
   station_patterns: ['{station}'], pieces_short: ['{n}'], n_short: ['{n}', '{item}'], one_short: ['{item}'], ready_to_join: ['{item}'], left: ['{n}'],
   title_buy: ['{name}'], title_sell: ['{name}'], title_asked: ['{name}'], title_sit: ['{name}'], price_each: ['{price}'], price_lot: ['{price}'], price_short: ['{price}', '{have}'], metres: ['{n}'], ask_where: ['{x}', '{z}'], coin_of: ['{name}'], fuel_carried: ['{n}'], fuel_short: ['{n}'], pays: ['{price}'] };
+/** Lane books' words of step 6 (ui-books.json), each with the slots it takes. */
+const UI_BOOKS = {
+  'sk_kind.square': [], 'sk_kind.cut': [], 'sk_kind.spike': [], 'sk_tip.square': ['{tree}'], 'sk_tip.cut': ['{tree}'], 'sk_tip.spike': ['{tree}'],
+  sk_gone: ['{n}'], sk_full: [], sk_opens: ['{n}'], sk_first: [], sk_opened: ['{n}'], sk_rank: ['{kind}', '{n}', '{of}'], sk_rank_tip: ['{n}', '{of}'],
+  sk_tab: ['{name}', '{n}'], sk_tab_you: ['{name}', '{n}'], sk_to_spend: ['{n}'], sk_back: ['{n}'], sk_read_only: ['{name}'],
+  m_away: ['{n}', '{direction}'], where_named: ['{place}', '{way}'], gives: ['{n}'], 'for': ['{name}'], pays: ['{pay}'], give_at: ['{name}'], paid_at: ['{name}'], away: [], level_job: ['{n}', '{job}'], not_here: [], tonight_stone: ['{stone}', '{sitter}'], asked: [], standing: [], crew: [], open: ['{n}'], tonight: [], raised: [], lowered: [], opens: [], level: [], worn: [],
+  'more_1': [], 'more_n': ['{n}'], 'not_met': [], 'not_found': [], 'found': [], 'sort': [], 'sort_1': [], 'sort_2': [], 'killed': [], 'day': ['{n}'], 'back_1': [], 'back_n': ['{n}'], 'drops': [], 'remains_tip': [], 'site.ruinNest': [], 'site.swampMud': [], 'site.mudStore': [], 'site.storeRoom': [], 'site.vault': [], 'site.columnTop': [], 'site.oldStand': [], 'site.roost': [], 'site.raySpot': [], 'site.stump': [], 'cx_sec.creatures': [], 'cx_sec.matter': [], 'cx_sec.places': [], 'cx_sec.peoples': [], 'cx_sec.old': [], 'cx_sp.creatures': [], 'cx_sp.eight': [], 'cx_sp.elders': [], 'cx_sp.matter': [], 'cx_sp.places': [], 'cx_sp.sites': [], 'cx_sp.ground': [], 'cx_sp.peoples': [], 'cx_sp.old': [], 'cx_bl.creatures': [], 'cx_bl.eight': [], 'cx_bl.elders': [], 'cx_bl.matter': [], 'cx_bl.places': [], 'cx_bl.sites': [], 'cx_bl.ground': [], 'cx_bl.peoples': [], 'cx_bl.old': [],
+};
 {
   const TOWNSFOLK = ['wayfinder', 'provisioner', 'smith', 'apothecary', 'tinker', 'runescribe', 'beastcaller'];
   const ELDERS = ['elder_shade', 'elder_lurker', 'elder_gnawer', 'elder_knight', 'elder_stalker', 'elder_thorn', 'elder_bat', 'elder_ray', 'elder_shard'];
@@ -601,6 +610,7 @@ const UI_BENCHES_SLOTS = { from: ['{item}'], secs: ['{n}'], only_bed: ['{item}']
   // -- lane benches: entries here
   for (const k of UI_BENCHES) e('ui.benches', k, 'ui-benches', UI_BENCHES_SLOTS[k] ? { slots: UI_BENCHES_SLOTS[k] } : {});
   // -- lane books: entries here
+  for (const [k, slots] of Object.entries(UI_BOOKS)) e('ui.books', k, 'ui-books', slots.length ? { slots } : {});
   // -- lane crew: entries here
   // -- lane menus: entries here
   // 2.10 (parts 1 and 2)
@@ -1111,6 +1121,11 @@ const NEVER_SHOWN_TEXT = [
   [CH5, 'return `standing h ${s.h} s ${s.s}`', 'the reply of the standing command, the two numbers: a developer readout'],
   ...["['glow_broth', 40, 'coins', 'dim:1+notch:h.1']", "['skyfruit', 40, 'coins', 'dim:2+notch:h.3']", "['ember_arrow', 4, 'coins', 'boss:2+notch:h.3']", "['greater_salve', 45, 'coins', 'boss:3+notch:h.3']", "['greater_tonic', 45, 'coins', 'boss:3+notch:h.3']"]
     .map((n) => ['src/data/npcs.ts', n, 'the flags a goods row needs, joined by + (docs/rpg/DESIGN.md 6.3): keys, never drawn']),
+  // lane books: the tree field's pan arrows show only where nodes lie past an edge; the game's trees are four columns of
+  // two (docs/ui/WIRING.md 3.10), 146 by 56, and stand whole in the field at 320 wide and at 260, so only the kit page's
+  // seven-column mock ever draws them
+  ...["'Press, or drag the field'", "'More above'", "'More below'", "'More to the left'", "'More to the right'"]
+    .map((n) => ['src/ui/kit/parts/tree.ts', n, 'a pan arrow of the tree field, drawn only for a tree wider or taller than its field, which no tree of the game is']),
   [SOC, "?? 'Elsewhere'", 'the fallback of realmName for a place number DIMS lacks; DIMS has the three places 0 to 2 and a player is only ever in one of them, so the fallback is never reached'],
 ];
 const neverShown = NEVER_SHOWN_TEXT.map(([file, needle, why]) => {

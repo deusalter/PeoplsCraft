@@ -2,7 +2,9 @@
 // as the held and dropped models use them, a block's drawn once from the icon sheet the texture atlas painted. Never a
 // copy of pixels into source: when the textures are repainted, the icons follow. `mark:<name>` is the interface's own.
 import type { Icons } from '../../render/icons';
+import { HEAD_ICONS } from '../kit/art/heads';
 import { STATE_MARKS, TAB_MARKS } from '../kit/art/icons';
+import { ICONS as CODEX_ICONS } from '../kit/sample/codex-icons';
 import type { Icon, IconImage, IconSource } from '../kit/surface';
 
 export function iconSource(icons: Icons): IconSource {
@@ -25,6 +27,9 @@ export function iconSource(icons: Icons): IconSource {
   };
   return (key: string): Icon | null => {
     if (key.startsWith('mark:')) return TAB_MARKS[key.slice(5)] ?? STATE_MARKS[key.slice(5)] ?? null;
+    // a crew member's head (`head:<seat>`) and a picture of the books (`codex:<name>`) are the kit's own art
+    if (key.startsWith('head:')) return HEAD_ICONS[key] ?? null;
+    if (key.startsWith('codex:')) return CODEX_ICONS[key] ?? null;
     let v = cache.get(key);
     if (v === undefined) {
       const px = icons.pixels.get(key);
