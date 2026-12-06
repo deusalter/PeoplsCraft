@@ -265,13 +265,5 @@ export class Icons {
     const i = this.index.get(key) ?? 0, k = size / CELL;
     return `background-image:url(${this.url});background-position:-${(i % COLS) * size}px -${Math.floor(i / COLS) * size}px;background-size:${COLS * CELL * k}px auto;`;
   }
-  /** Apply an icon to an element (cheaper than rewriting the style string). */
-  apply(el: HTMLElement, key: string | null, size = 32): void {
-    if (!key) { el.style.backgroundImage = 'none'; return; }
-    const i = this.index.get(key) ?? 0, k = size / CELL;
-    el.style.backgroundImage = `url(${this.url})`;
-    el.style.backgroundPosition = `-${(i % COLS) * size}px -${Math.floor(i / COLS) * size}px`;
-    el.style.backgroundSize = `${COLS * CELL * k}px auto`;
-  }
 }
 void mix;
