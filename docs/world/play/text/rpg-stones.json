@@ -47,5 +47,6 @@
  "codex.seen:ground:held": "A householder sat at a great stone with a hand on it and great remains laid on it. All night the feeders of lesser hosts turned at its edge. The born call this holding.",
  "codex.seen:ground:grown": "A kind of great feeder we stopped hunting has gathered again. Near its stones fewer feeders come up, and its stones no longer take the remains that held them before.",
  "toast:sitter_lost": "{name} is dead.",
- "toast:night_paid": "Held through the night: {n} experience."
+ "toast:night_paid": "Held through the night: {n} experience.",
+ "toast:no_rest_held": "Nobody can rest while a householder holds a stone tonight."
 }

@@ -8,6 +8,7 @@ import { B } from '../../src/data/blocks';
 import { creatureHarm } from '../../src/data/harm';
 import { REACH } from '../../src/data/stones';
 import { trySpawn } from '../../src/sim/spawn';
+import { useBed } from '../../src/sim/player';
 import { altarUse, handDrop, sitterBody, sitting, turnedBy } from '../../src/sim/stones';
 import { altarOf, charge, GROUND, type StoneRig, sitRig } from './stoneslib';
 
@@ -204,4 +205,21 @@ test('a moonspawn, not turned by a heartroot, goes for the sitter nearer than it
   for (let i = 0; i < 20 * 60 && s.hp === hp; i++) r.run(1);
   assert.ok(s.hp < hp, `the sitter was struck (${hp} to ${s.hp})`);
   assert.ok(hp - s.hp >= 1 && hp - s.hp <= Math.max(1, Math.round(m.def.dmg * m.dmgMul - 5)) * 2, 'by the blow less the armour');
+});
+test('nobody sleeps a held night away: the bed is refused and the clock is not jumped', () => {
+  const { r, a } = sitRig([1]);
+  assert.equal(charge(r, a, 1, 'heartroot'), true);
+  nightfall(r); quiet(r);
+  r.to(0.53); r.second();
+  assert.equal(held(r).length, 1, 'held');
+  const bx = Math.floor(a.body.x) + 2, bz = Math.floor(a.body.z);
+  r.ground.setBlock(bx, GROUND, bz, B.bedroll);
+  const clock = r.sim.shared.clock;
+  useBed(r.sim, a, bx, GROUND, bz);
+  assert.equal(a.sleeping, false, 'not asleep');
+  assert.ok(r.said(a).includes(tx('toast:no_rest_held')), 'told why');
+  r.second();
+  assert.ok(r.sim.shared.clock - clock < 0.01, 'the night was not jumped');
+  assert.ok(!r.said(a).includes(tx('toast:night_paid', { n: 350 })), 'not paid');
+  assert.equal(r.sim.shared.spent?.length ?? 0, 0, 'no Spent Charge');
 });

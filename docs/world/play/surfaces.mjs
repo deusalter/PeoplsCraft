@@ -640,6 +640,7 @@ for (const [key, steps] of CODEX) {
   for (const k of ['held_dawn', 'stone_dark', 'dusk_pack']) e('banner', k, 'rpg-stones', { limit: 60 });
   e('item.desc', 'spent_charge', 'rpg-stones', { limit: 90 });
   for (const k of ['sitter_lost', 'night_paid']) e('toast', k, 'rpg-stones', { limit: 60, slots: [k === 'sitter_lost' ? '{name}' : '{n}'] });
+  e('toast', 'no_rest_held', 'rpg-stones', { limit: 90 });
   // the codex steps of 0.9, by the file of the part that writes them
   const CX = { 'ground:rework': 'rpg-gear', 'ground:settle': 'rpg-gear', 'old:hunter_harness': 'rpg-gear', 'old:long_pike': 'rpg-gear', 'old:stone_staff': 'rpg-gear',
     'old:flier_net': 'rpg-gear', 'old:lees_jar': 'rpg-gear', 'site:sea_store': 'rpg-stores', 'site:mud_store': 'rpg-stores', 'site:quarry_store': 'rpg-stores',

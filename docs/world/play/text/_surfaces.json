@@ -349,7 +349,7 @@
    "voice": "label",
    "limit": 90,
    "assign": "system",
-   "entries": 62
+   "entries": 63
   },
   "bed": {
    "about": "Answer of a bed or a room when it is checked",
@@ -1895,7 +1895,7 @@
    "key": "morning",
    "needs": [],
    "file": "src/sim/player.ts",
-   "line": 296,
+   "line": 303,
    "now": "You wake rested",
    "voice": "sight",
    "limit": 60,
@@ -2043,7 +2043,7 @@
    "key": "morning",
    "needs": [],
    "file": "src/sim/player.ts",
-   "line": 296,
+   "line": 303,
    "now": "Morning",
    "voice": "sight",
    "limit": 40,
@@ -29238,7 +29238,7 @@
    "key": "bed_lost",
    "needs": [],
    "file": "src/sim/player.ts",
-   "line": 307,
+   "line": 314,
    "now": "Your bedroll is gone.",
    "voice": "label",
    "limit": 90,
@@ -29616,6 +29616,17 @@
    "limit": 90,
    "assign": "system"
   },
+  "toast:no_rest_held": {
+   "surface": "toast",
+   "key": "no_rest_held",
+   "needs": [],
+   "file": "src/sim/player.ts",
+   "line": 265,
+   "now": "",
+   "voice": "label",
+   "limit": 90,
+   "assign": "rpg-stones"
+  },
   "toast:no_room": {
    "surface": "toast",
    "key": "no_room",
@@ -29787,7 +29798,7 @@
    "key": "resting.many",
    "needs": [],
    "file": "src/sim/player.ts",
-   "line": 289,
+   "line": 295,
    "now": "{names} and {name} are resting ({n}/{m})",
    "voice": "label",
    "limit": 90,
@@ -29805,7 +29816,7 @@
    "key": "resting.one",
    "needs": [],
    "file": "src/sim/player.ts",
-   "line": 289,
+   "line": 295,
    "now": "{name} is resting ({n}/{m})",
    "voice": "label",
    "limit": 90,
