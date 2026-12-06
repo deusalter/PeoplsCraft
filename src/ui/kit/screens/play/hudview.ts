@@ -28,6 +28,8 @@ export interface ToastView { frame: Colour; icon?: string; title: string; line?:
 
 export interface HudView {
   hidden: boolean;
+  /** The screen at a fall stands over the HUD: no crosshair under its lines (DIRECTION, the screen at a fall). */
+  fallen?: boolean;
   compass: { heading: number; marks: CompassMark[]; night: { n: number; of: number } | null; place?: string; winds?: string[] };
   /** The column under the compass: a great feeder, an older animal, the world event, held great stones. */
   bars: Omit<BossOpts, 'x' | 'y'>[];
@@ -198,7 +200,7 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
     out.push({ ...chat({ x: L(4), bottom: chatBottom(W, H), lines: v.chat, wrap: chatWrap(W), most: Math.floor((chatBottom(W, H) - top) / 10) }), id: 'chat' });
   }
 
-  out.push(crosshair({ x: L(cx - 4), y: Math.floor(H / 2) - 4, hit: v.hit }));
+  if (!v.fallen) out.push(crosshair({ x: L(cx - 4), y: Math.floor(H / 2) - 4, hit: v.hit }));
   if (v.held) out.push(washedLine(L(cx - Math.floor(measure(v.held.text) / 2)) - 2, H - 66, v.held.text, v.held.c, 'held'));
   // Each figure stands 2 right of its mark, its digits centred on the mark's 9 rows.
   const leesX = 9 + 2 + measure(v.defence) + 8;

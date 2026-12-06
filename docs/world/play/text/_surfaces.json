@@ -778,13 +778,13 @@
  "never_shown": [
   {
    "file": "src/game.ts",
-   "line": 693,
+   "line": 694,
    "text": "chunks  ${c.meshed} meshed",
    "why": "the F3 overlay (game.ts debugLines: chunks, draw, cpu, pos, world, ents, view, with facing words such as \"north (-z)\"): a developer readout of counts, timings and positions, not game text"
   },
   {
    "file": "src/game.ts",
-   "line": 690,
+   "line": 691,
    "text": "'north (-z)', 'west (-x)', 'south (+z)', 'east (+x)'",
    "why": "the facing words of the F3 overlay's pos line: part of the same developer readout"
   },
@@ -898,37 +898,37 @@
   },
   {
    "file": "src/game.ts",
-   "line": 694,
+   "line": 695,
    "text": "draw    ${info.render.calls} calls",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 695,
+   "line": 696,
    "text": "cpu     chunks ${this.prof.world",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 696,
+   "line": 697,
    "text": "pos     ${p.x.toFixed(2)}",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 697,
+   "line": 698,
    "text": "world   ${DIMS[this.dim].name}",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 698,
+   "line": 699,
    "text": "ents    ${this.ents.mobCount} creatures",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 699,
+   "line": 700,
    "text": "view    ${w.renderDist} chunks",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
@@ -1096,7 +1096,7 @@
   },
   {
    "file": "src/ui/kit/root.ts",
-   "line": 248,
+   "line": 251,
    "text": ": ${v} is not a whole unit",
    "why": "an assertion on the kit's drawn letters, colours and pictures, thrown as they are read: it fails only in a broken build and reaches a developer's console"
   },
@@ -11622,13 +11622,13 @@
    "key": "closed",
    "needs": [],
    "file": "src/game.ts",
-   "line": 265,
+   "line": 266,
    "now": "The connection was closed.",
    "voice": "label",
    "limit": 100,
    "assign": "system",
    "at": [
-    "src/game.ts:265",
+    "src/game.ts:266",
     "src/ui/play/menus.ts:288"
    ]
   },
@@ -11778,7 +11778,7 @@
    "key": "no_save",
    "needs": [],
    "file": "src/game.ts",
-   "line": 316,
+   "line": 317,
    "now": "Saving is unavailable",
    "voice": "label",
    "limit": 100,
@@ -11964,7 +11964,7 @@
    "key": "save_failed",
    "needs": [],
    "file": "src/game.ts",
-   "line": 348,
+   "line": 349,
    "now": "Save failed. Your progress may not be kept.",
    "voice": "label",
    "limit": 100,
@@ -12114,7 +12114,7 @@
    "key": "at",
    "needs": [],
    "file": "src/game.ts",
-   "line": 344,
+   "line": 345,
    "now": "  ·  at {x}, {y}, {z}",
    "voice": "label",
    "limit": 60,
@@ -12154,7 +12154,7 @@
    "key": "cause.fall",
    "needs": [],
    "file": "src/game.ts",
-   "line": 343,
+   "line": 344,
    "now": "The ground was farther than it looked",
    "voice": "sight",
    "limit": 60,
@@ -12165,7 +12165,7 @@
    "key": "cause.hunger",
    "needs": [],
    "file": "src/game.ts",
-   "line": 343,
+   "line": 344,
    "now": "Starved",
    "voice": "sight",
    "limit": 60,
@@ -12176,7 +12176,7 @@
    "key": "cause.lava",
    "needs": [],
    "file": "src/game.ts",
-   "line": 343,
+   "line": 344,
    "now": "Lava does not negotiate",
    "voice": "sight",
    "limit": 60,
@@ -12187,7 +12187,7 @@
    "key": "cause.none",
    "needs": [],
    "file": "src/game.ts",
-   "line": 341,
+   "line": 342,
    "now": "You did not get back up",
    "voice": "sight",
    "limit": 60,
@@ -12199,7 +12199,7 @@
    "key": "cause.shot",
    "needs": [],
    "file": "src/game.ts",
-   "line": 343,
+   "line": 344,
    "now": "Slain by a projectile",
    "voice": "sight",
    "limit": 60,
@@ -12211,7 +12211,7 @@
    "key": "cause.slain",
    "needs": [],
    "file": "src/game.ts",
-   "line": 343,
+   "line": 344,
    "now": "Slain by {name}",
    "voice": "sight",
    "limit": 60,
@@ -12237,7 +12237,7 @@
    "key": "cause.void",
    "needs": [],
    "file": "src/game.ts",
-   "line": 343,
+   "line": 344,
    "now": "There was nothing under you",
    "voice": "sight",
    "limit": 60,
@@ -19324,7 +19324,7 @@
    "key": "coords",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 286,
+   "line": 288,
    "now": "X {x}  Y {y}  Z {z}  ·  {h}:{mm}",
    "voice": "label",
    "limit": 40,
@@ -19430,7 +19430,7 @@
    "key": "no_arrows",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 358,
+   "line": 360,
    "now": "  ·  no arrows",
    "voice": "label",
    "limit": 40,
@@ -19544,7 +19544,7 @@
    "key": "saved",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 238,
+   "line": 240,
    "now": "Saved",
    "voice": "label",
    "limit": 40,
@@ -21650,14 +21650,14 @@
    "key": "bed",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 143,
+   "line": 145,
    "now": "",
    "voice": "label",
    "limit": 40,
    "assign": "rpg-map",
    "at": [
-    "src/ui/play/map.ts:143",
-    "src/ui/play/map.ts:144"
+    "src/ui/play/map.ts:145",
+    "src/ui/play/map.ts:146"
    ]
   },
   "map.ui:cooling": {
@@ -21683,7 +21683,7 @@
    "key": "fall",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 145,
+   "line": 147,
    "now": "",
    "voice": "label",
    "limit": 40,
@@ -21705,15 +21705,15 @@
    "key": "killed",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 139,
+   "line": 141,
    "now": "",
    "voice": "label",
    "limit": 40,
    "assign": "rpg-map",
    "at": [
-    "src/ui/play/map.ts:139",
-    "src/ui/play/map.ts:164",
-    "src/ui/play/map.ts:165"
+    "src/ui/play/map.ts:141",
+    "src/ui/play/map.ts:166",
+    "src/ui/play/map.ts:167"
    ]
   },
   "map.ui:known_none": {
@@ -21757,7 +21757,7 @@
    "key": "near_end",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 143,
+   "line": 145,
    "now": "",
    "voice": "label",
    "limit": 40,
@@ -21810,7 +21810,7 @@
    "key": "travel",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 179,
+   "line": 181,
    "now": "",
    "voice": "label",
    "limit": 40,
@@ -23170,7 +23170,7 @@
    "key": "bed",
    "needs": [],
    "file": "src/game.ts",
-   "line": 508,
+   "line": 509,
    "now": "Right-click: rest / set spawn",
    "voice": "label",
    "limit": 48,
@@ -23181,7 +23181,7 @@
    "key": "berries",
    "needs": [],
    "file": "src/game.ts",
-   "line": 508,
+   "line": 509,
    "now": "Right-click: pick berries",
    "voice": "label",
    "limit": 48,
@@ -23207,7 +23207,7 @@
    "key": "needs_pick",
    "needs": [],
    "file": "src/game.ts",
-   "line": 509,
+   "line": 510,
    "now": "Needs {a} {tier} pick or better",
    "voice": "label",
    "limit": 48,
@@ -23224,7 +23224,7 @@
     "boss:7"
    ],
    "file": "src/game.ts",
-   "line": 507,
+   "line": 508,
    "now": "Answers only at night",
    "voice": "label",
    "limit": 48,
@@ -23249,7 +23249,7 @@
    "key": "open",
    "needs": [],
    "file": "src/game.ts",
-   "line": 508,
+   "line": 509,
    "now": "Right-click: open",
    "voice": "label",
    "limit": 48,
@@ -23271,7 +23271,7 @@
    "key": "room",
    "needs": [],
    "file": "src/game.ts",
-   "line": 508,
+   "line": 509,
    "now": "Right-click: check this room",
    "voice": "label",
    "limit": 48,
@@ -23282,15 +23282,15 @@
    "key": "take_control",
    "needs": [],
    "file": "src/game.ts",
-   "line": 511,
+   "line": 512,
    "now": "Click to take control",
    "voice": "label",
    "limit": 48,
    "assign": "system",
    "at": [
-    "src/game.ts:511",
-    "src/ui/play/hud.ts:229",
-    "src/ui/play/hud.ts:312"
+    "src/game.ts:512",
+    "src/ui/play/hud.ts:231",
+    "src/ui/play/hud.ts:314"
    ]
   },
   "prompt:talk": {
@@ -23300,7 +23300,7 @@
     "mob:n_walker"
    ],
    "file": "src/game.ts",
-   "line": 498,
+   "line": 499,
    "now": "Right-click: speak to {name}",
    "voice": "label",
    "limit": 48,
@@ -23315,7 +23315,7 @@
    "key": "trade",
    "needs": [],
    "file": "src/game.ts",
-   "line": 498,
+   "line": 499,
    "now": "Right-click: trade with {name}",
    "voice": "label",
    "limit": 48,
@@ -23508,7 +23508,7 @@
    "assign": "system",
    "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar",
    "at": [
-    "src/ui/play/map.ts:64",
+    "src/ui/play/map.ts:66",
     "src/ui/questView.ts:43"
    ]
   },
@@ -23524,7 +23524,7 @@
    "assign": "system",
    "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar",
    "at": [
-    "src/ui/play/map.ts:64",
+    "src/ui/play/map.ts:66",
     "src/ui/questView.ts:43"
    ]
   },
@@ -23540,7 +23540,7 @@
    "assign": "system",
    "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar",
    "at": [
-    "src/ui/play/map.ts:64",
+    "src/ui/play/map.ts:66",
     "src/ui/questView.ts:43"
    ]
   },
@@ -23556,7 +23556,7 @@
    "assign": "system",
    "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar",
    "at": [
-    "src/ui/play/map.ts:64",
+    "src/ui/play/map.ts:66",
     "src/ui/questView.ts:43"
    ]
   },
@@ -23572,7 +23572,7 @@
    "assign": "system",
    "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar",
    "at": [
-    "src/ui/play/map.ts:64",
+    "src/ui/play/map.ts:66",
     "src/ui/questView.ts:43"
    ]
   },
@@ -23588,7 +23588,7 @@
    "assign": "system",
    "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar",
    "at": [
-    "src/ui/play/map.ts:64",
+    "src/ui/play/map.ts:66",
     "src/ui/questView.ts:43"
    ]
   },
@@ -23604,7 +23604,7 @@
    "assign": "system",
    "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar",
    "at": [
-    "src/ui/play/map.ts:64",
+    "src/ui/play/map.ts:66",
     "src/ui/questView.ts:43"
    ]
   },
@@ -23620,7 +23620,7 @@
    "assign": "system",
    "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar",
    "at": [
-    "src/ui/play/map.ts:64",
+    "src/ui/play/map.ts:66",
     "src/ui/questView.ts:43"
    ]
   },
@@ -23730,7 +23730,7 @@
    "assign": "system",
    "at": [
     "src/game.ts:117",
-    "src/game.ts:298"
+    "src/game.ts:299"
    ]
   },
   "realm:returning": {
@@ -28970,7 +28970,7 @@
    "key": "stack",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 358,
+   "line": 360,
    "now": "{item} x{n}",
    "voice": "label",
    "limit": 40,
@@ -28981,7 +28981,7 @@
    ],
    "note": "a name with how many: the head of a recipe tooltip when the recipe makes more than one, a row of the shop's buy-back list, and the arrows a held bow will fire next beside its name",
    "at": [
-    "src/ui/play/hud.ts:358",
+    "src/ui/play/hud.ts:360",
     "src/ui/play/stack.ts:117",
     "src/ui/play/stack.ts:139"
    ]
@@ -29672,7 +29672,7 @@
    "key": "pickup",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 237,
+   "line": 239,
    "now": "+{n} {item}  ({total})",
    "voice": "label",
    "limit": 90,
@@ -29713,7 +29713,7 @@
    "key": "restarted",
    "needs": [],
    "file": "src/game.ts",
-   "line": 286,
+   "line": 287,
    "now": "Server restarted",
    "voice": "label",
    "limit": 90,
@@ -31834,7 +31834,7 @@
    "key": "fitted_can",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 323,
+   "line": 325,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -31845,7 +31845,7 @@
    "key": "fitted_cannot",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 324,
+   "line": 326,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -31900,7 +31900,7 @@
    "key": "loosen",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 323,
+   "line": 325,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -31969,7 +31969,7 @@
     "src/ui/play/books.ts:78",
     "src/ui/play/books.ts:93",
     "src/ui/play/books.ts:230",
-    "src/ui/play/hud.ts:348"
+    "src/ui/play/hud.ts:350"
    ]
   },
   "ui.core:pack": {
@@ -32147,7 +32147,7 @@
    "key": "at",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 195,
+   "line": 197,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32163,7 +32163,7 @@
    "key": "at_unwalked",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 193,
+   "line": 195,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32178,7 +32178,7 @@
    "key": "closer",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 242,
+   "line": 244,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32189,7 +32189,7 @@
    "key": "closest",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 242,
+   "line": 244,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32200,7 +32200,7 @@
    "key": "cooling",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 179,
+   "line": 181,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32214,7 +32214,7 @@
    "key": "farther",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 242,
+   "line": 244,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32225,7 +32225,7 @@
    "key": "farthest",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 242,
+   "line": 244,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32236,7 +32236,7 @@
    "key": "mark",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 243,
+   "line": 245,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32247,7 +32247,7 @@
    "key": "more_places",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 171,
+   "line": 173,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32261,7 +32261,7 @@
    "key": "no_stone",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 180,
+   "line": 182,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32272,7 +32272,7 @@
    "key": "point_at",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 242,
+   "line": 244,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32283,7 +32283,7 @@
    "key": "recall_bed",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 183,
+   "line": 185,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32294,7 +32294,7 @@
    "key": "recall_spawn",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 183,
+   "line": 185,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32305,7 +32305,7 @@
    "key": "remove",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 243,
+   "line": 245,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32316,7 +32316,7 @@
    "key": "road",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 141,
+   "line": 143,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32330,7 +32330,7 @@
    "key": "room",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 190,
+   "line": 192,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32341,7 +32341,7 @@
    "key": "room_none",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 190,
+   "line": 192,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32352,7 +32352,7 @@
    "key": "room_shut",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 190,
+   "line": 192,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32429,7 +32429,7 @@
    "key": "way",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 68,
+   "line": 70,
    "now": "",
    "voice": "label",
    "limit": 48,

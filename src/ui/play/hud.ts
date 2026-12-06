@@ -148,7 +148,8 @@ export class PlayHud {
     this.syncFlags();
     const t0 = this.toasts[0];
     // a long queue goes by faster, so a toast is not still showing long after what it told of
-    if (t0 && !this.banners.length) { t0.t += dt; if (t0.t > (this.toasts.length > 2 ? 2 : TOAST_S)) this.toasts.shift(); }
+    // a toast waits out a fall: the fall's column stands where it would
+    if (t0 && !this.banners.length && !g.stats.dead) { t0.t += dt; if (t0.t > (this.toasts.length > 2 ? 2 : TOAST_S)) this.toasts.shift(); }
     for (const f of this.feed) f.t += dt;
     while (this.feed.length && this.feed[0].t > FEED_S) this.feed.shift();
     if (this.banners[0]) { this.banners[0].t += dt; if (this.banners[0].t > BANNER_S) this.banners.shift(); }
@@ -207,7 +208,7 @@ export class PlayHud {
       Math.round(deg(p.yaw) * 84 / 69), Math.floor(g.clock * 24 * 60), this.toasts[0]?.key ?? '', this.feed.map((f) => f.n).join(','), this.banners[0]?.title ?? '',
       this.social.rosterRev, this.social.chatRev, g.rpg.rev.held, g.rpg.rev.asks, g.rpg.rev.ps, g.rpg.rev.elders, g.quests.tracker().key, g.quests.tracker().have,
       this.nameT > 0, this.savedT > 0, this.hitT > 0, this.crit, Math.ceil(this.blowT / 0.15), Math.ceil(this.gate.a * 3), this.gate.gold, this.sightText ?? '', this.prompt ?? '',
-      this.targetSig(), this.visible, this.chat.isOpen, this.roster.shown, this.marksSig, Math.floor(this.now), this.seen.size,
+      this.targetSig(), st.dead, this.visible, this.chat.isOpen, this.roster.shown, this.marksSig, Math.floor(this.now), this.seen.size,
     ].join('|');
   }
 
@@ -223,16 +224,17 @@ export class PlayHud {
     const m = this.model ?? this.hudModel();
     const view: HudView = {
       hidden: !this.visible || !g.ready,
+      fallen: st.dead,
       compass: { heading: deg(-p.yaw), marks: this.compassMarks(m.askPips), night: this.night(), place: this.place(), winds: [0, 2, 4, 6].map((i) => WINDS[i]()) },
       bars: this.bars(m),
-      look: this.look(),
+      look: st.dead ? null : this.look(),
       prompt: this.prompt === tx('prompt:take_control') ? this.prompt : null,
       sight: this.sightText,
       // the roster held with Tab covers the right column: the crew, the Guide's step and the toasts make way (5.24)
       crew: this.roster.shown ? null : this.crew(),
       states: this.states(),
       tracker: this.roster.shown ? null : this.tracker(),
-      toast: this.roster.shown ? null : this.toasts[0] ?? null,
+      toast: this.roster.shown || st.dead ? null : this.toasts[0] ?? null,
       banner: this.banners[0] ? { frame: this.banners[0].frame, title: this.banners[0].title, line: this.banners[0].line || undefined, colour: lineOf(this.banners[0].frame) } : null,
       feed: this.feed.map((f) => ({ text: tx('toast:pickup', { n: f.n, item: f.name, total: f.total }), c: f.c })),
       saved: this.savedT > 0 ? tx('hud:saved') : null,
