@@ -201,18 +201,24 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
   const hotbarNode = { ...hotbar({ x: L(cx - 91), y: H - 24, chosen: v.hotbar.chosen, cells: v.hotbar.cells, cooling: v.hotbar.cooling, keys: v.hotbar.keys }), id: 'hotbar' };
   const out: Node[] = [];
 
-  out.push(compass({ x: L(cx - 91), y: 2, heading: v.compass.heading, marks: v.compass.marks, night: v.compass.night ?? undefined, place: v.compass.place, winds: v.compass.winds }));
+  // While bars stand under the compass its place line is left out: in a fight the coordinates stood over the first
+  // name and made six readouts in the column.
+  const place = v.bars.length ? undefined : v.compass.place;
+  out.push(compass({ x: L(cx - 91), y: 2, heading: v.compass.heading, marks: v.compass.marks, night: v.compass.night ?? undefined, place, winds: v.compass.winds }));
   // What stands in the centre column under the compass's line, which the toast must keep 4 clear of.
   let centre: Rect | null = null;
+  // the readout's place with the place line on, which the toast's slot keeps to whether or not the line shows
   const lookY0 = READOUT_Y + (v.compass.place ? 9 : 0);
-  let lookY = lookY0;
+  let lookY = READOUT_Y + (place ? 9 : 0);
   if (v.bars.length) {
-    const y0 = BOSS_Y + (v.compass.place ? 9 : 0), bars = v.bars.slice(0, BARS_MOST);
+    const y0 = BOSS_Y, bars = v.bars.slice(0, BARS_MOST);
     bars.forEach((b, i) => out.push({ ...bossBar({ ...b, x: L(cx - 91), y: y0 + i * BOSS_PITCH }), id: `boss.${i}`, read: { text: b.name } }));
     centre = { x: L(cx - 91), y: y0, w: 182, h: (bars.length - 1) * BOSS_PITCH + 18 };
     lookY = centre.y + centre.h + 4;
   }
-  if (v.look) {
+  // A creature already named on a bar is not named again by the readout under it: Mahatam was shown twice.
+  const named = v.look && v.bars.slice(0, BARS_MOST).some((b) => b.name === v.look!.name || b.name.startsWith(`${v.look!.name}, `));
+  if (v.look && !named) {
     const r = { ...readout({ ...v.look, cx: L(cx), y: lookY }), id: 'look' };
     out.push(r);
     centre = span(centre, r);
@@ -242,7 +248,9 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
   const n = frames.length;
   frames.forEach((f, i) => out.push(statusFrame({ ...f, x: R(4 + 18 + (n - 1 - i) * STATUS_PITCH) })));
   const stepY = n ? statusY + STATUS_H + 2 : statusY;
-  const step = v.tracker ? tracker(R(4), stepY, v.tracker.step, v.tracker.have) : null;
+  let step: Node | null = v.tracker ? tracker(R(4), stepY, v.tracker.step, v.tracker.have) : null;
+  // On a narrow stage the step's row is the bars' row: while bars stand there the step waits, as the bar is the fight's.
+  if (step && centre && meets(step, centre, 2)) step = null;
   if (step) out.push(step);
 
   // The band under the readout: the banner, or else a site's line, one at a time. It is centred in the hotbar's
