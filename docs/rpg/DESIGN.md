@@ -1074,7 +1074,7 @@ Why these sizes: a first kill (+80) and one householder (+40) make householder n
 | | 2 | 180 | Trade at a fire in tokens | `talk` to one of a fire's people opens the fire's window: fuel taken for tokens (1 Mūda per 16 fuel items), and a night inside the light (from dusk to first light, clock 0.50 to 0.98, one Mūda shown and spent: the player is fed at once, the `fed` buff, and wakes Rested, the `dawn` buff, if at first light they are still inside that fire's light; the fire's people do not strike them that night). No goods: worked pieces, salves and hard-headed arrows are never brought inside the light (5.3, What a march cannot burn) and stay the Deserter's stock |
 | | 3 | 400 | Where the sand country's stores lie | The map shows every Sand Store within 1200 strides of each seen fire (a `fire_ring` origin in a known cell, 5.2; derived from the seed and `known` on the client once the flag is set); the codex step `sand` of `site:sand_store` opens (0.9); the Deserter's `sandstore` ask can be offered |
 | | 4 | 800 | Fighters who walk with a crew by day | Section 6.4 |
-| | 5 | 1500 | Their telling of the stones | `fire.tell:<n>` lines for each altar kind and the codex step `sand` of `people:sand` (0.9) |
+| | 5 | 1500 | Their telling of the stones | `fire.tell:altar<n>` lines for each altar kind of the living ground: as a fire's window opens, the one whose window it is says one over its head (`sy`), each kind once for the crew in turn (flag `told:fire.altar<n>`), then any of them (`fireTell`); and the codex step `sand` of `people:sand` (0.9) |
 
 A notch is gained when the points reach its threshold and lost only when they fall below 0.9 of it (householder notch 2: gained at 300, lost below 270); the flag `notch:h.<n>` or `notch:s.<n>` is set and deleted with it (`sim.addFlag`, `sim.delFlag`). Reason: standing moves a few points at each dusk and dawn (chests of remains by a wall, held hearths, burned kills), and a crew sitting at a threshold would otherwise lose and regain a notch, with a toast to everyone and asks and goods opening and closing, every day. A notch lost during a held night does not end the night (section 11).
 
@@ -1188,7 +1188,7 @@ File `docs/world/play/text/rpg-standing.json` (part 5):
 | `standing.rise`, `standing.fall` | `h`, `s` | 4 (each a list of 5 to 7 short lines for the page: what raises and lowers it) | label | 60 a line |
 | `folk.loose` | 7 townsfolk x 8 kills (only those a townsperson has seen; the Deserter has none) | 56 | born | 140 |
 | `fire.tell` | 6 living-ground altar kinds | 6 | sand | 160 |
-| `fire.say` | `fuel_taken`, `night_token` (a token shown at dusk; `fire.say:night` is step 4's), `walk`, `walk_home`, `walk_refused` (a small feeder out or a staff in hand) | 5 | sand | 100 |
+| `fire.say` | `fuel_taken`, `night_token` (a token shown at dusk; `fire.say:night` is step 4's; both said over the head of the one whose window it is, by `fireNight`), `walk`, `walk_home`, `walk_refused` (a small feeder out or a staff in hand) | 5 | sand | 100 |
 | `eight.born` | 8 bosses (the bestiary step `born` of each of the eight, 0.9) | 8 | born (a householder's account) | 200 |
 | `codex.sand` | `people:sand` (their telling of the stones, notch 5), `site:sand_store` (where their stores lie, notch 3) (0.9) | 2 | sand | 200 |
 | `toast` | `notch_up` ("{people}: {opens}."), `notch_down` | 2 | label | 60 |

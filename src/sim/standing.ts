@@ -236,17 +236,28 @@ export function fireOp(s: OpState, op: Extract<InvOp, { o: 'give' }>, ctx: OpCtx
   return { ok: true, snd: 'buy' };
 }
 
-/** After a successful `give` with `a` 8 or 9 (6.6): a dealing at a fire; for 9, `p.fireNight` set to the fire of the open
- *  window and `fed` given. */
+/** After a successful `give` with `a` 8 or 9 (6.6): a dealing at a fire, answered by the one whose window it is; for 9,
+ *  `p.fireNight` set to the fire of the open window and `fed` given. */
 export function fireNight(sim: Sim, p: SimPlayer, a = 9): void {
   move(sim, 'fireDeal');
-  if (a !== 9) return;
   const m = p.window?.mob !== undefined ? sim.realms[0].mobs.byId(p.window.mob) : null;
+  if (m?.camp) sayAt(sim, m, a === 9 ? 'night_token' : 'fuel_taken');
+  if (a !== 9) return;
   if (m?.camp) p.fireNight = m.camp.key;
   p.stats.buffs.set('fed', 120); p.stats.recompute(p.inv);
 }
 /** `talk` to one of a fire's people: true when the fire's window may open for this player (notch 2, 6.6). */
 export function fireTalk(sim: Sim, p: SimPlayer, m: Mob): boolean { return !!m.camp && sim.flags.has('notch:s.2') && !m.camp.foe(p); }
+/** The altar kinds of the living ground whose stones a fire's people tell of (`fire.tell:altar<n>`). */
+const TELL = [1, 2, 3, 5, 7, 8];
+/** Sand notch 5 (6.2): as its window opens, one of a fire's people tells of a kind of stone, each once for the crew in
+ *  turn and then any of them. */
+export function fireTell(sim: Sim, m: Mob): void {
+  if (!sim.flags.has('notch:s.5')) return;
+  const n = TELL.find((k) => !sim.flags.has('told:fire.altar' + k)) ?? TELL[Math.floor(sim.rnd() * TELL.length)];
+  sim.addFlag('told:fire.altar' + n);
+  sim.sink.emit({ dim: 0, x: m.x, y: m.y, z: m.z, r: 40 }, ['sy', m.id, 'fire.tell:altar' + n, 0]);
+}
 /** The player took a night inside this fire's light (`SimPlayer.fireNight`): its people do not strike them tonight. */
 export function fireGuest(camp: Camp, p: SimPlayer): boolean { return p.fireNight === camp.key; }
 

@@ -7,7 +7,8 @@ import { GEN, SEA } from '../../src/core/constants';
 import { B } from '../../src/data/blocks';
 import { NPCS } from '../../src/data/npcs';
 import { MOVE, type StandingKey } from '../../src/data/standing';
-import { breakBlock, dropItem, invOp } from '../../src/sim/actions';
+import { breakBlock, dropItem, invOp, onTalk } from '../../src/sim/actions';
+import { peopleLine } from '../../src/client/peopletext';
 import { placeGate } from '../../src/sim/gates';
 import type { ChunkSource } from '../../src/sim/chunksource';
 import type { Fx, Sink } from '../../src/sim/fx';
@@ -279,4 +280,31 @@ test('the sand step of the Sand Store opens at sand notch 3 and that of the sand
   assert.ok(!sim.flags.has('cx:people:sand.sand'));
   standingCheat(sim, ['standing', 's', '1500']); sim.codex.tick();
   assert.ok(sim.flags.has('cx:people:sand.sand'), 'their telling, at 5');
+});
+
+test('a fire\'s people answer a fuel trade and a night\'s token, and at sand notch 5 tell of the stones, each kind once in turn', () => {
+  const { sim, fire: [fx, , fz] } = rig();
+  const said: string[] = [], sink = sim.sink, emit = sink.emit.bind(sink);
+  sink.emit = (to, ev) => { if (ev[0] === 'sy') said.push(ev[2]); emit(to, ev); };
+  standingCheat(sim, ['standing', 's', '200']);
+  const a = stand(sim, 'a', fx + 6, fz);
+  run(sim, 60);
+  const body = sim.realms[0].mobs.list.find((m) => m.active && m.camp)!;
+  const near = (): void => { a.body.teleport(body.x + 1, body.y, body.z); };
+  near();
+  assert.ok(onTalk(sim, a, { t: 'talk', id: body.id }), 'the window opens');
+  assert.equal(said.filter((k) => k.startsWith('fire.tell:')).length, 0, 'no telling below notch 5');
+  a.inv.add({ k: 'coal', n: 16 });
+  assert.equal((near(), invOp)(sim, a, 1, { o: 'give', a: 8 }).ok, true);
+  assert.ok(said.includes('fire.say:fuel_taken'), 'the fuel taken is answered');
+  sim.shared.clock = 0.6; near();
+  assert.equal(invOp(sim, a, 2, { o: 'give', a: 9 }).ok, true);
+  assert.ok(said.includes('fire.say:night_token'), 'the token shown is answered');
+  for (const k of ['fire.say:fuel_taken', 'fire.say:night_token', 'fire.say:walk']) assert.ok(peopleLine(k, 0), `the client has a line for ${k}`);
+  standingCheat(sim, ['standing', 's', '1500']);
+  sim.shared.clock = 0.3;
+  for (let i = 0; i < 6; i++) { a.window = null; near(); onTalk(sim, a, { t: 'talk', id: body.id }); }
+  const told = said.filter((k) => k.startsWith('fire.tell:'));
+  assert.deepEqual(told, [1, 2, 3, 5, 7, 8].map((n) => 'fire.tell:altar' + n), 'each kind of stone once, in turn');
+  for (const k of told) assert.ok(peopleLine(k, 0), k);
 });

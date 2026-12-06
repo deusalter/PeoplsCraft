@@ -1080,13 +1080,13 @@
   },
   {
    "file": "src/sim/standing.ts",
-   "line": 331,
+   "line": 342,
    "text": "'standing h|s <n>'",
    "why": "a developer command's usage line"
   },
   {
    "file": "src/sim/standing.ts",
-   "line": 334,
+   "line": 345,
    "text": "return `standing h ${s.h} s ${s.s}`",
    "why": "the reply of the standing command, the two numbers: a developer readout"
   },

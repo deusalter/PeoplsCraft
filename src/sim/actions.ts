@@ -23,7 +23,7 @@ import { folkOccasion } from '../data/npcs';
 import { type SimPlayer, active, recall, useBed } from './player';
 import { benchEnt, benchPlaced, benchRenew, benchTier, settle, settleClock } from './bench';
 import { chestHeld, fittedUse, storeChest } from './stores';
-import { burnLees, fireNight, fireTalk } from './standing';
+import { burnLees, fireNight, fireTalk, fireTell } from './standing';
 import { armMul, drank, torchWound } from './states';
 import { turnLine } from './turn';
 import { altarUse, baitRefused } from './stones';
@@ -613,6 +613,7 @@ export function onTalk(sim: Sim, p: SimPlayer, m: C2SOf<'talk'>): boolean {
     if (!fireTalk(sim, p, mob)) return false;
     mob.talk = TALK_HOLD;
     setWindow(sim, p, { mode: 'shop', npc: 'fire', mob: mob.id, sold: [] }); announce(sim, p, { t: 'open', mode: 'shop', npc: 'fire' });
+    fireTell(sim, mob);
     return true;
   }
   if (!npcOf(mob.def.key)) return false;
