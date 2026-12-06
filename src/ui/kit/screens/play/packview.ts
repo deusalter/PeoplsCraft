@@ -236,9 +236,12 @@ function mainParts(v: PackView, upper: boolean, pages = true): Node[] {
 function wide(v: PackView, ui: Ui): Node {
   const making = v.tab === 2;
   const left = making ? 0 : BODY_W - 1, right = making ? RECIPE_W - 1 : 0;
-  // The slab and its panel are centred together, as the tradition moves its pack aside when the recipe book opens, so
-  // that neither side of the pair stands near an edge of the screen.
-  const mx = Math.min(Math.max(3 + left, Math.floor((ui.w - left - 176 - right) / 2) + left), ui.w - 3 - 176 - right);
+  // The pack stands still whichever panel is fastened to it: midway between the leftmost place that leaves the body
+  // panel room at its left and the rightmost that leaves the patterns room at its right, so that a tab changes only
+  // the panel. Centring each pair on its own moved the pack 125 units under the pointer when the patterns opened. Where
+  // the screen is too narrow for both, each panel moves the pack only the few units it must.
+  const lo = 3 + BODY_W - 1, hi = ui.w - 3 - 176 - (RECIPE_W - 1);
+  const mx = Math.min(Math.max(3 + left, Math.floor((lo + hi) / 2)), ui.w - 3 - 176 - right);
   const at = place(ui, 176, 182, 21);
   const win = { x: mx - left, y: at.y, w: left + 176 + right, h: 182 };
   const w = v.words;

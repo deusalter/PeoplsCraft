@@ -1,7 +1,7 @@
 // The only file that touches a 2D context. Every draw is a fillRect or a drawImage at whole device pixels.
 import { type Colour, HEX, RGB, ci } from './palette';
 import { type PixelMap, type Variant, toRGBA, variantKey } from './pixmap';
-import { type IconImage, type Look, BaseSurface } from './surface';
+import { type IconImage, type Look, BaseSurface, dullCells } from './surface';
 
 export type Ctx = CanvasRenderingContext2D;
 
@@ -71,9 +71,11 @@ export class Atlas {
       const at = this.place(16, 16);
       const px = new Uint8ClampedArray(16 * 16 * 4);
       const [fr, fg, fb] = RGB[ci(flat)];
+      const dull = look === 'dull' ? dullCells(img) : null;
       for (let i = 0; i < 256; i++) {
         if (img.rgba[i * 4 + 3] < 128) continue;
-        if (look === 'flat') { px[i * 4] = fr; px[i * 4 + 1] = fg; px[i * 4 + 2] = fb; }
+        if (dull) { const [r, g, b] = RGB[dull[i]]; px[i * 4] = r; px[i * 4 + 1] = g; px[i * 4 + 2] = b; }
+        else if (look === 'flat') { px[i * 4] = fr; px[i * 4 + 1] = fg; px[i * 4 + 2] = fb; }
         else { px[i * 4] = img.rgba[i * 4]; px[i * 4 + 1] = img.rgba[i * 4 + 1]; px[i * 4 + 2] = img.rgba[i * 4 + 2]; }
         px[i * 4 + 3] = 255;
       }

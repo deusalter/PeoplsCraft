@@ -112,10 +112,11 @@ function cellWell(o: PanelOpts, list: PatternCell[], ui: Ui): Node {
         if (p.laid && !live.focus) ring(s, 1, 1, 16, 16, 'root.4');
         if (b.refused(id)) ring(s, 1, 1, 16, 16, 'blood');
         else if (live.focus) ring(s, 1, 1, 16, 16, 'salt');
-        // A pattern the pack cannot afford is flat in root.4 with the lock where its count would stand: under a half
-        // wash its icon differed from a makeable one only a little in brightness on the dark floor.
+        // A pattern the pack cannot afford is its icon in three greys with the lock where its count would stand: under
+        // a half wash it differed from a makeable one only a little in brightness, and flat in one grey every block was
+        // the same hexagon.
         if (p.makeable) { s.icon(p.icon, 1, 1); paintMakes(s, p.n); }
-        else { s.icon(p.icon, 1, 1, 'flat', 'root.4'); s.map(LOCK, 10, 10); }
+        else { s.icon(p.icon, 1, 1, 'dull'); s.map(LOCK, 10, 10); }
       },
       tip: () => p.tip(),
       on: {
