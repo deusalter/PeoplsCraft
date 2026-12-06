@@ -64,6 +64,7 @@ export class SnapService implements Sink {
       case 'dn': { const id = ev[1]; this.each(to, (l) => { if (l.known.knowsDrop(id)) push(l); }); break; }
       case 'dd': { const id = ev[1]; this.each(to, (l) => { if (l.known.takeDd(id)) push(l); }); break; }
       case 'md': { const id = ev[1]; this.each(to, (l) => { if (l.known.takeMd(id)) push(l); }); break; }
+      case 'ms': { const id = ev[1]; this.each(to, (l) => { if (l.known.takeMs(id)) push(l); }); break; }
       default: this.each(to, push);
     }
   }
