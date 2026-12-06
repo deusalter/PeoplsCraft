@@ -108,7 +108,7 @@ export function driver(page, log) {
   const ui = uiDriver(page, runMs);
   const cmd = (c) => ev((x) => T.cmd(x), c);
   const boot = async () => {
-    await page.waitForFunction(() => window.T, null, { timeout: 60000 });
+    await page.waitForFunction(() => window.T?.game, null, { timeout: 60000 });
     await ev(installHelpers);
     await until(() => R.ready(), null, 40000, 'the world to load');
   };
@@ -399,7 +399,8 @@ export async function run({ page, url, log }) {
     await until(() => R.dead(), null, 30000, 'dying from the fall');
     await until(() => R.deathScreen(), null, 5000, 'the death screen');
     probes['death.screen'] = true;
-    await page.click('button:has-text("Rise again")', { timeout: 5000 });
+    await page.waitForFunction(() => !!window.T.ui.rect('btn:rise'), null, { timeout: 5000 });
+    await uiDriver(page, runMs).press('btn:rise');
     await until(() => !R.dead() && R.ready(), null, 30000, 'respawning');
     await grab();
     await until(() => R.me().onGround, null, 5000, 'standing after respawn');

@@ -1,7 +1,6 @@
-// uilint: pending menus
 // the page's own rules first, so that each web view's own file, loaded with it, stands over them
 import './style.css';
-import { gameName, tx } from './core/text';
+import { tx } from './core/text';
 import { PoolSource } from './client/poolsource';
 import { GEN } from './core/constants';
 import { Session } from './client/session';
@@ -20,9 +19,9 @@ import { InlineSource } from './sim/chunksource';
 import { MemStorage, type Storage } from './sim/storage';
 import { IdbStorage, deleteWorld, storageReady } from './storage/idb';
 import { claimWorld } from './storage/lock';
-import { loadPixelFont } from './ui/pixelfont';
-import { type JoinChoice, type ServerInfo, TitleMenu, type WorldChoice, applyUiScale, loadSettings, noSaveText, playerToken } from './ui/menus';
-import { el } from './ui/web/el';
+import { makeHost } from './ui/play/host';
+import { type JoinChoice, type ServerInfo, type TitleApi, type WorldChoice, createTitle, loadSettings, markIcons, lostLine, noSaveText, playerToken, sayMenu } from './ui/play/menus';
+import { installReadout } from './ui/play/readout';
 import { WorkerPool } from './world/pool';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
@@ -40,40 +39,32 @@ async function boot(): Promise<void> {
   if (import.meta.env.DEV) { const bad = validateData(); if (bad.length) console.error('DATA PROBLEMS\n' + bad.join('\n')); (window as any).dataProblems = bad; }
   const q = new URLSearchParams(location.search);
   if (q.has('gallery')) { (await import('./gallery')).showGallery(); return; }
-  const wait: HTMLElement[] = [];
-  const noSave = await storageReady((msg) => {
-    const box = wait[0] ?? (wait[0] = el('div', '#loading', ui));
-    box.innerHTML = `<h1>${gameName()}</h1><div class="msg"></div>`;
-    (box.querySelector('.msg') as HTMLElement).textContent = msg;
-  });
-  wait[0]?.remove();
+  // the one kit root of the page (WIRING 1.1): every menu, window and the HUD are drawn on it, from the title on
+  const host = makeHost({ icons: markIcons });
+  const settings = loadSettings();
+  host.root.setScale(settings.uiScale || 'auto');
+  // The readout goes in on the title page only (scripts read the title through `T.ui`); a `?quick` world goes straight
+  // into play, where the game installs it, so a script that waits for `window.T` there still waits for the game.
+  let title: TitleApi | null = null;
+  if (!q.has('quick')) installReadout(host, { play: () => false, chat: () => false, title: () => !!title?.open });
+  let wait: { close(): void } | null = null;
+  const noSave = await storageReady((msg) => { wait?.close(); wait = sayMenu(host, msg); });
+  (wait as { close(): void } | null)?.close();
   if (noSave) console.warn('saving is unavailable', noSave);
   const canSave = !noSave;
-  const settings = loadSettings();
-  applyUiScale(settings.uiScale);
-  await loadPixelFont();
-  // No readout is installed here on the title: a dozen scripts (golden's boot, det, perf, twotab, sameworld...) take
-  // `window.T` appearing as the sign that a world's dev tools are in, and a `T` holding only `ui` broke golden --server.
-  // Lane D, which draws the title on the kit, installs `T.ui` with the title's readers and moves those waits to `T.cmd`.
 
   const cores = navigator.hardwareConcurrency || 4;
   const failed = (pool: WorkerPool, e: unknown): void => {
     console.warn('the world could not be opened', e);
     pool.dispose();
-    const box = el('div', '#loading', ui);
-    box.innerHTML = `<h1>${gameName()}</h1><div class="msg"></div>`;
-    (box.querySelector('.msg') as HTMLElement).textContent = tx('error:world_open') + ' ' + (e instanceof Error ? e.message : String(e));
+    sayMenu(host, tx('error:world_open') + ' ' + (e instanceof Error ? e.message : String(e)));
   };
   // A world from the title menu runs in the simulation's worker on its own clock. `?quick` runs it in this page, stepped by
   // the game's frames, and `?quick&worker` in the worker, stepped by the game's frames over messages.
-  const inUse = (): void => {
-    const box = el('div', '#loading', ui);
-    box.innerHTML = `<h1>${gameName()}</h1><div class="msg"></div>`;
-    (box.querySelector('.msg') as HTMLElement).textContent = tx('error:world_other_tab');
-  };
+  const inUse = (): void => { title?.close(); sayMenu(host, tx('error:world_other_tab')); };
   /** `held`: this page already holds the world (D38). The hold lasts as long as the page. */
   const play = async (w: WorldChoice, quick: boolean, held = false): Promise<void> => {
-    if (canSave && !held && !(await claimWorld(w.id))) { document.getElementById('menu')?.remove(); inUse(); return; }
+    if (canSave && !held && !(await claimWorld(w.id))) { inUse(); return; }
     const inWorker = !quick || q.has('worker'), det = q.has('det');
     // one core is the simulation's when it has a thread of its own
     const pool = new WorkerPool(inWorker ? WorkerPool.soloSize(cores) : Math.max(2, Math.min(6, cores - 2)));
@@ -126,12 +117,13 @@ async function boot(): Promise<void> {
     const url = here && !j.address ? ownSocket() : serverUrl(j.address, location);
     if (!url) { setTimeout(() => menu.join(tx('error:address'))); return () => {}; }
     const t = new WsTransport(url), session = new Session(t);
-    let game: Game | null = null, over = false, lost: HTMLElement | null = null;
+    let game: Game | null = null, over = false, lost = false;
+    const line = lostLine(host);
     const stop = (): void => { over = true; t.close(); };
     const heard = t.onMessage!;
     t.onMessage = (m) => {
       heard(m);
-      if (m.t === 'welcome') { lost?.remove(); lost = null; }
+      if (m.t === 'welcome' && lost) { line.lost(false); lost = false; }
       if (game || over) return;
       if (m.t === 'welcome') {
         menu.close();
@@ -145,24 +137,20 @@ async function boot(): Promise<void> {
     t.onClose = (code) => {
       if (over) return;
       if (code !== 'retrying') {
-        lost?.remove(); lost = null;
+        line.lost(false); lost = false;
         // the game's loading screen says why; a game cannot be taken down in place, so the way back is a fresh page
-        if (game) {
-          const back = el('button', 'btn', ui, tx('menu:back_title'));
-          back.style.cssText = 'position:absolute;bottom:18%;left:50%;transform:translateX(-50%);z-index:60;pointer-events:auto';
-          back.onclick = () => location.reload();
-        }
+        if (game) line.ended(() => location.reload());
         return;
       }
       if (!game) menu.status(tx('error:unreachable'), () => { stop(); menu.join(); });
-      else if (!lost) { lost = el('div', '', ui, tx('error:reconnecting')); lost.style.cssText = 'position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:60;padding:6px 14px;background:rgba(10,12,18,0.85);color:#ff9a8a;font-size:13px;letter-spacing:0.06em'; }
+      else if (!lost) { lost = true; line.lost(true); }
     };
     session.join({ name: j.name, token: playerToken(), password: j.password, view: Math.max(VIEW_MIN, Math.min(VIEW_MAX, Math.round(settings.gfx.renderDist))), build: BUILD });
     return stop;
   };
   const autoName = forced !== null ? q.get('name') : null;
-  const menu = new TitleMenu(ui, settings, (w) => void play(w, false), canSave, noSaveText(noSave?.code).menu,
-    { here, address: forced ?? '', onJoin: join, open: forced !== null });
+  const menu = title = createTitle(host, { settings, onPlay: (w) => void play(w, false), canSave, unsaved: noSaveText(noSave?.code).menu,
+    net: { here, address: forced ?? '', onJoin: join, open: forced !== null }, build: BUILD });
   if (autoName) { const stop = join({ address: forced!, name: autoName, password: q.get('password') ?? undefined }); menu.status(tx('menu:join.connecting'), () => { stop(); menu.join(); }); }
 }
 

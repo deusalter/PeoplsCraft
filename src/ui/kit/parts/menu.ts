@@ -86,7 +86,7 @@ export function line(o: { x: number; y: number; w: number; text: string; c: Colo
   const face = o.small ? SMALL : TEXT;
   const t = cut(o.text, o.w, face);
   return {
-    x: o.x, y: o.y, w: o.w + (o.shadow ? 1 : 0), h: face.height + (o.shadow ? 1 : 0),
+    x: o.x, y: o.y, w: o.w + (o.shadow ? 1 : 0), h: face.height + (o.shadow ? 1 : 0), read: { text: t },
     paint: (s) => { s.text(t, o.centre ? centreX(t, 0, o.w, face) : 0, 0, o.c, o.shadow, face); },
   };
 }

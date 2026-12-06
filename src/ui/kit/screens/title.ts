@@ -1,47 +1,16 @@
-// The title (section 6, Title): the mark and four doors on the ground tile.
-import type { Node, Screen } from '../node';
-import { button } from '../parts/button';
-import { titleMark } from '../parts/keycap';
-import { groundMenu, line } from '../parts/menu';
+// The title (section 6, Title): the mark and four doors. On the ground tile in the mock; in the game over the picture of
+// the ground cut through at night, the mark in its sky and the doors in the cut-away earth under its turf.
+// The screen itself is in menus/, which the game imports; this file holds its sample and names it.
+import type { Ui } from '../node';
 import { BUILD, UNSAVED } from '../sample/menus';
-import { firstFocus, go } from './books-common';
+import { go } from './books-common';
 import type { NamedScreen } from './index';
+import { type TitleView, type TitleWords, titleScreen } from './menus/title';
 
-export interface TitleView {
-  build: string;
-  /** Why nothing will be saved, only when it is true. */
-  unsaved?: string;
-  onWorlds(): void;
-  onJoin(): void;
-  onSettings(): void;
-  onControls(): void;
-}
-
-export const titleScreen: Screen<TitleView> = (v, ui) => {
-  firstFocus(ui, 'title', 'title.worlds');
-  const kids: Node[] = [
-    titleMark({ cx: 213, y: 30 }),
-    button({ id: 'title.worlds', x: 113, y: 96, w: 200, label: 'Worlds', onPress: v.onWorlds }),
-    button({ id: 'title.join', x: 113, y: 120, w: 200, label: 'Join a server', onPress: v.onJoin }),
-    button({ id: 'title.settings', x: 113, y: 144, w: 200, label: 'Settings', onPress: v.onSettings }),
-    button({ id: 'title.controls', x: 113, y: 168, w: 200, label: 'Controls', onPress: v.onControls }),
-  ];
-  if (v.unsaved) kids.push(line({ x: 113, y: 78, w: 200, text: v.unsaved, c: 'blood.lt', shadow: true, centre: true }));
-  const root = groundMenu(ui, 'title', kids, {
-    on: {
-      key: (e) => {
-        if (e.key === 'w' || e.key === 'W') { v.onWorlds(); return true; }
-        if (e.key === 'j' || e.key === 'J') { v.onJoin(); return true; }
-      },
-    },
-  });
-  // The build stands at the screen's own bottom left, not in the menu's block.
-  root.kids!.push(line({ x: 4, y: ui.h - 10, w: 80, text: BUILD, c: 'root.4', shadow: true, small: true }));
-  return root;
-};
+const WORDS: TitleWords = { worlds: 'Worlds', join: 'Join a server', settings: 'Settings', controls: 'Controls' };
 
 const view = (unsaved?: string): TitleView => ({
-  build: BUILD, unsaved,
+  words: WORDS, build: BUILD, unsaved,
   onWorlds: () => go('worlds'), onJoin: () => go('join'), onSettings: () => go('settings'), onControls: () => go('controls'),
 });
 

@@ -1,6 +1,5 @@
-// uilint: pending menus
-// The title's picture: the ground cut through at night, drawn in the interface's palette one canvas pixel to the unit
-// and scaled up by a whole number, so it sits on the same grid as the menu's letters and slabs.
+// The title's picture: the ground cut through at night, drawn in the interface's palette one unit at a time onto the
+// kit's own surface, under the title's mark and its four doors, so it sits on the same grid as their letters and stone.
 //
 // What it shows is what the game's name means (docs/world/01-ground.md 1.1). A householder kneels in a cut-away house
 // with a hand on the hearthstone, the pot of lees beside it; the ward's light reaches a fixed distance and no further.
@@ -9,24 +8,18 @@
 // not made of this world's blocks. Each peopl is still joined to it: a thin way runs from an opening in the root up
 // to their feet, and now and then something climbs it. The householder, born here, has none. A piece of ground hangs
 // over a dug-out hill, because ground here stays as it is put.
-import { TITLE_MARK } from './kit/art/title';
-import { type Colour, RGB, byCode, ci } from './kit/palette';
+import { type Colour, CODE, COLOURS, byCode, ci } from './kit/palette';
+import { type PixelMap, coded } from './kit/pixmap';
+import type { Surface } from './kit/surface';
 
 const B = 8;            // a block, in units
 const FPS = 15;         // the picture moves at a sprite's pace, not the display's
 const R = 64;           // how far the ward's light reaches from the stone
 
-/** Where the title's parts stand for a screen W by H units. The menu's column starts at colTop. */
-export function sceneLayout(W: number, H: number) {
-  const markY = Math.max(8, Math.round(H * 0.065));
-  const groundY = Math.round(H * 0.5);
+/** Where the picture's parts stand on a screen W by H units, its turf at `groundY` and the moon under `markY`. */
+function sceneLayout(W: number, H: number, groundY: number, markY: number) {
   const rootY = H - Math.max(20, Math.round(H * 0.085));
-  return { W, H, cx: Math.floor(W / 2), markY, groundY, colTop: groundY + 14, rootY };
-}
-
-/** The whole-number scale the menu and the picture are drawn at: one unit is this many CSS pixels. */
-export function unitScale(): number {
-  return Math.max(1, Math.floor(Math.min(window.innerWidth / 427, window.innerHeight / 240)));
+  return { W, H, cx: Math.floor(W / 2), markY, groundY, rootY };
 }
 
 // ---- small helpers
@@ -41,6 +34,7 @@ const clump = (x: number, y: number, s: number) => { const cy = Math.floor(y / 2
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const bayer = (x: number, y: number) => (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
 const C = (n: Colour) => ci(n);
+
 
 // Materials the hearth relights: each has four light levels of three tones (body, fleck lit, fleck dark).
 const enum M { None, Grass, Dirt, Leaf, Trunk, Plank, Stone }
@@ -151,58 +145,85 @@ function code(ch: string): number {
 interface Way { pts: [number, number][]; period: number; phase: number }
 interface Feeder { x: number; y: number; flip: boolean; phase: number }
 
+/**
+ * The picture, kept as what does not move (a map the kit's surface draws whole) and, for each step of its 15 a second,
+ * the runs of units that differ from it: the hearth's light, the stars, the smoke, the host shifting, a thing on a way.
+ */
 export class TitleScene {
-  readonly canvas: HTMLCanvasElement;
-  private ctx: CanvasRenderingContext2D;
-  private img!: ImageData;
   private W = 0;
   private H = 0;
-  private L = sceneLayout(1, 1);
+  private L = sceneLayout(1, 1, 0, 0);
   /** The picture with nothing moving and nothing lit: palette indices. */
   private base = new Int16Array(0);
   /** Which material each unit is, for the hearth to relight, and which of its three tones. */
   private mat = new Uint8Array(0);
   private tone = new Uint8Array(0);
   private frame = new Int16Array(0);
+  /** The frame at the first step, drawn whole as a map; later steps are drawn as runs over it. */
+  private still: Int16Array | null = null;
+  private stillMap: PixelMap | null = null;
+  /** x, y, length, colour of each run that differs from the still frame at the step last drawn. */
+  private runs = new Int32Array(0);
+  private nRuns = 0;
   private ways: Way[] = [];
   private feeders: Feeder[] = [];
   private stars: [number, number, number][] = [];
   private glints: [number, number][] = [];
   private blob = { x: 0, y: 0 };
-  private raf = 0;
   private last = -1;
-  private t0 = performance.now();
-  /** Draw the title mark over the sky (the home screen) or not (the screens under it, where the sky is dimmed). */
-  mark = true;
 
-  constructor(host: HTMLElement) {
-    this.canvas = document.createElement('canvas');
-    this.canvas.id = 'scene';
-    host.prepend(this.canvas);
-    this.ctx = this.canvas.getContext('2d')!;
-    this.resize();
-    window.addEventListener('resize', this.resize);
-    this.raf = requestAnimationFrame(this.tick);
+  /** Paints the picture for a screen W by H units with its turf at `groundY` and the moon under `markY`, as it
+   *  stands `t` seconds after the title opened. */
+  paint(s: Surface, W: number, H: number, groundY: number, markY: number, t: number): void {
+    if (W !== this.W || H !== this.H || groundY !== this.L.groundY || markY !== this.L.markY) this.size(W, H, groundY, markY);
+    const step = Math.floor(t * FPS);
+    if (step !== this.last) { this.last = step; this.draw(step / FPS); this.diff(); }
+    if (this.stillMap) s.map(this.stillMap, 0, 0);
+    const r = this.runs;
+    for (let i = 0; i < this.nRuns; i++) {
+      const o = i * 4;
+      s.fill(r[o], r[o + 1], r[o + 2], 1, COLOURS[r[o + 3]]);
+    }
   }
 
-  destroy(): void {
-    cancelAnimationFrame(this.raf);
-    window.removeEventListener('resize', this.resize);
-    this.canvas.remove();
-  }
-
-  private resize = (): void => {
-    const s = unitScale();
-    const W = Math.ceil(window.innerWidth / s), H = Math.ceil(window.innerHeight / s);
-    this.canvas.style.width = W * s + 'px';
-    this.canvas.style.height = H * s + 'px';
-    if (W === this.W && H === this.H) return;
+  private size(W: number, H: number, groundY: number, markY: number): void {
     this.W = W; this.H = H;
-    this.canvas.width = W; this.canvas.height = H;
-    this.img = this.ctx.createImageData(W, H);
+    this.L = sceneLayout(W, H, groundY, markY);
     this.build();
+    // the first step drawn whole, kept as a map in the kit's own codes
+    this.draw(0);
+    this.still = this.frame.slice();
+    const rows: string[] = [];
+    for (let y = 0; y < H; y++) {
+      let row = '';
+      for (let x = 0; x < W; x++) row += CODE[this.still[y * W + x]];
+      rows.push(row);
+    }
+    this.stillMap = coded(rows, 'titlescene');
     this.last = -1;
-  };
+  }
+
+  /** The runs of the frame just drawn that differ from the still one. */
+  private diff(): void {
+    const { W, H, frame: f } = this, st = this.still;
+    if (!st) return;
+    let n = 0;
+    for (let y = 0; y < H; y++) {
+      let x = 0;
+      const row = y * W;
+      while (x < W) {
+        const c = f[row + x];
+        if (c === st[row + x]) { x++; continue; }
+        let e = x + 1;
+        while (e < W && f[row + e] === c && f[row + e] !== st[row + e]) e++;
+        if ((n + 1) * 4 > this.runs.length) { const g = new Int32Array(Math.max(1024, this.runs.length * 2)); g.set(this.runs); this.runs = g; }
+        this.runs.set([x, y, e - x, c], n * 4);
+        n++;
+        x = e;
+      }
+    }
+    this.nRuns = n;
+  }
 
   // ---- the still picture
 
@@ -227,8 +248,7 @@ export class TitleScene {
   }
 
   private build(): void {
-    const { W, H } = this;
-    const L = (this.L = sceneLayout(W, H));
+    const { W, H, L } = this;
     const n = W * H;
     this.base = new Int16Array(n); this.mat = new Uint8Array(n); this.tone = new Uint8Array(n); this.frame = new Int16Array(n);
     this.glints = [];
@@ -413,16 +433,7 @@ export class TitleScene {
     for (let k = 0; k < 9; k++) this.lit(this.blob.x + 7 + Math.floor(k / 4), gy - 1 - k, M.Trunk, k > 6 ? 0 : 1);
   }
 
-  // ---- each frame
-
-  private tick = (now: number): void => {
-    this.raf = requestAnimationFrame(this.tick);
-    const t = (now - this.t0) / 1000;
-    const step = Math.floor(t * FPS);
-    if (step === this.last) return;
-    this.last = step;
-    this.draw(t);
-  };
+  // ---- each step
 
   private put(x: number, y: number, c: number): void {
     if (c < 0 || x < 0 || y < 0 || x >= this.W || y >= this.H) return;
@@ -444,7 +455,7 @@ export class TitleScene {
     }
   }
 
-  draw(t: number): void {
+  private draw(t: number): void {
     const { W, H, L } = this;
     const { cx, groundY: gy } = L;
     const f = this.frame;
@@ -517,20 +528,5 @@ export class TitleScene {
       }
     }
 
-    // the title mark over the sky
-    if (this.mark) {
-      const m = TITLE_MARK, ox = cx - Math.floor(m.w / 2), oy = L.markY;
-      for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) {
-        const c = m.cells[y * m.w + x];
-        if (c >= 0) this.put(ox + x, oy + y, c);
-      }
-    }
-
-    const d = this.img.data;
-    for (let i = 0; i < f.length; i++) {
-      const rgb = RGB[f[i]], o = i * 4;
-      d[o] = rgb[0]; d[o + 1] = rgb[1]; d[o + 2] = rgb[2]; d[o + 3] = 255;
-    }
-    this.ctx.putImageData(this.img, 0, 0);
   }
 }
