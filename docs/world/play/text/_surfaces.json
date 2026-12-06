@@ -21964,7 +21964,7 @@
     "src/ui/menus.ts:289",
     "src/ui/menus.ts:327",
     "src/ui/menus.ts:338",
-    "src/ui/play/registry.ts:82"
+    "src/ui/play/registry.ts:93"
    ]
   },
   "menu:back_title": {
@@ -30412,7 +30412,7 @@
    "limit": 24,
    "assign": "system",
    "at": [
-    "src/ui/play/registry.ts:82",
+    "src/ui/play/registry.ts:93",
     "src/ui/web/shell.ts:116"
    ]
   },
@@ -30421,7 +30421,7 @@
    "key": "back_to",
    "needs": [],
    "file": "src/ui/play/registry.ts",
-   "line": 82,
+   "line": 93,
    "now": "Back to {window}",
    "voice": "label",
    "limit": 30,
