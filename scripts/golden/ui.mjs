@@ -5,7 +5,14 @@
 
 /** The old web window's slot order (src/ui/web/shell.ts): armour 0-2, trinkets 3-7, then the window's own slots, then the
  *  pack 9-35 and the hotbar 0-8. The pack's own window had 4 grid cells and the result at 8-12. */
-function packView(v) {
+function packView(v, win) {
+  // a container's own slots stood after the worn and trinket slots, then its pack and hotbar
+  const own = win === 'chest' ? ['box', 27] : win === 'furnace' ? [['ore', 'fuel', 'out'], 3] : null;
+  if (own && v >= 8) {
+    const [st, n] = own;
+    if (v < 8 + n) return Array.isArray(st) ? [st[v - 8], 0] : [st, v - 8];
+    return v < 8 + n + 27 ? ['pack', v - 8 - n] : ['bar', v - 8 - n - 27];
+  }
   if (v < 3) return ['wear', v];
   if (v < 8) return ['trinket', v - 3];
   if (v < 12) return ['grid', v - 8];
@@ -43,12 +50,12 @@ export function uiDriver(page, runMs = (ms) => page.waitForTimeout(ms)) {
     /** A slot by its place in the old web window's order, in whichever window is open (golden's and legacy's numbering). */
     clickView: async (v, o = {}) => {
       if (await web()) { await page.click(`#win [data-v="${v}"]`, o); await runMs(40); return; }
-      const [store, i] = packView(v);
+      const [store, i] = packView(v, (await open()).window);
       await press(`${store}.${i}`, o);
     },
     hoverView: async (v) => {
       if (await web()) { await page.hover(`#win [data-v="${v}"]`); return; }
-      const [store, i] = packView(v);
+      const [store, i] = packView(v, (await open()).window);
       await hover(`${store}.${i}`);
     },
     /** Types into a drawn field: a press on it, its text cleared, then the keys. */
