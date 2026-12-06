@@ -290,7 +290,12 @@ export interface ChatOpts {
   wrap?: number;
   /** The most lines that may show, fewer than the eight or twelve when the crew list stands above. */
   most?: number;
+  /** Open: rows scrolled back from the newest with the wheel. */
+  back?: number;
 }
+
+/** Closed, one line shows at most this many rows, its last cut with `…`, so that one long line leaves room for others. */
+export const CHAT_LINE_ROWS = 3;
 
 /** Where chat lines wrap at the setting Middle: with the wash, chat is 240 wide where the stage has room for it. */
 export const CHAT_WRAP = 237;
@@ -305,35 +310,61 @@ interface Row { indent: number; runs: Run[] }
 /** After a speaker's colon one space of the face (4) and its gap: at 3 the name, colon and first word ran together. */
 const AFTER_COLON = 5;
 
+/**
+ * The first row's words after a head, and the rest. Words are never broken to fill the first row: a word that does not
+ * fit there goes down whole, and is broken only when it is longer than a whole row by itself. Broken into the first
+ * row and joined again with spaces, "out of arrows" read "ou" over "t of arr ow s".
+ */
+function splitFirst(text: string, room: number, full: number): [string, string] {
+  const words = text.split(' ');
+  let n = 0;
+  while (n < words.length && measure(words.slice(0, n + 1).join(' ')) <= room) n++;
+  if (n === 0 && words[0] && measure(words[0]) > full) {
+    const head = wrap(words[0], room)[0]?.text ?? '';
+    return [head, [words[0].slice(head.length), ...words.slice(1)].join(' ')];
+  }
+  return [words.slice(0, n).join(' '), words.slice(n).join(' ')];
+}
+
 /** A chat line's rows, wrapped: the name in its colour, a colon in `root.4`, a space, the text in salt. */
 function chatRows(l: ChatLine, at: number): Row[] {
-  const more = (text: string, c: Colour): Row[] => wrap(text, at - CHAT_INDENT).map((w) => ({ indent: CHAT_INDENT, runs: [{ text: w.text, c }] }));
+  const full = at - CHAT_INDENT;
+  const more = (text: string, c: Colour): Row[] => wrap(text, full).map((w) => ({ indent: CHAT_INDENT, runs: [{ text: w.text, c }] }));
   if (l.boss) {
     // A great feeder's line is the world's, so it keeps the cairn, but its name leads in the boss strip's colour and
     // the line runs in violet, so that it is told from a crew line by its name and from the server's grey by both.
     const head = measure('{cairn}') + 2 + measure(l.boss) + 4 + TEXT.gap;
-    const first = wrap(l.text, at - head);
-    const rest = first.slice(1).map((w) => w.text).join(' ');
+    const [first, rest] = splitFirst(l.text, at - head, full);
     return [{ indent: 0, runs: [
       { text: '{cairn}', c: 'root.4' },
       { text: l.boss, c: 'blood.lt', pad: 2 - TEXT.gap },
-      { text: first[0]?.text ?? '', c: 'violet.lt', pad: 4 },
+      { text: first, c: 'violet.lt', pad: 4 },
     ] }, ...(rest ? more(rest, 'violet.lt') : [])];
   }
   if (!l.from) {
     // The world's own lines carry the cairn and no colon, in grey, so that none is read as a player's line gone wrong.
     const head = measure('{cairn}') + 2;
-    const first = wrap(l.text, at - head);
-    const rest = first.slice(1).map((w) => w.text).join(' ');
-    return [{ indent: 0, runs: [{ text: '{cairn}', c: 'root.4' }, { text: first[0]?.text ?? '', c: 'root.4', pad: 2 - TEXT.gap }] }, ...(rest ? more(rest, 'root.4') : [])];
+    const [first, rest] = splitFirst(l.text, at - head, full);
+    return [{ indent: 0, runs: [{ text: '{cairn}', c: 'root.4' }, { text: first, c: 'root.4', pad: 2 - TEXT.gap }] }, ...(rest ? more(rest, 'root.4') : [])];
   }
   const head = measure(l.from) + 1 + measure(':') + AFTER_COLON;
-  const first = wrap(l.text, at - head);
-  const rows: Row[] = [{ indent: 0, runs: [{ text: l.from, c: SEATS[(l.seat ?? 8) - 1] }, { text: ':', c: 'root.4' }, { text: first[0]?.text ?? '', c: 'salt', pad: AFTER_COLON - TEXT.gap }] }];
-  const rest = first.slice(1).map((w) => w.text).join(' ');
+  const [first, rest] = splitFirst(l.text, at - head, full);
+  const rows: Row[] = [{ indent: 0, runs: [{ text: l.from, c: SEATS[(l.seat ?? 8) - 1] }, { text: ':', c: 'root.4' }, { text: first, c: 'salt', pad: AFTER_COLON - TEXT.gap }] }];
   if (rest) rows.push(...more(rest, 'salt'));
   return rows;
 }
+
+/** A line's rows cut to `n`, the last ending in `…`. */
+function capRows(rows: Row[], n: number, at: number): Row[] {
+  if (rows.length <= n) return rows;
+  const out = rows.slice(0, n), last = out[n - 1], run = last.runs[last.runs.length - 1];
+  const used = measure(last.runs.slice(0, -1).map((r) => r.text).join('')) + last.indent;
+  out[n - 1] = { ...last, runs: [...last.runs.slice(0, -1), { ...run, text: cut(`${run.text}…`, Math.max(8, at - used - 4)) }] };
+  return out;
+}
+
+/** How many rows the lines take, wrapped at `at`: how far the open chat can be wheeled back. */
+export function chatDepth(lines: ChatLine[], at: number): number { return lines.reduce((n, l) => n + chatRows(l, at).length, 0); }
 
 function paintRuns(s: Surface, runs: Run[], x: number, y: number): number {
   let cx = x;
@@ -351,15 +382,27 @@ function paintRuns(s: Surface, runs: Run[], x: number, y: number): number {
  */
 export function chat(o: ChatOpts): Node {
   const at = o.wrap ?? CHAT_WRAP;
-  // Whole lines only: a wrapped line's indented rows never show without the row that names its speaker.
   const most = Math.min(o.most ?? 99, o.open ? 12 : 8);
   const rows: Row[] = [];
   const shown: { l: ChatLine; n: number }[] = [];
-  for (let i = o.lines.length - 1; i >= 0; i--) {
-    const r = chatRows(o.lines[i], at);
-    if (rows.length + r.length > most) break;
-    rows.unshift(...r);
-    shown.unshift({ l: o.lines[i], n: r.length });
+  let track: { from: number; of: number } | null = null;
+  if (o.open) {
+    // Open, the whole history is there to wheel back through, row by row.
+    const all: { l: ChatLine; r: Row[] }[] = o.lines.map((l) => ({ l, r: chatRows(l, at) }));
+    const flat = all.flatMap(({ l, r }) => r.map((row, i) => ({ l, row, i })));
+    const back = Math.max(0, Math.min(o.back ?? 0, flat.length - most));
+    const win = flat.slice(Math.max(0, flat.length - most - back), flat.length - back);
+    for (const w of win) { rows.push(w.row); if (shown.length && shown[shown.length - 1].l === w.l) shown[shown.length - 1].n++; else shown.push({ l: w.l, n: 1 }); }
+    if (flat.length > most) track = { from: flat.length - most - back, of: flat.length };
+  } else {
+    // Whole lines only: a wrapped line's indented rows never show without the row that names its speaker; and a line
+    // shows 3 rows at most, so that one long line does not push every other out.
+    for (let i = o.lines.length - 1; i >= 0; i--) {
+      const r = capRows(chatRows(o.lines[i], at), CHAT_LINE_ROWS, at);
+      if (rows.length + r.length > most) break;
+      rows.unshift(...r);
+      shown.unshift({ l: o.lines[i], n: r.length });
+    }
   }
   const h = rows.length * 10;
   // A node to each line shown, oldest first, for the readout: `chat.<n>` and the line as a reader would say it.
@@ -375,6 +418,12 @@ export function chat(o: ChatOpts): Node {
       // One strip the column's width under every line, so that chat reads as one plate and not as highlighted text.
       if (h) s.wash(0, 0, at + 3, h, 'root.0', 3);
       rows.forEach((r, i) => { paintRuns(s, r.runs, r.indent + 1, i * 10); });
+      // where the history runs past the rows shown: a track one unit wide down the wash's right edge, its thumb the rows
+      if (track) {
+        s.fill(at + 2, 0, 1, h, 'root.2');
+        const ty = Math.round((track.from / track.of) * h), th = Math.max(3, Math.round((rows.length / track.of) * h));
+        s.fill(at + 2, Math.min(h - th, ty), 1, th, 'root.4');
+      }
     },
   };
 }

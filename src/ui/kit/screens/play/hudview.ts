@@ -256,7 +256,11 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
   // The band under the readout: the banner, or else a site's line, one at a time. It is centred in the hotbar's
   // column, clear of chat's, and stands 4 under the readout's place whether or not the readout shows, so it does not
   // jump as the look moves; where that would reach the crosshair it stands under the crosshair instead.
-  const bandL = Math.max(L(cx - 91), chatNode ? chatNode.x + chatNode.w + 4 : -Infinity), bandR = L(cx + 91);
+  // Open chat stands on the layer over the HUD, its wash over its whole column: a tag or the banner behind it showed
+  // through.
+  const openChat: Rect | null = v.entry ? { x: L(4), y: 0, w: chatWrap(W) + 3, h: chatBottom(W, H) } : null;
+  const chatR = openChat ? openChat.x + openChat.w : chatNode ? chatNode.x + chatNode.w : -Infinity;
+  const bandL = Math.max(L(cx - 91), chatR + 4), bandR = L(cx + 91);
   const bandW = bandR - bandL, bandCx = bandL + Math.floor(bandW / 2);
   let band: Node | null = null;
   if (v.banner) {
@@ -342,7 +346,7 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
 
   // Marks in the world stand under the HUD, and one whose plate meets a part of it is left out: a name tag behind a
   // bare strip's name mixed its letters with the strip's ("Cyaruhar Altar").
-  const marks = v.marks.filter((m) => !out.some((p) => meets(m, p)));
+  const marks = v.marks.filter((m) => !out.some((p) => meets(m, p)) && !(openChat && meets(m, openChat)));
   // Under a window the HUD is left out, the hotbar with it, and the toasts stand over the window: cut by the slab's
   // edge, the compass, the look plate, the pips and the hotbar showed half a word or half a row round every window.
   // Every window carries the pack's hotbar row of its own.

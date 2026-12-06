@@ -11,7 +11,7 @@ import { TEXT } from '../kit/font/face';
 import { centreX, measure } from '../kit/font/measure';
 import type { Node, Ui } from '../kit/node';
 import { type Colour, SEATS } from '../kit/palette';
-import { type ChatLine, type Member, type RosterWords, chat, nameTag, ping, roster } from '../kit/parts/plates';
+import { type ChatLine, type Member, type RosterWords, chat, chatDepth, nameTag, ping, roster } from '../kit/parts/plates';
 import type { Layout } from '../kit/scale';
 import { chatBottom, chatWrap } from '../kit/screens/play/hudview';
 import type { PlayHost } from './host';
@@ -73,13 +73,23 @@ class ChatOpen implements ChatEntry {
   private input: HTMLElement | null = null;
   private built = 0;
 
+  /** Rows wheeled back from the newest. */
+  private back = 0;
+
   constructor(private host: PlayHost, private so: Social, private opened: () => void, private closed: () => void) {
     window.addEventListener('keydown', (e) => this.key(e), true);
+    // the wheel walks the whole history while chat is open, three rows a notch
+    window.addEventListener('wheel', (e) => {
+      if (!this.isOpen || !e.deltaY) return;
+      const st = this.host.root.layout.stage, depth = chatDepth(this.so.lines.map((l) => lineOf(this.so, l)), chatWrap(st.w));
+      this.back = Math.max(0, Math.min(Math.max(0, depth - 12), this.back + (e.deltaY < 0 ? 3 : -3)));
+      this.built++;
+    }, { capture: true, passive: true });
   }
 
   open(prefix = ''): void {
     if (this.isOpen) return;
-    this.isOpen = true; this.walk = -1;
+    this.isOpen = true; this.walk = -1; this.back = 0;
     const start = prefix || this.kept;
     this.kept = '';
     this.host.over('chat', { name: 'chat', build: (ui) => this.build(ui, start), rev: () => `${this.built}|${this.so.chatRev}` });
@@ -139,7 +149,7 @@ class ChatOpen implements ChatEntry {
   private build(ui: Ui, start: string): Node {
     const st = ui.layout.stage, so = this.so;
     const wrapAt = chatWrap(st.w), entryBottom = chatBottom(st.w, st.h), W = wrapAt + 3;
-    const lines = chat({ x: 0, bottom: entryBottom - 14 - 2, lines: so.lines.slice(-12).map((l) => lineOf(so, l)), open: true, wrap: wrapAt });
+    const lines = chat({ x: 0, bottom: entryBottom - 14 - 2, lines: so.lines.map((l) => lineOf(so, l)), open: true, wrap: wrapAt, back: this.back });
     const value = (): string => ui.field(ENTRY)?.value ?? start;
     let typedAt = ui.t;
     const entry: Node = {

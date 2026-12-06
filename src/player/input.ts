@@ -45,7 +45,7 @@ export class Input {
     });
     el.addEventListener('wheel', (e) => {
       e.preventDefault();
-      if (!this.locked || e.deltaY === 0) return;
+      if (!this.locked || this.uiMode || e.deltaY === 0) return;
       const now = e.timeStamp, gap = now - this.wheelT, sg = Math.sign(e.deltaY), mag = Math.abs(e.deltaY), wd = (e as WheelEvent & { wheelDeltaY?: number }).wheelDeltaY;
       this.wheelT = now;
       // A notched wheel moves one slot per event: line-mode deltas, or the classic 120-unit detent
