@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { type ChatLine as SocialLine, type Social, bearing, realmName, stateWord } from '../../client/social';
 import { tx } from '../../core/text';
+import { chatLine } from '../../sim/actions';
 import { raycast, newRayHit } from '../../sim/physics';
 import { PING } from '../kit/art/marks';
 import { type PixelMap, coded } from '../kit/pixmap';
@@ -34,9 +35,12 @@ export function chatLines(so: Social, seen: Map<number, number>, now: number): C
   return out;
 }
 
+/** A line as chat draws it: on one line, a stack of marks cut to four, as the host tells every line (a line put in this
+ *  page's log that no host cut would otherwise wrap into more rows than chat shows, and chat would show nothing). */
 function lineOf(so: Social, l: SocialLine): ChatLine {
-  if (l.kind === 'chat') return { seat: (l.slot % 8) + 1, from: l.name || so.member(l.slot)?.name || '', text: l.text };
-  return { text: l.text };
+  const text = chatLine(l.text) ?? '';
+  if (l.kind === 'chat') return { seat: (l.slot % 8) + 1, from: l.name || so.member(l.slot)?.name || '', text };
+  return { text };
 }
 
 /** What the HUD and the game ask of chat open (the names the old web line had, so the game's calls stand). */
