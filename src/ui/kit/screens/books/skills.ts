@@ -114,16 +114,23 @@ export const skillsScreen: Screen<SkillsView> = (v, ui) => {
   });
 
   const right = W - 8;
-  // Take, or Take back in its place; Let go 4 to its left: each drawn only where it can be pressed.
-  const main = chosen.take ? { id: 'sk.take', label: v.words.take, press: () => v.onTake(chosen.id) }
-    : chosen.keep ? { id: 'sk.keep', label: v.words.keep, press: () => v.onKeep(chosen.id) } : null;
+  // From the right: Take, then Take back, then Let go, 4 apart, each drawn only where it can be pressed. Take spends a
+  // point and Take back does not, so a node that can do both shows both (the old Practice tab did).
+  const main = chosen.take ? { press: () => v.onTake(chosen.id) } : chosen.keep ? { press: () => v.onKeep(chosen.id) } : null;
   const btns: Node[] = [];
   // 44 wide, or wider where the word needs it ("Take back" did not fit 44)
   const bw = (label: string): number => Math.max(BTN_W, measure(label) + 12);
-  const mainW = bw(v.words.keep), letW = bw(v.words.letgo);
-  if (main) btns.push(button({ id: main.id, x: right - mainW, y: H - 20, w: mainW, h: 16, ramp: 'stone', label: main.label, onPress: main.press }));
-  if (chosen.letgo) btns.push(button({ id: 'sk.letgo', x: right - mainW - 4 - letW, y: H - 20, w: letW, h: 16, ramp: 'stone', label: v.words.letgo, onPress: () => v.onLetGo(chosen.id) }));
-  const textW = W - 16, room = textW - (chosen.letgo ? mainW + letW + 8 : main ? mainW + 4 : 0);
+  let bx = right;
+  const put = (id: string, label: string, onPress: () => void): void => {
+    const w = bw(label);
+    bx -= w;
+    btns.push(button({ id, x: bx, y: H - 20, w, h: 16, ramp: 'stone', label, onPress }));
+    bx -= 4;
+  };
+  if (chosen.take) put('sk.take', v.words.take, () => v.onTake(chosen.id));
+  if (chosen.keep) put('sk.keep', v.words.keep, () => v.onKeep(chosen.id));
+  if (chosen.letgo) put('sk.letgo', v.words.letgo, () => v.onLetGo(chosen.id));
+  const textW = W - 16, room = textW - (right - bx);
   const by = FIELD_Y + FIELD_H + 2;
   const kids: Node[] = [
     field,
