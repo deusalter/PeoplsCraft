@@ -269,3 +269,14 @@ test('a gate shut counts once for each kind of gate, since its kit comes back', 
   assert.deepEqual(shut('rift_gate_kit'), [0, 15], 'the first Island Gate shut');
   assert.deepEqual(shut('rift_gate_kit'), [0, 0]);
 });
+
+test('the sand step of the Sand Store opens at sand notch 3 and that of the sand people at 5, not when the Deserter moves in', () => {
+  const { sim } = rig(0.3, ['npc:deserter', 'cx:site:fire_ring.seen']);
+  sim.codex.tick();
+  assert.ok(!sim.flags.has('cx:people:sand.sand') && !sim.flags.has('cx:site:sand_store.sand'), 'not with the Deserter alone');
+  standingCheat(sim, ['standing', 's', '400']); sim.codex.tick();
+  assert.ok(sim.flags.has('cx:site:sand_store.sand'), 'where their stores lie, at 3');
+  assert.ok(!sim.flags.has('cx:people:sand.sand'));
+  standingCheat(sim, ['standing', 's', '1500']); sim.codex.tick();
+  assert.ok(sim.flags.has('cx:people:sand.sand'), 'their telling, at 5');
+});
