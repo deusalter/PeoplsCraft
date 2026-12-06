@@ -3027,10 +3027,11 @@ tile('eclforge_front', {
   ],
 });
 
-// A torch: a stick with its pitch-wrapped head charred, and the flame over it; only the flame glows.
+// A torch: a stick with its pitch-wrapped head charred, and the flame over it; only the flame glows. The stick is drawn
+// in timber's dark steps, so under its own flame it reads as wood and not as a second glow.
 tile('torch', {
   kind: 'matte', rot: 'mirror',
-  pal: { y: { c: 'ember.hi', glow: 1 }, o: { c: 'ember.lt', glow: 1 }, e: { c: 'ember', glow: 0.8 }, l: 'timber.lt', f: 'timber.face', s: 'timber.sh', k: 'timber.dk' },
+  pal: { y: { c: 'ember.hi', glow: 1 }, o: { c: 'ember.lt', glow: 1 }, e: { c: 'ember', glow: 0.8 }, l: 'timber.sh', f: 'timber.dk', s: 'timber.pit', k: 'ink' },
   v: [
     {
       px: [
