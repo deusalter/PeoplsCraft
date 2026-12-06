@@ -1,7 +1,6 @@
 // The journal (section 6, Journal; docs/ui/WIRING.md 3.1, 3.2): one book shared by the crew, with tabs for the Guide,
 // what is asked, standing and the crew. The view carries every word; the screen only lays it out. There is no Take or
 // Leave: the game has no op for either, and an ask is met by giving at the asker's window (map fault 2).
-import { COMPASS_MARKS } from '../../art/marks';
 import { AWAY_HEADS, HEADS, HEAD_SIZE } from '../../art/heads';
 import type { SilhouetteName } from '../../art/silhouettes';
 import { measure } from '../../font/measure';
@@ -11,7 +10,8 @@ import type { Colour } from '../../palette';
 import type { Surface } from '../../surface';
 import { type Section, BOOK_H, BOOK_TABS, BOOK_W, PAGE_BOTTOM, PAGE_TEXT, book, pageHeading, pageRow } from '../../parts/book';
 import { channel, segmentEdges } from '../../parts/gauges';
-import { paintSlot } from '../../parts/slot';
+import { CHECK, paintSlot } from '../../parts/slot';
+import { pixmap } from '../../pixmap';
 import { centred } from '../../scale';
 import { firstFocus, inkLine, para, whereLine } from '../books-common';
 
@@ -37,6 +37,8 @@ export interface AskedRowView {
   /** How it stands, in words: "5 of 12", "212 m east", or the state's word; growth.dk once all is carried. */
   state: { text: string; c: Colour };
   icon: string | null;
+  /** Met: the row's thing is drawn in greys under a check. */
+  met?: boolean;
   asker: string;
   said: string;
   where: string | null;
@@ -108,7 +110,25 @@ function paintMark(g: Surface, rows: string[], x: number, c: Colour, y = 3): voi
 }
 
 /** The note mark of an ask with no thing to show: the compass's folded note (WIRING 3.12), flat in `clay.dk` mid-slot. */
-function noteMark(g: Surface): void { g.draw(COMPASS_MARKS.ask, 6, 6, { flat: 'clay.dk' }); }
+/**
+ * An ask with no thing to show: a note 12 by 12 on the slot's floor, its top right corner folded down, three lines of
+ * writing, lit along its top and left. The map's ask mark drawn flat in one brown was a plain square in the slot.
+ */
+const NOTE = pixmap({ rows: [
+  'KKKKKKKKK...',
+  'KhhhhhhhKK..',
+  'KhllllllKfK.',
+  'KhllllllKffK',
+  'KhllllllKKKK',
+  'KhsssssssslK',
+  'KhlllllllllK',
+  'KhsssssssllK',
+  'KhlllllllllK',
+  'KhsssssllllK',
+  'KllllllllllK',
+  'KKKKKKKKKKKK',
+], key: { K: 'clay.pit', h: 'salt', l: 'clay.lt', f: 'clay.face', s: 'clay.sh' } }, 'journal.note');
+function noteMark(g: Surface): void { g.map(NOTE, 3, 3); }
 
 /**
  * As much of a telling as fits in `lines`, by whole sentences from its start: a sentence cut short ended the telling on
@@ -237,8 +257,12 @@ function askedPages(v: JournalView): { left: Node[]; right: Node[] } {
       id: `jr.ask.${i}`, x: 0, y, w: PW, h, chosen: i === v.ask, onChoose: () => v.onChoose(i),
       paint: (g, live) => {
         g.translate(0, 1);
-        if (a.icon) paintSlot(g, { ramp: 'clay', stack: { icon: a.icon, n: 1 } }, live);
-        else { paintSlot(g, { ramp: 'clay', stack: null }, live); noteMark(g); }
+        // a met ask: its thing in the greys of what is past and a check on the slot's corner, so that a row met is
+        // told by a shape and not only by its last word
+        paintSlot(g, { ramp: 'clay', stack: null }, live);
+        if (a.icon) g.icon(a.icon, 1, 1, a.met ? 'dull' : 'full');
+        else noteMark(g);
+        if (a.met) g.map(CHECK, 11, 0);
         g.translate(0, -1);
         for (const l of title) g.text(l.text, 21, 1 + l.y, 'ink');
         g.text(state, 21, h - 9, a.state.c);
@@ -247,8 +271,8 @@ function askedPages(v: JournalView): { left: Node[]; right: Node[] } {
     y += h;
   }
   const a = v.asked[v.ask];
-  const title = box(a.title, PW, 2);
-  const right: Node[] = [para(0, 0, PW, a.title, 'ink', 2), inkLine(0, title.h + 1, PW, a.asker, 'ink.faded')];
+  const title = box(a.title, PW, 3);
+  const right: Node[] = [para(0, 0, PW, a.title, 'ink', 3), inkLine(0, title.h + 1, PW, a.asker, 'ink.faded')];
   let ry = title.h + 14;
   const said = para(0, ry, PW, wholeSentences(a.said, PW, 4), 'ink', 4);
   right.push(said);

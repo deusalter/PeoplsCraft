@@ -83,7 +83,7 @@ const CROSS = coded([
   'KrkkkrK',
   '.KKKKK.',
 ], 'slot.refused');
-const CHECK = coded([
+export const CHECK = coded([
   '.KKKKK.',
   'KkkkknK',
   'KkkknkK',

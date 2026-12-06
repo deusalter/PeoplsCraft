@@ -75,11 +75,11 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
     const where = a.where ? (a.where.dim === g.dim ? away(g, a.where.x + 0.5, a.where.z + 0.5) : tx('realm:compass.in', { place: realmName(a.where.dim) })) : null;
     const first = a.carry[0];
     const all = a.carry.length > 0 && a.carry.every((c) => c.have >= c.need);
-    const state: { text: string; c: Colour } = a.state !== 'open' ? { text: a.line ?? '', c: 'ink.faded' }
+    const state: { text: string; c: Colour } = a.state !== 'open' ? { text: a.line ?? '', c: a.state === 'met' ? 'growth.dk' : 'ink.faded' }
       : first ? { text: tx('ui.core:of', { n: Math.min(first.have, first.need), of: first.need }), c: all ? 'growth.dk' : 'ink.faded' }
       : { text: where ?? '', c: 'ink.faded' };
     return {
-      title: a.title, state, icon: a.icon, asker: tx('ui.books:for', { name: a.asker }), said: a.said, where,
+      title: a.title, state, icon: a.icon, met: a.state === 'met', asker: tx('ui.books:for', { name: a.asker }), said: a.said, where,
       carry: a.carry.map((c) => ({ text: carryLine(a, c), have: c.have, need: c.need })),
       pay: tx('ui.books:pays', { pay: a.pay }),
       next: a.state === 'open' && a.carry.length ? tx('ui.books:give_at', { name: a.asker }) : told ? tx('ui.books:paid_at', { name: a.asker }) : null,
