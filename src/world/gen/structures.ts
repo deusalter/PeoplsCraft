@@ -407,6 +407,8 @@ export const STRUCTS: StructType[] = [
         if (o && near(o, x, z, 2 * 72 + 2)) return false;
       }
       if (!cl) return true;
+      // the rock holds the cut and the rooms: a store that would hang out of the ground is not made
+      if (!planAt('quarry_store', q, rx, rz, seed, cl, gen)) return false;
       const { d } = quarryAxes(x, z, cl), line: [number, number][] = [];
       for (let a = 7; a <= 64; a += 4) line.push([x + a * d[0], z + a * d[1]]);
       for (const u of STRUCTS) {
