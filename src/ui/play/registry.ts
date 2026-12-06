@@ -1,5 +1,6 @@
 // Every window a player can open in play, by name, and the game's one way to open, cover and close them through the
-// play host (docs/ui/WIRING.md 1.2). The lanes fill the opener files; this table does not change after the core.
+// play host (docs/ui/WIRING.md 1.2). The lanes fill the opener files; a new window is one import and one row of
+// WINDOWS, and its name is a Mode by that row alone.
 import { tx } from '../../core/text';
 import type { NpcDef } from '../../data/npcs';
 import { STATION_NAMES } from '../../data/recipes';
@@ -17,8 +18,30 @@ import { fireWindow, shopWindow } from './shop';
 import { skillsWindow } from './skills';
 import { setShell, shell } from './webwin';
 
-export type Mode = WinMode | 'map' | 'skills';
 export interface OpenOpts { station?: string; chest?: Slot[]; forge?: BlockEnt; shop?: NpcDef; bench?: BenchBox; said?: string }
+
+/** What an opener may ask of the windows: to open another (the pack's tabs and buttons), or to close. */
+export interface Opens { show(mode: Mode): void; close(): void }
+
+type Opener = (g: PlayGame, o: OpenOpts, w: Opens) => PlayWindow;
+
+/** Every window by name, and how it is opened. */
+const OPENERS = {
+  inv: (g, _o, w) => packWindow(g, null, { skills: () => w.show('skills'), guide: () => w.show('guide'), known: () => w.show('codex') }),
+  station: (g, o) => stationWindow(g, o.station!),
+  chest: (g, o) => chestWindow(g, o.chest!),
+  forge: (g, o) => furnaceWindow(g, o.forge!),
+  bench: (g, o) => benchWindow(g, o.bench!),
+  shop: (g, o) => (o.shop!.key === 'fire' ? fireWindow(g, o.shop!, o.said) : shopWindow(g, o.shop!, o.said)),
+  guide: (g) => journalWindow(g),
+  codex: (g) => knownWindow(g),
+  map: (g, _o, w) => mapWindow(g, () => w.close()),
+  skills: (g) => skillsWindow(g),
+} satisfies Record<WinMode, Opener> & Record<string, Opener>;
+
+/** A window's name: a row of WINDOWS. The old web shell's modes are all among them. */
+export type Mode = keyof typeof OPENERS;
+export const WINDOWS: Record<Mode, Opener> = OPENERS;
 
 const isPage = (m: Mode | null): boolean => m === 'guide' || m === 'codex';
 
@@ -41,19 +64,7 @@ export class PlayWindows {
   get mode(): Mode | null { return this.host.window && this.cur ? this.cur.mode : null; }
 
   private make(mode: Mode, o: OpenOpts): PlayWindow {
-    const g = this.g;
-    switch (mode) {
-      case 'inv': return packWindow(g, null, { skills: () => this.show('skills'), guide: () => this.show('guide'), known: () => this.show('codex') });
-      case 'station': return stationWindow(g, o.station!);
-      case 'chest': return chestWindow(g, o.chest!);
-      case 'forge': return furnaceWindow(g, o.forge!);
-      case 'bench': return benchWindow(g, o.bench!);
-      case 'shop': return o.shop!.key === 'fire' ? fireWindow(g, o.shop!, o.said) : shopWindow(g, o.shop!, o.said);
-      case 'guide': return journalWindow(g);
-      case 'codex': return knownWindow(g);
-      case 'map': return mapWindow(g, () => this.close('key'));
-      case 'skills': return skillsWindow(g);
-    }
+    return WINDOWS[mode](this.g, o, { show: (m) => this.show(m), close: () => this.close('key') });
   }
 
   show(mode: Mode, o: OpenOpts = {}): void {
