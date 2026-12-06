@@ -2,5 +2,19 @@
  "ui.core:small": "The window is too small",
  "ui.core:sell_again": "Shift again to sell it",
  "ui.core:sells_for": "Sells for {price}",
- "ui.core:sells_stack": "Sells for {price} each, {total} in all"
+ "ui.core:sells_stack": "Sells for {price} each, {total} in all",
+ "ui.core:pack": "Pack",
+ "ui.core:body": "Body",
+ "ui.core:states": "States",
+ "ui.core:making": "Making",
+ "ui.core:skills": "Skills",
+ "ui.core:lees": "Lees carried",
+ "ui.core:level": "Level {n}",
+ "ui.core:practice": "Practice",
+ "ui.core:practice_to": "{xp} of {need} to level {n}",
+ "ui.core:no_states": "No states are on you",
+ "ui.core:lay_out": "lay out",
+ "ui.core:make": "make",
+ "ui.core:not_read_here": "Its patterns are not read here",
+ "ui.core:patterns_of": "{station} patterns"
 }

@@ -7,6 +7,25 @@ function mark(name: string, rows: string[]): PixelMap { return coded(rows, `mark
 
 /** 16 by 16 marks for tabs that stand for a page. */
 export const TAB_MARKS: Record<string, PixelMap> = {
+  /** The pack's second tab, the states: an hourglass, since every state runs out (drawn first for the pack's mock). */
+  states: mark('states', [
+    '................',
+    '..KKKKKKKKKKKK..',
+    '..KefffffffTtK..',
+    '..KKKKKKKKKKKK..',
+    '...KWLLLLLLSK...',
+    '...KLooooOOSK...',
+    '....KLooOOSK....',
+    '.....KLoOSK.....',
+    '......KoOK......',
+    '.....KLoLSK.....',
+    '....KWLoLLSK....',
+    '...KWLLOLLLSK...',
+    '...KLooooOOSK...',
+    '..KKKKKKKKKKKK..',
+    '..KTTTTTTTTttK..',
+    '..KKKKKKKKKKKK..',
+  ]),
   /** A beast's head, for the creatures of the codex. */
   creatures: mark('creatures', [
     '................',

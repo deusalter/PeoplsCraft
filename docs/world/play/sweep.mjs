@@ -163,11 +163,14 @@ let count = 0;
 for (const f of swept) {
   const ls = scan(read(f)), rows = new Map();
   for (const l of ls) if (l.ctx?.open === '[') rows.set(l.ctx.id, [...(rows.get(l.ctx.id) ?? []), l]);
-  // a picture drawn in code: an array of three or more strings of one length, with no space, one of them holding a '.'
+  // a picture drawn in code: an array of three or more strings of one length, with no space, one of them holding a '.',
+  // or, in a picture with no empty cell, a row no word is written like: a capital after a small letter, or one letter
+  // three times together (a face drawn in the interface's colour codes)
   const picture = new Set();
-  for (const r of rows.values()) if (r.length >= 3 && r.every((x) => x.text.length === r[0].text.length && /^[\w.#]+$/.test(x.text)) && r.some((x) => x.text.includes('.'))) r.forEach((x) => picture.add(x));
+  for (const r of rows.values()) if (r.length >= 3 && r.every((x) => x.text.length === r[0].text.length && /^[\w.#]+$/.test(x.text)) && r.some((x) => x.text.includes('.') || /[a-z][A-Z]|(\w)\1\1/.test(x.text))) r.forEach((x) => picture.add(x));
   for (const l of ls) {
-    if (!/[A-Za-z]{2,}/.test(l.text.replace(/\$\{\}/g, ' '))) continue;
+    // a mark of the interface's face, as `{lees}` or `{right}`, is a picture and no word
+    if (!/[A-Za-z]{2,}/.test(l.text.replace(/\$\{\}/g, ' ').replace(/\{[a-z]+\}/g, ' '))) continue;
     count++;
     const at = `${f}:${l.line}`;
     let why = placed.has(at) ? 'at the place of an entry or of a line of never_shown' : isName(l.text) ? 'a name of names.json' : picture.has(l) ? 'a row of a drawing' : whyNot(l);

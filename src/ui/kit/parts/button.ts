@@ -148,6 +148,7 @@ export function button(o: ButtonOpts): Node {
     id: o.id, x: o.x, y: o.y, w: o.w, h,
     focus: !o.disabled,
     takes: true,
+    read: { label: o.label, disabled: !!o.disabled },
     paint: (s, live) => paintButton(s, o.w, h, o.label, lv(live, o.force), o.disabled, o.ramp, o.warn),
     tip: o.tip,
     on: o.disabled ? undefined : { click: () => o.onPress?.() },

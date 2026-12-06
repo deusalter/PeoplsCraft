@@ -113,6 +113,7 @@ export function tabbedSlab(o: TabbedOpts): Node {
     const spec = o.tabs[i];
     const force = o.forceTab?.i === i ? o.forceTab.force : undefined;
     return {
+      read: { label: spec.name, on: chosen, disabled: !!spec.off },
       id: spec.id,
       x: top ? at : -rise, y: top ? -rise : at, w: top ? TAB_SIZE : rise, h: top ? rise : TAB_SIZE,
       takes: true, focus: !spec.off,

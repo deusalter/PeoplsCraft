@@ -1,28 +1,19 @@
 // The pack (section 6): the body panel fastened to the left, the main slab with what is worn, the two by two grid and
 // the pack, and the recipe panel of what two hands can make fastened to the right. Under 400 units of width the
 // panels leave the sides and the main slab carries three side tabs: Pack, Body, Making.
-import { FRAMED_PLATE } from '../art/slab';
-import { clock, count, measure, rightX } from '../font/measure';
-import { SMALL } from '../font/face';
-import { cut } from '../font/wrap';
+import { clock, count } from '../font/measure';
 import type { Node, Ui } from '../node';
-import { frameWell } from '../parts/well';
-import { progressArrow } from '../parts/gauges';
-import { plusButton } from '../parts/button';
-import { strip } from '../parts/hud';
-import { slab } from '../parts/slab';
-import { tabbedSlab } from '../parts/tabs';
 import { PATTERNS } from '../sample/play-patterns';
-import { type Stack, thing } from '../sample/play-items';
-import { Bench, cutLine, ink, inkRight, overWorld, place, small, stackGrid } from './play/common';
-import { BARE, FIGURE_SIZE, type Part, type Tones, figure, floor } from './play/figure';
+import { type Stack, stackTip, thing } from '../sample/play-items';
+import { Bench } from './play/common';
+import { BARE, type Part, type Tones } from './play/figure';
 import { Hand, type Place, store } from './play/hand';
-import { type Grid, type PanelState, RECIPE_W, gridMatch, recipeControls, recipePanel, resultSlot } from './play/making-mock';
+import { type Grid, type PanelState, gridMatch, mockSource, takeResult } from './play/making-mock';
+import { type PackView, WEAR_SLOTS, packScreen } from './play/packview';
 import { seat } from '../sample/crew';
 import { BODY_STATES } from '../sample/states';
 import { type NamedScreen, SCREEN_FILES } from './index';
 
-const WEAR_SLOTS: Part[] = ['head', 'body', 'legs'];
 
 interface PackState {
   hand: Hand;
@@ -131,188 +122,57 @@ function totals(st: PackState, attrs = st.attrs): [string, string][] {
   ];
 }
 
-/** The width and height of the body panel when wide: narrower and shorter than the main slab, fastened at its top left. */
-const BODY_W = 136, BODY_H = 166;
-
-/**
- * The body panel's own parts, from its top left, as the wide pack and the narrow Body tab both lay them. The level and
- * its practice strip share a row, the practice in figures under the strip's right end; the words are its tooltip.
- * Every figure of the panel ends on one column, F, and the "+" buttons stand 2 clear of it in the 12 to its right,
- * which are kept whether there are points or not, so the figures never move or hang mid-panel.
- */
-function bodyParts(st: PackState, ui: Ui, narrow: boolean): Node[] {
-  const out: Node[] = [];
-  const R = narrow ? 96 : BODY_W - 8, F = R - 12;
-  // A handle too long for the panel is cut and given whole in the title's tooltip; the panel has no row to spare for
-  // a second line above the level.
-  const title = ink(8, 6, st.name, 'ink', R - 8);
-  out.push(measure(st.name) > R - 8 ? { ...title, takes: true, tip: () => ({ lines: [{ text: st.name, c: 'salt' }, { text: `Level ${st.level}`, c: 'root.4' }], delay: 0.2 }) } : title);
-  const lvl = `Level ${st.level}`;
-  out.push(ink(8, 17, lvl));
-  const sx = 8 + measure(lvl) + 6;
-  const pr = `${count(st.practice[0])} of ${count(st.practice[1])} to level ${st.level + 1}`;
-  out.push({ ...strip({ x: sx, y: 17, w: R - sx, f: st.practice[0] / st.practice[1], tones: ['growth.lt', 'growth', 'growth.dk'], segments: Math.max(1, Math.round((R - sx) / 8)), thin: true }), takes: true, tip: () => ({ lines: [{ text: 'Practice', c: 'growth.lt' }, { text: pr, c: 'root.4' }], delay: 0.2 }) });
-  // The small face has no lower case, so the figures are joined by a slash and not by "of", which it would set in capitals.
-  out.push(inkRight(R, 23, `${st.practice[0]}/${st.practice[1]}`, 'ink.faded', SMALL));
-  const next = st.preview !== null && st.points > 0 ? st.attrs.map((v, k) => (k === st.preview ? v + 1 : v)) : null;
-  ATTRS.forEach((a, i) => {
-    const y = 29 + i * 12;
-    // The name is the hover target for what a point raises, so a word like "Arm" is never left unexplained.
-    out.push({ ...ink(8, y + 1, a), id: `body.attr.${i}`, takes: true, tip: () => ({ lines: [{ text: a, c: 'salt' }, ...ATTR_RAISES[i].map((t) => ({ text: t, c: 'root.4' as const }))], delay: 0.2 }) });
-    const v = String(st.attrs[i]);
-    if (next && st.preview === i) {
-      const to = ` {right} ${next[i]}`;
-      out.push(inkRight(F - measure(to), y + 1, v), inkRight(F, y + 1, to, 'growth.dk'));
-    } else out.push(inkRight(F, y + 1, v));
-    if (st.points > 0) {
-      const plus = plusButton({ id: `body.plus.${i}`, x: F + 3, y, size: 10, ramp: 'clay', onPress: () => { st.attrs[i]++; st.points--; ui.cue('press'); ui.invalidate(); } });
-      plus.on = { ...plus.on, enter: () => { st.preview = i; ui.invalidate(); }, leave: () => { if (st.preview === i) { st.preview = null; ui.invalidate(); } } };
-      out.push(plus);
-    }
-  });
-  if (st.points > 0) out.push(ink(8, 78, `${st.points} to spend`));
-  const rows = totals(st);
-  const after = next ? totals(st, next) : rows;
-  if (narrow) {
-    rows.forEach(([k, v], i) => { out.push(ink(100, 16 + i * 10, k, 'ink.faded', 68 - measure(v) - 4)); out.push(inkRight(168, 16 + i * 10, after[i][1], after[i][1] !== v ? 'growth.dk' : 'ink')); });
-  } else {
-    out.push(cutLine(8, 89, R - 8, 'clay'));
-    rows.forEach(([k, v], i) => { out.push(ink(8, 92 + i * 10, k, 'ink.faded', F - 8 - measure(v) - 4)); out.push(inkRight(F, 92 + i * 10, after[i][1], after[i][1] !== v ? 'growth.dk' : 'ink')); });
-  }
-  return out;
-}
-
-/**
- * The States tab: its title, then from 18 under it one row 22 tall to each state the HUD shows, in the HUD's order:
- * its framed icon, its name on the first line in the colour of what it does to the body, and on the second, in faded
- * ink, what it does, and the time left right-aligned on that line, blood.dk under ten seconds. The figure is not drawn again here: the pack beside it already shows the body.
- */
-function statesParts(): Node[] {
-  const rw = BODY_W - 16;
-  const out: Node[] = [ink(8, 6, 'States')];
-  BODY_STATES.forEach((s, i) => {
-    const y = 24 + i * 22;
-    const time = clock(s.seconds);
-    out.push({
-      id: `states.row.${i}`, x: 8, y, w: rw, h: 22, takes: true,
-      paint: (sf) => {
-        sf.nine(FRAMED_PLATE, 0, 2, 18, 18, { tint: s.good ? 'growth' : 'blood' });
-        sf.icon(s.icon, 1, 3);
-        sf.text(cut(s.name, rw - 22), 22, 1, s.good ? 'growth.dk' : 'blood.dk');
-        sf.text(cut(s.does, rw - 22 - measure(time) - 4), 22, 11, 'ink.faded');
-        sf.text(time, rightX(time, rw), 11, s.seconds <= 10 ? 'blood.dk' : 'ink.faded');
-      },
-      tip: () => ({ lines: [{ text: s.name, c: s.good ? 'growth.lt' : 'blood.lt' }, { text: s.ends, c: 'root.4' }], delay: 0 }),
-    });
-  });
-  return out;
-}
-
-/** The body as worn, 50 by 54 beside the worn slots: the figure standing on a course of the ground tile. */
-function figureWell(st: PackState, x: number, y: number): Node {
-  const wear = st.hand.stores.wear;
-  const iw = 48, ih = 52, ground = 8, fig = FIGURE_SIZE.small;
-  const fx = Math.floor((iw - fig.w) / 2), fy = ih - ground - fig.h + 1;
-  return frameWell({
-    x, y, w: 50, h: 54, host: 'clay',
-    kids: [
-      floor(0, ih - ground, iw, ground, fx + Math.floor(fig.w / 2)),
-      figure(fx, fy, 'small', { head: materialTones(wear[0]), body: materialTones(wear[1]), legs: materialTones(wear[2]) }),
-    ],
-  });
-}
-
-/** The main slab's parts from its top left: worn, figure, grid, trinkets, lees, pack. */
-function mainParts(st: PackState, b: Bench, upper: boolean): Node[] {
-  const g = st.grid;
-  const matched = gridMatch(st.hand, g);
-  const out: Node[] = [small('pack.sort', 138, 3, 30, 'Sort', () => { st.hand.sort('pack'); b.after(); }, 'clay')];
-  if (upper) {
-    out.push(
-      stackGrid(b, { store: 'wear', x: 8, y: 16, cols: 1, rows: 3, ramp: 'clay', each: (i) => ({ silhouette: WEAR_SLOTS[i], showAccepts: true }) }),
-      figureWell(st, 28, 16),
-      stackGrid(b, { store: 'grid', x: 84, y: 25, cols: 2, rows: 2, ramp: 'clay', each: (i) => ({ missing: g.ghost[i] ?? undefined }) }),
-      progressArrow({ x: 124, y: 37, f: matched ? 1 : 0, ramp: 'clay' }),
-      resultSlot(b, g, 150, 34, 'clay', false),
-      stackGrid(b, { store: 'trinket', x: 8, y: 74, cols: 5, rows: 1, ramp: 'clay', each: () => ({ silhouette: 'trinket', showAccepts: true }) }),
-    );
-    const lees = `{lees} ${count(st.lees)}`;
-    out.push({ x: rightX(lees, 168), y: 78, w: measure(lees), h: 10, paint: (s) => { s.text(lees, 0, 0, 'ink'); }, tip: () => ({ lines: [{ text: 'Lees carried', c: 'salt' }], delay: 0.4 }) });
-  }
-  out.push(
-    stackGrid(b, { store: 'pack', x: 8, y: 98, cols: 9, rows: 3, ramp: 'clay' }),
-    // The cell in hand is not marked here: a thin salt frame on it read as a hover, and the HUD's heavy selector is
-    // the HUD's own; the tradition's pack shows the hotbar row plain.
-    stackGrid(b, { store: 'bar', x: 8, y: 156, cols: 9, rows: 1, ramp: 'clay' }),
-  );
-  return out;
-}
-
 function goSkills(): void {
   const name = Object.keys(SCREEN_FILES).find((n) => n === 'tree' || n.startsWith('tree') || n.includes('skill'));
   if (name) location.search = `?screen=${name}`;
 }
 
-/**
- * Wide: the pack is the main slab, centred, with one row of tabs. The tab chosen fastens one panel to it: the body
- * panel or the states, narrower and shorter, at its top left; or the patterns that two hands can make at its right,
- * which are closed until asked for. Skills leaves for the tree.
- */
-function wide(st: PackState, b: Bench, ui: Ui): Node {
-  const making = st.bodyTab === 2;
-  const left = making ? 0 : BODY_W - 1, right = making ? RECIPE_W - 1 : 0;
-  // The slab and its panel are centred together, as the tradition moves its pack aside when the recipe book opens, so
-  // that neither side of the pair stands near an edge of the screen.
-  const mx = Math.min(Math.max(3 + left, Math.floor((ui.w - left - 176 - right) / 2) + left), ui.w - 3 - 176 - right);
-  const at = place(ui, 176, 182, 21);
-  const win = { x: mx - left, y: at.y, w: left + 176 + right, h: 182 };
-  const main = tabbedSlab({
-    id: 'pack.main', x: left, y: 0, w: 176, h: 182, ramp: 'clay', edge: 'top', title: 'Pack', titleRoom: 40,
-    tabs: [
-      { id: 'body.tab.0', icon: 'body', name: 'Body' }, { id: 'body.tab.1', icon: 'states', name: 'States' },
-      { id: 'body.tab.2', icon: 'patterns', name: 'Making' }, { id: 'body.tab.3', icon: 'skills', name: 'Skills' },
-    ],
-    chosen: st.bodyTab,
-    onTab: (i) => { if (i === 3) { goSkills(); return; } st.bodyTab = i; ui.cue('tab'); ui.invalidate(); },
-    kids: mainParts(st, b, true),
-  });
-  const kids: Node[] = [];
-  if (making) kids.push(recipePanel({ b, st: st.panel, id: 'pack.recipes', x: left + 175, y: 0, h: BODY_H, ramp: 'clay', stations: ['hand'], wellH: 96, hintY: 152, grid: st.grid }));
-  else kids.push(slab({ x: 0, y: 0, w: BODY_W, h: BODY_H, ramp: 'clay', kids: st.bodyTab === 1 ? statesParts() : bodyParts(st, ui, false) }));
-  kids.push(main);
-  return overWorld(ui, win, kids, { outside: () => { st.hand.dropHeld(); b.after(); } });
-}
-
-/** Under 400 units of width: the main slab alone with side tabs; Body and Making replace its upper 92 units. */
-function narrow(st: PackState, b: Bench, ui: Ui): Node {
-  const win = place(ui, 176 + 21, 182);
-  const tab = st.narrowTab;
-  const upper: Node[] = [];
-  if (tab === 1) upper.push(...bodyParts(st, ui, true).filter((n) => n.y < 92));
-  if (tab === 2) {
-    const g = st.grid;
-    upper.push(
-      ...recipeControls({ b, st: st.panel, id: 'pack.recipes', x: 0, y: 0, h: 92, ramp: 'clay', stations: ['hand'], wellH: 38, hintY: 92, grid: g }),
-      stackGrid(b, { store: 'grid', x: 112, y: 16, cols: 2, rows: 2, ramp: 'clay', each: (i) => ({ missing: g.ghost[i] ?? undefined }) }),
-      resultSlot(b, g, 150, 25, 'clay', false),
-    );
-  }
-  const main = tabbedSlab({
-    id: 'pack.narrow', x: 21, y: 0, w: 176, h: 182, ramp: 'clay', edge: 'left',
-    title: tab === 0 ? 'Pack' : tab === 1 ? st.name : 'Making', titleRoom: 40,
-    tabs: [{ id: 'narrow.tab.0', icon: 'pack', name: 'Pack' }, { id: 'narrow.tab.1', icon: 'body', name: 'Body' }, { id: 'narrow.tab.2', icon: 'patterns', name: 'Making' }],
-    chosen: tab,
-    onTab: (i) => { st.narrowTab = i; ui.cue('tab'); ui.invalidate(); },
-    kids: [...mainParts(st, b, tab === 0), ...upper],
-  });
-  return overWorld(ui, win, [main], { outside: () => { st.hand.dropHeld(); b.after(); } });
+/** The sample's pack as the screen's view. */
+function view(st: PackState, b: Bench, ui: Ui): PackView {
+  const h = st.hand;
+  const next = st.preview !== null && st.points > 0 ? st.attrs.map((v, k) => (k === st.preview ? v + 1 : v)) : null;
+  const rows = totals(st), after = next ? totals(st, next) : rows;
+  const matched = gridMatch(h, st.grid);
+  const pr = `${count(st.practice[0])} of ${count(st.practice[1])} to level ${st.level + 1}`;
+  const wear = h.stores.wear;
+  return {
+    b, words: { pack: 'Pack', sort: 'Sort', body: 'Body', states: 'States', making: 'Making', skills: 'Skills', lees: 'Lees carried' },
+    name: st.name, nameTip: { lines: [{ text: st.name, c: 'salt' }, { text: `Level ${st.level}`, c: 'root.4' }], delay: 0.2 },
+    level: `Level ${st.level}`,
+    practice: { f: st.practice[0] / st.practice[1], figures: `${st.practice[0]}/${st.practice[1]}`, tip: { lines: [{ text: 'Practice', c: 'growth.lt' }, { text: pr, c: 'root.4' }], delay: 0.2 } },
+    attrs: ATTRS.map((a, i) => ({
+      name: a, value: String(st.attrs[i]), next: next ? String(next[i]) : null,
+      tip: { lines: [{ text: a, c: 'salt' }, ...ATTR_RAISES[i].map((t) => ({ text: t, c: 'root.4' as const }))], delay: 0.2 },
+      plus: st.points > 0 ? () => { st.attrs[i]++; st.points--; ui.cue('press'); ui.invalidate(); } : null,
+    })),
+    toSpend: st.points > 0 ? `${st.points} to spend` : null,
+    preview: st.preview, setPreview: (i) => { st.preview = i; ui.invalidate(); },
+    totals: rows.map(([k, v], i) => [k, v, after[i][1]]),
+    worn: { head: materialTones(wear[0]), body: materialTones(wear[1]), legs: materialTones(wear[2]) }, seat: 1,
+    lees: `{lees} ${count(st.lees)}`,
+    tab: st.bodyTab, onTab: (i) => { if (i === 3) { goSkills(); return; } st.bodyTab = i; ui.cue('tab'); ui.invalidate(); },
+    narrowTab: st.narrowTab, onNarrowTab: (i) => { st.narrowTab = i; ui.cue('tab'); ui.invalidate(); },
+    statesTitle: 'States', noStates: 'Nothing holds the body',
+    states: BODY_STATES.map((s, i) => ({
+      id: `states.row.${i}`, icon: s.icon, name: s.name, does: s.does, time: clock(s.seconds), good: s.good, low: s.seconds <= 10,
+      tip: { lines: [{ text: s.name, c: s.good ? 'growth.lt' : 'blood.lt' }, { text: s.ends, c: 'root.4' }], delay: 0 },
+    })),
+    grid: {
+      store: 'grid', ghost: st.grid.ghost, result: matched ? { key: matched.out, n: matched.n } : null, matched: !!matched,
+      resultTip: () => (matched ? stackTip({ key: matched.out, n: matched.n }, '{lmb} take   Shift {lmb} take all') : null),
+      take: (shift) => takeResult(h, st.grid, shift),
+    },
+    making: { src: mockSource(b, ['hand'], st.grid), st: st.panel },
+    outside: () => { h.dropHeld(); b.after(); },
+    sort: () => { h.sort('pack'); b.after(); },
+  };
 }
 
 function build(ui: Ui, id: string, kind: 'mid' | 'empty' | 'full', bodyTab = 0): Node {
   let st = states.get(id);
   if (!st) { st = sample(kind); st.bodyTab = bodyTab; states.set(id, st); }
   if (!st.bench || st.bench.ui !== ui) st.bench = new Bench(st.hand, ui);
-  return ui.layout.wide ? wide(st, st.bench, ui) : narrow(st, st.bench, ui);
+  return packScreen(view(st, st.bench, ui), ui);
 }
 
 export const SCREENS: NamedScreen[] = [

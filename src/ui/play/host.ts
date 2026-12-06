@@ -2,7 +2,7 @@
 // (docs/ui/WIRING.md 1). The game reaches the interface through it; nothing here knows the game.
 import { Root } from '../kit/root';
 import type { IconSource } from '../kit/surface';
-import type { KeyEv, Node, PointerEv, Ui } from '../kit/node';
+import type { Cue, KeyEv, Node, PointerEv, Ui } from '../kit/node';
 
 export type CloseWhy = 'esc' | 'key' | 'host' | 'cover';
 
@@ -50,9 +50,11 @@ export class PlayHost {
   private modalCbs: ((on: boolean) => void)[] = [];
   /** Called after each step, for the readout's cache. */
   framed: (() => void) | null = null;
+  /** The sound of what the interface did: a press, a tab, a refusal. */
+  onCue: ((c: Cue) => void) | null = null;
 
   constructor(o: HostOptions = {}) {
-    this.root = new Root({ icons: o.icons, keys: 'host', pointer: 'modal', words: o.small ? { small: o.small } : undefined });
+    this.root = new Root({ icons: o.icons, keys: 'host', pointer: 'modal', words: o.small ? { small: o.small } : undefined, onCue: (c) => this.onCue?.(c) });
   }
 
   /** The HUD's tree, built again whenever `rev` changes. */

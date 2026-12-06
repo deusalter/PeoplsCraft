@@ -30,23 +30,23 @@ export function since(t: number, t0: number, still: number): number { return STI
 /** Ink on a light face, no shadow. */
 export function ink(x: number, y: number, text: string, c: Colour = 'ink', w?: number): Node {
   const t = w ? cut(text, w) : text;
-  return { x, y, w: Math.max(1, w ?? measure(t)), h: TEXT.height, paint: (s) => { s.text(t, 0, 0, c); } };
+  return { x, y, w: Math.max(1, w ?? measure(t)), h: TEXT.height, read: { text: t }, paint: (s) => { s.text(t, 0, 0, c); } };
 }
 
 /** Salt or a meaning colour with its shadow, on dark or on the world. */
 export function lit(x: number, y: number, text: string, c: Colour = 'salt', w?: number): Node {
   const t = w ? cut(text, w) : text;
-  return { x, y, w: Math.max(1, (w ?? measure(t)) + 1), h: TEXT.height + 1, paint: (s) => { s.text(t, 0, 0, c, true); } };
+  return { x, y, w: Math.max(1, (w ?? measure(t)) + 1), h: TEXT.height + 1, read: { text: t }, paint: (s) => { s.text(t, 0, 0, c, true); } };
 }
 
 /** Ink right-aligned so that its last column is `right`. */
 export function inkRight(right: number, y: number, text: string, c: Colour = 'ink', face = TEXT): Node {
   const w = Math.max(1, measure(text, face));
-  return { x: rightX(text, right, face), y, w, h: face.height, paint: (s) => { s.text(text, 0, 0, c, false, face); } };
+  return { x: rightX(text, right, face), y, w, h: face.height, read: { text }, paint: (s) => { s.text(text, 0, 0, c, false, face); } };
 }
 
 export function smallInk(x: number, y: number, text: string, c: Colour = 'ink.faded'): Node {
-  return { x, y, w: Math.max(1, measure(text, SMALL)), h: SMALL.height, paint: (s) => { s.text(text, 0, 0, c, false, SMALL); } };
+  return { x, y, w: Math.max(1, measure(text, SMALL)), h: SMALL.height, read: { text }, paint: (s) => { s.text(text, 0, 0, c, false, SMALL); } };
 }
 
 /** A cut line sunk in a slab (5.13's rule for sunk shapes): `pit` above, `hi` below. */
@@ -153,6 +153,7 @@ export function stackSlot(b: Bench<HandPort>, p: Place, o: StackSlotOpts): Node 
   return {
     id, x: o.x, y: o.y, w: size, h: size,
     focus: true, takes: true,
+    read: { slot: { store: p.store, i: p.i, key: stack?.key ?? null, n: stack?.n ?? 0 } },
     anim: b.refused(id),
     paint: (s, live) => {
       paintSlot(s, {

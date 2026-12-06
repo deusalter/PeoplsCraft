@@ -366,7 +366,7 @@ document.body.style.background = strict ? HEX[COLOURS.indexOf('stone.pit')] : '#
 const ui = new Root({ words: { small: "The window is too small" },
   strict,
   scale: scaleParam ? Math.max(1, Math.floor(Number(scaleParam)) || 1) : 'auto',
-  icons: (k) => ITEMS[k] ?? TAB_MARKS[k] ?? SAMPLE_ICONS[k] ?? ICONS[k] ?? null,
+  icons: (k) => ITEMS[k] ?? TAB_MARKS[k.replace(/^mark:/, '')] ?? SAMPLE_ICONS[k] ?? ICONS[k] ?? null,
 });
 const errors: string[] = [];
 window.addEventListener('error', (e) => errors.push(String(e.message)));

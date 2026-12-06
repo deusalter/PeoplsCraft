@@ -45,6 +45,8 @@ import { GameMenu, Settings, noSaveText } from './ui/menus';
 import { QuestView } from './ui/questView';
 import { makeHost, type PlayHost } from './ui/play/host';
 import { installKeys } from './ui/play/keys';
+import { iconSource } from './ui/play/icons';
+import { installReadout } from './ui/play/readout';
 import { PlayWindows } from './ui/play/registry';
 import type { Social } from './client/social';
 import { Climate } from './world/gen/climate';
@@ -184,7 +186,8 @@ export class Game {
     this.rpg.connect(s); this.ents.onGone = (id) => this.rpg.forget(id);
     this.gfx.scene.add(this.ents.mobRender.shadows.mesh, this.ents.dropRender.group, this.ents.playerRender.group);
     // the route of every key goes in ahead of Input's own listener
-    this.host = makeHost({ small: tx('ui.core:small') });
+    this.host = makeHost({ small: tx('ui.core:small'), icons: iconSource(this.icons) });
+    this.host.onCue = (c) => { if (c === 'refuse') this.audio.play('error', 0.4); else if (c === 'press' || c === 'tab' || c === 'page') this.audio.play('click', c === 'press' ? 0.5 : 0.4); };
     this.hud = new Hud(ui, this); this.win = new PlayWindows(this.host, this, ui); this.menu = new GameMenu(ui, this);
     installKeys(this.host, {
       get ready() { return g.ready; }, get menu() { return g.menu; }, get stats() { return g.stats; }, get input() { return g.input; }, get win() { return g.win; },
@@ -193,6 +196,7 @@ export class Game {
     });
     // a window up frees the pointer; the last one down asks for it back. A refused lock leaves the game running unlocked,
     // and the tick says "Click to take control" until a press on the world takes it
+    installReadout(this.host, { play: () => this.ready, chat: () => this.hud.chat.isOpen, title: () => false });
     this.host.onModal((on) => { this.input.uiMode = on; if (on) this.input.unlock(); else void this.input.lock(); });
     this.debug = new DebugOverlay(ui);
     this.quests = new QuestView(this);

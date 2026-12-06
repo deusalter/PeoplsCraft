@@ -93,6 +93,17 @@ export interface Tip {
   delay?: number;
 }
 
+/** What a node shows, in words and figures, for the scripts that read the interface (docs/ui/WIRING.md 1.9). Set by
+ *  the parts, never by a screen. */
+export interface Read {
+  text?: string;
+  label?: string;
+  slot?: { store: string; i: number; key: string | null; n: number };
+  field?: { value: string; placeholder: string; password: boolean };
+  on?: boolean;
+  disabled?: boolean;
+}
+
 export interface Node {
   /** Stable across rebuilds; hover, press, focus, scroll and a field's caret are kept against it. */
   id?: string;
@@ -112,6 +123,7 @@ export interface Node {
   anim?: boolean;
   tip?(live: Live): Tip | null;
   on?: Partial<Handlers>;
+  read?: Read;
 }
 
 /** Something that follows the pointer, drawn on the pointer's own canvas with the pointer's hot spot at x, y. */

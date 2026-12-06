@@ -1,0 +1,75 @@
+// The plain readout of what the interface shows, for scripts and tests, on `window.T.ui` (docs/ui/WIRING.md 1.9). It
+// reads only what was built and placed, and presses nothing: a script presses with real input at `rect(id)`'s centre,
+// so its presses go the same way a player's do.
+import type { Read } from '../kit/node';
+import type { Layer } from '../kit/node';
+import type { PlayHost } from './host';
+
+interface Seen { id?: string; x: number; y: number; w: number; h: number; read?: Read; shown: boolean; layer: Layer; parent: number }
+
+export interface UiReadout {
+  open(): { window: string | null; menu: string | null; over: string[]; chat: boolean; title: boolean; play: boolean };
+  ids(prefix?: string): { id: string; shown: boolean }[];
+  rect(id: string): { x: number; y: number; w: number; h: number } | null;
+  text(id?: string): string[];
+  slots(store?: string): { id: string; store: string; i: number; key: string | null; n: number }[];
+  field(id: string): { value: string; placeholder: string } | null;
+  buttons(): { id: string; label: string; disabled: boolean }[];
+  hud(): { chat: string[]; roster: string[]; tags: string[]; toast: string[]; prompt: string | null; tracker: string | null };
+  frame(): ReturnType<PlayHost['root']['gridFrame']>;
+}
+
+/** What the game adds to the readout that the host cannot see: whether the page is in play, and chat's state. */
+export interface ReadoutGame { play(): boolean; chat(): boolean; title(): boolean }
+
+const LAYERS: Layer[] = ['hud', 'window', 'menu', 'over'];
+
+export function installReadout(host: PlayHost, game: ReadoutGame = { play: () => false, chat: () => false, title: () => false }): UiReadout {
+  const root = host.root;
+  const nodes = (layers: Layer[] = LAYERS): Seen[] => {
+    const out: Seen[] = [];
+    for (const l of layers) {
+      const base = out.length;
+      for (const p of root.tree(l)) {
+        const c = p.clip, n = p.n;
+        // a node clipped wholly away (a row of a well scrolled out) is placed but not shown
+        const shown = !c || (p.x < c.x + c.w && p.y < c.y + c.h && p.x + n.w > c.x && p.y + n.h > c.y);
+        out.push({ id: n.id, x: p.x, y: p.y, w: n.w, h: n.h, read: n.read, shown, layer: l, parent: p.parent < 0 ? -1 : base + p.parent });
+      }
+    }
+    return out;
+  };
+  const under = (all: Seen[], i: number): Seen[] => {
+    const out: Seen[] = [], inside = new Set([i]);
+    for (let j = i + 1; j < all.length; j++) if (inside.has(all[j].parent)) { inside.add(j); out.push(all[j]); }
+    return out;
+  };
+  const textOf = (r?: Read): string | null => r?.text ?? r?.label ?? null;
+  const toCss = (x: number, y: number, w: number, h: number) => {
+    const L = root.layout, r = root.canvas.getBoundingClientRect(), k = r.width / (L.W || 1), s = Math.max(1, L.s);
+    return { x: r.left + (L.ox + x * s) * k, y: r.top + (L.oy + y * s) * k, w: w * s * k, h: h * s * k };
+  };
+  const ro: UiReadout = {
+    open: () => ({ window: host.window?.name ?? null, menu: host.menuOpen?.name ?? null, over: host.overs_(), chat: game.chat(), title: game.title(), play: game.play() }),
+    ids: (prefix = '') => nodes().filter((n) => n.id && n.id.startsWith(prefix)).map((n) => ({ id: n.id!, shown: n.shown })),
+    rect: (id) => { const n = nodes().find((m) => m.id === id); return n ? toCss(n.x, n.y, n.w, n.h) : null; },
+    text: (id) => {
+      const all = nodes(id ? LAYERS : (['window', 'menu', 'over'] as Layer[]));
+      const list = id ? (() => { const i = all.findIndex((n) => n.id === id); return i < 0 ? [] : [all[i], ...under(all, i)]; })() : all;
+      return list.filter((n) => n.shown && textOf(n.read)).sort((a, b) => a.y - b.y || a.x - b.x).map((n) => textOf(n.read)!);
+    },
+    slots: (store) => nodes().filter((n) => n.read?.slot && (!store || n.read.slot.store === store)).map((n) => ({ id: n.id ?? '', ...n.read!.slot! })),
+    field: (id) => { const f = nodes().find((n) => n.id === id)?.read?.field; return f ? { value: f.value, placeholder: f.placeholder } : null; },
+    buttons: () => nodes().filter((n) => n.id && n.read?.label !== undefined && n.id.startsWith('btn:')).map((n) => ({ id: n.id!, label: n.read!.label!, disabled: !!n.read!.disabled })),
+    hud: () => {
+      const all = nodes(['hud', 'over']);
+      const pick = (prefix: string): string[] => all.filter((n) => n.shown && n.id?.startsWith(prefix) && textOf(n.read)).map((n) => textOf(n.read)!);
+      return { chat: pick('chat.'), roster: pick('roster.'), tags: pick('tag.'), toast: pick('toast'), prompt: pick('prompt')[0] ?? null, tracker: pick('tracker')[0] ?? null };
+    },
+    frame: () => root.gridFrame(),
+  };
+  const w = window as unknown as { T?: Record<string, unknown> };
+  if (!w.T) w.T = {};
+  w.T.ui = ro;
+  return ro;
+}

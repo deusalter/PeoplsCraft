@@ -573,8 +573,9 @@ for (const [key, steps] of CODEX) {
 }
 // ---- step 5: every entry of the Text headings of docs/rpg/DESIGN.md, in the file of its part (0.8) ----
 /** The core's words of step 6 (ui-core.json), and the slots of those that take any. */
-const UI_CORE = ['small', 'sell_again', 'sells_for', 'sells_stack'];
-const UI_CORE_SLOTS = { sells_for: ['{price}'], sells_stack: ['{price}', '{total}'] };
+const UI_CORE = ['small', 'sell_again', 'sells_for', 'sells_stack', 'pack', 'body', 'states', 'making', 'skills', 'lees', 'level', 'practice', 'practice_to',
+  'no_states', 'lay_out', 'make', 'not_read_here', 'patterns_of'];
+const UI_CORE_SLOTS = { sells_for: ['{price}'], sells_stack: ['{price}', '{total}'], level: ['{n}'], practice_to: ['{xp}', '{need}', '{n}'], patterns_of: ['{station}'] };
 {
   const TOWNSFOLK = ['wayfinder', 'provisioner', 'smith', 'apothecary', 'tinker', 'runescribe', 'beastcaller'];
   const ELDERS = ['elder_shade', 'elder_lurker', 'elder_gnawer', 'elder_knight', 'elder_stalker', 'elder_thorn', 'elder_bat', 'elder_ray', 'elder_shard'];
@@ -1122,6 +1123,8 @@ const NEVER_SHOWN_TEXT = [
     .map(([f, n]) => ['src/ui/kit/' + f, n, 'an assertion on the kit\'s drawn letters, colours and pictures, thrown as they are read: it fails only in a broken build and reaches a developer\'s console']),
   ['src/ui/kit/pixmap.ts', '${m.id}|flat|${v.flat}', 'the key under which a picture painted in one colour is kept, never drawn'],
   ['src/ui/kit/canvas.ts', 'img${id}|${look}|', 'the key under which an icon is kept in the atlas, never drawn'],
+  ['src/ui/kit/art/slot.ts', "'KKk'", 'a row of the three by three picture of a dark slot, in the interface\'s colour codes'],
+  ['src/ui/kit/art/slot.ts', "'Kjh'", 'a row of the three by three picture of a dark slot, in the interface\'s colour codes'],
   ['src/ui/pixelfont.ts', "PIXEL_FAMILY = 'Peopls Text'", 'the family name of the font built at load, which the stylesheet asks for; it is written into the font file and never drawn'],
   ['src/ui/pixelfont.ts', "[2, 'Regular'], [3, PIXEL_FAMILY + ' Regular']", 'the style and the names written into the name table of the font built at load: read by the browser, never drawn'],
   ['src/ui/pixelfont.ts', "['OS/2', os2]", 'the tags of the tables of the font built at load, never drawn'],
