@@ -1821,27 +1821,27 @@ icon('spring_anklet', {
   ],
 });
 
-// An Arm Ring: a tall band of iron seen from a little above so its dark inside shows, a gold rim round its top and
-// foot, thorns of iron set standing out from both sides.
+// An Arm Ring: a band of iron seen at a slant from above, a gold rim round its top, its dark inside showing,
+// its face lit on the left, two thorns of flint standing out from its sides.
 icon('warriors_band', {
-  pal: { K: 'root.0', a: 'gold.lt', b: 'gold.sh', c: 'iron.dk', d: 'iron.face', e: 'iron.lt', f: 'iron.sh', g: 'root.1' },
+  pal: { K: 'root.0', a: 'gold.lt', b: 'gold.face', c: 'gold.sh', d: 'iron.face', e: 'iron.lt', f: 'iron.sh', g: 'iron.dk', h: 'root.1', m: 'stone.lt', n: 'stone.face', o: 'stone.sh' },
   px: [
     '................',
     '................',
-    '......KKK.......',
-    '....KKaaaKK.....',
-    '..KKaaaaabbKK...',
-    '.KaagggggggbbK..',
-    '.KaagggggggbbK..',
-    'KKeaKKKKKKKbcKKK',
-    'eeeaKKKKKKKbcKff',
-    'KKaedaaaabfcbKKK',
-    '.KaadddddffbbK..',
-    '..KKaddddfbKK...',
-    '..KeKKaaaKKKfK..',
-    '.KeK..KfK...KfK.',
-    '..K...KfK....K..',
-    '.......K........',
+    '.......KKKKK....',
+    '.....KKaaabbK...',
+    '....KaaahhbbbK..',
+    '...KaahhhhhccKK.',
+    '..KaahhhhhccfnoK',
+    '..KabgggccffcoK.',
+    '..KebbcccdffKK..',
+    '..KeedddddfcK...',
+    '.KmceddddcKK....',
+    '.KnKcccccK......',
+    '..K.KKKKK.......',
+    '................',
+    '................',
+    '................',
   ],
 });
 
@@ -1915,26 +1915,26 @@ icon('gale_emblem', {
   ],
 });
 
-// A Wrist Scale: a gold cuff seen from a little above, its inside dark, a grey plate of Stone Scale riveted on its front
-// with a rivet at each end.
+// A Wrist Scale: a plate that narrows toward the wrist, under a gold rim, covered in rows of grey Stone Scale
+// laid over each other like a fish's, each scale lit along its top and dark at its lower edge, the last row hanging loose.
 icon('delvers_charm', {
-  pal: { K: 'root.0', a: 'gold.dk', b: 'gold.face', c: 'gold.hi', d: 'gold.lt', e: 'gold.sh', f: 'root.1', g: 'root.2', h: 'stone.face', i: 'stone.lt', j: 'stone.sh' },
+  pal: { K: 'root.0', a: 'gold.lt', b: 'gold.face', c: 'gold.sh', h: 'root.1', m: 'stone.hi', n: 'stone.lt', o: 'stone.face', p: 'stone.sh', q: 'stone.dk' },
   px: [
     '................',
     '................',
-    '......KKKK......',
-    '....KKbbbbKK....',
-    '..KKbbggggeeKK..',
-    '.KbggggggggggeK.',
-    '.KbggggggggggeK.',
-    'KddffffffffffaaK',
-    'KdddffffffffeaaK',
-    'KdddbbbbbbeeeaaK',
-    '.KddbiiiiiheeaK.',
-    '.KddbchhhhceeaK.',
-    '..KKbhhhhjjeKK..',
-    '....KjjjjjjK....',
-    '.....KKKKKK.....',
+    '...KKKKKKKKKK...',
+    '..KaabbbbbbbcK..',
+    '..KabbbbcbbccK..',
+    '..KnmmonmmonmpK.',
+    '..KooqpooqpooqK.',
+    '..KpnmmonmmonqK.',
+    '..KqooqpooqpoqK.',
+    '...KnmmonmmopK..',
+    '...KooqpooqpqK..',
+    '...KpnmmonmmqK..',
+    '...KqooqpooqqK..',
+    '....KoqKoqKoqK..',
+    '.....KK.KK.KK...',
     '................',
   ],
 });
@@ -2128,25 +2128,25 @@ icon('mossheart_sprig', {
   ],
 });
 
-// A Knuckle Band: four rings of iron side by side over the knuckles, joined below by a gripping bar with a gold rim,
-// and the Eyeglass's lens set on the first ring.
+// A Knuckle Band: four iron rings in a row rising to the right, their finger holes open, a gold grip bar
+// along their lower side, and the Eyeglass's blue lens set in the first ring with a glint.
 icon('duelists_sigil', {
-  pal: { K: 'root.0', a: 'aether.face', b: 'aether.lt', c: 'aether.sh', d: 'gold.lt', e: 'gold.sh', f: 'iron.dk', g: 'iron.face', h: 'iron.lt', i: 'iron.sh', j: 'snow.hi' },
+  pal: { K: 'root.0', a: 'gold.lt', b: 'gold.face', c: 'gold.sh', d: 'iron.face', e: 'iron.lt', f: 'iron.sh', g: 'iron.dk', j: 'snow.hi', v: 'aether.face', w: 'aether.lt' },
   px: [
     '................',
-    '..KKK...........',
-    '.KcacK..........',
-    'KcbjacK.........',
-    'KcabacK.........',
-    '.KcccKKKKKKKKK..',
-    '.KhhghhghhghhgK.',
-    'KhgKhfKhfKhfKKfK',
-    'KhgKhfKhfKhfKKfK',
-    '.KiifiifiifiifK.',
-    'KddddddddeeeeeeK',
-    'KgggggggiiiiiiiK',
-    '.KiiiiiiiiffffK.',
-    '..KKKKKKKKKKKK..',
+    '..........KKK...',
+    '.........KeedK..',
+    '.......KKeeKddK.',
+    '.....KKeeeK.KfK.',
+    '....KeeeKddKffK.',
+    '...KeeeeKKdffbcK',
+    '..KeeeKddffbccK.',
+    '.KejedKKffbccK..',
+    '.KewvdfffccKK...',
+    '.KddvffbccK.....',
+    '..KdffbccK......',
+    '...KKccKK.......',
+    '.....KK.........',
     '................',
     '................',
   ],
@@ -2247,27 +2247,27 @@ icon('sovereign_light', {
   ],
 });
 
-// A Whistle: a short straight tube of bone on the diagonal, its mouth cut square at the upper end with the window
-// notched behind it, one finger hole, the lower end packed with dark Tama flesh.
+// A Whistle: a tube of bone on the diagonal, its mouth end thick and pale with the window cut dark behind
+// it, two finger holes along its body, the lower end packed with dark Tama flesh.
 icon('binders_whistle', {
-  pal: { K: 'root.0', a: 'clay.dk', b: 'clay.face', c: 'clay.lt', d: 'clay.sh', e: 'root.1', f: 'salt', g: 'umbra.dk', h: 'umbra.pit' },
+  pal: { K: 'root.0', a: 'clay.dk', b: 'clay.face', c: 'clay.lt', d: 'clay.sh', f: 'salt', g: 'umbra.dk', h: 'root.1', u: 'umbra.pit' },
   px: [
     '................',
-    '............K...',
-    '...........KfK..',
-    '..........KccdK.',
-    '.........KebbdK.',
-    '........KaebdK..',
-    '.......KcbbdK...',
-    '......KcbbdK....',
-    '.....KebbdK.....',
-    '....KcbbdK......',
-    '...KcbbdK.......',
-    '..KcbbdK........',
-    '.KggbdK.........',
-    '..KhhK..........',
+    '...........KK...',
+    '..........KcfK..',
+    '.........KcffcK.',
+    '........KcfcbbdK',
+    '.......KcchhbddK',
+    '......KcbbhddKK.',
+    '.....KcbbbddK...',
+    '....KcbhbddK....',
+    '...KcbbbddK.....',
+    '..KcbhbddK......',
+    '.KcbbbddK.......',
+    '.KgbbddK........',
+    '.KugddK.........',
+    '..KuuK..........',
     '...KK...........',
-    '................',
   ],
 });
 
