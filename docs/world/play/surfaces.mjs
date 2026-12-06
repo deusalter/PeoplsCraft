@@ -581,7 +581,7 @@ const UI_CORE_SLOTS = { feeders: ['{n}'], buff_def: ['{n}'], buff_heal: ['{n}'],
 /** Lane crew's words of step 6 (ui-crew.json), and the slots of those that take any. */
 const UI_CREW = ['roster_where', 'roster_level', 'roster_far', 'roster_lost', 'roster_elsewhere',
   'point_at', 'farther', 'farthest', 'closer', 'closest', 'mark', 'remove', 'cooling', 'recall_bed', 'recall_spawn', 'no_stone', 'way', 'at', 'at_unwalked',
-  'more_places', 'room', 'room_shut', 'room_none', 'road'];
+  'more_places', 'room', 'room_shut', 'room_none', 'road', 'stride_one'];
 const UI_CREW_SLOTS = { cooling: ['{s}'], way: ['{n}', '{dir}'], at: ['{x}', '{z}', '{country}'], at_unwalked: ['{x}', '{z}'], more_places: ['{n}'], road: ['{n}'] };
 {
   const TOWNSFOLK = ['wayfinder', 'provisioner', 'smith', 'apothecary', 'tinker', 'runescribe', 'beastcaller'];

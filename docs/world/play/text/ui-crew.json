@@ -22,5 +22,6 @@
  "ui.crew:room": "A room entered",
  "ui.crew:room_shut": "A room fitted shut",
  "ui.crew:room_none": "Not entered yet",
- "ui.crew:road": "A road of the held stone, {n} to come"
+ "ui.crew:road": "A road of the held stone, {n} to come",
+ "ui.crew:stride_one": "1 stride"
 }

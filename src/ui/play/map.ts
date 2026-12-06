@@ -14,8 +14,18 @@ import type { MapModel } from '../models/map';
 import type { PlayGame } from './game';
 import type { PlayWindow } from './host';
 
-/** Strides to the unit: the living ground and the other realms, and a sealed store's few rooms (DIRECTION, World map). */
-const ZOOMS = [8, 4, 2] as const, STORE_ZOOMS = [4, 2, 1.5] as const;
+/** Strides to the unit on the living ground and the other realms (DIRECTION, World map). */
+const ZOOMS = [8, 4, 2] as const;
+/** A sealed store's three steps, each half the last, the closest the one where what has been entered fills about seven
+ *  tenths of the well (DIRECTION, World map, First). The direction's 4, 2 and 1.5 were for the mock's rooms of 40 to 70
+ *  strides; the game's rooms are 9, which at 1.5 were 6 units and showed no floor. */
+function storeZooms(m: MapModel): number[] {
+  const rooms = m.plan?.rooms.filter((r) => r.entered) ?? [];
+  if (!rooms.length) return [4, 2, 1];
+  const ext = Math.max(Math.max(...rooms.map((r) => r.x + r.w)) - Math.min(...rooms.map((r) => r.x)), Math.max(...rooms.map((r) => r.z + r.d)) - Math.min(...rooms.map((r) => r.z))) + 6;
+  const fit = Math.max(0.125, Math.ceil((ext / (0.7 * CHART_W)) * 8) / 8);
+  return [fit * 4, fit * 2, fit];
+}
 /** The model is asked again this often while the map is open: friends move, pings come and go. */
 const MODEL_MS = 250;
 /** Of each frame, at most this many milliseconds go to working out the chart's ground (map 5, fault 8). */
@@ -80,8 +90,8 @@ export function mapWindow(g: PlayGame, close: () => void): PlayWindow {
   tab = m.tab;
 
   const isStore = (): boolean => typeof m.tab === 'string';
-  const zooms = (): readonly number[] => (isStore() ? STORE_ZOOMS : ZOOMS);
-  const zoom = (): number => (isStore() ? STORE_ZOOMS[zoomI.store] : ZOOMS[zoomI.ground]);
+  const zooms = (): readonly number[] => (isStore() ? storeZooms(m) : ZOOMS);
+  const zoom = (): number => (isStore() ? storeZooms(m)[zoomI.store] : ZOOMS[zoomI.ground]);
   const realm = (): number => (typeof m.tab === 'number' ? m.tab : -1);
   const centre = (): { x: number; z: number } => { const c = pan ?? m.centre; return { x: Math.round(c.x), z: Math.round(c.z) }; };
 

@@ -136,6 +136,7 @@ class ChatOpen implements ChatEntry {
     const wrapAt = chatWrap(st.w), entryBottom = chatBottom(st.w, st.h), W = wrapAt + 3;
     const lines = chat({ x: 0, bottom: entryBottom - 14 - 2, lines: so.lines.slice(-12).map((l) => lineOf(so, l)), open: true, wrap: wrapAt });
     const value = (): string => ui.field(ENTRY)?.value ?? start;
+    let typedAt = ui.t;
     const entry: Node = {
       id: ENTRY, x: 0, y: entryBottom - 14, w: W, h: 14, focus: true,
       field: { value: start, limit: 200, textX: 4 },
@@ -154,10 +155,11 @@ class ChatOpen implements ChatEntry {
           s.fill(4 + xa - scroll, 2, Math.max(1, xb - xa), 10, 'arm.dk');
         }
         s.text(v, 4 - scroll, 2, 'salt', true);
-        if (Math.floor(ui.t * 2) % 2 === 0) s.fill(4 + caretAt - scroll, 2, 1, 10, 'salt');
+        // solid while typing, blinking once the keys rest
+        if (ui.t - typedAt < 0.6 || Math.floor(ui.t * 2) % 2 === 0) s.fill(4 + caretAt - scroll, 2, 1, 10, 'salt');
         s.unclip();
       },
-      on: { text: (f) => { if (entry.read?.field) entry.read.field.value = f.value; ui.wake(); } },
+      on: { text: (f) => { if (entry.read?.field) entry.read.field.value = f.value; typedAt = ui.t; ui.wake(); } },
     };
     return { id: 'chat', x: st.x + 4, y: 0, w: W, h: entryBottom, takes: false, kids: [lines, entry] };
   }
@@ -174,7 +176,7 @@ export interface RosterMount { readonly shown: boolean; show(on: boolean): void;
 const rosterWords = (): RosterWords => ({
   where: tx('ui.crew:roster_where'), level: tx('ui.crew:roster_level'), far: tx('ui.crew:roster_far'),
   away: tx('hud:roster.state.away'), here: tx('hud:roster.you'), lost: tx('ui.crew:roster_lost'), elsewhere: tx('ui.crew:roster_elsewhere'),
-  of: (n) => (n <= 1 ? tx('hud:roster.alone') : tx('hud:roster.count', { n })), metres: (n) => tx('hud:dist.m', { n }),
+  of: (n) => (n <= 1 ? tx('hud:roster.alone') : tx('hud:roster.count', { n })), metres: (n) => (n === 1 ? tx('ui.crew:stride_one') : tx('hud:dist.m', { n })),
 });
 
 /**
