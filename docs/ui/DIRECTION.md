@@ -586,7 +586,7 @@ Everything held up against the world. Outline as the slab's. Inside it either a 
 
 ### 5.3 Title
 
-There is no title bar. A slab's title is text in `ink` at 8, 6, in sentence case, left-aligned, with no shadow and no rule under it. Small buttons that act on the whole slab stand in the same row at the right, 12 tall at y 3, the last one ending at x 168 on a slab 176 wide.
+There is no title bar. A slab's title is text in `ink` at 8, 6, in sentence case, left-aligned (a slab named for the block it stands for takes the block's name as the item tables write it everywhere else, "Stone Furnace", "Joining Bench": as "Stone furnace" over the slab it would not be the name under the same block in the hotbar), with no shadow and no rule under it. Small buttons that act on the whole slab stand in the same row at the right, 12 tall at y 3, the last one ending at x 168 on a slab 176 wide.
 
 ```
      0         1         2         3         4         5         
@@ -2633,10 +2633,10 @@ Size 291 by 166. Material: stone. Anchor: centre of the screen.
 | F4 | flame | 71 | 38 | 13 | 15 | burn gauge: the fuel left, emptying downward |
 | F5 | slots | 70 | 55 | 18 | 18 | fuel, flame silhouette |
 | F6 | arrow | 96 | 38 | 22 | 15 | progress arrow, filling unit by unit |
-| F6b | text | 92 | 60 | 70 | 10 | "{cross} Needs fuel" in `blood.dk`, the refusal's tone on a light face, 4 right of the fuel slot and under the arrow, while there is ore to work and room for it but no fire and no fuel; nothing else on the slab says why nothing happens. In `ink.faded` it read as a hint and not as the reason the furnace stands still |
-| F7 | bigslot | 128 | 33 | 26 | 26 | what comes out |
+| F6b | text | 92 | 57 | 70 | 10 | "{cross} Needs fuel" in `blood.dk`, the refusal's tone on a light face, 4 right of the fuel slot and under the arrow, while there is ore to work and room for it but no fire and no fuel; nothing else on the slab says why nothing happens. In `ink.faded` it read as a hint and not as the reason the furnace stands still |
+| F7 | bigslot | 128 | 29 | 26 | 26 | what comes out, 2 above the arrow's middle as the bench's result stands, so that F6b under it keeps clear of Sort pack |
 | F8 | text | 8 | 73 | 40 | 10 | "Pack" |
-| F9 | button | 112 | 3 | 56 | 14 | "Sort pack", on the title row at its right, as the chest's "Sort chest": on the pack row its top stood a unit under F6b |
+| F9 | button | 112 | 69 | 56 | 14 | "Sort pack", on the pack's row as on every bench and the chest, F6b standing 2 clear above it; on the title row of the furnaces alone it was a second place to look for the same button |
 | F10 | slots | 8 | 84 | 162 | 54 | the pack, nine by three |
 | F11 | slots | 8 | 142 | 162 | 18 | the hotbar row, four units below the pack |
 | L0 | slab | 175 | 0 | 116 | 166 | side panel, fastened right |

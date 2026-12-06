@@ -2,13 +2,12 @@
 // beside the ore, the flame of the fuel left and the fuel, the arrow and what comes out; a side panel lists what the bed
 // works. The mock (screens/furnace.ts) fills the view from sample stores, the game from its open forge
 // (src/ui/play/containers.ts).
-import { measure } from '../../font/measure';
 import type { Node, Tip, Ui } from '../../node';
 import type { Colour } from '../../palette';
 import { burnGauge, progressArrow } from '../../parts/gauges';
 import { slab } from '../../parts/slab';
 import { type RowSpec, well } from '../../parts/well';
-import { type Bench, type PackWords, STILL, ink, overWorld, packRows, place, small, stackSlot } from './common';
+import { type Bench, type PackWords, STILL, ink, overWorld, packRows, place, stackSlot } from './common';
 
 /** The raised stones of a bed: their light edge, face and dark edge. */
 export type Stones = [Colour, Colour, Colour];
@@ -123,7 +122,6 @@ export interface FurnaceView {
 /** The furnace's three places: stores `ore`, `fuel` and `out`, each of one slot (docs/ui/WIRING.md 1.6). */
 export function furnaceScreen(v: FurnaceView, ui: Ui): Node {
   const b = v.b, w = v.words;
-  const sortW = measure(w.sortPack) + 10;
   const main: Node[] = [
     bed(10, 29, v.stones, v.heat, (lit) => v.bedTip(lit)),
     stackSlot(b, { store: 'bed', i: 0 }, { x: 10 + BED_SLOT, y: 29 + BED_SLOT, ramp: 'stone', locked: v.remains ? { key: v.remains, n: 1 } : null, missing: 'scorched_core', tip: () => v.remainsTip() }),
@@ -131,19 +129,20 @@ export function furnaceScreen(v: FurnaceView, ui: Ui): Node {
     { ...burnGauge({ x: 71, y: 38, f: v.burn, ramp: 'stone' }), id: `${v.id}.flame`, takes: true, tip: () => v.burnTip() },
     stackSlot(b, { store: 'fuel', i: 0 }, { x: 70, y: 55, ramp: 'stone', silhouette: 'fuel', showAccepts: true }),
     { ...progressArrow({ x: 96, y: 38, f: v.progress, ramp: 'stone' }), anim: v.running && !STILL },
-    stackSlot(b, { store: 'out', i: 0 }, { x: 128, y: 33, ramp: 'stone', large: true }),
+    // what comes out stands 2 above the arrow's middle, as the bench's result does, so that the refusal under it keeps
+    // clear of Sort pack
+    stackSlot(b, { store: 'out', i: 0 }, { x: 128, y: 29, ramp: 'stone', large: true }),
     // Nothing runs while there is work and room but no fire and no fuel, so the slab says why under the arrow, as a
-    // refusal: in faded ink it read as a hint.
-    ...(v.unfed ? [ink(92, 60, v.unfed, 'blood.dk', 168 - 92)] : []),
-    // Sort pack stands on the title row, as the chest's Sort chest does: on the pack row it ended a unit under the
-    // refusal, which has the band between the fire and the pack to itself.
-    small('btn:sort-pack', 168 - sortW, 3, sortW, w.sortPack, () => { b.ui.cue('press'); v.sortPack(); b.after(); }, 'stone'),
-    ...packRows(b, 'stone', 73, 84, w, null),
+    // refusal: in faded ink it read as a hint. It stands at 57, under the arrow and 2 clear of Sort pack.
+    ...(v.unfed ? [ink(92, 57, v.unfed, 'blood.dk', 168 - 92)] : []),
+    // Sort pack on the pack's row, as on every bench and the chest: on the title row of the furnaces alone it was a
+    // second place to look for the same button.
+    ...packRows(b, 'stone', 73, 84, w, () => { b.ui.cue('press'); v.sortPack(); b.after(); }),
   ];
   const side: Node[] = [well({ id: `${v.id}.works`, x: 8, y: 18, w: 100, h: 128, host: 'stone', rows: v.works, chosen: v.active, ui })];
   const win = place(ui, 291, 166);
   return overWorld(ui, win, [
-    slab({ x: 0, y: 0, w: 176, h: 166, ramp: 'stone', title: v.title, titleRoom: sortW + 4, kids: main }),
+    slab({ x: 0, y: 0, w: 176, h: 166, ramp: 'stone', title: v.title, kids: main }),
     slab({ x: 175, y: 0, w: 116, h: 166, ramp: 'stone', title: w.works, kids: side }),
   ], { outside: () => { v.outside(); b.after(); } });
 }
