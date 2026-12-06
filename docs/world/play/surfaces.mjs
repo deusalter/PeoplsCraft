@@ -598,14 +598,14 @@ const UI_BOOKS = {
   'sk_kind.square': [], 'sk_kind.cut': [], 'sk_kind.spike': [], 'sk_tip.square': ['{tree}'], 'sk_tip.cut': ['{tree}'], 'sk_tip.spike': ['{tree}'],
   sk_gone: ['{n}'], sk_full: [], sk_opens: ['{n}'], sk_first: [], sk_opened: ['{n}'], sk_rank: ['{kind}', '{n}', '{of}'], sk_rank_tip: ['{n}', '{of}'],
   sk_tab: ['{name}', '{n}'], sk_tab_you: ['{name}', '{n}'], sk_to_spend: ['{n}'], sk_back: ['{n}'], sk_read_only: ['{name}'],
-  m_away: ['{n}', '{direction}'], where_named: ['{place}', '{way}'], gives: ['{n}'], 'for': ['{name}'], pays: ['{pay}'], give_at: ['{name}'], paid_at: ['{name}'], away: [], level_job: ['{n}', '{job}'], not_here: [], tonight_stone: ['{stone}', '{sitter}'], asked: [], standing: [], crew: [], open: ['{n}'], tonight: [], raised: [], lowered: [], opens: [], level: [], worn: [],
+  m_away: ['{n}', '{direction}'], where_named: ['{place}', '{way}'], gives: ['{n}'], 'for': ['{name}'], pays: ['{pay}'], give_at: ['{name}'], paid_at: ['{name}'], away: [], level_job: ['{n}', '{job}'], not_here: [], tonight_stone: ['{stone}', '{sitter}'], asked: [], standing: [], crew: [], open: ['{n}'], tonight: [], raised: [], lowered: [], opens: [], level: [], worn: [], worn_none: [], skills: [], tree_ranks: ['{tree}', '{n}'], tree_ranks_1: ['{tree}'],
   'more_1': [], 'more_n': ['{n}'], 'not_met': [], 'not_found': [], 'found': [], 'sort': [], 'sort_1': [], 'sort_2': [], 'killed': [], 'day': ['{n}'], 'back_1': [], 'back_n': ['{n}'], 'drops': [], 'remains_tip': [], 'site.ruinNest': [], 'site.swampMud': [], 'site.mudStore': [], 'site.storeRoom': [], 'site.vault': [], 'site.columnTop': [], 'site.oldStand': [], 'site.roost': [], 'site.raySpot': [], 'site.stump': [], 'cx_sec.creatures': [], 'cx_sec.matter': [], 'cx_sec.places': [], 'cx_sec.peoples': [], 'cx_sec.old': [], 'cx_sp.creatures': [], 'cx_sp.eight': [], 'cx_sp.elders': [], 'cx_sp.matter': [], 'cx_sp.places': [], 'cx_sp.sites': [], 'cx_sp.ground': [], 'cx_sp.peoples': [], 'cx_sp.old': [], 'cx_bl.creatures': [], 'cx_bl.eight': [], 'cx_bl.elders': [], 'cx_bl.matter': [], 'cx_bl.places': [], 'cx_bl.sites': [], 'cx_bl.ground': [], 'cx_bl.peoples': [], 'cx_bl.old': [],
 };
 /** Lane crew's words of step 6 (ui-crew.json), and the slots of those that take any. */
 const UI_CREW = ['roster_where', 'roster_level', 'roster_far', 'roster_lost', 'roster_elsewhere',
   'point_at', 'farther', 'farthest', 'closer', 'closest', 'mark', 'remove', 'cooling', 'recall_bed', 'recall_spawn', 'no_stone', 'way', 'at', 'at_unwalked',
-  'more_places', 'room', 'room_shut', 'room_none', 'road'];
-const UI_CREW_SLOTS = { cooling: ['{s}'], way: ['{n}', '{dir}'], at: ['{x}', '{z}', '{country}'], at_unwalked: ['{x}', '{z}'], more_places: ['{n}'], road: ['{n}'] };
+  'more_places', 'room', 'room_shut', 'room_none', 'road', 'rooms_entered', 'rooms_shut'];
+const UI_CREW_SLOTS = { cooling: ['{s}'], way: ['{n}', '{dir}'], at: ['{x}', '{z}', '{country}'], at_unwalked: ['{x}', '{z}'], more_places: ['{n}'], road: ['{n}'], rooms_entered: ['{n}'], rooms_shut: ['{n}'] };
 {
   const TOWNSFOLK = ['wayfinder', 'provisioner', 'smith', 'apothecary', 'tinker', 'runescribe', 'beastcaller'];
   const ELDERS = ['elder_shade', 'elder_lurker', 'elder_gnawer', 'elder_knight', 'elder_stalker', 'elder_thorn', 'elder_bat', 'elder_ray', 'elder_shard'];

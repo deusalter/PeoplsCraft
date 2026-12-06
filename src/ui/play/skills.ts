@@ -12,7 +12,7 @@ import type { PlayGame } from './game';
 import type { PlayWindow } from './host';
 
 /** The thing each tree's tab and each node is drawn with: an item of the world that does the work it names. */
-const TREE_ICON: Record<TreeKey, string> = { melee: 'iron_sword', ranged: 'wood_bow', magic: 'stone_staff', summon: 'iron_totem', cut: 'iron_pickaxe' };
+export const TREE_ICON: Record<TreeKey, string> = { melee: 'iron_sword', ranged: 'wood_bow', magic: 'stone_staff', summon: 'iron_totem', cut: 'iron_pickaxe' };
 const NODE_ICON: Record<string, string> = {
   m1: 'mark:stand', m2: 'iron_sword', m3a: 'raw_meat', m3b: 'bone', m4: 'mark:brace', m5: 'mark:shoulder', m6a: 'torch', m6b: 'umbrite_sword',
   r1: 'wood_bow', r2: 'feather', r3a: 'iron_bow', r3b: 'arrow', r4: 'fiber', r5: 'barbed_arrow', r6a: 'ember_arrow', r6b: 'prism_arrow',

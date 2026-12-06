@@ -4,7 +4,7 @@ import { tx } from '../../core/text';
 import { realmName } from '../../client/social';
 import { SUBJECT, SUBJECTS, type Subject, cxFlag } from '../../data/codex';
 import { GREAT_REMAINS } from '../../data/harm';
-import { item } from '../../data/items';
+import { item, itemName } from '../../data/items';
 import { BOSSES, MOBS } from '../../data/mobs';
 import { QUESTS } from '../../data/quests';
 import { PF_AWAY } from '../../net/protocol';
@@ -16,7 +16,8 @@ import { NONE_YET, carryLine } from '../models/asks';
 import { ICONS as CODEX_ICONS } from '../kit/sample/codex-icons';
 import { codexModel } from '../models/codex';
 import { journalModel } from '../models/journal';
-import { mainTree } from '../models/skills';
+import { mainTree, skillsModel } from '../models/skills';
+import { TREE_ICON } from './skills';
 import type { PlayGame } from './game';
 import type { PlayWindow } from './host';
 
@@ -105,10 +106,14 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
       seat: (q.slot % 8) + 1, name: q.name, self, online, right: online ? String(level) : tx('ui.books:away'),
       lines: [
         { text: main ? tx('ui.books:level_job', { n: level, job: tx('skill.tree:' + main) }) : tx('ui.core:level', { n: level }), c: 'ink' as Colour },
-        online ? { text: tx('realm:compass.in', { place: realmName(self ? g.dim : q.dim) }), c: 'ink' as Colour } : { text: tx('ui.books:not_here'), c: 'ink.faded' as Colour },
+        online ? { text: tx('realm:compass.in', { place: midLine(realmName(self ? g.dim : q.dim)) }), c: 'ink' as Colour } : { text: tx('ui.books:not_here'), c: 'ink.faded' as Colour },
       ],
       where: !self && online && q.placed && q.dim === g.dim ? away(g, q.x, q.z) : null,
       worn,
+      wornNames: (self ? [...g.inv.armor, g.inv.acc[0], g.inv.acc[1]].flatMap((it) => it ? [itemName(it)] : []) : worn.flatMap((k) => k ? [item(k).name] : [])).join(', ') || tx('ui.books:worn_none'),
+      trees: skillsModel(g.inv, g.stats, g.social.list(), q.slot, g.social.slot).trees.map((t) => ({
+        icon: TREE_ICON[t.key], ranks: t.ranks, tip: tx(t.ranks === 1 ? 'ui.books:tree_ranks_1' : 'ui.books:tree_ranks', { tree: t.name, n: t.ranks }),
+      })),
     };
   });
 
@@ -126,7 +131,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
       tabs: [tx('win:guide'), tx('ui.books:asked'), tx('ui.books:standing'), tx('ui.books:crew')],
       asked: tx('ui.books:asked'), open: open ? tx('ui.books:open', { n: open }) : null, none: NONE_YET(), tonight: tx('ui.books:tonight'),
       standing: tx('ui.books:standing'), raised: tx('ui.books:raised'), lowered: tx('ui.books:lowered'), opens: tx('ui.books:opens'),
-      crew: tx('ui.books:crew'), level: tx('ui.books:level'), away: tx('ui.books:away'), worn: tx('ui.books:worn'), said: m.saidHead,
+      crew: tx('ui.books:crew'), level: tx('ui.books:level'), away: tx('ui.books:away'), worn: tx('ui.books:worn'), said: m.saidHead, skills: tx('ui.books:skills'),
     },
     onSection: (s) => { kept.section = s; bump(); },
     onPage: (i) => {
@@ -140,6 +145,9 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
     },
   };
 }
+
+/** A name that opens with "The" read inside a line: "In the Living Ground". */
+const midLine = (name: string): string => name.replace(/^The /, 'the ');
 
 export function journalWindow(g: PlayGame): PlayWindow {
   let local = 0;

@@ -50,7 +50,7 @@ function sample(name: string, title: string, section: JournalSection, present = 
       words: {
         tabs: ['Guide', 'Asked', 'Standing', 'Crew'], asked: 'Asked', open: `${ASKED.length} open`, none: 'Nobody has asked anything yet', tonight: 'Tonight',
         standing: 'Standing', raised: 'Raised by', lowered: 'Lowered by', opens: 'What each notch opens',
-        crew: 'Crew', level: 'Level', away: 'away', worn: 'Worn', said: 'They say',
+        crew: 'Crew', level: 'Level', away: 'away', worn: 'Worn', said: 'They say', skills: 'Skills',
       },
       tonight: ['Nihān stone, Sukhā'], asked: ASKED, ask: st.ask, peoples: PEOPLE, people: st.people,
       crew: CREW.map((m) => ({
@@ -58,6 +58,8 @@ function sample(name: string, title: string, section: JournalSection, present = 
         lines: [{ text: `Level ${m.level}, ${m.job}`, c: 'ink' }, { text: m.online ? `In ${m.place}` : 'Not here now', c: m.online ? 'ink' : 'ink.faded' }],
         where: m.seat !== 1 && m.online && m.at ? `${count(Math.round(Math.hypot(m.at[0], m.at[1])))} m from you` : null,
         worn: m.worn,
+        wornNames: m.worn.filter((k): k is string => !!k).map((k) => k[0].toUpperCase() + k.slice(1)).join(', ') || 'Nothing worn',
+        trees: [['blade', 'Melee', m.level], ['bow', 'Ranged', 0], ['crystal', 'Crystal-work', 2], ['tonic', 'Totem', 0], ['pick', 'Cutting', 1]].map(([icon, tree, n]) => ({ icon: icon as string, ranks: n as number, tip: `${tree}: ${n} ranks taken` })),
       })),
       member: st.member,
       onSection: (s) => { sec = s; ui.invalidate(); },

@@ -60,12 +60,16 @@ export interface CrewPageView {
   where: string | null;
   /** Head, body, legs and, for oneself, the two trinkets; null where nothing is worn. */
   worn: (string | null)[];
+  /** What is worn, by name, in the order of `worn`, written under the slots: "Iron Helm, Iron Chest". */
+  wornNames: string;
+  /** A slot to each tree: its item icon, how many ranks are taken in it, and the slot's tooltip. */
+  trees: { icon: string; ranks: number; tip: string }[];
 }
 export interface JournalWords {
   tabs: [string, string, string, string];
   asked: string; open: string | null; none: string; tonight: string;
   standing: string; raised: string; lowered: string; opens: string;
-  crew: string; level: string; away: string; worn: string; said: string;
+  crew: string; level: string; away: string; worn: string; said: string; skills: string;
 }
 
 export interface JournalView {
@@ -400,6 +404,22 @@ function crewPages(v: JournalView): { left: Node[]; right: Node[] } {
   right.push(inkLine(0, 48, PW, w.worn));
   m.worn.forEach((icon, k) => {
     right.push({ x: k * 18, y: 58, w: 18, h: 18, paint: (g, live) => paintSlot(g, { ramp: 'clay', stack: icon ? { icon, n: 1 } : null, silhouette: WORN_SLOTS[k] }, live) });
+  });
+  // the pieces by name under their slots, so that what is worn is read without the pointer
+  const names = para(0, 78, PW, m.wornNames, 'ink.faded', 2);
+  right.push(names);
+  // a slot to each tree, its ranks counted in the slot's corner as a stack is; a tree with none is its outline
+  const sy = 78 + Math.max(10, names.h) + 4;
+  right.push(inkLine(0, sy, PW, w.skills));
+  m.trees.forEach((t, k) => {
+    right.push({
+      x: k * 18, y: sy + 10, w: 18, h: 18, takes: true, tip: () => ({ lines: [{ text: t.tip, c: 'salt' }], delay: 0.2 }),
+      paint: (g, live) => {
+        paintSlot(g, t.ranks ? { ramp: 'clay', stack: { icon: t.icon, n: t.ranks } } : { ramp: 'clay', missing: t.icon }, live);
+        // a stack of one writes no count; a rank of one is still a count
+        if (t.ranks === 1) g.text('1', 12, 8, 'salt');
+      },
+    });
   });
   return { left, right };
 }
