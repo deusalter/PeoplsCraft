@@ -691,7 +691,7 @@ export function createTitle(host: PlayHost, o: TitleOptions): TitleApi {
         const answer = st.answer ?? (here ? { ok: true, text: tx('menu:join.players', { name: here.name, n: here.players, max: here.max }) } : undefined);
         return joinScreen({
           words: {
-            title: tx('menu:join.head'), address: tx('menu:join.address'), name: tx('menu:join.name'),
+            title: tx('menu:join.head'), address: tx('menu:join.address'), addressHint: tx('menu:join.address_hint'), name: tx('menu:join.name'),
             password: here ? tx('menu:join.password') : tx('menu:join.password_maybe'), join: tx('menu:join.go'), back: tx('menu:back'),
             tryIn: (n) => tx('ui.menus:try_in', { n }), tryAgain: tx('ui.menus:try_again'),
           },

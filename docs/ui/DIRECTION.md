@@ -432,7 +432,7 @@ muda     back     cairn    bed      skull
 
 **Shadow.** Text on a dark plate, on the ground tile, on a button or on the world has a shadow: the same glyphs one unit right and one unit down in `root.0`, drawn first. Text on a light face (a slab, a page, a key cap) has none. The shadow is always `root.0` and never a darker copy of the text's colour, so that the palette stays closed.
 
-**Case.** Sentence case everywhere: "Take all", "Rise again", "Join a server". No label is set in capitals and no text is letter-spaced. The names of `names.json` are written exactly as they stand there.
+**Case.** Sentence case everywhere: "Take all", "Rise again", "Join a world". No label is set in capitals and no text is letter-spaced. The names of `names.json` are written exactly as they stand there.
 
 **Numbers.** Every digit is 5 wide, the 1 included, so digits stand in columns. A column of numbers is right-aligned: the last digit of each ends on the same unit. A count over 999 takes a comma (`1,240`). A decimal uses the point. A stack count is written bare (`64`). A time is `m:ss`. Never write a percent sign inside or over a gauge; in a line of a tooltip it is allowed (`+12% speed`).
 
@@ -3133,7 +3133,7 @@ Size 427 by 240. Material: ground tile over the whole screen. Anchor: the whole 
 | A1 | logo | 89 | 30 | 248 | 31 | the title mark |
 | A2 | text | 113 | 78 | 200 | 10 | one line, centred, only when it is true: why nothing will be saved, in blood.lt |
 | A3 | button | 113 | 96 | 200 | 20 | "Worlds" |
-| A4 | button | 113 | 120 | 200 | 20 | "Join a server" |
+| A4 | button | 113 | 120 | 200 | 20 | "Join a world", the name the screen it opens carries: the title said "Join a server" and the screen "Join a world" |
 | A5 | button | 113 | 144 | 200 | 20 | "Settings" |
 | A6 | button | 113 | 168 | 200 | 20 | "Controls" |
 | A7 | text | 4 | 230 | 80 | 6 | the build, small face, root.4 |
@@ -3194,7 +3194,7 @@ Size 427 by 240. Material: ground tile. Anchor: the whole screen.
 | | Part | x | y | w | h | What |
 | --- | --- | ---: | ---: | ---: | ---: | --- |
 | V1 | text | C | 17 | 100 | 9 | "Worlds", salt with shadow, on the ground tile above the well, at the well's left edge, its cell ending 6 over the well. At x 100 over a well at x 9 it matched neither the well nor the centre |
-| V2 | well | C | 32 | 280 | Vh - 84 | dark well 280 wide in the column of the buttons, centred, from 32 under the top to 52 over the bottom, the ground tile showing above it, below it and to either side as the tradition's lists stand: its top edge and left edge `root.0`, its bottom and right edge the ground's light tone. Across the screen's width with the rows' words in a column 280 wide in its middle, every row began with a dead band 93 units wide, a web table never laid out. Rows 36 tall run the well's width, so the chosen row's lighter floor is a band across it. At 2, 2 of each row the world's picture, 32 by 32 (V7). From 38, line one the world's name in salt at y 7; line two in root.4 at y 19: "level 14, 12 November, seed 4471", the level first, since a long seed cut the level off when it came last. A list of words with no picture is a file list, not a list of worlds |
+| V2 | well | C | 32 | 280 | Vh - 84 | dark well 280 wide in the column of the buttons, centred, from 32 under the top to 52 over the bottom, the ground tile showing above it, below it and to either side as the tradition's lists stand: its top edge and left edge `root.0`, its bottom and right edge the ground's light tone. Across the screen's width with the rows' words in a column 280 wide in its middle, every row began with a dead band 93 units wide, a web table never laid out. Rows 36 tall run the well's width, so the chosen row's lighter floor is a band across it. At 2, 2 of each row the world's picture, 32 by 32 (V7). From 38, line one the world's name in salt at y 7; line two in root.4 at y 19: "Level 14, 12 November, seed 4471", a line of its own and so capitalised, the level first, since a long seed cut the level off when it came last. A list of words with no picture is a file list, not a list of worlds |
 | V7 | picture | | | 32 | 32 | the game's picture of the world's spawn once it has one; until then a side cut of the spawn the seed raises, built of blocks 4 by 4 as the world is: a frame of root.0 with a light edge of root.3 along its top and left inside it; rows 1 to 12 a sky of two flat bands, `arm` over `arm.lt`, no sun; then each column of blocks, one cell to 4 units of the heightmap, at its own height (a walk of a block up, down or level, within three blocks of the sky); the top block turf, 1 unit of `growth.lt` over 1 of `growth` (snow: `salt` over `stone.lt`; dunes: `clay.lt` over `clay.face`), then earth in `timber.sh` (dunes `clay.face`) with one speck of `timber.dk` (`clay.sh`) to the block, then from the third block down stone in `stone.sh` with one speck of `stone.dk` to the block. The first picture, a flat sky with a sun dot over one wavy band, was the same clip-art composition on every row |
 | V3 | button | C | Vh - 48 | 136 | 20 | "Play"; disabled with no row chosen |
 | V4 | button | C + 144 | Vh - 48 | 136 | 20 | "New world" |
@@ -3265,7 +3265,7 @@ Size 427 by 240. Material: ground tile. Anchor: the whole screen.
 | N2 | text | 113 | 36 | 60 | 10 | "Name", `stone.lt` with shadow, 11 over its field so its letters stand 3 clear of it; a step quieter than the salt typed in the field, so a label never reads as an entry |
 | N3 | field | 113 | 47 | 200 | 20 | at most 28 characters; holds "New world", selected |
 | N4 | text | 113 | 86 | 60 | 10 | "Seed", `stone.lt` with shadow; rows of a form stand 50 apart: label 11, field 20, the 11 under the field in which an answer is written with its letters 2 under it, then 8 between the groups. At 42, with the next label straight under the answer, an answer and the label below it read as one group |
-| N5 | field | 113 | 97 | 200 | 20 | at most 32 characters; placeholder "Left empty, one is drawn" |
+| N5 | field | 113 | 97 | 200 | 20 | at most 32 characters; placeholder "Blank for a random one", short of the field's right frame by a word's room (a longer one ran to 2 units of it) |
 | N6 | button | 113 | 134 | 200 | 20 | "Create", 17 under the last field, 6 under the cell of its answer |
 | N7 | button | 113 | 158 | 200 | 20 | "Back", 24 under "Create" |
 
@@ -3274,7 +3274,7 @@ Size 427 by 240. Material: ground tile. Anchor: the whole screen.
 - **Keys.** Tab and Shift-Tab move between the fields and buttons, Enter in a field presses "Create", Esc goes back.
 - **First.** Focus in the name field with its text selected.
 
-### Join a server
+### Join a world
 
 Size 427 by 240. Material: ground tile. Anchor: the whole screen.
 
@@ -3326,9 +3326,9 @@ Size 427 by 240. Material: ground tile. Anchor: the whole screen.
 
 | | Part | x | y | w | h | What |
 | --- | --- | ---: | ---: | ---: | ---: | --- |
-| O1 | text | 113 | 16 | 200 | 10 | "Join a server", centred on the column, salt with shadow: the screen's head, not a label |
+| O1 | text | 113 | 16 | 200 | 10 | "Join a world", centred on the column, salt with shadow: the screen's head, not a label |
 | O2 | text | 113 | 36 | 60 | 10 | "Address", `stone.lt` with shadow, 11 over its field: a label on the ground is text on dark, a step quieter than what is typed |
-| O3 | field | 113 | 47 | 200 | 20 | host and port; filled in when the page was served by a game server. Fields stand on the darkened ground with no slab under them |
+| O3 | field | 113 | 47 | 200 | 20 | host and port, its placeholder the form with an example, "host:port, as 192.168.1.20:8080" (the label "Address (host:port)" was jargon set where a player reads first); filled in when the page was served by a game server. Fields stand on the darkened ground with no slab under them |
 | O4 | text | 113 | 86 | 60 | 10 | "Name", `stone.lt` with shadow; rows stand 50 apart, as on New world |
 | O5 | field | 113 | 97 | 200 | 20 | one to sixteen of A to Z, a to z, 0 to 9, space, _ and -; any other key is refused with the blood frame for 0.3 s |
 | O6 | text | 113 | 136 | 200 | 10 | "Password, if it has one", `stone.lt` with shadow |

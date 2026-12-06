@@ -18,6 +18,8 @@ export interface ServerAnswer { ok: boolean; text: string; field?: JoinField }
 
 export interface JoinWords {
   title: string; address: string; name: string; password: string; join: string; back: string;
+  /** The address field's placeholder: the form it takes, with an example. */
+  addressHint?: string;
   /** Join after a full server, waiting and then ready. */
   tryIn(n: number): string; tryAgain: string;
 }
@@ -87,7 +89,7 @@ export const joinScreen: Screen<JoinView> = (v, ui) => {
   const label: Record<JoinField, string> = { address: v.words.address, name: v.words.name, password: v.words.password };
   const on: Record<JoinField, (t: string) => void> = { address: v.onAddress, name: v.onName, password: v.onPassword };
   const extra: Record<JoinField, Partial<Parameters<typeof field>[0]>> = {
-    address: { limit: 200 }, name: { limit: 16, allow: NAME_CHAR }, password: { limit: 128, password: true },
+    address: { limit: 200, placeholder: v.words.addressHint }, name: { limit: 16, allow: NAME_CHAR }, password: { limit: 128, password: true },
   };
   rows.forEach((key, i) => {
     const y = formFieldY(i);

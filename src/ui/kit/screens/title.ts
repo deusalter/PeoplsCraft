@@ -7,7 +7,7 @@ import { go } from './books-common';
 import type { NamedScreen } from './index';
 import { type TitleView, type TitleWords, titleScreen } from './menus/title';
 
-const WORDS: TitleWords = { worlds: 'Worlds', join: 'Join a server', settings: 'Settings', controls: 'Controls' };
+const WORDS: TitleWords = { worlds: 'Worlds', join: 'Join a world', settings: 'Settings', controls: 'Controls' };
 
 const view = (unsaved?: string): TitleView => ({
   words: WORDS, build: BUILD, unsaved,

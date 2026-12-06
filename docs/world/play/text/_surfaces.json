@@ -445,7 +445,7 @@
    "voice": "label",
    "limit": 90,
    "assign": "system",
-   "entries": 64
+   "entries": 65
   },
   "key": {
    "about": "What a control does, in the list of controls",
@@ -22314,7 +22314,19 @@
    "voice": "label",
    "limit": 48,
    "assign": "system",
-   "note": "the empty address field"
+   "note": "the label over the address field"
+  },
+  "menu:join.address_hint": {
+   "surface": "menu",
+   "key": "join.address_hint",
+   "needs": [],
+   "file": "src/ui/play/menus.ts",
+   "line": 694,
+   "now": "host:port, as 192.168.1.20:8080",
+   "voice": "label",
+   "limit": 48,
+   "assign": "system",
+   "note": "the placeholder in the empty address field: the form an address takes, with an example"
   },
   "menu:join.cancel": {
    "surface": "menu",

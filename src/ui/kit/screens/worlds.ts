@@ -8,7 +8,7 @@ import { type WorldRow, type WorldsView, type WorldsWords, worldsScreen } from '
 
 // The sample keeps its list and choice for as long as the page is open: deleting takes a world out of it.
 const state = {
-  worlds: WORLDS.map((w, i): WorldRow => ({ key: String(i), name: w.name, seed: w.seed, line: `level ${w.level}, ${w.played}, seed ${w.seed}`, openElsewhere: w.openElsewhere })),
+  worlds: WORLDS.map((w, i): WorldRow => ({ key: String(i), name: w.name, seed: w.seed, line: `Level ${w.level}, ${w.played}, seed ${w.seed}`, openElsewhere: w.openElsewhere })),
   chosen: 0, asking: false,
 };
 

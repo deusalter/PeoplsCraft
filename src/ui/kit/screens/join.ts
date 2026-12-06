@@ -15,7 +15,7 @@ const TAKEN = CREW.filter((m) => m.online).map((m) => m.name);
 const PASSWORD = 'yavas';
 
 export const SAMPLE_JOIN_WORDS: JoinWords = {
-  title: 'Join a server', address: 'Address', name: 'Name', password: 'Password, if it has one', join: 'Join', back: 'Back',
+  title: 'Join a world', address: 'Address', addressHint: 'host:port, as 192.168.1.20:8080', name: 'Name', password: 'Password, if it has one', join: 'Join', back: 'Back',
   tryIn: (n) => `Try again in ${n} s`, tryAgain: 'Try again',
 };
 

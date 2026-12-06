@@ -5,7 +5,7 @@
  "ui.menus:no_world_how": "Press New world to start one.",
  "ui.menus:delete_ask": "Delete {name}?",
  "ui.menus:undone": "It cannot be undone.",
- "ui.menus:world_line": "level {n}, {date}, seed {seed}",
+ "ui.menus:world_line": "Level {n}, {date}, seed {seed}",
  "ui.menus:seed": "Seed",
  "ui.menus:type_name": "Type a name to join",
  "ui.menus:try_in": "Try again in {n} s",
