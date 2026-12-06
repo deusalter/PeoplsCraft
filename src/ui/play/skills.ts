@@ -104,11 +104,9 @@ export function skillsWindow(g: PlayGame): PlayWindow {
       onTake: (id) => send(ui, 'learn', id),
       onKeep: (id) => send(ui, 'keep', id),
       onLetGo: (id) => send(ui, 'letgo', id),
-      onClose: () => close?.(),
     };
   };
 
-  let close: (() => void) | null = null;
   const w: PlayWindow = {
     name: 'skills',
     build: (ui: Ui): Node => skillsScreen(view(ui), ui),

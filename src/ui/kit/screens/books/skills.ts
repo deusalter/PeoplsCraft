@@ -51,7 +51,8 @@ export interface SkillsView {
   onTake(id: string): void;
   onKeep(id: string): void;
   onLetGo(id: string): void;
-  onClose(): void;
+  /** The kit page's own close; the game leaves it out and Esc closes the window by the host. */
+  onClose?(): void;
 }
 
 // Wide, the field shows a tree whole; narrow, it keeps the old width.
@@ -176,7 +177,7 @@ export const skillsScreen: Screen<SkillsView> = (v, ui) => {
     kids: [slab],
     on: {
       key: (e: KeyEv) => {
-        if (e.key === 'Escape') { v.onClose(); return true; }
+        if (e.key === 'Escape' && v.onClose) { v.onClose(); return true; }
         if (e.key === 'q' || e.key === 'Q') { v.onTree((v.tree + v.trees.length - 1) % v.trees.length); return true; }
         if (e.key === 'e' || e.key === 'E') { v.onTree((v.tree + 1) % v.trees.length); return true; }
         if (e.key === 'ArrowLeft') return step(-1, 0);

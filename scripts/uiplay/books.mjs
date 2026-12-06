@@ -24,9 +24,13 @@ async function journal(page) {
     const { ASK_INDEX } = await import('/src/data/asks.ts');
     const { REACH } = await import('/src/data/stones.ts');
     await T.ask((sim) => { sim.shared.quest = 7; });
-    for (const f of ['npc:wayfinder', 'npc:provisioner', 'npc:smith', 'notch:h.1', 'notch:h.2']) await T.cmd('flag ' + f);
-    await T.cmd('standing h 52');
+    for (const f of ['npc:wayfinder', 'npc:provisioner', 'npc:smith']) await T.cmd('flag ' + f);
+    // past the householders' second notch (300) a fifth of the way to the third, and the sand country's first
+    await T.cmd('standing h 380'); await T.cmd('standing s 70');
     await T.cmd('give coal 14'); await T.cmd('give iron_bar 2');
+    // the iron set worn, by Shift as a player would, so the crew page's Worn shows it
+    await T.cmd('gear 2'); await T.run(300);
+    for (let i = 0; i < 36; i++) { const s = g.inv.slots[i]; if (s && /melee_[012]$/.test(s.k)) g.invc.send({ o: 'quick', v: [0, i], e: s.k }); }
     await T.run(600);
     const at = (k) => NPCS.findIndex((n) => n.key === k);
     g.rpg.asks = [
