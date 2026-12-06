@@ -1,17 +1,15 @@
-// The Workbench, the Anvil and the Line Frame (section 6): one layout of three by three grid, arrow and large result
-// over the pack, with the recipe panel fastened to the right. Timber for the Workbench and the Line Frame, stone for
-// the Anvil; the Line Frame's arrow fills in arm blue, because the work there is line and crystal.
+// The mocks of the Workbench, the Anvil and the Line Frame (section 6), drawn by play/stationview.ts from sample stores.
+// Timber for the Workbench and the Line Frame, stone for the Anvil; the Line Frame's arrow fills in arm blue, because
+// the work there is line and crystal.
 import type { Node, Ui } from '../node';
 import type { Colour, Ramp } from '../palette';
-import { progressArrow } from '../parts/gauges';
-import { slab } from '../parts/slab';
 import { PATTERNS } from '../sample/play-patterns';
-import { type Stack, thing } from '../sample/play-items';
-import { Bench, ink, overWorld, place, stackGrid } from './play/common';
-import { packBlock } from './play/mock-common';
+import { type Stack, stackTip, thing } from '../sample/play-items';
+import { Bench } from './play/common';
+import { MOCK_PACK_WORDS } from './play/mock-common';
 import { Hand, store } from './play/hand';
-import { type Grid, type PanelState, type Station, STATION_ICON, STATION_NAME, gridMatch, layOut, recipeControls, recipePanel, resultSlot } from './play/making-mock';
-import { tabbedSlab } from '../parts/tabs';
+import { type Grid, type PanelState, type Station, STATION_ICON, STATION_NAME, gridMatch, layOut, mockSource, takeResult } from './play/making-mock';
+import { stationScreen } from './play/stationview';
 import type { NamedScreen } from './index';
 
 interface Kind {
@@ -84,48 +82,30 @@ function build(ui: Ui, id: string): Node {
   const k = KINDS[id];
   const st = open(id, k);
   if (!st.bench || st.bench.ui !== ui) st.bench = new Bench(st.hand, ui);
-  const b = st.bench, g = st.grid;
-  const matched = gridMatch(st.hand, g);
-  // A laid pattern's empty cells: the missing thing's silhouette in a frame of blood, while pieces lie on the grid.
-  const laid = st.hand.stores.grid.some((s) => s);
-  const wanting = (i: number) => !matched && laid && !!g.ghost[i] && !st.hand.stores.grid[i];
-  const making: Node[] = [
-    stackGrid(b, { store: 'grid', x: 30, y: 17, cols: 3, rows: 3, ramp: k.ramp, each: (i) => ({ missing: g.ghost[i] ?? undefined, mark: wanting(i) ? 'wanting' : undefined }) }),
-    progressArrow({ x: 91, y: 34, f: matched ? 1 : 0, ramp: k.ramp, colour: k.arrow }),
-    resultSlot(b, g, 122, 29, k.ramp, true),
-  ];
-  // Pieces on the grid that make nothing say why under the arrow, as a refusal: what the laid pattern is short of, or
-  // that nothing joins. In faded ink it read as a caption. The arrow and the result stand 2 above the grid's middle so
-  // that 3 clear units lie between the line's descenders and Sort pack: at 59 a "y" stood on the button's outline and
-  // the line read as its label spilling over.
-  const gaps = g.ghost.filter((x, i): x is string => !!x && !st.hand.stores.grid[i]);
+  const b = st.bench, g = st.grid, h = st.hand;
+  const matched = gridMatch(h, g);
+  const laid = h.stores.grid.some((s) => s);
+  // What a laid pattern lacks, else that nothing joins, while pieces lie on the grid and make nothing.
+  const gaps = g.ghost.filter((x, i): x is string => !!x && !h.stores.grid[i]);
   const kinds = new Set(gaps);
   const why = !gaps.length ? '{cross} Nothing joins'
     : kinds.size > 1 ? `{cross} ${gaps.length} pieces short`
     : `{cross} ${gaps.length > 1 ? `${gaps.length} ` : ''}${thing(gaps[0]).name} short`;
-  if (!matched && laid) making.push(ink(91, 56, why, 'blood.dk', 168 - 91));
-  const pack = packBlock(b, k.ramp, 73, 84);
-  const outside = () => { st.hand.dropHeld(); b.after(); };
-  if (!ui.layout.wide) {
-    // Under 400 units the recipe panel is a side tab on the slab's left edge and stands in the grid's place when chosen.
-    const win = place(ui, 176 + 21, 166);
-    const upper = st.side === 0 ? making : recipeControls({
-      b, st: st.panel, id: `${id}.recipes`, x: 0, y: 0, h: 70, ramp: k.ramp, stations: k.stations, wellH: 38, hintY: 70, grid: g, compact: true, wellW: 152,
-    });
-    return overWorld(ui, win, [tabbedSlab({
-      id: `${id}.narrow`, x: 21, y: 0, w: 176, h: 166, ramp: k.ramp, edge: 'left',
-      title: st.side === 0 ? STATION_NAME[k.station] : `${STATION_NAME[k.station]}: patterns`,
-      tabs: [{ id: `${id}.side.0`, icon: STATION_ICON[k.station], name: STATION_NAME[k.station] }, { id: `${id}.side.1`, icon: 'patterns', name: 'Patterns' }],
-      chosen: st.side,
-      onTab: (i) => { st.side = i; ui.cue('tab'); ui.invalidate(); },
-      kids: [...upper, ...pack],
-    })], { outside });
-  }
-  const win = place(ui, 291, 166, 21);
-  return overWorld(ui, win, [
-    slab({ x: 0, y: 0, w: 176, h: 166, ramp: k.ramp, title: STATION_NAME[k.station], kids: [...making, ...pack] }),
-    recipePanel({ b, st: st.panel, id: `${id}.recipes`, x: 175, y: 0, h: 166, ramp: k.ramp, stations: k.stations, wellH: 92, hintY: 148, grid: g }),
-  ], { outside });
+  const out: Stack | null = matched ? { key: matched.out, n: matched.n } : null;
+  const name = STATION_NAME[k.station];
+  return stationScreen({
+    b, id, title: name, icon: STATION_ICON[k.station], ramp: k.ramp, arrow: k.arrow,
+    words: { ...MOCK_PACK_WORDS, patterns: 'Patterns', patternsTitle: `${name}: patterns` },
+    grid: {
+      store: 'grid', ghost: g.ghost.map((x, i) => (h.stores.grid[i] ? null : x)), result: out, matched: !!matched,
+      resultTip: () => (out ? stackTip(out, '{lmb} take   Shift {lmb} take all') : null),
+      take: (shift) => takeResult(h, g, shift),
+    },
+    why: !matched && laid ? why : null, joining: null,
+    making: { src: mockSource(b, k.stations, g), st: st.panel },
+    side: st.side, onSide: (i) => { st.side = i; },
+    sortPack: () => h.sort('pack'), outside: () => h.dropHeld(),
+  }, ui);
 }
 
 export const SCREENS: NamedScreen[] = [

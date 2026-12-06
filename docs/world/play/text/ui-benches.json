@@ -15,5 +15,14 @@
  "ui.benches:bed_heats": "It heats while the fire burns",
  "ui.benches:fuel_for": "Fuel for {time}",
  "ui.benches:no_fire": "No fire",
- "ui.benches:fuel_below": "Fuel goes in the slot below"
+ "ui.benches:fuel_below": "Fuel goes in the slot below",
+ "ui.benches:station_patterns": "{station}: patterns",
+ "ui.benches:nothing_joins": "Nothing joins",
+ "ui.benches:pieces_short": "{n} pieces short",
+ "ui.benches:n_short": "{n} {item} short",
+ "ui.benches:one_short": "{item} short",
+ "ui.benches:ready_to_join": "Ready to join: {item}",
+ "ui.benches:no_join": "These two do not join",
+ "ui.benches:second_short": "A second piece short",
+ "ui.benches:lay_two": "Lay two pieces on the bench"
 }

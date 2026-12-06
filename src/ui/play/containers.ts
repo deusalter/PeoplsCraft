@@ -5,21 +5,23 @@ import { tx } from '../../core/text';
 import { BLOCKS } from '../../data/blocks';
 import { item, matches } from '../../data/items';
 import type { NpcDef } from '../../data/npcs';
-import { RECIPES, SMELTS } from '../../data/recipes';
+import { RECIPES, SMELTS, STATION_NAMES } from '../../data/recipes';
 import { tagName } from '../../data/sources';
 import type { ForgeData } from '../../net/invsync';
 import type { Slot } from '../../sim/inventory';
 import { clock } from '../kit/font/measure';
 import type { Node, Ui } from '../kit/node';
-import { GRADES } from '../kit/palette';
+import { type Colour, GRADES, type Ramp } from '../kit/palette';
 import type { RowSpec } from '../kit/parts/well';
 import { heldStack } from '../kit/root';
 import { type ChestView, chestScreen } from '../kit/screens/play/chestview';
 import { FURNACE_STONES, type FurnaceView, furnaceScreen } from '../kit/screens/play/furnaceview';
 import { Bench } from '../kit/screens/play/common';
+import { type JoiningParts, type StationView, stationScreen } from '../kit/screens/play/stationview';
 import type { BenchBox } from '../models/rework';
 import type { PlayGame } from './game';
 import { GameHand } from './hand';
+import { gridView, makingSource, makingState } from './making';
 import { itemTip } from './stack';
 import type { PlayWindow } from './host';
 import '../web/containers';
@@ -124,7 +126,60 @@ export function furnaceWindow(g: PlayGame, forge: BlockEnt): PlayWindow {
     return furnaceScreen(v, ui);
   });
 }
-export function stationWindow(_g: PlayGame, station: string): PlayWindow { return webWindow('station:' + station, 'station', { station }); }
-export function joiningWindow(g: PlayGame): PlayWindow { return stationWindow(g, 'joining'); }
+const STATION_LOOK: Record<string, { id: string; ramp: Ramp; arrow: Colour }> = {
+  workbench: { id: 'workbench', ramp: 'timber', arrow: 'ember' }, anvil: { id: 'anvil', ramp: 'stone', arrow: 'ember' },
+  runeloom: { id: 'lineframe', ramp: 'timber', arrow: 'arm' }, tinker: { id: 'joining', ramp: 'timber', arrow: 'ember' },
+};
+
+/** The remains built into a station: the one kind its block's pattern takes a single piece of (the Joining Bench's
+ *  Vanahar Remains). */
+function stationRemains(station: string): string {
+  const key = BLOCKS.find((b) => b.use === station)?.key, r = key ? RECIPES.find((q) => q.out === key && q.shape) : undefined;
+  const chars = (r?.shape ?? []).join('');
+  const once = Object.keys(r?.key ?? {}).find((c) => chars.split(c).length === 2);
+  return (once && r?.key?.[once]) || 'heartroot';
+}
+
+/** What a laid pattern still lacks, else that nothing joins: the refusal under a station's arrow. */
+function shortOf(ghost: (string | null)[]): string {
+  const gaps = ghost.filter((x): x is string => !!x), kinds = new Set(gaps);
+  const why = !gaps.length ? tx('ui.benches:nothing_joins')
+    : kinds.size > 1 ? tx('ui.benches:pieces_short', { n: gaps.length })
+    : gaps.length > 1 ? tx('ui.benches:n_short', { n: gaps.length, item: item(gaps[0]).name })
+    : tx('ui.benches:one_short', { item: item(gaps[0]).name });
+  return '{cross} ' + why;
+}
+
+export function stationWindow(g: PlayGame, station: string): PlayWindow {
+  const hand = new GameHand(g);
+  const ms = makingState();
+  const look = STATION_LOOK[station] ?? STATION_LOOK.workbench;
+  const joining = station === 'tinker', remains = joining ? stationRemains(station) : '';
+  const local = { n: 0 };
+  let side = 0;
+  const name = STATION_NAMES[station] ?? station;
+  const words = { ...packWords(), patterns: tx('ui.core:patterns'), patternsTitle: tx('ui.benches:station_patterns', { station: name }) };
+  return containerWindow(g, 'station:' + station, hand, () => `${g.flags.size}`, (b, ui) => {
+    const grid = gridView(g, hand, station, 3, ms);
+    const cells = g.inv.craft.slice(0, 9), laid = cells.filter((x) => x).length;
+    let parts: JoiningParts | null = null;
+    if (joining) {
+      const said: JoiningParts['said'] = grid.result ? { text: tx('ui.benches:ready_to_join', { item: item(grid.result.key).name }), c: 'ink' }
+        : laid >= 2 ? { text: '{cross} ' + tx('ui.benches:no_join'), c: 'blood.dk' }
+        : laid === 1 ? { text: '{cross} ' + tx('ui.benches:second_short'), c: 'blood.dk' }
+        : { text: tx('ui.benches:lay_two'), c: 'ink.faded' };
+      parts = { remains, said };
+    }
+    const v: StationView = {
+      b, id: look.id, title: name, icon: BLOCKS.find((q) => q.use === station)?.key ?? station, ramp: look.ramp, arrow: look.arrow, words,
+      grid, why: !joining && !grid.matched && laid ? shortOf(grid.ghost) : null, joining: parts,
+      making: { src: makingSource(g, station, 3, ms), st: ms.panel },
+      side, onSide: (i) => { side = i; local.n++; },
+      sortPack: () => hand.sort(0), outside: () => hand.dropHeld(),
+    };
+    return stationScreen(v, ui);
+  }, local);
+}
+export function joiningWindow(g: PlayGame): PlayWindow { return stationWindow(g, 'tinker'); }
 export function benchWindow(_g: PlayGame, bench: BenchBox): PlayWindow { return webWindow('bench', 'bench', { bench }); }
 export type { NpcDef };

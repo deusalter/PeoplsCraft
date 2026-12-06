@@ -751,7 +751,7 @@
    "voice": "label",
    "limit": 64,
    "assign": "ui-benches",
-   "entries": 17
+   "entries": 26
   }
  },
  "never_shown": [
@@ -29977,7 +29977,7 @@
    "key": "bed_cold",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 114,
+   "line": 116,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -29988,7 +29988,7 @@
    "key": "bed_heats",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 114,
+   "line": 116,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -29999,7 +29999,7 @@
    "key": "bed_lit",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 114,
+   "line": 116,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -30013,7 +30013,7 @@
    "key": "built_in",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 112,
+   "line": 114,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -30024,7 +30024,7 @@
    "key": "from",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 100,
+   "line": 102,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -30038,7 +30038,7 @@
    "key": "fuel_below",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 117,
+   "line": 119,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -30049,7 +30049,7 @@
    "key": "fuel_for",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 117,
+   "line": 119,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -30063,7 +30063,7 @@
    "key": "hollow",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 113,
+   "line": 115,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -30074,18 +30074,44 @@
    "key": "hollow_tip",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 113,
+   "line": 115,
    "now": "",
    "voice": "label",
    "limit": 64,
    "assign": "ui-benches"
+  },
+  "ui.benches:lay_two": {
+   "surface": "ui.benches",
+   "key": "lay_two",
+   "needs": [],
+   "file": "src/ui/play/containers.ts",
+   "line": 170,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches"
+  },
+  "ui.benches:n_short": {
+   "surface": "ui.benches",
+   "key": "n_short",
+   "needs": [],
+   "file": "src/ui/play/containers.ts",
+   "line": 148,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches",
+   "slots": [
+    "{n}",
+    "{item}"
+   ]
   },
   "ui.benches:needs_fuel": {
    "surface": "ui.benches",
    "key": "needs_fuel",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 120,
+   "line": 122,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -30096,7 +30122,18 @@
    "key": "no_fire",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 117,
+   "line": 119,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches"
+  },
+  "ui.benches:no_join": {
+   "surface": "ui.benches",
+   "key": "no_join",
+   "needs": [],
+   "file": "src/ui/play/containers.ts",
+   "line": 168,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -30107,7 +30144,32 @@
    "key": "no_ore",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 103,
+   "line": 105,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches",
+   "slots": [
+    "{item}"
+   ]
+  },
+  "ui.benches:nothing_joins": {
+   "surface": "ui.benches",
+   "key": "nothing_joins",
+   "needs": [],
+   "file": "src/ui/play/containers.ts",
+   "line": 146,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches"
+  },
+  "ui.benches:one_short": {
+   "surface": "ui.benches",
+   "key": "one_short",
+   "needs": [],
+   "file": "src/ui/play/containers.ts",
+   "line": 149,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -30121,7 +30183,7 @@
    "key": "only_bed",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 102,
+   "line": 104,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -30130,12 +30192,51 @@
     "{item}"
    ]
   },
+  "ui.benches:pieces_short": {
+   "surface": "ui.benches",
+   "key": "pieces_short",
+   "needs": [],
+   "file": "src/ui/play/containers.ts",
+   "line": 147,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches",
+   "slots": [
+    "{n}"
+   ]
+  },
+  "ui.benches:ready_to_join": {
+   "surface": "ui.benches",
+   "key": "ready_to_join",
+   "needs": [],
+   "file": "src/ui/play/containers.ts",
+   "line": 167,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches",
+   "slots": [
+    "{item}"
+   ]
+  },
+  "ui.benches:second_short": {
+   "surface": "ui.benches",
+   "key": "second_short",
+   "needs": [],
+   "file": "src/ui/play/containers.ts",
+   "line": 169,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches"
+  },
   "ui.benches:secs": {
    "surface": "ui.benches",
    "key": "secs",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 101,
+   "line": 103,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -30149,7 +30250,7 @@
    "key": "sort_chest",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 54,
+   "line": 56,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -30160,18 +30261,32 @@
    "key": "sort_pack",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 29,
+   "line": 31,
    "now": "",
    "voice": "label",
    "limit": 64,
    "assign": "ui-benches"
+  },
+  "ui.benches:station_patterns": {
+   "surface": "ui.benches",
+   "key": "station_patterns",
+   "needs": [],
+   "file": "src/ui/play/containers.ts",
+   "line": 161,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches",
+   "slots": [
+    "{station}"
+   ]
   },
   "ui.benches:works": {
    "surface": "ui.benches",
    "key": "works",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 81,
+   "line": 83,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -30399,13 +30514,13 @@
    "key": "pack",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 29,
+   "line": 31,
    "now": "",
    "voice": "label",
    "limit": 48,
    "assign": "ui-core",
    "at": [
-    "src/ui/play/containers.ts:29",
+    "src/ui/play/containers.ts:31",
     "src/ui/play/pack.ts:109"
    ]
   },
@@ -30413,12 +30528,16 @@
    "surface": "ui.core",
    "key": "patterns",
    "needs": [],
-   "file": "src/ui/play/making.ts",
-   "line": 78,
+   "file": "src/ui/play/containers.ts",
+   "line": 161,
    "now": "",
    "voice": "label",
    "limit": 48,
-   "assign": "ui-core"
+   "assign": "ui-core",
+   "at": [
+    "src/ui/play/containers.ts:161",
+    "src/ui/play/making.ts:78"
+   ]
   },
   "ui.core:patterns_by_hand": {
    "surface": "ui.core",
@@ -30819,13 +30938,13 @@
    "key": "chest",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 57,
+   "line": 59,
    "now": "Chest",
    "voice": "label",
    "limit": 24,
    "assign": "system",
    "at": [
-    "src/ui/play/containers.ts:57",
+    "src/ui/play/containers.ts:59",
     "src/ui/web/containers.ts:172"
    ]
   },
@@ -30845,13 +30964,13 @@
    "key": "chest.stack_tip",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 54,
+   "line": 56,
    "now": "Move stacks the chest already holds out of your backpack (not the hotbar)",
    "voice": "label",
    "limit": 90,
    "assign": "system",
    "at": [
-    "src/ui/play/containers.ts:54",
+    "src/ui/play/containers.ts:56",
     "src/ui/web/containers.ts:174"
    ]
   },
@@ -30860,13 +30979,13 @@
    "key": "chest.take_tip",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 54,
+   "line": 56,
    "now": "Move everything into your pack",
    "voice": "label",
    "limit": 60,
    "assign": "system",
    "at": [
-    "src/ui/play/containers.ts:54",
+    "src/ui/play/containers.ts:56",
     "src/ui/web/containers.ts:173"
    ]
   },
@@ -31063,14 +31182,14 @@
    "key": "forge",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 110,
+   "line": 112,
    "now": "'Forge'",
    "voice": "label",
    "limit": 24,
    "assign": "system",
    "note": "the title of the furnace window when the block under it has no name; with a name the title is that name",
    "at": [
-    "src/ui/play/containers.ts:110",
+    "src/ui/play/containers.ts:112",
     "src/ui/web/containers.ts:182"
    ]
   },
@@ -31389,14 +31508,14 @@
    "key": "stash",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 54,
+   "line": 56,
    "now": "'Stash'",
    "voice": "label",
    "limit": 10,
    "assign": "system",
    "note": "the chest button whose tooltip is win:chest.stack_tip",
    "at": [
-    "src/ui/play/containers.ts:54",
+    "src/ui/play/containers.ts:56",
     "src/ui/web/containers.ts:174"
    ]
   },
@@ -31507,13 +31626,13 @@
    "key": "take_all",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 54,
+   "line": 56,
    "now": "Take all",
    "voice": "label",
    "limit": 24,
    "assign": "system",
    "at": [
-    "src/ui/play/containers.ts:54",
+    "src/ui/play/containers.ts:56",
     "src/ui/web/containers.ts:173"
    ]
   }

@@ -56,7 +56,44 @@ async function across(page, ui, key) {
   if (i !== undefined) await ui.slot('pack', i, { shift: true }); else if (j !== undefined) await ui.slot('bar', j, { shift: true });
 }
 
+/** Each station: its block, what the pack is given, and the pattern laid on its grid by a press in its panel. */
+const STATIONS = [
+  ['workbench', 'workbench', ['give oak_planks 40', 'give cobble 30', 'give stick 12', 'give iron_bar 2'], 'chest'],
+  ['anvil', 'anvil', ['give iron_bar 1', 'give stick 6', 'give feather 1', 'give coal 12', 'give cobble 20'], 'barbed arrow'],
+  ['lineframe', 'runeloom', ['give iron_bar 4', 'give stick 6', 'give glass 3', 'give feather 5'], null],
+  ['joining', 'tinker_bench', ['give strider_boots 1', 'give spring_anklet 1', 'give cloud_bottle 1', 'give iron_bar 3'], 'spring boots'],
+];
+
 export const SHOTS = [
+  ...STATIONS.map(([name, block, gives, lay]) => ({
+    name,
+    setup: async (page) => {
+      await kit(page, gives);
+      page.at = await set(page, block);
+    },
+    open: async (page, ui) => {
+      await use(page, page.at);
+      // a pattern laid by a press in the panel: whole, or short of what the pack lacks so the refusal shows; then the
+      // search emptied and left, so no caret blinks in the picture
+      if (lay) {
+        await ui.type('field:search', lay);
+        const [id] = await ui.patterns();
+        if (id) await ui.press(id);
+        await ui.type('field:search', '');
+        await ui.press('label:pack');
+      }
+      const gridOf = (k) => ev(page, (k) => T.ui.slots('grid').filter((s) => s.key === k).map((s) => s.i), k);
+      const barOf = (k) => ev(page, (k) => T.ui.slots('bar').filter((s) => s.key === k).map((s) => s.i), k);
+      // at the Anvil the feather taken back off the laid arrow, so the grid says what it is short of; at the Line Frame
+      // glass and a feather laid by hand that make nothing
+      if (name === 'anvil') { const [i] = await gridOf('feather'); if (i !== undefined) { await ui.slot('grid', i); await ui.slot('pack', 0); } }
+      if (name === 'lineframe') {
+        const [i] = await barOf('glass'); await ui.slot('bar', i); await ui.slot('grid', 4);
+        const [j] = await barOf('feather'); await ui.slot('bar', j, { button: 'right' }); await ui.slot('grid', 1, { button: 'right' }); await ui.slot('bar', j);
+        await page.mouse.move(2, 2);
+      }
+    },
+  })),
   ...FURNACES.map(([name, block, ore, fuel]) => ({
     name,
     setup: async (page) => {
