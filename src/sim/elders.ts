@@ -238,22 +238,25 @@ export class ElderSim {
       if (m.hp <= 0) { realm.mobs.remove(m); this.bodies.delete(b.site); return [0, 0]; }
     }
     const hold = (): [number, number] => { m.x = b.x; m.y = b.y; m.z = b.z; m.vx = m.vy = m.vz = 0; return [0, 0]; };
-    // Mahakaddam: lies sunk until a body comes within 4, sinks again after 6 s with none within 8
+    // a blow from beyond its reach rises or wakes it all the same, on the striker or the player nearest the blow
+    const struck = m.hurt > 0 ? this.striker(realm, m) : null;
+    // Mahakaddam: lies sunk until a body comes within 4, sinks again after 6 s with none within 8 and no blow
     if (b.sunk) {
-      const q = this.nearest(realm, m, 4);
+      const q = this.nearest(realm, m, 4) ?? struck;
       if (!q) return hold();
       b.sunk = false; b.farAt = sim.tick; m.tp = q;
       const rise = e.attacks.find((a) => a.t === 'rise')!;
       es.atk = rise; es.t = 0; es.step = 0; es.kind = 'rise';
       realm.sound('slam', 0.8, 0.5, m.x, m.y, m.z);
     } else if (e.attacks.some((a) => a.t === 'rise') && !es.atk) {
-      if (this.nearest(realm, m, 8)) b.farAt = sim.tick;
+      if (this.nearest(realm, m, 8) || m.hurt > 0) b.farAt = sim.tick;
       else if (sim.tick - b.farAt >= 360) { b.sunk = true; b.x = m.x; b.y = m.y; b.z = m.z; return hold(); }
     }
     // Mahajat hangs under its roost until a player passes within 16 below; Spire Sakal stands as a spire until one comes within 8
     if (!b.woke) {
-      const r = m.def.key === 'elder_bat' ? 16 : 8, q = this.nearest(realm, m, r);
-      if (!q || (m.def.key === 'elder_bat' && q.body.y > m.y)) return hold();
+      const r = m.def.key === 'elder_bat' ? 16 : 8, n = this.nearest(realm, m, r);
+      const q = n && !(m.def.key === 'elder_bat' && n.body.y > m.y) ? n : struck;
+      if (!q) return hold();
       b.woke = true; m.tp = q;
     }
     // Store Silahādak: its grinding carries through rock (7.3)
@@ -295,6 +298,13 @@ export class ElderSim {
       return null;
     }
     return e.hours === 'rootedDay' && !sim.isNight() ? [0, 0] : null;
+  }
+  /** The player whose blow is the latest of the last second, else the nearest player within STRIKER_R (a blow of a fire's
+   *  walker or of fire counts for nobody). */
+  private striker(realm: Realm, m: Mob): SimPlayer | null {
+    let best: SimPlayer | null = null, bt = this.sim.tick - 60;
+    for (const q of realm.targets()) { const t = m.hitAt.get(q.id); if (t !== undefined && t >= bt) { bt = t; best = q; } }
+    return best ?? this.nearest(realm, m, STRIKER_R);
   }
   private nearest(realm: Realm, m: Mob, r: number): SimPlayer | null {
     let best: SimPlayer | null = null, bd = r;

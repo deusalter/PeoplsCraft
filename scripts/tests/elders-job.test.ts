@@ -115,6 +115,31 @@ test('a Mahakaddam lies sunk and rises and slams when a player comes within 4', 
   for (let i = 0; i < 60; i++) { r.sim.shared.tick++; r.realm.mobs.tick(1 / 60); }
   assert.ok(r.a.stats.hp < hp, 'the rise struck');
 });
+test('a sunk Mahakaddam, an unwoken Spire Sakal and Mahajat struck from beyond their reach rise or wake and go for the striker', () => {
+  for (const [key, flags, dy] of [['elder_lurker', [], 0], ['elder_shard', ['boss:6'], 0], ['elder_bat', ['boss:5'], -6]] as const) {
+    const r = crew({ clock: NOON, flags: [...flags] }), top = r.store.top;
+    r.a.body.teleport(20.5, top, 0.5); r.b.body.teleport(60.5, top, 0.5);
+    const m = r.sim.elders.spawnAt(r.realm, mob(key), 0, top - dy, 0, `${key}@0:3,3`)!;
+    const b = r.sim.elders.body(m)!;
+    for (let i = 0; i < 30; i++) { r.sim.shared.tick++; r.realm.mobs.tick(1 / 60); }
+    assert.ok(b.sunk || !b.woke, key + ' lies still with a player 20 off');
+    r.realm.mobs.hurt(m, 5, -1, 0, 0, false, r.a, null, 'loose');
+    for (let i = 0; i < 2; i++) { r.sim.shared.tick++; r.realm.mobs.tick(1 / 60); }
+    assert.ok(!b.sunk && b.woke, key + ' answers the blow');
+    assert.equal(m.tp, r.a, key + ' goes for the striker');
+  }
+});
+test('a Mahakaddam struck within the last 6 s does not sink again', () => {
+  const r = crew({ clock: NOON }), top = r.store.top;
+  r.a.body.teleport(10.5, top, 0.5); r.b.body.teleport(60.5, top, 0.5);
+  const m = r.sim.elders.spawnAt(r.realm, mob('elder_lurker'), 0, top, 0, 'elder_lurker@0:3,3')!;
+  const b = r.sim.elders.body(m)!;
+  for (let s = 0; s < 12; s++) {
+    r.realm.mobs.hurt(m, 5, -1, 0, 0, false, r.a, null, 'loose');
+    for (let i = 0; i < 60; i++) { r.a.body.teleport(10.5 + m.x, top, 0.5 + m.z); r.sim.shared.tick++; r.realm.mobs.tick(1 / 60); }
+    assert.ok(!b.sunk, `up at ${s + 1} s`);
+  }
+});
 
 test('the site lists of the squares round a player are asked for one a step, so the job asks none on its own tick', () => {
   const r = rig({ clock: NIGHT }), el = r.sim.elders, sites = (el as unknown as { sites: Map<string, unknown> }).sites;
