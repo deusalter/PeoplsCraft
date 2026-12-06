@@ -745,6 +745,13 @@
    "limit": 48,
    "assign": "ui-core",
    "entries": 31
+  },
+  "ui.benches": {
+   "about": "Words of the drawn chest, furnaces, stations, benches, shop and fire (docs/ui/WIRING.md 6.2)",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches",
+   "entries": 2
   }
  },
  "never_shown": [
@@ -29965,6 +29972,28 @@
     "src/sim/rules.ts:82"
    ]
   },
+  "ui.benches:sort_chest": {
+   "surface": "ui.benches",
+   "key": "sort_chest",
+   "needs": [],
+   "file": "src/ui/play/containers.ts",
+   "line": 44,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches"
+  },
+  "ui.benches:sort_pack": {
+   "surface": "ui.benches",
+   "key": "sort_pack",
+   "needs": [],
+   "file": "src/ui/play/containers.ts",
+   "line": 19,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches"
+  },
   "ui.core:body": {
    "surface": "ui.core",
    "key": "body",
@@ -30186,12 +30215,16 @@
    "surface": "ui.core",
    "key": "pack",
    "needs": [],
-   "file": "src/ui/play/pack.ts",
-   "line": 109,
+   "file": "src/ui/play/containers.ts",
+   "line": 19,
    "now": "",
    "voice": "label",
    "limit": 48,
-   "assign": "ui-core"
+   "assign": "ui-core",
+   "at": [
+    "src/ui/play/containers.ts:19",
+    "src/ui/play/pack.ts:109"
+   ]
   },
   "ui.core:patterns": {
    "surface": "ui.core",
@@ -30602,12 +30635,16 @@
    "surface": "win",
    "key": "chest",
    "needs": [],
-   "file": "src/ui/web/containers.ts",
-   "line": 172,
+   "file": "src/ui/play/containers.ts",
+   "line": 47,
    "now": "Chest",
    "voice": "label",
    "limit": 24,
-   "assign": "system"
+   "assign": "system",
+   "at": [
+    "src/ui/play/containers.ts:47",
+    "src/ui/web/containers.ts:172"
+   ]
   },
   "win:chest.sort_tip": {
    "surface": "win",
@@ -30624,23 +30661,31 @@
    "surface": "win",
    "key": "chest.stack_tip",
    "needs": [],
-   "file": "src/ui/web/containers.ts",
-   "line": 174,
+   "file": "src/ui/play/containers.ts",
+   "line": 44,
    "now": "Move stacks the chest already holds out of your backpack (not the hotbar)",
    "voice": "label",
    "limit": 90,
-   "assign": "system"
+   "assign": "system",
+   "at": [
+    "src/ui/play/containers.ts:44",
+    "src/ui/web/containers.ts:174"
+   ]
   },
   "win:chest.take_tip": {
    "surface": "win",
    "key": "chest.take_tip",
    "needs": [],
-   "file": "src/ui/web/containers.ts",
-   "line": 173,
+   "file": "src/ui/play/containers.ts",
+   "line": 44,
    "now": "Move everything into your pack",
    "voice": "label",
    "limit": 60,
-   "assign": "system"
+   "assign": "system",
+   "at": [
+    "src/ui/play/containers.ts:44",
+    "src/ui/web/containers.ts:173"
+   ]
   },
   "win:codex.born": {
    "surface": "win",
@@ -31156,13 +31201,17 @@
    "surface": "win",
    "key": "stash",
    "needs": [],
-   "file": "src/ui/web/containers.ts",
-   "line": 174,
+   "file": "src/ui/play/containers.ts",
+   "line": 44,
    "now": "'Stash'",
    "voice": "label",
    "limit": 10,
    "assign": "system",
-   "note": "the chest button whose tooltip is win:chest.stack_tip"
+   "note": "the chest button whose tooltip is win:chest.stack_tip",
+   "at": [
+    "src/ui/play/containers.ts:44",
+    "src/ui/web/containers.ts:174"
+   ]
   },
   "win:stats.attributes": {
    "surface": "win",
@@ -31270,12 +31319,16 @@
    "surface": "win",
    "key": "take_all",
    "needs": [],
-   "file": "src/ui/web/containers.ts",
-   "line": 173,
+   "file": "src/ui/play/containers.ts",
+   "line": 44,
    "now": "Take all",
    "voice": "label",
    "limit": 24,
-   "assign": "system"
+   "assign": "system",
+   "at": [
+    "src/ui/play/containers.ts:44",
+    "src/ui/web/containers.ts:173"
+   ]
   }
  }
 }

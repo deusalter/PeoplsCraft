@@ -1,2 +1,4 @@
 {
+ "ui.benches:sort_pack": "Sort pack",
+ "ui.benches:sort_chest": "Sort chest"
 }
