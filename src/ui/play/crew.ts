@@ -5,6 +5,7 @@ import { type ChatLine as SocialLine, type Social, bearing, realmName, stateWord
 import { tx } from '../../core/text';
 import { raycast, newRayHit } from '../../sim/physics';
 import { PING } from '../kit/art/marks';
+import { type PixelMap, coded } from '../kit/pixmap';
 import { TEXT } from '../kit/font/face';
 import { centreX, measure } from '../kit/font/measure';
 import type { Node, Ui } from '../kit/node';
@@ -258,7 +259,7 @@ function unitAt(cam: THREE.Camera, L: Layout, x: number, y: number, z: number): 
 
 /** The marks in the world, placed on the screen each frame from the camera: friends' tags, townsfolk's, pings,
  *  floating numbers, Listen and Spotter marks. A tag is shown or not, never faded (map fault 12). */
-export function worldMarks(g: MarksGame, cam: THREE.Camera, L: Layout, dt: number, floats: Floater[], listen: { x: number; y: number; z: number }[], spots: number[]): Node[] {
+export function worldMarks(g: MarksGame, cam: THREE.Camera, L: Layout, dt: number, floats: Floater[], listen: { x: number; y: number; z: number }[], spots: number[], blow: number | null = null): Node[] {
   const out: Node[] = [];
   if (!L.s) return out;
   const so = g.social, cx = cam.position.x, cy = cam.position.y, cz = cam.position.z;
@@ -310,7 +311,30 @@ export function worldMarks(g: MarksGame, cam: THREE.Camera, L: Layout, dt: numbe
     const life = mv.maxHp > 0 ? `${Math.max(0, Math.round(mv.hp))}/${Math.round(mv.maxHp)}` : '';
     out.push({ x: at[0] - 12, y: at[1] - 20, w: 24, h: 18, paint: (s) => { s.draw(PING, 8, 0, { tint: 'blood.lt' }); if (life) s.text(life, centreX(life, 0, 24), 7, 'salt', true); } });
   }
+  if (blow !== null) out.push(blowWedge(L, blow));
   return out;
+}
+
+/** Turns rows a quarter clockwise. */
+function quarter(rows: string[]): string[] {
+  const h = rows.length, w = rows[0].length;
+  return Array.from({ length: w }, (_, y) => Array.from({ length: h }, (_, x) => rows[h - 1 - x][y]).join(''));
+}
+// A blow from a side (DIRECTION, HUD): a wedge 9 by 5 of blood in a root.0 outline, its point outward toward the side;
+// the four between them a wedge 7 by 7 into the corner. Redrawn for each turn, never turned when drawn.
+const WEDGE_UP = ['....K....', '...KRK...', '..KRRRK..', '.KRRRRRK.', 'KKKKKKKKK'];
+const WEDGE_UR = ['KKKKKKK', '.KRRRRK', '..KRRRK', '...KRRK', '....KRK', '.....KK', '......K'];
+const WEDGES: PixelMap[] = [];
+{
+  let a = WEDGE_UP, b = WEDGE_UR;
+  for (let i = 0; i < 4; i++) { WEDGES.push(coded(a, `wedge.${i * 2}`), coded(b, `wedge.${i * 2 + 1}`)); a = quarter(a); b = quarter(b); }
+}
+/** The wedge for a blow from `a` radians clockwise of straight ahead, 40 units from the stage's middle toward it, in
+ *  one of eight directions. */
+function blowWedge(L: Layout, a: number): Node {
+  const i = ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8, m = WEDGES[i], d = (i * Math.PI) / 4, st = L.stage;
+  const x = Math.round(st.x + st.w / 2 + Math.sin(d) * 40 - m.w / 2), y = Math.round(st.y + st.h / 2 - Math.cos(d) * 40 - m.h / 2);
+  return { id: 'blow', x, y, w: m.w, h: m.h, paint: (s) => s.map(m, 0, 0) };
 }
 
 /** A floating number's colour from the host's CSS colour. */

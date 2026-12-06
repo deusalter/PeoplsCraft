@@ -62,7 +62,7 @@ export class PlayHud {
   private feed: { key: string; n: number; total: number; name: string; c: Colour; t: number }[] = [];
   private banners: { title: string; line: string; frame: Colour; t: number }[] = [];
   private floats: Floater[] = [];
-  private savedT = 0; private hitT = 0; private crit = false; private blowT = 0; private gate = { a: 0, gold: false };
+  private savedT = 0; private hitT = 0; private crit = false; private blowT = 0; private blowSide: { a: number; t: number } | null = null; private gate = { a: 0, gold: false };
   private sightText: string | null = null; private sightT = 0; private elderSaid: string | null = null;
   private prompt: string | null = null; private target: Target = null;
   private nameT = 0; private heldSig = ''; private sel = -1;
@@ -129,7 +129,7 @@ export class PlayHud {
   setTarget(t: Target): void { this.target = t; }
   saved(): void { this.savedT = SAVED_S; }
   /** A blow taken: the stage's edge washed in blood for a moment. The side it came from is lane C's wedge. */
-  flashHurt(_angle?: number): void { this.blowT = 0.45; }
+  flashHurt(angle?: number): void { this.blowT = 0.45; if (angle !== undefined) this.blowSide = { a: angle, t: 1 }; }
   hitMark(crit: boolean): void { this.hitT = 0.14; this.crit = crit; }
   setPortal(a: number, gold: boolean): void { this.gate = { a, gold }; }
   /** A site's line, or an older animal's first: under the readout for a while. */
@@ -167,7 +167,8 @@ export class PlayHud {
     // the marks in the world move with the camera: placed each frame, and the HUD built again only when one moved
     const m = this.hudModel();
     const stage = this.host.root.layout;
-    this.marks = this.visible ? worldMarks(g as never, g.gfx.camera, stage, dt, this.floats, m.listen, m.spots) : [];
+    if (this.blowSide && (this.blowSide.t -= dt) <= 0) this.blowSide = null;
+    this.marks = this.visible ? worldMarks(g as never, g.gfx.camera, stage, dt, this.floats, m.listen, m.spots, this.blowSide?.a ?? null) : [];
     this.marksSig = this.marks.map((n) => `${n.x},${n.y},${n.read?.text ?? ''}`).join('|');
     if (m.elderUp !== this.elderSaid) { this.elderSaid = m.elderUp; if (m.elderUp) this.sight(m.elderUp); }
     this.model = m;
