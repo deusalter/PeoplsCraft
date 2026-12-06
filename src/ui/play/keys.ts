@@ -33,7 +33,13 @@ export function routeKey(e: KeyboardEvent, host: PlayHost, g: KeyGame): boolean 
   const w = g.win;
   // 2. a window or a kit menu: the tree, then the window's own keys, then what every window shares
   if (host.modal) {
+    // T opens chat over a window, and Enter where the window has no use for it: the entry and the chat's lines stand
+    // on the layer over the window, so the crew can be answered from a chest or a shop. Typed into the window, the
+    // letters of a line opened and closed windows instead.
+    const chat = w.open && !g.chatOpen() && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey;
+    if (chat && e.code === 'KeyT') { g.openChat(''); return true; }
     if (host.key(e)) return true;
+    if (chat && e.code === 'Enter') { g.openChat(''); return true; }
     if (!w.open) return false;
     const m = w.mode;
     switch (e.code) {

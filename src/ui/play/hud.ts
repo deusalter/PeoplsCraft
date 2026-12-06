@@ -102,7 +102,8 @@ export class PlayHud {
     so.cmd = (t) => g.cmd(t);
     so.connect(g.session);
     g.ents.info = (slot) => so.member(slot);
-    this.chat = chatEntry(host, so, () => { g.input.uiMode = true; g.input.unlock(); }, () => { g.input.uiMode = false; void g.input.lock(); });
+    // chat opened over a window gives the keys back to the window when it closes, and the pointer stays free
+    this.chat = chatEntry(host, so, () => { g.input.uiMode = true; g.input.unlock(); }, () => { if (host.modal) return; g.input.uiMode = false; void g.input.lock(); });
     this.roster = rosterMount(host, so, () => g.player, () => (g as { worldName?: string }).worldName ?? '');
     host.hud((u) => {
       // built afresh whenever the rev changes: a window opened between two game frames (a stepped world) changes it
