@@ -1068,7 +1068,7 @@ Why these sizes: a first kill (+80) and one householder (+40) make householder n
 | --- | --- | --- | --- | --- |
 | Householders | 1 | 100 | More stock and a better weight | Sell price x1.15, buy price x0.95; goods rows flagged `notch:h.1` (6.3) |
 | | 2 | 300 | Tasks | Section 5 |
-| | 3 | 700 | What each killing let loose | Each townsperson says `folk.loose:<who>.<n>` for each `boss:n` set; the bestiary step `born` of each of the eight whose `boss:n` is set opens (`cx:<boss key>.born`, text `eight.born:<key>`, 0.9); sell x1.3, buy x0.9; goods rows `notch:h.3` |
+| | 3 | 700 | What each killing let loose | Each townsperson says `folk.loose:<who>.<n>` for each `boss:n` set, once for the crew as trade opens, after the stage lines (`folkOccasion`, flag `told:<who>.loose<n>`); the bestiary step `born` of each of the eight whose `boss:n` is set opens (`cx:<boss key>.born`, text `eight.born:<key>`, 0.9); sell x1.3, buy x0.9; goods rows `notch:h.3` |
 | | 4 | 1500 | A householder who will sit at a great stone | Section 11 |
 | Sand | 1 | 60 | Marches that pass a crew's houses by | `ashen`'s dawn chance x0.4 (20% to 8%) |
 | | 2 | 180 | Trade at a fire in tokens | `talk` to one of a fire's people opens the fire's window: fuel taken for tokens (1 Mūda per 16 fuel items), and a night inside the light (from dusk to first light, clock 0.50 to 0.98, one Mūda shown and spent: the player is fed at once, the `fed` buff, and wakes Rested, the `dawn` buff, if at first light they are still inside that fire's light; the fire's people do not strike them that night). No goods: worked pieces, salves and hard-headed arrows are never brought inside the light (5.3, What a march cannot burn) and stay the Deserter's stock |

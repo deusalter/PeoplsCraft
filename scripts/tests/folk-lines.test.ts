@@ -100,3 +100,24 @@ test('a townsperson whose bed is broken says the leaving line to the crew as the
   assert.ok(!r.sim.flags.has('npc:smith'));
   for (const n of NPCS) assert.ok(hasText('folk.leave:' + n.key) && hasText('folk.idle:' + n.key), n.key);
 });
+
+test('householder notch 3: each townsperson tells once what each killing let loose, and the eight killed open their born step', () => {
+  assert.equal(id('smith', ['told:smith.meet', 'boss:1', 'told:smith.1', 'boss:5', 'told:smith.5']), null, 'nothing loose before the notch');
+  const f = ['told:smith.meet', 'boss:1', 'told:smith.1', 'boss:5', 'told:smith.5', 'notch:h.3'];
+  assert.equal(id('smith', f), 'folk.loose:smith.1');
+  assert.equal(id('smith', [...f, 'told:smith.loose1']), 'folk.loose:smith.5');
+  assert.equal(id('smith', [...f, 'told:smith.loose1', 'told:smith.loose5']), null);
+  assert.equal(id('deserter', ['told:deserter.meet', 'boss:2', 'told:deserter.burrower', 'notch:h.3']), null, 'the Deserter has none');
+  for (const n of NPCS) if (n.key !== 'deserter') for (let k = 1; k <= 8; k++) assert.ok(hasText(`folk.loose:${n.key}.${k}`), `folk.loose:${n.key}.${k}`);
+
+  const r = crew({ flags: ['started', 'boss:1', 'boss:4', 'npc:wayfinder'] });
+  r.sim.codex.tick();
+  assert.ok(!r.sim.flags.has('cx:b_colossus.born'), 'no born step before the notch');
+  r.sim.addFlag('notch:h.3');
+  r.sim.codex.tick();
+  assert.ok(r.sim.flags.has('cx:b_colossus.born') && r.sim.flags.has('cx:b_sporemother.born'), 'the born step of each one killed');
+  assert.ok(!r.sim.flags.has('cx:b_maw.born'), 'not of one alive');
+  const m = put(r, 'n_wayfinder', 2.5, r.store.top, 2.5);
+  for (let i = 0; i < 5; i++) talk(r.sim, r.a, m.id);
+  assert.ok(r.sim.flags.has('told:wayfinder.loose1') && r.sim.flags.has('told:wayfinder.loose4'), 'said at the counter');
+});

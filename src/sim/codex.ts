@@ -140,6 +140,8 @@ export class CodexSim {
       // the stone's first kill is the evidence of its floor's read
       this.evidence('site:arena' + n);
       if (f.has('npc:wayfinder')) this.open(k, 'said');
+      // householder notch 3: what householders saw that killing let loose (docs/rpg/DESIGN.md 0.9, 6.2)
+      if (f.has('notch:h.3')) this.open(k, 'born');
       if ((this.kills[k] ?? 0) >= 3) this.open(k, 'habit');
       // a world saved before the day of a kill was kept holds the kill with no day: its eight nights count from now
       if (n >= 4 && ![...f].some((x) => x.startsWith('bossday:' + n + ':'))) sim.addFlag('bossday:' + n + ':' + Math.floor(s.clock));
