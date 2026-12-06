@@ -134,7 +134,7 @@ function settingRows(scales: () => number): { key: string; name: string; icon: s
       key: 'picture', name: tx('menu:tab.picture'), icon: 'mark:picture', rows: [
         {
           kind: 'choice', key: 'preset', label: tx('menu:preset'),
-          values: (s) => [...PRESET_KEYS.map((p) => tx(`menu:preset.${p}`)), ...(s.preset === 'custom' ? [tx('ui.menus:preset_own')] : [])],
+          values: (s) => [tx('menu:preset.low'), tx('menu:preset.medium'), tx('menu:preset.high'), ...(s.preset === 'custom' ? [tx('ui.menus:preset_own')] : [])],
           at: (s) => { const i = PRESET_KEYS.indexOf(s.preset as never); return i < 0 ? PRESET_KEYS.length : i; },
           // stepping on from the player's own goes round to the first preset
           set: (s, at) => { const p = PRESET_KEYS[at % PRESET_KEYS.length]; s.preset = p; s.gfx = { ...PRESETS[p] }; },
