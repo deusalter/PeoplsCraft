@@ -487,7 +487,7 @@ Columns: **ramps** (main ramp first), **kind** (section 5; a second letter is in
 | `gravel` | stone, root.3 | m | 3 | M | ocean (each pebble lit on its upper lip and shadowed under, so it mirrors only) |
 | `clay` | stone (hi to dk) | w | 2 | T | — |
 | `snow` | snow | m | 4 +3 | M | taiga, tundra, peaks (marked) |
-| `ice` | snow, aether | g | 2 | T | — |
+| `ice` | aether | g | 3 | T | — |
 | `mud` | clay (dk, pit), ink, umbra (the pearl) | w | 3 | M | swamp (its water sheets cross the ring in another ramp, so it mirrors only) |
 | `snowy_side` | snow (fringe), timber (soil) | m | 3 | M | tundra |
 | `water` | snow (tint water) | w | 3 | T | — |
