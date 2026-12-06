@@ -135,3 +135,10 @@ test('no householder says they went Under: none of them has seen it', () => {
   // what Guhamat's death let loose is its host coming up by a gate, not its host going hungry below
   for (const n of NPCS) if (hasText(`folk.loose:${n.key}.4`)) assert.doesNotMatch(tx(`folk.loose:${n.key}.4`), /nothing to eat|hungry|nothing grew/, n.key);
 });
+
+test('the smith tells of Antar after Guhamāt as her counter has it: she sells the bars from boss:4', () => {
+  const smith = NPCS.find((n) => n.key === 'smith')!;
+  assert.ok(smith.goods.some(([k, , , f]) => k === 'umbrite_bar' && f === 'boss:4'), 'Antar Bar on sale from boss:4');
+  assert.doesNotMatch(tx('folk.loose:smith.4'), /nobody has found|no more|none of that metal/, 'folk.loose:smith.4');
+  assert.match(tx('folk.loose:smith.4'), /Antar/);
+});
