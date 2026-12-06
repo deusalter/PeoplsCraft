@@ -2,7 +2,7 @@
 // and a tab for each of the crew down its left, a field of nodes on the ground tile, the readout of a node under it, and
 // "Take", "Take back" and "Let go". The view carries every word; the screen only lays it out.
 import { measure, rightX } from '../../font/measure';
-import { cut } from '../../font/wrap';
+import { type Box, box, cut } from '../../font/wrap';
 import type { KeyEv, Node, Screen, Tip } from '../../node';
 import { NODE_FOOT, type NodeShape, type NodeState } from '../../art/tree';
 import type { Colour } from '../../palette';
@@ -55,9 +55,11 @@ export interface SkillsView {
   onClose?(): void;
 }
 
-// Wide, the field shows a tree whole; narrow, it keeps the old width.
-const WIDE_W = 320, NARROW_W = 260, H = 212;
-const FIELD_Y = 17, FIELD_H = 156;
+// The field is as large as the largest tree of the window and its margin, no larger, so that the boards never stand empty
+// round a small tree; wide, the readout stands beside it as a column of wrapped lines, narrow, under it.
+const MAX_W = 400, NARROW_W = 260, FIELD_Y = 17, FIELD_MAX_H = 156, PAD = 10;
+/** Wide, the readout's column. */
+const SIDE_W = 124;
 const BTN_W = 44;
 
 /** The field's own pan rest, as the part lays it: a tree narrower than the field stands centred in it. */
@@ -67,11 +69,11 @@ function base(span: number, view: number): number { return Math.max(4, Math.floo
  * Hollow pips for the ranks let go (3.10): over the field, where the part's strip of ranks sets each cell, an outline of
  * `blood.lt` round a pit of `root.0`. The tree part draws only held and empty ranks.
  */
-function gonePips(nodes: SkillNodeView[], fw: number, fh: number): Node {
+function gonePips(nodes: SkillNodeView[], x: number, y: number, fw: number, fh: number): Node {
   const cols = Math.max(0, ...nodes.map((n) => n.col)), rows = Math.max(0, ...nodes.map((n) => n.row));
   const bx = base(cols * LATTICE + NODE, fw), by = base(rows * LATTICE_Y + NODE, fh);
   return {
-    x: 9, y: FIELD_Y + 1, w: fw, h: fh, takes: false,
+    x: x + 1, y: y + 1, w: fw, h: fh, takes: false,
     paint: (s) => {
       for (const n of nodes) {
         if (!n.gone) continue;
@@ -85,16 +87,38 @@ function gonePips(nodes: SkillNodeView[], fw: number, fh: number): Node {
   };
 }
 
+/** A node's readout as wrapped boxes in a column `w` wide: name and kind, what a rank does, then the third line. */
+function readout(n: SkillNodeView, w: number): { does: Box; third: Box; h: number } {
+  const does = box(n.does, w), third = box(n.third.text, w);
+  return { does, third, h: 22 + does.h + 4 + third.h };
+}
+
 export const skillsScreen: Screen<SkillsView> = (v, ui) => {
   const tr = v.trees[v.tree];
   const me = v.whose === 0;
   const chosen = tr.nodes.find((n) => n.id === v.chosen) ?? tr.nodes[0];
-  // The readout under the field describes the node under the pointer, and the chosen one when the pointer is on none.
+  // The readout describes the node under the pointer, and the chosen one when the pointer is on none.
   const node = tr.nodes.find((n) => n.id === hovered.id) ?? chosen;
   firstFocus(ui, 'skills', null);
 
-  const W = ui.w >= 400 ? WIDE_W : NARROW_W;
-  const fieldW = W - 16;
+  // the largest tree of the window sets the field, so that Q and E do not change the window's size
+  const all = v.trees.flatMap((t) => t.nodes);
+  const spanX = Math.max(0, ...all.map((n) => n.col)) * LATTICE + NODE, spanY = Math.max(0, ...all.map((n) => n.row)) * LATTICE_Y + NODE;
+  const wide = ui.w >= 400;
+  const roomW = Math.min(MAX_W, ui.w - 27);
+  const W = wide ? Math.min(roomW, 8 + spanX + 2 + PAD * 2 + 8 + SIDE_W + 8) : NARROW_W;
+  const fieldW = wide ? W - 24 - SIDE_W : W - 16;
+  const fieldFitH = Math.min(FIELD_MAX_H, spanY + 2 + PAD * 2);
+  const textX = wide ? 8 + fieldW + 8 : 8, textW = wide ? SIDE_W : W - 16;
+  // the readout's room is the most any node of the open tree needs, so that the window does not grow under the pointer
+  const need = Math.max(...tr.nodes.map((n) => readout(n, textW).h));
+  const crewH = 14 + v.crew.length * 23 + 4;
+  const H = Math.min(ui.h - 27, wide
+    ? Math.max(FIELD_Y + fieldFitH + 28, FIELD_Y + need + 28, crewH)
+    : Math.max(FIELD_Y + fieldFitH + 4 + need + 24, crewH));
+  // wide, the field runs down to the buttons' row; narrow, it keeps its fitted height and the readout stands under it
+  const fieldH = wide ? H - FIELD_Y - 28 : fieldFitH;
+  const textY = wide ? FIELD_Y : FIELD_Y + fieldH + 4;
   const specs = tr.nodes.map((n) => ({
     id: n.id, col: n.col, row: n.row, shape: n.shape, state: n.state, icon: n.icon,
     ranks: n.max > 1 || n.gone ? [n.rank, n.max] as [number, number] : undefined, tip: () => n.tip,
@@ -103,10 +127,10 @@ export const skillsScreen: Screen<SkillsView> = (v, ui) => {
   if (!panned.has(panId)) {
     panned.add(panId);
     const earned = tr.nodes.filter((n) => n.rank > 0);
-    ui.setScroll(panId, panTo(specs, fieldW, FIELD_H, (earned[earned.length - 1] ?? tr.nodes[0]).id));
+    ui.setScroll(panId, panTo(specs, fieldW, fieldH, (earned[earned.length - 1] ?? tr.nodes[0]).id));
   }
   const field = tree({
-    id: panId.slice(0, -4), x: 8, y: FIELD_Y, w: fieldW, h: FIELD_H, host: 'stone', ui, chosen: chosen.id, described: node.id,
+    id: panId.slice(0, -4), x: 8, y: FIELD_Y, w: fieldW, h: fieldH, host: 'stone', ui, chosen: chosen.id, described: node.id,
     onHover: (id) => { if (hovered.id !== id) { hovered.id = id; ui.invalidate(); } },
     nodes: specs,
     links: tr.links,
@@ -130,21 +154,19 @@ export const skillsScreen: Screen<SkillsView> = (v, ui) => {
   if (chosen.take) put('sk.take', v.words.take, () => v.onTake(chosen.id));
   if (chosen.keep) put('sk.keep', v.words.keep, () => v.onKeep(chosen.id));
   if (chosen.letgo) put('sk.letgo', v.words.letgo, () => v.onLetGo(chosen.id));
-  const textW = W - 16, room = textW - (right - bx);
-  const by = FIELD_Y + FIELD_H + 2;
+  const r = readout(node, textW);
   const kids: Node[] = [
     field,
-    gonePips(tr.nodes, fieldW - 2, FIELD_H - 2),
+    gonePips(tr.nodes, 8, FIELD_Y, fieldW - 2, fieldH - 2),
     { x: right - 150, y: 6, w: 150, h: 10, paint: (s) => { const t = cut(v.head.text, 150); s.text(t, rightX(t, 150), 0, v.head.c); } },
     {
-      x: 8, y: by, w: textW, h: 32,
+      // name, then its kind and rank under it in faded ink; what a rank does, then the third line, each wrapped whole
+      x: textX, y: textY, w: textW, h: H - 24 - textY,
       paint: (s) => {
-        s.text(node.kindRank, rightX(node.kindRank, textW), 0, 'ink.faded');
-        s.text(cut(node.name, textW - measure(node.kindRank) - 6), 0, 0, node.state === 'locked' ? 'ink.faded' : 'ink');
-        // only the chosen node's own lines make room for its buttons; the node under the pointer is read across them
-        const r = node === chosen ? room : textW;
-        s.text(cut(node.does, r), 0, 11, 'ink');
-        s.text(cut(node.third.text, r), 0, 22, node.third.c);
+        s.text(cut(node.name, textW), 0, 0, node.state === 'locked' ? 'ink.faded' : 'ink');
+        s.text(cut(node.kindRank, textW), 0, 11, 'ink.faded');
+        for (const l of r.does.lines) s.text(l.text, 0, 22 + l.y, 'ink');
+        for (const l of r.third.lines) s.text(l.text, 0, 26 + r.does.h + l.y, node.third.c);
       },
     },
     ...btns,

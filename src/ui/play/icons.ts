@@ -3,7 +3,7 @@
 // copy of pixels into source: when the textures are repainted, the icons follow. `mark:<name>` is the interface's own.
 import type { Icons } from '../../render/icons';
 import { HEAD_ICONS } from '../kit/art/heads';
-import { STATE_MARKS, TAB_MARKS } from '../kit/art/icons';
+import { SKILL_MARKS, STATE_MARKS, TAB_MARKS } from '../kit/art/icons';
 import { ICONS as CODEX_ICONS } from '../kit/sample/codex-icons';
 import type { Icon, IconImage, IconSource } from '../kit/surface';
 
@@ -26,7 +26,7 @@ export function iconSource(icons: Icons): IconSource {
     return { w: 16, h: 16, rgba };
   };
   return (key: string): Icon | null => {
-    if (key.startsWith('mark:')) return TAB_MARKS[key.slice(5)] ?? STATE_MARKS[key.slice(5)] ?? null;
+    if (key.startsWith('mark:')) return TAB_MARKS[key.slice(5)] ?? STATE_MARKS[key.slice(5)] ?? SKILL_MARKS[key.slice(5)] ?? null;
     // a crew member's head (`head:<seat>`) and a picture of the books (`codex:<name>`) are the kit's own art
     if (key.startsWith('head:')) return HEAD_ICONS[key] ?? null;
     if (key.startsWith('codex:')) return CODEX_ICONS[key] ?? null;

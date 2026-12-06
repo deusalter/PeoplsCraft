@@ -88,7 +88,7 @@ async function play() {
   const dir = resolve(ROOT, 'scripts/uiplay');
   const shots = [];
   for (const f of readdirSync(dir).filter((f) => f.endsWith('.mjs')).sort()) shots.push(...(await import(pathToFileURL(join(dir, f)).href)).SHOTS);
-  const list = args.shot ? shots.filter((s) => s.name === args.shot) : shots;
+  const list = args.shot ? shots.filter((s) => String(args.shot).split(",").includes(s.name)) : shots;
   if (!list.length) { console.error(`uishot --play: no shot ${args.shot ?? ''}`); return 1; }
   const sizes = (args.size ?? '1280x720,1920x1080,640x480').split(',').map((s) => s.split('x').map(Number));
   const env = await start();

@@ -10,7 +10,7 @@
  "ui.books:sk_opens": "Opens at {n} ranks in this tree",
  "ui.books:sk_first": "Needs nothing: a first step",
  "ui.books:sk_opened": "Opened by {n} ranks in this tree",
- "ui.books:sk_rank": "{kind}, {n} of {of}",
+ "ui.books:sk_rank": "{kind}, rank {n} of {of}",
  "ui.books:sk_rank_tip": "Rank {n} of {of}",
  "ui.books:sk_tab": "{name}, level {n}",
  "ui.books:sk_tab_you": "{name} (you), level {n}",
