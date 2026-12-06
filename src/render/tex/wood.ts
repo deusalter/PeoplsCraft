@@ -1562,13 +1562,13 @@ tile('kapok_log_top', {
 });
 
 // Kapok leaves: broad leaflets in clumps larger than the oak's, lit along one lip and shaded where the next lies over
-// them, holes where they part. In one variant of three a drop of water stands on a leaflet, the jungle's mark, drawn in
-// the leaf's own tinted light on a ring of the leaf's shade, so it reads as a bead catching the light and not as a hole:
-// pointed above, full below, four texels tall.
+// them, holes where they part. In one variant of three a drop of water stands on a leaflet, the jungle's mark: pointed
+// above, full below, in the turf ramp's light steps left untinted, so it stays pale and clear in the jungle's strong green,
+// on a ring of the leaf's shade so it reads as a bead catching the light and not as a hole.
 tile('kapok_leaves', {
   kind: 'leaf', rot: 'turn',
   tint: 'foliage',
-  pal: { h: { c: 'turf.hi', tint: true }, l: { c: 'turf.lt', tint: true }, f: { c: 'turf.face', tint: true }, s: { c: 'turf.sh', tint: true }, d: { c: 'turf.dk', tint: true } },
+  pal: { h: { c: 'turf.hi', tint: true }, l: { c: 'turf.lt', tint: true }, f: { c: 'turf.face', tint: true }, s: { c: 'turf.sh', tint: true }, d: { c: 'turf.dk', tint: true }, w: 'turf.hi', x: 'turf.lt' },
   v: [
     {
       px: [
@@ -1650,10 +1650,10 @@ tile('kapok_leaves', {
       px: [
         'lflsfffs..lfffll',
         'fffffss...lfffsf',
-        'ssddddd..hflfffs',
-        '.........lffsffs',
-        '.........lfffsfs',
-        's.hffff..lsssfs.',
+        'ssddddd..wslfffs',
+        '.........xxssffs',
+        '.........xxsfsfs',
+        's.hffff..ssssfs.',
         'lllffffl.lflfs..',
         'sslfffsllfffffsf',
         'ssffffslffffffsf',
@@ -1668,10 +1668,10 @@ tile('kapok_leaves', {
       h: [
         '5453444322544455',
         '4444433222544434',
-        '3322222225454443',
-        '2222222225443443',
-        '2222222225444343',
-        '3254442225333432',
+        '3322222226354443',
+        '2222222225633443',
+        '2222222225534343',
+        '3254442223333432',
         '5554444525454322',
         '3354443554444434',
         '3344443544444434',
@@ -2287,10 +2287,10 @@ tile('tall_grass', {
 
 // Fern: four fronds arching out from one dark crown, each a curved spine with its leaflets set
 // in pairs along it with a gap between pairs, longest at the frond's middle, some lit at their tips, the lower half of each spine
-// bare. In one variant a drop of water stands on a leaflet, its top lit, the jungle's mark.
+// bare. In one variant a drop of water stands on a leaflet, its top lit, the jungle's mark, untinted so it shows pale.
 tile('fern', {
   kind: 'leaf', rot: 'mirror', tint: 'grass',
-  pal: { h: { c: 'turf.hi', tint: true }, l: { c: 'turf.lt', tint: true }, f: { c: 'turf.face', tint: true }, s: { c: 'turf.sh', tint: true }, d: { c: 'turf.dk', tint: true } },
+  pal: { h: { c: 'turf.hi', tint: true }, l: { c: 'turf.lt', tint: true }, f: { c: 'turf.face', tint: true }, s: { c: 'turf.sh', tint: true }, d: { c: 'turf.dk', tint: true }, w: 'turf.hi', x: 'turf.lt' },
   v: [
     {
       px: [
@@ -2300,9 +2300,9 @@ tile('fern', {
         '...f..fsf..ff...',
         '..fsff.s.l.ss...',
         '...ss.fsf..s....',
-        '....sf.s.lfsh...',
-        '...fsffsffshll..',
-        '..l.ssfs..sll...',
+        '....sf.s.lfsw...',
+        '...fsffsffsxxl..',
+        '..l.ssfs..sxx...',
         '.....sfsffsf....',
         '....fsfs.ss..sf.',
         '.....sss.s..ssf.',
