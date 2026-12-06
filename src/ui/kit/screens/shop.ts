@@ -1,17 +1,14 @@
-// The shop (section 6): what one householder sells under the Buy tab; under Sell, what was sold to them this visit,
-// to buy back, with the pack to sell from. A row buys one lot, Shift and a press buys ten; Shift and a press on a pack
+// The mock of the shop (section 6), drawn by play/shopview.ts from sample stores: what one householder sells under the
+// Buy tab; under Sell, what was sold to them this visit, to buy back, with the pack to sell from. A row buys one lot, Shift and a press buys ten; Shift and a press on a pack
 // slot sells the stack, and a thing worth keeping asks for the same press again within two and a half seconds.
-import { count, measure, rightX } from '../font/measure';
-import { box, cut } from '../font/wrap';
+import { count } from '../font/measure';
 import type { Node, TipLine, Ui } from '../node';
 import { GRADES } from '../palette';
-import { ring, sunk } from '../parts/common';
-import { type TabSpec, tabbedSlab } from '../parts/tabs';
-import { PRICE_IN, ROW_H, TRACK_W, paintPrice, paintThumb } from '../parts/well';
 import { type Stack, stackGrade, stackName, stackTip, thing } from '../sample/play-items';
-import { Bench, overWorld, place } from './play/common';
-import { packBlock } from './play/mock-common';
+import { Bench } from './play/common';
+import { MOCK_PACK_WORDS } from './play/mock-common';
 import { Hand, store } from './play/hand';
+import { type ShopRow, shopScreen } from './play/shopview';
 import type { NamedScreen } from './index';
 
 /** `per` is how many come in one lot at `price`; left out, one. */
@@ -103,98 +100,6 @@ function buy(st: State, g: Good, n: number, fromSold: boolean): boolean {
   return bought > 0;
 }
 
-interface Row { id: string; good: Good; sold?: boolean; n?: number }
-
-/** Rows the well shows at once: five, so that the line saying what a press does stands under it. */
-const WELL_ROWS = 5;
-
-/**
- * The shop's well: rows 18 tall, the price at the right with its mark. Under Sell each row is a thing sold this
- * visit, at what was paid for it and with the turned arrow before the price.
- */
-function goodsWell(st: State, ui: Ui): Node {
-  const k = st.k, b = st.bench!;
-  const rows: Row[] = st.tab === 1
-    ? k.sold.map((s) => ({ id: `shop.sold.${s.key}.${s.mod ?? ''}`, good: s, sold: true, n: s.n }))
-    : k.goods.map((g) => ({ id: `shop.good.${g.key}`, good: g }));
-  const w = 160, h = WELL_ROWS * ROW_H + 2, fw = w - 2, fh = h - 2;
-  const fits = rows.length * ROW_H <= fh;
-  const rw = fits ? fw : fw - TRACK_W;
-  const visible = Math.floor(fh / ROW_H);
-  const maxTop = Math.max(0, rows.length - visible);
-  const top = Math.min(maxTop, Math.max(0, ui.scroll('shop.well')));
-  const setTop = (v: number) => ui.setScroll('shop.well', Math.min(maxTop, Math.max(0, v)));
-  const kids: Node[] = rows.map((r, i): Node => {
-    const y = (i - top) * ROW_H;
-    const g = r.good;
-    const can = purse(k) >= g.price;
-    const st0: Stack = { key: g.key, n: 1, mod: g.mod };
-    return {
-      id: r.id, x: 0, y, w: rw, h: ROW_H, takes: true, focus: true,
-      anim: b.refused(r.id),
-      paint: (s, live) => {
-        if (b.refused(r.id)) ring(s, 0, 0, rw, ROW_H, 'blood');
-        else if (live.hover && can) s.fill(0, 0, rw, ROW_H, 'root.2');
-        if (live.focus) ring(s, 0, 0, rw, ROW_H, 'salt');
-        // A price out of reach is told by the price alone: the icon and the name keep their look and grade, and a
-        // silhouette is kept for what has not been seen.
-        s.icon(thing(g.key).icon, 1, 1);
-        const figure = (r.sold ? '{back} ' : '') + count(g.price);
-        const px = rightX(`${figure} ${mark(k)}`, rw - PRICE_IN);
-        paintPrice(s, figure, mark(k), rw - PRICE_IN, 4, can);
-        // How many a press brings (or how many wait to be bought back) follows the name in grey, as "Arrow ×8".
-        const many = r.sold ? r.n ?? 1 : g.per ?? 1;
-        const tail = many > 1 ? ` ×${many}` : '';
-        const name = cut(stackName(st0), px - 5 - 20 - measure(tail));
-        s.text(name, 20, 4, GRADES[stackGrade(st0)].dark, true);
-        if (tail) s.text(tail, 20 + measure(name), 4, 'root.4', true);
-      },
-      tip: () => {
-        const extra: TipLine[] = [{ text: can ? `${priceText(k, g.price)} ${(g.per ?? 1) > 1 && !r.sold ? `for ${g.per}` : 'each'}` : `${priceText(k, g.price)}: you carry ${count(purse(k))}`, c: can ? 'growth.lt' : 'blood.lt' }];
-        return stackTip(st0, r.sold ? '{lmb} buy one back   Shift {lmb} buy ten back' : '{lmb} buy one   Shift {lmb} buy ten', extra);
-      },
-      on: {
-        down: (e) => {
-          if (e.button !== 0) return;
-          if (!buy(st, g, e.shift ? 10 : 1, !!r.sold)) b.refuse(r.id); else ui.cue('take');
-          b.after();
-        },
-        key: (e) => {
-          if (e.key === 'Enter') { if (!buy(st, g, 1, !!r.sold)) b.refuse(r.id); b.after(); return true; }
-          return false;
-        },
-        wheel: (e) => { setTop(top + e.notches); return true; },
-      },
-    };
-  });
-  if (!fits) {
-    const thumbH = Math.max(12, Math.floor((fh * visible) / rows.length));
-    const thumbY = maxTop ? Math.round(((fh - thumbH) * top) / maxTop) : 0;
-    let from = top;
-    kids.push({
-      id: 'shop.track', x: rw, y: 0, w: TRACK_W, h: fh, takes: true,
-      paint: (s, live) => { s.fill(0, 0, TRACK_W, fh, 'root.0'); paintThumb(s, 0, thumbY, thumbH, live.hover || live.down); },
-      on: {
-        down: (e) => { from = top; if (e.y < thumbY) setTop(top - visible); else if (e.y >= thumbY + thumbH) setTop(top + visible); },
-        drag: (e) => { if (e.phase !== 'end' && fh > thumbH) setTop(from + Math.round((e.dy * maxTop) / (fh - thumbH))); },
-        wheel: (e) => { setTop(top + e.notches); return true; },
-      },
-    });
-  }
-  if (!rows.length) {
-    kids.push({ x: 0, y: 0, w: fw, h: fh, paint: (s) => {
-      const t = box('Nothing sold yet. Shift {lmb} a thing in the pack to sell it.', fw - 12, 3);
-      for (const l of t.lines) s.text(l.text, 6, 5 + l.y, 'root.4', true);
-    } });
-  }
-  return {
-    id: 'shop.wellbox', x: 8, y: 18, w, h,
-    paint: (s) => sunk(s, 0, 0, w, h, 'clay'),
-    on: { wheel: (e) => { setTop(top + e.notches); return true; } },
-    kids: [{ x: 1, y: 1, w: fw, h: fh, clip: true, kids }],
-  };
-}
-
 function sell(st: State, store: string, i: number): void {
   const b = st.bench!, h = st.hand, k = st.k;
   const s = h.stores[store][i];
@@ -214,50 +119,53 @@ function sell(st: State, store: string, i: number): void {
   b.ui.cue('put');
 }
 
-const SLAB_W = 176, SLAB_H = 227;
 const TAB_NAMES = ['buy', 'sell'];
 /** Under the well: what a press does here, with the mouse marks the Patterns panel uses. */
 const LEGEND = ['{lmb} buy one   Shift {lmb} buy ten', 'Shift {lmb} in the pack sells'];
+
+function rows(st: State): ShopRow[] {
+  const k = st.k;
+  const list = st.tab === 1 ? k.sold.map((g) => ({ id: `row:sold.${g.key}.${g.mod ?? ''}`, g, sold: true, n: g.n })) : k.goods.map((g) => ({ id: `row:goods.${g.key}`, g, sold: false, n: g.per ?? 1 }));
+  return list.map(({ id, g, sold, n }) => {
+    const can = purse(k) >= g.price, st0: Stack = { key: g.key, n: 1, mod: g.mod };
+    return {
+      id, icon: thing(g.key).icon, name: stackName(st0), colour: GRADES[stackGrade(st0)].dark,
+      tail: n > 1 ? ` ×${n}` : undefined,
+      price: { figure: count(g.price), mark: mark(k), can, back: sold },
+      tip: () => {
+        const extra: TipLine[] = [{ text: can ? `${priceText(k, g.price)} ${(g.per ?? 1) > 1 && !sold ? `for ${g.per}` : 'each'}` : `${priceText(k, g.price)}: you carry ${count(purse(k))}`, c: can ? 'growth.lt' : 'blood.lt' }];
+        return stackTip(st0, sold ? '{lmb} buy one back   Shift {lmb} buy ten back' : '{lmb} buy one   Shift {lmb} buy ten', extra);
+      },
+      press: (shift) => buy(st, g, shift ? 10 : 1, sold),
+    };
+  });
+}
 
 function build(ui: Ui, id: string): Node {
   const st = open(id);
   if (!st.bench || st.bench.ui !== ui) st.bench = new Bench(st.hand, ui);
   const b = st.bench, k = st.k;
   // Only what this keeper takes is shown, so the purse and every price carry the same mark.
-  const purseText = k.token ? `${count(k.muda)} {muda}` : `${count(k.lees)} {lees}`;
-  const main: Node[] = [
-    {
-      x: rightX(purseText, 168), y: 6, w: measure(purseText), h: 10, takes: true,
-      paint: (s) => { s.text(purseText, 0, 0, 'ink'); },
-      // The mark is named where it is counted, so that the purse and every price can carry the mark alone.
-      tip: () => ({ lines: [{ text: k.token ? 'Mūda' : 'Lees', c: 'salt' }, { text: k.token ? 'The one coin the Deserter takes' : `The coin ${k.name} takes`, c: 'root.4' }], delay: 0.4 }),
+  return shopScreen({
+    b, tab: st.tab, onTab: (i) => { st.tab = i; },
+    tabs: [{ id: 'tab:buy', icon: 'mark:coin', name: 'Buy' }, { id: 'tab:sell', icon: 'mark:pack', name: 'Sell' }],
+    title: `${k.name}, ${TAB_NAMES[st.tab]}`, titleTip: () => ({ lines: [{ text: k.name, c: 'salt' }, { text: k.says, c: 'root.4' }], delay: 0.4 }),
+    purse: k.token ? `${count(k.muda)} {muda}` : `${count(k.lees)} {lees}`,
+    purseTip: () => ({ lines: [{ text: k.token ? 'Mūda' : 'Lees', c: 'salt' }, { text: k.token ? 'The one coin the Deserter takes' : `The coin ${k.name} takes`, c: 'root.4' }], delay: 0.4 }),
+    words: { ...MOCK_PACK_WORDS, give: 'Give' },
+    rows: rows(st), empty: 'Nothing sold yet. Shift {lmb} a thing in the pack to sell it.', ask: null,
+    legend: LEGEND[st.tab], said: null,
+    sortPack: () => st.hand.sort('pack'), outside: () => st.hand.dropHeld(),
+    packEach: (store, i) => {
+      const s = st.hand.stores[store][i];
+      const asking = !!st.pending && st.pending.id === `${store}.${i}` && ui.t - st.pending.t < 2.5;
+      return {
+        press: (e) => { if (e.shift && e.button === 0) { sell(st, store, i); return true; } return false; },
+        extra: s ? [{ text: asking ? 'Again to sell' : `Sells for ${priceText({ ...k, token: false }, worth(k, s) * s.n)}`, c: asking ? 'blood.lt' : 'root.4' }] : [],
+        hint: s ? '{lmb} take   Shift {lmb} sell' : undefined,
+      };
     },
-    { x: 8, y: 6, w: measure(`${k.name}, ${TAB_NAMES[st.tab]}`) + 1, h: 10, takes: true, tip: () => ({ lines: [{ text: k.name, c: 'salt' }, { text: k.says, c: 'root.4' }], delay: 0.4 }) },
-    goodsWell(st, ui),
-    { x: 8, y: 113, w: 160, h: 10, paint: (s) => { s.text(cut(LEGEND[st.tab], 160), 0, 0, 'ink.faded'); } },
-    ...packBlock(b, 'clay', 132, 143, {
-      each: (store, i) => {
-        const s = st.hand.stores[store][i];
-        const asking = !!st.pending && st.pending.id === `${store}.${i}` && ui.t - st.pending.t < 2.5;
-        return {
-          press: (e) => { if (e.shift && e.button === 0) { sell(st, store, i); return true; } return false; },
-          extra: s ? [{ text: asking ? 'Again to sell' : `Sells for ${priceText({ ...k, token: false }, worth(k, s) * s.n)}`, c: asking ? 'blood.lt' : 'root.4' }] : [],
-          hint: s ? '{lmb} take   Shift {lmb} sell' : undefined,
-        };
-      },
-    }),
-  ];
-  const tabs: TabSpec[] = [
-    { id: 'shop.tab.buy', icon: 'coin', name: 'Buy' },
-    { id: 'shop.tab.back', icon: 'pack', name: 'Sell' },
-  ];
-  const win = place(ui, SLAB_W, SLAB_H);
-  return overWorld(ui, win, [tabbedSlab({
-    id: 'shop.slab', x: 0, y: 0, w: SLAB_W, h: SLAB_H, ramp: 'clay', title: `${k.name}, ${TAB_NAMES[st.tab]}`, titleRoom: measure(purseText) + 8, kids: main,
-    edge: 'left', tabs, chosen: st.tab, onTab: (i) => { st.tab = i; ui.cue('tab'); ui.invalidate(); },
-  })], {
-    outside: () => { st.hand.dropHeld(); b.after(); },
-  });
+  }, ui);
 }
 
 export const SCREENS: NamedScreen[] = [

@@ -1,0 +1,194 @@
+// The shop (section 6, "Shop"; its Asked and Sit tabs in docs/ui/WIRING.md 3.5) as a pure screen of a view: what one
+// householder sells under Buy, what was sold to them to buy back under Sell, what they asked under Asked, the stones
+// they will sit at under Sit, each over the pack to sell from. The well of rows is shared with the fire's window
+// (play/fireview.ts). The mock (screens/shop.ts) fills the view from sample stores, the game from the open shop
+// (src/ui/play/shop.ts).
+import { measure, rightX } from '../../font/measure';
+import { box, cut } from '../../font/wrap';
+import type { Node, Tip, Ui } from '../../node';
+import type { Colour } from '../../palette';
+import { button } from '../../parts/button';
+import { ring, sunk } from '../../parts/common';
+import { type TabSpec, tabbedSlab } from '../../parts/tabs';
+import { PRICE_IN, ROW_H, TRACK_W, paintPrice, paintThumb } from '../../parts/well';
+import { type Bench, type PackWords, type StackSlotOpts, overWorld, packRows, place } from './common';
+
+/** A row of the shop's well: a good, a thing sold to buy back, a stone to sit at, a fire's trade. */
+export interface ShopRow {
+  id: string;
+  icon: string;
+  name: string;
+  colour: Colour;
+  /** How many one press brings, after the name in root.4: "×8". */
+  tail?: string;
+  /** A price, right-aligned 6 from the track, its figure and coin mark; `back` leads it with the turned arrow. */
+  price?: { figure: string; mark: string; can: boolean; back?: boolean };
+  /** Words right-aligned in its place where there is no price: "212 m", "16 {right} 1". */
+  right?: { text: string; c: Colour };
+  /** A row that cannot be used: its icon flat in root.4 and its words in root.4 (5.8). */
+  off?: boolean;
+  tip(): Tip | null;
+  /** A press: Shift with it, or Enter. False when refused, and the row takes the refusal frame. */
+  press(shift: boolean): boolean;
+}
+
+/** The well of rows (H4, F3): rows 18 tall in a dark well, a scroll track at its right when they do not fit. */
+export function rowWell(b: Bench, ui: Ui, id: string, x: number, y: number, w: number, rowsShown: number, rows: ShopRow[], empty: string, track = true): Node {
+  const h = rowsShown * ROW_H + 2, fw = w - 2, fh = h - 2;
+  const fits = rows.length * ROW_H <= fh;
+  const rw = fits || !track ? fw : fw - TRACK_W;
+  const visible = Math.floor(fh / ROW_H);
+  const maxTop = Math.max(0, rows.length - visible);
+  const top = Math.min(maxTop, Math.max(0, ui.scroll(id)));
+  const setTop = (v: number) => ui.setScroll(id, Math.min(maxTop, Math.max(0, v)));
+  const kids: Node[] = rows.map((r, i): Node => {
+    const yy = (i - top) * ROW_H;
+    const press = (shift: boolean): void => { if (!r.press(shift)) b.refuse(r.id); else ui.cue('take'); b.after(); };
+    return {
+      id: r.id, x: 0, y: yy, w: rw, h: ROW_H, takes: true, focus: true,
+      read: { text: r.name, disabled: !!r.off },
+      anim: b.refused(r.id),
+      paint: (s, live) => {
+        if (b.refused(r.id)) ring(s, 0, 0, rw, ROW_H, 'blood');
+        else if (live.hover && !r.off) s.fill(0, 0, rw, ROW_H, 'root.2');
+        if (live.focus) ring(s, 0, 0, rw, ROW_H, 'salt');
+        if (r.off) s.icon(r.icon, 1, 1, 'flat', 'root.4'); else s.icon(r.icon, 1, 1);
+        let end = rw - PRICE_IN;
+        if (r.price) {
+          const figure = (r.price.back ? '{back} ' : '') + r.price.figure;
+          end = rightX(`${figure} ${r.price.mark}`, rw - PRICE_IN);
+          paintPrice(s, figure, r.price.mark, rw - PRICE_IN, 4, r.price.can);
+        } else if (r.right) {
+          end = rightX(r.right.text, rw - PRICE_IN);
+          s.text(r.right.text, end, 4, r.off ? 'root.4' : r.right.c, true);
+        }
+        const tail = r.tail ?? '';
+        const name = cut(r.name, end - 5 - 20 - measure(tail));
+        s.text(name, 20, 4, r.off ? 'root.4' : r.colour, true);
+        if (tail) s.text(tail, 20 + measure(name), 4, 'root.4', true);
+      },
+      tip: () => r.tip(),
+      on: {
+        down: (e) => { if (e.button === 0) press(e.shift); },
+        key: (e) => { if (e.key === 'Enter') { press(false); return true; } return false; },
+        wheel: (e) => { setTop(top + e.notches); return true; },
+      },
+    };
+  });
+  if (!fits && track) {
+    const thumbH = Math.max(12, Math.floor((fh * visible) / rows.length));
+    const thumbY = maxTop ? Math.round(((fh - thumbH) * top) / maxTop) : 0;
+    let from = top;
+    kids.push({
+      id: `${id}.track`, x: rw, y: 0, w: TRACK_W, h: fh, takes: true,
+      paint: (s, live) => { s.fill(0, 0, TRACK_W, fh, 'root.0'); paintThumb(s, 0, thumbY, thumbH, live.hover || live.down); },
+      on: {
+        down: (e) => { from = top; if (e.y < thumbY) setTop(top - visible); else if (e.y >= thumbY + thumbH) setTop(top + visible); },
+        drag: (e) => { if (e.phase !== 'end' && fh > thumbH) setTop(from + Math.round((e.dy * maxTop) / (fh - thumbH))); },
+        wheel: (e) => { setTop(top + e.notches); return true; },
+      },
+    });
+  }
+  if (!rows.length) {
+    const t = box(empty, fw - 12, 3);
+    kids.push({ x: 0, y: 0, w: fw, h: fh, read: { text: empty }, paint: (s) => { for (const l of t.lines) s.text(l.text, 6, 5 + l.y, 'root.4', true); } });
+  }
+  return {
+    id, x, y, w, h,
+    paint: (s) => sunk(s, 0, 0, w, h, 'clay'),
+    on: { wheel: (e) => { setTop(top + e.notches); return true; } },
+    kids: [{ x: 1, y: 1, w: fw, h: fh, clip: true, kids }],
+  };
+}
+
+/** A line of text on the clay, cut at `w` with its whole self as the tooltip when cut. */
+export function clayLine(id: string | undefined, x: number, y: number, w: number, text: string, c: Colour, tip?: () => Tip | null): Node {
+  const t = cut(text, w);
+  const whole = t !== text ? (): Tip => ({ lines: [{ text, c: 'salt' }], delay: 0.4 }) : undefined;
+  return { ...(id ? { id } : {}), x, y, w: Math.max(1, measure(t)), h: 10, takes: !!(tip || whole), read: { text: t }, paint: (s) => { s.text(t, 0, 0, c); }, ...(tip || whole ? { tip: tip ?? whole } : {}) };
+}
+
+/** The Asked page (K1 to K7): the ask written on the clay where the well stands under the other tabs. */
+export interface AskPage {
+  title: string;
+  said: string;
+  /** Up to two carried kinds: "You carry 5 of 12", with how far along for the channel. */
+  carry: { line: string; f: number; done: boolean }[];
+  /** "Pays 40 {lees}", or the state's word for a met or lapsed ask, in ink.faded. */
+  pay: string; payFaded: boolean;
+  /** "Give", drawn only while it can be pressed. */
+  give: (() => void) | null;
+  /** Under it, what to do: "Bring what is asked, then Give", or where to go. */
+  how: string;
+}
+
+export interface ShopWords extends PackWords { give: string }
+
+export interface ShopView {
+  b: Bench;
+  /** The tabs shown (Buy, Sell, and Asked and Sit while the townsperson has them), and which is chosen. */
+  tabs: TabSpec[];
+  tab: number;
+  onTab(i: number): void;
+  /** "Kammār, buy"; its tooltip what they said. */
+  title: string;
+  titleTip(): Tip | null;
+  /** The one coin this keeper takes, "12 {lees}", and its tooltip. */
+  purse: string;
+  purseTip(): Tip | null;
+  words: ShopWords;
+  /** Under Buy, Sell and Sit: the well's rows and what it says empty. */
+  rows: ShopRow[];
+  empty: string;
+  /** Under Asked: the ask. */
+  ask: AskPage | null;
+  /** H3: what a press does here. */
+  legend: string;
+  /** What they said last, while it is fresh: it stands in the legend's place, whole in its tooltip. */
+  said: string | null;
+  sortPack(): void;
+  outside(): void;
+  /** What a pack slot does beyond the hand's own (the mock sells there itself). */
+  packEach?: (store: string, i: number) => Partial<StackSlotOpts>;
+}
+
+export const SHOP_W = 176, SHOP_H = 227;
+
+function askParts(b: Bench, a: AskPage, words: ShopWords): Node[] {
+  const out: Node[] = [clayLine('ask.title', 8, 18, 160, a.title, 'ink')];
+  const said = box(a.said, 160, 3);
+  out.push({ id: 'ask.said', x: 8, y: 30, w: 160, h: 30, read: { text: said.lines.map((l) => l.text).join(' ') }, paint: (s) => { for (const l of said.lines) s.text(l.text, 0, l.y, 'ink.faded'); } });
+  a.carry.slice(0, 2).forEach((c, i) => {
+    const y = 64 + i * 22;
+    out.push(clayLine(`ask.carry.${i}`, 8, y, 160, c.line, c.done ? 'growth.dk' : 'ink'));
+    // the channel, as the journal's (A9b): sunk in the clay, filled in growth as far as is carried
+    const f = Math.max(0, Math.min(1, c.f));
+    out.push({ x: 8, y: y + 12, w: 80, h: 7, paint: (s) => { sunk(s, 0, 0, 80, 7, 'clay'); const n = Math.round(78 * f); if (n) { s.fill(1, 1, n, 5, 'growth'); s.fill(1, 1, n, 1, 'growth.lt'); s.fill(1, 5, n, 1, 'growth.dk'); } } });
+  });
+  out.push(clayLine('ask.pay', 8, 99, a.give ? 108 : 160, a.pay, a.payFaded ? 'ink.faded' : 'ink'));
+  if (a.give) { const give = a.give; out.push(button({ id: 'btn:give', x: 122, y: 96, w: 46, h: 14, ramp: 'clay', label: words.give, onPress: () => { give(); b.after(); } })); }
+  return out;
+}
+
+export function shopScreen(v: ShopView, ui: Ui): Node {
+  const b = v.b, w = v.words;
+  const purse: Node = {
+    id: 'shop.purse', x: rightX(v.purse, 168), y: 6, w: measure(v.purse), h: 10, takes: true, read: { text: v.purse },
+    paint: (s) => { s.text(v.purse, 0, 0, 'ink'); },
+    // The mark is named where it is counted, so that the purse and every price can carry the mark alone.
+    tip: () => v.purseTip(),
+  };
+  const titleTip: Node = { id: 'shop.name', x: 8, y: 6, w: Math.min(measure(v.title), 168 - 8 - measure(v.purse) - 8) + 1, h: 10, takes: true, tip: () => v.titleTip() };
+  const asked = !!v.ask && v.tabs[v.tab]?.id === 'tab:asked';
+  const upper = asked && v.ask ? askParts(b, v.ask, w) : [rowWell(b, ui, 'shop.well', 8, 18, 160, 5, v.rows, v.empty)];
+  // Where the legend stands, what they said last stands while it is fresh, in ink; the legend comes back after it.
+  const under = v.said ? clayLine('shop.said', 8, 113, 160, v.said, 'ink') : clayLine('shop.legend', 8, 113, 160, asked && v.ask ? v.ask.how : v.legend, 'ink.faded');
+  const main: Node[] = [purse, titleTip, ...upper, under, ...packRows(b, 'clay', 132, 143, w, () => { b.ui.cue('press'); v.sortPack(); b.after(); }, v.packEach)];
+  const win = place(ui, SHOP_W, SHOP_H);
+  return overWorld(ui, win, [tabbedSlab({
+    id: 'shop.slab', x: 0, y: 0, w: SHOP_W, h: SHOP_H, ramp: 'clay', title: v.title, titleRoom: measure(v.purse) + 8, kids: main,
+    edge: 'left', tabs: v.tabs, chosen: v.tab, onTab: (i) => { v.onTab(i); ui.cue('tab'); ui.invalidate(); },
+  })], {
+    outside: () => { v.outside(); b.after(); },
+  });
+}
