@@ -1113,25 +1113,26 @@ icon('eclipse_ember', {
   ],
 });
 
-// A Muda: a small token of pressed ash, grey and dull, with a square hole through it; it charges no pot.
+// A Muda: a small token of pressed ash, grey and dull, with a square hole through it and its rim chipped in two
+// places, the broken ash pale; it charges no pot.
 icon('ash_token', {
-  pal: { K: 'root.0', f: 'stone.face', l: 'stone.lt', s: 'stone.sh' },
+  pal: { K: 'root.0', f: 'stone.face', h: 'stone.hi', l: 'stone.lt', s: 'stone.sh' },
   px: [
     '................',
-    '................',
-    '................',
     '......KKKK......',
-    '.....KllllK.....',
-    '....KlffffsK....',
-    '...KlfffffssK...',
-    '...KlffKKfssK...',
-    '...KlffKKfssK...',
-    '...KfffffsssK...',
-    '....KfsssssK....',
-    '.....KssssK.....',
+    '....KKllllK.....',
+    '...KlllsflhK....',
+    '..KllfffffhKK...',
+    '..KlffsssshhhK..',
+    '.KllfsKKKKlfssK.',
+    '.KlfssK..KlffsK.',
+    '.KlffsK..KlffsK.',
+    '.KllfsKKKKlsssK.',
+    '..KhffllllffsK..',
+    '...KhffffffssK..',
+    '...KhssfssssK...',
+    '....KKssssKK....',
     '......KKKK......',
-    '................',
-    '................',
     '................',
   ],
 });
@@ -2040,25 +2041,26 @@ icon('soul_reliquary', {
   ],
 });
 
-// A Worn Coin: a disc of gold rubbed smooth, a Lees Lump set in its face.
+// A Worn Coin: a disc of gold with a head stamped on its face, worn soft, and a bite out of its edge where
+// someone tried it with their teeth.
 icon('lucky_coin', {
-  pal: { K: 'root.0', O: 'umbra.face', Y: 'gold.lt', o: 'umbra.dk', u: 'gold.sh', y: 'gold.face' },
+  pal: { K: 'root.0', d: 'gold.dk', f: 'gold.face', h: 'gold.hi', l: 'gold.lt', s: 'gold.sh' },
   px: [
     '................',
-    '................',
-    '................',
     '......KKKK......',
-    '.....KYYYYK.....',
-    '....KYyyyyYK....',
-    '...KYyyKyyyuK...',
-    '...KYyOoyyyuK...',
-    '...KYyooyyYuK...',
-    '...KyyyyyyuuK...',
-    '....KyyyyuuK....',
-    '.....KuuuuK.....',
+    '....KKllllKK....',
+    '...KllhffllfK...',
+    '..KllffffffddK..',
+    '..KlffhllffdK...',
+    '.KllfflllsdK....',
+    '.KlfflllsffdK...',
+    '.KlfffllsffdK...',
+    '.KllffflsffdK...',
+    '..KlfflllsdK....',
+    '..KffffffffdK...',
+    '...KfssffssdK...',
+    '....KKssssKK....',
     '......KKKK......',
-    '................',
-    '................',
     '................',
   ],
 });
