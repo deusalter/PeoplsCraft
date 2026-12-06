@@ -367,6 +367,7 @@ const SURFACES = {
   // -- lane books (ui-books): surfaces here
   // -- lane crew (ui-crew): surfaces here
   // -- lane menus (ui-menus): surfaces here
+  'ui.menus':     { about: 'Words of the drawn title, world list, join, pause, settings, controls and fall (docs/ui/WIRING.md 6.2, lane D)', voice: 'label', limit: 60, assign: 'ui-menus' },
 };
 /** The file each step 5 entry is written in where its surface is shared with step 4 or another part (0.8). */
 const RPG_ASSIGN = new Map();
@@ -593,6 +594,11 @@ const UI_CORE_SLOTS = { feeders: ['{n}'], buff_def: ['{n}'], buff_heal: ['{n}'],
   // -- lane books: entries here
   // -- lane crew: entries here
   // -- lane menus: entries here
+  {
+    const UI_MENUS = ['worlds', 'play', 'no_world', 'no_world_how', 'delete_ask', 'undone', 'world_line', 'seed', 'type_name', 'try_in', 'try_again', 'resume', 'crew', 'leave', 'leave_server', 'retry', 'leave_unsaved', 'place', 'here', 'done', 'preset_own', 'tab.interface', 'tip.resolution', 'tip.adaptive', 'tip.filtering', 'tip.msaa', 'tip.fxaa', 'tip.bloom', 'tip.tonemap', 'mouse.left', 'mouse.right', 'mouse.middle', 'shed', 'lie', 'fell_at'];
+    const UI_MENUS_SLOTS = { 'delete_ask': ['{name}'], 'world_line': ['{n}', '{date}', '{seed}'], 'try_in': ['{n}'], 'place': ['{name}', '{address}'], 'here': ['{n}'], 'shed': ['{n}'], 'lie': ['{x}', '{z}'], 'fell_at': ['{x}', '{z}'] };
+    for (const k of UI_MENUS) e('ui.menus', k, 'ui-menus', UI_MENUS_SLOTS[k] ? { slots: UI_MENUS_SLOTS[k] } : {});
+  }
   // 2.10 (parts 1 and 2)
   for (const k of ['edge', 'weight', 'fire', 'loose', 'fall', 'sun']) e('harm.name', k, 'rpg-harm');
   for (const k of ['growth', 'jelly', 'fungus', 'shade', 'hide', 'stone', 'crystal', 'coal', 'grit', 'lees', 'pale', 'flesh']) e('matter.name', k, 'rpg-harm');
@@ -711,7 +717,7 @@ function L(surface, key, file, needle, o = {}) {
   add(surface, key, { file, ...find(file, needle, o.now, o.alsoIn, o.alsoAt), missing: undefined, ...missingOf(file, needle, o), needs: o.needs, voice: o.voice, limit: o.limit, lines: o.lines, note: o.note, empty: o.empty, slots: o.slots });
 }
 const G = 'src/game.ts', ACT = 'src/sim/actions.ts', EV = 'src/sim/events.ts', TRV = 'src/sim/travel.ts', NPC = 'src/sim/npcs.ts', PLY = 'src/sim/player.ts',
-  GATE = 'src/sim/gates.ts', OPS = 'src/sim/invops.ts', CMB = 'src/client/combat.ts', WIN = 'src/ui/web/shell.ts', BOOK = 'src/ui/web/containers.ts', MENU = 'src/ui/menus.ts', HUD = 'src/ui/play/hud.ts',
+  GATE = 'src/sim/gates.ts', OPS = 'src/sim/invops.ts', CMB = 'src/client/combat.ts', WIN = 'src/ui/web/shell.ts', BOOK = 'src/ui/web/containers.ts', MENU = 'src/ui/play/menus.ts', HUD = 'src/ui/play/hud.ts',
   QV = 'src/ui/questView.ts', HOST = 'src/net/host.ts', MAIN = 'src/main.ts', IDB = 'src/storage/idb.ts', CH = 'src/sim/cheats.ts', INVC = 'src/client/invclient.ts',
   SRC = 'src/data/sources.ts', RULES = 'src/sim/rules.ts', SIM = 'src/sim/sim.ts', WORKER = 'src/net/worker-client.ts', ROSTER = 'src/ui/roster.ts', SOC = 'src/client/social.ts';
 
@@ -806,7 +812,6 @@ L('bed', 'all_housed', NPC, 'Everyone has a home.');
 // ---- a fall ----
 L('fall', 'title', MENU, "'You fell'", { now: 'You fell' });
 L('fall', 'rise', MENU, 'Rise again');
-L('fall', 'lost', MENU, ' · ${lost} coins lost', { now: ' · {n} coins lost' });
 L('fall', 'cause.fall', G, 'The ground was farther than it looked');
 L('fall', 'cause.lava', G, 'Lava does not negotiate');
 L('fall', 'cause.void', G, 'There was nothing under you');
@@ -986,23 +991,21 @@ L('menu', 'game_name', G, '<h1>PEOPLS CRAFT</h1>', { now: 'PEOPLS CRAFT', voice:
 // A word the menus write both as a button and as the heading of the screen it opens is one literal, and so one entry.
 const MENU_NOTE = {
   paused: 'the heading of the pause screen', controls: 'the button that opens the list of controls, and the heading of that list', settings: 'the button that opens the settings, and the heading over them',
-  new_world: 'the button that makes a world when the list has some, and the heading of the screen that makes one', effects: 'a tab of the settings', 'tab.picture': 'a tab of the settings',
+  new_world: 'the button that makes a world when the list has some, and the heading of the screen that makes one', 'tab.picture': 'a tab of the settings',
   'tab.sound': 'a tab of the settings', 'tab.play': 'a tab of the settings', preset: 'the row of the three preset buttons, on the Picture tab of the settings',
 };
-for (const [k, text] of [['paused', 'Paused'], ['controls', 'Controls'], ['settings', 'Settings'], ['resume', 'Resume'], ['back', 'Back'],
-  ['quit', 'Save and quit to title'], ['saving', 'Saving...'], ['saved', 'Progress saved'], ['save_late', 'Could not save just now'], ['new_world', 'New world'], ['begin', 'Begin'], ['delete', 'Delete'],
-  ['sure', 'Sure?'], ['other_tab', 'Open in another tab'], ['create', 'Create world'], ['name_field', 'World name'], ['name_default', 'New World'], ['seed_field', 'Seed (leave blank for a random one)'],
-  ['on', 'On'], ['off', 'Off'], ['preset', 'Preset'], ['effects', 'Effects'], ['tab.picture', 'Picture'], ['tab.sound', 'Sound'], ['tab.play', 'Play'],
+for (const [k, text] of [['paused', 'Paused'], ['controls', 'Controls'], ['settings', 'Settings'], ['back', 'Back'],
+  ['saving', 'Saving...'], ['saved', 'Progress saved'], ['save_late', 'Could not save just now'], ['new_world', 'New world'], ['delete', 'Delete'],
+  ['other_tab', 'Open in another tab'], ['create', 'Create world'], ['name_field', 'World name'], ['name_default', 'New World'], ['seed_field', 'Seed (leave blank for a random one)'],
+  ['off', 'Off'], ['preset', 'Preset'], ['tab.picture', 'Picture'], ['tab.sound', 'Sound'], ['tab.play', 'Play'],
   ['render_distance', 'Render distance'], ['fov', 'Field of view'], ['resolution', 'Resolution scale'], ['filtering', 'Texture filtering'], ['adaptive', 'Adaptive resolution'], ['bloom', 'Bloom'],
   ['shadows', 'Sun shadows'], ['tonemap', 'Tone mapping'], ['vignette', 'Vignette'], ['msaa', 'Anti-aliasing (MSAA)'], ['fxaa', 'Edge smoothing (FXAA)'], ['clouds', 'Clouds'], ['sway', 'Swaying foliage and waves'],
   ['adapt', 'Eye adaptation'], ['ui_scale', 'UI scale'], ['sensitivity', 'Mouse sensitivity'], ['sfx', 'Effects volume'], ['music', 'Music volume'], ['bob', 'View bobbing'], ['shake', 'Screen shake'],
   ['auto_jump', 'Auto-jump up single blocks'], ['auto_tool', 'Switch tools automatically'], ['fly_toggle', 'Double-tap Space to fly (creative)'], ['raw_mouse', 'Raw mouse input']]) L('menu', k, MENU, `'${text}'`, { now: text, limit: 40, note: MENU_NOTE[k] });
 for (const p of ['low', 'medium', 'high']) L('menu', 'preset.' + p, MENU, "['low', 'medium', 'high']", { now: p, limit: 12, note: 'a button of the graphics preset, under menu:preset' });
 L('menu', 'unit.chunks', MENU, "' chunks'", { now: '{n} chunks', limit: 20, note: 'the value of the menu:render_distance slider; {n} is the distance in chunks' });
-L('menu', 'unit.percent', MENU, "'%'", { now: '{n}%', limit: 12, note: 'the value of a slider given in hundredths: resolution scale, UI scale, the two volumes and screen shake' });
 L('menu', 'unit.times', MENU, "'x'", { now: '{n}x', limit: 12, note: 'the value of the menu:filtering slider when it is on; {n} is 2, 4, 8 or 16. At 0 the slider shows menu:off' });
 L('menu', 'ui_auto', MENU, "'Auto'", { now: 'Auto', limit: 20, note: 'the value of the menu:ui_scale slider at its leftmost stop: the size is chosen from the window' });
-L('menu', 'world.line', MENU, 'seed ${w.seedText} · ${new Date(w.played).toLocaleDateString()} · level ${w.level}', { now: 'seed {seed} · {date} · level {n}', limit: 60 });
 L('menu', 'quick_world', MAIN, 'Quick world', { limit: 28 });
 L('menu', 'player_default', MAIN, "'Player'", { now: 'Player', limit: 16, alsoIn: ['src/net/host.ts', 'src/sim/migrate.ts'],
   note: 'the name of the player of a world played alone, and of a world from before names; other players see it over the head and in the list. 1 to 16 letters, digits, spaces, _ or -' });
@@ -1016,7 +1019,7 @@ for (const [k, needle, now, note] of [
   ['join.password', "here ? 'Password'", 'Password', 'the empty password field on a server that has one'],
   ['join.password_maybe', 'Password (if the server has one)', null, 'the empty password field when the server is not known yet'],
   ['join.go', "col, 'Join')", 'Join', 'the button that joins'], ['join.connecting', 'Connecting...', null, 'shown while a join is under way'],
-  ['join.cancel', 'Cancel', null, 'gives up a join under way'], ['server_keeps', 'The server keeps this world', null, 'the pause screen on a server, in place of the saving line'],
+  ['join.cancel', 'Cancel', null, 'gives up a join under way'],
 ]) L('menu', k, MENU, needle, { now: now ?? needle, limit: 48, note: k === 'join.connecting' ? note + ', on the join screen and on the reconnect path of src/main.ts' : note, alsoAt: k === 'join.connecting' ? [[MAIN, 'Connecting...']] : undefined });
 L('menu', 'back_title', MAIN, 'Back to the title', { limit: 28, note: 'the button over the game when a server has closed the connection for good' });
 {
@@ -1076,7 +1079,7 @@ const NEVER_SHOWN_TEXT = [
   ['src/ui/web/shell.ts', ' style="${r.style}"', 'markup of the tooltip: an attribute of a line, never a word shown'],
   ['src/game.ts', 'chunks  ${c.meshed} meshed', 'the F3 overlay (game.ts debugLines: chunks, draw, cpu, pos, world, ents, view, with facing words such as "north (-z)"): a developer readout of counts, timings and positions, not game text'],
   ['src/game.ts', "'north (-z)', 'west (-x)', 'south (+z)', 'east (+x)'", 'the facing words of the F3 overlay\'s pos line: part of the same developer readout'],
-  ['src/ui/debug.ts', '${this.fps.toFixed(0)} fps', 'the frame-time line at the head of the F3 overlay: a developer readout'],
+  ['src/ui/play/menus.ts', '${this.fps.toFixed(0)} fps', 'the frame-time line at the head of the F3 overlay: a developer readout'],
   [CH, 'give <item> [count] [setting]', 'the usage line of a developer command, given only to someone typing commands where they are on; its words are argument names'],
   [CH, 'tp <x> <y> <z>', 'a developer command\'s usage line'],
   [CH, 'fill x0 y0 z0 x1 y1 z1 <block>', 'a developer command\'s usage line'],
@@ -1117,9 +1120,6 @@ const NEVER_SHOWN_TEXT = [
   ['src/ui/kit/canvas.ts', 'img${id}|${look}|', 'the key under which an icon is kept in the atlas, never drawn'],
   ['src/ui/kit/art/slot.ts', "'KKk'", 'a row of the three by three picture of a dark slot, in the interface\'s colour codes'],
   ['src/ui/kit/art/slot.ts', "'Kjh'", 'a row of the three by three picture of a dark slot, in the interface\'s colour codes'],
-  ['src/ui/pixelfont.ts', "PIXEL_FAMILY = 'Peopls Text'", 'the family name of the font built at load, which the stylesheet asks for; it is written into the font file and never drawn'],
-  ['src/ui/pixelfont.ts', "[2, 'Regular'], [3, PIXEL_FAMILY + ' Regular']", 'the style and the names written into the name table of the font built at load: read by the browser, never drawn'],
-  ['src/ui/pixelfont.ts', "['OS/2', os2]", 'the tags of the tables of the font built at load, never drawn'],
   ['src/data/skills.ts', "'no skill node '", 'an assertion thrown for a node id no table holds: it fails only in a broken build and reaches a developer\'s console'],
   [CH5, "'standing h|s <n>'", 'a developer command\'s usage line'],
   [CH5, 'return `standing h ${s.h} s ${s.s}`', 'the reply of the standing command, the two numbers: a developer readout'],

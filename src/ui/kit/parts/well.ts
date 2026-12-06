@@ -96,7 +96,7 @@ export function well(o: WellOpts): Node {
   const top = Math.min(maxTop, Math.max(0, o.ui.scroll(o.id)));
   const setTop = (v: number) => { o.ui.setScroll(o.id, Math.min(maxTop, Math.max(0, v))); o.ui.invalidate(); };
   const kids: Node[] = o.rows.map((r, i): Node => ({
-    id: r.id, x: 1, y: 1 + (i - top) * RH, w: rowW, h: RH,
+    id: r.id, x: 1, y: 1 + (i - top) * RH, w: rowW, h: RH, read: { text: r.name, disabled: r.disabled },
     takes: true, focus: !r.disabled,
     paint: (s, live) => paintRow(s, r, rowW, lv(live, r.force), i === o.chosen, RH),
     tip: r.tip,

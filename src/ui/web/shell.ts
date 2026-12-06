@@ -13,7 +13,6 @@ import type { InvOp, OpResult, SlotRef } from '../../sim/invops';
 import { SlotKind, accepts, sellPrice, smeltable } from '../../sim/rules';
 import { ATTR_DESC, Attr, STAT_NAMES } from '../../sim/stats';
 import type { BlockEnt } from '../../sim/voxels';
-import { uiScale } from '../menus';
 import type { BenchBox } from '../models/rework';
 import { STAT_TEXT, tipModel } from '../models/tip';
 import type { TipModel, TipRow } from '../models/tip';
@@ -224,7 +223,7 @@ export class Windows {
     const c = inv.cursor;
     // equipment and forge slots that would take the carried item light up
     for (const v of this.views) if (v.kind === 'armor' || v.kind === 'acc' || v.kind === 'fin' || v.kind === 'ffuel' || v.kind === 'bench') v.root.classList.toggle('ok', !!c && this.accepts(v, c));
-    if (c) { this.cursor.style.display = 'block'; g.icons.apply(this.cursor, c.k, Math.round(32 * uiScale())); this.cursorN.textContent = c.n > 1 ? String(c.n) : ''; }
+    if (c) { this.cursor.style.display = 'block'; g.icons.apply(this.cursor, c.k, 32); this.cursorN.textContent = c.n > 1 ? String(c.n) : ''; }
     else this.cursor.style.display = 'none';
     for (const f of this.post) f();
     if (this.statsEl) this.drawSide();
