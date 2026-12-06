@@ -48,7 +48,7 @@ export async function run({ page, ctx, origin, log, extra, errors }) {
   p['old.version'] = await page.evaluate(holdV1);
   const b = await open();
   const said = () => (window.T?.ui?.text('loading') ?? []).join(' ');
-  await b.waitForFunction((f) => /close it to continue/.test(new Function('return ' + f)()()), said.toString(), { timeout: 15000 });
+  await b.waitForFunction((f) => /Close it to go on/.test(new Function('return ' + f)()()), said.toString(), { timeout: 15000 });
   p['blocked.says'] = await b.evaluate(said);
   await b.waitForTimeout(1500);
   p['blocked.stillWaiting'] = await b.evaluate(() => !window.T.ui.open().title && window.T.ui.text('loading').length > 0);
@@ -90,7 +90,7 @@ export async function run({ page, ctx, origin, log, extra, errors }) {
   // the banner is shown as the world comes into play and then gives way to the world's name: every one shown is kept
   await e.evaluate(() => { const h = T.game.hud, show = h.showBanner.bind(h); window.banners = []; h.showBanner = (t, sub, c) => { window.banners.push([t, sub]); show(t, sub, c); }; });
   await e.evaluate(() => T.loaded());
-  p['newer.banner'] = await e.evaluate(() => (window.banners.find(([t]) => t === 'Saving is unavailable') ?? [null, null])[1]);
+  p['newer.banner'] = await e.evaluate(() => (window.banners.find(([, sub]) => /newer version/.test(sub ?? '')) ?? [null, null])[1]);
   p['newer.agree'] = /newer version/.test(p['newer.menu']) && /newer version/.test(p['newer.banner']);
   lap('a tab of this build says a newer version saved these worlds, in the menu and in the game');
   return p;
@@ -98,7 +98,7 @@ export async function run({ page, ctx, origin, log, extra, errors }) {
 
 export const expect = {
   'old.version': 1,
-  'blocked.says': 'Another tab holds this game open: close it to continue.',
+  'blocked.says': 'Another tab has this game open. Close it to go on.',
   'blocked.stillWaiting': true,
   'upgraded.menuLists': true, 'upgraded.version': 2,
   'play.loaded': true, 'play.worker': 'worker', 'second.lists': true, 'play.saved': true,

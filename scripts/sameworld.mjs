@@ -48,8 +48,8 @@ export async function run({ page, ctx, origin, log, extra, errors }) {
   const tb = titleUi(b);
   await tb.home();
   await tb.press('btn:worlds');
+  // the newest world is chosen when the list opens: a press on its row would be the second press, which plays it
   const id = await tb.row(NAME);
-  await tb.press(id);
   await tb.press('btn:delete');
   await tb.press('btn:delete-world');
   // a refusal is looked at again for 2 s, in case the tab that holds the world is only reloading

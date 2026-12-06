@@ -5,6 +5,8 @@ import { button } from '../../parts/button';
 import { titleMark } from '../../parts/keycap';
 import { groundMenu, line, menuOrigin } from '../../parts/menu';
 import { firstFocus } from '../books-common';
+import { centreX } from '../../font/measure';
+import { wrap } from '../../font/wrap';
 
 export interface TitleWords { worlds: string; join: string; settings: string; controls: string }
 
@@ -42,7 +44,21 @@ export const titleScreen: Screen<TitleView> = (v, ui) => {
   const kids: Node[] = [titleMark({ cx: 213, y: markY }), ...doors.map(([id, label, on], i) => button({ id, x: 113, y: doorsY + i * 24, w: 200, label, onPress: on }))];
   // Over the bare tile the warning stands between the mark and the doors (A2); over the picture that place is the
   // house's roof, so it stands under the last door, on the stone.
-  if (v.unsaved) kids.push({ ...line({ x: 113, y: v.behind ? doorsY + 4 * 24 + 2 : 78, w: 200, text: v.unsaved, c: 'blood.lt', shadow: true, centre: true }), id: 'title.warn' });
+  if (v.unsaved) {
+    if (!v.behind) kids.push({ ...line({ x: 113, y: 78, w: 200, text: v.unsaved, c: 'blood.lt', shadow: true, centre: true }), id: 'title.warn' });
+    else {
+      // Under the doors there is room for the whole sentence (why nothing will be saved runs to a sentence or two): it
+      // is wrapped as wide as the screen allows up to 300, centred on the column, and kept on the screen.
+      const { dx, dy } = menuOrigin(ui), w = Math.min(300, ui.w - 8);
+      const rows = wrap(v.unsaved, w).slice(0, 3).map((l) => l.text);
+      const y = Math.min(doorsY + 4 * 24 + 2, ui.h - dy - rows.length * 10 - 2);
+      const x = Math.floor((ui.w - w) / 2) - dx;
+      kids.push({
+        id: 'title.warn', x, y, w: w + 1, h: rows.length * 10 + 1, read: { text: v.unsaved },
+        paint: (s) => rows.forEach((r, i) => s.text(r, centreX(r, 0, w), i * 10, 'blood.lt', true)),
+      });
+    }
+  }
   const keys = {
     key: (e: { key: string }) => {
       if (e.key === 'w' || e.key === 'W') { v.onWorlds(); return true; }

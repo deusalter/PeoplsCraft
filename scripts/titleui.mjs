@@ -29,7 +29,10 @@ export function titleUi(page) {
     async play(name) {
       if (!(await ev(() => !!window.T.ui.rect('row:worlds.none') || window.T.ui.ids('row:worlds.').length > 0))) await press('btn:worlds');
       const id = await row(name);
-      await press(id); await press('btn:play');
+      // a press on a row chooses it, and a press on the chosen row plays it: Play is pressed only if it is still there
+      await press(id);
+      await page.waitForTimeout(150);
+      if (await ev(() => !!window.T?.ui?.rect('btn:play'))) await ui.press('btn:play');
     },
     /** What the wait or the loading screen says. */
     said: () => ev(() => (window.T?.ui?.text('loading') ?? []).join(' ')),
