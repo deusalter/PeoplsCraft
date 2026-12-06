@@ -806,26 +806,26 @@ icon('pot_crystal', {
 
 // ---- remains raw ----
 
-// Jelly that rots out of fallen growth: a slab of it sagging over its own weight, a drop hanging off the
-// right, a wet glint on its top.
+// Gel: a slab of the slime's stuff that sags as it lies, lit wet along its top, thinning to drips at its
+// foot.
 icon('gel', {
-  pal: { K: 'root.0', d: 'sap.dk', f: 'sap.face', h: 'sap.hi', l: 'sap.lt', s: 'sap.sh' },
+  pal: { K: 'root.0', a: 'sap.face', b: 'sap.hi', c: 'sap.lt', d: 'sap.sh' },
   px: [
     '................',
     '................',
     '................',
-    '.....KKKKK......',
-    '...KKlllllKK....',
-    '..KllhlllfffK...',
-    '.KllfffffffsK...',
-    '.KlffffffffssK..',
-    'KlfffffffffssK..',
-    'KffffffffffssKK.',
-    'KfffffffffssdKsK',
-    '.KsfffffsssddKdK',
-    '..KsssssdddKK.K.',
-    '...KKKKKKKK.....',
-    '................',
+    '.....KKKK.......',
+    '...KKccccKK.....',
+    '..KcbbccaaaK....',
+    '.KcbcaaaaaaaK...',
+    '.KcaaaaaaaaaaK..',
+    'KcaaaaaaaaaaadK.',
+    'KcaaaaaaaaadddK.',
+    '.KdaaaadddddddK.',
+    '..KdddddKdddKdK.',
+    '...KKddK.KdK.K..',
+    '.....KK..KdK....',
+    '..........K.....',
     '................',
   ],
 });
@@ -1384,25 +1384,26 @@ icon('berries', {
   ],
 });
 
-// A slab of raw meat cut from the haunch: red, marbled pale, a rind of fat along its top edge.
+// Raw meat: a cut off the flank, red and lit along its top, a rim of white fat round its upper edge, a fleck
+// of fat in it and the end of a rib standing out below.
 icon('raw_meat', {
-  pal: { F: 'clay.lt', K: 'root.0', W: 'blossom.lt', f: 'clay.face', h: 'salt', l: 'blood.lt', m: 'blood', s: 'blood.dk' },
+  pal: { K: 'root.0', a: 'blood', b: 'blood.dk', c: 'blood.lt', d: 'clay.lt', e: 'clay.sh', f: 'salt' },
   px: [
     '................',
     '................',
     '................',
-    '.....KKKKKK.....',
-    '...KKFFFFFhK....',
-    '..KFFfffffFFK...',
-    '.KFflllllllmfK..',
-    '.KflllllWlmmmsK.',
-    '.KllWlllllmmmsK.',
-    '.KlllllmWmmmssK.',
-    '.KllllWmmmmsssK.',
-    '..KlmmmmmmssssK.',
-    '...KmmmmssssKK..',
-    '....KKssssKK....',
-    '......KKKK......',
+    '...KKKKK........',
+    '..KdddddKK......',
+    '.KdfddddddK.....',
+    'KdcccccaddeK....',
+    'KcaaaaaacaeK....',
+    'KcaadaaaabaKK...',
+    'KaaaaadaaabbfK..',
+    '.KabaaaaabbbddK.',
+    '..KbbbbbbbeedeK.',
+    '...KKKKKKKKKeK..',
+    '............K...',
+    '................',
     '................',
   ],
 });
@@ -1527,49 +1528,49 @@ icon('glow_broth', {
 
 // ---- draughts ----
 
-// A Healing Salve: a wad of cloth bound on with fibre, the berry and red mushroom inside staining through
-// it.
+// A Healing Salve: berry and red mushroom crushed and bundled in a clean cloth, its neck gathered and tied
+// with fibre, the red seeping through the cloth.
 icon('salve', {
-  pal: { K: 'root.0', R: 'blood', c: 'straw.face', f: 'clay.lt', h: 'salt', l: 'clay.lt', r: 'blood.lt', s: 'clay.face' },
+  pal: { K: 'root.0', a: 'blood', b: 'blood.lt', c: 'clay.dk', d: 'clay.face', e: 'clay.lt', f: 'clay.sh', g: 'straw.lt', h: 'straw.sh' },
   px: [
     '................',
-    '................',
-    '................',
-    '.......KK.......',
-    '.....KKhhKK.....',
-    '....KhllfflKK...',
-    '...KllffffffsK..',
-    '..KlffRffffssK..',
-    '..KccccccccssK..',
-    '..KlffrRfffssK..',
-    '...KffrffsssK...',
-    '....KsssssKK....',
-    '.....KKKKK......',
+    '.....K..K.......',
+    '....KeKKeK......',
+    '.....KedeK......',
+    '.....KghgKK.....',
+    '....KeddddcK....',
+    '...KeddddddfK...',
+    '..KeddddbdddfK..',
+    '..KedbaaddddfK..',
+    '..KeddbdbddffK..',
+    '...KdddddddfK...',
+    '....KfffffcK....',
+    '.....KKKKKK.....',
     '................',
     '................',
     '................',
   ],
 });
 
-// A Greater Salve: a bigger poultice bound twice, the spore sac and glowing mushroom worked into it showing
-// as pale blue flecks.
+// A Greater Salve: a salve bundled again, broader, its fibre tied three ways round its neck and once round
+// its middle, the spore sac and glowing mushroom worked in showing pale blue through the red.
 icon('greater_salve', {
-  pal: { B: 'lumen.face', K: 'root.0', c: 'straw.face', f: 'clay.lt', h: 'salt', l: 'clay.lt', s: 'clay.face' },
+  pal: { K: 'root.0', a: 'blood.lt', b: 'clay.dk', c: 'clay.face', d: 'clay.lt', e: 'clay.sh', f: 'lumen.face', g: 'lumen.lt', h: 'straw.lt', i: 'straw.sh' },
   px: [
-    '................',
-    '................',
-    '......KKK.......',
-    '....KKhhlKK.....',
-    '...KhlfffflKK...',
-    '..KlffffBfffsK..',
-    '.KlfcccccccfssK.',
-    '.KlfBffffffffsK.',
-    '.KlffffBfffBssK.',
-    '.KlfcccccccfssK.',
-    '..KfffBfffsssK..',
-    '...KffffssssK...',
-    '....KsssssKK....',
-    '.....KKKKK......',
+    '....K...K...K...',
+    '...KdKKKdK.KdK..',
+    '....KdcKdcKdcK..',
+    '....KKdcccccK...',
+    '...KhiihiihiiK..',
+    '..KdcccccccccbK.',
+    '.KdccccgcccccceK',
+    '.KdcccgafccccceK',
+    '.KhiihiafihiihiK',
+    '.KdcccccfacccceK',
+    '.KdccccccfccceeK',
+    '..KccccccccceeK.',
+    '...KeeeeeeeeeK..',
+    '....KKKKKKKKK...',
     '................',
     '................',
   ],
