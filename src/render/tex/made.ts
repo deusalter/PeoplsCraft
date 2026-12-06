@@ -1365,10 +1365,10 @@ tile('sandstone_bricks', {
 
 // Sandstone blocks laid under old gold leaf in courses whose joints move per variant, the grout clean grey
 // stone with a darker fleck here and there. Each gold plate is shaded on its lower edge and right end, darkest at its lower right, keeps one glint
-// at a place of its own, and is worn through to the sandstone at one corner. The plates are metal; the stone is not.
+// at a place of its own, and is worn through to the sandstone at one corner. The leaf is old and dulled, drawn a step under bright gold, its glint at gold.face; the plates are metal, the stone is not.
 tile('gilded_bricks', {
   kind: 'polished', rot: 'none',
-  pal: { h: 'gold.lt', l: 'gold.face', g: 'gold.sh', s: 'gold.dk', a: 'clay.face', b: 'stone.face', c: 'stone.sh' },
+  pal: { h: 'gold.face', l: 'gold.sh', g: 'gold.dk', s: 'gold.pit', a: 'clay.face', b: 'stone.face', c: 'stone.sh' },
   v: [
     {
       px: [
