@@ -1910,9 +1910,10 @@ tile('mud', {
 // The one still water, painted pale for the country's water tint to colour. A face barely stirred: long low wave
 // crests of five to nine texels, bent once and sometimes broken, each with a short trough in its lee a step down, two or
 // three texels under the crest's middle only, so the two drifting copies the shader crosses never lay a hatch; the
-// crests lie at uneven spacing and in a different place in each variant.
+// crests lie at uneven spacing and in a different place in each variant. It mirrors and does not turn, so every
+// crest on a sea runs the same way, as a swell does.
 tile('water', {
-  kind: 'wet', rot: 'turn', tint: 'water',
+  kind: 'wet', rot: 'mirror', tint: 'water',
   pal: { h: { c: 'snow.hi', tint: true }, b: { c: 'snow.lt', tint: true }, c: { c: 'snow.face', tint: true }, d: { c: 'snow.sh', tint: true } },
   v: [
     {

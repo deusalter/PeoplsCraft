@@ -259,11 +259,12 @@ void main() {
 #if defined(TRANSLUCENT)
   vec4 tex;
   if (vWater > 0.5) {
-    // two drifting copies that cross, each picking its own variant and turn per cell as it drifts, so no ripple
-    // stands at the same place on every block
+    // two drifting copies at different speeds, each picking its own variant per cell as it drifts and their cells
+    // offset from each other and from the blocks, so no ripple stands at the same place on every block; the second is
+    // not transposed, so the crests of both lie the same way as a swell does and never cross into a woven lattice
     vec2 flow = vec2(uTime * 0.035, uTime * 0.022);
     vec4 wa = tileTex(vUv + flow, vLayer);
-    tex = mix(wa, tileTex(vUv.yx - flow.yx + 0.37, vLayer), 0.5);
+    tex = mix(wa, tileTex(vUv + vec2(-flow.x * 0.6, flow.y * 1.7) + vec2(0.37, 0.61), vLayer), 0.5);
     ao = 1.0;   // water carries its shoreline factor in the AO channel
   } else tex = tileTex(vUv, vLayer);
   vec3 base = tex.rgb * vTint.rgb;
