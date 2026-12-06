@@ -120,6 +120,17 @@ test('the draw: great remains pull feeders to the carrier and count a player mor
   assert.equal(drawFirst(r.realm, m), a);
 });
 
+test('the draw: great remains on the cursor or in the craft grid draw as they do in the pack, raw ones carry', () => {
+  const r = crew({ clock: 0.6 }), a = r.a;
+  a.inv.cursor = { k: 'heartroot', n: 1 }; a.inv.touch(); sweep(r.sim);
+  assert.equal(a.stats.draw, 1, 'held on the cursor');
+  a.inv.cursor = null; a.inv.craft[4] = { k: 'heartroot', n: 1 }; a.inv.touch(); sweep(r.sim);
+  assert.equal(a.stats.draw, 1, 'laid in the craft grid');
+  a.inv.craft[4] = { k: 'thorn', n: 1 }; a.inv.touch(); sweep(r.sim);
+  assert.equal(a.stats.draw, 0); assert.equal(a.stats.carry, 1, 'raw remains in the grid');
+  a.inv.craft[4] = null; a.inv.touch(); sweep(r.sim);
+  assert.equal(a.stats.carry, 0);
+});
 test('burning ends in water; a fall keeps spore and overdrive and ends burning', () => {
   const r = crew({ clock: 0.25 }), a = r.a;
   hurtPlayer(r.sim, a, 2, 0, 0, 'hex', null, 0, 'fire');

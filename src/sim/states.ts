@@ -253,6 +253,12 @@ export function sleptStates(sim: Sim, p: SimPlayer): void {
 /** Whether item `k` is one of the great remains the drawing state names. */
 const GREAT = new Set(GREAT_REMAINS);
 const RAW = (k: string): boolean => !GREAT.has(k) && (item(k).tags ?? []).includes('remains');
+/** Of the items in `list`: 2 when great remains are among them, 1 when raw remains are. */
+function remainsHeld(list: readonly ({ k: string } | null)[]): number {
+  let n = 0;
+  for (const it of list) if (it) n |= GREAT.has(it.k) ? 2 : RAW(it.k) ? 1 : 0;
+  return n;
+}
 /** Whether spore wanes now (-1: daylight on the living ground at the head), grows (1: darkness, light under 7 with sky
  *  light counted only by day) or neither (0). */
 function sporeMode(sim: Sim, p: SimPlayer): number {
@@ -260,11 +266,12 @@ function sporeMode(sim: Sim, p: SimPlayer): number {
   const day = dayAmount(sim.shared.clock, p.dim), sky = realm.light.sky(x, y, z), lit = Math.max(realm.light.block(x, y, z), day > 0.5 ? sky : 0);
   return p.dim === 0 && sky >= 12 && day > 0.5 ? -1 : lit < 7 ? 1 : 0;
 }
-/** Once a second: drawing and carrying from the pack, and spore's growth, loss and bite. */
+/** Once a second: drawing and carrying from the pack (with the cursor and the craft grid), and spore's growth, loss and bite. */
 function playerSecond(sim: Sim, p: SimPlayer): void {
   const st = p.stats;
-  let draw = 0, carry = 0;
-  for (const it of p.inv.slots) if (it) { if (GREAT.has(it.k)) draw = 1; else if (RAW(it.k)) carry = 1; }
+  // the cursor and the craft grid are the player's too, so remains moved there out of the pack still draw and carry
+  const inv = p.inv, held = remainsHeld(inv.slots) | remainsHeld(inv.craft) | (inv.cursor ? remainsHeld([inv.cursor]) : 0);
+  const draw = held & 2 ? 1 : 0, carry = held & 1;
   if (draw !== st.draw) { if (draw && active(p)) sim.sink.emit({ p: p.slot }, ['t', tx('toast:draw_on'), '#e0a060']); st.draw = draw; p.statsDirty = true; }
   if (carry !== st.carry) { st.carry = carry; p.statsDirty = true; }
   if (!st.spore || st.dead || !active(p)) return;
