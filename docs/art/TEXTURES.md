@@ -574,7 +574,7 @@ Columns: **ramps** (main ramp first), **kind** (section 5; a second letter is in
 | tile | ramps | kind | var | rot | motif |
 | --- | --- | --- | --- | --- | --- |
 | `stone_bricks` | stone | p | 2 | N | crags |
-| `mossy_bricks` | stone, pine, sap | p m | 2 | N | crags |
+| `mossy_bricks` | stone, pine | p m | 2 | N | crags |
 | `sandstone_bricks` | clay, straw | p | 2 | N | — |
 | `bricks` | brick, clay.lt (mortar) | m | 2 | N | — |
 | `glass` | snow (cut-out) | g | 3 | N | — |
