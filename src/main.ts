@@ -21,6 +21,8 @@ import { MemStorage, type Storage } from './sim/storage';
 import { IdbStorage, deleteWorld, storageReady } from './storage/idb';
 import { claimWorld } from './storage/lock';
 import { loadPixelFont } from './ui/pixelfont';
+import { makeHost } from './ui/play/host';
+import { installReadout } from './ui/play/readout';
 import { type JoinChoice, type ServerInfo, TitleMenu, type WorldChoice, applyUiScale, loadSettings, noSaveText, playerToken } from './ui/menus';
 import { el } from './ui/web/el';
 import { WorkerPool } from './world/pool';
@@ -52,6 +54,9 @@ async function boot(): Promise<void> {
   const settings = loadSettings();
   applyUiScale(settings.uiScale);
   await loadPixelFont();
+  // The readout stands on every page from here (docs/ui/WIRING.md 1.9), the title's included; the game installs its own
+  // over it on the same host once a world is open.
+  installReadout(makeHost({ small: tx('ui.core:small') }), { play: () => false, chat: () => false, title: () => true });
 
   const cores = navigator.hardwareConcurrency || 4;
   const failed = (pool: WorkerPool, e: unknown): void => {

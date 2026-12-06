@@ -349,14 +349,23 @@ export function chat(o: ChatOpts): Node {
   // Whole lines only: a wrapped line's indented rows never show without the row that names its speaker.
   const most = Math.min(o.most ?? 99, o.open ? 12 : 8);
   const rows: Row[] = [];
+  const shown: { l: ChatLine; n: number }[] = [];
   for (let i = o.lines.length - 1; i >= 0; i--) {
     const r = chatRows(o.lines[i], at);
     if (rows.length + r.length > most) break;
     rows.unshift(...r);
+    shown.unshift({ l: o.lines[i], n: r.length });
   }
   const h = rows.length * 10;
+  // A node to each line shown, oldest first, for the readout: `chat.<n>` and the line as a reader would say it.
+  let row = 0;
+  const kids: Node[] = shown.map(({ l, n }, k) => {
+    const node: Node = { id: `chat.${k}`, x: 0, y: row * 10, w: at + 3, h: n * 10, read: { text: l.from ? `${l.from}: ${l.text}` : l.boss ? `${l.boss} ${l.text}` : l.text } };
+    row += n;
+    return node;
+  });
   return {
-    x: o.x, y: o.bottom - h, w: at + 3, h,
+    x: o.x, y: o.bottom - h, w: at + 3, h, kids,
     paint: (s) => {
       // One strip the column's width under every line, so that chat reads as one plate and not as highlighted text.
       if (h) s.wash(0, 0, at + 3, h, 'root.0', 3);
