@@ -4429,31 +4429,31 @@ tile('rift_portal', {
   ],
 });
 
-// The Cairn's base once the eighth is killed: the same stones eaten from beneath in clean bites that follow the
-// joints, one at a corner and one small one in a stone, gone to the dark, the stone round each bite darkened where it
-// was thinned. Nothing lies loose.
+// The Cairn's base once the eighth is killed: the same stones eaten from beneath in bites that follow the joints,
+// one at a corner and one small one in a stone. Each bite's upper rim is the broken face in shadow, its sides chipped
+// a step lighter in places and one texel into the stone round it, its floor root only one or two texels in from the rim,
+// and a lit spall lip under its lower rim with a fallen chip or two on the stone beneath.
 tile('cairn_base_broken', {
   kind: 'polished', rot: 'none',
   pal: { f: 'stone.face', s: 'stone.sh', d: 'stone.dk', p: 'stone.pit', k: 'root.1', z: 'root.0' },
   v: [
     {
-      // Bites at the lower left and in the upper stone.
       px: [
         'kkkksspsdsffssds',
         'ddddddpsdddddddd',
         'ddddddpsdpdpdddd',
         'ddddddpsddpdpddd',
-        'ddddddpsddkkdddd',
-        'ddddddpsdkzzkddd',
-        'ddddddpsdkzkdddd',
+        'ddddddpsdsppdddd',
+        'ddddddpsdpzzpsdd',
+        'ddddddpsdszkfddd',
         'ppppppkpppkppppp',
         'sfssdssssssspdss',
         'ddddddddddddpsdd',
         'ddddddddddddpsdd',
-        'kkkkddddddddpsdd',
+        'ppppsdddddddpsdd',
+        'zzzzpdddddddpsdk',
         'zzzzkdddddddpsdk',
-        'zzzzkdddddddpsdk',
-        'zzzzkdddddddpsdk',
+        'zzzzssddddddpsdk',
         'zzzzkpppppppkppk',
       ],
       h: [
@@ -4463,7 +4463,7 @@ tile('cairn_base_broken', {
         '4444442544343444',
         '4444442544224444',
         '4444442542002444',
-        '4444442542024444',
+        '4444442544025444',
         '2222221222222222',
         '5555455555552455',
         '4444444444442544',
@@ -4471,29 +4471,28 @@ tile('cairn_base_broken', {
         '2222444444442544',
         '0000244444442542',
         '0000244444442542',
-        '0000244444442542',
+        '0000444444442542',
         '0000222222221222',
       ],
     },
     {
-      // Bites at the lower right and in the upper stone.
       px: [
         'sffssdsssspskkkk',
         'ddddddddddpsdddd',
         'ddddddddddpsdddd',
-        'dddkddddddpsdddd',
-        'ddkzkdddddpsdddd',
-        'ddkzzkddddpsdddd',
-        'dddkkdddddpsdddd',
+        'ddspsdddddpsdddd',
+        'ddpzpsddddpsdddd',
+        'ddkzzpddddpsdddd',
+        'ddfkkfddddpsdddd',
         'ppppppppppkppppp',
         'dsspfssddsssssss',
         'dddpsddddddddddd',
-        'dddpsddddddddddd',
-        'dddpsdddddddkkkk',
+        'dddpsddddddddsss',
+        'dddpsddddddspppp',
+        'kddpsddddddpzzzz',
         'kddpsddddddkzzzz',
         'kddpsddddddkzzzz',
-        'kddpsddddddkzzzz',
-        'kppkpppppppkzzzz',
+        'kppkpppppppszzzz',
       ],
       h: [
         '5555545555252222',
@@ -4502,7 +4501,7 @@ tile('cairn_base_broken', {
         '4442444444254444',
         '4420244444254444',
         '4420024444254444',
-        '4442244444254444',
+        '4452254444254444',
         '2222222222122222',
         '4552555445555555',
         '4442544444444444',
@@ -4511,7 +4510,7 @@ tile('cairn_base_broken', {
         '2442544444420000',
         '2442544444420000',
         '2442544444420000',
-        '2221222222220000',
+        '2221222222240000',
       ],
     },
   ],
