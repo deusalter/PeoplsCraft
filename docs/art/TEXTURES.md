@@ -577,7 +577,7 @@ Columns: **ramps** (main ramp first), **kind** (section 5; a second letter is in
 | `mossy_bricks` | stone, pine, sap | p m | 2 | N | crags |
 | `sandstone_bricks` | clay, straw | p | 2 | N | — |
 | `bricks` | brick, clay.lt (mortar) | m | 2 | N | — |
-| `glass` | snow (cut-out) | g | 1 | N | — |
+| `glass` | snow (cut-out) | g | 3 | N | — |
 | `wardstone` | stone (face to pit), root.3 | p | 2 | N | crags |
 | `torch` | timber, ember (glow) | m | 1 | M | — |
 | `lantern` | iron, ember (glow) | t | 1 | M | — |
