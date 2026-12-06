@@ -98,7 +98,7 @@ export interface MapView {
   under(x: number, z: number, thing: ChartThing | null): string;
   words: MapWords;
   /** Where a drag began and whether it has moved, kept by the feeder: the screen is built again at every step of a pan. */
-  grab: { x: number; z: number; panned: boolean };
+  grab: { x: number; z: number; panned: boolean; hover?: { x: number; z: number; on: boolean; thing: ChartThing | null; text: string } };
   onTab(i: number): void;
   onPan(x: number, z: number): void;
   onZoom(d: number): void;
@@ -197,7 +197,8 @@ const zoomTip = (text: string) => (live: { hover: boolean }): Tip | null => (liv
 export const mapScreen: Screen<MapView> = (v, ui) => {
   firstFocus(ui, 'map', null);
   const store = v.kind === null;
-  const hover = { x: 0, z: 0, on: false, thing: null as ChartThing | null, text: '' };
+  // kept by the feeder with the drag, so that a build in the middle of a pointing (a friend moved) keeps the line
+  const hover = (v.grab.hover ??= { x: 0, z: 0, on: false, thing: null, text: '' });
   const drawn = [...v.things].filter((t) => t.kind !== 'ping' || v.blink).sort((a, b) => LAYER[a.kind] - LAYER[b.kind]);
   /** The thing nearest a unit of the chart within `r`, the one drawn on top first. */
   const thingAt = (ex: number, ey: number, r: number, only?: ThingKind): ChartThing | null => {
@@ -255,14 +256,20 @@ export const mapScreen: Screen<MapView> = (v, ui) => {
   };
   const listH = store ? LIST_H_STORE : LIST_H;
   const rows: RowSpec[] = v.rows.map((r) => ({ id: r.id, name: r.name, disabled: r.head, body: (s, w, h) => paintRow(s, r, w, h) }));
+  const under: Node = {
+    // W3: what is under the pointer, never the slab's title again
+    id: 'map.under', x: 8, y: 194, w: ZOOM_OUT_X - 12, h: 10,
+    read: { text: v.words.pointAt },
+    paint: (s) => {
+      const t = hover.on ? hover.text : v.words.pointAt;
+      // the line changes with the pointer and not with a build: what it reads follows what it paints
+      if (under.read) under.read.text = t;
+      s.text(cut(t, ZOOM_OUT_X - 12), 0, 0, hover.on ? 'ink' : 'ink.faded');
+    },
+  };
   const kids: Node[] = [
     frameWell({ x: 8, y: 18, w: CW + 2, h: CH + 2, host: 'stone', kids: [chart] }),
-    {
-      // W3: what is under the pointer, never the slab's title again
-      id: 'map.under', x: 8, y: 194, w: ZOOM_OUT_X - 12, h: 10,
-      read: { text: hover.on ? hover.text : v.words.pointAt },
-      paint: (s) => s.text(cut(hover.on ? hover.text : v.words.pointAt, ZOOM_OUT_X - 12), 0, 0, hover.on ? 'ink' : 'ink.faded'),
-    },
+    under,
     button({ id: 'btn:map-out', x: ZOOM_OUT_X, y: ZOOM_Y, w: ZB, h: ZB, ramp: 'stone', label: '-', disabled: v.zoom === v.zooms[0], onPress: () => v.onZoom(-1), tip: zoomTip(v.zoom === v.zooms[0] ? v.words.farthest : v.words.farther) }),
     button({ id: 'btn:map-in', x: ZOOM_IN_X, y: ZOOM_Y, w: ZB, h: ZB, ramp: 'stone', label: '+', disabled: v.zoom === v.zooms[v.zooms.length - 1], onPress: () => v.onZoom(1), tip: zoomTip(v.zoom === v.zooms[v.zooms.length - 1] ? v.words.closest : v.words.closer) }),
     well({
