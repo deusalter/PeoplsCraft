@@ -1563,22 +1563,23 @@ tile('kapok_log_top', {
 });
 
 // Kapok leaves: broad leaflets in clumps larger than the oak's, lit along one lip and shaded where the next lies over
-// them, holes where they part. In one variant of three a drop of water stands on a leaflet, the jungle's mark, in the
-// snow ramp so the country's tint leaves it pale: pointed above, full below, four texels tall.
+// them, holes where they part. In one variant of three a drop of water stands on a leaflet, the jungle's mark, drawn in
+// the leaf's own tinted light on a ring of the leaf's shade, so it reads as a bead catching the light and not as a hole:
+// pointed above, full below, four texels tall.
 tile('kapok_leaves', {
   kind: 'leaf', rot: 'turn',
   tint: 'foliage',
-  pal: { h: { c: 'turf.hi', tint: true }, l: { c: 'turf.lt', tint: true }, f: { c: 'turf.face', tint: true }, s: { c: 'turf.sh', tint: true }, d: { c: 'turf.dk', tint: true }, w: 'snow.face', v: 'snow.sh' },
+  pal: { h: { c: 'turf.hi', tint: true }, l: { c: 'turf.lt', tint: true }, f: { c: 'turf.face', tint: true }, s: { c: 'turf.sh', tint: true }, d: { c: 'turf.dk', tint: true } },
   v: [
     {
       px: [
         '..sssssssslfffss',
         'sl.......llsdd.s',
-        'fflll...lfs....f',
-        'ffsffd..ffwfl.hf',
-        'ffsffs.lfvwvs.ll',
-        'sfslfflsfvvvfsff',
-        'ffslddd.lfvsdsfs',
+        'fflll...lss....f',
+        'ffsffd..sshss.hf',
+        'ffsffs.lslhls.ll',
+        'sfslfflsslllssff',
+        'ffslddd.sslsdsfs',
         'ffs....lfss...df',
         'sd.lffhffffd...s',
         '...fffsfffffl...',
@@ -1592,11 +1593,11 @@ tile('kapok_leaves', {
       h: [
         '2233333333544433',
         '3522222225532223',
-        '4455522254322224',
-        '4434422244645254',
-        '4434432545653255',
-        '3435445345554344',
-        '4435222254432343',
+        '4455522253322224',
+        '4434422233634254',
+        '4434432535653255',
+        '3435445335553344',
+        '4435222243432343',
         '4432222543322224',
         '3225445444422223',
         '2224443444445222',

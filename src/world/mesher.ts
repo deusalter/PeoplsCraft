@@ -11,7 +11,7 @@
 //   aTint  Uint8 x4   biome tint RGB, ambient occlusion (on water tops: how much open water surrounds the corner)
 import { CH, RS } from '../core/constants';
 import { hashInt } from '../core/noise';
-import { FOLIAGE_RGB, GRASS_RGB, WATER_RGB } from '../data/biomes';
+import { BIOME, FOLIAGE_RGB, GRASS_RGB, WATER_RGB } from '../data/biomes';
 import {
   MAT_CUTOUT, SHAPE_BOX, SHAPE_CROSS, SHAPE_CUBE, SHAPE_LIQUID, T_BOX, T_DOOR, T_EMISSIVE, T_LAYER, T_LIQH, T_LIQUID,
   T_MAT, T_OPAQUE, T_SELFCULL, T_SHAPE, T_SWAY, T_TINT, T_VARY, TEXTURE_NAMES, texLayer,
@@ -104,10 +104,11 @@ const keyOf = (id: number, dir: number): number =>
 const bright = (c: number): number => ((c >> 24) & 3) * 64 + (c & 63) + Math.max((c >> 6) & 63, (c >> 12) & 63, (c >> 18) & 63);
 
 // Leaves take the biome's foliage colour a quarter of the way toward its own grey: at full strength a forest
-// canopy's lit top reads as saturated plastic beside the drawn ground.
+// canopy's lit top reads as saturated plastic beside the drawn ground. The jungle's green is the strongest of all
+// and goes two fifths of the way.
 const FOLIAGE_SOFT = FOLIAGE_RGB.map((_, i, a) => {
-  const b = i - (i % 3), y = 0.3 * a[b] + 0.59 * a[b + 1] + 0.11 * a[b + 2];
-  return Math.round(a[i] * 0.75 + y * 0.25);
+  const b = i - (i % 3), y = 0.3 * a[b] + 0.59 * a[b + 1] + 0.11 * a[b + 2], k = b / 3 === BIOME.jungle ? 0.4 : 0.25;
+  return Math.round(a[i] * (1 - k) + y * k);
 });
 
 function buildTints(biomes: Uint8Array[]): void {
