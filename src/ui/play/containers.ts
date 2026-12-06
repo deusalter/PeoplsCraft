@@ -1,4 +1,3 @@
-// uilint: pending benches
 // The chest, the furnaces, the stations, the Joining Bench and the Sealed Bench (lane A, docs/ui/WIRING.md 2.1), each a
 // kit screen fed from the client's open box and pack, every press sent as the op the web window sent.
 import { tx } from '../../core/text';
