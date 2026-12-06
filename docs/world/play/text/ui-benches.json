@@ -55,5 +55,6 @@
  "ui.benches:pack_sells": "in the pack sells",
  "ui.benches:sit_there": "ask them to sit there tonight",
  "ui.benches:trade": "trade",
- "ui.benches:shift": "Shift"
+ "ui.benches:shift": "Shift",
+ "ui.benches:pays": "Pays {price}"
 }

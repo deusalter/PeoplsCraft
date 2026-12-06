@@ -148,6 +148,33 @@ export const SHOTS = [
       await page.mouse.move(2, 2);
     },
   },
+  ...[['shop', 0], ['shop-sell', 1], ['shop-asked', 2]].map(([name, tab]) => ({
+    name,
+    setup: async (page) => {
+      await kit(page, ['give iron_bar 12', 'give gold_bar 3', 'give bone 14', 'give hide 6', 'give iron_axe 1', 'give iron_ore 5', 'flag craft:anvil']);
+      // the Asked tab: the smith's ask for eight iron ore put in the mirror as the host would send it, since no host
+      // offers it at once
+      if (tab === 2) await ev(page, () => { T.game.rpg.asks = [[2, 6, 0, 0, 0, 0, 'iron_ore', 8, 60]]; T.game.rpg.rev.asks++; });
+      page.at = await set(page, 'stone', 3);
+      await ev(page, async ([x, y, z]) => { await T.cmd(`spawnat n_smith ${x + 0.5} ${y + 1} ${z + 0.5} 0`); await T.run(400); }, page.at);
+    },
+    open: async (page, ui) => {
+      // talked to as a player does, by the act the right button sends at a townsperson
+      await ev(page, async () => {
+        const m = T.game.ents.mobs.find((q) => q.active && q.def.key === 'n_smith');
+        T.game.session.act({ t: 'talk', id: m.id });
+        await T.until(() => T.ui.open().window !== null, 5000);
+        await T.run(200);
+      });
+      // a stack of bars and the axe sold from the pack with Shift, so there are lees to spend and a thing to buy back
+      for (const k of ['iron_bar', 'iron_axe', 'bone']) {
+        const [i] = await packOf(page, k), [j] = await ev(page, (k) => T.ui.slots('bar').filter((s) => s.key === k).map((s) => s.i), k);
+        if (i !== undefined) await ui.slot('pack', i, { shift: true }); else if (j !== undefined) await ui.slot('bar', j, { shift: true });
+      }
+      if (tab) await ui.press(tab === 1 ? 'tab:sell' : 'tab:asked');
+      await page.mouse.move(2, 2);
+    },
+  })),
   {
     name: 'chest',
     setup: async (page) => {

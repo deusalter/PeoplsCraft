@@ -2,6 +2,7 @@
 // open shop: the goods, what was sold to buy back, the ask and the stones to sit at; every press the op or message
 // the web window sent. What a townsperson says is picked through folkTradeLine, never named here.
 import { hasText, tx, txLines } from '../../core/text';
+import { ASKS } from '../../data/asks';
 import { item, itemName } from '../../data/items';
 import { NPCS, type NpcDef, folkHour, folkTradeLine } from '../../data/npcs';
 import { QUESTS } from '../../data/quests';
@@ -61,6 +62,12 @@ class Said {
   say(line: string): void { if (line) { this.text = line; this.at = performance.now() / 1000; } }
   sayOne(id: string): void { if (hasText(id)) this.say(pick(txLines(id))); }
   get fresh(): boolean { return !!this.text && performance.now() / 1000 - this.at < SAID_S; }
+}
+
+/** What an open ask pays, from the mirror's wire: lees, or the tokens a deserter's asks pay. */
+function payOf(g: PlayGame, npc: string, fallback: string): string {
+  const w = g.rpg.asks.find((q) => NPCS[q[0]]?.key === npc), t = w ? ASKS[w[1]] : undefined;
+  return w && t ? tx('ui.benches:pays', { price: `${count(w[8])} ${t.tokens ? '{muda}' : '{lees}'}` }) : fallback;
 }
 
 const TAB_IDS = ['tab:buy', 'tab:sell', 'tab:asked', 'tab:sit'];
@@ -150,7 +157,8 @@ export function shopWindow(g: PlayGame, n: NpcDef, said?: string): PlayWindow {
       ask = {
         title: a.title, said: a.said,
         carry: a.carry.map((c) => ({ line: carryLine(a, c), f: c.need ? c.have / c.need : 0, done: c.have >= c.need })),
-        pay: a.line ?? a.pay, payFaded: !!a.line,
+        // the pay as a figure and the coin's mark, as every price in the shop: "Pays 60 {lees}"
+        pay: a.line ?? payOf(g, n.key, a.pay), payFaded: !!a.line,
         give: m.give && npcI >= 0 ? () => { const r = g.invc.send({ o: 'give', a: npcI }); if (r.msg) g.toast(r.msg, TONE.refused); g.audio.play(r.ok ? 'coin' : 'error', 0.5); } : null,
         how: a.where ? tx('ui.benches:ask_where', { x: a.where.x, z: a.where.z }) : tx('ui.benches:ask_how'),
       };

@@ -101,6 +101,14 @@ export function rowWell(b: Bench, ui: Ui, id: string, x: number, y: number, w: n
   };
 }
 
+/** As many whole sentences of `text` as `lines` lines `w` wide hold; the text itself when even the first does not. */
+export function wholeSentences(text: string, w: number, lines: number): string {
+  const sentences = text.match(/[^.!?]+[.!?]+\s*/g) ?? [text];
+  let kept = text;
+  for (let n = sentences.length; n > 1 && box(kept, w, lines + 1).lines.length > lines; n--) kept = sentences.slice(0, n - 1).join('').trim();
+  return kept;
+}
+
 /** A line of text on the clay, cut at `w` with its whole self as the tooltip when cut. */
 export function clayLine(id: string | undefined, x: number, y: number, w: number, text: string, c: Colour, tip?: () => Tip | null): Node {
   const t = cut(text, w);
@@ -156,8 +164,14 @@ export const SHOP_W = 176, SHOP_H = 227;
 
 function askParts(b: Bench, a: AskPage, words: ShopWords): Node[] {
   const out: Node[] = [clayLine('ask.title', 8, 18, 160, a.title, 'ink')];
-  const said = box(a.said, 160, 3);
-  out.push({ id: 'ask.said', x: 8, y: 30, w: 160, h: 30, read: { text: said.lines.map((l) => l.text).join(' ') }, paint: (s) => { for (const l of said.lines) s.text(l.text, 0, l.y, 'ink.faded'); } });
+  // three lines at most, of whole sentences: what does not fit is left to the tooltip
+  const kept = wholeSentences(a.said, 160, 3);
+  const said = box(kept, 160, 3);
+  out.push({
+    id: 'ask.said', x: 8, y: 30, w: 160, h: 30, takes: kept !== a.said, read: { text: said.lines.map((l) => l.text).join(' ') },
+    paint: (s) => { for (const l of said.lines) s.text(l.text, 0, l.y, 'ink.faded'); },
+    ...(kept !== a.said ? { tip: (): Tip => ({ lines: [{ text: a.said, c: 'salt' }], delay: 0.4 }) } : {}),
+  });
   a.carry.slice(0, 2).forEach((c, i) => {
     const y = 64 + i * 22;
     out.push(clayLine(`ask.carry.${i}`, 8, y, 160, c.line, c.done ? 'growth.dk' : 'ink'));
@@ -182,7 +196,7 @@ export function shopScreen(v: ShopView, ui: Ui): Node {
   const asked = !!v.ask && v.tabs[v.tab]?.id === 'tab:asked';
   const upper = asked && v.ask ? askParts(b, v.ask, w) : [rowWell(b, ui, 'shop.well', 8, 18, 160, 5, v.rows, v.empty)];
   // Where the legend stands, what they said last stands while it is fresh, in ink; the legend comes back after it.
-  const under = v.said ? clayLine('shop.said', 8, 113, 160, v.said, 'ink') : clayLine('shop.legend', 8, 113, 160, asked && v.ask ? v.ask.how : v.legend, 'ink.faded');
+  const under = v.said ? clayLine('shop.said', 8, 113, 160, wholeSentences(v.said, 160, 1), 'ink', v.said.length > wholeSentences(v.said, 160, 1).length ? () => ({ lines: [{ text: v.said!, c: 'salt' }], delay: 0.4 }) : undefined) : clayLine('shop.legend', 8, 113, 160, asked && v.ask ? v.ask.how : v.legend, 'ink.faded');
   const main: Node[] = [purse, titleTip, ...upper, under, ...packRows(b, 'clay', 132, 143, w, () => { b.ui.cue('press'); v.sortPack(); b.after(); }, v.packEach)];
   const win = place(ui, SHOP_W, SHOP_H);
   return overWorld(ui, win, [tabbedSlab({
