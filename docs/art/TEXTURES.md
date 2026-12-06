@@ -564,7 +564,7 @@ Columns: **ramps** (main ramp first), **kind** (section 5; a second letter is in
 | `mushroom_brown` | timber, clay (cut-out) | m | 1 | M | — |
 | `mushroom_red` | blood, salt (cut-out) | m | 1 | M | — |
 | `cactus` | sap, pine | l | 2 | M | — |
-| `cactus_top` | sap, pine | l | 1 | T | — |
+| `cactus_top` | sap, pine | l | 2 | T | — |
 | `berry_bush` | pine, blood (cut-out) | l | 1 | M | — |
 | `berry_bush_empty` | pine (cut-out) | l | 1 | M | — |
 | `charred_planks` | root, ink, ember.dk | m | 2 | N | savanna |
