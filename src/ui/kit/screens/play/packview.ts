@@ -5,7 +5,7 @@
 import { FRAMED_PLATE } from '../../art/slab';
 import { measure, rightX } from '../../font/measure';
 import { SMALL } from '../../font/face';
-import { cut } from '../../font/wrap';
+import { cut, wrap } from '../../font/wrap';
 import type { Node, Tip, Ui } from '../../node';
 import { frameWell } from '../../parts/well';
 import { progressArrow } from '../../parts/gauges';
@@ -139,28 +139,43 @@ function bodyParts(v: PackView, narrow: boolean): Node[] {
 }
 
 /**
- * The States tab: its title, then from 18 under it one row 22 tall to each state the HUD shows, in the HUD's order:
- * its framed icon, its name on the first line in the colour of what it does to the body, and on the second, in faded
- * ink, what it does, and the time left right-aligned on that line, blood.dk under ten seconds.
+ * The States tab: its title, then from 18 under it one row to each state the HUD shows, in the HUD's order, as many as
+ * stand above the panel's foot: its framed icon, its name on the first line in the colour of what it does to the body
+ * and the time left right-aligned on that line, blood.dk under ten seconds; under it, in faded ink, what it does in
+ * full, its first line beside the icon and the rest under the icon across the row. On one line it was cut at twenty
+ * letters ("Feeders near cho…") on the one page meant to say what states do. A row that will not stand whole above
+ * the panel's foot is left to the HUD.
  */
+/** What a state does: its first line `first` wide beside the icon, the rest `rest` wide under it. */
+function doesLines(text: string, first: number, rest: number): string[] {
+  if (!text) return [];
+  const head = wrap(text, first)[0]?.text ?? '';
+  const tail = text.slice(head.length).trim();
+  return [head, ...(tail ? wrap(tail, rest).map((l) => l.text) : [])];
+}
+
 function statesParts(v: PackView): Node[] {
-  const rw = BODY_W - 16;
+  const rw = BODY_W - 16, tw = rw - 22;
   const out: Node[] = [ink(8, 6, v.statesTitle)];
   if (!v.states.length) out.push(ink(8, 24, v.noStates, 'ink.faded', rw));
-  v.states.slice(0, 6).forEach((s, i) => {
-    const y = 24 + i * 22;
+  let y = 24;
+  for (const s of v.states) {
+    const does = doesLines(s.does, tw, rw), h = Math.max(22, 13 + does.length * 10);
+    if (y + h > BODY_H - 4) break;
     out.push({
-      id: s.id, x: 8, y, w: rw, h: 22, takes: true,
+      id: s.id, x: 8, y, w: rw, h, takes: true,
       paint: (sf) => {
         sf.nine(FRAMED_PLATE, 0, 2, 18, 18, { tint: s.good ? 'growth' : 'blood' });
         sf.icon(s.icon, 1, 3);
-        sf.text(cut(s.name, rw - 22), 22, 1, s.good ? 'growth.dk' : 'blood.dk');
-        sf.text(cut(s.does, rw - 22 - measure(s.time) - 4), 22, 11, 'ink.faded');
-        if (s.time) sf.text(s.time, rightX(s.time, rw), 11, s.low ? 'blood.dk' : 'ink.faded');
+        const tx = s.time ? rightX(s.time, rw) : rw;
+        sf.text(cut(s.name, tx - 22 - 4), 22, 1, s.good ? 'growth.dk' : 'blood.dk');
+        if (s.time) sf.text(s.time, tx, 1, s.low ? 'blood.dk' : 'ink.faded');
+        does.forEach((l, i) => sf.text(l, i ? 0 : 22, 11 + i * 10, 'ink.faded'));
       },
       tip: () => s.tip,
     });
-  });
+    y += h;
+  }
   return out;
 }
 

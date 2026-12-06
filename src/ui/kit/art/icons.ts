@@ -26,6 +26,25 @@ export const TAB_MARKS: Record<string, PixelMap> = {
     '..KTTTTTTTTttK..',
     '..KKKKKKKKKKKK..',
   ]),
+  /** Carrying raw remains: a haunch with its bone, for the state that draws feeders to what one carries. */
+  remains: mark('remains', [
+    '................',
+    '................',
+    '..........KK....',
+    '.........KWWK...',
+    '........KWWLK...',
+    '.......KWLKK....',
+    '....KKKKLK......',
+    '...KrrrRKK......',
+    '..KrrRRRRK......',
+    '..KrRRRRRqK.....',
+    '..KRRRRRRqK.....',
+    '..KRRRRRqqK.....',
+    '...KRRqqqK......',
+    '....KKKKK.......',
+    '................',
+    '................',
+  ]),
   /** A beast's head, for the creatures of the codex. */
   creatures: mark('creatures', [
     '................',

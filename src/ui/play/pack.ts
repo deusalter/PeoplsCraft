@@ -35,7 +35,7 @@ function tonesOf(k: string | undefined): Tones {
  *  interface's own. */
 const STATE_ICON: Record<string, string> = {
   spore: 'spore_sac', ironbark: 'ironbark', swift: 'swiftroot', fed: 'cooked_meat', burn: 'ember_arrow',
-  draw: 'mark:creatures', loose: 'mark:matter', overdrive: 'mark:skills', dawn: 'mark:guide',
+  draw: 'mark:creatures', loose: 'mark:matter', overdrive: 'mark:skills', dawn: 'mark:guide', carry: 'mark:remains',
 };
 export const stateIcon = (key: string, icon: string): string => STATE_ICON[key] ?? icon;
 
