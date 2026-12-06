@@ -1969,7 +1969,7 @@
    "key": "flood",
    "needs": [],
    "file": "src/sim/stores.ts",
-   "line": 276,
+   "line": 277,
    "now": "",
    "voice": "sight",
    "limit": 60,
@@ -21616,7 +21616,7 @@
    "key": "cooling",
    "needs": [],
    "file": "src/ui/models/map.ts",
-   "line": 209,
+   "line": 239,
    "now": "",
    "voice": "label",
    "limit": 40,
@@ -21625,8 +21625,8 @@
     "{s}"
    ],
    "at": [
-    "src/ui/models/map.ts:209",
-    "src/sim/known.ts:118"
+    "src/ui/models/map.ts:239",
+    "src/sim/known.ts:129"
    ]
   },
   "map.ui:fall": {
@@ -21649,7 +21649,7 @@
    "key": "fight",
    "needs": [],
    "file": "src/sim/known.ts",
-   "line": 126,
+   "line": 137,
    "now": "",
    "voice": "label",
    "limit": 40,
@@ -21729,14 +21729,14 @@
    "key": "no_stone",
    "needs": [],
    "file": "src/ui/models/map.ts",
-   "line": 208,
+   "line": 238,
    "now": "",
    "voice": "label",
    "limit": 40,
    "assign": "rpg-map",
    "at": [
-    "src/ui/models/map.ts:208",
-    "src/sim/known.ts:117"
+    "src/ui/models/map.ts:238",
+    "src/sim/known.ts:128"
    ]
   },
   "map.ui:title": {
@@ -29338,7 +29338,7 @@
    "key": "fitted_loose",
    "needs": [],
    "file": "src/sim/stores.ts",
-   "line": 94,
+   "line": 95,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -29349,7 +29349,7 @@
    "key": "fitted_sets",
    "needs": [],
    "file": "src/sim/stores.ts",
-   "line": 117,
+   "line": 118,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -29360,7 +29360,7 @@
    "key": "fitted_weak",
    "needs": [],
    "file": "src/sim/stores.ts",
-   "line": 84,
+   "line": 85,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -29444,7 +29444,7 @@
    "key": "jar_gone",
    "needs": [],
    "file": "src/sim/stores.ts",
-   "line": 168,
+   "line": 169,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -29481,7 +29481,7 @@
    "key": "lees_taken",
    "needs": [],
    "file": "src/sim/stores.ts",
-   "line": 167,
+   "line": 168,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -29888,7 +29888,7 @@
    "key": "share",
    "needs": [],
    "file": "src/sim/stores.ts",
-   "line": 166,
+   "line": 167,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -29955,7 +29955,7 @@
    "key": "store_quiet",
    "needs": [],
    "file": "src/sim/stores.ts",
-   "line": 216,
+   "line": 217,
    "now": "",
    "voice": "label",
    "limit": 60,

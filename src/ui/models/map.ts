@@ -150,7 +150,7 @@ function placesOf(v: MapInput, d: number): Place[] {
     const size = sand.cell * 16;
     for (const [fx, fz] of fires) {
       const near = (o: [number, number, number]): boolean => (o[0] - fx) ** 2 + (o[2] - fz) ** 2 <= SAND_R * SAND_R;
-      for (const p of scan(`${base},sand,${fx},${fz}`, sand, Math.floor((fx - SAND_R) / size), Math.floor((fx + SAND_R) / size), Math.floor((fz - SAND_R) / size), Math.floor((fz + SAND_R) / size), v, d, near)) put(p);
+      for (const p of scan(`${base},${sand.key}@${fx},${fz}`, sand, Math.floor((fx - SAND_R) / size), Math.floor((fx + SAND_R) / size), Math.floor((fz - SAND_R) / size), Math.floor((fz + SAND_R) / size), v, d, near)) put(p);
     }
   }
   placesMemo = { key: memoKey, list: out, short };
