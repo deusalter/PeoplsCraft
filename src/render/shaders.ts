@@ -343,6 +343,11 @@ void main() {
 #endif
   float skyL = curve(vLight.x);
   vec3 blk = curve3(vLight.yzw);
+  // A cold light (the hollow's growth, the azure crystal) throws its hue on the ground round it at half strength,
+  // its luminance kept, so turf by a glowshroom is lit, not dyed mint; a fire's light, red over blue, is untouched.
+  float bmx = max(blk.r, max(blk.g, blk.b));
+  float cool = bmx > 1e-4 ? clamp((max(blk.g, blk.b) - blk.r) / bmx, 0.0, 1.0) : 0.0;
+  blk = mix(blk, vec3(dot(blk, vec3(0.2126, 0.7152, 0.0722))), 0.55 * cool);
   float shade = 0.78 + 0.22 * N.y - 0.06 * abs(N.x) + 0.06 * abs(N.z);
   // the relief bends the fixed face shade by up to 12%, so bumps still read where the sky is the only light
   float bend = clamp(1.0 + (dot(Nr, vec3(-0.36, 0.8, -0.48)) - dot(N, vec3(-0.36, 0.8, -0.48))) * 0.7, 0.88, 1.12);
