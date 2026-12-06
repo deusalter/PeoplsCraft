@@ -2370,376 +2370,383 @@ icon('eclipse_melee_2', {
 
 // ---- ranged armour, hood ----
 
-// Iron a hood of small plates over a leather collar: forged plain and riveted.
+// Iron hood: a round coif of small riveted plates in rows, the face open and dark, falling to a short
+// square cape at the shoulders.
 icon('iron_ranged_0', {
-  pal: { K: 'root.0', a: 'iron.dk', b: 'iron.face', c: 'iron.hi', d: 'iron.lt', e: 'iron.pit', f: 'iron.sh', g: 'timber.dk', h: 'timber.face', i: 'timber.lt', j: 'timber.sh' },
+  pal: { K: 'root.0', a: 'iron.dk', b: 'iron.face', c: 'iron.lt', d: 'iron.pit', e: 'iron.sh' },
+  px: [
+    '.....KKKKKK.....',
+    '....KccceeeK....',
+    '...KcbbbbbbeK...',
+    '..KcababbabaeK..',
+    '..KcbbddddbbeK..',
+    '.KcabddddddbaeK.',
+    '.KcbbddddddbbeK.',
+    '.KcabddddddbaeK.',
+    '.KcbbKddddKbbeK.',
+    '.KcbbbbbbbbbbeK.',
+    '.KcababaababaeK.',
+    '.KcbbbbbbbbbbeK.',
+    '.KeeeeeeaaaaaaK.',
+    '..KKKKKKKKKKKK..',
+    '................',
+    '................',
+  ],
+});
+
+// Lumenite hood: a cloth hood drawn to a peak, a cleaved plate of the gem stitched on the brow, its
+// drape falling straight.
+icon('lumenite_ranged_0', {
+  pal: { K: 'root.0', a: 'lumen.dk', b: 'lumen.face', c: 'lumen.hi', d: 'lumen.lt', e: 'lumen.pit', f: 'lumen.sh', g: 'snow.hi' },
   px: [
     '.......KK.......',
     '......KdfK......',
-    '.....KdccfK.....',
-    '....KdbbbbfK....',
-    '...KdbbffbbaK...',
-    '..KdbbfaafbfaK..',
-    '..KdcfaeeafcaK..',
-    '.KddfaeeeeabfaK.',
-    '.KddfeeeeeebfaK.',
-    '.KddfeeeeeebfaK.',
-    '.KddbfeeeedffaK.',
-    '.KiihhiiiihjjgK.',
-    'KdddbbbbbbbfffaK',
-    'KdddbbbbbbbfffaK',
-    'fffffffffffaaaaa',
-    'KKKKKKKKKKKKKKKK',
-  ],
-});
-
-// Lumenite a hood of small plates over a leather collar: cleaved, its corners cut to facets, a ridge down the
-// // middle where it split.
-icon('lumenite_ranged_0', {
-  pal: { K: 'root.0', a: 'lumen.dk', b: 'lumen.face', c: 'lumen.hi', d: 'lumen.lt', e: 'lumen.pit', f: 'lumen.sh', g: 'timber.dk', h: 'timber.face', i: 'timber.lt', j: 'timber.sh' },
-  px: [
-    '........K.......',
-    '.......KbK......',
-    '......KcbK......',
-    '.....KdddfK.....',
-    '....KdbbbbfK....',
-    '...KdbfaafbaK...',
-    '..KdbfaeeaffaK..',
-    '..KdfaeeeeabaK..',
-    '.KddfeeeeeebfaK.',
-    '.KddfeeeeeebfaK.',
-    '.KddbfeeeedffaK.',
-    '.KiihhiiiihjjgK.',
-    '.KddbbbddbbffaK.',
-    'KdddbbbddbbfffaK',
-    'fffffffbbffaaaaa',
-    'KKKKKKKKKKKKKKKK',
-  ],
-});
-
-// Cinder a hood of small plates over a leather collar: heavy and dark, broader than the rest, hot along its foot.
-icon('cinder_ranged_0', {
-  pal: { K: 'root.0', a: 'cinder.dk', b: 'cinder.face', c: 'cinder.pit', d: 'cinder.sh', e: 'ember.lt', f: 'timber.dk', g: 'timber.face', h: 'timber.lt', i: 'timber.sh' },
-  px: [
-    '......KKKK......',
-    '.....KbbbaK.....',
-    '....KbddddaK....',
-    '...KbddddddaK...',
-    '..KbdddaaddaaK..',
-    '.KbbddaaaadaaaK.',
-    '.KbbdaaccaaaaaK.',
-    'KbbbaaccccadaaaK',
-    'KbbbaccccccdaaaK',
-    'KbbbaccccccdaaaK',
-    'KbbbdaccccbaaaaK',
-    'KhhhgghhhhgiiifK',
-    'bbbbdddddddaaaaa',
-    'bbbbdddddddaaaaa',
-    'eeeeeeeeeeeeeeee',
-    'KKKKKKKKKKKKKKKK',
-  ],
-});
-
-// Umbrite a hood of small plates over a leather collar: hollow metal, its top curled out into hooks, a dark groove
-// // down its middle.
-icon('umbrite_ranged_0', {
-  pal: { K: 'root.0', a: 'timber.dk', b: 'timber.face', c: 'timber.lt', d: 'timber.sh', e: 'umbra.dk', f: 'umbra.face', g: 'umbra.lt', h: 'umbra.pit', i: 'umbra.sh' },
-  px: [
-    '.....KiKKiK.....',
-    '.....KgeeiK.....',
-    '.....KgeeiK.....',
-    '....KgfeefiK....',
-    '...KgffeeffeK...',
-    '..KgffieeifieK..',
-    '..KgfiehheiieK..',
-    '.KggiehhhhefieK.',
-    '.KggihhhhhhfieK.',
-    '.KggihhhhhhfieK.',
-    '.KggfihhhhgiieK.',
-    '.KccbbccccbddaK.',
-    'KgggfffeeffiiieK',
-    'KgggfffeeffiiieK',
-    'iiiiiiieeiieeeee',
-    'KKKKKKKKKKKKKKKK',
-  ],
-});
-
-// Noctrium a hood of small plates over a leather collar: drawn thin and hard, narrower than the rest, to a point.
-icon('noctrium_ranged_0', {
-  pal: { K: 'root.0', a: 'noct.dk', b: 'noct.face', c: 'noct.hi', d: 'noct.lt', e: 'noct.pit', f: 'noct.sh', g: 'timber.dk', h: 'timber.face', i: 'timber.lt', j: 'timber.sh' },
-  px: [
-    '......KcbK......',
-    '......KdfK......',
     '.....KdbbfK.....',
     '....KdbbbbfK....',
-    '....KdbffbfK....',
-    '...KdbfaafbaK...',
-    '...KdfaeeafaK...',
-    '..KdfaeeeeabaK..',
-    '..KdfeeeeeebaK..',
-    '..KdfeeeeeebaK..',
-    '..KdbfeeeedfaK..',
-    '..KihhiiiihjgK..',
-    '.KddbbbbbbbffaK.',
-    '.KddbbbbbbbffaK.',
-    'KffffffffffaaaaK',
-    '.KKKKKKKKKKKKKK.',
+    '...KdbcggfbfK...',
+    '..KdbeddffebfK..',
+    '..KdbeeeeeebfK..',
+    '..KdbeeeeeebfK..',
+    '..KdbeeeeeebfK..',
+    '..KdbbeeeebbfK..',
+    '..KdbbbbbbbbfK..',
+    '..KdbbbbbbbbfK..',
+    '..KfffffaaaaaK..',
+    '...KKKKKKKKKK...',
+    '................',
+    '................',
   ],
 });
 
-// Aether a hood of small plates over a leather collar: light, with windows cut through it, their rims dark.
-icon('aether_ranged_0', {
-  pal: { K: 'root.0', a: 'aether.dk', b: 'aether.face', c: 'aether.lt', d: 'aether.pit', e: 'aether.sh', f: 'timber.dk', g: 'timber.lt', h: 'timber.sh' },
+// Cinder hood: a heavy deep cowl with a wide drape over the shoulders, its hem charred ragged and
+// still hot.
+icon('cinder_ranged_0', {
+  pal: { K: 'root.0', a: 'cinder.dk', b: 'cinder.face', c: 'cinder.lt', d: 'cinder.pit', e: 'cinder.sh', f: 'ember.lt' },
+  px: [
+    '................',
+    '....KKKKKKKK....',
+    '...KcccceeeeK...',
+    '..KcbbbbbbbbeK..',
+    '.KcbbeeeaaabbeK.',
+    '.KcbeddddddabeK.',
+    '.KcbeddddddabeK.',
+    '.KcbbeddddabbeK.',
+    'KcbbbbbeabbbbbeK',
+    'KcbbbbbbbbbbbbeK',
+    'KcbbbbbbbbbbbbeK',
+    'KfKffKfKKfKffKfK',
+    '.K.KK.K..K.KK.K.',
+    '................',
+    '................',
+    '................',
+  ],
+});
+
+// Umbrite hood: a close hood ending at the neck in a thick rolled collar of the hollow metal, its
+// hollow showing dark.
+icon('umbrite_ranged_0', {
+  pal: { K: 'root.0', a: 'umbra.dk', b: 'umbra.face', c: 'umbra.lt', d: 'umbra.pit', e: 'umbra.sh' },
+  px: [
+    '.....KKKKKK.....',
+    '....KccceeeK....',
+    '...KcbbbbbbeK...',
+    '..KcbbddddbbeK..',
+    '..KcbddddddbeK..',
+    '..KcbddddddbeK..',
+    '..KcbddddddbeK..',
+    '..KKcbddddbeKK..',
+    '.KcccbbbbbbeeeK.',
+    '.KcddddeaddddeK.',
+    '.KeeeeeKKaaaaaK.',
+    '..KKKKK..KKKKK..',
+    '................',
+    '................',
+    '................',
+    '................',
+  ],
+});
+
+// Noctrium hood: drawn up into a long hard point that leans back, the face narrow and shadowed, the
+// drape tight.
+icon('noctrium_ranged_0', {
+  pal: { K: 'root.0', a: 'noct.dk', b: 'noct.face', c: 'noct.lt', d: 'noct.pit', e: 'noct.sh' },
   px: [
     '.......KK.......',
     '......KceK......',
     '.....KcbbeK.....',
+    '.....KcbbeK.....',
     '....KcbbbbeK....',
-    '...KcbbeebbaK...',
-    '..KcbbeaaebeaK..',
-    '..KcbeaddaeeaK..',
-    '.KcceaddddabeaK.',
-    '.KcceddddddbeaK.',
-    '.KcceddddddbeaK.',
-    '.KccbeddddceeaK.',
-    '.KghhhgggghfffK.',
-    'KceKKKcbbeKKKbaK',
-    'KceKKKcbbeKKKbaK',
-    'eeeeeeeeeeeaaaaa',
-    'KKKKKKKKKKKKKKKK',
+    '...KcbddddbeK...',
+    '...KcddddddeK...',
+    '...KcddddddeK...',
+    '...KcbddddbeK...',
+    '...KcbbddbbeK...',
+    '...KcbbbbbbeK...',
+    '...KcbbbbbbeK...',
+    '...KeeeeaaaaK...',
+    '....KKKKKKKK....',
+    '................',
+    '................',
   ],
 });
 
-// Prism a hood of small plates over a leather collar: with crystal grown up through it.
+// Aether hood: an open frame of light bands over the head, a brim bent round the face and the cape left
+// as two bands.
+icon('aether_ranged_0', {
+  pal: { K: 'root.0', a: 'aether.dk', b: 'aether.face', c: 'aether.lt', d: 'aether.sh' },
+  px: [
+    '.....KKKKKK.....',
+    '....KcccdddK....',
+    '...KcbKKKKbdK...',
+    '..KcbKKKKKKbdK..',
+    '..KcbKccddKbdK..',
+    '..KcbKbKKbKbdK..',
+    '..KcbKK..KKbdK..',
+    '..KcbKK..KKbdK..',
+    '..KcbbbKKbbbdK..',
+    '..KcbKbKKbKbdK..',
+    '..KcbKbKKbKbdK..',
+    '..KddKdKKaKaaK..',
+    '...KK.K..K.KK...',
+    '................',
+    '................',
+    '................',
+  ],
+});
+
+// Prism hood: a pale hood with spines of the crystal grown out along its crown, the face dark under a
+// short brim.
 icon('prism_ranged_0', {
-  pal: { K: 'root.0', a: 'prism.dk', b: 'prism.face', c: 'prism.lt', d: 'prism.pit', e: 'prism.sh', f: 'snow.hi', g: 'snow.lt', h: 'timber.face', i: 'timber.lt', j: 'timber.sh' },
+  pal: { K: 'root.0', a: 'prism.dk', b: 'prism.face', c: 'prism.hi', d: 'prism.lt', e: 'prism.pit', f: 'prism.sh' },
   px: [
-    '.....KfKKgK.....',
-    '.....KfccgK.....',
-    '.....KfbbgK.....',
-    '....KcbbbbeK....',
-    '...KcbbeebbaK...',
-    '..KcbbeaaebeaK..',
-    '..KcbeaddaeeaK..',
-    '.KcceaddddabeaK.',
-    '.KcceddddddbeaK.',
-    'KfcceddddddbeegK',
-    'KfccbeddddceeegK',
-    'KfiihhiiiihjjjgK',
-    'KfccbbbbbbbeeegK',
-    'KcccbbbbbbbeeeaK',
-    'eeeeeeeeeeeaaaaa',
-    'KKKKKKKKKKKKKKKK',
+    '....KK.KK.KK....',
+    '...KdcKcfKffK...',
+    '....KdcdfffK....',
+    '...KddbbbbffK...',
+    '..KdbbbbbbbbfK..',
+    '..KdfffeeaaafK..',
+    '..KdbeeeeeebfK..',
+    '..KdbeeeeeebfK..',
+    '..KdbeeeeeebfK..',
+    '..KdbbbbbbbbfK..',
+    '..KdbbbbbbbbfK..',
+    '..KfffffaaaaaK..',
+    '...KKKKKKKKKK...',
+    '................',
+    '................',
+    '................',
   ],
 });
 
-// Eclipse a hood of small plates over a leather collar: violet, a vein of lees down one side, its foot flared.
+// Eclipse hood: violet cloth peaked forward over the face, a vein of the lees running down from its peak,
+// the brim flared wide.
 icon('eclipse_ranged_0', {
-  pal: { K: 'root.0', a: 'eclipse.dk', b: 'eclipse.face', c: 'eclipse.hi', d: 'eclipse.lt', e: 'eclipse.pit', f: 'eclipse.sh', g: 'timber.dk', h: 'timber.face', i: 'timber.lt', j: 'timber.sh', l: 'violet.lt' },
+  pal: { K: 'root.0', a: 'eclipse.dk', b: 'eclipse.face', c: 'eclipse.lt', d: 'eclipse.pit', e: 'eclipse.sh', f: 'violet.lt' },
   px: [
-    '.......KK.......',
-    '......KdfK......',
-    '.....KdbbfK.....',
-    '....KdbbbbcK....',
-    '...KdbbffbblK...',
-    '..KdbbfaafblaK..',
-    '..KdbfaeeaflaK..',
-    '.KddfaeeeeabfaK.',
-    '.KddfeeeeeebfaK.',
-    '.KddfeeeeeebfaK.',
-    '.KddbfeeeedlfaK.',
-    '.KiihhiiiihjjgK.',
-    'KdddbbbbbbblffaK',
-    'ddddbbbbbbcffffa',
-    'ffffffffffcaaaaa',
-    'KKKKKKKKKKKKKKKK',
+    '......KKKK......',
+    '.....KcffeK.....',
+    '....KcbffbeK....',
+    '...KcbbffbbeK...',
+    '..KcbbfddfbbeK..',
+    '.KcbbbddddbbbeK.',
+    'KcbbbddddddbbbeK',
+    '.KcbbddddddbbeK.',
+    '..KcbddddddbeK..',
+    '..KcbbbbbbbbeK..',
+    '..KcbbbbbbbbeK..',
+    '..KeeeeeaaaaaK..',
+    '...KKKKKKKKKK...',
+    '................',
+    '................',
+    '................',
   ],
 });
 
 // ---- ranged armour, jerkin ----
 
-// Iron a jerkin of plates crossed by leather straps: forged plain and riveted.
+// Iron jerkin: leather sewn with rows of small iron plates, a high standing collar, short sleeves, a belt.
 icon('iron_ranged_1', {
-  pal: { K: 'root.0', a: 'iron.dk', b: 'iron.face', c: 'iron.hi', d: 'iron.lt', e: 'iron.sh', f: 'straw.lt', g: 'timber.dk', h: 'timber.face', i: 'timber.lt', j: 'timber.sh' },
+  pal: { K: 'root.0', a: 'iron.dk', b: 'iron.face', c: 'iron.lt', d: 'iron.sh', e: 'timber.dk' },
   px: [
     '................',
-    '..KKK......KKK..',
-    '.KddeK....KbbaK.',
-    'KdcdbeK..KdeecaK',
-    'ddddbbjKKibeeeea',
-    'deddbbhgfhbeeeaa',
-    'eKddbbbhhbbeeaKa',
-    'KKdcbbbhhbbecaKK',
-    '.KddbbbhhbbeeaK.',
-    '.KiihhhhhhhjjgK.',
-    '.KddbbbbbbbeeaK.',
-    '.KddbbbbbbbeeaK.',
-    '.KedbbbbbbbeeaK.',
-    '..KeeeeeeeeaaK..',
-    '...KKKKKKKKKK...',
+    '....KKK..KKK....',
+    '..KKcccKKdddKK..',
+    '.KcccbbbbbbdddK.',
+    'KcbbababbababbdK',
+    'KcbbcbbbbbbdbbdK',
+    'KcbKcabaabadKbdK',
+    'KcbKcbbbbbbdKbdK',
+    '.KKKeeeeeeeeKKK.',
+    '...KcabaabadK...',
+    '...KcbbbbbbdK...',
+    '...KddddaaaaK...',
+    '....KKKKKKKK....',
+    '................',
+    '................',
     '................',
   ],
 });
 
-// Lumenite a jerkin of plates crossed by leather straps: cleaved, its corners cut to facets, a ridge down the
-// // middle where it split.
+// Lumenite jerkin: cut deep to a V at the neck, a cleaved plate of the gem on each breast, sleeves to the
+// elbow.
 icon('lumenite_ranged_1', {
-  pal: { K: 'root.0', a: 'lumen.dk', b: 'lumen.face', c: 'lumen.lt', d: 'lumen.sh', e: 'straw.lt', f: 'timber.dk', g: 'timber.face', h: 'timber.lt', i: 'timber.sh' },
+  pal: { K: 'root.0', a: 'lumen.dk', b: 'lumen.face', c: 'lumen.hi', d: 'lumen.lt', e: 'lumen.sh' },
   px: [
     '................',
-    '...K........K...',
-    '..KdK......KaK..',
-    '.KccdK....KbdaK.',
-    'KcccbdKKKKcdddaK',
-    'cdccbbhfehbdddaa',
-    'dKccbbbggbbddaKa',
-    'KKccbbbggbbddaKK',
-    '.KccbbbggbbddaK.',
-    '.KhhgggggggiifK.',
-    '.KccbbbccbbddaK.',
-    '.KdcbbbccbbddaK.',
-    '..KdbbbccbbdaK..',
-    '...KdddbbddaK...',
+    '..KKK......KKK..',
+    '.KdddK....KeeeK.',
+    'KdbbbdK..KebbbeK',
+    'KdbcdbdKKebeebeK',
+    'KdbddbbbbbbeebeK',
+    'KdbKdbbbbbbeKbeK',
+    'KdbKdbbbbbbeKbeK',
+    'KeeKdbbbbbbeKaaK',
+    '.KKKdbbbbbbeKKK.',
+    '...KdbbbbbbeK...',
+    '...KeeeeaaaaK...',
     '....KKKKKKKK....',
+    '................',
+    '................',
     '................',
   ],
 });
 
-// Cinder a jerkin of plates crossed by leather straps: heavy and dark, broader than the rest, hot along its foot.
+// Cinder jerkin: heavy and wide with a broad rolled collar, long sleeves, the hem charred ragged and hot.
 icon('cinder_ranged_1', {
-  pal: { K: 'root.0', a: 'cinder.dk', b: 'cinder.face', c: 'cinder.sh', d: 'ember.lt', e: 'straw.lt', f: 'timber.dk', g: 'timber.face', h: 'timber.lt', i: 'timber.sh' },
+  pal: { K: 'root.0', a: 'cinder.dk', b: 'cinder.face', c: 'cinder.lt', d: 'cinder.sh', e: 'ember.lt' },
   px: [
     '................',
-    '.KKKK......KKKK.',
-    'KbbbaK....KcccaK',
-    'bbbbcaK..Kbaaaaa',
-    'bbbbcciKKhcaaaaa',
-    'babbccgfegcaaaaa',
-    'dKbbcccggccaaaKd',
-    'KbbbcccggccaaaaK',
-    'KbbbcccggccaaaaK',
-    'KhhhgggggggiiifK',
-    'KbbbcccccccaaaaK',
-    'KbbbcccccccaaaaK',
-    'KdbbcccccccaaadK',
-    '.KddddddddddddK.',
-    '..KKKKKKKKKKKK..',
-    '................',
-  ],
-});
-
-// Umbrite a jerkin of plates crossed by leather straps: hollow metal, its top curled out into hooks, a dark groove
-// // down its middle.
-icon('umbrite_ranged_1', {
-  pal: { K: 'root.0', a: 'straw.lt', b: 'timber.dk', c: 'timber.face', d: 'timber.lt', e: 'timber.sh', f: 'umbra.dk', g: 'umbra.face', h: 'umbra.lt', i: 'umbra.sh' },
-  px: [
-    'iK............Kf',
-    'KiKKK......KKKfK',
-    'KhhhiK....KgggfK',
-    'KhhhgiK..KhiiifK',
-    'hhhhggeKKdgiiiif',
-    'hihhggcbacgiiiff',
-    'iKhhgggccggiifKf',
-    'KKhhgggccggiifKK',
-    '.KhhgggccggiifK.',
-    '.KddccccccceebK.',
-    '.KhhgggffggiifK.',
-    '.KhhgggffggiifK.',
-    '.KihgggffggiifK.',
-    '..KiiiiffiiffK..',
     '...KKKKKKKKKK...',
+    '.KKdddddaaaaaKK.',
+    'KcccbbbbbbbbdddK',
+    'KcbbbdbbbbabbbdK',
+    'KcbKcbbbbbbdKbdK',
+    'KcbKcbbbbbbdKbdK',
+    'KcbKcbbbbbbdKbdK',
+    'KddKcbbbbbbdKaaK',
+    '.KKKcbbbbbbdKKK.',
+    '...KcbbbbbbdK...',
+    '...KeKeeeeKeK...',
+    '....K.KKKK.K....',
+    '................',
+    '................',
     '................',
   ],
 });
 
-// Noctrium a jerkin of plates crossed by leather straps: drawn thin and hard, narrower than the rest, to a point.
-icon('noctrium_ranged_1', {
-  pal: { K: 'root.0', a: 'noct.dk', b: 'noct.face', c: 'noct.lt', d: 'noct.sh', e: 'straw.lt', f: 'timber.dk', g: 'timber.face', h: 'timber.lt', i: 'timber.sh' },
+// Umbrite jerkin: close cut, fastened down the front with rings of the hollow metal, a narrow collar.
+icon('umbrite_ranged_1', {
+  pal: { K: 'root.0', a: 'umbra.dk', b: 'umbra.face', c: 'umbra.lt', d: 'umbra.pit', e: 'umbra.sh' },
   px: [
-    '.......KK.......',
-    '...KK.KbbK.KK...',
-    '..KcdK.KK.KbaK..',
-    '.KccbdK..KcddaK.',
-    'KcccbbiKKhbdddaK',
-    'KdccbbgfegbdddaK',
-    '.KdcbbbggbbddaK.',
-    '..KcbbbggbbdaK..',
-    '..KcbbbggbbdaK..',
-    '..KhgggggggifK..',
-    '..KcbbbbbbbdaK..',
-    '..KcbbbbbbbdaK..',
-    '..KdbbbbbbbdaK..',
-    '...KdddddddaK...',
+    '................',
+    '.....KK..KK.....',
+    '..KKKccKKeeKKK..',
+    '.KcccbbddbbeeeK.',
+    'KcbbbbdbbdbbbbeK',
+    'KcbbKcbddbeKbbeK',
+    'KcbKKcbbbbeKKbeK',
+    'KcbKKcbddbeKKbeK',
+    '.KK.KcbbbbeK.KK.',
+    '....KcbddbeK....',
+    '....KcbbbbeK....',
+    '....KeeeaaaK....',
+    '.....KKKKKK.....',
+    '................',
+    '................',
+    '................',
+  ],
+});
+
+// Noctrium jerkin: drawn tight and narrow, laced up the front in crossing cords, sleeveless, the hem to
+// a point.
+icon('noctrium_ranged_1', {
+  pal: { K: 'root.0', a: 'noct.dk', b: 'noct.face', c: 'noct.lt', d: 'noct.sh', e: 'timber.dk' },
+  px: [
+    '................',
+    '.....KK..KK.....',
+    '....KccKKddK....',
+    '...KcbbeebbdK...',
+    '..KcbbebbebbdK..',
+    '..KcbbbeebbbdK..',
+    '..KcbbebbebbdK..',
+    '..KcbbbeebbbdK..',
+    '..KcbbebbebbdK..',
+    '...KcbbeebbdK...',
+    '....KcbbbbdK....',
+    '.....KddaaK.....',
+    '......KKKK......',
+    '................',
+    '................',
+    '................',
+  ],
+});
+
+// Aether jerkin: an open frame of light bands with the lacing left as windows between them, long sleeves.
+icon('aether_ranged_1', {
+  pal: { K: 'root.0', a: 'aether.dk', b: 'aether.face', c: 'aether.lt', d: 'aether.sh' },
+  px: [
+    '................',
+    '...KKK....KKK...',
+    '.KKcccK..KdddKK.',
+    'KcbbbcKKKKdbbbdK',
+    'KcbKcbKbbKbdKbdK',
+    'KcbKcbbbbbbdKbdK',
+    'KcbKcbKbbKbdKbdK',
+    'KcbKcbbbbbbdKbdK',
+    'KddKcbKbbKbdKaaK',
+    '.KKKcbbbbbbdKKK.',
+    '...KcbKbbKbdK...',
+    '...KddddaaaaK...',
     '....KKKKKKKK....',
     '................',
-  ],
-});
-
-// Aether a jerkin of plates crossed by leather straps: light, with windows cut through it, their rims dark.
-icon('aether_ranged_1', {
-  pal: { K: 'root.0', a: 'aether.dk', b: 'aether.face', c: 'aether.lt', d: 'aether.sh', e: 'straw.lt', f: 'timber.dk', g: 'timber.face', h: 'timber.lt', i: 'timber.sh' },
-  px: [
     '................',
-    '..KKK......KKK..',
-    '.KccdK....KbbaK.',
-    'KcccbdK..KcdddaK',
-    'cccdddiKKhdaadda',
-    'cddKKKhfeiKKKbaa',
-    'dKdKKKcggdKKKaKa',
-    'KKccccbggbcbbaKK',
-    '.KccbbbggbbddaK.',
-    '.KhiiiggggifffK.',
-    '.KdKKKcbbdKKKaK.',
-    '.KdKKKcbbdKKKaK.',
-    '.KdcccbbbbcbbaK.',
-    '..KddddddddaaK..',
-    '...KKKKKKKKKK...',
     '................',
   ],
 });
 
-// Prism a jerkin of plates crossed by leather straps: with crystal grown up through it.
+// Prism jerkin: pale and plain, crystal grown out through each shoulder, short sleeves, a belt.
 icon('prism_ranged_1', {
-  pal: { K: 'root.0', a: 'prism.dk', b: 'prism.face', c: 'prism.lt', d: 'prism.sh', e: 'snow.hi', f: 'snow.lt', g: 'straw.lt', h: 'timber.dk', i: 'timber.face', j: 'timber.lt', l: 'timber.sh' },
+  pal: { K: 'root.0', a: 'prism.dk', b: 'prism.face', c: 'prism.hi', d: 'prism.lt', e: 'prism.sh', f: 'timber.dk' },
   px: [
-    'KeK..........KfK',
-    'KeKKK.K..K.KKKfK',
-    'KeccdKeKKfKbbbfK',
-    'KeccbceKKfcdddfK',
-    'ccccbbeKKfbdddda',
-    'cdccbbihgibdddaa',
-    'dKccbbbiibbddaKa',
-    'KKccbbbiibbddaKK',
-    '.KccbbbiibbddaK.',
-    '.KjjiiiiiiillhK.',
-    '.KccbbbbbbbddaK.',
-    '.KccbbbbbbbddaK.',
-    '.KdcbbbbbbbddaK.',
-    '..KddddddddaaK..',
-    '...KKKKKKKKKK...',
+    '..K..........K..',
+    '.KcK.KK..KK.KeK.',
+    'KcdcKddKKeeKeeeK',
+    'KddbdbbbbbbebeeK',
+    'KdbbbbbKKbbbbbeK',
+    'KdbbdbbbbbbebbeK',
+    'KdbKdbbbbbbeKbeK',
+    'KeeKdbbbbbbeKaaK',
+    '.KKKffffffffKKK.',
+    '...KdbbbbbbeK...',
+    '...KdbbbbbbeK...',
+    '...KeeeeaaaaK...',
+    '....KKKKKKKK....',
+    '................',
+    '................',
     '................',
   ],
 });
 
-// Eclipse a jerkin of plates crossed by leather straps: violet, a vein of lees down one side, its foot flared.
+// Eclipse jerkin: violet, a vein of the lees crossing it on the slant from shoulder to hip, the collar
+// standing.
 icon('eclipse_ranged_1', {
-  pal: { K: 'root.0', a: 'eclipse.dk', b: 'eclipse.face', c: 'eclipse.hi', d: 'eclipse.lt', e: 'eclipse.sh', f: 'straw.lt', g: 'timber.dk', h: 'timber.face', i: 'timber.lt', j: 'timber.sh', l: 'violet.lt' },
+  pal: { K: 'root.0', a: 'eclipse.dk', b: 'eclipse.face', c: 'eclipse.lt', d: 'eclipse.sh', e: 'violet.lt' },
   px: [
     '................',
-    '..KKK......KKK..',
-    '.KddeK....KbbaK.',
-    'KdddbeK..KceeeaK',
-    'ddddbbjKKibleeea',
-    'deddbbhgfhbleeaa',
-    'eKddbbbhhbbleaKa',
-    'KKddbbbhhbceeaKK',
-    '.KddbbbhhbceeaK.',
-    '.KiihhhhhhhjjgK.',
-    '.KddbbbbbbbleaK.',
-    '.KddbbbbbbbleaK.',
-    'KdddbbbbbbbleeaK',
-    'KeeeeeeeeecaaaaK',
-    '.KKKKKKKKKKKKKK.',
+    '....KKK..KKK....',
+    '..KKcccKKdddKK..',
+    '.KcccbbeebbdddK.',
+    'KcbbbebbbbebbbdK',
+    'KcbbecbbbbdebbdK',
+    'KcbKebbbbbbeKbdK',
+    'KcbecbbbbbbdebdK',
+    'KddKcbbbbbbdKaaK',
+    '.KKKcbbbbbbdKKK.',
+    '...KcbbbbbbdK...',
+    '...KddddaaaaK...',
+    '....KKKKKKKK....',
+    '................',
+    '................',
     '................',
   ],
 });
