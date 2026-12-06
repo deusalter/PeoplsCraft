@@ -541,7 +541,7 @@ Columns: **ramps** (main ramp first), **kind** (section 5; a second letter is in
 | `pine_log_top` | straw, timber | m | 2 | M | — (round cut, bark in the corners) |
 | `pine_leaves` | pine (cut-out) | l | 3 | T | taiga |
 | `pine_planks` | straw, timber | m | 3 | N | taiga |
-| `pale_log` | stone (hi to dk) | m | 3 | M | — |
+| `pale_log` | stone (hi to sh), sap (lt, face: the inner bark where a plate has come away) | m | 3 | M | — |
 | `pale_log_top` | clay, stone (bark) | m | 2 | M | — (round cut, bark in the corners) |
 | `pale_leaves` | sap (cut-out) | l | 3 | T | palewood |
 | `pale_planks` | clay (lt, face, sh) | m | 2 | N | — |
@@ -579,7 +579,7 @@ Columns: **ramps** (main ramp first), **kind** (section 5; a second letter is in
 | `bricks` | brick, clay.lt (mortar) | m | 2 | N | — |
 | `glass` | snow (cut-out) | g | 3 | N | — |
 | `wardstone` | stone (face to pit), root.3 | p | 2 | N | crags |
-| `torch` | timber, ember (glow) | m | 1 | M | — |
+| `torch` | timber (sh to pit), ink (the charred head), ember (glow) | m | 1 | M | — |
 | `lantern` | iron, ember (glow) | t | 1 | M | — |
 | `lantern_top` | iron | t | 1 | N | — |
 | `workbench_side` | timber, iron | m t | 1 | N | — |
