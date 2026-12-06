@@ -51,6 +51,37 @@ const CUBE: Face[] = [
   [[-0.5, 0.5, 0.5], [1, 0, 0], [0, -1, 0], [0, 0, 1]], [[0.5, 0.5, -0.5], [-1, 0, 0], [0, -1, 0], [0, 0, -1]],
 ];
 
+const OUTLINE = 0x0c0d13; // root.0, the icon outline
+
+/** An icon's pixels for the held and dropped model. The outline an icon carries for a slot would, extruded and seen
+ * at arm's length, be a band of black round the thing on its face and its sides, so it reads as a cut-out: the
+ * model's own edge and its light give the silhouette. Outline texels open to the outside are dropped; one left
+ * inside (a line between two parts) takes the darkest colour beside it, so no hole opens in the thing. */
+export function heldPixels(p: Uint8ClampedArray | Uint8Array): (x: number, y: number) => number {
+  const raw = (x: number, y: number): number => {
+    if (x < 0 || x > 15 || y < 0 || y > 15) return -1;
+    const s = ((y << 4) | x) << 2;
+    return p[s + 3] < 110 ? -1 : (p[s] << 16) | (p[s + 1] << 8) | p[s + 2];
+  };
+  const lum = (c: number): number => (c >> 16) * 2 + ((c >> 8) & 255) * 5 + (c & 255);
+  const out = new Int32Array(256);
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    let c = raw(x, y);
+    if (c === OUTLINE) {
+      let open = false, dark = -1;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const n = raw(x + dx, y + dy);
+        if (n < 0) open = true;
+        else if (n !== OUTLINE && (dark < 0 || lum(n) < lum(dark))) dark = n;
+      }
+      c = open ? -1 : dark >= 0 ? dark : c;
+    }
+    out[(y << 4) | x] = c;
+  }
+  return (x, y) => out[(y << 4) | x];
+}
+
 export class ItemModels {
   private cache = new Map<string, THREE.BufferGeometry>();
   constructor(private atlas: Atlas, private icons: Icons) {}
@@ -87,8 +118,7 @@ export class ItemModels {
         }
       } else this.sprite(b, sample(0));
     } else {
-      const p = this.icons.pixels.get(key)!;
-      this.sprite(b, (x, y) => { const s = ((y << 4) | x) << 2; return p[s + 3] < 110 ? -1 : (p[s] << 16) | (p[s + 1] << 8) | p[s + 2]; });
+      this.sprite(b, heldPixels(this.icons.pixels.get(key)!));
     }
     g = b.build();
     this.cache.set(key, g);
