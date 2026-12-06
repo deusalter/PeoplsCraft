@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { hasText, textIds, tx } from '../../src/core/text';
+import { MOB_LIST } from '../../src/data/mobs';
 import { NPCS, folkHour, folkOccasion } from '../../src/data/npcs';
 import { talk } from '../../src/sim/actions';
 import { crew, put, toasts } from './codexlib';
@@ -154,4 +155,10 @@ test('the hardening after each kill is told as the game has it: hostile kinds on
 
 test('what boss:5 let loose is told as the game has it: Jatu out over open ground at night, aimed as any feeder aims', () => {
   for (const k of told()) assert.doesNotMatch(tx(k), /shines?\b[^.]*\bbelt|drying racks?|birds off/i, k);
+});
+
+test('the dark night is told as the game has it: the moon\'s kinds come up beside the usual night packs, which are not kept off', () => {
+  // the moon raises its own rules threefold (spawn.ts weightOf) and holds none of the others back
+  assert.ok(MOB_LIST.some((d) => d.hostile && d.spawn?.some((s) => s.where === 'surface' && s.time === 'night' && !s.event && !s.flag)), 'a night pack with no event');
+  for (const k of told()) assert.doesNotMatch(tx(k), /(every|all the) other (pack|kind)s? (stayed|kept) (off|away)|nothing else came/i, k);
 });
