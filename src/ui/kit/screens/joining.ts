@@ -6,9 +6,10 @@ import { line } from '../parts/menu';
 import { slab } from '../parts/slab';
 import { PATTERNS } from '../sample/play-patterns';
 import { type Stack, thing } from '../sample/play-items';
-import { Bench, overWorld, packBlock, place, stackSlot } from './play/common';
+import { Bench, overWorld, place, stackSlot } from './play/common';
+import { packBlock } from './play/mock-common';
 import { Hand, type Place, store } from './play/hand';
-import { type Grid, type PanelState, gridMatch, recipeControls, recipePanel, resultSlot } from './play/making';
+import { type Grid, type PanelState, gridMatch, recipeControls, recipePanel, resultSlot } from './play/making-mock';
 import { tabbedSlab } from '../parts/tabs';
 import type { NamedScreen } from './index';
 

@@ -6,6 +6,7 @@ import { type Item, MOD_BY_KEY, RARITY, STYLE_INFO, type Stats, item, itemName, 
 import { sourceOf } from '../../data/sources';
 import { weaponHarm } from '../../data/harm';
 import type { Slot } from '../../sim/inventory';
+import { type Colour, GRADES } from '../kit/palette';
 
 /** One line of a tooltip: its class in the window's style sheet and its text. */
 export interface TipRow { cls: string; text: string; style?: string }
@@ -17,7 +18,15 @@ export interface TipModel {
   rows: TipRow[];
   /** Drawn after the rows, as the window gives them: the comparison with what is worn or held, the price and the hint. */
   compare: string; after: string;
+  /** The same tooltip in the palette, for the drawn interface (docs/ui/DIRECTION.md 5.12): the name's colour (the
+   *  grade's), the frame's, a named old thing's second frame, and every line under the name with its colour. */
+  nameC: Colour; frame: Colour; named: boolean; lines: { text: string; c: Colour }[];
 }
+/** The palette colour of each class of line: numbers and what it does in salt, better and worse, the set line in arm
+ *  blue (grey while the set is not complete), the telling and where a thing is found in grey. */
+const ROW_COLOUR: Record<string, Colour> = { ln: 'salt', gd: 'growth.lt', bd: 'blood.lt', st: 'arm.lt', ds: 'root.4', src: 'root.4' };
+/** A set line not yet complete is written with a second class after its own. */
+export const rowColour = (cls: string): Colour => (cls.includes(' ') ? 'root.4' : ROW_COLOUR[cls] ?? 'salt');
 /** The name of each bonus, and whether its number is a fraction written as a percentage. */
 export const STAT_TEXT: Record<string, [string, boolean]> = {
   melee: ['stat:melee', true], ranged: ['stat:ranged', true], magic: ['stat:magic', true], summon: ['stat:summon', true], dmg: ['stat:dmg', true], crit: ['stat:crit', true],
@@ -74,5 +83,8 @@ export function tipModel(s: Item, ctx: 'slot' | 'buy' | 'recipe', o: TipInput): 
   // docs/rpg/DESIGN.md 4.9: an old thing carries an arrival's working note
   const note = d.tags?.includes('old') && hasText('old.note:' + s.k) ? txLines('old.note:' + s.k) : null;
   if (note) for (const l of note) rows.push({ cls: 'src', text: l });
-  return { name: itemName(s), color: RARITY[r].color, grade: RARITY[r].name, kind, numbers, does, note, rows, compare: o.compare, after: o.after };
+  const g = GRADES[Math.max(0, Math.min(6, r))];
+  const lines = [{ text: tx('tip:kind', { grade: RARITY[r].name, kind }), c: 'root.4' as Colour }, ...rows.map((w) => ({ text: w.text, c: rowColour(w.cls) }))];
+  return { name: itemName(s), color: RARITY[r].color, grade: RARITY[r].name, kind, numbers, does, note, rows, compare: o.compare, after: o.after,
+    nameC: g.dark, frame: g.frame, named: !!note, lines };
 }

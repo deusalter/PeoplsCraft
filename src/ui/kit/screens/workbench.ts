@@ -7,9 +7,10 @@ import { progressArrow } from '../parts/gauges';
 import { slab } from '../parts/slab';
 import { PATTERNS } from '../sample/play-patterns';
 import { type Stack, thing } from '../sample/play-items';
-import { Bench, ink, overWorld, packBlock, place, stackGrid } from './play/common';
+import { Bench, ink, overWorld, place, stackGrid } from './play/common';
+import { packBlock } from './play/mock-common';
 import { Hand, store } from './play/hand';
-import { type Grid, type PanelState, type Station, STATION_ICON, STATION_NAME, gridMatch, layOut, recipeControls, recipePanel, resultSlot } from './play/making';
+import { type Grid, type PanelState, type Station, STATION_ICON, STATION_NAME, gridMatch, layOut, recipeControls, recipePanel, resultSlot } from './play/making-mock';
 import { tabbedSlab } from '../parts/tabs';
 import type { NamedScreen } from './index';
 

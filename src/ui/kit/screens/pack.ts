@@ -17,7 +17,7 @@ import { type Stack, thing } from '../sample/play-items';
 import { Bench, cutLine, ink, inkRight, overWorld, place, small, stackGrid } from './play/common';
 import { BARE, FIGURE_SIZE, type Part, type Tones, figure, floor } from './play/figure';
 import { Hand, type Place, store } from './play/hand';
-import { type Grid, type PanelState, RECIPE_W, gridMatch, recipeControls, recipePanel, resultSlot } from './play/making';
+import { type Grid, type PanelState, RECIPE_W, gridMatch, recipeControls, recipePanel, resultSlot } from './play/making-mock';
 import { seat } from '../sample/crew';
 import { BODY_STATES } from '../sample/states';
 import { type NamedScreen, SCREEN_FILES } from './index';

@@ -1,3 +1,6 @@
 {
- "ui.core:small": "The window is too small"
+ "ui.core:small": "The window is too small",
+ "ui.core:sell_again": "Shift again to sell it",
+ "ui.core:sells_for": "Sells for {price}",
+ "ui.core:sells_stack": "Sells for {price} each, {total} in all"
 }

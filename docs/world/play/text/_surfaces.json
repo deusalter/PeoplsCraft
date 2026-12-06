@@ -744,7 +744,7 @@
    "voice": "label",
    "limit": 48,
    "assign": "ui-core",
-   "entries": 1
+   "entries": 4
   }
  },
  "never_shown": [
@@ -25883,7 +25883,7 @@
    "key": "atkSpeed",
    "needs": [],
    "file": "src/ui/models/tip.ts",
-   "line": 25,
+   "line": 34,
    "now": "attack speed",
    "voice": "label",
    "limit": 26,
@@ -25894,7 +25894,7 @@
    "key": "crit",
    "needs": [],
    "file": "src/ui/models/tip.ts",
-   "line": 23,
+   "line": 32,
    "now": "critical chance",
    "voice": "label",
    "limit": 26,
@@ -25905,7 +25905,7 @@
    "key": "def",
    "needs": [],
    "file": "src/ui/models/tip.ts",
-   "line": 24,
+   "line": 33,
    "now": "defense",
    "voice": "label",
    "limit": 26,
@@ -25916,7 +25916,7 @@
    "key": "dmg",
    "needs": [],
    "file": "src/ui/models/tip.ts",
-   "line": 23,
+   "line": 32,
    "now": "damage",
    "voice": "label",
    "limit": 26,
@@ -25927,7 +25927,7 @@
    "key": "dodge",
    "needs": [],
    "file": "src/ui/models/tip.ts",
-   "line": 26,
+   "line": 35,
    "now": "dodge chance",
    "voice": "label",
    "limit": 26,
@@ -25938,7 +25938,7 @@
    "key": "hp",
    "needs": [],
    "file": "src/ui/models/tip.ts",
-   "line": 24,
+   "line": 33,
    "now": "maximum health",
    "voice": "label",
    "limit": 26,
@@ -25949,7 +25949,7 @@
    "key": "jump",
    "needs": [],
    "file": "src/ui/models/tip.ts",
-   "line": 25,
+   "line": 34,
    "now": "jump height",
    "voice": "label",
    "limit": 26,
@@ -25960,7 +25960,7 @@
    "key": "knockRes",
    "needs": [],
    "file": "src/ui/models/tip.ts",
-   "line": 25,
+   "line": 34,
    "now": "knockback resistance",
    "voice": "label",
    "limit": 26,
@@ -25971,7 +25971,7 @@
    "key": "luck",
    "needs": [],
    "file": "src/ui/models/tip.ts",
-   "line": 26,
+   "line": 35,
    "now": "luck",
    "voice": "label",
    "limit": 26,
@@ -25982,7 +25982,7 @@
    "key": "magic",
    "needs": [],
    "file": "src/ui/models/tip.ts",
-   "line": 23,
+   "line": 32,
    "now": "crystal-work damage",
    "voice": "label",
    "limit": 26,
@@ -25993,7 +25993,7 @@
    "key": "mana",
    "needs": [],
    "file": "src/ui/models/tip.ts",
-   "line": 24,
+   "line": 33,
    "now": "maximum mana",
    "voice": "label",
    "limit": 26,
@@ -26004,7 +26004,7 @@
    "key": "manaRegen",
    "needs": [],
    "file": "src/ui/models/tip.ts",
-   "line": 24,
+   "line": 33,
    "now": "mana regeneration",
    "voice": "label",
    "limit": 26,
@@ -26015,7 +26015,7 @@
    "key": "melee",
    "needs": [],
    "file": "src/ui/models/tip.ts",
-   "line": 23,
+   "line": 32,
    "now": "melee damage",
    "voice": "label",
    "limit": 26,
@@ -26026,7 +26026,7 @@
    "key": "mining",
    "needs": [],
    "file": "src/ui/models/tip.ts",
-   "line": 25,
+   "line": 34,
    "now": "mining speed",
    "voice": "label",
    "limit": 26,
@@ -26037,7 +26037,7 @@
    "key": "minions",
    "needs": [],
    "file": "src/ui/models/tip.ts",
-   "line": 25,
+   "line": 34,
    "now": "minion slot",
    "voice": "label",
    "limit": 26,
@@ -26048,7 +26048,7 @@
    "key": "pickup",
    "needs": [],
    "file": "src/ui/models/tip.ts",
-   "line": 25,
+   "line": 34,
    "now": "pickup range",
    "voice": "label",
    "limit": 26,
@@ -26059,7 +26059,7 @@
    "key": "ranged",
    "needs": [],
    "file": "src/ui/models/tip.ts",
-   "line": 23,
+   "line": 32,
    "now": "ranged damage",
    "voice": "label",
    "limit": 26,
@@ -26070,7 +26070,7 @@
    "key": "reach",
    "needs": [],
    "file": "src/ui/models/tip.ts",
-   "line": 26,
+   "line": 35,
    "now": "reach",
    "voice": "label",
    "limit": 26,
@@ -26081,7 +26081,7 @@
    "key": "regen",
    "needs": [],
    "file": "src/ui/models/tip.ts",
-   "line": 24,
+   "line": 33,
    "now": "health regeneration",
    "voice": "label",
    "limit": 26,
@@ -26092,7 +26092,7 @@
    "key": "speed",
    "needs": [],
    "file": "src/ui/models/tip.ts",
-   "line": 24,
+   "line": 33,
    "now": "movement speed",
    "voice": "label",
    "limit": 26,
@@ -26103,7 +26103,7 @@
    "key": "summon",
    "needs": [],
    "file": "src/ui/models/tip.ts",
-   "line": 23,
+   "line": 32,
    "now": "totem damage",
    "voice": "label",
    "limit": 26,
@@ -26114,7 +26114,7 @@
    "key": "swim",
    "needs": [],
    "file": "src/ui/models/tip.ts",
-   "line": 26,
+   "line": 35,
    "now": "swim speed",
    "voice": "label",
    "limit": 26,
@@ -26125,7 +26125,7 @@
    "key": "thorns",
    "needs": [],
    "file": "src/ui/models/tip.ts",
-   "line": 26,
+   "line": 35,
    "now": "damage reflected",
    "voice": "label",
    "limit": 26,
@@ -28338,7 +28338,7 @@
    "key": "arm",
    "needs": [],
    "file": "src/ui/models/tip.ts",
-   "line": 68,
+   "line": 77,
    "now": "Restores {n} mana",
    "voice": "label",
    "limit": 70,
@@ -28352,7 +28352,7 @@
    "key": "arrow_damage",
    "needs": [],
    "file": "src/ui/models/tip.ts",
-   "line": 57,
+   "line": 66,
    "now": "+{n} arrow damage",
    "voice": "label",
    "limit": 70,
@@ -28366,7 +28366,7 @@
    "key": "burns",
    "needs": [],
    "file": "src/ui/models/tip.ts",
-   "line": 59,
+   "line": 68,
    "now": "",
    "voice": "label",
    "limit": 70,
@@ -28384,6 +28384,10 @@
    "assign": "system",
    "slots": [
     "{n}"
+   ],
+   "at": [
+    "src/ui/play/stack.ts:82",
+    "src/ui/windows.ts:620"
    ]
   },
   "tip:cmp_dps": {
@@ -28398,6 +28402,10 @@
    "assign": "system",
    "slots": [
     "{n}"
+   ],
+   "at": [
+    "src/ui/play/stack.ts:83",
+    "src/ui/windows.ts:621"
    ]
   },
   "tip:compared": {
@@ -28412,6 +28420,10 @@
    "assign": "system",
    "slots": [
     "{name}"
+   ],
+   "at": [
+    "src/ui/play/stack.ts:97",
+    "src/ui/windows.ts:635"
    ]
   },
   "tip:craft_anywhere": {
@@ -28425,14 +28437,18 @@
    "now": "Craft anywhere",
    "voice": "label",
    "limit": 70,
-   "assign": "system"
+   "assign": "system",
+   "at": [
+    "src/ui/play/stack.ts:140",
+    "src/ui/windows.ts:703"
+   ]
   },
   "tip:damage": {
    "surface": "tip",
    "key": "damage",
    "needs": [],
    "file": "src/ui/models/tip.ts",
-   "line": 49,
+   "line": 58,
    "now": "{n} {style} damage",
    "voice": "label",
    "limit": 70,
@@ -28453,14 +28469,18 @@
    "voice": "label",
    "limit": 70,
    "assign": "system",
-   "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both"
+   "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both",
+   "at": [
+    "src/ui/play/stack.ts:108",
+    "src/ui/windows.ts:645"
+   ]
   },
   "tip:food": {
    "surface": "tip",
    "key": "food",
    "needs": [],
    "file": "src/ui/models/tip.ts",
-   "line": 66,
+   "line": 75,
    "now": "Restores {n} hunger",
    "voice": "label",
    "limit": 70,
@@ -28474,7 +28494,7 @@
    "key": "fuel",
    "needs": [],
    "file": "src/ui/models/tip.ts",
-   "line": 69,
+   "line": 78,
    "now": "Fuel: burns {n}s",
    "voice": "label",
    "limit": 70,
@@ -28488,7 +28508,7 @@
    "key": "harm_kind",
    "needs": [],
    "file": "src/ui/models/tip.ts",
-   "line": 54,
+   "line": 63,
    "now": "",
    "voice": "label",
    "limit": 70,
@@ -28502,7 +28522,7 @@
    "key": "heal",
    "needs": [],
    "file": "src/ui/models/tip.ts",
-   "line": 67,
+   "line": 76,
    "now": "Restores {n} health",
    "voice": "label",
    "limit": 70,
@@ -28515,8 +28535,8 @@
    "surface": "tip",
    "key": "kind",
    "needs": [],
-   "file": "src/ui/tipView.ts",
-   "line": 9,
+   "file": "src/ui/models/tip.ts",
+   "line": 87,
    "now": "{grade} · {kind}",
    "voice": "label",
    "limit": 70,
@@ -28524,6 +28544,10 @@
    "slots": [
     "{grade}",
     "{kind}"
+   ],
+   "at": [
+    "src/ui/models/tip.ts:87",
+    "src/ui/tipView.ts:9"
    ]
   },
   "tip:kind.armour": {
@@ -28531,7 +28555,7 @@
    "key": "kind.armour",
    "needs": [],
    "file": "src/ui/models/tip.ts",
-   "line": 44,
+   "line": 53,
    "now": "Armour",
    "voice": "label",
    "limit": 24,
@@ -28543,7 +28567,7 @@
    "key": "kind.block",
    "needs": [],
    "file": "src/ui/models/tip.ts",
-   "line": 44,
+   "line": 53,
    "now": "Block",
    "voice": "label",
    "limit": 24,
@@ -28555,7 +28579,7 @@
    "key": "kind.food",
    "needs": [],
    "file": "src/ui/models/tip.ts",
-   "line": 44,
+   "line": 53,
    "now": "Food",
    "voice": "label",
    "limit": 24,
@@ -28567,7 +28591,7 @@
    "key": "kind.material",
    "needs": [],
    "file": "src/ui/models/tip.ts",
-   "line": 44,
+   "line": 53,
    "now": "Material",
    "voice": "label",
    "limit": 24,
@@ -28579,7 +28603,7 @@
    "key": "kind.tool",
    "needs": [],
    "file": "src/ui/models/tip.ts",
-   "line": 44,
+   "line": 53,
    "now": "Tool",
    "voice": "label",
    "limit": 24,
@@ -28591,7 +28615,7 @@
    "key": "kind.trinket",
    "needs": [],
    "file": "src/ui/models/tip.ts",
-   "line": 44,
+   "line": 53,
    "now": "Trinket",
    "voice": "label",
    "limit": 24,
@@ -28603,7 +28627,7 @@
    "key": "kind.usable",
    "needs": [],
    "file": "src/ui/models/tip.ts",
-   "line": 44,
+   "line": 53,
    "now": "Usable",
    "voice": "label",
    "limit": 24,
@@ -28615,7 +28639,7 @@
    "key": "kind.weapon",
    "needs": [],
    "file": "src/ui/models/tip.ts",
-   "line": 44,
+   "line": 53,
    "now": "{style} weapon",
    "voice": "label",
    "limit": 24,
@@ -28630,7 +28654,7 @@
    "key": "light",
    "needs": [],
    "file": "src/ui/models/tip.ts",
-   "line": 70,
+   "line": 79,
    "now": "Gives off light",
    "voice": "label",
    "limit": 70,
@@ -28648,6 +28672,10 @@
    "assign": "system",
    "slots": [
     "{station}"
+   ],
+   "at": [
+    "src/ui/play/stack.ts:140",
+    "src/ui/windows.ts:703"
    ]
   },
   "tip:makes": {
@@ -28662,6 +28690,10 @@
    "assign": "system",
    "slots": [
     "{n}"
+   ],
+   "at": [
+    "src/ui/play/stack.ts:150",
+    "src/ui/windows.ts:713"
    ]
   },
   "tip:mining": {
@@ -28669,7 +28701,7 @@
    "key": "mining",
    "needs": [],
    "file": "src/ui/models/tip.ts",
-   "line": 56,
+   "line": 65,
    "now": "Mining power {power} · speed {speed}",
    "voice": "label",
    "limit": 70,
@@ -28709,7 +28741,11 @@
     "{item}",
     "{have}"
    ],
-   "note": "one ingredient of a recipe and how many the pack holds; the multiplication sign is not in the font"
+   "note": "one ingredient of a recipe and how many the pack holds; the multiplication sign is not in the font",
+   "at": [
+    "src/ui/play/stack.ts:146",
+    "src/ui/windows.ts:708"
+   ]
   },
   "tip:no_difference": {
    "surface": "tip",
@@ -28720,14 +28756,18 @@
    "now": "No difference",
    "voice": "label",
    "limit": 70,
-   "assign": "system"
+   "assign": "system",
+   "at": [
+    "src/ui/play/stack.ts:97",
+    "src/ui/windows.ts:635"
+   ]
   },
   "tip:rate": {
    "surface": "tip",
    "key": "rate",
    "needs": [],
    "file": "src/ui/models/tip.ts",
-   "line": 50,
+   "line": 59,
    "now": "{rate} attacks per second · {dps} damage per second",
    "voice": "label",
    "limit": 70,
@@ -28750,7 +28790,11 @@
    "slots": [
     "{n}"
    ],
-   "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both"
+   "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both",
+   "at": [
+    "src/ui/play/stack.ts:105",
+    "src/ui/windows.ts:642"
+   ]
   },
   "tip:sells_each": {
    "surface": "tip",
@@ -28786,7 +28830,7 @@
    "key": "set",
    "needs": [],
    "file": "src/ui/models/tip.ts",
-   "line": 64,
+   "line": 73,
    "now": "Set ({n}/3): {bonus}",
    "voice": "label",
    "limit": 70,
@@ -28879,6 +28923,10 @@
    "assign": "system",
    "slots": [
     "{bonus}"
+   ],
+   "at": [
+    "src/ui/play/stack.ts:75",
+    "src/ui/windows.ts:614"
    ]
   },
   "tip:set_completes": {
@@ -28893,6 +28941,10 @@
    "assign": "system",
    "slots": [
     "{bonus}"
+   ],
+   "at": [
+    "src/ui/play/stack.ts:74",
+    "src/ui/windows.ts:613"
    ]
   },
   "tip:slot_empty": {
@@ -28908,7 +28960,11 @@
    "slots": [
     "{slot}"
    ],
-   "note": "{slot} is the text of win:slot.head, win:slot.body or win:slot.legs"
+   "note": "{slot} is the text of win:slot.head, win:slot.body or win:slot.legs",
+   "at": [
+    "src/ui/play/stack.ts:70",
+    "src/ui/windows.ts:609"
+   ]
   },
   "tip:src.any": {
    "surface": "tip",
@@ -28925,6 +28981,7 @@
    ],
    "note": "{tag} is a kind of ingredient, filled from tag.name:<tag>; the same words head an ingredient line of the recipe tooltip of src/ui/windows.ts, also listed in at",
    "at": [
+    "src/ui/play/stack.ts:145",
     "src/ui/windows.ts:707",
     "src/data/sources.ts:35"
    ]
@@ -29083,6 +29140,8 @@
    "note": "a name with how many: the head of a recipe tooltip when the recipe makes more than one, a row of the shop's buy-back list, and the arrows a held bow will fire next beside its name",
    "at": [
     "src/ui/hud.ts:466",
+    "src/ui/play/stack.ts:117",
+    "src/ui/play/stack.ts:139",
     "src/ui/windows.ts:487",
     "src/ui/windows.ts:703"
    ]
@@ -29097,7 +29156,11 @@
    "voice": "label",
    "limit": 70,
    "assign": "system",
-   "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both"
+   "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both",
+   "at": [
+    "src/ui/play/stack.ts:110",
+    "src/ui/windows.ts:647"
+   ]
   },
   "tip:take_half": {
    "surface": "tip",
@@ -29108,7 +29171,11 @@
    "now": "Right-click: take half",
    "voice": "label",
    "limit": 70,
-   "assign": "system"
+   "assign": "system",
+   "at": [
+    "src/ui/play/stack.ts:111",
+    "src/ui/windows.ts:648"
+   ]
   },
   "tip:to_chest": {
    "surface": "tip",
@@ -29120,7 +29187,11 @@
    "voice": "label",
    "limit": 70,
    "assign": "system",
-   "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both"
+   "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both",
+   "at": [
+    "src/ui/play/stack.ts:106",
+    "src/ui/windows.ts:643"
+   ]
   },
   "tip:to_forge": {
    "surface": "tip",
@@ -29132,7 +29203,11 @@
    "voice": "label",
    "limit": 70,
    "assign": "system",
-   "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both"
+   "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both",
+   "at": [
+    "src/ui/play/stack.ts:107",
+    "src/ui/windows.ts:644"
+   ]
   },
   "tip:to_hotbar": {
    "surface": "tip",
@@ -29144,7 +29219,11 @@
    "voice": "label",
    "limit": 70,
    "assign": "system",
-   "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both"
+   "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both",
+   "at": [
+    "src/ui/play/stack.ts:109",
+    "src/ui/windows.ts:646"
+   ]
   },
   "tip:to_pack": {
    "surface": "tip",
@@ -29156,7 +29235,11 @@
    "voice": "label",
    "limit": 70,
    "assign": "system",
-   "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both"
+   "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both",
+   "at": [
+    "src/ui/play/stack.ts:109",
+    "src/ui/windows.ts:646"
+   ]
   },
   "tip:turns": {
    "surface": "tip",
@@ -29174,7 +29257,7 @@
    "key": "uses_arm",
    "needs": [],
    "file": "src/ui/models/tip.ts",
-   "line": 51,
+   "line": 60,
    "now": "Uses {n} mana",
    "voice": "label",
    "limit": 70,
@@ -29188,7 +29271,7 @@
    "key": "uses_arrows",
    "needs": [],
    "file": "src/ui/models/tip.ts",
-   "line": 52,
+   "line": 61,
    "now": "Uses arrows",
    "voice": "label",
    "limit": 70,
@@ -29203,7 +29286,11 @@
    "now": "Already worn: a second one adds nothing",
    "voice": "label",
    "limit": 70,
-   "assign": "system"
+   "assign": "system",
+   "at": [
+    "src/ui/play/stack.ts:86",
+    "src/ui/windows.ts:624"
+   ]
   },
   "tip:yields": {
    "surface": "tip",
@@ -30037,6 +30124,46 @@
     "src/sim/rules.ts:82"
    ]
   },
+  "ui.core:sell_again": {
+   "surface": "ui.core",
+   "key": "sell_again",
+   "needs": [],
+   "file": "src/ui/play/stack.ts",
+   "line": 105,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-core"
+  },
+  "ui.core:sells_for": {
+   "surface": "ui.core",
+   "key": "sells_for",
+   "needs": [],
+   "file": "src/ui/play/stack.ts",
+   "line": 120,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-core",
+   "slots": [
+    "{price}"
+   ]
+  },
+  "ui.core:sells_stack": {
+   "surface": "ui.core",
+   "key": "sells_stack",
+   "needs": [],
+   "file": "src/ui/play/stack.ts",
+   "line": 120,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-core",
+   "slots": [
+    "{price}",
+    "{total}"
+   ]
+  },
   "ui.core:small": {
    "surface": "ui.core",
    "key": "small",
@@ -30175,7 +30302,11 @@
    "now": "Click: lay out · Right-click: craft one · Shift-click: craft all",
    "voice": "label",
    "limit": 80,
-   "assign": "system"
+   "assign": "system",
+   "at": [
+    "src/ui/play/stack.ts:153",
+    "src/ui/windows.ts:239"
+   ]
   },
   "win:buy": {
    "surface": "win",
@@ -30733,7 +30864,11 @@
    "voice": "label",
    "limit": 10,
    "assign": "system",
-   "note": "the label under an armour slot, and the word put into {slot} of tip:slot_empty"
+   "note": "the label under an armour slot, and the word put into {slot} of tip:slot_empty",
+   "at": [
+    "src/ui/play/stack.ts:61",
+    "src/ui/windows.ts:46"
+   ]
   },
   "win:slot.fuel": {
    "surface": "win",
@@ -30761,7 +30896,11 @@
    "voice": "label",
    "limit": 10,
    "assign": "system",
-   "note": "the label under an armour slot, and the word put into {slot} of tip:slot_empty"
+   "note": "the label under an armour slot, and the word put into {slot} of tip:slot_empty",
+   "at": [
+    "src/ui/play/stack.ts:61",
+    "src/ui/windows.ts:46"
+   ]
   },
   "win:slot.legs": {
    "surface": "win",
@@ -30773,7 +30912,11 @@
    "voice": "label",
    "limit": 10,
    "assign": "system",
-   "note": "the label under an armour slot, and the word put into {slot} of tip:slot_empty"
+   "note": "the label under an armour slot, and the word put into {slot} of tip:slot_empty",
+   "at": [
+    "src/ui/play/stack.ts:61",
+    "src/ui/windows.ts:46"
+   ]
   },
   "win:slot.ore": {
    "surface": "win",

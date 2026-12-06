@@ -1,9 +1,11 @@
 // What the mock does with stacks when a slot is pressed: the table of section 7 played out on sample stores. The game
 // will turn the same presses into its own ops; here they change the arrays the screens are built from.
-import { type Stack, thing } from '../../sample/play-items';
+import type { Tip, TipLine } from '../../node';
+import { type Stack, stackTip, thing } from '../../sample/play-items';
+import type { HandPort, Hint, Place } from './port';
 
+export type { Place };
 export type Store = (Stack | null)[];
-export interface Place { store: string; i: number }
 
 export interface HandRules {
   /** Whether a slot takes a stack; every slot takes everything when not given. */
@@ -19,8 +21,9 @@ export interface HandRules {
 function same(a: Stack, b: Stack): boolean { return a.key === b.key && a.mod === b.mod; }
 function max(s: Stack): number { return thing(s.key).stack; }
 
-export class Hand {
+export class Hand implements HandPort {
   held: Stack | null = null;
+  onRefuse: ((p: Place) => void) | null = null;
   /** The press that began a drag took its stack, so letting go over another slot puts it there. */
   private took: Place | null = null;
   /** What left the pack into the world, newest last, for the screens that show it. */
@@ -33,7 +36,10 @@ export class Hand {
 
   takes(p: Place, s: Stack): boolean { return this.rules.takes ? this.rules.takes(p, s) : true; }
 
-  private refuse(p: Place): void { this.rules.refused?.(p); }
+  private refuse(p: Place): void { this.rules.refused?.(p); this.onRefuse?.(p); }
+
+  icon(s: Stack): string { return thing(s.key).icon; }
+  tip(s: Stack, hint: Hint, extra?: TipLine[]): Tip | null { return stackTip(s, hint, extra); }
 
   /** A left press: take, put, join or swap; with shift, send the stack across; with a second quick press, gather. */
   left(p: Place, shift = false, double = false): void {

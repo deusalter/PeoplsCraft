@@ -573,8 +573,8 @@ for (const [key, steps] of CODEX) {
 }
 // ---- step 5: every entry of the Text headings of docs/rpg/DESIGN.md, in the file of its part (0.8) ----
 /** The core's words of step 6 (ui-core.json), and the slots of those that take any. */
-const UI_CORE = ['small'];
-const UI_CORE_SLOTS = {};
+const UI_CORE = ['small', 'sell_again', 'sells_for', 'sells_stack'];
+const UI_CORE_SLOTS = { sells_for: ['{price}'], sells_stack: ['{price}', '{total}'] };
 {
   const TOWNSFOLK = ['wayfinder', 'provisioner', 'smith', 'apothecary', 'tinker', 'runescribe', 'beastcaller'];
   const ELDERS = ['elder_shade', 'elder_lurker', 'elder_gnawer', 'elder_knight', 'elder_stalker', 'elder_thorn', 'elder_bat', 'elder_ray', 'elder_shard'];

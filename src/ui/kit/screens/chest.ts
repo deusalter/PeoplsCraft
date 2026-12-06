@@ -3,7 +3,8 @@ import type { Node, Ui } from '../node';
 import { measure } from '../font/measure';
 import { button } from '../parts/button';
 import { slab } from '../parts/slab';
-import { Bench, overWorld, packBlock, place, small, stackGrid } from './play/common';
+import { Bench, overWorld, place, small, stackGrid } from './play/common';
+import { packBlock } from './play/mock-common';
 import { Hand, store } from './play/hand';
 import type { NamedScreen } from './index';
 

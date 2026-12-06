@@ -8,7 +8,8 @@ import { burnGauge, progressArrow } from '../parts/gauges';
 import { slab } from '../parts/slab';
 import { type RowSpec, well } from '../parts/well';
 import { type Stack, gradeColour, stackTip, thing } from '../sample/play-items';
-import { Bench, STILL, ink, overWorld, packBlock, place, small, stackSlot } from './play/common';
+import { Bench, STILL, ink, overWorld, place, small, stackSlot } from './play/common';
+import { packBlock } from './play/mock-common';
 import { Hand, type Place, store } from './play/hand';
 import type { NamedScreen } from './index';
 

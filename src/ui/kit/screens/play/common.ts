@@ -11,8 +11,7 @@ import { button } from '../../parts/button';
 import { type SlotMark, paintSlot } from '../../parts/slot';
 import { heldStack } from '../../root';
 import { centred } from '../../scale';
-import { type Stack, stackTip, thing } from '../../sample/play-items';
-import type { Hand, Place } from './hand';
+import type { HandPort, Place, Stack } from './port';
 
 /**
  * A browser driven by a script (the shot and grid scripts) reports itself; there every moving part stands at a fixed
@@ -91,10 +90,10 @@ export function place(ui: Ui, w: number, h: number, top = 0): Window {
 // ---- slots wired to the hand
 
 /** What every slot of a screen shares: the hand, the root, and when each slot was last refused. */
-export class Bench {
+export class Bench<H extends HandPort = HandPort> {
   refusedAt = new Map<string, number>();
-  constructor(public hand: Hand, public ui: Ui) {
-    hand.rules.refused = (p) => this.refuse(`${p.store}.${p.i}`);
+  constructor(public hand: H, public ui: Ui) {
+    hand.onRefuse = (p) => this.refuse(`${p.store}.${p.i}`);
   }
 
   refuse(id: string): void {
@@ -112,7 +111,7 @@ export class Bench {
   /** After the hand changed: the held stack follows the pointer, and the screen is built again. */
   after(): void {
     const h = this.hand.held;
-    this.ui.held = h ? heldStack(thing(h.key).icon, h.n) : null;
+    this.ui.held = h ? heldStack(this.hand.icon(h), h.n) : null;
     this.ui.invalidate();
   }
 }
@@ -144,7 +143,7 @@ export interface StackSlotOpts {
 }
 
 /** A slot of a store, wired to the hand by the table of section 7. */
-export function stackSlot(b: Bench, p: Place, o: StackSlotOpts): Node {
+export function stackSlot(b: Bench<HandPort>, p: Place, o: StackSlotOpts): Node {
   const id = `${p.store}.${p.i}`;
   const h = b.hand;
   const stack = o.show !== undefined ? o.show : o.locked !== undefined ? o.locked : h.get(p);
@@ -158,12 +157,12 @@ export function stackSlot(b: Bench, p: Place, o: StackSlotOpts): Node {
     paint: (s, live) => {
       paintSlot(s, {
         ramp: o.ramp, large: o.large, mark, noLock: o.noLock,
-        stack: stack ? { icon: thing(stack.key).icon, n: stack.n } : null,
+        stack: stack ? { icon: h.icon(stack), n: stack.n } : null,
         silhouette: o.silhouette, missing: stack ? undefined : o.missing,
       }, live);
       if (!stack && o.silMap && o.ramp !== 'dark') s.draw(o.silMap, o.large ? 5 : 1, o.large ? 5 : 1, { flat: tone(o.ramp, live.hover ? 'sh' : 'dk') });
     },
-    tip: o.tip ?? (() => (stack ? stackTip(stack, o.hint ?? (o.locked !== undefined ? 'none' : 'slot'), o.extra) : null)),
+    tip: o.tip ?? (() => (stack ? h.tip(stack, o.hint ?? (o.locked !== undefined ? 'none' : 'slot'), o.extra, o.show === undefined && o.locked === undefined ? p : undefined) : null)),
     on: {
       down: (e) => {
         if (o.press?.(e)) { b.after(); return; }
@@ -210,16 +209,19 @@ export function small(id: string, x: number, y: number, w: number, label: string
   return button({ id, x, y, w, h, label, onPress, ramp });
 }
 
+/** The words of the pack block, from the game's text or the mock's sample. */
+export interface PackWords { pack: string; sortPack: string }
+
 /**
  * The pack under a container's own slots: "Pack" at 8, `labelY`, its "Sort pack" button ending at 168, `labelY - 4`, the
  * nine by three at 8, `slotsY` and the hotbar row four units below it. The button names its grid: over a chest two
- * buttons both called "Sort" were told apart only by where they stood.
+ * buttons both called "Sort" were told apart only by where they stood. No button when `onSort` is null.
  */
-export function packBlock(b: Bench, ramp: Ramp, labelY: number, slotsY: number, o: { sort?: boolean; each?: (store: string, i: number) => Partial<StackSlotOpts> } = {}): Node[] {
-  const out: Node[] = [ink(8, labelY, 'Pack')];
-  const sortW = measure('Sort pack') + 10;
-  if (o.sort !== false) out.push(small('pack.sort', 168 - sortW, labelY - 4, sortW, 'Sort pack', () => { b.hand.sort('pack'); b.after(); }, ramp));
-  out.push(stackGrid(b, { store: 'pack', x: 8, y: slotsY, cols: 9, rows: 3, ramp, each: o.each ? (i) => o.each!('pack', i) : undefined }));
-  out.push(stackGrid(b, { store: 'bar', x: 8, y: slotsY + 58, cols: 9, rows: 1, ramp, each: o.each ? (i) => o.each!('bar', i) : undefined }));
+export function packRows(b: Bench, ramp: Ramp, labelY: number, slotsY: number, words: PackWords, onSort: (() => void) | null, each?: (store: string, i: number) => Partial<StackSlotOpts>): Node[] {
+  const out: Node[] = [{ ...ink(8, labelY, words.pack), id: 'label:pack' }];
+  const sortW = measure(words.sortPack) + 10;
+  if (onSort) out.push(small('btn:sort-pack', 168 - sortW, labelY - 4, sortW, words.sortPack, onSort, ramp));
+  out.push(stackGrid(b, { store: 'pack', x: 8, y: slotsY, cols: 9, rows: 3, ramp, each: each ? (i) => each('pack', i) : undefined }));
+  out.push(stackGrid(b, { store: 'bar', x: 8, y: slotsY + 58, cols: 9, rows: 1, ramp, each: each ? (i) => each('bar', i) : undefined }));
   return out;
 }

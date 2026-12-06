@@ -9,7 +9,8 @@ import { ring, sunk } from '../parts/common';
 import { type TabSpec, tabbedSlab } from '../parts/tabs';
 import { PRICE_IN, ROW_H, TRACK_W, paintPrice, paintThumb } from '../parts/well';
 import { type Stack, stackGrade, stackName, stackTip, thing } from '../sample/play-items';
-import { Bench, overWorld, packBlock, place } from './play/common';
+import { Bench, overWorld, place } from './play/common';
+import { packBlock } from './play/mock-common';
 import { Hand, store } from './play/hand';
 import type { NamedScreen } from './index';
 

@@ -8,7 +8,8 @@ import { button } from '../parts/button';
 import { burnGauge, progressArrow } from '../parts/gauges';
 import { slab } from '../parts/slab';
 import { MODS, type Stack, stackGrade, stackName, stackTip, thing, gradeColour } from '../sample/play-items';
-import { Bench, STILL, cutLine, overWorld, packBlock, place, stackSlot } from './play/common';
+import { Bench, STILL, cutLine, overWorld, place, stackSlot } from './play/common';
+import { packBlock } from './play/mock-common';
 import { Hand, type Place, store } from './play/hand';
 import type { NamedScreen } from './index';
 
