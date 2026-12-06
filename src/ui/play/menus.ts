@@ -430,8 +430,11 @@ export function createGameMenu(_ui: HTMLElement, g: MenuGame): GameMenu {
     const t = g.session.transport as { url?: string };
     try { return t.url ? new URL(t.url).host : ''; } catch { return ''; }
   };
+  // a slider dragged across its steps applies once it rests: the view's distance rebuilds the world's shell each time
+  let applyT: ReturnType<typeof setTimeout> | null = null;
   const applied = (scale: boolean): void => {
-    g.applySettings();
+    if (applyT) clearTimeout(applyT);
+    applyT = setTimeout(() => { applyT = null; g.applySettings(); }, 150);
     if (scale) host.root.setScale(g.cfg.settings.uiScale || 'auto');
   };
   // The HUD is not drawn under the pause and its screens: its banner, prompt and toasts stood among the menu's lines. It
