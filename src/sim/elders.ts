@@ -1,8 +1,9 @@
 // Older animals: the elder job and its target rule (docs/rpg/DESIGN.md 8).
 import { DIMS } from '../data/dims';
 import { MOB_LIST, type MobDef } from '../data/mobs';
+import { MS_DOWN, MS_GRIP } from '../data/states';
 import { type ElderSite, elderSites } from '../world/gen/elders';
-import { type AttackRunner, type ElderState, runAttack } from './boss';
+import { type AttackRunner, type ElderState, floorNear, runAttack } from './boss';
 import { dayAmount } from './clock';
 import type { Mob } from './mobs';
 import { active, type SimPlayer } from './player';
@@ -260,6 +261,15 @@ export class ElderSim {
     // adds at fractions of life
     const frac = m.hp / m.maxHp, add = e.adds;
     if (add?.at) for (const at of add.at) if (frac <= at && !b.added.includes(at)) { b.added.push(at); this.adds(realm, m, add.mob, add.n); realm.sound('summon', 1, 0.8, m.x, m.y, m.z); }
+    // 2.3: gripped or downed it breaks off its attack and starts none; the step of its kind holds it still or lets it fall
+    if (m.st & (MS_GRIP | MS_DOWN)) {
+      if (es.atk) {
+        if (m.noclip) { m.noclip = false; m.y = floorNear(realm, m.x, m.z, m.y); m.tpn++; }
+        es.atk = null; es.wind = 0; es.cd = e.cd[0] + sim.rnd() * (e.cd[1] - e.cd[0]);
+      }
+      es.pose -= es.pose * Math.min(1, dt * 6);
+      return [0, 0];
+    }
     if (!pl) {
       es.atk = null;
       // Rim Vihanga circles 20 strides out from its spot when it is after nobody
