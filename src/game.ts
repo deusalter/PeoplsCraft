@@ -186,6 +186,7 @@ export class Game {
     this.gfx.scene.add(this.ents.mobRender.shadows.mesh, this.ents.dropRender.group, this.ents.playerRender.group);
     // the route of every key goes in ahead of Input's own listener
     this.host = makeHost({ small: tx('ui.core:small'), icons: iconSource(this.icons) });
+    if (cfg.det) this.host.root.clock = () => this.time;
     this.host.onCue = (c) => { if (c === 'refuse') this.audio.play('error', 0.4); else if (c === 'press' || c === 'tab' || c === 'page') this.audio.play('click', c === 'press' ? 0.5 : 0.4); };
     this.hud = new PlayHud(this, this.host); this.win = new PlayWindows(this.host, this); this.menu = createGameMenu(this);
     installKeys(this.host, {

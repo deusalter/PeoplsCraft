@@ -12,7 +12,7 @@ import { type GroundSource, type GroundTone, KeptPicture, type StorePlanView, ch
 import { CHART_H, CHART_W, type ChartThing, type MapRow, type MapView, type PlaceGlyph, mapScreen } from '../kit/screens/play/mapview';
 import type { MapModel } from '../models/map';
 import type { PlayGame } from './game';
-import type { PlayWindow } from './host';
+import { type PlayWindow, makeHost } from './host';
 
 /** Strides to the unit on the living ground and the other realms (DIRECTION, World map). */
 const ZOOMS = [8, 4, 2] as const;
@@ -26,6 +26,8 @@ function storeZooms(m: MapModel): number[] {
   const fit = Math.max(0.125, Math.ceil((ext / (0.7 * CHART_W)) * 8) / 8);
   return [fit * 4, fit * 2, fit];
 }
+/** The interface's clock in milliseconds: the page's, or the game's own time in a world stepped by its script. */
+const now = (): number => makeHost().root.t * 1000;
 /** The model is asked again this often while the map is open: friends move, pings come and go. */
 const MODEL_MS = 250;
 /** Of each frame, at most this many milliseconds go to working out the chart's ground (map 5, fault 8). */
@@ -85,7 +87,7 @@ export function mapWindow(g: PlayGame, close: () => void): PlayWindow {
   /** Where the chart is centred when it was panned or a row chosen; null follows the player (or the store's plan). */
   let pan: { x: number; z: number } | null = null;
   let chosenId: string | null = null, kind = 0, allPlaces = false;
-  let m: MapModel = g.mapInput(tab, 4), modelAt = performance.now(), stamp = 0, sig = '';
+  let m: MapModel = g.mapInput(tab, 4), modelAt = now(), stamp = 0, sig = '';
   let ui: { invalidate(): void } | null = null;
   tab = m.tab;
 
@@ -97,7 +99,7 @@ export function mapWindow(g: PlayGame, close: () => void): PlayWindow {
 
   function refresh(): void {
     m = g.mapInput(tab, isStore() ? 2 : (ZOOMS[zoomI.ground] as 8 | 4 | 2));
-    tab = m.tab; modelAt = performance.now();
+    tab = m.tab; modelAt = now();
     const z = zoom(), u = (v: number): number => Math.round(v / z);
     const next = JSON.stringify([m.tabs.map((t) => t.key), m.tab, m.me && [u(m.me.x), u(m.me.z), facing(m.me.yaw)], m.friends.map((f) => [f.seat, u(f.x), u(f.z)]),
       m.marks.map((k) => [k.id, k.by]), m.pings.map((p) => [p.seat, u(p.x), u(p.z)]), m.travel, m.places.length, m.places.filter((p) => p.killed).length,
@@ -236,7 +238,7 @@ export function mapWindow(g: PlayGame, close: () => void): PlayWindow {
         tabs: m.tabs.map((t) => ({ id: `tab:map.${String(t.key)}`, icon: typeof t.key === 'number' ? TAB_ICONS[t.key] : 'stone_bricks', name: t.name })),
         tab: Math.max(0, m.tabs.findIndex((t) => t.key === m.tab)),
         zoom: z, zooms: zooms(), centre: c, picture: pic, things: list, rings: m.held.map((h) => ({ x: h.x, z: h.z, r: h.r })),
-        blink: (Math.floor(performance.now() / 300) & 1) === 0,
+        blink: (Math.floor(now() / 300) & 1) === 0,
         grab, rows: rs, chosen, kind: isStore() ? null : kind, travel: travel(), under,
         words: {
           pointAt: tx('ui.crew:point_at'), farther: tx('ui.crew:farther'), farthest: tx('ui.crew:farthest'), closer: tx('ui.crew:closer'), closest: tx('ui.crew:closest'),
@@ -255,9 +257,9 @@ export function mapWindow(g: PlayGame, close: () => void): PlayWindow {
       return mapScreen(view, u);
     },
     rev: () => {
-      if (performance.now() - modelAt > MODEL_MS) refresh();
+      if (now() - modelAt > MODEL_MS) refresh();
       work();
-      const blink = m.pings.length ? Math.floor(performance.now() / 300) & 1 : 0;
+      const blink = m.pings.length ? Math.floor(now() / 300) & 1 : 0;
       return `${pic.rev}|${stamp}|${blink}|${builtRev}`;
     },
     key: keyed,

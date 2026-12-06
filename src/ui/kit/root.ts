@@ -128,7 +128,10 @@ export class Root implements Ui {
 
   get w(): number { return this.layout.w; }
   get h(): number { return this.layout.h; }
-  get t(): number { return (performance.now() - this.t0) / 1000; }
+  /** Seconds as the interface counts them; a game stepped only by its script (`&det`) gives its own time here, so that
+   *  what blinks or waits is drawn the same in the frame a script reads and in the picture it takes. */
+  clock: (() => number) | null = null;
+  get t(): number { return this.clock ? this.clock() : (performance.now() - this.t0) / 1000; }
 
   // ---- size
 
