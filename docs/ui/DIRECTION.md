@@ -3344,6 +3344,19 @@ Size 427 by 240. Material: ground tile. Anchor: the whole screen.
 
 ### Pause
 
+Size 216 by H, H = 21 + 10 for each line + 6 + 20 for each button + 4. Material: clay. Anchor: centre of the menus' block of 427 by 240, over the world under a half of `root.0`, the dim behind any window. (Corrected in the critics' repair: the first drawing below stood bare grey lines and a column of stone buttons on the dimmed world. Its grey saved line could not be read over grass, and a centred title over four stone buttons was the tradition's own game menu, nothing of this world. A clay slab behind stone buttons had read as a web dialog for setting two materials against each other; here the buttons are clay too, one material, as a window's own buttons are.)
+
+| | Part | x | y | w | h | What |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| Z0 | slab | 105 | centred | 216 | H | clay slab, its title "Paused" in ink at 8, 6 as every window's |
+| Z2 | text | 8 | 21 | 200 | 10 | on a server: the place and its address, "Spark  spark.local:8420", ink |
+| Z3 | text | 8 | 21 | 200 | 10 | alone: the world's name, ink; ink.faded when the save failed, so that the warning under it takes the eye |
+| Z4 | text | 8 | 31 | 200 | 10 | alone: when it was saved, "Saved 0:42 ago" or "Saving", in ink.faded, or why not in `blood.dk`; on a server: who is on and that the world goes on, in ink.faded |
+| Z5 to Z9 | buttons | 8 | 47 | 200 | 16 | clay buttons 4 apart: "Back to the game", "Settings", "Controls", on a server "Crew", then "Save and leave" ("Leave" on a server). When the last save failed, the last is "Try to save again" and under it "Leave without saving", its label `blood.dk` |
+
+The first drawing, kept for its parts' names:
+
+
 Size 427 by 240. Material: none. The world under a half of `root.0`, the dim behind any window, and on it the menus' column of 200, centred on x, measured from the top of a block 240 tall centred on the screen, as the tradition's game menu stands.
 
 ```
@@ -3405,7 +3418,7 @@ Drawn on a server. Alone, Z2 and Z8 are left out and Z3 and Z4 stand in their pl
 | Z9 | button | 113 | 178 | 200 | 20 | "Save and leave"; on a server "Leave" |
 | | | | | | | When the last save failed, the last button is "Try to save again" and another stands 24 under it: "Leave without saving", its label `blood.lt` when hovered or pressed in place of `ember.hi`. A door must never promise the save the line above says cannot happen |
 
-- **Shows.** The title, the world and whether it is saved, in salt and grey over the dimmed world, the lines under the title (Z2 to Z4) bare on the dimmed world with their shadow, 10 apart. A strip of the chat wash cut to their width was tried so that `root.4` would read on the sky, and read as a web label chip, the one plate on the screen, and under a red line as an alert banner; and the stone buttons in a column under them: no slab. A clay slab behind the stone buttons set two materials against each other and boxed a column that needed no box, which read as a web dialog.
+- **Shows.** The title, the world and whether it is saved, in ink on the clay slab (corrected above; the first drawing stood the lines under the title (Z2 to Z4) bare on the dimmed world with their shadow, 10 apart). A strip of the chat wash cut to their width was tried so that `root.4` would read on the sky, and read as a web label chip, the one plate on the screen, and under a red line as an alert banner; and the stone buttons in a column under them: no slab. A clay slab behind the stone buttons set two materials against each other and boxed a column that needed no box, which read as a web dialog.
 - **Clickable.** The buttons.
 - **Keys.** Esc goes back to the game. Up, Down, Enter.
 - **First.** Focus on "Back to the game", not drawn until a key moves it: a frame on open reads as a hovered button.
