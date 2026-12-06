@@ -222,8 +222,8 @@ The exact count of each tile is in section 9. Rules for a set of variants:
 
 | Rotation | Meaning | Who |
 | --- | --- | --- |
-| `turn` | any of four quarter-turns, and mirrored, on every face | anything with no grain, no top and no writing: natural rock and soil, clay, mud, ores, crystal, leaves, caps, the hollow's and the islands' grounds, log ends, the nest, the moss stone |
-| `mirror` | left-right flip only | anything with a grain or an up: bark, strata (`deepstone`, `sandstone`), the root's grain (`bedrock`), sand ripples and snow drifts (one wind lays them all one way), gravel (each pebble lit from above), turf and snow sides, thatch, cross plants, the torch, the lantern, fire |
+| `turn` | any of four quarter-turns, and mirrored, on every face | anything with no grain, no top and no writing: natural rock and soil, clay, mud, ores, crystal, leaves, caps, the hollow's and the islands' grounds, log ends, the nest |
+| `mirror` | left-right flip only | anything with a grain or an up: bark, strata (`deepstone`, `sandstone`), the root's grain (`bedrock`), sand ripples and snow drifts (one wind lays them all one way), gravel (each pebble lit from above), the moss stone (moss lies on the lips under its bed), turf and snow sides, thatch, cross plants, the torch, the lantern, fire |
 | `none` | never changes | boards, bricks, every made block, every station face, altars, frames, doors, chests, metal blocks, the gate openings, lava (it moves on its own; water turns, since its two drifting copies are each picked per cell) |
 
 A turn on a side face is allowed for `turn` tiles: stone has no up. Writing, mouths, rows and anything a viewer would see upside down are `none`.
@@ -517,7 +517,7 @@ Columns: **ramps** (main ramp first), **kind** (section 5; a second letter is in
 | `crystal_cyan` | aether, arm.dk (glow) | c | 2 | M | spire (standing columns, so it only mirrors) |
 | `crystal_violet` | eclipse (glow) | c | 2 | T | spire |
 | `crystal_amber` | ember, gold (glow) | c | 2 | T | spire |
-| `moss_stone` | stone, pine, sap | m | 3 | T | forest |
+| `moss_stone` | stone, pine, timber.sh (the leaf) | m | 3 | M | forest (moss lies in the bed and on the lips under it, so it mirrors only) |
 | `bone_block` | clay (salt, lt, face) | m | 2 | T | — |
 | `storm_block` | stone, snow, arm.lt | g | 2 | T | — |
 | `crack0` | root.0 (cut-out) | — | 1 | N | — |
