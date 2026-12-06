@@ -1,7 +1,7 @@
 // The named old things (docs/rpg/DESIGN.md 4.2, 4.10).
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { MS_DOWN, MS_LOOSE, msIndex } from '../../src/data/states';
+import { MS_DOWN, MS_LOOSE, MS_PIN, msIndex } from '../../src/data/states';
 import { MOBS } from '../../src/data/mobs';
 import { mulberry32 } from '../../src/core/noise';
 import { rollModifier } from '../../src/data/items';
@@ -13,6 +13,7 @@ import { oldPlanted } from '../../src/sim/old';
 import { apply } from '../../src/sim/states';
 import { knockBody, PlayerBody, WALK } from '../../src/sim/body';
 import { crew, kill, put } from './codexlib';
+import { ranks } from './skillslib';
 
 function wear(p: ReturnType<typeof crew>['a'], helm: string | null, body: string | null, legs: string | null): void {
   p.inv.armor[0] = helm ? { k: helm, n: 1 } : null; p.inv.armor[1] = body ? { k: body, n: 1 } : null; p.inv.armor[2] = legs ? { k: legs, n: 1 } : null;
@@ -97,6 +98,22 @@ test('the Wire Net downs two crag_bats 1.5 apart for 4 s and lies there to be pi
   assert.ok(b1.st & MS_DOWN, 'the first'); assert.ok(b2.st & MS_DOWN, 'the second');
   assert.equal(b1.stT[msIndex(MS_DOWN)], 4);
   assert.ok(r.realm.drops.list.some((d) => d.active && d.it.k === 'flier_net'));
+});
+test('the Wire Net harms nobody it strikes, and an archer\'s ranks do not fire from it', () => {
+  const r = crew(), a = r.a, top = r.store.top, m = put(r, 'frost_stalker', 0.5, top, 4.5);
+  ranks(a, { r5: 3, r6b: 1 });
+  a.inv.slots[0] = { k: 'flier_net', n: 1 }; a.inv.sel = 0; a.inv.touch();
+  a.body.yaw = Math.PI; a.body.pitch = 0; a.useCredit = 10;
+  m.y = top + 1.6 - m.h / 2; const hp = m.hp;
+  r.ev.length = 0;
+  onItem(r.sim, a, { t: 'item', seq: 1, slot: 0 });
+  for (let i = 0; i < 60 && r.realm.proj.alive; i++) { m.x = 0.5; m.z = 4.5; r.realm.proj.tick(1 / 60); }
+  assert.equal(r.realm.proj.alive, 0, 'the net came down');
+  assert.ok(r.realm.drops.list.some((d) => d.active && d.it.k === 'flier_net' && Math.abs(d.z - 4.5) < 1.5), 'where it struck the stalker');
+  assert.equal(m.hp, hp, 'no harm');
+  assert.equal(m.hitBy.size, 0, 'no share of the kill');
+  assert.equal(m.st & MS_PIN, 0, 'not pinned');
+  assert.ok(!r.ev.some(([, e]) => e[0] === 'sp'), 'not marked');
 });
 test('the Sealed Jar opened in the open brings 6 + 2n feeders within 28; old things take no setting', () => {
   const r = crew({ clock: 0.6 }), a = r.a;

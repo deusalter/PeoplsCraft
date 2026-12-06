@@ -113,7 +113,9 @@ export class ProjSim {
     if (p.player) {
       this.cur = p;
       const r = rayHitMobs(realm.mobs.list, p.x, p.y, p.z, dx, dy, dz, stop, p.def.size * 0.5 + 0.1, this.canHit);
-      if (r) {
+      // the Wire Net stops at the body it strikes and harms nobody: what it does is in `oldProjEnd` (4.2)
+      if (r && p.def === PROJECTILES.net) { stop = r.t; dead = true; how = 2; }
+      else if (r) {
         const by = p.by ? sim.players.get(p.by) ?? null : null;
         realm.mobs.hurt(r.m, p.dmg, p.vx, p.vz, p.knock, p.crit, by, null, p.harm);
         if (r.m.active) {
