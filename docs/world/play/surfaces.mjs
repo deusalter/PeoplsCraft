@@ -524,10 +524,10 @@ for (const n of npcs) {
   for (let s = from; s <= 8; s++) add('folk.stage', `${n.key}.${s}`, { needs: [...needs, 'boss:' + s], voice, planned: true });
   for (const sit of ['night', 'dark', 'attack', 'idle', 'buy', 'sell', 'short', 'leave']) add('folk.' + sit, n.key, { needs, voice, planned: true });
 }
-add('folk.extra', 'wayfinder.moon_tonight', { needs: ['npc:wayfinder', 'event:moon'], file: 'src/ui/web/containers.ts', ...find('src/ui/web/containers.ts', 'Amāvassa is tonight. The Chandasāvak carry the slivers.') });
-add('folk.extra', 'wayfinder.moon_in', { needs: ['npc:wayfinder', 'event:moon'], file: 'src/ui/web/containers.ts', ...find('src/ui/web/containers.ts', 'Amāvassa is in ${moon} night', 'Amāvassa is in {n} night(s).'), note: 'two forms are needed: one night, and {n} nights' });
+add('folk.extra', 'wayfinder.moon_tonight', { needs: ['npc:wayfinder', 'event:moon'], file: 'src/ui/play/shop.ts', ...find('src/ui/play/shop.ts', 'Amāvassa is tonight. The Chandasāvak carry the slivers.') });
+add('folk.extra', 'wayfinder.moon_in', { needs: ['npc:wayfinder', 'event:moon'], file: 'src/ui/play/shop.ts', ...find('src/ui/play/shop.ts', 'Amāvassa is in ${moon} night', 'Amāvassa is in {n} night(s).'), note: 'two forms are needed: one night, and {n} nights' });
 add('folk.extra', 'wayfinder.moon_in_one', { needs: ['npc:wayfinder', 'event:moon'], planned: true, note: 'the form for one night' });
-add('folk.extra', 'wayfinder.next', { needs: ['npc:wayfinder'], file: 'src/ui/web/containers.ts', ...find('src/ui/web/containers.ts', "'Next: '", 'Next: {said}'), limit: 20, note: 'what comes before the telling of the next task; {said} is the task.said line, and the text may be {said} alone' });
+add('folk.extra', 'wayfinder.next', { needs: ['npc:wayfinder'], file: 'src/ui/play/shop.ts', ...find('src/ui/play/shop.ts', "'Next: '", 'Next: {said}'), limit: 20, note: 'what comes before the telling of the next task; {said} is the task.said line, and the text may be {said} alone' });
 add('folk.extra', 'deserter.burrower', { needs: ['npc:deserter', 'boss:2'], voice: 'sand', planned: true, note: 'said once: what was in the body of the burrower when the crew boiled it down (4.4)' });
 add('walker.say', 'dusk', { planned: true, lines: [4, 6], needs: ['mob:n_walker'] });
 add('walker.say', 'dark', { planned: true, lines: [1, 2], needs: ['mob:n_walker', 'event:moon'] });
@@ -581,9 +581,11 @@ const UI_CORE_SLOTS = { feeders: ['{n}'], buff_def: ['{n}'], buff_heal: ['{n}'],
 /** The benches lane's words of step 6 (ui-benches.json), and the slots of those that take any. */
 const UI_BENCHES = ['sort_pack', 'sort_chest', 'works', 'from', 'secs', 'only_bed', 'no_ore', 'needs_fuel', 'built_in', 'hollow', 'hollow_tip',
   'bed_lit', 'bed_cold', 'bed_heats', 'fuel_for', 'no_fire', 'fuel_below',
-  'station_patterns', 'nothing_joins', 'pieces_short', 'n_short', 'one_short', 'ready_to_join', 'no_join', 'second_short', 'lay_two', 'left'];
+  'station_patterns', 'nothing_joins', 'pieces_short', 'n_short', 'one_short', 'ready_to_join', 'no_join', 'second_short', 'lay_two', 'left',
+  'buy', 'sell', 'asked', 'sit', 'title_buy', 'title_sell', 'title_asked', 'title_sit', 'price_each', 'price_lot', 'price_short', 'none_sold', 'no_stone', 'metres', 'ask_where', 'ask_how', 'coin_of', 'fuel_carried', 'fuel_short', 'by_night', 'by_day', 'no_walker', 'nothing_yet', 'buy_one', 'buy_ten', 'buy_back', 'pack_sells', 'sit_there', 'trade', 'shift'];
 const UI_BENCHES_SLOTS = { from: ['{item}'], secs: ['{n}'], only_bed: ['{item}'], no_ore: ['{item}'], bed_lit: ['{n}'], fuel_for: ['{time}'],
-  station_patterns: ['{station}'], pieces_short: ['{n}'], n_short: ['{n}', '{item}'], one_short: ['{item}'], ready_to_join: ['{item}'], left: ['{n}'] };
+  station_patterns: ['{station}'], pieces_short: ['{n}'], n_short: ['{n}', '{item}'], one_short: ['{item}'], ready_to_join: ['{item}'], left: ['{n}'],
+  title_buy: ['{name}'], title_sell: ['{name}'], title_asked: ['{name}'], title_sit: ['{name}'], price_each: ['{price}'], price_lot: ['{price}'], price_short: ['{price}', '{have}'], metres: ['{n}'], ask_where: ['{x}', '{z}'], coin_of: ['{name}'], fuel_carried: ['{n}'], fuel_short: ['{n}'] };
 {
   const TOWNSFOLK = ['wayfinder', 'provisioner', 'smith', 'apothecary', 'tinker', 'runescribe', 'beastcaller'];
   const ELDERS = ['elder_shade', 'elder_lurker', 'elder_gnawer', 'elder_knight', 'elder_stalker', 'elder_thorn', 'elder_bat', 'elder_ray', 'elder_shard'];
@@ -719,7 +721,7 @@ function L(surface, key, file, needle, o = {}) {
   add(surface, key, { file, ...find(file, needle, o.now, o.alsoIn, o.alsoAt), missing: undefined, ...missingOf(file, needle, o), needs: o.needs, voice: o.voice, limit: o.limit, lines: o.lines, note: o.note, empty: o.empty, slots: o.slots });
 }
 const G = 'src/game.ts', ACT = 'src/sim/actions.ts', EV = 'src/sim/events.ts', TRV = 'src/sim/travel.ts', NPC = 'src/sim/npcs.ts', PLY = 'src/sim/player.ts',
-  GATE = 'src/sim/gates.ts', OPS = 'src/sim/invops.ts', CMB = 'src/client/combat.ts', WIN = 'src/ui/web/shell.ts', BOOK = 'src/ui/web/containers.ts', MENU = 'src/ui/menus.ts', HUD = 'src/ui/play/hud.ts',
+  GATE = 'src/sim/gates.ts', OPS = 'src/sim/invops.ts', CMB = 'src/client/combat.ts', WIN = 'src/ui/web/shell.ts', MENU = 'src/ui/menus.ts', HUD = 'src/ui/play/hud.ts',
   QV = 'src/ui/questView.ts', HOST = 'src/net/host.ts', MAIN = 'src/main.ts', IDB = 'src/storage/idb.ts', CH = 'src/sim/cheats.ts', INVC = 'src/client/invclient.ts',
   SRC = 'src/data/sources.ts', RULES = 'src/sim/rules.ts', SIM = 'src/sim/sim.ts', WORKER = 'src/net/worker-client.ts', ROSTER = 'src/ui/roster.ts', SOC = 'src/client/social.ts';
 
@@ -881,48 +883,25 @@ for (const [k, now] of [['away', 'away'], ['asleep', 'asleep'], ['fallen', 'fall
   L('hud', 'roster.state.' + k, SOC, "away: 'away', asleep: 'asleep', fallen: 'fallen', loading: 'arriving'", { now, limit: 16,
     note: { away: 'after the place of a player whose connection is gone and not yet given up', asleep: 'after the place of a player in a bed', fallen: 'after the place of a player who has fallen and not yet risen', loading: 'after the place of a player whose ground is still loading' }[k] + ', in the list of players and on the name tag; in the list the loader joins the place and this word with a comma and a space' });
 // ---- windows ----
-for (const [k, text] of [['equipment', 'Equipment'], ['book', 'Recipe book'], ['guide', 'Guide'], ['can_make', 'Can make'], ['none_match', 'Nothing here matches'], ['chest', 'Chest'], ['smelting', 'Smelting'],
-  ['inventory', 'Inventory'], ['buy_back', 'Buy back'], ['for_sale', 'For sale'], ['buy', 'Buy'], ['take_all', 'Take all'], ['back_crafting', 'Back to crafting']]) L('win', k, WIN, `'${text}'`, { now: text, limit: 24 });
-{
-  // the recipe book's category chips: BOOK_CATS in the inventory window, in order
-  const t = src(BOOK), a = /const BOOK_CATS = \[(.*?)\];/.exec(t), keys = ['all', 'tools', 'weapons', 'armour', 'trinkets', 'blocks', 'other'];
-  if (!a) fail(`${BOOK}: BOOK_CATS was not found`);
-  else {
-    const cats = lits(a[1]);
-    if (cats.length !== keys.length) fail(`${BOOK}: BOOK_CATS has ${cats.length} categories; this script names ${keys.length}`);
-    cats.forEach((c, i) => add('win', 'cat.' + (keys[i] ?? i), { file: BOOK, line: lineAt(t, a.index), now: shown(c), limit: 12, note: 'a category chip of the recipe book' }));
-  }
-}
+for (const [k, text] of [['equipment', 'Equipment'], ['guide', 'Guide'], ['can_make', 'Can make'], ['none_match', 'Nothing here matches'], ['chest', 'Chest'],
+  ['inventory', 'Inventory'], ['take_all', 'Take all'], ['back_crafting', 'Back to crafting']]) L('win', k, WIN, `'${text}'`, { now: text, limit: 24 });
 // the labels under the armour slots; the same three words fill {slot} of tip:slot_empty
 for (const [k, now] of [['head', 'Head'], ['body', 'Body'], ['legs', 'Legs']]) L('win', 'slot.' + k, WIN, "['Head', 'Body', 'Legs']", { now, limit: 10, note: 'the label under an armour slot, and the word put into {slot} of tip:slot_empty' });
 L('win', 'slot.trinket', WIN, "'acc', 'Trinket'", { now: 'Trinket', limit: 10, note: 'the label under each of the five trinket slots' });
-L('win', 'crafting', WIN, "'Crafting'", { now: 'Crafting', limit: 24, note: 'the title of the middle column when no station is open; with a station open the title is the station\'s name' });
 L('win', 'search', WIN, "placeholder = 'Search'", { now: 'Search', limit: 14 });
-L('win', 'book.here', WIN, 'What you can make here', { limit: 60 });
-L('win', 'book.browse', WIN, "'Browse what the '", { now: 'Browse what the {station} makes', limit: 60 });
 L('win', 'book.keys', WIN, 'Click: lay out · Right-click: craft one · Shift-click: craft all', { limit: 80 });
 L('win', 'chest.take_tip', WIN, 'Move everything into your pack', { limit: 60 });
 L('win', 'chest.stack_tip', WIN, 'Move stacks the chest already holds out of your backpack (not the hotbar)', { limit: 90 });
-L('win', 'chest.sort_tip', WIN, 'Merge stacks and sort the chest', { limit: 60 });
 L('win', 'pack.sort_tip', WIN, 'Merge stacks and sort the backpack (the hotbar stays as it is)', { limit: 80 });
-L('win', 'forge.heat', WIN, 'Heat: fuel left in the fire', { limit: 50 });
-L('win', 'forge.smelts', WIN, "'Smelts: '", { now: 'Smelts: {list}', limit: 16 });
-L('win', 'shop.hint', WIN, 'Shift-click an item in your pack to sell the stack. Sold items can be bought back until you leave. Shift-click Buy for up to 10.');
-L('win', 'shop.coins', WIN, 'Your coins: <b>${inv.coins}</b>', { now: 'Your coins: {n}', limit: 30 });
-L('win', 'shop.price_coins', WIN, "cur === 'coins' ? 'c' : 'tokens'", { now: '{n} c', limit: 16, note: 'the price on a row of a shop that is paid in coins; {n} is the price' });
-L('win', 'shop.price_tokens', WIN, "cur === 'coins' ? 'c' : 'tokens'", { now: '{n} tokens', limit: 16, note: 'the price on a row of a shop that is paid in tokens; {n} is the price' });
 L('win', 'pack.keys', WIN, 'Shift-click: move · Right-click: half · Double-click: gather · 1-9: to hotbar · Q: drop', { limit: 100 });
 L('win', 'back_to', WIN, "'Back to '", { now: 'Back to {window}', limit: 30 });
 L('win', 'stats.level', WIN, 'Level ${st.level} · ${st.xp}/${st.xpNeeded()} xp', { now: 'Level {n} · {xp}/{need} xp', limit: 40 });
 for (const [k, text] of [['defense', 'Defense'], ['critical', 'Critical'], ['speed', 'Speed'], ['minions', 'Minions']]) L('win', 'stats.' + k, WIN, `>${text}<`, { now: text, limit: 16 });
 L('win', 'stats.attributes', WIN, '>Attributes$', { now: 'Attributes', limit: 16 });
 L('win', 'stats.to_spend', WIN, '${st.points} to spend', { now: '{n} to spend', limit: 20, note: 'follows win:stats.attributes in the same heading while points are unspent; today the code joins the two with a middle dot, and the loader joins them with a comma and a space' });
-L('win', 'shop.tokens', WIN, '${esc(item(tok).name)}: <b>${inv.count(tok)}</b>', { now: '{item}: {n}', slots: ['{item}', '{n}'], limit: 40,
-  note: 'follows the name of a townsperson who sells for tokens, in the shop heading: the token and how many the pack holds. Today the code joins it with a middle dot; the loader joins it with a comma and a space' });
 // buttons and slot labels written once each in the windows
 L('win', 'stash', WIN, "'Stash'", { limit: 10, note: 'the chest button whose tooltip is win:chest.stack_tip' });
 L('win', 'sort', WIN, "'Sort'", { limit: 10, note: 'the button in the chest and in the pack whose tooltips are win:chest.sort_tip and win:pack.sort_tip' });
-L('win', 'slot.ore', WIN, "'Ore'", { limit: 10, note: 'the label under the furnace slot that takes what is smelted' });
 L('win', 'slot.fuel', WIN, "'Fuel'", { limit: 10, note: 'the label under the furnace slot that takes fuel' });
 L('win', 'forge', WIN, "'Forge'", { limit: 24, note: 'the title of the furnace window when the block under it has no name; with a name the title is that name' });
 // plan D: the codex window. Its title is a name and comes from names.json; these are its headings and its empty state.
@@ -954,14 +933,13 @@ for (const [k, needle, now] of [['kind.weapon', "' weapon'", '{style} weapon'], 
   L('tip', k, WIN, needle, { now, limit: 24, note: k === 'kind.weapon' ? 'the kind of a weapon; {style} is the way of fighting' : 'the kind of a thing, put into {kind} of tip:kind' });
 L('tip', 'sells_each', WIN, 'for the stack)', { now: 'each ({total} for the stack)', note: 'follows tip:sells_for, with a space, when the stack holds more than one' });
 L('tip', 'stack', WIN, "' x'", { now: '{item} x{n}', slots: ['{item}', '{n}'], limit: 40, note: 'a name with how many: the head of a recipe tooltip when the recipe makes more than one, a row of the shop\'s buy-back list, and the arrows a held bow will fire next beside its name' });
-L('tip', 'need_more', WIN, 'Need ${cost - have} more', { now: 'Need {n} more', slots: ['{n}'], voice: 'label', limit: 70, note: 'the shop tooltip when the pack holds too little to pay; the code adds it after the price line' });
 L('tip', 'needs_n', WIN, '${n} × ${esc(name)}', { now: '{n} x {item} ({have})', note: 'one ingredient of a recipe and how many the pack holds; the multiplication sign is not in the font' });
 // where a thing comes from (src/data/sources.ts), under the description of a material and under a missing ingredient. Two are joined in code.
 for (const [k, needle, now, note] of [['src.smelt', "'Smelt '", 'Smelt {item}', '{item} is what goes into the furnace'], ['src.hand', 'Craft by hand', null, null],
   ['src.station', "'Craft at the '", 'Craft at the {station}', null], ['src.mine', "'Mine '", 'Mine {block}', '{block} is the block that drops it'],
   ['src.dropped', "'Dropped by '", 'Dropped by {name}', '{name} is a creature'], ['src.dropped_great', "(mb.boss ? 'the ' : '')", 'Dropped by the {name}', '{name} is one of the eight'],
   ['src.sold', "'Sold by the '", 'Sold by the {name}', '{name} is a townsperson'], ['src.chests', 'Found in chests', null, null], ['src.world', 'Found in the world', null, null],
-  ['src.any', "'Any '", 'Any {tag}', '{tag} is a kind of ingredient, filled from tag.name:<tag>; the same words head an ingredient line of the recipe tooltip of src/ui/web/containers.ts, also listed in at']])
+  ['src.any', "'Any '", 'Any {tag}', '{tag} is a kind of ingredient, filled from tag.name:<tag>; the same words head an ingredient line of the recipe tooltip of src/ui/play/stack.ts, also listed in at']])
   L('tip', k, SRC, needle, { now: now ?? needle, note: note ?? undefined, alsoIn: k === 'src.any' ? [WIN] : undefined });
 L('tip', 'src.any_in', SRC, "'any '", { now: 'any {tag}', limit: 30, note: 'a kind of ingredient inside a line, as the {item} of tip:src.smelt when a smelt takes any log; {tag} is filled from tag.name:<tag>' });
 {

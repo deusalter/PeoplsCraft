@@ -26,7 +26,6 @@ import { gridView, makingSource, makingState } from './making';
 import { itemTip } from './stack';
 import { TONE } from './tones';
 import type { PlayWindow } from './host';
-import '../web/containers';
 import type { BlockEnt } from './webwin';
 
 /** The words of the pack block under every container. */

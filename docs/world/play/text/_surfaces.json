@@ -403,14 +403,14 @@
    "voice": "label",
    "limit": 150,
    "assign": "system",
-   "entries": 67
+   "entries": 43
   },
   "tip": {
    "about": "Lines the tooltip writes from numbers",
    "voice": "label",
    "limit": 70,
    "assign": "system",
-   "entries": 65
+   "entries": 64
   },
   "tag.name": {
    "about": "Name of a kind of ingredient, which fills {tag} in \"Any {tag}\"",
@@ -751,7 +751,7 @@
    "voice": "label",
    "limit": 64,
    "assign": "ui-benches",
-   "entries": 27
+   "entries": 57
   }
  },
  "never_shown": [
@@ -1755,7 +1755,11 @@
    "now": "",
    "voice": "label",
    "limit": 40,
-   "assign": "rpg-asks"
+   "assign": "rpg-asks",
+   "at": [
+    "src/ui/models/asks.ts:75",
+    "src/ui/play/shop.ts:81"
+   ]
   },
   "ask.ui:lapsed": {
    "surface": "ask.ui",
@@ -12993,8 +12997,8 @@
     "npc:wayfinder",
     "event:moon"
    ],
-   "file": "src/ui/web/containers.ts",
-   "line": 291,
+   "file": "src/ui/play/shop.ts",
+   "line": 50,
    "now": "Amāvassa is in {n} night(s).",
    "voice": "born",
    "limit": 110,
@@ -13011,8 +13015,8 @@
     "npc:wayfinder",
     "event:moon"
    ],
-   "file": "src/ui/web/containers.ts",
-   "line": 291,
+   "file": "src/ui/play/shop.ts",
+   "line": 50,
    "now": "",
    "voice": "born",
    "limit": 110,
@@ -13026,8 +13030,8 @@
     "npc:wayfinder",
     "event:moon"
    ],
-   "file": "src/ui/web/containers.ts",
-   "line": 291,
+   "file": "src/ui/play/shop.ts",
+   "line": 50,
    "now": "Amāvassa is tonight. The Chandasāvak carry the slivers.",
    "voice": "born",
    "limit": 110,
@@ -13039,8 +13043,8 @@
    "needs": [
     "npc:wayfinder"
    ],
-   "file": "src/ui/web/containers.ts",
-   "line": 293,
+   "file": "src/ui/play/shop.ts",
+   "line": 52,
    "now": "Next: {said}",
    "voice": "born",
    "limit": 20,
@@ -23652,7 +23656,7 @@
    "key": "costs",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 218,
+   "line": 217,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -23668,7 +23672,7 @@
    "key": "left",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 201,
+   "line": 200,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -23682,7 +23686,7 @@
    "key": "likely",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 214,
+   "line": 213,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -23711,13 +23715,13 @@
    "key": "no_fuel",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 204,
+   "line": 203,
    "now": "",
    "voice": "label",
    "limit": 48,
    "assign": "rpg-gear",
    "at": [
-    "src/ui/play/containers.ts:204",
+    "src/ui/play/containers.ts:203",
     "src/sim/bench.ts:53",
     "src/sim/bench.ts:68"
    ]
@@ -23727,13 +23731,13 @@
    "key": "not_piece",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 218,
+   "line": 217,
    "now": "",
    "voice": "label",
    "limit": 48,
    "assign": "rpg-gear",
    "at": [
-    "src/ui/play/containers.ts:218",
+    "src/ui/play/containers.ts:217",
     "src/sim/bench.ts:51",
     "src/sim/bench.ts:63"
    ]
@@ -23758,7 +23762,7 @@
    "key": "odds",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 213,
+   "line": 212,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -23836,7 +23840,7 @@
    "key": "quench_none",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 205,
+   "line": 204,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -23883,7 +23887,7 @@
    "key": "slot_quench",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 205,
+   "line": 204,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -23905,7 +23909,7 @@
    "key": "title",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 201,
+   "line": 200,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -23927,7 +23931,7 @@
    "key": "work",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 189,
+   "line": 188,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -26342,12 +26346,13 @@
    "surface": "stone.ui",
    "key": "ask",
    "needs": [],
-   "file": "src/ui/web/containers.ts",
-   "line": 274,
+   "file": null,
+   "line": null,
    "now": "",
    "voice": "label",
    "limit": 48,
-   "assign": "rpg-stones"
+   "assign": "rpg-stones",
+   "planned": true
   },
   "stone.ui:charge": {
    "surface": "stone.ui",
@@ -26364,8 +26369,8 @@
    "surface": "stone.ui",
    "key": "choose",
    "needs": [],
-   "file": "src/ui/web/containers.ts",
-   "line": 276,
+   "file": null,
+   "line": null,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -26373,7 +26378,8 @@
    "slots": [
     "{stone}",
     "{n}"
-   ]
+   ],
+   "planned": true
   },
   "stone.ui:dark": {
    "surface": "stone.ui",
@@ -28283,11 +28289,7 @@
    "now": "Craft anywhere",
    "voice": "label",
    "limit": 70,
-   "assign": "system",
-   "at": [
-    "src/ui/play/stack.ts:140",
-    "src/ui/web/containers.ts:155"
-   ]
+   "assign": "system"
   },
   "tip:damage": {
    "surface": "tip",
@@ -28518,10 +28520,6 @@
    "assign": "system",
    "slots": [
     "{station}"
-   ],
-   "at": [
-    "src/ui/play/stack.ts:140",
-    "src/ui/web/containers.ts:155"
    ]
   },
   "tip:makes": {
@@ -28536,10 +28534,6 @@
    "assign": "system",
    "slots": [
     "{n}"
-   ],
-   "at": [
-    "src/ui/play/stack.ts:150",
-    "src/ui/web/containers.ts:165"
    ]
   },
   "tip:mining": {
@@ -28557,21 +28551,6 @@
     "{speed}"
    ]
   },
-  "tip:need_more": {
-   "surface": "tip",
-   "key": "need_more",
-   "needs": [],
-   "file": "src/ui/web/containers.ts",
-   "line": 228,
-   "now": "Need {n} more",
-   "voice": "label",
-   "limit": 70,
-   "assign": "system",
-   "slots": [
-    "{n}"
-   ],
-   "note": "the shop tooltip when the pack holds too little to pay; the code adds it after the price line"
-  },
   "tip:needs_n": {
    "surface": "tip",
    "key": "needs_n",
@@ -28587,11 +28566,7 @@
     "{item}",
     "{have}"
    ],
-   "note": "one ingredient of a recipe and how many the pack holds; the multiplication sign is not in the font",
-   "at": [
-    "src/ui/play/stack.ts:146",
-    "src/ui/web/containers.ts:160"
-   ]
+   "note": "one ingredient of a recipe and how many the pack holds; the multiplication sign is not in the font"
   },
   "tip:no_difference": {
    "surface": "tip",
@@ -28825,10 +28800,9 @@
    "slots": [
     "{tag}"
    ],
-   "note": "{tag} is a kind of ingredient, filled from tag.name:<tag>; the same words head an ingredient line of the recipe tooltip of src/ui/web/containers.ts, also listed in at",
+   "note": "{tag} is a kind of ingredient, filled from tag.name:<tag>; the same words head an ingredient line of the recipe tooltip of src/ui/play/stack.ts, also listed in at",
    "at": [
     "src/ui/play/stack.ts:145",
-    "src/ui/web/containers.ts:159",
     "src/data/sources.ts:35"
    ]
   },
@@ -28987,9 +28961,7 @@
    "at": [
     "src/ui/play/hud.ts:354",
     "src/ui/play/stack.ts:117",
-    "src/ui/play/stack.ts:139",
-    "src/ui/web/containers.ts:155",
-    "src/ui/web/containers.ts:239"
+    "src/ui/play/stack.ts:139"
    ]
   },
   "tip:take": {
@@ -29477,10 +29449,6 @@
    "assign": "system",
    "slots": [
     "{station}"
-   ],
-   "at": [
-    "src/ui/play/making.ts:98",
-    "src/ui/web/containers.ts:128"
    ]
   },
   "toast:made_n": {
@@ -29496,10 +29464,6 @@
    "slots": [
     "{n}",
     "{item}"
-   ],
-   "at": [
-    "src/ui/play/making.ts:103",
-    "src/ui/web/containers.ts:132"
    ]
   },
   "toast:needs_forge": {
@@ -29648,7 +29612,7 @@
    ],
    "note": "{thing} is the name of the token a shop asks for; toast:not_enough_coins is the line when the price is in coins",
    "at": [
-    "src/ui/web/containers.ts:213",
+    "src/ui/play/shop.ts:86",
     "src/sim/invops.ts:400"
    ]
   },
@@ -29656,15 +29620,15 @@
    "surface": "toast",
    "key": "not_enough_coins",
    "needs": [],
-   "file": "src/ui/web/containers.ts",
-   "line": 213,
+   "file": "src/ui/play/shop.ts",
+   "line": 86,
    "now": "Not enough coins",
    "voice": "label",
    "limit": 90,
    "assign": "system",
    "note": "a shop row paid in coins, when the pack holds too few; the code wrote it as toast:not_enough with the word coins in {thing}",
    "at": [
-    "src/ui/web/containers.ts:213",
+    "src/ui/play/shop.ts:86",
     "src/sim/invops.ts:400"
    ]
   },
@@ -29974,12 +29938,49 @@
     "src/sim/rules.ts:82"
    ]
   },
+  "ui.benches:ask_how": {
+   "surface": "ui.benches",
+   "key": "ask_how",
+   "needs": [],
+   "file": "src/ui/play/shop.ts",
+   "line": 155,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches"
+  },
+  "ui.benches:ask_where": {
+   "surface": "ui.benches",
+   "key": "ask_where",
+   "needs": [],
+   "file": "src/ui/play/shop.ts",
+   "line": 155,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches",
+   "slots": [
+    "{x}",
+    "{z}"
+   ]
+  },
+  "ui.benches:asked": {
+   "surface": "ui.benches",
+   "key": "asked",
+   "needs": [],
+   "file": "src/ui/play/shop.ts",
+   "line": 100,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches"
+  },
   "ui.benches:bed_cold": {
    "surface": "ui.benches",
    "key": "bed_cold",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 118,
+   "line": 117,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -29990,7 +29991,7 @@
    "key": "bed_heats",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 118,
+   "line": 117,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -30001,7 +30002,7 @@
    "key": "bed_lit",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 118,
+   "line": 117,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -30015,14 +30016,94 @@
    "key": "built_in",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 116,
+   "line": 115,
    "now": "",
    "voice": "label",
    "limit": 64,
    "assign": "ui-benches",
    "at": [
-    "src/ui/play/containers.ts:116",
-    "src/ui/play/containers.ts:202"
+    "src/ui/play/containers.ts:115",
+    "src/ui/play/containers.ts:201"
+   ]
+  },
+  "ui.benches:buy": {
+   "surface": "ui.benches",
+   "key": "buy",
+   "needs": [],
+   "file": "src/ui/play/shop.ts",
+   "line": 98,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches"
+  },
+  "ui.benches:buy_back": {
+   "surface": "ui.benches",
+   "key": "buy_back",
+   "needs": [],
+   "file": "src/ui/play/shop.ts",
+   "line": 36,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches"
+  },
+  "ui.benches:buy_one": {
+   "surface": "ui.benches",
+   "key": "buy_one",
+   "needs": [],
+   "file": "src/ui/play/shop.ts",
+   "line": 35,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches"
+  },
+  "ui.benches:buy_ten": {
+   "surface": "ui.benches",
+   "key": "buy_ten",
+   "needs": [],
+   "file": "src/ui/play/shop.ts",
+   "line": 35,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches"
+  },
+  "ui.benches:by_day": {
+   "surface": "ui.benches",
+   "key": "by_day",
+   "needs": [],
+   "file": "src/ui/play/shop.ts",
+   "line": 219,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches"
+  },
+  "ui.benches:by_night": {
+   "surface": "ui.benches",
+   "key": "by_night",
+   "needs": [],
+   "file": "src/ui/play/shop.ts",
+   "line": 212,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches"
+  },
+  "ui.benches:coin_of": {
+   "surface": "ui.benches",
+   "key": "coin_of",
+   "needs": [],
+   "file": "src/ui/play/shop.ts",
+   "line": 163,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches",
+   "slots": [
+    "{name}"
    ]
   },
   "ui.benches:from": {
@@ -30030,7 +30111,7 @@
    "key": "from",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 104,
+   "line": 103,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -30044,18 +30125,32 @@
    "key": "fuel_below",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 121,
+   "line": 120,
    "now": "",
    "voice": "label",
    "limit": 64,
    "assign": "ui-benches"
+  },
+  "ui.benches:fuel_carried": {
+   "surface": "ui.benches",
+   "key": "fuel_carried",
+   "needs": [],
+   "file": "src/ui/play/shop.ts",
+   "line": 205,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches",
+   "slots": [
+    "{n}"
+   ]
   },
   "ui.benches:fuel_for": {
    "surface": "ui.benches",
    "key": "fuel_for",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 121,
+   "line": 120,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -30064,12 +30159,26 @@
     "{time}"
    ]
   },
+  "ui.benches:fuel_short": {
+   "surface": "ui.benches",
+   "key": "fuel_short",
+   "needs": [],
+   "file": "src/ui/play/shop.ts",
+   "line": 206,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches",
+   "slots": [
+    "{n}"
+   ]
+  },
   "ui.benches:hollow": {
    "surface": "ui.benches",
    "key": "hollow",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 117,
+   "line": 116,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -30080,7 +30189,7 @@
    "key": "hollow_tip",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 117,
+   "line": 116,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -30091,7 +30200,7 @@
    "key": "lay_two",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 172,
+   "line": 171,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -30102,7 +30211,21 @@
    "key": "left",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 201,
+   "line": 200,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches",
+   "slots": [
+    "{n}"
+   ]
+  },
+  "ui.benches:metres": {
+   "surface": "ui.benches",
+   "key": "metres",
+   "needs": [],
+   "file": "src/ui/play/shop.ts",
+   "line": 142,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -30116,7 +30239,7 @@
    "key": "n_short",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 150,
+   "line": 149,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -30131,7 +30254,7 @@
    "key": "needs_fuel",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 124,
+   "line": 123,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -30142,7 +30265,7 @@
    "key": "no_fire",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 121,
+   "line": 120,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -30153,7 +30276,7 @@
    "key": "no_join",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 170,
+   "line": 169,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -30164,7 +30287,7 @@
    "key": "no_ore",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 107,
+   "line": 106,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -30173,12 +30296,56 @@
     "{item}"
    ]
   },
+  "ui.benches:no_stone": {
+   "surface": "ui.benches",
+   "key": "no_stone",
+   "needs": [],
+   "file": "src/ui/play/shop.ts",
+   "line": 139,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches"
+  },
+  "ui.benches:no_walker": {
+   "surface": "ui.benches",
+   "key": "no_walker",
+   "needs": [],
+   "file": "src/ui/play/shop.ts",
+   "line": 219,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches"
+  },
+  "ui.benches:none_sold": {
+   "surface": "ui.benches",
+   "key": "none_sold",
+   "needs": [],
+   "file": "src/ui/play/shop.ts",
+   "line": 129,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches"
+  },
   "ui.benches:nothing_joins": {
    "surface": "ui.benches",
    "key": "nothing_joins",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 148,
+   "line": 147,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches"
+  },
+  "ui.benches:nothing_yet": {
+   "surface": "ui.benches",
+   "key": "nothing_yet",
+   "needs": [],
+   "file": "src/ui/play/shop.ts",
+   "line": 232,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -30189,7 +30356,7 @@
    "key": "one_short",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 151,
+   "line": 150,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -30203,7 +30370,7 @@
    "key": "only_bed",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 106,
+   "line": 105,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -30212,12 +30379,23 @@
     "{item}"
    ]
   },
+  "ui.benches:pack_sells": {
+   "surface": "ui.benches",
+   "key": "pack_sells",
+   "needs": [],
+   "file": "src/ui/play/shop.ts",
+   "line": 37,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches"
+  },
   "ui.benches:pieces_short": {
    "surface": "ui.benches",
    "key": "pieces_short",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 149,
+   "line": 148,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -30226,12 +30404,55 @@
     "{n}"
    ]
   },
+  "ui.benches:price_each": {
+   "surface": "ui.benches",
+   "key": "price_each",
+   "needs": [],
+   "file": "src/ui/play/shop.ts",
+   "line": 113,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches",
+   "slots": [
+    "{price}"
+   ]
+  },
+  "ui.benches:price_lot": {
+   "surface": "ui.benches",
+   "key": "price_lot",
+   "needs": [],
+   "file": "src/ui/play/shop.ts",
+   "line": 113,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches",
+   "slots": [
+    "{price}"
+   ]
+  },
+  "ui.benches:price_short": {
+   "surface": "ui.benches",
+   "key": "price_short",
+   "needs": [],
+   "file": "src/ui/play/shop.ts",
+   "line": 114,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches",
+   "slots": [
+    "{price}",
+    "{have}"
+   ]
+  },
   "ui.benches:ready_to_join": {
    "surface": "ui.benches",
    "key": "ready_to_join",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 169,
+   "line": 168,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -30245,7 +30466,7 @@
    "key": "second_short",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 171,
+   "line": 170,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -30256,7 +30477,7 @@
    "key": "secs",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 105,
+   "line": 104,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -30265,12 +30486,60 @@
     "{n}"
    ]
   },
+  "ui.benches:sell": {
+   "surface": "ui.benches",
+   "key": "sell",
+   "needs": [],
+   "file": "src/ui/play/shop.ts",
+   "line": 99,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches"
+  },
+  "ui.benches:shift": {
+   "surface": "ui.benches",
+   "key": "shift",
+   "needs": [],
+   "file": "src/ui/play/shop.ts",
+   "line": 35,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches",
+   "at": [
+    "src/ui/play/shop.ts:35",
+    "src/ui/play/shop.ts:37"
+   ]
+  },
+  "ui.benches:sit": {
+   "surface": "ui.benches",
+   "key": "sit",
+   "needs": [],
+   "file": "src/ui/play/shop.ts",
+   "line": 101,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches"
+  },
+  "ui.benches:sit_there": {
+   "surface": "ui.benches",
+   "key": "sit_there",
+   "needs": [],
+   "file": "src/ui/play/shop.ts",
+   "line": 138,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches"
+  },
   "ui.benches:sort_chest": {
    "surface": "ui.benches",
    "key": "sort_chest",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 58,
+   "line": 57,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -30281,7 +30550,7 @@
    "key": "sort_pack",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 33,
+   "line": 32,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -30292,7 +30561,7 @@
    "key": "station_patterns",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 163,
+   "line": 162,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -30301,12 +30570,79 @@
     "{station}"
    ]
   },
+  "ui.benches:title_asked": {
+   "surface": "ui.benches",
+   "key": "title_asked",
+   "needs": [],
+   "file": "src/ui/play/shop.ts",
+   "line": 70,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches",
+   "slots": [
+    "{name}"
+   ]
+  },
+  "ui.benches:title_buy": {
+   "surface": "ui.benches",
+   "key": "title_buy",
+   "needs": [],
+   "file": "src/ui/play/shop.ts",
+   "line": 69,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches",
+   "slots": [
+    "{name}"
+   ]
+  },
+  "ui.benches:title_sell": {
+   "surface": "ui.benches",
+   "key": "title_sell",
+   "needs": [],
+   "file": "src/ui/play/shop.ts",
+   "line": 69,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches",
+   "slots": [
+    "{name}"
+   ]
+  },
+  "ui.benches:title_sit": {
+   "surface": "ui.benches",
+   "key": "title_sit",
+   "needs": [],
+   "file": "src/ui/play/shop.ts",
+   "line": 70,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches",
+   "slots": [
+    "{name}"
+   ]
+  },
+  "ui.benches:trade": {
+   "surface": "ui.benches",
+   "key": "trade",
+   "needs": [],
+   "file": "src/ui/play/shop.ts",
+   "line": 232,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches"
+  },
   "ui.benches:works": {
    "surface": "ui.benches",
    "key": "works",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 85,
+   "line": 84,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -30443,7 +30779,11 @@
    "now": "",
    "voice": "label",
    "limit": 48,
-   "assign": "ui-core"
+   "assign": "ui-core",
+   "at": [
+    "src/ui/play/pack.ts:109",
+    "src/ui/play/shop.ts:163"
+   ]
   },
   "ui.core:level": {
    "surface": "ui.core",
@@ -30534,13 +30874,13 @@
    "key": "pack",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 33,
+   "line": 32,
    "now": "",
    "voice": "label",
    "limit": 48,
    "assign": "ui-core",
    "at": [
-    "src/ui/play/containers.ts:33",
+    "src/ui/play/containers.ts:32",
     "src/ui/play/pack.ts:109"
    ]
   },
@@ -30549,13 +30889,13 @@
    "key": "patterns",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 163,
+   "line": 162,
    "now": "",
    "voice": "label",
    "limit": 48,
    "assign": "ui-core",
    "at": [
-    "src/ui/play/containers.ts:163",
+    "src/ui/play/containers.ts:162",
     "src/ui/play/making.ts:78"
    ]
   },
@@ -30781,42 +31121,6 @@
     "{window}"
    ]
   },
-  "win:book": {
-   "surface": "win",
-   "key": "book",
-   "needs": [],
-   "file": "src/ui/web/containers.ts",
-   "line": 49,
-   "now": "Recipe book",
-   "voice": "label",
-   "limit": 24,
-   "assign": "system"
-  },
-  "win:book.browse": {
-   "surface": "win",
-   "key": "book.browse",
-   "needs": [],
-   "file": "src/ui/web/containers.ts",
-   "line": 63,
-   "now": "Browse what the {station} makes",
-   "voice": "label",
-   "limit": 60,
-   "assign": "system",
-   "slots": [
-    "{station}"
-   ]
-  },
-  "win:book.here": {
-   "surface": "win",
-   "key": "book.here",
-   "needs": [],
-   "file": "src/ui/web/containers.ts",
-   "line": 63,
-   "now": "What you can make here",
-   "voice": "label",
-   "limit": 60,
-   "assign": "system"
-  },
   "win:book.keys": {
    "surface": "win",
    "key": "book.keys",
@@ -30826,32 +31130,6 @@
    "now": "Click: lay out · Right-click: craft one · Shift-click: craft all",
    "voice": "label",
    "limit": 80,
-   "assign": "system",
-   "at": [
-    "src/ui/play/stack.ts:153",
-    "src/ui/web/containers.ts:91"
-   ]
-  },
-  "win:buy": {
-   "surface": "win",
-   "key": "buy",
-   "needs": [],
-   "file": "src/ui/web/containers.ts",
-   "line": 230,
-   "now": "Buy",
-   "voice": "label",
-   "limit": 24,
-   "assign": "system"
-  },
-  "win:buy_back": {
-   "surface": "win",
-   "key": "buy_back",
-   "needs": [],
-   "file": "src/ui/web/containers.ts",
-   "line": 236,
-   "now": "Buy back",
-   "voice": "label",
-   "limit": 24,
    "assign": "system"
   },
   "win:can_make": {
@@ -30863,120 +31141,17 @@
    "now": "Can make",
    "voice": "label",
    "limit": 24,
-   "assign": "system",
-   "at": [
-    "src/ui/play/making.ts:70",
-    "src/ui/web/containers.ts:73"
-   ]
-  },
-  "win:cat.all": {
-   "surface": "win",
-   "key": "cat.all",
-   "needs": [],
-   "file": "src/ui/web/containers.ts",
-   "line": 25,
-   "now": "All",
-   "voice": "label",
-   "limit": 12,
-   "assign": "system",
-   "note": "a category chip of the recipe book"
-  },
-  "win:cat.armour": {
-   "surface": "win",
-   "key": "cat.armour",
-   "needs": [],
-   "file": "src/ui/web/containers.ts",
-   "line": 25,
-   "now": "Armour",
-   "voice": "label",
-   "limit": 12,
-   "assign": "system",
-   "note": "a category chip of the recipe book"
-  },
-  "win:cat.blocks": {
-   "surface": "win",
-   "key": "cat.blocks",
-   "needs": [],
-   "file": "src/ui/web/containers.ts",
-   "line": 25,
-   "now": "Blocks",
-   "voice": "label",
-   "limit": 12,
-   "assign": "system",
-   "note": "a category chip of the recipe book"
-  },
-  "win:cat.other": {
-   "surface": "win",
-   "key": "cat.other",
-   "needs": [],
-   "file": "src/ui/web/containers.ts",
-   "line": 25,
-   "now": "Other",
-   "voice": "label",
-   "limit": 12,
-   "assign": "system",
-   "note": "a category chip of the recipe book"
-  },
-  "win:cat.tools": {
-   "surface": "win",
-   "key": "cat.tools",
-   "needs": [],
-   "file": "src/ui/web/containers.ts",
-   "line": 25,
-   "now": "Tools",
-   "voice": "label",
-   "limit": 12,
-   "assign": "system",
-   "note": "a category chip of the recipe book"
-  },
-  "win:cat.trinkets": {
-   "surface": "win",
-   "key": "cat.trinkets",
-   "needs": [],
-   "file": "src/ui/web/containers.ts",
-   "line": 25,
-   "now": "Trinkets",
-   "voice": "label",
-   "limit": 12,
-   "assign": "system",
-   "note": "a category chip of the recipe book"
-  },
-  "win:cat.weapons": {
-   "surface": "win",
-   "key": "cat.weapons",
-   "needs": [],
-   "file": "src/ui/web/containers.ts",
-   "line": 25,
-   "now": "Weapons",
-   "voice": "label",
-   "limit": 12,
-   "assign": "system",
-   "note": "a category chip of the recipe book"
+   "assign": "system"
   },
   "win:chest": {
    "surface": "win",
    "key": "chest",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 61,
+   "line": 60,
    "now": "Chest",
    "voice": "label",
    "limit": 24,
-   "assign": "system",
-   "at": [
-    "src/ui/play/containers.ts:61",
-    "src/ui/web/containers.ts:170"
-   ]
-  },
-  "win:chest.sort_tip": {
-   "surface": "win",
-   "key": "chest.sort_tip",
-   "needs": [],
-   "file": "src/ui/web/containers.ts",
-   "line": 173,
-   "now": "Merge stacks and sort the chest",
-   "voice": "label",
-   "limit": 60,
    "assign": "system"
   },
   "win:chest.stack_tip": {
@@ -30984,30 +31159,22 @@
    "key": "chest.stack_tip",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 58,
+   "line": 57,
    "now": "Move stacks the chest already holds out of your backpack (not the hotbar)",
    "voice": "label",
    "limit": 90,
-   "assign": "system",
-   "at": [
-    "src/ui/play/containers.ts:58",
-    "src/ui/web/containers.ts:172"
-   ]
+   "assign": "system"
   },
   "win:chest.take_tip": {
    "surface": "win",
    "key": "chest.take_tip",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 58,
+   "line": 57,
    "now": "Move everything into your pack",
    "voice": "label",
    "limit": 60,
-   "assign": "system",
-   "at": [
-    "src/ui/play/containers.ts:58",
-    "src/ui/web/containers.ts:171"
-   ]
+   "assign": "system"
   },
   "win:codex.born": {
    "surface": "win",
@@ -31163,18 +31330,6 @@
    "note": "plan D: heading of a bestiary step: first sight",
    "planned": true
   },
-  "win:crafting": {
-   "surface": "win",
-   "key": "crafting",
-   "needs": [],
-   "file": "src/ui/web/containers.ts",
-   "line": 43,
-   "now": "Crafting",
-   "voice": "label",
-   "limit": 24,
-   "assign": "system",
-   "note": "the title of the middle column when no station is open; with a station open the title is the station's name"
-  },
   "win:equipment": {
    "surface": "win",
    "key": "equipment",
@@ -31186,57 +31341,17 @@
    "limit": 24,
    "assign": "system"
   },
-  "win:for_sale": {
-   "surface": "win",
-   "key": "for_sale",
-   "needs": [],
-   "file": "src/ui/web/containers.ts",
-   "line": 241,
-   "now": "For sale",
-   "voice": "label",
-   "limit": 24,
-   "assign": "system"
-  },
   "win:forge": {
    "surface": "win",
    "key": "forge",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 114,
+   "line": 113,
    "now": "'Forge'",
    "voice": "label",
    "limit": 24,
    "assign": "system",
-   "note": "the title of the furnace window when the block under it has no name; with a name the title is that name",
-   "at": [
-    "src/ui/play/containers.ts:114",
-    "src/ui/web/containers.ts:180"
-   ]
-  },
-  "win:forge.heat": {
-   "surface": "win",
-   "key": "forge.heat",
-   "needs": [],
-   "file": "src/ui/web/containers.ts",
-   "line": 184,
-   "now": "Heat: fuel left in the fire",
-   "voice": "label",
-   "limit": 50,
-   "assign": "system"
-  },
-  "win:forge.smelts": {
-   "surface": "win",
-   "key": "forge.smelts",
-   "needs": [],
-   "file": "src/ui/web/containers.ts",
-   "line": 190,
-   "now": "Smelts: {list}",
-   "voice": "label",
-   "limit": 16,
-   "assign": "system",
-   "slots": [
-    "{list}"
-   ]
+   "note": "the title of the furnace window when the block under it has no name; with a name the title is that name"
   },
   "win:guide": {
    "surface": "win",
@@ -31253,8 +31368,7 @@
     "src/ui/play/pack.ts:109",
     "src/ui/web/books.ts:42",
     "src/ui/web/books.ts:46",
-    "src/ui/web/books.ts:61",
-    "src/ui/web/containers.ts:55"
+    "src/ui/web/books.ts:61"
    ]
   },
   "win:inventory": {
@@ -31289,11 +31403,7 @@
    "now": "Nothing here matches",
    "voice": "label",
    "limit": 24,
-   "assign": "system",
-   "at": [
-    "src/ui/play/making.ts:70",
-    "src/ui/web/containers.ts:90"
-   ]
+   "assign": "system"
   },
   "win:pack.keys": {
    "surface": "win",
@@ -31326,86 +31436,7 @@
    "now": "Search",
    "voice": "label",
    "limit": 14,
-   "assign": "system",
-   "at": [
-    "src/ui/play/making.ts:70",
-    "src/ui/web/containers.ts:50"
-   ]
-  },
-  "win:shop.coins": {
-   "surface": "win",
-   "key": "shop.coins",
-   "needs": [],
-   "file": "src/ui/web/containers.ts",
-   "line": 219,
-   "now": "Your coins: {n}",
-   "voice": "label",
-   "limit": 30,
-   "assign": "system",
-   "slots": [
-    "{n}"
-   ]
-  },
-  "win:shop.hint": {
-   "surface": "win",
-   "key": "shop.hint",
-   "needs": [],
-   "file": "src/ui/web/containers.ts",
-   "line": 208,
-   "now": "Shift-click an item in your pack to sell the stack. Sold items can be bought back until you leave. Shift-click Buy for up to 10.",
-   "voice": "label",
-   "limit": 150,
    "assign": "system"
-  },
-  "win:shop.price_coins": {
-   "surface": "win",
-   "key": "shop.price_coins",
-   "needs": [],
-   "file": "src/ui/web/containers.ts",
-   "line": 239,
-   "now": "{n} c",
-   "voice": "label",
-   "limit": 16,
-   "assign": "system",
-   "slots": [
-    "{n}"
-   ],
-   "note": "the price on a row of a shop that is paid in coins; {n} is the price",
-   "at": [
-    "src/ui/web/containers.ts:239",
-    "src/ui/web/containers.ts:245"
-   ]
-  },
-  "win:shop.price_tokens": {
-   "surface": "win",
-   "key": "shop.price_tokens",
-   "needs": [],
-   "file": "src/ui/web/containers.ts",
-   "line": 245,
-   "now": "{n} tokens",
-   "voice": "label",
-   "limit": 16,
-   "assign": "system",
-   "slots": [
-    "{n}"
-   ],
-   "note": "the price on a row of a shop that is paid in tokens; {n} is the price"
-  },
-  "win:shop.tokens": {
-   "surface": "win",
-   "key": "shop.tokens",
-   "needs": [],
-   "file": "src/ui/web/containers.ts",
-   "line": 221,
-   "now": "{item}: {n}",
-   "voice": "label",
-   "limit": 40,
-   "assign": "system",
-   "slots": [
-    "{item}",
-    "{n}"
-   ],
-   "note": "follows the name of a townsperson who sells for tokens, in the shop heading: the token and how many the pack holds. Today the code joins it with a middle dot; the loader joins it with a comma and a space"
   },
   "win:slot.body": {
    "surface": "win",
@@ -31428,16 +31459,12 @@
    "key": "slot.fuel",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 204,
+   "line": 203,
    "now": "'Fuel'",
    "voice": "label",
    "limit": 10,
    "assign": "system",
-   "note": "the label under the furnace slot that takes fuel",
-   "at": [
-    "src/ui/play/containers.ts:204",
-    "src/ui/web/containers.ts:185"
-   ]
+   "note": "the label under the furnace slot that takes fuel"
   },
   "win:slot.head": {
    "surface": "win",
@@ -31471,18 +31498,6 @@
     "src/ui/web/shell.ts:47"
    ]
   },
-  "win:slot.ore": {
-   "surface": "win",
-   "key": "slot.ore",
-   "needs": [],
-   "file": "src/ui/web/containers.ts",
-   "line": 183,
-   "now": "'Ore'",
-   "voice": "label",
-   "limit": 10,
-   "assign": "system",
-   "note": "the label under the furnace slot that takes what is smelted"
-  },
   "win:slot.trinket": {
    "surface": "win",
    "key": "slot.trinket",
@@ -31494,17 +31509,6 @@
    "limit": 10,
    "assign": "system",
    "note": "the label under each of the five trinket slots"
-  },
-  "win:smelting": {
-   "surface": "win",
-   "key": "smelting",
-   "needs": [],
-   "file": "src/ui/web/containers.ts",
-   "line": 186,
-   "now": "Smelting",
-   "voice": "label",
-   "limit": 24,
-   "assign": "system"
   },
   "win:sort": {
    "surface": "win",
@@ -31519,7 +31523,6 @@
    "note": "the button in the chest and in the pack whose tooltips are win:chest.sort_tip and win:pack.sort_tip",
    "at": [
     "src/ui/play/pack.ts:109",
-    "src/ui/web/containers.ts:173",
     "src/ui/web/shell.ts:190"
    ]
   },
@@ -31528,16 +31531,12 @@
    "key": "stash",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 58,
+   "line": 57,
    "now": "'Stash'",
    "voice": "label",
    "limit": 10,
    "assign": "system",
-   "note": "the chest button whose tooltip is win:chest.stack_tip",
-   "at": [
-    "src/ui/play/containers.ts:58",
-    "src/ui/web/containers.ts:172"
-   ]
+   "note": "the chest button whose tooltip is win:chest.stack_tip"
   },
   "win:stats.attributes": {
    "surface": "win",
@@ -31646,15 +31645,11 @@
    "key": "take_all",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 58,
+   "line": 57,
    "now": "Take all",
    "voice": "label",
    "limit": 24,
-   "assign": "system",
-   "at": [
-    "src/ui/play/containers.ts:58",
-    "src/ui/web/containers.ts:171"
-   ]
+   "assign": "system"
   }
  }
 }
