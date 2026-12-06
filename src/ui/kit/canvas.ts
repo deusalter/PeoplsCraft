@@ -110,7 +110,12 @@ export class CanvasSurface extends BaseSurface {
     const { s } = this;
     const [r, g, b] = RGB[c];
     this.ctx.fillStyle = `rgba(${r},${g},${b},${quarters / 4})`;
-    this.ctx.fillRect(this.ox + x * s, this.oy + y * s, w * s, h * s);
+    // A wash that reaches the grid's edge runs on to the canvas's: the stage is a whole number of units, and at 1280
+    // by 720 (scale 3, 426 units, ox 1) the dim behind a window left a column of undimmed world at each side.
+    const cw = this.ctx.canvas.width, ch = this.ctx.canvas.height;
+    const x0 = x <= 0 ? 0 : this.ox + x * s, y0 = y <= 0 ? 0 : this.oy + y * s;
+    const x1 = x + w >= this.w ? cw : this.ox + (x + w) * s, y1 = y + h >= this.h ? ch : this.oy + (y + h) * s;
+    this.ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
   }
 
   protected blit(m: PixelMap, v: Variant, sx: number, sy: number, sw: number, sh: number, dx: number, dy: number, dw: number, dh: number): void {
