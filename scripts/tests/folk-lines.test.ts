@@ -147,3 +147,7 @@ test('what a march takes is told as the game has it: what draws comes out of a c
   const ids = [...NPCS.map((n) => `folk.loose:${n.key}.2`).filter(hasText), 'eight.born:b_maw'];
   for (const k of ids) assert.doesNotMatch(tx(k), /worked piece[^.]*burn|burn[^.]*worked piece|carry off chests|what (is|was) in (a|the) chests?/, k);
 });
+
+test('the hardening after each kill is told as the game has it: hostile kinds only, a step at a time, and nothing else changes', () => {
+  for (const k of told()) assert.doesNotMatch(tx(k), /\bevery (animal|beast|kind)\b|\bthe (animals|beasts)\b[^.]*\b(harder|longer|more)\b|two blows where|hide comes off thicker|feed a small one longer|charm does less/i, k);
+});
