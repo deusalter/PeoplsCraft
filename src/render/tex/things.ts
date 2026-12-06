@@ -562,7 +562,7 @@ icon('noctrium_bar', {
   ],
 });
 
-// A bar of Akas, long and light: a slot is cut through its front so the bar weighs less, and the top is
+// A bar of Akas, long and light: a slot is sunk along its front so the bar weighs less, its floor in shade and its lower lip catching the light, and the top is
 // lit pale.
 icon('aether_bar', {
   pal: { K: 'root.0', d: 'aether.dk', f: 'aether.face', h: 'aether.hi', l: 'aether.lt', s: 'aether.sh' },
@@ -575,8 +575,8 @@ icon('aether_bar', {
     '..KhllllllllllK.',
     '.KlllllllllllllK',
     '.KffffffffffffsK',
-    '.KffsKKKKKsfffsK',
-    '.KffffffffffffsK',
+    '.KffsdddddsfffsK',
+    '.KffflllllffffsK',
     '.KfdddfffffffssK',
     '.KssssssssssssdK',
     '..KKKKKKKKKKKKK.',
