@@ -171,3 +171,18 @@ test('the site lists of the squares round a player are asked for one a step, so 
   el.tick();
   assert.equal(sites.size, n, 'the job asks the generator for nothing');
 });
+test('a Mahatam caught under the open sky at first light stays for the sun, which takes it without a kill', () => {
+  const r = crew({ clock: 0.97 }), top = r.store.top;
+  r.a.body.teleport(6.5, top, 0.5);
+  const m = r.sim.elders.spawnAt(r.realm, mob('elder_shade'), 0, top, 0, 'elder_shade@0:9,9')!;
+  let s = 0;
+  for (; s < 120 && m.active; s++) {
+    r.sim.shared.clock += 1 / 1200;
+    r.sim.elders.tick();
+    for (let i = 0; i < 60 && m.active; i++) { r.sim.shared.tick++; r.realm.mobs.tick(1 / 60); }
+    if (r.sim.shared.clock < 0.995) assert.ok(m.active, `still up at clock ${r.sim.shared.clock.toFixed(3)}`);
+  }
+  assert.ok(!m.active, 'the sun took it');
+  assert.ok(r.sim.shared.clock > 1 && r.sim.shared.clock < 1.04, `gone at clock ${r.sim.shared.clock.toFixed(3)}`);
+  assert.equal(r.sim.shared.elders?.['elder_shade@0:9,9'], undefined, 'no kill kept');
+});

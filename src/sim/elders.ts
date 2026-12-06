@@ -82,7 +82,8 @@ export class ElderSim {
       for (const q of realm.players) if (Math.hypot(q.body.x - m.x, q.body.y - m.y, q.body.z - m.z) <= GONE_R) { near = true; break; }
       if (near) b.nearAt = tick;
       const e = m.def.elder!;
-      if ((tick - b.nearAt) / 60 >= GONE_S || (e.hours === 'night' && !sim.isNight())) { realm.mobs.remove(m); this.bodies.delete(site); continue; }
+      // one caught under the open sky at first light stays for the sun to take (step); one under cover goes back down
+      if ((tick - b.nearAt) / 60 >= GONE_S || (e.hours === 'night' && !sim.isNight() && !this.underSky(realm, m))) { realm.mobs.remove(m); this.bodies.delete(site); continue; }
       this.second(realm, m, b);
     }
     for (const realm of sim.realms) {
@@ -101,6 +102,9 @@ export class ElderSim {
       if (d && d.elder!.sort === 2 && today(sim) - k[site] >= RETURN_DAYS) { delete k[site]; del.push(site); }
     }
     if (del.length) { sim.rpgRev++; sim.sink.broadcast({ t: 'elders', l: [], del }); sim.deps.requestSave(); }
+  }
+  private underSky(realm: Realm, m: Mob): boolean {
+    return !!DIMS[realm.dim].hasSky && realm.light.sky(Math.floor(m.x), Math.floor(m.y + 1), Math.floor(m.z)) >= 14;
   }
   private realmOf(m: Mob): Realm | null {
     for (const r of this.sim.realms) if (r.mobs.list.includes(m)) return r;
@@ -237,7 +241,7 @@ export class ElderSim {
     if (!b || !es || !e) return null;
     const pl = m.tp, fly = m.def.ai === 'flyer';
     // the sun takes a quarter of a shade's life a second in full daylight (8.2)
-    if (e.hours === 'night' && (sim.tick + m.id) % 15 === 0) m.burn = DIMS[realm.dim].hasSky && dayAmount(sim.shared.clock, realm.dim) > 0.75 && realm.light.sky(Math.floor(m.x), Math.floor(m.y + 1), Math.floor(m.z)) >= 14;
+    if (e.hours === 'night' && (sim.tick + m.id) % 15 === 0) m.burn = dayAmount(sim.shared.clock, realm.dim) > 0.75 && this.underSky(realm, m);
     if (e.hours === 'night' && m.burn) {
       m.hp -= dt * m.maxHp * 0.25; m.hurt = 0.1;
       if (m.hp <= 0) { realm.mobs.remove(m); this.bodies.delete(b.site); return [0, 0]; }
