@@ -193,6 +193,51 @@ function paintRow(s: Surface, r: MapRow, w: number, h: number): void {
   if (r.rule) s.fill(0, h - 1, w, 1, 'root.3');
 }
 
+/** Heads nearer than this many units on the chart are fanned out round where they stand. */
+const MEET = 10;
+
+/**
+ * Where each head is drawn: a friend's head stands on its spot, but heads that meet (or meet one's own arrow) are set on
+ * a ring round the middle of the heap, one's own arrow kept at its spot in the middle, each with a leader line back to
+ * where it stands. Six friends within 30 strides were one heap of heads, and no one could be told where.
+ */
+function fanned(v: MapView): Map<ChartThing, { u: number; w: number; at: [number, number] }> {
+  const heads = v.things.filter((t) => t.kind === 'friend' || t.kind === 'me');
+  const at = heads.map((t) => unitOf(v, t.x, t.z));
+  const group = heads.map((_, i) => i);
+  const top = (i: number): number => (group[i] === i ? i : (group[i] = top(group[i])));
+  for (let i = 0; i < heads.length; i++)
+    for (let j = i + 1; j < heads.length; j++)
+      if (Math.abs(at[i][0] - at[j][0]) < MEET && Math.abs(at[i][1] - at[j][1]) < MEET) group[top(i)] = top(j);
+  const out = new Map<ChartThing, { u: number; w: number; at: [number, number] }>();
+  const sets = new Map<number, number[]>();
+  heads.forEach((_, i) => { const k = top(i); sets.set(k, [...(sets.get(k) ?? []), i]); });
+  for (const set of sets.values()) {
+    const me = set.find((i) => heads[i].kind === 'me');
+    const ring = set.filter((i) => i !== me);
+    if (set.length < 2) { for (const i of set) out.set(heads[i], { u: at[i][0], w: at[i][1], at: at[i] }); continue; }
+    const cu = me !== undefined ? at[me][0] : Math.round(set.reduce((a, i) => a + at[i][0], 0) / set.length);
+    const cw = me !== undefined ? at[me][1] : Math.round(set.reduce((a, i) => a + at[i][1], 0) / set.length);
+    if (me !== undefined) out.set(heads[me], { u: cu, w: cw, at: at[me] });
+    // heads 10 wide with a clear unit between them round the ring, in the order of the way each stands from the middle
+    // and turned so that the first lies the way it stands, so that a head lies near the side of the heap its owner does
+    const n = ring.length, r = Math.max(9, Math.ceil(11 / (2 * Math.sin(Math.PI / Math.max(2, n)))));
+    ring.sort((a, b) => Math.atan2(at[a][1] - cw, at[a][0] - cu) - Math.atan2(at[b][1] - cw, at[b][0] - cu));
+    const a0 = n ? Math.atan2(at[ring[0]][1] - cw, at[ring[0]][0] - cu) : 0;
+    ring.forEach((i, k) => {
+      const a = a0 + (k / n) * Math.PI * 2;
+      out.set(heads[i], { u: cu + Math.round(Math.cos(a) * r), w: cw + Math.round(Math.sin(a) * r), at: at[i] });
+    });
+  }
+  return out;
+}
+
+/** A line of single units from (x0, y0) to (x1, y1). */
+function line(s: Surface, x0: number, y0: number, x1: number, y1: number, c: Colour): void {
+  const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+  for (let k = 0; k <= n; k++) s.fill(Math.round(x0 + ((x1 - x0) * k) / Math.max(1, n)), Math.round(y0 + ((y1 - y0) * k) / Math.max(1, n)), 1, 1, c);
+}
+
 /** A zoom button's tooltip. */
 const zoomTip = (text: string) => (live: { hover: boolean }): Tip | null => (live.hover ? { lines: [{ text, c: 'salt' }], delay: 0.4 } : null);
 
@@ -202,13 +247,18 @@ export const mapScreen: Screen<MapView> = (v, ui) => {
   // kept by the feeder with the drag, so that a build in the middle of a pointing (a friend moved) keeps the line
   const hover = (v.grab.hover ??= { x: 0, z: 0, on: false, thing: null, text: '' });
   const drawn = [...v.things].filter((t) => t.kind !== 'ping' || v.blink).sort((a, b) => LAYER[a.kind] - LAYER[b.kind]);
+  const fan = fanned(v);
+  /** Where a thing is drawn: a fanned head where the fan set it, the rest on their spots. */
+  const spot = (t: ChartThing): [number, number] => { const f = fan.get(t); return f ? [f.u, f.w] : unitOf(v, t.x, t.z); };
+  /** The crew row or place row under the pointer, set as the list paints, read by the tag drawn after it. */
+  let rowHot: ChartThing | null = null;
   /** The thing nearest a unit of the chart within `r`, the one drawn on top first. */
   const thingAt = (ex: number, ey: number, r: number, only?: ThingKind): ChartThing | null => {
     let best: ChartThing | null = null, bd = r * r + 1;
     for (let i = v.things.length - 1; i >= 0; i--) {
       const t = v.things[i];
       if (only ? t.kind !== only : !t.name) continue;
-      const [u, w] = unitOf(v, t.x, t.z), d = (u - ex) ** 2 + (w - ey) ** 2;
+      const [u, w] = spot(t), d = (u - ex) ** 2 + (w - ey) ** 2;
       if (d < bd) { bd = d; best = t; }
     }
     return best;
@@ -220,8 +270,14 @@ export const mapScreen: Screen<MapView> = (v, ui) => {
       v.picture.paint(s, 0, 0);
       s.clip(0, 0, CW, CH);
       for (const r of v.rings) { const [u, w] = unitOf(v, r.x, r.z); paintRing(s, u, w, Math.round(r.r / v.zoom)); }
+      // the leader lines of fanned heads first, from the head's edge to a dot of the seat's colour where they stand
+      for (const [t, f] of fan) {
+        if (f.u === f.at[0] && f.w === f.at[1]) continue;
+        line(s, f.at[0], f.at[1], f.u, f.w, 'root.0');
+        if (t.kind === 'friend') { s.fill(f.at[0] - 1, f.at[1] - 1, 3, 3, 'root.0'); s.fill(f.at[0], f.at[1], 1, 1, SEATS[(Math.max(1, t.seat ?? 1) - 1) % SEATS.length]); }
+      }
       for (const t of drawn) {
-        let [u, w] = unitOf(v, t.x, t.z);
+        let [u, w] = spot(t);
         // one's own arrow stays at the chart's edge when one stands off it
         if (t.kind === 'me') { u = Math.max(3, Math.min(CW - 4, u)); w = Math.max(3, Math.min(CH - 4, w)); }
         else if (u < -8 || w < -8 || u > CW + 8 || w > CH + 8) continue;
@@ -258,7 +314,10 @@ export const mapScreen: Screen<MapView> = (v, ui) => {
   };
   // A store's list holds the crew in it and no more: as tall as its rows, and what is known of the store under it.
   const listH = store ? Math.min(LIST_H_STORE, Math.max(1, v.rows.length) * ROW + 2) : LIST_H;
-  const rows: RowSpec[] = v.rows.map((r) => ({ id: r.id, name: r.name, disabled: r.head, body: (s, w, h) => paintRow(s, r, w, h) }));
+  const rows: RowSpec[] = v.rows.map((r) => ({
+    id: r.id, name: r.name, disabled: r.head,
+    body: (s, w, h, live) => { if (live.hover && r.thing) rowHot = r.thing; paintRow(s, r, w, h); },
+  }));
   const under: Node = {
     // W3: what is under the pointer, never the slab's title again
     id: 'map.under', x: 8, y: 194, w: ZOOM_OUT_X - 12, h: 10,
@@ -308,12 +367,29 @@ export const mapScreen: Screen<MapView> = (v, ui) => {
     },
     {
       // the name tag (5.25) of the friend under the pointer, over their head, drawn last so neither the chart's edge
-      // nor the list cuts it
+      // nor the list cuts it; a row of the list under the pointer shows where its thing stands with a frame of salt
+      // round it on the chart, and a friend's or one's own row the tag with the whole handle the list may have cut
       x: 0, y: 0, w: W, h: H,
       paint: (s) => {
-        const f = hover.thing;
-        if (!f || f.kind !== 'friend') return;
-        const [u, w] = unitOf(v, f.x, f.z);
+        const hot = rowHot;
+        rowHot = null;
+        if (hot) {
+          const [u, w] = spot(hot);
+          if (u >= 0 && w >= 0 && u < CW && w < CH) {
+            const r = hot.kind === 'friend' ? 6 : 5;
+            s.clip(9, 19, CW, CH);
+            for (const [x, y, ww, hh] of [[u - r - 1, w - r - 1, 2 * r + 3, 1], [u - r - 1, w + r + 1, 2 * r + 3, 1], [u - r - 1, w - r, 1, 2 * r + 1], [u + r + 1, w - r, 1, 2 * r + 1]] as const) {
+              s.fill(9 + x - 1, 19 + y - 1, ww + 2, hh + 2, 'root.0');
+            }
+            for (const [x, y, ww, hh] of [[u - r - 1, w - r - 1, 2 * r + 3, 1], [u - r - 1, w + r + 1, 2 * r + 3, 1], [u - r - 1, w - r, 1, 2 * r + 1], [u + r + 1, w - r, 1, 2 * r + 1]] as const) {
+              s.fill(9 + x, 19 + y, ww, hh, 'salt');
+            }
+            s.unclip();
+          }
+        }
+        const f = hover.thing ?? (hot && (hot.kind === 'friend' || hot.kind === 'me') ? hot : null);
+        if (!f || (f.kind !== 'friend' && f.kind !== 'me') || !f.name) return;
+        const [u, w] = spot(f);
         const tw = measure(f.name) + 10;
         const tx = Math.max(0, Math.min(W - tw, 9 + u - Math.floor(tw / 2))), ty = 19 + w - 5 - 13;
         s.fill(tx, ty, tw, 11, 'root.1');

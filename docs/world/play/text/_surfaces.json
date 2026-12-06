@@ -21650,14 +21650,14 @@
    "key": "bed",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 158,
+   "line": 192,
    "now": "",
    "voice": "label",
    "limit": 40,
    "assign": "rpg-map",
    "at": [
-    "src/ui/play/map.ts:158",
-    "src/ui/play/map.ts:159"
+    "src/ui/play/map.ts:192",
+    "src/ui/play/map.ts:193"
    ]
   },
   "map.ui:cooling": {
@@ -21683,7 +21683,7 @@
    "key": "fall",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 160,
+   "line": 194,
    "now": "",
    "voice": "label",
    "limit": 40,
@@ -21705,15 +21705,15 @@
    "key": "killed",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 154,
+   "line": 188,
    "now": "",
    "voice": "label",
    "limit": 40,
    "assign": "rpg-map",
    "at": [
-    "src/ui/play/map.ts:154",
-    "src/ui/play/map.ts:179",
-    "src/ui/play/map.ts:180"
+    "src/ui/play/map.ts:188",
+    "src/ui/play/map.ts:213",
+    "src/ui/play/map.ts:214"
    ]
   },
   "map.ui:known_none": {
@@ -21757,7 +21757,7 @@
    "key": "near_end",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 158,
+   "line": 192,
    "now": "",
    "voice": "label",
    "limit": 40,
@@ -21810,7 +21810,7 @@
    "key": "travel",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 194,
+   "line": 228,
    "now": "",
    "voice": "label",
    "limit": 40,
@@ -23508,7 +23508,7 @@
    "assign": "system",
    "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar",
    "at": [
-    "src/ui/play/map.ts:79",
+    "src/ui/play/map.ts:83",
     "src/ui/questView.ts:43"
    ]
   },
@@ -23524,7 +23524,7 @@
    "assign": "system",
    "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar",
    "at": [
-    "src/ui/play/map.ts:79",
+    "src/ui/play/map.ts:83",
     "src/ui/questView.ts:43"
    ]
   },
@@ -23540,7 +23540,7 @@
    "assign": "system",
    "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar",
    "at": [
-    "src/ui/play/map.ts:79",
+    "src/ui/play/map.ts:83",
     "src/ui/questView.ts:43"
    ]
   },
@@ -23556,7 +23556,7 @@
    "assign": "system",
    "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar",
    "at": [
-    "src/ui/play/map.ts:79",
+    "src/ui/play/map.ts:83",
     "src/ui/questView.ts:43"
    ]
   },
@@ -23572,7 +23572,7 @@
    "assign": "system",
    "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar",
    "at": [
-    "src/ui/play/map.ts:79",
+    "src/ui/play/map.ts:83",
     "src/ui/questView.ts:43"
    ]
   },
@@ -23588,7 +23588,7 @@
    "assign": "system",
    "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar",
    "at": [
-    "src/ui/play/map.ts:79",
+    "src/ui/play/map.ts:83",
     "src/ui/questView.ts:43"
    ]
   },
@@ -23604,7 +23604,7 @@
    "assign": "system",
    "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar",
    "at": [
-    "src/ui/play/map.ts:79",
+    "src/ui/play/map.ts:83",
     "src/ui/questView.ts:43"
    ]
   },
@@ -23620,7 +23620,7 @@
    "assign": "system",
    "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar",
    "at": [
-    "src/ui/play/map.ts:79",
+    "src/ui/play/map.ts:83",
     "src/ui/questView.ts:43"
    ]
   },
@@ -32240,7 +32240,7 @@
    "key": "at",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 210,
+   "line": 244,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32256,7 +32256,7 @@
    "key": "at_unwalked",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 208,
+   "line": 242,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32271,7 +32271,7 @@
    "key": "closer",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 261,
+   "line": 295,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32282,7 +32282,7 @@
    "key": "closest",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 261,
+   "line": 295,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32293,7 +32293,7 @@
    "key": "cooling",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 194,
+   "line": 228,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32307,7 +32307,7 @@
    "key": "farther",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 261,
+   "line": 295,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32318,7 +32318,7 @@
    "key": "farthest",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 261,
+   "line": 295,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32329,7 +32329,7 @@
    "key": "mark",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 262,
+   "line": 296,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32340,7 +32340,7 @@
    "key": "more_places",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 186,
+   "line": 220,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32354,7 +32354,7 @@
    "key": "no_stone",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 195,
+   "line": 229,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32365,7 +32365,7 @@
    "key": "point_at",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 261,
+   "line": 295,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32376,7 +32376,7 @@
    "key": "recall_bed",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 198,
+   "line": 232,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32387,7 +32387,7 @@
    "key": "recall_spawn",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 198,
+   "line": 232,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32398,7 +32398,7 @@
    "key": "remove",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 262,
+   "line": 296,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32409,7 +32409,7 @@
    "key": "road",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 156,
+   "line": 190,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32423,7 +32423,7 @@
    "key": "room",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 205,
+   "line": 239,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32434,7 +32434,7 @@
    "key": "room_none",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 205,
+   "line": 239,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32445,7 +32445,7 @@
    "key": "room_shut",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 205,
+   "line": 239,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32456,7 +32456,7 @@
    "key": "rooms_entered",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 257,
+   "line": 291,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32470,7 +32470,7 @@
    "key": "rooms_shut",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 258,
+   "line": 292,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32539,7 +32539,7 @@
    "key": "way",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 83,
+   "line": 87,
    "now": "",
    "voice": "label",
    "limit": 48,

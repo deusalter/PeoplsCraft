@@ -14,8 +14,12 @@ import type { MapModel } from '../models/map';
 import type { PlayGame } from './game';
 import { type PlayWindow, makeHost } from './host';
 
-/** Strides to the unit on the living ground and the other realms (DIRECTION, World map). */
-const ZOOMS = [8, 4, 2] as const;
+/** Strides to the unit on the living ground and the other realms (DIRECTION, World map). At 1 a known part of a cell
+ *  (8 strides) is 8 units square: coarse, but the ground of a crew's first evening is a patch of 60 strides, which at 4
+ *  was a tenth of the chart's width. */
+const ZOOMS = [8, 4, 2, 1] as const;
+/** The model's scale for a zoom: it knows 8, 4 and 2. */
+const scaleOf = (z: number): 8 | 4 | 2 => (z >= 8 ? 8 : z >= 4 ? 4 : 2);
 /** The rooms of a store the crew knows: entered, or seen fitted shut. */
 const knownRooms = (m: MapModel) => m.plan?.rooms.filter((r) => r.entered || r.fitted) ?? [];
 
@@ -97,6 +101,8 @@ export function mapWindow(g: PlayGame, close: () => void): PlayWindow {
   const pic = new KeptPicture(CHART_W, CHART_H), grab = { x: 0, z: 0, panned: false };
   let tab: 0 | 1 | 2 | string = g.dim as 0 | 1 | 2;
   const zoomI = { ground: 1, store: 2 };
+  /** Where the chart is centred on a realm's tab until it is panned: the middle of the known ground and the crew. */
+  let home: { x: number; z: number } | null = null;
   /** Where the chart is centred when it was panned or a row chosen; null follows the player (or the store's plan). */
   let pan: { x: number; z: number } | null = null;
   let chosenId: string | null = null, kind = 0, allPlaces = false;
@@ -108,10 +114,35 @@ export function mapWindow(g: PlayGame, close: () => void): PlayWindow {
   const zooms = (): readonly number[] => (isStore() ? storeZooms(m) : ZOOMS);
   const zoom = (): number => (isStore() ? storeZooms(m)[zoomI.store] : ZOOMS[zoomI.ground]);
   const realm = (): number => (typeof m.tab === 'number' ? m.tab : -1);
-  const centre = (): { x: number; z: number } => { const c = pan ?? (isStore() ? storeCentre(m) : null) ?? m.centre; return { x: Math.round(c.x), z: Math.round(c.z) }; };
+  const centre = (): { x: number; z: number } => { const c = pan ?? (isStore() ? storeCentre(m) : home) ?? m.centre; return { x: Math.round(c.x), z: Math.round(c.z) }; };
+
+  /**
+   * The zoom and centre a realm's chart opens at (DIRECTION, World map, First): the closest zoom at which the known
+   * ground within reach of the farthest zoom, with oneself and the friends in the realm, fills the well but for 4 units
+   * at each side, centred on its middle. Opened at 4, a crew's first ground was a patch of 10 by 13 units in a well of
+   * 168 and six friends within 30 strides were one heap of heads.
+   */
+  function fit(): void {
+    home = null;
+    if (isStore()) return;
+    const d = realm(), c = m.centre, reach = (CHART_W / 2) * ZOOMS[0];
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    const take = (x: number, z: number): void => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); };
+    for (let cz = Math.floor((c.z - reach) / CELL); cz <= Math.floor((c.z + reach) / CELL); cz++)
+      for (let cx = Math.floor((c.x - reach) / CELL); cx <= Math.floor((c.x + reach) / CELL); cx++)
+        if (g.rpg.known.has(d, cx, cz)) { take(cx * CELL, cz * CELL); take((cx + 1) * CELL, (cz + 1) * CELL); }
+    if (m.me && realm() === g.dim) take(m.me.x, m.me.z);
+    for (const f of m.friends) if (Math.abs(f.x - c.x) <= reach && Math.abs(f.z - c.z) <= reach) take(f.x, f.z);
+    if (x0 > x1) return;
+    const half = Math.max(x1 - x0, z1 - z0) / 2, room = CHART_W / 2 - 4;
+    let i = ZOOMS.length - 1;
+    while (i > 0 && half > room * ZOOMS[i]) i--;
+    zoomI.ground = i;
+    home = { x: (x0 + x1) / 2, z: (z0 + z1) / 2 };
+  }
 
   function refresh(): void {
-    m = g.mapInput(tab, isStore() ? 2 : (ZOOMS[zoomI.ground] as 8 | 4 | 2));
+    m = g.mapInput(tab, isStore() ? 2 : scaleOf(ZOOMS[zoomI.ground]));
     tab = m.tab; modelAt = now();
     const z = zoom(), u = (v: number): number => Math.round(v / z);
     const next = JSON.stringify([m.tabs.map((t) => t.key), m.tab, m.me && [u(m.me.x), u(m.me.z), facing(m.me.yaw)], m.friends.map((f) => [f.seat, u(f.x), u(f.z)]),
@@ -119,6 +150,9 @@ export function mapWindow(g: PlayGame, close: () => void): PlayWindow {
       m.nearEnds.map((n) => [n.seat, u(n.x), u(n.z)]), m.fall, m.held.map((h) => h.roads.map((r) => [r.pending, r.here])), m.plan?.rooms.map((r) => r.entered)]);
     if (next !== sig) { sig = next; stamp++; }
   }
+
+  fit();
+  refresh();
 
   /** The ground of the realm shown, for the picture: its kind at a point, -1 where nobody has walked. */
   const ground = (d: number): GroundSource => ({
@@ -217,7 +251,7 @@ export function mapWindow(g: PlayGame, close: () => void): PlayWindow {
     if (r.at) pan = { x: r.at.x, z: r.at.z };
     ui?.invalidate();
   };
-  const setTab = (key: 0 | 1 | 2 | string): void => { if (key === tab) return; tab = key; pan = null; chosenId = null; allPlaces = false; refresh(); ui?.invalidate(); };
+  const setTab = (key: 0 | 1 | 2 | string): void => { if (key === tab) return; tab = key; pan = null; chosenId = null; allPlaces = false; refresh(); fit(); refresh(); ui?.invalidate(); };
   const zoomBy = (d: number): void => {
     const k = isStore() ? 'store' : 'ground', n = Math.max(0, Math.min(zooms().length - 1, zoomI[k] + d));
     if (n === zoomI[k]) return;
