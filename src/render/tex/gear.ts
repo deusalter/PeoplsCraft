@@ -2940,185 +2940,193 @@ icon('eclipse_ranged_2', {
 
 // ---- magic armour, circlet ----
 
-// Iron a circlet rising to a point at the brow: forged plain and riveted.
+// An iron circlet: a plain forged band with a low point at the brow, the heads of its rivets standing
+// on its upper edge.
 icon('iron_magic_0', {
-  pal: { K: 'root.0', d: 'iron.dk', f: 'iron.face', h: 'iron.hi', l: 'iron.lt', s: 'iron.sh' },
+  pal: { K: 'root.0', a: 'iron.face', b: 'iron.hi', c: 'iron.lt', d: 'iron.sh' },
   px: [
     '................',
     '................',
     '................',
     '................',
     '.......KK.......',
-    '......KlfK......',
-    '.K...KlhhfK...K.',
-    'KlK.KlfffffK.KlK',
-    'KlsKlfffffffKlfK',
-    'KlfflffssfflfffK',
-    'KlfdffdssdffdffK',
-    'KfssssssssssssdK',
+    '..K...KcaK...K..',
+    '.KbKKKcaadKKKbK.',
+    'KccccccaaaaaaaaK',
+    'KcaaaaaaaaaaaadK',
+    'KddddddddddddddK',
     '.KKKKKKKKKKKKKK.',
+    '................',
+    '................',
     '................',
     '................',
     '................',
   ],
 });
 
-// Lumenite a circlet rising to a point at the brow: cleaved, its corners cut flat, a ridge along the cleavage.
+// A lumenite circlet: a gem cleaved to a tall lozenge stands at the brow, flat faces meeting at a ridge,
+// in a band whose ends are cut off square on the slant.
 icon('lumenite_magic_0', {
-  pal: { K: 'root.0', d: 'lumen.dk', f: 'lumen.face', h: 'lumen.hi', l: 'lumen.lt', s: 'lumen.sh' },
+  pal: { K: 'root.0', a: 'iron.lt', b: 'iron.sh', c: 'lumen.face', d: 'lumen.hi', e: 'lumen.lt', f: 'lumen.sh' },
   px: [
     '................',
     '................',
-    '................',
-    '................',
-    '................',
     '.......KK.......',
-    '......KhlK......',
-    '.KK..KlffsK..KK.',
-    'KlsKKlffffsKKlfK',
-    'KlfflffssfflfffK',
-    'KlfffffssffffffK',
-    '.KfssssssssssdK.',
+    '......KdeK......',
+    '.....KdeccK.....',
+    '.....KeccfK.....',
+    '..KKKKecffKKKK..',
+    '.KaaaaaefbaaaaK.',
+    'KaaaaaaabbbbbbbK',
+    '.KbbbbbbbbbbbbK.',
     '..KKKKKKKKKKKK..',
+    '................',
+    '................',
     '................',
     '................',
     '................',
   ],
 });
 
-// Cinder a circlet rising to a point at the brow: heavy and dark, a thick lip at the foot hot at its edge.
+// A cinder circlet: a thick, squat band of the dark metal, three blunt studs along its top, the
+// middle one broad over the brow, its lower lip still hot.
 icon('cinder_magic_0', {
-  pal: { K: 'root.0', d: 'cinder.dk', f: 'cinder.face', l: 'cinder.lt', p: 'cinder.pit', s: 'cinder.sh' },
+  pal: { K: 'root.0', a: 'cinder.dk', b: 'cinder.face', c: 'cinder.lt', d: 'cinder.sh' },
   px: [
     '................',
     '................',
     '................',
     '................',
-    '.......KK.......',
-    '......KlsK......',
-    '.K...KlllsK...K.',
-    'KfK.KlsssssK.KfK',
-    'KldKlsssssssKfsK',
-    'KlssfssddssfsssK',
-    'KlsssssddssssssK',
-    'KsddddddddddddpK',
-    'KlddddddddddddfK',
-    '.KKKKKKKKKKKKKK.',
-    '................',
-    '................',
-  ],
-});
-
-// Umbrite a circlet rising to a point at the brow: hollow metal, its top curled out, the hollow a dark groove.
-icon('umbrite_magic_0', {
-  pal: { K: 'root.0', d: 'umbra.dk', f: 'umbra.face', h: 'umbra.hi', l: 'umbra.lt', p: 'umbra.pit', s: 'umbra.sh' },
-  px: [
-    '................',
-    '................',
-    '.......KK.......',
-    '......KlfK......',
-    '......KlfK......',
-    '......KlfK......',
-    '.K...KlhhfK...K.',
-    'KlK.KlfffffK.KlK',
-    'KlsKlfffffffKlfK',
-    'KlpflffssfflfpfK',
-    'KlfppffssffppffK',
-    'KfssssssssssssdK',
-    '.KKKKKKKKKKKKKK.',
-    '................',
-    '................',
-    '................',
-  ],
-});
-
-// Noctrium a circlet rising to a point at the brow: drawn thin and hard, a long point above.
-icon('noctrium_magic_0', {
-  pal: { K: 'root.0', d: 'noct.dk', f: 'noct.face', h: 'noct.hi', l: 'noct.lt', s: 'noct.sh' },
-  px: [
-    '................',
-    '................',
-    '................',
-    '................',
-    '.......KK.......',
-    '.....KKlfKK.....',
-    '....KllhhlfK....',
-    '..K.KfffffdK.K..',
-    '.KfKlfffffffKfK.',
-    '.KlflffssfflfsK.',
-    '.KlffffssffffsK.',
-    '.KfssssssssssdK.',
-    '.KsKKKKKKKKKKsK.',
-    '..K..........K..',
-    '................',
-    '................',
-  ],
-});
-
-// Aether a circlet rising to a point at the brow: light, with windows cut through it.
-icon('aether_magic_0', {
-  pal: { K: 'root.0', d: 'aether.dk', f: 'aether.face', h: 'aether.hi', l: 'aether.lt', s: 'aether.sh' },
-  px: [
-    '................',
-    '................',
-    '................',
-    '................',
-    '.......KK.......',
-    '......KlfK......',
-    '.K...KlhhfK...K.',
-    'KlK.KlfffffK.KlK',
-    'KlsKlfffffffKlfK',
-    'KlfflffssfflfffK',
-    'Kls.ls.fd.ls.lfK',
-    '.KfssssssssssdK.',
+    '..KK..KKKK..KK..',
+    '.KbbKKbbbbKKbdK.',
+    'KbbbbbbddbbbbbdK',
+    'KbdddddaadddddaK',
+    '.KdddddddddddaK.',
+    '.KccccccccccccK.',
     '..KKKKKKKKKKKK..',
     '................',
     '................',
     '................',
+    '................',
+    '................',
   ],
 });
 
-// Prism a circlet rising to a point at the brow: with crystal grown up through it.
-icon('prism_magic_0', {
-  pal: { K: 'root.0', c: 'snow.hi', d: 'prism.dk', e: 'prism.hi', f: 'prism.face', h: 'prism.hi', l: 'prism.lt', s: 'prism.sh' },
+// An umbrite circlet: a tube of the hollow metal, its two ends curled up and over at the temples, a dark
+// groove along it where it is hollow.
+icon('umbrite_magic_0', {
+  pal: { K: 'root.0', a: 'umbra.dk', b: 'umbra.face', c: 'umbra.lt', d: 'umbra.pit', e: 'umbra.sh' },
   px: [
     '................',
     '................',
     '................',
+    '.KKK........KKK.',
+    'KcceK......KcceK',
+    'cKKeK..K..KcKKeK',
+    'cKeeK.KcK.KcKeeK',
+    'cbbbKKcbeKKcbbbK',
+    'KbbbbbbbbbbbbbeK',
+    'KcddddddddddddaK',
+    '.KeeeeeeeeeeeeK.',
+    '..KKKKKKKKKKKK..',
     '................',
-    '.......KK.......',
-    '..K...KlfK...K..',
-    '.KcK.KlhhfK.KcK.',
-    'KceKKlfffffKKecK',
-    'KlsKlfffffffKlfK',
-    'KlfflffssfflfffK',
-    'KlfefffssfffeffK',
-    'KfssssssssssssdK',
+    '................',
+    '................',
+    '................',
+  ],
+});
+
+// A noctrium circlet: a band drawn thin and hard, one long needle rising at the brow and a short one at
+// each side.
+icon('noctrium_magic_0', {
+  pal: { K: 'root.0', a: 'noct.face', b: 'noct.lt', c: 'noct.sh' },
+  px: [
+    '................',
+    '.......K........',
+    '......KbK.......',
+    '......KbK.......',
+    '......KbcK......',
+    '...K..KbcK..K...',
+    '..KbK.KbcK.KbK..',
+    '.KKbcKKbcKKbcKK.',
+    'KbbbbbbbaaaaaacK',
+    'KccccccccccccccK',
     '.KKKKKKKKKKKKKK.',
     '................',
     '................',
     '................',
+    '................',
+    '................',
   ],
 });
 
-// Eclipse a circlet rising to a point at the brow: violet, a vein of lees through it, its foot flared.
+// An aether circlet: open work, its band a row of windows between thin bars, swept up at each temple
+// into a wing.
+icon('aether_magic_0', {
+  pal: { K: 'root.0', a: 'aether.face', b: 'aether.hi', c: 'aether.lt', d: 'aether.sh' },
+  px: [
+    '................',
+    '................',
+    '................',
+    'K..............K',
+    'cK............Kd',
+    'ccK....KK....Kad',
+    'KcaKKKKbcKKKKadK',
+    'KcaccccaaaaaaddK',
+    'KaKaKaKaKaKaKadK',
+    'KddddddddddddddK',
+    '.KKKKKKKKKKKKKK.',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+  ],
+});
+
+// A prism circlet: three spires of the crystal grown up through a plain band, the middle one tallest,
+// none the same.
+icon('prism_magic_0', {
+  pal: { K: 'root.0', a: 'prism.face', b: 'prism.hi', c: 'prism.lt', d: 'prism.sh', e: 'rift.lt', f: 'rift.sh' },
+  px: [
+    '................',
+    '.......K........',
+    '......KbK.......',
+    '...K.KbcaK......',
+    '..KbKKcadK.KK...',
+    '.KbcdKcadKKbaK..',
+    '.KcadKcadKKcadK.',
+    'KeeeeeeeeeeeeefK',
+    'KefffffffffffffK',
+    '.KKKKKKKKKKKKKK.',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+  ],
+});
+
+// An eclipse circlet: a band that dips to a point down over the brow, flared at its foot, a vein of the
+// violet lees running through it.
 icon('eclipse_magic_0', {
-  pal: { K: 'root.0', c: 'eclipse.hi', d: 'eclipse.dk', f: 'eclipse.face', h: 'eclipse.hi', l: 'eclipse.lt', s: 'eclipse.sh' },
+  pal: { K: 'root.0', a: 'eclipse.face', b: 'eclipse.hi', c: 'eclipse.lt', d: 'eclipse.sh' },
   px: [
     '................',
     '................',
     '................',
     '................',
-    '.......KK.......',
-    '......KlfK......',
-    '.K...KlhhfK...K.',
-    'KlK.KlfffffK.KlK',
-    'KlsKlfffffffKlfK',
-    'KlcflffssfflfcfK',
-    'KlfccffssffccffK',
-    'KfssssssssssssdK',
-    'KfdKKKKKKKKKKfdK',
-    '.KK..........KK.',
+    '.KKKKKKKKKKKKKK.',
+    'KccccccccaaaaadK',
+    'KcaaabaaaaadaadK',
+    '.KdaaaabaaadadK.',
+    '..KddKcadaKddK..',
+    '...KKKcaddKKK...',
+    '......KadK......',
+    '......KdK.......',
+    '.......K........',
+    '................',
     '................',
     '................',
   ],
