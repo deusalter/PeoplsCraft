@@ -16,15 +16,28 @@ import { type PlayWindow, makeHost } from './host';
 
 /** Strides to the unit on the living ground and the other realms (DIRECTION, World map). */
 const ZOOMS = [8, 4, 2] as const;
-/** A sealed store's three steps, each half the last, the closest the one where what has been entered fills about seven
- *  tenths of the well (DIRECTION, World map, First). The direction's 4, 2 and 1.5 were for the mock's rooms of 40 to 70
- *  strides; the game's rooms are 9, which at 1.5 were 6 units and showed no floor. */
+/** The rooms of a store the crew knows: entered, or seen fitted shut. */
+const knownRooms = (m: MapModel) => m.plan?.rooms.filter((r) => r.entered || r.fitted) ?? [];
+
+/** A sealed store's three steps, each half the last, the closest the one where what is known of it, with three strides
+ *  round it, fills the well but for 4 units at each side (DIRECTION, World map, First), on a whole number of units to the stride so that a room's edges
+ *  stay sharp. The direction's 4, 2 and 1.5 were for the mock's rooms of 40 to 70 strides; the game's rooms are 9, and
+ *  a fit rounded up to an eighth of a stride left one room a fifth of the well. */
 function storeZooms(m: MapModel): number[] {
-  const rooms = m.plan?.rooms.filter((r) => r.entered) ?? [];
+  const rooms = knownRooms(m);
   if (!rooms.length) return [4, 2, 1];
   const ext = Math.max(Math.max(...rooms.map((r) => r.x + r.w)) - Math.min(...rooms.map((r) => r.x)), Math.max(...rooms.map((r) => r.z + r.d)) - Math.min(...rooms.map((r) => r.z))) + 6;
-  const fit = Math.max(0.125, Math.ceil((ext / (0.7 * CHART_W)) * 8) / 8);
+  const fit = 1 / Math.max(1, Math.min(8, Math.floor((CHART_W - 8) / ext)));
   return [fit * 4, fit * 2, fit];
+}
+
+/** The middle of what is known of a store, where its chart is centred until it is panned. */
+function storeCentre(m: MapModel): { x: number; z: number } | null {
+  const rooms = knownRooms(m);
+  if (!rooms.length) return null;
+  const x0 = Math.min(...rooms.map((r) => r.x)), x1 = Math.max(...rooms.map((r) => r.x + r.w));
+  const z0 = Math.min(...rooms.map((r) => r.z)), z1 = Math.max(...rooms.map((r) => r.z + r.d));
+  return { x: (x0 + x1) / 2, z: (z0 + z1) / 2 };
 }
 /** The interface's clock in milliseconds: the page's, or the game's own time in a world stepped by its script. */
 const now = (): number => makeHost().root.t * 1000;
@@ -95,7 +108,7 @@ export function mapWindow(g: PlayGame, close: () => void): PlayWindow {
   const zooms = (): readonly number[] => (isStore() ? storeZooms(m) : ZOOMS);
   const zoom = (): number => (isStore() ? storeZooms(m)[zoomI.store] : ZOOMS[zoomI.ground]);
   const realm = (): number => (typeof m.tab === 'number' ? m.tab : -1);
-  const centre = (): { x: number; z: number } => { const c = pan ?? m.centre; return { x: Math.round(c.x), z: Math.round(c.z) }; };
+  const centre = (): { x: number; z: number } => { const c = pan ?? (isStore() ? storeCentre(m) : null) ?? m.centre; return { x: Math.round(c.x), z: Math.round(c.z) }; };
 
   function refresh(): void {
     m = g.mapInput(tab, isStore() ? 2 : (ZOOMS[zoomI.ground] as 8 | 4 | 2));
@@ -240,6 +253,10 @@ export function mapWindow(g: PlayGame, close: () => void): PlayWindow {
         zoom: z, zooms: zooms(), centre: c, picture: pic, things: list, rings: m.held.map((h) => ({ x: h.x, z: h.z, r: h.r })),
         blink: (Math.floor(now() / 300) & 1) === 0,
         grab, rows: rs, chosen, kind: isStore() ? null : kind, travel: travel(), under,
+        store: isStore() ? [
+          tx('ui.crew:rooms_entered', { n: m.plan?.rooms.filter((r) => r.entered).length ?? 0 }),
+          tx('ui.crew:rooms_shut', { n: m.plan?.rooms.filter((r) => !r.entered && r.fitted).length ?? 0 }),
+        ] : null,
         words: {
           pointAt: tx('ui.crew:point_at'), farther: tx('ui.crew:farther'), farthest: tx('ui.crew:farthest'), closer: tx('ui.crew:closer'), closest: tx('ui.crew:closest'),
           mark: tx('ui.crew:mark'), remove: tx('ui.crew:remove'), kinds: ['point', 'house', 'danger', 'store', 'stone', 'gate', 'ore', 'path'].map((k) => tx(`mark.name:${k}`)),

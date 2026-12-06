@@ -94,6 +94,8 @@ export interface MapView {
   /** The kind of mark a press on the chart sets, or null where none can be set (a store's plan). */
   kind: number | null;
   travel: { label: string; disabled: boolean; line: string; refused: boolean; way: string | null };
+  /** In a store's tab, what is known of it, under the list: the rooms entered and those seen fitted shut. */
+  store?: string[] | null;
   /** What a world point under the pointer is (W3), given the thing drawn there if any. */
   under(x: number, z: number, thing: ChartThing | null): string;
   words: MapWords;
@@ -254,7 +256,8 @@ export const mapScreen: Screen<MapView> = (v, ui) => {
       leave: () => { hover.on = false; hover.thing = null; hover.text = ''; ui.wake(); },
     },
   };
-  const listH = store ? LIST_H_STORE : LIST_H;
+  // A store's list holds the crew in it and no more: as tall as its rows, and what is known of the store under it.
+  const listH = store ? Math.min(LIST_H_STORE, Math.max(1, v.rows.length) * ROW + 2) : LIST_H;
   const rows: RowSpec[] = v.rows.map((r) => ({ id: r.id, name: r.name, disabled: r.head, body: (s, w, h) => paintRow(s, r, w, h) }));
   const under: Node = {
     // W3: what is under the pointer, never the slab's title again
@@ -277,6 +280,10 @@ export const mapScreen: Screen<MapView> = (v, ui) => {
       onChoose: (k) => { if (!v.rows[k]?.head) v.onChoose(k); },
     }),
   ];
+  if (store && v.store?.length) {
+    const lines = v.store.flatMap((t) => box(t, LIST_W).lines.map((l) => l.text));
+    kids.push({ id: 'map.store', x: LIST_X, y: 18 + listH + 6, w: LIST_W, h: lines.length * 10, read: { text: v.store.join(' ') }, paint: (s) => lines.forEach((t, i) => s.text(t, 0, i * 10, 'ink')) });
+  }
   if (v.kind !== null) {
     // W9: the eight kinds, the one a press on the chart sets drawn pressed; W10 under them
     MARK_KINDS.forEach((m, i) => kids.push(iconButton({
