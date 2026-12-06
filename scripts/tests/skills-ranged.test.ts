@@ -8,6 +8,7 @@ import { fire } from '../../src/sim/actions';
 import type { Proj } from '../../src/sim/projectiles';
 import { pitch, projHit, shotMods } from '../../src/sim/skills';
 import { apply } from '../../src/sim/states';
+import { toRecord } from '../../src/sim/player';
 import { crew, put } from './codexlib';
 import { ranks } from './skillslib';
 
@@ -47,6 +48,17 @@ test('Pitch: with coal, arrows burn, one coal for every 8 arrows', () => {
   assert.equal(a.inv.count('coal'), 0);
   const m = put(r, 'thornling', 5.5, r.store.top, 0.5);
   assert.ok(apply(r.realm, m, MS_BURN, 3, { by: a, flat: 1 }));
+});
+test('Pitch\'s count of arrows is kept through a save and a rejoin', () => {
+  const r = crew(); let a = r.a; ranks(a, { r6a: 1 });
+  a.inv.slots[0] = { k: 'coal', n: 2 }; a.inv.touch();
+  for (let i = 0; i < 7; i++) assert.ok(pitch(r.sim, a, 2) > 0);
+  assert.equal(a.inv.count('coal'), 2);
+  const rec = JSON.parse(JSON.stringify(toRecord(a, 0)));
+  r.sim.leave(a, 'bye'); r.sim.players.delete('a');
+  a = r.sim.join('a', 'A', rec, false);
+  assert.ok(pitch(r.sim, a, 2) > 0);
+  assert.equal(a.inv.count('coal'), 1, 'the eighth arrow, after the rejoin, uses a coal');
 });
 test('Spotter tells the crew within 64; the mark hides behind a wall', () => {
   const r = crew(), m = put(r, 'thornling', 5.5, r.store.top, 0.5);

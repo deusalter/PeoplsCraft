@@ -300,6 +300,7 @@ Item tag `remains` (in `src/data/items.ts`, `tags`): `gel`, `thorn`, `shade_esse
 | Active ranks | each player | `PlayerStats.sk: string` (40 digits '0'..'3') | `stats.sk` in `PlayerStats.serialize` | absent: forty zeros, every point free (a level 30 save opens with 29 points to spend) |
 | Ranks let go, not yet back | each player | `PlayerStats.sl: string` (40 digits) | `stats.sl` | absent: forty zeros |
 | The eight paid for | each player | `PlayerStats.sb: number` (bits 0..7 for boss 1..8) | `stats.sb` | absent: 0; each bit is set the next time the player is paid for a kill of that one. A share paid to an id not in memory carries its bit in `shared.owed[id].sb` (optional, absent before step 5), set on the player by `join` with the rest of the credit |
+| Arrows toward Pitch's next coal, throws toward Overdrive's next step | each player | `PlayerStats.pc` (0..7), `PlayerStats.dc` (0..4) | `stats.ps.pc`, `stats.ps.dc` (written only when nonzero) | absent: 0 |
 
 Skills live in `PlayerStats` beside `attr` and `points`, because the `spend` precedent puts op-changed attributes there and `InvWire` already carries them. A solo save (record id `local`) and a server player file read the same way.
 

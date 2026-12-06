@@ -189,17 +189,14 @@ export function shotModsOf(st: PlayerStats, stillT: number, style: 'ranged' | 'm
 }
 /** `r4`: the arrow is not used. Draws only for a player with the rank. */
 export function keepAmmo(sim: Sim, p: SimPlayer): boolean { const r = R(p.stats, 'r4'); return r > 0 && sim.rnd() < 0.2 * r; }
-/** Arrows loosed with Pitch since the last coal (`r6a`: one coal every 8). */
-const pitched = new WeakMap<SimPlayer, number>();
 /** `r6a`: the burn a shot carries from coal in the pack (its `ammoDmg`), 0 for none. */
 export function pitch(_sim: Sim, p: SimPlayer, ammo: number): number {
   if (!R(p.stats, 'r6a') || p.inv.count('coal') <= 0) return 0;
-  const n = (pitched.get(p) ?? 0) + 1;
-  if (n >= 8) { p.inv.remove('coal', 1); p.inv.touch(); pitched.set(p, 0); } else pitched.set(p, n);
+  // counted on the stats, which are saved, so a rejoin does not start the count again
+  const n = p.stats.pc + 1;
+  if (n >= 8) { p.inv.remove('coal', 1); p.inv.touch(); p.stats.pc = 0; } else p.stats.pc = n;
   return Math.max(1, ammo);
 }
-/** Throws paid in life since the last step of overdrive (`c4`: every fifth). */
-const driven = new WeakMap<SimPlayer, number>();
 /** `c4`: a throw with the arm too spent. True when the throw is made all the same (life paid). */
 export function overdrive(sim: Sim, p: SimPlayer, _cost: number): boolean {
   const c4 = R(p.stats, 'c4'), st = p.stats;
@@ -210,8 +207,8 @@ export function overdrive(sim: Sim, p: SimPlayer, _cost: number): boolean {
     sim.sink.send(p.slot, { t: 'hurt', dmg: life, fx: p.body.x, fz: p.body.z, knock: 0, cause: 'arm', k: 0 });
     if (st.hp <= 0) { st.hp = 0; st.dead = true; onDeath(sim, p, 'arm'); return false; }
   }
-  const n = (driven.get(p) ?? 0) + 1;
-  if (n >= 5) { driven.set(p, 0); overdriveStep(sim, p); } else driven.set(p, n);
+  const n = st.dc + 1;
+  if (n >= 5) { st.dc = 0; overdriveStep(sim, p); } else st.dc = n;
   p.statsDirty = true;
   return true;
 }
