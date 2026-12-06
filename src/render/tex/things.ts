@@ -144,6 +144,34 @@ function outline(out: Uint8ClampedArray): void {
     if (x === 0 || y === 0 || x === 31 || y === 31 || outside[p - 1] || outside[p + 1] || outside[p - 32] || outside[p + 32]) edge.push(p);
   }
   for (const p of edge) { out[p * 4] = OUT[0]; out[p * 4 + 1] = OUT[1]; out[p * 4 + 2] = OUT[2]; }
+  rim(out, edge);
+}
+
+const lum = (r: number, g: number, b: number): number => r * 0.3 + g * 0.59 + b * 0.11;
+const RIM_TOP = entry('root.4').rgb, RIM_SIDE = entry('root.3').rgb, DARK = lum(...entry('root.3').rgb);
+
+/**
+ * A dark block (the root, black glass, charred wood, the great stones) drawn in root.1 and root.2 inside a root.0
+ * outline on a root.3 slot cannot be told from its outline. Its lit side, the texels just inside the outline on the
+ * top and the left, is lifted to a rim of root.4 along the top face and root.3 down the left, as a low light would
+ * catch it; the shade side is left to the outline.
+ */
+function rim(out: Uint8ClampedArray, edge: number[]): void {
+  const isEdge = new Uint8Array(1024);
+  for (const p of edge) isEdge[p] = 1;
+  let sum = 0, n = 0;
+  for (let p = 0; p < 1024; p++) if (out[p * 4 + 3] && !isEdge[p]) { sum += lum(out[p * 4], out[p * 4 + 1], out[p * 4 + 2]); n++; }
+  if (!n || sum / n >= DARK) return;
+  const lift: [number, readonly number[]][] = [];
+  for (let p = 0; p < 1024; p++) {
+    if (!out[p * 4 + 3] || isEdge[p]) continue;
+    const x = p & 31, y = p >> 5;
+    const above = y > 0 && isEdge[p - 32], left = x > 0 && isEdge[p - 1];
+    if (!above && !left) continue;
+    const c = above && y < 16 ? RIM_TOP : RIM_SIDE;
+    if (lum(out[p * 4], out[p * 4 + 1], out[p * 4 + 2]) < lum(c[0], c[1], c[2])) lift.push([p, c]);
+  }
+  for (const [p, c] of lift) { out[p * 4] = c[0]; out[p * 4 + 1] = c[1]; out[p * 4 + 2] = c[2]; }
 }
 
 // ---- materials ----
@@ -172,27 +200,27 @@ icon('stick', {
   ],
 });
 
-// A hank of plant fibre pulled from grass and reed, bound at the waist with a twist of dry straw, its ends
-// splayed above and below.
+// A hank of plant fibre twisted into a short rope and laid on the diagonal, the twist showing as slanted turns down
+// its length, both ends frayed out into loose strands going two ways.
 icon('fiber', {
-  pal: { F: 'straw.face', K: 'root.0', L: 'straw.lt', S: 'straw.sh', f: 'sap.face', l: 'sap.lt', s: 'sap.sh' },
+  pal: { K: 'root.0', a: 'sap.sh', b: 'straw.face', c: 'straw.lt', d: 'straw.sh' },
   px: [
-    '................',
-    '....K.....K.....',
-    '...KlK.K.KfK.K..',
-    '...KlKKlKKfKKsK.',
-    '....KlKlfKfKsK..',
-    '....KlflffsfsK..',
-    '.....KlffffsK...',
-    '....KLLFFFFSK...',
-    '....KFFFFFSSK...',
-    '.....KlfffssK...',
-    '....KlfKffKfsK..',
-    '...KlfKKfKKsKsK.',
-    '...KlK.KfK.KsK..',
-    '..KlK...K...KsK.',
-    '...K.........K..',
-    '................',
+    '.........KaKcKKK',
+    '..........KbbKbc',
+    '...........KKbKK',
+    '..........KK.Kdb',
+    '.........KcbK.KK',
+    '........KbcbdK..',
+    '.......KbdcdK...',
+    '......KcbdbK....',
+    '.....KbcbdK.....',
+    '....KbdcdK......',
+    '...KcbdbK.......',
+    'KK.KcbdK........',
+    'bdK.KdK.........',
+    'KbbK.K..........',
+    'bbdK............',
+    'KKKaK...........',
   ],
 });
 
@@ -268,75 +296,75 @@ icon('weave', {
   ],
 });
 
-// A lump of coal broken from the rock: dull black planes meeting at sharp edges, one bright edge where a
-// fresh face catches the light.
+// A lump of coal broken from the seam: a top plane catching the light along its outer edge, a front plane and a
+// shaded right plane meeting at sharp edges, one glint on the fresh break.
 icon('coal', {
-  pal: { K: 'root.0', d: 'ink', f: 'root.2', h: 'root.4', l: 'root.3', s: 'root.1' },
+  pal: { K: 'root.0', a: 'root.1', b: 'root.2', c: 'root.3', d: 'root.4', e: 'stone.lt' },
   px: [
     '................',
     '................',
-    '........K.......',
-    '.......KlK......',
-    '......KlllKK....',
-    '.....KllllllKK..',
-    '...KKlllllllllK.',
-    '..KllllllllllllK',
-    '.KfhhhlllllllssK',
-    '.KfffffflllssssK',
-    '.KffffffffsssssK',
-    '..KfffffffsssssK',
-    '..KffffffssssddK',
-    '...KffffssssddK.',
-    '....KddddddddK..',
-    '.....KKKKKKKK...',
+    '........KK......',
+    '......KKddK.....',
+    '....KKddccdK....',
+    '...KddcccccdK...',
+    '..KdcceccccdbK..',
+    '.KdcccccccdbbdK.',
+    '.KdccccccdbbbaK.',
+    'KdccccccdbbbbaK.',
+    'KdcccccdbbbbaaK.',
+    '.KdddddbbbbaaaK.',
+    '.KbbbbbbbaaaaK..',
+    '..KbbbbbaaaaK...',
+    '...KKbbbaaKK....',
+    '.....KKKKK......',
   ],
 });
 
-// A flint nodule out of gravel: its chalky rind still on the left, the right side knapped away to the dark
-// glassy stone in shell-shaped scars, each scar lit along its upper rim.
+// A flake of flint struck from a nodule: the striking platform low on the left with the bulb swelling under it,
+// a ridge down its back between a lit facet and a dark one, its long edges sharp and lit along the upper left.
 icon('flint', {
-  pal: { D: 'stone.dk', K: 'root.0', P: 'stone.pit', f: 'stone.face', l: 'stone.lt', s: 'stone.sh' },
+  pal: { K: 'root.0', a: 'stone.dk', b: 'stone.face', c: 'stone.hi', d: 'stone.lt', e: 'stone.pit', f: 'stone.sh' },
   px: [
     '................',
-    '.....KK.........',
-    '...KKllK.KK.....',
-    '..KllfflKllKK...',
-    '.KlfffffllfDsK..',
-    '.KlffffDDDDDDsK.',
-    'KlffffDsssDDDDsK',
-    'KlfffDsDDDsDDDsK',
-    '.KlffDsDDDDsDDsK',
-    '.KlfDsDDsDDDsDsK',
-    '.KffDsDsDDDDsDPK',
-    '..KfDDDsDDDDDPsK',
-    '..KffDDDDDDDPsK.',
-    '...KffsKsPPPsK..',
-    '....KKK.KKKKK...',
-    '................',
+    '...........KK...',
+    '.........KKcdK..',
+    '........KcdffbK.',
+    '.......KdffffabK',
+    '......KdffffaabK',
+    '.....KdffffaaabK',
+    '....KdffffaaaabK',
+    '...KdfffbaaaaaeK',
+    '..KdffffbaaaaeK.',
+    '.KdfffbbbaaaeK..',
+    'KdffbbbbbaaeK...',
+    'KdfbffbbaaeK....',
+    '.KddffffbaeK....',
+    '..KeeeeeeeK.....',
+    '...KKKKKKK......',
   ],
 });
 
-// A grouse feather on the diagonal: a pale quill, the vane wider on the lower side and barred across in
-// dark brown, one notch where the barbs have parted.
+// A grouse feather on the diagonal: a pale shaft down its middle ending in a bare quill, the barbs slanting toward
+// the tip on both sides, the upper vane lit and the lower a step darker, a gap where the barbs have parted.
 icon('feather', {
-  pal: { K: 'root.0', d: 'clay.dk', f: 'clay.face', h: 'salt', l: 'clay.lt', s: 'clay.sh' },
+  pal: { K: 'root.0', a: 'clay.dk', b: 'clay.face', c: 'clay.lt', d: 'clay.sh', e: 'salt' },
   px: [
-    '.............K..',
-    '...........KKlK.',
-    '..........KlfhK.',
-    '.........KlffsK.',
-    '........KlfdfsK.',
-    '.......KlffsdK..',
-    '......KlfdfsK...',
-    '.....KlffsdsK...',
-    '....KlfdfsdK....',
-    '...KlKffsdsK....',
-    '...KlfdfsdK.....',
-    '..KlffsdsK......',
-    '..KdfsdsK.......',
-    '.KhssKKK........',
-    'KhKKK...........',
-    '.K..............',
+    '................',
+    '...........KKK..',
+    '.........KKbbcK.',
+    '........KdbbcdK.',
+    '.......KKdbcdK..',
+    '......KbbbcdddK.',
+    '.....KdbbcdddK..',
+    '....KbdbcdaaaK..',
+    '....KbbcddddK...',
+    '....KbcddddK....',
+    '....KcdaaaK.....',
+    '...KeKdKdK......',
+    '..KeK.K.K.......',
+    '.KeK............',
+    '..K.............',
+    '................',
   ],
 });
 
@@ -1210,27 +1238,27 @@ icon('heartroot', {
   ],
 });
 
-// Maruhar Remains: its middle, a round of grit and deep rock fused in the heat, cracked open on a seam
-// that still holds a dull red.
+// Maruhar Remains: its middle, a lumpy round of grit and deep rock fused in the heat, lit grey along its upper left,
+// split open on a seam whose inside still holds a dull red.
 icon('scorched_core', {
-  pal: { C: 'cinder.lt', K: 'root.0', c: 'cinder.face', d: 'root.1', f: 'root.3', h: 'root.4', l: 'root.3', s: 'root.2' },
+  pal: { K: 'root.0', a: 'cinder.face', b: 'cinder.lt', c: 'root.1', d: 'root.2', e: 'root.3', f: 'stone.dk', g: 'stone.face', h: 'stone.sh' },
   px: [
-    '................',
-    '......KKKK......',
-    '....KKhhllK.....',
-    '...KhlffffsK....',
-    '..KlffffsfssK...',
-    '..KlfsfffffsK...',
-    '.KlfffffcsfssK..',
-    '.KffffffCcsssK..',
-    '.KfsffffcCsfsK..',
-    '.KfffffcsssssK..',
-    '..KffsfcssfsK...',
-    '..KfffsssssK....',
-    '...KsssssdK.....',
-    '....KKdddK......',
-    '......KKK.......',
-    '................',
+    '.....KKK.KK.....',
+    '...KKhhhKhhK....',
+    '..KhhffhhffhK...',
+    '.KhfgfffffffeK..',
+    '.KhffffffcaeeeK.',
+    'KhffffffcabeeedK',
+    'KhfffffecbaeeddK',
+    'KhffffeecaeeeddK',
+    'KhfffeeecabeeddK',
+    '.KffeeecabeedddK',
+    '.KfeeecaeeeddddK',
+    '..KeecaeedddddK.',
+    '..KeecaeddddddK.',
+    '...KeedddddddK..',
+    '....KKdddddKK...',
+    '......KKKKK.....',
   ],
 });
 
@@ -2254,27 +2282,27 @@ icon('magnet_shell', {
   ],
 });
 
-// A Dark Cloak hung by its hood: Crystal Fiber woven with Tama flesh, so dark its edges are hard to see,
-// the hem fraying away.
+// A Dark Cloak hung by its hood: Crystal Fiber woven with Tama flesh, so dark it nearly vanishes, only the hood's crown
+// and its left edge catching the light, the hood's mouth black, the hem fraying away in tongues of different lengths.
 icon('shadow_cloak', {
-  pal: { K: 'root.0', d: 'ink', f: 'umbra.dk', l: 'umbra.sh', s: 'umbra.pit' },
+  pal: { K: 'root.0', a: 'ink', b: 'umbra.dk', c: 'umbra.face', d: 'umbra.pit', e: 'umbra.sh' },
   px: [
     '......KKK.......',
-    '.....KlllK......',
-    '....KlfffsK.....',
-    '...KlfdddfsK....',
-    '...KlfdddfsK....',
-    '..KlffffffssK...',
-    '..KlffsfffssK...',
-    '.KlfffsffffssK..',
-    '.KlfffsfffsssK..',
-    '.KlffsfffsfssK..',
-    '.KfffsfffsfssK..',
-    '.KffsfffssfssK..',
-    '.KfKffKfsKssK...',
-    '.KfKKfKKsKKsK...',
-    '..K..K..K..K....',
-    '................',
+    '.....KcccK......',
+    '....KceeedK.....',
+    '...KceaaaabK....',
+    '...KceaaaabK....',
+    '..KceebaabddK...',
+    '..KcebbbbbbdK...',
+    '.KcebbbdbbbddK..',
+    '.KcebbdbbbdddK..',
+    '.KcebbdbbbbddK..',
+    'KcebbbdbbbddddK.',
+    'KcebbdbbbbdbddK.',
+    'KcebbdbbbdbbddK.',
+    'KceKbbdbKdbKdK..',
+    '.KeKKbdK.KbKK...',
+    '..K.KbK...K.....',
   ],
 });
 
