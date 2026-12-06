@@ -14,6 +14,9 @@ export interface AskedRow {
   where: { dim: number; x: number; z: number } | null;
   pay: string;
   carry: { item: string; have: number; need: number }[];
+  /** The item key of the first thing it wants carried, for its slot in the journal; null for an ask that sends one
+   *  somewhere (docs/ui/WIRING.md 3.2). */
+  icon: string | null;
   state: 'open' | 'met' | 'lapsed';
   /** The word for the state (5.8 `ask.ui`): met, told (met with nobody yet paid, who is paid by talking to the asker),
    *  lapsed; null while open. */
@@ -41,6 +44,12 @@ function carryOf(w: AskWire, inv: Inventory): AskedRow['carry'] {
   const keys = t.id === 'ore' ? [w[6]] : (t.bring ?? []).map(([k]) => k);
   return keys.filter((k) => !!k).map((k) => ({ item: item(k).name, have: inv.count(k), need: w[7] }));
 }
+/** The item key a bring ask shows in its slot: the ore or the first thing it names. */
+function iconOf(w: AskWire): string | null {
+  const t = ASKS[w[1]];
+  if (t.kind !== 'bring' || t.id === 'rust') return null;
+  return (t.id === 'ore' ? w[6] : t.bring?.[0]?.[0]) || null;
+}
 function row(w: AskWire, inv: Inventory): AskedRow {
   const t = ASKS[w[1]], npc = NPCS[w[0]], st = w[2];
   return {
@@ -49,6 +58,7 @@ function row(w: AskWire, inv: Inventory): AskedRow {
     pay: t.tokens ? `${w[8]} ${item('ash_token').name}` : tx('ask.ui:pay', { n: w[8] }),
     // what is carried matters only while the ask is open
     carry: st === OPEN ? carryOf(w, inv) : [],
+    icon: iconOf(w),
     state: st === OPEN ? 'open' : st === LAPSED ? 'lapsed' : 'met',
     line: st === MET ? tx('ask.ui:met') : st === TOLD ? tx('ask.ui:told') : st === LAPSED ? tx('ask.ui:lapsed') : null,
   };

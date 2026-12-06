@@ -2,42 +2,16 @@
 // The two pages of what the crew has (plan D and E): Known, the bestiary and the codex, and the Guide, the journal of
 // tasks. Each page is a model, made from the shared flags alone, and a drawing of it; a later pass that draws every
 // window anew replaces only the drawing.
-import { hasText, tx } from '../core/text';
-import { CODEX_NAMES, SUBJECTS, type Step, cxFlag } from '../data/codex';
-import { NPCS } from '../data/npcs';
-import { QUESTS } from '../data/quests';
+import { tx } from '../core/text';
 import { el } from './web/el';
-import type { RpgMirror } from '../client/rpg';
-import type { Inventory } from '../sim/inventory';
-import { type AskedRow, NONE_YET, asksModel, carryLine } from './models/asks';
-import { stonesTonight } from './models/stones';
-import { type PeopleView, standingModel } from './models/standing';
-import { beastNotes } from './models/states';
+import { NONE_YET, carryLine } from './models/asks';
+import type { PeopleView } from './models/standing';
 /** The journal's second list (names.json `ui:asked`). */
 const ASKED = 'Asked';
 
-// ---- Known ----
-export interface StepView { step: Step; head: string; text: string | null }
-/** `notes`: below a creature's steps once its kill is known, the lines of its kinds of harm (docs/rpg/DESIGN.md 2.11). */
-export interface SubjectView { key: string; name: string; steps: StepView[]; notes: string[] }
-export interface ListView { name: string | null; subjects: SubjectView[] }
-export interface CodexModel { title: string; lists: ListView[]; none: string }
-
-/** The heading over a step: who says it (D.1). */
-const stepHead = (list: 'beast' | 'codex', s: Step): string => tx('win:codex.' + (list === 'beast' && s === 'said' ? 'said' : s));
-
-/** What the crew knows, as the flags have it: every subject with an open step, each step's text or the line that stands
- *  in place of one not open yet. */
-export function codexModel(flags: ReadonlySet<string>): CodexModel {
-  const lists: ListView[] = [{ name: CODEX_NAMES.bestiary, subjects: [] }, { name: null, subjects: [] }];
-  for (const s of SUBJECTS) {
-    if (!s.steps.some((st) => flags.has(cxFlag(s.key, st)))) continue;
-    const steps = s.steps.map((st) => ({ step: st, head: stepHead(s.list, st), text: flags.has(cxFlag(s.key, st)) && hasText(s.text(st)) ? tx(s.text(st)) : null }));
-    const notes = s.list === 'beast' && flags.has(cxFlag(s.key, 'kill')) ? beastNotes(s.key) : [];
-    lists[s.list === 'beast' ? 0 : 1].subjects.push({ key: s.key, name: s.name, steps, notes });
-  }
-  return { title: CODEX_NAMES.codex, lists, none: tx('win:codex.none') };
-}
+import { type CodexModel, codexModel } from './models/codex';
+import { type JournalModel, journalModel } from './models/journal';
+export { codexModel, journalModel };
 
 /** Draw the page into `root`: the subjects in a column, the chosen one's steps beside it. */
 export function drawCodex(root: HTMLElement, m: CodexModel, sel: string | null, choose: (key: string) => void): void {
@@ -63,28 +37,6 @@ export function drawCodex(root: HTMLElement, m: CodexModel, sel: string | null, 
   requestAnimationFrame(() => list.querySelector('.on')?.scrollIntoView({ block: 'nearest' }));
 }
 
-// ---- the Guide ----
-export interface TaskView { key: string; title: string; how: string; said: string | null; state: 'done' | 'cur' | 'todo' }
-export interface ChapterView { title: string; tasks: TaskView[] }
-/** `asked`: what householders ask (docs/rpg/DESIGN.md 5.9, part 6); `tonight`: the stones held tonight, drawn above it (11.9, part 10). */
-export interface JournalModel {
-  title: string; chapters: ChapterView[]; saidHead: string; asked: AskedRow[]; tonight: { stone: string; sitter: string }[];
-  /** The Standing tab: the two peoples (docs/rpg/DESIGN.md 6.10, part 5). */
-  standing: PeopleView[];
-}
-
-/** The tasks by chapter, each with its three lines (E.1): the telling only while a householder is housed. */
-export function journalModel(index: number, flags: ReadonlySet<string>, rpg: RpgMirror | null = null, inv: Inventory | null = null): JournalModel {
-  const told = NPCS.some((n) => n.key !== 'deserter' && flags.has('npc:' + n.key)), chapters: ChapterView[] = [];
-  QUESTS.forEach((q, i) => {
-    let c = chapters[chapters.length - 1];
-    if (!c || c.title !== q.chapter) chapters.push((c = { title: q.chapter, tasks: [] }));
-    const said = 'task.said:' + q.key;
-    c.tasks.push({ key: q.key, title: q.title, how: q.hint, said: told && hasText(said) ? tx(said) : null, state: i < index ? 'done' : i === index ? 'cur' : 'todo' });
-  });
-  // the tasks householders ask of a crew come with standing (step 5): the list is there and empty
-  return { title: tx('win:guide'), chapters, saidHead: tx('win:journal.said'), asked: rpg && inv ? asksModel(rpg, inv) : [], tonight: rpg ? stonesTonight(rpg) : [], standing: rpg ? standingModel(rpg, flags) : [] };
-}
 /** Draw the journal's Standing tab into `root`: each people, the notches as segments, what moves them and what each opens. */
 export function drawStanding(root: HTMLElement, l: readonly PeopleView[]): void {
   const sc = el('div', 'scroll jr', root);

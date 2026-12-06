@@ -4,7 +4,7 @@
 // steps and the count of kills are still there, and Ada and Bram come back to them.
 import { hasText, tx } from '../../src/core/text';
 import { cxFlag } from '../../src/data/codex';
-import { codexModel } from '../../src/ui/codexView';
+import { codexModel } from '../../src/ui/models/codex';
 import { Bot } from '../bot/bot';
 import type { Ctx } from '../bot/runner';
 import { calm } from './site';

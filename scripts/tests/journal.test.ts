@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { hasText, tx } from '../../src/core/text';
 import { CHAPTERS, QUESTS } from '../../src/data/quests';
-import { journalModel } from '../../src/ui/codexView';
+import { journalModel } from '../../src/ui/models/journal';
 
 // E.2: key, chapter, and the test of "done when"
 const E2: [string, number, string][] = [
