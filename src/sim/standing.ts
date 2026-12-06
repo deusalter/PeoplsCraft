@@ -119,7 +119,13 @@ export function initStanding(sim: Sim): void {
     // a forge that drops whole, taken up with a pick, has given nothing up
     else if (FORGE_IDS.has(id) && !got?.includes(BLOCKS[id].key)) move(sim, 'forgeDown');
   });
-  hub.on('gateShut', () => move(sim, 'gateShut'));
+  // the kit comes back with every shutting, so each kind of gate counts once for the crew
+  hub.on('gateShut', (_p: SimPlayer, kind: number) => {
+    const f = 'shut:gate' + kind;
+    if (sim.flags.has(f)) return;
+    sim.addFlag(f);
+    move(sim, 'gateShut');
+  });
   hub.on('bait', (_p: SimPlayer, n: number) => { if (n === 2) { sim.shared.altar2At = day(sim); sim.rpgRev++; move(sim, 'altar2Bait'); } });
   hub.on('burnedKill', () => move(sim, 'burnedKill'));
   hub.on('fireStruck', (_p: SimPlayer, camp: Camp) => {

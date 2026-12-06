@@ -15,7 +15,7 @@ export type HubEvent =
   | 'eventEnd'
   /** A block broken: (player, or null for a fire's walker, block id, x, y, z, and from a player's break the keys that dropped). */
   | 'broke'
-  /** A gate shut, its frame broken (`collapseGate`): (player who broke it). */
+  /** A gate shut, its frame broken (`collapseGate`): (player who broke it, 1 a Hollow Gate or 2 an Island Gate). */
   | 'gateShut'
   /** Bait laid at an altar: (player, n). */
   | 'bait'

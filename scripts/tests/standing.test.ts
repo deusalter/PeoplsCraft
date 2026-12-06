@@ -8,6 +8,7 @@ import { B } from '../../src/data/blocks';
 import { NPCS } from '../../src/data/npcs';
 import { MOVE, type StandingKey } from '../../src/data/standing';
 import { breakBlock, dropItem, invOp } from '../../src/sim/actions';
+import { placeGate } from '../../src/sim/gates';
 import type { ChunkSource } from '../../src/sim/chunksource';
 import type { Fx, Sink } from '../../src/sim/fx';
 import type { RealmStore } from '../../src/sim/realm';
@@ -81,7 +82,7 @@ test('each rise and fall from its event, on two players\' acts', () => {
   assert.deepEqual(moved(sim, () => sim.hub.emit('broke', b, B.brood_nest, 0, 0, 0)), [0, 5], 'a nest');
   assert.deepEqual(moved(sim, () => sim.hub.emit('broke', a, B.guest_bed_held, 0, 0, 0)), [-80, 0], 'a bed broken under a householder');
   assert.deepEqual(moved(sim, () => sim.hub.emit('broke', a, B.guest_bed, 0, 0, 0)), [0, 0], 'an empty guest bed moves nothing');
-  assert.deepEqual(moved(sim, () => sim.hub.emit('gateShut', a)), [0, 15], 'a gate shut');
+  assert.deepEqual(moved(sim, () => sim.hub.emit('gateShut', a, 1)), [0, 15], 'a gate shut');
   assert.deepEqual(moved(sim, () => sim.hub.emit('eventEnd', 'raid', true)), [30, 0], 'a raid beaten off');
   assert.deepEqual(moved(sim, () => sim.hub.emit('eventEnd', 'ashen', true)), [0, -40], 'a march broken');
   assert.deepEqual(moved(sim, () => sim.hub.emit('eventEnd', 'ashen', false)), [0, 10], 'a march not broken');
@@ -242,4 +243,21 @@ test('a forge of remains taken up with a pick gives up nothing, and one broken w
   assert.deepEqual(moved(sim, () => breakBlock(sim, a, 3, SEA, 3, B.emberforge)), [0, 15], 'broken with no pick: it drops nothing');
   w.setBlock(3, SEA, 3, B.bench2);
   assert.deepEqual(moved(sim, () => breakBlock(sim, a, 3, SEA, 3, B.bench2)), [0, 15], 'a bench of remains gives back iron and planks, not its remains');
+});
+
+test('a gate shut counts once for each kind of gate, since its kit comes back', () => {
+  const { sim } = rig(), a = stand(sim, 'a', 0.5, 0.5);
+  const shut = (k: string): [number, number] => {
+    // the rest of the frame is taken down, as a player would, before the kit is placed again
+    for (let x = 5; x <= 8; x++) for (let y = SEA; y <= SEA + 4; y++) sim.realms[0].setBlock(x, y, 6, 0);
+    a.inv.slots[0] = { k, n: 1 }; a.inv.sel = 0; a.inv.touch();
+    assert.ok(placeGate(sim, a, 6, SEA, 6, true));
+    const frame = k === 'hollow_gate_kit' ? B.hollow_frame : B.rift_frame;
+    assert.equal(sim.realms[0].getBlock(5, SEA, 6), frame);
+    return moved(sim, () => breakBlock(sim, a, 5, SEA, 6, frame));
+  };
+  assert.deepEqual(shut('hollow_gate_kit'), [0, 15], 'the first Hollow Gate shut');
+  assert.deepEqual(shut('hollow_gate_kit'), [0, 0], 'the same kit placed and shut again');
+  assert.deepEqual(shut('rift_gate_kit'), [0, 15], 'the first Island Gate shut');
+  assert.deepEqual(shut('rift_gate_kit'), [0, 0]);
 });
