@@ -2434,24 +2434,25 @@ icon('storm_kite', {
 
 // ---- kits ----
 
-// A Recall Stone: a smooth river stone with lines cut round it, a Hirak gem set where the lines meet.
+// A Recall Stone: stone cut to flat facets, its top dressed level, lines cut from its corners in to a
+// Hirak gem of the deep rock set where they meet.
 icon('recall_stone', {
-  pal: { G: 'lumen.lt', K: 'root.0', d: 'stone.dk', f: 'stone.face', g: 'lumen.face', l: 'stone.lt', s: 'stone.sh' },
+  pal: { K: 'root.0', a: 'lumen.face', b: 'lumen.hi', c: 'lumen.sh', d: 'stone.dk', e: 'stone.face', f: 'stone.hi', g: 'stone.lt', h: 'stone.sh' },
   px: [
     '................',
     '................',
-    '......KKKK......',
-    '....KKllllKK....',
-    '...KllfffffsK...',
-    '..KlffsffffssK..',
-    '.KlfffsfGgfsssK.',
-    '.KlffffsggsfssK.',
-    '.KlfffffssffssK.',
-    '.KffffffsfffsdK.',
-    '..KffffsffsssdK.',
-    '...KfssffsssdK..',
-    '....KKsssddKK...',
-    '......KKKKK.....',
+    '.....KKKKKK.....',
+    '....KfggggeK....',
+    '...KfgggggehK...',
+    '..KggdggggdehK..',
+    '.KgeeedgggdehhK.',
+    '.KgeeeedbadehhK.',
+    '.KgeeeeeacehhhK.',
+    '.KeeeeedeedhhhK.',
+    '..KeeddeeeedhK..',
+    '...KdhhhhhhhK...',
+    '....KhhhhhhK....',
+    '.....KKKKKK.....',
     '................',
     '................',
   ],
