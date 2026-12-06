@@ -1,3 +1,4 @@
+import { ROAD_MARK } from '../art/marks';
 import { FRAMED_PLATE, HARM_PLATE } from '../art/slab';
 import { SMALL } from '../font/face';
 import { centreX, clock, measure } from '../font/measure';
@@ -100,7 +101,7 @@ export interface BossOpts {
   /** A world event's strip of the time left: thin, in `blood` or `violet.lt`; `arm` the hand on a held great stone. */
   event?: 'blood' | 'violet' | 'arm';
   /** A held stone's four roads, right-aligned in the small face (docs/ui/WIRING.md 3.6): the wind and its count, the
-   *  road stood at in salt. The name is then cut at 120. */
+   *  road stood at in ember.lt, on a plate led by the road mark. The name is cut 4 short of the plate. */
   roads?: { wind: string; n: number; here: boolean }[];
 }
 
@@ -113,14 +114,21 @@ export function bossBar(o: BossOpts): Node {
     x: o.x, y: o.y, w: BOSS_W, h: 22,
     paint: (s) => {
       if (o.roads) {
-        s.text(cut(o.name, 120), 0, 0, 'salt', true);
-        let x = BOSS_W;
-        for (let i = o.roads.length - 1; i >= 0; i--) {
-          const r = o.roads[i], t = `${r.wind}${r.n}`;
-          x -= measure(t, SMALL);
-          s.text(t, x, 2, r.here ? 'salt' : 'root.4', true, SMALL);
-          x -= 4;
-        }
+        // The roads on a plate of their own at the right of the name row, led by the chart's road mark so that they
+        // are read as the stone's roads: each its wind in root.4 and its count in salt, the road stood at with both in
+        // ember.lt. Bare on the sky in grey, "N0 E1 S0 W2" read as a line of debug output and its greys were lost.
+        const ts = o.roads.map((r) => [r.wind, String(r.n)] as const);
+        const rw = ts.reduce((a, [w, n]) => a + measure(w, SMALL) + 1 + measure(n, SMALL), 0) + 4 * (ts.length - 1);
+        const pw = 2 + ROAD_MARK.w + 3 + rw + 3, px = BOSS_W - pw;
+        s.text(cut(o.name, px - 4), 0, 0, 'salt', true);
+        s.fill(px + 1, 0, pw - 2, 11, 'root.1'); s.fill(px, 1, pw, 9, 'root.1');
+        s.map(ROAD_MARK, px + 2, 2);
+        let x = px + 2 + ROAD_MARK.w + 3;
+        o.roads.forEach((r, i) => {
+          const [w, n] = ts[i];
+          x += s.text(w, x, 3, r.here ? 'ember.lt' : 'root.4', false, SMALL) + 1;
+          x += s.text(n, x, 3, r.here ? 'ember.lt' : 'salt', false, SMALL) + 4;
+        });
       } else {
         const t = cut(o.name, BOSS_W);
         s.text(t, centreX(t, 0, BOSS_W), 0, 'salt', true);

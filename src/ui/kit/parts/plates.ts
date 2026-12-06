@@ -123,8 +123,11 @@ export function compass(o: CompassOpts): Node {
         else s.map(COMPASS_MARKS[m.kind], left, 3);
       }
       s.unclip();
-      s.fill(mid, 1, 2, 2, 'salt');
-      s.fill(mid, 9, 2, 2, 'salt');
+      // The heading's two marks stand aside while a wind's letter stands on them: drawn over it, the N read as struck.
+      if (!winds.some(([a, b]) => a - 1 <= mid + 1 && b + 1 >= mid)) {
+        s.fill(mid, 1, 2, 2, 'salt');
+        s.fill(mid, 9, 2, 2, 'salt');
+      }
       if (o.place) s.text(cut(o.place, COMPASS_W - 2), 1, 13, 'salt', true);
       s.translate(-nw, 0);
     },

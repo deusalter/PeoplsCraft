@@ -474,7 +474,7 @@ The shop keeps its two tabs and gains two, standing out of its left edge at the 
 | | Part | x | y | w | h | What |
 | --- | --- | ---: | ---: | ---: | ---: | --- |
 | S1 | text | 0 | 0 | 120 | 10 | the stone and its sitter, "Nihān stone, Sukhā", salt with shadow, cut at 120 |
-| S2 | text | 120 | 0 | 62 | 10 | the four roads, right-aligned to x 182, in the small face: for each road the wind of its bearing (N, E, S, W, or NE and so on, the compass's own letters) and its pending count, 4 apart, "N3 E0 S1 W2"; the road the player stands at (`here`) in salt, the others in root.4. The small face has no lower case; these are letters of the winds and figures, never a word |
+| S2 | plate | 120 | 0 | 62 | 11 | the four roads on a plate of `root.1` 11 tall with its corners left out, right-aligned to x 182, led by the chart's road mark (7 by 7) 2 in: for each road in the small face the wind of its bearing (N, E, S, W, or NE and so on, the compass's own letters) in `root.4` and its pending count in salt, 4 apart, "N3 E0 S1 W2"; the road the player stands at (`here`) with both in `ember.lt`. The name is cut 4 short of the plate. Bare on the sky in salt and grey, the roads read as a line of debug output and the greys were lost |
 | S3 | strip | 0 | 11 | 182 | 5 | the thin strip of the event variant, filled by `hand` of 100 (`HAND.start`) in `arm` with its `arm.lt` top and `arm.dk` foot: the hand on the stone; segments as the event's |
 
 The holding is a working that runs, but `ember` is the boss and event strips' own tone and three ember strips would read as three fights; `arm` is the hand, as the arm pips are the hand.
