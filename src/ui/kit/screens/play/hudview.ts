@@ -35,6 +35,8 @@ export interface HudView {
   hidden: boolean;
   /** A window stands over the HUD: nothing of it is drawn but the washes and the toasts (DIRECTION, the HUD). */
   covered?: boolean;
+  /** What the window covers, as last placed: toasts stand only clear of it, and wait while there is no room. */
+  cover?: { x: number; y: number; w: number; h: number } | null;
   /** The screen at a fall stands over the HUD: no crosshair under its lines (DIRECTION, the screen at a fall). */
   fallen?: boolean;
   compass: { heading: number; marks: CompassMark[]; night: { n: number; of: number } | null; place?: string; winds?: string[] };
@@ -290,15 +292,26 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
     const feedTop = (narrow ? 150 : H - 54) - 4;
     const fits = (r: Rect) => r.y + r.h <= feedTop && !keep.some((k) => meets(r, k, 2));
     const first = v.toasts[0], h0 = toastHeight(first);
+    // Under a window a toast stands only where it meets nothing of the window: at the right edge, else at the left,
+    // in the slot's row. Over the window it hid a price column or a page's lines; with no room beside the window it
+    // waits, its time not running, and comes when the window closes.
+    const cover = v.covered ? v.cover ?? null : null;
+    const clear = (r: Rect) => !!cover && !meets(r, cover, 2);
+    let x = tx;
+    if (v.covered) {
+      const at = [tx, L(4)].find((xx) => clear({ x: xx, y: topY, w: TOAST_W, h: h0 }));
+      x = at ?? -1;
+    }
     let y: number | null = null;
-    if (v.covered || fits({ x: tx, y: topY, w: TOAST_W, h: h0 })) y = topY;
+    if (v.covered) y = x >= 0 ? topY : null;
+    else if (fits({ x: tx, y: topY, w: TOAST_W, h: h0 })) y = topY;
     else if (fits({ x: tx, y: feedTop - 4 - h0, w: TOAST_W, h: h0 })) y = feedTop - 4 - h0;
     if (y !== null) {
-      placed.push({ ...toast({ x: tx, y, ...first }), id: 'toast.0', read: { text: first.line ? `${first.title} ${first.line}` : first.title } });
+      placed.push({ ...toast({ x, y, ...first }), id: 'toast.0', read: { text: first.line ? `${first.title} ${first.line}` : first.title } });
       const second = v.toasts[1];
       if (second && y === topY) {
-        const r = { x: tx, y: y + h0 + TOAST_GAP, w: TOAST_W, h: toastHeight(second) };
-        if (v.covered || fits(r)) placed.push({ ...toast({ x: tx, y: r.y, ...second }), id: 'toast.1', read: { text: second.line ? `${second.title} ${second.line}` : second.title } });
+        const r = { x, y: y + h0 + TOAST_GAP, w: TOAST_W, h: toastHeight(second) };
+        if (v.covered ? clear(r) : fits(r)) placed.push({ ...toast({ x, y: r.y, ...second }), id: 'toast.1', read: { text: second.line ? `${second.title} ${second.line}` : second.title } });
       }
     }
   }

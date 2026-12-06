@@ -63,6 +63,8 @@ export class PlayHost {
   clearHud(): void { this.root.unmount('hud'); }
 
   get window(): PlayWindow | null { return this.win; }
+  /** What the open window covers on the screen, as last placed, or null. */
+  windowRect(): { x: number; y: number; w: number; h: number } | null { return this.win ? this.root.bounds('window') : null; }
 
   /** Mounts a window, modal. A window already open gives way first. */
   open(w: PlayWindow): void {

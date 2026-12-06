@@ -255,7 +255,7 @@ export class PlayHud {
       Math.round(deg(p.yaw) * 84 / 69), Math.floor(g.clock * 24 * 60), this.toasts.map((t) => t.key + t.title).join('/'), this.feed.map((f) => f.n).join(','), this.banners[0]?.title ?? '',
       this.social.rosterRev, this.social.chatRev, g.rpg.rev.held, g.rpg.rev.asks, g.rpg.rev.ps, g.rpg.rev.elders, g.quests.tracker().key, g.quests.tracker().have,
       this.nameT > 0, this.savedT > 0, this.hitT > 0, this.crit, Math.ceil(this.blowT / 0.15), Math.ceil(this.gate.a * 3), this.gate.gold, this.sightText ?? '', this.prompt ?? '',
-      this.targetSig(), st.dead, this.visible, !!this.host.window, this.chat.isOpen, this.roster.shown, this.marksSig, Math.floor(this.now), this.seen.size,
+      this.targetSig(), st.dead, this.visible, !!this.host.window, JSON.stringify(this.host.windowRect()), this.chat.isOpen, this.roster.shown, this.marksSig, Math.floor(this.now), this.seen.size,
     ].join('|');
   }
 
@@ -271,7 +271,7 @@ export class PlayHud {
     const m = this.model ?? this.hudModel();
     const view: HudView = {
       hidden: !this.visible || !g.ready,
-      covered: !!this.host.window,
+      covered: !!this.host.window, cover: this.host.windowRect(),
       fallen: st.dead,
       compass: { heading: deg(-p.yaw), marks: this.compassMarks(m.askPips), night: this.night(), place: this.place(), winds: [0, 2, 4, 6].map((i) => WINDS[i]()) },
       bars: this.bars(m),

@@ -263,6 +263,21 @@ export class Root implements Ui {
     walk(m.tree, 0, 0, null, null);
   }
 
+  /**
+   * What a layer covers as last placed: the union of its nodes that do not span the whole screen (a window's dim
+   * does), or null while it has none placed.
+   */
+  bounds(layer: Layer): Rect | null {
+    const m = this.mounts.get(layer);
+    if (!m) return null;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const p of m.placed) {
+      if (p.n.w >= this.w && p.n.h >= this.h) continue;
+      x0 = Math.min(x0, p.ax); y0 = Math.min(y0, p.ay); x1 = Math.max(x1, p.ax + p.n.w); y1 = Math.max(y1, p.ay + p.n.h);
+    }
+    return x1 > x0 ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : null;
+  }
+
   private allPlaced(): Placed[] {
     const out: Placed[] = [];
     for (const l of LAYERS) { const m = this.mounts.get(l); if (m) out.push(...m.placed); }
