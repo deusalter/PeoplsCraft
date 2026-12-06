@@ -983,31 +983,49 @@ tile('sporelamp', {
   ],
 });
 
-// A glowing shroom of the hollow: a domed cap on a tall pale stem, its gills dark beneath, with a small one at its
-// foot. The cap glows; the gills and the stem do not.
+// A glowing shroom of the hollow: a bell cap drooping at the rim, set with glowing spots, the gills a fringe of dark
+// and darker under the rim, on a tall pale stem with the torn skirt of a ring; two young ones at its foot, one with its
+// cap just opening. The caps glow; the gills and the stems do not.
 tile('glowshroom', {
   kind: 'matte', rot: 'mirror',
   pal: { l: { c: 'lumen.hi', glow: 1 }, c: { c: 'lumen.lt', glow: 1 }, f: { c: 'lumen.face', glow: 0.8 }, s: { c: 'lumen.sh', glow: 0.4 }, g: 'lumen.dk', t: 'snow.sh', w: 'snow.lt' },
   v: [
     {
-      // A tall shroom and a small one.
       px: [
         '................',
-        '................',
-        '......cfc.......',
-        '....cfflffc.....',
-        '...fffffcffc....',
-        '..sffffffffff...',
-        '..sfffffffffs...',
-        '..ssggggggsss...',
+        '.....cffc.......',
+        '....fflfff......',
+        '...fcffffcf.....',
+        '..fffffcffff....',
+        '..sffcfffffs....',
+        '.sffffffcfffs...',
+        '.sgsgsgsgsgs....',
         '......tw........',
-        '......tw........',
-        '......tw........',
-        '......tw........',
-        '......tw..cl....',
-        '......tw.sffs...',
-        '......tw..tw....',
-        '.....ttw..tw....',
+        '.....twww.......',
+        '......tw....cff.',
+        '......tw...ffcfs',
+        '.....tw...sgsgs.',
+        '.....tw..cf..t..',
+        '.....tw.sgs..t..',
+        '....ttww..t..tt.',
+      ],
+      h: [
+        '2222222222222222',
+        '2222254452222222',
+        '2222445444222222',
+        '2224544445422222',
+        '2244444544442222',
+        '2244454444442222',
+        '2444444454444222',
+        '2434343434342222',
+        '2222224422222222',
+        '2222244442222222',
+        '2222224422225442',
+        '2222224422244544',
+        '2222244222434342',
+        '2222244225422422',
+        '2222244243422422',
+        '2222444422422442',
       ],
     },
   ],
