@@ -181,7 +181,8 @@ export function readout(o: ReadoutOpts): Node {
   const useX = w - 4 - useW;
   const capX = cap ? useX - 3 - cap.w : w - 4;
   const room = (cap ? capX - 4 : w - 4) - TEXT_X;
-  const name = cut(o.hostile ? `{skull} ${o.name}` : o.name, (cap ? capX - 2 : w - 4) - TEXT_X);
+  // the name is cut only short of the plate's right 4 (5.27): the cap stands on the second line, under it
+  const name = cut(o.hostile ? `{skull} ${o.name}` : o.name, w - 4 - TEXT_X);
   const mark = o.refusal ? '{cross} ' : o.able ? '{check} ' : '';
   const line = o.line ? cut(mark + o.line, room) : '';
   return {

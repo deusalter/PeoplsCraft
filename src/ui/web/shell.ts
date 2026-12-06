@@ -1,4 +1,4 @@
-// uilint: pending core
+// uilint: pending integrator
 // The old web window's shell (docs/ui/WIRING.md 4.1): the DOM #win, its slots, the cursor stack, the tooltip, the pack
 // grid and the equipment column every old window still shows. What a mode draws in the middle comes from
 // web/containers.ts (lane A's) and web/books.ts (lane B's), which fill MIDS, PAGES and SIDES when they are imported; a

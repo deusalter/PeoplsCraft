@@ -71,8 +71,10 @@ const sight = new Map<number, { look: number; seen: boolean }>();
 
 /** Where a world point lands on the virtual screen, in whole units, or null behind the camera. */
 function unitAt(cam: THREE.Camera, L: Layout, x: number, y: number, z: number): [number, number] | null {
+  // a body that has joined but not yet been placed by a snapshot has no position: nothing of it is drawn
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return null;
   v3.set(x, y, z).project(cam);
-  if (v3.z > 1) return null;
+  if (v3.z > 1 || !Number.isFinite(v3.x) || !Number.isFinite(v3.y)) return null;
   const s = Math.max(1, L.s);
   return [Math.floor((((v3.x + 1) / 2) * L.W - L.ox) / s), Math.floor((((1 - v3.y) / 2) * L.H - L.oy) / s)];
 }

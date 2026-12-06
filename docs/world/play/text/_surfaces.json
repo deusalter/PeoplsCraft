@@ -744,13 +744,13 @@
    "voice": "label",
    "limit": 48,
    "assign": "ui-core",
-   "entries": 27
+   "entries": 31
   }
  },
  "never_shown": [
   {
    "file": "src/ui/tipView.ts",
-   "line": 8,
+   "line": 9,
    "text": " style=\"${r.style}\"",
    "why": "markup of the tooltip: an attribute of a line, never a word shown"
   },
@@ -870,7 +870,7 @@
   },
   {
    "file": "src/main.ts",
-   "line": 138,
+   "line": 143,
    "text": "new Error('the simulation runs on the server')",
    "why": "the rejection of the developer tools' ask on a joined client: it reaches only a developer's console, never a player"
   },
@@ -11509,7 +11509,7 @@
    "key": "address",
    "needs": [],
    "file": "src/main.ts",
-   "line": 124,
+   "line": 129,
    "now": "That is not an address. Type it as host:port, for example 192.168.1.20:8080.",
    "voice": "label",
    "limit": 100,
@@ -11874,7 +11874,7 @@
    "key": "reconnecting",
    "needs": [],
    "file": "src/main.ts",
-   "line": 155,
+   "line": 160,
    "now": "Connection lost. Reconnecting...",
    "voice": "label",
    "limit": 100,
@@ -12017,7 +12017,7 @@
    "key": "unreachable",
    "needs": [],
    "file": "src/main.ts",
-   "line": 154,
+   "line": 159,
    "now": "Cannot reach the server. Trying again...",
    "voice": "label",
    "limit": 100,
@@ -12029,7 +12029,7 @@
    "key": "world_open",
    "needs": [],
    "file": "src/main.ts",
-   "line": 62,
+   "line": 67,
    "now": "This world could not be opened: ",
    "voice": "label",
    "limit": 100,
@@ -12040,7 +12040,7 @@
    "key": "world_other_tab",
    "needs": [],
    "file": "src/main.ts",
-   "line": 69,
+   "line": 74,
    "now": "This world is open in another tab. Close it there to play it here.",
    "voice": "label",
    "limit": 100,
@@ -19396,7 +19396,7 @@
    "key": "no_arrows",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 353,
+   "line": 354,
    "now": "  ·  no arrows",
    "voice": "label",
    "limit": 40,
@@ -19407,7 +19407,7 @@
    "key": "ping.unnamed",
    "needs": [],
    "file": "src/ui/play/crew.ts",
-   "line": 111,
+   "line": 113,
    "now": "Ping",
    "voice": "label",
    "limit": 16,
@@ -21972,7 +21972,7 @@
    "key": "back_title",
    "needs": [],
    "file": "src/main.ts",
-   "line": 148,
+   "line": 153,
    "now": "Back to the title",
    "voice": "label",
    "limit": 28,
@@ -22122,7 +22122,7 @@
    "key": "game_name",
    "needs": [],
    "file": "src/main.ts",
-   "line": 46,
+   "line": 48,
    "now": "PEOPLS CRAFT",
    "voice": "label",
    "limit": 24,
@@ -22132,9 +22132,9 @@
    ],
    "note": "the heading of the loading box and of the join, wait and error boxes, and the two words of the mark drawn in the sky of the title screen (src/ui/kit/art/title.ts, one word to a line); the text is the slot alone, and the loader fills {title} with the name of GAME_TITLE in names.json, written in capitals, so the name is never written in a text file",
    "at": [
-    "src/main.ts:46",
-    "src/main.ts:61",
-    "src/main.ts:68",
+    "src/main.ts:48",
+    "src/main.ts:66",
+    "src/main.ts:73",
     "src/ui/kit/art/title.ts:32",
     "src/ui/play/menus.ts:24",
     "src/core/text.ts:58"
@@ -22176,7 +22176,7 @@
    "assign": "system",
    "note": "shown while a join is under way, on the join screen and on the reconnect path of src/main.ts",
    "at": [
-    "src/main.ts:163",
+    "src/main.ts:168",
     "src/ui/menus.ts:286"
    ]
   },
@@ -22406,14 +22406,14 @@
    "key": "player_default",
    "needs": [],
    "file": "src/main.ts",
-   "line": 104,
+   "line": 109,
    "now": "Player",
    "voice": "label",
    "limit": 16,
    "assign": "system",
    "note": "the name of the player of a world played alone, and of a world from before names; other players see it over the head and in the list. 1 to 16 letters, digits, spaces, _ or -",
    "at": [
-    "src/main.ts:104",
+    "src/main.ts:109",
     "src/sim/migrate.ts:46",
     "src/sim/migrate.ts:56",
     "src/net/host.ts:221"
@@ -22472,7 +22472,7 @@
    "key": "quick_world",
    "needs": [],
    "file": "src/main.ts",
-   "line": 113,
+   "line": 118,
    "now": "Quick world",
    "voice": "label",
    "limit": 28,
@@ -23219,7 +23219,7 @@
    "at": [
     "src/game.ts:515",
     "src/ui/play/hud.ts:226",
-    "src/ui/play/hud.ts:307"
+    "src/ui/play/hud.ts:308"
    ]
   },
   "prompt:talk": {
@@ -28384,7 +28384,7 @@
    ],
    "at": [
     "src/ui/models/tip.ts:87",
-    "src/ui/tipView.ts:10"
+    "src/ui/tipView.ts:11"
    ]
   },
   "tip:kind.armour": {
@@ -28965,7 +28965,7 @@
    "key": "stack",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 353,
+   "line": 354,
    "now": "{item} x{n}",
    "voice": "label",
    "limit": 40,
@@ -28976,7 +28976,7 @@
    ],
    "note": "a name with how many: the head of a recipe tooltip when the recipe makes more than one, a row of the shop's buy-back list, and the arrows a held bow will fire next beside its name",
    "at": [
-    "src/ui/play/hud.ts:353",
+    "src/ui/play/hud.ts:354",
     "src/ui/play/stack.ts:117",
     "src/ui/play/stack.ts:139",
     "src/ui/web/containers.ts:158",
@@ -29970,11 +29970,64 @@
    "key": "body",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 90,
+   "line": 109,
    "now": "",
    "voice": "label",
    "limit": 48,
    "assign": "ui-core"
+  },
+  "ui.core:buff_def": {
+   "surface": "ui.core",
+   "key": "buff_def",
+   "needs": [],
+   "file": "src/ui/play/pack.ts",
+   "line": 55,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-core",
+   "slots": [
+    "{n}"
+   ]
+  },
+  "ui.core:buff_ends": {
+   "surface": "ui.core",
+   "key": "buff_ends",
+   "needs": [],
+   "file": "src/ui/play/pack.ts",
+   "line": 140,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-core"
+  },
+  "ui.core:buff_heal": {
+   "surface": "ui.core",
+   "key": "buff_heal",
+   "needs": [],
+   "file": "src/ui/play/pack.ts",
+   "line": 56,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-core",
+   "slots": [
+    "{n}"
+   ]
+  },
+  "ui.core:buff_speed": {
+   "surface": "ui.core",
+   "key": "buff_speed",
+   "needs": [],
+   "file": "src/ui/play/pack.ts",
+   "line": 57,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-core",
+   "slots": [
+    "{n}"
+   ]
   },
   "ui.core:by_hand": {
    "surface": "ui.core",
@@ -29992,7 +30045,7 @@
    "key": "feeders",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 103,
+   "line": 122,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -30006,21 +30059,18 @@
    "key": "fitted_can",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 318,
+   "line": 319,
    "now": "",
    "voice": "label",
    "limit": 48,
-   "assign": "ui-core",
-   "slots": [
-    "{item}"
-   ]
+   "assign": "ui-core"
   },
   "ui.core:fitted_cannot": {
    "surface": "ui.core",
    "key": "fitted_cannot",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 319,
+   "line": 320,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -30042,7 +30092,7 @@
    "key": "lees",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 90,
+   "line": 109,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -30053,7 +30103,7 @@
    "key": "level",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 83,
+   "line": 102,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -30067,7 +30117,7 @@
    "key": "loosen",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 318,
+   "line": 319,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -30089,7 +30139,7 @@
    "key": "making",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 90,
+   "line": 109,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -30100,7 +30150,7 @@
    "key": "no_states",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 113,
+   "line": 132,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -30122,7 +30172,7 @@
    "key": "of",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 343,
+   "line": 344,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -30137,7 +30187,7 @@
    "key": "pack",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 90,
+   "line": 109,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -30184,7 +30234,7 @@
    "key": "practice",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 93,
+   "line": 112,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -30195,7 +30245,7 @@
    "key": "practice_to",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 93,
+   "line": 112,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -30251,7 +30301,7 @@
    "key": "skills",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 90,
+   "line": 109,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -30266,21 +30316,25 @@
    "now": "",
    "voice": "label",
    "limit": 48,
-   "assign": "ui-core"
+   "assign": "ui-core",
+   "at": [
+    "src/game.ts:189",
+    "src/main.ts:59"
+   ]
   },
   "ui.core:states": {
    "surface": "ui.core",
    "key": "states",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 90,
+   "line": 109,
    "now": "",
    "voice": "label",
    "limit": 48,
    "assign": "ui-core",
    "at": [
-    "src/ui/play/pack.ts:90",
-    "src/ui/play/pack.ts:113"
+    "src/ui/play/pack.ts:109",
+    "src/ui/play/pack.ts:132"
    ]
   },
   "ui.core:whole_set": {
@@ -30288,7 +30342,7 @@
    "key": "whole_set",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 105,
+   "line": 124,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -30829,7 +30883,7 @@
    "assign": "system",
    "at": [
     "src/ui/codexView.ts:86",
-    "src/ui/play/pack.ts:90",
+    "src/ui/play/pack.ts:109",
     "src/ui/web/books.ts:42",
     "src/ui/web/books.ts:46",
     "src/ui/web/books.ts:61",
@@ -31097,7 +31151,7 @@
    "assign": "system",
    "note": "the button in the chest and in the pack whose tooltips are win:chest.sort_tip and win:pack.sort_tip",
    "at": [
-    "src/ui/play/pack.ts:90",
+    "src/ui/play/pack.ts:109",
     "src/ui/web/containers.ts:176",
     "src/ui/web/shell.ts:180"
    ]
@@ -31136,7 +31190,7 @@
    "limit": 16,
    "assign": "system",
    "at": [
-    "src/ui/play/pack.ts:53",
+    "src/ui/play/pack.ts:72",
     "src/ui/web/shell.ts:246"
    ]
   },
@@ -31151,7 +31205,7 @@
    "limit": 16,
    "assign": "system",
    "at": [
-    "src/ui/play/pack.ts:51",
+    "src/ui/play/pack.ts:70",
     "src/ui/web/shell.ts:244"
    ]
   },
@@ -31193,7 +31247,7 @@
    "limit": 16,
    "assign": "system",
    "at": [
-    "src/ui/play/pack.ts:54",
+    "src/ui/play/pack.ts:73",
     "src/ui/web/shell.ts:246"
    ]
   },
@@ -31212,7 +31266,7 @@
    ],
    "note": "follows win:stats.attributes in the same heading while points are unspent; today the code joins the two with a middle dot, and the loader joins them with a comma and a space",
    "at": [
-    "src/ui/play/pack.ts:99",
+    "src/ui/play/pack.ts:118",
     "src/ui/web/shell.ts:247"
    ]
   },

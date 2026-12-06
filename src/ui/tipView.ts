@@ -1,6 +1,7 @@
-// uilint: pending benches
-// The tooltip's drawing (docs/rpg/DESIGN.md 4.9): HTML from `tipModel`, as the window has always drawn it. Step 6
-// replaces it.
+// uilint: pending integrator
+// The tooltip's drawing (docs/rpg/DESIGN.md 4.9): HTML from `tipModel`, as the window has always drawn it. The kit draws
+// every tooltip of a kit window from the same model (src/ui/play/stack.ts); this stays only for the web windows still
+// standing (web/shell.ts, web/containers.ts) and goes with the last of them, with the shell (WIRING 4.1).
 import { tx } from '../core/text';
 import type { TipModel, TipRow } from './models/tip';
 

@@ -25,7 +25,7 @@ import { statesModel } from '../models/states';
 import { type Floater, chatEntry, chatLines, floatTone, rosterMount, worldMarks } from './crew';
 import type { PlayGame } from './game';
 import type { PlayHost } from './host';
-import { stateIcon } from './pack';
+import { soonestFirst, stateIcon } from './pack';
 import { pingAt } from './tags';
 import { TONE, lineOf, toneOf } from './tones';
 
@@ -295,7 +295,8 @@ export class PlayHud {
     if (ev.a) out.push({ name: eventLabel(ev), f: eventProgress(ev, g.clock), event: ev.a === 'moon' ? 'violet' : 'blood' });
     for (const h of m.held) out.push({
       name: joined(h.stone, h.sitter), f: h.hand / 100, event: 'arm',
-      roads: h.roads.map((r) => ({ wind: WINDS[Math.round((((r.bearing * 180) / Math.PI + 360) % 360) / 45) % 8](), n: r.pending, here: r.here })),
+      // a road's bearing is in degrees from north (src/ui/models/stones.ts)
+      roads: h.roads.map((r) => ({ wind: WINDS[Math.round((((r.bearing % 360) + 360) % 360) / 45) % 8](), n: r.pending, here: r.here })),
     });
     return out;
   }
@@ -315,7 +316,7 @@ export class PlayHud {
     if (b.use === 'fitted') {
       const held = g.inv.held(), k = held?.k;
       const can = !!k && (GREAT_REMAINS.includes(k) || !!item(k).tags?.includes('elder'));
-      return can ? { icon, name: b.name, line: tx('ui.core:fitted_can', { item: item(k!).name }), able: true, use: tx('ui.core:loosen'), key: '{rmb}' }
+      return can ? { icon, name: b.name, line: tx('ui.core:fitted_can'), able: true, use: tx('ui.core:loosen'), key: '{rmb}' }
         : { icon, name: b.name, line: tx('ui.core:fitted_cannot'), refusal: true };
     }
     return { icon, name: b.name, line: said, refusal: !!said, use, key: '{rmb}' };
@@ -334,7 +335,7 @@ export class PlayHud {
 
   private states(): StateFrame[] {
     const g = this.g;
-    return statesModel({ buffs: g.stats.buffs, rpg: g.rpg }).filter((s) => s.icon).map((s) => ({ icon: stateIcon(s.key, s.icon), good: !s.bad, seconds: s.seconds === null ? null : Math.ceil(s.seconds), stacks: s.stacks ?? undefined }));
+    return soonestFirst(statesModel({ buffs: g.stats.buffs, rpg: g.rpg })).filter((s) => s.icon).map((s) => ({ icon: stateIcon(s.key, s.icon), good: !s.bad, seconds: s.seconds === null ? null : Math.ceil(s.seconds), stacks: s.stacks ?? undefined }));
   }
 
   private tracker(): { step: string; have: string } | null {

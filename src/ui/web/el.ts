@@ -1,4 +1,4 @@
-// uilint: pending core
+// uilint: pending integrator
 // The one maker of web elements the old windows, menus and marks still use (docs/ui/WIRING.md 4.1). Gone with the last of them.
 export function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', parent?: HTMLElement, text?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);

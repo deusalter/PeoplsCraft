@@ -4,7 +4,7 @@
 import { tx } from '../../core/text';
 import { CODEX_NAMES } from '../../data/codex';
 import { STYLE_INFO, item, setBonus } from '../../data/items';
-import { ATTR_DESC, type Attr, PlayerStats, STAT_NAMES } from '../../sim/stats';
+import { ATTR_DESC, type Attr, BUFFS, PlayerStats, STAT_NAMES } from '../../sim/stats';
 import type { Node, Ui } from '../kit/node';
 import { heldStack } from '../kit/root';
 import { Bench } from '../kit/screens/play/common';
@@ -38,6 +38,25 @@ const STATE_ICON: Record<string, string> = {
   draw: 'mark:creatures', loose: 'mark:matter', overdrive: 'mark:skills', dawn: 'mark:guide',
 };
 export const stateIcon = (key: string, icon: string): string => STATE_ICON[key] ?? icon;
+
+/** The order the HUD's frames and the States tab share (DIRECTION, pack, States chosen): what harms first, then what
+ *  helps, each soonest gone first; a state with no end of time after those that have one. */
+export function soonestFirst<T extends { bad: boolean; seconds: number | null }>(rows: T[]): T[] {
+  const at = (r: T): number => (r.seconds === null ? Infinity : r.seconds);
+  return rows.map((r, i) => ({ r, i })).sort((a, b) => Number(b.r.bad) - Number(a.r.bad) || at(a.r) - at(b.r) || a.i - b.i).map((x) => x.r);
+}
+
+/** What a helping state does, from what it adds to the body ("+6 defense", "+50% healing, +5% speed"); a harming one
+ *  says it in its own line of the step 5 text. */
+export function buffDoes(key: string): string {
+  const st = BUFFS[key]?.stats;
+  if (!st) return '';
+  const out: string[] = [];
+  if (st.def) out.push(tx('ui.core:buff_def', { n: st.def }));
+  if (st.regen) out.push(tx('ui.core:buff_heal', { n: Math.round(st.regen * 100) }));
+  if (st.speed) out.push(tx('ui.core:buff_speed', { n: Math.round(st.speed * 100) }));
+  return out.join(', ');
+}
 
 /** "0:38": minutes and seconds left. */
 export const clockText = (s: number): string => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -83,7 +102,7 @@ export function packWindow(g: PlayGame, tab: PackTab, opens: PackOpens): PlayWin
     const level = tx('ui.core:level', { n: st.level }), need = st.xpNeeded();
     const prev = preview !== null && st.points > 0 ? after(g, ATTRS[preview]) : null;
     const rows = totals(st), next = prev ? totals(prev) : rows;
-    const states = statesModel({ buffs: st.buffs, rpg: g.rpg });
+    const states = soonestFirst(statesModel({ buffs: st.buffs, rpg: g.rpg }));
     const sets = st.sets.map((k) => setBonus(k)?.text ?? '').filter(Boolean);
     return {
       b,
@@ -112,9 +131,14 @@ export function packWindow(g: PlayGame, tab: PackTab, opens: PackOpens): PlayWin
       narrowTab, onNarrowTab: (i) => { narrowTab = i; ui.cue('tab'); bump(ui); },
       statesTitle: tx('ui.core:states'), noStates: tx('ui.core:no_states'),
       states: states.map((s) => ({
-        id: `state:${s.key}`, icon: stateIcon(s.key, s.icon), name: s.name, does: s.does || (s.stacks !== null ? String(s.stacks) : ''),
+        id: `state:${s.key}`, icon: stateIcon(s.key, s.icon), name: s.name, does: s.does || (s.bad ? '' : buffDoes(s.key)) || (s.stacks !== null ? String(s.stacks) : ''),
         time: s.seconds !== null ? clockText(s.seconds) : '', good: !s.bad, low: s.seconds !== null && s.seconds <= 10,
-        tip: { lines: [{ text: s.name, c: s.bad ? 'blood.lt' : 'growth.lt' }, ...(s.ends ? [{ text: s.ends, c: 'root.4' as const }] : [])], delay: 0 },
+        // a helping state's line may be cut in its row, so its tooltip says it whole before how it ends
+        tip: { lines: [
+          { text: s.name, c: s.bad ? 'blood.lt' : 'growth.lt' },
+          ...(!s.bad && buffDoes(s.key) ? [{ text: buffDoes(s.key), c: 'root.4' as const }] : []),
+          { text: s.ends || tx('ui.core:buff_ends'), c: 'root.4' as const },
+        ], delay: 0 },
       })),
       grid: gridView(g, hand, 'hand', 2, ms),
       making: { src: makingSource(g, 'hand', 2, ms), st: ms.panel },

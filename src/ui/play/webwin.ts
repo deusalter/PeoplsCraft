@@ -1,4 +1,4 @@
-// uilint: pending core
+// uilint: pending integrator
 // A window still drawn by the old web shell (docs/ui/WIRING.md 4.1), mounted through the play host like any other so
 // that the keys, the pointer lock and what is sent on closing go one way. Gone when the last stub is.
 import type { BlockEnt } from '../../sim/voxels';

@@ -1,4 +1,4 @@
-/* uilint: pending core */
+/* uilint: pending integrator */
 /* The old web window's shell (shell.ts): the window, its slots, buttons, the cursor stack and the tooltip. Gone with it. */
 :root {
   --ink: #0d0f14; --panel: #1b1f2a; --panel2: #262b39; --edge: #3b4254; --text: #e9e4d6; --dim: #9aa0b2;

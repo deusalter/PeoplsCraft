@@ -146,7 +146,11 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
   }
   if (v.sight) {
     const y = (centre ? centre.y + centre.h : lookY + 10) + 4, w = measure(v.sight) + 5;
-    out.push({ ...washedLine(L(cx) - Math.floor(w / 2), y, v.sight, 'salt'), id: 'sight' });
+    const line = { ...washedLine(L(cx) - Math.floor(w / 2), y, v.sight, 'salt'), id: 'sight' };
+    out.push(line);
+    // the line is part of the centre column a toast keeps clear of: the column grows to take it in
+    const c0 = centre ?? line, x0 = Math.min(c0.x, line.x), y0 = Math.min(c0.y, line.y);
+    centre = { x: x0, y: y0, w: Math.max(c0.x + c0.w, line.x + line.w) - x0, h: Math.max(c0.y + c0.h, line.y + line.h) - y0 };
   }
 
   const lowY = narrow ? 26 : 4;
@@ -164,7 +168,8 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
   frames.forEach((f, i) => out.push(statusFrame({ ...f, x: R(4 + 18 + (n - 1 - i) * STATUS_PITCH) })));
   const stepY = n ? statusY + STATUS_H + 2 : statusY;
   let ty = stepY + (v.tracker ? TRACKER_H + 4 : 0);
-  if (v.tracker) out.push(tracker(R(4), stepY, v.tracker.step, v.tracker.have));
+  const step = v.tracker ? tracker(R(4), stepY, v.tracker.step, v.tracker.have) : null;
+  if (step) out.push(step);
   if (centre && centre.x + centre.w + 4 > tx) ty = Math.max(ty, centre.y + centre.h + 4);
   // A toast whose column reaches the crosshair stops 4 above it; one that does not fit waits.
   const floor = Math.min((narrow ? 150 : H - 54) - 2, tx <= L(cx + 8) ? Math.floor(H / 2) - 4 - 4 : Infinity);
@@ -174,9 +179,13 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
     ty += toastHeight(v.toast) + TOAST_GAP;
   }
   if (v.banner) {
-    const w = bannerWidth(v.banner);
-    // centred on the stage at y 56 (5.28)
-    out.push({ ...banner({ ...v.banner, x: L(cx - Math.floor(w / 2)), y: st.y + 56 }), id: 'banner', read: { text: v.banner.title } });
+    const w = bannerWidth(v.banner), bx = L(cx - Math.floor(w / 2));
+    // centred on the stage at y 56 (5.28); when the bars and the readout under the compass reach lower, or the Guide's
+    // step on a narrow stage stands in its row, it comes in 4 under them, so it never covers what they say
+    let by = st.y + 56;
+    if (centre && centre.y + centre.h + 4 > by && bx < centre.x + centre.w && bx + w > centre.x) by = centre.y + centre.h + 4;
+    if (step && bx + w > step.x && step.y < by + 24 && step.y + step.h + 4 > by) by = step.y + step.h + 4;
+    out.push({ ...banner({ ...v.banner, x: bx, y: by }), id: 'banner', read: { text: v.banner.title } });
   }
 
   const feed = v.feed.slice(narrow ? -3 : -4);
