@@ -103,6 +103,13 @@ const keyOf = (id: number, dir: number): number =>
   T_LAYER[id * 6 + dir] | (T_EMISSIVE[id] << 10) | (T_MAT[id] << 18) | ((T_SWAY[id] === 1 ? 1 : 0) << 20) | (T_VARY[id] << 22) | (1 << 23);
 const bright = (c: number): number => ((c >> 24) & 3) * 64 + (c & 63) + Math.max((c >> 6) & 63, (c >> 12) & 63, (c >> 18) & 63);
 
+// Leaves take the biome's foliage colour a quarter of the way toward its own grey: at full strength a forest
+// canopy's lit top reads as saturated plastic beside the drawn ground.
+const FOLIAGE_SOFT = FOLIAGE_RGB.map((_, i, a) => {
+  const b = i - (i % 3), y = 0.3 * a[b] + 0.59 * a[b + 1] + 0.11 * a[b + 2];
+  return Math.round(a[i] * 0.75 + y * 0.25);
+});
+
 function buildTints(biomes: Uint8Array[]): void {
   for (let n = 0; n < 9; n++) {
     const b = biomes[n], bx = (n % 3) * 16, bz = ((n / 3) | 0) * 16;
@@ -111,7 +118,7 @@ function buildTints(biomes: Uint8Array[]): void {
   const first = rbio[14 * RS + 14];
   let same = true;
   for (let z = 14; z < 35 && same; z++) for (let x = 14; x < 35; x++) if (rbio[z * RS + x] !== first) { same = false; break; }
-  const tabs = [GRASS_RGB, FOLIAGE_RGB, WATER_RGB];
+  const tabs = [GRASS_RGB, FOLIAGE_SOFT, WATER_RGB];
   for (let t = 0; t < 3; t++) {
     const tab = tabs[t], o = (t + 1) * 289;
     if (same) { tintGrid.fill((tab[first * 3] << 16) | (tab[first * 3 + 1] << 8) | tab[first * 3 + 2], o, o + 289); continue; }
