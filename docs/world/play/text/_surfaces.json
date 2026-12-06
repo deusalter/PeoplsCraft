@@ -19324,7 +19324,7 @@
    "key": "coords",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 334,
+   "line": 337,
    "now": "X {x}  Y {y}  Z {z}  ·  {h}:{mm}",
    "voice": "label",
    "limit": 40,
@@ -19430,7 +19430,7 @@
    "key": "no_arrows",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 406,
+   "line": 409,
    "now": "  ·  no arrows",
    "voice": "label",
    "limit": 40,
@@ -19544,7 +19544,7 @@
    "key": "saved",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 286,
+   "line": 289,
    "now": "Saved",
    "voice": "label",
    "limit": 40,
@@ -23289,8 +23289,8 @@
    "assign": "system",
    "at": [
     "src/game.ts:512",
-    "src/ui/play/hud.ts:276",
-    "src/ui/play/hud.ts:360"
+    "src/ui/play/hud.ts:279",
+    "src/ui/play/hud.ts:363"
    ]
   },
   "prompt:talk": {
@@ -28970,7 +28970,7 @@
    "key": "stack",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 406,
+   "line": 409,
    "now": "{item} x{n}",
    "voice": "label",
    "limit": 40,
@@ -28981,7 +28981,7 @@
    ],
    "note": "a name with how many: the head of a recipe tooltip when the recipe makes more than one, a row of the shop's buy-back list, and the arrows a held bow will fire next beside its name",
    "at": [
-    "src/ui/play/hud.ts:406",
+    "src/ui/play/hud.ts:409",
     "src/ui/play/stack.ts:117",
     "src/ui/play/stack.ts:139"
    ]
@@ -29235,7 +29235,7 @@
    "key": "codex_more",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 142,
+   "line": 145,
    "now": "",
    "voice": "label",
    "limit": 90,
@@ -29251,7 +29251,7 @@
    "key": "codex_new",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 139,
+   "line": 142,
    "now": "",
    "voice": "label",
    "limit": 90,
@@ -29261,7 +29261,7 @@
    ],
    "note": "plan D: a step of the codex has opened; {subject} is the name of the subject",
    "at": [
-    "src/ui/play/hud.ts:139",
+    "src/ui/play/hud.ts:142",
     "src/sim/codex.ts:99"
    ]
   },
@@ -29692,7 +29692,7 @@
    "key": "pickup",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 285,
+   "line": 288,
    "now": "+{n} {item}  ({total})",
    "voice": "label",
    "limit": 90,
@@ -31854,7 +31854,7 @@
    "key": "fitted_can",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 371,
+   "line": 374,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -31865,7 +31865,7 @@
    "key": "fitted_cannot",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 372,
+   "line": 375,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -31920,7 +31920,7 @@
    "key": "loosen",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 371,
+   "line": 374,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -31989,7 +31989,7 @@
     "src/ui/play/books.ts:78",
     "src/ui/play/books.ts:93",
     "src/ui/play/books.ts:230",
-    "src/ui/play/hud.ts:396"
+    "src/ui/play/hud.ts:399"
    ]
   },
   "ui.core:pack": {

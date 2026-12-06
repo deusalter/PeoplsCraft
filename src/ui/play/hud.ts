@@ -105,14 +105,17 @@ export class PlayHud {
     this.chat = chatEntry(host, so, () => { g.input.uiMode = true; g.input.unlock(); }, () => { g.input.uiMode = false; void g.input.lock(); });
     this.roster = rosterMount(host, so, () => g.player, () => (g as { worldName?: string }).worldName ?? '');
     host.hud((u) => {
-      const v = this.view ?? this.build(u), n = hudScreen(v, u);
+      // built afresh whenever the rev changes: a window opened between two game frames (a stepped world) changes it
+      // with no tick between, and a view kept from the last tick showed the HUD under the window
+      const v = this.build(u), n = hudScreen(v, u);
       // toasts stand over the windows (DIRECTION 7, the root's layers): a refusal said from the shop is read in the shop
       this.toastNodes = (n.kids ?? []).filter((k) => k.id?.startsWith('toast'));
       n.kids = (n.kids ?? []).filter((k) => !k.id?.startsWith('toast'));
       this.drawnToasts = new Set(this.toastNodes.map((k) => (k.id === 'toast.1' ? v.toasts[1] : v.toasts[0]) as Toast | undefined).filter((t) => !!t).map((t) => t.key));
       return n;
     }, () => this.rev());
-    host.over('toasts', { name: 'toasts', build: (u) => ({ x: 0, y: 0, w: u.w, h: u.h, takes: false, kids: this.toastNodes }), rev: () => this.toastNodes });
+    // the over layer joins its parts' revs as strings: the signature is the toasts' words and places
+    host.over('toasts', { name: 'toasts', build: (u) => ({ x: 0, y: 0, w: u.w, h: u.h, takes: false, kids: this.toastNodes }), rev: () => this.toastNodes.map((k) => `${k.x},${k.y},${k.read?.text ?? ''}`).join('/') });
   }
 
   // ---- the facade the game, the fx and the windows call
