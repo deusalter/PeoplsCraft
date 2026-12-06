@@ -65,7 +65,7 @@ function sample(name: string, title: string, section: number, spread = 0, chosen
     build: (ui) => {
       if (first) { first = false; st.section = section; st.spread = spread; st.chosen = chosen ?? firstSeen(CODEX[section], spread); }
       return knownScreen({
-        sections: SECTIONS, words: { notMet: 'Not yet met', notFound: 'Not yet found' }, section: st.section, spread: st.spread, chosen: st.chosen,
+        sections: SECTIONS, words: { notMet: 'Not yet met', notFound: 'Not yet found', moreAbove: 'More above', moreBelow: 'More below' }, section: st.section, spread: st.spread, chosen: st.chosen,
         onSection: (i) => { st.section = i; st.spread = 0; st.chosen = firstSeen(CODEX[i], 0); ui.invalidate(); },
         onSpread: (i) => { st.spread = i; st.chosen = firstSeen(CODEX[st.section], i); ui.invalidate(); },
         onTurn: (sec, sp) => { st.section = sec; st.spread = sp; st.chosen = firstSeen(CODEX[sec], sp); ui.invalidate(); },

@@ -5,7 +5,7 @@ import { SLOT } from '../../art/slot';
 import { SMALL } from '../../font/face';
 import { centreX, measure, rightX } from '../../font/measure';
 import { box, cut } from '../../font/wrap';
-import type { KeyEv, Live, Node, Screen, Tip } from '../../node';
+import type { KeyEv, Live, Node, Screen, Tip, Ui } from '../../node';
 import type { Colour } from '../../palette';
 import { type Section as BookSection, BOOK_H, BOOK_TABS, BOOK_W, PAGE_BOTTOM, PAGE_TEXT, book, pageHeading } from '../../parts/book';
 import { ring, sunk } from '../../parts/common';
@@ -40,7 +40,7 @@ export interface KnownEntry {
 }
 export interface KnownSpread { id: string; heading: string; tally: string; blurb: string; entries: KnownEntry[] }
 export interface KnownSection { key: string; name: string; icon: string; spreads: KnownSpread[] }
-export interface KnownWords { notMet: string; notFound: string }
+export interface KnownWords { notMet: string; notFound: string; moreAbove: string; moreBelow: string }
 
 export interface KnownView {
   sections: KnownSection[];
@@ -78,26 +78,55 @@ function paintEntry(s: Surface, e: KnownEntry | undefined, live: Live, chosen: b
   else s.silhouette(e.icon, 1, 1, 'clay.dk', 'clay.dk');
 }
 
-/** The steps known as paragraphs to the page's foot, then the line of how many are left, then the notes, faded. */
-function steps(e: KnownEntry, top: number): Node {
-  const H = PAGE_BOTTOM - PAGE_TEXT.top - top;
+/** A small arrow head in ink on the page, 9 wide and 5 tall, pointing up (-1) or down (1): it steps the steps by a row. */
+function pageArrow(id: string, x: number, y: number, d: -1 | 1, says: string, onPress: () => void): Node {
   return {
-    x: 0, y: top, w: PW, h: H,
-    paint: (s) => {
-      let y = 0;
-      const para = (t: string, c: Colour, gap: number) => {
-        if (y + gap + 10 > H) return;
-        y += y ? gap : 0;
-        const b = box(t, PW, Math.floor((H - y) / 10));
-        for (const l of b.lines) s.text(l.text, 0, y + l.y, c);
-        y += b.h;
-      };
-      // a step to a paragraph, 3 apart, so that what was learned at each step reads as its own
-      for (const t of e.steps) para(t, 'ink', 3);
-      if (e.more) para(e.more, 'ink.faded', 4);
-      for (const n of e.notes) para(n, 'ink.faded', e.notes[0] === n ? 4 : 0);
+    id, x, y, w: 11, h: 10, takes: true, focus: true,
+    tip: (live) => (live.hover ? { lines: [{ text: says, c: 'salt' }], delay: 0.4 } : null),
+    on: { click: () => onPress() },
+    paint: (s, live) => {
+      if (live.hover || live.focus) s.fill(0, 0, 11, 10, 'clay.face');
+      for (let k = 0; k < 5; k++) { const w = d > 0 ? 9 - k * 2 : 1 + k * 2; s.fill(1 + (9 - w) / 2, 2 + k, w, 1, 'ink'); }
     },
   };
+}
+
+/**
+ * The steps known as paragraphs to the page's foot, then the line of how many are left, then the notes, faded. What
+ * does not fit runs on below and is wheeled up by rows, or stepped by the two small arrows at the page's right edge:
+ * cut at the foot with `…`, an entry lost the end of a step and every step after it.
+ */
+function steps(e: KnownEntry, top: number, ui: Ui, w: KnownWords): Node[] {
+  const H = PAGE_BOTTOM - PAGE_TEXT.top - top;
+  const lines: { text: string; y: number; c: Colour }[] = [];
+  let y = 0;
+  const para = (t: string, c: Colour, gap: number) => {
+    y += y ? gap : 0;
+    const b = box(t, PW - 14);
+    for (const l of b.lines) lines.push({ text: l.text, y: y + l.y, c });
+    y += b.h;
+  };
+  // a step to a paragraph, 3 apart, so that what was learned at each step reads as its own
+  for (const t of e.steps) para(t, 'ink', 3);
+  if (e.more) para(e.more, 'ink.faded', 4);
+  for (const n of e.notes) para(n, 'ink.faded', e.notes[0] === n ? 4 : 0);
+  if (y <= H) return [{ x: 0, y: top, w: PW, h: H, paint: (s) => { for (const l of lines) s.text(l.text, 0, l.y, l.c); } }];
+  // run on a line at a time, the line at the top whole, the last line ending at or above the foot
+  const rows = Math.floor(H / 10), view = rows * 10, sid = `cx.steps.${e.name}`;
+  let maxTop = 0;
+  while (maxTop < lines.length - 1 && y - lines[maxTop].y > view) maxTop++;
+  const at = Math.min(maxTop, Math.max(0, ui.scroll(sid)));
+  const set = (v: number) => { ui.setScroll(sid, Math.min(maxTop, Math.max(0, v))); ui.invalidate(); };
+  const off = lines[at].y;
+  return [
+    {
+      id: 'cx.steps', x: 0, y: top, w: PW - 14, h: view, clip: true, takes: true,
+      on: { wheel: (ev) => { set(at + (ev.notches > 0 ? 1 : -1)); return true; } },
+      paint: (s) => { for (const l of lines) { const ly = l.y - off; if (ly >= 0 && ly + 10 <= view) s.text(l.text, 0, ly, l.c); } },
+    },
+    ...(at > 0 ? [pageArrow('cx.steps.up', PW - 11, top, -1, w.moreAbove, () => set(at - 1))] : []),
+    ...(at < maxTop ? [pageArrow('cx.steps.down', PW - 11, top + view - 10, 1, w.moreBelow, () => set(at + 1))] : []),
+  ];
 }
 
 /** Cells of a page's grid of things: seven to a line, two lines at most. */
@@ -140,7 +169,7 @@ function stepsH(e: KnownEntry): number {
  * The right page (X5 to X9; E5 to E10): the name, whose word it is, the picture well with the facts beside it, what it
  * leaves in a slot, grids of things, and the steps at the page's full width to its foot.
  */
-function rightPage(e: KnownEntry | undefined, creature: boolean, w: KnownWords): Node[] {
+function rightPage(e: KnownEntry | undefined, creature: boolean, w: KnownWords, ui: Ui): Node[] {
   if (!e) return [];
   const kids: Node[] = [];
   const known = e.seen;
@@ -187,7 +216,7 @@ function rightPage(e: KnownEntry | undefined, creature: boolean, w: KnownWords):
       y += 11;
       if (g.things.length) { kids.push(...slotGrid(y, g.things)); y += gridH(g.things.length) + 4; } else y += 3;
     }
-    kids.push(steps(e, y));
+    kids.push(...steps(e, y, ui, w));
   }
   return kids;
 }
@@ -244,7 +273,7 @@ export const knownScreen: Screen<KnownView> = (v, ui) => {
     onSection: (i) => { ui.cue('page'); v.onSection(i); },
     pages: [page, page + 1],
     prev: back, next: on,
-    left, right: rightPage(entries[v.chosen], creature, v.words),
+    left, right: rightPage(entries[v.chosen], creature, v.words, ui),
   });
   const move = (d: number) => {
     if (!entries.length) return;

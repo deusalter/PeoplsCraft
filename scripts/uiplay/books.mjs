@@ -85,6 +85,8 @@ export const SHOTS = [
   { name: 'journal-standing-2', setup: journal, open: async (page, ui) => { await tab('KeyG', 'jr.rb.standing')(page, ui); await ui.press('jr.book.next'); await page.waitForTimeout(200); } },
   { name: 'journal-crew', setup: journal, open: tab('KeyG', 'jr.rb.crew') },
   { name: 'known', setup: known, open: key('KeyK') },
+  // the sheep's steps run on past the page's foot: stepped down to their end
+  { name: 'known-more', setup: known, open: async (page, ui) => { await key('KeyK')(page); for (let i = 0; i < 40 && (await ev(page, () => T.ui.ids('cx.steps.down').length)); i++) { await ui.press('cx.steps.down'); await page.waitForTimeout(80); } } },
   {
     name: 'known-elder', setup: known,
     open: async (page, ui) => {

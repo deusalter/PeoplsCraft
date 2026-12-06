@@ -246,7 +246,7 @@ export function knownView(g: PlayGame, bump: () => void): KnownView {
   if (shut.chosen < 0 || shut.chosen >= n) shut.chosen = firstSeen(shut.section, shut.spread);
   return {
     sections, section: shut.section, spread: shut.spread, chosen: shut.chosen,
-    words: { notMet: tx('ui.books:not_met'), notFound: tx('ui.books:not_found') },
+    words: { notMet: tx('ui.books:not_met'), notFound: tx('ui.books:not_found'), moreAbove: tx('ui.books:more_above'), moreBelow: tx('ui.books:more_below') },
     onSection: (i) => { shut.section = i; shut.spread = 0; shut.chosen = firstSeen(i, 0); bump(); },
     onSpread: (i) => { shut.spread = i; shut.chosen = firstSeen(shut.section, i); bump(); },
     onTurn: (sec, sp) => { shut.section = sec; shut.spread = sp; shut.chosen = firstSeen(sec, sp); bump(); },

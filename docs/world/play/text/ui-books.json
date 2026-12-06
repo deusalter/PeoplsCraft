@@ -46,6 +46,8 @@
  "ui.books:more_n": "{n} more to learn",
  "ui.books:not_met": "Not yet met",
  "ui.books:not_found": "Not yet found",
+ "ui.books:more_above": "More above",
+ "ui.books:more_below": "More below",
  "ui.books:found": "Found",
  "ui.books:sort": "Sort",
  "ui.books:sort_1": "first",
