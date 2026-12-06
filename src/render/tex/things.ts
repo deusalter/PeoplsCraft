@@ -1159,27 +1159,27 @@ icon('effigy', {
   ],
 });
 
-// The Vanahar Likeness: a short log carved into a figure, Kinva jelly bound to its chest with fibre and a
-// red flower set on its head.
+// The Vanahar Likeness: a short log carved into a standing figure, a crown of pine leaves on its head with the
+// red flower set in it, its arms cut free down its sides, Kinva jelly bound to its chest with a cross of fibre.
 icon('verdant_idol', {
-  pal: { B: 'blood', C: 'straw.lt', J: 'sap.lt', K: 'root.0', b: 'ember.hi', d: 'timber.dk', f: 'timber.face', g: 'growth.dk', j: 'sap.hi', l: 'timber.lt', s: 'timber.sh' },
+  pal: { B: 'blood', C: 'straw.lt', J: 'sap.lt', K: 'root.0', P: 'pine.lt', d: 'timber.dk', f: 'timber.face', j: 'sap.hi', l: 'timber.lt', p: 'pine.face', q: 'pine.sh', s: 'timber.sh' },
   px: [
-    '.......KKK......',
-    '......KBbBK.....',
-    '......KKBgK.....',
-    '.....KlllfK.....',
-    '.....KlsfsK.....',
-    '.....KlffsK.....',
-    '.....KKffKK.....',
-    '....KllfffsK....',
-    '...KlCCCCCCsK...',
-    '...KlfJJJfssK...',
-    '...KlfJjJffsK...',
-    '...KlCCCCCCsK...',
-    '...KlffsfffsK...',
-    '...KlfffsffsK...',
-    '...KsssssssdK...',
-    '....KKKKKKKK....',
+    '..KPKKPKKPK.....',
+    '.KPpqKPpKpPK....',
+    '..KppqpBqpqK....',
+    '...KqpqqpqK.....',
+    '...KlfffffsK....',
+    '...KldffdfsK....',
+    '...KlfffffsK....',
+    '...KKlfddsdKK...',
+    '..KlfKlffsKfsK..',
+    '.KlffKCJJCKfssK.',
+    '.KlfsKJjJJKfssK.',
+    '.KlfsKCJJCKssK..',
+    '..KssKlffsKsK...',
+    '...KKKlfKfsK....',
+    '.....KlfKssK....',
+    '.....KssKssK....',
   ],
 });
 
