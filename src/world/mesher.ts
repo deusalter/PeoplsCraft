@@ -185,7 +185,9 @@ function setFace(k: number, id: number, dir: number, P: number, SU: number, SV: 
   if (tt) { const o = tt * 289; mT0[k] = tintGrid[o + vA]; mT1[k] = tintGrid[o + vB]; mT2[k] = tintGrid[o + vC]; mT3[k] = tintGrid[o + vD]; }
   else { mT0[k] = WHITE; mT1[k] = WHITE; mT2[k] = WHITE; mT3[k] = WHITE; }
   const c = mC0[k], t = mT0[k];
-  mUni[k] = c === mC1[k] && c === mC2[k] && c === mC3[k] && t === mT1[k] && t === mT2[k] && t === mT3[k] ? 1 : 0;
+  // leaves never merge: two runs of different lengths meet in a T whose crack, a pixel wide at a low angle, opens on
+  // the dark faces inside the canopy and draws a line along a block row
+  mUni[k] = c === mC1[k] && c === mC2[k] && c === mC3[k] && t === mT1[k] && t === mT2[k] && t === mT3[k] && T_SELFCULL[id] !== 2 ? 1 : 0;
 }
 
 function liquidDepth(i: number, fam: number): number {
