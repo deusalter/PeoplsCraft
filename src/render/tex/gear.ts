@@ -1814,188 +1814,194 @@ icon('cairn_totem', {
 
 // ---- melee armour, helm ----
 
-// Iron a closed helm with a T-shaped sight: forged plain and riveted.
+// An iron helm: a forged dome riveted along its brow band, a T-shaped sight, cheek guards stepping down
+// at each side with the neck open between them.
 icon('iron_melee_0', {
   pal: { K: 'root.0', a: 'iron.dk', b: 'iron.face', c: 'iron.hi', d: 'iron.lt', e: 'iron.pit', f: 'iron.sh' },
   px: [
     '................',
-    '...KKKKKKKKKK...',
-    '..KddddddddbaK..',
-    '.KdcbbbbbbbfcaK.',
-    'KdddbbbbbbbfffaK',
-    'KddffffffffaafaK',
-    'KdfaaaaaaaaaabaK',
-    'KdcdddfeeddbbcaK',
-    'KdddbbfeedbfffaK',
-    'KdddbbfeedbfffaK',
-    'KfddbbbddbbfffaK',
-    '.KddbbbbbbbffaK.',
-    '.KfdbbbbbbbffaK.',
-    '..KffffffffaaK..',
-    '...KKKKKKKKKK...',
+    '....KKKKKKKK....',
+    '...KcdddffffK...',
+    '..KdbbbbbbbbfK..',
+    '.KdbbbbbbbbbbfK.',
+    '.KdcbbbcfbbbffK.',
+    '.KdbbbbbbbbbbfK.',
+    '.KdbeeeeeeeebfK.',
+    '.KdbbbbeebbbbfK.',
+    '.KdbbbbeebbbbfK.',
+    '..KdbbbeebbbfK..',
+    '..KdbbKKKKbbfK..',
+    '..KdbfK..KabfK..',
+    '...KfK....KaK...',
+    '....K......K....',
     '................',
   ],
 });
 
-// Lumenite a closed helm with a T-shaped sight: cleaved, its corners cut to facets, a ridge down the middle where
-// // it split.
+// A lumenite helm: cleaved from the gem in flat planes, its top cut square, a ridge down the middle
+// where the lit plane meets the shaded one, a thin sight, the planes closing to a point at the chin.
 icon('lumenite_melee_0', {
-  pal: { K: 'root.0', a: 'lumen.dk', b: 'lumen.face', c: 'lumen.hi', d: 'lumen.lt', e: 'lumen.pit', f: 'lumen.sh' },
+  pal: { K: 'root.0', a: 'lumen.face', b: 'lumen.hi', c: 'lumen.lt', d: 'lumen.pit', e: 'lumen.sh' },
   px: [
     '................',
     '....KKKKKKKK....',
-    '...KdddccddaK...',
-    '..KdbbbddbbfaK..',
-    '.KddbbbddbbffaK.',
-    'KddffffbbffaafaK',
-    'KdfaaaaaaaaaabaK',
-    'KdddddfeeddbbfaK',
-    'KdddbbfeedbfffaK',
-    'KfddbbfeedbfffaK',
-    '.KddbbbccbbffaK.',
-    '.KfdbbbddbbffaK.',
-    '..KfbbbddbbfaK..',
-    '...KfffbbffaK...',
-    '....KKKKKKKK....',
+    '...KcccceeeeK...',
+    '..KbcccceeeeeK..',
+    '.KbccccceeeeeeK.',
+    '.KccccaaaaeeeeK.',
+    '.KccddddddddeeK.',
+    '.KcccaaaaaaeeeK.',
+    '..KccaaaaaaeeK..',
+    '...KccaaaaeeK...',
+    '....KcaaaaeK....',
+    '.....KcaaeK.....',
+    '......KKKK......',
+    '................',
+    '................',
     '................',
   ],
 });
 
-// Cinder a closed helm with a T-shaped sight: heavy and dark, broader than the rest, hot along its foot.
+// A cinder helm: low and heavy, a thick brow jutting over a sight sunk in its shadow, a broad face plate,
+// its bottom lip still hot.
 icon('cinder_melee_0', {
-  pal: { K: 'root.0', a: 'cinder.dk', b: 'cinder.face', c: 'cinder.pit', d: 'cinder.sh', e: 'ember.lt' },
+  pal: { K: 'root.0', a: 'cinder.dk', b: 'cinder.face', c: 'cinder.hi', d: 'cinder.lt', e: 'cinder.pit', f: 'cinder.sh', g: 'ember.lt' },
   px: [
     '................',
-    '..KKKKKKKKKKKK..',
-    '.KbbbbbbbbbddaK.',
-    'KbbbdddddddaaaaK',
-    'bbbbdddddddaaaaa',
-    'bbbaaaaaaaaaaaaa',
-    'bbaaaaaaaaaaadaa',
-    'bbbbbbaccbbddaaa',
-    'bbbbddaccbdaaaaa',
-    'bbbbddaccbdaaaaa',
-    'ebbbdddbbddaaaae',
-    'KbbbdddddddaaaaK',
-    'KebbdddddddaaaeK',
-    '.KeeeeeeeeeeeeK.',
-    '..KKKKKKKKKKKK..',
     '................',
-  ],
-});
-
-// Umbrite a closed helm with a T-shaped sight: hollow metal, its top curled out into hooks, a dark groove down its
-// // middle.
-icon('umbrite_melee_0', {
-  pal: { K: 'root.0', a: 'umbra.dk', b: 'umbra.face', c: 'umbra.lt', d: 'umbra.pit', e: 'umbra.sh' },
-  px: [
-    'KeK..........KaK',
-    '.KeKKKKKKKKKKaK.',
-    '.KcccccaaccbbaK.',
-    '.KccbbbaabbeeaK.',
-    'KcccbbbaabbeeeaK',
-    'KcceeeeaaeeaaeaK',
-    'KceaaaaaaaaaabaK',
-    'KccccceddccbbeaK',
-    'KcccbbeddcbeeeaK',
-    'KcccbbeddcbeeeaK',
-    'KeccbbbaabbeeeaK',
-    '.KccbbbaabbeeaK.',
-    '.KecbbbaabbeeaK.',
-    '..KeeeeaaeeaaK..',
-    '...KKKKKKKKKK...',
-    '................',
-  ],
-});
-
-// Noctrium a closed helm with a T-shaped sight: drawn thin and hard, narrower than the rest, to a point.
-icon('noctrium_melee_0', {
-  pal: { K: 'root.0', a: 'noct.dk', b: 'noct.face', c: 'noct.hi', d: 'noct.lt', e: 'noct.pit', f: 'noct.sh' },
-  px: [
-    '......KcbK......',
-    '....KKKcbKKK....',
-    '...KdddbbddaK...',
-    '..KdbbbbbbbfaK..',
-    '.KddbbbbbbbffaK.',
-    '.KdffffffffaaaK.',
-    '.KfaaaaaaaaaaaK.',
-    '.KddddfeeddbbaK.',
-    '.KddbbfeedbffaK.',
-    '.KddbbfeedbffaK.',
-    '.KfdbbbddbbffaK.',
-    '..KdbbbbbbbfaK..',
-    '..KfbbbbbbbfaK..',
-    '...KfffffffaK...',
+    '......KKKK......',
+    '.....KddffK.....',
+    '....KdbbbbfK....',
+    '...KdbbbbbbfK...',
+    '..KdbbbbbbbbfK..',
+    '.KcdddddffffffK.',
+    '.KaeeeeeeeeeeaK.',
+    '..KdbbebbebbfK..',
+    '..KdbbbbbbbbfK..',
+    '..KdbbbbbbbbfK..',
+    '...KggggggggK...',
     '....KKKKKKKK....',
     '................',
+    '................',
   ],
 });
 
-// Aether a closed helm with a T-shaped sight: light, with windows cut through it, their rims dark.
+// An umbrite helm: a round dome of the hollow metal with a sight across it, its cheek pieces curling
+// outward into tubes that show their hollow.
+icon('umbrite_melee_0', {
+  pal: { K: 'root.0', a: 'umbra.face', b: 'umbra.lt', c: 'umbra.pit', d: 'umbra.sh' },
+  px: [
+    '................',
+    '.....KKKKKK.....',
+    '....KbbbdddK....',
+    '...KbaaaaaadK...',
+    '..KbaaaaaaaadK..',
+    '..KbaaaaaaaadK..',
+    '..KbccccccccdK..',
+    '..KbaaaaaaaadK..',
+    '.KbaaaaaaaaaadK.',
+    'KbcbaaaaaaaadcdK',
+    'KbcKbaaaaaadKcdK',
+    '.KbKKbaaaadKKdK.',
+    '..K..KbaadK..K..',
+    '......KKKK......',
+    '................',
+    '................',
+  ],
+});
+
+// A noctrium helm: narrow and hard, drawn up into a tall pointed crown and down to a point at the chin,
+// a thin sight across it.
+icon('noctrium_melee_0', {
+  pal: { K: 'root.0', a: 'noct.face', b: 'noct.lt', c: 'noct.pit', d: 'noct.sh' },
+  px: [
+    '......KbdK......',
+    '......KbdK......',
+    '.....KbaadK.....',
+    '.....KbaadK.....',
+    '....KbaaaadK....',
+    '...KbaaaaaadK...',
+    '...KbaaaaaadK...',
+    '..KbaccccccadK..',
+    '..KbaaaaaaaadK..',
+    '..KbaaaaaaaadK..',
+    '...KbaaaaaadK...',
+    '...KbaaaaaadK...',
+    '....KbaaaadK....',
+    '.....KbaadK.....',
+    '......KKKK......',
+    '................',
+  ],
+});
+
+// An aether helm: light and long, open work: a crest of thin fins standing apart over the crown, slots
+// cut down each cheek, its lower edge left as bars.
 icon('aether_melee_0', {
-  pal: { K: 'root.0', a: 'aether.dk', b: 'aether.face', c: 'aether.lt', d: 'aether.pit', e: 'aether.sh' },
+  pal: { K: 'root.0', a: 'aether.face', b: 'aether.lt', c: 'aether.pit', d: 'aether.sh' },
   px: [
+    '....KbKbdKdK....',
+    '...KbKbKKdKdK...',
+    '...KbKbaadKdK...',
+    '..KbbbaaaadddK..',
+    '.KbaaaaaaaaaadK.',
+    '.KbaaaaaaaaaadK.',
+    '.KbaccccccccadK.',
+    '.KbaaaaaaaaaadK.',
+    '.KbKaaaaaaaaKdK.',
+    '.KbKaaaaaaaaKdK.',
+    '.KbKaaaaaaaaKdK.',
+    '..KbaKaKKaKadK..',
+    '...KK.K..K.KK...',
     '................',
-    '...KKKKKKKKKK...',
-    '..KceeecceeaaK..',
-    '.KceKKKceKKKbaK.',
-    'KcceKKKceKKKbeaK',
-    'KcceeeeeeeeaaeaK',
-    'KceaaaaaaaaaabaK',
-    'KccccceddccbbeaK',
-    'KcccbbeddcbeeeaK',
-    'KcccbbeddcbeeeaK',
-    'KeccbbbccbbeeeaK',
-    '.KccbbbbbbbeeaK.',
-    '.KecbbbbbbbeeaK.',
-    '..KeeeeeeeeaaK..',
-    '...KKKKKKKKKK...',
+    '................',
     '................',
   ],
 });
 
-// Prism a closed helm with a T-shaped sight: with crystal grown up through it.
+// A prism helm: crystal grown up through the crown in three spires and through each cheek, the metal
+// closed round it.
 icon('prism_melee_0', {
-  pal: { K: 'root.0', a: 'prism.dk', b: 'prism.face', c: 'prism.lt', d: 'prism.pit', e: 'prism.sh', f: 'snow.hi', g: 'snow.lt' },
+  pal: { K: 'root.0', a: 'prism.face', b: 'prism.hi', c: 'prism.lt', d: 'prism.pit', e: 'prism.sh' },
   px: [
-    '.KfK.KfKKgK.KgK.',
-    '.KfKKKfKKgKKKgK.',
-    '.KfcccfccgcbbgK.',
-    '.KfcbbbbbbbeegK.',
-    'KcccbbbbbbbeeeaK',
-    'KcceeeeeeeeaaeaK',
-    'KceaaaaaaaaaabaK',
-    'KccccceddccbbeaK',
-    'KcccbbeddcbeeeaK',
-    'KcccbbeddcbeeeaK',
-    'KeccbbbccbbeeeaK',
-    '.KccbbbbbbbeeaK.',
-    '.KecbbbbbbbeeaK.',
-    '..KeeeeeeeeaaK..',
-    '...KKKKKKKKKK...',
+    '...K..KbbK..K...',
+    '..KbK.KbbK.KbK..',
+    '.KbcKKccceKKcbK.',
+    '.KccccaaaaeeecK.',
+    '.KcaaaaaaaaaaeK.',
+    '.KcaaaaaaaaaaeK.',
+    '.KcaddddddddaeK.',
+    '.KcaaaaaaaaaaeK.',
+    '.KcaabaaaabaaeK.',
+    '.KcacaaaaaacaeK.',
+    '..KcaaaaaaaaeK..',
+    '...KcaaaaaaeK...',
+    '....KKKKKKKK....',
+    '................',
+    '................',
     '................',
   ],
 });
 
-// Eclipse a closed helm with a T-shaped sight: violet, a vein of lees down one side, its foot flared.
+// An eclipse helm: violet metal veined with the lees down its middle and over the brow, flaring wide
+// at its foot.
 icon('eclipse_melee_0', {
-  pal: { K: 'root.0', a: 'eclipse.dk', b: 'eclipse.face', c: 'eclipse.hi', d: 'eclipse.lt', e: 'eclipse.pit', f: 'eclipse.sh', g: 'violet.lt' },
+  pal: { K: 'root.0', a: 'eclipse.dk', b: 'eclipse.face', c: 'eclipse.lt', d: 'eclipse.pit', e: 'eclipse.sh', f: 'violet.lt' },
   px: [
     '................',
-    '...KKKKKKKKKK...',
-    '..KdddddddcbaK..',
-    '.KddbbbbbbcffaK.',
-    'KdddbbbbbbbgffaK',
-    'KddffffffffgafaK',
-    'KdfaaaaaaaaaabaK',
-    'KdddddfeedcbbfaK',
-    'KdddbbfeedcfffaK',
-    'KdddbbfeedcfffaK',
-    'KfddbbbddbbgffaK',
-    '.KddbbbbbbbgfaK.',
-    'KdddbbbbbbbgffaK',
-    'KfffffffffcaaaaK',
+    '.....KKKKKK.....',
+    '....KccceeeK....',
+    '...KcbbbbbbeK...',
+    '..KcbfbbbbfbeK..',
+    '..KcbfbbbbfbeK..',
+    '..KcbddddddbeK..',
+    '.KcbbfbbbbfbbeK.',
+    '.KcbbbfbbfbbbeK.',
+    'KcbbbbfbbfbbbbeK',
+    'KcbbbbbffbbbbbeK',
+    'KceeeeeeaaaaaaeK',
     '.KKKKKKKKKKKKKK.',
+    '................',
+    '................',
     '................',
   ],
 });
