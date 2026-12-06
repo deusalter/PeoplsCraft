@@ -12,6 +12,8 @@ import { active, type SimPlayer } from './player';
 import { ProjSim } from './projectiles';
 import type { Sim } from './sim';
 import type { BlockEnt, BlockEnts, SimChunks, VoxelWrite } from './voxels';
+import { tickMobStates } from './states';
+import { turnedTick } from './turned';
 
 /** The block data a realm runs on, owned by whoever holds the chunks. */
 export interface RealmStore extends VoxelWrite, BlockEnts, LightSource {
@@ -62,6 +64,7 @@ export class Realm implements VoxelWrite, BlockEnts {
     const tm = this.sim.timing;
     let t = tm ? tm.now() : 0;
     this.mobs.tick(dt);
+    tickMobStates(this, dt); turnedTick(this, dt);
     if (tm) t = tm.lap(PH.creatures, t);
     this.proj.tick(dt);
     if (tm) t = tm.lap(PH.projectiles, t);
@@ -71,7 +74,11 @@ export class Realm implements VoxelWrite, BlockEnts {
     if (tm) tm.lap(PH.world, t);
   }
   /** Nobody is left here: what lived in this realm is gone. */
-  suspend(): void { this.mobs.clear(); this.proj.clear(); this.drops.clear(); this.fluids.clear(); this.viewers.clear(); this.chunks.clear(); }
+  suspend(): void { this.mobs.clear(); this.mobs.stateList.length = 0; this.looseCells.clear(); this.proj.clear(); this.drops.clear(); this.fluids.clear(); this.viewers.clear(); this.chunks.clear(); }
+  /** Blocks loosened by a throw (docs/rpg/DESIGN.md 2.6, `c6a`): cell key to the tick it sets again. Not saved. */
+  readonly looseCells = new Map<string, number>();
+  /** Is the cell loosened now? */
+  isLoose(x: number, y: number, z: number): boolean { const t = this.looseCells.get(`${x},${y},${z}`); return t !== undefined && t > this.sim.tick; }
 
   // ---- effects at a place in this realm ----
   sound(name: string, vol: number, pitch: number, x: number, y: number, z: number): void { this.sim.sink.emit({ dim: this.dim, x, y, z, r: SOUND_R }, ['s', name, vol, pitch, x, y, z]); }

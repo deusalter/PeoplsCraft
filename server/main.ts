@@ -13,6 +13,8 @@ import { VIEW_MAX, VIEW_MIN } from '../src/net/protocol';
 import type { HostEnv } from '../src/net/transport';
 import type { ChunkSource } from '../src/sim/chunksource';
 import { hashBlocks } from '../src/sim/genjob';
+import { sharedView } from '../src/sim/rpgstate';
+import { psOf } from '../src/sim/states';
 import { DiskStorage } from './diskstorage';
 import { createHttp } from './http';
 import { NodePoolSource } from './nodepool';
@@ -100,9 +102,9 @@ function harness(h: SimHost, path: string, q: URLSearchParams): unknown {
   if (path === '/ent' || path === '/mobs' || path === '/drops') {
     const n = ['dim', 'x', 'y', 'z'].map((k) => Number(q.get(k))), realm = h.sim.realms[n[0]];
     if (!Number.isInteger(n[0]) || !realm) return { error: `${path}?dim${path === '/ent' ? '&x&y&z' : ''}` };
-    // a boss also says whom it is after and how long it has held for want of anyone (bossstay)
+    // each creature says whom it is after (trees); a boss also how long it has held for want of anyone (bossstay)
     if (path === '/mobs') return realm.mobs.list.filter((m) => m.active).map((m) => ({ id: m.id, key: m.def.key, x: m.x, y: m.y, z: m.z, h: m.h, hp: m.hp, boss: !!m.boss,
-      ...(m.boss ? { tp: m.tp ? m.tp.name : null, holdT: m.boss.holdT } : {}) }));
+      tp: m.tp ? m.tp.name : null, ...(m.boss ? { holdT: m.boss.holdT } : {}) }));
     if (path === '/drops') return realm.drops.list.filter((d) => d.active).map((d) => ({ id: d.id, k: d.it.k, n: d.it.n, x: d.x, y: d.y, z: d.z, owner: d.owner }));
     if (n.some((v) => !Number.isInteger(v))) return { error: '/ent?dim&x&y&z' };
     const e = realm.getEnt(n[1], n[2], n[3]);
@@ -117,11 +119,12 @@ function harness(h: SimHost, path: string, q: URLSearchParams): unknown {
       id: p.id, name: p.name, slot: p.slot, state, dim: p.dim, x: p.body.x, y: p.body.y, z: p.body.z,
       hp: p.stats.hp, dead: p.stats.dead, level: p.stats.level, xp: p.stats.xp, coins: p.inv.coins, items, mail: p.mail.map((it) => ({ k: it.k, n: it.n })),
       bed: p.bed, sleeping: p.sleeping, buffs: Object.fromEntries(p.stats.buffs),
+      sk: p.stats.sk, sl: p.stats.sl, sb: p.stats.sb, ps: psOf(h.sim, p),
     };
   });
   if (path === '/shared') {
     const s = h.sim.shared;
-    return { summons: s.summons, owed: s.owed, gates: s.gates, clock: s.clock, flags: [...h.sim.flags], quest: s.quest, event: { a: s.events.a, k: s.events.k, g: s.events.g }, spawn: s.worldSpawn, kills: s.kills ?? {} };
+    return { summons: s.summons, owed: s.owed, gates: s.gates, clock: s.clock, flags: [...h.sim.flags], quest: s.quest, event: { a: s.events.a, k: s.events.k, g: s.events.g }, spawn: s.worldSpawn, kills: s.kills ?? {}, ...sharedView(s) };
   }
   if (path === '/stats') {
     // the first reading starts the phase timers and the byte counters: a host nobody reads pays for neither

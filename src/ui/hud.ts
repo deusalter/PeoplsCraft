@@ -8,6 +8,9 @@ import { HOTBAR } from '../sim/inventory';
 import { eventLabel, eventProgress } from '../client/invclient';
 import { BUFFS } from '../sim/stats';
 import { Social, bearing, stateOf, stateWord } from '../client/social';
+import { spotVisible } from '../client/skillsight';
+import { hudModel } from './models/hud';
+import { stripLines } from './models/stones';
 import { PF_DEAD, PF_LOADING, PF_SLEEP, PING_REACH, SELF_DEAD, SELF_LOADING, SELF_SLEEPING } from '../net/protocol';
 import { newRayHit, raycast } from '../sim/physics';
 import { ChatView, SEAT } from './chat';
@@ -58,6 +61,8 @@ interface Mark { el: HTMLElement; label: HTMLElement; text: string; on: boolean 
 /** Players' tags show within this distance, and terrain hiding one is looked for this often (seconds) (2.5). */
 export const TAG_R = 48, TAG_LOOK = 0.25;
 const PING_COLOR = '#ffd27a';
+/** An ask's pip (docs/rpg/DESIGN.md 5.9): `morePip`'s slot for it, and its colour. */
+const ASK_SLOT = -3, ASK_COLOR = '#d8c8a0';
 const ray = newRayHit();
 
 /** Whether a tag `dist` blocks off shows this frame. `hidden` is the terrain test, asked once per TAG_LOOK while in range;
@@ -109,6 +114,11 @@ export class Hud {
   private bannerQ: [string, string, string][] = [];
   private pick: { key: string; n: number; el: HTMLElement | null; timer: ReturnType<typeof setTimeout> | undefined } = { key: '', n: 0, el: null, timer: undefined };
   private boss: HTMLElement; private bossName: HTMLElement; private bossTitle: HTMLElement; private bossBar: Bar;
+  private elder: HTMLElement; private elderName: HTMLElement; private elderBar: Bar; private elderOn = false; private elderUpSaid: string | null = null;
+  private rpgHeld: HTMLElement; private rpgFrames: HTMLElement; private rpgMarks: HTMLElement; private rpgFramesSig = ''; private rpgHeldSig = '';
+  /** Where the open asks point, from the last `hudModel`; the marks of growth beside the bar of one of the eight. */
+  private askAt: { x: number; z: number }[] = []; private bossGrow: HTMLElement; private bossGrowN = 0;
+  private readonly rpgSp = { x: 0, y: 0 };
   private bossKey = ''; private bossNotches: HTMLElement[] = []; private bossHpI = -1; private bossText = ''; private bossPhase = 0;
   private quest: HTMLElement; private event: HTMLElement; private eventBar: Bar; private eventText: HTMLElement;
   private buffs: HTMLElement; private prompt: HTMLElement; private hurt: HTMLElement; private portal: HTMLElement;
@@ -179,11 +189,18 @@ export class Hud {
     this.lvl = el('div', '#lvl', r); this.itemName = el('div', '#itemname', r);
     this.toasts = el('div', '#toasts', r); this.banner = el('div', '#banner', r);
     this.boss = el('div', '#boss', r); this.bossTitle = el('div', 'tt', this.boss); this.bossName = el('div', 'nm', this.boss); this.bossBar = bar('', this.boss, true);
+    this.bossGrow = el('div', 'gr', this.boss); this.bossGrow.style.cssText = 'display:flex;justify-content:center;gap:3px;height:6px;margin-top:2px';
+    // step 5 (docs/rpg/DESIGN.md 8.9, 11.9, 2.11, 1.6): an older animal's bar apart from the eight's, the held-stone strips,
+    // the state frames, and the marks of Listen at the rock and Spotter
+    this.elder = el('div', '#elder', r); this.elder.style.cssText = 'display:none;position:absolute;top:108px;left:50%;transform:translateX(-50%);width:320px'; this.elderName = el('div', 'nm', this.elder); this.elderBar = bar('', this.elder, true);
+    this.rpgMarks = el('div', '', r); this.rpgMarks.style.cssText = 'position:absolute;inset:0;pointer-events:none';
     // the tracker and the event box share one flowing column so neither can cover the other
     const side = el('div', '#side', r);
     this.quest = el('div', '#quest', side);
     this.event = el('div', '#event', side); this.eventText = el('div', '', this.event); this.eventBar = bar('', this.event); this.event.classList.add('hidden');
-    this.buffs = el('div', '#buffs', r); this.prompt = el('div', '#prompt', r); this.prompt.classList.add('hidden');
+    // a held stone's strip stands in the same column, drawn as the tracker is
+    this.rpgHeld = el('div', '', side); this.rpgHeld.style.cssText = 'display:flex;flex-direction:column;gap:8px';
+    this.buffs = el('div', '#buffs', r); this.rpgFrames = el('div', 'sframes', this.buffs); this.prompt = el('div', '#prompt', r); this.prompt.classList.add('hidden');
     this.savedEl = el('div', '#saved', r, tx('hud:saved'));
     for (let i = 0; i < 48; i++) { const e = el('div', 'float', r); e.style.display = 'none'; this.floats.push({ el: e, x: 0, y: 0, z: 0, life: 0, max: 1, vy: 0 }); }
     for (let i = 0; i < 10; i++) { const e = el('div', 'float tag', r); e.style.display = 'none'; this.tags.push(e); }
@@ -344,6 +361,11 @@ export class Hud {
       if (m < 3) continue;
       this.morePip(n++, -1, '', m, bearing(p.x, p.z, yaw, q.x, q.z));
     }
+    for (const q of this.askAt) {
+      const m = Math.round(Math.hypot(q.x - p.x, q.z - p.z));
+      if (m < 3) continue;
+      this.morePip(n++, ASK_SLOT, '', m, bearing(p.x, p.z, yaw, q.x, q.z));
+    }
     for (; n < this.more.length; n++) { const q = this.more[n]; if (q.on) { q.on = false; q.el.style.display = 'none'; } }
     const x = Math.floor(p.x), y = Math.floor(p.y), z = Math.floor(p.z), tod = ((g.clock % 1) * 24 + 6) % 24, min = Math.floor(tod * 60);
     if (x !== this.cX || y !== this.cY || z !== this.cZ || min !== this.cMin) {
@@ -364,7 +386,7 @@ export class Hud {
     if (m !== q.m) { q.m = m; q.d.textContent = distText(m); }
   }
 
-  /** Extra pip `i`: a friend in `slot` labelled `name`, or (slot -1) a ping `m` metres away. */
+  /** Extra pip `i`: a friend in `slot` labelled `name`, or (slot -1) a ping or (`ASK_SLOT`) an ask `m` metres away. */
   private morePip(i: number, slot: number, name: string, m: number, rel: number): void {
     let q = this.more[i];
     if (!q) {
@@ -374,7 +396,7 @@ export class Hud {
     if (!q.on) { q.on = true; q.el.style.display = ''; }
     if (slot !== q.slot) {
       q.slot = slot; q.name = ''; q.m = -1;
-      const color = slot < 0 ? PING_COLOR : SEAT[slot % SEAT.length];
+      const color = slot === ASK_SLOT ? ASK_COLOR : slot < 0 ? PING_COLOR : SEAT[slot % SEAT.length];
       q.i.style.background = color; q.d.style.color = color;
       // friends are round, pings keep the stylesheet's diamond
       q.i.style.borderRadius = slot < 0 ? '' : '50%'; q.i.style.transform = slot < 0 ? '' : 'none';
@@ -552,6 +574,7 @@ export class Hud {
       f.el.style.opacity = String(Math.min(1, f.life / (f.max * 0.4)));
       f.el.style.transform = `translate(${((v.x + 1) / 2) * w}px, ${((1 - v.y) / 2) * h}px) translate(-50%, -50%)`;
     }
+    this.updateRpg();
     // name tags over nearby townsfolk
     let ti = 0;
     for (const m of g.ents.mobs) {
@@ -564,6 +587,56 @@ export class Hud {
       t.style.display = 'block'; t.style.transform = `translate(${((v.x + 1) / 2) * w}px, ${((1 - v.y) / 2) * h}px) translate(-50%, -50%)`;
     }
     for (; ti < this.tags.length; ti++) if (this.tags[ti].style.display !== 'none') this.tags[ti].style.display = 'none';
+  }
+  /** What step 5 shows on the HUD, from `hudModel` (src/ui/models/hud.ts): each part fills its own field. */
+  private updateRpg(): void {
+    const g = this.g, p = g.player, now = performance.now();
+    const held = g.inv.held();
+    const boss = g.ents.boss();
+    const m = hudModel({ rpg: g.rpg, buffs: g.stats.buffs, elders: g.ents.elder(), x: p.x, z: p.z, now, dim: g.dim, boss: boss ? boss.def.key : null, listen: { now, mobs: g.ents.mobs, world: g.world, x: p.x, y: p.y, z: p.z, sneaking: p.sneaking, held: held ? held.k : null, stats: g.stats } });
+    this.askAt = m.askPips;
+    if (m.bossMarks !== this.bossGrowN) {
+      this.bossGrowN = m.bossMarks; this.bossGrow.innerHTML = '';
+      for (let i = 0; i < m.bossMarks; i++) el('i', '', this.bossGrow).style.cssText = 'width:6px;height:6px;background:var(--gold);box-shadow:0 0 0 1px #000';
+    }
+    if (m.elderUp !== this.elderUpSaid) { this.elderUpSaid = m.elderUp; if (m.elderUp) this.sight(m.elderUp); }
+    const e = m.elderBar;
+    if (!!e !== this.elderOn) { this.elderOn = !!e; this.elder.style.display = e ? 'block' : 'none'; }
+    if (e) { if (this.elderName.textContent !== e.name) this.elderName.textContent = e.name; setBar(this.elderBar, e.most > 0 ? e.life / e.most : 0, ''); }
+    const hs = m.held.map((h) => stripLines(h).join('\n')).join('\n');
+    if (hs !== this.rpgHeldSig) {
+      this.rpgHeldSig = hs; this.rpgHeld.innerHTML = '';
+      for (const h of m.held) {
+        const [title, line] = stripLines(h), d = el('div', '', this.rpgHeld);
+        d.style.cssText = `padding:7px 10px;background:rgba(13,15,20,0.62);border-right:2px solid ${h.roads.some((q) => q.here) ? 'var(--gold)' : '#6a7088'};text-align:right`;
+        el('div', '', d, title).style.cssText = 'font-size:10px;letter-spacing:0.18em;color:var(--gold);text-transform:uppercase';
+        el('div', '', d, line).style.cssText = 'font-size:11px;color:#c4c9d8;line-height:1.35;margin-top:2px';
+      }
+    }
+    const fs = m.frames.map((f) => f.key + (f.stacks ?? '') + (f.seconds === null ? '' : Math.ceil(f.seconds))).join('|');
+    if (fs !== this.rpgFramesSig) {
+      this.rpgFramesSig = fs; this.rpgFrames.innerHTML = '';
+      for (const f of m.frames) { const d = el('div', 'bad', this.rpgFrames); el('b', '', d, f.name); el('span', 't', d, f.stacks !== null ? String(f.stacks) : f.seconds !== null ? `${Math.ceil(f.seconds)}s` : ''); }
+    }
+    if (!m.listen.length && !m.spots.length) { if (this.rpgMarks.firstChild) this.rpgMarks.innerHTML = ''; return; }
+    this.rpgMarks.innerHTML = '';
+    const cam = g.gfx.camera, w = this.vw, h = this.vh, sp = this.rpgSp;
+    for (const k of m.listen) {
+      // at the edge of sight, in the direction of the grinding (1.2 k3a)
+      const b = bearing(p.x, p.z, p.yaw, k.x, k.z), d = el('div', 'lmark ' + k.kind, this.rpgMarks);
+      // the lower half of the ring stays above the bars and the hotbar
+      const c = Math.cos(b);
+      d.style.left = `${w / 2 + Math.sin(b) * w * 0.42}px`; d.style.top = `${h / 2 - c * h * (c > 0 ? 0.42 : 0.26)}px`;
+    }
+    const ex = p.x, ey = p.y + p.eye, ez = p.z;
+    for (const id of m.spots) {
+      const mv = g.ents.mobs.find((q) => q.active && q.id === id);
+      if (!mv || !spotVisible(g.world, ex, ey, ez, mv.x, mv.y + mv.h * 0.5, mv.z) || !screenAt(cam, mv.x, mv.y + mv.h + 0.6, mv.z, w, h, sp)) continue;
+      // the mark over it, and its life under the mark (1.2 r6b)
+      const d = el('div', 'smark', this.rpgMarks);
+      el('i', '', d); if (mv.maxHp > 0) el('b', '', d, `${Math.max(0, Math.round(mv.hp))}/${Math.round(mv.maxHp)}`);
+      d.style.left = `${sp.x}px`; d.style.top = `${sp.y}px`;
+    }
   }
 }
 

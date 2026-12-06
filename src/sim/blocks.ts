@@ -10,6 +10,8 @@ import type { Slot } from './inventory';
 import type { Realm } from './realm';
 import { SAND_KIND, sandHeld } from './spawn';
 import type { BlockEnt } from './voxels';
+import { forgeMul } from './skills';
+import { nestEvery, nestQuiet } from './stores';
 
 /** After any block change that was not silent: pop what the block was holding up, and wake the fluids beside it. */
 export function onBlockChange(realm: Realm, x: number, y: number, z: number, _old: number, now: number): void {
@@ -41,7 +43,8 @@ export function tickBlocks(realm: Realm, dt: number): void {
           const d = e.data; d.t = (d.t ?? 0) - dt;
           const dist = Math.hypot(e.x - p.x, e.y - p.y, e.z - p.z);
           if (d.t <= 0 && dist < 18 && dist > 3) {
-            d.t = 7;
+            d.t = nestEvery(realm, e);
+            if (nestQuiet(realm, e)) continue;
             // a ruin's nest on the sand breeds nothing until the sand country's great feeder is dead; the deep nests are left as they are
             if (e.y >= SEA && d.mob !== SAND_KIND && sandHeld(realm, e.x, e.z)) continue;
             if (realm.mobs.count((m) => m.def.key === d.mob && Math.hypot(m.x - e.x, m.z - e.z) < 14) < 3) {
@@ -76,7 +79,8 @@ function tickForge(realm: Realm, e: BlockEnt, dt: number, quiet = false): void {
   if (r && room) {
     if (d.burn <= 0 && s[1] && item(s[1].k).fuel) { sim.codex.forgeLit(d.level); d.burn = d.burnMax = item(s[1].k).fuel!; if (--s[1].n <= 0) s[1] = null; d.rev++; changed(realm, e); }
     if (d.burn > 0) {
-      d.need = r.time / (1 + (d.level - r.forge) * 0.6); d.prog += dt;
+      // docs/rpg/DESIGN.md 1.2 k5: a cutter's Work hot near the forge
+      d.need = r.time / (1 + (d.level - r.forge) * 0.6); d.prog += dt * forgeMul(realm, e.x, e.y, e.z);
       if (d.prog >= d.need) {
         d.prog = 0;
         if (--inp!.n <= 0) s[0] = null;

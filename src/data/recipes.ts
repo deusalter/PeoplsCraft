@@ -43,6 +43,8 @@ shaped('gold_block', 1, 'workbench', ['III', 'III', 'III'], { I: 'gold_bar' });
 shaped('lumenite_block', 1, 'workbench', ['III', 'III', 'III'], { I: 'lumenite' });
 shaped('runeloom', 1, 'workbench', ['FMF', 'PMP', 'PPP'], { F: 'fiber', M: 'mana_crystal', P: '#planks' });
 shaped('tinker_bench', 1, 'workbench', ['IHI', 'PPP', 'P P'], { I: 'iron_bar', H: 'heartroot', P: '#planks' });
+// the benches of step 5 (docs/rpg/DESIGN.md 3.2): the Joining Bench's shape round stronger remains, four iron bars
+for (const [k, r] of [['bench2', 'scorched_core'], ['bench3', 'queen_spore'], ['bench4', 'prism_heart'], ['bench5', 'eclipse_ember']] as const) shaped(k, 1, 'workbench', ['IRI', 'IPI', 'P P'], { I: 'iron_bar', R: r, P: '#planks' });
 shaped('emberforge', 1, 'workbench', ['DDD', 'DCD', 'DDD'], { D: 'deepstone', C: 'scorched_core' });
 shaped('voidkiln', 1, 'workbench', ['GGG', 'GQG', 'GGG'], { G: 'gloomstone', Q: 'queen_spore' });
 shaped('prism_crucible', 1, 'workbench', ['RRR', 'RPR', 'RRR'], { R: 'riftstone', P: 'prism_heart' });

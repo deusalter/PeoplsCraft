@@ -6,6 +6,10 @@ import { DIMS } from '../data/dims';
 import { MOB_LIST, MobDef, SpawnRule } from '../data/mobs';
 import { active, type SimPlayer } from './player';
 import type { Realm } from './realm';
+import { creatureHarm } from '../data/harm';
+import { capMul, nearAdd } from './states';
+import { eventOn, gateCap, gateNear, homeHolds, nearGate, unsupplied } from './turn';
+import { quietMul, turnedBy } from './stones';
 
 /** Others within this many blocks raise a player's caps; creatures within this many count against them; a boss this close
  *  holds hostiles to 2; no creature appears this close to any player (7.2). */
@@ -23,6 +27,13 @@ export function sandHeld(realm: Realm, x: number, z: number): boolean {
 }
 export const SAND_KIND = 'cinder_wisp';
 
+/** A rule's weight at (x, z): an event's rules thrice, and a grown animal's ground quieter (docs/rpg/DESIGN.md 11.2). */
+function weightOf(realm: Realm, x: number, z: number, d: MobDef, s: SpawnRule): number {
+  const w = s.weight * (s.event ? 3 : 1);
+  if (!d.hostile) return w;
+  const q = quietMul(realm, x, z, creatureHarm(d.key).host);
+  return q === 1 ? w : w * q;
+}
 /** One attempt to put a creature (or a small group) somewhere around a player. */
 export function trySpawn(realm: Realm, pl: SimPlayer): void {
   const sim = realm.sim, mobs = realm.mobs, w = realm, L = realm.light, p = pl.body, dim = realm.dim, rnd = sim.rnd, night = sim.isNight() && DIMS[dim].hasSky;
@@ -30,7 +41,8 @@ export function trySpawn(realm: Realm, pl: SimPlayer): void {
   // more room for creatures where players gather: half as much again for each other player near this one
   let others = 0;
   for (const q of realm.players) if (q !== pl && active(q) && Math.hypot(q.body.x - p.x, q.body.z - p.z) < NEAR_R) others++;
-  const near = 1 + 0.5 * others;
+  // docs/rpg/DESIGN.md 2.3, 7.2: what a player carries, and a gate frame near, count as more players
+  const near = 1 + 0.5 * others + nearAdd(pl) + gateNear(realm, pl);
   let hostile = 0, passive = 0, fish = 0, allH = 0, allP = 0, boss = false;
   for (let i = 0, l = mobs.list; i < mobs.hi; i++) {
     const m = l[i];
@@ -41,7 +53,7 @@ export function trySpawn(realm: Realm, pl: SimPlayer): void {
     if (d.hostile && !m.camp) { allH++; if (within < CAP_R) hostile++; }
     else if (d.ai !== 'minion' && d.ai !== 'npc') { allP++; if (within < CAP_R) { passive++; if (d.ai === 'fish') fish++; } }
   }
-  const hCap = (boss ? 2 : mobs.hostileCap + mobs.pressure * 8) * near, pCap = mobs.passiveCap * near;
+  const hCap = (boss ? 2 : (mobs.hostileCap + mobs.pressure * 8) * capMul(pl) + gateCap(realm, pl)) * near, pCap = mobs.passiveCap * near;
   const roll = rnd();
   const where: SpawnRule['where'] = dim === 1 ? 'cave' : dim === 2 ? (roll < 0.5 ? 'air' : 'surface') : roll < 0.5 ? 'surface' : roll < 0.8 ? 'cave' : roll < 0.9 ? 'water' : 'air';
   const a = rnd() * 6.283, r = 22 + rnd() * 30;
@@ -76,30 +88,34 @@ export function trySpawn(realm: Realm, pl: SimPlayer): void {
       if (s.time === 'day' && (night || sky < 11)) continue;
       if (s.biomes && (!bio || !s.biomes.includes(bio))) continue;
       if (s.y && (y < s.y[0] || y > s.y[1])) continue;
-      if (s.event && sim.shared.events.a !== s.event) continue;
+      if (s.event && !eventOn(sim, s.event)) continue;
+      if (s.gate && !nearGate(realm, x, z, s.gate, s.gateR ?? 48)) continue;
       if (s.flag && !sim.flags.has(s.flag)) continue;
       if (held && d.hostile && d.key !== SAND_KIND) continue;
       if (d.hostile && blk > FEEDER_LIGHT) continue;
       if (d.hostile ? hostile >= hCap || allH >= REALM_HOSTILE : (d.ai === 'fish' ? fish >= FISH_CAP : passive >= pCap) || allP >= REALM_PASSIVE) continue;
-      rules.push([d, s]); total += s.weight * (s.event ? 3 : 1);
+      // a held great stone lets nothing it turns come up inside its reach (11.2)
+      if (d.hostile && turnedBy(realm, x, z) >= Math.max(1, creatureHarm(d.key).host) && !creatureHarm(d.key).air) continue;
+      rules.push([d, s]); total += weightOf(realm, x, z, d, s);
     }
   }
   if (!rules.length) return;
   // towns are quiet: nothing hostile appears near an occupied home unless an event is on
   // a held house ward: an occupied guest bed, or a householder on the road at a hearthstone (plan C row 18)
-  const zones = dim === 0 ? [...mobs.safeZones, ...sim.walkers.zones()] : [];
-  if (!sim.shared.events.a && dim === 0) for (const h of zones) if (Math.hypot(h[0] - x, h[2] - z) < 28 && rules.every((q) => q[0].hostile)) return;
+  // docs/rpg/DESIGN.md 7.2: an unsupplied night's guest beds do not hold
+  const zones = dim === 0 ? [...(unsupplied(sim) ? [] : mobs.safeZones), ...sim.walkers.zones()] : [];
+  if (!sim.shared.events.a && dim === 0) for (const h of zones) if (Math.hypot(h[0] - x, h[2] - z) < 28 && rules.every((q) => q[0].hostile && homeHolds(q[0]))) return;
   let pick = rnd() * total;
   for (const [d, s] of rules) {
-    pick -= s.weight * (s.event ? 3 : 1);
+    pick -= weightOf(realm, x, z, d, s);
     if (pick > 0) continue;
-    if (d.hostile && !sim.shared.events.a && dim === 0 && zones.some((h) => Math.hypot(h[0] - x, h[2] - z) < 28)) return;
+    if (d.hostile && homeHolds(d) && !sim.shared.events.a && dim === 0 && zones.some((h) => Math.hypot(h[0] - x, h[2] - z) < 28)) return;
     const n = s.group[0] + Math.floor(rnd() * (s.group[1] - s.group[0] + 1));
     let shoal = 0;
     for (let i = 0; i < n; i++) {
       const mx = x + 0.5 + (rnd() - 0.5) * 3, mz = z + 0.5 + (rnd() - 0.5) * 3;
       // a member of the group scattered inside a held house ward does not come up
-      if (d.hostile && !sim.shared.events.a && zones.some((h) => Math.hypot(h[0] + 0.5 - mx, h[2] + 0.5 - mz) < 28)) continue;
+      if (d.hostile && homeHolds(d) && !sim.shared.events.a && zones.some((h) => Math.hypot(h[0] + 0.5 - mx, h[2] + 0.5 - mz) < 28)) continue;
       const m = mobs.spawn(d.key, mx, y + 0.05, mz);
       if (m) m.by = pl.id;
       if (m && d.ai === 'fish') m.shoal = shoal ||= m.id;

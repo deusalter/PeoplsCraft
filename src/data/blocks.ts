@@ -202,13 +202,23 @@ const INIT: BlockInit[] = [
   { key: 'salt_crust', name: 'Salt Crust', tex: 'salt_crust', hard: 0.3, sound: 'sand', drops: [] },
   { key: 'snow_prints', name: 'Prints', tex: ['snow_prints', 'snow', 'snow'], shape: 'box', box: [0, 0, 0, 16, 1, 16], solid: false, replaceable: true, hard: 0, sound: 'snow', drops: [] },
   rock('ash_glass', 'Ash Glass', 6, 3, { sound: 'glass', drops: [['ash_token', 1 / 6, 1, 1]] }),
-  { key: 'great_fire', name: 'Fire', tex: 'great_fire', mat: 'cutout', solid: false, opaque: false, atten: 1, light: [15, 11, 5], emissive: 255, hard: 1, sound: 'wood', damage: 2, drops: [['coal', 1, 1, 2]] },
+  { key: 'great_fire', name: 'Fire', tex: 'great_fire', mat: 'cutout', use: 'burn', solid: false, opaque: false, atten: 1, light: [15, 11, 5], emissive: 255, hard: 1, sound: 'wood', damage: 2, drops: [['coal', 1, 1, 2]] },
   wood('charred_planks', 'Charred Planks', 'charred_planks'),
   rock('rough_block', 'Half-dressed Stone', 3, 2, { tex: ['wardstone', 'stone', 'stone'] }),
   { key: 'ward_core', name: 'Ward Core', tex: 'bedrock', hard: 3, sound: 'stone' },
   rock('cairn_base', 'Dressed Stone', 6, 2, { tex: 'cairn_base' }),
   // the second state of a guest bed while a townsperson holds it (plan C row 17), as furnace_lit is of furnace
   { key: 'guest_bed_held', name: "Holder's Bed", tex: ['guestbed_held_top', 'oak_planks', 'guestbed_held_side'], shape: 'box', box: [0, 0, 0, 16, 9, 16], hard: 0.3, sound: 'cloth', use: 'guestbed', drops: [['guest_bed', 1, 1, 1]] },
+  // the benches of step 5 (docs/rpg/DESIGN.md 3.2): built round great remains; broken, they give back iron and planks
+  wood('bench2', 'Maruhar Bench', { top: 'bench2_top', bottom: 'oak_planks', side: 'bench_side', front: 'bench_side' }, { hard: 2.5, use: 'bench2', drops: [['iron_bar', 1, 4, 4], ['oak_planks', 1, 3, 3]] }),
+  wood('bench3', 'Guhamāt Bench', { top: 'bench3_top', bottom: 'oak_planks', side: 'bench_side', front: 'bench_side' }, { hard: 2.5, use: 'bench3', drops: [['iron_bar', 1, 4, 4], ['oak_planks', 1, 3, 3]] }),
+  wood('bench4', 'Ratan Bench', { top: 'bench4_top', bottom: 'oak_planks', side: 'bench_side', front: 'bench_side' }, { hard: 2.5, use: 'bench4', drops: [['iron_bar', 1, 4, 4], ['oak_planks', 1, 3, 3]] }),
+  wood('bench5', 'Kuranga Bench', { top: 'bench5_top', bottom: 'oak_planks', side: 'bench_side', front: 'bench_side' }, { hard: 2.5, use: 'bench5', drops: [['iron_bar', 1, 4, 4], ['oak_planks', 1, 3, 3]] }),
+  wood('sealed_bench', 'Sealed Bench', { top: 'sealed_bench_top', bottom: 'oak_planks', side: 'bench_side', front: 'bench_side' }, { hard: 2.5, use: 'bench3', drops: [] }),
+  // the stores of step 5 (docs/rpg/DESIGN.md 9.2): dressed stone set back into the cell it was cut from, and the same stone
+  // loosened by remains, which a touch breaks and which sets again
+  rock('fitted_stone', 'Fitted Stone', 120, 2, { use: 'fitted', drops: [] }),
+  { key: 'loose_stone', name: 'Fitted Stone', tex: 'loose_stone', hard: 0.2, sound: 'stone', drops: [] },
 ];
 
 /** The second look of the eighth stone and its base once `boss:8` is set (plan F.2): a texture layer and the tile it is

@@ -7,6 +7,11 @@ import { type Mob, defIndex } from './mobs';
 import { active, gainXp, type SimPlayer } from './player';
 import type { Realm } from './realm';
 import type { SharedState, Sim } from './sim';
+import { GREAT_REMAINS } from '../data/harm';
+import type { Drop } from '../data/blocks';
+import { burnedKill, burnedRows } from './states';
+import { forcedDrop } from './old';
+import { dealGreat, grownXp } from './stones';
 
 /** Stacks `mail` holds at most; what comes beyond them is lost. */
 export const MAIL_MAX = 36;
@@ -19,10 +24,12 @@ export function toMail(p: SimPlayer, it: Item): void {
   while (n > 0 && p.mail.length < MAIL_MAX) { const t = Math.min(n, st); p.mail.push(it.m ? { k: it.k, n: t, m: it.m } : { k: it.k, n: t }); n -= t; }
   p.unsaved = true;
 }
-/** A credit for an id that is not in memory: paid by `join` (3.3), saved with the world record that caused it. */
-export function owe(s: SharedState, id: string, xp: number, coins: number, items: Item[]): void {
+/** A credit for an id that is not in memory: paid by `join` (3.3), saved with the world record that caused it. `sb`: bits
+ *  of the eight paid for (docs/rpg/DESIGN.md 1.4), set on the player at the join. */
+export function owe(s: SharedState, id: string, xp: number, coins: number, items: Item[], sb = 0): void {
   const o = s.owed[id] ?? (s.owed[id] = { xp: 0, coins: 0, items: [] });
   o.xp += xp; o.coins += coins;
+  if (sb) o.sb = (o.sb ?? 0) | sb;
   for (const it of items) o.items.push(it.m ? { k: it.k, n: it.n, m: it.m } : { k: it.k, n: it.n });
 }
 /** Experience for a player in memory: with the level-up message when it is online, silently when it is not. */
@@ -43,21 +50,32 @@ export function eligible(realm: Realm, m: Mob): string[] {
   return [...out];
 }
 
-/** One eligible id's share, rolled for it alone. In play here: owned drops. In memory elsewhere: mail. Absent: `shared.owed`, luck 0. */
-function share(realm: Realm, m: Mob, id: string): void {
-  const sim = realm.sim, rnd = sim.rnd, d = m.def, q = sim.players.get(id) ?? null;
+/** What a kill pays from its drop table (docs/rpg/DESIGN.md 2.3, 11.2): a burned kill leaves out raw remains that are
+ *  not an older animal's, and great remains dealt among the strikers leave the great-remains row out of each share. */
+function rows(d: Mob['def'], burned: boolean, dealt: boolean): readonly Drop[] {
+  let l: readonly Drop[] = burned ? burnedRows(d.drops) : d.drops;
+  if (dealt) l = l.filter((r) => !GREAT_REMAINS.includes(r[0]));
+  return l;
+}
+/** One eligible id's share, rolled for it alone. In play here: owned drops. In memory elsewhere: mail. Absent: `shared.owed`, luck 0.
+ *  `burned`: no coins (2.3); an older animal's share goes into the pack (8.2 Pay). */
+function share(realm: Realm, m: Mob, id: string, burned: boolean, dealt: boolean): void {
+  const sim = realm.sim, rnd = sim.rnd, d = m.def, q = sim.players.get(id) ?? null, drops = rows(d, burned, dealt), xp = d.xp * grownXp(m);
   const here = !!q && active(q) && q.dim === realm.dim, luck = q ? 1 + q.stats.d.luck : 1;
-  const coins = (): number => Math.round((d.coins[0] + rnd() * (d.coins[1] - d.coins[0])) * luck);
+  const coins = (): number => (burned ? 0 : Math.round((d.coins[0] + rnd() * (d.coins[1] - d.coins[0])) * luck));
   if (!q) {
     const c = coins(), items: Item[] = [];
-    for (const [k, chance, a, b] of d.drops) {
-      if (rnd() > chance) continue;
+    if (d.elder) items.push({ k: d.elder.remains, n: 1 });
+    for (const [k, chance, a, b] of drops) {
+      if (rnd() > chance && !forcedDrop(sim, k)) continue;
       items.push({ k, n: a + Math.floor(rnd() * (b - a + 1)), m: rollModifier(k, rnd, d.boss ? 0.7 : 0.4) });
     }
-    owe(sim.shared, id, Math.round(d.xp), Math.max(0, c), items);
+    owe(sim.shared, id, Math.round(xp), Math.max(0, c), items, d.boss ? 1 << (d.boss.n - 1) : 0);
     return;
   }
-  payXp(sim, q, d.xp);
+  payXp(sim, q, xp);
+  // the eight paid for, by bit (docs/rpg/DESIGN.md 1.2: a point of practice for each)
+  if (d.boss && !(q.stats.sb & (1 << (d.boss.n - 1)))) { q.stats.sb |= 1 << (d.boss.n - 1); q.invDirty = true; sim.rpgRev++; }
   const c = coins();
   if (c > 0) {
     q.inv.coins += c; q.inv.touch(); sim.codex.paid();
@@ -70,20 +88,37 @@ function share(realm: Realm, m: Mob, id: string): void {
   // In mid-air (or dead) it goes to the last place the owner stood, so it cannot fall out of the world.
   const p = q.body, sf = q.safe, air = q.stats.dead || (!p.onGround && !p.inWater && !p.flying && Math.hypot(sf[0] - p.x, sf[1] - p.y, sf[2] - p.z) < 32);
   const lx = air ? sf[0] : p.x, ly = (air ? sf[1] : p.y) + 1.2, lz = air ? sf[2] : p.z;
-  for (const [k, chance, a, b] of d.drops) {
-    if (rnd() > chance * (d.boss ? 1 : luck)) continue;
+  // an older animal's share goes straight into the pack, what does not fit to mail: its body may lie over the void (8.2 Pay)
+  const pack = (it: Item): void => { const left = q.inv.add(it); if (left) toMail(q, { ...it, n: left }); q.inv.touch(); };
+  if (d.elder) pack({ k: d.elder.remains, n: 1 });
+  for (const [k, chance, a, b] of drops) {
+    if (rnd() > chance * (d.boss ? 1 : luck) && !forcedDrop(sim, k)) continue;
     const it = { k, n: a + Math.floor(rnd() * (b - a + 1)), m: rollModifier(k, rnd, d.boss ? 0.7 : 0.4) };
-    if (!here) toMail(q, it);
+    if (d.elder) pack(it);
+    else if (!here) toMail(q, it);
     else if (d.boss) realm.drops.spawn(lx, ly, lz, it, (rnd() - 0.5) * 1.5, 3.5, (rnd() - 0.5) * 1.5, 0.3, id);
     else realm.drops.spawn(m.x, m.y + m.h * 0.5, m.z, it, undefined, undefined, undefined, 0.35, id, d.key);
   }
+  sim.hub.emit('paid', q, d);
 }
 
 export function onMobKilled(realm: Realm, m: Mob): void {
-  const sim = realm.sim, d = m.def;
-  for (const id of eligible(realm, m)) share(realm, m, id);
+  const sim = realm.sim, d = m.def, burned = burnedKill(m);
+  // a repeat kill of one of the eight deals its great remains among the strikers (11.2)
+  const dealt = !!d.boss && sim.flags.has('boss:' + d.boss.n) && dealGreat(realm, m);
+  const ids = eligible(realm, m);
+  for (const id of ids) share(realm, m, id, burned, dealt);
+  // a burned feeder's strikers are told why it paid no coin (2.3)
+  if (burned && !d.boss && !d.elder) for (const id of ids) { const q = sim.players.get(id); if (q) sim.sink.emit({ p: q.slot }, ['t', tx('toast:burned_kill'), '#e0a060']); }
+  if (burned) sim.hub.emit('burnedKill', m, m.burnBy ? sim.players.get(m.burnBy) ?? null : null);
   sim.events.onKill(m, realm.dim);
+  if (m.elder) sim.elders.killedAt(m);
   if (d.boss) {
+    // the day of every kill of one of the eight, which the fresh ask and growth read (5.2, 11.4)
+    const st = (sim.shared.stones ??= {}), day = Math.floor(sim.shared.clock);
+    st[d.boss.n] = { g: st[d.boss.n]?.g ?? 0, held: st[d.boss.n]?.held ?? 0, killed: day };
+    sim.rpgRev++;
+    if (!sim.flags.has('boss:' + d.boss.n)) sim.hub.emit('firstKill', d.boss.n);
     endFight(realm, m, 'won');
     // the day of the first kill, kept for what changes eight nights after it (plan D.2)
     if (!sim.flags.has('boss:' + d.boss.n)) sim.addFlag('bossday:' + d.boss.n + ':' + Math.floor(sim.shared.clock));

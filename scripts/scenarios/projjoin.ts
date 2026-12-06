@@ -84,9 +84,12 @@ export default async function projjoin(ctx: Ctx): Promise<void> {
   ctx.check(d0 > PROJ_R + 10, `Bram starts ${d0.toFixed(0)} blocks from it, beyond PROJ_R (${PROJ_R})`);
 
   // ---- the walk in: from just outside PROJ_R, as a spiral starts ----
-  // the boss keeps moving round Ada, up to 11 blocks off the altar
-  const edge = LATE_D + 8;
-  if (b.body.x > m0.x + edge + 1) await walk(b, m0.x + edge, pz + 0.5);
+  // the boss keeps moving round Ada, up to 11 blocks off the altar. Bram waits where PROJ_R of him reaches just inside
+  // the arena's east wall, at the altar's x + 10: a shot thrown his way then comes within PROJ_R while still in the open
+  // arena. Waiting farther out, it would have to fly down the 7-block corridor to reach him, and from a boss off the
+  // corridor's line none does, so no spiral of the wait is told by the sweep.
+  const wait = px + PROJ_R + 10.5;
+  if (b.body.x > wait + 1) await walk(b, wait, pz + 0.5);
   // a spiral that starts while every shot of it is fired beyond PROJ_R of him: the first he hears of them is the sweep's
   const spiralAt = performance.now();
   let was = true, startD = 0;

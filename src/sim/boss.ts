@@ -1,6 +1,7 @@
 // Boss brain. Interprets the phase scripts in data/mobs.ts: picks attacks from the current
 // phase, telegraphs them, and runs each attack primitive as a small timed state machine.
 import { T_SOLID } from '../data/blocks';
+import { MS_DOWN } from '../data/states';
 import { tx } from '../core/text';
 import type { Attack } from '../data/mobs';
 import { BURST } from './fx';
@@ -12,6 +13,9 @@ import { active, hurtPlayer, type SimPlayer } from './player';
 import type { Realm } from './realm';
 import type { SharedState, Sim } from './sim';
 import type { VoxelRead } from './voxels';
+import { type HarmKind, creatureHarm } from '../data/harm';
+import { drawTarget } from './skills';
+import { grown } from './stones';
 
 export interface BossState {
   phase: number; cd: number; atk: Attack | null; t: number; step: number; last: number;
@@ -67,6 +71,8 @@ export function bossSummoned(realm: Realm, m: Mob, p: SimPlayer, item: string): 
   sim.shared.summons.push({ n: m.def.boss!.n, item, by: p.id, dim: realm.dim, altar: [a[0], a[1], a[2]] });
   sim.deps.requestSave();
   sim.codex.bossUp(m);
+  // a grown animal is harder from its first step (docs/rpg/DESIGN.md 11.2), not only once a second player comes
+  if (grown(m.def.boss!.n)) setN(m, b.n);
 }
 /** A player left while connected (`bye`): it is no longer part of any fight. */
 export function partLeft(sim: Sim, p: SimPlayer): void {
@@ -147,6 +153,9 @@ function nearestOf(l: readonly SimPlayer[], m: Mob): SimPlayer | null {
 function chooseTarget(realm: Realm, m: Mob, l: readonly SimPlayer[]): SimPlayer | null {
   const near = nearestOf(l, m);
   if (l.length < 2) return near;
+  // docs/rpg/DESIGN.md 1.2 m3a: a carrier with Carry the draw is taken first
+  const drawn = drawTarget(realm, m, l);
+  if (drawn) return drawn;
   const rnd = realm.sim.rnd;
   if (rnd() < 0.6) return near;
   const i = Math.floor(rnd() * (l.length - 1));
@@ -157,9 +166,11 @@ function chooseTarget(realm: Realm, m: Mob, l: readonly SimPlayer[]): SimPlayer 
 function setN(m: Mob, n: number): void {
   const b = m.boss!, frac = m.hp / m.maxHp;
   b.n = n;
-  m.maxHp = Math.round(m.def.hp * (1 + 0.6 * (n - 1)));
+  // a grown animal is harder and no richer (docs/rpg/DESIGN.md 11.2)
+  const g = grown(m.def.boss!.n);
+  m.maxHp = Math.round(m.def.hp * (1 + 0.6 * (n - 1)) * (1 + 0.25 * g));
   m.hp = frac * m.maxHp;
-  m.dmgMul = 1.4 * (1 + 0.1 * (n - 1));
+  m.dmgMul = 1.4 * (1 + 0.1 * (n - 1)) * (1 + 0.1 * g);
 }
 /** Once a second: participants who walked into another realm are no longer ones; the scaling of 7.9. */
 function bossSecond(realm: Realm, m: Mob): void {
@@ -177,13 +188,96 @@ function bossSecond(realm: Realm, m: Mob): void {
   else b.lowAt = -1;
 }
 /** Boss damage to one player; a player it damages joins the fight. */
-function strike(realm: Realm, m: Mob, q: SimPlayer, dmg: number, knock: number): void {
-  if (hurtPlayer(realm.sim, q, dmg, m.x, m.z, m.def.name, m, knock) > 0) m.boss!.parts.add(q.id);
+/** Charges, slams and burrows are weight (docs/rpg/DESIGN.md 2.2.4); contact is the creature's own kind. */
+function strike(realm: Realm, m: Mob, q: SimPlayer, dmg: number, knock: number, kind: HarmKind = 'weight'): void {
+  if (hurtPlayer(realm.sim, q, dmg, m.x, m.z, m.def.name, m, knock, kind) > 0) m.boss!.parts.add(q.id);
 }
-/** A boss's shot, marked as its own so that a player it hits joins the fight. */
-function shoot(realm: Realm, m: Mob, kind: string, x: number, y: number, z: number, dx: number, dy: number, dz: number, dmg: number, speed?: number): void {
+/** A boss's shot, marked as its own so that a player it hits joins the fight. Its kind is its projectile's unless given
+ *  (a beam loosens, 2.2.4). */
+function shoot(realm: Realm, m: Mob, kind: string, x: number, y: number, z: number, dx: number, dy: number, dz: number, dmg: number, speed?: number, harm?: HarmKind): void {
   const p = realm.proj.fire(kind, x, y, z, dx, dy, dz, dmg, null, 0, speed);
-  if (p) p.src = m.id;
+  if (p) { p.src = m.id; p.of = m.def.key; if (harm) p.harm = harm; }
+}
+/** What an older animal's body holds for the attack primitives (docs/rpg/DESIGN.md 8.3): the fields `bossTick` keeps
+ *  on a `BossState`. Part 7 fills `runAttack` and runs it on these. */
+export interface ElderState {
+  phase: number; kind: string; atk: Attack | null; t: number; step: number; cd: number; wind: number; strike: number; pose: number; aim: number;
+  ax: number; ay: number; az: number;
+  /** Players counted for its life (8.2 More players). */
+  n: number;
+  /** The harm each striker did in the last 4 s, by record id (8.2 Target). */
+  harm4: Record<string, number>;
+}
+export interface AttackRunner { target: SimPlayer | null; dmgMul: number; end(): void }
+/** One step of attack `a` on an older animal `m` (8.3), on its `ElderState`; the eight keep theirs inside `bossTick`.
+ *  It moves the body itself while a charge, slam, rise or burrow runs; `s.end()` when the attack is over. */
+export function runAttack(realm: Realm, m: Mob, a: Attack, s: AttackRunner): void {
+  const e = m.es!, sim = realm.sim, rnd = sim.rnd, dt = 1 / 60, pl = s.target, dmgMul = s.dmgMul;
+  if (!pl) { s.end(); return; }
+  const p = pl.body, dx = p.x - m.x, dy = p.y + 0.9 - (m.y + m.h * 0.5), dz = p.z - m.z, dist = Math.hypot(dx, dz) || 1, d3 = Math.hypot(dist, dy) || 1;
+  const hit = (q: SimPlayer, dmg: number, knock: number, kind: HarmKind = 'weight'): void => { hurtPlayer(sim, q, dmg, m.x, m.z, m.def.name, m, knock, kind); };
+  const fire = (kind: string, x: number, y: number, z: number, ux: number, uy: number, uz: number, dmg: number, speed?: number): void => { const pr = realm.proj.fire(kind, x, y, z, ux, uy, uz, dmg, null, 0, speed); if (pr) { pr.src = m.id; pr.of = m.def.key; } };
+  const ground = (): number => groundY(realm, m.x, m.z, m.y + 2);
+  const slamAt = (radius: number, dmg: number, ring?: [string, number]): void => {
+    const gy = ground();
+    e.strike = 1; realm.sound('slam', 1, 1, m.x, m.y, m.z); realm.burst(BURST.slamRing, m.x, gy + 0.2, m.z, radius);
+    for (const q of realm.targets()) { const qd = flat(q.body.x, q.body.z, m.x, m.z); if (qd < radius && Math.abs(q.body.y - gy) < 2.6) hit(q, dmg * dmgMul, 10); }
+    if (ring) for (let i = 0; i < ring[1]; i++) { const an = (i / ring[1]) * 6.283; fire(ring[0], m.x, gy + 0.9, m.z, Math.cos(an), 0, Math.sin(an), dmg * 0.7 * dmgMul); }
+  };
+  e.t += dt;
+  m.yaw = Math.atan2(dx, dz);
+  switch (a.t) {
+    case 'charge': {
+      if (e.t < a.windup) { e.wind = e.t / a.windup; e.ax = dx / d3; e.ay = dy / d3; e.az = dz / d3; if (e.step === 0) { e.step = 1; realm.sound('growl', 1, 0.5, m.x, m.y, m.z); } }
+      else if (e.t < a.windup + a.dur) {
+        if (e.step < 2) { e.step = 2; e.strike = 1; }
+        const air = m.def.ai === 'flyer';
+        moveBody(realm, m, e.ax * a.speed * dt, air ? e.ay * a.speed * dt : 0, e.az * a.speed * dt);
+        m.yaw = Math.atan2(e.ax, e.az);
+        for (const q of realm.targets()) { const qx = q.body.x - m.x, qy = q.body.y + 0.9 - (m.y + m.h * 0.5), qz = q.body.z - m.z; if (Math.abs(qx) < m.hw + 0.7 && Math.abs(qz) < m.hw + 0.7 && Math.abs(qy) < m.h * 0.5 + 1.2 && e.step === 2) { e.step = 3; hit(q, a.dmg * dmgMul, 9); } }
+      } else s.end();
+      break;
+    }
+    case 'slam': case 'rise': {
+      if (e.t < a.windup) { e.wind = e.t / a.windup; if (e.step === 0) { e.step = 1; if (a.t === 'rise') realm.sound('growl', 1, 0.4, m.x, m.y, m.z); } }
+      else if (e.step === 1) { e.step = 2; slamAt(a.radius, a.dmg, a.t === 'slam' ? a.ring : undefined); }
+      else if (e.t > a.windup + 0.5) s.end();
+      break;
+    }
+    case 'volley': {
+      if (e.t < 0.5) e.wind = e.t / 0.5;
+      else if (e.step === 0) {
+        e.step = 1; e.strike = 1; realm.sound('shoot', 0.9, 0.7, m.x, m.y, m.z);
+        const cy = m.y + m.h * 0.6, ay = (p.y + 0.9 - cy) / (Math.hypot(dist, p.y + 0.9 - cy) || 1), base = Math.atan2(dx, dz), ch = Math.cos(Math.asin(Math.max(-0.9, Math.min(0.9, ay))));
+        for (let i = 0; i < a.n; i++) { const an = base + (a.n === 1 ? 0 : (i / (a.n - 1) - 0.5) * a.spread * 2); fire(a.proj, m.x, cy, m.z, Math.sin(an) * ch, ay, Math.cos(an) * ch, a.dmg * dmgMul); }
+      } else if (e.t > 0.8) s.end();
+      break;
+    }
+    case 'rain': {
+      if (e.t < 0.85) e.wind = e.t / 0.85;
+      else if (e.step === 0) {
+        e.step = 1; e.strike = 1; realm.sound('summon', 0.8, 0.6, m.x, m.y, m.z);
+        for (let i = 0; i < a.n; i++) {
+          const an = rnd() * 6.283, r = i === 0 ? 0 : Math.sqrt(rnd()) * a.radius, mx = p.x + Math.cos(an) * r, mz = p.z + Math.sin(an) * r, gy = floorNear(realm, mx, mz, p.y), top = roofY(realm, mx, mz, gy);
+          if (top - gy >= 2) fire(a.proj, mx, Math.min(gy + 16, top - 0.6), mz, 0, -1, 0, a.dmg * dmgMul, 26);
+        }
+      } else if (e.t > 1.2) s.end();
+      break;
+    }
+    case 'burrow': {
+      const gy = groundY(realm, p.x, p.z, p.y + 4);
+      if (e.t < 0.7) { e.wind = e.t / 0.7; m.noclip = true; m.y -= dt * 4; }
+      else if (e.t < 1.9) { if (e.step === 0) { e.step = 1; m.x = p.x; m.z = p.z; m.y = gy - 3; m.tpn++; realm.sound('growl', 1, 0.4, m.x, gy, m.z); } }
+      else if (e.step === 1) {
+        e.step = 2; e.strike = 1; m.y = gy; m.noclip = false; m.tpn++;
+        realm.sound('slam', 1, 1.2, m.x, gy, m.z); realm.burst(BURST.eruption, m.x, gy + 0.3, m.z);
+        for (const q of realm.targets()) if (Math.abs(q.body.x - m.x) < 1.9 && Math.abs(q.body.z - m.z) < 1.9 && Math.abs(q.body.y - gy) < 3.2) hit(q, a.dmg * dmgMul, 10);
+        if (a.ring) for (let i = 0; i < a.ring[1]; i++) { const an = (i / a.ring[1]) * 6.283; fire(a.ring[0], m.x, gy + 1, m.z, Math.cos(an), 0.15, Math.sin(an), a.dmg * 0.6 * dmgMul); }
+      } else if (e.t > 2.4) s.end();
+      break;
+    }
+    default: s.end();
+  }
 }
 /** The fight ends without a kill: today's toast, the adds and shots cleared, and the refund rule. */
 function withdraw(realm: Realm, m: Mob, dawn = false): void {
@@ -215,6 +309,22 @@ function hold(realm: Realm, m: Mob, dt: number): void {
   if (b.holdT >= HOLD_S && (!NOW.size || b.waitT >= WAIT_S)) withdraw(realm, m);
 }
 
+/** 2.3: downed (Jīmūt by the Wire Net), the boss breaks off its attack and its marked strikes, and falls under gravity 20
+ *  to the floor below it, neither flying, hovering nor shooting. */
+function downed(realm: Realm, m: Mob, dt: number): void {
+  const b = m.boss!, spec = m.def.boss!, P = spec.phases[Math.max(0, b.phase)];
+  b.fxm = 0;
+  if (b.atk) { b.atk = null; m.scale = 1; b.openT = 0; b.cd = (P.cd[0] + realm.sim.rnd() * (P.cd[1] - P.cd[0])) / (1 + 0.08 * (b.n - 1)); }
+  b.marks.length = 0;
+  const k = Math.min(1, dt * 6);
+  b.pose -= b.pose * k; b.aim -= b.aim * k; b.wind -= b.wind * Math.min(1, dt * 14); b.strike = Math.max(0, b.strike - dt * 2.5);
+  m.open += (b.openT - m.open) * Math.min(1, dt * 10);
+  m.vx = 0; m.vz = 0; m.vy = Math.max(m.vy - 20 * dt, -40);
+  const gy = groundY(realm, m.x, m.z, m.y + 0.5), y = m.y + m.vy * dt;
+  if (y <= gy) { m.y = Math.max(m.y, gy); m.vy = 0; } else m.y = y;
+  m.moving = 0;
+  if (b.segs) followSegs(b.segs, m.x, m.y, m.z);
+}
 export function groundY(w: VoxelRead, x: number, z: number, from: number): number {
   let y = Math.floor(from);
   for (let i = 0; i < 40 && y > 1; i++, y--) if (T_SOLID[w.getBlock(Math.floor(x), y, Math.floor(z))]) return y + 1;
@@ -258,6 +368,7 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
   if (!m.tp || !valid.includes(m.tp)) m.tp = nearestOf(valid, m);
   if (!m.tp) { hold(realm, m, dt); return; }
   b.holdT = 0; b.waitT = 0; b.lost = false; b.waitFor.clear();
+  if (m.st & MS_DOWN) { downed(realm, m, dt); return; }
   // the attack about to be chosen picks its target first, so that it is aimed at the one it is for
   if (!b.atk && b.cd - dt <= 0) m.tp = chooseTarget(realm, m, valid) ?? m.tp;
   const pl = m.tp, p = pl.body;
@@ -475,7 +586,7 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
           b.ax += (tx - b.ax) * k; b.ay += (ty - b.ay) * k; b.az += (tz - b.az) * k;
           const l = Math.hypot(b.ax, b.ay, b.az) || 1; b.ax /= l; b.ay /= l; b.az /= l;
           const n = Math.floor((b.t - a.windup) / 0.045);
-          while (b.step <= n) { shoot(realm, m, a.proj, cx, cy, cz, b.ax, b.ay, b.az, a.dmg * dmgMul, 42); b.step++; }
+          while (b.step <= n) { shoot(realm, m, a.proj, cx, cy, cz, b.ax, b.ay, b.az, a.dmg * dmgMul, 42, 'loose'); b.step++; }
           if (rnd() < dt * 8) realm.sound('magic', 0.5, 0.5, m.x, m.y, m.z);
         } else end();
         break;
@@ -551,7 +662,7 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
   // contact damage while not attacking
   if (m.atkCd <= 0) {
     let hit = false;
-    for (const q of TG) { if (!m.active) return; const qb = q.body; if (Math.abs(qb.x - m.x) < m.hw + 0.5 && Math.abs(qb.z - m.z) < m.hw + 0.5 && qb.y < m.y + m.h && qb.y + qb.h > m.y) { hit = true; strike(realm, m, q, m.def.dmg * dmgMul, 7); } }
+    for (const q of TG) { if (!m.active) return; const qb = q.body; if (Math.abs(qb.x - m.x) < m.hw + 0.5 && Math.abs(qb.z - m.z) < m.hw + 0.5 && qb.y < m.y + m.h && qb.y + qb.h > m.y) { hit = true; strike(realm, m, q, m.def.dmg * dmgMul, 7, creatureHarm(m.def.key).harm); } }
     if (hit) m.atkCd = 0.9;
   }
   // serpent body follows the head

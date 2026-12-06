@@ -31,12 +31,14 @@ export class InvClient implements InvChannel {
   onEnded: (() => void) | null = null;
   /** Flying became allowed or stopped being allowed (`creative || fly` changed): the body's `flying` follows. */
   onFlight: ((on: boolean) => void) | null = null;
+  /** The `asks` mirror, for the prediction of `give` (docs/rpg/DESIGN.md 5.5); the game points it at its own. */
+  asks: () => readonly unknown[] = () => [];
 
   constructor(readonly session: Session, flags: () => ReadonlySet<string>, inv = new Inventory(), stats = new PlayerStats()) {
     this.inv = inv; this.stats = stats;
     this.sync = new InvSync(inv, stats, {
       send: (seq, op) => session.send({ t: 'op', seq, ...op }),
-      flags, creative: () => this.modes.creative,
+      flags, creative: () => this.modes.creative, asks: () => this.asks(),
     });
     this.sync.onEnded = () => this.onEnded?.();
     session.inv = this;

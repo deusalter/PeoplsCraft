@@ -1,0 +1,23 @@
+{
+ "map.ui:title": "Map",
+ "map.ui:travel": "Travel",
+ "map.ui:bed": "Your bed",
+ "map.ui:fall": "Where you fell",
+ "map.ui:known_none": "Nothing walked here yet.",
+ "map.ui:cooling": "Recall Stone cooling, {s}",
+ "map.ui:no_stone": "No Recall Stone in the pack.",
+ "map.ui:fight": "Not in a fight.",
+ "map.ui:no_crossing": "Walk into a gate to cross.",
+ "map.ui:mark_add": "Click the chart to set a mark",
+ "map.ui:mark_remove": "Right-click a mark to remove it",
+ "map.ui:killed": "Killed",
+ "map.ui:near_end": "{name}'s bed",
+ "mark.name:point": "Mark",
+ "mark.name:house": "House",
+ "mark.name:danger": "Danger",
+ "mark.name:store": "Store",
+ "mark.name:stone": "Stone",
+ "mark.name:gate": "Gate",
+ "mark.name:ore": "Ore",
+ "mark.name:path": "Way"
+}

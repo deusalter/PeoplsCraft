@@ -8,7 +8,8 @@ import { T_LIQH, T_LIQUID } from '../data/blocks';
 import { JUMP_V } from './body';
 import { STEP } from './clock';
 import { boxFree, liquidAt, newRayHit, raycast } from './physics';
-import { flightAllowed, onDeath, STALL_AFTER, type SimPlayer } from './player';
+import { flightAllowed, knockLifts, onDeath, STALL_AFTER, type SimPlayer } from './player';
+import { harmIndex } from '../data/harm';
 import { bodyFree, freeSpot, maxSpeed } from './rules';
 import type { Sim } from './sim';
 import { sendTp } from './travel';
@@ -19,6 +20,9 @@ const RISE_TICKS = 60, HURT_TICKS = 60;
 const EMBED_TICKS = 180, EMBED_R = 3;
 
 /** What became of one movement message. `dropped`: not judged (another teleport, loading, dead, arriving, not a move). */
+/** The wire index of the kind `fall` (docs/rpg/DESIGN.md 2.2). */
+const FALL_K = harmIndex('fall');
+
 export type MoveResult = 'ok' | 'dropped' | 'bad' | 'speed' | 'rise' | 'space';
 
 const ray = newRayHit();
@@ -49,7 +53,7 @@ export function handleMove(sim: Sim, p: SimPlayer, buf: DataView | ArrayBuffer):
   const dist = Math.hypot(x - b.x, z - b.z);
   if (dist > p.speedBudget) return fail('speed');
   const inWater = liquidAt(realm, x, y + 0.4, z) === 1, inLava = liquidAt(realm, x, y + 0.3, z) === 2, liquid = inWater || inLava;
-  const hurt = tick - p.hurtTick <= HURT_TICKS;
+  const hurt = tick - p.hurtTick <= HURT_TICKS && knockLifts(p);
   const free = flying || liquid || hurt;
   // the move that takes a new base because the old one has run out is held to the old one like any other
   if (!free && y - p.riseY > JUMP_V * Math.sqrt(1 + st.d.jump) + 2) return fail('rise');
@@ -90,7 +94,7 @@ export function handleMove(sim: Sim, p: SimPlayer, buf: DataView | ArrayBuffer):
       const took = st.damage((landed - 3) * 5.5, sim.rnd, true);
       if (took > 0) {
         p.hurtTick = tick;
-        sim.sink.send(p.slot, { t: 'hurt', dmg: took, fx: x, fz: z, knock: 0, cause: 'fall' });
+        sim.sink.send(p.slot, { t: 'hurt', dmg: took, fx: x, fz: z, knock: 0, cause: 'fall', k: FALL_K });
         if (st.dead) onDeath(sim, p, 'fall');
       }
     }

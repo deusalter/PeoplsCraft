@@ -5,7 +5,7 @@ import test from 'node:test';
 import { tx } from '../../src/core/text';
 import { CHAT_KEEP, Social, bearing, stateOf, wrapPi } from '../../src/client/social';
 import { Session } from '../../src/client/session';
-import { CHAT_MAX, PF_AWAY, PF_DEAD, PF_GROUND, PF_LOADING, PF_SLEEP, PF_SNEAK, PF_USING, PING_SECONDS, type C2S, type PlayerInfo, type S2C } from '../../src/net/protocol';
+import { CHAT_MAX, PF_AWAY, PF_DEAD, PF_GROUND, PF_LOADING, PF_SLEEP, PF_SNEAK, PF_USING, PING_SECONDS, type C2S, type PlayerInfo, type S2C, rpgEmpty } from '../../src/net/protocol';
 import type { Transport } from '../../src/net/transport';
 import * as THREE from 'three';
 import { EntityStore, type EntityHost } from '../../src/client/entities';
@@ -30,8 +30,8 @@ class Wire implements Transport {
   sendBin(): void {}
   close(): void { this.state = 'closed'; }
 }
-const info = (slot: number, name: string, dim = 0): PlayerInfo => ({ slot, name, dim, held: '', armor: ['', '', ''], level: 1 });
-const welcome = (players: PlayerInfo[], slot = 1): S2C => ({ t: 'welcome', proto: 1, boot: 1, you: { slot, id: 'a' }, world: { name: 'w', seed: 1, seedText: '1', gen: 2 }, dim: 0,
+const info = (slot: number, name: string, dim = 0): PlayerInfo => ({ slot, name, dim, held: '', armor: ['', '', ''], level: 1, sk: '', bed: null });
+const welcome = (players: PlayerInfo[], slot = 1): S2C => ({ ...rpgEmpty(), t: 'welcome', proto: 1, boot: 1, you: { slot, id: 'a' }, world: { name: 'w', seed: 1, seedText: '1', gen: 2 }, dim: 0,
   pos: [10, 64, -20, 0, 0], tp: 0, tick: 0, clock: 0, flags: [], quest: 0, event: { a: null, k: 0, g: 0 }, spawn: [0, 0], cfg: { cheats: false, simRadius: 5, viewMax: 16, maxPlayers: 8 }, players });
 function setup(): { w: Wire; s: Session; so: Social; say: (...m: S2C[]) => void } {
   const w = new Wire(), s = new Session(w), so = new Social();

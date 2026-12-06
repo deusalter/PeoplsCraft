@@ -24,6 +24,15 @@ import { tickSites } from './sites';
 import { arrive, suspendRealm, tickPortal } from './travel';
 import { PH, type PhaseTimes } from './phases';
 import { type EditMaps, SimChunks, pumpChunks } from './voxels';
+import { Hub } from './hub';
+import { type RpgShared, exportRpg, gatesWire } from './rpgstate';
+import { psOf, sweep as statesSweep } from './states';
+import { ElderSim } from './elders';
+import { KnownSet, knownTick, markMsg, travelMsg, unmarkMsg } from './known';
+import { initStanding, standingTick, walkMsg } from './standing';
+import { askTalk, asksTick, initAsks } from './asks';
+import { sitMsg, stonesTick } from './stones';
+import { storesTick } from './stores';
 
 export interface SimDeps {
   sink: Sink;
@@ -36,7 +45,7 @@ export interface SimDeps {
   store?(dim: 0 | 1 | 2): RealmStore;
 }
 export interface SimOptions { cheats: boolean; maxPlayers: number; solo: boolean; manual: boolean }
-export interface SharedState {
+export interface SharedState extends RpgShared {
   /** Days, starting at 0.06. */
   clock: number;
   /** Total sim ticks of this world. */
@@ -52,7 +61,7 @@ export interface SharedState {
   /** Gates raised by an arrival: the kind, the realm, and the cell and direction buildGate was given (gates.ts gateHas). */
   gates: { kind: 1 | 2; dim: number; x: number; y: number; z: number; alongX: boolean }[];
   summons: { n: number; item: string; by: string; dim: number; altar: [number, number, number] }[];
-  owed: Record<string, { xp: number; coins: number; items: Item[] }>;
+  owed: Record<string, { xp: number; coins: number; items: Item[]; sb?: number }>;
   /** Kills by the crew, by creature key (plan D.2): feeders, the five animals and the eight, never a person. Saved, never
    *  sent; only the step a count opens is. Absent in a world saved before step 4. */
   kills?: Record<string, number>;
@@ -70,17 +79,19 @@ const plain = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 /** One player as the roster shows it. */
 export function playerInfo(p: SimPlayer): PlayerInfo {
   const a = p.inv.armor;
-  return { slot: p.slot, name: p.name, dim: p.dim, held: p.inv.held()?.k ?? '', armor: [a[0]?.k ?? '', a[1]?.k ?? '', a[2]?.k ?? ''], level: p.stats.level };
+  return { slot: p.slot, name: p.name, dim: p.dim, held: p.inv.held()?.k ?? '', armor: [a[0]?.k ?? '', a[1]?.k ?? '', a[2]?.k ?? ''], level: p.stats.level, sk: p.stats.sk, bed: p.bed };
 }
 /** What `stats` tells a player of itself. */
-function statsOf(p: SimPlayer): S2COf<'stats'> {
+function statsOf(sim: Sim, p: SimPlayer): S2COf<'stats'> {
   const st = p.stats;
-  return { t: 'stats', level: st.level, xp: st.xp, buffs: [...st.buffs], salveCd: Math.max(0, st.salveCd), recallT: Math.max(0, p.recallT), modes: { ...p.modes }, bed: p.bed, deathAt: p.deathAt, sleeping: p.sleeping };
+  return { t: 'stats', level: st.level, xp: st.xp, buffs: [...st.buffs], salveCd: Math.max(0, st.salveCd), recallT: Math.max(0, p.recallT), modes: { ...p.modes }, bed: p.bed, deathAt: p.deathAt, sleeping: p.sleeping, ps: psOf(sim, p) };
 }
 /** The same with every countdown in whole seconds: a `stats` is due when this changes, not on every tick a timer runs. */
 function statsKey(m: S2COf<'stats'>): string {
   let s = `${m.level}|${m.xp}|${Math.ceil(m.salveCd)}|${Math.ceil(m.recallT)}|${m.modes.creative ? 1 : 0}${m.modes.hidden ? 1 : 0}${m.modes.god ? 1 : 0}${m.modes.fly ? 1 : 0}|${m.bed}|${m.deathAt}|${m.sleeping}`;
   for (const [k, t] of m.buffs) s += `|${k}${Math.ceil(t)}`;
+  // a state's end is a sim tick, so the key changes only when a state starts, stops, changes stacks or is renewed (2.7)
+  for (const [k, v, e] of m.ps) s += `|${k}:${v}:${e}`;
   return s;
 }
 
@@ -101,6 +112,15 @@ export class Sim {
   readonly refused = { atk: 0, fire: 0, edit: 0 };
   readonly sink: Sink;
   readonly events: EventSim; readonly npcs: NpcSim; readonly quests: QuestSim; readonly fires: Fires; readonly codex: CodexSim; readonly walkers: WalkerSim;
+  /** Step 5's event hub (docs/rpg/DESIGN.md 13): standing, asks and the codex listen on it. */
+  readonly hub = new Hub();
+  /** Raised by every change to step 5 state that a save holds, shared or a player's, so a solo tab saves it (0.5). */
+  rpgRev = 0;
+  /** The crew's known cells (10.3). */
+  readonly known = new KnownSet();
+  readonly elders: ElderSim;
+  /** The gates as last told to everyone (10.5). */
+  private gatesSent = '';
   /** The host's phase timers, set only while someone reads them. */
   timing: PhaseTimes | null = null;
   /** The next creature id; one counter for all realms. */
@@ -123,6 +143,10 @@ export class Sim {
     this.stores = this.realms.map((r) => r.chunks);
     this.events = new EventSim(this); this.npcs = new NpcSim(this); this.quests = new QuestSim(this); this.fires = new Fires(this); this.codex = new CodexSim(this); this.walkers = new WalkerSim(this);
     this.questSent = this.shared.quest; this.eventSent = this.eventKey(); this.clockSeen = this.shared.clock;
+    this.elders = new ElderSim(this);
+    this.known.fromWire(this.shared.known);
+    this.gatesSent = JSON.stringify(gatesWire(this));
+    initStanding(this); initAsks(this);
   }
 
   get tick(): number { return this.shared.tick; }
@@ -172,6 +196,7 @@ export class Sim {
       if (p.stats.addXp(owed.xp)) p.stats.hp = p.stats.maxHp;
       p.inv.coins += owed.coins; p.inv.touch();
       for (const it of owed.items) p.mail.push(it);
+      if (owed.sb) p.stats.sb |= owed.sb & 255;
       delete this.shared.owed[id];
     }
     p.stats.recompute(p.inv);
@@ -227,7 +252,12 @@ export class Sim {
       case 'dig': onDig(this, p, m); break;
       case 'edit': onEdit(this, p, m); break;
       case 'use': onUse(this, p, m); break;
-      case 'talk': onTalk(this, p, m); break;
+      case 'talk': if (onTalk(this, p, m) && p.window?.npc) askTalk(this, p.id, p.window.npc); break;
+      case 'walk': walkMsg(this, p, m); break;
+      case 'sit': sitMsg(this, p, m); break;
+      case 'mark': markMsg(this, p, m); break;
+      case 'unmark': unmarkMsg(this, p, m); break;
+      case 'travel': travelMsg(this, p, m); break;
       case 'item': onItem(this, p, m); break;
       case 'atk': onAtk(this, p, m); break;
       case 'fire': onFire(this, p, m); break;
@@ -307,6 +337,14 @@ export class Sim {
     if (this.tick % 60 === 45) this.fires.tick();
     if (this.tick % 60 === 15) this.codex.tick();
     if (this.tick % 60 === 50) this.walkers.tick();
+    // step 5's once-a-second jobs, each on its own tick (docs/rpg/DESIGN.md 0.5)
+    if (this.tick % 60 === 5) statesSweep(this);
+    this.elders.prefetch();
+    if (this.tick % 60 === 20) this.elders.tick();
+    if (this.tick % 60 === 25) { standingTick(this); asksTick(this); }
+    if (this.tick % 60 === 35) knownTick(this);
+    if (this.tick % 60 === 40) stonesTick(this);
+    if (this.tick % 60 === 55) storesTick(this);
     this.codex.step();
     if (tm) t = tm.lap(PH.world, t);
     this.replicate(dt);
@@ -330,7 +368,7 @@ export class Sim {
       if (tick % FORGE_EVERY === 0 && p.window && p.window.mode === 'forge' && !p.window.covered) p.invDirty = true;
       if (p.invDirty) { const m = stOf(this, p); if (m) sink.send(p.slot, m); }
       if (p.statsDirty || (tick + p.slot) % STATS_EVERY === 0) {
-        const m = statsOf(p), k = statsKey(m);
+        const m = statsOf(this, p), k = statsKey(m);
         if (k !== t.stats && (p.statsDirty || tick - t.statsAt >= STATS_EVERY)) { t.stats = k; t.statsAt = tick; sink.send(p.slot, m); }
         p.statsDirty = false;
       }
@@ -348,6 +386,7 @@ export class Sim {
       for (const p of this.players.values()) if (p.online) l.push(p.slot, p.dim, Math.round(p.body.x), Math.round(p.body.z));
       sink.broadcast({ t: 'where', l });
     }
+    if (tick % 60 === 0) { const g = JSON.stringify(gatesWire(this)); if (g !== this.gatesSent) { this.gatesSent = g; sink.broadcast({ t: 'gates', l: gatesWire(this) }); } }
     if (this.flagAdd.length || this.flagDel.length) { sink.broadcast({ t: 'flags', add: this.flagAdd, del: this.flagDel }); this.flagAdd = []; this.flagDel = []; }
     if (s.quest !== this.questSent) { this.questSent = s.quest; sink.broadcast({ t: 'quest', index: s.quest }); }
     const ek = this.eventKey();
@@ -358,7 +397,7 @@ export class Sim {
   }
   /** The first `stats` of a connection: whatever was told before does not count. */
   statsNow(p: SimPlayer): S2COf<'stats'> {
-    const m = statsOf(p), t = this.told.get(p);
+    const m = statsOf(this, p), t = this.told.get(p);
     if (t) { t.stats = statsKey(m); t.statsAt = this.tick; t.info = ''; }
     else this.told.set(p, { rev: -1, pts: -1, attr: -1, stats: statsKey(m), statsAt: this.tick, info: '' });
     return m;
@@ -368,7 +407,7 @@ export class Sim {
   exportShared(): SharedState {
     const s = this.shared;
     return { ...s, flags: [...this.flags], events: { ...s.events }, homes: s.homes.map((h) => ({ ...h })), worldSpawn: [s.worldSpawn[0], s.worldSpawn[1]],
-      gates: s.gates.map((g) => ({ ...g })), summons: s.summons.map((q) => ({ ...q })), owed: plain(s.owed), ...(s.kills ? { kills: { ...s.kills } } : {}), ...(s.march ? { march: [...s.march] } : {}) };
+      gates: s.gates.map((g) => ({ ...g })), summons: s.summons.map((q) => ({ ...q })), owed: plain(s.owed), ...(s.kills ? { kills: { ...s.kills } } : {}), ...(s.march ? { march: [...s.march] } : {}), ...exportRpg(s) };
   }
   /** Every record that may have changed, as copies taken at this instant: the world, every player in memory, and the edit
    *  maps touched since the last call (`all`: every edit map in memory). `now` is the wall time the records are stamped with. */

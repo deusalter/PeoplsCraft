@@ -1,7 +1,7 @@
 // Developer commands: the cheat console, and what the test harness needs to set a scene.
 import { B } from '../data/blocks';
 import { tx } from '../core/text';
-import { ITEMS, TIERS } from '../data/items';
+import { ITEMS, MOD_BY_KEY, TIERS } from '../data/items';
 import { BOSSES, MOBS } from '../data/mobs';
 import { Climate } from '../world/gen/climate';
 import { locate, structDim } from '../world/gen/structures';
@@ -10,6 +10,9 @@ import { hashBlocks } from './genjob';
 import { type SimPlayer, toRecord } from './player';
 import type { Sim } from './sim';
 import { sendTp, travel } from './travel';
+import { dropTest } from './old';
+import { standingCheat } from './standing';
+import { harmTest } from './states';
 
 let climate: Climate | null = null, climateSeed = NaN;
 /** The most cells one `fill` sets. */
@@ -50,8 +53,10 @@ export function cheat(sim: Sim, p: SimPlayer, cmd: string): string {
     case 'give': {
       if (!ITEMS.has(a[1])) return tx('cmd:unknown_item', { key: a[1] });
       const n = a[2] === undefined ? 1 : num(a[2], 1, 1e6, true);
-      if (n === null) return 'give <item> [count]';
-      return p.inv.add({ k: a[1], n }) ? tx('cmd:full') : tx('cmd:gave', { n, key: a[1] });
+      // a third word gives a piece that setting (scenario rework: a Dull sword left to settle)
+      const m = a[3] !== undefined && MOD_BY_KEY.has(a[3]) ? a[3] : undefined;
+      if (n === null || (a[3] !== undefined && !m)) return 'give <item> [count] [setting]';
+      return p.inv.add(m ? { k: a[1], n, m } : { k: a[1], n }) ? tx('cmd:full') : tx('cmd:gave', { n, key: a[1] });
     }
     case 'time': sim.shared.clock = Math.floor(sim.shared.clock) + (a[1] === 'day' ? 0.15 : a[1] === 'night' ? 0.6 : a[1] === 'dusk' ? 0.49 : num(a[1], -1e6, 1e6) ?? 0); return tx('cmd:time');
     case 'tp': {
@@ -112,6 +117,10 @@ export function cheat(sim: Sim, p: SimPlayer, cmd: string): string {
       if (m && yaw !== null) m.yaw = yaw;
       return m ? tx('cmd:spawned') : tx('cmd:failed');
     }
+    // step 5's scene setting: each part's own body (docs/rpg/DESIGN.md 2.12, 4.10, 6.11)
+    case 'harmtest': return harmTest(sim, p, a);
+    case 'droptest': return dropTest(sim, p, a);
+    case 'standing': return standingCheat(sim, a);
     default: return tx('cmd:help');
   }
 }

@@ -2,6 +2,8 @@
 import { MOD_BY_KEY, StatKey, Stats, Style, item, setBonus } from '../data/items';
 import { tx } from '../core/text';
 import type { Inventory } from './inventory';
+import { oldSet } from './old';
+import { manaMul, skillStats } from './skills';
 
 export const STAT_NAMES = { str: 'Strength', agi: 'Agility', vit: 'Vitality', arc: 'Arm' } as const;
 export type Attr = keyof typeof STAT_NAMES;
@@ -18,6 +20,9 @@ export const BUFFS: Record<string, { name: string; stats: Stats }> = {
   dawn: { name: 'Rested', stats: { regen: 0.5, speed: 0.05 } },
 };
 
+/** Forty zeros: no rank in any node (docs/rpg/DESIGN.md 1.4). */
+export const SK_NONE = '0'.repeat(40);
+
 export class PlayerStats {
   hp = 100; maxHp = 100; mana = 40; maxMana = 40; hunger = 20;
   xp = 0; level = 1; points = 0;
@@ -27,6 +32,20 @@ export class PlayerStats {
   d: Record<StatKey, number> = {} as Record<StatKey, number>;
   sets: string[] = [];
   hurtT = 0; salveCd = 0; exhaustion = 0; dead = false;
+  /** States of the body (docs/rpg/DESIGN.md 2.3, 2.6): spore stacks and the seconds to the next growth or loss, overdrive
+   *  steps, seconds of burning and loosened left (with the second counted toward the next burn), and the drawing state. */
+  spore = 0; sporeT = 0; od = 0; burnT = 0; burnAcc = 0; looseT = 0; draw = 0;
+  /** Not saved: the seconds counted toward spore's next bite, whether spore now grows (1), wanes (-1) or neither (0), and
+   *  whether the pack holds raw remains (2.3, carrying). */
+  sporeAcc = 0; sporeMode = 0; carry = 0;
+  /** Skill ranks (1.4): active ranks and ranks let go, forty digits each, and the bits of the eight paid for. */
+  sk = SK_NONE; sl = SK_NONE; sb = 0;
+  /** Arrows loosed with Pitch since the last coal (`r6a`), and throws paid in life since the last step of overdrive (`c4`). */
+  pc = 0; dc = 0;
+  /** Seconds since the last throw of a staff (`c5`: the arm comes back faster after this long), counted in `tick`; not saved. */
+  lastThrowT = 0;
+  /** What the old things worn or held do to the body (docs/rpg/DESIGN.md 4.2), set by `oldSet` in `recompute`. */
+  old = { sprint: true, mul: 1, planted: false, loose: 1 };
   private regenT = 0; private starveT = 0; private gearRev = -1; private gearSel = -1;
 
   xpNeeded(): number { return Math.floor(30 + this.level * 22 + this.level * this.level * 4); }
@@ -42,6 +61,7 @@ export class PlayerStats {
       add(it.stats); if (s.m) add(MOD_BY_KEY.get(s.m)?.stats);
       if (it.armor) counts.set(it.armor.set, (counts.get(it.armor.set) ?? 0) + 1);
     }
+    oldSet(inv, counts, this);
     this.sets = [];
     for (const [set, n] of counts) if (n >= 3) { const b = setBonus(set); if (b) { add(b.stats); this.sets.push(set); } }
     const seen = new Set<string>();
@@ -54,6 +74,7 @@ export class PlayerStats {
     d.ranged += a.agi * 0.015; d.crit += 0.04 + a.agi * 0.005; d.speed += Math.min(0.2, a.agi * 0.004);
     d.def += a.vit * 0.25; d.magic += a.arc * 0.02; d.summon += a.arc * 0.02;
     d.minions += 1;
+    skillStats(this, d);
     this.maxHp = Math.round(100 + (this.level - 1) * 4 + a.vit * 6 + d.hp);
     this.maxMana = Math.round(40 + a.arc * 6 + d.mana);
     if (this.hp > this.maxHp) this.hp = this.maxHp;
@@ -65,30 +86,33 @@ export class PlayerStats {
 
   dmgMult(style: Style): number { return 1 + this.d[style] + this.d.dmg; }
 
-  tick(dt: number, inv: Inventory, sprinting: boolean): void {
+  /** `noHeal`: natural healing stops (docs/rpg/DESIGN.md 2.3, spore). */
+  tick(dt: number, inv: Inventory, sprinting: boolean, noHeal = false): void {
     if (this.dead) return;
     if (this.hurtT > 0) this.hurtT -= dt;
     if (this.salveCd > 0) this.salveCd -= dt;
     let changed = false;
     for (const [k, t] of this.buffs) { if (t - dt <= 0) { this.buffs.delete(k); changed = true; } else this.buffs.set(k, t - dt); }
     if (changed) this.recompute(inv);
-    this.mana = Math.min(this.maxMana, this.mana + (2.2 + this.attr.arc * 0.12 + this.d.manaRegen) * dt);
+    this.lastThrowT += dt;
+    this.mana = Math.min(this.maxMana, this.mana + (2.2 + this.attr.arc * 0.12 + this.d.manaRegen) * manaMul(this) * dt);
     // hunger: a slow baseline plus exhaustion from effort
     this.exhaustion += dt * (sprinting ? 0.055 : 0.014);
     if (this.exhaustion >= 1) { this.exhaustion -= 1; this.hunger = Math.max(0, this.hunger - 1); }
     this.regenT += dt;
-    if (this.hunger >= 14 || this.d.regen > 0) {
+    if (!noHeal && (this.hunger >= 14 || this.d.regen > 0)) {
       const every = 3.2 / (1 + this.d.regen + (this.hunger >= 18 ? 0.5 : 0));
       if (this.regenT >= every && this.hunger > 0) { this.regenT = 0; if (this.hp < this.maxHp) { this.hp = Math.min(this.maxHp, this.hp + Math.max(1, this.maxHp * 0.012)); this.exhaustion += 0.12; } }
     }
     if (this.hunger <= 0) { this.starveT += dt; if (this.starveT > 4) { this.starveT = 0; if (this.hp > 5) this.hp -= 2; } }
   }
 
-  /** Apply incoming damage after defense. Returns the amount actually taken (0 if dodged or invulnerable). */
-  damage(raw: number, rnd: () => number, ignoreArmor = false): number {
+  /** Apply incoming damage after defense. Returns the amount actually taken (0 if dodged or invulnerable). `defMul`: the
+   *  share of armour that counts (2.2.3); `dodge`: whether a dodge is rolled (never where armour is ignored). */
+  damage(raw: number, rnd: () => number, ignoreArmor = false, defMul = 1, dodge = !ignoreArmor): number {
     if (this.dead || this.hurtT > 0) return 0;
-    if (!ignoreArmor && rnd() < this.d.dodge) { this.hurtT = 0.4; return -1; }
-    const dmg = Math.max(1, Math.round(ignoreArmor ? raw : raw - this.d.def * 0.5));
+    if (dodge && !ignoreArmor && rnd() < this.d.dodge) { this.hurtT = 0.4; return -1; }
+    const dmg = Math.max(1, Math.round(ignoreArmor ? raw : raw - this.d.def * defMul * 0.5));
     this.hp -= dmg; this.hurtT = 0.55; this.exhaustion += 0.2;
     if (this.hp <= 0) { this.hp = 0; this.dead = true; }
     return dmg;
@@ -107,11 +131,24 @@ export class PlayerStats {
     if (a === 'vit') this.hp = Math.min(this.maxHp, this.hp + 6);
     return true;
   }
-  respawn(): void { this.dead = false; this.hp = Math.round(this.maxHp * 0.6); this.hunger = Math.max(this.hunger, 10); this.mana = this.maxMana * 0.5; this.hurtT = 2; this.buffs.clear(); }
-  serialize(): unknown { return { hp: this.hp, mana: this.mana, hunger: this.hunger, xp: this.xp, level: this.level, points: this.points, attr: this.attr, buffs: [...this.buffs] }; }
+  respawn(): void { this.dead = false; this.hp = Math.round(this.maxHp * 0.6); this.hunger = Math.max(this.hunger, 10); this.mana = this.maxMana * 0.5; this.hurtT = 2; this.buffs.clear(); this.burnT = 0; this.looseT = 0; }
+  serialize(): unknown {
+    const o: Record<string, unknown> = { hp: this.hp, mana: this.mana, hunger: this.hunger, xp: this.xp, level: this.level, points: this.points, attr: this.attr, buffs: [...this.buffs] };
+    // step 5 fields are written only once they hold something, so a record of a player who never met them reads as before
+    if (this.sk !== SK_NONE) o.sk = this.sk;
+    if (this.sl !== SK_NONE) o.sl = this.sl;
+    if (this.sb) o.sb = this.sb;
+    if (this.spore || this.od || this.pc || this.dc) o.ps = { sp: this.spore, spT: this.sporeT, od: this.od, ...(this.pc ? { pc: this.pc } : {}), ...(this.dc ? { dc: this.dc } : {}) };
+    return o;
+  }
   load(d: any): void {
     if (!d) return;
     this.hp = d.hp ?? 100; this.mana = d.mana ?? 40; this.hunger = d.hunger ?? 20; this.xp = d.xp ?? 0; this.level = d.level ?? 1; this.points = d.points ?? 0;
     this.attr = { str: 0, agi: 0, vit: 0, arc: 0, ...(d.attr || {}) }; this.buffs = new Map(d.buffs || []); this.dead = false;
+    const digits = (v: unknown): string => (typeof v === 'string' && /^[0-3]{40}$/.test(v) ? v : SK_NONE);
+    this.sk = digits(d.sk); this.sl = digits(d.sl); this.sb = Number.isInteger(d.sb) ? d.sb & 255 : 0;
+    this.spore = d.ps?.sp ?? 0; this.sporeT = d.ps?.spT ?? 0; this.od = d.ps?.od ?? 0;
+    this.pc = Number.isInteger(d.ps?.pc) ? Math.min(7, Math.max(0, d.ps.pc)) : 0; this.dc = Number.isInteger(d.ps?.dc) ? Math.min(4, Math.max(0, d.ps.dc)) : 0;
+    this.burnT = 0; this.burnAcc = 0; this.looseT = 0; this.draw = 0; this.sporeAcc = 0; this.sporeMode = 0; this.carry = 0;
   }
 }

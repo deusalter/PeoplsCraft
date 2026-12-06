@@ -270,3 +270,15 @@ test('move: anything but 36 bytes of type 2 is refused; the numbers are not judg
   const wrong = ok.slice(); wrong[0] = 1;
   assert.equal(decodeMove(wrong.buffer), null);
 });
+
+test('step 5: the new host messages and events are plain JSON, and survive the trip as they were', () => {
+  const ms: unknown[] = [
+    { t: 'standing', h: 120, s: -20 }, { t: 'asks', l: [[0, 4, 0, 0, 10, -5, '', 12, 50]] }, { t: 'known', d: 0, c: [1, 2, -3, 4] },
+    { t: 'marks', l: [[1, 0, 10, -5, 2, 3]] }, { t: 'gates', l: [[1, 0, 4, 70, 5]] }, { t: 'stores', l: [['sea_store@1,2', 3, 1]] },
+    { t: 'elders', l: [['elder_shade@0:1,2', 40]], del: ['elder_thorn@0:3,4'] }, { t: 'held', l: [[1, 10, 20, 1, 73.5, 2, 1.2, 0, 3, 0, 12]] }, { t: 'stones', l: [[2, 1]] },
+    { t: 'fx', l: [['ms', 12, 5], ['lb', 4, 70, -3, 10], ['sp', 12, 8]] },
+    { t: 'stats', level: 1, xp: 0, buffs: [], salveCd: 0, recallT: 0, modes: { creative: false, hidden: false, god: false, fly: false }, bed: null, deathAt: null, sleeping: false, ps: [['burn', 1, 1234]] },
+    { t: 'hurt', dmg: 3, fx: 0, fz: 0, knock: 0, cause: 'burning', k: 2 },
+  ];
+  for (const m of ms) assert.deepEqual(JSON.parse(JSON.stringify(m)), m);
+});

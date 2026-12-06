@@ -17,7 +17,7 @@ import { MOB_LIST, PROJECTILES } from '../../src/data/mobs';
 import { snapOrigin } from '../../src/net/codec';
 import { SnapService } from '../../src/net/hostsnap';
 import { BOSS_KINDS, EXTRAPOLATE, GHOST_SECONDS, INTERP_LOCAL, INTERP_MAX, INTERP_MIN, MF_GROUND, MF_TP, PF_AWAY, PF_DIG, PF_HURT, PF_LOADING, PF_SWING_MASK,
-  PF_SWING_SHIFT, PF_TP, type S2C, SELF_LOADING, SNAP_EVERY, SWEEP_EVERY } from '../../src/net/protocol';
+  PF_SWING_SHIFT, PF_TP, type S2C, SELF_LOADING, SNAP_EVERY, SWEEP_EVERY, rpgEmpty } from '../../src/net/protocol';
 import { decodeSnapshot, encodeSnapshot, type SnapMob } from '../../src/net/snapshot';
 import type { Conn, Transport } from '../../src/net/transport';
 import type { ItemModels } from '../../src/render/itemModel';
@@ -75,7 +75,7 @@ function client(kind: Transport['kind'], store: Flat | null, me?: { x: number; y
 }
 /** Hand a client what its connection was sent, as the transport would. */
 const deliver = (c: Client, m: S2C | ArrayBuffer): void => { if (m instanceof ArrayBuffer) { c.bins.push(m); c.tr.onBinary!(m); } else { c.msgs.push(m); c.tr.onMessage!(m); } };
-const welcome = (slot: number, tick: number, dim = 0): S2C => ({ t: 'welcome', proto: 1, boot: 1, you: { slot, id: 'x' }, world: { name: 'T', seed: 7, seedText: '7', gen: 2 }, dim, pos: [0, 0, 0, 0, 0],
+const welcome = (slot: number, tick: number, dim = 0): S2C => ({ ...rpgEmpty(), t: 'welcome', proto: 1, boot: 1, you: { slot, id: 'x' }, world: { name: 'T', seed: 7, seedText: '7', gen: 2 }, dim, pos: [0, 0, 0, 0, 0],
   tp: 0, tick, clock: 0.2, flags: [], quest: 0, event: { a: null, k: 0, g: 0 }, spawn: [0, 0], cfg: { cheats: true, simRadius: 5, viewMax: 12, maxPlayers: 8 }, players: [] });
 
 interface Host { sim: Sim; store: Flat; snap: SnapService; links: { p: SimPlayer; c: Conn; cl: Client }[]; add(id: string, x: number, z: number): { p: SimPlayer; c: Conn; cl: Client };

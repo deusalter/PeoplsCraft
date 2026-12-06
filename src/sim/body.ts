@@ -19,6 +19,8 @@ export class PlayerBody implements Body {
   sprinting = false; sneaking = false; flying = false; noclip = false;
   inWater = false; headInWater = false; inLava = false;
   moveMult = 1; jumpMult = 1; extraJumps = 0; private jumpsLeft = 0;
+  /** False while worn gear will not let the body sprint (docs/rpg/DESIGN.md 4.2, `oldGait`): a sprint is read as a walk. */
+  canSprint = true;
   frozen = false;
   autoJump = false; canFly = false;       // options pushed in by the game each tick
   walkDist = 0; protected lastMoved = 0;  // ground distance walked, and the share of it added by the last tick
@@ -71,7 +73,7 @@ export class PlayerBody implements Body {
     if (input.hit('KeyW')) { if (time - this.lastW < 0.28) this.sprinting = true; this.lastW = time; }
     if ((ctrl || input.down('KeyR')) && f > 0) this.sprinting = true;
     this.sneaking = shift && !this.flying;
-    if (f <= 0 || this.sneaking) this.sprinting = false;
+    if (f <= 0 || this.sneaking || !this.canSprint) this.sprinting = false;
 
     // double-tap Space takes off and lands when flight is allowed
     if (this.canFly && tap) {
@@ -182,4 +184,12 @@ export class PlayerBody implements Body {
       this.walkDist += moved; this.lastMoved = moved;
     }
   }
+}
+
+/** A blow from (fx, fz) as the client's own body takes it: pushed away by `knock` less its resistance, and lifted off the
+ *  ground unless the resistance holds most of it or the body is planted (docs/rpg/DESIGN.md 4.2). */
+export function knockBody(b: PlayerBody, fx: number, fz: number, knock: number, knockRes: number, planted: boolean): void {
+  const dx = b.x - fx, dz = b.z - fz, l = Math.hypot(dx, dz) || 1, kr = 1 - Math.min(0.9, knockRes);
+  b.kbx += (dx / l) * knock * kr; b.kbz += (dz / l) * knock * kr;
+  if (b.onGround && kr > 0.3 && !planted) b.vy = 5;
 }

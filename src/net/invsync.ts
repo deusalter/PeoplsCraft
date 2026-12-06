@@ -17,7 +17,7 @@ export function invWire(inv: Inventory, stats: PlayerStats, seed: number): InvWi
   const a = stats.attr;
   return {
     s: inv.slots.map(slotWire), a: inv.armor.map(slotWire), c: inv.acc.map(slotWire), g: inv.craft.map(slotWire), cur: slotWire(inv.cursor),
-    sel: inv.sel, coins: inv.coins, seed, attr: [a.str, a.agi, a.vit, a.arc], pts: stats.points,
+    sel: inv.sel, coins: inv.coins, seed, attr: [a.str, a.agi, a.vit, a.arc], pts: stats.points, sk: stats.sk, sl: stats.sl, sb: stats.sb,
   };
 }
 /** What a forge holds besides its slots. The view's `data` has this shape, which is the shape the forge window reads. */
@@ -27,6 +27,8 @@ export const chestWire = (x: number, y: number, z: number, s: readonly Slot[]): 
 export const forgeWire = (x: number, y: number, z: number, d: Omit<ForgeData, 'rev'>): BoxWire =>
   ({ kind: 'forge', x, y, z, s: d.s.map(slotWire), burn: d.burn, burnMax: d.burnMax, prog: d.prog, need: d.need, level: d.level });
 export const shopWire = (npc: string, sold: readonly Sold[]): BoxWire => ({ kind: 'shop', npc, sold: sold.map((x) => [x.id, slotWire(x.it), x.price]) });
+/** A bench (docs/rpg/DESIGN.md 3.5): its four slots, its workings left and the hardest tier it reworks. */
+export const benchWire = (x: number, y: number, z: number, d: { s: readonly Slot[]; u: number }, tier: number): BoxWire => ({ kind: 'bench', x, y, z, s: d.s.map(slotWire), u: d.u, tier });
 
 // ---- the client's container -----------------------------------------------------------------------
 
@@ -34,7 +36,8 @@ export const shopWire = (npc: string, sold: readonly Sold[]): BoxWire => ({ kind
 export type ViewBox =
   | { kind: 'chest'; x: number; y: number; z: number; s: Slot[] }
   | { kind: 'forge'; x: number; y: number; z: number; data: ForgeData }
-  | { kind: 'shop'; npc: string; sold: Sold[] };
+  | { kind: 'shop'; npc: string; sold: Sold[] }
+  | { kind: 'bench'; x: number; y: number; z: number; s: Slot[]; u: number; tier: number };
 
 const sameCell = (v: ViewBox, w: BoxWire): boolean => v.kind === w.kind && (v.kind === 'shop' ? v.npc === (w as { npc: string }).npc
   : v.x === (w as { x: number }).x && v.y === (w as { y: number }).y && v.z === (w as { z: number }).z);
@@ -48,8 +51,10 @@ export function assignBox(v: ViewBox | null, w: BoxWire | null): ViewBox | null 
     if (v.kind === 'chest' && w.kind === 'chest') putSlots(v.s, w.s);
     else if (v.kind === 'forge' && w.kind === 'forge') { const d = v.data; putSlots(d.s, w.s); d.burn = w.burn; d.burnMax = w.burnMax; d.prog = w.prog; d.need = w.need; d.level = w.level; }
     else if (v.kind === 'shop' && w.kind === 'shop') { v.sold.length = 0; v.sold.push(...soldOf(w.sold)); }
+    else if (v.kind === 'bench' && w.kind === 'bench') { putSlots(v.s, w.s); v.u = w.u; v.tier = w.tier; }
     return v;
   }
+  if (w.kind === 'bench') { const s: Slot[] = [null, null, null, null]; putSlots(s, w.s); return { kind: 'bench', x: w.x, y: w.y, z: w.z, s, u: w.u, tier: w.tier }; }
   if (w.kind === 'chest') { const s: Slot[] = new Array(27).fill(null); putSlots(s, w.s); return { kind: 'chest', x: w.x, y: w.y, z: w.z, s }; }
   if (w.kind === 'forge') {
     const s: Slot[] = [null, null, null]; putSlots(s, w.s);
@@ -59,7 +64,7 @@ export function assignBox(v: ViewBox | null, w: BoxWire | null): ViewBox | null 
 }
 /** The container as `applyOp` addresses it. A shop is not one. */
 export const opBox = (v: ViewBox | null): OpState['box'] =>
-  !v || v.kind === 'shop' ? null : v.kind === 'chest' ? { kind: 'chest', s: v.s } : { kind: 'forge', s: v.data.s, level: v.data.level };
+  !v || v.kind === 'shop' ? null : v.kind === 'chest' ? { kind: 'chest', s: v.s } : v.kind === 'bench' ? { kind: 'bench', s: v.s, u: v.u, tier: v.tier } : { kind: 'forge', s: v.data.s, level: v.data.level };
 
 // ---- reconcile ------------------------------------------------------------------------------------
 
@@ -77,6 +82,8 @@ export interface SyncHost {
   /** The shared flags and the player's creative mode as the client mirrors them: two ops read them. */
   flags(): ReadonlySet<string>;
   creative(): boolean;
+  /** The `asks` mirror, which `give` reads to predict what leaves the pack (docs/rpg/DESIGN.md 5.5). */
+  asks?(): readonly unknown[];
 }
 
 const NO: OpResult = { ok: false };
@@ -98,6 +105,8 @@ export class InvSync {
   /** The last `seq` the host acknowledged, and the ops sent since that it has not. */
   get ack(): number { return this.acked; }
   get unacked(): number { return this.pending.length; }
+  /** Whether an op of this kind was sent and the host has not answered it yet. */
+  waiting(o: InvOp['o']): boolean { return this.pending.some((e) => e.op.o === o); }
 
   /** The `seq` for the next sequenced message. The waiting selection goes out first, under the number before it. */
   nextSeq(): number { this.flushSel(); return ++this.seqN; }
@@ -188,7 +197,7 @@ export class InvSync {
     const r = applyOp(s, op, {
       seq, flags: this.host.flags(), creative: this.host.creative(),
       rnd: () => (rnd ??= mulberry32(hashInt(seed, seq, 40503, 0)))(),
-      drop: () => {}, flag: () => {},
+      drop: () => {}, flag: () => {}, asks: this.host.asks?.(),
     });
     v.window = s.window;
     if (!v.window) v.box = null;
@@ -200,6 +209,7 @@ export class InvSync {
     if (b) {
       assignWire(v.inv, b);
       st.attr.str = b.attr[0]; st.attr.agi = b.attr[1]; st.attr.vit = b.attr[2]; st.attr.arc = b.attr[3]; st.points = b.pts;
+      st.sk = b.sk ?? st.sk; st.sl = b.sl ?? st.sl; st.sb = b.sb ?? st.sb;
     }
     v.box = this.bWin ? assignBox(v.box, this.bBox) : null;
     v.window = this.bWin ? { ...this.bWin, sold: v.box?.kind === 'shop' ? v.box.sold : [] } : null;

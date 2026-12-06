@@ -157,7 +157,12 @@ export class EntityStore implements Bodies, Ghosts {
   mob(id: number): MobView | null { const tr = this.net?.mobs.get(id); return tr ? tr.v : null; }
 
   /** The first boss in view, for the boss bar and the music. */
-  boss(): MobView | null { for (const m of this.mobs) if (m.active && m.boss) return m; return null; }
+  /** One of the eight in view: a creature with the boss extension whose def is one of them (docs/rpg/DESIGN.md 8.2). */
+  boss(): MobView | null { for (const m of this.mobs) if (m.active && m.boss && m.def.boss) return m; return null; }
+  /** Older animals in view (8.2, Its bar). */
+  elder(): MobView[] { const l: MobView[] = []; for (const m of this.mobs) if (m.active && m.def.elder) l.push(m); return l; }
+  /** A creature left view (the step 5 mirrors forget its states). */
+  onGone: ((id: number) => void) | null = null;
   get mobCount(): number { let n = 0; for (const m of this.mobs) if (m.active) n++; return n; }
   get projCount(): number { let n = 0; for (const p of this.projs) if (p.active) n++; return n; }
   get dropCount(): number { let n = 0; for (const d of this.drops) if (d.active) n++; return n; }
@@ -265,13 +270,13 @@ export class EntityStore implements Bodies, Ghosts {
       if (!def) continue;
       let tr = net.mobs.get(q.id);
       // an id can come back as something else once its creature is gone
-      if (tr && tr.v.def !== def) { tr.v.active = false; net.mobs.delete(q.id); tr = undefined; }
+      if (tr && tr.v.def !== def) { tr.v.active = false; net.mobs.delete(q.id); this.onGone?.(q.id); tr = undefined; }
       if (!tr) { tr = new MobTrack(this.freeMob()); this.initMob(tr.v, q.id, def, q.flags, q.boss); net.mobs.set(q.id, tr); }
       tr.push(s.tick, q.x, q.y, q.z, q.yaw, 0, q.flags, q.boss ? q.boss.hp : 0, 0, q.boss);
     }
     // gone from two snapshots in a row: out of view, with no corpse (a death comes as `md`)
     for (const [slot, tr] of net.players) if (tr.seen !== s.tick && ++tr.miss >= 2) { tr.v.active = false; net.players.delete(slot); }
-    for (const [id, tr] of net.mobs) if (tr.seen !== s.tick && !tr.dying && ++tr.miss >= 2) { tr.v.active = false; net.mobs.delete(id); }
+    for (const [id, tr] of net.mobs) if (tr.seen !== s.tick && !tr.dying && ++tr.miss >= 2) { tr.v.active = false; net.mobs.delete(id); this.onGone?.(id); }
   }
 
   private freeMob(): MobView { for (const v of this.mobs) if (!v.active) return v; const v = new MobView(); this.mobs.push(v); return v; }
@@ -418,13 +423,13 @@ export class EntityStore implements Bodies, Ghosts {
     if (!net) return;
     switch (ev[0]) {
       case 'ps': {
-        const [, id, kind, x, y, z, vx, vy, vz, life, , cseq] = ev;
+        const [, id, kind, x, y, z, vx, vy, vz, life, , cseq, grav] = ev;
         let v: ProjView | null = null;
         // the shooter's own shot takes the place of the stand-in it flew for that `fire`
         if (cseq) for (const q of this.projs) if (q.active && q.ghost === cseq) { v = q; break; }
         v = v ?? net.projs.get(id) ?? this.freeProj();
         v.active = true; v.id = id; v.ghost = 0; v.def = PROJECTILES[PROJ_KEYS[kind]] ?? PROJECTILES.arrow;
-        v.x = v.px = x; v.y = v.py = y; v.z = v.pz = z; v.vx = vx; v.vy = vy; v.vz = vz; v.life = life;
+        v.x = v.px = x; v.y = v.py = y; v.z = v.pz = z; v.vx = vx; v.vy = vy; v.vz = vz; v.life = life; v.grav = grav ?? 1;
         net.projs.set(id, v);
         break;
       }
@@ -473,9 +478,9 @@ export class EntityStore implements Bodies, Ghosts {
   }
 
   /** Ghosts: a shooter's shot, flown at once, until the host's `ps` for it arrives or GHOST_SECONDS pass without one. */
-  ghost(seq: number, kind: string, x: number, y: number, z: number, dx: number, dy: number, dz: number, speed?: number): void {
+  ghost(seq: number, kind: string, x: number, y: number, z: number, dx: number, dy: number, dz: number, speed?: number, grav = 1): void {
     const d = PROJECTILES[kind] ?? PROJECTILES.arrow, sp = speed || d.speed, l = Math.hypot(dx, dy, dz) || 1, v = this.freeProj();
-    v.active = true; v.id = 0; v.ghost = seq; v.def = d; v.life = GHOST_SECONDS;
+    v.active = true; v.id = 0; v.ghost = seq; v.def = d; v.life = GHOST_SECONDS; v.grav = grav;
     v.x = v.px = x; v.y = v.py = y; v.z = v.pz = z; v.vx = (dx / l) * sp; v.vy = (dy / l) * sp; v.vz = (dz / l) * sp;
   }
 
@@ -496,7 +501,7 @@ export class EntityStore implements Bodies, Ghosts {
       v.px = v.x; v.py = v.y; v.pz = v.z;
       v.life -= dt;
       if (v.life <= 0) { this.endProj(v); continue; }
-      v.vy -= v.def.gravity * dt;
+      v.vy -= v.def.gravity * v.grav * dt;
       const sx = v.vx * dt, sy = v.vy * dt, sz = v.vz * dt, len = Math.hypot(sx, sy, sz) || 1e-6;
       raycast(w, v.x, v.y, v.z, sx / len, sy / len, sz / len, len, ray, false, true);
       const t = ray.hit ? ray.dist : len;

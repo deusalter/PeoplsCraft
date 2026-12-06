@@ -10,16 +10,20 @@ import { RECIPES, type Recipe } from '../data/recipes';
 import { INV_SIZE, type Inventory, type Slot, canAfford, fillGrid, matchRecipe, recipeFits, takeCraft } from './inventory';
 import { type SlotKind, accepts, goods, refusal, sellPrice, smeltable, sortCompare } from './rules';
 import { type Attr, type PlayerStats, STAT_NAMES } from './stats';
+import { skillOp } from './skills';
+import { BENCH_SLOTS, workOp } from './bench';
+import { giveOp } from './asks';
+import { fireOp } from './standing';
 
 /** c = 0 inv.slots (0..35)   1 inv.armor (0..2)   2 inv.acc (0..4)   3 inv.craft (0..8)
- *  c = 4 the open container: chest 0..26; forge 0 ore, 1 fuel, 2 output */
+ *  c = 4 the open container: chest 0..26; forge 0 ore, 1 fuel, 2 output; bench 0 piece, 1 bars, 2 fuel, 3 quench */
 export type SlotRef = [c: 0 | 1 | 2 | 3 | 4, i: number];
 export interface OpState {
   inv: Inventory; stats: PlayerStats;
   /** The open chest or forge, or null when there is none (or it is gone). */
-  box: { kind: 'chest' | 'forge'; s: Slot[]; level?: number } | null;
+  box: { kind: 'chest' | 'forge' | 'bench'; s: Slot[]; level?: number; u?: number; tier?: number } | null;
   /** null = plain inventory, 2 x 2 grid, station 'hand'. A covered window (the Guide lies over it) is kept but acts as none. */
-  window: { mode: 'station' | 'chest' | 'forge' | 'shop'; station?: string; npc?: string; covered?: boolean;
+  window: { mode: 'station' | 'chest' | 'forge' | 'shop' | 'bench'; station?: string; npc?: string; covered?: boolean;
             sold: { id: number; it: Item; price: number }[] } | null;
 }
 export interface OpCtx {
@@ -31,6 +35,14 @@ export interface OpCtx {
   creative: boolean;
   drop(it: Item): void;
   flag(f: string): void;
+  /** The host's running generator, for a bench working (docs/rpg/DESIGN.md 3.5); undefined on the client. */
+  secretRnd?: () => number;
+  /** The open asks: on the host the live `shared.asks`, on the client its mirror (5.5). */
+  asks?: readonly unknown[];
+  /** On the host: the ask of asker `a` is met at once (5.5); a no-op on the client. */
+  paid?(a: number): void;
+  /** On the host: the clock is between dusk and first light (docs/rpg/DESIGN.md 6.6); undefined on the client. */
+  night?: boolean;
 }
 /** `snd` and `msg` name the feedback the outcome calls for; the window that sent the op picks the
  *  volume and colour and adds the plain click of a pointer action. `n`: items a craft made.
@@ -59,6 +71,14 @@ export type InvOp =
   | { o: 'pick'; id: number }
   | { o: 'tidy'; cover: boolean }
   | { o: 'close' }
+  /** Skill ranks (docs/rpg/DESIGN.md 1.5): take, let go, take back a rank of node `n`. */
+  | { o: 'learn'; n: number }
+  | { o: 'letgo'; n: number }
+  | { o: 'keep'; n: number }
+  /** Work the piece on the open bench (3.5). */
+  | { o: 'work' }
+  /** Give to asker `a` 0..7, or the fire's trade: 8 fuel for tokens, 9 a night inside its light (5.5, 6.6). */
+  | { o: 'give'; a: number }
   /** Prediction only, never sent as an op: the held stack an action used up. */
   | { o: '_held'; n: number }
   /** Prediction only: `n` of slot `i` used up (a consumable, an arrow). */
@@ -81,7 +101,7 @@ function sortRank(k: string): number { const d = item(k); return d.weapon && !d.
 interface Env {
   s: OpState; inv: Inventory; ctx: OpCtx;
   win: OpState['window'];
-  chest: Slot[] | null; forge: Slot[] | null;
+  chest: Slot[] | null; forge: Slot[] | null; bench: Slot[] | null;
   /** Level of the open forge; 99 without one, so anything that smelts at all is accepted. */
   level: number;
   station: string; gridW: number;
@@ -93,7 +113,7 @@ interface Cell { arr: Slot[]; i: number; kind: SlotKind }
 function envOf(s: OpState, ctx: OpCtx): Env {
   const win = s.window && !s.window.covered ? s.window : null, box = win && s.box && s.box.kind === win.mode ? s.box : null, at = win?.mode === 'station';
   return {
-    s, inv: s.inv, ctx, win, chest: box && box.kind === 'chest' ? box.s : null, forge: box && box.kind === 'forge' ? box.s : null,
+    s, inv: s.inv, ctx, win, chest: box && box.kind === 'chest' ? box.s : null, forge: box && box.kind === 'forge' ? box.s : null, bench: box && box.kind === 'bench' ? box.s : null,
     level: box && box.kind === 'forge' ? box.level ?? 0 : 99, station: at ? win!.station ?? 'hand' : 'hand', gridW: at ? 3 : 2, cells: !win ? 4 : at ? 9 : 0,
   };
 }
@@ -106,6 +126,7 @@ function cellOf(e: Env, v: unknown): Cell | null {
   if (c === 3) return int(i, 0, e.cells - 1) ? { arr: inv.craft, i, kind: 'craft' } : null;
   if (c === 4 && e.chest) return int(i, 0, e.chest.length - 1) ? { arr: e.chest, i, kind: 'chest' } : null;
   if (c === 4 && e.forge) return int(i, 0, 2) ? { arr: e.forge, i, kind: FORGE_KIND[i] } : null;
+  if (c === 4 && e.bench) return int(i, 0, BENCH_SLOTS - 1) ? { arr: e.bench, i, kind: 'bench' } : null;
   return null;
 }
 /** Does the cell hold what the sender saw there ('' = empty)? */
@@ -229,8 +250,9 @@ export function applyOp(s: OpState, op: InvOp, ctx: OpCtx): OpResult {
       const d = item(t.k);
       let snd: string | undefined, msg: string | undefined;
       if (v.kind === 'inv') {
-        if (e.win?.mode === 'shop') {
-          const val = sellPrice(t.k) * t.n, sold = e.win.sold;
+        // a fire takes no goods for coins (docs/rpg/DESIGN.md 6.6)
+        if (e.win?.mode === 'shop' && e.win.npc !== 'fire') {
+          const val = sellPrice(t.k, ctx.flags) * t.n, sold = e.win.sold;
           inv.coins += val; v.arr[v.i] = null;
           sold.push({ id: ctx.seq, it: { ...t }, price: val }); if (sold.length > 8) sold.shift();
           snd = 'coin'; msg = soldLine(itemName(t), t.n, val);
@@ -429,6 +451,9 @@ export function applyOp(s: OpState, op: InvOp, ctx: OpCtx): OpResult {
       s.window = null;
       return yes();
     }
+    case 'learn': case 'letgo': case 'keep': return int(op.n, 0, 39) ? skillOp(s, op, ctx) : no();
+    case 'work': return workOp(s, op, ctx);
+    case 'give': return !int(op.a, 0, 9) ? no() : op.a <= 7 ? giveOp(s, op, ctx) : fireOp(s, op, ctx);
     case '_held': {
       if (!int(op.n, 1, 999) || !inv.held()) return no();
       inv.consumeHeld(op.n);

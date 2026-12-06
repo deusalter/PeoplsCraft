@@ -17,6 +17,7 @@ import { partLeft, refundSummons } from '../sim/boss';
 import type { SimPlayer } from '../sim/player';
 import { findSpawn } from '../sim/rules';
 import { Sim, playerInfo } from '../sim/sim';
+import { rpgWelcome } from '../sim/rpgstate';
 import { PH, PHASES, type Phase, PhaseTimes, type Quantiles } from '../sim/phases';
 import { type Storage, type WorldRecord, formatOf } from '../sim/storage';
 import { EditMaps, SIM_RADIUS } from '../sim/voxels';
@@ -65,6 +66,8 @@ const SAVE_GAP_MS = 1000, SAVE_RETRY_MS = 10000;
 /** A solo world saves this long after an item, a container, a block, a block entity, a flag or the quest index changed (8.2). */
 const CHANGE_SAVE_MS = 3000;
 const SEQ_KIND: Record<string, 1> = { op: 1, edit: 1, use: 1, item: 1, fire: 1 };
+/** The buckets of step 5's messages (docs/rpg/DESIGN.md 0.7). */
+const RPG_KIND: Record<string, keyof typeof RATE> = { walk: 'talk', sit: 'talk', mark: 'mark', unmark: 'mark', travel: 'travel' };
 
 /** Equal, in time that depends only on the longer length. */
 function same(a: string, b: string): boolean {
@@ -97,7 +100,7 @@ export class SimHost {
   private notYet = new Set<Link>();
   private saveStart = -1e9; private saveEnd = 0; private savedTick = -1;
   /** The solo save after a change: its timer, and what the inventories, flags and guide were when it was last looked at. */
-  private changeTimer: unknown = null; private seenRev = new WeakMap<SimPlayer, number>(); private seenFlags = -1; private seenQuest = -1;
+  private changeTimer: unknown = null; private seenRev = new WeakMap<SimPlayer, number>(); private seenFlags = -1; private seenQuest = -1; private seenRpg = -1;
   private saveFailed = false;
   /** Parked players whose owned drops have been taken off the ground for them. */
 
@@ -267,7 +270,7 @@ export class SimHost {
       t: 'welcome', proto: PROTO, boot: this.boot, you: { slot: p.slot, id: p.id }, world: { name: sim.world.name, seed: sim.seed, seedText: sim.world.seedText, gen: sim.gen },
       dim: p.dim, pos: [b.x, b.y, b.z, b.yaw, b.pitch], tp: p.tp, tick: sim.tick, clock: s.clock, flags: [...sim.flags], quest: s.quest,
       event: { a: s.events.a, k: s.events.k, g: s.events.g }, spawn: [s.worldSpawn[0], s.worldSpawn[1]],
-      cfg: { cheats: c.local || o.cheats, simRadius: SIM_RADIUS, viewMax: o.viewMax, maxPlayers: o.maxPlayers }, players,
+      cfg: { cheats: c.local || o.cheats, simRadius: SIM_RADIUS, viewMax: o.viewMax, maxPlayers: o.maxPlayers }, players, ...rpgWelcome(sim),
     });
     sim.sink.send(p.slot, stOf(sim, p, true)!);
     sim.sink.send(p.slot, sim.statsNow(p));
@@ -338,6 +341,7 @@ export class SimHost {
         if (l.closed) return;
       } else if (m.t === 'chunks') { if (!this.chunksAllowed(l)) { this.kick(l, 'rate', tx('error:chunk_rate')); return; } }
       else if (m.t === 'chat') { if (!this.window(l.chatAt, 300, CHAT_PER_5S)) return; }
+      else if (RPG_KIND[m.t]) { if (!this.allow(l, RPG_KIND[m.t])) return; }
       else if (m.t in RATE && !this.allow(l, m.t as keyof typeof RATE)) return;
     }
     switch (m.t) {
@@ -431,8 +435,8 @@ export class SimHost {
    *  map, a flag, the guide. Position, clock and vitals alone are not; the 30 s save carries them. */
   private changed(): boolean {
     const sim = this.sim;
-    let moved = sim.flags.size !== this.seenFlags || sim.shared.quest !== this.seenQuest;
-    this.seenFlags = sim.flags.size; this.seenQuest = sim.shared.quest;
+    let moved = sim.flags.size !== this.seenFlags || sim.shared.quest !== this.seenQuest || sim.rpgRev !== this.seenRpg;
+    this.seenFlags = sim.flags.size; this.seenQuest = sim.shared.quest; this.seenRpg = sim.rpgRev;
     // a player who has just come in brings an inventory read from its record: nothing to save yet
     for (const p of sim.players.values()) {
       const r = this.seenRev.get(p);

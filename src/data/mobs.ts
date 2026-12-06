@@ -46,7 +46,9 @@ export interface Part {
   s: [number, number, number]; p: [number, number, number]; o?: [number, number, number]; c: number; a?: string; e?: number;
   r?: [number, number, number]; t?: number; ph?: [number, number]; n?: string; par?: string; ap?: number; k?: number;
 }
-export interface SpawnRule { dim: number; biomes?: string[]; where: 'surface' | 'cave' | 'water' | 'air'; time: 'day' | 'night' | 'any'; y?: [number, number]; weight: number; group: [number, number]; flag?: string; event?: string }
+export interface SpawnRule { dim: number; biomes?: string[]; where: 'surface' | 'cave' | 'water' | 'air'; time: 'day' | 'night' | 'any'; y?: [number, number]; weight: number; group: [number, number]; flag?: string; event?: string;
+  /** Far kinds near gates (docs/rpg/DESIGN.md 7.2): a hollow (1) or island (2) gate frame on the living ground within `gateR`. */
+  gate?: 1 | 2; gateR?: number }
 
 export type Attack =
   | { t: 'charge'; speed: number; dmg: number; windup: number; dur: number }
@@ -58,7 +60,9 @@ export type Attack =
   | { t: 'summon'; mob: string; n: number }
   | { t: 'teleport' }
   | { t: 'beam'; proj: string; dmg: number; windup: number; dur: number }
-  | { t: 'burrow'; dmg: number; ring?: [proj: string, n: number] };
+  | { t: 'burrow'; dmg: number; ring?: [proj: string, n: number] }
+  /** The Mahakaddam's stand-and-slam from sunk (docs/rpg/DESIGN.md 8.2); run by part 7's `runAttack`. */
+  | { t: 'rise'; radius: number; dmg: number; windup: number };
 export interface Phase { below: number; speed: number; cd: [number, number]; attacks: Attack[]; enter?: Attack; say?: string }
 /** A boss script. Optional model hooks: `seg` is the box list of one body segment (drawn `segments` times along the trail behind a
  *  burrower, tapering, each turned toward the link ahead; built round its own centre, facing +z); `cast` the height above the feet
@@ -78,6 +82,26 @@ export interface MobDef {
   hostile: boolean; parts: Part[]; drops: Drop[];
   aggro?: number; range?: number; proj?: string; rate?: number; knockRes?: number; voice?: number;
   spawn?: SpawnRule[]; boss?: BossSpec; glow?: boolean;
+  /** An older animal (docs/rpg/DESIGN.md 8.3): not one of the eight, held to one site. */
+  elder?: ElderSpec;
+}
+/** What makes a creature an older animal (8.3). The nine rows come with part 7. */
+export interface ElderSpec {
+  /** The ordinary kind it is an older one of. */
+  kind: string;
+  sites: ('ruinNest' | 'swampMud' | 'mudStore' | 'storeRoom' | 'vault' | 'columnTop' | 'oldStand' | 'roost' | 'raySpot' | 'stump')[];
+  /** 1: grown old in one place, never returns; 2: a pack's strongest, back after 8 days. */
+  sort: 1 | 2;
+  need?: string;
+  hours: 'any' | 'night' | 'rootedDay';
+  attacks: Attack[];
+  cd: [number, number];
+  /** `roost`: how many of `mob` stand with it from the first, holding still with it while it holds (Mahajat's pack). */
+  adds?: { mob: string; n: number; at?: number[]; stay?: boolean; roost?: number };
+  /** Its raw remains item. */
+  remains: string;
+  target: 'striker' | 'coins';
+  air?: boolean;
 }
 
 /** Most boxes one model may have (the renderer keeps one joint matrix per box). */
@@ -237,25 +261,25 @@ const M: MobDef[] = [
   // Gloomroot Hollows
   { key: 'sporeling', name: 'Kavak', hp: 60, dmg: 22, def: 6, speed: 2.8, xp: 30, coins: [4, 10], hw: 0.4, h: 0.8, ai: 'hopper', hostile: true, aggro: 18, voice: 1.3,
     parts: [...blob(0x3f8f86, 0.85, 0x8af0d8, 0x101018, 0.8), { s: [1.0, 0.2, 1.0], p: [0, 0.78, 0], c: 0x6a3f9a, a: 'squash', e: 0.3 }],
-    drops: [['spore_sac', 0.6, 1, 2], ['glowshroom', 0.3, 1, 1]], spawn: [{ dim: 1, where: 'cave', time: 'any', weight: 10, group: [1, 3] }] },
+    drops: [['spore_sac', 0.6, 1, 2], ['glowshroom', 0.3, 1, 1]], spawn: [{ dim: 1, where: 'cave', time: 'any', weight: 10, group: [1, 3] }, { dim: 0, where: 'surface', time: 'night', weight: 6, group: [2, 4], flag: 'boss:4', gate: 1, gateR: 48 }, { dim: 0, where: 'cave', time: 'night', weight: 6, group: [2, 4], flag: 'boss:4', gate: 1, gateR: 48 }] },
   { key: 'mycelid_knight', name: 'Asikavak', hp: 110, dmg: 30, def: 12, speed: 2.2, xp: 50, coins: [8, 18], hw: 0.4, h: 2.0, ai: 'melee', hostile: true, aggro: 20, knockRes: 0.5, voice: 0.4,
     parts: biped(0x4a5a6a, { h: 2.0, w: 0.75, skin: 0xa8b4c8, legs: 0x3f4f5c, hat: 0x6a3f9a, weapon: 0x8af0d8, pads: 0x6a3f9a, face: false }),
-    drops: [['spore_sac', 0.7, 1, 2], ['umbrite_ore', 0.3, 1, 2], ['bone', 0.5, 1, 3]], spawn: [{ dim: 1, where: 'cave', time: 'any', weight: 7, group: [1, 2] }] },
+    drops: [['spore_sac', 0.7, 1, 2], ['umbrite_ore', 0.3, 1, 2], ['bone', 0.5, 1, 3]], spawn: [{ dim: 1, where: 'cave', time: 'any', weight: 7, group: [1, 2] }, { dim: 0, where: 'surface', time: 'night', weight: 1, group: [1, 1], flag: 'boss:4', gate: 1, gateR: 48 }, { dim: 0, where: 'cave', time: 'night', weight: 1, group: [1, 1], flag: 'boss:4', gate: 1, gateR: 48 }] },
   { key: 'umbral_moth', name: 'Salaha', hp: 45, dmg: 20, def: 3, speed: 3.6, xp: 30, coins: [4, 10], hw: 0.3, h: 0.5, ai: 'flyer', hostile: true, aggro: 20, range: 9, proj: 'mothdust', rate: 2.6, voice: 2.2,
     parts: flyer(0x3a2a5a, 0.34, 0.6, 0x9a5af0, 0xf0e0ff, 1), drops: [['moth_dust', 0.7, 1, 2]], spawn: [{ dim: 1, where: 'cave', time: 'any', weight: 8, group: [1, 3] }] },
   { key: 'glowmaw', name: 'Sagāl', hp: 80, dmg: 28, def: 8, speed: 3.8, xp: 40, coins: [6, 14], hw: 0.45, h: 1.0, ai: 'melee', hostile: true, aggro: 22, voice: 0.5,
     parts: quad(0x24343c, { w: 0.7, h: 0.6, l: 1.3, leg: 0.4, head: 0.55, glow: 1, eye: 0x3fe6c8, tail: 0x3fe6c8, back: 0x2f8a86, snout: 0x16242a, ears: 0x2f8a86, pat: 1 }),
-    drops: [['spore_sac', 0.4, 1, 1], ['hide', 0.6, 1, 2], ['noctrium_ore', 0.15, 1, 1]], spawn: [{ dim: 1, where: 'cave', time: 'any', weight: 6, group: [1, 2] }] },
+    drops: [['spore_sac', 0.4, 1, 1], ['hide', 0.6, 1, 2], ['noctrium_ore', 0.15, 1, 1]], spawn: [{ dim: 1, where: 'cave', time: 'any', weight: 6, group: [1, 2] }, { dim: 0, where: 'surface', time: 'night', weight: 3, group: [1, 2], flag: 'boss:4', gate: 1, gateR: 48 }, { dim: 0, where: 'cave', time: 'night', weight: 3, group: [1, 2], flag: 'boss:4', gate: 1, gateR: 48 }] },
 
   // The Skyrift
   { key: 'rift_ray', name: 'Vihanga', hp: 130, dmg: 40, def: 12, speed: 4.2, xp: 80, coins: [10, 24], hw: 0.5, h: 0.5, ai: 'flyer', hostile: true, aggro: 28, voice: 0.9,
     parts: [...flyer(0x4a5ab0, 0.5, 1.1, 0x9ab6ff, 0xffffff, 1), { s: [0.08, 0.08, 0.9], p: [0, 0.3, -0.5], o: [0, 0, -0.45], c: 0x9ab6ff, a: 'tail' }],
-    drops: [['rift_scale', 0.8, 1, 2]], spawn: [{ dim: 2, where: 'air', time: 'any', weight: 9, group: [1, 2] }] },
+    drops: [['rift_scale', 0.8, 1, 2]], spawn: [{ dim: 2, where: 'air', time: 'any', weight: 9, group: [1, 2] }, { dim: 0, where: 'air', time: 'any', weight: 3, group: [1, 1], flag: 'boss:5', gate: 2, gateR: 64 }] },
   { key: 'shardling', name: 'Sakal', hp: 200, dmg: 46, def: 22, speed: 2.4, xp: 110, coins: [14, 30], hw: 0.45, h: 1.7, ai: 'melee', hostile: true, aggro: 20, knockRes: 0.6, voice: 1.9,
     parts: biped(0xd8d0f6, { h: 1.7, w: 0.8, skin: 0xf4f0ff, legs: 0xa8a0d6, face: false }).map((p) => ({ ...p, e: p.e || 0.25 })),
-    drops: [['shard', 0.8, 1, 2], ['prismite_ore', 0.12, 1, 1]], spawn: [{ dim: 2, where: 'surface', time: 'any', weight: 8, group: [1, 2] }] },
+    drops: [['shard', 0.8, 1, 2], ['prismite_ore', 0.12, 1, 1]], spawn: [{ dim: 2, where: 'surface', time: 'any', weight: 8, group: [1, 2] }, { dim: 0, where: 'surface', time: 'night', weight: 2, group: [1, 1], flag: 'boss:6', gate: 2, gateR: 48 }] },
   { key: 'aether_wisp', name: 'Kajjot', hp: 90, dmg: 38, def: 6, speed: 3.4, xp: 70, coins: [10, 22], hw: 0.3, h: 0.6, ai: 'flyer', hostile: true, aggro: 24, range: 12, proj: 'aetherbolt', rate: 2, glow: true, voice: 2.4,
-    parts: wisp(0x6fc0f0, 0.36, 0xf4f8ff), drops: [['rift_scale', 0.3, 1, 1], ['mana_crystal', 0.6, 1, 3]], spawn: [{ dim: 2, where: 'air', time: 'any', weight: 8, group: [1, 3] }] },
+    parts: wisp(0x6fc0f0, 0.36, 0xf4f8ff), drops: [['rift_scale', 0.3, 1, 1], ['mana_crystal', 0.6, 1, 3]], spawn: [{ dim: 2, where: 'air', time: 'any', weight: 8, group: [1, 3] }, { dim: 0, where: 'air', time: 'night', weight: 3, group: [1, 2], flag: 'boss:6', gate: 2, gateR: 48 }] },
 
   // event creatures
   { key: 'ashen_raider', name: 'Shūra', hp: 34, dmg: 13, def: 3, speed: 2.9, xp: 14, coins: [3, 8], hw: 0.3, h: 1.8, ai: 'melee', hostile: true, aggro: 40, voice: 0.7,
@@ -675,6 +699,49 @@ M.push(
     ] }),
 );
 
+// the old things the eight carry (docs/rpg/DESIGN.md 4.2), at 0.10 for each player paid
+for (const [k, it] of [['b_maw', 'hunter_harness'], ['b_warden', 'hunter_harness'], ['b_sporemother', 'hunter_harness'], ['b_regent', 'long_pike'], ['b_luminarch', 'long_pike'], ['b_hart', 'long_pike']] as const) M.find((m) => m.key === k)!.drops.push([it, 0.1, 1, 1]);
+// the nine older animals (docs/rpg/DESIGN.md 8.2, 8.3): each an older one of its kind, its kind's model grown by `scale`
+const grown = (key: string, k: number, f?: (p: Part) => Part): Part[] => M.find((m) => m.key === key)!.parts.map((q) => {
+  const g: Part = { ...q, s: [q.s[0] * k, q.s[1] * k, q.s[2] * k], p: [q.p[0] * k, q.p[1] * k, q.p[2] * k], o: q.o ? [q.o[0] * k, q.o[1] * k, q.o[2] * k] : undefined };
+  return f ? f(g) : g;
+});
+const CD: [number, number] = [2.5, 4];
+const elder = (key: string, name: string, kind: string, hp: number, dmg: number, def: number, speed: number, k: number, xp: number, coins: [number, number], drops: Drop[], spec: ElderSpec, parts?: Part[]): MobDef => {
+  const b = M.find((m) => m.key === kind)!;
+  return { key, name, hp, dmg, def, speed, xp, coins, hw: b.hw * Math.min(k, 2), h: b.h * k, ai: b.ai === 'hopper' ? 'melee' : b.ai, hostile: true, aggro: Math.max(24, b.aggro ?? 16), knockRes: 0.9,
+    voice: (b.voice ?? 1) * 0.6, parts: parts ?? grown(kind, k), drops, elder: spec };
+};
+const WARD_PLATE = 0x9a9690;
+M.push(
+  elder('elder_shade', 'Mahatam', 'gloomshade', 1700, 16, 2, 2.8, 1.6, 160, [40, 70], [['shade_essence', 1, 3, 5], ['bone', 1, 3, 6]],
+    { kind: 'gloomshade', sites: ['ruinNest'], sort: 1, hours: 'night', attacks: [{ t: 'charge', speed: 9, dmg: 16, windup: 0.8, dur: 0.8 }], cd: CD, adds: { mob: 'gloomshade', n: 3, at: [0.66, 0.33] }, remains: 'elder_shade_remains', target: 'coins' },
+    grown('gloomshade', 1.6, (q) => ({ ...q, c: dark(q.c, 0.55) }))),
+  elder('elder_lurker', 'Mahakaddam', 'bog_lurker', 3300, 20, 4, 1.6, 1.7, 220, [50, 80], [['fiber', 1, 4, 8], ['bone', 1, 3, 6], ['bog_pearl', 1, 1, 3]],
+    { kind: 'bog_lurker', sites: ['swampMud', 'mudStore'], sort: 1, hours: 'any', attacks: [{ t: 'rise', radius: 4, dmg: 28, windup: 0.6 }, { t: 'slam', radius: 4, dmg: 24, windup: 1 }], cd: CD, remains: 'elder_lurker_remains', target: 'striker' }),
+  elder('elder_gnawer', 'Store Silahādak', 'stonegnawer', 850, 18, 20, 1.8, 1.8, 240, [50, 90], [['chitin', 1, 4, 8], ['coal', 1, 4, 8], ['lumenite', 1, 1, 2]],
+    { kind: 'stonegnawer', sites: ['storeRoom'], sort: 1, hours: 'any', attacks: [{ t: 'charge', speed: 10, dmg: 18, windup: 0.8, dur: 0.8 }, { t: 'burrow', dmg: 23.4, ring: ['sandball', 6] }], cd: CD,
+      adds: { mob: 'stonegnawer', n: 2, at: [0.75, 0.5, 0.25] }, remains: 'elder_gnawer_remains', target: 'striker' },
+    grown('stonegnawer', 1.8, (q) => (q.c === 0x7a6e62 ? { ...q, c: WARD_PLATE, t: 6 } : q))),
+  elder('elder_knight', 'Vault Asikavak', 'mycelid_knight', 3450, 34, 14, 2.3, 1.3, 420, [80, 140], [['spore_sac', 1, 3, 6], ['umbrite_ore', 1, 4, 8], ['bone', 1, 2, 4]],
+    { kind: 'mycelid_knight', sites: ['vault'], sort: 1, hours: 'any', attacks: [{ t: 'slam', radius: 3.5, dmg: 34, windup: 0.7 }, { t: 'charge', speed: 10, dmg: 34, windup: 0.8, dur: 0.8 }], cd: CD,
+      adds: { mob: 'sporeling', n: 2, at: [0.5] }, remains: 'elder_knight_remains', target: 'striker' },
+    // both upper limbs grown to edges: the first limb's blade copied onto the second
+    ((ps) => [...ps, ...ps.filter((q) => q.a === 'armA' && q.c === 0x8af0d8).map((q) => ({ ...q, p: [-q.p[0], q.p[1], q.p[2]] as [number, number, number], a: 'armB' }))])(grown('mycelid_knight', 1.3))),
+  elder('elder_stalker', 'Mahavak', 'frost_stalker', 3400, 22, 3, 4.2, 1.5, 200, [40, 70], [['hide', 1, 4, 8], ['frost_fang', 1, 2, 4]],
+    { kind: 'frost_stalker', sites: ['columnTop'], sort: 1, hours: 'any', attacks: [{ t: 'charge', speed: 14, dmg: 22, windup: 0.5, dur: 0.8 }], cd: CD, adds: { mob: 'frost_stalker', n: 2, stay: true }, remains: 'elder_stalker_remains', target: 'striker' }),
+  elder('elder_thorn', 'Mahakantak', 'thornling', 4150, 18, 2, 1.8, 2.2, 260, [50, 90], [['thorn', 1, 6, 10], ['fiber', 1, 4, 8]],
+    { kind: 'thornling', sites: ['oldStand'], sort: 2, need: 'boss:1', hours: 'rootedDay', attacks: [{ t: 'volley', proj: 'rootspike', n: 5, spread: 0.5, dmg: 14.4 }, { t: 'slam', radius: 3, dmg: 18, windup: 1 }], cd: CD,
+      adds: { mob: 'sproutling', n: 3, stay: true }, remains: 'elder_thorn_remains', target: 'striker' },
+    // a crest of three buds
+    [...grown('thornling', 2.2), ...[-0.3, 0, 0.3].map((x): Part => ({ s: [0.22, 0.5, 0.22], p: [0, 1.925, 0], o: [x, 0.5 + (x ? 0 : 0.15), 0], c: 0xe2452f, a: 'head' }))]),
+  elder('elder_bat', 'Mahajat', 'crag_bat', 4550, 24, 2, 4.6, 2.5, 340, [70, 110], [['feather', 1, 6, 10], ['hide', 1, 4, 6]],
+    { kind: 'crag_bat', sites: ['roost'], sort: 2, need: 'boss:5', hours: 'any', attacks: [{ t: 'charge', speed: 12, dmg: 24, windup: 0.8, dur: 0.8 }], cd: CD, adds: { mob: 'crag_bat', n: 3, at: [0.66, 0.33], roost: 4 }, remains: 'elder_bat_remains', target: 'striker' }),
+  elder('elder_ray', 'Rim Vihanga', 'rift_ray', 3300, 44, 12, 5.2, 3, 900, [160, 260], [['rift_scale', 1, 6, 10]],
+    { kind: 'rift_ray', sites: ['raySpot'], sort: 2, need: 'boss:5', hours: 'any', attacks: [{ t: 'charge', speed: 12, dmg: 44, windup: 0.8, dur: 0.8 }, { t: 'rain', proj: 'lightning', n: 8, radius: 6, dmg: 30.8 }], cd: CD, remains: 'elder_ray_remains', target: 'striker', air: true }),
+  elder('elder_shard', 'Spire Sakal', 'shardling', 4350, 50, 24, 2, 2.4, 1300, [220, 360], [['shard', 1, 6, 10], ['prismite_ore', 1, 3, 6]],
+    { kind: 'shardling', sites: ['stump'], sort: 2, need: 'boss:6', hours: 'any', attacks: [{ t: 'slam', radius: 5, dmg: 60, windup: 1, ring: ['aetherbolt', 8] }], cd: CD, adds: { mob: 'shardling', n: 2, at: [0.5] }, remains: 'elder_shard_remains', target: 'striker' }),
+);
 export const MOBS = new Map<string, MobDef>(M.map((m) => [m.key, m]));
 export const MOB_LIST = M;
 export const BOSSES = M.filter((m) => m.boss).sort((a, b) => a.boss!.n - b.boss!.n);
@@ -698,6 +765,8 @@ export const PROJECTILES: Record<string, ProjDef> = {
   prismray: { color: 0xf4f0ff, size: 0.28, speed: 19, gravity: 0, life: 5, glow: 1, trail: 0xf6a0f0 },
   moonblade: { color: 0xfff0d0, size: 0.32, speed: 17, gravity: 0, life: 5, glow: 1, trail: 0xd86af6 },
   cairnstar: { color: 0xffd27a, size: 0.34, speed: 16, gravity: 0, life: 6, glow: 1, trail: 0xffffff },
+  // the Wire Net (docs/rpg/DESIGN.md 4.3)
+  net: { color: 0xb8c8d8, size: 0.4, speed: 18, gravity: 8, life: 3, glow: 0 },
 };
 const BOLT = [0, 0, 0xfff0a0, 0x4fe6e0, 0xff7a2a, 0x9a5af0, 0x2ad6b0, 0x4fb6f6, 0xf6a0f0, 0xc06af6, 0xffd27a];
 for (let i = 2; i <= 10; i++) PROJECTILES['bolt' + i] = { color: BOLT[i], size: 0.2 + i * 0.012, speed: 26, gravity: 0, life: 2.5, glow: 1, trail: 0xffffff, pierce: i >= 7 };

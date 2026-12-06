@@ -2,6 +2,11 @@
 import { BLOCKS, T_DAMAGE, T_LIQUID, T_SOLID } from '../data/blocks';
 import { tx } from '../core/text';
 import type { Item } from '../data/items';
+import { type HarmKind, harmIndex } from '../data/harm';
+import { BURN_S, LOOSE_S, applyPlayer, healStops, looseDef, sleptStates, sporeHit, tickPlayerStates } from './states';
+import { oldPlanted } from './old';
+import { inFight } from './known';
+import { dawnPoints, knockMul, takenMul, tickSkills } from './skills';
 import { isNight } from './clock';
 import { endDig, endWindow } from './actions';
 import { PlayerBody } from './body';
@@ -11,6 +16,7 @@ import type { Realm } from './realm';
 import { PlayerStats } from './stats';
 import type { Sim } from './sim';
 import { goHome, sendTp } from './travel';
+import { SHOT } from './rules';
 import type { PlayerRecord } from './storage';
 
 export const STALL_AFTER = 90, LINGER = 30;
@@ -72,7 +78,7 @@ export interface SimPlayer {
   rtt: number;
   ackSeq: number; rngSeed: number; invDirty: boolean; statsDirty: boolean;
   /** Open window. Containers are named by cell only. */
-  window: null | { mode: 'station' | 'chest' | 'forge' | 'shop'; station?: string; x?: number; y?: number; z?: number; npc?: string; mob?: number;
+  window: null | { mode: 'station' | 'chest' | 'forge' | 'shop' | 'bench'; station?: string; x?: number; y?: number; z?: number; npc?: string; mob?: number;
                    /** The Guide lies over it: it is kept, and ops act as with no window. */
                    covered?: boolean;
                    sold: { id: number; it: Item; price: number }[] };
@@ -82,6 +88,12 @@ export interface SimPlayer {
   deadOnJoin: boolean;
   /** Shown as a toast when the player next turns active. */
   arriveMsg: string;
+  /** Seconds the body has stood still (`r3a`), counted by `tickSkills`. */
+  stillT: number;
+  /** Tick of the last blow the player struck on a creature or took from one (10.2, the fight rule); not saved. */
+  fightT: number;
+  /** The fire whose light the player was let into tonight (6.5), set by `fireNight` of src/sim/standing.ts; not saved. */
+  fireNight?: string;
 }
 
 /** Online, loaded, landed and heard from: the only state in which a player is hurt, targeted or ticked. */
@@ -97,7 +109,7 @@ export function newPlayer(id: string, slot: number, name: string, local: boolean
     loading: true, clientReady: false, arriving: -1, pendingBed: false, retCheck: false, tp: 0, sleeping: false, sleepAt: null, embedded: null,
     recallT: 0, hazardT: 0, fullT: 0, portalT: 0, portalArmed: true, actCredit: 0, useCredit: 0, digCredit: 0, dig: null,
     fallPeak: 0, grounded: false, speedBudget: 0, moveSeq: 0, lastMoveTick: 0, moveOkTick: 0, riseY: 0, riseTick: -1e9, airJumps: 0, uiOpen: false, usingItem: false, swingSeq: 0, hurtTick: -1e9, rtt: 0,
-    ackSeq: 0, rngSeed: 0, invDirty: false, statsDirty: false, window: null, fresh: true, deadOnJoin: false, arriveMsg: '',
+    ackSeq: 0, rngSeed: 0, invDirty: false, statsDirty: false, window: null, fresh: true, deadOnJoin: false, arriveMsg: '', stillT: 0, fightT: -1e9,
   };
 }
 
@@ -121,28 +133,40 @@ export function warnFull(sim: Sim, p: SimPlayer): void {
 
 export function gainXp(sim: Sim, p: SimPlayer, n: number): void {
   const st = p.stats, ups = st.addXp(Math.round(n));
+  // told in the step it is paid, with what the same kill puts in the pack (an older animal's share, dealt great remains)
+  p.statsDirty = true;
   if (!ups) return;
   st.recompute(p.inv); st.hp = st.maxHp;
   sim.sink.emit({ p: p.slot }, ['n', tx('banner:level', { n: st.level }), tx('banner.sub:level'), '#c8f58a']);
   sim.sink.emit({ p: p.slot }, ['s', 'levelup', 1, 1]);
 }
 
-/** Damage from something at (fx, fz). `from` is the creature that dealt it, when thorns should answer. */
+/** Damage from something at (fx, fz). `from` is the creature that dealt it, when thorns should answer. `kind`: the kind
+ *  of harm (docs/rpg/DESIGN.md 2.2.3): fire and loosening count half the armour and leave the player burning or
+ *  loosened 3 s; fall and sun count none. */
 /** The damage the player took: 0 when none (god or creative, out of play, dead, in i-frames, or a dodge). */
-export function hurtPlayer(sim: Sim, p: SimPlayer, dmg: number, fx: number, fz: number, cause: string, from: Mob | null = null, knock = 6): number {
+export function hurtPlayer(sim: Sim, p: SimPlayer, dmg: number, fx: number, fz: number, cause: string, from: Mob | null = null, knock = 6, kind: HarmKind = 'edge'): number {
   const b = p.body, st = p.stats;
   if (p.modes.god || p.modes.creative || st.dead || !active(p)) return 0;
-  const took = st.damage(dmg, sim.rnd);
+  const none = kind === 'fall' || kind === 'sun', half = kind === 'fire' || kind === 'loose';
+  // docs/rpg/DESIGN.md 1.6: Brace and At the sitter cut the blow and its knock before armour
+  const took = st.damage(dmg * takenMul(sim, p), sim.rnd, none, (half ? 0.5 : 1) * looseDef(p));
+  knock *= knockMul(sim, p);
   if (took === 0) return 0;
   if (took < 0) { sim.realms[p.dim].floater(b.x, b.y + 2, b.z, tx('hud:dodged'), '#9ad0ff', false); return 0; }
   p.hurtTick = sim.tick; wake(p);
+  if (from || cause === SHOT) p.fightT = sim.tick;
+  if (kind === 'fire') applyPlayer(sim, p, 'burn', BURN_S); else if (kind === 'loose') applyPlayer(sim, p, 'loose', LOOSE_S);
+  if (from) sporeHit(sim, p, from.def.key);
   // the knock carries the body farther than its own legs would: the movement check allows for it
   if (knock > 0) p.speedBudget += 2;
-  sim.sink.send(p.slot, { t: 'hurt', dmg: took, fx, fz, knock, cause });
-  if (from && st.d.thorns > 0) sim.realms[p.dim].mobs.hurt(from, took * st.d.thorns + 1, fx - b.x, fz - b.z, 2, false, p);
+  sim.sink.send(p.slot, { t: 'hurt', dmg: took, fx, fz, knock, cause, k: harmIndex(kind) });
+  if (from && st.d.thorns > 0) sim.realms[p.dim].mobs.hurt(from, took * st.d.thorns + 1, fx - b.x, fz - b.z, 2, false, p, null, 'edge');
   if (st.dead) onDeath(sim, p, cause);
   return took;
 }
+/** Whether a knock lifts this player's body (4.2: the Heavy Harness keeps it on its feet). The host's movement check reads it. */
+export const knockLifts = (p: SimPlayer): boolean => !oldPlanted(p.stats);
 
 export function onDeath(sim: Sim, p: SimPlayer, cause: string): void {
   const lost = Math.floor(p.inv.coins * 0.15), b = p.body, mobs = sim.realms[p.dim].mobs;
@@ -159,7 +183,7 @@ export function respawn(sim: Sim, p: SimPlayer): void {
 }
 /** The Recall Stone: home, then 30 s before it works again. False while it is still warm. */
 export function recall(sim: Sim, p: SimPlayer): boolean {
-  if (p.recallT > 0 || p.stats.dead) return false;
+  if (p.recallT > 0 || p.stats.dead || inFight(sim, p)) return false;
   p.recallT = 30; sim.sink.emit({ p: p.slot }, ['s', 'teleport', 1, 1]);
   sim.codex.recalled();
   goHome(sim, p);
@@ -171,7 +195,9 @@ const AROUND: readonly (readonly [number, number])[] = [[0.36, 0], [-0.36, 0], [
  *  The fall is judged where the body's moves are (movement.ts). */
 export function tickPlayer(sim: Sim, p: SimPlayer, dt: number): void {
   const b = p.body, st = p.stats, inv = p.inv, w = sim.realms[p.dim], rnd = sim.rnd;
-  const hit = (took: number, cause: string): void => { p.hurtTick = sim.tick; wake(p); sim.sink.send(p.slot, { t: 'hurt', dmg: took, fx: b.x, fz: b.z, knock: 0, cause }); };
+  const hit = (took: number, cause: string, kind: HarmKind): void => { p.hurtTick = sim.tick; wake(p); sim.sink.send(p.slot, { t: 'hurt', dmg: took, fx: b.x, fz: b.z, knock: 0, cause, k: harmIndex(kind) }); };
+  // lava and a great fire are fire (2.2.3): half the armour counts and the body burns; no dodge is rolled, as before
+  const burn = (raw: number, cause: string): void => { st.hurtT = 0; const took = st.damage(raw, rnd, false, 0.5 * looseDef(p), false); if (took > 0) { applyPlayer(sim, p, 'burn', BURN_S); hit(took, cause, 'fire'); if (st.dead) onDeath(sim, p, cause); } };
   st.sync(inv);
   const lay = p.sleepAt;
   if (p.sleeping && lay && Math.hypot(b.x - lay[0], b.y - lay[1], b.z - lay[2]) > SLEEP_MOVE) wake(p);
@@ -180,13 +206,13 @@ export function tickPlayer(sim: Sim, p: SimPlayer, dt: number): void {
   p.hazardT -= dt;
   if (p.hazardT <= 0) {
     p.hazardT = 0.5;
-    if (b.inLava && !p.modes.creative && !p.modes.god) { st.hurtT = 0; const took = st.damage(8, rnd, true); if (took > 0) { hit(took, 'lava'); if (st.dead) onDeath(sim, p, 'lava'); } }
+    if (b.inLava && !p.modes.creative && !p.modes.god) burn(8, 'lava');
     else for (let dy = 0; dy < 2; dy++) for (const [dx, dz] of AROUND) {
       const id = w.getBlock(Math.floor(b.x + dx), Math.floor(b.y + dy * 0.9 - (dx || dz ? 0 : 0.1)), Math.floor(b.z + dz));
       if (!T_DAMAGE[id] || T_LIQUID[id]) continue;
-      if (T_SOLID[id]) hurtPlayer(sim, p, T_DAMAGE[id] * 3, Math.floor(b.x + dx) + 0.5, Math.floor(b.z + dz) + 0.5, BLOCKS[id].name, null, 3);
+      if (T_SOLID[id]) hurtPlayer(sim, p, T_DAMAGE[id] * 3, Math.floor(b.x + dx) + 0.5, Math.floor(b.z + dz) + 0.5, BLOCKS[id].name, null, 3, 'edge');
       // a block a body stands in harms it as molten rock does, by the block's own amount
-      else if (!p.modes.creative && !p.modes.god) { st.hurtT = 0; const took = st.damage(T_DAMAGE[id], rnd, true), name = BLOCKS[id].name; if (took > 0) { hit(took, name); if (st.dead) onDeath(sim, p, name); } }
+      else if (!p.modes.creative && !p.modes.god) burn(T_DAMAGE[id], BLOCKS[id].name);
       dy = 2; break;
     }
     const da = p.deathAt;
@@ -195,11 +221,13 @@ export function tickPlayer(sim: Sim, p: SimPlayer, dt: number): void {
   }
   if (b.y < (p.dim === 2 ? 20 : -16) && !st.dead) {
     if (p.dim === 2 && !p.modes.creative) {
-      st.hurtT = 0; hit(st.damage(st.maxHp * 0.35, rnd, true), 'void');
+      st.hurtT = 0; hit(st.damage(st.maxHp * 0.35, rnd, true), 'void', 'fall');
       if (st.dead) onDeath(sim, p, 'void'); else { b.teleport(p.safe[0], p.safe[1] + 0.2, p.safe[2]); sendTp(sim, p, false); sim.sink.emit({ p: p.slot }, ['t', tx('toast:last_footing'), '#c8d0ff']); sim.codex.footing(); }
     } else { b.teleport(b.x, 220, b.z); sendTp(sim, p, false); }
   }
-  st.tick(dt, inv, b.sprinting);
+  tickPlayerStates(sim, p, dt);
+  tickSkills(sim, p, dt);
+  st.tick(dt, inv, b.sprinting, healStops(p));
 }
 
 /** What was held for the player (refunds, loot, drops it could not reach) goes into the pack as room allows, oldest first. */
@@ -234,11 +262,20 @@ export function useBed(sim: Sim, p: SimPlayer, x: number, y: number, z: number):
   p.bed = [x, y, z]; p.statsDirty = true;
   if (!sim.isNight()) { tell(tx('toast:bed_set'), '#b8f070'); return; }
   if (sim.realms[0].mobs.nearestHostile(b.x, b.y, b.z, 14) || sim.events.active) { tell(tx('toast:no_rest'), '#ff9a8a'); return; }
+  if (heldTonight(sim)) { tell(tx('toast:no_rest_held'), '#ff9a8a'); return; }
   p.sleeping = true; p.sleepAt = [b.x, b.y, b.z];
   sim.codex.rested(sim.realms[0].getBlock(x, y, z));
   nightCheck(sim);
 }
 
+/** Whether a stone is held tonight (11.2): its night is the crew's work, so sleep never jumps it. */
+function heldTonight(sim: Sim): boolean {
+  const n = sim.shared.night;
+  return !!n && n.day === Math.floor(sim.shared.clock) && !!n.held?.length;
+}
+/** A player slept the night through: the clock passed first light while they slept, or the night was jumped with them
+ *  asleep (docs/rpg/DESIGN.md 2.3 overdrive, 1.4 let-go points). Whether the bed was their own is for each to judge. */
+function slept(sim: Sim, p: SimPlayer): void { sleptStates(sim, p); dawnPoints(sim, p); }
 /** Who rests, as last told to the Overworld: a toast goes out when it changes. */
 const restTold = new WeakMap<Sim, string>();
 /** The night passes when every active, living player of the Overworld sleeps. Stalled, lingering and loading players, and
@@ -246,7 +283,7 @@ const restTold = new WeakMap<Sim, string>();
 function nightCheck(sim: Sim): void {
   const night = isNight(sim.shared.clock), all: SimPlayer[] = [], sleepers: string[] = [];
   for (const q of sim.players.values()) {
-    if (q.sleeping && (!night || q.dim !== 0 || q.stats.dead || q.parked)) wake(q);
+    if (q.sleeping && (!night || q.dim !== 0 || q.stats.dead || q.parked)) { if (!night && q.dim === 0 && !q.stats.dead && !q.parked) slept(sim, q); wake(q); }
     if (q.dim === 0 && !q.parked && active(q) && !q.stats.dead) { all.push(q); if (q.sleeping) sleepers.push(q.name); }
   }
   if (!all.length || !sleepers.length) { restTold.delete(sim); return; }
@@ -260,8 +297,9 @@ function nightCheck(sim: Sim): void {
     return;
   }
   restTold.delete(sim);
+  if (heldTonight(sim)) return;
   sim.shared.clock = Math.floor(sim.shared.clock) + 1.02;
-  for (const q of all) { wake(q); q.stats.buffs.set('dawn', 180); q.stats.recompute(q.inv); }
+  for (const q of all) { slept(sim, q); wake(q); q.stats.buffs.set('dawn', 180); q.stats.recompute(q.inv); }
   sim.sink.emit({ dim: 0 }, ['n', tx('banner:morning'), tx('banner.sub:morning'), '#ffe9a8']);
 }
 

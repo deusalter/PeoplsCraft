@@ -10,7 +10,7 @@ import { B, BLOCKS, BROKEN_FLAG, T_LAYER } from './data/blocks';
 import { BIOMES } from './data/biomes';
 import { DIMS } from './data/dims';
 import { type Item, ITEMS, TIERS, article, item } from './data/items';
-import { NPCS } from './data/npcs';
+import { NPCS, type NpcDef } from './data/npcs';
 import { BlockClient } from './client/blocks';
 import { Combat } from './client/combat';
 import { EntityStore } from './client/entities';
@@ -28,14 +28,18 @@ import { Env, Gfx } from './render/gfx';
 import { Icons } from './render/icons';
 import { ItemModels } from './render/itemModel';
 import type { MobView } from './render/mobView';
+import { knockBody } from './sim/body';
 import { STEP, isNight, moonPhase } from './sim/clock';
 import { BURST } from './sim/fx';
 import type { Inventory } from './sim/inventory';
 import { rayHitMobs } from './sim/mobhit';
 import { npcOf } from './sim/npcs';
-import * as rules from './sim/rules';
 import { SHOT } from './sim/rules';
 import type { PlayerStats } from './sim/stats';
+import { oldGait, oldPlanted } from './sim/old';
+import { RpgMirror } from './client/rpg';
+import { openMap } from './ui/mapView';
+import { type MapModel, mapModel } from './ui/models/map';
 import { DebugOverlay } from './ui/debug';
 import { Hud, el } from './ui/hud';
 import { GameMenu, Settings, noSaveText } from './ui/menus';
@@ -68,6 +72,8 @@ const DIGITS = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Dig
 const DRIVEN_MS = 500;
 // Interaction prompts, built once so the per-tick prompt check allocates nothing.
 const IS_NPC = (m: MobView): boolean => m.def.ai === 'npc';
+/** A fire's window (docs/rpg/DESIGN.md 6.10): the shop with no goods, under the fire's name (names.json `fire_ring`). */
+const FIRE_SHOP: NpcDef = { key: 'fire', mob: 'ashen_raider', name: 'Sand-country Fire', need: {}, why: '', lines: [], goods: [] };
 const SUMMON_USE: string[] = [], ALTAR_OFFER: string[] = [], ALTAR_NEED: string[] = [], TRADE_PROMPT = new Map<string, string>();
 for (const it of ITEMS.values()) if (it.use?.startsWith('summon')) {
   const n = +it.use.slice(6);
@@ -83,6 +89,8 @@ export class Game {
   readonly session: Session; readonly invc: InvClient; readonly blocks: BlockClient; readonly combat: Combat; readonly fx: FxPlay;
   readonly particles = new Particles(); readonly boxes = new BoxBatch(); readonly audio = new GameAudio();
   readonly ents: EntityStore;
+  /** The mirrors of step 5 state (docs/rpg/DESIGN.md 0.7). */
+  readonly rpg = new RpgMirror();
   readonly icons: Icons; readonly models: ItemModels; readonly hud: Hud; readonly win: Windows; readonly menu: GameMenu;
   readonly quests: QuestView;
   time = 0; ready = false; paused = false;
@@ -157,24 +165,26 @@ export class Game {
     this.climate = new Climate(0);
     this.world.vox.attach(s);
     this.invc = new InvClient(s, () => this.flags);
+    this.invc.asks = () => this.rpg.asks;
     this.gfx.scene.add(this.world.group, this.boxes.mesh, this.particles.mesh);
     this.gfx.shadowCasters = this.world.group;
     this.gfx.boxCaster = this.boxes;
     this.input = new Input(canvas);
     this.interact = new Interact(this.gfx.scene, this.world, this.player);
     this.ents = new EntityStore(this, this.models); this.ents.connect(s);
+    this.rpg.connect(s); this.ents.onGone = (id) => this.rpg.forget(id);
     this.gfx.scene.add(this.ents.mobRender.shadows.mesh, this.ents.dropRender.group, this.ents.playerRender.group);
     this.hud = new Hud(ui, this); this.win = new Windows(ui, this); this.win.channel = this.invc; this.menu = new GameMenu(ui, this);
     this.debug = new DebugOverlay(ui);
     this.quests = new QuestView(this);
     this.fx = new FxPlay(this); this.fx.connect(s);
     this.blocks = new BlockClient({
-      vox: this.world.vox, session: s, inv: this.invc, bodies: this.ents, me: this.invc, body: this.player, autoTool: () => cfg.settings.autoTool,
+      vox: this.world.vox, session: s, inv: this.invc, bodies: this.ents, me: this.invc, body: this.player, autoTool: () => cfg.settings.autoTool, loose: (x, y, z) => this.rpg.isLoose(x, y, z),
       view: { burst: (x, y, z, id) => this.fx.burst(BURST.block, x, y, z, id, 0), play: (n, v, r) => this.audio.play(n, v, r), digTick: (x, y, z, id, nx, ny, nz) => this.digTick(x, y, z, id, nx, ny, nz) },
     });
     this.blocks.attach(s);
     this.combat = new Combat({
-      player: this.player, interact: this.interact, ents: this.ents, audio: this.audio, win: this.win, toast: (t, c) => this.toast(t, c), swing: () => { this.swing = 1; },
+      player: this.player, interact: this.interact, ents: this.ents, audio: this.audio, win: this.win, toast: (t, c) => this.toast(t, c), swing: () => { this.swing = 1; }, states: () => this.rpg.ps,
       burst: (x, y, z, id) => { this.fx.burst(BURST.block, x, y, z, id, 0); this.audio.play('break_' + BLOCKS[id].sound, 0.9); },
     }, s, this.invc, this.blocks, this.ents);
 
@@ -233,9 +243,10 @@ export class Game {
     s.on('saved', (m) => this.onSaved(m));
     s.on('error', (m) => { this.ready = false; this.showLoading(m.msg || tx('error:closed')); });
     this.invc.onOpen = (m, box) => {
-      const n = m.mode === 'shop' ? NPCS.find((q) => q.key === m.npc) : undefined;
+      const n = m.mode === 'shop' ? (m.npc === 'fire' ? FIRE_SHOP : NPCS.find((q) => q.key === m.npc)) : undefined;
       if (m.mode === 'forge' && box?.kind === 'forge') { this.audio.play('click'); this.win.show('forge', { forge: box }); }
       else if (m.mode === 'chest' && box?.kind === 'chest') { this.audio.play('chest'); this.win.show('chest', { chest: box.s }); }
+      else if (m.mode === 'bench' && box?.kind === 'bench') { this.audio.play('click'); this.win.show('bench', { bench: box }); }
       else if (n) { this.audio.play('click'); this.win.show('shop', { shop: n, said: m.said }); }
       // nothing to show for it: the host must not go on holding a window this client never opened
       else this.invc.send({ o: 'close' });
@@ -285,18 +296,23 @@ export class Game {
     const l = this.loading; this.loading = null;
     if (l) { const rm = (): void => l.remove(); l.classList.add('out'); l.addEventListener('transitionend', rm, { once: true }); setTimeout(rm, 700); }
   }
+  /** What the map is drawn from (docs/rpg/DESIGN.md 10.9). */
+  mapInput(tab: 0 | 1 | 2 | string = this.dim as 0 | 1 | 2, scale: 8 | 4 | 2 = 4): MapModel {
+    const p = this.player, so = this.hud.social;
+    return mapModel({ seed: this.seed, gen: this.gen, climate: this.climate, rpg: this.rpg, members: so.list(), pings: so.pings, me: { dim: this.dim, x: p.x, z: p.z, yaw: p.yaw },
+      bed: this.spawn, fall: this.deathAt, flags: this.flags, tab, scale, players: this.ents.players, inv: this.invc.inv, recallT: this.invc.recallT });
+  }
   private onHurt(m: S2COf<'hurt'>): void {
     const p = this.player, st = this.stats;
     if (m.cause === 'fall') { this.hud.flashHurt(); this.audio.play('hurt'); p.shake(0.4); return; }
     if (m.cause === 'lava') { this.hud.flashHurt(); this.audio.play('fizz'); return; }
+    if (m.cause === 'burning') { this.hud.flashHurt(); return; }
     if (m.cause === 'void') { this.hud.flashHurt(); this.audio.play('teleport'); return; }
     // where the blow came from, in view space: forward is (-sin yaw, -cos yaw), right is (cos yaw, -sin yaw)
     const sx = m.fx - p.x, sz = m.fz - p.z, sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
     this.hud.flashHurt(Math.hypot(sx, sz) < 0.05 ? undefined : Math.atan2(cy * sx - sy * sz, -sy * sx - cy * sz));
     p.shake(Math.min(0.7, 0.25 + m.dmg / st.maxHp)); this.audio.play('hurt');
-    const dx = p.x - m.fx, dz = p.z - m.fz, l = Math.hypot(dx, dz) || 1, kr = 1 - Math.min(0.9, st.d.knockRes);
-    p.kbx += (dx / l) * m.knock * kr; p.kbz += (dz / l) * m.knock * kr;
-    if (p.onGround && kr > 0.3) p.vy = 5;
+    knockBody(p, m.fx, m.fz, m.knock, st.d.knockRes, oldPlanted(st));
   }
   private onDead(m: S2COf<'dead'>): void {
     const c = m.cause, st = this.stats;
@@ -304,7 +320,7 @@ export class Game {
     st.dead = this.invc.dead = true; st.hp = 0;
     if (c === '') { this.menu.death(tx('fall:cause.none'), 0); return; }
     this.audio.play('death'); this.win.close(true);
-    const line = c === 'fall' ? tx('fall:cause.fall') : c === 'lava' ? tx('fall:cause.lava') : c === 'void' ? tx('fall:cause.void') : c === 'hunger' ? tx('fall:cause.hunger') : c === SHOT ? tx('fall:cause.shot') : tx('fall:cause.slain', { name: c });
+    const line = c === 'fall' ? tx('fall:cause.fall') : c === 'lava' ? tx('fall:cause.lava') : c === 'void' ? tx('fall:cause.void') : c === 'hunger' ? tx('fall:cause.hunger') : c === 'burning' || c === 'spore' || c === 'arm' ? tx('fall:cause.' + c) : c === SHOT ? tx('fall:cause.shot') : tx('fall:cause.slain', { name: c });
     this.menu.death(line, m.lost, tx('fall:at', { x: m.at[1], y: m.at[2], z: m.at[3] }));
   }
   private onSaved(m: S2COf<'saved'>): void {
@@ -402,6 +418,15 @@ export class Game {
     if (this.menu.open) return false;
     if (this.win.open && this.win.key(code, e)) return true;
     if (code === 'KeyE') { if (this.win.open) this.win.close(); else this.win.show('inv'); return true; }
+    // docs/rpg/DESIGN.md 10.1: M opens the map
+    if (code === 'KeyM' && !this.win.open) {
+      return openMap(this.ui, {
+        model: (tab, scale) => this.mapInput(tab, scale),
+        mark: (d, x, z, i) => this.session.send({ t: 'mark', d, x, z, i }), unmark: (id) => this.session.send({ t: 'unmark', id }),
+        travel: () => this.session.send({ t: 'travel' }),
+        opened: () => { this.input.uiMode = true; this.input.unlock(); }, closed: () => { this.input.uiMode = false; void this.input.lock(); },
+      });
+    }
     if (code === 'KeyG') { this.win.toggleGuide(); return true; }
     if (code === 'KeyK') { this.win.toggleCodex(); return true; }
     if (code === 'F3') { this.debug.toggle(); return true; }
@@ -422,7 +447,8 @@ export class Game {
     if (inp.hit('KeyQ')) invc.send({ o: 'dropHeld', all: inp.down('ControlLeft') || inp.down('ControlRight') });
     // the body and the hand read derived stats below: fold in what the keys above and the host's last word changed
     st.sync(inv);
-    p.moveMult = (1 + st.d.speed) * (p.inWater ? 1 + st.d.swim : 1); p.jumpMult = Math.sqrt(1 + st.d.jump); p.extraJumps = st.d.extraJump;
+    const gait = oldGait(st);
+    p.moveMult = (1 + st.d.speed) * (p.inWater ? 1 + st.d.swim : 1) * gait.mul; p.canSprint = gait.sprint; p.jumpMult = Math.sqrt(1 + st.d.jump); p.extraJumps = st.d.extraJump;
     p.autoJump = this.cfg.settings.autoJump; p.canFly = invc.modes.creative && this.cfg.settings.flyToggle;
     p.frozen = st.dead;
     p.tick(dt, inp, w, this.time);
@@ -479,8 +505,8 @@ export class Game {
     else if (h.hit && h.dist < this.blocks.reach()) {
       const u = BLOCKS[h.id].use;
       if (u && u.startsWith('altar')) { const n = +u.slice(5), held = inv.held(); prompt = this.ents.boss() ? null : held && item(held.k).use === SUMMON_USE[n] ? (n === 7 && !isNight(this.clock) ? tx('prompt:night_only') : ALTAR_OFFER[n]) : ALTAR_NEED[n]; }
-      else if (u) prompt = u === 'bed' ? tx('prompt:bed') : u === 'guestbed' ? tx('prompt:room') : u === 'berries' ? tx('prompt:berries') : u === 'nest' ? null : tx('prompt:open');
-      else if (!rules.canHarvest(h.id, inv) && BLOCKS[h.id].hard >= 0) { const tier = TIERS[Math.max(0, BLOCKS[h.id].power - 1)].name; prompt = tx('prompt:needs_pick', { a: article(tier), tier }); }
+      else if (u) prompt = u === 'bed' ? tx('prompt:bed') : u === 'guestbed' ? tx('prompt:room') : u === 'berries' ? tx('prompt:berries') : u === 'nest' || u === 'burn' || u === 'fitted' ? null : tx('prompt:open');
+      else if (!this.blocks.harvests(h.id) && BLOCKS[h.id].hard >= 0) { const tier = TIERS[Math.max(0, BLOCKS[h.id].power - 1)].name; prompt = tx('prompt:needs_pick', { a: article(tier), tier }); }
     }
     this.hud.setPrompt(this.win.open || this.menu.open ? null : !inp.locked && !inp.uiMode ? tx('prompt:take_control') : prompt);
   }

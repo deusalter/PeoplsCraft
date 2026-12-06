@@ -167,7 +167,7 @@ const modifiers = [], rarities = [];
     else {
       const o = a.list[3] ?? '', d = new RegExp(`desc: ${STR}`).exec(o);
       desc = d ? lit(d[1]) : '';
-      cls = /weapon:/.test(o) ? 'weapon' : /ammoDmg:/.test(o) ? 'ammo' : /use: '(door|gate\d)'/.test(o) ? 'placed' : /food:|heal:|restoreMana:|buff:|use: 'recall'/.test(o) ? 'food' : '';
+      cls = /weapon:/.test(o) ? 'weapon' : /armor:/.test(o) ? 'armour' : /ammoDmg:/.test(o) ? 'ammo' : /use: '(net|jar)'/.test(o) ? 'food' : /use: '(door|gate\d)'/.test(o) ? 'placed' : /food:|heal:|restoreMana:|buff:|use: 'recall'/.test(o) ? 'food' : '';
       if (!cls) { fail(`${F_ITEMS}:${line}: item '${key}' is of no class this script knows (tool, weapon, armour, ammunition, material, food, trinket, bait, placed)`); continue; }
     }
     items.push({ key, name, desc, line, cls });
@@ -328,7 +328,41 @@ const SURFACES = {
   'codex.read':   { about: 'Codex: what a crew can work out from it, said as a guess', voice: 'note', limit: 220, assign: 'sites' },
   'codex.born':   { about: 'Codex: what householders say of it', voice: 'born', limit: 220, assign: 'sites' },
   'codex.sand':   { about: 'Codex: what the sand-country people say of it, as far as the Deserter tells it', voice: 'sand', limit: 220, assign: 'sites' },
+  // ---- step 5 (docs/rpg/DESIGN.md 0.8): each surface's file, and per entry where one surface has entries in two files ----
+  'harm.name':    { about: 'Name of a kind of harm (2.2)', voice: 'label', limit: 12, assign: 'rpg-harm' },
+  'matter.name':  { about: 'Name of what a body is made of (2.2)', voice: 'label', limit: 14, assign: 'rpg-harm' },
+  'state.name':   { about: 'Name of a state of a body, a player\'s or (m_) a creature\'s (2.3)', voice: 'label', limit: 14, assign: 'rpg-harm' },
+  'state.does':   { about: 'What a player\'s state does, on the States tab (2.11)', voice: 'label', limit: 80, assign: 'rpg-harm' },
+  'state.ends':   { about: 'What ends a player\'s state, on the States tab (2.11)', voice: 'label', limit: 80, assign: 'rpg-harm' },
+  'beast.matter': { about: 'Bestiary: what a creature is made of and what goes through it (2.11)', voice: 'note', limit: 90, assign: 'rpg-harm' },
+  'skill.name':   { about: 'Name of a node of a skill tree (1.2)', voice: 'label', limit: 22, assign: 'rpg-skills' },
+  'skill.does':   { about: 'What a node does, with its numbers as slots (1.9)', voice: 'label', limit: 96, assign: 'rpg-skills' },
+  'skill.tree':   { about: 'Name of a tree (1.1)', voice: 'label', limit: 14, assign: 'rpg-skills' },
+  'skill.ui':     { about: 'Words of the Practice tab (1.10)', voice: 'label', limit: 40, assign: 'rpg-skills' },
+  'rework.ui':    { about: 'Words of the bench window (3.9)', voice: 'label', limit: 48, assign: 'rpg-gear' },
+  'old.note':     { about: 'An arrival\'s working note on a named old thing, in its tooltip (4.8)', voice: 'note', limit: 90, lines: [2, 3], assign: 'rpg-gear' },
+  'ask.title':    { about: 'Journal, Asked: what an ask is, as a label (5.8)', voice: 'label', limit: 48, assign: 'rpg-asks' },
+  'ask.said':     { about: 'Journal, Asked: the asker\'s own sentence (5.8)', voice: 'born', limit: 140, assign: 'rpg-asks' },
+  'ask.met':      { about: 'The asker\'s line when an ask is paid (5.8)', voice: 'born', limit: 120, assign: 'rpg-asks' },
+  'ask.ui':       { about: 'Words of the Asked list and the shop\'s give button (5.9)', voice: 'label', limit: 40, assign: 'rpg-asks' },
+  'standing.notch': { about: 'What a notch of standing opens, on the Standing tab (6.10)', voice: 'label', limit: 30, assign: 'rpg-standing' },
+  'standing.rise': { about: 'What raises standing with a people, a line each (6.10)', voice: 'label', limit: 60, lines: [5, 7], assign: 'rpg-standing' },
+  'standing.fall': { about: 'What lowers standing with a people, a line each (6.10)', voice: 'label', limit: 60, lines: [5, 7], assign: 'rpg-standing' },
+  'folk.loose':   { about: 'Townsperson at householder notch 3: what a killing let loose; key is <who>.<n> (6.2)', voice: 'born', limit: 140, assign: 'rpg-standing' },
+  'fire.tell':    { about: 'Sand-country people at notch 5: their telling of a kind of stone (6.2)', voice: 'sand', limit: 160, assign: 'rpg-standing' },
+  'eight.born':   { about: 'The eight, bestiary step born: what householders saw that killing let loose (0.9)', voice: 'born', limit: 200, assign: 'rpg-standing' },
+  'fire.ui':      { about: 'The three buttons of a fire\'s window (6.10)', voice: 'label', limit: 40, assign: 'rpg-standing' },
+  'elder.up':     { about: 'Under the compass when an older animal\'s bar first shows (8.8)', voice: 'sight', limit: 80, assign: 'rpg-elders' },
+  'folk.elder':   { about: 'The wayfinder\'s telling of an older animal, for the bounty ask (8.8)', voice: 'born', limit: 140, assign: 'rpg-elders' },
+  'map.ui':       { about: 'Words of the map (10.8)', voice: 'label', limit: 40, assign: 'rpg-map' },
+  'mark.name':    { about: 'Name of a kind of mark on the map (10.8)', voice: 'label', limit: 12, assign: 'rpg-map' },
+  'folk.unsupplied': { about: 'Townsperson the morning after a night their hearth was not supplied (7.8)', voice: 'born', limit: 120, assign: 'rpg-turn' },
+  'folk.draw':    { about: 'The wayfinder, when what draws stands near the beds (7.5)', voice: 'born', limit: 120, assign: 'rpg-turn' },
+  'folk.sit':     { about: 'Townsperson who sits at a great stone; key is <who>.<asked|dusk|held|dark> (11.8)', voice: 'born', limit: 120, assign: 'rpg-stones' },
+  'stone.ui':     { about: 'Words of the sit list, the charge and the held-stone strip (11.8)', voice: 'label', limit: 48, assign: 'rpg-stones' },
 };
+/** The file each step 5 entry is written in where its surface is shared with step 4 or another part (0.8). */
+const RPG_ASSIGN = new Map();
 
 const entries = new Map();
 const covered = new Set();   // "kind:key" for every key of src/data that some entry needs
@@ -345,13 +379,13 @@ function add(surface, key, o = {}) {
     file = own.slice(0, i); line = +own.slice(i + 1); at = ids.length > 1 ? ids : undefined;
   } else if (o.missing) { fail(o.missing); }
   const now = o.now || (o.planned ? '' : PREV[id]?.now ?? '');
-  const e = { surface, key, needs: o.needs ?? [], file, line, now, voice: o.voice ?? s.voice, limit: o.limit ?? s.limit, assign: s.assign };
+  const e = { surface, key, needs: o.needs ?? [], file, line, now, voice: o.voice ?? s.voice, limit: o.limit ?? s.limit, assign: RPG_ASSIGN.get(id) ?? o.assign ?? s.assign };
   const lines = o.lines ?? s.lines;
   if (lines) e.lines = lines;
   const slots = o.slots ?? [...new Set(e.now.match(/\{[a-z_]+\}/g) ?? [])];
   if (slots.length) e.slots = slots;
   if (o.note) e.note = o.note;
-  if (o.planned) e.planned = true;
+  if (o.planned && !ids?.length) e.planned = true;
   if (o.empty) e.empty = true;
   if (o.must) e.must = o.must;
   if (at) e.at = at;
@@ -395,11 +429,16 @@ const CODEX = [
   // matter that is no hardness
   ['matter:gold', SBR], ['matter:lees', ALL4], ['matter:crystal', ALL4], ['matter:salt', SBR], ['matter:remains', ALL4], ['matter:great_remains', ALL4],
   // the peoples
-  ['people:householders', ['seen', 'read', 'sand']], ['people:sand', SBRB], ['people:peopls', ['read', 'born', 'sand']],
+  ['people:householders', ['seen', 'read', 'sand']], ['people:sand', ALL4], ['people:peopls', ['read', 'born', 'sand']],
   // old things
   ['old:cutter_saw', SBR], ['old:ward_core', SBR], ['old:pot_crystal', SBR], ['old:made_bait', ALL4], ['old:old_bed', SBRB], ['old:recall_stone', SBRB], ['old:token', ['seen', 'read', 'sand']],
   // the ground: what a crew knows of how this ground works (1.10)
   ['ground:floor', SBR], ['ground:set', SBR], ['ground:way', ALL4], ['ground:light', SBR], ['ground:moon', SBRB], ['ground:ward', ALL4], ['ground:hosts', ALL4], ['ground:mouth', SBRB],
+  // step 5 (docs/rpg/DESIGN.md 0.9)
+  ['ground:rework', ['seen']], ['ground:settle', ['seen']],
+  ['old:hunter_harness', ['seen']], ['old:long_pike', ['seen']], ['old:stone_staff', ['seen']], ['old:flier_net', ['seen']], ['old:lees_jar', ['seen']],
+  ['site:sand_store', ['seen', 'sand']], ['site:sea_store', ['seen']], ['site:mud_store', ['seen']], ['site:quarry_store', ['seen']], ['site:air_store', ['seen']],
+  ['block:fitted_stone', ['seen']], ['ground:draw', ['seen']], ['ground:held', ['seen']], ['ground:grown', ['seen']],
 ];
 // Hardnesses that householders dispute (6.2): these have a born step.
 const MATERIAL_BORN = new Set(['lumenite', 'cinder', 'umbrite']);
@@ -452,6 +491,8 @@ for (const m of mobs) {
   if (m.act === 'boss') continue;
   // the householder on the road (plan C row 18) is a body of no townsperson: its lines are walker.say
   if (m.act === 'npc') { if (!npcMobs.has(m.key) && m.key !== 'n_walker') fail(`${F_MOBS}:${m.line}: the townsperson body '${m.key}' belongs to nobody in ${F_NPCS}`); continue; }
+  // the older animals have their two steps among step 5's entries (docs/rpg/DESIGN.md 0.9)
+  if (m.key.startsWith('elder_')) continue;
   if (!['passive', 'fish', 'melee', 'ranged', 'hopper', 'flyer', 'minion'].includes(m.act)) { fail(`${F_MOBS}:${m.line}: creature '${m.key}' has a way of acting ('${m.act}') this script does not know`); continue; }
   const needs = ['mob:' + m.key];
   add('beast.sight', m.key, { needs, file: F_MOBS, line: m.line, voice: SIGHT_BY_CREW.has(m.key) ? 'note' : 'born' });
@@ -522,6 +563,99 @@ for (const [key, steps] of CODEX) {
   const m = /^place:(\d)$/.exec(key);
   if (m) needs.push('dim:' + m[1]);
   for (const st of steps) add('codex.' + st, key, { needs, planned: true });
+}
+// ---- step 5: every entry of the Text headings of docs/rpg/DESIGN.md, in the file of its part (0.8) ----
+{
+  const TOWNSFOLK = ['wayfinder', 'provisioner', 'smith', 'apothecary', 'tinker', 'runescribe', 'beastcaller'];
+  const ELDERS = ['elder_shade', 'elder_lurker', 'elder_gnawer', 'elder_knight', 'elder_stalker', 'elder_thorn', 'elder_bat', 'elder_ray', 'elder_shard'];
+  const BEASTS = mobs.filter((m) => !['boss', 'npc', 'minion'].includes(m.act) && !m.key.startsWith('elder_')).map((m) => m.key);
+  const NODES = ['m1', 'm2', 'm3a', 'm3b', 'm4', 'm5', 'm6a', 'm6b', 'r1', 'r2', 'r3a', 'r3b', 'r4', 'r5', 'r6a', 'r6b', 'c1', 'c2', 'c3a', 'c3b', 'c4', 'c5', 'c6a', 'c6b',
+    't1', 't2', 't3a', 't3b', 't4', 't5', 't6a', 't6b', 'k1', 'k2', 'k3a', 'k3b', 'k4', 'k5', 'k6a', 'k6b'];
+  const ASKS = ['stock', 'nest', 'floor', 'elder', 'hide', 'coal', 'ore', 'fresh', 'caps', 'rust', 'lines', 'breed', 'sandstore', 'altar2', 'fuel'];
+  const DESERTER_ASKS = new Set(['sandstore', 'altar2', 'fuel']);
+  const R = [];   // [surface, key, file, options]
+  const e = (surface, key, file, o = {}) => R.push([surface, key, file, o]);
+  // 2.10 (parts 1 and 2)
+  for (const k of ['edge', 'weight', 'fire', 'loose', 'fall', 'sun']) e('harm.name', k, 'rpg-harm');
+  for (const k of ['growth', 'jelly', 'fungus', 'shade', 'hide', 'stone', 'crystal', 'coal', 'grit', 'lees', 'pale', 'flesh']) e('matter.name', k, 'rpg-harm');
+  for (const k of ['draw', 'spore', 'overdrive', 'burn', 'loose', 'carry']) { e('state.name', k, 'rpg-harm'); e('state.does', k, 'rpg-harm', k === 'spore' || k === 'overdrive' ? { slots: ['{n}'] } : {}); e('state.ends', k, 'rpg-harm'); }
+  for (const k of ['loose', 'burn', 'down', 'pin', 'grip', 'turned']) e('state.name', 'm_' + k, 'rpg-harm');
+  for (const k of BEASTS) e('beast.matter', k, 'rpg-harm', { needs: ['mob:' + k] });
+  for (const k of ['spore', 'burning', 'arm']) e('fall', 'cause.' + k, 'rpg-harm');
+  for (const k of ['spore_first', 'draw_on', 'burned_kill', 'rpg_later']) e('toast', k, 'rpg-harm');
+  for (const k of ['harm_kind', 'yields', 'turns']) e('tip', k, 'rpg-harm', k === 'harm_kind' ? { slots: ['{kind}'] } : {});
+  // 1.9 (part 3)
+  for (const k of NODES) { e('skill.name', k, 'rpg-skills'); e('skill.does', k, 'rpg-skills'); }
+  for (const k of ['melee', 'ranged', 'magic', 'summon', 'cut']) e('skill.tree', k, 'rpg-skills');
+  for (const k of ['points', 'take', 'letgo', 'keep', 'back_at_dawn', 'full', 'no_points', 'needs_row', 'fork_taken', 'deeper_first', 'too_many', 'read_only', 'main_tree']) e('skill.ui', k, 'rpg-skills');
+  e('toast', 'practice_back', 'rpg-skills', { slots: ['{n}'] });
+  // 3.8, 4.8 (part 4)
+  for (const k of ['bench2', 'bench3', 'bench4', 'bench5', 'sealed_bench']) e('block.desc', k, 'rpg-gear', { limit: 90 });
+  for (const k of ['title', 'work', 'costs', 'quench_none', 'quench_bar', 'quench_remains', 'quench_elder', 'quench_crystal', 'quench_charge', 'spent', 'too_hard', 'old', 'no_bars', 'no_fuel', 'not_piece', 'not_quench', 'left', 'odds', 'likely', 'slot_piece', 'slot_bars', 'slot_quench']) e('rework.ui', k, 'rpg-gear', { slots: { costs: ['{n}', '{bar}', '{fuel}'], left: ['{n}'], odds: ['{hazard}', '{plain}'], likely: ['{list}'] }[k] });
+  e('tip', 'burns', 'rpg-gear');
+  for (const k of ['settled', 'bench_spent']) e('toast', k, 'rpg-gear', { limit: 60 });
+  for (const k of ['hunter_harness', 'long_pike', 'stone_staff', 'flier_net', 'lees_jar']) e('old.note', k, 'rpg-gear');
+  for (const k of ['hunter_harness', 'long_pike', 'stone_staff']) e('gear.desc', k, 'rpg-gear', { voice: 'label', limit: 60 });
+  for (const k of ['flier_net', 'lees_jar']) e('item.desc', k, 'rpg-gear', { voice: 'label', limit: 60 });
+  // 6.9 (part 5)
+  for (const k of ['h.1', 'h.2', 'h.3', 'h.4', 's.1', 's.2', 's.3', 's.4', 's.5']) e('standing.notch', k, 'rpg-standing');
+  for (const k of ['h', 's']) { e('standing.rise', k, 'rpg-standing'); e('standing.fall', k, 'rpg-standing'); }
+  for (const w of TOWNSFOLK) for (let n = 1; n <= 8; n++) e('folk.loose', `${w}.${n}`, 'rpg-standing', { needs: ['npc:' + w, 'boss:' + n] });
+  for (const n of [1, 2, 3, 5, 7, 8]) e('fire.tell', 'altar' + n, 'rpg-standing');
+  for (const k of ['fuel_taken', 'night_token', 'walk', 'walk_home', 'walk_refused']) e('fire.say', k, 'rpg-standing', { lines: [1, 2], limit: 100 });
+  for (const b of bosses) e('eight.born', b.key, 'rpg-standing', { needs: ['mob:' + b.key, 'boss:' + b.n] });
+  for (const k of ['notch_up', 'notch_down']) e('toast', k, 'rpg-standing', { limit: 60, slots: ['{people}', '{opens}'] });
+  for (const k of ['fuel', 'night', 'walk']) e('fire.ui', k, 'rpg-standing');
+  // 5.8 (part 6)
+  for (const k of ASKS) {
+    const voice = DESERTER_ASKS.has(k) ? 'sand' : 'born';
+    const slots = { floor: ['{stone}'], elder: ['{name}'], hide: ['{n}'], coal: ['{n}'], ore: ['{n}', '{item}'], caps: ['{n}'], lines: ['{stone}'], fuel: ['{n}'] }[k];
+    e('ask.title', k, 'rpg-asks', slots ? { slots } : {}); e('ask.said', k, 'rpg-asks', { voice }); e('ask.met', k, 'rpg-asks', { voice });
+  }
+  for (const k of ['none_yet', 'give', 'you_carry', 'met', 'told', 'lapsed', 'pay']) e('ask.ui', k, 'rpg-asks', { slots: { you_carry: ['{n}', '{m}'], pay: ['{n}'] }[k] });
+  for (const k of ['ask_new', 'ask_met']) e('toast', k, 'rpg-asks', { limit: 60, slots: ['{name}'] });
+  // 8.8 (part 7); the remains' lines are part 1's, which adds the items
+  for (const k of ELDERS) {
+    e('beast.sight', k, 'rpg-elders', { voice: 'sight', limit: 160, needs: ['mob:' + k] });
+    e('beast.kill', k, 'rpg-elders', { needs: ['mob:' + k] });
+    e('item.desc', k + '_remains', 'rpg-elders', { limit: 90 });
+    e('elder.up', k, 'rpg-elders');
+  }
+  e('folk.elder', 'wayfinder', 'rpg-elders');
+  // 9.11 (part 8)
+  for (const k of ['sea_store', 'mud_store', 'quarry_store', 'sand_store', 'air_store']) e('site.sight', k, 'rpg-stores', { limit: 160 });
+  for (const k of ['fitted_stone', 'loose_stone']) e('block.desc', k, 'rpg-stores', { limit: 90 });
+  for (const k of ['fitted_weak', 'fitted_loose', 'fitted_sets', 'share', 'lees_taken', 'jar_gone', 'store_quiet']) e('toast', k, 'rpg-stores', { limit: 60, slots: { share: ['{items}'], lees_taken: ['{n}'], store_quiet: ['{n}'] }[k] });
+  e('banner', 'flood', 'rpg-stores', { limit: 60 });
+  // 10.8 (part 9)
+  for (const k of ['title', 'travel', 'bed', 'fall', 'known_none', 'cooling', 'no_stone', 'fight', 'no_crossing', 'mark_add', 'mark_remove', 'killed', 'near_end']) e('map.ui', k, 'rpg-map', k === 'cooling' ? { slots: ['{s}'] } : k === 'near_end' ? { slots: ['{name}'] } : {});
+  for (const k of ['point', 'house', 'danger', 'store', 'stone', 'gate', 'ore', 'path']) e('mark.name', k, 'rpg-map');
+  // 7.8 (part 10)
+  for (const w of TOWNSFOLK) e('folk.unsupplied', w, 'rpg-turn', { needs: ['npc:' + w] });
+  e('folk.draw', 'wayfinder', 'rpg-turn');
+  e('banner', 'march_breaks', 'rpg-turn', { limit: 60 });
+  // 11.8 (part 10)
+  for (const w of TOWNSFOLK) for (const k of ['asked', 'dusk', 'held', 'dark']) e('folk.sit', `${w}.${k}`, 'rpg-stones', { needs: ['npc:' + w] });
+  for (const k of ['ask', 'choose', 'least', 'charge', 'too_weak', 'already_held', 'no_sitter', 'held_title', 'hand', 'roads', 'dark', 'held', 'spent']) e('stone.ui', k, 'rpg-stones', k === 'choose' ? { slots: ['{stone}', '{n}'] } : k === 'least' ? { slots: ['{item}'] } : {});
+  for (const k of ['held_dawn', 'stone_dark', 'dusk_pack']) e('banner', k, 'rpg-stones', { limit: 60 });
+  e('item.desc', 'spent_charge', 'rpg-stones', { limit: 90 });
+  for (const k of ['sitter_lost', 'night_paid']) e('toast', k, 'rpg-stones', { limit: 60, slots: [k === 'sitter_lost' ? '{name}' : '{n}'] });
+  e('toast', 'no_rest_held', 'rpg-stones', { limit: 90 });
+  // the codex steps of 0.9, by the file of the part that writes them
+  const CX = { 'ground:rework': 'rpg-gear', 'ground:settle': 'rpg-gear', 'old:hunter_harness': 'rpg-gear', 'old:long_pike': 'rpg-gear', 'old:stone_staff': 'rpg-gear',
+    'old:flier_net': 'rpg-gear', 'old:lees_jar': 'rpg-gear', 'site:sea_store': 'rpg-stores', 'site:mud_store': 'rpg-stores', 'site:quarry_store': 'rpg-stores',
+    'site:air_store': 'rpg-stores', 'site:sand_store': 'rpg-stores', 'block:fitted_stone': 'rpg-stores', 'ground:draw': 'rpg-turn', 'ground:held': 'rpg-stones', 'ground:grown': 'rpg-stones' };
+  for (const [k, f] of Object.entries(CX)) RPG_ASSIGN.set('codex.seen:' + k, f);
+  RPG_ASSIGN.set('codex.sand:site:sand_store', 'rpg-standing'); RPG_ASSIGN.set('codex.sand:people:sand', 'rpg-standing');
+  for (const id of RPG_ASSIGN.keys()) { const en = entries.get(id); if (en) en.assign = RPG_ASSIGN.get(id); }
+  for (const [surface, key, file, o] of R) {
+    const id = `${surface}:${key}`;
+    RPG_ASSIGN.set(id, file);
+    const have = entries.get(id);
+    // an entry the step 4 sweeps already made (an item's or block's line) takes the voice and limit its Text heading gives
+    if (have) { have.assign = file; if (o.voice) have.voice = o.voice; if (o.limit) have.limit = o.limit; if (o.lines) have.lines = o.lines; continue; }
+    add(surface, key, { ...o, planned: true });
+  }
 }
 
 // ====================================================================================================
@@ -830,11 +964,11 @@ L('tip', 'src.any_in', SRC, "'any '", { now: 'any {tag}', limit: 30, note: 'a ki
   }
 }
 {
-  // the names of bonuses: STAT_TEXT in the inventory window
-  const t = src(WIN), a = /const STAT_TEXT[^{]*\{([\s\S]*?)\n\};/.exec(t);
-  if (!a) fail(`${WIN}: STAT_TEXT was not found`);
-  else for (const m of a[1].matchAll(/(\w+): \['([^']+)', (?:true|false)\]/g)) add('stat', m[1], { file: WIN, line: lineAt(t, a.index + a[0].indexOf(a[1]) + m.index), now: shown(m[2]) });
-  if (![...entries.keys()].some((k) => k.startsWith('stat:'))) fail(`${WIN}: no bonus names were read from STAT_TEXT`);
+  // the names of bonuses: STAT_TEXT of the tooltip's model
+  const TIPM = 'src/ui/models/tip.ts', t = src(TIPM), a = /const STAT_TEXT[^{]*\{([\s\S]*?)\n\};/.exec(t);
+  if (!a) fail(`${TIPM}: STAT_TEXT was not found`);
+  else for (const m of a[1].matchAll(/(\w+): \['([^']+)', (?:true|false)\]/g)) add('stat', m[1], { file: TIPM, line: lineAt(t, a.index + a[0].indexOf(a[1]) + m.index), now: shown(m[2]) });
+  if (![...entries.keys()].some((k) => k.startsWith('stat:'))) fail(`${TIPM}: no bonus names were read from STAT_TEXT`);
 }
 // ---- menus ----
 L('menu', 'game_name', G, '<h1>PEOPLS CRAFT</h1>', { now: 'PEOPLS CRAFT', voice: 'label', limit: 24, alsoIn: [MAIN], slots: ['{title}'],
@@ -928,11 +1062,14 @@ L('cmd', 'off', SIM, 'Commands are off on this server.', { note: 'the answer to 
 
 // ---- literals that are never shown to a player in play ----
 // Each stays in the source and is checked to be there, so the list follows the source. None is a surface: the loader leaves them as they are.
+const CH5 = 'src/sim/standing.ts';
 const NEVER_SHOWN_TEXT = [
+  ['src/ui/hud.ts', "'lmark ' + k.kind", 'the class of a Listen at the rock edge mark, by its kind (docs/rpg/DESIGN.md 1.6 k3a); the mark drawn is a sign, not a word'],
+  ['src/ui/tipView.ts', ' style="${r.style}"', 'markup of the tooltip: an attribute of a line, never a word shown'],
   ['src/game.ts', 'chunks  ${c.meshed} meshed', 'the F3 overlay (game.ts debugLines: chunks, draw, cpu, pos, world, ents, view, with facing words such as "north (-z)"): a developer readout of counts, timings and positions, not game text'],
   ['src/game.ts', "'north (-z)', 'west (-x)', 'south (+z)', 'east (+x)'", 'the facing words of the F3 overlay\'s pos line: part of the same developer readout'],
   ['src/ui/debug.ts', '${this.fps.toFixed(0)} fps', 'the frame-time line at the head of the F3 overlay: a developer readout'],
-  [CH, 'give <item> [count]', 'the usage line of a developer command, given only to someone typing commands where they are on; its words are argument names'],
+  [CH, 'give <item> [count] [setting]', 'the usage line of a developer command, given only to someone typing commands where they are on; its words are argument names'],
   [CH, 'tp <x> <y> <z>', 'a developer command\'s usage line'],
   [CH, 'fill x0 y0 z0 x1 y1 z1 <block>', 'a developer command\'s usage line'],
   [CH, 'spawnat <creature> <x> <y> <z> [yaw]', 'a developer command\'s usage line'],
@@ -971,6 +1108,11 @@ const NEVER_SHOWN_TEXT = [
   ['src/ui/pixelfont.ts', "PIXEL_FAMILY = 'Peopls Text'", 'the family name of the font built at load, which the stylesheet asks for; it is written into the font file and never drawn'],
   ['src/ui/pixelfont.ts', "[2, 'Regular'], [3, PIXEL_FAMILY + ' Regular']", 'the style and the names written into the name table of the font built at load: read by the browser, never drawn'],
   ['src/ui/pixelfont.ts', "['OS/2', os2]", 'the tags of the tables of the font built at load, never drawn'],
+  ['src/data/skills.ts', "'no skill node '", 'an assertion thrown for a node id no table holds: it fails only in a broken build and reaches a developer\'s console'],
+  [CH5, "'standing h|s <n>'", 'a developer command\'s usage line'],
+  [CH5, 'return `standing h ${s.h} s ${s.s}`', 'the reply of the standing command, the two numbers: a developer readout'],
+  ...["['glow_broth', 40, 'coins', 'dim:1+notch:h.1']", "['skyfruit', 40, 'coins', 'dim:2+notch:h.3']", "['ember_arrow', 4, 'coins', 'boss:2+notch:h.3']", "['greater_salve', 45, 'coins', 'boss:3+notch:h.3']", "['greater_tonic', 45, 'coins', 'boss:3+notch:h.3']"]
+    .map((n) => ['src/data/npcs.ts', n, 'the flags a goods row needs, joined by + (docs/rpg/DESIGN.md 6.3): keys, never drawn']),
   [SOC, "?? 'Elsewhere'", 'the fallback of realmName for a place number DIMS lacks; DIMS has the three places 0 to 2 and a player is only ever in one of them, so the fallback is never reached'],
 ];
 const neverShown = NEVER_SHOWN_TEXT.map(([file, needle, why]) => {
@@ -1016,7 +1158,7 @@ if (problems.length) {
 // ====================================================================================================
 // Output
 // ====================================================================================================
-const ASSIGN = ['items-a', 'items-b', 'creatures', 'people', 'system', 'sites'];
+const ASSIGN = ['items-a', 'items-b', 'creatures', 'people', 'system', 'sites', 'rpg-harm', 'rpg-skills', 'rpg-gear', 'rpg-standing', 'rpg-asks', 'rpg-elders', 'rpg-stores', 'rpg-map', 'rpg-turn', 'rpg-stones'];
 const counts = {};
 for (const e of entries.values()) { const c = (counts[e.surface] ??= { entries: 0, lines: 0 }); c.entries++; c.lines += e.lines ? e.lines[0] : 1; }
 const out = {

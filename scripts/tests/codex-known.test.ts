@@ -1,5 +1,6 @@
 // Plan D.4, the codex: what opens each step of every subject, with the plan's own events, on one Sim with two players.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { GEN, SEA } from '../../src/core/constants';
 import { B } from '../../src/data/blocks';
@@ -17,8 +18,11 @@ const hold = (p: ReturnType<typeof crew>['a'], k: string, n = 1): void => { p.in
 
 test('every subject\'s steps have their text, and every codex entry of the text files is a step of a subject', () => {
   const ids = new Set<string>();
-  for (const s of SUBJECTS) for (const st of s.steps) { assert.ok(hasText(s.text(st)), s.text(st)); ids.add(s.text(st)); }
-  assert.equal(SUBJECTS.filter((s) => s.list === 'beast').length, 38 + 8);
+  // a step of step 5 whose text its part has not written yet waits for it (docs/rpg/DESIGN.md 0.9)
+  const E = (JSON.parse(readFileSync('docs/world/play/text/_surfaces.json', 'utf8')) as { entries: Record<string, { planned?: boolean; assign: string }> }).entries;
+  const waits = (id: string): boolean => !!E[id]?.planned && E[id].assign.startsWith('rpg-');
+  for (const s of SUBJECTS) for (const st of s.steps) { assert.ok(hasText(s.text(st)) || waits(s.text(st)), s.text(st)); assert.ok(E[s.text(st)], `${s.text(st)} has an entry`); ids.add(s.text(st)); }
+  assert.equal(SUBJECTS.filter((s) => s.list === 'beast').length, 38 + 8 + 9);
 });
 
 test('seen and read: read waits for seen, and opens when it does if its evidence came first', () => {

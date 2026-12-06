@@ -10,6 +10,10 @@ import type { Mob } from './mobs';
 import { active, gainXp, type SimPlayer } from './player';
 import type { Sim } from './sim';
 import { sandHeld } from './spawn';
+import type { Realm } from './realm';
+import { darkRaids, drawSources } from './turn';
+import { duskPack } from './stones';
+import { marchMul } from './standing';
 
 /** The goal of a raid or a march for one player. */
 const baseGoal = (kind: 'raid' | 'ashen', diff: number): number => (kind === 'raid' ? 10 + diff * 3 : 18 + diff * 6);
@@ -42,6 +46,7 @@ export class EventSim {
     if (!kind) return;
     ev.a = null; mobs.pressure = 0;
     sim.codex.ended(kind);
+    sim.hub.emit('eventEnd', kind, won);
     if (kind === 'moon') { sim.sink.emit(to, ['n', tx('banner:moon.end'), '', '#c8d0e8']); return; }
     if (won) {
       const coins = (kind === 'ashen' ? 60 : 25) * (1 + sim.difficulty());
@@ -79,12 +84,19 @@ export class EventSim {
       if (phase === 1) {
         // dusk
         if (ev.a === 'ashen') this.end(false);
-        // no raid is rolled on a moon night (the moon itself rises from state, below)
-        if (!(day % 8 === DARK_MOON_DAY && sim.flags.has('boss:3')) && (sim.flags.has('boss:1') || sim.npcs.count() >= 2) && rnd() < 0.22) this.start('raid');
+        // docs/rpg/DESIGN.md 11.2: sitters with no charge go home and the charge window shuts before anything is judged;
+        // after boss:8 a pack comes unless a stone is held, in place of the roll
+        const pack = duskPack(sim);
+        if (pack) { this.start('raid'); ev.g = Math.round(ev.g * pack); }
+        else if (sim.flags.has('boss:8')) { /* a held stone keeps the night clear */ }
+        // no raid is rolled on a moon night (the moon itself rises from state, below), until raids fall on it too (7.2);
+        // what the crew stores near its beds raises the chance (7.2)
+        else if (!(day % 8 === DARK_MOON_DAY && sim.flags.has('boss:3') && !darkRaids(sim)) && (sim.flags.has('boss:1') || sim.npcs.count() >= 2) && rnd() < Math.min(0.7, 0.22 + 0.04 * drawSources(sim))) this.start('raid');
       } else {
         // dawn
         if (ev.a === 'raid' || ev.a === 'moon') this.end(false);
-        if (sim.flags.has('boss:2') && day - ev.l >= 3 && rnd() < 0.2) this.start('ashen');
+        // docs/rpg/DESIGN.md 6.2: at sand notch 1 marches pass the crew's houses by more often
+        if (sim.flags.has('boss:2') && day - ev.l >= 3 && rnd() < 0.2 * marchMul(sim)) this.start('ashen');
       }
     }
     this.lastPhase = phase;
@@ -100,21 +112,40 @@ export class EventSim {
     if (!act.length) return;
     const pl = act.length === 1 ? act[0] : act[Math.floor(rnd() * act.length)];
     this.spawnT = 4.5;
-    const p = pl.body, w = realm, diff = sim.difficulty();
+    const p = pl.body, diff = sim.difficulty();
     const n = 2 + Math.floor(rnd() * 2);
+    this.spawnWave(realm, p.x, p.z, n, () => {
+      const roll = rnd();
+      return ev.a === 'raid' && sim.flags.has('boss:8') && rnd() < 0.2 ? 'stonegnawer' : ev.a === 'raid' ? (roll < 0.6 ? 'gloomshade' : roll < 0.85 ? 'thornling' : sim.flags.has('boss:2') ? 'ashen_raider' : 'gloomshade')
+        : roll < 0.55 ? 'ashen_raider' : roll < 0.85 ? 'ashen_hexer' : diff >= 3 || ev.k > ev.g * 0.5 ? 'siege_brute' : 'ashen_raider';
+    }, (m) => {
+      if (ev.a !== 'ashen') return false;
+      sim.codex.marchUp(m.def.key, ev.k, ev.g); ev.k++;
+      return ev.k >= ev.g;
+    });
+  }
+  /** Up to `n` creatures of a wave 18 to 28 strides round (x, z), each hardened as a wave is (`1 + 0.7 d` life). `pick`
+   *  names each one's kind once its place is found; `after` may stop the wave. */
+  private spawnWave(realm: Realm, x0: number, z0: number, n: number, pick: () => string, after: (m: Mob) => boolean = () => false): void {
+    const sim = this.sim, rnd = sim.rnd, w = realm, mobs = realm.mobs, diff = sim.difficulty();
     for (let i = 0; i < n; i++) {
-      const a = rnd() * 6.283, r = 18 + rnd() * 10, x = Math.floor(p.x + Math.cos(a) * r), z = Math.floor(p.z + Math.sin(a) * r);
+      const a = rnd() * 6.283, r = 18 + rnd() * 10, x = Math.floor(x0 + Math.cos(a) * r), z = Math.floor(z0 + Math.sin(a) * r);
       let y = w.topY(x, z);
       while (y > 1 && !T_SOLID[w.getBlock(x, y, z)]) y--;
       if (y < 2 || T_LIQUID[w.getBlock(x, y + 1, z)] || sandHeld(realm, x, z)) continue;
-      const roll = rnd();
-      const key = ev.a === 'raid' && sim.flags.has('boss:8') && rnd() < 0.2 ? 'stonegnawer' : ev.a === 'raid' ? (roll < 0.6 ? 'gloomshade' : roll < 0.85 ? 'thornling' : sim.flags.has('boss:2') ? 'ashen_raider' : 'gloomshade')
-        : roll < 0.55 ? 'ashen_raider' : roll < 0.85 ? 'ashen_hexer' : diff >= 3 || ev.k > ev.g * 0.5 ? 'siege_brute' : 'ashen_raider';
+      const key = pick();
       const m = mobs.spawn(key, x + 0.5, y + 1.05, z + 0.5);
       if (m) {
         m.event = true; m.dmgMul = 1 + diff * 0.45; m.hp = m.maxHp = Math.round(m.def.hp * (1 + diff * 0.7));
-        if (ev.a === 'ashen') { sim.codex.marchUp(key, ev.k, ev.g); ev.k++; if (ev.k >= ev.g) break; }
+        if (after(m)) break;
       }
     }
+  }
+  /** A one-off wave of `count` creatures of `kinds` round (x, z) (docs/rpg/DESIGN.md 4.5, 11.2): the opened Sealed Jar, a
+   *  held stone's road. Not counted toward a running event. */
+  wave(realm: Realm, x: number, z: number, kinds: readonly string[], count: number): void {
+    if (!kinds.length || count <= 0) return;
+    const rnd = this.sim.rnd;
+    this.spawnWave(realm, x, z, count, () => kinds[kinds.length === 1 ? 0 : Math.floor(rnd() * kinds.length)]);
   }
 }

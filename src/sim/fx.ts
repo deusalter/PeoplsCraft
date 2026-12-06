@@ -22,7 +22,7 @@ export type Fx =
   | ['u', string, number, number]
   /** A projectile as it is now: id, kind (index into PROJ_KEYS), position, velocity, seconds of life left, flags
    *  (bit 0: fired by a player), and the `seq` of the `fire` that caused it (for the shooter alone, else 0). */
-  | ['ps', number, number, number, number, number, number, number, number, number, number, number]
+  | ['ps', number, number, number, number, number, number, number, number, number, number, number, number?]
   /** Projectile ended: id, where, how (0 expired or withdrawn, 1 terrain, 2 hit). */
   | ['pe', number, number, number, number, number]
   /** A drop as it is now: id, item key, count, modifier ('' for none), position, velocity, seconds until it can be picked up. */
@@ -40,7 +40,13 @@ export type Fx =
   /** Ping: slot, position. */
   | ['pg', number, number, number, number]
   /** A creature says a line over its head: its id, the key of the lines (people.json) and a number that picks one. */
-  | ['sy', number, string, number];
+  | ['sy', number, string, number]
+  /** A creature's states changed (docs/rpg/DESIGN.md 2.7): its id and the mask of MSTATES bits. */
+  | ['ms', number, number]
+  /** A block loosened (`c6a`): its cell and seconds until it sets again. */
+  | ['lb', number, number, number, number]
+  /** A creature marked by a Spotter's hit (`r6b`): its id and seconds. */
+  | ['sp', number, number];
 
 /** Who an event is for. The host resolves it against its connections.
  *  `ps`, `pe`, `da`, `dn` and `dd` are not culled by the scope's reach: of the connections a scope names, the host tells

@@ -7,7 +7,7 @@ import type { RayHit } from '../sim/physics';
 export interface DigHost {
   reach(): number;
   /** Seconds to break the block with the held item; Infinity if it cannot be broken. */
-  breakTime(id: number): number;
+  breakTime(id: number, x?: number, y?: number, z?: number): number;
   onBroken(x: number, y: number, z: number, id: number): void;
   /** Called once when mining turns to a new block, before its break time is read.
    *  Not called while the press began as an attack, or within a second of the last attack. */
@@ -25,6 +25,11 @@ export interface ActHost {
   primary(pressed: boolean, held: boolean): boolean;
   /** Right click. `hit` is the targeted block if any. Return true if consumed. */
   secondary(hit: RayHit | null, pressed: boolean): boolean;
+  /** The share of the right-click cadence the last consumed right-click costs: a placement less with Quick setting
+   *  (docs/rpg/DESIGN.md 1.2 `k3b`), anything else 1. */
+  useMul(): number;
+  /** Strides a right-click on a block reaches past the dig reach (Quick setting, `k3b`: the host allows it for a placing). */
+  placeReach(): number;
 }
 
 /** Block edits the client makes ahead of the host: each checks what the client can check, writes the cells, and sends
@@ -67,5 +72,5 @@ export interface Ghosts {
   /** Fly a stand-in for the shot of the `fire` message `seq`: projectile kind (key of PROJECTILES), origin, unit direction,
    *  and the speed when the weapon sets one. It gives way to the real projectile when the `ps` naming `seq` arrives,
    *  and is dropped after GHOST_SECONDS without one. */
-  ghost(seq: number, kind: string, x: number, y: number, z: number, dx: number, dy: number, dz: number, speed?: number): void;
+  ghost(seq: number, kind: string, x: number, y: number, z: number, dx: number, dy: number, dz: number, speed?: number, grav?: number): void;
 }

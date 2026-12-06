@@ -5,23 +5,27 @@ import { tx } from '../core/text';
 import { BLOCKS, T_DAMAGE, T_LIQUID, T_SOLID } from '../data/blocks';
 import { Item, ITEMS, item, matches, rollModifier } from '../data/items';
 import { LOOT } from '../data/loot';
-import type { NpcDef } from '../data/npcs';
+import { NPCS, type NpcDef } from '../data/npcs';
 import { SMELTS } from '../data/recipes';
 import type { Climate } from '../world/gen/climate';
-import { SPRINT } from './body';
+import { SPRINT, WALK } from './body';
 import type { Inventory, Slot } from './inventory';
 import { boxFree } from './physics';
 import type { PlayerStats } from './stats';
 import type { VoxelRead } from './voxels';
+import { benchAccepts, benchRefusal } from './bench';
+import { oldGait } from './old';
+import { breakMul, harvestUp, rateMul } from './skills';
+import { notchPrice } from './standing';
 
 // ---- digging and reach -----------------------------------------------------------------------
 export function reach(stats: PlayerStats, modes: { creative: boolean }): number { return (modes.creative ? 7 : 5) + stats.d.reach * 0.5; }
-export function canHarvest(id: number, inv: Inventory): boolean {
+export function canHarvest(id: number, inv: Inventory, stats: PlayerStats | null = null): boolean {
   const b = BLOCKS[id], h = inv.held(), t = h ? item(h.k).tool : undefined;
-  return b.power === 0 || (!!t && t.kind === b.tool && t.power >= b.power);
+  return b.power === 0 || (!!t && t.kind === b.tool && t.power + harvestUp(id, inv, stats) >= b.power);
 }
-/** Seconds to break the block with the held item; Infinity if it cannot be broken. */
-export function breakTime(id: number, inv: Inventory, stats: PlayerStats, modes: { creative: boolean }, body: { headInWater: boolean; onGround: boolean; inWater: boolean }): number {
+/** Seconds to break the block with the held item; Infinity if it cannot be broken. `loose`: the cell is loosened (docs/rpg/DESIGN.md 2.6). */
+export function breakTime(id: number, inv: Inventory, stats: PlayerStats, modes: { creative: boolean }, body: { headInWater: boolean; onGround: boolean; inWater: boolean }, loose = false): number {
   const b = BLOCKS[id];
   if (modes.creative) return 0;
   if (b.hard < 0) return Infinity;
@@ -30,22 +34,27 @@ export function breakTime(id: number, inv: Inventory, stats: PlayerStats, modes:
   speed *= 1 + stats.d.mining;
   if (body.headInWater) speed /= 4;
   if (!body.onGround && !body.inWater) speed /= 2.5;
-  return (b.hard * (canHarvest(id, inv) ? 1.5 : 5)) / speed;
+  return ((b.hard * (canHarvest(id, inv, stats) ? 1.5 : 5)) / speed) * breakMul(id, inv, stats, loose);
 }
 const AT_REST = { headInWater: false, onGround: true, inWater: false };
 /** The shortest `breakTime` the body's state allows: on the ground, out of water. A host holds a dig to this,
  *  because the flags it knows of the body are older than the ones the client mined with. */
-export function breakTimeMin(id: number, inv: Inventory, stats: PlayerStats, modes: { creative: boolean }): number { return breakTime(id, inv, stats, modes, AT_REST); }
+export function breakTimeMin(id: number, inv: Inventory, stats: PlayerStats, modes: { creative: boolean }, loose = false): number { return breakTime(id, inv, stats, modes, AT_REST, loose); }
 /** Swings, shots or casts per second with the held item. */
 export function attackRate(inv: Inventory, stats: PlayerStats): number {
   const h = inv.held(), wpn = h ? item(h.k).weapon : undefined;
-  return (wpn?.rate ?? 2.2) * (1 + stats.d.atkSpeed);
+  return (wpn?.rate ?? 2.2) * (1 + stats.d.atkSpeed) * rateMul(inv, stats);
 }
 /** Blocks per second a body can honestly cover on the level; `canFly`: flight is open to this player. */
-export function maxSpeed(stats: PlayerStats, canFly: boolean): number { return canFly ? 24 : SPRINT * (1 + stats.d.speed) * Math.max(1, 1 + stats.d.swim) + 1.2; }
+export function maxSpeed(stats: PlayerStats, canFly: boolean): number {
+  if (canFly) return 24;
+  // docs/rpg/DESIGN.md 4.2: a piece that will not let its wearer sprint holds the body to a walk
+  const g = oldGait(stats);
+  return (g.sprint ? SPRINT : WALK) * g.mul * (1 + stats.d.speed) * Math.max(1, 1 + stats.d.swim) + 1.2;
+}
 
 // ---- slots -----------------------------------------------------------------------------------
-export type SlotKind = 'inv' | 'armor' | 'acc' | 'craft' | 'out' | 'chest' | 'fin' | 'ffuel' | 'fout';
+export type SlotKind = 'inv' | 'armor' | 'acc' | 'craft' | 'out' | 'chest' | 'fin' | 'ffuel' | 'fout' | 'bench';
 /** Can a forge of this level smelt the item? Pass 99 where no forge is open. */
 export function smeltable(k: string, level: number): boolean {
   for (const q of SMELTS) if (q.forge <= level && matches(q.in, k)) return true;
@@ -60,6 +69,7 @@ export function accepts(kind: SlotKind, i: number, it: Item, acc: Slot[], level:
     case 'fin': return smeltable(it.k, level);
     case 'ffuel': return !!d.fuel;
     case 'out': case 'fout': return false;
+    case 'bench': return benchAccepts(i, it);
     default: return true;
   }
 }
@@ -67,7 +77,8 @@ export function accepts(kind: SlotKind, i: number, it: Item, acc: Slot[], level:
 export const SHOT = 'shot';
 
 /** Why accepts() said no, for a toast; '' when there is nothing useful to say. */
-export function refusal(kind: SlotKind, it: Item): string {
+export function refusal(kind: SlotKind, it: Item, i = 0): string {
+  if (kind === 'bench') return benchRefusal(i, it);
   if (kind === 'acc' && item(it.k).acc) return tx('toast:worn_twice');
   if (kind === 'ffuel') return tx('toast:no_burn');
   if (kind === 'fin') {
@@ -90,10 +101,22 @@ export function itemValue(k: string): number {
   const base = [2, 8, 25, 70, 160, 380, 900][d.rarity];
   return Math.round(base * (d.weapon || d.armor || d.acc ? 3 : 1));
 }
-export const sellPrice = (k: string): number => Math.max(1, Math.floor(itemValue(k) * 0.3));
-/** What a townsperson sells right now, as [item, price, currency]. */
+const NO_FLAGS: ReadonlySet<string> = new Set();
+/** Everything a townsperson sells for coins. */
+const SOLD = new Set(NPCS.flatMap((n) => n.goods.filter((g) => (g[2] ?? 'coins') === 'coins').map((g) => g[0])));
+/** What a townsperson pays for one; `flags` carry the householders' notch (docs/rpg/DESIGN.md 6.3). Held a coin under
+ *  the least any townsperson asks for it, so a good bought and sold back costs coins and its purchase is lees weighed in. */
+export function sellPrice(k: string, flags: ReadonlySet<string> = NO_FLAGS): number {
+  let v = notchPrice(Math.max(1, Math.floor(itemValue(k) * 0.3)), 'coins', flags, 'sell');
+  if (SOLD.has(k)) for (const n of NPCS) for (const g of goods(n, flags)) if (g[0] === k && g[2] === 'coins') v = Math.min(v, g[1] - 1);
+  return Math.max(1, v);
+}
+/** What a townsperson sells right now, as [item, price, currency]. A row's flag may name several, joined by `+`, all of
+ *  which must be set (docs/rpg/DESIGN.md 6.3). */
 export function goods(n: NpcDef, flags: ReadonlySet<string>): [string, number, string][] {
-  return n.goods.filter((x) => !x[3] || flags.has(x[3])).map((x) => [x[0], x[1], x[2] ?? 'coins']);
+  const l = n.goods.filter((x) => !x[3] || x[3].split('+').every((f) => flags.has(f)));
+  // a standing row of an item already sold replaces that item's price while its flag holds
+  return l.filter((x) => x[3]?.includes('notch:') || !l.some((y) => y !== x && y[0] === x[0] && y[3]?.includes('notch:'))).map((x) => [x[0], notchPrice(x[1], x[2] ?? 'coins', flags, 'buy'), x[2] ?? 'coins']);
 }
 /** Roll a loot table. The coins are for the caller to credit. */
 export function rollLoot(table: string, rnd: () => number): { items: Item[]; coins: number } {

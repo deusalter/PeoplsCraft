@@ -16,7 +16,9 @@ import { unpackFull, unpackSparse } from '../../src/net/codec';
 import type { ChunkSource } from '../../src/sim/chunksource';
 import { genChunk, hashBlocks } from '../../src/sim/genjob';
 import { type ChunkRecord, type WorldRecord, genOf } from '../../src/sim/storage';
-import { STRUCTS, type StructType } from '../../src/world/gen/structures';
+import { STRUCTS, type StructType, structAt } from '../../src/world/gen/structures';
+import { Climate } from '../../src/world/gen/climate';
+import { storePlan } from '../../src/world/gen/stores';
 import { parseWorld } from '../../server/backup';
 import { DiskStorage } from '../../server/diskstorage';
 
@@ -90,6 +92,33 @@ test('a world made now is of the newest version, and keeps it', async () => {
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
 
+const FIX2 = resolve('scripts/fixtures/server-v2');
+const expect2 = JSON.parse(readFileSync(join(FIX2, 'expect.json'), 'utf8')) as { seed: number; gen: number; chunks: Record<string, number> };
+
+test('a server folder of the step 4 build is a world of version 2, rebuilt as that build rebuilt it under the version 3 code', async () => {
+  assert.equal(GEN, 3, 'a new world is made with the stores of step 5 (design 0.5)');
+  const dir = await mkdtemp(join(tmpdir(), 'genv2-'));
+  await cp(FIX2, dir, { recursive: true });
+  try {
+    const st = new DiskStorage(dir, quiet), world = (await st.open())!;
+    assert.equal(world.seed, expect2.seed);
+    assert.equal(genOf(world), 2);
+    for (const [k, h] of Object.entries(expect2.chunks)) {
+      const [d, cx, cz] = k.split(',').map(Number), rec = (await st.loadChunk(d, cx, cz))!;
+      assert.ok(rec, `chunk ${k} has edits`);
+      assert.equal(rebuild(world, rec, genOf(world)), h, `chunk ${k} as the step 4 build had it`);
+    }
+    await st.close();
+    const host = new SimHost(env, new DiskStorage(dir, quiet), noSource, opts(1));
+    await host.start();
+    assert.equal(host.sim.gen, 2, 'the host runs it at version 2');
+    await host.stepManual(3);
+    await host.stop();
+    const back = JSON.parse(await readFile(join(dir, 'world.json'), 'utf8')) as WorldRecord;
+    assert.equal(back.gen, 2, 'the record written back keeps its version');
+  } finally { await rm(dir, { recursive: true, force: true }); }
+});
+
 test('a world of version 2 is written in format 3, which a build from before versions refuses as newer; a world of version 1 stays in format 2', async () => {
   // what the builds before versions (964b8ee and earlier) ask of world.json, solo and on a server
   const oldServerOpens = (w: { format?: unknown }): boolean => w.format === 2;
@@ -117,4 +146,27 @@ test('a world of version 2 is written in format 3, which a build from before ver
     const back = JSON.parse(await readFile(join(old, 'world.json'), 'utf8')) as WorldRecord;
     assert.ok(oldServerOpens(back), `a world of version 1 still opens in the build it was made by (format ${back.format})`);
   } finally { await rm(old, { recursive: true, force: true }); }
+});
+
+test('version 3: the chunk of a Sealed Store\'s fitted room differs from version 2 there, and the five stores stand only from version 3', () => {
+  const t = STRUCTS.find((q) => q.key === 'dungeon')!;
+  let n = 0;
+  for (const seed of [1, 42, 20261129]) {
+    const cl = new Climate(seed);
+    for (let rz = -2; rz <= 2 && n < 6; rz++) for (let rx = -2; rx <= 2 && n < 6; rx++) {
+      const o = structAt(t, rx, rz, seed, cl, 3), plan = storePlan('dungeon', rx, rz, seed, cl, 3);
+      if (!o || !plan) continue;
+      const q = plan.rooms.find((r) => r.fitted)!, cx = (q.x - 1) >> 4, cz = (q.z - 1) >> 4;
+      const a = genChunk(seed, 0, cx, cz, 2), b = genChunk(seed, 0, cx, cz, 3);
+      assert.notEqual(hashBlocks(a.blocks), hashBlocks(b.blocks), `seed ${seed} region ${rx},${rz}: the fitted room changes its chunk`);
+      assert.equal(b.blocks[((((q.z - 1) & 15) << 4 | ((q.x - 1) & 15)) << 8) | (q.y - 1)], B.fitted_stone, 'its corner is fitted stone');
+      n++;
+    }
+  }
+  assert.ok(n >= 3, `${n} Sealed Stores`);
+  for (const k of ['sea_store', 'mud_store', 'quarry_store', 'sand_store', 'air_store']) {
+    const row = STRUCTS.find((q) => q.key === k)!;
+    assert.equal(row.since, 3, `${k} is built from version 3`);
+    assert.equal(structAt(row, 0, 0, 1, new Climate(1), 2), null, `${k} has no origin in a world of version 2`);
+  }
 });

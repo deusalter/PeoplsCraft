@@ -9,8 +9,9 @@ import { Faults, originsOf } from './sitelib';
 
 const T = STRUCTS.find((t) => t.key === 'quarry')!;
 
+// worlds of version 2: from version 3 on a Quarry Store's cut opens the back face of some (site-quarry_store.test.ts)
 test('quarry: what its lines name stands at every origin', () => {
-  const all = originsOf(T, 300, 8, 60), f = new Faults();
+  const all = originsOf(T, 300, 8, 60, 2), f = new Faults();
   assert.ok(all.length >= 300 && new Set(all.map((q) => q.seed)).size >= 8, `${all.length} origins`);
   for (const q of all) {
     const ok = f.at(q), g = q.g, [x, y, z] = q.o, { d, p } = quarryAxes(x, z, g.cl);

@@ -1,4 +1,4 @@
-// Every sentence the game shows, from the six text files of docs/world/play/text/, bundled into the build. The host,
+// Every sentence the game shows, from the text files of docs/world/play/text/, bundled into the build. The host,
 // the solo worker and the client read the same table, so a toast made in src/sim is written in the words the client
 // would use. An id is "<surface>:<key>", as docs/world/play/text/_surfaces.json lists it.
 import creatures from '../../docs/world/play/text/creatures.json';
@@ -7,10 +7,22 @@ import itemsB from '../../docs/world/play/text/items-b.json';
 import people from '../../docs/world/play/text/people.json';
 import sites from '../../docs/world/play/text/sites.json';
 import system from '../../docs/world/play/text/system.json';
+import rpgHarm from '../../docs/world/play/text/rpg-harm.json';
+import rpgSkills from '../../docs/world/play/text/rpg-skills.json';
+import rpgGear from '../../docs/world/play/text/rpg-gear.json';
+import rpgStanding from '../../docs/world/play/text/rpg-standing.json';
+import rpgAsks from '../../docs/world/play/text/rpg-asks.json';
+import rpgElders from '../../docs/world/play/text/rpg-elders.json';
+import rpgStores from '../../docs/world/play/text/rpg-stores.json';
+import rpgMap from '../../docs/world/play/text/rpg-map.json';
+import rpgTurn from '../../docs/world/play/text/rpg-turn.json';
+import rpgStones from '../../docs/world/play/text/rpg-stones.json';
 import { GAME_TITLE } from './constants';
 
 type Value = string | string[];
-const TEXT: Record<string, Value> = Object.assign({}, itemsA, itemsB, creatures, people, sites, system) as Record<string, Value>;
+// the six files of step 4, then the ten of step 5 (docs/rpg/DESIGN.md 0.8), one for each part
+const TEXT: Record<string, Value> = Object.assign({}, itemsA, itemsB, creatures, people, sites, system,
+  rpgHarm, rpgSkills, rpgGear, rpgStanding, rpgAsks, rpgElders, rpgStores, rpgMap, rpgTurn, rpgStones) as Record<string, Value>;
 
 export type Slots = Record<string, string | number>;
 

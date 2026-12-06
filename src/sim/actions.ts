@@ -8,7 +8,7 @@ import { hashInt, mulberry32 } from '../core/noise';
 import type { Slot } from './inventory';
 import { ITEMS, type Item, article, item } from '../data/items';
 import { BOSSES } from '../data/mobs';
-import { chestWire, forgeWire, invWire, shopWire } from '../net/invsync';
+import { benchWire, chestWire, forgeWire, invWire, shopWire } from '../net/invsync';
 import { type BoxWire, type C2SOf, DIG_R, type S2COf } from '../net/protocol';
 import { BURST } from './fx';
 import { OLD, inSight } from './codex';
@@ -21,6 +21,16 @@ import { defIndex } from './mobs';
 import { npcOf } from './npcs';
 import { folkOccasion } from '../data/npcs';
 import { type SimPlayer, active, recall, useBed } from './player';
+import { benchEnt, benchPlaced, benchRenew, benchTier, settle, settleClock } from './bench';
+import { chestHeld, fittedUse, storeChest } from './stores';
+import { burnLees, fireNight, fireTalk } from './standing';
+import { armMul, drank, torchWound } from './states';
+import { turnLine } from './turn';
+import { altarUse, baitRefused } from './stones';
+import { oreExtra, placeReach } from './skills';
+import { keepAmmo, meleeAfter, meleeBlow, minionFormed, overdrive, pitch, shotMods, skillMult } from './skills';
+import { weaponHarm } from '../data/harm';
+import { oldUse } from './old';
 import type { Realm } from './realm';
 import * as rules from './rules';
 import type { Sim } from './sim';
@@ -39,6 +49,7 @@ export function dropItem(sim: Sim, p: SimPlayer, it: Item): void {
   const b = p.body, [dx, dy, dz] = dirOf(p);
   sim.realms[p.dim].drops.spawn(b.x + dx * 0.4, b.y + b.eye - 0.3, b.z + dz * 0.4, it, dx * 5, dy * 5 + 1.5, dz * 5, 1.2);
   sim.fires.dropped(p, it.k);
+  sim.hub.emit('dropped', p, it);
 }
 /** One inventory or container op of this player, carried out on the state the simulation holds.
  *  `seq` is the op's place in the player's stream; it seeds the op's own random draws. An op that reaches into the open
@@ -51,16 +62,26 @@ export function invOp(sim: Sim, p: SimPlayer, seq: number, op: InvOp): OpResult 
     return { ok: false };
   }
   // a container is named by its cell and looked up again for every op
-  let ent = w && !w.covered && (w.mode === 'chest' || w.mode === 'forge') ? realm.getEnt(w.x!, w.y!, w.z!) : null;
+  let ent = w && !w.covered && (w.mode === 'chest' || w.mode === 'forge' || w.mode === 'bench') ? realm.getEnt(w.x!, w.y!, w.z!) : null;
   if (ent && (ent.kind !== w!.mode || !ent.data.s)) ent = null;
   let rnd: (() => number) | null = null;
-  const st: OpState = { inv: p.inv, stats: p.stats, window: w, box: ent ? { kind: ent.kind as 'chest' | 'forge', s: ent.data.s, level: ent.data.level } : null };
+  const st: OpState = { inv: p.inv, stats: p.stats, window: w,
+    box: ent ? { kind: ent.kind as 'chest' | 'forge' | 'bench', s: ent.data.s, level: ent.data.level, u: ent.data.u, tier: ent.kind === 'bench' ? benchTier(BLOCKS[realm.getBlock(ent.x, ent.y, ent.z)].key) : undefined } : null };
   const before = wire ? opWatch(p, ent, op) : null;
+  const was = ent && ent.kind === 'chest' ? (ent.data.s as Slot[]).slice() : null, coins = p.inv.coins;
   const r = wire ? applyOp(st, op, {
     seq, flags: sim.flags, creative: p.modes.creative,
     rnd: () => (rnd ??= mulberry32(hashInt(p.rngSeed, seq, 40503, 0)))(),
     drop: (it) => dropItem(sim, p, it), flag: (f) => sim.addFlag(f),
+    // docs/rpg/DESIGN.md 3.5, 5.5: the host's own draw, the live asks, and an ask met within the op's step
+    secretRnd: sim.rnd, asks: sim.shared.asks ?? [], paid: (a) => sim.hub.emit('askPaid', p, a),
+    night: sim.shared.clock % 1 >= 0.5 && sim.shared.clock % 1 < 0.98,
   }) : { ok: false as const };
+  if (r.ok && op.o === 'buy' && p.inv.coins < coins) sim.hub.emit('buy', p, coins - p.inv.coins);
+  // docs/rpg/DESIGN.md 6.6: a fuel trade or a night inside a fire's light (`give` 8, 9): the host's half, a dealing at a fire, `p.fireNight` and `fed`
+  if (r.ok && op.o === 'give' && op.a >= 8) fireNight(sim, p, op.a);
+  if (r.ok && op.o === 'work' && ent) ent.data.u = st.box?.u ?? ent.data.u;
+  if (r.ok && was && ent) settleClock(sim, realm, ent.x, ent.y, ent.z, was, ent);
   p.ackSeq = seq; p.invDirty = true;
   if (before && r.ok) opSeen(sim, p, ent, op, before);
   if (w && !st.window) { leaveViewers(sim, p, w); p.window = null; }
@@ -75,7 +96,7 @@ export function invOp(sim: Sim, p: SimPlayer, seq: number, op: InvOp): OpResult 
     }
     // the dig is held to the fastest break the hand has had since it started
     const d = p.dig;
-    if (d) d.bt = Math.min(d.bt, rules.breakTimeMin(d.id, p.inv, p.stats, p.modes));
+    if (d) d.bt = Math.min(d.bt, rules.breakTimeMin(d.id, p.inv, p.stats, p.modes, realm.isLoose(d.x, d.y, d.z)));
   }
   return r;
 }
@@ -118,7 +139,8 @@ function touches(op: InvOp, w: NonNullable<SimPlayer['window']>): boolean {
     case 'out': case 'lay': case 'book': return w.mode === 'station';
     case 'sort': return op.w === 1;
     case 'takeAll': case 'stash': return true;
-    case 'buy': case 'buyBack': return w.mode === 'shop';
+    // a `give` is checked against the townsperson of the window found again (docs/rpg/DESIGN.md 5.5)
+    case 'buy': case 'buyBack': case 'give': return w.mode === 'shop';
     default: return false;
   }
 }
@@ -141,12 +163,12 @@ export function resolve(sim: Sim, p: SimPlayer): boolean {
   const realm = sim.realms[p.dim], [ex, ey, ez] = eyeOf(p);
   if (w.mode === 'shop') {
     const m = w.mob !== undefined ? realm.mobs.byId(w.mob) : null;
-    return !!m && npcOf(m.def.key)?.key === w.npc && mobDist(m, ex, ey, ez) <= SHOP_R;
+    return !!m && (w.npc === 'fire' ? !!m.camp : npcOf(m.def.key)?.key === w.npc) && mobDist(m, ex, ey, ez) <= SHOP_R;
   }
   const { x, y, z } = w;
   if (x === undefined || y === undefined || z === undefined || !realm.ready(x, z)) return false;
   const use = BLOCKS[realm.getBlock(x, y, z)]?.use ?? '';
-  if (w.mode === 'station' ? STATIONS[use] !== w.station : w.mode === 'chest' ? use !== 'chest' : !use.startsWith('forge')) return false;
+  if (w.mode === 'station' ? STATIONS[use] !== w.station : w.mode === 'chest' ? use !== 'chest' : w.mode === 'bench' ? !use.startsWith('bench') : !use.startsWith('forge')) return false;
   if (w.mode !== 'station') { const e = realm.getEnt(x, y, z); if (!e || e.kind !== w.mode || !e.data.s) return false; }
   return cellDist(x, y, z, ex, ey, ez) <= rules.reach(p.stats, p.modes) + 2;
 }
@@ -192,7 +214,7 @@ export function boxOf(sim: Sim, p: SimPlayer): BoxWire | null {
   if (w.mode === 'station' || w.x === undefined) return null;
   const e = sim.realms[p.dim].getEnt(w.x, w.y!, w.z!);
   if (!e || e.kind !== w.mode || !e.data.s) return null;
-  return e.kind === 'chest' ? chestWire(e.x, e.y, e.z, e.data.s) : forgeWire(e.x, e.y, e.z, e.data);
+  return e.kind === 'chest' ? chestWire(e.x, e.y, e.z, e.data.s) : e.kind === 'bench' ? benchWire(e.x, e.y, e.z, e.data, benchTier(BLOCKS[sim.realms[p.dim].getBlock(e.x, e.y, e.z)].key)) : forgeWire(e.x, e.y, e.z, e.data);
 }
 /** The `st` due for this player (`invDirty`, which it clears): the ack, and the inventory and the box where they changed
  *  since the last one built. Null when there is nothing the client has not been told. `all`: the first after a bind. */
@@ -237,8 +259,10 @@ export function breakNatural(realm: Realm, x: number, y: number, z: number): voi
 }
 /** The player finished mining the block `id` at this cell. */
 export function breakBlock(sim: Sim, p: SimPlayer, x: number, y: number, z: number, id: number): boolean {
-  const w = sim.realms[p.dim], rnd = sim.rnd, b = BLOCKS[id], harvest = rules.canHarvest(id, p.inv) && !p.modes.creative;
+  const w = sim.realms[p.dim], rnd = sim.rnd, b = BLOCKS[id], harvest = rules.canHarvest(id, p.inv, p.stats) && !p.modes.creative;
   const e = w.getEnt(x, y, z);
+  // docs/rpg/DESIGN.md 9.5: a store chest stands until every share of it is open
+  if (chestHeld(e)) return false;
   // nobody may still be looking into a container whose stacks are about to lie on the ground
   if (e) w.closeViewers(x, y, z);
   if (e) {
@@ -258,8 +282,9 @@ export function breakBlock(sim: Sim, p: SimPlayer, x: number, y: number, z: numb
   p.stats.exhaustion += 0.02;
   sim.addFlag('mine:' + b.key);
   const got: string[] = [];
-  if (harvest) for (const [k, c, lo, hi] of b.drops) if (rnd() < c) { got.push(k); w.drops.spawn(x + 0.5, y + 0.4, z + 0.5, { k, n: lo + Math.floor(rnd() * (hi - lo + 1)) }, undefined, undefined, undefined, 0.25); }
+  if (harvest) for (const [k, c, lo, hi] of b.drops) if (rnd() < c) { got.push(k); w.drops.spawn(x + 0.5, y + 0.4, z + 0.5, { k, n: lo + Math.floor(rnd() * (hi - lo + 1)) + (k.endsWith('_ore') ? oreExtra(sim, p, id) : 0) }, undefined, undefined, undefined, 0.25); }
   sim.codex.broke(p, x, y, z, id, got);
+  sim.hub.emit('broke', p, id, x, y, z, got);
   return true;
 }
 
@@ -276,10 +301,27 @@ export function useBlock(sim: Sim, p: SimPlayer, hit: BlockHit, use: string): bo
     if (e) { setWindow(sim, p, { mode: 'forge', x, y, z, sold: [] }); announce(sim, p, { t: 'open', mode: 'forge' }); }
     return true;
   }
+  if (use.startsWith('bench')) {
+    // docs/rpg/DESIGN.md 3.2: the entity is made when the bench is placed, or at the first use of a Sealed Bench the generator laid
+    const e = benchEnt(w, x, y, z, BLOCKS[w.getBlock(x, y, z)].key);
+    // a spent bench takes its own great remains for twelve more workings
+    if (e && e.kind === 'bench' && benchRenew(sim, p, w, e, BLOCKS[w.getBlock(x, y, z)].key)) return true;
+    if (e && e.kind === 'bench' && e.data.s) { setWindow(sim, p, { mode: 'bench', x, y, z, sold: [] }); announce(sim, p, { t: 'open', mode: 'bench' }); }
+    return true;
+  }
+  if (use === 'fitted') return fittedUse(sim, p, x, y, z);
+  // docs/rpg/DESIGN.md 6.6, 5.5: an empty hand on a fire burns lees there; on a nest or an altar it is what an ask listens for
+  const bare = !p.inv.held();
+  if (use === 'burn') return bare && burnLees(sim, p, x, y, z);
+  if (bare && (use === 'nest' || use.startsWith('altar'))) sim.hub.emit('bareUse', p, use, x, y, z);
+  if (use === 'nest') return bare;
   if (use === 'chest') {
     let e = w.getEnt(x, y, z);
     if (!e) e = w.setEnt(x, y, z, 'chest', { s: null, loot: null });
     if (!e) return true;
+    // docs/rpg/DESIGN.md 9.5, 3.2: a store chest deals this opener's share; what lay long in it settles
+    storeChest(sim, p, w, x, y, z, e);
+    settle(sim, p, w, x, y, z, e);
     const old = sim.codex.oldChest(w, x, y, z, e.data.s ? null : e.data.loot);
     if (!e.data.s) { e.data.s = new Array(27).fill(null); if (e.data.loot) rollLoot(sim, p, e.data.loot).forEach((it, i) => { e!.data.s[(i * 5 + 3) % 27] = it; if (old) OLD.set(it, old); }); e.data.loot = null; }
     if (old) sim.codex.chestOpened(old);
@@ -301,18 +343,21 @@ export function useBlock(sim: Sim, p: SimPlayer, hit: BlockHit, use: string): bo
     w.setBlock(x, y, z, B.berry_bush_empty); w.drops.spawn(x + 0.5, y + 0.6, z + 0.5, { k: 'berries', n: 1 + Math.floor(sim.rnd() * 3) }); sim.sink.emit(own, ['s', 'dig_leaf', 1, 1]);
     return true;
   }
-  if (use.startsWith('altar')) { trySummon(sim, p, +use.slice(5), x, y, z); return true; }
+  if (use.startsWith('altar')) { if (!altarUse(sim, p, +use.slice(5), x, y, z)) trySummon(sim, p, +use.slice(5), x, y, z); return true; }
   return false;
 }
 /** Offer the held summoning item at altar `n`. */
 export function trySummon(sim: Sim, p: SimPlayer, n: number, x: number, y: number, z: number): void {
   const w = sim.realms[p.dim], boss = BOSSES[n - 1], it = p.inv.held(), all = { dim: p.dim };
   if (w.mobs.boss()) return;
+  // docs/rpg/DESIGN.md 11.2: no bait at a held altar
+  if (baitRefused(w, x, y, z)) return;
   if (!it || item(it.k).use !== 'summon' + n) { const need = [...ITEMS.values()].find((q) => q.use === 'summon' + n); const name = need?.name ?? 'summoning item'; tell(sim, p, tx('eight.line:altar_waits', { a: article(name), item: name }), '#ffd9a0'); return; }
   if (n === 7 && !sim.isNight()) { tell(sim, p, tx('eight.line:night_only'), '#ffd9a0'); return; }
   if (p.dim === 0 && sim.events.active) sim.events.end(false);
   const offering = it.k;
   p.inv.consumeHeld();
+  sim.hub.emit('bait', p, n);
   const m = w.mobs.spawn(boss.key, x + 0.5, y + (boss.boss!.move === 'walk' ? 1.2 : 5), z + 6.5);
   if (!m) return;
   m.boss!.altar = [x, y, z];
@@ -332,6 +377,9 @@ export function talk(sim: Sim, p: SimPlayer, mobId: number): boolean {
   setWindow(sim, p, { mode: 'shop', npc: n.key, mob: m.id, sold: [] });
   announce(sim, p, said?.told ? { t: 'open', mode: 'shop', npc: n.key, said: said.id } : { t: 'open', mode: 'shop', npc: n.key });
   if (said?.told) sim.addFlag(said.told);
+  // docs/rpg/DESIGN.md 7.2, 7.5: what the house says of an unsupplied night or of the draw near the beds, as speech
+  const tl = turnLine(sim, n.key);
+  if (tl) tell(sim, p, tx(tl), '#d8c8a0');
   return true;
 }
 
@@ -339,13 +387,15 @@ export function talk(sim: Sim, p: SimPlayer, mobId: number): boolean {
 export function consume(sim: Sim, p: SimPlayer, slot: number): number {
   const inv = p.inv, st = p.stats, b = p.body, it = inv.slots[slot], d = it ? item(it.k) : null;
   if (!it || !d) return 0;
-  const [dx, , dz] = dirOf(p);
+  const [dx, , dz] = dirOf(p), arm = st.mana;
   if (d.heal && !d.food) { if (st.salveCd > 0) return 1; st.salveCd = 9; }
   else if (d.food && st.hunger >= 20 && !d.heal && !d.restoreMana) return 0;
   if (d.food) { st.hunger = Math.min(20, st.hunger + d.food); if (d.food >= 8) st.buffs.set('fed', 120); }
   if (d.heal) { st.heal(d.heal); sim.sink.emit({ p: p.slot }, ['f', b.x + dx, b.y + 1.6, b.z + dz, '+' + d.heal, '#7fd66b', false]); }
   if (d.restoreMana) st.mana = Math.min(st.maxMana, st.mana + d.restoreMana);
   if (d.buff) st.buffs.set(d.buff[0], d.buff[1]);
+  // docs/rpg/DESIGN.md 2.3: a tonic drunk under half arm overdrives it; a Greater Salve clears spore
+  drank(sim, p, it.k, arm);
   if (--it.n <= 0) inv.slots[slot] = null;
   inv.touch(); st.recompute(inv);
   sim.sink.emit({ dim: p.dim, x: b.x, y: b.y, z: b.z, r: 40, not: p.slot }, ['s', d.food ? 'eat' : 'drink', 1, 1, b.x, b.y + b.eye, b.z]);
@@ -358,8 +408,11 @@ export function attack(sim: Sim, p: SimPlayer, mobId: number, dx: number, dz: nu
   if (!m || st.dead) { sim.refused.atk++; return false; }
   p.swingSeq++;
   const crit = sim.rnd() < st.d.crit;
-  const dmg = (wpn?.dmg ?? 2) * st.dmgMult('melee') * (crit ? 2 : 1) * (0.92 + sim.rnd() * 0.16);
-  mobs.hurt(m, dmg, dx, dz, wpn?.knock ?? 3, crit, p);
+  const def = it ? item(it.k) : null;
+  const dmg = (wpn?.dmg ?? 2) * st.dmgMult('melee') * (crit ? 2 : 1) * (0.92 + sim.rnd() * 0.16) * skillMult(p, m);
+  meleeBlow(sim, p, m);
+  mobs.hurt(m, dmg, dx, dz, wpn?.knock ?? 3, crit, p, null, weaponHarm(def), def?.tool?.kind ?? null);
+  if (m.active) meleeAfter(sim, p, m);
   sim.sink.emit({ p: p.slot }, ['h', crit]); sim.sink.emit({ p: p.slot }, ['k', crit ? 0.22 : 0.12]);
   st.exhaustion += 0.03;
   return true;
@@ -374,25 +427,30 @@ export function fire(sim: Sim, p: SimPlayer, ox: number, oy: number, oz: number,
   if (style === 'ranged') {
     const slot = inv.findTagged('arrow');
     if (slot < 0) return 2;
-    const a = inv.slots[slot]!, extra = item(a.k).ammoDmg ?? 0;
-    if (--a.n <= 0) inv.slots[slot] = null;
-    inv.touch();
-    w.proj.fire('arrow', ox + dx * 0.4, oy - 0.12 + dy * 0.4, oz + dz * 0.4, dx, dy + 0.02, dz, (wpn.dmg + extra) * st.dmgMult('ranged') * (crit ? 2 : 1), p, cseq, wpn.projSpeed, 'ranged', wpn.knock, crit, lead);
+    const a = inv.slots[slot]!, extra = item(a.k).ammoDmg ?? 0, mod = shotMods(p, 'ranged');
+    // a Jalit arrow burns what it strikes (6.7); Pitch sets any arrow burning with coal from the pack (1.2 r6a)
+    const burn = a.k === 'ember_arrow' ? extra : pitch(sim, p, extra);
+    if (!keepAmmo(sim, p)) { if (--a.n <= 0) inv.slots[slot] = null; inv.touch(); }
+    w.proj.fire('arrow', ox + dx * 0.4, oy - 0.12 + dy * 0.4, oz + dz * 0.4, dx, dy + 0.02, dz, (wpn.dmg + extra) * st.dmgMult('ranged') * (crit ? 2 : 1) * mod.dmg, p, cseq, wpn.projSpeed === undefined ? undefined : wpn.projSpeed * mod.speed, 'ranged', wpn.knock, crit, lead, burn, mod.grav, mod.life);
     sim.sink.emit(others, ['s', 'bow', 1, 1, ox, oy, oz]);
     p.swingSeq++;
     return 1;
   }
-  const cost = wpn.mana ?? 0;
-  if (st.mana < cost) return 3;
-  st.mana -= cost;
+  // 2.3: every working costs more arm for each step of overdrive
+  const mod = style === 'magic' ? shotMods(p, 'magic') : null, cost = (wpn.mana ?? 0) * (mod ? mod.mana : 1) * armMul(p);
+  // Overdrive (1.2 c4): with the arm too spent, the throw may be paid in life
+  if (st.mana < cost && !(style === 'magic' && overdrive(sim, p, cost))) return 3;
+  if (st.mana >= cost) st.mana -= cost;
   if (style === 'magic') {
-    w.proj.fire(wpn.proj!, ox + dx * 0.5, oy - 0.15 + dy * 0.5, oz + dz * 0.5, dx, dy, dz, wpn.dmg * st.dmgMult('magic') * (crit ? 2 : 1), p, cseq, wpn.projSpeed, 'magic', wpn.knock, crit, lead);
+    st.lastThrowT = 0;
+    w.proj.fire(wpn.proj!, ox + dx * 0.5, oy - 0.15 + dy * 0.5, oz + dz * 0.5, dx, dy, dz, wpn.dmg * st.dmgMult('magic') * (crit ? 2 : 1) * mod!.dmg, p, cseq, wpn.projSpeed === undefined ? undefined : wpn.projSpeed * mod!.speed, 'magic', wpn.knock, crit, lead, 0, mod!.grav, mod!.life);
     sim.sink.emit(others, ['s', 'magic', 1, 1, ox, oy, oz]);
   } else {
     const mine = w.mobs.list.filter((m) => m.active && m.def.ai === 'minion' && m.owner === p.id);
-    if (mine.length >= st.d.minions) w.mobs.remove(mine.sort((q, r) => q.id - r.id)[0]);
+    if (mine.length >= st.d.minions) mine.sort((q, r) => q.id - r.id).splice(0, 1).forEach((q) => w.mobs.remove(q));
     const m = w.mobs.spawn(wpn.minion!, b.x + dx, b.y + 1.5, b.z + dz);
-    if (m) { m.minionDmg = wpn.dmg; m.owner = p.id; sim.codex.formed(m); sim.sink.emit({ p: p.slot }, ['s', 'summon', 1, 1]); w.burst(BURST.puff, m.x, m.y + 0.3, m.z, 14, m.def.parts[0].c); }
+    // one fed well at a time: the new one is fed when none still out is, so a summon at the cap keeps it
+    if (m) { m.minionDmg = wpn.dmg; m.owner = p.id; minionFormed(p, m, !mine.some((q) => q.fed)); sim.codex.formed(m); sim.sink.emit({ p: p.slot }, ['s', 'summon', 1, 1]); w.burst(BURST.puff, m.x, m.y + 0.3, m.z, 14, m.def.parts[0].c); }
   }
   p.swingSeq++;
   return 1;
@@ -458,6 +516,7 @@ export function placeCell(sim: Sim, p: SimPlayer, x: number, y: number, z: numbe
   if (!w.setBlock(x, y, z, id)) return false;
   if (!p.modes.creative) p.inv.consumeHeld();
   if (b.use === 'guestbed') { if (p.dim === 0) sim.npcs.addBed(x, y, z); else tell(sim, p, tx('toast:folk_ground'), '#ff9a8a'); }
+  if (b.use?.startsWith('bench')) benchPlaced(w, x, y, z, b.key);
   sim.addFlag('place:' + b.key);
   sim.fires.placed(p, x, z, id);
   sim.codex.placed(p, x, y, z, id);
@@ -481,7 +540,7 @@ export function onDig(sim: Sim, p: SimPlayer, m: C2SOf<'dig'>): void {
   if (m.on && !live(p)) return;
   const { x, y, z } = m;
   if (m.on) {
-    const id = sim.realms[p.dim].getBlock(x, y, z); p.dig = { x, y, z, id, bt: rules.breakTimeMin(id, p.inv, p.stats, p.modes), t0: sim.tick };
+    const id = sim.realms[p.dim].getBlock(x, y, z); p.dig = { x, y, z, id, bt: rules.breakTimeMin(id, p.inv, p.stats, p.modes, sim.realms[p.dim].isLoose(x, y, z)), t0: sim.tick };
     const h = p.inv.held();
     if (id === B.bedrock && h && item(h.k).tool?.kind === 'pick' && inReach(p, x, y, z, 1.5)) sim.codex.struck(p, x, z);
   }
@@ -505,12 +564,13 @@ export function onEdit(sim: Sim, p: SimPlayer, m: C2SOf<'edit'>): boolean {
   if (!live(p) || y < 1 || y > BUILD_MAX || !realm.ready(x, z)) return refuse([]);
   const door = k === 2 || (k === 0 && !!BLOCKS[id]?.door);
   const cells: [number, number, number][] = k === 2 ? [[x, y, z], [x, y + 1, z]] : door ? [[x, y - 1, z], [x, y, z], [x, y + 1, z]] : [[x, y, z]];
-  if (!inReach(p, x, y, z, 1.5)) return refuse(truth(realm, cells));
+  // docs/rpg/DESIGN.md 1.2 k3b: Quick setting reaches farther for placing
+  if (!inReach(p, x, y, z, 1.5 + (k === 1 ? placeReach(p.stats) : 0))) return refuse(truth(realm, cells));
   let done = false;
   if (k === 0) {
     const cur = realm.getBlock(x, y, z), b = BLOCKS[cur];
     if (cur && cur === id && (b.hard >= 0 || p.modes.creative)) {
-      let bt = rules.breakTimeMin(id, p.inv, p.stats, p.modes);
+      let bt = rules.breakTimeMin(id, p.inv, p.stats, p.modes, realm.isLoose(x, y, z));
       const d = p.dig;
       if (d && d.x === x && d.y === y && d.z === z) bt = Math.min(bt, d.bt);
       const need = digNeed(bt);
@@ -548,6 +608,13 @@ export function onTalk(sim: Sim, p: SimPlayer, m: C2SOf<'talk'>): boolean {
     mob.talk = TALK_HOLD; tell(sim, p, l[Math.floor(sim.rnd() * l.length)], '#d8c8a0');
     return true;
   }
+  // docs/rpg/DESIGN.md 6.6: one of a fire's people opens the fire's window, with no goods
+  if (mob.camp) {
+    if (!fireTalk(sim, p, mob)) return false;
+    mob.talk = TALK_HOLD;
+    setWindow(sim, p, { mode: 'shop', npc: 'fire', mob: mob.id, sold: [] }); announce(sim, p, { t: 'open', mode: 'shop', npc: 'fire' });
+    return true;
+  }
   if (!npcOf(mob.def.key)) return false;
   return talk(sim, p, m.id);
 }
@@ -564,6 +631,10 @@ export function onItem(sim: Sim, p: SimPlayer, m: C2SOf<'item'>): number {
     return placeGate(sim, p, at[0], at[1], at[2], !!m.ax) ? 2 : 0;
   }
   if (d.use === 'recall') return recall(sim, p) ? 2 : 0;
+  // docs/rpg/DESIGN.md 4.5: the Wire Net and the Sealed Jar, within the use credit
+  if (d.use === 'net' || d.use === 'jar') { if (m.slot !== p.inv.sel || p.useCredit < USE_COST || !oldUse(sim, p, it!)) return 0; p.useCredit -= USE_COST; return 2; }
+  // docs/rpg/DESIGN.md 2.3: a lit torch held to the wound while sneaking burns spore out
+  if (it!.k === 'torch') { if (p.useCredit < USE_COST || !torchWound(sim, p, m.slot)) return 0; p.useCredit -= USE_COST; return 2; }
   if (!(d.food || d.heal || d.restoreMana || d.buff) || p.useCredit < USE_COST) return 0;
   const r = consume(sim, p, m.slot);
   if (r === 2) p.useCredit -= USE_COST;

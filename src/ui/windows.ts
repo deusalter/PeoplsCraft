@@ -14,35 +14,34 @@ import { ATTR_DESC, Attr, STAT_NAMES } from '../sim/stats';
 import type { BlockEnt } from '../sim/voxels';
 import { CODEX_NAMES } from '../data/codex';
 import { QUESTS } from '../data/quests';
-import { codexModel, drawCodex, drawJournal, journalModel } from './codexView';
+import { codexModel, drawCodex, drawJournal, drawStanding, journalModel } from './codexView';
 import { el, moonIn } from './hud';
 import { uiScale } from './menus';
+import { NPCS } from '../data/npcs';
+import { STAT_TEXT, statRows, tipModel } from './models/tip';
+import { drawTip, esc, rowsHtml } from './tipView';
+import { statesModel } from './models/states';
+import { drawStates } from './statesView';
+import { skillsModel } from './models/skills';
+import { drawSkills } from './skillsView';
+import { type BenchBox, reworkModel } from './models/rework';
+import { drawRework } from './reworkView';
+import { shopModel } from './models/shop';
+import { GIVE, carryLine } from './models/asks';
+import { fireAt } from './models/standing';
+/** The pack's two tabs of step 5, by the names names.json gives them (`ui:states`, `ui:skills`). */
+const STATES_TAB = 'States', PRACTICE_TAB = 'Practice';
+/** The journal's Standing tab (names.json `ui:standing`, docs/rpg/DESIGN.md 6.10). */
+const STANDING_TAB = 'Standing';
 
 type Kind = SlotKind;
 interface View { arr: Slot[]; i: number; kind: Kind; root: HTMLElement; ic: HTMLElement; n: HTMLElement; sig: string }
-export type WinMode = 'inv' | 'station' | 'chest' | 'forge' | 'shop' | 'guide' | 'codex';
+export type WinMode = 'inv' | 'station' | 'chest' | 'forge' | 'shop' | 'guide' | 'codex' | 'bench';
 /** The Guide and Known are pages: they lie over the window they were opened from, which the host keeps open. */
 const page = (m: WinMode): boolean => m === 'guide' || m === 'codex';
-type WinOpts = { station?: string; chest?: Slot[]; forge?: BlockEnt; shop?: NpcDef; said?: string };
+type WinOpts = { station?: string; chest?: Slot[]; forge?: BlockEnt; shop?: NpcDef; bench?: BenchBox; said?: string };
 
-// the name of each bonus, and whether its number is a fraction written as a percentage
-const STAT_TEXT: Record<string, [string, boolean]> = {
-  melee: ['stat:melee', true], ranged: ['stat:ranged', true], magic: ['stat:magic', true], summon: ['stat:summon', true], dmg: ['stat:dmg', true], crit: ['stat:crit', true],
-  def: ['stat:def', false], hp: ['stat:hp', false], mana: ['stat:mana', false], manaRegen: ['stat:manaRegen', false], regen: ['stat:regen', false], speed: ['stat:speed', true],
-  jump: ['stat:jump', true], minions: ['stat:minions', false], mining: ['stat:mining', true], atkSpeed: ['stat:atkSpeed', true], knockRes: ['stat:knockRes', true], pickup: ['stat:pickup', false],
-  thorns: ['stat:thorns', true], dodge: ['stat:dodge', true], luck: ['stat:luck', true], swim: ['stat:swim', true], reach: ['stat:reach', false],
-};
-function statLines(s: Stats | undefined, cls = 'gd'): string {
-  if (!s) return '';
-  let h = '';
-  for (const k in s) {
-    const v = (s as Record<string, number>)[k], t = STAT_TEXT[k];
-    if (!t) continue;
-    const txt = t[1] ? `${v > 0 ? '+' : ''}${Math.round(v * 100)}%` : `${v > 0 ? '+' : ''}${Math.round(v * 10) / 10}`;
-    h += `<div class="${v < 0 ? 'bd' : cls}">${txt} ${esc(tx(t[0]))}</div>`;
-  }
-  return h;
-}
+function statLines(s: Stats | undefined, cls = 'gd'): string { return rowsHtml(statRows(s, cls)); }
 const BOOK_CATS = ['win:cat.all', 'win:cat.tools', 'win:cat.weapons', 'win:cat.armour', 'win:cat.trinkets', 'win:cat.blocks', 'win:cat.other'];
 const ARMOUR_SLOTS = ['win:slot.head', 'win:slot.body', 'win:slot.legs'];
 function bookCat(k: string): number { const d = item(k); return d.tool ? 1 : d.weapon ? 2 : d.armor ? 3 : d.acc ? 4 : d.block !== undefined ? 5 : 6; }
@@ -54,13 +53,18 @@ function gearStats(it: Item, out: Record<string, number>): void {
   const add = (st?: Stats): void => { if (st) for (const k in st) out[k] = (out[k] ?? 0) + (st as Record<string, number>)[k]; };
   add(item(it.k).stats); if (it.m) add(MOD_BY_KEY.get(it.m)?.stats);
 }
-const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
 export class Windows {
   open = false; mode: WinMode = 'inv';
   private root: HTMLElement; private cursor: HTMLElement; private cursorN: HTMLElement; private tip: HTMLElement;
   private views: View[] = []; private outView: View | null = null; private recipe: Recipe | null = null;
-  private station = 'hand'; private gridW = 2; private chest: Slot[] | null = null; private forge: BlockEnt | null = null; private shop: NpcDef | null = null;
+  private station = 'hand'; private gridW = 2; private chest: Slot[] | null = null; private forge: BlockEnt | null = null; private shop: NpcDef | null = null; private bench: BenchBox | null = null;
+  /** What the pack's side panel shows: the attributes, the States tab or the Practice tab (docs/rpg/DESIGN.md 2.11, 1.10). */
+  private side: 'attr' | 'states' | 'skills' = 'attr';
+  /** The crew member whose practice the tab shows, null for the player's own. */
+  private skillSeat: number | null = null;
+  /** What the Practice tab was last drawn from. */
+  private sideSig = '';
   /** The line said once for the crew the host sent with the shop now opening; said at its first build only. */
   private said: string | undefined;
   private book: HTMLElement | null = null; private bookRecipes: Recipe[] = []; private statsEl: HTMLElement | null = null; private forgeEls: HTMLElement[] = [];
@@ -76,10 +80,14 @@ export class Windows {
   private sayEl: HTMLElement | null = null;
   /** The subject chosen in Known and the task chosen in the Guide; what the page was drawn from. */
   private cxSel: string | null = null; private taskSel: string | null = null; private pageSig = ''; private pageEl: HTMLElement | null = null;
+  /** The journal shows its tasks, or the Standing tab. */
+  private jTab: 'tasks' | 'standing' = 'tasks';
   private lastV: View | null = null; private lastT = 0; private dragSet: Set<View> | null = null;
   private bookQuery = ''; private bookCat: Record<string, number> = {}; private bookCan: Record<string, boolean> = {}; private hoverR: Recipe | null = null;
   /** Where ops go: the inventory channel (client/invclient.ts), set by the game before any window opens. */
-  channel!: { send(op: InvOp): OpResult };
+  channel!: { send(op: InvOp): OpResult; readonly sync?: { waiting(o: InvOp['o']): boolean } };
+  /** The bench window's lower part, drawn again whenever the bench, its slots or a pending `work` change. */
+  private benchEl: HTMLElement | null = null; private benchSig = ''; private benchPiece: View | null = null;
 
   constructor(ui: HTMLElement, private g: Game) {
     this.root = el('div', '#win', ui); this.root.classList.add('hidden');
@@ -129,7 +137,7 @@ export class Windows {
     this.back = page(mode) ? from ?? keep : null;
     this.open = true; this.mode = mode;
     this.station = mode === 'station' ? o.station! : 'hand'; this.gridW = mode === 'station' ? 3 : 2;
-    this.chest = o.chest ?? null; this.forge = o.forge ?? null; this.shop = o.shop ?? null; this.said = o.said;
+    this.chest = o.chest ?? null; this.forge = o.forge ?? null; this.shop = o.shop ?? null; this.bench = o.bench ?? null; this.said = o.said;
     this.build();
     this.root.classList.remove('hidden');
     g.input.uiMode = true; g.input.unlock();
@@ -168,7 +176,7 @@ export class Windows {
     this.hover = null; this.dragFrom = null; this.dragSet = null; this.lastV = null; this.hoverR = null;
     if (op) this.op(op);
     this.cursor.style.display = 'none';
-    this.chest = null; this.forge = null; this.shop = null; this.sellConfirm = null;
+    this.chest = null; this.forge = null; this.shop = null; this.bench = null; this.sellConfirm = null;
   }
   /** Where a view's slot lives, as an op names it. The crafting output has no address. */
   private ref(v: View): SlotRef { return [v.kind === 'inv' ? 0 : v.kind === 'armor' ? 1 : v.kind === 'acc' ? 2 : v.kind === 'craft' ? 3 : 4, v.i]; }
@@ -186,7 +194,7 @@ export class Windows {
     const g = this.g, inv = g.inv;
     this.hover = null; this.dragFrom = null; this.dragSet = null; this.lastV = null; this.hoverR = null;
     this.root.innerHTML = ''; this.views = []; this.outView = null; this.book = null; this.statsEl = null; this.forgeEls = []; this.shopEl = null; this.search = null; this.shopHead = null; this.coinEl = null; this.coinShown = -1;
-    this.pageEl = null; this.pageSig = '';
+    this.pageEl = null; this.pageSig = ''; this.benchEl = null; this.benchPiece = null;
     if (this.mode === 'codex') { this.buildCodex(); return; }
     const panel = el('div', 'panel wcol', this.root), top = el('div', 'wrow', panel);
 
@@ -197,7 +205,15 @@ export class Windows {
     ARMOUR_SLOTS.forEach((l, i) => this.slot(ar, inv.armor, i, 'armor', tx(l)));
     ac.style.gridTemplateColumns = 'repeat(2, 44px)';
     for (let i = 0; i < 5; i++) this.slot(ac, inv.acc, i, 'acc', tx('win:slot.trinket'));
+    // the pack's two tabs of step 5 beside the attributes (docs/rpg/DESIGN.md 2.11, 1.10)
+    const tabs = el('div', 'wrow', ch); tabs.style.gap = '4px';
+    for (const [k, name] of [['states', STATES_TAB], ['skills', PRACTICE_TAB]] as const) {
+      const b = el('button', 'btn chip' + (this.side === k ? ' on' : ''), tabs, name);
+      b.onclick = () => { this.side = this.side === k ? 'attr' : k; this.g.audio.play('click', 0.4); this.build(); };
+    }
     this.statsEl = el('div', '', ch); this.statsEl.style.minWidth = '190px';
+    this.sideSig = '';
+    if (this.side !== 'attr') this.drawSide();
 
     // middle
     const mid = el('div', 'wcol', top);
@@ -272,9 +288,18 @@ export class Windows {
       const lv = f.data.level as number;
       const list = el('div', '', mid); list.style.cssText = 'font-size:11px;color:#9aa0b2;max-width:260px;line-height:1.5';
       list.textContent = tx('win:forge.smelts', { list: SMELTS.filter((s) => s.forge <= lv).map((s) => item(s.out).name).filter((v, i, a) => a.indexOf(v) === i).join(', ') });
+    } else if (this.mode === 'bench') {
+      // docs/rpg/DESIGN.md 3.9: the piece, the bars, the fuel and the quench, then the bench's own drawing
+      el('div', 'ttl', mid, tx('rework.ui:title'));
+      const row = el('div', 'wrow', mid);
+      const lbl = [tx('rework.ui:slot_piece'), tx('rework.ui:slot_bars'), tx('win:slot.fuel'), tx('rework.ui:slot_quench')];
+      for (let i = 0; i < 4; i++) { const v = this.slot(row, this.bench!.s, i, 'bench', lbl[i]); if (i === 0) this.benchPiece = v; }
+      this.benchEl = el('div', '', mid); this.benchSig = '';
+      this.drawBench();
     } else if (this.mode === 'shop') {
       const n = this.shop!;
       el('div', 'ttl', mid, n.name);
+      this.shopRpg(el('div', 'wcol', mid), n.key);
       this.sayEl = el('div', '', mid); this.sayEl.style.cssText = 'font-size:12px;color:#c4c9d8;max-width:300px;font-style:italic';
       this.say(npcLine(g, n, this.said)); this.said = undefined;
       this.shopHead = el('div', 'shophead', mid);
@@ -284,6 +309,11 @@ export class Windows {
       const hd = el('div', 'wrow', mid); hd.style.cssText = 'justify-content:space-between;align-items:center;gap:6px';
       el('div', 'ttl', hd, tx('win:guide'));
       const kb = el('button', 'btn sm', hd, CODEX_NAMES.codex); kb.onclick = () => this.show('codex');
+      const jt = el('div', 'wrow', mid); jt.style.gap = '4px';
+      for (const [k, name] of [['tasks', tx('win:guide')], ['standing', STANDING_TAB]] as const) {
+        const b = el('button', 'btn chip' + (this.jTab === k ? ' on' : ''), jt, name);
+        b.onclick = () => { if (this.jTab === k) return; this.jTab = k; for (const c of jt.children) c.classList.toggle('on', c === b); this.g.audio.play('click', 0.4); this.pageSig = ''; this.drawPage(); };
+      }
       this.pageEl = el('div', '', mid); this.pageEl.style.width = '360px';
       this.drawPage();
       const back = el('button', 'btn sm', mid, this.backLabel()); back.onclick = () => this.leaveGuide();
@@ -319,12 +349,13 @@ export class Windows {
   private drawPage(): void {
     const g = this.g, e = this.pageEl;
     if (!e) return;
-    const sig = g.flags.size + '|' + g.quest + '|' + (this.mode === 'codex' ? this.cxSel : this.taskSel);
+    const r = g.rpg.rev, sig = g.flags.size + '|' + g.quest + '|' + (this.mode === 'codex' ? this.cxSel : this.jTab + '|' + this.taskSel + '|' + r.standing + '|' + r.asks + '|' + r.held + '|' + g.inv.rev);
     if (sig === this.pageSig) return;
     this.pageSig = sig; e.innerHTML = '';
     const pick = (k: string): void => { g.audio.play('click', 0.4); if (this.mode === 'codex') this.cxSel = k; else this.taskSel = k; this.drawPage(); };
     if (this.mode === 'codex') drawCodex(e, codexModel(g.flags), this.cxSel, pick);
-    else drawJournal(e, journalModel(g.quest, g.flags), this.taskSel, pick);
+    else if (this.jTab === 'standing') drawStanding(e, journalModel(g.quest, g.flags, g.rpg, g.inv).standing);
+    else drawJournal(e, journalModel(g.quest, g.flags, g.rpg, g.inv), this.taskSel, pick);
   }
 
   // ---- refresh ----
@@ -333,12 +364,15 @@ export class Windows {
     const g = this.g, inv = g.inv;
     if (this.pageEl) this.drawPage();
     if (this.mode === 'codex') return;
+    if (this.benchEl) this.drawBench();
     if (this.forge) {
       const d = this.forge.data;
       this.forgeEls[0].style.width = (d.burnMax > 0 ? (d.burn / d.burnMax) * 100 : 0) + '%';
       this.forgeEls[1].style.width = (d.need > 0 ? (d.prog / d.need) * 100 : 0) + '%';
     }
     if (this.coinEl && inv.coins !== this.coinShown) { this.coinShown = inv.coins; this.coinEl.textContent = tx('hud:coins', { n: inv.coins }); }
+    // a crew member's ranks reach the Practice tab with no change to the pack
+    if (this.statsEl && this.side === 'skills') this.drawSide();
     const fr = this.forge ? this.forge.data.rev : 0;
     if (inv.rev + fr * 1e6 === this.rev) return;
     this.rev = inv.rev + fr * 1e6;
@@ -355,17 +389,17 @@ export class Windows {
       g.icons.apply(v.ic, s ? s.k : null);
       v.n.textContent = s && s.n > 1 ? String(s.n) : '';
       const r = s ? itemRarity(s) : 0;
-      v.root.className = 'slot' + (v.arr === inv.slots && v.i === inv.sel ? ' sel' : '') + (r > 0 ? ' r' + r : '');
+      v.root.className = 'slot' + (v.arr === inv.slots && v.i === inv.sel ? ' sel' : '') + (r > 0 ? ' r' + r : '') + (v === this.benchPiece && v.root.classList.contains('working') ? ' working' : '');
       const lbl = v.root.querySelector('.lbl') as HTMLElement | null;
       if (lbl) lbl.style.display = s ? 'none' : '';
     }
     const c = inv.cursor;
     // equipment and forge slots that would take the carried item light up
-    for (const v of this.views) if (v.kind === 'armor' || v.kind === 'acc' || v.kind === 'fin' || v.kind === 'ffuel') v.root.classList.toggle('ok', !!c && this.accepts(v, c));
+    for (const v of this.views) if (v.kind === 'armor' || v.kind === 'acc' || v.kind === 'fin' || v.kind === 'ffuel' || v.kind === 'bench') v.root.classList.toggle('ok', !!c && this.accepts(v, c));
     if (c) { this.cursor.style.display = 'block'; g.icons.apply(this.cursor, c.k, Math.round(32 * uiScale())); this.cursorN.textContent = c.n > 1 ? String(c.n) : ''; }
     else this.cursor.style.display = 'none';
     if (this.book) this.updateBook();
-    if (this.statsEl) this.buildStats();
+    if (this.statsEl) this.drawSide();
     if (this.shopEl) this.buildShop();
     if (this.hover) { const s = this.hover.arr[this.hover.i]; if (s && !c) this.showTip(this.itemTip(s, 'slot', this.hover)); else this.hideTip(); }
     else if (this.hoverR) this.showTip(this.recipeTip(this.hoverR));
@@ -435,6 +469,18 @@ export class Windows {
     };
     return b;
   }
+  /** The column under the tabs: the attributes, the States tab or the Practice tab, whichever is open. */
+  private drawSide(): void {
+    const g = this.g, e = this.statsEl!;
+    if (this.side === 'attr') { this.buildStats(); return; }
+    if (this.side === 'states') { drawStates(e, statesModel({ buffs: g.stats.buffs, rpg: g.rpg })); return; }
+    const so = g.hud.social, seat = this.skillSeat ?? so.slot, roster = so.list();
+    // drawn again when the pack's revision, a crew member's ranks or the seat shown changes (1.10)
+    const sig = `${g.inv.rev}|${seat}|${roster.map((q) => `${q.slot}:${q.name}:${q.sk}`).join(',')}`;
+    if (sig === this.sideSig) return;
+    this.sideSig = sig;
+    drawSkills(e, skillsModel(g.inv, g.stats, roster, seat, so.slot), (op) => { this.op(op); }, (s) => { this.skillSeat = s; this.drawSide(); });
+  }
   private buildStats(): void {
     const g = this.g, st = g.stats, d = st.d, e = this.statsEl!;
     const pct = (v: number): string => (v >= 0 ? '+' : '') + Math.round(v * 100) + '%';
@@ -487,7 +533,7 @@ export class Windows {
     const short = r.msg === tx('toast:not_enough_coins') || r.msg === tx('toast:not_enough', { thing: item('ash_token').name });
     if (this.shop && op.o === 'buy' && (r.ok || short)) this.sayOne(folkTradeLine(this.shop.key, r.ok ? 'bought' : 'short'));
   }
-  private say(line: string): void { if (this.sayEl) this.sayEl.textContent = '"' + line + '"'; }
+  private say(line: string): void { if (this.sayEl) this.sayEl.textContent = line ? '"' + line + '"' : ''; }
   private sayOne(id: string): void { if (hasText(id)) { const l = txLines(id); this.say(l[(Math.random() * l.length) | 0]); } }
   /** Rare and boss-summoning items ask for a second shift-click before they are sold. */
   private confirmSale(v: View, s: Item): boolean {
@@ -625,7 +671,7 @@ export class Windows {
     const d = item(s.k);
     let sh = '';
     if (v.kind === 'inv') {
-      if (this.shop) sh = tx('tip:sell_stack', { n: sellPrice(s.k) * s.n });
+      if (this.shop) sh = tx('tip:sell_stack', { n: sellPrice(s.k, this.g.flags) * s.n });
       else if (this.chest) sh = tx('tip:to_chest');
       else if (this.forge) sh = smeltable(s.k, this.forgeLevel()) || d.fuel ? tx('tip:to_forge') : '';
       else if (d.armor || d.acc) sh = tx('tip:equip');
@@ -635,37 +681,54 @@ export class Windows {
     return line ? `<div class="hint">${esc(line)}</div>` : '';
   }
   itemTip(s: Item, ctx: 'slot' | 'buy' | 'recipe' = 'slot', v?: View): string {
-    const g = this.g, d = item(s.k), r = itemRarity(s);
-    const material = !(d.weapon || d.tool || d.armor || d.acc || d.food || d.block !== undefined || d.use);
-    const kind = d.weapon && !d.tool ? tx('tip:kind.weapon', { style: STYLE_INFO[d.weapon.style].label }) : d.tool ? tx('tip:kind.tool') : d.armor ? tx('tip:kind.armour') : d.acc ? tx('tip:kind.trinket') : d.food ? tx('tip:kind.food') : d.block !== undefined ? tx('tip:kind.block') : d.use ? tx('tip:kind.usable') : tx('tip:kind.material');
-    let h = `<div class="nm" style="color:${RARITY[r].color}">${esc(itemName(s))}</div><div class="ty">${esc(tx('tip:kind', { grade: RARITY[r].name, kind }))}</div>`;
-    if (d.weapon) {
-      const wpn = d.weapon, [dmg, dps] = this.weaponNums(s);
-      h += `<div class="ln">${esc(tx('tip:damage', { n: dmg, style: STYLE_INFO[wpn.style].label.toLowerCase() }))}</div>`;
-      if (!wpn.minion) h += `<div class="ln">${esc(tx('tip:rate', { rate: wpn.rate.toFixed(1), dps }))}</div>`;
-      if (wpn.mana) h += `<div class="ln">${esc(tx('tip:uses_arm', { n: wpn.mana }))}</div>`;
-      if (wpn.ammo) h += `<div class="ln">${esc(tx('tip:uses_arrows'))}</div>`;
+    const g = this.g;
+    let after = '';
+    if (this.shop && ctx === 'slot' && v?.kind === 'inv') after += `<div class="ty" style="margin-top:4px">${esc(tx('tip:sells_for', { n: sellPrice(s.k, this.g.flags) }) + (s.n > 1 ? ' ' + tx('tip:sells_each', { total: sellPrice(s.k, this.g.flags) * s.n }) : ''))}</div>`;
+    if (ctx === 'slot' && v) after += this.clickHint(s, v);
+    return drawTip(tipModel(s, ctx, { armor: g.inv.armor, weaponNums: item(s.k).weapon ? this.weaponNums(s) : [0, 0], compare: this.compare(s, v), after }));
+  }
+  /** The bench window under its four slots (docs/rpg/DESIGN.md 3.9), drawn again only when what it shows changed. */
+  private drawBench(): void {
+    const bx = this.bench, root = this.benchEl;
+    if (!bx || !root) return;
+    const working = this.channel.sync?.waiting('work') ?? false;
+    const sig = `${bx.u}|${bx.tier}|${working}|` + bx.s.map((s) => (s ? `${s.k}:${s.n}:${s.m ?? ''}` : '')).join('|');
+    if (sig === this.benchSig) return;
+    this.benchSig = sig;
+    this.benchPiece?.root.classList.toggle('working', working);
+    root.innerHTML = '';
+    const name = BLOCKS[this.g.world.getBlock(bx.x, bx.y, bx.z)]?.name ?? '';
+    drawRework(root, reworkModel(bx, this.g.inv, name, working), (op) => { this.op(op); });
+  }
+  /** What a shop shows of step 5 (docs/rpg/DESIGN.md 5.9, 6.10, 11.9): the townsperson's ask and the give button, a fire's
+   *  three buttons, and the sit list, each from `shopModel` and only where its part has filled it. */
+  private shopRpg(root: HTMLElement, npc: string): void {
+    const g = this.g, held = g.inv.held(), m = shopModel(g.rpg, g.inv, g.flags, npc, npc === 'fire' ? fireAt(g.clock, g.player.x, g.player.z, held ? held.k : null, g.ents.mobs) : undefined,
+      { seed: g.seed, gen: g.gen, climate: g.climate, x: g.player.x, z: g.player.z, clock: g.clock });
+    if (m.ask) {
+      // as wide as the goods below it, so a long ask wraps there and does not push the window wider
+      const a = m.ask, box = el('div', 'wcol', root);
+      box.style.cssText = 'max-width:300px;gap:2px';
+      el('div', 'ln', box, a.title);
+      const said = el('div', 'ds', box, a.said); said.style.cssText = 'font-size:12px;color:#c4c9d8;line-height:1.35';
+      for (const c of a.carry) el('div', 'ds', box, carryLine(a, c));
+      el('div', 'ds', box, a.line ? `${a.pay}. ${a.line}` : a.pay);
+      const i = NPCS.findIndex((q) => q.key === npc);
+      if (m.give && i >= 0) { const b = el('button', 'btn sm', box, GIVE()); b.onclick = () => { this.op({ o: 'give', a: i }); }; }
     }
-    if (d.tool) h += `<div class="ln">${esc(tx('tip:mining', { power: d.tool.power, speed: d.tool.speed }))}</div>`;
-    if (d.ammoDmg) h += `<div class="ln">${esc(tx('tip:arrow_damage', { n: d.ammoDmg }))}</div>`;
-    h += statLines(d.stats);
-    if (s.m) h += statLines(MOD_BY_KEY.get(s.m)!.stats);
-    if (d.armor) {
-      const b = setBonus(d.armor.set), n = g.inv.armor.filter((a) => a && item(a.k).armor?.set === d.armor!.set).length;
-      if (b) h += `<div class="${n >= 3 ? 'st' : 'st off'}">${esc(tx('tip:set', { n, bonus: b.text }))}</div>`;
+    if (m.fire) {
+      const f = m.fire;
+      if (f.fuel) { const b = el('button', 'btn sm', root, f.labels.fuel); b.onclick = () => { this.op({ o: 'give', a: 8 }); }; }
+      if (f.night) { const b = el('button', 'btn sm', root, f.labels.night); b.onclick = () => { this.op({ o: 'give', a: 9 }); }; }
+      if (f.walk && f.walkId !== null) { const b = el('button', 'btn sm', root, f.labels.walk); const id = f.walkId; b.onclick = () => { g.session.send({ t: 'walk', id }); }; }
+      if (m.fire.why) el('div', 'bd', root, m.fire.why);
     }
-    if (d.food) h += `<div class="ln">${esc(tx('tip:food', { n: d.food }))}</div>`;
-    if (d.heal) h += `<div class="ln">${esc(tx('tip:heal', { n: d.heal }))}</div>`;
-    if (d.restoreMana) h += `<div class="ln">${esc(tx('tip:arm', { n: d.restoreMana }))}</div>`;
-    if (d.fuel) h += `<div class="ln">${esc(tx('tip:fuel', { n: d.fuel }))}</div>`;
-    if (d.block !== undefined && BLOCKS[d.block].light) h += `<div class="ln">${esc(tx('tip:light'))}</div>`;
-    if (d.desc) h += `<div class="ds">${esc(d.desc)}</div>`;
-    if (s.m && hasText('mod.desc:' + s.m)) h += `<div class="ds">${esc(tx('mod.desc:' + s.m))}</div>`;
-    else if (material && ctx !== 'recipe') { const src = sourceOf(s.k); if (src) h += `<div class="src" style="margin:4px 0 0">${esc(src)}</div>`; }
-    h += this.compare(s, v);
-    if (this.shop && ctx === 'slot' && v?.kind === 'inv') h += `<div class="ty" style="margin-top:4px">${esc(tx('tip:sells_for', { n: sellPrice(s.k) }) + (s.n > 1 ? ' ' + tx('tip:sells_each', { total: sellPrice(s.k) * s.n }) : ''))}</div>`;
-    if (ctx === 'slot' && v) h += this.clickHint(s, v);
-    return h;
+    if (m.sit?.length) el('div', 'ln', root, tx('stone.ui:ask'));
+    if (m.sit) for (const c of m.sit) {
+      const b = el('button', 'btn sm', root, tx('stone.ui:choose', { stone: c.name, n: c.distance })); b.dataset.tip = c.least;
+      const i = NPCS.findIndex((q) => q.key === npc);
+      b.onclick = () => { if (i >= 0) g.session.send({ t: 'sit', npc: i, n: c.n, x: c.x, z: c.z }); };
+    }
   }
   private recipeTip(r: Recipe): string {
     const g = this.g, d = item(r.out);
@@ -687,6 +750,8 @@ export class Windows {
 /** What a townsperson says when the shop opens: `said`, the line said once for the crew that the host gave this player,
  *  or what the hour holds, and otherwise an ordinary line. */
 function npcLine(g: Game, n: NpcDef, said: string | undefined): string {
+  // a fire's window has no townsperson to speak
+  if (!n.lines.length) return '';
   const o = said ?? folkHour(n.key, g.event.a, isNight(g.clock));
   if (o && hasText(o)) { const l = txLines(o); return l[(Math.random() * l.length) | 0]; }
   if (n.key === 'wayfinder') {

@@ -117,7 +117,8 @@ test('villageHouses and dungeonRooms give what the builds set', () => {
         const l = dungeonRooms(o[0], o[2], mulberry32(hashInt(ux, dt.salt, uz, seed))), m = l[l.length - 1], g = genChunk(seed, 0, m[0] >> 4, m[1] >> 4, GEN);
         assert.ok(l.length >= 3 && l.length <= 5);
         assert.equal(cell(g, m[0], o[1], m[1]), B.chest, 'the chest in the middle of the last room');
-        assert.ok(g.ents.some((e) => e.kind === 'chest' && e.x === m[0] && e.y === o[1] && e.z === m[1] && e.data === 'dungeon'));
+        // from version 3 on the last room's chest is a store chest (docs/rpg/DESIGN.md 9.5)
+        assert.ok(g.ents.some((e) => e.kind === 'chest' && e.x === m[0] && e.y === o[1] && e.z === m[1] && e.data === (GEN >= 3 ? '+store' : 'dungeon')));
         rooms++;
       }
     }
@@ -242,7 +243,10 @@ test('A.2: the eight blocks and two items stand in the tables as the plan gives 
   assert.ok(RECIPES.some((q) => q.out === 'mana_crystal' && q.n === 8 && q.station === 'hand' && q.in?.length === 1 && q.in[0][0] === 'pot_crystal' && q.in[0][1] === 1));
   const all = BLOCKS.map((q) => q.key);
   // then the held state of the guest bed (plan C row 17), added after them
-  assert.deepEqual(all.slice(-9), ['salt_crust', 'snow_prints', 'ash_glass', 'great_fire', 'charred_planks', 'rough_block', 'ward_core', 'cairn_base', 'guest_bed_held'], 'at the end of the table, so no old id moves');
+  // step 5's benches come after them (docs/rpg/DESIGN.md 3.3), so no id of step 4 moves either
+  const STEP5 = ['bench2', 'bench3', 'bench4', 'bench5', 'sealed_bench', 'fitted_stone', 'loose_stone'];
+  assert.deepEqual(all.slice(-9 - STEP5.length, -STEP5.length), ['salt_crust', 'snow_prints', 'ash_glass', 'great_fire', 'charred_planks', 'rough_block', 'ward_core', 'cairn_base', 'guest_bed_held'], 'at the end of the table, so no old id moves');
+  assert.deepEqual(all.slice(-STEP5.length), STEP5, 'only step 5\'s blocks after them');
 });
 
 test('A.2: a body standing in the fire is harmed as in molten rock at a quarter of the harm', () => {

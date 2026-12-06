@@ -12,7 +12,7 @@ import type { InvOp } from '../sim/invops';
 
 // ---- numbers ---------------------------------------------------------------------------------
 
-export const PROTO = 2;
+export const PROTO = 3;
 /** A snapshot per connection and a movement message per client every this many ticks (20 Hz). */
 export const SNAP_EVERY = 3, MOVE_EVERY = 3;
 /** Interpolation delay in ticks: the bounds on a socket, and the fixed delay on a local transport. */
@@ -90,7 +90,7 @@ export const LOAD_CLOSE = 120;
 /** Token buckets of the inbound rate caps, as [refill per second, burst]. Sockets only. `seq` covers `op`, `edit`,
  *  `use`, `item` and `fire` together; `chunks` has a bucket of its own in wall time (CHUNKS_PER_SEC, CHUNKS_BURST), and `chat`
  *  is counted over a window (CHAT_PER_5S). */
-export const RATE = { move: [60, 30], seq: [60, 120], atk: [12, 12], dig: [20, 20], talk: [4, 4], cmd: [5, 5], ping: [2, 2], rtt: [2, 2] } as const;
+export const RATE = { move: [60, 30], seq: [60, 120], atk: [12, 12], dig: [20, 20], talk: [4, 4], cmd: [5, 5], ping: [2, 2], rtt: [2, 2], mark: [2, 4], travel: [1, 2] } as const;
 export const CHUNKS_PER_SEC = 12, CHAT_PER_5S = 5;
 /** `chunks` messages a socket may have over its rate at once: what a client sends in the CLIENT_SILENCE it waits out
  *  before it gives the socket up, so that a stall of the link short of that never reads as a flood (D36 (j)). */
@@ -137,14 +137,33 @@ export const itemWire = (it: Item): [string, number] | [string, number, string] 
 export interface InvWire {
   s: SlotWire[]; a: SlotWire[]; c: SlotWire[]; g: SlotWire[]; cur: SlotWire;
   sel: number; coins: number; seed: number; attr: [number, number, number, number]; pts: number;
+  /** Skill ranks (docs/rpg/DESIGN.md 1.5): active and let go, forty digits each; the bits of the eight paid for. */
+  sk: string; sl: string; sb: number;
 }
 /** The container or shop a player has open. A chest has 27 slots; a forge has 3 (ore, fuel, output). */
 export type BoxWire =
   | { kind: 'chest'; x: number; y: number; z: number; s: SlotWire[] }
   | { kind: 'forge'; x: number; y: number; z: number; s: SlotWire[]; burn: number; burnMax: number; prog: number; need: number; level: number }
-  | { kind: 'shop'; npc: string; sold: [id: number, it: SlotWire, price: number][] };
+  | { kind: 'shop'; npc: string; sold: [id: number, it: SlotWire, price: number][] }
+  /** A bench (docs/rpg/DESIGN.md 3.5): piece, bars, fuel, quench; workings left; the hardest tier it reworks. */
+  | { kind: 'bench'; x: number; y: number; z: number; s: SlotWire[]; u: number; tier: number };
 /** One player as the roster shows it. `held` and the three `armor` entries are item keys, '' for none. */
-export interface PlayerInfo { slot: number; name: string; dim: number; held: string; armor: [string, string, string]; level: number }
+export interface PlayerInfo { slot: number; name: string; dim: number; held: string; armor: [string, string, string]; level: number;
+  /** Active skill ranks, forty digits (docs/rpg/DESIGN.md 1.5); the near end, the bedroll last laid a hand on (10.4). */
+  sk: string; bed: Vec3 | null }
+/** The step 5 state a client mirrors (docs/rpg/DESIGN.md 0.7), as `welcome` carries it and each message renews it. */
+export type AskWire = [a: number, t: number, st: number, dim: number, x: number, z: number, item: string, need: number, coins: number];
+export type KnownWire = [Record<string, string>, Record<string, string>, Record<string, string>];
+export type MarkWire = [id: number, d: number, x: number, z: number, i: number, slot: number];
+export type GateWire = [kind: number, dim: number, x: number, y: number, z: number];
+export type StoreWire = [key: string, r: number, o: number];
+export type ElderWire = [site: string, day: number];
+export type HeldWire = [n: number, x: number, z: number, k: number, H: number, npc: number, b0: number, p0: number, p1: number, p2: number, p3: number];
+export type StoneWire = [n: number, g: number];
+/** Step 5's part of a `welcome` for a world with none of it yet. */
+export const rpgEmpty = (): RpgWelcome => ({ standing: { h: 0, s: 0 }, asks: [], known: [{}, {}, {}], marks: [], gates: [], stores: [], elders: [], held: [], stones: [] });
+export interface RpgWelcome { standing: { h: number; s: number }; asks: AskWire[]; known: KnownWire; marks: MarkWire[]; gates: GateWire[];
+  stores: StoreWire[]; elders: ElderWire[]; held: HeldWire[]; stones: StoneWire[] }
 /** The world event as a client mirrors it. */
 export interface EventWire { a: 'raid' | 'moon' | 'ashen' | null; k: number; g: number }
 /** One chunk's edit set: chunk, the nonce of the subscription it answers, edit revision, generation hash (0 unknown),
@@ -192,6 +211,15 @@ export type C2S =
   | { t: 'ping'; x: number; y: number; z: number }
   /** `c`: the client's clock in ms, echoed. `last`: the round trip it measured before, in ms. */
   | { t: 'rtt'; c: number; last: number }
+  /** Walk with me (docs/rpg/DESIGN.md 6.4): `id` the fire body's creature id. */
+  | { t: 'walk'; id: number }
+  /** Ask townsperson `npc` (index in NPCS) to sit tonight at the altar of kind `n` near (x, z) (11.5). */
+  | { t: 'sit'; npc: number; n: number; x: number; z: number }
+  /** Set a mark of kind `i` at (x, z) in realm `d`, or remove mark `id` (10.5). */
+  | { t: 'mark'; d: number; x: number; z: number; i: number }
+  | { t: 'unmark'; id: number }
+  /** Travel to the near end with a Recall Stone from the pack (10.5). */
+  | { t: 'travel' }
   | { t: 'bye' }
   /** Manual clock, local transports: run `n` steps. */
   | { t: 'step'; n: number }
@@ -212,7 +240,7 @@ export type S2C =
   | { t: 'welcome'; proto: number; boot: number; you: { slot: number; id: string }; world: { name: string; seed: number; seedText: string; gen: number };
       dim: number; pos: [x: number, y: number, z: number, yaw: number, pitch: number]; tp: number; tick: number; clock: number;
       flags: string[]; quest: number; event: EventWire; spawn: [number, number];
-      cfg: { cheats: boolean; simRadius: number; viewMax: number; maxPlayers: number }; players: PlayerInfo[] }
+      cfg: { cheats: boolean; simRadius: number; viewMax: number; maxPlayers: number }; players: PlayerInfo[] } & RpgWelcome
   /** Sent before the host closes the connection. */
   | { t: 'error'; code: ErrorCode; msg: string }
   /** Inventory and container state: `ack` is the last `seq` processed. Whatever it carries replaces the client's copy.
@@ -220,16 +248,20 @@ export type S2C =
   | { t: 'st'; ack: number; inv?: InvWire; box?: BoxWire | null }
   /** `modes.fly`: flight granted by a command. Flying is allowed while `creative || fly`; when that changes, the body's `flying` takes the new value. */
   | { t: 'stats'; level: number; xp: number; buffs: [key: string, seconds: number][]; salveCd: number; recallT: number;
-      modes: { creative: boolean; hidden: boolean; god: boolean; fly: boolean }; bed: Vec3 | null; deathAt: [number, number, number, number] | null; sleeping: boolean }
+      modes: { creative: boolean; hidden: boolean; god: boolean; fly: boolean }; bed: Vec3 | null; deathAt: [number, number, number, number] | null; sleeping: boolean;
+      /** States of the body (docs/rpg/DESIGN.md 2.7): [key, value, the sim tick it ends or next changes, 0 for none]. */
+      ps: [key: string, value: number, end: number][] }
   /** The sim damaged this player from (fx, fz). `dodged`: the blow was avoided and `dmg` is 0. */
-  | { t: 'hurt'; dmg: number; fx: number; fz: number; knock: number; cause: string; dodged?: boolean }
+  | { t: 'hurt'; dmg: number; fx: number; fz: number; knock: number; cause: string; dodged?: boolean;
+      /** The kind of harm, its index in HARM_KINDS (docs/rpg/DESIGN.md 2.7). */
+      k?: number }
   /** Death. `cause` is '' for a record that was loaded with no health left. `at` is [dim, x, y, z]. */
   | { t: 'dead'; cause: string; lost: number; at: [number, number, number, number] }
   /** Authoritative position. `load`: the client freezes behind its loading screen until the area is ready, then says `ready`. */
   | { t: 'tp'; id: number; dim: number; x: number; y: number; z: number; yaw?: number; pitch?: number; load: boolean; msg?: string }
   /** The sim opened a shop, chest or forge for this player. What is in it came in the `st` just before. `said`: the
    *  townsperson's line said once for the crew that the host marked as said to this player. */
-  | { t: 'open'; mode: 'station' | 'chest' | 'forge' | 'shop'; station?: string; npc?: string; said?: string }
+  | { t: 'open'; mode: 'station' | 'chest' | 'forge' | 'shop' | 'bench'; station?: string; npc?: string; said?: string }
   /** An `edit` or `use` was refused. `cells`: flat (x, y, z, id) of the truth; empty when the host could not read it. */
   | { t: 'rej'; seq: number; cells: number[] }
   /** Edit sets of subscribed chunks. */
@@ -253,7 +285,18 @@ export type S2C =
   | { t: 'cmdr'; id: number; text: string }
   | { t: 'stepped'; tick: number }
   /** A commit ended. `seq`: this player's `ackSeq` at the instant the saved state was taken. */
-  | { t: 'saved'; ok: boolean; seq: number; err?: string };
+  | { t: 'saved'; ok: boolean; seq: number; err?: string }
+  /** Step 5 state shared by the crew (docs/rpg/DESIGN.md 0.7): each replaces the client's mirror, but `known` and
+   *  `elders`, which carry only what changed. */
+  | { t: 'standing'; h: number; s: number }
+  | { t: 'asks'; l: AskWire[] }
+  | { t: 'known'; d: number; c: number[] }
+  | { t: 'marks'; l: MarkWire[] }
+  | { t: 'gates'; l: GateWire[] }
+  | { t: 'stores'; l: StoreWire[] }
+  | { t: 'elders'; l: ElderWire[]; del?: string[] }
+  | { t: 'held'; l: HeldWire[] }
+  | { t: 'stones'; l: StoneWire[] };
 
 export type C2SOf<T extends C2S['t']> = Extract<C2S, { t: T }>;
 export type S2COf<T extends S2C['t']> = Extract<S2C, { t: T }>;

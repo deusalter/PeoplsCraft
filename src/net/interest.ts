@@ -28,6 +28,8 @@ export class Interest {
   /** Drop ids this connection was sent a `da` for and no `dd` yet. */
   readonly drops = new Set<number>();
   private next = new Set<number>();
+  /** Creature ids in view this connection has been sent the state mask of (docs/rpg/DESIGN.md 2.7). */
+  private readonly told = new Set<number>();
   // a solo world draws its whole realm, as the game did before the wire: no link to spare there
   private readonly mobR: number; private readonly mobOut: number; private readonly bossR: number;
   private readonly dropR: number; private readonly dropOut: number; private readonly projR: number;
@@ -38,7 +40,7 @@ export class Interest {
     this.mobR = r(MOB_R); this.mobOut = r(MOB_R_OUT); this.bossR = r(BOSS_R); this.dropR = r(DROP_R); this.dropOut = r(DROP_R_OUT); this.projR = r(PROJ_R);
   }
 
-  reset(dim: number): void { this.dim = dim; this.mobs.clear(); this.projs.clear(); this.drops.clear(); }
+  reset(dim: number): void { this.dim = dim; this.mobs.clear(); this.projs.clear(); this.drops.clear(); this.told.clear(); }
 
   /** The creatures of the next snapshot for player `p`, into `out`, and the set taken from them.
    *  `ox`, `oz`: the snapshot's origin. */
@@ -48,7 +50,8 @@ export class Interest {
     for (let i = 0; i < realm.mobs.hi; i++) {
       const m = l[i];
       if (!m.active || Math.abs(m.x - ox) > ENCODE_R || Math.abs(m.z - oz) > ENCODE_R) continue;
-      const r = m.boss ? this.bossR : known.has(m.id) ? this.mobOut : this.mobR;
+      // one of the eight or an older animal shows its bar from farther off (docs/rpg/DESIGN.md 8.5)
+      const r = m.boss || m.def.elder ? this.bossR : known.has(m.id) ? this.mobOut : this.mobR;
       if ((m.def.ai === 'minion' && m.owner === p.id) || within(m.x, m.z, b.x, b.z, r)) { out.push(m); next.add(m.id); }
     }
     this.next = known; this.mobs = next;
@@ -109,5 +112,8 @@ export class Interest {
     }
     drops.clear(); for (const id of live) drops.add(id);
     live.clear();
+    // a creature with a state that came into view is told its mask once (2.7); one gone from view is forgotten, to be told again
+    for (const id of this.told) if (!this.mobs.has(id)) this.told.delete(id);
+    for (const m of realm.mobs.stateList) if (m.active && m.st && this.mobs.has(m.id) && !this.told.has(m.id)) { this.told.add(m.id); out.push(['ms', m.id, m.st]); }
   }
 }

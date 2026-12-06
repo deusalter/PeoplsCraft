@@ -10,16 +10,21 @@ import type { Mob } from './mobs';
 import { active, type SimPlayer } from './player';
 import type { Sim } from './sim';
 import { SAND_KIND } from './spawn';
+import { fireGuest, walkTick } from './standing';
 
 /** What a creature of a fire asks of its place. */
 export interface Camp {
   x: number; y: number; z: number;
+  /** The fire's region, `rx,rz` (docs/rpg/DESIGN.md 6.5 `fireKey`). */
+  readonly key: string;
   /** The player is one they are driving out. */
   foe(p: SimPlayer): boolean;
   /** A player struck one of them, or set a thing that draws inside their light. */
   provoke(p: SimPlayer): void;
   /** One of them was killed: it is gone until the next dawn. */
   killed(): void;
+  /** Two of them walking with a player by day (docs/rpg/DESIGN.md 6.4): the player's record id and the bodies' ids. */
+  walk: { with: string; ids: number[] } | null;
 }
 
 /** Strides within which a player is met, driven out to, and set a thing that draws at; how near a player must come for
@@ -42,10 +47,12 @@ class Fire implements Camp {
   /** The night whose Angār has come up. */
   wispNight = -1;
   seen = 0;
+  walk: Camp['walk'] = null;
   constructor(readonly fires: Fires, readonly key: string, readonly x: number, readonly y: number, readonly z: number, seed: number) {
     this.want = fireWant(x, z, seed);
   }
-  foe(p: SimPlayer): boolean { return this.foes.has(p.id); }
+  // a player let in for the night inside the light is not struck by its people (docs/rpg/DESIGN.md 6.2, sand notch 2)
+  foe(p: SimPlayer): boolean { return this.foes.has(p.id) && !fireGuest(this, p); }
   provoke(p: SimPlayer): void {
     if (p.dim !== 0) return;
     const fresh = !this.foes.has(p.id);
@@ -100,6 +107,7 @@ export class Fires {
       }
       for (const id of c.foes) { const q = sim.players.get(id); if (!q || q.dim !== 0) c.foes.delete(id); }
       if (night && c.wispNight !== Math.floor(sim.shared.clock)) this.wisp(c);
+      if (c.walk) walkTick(sim, c, 1);
     }
   }
   /** One Angār comes up 18 to 24 strides out, in the dark, and goes to hang three over the fire. */

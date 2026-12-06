@@ -10,7 +10,7 @@ import { B } from '../../src/data/blocks';
 import { ITEMS, type Item, MOD_BY_KEY, item } from '../../src/data/items';
 import { NPCS } from '../../src/data/npcs';
 import { RECIPES } from '../../src/data/recipes';
-import { type InvSync as Sync, InvSync, type ViewBox, chestWire, forgeWire, invWire, shopWire } from '../../src/net/invsync';
+import { type InvSync as Sync, InvSync, type ViewBox, benchWire, chestWire, forgeWire, invWire, shopWire } from '../../src/net/invsync';
 import type { BoxWire, C2S, S2C, S2COf, WireOp } from '../../src/net/protocol';
 import { boxOf, endWindow, invOp, onOp, onTalk, onUse, revalidate, stOf } from '../../src/sim/actions';
 import type { Fx, Scope, Sink } from '../../src/sim/fx';
@@ -29,7 +29,7 @@ import { InvClient } from '../../src/client/invclient';
 import { Session } from '../../src/client/session';
 import type { Transport } from '../../src/net/transport';
 import { encodeSnapshot } from '../../src/net/snapshot';
-import { type EventWire, SELF_DEAD } from '../../src/net/protocol';
+import { type EventWire, SELF_DEAD, rpgEmpty } from '../../src/net/protocol';
 import { eventLabel, eventProgress, moonTint } from '../../src/client/invclient';
 import { Player } from '../../src/player/player';
 import { newRayHit } from '../../src/sim/physics';
@@ -124,7 +124,7 @@ function rig(seed = 1): Rig {
   sync.onSt(stOf(sim, p, true)!); qsync.onSt(stOf(sim, q, true)!);
   return r;
 }
-const viewBoxWire = (v: ViewBox | null): BoxWire | null => !v ? null : v.kind === 'chest' ? chestWire(v.x, v.y, v.z, v.s) : v.kind === 'forge' ? forgeWire(v.x, v.y, v.z, v.data) : shopWire(v.npc, v.sold);
+const viewBoxWire = (v: ViewBox | null): BoxWire | null => !v ? null : v.kind === 'chest' ? chestWire(v.x, v.y, v.z, v.s) : v.kind === 'forge' ? forgeWire(v.x, v.y, v.z, v.data) : v.kind === 'bench' ? benchWire(v.x, v.y, v.z, v, v.tier) : shopWire(v.npc, v.sold);
 /** The view as the host would put it on the wire, beside the host's own state. */
 function views(r: Rig): [unknown, unknown] {
   const v = r.sync.view, p = r.p, w = v.window, pw = p.window;
@@ -513,7 +513,7 @@ function fakeLink(): { tr: Transport; out: C2S[]; push(m: S2C | ArrayBuffer): vo
   const tr: Transport = { kind: 'loopback', state: 'open', send: (m) => { out.push(m); }, sendBin: () => {}, onOpen: null, onMessage: null, onBinary: null, onClose: null, close: () => {} };
   return { tr, out, push: (m) => { if (m instanceof ArrayBuffer) tr.onBinary!(m); else tr.onMessage!(m); } };
 }
-const welcome = (): S2C => ({ t: 'welcome', proto: 1, boot: 1, you: { slot: 1, id: 'a' }, world: { name: 'w', seed: 1, seedText: '1', gen: 2 }, dim: 0, pos: [0, 64, 0, 0, 0], tp: 0, tick: 0, clock: 0.2,
+const welcome = (): S2C => ({ ...rpgEmpty(), t: 'welcome', proto: 1, boot: 1, you: { slot: 1, id: 'a' }, world: { name: 'w', seed: 1, seedText: '1', gen: 2 }, dim: 0, pos: [0, 64, 0, 0, 0], tp: 0, tick: 0, clock: 0.2,
   flags: [], quest: 0, event: { a: null, k: 0, g: 0 }, spawn: [0, 0], cfg: { cheats: true, simRadius: 5, viewMax: 16, maxPlayers: 8 }, players: [] });
 
 test('the inventory client keeps the mirrors: st reconciles, stats and the snapshot header fill the stats, open and an ended window reach their hooks', () => {
@@ -532,7 +532,7 @@ test('the inventory client keeps the mirrors: st reconciles, stats and the snaps
   assert.deepEqual(link.out, [{ t: 'op', seq: 1, o: 'sel', i: 4 }, { t: 'op', seq: 2, o: 'click', v: [0, 0], r: false, e: 'stick' }]);
   assert.equal(c.inv.cursor?.k, 'stick');
   // stats: level, buffs, modes; a grant of flight is passed on once
-  const stats = (creative: boolean): S2C => ({ t: 'stats', level: 3, xp: 7, buffs: [['fed', 60]], salveCd: 2, recallT: 12, modes: { creative, hidden: false, god: false, fly: false }, bed: [1, 2, 3], deathAt: null, sleeping: false });
+  const stats = (creative: boolean): S2C => ({ t: 'stats', level: 3, xp: 7, buffs: [['fed', 60]], salveCd: 2, recallT: 12, modes: { creative, hidden: false, god: false, fly: false }, bed: [1, 2, 3], deathAt: null, sleeping: false, ps: [] });
   link.push(stats(true)); link.push(stats(true)); link.push(stats(false));
   session.pump();
   assert.deepEqual(flight, [true, false]);
@@ -580,7 +580,7 @@ test('the hands: a shot, a swing, a station, a meal and a gate kit each leave as
   const mobs: HandMob[] = [];
   const view: CombatView = {
     player, interact: { hit }, ents: { mobs }, audio: { play: () => {} }, win: { show: (_m, o) => shown.push(o.station) },
-    toast: () => {}, swing: () => {}, burst: () => {},
+    toast: () => {}, swing: () => {}, burst: () => {}, states: () => [],
   };
   const edit: EditHost = { place: () => { edits.push('place'); return true; }, placeDoor: () => { edits.push('door'); return true; }, toggleDoor: () => { edits.push('toggle'); return true; } };
   const ghost: Ghosts = { ghost: (...a) => { ghosts.push(a); } };
