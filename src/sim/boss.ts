@@ -1,6 +1,7 @@
 // Boss brain. Interprets the phase scripts in data/mobs.ts: picks attacks from the current
 // phase, telegraphs them, and runs each attack primitive as a small timed state machine.
 import { T_SOLID } from '../data/blocks';
+import { MS_DOWN } from '../data/states';
 import { tx } from '../core/text';
 import type { Attack } from '../data/mobs';
 import { BURST } from './fx';
@@ -308,6 +309,22 @@ function hold(realm: Realm, m: Mob, dt: number): void {
   if (b.holdT >= HOLD_S && (!NOW.size || b.waitT >= WAIT_S)) withdraw(realm, m);
 }
 
+/** 2.3: downed (Jīmūt by the Wire Net), the boss breaks off its attack and its marked strikes, and falls under gravity 20
+ *  to the floor below it, neither flying, hovering nor shooting. */
+function downed(realm: Realm, m: Mob, dt: number): void {
+  const b = m.boss!, spec = m.def.boss!, P = spec.phases[Math.max(0, b.phase)];
+  b.fxm = 0;
+  if (b.atk) { b.atk = null; m.scale = 1; b.openT = 0; b.cd = (P.cd[0] + realm.sim.rnd() * (P.cd[1] - P.cd[0])) / (1 + 0.08 * (b.n - 1)); }
+  b.marks.length = 0;
+  const k = Math.min(1, dt * 6);
+  b.pose -= b.pose * k; b.aim -= b.aim * k; b.wind -= b.wind * Math.min(1, dt * 14); b.strike = Math.max(0, b.strike - dt * 2.5);
+  m.open += (b.openT - m.open) * Math.min(1, dt * 10);
+  m.vx = 0; m.vz = 0; m.vy = Math.max(m.vy - 20 * dt, -40);
+  const gy = groundY(realm, m.x, m.z, m.y + 0.5), y = m.y + m.vy * dt;
+  if (y <= gy) { m.y = Math.max(m.y, gy); m.vy = 0; } else m.y = y;
+  m.moving = 0;
+  if (b.segs) followSegs(b.segs, m.x, m.y, m.z);
+}
 export function groundY(w: VoxelRead, x: number, z: number, from: number): number {
   let y = Math.floor(from);
   for (let i = 0; i < 40 && y > 1; i++, y--) if (T_SOLID[w.getBlock(Math.floor(x), y, Math.floor(z))]) return y + 1;
@@ -351,6 +368,7 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
   if (!m.tp || !valid.includes(m.tp)) m.tp = nearestOf(valid, m);
   if (!m.tp) { hold(realm, m, dt); return; }
   b.holdT = 0; b.waitT = 0; b.lost = false; b.waitFor.clear();
+  if (m.st & MS_DOWN) { downed(realm, m, dt); return; }
   // the attack about to be chosen picks its target first, so that it is aimed at the one it is for
   if (!b.atk && b.cd - dt <= 0) m.tp = chooseTarget(realm, m, valid) ?? m.tp;
   const pl = m.tp, p = pl.body;
