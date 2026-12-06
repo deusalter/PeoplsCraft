@@ -1,4 +1,4 @@
-// Join a server (section 6, Join a server): address, name and password on the ground tile, the server's answer.
+// Join a world (section 6, Join a world): address, name and password on the ground tile, the server's answer.
 import { TEXT } from '../../font/face';
 import { measure } from '../../font/measure';
 import { cut } from '../../font/wrap';

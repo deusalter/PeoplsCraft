@@ -1,4 +1,4 @@
-// Join a server (section 6, Join a server): address, name and password on the ground tile, the server's answer.
+// Join a world (section 6, Join a world): address, name and password on the ground tile, the server's answer.
 // The screen itself is in menus/, which the game imports; this file holds its sample and names it.
 import { ANSWERS } from '../sample/menus';
 import { CREW, seat } from '../sample/crew';
