@@ -3,7 +3,7 @@
 // beside the arrow, the piece as it comes out and "Work it", with what a working costs written under the remains. The
 // mock (screens/rework.ts) fills the view from sample stores, the game from its open bench (src/ui/play/containers.ts).
 import { measure, rightX } from '../../font/measure';
-import { cut } from '../../font/wrap';
+import { box, cut } from '../../font/wrap';
 import type { Node, Tip, Ui } from '../../node';
 import type { Colour } from '../../palette';
 import { button } from '../../parts/button';
@@ -35,6 +35,8 @@ export interface BenchView {
   can: boolean;
   /** The piece as it would come out, drawn as a silhouette in the large slot while a working can be pressed. */
   preview: Stack | null;
+  /** The piece as the last working left it, drawn whole in the large slot until it is taken off the bench. */
+  came?: Stack | null;
   previewTip(): Tip | null;
   /** What a working costs, and what the quench does; or the refusal in their place. */
   costs: string | null;
@@ -43,6 +45,10 @@ export interface BenchView {
   work(): void;
   outside(): void;
 }
+
+/** The pack's heading, a row clear under the quench's second row, which stood beside it at 81 and read on from it. */
+const PACK_Y = 91;
+const SLAB_H = 184;
 
 /** How long the arrow runs while a working waits for the host. */
 const WORK_S = 0.6;
@@ -71,14 +77,19 @@ export function benchScreen(v: BenchView, ui: Ui): Node {
     },
     // the quench, joined to nothing: it may be left empty, as the pot's salt is
     stackSlot(b, { store: 'quench', i: 0 }, { x: 99, y: 37, ramp: 'stone', showAccepts: true, tip: () => (b.hand.get({ store: 'quench', i: 0 }) ? b.hand.tip(b.hand.get({ store: 'quench', i: 0 })!, 'slot', [], { store: 'quench', i: 0 }) : v.quenchTip()) }),
-    stackSlot(b, { store: 'out', i: 0 }, { x: 128, y: 13, ramp: 'stone', large: true, show: null, missing: v.preview?.key, tip: () => v.previewTip(), press: () => true }),
+    // What comes out: before a working the piece's silhouette; after one the piece whole as the working left it, in its
+    // grade, so that a working is seen to have done something. Drawn flat both times, a working changed only "12 left".
+    v.came
+      ? stackSlot(b, { store: 'out', i: 0 }, { x: 128, y: 13, ramp: 'stone', large: true, show: v.came, hint: 'none', press: () => true })
+      : stackSlot(b, { store: 'out', i: 0 }, { x: 128, y: 13, ramp: 'stone', large: true, show: null, missing: v.preview?.key, tip: () => v.previewTip(), press: () => true }),
     button({ id: 'btn:work', x: 128, y: 43, w: 40, h: 14, ramp: 'stone', label: w.work, disabled: !v.can, onPress: () => { v.work(); b.after(); } }),
     // What a working takes and what it gives, under the remains, so that it is weighed before it is pressed.
     ...(v.why ? [line('{cross} ' + v.why, 59, 'blood.dk')] : v.costs ? [line(v.costs, 59, 'ink')] : []),
-    ...(v.quench ? [line(v.quench, 69, 'ink.faded')] : []),
-    // No Sort pack here (the diagram has none): the costs and the quench's line hold the band where it stands elsewhere,
-    // and the title row holds the workings left. The pack window sorts.
-    ...packRows(b, 'stone', 73, 84, w, null),
+    // what the quench does, on two rows whole: cut at one, "No quench: the hamme…" said nothing
+    ...(v.quench ? box(v.quench, 168 - 47, 2).lines.map((l) => line(l.text, 69 + l.y, 'ink.faded')) : []),
+    // No Sort pack here (the diagram has none): the costs and the quench's lines hold the band where it stands
+    // elsewhere, and the title row holds the workings left. The pack window sorts.
+    ...packRows(b, 'stone', PACK_Y, PACK_Y + 11, w, null),
   ];
   // While a working waits for the host, the piece wears the refusal frame's shape in ember: a working that runs.
   if (v.working) main.push({ x: 22, y: 18, w: 16, h: 16, paint: (s) => { s.fill(0, 0, 16, 1, 'ember'); s.fill(0, 15, 16, 1, 'ember'); s.fill(0, 1, 1, 14, 'ember'); s.fill(15, 1, 1, 14, 'ember'); } });
@@ -86,8 +97,8 @@ export function benchScreen(v: BenchView, ui: Ui): Node {
   // tooltip.
   const left = v.left;
   if (left) main.push({ id: 'bench.left', x: rightX(left.short, 124), y: 6, w: measure(left.short), h: 10, read: { text: left.short }, paint: (s) => { s.text(left.short, 0, 0, 'ink.faded'); }, tip: () => ({ lines: [{ text: left.whole, c: 'salt' }], delay: 0.4 }) });
-  const win = place(ui, 176, 166);
-  return overWorld(ui, win, [slab({ x: 0, y: 0, w: 176, h: 166, ramp: 'stone', title: v.title, titleRoom: left ? 176 - rightX(left.short, 124) - 8 + 4 : 0, kids: main })], {
+  const win = place(ui, 176, SLAB_H);
+  return overWorld(ui, win, [slab({ x: 0, y: 0, w: 176, h: SLAB_H, ramp: 'stone', title: v.title, titleRoom: left ? 176 - rightX(left.short, 124) - 8 + 4 : 0, kids: main })], {
     outside: () => { v.outside(); b.after(); },
   });
 }

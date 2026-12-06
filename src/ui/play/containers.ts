@@ -187,10 +187,15 @@ export function benchWindow(g: PlayGame, bx: BenchBox): PlayWindow {
   const words = { ...packWords(), work: tx('rework.ui:work') };
   const waiting = (): boolean => g.invc.sync.waiting('work');
   let since = 0, was = false;
+  // the piece as the last working left it, until it is taken off the bench
+  let came: { key: string; n: number; mod?: string } | null = null;
   return containerWindow(g, 'bench', hand, () => `${slotsSig(bx.s)}|${bx.u}|${bx.tier}|${waiting()}`, (b, ui) => {
-    const working = waiting();
+    const working = waiting(), p0 = bx.s[0];
     if (working && !was) since = ui.t;
+    if (!working && was && p0) came = { key: p0.k, n: 1, mod: p0.m };
     was = working;
+    if (came && (!p0 || p0.k !== came.key)) came = null;
+    else if (came && p0) came = { key: p0.k, n: 1, mod: p0.m };
     const name = BLOCKS[g.world.getBlock(bx.x, bx.y, bx.z)]?.name ?? '';
     const m = reworkModel(bx, g.inv, name, working);
     const ctx = { inv: g.inv, stats: g.stats, flags: g.flags, kind: 'none' as const, i: 0 };
@@ -203,6 +208,7 @@ export function benchWindow(g: PlayGame, bx: BenchBox): PlayWindow {
       quenchTip: () => ({ lines: [{ text: tx('rework.ui:slot_quench'), c: 'salt' }, { text: tx('rework.ui:quench_none'), c: 'root.4' }], delay: 0.4 }),
       working, since, can: m.can,
       preview: m.can && piece ? { key: piece.k, n: 1 } : null,
+      came,
       previewTip: () => {
         if (!m.can || !piece) return null;
         const t = itemTip(piece, ctx);
