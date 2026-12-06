@@ -579,8 +579,9 @@ const UI_CORE = ['small', 'sell_again', 'sells_for', 'sells_stack', 'pack', 'bod
   'feeders', 'whole_set', 'by_hand', 'patterns', 'patterns_by_hand', 'buff_def', 'buff_heal', 'buff_speed', 'buff_ends'];
 const UI_CORE_SLOTS = { feeders: ['{n}'], buff_def: ['{n}'], buff_heal: ['{n}'], buff_speed: ['{n}'], sells_for: ['{price}'], sells_stack: ['{price}', '{total}'], level: ['{n}'], practice_to: ['{xp}', '{need}', '{n}'], patterns_of: ['{station}'], of: ['{n}', '{of}'] };
 /** The benches lane's words of step 6 (ui-benches.json), and the slots of those that take any. */
-const UI_BENCHES = ['sort_pack', 'sort_chest'];
-const UI_BENCHES_SLOTS = {};
+const UI_BENCHES = ['sort_pack', 'sort_chest', 'works', 'from', 'secs', 'only_bed', 'no_ore', 'needs_fuel', 'built_in', 'hollow', 'hollow_tip',
+  'bed_lit', 'bed_cold', 'bed_heats', 'fuel_for', 'no_fire', 'fuel_below'];
+const UI_BENCHES_SLOTS = { from: ['{item}'], secs: ['{n}'], only_bed: ['{item}'], no_ore: ['{item}'], bed_lit: ['{n}'], fuel_for: ['{time}'] };
 {
   const TOWNSFOLK = ['wayfinder', 'provisioner', 'smith', 'apothecary', 'tinker', 'runescribe', 'beastcaller'];
   const ELDERS = ['elder_shade', 'elder_lurker', 'elder_gnawer', 'elder_knight', 'elder_stalker', 'elder_thorn', 'elder_bat', 'elder_ray', 'elder_shard'];

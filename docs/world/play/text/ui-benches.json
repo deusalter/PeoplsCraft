@@ -1,4 +1,19 @@
 {
  "ui.benches:sort_pack": "Sort pack",
- "ui.benches:sort_chest": "Sort chest"
+ "ui.benches:sort_chest": "Sort chest",
+ "ui.benches:works": "Works",
+ "ui.benches:from": "From {item}",
+ "ui.benches:secs": "{n} s to a piece",
+ "ui.benches:only_bed": "Only a bed of {item} works it",
+ "ui.benches:no_ore": "No {item} in the pack",
+ "ui.benches:needs_fuel": "Needs fuel",
+ "ui.benches:built_in": "Built into the bed",
+ "ui.benches:hollow": "An empty hollow",
+ "ui.benches:hollow_tip": "Remains bedded here loosen what plain fire cannot",
+ "ui.benches:bed_lit": "Bed hot through {n} of 8",
+ "ui.benches:bed_cold": "Bed cold",
+ "ui.benches:bed_heats": "It heats while the fire burns",
+ "ui.benches:fuel_for": "Fuel for {time}",
+ "ui.benches:no_fire": "No fire",
+ "ui.benches:fuel_below": "Fuel goes in the slot below"
 }

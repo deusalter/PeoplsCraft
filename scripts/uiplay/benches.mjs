@@ -43,7 +43,34 @@ async function use(page, at) {
 /** The pack's slots that hold `key`. */
 const packOf = (page, key) => ev(page, (k) => T.ui.slots('pack').filter((s) => s.key === k).map((s) => s.i), key);
 
+/** Each furnace: its block, the ore it is fed, and the fuel. */
+const FURNACES = [
+  ['furnace-stone', 'furnace', 'iron_ore', 'coal'], ['furnace-maruhar', 'emberforge', 'cindrite_ore', 'coal'],
+  ['furnace-guhamat', 'voidkiln', 'noctrium_ore', 'coal'], ['furnace-ratan', 'prism_crucible', 'prismite_ore', 'coal'],
+  ['furnace-kuranga', 'eclipse_forge', 'eclipsium_ore', null],
+];
+
+/** Shift-presses the first stack of `key` in the pack or the hotbar across. */
+async function across(page, ui, key) {
+  const [i] = await packOf(page, key), [j] = await ev(page, (k) => T.ui.slots('bar').filter((s) => s.key === k).map((s) => s.i), key);
+  if (i !== undefined) await ui.slot('pack', i, { shift: true }); else if (j !== undefined) await ui.slot('bar', j, { shift: true });
+}
+
 export const SHOTS = [
+  ...FURNACES.map(([name, block, ore, fuel]) => ({
+    name,
+    setup: async (page) => {
+      await kit(page, [`give ${ore} 14`, 'give coal 20', 'give iron_ore 6', 'give sand 30', 'give raw_meat 5', 'give oak_log 12']);
+      page.at = await set(page, block);
+    },
+    open: async (page, ui) => {
+      await use(page, page.at);
+      // ore and fuel in, burning: the Kuranga Furnace is left with ore and no fuel, so its refusal shows
+      await across(page, ui, ore);
+      if (fuel) await across(page, ui, fuel);
+      await page.evaluate(() => T.run(2500));
+    },
+  })),
   {
     name: 'chest',
     setup: async (page) => {
@@ -53,10 +80,7 @@ export const SHOTS = [
     open: async (page, ui) => {
       await use(page, page.chest);
       // half full: a few kinds Shift-pressed across from the pack, as a player stores them
-      for (const k of ['cobble', 'oak_log', 'coal', 'iron_ore', 'feather', 'heartroot', 'sand']) {
-        const [i] = await packOf(page, k), [j] = await ev(page, (k) => T.ui.slots('bar').filter((s) => s.key === k).map((s) => s.i), k);
-        if (i !== undefined) await ui.slot('pack', i, { shift: true }); else if (j !== undefined) await ui.slot('bar', j, { shift: true });
-      }
+      for (const k of ['cobble', 'oak_log', 'coal', 'iron_ore', 'feather', 'heartroot', 'sand']) await across(page, ui, k);
     },
   },
 ];

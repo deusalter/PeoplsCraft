@@ -2,15 +2,25 @@
 // The chest, the furnaces, the stations, the Joining Bench and the Sealed Bench (lane A, docs/ui/WIRING.md 2.1), each a
 // kit screen fed from the client's open box and pack, every press sent as the op the web window sent.
 import { tx } from '../../core/text';
+import { BLOCKS } from '../../data/blocks';
+import { item, matches } from '../../data/items';
 import type { NpcDef } from '../../data/npcs';
+import { RECIPES, SMELTS } from '../../data/recipes';
+import { tagName } from '../../data/sources';
+import type { ForgeData } from '../../net/invsync';
 import type { Slot } from '../../sim/inventory';
+import { clock } from '../kit/font/measure';
 import type { Node, Ui } from '../kit/node';
+import { GRADES } from '../kit/palette';
+import type { RowSpec } from '../kit/parts/well';
 import { heldStack } from '../kit/root';
-import { type ChestView, chestScreen } from '../kit/screens/chest';
+import { type ChestView, chestScreen } from '../kit/screens/play/chestview';
+import { FURNACE_STONES, type FurnaceView, furnaceScreen } from '../kit/screens/play/furnaceview';
 import { Bench } from '../kit/screens/play/common';
 import type { BenchBox } from '../models/rework';
 import type { PlayGame } from './game';
 import { GameHand } from './hand';
+import { itemTip } from './stack';
 import type { PlayWindow } from './host';
 import '../web/containers';
 import { type BlockEnt, webWindow } from './webwin';
@@ -52,7 +62,68 @@ export function chestWindow(g: PlayGame, chest: Slot[]): PlayWindow {
   });
 }
 
-export function furnaceWindow(_g: PlayGame, forge: BlockEnt): PlayWindow { return webWindow('furnace', 'forge', { forge }); }
+const FURNACE_IDS = ['furnace-stone', 'furnace-maruhar', 'furnace-guhamat', 'furnace-ratan', 'furnace-kuranga'];
+
+/** The remains built into a furnace of `level`: the middle of the pattern its block is made by; none for plain stone. */
+function bedRemains(level: number): string | null {
+  const key = BLOCKS.find((b) => b.use === 'forge' + level)?.key, r = key ? RECIPES.find((q) => q.out === key && q.shape) : undefined;
+  const mid = r?.shape?.[1]?.[1];
+  return level > 1 && mid && r?.key?.[mid] ? r.key[mid] : null;
+}
+
+const wantName = (want: string): string => (want[0] === '#' ? tagName(want.slice(1)) : item(want).name);
+
+export function furnaceWindow(g: PlayGame, forge: BlockEnt): PlayWindow {
+  const d = forge.data as ForgeData;
+  const level = d.level, remains = bedRemains(level);
+  const hand = new GameHand(g, { box: { slots: d.s, places: { ore: { at: 0, kind: 'fin' }, fuel: { at: 1, kind: 'ffuel' }, out: { at: 2, kind: 'fout' } } }, forgeLevel: level });
+  const id = FURNACE_IDS[level - 1] ?? FURNACE_IDS[0];
+  const words = { ...packWords(), works: tx('ui.benches:works') };
+  // what moves on the slab is drawn a unit at a time: the arrow 22 wide, the flame 15 tall, the bed in sixteenths
+  const sig = (): string => `${slotsSig(d.s)}|${Math.floor((d.need ? d.prog / d.need : 0) * 22)}|${Math.ceil((d.burnMax ? d.burn / d.burnMax : 0) * 16)}|${Math.ceil(d.burn)}`;
+  return containerWindow(g, 'furnace', hand, sig, (b, ui) => {
+    const inv = g.inv, ore = d.s[0];
+    const works = SMELTS.filter((q) => q.forge === level).concat(SMELTS.filter((q) => q.forge < level));
+    const work = ore ? works.find((q) => matches(q.in, ore.k)) : undefined;
+    const carried = [ore, ...inv.slots].filter((x): x is NonNullable<Slot> => !!x);
+    const has = (want: string): boolean => carried.some((x) => matches(want, x.k));
+    const ctx = { inv, stats: g.stats, flags: g.flags, kind: 'none' as const, i: 0 };
+    const rows: RowSpec[] = works.map((q) => {
+      const own = level > 1 && q.forge === level, can = has(q.in), secs = Math.round(q.time / (1 + (level - q.forge) * 0.6));
+      return {
+        id: [id, 'work', q.out, q.in].join('.'), icon: q.out, name: item(q.out).name, colour: GRADES[item(q.out).rarity].dark, disabled: !can,
+        ...(own ? { num: '{bed}', numColour: 'root.4' as const } : {}),
+        tip: () => {
+          const t = itemTip({ k: q.out, n: 1 }, ctx);
+          return { ...t, lines: [
+            ...t.lines.slice(0, 2),
+            { text: tx('ui.benches:from', { item: wantName(q.in) }), c: 'salt' },
+            { text: tx('ui.benches:secs', { n: secs }), c: 'root.4' },
+            ...(own && remains ? [{ text: tx('ui.benches:only_bed', { item: item(remains).name }), c: 'root.4' as const }] : []),
+            ...(!can ? [{ text: '{cross} ' + tx('ui.benches:no_ore', { item: wantName(q.in) }), c: 'blood.lt' as const }] : []),
+          ] };
+        },
+      };
+    });
+    const burning = d.burn > 0;
+    const v: FurnaceView = {
+      b, id, title: BLOCKS[g.world.getBlock(forge.x, forge.y, forge.z)]?.name || tx('win:forge'), words,
+      stones: FURNACE_STONES[level] ?? FURNACE_STONES[1], remains,
+      remainsTip: () => (remains ? itemTip({ k: remains, n: 1 }, ctx, [{ text: tx('ui.benches:built_in'), c: 'root.4' }])
+        : { lines: [{ text: tx('ui.benches:hollow'), c: 'salt' }, { text: tx('ui.benches:hollow_tip'), c: 'root.4' }], delay: 0.4 }),
+      bedTip: (lit) => ({ lines: [{ text: lit ? tx('ui.benches:bed_lit', { n: lit }) : tx('ui.benches:bed_cold'), c: 'salt' }, { text: tx('ui.benches:bed_heats'), c: 'root.4' }], delay: 0.4 }),
+      heat: burning && d.burnMax ? (8 * d.burn) / d.burnMax : 0,
+      burn: d.burnMax ? Math.max(0, Math.min(1, d.burn / d.burnMax)) : 0,
+      burnTip: () => ({ lines: burning ? [{ text: tx('ui.benches:fuel_for', { time: clock(d.burn) }), c: 'salt' }] : [{ text: tx('ui.benches:no_fire'), c: 'salt' }, { text: tx('ui.benches:fuel_below'), c: 'root.4' }], delay: 0.4 }),
+      progress: d.need ? Math.max(0, Math.min(1, d.prog / d.need)) : 0,
+      running: burning && !!work,
+      unfed: work && !burning && !d.s[1] ? '{cross} ' + tx('ui.benches:needs_fuel') : null,
+      works: rows, active: work ? works.indexOf(work) : -1,
+      sortPack: () => hand.sort(0), outside: () => hand.dropHeld(),
+    };
+    return furnaceScreen(v, ui);
+  });
+}
 export function stationWindow(_g: PlayGame, station: string): PlayWindow { return webWindow('station:' + station, 'station', { station }); }
 export function joiningWindow(g: PlayGame): PlayWindow { return stationWindow(g, 'joining'); }
 export function benchWindow(_g: PlayGame, bench: BenchBox): PlayWindow { return webWindow('bench', 'bench', { bench }); }

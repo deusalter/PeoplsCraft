@@ -1,17 +1,21 @@
-// The five furnaces (section 6): one stone layout. A firebox holds the remains built in, beside
-// the ore, the flame of the fuel left and the fuel, the arrow and what comes out; a side panel lists what the bed works.
-// A furnace goes on working with the window shut, so the mock's furnaces keep their own clock.
-import { clock, measure } from '../font/measure';
-import type { Node, Ui } from '../node';
+// The mock of the five furnaces (section 6), drawn by play/furnaceview.ts from sample stores. A furnace goes on working
+// with the window shut, so the mock's furnaces keep their own clock.
+import { clock } from '../font/measure';
+import type { Node, Tip, Ui } from '../node';
 import type { Colour } from '../palette';
-import { burnGauge, progressArrow } from '../parts/gauges';
-import { slab } from '../parts/slab';
-import { type RowSpec, well } from '../parts/well';
+import type { RowSpec } from '../parts/well';
 import { type Stack, gradeColour, stackTip, thing } from '../sample/play-items';
-import { Bench, STILL, ink, overWorld, place, small, stackSlot } from './play/common';
-import { packBlock } from './play/mock-common';
+import { Bench, STILL } from './play/common';
+import { BED_SLOT, type Stones, bed as drawBed, furnaceScreen } from './play/furnaceview';
+import { MOCK_PACK_WORDS } from './play/mock-common';
 import { Hand, type Place, store } from './play/hand';
 import type { NamedScreen } from './index';
+
+const bedTip = (lit: number): Tip => ({ lines: [{ text: lit ? `Bed hot through ${lit} of 8` : 'Bed cold', c: 'salt' }, { text: 'It heats while the fire burns', c: 'root.4' }] });
+
+/** The bed alone, as the gallery of parts draws it. */
+export const bed = (x: number, y: number, stones: Stones, heat: number): Node => drawBed(x, y, stones, heat, bedTip);
+export { BED_SLOT };
 
 interface Work { from: string; out: string; time: number; forge: number }
 
@@ -25,9 +29,6 @@ const WORKS: Work[] = [
   { from: 'noctrium_ore', out: 'noctrium_bar', time: 12, forge: 3 }, { from: 'aetherium_ore', out: 'aether_bar', time: 12, forge: 3 },
   { from: 'prismite_ore', out: 'prism_bar', time: 14, forge: 4 }, { from: 'eclipsium_ore', out: 'eclipse_bar', time: 16, forge: 5 },
 ];
-
-/** The raised stones of a bed: their light edge, face and dark edge. */
-export type Stones = [Colour, Colour, Colour];
 
 interface Furnace {
   name: string;
@@ -115,83 +116,7 @@ function tick(st: State, ui: Ui): void {
   ui.invalidate();
 }
 
-/** The firebox of a bed: 34 square, its slot of remains 18 square at 8, 8. */
-export const BED = 34;
-export const BED_SLOT = 8;
-
-/**
- * The firebox's stonework, one character to the unit: K the outline, l f s the arch's lit edge, face and shaded edge
- * in the furnace's stones, z the joints between its stones, 0 the soot in the shadow of the arch, 1 the hearth's
- * floor, and a space where the slot and the coal bricks are drawn over it. A round arch two stones deep springs from
- * the jambs at half height over a sill; its keystone stands between the joints at 80 and 100 degrees.
- */
-const FIREBOX: string[] = (() => {
-  const N = BED, C = BED / 2;
-  const inside = (x: number, y: number, inset: number) => {
-    if (x < inset || y < inset || x > N - 1 - inset || y > N - 1 - inset) return false;
-    if (y >= C) return true;
-    const dx = x + 0.5 - C, dy = y + 0.5 - C, r = C - inset;
-    return dx * dx + dy * dy <= r * r;
-  };
-  const joints = new Set<string>();
-  for (const deg of [20, 50, 80, 100, 130, 160]) {
-    const t = (deg * Math.PI) / 180;
-    for (let r = 13.5; r <= 16.5; r += 0.1) joints.add(`${Math.floor(C + r * Math.cos(t))},${Math.floor(C - r * Math.sin(t))}`);
-  }
-  const rows: string[] = [];
-  for (let y = 0; y < N; y++) {
-    let row = '';
-    for (let x = 0; x < N; x++) {
-      if (!inside(x, y, 0)) { row += '.'; continue; }
-      if (!inside(x - 1, y, 0) || !inside(x + 1, y, 0) || !inside(x, y - 1, 0) || !inside(x, y + 1, 0)) { row += 'K'; continue; }
-      if (inside(x, y, 3)) { row += !inside(x - 1, y, 3) || !inside(x, y - 1, 3) ? '0' : '1'; continue; }
-      const joint = joints.has(`${x},${y}`) || ((x <= 2 || x >= N - 3) && y === 24) || (y >= N - 3 && (x === 11 || x === 22));
-      if (joint) { row += 'z'; continue; }
-      const out = (dx: number, dy: number) => !inside(x + dx, y + dy, 1);
-      row += out(0, -1) || out(-1, 0) ? 'l' : out(0, 1) || out(1, 0) ? 's' : 'f';
-    }
-    rows.push(row);
-  }
-  return rows;
-})();
-
-/** Where the eight coal bricks lie round the slot, in the order they catch: the floor first, then up the jambs, the top last. */
-const BRICKS = [[15, 26], [4, 26], [26, 26], [4, 20], [26, 20], [4, 14], [26, 14], [15, 4]];
-
-/** A coal brick 4 square lit from the top left: a highlight along its top and left, a shade along its bottom and right. */
-const BRICK = ['hhhb', 'hbbs', 'hbbs', 'bsss'];
-const BRICK_TONES: Record<string, Colour>[] = [
-  { h: 'stone.face', b: 'stone.sh', s: 'stone.dk' },
-  { h: 'ember.hi', b: 'ember.lt', s: 'ember' },
-  { h: 'salt', b: 'ember.hi', s: 'ember.lt' },
-];
-
-/**
- * The bed (F2): a firebox of the furnace's stones, a round arch over a hearth, its slot of remains in the middle and
- * eight coal bricks round the slot that show its heat. Each brick goes from cold stone to ember.lt to ember.hi as the
- * heat passes its sixteenth, the floor's first and the top's last.
- */
-export function bed(x: number, y: number, stones: Stones, heat: number): Node {
-  const key: Record<string, Colour> = { K: 'root.0', l: stones[0], f: stones[1], s: stones[2], z: 'root.0', '0': 'root.0', '1': 'root.1' };
-  const half = Math.max(0, Math.min(16, Math.floor(heat * 2)));
-  const stage = (i: number) => Math.max(0, Math.min(2, half - 2 * i));
-  const lit = BRICKS.filter((_, i) => stage(i) > 0).length;
-  return {
-    x, y, w: BED, h: BED,
-    paint: (s) => {
-      FIREBOX.forEach((row, j) => {
-        for (let i = 0; i < BED; i++) if (row[i] !== '.') s.fill(i, j, 1, 1, key[row[i]]);
-      });
-      BRICKS.forEach(([bx, by], k) => {
-        const t = BRICK_TONES[stage(k)];
-        BRICK.forEach((row, j) => { for (let i = 0; i < 4; i++) s.fill(bx + i, by + j, 1, 1, t[row[i]]); });
-      });
-    },
-    tip: () => ({ lines: [{ text: lit ? `Bed lit, ${lit} of 8` : 'Bed cold', c: 'salt' }, { text: 'It heats while the fire burns', c: 'root.4' }] }),
-  };
-}
-
-const SORT_W = measure('Sort pack') + 10;
+// ---- the mock
 
 function build(ui: Ui, id: string): Node {
   const st = open(id);
@@ -203,23 +128,6 @@ function build(ui: Ui, id: string): Node {
   const burning = f.burn[0] > 0 && !!work;
   const progress = STILL ? f.still : st.started >= 0 && work ? (ui.t - st.started) / work.time : 0;
   const heat = burning || STILL ? (f.burn[1] ? (8 * f.burn[0]) / f.burn[1] : 0) : 0;
-  // Nothing runs while there is work and room but no fire and no fuel, so the slab says why under the arrow, as a
-  // refusal: in faded ink it read as a hint.
-  const unfed = !!work && f.burn[0] <= 0 && !h.stores.fuel[0];
-  const main: Node[] = [
-    bed(10, 29, f.stones, heat),
-    stackSlot(b, { store: 'bed', i: 0 }, { x: 10 + BED_SLOT, y: 29 + BED_SLOT, ramp: 'stone', locked: f.remains ? { key: f.remains, n: 1 } : null, missing: 'scorched_core', tip: () => (f.remains ? stackTip({ key: f.remains, n: 1 }, 'Built into the bed') : { lines: [{ text: 'An empty hollow', c: 'salt' }, { text: 'Remains bedded here loosen what plain fire cannot', c: 'root.4' }] }) }),
-    stackSlot(b, { store: 'ore', i: 0 }, { x: 70, y: 19, ramp: 'stone', silhouette: 'work', showAccepts: true }),
-    { ...burnGauge({ x: 71, y: 38, f: f.burn[1] ? f.burn[0] / f.burn[1] : 0, ramp: 'stone' }), tip: () => ({ lines: f.burn[0] > 0 ? [{ text: `Fuel for ${clock(f.burn[0])}`, c: 'salt' }] : [{ text: 'No fire', c: 'salt' }, { text: 'Fuel goes in the slot below', c: 'root.4' }] }) },
-    stackSlot(b, { store: 'fuel', i: 0 }, { x: 70, y: 55, ramp: 'stone', silhouette: 'fuel', showAccepts: true }),
-    { ...progressArrow({ x: 96, y: 38, f: burning || STILL ? progress : 0, ramp: 'stone' }), anim: burning && !STILL },
-    stackSlot(b, { store: 'out', i: 0 }, { x: 128, y: 33, ramp: 'stone', large: true }),
-    ...(unfed ? [ink(92, 60, '{cross} Needs fuel', 'blood.dk')] : []),
-    // Sort pack stands on the title row, as the chest's Sort chest does: on the pack row it ended a unit under the
-    // refusal, which has the band between the fire and the pack to itself.
-    small('pack.sort', 168 - SORT_W, 3, SORT_W, 'Sort pack', () => { h.sort('pack'); b.after(); }, 'stone'),
-    ...packBlock(b, 'stone', 73, 84, { sort: false }),
-  ];
   const works = worksOf(f);
   // A work can be done now when what it is made from is in the ore slot, the pack or the hotbar.
   const held = new Set([...h.stores.ore, ...h.stores.pack, ...h.stores.bar].filter((x): x is Stack => !!x).map((x) => x.key));
@@ -239,14 +147,18 @@ function build(ui: Ui, id: string): Node {
       ],
     }),
   }));
-  // The work under way is the one whose ore lies in the ore slot; it is drawn chosen.
-  const active = work ? works.indexOf(work) : -1;
-  const side: Node[] = [well({ id: `${id}.works`, x: 8, y: 18, w: 100, h: 128, host: 'stone', rows, chosen: active, ui })];
-  const win = place(ui, 291, 166);
-  return overWorld(ui, win, [
-    slab({ x: 0, y: 0, w: 176, h: 166, ramp: 'stone', title: f.name, titleRoom: SORT_W + 4, kids: main }),
-    slab({ x: 175, y: 0, w: 116, h: 166, ramp: 'stone', title: 'Works', kids: side }),
-  ], { outside: () => { h.dropHeld(); b.after(); } });
+  return furnaceScreen({
+    b, id, title: f.name, words: { ...MOCK_PACK_WORDS, works: 'Works' }, stones: f.stones, remains: f.remains,
+    remainsTip: () => (f.remains ? stackTip({ key: f.remains, n: 1 }, 'Built into the bed')! : { lines: [{ text: 'An empty hollow', c: 'salt' }, { text: 'Remains bedded here loosen what plain fire cannot', c: 'root.4' }] }),
+    bedTip,
+    heat, burn: f.burn[1] ? f.burn[0] / f.burn[1] : 0,
+    burnTip: () => ({ lines: f.burn[0] > 0 ? [{ text: `Fuel for ${clock(f.burn[0])}`, c: 'salt' }] : [{ text: 'No fire', c: 'salt' }, { text: 'Fuel goes in the slot below', c: 'root.4' }] }),
+    progress: burning || STILL ? progress : 0, running: burning,
+    // Nothing runs while there is work and room but no fire and no fuel.
+    unfed: !!work && f.burn[0] <= 0 && !h.stores.fuel[0] ? '{cross} Needs fuel' : null,
+    works: rows, active: work ? works.indexOf(work) : -1,
+    sortPack: () => h.sort('pack'), outside: () => h.dropHeld(),
+  }, ui);
 }
 
 export const SCREENS: NamedScreen[] = Object.entries(FURNACES).map(([name, f]) => ({ name, title: f.name, world: true, build: (ui: Ui) => build(ui, name) }));
