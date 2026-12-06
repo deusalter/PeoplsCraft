@@ -2632,3 +2632,293 @@ icon('lava', {
     '................',
   ],
 });
+
+// ---- step 5: the older animals' remains, the Spent Charge, and two of the first comers' old things ----
+
+// Mahatam Remains: the shed skin of the old shade, a sheet of its dark hanging from one point, folded down its length
+// and torn into three tatters at the foot, the folds' hollows near black.
+icon('elder_shade_remains', {
+  pal: { K: 'root.0', h: 'umbra.lt', f: 'umbra.face', s: 'umbra.sh', d: 'umbra.dk', r: 'root.2' },
+  px: [
+    '................',
+    '......KKK.......',
+    '.....KhfsK......',
+    '....KhffssK.....',
+    '...KhfhfsdsK....',
+    '...KhfhfsdsK....',
+    '..KhffhfsdssK...',
+    '..KhfhffsdsdK...',
+    '.KhffhffsddsdK..',
+    '.KhfrhffsdrsdK..',
+    'KhffrhfssdrsddK.',
+    'KhfrrhfsddrrsdK.',
+    'KffrKhfsdKrsddK.',
+    '.KfK.KfsK.KsdK..',
+    '..K...KK...KK...',
+    '................',
+  ],
+});
+
+// Mahakaddam Remains: its jaw seen from above, a horseshoe of mossed hide with blunt bone pegs set along the inside,
+// left and right in turn, the way it closes on what walks into the mud.
+icon('elder_lurker_remains', {
+  pal: { K: 'root.0', m: 'pine.lt', g: 'pine.face', s: 'pine.sh', d: 'pine.dk', t: 'clay.lt' },
+  px: [
+    '................',
+    '..KKK......KKK..',
+    '.KmgsK....KmgsK.',
+    '.KmgsKK...KmgsK.',
+    '.KmgggtK.KKmgsK.',
+    '.KmgsKK.KtgggsK.',
+    '.KmgsKK..KKmgsK.',
+    '.KmgggtK.KKmgsK.',
+    '.KmgsKK.KtgggsK.',
+    '.KmgsK...KKmgsK.',
+    '.KmgsKKKKKKmgsK.',
+    '.KmggggggggggsK.',
+    '..KssgggggggsdK.',
+    '...KdddddddddK..',
+    '....KKKKKKKKK...',
+    '................',
+  ],
+});
+
+// Dressed Plate: a plate off the store's stone-eater, dressed stone it ate and grew back as its hide: a thick slab
+// with the first comers' three pressed strokes still on it, and a bite out of its right edge.
+icon('elder_gnawer_remains', {
+  pal: { K: 'root.0', h: 'stone.hi', l: 'stone.lt', f: 'stone.face', s: 'stone.sh', d: 'stone.dk', p: 'stone.pit' },
+  px: [
+    '................',
+    '................',
+    '.....KKKKKK.....',
+    '...KKhllllfKK...',
+    '..KhllfffffffK..',
+    '.KhlfdfdfdfffsK.',
+    '.KlffffffffffsK.',
+    '.KlffffffffsKK..',
+    '.KlffffffffsK...',
+    '.KffffffffffsK..',
+    '.KssssssssssdK..',
+    '.KdddddddddddK..',
+    '..KppppppppppK..',
+    '...KKKKKKKKKK...',
+    '................',
+    '................',
+  ],
+});
+
+// Grown Edge: the vault knight's limb, grown to an edge: a hooked blade of teal growth, its inner curve the edge,
+// rising from the grey knot of stem it grew out of.
+icon('elder_knight_remains', {
+  pal: { K: 'root.0', h: 'noct.hi', l: 'noct.lt', f: 'noct.face', s: 'noct.sh', d: 'noct.dk', g: 'gloom.face', i: 'gloom.lt' },
+  px: [
+    '................',
+    '...KK...........',
+    '..KhlK..........',
+    '..KhfK..........',
+    '.KhlfK..........',
+    '.KhlfdK.........',
+    '.KhffsdK........',
+    '.KhlffsdK.......',
+    '..KhlffsdK......',
+    '..KKhlffsdKK....',
+    '...KKhlfffsdKK..',
+    '.....KKhffgggsK.',
+    '.......KKgiigsK.',
+    '.........KggssK.',
+    '..........KKKK..',
+    '................',
+  ],
+});
+
+// Mahavak Remains: a forepaw of the stalker of the heights, white fur thick down the leg and three hooked claws of
+// pale horn at the foot.
+icon('elder_stalker_remains', {
+  pal: { K: 'root.0', h: 'snow.hi', l: 'snow.lt', f: 'snow.face', s: 'snow.sh', d: 'snow.dk', c: 'clay.lt' },
+  px: [
+    '................',
+    '..KKK...........',
+    '.KhlfK..........',
+    '.KhlfsK.........',
+    '..KhlfsK........',
+    '..KhlffsK.......',
+    '...KhlffsK......',
+    '...KhlfffsKK....',
+    '...KhllfffssKK..',
+    '..KhllfffffssdK.',
+    '..KlfffffffssdK.',
+    '..KsffssffsssdK.',
+    '...KcKKcKKcKKK..',
+    '....KcKKcKKcK...',
+    '.....K..K..K....',
+    '................',
+  ],
+});
+
+// Mahakantak Remains: a length of the walking thicket's stem, dark wood, with three of its great hooked thorns still
+// on it, set by turns along it, two on one side and one on the other.
+icon('elder_thorn_remains', {
+  pal: { K: 'root.0', l: 'timber.face', s: 'timber.dk', t: 'straw.lt' },
+  px: [
+'............KK..',
+    '........K..KlsK.',
+    '.......KtKKlsK..',
+    '........KtlsK...',
+    '........KlsK....',
+    '.......KlsK.....',
+    '......KlstK.....',
+    '.....KlsKKtK....',
+    '.K..KlsK..K.....',
+    'KtKKlsK.........',
+    '.KtlsK..........',
+    '.KlsK...........',
+    'KlsK............',
+    '.KK.............',
+    '................',
+    '................',
+  ],
+});
+
+// Mahajat Remains: one wing of the roost's oldest, spread: the arm bone along its top, two finger bones down and out,
+// and the dark skin between them ending in a scalloped edge.
+icon('elder_bat_remains', {
+  pal: { K: 'root.0', b: 'clay.lt', c: 'clay.sh', l: 'brick.face', m: 'brick.sh', n: 'brick.dk' },
+  px: [
+    '................',
+    '................',
+    '.KKKKKKKKKKKK...',
+    'KbbbbbbbbbbbbK..',
+    'KcbllmmmmmmmcK..',
+    '.KblbmmmmmmmnK..',
+    '.KbllbmmmmmnK...',
+    '.KblmlbmmmmnK...',
+    '.KblmmlbmmnnK...',
+    '.KbmmmmlbmnK....',
+    '.KbmmmmmlbnK....',
+    '.KbmmmmnKlbK....',
+    '.KbmmnnK.KbK....',
+    '.KbnnKK..KK.....',
+    '.KbKK...........',
+    '..K.............',
+  ],
+});
+
+// Broad Scale: one of the rim flier's scales, as wide as a hand, pale with its rings of growth round the root it
+// grew from, the root a short stub at its foot.
+icon('elder_ray_remains', {
+  pal: { K: 'root.0', h: 'aether.hi', l: 'aether.lt', f: 'aether.face', s: 'aether.sh', d: 'aether.dk', r: 'rift.lt' },
+  px: [
+    '................',
+    '................',
+    '................',
+    '.....KKKKKK.....',
+    '...KKhllllfKK...',
+    '..KhllffffffsK..',
+    '.KhlffddddffssK.',
+    '.KlfddffffddfsK.',
+    '.KlfdffrrffdfsK.',
+    '.KlfdfrffrfdssK.',
+    '.KfsdfrffrfdsdK.',
+    '..KsddrffrddsK..',
+    '...KKsdssdsKK...',
+    '.....KKddKK.....',
+    '.......KK.......',
+    '................',
+  ],
+});
+
+// Spire Crystal: the stand's oldest spire, broken off at its root and stood up: one tall six-sided crystal with its
+// sides parallel and its point cut in facets, a lit face, a middle face and a shaded face, the break dark at its foot.
+icon('elder_shard_remains', {
+  pal: { K: 'root.0', h: 'rift.hi', l: 'rift.lt', f: 'rift.face', s: 'rift.sh', d: 'rift.dk', p: 'rift.pit' },
+  px: [
+    '................',
+    '.......KK.......',
+    '......KhfK......',
+    '.....KlhfsK.....',
+    '....KlhffsdK....',
+    '....KlhffsdK....',
+    '....KlhffsdK....',
+    '....KlfffsdK....',
+    '....KlhfssdK....',
+    '....KlhffsdK....',
+    '....KlhffsdK....',
+    '....KlhffsdK....',
+    '....KlhffsdK....',
+    '....KpdpdpdK....',
+    '.....KKKKKK.....',
+    '................',
+  ],
+});
+
+// Spent Charge: what a held night leaves in the great stone, the lees burned through: a cake of pale crust cracked
+// from its middle outward, a last dull red where the cracks meet.
+icon('spent_charge', {
+  pal: { K: 'root.0', l: 'clay.lt', f: 'clay.face', s: 'clay.sh', d: 'clay.dk', c: 'clay.pit', e: 'ember.dk' },
+  px: [
+    '................',
+    '................',
+    '................',
+    '................',
+    '.....KKKKKK.....',
+    '...KKllllffKK...',
+    '..KllffcffffsK..',
+    '.KlfffcffcfffsK.',
+    '.KlffcceffcffsK.',
+    '.KffcfeecffcfsK.',
+    '.KsfcffcffffssK.',
+    '.KdsssssssssddK.',
+    '..KddddddddddK..',
+    '...KKKKKKKKKK...',
+    '................',
+    '................',
+  ],
+});
+
+// Wire Net: a net of drawn wire gathered to an iron ring, the mesh opening as it hangs with the dark showing
+// through it, three lead weights on its foot to carry it over a flier when it is thrown.
+icon('flier_net', {
+  pal: { K: 'root.0', i: 'iron.lt', f: 'iron.face', s: 'iron.sh', w: 'root.3' },
+  px: [
+    '................',
+    '......KKKK......',
+    '.....KiKKsK.....',
+    '.....KisssK.....',
+    '......KfsK......',
+    '.....KKiKsK.....',
+    '....KKiKKKsK....',
+    '...KKiKiKsKsK...',
+    '..KKiKKKsKKKsK..',
+    '.KKiKiKiKsKsKsK.',
+    '.KiKKKiKKKsKKKK.',
+    '.KKiKiKiKsKsKsK.',
+    '.KwwKKKwwKKKwwK.',
+    '..KK...KK...KK..',
+    '................',
+    '................',
+  ],
+});
+
+// Sealed Jar: a jar of fired clay with a lid of stone, the lid bound down with cord round the neck, and a band of
+// pressed marks round its shoulder where the first comers sealed it.
+icon('lees_jar', {
+  pal: { K: 'root.0', l: 'clay.lt', f: 'clay.face', s: 'clay.sh', d: 'clay.dk', h: 'stone.lt', g: 'stone.face', c: 'straw.sh' },
+  px: [
+    '................',
+    '......KKKK......',
+    '.....KhggsK.....',
+    '....KccccccK....',
+    '.....KlffsK.....',
+    '...KKllfffsKK...',
+    '..KllffffffsK...',
+    '.KlffffffffssK..',
+    '.KlfdfdfdffssK..',
+    '.KlfffffffsssK..',
+    '.KffffffffsssK..',
+    '..KfffffsssdK...',
+    '...KssssssdK....',
+    '....KKKKKKK.....',
+    '................',
+    '................',
+  ],
+});

@@ -4179,3 +4179,77 @@ icon('eclipse_mask', {
     '................',
   ],
 });
+
+// ---- step 5: the named old things that are worn or wielded ----
+
+// Heavy Harness: a born hunter's harness, scales of cleaved lumenite laced over the shoulders, the cinder plate under
+// them, two straps crossing the chest from the shoulders to a broad belt, and short lappets below it.
+icon('hunter_harness', {
+  pal: { K: 'root.0', a: 'lumen.lt', b: 'lumen.face', c: 'lumen.sh', p: 'cinder.face', q: 'cinder.sh', r: 'cinder.dk', t: 'timber.dk' },
+  px: [
+    '................',
+    '.KKKKK....KKKKK.',
+    'KabaabK..KbaabcK',
+    'KbaabaKKKKabaacK',
+    'KababtpppqtbabcK',
+    'KcbcbptpqtqcbccK',
+    '.KpppppttqqqqrK.',
+    '.KpppptpqtqqqrK.',
+    '.KppptppqqtqqrK.',
+    '.KpptpppqqqtqrK.',
+    '.KrrrrraarrrrrK.',
+    '..KqqqqqqqqqqK..',
+    '..KrqqrqqrqqrK..',
+    '...KKKKKKKKKK...',
+    '................',
+    '................',
+  ],
+});
+
+// Long Pike: a long blade of aether, leaf-shaped and narrow, on an iron socket at the head of an ash shaft as long
+// as the icon allows, an iron shoe on its butt.
+icon('long_pike', {
+  pal: { K: 'root.0', h: 'aether.hi', l: 'aether.lt', f: 'aether.face', s: 'aether.sh', e: 'iron.face', g: 'iron.sh', n: 'iron.lt', i: 'timber.lt', j: 'timber.sh' },
+  px: [
+    '..............K.',
+    '.............KhK',
+    '...........KKhlK',
+    '..........KhlfK.',
+    '.........KlfsK..',
+    '.........KegK...',
+    '........KijK....',
+    '.......KijK.....',
+    '......KijK......',
+    '.....KijK.......',
+    '....KijK........',
+    '...KijK.........',
+    '..KijK..........',
+    '.KegK...........',
+    'KngK............',
+    '.KK.............',
+  ],
+});
+
+// Stone Staff: a stave of the first comers' dressed stone, three faces wide, a line cut across it at every other
+// texel, and at its head a squared seat of the same stone holding a cleaved flat of lumenite.
+icon('stone_staff', {
+  pal: { K: 'root.0', l: 'stone.lt', f: 'stone.face', s: 'stone.sh', d: 'stone.dk', a: 'lumen.lt', b: 'lumen.face', c: 'lumen.sh' },
+  px: [
+    '................',
+    '..........KKKK..',
+    '.........KlabfK.',
+    '.........KlbcsK.',
+    '.........KfssdK.',
+    '........KlfsKK..',
+    '.......KlfsK....',
+    '......KldsK.....',
+    '.....KlfsK......',
+    '....KldsK.......',
+    '...KlfsK........',
+    '..KldsK.........',
+    '.KlfsK..........',
+    'KldsK...........',
+    '.KKK............',
+    '................',
+  ],
+});

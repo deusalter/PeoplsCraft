@@ -5,6 +5,7 @@
 //   ?gallery&old         the same, drawn by the painters from before the pixel maps
 //   ?gallery&icons       the item icons (=all: block items too)
 //   &scale=N             the size of the large picture (default 8)
+//   &only=a,b            only these tiles or item keys
 import { BLOCKS, BROKEN_LOOK, T_VARY, TEXTURE_NAMES } from './data/blocks';
 import { ITEM_LIST } from './data/items';
 import { mulberry32 } from './core/noise';
@@ -18,10 +19,12 @@ import { paintOld } from './render/textures';
 const TINT = [0xffffff, 0x86c653, 0x6fb445, 0x3a84dc];
 
 interface Pic { rgb: Uint8ClampedArray; nrm: Uint8Array | null }
+let only: Set<string> | null = null;
 
 export function showGallery(): void {
   const q = new URLSearchParams(location.search), mode = q.get('gallery') || '';
   const old = q.has('old'), scale = +(q.get('scale') || 8);
+  only = q.get('only') ? new Set(q.get('only')!.split(',')) : null;
   document.body.style.cssText = 'overflow:auto;background:#2a2d3c;color:#e3d7ba;font:11px ui-monospace,monospace;user-select:text;margin:0';
   document.body.innerHTML = '';
   if (q.has('icons') || mode === 'icons' || mode === 'all') icons(mode === 'all');
@@ -31,8 +34,8 @@ export function showGallery(): void {
 function icons(all: boolean): void {
   const atlas = new Atlas(), ic = new Icons(atlas), root = wrap();
   ITEM_LIST.forEach((it, i) => {
-    if (it.block !== undefined && !all) return;
-    const c = canvas(32, 32, 2);
+    if (only ? !only.has(it.key) : it.block !== undefined && !all) return;
+    const c = canvas(32, 32, only ? 6 : 2);
     c.getContext('2d')!.drawImage(ic.sheet, (i % 20) * 32, Math.floor(i / 20) * 32, 32, 32, 0, 0, 32, 32);
     cell(root, it.key, [c]);
   });
@@ -44,6 +47,7 @@ function tiles(old: boolean, scale: number): void {
   let L = norm([-0.45, -0.55, 0.7]);
   const names = [...TEXTURE_NAMES, ...Object.values(BROKEN_LOOK)];
   for (const name of names) {
+    if (only && !only.has(name)) continue;
     const b = BLOCKS.find((x) => x.faces.includes(name) || x.faces.includes(Object.keys(BROKEN_LOOK).find((k) => BROKEN_LOOK[k] === name) ?? '\u0000'));
     const def = old ? undefined : TILES.get(name);
     const n = def ? def.v.length : 1;
