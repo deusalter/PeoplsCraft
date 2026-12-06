@@ -1,7 +1,7 @@
 // Older animals: the elder job and its target rule (docs/rpg/DESIGN.md 8).
 import { DIMS } from '../data/dims';
 import { MOB_LIST, type MobDef } from '../data/mobs';
-import { elderSites } from '../world/gen/elders';
+import { type ElderSite, elderSites } from '../world/gen/elders';
 import { type AttackRunner, type ElderState, runAttack } from './boss';
 import { dayAmount } from './clock';
 import type { Mob } from './mobs';
@@ -19,6 +19,8 @@ export const CHOOSE_TICKS = 240, STRIKER_R = 24, COINS_R = 22;
 /** Days a second-sort site stays empty (8.2 Return). */
 export const RETURN_DAYS = 8;
 const ELDERS: MobDef[] = MOB_LIST.filter((d) => d.elder);
+/** The square the site lists are kept for, and how many lists are kept before they are all dropped. */
+const CELL = 32, SITES_KEPT = 1024;
 
 /** What the job keeps of one body beyond its `ElderState`. */
 interface Body {
@@ -48,6 +50,7 @@ export class ElderSim {
   /** The live bodies by site key. */
   readonly bodies = new Map<string, Mob>();
   private readonly of = new WeakMap<Mob, Body>();
+  private readonly sites = new Map<string, ElderSite[]>();
   constructor(readonly sim: Sim) {}
 
   private get killed(): Record<string, number> { return (this.sim.shared.elders ??= {}); }
@@ -100,11 +103,25 @@ export class ElderSim {
     const sim = this.sim, e = d.elder!;
     if (e.need && !sim.flags.has(e.need)) return;
     if (e.hours === 'night' && !sim.isNight()) return;
-    for (const [sx, sy, sz, site] of elderSites(d.key, realm.dim, x, z, SITE_R, sim.seed, sim.climate, sim.gen)) {
+    for (const [sx, sy, sz, site] of this.sitesNear(d, realm.dim, x, z)) {
+      if ((sx - x) ** 2 + (sz - z) ** 2 > SITE_R * SITE_R) continue;
       if (this.bodies.has(site) || this.isGone(site, e.sort)) continue;
       if (!realm.ready(sx, sz)) continue;
       this.spawnAt(realm, d, sx, sy, sz, site);
     }
+  }
+  /** The sites of kind `d` within SITE_R of anywhere in the CELL-block square holding (x, z). Sites are the seed's
+   *  alone, so the answer is kept: players near each other, or one standing still, ask the generator once. */
+  private sitesNear(d: MobDef, dim: number, x: number, z: number): ElderSite[] {
+    const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL), k = `${d.key}|${dim}|${cx}|${cz}`;
+    let l = this.sites.get(k);
+    if (!l) {
+      if (this.sites.size >= SITES_KEPT) this.sites.clear();
+      const sim = this.sim;
+      l = elderSites(d.key, dim, (cx + 0.5) * CELL, (cz + 0.5) * CELL, SITE_R + CELL * 0.71, sim.seed, sim.climate, sim.gen);
+      this.sites.set(k, l);
+    }
+    return l;
   }
   spawnAt(realm: Realm, d: MobDef, sx: number, sy: number, sz: number, site: string): Mob | null {
     const sim = this.sim, m = realm.mobs.spawn(d.key, sx + 0.5, sy + 0.05, sz + 0.5);

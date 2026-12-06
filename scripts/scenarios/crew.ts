@@ -160,6 +160,11 @@ export default async function crew(ctx: Ctx): Promise<void> {
   await fight('second fight', bots, true);
 
   const end = await ctx.stats();
+  // where the slow steps fall, by phase and by the second's tick that runs a once-a-second job
+  { const rw = await ctx.stats(3600, true), raw = rw.raw ?? [], mod = new Map<number, number>();
+    raw.forEach((v, i) => { if (v > 2.5) { const k = (rw.steps - i) % 60; mod.set(k, (mod.get(k) ?? 0) + 1); } });
+    ctx.log('phases p99/max ' + Object.entries(rw.phases).map(([k, q]) => `${k} ${q.p99.toFixed(2)}/${q.max.toFixed(1)}`).join(' '));
+    ctx.log('steps over 2.5 ms by tick % 60 (the once-a-second jobs) ' + [...mod.entries()].sort((x, y) => y[1] - x[1]).slice(0, 12).map(([k, n]) => `${k}:${n}`).join(' ') + ` of ${raw.filter((v) => v > 2.5).length} over ${raw.length}`); }
   for (const q of bots) ctx.check(q.counts.deaths === 0, `${q.name}: ${q.counts.deaths} deaths`);
   ctx.log(`host steps ${end.steps}, p50 ${end.p50.toFixed(2)} ms, p99 ${end.p99.toFixed(2)} ms, max ${end.max.toFixed(2)} ms, refused ${JSON.stringify(end.refused)}`);
   ctx.check(end.refused.fire === 0, `no shot refused (${end.refused.fire})`);

@@ -1524,7 +1524,7 @@ Bot scenario `elders` (`scripts/scenarios/elders.ts`): Ada and Bea go to a ruin 
 
 ### 8.11 Cost
 
-Server: the elder job once a second (offset 20) walks at most 8 players x 9 kinds of site lookups within 96 strides (seed arithmetic, about 200 `structAt` calls: under 0.1 ms); the bodies are ordinary creatures (at most one per site within 96 of a player, rarely more than 3 alive). Wire: 35 bytes per older animal per snapshot to each client within 160 strides: 700 B/s per client per older animal in a fight. Frame: one more creature model with a bar; nothing measurable.
+Server: the elder job once a second (offset 20) walks at most 8 players x 9 kinds of site lookups within 96 strides; a lookup is seed arithmetic and the height of the ground, a few milliseconds for 8 players, so each kind's sites are kept for the 32-block square a player stands in (within 96 strides of anywhere in it) and asked of the generator once per square: under 0.1 ms once kept; the bodies are ordinary creatures (at most one per site within 96 of a player, rarely more than 3 alive). Wire: 35 bytes per older animal per snapshot to each client within 160 strides: 700 B/s per client per older animal in a fight. Frame: one more creature model with a bar; nothing measurable.
 
 ---
 
