@@ -18,8 +18,8 @@ import { chatBottom } from './play/hud';
 interface Sample { by: string; shed: number; lie?: string; at: string; server: boolean }
 
 const FALLS: Record<string, Sample> = {
-  fall: { by: 'to a Tama', shed: 14, lie: 'x -104  z 2210', at: 'x -104  z 2210', server: true },
-  'fall-alone': { by: 'from a height', shed: 0, at: 'x 312  z -88', server: false },
+  fall: { by: 'to a Tama', shed: 14, lie: 'X -104, Z 2210', at: 'X -104, Z 2210', server: true },
+  'fall-alone': { by: 'from a height', shed: 0, at: 'X 312, Z -88', server: false },
 };
 
 let fellAt = 0;

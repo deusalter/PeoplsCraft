@@ -77,6 +77,21 @@ function wrapPara(para: string, width: number, face: Face): string[] {
   return out;
 }
 
+/**
+ * Wraps text to as few lines as `width` gives, each as near the same length as it can be: the narrowest width that
+ * keeps the line count. For a few centred lines, where "could take." alone under a full line read as a stray end.
+ */
+export function balanced(str: string, width: number, face: Face = TEXT): Line[] {
+  const n = wrap(str, width, face).length;
+  if (n < 2) return wrap(str, width, face);
+  let lo = Math.ceil(width / n), hi = width;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (wrap(str, mid, face).length <= n) hi = mid; else lo = mid + 1;
+  }
+  return wrap(str, hi, face);
+}
+
 export interface Box { lines: { text: string; y: number }[]; h: number }
 
 /**

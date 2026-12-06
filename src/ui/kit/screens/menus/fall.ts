@@ -7,7 +7,7 @@
 // drawn over the wash.
 import { raised } from '../../art/raised';
 import { centreX, count } from '../../font/measure';
-import { wrap } from '../../font/wrap';
+import { balanced } from '../../font/wrap';
 import type { Node, Screen, Ui } from '../../node';
 import type { Colour } from '../../palette';
 import { button } from '../../parts/button';
@@ -47,7 +47,9 @@ export const fallScreen: Screen<FallView> = (v, ui) => {
     { x: col + Math.floor((200 - title.w) / 2), y: top + 56, w: title.w + 2, h: title.h + 2, read: { text: v.words.title }, paint: (s) => { s.draw(title, 1, 1, { flat: 'root.0' }); s.map(title, 0, 0); } },
   ];
   // A cause the game says as a sentence may need a second line; the lines under it step down with it.
-  const by = wrap(v.by, 200).slice(0, 2).map((l) => l.text);
+  // Wrapped to the buttons' width, its lines as even as they can be: centred, a full line over "could take." read as
+  // a stray end.
+  const by = balanced(v.by, 200).slice(0, 2).map((l) => l.text);
   let y = 86 - 12;
   by.forEach((l, i) => kids.push(line(i ? `fall.by.${i}` : 'fall.by', (y += i ? 10 : 12), l)));
   // The line names what was dropped in words; the mark alone, and a country's name for where, said neither what was
