@@ -56,7 +56,7 @@ test('40 days apply 4 rounds, not 5; the same whoever opens it; a chest with no 
   const r = crew(), e = chest(r, 5);
   put(r, e, 0, { k: 'iron_sword', n: 1, m: 'dull' }, 0);
   open(r, e, 40);
-  assert.equal(e.data.ls[0], 32);
+  assert.equal(e.data.ls[0], 40);
   const r2 = crew(), e2 = chest(r2, 5);
   put(r2, e2, 0, { k: 'iron_sword', n: 1, m: 'dull' }, 0);
   r2.sim.shared.clock = 40.3; settle(r2.sim, r2.b, r2.realm, e2.x, e2.y, e2.z, e2);
@@ -81,4 +81,16 @@ test('armour and trinkets climb their own ladders; old things, tools and stacks 
   open(r, e, 16);
   assert.equal(e.data.s[0].m, 'warding', 'plain armour to Thick');
   assert.equal(e.data.s[3].m, undefined); assert.equal(e.data.s[4].m, undefined); assert.equal(e.data.s[2].m, undefined);
+});
+test('opening a chest again the same day applies no more rounds: those past 4 are lost, not banked', () => {
+  const r = crew(), e = chest(r, 12);
+  put(r, e, 2, { k: 'iron_sword', n: 1, m: 'dull' }, 0);
+  open(r, e, 400);
+  assert.equal(e.data.ls[2], 400, 'the day moves on by every whole round passed');
+  const after = e.data.s[2].m;
+  for (let i = 0; i < 12; i++) open(r, e, 400);
+  assert.equal(e.data.ls[2], 400);
+  assert.equal(e.data.s[2].m, after);
+  open(r, e, 405); assert.equal(e.data.ls[2], 400, 'part of a round is kept');
+  open(r, e, 409); assert.equal(e.data.ls[2], 408);
 });
