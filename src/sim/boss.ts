@@ -196,7 +196,7 @@ function strike(realm: Realm, m: Mob, q: SimPlayer, dmg: number, knock: number, 
  *  (a beam loosens, 2.2.4). */
 function shoot(realm: Realm, m: Mob, kind: string, x: number, y: number, z: number, dx: number, dy: number, dz: number, dmg: number, speed?: number, harm?: HarmKind): void {
   const p = realm.proj.fire(kind, x, y, z, dx, dy, dz, dmg, null, 0, speed);
-  if (p) { p.src = m.id; if (harm) p.harm = harm; }
+  if (p) { p.src = m.id; p.of = m.def.key; if (harm) p.harm = harm; }
 }
 /** What an older animal's body holds for the attack primitives (docs/rpg/DESIGN.md 8.3): the fields `bossTick` keeps
  *  on a `BossState`. Part 7 fills `runAttack` and runs it on these. */
@@ -216,7 +216,7 @@ export function runAttack(realm: Realm, m: Mob, a: Attack, s: AttackRunner): voi
   if (!pl) { s.end(); return; }
   const p = pl.body, dx = p.x - m.x, dy = p.y + 0.9 - (m.y + m.h * 0.5), dz = p.z - m.z, dist = Math.hypot(dx, dz) || 1, d3 = Math.hypot(dist, dy) || 1;
   const hit = (q: SimPlayer, dmg: number, knock: number, kind: HarmKind = 'weight'): void => { hurtPlayer(sim, q, dmg, m.x, m.z, m.def.name, m, knock, kind); };
-  const fire = (kind: string, x: number, y: number, z: number, ux: number, uy: number, uz: number, dmg: number, speed?: number): void => { const pr = realm.proj.fire(kind, x, y, z, ux, uy, uz, dmg, null, 0, speed); if (pr) pr.src = m.id; };
+  const fire = (kind: string, x: number, y: number, z: number, ux: number, uy: number, uz: number, dmg: number, speed?: number): void => { const pr = realm.proj.fire(kind, x, y, z, ux, uy, uz, dmg, null, 0, speed); if (pr) { pr.src = m.id; pr.of = m.def.key; } };
   const ground = (): number => groundY(realm, m.x, m.z, m.y + 2);
   const slamAt = (radius: number, dmg: number, ring?: [string, number]): void => {
     const gy = ground();

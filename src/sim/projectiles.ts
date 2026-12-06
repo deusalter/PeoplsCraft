@@ -4,7 +4,7 @@
 import type { Style } from '../data/items';
 import { type HarmKind, projHarm } from '../data/harm';
 import { MS_BURN, MS_LOOSE } from '../data/states';
-import { BURN_S, MOB_LOOSE_S, apply as applyState } from './states';
+import { BURN_S, MOB_LOOSE_S, apply as applyState, sporeHit } from './states';
 import { projBlock, projHit } from './skills';
 import { oldProjEnd } from './old';
 import { PROJECTILES, ProjDef } from '../data/mobs';
@@ -39,6 +39,8 @@ export class Proj {
   key = 'arrow';
   /** The share of its kind's gravity it falls by (`r1`). */
   grav = 1;
+  /** Key of the creature whose shot it is, '' for a player's: a harming hit leaves spore at that creature's chance (2.3). */
+  of = '';
 }
 const hit = newRayHit();
 
@@ -84,7 +86,7 @@ export class ProjSim {
     if (this.wrapped) while (this.byId(id)) id = id >= ID_MAX ? 1 : id + 1;
     if (id >= ID_MAX) { this.nextId = 1; this.wrapped = true; } else this.nextId = id + 1;
     p.active = true; p.id = id; p.def = d; p.x = x; p.y = y; p.z = z; p.vx = (dx / l) * sp; p.vy = (dy / l) * sp; p.vz = (dz / l) * sp;
-    p.life = d.life * lifeMul; p.dmg = dmg; p.player = !!by; p.by = by ? by.id : null; p.cseq = cseq; p.style = style; p.knock = knock; p.crit = crit; p.hit.clear(); p.src = 0;
+    p.life = d.life * lifeMul; p.dmg = dmg; p.player = !!by; p.by = by ? by.id : null; p.cseq = cseq; p.style = style; p.knock = knock; p.crit = crit; p.hit.clear(); p.src = 0; p.of = '';
     p.key = PROJECTILES[kind] ? kind : 'arrow'; p.harm = projHarm(p.key); p.burn = burn; p.grav = grav;
     let how = -1;
     for (let t = lead; t > 1e-6 && how < 0; t -= STEP) how = this.step(p, Math.min(STEP, t));
@@ -129,6 +131,7 @@ export class ProjSim {
       }
       if (who) {
         const took = hurtPlayer(sim, who, p.dmg, p.x - dx, p.z - dz, SHOT, null, 4, p.harm); dead = true; how = 2;
+        if (p.of && took > 0) sporeHit(sim, who, p.of);
         if (p.src && took > 0) { const b = realm.mobs.byId(p.src); if (b && b.boss) b.boss.parts.add(who.id); }
       }
     }

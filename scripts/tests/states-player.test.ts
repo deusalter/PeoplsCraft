@@ -7,6 +7,9 @@ import { hurtPlayer, useBed } from '../../src/sim/player';
 import { trySpawn } from '../../src/sim/spawn';
 import { armMul, capMul, drawFirst, harmTest, healStops, nearAdd, sweep, tickPlayerStates, torchWound } from '../../src/sim/states';
 import { CAVE, crew, put } from './codexlib';
+import { BOSSES } from '../../src/data/mobs';
+import { bossTick } from '../../src/sim/boss';
+import { STEP } from '../../src/sim/clock';
 
 const secs = (r: { sim: Parameters<typeof sweep>[0] }, n: number): void => { for (let i = 0; i < n; i++) sweep(r.sim); };
 
@@ -30,6 +33,31 @@ test('spore: a hit leaves a stack, it bites every 5 s, grows in the dark and sto
   assert.equal(a.stats.hp, 1, 'never the last life');
 });
 
+test('spore: a Salaha\'s mothdust and Guhamāt\'s sporebomb leave it, as a touch does', () => {
+  const r = crew({ clock: 0.25 }), a = r.a, top = r.store.top;
+  a.body.teleport(0.5, top, 0.5); a.stats.d.dodge = 0; r.b.body.teleport(-40.5, top, 40.5);
+  harmTest(r.sim, a, ['harmtest', 'spore', '1']);
+  const moth = put(r, 'umbral_moth', 6.5, top + 2, 0.5);
+  const hp = a.stats.hp;
+  for (let i = 0; i < 600 && a.stats.hp === hp; i++) { r.sim.tick++; r.realm.mobs.tick(STEP); r.realm.proj.tick(STEP); }
+  assert.ok(a.stats.hp < hp, 'the mothdust struck');
+  assert.equal(a.stats.spore, 1, 'and left spore');
+  r.realm.mobs.remove(moth);
+
+  const s = crew({ clock: 0.25 }), q = s.a;
+  q.body.teleport(6.5, s.store.top, 0.5); q.stats.d.dodge = 0; s.b.body.teleport(-40.5, s.store.top, 40.5);
+  harmTest(s.sim, q, ['harmtest', 'spore', '1']);
+  const m = put(s, 'b_sporemother', 0.5, s.store.top, 0.5), b = m.boss!;
+  b.altar = [0, s.store.top - 1, 0]; b.init = true; b.parts.add(q.id); b.phase = 0;
+  b.atk = BOSSES.find((d) => d.key === 'b_sporemother')!.boss!.phases[0].attacks.find((x) => x.t === 'ring')!; b.t = 0.54; b.step = 0;
+  // one arm of the ring straight at her
+  b.orbit = Math.PI / 2;
+  bossTick(s.realm, m, STEP);
+  const hq = q.stats.hp;
+  for (let i = 0; i < 120 && q.stats.hp === hq; i++) s.realm.proj.tick(STEP);
+  assert.ok(q.stats.hp < hq, 'the sporebomb struck');
+  assert.equal(q.stats.spore, 1, 'and left spore');
+});
 test('spore: daylight takes a stack each 6 s; a Greater Salve and a torch held to it clear it', () => {
   const r = crew({ clock: 0.25 }), a = r.a;
   harmTest(r.sim, a, ['harmtest', 'spore+', '3']);

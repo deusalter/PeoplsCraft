@@ -192,9 +192,9 @@ export const TORCH_COST = 6;
 /** The spore chance the cheat `harmtest spore <chance>` sets for every carrier, for the scenario `harm` and tests; -1 is none. */
 const sporeOverride = new WeakMap<Sim, number>();
 
-/** A blow of creature `from` harmed player `p` (`hurtPlayer`): spore, at the creature's `spore` chance. */
-export function sporeHit(sim: Sim, p: SimPlayer, from: Mob): void {
-  const base = creatureHarm(from.def.key).spore ?? 0;
+/** A blow or a shot of the creature of kind `key` harmed player `p`: spore, at the creature's `spore` chance. */
+export function sporeHit(sim: Sim, p: SimPlayer, key: string): void {
+  const base = creatureHarm(key).spore ?? 0;
   if (!base) return;
   const o = sporeOverride.get(sim), chance = o !== undefined && o >= 0 ? o : base;
   if (sim.rnd() >= chance) return;
