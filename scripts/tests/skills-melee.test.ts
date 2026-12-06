@@ -74,12 +74,27 @@ test('Brace at rank 3: standing still half a second with a sword, a blow takes 7
   ranks(a, { m4: 3 });
   a.inv.slots[0] = { k: 'iron_sword', n: 1 }; a.inv.sel = 0; a.inv.touch(); a.stats.recompute(a.inv);
   const blow = (): number => { a.stats.d.dodge = 0; a.stats.d.def = 0; a.stats.hurtT = 0; a.stats.hp = a.stats.maxHp; return hurtPlayer(r.sim, a, 50, 0, 0, 'x', null, 0); };
-  a.body.vx = 2; tickSkills(r.sim, a, 1);
+  tickSkills(r.sim, a, 1); a.body.x += 2; tickSkills(r.sim, a, 1);
   assert.equal(blow(), 50, 'moving');
-  a.body.vx = 0; tickSkills(r.sim, a, 0.3);
+  tickSkills(r.sim, a, 0.3);
   assert.equal(blow(), 50, 'not yet half a second');
   tickSkills(r.sim, a, 0.3);
   assert.equal(blow(), 38, 'braced');
+});
+test('Brace counts stillness from where the host holds the body, not from the speed the client states', () => {
+  const r = crew(), a = r.a;
+  ranks(a, { m4: 3 });
+  a.inv.slots[0] = { k: 'iron_sword', n: 1 }; a.inv.sel = 0; a.inv.touch(); a.stats.recompute(a.inv);
+  const blow = (): number => { a.stats.d.dodge = 0; a.stats.d.def = 0; a.stats.hurtT = 0; a.stats.hp = a.stats.maxHp; return hurtPlayer(r.sim, a, 50, 0, 0, 'x', null, 0); };
+  a.body.vx = a.body.vz = 0;
+  for (let i = 0; i < 60; i++) { a.body.x += 4 / 60; tickSkills(r.sim, a, 1 / 60); }
+  assert.ok(a.stillT < 0.5, `walking with a stated speed of 0 is not still (${a.stillT.toFixed(2)} s)`);
+  assert.equal(blow(), 50);
+  for (let i = 0; i < 6; i++) { a.body.x += 0.25; for (let j = 0; j < 6; j++) tickSkills(r.sim, a, 1 / 60); }
+  assert.ok(a.stillT < 0.5, 'moves bunched a tenth of a second apart are not still either');
+  a.body.vx = 3;
+  for (let i = 0; i < 36; i++) tickSkills(r.sim, a, 1 / 60);
+  assert.equal(blow(), 38, 'standing in place, whatever speed is stated');
 });
 test('Shoulder at rank 2: sprinting into a feeder throws it and resets its stroke, once in 3 s', () => {
   const r = crew(), a = r.a, top = r.store.top, m = put(r, 'thornling', 1.1, top, 0.5);
