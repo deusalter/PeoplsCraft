@@ -10,24 +10,24 @@ export type Step = (typeof STEPS)[number];
 /** The world ramps, light to dark. A value starting with '=' is a kit colour taken in. */
 const WORLD = {
   turf: ['#f1f2dc', '#d5dcbc', '#b3bf9d', '#8e9c80', '#6b7a68', '#4b5752'],
-  pine: ['#a9cf86', '#74a865', '#4b8156', '#2f5f4c', '#1f4240', '#14292e'],
-  sap: ['#eef5a8', '#c9df7a', '#9fc25b', '#76994a', '#51703f', '#344a31'],
-  blossom: ['#fde8ee', '#f3bccb', '#dc8ea8', '#b46782', '#814762', '#512c46'],
+  pine: ['#aecd8f', '#7ba66d', '#537f5b', '#365e4e', '#25413f', '#17292d'],
+  sap: ['#eff3ba', '#cedd92', '#a6bf73', '#7d965c', '#576e49', '#394936'],
+  blossom: ['#fae9ee', '#ebbfcb', '#d293a7', '#aa6d81', '#7a4b60', '#4c2f43'],
   snow: ['#f5f8fb', '#dfe8f1', '#c1d0e2', '#9aaec9', '#7186a8', '#4b5b82'],
   iron: ['#f3f5f7', '#d3d8df', '#a9b1bd', '#7c8594', '#545b6a', '=stone.pit'],
-  gold: ['#fff4b4', '#ffd95e', '#e8ad2e', '#b17b1d', '=gilt.dk', '#3e2b0d'],
+  gold: ['#fdf4c1', '#fbd97a', '#e2af50', '#ab7d37', '=gilt.dk', '#3c2c15'],
   lumen: ['#e9fffb', '#a6f1e9', '=cyan.lt', '#2ea4a6', '=cyan.dk', '#08333d'],
   cinder: ['#ffb27a', '#de6f3b', '#a7462b', '#6d2f25', '#44211f', '#261418'],
   umbra: ['#dccbff', '#aa8fe2', '#7c64b6', '#57468a', '#3b2f61', '#231c3b'],
   noct: ['#bdf2da', '#70cca9', '#3c9c85', '#256d66', '#174949', '#0e2b2f'],
-  aether: ['#f1f8ff', '#badcf9', '#7eb7eb', '#5087c7', '#355b95', '#233b66'],
-  prism: ['#fff1fa', '#f7c2e3', '#e28ec6', '#b35e9b', '#7b3c6f', '#4a2346'],
+  aether: ['#f2f8fe', '#bfdbf4', '#89b6e2', '#5d86bd', '#3f5b8c', '#2a3b60'],
+  prism: ['#faf3f8', '#e6c9db', '#c99cb9', '#9b6d8d', '#6a4862', '#3f2b3d'],
   eclipse: ['#eadbff', '=violet.lt', '#8b5edf', '=violet.dk', '#3b2071', '#1f1340'],
   gloom: ['#aac6c8', '#7c9ea4', '#57797f', '#3c5760', '#293d48', '#192530'],
   rift: ['#f3effa', '#d7d0ec', '#b9b1d6', '#9187b4', '#685f8c', '#433d62'],
-  sky: ['#dafff1', '#a0f0d5', '#67d4b8', '#3fa896', '#2a7a73', '#1c4e51'],
-  brick: ['#ec9e7c', '#c96a4b', '#a64f39', '#7f3b2f', '#592a27', '=timber.pit'],
-  straw: ['#fbeaa9', '#e7cb77', '#c6a751', '#987e3d', '#695631', '#403424'],
+  sky: ['#eafbf4', '#c5e8db', '#9fcabd', '#78a097', '#567470', '#384a4b'],
+  brick: ['#e4a184', '#c16f54', '#9e5440', '#793f34', '#552d29', '=timber.pit'],
+  straw: ['#f9eab3', '#e4cb84', '#c3a75f', '#967e48', '#675637', '#3f3427'],
 } as const satisfies Record<string, readonly string[]>;
 export type WorldRamp = keyof typeof WORLD;
 export const WORLD_RAMPS = Object.keys(WORLD) as WorldRamp[];
