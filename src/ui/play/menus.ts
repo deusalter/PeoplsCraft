@@ -259,29 +259,34 @@ export interface LoadingView {
   readonly shown: boolean;
 }
 
-interface Wait { msg: string; f: number; done: boolean; door?: { label: string; onPress(): void }; here?: string }
+interface Wait { msg: string; f: number; done: boolean; here?: string }
+interface Door { label: string; onPress(): void }
 
-/** The one loading screen of the page, for the lost connection to turn into its way back. */
-let loading: { wait: Wait | null; mount(): void } | null = null;
+/** The one loading screen of the page, for a connection lost for good to give its way back. */
+let loading: { door(d: Door): void; readonly shown: boolean } | null = null;
 
 export function loadingMenu(_ui: HTMLElement): LoadingView {
   const host = makeHost();
-  const st = { wait: null as Wait | null };
+  // once the connection is gone for good the screen keeps its door, whatever the game says on it after
+  const st = { wait: null as Wait | null, door: null as Door | null };
   const m = new Mounted('loading', (ui) => {
-    const w = st.wait!;
+    const w = st.wait!, d = st.door;
     return loadingScreen({
-      done: w.done ? () => w.f : undefined, doing: () => w.msg, here: w.here,
-      door: w.door ? { id: 'btn:back', label: w.door.label, onPress: w.door.onPress } : undefined,
+      done: w.done && !d ? () => w.f : undefined, doing: () => w.msg, here: w.here,
+      door: d ? { id: 'btn:back', label: d.label, onPress: d.onPress } : undefined,
     }, ui);
   });
   let modal = false;
   const mount = (): void => {
     m.bump();
     // with its way back it is a menu, which takes the pointer for the door
-    if (st.wait?.door) { if (!modal) { host.over('loading', null); host.menu(m.menu()); modal = true; } }
+    if (st.door) { if (!modal) { host.over('loading', null); host.menu(m.menu()); modal = true; } }
     else host.over('loading', m.menu());
   };
-  loading = { get wait() { return st.wait; }, set wait(w) { st.wait = w; }, mount };
+  loading = {
+    get shown() { return st.wait !== null; },
+    door: (d) => { st.door = d; if (!st.wait) st.wait = { msg: tx('error:closed'), f: 0, done: false }; mount(); },
+  };
   return {
     get shown() { return st.wait !== null; },
     show: (msg) => { st.wait = { msg, f: 0, done: true }; mount(); },
@@ -295,6 +300,8 @@ export function loadingMenu(_ui: HTMLElement): LoadingView {
       mount();
     },
     hide: () => {
+      // the way back stays until it is taken: a game cannot be taken down in place
+      if (st.door) return;
       st.wait = null;
       host.over('loading', null);
       if (modal) { host.menu(null); modal = false; }
@@ -322,10 +329,8 @@ export function lostLine(host: PlayHost): LostLine {
     ended: (onBack) => {
       host.over('lost', null);
       const door = { label: tx('menu:back_title'), onPress: onBack };
-      if (loading?.wait) { loading.wait.door = door; loading.wait.done = false; loading.mount(); return; }
-      const v = loadingMenu(document.body);
-      v.show(tx('error:closed'));
-      if (loading?.wait) { loading.wait.door = door; loading.wait.done = false; loading.mount(); }
+      if (!loading) loadingMenu(document.body);
+      loading?.door(door);
     },
   };
 }
@@ -555,13 +560,20 @@ export interface TitleApi {
 
 type TitleOn = 'home' | 'worlds' | 'new' | 'join' | 'status' | 'say' | 'settings' | 'controls';
 
-/** Which field a refusal from the page or the server is about, read from its words. */
-function fieldOf(why: string): JoinField | undefined {
-  if (why === tx('error:password') || why === tx('error:password_wait')) return 'password';
-  if (why === tx('error:name_taken') || why === tx('error:name_form')) return 'name';
-  if (why === tx('error:address') || why === tx('error:no_address')) return 'address';
-  return undefined;
+/** A refusal from the page or the server as the join screen says it: the field it is about, and its words as they fit
+ *  the line under that field. The server's sentences are the host's (src/net/host.ts); those too long for the line
+ *  are said there in shorter words of the menus' own. */
+function answerOf(why: string): ServerAnswer {
+  if (why === tx('error:password')) return { ok: false, text: why, field: 'password' };
+  if (why === tx('error:password_wait')) return { ok: false, text: tx('ui.menus:wait_minute'), field: 'password' };
+  if (why === tx('error:name_taken')) return { ok: false, text: why, field: 'name' };
+  if (why === tx('error:name_form')) return { ok: false, text: tx('ui.menus:name_form'), field: 'name' };
+  if (why === tx('error:address')) return { ok: false, text: tx('ui.menus:address_bad'), field: 'address' };
+  if (why === tx('error:no_address')) return { ok: false, text: tx('ui.menus:address_empty'), field: 'address' };
+  return { ok: false, text: why };
 }
+/** The width of the line under a field. */
+const NOTE_W = 198;
 
 /** "level 14, 12 November, seed 4471": the level first, since it is what tells one world from another. */
 function worldLine(w: WorldSummary): string {
@@ -586,7 +598,7 @@ export function createTitle(host: PlayHost, o: TitleOptions): TitleApi {
     worlds: [] as WorldSummary[], chosen: 0, asking: false, elsewhere: new Set<string>(),
     name: tx('menu:name_default'), seed: '',
     address: net?.address || remembered(SERVER_KEY), joinName: savedName(), password: '', answer: undefined as ServerAnswer | undefined,
-    wait: { text: '', cancel: null as (() => void) | null },
+    wait: { text: '', cancel: null as (() => void) | null, door: '' },
   };
   let open = true;
   const unkey = titleKeys(host);
@@ -617,7 +629,7 @@ export function createTitle(host: PlayHost, o: TitleOptions): TitleApi {
     const n = st.joinName.trim(), a = here ? '' : st.address.trim();
     // with Join disabled the lines under the fields say why; Enter does nothing more
     if (!here && serverUrl(a, location) === null) return;
-    if (!NAME_RE.test(n)) { if (n) { st.answer = { ok: false, text: tx('error:name_form'), field: 'name' }; m.bump(); } return; }
+    if (!NAME_RE.test(n)) { if (n) { st.answer = answerOf(tx('error:name_form')); m.bump(); } return; }
     remember(NAME_KEY, n);
     if (!here) remember(SERVER_KEY, a);
     const stop = net.onJoin({ address: a, name: n, password: st.password || undefined });
@@ -662,8 +674,8 @@ export function createTitle(host: PlayHost, o: TitleOptions): TitleApi {
         const address = here ? null : st.address;
         const okAddress = here !== null || serverUrl(st.address, location) !== null;
         const hints: Partial<Record<JoinField, string>> = {};
-        if (address !== null && !st.address.trim()) hints.address = tx('error:no_address');
-        else if (!okAddress) hints.address = tx('error:address');
+        if (address !== null && !st.address.trim()) hints.address = tx('ui.menus:address_empty');
+        else if (!okAddress) hints.address = tx('ui.menus:address_bad');
         if (!st.joinName) hints.name = tx('ui.menus:type_name');
         const answer = st.answer ?? (here ? { ok: true, text: tx('menu:join.players', { name: here.name, n: here.players, max: here.max }) } : undefined);
         return joinScreen({
@@ -674,9 +686,21 @@ export function createTitle(host: PlayHost, o: TitleOptions): TitleApi {
           },
           address, name: st.joinName, password: st.password, askPassword: !here || here.password,
           ready: okAddress && NAME_RE.test(st.joinName.trim()), answer, hints, opening: st.opening,
-          onAddress: (t) => { const a = !!st.address.trim(), b = serverUrl(st.address, location) !== null; st.address = t; if (st.answer?.field === 'address') st.answer = undefined; if (a !== !!t.trim() || b !== (serverUrl(t, location) !== null)) m.bump(); },
-          onName: (t) => { const was = NAME_RE.test(st.joinName.trim()), had = !!st.joinName; st.joinName = t; if (st.answer?.field === 'name') { st.answer = undefined; m.bump(); } else if (was !== NAME_RE.test(t.trim()) || had !== !!t) m.bump(); },
-          onPassword: (t) => { st.password = t; if (st.answer?.field === 'password') { st.answer = undefined; m.bump(); } },
+          // a refusal stands until what it is about is changed: the field taking the focus, which tells its text again,
+          // is no change
+          onAddress: (t) => {
+            if (t === st.address) return;
+            const a = !!st.address.trim(), b = serverUrl(st.address, location) !== null;
+            st.address = t;
+            if (st.answer?.field === 'address') { st.answer = undefined; m.bump(); } else if (a !== !!t.trim() || b !== (serverUrl(t, location) !== null)) m.bump();
+          },
+          onName: (t) => {
+            if (t === st.joinName) return;
+            const was = NAME_RE.test(st.joinName.trim()), had = !!st.joinName;
+            st.joinName = t;
+            if (st.answer?.field === 'name') { st.answer = undefined; m.bump(); } else if (was !== NAME_RE.test(t.trim()) || had !== !!t) m.bump();
+          },
+          onPassword: (t) => { if (t === st.password) return; st.password = t; if (st.answer?.field === 'password') { st.answer = undefined; m.bump(); } },
           onJoin: join,
           onBack: back,
         }, ui);
@@ -684,7 +708,7 @@ export function createTitle(host: PlayHost, o: TitleOptions): TitleApi {
       case 'status':
         return loadingScreen({
           doing: () => st.wait.text,
-          door: st.wait.cancel ? { id: 'btn:cancel', label: tx('menu:join.cancel'), onPress: st.wait.cancel } : undefined,
+          door: st.wait.cancel ? { id: st.wait.door ? 'btn:back' : 'btn:cancel', label: st.wait.door || tx('menu:join.cancel'), onPress: st.wait.cancel } : undefined,
           onGiveUp: st.wait.cancel ?? undefined,
         }, ui);
       case 'say':
@@ -714,11 +738,21 @@ export function createTitle(host: PlayHost, o: TitleOptions): TitleApi {
     get open() { return open; },
     join(why = '') {
       if (!net) return;
-      st.answer = why ? { ok: false, text: why, field: fieldOf(why) } : undefined;
+      const answer = why ? answerOf(why) : undefined;
+      // a refusal of the whole join too long for the line under a field is said whole on a screen of its own, with the
+      // way back to the join screen
+      if (answer && !answer.field && measure(answer.text) > NOTE_W) {
+        st.answer = undefined;
+        st.wait = { text: why, cancel: () => { st.opening++; go('join'); }, door: tx('menu:back') };
+        go('status');
+        return;
+      }
+      st.answer = answer;
+      st.opening++;
       go('join');
     },
-    status(text, cancel) { st.wait = { text, cancel }; go('status'); },
-    say(text) { st.wait = { text, cancel: null }; go('say'); },
+    status(text, cancel) { st.wait = { text, cancel, door: '' }; go('status'); },
+    say(text) { st.wait = { text, cancel: null, door: '' }; go('say'); },
     close() {
       if (!open) return;
       open = false;

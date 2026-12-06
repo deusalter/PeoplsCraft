@@ -33,5 +33,9 @@
  "ui.menus:mouse.middle": "Wheel",
  "ui.menus:shed": "{n} lees dropped",
  "ui.menus:lie": "Your lees lie at x {x}, z {z}",
- "ui.menus:fell_at": "At x {x}, z {z}"
+ "ui.menus:fell_at": "At x {x}, z {z}",
+ "ui.menus:address_empty": "Type the server's address",
+ "ui.menus:address_bad": "Not an address: type it as host:port",
+ "ui.menus:name_form": "1 to 16 letters, digits, spaces, _ or -",
+ "ui.menus:wait_minute": "Too many tries: wait a minute"
 }

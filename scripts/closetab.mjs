@@ -14,6 +14,7 @@
 //                                      without the tab hidden first, and with the page asked to run `beforeunload`
 //                                      (its prompt accepted) as well as closed outright. Prints what survived.
 import { driver } from './golden/golden.mjs';
+import { titleUi } from './titleui.mjs';
 
 export const query = '';
 const NAME = 'Closetab', SEED = 'closetab';
@@ -30,7 +31,9 @@ export async function run({ page, ctx, origin, log, extra, errors, args }) {
   /** From the title menu of a fresh page, open the world and wait until it is in play. */
   const reopen = async (same = false) => {
     if (!same) { cur = await ctx.newPage(); watch(cur); await cur.goto(`${origin}/${q}`, { waitUntil: 'load' }); }
-    await cur.click(`.world:has-text("${NAME}")`, { timeout: 20000 });
+    const title = titleUi(cur);
+    await title.home();
+    await title.play(NAME);
     d = driver(cur, log);
     await d.boot(); await d.grab();
     await d.ev(async () => { await D.caps(0, 0); await D.clearMobs(); });
@@ -45,10 +48,9 @@ export async function run({ page, ctx, origin, log, extra, errors, args }) {
   };
 
   await d.step('make the world from the title menu', async () => {
-    await page.click('button:has-text("Begin"), button:has-text("New world")');
-    await page.fill('input[placeholder="World name"]', NAME);
-    await page.fill('input[placeholder^="Seed"]', SEED);
-    await page.click('button:has-text("Create world")');
+    const title = titleUi(page);
+    await title.home();
+    await title.newWorld(NAME, SEED);
     await d.boot(); await d.grab();
     if ((await d.ev(() => T.game.session.transport.kind)) !== 'worker') throw new Error('a world from the title menu is not on the worker transport');
     await d.cmd('god'); await d.cmd('time day');
@@ -133,11 +135,14 @@ export async function run({ page, ctx, origin, log, extra, errors, args }) {
     await cur.waitForTimeout(Math.max(0, after - (Date.now() - t)));
     const waited = Date.now() - t;
     if (quit) {
-      // the pause menu's "Save and quit to title" reloads the page into the title menu once the host says it saved
+      // the pause menu's "Save and leave" reloads the page into the title menu once the host says it saved
       cur.on('dialog', (dl) => { asked = true; void dl.accept(); });
       await cur.evaluate(() => T.game.menu.pause());
-      await cur.click('button:has-text("Save and quit to title")');
-      await cur.waitForSelector(`.world:has-text("${NAME}")`, { timeout: 20000 });
+      const title = titleUi(cur);
+      await title.press('btn:leave');
+      await title.home(20000);
+      await title.press('btn:worlds');
+      await title.row(NAME);
     } else if (unload) {
       cur.on('dialog', (dl) => void dl.accept());
       const gone = new Promise((res) => cur.once('close', res));

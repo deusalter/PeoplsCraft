@@ -10,6 +10,7 @@
 // else that wants the CPU during the flight raises them: each run also reports the machine's 1-minute
 // load average before and after, and with --repeat the median of the sums so far. --solo flies a world made in the
 // title menu instead, which runs in the simulation's worker on its own clock: the tick is then the client's alone.
+import { titleUi } from './titleui.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { loadavg } from 'node:os';
 import { resolve } from 'node:path';
@@ -25,11 +26,11 @@ export async function run({ page, url, origin, log, args }) {
   const solo = args?.flag('solo');
   if (solo) {
     await page.goto(origin + '/', { waitUntil: 'load' });
-    await page.click('button:has-text("Begin"), button:has-text("New world")');
-    await page.fill('input[placeholder^="Seed"]', 'perf');
-    await page.click('button:has-text("Create world")');
+    const title = titleUi(page);
+    await title.home();
+    await title.newWorld(undefined, 'perf');
   } else await page.goto(url, { waitUntil: 'load' });
-  await page.waitForFunction(() => window.T, null, { timeout: 60000 });
+  await page.waitForFunction(() => window.T?.game, null, { timeout: 60000 });
   const load0 = loadavg()[0];
   const r = await page.evaluate(async ([ms, view]) => {
     const g = T.game;

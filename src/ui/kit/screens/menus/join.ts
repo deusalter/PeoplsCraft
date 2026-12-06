@@ -67,8 +67,11 @@ function fieldNote(id: string, x: number, y: number, text: string, c: Colour): N
 export const joinScreen: Screen<JoinView> = (v, ui) => {
   const rows: JoinField[] = [...(v.address !== null ? ['address' as const] : []), 'name', ...(v.askPassword ? ['password' as const] : [])];
   const value = (k: JoinField) => (k === 'address' ? v.address ?? '' : k === 'name' ? v.name : v.password);
-  const first = rows.find((k) => !value(k)) ?? 'name';
-  firstFieldFocus(ui, 'join:' + (v.opening ?? 0) + ':' + (v.answer?.text ?? ''), 'field:' + first, false);
+  // Each opening of the screen puts the focus in the field a refusal is about, else the first empty one; a change of the
+  // answer while the screen stands moves nothing, since the player is typing.
+  const refusedField = v.answer && !v.answer.ok && v.answer.field && rows.includes(v.answer.field) ? v.answer.field : undefined;
+  const first = refusedField ?? rows.find((k) => !value(k)) ?? 'name';
+  firstFieldFocus(ui, 'join:' + (v.opening ?? 0), 'field:' + first, !!refusedField);
   // Seconds still to wait, counted on the paint's clock and never more than the whole wait.
   const left = (t: number) => (v.retryAt === undefined ? 0 : Math.min(RETRY_WAIT, Math.ceil(v.retryAt - t)));
   const ready = () => v.ready && left(ui.t) <= 0;

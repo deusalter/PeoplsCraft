@@ -595,7 +595,7 @@ const UI_CORE_SLOTS = { feeders: ['{n}'], buff_def: ['{n}'], buff_heal: ['{n}'],
   // -- lane crew: entries here
   // -- lane menus: entries here
   {
-    const UI_MENUS = ['worlds', 'play', 'no_world', 'no_world_how', 'delete_ask', 'undone', 'world_line', 'seed', 'type_name', 'try_in', 'try_again', 'resume', 'crew', 'leave', 'leave_server', 'retry', 'leave_unsaved', 'place', 'here', 'done', 'preset_own', 'tab.interface', 'tip.resolution', 'tip.adaptive', 'tip.filtering', 'tip.msaa', 'tip.fxaa', 'tip.bloom', 'tip.tonemap', 'mouse.left', 'mouse.right', 'mouse.middle', 'shed', 'lie', 'fell_at'];
+    const UI_MENUS = ['worlds', 'play', 'no_world', 'no_world_how', 'delete_ask', 'undone', 'world_line', 'seed', 'type_name', 'try_in', 'try_again', 'resume', 'crew', 'leave', 'leave_server', 'retry', 'leave_unsaved', 'place', 'here', 'done', 'preset_own', 'tab.interface', 'tip.resolution', 'tip.adaptive', 'tip.filtering', 'tip.msaa', 'tip.fxaa', 'tip.bloom', 'tip.tonemap', 'mouse.left', 'mouse.right', 'mouse.middle', 'shed', 'lie', 'fell_at', 'address_empty', 'address_bad', 'name_form', 'wait_minute'];
     const UI_MENUS_SLOTS = { 'delete_ask': ['{name}'], 'world_line': ['{n}', '{date}', '{seed}'], 'try_in': ['{n}'], 'place': ['{name}', '{address}'], 'here': ['{n}'], 'shed': ['{n}'], 'lie': ['{x}', '{z}'], 'fell_at': ['{x}', '{z}'] };
     for (const k of UI_MENUS) e('ui.menus', k, 'ui-menus', UI_MENUS_SLOTS[k] ? { slots: UI_MENUS_SLOTS[k] } : {});
   }

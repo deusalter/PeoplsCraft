@@ -29,10 +29,11 @@ function sample(name: string, init: Pick<JoinView, 'name' | 'password' | 'answer
       hints: st.name ? {} : { name: 'Type a name to join' },
       onAddress: (t) => { st.address = t; st.retryAt = undefined; st.answer = validAddress(t) ? ANSWERS.here : undefined; ui.invalidate(); },
       onName: (t) => {
+        if (t === st.name) return;
         const was = validName(st.name), had = !!st.name; st.name = t;
         if (st.answer?.field === 'name') { st.answer = undefined; ui.invalidate(); } else if (was !== validName(t) || had !== !!t) ui.invalidate();
       },
-      onPassword: (t) => { st.password = t; if (st.answer?.field === 'password') { st.answer = undefined; ui.invalidate(); } },
+      onPassword: (t) => { if (t === st.password) return; st.password = t; if (st.answer?.field === 'password') { st.answer = undefined; ui.invalidate(); } },
       onJoin: () => {
         // A full server stays full in the sample: each try waits the whole wait again.
         if (st.answer === ANSWERS.full) { st.retryAt = ui.t + RETRY_WAIT; ui.invalidate(); return; }
