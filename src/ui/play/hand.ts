@@ -83,8 +83,9 @@ export class GameHand implements HandPort {
     const s = this.raw(p), g = this.g;
     this.took = null;
     if (shift && s) { this.send(p, ref, s); return; }
-    // a second press on the slot just emptied, with a stack held: every stack of its kind into the hand
-    if (double && g.inv.cursor && !s) { if (this.op({ o: 'gather' }).ok) g.audio.play('click', 0.5); return; }
+    // a second press on the slot just emptied, with a stack held: every stack of its kind into the hand; with none to
+    // gather it is a plain press and puts the stack back down
+    if (double && g.inv.cursor && !s && this.op({ o: 'gather' }).ok) { g.audio.play('click', 0.5); return; }
     const carrying = !!g.inv.cursor, r = this.op({ o: 'click', v: ref, r: false, e: s ? s.k : '' });
     if (!carrying) { if (r.ok) { this.took = p; g.audio.play('click', 0.5); } return; }
     if (r.ok) { if (r.snd) g.audio.play(r.snd, 0.6); g.audio.play('click', 0.5); }

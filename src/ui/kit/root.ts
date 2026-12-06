@@ -602,8 +602,12 @@ export class Root implements Ui {
     // Focus given on open is not drawn; the first Tab or arrow shows where it stands instead of moving it on.
     if (f && !this.focusVisible && !f.n.field && (k.key === 'Tab' || k.key.startsWith('Arrow'))) { this.focusVisible = true; return true; }
     if (k.key === 'Tab') { this.walkFocus(k.shift ? -1 : 1); return true; }
+    // A press gives its node focus without showing it; then the node under the pointer is the one the player means
+    // (1 to 9 and Q over a slot act on that slot, DIRECTION table 7). Typing and focus walked by key come first.
+    const hoverFirst = !!this.hover && this.pointerShown && !(f && (f.n.field || this.focusVisible));
+    if (hoverFirst && !this.same(this.hover, f) && this.offer(this.hover, k)) return true;
     if (this.offer(f, k)) return true;
-    if (this.hover && !this.same(this.hover, f) && this.offer(this.hover, k)) return true;
+    if (!hoverFirst && this.hover && !this.same(this.hover, f) && this.offer(this.hover, k)) return true;
     if ((k.key === 'Enter' || k.key === ' ') && f && !f.n.field) { this.pressNode(f); return true; }
     const dir: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
     if (dir[k.key] && f) { this.moveFocus(...dir[k.key]); return true; }
