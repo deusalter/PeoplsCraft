@@ -151,3 +151,7 @@ test('what a march takes is told as the game has it: what draws comes out of a c
 test('the hardening after each kill is told as the game has it: hostile kinds only, a step at a time, and nothing else changes', () => {
   for (const k of told()) assert.doesNotMatch(tx(k), /\bevery (animal|beast|kind)\b|\bthe (animals|beasts)\b[^.]*\b(harder|longer|more)\b|two blows where|hide comes off thicker|feed a small one longer|charm does less/i, k);
 });
+
+test('what boss:5 let loose is told as the game has it: Jatu out over open ground at night, aimed as any feeder aims', () => {
+  for (const k of told()) assert.doesNotMatch(tx(k), /shines?\b[^.]*\bbelt|drying racks?|birds off/i, k);
+});
