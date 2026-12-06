@@ -61,7 +61,7 @@ export interface SharedState extends RpgShared {
   /** Gates raised by an arrival: the kind, the realm, and the cell and direction buildGate was given (gates.ts gateHas). */
   gates: { kind: 1 | 2; dim: number; x: number; y: number; z: number; alongX: boolean }[];
   summons: { n: number; item: string; by: string; dim: number; altar: [number, number, number] }[];
-  owed: Record<string, { xp: number; coins: number; items: Item[] }>;
+  owed: Record<string, { xp: number; coins: number; items: Item[]; sb?: number }>;
   /** Kills by the crew, by creature key (plan D.2): feeders, the five animals and the eight, never a person. Saved, never
    *  sent; only the step a count opens is. Absent in a world saved before step 4. */
   kills?: Record<string, number>;
@@ -196,6 +196,7 @@ export class Sim {
       if (p.stats.addXp(owed.xp)) p.stats.hp = p.stats.maxHp;
       p.inv.coins += owed.coins; p.inv.touch();
       for (const it of owed.items) p.mail.push(it);
+      if (owed.sb) p.stats.sb |= owed.sb & 255;
       delete this.shared.owed[id];
     }
     p.stats.recompute(p.inv);

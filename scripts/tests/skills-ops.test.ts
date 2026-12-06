@@ -29,6 +29,20 @@ test('a share of one of the eight gives a point the first time only', () => {
   assert.equal(r.b.stats.sb, 2, 'b, beside it, paid as well');
 });
 
+test('a share of one of the eight paid through shared.owed gives its point at the next join', () => {
+  const r = crew({ clock: 0.6 }), a = r.a, b = r.b, top = r.store.top;
+  b.stats.level = 40;
+  const m = put(r, 'b_maw', 2.5, top, 2.5);
+  r.realm.mobs.hurt(m, 1, 0, 0, 0, false, b);
+  // b's connection drops, the save commits and b leaves memory before the kill
+  r.sim.leave(b, 'bye'); r.sim.players.delete('b');
+  kill(r, m, a);
+  assert.ok(r.sim.shared.owed.b, 'b is owed a share');
+  const b2 = r.sim.join('b', 'B', null, false);
+  assert.equal(b2.stats.sb, 2, 'the bit of boss 2 comes with the share');
+  assert.equal(r.sim.shared.owed.b, undefined);
+});
+
 test('each refusal of 1.5 with its text', () => {
   const r = crew(), a = r.a;
   a.stats.level = 1;

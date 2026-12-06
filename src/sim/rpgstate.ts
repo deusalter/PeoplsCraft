@@ -63,4 +63,4 @@ export function rpgWelcome(sim: Sim): RpgWelcome {
   };
 }
 /** Owed pay of a player who earned it away (contract 1.1 rule 3): the shape `shared.owed` holds. */
-export type Owed = { xp: number; coins: number; items: Item[] };
+export type Owed = { xp: number; coins: number; items: Item[]; sb?: number };

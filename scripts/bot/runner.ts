@@ -83,7 +83,7 @@ export interface HostPlayer {
 }
 export interface HostShared {
   summons: { n: number; item: string; by: string; dim: number; altar: [number, number, number] }[];
-  owed: Record<string, { xp: number; coins: number; items: { k: string; n: number }[] }>;
+  owed: Record<string, { xp: number; coins: number; items: { k: string; n: number }[]; sb?: number }>;
   /** The gate registry of 9: every gate `land()` raised, by the cell `buildGate` was called with. */
   gates: { kind: 1 | 2; dim: number; x: number; y: number; z: number; alongX: boolean }[];
   clock: number; flags: string[]; quest: number; event: { a: 'raid' | 'moon' | 'ashen' | null; k: number; g: number }; spawn: [number, number];
