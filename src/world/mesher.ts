@@ -321,7 +321,9 @@ export function meshCenter(biomes: Uint8Array[], wx0: number, wz0: number): (Mes
           else { o.vert(X, Y, Z, fl, X, 4096 - Y, layer, aux, c, t); o.vert(X + 16, Y, Z, fl, X + 16, 4096 - Y, layer, aux, c, t); o.vert(X + 16, yt, Z, ft, X + 16, 4096 - yt, layer, aux, c, t); o.vert(X, yt, Z, ft, X, 4096 - yt, layer, aux, c, t); o.quad(true, false); }
         }
       } else if (sh === SHAPE_BOX) {
-        const b = id * 6, c = pack(L(i), 1, 3);
+        // a light's own body (a torch's stick, a lantern's frame) stands behind its flame, not in front of it: lit at its
+        // cell's full block light it glares as brightly as the flame, so it takes half its own block light
+        const li = L(i), b = id * 6, c = pack(T_EMISSIVE[id] ? (li & 255) | (((li >>> 9) & 0x7f7f7f) << 8) : li, 1, 3);
         const lo = T_DOOR[id] ? (rb[i - 1] === id ? DOOR_UP : DOOR_LOW) : -1;
         box(outs[T_MAT[id]], X + T_BOX[b], Y + T_BOX[b + 1], Z + T_BOX[b + 2], X + T_BOX[b + 3], Y + T_BOX[b + 4], Z + T_BOX[b + 5], X, Y, Z, b, lo, T_EMISSIVE[id], c, t);
       }
