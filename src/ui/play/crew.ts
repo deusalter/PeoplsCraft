@@ -224,7 +224,9 @@ class Roster implements RosterMount {
     for (const f of so.list()) {
       const state = so.state(f), away = state === 'away';
       const metres = !f.self && f.dim === so.dim && f.placed ? Math.round(Math.hypot(f.x - me.x, f.z - me.z)) : undefined;
-      const place = state && !away ? stateWord(state) : realmName(f.dim);
+      // A friend in one's own realm leaves Where empty, so that the column names only who is elsewhere; one's own row
+      // names the realm.
+      const place = state && !away ? stateWord(state) : f.self || f.dim !== so.dim ? realmName(f.dim) : '';
       const m: Member = { seat: (f.slot % 8) + 1, name: f.name, life: state === 'fallen' ? 0 : 1, place, level: f.level ?? 0, bars: f.lost ? 0 : 3, self: f.self, away, metres };
       rows.push({ m, text: [f.name, place, tx('hud:level', { n: f.level ?? 0 })].join(' ') });
     }

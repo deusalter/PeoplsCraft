@@ -482,11 +482,15 @@ const ROSTER_ROW = 16, ROSTER_TOP = 28;
 /** The roster's words, from the game's text or the mock's sample: the columns' names and the distance column's words. */
 export interface RosterWords { where: string; level: string; far: string; away: string; here: string; lost: string; elsewhere: string; of(n: number, seats: number): string; metres(n: number): string }
 
+/** The roster's name column: sixteen of the widest letter of the text face. */
+const ROSTER_NAME_W = 127;
+
 export function roster(o: { cx: number; y: number; server: string; members: Member[]; seats?: number; words: RosterWords }): Node {
   const W = o.words;
-  // Columns 6 apart: name 110, place 70, level to 221, distance to 283 (wide enough for "other place"), then the
-  // connection's cell of 9 by 7.
-  const NAME = 18, PLACE = NAME + 110 + 6, LEVEL_R = PLACE + 70 + 6 + 11, DIST_R = LEVEL_R + 6 + 56, PING_X = DIST_R + 6;
+  // Columns 5 apart: name 127, sixteen of the widest letter, so that the one screen for reading whole handles cuts
+  // none; place 64 ("Living Ground"); level to 230; distance to 291 (wide enough for "other place"); then the
+  // connection's cell of 9 by 7. The plate is 312 wide and fits the narrow stage of 320.
+  const NAME = 18, PLACE = NAME + ROSTER_NAME_W + 5, LEVEL_R = PLACE + 64 + 5 + 11, DIST_R = LEVEL_R + 5 + 56, PING_X = DIST_R + 6;
   const members = [...o.members.filter((m) => !m.away), ...o.members.filter((m) => m.away)];
   const here = members.filter((m) => !m.away).length;
   const w = PING_X + 9 + 6, h = ROSTER_TOP + members.length * ROSTER_ROW + 2;
@@ -509,10 +513,11 @@ export function roster(o: { cx: number; y: number; server: string; members: Memb
         const y = ROSTER_TOP + i * ROSTER_ROW;
         const grey = m.away;
         head(s, m.seat, 5, y, m.life <= 0);
-        s.text(cut(m.name, 110), NAME, y, grey ? 'root.4' : 'salt', true);
+        s.text(cut(m.name, ROSTER_NAME_W), NAME, y, grey ? 'root.4' : 'salt', true);
         if (!grey) paintLife(s, NAME, y + 11, LIFE_W, m.life);
-        // The column is bare names, as "Yavas" is: "a Sealed Store" is written without its article.
-        s.text(cut(m.place.replace(/^(a|an|the) /, ''), 70), PLACE, y, 'root.4', true);
+        // The column is bare names, as "Yavas" is: "a Sealed Store" and "The Living Ground" are written without their
+        // article. An empty place (a friend in one's own realm) leaves the cell empty.
+        s.text(cut(m.place.replace(/^(a|an|the) /i, ''), 64), PLACE, y, 'root.4', true);
         const lv = String(m.level);
         s.text(lv, rightX(lv, LEVEL_R), y, grey ? 'root.4' : 'growth.lt', true);
         // Every distance cell says something in words: a dash and a "?" were left unexplained.
