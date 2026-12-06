@@ -14,6 +14,7 @@ import { count, measure } from '../kit/font/measure';
 import { wrap } from '../kit/font/wrap';
 import type { Node, Ui } from '../kit/node';
 import { fit } from '../kit/scale';
+import { STILL } from '../kit/screens/play/common';
 import { TAB_MARKS } from '../kit/art/icons';
 import type { IconSource } from '../kit/surface';
 import { type Binding, type ControlsWords, controlsScreen } from '../kit/screens/menus/controls';
@@ -613,7 +614,9 @@ export function createTitle(host: PlayHost, o: TitleOptions): TitleApi {
   const join = (): void => {
     if (!net) return;
     const n = st.joinName.trim(), a = here ? '' : st.address.trim();
-    if (!NAME_RE.test(n)) { st.answer = { ok: false, text: tx('error:name_form'), field: 'name' }; m.bump(); return; }
+    // with Join disabled the lines under the fields say why; Enter does nothing more
+    if (!here && serverUrl(a, location) === null) return;
+    if (!NAME_RE.test(n)) { if (n) { st.answer = { ok: false, text: tx('error:name_form'), field: 'name' }; m.bump(); } return; }
     remember(NAME_KEY, n);
     if (!here) remember(SERVER_KEY, a);
     const stop = net.onJoin({ address: a, name: n, password: st.password || undefined });
@@ -622,7 +625,9 @@ export function createTitle(host: PlayHost, o: TitleOptions): TitleApi {
   const behind = (ui: Ui) => {
     // the turf of the cut-away ground a little above the middle, the doors in the earth under it, the mark in the sky
     const groundY = Math.round(ui.h * 0.42), markY = Math.max(8, Math.round(ui.h * 0.065)), dy = Math.floor((ui.h - 240) / 2);
-    return { paint: (s: Parameters<NonNullable<Node['paint']>>[0], u: Ui, t: number) => scene.paint(s, u.w, u.h, groundY, markY, t), markY: markY - dy, doorsY: groundY + 14 - dy };
+    // in a browser a script drives, the picture stands at one moment, as every moving part does there, so that a
+    // photograph is the frame the grid check paints
+    return { paint: (s: Parameters<NonNullable<Node['paint']>>[0], u: Ui, t: number) => scene.paint(s, u.w, u.h, groundY, markY, STILL ? 2.4 : t), markY: markY - dy, doorsY: groundY + 14 - dy };
   };
   const build = (ui: Ui): Node => {
     switch (st.on) {

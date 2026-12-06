@@ -72,7 +72,9 @@ export const joinScreen: Screen<JoinView> = (v, ui) => {
   // Seconds still to wait, counted on the paint's clock and never more than the whole wait.
   const left = (t: number) => (v.retryAt === undefined ? 0 : Math.min(RETRY_WAIT, Math.ceil(v.retryAt - t)));
   const ready = () => v.ready && left(ui.t) <= 0;
-  const enter = { key: (e: { key: string }) => { if (e.key === 'Enter') { if (ready()) v.onJoin(); return true; } } };
+  // Enter goes to the view whatever this build thought of the fields: a key can come before the build that follows
+  // the last letter typed, and the view knows the fields as they are now
+  const enter = { key: (e: { key: string }) => { if (e.key === 'Enter') { if (left(ui.t) <= 0) v.onJoin(); return true; } } };
   const about = v.answer && !v.answer.ok ? v.answer.field : undefined;
   // The title is centred at the head; each label stands 11 over its field, and the 12 under each field hold what the
   // server said about it, in blood when it refuses, so an answer is always read next to what it is about. An answer

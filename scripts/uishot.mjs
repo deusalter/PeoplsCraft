@@ -99,10 +99,16 @@ async function play() {
       const errors = [];
       page.on('pageerror', (e) => errors.push(String(e)));
       await page.setViewportSize({ width: sizes[0][0], height: sizes[0][1] });
-      await page.goto(`${env.origin}/?quick=s6play&fresh&det`, { waitUntil: 'load' });
-      await page.waitForFunction(() => window.T?.game, null, { timeout: 60000 });
-      await page.evaluate(async () => { if (!(await T.loaded())) throw new Error('the world did not load'); T.grab(true); });
-      const runMs = (ms) => page.evaluate((m) => T.run(m), ms);
+      // a shot with a `query` of its own opens that page (the title's, with no world): it is read through `T.ui` alone
+      const titled = shot.query !== undefined;
+      await page.goto(`${env.origin}/?${titled ? shot.query : 'quick=s6play&fresh&det'}`, { waitUntil: 'load' });
+      if (titled) await page.waitForFunction(() => window.T?.ui?.open().title, null, { timeout: 60000 });
+      else {
+        await page.waitForFunction(() => window.T?.game, null, { timeout: 60000 });
+        await page.evaluate(async () => { if (!(await T.loaded())) throw new Error('the world did not load'); T.grab(true); });
+      }
+      // with no world, or before it, time is the page's own; in a world the script steps it
+      const runMs = (ms) => page.evaluate((m) => (window.T?.run ? T.run(m) : new Promise((ok) => setTimeout(ok, m))), ms);
       const ui = uiDriver(page, runMs);
       await shot.setup(page, ui);
       await shot.open(page, ui);
