@@ -3094,12 +3094,12 @@ tile('eclforge_front', {
   ],
 });
 
-// A torch: a stick lit down its left side, bound at its head in two turns of pitch-soaked fibre, black, so the
+// A torch: a stick lit down its left side, bound at its head in two turns of pitch-soaked fibre, dark, so the
 // flame stands clear of the wood on it, four rows tall with its hottest yellow in the middle. The block's box shows
 // columns 7 and 8 from row 6 down, so the whole torch stands there.
 tile('torch', {
   kind: 'matte', rot: 'mirror',
-  pal: { y: { c: 'ember.hi', glow: 1 }, o: { c: 'ember.lt', glow: 1 }, e: { c: 'ember', glow: 0.8 }, l: 'timber.lt', f: 'timber.sh', d: 'timber.dk', k: 'ink' },
+  pal: { y: { c: 'ember.hi', glow: 1 }, o: { c: 'ember.lt', glow: 1 }, e: { c: 'ember', glow: 0.8 }, l: 'timber.face', f: 'timber.sh', d: 'timber.dk', k: 'ink' },
   v: [
     {
       px: [
@@ -3110,15 +3110,15 @@ tile('torch', {
         '................',
         '................',
         '.......o........',
+        '.......oo.......',
         '.......yo.......',
-        '.......yy.......',
-        '.......ye.......',
-        '.......kk.......',
+        '.......oe.......',
         '.......kd.......',
+        '.......df.......',
         '.......lf.......',
-        '.......lf.......',
-        '.......lf.......',
-        '.......ld.......',
+        '.......ff.......',
+        '.......ff.......',
+        '.......ff.......',
       ],
       h: [
         '2222222222222222',
@@ -3128,15 +3128,15 @@ tile('torch', {
         '2222222222222222',
         '2222222222222222',
         '2222222422222222',
-        '2222222542222222',
-        '2222222542222222',
         '2222222442222222',
+        '2222222542222222',
         '2222222442222222',
         '2222222432222222',
+        '2222222342222222',
         '2222222542222222',
-        '2222222542222222',
-        '2222222542222222',
-        '2222222532222222',
+        '2222222442222222',
+        '2222222442222222',
+        '2222222442222222',
       ],
     },
   ],
