@@ -4,6 +4,7 @@ import test from 'node:test';
 import { B } from '../../src/data/blocks';
 import { MS_GRIP, msIndex } from '../../src/data/states';
 import type { Mob } from '../../src/sim/mobs';
+import { fire } from '../../src/sim/actions';
 import { minionBait, minionFormed, minionIdle, minionMult, minionStruck } from '../../src/sim/skills';
 import { crew, put } from './codexlib';
 import { ranks } from './skillslib';
@@ -59,4 +60,25 @@ test('One fed well: the first small feeder does twice the harm, the second the u
   const first = small(r, 5.5, 0.5, true), second = small(r, 5.5, 1.5, false);
   assert.equal(minionMult(r.a, first), 2);
   assert.equal(minionMult(r.a, second), 1);
+});
+test('One fed well: a summon at the cap that sends away the fed-well one forms another fed well', () => {
+  const r = crew(), a = r.a;
+  a.inv.slots[0] = { k: 'iron_totem', n: 1 }; a.inv.sel = 0; a.inv.touch();
+  ranks(a, { t3b: 1 });
+  assert.equal(a.stats.d.minions, 1);
+  const mine = () => r.realm.mobs.list.filter((m) => m.active && m.def.ai === 'minion' && m.owner === a.id);
+  for (let i = 0; i < 3; i++) {
+    a.stats.mana = a.stats.maxMana;
+    assert.equal(fire(r.sim, a, a.body.x, a.body.y + a.body.eye, a.body.z, 1, 0, 0), 1);
+    assert.equal(mine().length, 1);
+    assert.equal(mine()[0].fed, 1, `summon ${i + 1} is fed well`);
+  }
+});
+test('One fed well: beside a fed-well one, a second small feeder is plain', () => {
+  const r = crew(), a = r.a;
+  a.inv.slots[0] = { k: 'iron_totem', n: 1 }; a.inv.sel = 0; a.inv.touch();
+  ranks(a, { t3b: 1 }); a.stats.d.minions = 2;
+  for (let i = 0; i < 2; i++) { a.stats.mana = a.stats.maxMana; fire(r.sim, a, a.body.x, a.body.y + a.body.eye, a.body.z, 1, 0, 0); }
+  const fed = r.realm.mobs.list.filter((m) => m.active && m.def.ai === 'minion' && m.owner === a.id).map((m) => m.fed ?? 0).sort();
+  assert.deepEqual(fed, [0, 1]);
 });

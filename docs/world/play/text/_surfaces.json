@@ -29371,13 +29371,13 @@
    "key": "folk_ground",
    "needs": [],
    "file": "src/sim/actions.ts",
-   "line": 517,
+   "line": 518,
    "now": "Townsfolk settle only on the living ground.",
    "voice": "label",
    "limit": 90,
    "assign": "system",
    "at": [
-    "src/sim/actions.ts:517",
+    "src/sim/actions.ts:518",
     "src/sim/npcs.ts:136"
    ]
   },
@@ -30003,7 +30003,7 @@
     "event:moon"
    ],
    "file": "src/sim/actions.ts",
-   "line": 606,
+   "line": 607,
    "now": "",
    "voice": "born",
    "limit": 110,
@@ -30020,7 +30020,7 @@
     "mob:n_walker"
    ],
    "file": "src/sim/actions.ts",
-   "line": 606,
+   "line": 607,
    "now": "",
    "voice": "born",
    "limit": 110,
@@ -30038,7 +30038,7 @@
     "event:raid"
    ],
    "file": "src/sim/actions.ts",
-   "line": 606,
+   "line": 607,
    "now": "",
    "voice": "born",
    "limit": 110,

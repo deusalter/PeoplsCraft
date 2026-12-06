@@ -447,9 +447,10 @@ export function fire(sim: Sim, p: SimPlayer, ox: number, oy: number, oz: number,
     sim.sink.emit(others, ['s', 'magic', 1, 1, ox, oy, oz]);
   } else {
     const mine = w.mobs.list.filter((m) => m.active && m.def.ai === 'minion' && m.owner === p.id);
-    if (mine.length >= st.d.minions) w.mobs.remove(mine.sort((q, r) => q.id - r.id)[0]);
+    if (mine.length >= st.d.minions) mine.sort((q, r) => q.id - r.id).splice(0, 1).forEach((q) => w.mobs.remove(q));
     const m = w.mobs.spawn(wpn.minion!, b.x + dx, b.y + 1.5, b.z + dz);
-    if (m) { m.minionDmg = wpn.dmg; m.owner = p.id; minionFormed(p, m, !mine.length); sim.codex.formed(m); sim.sink.emit({ p: p.slot }, ['s', 'summon', 1, 1]); w.burst(BURST.puff, m.x, m.y + 0.3, m.z, 14, m.def.parts[0].c); }
+    // one fed well at a time: the new one is fed when none still out is, so a summon at the cap keeps it
+    if (m) { m.minionDmg = wpn.dmg; m.owner = p.id; minionFormed(p, m, !mine.some((q) => q.fed)); sim.codex.formed(m); sim.sink.emit({ p: p.slot }, ['s', 'summon', 1, 1]); w.burst(BURST.puff, m.x, m.y + 0.3, m.z, 14, m.def.parts[0].c); }
   }
   p.swingSeq++;
   return 1;

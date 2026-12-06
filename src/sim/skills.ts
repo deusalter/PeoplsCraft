@@ -406,7 +406,7 @@ function breakNest(realm: Realm, owner: SimPlayer, x: number, y: number, z: numb
   sim.codex.broke(owner, x, y, z, id, []);
   sim.hub.emit('broke', owner, id, x, y, z);
 }
-/** `t3b`, `t5`: a small feeder just formed; the bearer's first is fed well, and with Draw off it has life of its own. */
+/** `t3b`, `t5`: a small feeder just formed; with none of the bearer's fed well (`first`) it is, and with Draw off it has life of its own. */
 export function minionFormed(owner: SimPlayer, m: Mob, first: boolean): void {
   if (first && R(owner.stats, 't3b')) { m.fed = 1; m.scale = 1.5; }
   if (R(owner.stats, 't5')) { m.maxHp = Math.max(1, Math.round(owner.stats.maxHp * 0.2)); m.hp = m.maxHp; }
