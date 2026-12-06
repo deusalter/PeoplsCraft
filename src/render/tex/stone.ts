@@ -1,6 +1,6 @@
 // The stone family: the rock of the living ground from the root up, ores, standing crystal, crack overlays.
 // Written in the format of docs/art/TEXTURES.md section 3; the tiles of this family are listed in its section 9.
-import { tile, type Variant } from './map';
+import { marks, tile, type Marked } from './map';
 
 // The root's upper face: dead wood, whole, older than anything on it. Weather has opened its grain into long sunk
 // furrows two to five texels wide that run the height of the block, and its standing ridges have checked across into
@@ -2950,86 +2950,93 @@ tile('crack7', {
 });
 
 // Country variants (TEXTURES.md 4.1): a quiet variant with the country's mark drawn into it once, laid by the shader
-// on one block in eight of that country. Kept here, in the tile's own palette, until the mesher writes the country.
-export const MARKED: Readonly<Record<string, Readonly<Record<string, Variant>>>> = {
+// on one block in eight of that country, in the tile's own palette (with the rime's one step of snow).
+export const MARKED: Readonly<Record<string, Readonly<Record<string, Marked>>>> = {
   stone: {
+    // The crags: a quarry face cut square along two joints, the face dressed between them, three chisel strokes left in it.
     crags: {
-      // The crags: a quarry face, cut square along two joints, with three chisel strokes left in it.
-      px: [
-        'bbbbbbbbcbbbbbbb',
-        'bbbbbbbbcbbbbbbb',
-        'bbbbbbbbbcbbbbbb',
-        'bbbbbbbbbcbbbbbb',
-        'cccccccccdbbbbbb',
-        'bbbbbbbbbcbbbbbb',
-        'bbbbbbbbbbcbbbbb',
-        'bbcbcbcbbbcbbbbb',
-        'bbbbbbbbbbbcbbbb',
-        'bbbbbbbbbbbcbbbb',
-        'bbbbbbbbbbbbcbbb',
-        'bbbbbbbbbbbbcbbb',
-        'bbbbbbbbbbbbbcbb',
-        'bbbbbbbbbbbbbcbb',
-        'bbbbbbbbbbbbbbcb',
-        'bbbbbbbbcbbbbbcb',
-      ],
-      h: [
-        '4444444434444444',
-        '4444444434444444',
-        '4444444443444444',
-        '4444444443444444',
-        '3333333332444444',
-        '4444444443444444',
-        '4444444444344444',
-        '4434343444344444',
-        '4444444444434444',
-        '4444444444434444',
-        '4444444444443444',
-        '4444444444443444',
-        '4444444444444344',
-        '4444444444444344',
-        '4444444444444434',
-        '4444444434444434',
-      ],
+      pal: { l: 'stone.lt', f: 'stone.face', s: 'stone.sh', j: 'stone.dk', p: 'stone.pit' },
+      v: {
+        px: [
+          'sssssssssjssssss',
+          'sssssssssjssssss',
+          'sssssssssjssssss',
+          'sssssssssjssssss',
+          'sfflfssssjssssss',
+          'jjjjjjjjjpssssss',
+          'ssssssssfjssssss',
+          'ssssssssfjjsssss',
+          'ssssssssssjsssss',
+          'sssjsjsjssjsssss',
+          'ssssssssssjsssss',
+          'ssssssssssjsssss',
+          'ssssssssssjsssss',
+          'ssssssssssjsssss',
+          'ssssssssssjjssss',
+          'sssssssssssjssss',
+        ],
+        h: [
+          '4444444443444444',
+          '4444444443444444',
+          '4444444443444444',
+          '4444444443444444',
+          '4555544443444444',
+          '3333333332444444',
+          '4444444453444444',
+          '4444444453344444',
+          '4444444444344444',
+          '4443434344344444',
+          '4444444444344444',
+          '4444444444344444',
+          '4444444444344444',
+          '4444444444344444',
+          '4444444444334444',
+          '4444444444434444',
+        ],
+      },
     },
+    // The peaks: rime lodged in a joint where it opens, the joint thinning to a hairline either way.
     peaks: {
-      // The peaks: rime lodged in a joint where it opens.
-      px: [
-        'bbbbbbbbbbbbbbbb',
-        'bbbbbbbbbbbbbbbb',
-        'bbbbcbbbbbbbbbbb',
-        'bbbbbcbbbbbbbbbb',
-        'bbbbbbcbbbbbbbbb',
-        'bbbbbbbccbbbbbbb',
-        'bbbbbbbbdcbbbbbb',
-        'bbbbbbbedccbbbbb',
-        'bbbbbbbeedcccbbb',
-        'bbbbbbbbbbbbccbb',
-        'bbbbbbbbbbbbbbcc',
-        'cbbbbbbbbbbbbbbb',
-        'bbbbbbbbbbbbbbbb',
-        'bbbbbbbbbbbbbbbb',
-        'bbbbbbbbbbbbbbbb',
-        'bbbbbbbbbbbbbbbb',
-      ],
-      h: [
-        '4444444444444444',
-        '4444444444444444',
-        '4444344444444444',
-        '4444434444444444',
-        '4444443444444444',
-        '4444444334444444',
-        '4444444423444444',
-        '4444444423344444',
-        '4444444442333444',
-        '4444444444443344',
-        '4444444444444433',
-        '3444444444444444',
-        '4444444444444444',
-        '4444444444444444',
-        '4444444444444444',
-        '4444444444444444',
-      ],
+      pal: { l: 'stone.lt', f: 'stone.face', s: 'stone.sh', j: 'stone.dk', p: 'stone.pit', r: 'snow.lt' },
+      v: {
+        px: [
+          'ssssssssssssssss',
+          'ssssssssssssssss',
+          'ssssssssssssssss',
+          'ssssssssssssssss',
+          'sssssssssssssssj',
+          'sssssssssssssjjs',
+          'sssssssffsjjjsss',
+          'ssssssfjrjssssss',
+          'sssssjjrrpssssss',
+          'ssjjjsssssssssss',
+          'jjssssssssssssss',
+          'ssssssssssssssss',
+          'ssssssssssssssss',
+          'ssssssssssssssss',
+          'ssssssssssssssss',
+          'ssssssssssssssss',
+        ],
+        h: [
+          '4444444444444444',
+          '4444444444444444',
+          '4444444444444444',
+          '4444444444444444',
+          '4444444444444443',
+          '4444444444444334',
+          '4444444554333444',
+          '4444445343444444',
+          '4444433442444444',
+          '4433344444444444',
+          '3344444444444444',
+          '4444444444444444',
+          '4444444444444444',
+          '4444444444444444',
+          '4444444444444444',
+          '4444444444444444',
+        ],
+      },
     },
   },
 };
+for (const [name, m] of Object.entries(MARKED)) marks(name, m);

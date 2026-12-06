@@ -41,6 +41,19 @@ export function tile(name: string, def: TileDef): void {
   if (TILES.has(name)) throw new Error(`tile ${name} is written twice`);
   TILES.set(name, def);
 }
+/** A marked country variant (TEXTURES.md 4.1): a quiet variant with the country's mark drawn into it once. */
+export interface Marked { pal: Readonly<Record<string, PalEntry>>; v: Variant }
+/** By tile name, then by biome key: the marked variants laid on one block in eight of that country. */
+export const MARKS = new Map<string, Readonly<Record<string, Marked>>>();
+/** Register a tile's marked country variants. A malformed one fails at page start, as a malformed tile does. */
+export function marks(name: string, m: Readonly<Record<string, Marked>>): void {
+  if (MARKS.has(name)) throw new Error(`marks of ${name} are written twice`);
+  for (const [country, d] of Object.entries(m)) {
+    const bad = mapErrors(`${name} ${country}`, d.pal, d.v);
+    if (bad.length) throw new Error(bad.join('\n'));
+  }
+  MARKS.set(name, m);
+}
 /** Register an item icon by item key. */
 export function icon(key: string, def: IconDef): void {
   if (ICONS.has(key)) throw new Error(`icon ${key} is written twice`);
@@ -97,6 +110,12 @@ export function decodeTile(name: string, n = 0): Decoded | undefined {
   const d = TILES.get(name);
   if (!d) return undefined;
   return decode(name, d.pal, d.v[Math.min(n, d.v.length - 1)], d.kind);
+}
+
+/** Decode a tile's marked variant for one country, or undefined if it has none. */
+export function decodeMarked(name: string, country: string): Decoded | undefined {
+  const m = MARKS.get(name)?.[country], d = TILES.get(name);
+  return m && d ? decode(`${name} ${country}`, m.pal, m.v, d.kind) : undefined;
 }
 
 /** Decode a registered icon to 16 by 16 RGBA, or undefined if the item has no map. */

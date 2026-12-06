@@ -1,9 +1,6 @@
 // The ground family: the surface of the living countries (soils, turf, sand, snow, ice, water, mud).
 // Written in the format of docs/art/TEXTURES.md section 3; the tiles of this family are listed in its section 9.
-import { mapErrors, tile, type PalEntry, type Variant } from './map';
-
-/** A marked country variant: its own palette and one picture. */
-export interface Marked { pal: Readonly<Record<string, PalEntry>>; v: Variant }
+import { marks, tile, type Marked } from './map';
 
 // Soil: warm open ground (timber.dk) and the cool dark of damp soil (clay.pit), close in lightness, so the change reads as
 // soil holding water in some places and not in others; the damp lies in drifts larger than a block that run off its
@@ -2098,8 +2095,8 @@ tile('ash_glass', {
 /**
  * The marked country variants of the shared ground tops (TEXTURES.md 4.1 and 6): a quiet variant of the tile with
  * the country's mark drawn into it once. Each has its own small palette, since no one palette holds every mark.
- * They are not laid into the atlas until the mesher writes the column's country; then one cell in eight of that
- * country takes its marked variant in place of the tile's own.
+ * The mesher writes each column's country; one block in eight of that country takes its marked variant in place of
+ * the tile's own.
  */
 export const MARKED: Readonly<Record<string, Readonly<Record<string, Marked>>>> = {
   grass_top: {
@@ -2656,8 +2653,4 @@ export const MARKED: Readonly<Record<string, Readonly<Record<string, Marked>>>> 
   },
 };
 
-// A malformed marked variant fails at page start, as a malformed tile does.
-for (const [name, m] of Object.entries(MARKED)) for (const [country, d] of Object.entries(m)) {
-  const bad = mapErrors(`${name} ${country}`, d.pal, d.v);
-  if (bad.length) throw new Error(bad.join('\n'));
-}
+for (const [name, m] of Object.entries(MARKED)) marks(name, m);

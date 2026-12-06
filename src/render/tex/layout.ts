@@ -2,9 +2,11 @@
 // Variant 0 of a tile keeps the layer that is its index in TEXTURE_NAMES, so every block table, the crack overlays,
 // particles and the item builders read the same layer as before; variants 1 and up follow all the names, each tile's
 // run consecutive. The chunk shader reads this from a small table texture by the layer the mesher already writes.
+import { BIOMES } from '../../data/biomes';
 import { TEXTURE_NAMES } from '../../data/blocks';
+import { MARKED_TILES } from '../../world/marked';
 import { GLOW_TILES } from './glow';
-import { TILES } from './map';
+import { MARKS, TILES } from './map';
 
 export const ROT_NONE = 0, ROT_MIRROR = 1, ROT_TURN = 2;
 
@@ -13,6 +15,8 @@ export interface Layout {
   layers: number;
   /** Per name index: how many variants, the first layer of variants 1.., the rotation. */
   count: Uint8Array; extra: Uint16Array; rot: Uint8Array;
+  /** The marked country variants laid after every tile's own (TEXTURES.md 4.1): name index, biome id, layer. */
+  marked: { i: number; biome: number; layer: number }[];
 }
 
 /** The layout for the given limit of array layers: below what every variant needs, only variant 0 of each tile. */
@@ -33,19 +37,37 @@ export function layout(maxLayers = 2048): Layout {
     extra[i] = count[i] > 1 ? next : 0;
     next += count[i] - 1;
   }
-  return { layers: next, count, extra, rot };
+  // the marked country variants, only when every tile's own variants fit and these do too
+  const marked: Layout['marked'] = [];
+  for (const [name, m] of MARKS) {
+    if (!MARKED_TILES.includes(name)) throw new Error(`${name} has marked variants but the mesher does not write its country (world/marked.ts)`);
+    const i = TEXTURE_NAMES.indexOf(name);
+    if (i < 0) continue;
+    for (const country of Object.keys(m)) {
+      const biome = BIOMES.findIndex((b) => b.key === country);
+      if (biome < 0) throw new Error(`${name}: no country ${country}`);
+      marked.push({ i, biome, layer: next + marked.length });
+    }
+  }
+  if (need + marked.length > maxLayers) marked.length = 0;
+  return { layers: next + marked.length, count, extra, rot, marked };
 }
 
 /**
- * The table the vertex shader reads, one RGBA texel per name index: the first layer of variants 1.. (low, high
+ * The table the vertex shader reads, one RGBA texel per name index in row 0: the first layer of variants 1.. (low, high
  * byte), the variant count, and the rotation plus one (0 = no map: the block's own old mirror flag decides) plus 4
  * if the tile may glow.
  */
 export function layoutTable(l: Layout): Uint8Array {
-  const n = l.count.length, t = new Uint8Array(n * 4);
+  const n = l.count.length, t = new Uint8Array(n * 4 * (BIOMES.length + 1));
   for (let i = 0; i < n; i++) {
     const mapped = TILES.has(TEXTURE_NAMES[i]);
     t[i * 4] = l.extra[i] & 255; t[i * 4 + 1] = l.extra[i] >> 8; t[i * 4 + 2] = l.count[i]; t[i * 4 + 3] = (mapped ? l.rot[i] + 1 : 0) + (GLOW_TILES.has(TEXTURE_NAMES[i]) ? 4 : 0);
+  }
+  // rows 1.. by biome id + 1: the layer of the tile's marked variant for that country (low, high byte), 1 if it has one
+  for (const { i, biome, layer } of l.marked) {
+    const o = ((biome + 1) * n + i) * 4;
+    t[o] = layer & 255; t[o + 1] = layer >> 8; t[o + 2] = 1;
   }
   return t;
 }

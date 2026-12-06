@@ -72,8 +72,10 @@ uniform float uSway;
 uniform mat4 uShadowMatrix;
 uniform float uShadowBias;
 uniform vec3 uLightDir;
-uniform sampler2D uTileInfo; // per tile: first layer of variants 1.. (two bytes), variant count, rotation + 1 (0: no map)
+uniform sampler2D uTileInfo; // per tile: first layer of variants 1.. (two bytes), variant count, rotation + 1 (0: no map);
+                             // rows 1..: by country, the layer of its marked variant (two bytes), 1 if it has one
 out vec2 vUv;
+flat out float vMark;     // the layer of the column's country's marked variant of this tile, 0 if none
 flat out float vLayer;
 flat out vec3 vTile;      // first layer of variants 1.., variant count, rotation + 1
 flat out float vGlowOk;   // the tile is a light (TEXTURES.md 7): only then does its block's glow show
@@ -113,7 +115,14 @@ void main() {
   vec4 ti = floor(texelFetch(uTileInfo, ivec2(int(aUv.z) & 1023, 0), 0) * 255.0 + 0.5);
   vTile = vec3(ti.x + ti.y * 256.0, ti.z, mod(ti.w, 4.0));
   vGlowOk = step(3.5, ti.w);
-  vAux = aUv.w / 255.0;
+  vAux = mod(aUv.w, 256.0) / 255.0;
+  // the high byte of aux is the column's country + 1 on a shared ground top (TEXTURES.md 4.1, world/marked.ts)
+  float country = floor(aUv.w / 256.0);
+  vMark = 0.0;
+  if (country > 0.5) {
+    vec4 mi = floor(texelFetch(uTileInfo, ivec2(int(aUv.z) & 1023, int(country)), 0) * 255.0 + 0.5);
+    if (mi.z > 0.5) vMark = mi.x + mi.y * 256.0;
+  }
   vLight = aLight;
   vTint = aTint;
   vWorld = wp;
@@ -174,6 +183,7 @@ flat in float vInner;
 flat in vec2 vCellOrg;
 flat in vec3 vTile;
 flat in float vGlowOk;
+flat in float vMark;
 ${SKY_COMMON}
 ${FOG_COMMON}
 ${CLOUD_COMMON}
@@ -196,6 +206,8 @@ vec4 tileTex(vec2 uv, float layer) {
       // The filter footprint is turned with the picture
       float hb = floor(h * 4096.0);
       if (vTile.y > 1.5) { float k = mod(floor(hb / 8.0), vTile.y); if (k > 0.5) layer = vTile.x + k - 1.0; }
+      // one block in eight of a country that marks this tile takes the marked variant instead (TEXTURES.md 4.3)
+      if (vMark > 0.5 && mod(floor(hb / 64.0), 8.0) < 0.5) layer = vMark;
       // mirror, then quarter turn, as one matrix M = R * S, applied once to the texel, the footprint and the axes
       float sm = (vTile.z > 1.5 && mod(hb, 2.0) > 0.5) ? -1.0 : 1.0;
       float r = vTile.z > 2.5 ? mod(floor(hb / 2.0), 4.0) : 0.0;

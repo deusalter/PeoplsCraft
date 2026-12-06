@@ -2,9 +2,11 @@
 // An array texture is an atlas without the bleeding: greedy quads can tile with plain REPEAT.
 // Layer i is variant 0 of TEXTURE_NAMES[i]; the further variants of the tiles follow (render/tex/layout.ts).
 import * as THREE from 'three';
+import { BIOMES } from '../data/biomes';
 import { BROKEN_LOOK, TEXTURE_NAMES } from '../data/blocks';
 import { type Layout, layout, layoutTable } from './tex/layout';
-import { reliefLayer } from './tex/relief';
+import { decodeMarked } from './tex/map';
+import { reliefLayer, reliefMarked } from './tex/relief';
 import { TS, paintTile } from './textures';
 
 const LAYER = TS * TS * 4;
@@ -18,7 +20,8 @@ export class Atlas {
   filtered!: THREE.DataArrayTexture;
   /** The second layer of every atlas layer: relief normal, surface kind and tint, glow (render/tex/relief.ts). */
   relief!: THREE.DataArrayTexture;
-  /** Per name index: variant count, first layer of the further variants, rotation, for the vertex shader. */
+  /** Per name index: variant count, first layer of the further variants, rotation, for the vertex shader; in the
+   *  rows below, by country, the layer of the tile's marked variant there. */
   info!: THREE.DataTexture;
   /** Average opaque colour per layer (0xRRGGBB), used for particles and map colours. */
   readonly avg: number[] = [];
@@ -47,6 +50,11 @@ export class Atlas {
         if (v === 0) { const m = fill(paintTile(TEXTURE_NAMES[i], 0)); this.tiles.push(m); this.avg.push(m.avg); }
       }
     }
+    for (const { i, biome, layer } of lay.marked) {
+      const country = BIOMES[biome].key;
+      data.set(fill(decodeMarked(TEXTURE_NAMES[i], country)!.rgba), layer * LAYER);
+      rel.set(reliefMarked(TEXTURE_NAMES[i], country), layer * LAYER);
+    }
     const make = (mag: THREE.MagnificationTextureFilter, min: THREE.MinificationTextureFilter): THREE.DataArrayTexture => {
       const tex = new THREE.DataArrayTexture(data, TS, TS, lay.layers);
       tex.format = THREE.RGBAFormat; tex.type = THREE.UnsignedByteType;
@@ -64,7 +72,7 @@ export class Atlas {
     relief.magFilter = relief.minFilter = THREE.NearestFilter; relief.generateMipmaps = false; relief.colorSpace = THREE.NoColorSpace;
     relief.needsUpdate = true;
     this.relief = relief;
-    const info = new THREE.DataTexture(layoutTable(lay), n, 1, THREE.RGBAFormat, THREE.UnsignedByteType);
+    const info = new THREE.DataTexture(layoutTable(lay), n, BIOMES.length + 1, THREE.RGBAFormat, THREE.UnsignedByteType);
     info.magFilter = info.minFilter = THREE.NearestFilter; info.generateMipmaps = false; info.colorSpace = THREE.NoColorSpace;
     info.needsUpdate = true;
     this.info = info;

@@ -1,7 +1,7 @@
 // The second atlas layer (docs/art/TEXTURES.md sections 3.1 and 5): per texel the relief normal, the surface kind,
 // the tint mask and the glow, built from a tile's pixel map. A tile still drawn by an old painter has none: its
 // kind byte says so and the shader lights it flat, as before.
-import { decodeTile } from './map';
+import { decodeMarked, decodeTile, type Decoded } from './map';
 
 /** Relief per height step, in texels, by kind index (m w p t g c l k). */
 export const RELIEF = [0.35, 0.2, 0.25, 0.2, 0, 0.5, 0.3, 0.15];
@@ -20,7 +20,16 @@ const float KIND_TIGHT[8] = float[8](${TIGHT.map((v) => v.toFixed(1)).join(', ')
  * + 16 if tinted (255 = no map), glow 0..255.
  */
 export function reliefLayer(name: string, v: number): Uint8Array {
-  const out = new Uint8Array(1024), d = decodeTile(name, v);
+  return reliefOf(decodeTile(name, v));
+}
+
+/** The relief layer of a tile's marked variant for one country (TEXTURES.md 4.1). */
+export function reliefMarked(name: string, country: string): Uint8Array {
+  return reliefOf(decodeMarked(name, country));
+}
+
+function reliefOf(d: Decoded | undefined): Uint8Array {
+  const out = new Uint8Array(1024);
   if (!d) {
     for (let i = 0; i < 256; i++) { out[i * 4] = 128; out[i * 4 + 1] = 128; out[i * 4 + 2] = NO_MAP; }
     return out;

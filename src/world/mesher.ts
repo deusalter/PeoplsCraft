@@ -5,7 +5,8 @@
 // Vertex layout (24 bytes):
 //   aPos   Int16 x4   position in 1/16 blocks, w = flags (bits 0-2 normal, 3-4 sway, 5 water, 6 mirror the tile
 //                     at random per block, 7 lava, 8 face is under water, 9 face lies between two leaf blocks)
-//   aUv    Uint16 x4  uv in 1/16 tiles, texture layer, aux (emissive strength or water depth)
+//   aUv    Uint16 x4  uv in 1/16 tiles, texture layer, aux (low byte: emissive strength or water depth; high byte:
+//                     the column's biome id + 1 on a tile with marked country variants, world/marked.ts)
 //   aLight Uint8 x4   sky, block R, G, B
 //   aTint  Uint8 x4   biome tint RGB, ambient occlusion (on water tops: how much open water surrounds the corner)
 import { CH, RS } from '../core/constants';
@@ -13,9 +14,10 @@ import { hashInt } from '../core/noise';
 import { FOLIAGE_RGB, GRASS_RGB, WATER_RGB } from '../data/biomes';
 import {
   MAT_CUTOUT, SHAPE_BOX, SHAPE_CROSS, SHAPE_CUBE, SHAPE_LIQUID, T_BOX, T_DOOR, T_EMISSIVE, T_LAYER, T_LIQH, T_LIQUID,
-  T_MAT, T_OPAQUE, T_SELFCULL, T_SHAPE, T_SWAY, T_TINT, T_VARY, texLayer,
+  T_MAT, T_OPAQUE, T_SELFCULL, T_SHAPE, T_SWAY, T_TINT, T_VARY, TEXTURE_NAMES, texLayer,
 } from '../data/blocks';
 import { lb, lg, lr, rb, sky } from './light';
+import { MARKED_TILES } from './marked';
 
 const SX = 256, SZ = RS * 256;
 
@@ -67,6 +69,9 @@ const WHITE = 0xffffff;
 const tintGrid = new Int32Array(4 * 289);   // [type][vz*17+vx]
 const rbio = new Uint8Array(RS * RS);
 const DOOR_UP = texLayer('door'), DOOR_LOW = texLayer('door_lower');
+/** 1 for a texture layer whose tile carries marked country variants: its faces carry the column's country. */
+const MARKS = new Uint8Array(1024);
+for (const name of MARKED_TILES) if (TEXTURE_NAMES.includes(name)) MARKS[texLayer(name)] = 1;
 
 const L = (i: number): number => sky[i] | (lr[i] << 8) | (lg[i] << 16) | (lb[i] << 24);
 function pack(sum: number, n: number, ao: number): number {
@@ -139,7 +144,7 @@ function greedy(U: number, V: number, dir: number, s: number): void {
     } else mKey[k] = 0;
 
     const o = outs[(key >> 18) & 3]; o.reserve();
-    const layer = key & 1023, aux = (key >> 10) & 255, flags = dir | (((key >> 20) & 3) << 3) | (((key >> 22) & 1) << 6) | (((key >> 24) & 1) << 8) | (((key >> 25) & 1) << 9);
+    const layer = key & 1023, aux = ((key >> 10) & 255) | (((key >> 26) & 31) << 8), flags = dir | (((key >> 20) & 3) << 3) | (((key >> 22) & 1) << 6) | (((key >> 24) & 1) << 8) | (((key >> 25) & 1) << 9);
     // a face between two blocks of one cut-out kind (leaves) is drawn a texel in from each edge: at full size its edge
     // lies on the outer face's plane and wins the depth test along it, a dark line along every block row of a canopy
     const e = (key >> 25) & 1;
@@ -162,8 +167,11 @@ function greedy(U: number, V: number, dir: number, s: number): void {
   }
 }
 
-function setFace(k: number, id: number, dir: number, P: number, SU: number, SV: number, vA: number, vB: number, vC: number, vD: number): void {
+function setFace(k: number, id: number, dir: number, P: number, SU: number, SV: number, vA: number, vB: number, vC: number, vD: number, col: number): void {
   mKey[k] = keyOf(id, dir) | (T_LIQUID[rb[P]] === 1 ? 1 << 24 : 0) | (rb[P] === id && T_SELFCULL[id] === 2 ? 1 << 25 : 0);   // faces under water get caustics
+  // the column's country on a shared ground top, so the shader can lay that country's marked variant; faces of two
+  // countries never merge into one quad
+  if (MARKS[T_LAYER[id * 6 + dir]]) mKey[k] |= (rbio[col] + 1) << 26;
   faceLight(k, P, SU, SV);
   const tt = T_TINT[id];
   if (tt) { const o = tt * 289; mT0[k] = tintGrid[o + vA]; mT1[k] = tintGrid[o + vB]; mT2[k] = tintGrid[o + vC]; mT3[k] = tintGrid[o + vD]; }
@@ -224,7 +232,7 @@ export function meshCenter(biomes: Uint8Array[], wx0: number, wz0: number): (Mes
           const i = base + y, id = rb[i], k = y * 16 + z;
           if (T_SHAPE[id] !== SHAPE_CUBE || !visible(id, rb[i + N], dir === 0)) { mKey[k] = 0; continue; }
           const a = z * 17 + s + vx, b = a + 17;
-          setFace(k, id, dir, i + N, SZ, 1, a, b, b, a); any = true;
+          setFace(k, id, dir, i + N, SZ, 1, a, b, b, a, i >> 8); any = true;
         }
       }
       if (any) greedy(16, V, dir, s);
@@ -239,7 +247,7 @@ export function meshCenter(biomes: Uint8Array[], wx0: number, wz0: number): (Mes
         const i = (((z + 16) * RS + x + 16) << 8) | y, id = rb[i], k = z * 16 + x;
         if (T_SHAPE[id] !== SHAPE_CUBE || !visible(id, rb[i + N], dir === 2)) { mKey[k] = 0; continue; }
         const a = z * 17 + x;
-        setFace(k, id, dir, i + N, SX, SZ, a, a + 1, a + 18, a + 17); any = true;
+        setFace(k, id, dir, i + N, SX, SZ, a, a + 1, a + 18, a + 17, i >> 8); any = true;
       }
       if (any) greedy(16, 16, dir, y);
     }
@@ -255,7 +263,7 @@ export function meshCenter(biomes: Uint8Array[], wx0: number, wz0: number): (Mes
           const i = base + y, id = rb[i], k = y * 16 + x;
           if (T_SHAPE[id] !== SHAPE_CUBE || !visible(id, rb[i + N], dir === 4)) { mKey[k] = 0; continue; }
           const a = (s + vz) * 17 + x, b = a + 1;
-          setFace(k, id, dir, i + N, SX, 1, a, b, b, a); any = true;
+          setFace(k, id, dir, i + N, SX, 1, a, b, b, a, i >> 8); any = true;
         }
       }
       if (any) greedy(16, V, dir, s);
