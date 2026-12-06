@@ -138,14 +138,6 @@ function bodyParts(v: PackView, narrow: boolean): Node[] {
   return out;
 }
 
-/**
- * The States tab: its title, then from 18 under it one row to each state the HUD shows, in the HUD's order, as many as
- * stand above the panel's foot: its framed icon, its name on the first line in the colour of what it does to the body
- * and the time left right-aligned on that line, blood.dk under ten seconds; under it, in faded ink, what it does in
- * full, its first line beside the icon and the rest under the icon across the row. On one line it was cut at twenty
- * letters ("Feeders near cho…") on the one page meant to say what states do. A row that will not stand whole above
- * the panel's foot is left to the HUD.
- */
 /** What a state does: its first line `first` wide beside the icon, the rest `rest` wide under it. */
 function doesLines(text: string, first: number, rest: number): string[] {
   if (!text) return [];
@@ -154,6 +146,14 @@ function doesLines(text: string, first: number, rest: number): string[] {
   return [head, ...(tail ? wrap(tail, rest).map((l) => l.text) : [])];
 }
 
+/**
+ * The States tab: its title, then from 18 under it one row to each state the HUD shows, in the HUD's order, as many as
+ * stand above the panel's foot: its framed icon, its name on the first line in the colour of what it does to the body
+ * and the time left right-aligned on that line, blood.dk under ten seconds; under it, in faded ink, what it does in
+ * full, its first line beside the icon and the rest under the icon across the row. On one line it was cut at twenty
+ * letters ("Feeders near cho…") on the one page meant to say what states do. A row that will not stand whole above
+ * the panel's foot is left to the HUD.
+ */
 function statesParts(v: PackView): Node[] {
   const rw = BODY_W - 16, tw = rw - 22;
   const out: Node[] = [ink(8, 6, v.statesTitle)];
@@ -184,7 +184,7 @@ function figureWell(v: PackView, x: number, y: number): Node {
   const iw = 48, ih = 52, ground = 8, fig = FIGURE_SIZE.small;
   const fx = Math.floor((iw - fig.w) / 2), fy = ih - ground - fig.h + 1;
   return frameWell({
-    x, y, w: 50, h: 54, host: 'clay',
+    x, y, w: 50, h: 54, host: 'clay', floor: 'clay.sh',
     kids: [floor(0, ih - ground, iw, ground, fx + Math.floor(fig.w / 2)), figure(fx, fy, 'small', v.worn, v.seat)],
   });
 }

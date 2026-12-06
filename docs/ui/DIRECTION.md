@@ -2213,7 +2213,7 @@ The player drawn front on, as the tradition puts the player's model in the pack:
 | Arms | 4 by 12 | 6 by 20 | the chest's tones, the last 2 (3) rows the face's skin ramp for the hands |
 | Legs | 4 by 12 each, under the torso | 6 by 22 each | trousers of `clay.sh`, `clay.dk`, `clay.pit` when bare, the worn leg piece's tones over them; the last 3 (5) rows boots of `timber.sh`, `timber.dk`, `timber.pit`; a split of `root.0` one unit wide between the legs from their third row down |
 
-The material of a worn piece gives its tones: iron `stone.lt`, `stone.face`, `stone.sh`; hide `timber.lt`, `timber.face`, `timber.sh`; lumenite `cyan.lt`, `cyan.lt`, `cyan.dk`. The picture changes as soon as a piece is put on or taken off. The figure stands on one course of the ground tile, 8 tall, along the bottom of its well, with a shadow of `root.1` 10 wide on the ground's top row under the feet.
+The material of a worn piece gives its tones: iron `stone.lt`, `stone.face`, `stone.sh`; hide `timber.lt`, `timber.face`, `timber.sh`; lumenite `cyan.lt`, `cyan.lt`, `cyan.dk`. The picture changes as soon as a piece is put on or taken off. The figure stands in a well floored in `clay.sh`, as a slot is, on boards 8 tall along its bottom: `timber.face` in rows 4 tall, each row lit along its top in `timber.lt` with a seam of `timber.sh` above it, butt joints of `timber.sh` 17 apart and moved 13 along each row, and a shadow of `timber.dk` 10 wide on the top row under the feet. On a dark well with the ground tile's course under it the body stood in a black box on a grey stand, as in any game's pack.
 
 ---
 
@@ -2381,7 +2381,7 @@ The pack is the main slab, 176 by 182, with one row of tabs standing 21 above it
 | M1 | text | 143 | 6 | 40 | 10 | "Pack" |
 | M2 | button | 273 | 3 | 30 | 14 | "Sort": merges and orders the pack, leaves the hotbar |
 | M3 | slots | 143 | 16 | 18 | 54 | head, body, legs, each with its silhouette |
-| M4 | well | 163 | 16 | 50 | 54 | figure well: the body as worn (5.29), standing on one course of the ground tile 8 tall along the well's floor |
+| M4 | well | 163 | 16 | 50 | 54 | figure well: the body as worn (5.29), floored in `clay.sh`, standing on boards 8 tall along the well's foot |
 | M5 | slots | 219 | 25 | 36 | 36 | the two by two grid |
 | M6 | arrow | 259 | 37 | 22 | 15 | progress arrow, empty until a pattern matches, then full |
 | M7 | slots | 285 | 34 | 18 | 18 | what the grid makes |
