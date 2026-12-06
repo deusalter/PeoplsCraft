@@ -454,7 +454,9 @@ const clocks = new WeakMap<Sim, number>();
 /** Once a second (offset 40): the evening seating, the night at each held stone, first light, and what travels. */
 export function stonesTick(sim: Sim): void {
   current = sim;
-  const now = sim.shared.clock, seen = clocks.has(sim), was = clocks.get(sim) ?? now, t = hour(sim);
+  // the first run after a load comes up to a second after the clock it loaded, so it looks back two: a world saved in
+  // the last second of a held night still has its first light
+  const now = sim.shared.clock, seen = clocks.has(sim), was = clocks.get(sim) ?? now - 2 / DAY_S, t = hour(sim);
   clocks.set(sim, now);
   const crossed = (a: number): boolean => now > was && Math.floor(now - a) > Math.floor(was - a);
   // a dusk the event job did not judge (nobody on the living ground, or one of the eight up): judged here, with no pack,
