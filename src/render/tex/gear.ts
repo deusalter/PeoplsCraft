@@ -716,49 +716,51 @@ icon('eclipse_shovel', {
 
 // ---- swords ----
 
-// A wooden sword: one length of oak whittled to a blunt rounded blade, a cord wound round the grip.
+// A wooden sword: one length of oak whittled to a blunt rounded blade, a peg of oak lashed across it with cord for a
+// guard, the grip wound with cord and finished in a knot.
 icon('wood_sword', {
-  pal: { F: 'timber.face', K: 'root.0', S: 'timber.sh', a: 'straw.lt', b: 'straw.sh', f: 'timber.face', l: 'timber.lt', s: 'timber.sh' },
+  pal: { K: 'root.0', a: 'straw.dk', b: 'straw.face', c: 'straw.lt', d: 'straw.pit', e: 'straw.sh', f: 'timber.dk', g: 'timber.face', h: 'timber.hi', i: 'timber.lt', j: 'timber.sh' },
   px: [
     '................',
-    '...........KK...',
-    '..........KllK..',
-    '.........KlfflK.',
-    '........KlffsK..',
-    '.......KlffsK...',
-    '......KlffsK....',
-    '.....KlffsK.....',
-    '....KlffsK......',
-    '...KSFFsK.......',
-    '..KabaKK........',
-    '.KbabK..........',
-    '.KSSK...........',
+    '............KK..',
+    '...........KhgK.',
+    '..........KhgfK.',
+    '.........KigfK..',
+    '........KigfK...',
+    '.......KigfK....',
+    '...KK.KigfK.....',
+    '..KgjKigfK......',
+    '...KfcgfK.......',
+    '....KbeK........',
+    '...KbagjK.......',
+    '.KKbdKKfK.......',
+    'KbeaK..K........',
+    '.KeaK...........',
     '..KK............',
-    '................',
-    '................',
   ],
 });
 
-// A stone sword: a wooden blade with knapped flakes of stone set along both edges in a row of teeth.
+// A stone sword: a wooden blade with knapped flakes of stone set along both edges in a row of teeth, a wooden guard
+// bound across it with hide, a knob of knapped stone at the grip's end.
 icon('stone_sword', {
-  pal: { F: 'timber.face', K: 'root.0', S: 'timber.sh', a: 'straw.lt', b: 'straw.sh', l: 'stone.lt', s: 'stone.sh' },
+  pal: { K: 'root.0', a: 'clay.dk', b: 'clay.face', c: 'clay.pit', d: 'clay.sh', e: 'stone.face', f: 'stone.lt', g: 'stone.sh', h: 'timber.dk', i: 'timber.face', j: 'timber.hi', l: 'timber.lt', m: 'timber.sh' },
   px: [
     '................',
-    '............K...',
-    '...........KlK..',
-    '.........KKlFK..',
-    '........KllFSK..',
-    '.......KKlFSsK..',
-    '......KllFSKK...',
-    '.....KKlFSsK....',
-    '....KllFSKK.....',
-    '...KaFFSsK......',
-    '..KbabKKK.......',
-    '.KbabK..........',
-    '.KSSK...........',
+    '...........KKK..',
+    '..........KfjiK.',
+    '..........KjihK.',
+    '........KKlihK..',
+    '.......KflihfK..',
+    '.......KlihKK...',
+    '...KK.KlihK.....',
+    '..KimKlihfK.....',
+    '...KhbihKK......',
+    '....KdaK........',
+    '...KbaimK.......',
+    '.KKbcKKhK.......',
+    'KfeaK..K........',
+    '.KegK...........',
     '..KK............',
-    '................',
-    '................',
   ],
 });
 
