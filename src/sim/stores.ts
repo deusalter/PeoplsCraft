@@ -47,9 +47,10 @@ export function storesNear(sim: Sim, dim: number, x: number, z: number, d: numbe
   }
   return out;
 }
-/** The store whose plan holds a chest or a nest at this cell. */
+/** The store whose plan holds a chest or a nest at this cell. A Quarry Store's chest lies 59 strides from its origin, the
+ *  farthest of any kind's, so the search reaches as far as the stores job does. */
 function storeOfCell(sim: Sim, dim: number, x: number, y: number, z: number, what: 'chests' | 'nests'): { key: string; plan: StorePlan } | null {
-  return storesNear(sim, dim, x, z, 40).find((s) => s.plan[what].some((c) => c[0] === x && c[1] === y && c[2] === z)) ?? null;
+  return storesNear(sim, dim, x, z, STORES_NEAR).find((s) => s.plan[what].some((c) => c[0] === x && c[1] === y && c[2] === z)) ?? null;
 }
 function entry(sim: Sim, key: string): { r: number; o: 0 | 1; f?: number } {
   const all = (sim.shared.stores ??= {});
