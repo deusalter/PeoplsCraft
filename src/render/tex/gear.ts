@@ -8,15 +8,16 @@ import { icon } from './map';
 // A pick carved whole from one crook of oak: a blunt head of pale heartwood, rough, lashed to the haft with
 // straw cord at the eye.
 // The haft a stick with its bark on and a twig cut off short.
+// A loose end of the cord stands off the lashing.
 icon('wood_pickaxe', {
   pal: { K: 'root.0', a: 'straw.lt', b: 'straw.sh', c: 'timber.dk', d: 'timber.face', e: 'timber.hi', f: 'timber.lt', g: 'timber.sh' },
   px: [
     '................',
     '................',
     '.....KKK........',
-    '....KeffKK......',
-    '...KfddfffKK....',
-    '...KgdKgddfdK...',
+    '....KeffKK...K..',
+    '...KfddfffKKKbK.',
+    '...KgdKgddfdaK..',
     '....KK.KKgabdK..',
     '........KbabK...',
     '.....KKKgggdK...',
@@ -56,6 +57,7 @@ icon('stone_pickaxe', {
 
 // A forged iron pick: two straight drawn arms tapering to points, a riveted eye, a collar on the haft.
 // The haft dressed oak, its butt capped with an iron ferrule.
+// The rivet through the eye stands proud on both sides.
 icon('iron_pickaxe', {
   pal: { K: 'root.0', a: 'iron.dk', b: 'iron.face', c: 'iron.hi', d: 'iron.lt', e: 'iron.sh', f: 'timber.lt', g: 'timber.sh' },
   px: [
@@ -66,7 +68,7 @@ icon('iron_pickaxe', {
     '...KeKKbdddK....',
     '....K..KebddK...',
     '........KebadK..',
-    '........KfbcbK..',
+    '.......KbfbcbdK.',
     '.......KfgebbdK.',
     '......KfgKKebdK.',
     '.....KfgK..KebK.',
@@ -81,6 +83,7 @@ icon('iron_pickaxe', {
 // A lumenite pick cleaved from one gem: flat faces meeting at straight ridges, the clear edge at both ends,
 // seated in a bound socket.
 // The haft pale heartwood, a cleaved gem set in its butt.
+// The lower point is cleaved square across.
 icon('lumenite_pickaxe', {
   pal: { K: 'root.0', a: 'clay.lt', b: 'clay.sh', c: 'lumen.face', d: 'lumen.hi', e: 'lumen.lt', f: 'lumen.sh', g: 'timber.sh' },
   px: [
@@ -95,8 +98,8 @@ icon('lumenite_pickaxe', {
     '.......KagfceK..',
     '......KabKKfceK.',
     '.....KabK..KfceK',
-    '....KabK....KfeK',
-    '...KabK......KK.',
+    '....KabK...KfceK',
+    '...KabK.....KKK.',
     '.KKabK..........',
     'KedfK...........',
     '.KKK............',

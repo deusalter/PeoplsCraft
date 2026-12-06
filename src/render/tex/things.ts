@@ -1360,25 +1360,26 @@ icon('skyfruit', {
   ],
 });
 
-// Wild berries: a sprig of five red berries on a short twig, each lit on its upper left.
+// Wild berries: a truss of small red berries, each on its own short stalk along a hanging stem, under
+// the leaf of the bush it was picked from.
 icon('berries', {
-  pal: { K: 'root.0', f: 'blood', l: 'blood.lt', s: 'blood.dk', t: 'timber.sh' },
+  pal: { K: 'root.0', a: 'blood', b: 'blood.dk', c: 'blood.lt', d: 'pine.face', e: 'pine.lt', f: 'pine.sh', g: 'timber.sh' },
   px: [
-    '................',
-    '........KK......',
-    '.......KttK.....',
-    '......KtKKtK....',
-    '.....KtK..KtK...',
-    '....KlftKKlfKK..',
-    '...KlfffsKlffsK.',
-    '..KKffsssKffssK.',
-    '.KlfKsssKlfKssK.',
-    'KlffsKKKlffsKK..',
-    'KffssKlfffssK...',
-    '.KssKKlffsssK...',
-    '..KK.KfffssK....',
-    '......KsssK.....',
-    '.......KKK......',
+    '..KK............',
+    '.KdeK...........',
+    'KdedfK..........',
+    '.KfdggK.........',
+    '..KfKKgKK.......',
+    '...KKcaKgK......',
+    '....KabKKgK.....',
+    '...KKKKKcagK....',
+    '..KcaK.KabKgK...',
+    '..KabgK.KKKcaK..',
+    '...KKKgKcaKabK..',
+    '......KgabKgK...',
+    '.....KcaKKcaK...',
+    '.....KabKKabK...',
+    '......KK..KK....',
     '................',
   ],
 });
@@ -1453,23 +1454,23 @@ icon('raw_fish', {
   ],
 });
 
-// A roast fish split along its belly and laid open: its flesh browned, the char of the fire across it, the
-// bones showing where the meat is lifted off.
+// A roast fish: its front half whole under a browned, split crust with a char line across it from the
+// fire, the back half eaten down to the spine and one pair of ribs, the tail fin charred black.
 icon('cooked_fish', {
-  pal: { B: 'clay.lt', K: 'root.0', d: 'timber.dk', f: 'timber.face', g: 'root.1', l: 'timber.lt', s: 'timber.sh' },
+  pal: { K: 'root.0', a: 'clay.lt', b: 'clay.sh', c: 'root.1', d: 'timber.dk', e: 'timber.face', f: 'timber.lt', g: 'timber.sh' },
   px: [
     '................',
     '................',
     '................',
-    '...KKKKKKK......',
-    '.KKlllllllKK..K.',
-    'KllKffffffflKKlK',
-    'KlgfdffdffdlllfK',
-    'KllfBfBfBfBfsfsK',
-    'KffffffffffssfK.',
-    '.KsssdsssdssKfsK',
-    '..KssssssKKKKsK.',
-    '...KKKKKK....K..',
+    '...KKK.KK.......',
+    '..KfffKffK....K.',
+    '.KfeeedfeeK.KKdK',
+    'KfceedeeeegKaddK',
+    'KfeedeeegeaaadgK',
+    'KeeedeegggKbKgdK',
+    '.KgggggggK.K.KgK',
+    '..KKKKKKK.....K.',
+    '................',
     '................',
     '................',
     '................',
@@ -2455,25 +2456,25 @@ icon('recall_stone', {
   ],
 });
 
-// A Door: three planks on a frame, a brace across them, iron hinges on the left and a ring to pull it on
+// A Door: three planks on a frame, a brace across them, iron strap hinges across the rails from the left and a ring to pull it on
 // the right.
 icon('door', {
-  pal: { I: 'iron.lt', K: 'root.0', L: 'timber.lt', c: 'iron.lt', d: 'timber.dk', f: 'timber.face', i: 'iron.sh', l: 'timber.lt', s: 'timber.sh' },
+  pal: { K: 'root.0', b: 'timber.lt', c: 'timber.face', d: 'timber.sh', e: 'iron.lt', f: 'iron.sh', g: 'timber.dk' },
   px: [
     '...KKKKKKKKKK...',
-    '..KllllllllllK..',
-    '..KfffsffsffsK..',
-    '.KIiLLLLLLLLsK..',
-    '..KsssdsssdsdK..',
-    '..KfffsffsLdsK..',
-    '..KfffsffLdfsK..',
-    '..KfffsfLdscsK..',
-    '..KfffsLdfsfsK..',
-    '..KfffLdffsfsK..',
-    '.KIiLLLLLLLLsK..',
-    '..KsssdsssdsdK..',
-    '..KfffsffsffsK..',
-    '..KssssssssssK..',
+    '..KbbbbbbbbbbK..',
+    '..KcccdccdccdK..',
+    '..KeefbbbbbbdK..',
+    '..KdddgdddgdgK..',
+    '..KcccdccdbgdK..',
+    '..KcccdccbgcdK..',
+    '..KcccdcbgdedK..',
+    '..KcccdbgcdcdK..',
+    '..KcccbgccdcdK..',
+    '..KeefbbbbbbdK..',
+    '..KdddgdddgdgK..',
+    '..KcccdccdccdK..',
+    '..KddddddddddK..',
     '...KKKKKKKKKK...',
     '................',
   ],
