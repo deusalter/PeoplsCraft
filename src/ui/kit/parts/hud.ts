@@ -120,6 +120,8 @@ export interface HotbarOpts {
   chosen: number;
   /** For a cell that is cooling, the share of its time still to run. */
   cooling?: (number | undefined)[];
+  /** The things' keys, for the readout's slots (WIRING 1.9); a cell's icon is not always its key. */
+  keys?: (string | null)[];
 }
 
 /**
@@ -130,8 +132,13 @@ export interface HotbarOpts {
  * x -1 + 20i, y -1 lies over the chosen cell.
  */
 export function hotbar(o: HotbarOpts): Node {
+  // each cell as a node the readout reads as the slot `hotbar.<i>`; the HUD takes no pointer, so they take none
+  const kids: Node[] = o.cells.slice(0, 9).map((st, i) => ({
+    id: `hotbar.${i}`, x: 1 + 20 * i, y: 1, w: i === 8 ? 20 : 19, h: 20, takes: false,
+    read: { slot: { store: 'hotbar', i, key: st ? o.keys?.[i] ?? null : null, n: st ? st.n : 0 } },
+  }));
   return {
-    x: o.x, y: o.y, w: 182, h: 22,
+    x: o.x, y: o.y, w: 182, h: 22, kids,
     paint: (s) => {
       s.fill(1, 0, 180, 1, 'root.0');
       s.fill(1, 21, 180, 1, 'root.0');

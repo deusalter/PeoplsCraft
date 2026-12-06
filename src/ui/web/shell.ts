@@ -16,8 +16,18 @@ import type { BlockEnt } from '../../sim/voxels';
 import { uiScale } from '../menus';
 import type { BenchBox } from '../models/rework';
 import { STAT_TEXT, tipModel } from '../models/tip';
-import { drawTip, esc } from '../tipView';
+import type { TipModel, TipRow } from '../models/tip';
 import { el } from './el';
+
+// The tooltip as HTML from `tipModel` (docs/rpg/DESIGN.md 4.9), for the web windows still standing; the kit draws its
+// own from the same model (src/ui/play/stack.ts). It goes with this shell.
+export const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+const rowsHtml = (rows: readonly TipRow[]): string => rows.map((r) => `<div class="${r.cls}"${r.style ? ` style="${r.style}"` : ''}>${esc(r.text)}</div>`).join('');
+function drawTip(m: TipModel): string {
+  const head = `<div class="nm" style="color:${m.color}">${esc(m.name)}</div><div class="ty">${esc(tx('tip:kind', { grade: m.grade, kind: m.kind }))}</div>` + rowsHtml(m.rows);
+  // a named old thing is drawn in its own frame (4.9)
+  return (m.note ? `<div class="oldfr">${head}</div>` : head) + m.compare + m.after;
+}
 
 export interface View { arr: Slot[]; i: number; kind: SlotKind; root: HTMLElement; ic: HTMLElement; n: HTMLElement; sig: string }
 export type WinMode = 'inv' | 'station' | 'chest' | 'forge' | 'shop' | 'guide' | 'codex' | 'bench';

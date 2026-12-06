@@ -383,6 +383,14 @@ export class Root implements Ui {
     return this.t - this.restSince < (tip.delay ?? 0) ? null : tip;
   }
 
+  /** The tooltip as it is drawn now, its lines wrapped and its plate placed, for the readout (WIRING 1.9). */
+  tipNow(): { lines: string[]; x: number; y: number; w: number; h: number } | null {
+    const tip = this.tipShown ? this.currentTip() : null;
+    if (!tip) return null;
+    const b = tipBox(tip), at = placeTip(b, this.px, this.py, Math.max(1, this.layout.w), Math.max(1, this.layout.h));
+    return { lines: b.lines.map((l) => l.text), x: at.x, y: at.y, w: b.w, h: b.h };
+  }
+
   /** Paints the whole interface onto a surface: the layers in order, then the tooltip. */
   paintTo(s: BaseSurface): void {
     if (s instanceof CanvasSurface) s.clear();
@@ -584,7 +592,8 @@ export class Root implements Ui {
 
   private fieldKey(k: KeyEv): void {
     if (k.key === 'Enter' && this.offer(this.byId(this.focusId), k)) { this.dirty = true; return; }
-    if (k.key === 'Escape') { this.focusOn(null); this.dirty = true; return; }
+    // Esc closes the topmost screen even from a field (DIRECTION 7); it leaves the field first so the input lets go
+    if (k.key === 'Escape') this.focusOn(null);
     this.useKey(k);
     this.dirty = true;
   }

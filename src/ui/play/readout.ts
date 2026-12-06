@@ -42,6 +42,13 @@ export function installReadout(host: PlayHost, game: ReadoutGame = { play: () =>
         out.push({ id: n.id, x: p.x, y: p.y, w: n.w, h: n.h, read: n.read, shown, layer: l, parent: p.parent < 0 ? -1 : base + p.parent });
       }
     }
+    // the tooltip is painted over every layer, not built into one: it reads as the node `tip`, a line to each row
+    const tip = layers.includes('over') ? root.tipNow() : null;
+    if (tip) {
+      const at = out.length;
+      out.push({ id: 'tip', x: tip.x, y: tip.y, w: tip.w, h: tip.h, shown: true, layer: 'over', parent: -1 });
+      tip.lines.forEach((t, i) => out.push({ x: tip.x, y: tip.y + i, w: tip.w, h: 1, read: { text: t }, shown: true, layer: 'over', parent: at }));
+    }
     return out;
   };
   const under = (all: Seen[], i: number): Seen[] => {
@@ -59,9 +66,11 @@ export function installReadout(host: PlayHost, game: ReadoutGame = { play: () =>
     ids: (prefix = '') => nodes().filter((n) => n.id && n.id.startsWith(prefix)).map((n) => ({ id: n.id!, shown: n.shown })),
     rect: (id) => { const n = nodes().find((m) => m.id === id); return n ? toCss(n.x, n.y, n.w, n.h) : null; },
     text: (id) => {
-      const all = nodes(id ? LAYERS : (['window', 'menu', 'over'] as Layer[]));
-      const list = id ? (() => { const i = all.findIndex((n) => n.id === id); return i < 0 ? [] : [all[i], ...under(all, i)]; })() : all;
-      return list.filter((n) => n.shown && textOf(n.read)).sort((a, b) => a.y - b.y || a.x - b.x).map((n) => textOf(n.read)!);
+      const lines = (list: Seen[]) => list.filter((n) => n.shown && textOf(n.read)).sort((a, b) => a.y - b.y || a.x - b.x).map((n) => textOf(n.read)!);
+      if (id) { const all = nodes(); const i = all.findIndex((n) => n.id === id); return i < 0 ? [] : lines([all[i], ...under(all, i)]); }
+      // the whole open screen: the topmost screens, or the HUD (with any tooltip over it) when no screen is open
+      const open = ro.open();
+      return lines(nodes(open.window || open.menu || open.over.length ? ['window', 'menu', 'over'] : ['hud', 'over']));
     },
     slots: (store) => nodes().filter((n) => n.read?.slot && (!store || n.read.slot.store === store)).map((n) => ({ id: n.id ?? '', ...n.read!.slot! })),
     field: (id) => { const f = nodes().find((n) => n.id === id)?.read?.field; return f ? { value: f.value, placeholder: f.placeholder } : null; },
@@ -69,7 +78,10 @@ export function installReadout(host: PlayHost, game: ReadoutGame = { play: () =>
     hud: () => {
       const all = nodes(['hud', 'over']);
       const pick = (prefix: string): string[] => all.filter((n) => n.shown && n.id?.startsWith(prefix) && textOf(n.read)).map((n) => textOf(n.read)!);
-      return { chat: pick('chat.'), roster: pick('roster.'), tags: pick('tag.'), toast: pick('toast'), prompt: pick('prompt')[0] ?? null, tracker: pick('tracker')[0] ?? null };
+      // the prompt is what can or cannot be done about what is looked at: the lone prompt line, else the readout's use,
+      // else its second line (a refusal, or a fitted stone's line), which the old prompt under the crosshair said
+      const prompt = pick('prompt')[0] ?? pick('look.use')[0] ?? pick('look.line')[0] ?? null;
+      return { chat: pick('chat.'), roster: pick('roster.'), tags: pick('tag.'), toast: pick('toast'), prompt, tracker: pick('tracker')[0] ?? null };
     },
     frame: () => {
       root.step();

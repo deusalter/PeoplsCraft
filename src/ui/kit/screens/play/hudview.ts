@@ -55,7 +55,7 @@ export interface HudView {
   /** The level over the practice strip; null while the strip is empty. */
   level: string | null;
   practice: number;
-  hotbar: { cells: ({ icon: string; n: number } | null)[]; chosen: number; cooling: (number | undefined)[] };
+  hotbar: { cells: ({ icon: string; n: number } | null)[]; chosen: number; cooling: (number | undefined)[]; keys?: (string | null)[] };
   /** Washes over the whole stage, in quarters: a blow taken (blood), standing in a gate (violet or ember). */
   wash: { blow: 0 | 1 | 2; gate: 0 | 1 | 2 | 3; gold: boolean };
   /** Marks in the world, already placed on the screen: name tags, pings, floating numbers. */
@@ -132,12 +132,12 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
   let lookY = READOUT_Y + (v.compass.place ? 9 : 0);
   if (v.bars.length) {
     const y0 = BOSS_Y + (v.compass.place ? 9 : 0);
-    v.bars.slice(0, 4).forEach((b, i) => out.push({ ...bossBar({ ...b, x: L(cx - 91), y: y0 + i * BOSS_PITCH }), id: `bar.${i}`, read: { text: b.name } }));
+    v.bars.slice(0, 4).forEach((b, i) => out.push({ ...bossBar({ ...b, x: L(cx - 91), y: y0 + i * BOSS_PITCH }), id: `boss.${i}`, read: { text: b.name } }));
     centre = { x: L(cx - 91), y: y0, w: 182, h: (Math.min(4, v.bars.length) - 1) * BOSS_PITCH + 18 };
     lookY = centre.y + centre.h + 4;
   }
   if (v.look) {
-    const r = { ...readout({ ...v.look, cx: L(cx), y: lookY }), id: 'look', read: { text: v.look.name } };
+    const r = { ...readout({ ...v.look, cx: L(cx), y: lookY }), id: 'look' };
     out.push(r);
     centre = centre ? { x: centre.x, y: centre.y, w: centre.w, h: r.y + r.h - centre.y } : r;
   } else if (v.prompt && !v.entry) {
@@ -227,11 +227,11 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
   }
   out.push(pips({ x: L(cx + 10), y: H - 42, kind: 'hunger', now: v.hunger.now, max: v.hunger.max, fromRight: true }));
   out.push(strip({ x: L(cx - 91), y: H - 31, w: 182, f: v.practice, tones: ['growth.lt', 'growth', 'growth.dk'], segments: 18, thin: true }));
-  out.push(hotbar({ x: L(cx - 91), y: H - 24, chosen: v.hotbar.chosen, cells: v.hotbar.cells, cooling: v.hotbar.cooling }));
+  out.push({ ...hotbar({ x: L(cx - 91), y: H - 24, chosen: v.hotbar.chosen, cells: v.hotbar.cells, cooling: v.hotbar.cooling, keys: v.hotbar.keys }), id: 'hotbar' });
   return out;
 }
 
 /** The HUD as a screen: the world clear, nothing dimmed, nothing taking the pointer. */
 export function hudScreen(v: HudView, ui: Ui, over: Node[] = []): Node {
-  return { x: 0, y: 0, w: ui.w, h: ui.h, takes: false, kids: [...hudParts(ui, v), ...over] };
+  return { id: 'hud', x: 0, y: 0, w: ui.w, h: ui.h, takes: false, kids: [...hudParts(ui, v), ...over] };
 }

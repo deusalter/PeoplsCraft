@@ -365,7 +365,7 @@ export class PlayHud {
       const d = s ? item(s.k) : null, cd = d ? (d.heal && !d.food ? Math.min(1, st.salveCd / 9) : d.use === 'recall' ? Math.min(1, g.recallT / 30) : 0) : 0;
       cooling.push(cd > 0 ? Math.round(cd * 20) / 20 : undefined);
     }
-    return { cells, chosen: inv.sel, cooling };
+    return { cells, chosen: inv.sel, cooling, keys: cells.map((c) => c?.icon ?? null) };
   }
 }
 

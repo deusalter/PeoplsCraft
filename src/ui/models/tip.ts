@@ -1,4 +1,4 @@
-// The tooltip of an item as a model (docs/rpg/DESIGN.md 4.9): no DOM, read by `drawTip` (src/ui/tipView.ts). Part 1 moved
+// The tooltip of an item as a model (docs/rpg/DESIGN.md 4.9): no DOM, read by the kit's tooltip (src/ui/play/stack.ts) and the web shell's `drawTip` (src/ui/web/shell.ts). Part 1 moved
 // today's tooltip here unchanged; part 4 adds the harm line of 2.11 and the old things' notes.
 import { hasText, tx, txLines } from '../../core/text';
 import { BLOCKS } from '../../data/blocks';

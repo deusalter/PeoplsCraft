@@ -185,8 +185,12 @@ export function readout(o: ReadoutOpts): Node {
   const name = cut(o.hostile ? `{skull} ${o.name}` : o.name, w - 4 - TEXT_X);
   const mark = o.refusal ? '{cross} ' : o.able ? '{check} ' : '';
   const line = o.line ? cut(mark + o.line, room) : '';
+  // the readout's lines for scripts (WIRING 1.9): the second line as drawn without its glyph, and what E does
+  const kids: Node[] = [{ x: TEXT_X, y: 2, w: Math.min(measure(name), w - 4 - TEXT_X), h: 10, read: { text: o.hostile ? name.slice('{skull} '.length) : name } }];
+  if (line && o.life === undefined) kids.push({ id: 'look.line', x: TEXT_X, y: LINE2_Y, w: measure(line), h: 10, read: { text: line.slice(mark.length) } });
+  if (cap) kids.push({ id: 'look.use', x: capX, y: 10, w: w - 4 - capX, h: 12, read: { text: o.use!, label: o.key ?? 'E' } });
   return {
-    x: o.cx - Math.floor(w / 2), y: o.y, w, h,
+    x: o.cx - Math.floor(w / 2), y: o.y, w, h, kids,
     paint: (s) => {
       s.nine(PLATE, 0, 0, w, h);
       s.translate(4, 4);

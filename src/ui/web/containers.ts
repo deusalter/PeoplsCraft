@@ -21,9 +21,8 @@ import { shopModel } from '../models/shop';
 import { fireAt } from '../models/standing';
 import { moonIn } from '../play/tags';
 import { drawRework } from '../reworkView';
-import { esc } from '../tipView';
 import { el } from './el';
-import { MIDS, REFUSED, type View, type Windows } from './shell';
+import { MIDS, REFUSED, type View, type Windows, esc } from './shell';
 
 const BOOK_CATS = ['win:cat.all', 'win:cat.tools', 'win:cat.weapons', 'win:cat.armour', 'win:cat.trinkets', 'win:cat.blocks', 'win:cat.other'];
 function bookCat(k: string): number { const d = item(k); return d.tool ? 1 : d.weapon ? 2 : d.armor ? 3 : d.acc ? 4 : d.block !== undefined ? 5 : 6; }
