@@ -46,6 +46,14 @@ test('In the jaws: two mouths within a second grip 0.8 s; one fed well grips alo
   minionStruck(r2.realm, r2.a, f, u);
   assert.ok(u.st & MS_GRIP, 'the fed-well one alone');
 });
+test('In the jaws counts mouths: one plain small feeder striking twice in a second grips nothing', () => {
+  const r = crew(); ranks(r.a, { t6a: 1 });
+  const m = small(r, 5.5, 0.5, false), t = put(r, 'thornling', 6.5, r.store.top, 0.5);
+  minionStruck(r.realm, r.a, m, t);
+  r.sim.tick += 33;
+  minionStruck(r.realm, r.a, m, t);
+  assert.equal(t.st & MS_GRIP, 0);
+});
 test('One fed well: the first small feeder does twice the harm, the second the usual', () => {
   const r = crew(); ranks(r.a, { t3b: 1 });
   const first = small(r, 5.5, 0.5, true), second = small(r, 5.5, 1.5, false);

@@ -357,7 +357,8 @@ export function minionStruck(realm: Realm, owner: SimPlayer, m: Mob, t: Mob): vo
   }
   if (!R(owner.stats, 't6a')) return;
   const w = timesOf(t);
-  w.mouths = w.mouths.filter((x) => x[1] > tick - 60);
+  // a mouth counts once however often it bites; the fed-well one (t3b) counts as two
+  w.mouths = w.mouths.filter((x) => x[1] > tick - 60 && Math.abs(x[0]) !== m.id);
   w.mouths.push([m.id, tick]);
   if (m.fed && R(owner.stats, 't3b')) w.mouths.push([-m.id, tick]);
   if (w.mouths.length >= 2 && w.grip <= tick && applyState(realm, t, MS_GRIP, 0.8, { by: owner })) { w.grip = tick + 360; w.mouths.length = 0; }
