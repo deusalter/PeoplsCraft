@@ -366,6 +366,7 @@ const SURFACES = {
   // -- lane benches (ui-benches): surfaces here
   // -- lane books (ui-books): surfaces here
   // -- lane crew (ui-crew): surfaces here
+  'ui.crew':      { about: 'Words of the drawn map, chat and roster (docs/ui/WIRING.md 6.2, crew)', voice: 'label', limit: 48, assign: 'ui-crew' },
   // -- lane menus (ui-menus): surfaces here
 };
 /** The file each step 5 entry is written in where its surface is shared with step 4 or another part (0.8). */
@@ -577,6 +578,9 @@ const UI_CORE = ['small', 'sell_again', 'sells_for', 'sells_stack', 'pack', 'bod
   'no_states', 'lay_out', 'make', 'not_read_here', 'patterns_of', 'fitted_can', 'fitted_cannot', 'loosen', 'of',
   'feeders', 'whole_set', 'by_hand', 'patterns', 'patterns_by_hand', 'buff_def', 'buff_heal', 'buff_speed', 'buff_ends'];
 const UI_CORE_SLOTS = { feeders: ['{n}'], buff_def: ['{n}'], buff_heal: ['{n}'], buff_speed: ['{n}'], sells_for: ['{price}'], sells_stack: ['{price}', '{total}'], level: ['{n}'], practice_to: ['{xp}', '{need}', '{n}'], patterns_of: ['{station}'], of: ['{n}', '{of}'] };
+/** Lane crew's words of step 6 (ui-crew.json), and the slots of those that take any. */
+const UI_CREW = ['roster_where', 'roster_level', 'roster_far', 'roster_lost', 'roster_elsewhere'];
+const UI_CREW_SLOTS = {};
 {
   const TOWNSFOLK = ['wayfinder', 'provisioner', 'smith', 'apothecary', 'tinker', 'runescribe', 'beastcaller'];
   const ELDERS = ['elder_shade', 'elder_lurker', 'elder_gnawer', 'elder_knight', 'elder_stalker', 'elder_thorn', 'elder_bat', 'elder_ray', 'elder_shard'];
@@ -592,6 +596,7 @@ const UI_CORE_SLOTS = { feeders: ['{n}'], buff_def: ['{n}'], buff_heal: ['{n}'],
   // -- lane benches: entries here
   // -- lane books: entries here
   // -- lane crew: entries here
+  for (const k of UI_CREW) e('ui.crew', k, 'ui-crew', UI_CREW_SLOTS[k] ? { slots: UI_CREW_SLOTS[k] } : {});
   // -- lane menus: entries here
   // 2.10 (parts 1 and 2)
   for (const k of ['edge', 'weight', 'fire', 'loose', 'fall', 'sun']) e('harm.name', k, 'rpg-harm');
@@ -713,7 +718,7 @@ function L(surface, key, file, needle, o = {}) {
 const G = 'src/game.ts', ACT = 'src/sim/actions.ts', EV = 'src/sim/events.ts', TRV = 'src/sim/travel.ts', NPC = 'src/sim/npcs.ts', PLY = 'src/sim/player.ts',
   GATE = 'src/sim/gates.ts', OPS = 'src/sim/invops.ts', CMB = 'src/client/combat.ts', WIN = 'src/ui/web/shell.ts', BOOK = 'src/ui/web/containers.ts', MENU = 'src/ui/menus.ts', HUD = 'src/ui/play/hud.ts',
   QV = 'src/ui/questView.ts', HOST = 'src/net/host.ts', MAIN = 'src/main.ts', IDB = 'src/storage/idb.ts', CH = 'src/sim/cheats.ts', INVC = 'src/client/invclient.ts',
-  SRC = 'src/data/sources.ts', RULES = 'src/sim/rules.ts', SIM = 'src/sim/sim.ts', WORKER = 'src/net/worker-client.ts', ROSTER = 'src/ui/roster.ts', SOC = 'src/client/social.ts';
+  SRC = 'src/data/sources.ts', RULES = 'src/sim/rules.ts', SIM = 'src/sim/sim.ts', WORKER = 'src/net/worker-client.ts', ROSTER = 'src/ui/play/crew.ts', SOC = 'src/client/social.ts';
 
 // ---- the three attacks ----
 L('banner', 'raid.start', EV, 'A raid gathers in the dark', { needs: ['event:raid'] });

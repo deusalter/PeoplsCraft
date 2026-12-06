@@ -73,13 +73,13 @@ export class PlayHud {
   private view: HudView | null = null;
   private pq = [0, 0, 0];
 
-  constructor(ui: HTMLElement, private g: HudGame, private host: PlayHost) {
+  constructor(_ui: HTMLElement, private g: HudGame, private host: PlayHost) {
     const so = this.social;
     so.cmd = (t) => g.cmd(t);
     so.connect(g.session);
     g.ents.info = (slot) => so.member(slot);
-    this.chat = chatEntry(ui, so, () => { g.input.uiMode = true; g.input.unlock(); }, () => { g.input.uiMode = false; void g.input.lock(); });
-    this.roster = rosterMount(ui, so, () => g.player);
+    this.chat = chatEntry(host, so, () => { g.input.uiMode = true; g.input.unlock(); }, () => { g.input.uiMode = false; void g.input.lock(); });
+    this.roster = rosterMount(host, so, () => g.player, () => (g as { worldName?: string }).worldName ?? '');
     host.hud((u) => hudScreen(this.view ?? this.build(u), u), () => this.rev());
   }
 
@@ -204,7 +204,7 @@ export class PlayHud {
       Math.round(deg(p.yaw) * 84 / 69), Math.floor(g.clock * 24 * 60), this.toasts[0]?.key ?? '', this.feed.map((f) => f.n).join(','), this.banners[0]?.title ?? '',
       this.social.rosterRev, this.social.chatRev, g.rpg.rev.held, g.rpg.rev.asks, g.rpg.rev.ps, g.rpg.rev.elders, g.quests.tracker().key, g.quests.tracker().have,
       this.nameT > 0, this.savedT > 0, this.hitT > 0, this.crit, Math.ceil(this.blowT / 0.15), Math.ceil(this.gate.a * 3), this.gate.gold, this.sightText ?? '', this.prompt ?? '',
-      this.targetSig(), this.visible, this.chat.isOpen, this.marksSig, Math.floor(this.now), this.seen.size,
+      this.targetSig(), this.visible, this.chat.isOpen, this.roster.shown, this.marksSig, Math.floor(this.now), this.seen.size,
     ].join('|');
   }
 
@@ -225,10 +225,11 @@ export class PlayHud {
       look: this.look(),
       prompt: this.prompt === tx('prompt:take_control') ? this.prompt : null,
       sight: this.sightText,
-      crew: this.crew(),
+      // the roster held with Tab covers the right column: the crew, the Guide's step and the toasts make way (5.24)
+      crew: this.roster.shown ? null : this.crew(),
       states: this.states(),
-      tracker: this.tracker(),
-      toast: this.toasts[0] ?? null,
+      tracker: this.roster.shown ? null : this.tracker(),
+      toast: this.roster.shown ? null : this.toasts[0] ?? null,
       banner: this.banners[0] ? { frame: this.banners[0].frame, title: this.banners[0].title, line: this.banners[0].line || undefined, colour: lineOf(this.banners[0].frame) } : null,
       feed: this.feed.map((f) => ({ text: tx('toast:pickup', { n: f.n, item: f.name, total: f.total }), c: f.c })),
       saved: this.savedT > 0 ? tx('hud:saved') : null,

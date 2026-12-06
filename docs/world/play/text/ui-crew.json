@@ -1,2 +1,7 @@
 {
+ "ui.crew:roster_where": "Where",
+ "ui.crew:roster_level": "Level",
+ "ui.crew:roster_far": "How far",
+ "ui.crew:roster_lost": "lost",
+ "ui.crew:roster_elsewhere": "other place"
 }

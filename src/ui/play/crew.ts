@@ -1,20 +1,18 @@
-// uilint: pending crew
-// Chat, the roster, and the marks in the world (lane C, docs/ui/WIRING.md 2.2, 3.6). The core draws the marks with the
-// kit's parts so the HUD has them from its first day; the chat entry and the roster are still the old web views, and
-// lane C replaces them (chatEntry, rosterMount) and refines the marks.
+// Chat, the roster, and the marks in the world (lane C, docs/ui/WIRING.md 2.2, 3.6): chat's lines with it closed and
+// its entry open, the roster held with Tab, and every mark placed in the world from the camera each frame.
 import * as THREE from 'three';
-import { type ChatLine as SocialLine, type Social, bearing } from '../../client/social';
+import { type ChatLine as SocialLine, type Social, bearing, realmName, stateWord } from '../../client/social';
 import { tx } from '../../core/text';
 import { raycast, newRayHit } from '../../sim/physics';
 import { PING } from '../kit/art/marks';
 import { TEXT } from '../kit/font/face';
 import { centreX, measure } from '../kit/font/measure';
-import type { Node } from '../kit/node';
+import type { Node, Ui } from '../kit/node';
 import { type Colour, SEATS } from '../kit/palette';
-import { type ChatLine, nameTag, ping } from '../kit/parts/plates';
+import { type ChatLine, type Member, type RosterWords, chat, nameTag, ping, roster } from '../kit/parts/plates';
 import type { Layout } from '../kit/scale';
-import { ChatView } from '../chat';
-import { RosterView } from '../roster';
+import { chatBottom, chatWrap } from '../kit/screens/play/hudview';
+import type { PlayHost } from './host';
 import { TAG_R, tagFill, tagSight, tagText } from './tags';
 import { toneOf } from './tones';
 
@@ -40,14 +38,191 @@ function lineOf(so: Social, l: SocialLine): ChatLine {
   return { text: l.text };
 }
 
-/** The chat entry: still the old web line until lane C draws it. */
-export function chatEntry(parent: HTMLElement, so: Social, opened: () => void, closed: () => void): ChatView {
-  return new ChatView(parent, so, { opened, closed });
+/** What the HUD and the game ask of chat open (the names the old web line had, so the game's calls stand). */
+export interface ChatEntry {
+  readonly isOpen: boolean;
+  /** performance.now() of the last close: a window blur that closed the entry is still "typing" to whoever asks just after. */
+  readonly closedAt: number;
+  open(prefix?: string): void;
+  close(): void;
+  update(dt: number): void;
 }
 
-/** The roster while Tab is held: still the old web list until lane C mounts it on the `over` layer. */
-export function rosterMount(parent: HTMLElement, so: Social, where: () => { x: number; z: number }): RosterView {
-  return new RosterView(parent, so, where);
+const ENTRY = 'field:chat';
+/** Lines of what was sent kept for Up and Down. */
+const SENT_MAX = 30;
+
+/**
+ * Chat open ("Chat, open"; 5.23): the last twelve lines over the entry, both in chat's own column, on the `over` layer.
+ * It takes the keys through the kit's field and not the pointer (WIRING 1.1). Enter sends and closes; Esc closes and
+ * keeps the text for the next time; Up and Down walk what was sent; a line starting with / goes to the game as a command
+ * (Social.submit hands it to g.cmd). The field's own input sends Enter, Tab and Esc to the root alone, and the host's
+ * route lets every key of a field pass, so the keys chat answers are taken here, on the window, before the input sees them.
+ */
+class ChatOpen implements ChatEntry {
+  isOpen = false;
+  closedAt = -1e9;
+  private sent: string[] = [];
+  private walk = -1;
+  private kept = '';
+  private input: HTMLElement | null = null;
+  private built = 0;
+
+  constructor(private host: PlayHost, private so: Social, private opened: () => void, private closed: () => void) {
+    window.addEventListener('keydown', (e) => this.key(e), true);
+  }
+
+  open(prefix = ''): void {
+    if (this.isOpen) return;
+    this.isOpen = true; this.walk = -1;
+    const start = prefix || this.kept;
+    this.kept = '';
+    this.host.over('chat', { name: 'chat', build: (ui) => this.build(ui, start), rev: () => `${this.built}|${this.so.chatRev}` });
+    this.opened();
+    // built now, so the field takes focus at once and keys pressed right after the opening one land in it
+    this.host.root.step();
+    this.set(start);
+    const inp = document.activeElement as HTMLElement | null;
+    if (inp && inp.tagName === 'INPUT' && inp !== this.input) {
+      this.input = inp;
+      // a press on the world, or the window losing focus, takes the input's focus away: chat closes with it, keeping its text
+      inp.addEventListener('blur', () => { if (this.isOpen && this.host.root.focused() === ENTRY) this.close(true); });
+    }
+  }
+
+  close(keep = false): void {
+    if (!this.isOpen) return;
+    const v = this.value();
+    this.isOpen = false; this.closedAt = performance.now();
+    this.kept = keep ? v : '';
+    if (this.host.root.focused() === ENTRY) this.host.root.focusOn(null);
+    this.host.over('chat', null);
+    this.closed();
+  }
+
+  update(_dt: number): void { /* the over layer rebuilds on chatRev; nothing is timed while open */ }
+
+  private value(): string { return this.host.root.field(ENTRY)?.value ?? ''; }
+
+  /** Puts a value in the field and its caret at the end, and gives it focus. */
+  private set(v: string): void {
+    const f = this.host.root.field(ENTRY);
+    if (f) { f.value = v; f.start = f.end = v.length; }
+    this.host.root.focusOn(ENTRY);
+  }
+
+  private key(e: KeyboardEvent): void {
+    if (!this.isOpen || (e.target as HTMLElement | null) !== this.input) return;
+    if (e.key === 'Enter') {
+      const t = this.value();
+      if (t.trim()) { this.sent.push(t); if (this.sent.length > SENT_MAX) this.sent.shift(); }
+      this.close();
+      this.so.submit(t);
+    } else if (e.key === 'Escape') {
+      this.close(true);
+    } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      if (this.sent.length) {
+        this.walk = e.key === 'ArrowUp' ? (this.walk < 0 ? this.sent.length - 1 : Math.max(0, this.walk - 1)) : this.walk < 0 ? -1 : this.walk + 1;
+        if (this.walk >= this.sent.length) this.walk = -1;
+        this.set(this.walk < 0 ? '' : this.sent[this.walk]);
+      }
+    } else return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }
+
+  private build(ui: Ui, start: string): Node {
+    const st = ui.layout.stage, so = this.so;
+    const wrapAt = chatWrap(st.w), entryBottom = chatBottom(st.w, st.h), W = wrapAt + 3;
+    const lines = chat({ x: 0, bottom: entryBottom - 14 - 2, lines: so.lines.slice(-12).map((l) => lineOf(so, l)), open: true, wrap: wrapAt });
+    const value = (): string => ui.field(ENTRY)?.value ?? start;
+    const entry: Node = {
+      id: ENTRY, x: 0, y: entryBottom - 14, w: W, h: 14, focus: true,
+      field: { value: start, limit: 200, textX: 4 },
+      anim: true,
+      read: { field: { value: value(), placeholder: '', password: false } },
+      paint: (s) => {
+        const f = ui.field(ENTRY), v = f?.value ?? start, end = f ? f.end : v.length;
+        s.fill(0, 0, W, 14, 'root.3');
+        s.fill(1, 1, W - 2, 12, 'root.0');
+        const caretAt = end ? measure(v.slice(0, end)) + 1 : 0;
+        const scroll = Math.max(0, caretAt - (W - 9));
+        s.clip(2, 1, W - 4, 12);
+        if (f && f.start !== f.end) {
+          const a = Math.min(f.start, f.end), b = Math.max(f.start, f.end);
+          const xa = a ? measure(v.slice(0, a)) + 1 : 0, xb = measure(v.slice(0, b));
+          s.fill(4 + xa - scroll, 2, Math.max(1, xb - xa), 10, 'arm.dk');
+        }
+        s.text(v, 4 - scroll, 2, 'salt', true);
+        if (Math.floor(ui.t * 2) % 2 === 0) s.fill(4 + caretAt - scroll, 2, 1, 10, 'salt');
+        s.unclip();
+      },
+      on: { text: (f) => { if (entry.read?.field) entry.read.field.value = f.value; ui.wake(); } },
+    };
+    return { id: 'chat', x: st.x + 4, y: 0, w: W, h: entryBottom, takes: false, kids: [lines, entry] };
+  }
+}
+
+/** The chat entry, drawn by the kit on the host's `over` layer. */
+export function chatEntry(host: PlayHost, so: Social, opened: () => void, closed: () => void): ChatEntry {
+  return new ChatOpen(host, so, opened, closed);
+}
+
+/** What the HUD and the key table ask of the roster. */
+export interface RosterMount { readonly shown: boolean; show(on: boolean): void; update(dt: number): void }
+
+const rosterWords = (): RosterWords => ({
+  where: tx('ui.crew:roster_where'), level: tx('ui.crew:roster_level'), far: tx('ui.crew:roster_far'),
+  away: tx('hud:roster.state.away'), here: tx('hud:roster.you'), lost: tx('ui.crew:roster_lost'), elsewhere: tx('ui.crew:roster_elsewhere'),
+  of: (n) => (n <= 1 ? tx('hud:roster.alone') : tx('hud:roster.count', { n })), metres: (n) => tx('hud:dist.m', { n }),
+});
+
+/**
+ * The roster (5.24) while Tab is held: every one online on a plain dark plate centred on the stage at y 30, on the
+ * `over` layer. It takes no pointer and no focus. Distances change all the time: built again twice a second, or at once
+ * when someone joins, leaves or changes realm.
+ */
+class Roster implements RosterMount {
+  shown = false;
+  private t = 0;
+  private tick = 0;
+
+  constructor(private host: PlayHost, private so: Social, private where: () => { x: number; z: number }, private server: () => string) {}
+
+  show(on: boolean): void {
+    if (on === this.shown) return;
+    this.shown = on;
+    this.host.over('roster', on ? { name: 'roster', build: (ui) => this.build(ui), rev: () => `${this.so.rosterRev}|${this.tick}` } : null);
+  }
+
+  update(dt: number): void {
+    if (!this.shown) return;
+    this.t += dt;
+    if (this.t > 0.5) { this.t = 0; this.tick++; }
+  }
+
+  private build(ui: Ui): Node {
+    const st = ui.layout.stage, so = this.so, me = this.where();
+    const rows: { m: Member; text: string }[] = [];
+    for (const f of so.list()) {
+      const state = so.state(f), away = state === 'away';
+      const metres = !f.self && f.dim === so.dim && f.placed ? Math.round(Math.hypot(f.x - me.x, f.z - me.z)) : undefined;
+      const place = state && !away ? stateWord(state) : realmName(f.dim);
+      const m: Member = { seat: (f.slot % 8) + 1, name: f.name, life: state === 'fallen' ? 0 : 1, place, level: f.level ?? 0, bars: f.lost ? 0 : 3, self: f.self, away, metres };
+      rows.push({ m, text: [f.name, place, tx('hud:level', { n: f.level ?? 0 })].join(' ') });
+    }
+    // the plate lists the away last; the rows read in the same order
+    rows.sort((a, b) => Number(!!a.m.away) - Number(!!b.m.away));
+    const plate = roster({ words: rosterWords(), cx: st.x + Math.floor(st.w / 2), y: st.y + 30, server: this.server() || realmName(so.dim), members: rows.map((r) => r.m) });
+    plate.id = 'roster';
+    plate.kids = rows.map((r, i) => ({ id: `roster.${i}`, x: 0, y: 28 + i * 16, w: plate.w, h: 16, read: { text: r.text } }));
+    return { x: 0, y: 0, w: ui.w, h: ui.h, takes: false, kids: [plate] };
+  }
+}
+
+/** The roster while Tab is held, on the host's `over` layer. */
+export function rosterMount(host: PlayHost, so: Social, where: () => { x: number; z: number }, server: () => string = () => ''): RosterMount {
+  return new Roster(host, so, where, server);
 }
 
 /** A floating number or a townsperson's line in the world. */
