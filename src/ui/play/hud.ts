@@ -62,7 +62,7 @@ export class PlayHud {
   private feed: { key: string; n: number; total: number; name: string; c: Colour; t: number }[] = [];
   private banners: { title: string; line: string; frame: Colour; t: number }[] = [];
   private floats: Floater[] = [];
-  private savedT = 0; private hitT = 0; private crit = false; private blowT = 0; private gate = { a: 0, gold: false };
+  private savedT = 0; private hitT = 0; private crit = false; private blowT = 0; private blowSide: { a: number; t: number } | null = null; private gate = { a: 0, gold: false };
   private sightText: string | null = null; private sightT = 0; private elderSaid: string | null = null;
   private prompt: string | null = null; private target: Target = null;
   private nameT = 0; private heldSig = ''; private sel = -1;
@@ -73,13 +73,13 @@ export class PlayHud {
   private view: HudView | null = null;
   private pq = [0, 0, 0];
 
-  constructor(ui: HTMLElement, private g: HudGame, private host: PlayHost) {
+  constructor(_ui: HTMLElement, private g: HudGame, private host: PlayHost) {
     const so = this.social;
     so.cmd = (t) => g.cmd(t);
     so.connect(g.session);
     g.ents.info = (slot) => so.member(slot);
-    this.chat = chatEntry(ui, so, () => { g.input.uiMode = true; g.input.unlock(); }, () => { g.input.uiMode = false; void g.input.lock(); });
-    this.roster = rosterMount(ui, so, () => g.player);
+    this.chat = chatEntry(host, so, () => { g.input.uiMode = true; g.input.unlock(); }, () => { g.input.uiMode = false; void g.input.lock(); });
+    this.roster = rosterMount(host, so, () => g.player, () => (g as { worldName?: string }).worldName ?? '');
     host.hud((u) => hudScreen(this.view ?? this.build(u), u), () => this.rev());
   }
 
@@ -129,7 +129,7 @@ export class PlayHud {
   setTarget(t: Target): void { this.target = t; }
   saved(): void { this.savedT = SAVED_S; }
   /** A blow taken: the stage's edge washed in blood for a moment. The side it came from is lane C's wedge. */
-  flashHurt(_angle?: number): void { this.blowT = 0.45; }
+  flashHurt(angle?: number): void { this.blowT = 0.45; if (angle !== undefined) this.blowSide = { a: angle, t: 1 }; }
   hitMark(crit: boolean): void { this.hitT = 0.14; this.crit = crit; }
   setPortal(a: number, gold: boolean): void { this.gate = { a, gold }; }
   /** A site's line, or an older animal's first: under the readout for a while. */
@@ -167,7 +167,8 @@ export class PlayHud {
     // the marks in the world move with the camera: placed each frame, and the HUD built again only when one moved
     const m = this.hudModel();
     const stage = this.host.root.layout;
-    this.marks = this.visible ? worldMarks(g as never, g.gfx.camera, stage, dt, this.floats, m.listen, m.spots) : [];
+    if (this.blowSide && (this.blowSide.t -= dt) <= 0) this.blowSide = null;
+    this.marks = this.visible ? worldMarks(g as never, g.gfx.camera, stage, dt, this.floats, m.listen, m.spots, this.blowSide?.a ?? null) : [];
     this.marksSig = this.marks.map((n) => `${n.x},${n.y},${n.read?.text ?? ''}`).join('|');
     if (m.elderUp !== this.elderSaid) { this.elderSaid = m.elderUp; if (m.elderUp) this.sight(m.elderUp); }
     this.model = m;
@@ -204,7 +205,7 @@ export class PlayHud {
       Math.round(deg(p.yaw) * 84 / 69), Math.floor(g.clock * 24 * 60), this.toasts[0]?.key ?? '', this.feed.map((f) => f.n).join(','), this.banners[0]?.title ?? '',
       this.social.rosterRev, this.social.chatRev, g.rpg.rev.held, g.rpg.rev.asks, g.rpg.rev.ps, g.rpg.rev.elders, g.quests.tracker().key, g.quests.tracker().have,
       this.nameT > 0, this.savedT > 0, this.hitT > 0, this.crit, Math.ceil(this.blowT / 0.15), Math.ceil(this.gate.a * 3), this.gate.gold, this.sightText ?? '', this.prompt ?? '',
-      this.targetSig(), this.visible, this.chat.isOpen, this.marksSig, Math.floor(this.now), this.seen.size,
+      this.targetSig(), this.visible, this.chat.isOpen, this.roster.shown, this.marksSig, Math.floor(this.now), this.seen.size,
     ].join('|');
   }
 
@@ -225,10 +226,11 @@ export class PlayHud {
       look: this.look(),
       prompt: this.prompt === tx('prompt:take_control') ? this.prompt : null,
       sight: this.sightText,
-      crew: this.crew(),
+      // the roster held with Tab covers the right column: the crew, the Guide's step and the toasts make way (5.24)
+      crew: this.roster.shown ? null : this.crew(),
       states: this.states(),
-      tracker: this.tracker(),
-      toast: this.toasts[0] ?? null,
+      tracker: this.roster.shown ? null : this.tracker(),
+      toast: this.roster.shown ? null : this.toasts[0] ?? null,
       banner: this.banners[0] ? { frame: this.banners[0].frame, title: this.banners[0].title, line: this.banners[0].line || undefined, colour: lineOf(this.banners[0].frame) } : null,
       feed: this.feed.map((f) => ({ text: tx('toast:pickup', { n: f.n, item: f.name, total: f.total }), c: f.c })),
       saved: this.savedT > 0 ? tx('hud:saved') : null,

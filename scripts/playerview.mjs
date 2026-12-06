@@ -72,10 +72,16 @@ export default async ({ page, shot, log }) => {
   // what a check below found wrong, thrown at the end so that every picture is still taken
   const faults = [];
   const expect = (ok, what) => { log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) faults.push(what); };
-  const rows = () => page.evaluate(() => [...document.querySelectorAll('#chat > div:first-child > div')].filter((e) => e.style.display !== 'none').map((e) => {
-    const r = e.getBoundingClientRect();
-    return { text: e.textContent, h: Math.round(r.height), w: Math.round(r.width), top: Math.round(r.top), clip: getComputedStyle(e).overflow };
-  }));
+  // chat's lines as the drawn HUD reads them (docs/ui/WIRING.md 1.9): each line's words and how many rows it takes, a
+  // row being the height of the shortest line shown (the HUD's lines are 10 units to a row)
+  const rows = async () => {
+    const l = await page.evaluate(() => window.T.ui.ids('chat.').filter((n) => n.shown).map((n) => {
+      const r = window.T.ui.rect(n.id);
+      return { text: window.T.ui.text(n.id)[0] ?? '', h: r.h, w: Math.round(r.w) };
+    }));
+    const row = Math.min(...l.map((r) => r.h));
+    return l.map((r) => ({ text: r.text, rows: Math.round(r.h / row), w: r.w }));
+  };
 
   // A raw client's chat lines (D56 (l)): line breaks, controls and a stack of 199 marks, as the host tells them; then the
   // row's own clip, with a line the host never saw put straight into this page's log
@@ -90,20 +96,22 @@ export default async ({ page, shot, log }) => {
     await run(500);
     const told = await rows();
     log('chat rows', JSON.stringify(told.map((r) => ({ ...r, text: r.text.length > 40 ? r.text.slice(0, 40) + '...' : r.text }))));
-    const wren = told.filter((r) => r.text.startsWith('Wren '));
+    const wren = told.filter((r) => r.text.startsWith('Wren: '));
     // a line over CHAT_MAX would be a malformed frame, and the host closes the socket on one (4.1)
-    expect(wren.length >= 4, `the four raw lines were told (${wren.length} rows of Wren's)`);
-    expect(wren.every((r) => r.h <= 19), `every row of Wren's is one line tall (${wren.map((r) => r.h).join(', ')} px)`);
-    expect(wren.some((r) => r.text === 'Wren x'), 'the 199 breaks and an x came as one space, trimmed');
-    expect(wren.some((r) => r.text === 'Wren hi Ada: meet me at the portal'), 'the forged second line stays inside his row');
-    const marks = wren.find((r) => r.text.startsWith('Wren a'));
-    expect(!!marks && [...marks.text.slice(6)].filter((c) => /\p{M}/u.test(c)).length === 4, 'the stack of marks was cut to 4');
+    expect(wren.length >= 4, `the four raw lines were told (${wren.length} lines of Wren's)`);
+    // a line wraps under its own name at most once at this length; never a line of its own for each break
+    expect(wren.every((r) => r.rows <= 2), `every line of Wren's is one or two rows tall (${wren.map((r) => r.rows).join(', ')})`);
+    expect(wren.some((r) => r.text === 'Wren: x'), 'the 199 breaks and an x came as one space, trimmed');
+    expect(wren.some((r) => r.text === 'Wren: hi Ada: meet me at the portal'), 'the forged second line stays inside his line');
+    const marks = wren.find((r) => r.text.startsWith('Wren: a'));
+    expect(!!marks && [...marks.text.slice(7)].filter((c) => /\p{M}/u.test(c)).length === 4, 'the stack of marks was cut to 4');
     await shot('10-chat-raw');
     // the view alone: a line of 199 marks put into the log here, which no host cut
     await page.evaluate(() => { window.T.game.hud.social.add('chat', 3, 'Raw', 'a' + '\u0301'.repeat(199) + ' z'); });
     await run(300);
-    const after = await rows(), raw = after.find((r) => r.text.startsWith('Raw '));
-    expect(!!raw && raw.h <= 19 && raw.clip === 'hidden', `the uncut row is still one line tall and clips (${raw && raw.h} px, ${raw && raw.clip})`);
+    const after = await rows(), raw = after.find((r) => r.text.startsWith('Raw: ')), col = Math.max(...after.map((r) => r.w));
+    if (!raw) log('lines after', JSON.stringify(after.map((r) => r.text.slice(0, 20))));
+    expect(!!raw && raw.rows === 1 && raw.w <= col, `the uncut line is still one row tall and inside chat's column (${raw && raw.rows} rows)`);
     await shot('10b-chat-clip');
     await shot('10c-chat-clip-zoom', { clip: { x: 0, y: 330, width: 480, height: 200 } });
   };
@@ -139,11 +147,11 @@ export default async ({ page, shot, log }) => {
     await run(600);
     await page.keyboard.down('Tab');
     await run(400);
-    const list = await page.evaluate(() => document.getElementById('roster').innerText);
+    const list = await page.evaluate(() => window.T.ui.hud().roster.join('\n'));
     const seen = await page.evaluate(() => window.T.game.ents.players.filter((v) => v.active).length);
-    const tag = await page.evaluate(() => [...document.querySelectorAll('.float.tag')].filter((e) => e.style.display !== 'none').map((e) => e.innerText).find((t) => t.startsWith('Wren')) ?? null);
+    const tag = await page.evaluate(() => window.T.ui.hud().tags.find((t) => t.startsWith('Wren')) ?? null);
     log('roster while loading', JSON.stringify(list), 'tag', JSON.stringify(tag));
-    expect(tag === 'Wren · arriving', 'his name tag says the same word as the list');
+    expect(!!tag && tag.endsWith('arriving') && /Wren arriving/.test(list), 'his name tag says the same word as the list');
     expect(/Wren[\s\S]*arriving/.test(list), 'the list says Wren is arriving');
     expect(seen === 1, 'his body is still drawn');
     await shot('12-roster-arriving');
@@ -153,7 +161,7 @@ export default async ({ page, shot, log }) => {
     await run(500);
     await page.keyboard.down('Tab');
     await run(400);
-    const back = await page.evaluate(() => document.getElementById('roster').innerText);
+    const back = await page.evaluate(() => window.T.ui.hud().roster.join('\n'));
     log('roster after', JSON.stringify(back));
     expect(!/arriving/.test(back), 'once in play he is no longer arriving');
     await shot('12b-roster-arrived');

@@ -368,6 +368,7 @@ const SURFACES = {
   // -- lane books (ui-books): surfaces here
   'ui.books':     { about: 'Words of the drawn journal, Known and the skill tree (docs/ui/WIRING.md 6.2, lane books)', voice: 'label', limit: 60, assign: 'ui-books' },
   // -- lane crew (ui-crew): surfaces here
+  'ui.crew':      { about: 'Words of the drawn map, chat and roster (docs/ui/WIRING.md 6.2, crew)', voice: 'label', limit: 48, assign: 'ui-crew' },
   // -- lane menus (ui-menus): surfaces here
 };
 /** The file each step 5 entry is written in where its surface is shared with step 4 or another part (0.8). */
@@ -595,6 +596,11 @@ const UI_BOOKS = {
   m_away: ['{n}', '{direction}'], where_named: ['{place}', '{way}'], gives: ['{n}'], 'for': ['{name}'], pays: ['{pay}'], give_at: ['{name}'], paid_at: ['{name}'], away: [], level_job: ['{n}', '{job}'], not_here: [], tonight_stone: ['{stone}', '{sitter}'], asked: [], standing: [], crew: [], open: ['{n}'], tonight: [], raised: [], lowered: [], opens: [], level: [], worn: [],
   'more_1': [], 'more_n': ['{n}'], 'not_met': [], 'not_found': [], 'found': [], 'sort': [], 'sort_1': [], 'sort_2': [], 'killed': [], 'day': ['{n}'], 'back_1': [], 'back_n': ['{n}'], 'drops': [], 'remains_tip': [], 'site.ruinNest': [], 'site.swampMud': [], 'site.mudStore': [], 'site.storeRoom': [], 'site.vault': [], 'site.columnTop': [], 'site.oldStand': [], 'site.roost': [], 'site.raySpot': [], 'site.stump': [], 'cx_sec.creatures': [], 'cx_sec.matter': [], 'cx_sec.places': [], 'cx_sec.peoples': [], 'cx_sec.old': [], 'cx_sp.creatures': [], 'cx_sp.eight': [], 'cx_sp.elders': [], 'cx_sp.matter': [], 'cx_sp.places': [], 'cx_sp.sites': [], 'cx_sp.ground': [], 'cx_sp.peoples': [], 'cx_sp.old': [], 'cx_bl.creatures': [], 'cx_bl.eight': [], 'cx_bl.elders': [], 'cx_bl.matter': [], 'cx_bl.places': [], 'cx_bl.sites': [], 'cx_bl.ground': [], 'cx_bl.peoples': [], 'cx_bl.old': [],
 };
+/** Lane crew's words of step 6 (ui-crew.json), and the slots of those that take any. */
+const UI_CREW = ['roster_where', 'roster_level', 'roster_far', 'roster_lost', 'roster_elsewhere',
+  'point_at', 'farther', 'farthest', 'closer', 'closest', 'mark', 'remove', 'cooling', 'recall_bed', 'recall_spawn', 'no_stone', 'way', 'at', 'at_unwalked',
+  'more_places', 'room', 'room_shut', 'room_none', 'road', 'stride_one'];
+const UI_CREW_SLOTS = { cooling: ['{s}'], way: ['{n}', '{dir}'], at: ['{x}', '{z}', '{country}'], at_unwalked: ['{x}', '{z}'], more_places: ['{n}'], road: ['{n}'] };
 {
   const TOWNSFOLK = ['wayfinder', 'provisioner', 'smith', 'apothecary', 'tinker', 'runescribe', 'beastcaller'];
   const ELDERS = ['elder_shade', 'elder_lurker', 'elder_gnawer', 'elder_knight', 'elder_stalker', 'elder_thorn', 'elder_bat', 'elder_ray', 'elder_shard'];
@@ -612,6 +618,7 @@ const UI_BOOKS = {
   // -- lane books: entries here
   for (const [k, slots] of Object.entries(UI_BOOKS)) e('ui.books', k, 'ui-books', slots.length ? { slots } : {});
   // -- lane crew: entries here
+  for (const k of UI_CREW) e('ui.crew', k, 'ui-crew', UI_CREW_SLOTS[k] ? { slots: UI_CREW_SLOTS[k] } : {});
   // -- lane menus: entries here
   // 2.10 (parts 1 and 2)
   for (const k of ['edge', 'weight', 'fire', 'loose', 'fall', 'sun']) e('harm.name', k, 'rpg-harm');
@@ -733,7 +740,7 @@ function L(surface, key, file, needle, o = {}) {
 const G = 'src/game.ts', ACT = 'src/sim/actions.ts', EV = 'src/sim/events.ts', TRV = 'src/sim/travel.ts', NPC = 'src/sim/npcs.ts', PLY = 'src/sim/player.ts',
   GATE = 'src/sim/gates.ts', OPS = 'src/sim/invops.ts', CMB = 'src/client/combat.ts', WIN = 'src/ui/web/shell.ts', MENU = 'src/ui/menus.ts', HUD = 'src/ui/play/hud.ts',
   QV = 'src/ui/questView.ts', HOST = 'src/net/host.ts', MAIN = 'src/main.ts', IDB = 'src/storage/idb.ts', CH = 'src/sim/cheats.ts', INVC = 'src/client/invclient.ts',
-  SRC = 'src/data/sources.ts', RULES = 'src/sim/rules.ts', SIM = 'src/sim/sim.ts', WORKER = 'src/net/worker-client.ts', ROSTER = 'src/ui/roster.ts', SOC = 'src/client/social.ts';
+  SRC = 'src/data/sources.ts', RULES = 'src/sim/rules.ts', SIM = 'src/sim/sim.ts', WORKER = 'src/net/worker-client.ts', ROSTER = 'src/ui/play/crew.ts', SOC = 'src/client/social.ts';
 
 // ---- the three attacks ----
 L('banner', 'raid.start', EV, 'A raid gathers in the dark', { needs: ['event:raid'] });
