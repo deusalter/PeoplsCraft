@@ -1,0 +1,337 @@
+// The world map (section 6, World map; docs/ui/WIRING.md 3.9): a stone slab with a tab for each realm and each sealed
+// store the crew stands in, the chart in a well that pans and zooms by whole steps, the known places and the crew in a
+// list, the eight kinds of mark, and Travel to one's own near end. The chart's ground is a kept picture the feeder works
+// out a strip at a time (parts/chart.ts); this screen lays it down and draws the marks over it.
+import { ALTAR_MARK, GATE_MARK, MOUTH_MARK, OWN_ARROW } from '../../art/chart';
+import { HEADS } from '../../art/heads';
+import { COMPASS_MARKS, PING, ROAD_MARK } from '../../art/marks';
+import { SMALL } from '../../font/face';
+import { measure } from '../../font/measure';
+import { box, cut } from '../../font/wrap';
+import type { KeyEv, Node, Screen, Tip } from '../../node';
+import { type Colour, SEATS } from '../../palette';
+import type { PixelMap } from '../../pixmap';
+import { button, iconButton } from '../../parts/button';
+import { BED_MARK, ELDER_GONE, type KeptPicture, MARK_KINDS, PLACE_MARKS, chartUnit, chartWorld } from '../../parts/chart';
+import { frameWell, type RowSpec, well } from '../../parts/well';
+import { tabbedSlab } from '../../parts/tabs';
+import type { Surface } from '../../surface';
+import { firstFocus, placeWindow } from '../books-common';
+
+/** What the chart draws at a place: one's own arrow, a friend's head, a ping, a mark, a place, a bed, the fall, a held
+ *  road, the stair up or a locked door of a store. */
+export type ThingKind = 'me' | 'friend' | 'ping' | 'mark' | 'place' | 'bed' | 'fall' | 'road' | 'stair' | 'door';
+export type PlaceGlyph = 'altar' | 'gate' | 'mouth' | 'village' | 'elder' | 'store' | 'site';
+
+export interface ChartThing {
+  kind: ThingKind;
+  /** In strides, x east and z south. */
+  x: number; z: number;
+  /** Said under the pointer (W3) and on its row of the list. */
+  name: string;
+  /** A friend's head, a ping, the setter of a mark, a friend's bed; one's own arrow. */
+  seat?: number;
+  /** A mark's kind, 0 to 7. */
+  icon?: number;
+  glyph?: PlaceGlyph;
+  /** An older animal killed and not yet back. */
+  grey?: boolean;
+  /** One's own arrow: north, east, south, west. */
+  facing?: number;
+  /** A road's pending count, and whether one stands at it. */
+  count?: number; here?: boolean;
+  /** A mark's id, for a right press. */
+  id?: number;
+  /** One's own bed, in growth.lt. */
+  mine?: boolean;
+}
+
+export interface MapRow {
+  id: string;
+  name: string;
+  /** A player's name in their colour; salt else. */
+  colour?: Colour;
+  /** After the name in root.4: "Killed". */
+  note?: string;
+  /** The glyph or head the chart draws for it. */
+  thing?: ChartThing;
+  /** Where choosing it centres the chart; null for a row on another chart. */
+  at?: { x: number; z: number } | null;
+  /** The last place before the crew: a rule of root.3 on its bottom row. */
+  rule?: boolean;
+  /** "4 more places", which lists them all. */
+  more?: boolean;
+  /** A header that cannot be chosen. */
+  head?: boolean;
+}
+
+export interface MapWords {
+  pointAt: string; farther: string; farthest: string; closer: string; closest: string;
+  /** W10's two words, after the left and the right mouse marks. */
+  mark: string; remove: string;
+  /** The eight kinds of mark, for their buttons' tooltips. */
+  kinds: readonly string[];
+}
+
+export interface MapView {
+  /** W1: the place's name. */
+  title: string;
+  tabs: { id: string; icon: string; name: string }[];
+  tab: number;
+  /** Strides to the unit, and the steps the chart has. */
+  zoom: number; zooms: readonly number[];
+  /** The place at the middle of the chart, in strides. */
+  centre: { x: number; z: number };
+  /** The ground, kept between frames and worked out by the feeder. */
+  picture: KeptPicture;
+  things: ChartThing[];
+  /** A held stone's reach, as a ring of dots. */
+  rings: { x: number; z: number; r: number }[];
+  /** The pings are drawn this beat of their blink. */
+  blink: boolean;
+  rows: MapRow[];
+  chosen: number;
+  /** The kind of mark a press on the chart sets, or null where none can be set (a store's plan). */
+  kind: number | null;
+  travel: { label: string; disabled: boolean; line: string; refused: boolean; way: string | null };
+  /** What a world point under the pointer is (W3), given the thing drawn there if any. */
+  under(x: number, z: number, thing: ChartThing | null): string;
+  words: MapWords;
+  /** Where a drag began and whether it has moved, kept by the feeder: the screen is built again at every step of a pan. */
+  grab: { x: number; z: number; panned: boolean };
+  onTab(i: number): void;
+  onPan(x: number, z: number): void;
+  onZoom(d: number): void;
+  onChoose(row: number): void;
+  onKind(k: number): void;
+  onMark(x: number, z: number): void;
+  onUnmark(id: number): void;
+  onTravel(): void;
+  onClose(): void;
+}
+
+// The chart is 168 square so that the list beside it is 120 wide and a handle of sixteen is not cut.
+export const MAP_W = 312, MAP_H = 212, CHART_W = 168, CHART_H = 168;
+const W = MAP_W, H = MAP_H, CW = CHART_W, CH = CHART_H, LIST_X = 184, LIST_W = 120;
+/** The zoom buttons, 16 square, the last ending at the chart well's right edge. */
+const ZB = 16, ZOOM_Y = 191, ZOOM_IN_X = 8 + CW + 2 - ZB, ZOOM_OUT_X = ZOOM_IN_X - ZB - 2;
+/** List rows 11 tall: eight show over the kinds of mark (W6, 96 tall), eleven in a store's tab, which has no marks. */
+const ROW = 11, LIST_H = 96, LIST_H_STORE = 130;
+/** A press nearer than this many units to a thing is on it. */
+const NEAR = 5, NEAR_MARK = 6;
+
+const unitOf = (v: MapView, x: number, z: number): [number, number] => chartUnit(CW, CH, v.zoom, v.centre.x, v.centre.z, x, z);
+
+const placeMark = (t: ChartThing): PixelMap | null => {
+  switch (t.glyph) {
+    case 'altar': return ALTAR_MARK;
+    case 'gate': return GATE_MARK;
+    case 'mouth': return MOUTH_MARK;
+    case 'elder': return t.grey ? ELDER_GONE : PLACE_MARKS.elder;
+    case 'village': case 'store': case 'site': return PLACE_MARKS[t.glyph];
+    default: return null;
+  }
+};
+
+/** Draws a thing with its middle at u, w. */
+function paintThing(s: Surface, t: ChartThing, u: number, w: number): void {
+  const seat = SEATS[(Math.max(1, t.seat ?? 1) - 1) % SEATS.length];
+  switch (t.kind) {
+    case 'me': s.draw(OWN_ARROW[(t.facing ?? 0) & 3], u - 3, w - 3, { tint: seat }); return;
+    case 'friend': s.map(HEADS[(Math.max(1, t.seat ?? 1) - 1) % HEADS.length], u - 5, w - 5); return;
+    case 'ping': s.draw(PING, u - 4, w - 6, { tint: seat }); return;
+    case 'mark': s.draw(MARK_KINDS[t.icon ?? 0] ?? MARK_KINDS[0], u - 3, w - 3, { tint: t.seat ? seat : 'ember.lt' }); return;
+    case 'bed': s.draw(BED_MARK, u - 3, w - 3, { tint: t.mine ? 'growth.lt' : seat }); return;
+    case 'fall': s.map(COMPASS_MARKS.fell, u - 3, w - 3); return;
+    case 'place': { const m = placeMark(t); if (m) s.map(m, u - 3, w - 3); return; }
+    case 'road': {
+      if (t.here) { s.fill(u - 5, w - 5, 11, 1, 'salt'); s.fill(u - 5, w + 5, 11, 1, 'salt'); s.fill(u - 5, w - 4, 1, 9, 'salt'); s.fill(u + 5, w - 4, 1, 9, 'salt'); }
+      s.map(ROAD_MARK, u - 3, w - 3);
+      const n = String(t.count ?? 0);
+      // the count ringed in root.0, as the level's figure is
+      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) s.text(n, u + 6 + dx, w - 2 + dy, 'root.0', false, SMALL);
+      s.text(n, u + 6, w - 2, 'salt', false, SMALL);
+      return;
+    }
+    case 'stair':
+      s.fill(u - 4, w - 4, 9, 9, 'root.0');
+      for (let k = 0; k < 4; k++) { s.fill(u - 3, w - 3 + k * 2, 7, 1, 'stone.hi'); s.fill(u - 3, w - 2 + k * 2, 7, 1, k === 3 ? 'stone.dk' : 'stone.sh'); }
+      return;
+    case 'door': return;
+  }
+}
+
+/** The order of drawing: places under marks under beds and the fall, pings over those, heads, and one's own arrow last. */
+const LAYER: Record<ThingKind, number> = { place: 0, door: 0, stair: 0, road: 1, mark: 2, bed: 3, fall: 3, ping: 4, friend: 5, me: 6 };
+
+/** A held stone's reach: a dot 2 by 2 of ember.lt in a root.0 frame every 6 units along the ring, no line. */
+function paintRing(s: Surface, u: number, w: number, r: number): void {
+  const n = Math.max(8, Math.round((2 * Math.PI * r) / 6));
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2, x = Math.round(u + Math.cos(a) * r), y = Math.round(w + Math.sin(a) * r);
+    s.fill(x - 2, y - 2, 4, 4, 'root.0');
+    s.fill(x - 1, y - 1, 2, 2, 'ember.lt');
+  }
+}
+
+/** A row of the list, in its 11: the glyph or head the chart draws at 3, 2 or 1, 0; the name's cell at 14, 0; a note
+ *  after it in root.4; the last place's rule of root.3 on its bottom row. */
+function paintRow(s: Surface, r: MapRow, w: number, h: number): void {
+  if (r.head) { s.text(cut(r.name, w - 6), 3, 0, 'root.4', true); return; }
+  const t = r.thing;
+  if (t) {
+    if (t.kind === 'friend' || t.kind === 'me') s.map(HEADS[(Math.max(1, t.seat ?? 1) - 1) % HEADS.length], 1, 0);
+    else paintThing(s, t.kind === 'road' ? { ...t, here: false, count: undefined } : t, 6, 5);
+  }
+  const room = w - 14 - 2;
+  const note = r.note ? ` ${r.note}` : '';
+  const name = cut(r.name, Math.max(12, room - (note ? measure(note) : 0)));
+  const end = s.text(name, 14, 0, r.more ? 'root.4' : r.colour ?? 'salt', true);
+  if (note) s.text(note, 14 + end, 0, 'root.4', true);
+  if (r.rule) s.fill(0, h - 1, w, 1, 'root.3');
+}
+
+/** A zoom button's tooltip. */
+const zoomTip = (text: string) => (live: { hover: boolean }): Tip | null => (live.hover ? { lines: [{ text, c: 'salt' }], delay: 0.4 } : null);
+
+export const mapScreen: Screen<MapView> = (v, ui) => {
+  firstFocus(ui, 'map', null);
+  const store = v.kind === null;
+  const hover = { x: 0, z: 0, on: false, thing: null as ChartThing | null, text: '' };
+  const drawn = [...v.things].filter((t) => t.kind !== 'ping' || v.blink).sort((a, b) => LAYER[a.kind] - LAYER[b.kind]);
+  /** The thing nearest a unit of the chart within `r`, the one drawn on top first. */
+  const thingAt = (ex: number, ey: number, r: number, only?: ThingKind): ChartThing | null => {
+    let best: ChartThing | null = null, bd = r * r + 1;
+    for (let i = v.things.length - 1; i >= 0; i--) {
+      const t = v.things[i];
+      if (only ? t.kind !== only : !t.name) continue;
+      const [u, w] = unitOf(v, t.x, t.z), d = (u - ex) ** 2 + (w - ey) ** 2;
+      if (d < bd) { bd = d; best = t; }
+    }
+    return best;
+  };
+  const chart: Node = {
+    id: 'map.chart', x: 0, y: 0, w: CW, h: CH, takes: true,
+    read: { label: v.title },
+    paint: (s) => {
+      v.picture.paint(s, 0, 0);
+      s.clip(0, 0, CW, CH);
+      for (const r of v.rings) { const [u, w] = unitOf(v, r.x, r.z); paintRing(s, u, w, Math.round(r.r / v.zoom)); }
+      for (const t of drawn) {
+        let [u, w] = unitOf(v, t.x, t.z);
+        // one's own arrow stays at the chart's edge when one stands off it
+        if (t.kind === 'me') { u = Math.max(3, Math.min(CW - 4, u)); w = Math.max(3, Math.min(CH - 4, w)); }
+        else if (u < -8 || w < -8 || u > CW + 8 || w > CH + 8) continue;
+        paintThing(s, t, u, w);
+      }
+      s.unclip();
+    },
+    on: {
+      down: (e) => {
+        v.grab.x = v.centre.x; v.grab.z = v.centre.z; v.grab.panned = false;
+        if (e.button === 2) { const t = thingAt(e.x, e.y, NEAR_MARK, 'mark'); if (t?.id !== undefined) { ui.cue('take'); v.onUnmark(t.id); } }
+      },
+      drag: (e) => {
+        if (e.button !== 0 || e.phase === 'end') return;
+        if (Math.abs(e.dx) + Math.abs(e.dy) > 2) v.grab.panned = true;
+        if (v.grab.panned) v.onPan(v.grab.x - e.dx * v.zoom, v.grab.z - e.dy * v.zoom);
+      },
+      click: (e) => {
+        if (e.button !== 0 || v.grab.panned || v.kind === null) return;
+        const [x, z] = chartWorld(CW, CH, v.zoom, v.centre.x, v.centre.z, e.x, e.y);
+        ui.cue('put');
+        v.onMark(x, z);
+      },
+      wheel: (e) => { v.onZoom(e.notches > 0 ? -1 : 1); return true; },
+      move: (e) => {
+        const [x, z] = chartWorld(CW, CH, v.zoom, v.centre.x, v.centre.z, e.x, e.y);
+        const t = thingAt(e.x, e.y, NEAR);
+        const text = v.under(x, z, t);
+        hover.on = true; hover.x = x; hover.z = z;
+        if (t !== hover.thing || text !== hover.text) { hover.thing = t; hover.text = text; ui.wake(); }
+      },
+      leave: () => { hover.on = false; hover.thing = null; hover.text = ''; ui.wake(); },
+    },
+  };
+  const listH = store ? LIST_H_STORE : LIST_H;
+  const rows: RowSpec[] = v.rows.map((r) => ({ id: r.id, name: r.name, disabled: r.head, body: (s, w, h) => paintRow(s, r, w, h) }));
+  const kids: Node[] = [
+    frameWell({ x: 8, y: 18, w: CW + 2, h: CH + 2, host: 'stone', kids: [chart] }),
+    {
+      // W3: what is under the pointer, never the slab's title again
+      id: 'map.under', x: 8, y: 194, w: ZOOM_OUT_X - 12, h: 10,
+      read: { text: hover.on ? hover.text : v.words.pointAt },
+      paint: (s) => s.text(cut(hover.on ? hover.text : v.words.pointAt, ZOOM_OUT_X - 12), 0, 0, hover.on ? 'ink' : 'ink.faded'),
+    },
+    button({ id: 'btn:map-out', x: ZOOM_OUT_X, y: ZOOM_Y, w: ZB, h: ZB, ramp: 'stone', label: '-', disabled: v.zoom === v.zooms[0], onPress: () => v.onZoom(-1), tip: zoomTip(v.zoom === v.zooms[0] ? v.words.farthest : v.words.farther) }),
+    button({ id: 'btn:map-in', x: ZOOM_IN_X, y: ZOOM_Y, w: ZB, h: ZB, ramp: 'stone', label: '+', disabled: v.zoom === v.zooms[v.zooms.length - 1], onPress: () => v.onZoom(1), tip: zoomTip(v.zoom === v.zooms[v.zooms.length - 1] ? v.words.closest : v.words.closer) }),
+    well({
+      id: `map.places.${v.tab}`, x: LIST_X, y: 18, w: LIST_W, h: listH, rowH: ROW, host: 'stone', ui, rows, chosen: v.chosen,
+      onChoose: (k) => { if (!v.rows[k]?.head) v.onChoose(k); },
+    }),
+  ];
+  if (v.kind !== null) {
+    // W9: the eight kinds, the one a press on the chart sets drawn pressed; W10 under them
+    MARK_KINDS.forEach((m, i) => kids.push(iconButton({
+      id: `btn:mark-${i}`, x: LIST_X + 15 * i, y: 118, size: 14, ramp: 'stone', mark: m, name: v.words.kinds[i] ?? '',
+      force: i === v.kind ? { down: true, hover: true } : undefined, onPress: () => v.onKind(i),
+    })));
+    const hint = `{lmb} ${v.words.mark}  {rmb} ${v.words.remove}`;
+    kids.push({ id: 'map.hint', x: LIST_X, y: 136, w: LIST_W, h: 10, read: { text: hint }, paint: (s) => s.text(cut(hint, LIST_W), 0, 0, 'ink.faded') });
+  }
+  kids.push(
+    button({ id: 'btn:travel', x: LIST_X, y: 152, w: LIST_W, h: 16, ramp: 'stone', label: cut(v.travel.label, LIST_W - 6), disabled: v.travel.disabled, onPress: () => v.onTravel() }),
+    {
+      // W8: where Travel takes one, or why it cannot, then how far and which way on a line of its own
+      id: 'map.travel', x: LIST_X, y: 172, w: LIST_W, h: 30,
+      read: { text: [v.travel.line, v.travel.way ?? ''].filter(Boolean).join(' ') },
+      paint: (s) => {
+        const said = v.travel.refused ? `{cross} ${v.travel.line}` : v.travel.line;
+        const b = box(said, LIST_W, v.travel.way ? 2 : 3);
+        for (const l of b.lines) s.text(l.text, 0, l.y, v.travel.refused ? 'blood.dk' : 'ink');
+        if (v.travel.way) s.text(cut(v.travel.way, LIST_W), 0, b.lines.length * 10, 'ink');
+      },
+    },
+    {
+      // the name tag (5.25) of the friend under the pointer, over their head, drawn last so neither the chart's edge
+      // nor the list cuts it
+      x: 0, y: 0, w: W, h: H,
+      paint: (s) => {
+        const f = hover.thing;
+        if (!f || f.kind !== 'friend') return;
+        const [u, w] = unitOf(v, f.x, f.z);
+        const tw = measure(f.name) + 10;
+        const tx = Math.max(0, Math.min(W - tw, 9 + u - Math.floor(tw / 2))), ty = 19 + w - 5 - 13;
+        s.fill(tx, ty, tw, 11, 'root.1');
+        s.fill(tx + 1, ty + 2, 2, 7, SEATS[(Math.max(1, f.seat ?? 1) - 1) % SEATS.length]);
+        s.text(f.name, tx + 5, ty, 'salt', true);
+      },
+    },
+  );
+  const at = placeWindow(ui, W, H, 21);
+  const slab = tabbedSlab({
+    id: 'map.slab', x: at.x, y: at.y, w: W, h: H, ramp: 'stone', edge: 'top',
+    title: cut(v.title, W - 16),
+    tabs: v.tabs, chosen: v.tab, onTab: (i) => { ui.cue('tab'); v.onTab(i); }, kids,
+  });
+  return {
+    id: 'map', x: 0, y: 0, w: ui.w, h: ui.h,
+    paint: (s) => s.wash(0, 0, ui.w, ui.h, 'root.0', 2),
+    kids: [slab],
+    on: {
+      key: (e: KeyEv) => {
+        if (e.key === 'Escape' || e.code === 'KeyM') { v.onClose(); return true; }
+        if (e.key === '+' || e.key === '=') { v.onZoom(1); return true; }
+        if (e.key === '-') { v.onZoom(-1); return true; }
+        // 1 to 8 pick a kind of mark (WIRING 3.9); with no marks, 1 to 3 pick a tab
+        const n = Number(e.key);
+        if (n >= 1 && n <= 8 && v.kind !== null && !e.ctrl) { v.onKind(n - 1); return true; }
+        if (n >= 1 && n <= v.tabs.length && v.kind === null) { v.onTab(n - 1); return true; }
+        const d: Record<string, [number, number]> = { ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, -16], ArrowDown: [0, 16] };
+        if (d[e.key] && !ui.focused()?.startsWith('map.places') && !v.rows.some((r) => r.id === ui.focused())) {
+          v.onPan(v.centre.x + d[e.key][0] * v.zoom, v.centre.z + d[e.key][1] * v.zoom); return true;
+        }
+      },
+    },
+  };
+};

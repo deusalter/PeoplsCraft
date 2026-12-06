@@ -751,7 +751,7 @@
    "voice": "label",
    "limit": 48,
    "assign": "ui-crew",
-   "entries": 5
+   "entries": 24
   }
  },
  "never_shown": [
@@ -21484,16 +21484,15 @@
    "surface": "map.ui",
    "key": "bed",
    "needs": [],
-   "file": "src/ui/mapView.ts",
-   "line": 127,
+   "file": "src/ui/play/map.ts",
+   "line": 133,
    "now": "",
    "voice": "label",
    "limit": 40,
    "assign": "rpg-map",
    "at": [
-    "src/ui/mapView.ts:127",
-    "src/ui/mapView.ts:156",
-    "src/ui/mapView.ts:157"
+    "src/ui/play/map.ts:133",
+    "src/ui/play/map.ts:134"
    ]
   },
   "map.ui:cooling": {
@@ -21501,7 +21500,7 @@
    "key": "cooling",
    "needs": [],
    "file": "src/ui/models/map.ts",
-   "line": 209,
+   "line": 233,
    "now": "",
    "voice": "label",
    "limit": 40,
@@ -21510,7 +21509,7 @@
     "{s}"
    ],
    "at": [
-    "src/ui/models/map.ts:209",
+    "src/ui/models/map.ts:233",
     "src/sim/known.ts:118"
    ]
   },
@@ -21518,16 +21517,12 @@
    "surface": "map.ui",
    "key": "fall",
    "needs": [],
-   "file": "src/ui/mapView.ts",
-   "line": 133,
+   "file": "src/ui/play/map.ts",
+   "line": 135,
    "now": "",
    "voice": "label",
    "limit": 40,
-   "assign": "rpg-map",
-   "at": [
-    "src/ui/mapView.ts:133",
-    "src/ui/mapView.ts:158"
-   ]
+   "assign": "rpg-map"
   },
   "map.ui:fight": {
    "surface": "map.ui",
@@ -21544,52 +21539,60 @@
    "surface": "map.ui",
    "key": "killed",
    "needs": [],
-   "file": "src/ui/mapView.ts",
-   "line": 160,
+   "file": "src/ui/play/map.ts",
+   "line": 129,
    "now": "",
    "voice": "label",
    "limit": 40,
-   "assign": "rpg-map"
+   "assign": "rpg-map",
+   "at": [
+    "src/ui/play/map.ts:129",
+    "src/ui/play/map.ts:154",
+    "src/ui/play/map.ts:155"
+   ]
   },
   "map.ui:known_none": {
    "surface": "map.ui",
    "key": "known_none",
    "needs": [],
-   "file": "src/ui/mapView.ts",
-   "line": 226,
+   "file": null,
+   "line": null,
    "now": "",
    "voice": "label",
    "limit": 40,
-   "assign": "rpg-map"
+   "assign": "rpg-map",
+   "planned": true
   },
   "map.ui:mark_add": {
    "surface": "map.ui",
    "key": "mark_add",
    "needs": [],
-   "file": "src/ui/mapView.ts",
-   "line": 140,
+   "file": null,
+   "line": null,
    "now": "",
    "voice": "label",
    "limit": 40,
-   "assign": "rpg-map"
+   "assign": "rpg-map",
+   "planned": true
   },
   "map.ui:mark_remove": {
    "surface": "map.ui",
    "key": "mark_remove",
    "needs": [],
-   "file": "src/ui/mapView.ts",
-   "line": 143,
+   "file": null,
+   "line": null,
    "now": "",
    "voice": "label",
    "limit": 40,
-   "assign": "rpg-map"
+   "assign": "rpg-map",
+   "planned": true
   },
   "map.ui:near_end": {
    "surface": "map.ui",
    "key": "near_end",
    "needs": [],
-   "file": "src/ui/mapView.ts",
-   "line": 156,
+   "file": "src/ui/play/map.ts",
+   "line": 133,
    "now": "",
    "voice": "label",
    "limit": 40,
@@ -21602,25 +21605,26 @@
    "surface": "map.ui",
    "key": "no_crossing",
    "needs": [],
-   "file": "src/ui/mapView.ts",
-   "line": 159,
+   "file": null,
+   "line": null,
    "now": "",
    "voice": "label",
    "limit": 40,
-   "assign": "rpg-map"
+   "assign": "rpg-map",
+   "planned": true
   },
   "map.ui:no_stone": {
    "surface": "map.ui",
    "key": "no_stone",
    "needs": [],
    "file": "src/ui/models/map.ts",
-   "line": 208,
+   "line": 232,
    "now": "",
    "voice": "label",
    "limit": 40,
    "assign": "rpg-map",
    "at": [
-    "src/ui/models/map.ts:208",
+    "src/ui/models/map.ts:232",
     "src/sim/known.ts:117"
    ]
   },
@@ -21628,19 +21632,20 @@
    "surface": "map.ui",
    "key": "title",
    "needs": [],
-   "file": "src/ui/mapView.ts",
-   "line": 119,
+   "file": null,
+   "line": null,
    "now": "",
    "voice": "label",
    "limit": 40,
-   "assign": "rpg-map"
+   "assign": "rpg-map",
+   "planned": true
   },
   "map.ui:travel": {
    "surface": "map.ui",
    "key": "travel",
    "needs": [],
-   "file": "src/ui/mapView.ts",
-   "line": 129,
+   "file": "src/ui/play/map.ts",
+   "line": 169,
    "now": "",
    "voice": "label",
    "limit": 40,
@@ -21686,89 +21691,97 @@
    "surface": "mark.name",
    "key": "danger",
    "needs": [],
-   "file": "src/ui/mapView.ts",
-   "line": 31,
+   "file": null,
+   "line": null,
    "now": "",
    "voice": "label",
    "limit": 12,
-   "assign": "rpg-map"
+   "assign": "rpg-map",
+   "planned": true
   },
   "mark.name:gate": {
    "surface": "mark.name",
    "key": "gate",
    "needs": [],
-   "file": "src/ui/mapView.ts",
-   "line": 31,
+   "file": null,
+   "line": null,
    "now": "",
    "voice": "label",
    "limit": 12,
-   "assign": "rpg-map"
+   "assign": "rpg-map",
+   "planned": true
   },
   "mark.name:house": {
    "surface": "mark.name",
    "key": "house",
    "needs": [],
-   "file": "src/ui/mapView.ts",
-   "line": 31,
+   "file": null,
+   "line": null,
    "now": "",
    "voice": "label",
    "limit": 12,
-   "assign": "rpg-map"
+   "assign": "rpg-map",
+   "planned": true
   },
   "mark.name:ore": {
    "surface": "mark.name",
    "key": "ore",
    "needs": [],
-   "file": "src/ui/mapView.ts",
-   "line": 31,
+   "file": null,
+   "line": null,
    "now": "",
    "voice": "label",
    "limit": 12,
-   "assign": "rpg-map"
+   "assign": "rpg-map",
+   "planned": true
   },
   "mark.name:path": {
    "surface": "mark.name",
    "key": "path",
    "needs": [],
-   "file": "src/ui/mapView.ts",
-   "line": 31,
+   "file": null,
+   "line": null,
    "now": "",
    "voice": "label",
    "limit": 12,
-   "assign": "rpg-map"
+   "assign": "rpg-map",
+   "planned": true
   },
   "mark.name:point": {
    "surface": "mark.name",
    "key": "point",
    "needs": [],
-   "file": "src/ui/mapView.ts",
-   "line": 31,
+   "file": null,
+   "line": null,
    "now": "",
    "voice": "label",
    "limit": 12,
-   "assign": "rpg-map"
+   "assign": "rpg-map",
+   "planned": true
   },
   "mark.name:stone": {
    "surface": "mark.name",
    "key": "stone",
    "needs": [],
-   "file": "src/ui/mapView.ts",
-   "line": 31,
+   "file": null,
+   "line": null,
    "now": "",
    "voice": "label",
    "limit": 12,
-   "assign": "rpg-map"
+   "assign": "rpg-map",
+   "planned": true
   },
   "mark.name:store": {
    "surface": "mark.name",
    "key": "store",
    "needs": [],
-   "file": "src/ui/mapView.ts",
-   "line": 31,
+   "file": null,
+   "line": null,
    "now": "",
    "voice": "label",
    "limit": 12,
-   "assign": "rpg-map"
+   "assign": "rpg-map",
+   "planned": true
   },
   "matter.name:coal": {
    "surface": "matter.name",
@@ -23441,7 +23454,11 @@
    "voice": "label",
    "limit": 12,
    "assign": "system",
-   "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar"
+   "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar",
+   "at": [
+    "src/ui/play/map.ts:54",
+    "src/ui/questView.ts:43"
+   ]
   },
   "realm:dir.n": {
    "surface": "realm",
@@ -23453,7 +23470,11 @@
    "voice": "label",
    "limit": 12,
    "assign": "system",
-   "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar"
+   "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar",
+   "at": [
+    "src/ui/play/map.ts:54",
+    "src/ui/questView.ts:43"
+   ]
   },
   "realm:dir.ne": {
    "surface": "realm",
@@ -23465,7 +23486,11 @@
    "voice": "label",
    "limit": 12,
    "assign": "system",
-   "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar"
+   "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar",
+   "at": [
+    "src/ui/play/map.ts:54",
+    "src/ui/questView.ts:43"
+   ]
   },
   "realm:dir.nw": {
    "surface": "realm",
@@ -23477,7 +23502,11 @@
    "voice": "label",
    "limit": 12,
    "assign": "system",
-   "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar"
+   "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar",
+   "at": [
+    "src/ui/play/map.ts:54",
+    "src/ui/questView.ts:43"
+   ]
   },
   "realm:dir.s": {
    "surface": "realm",
@@ -23489,7 +23518,11 @@
    "voice": "label",
    "limit": 12,
    "assign": "system",
-   "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar"
+   "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar",
+   "at": [
+    "src/ui/play/map.ts:54",
+    "src/ui/questView.ts:43"
+   ]
   },
   "realm:dir.se": {
    "surface": "realm",
@@ -23501,7 +23534,11 @@
    "voice": "label",
    "limit": 12,
    "assign": "system",
-   "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar"
+   "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar",
+   "at": [
+    "src/ui/play/map.ts:54",
+    "src/ui/questView.ts:43"
+   ]
   },
   "realm:dir.sw": {
    "surface": "realm",
@@ -23513,7 +23550,11 @@
    "voice": "label",
    "limit": 12,
    "assign": "system",
-   "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar"
+   "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar",
+   "at": [
+    "src/ui/play/map.ts:54",
+    "src/ui/questView.ts:43"
+   ]
   },
   "realm:dir.w": {
    "surface": "realm",
@@ -23525,7 +23566,11 @@
    "voice": "label",
    "limit": 12,
    "assign": "system",
-   "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar"
+   "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar",
+   "at": [
+    "src/ui/play/map.ts:54",
+    "src/ui/questView.ts:43"
+   ]
   },
   "realm:enter.1": {
    "surface": "realm",
@@ -30355,6 +30400,222 @@
    "limit": 48,
    "assign": "ui-core"
   },
+  "ui.crew:at": {
+   "surface": "ui.crew",
+   "key": "at",
+   "needs": [],
+   "file": "src/ui/play/map.ts",
+   "line": 185,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-crew",
+   "slots": [
+    "{x}",
+    "{z}",
+    "{country}"
+   ]
+  },
+  "ui.crew:at_unwalked": {
+   "surface": "ui.crew",
+   "key": "at_unwalked",
+   "needs": [],
+   "file": "src/ui/play/map.ts",
+   "line": 183,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-crew",
+   "slots": [
+    "{x}",
+    "{z}"
+   ]
+  },
+  "ui.crew:closer": {
+   "surface": "ui.crew",
+   "key": "closer",
+   "needs": [],
+   "file": "src/ui/play/map.ts",
+   "line": 232,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-crew"
+  },
+  "ui.crew:closest": {
+   "surface": "ui.crew",
+   "key": "closest",
+   "needs": [],
+   "file": "src/ui/play/map.ts",
+   "line": 232,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-crew"
+  },
+  "ui.crew:cooling": {
+   "surface": "ui.crew",
+   "key": "cooling",
+   "needs": [],
+   "file": "src/ui/play/map.ts",
+   "line": 169,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-crew",
+   "slots": [
+    "{s}"
+   ]
+  },
+  "ui.crew:farther": {
+   "surface": "ui.crew",
+   "key": "farther",
+   "needs": [],
+   "file": "src/ui/play/map.ts",
+   "line": 232,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-crew"
+  },
+  "ui.crew:farthest": {
+   "surface": "ui.crew",
+   "key": "farthest",
+   "needs": [],
+   "file": "src/ui/play/map.ts",
+   "line": 232,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-crew"
+  },
+  "ui.crew:mark": {
+   "surface": "ui.crew",
+   "key": "mark",
+   "needs": [],
+   "file": "src/ui/play/map.ts",
+   "line": 233,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-crew"
+  },
+  "ui.crew:more_places": {
+   "surface": "ui.crew",
+   "key": "more_places",
+   "needs": [],
+   "file": "src/ui/play/map.ts",
+   "line": 161,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-crew",
+   "slots": [
+    "{n}"
+   ]
+  },
+  "ui.crew:no_stone": {
+   "surface": "ui.crew",
+   "key": "no_stone",
+   "needs": [],
+   "file": "src/ui/play/map.ts",
+   "line": 170,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-crew"
+  },
+  "ui.crew:point_at": {
+   "surface": "ui.crew",
+   "key": "point_at",
+   "needs": [],
+   "file": "src/ui/play/map.ts",
+   "line": 232,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-crew"
+  },
+  "ui.crew:recall_bed": {
+   "surface": "ui.crew",
+   "key": "recall_bed",
+   "needs": [],
+   "file": "src/ui/play/map.ts",
+   "line": 173,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-crew"
+  },
+  "ui.crew:recall_spawn": {
+   "surface": "ui.crew",
+   "key": "recall_spawn",
+   "needs": [],
+   "file": "src/ui/play/map.ts",
+   "line": 173,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-crew"
+  },
+  "ui.crew:remove": {
+   "surface": "ui.crew",
+   "key": "remove",
+   "needs": [],
+   "file": "src/ui/play/map.ts",
+   "line": 233,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-crew"
+  },
+  "ui.crew:road": {
+   "surface": "ui.crew",
+   "key": "road",
+   "needs": [],
+   "file": "src/ui/play/map.ts",
+   "line": 131,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-crew",
+   "slots": [
+    "{n}"
+   ]
+  },
+  "ui.crew:room": {
+   "surface": "ui.crew",
+   "key": "room",
+   "needs": [],
+   "file": "src/ui/play/map.ts",
+   "line": 180,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-crew"
+  },
+  "ui.crew:room_none": {
+   "surface": "ui.crew",
+   "key": "room_none",
+   "needs": [],
+   "file": "src/ui/play/map.ts",
+   "line": 180,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-crew"
+  },
+  "ui.crew:room_shut": {
+   "surface": "ui.crew",
+   "key": "room_shut",
+   "needs": [],
+   "file": "src/ui/play/map.ts",
+   "line": 180,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-crew"
+  },
   "ui.crew:roster_elsewhere": {
    "surface": "ui.crew",
    "key": "roster_elsewhere",
@@ -30409,6 +30670,21 @@
    "voice": "label",
    "limit": 48,
    "assign": "ui-crew"
+  },
+  "ui.crew:way": {
+   "surface": "ui.crew",
+   "key": "way",
+   "needs": [],
+   "file": "src/ui/play/map.ts",
+   "line": 58,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-crew",
+   "slots": [
+    "{n}",
+    "{dir}"
+   ]
   },
   "walker.say:dark": {
    "surface": "walker.say",

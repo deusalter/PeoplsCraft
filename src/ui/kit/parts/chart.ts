@@ -4,6 +4,7 @@
 // ground known), never every frame. The marks over it (heads, arrows, pings) are the screen's and are not kept.
 import { MAP_SHORE, MAP_TEXTURE, ROCK, type MapKind, type Texture } from '../art/chart';
 import { COLOURS, type Colour, ci } from '../palette';
+import { type PixelMap, coded, pixmap } from '../pixmap';
 import type { Surface } from '../surface';
 
 /** One kind of ground on the chart: its flat face, the lit tone along a side whose neighbour above or to the left stands
@@ -127,7 +128,7 @@ export function groundJob(src: GroundSource, w: number, h: number, zoom: number,
   const c0 = Math.floor(ox / CHART_CELL) - 1, r0 = Math.floor(oy / CHART_CELL) - 1;
   const sx = ((ox % CHART_CELL) + CHART_CELL) % CHART_CELL, sy = ((oy % CHART_CELL) + CHART_CELL) % CHART_CELL;
   const kinds = new Int16Array(gw * gh).fill(-2);
-  let next = 0;
+  let next = 0, steps = 0;
   return (cells, until) => {
     while (next < kinds.length) {
       const u = next % gw, r = Math.floor(next / gw);
@@ -135,8 +136,10 @@ export function groundJob(src: GroundSource, w: number, h: number, zoom: number,
       kinds[next++] = k === undefined ? -2 : k;
       if ((next & 7) === 0 && performance.now() > until) break;
     }
-    drawGround(cells, w, h, src.tones, kinds, gw, gh, sx, sy, ox, oy);
-    return next >= kinds.length;
+    const done = next >= kinds.length;
+    // a picture worked out within one budget replaces the last whole; a longer one shows strip by strip from its second
+    if (done || ++steps > 1) drawGround(cells, w, h, src.tones, kinds, gw, gh, sx, sy, ox, oy);
+    return done;
   };
 }
 
@@ -321,3 +324,32 @@ export function chartUnit(w: number, h: number, zoom: number, cx: number, cz: nu
 export function chartWorld(w: number, h: number, zoom: number, cx: number, cz: number, ux: number, uy: number): [number, number] {
   return [Math.round((ux + Math.round(cx / zoom) - Math.floor(w / 2)) * zoom), Math.round((uy + Math.round(cz / zoom) - Math.floor(h / 2)) * zoom)];
 }
+
+// The chart's own marks, 7 by 7, lit from the top left (World map, W2; WIRING 3.9). `c` takes the colour the chart
+// gives when it draws one: the setter's seat for a mark, a friend's seat for their bed.
+const tinted = (rows: string[], name: string, more: Record<string, Colour> = {}): PixelMap => pixmap({ rows, key: { K: 'root.0', c: 'tint', W: 'salt', ...more } }, name);
+
+/** The eight kinds of mark a player sets (point, house, danger, store, stone, gate, ore, way), in the setter's colour. */
+export const MARK_KINDS: readonly PixelMap[] = [
+  tinted(['..KKK..', '.KcccK.', 'KccWccK', 'KcWWWcK', 'KccWccK', '.KcccK.', '..KKK..'], 'chart.mark.point'),
+  tinted(['...K...', '..KcK..', '.KcccK.', 'KcccccK', '.KcKcK.', '.KcKcK.', '.KKKKK.'], 'chart.mark.house'),
+  tinted(['...K...', '..KcK..', '..KWK..', '.KcWcK.', '.KcccK.', 'KccWccK', 'KKKKKKK'], 'chart.mark.danger'),
+  tinted(['.KKKKK.', 'KcccccK', 'KKKKKKK', 'KccyccK', 'KcccccK', 'KcccccK', 'KKKKKKK'], 'chart.mark.store', { y: 'ember.hi' }),
+  tinted(['...K...', '..KWK..', '.KcccK.', '.KcccK.', '.KcccK.', 'KcccccK', 'KKKKKKK'], 'chart.mark.stone'),
+  tinted(['.KKKKK.', 'KcccccK', 'KcKKKcK', 'KcK.KcK', 'KcK.KcK', 'KcK.KcK', 'KKK.KKK'], 'chart.mark.gate'),
+  tinted(['...K...', '..KcK..', '.KcWcK.', 'KcWcccK', '.KcccK.', '..KcK..', '...K...'], 'chart.mark.ore'),
+  tinted(['KKK....', 'KcK....', 'KKKKK..', '..KcK..', '..KKKKK', '....KcK', '....KKK'], 'chart.mark.way'),
+];
+
+/** A bed: one's own in growth.lt, a friend's in their seat's colour (the compass's bed, coloured). */
+export const BED_MARK = tinted(['...K...', '..KcK..', '.KcccK.', 'KcccccK', 'KcKKKcK', 'KcK.KcK', 'KKK.KKK'], 'chart.bed');
+
+/** Places the chart knows besides altars, gates and the mouth: a village's roofs, an older animal's haunt, a store's
+ *  door, and any other site as a cairn of stones. An older animal killed and not yet back is drawn in root.4's greys. */
+export const PLACE_MARKS: Record<'village' | 'elder' | 'store' | 'site', PixelMap> = {
+  village: coded(['...K...', '..KoK..', '.KoOOK.', 'KoOOOOK', '.KHKHK.', '.KHKHK.', '.KKKKK.'], 'chart.place.village'),
+  elder: coded(['.K...K.', 'KrK.KrK', 'KrrKrrK', '.KrrrK.', '.KrWrK.', '..KrK..', '...K...'], 'chart.place.elder'),
+  store: coded(['.KKKKK.', 'KGGGGHK', 'KGKKKJK', 'KGKyKJK', 'KGKKKJK', 'KHJJJMK', 'KKKKKKK'], 'chart.place.store'),
+  site: coded(['.......', '..KKK..', '.KAGHK.', 'KAGGHJK', 'KGHHJJK', '.KKKKK.', '.......'], 'chart.place.site'),
+};
+export const ELDER_GONE = coded(['.K...K.', 'K3K.K3K', 'K33K33K', '.K333K.', '.K343K.', '..K3K..', '...K...'].map((r) => r.replace(/3/g, 'g').replace(/4/g, 'W')), 'chart.place.elder.gone');
