@@ -185,7 +185,8 @@ export function buildStore(w: ChunkWriter, plan: StorePlan): void {
   for (const q of plan.rooms) each(q.x - 1, q.y - 1, q.z - 1, q.x + q.w, q.y + q.h, q.z + q.d, wall);
   for (const h of plan.halls) each(h.x0 - 1, (h.floor ? h.y0 : h.y0) - 1, h.z0 - 1, h.x1 + 1, h.y1 + 1, h.z1 + 1, wall);
   for (const [cx, cy, cz] of plan.cut) each(cx - 1, cy - 1, cz - 1, cx + 1, cy + 1, cz + 1, (x, y, z) => { if (!inside(plan, x, y, z) && !plan.cut.some((c) => c[0] === x && c[1] === y && c[2] === z)) w.set(x, y, z, cutShell); });
-  const air = (x: number, y: number, z: number): void => { if (inside(plan, x, y, z) && !inFitted(plan, x, y, z)) w.set(x, y, z, 0); };
+  // a passage stops at a fitted room's shell; the room's own inside is cleared like any other
+  const air = (x: number, y: number, z: number): void => { if (inside(plan, x, y, z) && (roomAt(plan, x, y, z) >= 0 || !inFitted(plan, x, y, z))) w.set(x, y, z, 0); };
   for (const q of plan.rooms) each(q.x, q.y, q.z, q.x + q.w - 1, q.y + q.h - 1, q.z + q.d - 1, air);
   for (const h of plan.halls) each(h.x0, h.y0, h.z0, h.x1, h.y1, h.z1, air);
   for (const [cx, cy, cz] of plan.cut) each(cx, cy, cz, cx, cy, cz, (x, y, z) => w.set(x, y, z, 0));

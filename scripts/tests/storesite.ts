@@ -1,6 +1,7 @@
 // What the site tests of the stores (docs/rpg/DESIGN.md 9.13) share: the plan K.1 form at origins the real generator
 // makes in worlds of version 3, with the assertions every store's plan makes of its ground.
 import { B, BLOCKS } from '../../src/data/blocks';
+import { STORE_SPECS } from '../../src/data/stores';
 import { STORE_MARK, storePlan, type StorePlan } from '../../src/world/gen/stores';
 import { STRUCTS, structAt } from '../../src/world/gen/structures';
 import { Faults, type Origin, originsOf } from './sitelib';
@@ -34,6 +35,20 @@ export function checkStores(kind: string, want: number, maxRing: number, more?: 
       }
       ok(open === 0, `room ${i} is shut in its shell: ${open} open cells`);
     });
+    // every room of a step 5 store is open: nothing stands in it but what the plan puts there (a Sealed Store's rooms keep
+    // the old build's furnishing)
+    if (kind !== 'dungeon') {
+      const placed = new Set([...plan.extra, ...plan.chests, ...plan.nests].map(([x, y, z]) => `${x},${y},${z}`));
+      plan.rooms.forEach((r, i) => {
+        const fill = STORE_SPECS[kind as keyof typeof STORE_SPECS]?.fill.find((u) => u[0] === i);
+        let solid = 0;
+        for (let z = r.z; z < r.z + r.d; z++) for (let x = r.x; x < r.x + r.w; x++) for (let y = r.y; y < r.y + r.h; y++) {
+          const id = g.get(x, y, z);
+          if (id !== 0 && !placed.has(`${x},${y},${z}`) && !(fill && id === B[fill[1]])) solid++;
+        }
+        ok(solid === 0, `room ${i}${r.fitted ? ' (fitted)' : ''} has ${solid} cells of ground left in it`);
+      });
+    }
     for (const [x, y, z, table] of plan.chests) {
       const e = g.ent(x, y, z);
       ok(g.get(x, y, z) === B.chest && e?.kind === 'chest' && e.data === STORE_MARK + table, `the store chest ${table} at ${x},${y},${z}: ${g.key(x, y, z)} ${e?.data}`);
