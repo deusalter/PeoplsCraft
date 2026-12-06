@@ -185,3 +185,11 @@ export class PlayerBody implements Body {
     }
   }
 }
+
+/** A blow from (fx, fz) as the client's own body takes it: pushed away by `knock` less its resistance, and lifted off the
+ *  ground unless the resistance holds most of it or the body is planted (docs/rpg/DESIGN.md 4.2). */
+export function knockBody(b: PlayerBody, fx: number, fz: number, knock: number, knockRes: number, planted: boolean): void {
+  const dx = b.x - fx, dz = b.z - fz, l = Math.hypot(dx, dz) || 1, kr = 1 - Math.min(0.9, knockRes);
+  b.kbx += (dx / l) * knock * kr; b.kbz += (dz / l) * knock * kr;
+  if (b.onGround && kr > 0.3 && !planted) b.vy = 5;
+}

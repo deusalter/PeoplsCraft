@@ -4,7 +4,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { BOSSES } from '../../src/data/mobs';
-import { charge, GROUND, sitRig, stoneRig } from './stoneslib';
+import { altarUse, sitterBody, sitting } from '../../src/sim/stones';
+import { altarOf, ask, charge, GROUND, sitRig, stoneRig } from './stoneslib';
 
 const TICK = 1 / 72000;
 /** Carry the clock of day 1 across 0.50, the dusk tick `off` ticks into a second; true when a raid began. */
@@ -53,4 +54,33 @@ test('while one of the eight is up, no pack comes that dusk', () => {
   const m = r.sim.realms[0].mobs.spawn(BOSSES[0].key, 40.5, GROUND, 0.5)!;
   m.boss!.altar = [40, GROUND - 1, 0];
   assert.equal(across(r), false);
+});
+
+/** A charge of a heartroot on the first altar, as the `use` of a player with it in hand. */
+function lay(r: ReturnType<typeof sitRig>['r'], a: ReturnType<typeof sitRig>['a']): boolean {
+  const [x, y, z] = altarOf(r, 1);
+  a.inv.slots[0] = { k: 'heartroot', n: 1 }; a.inv.sel = 0; a.inv.touch();
+  return altarUse(r.sim, a, 1, x, y, z);
+}
+
+test('a charge sent in the dusk tick or at 0.55 is refused, the sitter has gone home and the raid begins', () => {
+  for (const late of [false, true]) {
+    const { r, a } = sitRig([1], { flags: ['boss:8'] });
+    assert.equal(ask(r, a, 'smith', 1), true);
+    r.to(0.4); r.second();
+    assert.equal(sitting(r.sim, 'smith'), true, 'seated at the stone');
+    r.to(0.4999);
+    while (r.sim.shared.clock % 1 < 0.5) r.run(1);
+    // the clock has passed 0.50: what arrives now is handled in the step whose event job runs the dusk tick
+    if (late) { r.run(1); r.to(0.55); }
+    const label = late ? 'at 0.55' : 'in the dusk tick';
+    assert.equal(lay(r, a), false, `${label}: the charge is refused`);
+    assert.equal(a.inv.count('heartroot'), 1, `${label}: the heartroot stays in hand`);
+    if (!late) r.run(1);
+    r.second();
+    assert.equal(r.sim.shared.night?.held?.length ?? 0, 0, `${label}: nothing is held`);
+    assert.equal(sitting(r.sim, 'smith'), false, `${label}: the sitter has gone home`);
+    assert.equal(sitterBody(r.sim, 'smith'), null, `${label}: and his body is gone from the stone`);
+    assert.equal(r.sim.shared.events.a, 'raid', `${label}: the raid begins`);
+  }
 });

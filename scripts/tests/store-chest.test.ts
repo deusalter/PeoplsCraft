@@ -7,6 +7,9 @@ import { breakBlock, onUse } from '../../src/sim/actions';
 import { INV_SIZE } from '../../src/sim/inventory';
 import { toRecord } from '../../src/sim/player';
 import { chestHeld } from '../../src/sim/stores';
+import { SimHost } from '../../src/net/host';
+import { MemStorage } from '../../src/sim/storage';
+import { client, enter, FlatSource, run } from './hostlib';
 import { GROUND, hold, rig } from './storelib';
 
 const X = 1, Y = GROUND, Z = 0;
@@ -64,6 +67,54 @@ test('the chest refuses to break while its shares are open; the share and the id
   assert.equal(chestHeld(e), true, 'still held after it');
   assert.equal(breakBlock(sim, a, X, Y, Z, B.chest), false);
   assert.equal(Object.keys(sim.shared.stores ?? {}).length, 0, 'a chest of no plan opens no store');
+});
+
+test('a host stopped without shutdown 1 s after the open loads with the share in the pack and the id in took', async () => {
+  for (const solo of [false, true]) {
+    let now = 0;
+    const timers: { fn: () => void; at: number }[] = [];
+    const env = {
+      now: () => now, log: () => {},
+      setTimer: (fn: () => void, ms: number) => { const t = { fn, at: now + ms }; timers.push(t); return t; },
+      clearTimer: (h: unknown) => { const i = timers.indexOf(h as { fn: () => void; at: number }); if (i >= 0) timers.splice(i, 1); },
+    };
+    /** The host's clock moved on by `ms`, its timers fired in order, the commits they start resolved. */
+    const pass = async (ms: number): Promise<void> => {
+      const end = now + ms;
+      for (;;) {
+        const due = timers.filter((t) => t.at <= end).sort((a, b) => a.at - b.at)[0];
+        if (!due) break;
+        now = due.at; timers.splice(timers.indexOf(due), 1); due.fn();
+        await new Promise((res) => setTimeout(res, 1));
+      }
+      now = end;
+      await new Promise((res) => setTimeout(res, 1));
+    };
+    const storage = new MemStorage(), opt = { id: 'w', name: 'Test', seed: 7, seedText: '7', cheats: true, password: null, maxPlayers: 4, viewMax: 8, clock: 'manual' as const, saveEvery: 60, solo };
+    const host = new SimHost(env, storage, new FlatSource(), opt);
+    await host.start();
+    const r = { host, storage, logs: [] }, c = client(host, { local: solo });
+    c.hello('Ada', solo ? '' : 'a'.repeat(32)); await enter(r, c);
+    await run(r, 70, c); await pass(5000);
+    const sim = host.sim, p = [...sim.players.values()][0], realm = sim.realms[0];
+    const x = Math.floor(c.pos[0]) + 1, z = Math.floor(c.pos[2]);
+    realm.setBlock(x, GROUND, z, B.chest);
+    realm.setEnt(x, GROUND, z, 'chest', { loot: '+sealed', s: null });
+    c.s.act({ t: 'use', seq: 1, x, y: GROUND, z, id: B.chest });
+    await run(r, 1, c);
+    const share = p.inv.slots.filter((s) => s).map((s) => `${s!.k} ${s!.n}`).sort(), coins = p.inv.coins;
+    assert.ok(share.length > 0 && coins > 0, `${solo ? 'solo' : 'server'}: the share in the pack`);
+    await run(r, 59, c); await pass(1000);
+    // the process is killed here: no shutdown, no last save; a new host opens the same storage
+    const host2 = new SimHost(env, storage, new FlatSource(), opt);
+    await host2.start();
+    const r2 = { host: host2, storage, logs: [] }, c2 = client(host2, { local: solo });
+    c2.hello('Ada', solo ? '' : 'a'.repeat(32)); await enter(r2, c2);
+    const p2 = host2.sim.players.get(p.id)!;
+    assert.deepEqual(p2.inv.slots.filter((s) => s).map((s) => `${s!.k} ${s!.n}`).sort(), share, `${solo ? 'solo' : 'server'}: the share in the pack after the restart`);
+    assert.equal(p2.inv.coins, coins, `${solo ? 'solo' : 'server'}: and the lees`);
+    assert.deepEqual(host2.sim.realms[0].getEnt(x, GROUND, z)?.data.took, [p.id], `${solo ? 'solo' : 'server'}: the id in took`);
+  }
 });
 
 test('an old chest (no per) keeps the single roll of today', () => {
