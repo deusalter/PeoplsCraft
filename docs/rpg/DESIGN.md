@@ -1795,13 +1795,13 @@ interface MapModel {
 }
 ```
 
-The chart is drawn into a canvas once when opened and then a strip at a time (at most 4 ms of a frame), one climate sample per 8 strides, cached per known cell, so an open map does not drop frames and a closed one costs nothing.
+The chart is drawn into a canvas once when opened and then a strip at a time (at most 4 ms of a frame), one climate sample per 8 strides, cached per known cell; the places' origins are found the same way, a strip of a row's cells at a time out of the same 4 ms, kept per region, so a cell a friend makes known costs a look through what was found and nothing of the generator; so an open map does not drop frames and a closed one costs nothing.
 
 ### 10.10 Proof
 
 | Test file | What it asserts |
 | --- | --- |
-| `known.test.ts` | A player at (100, 70, 100) makes known every cell whose centre is within 56; a second player 1,000 strides off adds theirs; save and load round trip; an old world without `known` loads empty; `welcome` carries it; the `known` message carries only new cells and is batched once a second |
+| `known.test.ts` | A player at (100, 70, 100) makes known every cell whose centre is within 56; a second player 1,000 strides off adds theirs; save and load round trip; an old world without `known` loads empty; `welcome` carries it; the `known` message carries only new cells and is batched once a second; the map's places over 36 known regions are worked out over many calls, come to the same list as at one go, and a cell newly known in a known region is listed again in under 4 ms |
 | `marks.test.ts` | Add, remove by another player, the 33rd drops the oldest and takes the freed id, 10,000 adds and removes never give an id above 32, `by` written by the host, validation of every field (`unmark.id` 33 refused) |
 | `travel.test.ts` | `travel` with a stone in slot 20 sends the player to the bed and warms the stone 30 s; after `b` lays a hand on a bedroll `a` placed 900 strides off, `b`'s `travel` from the hollow takes `b` there and `a`'s roster shows `b`'s near end there; when that bedroll is broken, `b`'s near end is the mouth; a second within 30 s refused; refused with no stone; refused 5 s after striking a creature; refused while a hostile within 12 targets the player; from the hollow it goes through `goHome` to the living ground; the stone used from the hand is refused by the same fight rule |
 
