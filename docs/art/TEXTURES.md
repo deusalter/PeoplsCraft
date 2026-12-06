@@ -2,9 +2,183 @@
 
 This is the whole direction for the world's tiles and for the item icons. A painter who has read nothing else paints from it, and every painter's tile must sit beside every other painter's. Where a diagram and a sentence disagree, the diagram stands. The interface's own direction (`docs/ui/DIRECTION.md`) stands over this one on anything they share: the palette, the light from the top left, the outline of icons.
 
-Contents: 0 What is wrong now. 1 Stance. 2 Palette. 3 The pixel map. 4 Variants and rotation. 5 Relief and specular. 6 Motifs. 7 Glow. 8 Item icons. 9 The list. 10 How a tile is judged.
+Contents: Round 4 (read it first). 0 What is wrong now. 1 Stance. 2 Palette. 3 The pixel map. 4 Variants and rotation. 5 Relief and specular. 6 Motifs. 7 Glow. 8 Item icons. 9 The list. 10 How a tile is judged.
 
 Words used throughout. A **tile** is one 16 by 16 picture with a name (`stone`, `oak_log_top`); the names never change. A **variant** is one of several pictures of one tile, chosen per block. A **step** is one colour of a ramp. The **ground tone** of a tile is the step that covers most of it. A **texel** is one pixel of a tile. **Turn** is a quarter-turn of the picture on a face; **mirror** is a left-right flip.
+
+---
+
+## Round 4
+
+Read this before anything else in this document. Three rounds of critics scored the set at about 5 of 10, and thirty passes of repainting tile by tile did not move it, because every pass kept the same plan: one flat ground tone per tile with a few marks stamped on it, every variant carrying its own stamp. On a field those stamps come back one block apart and the ground reads as wallpaper; the edge rings and bevels draw the block grid; the colours are too sweet for this world; and many things are one drawing recoloured. Round 4 changes the plan, not the brush. Where this section and an older one disagree, this one stands.
+
+### R4.1 The method, as a painter applies it
+
+1. **Tone across blocks.** A natural ground tile (soil, turf, sand, snow, rock, mud, gravel, the deep rock, the hollow's and the islands' grounds, the ores' host rock) is written as *tone groups* of quiet variants. Which group a block shows is read from patches some 5 to 40 blocks across that the engine lays over the world in 3D, the same on a field and on a cliff face, placed differently for every tile; inside a patch the block's own hash picks among that group's variants. Order the groups from light to dark: the patches are a smooth field cut in bands, so group 0 only ever meets group 1, group 1 meets 0 and 2, and so on. The groups of one tile differ by **how much of the neighbouring ramp step they hold**, not by marks and not by a new ground colour: in `stone` group 0 is the shade step with a quarter of its area in lit chips of the face step, group 1 a tenth lit and a tenth dark, group 2 a quarter dark, group 3 about half dark. A tile whose groups change the ground tone outright (group 3 drawn on the dark step) shows a hard edge along the block rows wherever two patches meet; that was the first thing that failed.
+2. **A quiet majority and rare marks.** The quiet variants carry nothing the eye can find again: the material's grain, as lumps of 1 to 7 texels in the steps one either side of the ground, spread over the whole tile, edge included, none larger than the rest. A mark (an opened joint, a stone, a flower, a country's motif) lives only in a **rare** variant, shown on about one cell in 6 to 16, and there it is drawn large: 5 to 9 texels, two ramp steps from the ground, off the ring, so that it reads from 8 strides and its scarcity keeps it from forming a lattice.
+3. **No frame.** A natural tile has no ring, bevel or darker row at its edge. Its grain runs across the edge and meets itself on the far side (the ring rule of 3.3 still holds on turning tiles: on the ring only the ground and the steps one either side). A tile with forms the eye can name (bricks, boards, a log end) is `none` or `mirror`, never mirrored into a kaleidoscope; a natural tile with no up is `turn`.
+4. **One drawing per thing.** Each tier, each wood, each altar, each forge is drawn as itself: a different silhouette or a different arrangement of forms. A new colour on the same drawing is not a new thing (section 8's rule, which the critics found broken 19 times in the armour alone).
+5. **Fewer, calmer colours, by the ramps.** Colour is fixed where it is set, in the world ramps (`src/render/tex/ramps.ts`) and the biome tints (`src/data/biomes.ts`), never tile by tile and never in the interface kit's 49 colours. A painter who finds a tile too loud uses a lower step or fewer texels of the loud step, not a new colour.
+
+### R4.2 Groups and rarity in the pixel map
+
+Two fields on a variant and one on the tile:
+
+- `g: n` puts a variant in tone group `n`. Groups are written in order 0, 1, 2 .. with every variant of a group together, every group the same size, and `v[0]` in group 0 (icons, held blocks and drops show `v[0]`, so make it a fair picture of the tile). One group is no grouping: leave `g` out.
+- `rare: true` makes a variant rare. Rare variants come after every grouped one.
+- `rare: N` on the tile shows one of its rare variants on about one cell in `N` (2 to 63; use 6 to 16 for a mark).
+
+At most 7 groups of 15 and 7 rare variants. A tile that declares no groups and no rare variant picks exactly as before (a variant at random per block). `tile()` refuses a malformed tile at page start, and `npm test -- texmap` checks the layout, that every variant is reached and the rarity.
+
+`stone`, as it stands (four groups of two, one rare in ten). The palette runs one step darker than the old `stone`, so a cliff stays grey in the sun:
+
+```ts
+tile('stone', {
+  kind: 'matte', rot: 'turn', rare: 10,
+  pal: { h: 'stone.lt', l: 'stone.face', f: 'stone.sh', s: 'stone.dk', j: 'stone.pit' },
+  v: [
+    { g: 0,
+      px: [                       h: [
+        'fllfffffffffffff',         '4554444444444444',
+        'fllffffffffhffff',         '4554444444454444',
+        'ffffffffffflfffl',         '4444444444454445',
+        'lfffffffllflffll',         '5444444455454455',
+        'fffffffflhfllfff',         '4444444455455444',
+        'fffffssfllffffff',         '4444433455444444',
+        'fffffffffflllfff',         '4444444444555444',
+        'fffffffffffllfff',         '4444444444455444',
+        'ffffffffffffffff',         '4444444444444444',
+        'ffffffflffllllhl',         '4444444544555555',
+        'ffffffflfffllfff',         '4444444544455444',
+        'ffffffffffffffff',         '4444444444444444',
+        'lllfffllffffffff',         '5554445544444444',
+        'lllfffhlffffffff',         '5554445544444444',
+        'fffsffffffffllsf',         '4443444444445534',
+        'fllfffffffffllff',         '4554444444445544',
+      ],                          ],
+    },
+    { g: 0, px: [ /* v[1] */ ], h: [ ... ] },
+    { g: 1, ... }, { g: 1, ... },          // v[2], v[3]
+    { g: 2, ... }, { g: 2, ... },          // v[4], v[5]
+    { g: 3, ... }, { g: 3, ... },          // v[6], v[7]
+    { rare: true,
+      px: [                       h: [
+        'fffffffffffffllf',         '4444444444444554',
+        'fffffffffffffllf',         '4444444444444554',
+        'fffssssfffffffff',         '4443333444444444',
+        'lfffsfffffffffff',         '5444344444444444',
+        'lfffffhfffffffff',         '5444445444444444',
+        'llfsjllfffssffll',         '5543255444334455',
+        'llhfsjjlffssffll',         '5554322544334455',
+        'fffffssjllhffsss',         '4444433255544333',
+        'fjsffffsjjlffssf',         '4234444322544334',
+        'sssfffffssjlffss',         '3334444433254433',
+        'ffffffffffsjlfff',         '4444444444325444',
+        'fffffffffffsffff',         '4444444444434444',
+        'ffffffffffhfffff',         '4444444444544444',
+        'fffffffffflfffff',         '4444444444544444',
+        'llhlffffffffffff',         '5555444444444444',
+        'ffffffffffffffff',         '4444444444444444',
+      ],                          ],
+    },
+  ],
+});
+```
+
+The seven variants between, colour rows only (heights follow the colour: `h` and `l` 5, `f` 4, `s` 3, `j` 2):
+
+```
+v[1] g: 0          v[2] g: 1          v[3] g: 1       
+fllfffffffffffff   ffflfffllllfllls   fffffffffffffllf
+fflfffffffffffff   fffllffffffflllf   fffffffffffffllf
+flhfffffffffffff   ffffffffffffffff   fffssssfffffffff
+fflffffflllflfff   ffffffffffffffff   lfffsfffffffffff
+fffffffflhffllff   fffffffflhffffff   lfffffffffffffff
+ffffffffffffffff   ffffffflllffffsf   llffffffffssffll
+ffffffflfffffffs   ffffffffhlfffssf   llhfffffffssffll
+fffffsllffffffff   fsjssfffffffffsf   fffffffffffffsss
+ffflllllffffffff   fsffsfffffffffff   fjsffffffffffssf
+ffffffllllhfffff   ssfffffhffffffff   sssffffffffssfss
+lllffffffllfffff   ffffffllffffffff   fffffffffflfsfff
+llffffffflffffff   ffffffffffffffff   fffffffffflfjfff
+ffffffflllffffff   ffffffffffffffff   ffffffffffhfffff
+fffffsllfhffffff   ffffffffffffffff   fffffffffflfffff
+fffffsffffffffff   ffffjssssfffffff   llhlffffffffffff
+flffffffffffffff   sfflssfllllfffls   ffffffffffffffff
+
+v[4] g: 2          v[5] g: 2          v[6] g: 3       
+fffffffffffffssf   ffffffssffssffff   ffffffffsfffffff
+ffffffffffffffff   sfffffffffffssss   ffjfsssfsfffffss
+fffffffffsffffff   fsjsffffffflffss   sfsfsssfffffssfs
+ffsssffffsfssssf   ssfffffffssfffff   sssfffsfsssfssff
+ffjsfjsffsffsssf   ssffffssffsfffff   ssffffssssssssff
+ffsfffflffjffffl   ffffffsssssfssfl   ssffffsjffffsffs
+ffsfffffffsfffff   ffffffffsssffsfl   sssfffffffsssffs
+ffffffffffffffss   fffffffffsfffsjf   sjfjsfsfffssffff
+lffffffsffffffss   fffffffffsffffff   sfffffsffssffffs
+ffsssffsffffffsf   fffsssfffsffffff   ffsssfsfffffffss
+ffffffffffffffff   fffsssfffffffflf   fsssffffssffffss
+ffffsffffssfffff   fffssjsffjsfffff   fssjsfffssffsfff
+ffffsssfssfjfsss   ffffffffsssssssf   fsffsfffffffssff
+ffffsssfffssfsss   ffffffffffffsssf   ssfffsssffssffss
+ffffffsssfffffff   sfffffssfffffffs   sfffffsfffjfffff
+fffffffffffffssf   sfffffssffsssffs   fsssffsfsfffffff
+
+v[7] g: 3       
+ssfffsffssfsssff
+ssjffsssfsssfssf
+ssssffffffssfssf
+sfffssffsfsfssss
+sfsfssffsfssjsfs
+sfssffffsffffsfs
+fffjffffssfffsff
+fffffffssffssssf
+ssssffsfjffsssss
+sfffssssfsfffffs
+sfsjsffffssfssfs
+ffsfsfsssfffffff
+ffjsffssssffssff
+ffssffffffffssff
+fffsssffssfsssss
+fffssfffsssssfss
+```
+
+What it obeys: every quiet variant is the shade step `f` (60 to 85% of it) broken by lumps of `l` (lit chips) and `s` (shade), with `h` and `j` as single texels touching their own neighbours (so the lightest and darkest steps stay under 8% and there is no orphan); no lump is bigger than 7 texels; the ring holds only `l f s`; the rare joint is 8 texels of `j`, two steps under the ground, lit along one lip with `l` and shaded under the other with `s`, and stops a texel inside the ring. The marked crags and peaks variants of `stone` (`MARKED` in `stone.ts`) are quiet variants of groups 2 with the mark drawn large into them, as a rare variant is.
+
+`dirt` follows the same plan on `clay.dk` with `clay.sh` crumbs, `clay.pit` damp, `clay.face` and `timber.pit` as single texels, and a rare variant in fourteen with three stones the soil has given up.
+
+### R4.3 How a natural tile is laid out
+
+| Tile | Groups | Variants a group | Rare |
+| --- | ---: | ---: | --- |
+| Natural tops that cover the ground (`grass_top`, `dirt`, `sand`, `snow`, `stone`, `gloomstone`, `mycel_top`, `skyturf_top`, `riftstone`) | 4 | 2 | 1 or 2, one cell in 10 to 16 |
+| Other natural rock and soil (`deepstone`, `gravel`, `clay`, `mud`, `skysoil`, `scoria`, `cobble`), the ores' host rock | 3 or 4 | 2 | 1, one cell in 8 to 14 (an ore's lode is its rare mark only where the ore is not the point of the block) |
+| Turf and snow sides, bark | 3 | 2 | 0 or 1 |
+| Leaves | 3 | 2 | 0 or 1 (a fruit, a seed cluster, the country's motif) |
+| Made things, boards, bricks, plants, stations | none | as section 4 | none |
+
+A country's marked variant (section 4.1, one block in eight of that country) is drawn as a rare one: a quiet variant of a middle group with the mark drawn large. For a tile drawn to this plan this table stands over the counts of sections 4.1 and 9, and section 4.1's "one loud, three quiet" is replaced by the rare variant; `dirt` now turns (its ring holds one ramp). Section 3.3 rule 4 (three areas of twelve texels or more) does not apply to a grouped tile's quiet variants: the large areas are the patches.
+
+### R4.4 How to judge it: the field and the three distances
+
+`node scripts/texshot.mjs <folder> --field stone,dirt` lays each block named as a floor 64 by 80 and a cliff 64 wide and 40 high in open air at a fixed seed, at noon with the clouds off (their shadows lie on the field in patches and would be judged as the tile's), and writes seven pictures a block: `field-<block>-top40` (from 34 blocks up: the 40 by 40 under the view), `-low` (from 6 up, looking over the field), `-d2`, `-d8`, `-d30` (from eye height, looking down at 2, 8 and 30 strides), `-cliff` and `-cliff-low`. `?gallery` shows a grouped tile's field 24 by 24 as the shader picks it, and its label gives the groups and the rarity. Open every picture at full size and read:
+
+- **top40:** broad uneven areas of tone with ragged edges, from 5 to 40 blocks across. No dot grid (one mark a block), no block grid (an edge or a frame round every block), no checkerboard (patches one block wide), no camouflage (patches with crisp smooth edges in strong contrast).
+- **d8:** the grain reads as the material; a rare mark can be found and named; the next one is many blocks away.
+- **d2:** no lump reads as a letter, a face or a sticker.
+- **d30:** the tile is its material, not its average colour; no shimmer.
+- **cliff:** the same patches on the face; nothing lines up with the block rows.
+
+A rare mark at 8 strides is a shape of 5 to 9 texels about two texels wide, as big on screen as a fingernail at arm's length on a 1280 by 720 view, with its two-step contrast plainly darker or lighter than the grain round it, and with no other mark within about four blocks.
+
+### R4.5 What the two tiles taught
+
+- **Patch size.** The engine's patch table (`src/render/tex/tone.ts`) is 64 cells on a side, each cell two blocks on each axis, so it repeats every 128 blocks; it is made of four octaves (lattice spacings of 32, 16, 8 and 4 blocks), its values spread evenly so that n groups share the ground evenly, and each block's own hash moves it a little across a border (`JITTER`), which breaks the border into single cells. Patches then run from about 6 to 30 blocks, which read as ground on the 40 by 40 field and on the cliff. In a preview of the same field with every spacing doubled, the 40 by 40 held only two or three patches, one of them most of the view; with the 32 octave left out, the patches fell to 5 to 15 blocks and read busier, a second texture over the first. A jitter of a tenth of the range scattered single blocks of a lighter group as salt over a whole patch; six hundredths keeps the border ragged and the patch whole. The table is a quarter of a MiB and takes a few hundredths of a second to make at page start; a first one of 128 cells of one block each took 2 MiB and a seventh of a second, and was no cheaper to read. The read is one fetch a fragment for a grouped tile only, made in a branch: on the GPU timer, alternated with the tree before it under a load of 7 to 10, the chunk pass's medians were 8.1 against 9.2 ms on medium and 4.0 against 4.1 on high (runs paired at the slow clock state showed it 0.35 to 0.4 ms dearer).
+- **The step between groups.** Three groups, the last on a darker ground step, failed: the dark patch read as a hard-edged stain with stepped block edges (a camouflage pattern). Four groups changing only the share of the neighbouring step, the last at about half and half, read as ground. Keep neighbouring groups within about 15% of each other in how much of the other step they hold.
+- **The grain.** Large areas inside the tile (planes of 20 to 50 texels) put one blob in every block and drew a dot grid from above, however irregular each blob was. Areas grown as random walks came out branching, read as lichen and camouflage. Compact lumps of 1 to 7 texels spread over the whole tile, at one step from the ground, left no grid at any distance. Straight-edged L, T and Z shapes read as falling-block pieces at 2 strides; lumps grown round a point do not.
+- **The rare mark.** Clearing a square of plain ground round a mark to make it stand out showed as a flat square on one block in ten; clear only a texel round the mark itself.
+- **Brightness.** The same grain on the face step read near white at noon; one step darker (the shade step as ground) keeps rock grey. Judge at noon, at dusk and by torch before choosing the ground step.
+- **The counts.** Section 10.2's rule that the lightest and darkest steps cover at most 8% means a grouped tile must hold its outer steps as single chips and pits beside lumps of the steps next to them, which is also what makes the grain read as broken material rather than as noise.
 
 ---
 

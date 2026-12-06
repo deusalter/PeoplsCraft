@@ -4,6 +4,13 @@
 //
 //   node scripts/texshot.mjs <folder>                 everything into <folder>
 //   node scripts/texshot.mjs <folder> --only gallery  only the gallery pages (or --only views)
+//   node scripts/texshot.mjs <folder> --field stone,dirt
+//                                                    only the Round 4 field of each block named (docs/art/TEXTURES.md,
+//                                                    Round 4): a floor 64 by 80 of the block from 34 blocks up (the 40 by
+//                                                    40 under the view) and from low over it, the same floor at 2, 8
+//                                                    and 30 strides from eye height, and a cliff of it 64 wide and 40
+//                                                    high from the front and from its foot; seven pictures a block,
+//                                                    at noon with the clouds off
 //
 // Headless only (scripts/headless.mjs). A gallery page with no canvas is skipped with a line.
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -14,6 +21,7 @@ const argv = process.argv.slice(2);
 const folder = argv.find((a) => !a.startsWith('--'));
 if (!folder) { console.error('usage: node scripts/texshot.mjs <folder> [--only gallery|views]'); process.exit(2); }
 const only = argv.includes('--only') ? argv[argv.indexOf('--only') + 1] : '';
+const fieldOf = argv.includes('--field') ? argv[argv.indexOf('--field') + 1].split(',').filter(Boolean) : [];
 const out = resolve(folder);
 mkdirSync(out, { recursive: true });
 process.argv = [process.argv[0], process.argv[1], '--out', out];
@@ -171,14 +179,57 @@ async function views() {
   } finally { await s.close(); }
 }
 
+/** Round 4's field of each block: tone across blocks is judged on it (docs/art/TEXTURES.md, Round 4). */
+async function fields(blocks) {
+  const s = await launch({ query: `quick=${SEED}&fresh`, base });
+  const { page } = s;
+  try {
+    // no clouds: their shadows lie on the field in patches of their own and would be judged as the tile's
+    await page.evaluate(() => localStorage.setItem('cairnlight.settings', JSON.stringify({ gfx: { clouds: false } })));
+    await page.goto(s.url, { waitUntil: 'load' });
+    await page.waitForFunction(() => window.T, null, { timeout: 90000 });
+    await page.evaluate(async () => {
+      if (!(await T.loaded())) throw new Error('no world');
+      T.grab(true); T.game.hud?.setVisible?.(false);
+      if (!String(await T.cmd('god')).includes('true')) await T.cmd('god');
+      if (!String(await T.cmd('fly')).includes('true')) await T.cmd('fly');
+      await T.cmd('caps 0 0'); await T.cmd('clearmobs'); await T.cmd('time 0.16');
+    });
+    // in the open air above the ground and below where the cloud layer would be (y 196)
+    const X = 4000, Z = 4000, Y = 150;
+    const at = (x, y, z, yaw, pitch, ms = 1500) => page.evaluate(async ([x, y, z, yaw, pitch, ms]) => {
+      const g = T.game; await T.cmd(`tp ${x} ${y} ${z}`); g.player.yaw = yaw; g.player.pitch = pitch;
+      await T.until(() => g.world.counts().waiting === 0, 60000).catch(() => {}); await T.run(ms);
+    }, [x, y, z, yaw, pitch, ms]);
+    const cmd = (c) => page.evaluate((c) => T.cmd(c), c);
+    // stand where the field goes first, so its chunks are loaded when it is filled
+    await at(X, Y + 2, Z, 0, 0, 3000);
+    for (const b of blocks) {
+      say(`field ${b}: ${await cmd(`fill ${X - 32} ${Y} ${Z - 70} ${X + 32} ${Y} ${Z + 10} ${b}`)}`);
+      await at(X + 0.5, Y + 34, Z - 19.5, 0, -1.5); await s.shot(`field-${b}-top40`);
+      await at(X + 0.5, Y + 6, Z + 6.5, 0, -0.18); await s.shot(`field-${b}-low`);
+      await at(X + 0.5, Y + 1.7, Z + 0.5, 0, -0.55); await s.shot(`field-${b}-d2`);
+      await at(X + 0.5, Y + 1.7, Z + 0.5, 0, -0.2); await s.shot(`field-${b}-d8`);
+      await at(X + 0.5, Y + 1.7, Z + 0.5, 0, -0.06); await s.shot(`field-${b}-d30`);
+      await cmd(`fill ${X - 32} ${Y} ${Z - 70} ${X + 32} ${Y} ${Z + 10} air`);
+      await cmd(`fill ${X - 32} ${Y} ${Z - 40} ${X + 32} ${Y + 40} ${Z - 40} ${b}`);
+      await at(X + 0.5, Y + 20, Z - 4, 0, 0); await s.shot(`field-${b}-cliff`);
+      await at(X + 0.5, Y + 2, Z - 30, 0, 0.5); await s.shot(`field-${b}-cliff-low`);
+      await cmd(`fill ${X - 32} ${Y} ${Z - 40} ${X + 32} ${Y + 40} ${Z - 40} air`);
+    }
+    if (s.errors.length) say('page errors: ' + s.errors.slice(0, 5).join(' | '));
+  } finally { await s.close(); }
+}
+
 try {
-  if (only !== 'views') {
+  if (fieldOf.length) await fields(fieldOf);
+  else if (only !== 'views') {
     // every tile at 1 and 8 times with its lit 6 by 6 field; the same from the old painters; the item icons
     await gallery('gallery', 'gallery-tiles', 4000);
     await gallery('gallery&old', 'gallery-old', 4000);
     await gallery('gallery&icons', 'gallery-icons');
   }
-  if (only !== 'gallery') await views();
+  if (!fieldOf.length && only !== 'gallery') await views();
 } finally {
   writeFileSync(resolve(out, 'texshot.log'), log.join('\n') + '\n');
   await server.close();

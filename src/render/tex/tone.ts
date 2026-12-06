@@ -5,10 +5,12 @@
 // The table is made once at page start; it chooses pictures, it paints no texel.
 import type { TileDef } from './map';
 
-/** Side of the cubic table in blocks: the patches repeat every TONE blocks along each axis. */
-export const TONE = 128;
-/** Lattice spacings of the octaves, in blocks, and their weights: the broad patches and their ragged edges. */
-const OCTAVES: readonly [number, number][] = [[32, 1], [16, 0.55], [8, 0.3], [4, 0.16]];
+/** Side of the cubic table in cells; a cell is two blocks on each axis, so the patches repeat every 128 blocks while
+ *  the table stays a quarter of a MiB. */
+export const TONE = 64;
+/** Lattice spacings of the octaves, in table cells (twice that in blocks), and their weights: the broad patches and
+ *  their ragged edges. */
+const OCTAVES: readonly [number, number][] = [[16, 1], [8, 0.55], [4, 0.3], [2, 0.16]];
 
 /** What the chunk shader needs of a tile's tone: groups, variants per group, rare variants, one cell in `every`. */
 export interface Tone { groups: number; per: number; rares: number; every: number }
@@ -52,7 +54,7 @@ export function tonePacked(d: TileDef): number {
 let table: Uint8Array | undefined;
 
 /**
- * The patch table, TONE cubed, one byte a cell: smooth noise that repeats every TONE blocks on each axis, its values
+ * The patch table, TONE cubed, one byte a cell: smooth noise that repeats every TONE cells on each axis, its values
  * spread evenly over 0..255 so that a tile of n groups gives each the same share of the ground.
  */
 export function toneTable(): Uint8Array {
@@ -104,10 +106,10 @@ export const toneShift = (layer: number): [number, number, number] => [(layer * 
 export function toneVariant(t: Tone, layer: number, x: number, y: number, z: number, hv: number, hr: number): number {
   if (t.rares && hr * t.every < 1) return t.groups * t.per + Math.min(t.rares - 1, Math.floor(hr * t.every * t.rares));
   const [ox, oy, oz] = toneShift(layer), m = TONE - 1, T = toneTable();
-  const u = T[((((z + oz) & m) * TONE + ((y + oy) & m)) * TONE) + ((x + ox) & m)] / 256 + (fract(hv * 61.7) - 0.5) * JITTER;
+  const u = T[(((((z >> 1) + oz) & m) * TONE + (((y >> 1) + oy) & m)) * TONE) + (((x >> 1) + ox) & m)] / 256 + (fract(hv * 61.7) - 0.5) * JITTER;
   const g = Math.max(0, Math.min(t.groups - 1, Math.floor(u * t.groups)));
   return g * t.per + (Math.floor(hv * 512) % t.per);
 }
 /** How far a cell's own hash moves it across a patch border: the border breaks into single cells, ragged, not smooth. */
-export const JITTER = 0.1;
+export const JITTER = 0.06;
 const fract = (v: number): number => v - Math.floor(v);

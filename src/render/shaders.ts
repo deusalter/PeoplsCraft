@@ -210,7 +210,7 @@ float toneVariant(vec2 c, float depth, float h, vec3 p) {
   // the block's own position: a top carries x and z in uv; a side its horizontal in uv.x and 255 - y in uv.y
   vec3 b = abs(vNormal.y) > 0.5 ? vec3(c.x, depth, c.y) : abs(vNormal.x) > 0.5 ? vec3(depth, 255.0 - c.y, c.x) : vec3(c.x, 255.0 - c.y, depth);
   int l = int(vLayer + 0.5);
-  float u = texelFetch(uTone, (ivec3(b) + ivec3(l * 37, l * 23, l * 53)) & ${TONE - 1}, 0).r * (255.0 / 256.0) + (fract(h * 61.7) - 0.5) * ${JITTER.toFixed(3)};
+  float u = texelFetch(uTone, ((ivec3(b) >> 1) + ivec3(l * 37, l * 23, l * 53)) & ${TONE - 1}, 0).r * (255.0 / 256.0) + (fract(h * 61.7) - 0.5) * ${JITTER.toFixed(3)};
   return clamp(floor(u * G), 0.0, G - 1.0) * P + mod(floor(h * 512.0), P);
 }
 vec4 tileTex(vec2 uv, float layer) {
@@ -225,7 +225,10 @@ vec4 tileTex(vec2 uv, float layer) {
       // The filter footprint is turned with the picture
       float hb = floor(h * 4096.0);
       if (vTile.y > 1.5) {
-        float k = vTile.w > 0.5 ? toneVariant(cell + vCellOrg, depth, h, p) : mod(floor(hb / 8.0), vTile.y);
+        // a branch, not a select: the patch table is read only by a tile with tone groups (a select may read it always)
+        float k;
+        if (vTile.w > 0.5) k = toneVariant(cell + vCellOrg, depth, h, p);
+        else k = mod(floor(hb / 8.0), vTile.y);
         if (k > 0.5) layer = vTile.x + k - 1.0;
       }
       // one block in eight of a country that marks this tile takes the marked variant instead (TEXTURES.md 4.3)
