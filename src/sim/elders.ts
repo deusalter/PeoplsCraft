@@ -222,6 +222,7 @@ export class ElderSim {
     this.killed[site] = day;
     sim.rpgRev++;
     sim.sink.broadcast({ t: 'elders', l: [[site, day]] });
+    sim.hub.emit('elderKilled', site, m.def.key);
     sim.deps.requestSave();
   }
 

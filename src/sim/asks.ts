@@ -325,6 +325,10 @@ export function initAsks(sim: Sim): void {
       else { payCoins(sim, a, p); sim.rpgRev++; }
     }
   });
+  // killed with nobody paid (a fire's walkers, fire): met, and the next player who talks to Desik is paid, as for `nest`
+  hub.on('elderKilled', (site: string, key: string) => {
+    for (const a of openOf(sim, 'elder')) if (a.item === key && siteAt(sim, key, a.x, a.z) === site) told(sim, a);
+  });
 }
 
 // ---- the job
