@@ -1,0 +1,57 @@
+/* uilint: pending core */
+/* The old web window's shell (shell.ts): the window, its slots, buttons, the cursor stack and the tooltip. Gone with it. */
+:root {
+  --ink: #0d0f14; --panel: #1b1f2a; --panel2: #262b39; --edge: #3b4254; --text: #e9e4d6; --dim: #9aa0b2;
+  --gold: #f2c14e; --ember: #ff8a3c; --good: #7fd66b; --bad: #e5544b; --mana: #5aa9ff;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+#ui { font-size: 13px; }
+.hidden { display: none !important; }
+.slot { position: relative; width: 44px; height: 44px; background: rgba(38, 43, 57, 0.85); box-shadow: inset 0 0 0 1px #4a5268, inset 2px 2px 0 rgba(255, 255, 255, 0.05), inset -2px -2px 0 rgba(0, 0, 0, 0.3); flex: none; }
+.slot .ic { position: absolute; left: 6px; top: 6px; width: 32px; height: 32px; image-rendering: pixelated; background-repeat: no-repeat; pointer-events: none; }
+.slot .n { position: absolute; right: 3px; bottom: 1px; font-size: 12px; font-weight: 700; color: #fff; text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000; pointer-events: none; }
+.slot.sel { box-shadow: inset 0 0 0 2px var(--gold), 0 0 12px rgba(242, 193, 78, 0.45); background: rgba(70, 62, 40, 0.9); }
+.slot.r1 { box-shadow: inset 0 0 0 1px #4f8a45; } .slot.r2 { box-shadow: inset 0 0 0 1px #3f76b8; } .slot.r3 { box-shadow: inset 0 0 0 1px #8a55c0; }
+.slot.r4 { box-shadow: inset 0 0 0 1px #c07a2a; } .slot.r5 { box-shadow: inset 0 0 0 1px #c04468; } .slot.r6 { box-shadow: inset 0 0 0 1px #d0b050; }
+.slot.sel.r1 { box-shadow: inset 0 0 0 2px var(--gold), inset 0 0 0 3px #4f8a45, 0 0 12px rgba(242, 193, 78, 0.45); } .slot.sel.r2 { box-shadow: inset 0 0 0 2px var(--gold), inset 0 0 0 3px #3f76b8, 0 0 12px rgba(242, 193, 78, 0.45); }
+.slot.sel.r3 { box-shadow: inset 0 0 0 2px var(--gold), inset 0 0 0 3px #8a55c0, 0 0 12px rgba(242, 193, 78, 0.45); } .slot.sel.r4 { box-shadow: inset 0 0 0 2px var(--gold), inset 0 0 0 3px #c07a2a, 0 0 12px rgba(242, 193, 78, 0.45); }
+.slot.sel.r5 { box-shadow: inset 0 0 0 2px var(--gold), inset 0 0 0 3px #c04468, 0 0 12px rgba(242, 193, 78, 0.45); } .slot.sel.r6 { box-shadow: inset 0 0 0 2px var(--gold), inset 0 0 0 3px #d0b050, 0 0 12px rgba(242, 193, 78, 0.45); }
+.slot.ghost .ic { opacity: 0.28; filter: grayscale(0.6); }
+.slot .lbl { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 9px; letter-spacing: 0.05em; color: #5d667c; text-transform: uppercase; pointer-events: none; }
+/* ---------- windows ---------- */
+#win { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(6, 8, 12, 0.55); pointer-events: auto; z-index: 20; }
+#win * { pointer-events: auto; }
+.panel { background: linear-gradient(#232836, #1a1e29); border: 2px solid #0a0b10; box-shadow: inset 0 0 0 1px #4a5268, 0 18px 50px rgba(0, 0, 0, 0.6); padding: 12px; }
+.wrow { display: flex; gap: 12px; align-items: flex-start; }
+.wcol { display: flex; flex-direction: column; gap: 8px; }
+.grid { display: grid; gap: 3px; }
+.ttl { font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold); margin-bottom: 2px; }
+.arrow { align-self: center; position: relative; width: 21px; height: 15px; margin: 0 6px; }
+.arrow::before { content: ''; position: absolute; left: -3px; top: -3px; width: 3px; height: 3px; box-shadow: 15px 3px 0 0 var(--dim), 15px 6px 0 0 var(--dim), 18px 6px 0 0 var(--dim), 3px 9px 0 0 var(--dim), 6px 9px 0 0 var(--dim), 9px 9px 0 0 var(--dim), 12px 9px 0 0 var(--dim), 15px 9px 0 0 var(--dim), 18px 9px 0 0 var(--dim), 21px 9px 0 0 var(--dim), 15px 12px 0 0 var(--dim), 18px 12px 0 0 var(--dim), 15px 15px 0 0 var(--dim); }
+#win .slot[data-v]:hover { background: rgba(80, 90, 120, 0.9); }
+#win .slot.ok { box-shadow: inset 0 0 0 2px var(--good), 0 0 8px rgba(127, 214, 107, 0.35); }
+.chips { display: flex; flex-wrap: wrap; gap: 3px; max-width: 290px; margin-top: -3px; }
+.btn.chip { padding: 0 5px; font-size: 10px; line-height: 16px; letter-spacing: 0.04em; color: var(--dim); }
+#win .coins { margin-left: auto; font-size: 12px; color: var(--gold); text-shadow: 1px 1px 0 #000; }
+.stat { display: flex; justify-content: space-between; gap: 14px; font-size: 12px; line-height: 1.55; } .stat b { color: var(--text); font-weight: 600; } .stat span { color: var(--dim); }
+.btn { display: inline-block; padding: 6px 14px; background: linear-gradient(#3a4257, #2a3042); border: 1px solid #0a0b10; box-shadow: inset 0 0 0 1px #5a6480; color: var(--text); font: inherit; font-size: 12px; letter-spacing: 0.08em; cursor: pointer; text-transform: uppercase; }
+.btn:hover { background: linear-gradient(#4a5470, #343c52); color: #fff; } .btn:active { transform: translateY(1px); }
+.btn.gold { box-shadow: inset 0 0 0 1px var(--gold); color: var(--gold); } .btn.sm { padding: 1px 7px; font-size: 12px; } .btn.bad { box-shadow: inset 0 0 0 1px var(--bad); color: #ff9a92; }
+.btn[disabled] { opacity: 0.35; pointer-events: none; }
+#cursor { position: fixed; left: 0; top: 0; width: 32px; height: 32px; pointer-events: none !important; z-index: 60; image-rendering: pixelated; }
+#cursor .n { position: absolute; right: -4px; bottom: -6px; font-size: 12px; font-weight: 700; color: #fff; text-shadow: 1px 1px 0 #000, -1px 1px 0 #000; }
+#tip { position: fixed; left: 0; top: 0; max-width: 300px; padding: 8px 10px; background: rgba(12, 10, 22, 0.96); border: 1px solid #5a4a8a; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6); font-size: 12px; line-height: 1.45; pointer-events: none !important; z-index: 70; }
+#tip .nm { font-size: 14px; font-weight: 700; } #tip .ty { color: var(--dim); font-size: 11px; margin-bottom: 4px; } #tip .ln { color: #c4c9d8; }
+#tip .src { color: #8a90a8; font-size: 11px; margin: -1px 0 2px 12px; } #tip .hint { color: #6a7088; font-size: 10px; margin-top: 5px; padding-top: 4px; border-top: 1px solid #2c2a44; } #tip .gd { color: var(--good); } #tip .bd { color: var(--bad); } #tip .ds { color: #a8a0c8; font-style: italic; margin-top: 4px; } #tip .st { color: #8fd0ff; margin-top: 4px; } #tip .off { color: #6a7088; }
+.prog { position: relative; width: 44px; height: 8px; background: #0c0e13; box-shadow: inset 0 0 0 1px #2c3242; align-self: center; } .prog > i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ember); transition: width 0.25s linear; }
+.cap { font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; color: #6a7088; text-align: center; max-width: 290px; }
+.scroll { max-height: 300px; overflow-y: auto; padding-right: 6px; }
+#win > .panel { max-height: calc(100vh / var(--ui, 1) - 16px); overflow-y: auto; }
+#win > .panel::-webkit-scrollbar { width: 6px; } #win > .panel::-webkit-scrollbar-thumb { background: #4a5268; }
+#tip { font-size: calc(12px * var(--ui, 1)); max-width: calc(300px * var(--ui, 1)); padding: 0.67em 0.83em; }
+#tip .nm { font-size: 1.167em; } #tip .ty { font-size: 0.917em; }
+#cursor { width: calc(32px * var(--ui, 1)); height: calc(32px * var(--ui, 1)); margin: calc(16px - 16px * var(--ui, 1)) 0 0 calc(16px - 16px * var(--ui, 1)); }
+#cursor .n { font-size: calc(12px * var(--ui, 1)); }
+/* a named old thing's tooltip: a second frame inside the first (docs/ui/DIRECTION.md, a named old thing) */
+#tip .oldfr { margin: -3px -5px; padding: 2px 4px; border: 2px solid #c9b896; box-shadow: inset -2px -2px 0 #8a6a40; }
+.scroll::-webkit-scrollbar { width: 6px; } .scroll::-webkit-scrollbar-thumb { background: #4a5268; }

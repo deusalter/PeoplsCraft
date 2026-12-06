@@ -6,7 +6,7 @@ import { STATION_NAMES } from '../../data/recipes';
 import type { Slot } from '../../sim/inventory';
 import type { BlockEnt } from '../../sim/voxels';
 import type { BenchBox } from '../models/rework';
-import { type WinMode, Windows } from '../windows';
+import { type WinMode, Windows } from '../web/shell';
 import { journalWindow, knownWindow } from './books';
 import { benchWindow, chestWindow, furnaceWindow, stationWindow } from './containers';
 import type { PlayGame } from './game';

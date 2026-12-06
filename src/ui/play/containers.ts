@@ -5,6 +5,7 @@ import type { NpcDef } from '../../data/npcs';
 import type { BenchBox } from '../models/rework';
 import type { PlayGame } from './game';
 import type { PlayWindow } from './host';
+import '../web/containers';
 import { type BlockEnt, type Slot, webWindow } from './webwin';
 
 export function chestWindow(_g: PlayGame, chest: Slot[]): PlayWindow { return webWindow('chest', 'chest', { chest }); }

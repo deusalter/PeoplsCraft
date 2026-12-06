@@ -3,6 +3,7 @@
 // opens the old web drawing of the Practice tab.
 import type { PlayGame } from './game';
 import type { PlayWindow } from './host';
+import '../web/books';
 import { shell, webWindow } from './webwin';
 
 export function skillsWindow(_g: PlayGame): PlayWindow {

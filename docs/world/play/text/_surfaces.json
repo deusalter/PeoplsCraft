@@ -12986,8 +12986,8 @@
     "npc:wayfinder",
     "event:moon"
    ],
-   "file": "src/ui/windows.ts",
-   "line": 730,
+   "file": "src/ui/web/containers.ts",
+   "line": 319,
    "now": "Amāvassa is in {n} night(s).",
    "voice": "born",
    "limit": 110,
@@ -13004,8 +13004,8 @@
     "npc:wayfinder",
     "event:moon"
    ],
-   "file": "src/ui/windows.ts",
-   "line": 730,
+   "file": "src/ui/web/containers.ts",
+   "line": 319,
    "now": "",
    "voice": "born",
    "limit": 110,
@@ -13019,8 +13019,8 @@
     "npc:wayfinder",
     "event:moon"
    ],
-   "file": "src/ui/windows.ts",
-   "line": 730,
+   "file": "src/ui/web/containers.ts",
+   "line": 319,
    "now": "Amāvassa is tonight. The Chandasāvak carry the slivers.",
    "voice": "born",
    "limit": 110,
@@ -13032,8 +13032,8 @@
    "needs": [
     "npc:wayfinder"
    ],
-   "file": "src/ui/windows.ts",
-   "line": 732,
+   "file": "src/ui/web/containers.ts",
+   "line": 321,
    "now": "Next: {said}",
    "voice": "born",
    "limit": 20,
@@ -19178,8 +19178,8 @@
    "surface": "hud",
    "key": "coins",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 344,
+   "file": "src/ui/web/shell.ts",
+   "line": 195,
    "now": "{n} coins",
    "voice": "label",
    "limit": 40,
@@ -23851,8 +23851,8 @@
    "surface": "rework.ui",
    "key": "slot_bars",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 270,
+   "file": "src/ui/web/containers.ts",
+   "line": 207,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -23862,8 +23862,8 @@
    "surface": "rework.ui",
    "key": "slot_piece",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 270,
+   "file": "src/ui/web/containers.ts",
+   "line": 207,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -23873,8 +23873,8 @@
    "surface": "rework.ui",
    "key": "slot_quench",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 270,
+   "file": "src/ui/web/containers.ts",
+   "line": 207,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -23895,8 +23895,8 @@
    "surface": "rework.ui",
    "key": "title",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 268,
+   "file": "src/ui/web/containers.ts",
+   "line": 205,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -26333,8 +26333,8 @@
    "surface": "stone.ui",
    "key": "ask",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 697,
+   "file": "src/ui/web/containers.ts",
+   "line": 302,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -26355,8 +26355,8 @@
    "surface": "stone.ui",
    "key": "choose",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 699,
+   "file": "src/ui/web/containers.ts",
+   "line": 304,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -28213,8 +28213,8 @@
    "surface": "tip",
    "key": "cmp_damage",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 623,
+   "file": "src/ui/web/shell.ts",
+   "line": 367,
    "now": "{n} damage",
    "voice": "label",
    "limit": 70,
@@ -28224,15 +28224,15 @@
    ],
    "at": [
     "src/ui/play/stack.ts:82",
-    "src/ui/windows.ts:623"
+    "src/ui/web/shell.ts:367"
    ]
   },
   "tip:cmp_dps": {
    "surface": "tip",
    "key": "cmp_dps",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 624,
+   "file": "src/ui/web/shell.ts",
+   "line": 368,
    "now": "{n} damage per second",
    "voice": "label",
    "limit": 70,
@@ -28242,15 +28242,15 @@
    ],
    "at": [
     "src/ui/play/stack.ts:83",
-    "src/ui/windows.ts:624"
+    "src/ui/web/shell.ts:368"
    ]
   },
   "tip:compared": {
    "surface": "tip",
    "key": "compared",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 638,
+   "file": "src/ui/web/shell.ts",
+   "line": 382,
    "now": "Compared with {name}",
    "voice": "label",
    "limit": 70,
@@ -28260,7 +28260,7 @@
    ],
    "at": [
     "src/ui/play/stack.ts:97",
-    "src/ui/windows.ts:638"
+    "src/ui/web/shell.ts:382"
    ]
   },
   "tip:craft_anywhere": {
@@ -28269,15 +28269,15 @@
    "needs": [
     "station:hand"
    ],
-   "file": "src/ui/windows.ts",
-   "line": 706,
+   "file": "src/ui/play/stack.ts",
+   "line": 140,
    "now": "Craft anywhere",
    "voice": "label",
    "limit": 70,
    "assign": "system",
    "at": [
     "src/ui/play/stack.ts:140",
-    "src/ui/windows.ts:706"
+    "src/ui/web/containers.ts:158"
    ]
   },
   "tip:damage": {
@@ -28300,8 +28300,8 @@
    "surface": "tip",
    "key": "equip",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 648,
+   "file": "src/ui/web/shell.ts",
+   "line": 392,
    "now": "Shift-click: equip",
    "voice": "label",
    "limit": 70,
@@ -28309,7 +28309,7 @@
    "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both",
    "at": [
     "src/ui/play/stack.ts:108",
-    "src/ui/windows.ts:648"
+    "src/ui/web/shell.ts:392"
    ]
   },
   "tip:food": {
@@ -28501,8 +28501,8 @@
    "surface": "tip",
    "key": "made_at",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 706,
+   "file": "src/ui/play/stack.ts",
+   "line": 140,
    "now": "Made at: {station}",
    "voice": "label",
    "limit": 70,
@@ -28512,15 +28512,15 @@
    ],
    "at": [
     "src/ui/play/stack.ts:140",
-    "src/ui/windows.ts:706"
+    "src/ui/web/containers.ts:158"
    ]
   },
   "tip:makes": {
    "surface": "tip",
    "key": "makes",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 716,
+   "file": "src/ui/play/stack.ts",
+   "line": 150,
    "now": "Makes up to {n}",
    "voice": "label",
    "limit": 70,
@@ -28530,7 +28530,7 @@
    ],
    "at": [
     "src/ui/play/stack.ts:150",
-    "src/ui/windows.ts:716"
+    "src/ui/web/containers.ts:168"
    ]
   },
   "tip:mining": {
@@ -28552,8 +28552,8 @@
    "surface": "tip",
    "key": "need_more",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 479,
+   "file": "src/ui/web/containers.ts",
+   "line": 256,
    "now": "Need {n} more",
    "voice": "label",
    "limit": 70,
@@ -28567,8 +28567,8 @@
    "surface": "tip",
    "key": "needs_n",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 711,
+   "file": "src/ui/play/stack.ts",
+   "line": 146,
    "now": "{n} x {item} ({have})",
    "voice": "label",
    "limit": 70,
@@ -28581,22 +28581,22 @@
    "note": "one ingredient of a recipe and how many the pack holds; the multiplication sign is not in the font",
    "at": [
     "src/ui/play/stack.ts:146",
-    "src/ui/windows.ts:711"
+    "src/ui/web/containers.ts:163"
    ]
   },
   "tip:no_difference": {
    "surface": "tip",
    "key": "no_difference",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 638,
+   "file": "src/ui/web/shell.ts",
+   "line": 382,
    "now": "No difference",
    "voice": "label",
    "limit": 70,
    "assign": "system",
    "at": [
     "src/ui/play/stack.ts:97",
-    "src/ui/windows.ts:638"
+    "src/ui/web/shell.ts:382"
    ]
   },
   "tip:rate": {
@@ -28618,8 +28618,8 @@
    "surface": "tip",
    "key": "sell_stack",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 645,
+   "file": "src/ui/web/shell.ts",
+   "line": 389,
    "now": "Shift-click: sell stack for {n} coins",
    "voice": "label",
    "limit": 70,
@@ -28630,15 +28630,15 @@
    "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both",
    "at": [
     "src/ui/play/stack.ts:105",
-    "src/ui/windows.ts:645"
+    "src/ui/web/shell.ts:389"
    ]
   },
   "tip:sells_each": {
    "surface": "tip",
    "key": "sells_each",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 657,
+   "file": "src/ui/web/shell.ts",
+   "line": 401,
    "now": "each ({total} for the stack)",
    "voice": "label",
    "limit": 70,
@@ -28652,8 +28652,8 @@
    "surface": "tip",
    "key": "sells_for",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 657,
+   "file": "src/ui/web/shell.ts",
+   "line": 401,
    "now": "Sells for {n} coins",
    "voice": "label",
    "limit": 70,
@@ -28752,8 +28752,8 @@
    "surface": "tip",
    "key": "set_breaks",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 617,
+   "file": "src/ui/web/shell.ts",
+   "line": 361,
    "now": "Breaks set: {bonus}",
    "voice": "label",
    "limit": 70,
@@ -28763,15 +28763,15 @@
    ],
    "at": [
     "src/ui/play/stack.ts:75",
-    "src/ui/windows.ts:617"
+    "src/ui/web/shell.ts:361"
    ]
   },
   "tip:set_completes": {
    "surface": "tip",
    "key": "set_completes",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 616,
+   "file": "src/ui/web/shell.ts",
+   "line": 360,
    "now": "Completes set: {bonus}",
    "voice": "label",
    "limit": 70,
@@ -28781,15 +28781,15 @@
    ],
    "at": [
     "src/ui/play/stack.ts:74",
-    "src/ui/windows.ts:616"
+    "src/ui/web/shell.ts:360"
    ]
   },
   "tip:slot_empty": {
    "surface": "tip",
    "key": "slot_empty",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 612,
+   "file": "src/ui/web/shell.ts",
+   "line": 356,
    "now": "{slot} slot is empty",
    "voice": "label",
    "limit": 70,
@@ -28800,7 +28800,7 @@
    "note": "{slot} is the text of win:slot.head, win:slot.body or win:slot.legs",
    "at": [
     "src/ui/play/stack.ts:70",
-    "src/ui/windows.ts:612"
+    "src/ui/web/shell.ts:356"
    ]
   },
   "tip:src.any": {
@@ -28816,10 +28816,10 @@
    "slots": [
     "{tag}"
    ],
-   "note": "{tag} is a kind of ingredient, filled from tag.name:<tag>; the same words head an ingredient line of the recipe tooltip of src/ui/windows.ts, also listed in at",
+   "note": "{tag} is a kind of ingredient, filled from tag.name:<tag>; the same words head an ingredient line of the recipe tooltip of src/ui/web/containers.ts, also listed in at",
    "at": [
     "src/ui/play/stack.ts:145",
-    "src/ui/windows.ts:710",
+    "src/ui/web/containers.ts:162",
     "src/data/sources.ts:35"
    ]
   },
@@ -28964,8 +28964,8 @@
    "surface": "tip",
    "key": "stack",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 490,
+   "file": "src/ui/play/hud.ts",
+   "line": 353,
    "now": "{item} x{n}",
    "voice": "label",
    "limit": 40,
@@ -28979,16 +28979,16 @@
     "src/ui/play/hud.ts:353",
     "src/ui/play/stack.ts:117",
     "src/ui/play/stack.ts:139",
-    "src/ui/windows.ts:490",
-    "src/ui/windows.ts:706"
+    "src/ui/web/containers.ts:158",
+    "src/ui/web/containers.ts:267"
    ]
   },
   "tip:take": {
    "surface": "tip",
    "key": "take",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 650,
+   "file": "src/ui/web/shell.ts",
+   "line": 394,
    "now": "Shift-click: take",
    "voice": "label",
    "limit": 70,
@@ -28996,30 +28996,30 @@
    "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both",
    "at": [
     "src/ui/play/stack.ts:110",
-    "src/ui/windows.ts:650"
+    "src/ui/web/shell.ts:394"
    ]
   },
   "tip:take_half": {
    "surface": "tip",
    "key": "take_half",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 651,
+   "file": "src/ui/web/shell.ts",
+   "line": 395,
    "now": "Right-click: take half",
    "voice": "label",
    "limit": 70,
    "assign": "system",
    "at": [
     "src/ui/play/stack.ts:111",
-    "src/ui/windows.ts:651"
+    "src/ui/web/shell.ts:395"
    ]
   },
   "tip:to_chest": {
    "surface": "tip",
    "key": "to_chest",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 646,
+   "file": "src/ui/web/shell.ts",
+   "line": 390,
    "now": "Shift-click: move to chest",
    "voice": "label",
    "limit": 70,
@@ -29027,15 +29027,15 @@
    "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both",
    "at": [
     "src/ui/play/stack.ts:106",
-    "src/ui/windows.ts:646"
+    "src/ui/web/shell.ts:390"
    ]
   },
   "tip:to_forge": {
    "surface": "tip",
    "key": "to_forge",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 647,
+   "file": "src/ui/web/shell.ts",
+   "line": 391,
    "now": "Shift-click: load into forge",
    "voice": "label",
    "limit": 70,
@@ -29043,15 +29043,15 @@
    "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both",
    "at": [
     "src/ui/play/stack.ts:107",
-    "src/ui/windows.ts:647"
+    "src/ui/web/shell.ts:391"
    ]
   },
   "tip:to_hotbar": {
    "surface": "tip",
    "key": "to_hotbar",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 649,
+   "file": "src/ui/web/shell.ts",
+   "line": 393,
    "now": "Shift-click: move to hotbar",
    "voice": "label",
    "limit": 70,
@@ -29059,15 +29059,15 @@
    "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both",
    "at": [
     "src/ui/play/stack.ts:109",
-    "src/ui/windows.ts:649"
+    "src/ui/web/shell.ts:393"
    ]
   },
   "tip:to_pack": {
    "surface": "tip",
    "key": "to_pack",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 649,
+   "file": "src/ui/web/shell.ts",
+   "line": 393,
    "now": "Shift-click: move to backpack",
    "voice": "label",
    "limit": 70,
@@ -29075,7 +29075,7 @@
    "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both",
    "at": [
     "src/ui/play/stack.ts:109",
-    "src/ui/windows.ts:649"
+    "src/ui/web/shell.ts:393"
    ]
   },
   "tip:turns": {
@@ -29118,15 +29118,15 @@
    "surface": "tip",
    "key": "worn",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 627,
+   "file": "src/ui/web/shell.ts",
+   "line": 371,
    "now": "Already worn: a second one adds nothing",
    "voice": "label",
    "limit": 70,
    "assign": "system",
    "at": [
     "src/ui/play/stack.ts:86",
-    "src/ui/windows.ts:627"
+    "src/ui/web/shell.ts:371"
    ]
   },
   "tip:yields": {
@@ -29460,8 +29460,8 @@
    "surface": "toast",
    "key": "made_at",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 420,
+   "file": "src/ui/play/making.ts",
+   "line": 92,
    "now": "Made at the {station}",
    "voice": "label",
    "limit": 90,
@@ -29471,15 +29471,15 @@
    ],
    "at": [
     "src/ui/play/making.ts:92",
-    "src/ui/windows.ts:420"
+    "src/ui/web/containers.ts:131"
    ]
   },
   "toast:made_n": {
    "surface": "toast",
    "key": "made_n",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 424,
+   "file": "src/ui/play/making.ts",
+   "line": 97,
    "now": "Made {n} {item}",
    "voice": "label",
    "limit": 90,
@@ -29490,7 +29490,7 @@
    ],
    "at": [
     "src/ui/play/making.ts:97",
-    "src/ui/windows.ts:424"
+    "src/ui/web/containers.ts:135"
    ]
   },
   "toast:needs_forge": {
@@ -29639,7 +29639,7 @@
    ],
    "note": "{thing} is the name of the token a shop asks for; toast:not_enough_coins is the line when the price is in coins",
    "at": [
-    "src/ui/windows.ts:504",
+    "src/ui/web/containers.ts:241",
     "src/sim/invops.ts:400"
    ]
   },
@@ -29647,15 +29647,15 @@
    "surface": "toast",
    "key": "not_enough_coins",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 504,
+   "file": "src/ui/web/containers.ts",
+   "line": 241,
    "now": "Not enough coins",
    "voice": "label",
    "limit": 90,
    "assign": "system",
    "note": "a shop row paid in coins, when the pack holds too few; the code wrote it as toast:not_enough with the word coins in {thing}",
    "at": [
-    "src/ui/windows.ts:504",
+    "src/ui/web/containers.ts:241",
     "src/sim/invops.ts:400"
    ]
   },
@@ -29821,8 +29821,8 @@
    "surface": "toast",
    "key": "sell_again",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 514,
+   "file": "src/ui/web/shell.ts",
+   "line": 258,
    "now": "Shift-click again to sell {item}",
    "voice": "label",
    "limit": 90,
@@ -30293,15 +30293,15 @@
    "surface": "win",
    "key": "back_crafting",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 136,
+   "file": "src/ui/web/shell.ts",
+   "line": 116,
    "now": "Back to crafting",
    "voice": "label",
    "limit": 24,
    "assign": "system",
    "at": [
     "src/ui/play/registry.ts:82",
-    "src/ui/windows.ts:136"
+    "src/ui/web/shell.ts:116"
    ]
   },
   "win:back_to": {
@@ -30322,23 +30322,23 @@
    "surface": "win",
    "key": "book",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 203,
+   "file": "src/ui/play/making.ts",
+   "line": 74,
    "now": "Recipe book",
    "voice": "label",
    "limit": 24,
    "assign": "system",
    "at": [
     "src/ui/play/making.ts:74",
-    "src/ui/windows.ts:203"
+    "src/ui/web/containers.ts:52"
    ]
   },
   "win:book.browse": {
    "surface": "win",
    "key": "book.browse",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 215,
+   "file": "src/ui/web/containers.ts",
+   "line": 66,
    "now": "Browse what the {station} makes",
    "voice": "label",
    "limit": 60,
@@ -30351,8 +30351,8 @@
    "surface": "win",
    "key": "book.here",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 215,
+   "file": "src/ui/web/containers.ts",
+   "line": 66,
    "now": "What you can make here",
    "voice": "label",
    "limit": 60,
@@ -30362,23 +30362,23 @@
    "surface": "win",
    "key": "book.keys",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 242,
+   "file": "src/ui/play/stack.ts",
+   "line": 153,
    "now": "Click: lay out · Right-click: craft one · Shift-click: craft all",
    "voice": "label",
    "limit": 80,
    "assign": "system",
    "at": [
     "src/ui/play/stack.ts:153",
-    "src/ui/windows.ts:242"
+    "src/ui/web/containers.ts:94"
    ]
   },
   "win:buy": {
    "surface": "win",
    "key": "buy",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 481,
+   "file": "src/ui/web/containers.ts",
+   "line": 258,
    "now": "Buy",
    "voice": "label",
    "limit": 24,
@@ -30388,8 +30388,8 @@
    "surface": "win",
    "key": "buy_back",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 487,
+   "file": "src/ui/web/containers.ts",
+   "line": 264,
    "now": "Buy back",
    "voice": "label",
    "limit": 24,
@@ -30399,23 +30399,23 @@
    "surface": "win",
    "key": "can_make",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 225,
+   "file": "src/ui/play/making.ts",
+   "line": 70,
    "now": "Can make",
    "voice": "label",
    "limit": 24,
    "assign": "system",
    "at": [
     "src/ui/play/making.ts:70",
-    "src/ui/windows.ts:225"
+    "src/ui/web/containers.ts:76"
    ]
   },
   "win:cat.all": {
    "surface": "win",
    "key": "cat.all",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 48,
+   "file": "src/ui/web/containers.ts",
+   "line": 28,
    "now": "All",
    "voice": "label",
    "limit": 12,
@@ -30426,8 +30426,8 @@
    "surface": "win",
    "key": "cat.armour",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 48,
+   "file": "src/ui/web/containers.ts",
+   "line": 28,
    "now": "Armour",
    "voice": "label",
    "limit": 12,
@@ -30438,8 +30438,8 @@
    "surface": "win",
    "key": "cat.blocks",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 48,
+   "file": "src/ui/web/containers.ts",
+   "line": 28,
    "now": "Blocks",
    "voice": "label",
    "limit": 12,
@@ -30450,8 +30450,8 @@
    "surface": "win",
    "key": "cat.other",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 48,
+   "file": "src/ui/web/containers.ts",
+   "line": 28,
    "now": "Other",
    "voice": "label",
    "limit": 12,
@@ -30462,8 +30462,8 @@
    "surface": "win",
    "key": "cat.tools",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 48,
+   "file": "src/ui/web/containers.ts",
+   "line": 28,
    "now": "Tools",
    "voice": "label",
    "limit": 12,
@@ -30474,8 +30474,8 @@
    "surface": "win",
    "key": "cat.trinkets",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 48,
+   "file": "src/ui/web/containers.ts",
+   "line": 28,
    "now": "Trinkets",
    "voice": "label",
    "limit": 12,
@@ -30486,8 +30486,8 @@
    "surface": "win",
    "key": "cat.weapons",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 48,
+   "file": "src/ui/web/containers.ts",
+   "line": 28,
    "now": "Weapons",
    "voice": "label",
    "limit": 12,
@@ -30498,8 +30498,8 @@
    "surface": "win",
    "key": "chest",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 246,
+   "file": "src/ui/web/containers.ts",
+   "line": 173,
    "now": "Chest",
    "voice": "label",
    "limit": 24,
@@ -30509,8 +30509,8 @@
    "surface": "win",
    "key": "chest.sort_tip",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 250,
+   "file": "src/ui/web/containers.ts",
+   "line": 176,
    "now": "Merge stacks and sort the chest",
    "voice": "label",
    "limit": 60,
@@ -30520,8 +30520,8 @@
    "surface": "win",
    "key": "chest.stack_tip",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 249,
+   "file": "src/ui/web/containers.ts",
+   "line": 175,
    "now": "Move stacks the chest already holds out of your backpack (not the hotbar)",
    "voice": "label",
    "limit": 90,
@@ -30531,8 +30531,8 @@
    "surface": "win",
    "key": "chest.take_tip",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 248,
+   "file": "src/ui/web/containers.ts",
+   "line": 174,
    "now": "Move everything into your pack",
    "voice": "label",
    "limit": 60,
@@ -30696,8 +30696,8 @@
    "surface": "win",
    "key": "crafting",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 196,
+   "file": "src/ui/web/containers.ts",
+   "line": 46,
    "now": "Crafting",
    "voice": "label",
    "limit": 24,
@@ -30708,8 +30708,8 @@
    "surface": "win",
    "key": "equipment",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 178,
+   "file": "src/ui/web/shell.ts",
+   "line": 160,
    "now": "Equipment",
    "voice": "label",
    "limit": 24,
@@ -30719,8 +30719,8 @@
    "surface": "win",
    "key": "for_sale",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 492,
+   "file": "src/ui/web/containers.ts",
+   "line": 269,
    "now": "For sale",
    "voice": "label",
    "limit": 24,
@@ -30730,8 +30730,8 @@
    "surface": "win",
    "key": "forge",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 255,
+   "file": "src/ui/web/containers.ts",
+   "line": 183,
    "now": "'Forge'",
    "voice": "label",
    "limit": 24,
@@ -30742,8 +30742,8 @@
    "surface": "win",
    "key": "forge.heat",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 259,
+   "file": "src/ui/web/containers.ts",
+   "line": 187,
    "now": "Heat: fuel left in the fire",
    "voice": "label",
    "limit": 50,
@@ -30753,8 +30753,8 @@
    "surface": "win",
    "key": "forge.smelts",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 265,
+   "file": "src/ui/web/containers.ts",
+   "line": 193,
    "now": "Smelts: {list}",
    "voice": "label",
    "limit": 16,
@@ -30767,26 +30767,26 @@
    "surface": "win",
    "key": "guide",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 209,
+   "file": "src/ui/codexView.ts",
+   "line": 86,
    "now": "Guide",
    "voice": "label",
    "limit": 24,
    "assign": "system",
    "at": [
     "src/ui/codexView.ts:86",
-    "src/ui/windows.ts:209",
-    "src/ui/windows.ts:285",
-    "src/ui/windows.ts:288",
-    "src/ui/windows.ts:314"
+    "src/ui/web/books.ts:42",
+    "src/ui/web/books.ts:46",
+    "src/ui/web/books.ts:61",
+    "src/ui/web/containers.ts:58"
    ]
   },
   "win:inventory": {
    "surface": "win",
    "key": "inventory",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 298,
+   "file": "src/ui/web/shell.ts",
+   "line": 179,
    "now": "Inventory",
    "voice": "label",
    "limit": 24,
@@ -30808,8 +30808,8 @@
    "surface": "win",
    "key": "none_match",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 241,
+   "file": "src/ui/web/containers.ts",
+   "line": 93,
    "now": "Nothing here matches",
    "voice": "label",
    "limit": 24,
@@ -30819,8 +30819,8 @@
    "surface": "win",
    "key": "pack.keys",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 305,
+   "file": "src/ui/web/shell.ts",
+   "line": 186,
    "now": "Shift-click: move · Right-click: half · Double-click: gather · 1-9: to hotbar · Q: drop",
    "voice": "label",
    "limit": 100,
@@ -30830,8 +30830,8 @@
    "surface": "win",
    "key": "pack.sort_tip",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 299,
+   "file": "src/ui/web/shell.ts",
+   "line": 180,
    "now": "Merge stacks and sort the backpack (the hotbar stays as it is)",
    "voice": "label",
    "limit": 80,
@@ -30841,23 +30841,23 @@
    "surface": "win",
    "key": "search",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 204,
+   "file": "src/ui/play/making.ts",
+   "line": 70,
    "now": "Search",
    "voice": "label",
    "limit": 14,
    "assign": "system",
    "at": [
     "src/ui/play/making.ts:70",
-    "src/ui/windows.ts:204"
+    "src/ui/web/containers.ts:53"
    ]
   },
   "win:shop.coins": {
    "surface": "win",
    "key": "shop.coins",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 470,
+   "file": "src/ui/web/containers.ts",
+   "line": 247,
    "now": "Your coins: {n}",
    "voice": "label",
    "limit": 30,
@@ -30870,8 +30870,8 @@
    "surface": "win",
    "key": "shop.hint",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 282,
+   "file": "src/ui/web/containers.ts",
+   "line": 236,
    "now": "Shift-click an item in your pack to sell the stack. Sold items can be bought back until you leave. Shift-click Buy for up to 10.",
    "voice": "label",
    "limit": 150,
@@ -30881,8 +30881,8 @@
    "surface": "win",
    "key": "shop.price_coins",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 490,
+   "file": "src/ui/web/containers.ts",
+   "line": 267,
    "now": "{n} c",
    "voice": "label",
    "limit": 16,
@@ -30892,16 +30892,16 @@
    ],
    "note": "the price on a row of a shop that is paid in coins; {n} is the price",
    "at": [
-    "src/ui/windows.ts:490",
-    "src/ui/windows.ts:496"
+    "src/ui/web/containers.ts:267",
+    "src/ui/web/containers.ts:273"
    ]
   },
   "win:shop.price_tokens": {
    "surface": "win",
    "key": "shop.price_tokens",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 496,
+   "file": "src/ui/web/containers.ts",
+   "line": 273,
    "now": "{n} tokens",
    "voice": "label",
    "limit": 16,
@@ -30915,8 +30915,8 @@
    "surface": "win",
    "key": "shop.tokens",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 472,
+   "file": "src/ui/web/containers.ts",
+   "line": 249,
    "now": "{item}: {n}",
    "voice": "label",
    "limit": 40,
@@ -30931,8 +30931,8 @@
    "surface": "win",
    "key": "slot.body",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 49,
+   "file": "src/ui/web/shell.ts",
+   "line": 37,
    "now": "Body",
    "voice": "label",
    "limit": 10,
@@ -30940,31 +30940,31 @@
    "note": "the label under an armour slot, and the word put into {slot} of tip:slot_empty",
    "at": [
     "src/ui/play/stack.ts:61",
-    "src/ui/windows.ts:49"
+    "src/ui/web/shell.ts:37"
    ]
   },
   "win:slot.fuel": {
    "surface": "win",
    "key": "slot.fuel",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 260,
+   "file": "src/ui/web/containers.ts",
+   "line": 188,
    "now": "'Fuel'",
    "voice": "label",
    "limit": 10,
    "assign": "system",
    "note": "the label under the furnace slot that takes fuel",
    "at": [
-    "src/ui/windows.ts:260",
-    "src/ui/windows.ts:270"
+    "src/ui/web/containers.ts:188",
+    "src/ui/web/containers.ts:207"
    ]
   },
   "win:slot.head": {
    "surface": "win",
    "key": "slot.head",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 49,
+   "file": "src/ui/web/shell.ts",
+   "line": 37,
    "now": "Head",
    "voice": "label",
    "limit": 10,
@@ -30972,15 +30972,15 @@
    "note": "the label under an armour slot, and the word put into {slot} of tip:slot_empty",
    "at": [
     "src/ui/play/stack.ts:61",
-    "src/ui/windows.ts:49"
+    "src/ui/web/shell.ts:37"
    ]
   },
   "win:slot.legs": {
    "surface": "win",
    "key": "slot.legs",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 49,
+   "file": "src/ui/web/shell.ts",
+   "line": 37,
    "now": "Legs",
    "voice": "label",
    "limit": 10,
@@ -30988,15 +30988,15 @@
    "note": "the label under an armour slot, and the word put into {slot} of tip:slot_empty",
    "at": [
     "src/ui/play/stack.ts:61",
-    "src/ui/windows.ts:49"
+    "src/ui/web/shell.ts:37"
    ]
   },
   "win:slot.ore": {
    "surface": "win",
    "key": "slot.ore",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 258,
+   "file": "src/ui/web/containers.ts",
+   "line": 186,
    "now": "'Ore'",
    "voice": "label",
    "limit": 10,
@@ -31007,8 +31007,8 @@
    "surface": "win",
    "key": "slot.trinket",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 182,
+   "file": "src/ui/web/shell.ts",
+   "line": 164,
    "now": "Trinket",
    "voice": "label",
    "limit": 10,
@@ -31019,8 +31019,8 @@
    "surface": "win",
    "key": "smelting",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 261,
+   "file": "src/ui/web/containers.ts",
+   "line": 189,
    "now": "Smelting",
    "voice": "label",
    "limit": 24,
@@ -31030,8 +31030,8 @@
    "surface": "win",
    "key": "sort",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 250,
+   "file": "src/ui/web/shell.ts",
+   "line": 180,
    "now": "'Sort'",
    "voice": "label",
    "limit": 10,
@@ -31039,16 +31039,16 @@
    "note": "the button in the chest and in the pack whose tooltips are win:chest.sort_tip and win:pack.sort_tip",
    "at": [
     "src/ui/play/pack.ts:86",
-    "src/ui/windows.ts:250",
-    "src/ui/windows.ts:299"
+    "src/ui/web/containers.ts:176",
+    "src/ui/web/shell.ts:180"
    ]
   },
   "win:stash": {
    "surface": "win",
    "key": "stash",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 249,
+   "file": "src/ui/web/containers.ts",
+   "line": 175,
    "now": "'Stash'",
    "voice": "label",
    "limit": 10,
@@ -31059,8 +31059,8 @@
    "surface": "win",
    "key": "stats.attributes",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 462,
+   "file": "src/ui/web/shell.ts",
+   "line": 247,
    "now": "Attributes",
    "voice": "label",
    "limit": 16,
@@ -31070,38 +31070,38 @@
    "surface": "win",
    "key": "stats.critical",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 461,
+   "file": "src/ui/web/shell.ts",
+   "line": 246,
    "now": "Critical",
    "voice": "label",
    "limit": 16,
    "assign": "system",
    "at": [
     "src/ui/play/pack.ts:52",
-    "src/ui/windows.ts:461"
+    "src/ui/web/shell.ts:246"
    ]
   },
   "win:stats.defense": {
    "surface": "win",
    "key": "stats.defense",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 459,
+   "file": "src/ui/web/shell.ts",
+   "line": 244,
    "now": "Defense",
    "voice": "label",
    "limit": 16,
    "assign": "system",
    "at": [
     "src/ui/play/pack.ts:50",
-    "src/ui/windows.ts:459"
+    "src/ui/web/shell.ts:244"
    ]
   },
   "win:stats.level": {
    "surface": "win",
    "key": "stats.level",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 458,
+   "file": "src/ui/web/shell.ts",
+   "line": 243,
    "now": "Level {n} · {xp}/{need} xp",
    "voice": "label",
    "limit": 40,
@@ -31116,8 +31116,8 @@
    "surface": "win",
    "key": "stats.minions",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 461,
+   "file": "src/ui/web/shell.ts",
+   "line": 246,
    "now": "Minions",
    "voice": "label",
    "limit": 16,
@@ -31127,23 +31127,23 @@
    "surface": "win",
    "key": "stats.speed",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 461,
+   "file": "src/ui/web/shell.ts",
+   "line": 246,
    "now": "Speed",
    "voice": "label",
    "limit": 16,
    "assign": "system",
    "at": [
     "src/ui/play/pack.ts:53",
-    "src/ui/windows.ts:461"
+    "src/ui/web/shell.ts:246"
    ]
   },
   "win:stats.to_spend": {
    "surface": "win",
    "key": "stats.to_spend",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 462,
+   "file": "src/ui/web/shell.ts",
+   "line": 247,
    "now": "{n} to spend",
    "voice": "label",
    "limit": 20,
@@ -31154,15 +31154,15 @@
    "note": "follows win:stats.attributes in the same heading while points are unspent; today the code joins the two with a middle dot, and the loader joins them with a comma and a space",
    "at": [
     "src/ui/play/pack.ts:95",
-    "src/ui/windows.ts:462"
+    "src/ui/web/shell.ts:247"
    ]
   },
   "win:take_all": {
    "surface": "win",
    "key": "take_all",
    "needs": [],
-   "file": "src/ui/windows.ts",
-   "line": 248,
+   "file": "src/ui/web/containers.ts",
+   "line": 174,
    "now": "Take all",
    "voice": "label",
    "limit": 24,

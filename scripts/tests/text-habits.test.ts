@@ -138,7 +138,7 @@ test('the lines on Nihān give the Chandasāvak of its last phase only after dar
   for (const id of ['task.how:boss8', 'eight.habit:b_sovereign']) for (const l of lines(id)) if (/Chandasāvak/.test(l)) assert.match(l, /\b(dark|night)\b/, `${id}: ${l}`);
 });
 
-// Desik's moon lines come only where no occasion of the flags stands (npcLine in src/ui/windows.ts), and at night one
+// Desik's moon lines come only where no occasion of the flags stands (npcLine in src/ui/web/containers.ts), and at night one
 // always does, so the line for the dark-moon night is said by day, before the event `moon` brings the Chandasāvak at dusk.
 test('Desik does not say the Chandasāvak are already down on the day of the dark moon', () => {
   const flags = new Set(['boss:3', 'told:wayfinder.meet', ...[1, 2, 3].map((n) => 'told:wayfinder.' + n)]);

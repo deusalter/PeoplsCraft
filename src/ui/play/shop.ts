@@ -4,6 +4,7 @@
 import type { NpcDef } from '../../data/npcs';
 import type { PlayGame } from './game';
 import type { PlayWindow } from './host';
+import '../web/containers';
 import { webWindow } from './webwin';
 
 export function shopWindow(_g: PlayGame, shop: NpcDef, said?: string): PlayWindow { return webWindow('shop', 'shop', { shop, said }); }

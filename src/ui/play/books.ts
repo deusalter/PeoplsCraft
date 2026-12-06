@@ -3,6 +3,7 @@
 // the bodies still open the old web pages.
 import type { PlayGame } from './game';
 import type { PlayWindow } from './host';
+import '../web/books';
 import { webWindow } from './webwin';
 
 export function journalWindow(_g: PlayGame): PlayWindow { return webWindow('journal', 'guide'); }

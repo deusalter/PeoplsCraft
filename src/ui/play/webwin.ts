@@ -3,7 +3,7 @@
 // that the keys, the pointer lock and what is sent on closing go one way. Gone when the last stub is.
 import type { BlockEnt } from '../../sim/voxels';
 import type { Slot } from '../../sim/inventory';
-import { type WinMode, type WinOpts, Windows, page } from '../windows';
+import { type WinMode, type WinOpts, Windows, page } from '../web/shell';
 import type { CloseWhy, PlayWindow } from './host';
 
 let shellOf: Windows | null = null;

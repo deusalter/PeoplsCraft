@@ -523,10 +523,10 @@ for (const n of npcs) {
   for (let s = from; s <= 8; s++) add('folk.stage', `${n.key}.${s}`, { needs: [...needs, 'boss:' + s], voice, planned: true });
   for (const sit of ['night', 'dark', 'attack', 'idle', 'buy', 'sell', 'short', 'leave']) add('folk.' + sit, n.key, { needs, voice, planned: true });
 }
-add('folk.extra', 'wayfinder.moon_tonight', { needs: ['npc:wayfinder', 'event:moon'], file: 'src/ui/windows.ts', ...find('src/ui/windows.ts', 'Amāvassa is tonight. The Chandasāvak carry the slivers.') });
-add('folk.extra', 'wayfinder.moon_in', { needs: ['npc:wayfinder', 'event:moon'], file: 'src/ui/windows.ts', ...find('src/ui/windows.ts', 'Amāvassa is in ${moon} night', 'Amāvassa is in {n} night(s).'), note: 'two forms are needed: one night, and {n} nights' });
+add('folk.extra', 'wayfinder.moon_tonight', { needs: ['npc:wayfinder', 'event:moon'], file: 'src/ui/web/containers.ts', ...find('src/ui/web/containers.ts', 'Amāvassa is tonight. The Chandasāvak carry the slivers.') });
+add('folk.extra', 'wayfinder.moon_in', { needs: ['npc:wayfinder', 'event:moon'], file: 'src/ui/web/containers.ts', ...find('src/ui/web/containers.ts', 'Amāvassa is in ${moon} night', 'Amāvassa is in {n} night(s).'), note: 'two forms are needed: one night, and {n} nights' });
 add('folk.extra', 'wayfinder.moon_in_one', { needs: ['npc:wayfinder', 'event:moon'], planned: true, note: 'the form for one night' });
-add('folk.extra', 'wayfinder.next', { needs: ['npc:wayfinder'], file: 'src/ui/windows.ts', ...find('src/ui/windows.ts', "'Next: '", 'Next: {said}'), limit: 20, note: 'what comes before the telling of the next task; {said} is the task.said line, and the text may be {said} alone' });
+add('folk.extra', 'wayfinder.next', { needs: ['npc:wayfinder'], file: 'src/ui/web/containers.ts', ...find('src/ui/web/containers.ts', "'Next: '", 'Next: {said}'), limit: 20, note: 'what comes before the telling of the next task; {said} is the task.said line, and the text may be {said} alone' });
 add('folk.extra', 'deserter.burrower', { needs: ['npc:deserter', 'boss:2'], voice: 'sand', planned: true, note: 'said once: what was in the body of the burrower when the crew boiled it down (4.4)' });
 add('walker.say', 'dusk', { planned: true, lines: [4, 6], needs: ['mob:n_walker'] });
 add('walker.say', 'dark', { planned: true, lines: [1, 2], needs: ['mob:n_walker', 'event:moon'] });
@@ -710,7 +710,7 @@ function L(surface, key, file, needle, o = {}) {
   add(surface, key, { file, ...find(file, needle, o.now, o.alsoIn, o.alsoAt), missing: undefined, ...missingOf(file, needle, o), needs: o.needs, voice: o.voice, limit: o.limit, lines: o.lines, note: o.note, empty: o.empty, slots: o.slots });
 }
 const G = 'src/game.ts', ACT = 'src/sim/actions.ts', EV = 'src/sim/events.ts', TRV = 'src/sim/travel.ts', NPC = 'src/sim/npcs.ts', PLY = 'src/sim/player.ts',
-  GATE = 'src/sim/gates.ts', OPS = 'src/sim/invops.ts', CMB = 'src/client/combat.ts', WIN = 'src/ui/windows.ts', MENU = 'src/ui/menus.ts', HUD = 'src/ui/play/hud.ts',
+  GATE = 'src/sim/gates.ts', OPS = 'src/sim/invops.ts', CMB = 'src/client/combat.ts', WIN = 'src/ui/web/shell.ts', BOOK = 'src/ui/web/containers.ts', MENU = 'src/ui/menus.ts', HUD = 'src/ui/play/hud.ts',
   QV = 'src/ui/questView.ts', HOST = 'src/net/host.ts', MAIN = 'src/main.ts', IDB = 'src/storage/idb.ts', CH = 'src/sim/cheats.ts', INVC = 'src/client/invclient.ts',
   SRC = 'src/data/sources.ts', RULES = 'src/sim/rules.ts', SIM = 'src/sim/sim.ts', WORKER = 'src/net/worker-client.ts', ROSTER = 'src/ui/roster.ts', SOC = 'src/client/social.ts';
 
@@ -876,12 +876,12 @@ for (const [k, text] of [['equipment', 'Equipment'], ['book', 'Recipe book'], ['
   ['inventory', 'Inventory'], ['buy_back', 'Buy back'], ['for_sale', 'For sale'], ['buy', 'Buy'], ['take_all', 'Take all'], ['back_crafting', 'Back to crafting']]) L('win', k, WIN, `'${text}'`, { now: text, limit: 24 });
 {
   // the recipe book's category chips: BOOK_CATS in the inventory window, in order
-  const t = src(WIN), a = /const BOOK_CATS = \[(.*?)\];/.exec(t), keys = ['all', 'tools', 'weapons', 'armour', 'trinkets', 'blocks', 'other'];
-  if (!a) fail(`${WIN}: BOOK_CATS was not found`);
+  const t = src(BOOK), a = /const BOOK_CATS = \[(.*?)\];/.exec(t), keys = ['all', 'tools', 'weapons', 'armour', 'trinkets', 'blocks', 'other'];
+  if (!a) fail(`${BOOK}: BOOK_CATS was not found`);
   else {
     const cats = lits(a[1]);
-    if (cats.length !== keys.length) fail(`${WIN}: BOOK_CATS has ${cats.length} categories; this script names ${keys.length}`);
-    cats.forEach((c, i) => add('win', 'cat.' + (keys[i] ?? i), { file: WIN, line: lineAt(t, a.index), now: shown(c), limit: 12, note: 'a category chip of the recipe book' }));
+    if (cats.length !== keys.length) fail(`${BOOK}: BOOK_CATS has ${cats.length} categories; this script names ${keys.length}`);
+    cats.forEach((c, i) => add('win', 'cat.' + (keys[i] ?? i), { file: BOOK, line: lineAt(t, a.index), now: shown(c), limit: 12, note: 'a category chip of the recipe book' }));
   }
 }
 // the labels under the armour slots; the same three words fill {slot} of tip:slot_empty
@@ -952,7 +952,7 @@ for (const [k, needle, now, note] of [['src.smelt', "'Smelt '", 'Smelt {item}', 
   ['src.station', "'Craft at the '", 'Craft at the {station}', null], ['src.mine', "'Mine '", 'Mine {block}', '{block} is the block that drops it'],
   ['src.dropped', "'Dropped by '", 'Dropped by {name}', '{name} is a creature'], ['src.dropped_great', "(mb.boss ? 'the ' : '')", 'Dropped by the {name}', '{name} is one of the eight'],
   ['src.sold', "'Sold by the '", 'Sold by the {name}', '{name} is a townsperson'], ['src.chests', 'Found in chests', null, null], ['src.world', 'Found in the world', null, null],
-  ['src.any', "'Any '", 'Any {tag}', '{tag} is a kind of ingredient, filled from tag.name:<tag>; the same words head an ingredient line of the recipe tooltip of src/ui/windows.ts, also listed in at']])
+  ['src.any', "'Any '", 'Any {tag}', '{tag} is a kind of ingredient, filled from tag.name:<tag>; the same words head an ingredient line of the recipe tooltip of src/ui/web/containers.ts, also listed in at']])
   L('tip', k, SRC, needle, { now: now ?? needle, note: note ?? undefined, alsoIn: k === 'src.any' ? [WIN] : undefined });
 L('tip', 'src.any_in', SRC, "'any '", { now: 'any {tag}', limit: 30, note: 'a kind of ingredient inside a line, as the {item} of tip:src.smelt when a smelt takes any log; {tag} is filled from tag.name:<tag>' });
 {

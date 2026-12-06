@@ -1,0 +1,37 @@
+/* uilint: pending books */
+/* The Guide, Known, and the States and Practice drawings of the old web window (books.ts). Gone with them. */
+.qrow { position: relative; font-size: 12px; padding: 3px 0 3px 18px; color: var(--dim); } .qrow.done { color: #6f9a62; } .qrow.cur { color: var(--text); }
+.qrow::before { content: ''; position: absolute; width: 2px; height: 2px; }
+.qrow.done::before { left: -4px; top: 4px; box-shadow: 14px 2px 0 0 #6f9a62, 12px 4px 0 0 #6f9a62, 2px 6px 0 0 #6f9a62, 10px 6px 0 0 #6f9a62, 4px 8px 0 0 #6f9a62, 8px 8px 0 0 #6f9a62, 6px 10px 0 0 #6f9a62; }
+.qrow.cur::before { left: -2px; top: 4px; box-shadow: 2px 2px 0 0 var(--gold), 2px 4px 0 0 var(--gold), 4px 4px 0 0 var(--gold), 2px 6px 0 0 var(--gold), 4px 6px 0 0 var(--gold), 6px 6px 0 0 var(--gold), 2px 8px 0 0 var(--gold), 4px 8px 0 0 var(--gold), 2px 10px 0 0 var(--gold); }
+.qrow.todo::before { left: 0; top: 6px; box-shadow: 2px 2px 0 0 var(--dim), 4px 2px 0 0 var(--dim), 2px 4px 0 0 var(--dim), 4px 4px 0 0 var(--dim); }
+.qrow small { display: block; color: #9aa0b2; font-size: 11px; }
+.qrow[data-task] { cursor: pointer; } .qrow[data-task]:hover { color: var(--text); }
+.qrow small.jrhead { margin-top: 4px; font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold); } .qrow small.jrsaid { color: #c8bfa8; }
+.jrch { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); margin: 8px 0 2px; } .jrch:first-child { margin-top: 0; }
+.cx { display: flex; gap: 12px; align-items: stretch; }
+.cx .scroll { max-height: 420px; }
+.cxlist { width: 170px; } .cxlist .ttl.blank { height: 1px; margin: 8px 0 4px; background: #3b4254; }
+.cxrow { font-size: 12px; line-height: 1.45; padding: 1px 6px; color: var(--dim); cursor: pointer; } .cxrow:hover { color: var(--text); background: rgba(255, 255, 255, 0.05); }
+.cxrow.on { color: var(--gold); box-shadow: inset 2px 0 0 0 var(--gold); }
+.cxpage { width: 340px; } .cxrow::first-letter, .cxname::first-letter { text-transform: uppercase; } .cxname { font-size: 14px; color: var(--text); margin-bottom: 4px; }
+.cxhead { font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold); margin-top: 8px; }
+.cxtext { font-size: 12px; line-height: 1.45; color: #c4c9d8; } .cxtext.closed { color: #5d667c; } .cxnone { font-size: 12px; color: var(--dim); padding: 12px 0; }
+.strow { padding: 3px 7px; margin-bottom: 3px; max-width: 300px; background: rgba(13, 15, 20, 0.5); border-left: 2px solid var(--good); display: grid; grid-template-columns: 1fr auto; column-gap: 10px; }
+.strow.bad { border-left-color: var(--bad); }
+.strow .stname { font-weight: 600; } .strow .stval { text-align: right; color: #c4c9d8; font-variant-numeric: tabular-nums; }
+.strow .stdoes { grid-column: 1 / 3; font-size: 11px; color: #c4c9d8; } .strow .stends { grid-column: 1 / 3; font-size: 10px; color: #8b93a8; }
+.skseats, .sktabs { display: flex; flex-wrap: wrap; gap: 3px; margin: 2px 0 4px; max-width: 300px; }
+.skhead { display: flex; justify-content: space-between; max-width: 300px; padding: 1px 2px; font-size: 12px; }
+.skhead b { font-variant-numeric: tabular-nums; } .skhead b.gold { color: var(--gold); } .skhead.dim, .skhead .dim { color: var(--dim); }
+.skgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; max-width: 300px; }
+.sknode { padding: 3px 5px 4px; background: #11141b; border: 1px solid #0a0b10; box-shadow: inset 0 0 0 1px var(--edge); }
+.sknode.on { box-shadow: inset 0 0 0 1px #8a9a6a; background: #171c17; }
+.sknode.cut { clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px); }
+.sknode.spike { box-shadow: inset 0 0 0 1px #7a6634; } .sknode.spike.on { box-shadow: inset 0 0 0 1px var(--gold); }
+.sknode.shut { opacity: 0.45; }
+.sknode .skname { font-size: 11px; line-height: 13px; font-weight: 600; }
+.sknode .skpips { display: flex; gap: 2px; margin: 2px 0; } .sknode .skpips i { width: 7px; height: 7px; background: #0a0b10; box-shadow: inset 0 0 0 1px #4a5266; }
+.sknode .skpips i.on { background: var(--good); box-shadow: inset 0 0 0 1px #2f5a26; } .sknode .skpips i.gone { background: #3a3424; box-shadow: inset 0 0 0 1px #8a7a4a; }
+.sknode .skline { display: flex; justify-content: space-between; align-items: center; gap: 3px; min-height: 15px; flex-wrap: wrap; }
+.sknode .skacts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px; } .sknode .skacts .btn.sm { padding: 0 3px; font-size: 9px; line-height: 13px; letter-spacing: 0; }
