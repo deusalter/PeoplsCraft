@@ -1,6 +1,6 @@
 // Standing with each people (docs/rpg/DESIGN.md 6): the hub listeners, the fire's trade and the walkers. One pair of
 // numbers for the crew, kept in `shared.standing`; the notches are flags.
-import { B } from '../data/blocks';
+import { B, BLOCKS } from '../data/blocks';
 import { GREAT_REMAINS } from '../data/harm';
 import { item } from '../data/items';
 import { SUBJECT } from '../data/codex';
@@ -113,10 +113,11 @@ export function initStanding(sim: Sim): void {
     if (kind === 'raid' && won) move(sim, 'raidWon');
     if (kind === 'ashen') move(sim, won ? 'marchBroken' : 'marchLost');
   });
-  hub.on('broke', (p: SimPlayer | null, id: number) => {
+  hub.on('broke', (p: SimPlayer | null, id: number, _x: number, _y: number, _z: number, got?: readonly string[]) => {
     if (id === B.guest_bed_held && (!p || p.dim === 0)) move(sim, 'bedBroken');
     else if (id === B.brood_nest) move(sim, 'nestBroken');
-    else if (FORGE_IDS.has(id)) move(sim, 'forgeDown');
+    // a forge that drops whole, taken up with a pick, has given nothing up
+    else if (FORGE_IDS.has(id) && !got?.includes(BLOCKS[id].key)) move(sim, 'forgeDown');
   });
   hub.on('gateShut', () => move(sim, 'gateShut'));
   hub.on('bait', (_p: SimPlayer, n: number) => { if (n === 2) { sim.shared.altar2At = day(sim); sim.rpgRev++; move(sim, 'altar2Bait'); } });

@@ -1052,13 +1052,13 @@ Two numbers, `h` (householders) and `s` (sand-country people), each held between
 | A kill burned and not boiled down (a burned kill, section 2) | +2 | A bait laid at `altar2` | -60 |
 | Lees burned at a fire (use a `great_fire` with an empty hand: 20 coins go into it), whatever the lees came from, a kill or an old store's chest | +2 per 20 coins | A march broken (`ashen` won) | -40 |
 | A nest broken (`brood_nest`, by anyone or a small feeder) | +5 | A householder housed | -20 |
-| A forge of remains pulled down (`emberforge`, `voidkiln`, `prism_crucible`, `eclipse_forge`), a bench of remains pulled down, or a gate shut (`collapseGate`) | +15 | A great stone held a night (section 11) | -30 |
+| A forge of remains pulled down so that it is lost (`emberforge`, `voidkiln`, `prism_crucible`, `eclipse_forge`: broken with no pick, so it drops nothing; one taken up whole has given nothing up), a bench of remains pulled down (it gives back iron and planks, never its remains), or a gate shut (`collapseGate`) | +15 | A great stone held a night (section 11) | -30 |
 | Fuel carried to a fire: items with `fuel` dropped within 16 strides of a `fire_ring`'s fire (taken in by them at once) | +1 per 4 items, at most +20 a day for the crew across all fires | Striking one of the people at a fire | -10, once per fire per day |
 | `altar2` left unbaited: each dark night after `boss:2` with no bait at any `altar2` in the 8 days before | +20 | | |
 | A march not broken (`ashen` ends lost) | +10 | | |
 | A Deserter ask met | as the ask | | |
 
-Why the fuel cap is the crew's and costs the hearths: fuel carried to one fire is word at every fire (5.6), so a crew earns the same whether it has seen one fire or ten, and every fire it deals at is a dealing householders count. So the two everyday ways up the sand side, burning and fuel, each cost the householders, and a crew that climbs both sides climbs each more slowly; the rest are bounded by what a crew gives up or finds: a forge or gate pulled down is great remains lost, the burrower's stone left alone is a round with no Maruhar Remains, and nests are only where stores and ruins are.
+Why the fuel cap is the crew's and costs the hearths: fuel carried to one fire is word at every fire (5.6), so a crew earns the same whether it has seen one fire or ten, and every fire it deals at is a dealing householders count. So the two everyday ways up the sand side, burning and fuel, each cost the householders, and a crew that climbs both sides climbs each more slowly; the rest are bounded by what a crew gives up or finds: a forge or bench pulled down, or a gate shut, is great remains lost, the burrower's stone left alone is a round with no Maruhar Remains, and nests are only where stores and ruins are.
 
 Why these sizes: a first kill (+80) and one householder (+40) make householder notch 1 in the first days; notch 2 (300) comes with two or three kills and the first few townsfolk; notch 3 (700) about the fifth kill; notch 4 (1500) only after the eight and some weeks of held hearths and asks (8 x 80 + 7 x 40 = 920, plus dawns and asks), as 5.6 makes the sitter the last and hardest. The sand side climbs faster at the bottom (burning is common) and the falls are large where the bible says a crew's acts are the worst it knows (a bait at the burrower's stone, a march broken).
 
@@ -1105,7 +1105,7 @@ A notch is gained when the points reach its threshold and lost only when they fa
 | `spentLeft` | -10 | | each Spent Charge | `src/sim/stones.ts` at dusk |
 | `sitterLost` | -150 | | | `src/sim/stones.ts`, when a sitter is killed |
 | `nestBroken` | | +5 | | `breakBlock` of a `brood_nest` |
-| `forgeDown` | | +15 | | `breakBlock` of a forge or bench of remains |
+| `forgeDown` | | +15 | | `breakBlock` of a forge or bench of remains whose own item did not drop (the hub's `broke` carries the keys that dropped) |
 | `gateShut` | | +15 | | `collapseGate` |
 | `fuel` | | +1 | 4 items, at most `FUEL_DAY_MAX` a day for the crew | `dropItem` near a fire |
 | `altar2Left` | | +20 | | the standing job at the dark night's dusk |

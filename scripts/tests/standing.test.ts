@@ -7,7 +7,7 @@ import { GEN, SEA } from '../../src/core/constants';
 import { B } from '../../src/data/blocks';
 import { NPCS } from '../../src/data/npcs';
 import { MOVE, type StandingKey } from '../../src/data/standing';
-import { dropItem, invOp } from '../../src/sim/actions';
+import { breakBlock, dropItem, invOp } from '../../src/sim/actions';
 import type { ChunkSource } from '../../src/sim/chunksource';
 import type { Fx, Sink } from '../../src/sim/fx';
 import type { RealmStore } from '../../src/sim/realm';
@@ -228,4 +228,18 @@ test('no good a townsperson sells is taken back for as much as it is asked, at a
       if (cur === 'coins') assert.ok(sellPrice(k, f) < price, `${npc.key} asks ${price} for ${k} at notch ${n} and pays ${sellPrice(k, f)}`);
     }
   }
+});
+
+test('a forge of remains taken up with a pick gives up nothing, and one broken with no pick is lost and counted', () => {
+  const { sim } = rig(), a = stand(sim, 'a', 0.5, 0.5), w = sim.realms[0];
+  a.inv.slots[0] = { k: 'iron_pickaxe', n: 1 }; a.inv.sel = 0; a.inv.touch();
+  for (let i = 0; i < 3; i++) {
+    w.setBlock(3, SEA, 3, B.emberforge);
+    assert.deepEqual(moved(sim, () => breakBlock(sim, a, 3, SEA, 3, B.emberforge)), [0, 0], 'the forge drops whole: nothing given up');
+  }
+  a.inv.slots[0] = null; a.inv.touch();
+  w.setBlock(3, SEA, 3, B.emberforge);
+  assert.deepEqual(moved(sim, () => breakBlock(sim, a, 3, SEA, 3, B.emberforge)), [0, 15], 'broken with no pick: it drops nothing');
+  w.setBlock(3, SEA, 3, B.bench2);
+  assert.deepEqual(moved(sim, () => breakBlock(sim, a, 3, SEA, 3, B.bench2)), [0, 15], 'a bench of remains gives back iron and planks, not its remains');
 });

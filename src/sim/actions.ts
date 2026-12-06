@@ -284,7 +284,7 @@ export function breakBlock(sim: Sim, p: SimPlayer, x: number, y: number, z: numb
   const got: string[] = [];
   if (harvest) for (const [k, c, lo, hi] of b.drops) if (rnd() < c) { got.push(k); w.drops.spawn(x + 0.5, y + 0.4, z + 0.5, { k, n: lo + Math.floor(rnd() * (hi - lo + 1)) + (k.endsWith('_ore') ? oreExtra(sim, p, id) : 0) }, undefined, undefined, undefined, 0.25); }
   sim.codex.broke(p, x, y, z, id, got);
-  sim.hub.emit('broke', p, id, x, y, z);
+  sim.hub.emit('broke', p, id, x, y, z, got);
   return true;
 }
 

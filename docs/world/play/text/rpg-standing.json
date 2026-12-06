@@ -25,10 +25,10 @@
   "A night unsupplied, or a sitter killed at a stone"
  ],
  "standing.rise:s": [
-  "A kill burned and not boiled down",
-  "Coins burned at a fire",
+  "A kill burned and not boiled down, or coins burned at a fire",
   "A nest broken",
-  "A forge or bench of remains broken, or a gate shut",
+  "A forge or bench of remains broken, not dropped whole",
+  "A gate shut",
   "Fuel set down within 16 of a fire, up to 20 a day",
   "A march that ends without being broken",
   "The burrower's stones left with no bait"
