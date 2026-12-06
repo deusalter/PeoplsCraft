@@ -3,6 +3,7 @@
 // they will sit at under Sit, each over the pack to sell from. The well of rows is shared with the fire's window
 // (play/fireview.ts). The mock (screens/shop.ts) fills the view from sample stores, the game from the open shop
 // (src/ui/play/shop.ts).
+import { carryStrip } from '../books/journal';
 import { measure, rightX } from '../../font/measure';
 import { box, cut } from '../../font/wrap';
 import type { Node, Tip, Ui } from '../../node';
@@ -120,8 +121,8 @@ export function clayLine(id: string | undefined, x: number, y: number, w: number
 export interface AskPage {
   title: string;
   said: string;
-  /** Up to two carried kinds: "You carry 5 of 12", with how far along for the channel. */
-  carry: { line: string; f: number; done: boolean }[];
+  /** Up to two carried kinds: "You carry 5 of 12", and how many are carried of how many asked. */
+  carry: { line: string; have: number; need: number }[];
   /** "Pays 40 {lees}", or the state's word for a met or lapsed ask, in ink.faded. */
   pay: string; payFaded: boolean;
   /** "Give", drawn only while it can be pressed. */
@@ -162,25 +163,33 @@ export interface ShopView {
 
 export const SHOP_W = 176, SHOP_H = 227;
 
+/** The foot of the upper part, over the pack's label at 132: what the keeper said stands in the three rows above it. */
+const UPPER_FOOT = 128;
+
 function askParts(b: Bench, a: AskPage, words: ShopWords): Node[] {
   const out: Node[] = [clayLine('ask.title', 8, 18, 160, a.title, 'ink')];
   // three lines at most, of whole sentences: what does not fit is left to the tooltip
   const kept = wholeSentences(a.said, 160, 3);
   const said = box(kept, 160, 3);
   out.push({
-    id: 'ask.said', x: 8, y: 30, w: 160, h: 30, takes: kept !== a.said, read: { text: said.lines.map((l) => l.text).join(' ') },
+    id: 'ask.said', x: 8, y: 30, w: 160, h: Math.max(10, said.h), takes: kept !== a.said, read: { text: said.lines.map((l) => l.text).join(' ') },
     paint: (s) => { for (const l of said.lines) s.text(l.text, 0, l.y, 'ink.faded'); },
     ...(kept !== a.said ? { tip: (): Tip => ({ lines: [{ text: a.said, c: 'salt' }], delay: 0.4 }) } : {}),
   });
+  // The rows follow one another on the rhythm of 8 between groups: the ask, what is carried, the pay with Give beside
+  // it, then what to do. Pinned to fixed rows they left two bands of 25 empty clay between them.
+  let y = 30 + Math.max(10, said.h) + 8;
   a.carry.slice(0, 2).forEach((c, i) => {
-    const y = 64 + i * 22;
-    out.push(clayLine(`ask.carry.${i}`, 8, y, 160, c.line, c.done ? 'growth.dk' : 'ink'));
-    // the channel, as the journal's (A9b): sunk in the clay, filled in growth as far as is carried
-    const f = Math.max(0, Math.min(1, c.f));
-    out.push({ x: 8, y: y + 12, w: 80, h: 7, paint: (s) => { sunk(s, 0, 0, 80, 7, 'clay'); const n = Math.round(78 * f); if (n) { s.fill(1, 1, n, 5, 'growth'); s.fill(1, 1, n, 1, 'growth.lt'); s.fill(1, 5, n, 1, 'growth.dk'); } } });
+    // the one strip of a carried count, as the journal's Asked page draws it (A9b)
+    out.push(...carryStrip(8, y, 160, c.line, c.have, c.need).map((n, k) => (k ? n : { ...n, id: `ask.carry.${i}` })));
+    y += 22;
   });
-  out.push(clayLine('ask.pay', 8, 99, a.give ? 108 : 160, a.pay, a.payFaded ? 'ink.faded' : 'ink'));
-  if (a.give) { const give = a.give; out.push(button({ id: 'btn:give', x: 122, y: 96, w: 46, h: 14, ramp: 'clay', label: words.give, onPress: () => { give(); b.after(); } })); }
+  if (a.carry.length) y += 4;
+  out.push(clayLine('ask.pay', 8, y + 2, a.give ? 108 : 160, a.pay, a.payFaded ? 'ink.faded' : 'ink'));
+  if (a.give) { const give = a.give; out.push(button({ id: 'btn:give', x: 122, y, w: 46, h: 14, ramp: 'clay', label: words.give, onPress: () => { give(); b.after(); } })); }
+  y += 16 + 4;
+  const how = box(a.how, 160, Math.max(1, Math.floor((UPPER_FOOT - y) / 10)));
+  out.push({ id: 'shop.legend', x: 8, y, w: 160, h: Math.max(10, how.h), read: { text: a.how }, paint: (s) => { for (const l of how.lines) s.text(l.text, 0, l.y, 'ink.faded'); } });
   return out;
 }
 
@@ -194,10 +203,21 @@ export function shopScreen(v: ShopView, ui: Ui): Node {
   };
   const titleTip: Node = { id: 'shop.name', x: 8, y: 6, w: Math.min(measure(v.title), 168 - 8 - measure(v.purse) - 8) + 1, h: 10, takes: true, tip: () => v.titleTip() };
   const asked = !!v.ask && v.tabs[v.tab]?.id === 'tab:asked';
-  const upper = asked && v.ask ? askParts(b, v.ask, w) : [rowWell(b, ui, 'shop.well', 8, 18, 160, 5, v.rows, v.empty)];
-  // Where the legend stands, what they said last stands while it is fresh, in ink; the legend comes back after it.
-  const under = v.said ? clayLine('shop.said', 8, 113, 160, wholeSentences(v.said, 160, 1), 'ink', v.said.length > wholeSentences(v.said, 160, 1).length ? () => ({ lines: [{ text: v.said!, c: 'salt' }], delay: 0.4 }) : undefined) : clayLine('shop.legend', 8, 113, 160, asked && v.ask ? v.ask.how : v.legend, 'ink.faded');
-  const main: Node[] = [purse, titleTip, ...upper, under, ...packRows(b, 'clay', 132, 143, w, () => { b.ui.cue('press'); v.sortPack(); b.after(); }, v.packEach)];
+  // The well shows four rows, so that the three rows under it hold what the keeper said whole: on one row it was cut
+  // after a few words and could never be read.
+  const upper = asked && v.ask ? askParts(b, v.ask, w) : [rowWell(b, ui, 'shop.well', 8, 18, 160, 4, v.rows, v.empty)];
+  // Under the goods, what they said last stands while it is fresh, in ink, whole sentences in three rows; the legend
+  // comes back after it. On the Asked page the ask's own lines fill these rows.
+  const lines = (id: string, text: string, c: Colour): Node => {
+    const kept = wholeSentences(text, 160, 3), bx = box(kept, 160, 3);
+    return {
+      id, x: 8, y: 96, w: 160, h: Math.max(10, bx.h), takes: kept !== text, read: { text: kept },
+      paint: (s) => { for (const l of bx.lines) s.text(l.text, 0, l.y, c); },
+      ...(kept !== text ? { tip: (): Tip => ({ lines: [{ text, c: 'salt' }], delay: 0.4 }) } : {}),
+    };
+  };
+  const under: Node[] = asked && v.ask ? [] : [v.said ? lines('shop.said', v.said, 'ink') : lines('shop.legend', v.legend, 'ink.faded')];
+  const main: Node[] = [purse, titleTip, ...upper, ...under, ...packRows(b, 'clay', 132, 143, w, () => { b.ui.cue('press'); v.sortPack(); b.after(); }, v.packEach)];
   const win = place(ui, SHOP_W, SHOP_H);
   return overWorld(ui, win, [tabbedSlab({
     id: 'shop.slab', x: 0, y: 0, w: SHOP_W, h: SHOP_H, ramp: 'clay', title: v.title, titleRoom: measure(v.purse) + 8, kids: main,

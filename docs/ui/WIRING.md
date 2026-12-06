@@ -445,11 +445,11 @@ The shop keeps its two tabs and gains two, standing out of its left edge at the 
 | --- | --- | ---: | ---: | ---: | ---: | --- |
 | K1 | text | 8 | 18 | 160 | 10 | the title, ink |
 | K2 | text | 8 | 30 | 160 | 30 | `said`, ink.faded, three lines at most, whole sentences |
-| K3 | text | 8 | 64 | 160 | 10 | for each carried kind (two at most), "You carry 5 of 12", ink, `growth.dk` once all is there |
+| K3 | text | 8 | K2's foot + 8 | 160 | 10 | (corrected in the critics' repair: the rows K3 to K7 follow one another, 8 between groups, where fixed rows left two bands of 25 empty clay; the strip is the journal's own, `carryStrip`, ember in a clay channel, not a green one) for each carried kind (two at most), "You carry 5 of 12", ink, `growth.dk` once all is there |
 | K4 | gauge | 8 | 76 | 80 | 7 | its channel, as A9b; a second kind 4 under |
 | K5 | text | 8 | 99 | 108 | 10 | the pay, "Pays 40" and the jar mark, ink; for a met or lapsed ask the state's word in ink.faded in its place |
 | K6 | button | 122 | 96 | 46 | 14 | "Give", a small clay button with its word, drawn only while `give` (never drawn disabled: K5 and K3's colours already say what is short) |
-| K7 | text | 8 | 113 | 160 | 10 | in place of H3, in ink.faded: "Bring what is asked, then Give"; for an ask that sends one somewhere, where to, with the compass mark in ink |
+| K7 | text | 8 | 4 under K5 | 160 | to 128 | under the pay, wrapped, in ink.faded; the keeper's fresh said line does not stand in its place on this page: "Bring what is asked, then Give"; for an ask that sends one somewhere, where to, with the compass mark in ink |
 
 **Sit chosen.** The well (H4) lists `sit`: a row 18 tall to each `SitChoice`: the altar's block icon, the stone's name in salt, right-aligned 6 from the track the distance "212 m" in root.4; its tooltip `least` ("Takes Heartroot or stronger") in root.4. Pressing a row sends `sit {npc, n, x, z}` (`windows.ts:730`). H3 says in ink.faded "{lmb} ask them to sit there tonight". An empty list (`sit` is `[]`: open, but no held kind near) says in root.4 "No stone the crew has opened lies near".
 

@@ -156,7 +156,7 @@ export function shopWindow(g: PlayGame, n: NpcDef, said?: string): PlayWindow {
       const a = m.ask;
       ask = {
         title: a.title, said: a.said,
-        carry: a.carry.map((c) => ({ line: carryLine(a, c), f: c.need ? c.have / c.need : 0, done: c.have >= c.need })),
+        carry: a.carry.map((c) => ({ line: carryLine(a, c), have: c.have, need: c.need })),
         // the pay as a figure and the coin's mark, as every price in the shop: "Pays 60 {lees}"
         pay: a.line ?? payOf(g, n.key, a.pay), payFaded: !!a.line,
         give: m.give && npcI >= 0 ? () => { const r = g.invc.send({ o: 'give', a: npcI }); if (r.msg) g.toast(r.msg, TONE.refused); g.audio.play(r.ok ? 'coin' : 'error', 0.5); } : null,
