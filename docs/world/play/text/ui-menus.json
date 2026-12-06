@@ -10,6 +10,7 @@
  "ui.menus:type_name": "Type a name to join",
  "ui.menus:try_in": "Try again in {n} s",
  "ui.menus:try_again": "Try again",
+ "ui.menus:try_n": "Try {n}",
  "ui.menus:resume": "Back to the game",
  "ui.menus:crew": "Crew",
  "ui.menus:leave": "Save and leave",

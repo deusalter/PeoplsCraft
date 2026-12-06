@@ -67,6 +67,8 @@ export const SHOTS = [
       await ui.press('btn:join'); await page.waitForTimeout(300);
       await page.keyboard.type('127.0.0.1:47811'); await page.keyboard.press('Tab'); await page.keyboard.type('Posak'); await page.waitForTimeout(200); await page.keyboard.press('Enter');
       await page.waitForFunction(() => T.ui.ids('btn:cancel').length > 0, null, { timeout: 10000 });
+      // past the first quick tries (0.5, 1 and 2 s apart), so the try the screen counts holds still while it is taken
+      await page.waitForTimeout(4000);
       // the pointer off the door it came to rest on, which a retry's new line would otherwise light again
       await page.mouse.move(1, 1);
     },

@@ -9,7 +9,7 @@ import { button } from '../../parts/button';
 import { titleMark } from '../../parts/keycap';
 import { COLUMN_W, groundMenu, menuOrigin } from '../../parts/menu';
 import { centreX, measure, rightX } from '../../font/measure';
-import { cut, wrap } from '../../font/wrap';
+import { box, cut, wrap } from '../../font/wrap';
 
 export interface LoadingView {
   /** 0 to 1; the strip never runs back, so a smaller value than the last is held at the last. Left out, there is no
@@ -40,13 +40,27 @@ const TRACK_Y = MARK_Y + TITLE_MARK.h + 20;
 /** A wait with no strip says what is the matter in the column, centred, up to three lines. */
 const SAY_W = COLUMN_W, SAY_X = 113;
 
+/**
+ * What is the matter, as up to three lines in `w`: when it does not fit one line each sentence starts a line of its
+ * own, so that no word of it is left alone on the last ("No answer from the server. Trying" over "again.").
+ */
+function sayLines(text: string, w: number): string[] {
+  if (measure(text) <= w) return [text];
+  const sentences = text.split(/(?<=[.?!]) +/);
+  const lines = sentences.length > 1 ? sentences.flatMap((t) => wrap(t, w).map((l) => l.text)) : wrap(text, w).map((l) => l.text);
+  return lines.length <= 3 ? lines : wrap(text, w).slice(0, 3).map((l) => l.text);
+}
+
 export const loadingScreen: Screen<LoadingView> = (v, ui) => {
   let high = 0;
   const kids: Node[] = [titleMark({ cx: 213, y: MARK_Y })];
   let below: number;
   if (v.done) {
     const done = v.done;
-    const rows = v.here ? 2 : 1;
+    // what is being done wraps to two rows beside the count rather than being cut: a retry says why it waits
+    const count0 = v.stage?.(ui.t) ?? '';
+    const said = wrap(v.doing(ui.t), TRACK_W - (count0 ? measure(count0) + 8 : 2)).slice(0, 2).length;
+    const rows = said + (v.here ? 1 : 0);
     // The strip stands inside one course, its top on the course's first face row, so that its outline lies on faces all
     // round and never on a joint, whatever the screen's height.
     const { dy } = menuOrigin(ui);
@@ -69,9 +83,9 @@ export const loadingScreen: Screen<LoadingView> = (v, ui) => {
         id: 'loading', x: TRACK_X, y: trackY + TRACK_H + 4, w: TRACK_W, h: rows * 10, anim: true, read: { text: now },
         paint: (s, live) => {
           const count = v.stage?.(live.t) ?? '';
-          s.text(cut(v.doing(live.t), TRACK_W - (count ? measure(count) + 8 : 2)), 0, 0, 'salt', true);
+          box(v.doing(live.t), TRACK_W - (count ? measure(count) + 8 : 2), 2).lines.forEach((l) => s.text(l.text, 0, l.y, 'salt', true));
           if (count) s.text(count, rightX(count, TRACK_W - 2), 0, 'root.4', true);
-          if (v.here) s.text(cut(v.here, TRACK_W - 2), 0, 10, 'root.4', true);
+          if (v.here) s.text(cut(v.here, TRACK_W - 2), 0, said * 10, 'root.4', true);
         },
       },
     );
@@ -79,7 +93,7 @@ export const loadingScreen: Screen<LoadingView> = (v, ui) => {
   } else {
     // What is the matter, in salt with its shadow where the strip would stand, centred and wrapped in the column.
     const text = v.doing(ui.t);
-    const lines = wrap(text, SAY_W).slice(0, 3).map((l) => l.text);
+    const lines = sayLines(text, SAY_W);
     kids.push({
       id: 'loading', x: SAY_X, y: TRACK_Y, w: SAY_W + 1, h: lines.length * 10 + 1, read: { text },
       paint: (s) => { lines.forEach((l, i) => s.text(l, centreX(l, 0, SAY_W), i * 10, 'salt', true)); },

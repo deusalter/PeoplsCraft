@@ -29,6 +29,7 @@ import { type WorldRow, worldsScreen } from '../kit/screens/menus/worlds';
 import { TitleScene } from '../titlescene';
 import type { PlayHost, PlayMenu } from './host';
 import { makeHost } from './host';
+import { since } from '../kit/screens/play/common';
 
 // ---- the settings, kept where the game kept them ------------------------------------------------------------------
 
@@ -558,7 +559,9 @@ export interface TitleApi {
   /** The join screen. `why`: what the server or the page said of the last attempt. */
   join(why?: string): void;
   /** A join under way: what it is doing, and a way to give it up. */
-  status(text: string, cancel: () => void): void;
+  /** A join under way. `retry`: the attempt failed and the `n`th try is dialled in `ms`; the screen fills its strip to
+   *  that moment. */
+  status(text: string, cancel: () => void, retry?: { n: number; ms: number }): void;
   /** A wait with no door, or what went wrong: the world is open elsewhere, it could not be opened. */
   say(text: string): void;
   /** Takes the title down for good. */
@@ -606,7 +609,7 @@ export function createTitle(host: PlayHost, o: TitleOptions): TitleApi {
     worlds: [] as WorldSummary[], chosen: 0, asking: false, elsewhere: new Set<string>(),
     name: tx('menu:name_default'), seed: '',
     address: net?.address || remembered(SERVER_KEY), joinName: savedName(), password: '', answer: undefined as ServerAnswer | undefined,
-    wait: { text: '', cancel: null as (() => void) | null, door: '' },
+    wait: { text: '', cancel: null as (() => void) | null, door: '', retry: undefined as { n: number; at: number; ms: number } | undefined },
   };
   let open = true;
   const unkey = titleKeys(host);
@@ -713,12 +716,16 @@ export function createTitle(host: PlayHost, o: TitleOptions): TitleApi {
           onBack: back,
         }, ui);
       }
-      case 'status':
+      case 'status': {
+        // a retry fills the strip to the next try, and says which try that is
+        const r = st.wait.retry;
         return loadingScreen({
+          ...(r ? { done: (t: number) => Math.min(1, since(t, r.at, r.ms / 2000) / (r.ms / 1000)), stage: () => tx('ui.menus:try_n', { n: r.n }) } : {}),
           doing: () => st.wait.text,
           door: st.wait.cancel ? { id: st.wait.door ? 'btn:back' : 'btn:cancel', label: st.wait.door || tx('menu:join.cancel'), onPress: st.wait.cancel } : undefined,
           onGiveUp: st.wait.cancel ?? undefined,
         }, ui);
+      }
       case 'say':
         return loadingScreen({ doing: () => st.wait.text }, ui);
       case 'settings':
@@ -751,7 +758,7 @@ export function createTitle(host: PlayHost, o: TitleOptions): TitleApi {
       // way back to the join screen
       if (answer && !answer.field && measure(answer.text) > NOTE_W) {
         st.answer = undefined;
-        st.wait = { text: why, cancel: () => { st.opening++; go('join'); }, door: tx('menu:back') };
+        st.wait = { text: why, cancel: () => { st.opening++; go('join'); }, door: tx('menu:back'), retry: undefined };
         go('status');
         return;
       }
@@ -759,8 +766,9 @@ export function createTitle(host: PlayHost, o: TitleOptions): TitleApi {
       st.opening++;
       go('join');
     },
-    status(text, cancel) { st.wait = { text, cancel, door: '' }; go('status'); },
-    say(text) { st.wait = { text, cancel: null, door: '' }; go('say'); },
+    // the strip's clock is the interface's, so a picture and the frame the grid check models agree
+    status(text, cancel, retry) { st.wait = { text, cancel, door: '', retry: retry ? { ...retry, at: host.root.t } : undefined }; go('status'); },
+    say(text) { st.wait = { text, cancel: null, door: '', retry: undefined }; go('say'); },
     close() {
       if (!open) return;
       open = false;

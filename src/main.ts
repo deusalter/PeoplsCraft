@@ -116,7 +116,7 @@ async function boot(): Promise<void> {
     const url = here && !j.address ? ownSocket() : serverUrl(j.address, location);
     if (!url) { setTimeout(() => menu.join(tx('error:address'))); return () => {}; }
     const t = new WsTransport(url), session = new Session(t);
-    let game: Game | null = null, over = false, lost = false;
+    let game: Game | null = null, over = false, lost = false, tries = 0;
     const line = lostLine(host);
     const stop = (): void => { over = true; t.close(); };
     const heard = t.onMessage!;
@@ -141,7 +141,11 @@ async function boot(): Promise<void> {
         if (game) line.ended(() => location.reload());
         return;
       }
-      if (!game) menu.status(tx('error:unreachable'), () => { stop(); menu.join(); });
+      if (!game) {
+        // the transport's backoff (src/net/ws-client.ts), which it does not export: the screen fills to the next try
+        const ms = RETRY_WAIT_MS[Math.min(tries++, RETRY_WAIT_MS.length - 1)];
+        menu.status(tx('error:unreachable'), () => { stop(); menu.join(); }, { n: tries + 1, ms });
+      }
       else if (!lost) { lost = true; line.lost(true); }
     };
     session.join({ name: j.name, token: playerToken(), password: j.password, view: Math.max(VIEW_MIN, Math.min(VIEW_MAX, Math.round(settings.gfx.renderDist))), build: BUILD });
@@ -152,6 +156,9 @@ async function boot(): Promise<void> {
     net: { here, address: forced ?? '', onJoin: join, open: forced !== null }, build: BUILD });
   if (autoName) { const stop = join({ address: forced!, name: autoName, password: q.get('password') ?? undefined }); menu.status(tx('menu:join.connecting'), () => { stop(); menu.join(); }); }
 }
+
+/** The transport's waits between tries, as src/net/ws-client.ts dials them. */
+const RETRY_WAIT_MS = [500, 1000, 2000, 4000, 8000];
 
 /** The socket of the server that served this page: the same origin, over the same plain or secure scheme. */
 function ownSocket(): string {
