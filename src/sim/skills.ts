@@ -257,11 +257,11 @@ export function projHit(realm: Realm, proj: Proj, m: Mob, by: SimPlayer | null):
     if (r5 && !flies && feeder(m) && t.pin <= sim.tick) { if (applyState(realm, m, MS_PIN, 0.4 * r5, { by })) t.pin = sim.tick + 240; }
     if (R(st, 'r6b') && m.active) sim.sink.emit({ dim: realm.dim, x: m.x, y: m.y, z: m.z, r: 64 }, ['sp', m.id, 8]);
   } else if (proj.style === 'magic' && proj.harm === 'loose') {
-    const secs = MOB_LOOSE_S + 1.5 * R(st, 'c2'), whole = R(st, 'c6b') > 0;
-    applyState(realm, m, MS_LOOSE, secs, { by, whole });
+    const secs = MOB_LOOSE_S + 1.5 * R(st, 'c2'), whole = R(st, 'c6b') > 0, loose = proj.loose;
+    applyState(realm, m, MS_LOOSE, secs, { by, whole, loose });
     if (R(st, 'c3b')) for (let i = 0; i < realm.mobs.hi; i++) {
       const q = realm.mobs.list[i];
-      if (q !== m && q.active && Math.hypot(q.x - m.x, q.y - m.y, q.z - m.z) <= 3) applyState(realm, q, MS_LOOSE, secs, { by, whole });
+      if (q !== m && q.active && Math.hypot(q.x - m.x, q.y - m.y, q.z - m.z) <= 3) applyState(realm, q, MS_LOOSE, secs, { by, whole, loose });
     }
   }
 }

@@ -51,12 +51,14 @@ export interface ApplyOpts {
   flat?: number;
   /** The eight and older animals take the whole time, not half (`c6b`). */
   whole?: boolean;
+  /** The loosening multiplier of the throw that did it (`Proj.loose`); without it, what `by` holds now. */
+  loose?: number;
 }
 
 /** Put state `bit` on creature `m` for `secs` seconds (the longer of what it has and this). False when it cannot take it. */
 export function apply(realm: Realm, m: Mob, bit: number, secs: number, o: ApplyOpts = {}): boolean {
   if (!m.active || !canTake(m, bit) || secs <= 0) return false;
-  if (bit === MS_LOOSE && o.by) secs *= oldLoose(o.by);
+  if (bit === MS_LOOSE && o.by) secs *= o.loose ?? oldLoose(o.by);
   if (great(m) && (bit === MS_LOOSE || bit === MS_DOWN || bit === MS_GRIP) && !o.whole) secs *= 0.5;
   const i = msIndex(bit);
   m.stT[i] = Math.max(m.stT[i], secs);

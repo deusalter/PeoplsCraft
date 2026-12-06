@@ -70,6 +70,21 @@ test('the Stone Staff: arm 3, loosening twice as long, a tenth slower held', () 
   apply(r.realm, m, MS_LOOSE, 2, { by: bare });
   assert.ok(m.stT[msIndex(MS_LOOSE)] >= 3.9, 'a longer loosening is not cut short');
 });
+test('the Stone Staff\'s doubling goes with its throw, not with what is held when the throw lands', () => {
+  for (const [k, want] of [['stone_staff', 4], ['iron_staff', 2]] as const) {
+    const r = crew(), a = r.a, top = r.store.top, m = put(r, 'stonegnawer', 20.5, top, 0.5);
+    a.inv.slots[0] = { k, n: 1 }; a.inv.slots[1] = { k: k === 'stone_staff' ? 'iron_pickaxe' : 'stone_staff', n: 1 };
+    a.inv.sel = 0; a.inv.touch(); a.stats.recompute(a.inv); a.stats.mana = 50;
+    a.body.teleport(0.5, top, 0.5);
+    assert.equal(fire(r.sim, a, 0.5, top + 1.6, 0.5, 1, 0, 0), 1);
+    // the thrower switches before the throw arrives
+    a.inv.sel = 1; a.inv.touch(); a.stats.recompute(a.inv);
+    m.y = top + 1.6 - m.h / 2; m.hp = m.maxHp = 1000;
+    for (let i = 0; i < 120 && !(m.st & MS_LOOSE); i++) { m.x = 20.5; m.z = 0.5; r.realm.proj.tick(1 / 60); }
+    assert.ok(m.st & MS_LOOSE, k + ' loosens it');
+    assert.ok(Math.abs(m.stT[msIndex(MS_LOOSE)] - want) < 0.05, `${k}: loosened ${m.stT[msIndex(MS_LOOSE)]} s, not ${want}`);
+  }
+});
 test('the Wire Net downs two crag_bats 1.5 apart for 4 s and lies there to be picked up', () => {
   const r = crew(), a = r.a, top = r.store.top;
   const b1 = put(r, 'crag_bat', 0.5, top + 1.2, 4.5), b2 = put(r, 'crag_bat', 2, top + 1.2, 4.5);

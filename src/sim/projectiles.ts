@@ -6,7 +6,7 @@ import { type HarmKind, projHarm } from '../data/harm';
 import { MS_BURN, MS_LOOSE } from '../data/states';
 import { BURN_S, MOB_LOOSE_S, apply as applyState, sporeHit } from './states';
 import { projBlock, projHit } from './skills';
-import { oldProjEnd } from './old';
+import { oldLoose, oldProjEnd } from './old';
 import { PROJECTILES, ProjDef } from '../data/mobs';
 import { ID_MAX } from '../net/protocol';
 import { SHOT } from './rules';
@@ -41,6 +41,8 @@ export class Proj {
   grav = 1;
   /** Key of the creature whose shot it is, '' for a player's: a harming hit leaves spore at that creature's chance (2.3). */
   of = '';
+  /** The multiplier of the loosening it leaves, taken from what threw it (`loose2`, docs/rpg/DESIGN.md 4.2). */
+  loose = 1;
 }
 const hit = newRayHit();
 
@@ -87,7 +89,7 @@ export class ProjSim {
     if (id >= ID_MAX) { this.nextId = 1; this.wrapped = true; } else this.nextId = id + 1;
     p.active = true; p.id = id; p.def = d; p.x = x; p.y = y; p.z = z; p.vx = (dx / l) * sp; p.vy = (dy / l) * sp; p.vz = (dz / l) * sp;
     p.life = d.life * lifeMul; p.dmg = dmg; p.player = !!by; p.by = by ? by.id : null; p.cseq = cseq; p.style = style; p.knock = knock; p.crit = crit; p.hit.clear(); p.src = 0; p.of = '';
-    p.key = PROJECTILES[kind] ? kind : 'arrow'; p.harm = projHarm(p.key); p.burn = burn; p.grav = grav;
+    p.key = PROJECTILES[kind] ? kind : 'arrow'; p.harm = projHarm(p.key); p.burn = burn; p.grav = grav; p.loose = by ? oldLoose(by) : 1;
     let how = -1;
     for (let t = lead; t > 1e-6 && how < 0; t -= STEP) how = this.step(p, Math.min(STEP, t));
     // the shooter is told which of their shots this is; everyone else learns of it by interest
@@ -115,7 +117,7 @@ export class ProjSim {
         const by = p.by ? sim.players.get(p.by) ?? null : null;
         realm.mobs.hurt(r.m, p.dmg, p.vx, p.vz, p.knock, p.crit, by, null, p.harm);
         if (r.m.active) {
-          if (p.harm === 'loose') applyState(realm, r.m, MS_LOOSE, MOB_LOOSE_S, { by });
+          if (p.harm === 'loose') applyState(realm, r.m, MS_LOOSE, MOB_LOOSE_S, { by, loose: p.loose });
           if (p.burn > 0) applyState(realm, r.m, MS_BURN, BURN_S, { by, flat: 0.5 * p.burn });
           projHit(realm, p, r.m, by);
         }
