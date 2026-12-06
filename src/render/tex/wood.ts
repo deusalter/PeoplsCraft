@@ -590,10 +590,11 @@ tile('pine_log', {
 
 // The pine's sawn end: round, its dark bark in the corners and as a rim round the cut, a pale line of sapwood
 // inside it; many close rings, the latewood dark and sharp as pine's is, round a pith set off the middle, unevenly
-// spaced; in one variant a check runs in from the rim.
+// spaced; in one variant a check runs in from the rim. Drawn in straw's dark steps: seen through the holes of a pine
+// canopy the trunk's end must read as wood in shade, not as sun-yellow glints.
 tile('pine_log_top', {
   kind: 'matte', rot: 'mirror',
-  pal: { l: 'straw.face', f: 'straw.sh', s: 'straw.dk', d: 'timber.dk', h: 'straw.lt', B: 'timber.dk', K: 'timber.pit' },
+  pal: { l: 'straw.sh', f: 'straw.dk', s: 'straw.pit', d: 'timber.pit', h: 'straw.face', B: 'timber.dk', K: 'timber.pit' },
   v: [
     {
       px: [

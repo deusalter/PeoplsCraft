@@ -481,7 +481,7 @@ Columns: **ramps** (main ramp first), **kind** (section 5; a second letter is in
 | `dirt` | timber (dk, pit), clay (dk, pit) | m | 4 | M | — (two soil steps of two ramps drift across the ring, so it mirrors only) |
 | `grass_top` | turf (tint), timber.dk | l | 4 +7 | T | plains, palewood, forest, bloomvale, swamp, savanna, jungle (marked) |
 | `grass_side` | clay and timber as `dirt` (soil), turf (tint fringe) | m l | 3 | M | — |
-| `sand` | clay (salt to sh) | m | 4 +3 | M | ocean, beach, desert (marked) |
+| `sand` | clay (lt to dk) | m | 4 +3 | M | ocean, beach, desert (marked) |
 | `sandstone` | clay (lt to dk) | m | 3 | M | desert |
 | `sandstone_top` | clay, straw | m | 3 | T | beach |
 | `gravel` | stone, root.3 | m | 3 | M | ocean (each pebble lit on its upper lip and shadowed under, so it mirrors only) |
