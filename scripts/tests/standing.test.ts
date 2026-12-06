@@ -218,3 +218,14 @@ test('the marches pass the crew\'s houses by more often than not at sand notch 1
   sim.addFlag('notch:s.1');
   assert.equal(marchMul(sim), 0.4);
 });
+
+test('no good a townsperson sells is taken back for as much as it is asked, at any notch, so buying and selling back costs coins', () => {
+  const open = ['boss:1', 'boss:2', 'boss:3', 'boss:4', 'dim:1', 'dim:2'];
+  for (let n = 0; n <= 4; n++) {
+    const f = new Set(open);
+    for (let i = 1; i <= n; i++) f.add('notch:h.' + i);
+    for (const npc of NPCS) for (const [k, price, cur] of goods(npc, f)) {
+      if (cur === 'coins') assert.ok(sellPrice(k, f) < price, `${npc.key} asks ${price} for ${k} at notch ${n} and pays ${sellPrice(k, f)}`);
+    }
+  }
+});

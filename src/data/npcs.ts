@@ -10,10 +10,10 @@ export interface NpcDef {
 export const NPCS: NpcDef[] = [
   { key: 'wayfinder', mob: 'n_wayfinder', name: 'Desik', need: {}, why: tx('folk.why:wayfinder'),
     lines: txLines('folk.housed:wayfinder'),
-    goods: [['torch', 2], ['bedroll', 20], ['recall_stone', 180], ['arrow', 1], ['oak_planks', 1], ['salve', 14], ['lantern', 10, 'coins', 'notch:h.1'], ['recall_stone', 120, 'coins', 'notch:h.3']] },
+    goods: [['torch', 2], ['bedroll', 20], ['recall_stone', 180], ['arrow', 2], ['oak_planks', 2], ['salve', 14], ['lantern', 10, 'coins', 'notch:h.1'], ['recall_stone', 120, 'coins', 'notch:h.3']] },
   { key: 'provisioner', mob: 'n_provisioner', name: 'Vāhak', need: { coins: 40 }, why: tx('folk.why:provisioner'),
     lines: txLines('folk.housed:provisioner'),
-    goods: [['cooked_meat', 8], ['apple', 3], ['stew', 12], ['arrow', 1], ['fiber', 2], ['hide', 6], ['feather', 4], ['coal', 4], ['skyfruit', 60, 'coins', 'dim:2'], ['glow_broth', 40, 'coins', 'dim:1+notch:h.1'], ['skyfruit', 40, 'coins', 'dim:2+notch:h.3']] },
+    goods: [['cooked_meat', 8], ['apple', 3], ['stew', 12], ['arrow', 2], ['fiber', 2], ['hide', 6], ['feather', 4], ['coal', 4], ['skyfruit', 60, 'coins', 'dim:2'], ['glow_broth', 40, 'coins', 'dim:1+notch:h.1'], ['skyfruit', 40, 'coins', 'dim:2+notch:h.3']] },
   { key: 'smith', mob: 'n_smith', name: 'Kammār', need: { flag: 'craft:anvil' }, why: tx('folk.why:smith'),
     lines: txLines('folk.housed:smith'),
     goods: [['iron_bar', 14], ['coal', 4], ['barbed_arrow', 3], ['iron_bracer', 90], ['gold_bar', 40], ['lantern', 12], ['cinder_bar', 70, 'coins', 'boss:2'], ['umbrite_bar', 140, 'coins', 'boss:4'], ['ember_arrow', 6, 'coins', 'boss:2'], ['lumenite', 50, 'coins', 'notch:h.1'], ['ember_arrow', 4, 'coins', 'boss:2+notch:h.3']] },

@@ -1116,6 +1116,8 @@ A notch is gained when the points reach its threshold and lost only when they fa
 
 `FUEL_DAY_MAX = 20` (the crew's fuel rise a day), `PRICE = { buy: [1, 0.95, 0.95, 0.9, 0.9], sell: [1, 1.15, 1.15, 1.3, 1.3] }` by householder notch, `FUEL_PER_TOKEN = 16`, `NIGHT_TOKENS = 1` (a night inside a fire's light).
 
+A townsperson never pays for a good as much as any townsperson asks for it at the same flags: `sellPrice` is held a coin under the least `goods()` price of that item in coins, and no good is asked at less than 2 coins (`arrow` and `oak_planks` are 2). Otherwise a good bought and sold back at one price (an `arrow` at 1) or at a gain (an `ember_arrow` asked 4 to 6 and taken for 7 to 9) is `buy` counted again and again at no cost.
+
 `src/data/npcs.ts` goods rows (the `flag` field now takes `a+b`, all of which must be set; `goods()` in `src/sim/rules.ts` splits on `+`; a notch row of an item already sold replaces that item's price while its flag holds):
 
 | Townsperson | Notch 1 row | Notch 3 row |
