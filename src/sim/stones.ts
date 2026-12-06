@@ -332,10 +332,18 @@ export function dealGreat(realm: Realm, m: Mob): boolean {
 
 // ---- the night at a held stone (11.2 The night, First light) ----
 
-/** What a held stone keeps in memory: its draw (creature to the road it came up), and the last pack index. */
-interface HeldRun { draw: Map<Mob, number>; pack: number }
+/** What a held stone keeps in memory: its draw (creature to the road it came up). */
+interface HeldRun { draw: Map<Mob, number> }
 const runs = new WeakMap<Held, HeldRun>();
-const runOf = (h: Held): HeldRun => { let r = runs.get(h); if (!r) runs.set(h, (r = { draw: new Map(), pack: -1 })); return r; };
+/** A record with no run is a fresh one or one loaded after a restart; creatures are not saved, so the draw bodies it still
+ *  counts (`out`) go back to their roads' counts, to come up again when players come (11.4). */
+function runOf(h: Held): HeldRun {
+  let r = runs.get(h);
+  if (r) return r;
+  runs.set(h, (r = { draw: new Map() }));
+  if (h.out) { for (let i = 0; i < 4; i++) h.pending[i] = Math.min(PENDING_MAX, h.pending[i] + (h.out[i] ?? 0)); h.out = undefined; }
+  return r;
+}
 const roadAt = (h: Held, i: number, out = 0): [number, number] => {
   const a = (h.roads[i] * Math.PI) / 180, r = REACH[h.n] + out;
   return [h.x + 0.5 + Math.sin(a) * r, h.z + 0.5 + Math.cos(a) * r];
@@ -377,7 +385,7 @@ function raise(realm: Realm, h: Held, i: number, count: number): number {
     const m = realm.mobs.spawn(key, x + 0.5, y + 1.05, z + 0.5);
     if (!m) continue;
     m.dmgMul = 1 + diff * 0.12; m.hp = m.maxHp = Math.round(m.def.hp * (1 + diff * 0.15));
-    run.draw.set(m, i); made++;
+    run.draw.set(m, i); (h.out ??= [0, 0, 0, 0])[i]++; made++;
   }
   return made;
 }
@@ -392,7 +400,9 @@ function heldSecond(sim: Sim, h: Held): boolean {
   // the draw killed: each kill to the striker who did it the most harm
   for (const [m] of run.draw) {
     if (m.active) continue;
+    const i = run.draw.get(m)!;
     run.draw.delete(m);
+    if (h.out) h.out[i] = Math.max(0, h.out[i] - 1);
     if (m.hp > 0) continue;
     let best = '', bd = 0;
     for (const [id, v] of m.hitBy) if (v > bd) { bd = v; best = id; }
@@ -402,8 +412,8 @@ function heldSecond(sim: Sim, h: Held): boolean {
   if (t < NIGHT_FROM || t >= FIRST_LIGHT) return true;
   const here = within(realm, cx, cz, R), p = Math.max(1, here.length), roads = Math.min(4, 1 + p), size = 1 + Math.floor((p - 1) / 2);
   const idx = Math.floor(((t - NIGHT_FROM) * DAY_S) / ROAD_EVERY);
-  const due = idx > run.pack;
-  if (due) run.pack = idx;
+  const due = idx > (h.pack ?? -1);
+  if (due) h.pack = idx;
   for (let i = 0; i < 4; i++) {
     const [rx, rz] = roadAt(h, i), near = realm.ready(Math.floor(rx), Math.floor(rz)) && within(realm, rx, rz, ROAD_NEAR).length > 0;
     let n = h.pending[i] + (due && i < roads ? size : 0);

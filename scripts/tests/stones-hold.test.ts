@@ -137,6 +137,31 @@ test('roads, packs and the count: two roads for one player, four for three; a pa
   }
 });
 
+test('a restart mid-night keeps the night: no pack twice, and the draw bodies lost with the restart are made again', () => {
+  const { r, a } = sitRig([1]);
+  charge(r, a, 1, 'heartroot');
+  r.join('b', a.body.x + 1, a.body.z); r.join('c', a.body.x + 2, a.body.z);
+  nightfall(r);
+  const h = held(r)[0], [x, , z] = altarOf(r, 1), a0 = (h.roads[0] * Math.PI) / 180, realm = r.sim.realms[0];
+  const b = r.sim.players.get('b')!;
+  b.modes.god = true;
+  b.body.teleport(x + 0.5 + Math.sin(a0) * (REACH[1] - 20), b.body.y, z + 0.5 + Math.cos(a0) * (REACH[1] - 20));
+  r.second();
+  const [rx, rz] = [x + 0.5 + Math.sin(a0) * REACH[1], z + 0.5 + Math.cos(a0) * REACH[1]];
+  const draw = () => realm.mobs.list.filter((m) => m.active && m.def.hostile && Math.hypot(m.x - rx, m.z - rz) < 12);
+  const n0 = draw().length;
+  assert.ok(n0 >= 2 && h.pending[0] === 0, `the first road's pack stands as bodies (${n0})`);
+  // the restart: the record comes back as a fresh object from the save, and the creatures are not saved
+  for (const m of draw()) realm.mobs.remove(m);
+  r.sim.shared.night!.held = JSON.parse(JSON.stringify(held(r))) as typeof h[];
+  b.body.teleport(x + 0.5, b.body.y, z + 0.5);
+  r.second();
+  assert.deepEqual(held(r)[0].pending, [n0, 2, 2, 2], 'the same pack index is not added again, and the lost bodies are counted again');
+  b.body.teleport(x + 0.5 + Math.sin(a0) * (REACH[1] - 20), b.body.y, z + 0.5 + Math.cos(a0) * (REACH[1] - 20));
+  r.second();
+  assert.equal(held(r)[0].pending[0] + draw().length, n0, 'they come up again when a player comes');
+});
+
 test('a road over open water: its count leaves when a player comes near, and no body stands on the water', () => {
   const { r, a } = sitRig([1]);
   charge(r, a, 1, 'heartroot');
