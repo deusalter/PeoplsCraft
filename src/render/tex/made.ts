@@ -3489,6 +3489,8 @@ tile('bedroll_top', {
   ],
 });
 
+// A bedroll seen from the side, as its box shows it (rows 11 to 15): a mat of straw woven in a twill, so the weave
+// steps on the slant, its rolled edge lit along the top, bound with cord at two places, the underside in shade.
 tile('bedroll_side', {
   kind: 'cloth', rot: 'none',
   pal: { h: 'straw.hi', l: 'straw.lt', f: 'straw.face', s: 'straw.sh', d: 'straw.dk' },
@@ -3506,11 +3508,29 @@ tile('bedroll_side', {
         '................',
         '................',
         '................',
-        'fflhlfflfflhlffl',
-        'ffffsfffffsfffff',
-        'fsffffffsfffffsf',
-        'sssdssssssdsssss',
-        'ssdsssdssssdssss',
+        'hlllllhlllllhlll',
+        'sfffdfffsffdsfff',
+        'fffsdffsfffdfffs',
+        'ffsfdfsfffsdffsf',
+        'fssfssfssfssfssf',
+      ],
+      h: [
+        '2222222222222222',
+        '2222222222222222',
+        '2222222222222222',
+        '2222222222222222',
+        '2222222222222222',
+        '2222222222222222',
+        '2222222222222222',
+        '2222222222222222',
+        '2222222222222222',
+        '2222222222222222',
+        '2222222222222222',
+        '5555555555555555',
+        '4444344444434444',
+        '4444344444434444',
+        '4444344444434444',
+        '4444444444444444',
       ],
     },
   ],
