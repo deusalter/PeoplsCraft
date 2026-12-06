@@ -3,7 +3,7 @@
 // once is said once for the crew: the host sets its flag when trade opens, and the next trade, by anyone, says the next.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { hasText, tx } from '../../src/core/text';
+import { hasText, textIds, tx } from '../../src/core/text';
 import { NPCS, folkHour, folkOccasion } from '../../src/data/npcs';
 import { talk } from '../../src/sim/actions';
 import { crew, put, toasts } from './codexlib';
@@ -126,4 +126,12 @@ test('what boss:4 and boss:6 let loose is told as the game has it: their kinds c
   const ids = [...NPCS.filter((n) => n.key !== 'deserter').flatMap((n) => [`folk.loose:${n.key}.4`, `folk.loose:${n.key}.6`]), 'eight.born:b_sporemother', 'eight.born:b_luminarch'];
   for (const k of ids) assert.doesNotMatch(tx(k), /nothing new|no new kind|stay far off|went quiet|thinner/, k);
   for (const k of ['eight.born:b_sporemother', 'eight.born:b_luminarch']) assert.match(tx(k), /gate/, k);
+});
+
+const told = (): string[] => textIds().filter((k) => /^(folk\.[a-z]+:|eight\.born:)/.test(k));
+
+test('no householder says they went Under: none of them has seen it', () => {
+  for (const k of told()) assert.doesNotMatch(tx(k), /\b(I|we) (\w+ ){0,2}(walked|went|go|gone|been)( down)? Under\b/i, k);
+  // what Guhamat's death let loose is its host coming up by a gate, not its host going hungry below
+  for (const n of NPCS) if (hasText(`folk.loose:${n.key}.4`)) assert.doesNotMatch(tx(`folk.loose:${n.key}.4`), /nothing to eat|hungry|nothing grew/, n.key);
 });
