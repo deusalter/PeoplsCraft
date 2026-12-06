@@ -1121,7 +1121,7 @@ tile('snow', {
 
 // The side of snow-covered ground: packed snow hanging over the soil, identical in rows 0 and 1 of every variant so a row
 // of blocks shows one unbroken lip, its drifts hanging on to lengths of their own below; under it the soil of dirt,
-// open ground (timber.dk) with clods lit on their top lips and shadowed under, the cracks darkest. It mirrors only.
+// open ground (timber.dk) with clods lit on their top lips and shadowed under, the cracks darkest. The tundra's wind-cut ridge stands in the snow as it was. It mirrors only.
 tile('snowy_side', {
   kind: 'matte', rot: 'mirror',
   pal: { h: 'snow.lt', b: 'snow.face', c: 'snow.sh', d: 'timber.dk', l: 'timber.face', s: 'timber.sh', p: 'timber.pit' },
