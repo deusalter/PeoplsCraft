@@ -121,3 +121,9 @@ test('householder notch 3: each townsperson tells once what each killing let loo
   for (let i = 0; i < 5; i++) talk(r.sim, r.a, m.id);
   assert.ok(r.sim.flags.has('told:wayfinder.loose1') && r.sim.flags.has('told:wayfinder.loose4'), 'said at the counter');
 });
+
+test('what boss:4 and boss:6 let loose is told as the game has it: their kinds come up near a gate on this side, and none says they stay away', () => {
+  const ids = [...NPCS.filter((n) => n.key !== 'deserter').flatMap((n) => [`folk.loose:${n.key}.4`, `folk.loose:${n.key}.6`]), 'eight.born:b_sporemother', 'eight.born:b_luminarch'];
+  for (const k of ids) assert.doesNotMatch(tx(k), /nothing new|no new kind|stay far off|went quiet|thinner/, k);
+  for (const k of ['eight.born:b_sporemother', 'eight.born:b_luminarch']) assert.match(tx(k), /gate/, k);
+});
