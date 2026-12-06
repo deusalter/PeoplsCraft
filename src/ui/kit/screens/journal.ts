@@ -34,7 +34,7 @@ const ASKED: AskedRowView[] = BOUNTIES.filter((b) => !b.barred).map((b) => ({
 
 const PEOPLE: PeopleSpreadView[] = PEOPLES.map((p, k) => ({
   name: p.name, holds: p.holds, notches: k ? 5 : 4, notch: p.notch, toward: p.toward, notchText: `${p.notch} of ${k ? 5 : 4}`,
-  rises: p.rises, falls: p.falls,
+  rises: p.rises.split(', '), falls: p.falls.split(', '),
   opens: [p.opens, 'Shops sell more', 'Asks pay more', 'Walkers by day', 'A telling of the stones'].slice(0, k ? 5 : 4)
     .map((text, i) => ({ text, state: i < p.notch ? 'open' : i === p.notch ? 'next' : 'later' } as const)),
 }));

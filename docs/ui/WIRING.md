@@ -317,18 +317,7 @@ The Standing tab of the journal (G1's third tab, the banner). One spread to each
 | --- | --- | ---: | ---: | ---: | ---: | --- |
 | N1 | text | 15 | 13 | 126 | 10 | the people's name, as the codex names them ("Householders", "Marujan"), ink |
 | N2 | rule | 15 | 24 | 126 | 1 | rule in `clay.sh` |
-| N3 | text | 15 | 27 | 126 | 20 | `holds`, ink.faded, wrapped, two lines at most, cut with `…` |
-| N4 | text | 15 | 51 | 60 | 10 | "Standing", ink |
-| N4b | text | 81 | 51 | 60 | 10 | "2 of 4", ink.faded, right-aligned to x 141: the notch and `notches` |
-| N5 | gauge | 15 | 62 | 126 | 7 | the sunk channel of 5.14, cut into `notches` segments (four for householders, five for the Marujan), a segment filled in `ember` for each notch held |
-| N6 | line | 15 + seg | 71 | `toward` of a segment | 2 | under the next segment, from its left: `ember`, as long as `toward` of the segment's width in whole units; not drawn at the last notch or while `toward` is 0. It is the line the mock draws (`journal-standing`) |
-| N7 | text | 15 | 78 | 126 | 10 | "Raised by", ink |
-| N8 | text | 15 | 88 | 126 | 20 | `rises` joined with commas, ink.faded, two lines at most |
-| N9 | text | 15 | 112 | 126 | 10 | "Lowered by", ink |
-| N10 | text | 15 | 122 | 126 | 20 | `falls` joined, ink.faded, two lines at most |
-| N11 | text | 157 | 13 | 126 | 10 | "What each notch opens", ink |
-| N12 | rule | 157 | 24 | 126 | 1 | rule in `clay.sh` |
-| N13 | rows | 157 | 27 | 126 | 120 | one row to each of `opens`, 24 apart: a mark column 8 wide and the text at 10, wrapped to two lines 10 apart. An open notch: `{check}` in `growth.dk` at 0 and the text in ink.faded; the next notch: a hollow box 5 by 5 at 1 on the baseline and ink; a later one: the lock 5 by 5 at 1 and ink.faded. These are the Guide's step marks (G4), so a reader who knows the Guide reads this list without a key. Five rows end at y 147 |
+| N3 to N13 | flow | 15 | 27 | 126 | to the page's foot | (corrected in the critics' repair) The blocks run down the page whole and on to the next page, and the next spread, where they do not fit: `holds` in ink.faded, wrapped whole; "Standing" with "2 of 4" right-aligned and the channel 11 under it, cut into `notches` segments, a segment filled in `ember` for each notch held and the next segment filled from its left in `ember.dk` as far as `toward`; "What each notch opens" as a heading with a rule, and a row to each opening with the Guide's step marks (G4) 3 apart; then "Raised by" and "Lowered by" as headings, a row to each deed hung from a dot of ink.faded, wrapped, 2 apart. A heading stands on the page of the row after it, and a spread run on from the one before names the people again over its left page. Cut at two lines, "Raised by" and "Lowered by" lost four of every six deeds; a line of ember under the strip read as a stray mark |
 | G5, G6, G12, G13 | turn, text | | | | | as the Guide's spread |
 
 - **Shows.** Where the crew stands with each people, what moves it and what each notch opens. The mock's five segments for both peoples are corrected to `notches` (DESIGN 6.10). Only the next opening was named on the mock's page; the list of all of them was the step 5 drawing's and is kept.
@@ -364,8 +353,8 @@ The journal's second tab, the note mark, named "Asked" (`names.json` `ui:asked`)
 | A1 | text | 15 | 13 | 90 | 10 | "Asked", ink |
 | A1b | text | 105 | 13 | 36 | 10 | how many are open, "2 open", ink.faded, right-aligned to x 141; left out with none |
 | A2 | rule | 15 | 24 | 126 | 1 | `clay.sh` |
-| A3 | rows | 15 | 27 | 126 | 10 each | one row to each of `tonight`, two at most: "Tonight" in ink.faded, then the stone and the sitter in ink, "Nihān stone, Sukhā", cut with `…`; a rule of `clay.sh` 2 under the last; nothing while no stone is held |
-| A4 | rows | 15 | 27 (or 3 under A3's rule) | 126 | 20 each | one row to each `AskedRow`: a clay slot of the page at 0, 1 with `icon` (below), or with no icon the note mark flat in `clay.dk`; the title at 21, 1 in ink, cut; at 21, 11 how it stands, in words: an open ask that wants things, "5 of 12" in ink.faded (`growth.dk` once all is carried); an open ask that sends one somewhere, how far and which way, "212 m east"; met, told and lapsed, the state's word (`line`) in ink.faded. The chosen row has the band of `clay.face` (DIRECTION decisions, "Rows written on a page"). Six rows to a page; more turn onto the next spread's left page |
+| A3 | rows | 15 | 27 | 126 | 10 each | one row to each of `tonight`, two at most: "Tonight" in ink.faded, then the stone and the sitter in ink, "Nihān stone, Sukhā", wrapped under itself to two lines rather than cut; a rule of `clay.sh` 2 under the last; nothing while no stone is held |
+| A4 | rows | 15 | 27 (or 3 under A3's rule) | 126 | 20 each | one row to each `AskedRow`: a clay slot of the page at 0, 1 with `icon` (below), or with no icon the note mark flat in `clay.dk`; the title at 21, 1 in ink, wrapped to three lines at most, the row 10 taller for each line past the first; under the title how it stands, in words: an open ask that wants things, "5 of 12" in ink.faded (`growth.dk` once all is carried); an open ask that sends one somewhere, how far and which way, "212 m east"; met, told and lapsed, the state's word (`line`) in ink.faded. The chosen row has the band of `clay.face` (DIRECTION decisions, "Rows written on a page"). As many whole rows to a page as stand above its foot; more turn onto the next spread's left page. A title cut at one line lost what was to be broken and where |
 | A4e | text | 15 | 27 | 126 | 20 | with no ask, "Nobody has asked anything yet" (`NONE_YET`), ink.faded |
 | A5 | text | 157 | 13 | 126 | 10 | the chosen ask's title, ink |
 | A6 | text | 157 | 24 | 126 | 10 | who asks, "For Kammār", ink.faded |

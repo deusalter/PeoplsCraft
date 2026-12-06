@@ -81,6 +81,8 @@ export const SHOTS = [
   { name: 'journal', setup: journal, open: key('KeyG') },
   { name: 'journal-asked', setup: journal, open: tab('KeyG', 'jr.rb.asked') },
   { name: 'journal-standing', setup: journal, open: tab('KeyG', 'jr.rb.standing') },
+  // the householders' second spread: what raises and lowers their standing, run on from the first
+  { name: 'journal-standing-2', setup: journal, open: async (page, ui) => { await tab('KeyG', 'jr.rb.standing')(page, ui); await ui.press('jr.book.next'); await page.waitForTimeout(200); } },
   { name: 'journal-crew', setup: journal, open: tab('KeyG', 'jr.rb.crew') },
   { name: 'known', setup: known, open: key('KeyK') },
   {

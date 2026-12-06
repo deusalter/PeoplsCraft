@@ -9,7 +9,7 @@ import { box, cut, wrap } from '../../font/wrap';
 import type { KeyEv, Node, Screen } from '../../node';
 import type { Colour } from '../../palette';
 import type { Surface } from '../../surface';
-import { type Section, BOOK_H, BOOK_TABS, BOOK_W, PAGE_TEXT, book, pageHeading, pageRow } from '../../parts/book';
+import { type Section, BOOK_H, BOOK_TABS, BOOK_W, PAGE_BOTTOM, PAGE_TEXT, book, pageHeading, pageRow } from '../../parts/book';
 import { channel, segmentEdges } from '../../parts/gauges';
 import { paintSlot } from '../../parts/slot';
 import { centred } from '../../scale';
@@ -47,7 +47,8 @@ export interface AskedRowView {
 export interface PeopleSpreadView {
   name: string; holds: string;
   notchText: string; notches: number; notch: number; toward: number;
-  rises: string; falls: string;
+  /** What raises and what lowers the crew's standing with them, a deed to each. */
+  rises: string[]; falls: string[];
   opens: { text: string; state: 'open' | 'next' | 'later' }[];
 }
 export interface CrewPageView {
@@ -95,8 +96,8 @@ const STEP_X = MARK_W + 2;
 const OPEN_MARK = ['#####', '#...#', '#...#', '#...#', '#####'];
 /** A step that cannot be begun yet: a lock, 5 by 5, a shackle over a body with its keyhole. */
 const LOCK_MARK = ['.###.', '.#.#.', '#####', '##.##', '#####'];
-/** Rows of the Asked list to a page. */
-export const ASKED_ROWS = 6;
+/** The foot of a page's text, from its top: the arrows and the page numbers stand under it. */
+const PAGE_FOOT = PAGE_BOTTOM - PAGE_TEXT.top;
 
 function paintMark(g: Surface, rows: string[], x: number, c: Colour, y = 3): void {
   rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] === '#') g.fill(x + i, y + j, 1, 1, c); });
@@ -167,54 +168,90 @@ function guidePages(v: JournalView): { left: Node[]; right: Node[] } {
   return { left, right };
 }
 
-/** The asks' page `p` on the left (A1 to A4), the chosen one on the right (A5 to A11). */
+/** Tonight's held stones over the asks (A3), two at most, each wrapped under its word "Tonight", and the rows' top. */
+function tonightLines(v: JournalView): { lines: { text: string; y: number; first: boolean }[]; top: number } {
+  const tw = measure(v.words.tonight) + 4;
+  const lines: { text: string; y: number; first: boolean }[] = [];
+  let y = 14;
+  for (const t of v.tonight.slice(0, 2)) {
+    for (const l of box(t, PW - tw, 2).lines) lines.push({ text: l.text, y: y + l.y, first: l.y === 0 });
+    y = lines[lines.length - 1].y + 10;
+  }
+  return { lines, top: v.tonight.length ? y + 4 : 14 };
+}
+
+/** An ask's row: its title on as many lines as it needs, three at most, and how it stands under it. */
+function askRowH(a: AskedRowView): number { return Math.min(3, wrap(a.title, PW - 22).length) * 10 + 10; }
+
+/** Where each page of the asks begins: as many whole rows as stand above the page's foot. */
+function askBreaks(v: JournalView): number[] {
+  const top = tonightLines(v).top, out = [0];
+  let y = top;
+  v.asked.forEach((a, i) => {
+    const h = askRowH(a);
+    if (y + h > PAGE_FOOT && y > top) { out.push(i); y = top; }
+    y += h;
+  });
+  return out;
+}
+
+/** The page of the asks that holds ask `i`. */
+function askPage(v: JournalView, i: number): number {
+  const br = askBreaks(v);
+  let p = 0;
+  while (p + 1 < br.length && br[p + 1] <= i) p++;
+  return p;
+}
+
+/** The asks' page on the left (A1 to A4), the chosen one on the right (A5 to A11). */
 function askedPages(v: JournalView): { left: Node[]; right: Node[] } {
   const w = v.words;
   const left: Node[] = [pageHeading({ x: 0, y: 0, w: PW, text: w.asked })];
   if (w.open) left.push(inkLine(PW - 50, 0, 50, w.open, 'ink.faded', true));
-  let y = 14;
-  // Tonight's held stones (A3), two at most, a rule under the last
+  const tl = tonightLines(v);
+  let y = tl.top;
   if (v.tonight.length) {
-    const tw = measure(w.tonight) + 4;
-    for (const t of v.tonight.slice(0, 2)) {
-      const line = cut(t, PW - tw);
-      left.push({ x: 0, y, w: PW, h: 10, paint: (s) => { s.text(w.tonight, 0, 0, 'ink.faded'); s.text(line, tw, 0, 'ink'); } });
-      y += 10;
-    }
-    left.push({ x: 0, y: y + 1, w: PW, h: 1, paint: (s) => s.fill(0, 0, PW, 1, 'clay.sh') });
-    y += 4;
+    const tw = measure(w.tonight) + 4, rule = tl.top - 3;
+    left.push({
+      x: 0, y: 0, w: PW, h: tl.top,
+      paint: (s) => {
+        for (const l of tl.lines) { if (l.first) s.text(w.tonight, 0, l.y, 'ink.faded'); s.text(l.text, tw, l.y, 'ink'); }
+        s.fill(0, rule, PW, 1, 'clay.sh');
+      },
+    });
   }
   if (!v.asked.length) {
     left.push(para(0, y, PW, w.none, 'ink.faded', 2));
     return { left, right: [] };
   }
-  const page = Math.floor(v.ask / ASKED_ROWS);
-  v.asked.slice(page * ASKED_ROWS, page * ASKED_ROWS + ASKED_ROWS).forEach((a, k) => {
-    const i = page * ASKED_ROWS + k;
-    const title = cut(a.title, PW - 22), state = cut(a.state.text, PW - 22);
+  const br = askBreaks(v), page = askPage(v, v.ask);
+  const end = br[page + 1] ?? v.asked.length;
+  for (let i = br[page]; i < end; i++) {
+    const a = v.asked[i], h = askRowH(a);
+    const title = box(a.title, PW - 22, 3).lines, state = cut(a.state.text, PW - 22);
     left.push(pageRow({
-      id: `jr.ask.${i}`, x: 0, y: y + k * 20, w: PW, h: 20, chosen: i === v.ask, onChoose: () => v.onChoose(i),
+      id: `jr.ask.${i}`, x: 0, y, w: PW, h, chosen: i === v.ask, onChoose: () => v.onChoose(i),
       paint: (g, live) => {
         g.translate(0, 1);
         if (a.icon) paintSlot(g, { ramp: 'clay', stack: { icon: a.icon, n: 1 } }, live);
         else { paintSlot(g, { ramp: 'clay', stack: null }, live); noteMark(g); }
         g.translate(0, -1);
-        g.text(title, 21, 1, 'ink');
-        g.text(state, 21, 11, a.state.c);
+        for (const l of title) g.text(l.text, 21, 1 + l.y, 'ink');
+        g.text(state, 21, h - 9, a.state.c);
       },
     }));
-  });
+    y += h;
+  }
   const a = v.asked[v.ask];
-  const right: Node[] = [
-    inkLine(0, 0, PW, a.title, 'ink'),
-    inkLine(0, 11, PW, a.asker, 'ink.faded'),
-    para(0, 24, PW, wholeSentences(a.said, PW, 4), 'ink', 4),
-  ];
-  let ry = 68;
+  const title = box(a.title, PW, 2);
+  const right: Node[] = [para(0, 0, PW, a.title, 'ink', 2), inkLine(0, title.h + 1, PW, a.asker, 'ink.faded')];
+  let ry = title.h + 14;
+  const said = para(0, ry, PW, wholeSentences(a.said, PW, 4), 'ink', 4);
+  right.push(said);
+  ry += said.h + 4;
   if (a.where) { const n = whereLine(0, ry, PW, a.where); right.push(n); ry += n.h + 4; }
   for (const c of a.carry.slice(0, 2)) {
-    right.push(inkLine(0, ry, PW, c.text, c.have >= c.need ? 'growth.dk' : 'ink'));
-    right.push(channel({ x: 0, y: ry + 12, len: 80, f: Math.min(1, c.have / c.need), ramp: 'clay', segments: c.need <= 12 && 78 >= c.need * 3 ? c.need : undefined }));
+    right.push(...carryStrip(0, ry, PW, c.text, c.have, c.need));
     ry += 23;
   }
   right.push(inkLine(0, 128, PW, a.pay, 'ink'));
@@ -222,46 +259,110 @@ function askedPages(v: JournalView): { left: Node[]; right: Node[] } {
   return { left, right };
 }
 
-/** A people's spread (3.1): where the crew stands and what moves it on the left, what each notch opens on the right. */
-function standingPages(v: JournalView): { left: Node[]; right: Node[] } {
-  const w = v.words, p = v.peoples[v.people];
-  const n = Math.max(1, p.notches);
-  const left: Node[] = [
-    pageHeading({ x: 0, y: 0, w: PW, text: cut(p.name, PW) }),
-    para(0, 14, PW, p.holds, 'ink.faded', 2),
-    inkLine(0, 38, 60, w.standing),
-    inkLine(PW - 60, 38, 60, p.notchText, 'ink.faded', true),
-    channel({ x: 0, y: 49, len: PW, f: p.notch / n, ramp: 'clay', segments: n }),
-    {
-      // N6: the way toward the next notch, a line of ember under the segment it will fill
-      x: 0, y: 58, w: PW, h: 2,
-      paint: (g) => {
-        if (p.notch >= n || p.toward <= 0) return;
-        const e = segmentEdges(PW - 2, n);
-        const a = e[p.notch], seg = e[p.notch + 1] - 1 - a;
-        g.fill(1 + a, 0, Math.max(1, Math.floor(p.toward * seg)), 2, 'ember');
-      },
-    },
-    inkLine(0, 65, PW, w.raised),
-    para(0, 75, PW, p.rises, 'ink.faded', 2),
-    inkLine(0, 99, PW, w.lowered),
-    para(0, 109, PW, p.falls, 'ink.faded', 2),
+/**
+ * "You carry 5 of 12" and its channel under it (A9b), the one strip of a carried count wherever an ask is read: ember
+ * in a channel sunk in the clay, a cell to each where twelve or fewer are asked, the line in growth.dk once all is carried.
+ */
+export function carryStrip(x: number, y: number, w: number, text: string, have: number, need: number): Node[] {
+  return [
+    inkLine(x, y, w, text, have >= need ? 'growth.dk' : 'ink'),
+    channel({ x, y: y + 12, len: 80, f: Math.min(1, have / Math.max(1, need)), ramp: 'clay', segments: need <= 12 && 78 >= need * 3 ? need : undefined }),
   ];
-  const right: Node[] = [pageHeading({ x: 0, y: 0, w: PW, text: w.opens })];
-  p.opens.slice(0, 5).forEach((o, i) => {
+}
+
+/** A block of a people's pages: its height, whether it must stand on the same page as the block after it, and its paint. */
+interface Flowed { h: number; keep?: boolean; node: (y: number) => Node }
+
+/**
+ * A people's pages (3.1), as many as its lines need, two to a spread: its name, what it holds to and where the crew
+ * stands with it; what each notch opens; then what raises and what lowers it, a row to each deed. A block that does not
+ * fit above the page's foot begins the next page: a list run on whole read better than the same list cut at two lines.
+ */
+function standingFlow(v: JournalView, pi: number): Node[][] {
+  const w = v.words, p = v.peoples[pi];
+  const n = Math.max(1, p.notches);
+  const blocks: Flowed[] = [];
+  const text = (t: string, c: Colour, gap = 4, x = 0): Flowed => {
+    const b = box(t, PW - x);
+    return { h: b.h + gap, node: (y) => ({ x, y, w: PW - x, h: b.h, paint: (g) => { for (const l of b.lines) g.text(l.text, 0, l.y, c); } }) };
+  };
+  blocks.push(text(p.holds, 'ink.faded'));
+  blocks.push({
+    h: 28,
+    node: (y) => ({
+      x: 0, y, w: PW, h: 18,
+      kids: [
+        inkLine(0, 0, 60, w.standing), inkLine(PW - 60, 0, 60, p.notchText, 'ink.faded', true),
+        channel({ x: 0, y: 11, len: PW, f: p.notch / n, ramp: 'clay', segments: n }),
+        {
+          // N6: the way toward the next notch fills that notch's own cell in ember.dk, so that it reads as the cell
+          // filling; a mark of ember under the strip said nothing of what it was
+          x: 0, y: 11, w: PW, h: 7,
+          paint: (g) => {
+            if (p.notch >= n || p.toward <= 0) return;
+            const e = segmentEdges(PW - 2, n);
+            const a = e[p.notch], seg = e[p.notch + 1] - 1 - a;
+            g.fill(1 + a, 1, Math.max(1, Math.floor(p.toward * seg)), 5, 'ember.dk');
+          },
+        },
+      ],
+    }),
+  });
+  blocks.push({ h: 14, keep: true, node: (y) => pageHeading({ x: 0, y, w: PW, text: w.opens }) });
+  p.opens.forEach((o) => {
     const lines = box(o.text, PW - STEP_X, 2).lines;
     const c: Colour = o.state === 'later' || o.state === 'open' ? 'ink.faded' : 'ink';
-    right.push({
-      x: 0, y: 14 + i * 24, w: PW, h: 20,
-      paint: (g) => {
-        if (o.state === 'open') g.text('{check}', 0, 0, 'growth.dk');
-        else if (o.state === 'next') paintMark(g, OPEN_MARK, 1, 'ink');
-        else paintMark(g, LOCK_MARK, 1, 'ink.faded');
-        for (const l of lines) g.text(l.text, STEP_X, l.y, c);
-      },
+    blocks.push({
+      h: lines.length * 10 + 3,
+      node: (y) => ({
+        x: 0, y, w: PW, h: lines.length * 10,
+        paint: (g) => {
+          if (o.state === 'open') g.text('{check}', 0, 0, 'growth.dk');
+          else if (o.state === 'next') paintMark(g, OPEN_MARK, 1, 'ink');
+          else paintMark(g, LOCK_MARK, 1, 'ink.faded');
+          for (const l of lines) g.text(l.text, STEP_X, l.y, c);
+        },
+      }),
     });
   });
-  return { left, right };
+  for (const [head, deeds] of [[w.raised, p.rises], [w.lowered, p.falls]] as const) {
+    if (!deeds.length) continue;
+    blocks[blocks.length - 1].h += 3;
+    blocks.push({ h: 14, keep: true, node: (y) => pageHeading({ x: 0, y, w: PW, text: head }) });
+    // each deed a row of its own, hung from a dot in faded ink
+    for (const d of deeds) {
+      const t = text(d, 'ink', 2, STEP_X);
+      blocks.push({ h: t.h, node: (y) => ({ x: 0, y, w: PW, h: t.h, kids: [{ x: 2, y: 4, w: 3, h: 2, paint: (g) => g.fill(0, 0, 2, 2, 'ink.faded') }, { ...t.node(0) }] }) });
+    }
+  }
+  const pages: Node[][] = [[pageHeading({ x: 0, y: 0, w: PW, text: cut(p.name, PW) })]];
+  let y = 14;
+  blocks.forEach((b, i) => {
+    // a heading stands with the block after it
+    const need = b.keep && blocks[i + 1] ? b.h + blocks[i + 1].h : b.h;
+    if (y + need - 2 > PAGE_FOOT && y > 0) {
+      // a spread run on from the one before it names the people again over its left page
+      const left = pages.length % 2 === 0;
+      pages.push(left ? [pageHeading({ x: 0, y: 0, w: PW, text: cut(p.name, PW) })] : []);
+      y = left ? 14 : 0;
+    }
+    pages[pages.length - 1].push(b.node(y));
+    y += b.h;
+  });
+  return pages;
+}
+
+/** The spreads of each people in turn, as standingFlow lays them. */
+function standingSpreads(v: JournalView): number[] { return v.peoples.map((_, i) => Math.ceil(standingFlow(v, i).length / 2)); }
+
+/** Which spread of the open people is shown: the play keeps only the people, and the page within it is the book's. */
+const standingAt = { people: -1, part: 0 };
+
+function standingPages(v: JournalView): { left: Node[]; right: Node[] } {
+  if (standingAt.people !== v.people) standingAt.people = v.people, standingAt.part = 0;
+  const pages = standingFlow(v, v.people);
+  const part = Math.min(standingAt.part, Math.ceil(pages.length / 2) - 1);
+  return { left: pages[part * 2] ?? [], right: pages[part * 2 + 1] ?? [] };
 }
 
 /** The crew list's columns: the mark of one's own row at 1, the head at 6, the name 3 past the head. */
@@ -305,7 +406,7 @@ function crewPages(v: JournalView): { left: Node[]; right: Node[] } {
 
 /** The leaves of the book before each section, the Guide's chapters first: the pages run on as one book's do. */
 function leaves(v: JournalView): number[] {
-  const asked = Math.max(1, Math.ceil(v.asked.length / ASKED_ROWS)), peoples = Math.max(1, v.peoples.length);
+  const asked = askBreaks(v).length, peoples = Math.max(1, standingSpreads(v).reduce((a, b) => a + b, 0));
   return [0, v.chapters.length, v.chapters.length + asked, v.chapters.length + asked + peoples];
 }
 
@@ -318,11 +419,20 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
   const chosen = sec === 'guide' ? v.step : sec === 'asked' ? v.ask : v.member;
   const rowId = (i: number) => ['jr', sec === 'guide' ? 'step' : sec === 'asked' ? 'ask' : 'member', i].join('.');
   // Left and Right turn: the Guide by chapter, the asks by their pages, Standing by people
-  const spreads = sec === 'guide' ? v.chapters.length : sec === 'asked' ? Math.max(1, Math.ceil(v.asked.length / ASKED_ROWS)) : sec === 'standing' ? v.peoples.length : 1;
-  const at = sec === 'guide' ? v.chapter : sec === 'asked' ? Math.floor(v.ask / ASKED_ROWS) : sec === 'standing' ? v.people : 0;
+  const spreads = sec === 'guide' ? v.chapters.length : sec === 'asked' ? askBreaks(v).length : sec === 'standing' ? standingSpreads(v).reduce((a, b) => a + b, 0) : 1;
+  const at = sec === 'guide' ? v.chapter : sec === 'asked' ? askPage(v, v.ask) : sec === 'standing' ? standingSpreads(v).slice(0, v.people).reduce((a, b) => a + b, 0) + standingAt.part : 0;
   const turn = (i: number) => {
     ui.cue('page');
-    if (sec === 'asked') v.onChoose(Math.min(v.asked.length - 1, i * ASKED_ROWS)); else v.onPage(i);
+    if (sec === 'asked') v.onChoose(Math.min(v.asked.length - 1, askBreaks(v)[i] ?? 0));
+    else if (sec === 'standing') {
+      // the spread `i` overall: the people it falls in, and which of that people's spreads
+      const sp = standingSpreads(v);
+      let k = 0;
+      while (k < sp.length - 1 && i >= sp[k]) i -= sp[k++];
+      if (k !== v.people) v.onPage(k);
+      standingAt.people = k; standingAt.part = i;
+      ui.invalidate();
+    } else v.onPage(i);
   };
   const leaf = leaves(v)[si] + at;
   const pos = centred(ui.w, ui.h, BOOK_W, BOOK_H);

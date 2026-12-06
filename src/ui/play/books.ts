@@ -91,7 +91,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
     return {
       name: p.name, holds: p.holds, notches: p.notches, notch: p.notch, toward: p.toward,
       notchText: tx('ui.core:of', { n: p.notch, of: p.notches }),
-      rises: p.rises.join(', '), falls: p.falls.join(', '),
+      rises: [...p.rises], falls: [...p.falls],
       opens: p.opens.map((o, i) => ({ text: o.text, state: o.open ? 'open' as const : i === next ? 'next' as const : 'later' as const })),
     };
   });
