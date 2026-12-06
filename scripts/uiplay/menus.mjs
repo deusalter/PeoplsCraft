@@ -22,7 +22,8 @@ async function twoWorlds(page) {
 /** Back to the title's first screen with the store as it is: the page loaded again. */
 async function reload(page) {
   await page.reload({ waitUntil: 'load' });
-  await page.waitForFunction(() => window.T?.ui?.open().title, null, { timeout: 60000 });
+  // the title's doors, not only its page: under load the page reads as the title a frame before its doors are built
+  await page.waitForFunction(() => window.T?.ui?.open().title && !!window.T.ui.rect('btn:worlds'), null, { timeout: 60000 });
 }
 
 /** A world played to a pause: the quick world's banner gone first, so that only the menu is over the world. */

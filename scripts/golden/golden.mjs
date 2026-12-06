@@ -158,8 +158,7 @@ export function driver(page, log) {
   const keyPress = async (key) => { await page.keyboard.press(key); await runMs(60); };
   /** Index of a window slot in document order; see Windows.build (equipment 3, trinkets 5, then the middle, then pack 9-35, hotbar 0-8). */
   const invView = (base, i) => (i >= 9 ? base + i - 9 : base + 27 + i);
-  const slotSel = (v) => `#win [data-v="${v}"]`;
-  // presses on a window's slots go through the readout of the drawn interface, or the DOM of a window still web (ui.mjs)
+  // presses on a window's slots go through the readout of the drawn interface (ui.mjs)
   const clickSlot = (v, opts = {}) => ui.clickView(v, opts);
   const winOpen = () => until(() => R.winOpen(), null, 5000, 'the window to open');
   const closeWin = async () => { await keyPress('Escape'); await until(() => !R.winOpen(), null, 5000, 'the window to close'); await grab(); };
@@ -202,7 +201,7 @@ export function driver(page, log) {
     }, [id], timeout, `creature ${id} to die`).finally(() => ev(() => { T.click(0, false); T.key('KeyW', false); }));
   };
 
-  return { ev, step, until, runMs, cmd, boot, grab, hold, tp, breakAt, placeOn, useAt, keyPress, invView, slotSel, clickSlot, winOpen, closeWin, bookCraft, enterGate, kill };
+  return { ev, step, until, runMs, cmd, boot, grab, hold, tp, breakAt, placeOn, useAt, keyPress, invView, clickSlot, winOpen, closeWin, bookCraft, enterGate, kill };
 }
 
 /** Probe cells and steps are laid out on an 11x11 pad levelled at the world spawn. */
