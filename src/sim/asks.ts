@@ -2,11 +2,11 @@
 // each townsperson; things to bring leave one pack by the op `give`, everything else is met by the act itself on the host.
 import {
   ALTAR2_DAYS, ASKS, BOUNTY_ELDERS, ELDER_R, FIXED_COUNT, FLOOR_R, FUEL_N, FUEL_R, GROUND_ALTARS, LAPSED, MET, NEST_R, OPEN,
-  RUST_GRADE, SAND_R, STOCK_ALONE, STOCK_FOOD, STOCK_MAX, STOCK_MIN, STOCK_TORCH, TOLD, type AskTemplate, askXp, elderCoins,
+  rustTakes, SAND_R, STOCK_ALONE, STOCK_FOOD, STOCK_MAX, STOCK_MIN, STOCK_TORCH, TOLD, type AskTemplate, askXp, elderCoins,
   grownCoins, grownCount,
 } from '../data/asks';
 import { B } from '../data/blocks';
-import { item, itemRarity, TIERS } from '../data/items';
+import { item, TIERS } from '../data/items';
 import { MOBS, type MobDef } from '../data/mobs';
 import { NPCS } from '../data/npcs';
 import { SMELTS } from '../data/recipes';
@@ -52,9 +52,9 @@ export function bringList(t: AskTemplate, n: number, it: string): [string, numbe
   if (t.id === 'ore') return [[it, n]];
   return (t.bring ?? []).map(([k]) => [k, n]);
 }
-/** The first trinket of grade 2 or more in the pack, which `rust` takes. */
+/** The first trinket in the pack that `rust` takes. */
 export function rustSlot(s: OpState): number {
-  for (let i = 0; i < INV_SIZE; i++) { const it = s.inv.slots[i]; if (it && item(it.k).acc && itemRarity(it) >= RUST_GRADE) return i; }
+  for (let i = 0; i < INV_SIZE; i++) { const it = s.inv.slots[i]; if (it && rustTakes(it)) return i; }
   return -1;
 }
 const no = (): OpResult => ({ ok: false, snd: 'error' });

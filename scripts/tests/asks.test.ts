@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { hashInt } from '../../src/core/noise';
+import { tx } from '../../src/core/text';
 import { SEA } from '../../src/core/constants';
 import { ASKS, LAPSED, MET, OPEN, askXp } from '../../src/data/asks';
 import { B } from '../../src/data/blocks';
@@ -11,11 +12,15 @@ import { invOp } from '../../src/sim/actions';
 import { asksWire, offer } from '../../src/sim/asks';
 import { villageHouses, structRow, locate } from '../../src/world/gen/structures';
 import { type Home, force, npcIdx, reload, rig, run, shop, stand, toDawn, xpOf } from './askrig';
+import type { RpgMirror } from '../../src/client/rpg';
+import type { Sim } from '../../src/sim/sim';
+import { shopAsk } from '../../src/ui/models/asks';
 
 const H = (npc: string, i: number): Home => ({ x: 40 + i * 6, y: SEA, z: 40, npc });
 const three = (): Home[] => [H('provisioner', 0), H('smith', 1), H('tinker', 2)];
 const FLAGS = ['notch:h.2', 'npc:provisioner', 'npc:smith', 'npc:tinker', 'smelt:cinder_bar'];
 const idOf = (t: number): string => ASKS[t].id;
+const asksMirror = (sim: Sim): RpgMirror => ({ asks: asksWire(sim) }) as unknown as RpgMirror;
 
 test('with notch 2 and three townsfolk housed, three asks at the next dawn, one each, by the hash; the same after a restart', () => {
   const r = rig(0.3, [...FLAGS], three());
@@ -90,7 +95,7 @@ test('after another asker\'s ask is met and the list shifts, give by asker still
   const rust = force(sim, 'tinker', 'rust'), coal = force(sim, 'provisioner', 'coal');
   sim.shared.asks!.sort((p, q) => npcIdx(q.a) - npcIdx(p.a));
   assert.equal(sim.shared.asks![0], rust, 'the tinker first');
-  a.inv.add({ k: 'cloud_bottle', n: 1 }); shop(sim, a, 'tinker');
+  a.inv.add({ k: 'briar_bracer', n: 1 }); shop(sim, a, 'tinker');
   assert.equal(invOp(sim, a, 1, { o: 'give', a: npcIdx('tinker') }).ok, true);
   sim.shared.asks!.splice(0, 1);
   a.inv.add({ k: 'coal', n: 32 }); shop(sim, a, 'provisioner');
@@ -124,16 +129,22 @@ test('fresh: offered only at the dawn after a Vanahar kill, asks one, and lapses
   assert.equal((sim.shared.asks ?? []).length, 0, 'gone a dawn later, and not asked again so long after the kill');
 });
 
-test('rust takes a trinket of grade 2 and refuses one of grade 1', () => {
+test('rust takes a trinket of grade 2 and refuses one of grade 1, and one the tinker sells', () => {
   const r = rig(0.3, [...FLAGS], three()), sim = r.sim;
   const a = stand(sim, 'a', 40, 44);
   force(sim, 'tinker', 'rust');
   shop(sim, a, 'tinker');
   a.inv.add({ k: 'strider_boots', n: 1 });
   assert.equal(invOp(sim, a, 1, { o: 'give', a: npcIdx('tinker') }).ok, false, 'grade 1 refused');
-  a.inv.add({ k: 'cloud_bottle', n: 1 });
-  assert.equal(invOp(sim, a, 2, { o: 'give', a: npcIdx('tinker') }).ok, true, 'grade 2 taken');
-  assert.equal(a.inv.count('cloud_bottle'), 0); assert.equal(a.inv.count('strider_boots'), 1);
+  a.inv.add({ k: 'lucky_coin', n: 1 }); a.inv.add({ k: 'cloud_bottle', n: 1 });
+  assert.equal(invOp(sim, a, 2, { o: 'give', a: npcIdx('tinker') }).ok, false, 'grade 2 of her own stock refused');
+  assert.deepEqual(shopAsk(asksMirror(sim), a.inv, 'tinker').give, false, 'the window offers no Give for her own stock');
+  a.inv.add({ k: 'briar_bracer', n: 1 });
+  assert.equal(shopAsk(asksMirror(sim), a.inv, 'tinker').ask!.carry[0].item, 'Thorned Guard', 'the window names the piece taken');
+  assert.equal(invOp(sim, a, 3, { o: 'give', a: npcIdx('tinker') }).ok, true, 'grade 2 from elsewhere taken');
+  assert.equal(a.inv.count('briar_bracer'), 0); assert.equal(a.inv.count('strider_boots'), 1);
+  assert.equal(a.inv.count('lucky_coin'), 1); assert.equal(a.inv.count('cloud_bottle'), 1);
+  for (const k of ['ask.title:rust', 'ask.said:rust', 'ask.met:rust']) assert.doesNotMatch(tx(k), /store/i, `${k} names no store the game does not check`);
 });
 
 test('sandstore is never offered without sand notch 3', () => {

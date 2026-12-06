@@ -1,5 +1,7 @@
 // What townsfolk ask of a crew (docs/rpg/DESIGN.md 5.2, 5.3): one row for each thing one of them can ask. The index of a
 // row is its wire form, so rows are only ever added at the end.
+import { type Item, item, itemRarity } from './items';
+import { NPCS } from './npcs';
 export type AskKind = 'do' | 'bring' | 'tell';
 export interface AskTemplate {
   id: string; asker: string;                 // NpcDef key
@@ -45,6 +47,11 @@ export const GROUND_ALTARS = [1, 2, 3, 5, 7, 8] as const;
 export const BOUNTY_ELDERS = ['elder_shade', 'elder_lurker', 'elder_stalker', 'elder_thorn', 'elder_bat'] as const;
 /** The trinket `rust` takes: of this grade or more. */
 export const RUST_GRADE = 2;
+/** Whether `rust` takes this stack: a trinket of `RUST_GRADE` or more that the tinker does not sell herself (5.2). */
+export function rustTakes(it: Item): boolean {
+  if (!item(it.k).acc || itemRarity(it) < RUST_GRADE) return false;
+  return !NPCS.find((n) => n.key === 'tinker')!.goods.some((g) => g[0] === it.k);
+}
 /** Pay of the bounty: `60 + 10 * difficulty()` to each player paid for the kill. */
 export const elderCoins = (d: number): number => 60 + 10 * d;
 /** Experience to every online player when an ask is paid (the Guide's step pay). */
