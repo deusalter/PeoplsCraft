@@ -318,11 +318,16 @@ export interface LostLine {
   ended(onBack: () => void): void;
 }
 
+/** The line's top, a quarter down the screen in its middle: clear of the compass and the place line (H1, H2) and of the
+ *  toasts beside them. At the screen's top edge it lay across the compass's strip, and under the place line a toast
+ *  covered its end. */
+const lostY = (h: number): number => Math.floor(h / 4);
+
 export function lostLine(host: PlayHost): LostLine {
   const line = new Mounted('lost', (ui) => {
     const t = tx('error:reconnecting');
     const w = measure(t) + 1, x = Math.floor((ui.w - w) / 2);
-    return { x: 0, y: 0, w: ui.w, h: ui.h, kids: [{ id: 'lost', x, y: 6, w, h: 11, read: { text: t }, paint: (s) => { s.text(t, 0, 0, 'blood.lt', true); } }] };
+    return { x: 0, y: 0, w: ui.w, h: ui.h, kids: [{ id: 'lost', x, y: lostY(ui.h), w, h: 11, read: { text: t }, paint: (s) => { s.text(t, 0, 0, 'blood.lt', true); } }] };
   });
   return {
     lost: (on) => host.over('lost', on ? line.menu() : null),
