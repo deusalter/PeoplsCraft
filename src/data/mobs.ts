@@ -96,7 +96,8 @@ export interface ElderSpec {
   hours: 'any' | 'night' | 'rootedDay';
   attacks: Attack[];
   cd: [number, number];
-  adds?: { mob: string; n: number; at?: number[]; stay?: boolean };
+  /** `roost`: how many of `mob` stand with it from the first, holding still with it while it holds (Mahajat's pack). */
+  adds?: { mob: string; n: number; at?: number[]; stay?: boolean; roost?: number };
   /** Its raw remains item. */
   remains: string;
   target: 'striker' | 'coins';
@@ -735,7 +736,7 @@ M.push(
     // a crest of three buds
     [...grown('thornling', 2.2), ...[-0.3, 0, 0.3].map((x): Part => ({ s: [0.22, 0.5, 0.22], p: [0, 1.925, 0], o: [x, 0.5 + (x ? 0 : 0.15), 0], c: 0xe2452f, a: 'head' }))]),
   elder('elder_bat', 'Mahajat', 'crag_bat', 4550, 24, 2, 4.6, 2.5, 340, [70, 110], [['feather', 1, 6, 10], ['hide', 1, 4, 6]],
-    { kind: 'crag_bat', sites: ['roost'], sort: 2, need: 'boss:5', hours: 'any', attacks: [{ t: 'charge', speed: 12, dmg: 24, windup: 0.8, dur: 0.8 }], cd: CD, adds: { mob: 'crag_bat', n: 3, at: [0.66, 0.33] }, remains: 'elder_bat_remains', target: 'striker' }),
+    { kind: 'crag_bat', sites: ['roost'], sort: 2, need: 'boss:5', hours: 'any', attacks: [{ t: 'charge', speed: 12, dmg: 24, windup: 0.8, dur: 0.8 }], cd: CD, adds: { mob: 'crag_bat', n: 3, at: [0.66, 0.33], roost: 4 }, remains: 'elder_bat_remains', target: 'striker' }),
   elder('elder_ray', 'Rim Vihanga', 'rift_ray', 3300, 44, 12, 5.2, 3, 900, [160, 260], [['rift_scale', 1, 6, 10]],
     { kind: 'rift_ray', sites: ['raySpot'], sort: 2, need: 'boss:5', hours: 'any', attacks: [{ t: 'charge', speed: 12, dmg: 44, windup: 0.8, dur: 0.8 }, { t: 'rain', proj: 'lightning', n: 8, radius: 6, dmg: 30.8 }], cd: CD, remains: 'elder_ray_remains', target: 'striker', air: true }),
   elder('elder_shard', 'Spire Sakal', 'shardling', 4350, 50, 24, 2, 2.4, 1300, [220, 360], [['shard', 1, 6, 10], ['prismite_ore', 1, 3, 6]],

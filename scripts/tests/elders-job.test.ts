@@ -129,6 +129,20 @@ test('a sunk Mahakaddam, an unwoken Spire Sakal and Mahajat struck from beyond t
     assert.equal(m.tp, r.a, key + ' goes for the striker');
   }
 });
+test('Mahajat roosts with 4 Jatu, which hang with it until it drops and then go for the player', () => {
+  const r = crew({ clock: NOON, flags: ['boss:5'] }), top = r.store.top;
+  r.a.body.teleport(30.5, top + 6, 0.5); r.b.body.teleport(60.5, top + 6, 0.5);
+  const m = r.sim.elders.spawnAt(r.realm, mob('elder_bat'), 0, top + 6, 0, 'elder_bat@0:3,3q')!;
+  const pack = r.realm.mobs.list.filter((q) => q.active && q.of === m.id && q.def.key === 'crag_bat');
+  assert.equal(pack.length, 4, 'four roost with it');
+  const at = pack.map((q) => [q.x, q.y, q.z]);
+  for (let i = 0; i < 120; i++) { r.sim.shared.tick++; r.realm.mobs.tick(1 / 60); }
+  pack.forEach((q, i) => assert.ok(Math.hypot(q.x - at[i][0], q.y - at[i][1], q.z - at[i][2]) < 0.01, 'a Jatu hangs at the roost'));
+  r.a.body.teleport(8.5, top, 0.5);
+  for (let i = 0; i < 2; i++) { r.sim.shared.tick++; r.realm.mobs.tick(1 / 60); }
+  assert.ok(r.sim.elders.body(m)!.woke, 'it drops for a player below');
+  assert.ok(pack.every((q) => q.tp === r.a), 'the pack goes for the same player');
+});
 test('a Mahakaddam struck within the last 6 s does not sink again', () => {
   const r = crew({ clock: NOON }), top = r.store.top;
   r.a.body.teleport(10.5, top, 0.5); r.b.body.teleport(60.5, top, 0.5);
