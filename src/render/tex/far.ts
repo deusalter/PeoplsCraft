@@ -2264,13 +2264,13 @@ tile('skysoil', {
   ],
 });
 
-// The island turf, grass of the earlier world as it stood at its last dusk, seen from above: thick turf in its middle
-// step (sky.face) with broad hollows in shade (sky.sh) where it lies away from the sky, and through it clumps of two
-// or three blades (sky.lt) fanning from a dark foot (sky.dk), a few lit at the tip (sky.hi). Two variants of four hold
+// The island turf, grass of the earlier world as it stood at its last dusk, seen from above: thick turf in its shade
+// step (sky.sh), as it lies under the islands' dusk, with broad hollows darker (sky.dk) where it lies away from the sky, and through it clumps of two
+// or three blades (sky.face) fanning from a dark foot (sky.pit), a few lit at the tip (sky.lt). Two variants of four hold
 // the island flower whole, four petals (salt) round a heart (ember.hi), which the first comers carried home on their feet.
 tile('skyturf_top', {
   kind: 'leaf', rot: 'turn',
-  pal: { h: 'sky.hi', a: 'sky.lt', b: 'sky.face', c: 'sky.sh', d: 'sky.dk', w: 'salt', o: 'ember.hi' },
+  pal: { h: 'sky.lt', a: 'sky.face', b: 'sky.sh', c: 'sky.dk', d: 'sky.pit', w: 'salt', o: 'ember.hi' },
   v: [
     {
       px: [
@@ -2433,7 +2433,7 @@ tile('skyturf_top', {
 // apart, as the soil of the living ground lies. The island flower grows on the longest tongue in the first variant.
 tile('skyturf_side', {
   kind: 'matte', rot: 'mirror',
-  pal: { l: 'sky.lt', f: 'sky.face', s: 'sky.sh', c: 'rift.sh', d: 'rift.dk', w: 'sky.hi', o: 'ember.hi' },
+  pal: { l: 'sky.face', f: 'sky.sh', s: 'sky.dk', c: 'rift.sh', d: 'rift.dk', w: 'sky.hi', o: 'ember.hi' },
   v: [
     {
       px: [
@@ -2449,7 +2449,7 @@ tile('skyturf_side', {
         'dddddddddddddddd',
         'dddddddddddddddd',
         'dccddddddddddddd',
-        'dccddddddddddddd',
+        'dcdddddddddddddd',
         'dddddddddddddddd',
         'dddddddddddddddd',
         'dddddddddddddddd',
@@ -2467,7 +2467,7 @@ tile('skyturf_side', {
         '3333333333333333',
         '3333333333333333',
         '3553333333333333',
-        '3553333333333333',
+        '3533333333333333',
         '3333333333333333',
         '3333333333333333',
         '3333333333333333',
