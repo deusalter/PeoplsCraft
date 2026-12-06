@@ -475,234 +475,242 @@ icon('eclipse_axe', {
 
 // ---- shovels ----
 
-// A wooden shovel: a paddle split from one board, its end worn round, lashed to the haft.
+// A wooden shovel: a square-ended blade split from one board, the grain down it, lashed into a split in the haft
+// with a wrap of cord; its end is worn a step darker.
 icon('wood_shovel', {
-  pal: { F: 'timber.face', K: 'root.0', S: 'timber.sh', a: 'straw.lt', b: 'straw.sh', f: 'timber.face', l: 'timber.lt', s: 'timber.sh' },
+  pal: { K: 'root.0', a: 'straw.face', b: 'straw.lt', c: 'straw.sh', d: 'timber.dk', e: 'timber.face', f: 'timber.hi', g: 'timber.lt', h: 'timber.pit', i: 'timber.sh' },
   px: [
-    '................',
     '...........KK...',
-    '..........KllK..',
-    '.........KlfflK.',
-    '........KlfffsK.',
-    '.......KlfffsK..',
-    '.......KsffsK...',
-    '......KbaKsK....',
-    '......KabSK.....',
-    '......KFSK......',
-    '.....KFSK.......',
-    '....KFSK........',
-    '...KFSK.........',
-    '..KFSK..........',
-    '.KFSK...........',
-    '..KK............',
-  ],
-});
-
-// A stone shovel: a flat flake of rock knapped to a rough spade, bound into a fork of the haft.
-icon('stone_shovel', {
-  pal: { K: 'root.0', L: 'timber.lt', S: 'timber.sh', a: 'straw.lt', b: 'straw.sh', f: 'stone.face', h: 'stone.hi', l: 'stone.lt', s: 'stone.sh' },
-  px: [
-    '................',
-    '............K...',
-    '..........KKlK..',
-    '.........KhlfK..',
-    '........KlffsfK.',
-    '.......KlfffsK..',
-    '.......KfffsK...',
-    '.......KasbsK...',
-    '......KbKKKK....',
-    '......KLSK......',
-    '.....KLSK.......',
-    '....KLSK........',
-    '...KLSK.........',
-    '..KLSK..........',
-    '.KLSK...........',
-    '..KK............',
-  ],
-});
-
-// A forged iron spade: a square-ended blade on a riveted socket, a step on its shoulder for the foot.
-icon('iron_shovel', {
-  pal: { K: 'root.0', L: 'timber.lt', S: 'timber.sh', d: 'iron.dk', f: 'iron.face', h: 'iron.hi', l: 'iron.lt', s: 'iron.sh' },
-  px: [
-    '................',
-    '..........KKK...',
-    '.........KhllK..',
-    '........KlffflK.',
-    '.......KlffffsK.',
-    '......KsffffsK..',
-    '.......KsffsK...',
-    '........KdsK....',
-    '.......KsdK.....',
-    '......KLSK......',
-    '.....KLSK.......',
-    '....KLSK........',
-    '...KLSK.........',
-    '..KLSK..........',
-    '.KLSK...........',
-    '..KK............',
-  ],
-});
-
-// A lumenite shovel: a cleaved blade with a chisel end, the clear edge across its tip, set in a bound socket.
-icon('lumenite_shovel', {
-  pal: { K: 'root.0', L: 'timber.lt', S: 'timber.sh', a: 'clay.lt', b: 'clay.sh', f: 'lumen.face', h: 'lumen.hi', l: 'lumen.lt', s: 'lumen.sh' },
-  px: [
-    '................',
-    '............KK..',
-    '...........KhhK.',
-    '..........KlhlK.',
-    '.........KlffsK.',
-    '........KlffsK..',
-    '.......KlffsK...',
-    '.......KssaK....',
-    '......KbaKK.....',
-    '......KLSK......',
-    '.....KLSK.......',
-    '....KLSK........',
-    '...KLSK.........',
-    '..KLSK..........',
-    '.KLSK...........',
-    '..KK............',
-  ],
-});
-
-// A cinder shovel, heavy: a deep scoop of dark metal with a thick rolled lip that still glows dull at the edge.
-icon('cinder_shovel', {
-  pal: { K: 'root.0', L: 'timber.lt', S: 'timber.sh', d: 'cinder.dk', l: 'cinder.lt', s: 'cinder.sh' },
-  px: [
-    '................',
-    '.........KKKK...',
-    '........KllllK..',
-    '.......KlsdsslK.',
-    '.......KlsddsslK',
-    '......KlsddsssK.',
-    '.....KssssssKK..',
-    '......KKsdsK....',
-    '.......KLSK.....',
-    '......KLSK......',
-    '.....KLSK.......',
-    '....KLSK........',
-    '...KLSK.........',
-    '..KLSK..........',
-    '.KLSK...........',
-    '..KK............',
-  ],
-});
-
-// An umbrite shovel: a curled scoop of hollow metal, rolled at both sides so its hollow shows down the middle.
-icon('umbrite_shovel', {
-  pal: { K: 'root.0', L: 'gloom.lt', S: 'gloom.sh', f: 'umbra.face', l: 'umbra.lt', p: 'umbra.pit', s: 'umbra.sh' },
-  px: [
-    '................',
-    '..........K.KK..',
-    '.........KlKllK.',
-    '.........KlfplsK',
-    '........KlfpfsK.',
-    '.......KlfpfsK..',
-    '......KsfpfsK...',
-    '.......KsfsK....',
-    '......KssKK.....',
-    '......KLSK......',
-    '.....KLSK.......',
-    '....KLSK........',
-    '...KLSK.........',
-    '..KLSK..........',
-    '.KLSK...........',
-    '..KK............',
-  ],
-});
-
-// A noctrium shovel, thinner and harder than iron: a long blade drawn to a point, lit down its left shoulder and dark
-// along its right edge, set off from the narrow haft by a collar one texel deep.
-icon('noctrium_shovel', {
-  pal: { K: 'root.0', L: 'gloom.lt', S: 'gloom.sh', d: 'noct.dk', f: 'noct.face', h: 'noct.hi', l: 'noct.lt', s: 'noct.sh' },
-  px: [
-    '.............KK.',
-    '...........KKlhK',
-    '.........KKllfsK',
-    '........KllffsdK',
-    '.......KlfffsdK.',
-    '.......KlffsdK..',
-    '......KlffssdK..',
-    '......KsssddK...',
-    '......KdddKK....',
-    '.....KLSK.......',
-    '....KLSK........',
-    '...KLSK.........',
-    '..KLSK..........',
-    '.KLSK...........',
-    'KLSK............',
+    '..........KgiK..',
+    '.........KfeeiK.',
+    '........KfeieeiK',
+    '.......KgedigeiK',
+    '......KgedigedK.',
+    '......KeiigedK..',
+    '......KbegedK...',
+    '.....KbacedK....',
+    '....KeicKKK.....',
+    '...KeihK........',
+    '..KeihK.........',
+    '.KeihK..........',
+    'KeihK...........',
+    'KihK............',
     '.KK.............',
   ],
 });
 
-// An aether shovel, light and long: a long haft and a blade worked open in the middle, its rim left whole.
-icon('aether_shovel', {
-  pal: { K: 'root.0', L: 'snow.lt', S: 'snow.sh', f: 'aether.face', l: 'aether.lt', s: 'aether.sh' },
+// A stone shovel: a flat flake of rock knapped to a spade with a square bit, its sides bitten by the knapping, bound
+// into a fork of the haft with hide.
+icon('stone_shovel', {
+  pal: { K: 'root.0', a: 'clay.dk', b: 'clay.face', c: 'clay.sh', d: 'stone.dk', e: 'stone.face', f: 'stone.hi', g: 'stone.lt', h: 'stone.sh', i: 'timber.dk', j: 'timber.face', l: 'timber.lt' },
   px: [
     '...........KK...',
-    '..........KllK..',
-    '.........KlfffK.',
-    '........Klf..fK.',
-    '.......Klf..fsK.',
-    '.......Kf..fsK..',
-    '.......KsffsK...',
-    '......KsssKK....',
-    '.......KLSK.....',
-    '......KLSK......',
-    '.....KLSK.......',
-    '....KLSK........',
-    '...KLSK.........',
-    '..KLSK..........',
-    '.KLSK...........',
-    '..KK............',
+    '..........KghK..',
+    '.........KfeehK.',
+    '........KKgeeehK',
+    '.......KfgeeeehK',
+    '......KgeeeehdK.',
+    '......KeeeehKK..',
+    '......KbeeedK...',
+    '.....KbcaedK....',
+    '....KljaKKK.....',
+    '...KljiK........',
+    '..KljiK.........',
+    '.KljiK..........',
+    'KljiK...........',
+    'KjiK............',
+    '.KK.............',
   ],
 });
 
-// A prism shovel: crystal grown through the metal stands up out of the blade's back as a row of spires.
+// A forged iron spade: a straight square blade with a ridge pressed down its middle, set on a long socket with a rivet
+// through it, the shoulders flat for the foot.
+icon('iron_shovel', {
+  pal: { K: 'root.0', a: 'iron.dk', b: 'iron.face', c: 'iron.hi', d: 'iron.lt', e: 'iron.pit', f: 'iron.sh', g: 'timber.dk', h: 'timber.face', i: 'timber.lt' },
+  px: [
+    '...........KK...',
+    '..........KdfK..',
+    '.........KcbbfK.',
+    '........KcbbbbfK',
+    '.......KdbbbbbfK',
+    '......KdbbbbbaK.',
+    '......KddbbbaK..',
+    '......KbbfbaK...',
+    '.....KbfadfK....',
+    '....KbfeKKK.....',
+    '...KihaK........',
+    '..KihgK.........',
+    '.KihgK..........',
+    'KihgK...........',
+    'KhgK............',
+    '.KK.............',
+  ],
+});
+
+// A lumenite shovel: a blade cleaved flat in two planes meeting down its middle, the upper lit and the lower in shade,
+// the clear edge across its square tip, set in a bound socket.
+icon('lumenite_shovel', {
+  pal: { K: 'root.0', a: 'lumen.hi', b: 'lumen.lt', c: 'lumen.sh', d: 'straw.dk', e: 'straw.face', f: 'straw.sh', g: 'timber.dk', h: 'timber.face', i: 'timber.lt', j: 'timber.sh' },
+  px: [
+    '...........KK...',
+    '..........KbaK..',
+    '.........KbbbaK.',
+    '........KbbbccaK',
+    '........KbbccccK',
+    '.......KbbccccK.',
+    '......KbbccccK..',
+    '......KecccKK...',
+    '.....KifdcK.....',
+    '....KihjKK......',
+    '...KihgK........',
+    '..KihgK.........',
+    '.KihgK..........',
+    'KihgK...........',
+    'KhgK............',
+    '.KK.............',
+  ],
+});
+
+// A cinder shovel, heavy: a broad thick spade of dark metal on a stout socket, its square edge still a dull hot
+// colour where it was last drawn.
+icon('cinder_shovel', {
+  pal: { K: 'root.0', a: 'cinder.dk', b: 'cinder.face', c: 'cinder.hi', d: 'cinder.lt', e: 'cinder.pit', f: 'cinder.sh', g: 'timber.dk', h: 'timber.face', i: 'timber.lt', j: 'timber.sh' },
+  px: [
+    '...........K....',
+    '..........KdK...',
+    '.........KcbdK..',
+    '........KcbbbdK.',
+    '.......KdbbbbbdK',
+    '......KdbbbbbaK.',
+    '.....KdbbbbbaK..',
+    '......KbbbbaK...',
+    '.....KfabbaK....',
+    '....KiaeKfK.....',
+    '...KihjK.K......',
+    '..KihgK.........',
+    '.KihgK..........',
+    'KihgK...........',
+    'KhgK............',
+    '.KK.............',
+  ],
+});
+
+// An umbrite shovel: a scoop of hollow metal, its two sides rolled up so its hollow runs dark down the middle to
+// the square lip.
+icon('umbrite_shovel', {
+  pal: { K: 'root.0', a: 'timber.dk', b: 'timber.face', c: 'timber.lt', d: 'umbra.dk', e: 'umbra.face', f: 'umbra.hi', g: 'umbra.lt', h: 'umbra.sh' },
+  px: [
+    '...........KK...',
+    '..........KghK..',
+    '.........KfehhK.',
+    '........KfedddhK',
+    '.......KgedddghK',
+    '......KgedddgdK.',
+    '......KehddgdK..',
+    '......KehdgdK...',
+    '.....KehdgdK....',
+    '....KcbdKKK.....',
+    '...KcbaK........',
+    '..KcbaK.........',
+    '.KcbaK..........',
+    'KcbaK...........',
+    'KbaK............',
+    '.KK.............',
+  ],
+});
+
+// A noctrium shovel, thinner and harder than iron: a long narrow blade with straight sides and a square bit, set
+// off from the haft by a collar one texel deep.
+icon('noctrium_shovel', {
+  pal: { K: 'root.0', a: 'noct.dk', b: 'noct.face', c: 'noct.hi', d: 'noct.lt', e: 'noct.sh', f: 'timber.dk', g: 'timber.face', h: 'timber.lt', i: 'timber.sh' },
+  px: [
+    '............KK..',
+    '...........KdeK.',
+    '..........KcbbeK',
+    '.........KcbbbeK',
+    '........KdbbbaK.',
+    '.......KdbbbaK..',
+    '......KdbbbaK...',
+    '......KbbbaK....',
+    '.....KbdbaK.....',
+    '....KheaKK......',
+    '...KhgiK........',
+    '..KhgfK.........',
+    '.KhgfK..........',
+    'KhgfK...........',
+    'KgfK............',
+    '.KK.............',
+  ],
+});
+
+// An aether shovel, light and long: a long haft and a square blade worked open in the middle, its rim left whole.
+icon('aether_shovel', {
+  pal: { K: 'root.0', a: 'aether.dk', b: 'aether.face', c: 'aether.hi', d: 'aether.lt', e: 'aether.sh', f: 'timber.dk', g: 'timber.face', h: 'timber.lt', i: 'timber.sh' },
+  px: [
+    '...........KK...',
+    '..........KdeK..',
+    '.........KcebeK.',
+    '........KcaKbbeK',
+    '.......KdaK.KdeK',
+    '......KdeK.KdaK.',
+    '......KbeKKdaK..',
+    '......KebddaK...',
+    '.....KhgebaK....',
+    '....KhgfKKK.....',
+    '...KhgfK........',
+    '..KhgfK.........',
+    '.KhgfK..........',
+    'KhgfK...........',
+    'hgfK............',
+    'KiK.............',
+  ],
+});
+
+// A prism shovel: a square metal blade with a crystal grown up through its middle, the crystal's lit face toward the
+// haft.
 icon('prism_shovel', {
-  pal: { K: 'root.0', L: 'snow.lt', S: 'snow.sh', c: 'snow.hi', e: 'snow.lt', f: 'prism.face', l: 'prism.lt', s: 'prism.sh' },
+  pal: { K: 'root.0', a: 'aether.lt', b: 'aether.sh', c: 'prism.dk', d: 'prism.face', e: 'prism.hi', f: 'prism.lt', g: 'prism.sh', h: 'timber.dk', i: 'timber.face', j: 'timber.lt' },
   px: [
-    '................',
-    '..........KKK...',
-    '.........KlllK..',
-    '........KlffflK.',
-    '.......KlfffsKcK',
-    '.......KfffsKceK',
-    '.......KsfsKceK.',
-    '......KssKKeKK..',
-    '.......KK..K....',
-    '......KLSK......',
-    '.....KLSK.......',
-    '....KLSK........',
-    '...KLSK.........',
-    '..KLSK..........',
-    '.KLSK...........',
-    '..KK............',
+    '...........KK...',
+    '..........KfgK..',
+    '.........KeddgK.',
+    '........KeggddgK',
+    '.......KfcaafdgK',
+    '......KfgaabfcK.',
+    '......KdgabfcK..',
+    '......KddffcK...',
+    '.....KdgcdcK....',
+    '....KjicKKK.....',
+    '...KjihK........',
+    '..KjihK.........',
+    '.KjihK..........',
+    'KjihK...........',
+    'KihK............',
+    '.KK.............',
   ],
 });
 
-// An eclipse shovel: a violet blade cut to a forked tip, a vein of lees running from the socket to the fork.
+// An eclipse shovel: a violet blade cut square with its two corners drawn out into hooks, a vein of lees running from
+// the socket to the edge.
 icon('eclipse_shovel', {
-  pal: { K: 'root.0', L: 'root.4', S: 'root.3', c: 'eclipse.hi', f: 'eclipse.face', l: 'eclipse.lt', s: 'eclipse.sh' },
+  pal: { K: 'root.0', a: 'eclipse.dk', b: 'eclipse.face', c: 'eclipse.hi', d: 'eclipse.lt', e: 'eclipse.sh', f: 'timber.dk', g: 'timber.face', h: 'timber.lt' },
   px: [
-    '...........K.K..',
-    '..........KlKlK.',
-    '.........KlfKfK.',
-    '........KlfcfsK.',
-    '.......KlffcsK..',
-    '......KlffcsK...',
-    '......KsfcsK....',
-    '.......KssK.....',
-    '.......KLSK.....',
-    '......KLSK......',
-    '.....KLSK.......',
-    '....KLSK........',
-    '...KLSK.........',
-    '..KLSK..........',
-    '.KLSK...........',
-    '..KK............',
+    '...........KaK..',
+    '..........KcbK..',
+    '..........KbebKK',
+    '.........Kbccdba',
+    '........KbccceaK',
+    '.......KbccdaKK.',
+    '......KbccdaK...',
+    '......KbcdaK....',
+    '.....KbeaeK.....',
+    '....KhgaKK......',
+    '...KhgfK........',
+    '..KhgfK.........',
+    '.KhgfK..........',
+    'KhgfK...........',
+    'KgfK............',
+    '.KK.............',
   ],
 });
 
