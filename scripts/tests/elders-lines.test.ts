@@ -6,3 +6,7 @@ import { tx } from '../../src/core/text';
 test('the Paroha are not said to fall with the Mahakantak: its adds stand on after it dies', () => {
   assert.doesNotMatch(tx('beast.kill:elder_thorn'), /fell over|fell (down )?with it|fell when/i);
 });
+
+test('the Mahajat roost is not said to hold bones: the site places no blocks', () => {
+  assert.doesNotMatch(tx('beast.kill:elder_bat'), /\bbones?\b/i);
+});
