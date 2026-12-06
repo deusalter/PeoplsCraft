@@ -3094,11 +3094,12 @@ tile('eclforge_front', {
   ],
 });
 
-// A torch: a stick lit down its left side with a wrap of pitch-soaked fibre at its head, the flame standing on the
-// wrap, its tip the hottest. The block's box shows columns 7 and 8 from row 6 down, so the whole flame stands there.
+// A torch: a stick lit down its left side, bound at its head in two turns of pitch-soaked fibre, black, so the
+// flame stands clear of the wood on it, four rows tall with its hottest yellow in the middle. The block's box shows
+// columns 7 and 8 from row 6 down, so the whole torch stands there.
 tile('torch', {
   kind: 'matte', rot: 'mirror',
-  pal: { y: { c: 'ember.hi', glow: 1 }, o: { c: 'ember.lt', glow: 1 }, e: { c: 'ember', glow: 0.8 }, l: 'timber.sh', f: 'timber.dk', s: 'timber.pit', k: 'ink' },
+  pal: { y: { c: 'ember.hi', glow: 1 }, o: { c: 'ember.lt', glow: 1 }, e: { c: 'ember', glow: 0.8 }, l: 'timber.lt', f: 'timber.sh', d: 'timber.dk', k: 'ink' },
   v: [
     {
       px: [
@@ -3108,16 +3109,16 @@ tile('torch', {
         '................',
         '................',
         '................',
-        '.......y........',
-        '......eoe.......',
-        '.......oe.......',
-        '.......ef.......',
-        '.......kf.......',
-        '.......ff.......',
+        '.......o........',
+        '.......yo.......',
+        '.......yy.......',
+        '.......ye.......',
+        '.......kk.......',
+        '.......kd.......',
         '.......lf.......',
-        '.......ff.......',
         '.......lf.......',
-        '.......fs.......',
+        '.......lf.......',
+        '.......ld.......',
       ],
       h: [
         '2222222222222222',
@@ -3127,15 +3128,15 @@ tile('torch', {
         '2222222222222222',
         '2222222222222222',
         '2222222422222222',
-        '2222224442222222',
+        '2222222542222222',
+        '2222222542222222',
         '2222222442222222',
         '2222222442222222',
-        '2222222442222222',
-        '2222222442222222',
-        '2222222442222222',
-        '2222222442222222',
-        '2222222442222222',
-        '2222222442222222',
+        '2222222432222222',
+        '2222222542222222',
+        '2222222542222222',
+        '2222222542222222',
+        '2222222532222222',
       ],
     },
   ],
