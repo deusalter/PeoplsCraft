@@ -4,11 +4,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { tx } from '../../src/core/text';
+import { B } from '../../src/data/blocks';
 import { creatureHarm } from '../../src/data/harm';
 import { REACH } from '../../src/data/stones';
 import { trySpawn } from '../../src/sim/spawn';
 import { altarUse, handDrop, sitterBody, sitting, turnedBy } from '../../src/sim/stones';
-import { altarOf, charge, type StoneRig, sitRig } from './stoneslib';
+import { altarOf, charge, GROUND, type StoneRig, sitRig } from './stoneslib';
 
 const held = (r: StoneRig) => r.sim.shared.night?.held ?? [];
 /** To 0.52 and the first second of the night, with no raid or moon the dusk roll may have given. */
@@ -133,6 +134,26 @@ test('roads, packs and the count: two roads for one player, four for three; a pa
     const d = Math.hypot(m.x - x - 0.5, m.z - z - 0.5);
     assert.ok(d >= REACH[1] && d <= REACH[1] + 10, `outside the edge, 2 to 6 strides (${d.toFixed(1)})`);
   }
+});
+
+test('a road over open water: its count leaves when a player comes near, and no body stands on the water', () => {
+  const { r, a } = sitRig([1]);
+  charge(r, a, 1, 'heartroot');
+  nightfall(r);
+  const h = held(r)[0], [x, , z] = altarOf(r, 1), a1 = (h.roads[1] * Math.PI) / 180, realm = r.sim.realms[0];
+  // the sea outside the edge at the second road, where its pack comes up
+  for (let d = -2; d <= 10; d++) for (let s = -6; s <= 6; s++) {
+    const wx = Math.floor(x + 0.5 + Math.sin(a1) * (REACH[1] + d) + Math.cos(a1) * s), wz = Math.floor(z + 0.5 + Math.cos(a1) * (REACH[1] + d) - Math.sin(a1) * s);
+    r.ground.setBlock(wx, GROUND, wz, B.water); r.ground.setBlock(wx, GROUND - 1, wz, B.water);
+  }
+  for (let i = 0; i < 24 * 3; i++) r.second();
+  assert.equal(h.pending[1], 4, 'with nobody near, the sea road keeps its count');
+  a.modes.god = true;
+  a.body.teleport(x + 0.5 + Math.sin(a1) * (REACH[1] - 20), a.body.y, z + 0.5 + Math.cos(a1) * (REACH[1] - 20));
+  r.second();
+  assert.equal(h.pending[1], 0, 'a player near: nothing can stand there, and the count is gone');
+  const [rx, rz] = [x + 0.5 + Math.sin(a1) * REACH[1], z + 0.5 + Math.cos(a1) * REACH[1]];
+  assert.equal(realm.mobs.list.filter((m) => m.active && m.def.hostile && Math.hypot(m.x - rx, m.z - rz) < 12).length, 0, 'and no body came up on the water');
 });
 
 test('the hand: 50.3 left after a quiet night at the first kind; with 10 pressing it goes dark at 345 s', () => {

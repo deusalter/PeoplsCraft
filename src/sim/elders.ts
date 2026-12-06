@@ -21,6 +21,8 @@ export const RETURN_DAYS = 8;
 const ELDERS: MobDef[] = MOB_LIST.filter((d) => d.elder);
 /** The square the site lists are kept for, and how many lists are kept before they are all dropped. */
 const CELL = 32, SITES_KEPT = 1024;
+/** The most lists waiting to be asked for: eight players' squares round them, a little over. */
+const AHEAD_MAX = 8 * 9 * 9;
 
 /** What the job keeps of one body beyond its `ElderState`. */
 interface Body {
@@ -51,6 +53,9 @@ export class ElderSim {
   readonly bodies = new Map<string, Mob>();
   private readonly of = new WeakMap<Mob, Body>();
   private readonly sites = new Map<string, ElderSite[]>();
+  /** Lists still to be asked for, and the square each player was last queued for. */
+  private readonly ahead: [MobDef, number, number, number][] = [];
+  private readonly at = new WeakMap<SimPlayer, string>();
   constructor(readonly sim: Sim) {}
 
   private get killed(): Record<string, number> { return (this.sim.shared.elders ??= {}); }
@@ -100,20 +105,19 @@ export class ElderSim {
   }
   /** Bodies for the sites of kind `d` within SITE_R of (x, z) that are ready, open, in their hours and not killed. */
   private look(realm: Realm, d: MobDef, x: number, z: number): void {
-    const sim = this.sim, e = d.elder!;
-    if (e.need && !sim.flags.has(e.need)) return;
-    if (e.hours === 'night' && !sim.isNight()) return;
+    if (!this.wanted(d)) return;
     for (const [sx, sy, sz, site] of this.sitesNear(d, realm.dim, x, z)) {
       if ((sx - x) ** 2 + (sz - z) ** 2 > SITE_R * SITE_R) continue;
-      if (this.bodies.has(site) || this.isGone(site, e.sort)) continue;
+      if (this.bodies.has(site) || this.isGone(site, d.elder!.sort)) continue;
       if (!realm.ready(sx, sz)) continue;
       this.spawnAt(realm, d, sx, sy, sz, site);
     }
   }
   /** The sites of kind `d` within SITE_R of anywhere in the CELL-block square holding (x, z). Sites are the seed's
    *  alone, so the answer is kept: players near each other, or one standing still, ask the generator once. */
-  private sitesNear(d: MobDef, dim: number, x: number, z: number): ElderSite[] {
-    const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL), k = `${d.key}|${dim}|${cx}|${cz}`;
+  private sitesNear(d: MobDef, dim: number, x: number, z: number): ElderSite[] { return this.list(d, dim, Math.floor(x / CELL), Math.floor(z / CELL)); }
+  private list(d: MobDef, dim: number, cx: number, cz: number): ElderSite[] {
+    const k = `${d.key}|${dim}|${cx}|${cz}`;
     let l = this.sites.get(k);
     if (!l) {
       if (this.sites.size >= SITES_KEPT) this.sites.clear();
@@ -122,6 +126,36 @@ export class ElderSim {
       this.sites.set(k, l);
     }
     return l;
+  }
+  /** Whether the job looks for kind `d` now: its flag set and within its hours. */
+  private wanted(d: MobDef): boolean {
+    const e = d.elder!;
+    return !(e.need && !this.sim.flags.has(e.need)) && !(e.hours === 'night' && !this.sim.isNight());
+  }
+  /** Every step: a player come into another square queues the lists of the squares round it, and one list a step is asked
+   *  of the generator, so that the job finds them kept and does not ask for nine kinds at once on its own tick. */
+  prefetch(): void {
+    const sim = this.sim;
+    for (const realm of sim.realms) {
+      for (const p of realm.players) {
+        if (!active(p) || p.dim !== realm.dim) continue;
+        const cx = Math.floor(p.body.x / CELL), cz = Math.floor(p.body.z / CELL), at = `${realm.dim}|${cx}|${cz}`;
+        if (this.at.get(p) === at) continue;
+        this.at.set(p, at);
+        for (const d of ELDERS) {
+          if (!this.wanted(d)) continue;
+          for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) this.ahead.push([d, realm.dim, cx + dx, cz + dz]);
+        }
+      }
+    }
+    if (this.ahead.length > AHEAD_MAX) this.ahead.splice(0, this.ahead.length - AHEAD_MAX);
+    if (sim.tick % 60 === 20) return;
+    while (this.ahead.length) {
+      const [d, dim, cx, cz] = this.ahead.shift()!;
+      if (this.sites.has(`${d.key}|${dim}|${cx}|${cz}`)) continue;
+      this.list(d, dim, cx, cz);
+      break;
+    }
   }
   spawnAt(realm: Realm, d: MobDef, sx: number, sy: number, sz: number, site: string): Mob | null {
     const sim = this.sim, m = realm.mobs.spawn(d.key, sx + 0.5, sy + 0.05, sz + 0.5);

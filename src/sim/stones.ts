@@ -357,7 +357,7 @@ function packKinds(realm: Realm, x: number, z: number): [string, number][] {
   }
   return l;
 }
-/** `count` feeders of a road's pack come up as bodies 2 to 6 strides outside the edge at road `i`. */
+/** `count` feeders of a road's pack come up as bodies 2 to 6 strides outside the edge at road `i`; how many left the count. */
 function raise(realm: Realm, h: Held, i: number, count: number): number {
   const sim = realm.sim, rnd = sim.rnd, run = runOf(h), [rx, rz] = roadAt(h, i), kinds = packKinds(realm, rx, rz), diff = sim.difficulty();
   const total = kinds.reduce((a, k) => a + k[1], 0);
@@ -371,7 +371,9 @@ function raise(realm: Realm, h: Held, i: number, count: number): number {
     if (!realm.ready(x, z)) continue;
     let y = realm.topY(x, z);
     while (y > 1 && !T_SOLID[realm.getBlock(x, y, z)]) y--;
-    if (y < 2 || T_LIQUID[realm.getBlock(x, y + 1, z)]) continue;
+    // nothing comes up on open water, as nothing spawns there: that one leaves the count, or a road over the sea would
+    // press on the hand all night with nothing any crew could put down
+    if (y < 2 || T_LIQUID[realm.getBlock(x, y + 1, z)]) { made++; continue; }
     const m = realm.mobs.spawn(key, x + 0.5, y + 1.05, z + 0.5);
     if (!m) continue;
     m.dmgMul = 1 + diff * 0.12; m.hp = m.maxHp = Math.round(m.def.hp * (1 + diff * 0.15));

@@ -338,6 +338,7 @@ export class Sim {
     if (this.tick % 60 === 50) this.walkers.tick();
     // step 5's once-a-second jobs, each on its own tick (docs/rpg/DESIGN.md 0.5)
     if (this.tick % 60 === 5) statesSweep(this);
+    this.elders.prefetch();
     if (this.tick % 60 === 20) this.elders.tick();
     if (this.tick % 60 === 25) { standingTick(this); asksTick(this); }
     if (this.tick % 60 === 35) knownTick(this);

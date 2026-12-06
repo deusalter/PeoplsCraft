@@ -115,3 +115,20 @@ test('a Mahakaddam lies sunk and rises and slams when a player comes within 4', 
   for (let i = 0; i < 60; i++) { r.sim.shared.tick++; r.realm.mobs.tick(1 / 60); }
   assert.ok(r.a.stats.hp < hp, 'the rise struck');
 });
+
+test('the site lists of the squares round a player are asked for one a step, so the job asks none on its own tick', () => {
+  const r = rig({ clock: NIGHT }), el = r.sim.elders, sites = (el as unknown as { sites: Map<string, unknown> }).sites;
+  while (r.sim.tick % 60 === 20) r.sim.shared.tick++;
+  const p = play(r, 'a', 16.5, r.store.top, 16.5);
+  const kept = (cx: number, cz: number): boolean => [-1, 0, 1].every((dz) => [-1, 0, 1].every((dx) => sites.has(`elder_shade|0|${cx + dx}|${cz + dz}`)));
+  el.prefetch();
+  assert.equal(sites.size, 1, 'one list a step');
+  for (let i = 0; i < 81; i++) el.prefetch();
+  assert.ok(kept(0, 0), 'the nine squares round the player are kept');
+  p.body.teleport(48.5, r.store.top, 16.5);
+  for (let i = 0; i < 81; i++) el.prefetch();
+  assert.ok(kept(1, 0), 'and the nine round the square it walked into');
+  const n = sites.size;
+  el.tick();
+  assert.equal(sites.size, n, 'the job asks the generator for nothing');
+});

@@ -11,7 +11,7 @@ import { benchAccepts } from '../../src/sim/bench';
 import { maxSpeed } from '../../src/sim/rules';
 import { oldPlanted } from '../../src/sim/old';
 import { apply } from '../../src/sim/states';
-import { WALK } from '../../src/sim/body';
+import { knockBody, PlayerBody, WALK } from '../../src/sim/body';
 import { crew, kill, put } from './codexlib';
 
 function wear(p: ReturnType<typeof crew>['a'], helm: string | null, body: string | null, legs: string | null): void {
@@ -24,8 +24,14 @@ test('the Heavy Harness: no sprint, planted, def 9, and the set of the helm and 
   assert.equal(a.stats.d.def >= 9, true);
   assert.equal(oldPlanted(a.stats), true);
   assert.equal(knockLifts(a), false, 'the host allows no rise after a blow');
+  // the client's own body, as the game's hurt handler knocks it
+  const knocked = (st: typeof a.stats): PlayerBody => { const b = new PlayerBody(); b.x = 0.5; b.z = 0.5; b.onGround = true; knockBody(b, 2.5, 0.5, 6, st.d.knockRes, oldPlanted(st)); return b; };
+  const kb = knocked(a.stats);
+  assert.equal(kb.vy, 0, 'a knock leaves vy 0');
+  assert.ok(kb.kbx < 0, 'and still pushes the body away');
   assert.ok(Math.abs(maxSpeed(a.stats, false) - (WALK * (1 + a.stats.d.speed) + 1.2)) < 1e-9, 'sprint reads as walk');
   wear(a, 'cinder_melee_0', null, 'cinder_melee_2');
+  assert.equal(knocked(a.stats).vy, 5, 'out of the harness, a knock lifts the body');
   const def2 = a.stats.d.def, melee2 = a.stats.d.melee;
   wear(a, 'cinder_melee_0', 'hunter_harness', 'cinder_melee_2');
   assert.ok(a.stats.sets.includes('cinder_melee'), 'the Jalit melee set holds');

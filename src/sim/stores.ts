@@ -160,6 +160,8 @@ export function storeChest(sim: Sim, p: SimPlayer, realm: Realm, x: number, y: n
   took.push(p.id);
   d.one = 0;
   realm.touchEnt(e);
+  // a share is a transfer into a pack, as an offering is: committed within the second, not at the next 60 s save
+  sim.deps.requestSave();
   const names = items.map((it) => (it.n > 1 ? `${it.n} ${item(it.k).name}` : item(it.k).name)).join(', ');
   if (names) tell(sim, p, tx('toast:share', { items: names }), '#f2c14e');
   if (coins) tell(sim, p, tx('toast:lees_taken', { n: coins }), '#f2c14e');

@@ -28,6 +28,7 @@ import { Env, Gfx } from './render/gfx';
 import { Icons } from './render/icons';
 import { ItemModels } from './render/itemModel';
 import type { MobView } from './render/mobView';
+import { knockBody } from './sim/body';
 import { STEP, isNight, moonPhase } from './sim/clock';
 import { BURST } from './sim/fx';
 import type { Inventory } from './sim/inventory';
@@ -333,10 +334,7 @@ export class Game {
     const sx = m.fx - p.x, sz = m.fz - p.z, sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
     this.hud.flashHurt(Math.hypot(sx, sz) < 0.05 ? undefined : Math.atan2(cy * sx - sy * sz, -sy * sx - cy * sz));
     p.shake(Math.min(0.7, 0.25 + m.dmg / st.maxHp)); this.audio.play('hurt');
-    const dx = p.x - m.fx, dz = p.z - m.fz, l = Math.hypot(dx, dz) || 1, kr = 1 - Math.min(0.9, st.d.knockRes);
-    p.kbx += (dx / l) * m.knock * kr; p.kbz += (dz / l) * m.knock * kr;
-    // docs/rpg/DESIGN.md 4.2: a planted body is not lifted by a knock
-    if (p.onGround && kr > 0.3 && !oldPlanted(st)) p.vy = 5;
+    knockBody(p, m.fx, m.fz, m.knock, st.d.knockRes, oldPlanted(st));
   }
   private onDead(m: S2COf<'dead'>): void {
     const c = m.cause, st = this.stats;
