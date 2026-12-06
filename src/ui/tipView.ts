@@ -1,3 +1,4 @@
+// uilint: pending benches
 // The tooltip's drawing (docs/rpg/DESIGN.md 4.9): HTML from `tipModel`, as the window has always drawn it. Step 6
 // replaces it.
 import { tx } from '../core/text';

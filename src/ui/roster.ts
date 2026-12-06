@@ -1,3 +1,4 @@
+// uilint: pending crew
 // Who is online, shown while Tab is held: name, level, realm, what they are doing, how far. It only shows what
 // client/social.ts holds.
 import { type Social, realmName, stateWord } from '../client/social';

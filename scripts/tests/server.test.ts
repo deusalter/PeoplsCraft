@@ -238,9 +238,9 @@ async function chrome(): Promise<{ ctx: BrowserContext; page: Page; errors: stri
   page.on('console', (m) => { if (m.type() === 'error' && !/favicon|status of 404|^WebSocket connection to .* failed/.test(m.text() + (m.location().url ?? ''))) errors.push(m.text()); });
   return { ctx, page, errors, close: async () => { await ctx.close(); rmSync(profile, { recursive: true, force: true }); } };
 }
-// the title menu is `#menu.solid`; the game's own pause menu is a hidden `#menu`
+// the title menu is `#menu.solid`; in play the interface's readout says so (src/ui/play/readout.ts)
 const inPlay = (page: Page, ms = 60000): Promise<unknown> =>
-  page.waitForFunction(() => !!document.getElementById('hud') && !document.querySelector('#menu.solid'), null, { timeout: ms });
+  page.waitForFunction(() => !!(window as unknown as { T?: { ui?: { open(): { play: boolean } } } }).T?.ui?.open().play && !document.querySelector('#menu.solid'), null, { timeout: ms });
 const said = (page: Page, text: string, ms = 20000): Promise<unknown> =>
   page.waitForFunction((t) => document.body.innerText.includes(t), text, { timeout: ms });
 

@@ -1,8 +1,9 @@
+// uilint: pending crew
 // The map (docs/rpg/DESIGN.md 10.9), opened with M: a chart of what the crew has walked, drawn in the interface's
 // palette a unit at a time, with tabs for the realms and the store someone stands in, scale, marks and Travel.
 import { tx } from '../core/text';
 import { CELL, GROUND_TONE } from '../data/map';
-import { el } from './hud';
+import { el } from './web/el';
 import { type Colour, HEX, SEATS, byCode, ci } from './kit/palette';
 import type { MapModel } from './models/map';
 

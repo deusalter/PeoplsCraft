@@ -15,7 +15,11 @@ const REST = { hover: false, down: false, focus: false, t: 0 };
 
 // ---- compass (5.26)
 
-export type CompassMark = { deg: number } & ({ kind: 'bed' | 'fell' | 'guide' } | { kind: 'friend'; seat: number });
+export type CompassMark = { deg: number } & ({ kind: 'bed' | 'fell' | 'guide' | 'ask' } | { kind: 'friend' | 'ping'; seat: number });
+
+/** The order marks are drawn in: asks, then pings, then the guide, the bed and the fall, and friends' heads last, so a
+ *  head is never under a diamond (map fault 1). */
+const MARK_ORDER: Record<CompassMark['kind'], number> = { ask: 0, ping: 1, guide: 2, bed: 3, fell: 4, friend: 5 };
 
 export interface CompassOpts {
   x: number; y: number;
@@ -25,9 +29,13 @@ export interface CompassOpts {
   place?: string;
   /** The night of the round and the nights in it, shown in the strip's right compartment. */
   night?: { n: number; of: number };
+  /** The four winds' letters, north first, as the game's text writes them. */
+  winds?: string[];
 }
 
 export const COMPASS_W = 182;
+/** The winds' letters when the caller gives none. */
+const WINDS = ['N', 'E', 'S', 'W'];
 /** The clear units kept between a mark on the compass and a wind's letter. */
 const WIND_CLEAR = 3;
 const HALF = 84;
@@ -81,22 +89,37 @@ export function compass(o: CompassOpts): Node {
         if (Math.abs(d) > HALF) continue;
         const x = mid + d;
         if (k % 4 === 0) {
-          const ch = 'NESW'[k / 4], lx = x - Math.floor(measure(ch) / 2) + 1;
+          const ch = (o.winds ?? WINDS)[k / 4], lx = x - Math.floor(measure(ch) / 2) + 1;
           s.text(ch, lx, 1, 'salt');
           winds.push([lx, lx + measure(ch) - 1]);
         } else if (k % 2 === 0) s.fill(x, 3, 1, 6, 'root.4');
         else s.fill(x, 5, 1, 2, 'root.4');
       }
-      for (const m of o.marks ?? []) {
+      const marks = [...(o.marks ?? [])].sort((a, b) => MARK_ORDER[a.kind] - MARK_ORDER[b.kind]);
+      // where each friend's head will stand, so that a mark drawn before it steps aside rather than lie under it
+      const heads: number[] = [];
+      const placeOf = (m: CompassMark): number => {
         const d = Math.max(-HALF + 3, Math.min(HALF - 3, along(m.deg, o.heading)));
         // A mark that would touch a wind's letter stands aside from it, 3 clear: a head against the N merged with it.
-        const mw = m.kind === 'friend' ? 10 : 7;
-        let left = mid + d - 3 - (m.kind === 'friend' ? 1 : 0);
+        const mw = m.kind === 'friend' ? 10 : m.kind === 'ping' ? 9 : 7;
+        let left = mid + d - 3 - (m.kind === 'friend' || m.kind === 'ping' ? 1 : 0);
         for (const [a, b] of winds) {
           if (left + mw - 1 < a - WIND_CLEAR || left > b + WIND_CLEAR) continue;
           left = left + mw / 2 < (a + b + 1) / 2 ? a - WIND_CLEAR - mw : b + WIND_CLEAR + 1;
         }
+        return left;
+      };
+      for (const m of marks) if (m.kind === 'friend') heads.push(placeOf(m));
+      for (const m of marks) {
+        let left = placeOf(m);
+        if (m.kind !== 'friend') {
+          // over a head by more than 3 units: a unit at a time aside, up to 6
+          const mw = m.kind === 'ping' ? 9 : 7;
+          const over = (x: number) => heads.some((h) => Math.min(x + mw, h + 10) - Math.max(x, h) > 3);
+          for (let k = 1; k <= 6 && over(left); k++) left = over(left - k) ? (over(left + k) ? left : left + k) : left - k;
+        }
         if (m.kind === 'friend') s.map(HEADS[m.seat - 1], left, 1);
+        else if (m.kind === 'ping') s.draw(PING, left, 3, { tint: SEATS[m.seat - 1] });
         else s.map(COMPASS_MARKS[m.kind], left, 3);
       }
       s.unclip();
@@ -127,6 +150,8 @@ export interface ReadoutOpts {
   hostile?: boolean;
   /** What E does to the thing, as a third row of the plate: the key cap, then the word in salt. */
   use?: string;
+  /** The key cap's label: E, or the game's own key for using a thing. */
+  key?: string;
 }
 
 /** The creature's life strip on the readout: ten segments of 3 and their lines inside an outline. */
@@ -150,7 +175,7 @@ const LINE2_Y = 12;
  */
 export function readout(o: ReadoutOpts): Node {
   const w = READOUT_W, h = READOUT_H;
-  const cap = o.use ? keycap({ x: 0, y: 0, label: 'E' }) : null;
+  const cap = o.use ? keycap({ x: 0, y: 0, label: o.key ?? 'E' }) : null;
   const useW = o.use ? measure(o.use) : 0;
   // The cap and its word end 4 in from the right, as the slot stands 4 in from the left.
   const useX = w - 4 - useW;
@@ -388,7 +413,11 @@ const ROSTER_ROW = 16, ROSTER_TOP = 28;
  * The roster (5.24), held open with Tab: a plain dark plate 304 wide, a header, the columns' names in grey,
  * then a row 16 tall for every seat, the away last.
  */
-export function roster(o: { cx: number; y: number; server: string; members: Member[]; seats?: number }): Node {
+/** The roster's words, from the game's text or the mock's sample: the columns' names and the distance column's words. */
+export interface RosterWords { where: string; level: string; far: string; away: string; here: string; lost: string; elsewhere: string; of(n: number, seats: number): string; metres(n: number): string }
+
+export function roster(o: { cx: number; y: number; server: string; members: Member[]; seats?: number; words: RosterWords }): Node {
+  const W = o.words;
   // Columns 6 apart: name 110, place 70, level to 221, distance to 283 (wide enough for "other place"), then the
   // connection's cell of 9 by 7.
   const NAME = 18, PLACE = NAME + 110 + 6, LEVEL_R = PLACE + 70 + 6 + 11, DIST_R = LEVEL_R + 6 + 56, PING_X = DIST_R + 6;
@@ -399,7 +428,7 @@ export function roster(o: { cx: number; y: number; server: string; members: Memb
     x: o.cx - Math.floor(w / 2), y: o.y, w, h,
     paint: (s) => {
       s.nine(PLATE, 0, 0, w, h);
-      const of = `${here} of ${o.seats ?? 8}`;
+      const of = W.of(here, o.seats ?? 8);
       const ofX = rightX(of, w - 7);
       s.text(cut(o.server, ofX - 12), 6, 3, 'salt', true);
       s.text(of, ofX, 3, 'root.4', true);
@@ -407,9 +436,9 @@ export function roster(o: { cx: number; y: number; server: string; members: Memb
       // The columns' names, so that a green 14 is read as a level and a word in the last column as how far: words in
       // the text face in sentence case. The small face has capitals only, and "WHERE  LVL  FAR" was the spaced
       // capitals of a web table's header.
-      s.text('Where', PLACE, 17, 'root.4', true);
-      s.text('Level', rightX('Level', LEVEL_R), 17, 'root.4', true);
-      s.text('How far', rightX('How far', DIST_R), 17, 'root.4', true);
+      s.text(W.where, PLACE, 17, 'root.4', true);
+      s.text(W.level, rightX(W.level, LEVEL_R), 17, 'root.4', true);
+      s.text(W.far, rightX(W.far, DIST_R), 17, 'root.4', true);
       members.forEach((m, i) => {
         const y = ROSTER_TOP + i * ROSTER_ROW;
         const grey = m.away;
@@ -422,12 +451,12 @@ export function roster(o: { cx: number; y: number; server: string; members: Memb
         s.text(lv, rightX(lv, LEVEL_R), y, grey ? 'root.4' : 'growth.lt', true);
         // Every distance cell says something in words: a dash and a "?" were left unexplained.
         let far: string, c: Colour = 'root.4';
-        if (m.away) far = 'away';
-        else if (m.self) far = 'here';
+        if (m.away) far = W.away;
+        else if (m.self) far = W.here;
         // With the link gone the last distance is stale, so it is not written beside the cross.
-        else if (m.bars <= 0) far = 'lost';
-        else if (m.metres !== undefined) { far = `${count(m.metres)} m`; c = 'salt'; }
-        else far = 'other place';
+        else if (m.bars <= 0) far = W.lost;
+        else if (m.metres !== undefined) { far = W.metres(m.metres); c = 'salt'; }
+        else far = W.elsewhere;
         s.text(far, rightX(far, DIST_R), y, c, true);
         if (!grey) paintBars(s, PING_X, y + 1, m.bars);
       });

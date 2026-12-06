@@ -1,0 +1,371 @@
+// The HUD drawn by the kit from the game's mirrors (docs/ui/WIRING.md 2.2): hotbar and selector, the pips, the level
+// and its strip, defence and lees, the compass with its marks, the column of bars under it, the readout of what is
+// looked at, the status frames, the crew, the Guide's step, toasts one at a time, pickups, "Saved", the banner, chat
+// lines, the crosshair, the held thing's name, the washes of a blow and a gate, and the marks in the world. The game
+// calls the same facade the web HUD had; the HUD is built again only when what it shows has changed (`rev`).
+import * as THREE from 'three';
+import { joined, tx } from '../../core/text';
+import { BLOCKS } from '../../data/blocks';
+import { GREAT_REMAINS } from '../../data/harm';
+import { item, itemName, itemRarity } from '../../data/items';
+import { eventLabel, eventProgress } from '../../client/invclient';
+import { Social, bearing } from '../../client/social';
+import { PF_DEAD, PF_LOADING, PF_SLEEP, SELF_DEAD, SELF_LOADING, SELF_SLEEPING } from '../../net/protocol';
+import { HOTBAR } from '../../sim/inventory';
+import { rayHitMobs } from '../../sim/mobhit';
+import type { Node, Ui } from '../kit/node';
+import { measure } from '../kit/font/measure';
+import { wrap } from '../kit/font/wrap';
+import { type Colour, GRADES } from '../kit/palette';
+import type { HitLook } from '../kit/parts/hud';
+import type { CompassMark, Member, ReadoutOpts } from '../kit/parts/plates';
+import { type HudView, type StateFrame, type ToastView, hudScreen } from '../kit/screens/play/hudview';
+import { hudModel } from '../models/hud';
+import { statesModel } from '../models/states';
+import { type Floater, chatEntry, chatLines, floatTone, rosterMount, worldMarks } from './crew';
+import type { PlayGame } from './game';
+import type { PlayHost } from './host';
+import { stateIcon } from './pack';
+import { pingAt } from './tags';
+import { TONE, lineOf, toneOf } from './tones';
+
+/** What the HUD reads of the game beyond the face every screen has. */
+export interface HudGame extends PlayGame {
+  readonly gfx: { camera: THREE.Camera };
+  readonly spawn: [number, number, number] | null;
+  readonly worldSpawn: [number, number];
+  readonly deathAt: [number, number, number, number] | null;
+  readonly recallT: number;
+  readonly world: PlayGame['world'] & Parameters<typeof pingAt>[0];
+  readonly player: PlayGame['player'];
+  readonly paused: boolean;
+}
+
+/** What the crosshair is on, as the tick found it: a block, or a creature. */
+export type Target = { block: number } | { mob: { id: number; def: { name: string; ai?: string; key: string }; hp: number; maxHp: number } } | null;
+
+const TOAST_S = 4.2, FEED_S = 5.2, SAVED_S = 2.1, NAME_S = 1.6, SIGHT_S = 4, BANNER_S = 4.2;
+const TOAST_TEXT = 160 - 30 - 6 + 22;
+const V = new THREE.Vector3();
+/** The eight points of the compass, north first, as the text writes them. */
+const WINDS = ['hud:compass.n', 'hud:compass.ne', 'hud:compass.e', 'hud:compass.se', 'hud:compass.s', 'hud:compass.sw', 'hud:compass.w', 'hud:compass.nw'].map((id) => () => tx(id));
+const deg = (rad: number): number => ((rad * 180) / Math.PI + 360) % 360;
+
+interface Toast extends ToastView { key: string; t: number }
+
+export class PlayHud {
+  readonly social = new Social();
+  readonly chat: ReturnType<typeof chatEntry>;
+  readonly roster: ReturnType<typeof rosterMount>;
+  private visible = true;
+  private toasts: Toast[] = [];
+  private feed: { key: string; n: number; total: number; name: string; c: Colour; t: number }[] = [];
+  private banners: { title: string; line: string; frame: Colour; t: number }[] = [];
+  private floats: Floater[] = [];
+  private savedT = 0; private hitT = 0; private crit = false; private blowT = 0; private gate = { a: 0, gold: false };
+  private sightText: string | null = null; private sightT = 0; private elderSaid: string | null = null;
+  private prompt: string | null = null; private target: Target = null;
+  private nameT = 0; private heldSig = ''; private sel = -1;
+  private seen = new Map<number, number>();
+  private now = 0;
+  private marks: Node[] = []; private marksSig = '';
+  private mobLook: Target = null; private lookT = 0;
+  private view: HudView | null = null;
+  private pq = [0, 0, 0];
+
+  constructor(ui: HTMLElement, private g: HudGame, private host: PlayHost) {
+    const so = this.social;
+    so.cmd = (t) => g.cmd(t);
+    so.connect(g.session);
+    g.ents.info = (slot) => so.member(slot);
+    this.chat = chatEntry(ui, so, () => { g.input.uiMode = true; g.input.unlock(); }, () => { g.input.uiMode = false; void g.input.lock(); });
+    this.roster = rosterMount(ui, so, () => g.player);
+    host.hud((u) => hudScreen(this.view ?? this.build(u), u), () => this.rev());
+  }
+
+  // ---- the facade the game, the fx and the windows call
+
+  setVisible(v: boolean): void { this.visible = v; }
+
+  /** A ping on the block looked at, or PING_REACH blocks along the view when nothing is there. */
+  ping(): void {
+    const p = this.g.player, d = p.dir(V), q = pingAt(this.g.world, p.x, p.y + p.eye, p.z, d.x, d.y, d.z, this.pq);
+    this.social.ping(q[0], q[1], q[2]);
+  }
+
+  /** A toast: one at a time, the next waiting its turn; one equal to the one showing or waiting is folded into it. */
+  toast(text: string, css?: string): void {
+    if (!text) return;
+    const frame = toneOf(css);
+    if (this.toasts.some((t) => t.key === text)) return;
+    const lines = wrap(text, TOAST_TEXT);
+    const title = lines[0]?.text ?? text, line = lines.length > 1 ? text.slice(title.length).trim() : undefined;
+    this.toasts.push({ key: text, frame, title, line, t: 0 });
+    if (this.toasts.length > 6) this.toasts.splice(1, 1);
+  }
+
+  /** Pickups of the same thing in a row fold into one line that keeps counting. */
+  pickup(key: string, n: number, name: string, _css: string, total: number): void {
+    const last = this.feed[this.feed.length - 1];
+    const c = GRADES[Math.max(0, Math.min(6, item(key).rarity))].dark;
+    if (last && last.key === key) { last.n += n; last.total = total; last.t = 0; return; }
+    this.feed.push({ key, n, total, name, c, t: 0 });
+    if (this.feed.length > 4) this.feed.shift();
+  }
+
+  showBanner(text: string, sub = '', css?: string): void {
+    if (this.banners.length >= 4) return;
+    this.banners.push({ title: text, line: sub, frame: toneOf(css ?? TONE.warn), t: 0 });
+  }
+
+  floater(x: number, y: number, z: number, text: string, css: string, big = false): void {
+    if (this.floats.length >= 48) return;
+    const life = big ? 1.1 : 0.85;
+    this.floats.push({ x: x + (Math.random() - 0.5) * 0.4, y, z: z + (Math.random() - 0.5) * 0.4, text, c: floatTone(css), life, max: life, vy: 1.6 });
+  }
+
+  setPrompt(text: string | null): void { this.prompt = text || null; }
+  /** What the crosshair is on, from the tick. */
+  setTarget(t: Target): void { this.target = t; }
+  saved(): void { this.savedT = SAVED_S; }
+  /** A blow taken: the stage's edge washed in blood for a moment. The side it came from is lane C's wedge. */
+  flashHurt(_angle?: number): void { this.blowT = 0.45; }
+  hitMark(crit: boolean): void { this.hitT = 0.14; this.crit = crit; }
+  setPortal(a: number, gold: boolean): void { this.gate = { a, gold }; }
+  /** A site's line, or an older animal's first: under the readout for a while. */
+  sight(text: string): void { this.sightText = text; this.sightT = SIGHT_S; }
+
+  // ---- every frame
+
+  update(dt: number): void {
+    const g = this.g;
+    this.now += dt;
+    this.social.tick(dt);
+    this.chat.update(dt);
+    this.roster.update(dt);
+    this.syncFlags();
+    const t0 = this.toasts[0];
+    // a long queue goes by faster, so a toast is not still showing long after what it told of
+    if (t0) { t0.t += dt; if (t0.t > (this.toasts.length > 2 ? 2 : TOAST_S)) this.toasts.shift(); }
+    for (const f of this.feed) f.t += dt;
+    while (this.feed.length && this.feed[0].t > FEED_S) this.feed.shift();
+    if (this.banners[0]) { this.banners[0].t += dt; if (this.banners[0].t > BANNER_S) this.banners.shift(); }
+    for (const f of this.floats) { f.life -= dt; f.y += f.vy * dt; f.vy *= 1 - dt * 2.2; }
+    this.floats = this.floats.filter((f) => f.life > 0);
+    this.savedT = Math.max(0, this.savedT - dt); this.hitT = Math.max(0, this.hitT - dt); this.blowT = Math.max(0, this.blowT - dt);
+    if (this.sightT > 0) { this.sightT -= dt; if (this.sightT <= 0) this.sightText = null; }
+    const inv = g.inv, h = inv.held(), sig = h ? `${h.k}:${h.m ?? ''}` : '';
+    if (inv.sel !== this.sel || sig !== this.heldSig) { this.sel = inv.sel; this.heldSig = sig; this.nameT = h ? NAME_S : 0; }
+    else this.nameT = Math.max(0, this.nameT - dt);
+    // a creature under the crosshair, looked for a few times a second
+    if ((this.lookT -= dt) <= 0) {
+      this.lookT = 0.1;
+      const p = g.player, d = p.dir(V);
+      const r = rayHitMobs(g.ents.mobs, p.x, p.y + p.eye, p.z, d.x, d.y, d.z, 6, 0.15, (m) => m.active && m.def.ai !== 'npc' && m.def.ai !== 'minion');
+      this.mobLook = r ? { mob: r.m as never } : null;
+    }
+    // the marks in the world move with the camera: placed each frame, and the HUD built again only when one moved
+    const m = this.hudModel();
+    const stage = this.host.root.layout;
+    this.marks = this.visible ? worldMarks(g as never, g.gfx.camera, stage, dt, this.floats, m.listen, m.spots) : [];
+    this.marksSig = this.marks.map((n) => `${n.x},${n.y},${n.read?.text ?? ''}`).join('|');
+    if (m.elderUp !== this.elderSaid) { this.elderSaid = m.elderUp; if (m.elderUp) this.sight(m.elderUp); }
+    this.model = m;
+    this.view = null;
+  }
+
+  private model: ReturnType<typeof hudModel> | null = null;
+
+  private hudModel(): ReturnType<typeof hudModel> {
+    const g = this.g, p = g.player, now = performance.now(), held = g.inv.held(), boss = g.ents.boss();
+    return hudModel({ rpg: g.rpg, buffs: g.stats.buffs, elders: g.ents.elder(), x: p.x, z: p.z, now, dim: g.dim, boss: boss ? boss.def.key : null,
+      listen: { now, mobs: g.ents.mobs, world: g.world as never, x: p.x, y: p.y, z: p.z, sneaking: p.sneaking, held: held ? held.k : null, stats: g.stats } });
+  }
+
+  /** What each player is doing, for the list and the tags: from the snapshots, this client's own from their header. */
+  private syncFlags(): void {
+    const g = this.g, so = this.social, hd = g.ents.head, hf = hd ? hd.flags : 0;
+    for (const m of so.members.values()) {
+      if (m.self) { so.setFlags(m.slot, (hf & SELF_DEAD ? PF_DEAD : 0) | (hf & SELF_LOADING ? PF_LOADING : 0) | (hf & SELF_SLEEPING ? PF_SLEEP : 0)); continue; }
+      const pv = g.ents.player(m.slot);
+      so.setFlags(m.slot, pv && pv.active ? pv.flags : -1);
+    }
+  }
+
+  // ---- what is drawn
+
+  /** Cheap and honest: everything the HUD shows, in the units it is drawn in (WIRING 1.3). */
+  private rev(): string {
+    const g = this.g, st = g.stats, inv = g.inv, p = g.player, b = g.ents.boss();
+    const half = (n: number, max: number) => Math.round((n / Math.max(1, max)) * 20);
+    return [
+      inv.rev, inv.sel, half(st.hp, st.maxHp), half(st.hunger, 20), half(st.mana, st.maxMana), st.level, Math.floor((st.xp / st.xpNeeded()) * 18), Math.round(st.d.def ?? 0), inv.coins,
+      Math.round(st.salveCd * 2), Math.round(g.recallT), b ? Math.round((b.hp / b.maxHp) * 180) : -1, g.event.a ?? '', g.event.k,
+      Math.round(deg(p.yaw) * 84 / 69), Math.floor(g.clock * 24 * 60), this.toasts[0]?.key ?? '', this.feed.map((f) => f.n).join(','), this.banners[0]?.title ?? '',
+      this.social.rosterRev, this.social.chatRev, g.rpg.rev.held, g.rpg.rev.asks, g.rpg.rev.ps, g.rpg.rev.elders, g.quests.tracker().key, g.quests.tracker().have,
+      this.nameT > 0, this.savedT > 0, this.hitT > 0, this.crit, Math.ceil(this.blowT / 0.15), Math.ceil(this.gate.a * 3), this.gate.gold, this.sightText ?? '', this.prompt ?? '',
+      this.targetSig(), this.visible, this.chat.isOpen, this.marksSig, Math.floor(this.now), this.seen.size,
+    ].join('|');
+  }
+
+  private targetSig(): string {
+    const t = this.mobLook ?? this.target;
+    if (!t) return '';
+    return 'block' in t ? `b${t.block}` : `m${t.mob.id}:${Math.round((t.mob.hp / Math.max(1, t.mob.maxHp)) * 40)}`;
+  }
+
+  private build(ui: Ui): HudView {
+    const g = this.g, st = g.stats, inv = g.inv, p = g.player;
+    st.sync(inv);
+    const m = this.model ?? this.hudModel();
+    const view: HudView = {
+      hidden: !this.visible || !g.ready,
+      compass: { heading: deg(-p.yaw), marks: this.compassMarks(m.askPips), night: this.night(), place: this.place(), winds: [0, 2, 4, 6].map((i) => WINDS[i]()) },
+      bars: this.bars(m),
+      look: this.look(),
+      prompt: this.prompt === tx('prompt:take_control') ? this.prompt : null,
+      sight: this.sightText,
+      crew: this.crew(),
+      states: this.states(),
+      tracker: this.tracker(),
+      toast: this.toasts[0] ?? null,
+      banner: this.banners[0] ? { frame: this.banners[0].frame, title: this.banners[0].title, line: this.banners[0].line || undefined, colour: lineOf(this.banners[0].frame) } : null,
+      feed: this.feed.map((f) => ({ text: tx('toast:pickup', { n: f.n, item: f.name, total: f.total }), c: f.c })),
+      saved: this.savedT > 0 ? tx('hud:saved') : null,
+      chat: this.chat.isOpen ? null : chatLines(this.social, this.seen, this.now),
+      entry: this.chat.isOpen,
+      hit: (this.hitT > 0 ? (this.crit ? 'crit' : 'hit') : 'none') as HitLook,
+      held: this.held(),
+      defence: String(Math.round(st.d.def ?? 0)), lees: String(inv.coins),
+      life: { now: st.hp, max: st.maxHp, mending: false, shake: false },
+      hunger: { now: st.hunger, max: 20 }, arm: { now: st.mana, max: st.maxMana },
+      level: String(st.level), practice: st.xp / Math.max(1, st.xpNeeded()),
+      hotbar: this.hotbar(),
+      wash: { blow: this.blowT > 0.3 ? 2 : this.blowT > 0 ? 1 : 0, gate: Math.ceil(this.gate.a * 3) as 0 | 1 | 2 | 3, gold: this.gate.gold },
+      marks: this.marks,
+    };
+    void ui;
+    this.view = view;
+    return view;
+  }
+
+  private compassMarks(asks: { x: number; z: number }[]): CompassMark[] {
+    const g = this.g, p = g.player, yaw = p.yaw, out: CompassMark[] = [];
+    const at = (x: number, z: number): number => deg(-p.yaw) + deg(bearing(p.x, p.z, yaw, x, z));
+    const far = (x: number, z: number) => Math.abs(x - p.x) >= 3 || Math.abs(z - p.z) >= 3;
+    const sp = g.spawn, hx = sp ? sp[0] + 0.5 : g.worldSpawn[0] + 0.5, hz = sp ? sp[2] + 0.5 : g.worldSpawn[1] + 0.5;
+    if (g.dim === 0 && far(hx, hz)) out.push({ kind: 'bed', deg: at(hx, hz) });
+    const da = g.deathAt;
+    if (da && da[0] === g.dim && far(da[1] + 0.5, da[3] + 0.5)) out.push({ kind: 'fell', deg: at(da[1] + 0.5, da[3] + 0.5) });
+    const tg = g.quests.target;
+    if (tg && far(tg[0] + 0.5, tg[1] + 0.5)) out.push({ kind: 'guide', deg: at(tg[0] + 0.5, tg[1] + 0.5) });
+    const so = this.social;
+    for (const f of so.members.values()) {
+      if (f.self || f.dim !== so.dim || !f.placed) continue;
+      const v = g.ents.player(f.slot), fx = v ? v.x : f.x, fz = v ? v.z : f.z;
+      if (far(fx, fz)) out.push({ kind: 'friend', seat: (f.slot % 8) + 1, deg: at(fx, fz) });
+    }
+    for (const q of so.pings) if (far(q.x, q.z)) out.push({ kind: 'ping', seat: (q.slot % 8) + 1, deg: at(q.x, q.z) });
+    for (const q of asks) if (far(q.x, q.z)) out.push({ kind: 'ask', deg: at(q.x, q.z) });
+    return out;
+  }
+
+  /** The night's compartment: shown at night, as which night of the moon's eight it is. */
+  private night(): { n: number; of: number } | null {
+    const t = this.g.clock % 1;
+    return t > 0.5 && t < 0.98 ? { n: (Math.floor(this.g.clock) % 8) + 1, of: 8 } : null;
+  }
+
+  /** The place line under the compass: where the player stands and the hour. */
+  private place(): string {
+    const g = this.g, p = g.player, tod = ((g.clock % 1) * 24 + 6) % 24, min = Math.floor(tod * 60);
+    return tx('hud:coords', { x: Math.floor(p.x), y: Math.floor(p.y), z: Math.floor(p.z), h: Math.floor(min / 60), mm: String(min % 60).padStart(2, '0') });
+  }
+
+  private bars(m: ReturnType<typeof hudModel>): HudView['bars'] {
+    const g = this.g, out: HudView['bars'] = [];
+    const b = g.ents.boss();
+    if (b && b.def.boss) {
+      const marks = b.def.boss.phases.filter((ph) => ph.below > 0 && ph.below < 1).map((ph) => ph.below);
+      out.push({ name: b.def.boss.title ? `${b.def.name}, ${b.def.boss.title}` : b.def.name, f: b.hp / Math.max(1, b.maxHp), marks });
+    }
+    const e = m.elderBar;
+    if (e) out.push({ name: e.name, f: e.most > 0 ? e.life / e.most : 0 });
+    const ev = g.event;
+    if (ev.a) out.push({ name: eventLabel(ev), f: eventProgress(ev, g.clock), event: ev.a === 'moon' ? 'violet' : 'blood' });
+    for (const h of m.held) out.push({
+      name: joined(h.stone, h.sitter), f: h.hand / 100, event: 'arm',
+      roads: h.roads.map((r) => ({ wind: WINDS[Math.round((((r.bearing * 180) / Math.PI + 360) % 360) / 45) % 8](), n: r.pending, here: r.here })),
+    });
+    return out;
+  }
+
+  private look(): Omit<ReadoutOpts, 'cx' | 'y'> | null {
+    const g = this.g, t = this.mobLook ?? this.target;
+    if (!t || g.paused) return null;
+    const pr = this.prompt, i = pr ? pr.indexOf(': ') : -1;
+    const use = i > 0 ? pr!.slice(i + 2) : undefined, said = i < 0 && pr && pr !== tx('prompt:take_control') ? pr : undefined;
+    if ('mob' in t) {
+      const mv = t.mob, npc = mv.def.ai === 'npc';
+      return { icon: npc ? 'mark:peoples' : 'mark:creatures', name: mv.def.name, life: npc ? undefined : mv.hp / Math.max(1, mv.maxHp), hostile: !npc, use: npc ? use : undefined, key: '{rmb}' };
+    }
+    const b = BLOCKS[t.block];
+    if (!b) return null;
+    const icon = item(b.key) ? b.key : 'mark:picture';
+    if (b.use === 'fitted') {
+      const held = g.inv.held(), k = held?.k;
+      const can = !!k && (GREAT_REMAINS.includes(k) || !!item(k).tags?.includes('elder'));
+      return can ? { icon, name: b.name, line: tx('ui.core:fitted_can', { item: item(k!).name }), able: true, use: tx('ui.core:loosen'), key: '{rmb}' }
+        : { icon, name: b.name, line: tx('ui.core:fitted_cannot'), refusal: true };
+    }
+    return { icon, name: b.name, line: said, refusal: !!said, use, key: '{rmb}' };
+  }
+
+  private crew(): Member[] | null {
+    const g = this.g, so = this.social, p = g.player, out: Member[] = [];
+    for (const m of so.list()) {
+      if (m.self) continue;
+      const pv = g.ents.player(m.slot), state = so.state(m);
+      out.push({ seat: (m.slot % 8) + 1, name: m.name, life: state === 'fallen' ? 0 : pv ? pv.hp : 1, place: '', level: m.level ?? 0, bars: 3, away: state === 'away' || state === 'loading',
+        metres: m.placed && m.dim === so.dim ? Math.round(Math.hypot(m.x - p.x, m.z - p.z)) : undefined });
+    }
+    return out.length ? out : null;
+  }
+
+  private states(): StateFrame[] {
+    const g = this.g;
+    return statesModel({ buffs: g.stats.buffs, rpg: g.rpg }).filter((s) => s.icon).map((s) => ({ icon: stateIcon(s.key, s.icon), good: !s.bad, seconds: s.seconds === null ? null : Math.ceil(s.seconds), stacks: s.stacks ?? undefined }));
+  }
+
+  private tracker(): { step: string; have: string } | null {
+    const q = this.g.quests.tracker();
+    if (!q.title) return null;
+    return { step: q.title, have: q.need > 0 ? tx('ui.core:of', { n: q.have, of: q.need }) : '' };
+  }
+
+  private held(): { text: string; c: Colour } | null {
+    const inv = this.g.inv, h = inv.held();
+    if (!h) return null;
+    const c = GRADES[Math.max(0, Math.min(6, itemRarity(h)))].dark;
+    if (item(h.k).weapon?.ammo) {
+      // a bow keeps its name up with the arrows it will loose next
+      const a = inv.findTagged('arrow');
+      return { text: joined(itemName(h), a < 0 ? tx('hud:no_arrows') : tx('tip:stack', { item: item(inv.slots[a]!.k).name, n: inv.count(inv.slots[a]!.k) })), c };
+    }
+    return this.nameT > 0 ? { text: itemName(h), c } : null;
+  }
+
+  private hotbar(): HudView['hotbar'] {
+    const g = this.g, inv = g.inv, st = g.stats;
+    const cells: HudView['hotbar']['cells'] = [], cooling: (number | undefined)[] = [];
+    for (let i = 0; i < HOTBAR; i++) {
+      const s = inv.slots[i];
+      cells.push(s ? { icon: s.k, n: s.n } : null);
+      const d = s ? item(s.k) : null, cd = d ? (d.heal && !d.food ? Math.min(1, st.salveCd / 9) : d.use === 'recall' ? Math.min(1, g.recallT / 30) : 0) : 0;
+      cooling.push(cd > 0 ? Math.round(cd * 20) / 20 : undefined);
+    }
+    return { cells, chosen: inv.sel, cooling };
+  }
+}
+
+export { measure };

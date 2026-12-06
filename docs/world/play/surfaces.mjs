@@ -574,8 +574,8 @@ for (const [key, steps] of CODEX) {
 // ---- step 5: every entry of the Text headings of docs/rpg/DESIGN.md, in the file of its part (0.8) ----
 /** The core's words of step 6 (ui-core.json), and the slots of those that take any. */
 const UI_CORE = ['small', 'sell_again', 'sells_for', 'sells_stack', 'pack', 'body', 'states', 'making', 'skills', 'lees', 'level', 'practice', 'practice_to',
-  'no_states', 'lay_out', 'make', 'not_read_here', 'patterns_of'];
-const UI_CORE_SLOTS = { sells_for: ['{price}'], sells_stack: ['{price}', '{total}'], level: ['{n}'], practice_to: ['{xp}', '{need}', '{n}'], patterns_of: ['{station}'] };
+  'no_states', 'lay_out', 'make', 'not_read_here', 'patterns_of', 'fitted_can', 'fitted_cannot', 'loosen', 'of'];
+const UI_CORE_SLOTS = { sells_for: ['{price}'], sells_stack: ['{price}', '{total}'], level: ['{n}'], practice_to: ['{xp}', '{need}', '{n}'], patterns_of: ['{station}'], fitted_can: ['{item}'], of: ['{n}', '{of}'] };
 {
   const TOWNSFOLK = ['wayfinder', 'provisioner', 'smith', 'apothecary', 'tinker', 'runescribe', 'beastcaller'];
   const ELDERS = ['elder_shade', 'elder_lurker', 'elder_gnawer', 'elder_knight', 'elder_stalker', 'elder_thorn', 'elder_bat', 'elder_ray', 'elder_shard'];
@@ -710,7 +710,7 @@ function L(surface, key, file, needle, o = {}) {
   add(surface, key, { file, ...find(file, needle, o.now, o.alsoIn, o.alsoAt), missing: undefined, ...missingOf(file, needle, o), needs: o.needs, voice: o.voice, limit: o.limit, lines: o.lines, note: o.note, empty: o.empty, slots: o.slots });
 }
 const G = 'src/game.ts', ACT = 'src/sim/actions.ts', EV = 'src/sim/events.ts', TRV = 'src/sim/travel.ts', NPC = 'src/sim/npcs.ts', PLY = 'src/sim/player.ts',
-  GATE = 'src/sim/gates.ts', OPS = 'src/sim/invops.ts', CMB = 'src/client/combat.ts', WIN = 'src/ui/windows.ts', MENU = 'src/ui/menus.ts', HUD = 'src/ui/hud.ts',
+  GATE = 'src/sim/gates.ts', OPS = 'src/sim/invops.ts', CMB = 'src/client/combat.ts', WIN = 'src/ui/windows.ts', MENU = 'src/ui/menus.ts', HUD = 'src/ui/play/hud.ts',
   QV = 'src/ui/questView.ts', HOST = 'src/net/host.ts', MAIN = 'src/main.ts', IDB = 'src/storage/idb.ts', CH = 'src/sim/cheats.ts', INVC = 'src/client/invclient.ts',
   SRC = 'src/data/sources.ts', RULES = 'src/sim/rules.ts', SIM = 'src/sim/sim.ts', WORKER = 'src/net/worker-client.ts', ROSTER = 'src/ui/roster.ts', SOC = 'src/client/social.ts';
 
@@ -846,7 +846,6 @@ L('prompt', 'take_control', G, 'Click to take control');
 L('prompt', 'resume', MENU, 'Click to resume');
 // ---- HUD ----
 L('hud', 'no_arrows', HUD, '  ·  no arrows', { now: '  ·  no arrows' });
-L('hud', 'hungry', HUD, 'HUNGRY ${foodI} / 20', { now: 'HUNGRY {n} / 20' });
 L('hud', 'saved', HUD, "'Saved'", { now: 'Saved' });
 L('hud', 'coins', HUD, '${inv.coins} coins', { now: '{n} coins', alsoAt: [[WIN, "inv.coins + ' coins'"]], note: 'the coins on the HUD, and the same words at the head of the inventory window' });
 L('hud', 'level', HUD, 'Lv ${st.level}', { now: 'Lv {n}', alsoAt: [[ROSTER, 'Lv ${m.level}']], note: 'the level on the HUD, and the level of each player in the list held open by Tab (src/ui/roster.ts)' });
@@ -855,7 +854,6 @@ L('hud', 'coords', HUD, 'X ${x}  Y ${y}  Z ${z}  ·  ${Math.floor(min / 60)}', {
   note: 'the line of position and time of day under the compass; {h} is the hour and {mm} the minutes in two digits. The font has no middle dot: the code writes the line as the text gives it' });
 L('hud', 'dist.m', HUD, "' m'", { now: '{n} m', limit: 16, alsoAt: [[ROSTER, 'me.z))} m`'], [HUD, '${d} m`']],
   note: 'the distance under the compass marker, below 1000, the distance to another player in the list held open by Tab (src/ui/roster.ts), and the distance on a ping marker in the world (src/ui/hud.ts); {n} is a whole number' });
-L('hud', 'dist.km', HUD, "' km'", { now: '{n} km', limit: 24, note: 'the distance under the compass marker from 1000 on; {n} is the distance in thousands, with one decimal' });
 // the name tag over another player, and the label of a ping
 L('hud', 'tag.state', HUD, '${name} · ${STATE_WORD[st]}', { now: '{name} · {state}', limit: 40,
   note: 'the name tag over another player who is away, in a bed, fallen or still loading; {state} is filled from hud:roster.state.away, .asleep, .fallen and .loading by key, as in the list of players, and the bare key is never written' });
@@ -865,12 +863,6 @@ L('hud', 'ping.unnamed', HUD, "q.name || 'Ping'", { now: 'Ping', limit: 16,
 for (const [k, now] of [['n', 'N'], ['ne', 'NE'], ['e', 'E'], ['se', 'SE'], ['s', 'S'], ['sw', 'SW'], ['w', 'W'], ['nw', 'NW']])
   L('hud', 'compass.' + k, HUD, "['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']", { now, limit: 3, note: 'a point of the compass strip at the top of the screen; one to three letters' });
 {
-  // the words of the buff line under each active state: STAT_WORDS in the HUD, joined by buffLine() after a number
-  const t = src(HUD), a = /const STAT_WORDS[^{]*\{([^}]*)\}/.exec(t);
-  if (!a) fail(`${HUD}: STAT_WORDS was not found`);
-  else for (const m of a[1].matchAll(/(\w+): '([^']+)'/g)) add('hud', 'buff.' + m[1], { file: HUD, line: lineAt(t, a.index + a[0].indexOf(a[1]) + m.index), now: shown(m[2]), limit: 24,
-    note: 'the word after a number in the line under an active state on the HUD, as "+6 defense"; the same thing as the bonus of the same key in a tooltip (stat:*), in as few words' });
-  if (![...entries.keys()].some((k) => k.startsWith('hud:buff.'))) fail(`${HUD}: no words were read from STAT_WORDS`);
 }
 // the list of players, shown while Tab is held
 L('hud', 'roster.alone', ROSTER, 'Only you are here', { note: 'the head of the list of players when no one else is on the server' });
@@ -1080,7 +1072,6 @@ L('cmd', 'off', SIM, 'Commands are off on this server.', { note: 'the answer to 
 // Each stays in the source and is checked to be there, so the list follows the source. None is a surface: the loader leaves them as they are.
 const CH5 = 'src/sim/standing.ts';
 const NEVER_SHOWN_TEXT = [
-  ['src/ui/hud.ts', "'lmark ' + k.kind", 'the class of a Listen at the rock edge mark, by its kind (docs/rpg/DESIGN.md 1.6 k3a); the mark drawn is a sign, not a word'],
   ['src/ui/tipView.ts', ' style="${r.style}"', 'markup of the tooltip: an attribute of a line, never a word shown'],
   ['src/game.ts', 'chunks  ${c.meshed} meshed', 'the F3 overlay (game.ts debugLines: chunks, draw, cpu, pos, world, ents, view, with facing words such as "north (-z)"): a developer readout of counts, timings and positions, not game text'],
   ['src/game.ts', "'north (-z)', 'west (-x)', 'south (+z)', 'east (+x)'", 'the facing words of the F3 overlay\'s pos line: part of the same developer readout'],

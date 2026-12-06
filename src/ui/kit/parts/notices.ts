@@ -51,9 +51,12 @@ export function toastTitle(frame: Colour): Colour {
 }
 
 /** A toast's height: 32, or 42 when its second line wraps onto a third. */
-export function toastHeight(o: Pick<ToastOpts, 'line'>): number {
-  return o.line && box(o.line, TOAST_TEXT, 2).lines.length > 1 ? TOAST_H + 10 : TOAST_H;
+export function toastHeight(o: Pick<ToastOpts, 'line' | 'icon'>): number {
+  return o.line && box(o.line, textW(o), 2).lines.length > 1 ? TOAST_H + 10 : TOAST_H;
 }
+
+/** Without an icon the words take its place: they start at 8 and run 22 further. */
+const textW = (o: Pick<ToastOpts, 'icon'>): number => TOAST_TEXT + (o.icon ? 0 : 22);
 
 /**
  * A toast (5.17): a small clay slab 160 wide handed in from the right, opaque, with the outline cut at its corners, a
@@ -74,8 +77,9 @@ export function toast(o: ToastOpts): Node {
       s.fill(2, h - 3, w - 3, 1, 'clay.sh'); s.fill(w - 3, 2, 1, h - 4, 'clay.sh');
       s.fill(1, h - 2, w - 2, 1, 'clay.pit'); s.fill(w - 2, 1, 1, h - 2, 'clay.pit');
       if (o.icon) s.icon(o.icon, 8, 8);
-      s.text(cut(o.title, TOAST_TEXT), 30, 7, toastTitle(o.frame));
-      if (o.line) for (const l of box(o.line, TOAST_TEXT, 2).lines) s.text(l.text, 30, 18 + l.y, 'ink');
+      const x = o.icon ? 30 : 8, tw = textW(o);
+      s.text(cut(o.title, tw), x, 7, toastTitle(o.frame));
+      if (o.line) for (const l of box(o.line, tw, 2).lines) s.text(l.text, x, 18 + l.y, 'ink');
     },
   };
 }
@@ -88,8 +92,11 @@ export interface BossOpts {
   marks?: number[];
   /** The part just lost, still lit in `ember.lt`. */
   was?: number;
-  /** A world event's strip of the time left: thin, in `blood` or `violet.lt`. */
-  event?: 'blood' | 'violet';
+  /** A world event's strip of the time left: thin, in `blood` or `violet.lt`; `arm` the hand on a held great stone. */
+  event?: 'blood' | 'violet' | 'arm';
+  /** A held stone's four roads, right-aligned in the small face (docs/ui/WIRING.md 3.6): the wind and its count, the
+   *  road stood at in salt. The name is then cut at 120. */
+  roads?: { wind: string; n: number; here: boolean }[];
 }
 
 const BOSS_W = 182;
@@ -100,9 +107,20 @@ export function bossBar(o: BossOpts): Node {
   return {
     x: o.x, y: o.y, w: BOSS_W, h: 22,
     paint: (s) => {
-      const t = cut(o.name, BOSS_W);
-      s.text(t, centreX(t, 0, BOSS_W), 0, 'salt', true);
-      const tones: [Colour, Colour, Colour] = o.event === 'violet' ? ['violet.lt', 'violet.lt', 'violet.dk'] : ['blood.lt', 'blood', 'blood.dk'];
+      if (o.roads) {
+        s.text(cut(o.name, 120), 0, 0, 'salt', true);
+        let x = BOSS_W;
+        for (let i = o.roads.length - 1; i >= 0; i--) {
+          const r = o.roads[i], t = `${r.wind}${r.n}`;
+          x -= measure(t, SMALL);
+          s.text(t, x, 2, r.here ? 'salt' : 'root.4', true, SMALL);
+          x -= 4;
+        }
+      } else {
+        const t = cut(o.name, BOSS_W);
+        s.text(t, centreX(t, 0, BOSS_W), 0, 'salt', true);
+      }
+      const tones: [Colour, Colour, Colour] = o.event === 'violet' ? ['violet.lt', 'violet.lt', 'violet.dk'] : o.event === 'arm' ? ['arm.lt', 'arm', 'arm.dk'] : ['blood.lt', 'blood', 'blood.dk'];
       paintStrip(s, { x: 0, y: 0, w: BOSS_W, f: o.f, was: o.was, tones, segments: 10, thin }, 0, 13);
       // Inside the strip only, over its lit or unlit rows: ticks standing 2 out above and below read as stray pixels and
       // reached into the next bar's name line.
@@ -115,7 +133,15 @@ export function bossBar(o: BossOpts): Node {
   };
 }
 
-export interface StatusOpts { x: number; y: number; icon: string; good: boolean; seconds: number }
+export interface StatusOpts {
+  x: number; y: number; icon: string; good: boolean;
+  /** The time left; null for a state counted in stacks or with no end. */
+  seconds: number | null;
+  /** A state counted in stacks: its count at the frame's bottom right, as a slot's. */
+  stacks?: number;
+  /** The fifth frame of more than five: "+3" in place of a state. */
+  more?: number;
+}
 
 /** Whether a timer in its last ten seconds is lit: on for half a second, off for half, held lit for the first three. */
 export const blinkOn = (t: number): boolean => t < 3 || Math.floor(t * 2) % 2 === 0;
@@ -128,12 +154,15 @@ export const blinkOn = (t: number): boolean => t < 3 || Math.floor(t * 2) % 2 ==
 export const STATUS_H = 27;
 
 export function statusFrame(o: StatusOpts): Node {
-  const last = o.seconds <= 10;
+  const last = o.seconds !== null && o.seconds <= 10 && !o.more;
   return {
     x: o.x, y: o.y, w: 18, h: STATUS_H, anim: last || undefined,
     paint: (s, live) => {
       s.nine(o.good ? FRAMED_PLATE : HARM_PLATE, 0, 0, 18, 18, { tint: o.good ? 'growth' : 'blood' });
+      if (o.more) { const m = `+${o.more}`; s.text(m, centreX(m, 0, 18, SMALL), 6, 'salt', false, SMALL); return; }
       s.icon(o.icon, 1, 1);
+      if (o.stacks !== undefined && o.stacks > 1) { const n = String(o.stacks); s.text(n, 18 - measure(n), 8, 'salt', true); }
+      if (o.seconds === null) return;
       if (last && !blinkOn(live.t)) return;
       // The time on a plate of its own, 16 by 7 with its corners left out, a unit in from either side of the frame so
       // that it hangs centred under it, 2 under the frame; no shadow. Bare on the world with a shadow, the shadow

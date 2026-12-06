@@ -1,3 +1,4 @@
+// uilint: pending crew
 // The chat log and the line that writes to it. It only shows what client/social.ts holds: the last lines, which fade
 // a while after they arrive unless the line is open, and an input that hands what is typed back to it.
 import type { ChatLine, Social } from '../client/social';
@@ -81,6 +82,9 @@ export class ChatView {
 
   update(dt: number): void {
     this.age += dt;
+    // closed, the drawn HUD shows the lines (H11); this web log shows them only while the line is open
+    const show = this.open_ ? '' : 'none';
+    if (this.log.style.display !== show) this.log.style.display = show;
     if (this.social.chatRev !== this.rev) { this.rev = this.social.chatRev; this.draw(); return; }
     // fading is whole lines going, a few times a second at most
     if (!this.open_) for (const r of this.rows) if (r.el.style.display !== 'none' && this.age - (this.seen.get(r.n) ?? 0) > STAY) r.el.style.display = 'none';

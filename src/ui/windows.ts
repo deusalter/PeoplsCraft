@@ -1,4 +1,6 @@
+// uilint: pending benches
 // Inventory, crafting, chest, forge, shop and guide windows, plus the cursor stack and tooltips.
+import './web/windows.css';
 import { hasText, joined, tx, txLines } from '../core/text';
 import { BLOCKS } from '../data/blocks';
 import { Item, MOD_BY_KEY, RARITY, STYLE_INFO, Stats, item, itemName, itemRarity, matches, setBonus } from '../data/items';
@@ -15,7 +17,8 @@ import type { BlockEnt } from '../sim/voxels';
 import { CODEX_NAMES } from '../data/codex';
 import { QUESTS } from '../data/quests';
 import { codexModel, drawCodex, drawJournal, drawStanding, journalModel } from './codexView';
-import { el, moonIn } from './hud';
+import { el } from './web/el';
+import { moonIn } from './play/tags';
 import { uiScale } from './menus';
 import { NPCS } from '../data/npcs';
 import { STAT_TEXT, statRows, tipModel } from './models/tip';

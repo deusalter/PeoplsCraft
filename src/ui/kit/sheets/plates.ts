@@ -7,6 +7,7 @@ import { chat, compass, crew, type Member, nameTag, nightW, paintEntry, ping, re
 import { heldStack } from '../root';
 import { SERVER, seat, strides } from '../sample/crew';
 import { type Sheet, page, salt } from './common';
+import { ROSTER_WORDS } from '../screens/roster';
 
 // Three of the one sample crew: oneself, a friend near, and the longest handle there can be.
 const MEMBERS: Member[] = [1, 3, 8].map((n) => {
@@ -58,7 +59,7 @@ export const platesSheet: Sheet = {
       open: true,
     }));
     kids.push({ x: 0, y: 252, w: 240, h: 14, paint: (s) => paintEntry(s, 240, 'on my way') });
-    kids.push(roster({ cx: 156, y: 110, server: SERVER, members: MEMBERS }));
+    kids.push(roster({ cx: 156, y: 110, server: SERVER, members: MEMBERS, words: ROSTER_WORDS }));
     kids.push(salt(318, 112, 'The roster,'));
     kids.push(salt(318, 124, 'held open with Tab'));
     kids.push(salt(250, 230, 'Chat, open, with its entry'));

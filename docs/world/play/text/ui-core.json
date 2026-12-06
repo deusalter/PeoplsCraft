@@ -16,5 +16,9 @@
  "ui.core:lay_out": "lay out",
  "ui.core:make": "make",
  "ui.core:not_read_here": "Its patterns are not read here",
- "ui.core:patterns_of": "{station} patterns"
+ "ui.core:patterns_of": "{station} patterns",
+ "ui.core:fitted_can": "Your {item} will loosen it",
+ "ui.core:fitted_cannot": "Loosened by older animals' remains",
+ "ui.core:loosen": "loosen",
+ "ui.core:of": "{n} of {of}"
 }

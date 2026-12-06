@@ -1,3 +1,4 @@
+// uilint: pending menus
 // The kit's hand-drawn text face (src/ui/kit/font) as a real font, so that DOM text (labels, typed names, the world
 // list) is drawn in the same letters as the kit's canvases. The glyphs are read from the kit's sheets and written into
 // a TrueType file in memory: each run of ink is a square-cornered contour on a grid of 100 font units to the pixel, so

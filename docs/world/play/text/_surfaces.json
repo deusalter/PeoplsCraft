@@ -396,7 +396,7 @@
    "voice": "label",
    "limit": 40,
    "assign": "system",
-   "entries": 40
+   "entries": 27
   },
   "win": {
    "about": "Titles, buttons and hints in the windows",
@@ -744,37 +744,31 @@
    "voice": "label",
    "limit": 48,
    "assign": "ui-core",
-   "entries": 18
+   "entries": 22
   }
  },
  "never_shown": [
   {
-   "file": "src/ui/hud.ts",
-   "line": 610,
-   "text": "'lmark ' + k.kind",
-   "why": "the class of a Listen at the rock edge mark, by its kind (docs/rpg/DESIGN.md 1.6 k3a); the mark drawn is a sign, not a word"
-  },
-  {
    "file": "src/ui/tipView.ts",
-   "line": 7,
+   "line": 8,
    "text": " style=\"${r.style}\"",
    "why": "markup of the tooltip: an attribute of a line, never a word shown"
   },
   {
    "file": "src/game.ts",
-   "line": 696,
+   "line": 698,
    "text": "chunks  ${c.meshed} meshed",
    "why": "the F3 overlay (game.ts debugLines: chunks, draw, cpu, pos, world, ents, view, with facing words such as \"north (-z)\"): a developer readout of counts, timings and positions, not game text"
   },
   {
    "file": "src/game.ts",
-   "line": 693,
+   "line": 695,
    "text": "'north (-z)', 'west (-x)', 'south (+z)', 'east (+x)'",
    "why": "the facing words of the F3 overlay's pos line: part of the same developer readout"
   },
   {
    "file": "src/ui/debug.ts",
-   "line": 25,
+   "line": 26,
    "text": "${this.fps.toFixed(0)} fps",
    "why": "the frame-time line at the head of the F3 overlay: a developer readout"
   },
@@ -876,43 +870,43 @@
   },
   {
    "file": "src/main.ts",
-   "line": 136,
+   "line": 138,
    "text": "new Error('the simulation runs on the server')",
    "why": "the rejection of the developer tools' ask on a joined client: it reaches only a developer's console, never a player"
   },
   {
    "file": "src/game.ts",
-   "line": 697,
+   "line": 699,
    "text": "draw    ${info.render.calls} calls",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 698,
+   "line": 700,
    "text": "cpu     chunks ${this.prof.world",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 699,
+   "line": 701,
    "text": "pos     ${p.x.toFixed(2)}",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 700,
+   "line": 702,
    "text": "world   ${DIMS[this.dim].name}",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 701,
+   "line": 703,
    "text": "ents    ${this.ents.mobCount} creatures",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 702,
+   "line": 704,
    "text": "view    ${w.renderDist} chunks",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
@@ -1110,19 +1104,19 @@
   },
   {
    "file": "src/ui/pixelfont.ts",
-   "line": 7,
+   "line": 8,
    "text": "PIXEL_FAMILY = 'Peopls Text'",
    "why": "the family name of the font built at load, which the stylesheet asks for; it is written into the font file and never drawn"
   },
   {
    "file": "src/ui/pixelfont.ts",
-   "line": 166,
+   "line": 167,
    "text": "[2, 'Regular'], [3, PIXEL_FAMILY + ' Regular']",
    "why": "the style and the names written into the name table of the font built at load: read by the browser, never drawn"
   },
   {
    "file": "src/ui/pixelfont.ts",
-   "line": 180,
+   "line": 181,
    "text": "['OS/2', os2]",
    "why": "the tags of the tables of the font built at load, never drawn"
   },
@@ -11515,7 +11509,7 @@
    "key": "address",
    "needs": [],
    "file": "src/main.ts",
-   "line": 122,
+   "line": 124,
    "now": "That is not an address. Type it as host:port, for example 192.168.1.20:8080.",
    "voice": "label",
    "limit": 100,
@@ -11527,7 +11521,7 @@
    "key": "blocked.banner",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 136,
+   "line": 138,
    "now": "This browser is blocking storage. Progress is lost when the tab closes.",
    "voice": "label",
    "limit": 100,
@@ -11538,7 +11532,7 @@
    "key": "blocked.menu",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 136,
+   "line": 138,
    "now": "This browser is blocking storage. Worlds will not be saved.",
    "voice": "label",
    "limit": 100,
@@ -11549,7 +11543,7 @@
    "key": "blocked.pause",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 136,
+   "line": 138,
    "now": "Saving is unavailable in this browser",
    "voice": "label",
    "limit": 100,
@@ -11664,7 +11658,7 @@
    "assign": "system",
    "note": "the host answers with it, and on main the join screen writes the same sentence before it sends anything",
    "at": [
-    "src/ui/menus.ts:279",
+    "src/ui/menus.ts:281",
     "src/net/host.ts:225"
    ]
   },
@@ -11684,7 +11678,7 @@
    "key": "newer.banner",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 135,
+   "line": 137,
    "now": "These worlds were saved by a newer version of the game. Progress is lost when the tab closes.",
    "voice": "label",
    "limit": 100,
@@ -11695,7 +11689,7 @@
    "key": "newer.menu",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 135,
+   "line": 137,
    "now": "These worlds were saved by a newer version of the game. Nothing will be saved here.",
    "voice": "label",
    "limit": 100,
@@ -11706,7 +11700,7 @@
    "key": "newer.pause",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 135,
+   "line": 137,
    "now": "Saving is unavailable: a newer version saved these worlds",
    "voice": "label",
    "limit": 100,
@@ -11717,7 +11711,7 @@
    "key": "no_address",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 280,
+   "line": 282,
    "now": "Which server? Type its address, for example 192.168.1.20:8080.",
    "voice": "label",
    "limit": 100,
@@ -11880,7 +11874,7 @@
    "key": "reconnecting",
    "needs": [],
    "file": "src/main.ts",
-   "line": 153,
+   "line": 155,
    "now": "Connection lost. Reconnecting...",
    "voice": "label",
    "limit": 100,
@@ -11907,7 +11901,7 @@
    "key": "save_failed",
    "needs": [],
    "file": "src/game.ts",
-   "line": 353,
+   "line": 352,
    "now": "Save failed. Your progress may not be kept.",
    "voice": "label",
    "limit": 100,
@@ -12023,7 +12017,7 @@
    "key": "unreachable",
    "needs": [],
    "file": "src/main.ts",
-   "line": 152,
+   "line": 154,
    "now": "Cannot reach the server. Trying again...",
    "voice": "label",
    "limit": 100,
@@ -12035,7 +12029,7 @@
    "key": "world_open",
    "needs": [],
    "file": "src/main.ts",
-   "line": 60,
+   "line": 62,
    "now": "This world could not be opened: ",
    "voice": "label",
    "limit": 100,
@@ -12046,7 +12040,7 @@
    "key": "world_other_tab",
    "needs": [],
    "file": "src/main.ts",
-   "line": 67,
+   "line": 69,
    "now": "This world is open in another tab. Close it there to play it here.",
    "voice": "label",
    "limit": 100,
@@ -12057,7 +12051,7 @@
    "key": "at",
    "needs": [],
    "file": "src/game.ts",
-   "line": 349,
+   "line": 348,
    "now": "  ·  at {x}, {y}, {z}",
    "voice": "label",
    "limit": 60,
@@ -12097,7 +12091,7 @@
    "key": "cause.fall",
    "needs": [],
    "file": "src/game.ts",
-   "line": 348,
+   "line": 347,
    "now": "The ground was farther than it looked",
    "voice": "sight",
    "limit": 60,
@@ -12108,7 +12102,7 @@
    "key": "cause.hunger",
    "needs": [],
    "file": "src/game.ts",
-   "line": 348,
+   "line": 347,
    "now": "Starved",
    "voice": "sight",
    "limit": 60,
@@ -12119,7 +12113,7 @@
    "key": "cause.lava",
    "needs": [],
    "file": "src/game.ts",
-   "line": 348,
+   "line": 347,
    "now": "Lava does not negotiate",
    "voice": "sight",
    "limit": 60,
@@ -12130,7 +12124,7 @@
    "key": "cause.none",
    "needs": [],
    "file": "src/game.ts",
-   "line": 346,
+   "line": 345,
    "now": "You did not get back up",
    "voice": "sight",
    "limit": 60,
@@ -12142,7 +12136,7 @@
    "key": "cause.shot",
    "needs": [],
    "file": "src/game.ts",
-   "line": 348,
+   "line": 347,
    "now": "Slain by a projectile",
    "voice": "sight",
    "limit": 60,
@@ -12154,7 +12148,7 @@
    "key": "cause.slain",
    "needs": [],
    "file": "src/game.ts",
-   "line": 348,
+   "line": 347,
    "now": "Slain by {name}",
    "voice": "sight",
    "limit": 60,
@@ -12180,7 +12174,7 @@
    "key": "cause.void",
    "needs": [],
    "file": "src/game.ts",
-   "line": 348,
+   "line": 347,
    "now": "There was nothing under you",
    "voice": "sight",
    "limit": 60,
@@ -12191,7 +12185,7 @@
    "key": "lost",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 344,
+   "line": 346,
    "now": " · {n} coins lost",
    "voice": "sight",
    "limit": 60,
@@ -12205,7 +12199,7 @@
    "key": "rise",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 346,
+   "line": 348,
    "now": "Rise again",
    "voice": "sight",
    "limit": 60,
@@ -12216,7 +12210,7 @@
    "key": "title",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 343,
+   "line": 345,
    "now": "You fell",
    "voice": "sight",
    "limit": 60,
@@ -12993,7 +12987,7 @@
     "event:moon"
    ],
    "file": "src/ui/windows.ts",
-   "line": 727,
+   "line": 730,
    "now": "Amāvassa is in {n} night(s).",
    "voice": "born",
    "limit": 110,
@@ -13011,7 +13005,7 @@
     "event:moon"
    ],
    "file": "src/ui/windows.ts",
-   "line": 727,
+   "line": 730,
    "now": "",
    "voice": "born",
    "limit": 110,
@@ -13026,7 +13020,7 @@
     "event:moon"
    ],
    "file": "src/ui/windows.ts",
-   "line": 727,
+   "line": 730,
    "now": "Amāvassa is tonight. The Chandasāvak carry the slivers.",
    "voice": "born",
    "limit": 110,
@@ -13039,7 +13033,7 @@
     "npc:wayfinder"
    ],
    "file": "src/ui/windows.ts",
-   "line": 729,
+   "line": 732,
    "now": "Next: {said}",
    "voice": "born",
    "limit": 20,
@@ -19180,144 +19174,12 @@
    "assign": "rpg-harm",
    "planned": true
   },
-  "hud:buff.crit": {
-   "surface": "hud",
-   "key": "buff.crit",
-   "needs": [],
-   "file": "src/ui/hud.ts",
-   "line": 41,
-   "now": "crit",
-   "voice": "label",
-   "limit": 24,
-   "assign": "system",
-   "note": "the word after a number in the line under an active state on the HUD, as \"+6 defense\"; the same thing as the bonus of the same key in a tooltip (stat:*), in as few words"
-  },
-  "hud:buff.def": {
-   "surface": "hud",
-   "key": "buff.def",
-   "needs": [],
-   "file": "src/ui/hud.ts",
-   "line": 41,
-   "now": "defense",
-   "voice": "label",
-   "limit": 24,
-   "assign": "system",
-   "note": "the word after a number in the line under an active state on the HUD, as \"+6 defense\"; the same thing as the bonus of the same key in a tooltip (stat:*), in as few words"
-  },
-  "hud:buff.hp": {
-   "surface": "hud",
-   "key": "buff.hp",
-   "needs": [],
-   "file": "src/ui/hud.ts",
-   "line": 41,
-   "now": "health",
-   "voice": "label",
-   "limit": 24,
-   "assign": "system",
-   "note": "the word after a number in the line under an active state on the HUD, as \"+6 defense\"; the same thing as the bonus of the same key in a tooltip (stat:*), in as few words"
-  },
-  "hud:buff.magic": {
-   "surface": "hud",
-   "key": "buff.magic",
-   "needs": [],
-   "file": "src/ui/hud.ts",
-   "line": 41,
-   "now": "crystal-work",
-   "voice": "label",
-   "limit": 24,
-   "assign": "system",
-   "note": "the word after a number in the line under an active state on the HUD, as \"+6 defense\"; the same thing as the bonus of the same key in a tooltip (stat:*), in as few words"
-  },
-  "hud:buff.mana": {
-   "surface": "hud",
-   "key": "buff.mana",
-   "needs": [],
-   "file": "src/ui/hud.ts",
-   "line": 41,
-   "now": "mana",
-   "voice": "label",
-   "limit": 24,
-   "assign": "system",
-   "note": "the word after a number in the line under an active state on the HUD, as \"+6 defense\"; the same thing as the bonus of the same key in a tooltip (stat:*), in as few words"
-  },
-  "hud:buff.melee": {
-   "surface": "hud",
-   "key": "buff.melee",
-   "needs": [],
-   "file": "src/ui/hud.ts",
-   "line": 41,
-   "now": "melee",
-   "voice": "label",
-   "limit": 24,
-   "assign": "system",
-   "note": "the word after a number in the line under an active state on the HUD, as \"+6 defense\"; the same thing as the bonus of the same key in a tooltip (stat:*), in as few words"
-  },
-  "hud:buff.mining": {
-   "surface": "hud",
-   "key": "buff.mining",
-   "needs": [],
-   "file": "src/ui/hud.ts",
-   "line": 41,
-   "now": "mining",
-   "voice": "label",
-   "limit": 24,
-   "assign": "system",
-   "note": "the word after a number in the line under an active state on the HUD, as \"+6 defense\"; the same thing as the bonus of the same key in a tooltip (stat:*), in as few words"
-  },
-  "hud:buff.ranged": {
-   "surface": "hud",
-   "key": "buff.ranged",
-   "needs": [],
-   "file": "src/ui/hud.ts",
-   "line": 41,
-   "now": "ranged",
-   "voice": "label",
-   "limit": 24,
-   "assign": "system",
-   "note": "the word after a number in the line under an active state on the HUD, as \"+6 defense\"; the same thing as the bonus of the same key in a tooltip (stat:*), in as few words"
-  },
-  "hud:buff.regen": {
-   "surface": "hud",
-   "key": "buff.regen",
-   "needs": [],
-   "file": "src/ui/hud.ts",
-   "line": 41,
-   "now": "regen",
-   "voice": "label",
-   "limit": 24,
-   "assign": "system",
-   "note": "the word after a number in the line under an active state on the HUD, as \"+6 defense\"; the same thing as the bonus of the same key in a tooltip (stat:*), in as few words"
-  },
-  "hud:buff.speed": {
-   "surface": "hud",
-   "key": "buff.speed",
-   "needs": [],
-   "file": "src/ui/hud.ts",
-   "line": 41,
-   "now": "speed",
-   "voice": "label",
-   "limit": 24,
-   "assign": "system",
-   "note": "the word after a number in the line under an active state on the HUD, as \"+6 defense\"; the same thing as the bonus of the same key in a tooltip (stat:*), in as few words"
-  },
-  "hud:buff.summon": {
-   "surface": "hud",
-   "key": "buff.summon",
-   "needs": [],
-   "file": "src/ui/hud.ts",
-   "line": 41,
-   "now": "totem",
-   "voice": "label",
-   "limit": 24,
-   "assign": "system",
-   "note": "the word after a number in the line under an active state on the HUD, as \"+6 defense\"; the same thing as the bonus of the same key in a tooltip (stat:*), in as few words"
-  },
   "hud:coins": {
    "surface": "hud",
    "key": "coins",
    "needs": [],
-   "file": "src/ui/hud.ts",
-   "line": 495,
+   "file": "src/ui/windows.ts",
+   "line": 344,
    "now": "{n} coins",
    "voice": "label",
    "limit": 40,
@@ -19325,18 +19187,14 @@
    "slots": [
     "{n}"
    ],
-   "note": "the coins on the HUD, and the same words at the head of the inventory window",
-   "at": [
-    "src/ui/hud.ts:495",
-    "src/ui/windows.ts:341"
-   ]
+   "note": "the coins on the HUD, and the same words at the head of the inventory window"
   },
   "hud:compass.e": {
    "surface": "hud",
    "key": "compass.e",
    "needs": [],
-   "file": "src/ui/hud.ts",
-   "line": 37,
+   "file": "src/ui/play/hud.ts",
+   "line": 51,
    "now": "E",
    "voice": "label",
    "limit": 3,
@@ -19347,8 +19205,8 @@
    "surface": "hud",
    "key": "compass.n",
    "needs": [],
-   "file": "src/ui/hud.ts",
-   "line": 37,
+   "file": "src/ui/play/hud.ts",
+   "line": 51,
    "now": "N",
    "voice": "label",
    "limit": 3,
@@ -19359,8 +19217,8 @@
    "surface": "hud",
    "key": "compass.ne",
    "needs": [],
-   "file": "src/ui/hud.ts",
-   "line": 37,
+   "file": "src/ui/play/hud.ts",
+   "line": 51,
    "now": "NE",
    "voice": "label",
    "limit": 3,
@@ -19371,8 +19229,8 @@
    "surface": "hud",
    "key": "compass.nw",
    "needs": [],
-   "file": "src/ui/hud.ts",
-   "line": 37,
+   "file": "src/ui/play/hud.ts",
+   "line": 51,
    "now": "NW",
    "voice": "label",
    "limit": 3,
@@ -19383,8 +19241,8 @@
    "surface": "hud",
    "key": "compass.s",
    "needs": [],
-   "file": "src/ui/hud.ts",
-   "line": 37,
+   "file": "src/ui/play/hud.ts",
+   "line": 51,
    "now": "S",
    "voice": "label",
    "limit": 3,
@@ -19395,8 +19253,8 @@
    "surface": "hud",
    "key": "compass.se",
    "needs": [],
-   "file": "src/ui/hud.ts",
-   "line": 37,
+   "file": "src/ui/play/hud.ts",
+   "line": 51,
    "now": "SE",
    "voice": "label",
    "limit": 3,
@@ -19407,8 +19265,8 @@
    "surface": "hud",
    "key": "compass.sw",
    "needs": [],
-   "file": "src/ui/hud.ts",
-   "line": 37,
+   "file": "src/ui/play/hud.ts",
+   "line": 51,
    "now": "SW",
    "voice": "label",
    "limit": 3,
@@ -19419,8 +19277,8 @@
    "surface": "hud",
    "key": "compass.w",
    "needs": [],
-   "file": "src/ui/hud.ts",
-   "line": 37,
+   "file": "src/ui/play/hud.ts",
+   "line": 51,
    "now": "W",
    "voice": "label",
    "limit": 3,
@@ -19431,8 +19289,8 @@
    "surface": "hud",
    "key": "coords",
    "needs": [],
-   "file": "src/ui/hud.ts",
-   "line": 357,
+   "file": "src/ui/play/hud.ts",
+   "line": 282,
    "now": "X {x}  Y {y}  Z {z}  ·  {h}:{mm}",
    "voice": "label",
    "limit": 40,
@@ -19446,27 +19304,12 @@
    ],
    "note": "the line of position and time of day under the compass; {h} is the hour and {mm} the minutes in two digits. The font has no middle dot: the code writes the line as the text gives it"
   },
-  "hud:dist.km": {
-   "surface": "hud",
-   "key": "dist.km",
-   "needs": [],
-   "file": "src/ui/hud.ts",
-   "line": 51,
-   "now": "{n} km",
-   "voice": "label",
-   "limit": 24,
-   "assign": "system",
-   "slots": [
-    "{n}"
-   ],
-   "note": "the distance under the compass marker from 1000 on; {n} is the distance in thousands, with one decimal"
-  },
   "hud:dist.m": {
    "surface": "hud",
    "key": "dist.m",
    "needs": [],
-   "file": "src/ui/hud.ts",
-   "line": 51,
+   "file": "src/ui/roster.ts",
+   "line": 45,
    "now": "{n} m",
    "voice": "label",
    "limit": 16,
@@ -19474,12 +19317,7 @@
    "slots": [
     "{n}"
    ],
-   "note": "the distance under the compass marker, below 1000, the distance to another player in the list held open by Tab (src/ui/roster.ts), and the distance on a ping marker in the world (src/ui/hud.ts); {n} is a whole number",
-   "at": [
-    "src/ui/hud.ts:51",
-    "src/ui/hud.ts:432",
-    "src/ui/roster.ts:44"
-   ]
+   "note": "the distance under the compass marker, below 1000, the distance to another player in the list held open by Tab (src/ui/roster.ts), and the distance on a ping marker in the world (src/ui/hud.ts); {n} is a whole number"
   },
   "hud:dodged": {
    "surface": "hud",
@@ -19538,26 +19376,12 @@
    ],
    "note": "plan D.2: {k} counts feeders only; a sand-country fighter killed in a raid adds nothing to it"
   },
-  "hud:hungry": {
-   "surface": "hud",
-   "key": "hungry",
-   "needs": [],
-   "file": "src/ui/hud.ts",
-   "line": 485,
-   "now": "HUNGRY {n} / 20",
-   "voice": "label",
-   "limit": 40,
-   "assign": "system",
-   "slots": [
-    "{n}"
-   ]
-  },
   "hud:level": {
    "surface": "hud",
    "key": "level",
    "needs": [],
-   "file": "src/ui/hud.ts",
-   "line": 498,
+   "file": "src/ui/roster.ts",
+   "line": 46,
    "now": "Lv {n}",
    "voice": "label",
    "limit": 40,
@@ -19565,18 +19389,14 @@
    "slots": [
     "{n}"
    ],
-   "note": "the level on the HUD, and the level of each player in the list held open by Tab (src/ui/roster.ts)",
-   "at": [
-    "src/ui/hud.ts:498",
-    "src/ui/roster.ts:45"
-   ]
+   "note": "the level on the HUD, and the level of each player in the list held open by Tab (src/ui/roster.ts)"
   },
   "hud:no_arrows": {
    "surface": "hud",
    "key": "no_arrows",
    "needs": [],
-   "file": "src/ui/hud.ts",
-   "line": 466,
+   "file": "src/ui/play/hud.ts",
+   "line": 353,
    "now": "  ·  no arrows",
    "voice": "label",
    "limit": 40,
@@ -19586,8 +19406,8 @@
    "surface": "hud",
    "key": "ping.unnamed",
    "needs": [],
-   "file": "src/ui/hud.ts",
-   "line": 432,
+   "file": "src/ui/play/crew.ts",
+   "line": 111,
    "now": "Ping",
    "voice": "label",
    "limit": 16,
@@ -19599,7 +19419,7 @@
    "key": "roster.alone",
    "needs": [],
    "file": "src/ui/roster.ts",
-   "line": 37,
+   "line": 38,
    "now": "Only you are here",
    "voice": "label",
    "limit": 40,
@@ -19611,7 +19431,7 @@
    "key": "roster.count",
    "needs": [],
    "file": "src/ui/roster.ts",
-   "line": 37,
+   "line": 38,
    "now": "{n} here",
    "voice": "label",
    "limit": 40,
@@ -19674,7 +19494,7 @@
    "key": "roster.you",
    "needs": [],
    "file": "src/ui/roster.ts",
-   "line": 44,
+   "line": 45,
    "now": "you",
    "voice": "label",
    "limit": 16,
@@ -19685,8 +19505,8 @@
    "surface": "hud",
    "key": "saved",
    "needs": [],
-   "file": "src/ui/hud.ts",
-   "line": 202,
+   "file": "src/ui/play/hud.ts",
+   "line": 234,
    "now": "Saved",
    "voice": "label",
    "limit": 40,
@@ -19696,8 +19516,8 @@
    "surface": "hud",
    "key": "tag.state",
    "needs": [],
-   "file": "src/ui/hud.ts",
-   "line": 77,
+   "file": "src/ui/play/tags.ts",
+   "line": 21,
    "now": "{name} · {state}",
    "voice": "label",
    "limit": 40,
@@ -21174,7 +20994,7 @@
    "key": "codex",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 59,
+   "line": 61,
    "now": "",
    "voice": "label",
    "limit": 28,
@@ -21186,7 +21006,7 @@
    "key": "command_line",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 60,
+   "line": 62,
    "now": "Command line",
    "voice": "label",
    "limit": 28,
@@ -21198,7 +21018,7 @@
    "key": "debug_overlay",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 60,
+   "line": 62,
    "now": "Debug overlay",
    "voice": "label",
    "limit": 28,
@@ -21210,7 +21030,7 @@
    "key": "drop_item",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 59,
+   "line": 61,
    "now": "Drop item",
    "voice": "label",
    "limit": 28,
@@ -21222,7 +21042,7 @@
    "key": "drop_stack",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 59,
+   "line": 61,
    "now": "Drop stack",
    "voice": "label",
    "limit": 28,
@@ -21234,7 +21054,7 @@
    "key": "guide",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 59,
+   "line": 61,
    "now": "Guide",
    "voice": "label",
    "limit": 28,
@@ -21246,7 +21066,7 @@
    "key": "hide_hud",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 60,
+   "line": 62,
    "now": "Hide HUD",
    "voice": "label",
    "limit": 28,
@@ -21258,7 +21078,7 @@
    "key": "hotbar",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 59,
+   "line": 61,
    "now": "Hotbar",
    "voice": "label",
    "limit": 28,
@@ -21270,7 +21090,7 @@
    "key": "inventory_and_crafting",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 59,
+   "line": 61,
    "now": "Inventory and crafting",
    "voice": "label",
    "limit": 28,
@@ -21282,7 +21102,7 @@
    "key": "jump_swim_up",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 58,
+   "line": 60,
    "now": "Jump / swim up",
    "voice": "label",
    "limit": 28,
@@ -21294,7 +21114,7 @@
    "key": "mine_attack",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 58,
+   "line": 60,
    "now": "Mine / attack",
    "voice": "label",
    "limit": 28,
@@ -21306,7 +21126,7 @@
    "key": "move",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 58,
+   "line": 60,
    "now": "Move",
    "voice": "label",
    "limit": 28,
@@ -21318,7 +21138,7 @@
    "key": "pause",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 60,
+   "line": 62,
    "now": "Pause",
    "voice": "label",
    "limit": 28,
@@ -21330,7 +21150,7 @@
    "key": "pick_block",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 58,
+   "line": 60,
    "now": "Pick block",
    "voice": "label",
    "limit": 28,
@@ -21342,7 +21162,7 @@
    "key": "press.codex",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 59,
+   "line": 61,
    "now": "",
    "voice": "label",
    "limit": 28,
@@ -21354,7 +21174,7 @@
    "key": "press.command_line",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 60,
+   "line": 62,
    "now": "T",
    "voice": "label",
    "limit": 28,
@@ -21366,7 +21186,7 @@
    "key": "press.debug_overlay",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 60,
+   "line": 62,
    "now": "F3",
    "voice": "label",
    "limit": 28,
@@ -21378,7 +21198,7 @@
    "key": "press.drop_item",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 59,
+   "line": 61,
    "now": "Q",
    "voice": "label",
    "limit": 28,
@@ -21390,7 +21210,7 @@
    "key": "press.drop_stack",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 59,
+   "line": 61,
    "now": "Ctrl+Q",
    "voice": "label",
    "limit": 28,
@@ -21402,7 +21222,7 @@
    "key": "press.guide",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 59,
+   "line": 61,
    "now": "G",
    "voice": "label",
    "limit": 28,
@@ -21414,7 +21234,7 @@
    "key": "press.hide_hud",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 60,
+   "line": 62,
    "now": "F1",
    "voice": "label",
    "limit": 28,
@@ -21426,7 +21246,7 @@
    "key": "press.hotbar",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 59,
+   "line": 61,
    "now": "1-9, wheel",
    "voice": "label",
    "limit": 28,
@@ -21438,7 +21258,7 @@
    "key": "press.inventory_and_crafting",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 59,
+   "line": 61,
    "now": "E",
    "voice": "label",
    "limit": 28,
@@ -21450,7 +21270,7 @@
    "key": "press.jump_swim_up",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 58,
+   "line": 60,
    "now": "Space",
    "voice": "label",
    "limit": 28,
@@ -21462,7 +21282,7 @@
    "key": "press.mine_attack",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 58,
+   "line": 60,
    "now": "Left mouse",
    "voice": "label",
    "limit": 28,
@@ -21474,7 +21294,7 @@
    "key": "press.move",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 58,
+   "line": 60,
    "now": "W A S D",
    "voice": "label",
    "limit": 28,
@@ -21486,7 +21306,7 @@
    "key": "press.pause",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 60,
+   "line": 62,
    "now": "Esc",
    "voice": "label",
    "limit": 28,
@@ -21498,7 +21318,7 @@
    "key": "press.pick_block",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 58,
+   "line": 60,
    "now": "Middle mouse",
    "voice": "label",
    "limit": 28,
@@ -21510,7 +21330,7 @@
    "key": "press.quick_move",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 59,
+   "line": 61,
    "now": "Shift-click",
    "voice": "label",
    "limit": 28,
@@ -21522,7 +21342,7 @@
    "key": "press.sneak",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 58,
+   "line": 60,
    "now": "Shift",
    "voice": "label",
    "limit": 28,
@@ -21534,7 +21354,7 @@
    "key": "press.split_stack",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 60,
+   "line": 62,
    "now": "Right-click",
    "voice": "label",
    "limit": 28,
@@ -21546,7 +21366,7 @@
    "key": "press.sprint",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 58,
+   "line": 60,
    "now": "R, Ctrl or double-tap W",
    "voice": "label",
    "limit": 28,
@@ -21558,7 +21378,7 @@
    "key": "press.use_best_salve",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 59,
+   "line": 61,
    "now": "H",
    "voice": "label",
    "limit": 28,
@@ -21570,7 +21390,7 @@
    "key": "press.use_place",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 58,
+   "line": 60,
    "now": "Right mouse",
    "voice": "label",
    "limit": 28,
@@ -21582,7 +21402,7 @@
    "key": "quick_move",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 59,
+   "line": 61,
    "now": "Quick move",
    "voice": "label",
    "limit": 28,
@@ -21594,7 +21414,7 @@
    "key": "sneak",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 58,
+   "line": 60,
    "now": "Sneak",
    "voice": "label",
    "limit": 28,
@@ -21606,7 +21426,7 @@
    "key": "split_stack",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 60,
+   "line": 62,
    "now": "Split stack",
    "voice": "label",
    "limit": 28,
@@ -21618,7 +21438,7 @@
    "key": "sprint",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 58,
+   "line": 60,
    "now": "Sprint",
    "voice": "label",
    "limit": 28,
@@ -21630,7 +21450,7 @@
    "key": "use_best_salve",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 59,
+   "line": 61,
    "now": "Use best salve",
    "voice": "label",
    "limit": 28,
@@ -21642,7 +21462,7 @@
    "key": "use_place",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 58,
+   "line": 60,
    "now": "Use / place",
    "voice": "label",
    "limit": 28,
@@ -21654,15 +21474,15 @@
    "key": "bed",
    "needs": [],
    "file": "src/ui/mapView.ts",
-   "line": 126,
+   "line": 127,
    "now": "",
    "voice": "label",
    "limit": 40,
    "assign": "rpg-map",
    "at": [
-    "src/ui/mapView.ts:126",
-    "src/ui/mapView.ts:155",
-    "src/ui/mapView.ts:156"
+    "src/ui/mapView.ts:127",
+    "src/ui/mapView.ts:156",
+    "src/ui/mapView.ts:157"
    ]
   },
   "map.ui:cooling": {
@@ -21688,14 +21508,14 @@
    "key": "fall",
    "needs": [],
    "file": "src/ui/mapView.ts",
-   "line": 132,
+   "line": 133,
    "now": "",
    "voice": "label",
    "limit": 40,
    "assign": "rpg-map",
    "at": [
-    "src/ui/mapView.ts:132",
-    "src/ui/mapView.ts:157"
+    "src/ui/mapView.ts:133",
+    "src/ui/mapView.ts:158"
    ]
   },
   "map.ui:fight": {
@@ -21714,7 +21534,7 @@
    "key": "killed",
    "needs": [],
    "file": "src/ui/mapView.ts",
-   "line": 159,
+   "line": 160,
    "now": "",
    "voice": "label",
    "limit": 40,
@@ -21725,7 +21545,7 @@
    "key": "known_none",
    "needs": [],
    "file": "src/ui/mapView.ts",
-   "line": 225,
+   "line": 226,
    "now": "",
    "voice": "label",
    "limit": 40,
@@ -21736,7 +21556,7 @@
    "key": "mark_add",
    "needs": [],
    "file": "src/ui/mapView.ts",
-   "line": 139,
+   "line": 140,
    "now": "",
    "voice": "label",
    "limit": 40,
@@ -21747,7 +21567,7 @@
    "key": "mark_remove",
    "needs": [],
    "file": "src/ui/mapView.ts",
-   "line": 142,
+   "line": 143,
    "now": "",
    "voice": "label",
    "limit": 40,
@@ -21758,7 +21578,7 @@
    "key": "near_end",
    "needs": [],
    "file": "src/ui/mapView.ts",
-   "line": 155,
+   "line": 156,
    "now": "",
    "voice": "label",
    "limit": 40,
@@ -21772,7 +21592,7 @@
    "key": "no_crossing",
    "needs": [],
    "file": "src/ui/mapView.ts",
-   "line": 158,
+   "line": 159,
    "now": "",
    "voice": "label",
    "limit": 40,
@@ -21798,7 +21618,7 @@
    "key": "title",
    "needs": [],
    "file": "src/ui/mapView.ts",
-   "line": 118,
+   "line": 119,
    "now": "",
    "voice": "label",
    "limit": 40,
@@ -21809,7 +21629,7 @@
    "key": "travel",
    "needs": [],
    "file": "src/ui/mapView.ts",
-   "line": 128,
+   "line": 129,
    "now": "",
    "voice": "label",
    "limit": 40,
@@ -21856,7 +21676,7 @@
    "key": "danger",
    "needs": [],
    "file": "src/ui/mapView.ts",
-   "line": 30,
+   "line": 31,
    "now": "",
    "voice": "label",
    "limit": 12,
@@ -21867,7 +21687,7 @@
    "key": "gate",
    "needs": [],
    "file": "src/ui/mapView.ts",
-   "line": 30,
+   "line": 31,
    "now": "",
    "voice": "label",
    "limit": 12,
@@ -21878,7 +21698,7 @@
    "key": "house",
    "needs": [],
    "file": "src/ui/mapView.ts",
-   "line": 30,
+   "line": 31,
    "now": "",
    "voice": "label",
    "limit": 12,
@@ -21889,7 +21709,7 @@
    "key": "ore",
    "needs": [],
    "file": "src/ui/mapView.ts",
-   "line": 30,
+   "line": 31,
    "now": "",
    "voice": "label",
    "limit": 12,
@@ -21900,7 +21720,7 @@
    "key": "path",
    "needs": [],
    "file": "src/ui/mapView.ts",
-   "line": 30,
+   "line": 31,
    "now": "",
    "voice": "label",
    "limit": 12,
@@ -21911,7 +21731,7 @@
    "key": "point",
    "needs": [],
    "file": "src/ui/mapView.ts",
-   "line": 30,
+   "line": 31,
    "now": "",
    "voice": "label",
    "limit": 12,
@@ -21922,7 +21742,7 @@
    "key": "stone",
    "needs": [],
    "file": "src/ui/mapView.ts",
-   "line": 30,
+   "line": 31,
    "now": "",
    "voice": "label",
    "limit": 12,
@@ -21933,7 +21753,7 @@
    "key": "store",
    "needs": [],
    "file": "src/ui/mapView.ts",
-   "line": 30,
+   "line": 31,
    "now": "",
    "voice": "label",
    "limit": 12,
@@ -22088,7 +21908,7 @@
    "key": "adapt",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 105,
+   "line": 107,
    "now": "Eye adaptation",
    "voice": "label",
    "limit": 40,
@@ -22099,7 +21919,7 @@
    "key": "adaptive",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 101,
+   "line": 103,
    "now": "Adaptive resolution",
    "voice": "label",
    "limit": 40,
@@ -22110,7 +21930,7 @@
    "key": "auto_jump",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 115,
+   "line": 117,
    "now": "Auto-jump up single blocks",
    "voice": "label",
    "limit": 40,
@@ -22121,7 +21941,7 @@
    "key": "auto_tool",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 116,
+   "line": 118,
    "now": "Switch tools automatically",
    "voice": "label",
    "limit": 40,
@@ -22132,18 +21952,18 @@
    "key": "back",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 231,
+   "line": 233,
    "now": "Back",
    "voice": "label",
    "limit": 40,
    "assign": "system",
    "at": [
-    "src/ui/menus.ts:231",
-    "src/ui/menus.ts:246",
-    "src/ui/menus.ts:253",
-    "src/ui/menus.ts:287",
-    "src/ui/menus.ts:325",
-    "src/ui/menus.ts:336",
+    "src/ui/menus.ts:233",
+    "src/ui/menus.ts:248",
+    "src/ui/menus.ts:255",
+    "src/ui/menus.ts:289",
+    "src/ui/menus.ts:327",
+    "src/ui/menus.ts:338",
     "src/ui/play/registry.ts:82"
    ]
   },
@@ -22152,7 +21972,7 @@
    "key": "back_title",
    "needs": [],
    "file": "src/main.ts",
-   "line": 146,
+   "line": 148,
    "now": "Back to the title",
    "voice": "label",
    "limit": 28,
@@ -22164,7 +21984,7 @@
    "key": "begin",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 229,
+   "line": 231,
    "now": "Begin",
    "voice": "label",
    "limit": 40,
@@ -22175,7 +21995,7 @@
    "key": "bloom",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 105,
+   "line": 107,
    "now": "Bloom",
    "voice": "label",
    "limit": 40,
@@ -22186,7 +22006,7 @@
    "key": "bob",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 113,
+   "line": 115,
    "now": "View bobbing",
    "voice": "label",
    "limit": 40,
@@ -22197,7 +22017,7 @@
    "key": "clouds",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 106,
+   "line": 108,
    "now": "Clouds",
    "voice": "label",
    "limit": 40,
@@ -22208,15 +22028,15 @@
    "key": "controls",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 231,
+   "line": 233,
    "now": "Controls",
    "voice": "label",
    "limit": 40,
    "assign": "system",
    "note": "the button that opens the list of controls, and the heading of that list",
    "at": [
-    "src/ui/menus.ts:231",
-    "src/ui/menus.ts:325"
+    "src/ui/menus.ts:233",
+    "src/ui/menus.ts:327"
    ]
   },
   "menu:create": {
@@ -22224,7 +22044,7 @@
    "key": "create",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 238,
+   "line": 240,
    "now": "Create world",
    "voice": "label",
    "limit": 40,
@@ -22235,7 +22055,7 @@
    "key": "delete",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 218,
+   "line": 220,
    "now": "Delete",
    "voice": "label",
    "limit": 40,
@@ -22246,7 +22066,7 @@
    "key": "effects",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 64,
+   "line": 66,
    "now": "Effects",
    "voice": "label",
    "limit": 40,
@@ -22258,7 +22078,7 @@
    "key": "filtering",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 102,
+   "line": 104,
    "now": "Texture filtering",
    "voice": "label",
    "limit": 40,
@@ -22269,7 +22089,7 @@
    "key": "fly_toggle",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 117,
+   "line": 119,
    "now": "Double-tap Space to fly (creative)",
    "voice": "label",
    "limit": 40,
@@ -22280,7 +22100,7 @@
    "key": "fov",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 99,
+   "line": 101,
    "now": "Field of view",
    "voice": "label",
    "limit": 40,
@@ -22291,7 +22111,7 @@
    "key": "fxaa",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 103,
+   "line": 105,
    "now": "Edge smoothing (FXAA)",
    "voice": "label",
    "limit": 40,
@@ -22301,8 +22121,8 @@
    "surface": "menu",
    "key": "game_name",
    "needs": [],
-   "file": "src/game.ts",
-   "line": 88,
+   "file": "src/main.ts",
+   "line": 46,
    "now": "PEOPLS CRAFT",
    "voice": "label",
    "limit": 24,
@@ -22312,11 +22132,11 @@
    ],
    "note": "the heading of the loading box and of the join, wait and error boxes, and the two words of the mark drawn in the sky of the title screen (src/ui/kit/art/title.ts, one word to a line); the text is the slot alone, and the loader fills {title} with the name of GAME_TITLE in names.json, written in capitals, so the name is never written in a text file",
    "at": [
-    "src/game.ts:88",
-    "src/main.ts:44",
-    "src/main.ts:59",
-    "src/main.ts:66",
+    "src/main.ts:46",
+    "src/main.ts:61",
+    "src/main.ts:68",
     "src/ui/kit/art/title.ts:32",
+    "src/ui/play/menus.ts:24",
     "src/core/text.ts:58"
    ]
   },
@@ -22325,7 +22145,7 @@
    "key": "join.address",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 268,
+   "line": 270,
    "now": "Address (host:port)",
    "voice": "label",
    "limit": 48,
@@ -22337,7 +22157,7 @@
    "key": "join.cancel",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 296,
+   "line": 298,
    "now": "Cancel",
    "voice": "label",
    "limit": 48,
@@ -22349,15 +22169,15 @@
    "key": "join.connecting",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 284,
+   "line": 286,
    "now": "Connecting...",
    "voice": "label",
    "limit": 48,
    "assign": "system",
    "note": "shown while a join is under way, on the join screen and on the reconnect path of src/main.ts",
    "at": [
-    "src/main.ts:161",
-    "src/ui/menus.ts:284"
+    "src/main.ts:163",
+    "src/ui/menus.ts:286"
    ]
   },
   "menu:join.go": {
@@ -22365,7 +22185,7 @@
    "key": "join.go",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 275,
+   "line": 277,
    "now": "Join",
    "voice": "label",
    "limit": 48,
@@ -22377,15 +22197,15 @@
    "key": "join.head",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 264,
+   "line": 266,
    "now": "Join a world",
    "voice": "label",
    "limit": 48,
    "assign": "system",
    "note": "the heading of the join screen and of a join under way",
    "at": [
-    "src/ui/menus.ts:264",
-    "src/ui/menus.ts:292"
+    "src/ui/menus.ts:266",
+    "src/ui/menus.ts:294"
    ]
   },
   "menu:join.here": {
@@ -22393,7 +22213,7 @@
    "key": "join.here",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 212,
+   "line": 214,
    "now": "Join {name}",
    "voice": "label",
    "limit": 48,
@@ -22408,7 +22228,7 @@
    "key": "join.name",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 269,
+   "line": 271,
    "now": "Your name",
    "voice": "label",
    "limit": 48,
@@ -22420,7 +22240,7 @@
    "key": "join.password",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 272,
+   "line": 274,
    "now": "Password",
    "voice": "label",
    "limit": 48,
@@ -22432,7 +22252,7 @@
    "key": "join.password_maybe",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 272,
+   "line": 274,
    "now": "Password (if the server has one)",
    "voice": "label",
    "limit": 48,
@@ -22444,7 +22264,7 @@
    "key": "join.players",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 267,
+   "line": 269,
    "now": "{name} · {n} of {max} playing",
    "voice": "label",
    "limit": 48,
@@ -22461,7 +22281,7 @@
    "key": "join.server",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 212,
+   "line": 214,
    "now": "Join a server",
    "voice": "label",
    "limit": 48,
@@ -22473,7 +22293,7 @@
    "key": "msaa",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 103,
+   "line": 105,
    "now": "Anti-aliasing (MSAA)",
    "voice": "label",
    "limit": 40,
@@ -22484,7 +22304,7 @@
    "key": "music",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 109,
+   "line": 111,
    "now": "Music volume",
    "voice": "label",
    "limit": 40,
@@ -22495,14 +22315,14 @@
    "key": "name_default",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 236,
+   "line": 238,
    "now": "New World",
    "voice": "label",
    "limit": 40,
    "assign": "system",
    "at": [
-    "src/ui/menus.ts:236",
-    "src/ui/menus.ts:243"
+    "src/ui/menus.ts:238",
+    "src/ui/menus.ts:245"
    ]
   },
   "menu:name_field": {
@@ -22510,7 +22330,7 @@
    "key": "name_field",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 236,
+   "line": 238,
    "now": "World name",
    "voice": "label",
    "limit": 40,
@@ -22521,15 +22341,15 @@
    "key": "new_world",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 229,
+   "line": 231,
    "now": "New world",
    "voice": "label",
    "limit": 40,
    "assign": "system",
    "note": "the button that makes a world when the list has some, and the heading of the screen that makes one",
    "at": [
-    "src/ui/menus.ts:229",
-    "src/ui/menus.ts:234"
+    "src/ui/menus.ts:231",
+    "src/ui/menus.ts:236"
    ]
   },
   "menu:off": {
@@ -22537,14 +22357,14 @@
    "key": "off",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 82,
+   "line": 84,
    "now": "Off",
    "voice": "label",
    "limit": 40,
    "assign": "system",
    "at": [
-    "src/ui/menus.ts:82",
-    "src/ui/menus.ts:102"
+    "src/ui/menus.ts:84",
+    "src/ui/menus.ts:104"
    ]
   },
   "menu:on": {
@@ -22552,7 +22372,7 @@
    "key": "on",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 82,
+   "line": 84,
    "now": "On",
    "voice": "label",
    "limit": 40,
@@ -22563,7 +22383,7 @@
    "key": "other_tab",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 223,
+   "line": 225,
    "now": "Open in another tab",
    "voice": "label",
    "limit": 40,
@@ -22574,7 +22394,7 @@
    "key": "paused",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 318,
+   "line": 320,
    "now": "Paused",
    "voice": "label",
    "limit": 40,
@@ -22586,14 +22406,14 @@
    "key": "player_default",
    "needs": [],
    "file": "src/main.ts",
-   "line": 102,
+   "line": 104,
    "now": "Player",
    "voice": "label",
    "limit": 16,
    "assign": "system",
    "note": "the name of the player of a world played alone, and of a world from before names; other players see it over the head and in the list. 1 to 16 letters, digits, spaces, _ or -",
    "at": [
-    "src/main.ts:102",
+    "src/main.ts:104",
     "src/sim/migrate.ts:46",
     "src/sim/migrate.ts:56",
     "src/net/host.ts:221"
@@ -22604,7 +22424,7 @@
    "key": "preset",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 94,
+   "line": 96,
    "now": "Preset",
    "voice": "label",
    "limit": 40,
@@ -22616,7 +22436,7 @@
    "key": "preset.high",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 95,
+   "line": 97,
    "now": "high",
    "voice": "label",
    "limit": 12,
@@ -22628,7 +22448,7 @@
    "key": "preset.low",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 95,
+   "line": 97,
    "now": "low",
    "voice": "label",
    "limit": 12,
@@ -22640,7 +22460,7 @@
    "key": "preset.medium",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 95,
+   "line": 97,
    "now": "medium",
    "voice": "label",
    "limit": 12,
@@ -22652,7 +22472,7 @@
    "key": "quick_world",
    "needs": [],
    "file": "src/main.ts",
-   "line": 111,
+   "line": 113,
    "now": "Quick world",
    "voice": "label",
    "limit": 28,
@@ -22663,14 +22483,14 @@
    "key": "quit",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 326,
+   "line": 328,
    "now": "Save and quit to title",
    "voice": "label",
    "limit": 40,
    "assign": "system",
    "at": [
-    "src/ui/menus.ts:326",
-    "src/ui/menus.ts:346"
+    "src/ui/menus.ts:328",
+    "src/ui/menus.ts:348"
    ]
   },
   "menu:raw_mouse": {
@@ -22678,7 +22498,7 @@
    "key": "raw_mouse",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 112,
+   "line": 114,
    "now": "Raw mouse input",
    "voice": "label",
    "limit": 40,
@@ -22689,7 +22509,7 @@
    "key": "render_distance",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 98,
+   "line": 100,
    "now": "Render distance",
    "voice": "label",
    "limit": 40,
@@ -22700,7 +22520,7 @@
    "key": "resolution",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 100,
+   "line": 102,
    "now": "Resolution scale",
    "voice": "label",
    "limit": 40,
@@ -22711,7 +22531,7 @@
    "key": "resume",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 323,
+   "line": 325,
    "now": "Resume",
    "voice": "label",
    "limit": 40,
@@ -22722,7 +22542,7 @@
    "key": "save_late",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 327,
+   "line": 329,
    "now": "Could not save just now",
    "voice": "label",
    "limit": 40,
@@ -22733,7 +22553,7 @@
    "key": "saved",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 327,
+   "line": 329,
    "now": "Progress saved",
    "voice": "label",
    "limit": 40,
@@ -22744,7 +22564,7 @@
    "key": "saving",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 320,
+   "line": 322,
    "now": "Saving...",
    "voice": "label",
    "limit": 40,
@@ -22755,7 +22575,7 @@
    "key": "seed_field",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 237,
+   "line": 239,
    "now": "Seed (leave blank for a random one)",
    "voice": "label",
    "limit": 40,
@@ -22766,7 +22586,7 @@
    "key": "sensitivity",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 111,
+   "line": 113,
    "now": "Mouse sensitivity",
    "voice": "label",
    "limit": 40,
@@ -22777,7 +22597,7 @@
    "key": "server_keeps",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 320,
+   "line": 322,
    "now": "The server keeps this world",
    "voice": "label",
    "limit": 48,
@@ -22789,17 +22609,17 @@
    "key": "settings",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 230,
+   "line": 232,
    "now": "Settings",
    "voice": "label",
    "limit": 40,
    "assign": "system",
    "note": "the button that opens the settings, and the heading over them",
    "at": [
-    "src/ui/menus.ts:230",
-    "src/ui/menus.ts:250",
-    "src/ui/menus.ts:324",
-    "src/ui/menus.ts:334"
+    "src/ui/menus.ts:232",
+    "src/ui/menus.ts:252",
+    "src/ui/menus.ts:326",
+    "src/ui/menus.ts:336"
    ]
   },
   "menu:sfx": {
@@ -22807,7 +22627,7 @@
    "key": "sfx",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 108,
+   "line": 110,
    "now": "Effects volume",
    "voice": "label",
    "limit": 40,
@@ -22818,7 +22638,7 @@
    "key": "shadows",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 105,
+   "line": 107,
    "now": "Sun shadows",
    "voice": "label",
    "limit": 40,
@@ -22829,7 +22649,7 @@
    "key": "shake",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 114,
+   "line": 116,
    "now": "Screen shake",
    "voice": "label",
    "limit": 40,
@@ -22840,7 +22660,7 @@
    "key": "sure",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 218,
+   "line": 220,
    "now": "Sure?",
    "voice": "label",
    "limit": 40,
@@ -22851,7 +22671,7 @@
    "key": "sway",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 106,
+   "line": 108,
    "now": "Swaying foliage and waves",
    "voice": "label",
    "limit": 40,
@@ -22862,7 +22682,7 @@
    "key": "tab.picture",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 64,
+   "line": 66,
    "now": "Picture",
    "voice": "label",
    "limit": 40,
@@ -22874,7 +22694,7 @@
    "key": "tab.play",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 64,
+   "line": 66,
    "now": "Play",
    "voice": "label",
    "limit": 40,
@@ -22886,7 +22706,7 @@
    "key": "tab.sound",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 64,
+   "line": 66,
    "now": "Sound",
    "voice": "label",
    "limit": 40,
@@ -22898,7 +22718,7 @@
    "key": "tonemap",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 105,
+   "line": 107,
    "now": "Tone mapping",
    "voice": "label",
    "limit": 40,
@@ -22909,7 +22729,7 @@
    "key": "ui_auto",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 119,
+   "line": 121,
    "now": "Auto",
    "voice": "label",
    "limit": 20,
@@ -22921,7 +22741,7 @@
    "key": "ui_scale",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 119,
+   "line": 121,
    "now": "UI scale",
    "voice": "label",
    "limit": 40,
@@ -22932,7 +22752,7 @@
    "key": "unit.chunks",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 98,
+   "line": 100,
    "now": "{n} chunks",
    "voice": "label",
    "limit": 20,
@@ -22947,7 +22767,7 @@
    "key": "unit.percent",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 72,
+   "line": 74,
    "now": "{n}%",
    "voice": "label",
    "limit": 12,
@@ -22962,7 +22782,7 @@
    "key": "unit.times",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 102,
+   "line": 104,
    "now": "{n}x",
    "voice": "label",
    "limit": 12,
@@ -22977,7 +22797,7 @@
    "key": "vignette",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 106,
+   "line": 108,
    "now": "Vignette",
    "voice": "label",
    "limit": 40,
@@ -22988,7 +22808,7 @@
    "key": "world.line",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 216,
+   "line": 218,
    "now": "seed {seed} · {date} · level {n}",
    "voice": "label",
    "limit": 60,
@@ -23279,7 +23099,7 @@
    "key": "bed",
    "needs": [],
    "file": "src/game.ts",
-   "line": 510,
+   "line": 512,
    "now": "Right-click: rest / set spawn",
    "voice": "label",
    "limit": 48,
@@ -23290,7 +23110,7 @@
    "key": "berries",
    "needs": [],
    "file": "src/game.ts",
-   "line": 510,
+   "line": 512,
    "now": "Right-click: pick berries",
    "voice": "label",
    "limit": 48,
@@ -23301,7 +23121,7 @@
    "key": "needs_bait",
    "needs": [],
    "file": "src/game.ts",
-   "line": 84,
+   "line": 86,
    "now": "Needs {a} {item}",
    "voice": "label",
    "limit": 48,
@@ -23316,7 +23136,7 @@
    "key": "needs_pick",
    "needs": [],
    "file": "src/game.ts",
-   "line": 511,
+   "line": 513,
    "now": "Needs {a} {tier} pick or better",
    "voice": "label",
    "limit": 48,
@@ -23333,7 +23153,7 @@
     "boss:7"
    ],
    "file": "src/game.ts",
-   "line": 509,
+   "line": 511,
    "now": "Answers only at night",
    "voice": "label",
    "limit": 48,
@@ -23344,7 +23164,7 @@
    "key": "offer",
    "needs": [],
    "file": "src/game.ts",
-   "line": 84,
+   "line": 86,
    "now": "Right-click: offer the {item}",
    "voice": "label",
    "limit": 48,
@@ -23358,7 +23178,7 @@
    "key": "open",
    "needs": [],
    "file": "src/game.ts",
-   "line": 510,
+   "line": 512,
    "now": "Right-click: open",
    "voice": "label",
    "limit": 48,
@@ -23369,7 +23189,7 @@
    "key": "resume",
    "needs": [],
    "file": "src/ui/menus.ts",
-   "line": 311,
+   "line": 313,
    "now": "Click to resume",
    "voice": "label",
    "limit": 48,
@@ -23380,7 +23200,7 @@
    "key": "room",
    "needs": [],
    "file": "src/game.ts",
-   "line": 510,
+   "line": 512,
    "now": "Right-click: check this room",
    "voice": "label",
    "limit": 48,
@@ -23391,11 +23211,16 @@
    "key": "take_control",
    "needs": [],
    "file": "src/game.ts",
-   "line": 513,
+   "line": 515,
    "now": "Click to take control",
    "voice": "label",
    "limit": 48,
-   "assign": "system"
+   "assign": "system",
+   "at": [
+    "src/game.ts:515",
+    "src/ui/play/hud.ts:226",
+    "src/ui/play/hud.ts:307"
+   ]
   },
   "prompt:talk": {
    "surface": "prompt",
@@ -23820,7 +23645,7 @@
    "key": "costs",
    "needs": [],
    "file": "src/ui/reworkView.ts",
-   "line": 11,
+   "line": 12,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -23836,7 +23661,7 @@
    "key": "left",
    "needs": [],
    "file": "src/ui/reworkView.ts",
-   "line": 10,
+   "line": 11,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -23850,7 +23675,7 @@
    "key": "likely",
    "needs": [],
    "file": "src/ui/reworkView.ts",
-   "line": 17,
+   "line": 18,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -23894,13 +23719,13 @@
    "key": "not_piece",
    "needs": [],
    "file": "src/ui/reworkView.ts",
-   "line": 13,
+   "line": 14,
    "now": "",
    "voice": "label",
    "limit": 48,
    "assign": "rpg-gear",
    "at": [
-    "src/ui/reworkView.ts:13",
+    "src/ui/reworkView.ts:14",
     "src/sim/bench.ts:51",
     "src/sim/bench.ts:63"
    ]
@@ -23925,7 +23750,7 @@
    "key": "odds",
    "needs": [],
    "file": "src/ui/reworkView.ts",
-   "line": 16,
+   "line": 17,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -24027,7 +23852,7 @@
    "key": "slot_bars",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 267,
+   "line": 270,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -24038,7 +23863,7 @@
    "key": "slot_piece",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 267,
+   "line": 270,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -24049,7 +23874,7 @@
    "key": "slot_quench",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 267,
+   "line": 270,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -24071,7 +23896,7 @@
    "key": "title",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 265,
+   "line": 268,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -24093,7 +23918,7 @@
    "key": "work",
    "needs": [],
    "file": "src/ui/reworkView.ts",
-   "line": 20,
+   "line": 21,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -25562,7 +25387,7 @@
    "key": "back_at_dawn",
    "needs": [],
    "file": "src/ui/skillsView.ts",
-   "line": 27,
+   "line": 28,
    "now": "",
    "voice": "label",
    "limit": 40,
@@ -25584,13 +25409,13 @@
    "key": "fork_taken",
    "needs": [],
    "file": "src/ui/skillsView.ts",
-   "line": 38,
+   "line": 39,
    "now": "",
    "voice": "label",
    "limit": 40,
    "assign": "rpg-skills",
    "at": [
-    "src/ui/skillsView.ts:38",
+    "src/ui/skillsView.ts:39",
     "src/sim/skills.ts:54"
    ]
   },
@@ -25616,7 +25441,7 @@
    "key": "keep",
    "needs": [],
    "file": "src/ui/skillsView.ts",
-   "line": 50,
+   "line": 51,
    "now": "",
    "voice": "label",
    "limit": 40,
@@ -25627,7 +25452,7 @@
    "key": "letgo",
    "needs": [],
    "file": "src/ui/skillsView.ts",
-   "line": 51,
+   "line": 52,
    "now": "",
    "voice": "label",
    "limit": 40,
@@ -25638,7 +25463,7 @@
    "key": "main_tree",
    "needs": [],
    "file": "src/ui/skillsView.ts",
-   "line": 20,
+   "line": 21,
    "now": "",
    "voice": "label",
    "limit": 40,
@@ -25649,13 +25474,13 @@
    "key": "needs_row",
    "needs": [],
    "file": "src/ui/skillsView.ts",
-   "line": 38,
+   "line": 39,
    "now": "",
    "voice": "label",
    "limit": 40,
    "assign": "rpg-skills",
    "at": [
-    "src/ui/skillsView.ts:38",
+    "src/ui/skillsView.ts:39",
     "src/sim/skills.ts:53"
    ]
   },
@@ -25675,7 +25500,7 @@
    "key": "points",
    "needs": [],
    "file": "src/ui/skillsView.ts",
-   "line": 25,
+   "line": 26,
    "now": "",
    "voice": "label",
    "limit": 40,
@@ -25693,7 +25518,7 @@
    "assign": "rpg-skills",
    "at": [
     "src/ui/models/skills.ts:35",
-    "src/ui/skillsView.ts:26"
+    "src/ui/skillsView.ts:27"
    ]
   },
   "skill.ui:take": {
@@ -25701,7 +25526,7 @@
    "key": "take",
    "needs": [],
    "file": "src/ui/skillsView.ts",
-   "line": 49,
+   "line": 50,
    "now": "",
    "voice": "label",
    "limit": 40,
@@ -26509,7 +26334,7 @@
    "key": "ask",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 694,
+   "line": 697,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -26531,7 +26356,7 @@
    "key": "choose",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 696,
+   "line": 699,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -28389,7 +28214,7 @@
    "key": "cmp_damage",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 620,
+   "line": 623,
    "now": "{n} damage",
    "voice": "label",
    "limit": 70,
@@ -28399,7 +28224,7 @@
    ],
    "at": [
     "src/ui/play/stack.ts:82",
-    "src/ui/windows.ts:620"
+    "src/ui/windows.ts:623"
    ]
   },
   "tip:cmp_dps": {
@@ -28407,7 +28232,7 @@
    "key": "cmp_dps",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 621,
+   "line": 624,
    "now": "{n} damage per second",
    "voice": "label",
    "limit": 70,
@@ -28417,7 +28242,7 @@
    ],
    "at": [
     "src/ui/play/stack.ts:83",
-    "src/ui/windows.ts:621"
+    "src/ui/windows.ts:624"
    ]
   },
   "tip:compared": {
@@ -28425,7 +28250,7 @@
    "key": "compared",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 635,
+   "line": 638,
    "now": "Compared with {name}",
    "voice": "label",
    "limit": 70,
@@ -28435,7 +28260,7 @@
    ],
    "at": [
     "src/ui/play/stack.ts:97",
-    "src/ui/windows.ts:635"
+    "src/ui/windows.ts:638"
    ]
   },
   "tip:craft_anywhere": {
@@ -28445,14 +28270,14 @@
     "station:hand"
    ],
    "file": "src/ui/windows.ts",
-   "line": 703,
+   "line": 706,
    "now": "Craft anywhere",
    "voice": "label",
    "limit": 70,
    "assign": "system",
    "at": [
     "src/ui/play/stack.ts:140",
-    "src/ui/windows.ts:703"
+    "src/ui/windows.ts:706"
    ]
   },
   "tip:damage": {
@@ -28476,7 +28301,7 @@
    "key": "equip",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 645,
+   "line": 648,
    "now": "Shift-click: equip",
    "voice": "label",
    "limit": 70,
@@ -28484,7 +28309,7 @@
    "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both",
    "at": [
     "src/ui/play/stack.ts:108",
-    "src/ui/windows.ts:645"
+    "src/ui/windows.ts:648"
    ]
   },
   "tip:food": {
@@ -28559,7 +28384,7 @@
    ],
    "at": [
     "src/ui/models/tip.ts:87",
-    "src/ui/tipView.ts:9"
+    "src/ui/tipView.ts:10"
    ]
   },
   "tip:kind.armour": {
@@ -28677,7 +28502,7 @@
    "key": "made_at",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 703,
+   "line": 706,
    "now": "Made at: {station}",
    "voice": "label",
    "limit": 70,
@@ -28687,7 +28512,7 @@
    ],
    "at": [
     "src/ui/play/stack.ts:140",
-    "src/ui/windows.ts:703"
+    "src/ui/windows.ts:706"
    ]
   },
   "tip:makes": {
@@ -28695,7 +28520,7 @@
    "key": "makes",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 713,
+   "line": 716,
    "now": "Makes up to {n}",
    "voice": "label",
    "limit": 70,
@@ -28705,7 +28530,7 @@
    ],
    "at": [
     "src/ui/play/stack.ts:150",
-    "src/ui/windows.ts:713"
+    "src/ui/windows.ts:716"
    ]
   },
   "tip:mining": {
@@ -28728,7 +28553,7 @@
    "key": "need_more",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 476,
+   "line": 479,
    "now": "Need {n} more",
    "voice": "label",
    "limit": 70,
@@ -28743,7 +28568,7 @@
    "key": "needs_n",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 708,
+   "line": 711,
    "now": "{n} x {item} ({have})",
    "voice": "label",
    "limit": 70,
@@ -28756,7 +28581,7 @@
    "note": "one ingredient of a recipe and how many the pack holds; the multiplication sign is not in the font",
    "at": [
     "src/ui/play/stack.ts:146",
-    "src/ui/windows.ts:708"
+    "src/ui/windows.ts:711"
    ]
   },
   "tip:no_difference": {
@@ -28764,14 +28589,14 @@
    "key": "no_difference",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 635,
+   "line": 638,
    "now": "No difference",
    "voice": "label",
    "limit": 70,
    "assign": "system",
    "at": [
     "src/ui/play/stack.ts:97",
-    "src/ui/windows.ts:635"
+    "src/ui/windows.ts:638"
    ]
   },
   "tip:rate": {
@@ -28794,7 +28619,7 @@
    "key": "sell_stack",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 642,
+   "line": 645,
    "now": "Shift-click: sell stack for {n} coins",
    "voice": "label",
    "limit": 70,
@@ -28805,7 +28630,7 @@
    "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both",
    "at": [
     "src/ui/play/stack.ts:105",
-    "src/ui/windows.ts:642"
+    "src/ui/windows.ts:645"
    ]
   },
   "tip:sells_each": {
@@ -28813,7 +28638,7 @@
    "key": "sells_each",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 654,
+   "line": 657,
    "now": "each ({total} for the stack)",
    "voice": "label",
    "limit": 70,
@@ -28828,7 +28653,7 @@
    "key": "sells_for",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 654,
+   "line": 657,
    "now": "Sells for {n} coins",
    "voice": "label",
    "limit": 70,
@@ -28928,7 +28753,7 @@
    "key": "set_breaks",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 614,
+   "line": 617,
    "now": "Breaks set: {bonus}",
    "voice": "label",
    "limit": 70,
@@ -28938,7 +28763,7 @@
    ],
    "at": [
     "src/ui/play/stack.ts:75",
-    "src/ui/windows.ts:614"
+    "src/ui/windows.ts:617"
    ]
   },
   "tip:set_completes": {
@@ -28946,7 +28771,7 @@
    "key": "set_completes",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 613,
+   "line": 616,
    "now": "Completes set: {bonus}",
    "voice": "label",
    "limit": 70,
@@ -28956,7 +28781,7 @@
    ],
    "at": [
     "src/ui/play/stack.ts:74",
-    "src/ui/windows.ts:613"
+    "src/ui/windows.ts:616"
    ]
   },
   "tip:slot_empty": {
@@ -28964,7 +28789,7 @@
    "key": "slot_empty",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 609,
+   "line": 612,
    "now": "{slot} slot is empty",
    "voice": "label",
    "limit": 70,
@@ -28975,7 +28800,7 @@
    "note": "{slot} is the text of win:slot.head, win:slot.body or win:slot.legs",
    "at": [
     "src/ui/play/stack.ts:70",
-    "src/ui/windows.ts:609"
+    "src/ui/windows.ts:612"
    ]
   },
   "tip:src.any": {
@@ -28994,7 +28819,7 @@
    "note": "{tag} is a kind of ingredient, filled from tag.name:<tag>; the same words head an ingredient line of the recipe tooltip of src/ui/windows.ts, also listed in at",
    "at": [
     "src/ui/play/stack.ts:145",
-    "src/ui/windows.ts:707",
+    "src/ui/windows.ts:710",
     "src/data/sources.ts:35"
    ]
   },
@@ -29140,7 +28965,7 @@
    "key": "stack",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 487,
+   "line": 490,
    "now": "{item} x{n}",
    "voice": "label",
    "limit": 40,
@@ -29151,11 +28976,11 @@
    ],
    "note": "a name with how many: the head of a recipe tooltip when the recipe makes more than one, a row of the shop's buy-back list, and the arrows a held bow will fire next beside its name",
    "at": [
-    "src/ui/hud.ts:466",
+    "src/ui/play/hud.ts:353",
     "src/ui/play/stack.ts:117",
     "src/ui/play/stack.ts:139",
-    "src/ui/windows.ts:487",
-    "src/ui/windows.ts:703"
+    "src/ui/windows.ts:490",
+    "src/ui/windows.ts:706"
    ]
   },
   "tip:take": {
@@ -29163,7 +28988,7 @@
    "key": "take",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 647,
+   "line": 650,
    "now": "Shift-click: take",
    "voice": "label",
    "limit": 70,
@@ -29171,7 +28996,7 @@
    "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both",
    "at": [
     "src/ui/play/stack.ts:110",
-    "src/ui/windows.ts:647"
+    "src/ui/windows.ts:650"
    ]
   },
   "tip:take_half": {
@@ -29179,14 +29004,14 @@
    "key": "take_half",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 648,
+   "line": 651,
    "now": "Right-click: take half",
    "voice": "label",
    "limit": 70,
    "assign": "system",
    "at": [
     "src/ui/play/stack.ts:111",
-    "src/ui/windows.ts:648"
+    "src/ui/windows.ts:651"
    ]
   },
   "tip:to_chest": {
@@ -29194,7 +29019,7 @@
    "key": "to_chest",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 643,
+   "line": 646,
    "now": "Shift-click: move to chest",
    "voice": "label",
    "limit": 70,
@@ -29202,7 +29027,7 @@
    "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both",
    "at": [
     "src/ui/play/stack.ts:106",
-    "src/ui/windows.ts:643"
+    "src/ui/windows.ts:646"
    ]
   },
   "tip:to_forge": {
@@ -29210,7 +29035,7 @@
    "key": "to_forge",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 644,
+   "line": 647,
    "now": "Shift-click: load into forge",
    "voice": "label",
    "limit": 70,
@@ -29218,7 +29043,7 @@
    "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both",
    "at": [
     "src/ui/play/stack.ts:107",
-    "src/ui/windows.ts:644"
+    "src/ui/windows.ts:647"
    ]
   },
   "tip:to_hotbar": {
@@ -29226,7 +29051,7 @@
    "key": "to_hotbar",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 646,
+   "line": 649,
    "now": "Shift-click: move to hotbar",
    "voice": "label",
    "limit": 70,
@@ -29234,7 +29059,7 @@
    "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both",
    "at": [
     "src/ui/play/stack.ts:109",
-    "src/ui/windows.ts:646"
+    "src/ui/windows.ts:649"
    ]
   },
   "tip:to_pack": {
@@ -29242,7 +29067,7 @@
    "key": "to_pack",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 646,
+   "line": 649,
    "now": "Shift-click: move to backpack",
    "voice": "label",
    "limit": 70,
@@ -29250,7 +29075,7 @@
    "note": "the code writes the words after \"Shift-click: \", which it puts in front of them at the place also listed in at; the loader writes this whole line in place of both",
    "at": [
     "src/ui/play/stack.ts:109",
-    "src/ui/windows.ts:646"
+    "src/ui/windows.ts:649"
    ]
   },
   "tip:turns": {
@@ -29294,14 +29119,14 @@
    "key": "worn",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 624,
+   "line": 627,
    "now": "Already worn: a second one adds nothing",
    "voice": "label",
    "limit": 70,
    "assign": "system",
    "at": [
     "src/ui/play/stack.ts:86",
-    "src/ui/windows.ts:624"
+    "src/ui/windows.ts:627"
    ]
   },
   "tip:yields": {
@@ -29636,7 +29461,7 @@
    "key": "made_at",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 417,
+   "line": 420,
    "now": "Made at the {station}",
    "voice": "label",
    "limit": 90,
@@ -29646,7 +29471,7 @@
    ],
    "at": [
     "src/ui/play/making.ts:92",
-    "src/ui/windows.ts:417"
+    "src/ui/windows.ts:420"
    ]
   },
   "toast:made_n": {
@@ -29654,7 +29479,7 @@
    "key": "made_n",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 421,
+   "line": 424,
    "now": "Made {n} {item}",
    "voice": "label",
    "limit": 90,
@@ -29665,7 +29490,7 @@
    ],
    "at": [
     "src/ui/play/making.ts:97",
-    "src/ui/windows.ts:421"
+    "src/ui/windows.ts:424"
    ]
   },
   "toast:needs_forge": {
@@ -29814,7 +29639,7 @@
    ],
    "note": "{thing} is the name of the token a shop asks for; toast:not_enough_coins is the line when the price is in coins",
    "at": [
-    "src/ui/windows.ts:501",
+    "src/ui/windows.ts:504",
     "src/sim/invops.ts:400"
    ]
   },
@@ -29823,14 +29648,14 @@
    "key": "not_enough_coins",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 501,
+   "line": 504,
    "now": "Not enough coins",
    "voice": "label",
    "limit": 90,
    "assign": "system",
    "note": "a shop row paid in coins, when the pack holds too few; the code wrote it as toast:not_enough with the word coins in {thing}",
    "at": [
-    "src/ui/windows.ts:501",
+    "src/ui/windows.ts:504",
     "src/sim/invops.ts:400"
    ]
   },
@@ -29879,8 +29704,8 @@
    "surface": "toast",
    "key": "pickup",
    "needs": [],
-   "file": "src/ui/hud.ts",
-   "line": 262,
+   "file": "src/ui/play/hud.ts",
+   "line": 233,
    "now": "+{n} {item}  ({total})",
    "voice": "label",
    "limit": 90,
@@ -29889,10 +29714,6 @@
     "{n}",
     "{item}",
     "{total}"
-   ],
-   "at": [
-    "src/ui/hud.ts:262",
-    "src/ui/hud.ts:268"
    ]
   },
   "toast:practice_back": {
@@ -30001,7 +29822,7 @@
    "key": "sell_again",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 511,
+   "line": 514,
    "now": "Shift-click again to sell {item}",
    "voice": "label",
    "limit": 90,
@@ -30149,7 +29970,32 @@
    "key": "body",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 78,
+   "line": 86,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-core"
+  },
+  "ui.core:fitted_can": {
+   "surface": "ui.core",
+   "key": "fitted_can",
+   "needs": [],
+   "file": "src/ui/play/hud.ts",
+   "line": 318,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-core",
+   "slots": [
+    "{item}"
+   ]
+  },
+  "ui.core:fitted_cannot": {
+   "surface": "ui.core",
+   "key": "fitted_cannot",
+   "needs": [],
+   "file": "src/ui/play/hud.ts",
+   "line": 319,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -30171,7 +30017,7 @@
    "key": "lees",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 78,
+   "line": 86,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -30182,7 +30028,7 @@
    "key": "level",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 72,
+   "line": 80,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -30190,6 +30036,17 @@
    "slots": [
     "{n}"
    ]
+  },
+  "ui.core:loosen": {
+   "surface": "ui.core",
+   "key": "loosen",
+   "needs": [],
+   "file": "src/ui/play/hud.ts",
+   "line": 318,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-core"
   },
   "ui.core:make": {
    "surface": "ui.core",
@@ -30207,7 +30064,7 @@
    "key": "making",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 78,
+   "line": 86,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -30218,7 +30075,7 @@
    "key": "no_states",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 96,
+   "line": 104,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -30235,12 +30092,27 @@
    "limit": 48,
    "assign": "ui-core"
   },
+  "ui.core:of": {
+   "surface": "ui.core",
+   "key": "of",
+   "needs": [],
+   "file": "src/ui/play/hud.ts",
+   "line": 343,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-core",
+   "slots": [
+    "{n}",
+    "{of}"
+   ]
+  },
   "ui.core:pack": {
    "surface": "ui.core",
    "key": "pack",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 78,
+   "line": 86,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -30265,7 +30137,7 @@
    "key": "practice",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 81,
+   "line": 89,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -30276,7 +30148,7 @@
    "key": "practice_to",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 81,
+   "line": 89,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -30332,7 +30204,7 @@
    "key": "skills",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 78,
+   "line": 86,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -30354,14 +30226,14 @@
    "key": "states",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 78,
+   "line": 86,
    "now": "",
    "voice": "label",
    "limit": 48,
    "assign": "ui-core",
    "at": [
-    "src/ui/play/pack.ts:78",
-    "src/ui/play/pack.ts:96"
+    "src/ui/play/pack.ts:86",
+    "src/ui/play/pack.ts:104"
    ]
   },
   "walker.say:dark": {
@@ -30422,14 +30294,14 @@
    "key": "back_crafting",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 133,
+   "line": 136,
    "now": "Back to crafting",
    "voice": "label",
    "limit": 24,
    "assign": "system",
    "at": [
     "src/ui/play/registry.ts:82",
-    "src/ui/windows.ts:133"
+    "src/ui/windows.ts:136"
    ]
   },
   "win:back_to": {
@@ -30451,14 +30323,14 @@
    "key": "book",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 200,
+   "line": 203,
    "now": "Recipe book",
    "voice": "label",
    "limit": 24,
    "assign": "system",
    "at": [
     "src/ui/play/making.ts:74",
-    "src/ui/windows.ts:200"
+    "src/ui/windows.ts:203"
    ]
   },
   "win:book.browse": {
@@ -30466,7 +30338,7 @@
    "key": "book.browse",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 212,
+   "line": 215,
    "now": "Browse what the {station} makes",
    "voice": "label",
    "limit": 60,
@@ -30480,7 +30352,7 @@
    "key": "book.here",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 212,
+   "line": 215,
    "now": "What you can make here",
    "voice": "label",
    "limit": 60,
@@ -30491,14 +30363,14 @@
    "key": "book.keys",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 239,
+   "line": 242,
    "now": "Click: lay out · Right-click: craft one · Shift-click: craft all",
    "voice": "label",
    "limit": 80,
    "assign": "system",
    "at": [
     "src/ui/play/stack.ts:153",
-    "src/ui/windows.ts:239"
+    "src/ui/windows.ts:242"
    ]
   },
   "win:buy": {
@@ -30506,7 +30378,7 @@
    "key": "buy",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 478,
+   "line": 481,
    "now": "Buy",
    "voice": "label",
    "limit": 24,
@@ -30517,7 +30389,7 @@
    "key": "buy_back",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 484,
+   "line": 487,
    "now": "Buy back",
    "voice": "label",
    "limit": 24,
@@ -30528,14 +30400,14 @@
    "key": "can_make",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 222,
+   "line": 225,
    "now": "Can make",
    "voice": "label",
    "limit": 24,
    "assign": "system",
    "at": [
     "src/ui/play/making.ts:70",
-    "src/ui/windows.ts:222"
+    "src/ui/windows.ts:225"
    ]
   },
   "win:cat.all": {
@@ -30543,7 +30415,7 @@
    "key": "cat.all",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 45,
+   "line": 48,
    "now": "All",
    "voice": "label",
    "limit": 12,
@@ -30555,7 +30427,7 @@
    "key": "cat.armour",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 45,
+   "line": 48,
    "now": "Armour",
    "voice": "label",
    "limit": 12,
@@ -30567,7 +30439,7 @@
    "key": "cat.blocks",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 45,
+   "line": 48,
    "now": "Blocks",
    "voice": "label",
    "limit": 12,
@@ -30579,7 +30451,7 @@
    "key": "cat.other",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 45,
+   "line": 48,
    "now": "Other",
    "voice": "label",
    "limit": 12,
@@ -30591,7 +30463,7 @@
    "key": "cat.tools",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 45,
+   "line": 48,
    "now": "Tools",
    "voice": "label",
    "limit": 12,
@@ -30603,7 +30475,7 @@
    "key": "cat.trinkets",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 45,
+   "line": 48,
    "now": "Trinkets",
    "voice": "label",
    "limit": 12,
@@ -30615,7 +30487,7 @@
    "key": "cat.weapons",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 45,
+   "line": 48,
    "now": "Weapons",
    "voice": "label",
    "limit": 12,
@@ -30627,7 +30499,7 @@
    "key": "chest",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 243,
+   "line": 246,
    "now": "Chest",
    "voice": "label",
    "limit": 24,
@@ -30638,7 +30510,7 @@
    "key": "chest.sort_tip",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 247,
+   "line": 250,
    "now": "Merge stacks and sort the chest",
    "voice": "label",
    "limit": 60,
@@ -30649,7 +30521,7 @@
    "key": "chest.stack_tip",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 246,
+   "line": 249,
    "now": "Move stacks the chest already holds out of your backpack (not the hotbar)",
    "voice": "label",
    "limit": 90,
@@ -30660,7 +30532,7 @@
    "key": "chest.take_tip",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 245,
+   "line": 248,
    "now": "Move everything into your pack",
    "voice": "label",
    "limit": 60,
@@ -30684,7 +30556,7 @@
    "key": "codex.closed",
    "needs": [],
    "file": "src/ui/codexView.ts",
-   "line": 59,
+   "line": 60,
    "now": "",
    "voice": "label",
    "limit": 40,
@@ -30735,7 +30607,7 @@
    "key": "codex.none",
    "needs": [],
    "file": "src/ui/codexView.ts",
-   "line": 38,
+   "line": 39,
    "now": "",
    "voice": "label",
    "limit": 40,
@@ -30825,7 +30697,7 @@
    "key": "crafting",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 193,
+   "line": 196,
    "now": "Crafting",
    "voice": "label",
    "limit": 24,
@@ -30837,7 +30709,7 @@
    "key": "equipment",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 175,
+   "line": 178,
    "now": "Equipment",
    "voice": "label",
    "limit": 24,
@@ -30848,7 +30720,7 @@
    "key": "for_sale",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 489,
+   "line": 492,
    "now": "For sale",
    "voice": "label",
    "limit": 24,
@@ -30859,7 +30731,7 @@
    "key": "forge",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 252,
+   "line": 255,
    "now": "'Forge'",
    "voice": "label",
    "limit": 24,
@@ -30871,7 +30743,7 @@
    "key": "forge.heat",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 256,
+   "line": 259,
    "now": "Heat: fuel left in the fire",
    "voice": "label",
    "limit": 50,
@@ -30882,7 +30754,7 @@
    "key": "forge.smelts",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 262,
+   "line": 265,
    "now": "Smelts: {list}",
    "voice": "label",
    "limit": 16,
@@ -30896,17 +30768,17 @@
    "key": "guide",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 206,
+   "line": 209,
    "now": "Guide",
    "voice": "label",
    "limit": 24,
    "assign": "system",
    "at": [
-    "src/ui/codexView.ts:85",
-    "src/ui/windows.ts:206",
-    "src/ui/windows.ts:282",
+    "src/ui/codexView.ts:86",
+    "src/ui/windows.ts:209",
     "src/ui/windows.ts:285",
-    "src/ui/windows.ts:311"
+    "src/ui/windows.ts:288",
+    "src/ui/windows.ts:314"
    ]
   },
   "win:inventory": {
@@ -30914,7 +30786,7 @@
    "key": "inventory",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 295,
+   "line": 298,
    "now": "Inventory",
    "voice": "label",
    "limit": 24,
@@ -30925,7 +30797,7 @@
    "key": "journal.said",
    "needs": [],
    "file": "src/ui/codexView.ts",
-   "line": 85,
+   "line": 86,
    "now": "",
    "voice": "label",
    "limit": 40,
@@ -30937,7 +30809,7 @@
    "key": "none_match",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 238,
+   "line": 241,
    "now": "Nothing here matches",
    "voice": "label",
    "limit": 24,
@@ -30948,7 +30820,7 @@
    "key": "pack.keys",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 302,
+   "line": 305,
    "now": "Shift-click: move · Right-click: half · Double-click: gather · 1-9: to hotbar · Q: drop",
    "voice": "label",
    "limit": 100,
@@ -30959,7 +30831,7 @@
    "key": "pack.sort_tip",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 296,
+   "line": 299,
    "now": "Merge stacks and sort the backpack (the hotbar stays as it is)",
    "voice": "label",
    "limit": 80,
@@ -30970,14 +30842,14 @@
    "key": "search",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 201,
+   "line": 204,
    "now": "Search",
    "voice": "label",
    "limit": 14,
    "assign": "system",
    "at": [
     "src/ui/play/making.ts:70",
-    "src/ui/windows.ts:201"
+    "src/ui/windows.ts:204"
    ]
   },
   "win:shop.coins": {
@@ -30985,7 +30857,7 @@
    "key": "shop.coins",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 467,
+   "line": 470,
    "now": "Your coins: {n}",
    "voice": "label",
    "limit": 30,
@@ -30999,7 +30871,7 @@
    "key": "shop.hint",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 279,
+   "line": 282,
    "now": "Shift-click an item in your pack to sell the stack. Sold items can be bought back until you leave. Shift-click Buy for up to 10.",
    "voice": "label",
    "limit": 150,
@@ -31010,7 +30882,7 @@
    "key": "shop.price_coins",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 487,
+   "line": 490,
    "now": "{n} c",
    "voice": "label",
    "limit": 16,
@@ -31020,8 +30892,8 @@
    ],
    "note": "the price on a row of a shop that is paid in coins; {n} is the price",
    "at": [
-    "src/ui/windows.ts:487",
-    "src/ui/windows.ts:493"
+    "src/ui/windows.ts:490",
+    "src/ui/windows.ts:496"
    ]
   },
   "win:shop.price_tokens": {
@@ -31029,7 +30901,7 @@
    "key": "shop.price_tokens",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 493,
+   "line": 496,
    "now": "{n} tokens",
    "voice": "label",
    "limit": 16,
@@ -31044,7 +30916,7 @@
    "key": "shop.tokens",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 469,
+   "line": 472,
    "now": "{item}: {n}",
    "voice": "label",
    "limit": 40,
@@ -31060,7 +30932,7 @@
    "key": "slot.body",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 46,
+   "line": 49,
    "now": "Body",
    "voice": "label",
    "limit": 10,
@@ -31068,7 +30940,7 @@
    "note": "the label under an armour slot, and the word put into {slot} of tip:slot_empty",
    "at": [
     "src/ui/play/stack.ts:61",
-    "src/ui/windows.ts:46"
+    "src/ui/windows.ts:49"
    ]
   },
   "win:slot.fuel": {
@@ -31076,15 +30948,15 @@
    "key": "slot.fuel",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 257,
+   "line": 260,
    "now": "'Fuel'",
    "voice": "label",
    "limit": 10,
    "assign": "system",
    "note": "the label under the furnace slot that takes fuel",
    "at": [
-    "src/ui/windows.ts:257",
-    "src/ui/windows.ts:267"
+    "src/ui/windows.ts:260",
+    "src/ui/windows.ts:270"
    ]
   },
   "win:slot.head": {
@@ -31092,7 +30964,7 @@
    "key": "slot.head",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 46,
+   "line": 49,
    "now": "Head",
    "voice": "label",
    "limit": 10,
@@ -31100,7 +30972,7 @@
    "note": "the label under an armour slot, and the word put into {slot} of tip:slot_empty",
    "at": [
     "src/ui/play/stack.ts:61",
-    "src/ui/windows.ts:46"
+    "src/ui/windows.ts:49"
    ]
   },
   "win:slot.legs": {
@@ -31108,7 +30980,7 @@
    "key": "slot.legs",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 46,
+   "line": 49,
    "now": "Legs",
    "voice": "label",
    "limit": 10,
@@ -31116,7 +30988,7 @@
    "note": "the label under an armour slot, and the word put into {slot} of tip:slot_empty",
    "at": [
     "src/ui/play/stack.ts:61",
-    "src/ui/windows.ts:46"
+    "src/ui/windows.ts:49"
    ]
   },
   "win:slot.ore": {
@@ -31124,7 +30996,7 @@
    "key": "slot.ore",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 255,
+   "line": 258,
    "now": "'Ore'",
    "voice": "label",
    "limit": 10,
@@ -31136,7 +31008,7 @@
    "key": "slot.trinket",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 179,
+   "line": 182,
    "now": "Trinket",
    "voice": "label",
    "limit": 10,
@@ -31148,7 +31020,7 @@
    "key": "smelting",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 258,
+   "line": 261,
    "now": "Smelting",
    "voice": "label",
    "limit": 24,
@@ -31159,16 +31031,16 @@
    "key": "sort",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 247,
+   "line": 250,
    "now": "'Sort'",
    "voice": "label",
    "limit": 10,
    "assign": "system",
    "note": "the button in the chest and in the pack whose tooltips are win:chest.sort_tip and win:pack.sort_tip",
    "at": [
-    "src/ui/play/pack.ts:78",
-    "src/ui/windows.ts:247",
-    "src/ui/windows.ts:296"
+    "src/ui/play/pack.ts:86",
+    "src/ui/windows.ts:250",
+    "src/ui/windows.ts:299"
    ]
   },
   "win:stash": {
@@ -31176,7 +31048,7 @@
    "key": "stash",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 246,
+   "line": 249,
    "now": "'Stash'",
    "voice": "label",
    "limit": 10,
@@ -31188,7 +31060,7 @@
    "key": "stats.attributes",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 459,
+   "line": 462,
    "now": "Attributes",
    "voice": "label",
    "limit": 16,
@@ -31199,14 +31071,14 @@
    "key": "stats.critical",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 458,
+   "line": 461,
    "now": "Critical",
    "voice": "label",
    "limit": 16,
    "assign": "system",
    "at": [
-    "src/ui/play/pack.ts:44",
-    "src/ui/windows.ts:458"
+    "src/ui/play/pack.ts:52",
+    "src/ui/windows.ts:461"
    ]
   },
   "win:stats.defense": {
@@ -31214,14 +31086,14 @@
    "key": "stats.defense",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 456,
+   "line": 459,
    "now": "Defense",
    "voice": "label",
    "limit": 16,
    "assign": "system",
    "at": [
-    "src/ui/play/pack.ts:42",
-    "src/ui/windows.ts:456"
+    "src/ui/play/pack.ts:50",
+    "src/ui/windows.ts:459"
    ]
   },
   "win:stats.level": {
@@ -31229,7 +31101,7 @@
    "key": "stats.level",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 455,
+   "line": 458,
    "now": "Level {n} · {xp}/{need} xp",
    "voice": "label",
    "limit": 40,
@@ -31245,7 +31117,7 @@
    "key": "stats.minions",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 458,
+   "line": 461,
    "now": "Minions",
    "voice": "label",
    "limit": 16,
@@ -31256,14 +31128,14 @@
    "key": "stats.speed",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 458,
+   "line": 461,
    "now": "Speed",
    "voice": "label",
    "limit": 16,
    "assign": "system",
    "at": [
-    "src/ui/play/pack.ts:45",
-    "src/ui/windows.ts:458"
+    "src/ui/play/pack.ts:53",
+    "src/ui/windows.ts:461"
    ]
   },
   "win:stats.to_spend": {
@@ -31271,7 +31143,7 @@
    "key": "stats.to_spend",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 459,
+   "line": 462,
    "now": "{n} to spend",
    "voice": "label",
    "limit": 20,
@@ -31281,8 +31153,8 @@
    ],
    "note": "follows win:stats.attributes in the same heading while points are unspent; today the code joins the two with a middle dot, and the loader joins them with a comma and a space",
    "at": [
-    "src/ui/play/pack.ts:87",
-    "src/ui/windows.ts:459"
+    "src/ui/play/pack.ts:95",
+    "src/ui/windows.ts:462"
    ]
   },
   "win:take_all": {
@@ -31290,7 +31162,7 @@
    "key": "take_all",
    "needs": [],
    "file": "src/ui/windows.ts",
-   "line": 245,
+   "line": 248,
    "now": "Take all",
    "voice": "label",
    "limit": 24,

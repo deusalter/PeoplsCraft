@@ -1,5 +1,6 @@
+// uilint: pending books
 // The pack's States tab (docs/rpg/DESIGN.md 2.11): each state the player is in, what it does and what ends it.
-import { el } from './hud';
+import { el } from './web/el';
 import type { StateRow } from './models/states';
 
 export function drawStates(root: HTMLElement, rows: readonly StateRow[]): void {

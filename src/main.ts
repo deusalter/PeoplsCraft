@@ -1,3 +1,6 @@
+// uilint: pending menus
+// the page's own rules first, so that each web view's own file, loaded with it, stands over them
+import './style.css';
 import { gameName, tx } from './core/text';
 import { PoolSource } from './client/poolsource';
 import { GEN } from './core/constants';
@@ -17,10 +20,9 @@ import { InlineSource } from './sim/chunksource';
 import { MemStorage, type Storage } from './sim/storage';
 import { IdbStorage, deleteWorld, storageReady } from './storage/idb';
 import { claimWorld } from './storage/lock';
-import './style.css';
 import { loadPixelFont } from './ui/pixelfont';
 import { type JoinChoice, type ServerInfo, TitleMenu, type WorldChoice, applyUiScale, loadSettings, noSaveText, playerToken } from './ui/menus';
-import { el } from './ui/hud';
+import { el } from './ui/web/el';
 import { WorkerPool } from './world/pool';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;

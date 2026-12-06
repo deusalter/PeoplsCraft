@@ -1,9 +1,10 @@
+// uilint: pending books
 // The Practice tab (docs/rpg/DESIGN.md 1.10): the crew's seats, the points, and one of the five trees at a time as four
 // rows of two nodes, each with its ranks as pips and what can be done with it.
 import { tx } from '../core/text';
 import type { WireOp } from '../net/protocol';
 import { nodeIndex } from '../data/skills';
-import { el } from './hud';
+import { el } from './web/el';
 import type { SkillsModel, TreeKey } from './models/skills';
 
 /** The tree last shown, kept while the pack is closed and opened again. */

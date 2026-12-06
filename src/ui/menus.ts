@@ -1,4 +1,6 @@
+// uilint: pending menus
 // Title / world-select screen, pause menu, settings and the death screen.
+import './web/menus.css';
 import { tx } from '../core/text';
 import { GAME_TITLE } from '../core/constants';
 import { strSeed } from '../core/noise';
@@ -7,7 +9,7 @@ import { NAME_RE, TOKEN_KEY } from '../net/protocol';
 import { GfxSettings, PRESETS } from '../render/gfx';
 import { type WorldSummary, deleteWorld, listWorlds } from '../storage/idb';
 import { claimWorld } from '../storage/lock';
-import { el } from './hud';
+import { el } from './web/el';
 import { ashlar } from './kit/art/button';
 import { HEX, ci } from './kit/palette';
 import { TitleScene, sceneLayout, unitScale } from './titlescene';

@@ -55,6 +55,9 @@ export class PlayHost {
 
   constructor(o: HostOptions = {}) {
     this.root = new Root({ icons: o.icons, keys: 'host', pointer: 'modal', words: o.small ? { small: o.small } : undefined, onCue: (c) => this.onCue?.(c) });
+    // under the web windows and menus still standing (their own layers start at 20), over the world; the pointer over all
+    this.root.canvas.style.zIndex = '10';
+    this.root.pointerCanvas.style.zIndex = '65';
   }
 
   /** The HUD's tree, built again whenever `rev` changes. */

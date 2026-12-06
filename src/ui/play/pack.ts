@@ -30,6 +30,14 @@ function tonesOf(k: string | undefined): Tones {
   return style === 'ranged' ? ['timber.lt', 'timber.face', 'timber.sh'] : style === 'magic' ? ['arm.lt', 'arm', 'arm.dk'] : style === 'summon' ? ['growth.lt', 'growth', 'growth.dk'] : ['stone.lt', 'stone.face', 'stone.sh'];
 }
 
+/** The picture each state is drawn with in its frame: the thing that gives it where there is one, else a mark of the
+ *  interface's own. */
+const STATE_ICON: Record<string, string> = {
+  spore: 'spore_sac', ironbark: 'ironbark', swift: 'swiftroot', fed: 'cooked_meat', burn: 'ember_arrow',
+  draw: 'mark:creatures', loose: 'mark:matter', overdrive: 'mark:skills', dawn: 'mark:guide',
+};
+export const stateIcon = (key: string, icon: string): string => STATE_ICON[key] ?? icon;
+
 /** "0:38": minutes and seconds left. */
 export const clockText = (s: number): string => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
@@ -95,7 +103,7 @@ export function packWindow(g: PlayGame, tab: PackTab, openSkills: () => void): P
       narrowTab, onNarrowTab: (i) => { narrowTab = i; ui.cue('tab'); bump(ui); },
       statesTitle: tx('ui.core:states'), noStates: tx('ui.core:no_states'),
       states: states.map((s) => ({
-        id: `state:${s.key}`, icon: s.icon, name: s.name, does: s.does || (s.stacks !== null ? String(s.stacks) : ''),
+        id: `state:${s.key}`, icon: stateIcon(s.key, s.icon), name: s.name, does: s.does || (s.stacks !== null ? String(s.stacks) : ''),
         time: s.seconds !== null ? clockText(s.seconds) : '', good: !s.bad, low: s.seconds !== null && s.seconds <= 10,
         tip: { lines: [{ text: s.name, c: s.bad ? 'blood.lt' : 'growth.lt' }, ...(s.ends ? [{ text: s.ends, c: 'root.4' as const }] : [])], delay: 0 },
       })),

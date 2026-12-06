@@ -1,3 +1,4 @@
+// uilint: pending menus
 // The title's picture: the ground cut through at night, drawn in the interface's palette one canvas pixel to the unit
 // and scaled up by a whole number, so it sits on the same grid as the menu's letters and slabs.
 //

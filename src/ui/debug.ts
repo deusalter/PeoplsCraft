@@ -1,3 +1,4 @@
+// uilint: pending menus
 // F3 overlay: frame timing, chunk and draw statistics, position.
 export class DebugOverlay {
   readonly el: HTMLElement;

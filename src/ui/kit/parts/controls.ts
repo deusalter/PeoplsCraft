@@ -44,6 +44,7 @@ export function field(o: FieldOpts): Node {
     id: o.id, x: o.x, y: o.y, w, h,
     focus: true,
     field: { value: o.value, limit: o.limit, allow: o.allow, password: o.password, textX: 4 },
+    read: { field: { value: o.ui.field(o.id)?.value ?? o.value, placeholder: o.placeholder ?? '', password: !!o.password } },
     // A press focuses the field; building again marks it as moving, so that its caret blinks.
     on: { text: (st) => { o.onText?.(st.value); o.ui.wake(); }, down: () => o.ui.invalidate() },
     paint: (s) => {
@@ -102,6 +103,7 @@ export function checkbox(o: CheckOpts): Node {
   return {
     id: o.id, x: o.x, y: o.y, w, h: 12,
     focus: true, takes: true,
+    read: { label: o.label, on: o.on },
     on: { click: () => o.onToggle?.(!o.on) },
     paint: (s, live) => {
       const l = lv(live, o.force);

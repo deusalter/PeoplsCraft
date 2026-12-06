@@ -18,7 +18,7 @@ import type { BoxBatch } from '../../src/render/batches';
 import type { ItemModels } from '../../src/render/itemModel';
 import { DEAD_HIDE, HURT_T, PlayerRender, PlayerView, SWING_T, TOPPLE_T, crackStage } from '../../src/render/playerView';
 import type { Fx } from '../../src/sim/fx';
-import { TAG_LOOK, TAG_R, hudKey, pingAt, screenAt, tagFill, tagSight, tagText } from '../../src/ui/hud';
+import { TAG_LOOK, TAG_R, hudKey, pingAt, screenAt, tagFill, tagSight, tagText } from '../../src/ui/play/tags';
 import type { World } from '../../src/world/world';
 
 class Wire implements Transport {

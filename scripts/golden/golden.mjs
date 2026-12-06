@@ -9,6 +9,8 @@
 // entities, creatures and homes are the simulation's alone and are read where it runs, through T.ask
 // (this page, or the simulation's worker with &worker), so those reads and the few pokes return promises.
 
+import { uiDriver } from './ui.mjs';
+
 /** Runs inside the page. R reads state; D does the few things a player has no input for. */
 export async function installHelpers() {
   const g = () => T.game;
@@ -53,7 +55,7 @@ export async function installHelpers() {
     mobs: () => (remote ? get(`/mobs?dim=${g().dim}`) : inRealm((r) => r.mobs.list.filter((m) => m.active).map((m) => ({ id: m.id, key: m.def.key, x: m.x, y: m.y, z: m.z, h: m.h, hp: m.hp, boss: !!m.boss })))),
     spawnPoint: () => g().spawn,
     homes: () => (remote ? get('/homes') : T.ask((sim) => sim.npcs.homes.map((h) => ({ x: h.x, y: h.y, z: h.z, npc: h.npc })))),
-    winOpen: () => !document.querySelector('#win')?.classList.contains('hidden'),
+    winOpen: () => window.T.ui.open().window !== null,
     deathScreen: () => g().menu.dead,
     /** Highest block in a column and its key. */
     top: (x, z) => { const w = g().world; let y = 250; while (y > 0 && !w.getBlock(x, y, z)) y--; return { y, key: KEYS[w.getBlock(x, y, z)] }; },
@@ -103,6 +105,7 @@ export function driver(page, log) {
     if (!ok) throw new Error(`timed out waiting for ${what}`);
   };
   const runMs = (ms) => ev((m) => T.run(m), ms);
+  const ui = uiDriver(page, runMs);
   const cmd = (c) => ev((x) => T.cmd(x), c);
   const boot = async () => {
     await page.waitForFunction(() => window.T, null, { timeout: 60000 });
@@ -116,7 +119,7 @@ export function driver(page, log) {
     if (i < 0) throw new Error(`no ${k} in the inventory`);
     if (i > 8) {
       await keyPress('KeyE'); await winOpen();
-      await page.hover(slotSel(invView(13, i)));
+      await ui.hoverView(invView(13, i));
       await keyPress('Digit9');
       await closeWin();
       i = await ev((key) => R.slotOf(key), k);
@@ -156,18 +159,11 @@ export function driver(page, log) {
   /** Index of a window slot in document order; see Windows.build (equipment 3, trinkets 5, then the middle, then pack 9-35, hotbar 0-8). */
   const invView = (base, i) => (i >= 9 ? base + i - 9 : base + 27 + i);
   const slotSel = (v) => `#win [data-v="${v}"]`;
-  const clickSlot = async (v, opts = {}) => { await page.click(slotSel(v), opts); await runMs(40); };
+  // presses on a window's slots go through the readout of the drawn interface, or the DOM of a window still web (ui.mjs)
+  const clickSlot = (v, opts = {}) => ui.clickView(v, opts);
   const winOpen = () => until(() => R.winOpen(), null, 5000, 'the window to open');
   const closeWin = async () => { await keyPress('Escape'); await until(() => !R.winOpen(), null, 5000, 'the window to close'); await grab(); };
-  const bookCraft = async (query, button) => {
-    await page.fill('#win input.search', query);
-    await runMs(40);
-    const vis = page.locator('#book [data-r]:not(.hidden)');
-    const n = await vis.count();
-    if (n !== 1) throw new Error(`recipe search "${query}" shows ${n} recipes`);
-    await vis.first().click(button);
-    await runMs(60);
-  };
+  const bookCraft = (query, button) => ui.bookCraft(query, button);
   /** Walk into the middle of the nearest gate sheet, hop onto its sill if needed, stand still until it
    *  carries the player to dimension `to`, and wait there for the landing. */
   const enterGate = async (to) => {

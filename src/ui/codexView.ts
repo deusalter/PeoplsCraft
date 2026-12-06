@@ -1,3 +1,4 @@
+// uilint: pending books
 // The two pages of what the crew has (plan D and E): Known, the bestiary and the codex, and the Guide, the journal of
 // tasks. Each page is a model, made from the shared flags alone, and a drawing of it; a later pass that draws every
 // window anew replaces only the drawing.
@@ -5,7 +6,7 @@ import { hasText, tx } from '../core/text';
 import { CODEX_NAMES, SUBJECTS, type Step, cxFlag } from '../data/codex';
 import { NPCS } from '../data/npcs';
 import { QUESTS } from '../data/quests';
-import { el } from './hud';
+import { el } from './web/el';
 import type { RpgMirror } from '../client/rpg';
 import type { Inventory } from '../sim/inventory';
 import { type AskedRow, NONE_YET, asksModel, carryLine } from './models/asks';
