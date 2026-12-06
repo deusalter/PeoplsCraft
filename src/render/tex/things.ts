@@ -1369,7 +1369,7 @@ icon('skyfruit', {
 // Wild berries: a truss of small red berries, each on its own short stalk along a hanging stem, under
 // the leaf of the bush it was picked from.
 icon('berries', {
-  pal: { K: 'root.0', a: 'blood', b: 'blood.dk', c: 'blood.lt', d: 'pine.face', e: 'pine.lt', f: 'pine.sh', g: 'timber.sh' },
+  pal: { K: 'root.0', a: 'blood', b: 'blood.dk', c: 'blood.lt', d: 'pine.lt', e: 'pine.hi', f: 'pine.sh', g: 'pine.face' },
   px: [
     '..KK............',
     '.KdeK...........',

@@ -22,11 +22,11 @@ icon('wood_pickaxe', {
     '........KbabK...',
     '.....KKKgggdK...',
     '....KdggcKgddK..',
-    '.....KgcK.KgdK..',
-    '....KgcK..KggK..',
-    '...KgcK....KK...',
-    '..KgcK..........',
-    '.KgcK...........',
+    '.....KfgK.KgdK..',
+    '....KfgK..KggK..',
+    '...KfgK....KK...',
+    '..KfgK..........',
+    '.KfgK...........',
     '..KK............',
   ],
 });
@@ -109,7 +109,7 @@ icon('lumenite_pickaxe', {
 // A heavy cinder pick: a thick dark head, a hammer face at the back and one pick point with a hot edge.
 // The haft charred in the forge, a heavy knob of the metal at its butt.
 icon('cinder_pickaxe', {
-  pal: { K: 'root.0', a: 'cinder.dk', b: 'cinder.face', c: 'cinder.lt', d: 'cinder.sh', e: 'ink', f: 'ink.faded', g: 'timber.sh' },
+  pal: { K: 'root.0', a: 'cinder.dk', b: 'cinder.face', c: 'cinder.lt', d: 'cinder.sh', e: 'ink.faded', f: 'timber.sh', g: 'timber.face' },
   px: [
     '................',
     '................',
@@ -355,16 +355,16 @@ icon('lumenite_axe', {
 // A cinder axe, heavy and dark: a deep bearded blade with a hammer poll, its edge still showing the heat.
 // The haft charred in the forge, a heavy knob of the metal at its butt.
 icon('cinder_axe', {
-  pal: { K: 'root.0', a: 'cinder.dk', b: 'cinder.face', c: 'cinder.lt', d: 'cinder.sh', e: 'ink', f: 'ink.faded' },
+  pal: { K: 'root.0', a: 'cinder.dk', b: 'cinder.face', c: 'cinder.lt', d: 'cinder.sh', e: 'ink.faded', f: 'timber.sh' },
   px: [
     '................',
     '........KKK.....',
-    '......KKdddKK...',
-    '.....KcdaddbbK..',
-    '....KcddadabbeK.',
-    '....KcdddaabeK..',
-    '....KcddaafeK...',
-    '....KcdddfeK....',
+    '......KKbbbKK...',
+    '.....KccbdbbbK..',
+    '....KccbbdbbbdK.',
+    '....KccbddbbdK..',
+    '....KccbddfeK...',
+    '....KcbddfeK....',
     '.....KcdfeK.....',
     '......KfeK......',
     '.....KfeK.......',
@@ -596,7 +596,7 @@ icon('lumenite_shovel', {
 // colour where it was last drawn.
 // The haft charred in the forge, a heavy knob of the metal at its butt.
 icon('cinder_shovel', {
-  pal: { K: 'root.0', a: 'cinder.dk', b: 'cinder.face', c: 'cinder.hi', d: 'cinder.lt', e: 'cinder.pit', f: 'cinder.sh', g: 'ink', h: 'ink.faded' },
+  pal: { K: 'root.0', a: 'cinder.dk', b: 'cinder.face', c: 'cinder.hi', d: 'cinder.lt', e: 'cinder.pit', f: 'cinder.sh', g: 'ink.faded', h: 'timber.sh' },
   px: [
     '...........K....',
     '..........KdK...',
@@ -837,16 +837,16 @@ icon('lumenite_sword', {
 // A cinder sword, heavy: a broad blade that widens toward a clipped point, dark, its edge showing the heat.
 // The grip charred wood.
 icon('cinder_sword', {
-  pal: { K: 'root.0', a: 'cinder.dk', b: 'cinder.lt', c: 'cinder.sh', d: 'ink', e: 'ink.faded' },
+  pal: { K: 'root.0', a: 'cinder.dk', b: 'cinder.lt', c: 'cinder.sh', d: 'ink.faded', e: 'timber.sh' },
   px: [
     '..........KKKK..',
     '.........KbbbbK.',
-    '........KbccaaK.',
-    '.......KbccaaK..',
-    '......KbccaaK...',
-    '.....KbccaaK....',
-    '....KbccaaK.....',
-    '....KbcaaK......',
+    '........KbbcaaK.',
+    '.......KbbcaaK..',
+    '......KbbcaaK...',
+    '.....KbbcaaK....',
+    '....KbbcaaK.....',
+    '....KbbcaK......',
     '...KacaaK.......',
     '..KaaaaK........',
     '...KedK.........',
