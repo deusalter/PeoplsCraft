@@ -36,7 +36,9 @@ const TEXT = path.join(HERE, 'text');
 const NAMES = path.join(HERE, '..', 'names.json');
 const ASSIGNMENTS = ['items-a', 'items-b', 'creatures', 'people', 'system', 'sites',
   // step 5 (docs/rpg/DESIGN.md 0.8): one file for each part's lines
-  'rpg-harm', 'rpg-skills', 'rpg-gear', 'rpg-standing', 'rpg-asks', 'rpg-elders', 'rpg-stores', 'rpg-map', 'rpg-turn', 'rpg-stones'];
+  'rpg-harm', 'rpg-skills', 'rpg-gear', 'rpg-standing', 'rpg-asks', 'rpg-elders', 'rpg-stores', 'rpg-map', 'rpg-turn', 'rpg-stones',
+  // step 6 (docs/ui/WIRING.md 1.8): the drawn interface's words, one file to each builder
+  'ui-core', 'ui-benches', 'ui-books', 'ui-crew', 'ui-menus'];
 /** An entry of step 5 that the source does not read yet waits for the part that builds it: it is not missing. */
 const waits = (e) => e.planned && e.assign.startsWith('rpg-');
 
@@ -277,7 +279,7 @@ function selftest() {
     'items-a.json': { 'gear.desc:j': 'Flint on a shaft, fletched with grouse feather.' }, 'sites.json': { 'site.sight:i': 'Single dressed stones run out from the shore and stop.',
       'codex.read:n': 'Iron bars lay in the floor, so born hunters failed here, it seems.' },
     // the ten files of step 5, empty until their parts write in them
-    ...Object.fromEntries(ASSIGNMENTS.filter((a) => a.startsWith('rpg-')).map((a) => [a + '.json', {}])),
+    ...Object.fromEntries(ASSIGNMENTS.filter((a) => a.startsWith('rpg-') || a.startsWith('ui-')).map((a) => [a + '.json', {}])),
   };
   const run = (change) => {
     const f = JSON.parse(JSON.stringify(good)); const raw = new Map();

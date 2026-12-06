@@ -38,13 +38,15 @@ import { SHOT } from './sim/rules';
 import type { PlayerStats } from './sim/stats';
 import { oldGait, oldPlanted } from './sim/old';
 import { RpgMirror } from './client/rpg';
-import { openMap } from './ui/mapView';
 import { type MapModel, mapModel } from './ui/models/map';
 import { DebugOverlay } from './ui/debug';
 import { Hud, el } from './ui/hud';
 import { GameMenu, Settings, noSaveText } from './ui/menus';
 import { QuestView } from './ui/questView';
-import { Windows } from './ui/windows';
+import { makeHost, type PlayHost } from './ui/play/host';
+import { installKeys } from './ui/play/keys';
+import { PlayWindows } from './ui/play/registry';
+import type { Social } from './client/social';
 import { Climate } from './world/gen/climate';
 import type { WorkerPool } from './world/pool';
 import { standsAt } from './world/gen/structures';
@@ -91,7 +93,9 @@ export class Game {
   readonly ents: EntityStore;
   /** The mirrors of step 5 state (docs/rpg/DESIGN.md 0.7). */
   readonly rpg = new RpgMirror();
-  readonly icons: Icons; readonly models: ItemModels; readonly hud: Hud; readonly win: Windows; readonly menu: GameMenu;
+  readonly icons: Icons; readonly models: ItemModels; readonly hud: Hud; readonly win: PlayWindows; readonly menu: GameMenu;
+  /** The kit's root and what is mounted on it (docs/ui/WIRING.md 1). */
+  readonly host: PlayHost;
   readonly quests: QuestView;
   time = 0; ready = false; paused = false;
   prof = { world: 0, tick: 0, render: 0 };
@@ -154,9 +158,14 @@ export class Game {
   get deathAt(): [number, number, number, number] | null { return this.invc.deathAt; }
   /** What the open shop bought from the player and still offers back, oldest first. */
   get sold(): readonly { id: number; it: Item; price: number }[] { return this.invc.sold; }
+  /** Who else is here, what was said, where they pointed. */
+  get social(): Social { return this.hud.social; }
+  /** The townsperson, or a fire, that a shop window opens for. */
+  npc(key: string): NpcDef | undefined { return key === 'fire' ? FIRE_SHOP : NPCS.find((q) => q.key === key); }
 
   constructor(canvas: HTMLCanvasElement, readonly ui: HTMLElement, readonly cfg: GameConfig) {
     const s = this.session = cfg.session;
+    const g = this;
     this.gfx = new Gfx(canvas);
     this.icons = new Icons(this.gfx.atlas); this.models = new ItemModels(this.gfx.atlas, this.icons);
     this.pool = cfg.pool;
@@ -174,7 +183,17 @@ export class Game {
     this.ents = new EntityStore(this, this.models); this.ents.connect(s);
     this.rpg.connect(s); this.ents.onGone = (id) => this.rpg.forget(id);
     this.gfx.scene.add(this.ents.mobRender.shadows.mesh, this.ents.dropRender.group, this.ents.playerRender.group);
-    this.hud = new Hud(ui, this); this.win = new Windows(ui, this); this.win.channel = this.invc; this.menu = new GameMenu(ui, this);
+    // the route of every key goes in ahead of Input's own listener
+    this.host = makeHost({ small: tx('ui.core:small') });
+    this.hud = new Hud(ui, this); this.win = new PlayWindows(this.host, this, ui); this.menu = new GameMenu(ui, this);
+    installKeys(this.host, {
+      get ready() { return g.ready; }, get menu() { return g.menu; }, get stats() { return g.stats; }, get input() { return g.input; }, get win() { return g.win; },
+      chatOpen: () => this.hud.chat.isOpen, openChat: (p) => this.hud.chat.open(p), roster: (on) => this.hud.roster.show(on), ping: () => this.hud.ping(),
+      toggleHud: () => { this.hudOn = !this.hudOn; this.hud.setVisible(this.hudOn); }, toggleDebug: () => this.debug.toggle(),
+    });
+    // a window up frees the pointer; the last one down asks for it back. A refused lock leaves the game running unlocked,
+    // and the tick says "Click to take control" until a press on the world takes it
+    this.host.onModal((on) => { this.input.uiMode = on; if (on) this.input.unlock(); else void this.input.lock(); });
     this.debug = new DebugOverlay(ui);
     this.quests = new QuestView(this);
     this.fx = new FxPlay(this); this.fx.connect(s);
@@ -199,7 +218,6 @@ export class Game {
     this.loading = el('div', '#loading', ui);
     this.loading.innerHTML = loadingBox();
 
-    this.input.onKey = (code, e) => this.onKey(code, e);
     this.input.onLockChange = (locked) => {
       if (locked) { this.audio.unlock(); if (this.paused && !this.menu.open) { this.paused = false; this.hud.setPrompt(null); } }
       else if (!this.input.uiMode && this.ready && !this.stats.dead) this.menu.pause();
@@ -414,29 +432,6 @@ export class Game {
     this.loadMsg = msg;
     if (!this.loading) { this.loading = el('div', '#loading', this.ui); this.loading.innerHTML = loadingBox(); }
   }
-  // ---- input ----------------------------------------------------------------------------------
-  private onKey(code: string, e: KeyboardEvent): boolean {
-    if (!this.ready || this.menu.dead) return false;
-    if (code === 'Escape') { if (this.win.open) this.win.close(); else if (this.menu.open) this.menu.escape(); else this.menu.pause(); return true; }
-    if (this.menu.open) return false;
-    if (this.win.open && this.win.key(code, e)) return true;
-    if (code === 'KeyE') { if (this.win.open) this.win.close(); else this.win.show('inv'); return true; }
-    // docs/rpg/DESIGN.md 10.1: M opens the map
-    if (code === 'KeyM' && !this.win.open) {
-      return openMap(this.ui, {
-        model: (tab, scale) => this.mapInput(tab, scale),
-        mark: (d, x, z, i) => this.session.send({ t: 'mark', d, x, z, i }), unmark: (id) => this.session.send({ t: 'unmark', id }),
-        travel: () => this.session.send({ t: 'travel' }),
-        opened: () => { this.input.uiMode = true; this.input.unlock(); }, closed: () => { this.input.uiMode = false; void this.input.lock(); },
-      });
-    }
-    if (code === 'KeyG') { this.win.toggleGuide(); return true; }
-    if (code === 'KeyK') { this.win.toggleCodex(); return true; }
-    if (code === 'F3') { this.debug.toggle(); return true; }
-    if (code === 'F1') { this.hudOn = !this.hudOn; this.hud.setVisible(this.hudOn); return true; }
-    return false;
-  }
-
   // ---- the fixed step ----------------------------------------------------------------------------------
   /** The client's half of a tick: keys, the body, what the hands do, and the movement message that tells the host of it. */
   private tick(dt: number): void {
@@ -628,6 +623,7 @@ export class Game {
     this.gfx.render(this.ready && !this.stats.dead && this.hudOn);
     if (this.win.open) this.win.refresh();
     this.hud.update(dt);
+    this.host.frame();
     this.audio.update();
     const t3 = performance.now(), pr = this.prof;
     if (this.ready && !this.still && !document.hidden && this.world.uploadsThisFrame === 0) this.gfx.tune(dt * 1000, t3 - t0);

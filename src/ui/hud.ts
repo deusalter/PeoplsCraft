@@ -161,8 +161,6 @@ export class Hud {
   /** The ray of the tag being placed (eye, direction, length), and its terrain test, bound once. */
   private tq = [0, 0, 0, 0, 0, 0, 0];
   private tagHidden = (): boolean => { const q = this.tq; raycast(this.g.world, q[0], q[1], q[2], q[3], q[4], q[5], q[6], ray, false, true); return ray.hit; };
-  private keyDown = (e: KeyboardEvent): void => this.onKeyDown(e);
-  private keyUp = (e: KeyboardEvent): void => { if (e.code === 'Tab') this.roster.show(false); };
 
   constructor(ui: HTMLElement, private g: Game) {
     const r = this.root = el('div', '#hud', ui);
@@ -227,22 +225,8 @@ export class Hud {
       closed: () => { g.input.uiMode = false; void g.input.lock(); },
     });
     this.roster = new RosterView(r, so, () => g.player);
-    // ahead of the game's own key handling on the window, so that T and / open this line and not another
-    window.addEventListener('keydown', this.keyDown, true);
-    window.addEventListener('keyup', this.keyUp, true);
-    window.addEventListener('blur', () => this.roster.show(false));
   }
 
-  /** Enter, T or / open the chat line (/ with a slash in it), Tab shows who is here while held, V pings. */
-  private onKeyDown(e: KeyboardEvent): void {
-    const g = this.g, t = e.target as HTMLElement | null;
-    const k = hudKey(e.code, e.repeat, { typing: !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA'),
-      busy: !g.ready || g.menu.open || g.menu.dead || g.win.open || this.chat.isOpen, locked: g.input.locked, dead: g.stats.dead });
-    if (!k) return;
-    if (k === 'list') { this.roster.show(true); return; }
-    e.preventDefault(); e.stopImmediatePropagation();
-    if (k === 'ping') this.ping(); else this.chat.open(k === 'command' ? '/' : '');
-  }
   /** A ping on the block looked at, or PING_REACH blocks along the view when nothing is there. */
   ping(): void {
     const p = this.g.player, d = p.dir(this.v), q = pingAt(this.g.world, p.x, p.y + p.eye, p.z, d.x, d.y, d.z, this.pq);

@@ -21,6 +21,12 @@ export interface RootOptions {
   /** Keys the interface did not use, for the game's bindings. */
   onKey?(e: KeyboardEvent): void;
   onCue?(c: Cue): void;
+  /** 'host': the root adds no key listener of its own and the page's host offers keys through `useKey`. */
+  keys?: 'own' | 'host';
+  /** 'modal': the canvas takes the pointer only while a modal layer is up, so that presses reach the world beneath. */
+  pointer?: 'all' | 'modal';
+  /** The words the root itself draws, as the page's text gives them. */
+  words?: { small: string };
 }
 
 export interface MountOptions {
@@ -35,7 +41,7 @@ export interface MountOptions {
   outside?: (e: PointerEv) => void;
 }
 
-interface Rect { x: number; y: number; w: number; h: number }
+export interface Rect { x: number; y: number; w: number; h: number }
 interface Placed { n: Node; ax: number; ay: number; clip: Rect | null; parent: Placed | null }
 interface Mount extends MountOptions { tree: Node | null; placed: Placed[]; lastRev: unknown; stale: boolean }
 
@@ -95,6 +101,8 @@ export class Root implements Ui {
   private restSince = 0;
   private tipShown = false;
   private wheelRest = 0;
+  private modalWas = false;
+  private modalCbs: ((on: boolean) => void)[] = [];
 
   constructor(private opts: RootOptions = {}) {
     const host = opts.host ?? document.body;
@@ -164,6 +172,14 @@ export class Root implements Ui {
 
   private prepare(s: BaseSurface): void { s.setIcons(this.icons); s.strict = this.strict; }
 
+  setIcons(src: IconSource): void {
+    this.icons = src;
+    if (this.surface) this.prepare(this.surface);
+    if (this.psurface) this.prepare(this.psurface);
+    this.heldDrawn = null;
+    this.invalidate();
+  }
+
   setScale(choice: 'auto' | number): void {
     this.choice = choice;
     const { W, H } = this.layout;
@@ -176,13 +192,44 @@ export class Root implements Ui {
   mount(layer: Layer, m: MountOptions): void {
     this.mounts.set(layer, { ...m, tree: null, placed: [], lastRev: undefined, stale: true });
     this.dirty = true;
+    this.modalChanged();
   }
 
   unmount(layer: Layer): void {
-    this.mounts.delete(layer);
+    if (!this.mounts.delete(layer)) return;
     this.hover = null;
     this.pressed = null;
     this.dirty = true;
+    this.modalChanged();
+  }
+
+  /** A modal layer is mounted. */
+  get modal(): boolean {
+    for (const m of this.mounts.values()) if (m.modal) return true;
+    return false;
+  }
+
+  /** Called with true when the first modal layer goes up and false when the last comes down. */
+  onModal(cb: (on: boolean) => void): void { this.modalCbs.push(cb); }
+
+  private modalChanged(): void {
+    const on = this.modal;
+    if (this.opts.pointer === 'modal') {
+      this.canvas.style.pointerEvents = on ? 'auto' : 'none';
+      if (!on) { this.pointerShown = false; this.hover = null; this.paintPointer(); }
+    }
+    if (on === this.modalWas) return;
+    this.modalWas = on;
+    if (!on && this.focusId) this.focusOn(null);
+    for (const cb of this.modalCbs) cb(on);
+  }
+
+  /** The tree a layer was last built into, each node with its place on the virtual screen, in paint order. */
+  tree(layer: Layer): { n: Node; x: number; y: number; clip: Rect | null; parent: number }[] {
+    const m = this.mounts.get(layer);
+    if (!m) return [];
+    const idx = new Map<Placed, number>();
+    return m.placed.map((p, i) => { idx.set(p, i); return { n: p.n, x: p.ax, y: p.ay, clip: p.clip, parent: p.parent ? idx.get(p.parent) ?? -1 : -1 }; });
   }
 
   invalidate(layer?: Layer): void {
@@ -340,7 +387,7 @@ export class Root implements Ui {
   paintTo(s: BaseSurface): void {
     if (s instanceof CanvasSurface) s.clear();
     if (!this.layout.s) {
-      const msg = 'The window is too small';
+      const msg = this.opts.words?.small ?? '';
       s.text(msg, Math.floor((s.w - measure(msg)) / 2), Math.floor((s.h - 10) / 2), 'salt', true);
       return;
     }
@@ -427,10 +474,12 @@ export class Root implements Ui {
     window.addEventListener('pointerup', (e) => this.onUp(e));
     c.addEventListener('pointerleave', () => { this.pointerShown = false; this.hoverAt(-9999, -9999, false); this.paintPointer(); });
     c.addEventListener('wheel', (e) => this.onWheel(e), { passive: false });
-    window.addEventListener('keydown', (e) => this.onKey(e));
+    if (this.opts.keys !== 'host') window.addEventListener('keydown', (e) => this.onKey(e));
+    if (this.opts.pointer === 'modal') this.canvas.style.pointerEvents = 'none';
   }
 
   private onMove(e: PointerEvent): void {
+    if (this.opts.pointer === 'modal' && !this.modalWas) return;
     const [x, y] = this.unitAt(e.clientX, e.clientY);
     this.pointerShown = true;
     if (this.focusVisible) { this.focusVisible = false; this.dirty = true; }
@@ -479,6 +528,7 @@ export class Root implements Ui {
   }
 
   private onUp(e: PointerEvent): void {
+    if (this.opts.pointer === 'modal' && !this.modalWas) { this.pressed = null; return; }
     const pr = this.pressed;
     if (!pr || pr.button !== e.button) return;
     const [x, y] = this.unitAt(e.clientX, e.clientY);
@@ -537,6 +587,14 @@ export class Root implements Ui {
     if (k.key === 'Escape') { this.focusOn(null); this.dirty = true; return; }
     this.useKey(k);
     this.dirty = true;
+  }
+
+  /** A key the page's host offers (with `keys: 'host'`); true when the interface used it. */
+  offerKey(e: KeyboardEvent): boolean {
+    if (!this.useKey(this.keyEv(e))) return false;
+    e.preventDefault();
+    this.dirty = true;
+    return true;
   }
 
   private useKey(k: KeyEv): boolean {

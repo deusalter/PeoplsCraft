@@ -363,7 +363,7 @@ const world = document.getElementById('world');
 if (world) world.style.display = screen.world && !strict ? 'block' : 'none';
 document.body.style.background = strict ? HEX[COLOURS.indexOf('stone.pit')] : '#000';
 
-const ui = new Root({
+const ui = new Root({ words: { small: "The window is too small" },
   strict,
   scale: scaleParam ? Math.max(1, Math.floor(Number(scaleParam)) || 1) : 'auto',
   icons: (k) => ITEMS[k] ?? TAB_MARKS[k] ?? SAMPLE_ICONS[k] ?? ICONS[k] ?? null,

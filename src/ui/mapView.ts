@@ -283,3 +283,5 @@ export function openMap(root: HTMLElement, host: MapHost): boolean {
 }
 /** Whether the map is open. */
 export const mapOpen = (): boolean => openNow !== null;
+/** Closes the map when it is open. */
+export const closeMap = (): void => { openNow?.(); };

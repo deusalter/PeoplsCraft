@@ -360,6 +360,13 @@ const SURFACES = {
   'folk.draw':    { about: 'The wayfinder, when what draws stands near the beds (7.5)', voice: 'born', limit: 120, assign: 'rpg-turn' },
   'folk.sit':     { about: 'Townsperson who sits at a great stone; key is <who>.<asked|dusk|held|dark> (11.8)', voice: 'born', limit: 120, assign: 'rpg-stones' },
   'stone.ui':     { about: 'Words of the sit list, the charge and the held-stone strip (11.8)', voice: 'label', limit: 48, assign: 'rpg-stones' },
+  // ---- step 6 (docs/ui/WIRING.md 1.8): the words of the drawn interface, one file to each builder. A lane adds its own
+  // surface here, in its own block, and its entries in its block below ----
+  'ui.core':      { about: 'Words of the drawn pack, HUD and tooltips (docs/ui/WIRING.md 6.1)', voice: 'label', limit: 48, assign: 'ui-core' },
+  // -- lane benches (ui-benches): surfaces here
+  // -- lane books (ui-books): surfaces here
+  // -- lane crew (ui-crew): surfaces here
+  // -- lane menus (ui-menus): surfaces here
 };
 /** The file each step 5 entry is written in where its surface is shared with step 4 or another part (0.8). */
 const RPG_ASSIGN = new Map();
@@ -565,6 +572,9 @@ for (const [key, steps] of CODEX) {
   for (const st of steps) add('codex.' + st, key, { needs, planned: true });
 }
 // ---- step 5: every entry of the Text headings of docs/rpg/DESIGN.md, in the file of its part (0.8) ----
+/** The core's words of step 6 (ui-core.json), and the slots of those that take any. */
+const UI_CORE = ['small'];
+const UI_CORE_SLOTS = {};
 {
   const TOWNSFOLK = ['wayfinder', 'provisioner', 'smith', 'apothecary', 'tinker', 'runescribe', 'beastcaller'];
   const ELDERS = ['elder_shade', 'elder_lurker', 'elder_gnawer', 'elder_knight', 'elder_stalker', 'elder_thorn', 'elder_bat', 'elder_ray', 'elder_shard'];
@@ -575,6 +585,12 @@ for (const [key, steps] of CODEX) {
   const DESERTER_ASKS = new Set(['sandstore', 'altar2', 'fuel']);
   const R = [];   // [surface, key, file, options]
   const e = (surface, key, file, o = {}) => R.push([surface, key, file, o]);
+  // step 6, the core (docs/ui/WIRING.md 6.1)
+  for (const k of UI_CORE) e('ui.core', k, 'ui-core', UI_CORE_SLOTS[k] ? { slots: UI_CORE_SLOTS[k] } : {});
+  // -- lane benches: entries here
+  // -- lane books: entries here
+  // -- lane crew: entries here
+  // -- lane menus: entries here
   // 2.10 (parts 1 and 2)
   for (const k of ['edge', 'weight', 'fire', 'loose', 'fall', 'sun']) e('harm.name', k, 'rpg-harm');
   for (const k of ['growth', 'jelly', 'fungus', 'shade', 'hide', 'stone', 'crystal', 'coal', 'grit', 'lees', 'pale', 'flesh']) e('matter.name', k, 'rpg-harm');
@@ -1101,9 +1117,11 @@ const NEVER_SHOWN_TEXT = [
   ...[['font/face.ts', '${face} face: a group has'], ['font/face.ts', '${face} face: ${names.length} names'], ['font/face.ts', '${face} face: glyph ${ch} is missing row'], ['font/face.ts', '${face} face: glyph ${ch} is not'],
     ['font/face.ts', '${face} face: glyph ${ch} is drawn twice'], ['font/face.ts', 'text face: glyph ${ch} is drawn twice'], ['palette.ts', 'palette: names or codes are not unique'], ['palette.ts', 'palette: no colour'],
     ['pixmap.ts', 'pixmap ${name}: no rows'], ['pixmap.ts', 'pixmap ${name}: bad key character'], ['pixmap.ts', 'is neither a colour, a role nor tint'], ['pixmap.ts', 'pixmap ${name}: row ${y} is'],
-    ['pixmap.ts', 'pixmap ${name}: character'], ['pixmap.ts', 'pixmap ${name}: slice'], ['pixmap.ts', 'is not a palette code'], ['pixmap.ts', 'nine: map ${m.name} has no slice'], ['pixmap.ts', 'nine: ${m.name} cannot be']]
+    ['pixmap.ts', 'pixmap ${name}: character'], ['pixmap.ts', 'pixmap ${name}: slice'], ['pixmap.ts', 'is not a palette code'], ['pixmap.ts', 'nine: map ${m.name} has no slice'], ['pixmap.ts', 'nine: ${m.name} cannot be'],
+    ['canvas.ts', 'canvas: no 2D context'], ['canvas.ts', 'atlas: ${w} by ${h} is larger than a page'], ['surface.ts', 'surface: ${n} is not a whole unit'], ['root.ts', ': ${v} is not a whole unit']]
     .map(([f, n]) => ['src/ui/kit/' + f, n, 'an assertion on the kit\'s drawn letters, colours and pictures, thrown as they are read: it fails only in a broken build and reaches a developer\'s console']),
   ['src/ui/kit/pixmap.ts', '${m.id}|flat|${v.flat}', 'the key under which a picture painted in one colour is kept, never drawn'],
+  ['src/ui/kit/canvas.ts', 'img${id}|${look}|', 'the key under which an icon is kept in the atlas, never drawn'],
   ['src/ui/pixelfont.ts', "PIXEL_FAMILY = 'Peopls Text'", 'the family name of the font built at load, which the stylesheet asks for; it is written into the font file and never drawn'],
   ['src/ui/pixelfont.ts', "[2, 'Regular'], [3, PIXEL_FAMILY + ' Regular']", 'the style and the names written into the name table of the font built at load: read by the browser, never drawn'],
   ['src/ui/pixelfont.ts', "['OS/2', os2]", 'the tags of the tables of the font built at load, never drawn'],
@@ -1157,7 +1175,8 @@ if (problems.length) {
 // ====================================================================================================
 // Output
 // ====================================================================================================
-const ASSIGN = ['items-a', 'items-b', 'creatures', 'people', 'system', 'sites', 'rpg-harm', 'rpg-skills', 'rpg-gear', 'rpg-standing', 'rpg-asks', 'rpg-elders', 'rpg-stores', 'rpg-map', 'rpg-turn', 'rpg-stones'];
+const ASSIGN = ['items-a', 'items-b', 'creatures', 'people', 'system', 'sites', 'rpg-harm', 'rpg-skills', 'rpg-gear', 'rpg-standing', 'rpg-asks', 'rpg-elders', 'rpg-stores', 'rpg-map', 'rpg-turn', 'rpg-stones',
+  'ui-core', 'ui-benches', 'ui-books', 'ui-crew', 'ui-menus'];
 const counts = {};
 for (const e of entries.values()) { const c = (counts[e.surface] ??= { entries: 0, lines: 0 }); c.entries++; c.lines += e.lines ? e.lines[0] : 1; }
 const out = {

@@ -38,8 +38,8 @@ type Kind = SlotKind;
 interface View { arr: Slot[]; i: number; kind: Kind; root: HTMLElement; ic: HTMLElement; n: HTMLElement; sig: string }
 export type WinMode = 'inv' | 'station' | 'chest' | 'forge' | 'shop' | 'guide' | 'codex' | 'bench';
 /** The Guide and Known are pages: they lie over the window they were opened from, which the host keeps open. */
-const page = (m: WinMode): boolean => m === 'guide' || m === 'codex';
-type WinOpts = { station?: string; chest?: Slot[]; forge?: BlockEnt; shop?: NpcDef; bench?: BenchBox; said?: string };
+export const page = (m: WinMode): boolean => m === 'guide' || m === 'codex';
+export type WinOpts = { station?: string; chest?: Slot[]; forge?: BlockEnt; shop?: NpcDef; bench?: BenchBox; said?: string };
 
 function statLines(s: Stats | undefined, cls = 'gd'): string { return rowsHtml(statRows(s, cls)); }
 const BOOK_CATS = ['win:cat.all', 'win:cat.tools', 'win:cat.weapons', 'win:cat.armour', 'win:cat.trinkets', 'win:cat.blocks', 'win:cat.other'];
@@ -60,7 +60,7 @@ export class Windows {
   private views: View[] = []; private outView: View | null = null; private recipe: Recipe | null = null;
   private station = 'hand'; private gridW = 2; private chest: Slot[] | null = null; private forge: BlockEnt | null = null; private shop: NpcDef | null = null; private bench: BenchBox | null = null;
   /** What the pack's side panel shows: the attributes, the States tab or the Practice tab (docs/rpg/DESIGN.md 2.11, 1.10). */
-  private side: 'attr' | 'states' | 'skills' = 'attr';
+  side: 'attr' | 'states' | 'skills' = 'attr';
   /** The crew member whose practice the tab shows, null for the player's own. */
   private skillSeat: number | null = null;
   /** What the Practice tab was last drawn from. */
@@ -75,8 +75,7 @@ export class Windows {
   private bookTab = 'hand'; private bookChips: HTMLElement[] = []; private makeChip: HTMLElement | null = null; private search: HTMLInputElement | null = null;
   private coinEl: HTMLElement | null = null; private coinShown = -1;
   private sellConfirm: { v: View; t: number } | null = null; private shopHead: HTMLElement | null = null;
-  private back: { mode: WinMode; o: WinOpts } | null = null;
-  /** What the townsperson of an open shop said last. */
+    /** What the townsperson of an open shop said last. */
   private sayEl: HTMLElement | null = null;
   /** The subject chosen in Known and the task chosen in the Guide; what the page was drawn from. */
   private cxSel: string | null = null; private taskSel: string | null = null; private pageSig = ''; private pageEl: HTMLElement | null = null;
@@ -127,51 +126,24 @@ export class Windows {
   }
 
   // ---- open / close ----
+  /** Where the window's own buttons lead: another window by the play host's registry, and back from a page. */
+  go: (mode: WinMode) => void = () => {};
+  leave: () => void = () => {};
+  /** What the page's Back button says: where it leads. */
+  backTo: () => string = () => tx('win:back_crafting');
+  /** Draws a window. The play host has already taken the pointer lock off and sent what the window before it needed. */
   show(mode: WinMode, o: WinOpts = {}): void {
-    const g = this.g;
-    // remember the window the Guide was opened from so Back (or G) returns to it
-    const from = this.open && page(mode) && !page(this.mode) ? { mode: this.mode, o: { station: this.station, chest: this.chest ?? undefined, forge: this.forge ?? undefined, shop: this.shop ?? undefined } } : null;
-    const keep = page(mode) && page(this.mode) && this.open ? this.back : null;
-    // one window gives way to another without ending for the simulation: under a page it is only covered
-    if (this.open) this.shut({ o: 'tidy', cover: page(mode) });
-    this.back = page(mode) ? from ?? keep : null;
     this.open = true; this.mode = mode;
     this.station = mode === 'station' ? o.station! : 'hand'; this.gridW = mode === 'station' ? 3 : 2;
     this.chest = o.chest ?? null; this.forge = o.forge ?? null; this.shop = o.shop ?? null; this.bench = o.bench ?? null; this.said = o.said;
     this.build();
     this.root.classList.remove('hidden');
-    g.input.uiMode = true; g.input.unlock();
     this.cursor.style.transform = `translate(${this.mx - 16}px, ${this.my - 16}px)`;
     this.rev = -1; this.refresh();
   }
-  /** G: open the Guide, or leave it for the window it was opened from (closing if there was none). */
-  toggleGuide(): void { this.togglePage('guide'); }
-  /** K: the same for Known. */
-  toggleCodex(): void { this.togglePage('codex'); }
-  private togglePage(m: WinMode): void {
-    if (!this.open || this.mode !== m) this.show(m);
-    else if (this.back) this.leaveGuide();
-    else this.close();
-  }
-  leaveGuide(): void { const b = this.back; this.back = null; if (b) this.show(b.mode, b.o); else this.show('inv'); }
-  close(silent = false): void {
-    if (!this.open) return;
-    const g = this.g;
-    this.shut({ o: 'close' });
-    if (!silent) { g.input.uiMode = false; g.input.lock(); }
-  }
-  /** The host ended the window (5.2: its container went away, the player walked off, a station was refused). Under the
-   *  Guide the remembered window is forgotten and Back leads to the inventory; otherwise the window comes down. Nothing is
-   *  sent: the host has already put the grid and the cursor back in the pack. */
-  ended(): void {
-    if (!this.open) return;
-    if (page(this.mode)) { this.back = null; return; }
-    const g = this.g;
-    this.shut(null);
-    g.input.uiMode = false; g.input.lock();
-  }
   /** Take the window down. `op` puts the grid and the cursor back in the pack, and says whether the window ends. */
-  private shut(op: InvOp | null): void {
+  shut(op: InvOp | null): void {
+    if (!this.open) return;
     this.open = false; this.root.classList.add('hidden'); this.hideTip();
     this.hover = null; this.dragFrom = null; this.dragSet = null; this.lastV = null; this.hoverR = null;
     if (op) this.op(op);
@@ -231,8 +203,8 @@ export class Windows {
       sr.onkeydown = (e) => { if (e.key !== 'Escape') e.stopPropagation(); if (e.key === 'Enter') sr.blur(); };
       sr.oninput = () => { this.bookQuery = sr.value.trim().toLowerCase(); this.updateBook(); };
       this.search = sr;
-      const gb = el('button', 'btn sm', hd, tx('win:guide')); gb.onclick = () => this.show('guide');
-      const kb = el('button', 'btn sm', hd, CODEX_NAMES.codex); kb.onclick = () => this.show('codex');
+      const gb = el('button', 'btn sm', hd, tx('win:guide')); gb.onclick = () => this.go('guide');
+      const kb = el('button', 'btn sm', hd, CODEX_NAMES.codex); kb.onclick = () => this.go('codex');
       const tabs = this.bookTabs();
       if (!tabs.includes(this.bookTab)) this.bookTab = this.station;
       if (tabs.length > 1) {
@@ -308,7 +280,7 @@ export class Windows {
     } else {
       const hd = el('div', 'wrow', mid); hd.style.cssText = 'justify-content:space-between;align-items:center;gap:6px';
       el('div', 'ttl', hd, tx('win:guide'));
-      const kb = el('button', 'btn sm', hd, CODEX_NAMES.codex); kb.onclick = () => this.show('codex');
+      const kb = el('button', 'btn sm', hd, CODEX_NAMES.codex); kb.onclick = () => this.go('codex');
       const jt = el('div', 'wrow', mid); jt.style.gap = '4px';
       for (const [k, name] of [['tasks', tx('win:guide')], ['standing', STANDING_TAB]] as const) {
         const b = el('button', 'btn chip' + (this.jTab === k ? ' on' : ''), jt, name);
@@ -316,7 +288,7 @@ export class Windows {
       }
       this.pageEl = el('div', '', mid); this.pageEl.style.width = '360px';
       this.drawPage();
-      const back = el('button', 'btn sm', mid, this.backLabel()); back.onclick = () => this.leaveGuide();
+      const back = el('button', 'btn sm', mid, this.backTo()); back.onclick = () => this.leave();
     }
 
     const ih = el('div', 'wrow', panel); ih.style.cssText = 'align-items:center;gap:8px';
@@ -330,18 +302,14 @@ export class Windows {
     const kh = el('div', 'cap', panel, tx('win:pack.keys')); kh.style.cssText = 'text-align:left;max-width:none';
   }
 
-  private backLabel(): string {
-    const b = this.back;
-    return !b ? tx('win:back_crafting') : b.mode === 'station' ? tx('win:back_to', { window: STATION_NAMES[b.o.station!] }) : b.mode === 'inv' ? tx('win:back_crafting') : tx('menu:back');
-  }
   /** Known: a page of its own, with no slots on it. */
   private buildCodex(): void {
     const panel = el('div', 'panel wcol', this.root), hd = el('div', 'wrow', panel);
     hd.style.cssText = 'justify-content:space-between;align-items:center;gap:6px';
     el('div', 'ttl', hd, CODEX_NAMES.codex);
     const bs = el('div', 'wrow', hd); bs.style.gap = '4px';
-    const gb = el('button', 'btn sm', bs, tx('win:guide')); gb.onclick = () => this.show('guide');
-    const back = el('button', 'btn sm', bs, this.backLabel()); back.onclick = () => this.leaveGuide();
+    const gb = el('button', 'btn sm', bs, tx('win:guide')); gb.onclick = () => this.go('guide');
+    const back = el('button', 'btn sm', bs, this.backTo()); back.onclick = () => this.leave();
     this.pageEl = el('div', '', panel);
     this.drawPage();
   }
