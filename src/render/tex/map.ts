@@ -2,6 +2,7 @@
 // character one entry of the tile's own small palette, with optional rows of heights and of surface kinds. The
 // family files call tile() and icon(); the engine decodes a map into texels, heights, kinds, glow and tint mask.
 import { entry, entryIndex } from './ramps';
+import { toneErrors } from './tone';
 
 export type Kind = 'm' | 'w' | 'p' | 't' | 'g' | 'c' | 'l' | 'k';
 /** Surface kinds in the order the second atlas layer stores them (index = stored value). */
@@ -11,11 +12,18 @@ export type KindWord = keyof typeof KIND_WORD;
 export type Rot = 'turn' | 'mirror' | 'none';
 export type PalEntry = string | { c: string; tint?: true; glow?: number };
 
-export interface Variant { px: readonly string[]; h?: readonly string[]; k?: readonly string[] }
+/**
+ * One picture of a tile. `g` puts it in a tone group (Round 4: groups 0, 1, 2 .. written in order, every group the
+ * same size, v[0] in group 0); `rare` makes it a rare variant, written after every grouped one and shown on about one
+ * cell in the tile's `rare`.
+ */
+export interface Variant { px: readonly string[]; h?: readonly string[]; k?: readonly string[]; g?: number; rare?: true }
 export interface TileDef {
   kind: KindWord; rot: Rot; tint?: 'grass' | 'foliage' | 'water';
   pal: Readonly<Record<string, PalEntry>>;
   v: readonly Variant[];
+  /** One cell in this many shows one of the variants marked rare (2 to 63). */
+  rare?: number;
 }
 export interface IconDef { pal: Readonly<Record<string, string>>; px: readonly string[] }
 
@@ -39,6 +47,8 @@ export const ICONS = new Map<string, IconDef>();
 /** Register a tile. A name may be written once. */
 export function tile(name: string, def: TileDef): void {
   if (TILES.has(name)) throw new Error(`tile ${name} is written twice`);
+  const bad = toneErrors(name, def);
+  if (bad.length) throw new Error(bad.join('\n'));
   TILES.set(name, def);
 }
 /** A marked country variant (TEXTURES.md 4.1): a quiet variant with the country's mark drawn into it once. */

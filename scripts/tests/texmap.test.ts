@@ -9,6 +9,7 @@ import { ITEM_LIST } from '../../src/data/items';
 import { ICONS, TILES, decode, mapErrors } from '../../src/render/tex';
 import { GLOW_TILES as GLOW_OK } from '../../src/render/tex/glow';
 import { RESERVED, entry, rampOf } from '../../src/render/tex/ramps';
+import { toneErrors, toneOf, tonePacked, toneTable, toneVariant } from '../../src/render/tex/tone';
 
 const TILE_NAMES = [...TEXTURE_NAMES, ...Object.values(BROKEN_LOOK)];
 const ICON_KEYS = ITEM_LIST.filter((i) => i.icon).map((i) => i.key);
@@ -150,4 +151,43 @@ test('every tile keeps the counts of section 10.2', () => {
     }
   });
   assert.deepEqual(bad, []);
+});
+
+test('tone groups and rare variants are laid out as the chunk shader reads them (Round 4)', () => {
+  const bad: string[] = [];
+  for (const [name, d] of TILES) {
+    bad.push(...toneErrors(name, d));
+    const t = toneOf(d);
+    if (!t) { if (tonePacked(d) !== 0) bad.push(`${name}: no tone but packs ${tonePacked(d)}`); continue; }
+    const p = tonePacked(d);
+    if (p > 65535) bad.push(`${name}: tone ${p} does not fit two bytes`);
+    const back = { groups: p % 8, per: Math.floor(p / 8) % 16, rares: Math.floor(p / 128) % 8, every: Math.floor(p / 1024) };
+    if (JSON.stringify(back) !== JSON.stringify(t)) bad.push(`${name}: tone packs to ${JSON.stringify(back)}, not ${JSON.stringify(t)}`);
+    if (t.groups * t.per + t.rares !== d.v.length) bad.push(`${name}: ${d.v.length} variants, but the tone lays out ${t.groups * t.per + t.rares}`);
+    // every variant is reached, and a rare variant on about one cell in `every`
+    const seen = new Set<number>(), layer = TEXTURE_NAMES.indexOf(name);
+    let rare = 0;
+    const n = 20000;
+    for (let i = 0; i < n; i++) {
+      const v = toneVariant(t, layer, (i * 7) % 128, (i * 3) % 64, Math.floor(i / 128), ((i * 0.6180339887) % 1), ((i * 0.7548776662) % 1));
+      seen.add(v);
+      if (v >= t.groups * t.per) rare++;
+    }
+    if (seen.size !== d.v.length) bad.push(`${name}: only ${seen.size} of ${d.v.length} variants are ever shown`);
+    if (t.rares && Math.abs(rare / n - 1 / t.every) > 0.25 / t.every) bad.push(`${name}: rare on ${(n / rare).toFixed(1)} cells, not ${t.every}`);
+  }
+  assert.deepEqual(bad, []);
+  // malformed groups are refused at registration
+  const px = Array(16).fill('aaaaaaaaaaaaaaaa'), pal = { a: 'stone.face' };
+  const def = (v: object[], rare?: number) => ({ kind: 'matte' as const, rot: 'turn' as const, pal, v: v.map((x) => ({ px, ...x })), rare });
+  assert.equal(toneErrors('t', def([{}, {}])).length, 0, 'no groups is fine');
+  assert.ok(toneErrors('t', def([{ g: 0 }, { g: 1 }, { g: 1 }])).length, 'groups of unequal size');
+  assert.ok(toneErrors('t', def([{ g: 1 }, { g: 0 }])).length, 'groups out of order');
+  assert.ok(toneErrors('t', def([{ g: 0 }, { g: 1 }, { rare: true }])).length, 'a rare variant with no rarity');
+  assert.ok(toneErrors('t', def([{ rare: true }, { g: 0 }], 8)).length, 'v[0] rare');
+  assert.equal(toneErrors('t', def([{ g: 0 }, { g: 1 }, { rare: true }], 8)).length, 0);
+  // the patch table spreads its values evenly, so n groups share the ground evenly
+  const T = toneTable(), h = new Uint32Array(4);
+  for (const v of T) h[v >> 6]++;
+  for (const c of h) assert.ok(Math.abs(c / T.length - 0.25) < 0.01, `patch table quarters ${[...h].join(' ')}`);
 });

@@ -1,6 +1,8 @@
 // GLSL for terrain, sky, clouds and post-processing. Lighting is done in linear HDR;
 // the composite pass tone-maps and encodes to sRGB.
+import { TABLE_ROWS } from './tex/layout';
 import { KIND_GLSL } from './tex/relief';
+import { JITTER, TONE } from './tex/tone';
 
 export const SKY_COMMON = /* glsl */ `
 uniform vec3 uZenith;
@@ -77,7 +79,7 @@ uniform sampler2D uTileInfo; // per tile: first layer of variants 1.. (two bytes
 out vec2 vUv;
 flat out float vMark;     // the layer of the column's country's marked variant of this tile, 0 if none
 flat out float vLayer;
-flat out vec3 vTile;      // first layer of variants 1.., variant count, rotation + 1
+flat out vec4 vTile;      // first layer of variants 1.., variant count, rotation + 1, tone (render/tex/tone.ts)
 flat out float vGlowOk;   // the tile is a light (TEXTURES.md 7): only then does its block's glow show
 out float vAux;
 out vec4 vLight;
@@ -113,7 +115,8 @@ void main() {
   vUv = aUv.xy / 16.0;
   vLayer = aUv.z;
   vec4 ti = floor(texelFetch(uTileInfo, ivec2(int(aUv.z) & 1023, 0), 0) * 255.0 + 0.5);
-  vTile = vec3(ti.x + ti.y * 256.0, ti.z, mod(ti.w, 4.0));
+  vec4 tn = floor(texelFetch(uTileInfo, ivec2(int(aUv.z) & 1023, ${TABLE_ROWS - 1}), 0) * 255.0 + 0.5);
+  vTile = vec4(ti.x + ti.y * 256.0, ti.z, mod(ti.w, 4.0), tn.x + tn.y * 256.0);
   vGlowOk = step(3.5, ti.w);
   vAux = mod(aUv.w, 256.0) / 255.0;
   // the high byte of aux is the column's country + 1 on a shared ground top (TEXTURES.md 4.1, world/marked.ts)
@@ -151,9 +154,11 @@ export const CHUNK_FRAG = /* glsl */ `
 precision highp float;
 precision highp sampler2DArray;
 precision highp sampler2DShadow;
+precision highp sampler3D;
 uniform sampler2DArray uAtlas;
 uniform sampler2DArray uAtlasF;   // the same tiles with linear and anisotropic filtering
 uniform sampler2DArray uAtlasN;   // per texel: relief normal xy, surface kind and tint, glow (render/tex/relief.ts)
+uniform sampler3D uTone;          // the patch table of tone across blocks (render/tex/tone.ts), one byte a block
 ${KIND_GLSL}
 uniform sampler2DShadow uShadowMap;
 uniform float uShadowOn;
@@ -181,7 +186,7 @@ flat in float vSub;
 flat in float vVary;
 flat in float vInner;
 flat in vec2 vCellOrg;
-flat in vec3 vTile;
+flat in vec4 vTile;
 flat in float vGlowOk;
 flat in float vMark;
 ${SKY_COMMON}
@@ -195,17 +200,34 @@ vec3 curve3(vec3 x) { return x * x * (0.35 + 0.65 * x); }
 // Where tileTex last sampled, after variant, mirror and turn: the texel, the layer, and the turned u and v axes (the
 // columns of the turn), so the relief layer is read at the same texel and its normal turned back into uv space
 vec2 gF; float gLayer; vec2 gA0 = vec2(1.0, 0.0), gA1 = vec2(0.0, 1.0);
+// The variant of a tile with tone groups (render/tex/tone.ts, kept in step with toneVariant there): a rare variant on
+// one cell in N by a second hash of the cell, else the group the patch table gives the block, moved across a patch
+// border by the cell's own hash so the border is ragged, and in it the variant the first hash picks.
+float toneVariant(vec2 c, float depth, float h, vec3 p) {
+  float w = vTile.w, G = mod(w, 8.0), P = mod(floor(w / 8.0), 16.0), R = mod(floor(w / 128.0), 8.0), N = floor(w / 1024.0);
+  float hr = fract((p.x + p.z) * p.y);
+  if (R > 0.5 && hr * N < 1.0) return G * P + min(R - 1.0, floor(hr * N * R));
+  // the block's own position: a top carries x and z in uv; a side its horizontal in uv.x and 255 - y in uv.y
+  vec3 b = abs(vNormal.y) > 0.5 ? vec3(c.x, depth, c.y) : abs(vNormal.x) > 0.5 ? vec3(depth, 255.0 - c.y, c.x) : vec3(c.x, 255.0 - c.y, depth);
+  int l = int(vLayer + 0.5);
+  float u = texelFetch(uTone, (ivec3(b) + ivec3(l * 37, l * 23, l * 53)) & ${TONE - 1}, 0).r * (255.0 / 256.0) + (fract(h * 61.7) - 0.5) * ${JITTER.toFixed(3)};
+  return clamp(floor(u * G), 0.0, G - 1.0) * P + mod(floor(h * 512.0), P);
+}
 vec4 tileTex(vec2 uv, float layer) {
   vec2 cell = floor(uv), f = (uv - cell) * 16.0, gx = dFdx(uv), gy = dFdy(uv);
   if (vTile.z > 0.5 || vVary > 0.5) {
-    vec3 p = fract(vec3(cell + vCellOrg, floor(dot(vWorld - vNormal * 0.5, abs(vNormal)))) * vec3(0.1031, 0.1030, 0.0973));
+    float depth = floor(dot(vWorld - vNormal * 0.5, abs(vNormal)));
+    vec3 p = fract(vec3(cell + vCellOrg, depth) * vec3(0.1031, 0.1030, 0.0973));
     p += dot(p, p.yxz + 33.33);
     float h = fract((p.x + p.y) * p.z);
     if (vTile.z > 0.5) {
       // a drawn tile: its variant, then its mirror and quarter turn, picked per block from one hash (TEXTURES.md 4.3).
       // The filter footprint is turned with the picture
       float hb = floor(h * 4096.0);
-      if (vTile.y > 1.5) { float k = mod(floor(hb / 8.0), vTile.y); if (k > 0.5) layer = vTile.x + k - 1.0; }
+      if (vTile.y > 1.5) {
+        float k = vTile.w > 0.5 ? toneVariant(cell + vCellOrg, depth, h, p) : mod(floor(hb / 8.0), vTile.y);
+        if (k > 0.5) layer = vTile.x + k - 1.0;
+      }
       // one block in eight of a country that marks this tile takes the marked variant instead (TEXTURES.md 4.3)
       if (vMark > 0.5 && mod(floor(hb / 64.0), 8.0) < 0.5) layer = vMark;
       // mirror, then quarter turn, as one matrix M = R * S, applied once to the texel, the footprint and the axes

@@ -7,6 +7,7 @@ import { TEXTURE_NAMES } from '../../data/blocks';
 import { MARKED_TILES } from '../../world/marked';
 import { GLOW_TILES } from './glow';
 import { MARKS, TILES } from './map';
+import { tonePacked } from './tone';
 
 export const ROT_NONE = 0, ROT_MIRROR = 1, ROT_TURN = 2;
 
@@ -27,7 +28,7 @@ export function layout(maxLayers = 2048): Layout {
   for (let i = 0; i < n; i++) {
     const d = TILES.get(TEXTURE_NAMES[i]);
     if (!d) continue;
-    count[i] = Math.min(4, d.v.length);
+    count[i] = Math.min(255, d.v.length);
     rot[i] = d.rot === 'turn' ? ROT_TURN : d.rot === 'mirror' ? ROT_MIRROR : ROT_NONE;
     need += count[i] - 1;
   }
@@ -53,13 +54,16 @@ export function layout(maxLayers = 2048): Layout {
   return { layers: next + marked.length, count, extra, rot, marked };
 }
 
+/** Rows of the table the vertex shader reads: row 0, a row per country, and the tone row. */
+export const TABLE_ROWS = BIOMES.length + 2;
+
 /**
  * The table the vertex shader reads, one RGBA texel per name index in row 0: the first layer of variants 1.. (low, high
  * byte), the variant count, and the rotation plus one (0 = no map: the block's own old mirror flag decides) plus 4
- * if the tile may glow.
+ * if the tile may glow. In the last row, the tile's tone (tone.ts) in two bytes, low then high; 0 for none.
  */
 export function layoutTable(l: Layout): Uint8Array {
-  const n = l.count.length, t = new Uint8Array(n * 4 * (BIOMES.length + 1));
+  const n = l.count.length, t = new Uint8Array(n * 4 * TABLE_ROWS);
   for (let i = 0; i < n; i++) {
     const mapped = TILES.has(TEXTURE_NAMES[i]);
     t[i * 4] = l.extra[i] & 255; t[i * 4 + 1] = l.extra[i] >> 8; t[i * 4 + 2] = l.count[i]; t[i * 4 + 3] = (mapped ? l.rot[i] + 1 : 0) + (GLOW_TILES.has(TEXTURE_NAMES[i]) ? 4 : 0);
@@ -68,6 +72,13 @@ export function layoutTable(l: Layout): Uint8Array {
   for (const { i, biome, layer } of l.marked) {
     const o = ((biome + 1) * n + i) * 4;
     t[o] = layer & 255; t[o + 1] = layer >> 8; t[o + 2] = 1;
+  }
+  // a tile laid out with fewer variants than its groups need (a GPU short of layers) picks as an ungrouped tile
+  for (let i = 0; i < n; i++) {
+    const d = TILES.get(TEXTURE_NAMES[i]);
+    if (!d || l.count[i] < d.v.length) continue;
+    const p = tonePacked(d), o = ((TABLE_ROWS - 1) * n + i) * 4;
+    t[o] = p & 255; t[o + 1] = p >> 8;
   }
   return t;
 }

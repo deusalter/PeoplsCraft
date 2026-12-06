@@ -1,7 +1,8 @@
 // Developer gallery, not part of the game. The pages the tiles and icons are judged on (docs/art/TEXTURES.md 10):
 //   ?gallery             every tile: each variant at 1 and 8 times, a 6 by 6 field laid as the world lays it (variant,
-//                        mirror, turn per block) under a light that follows the pointer over the field, and its name,
-//                        ramps, surface kind and turning
+//                        mirror, turn per block; 24 by 24 for a tile with tone groups, its patches and rare cells as
+//                        the chunk shader picks them) under a light that follows the pointer over the field, and its
+//                        name, ramps, surface kind and turning
 //   ?gallery&old         the same, drawn by the painters from before the pixel maps
 //   ?gallery&icons       the item icons (=all: block items too)
 //   &scale=N             the size of the large picture (default 8)
@@ -14,6 +15,7 @@ import { Icons } from './render/icons';
 import { TILES, decodeTile } from './render/tex';
 import { rampOf } from './render/tex/ramps';
 import { SPEC, TIGHT, reliefLayer } from './render/tex/relief';
+import { toneOf, toneVariant } from './render/tex/tone';
 import { paintOld } from './render/textures';
 
 const TINT = [0xffffff, 0x86c653, 0x6fb445, 0x3a84dc];
@@ -54,17 +56,18 @@ function tiles(old: boolean, scale: number): void {
     const pics: Pic[] = [];
     for (let v = 0; v < n; v++) pics.push(picture(name, v, old, b ? TINT[b.tint] : 0xffffff, !b || b.mat === 'opaque'));
     const rot = def ? def.rot : b && T_VARY[b.id] ? 'mirror (old)' : 'none';
+    const tone = def ? toneOf(def) : undefined, side = tone ? 24 : 6;
     const row = document.createElement('div');
     row.style.cssText = 'display:flex;gap:8px;align-items:flex-start;padding:6px 10px;border-bottom:1px solid #454a5e';
     const label = document.createElement('div');
     label.style.cssText = 'width:190px;white-space:pre-wrap';
     label.textContent = def
-      ? `${name}\n${def.kind}, ${def.rot}, ${n} var\n${ramps(def.pal)}${def.tint ? '\ntint ' + def.tint : ''}`
+      ? `${name}\n${def.kind}, ${def.rot}, ${n} var${tone ? `\n${tone.groups} groups of ${tone.per}${tone.rares ? `, ${tone.rares} rare in ${tone.every}` : ''}` : ''}\n${ramps(def.pal)}${def.tint ? '\ntint ' + def.tint : ''}`
       : `${name}\n${old ? 'old painter' : 'old painter (no map yet)'}\nrot ${rot}`;
     row.appendChild(label);
     for (const p of pics) { row.appendChild(draw(p, 1)); row.appendChild(draw(p, scale)); }
-    const field = canvas(96, 96, 4);
-    const lay = layField(name, n, def ? def.rot : rot.startsWith('mirror') ? 'oldmirror' : 'none');
+    const field = canvas(side * 16, side * 16, tone ? 1 : 4);
+    const lay = layField(name, n, def ? def.rot : rot.startsWith('mirror') ? 'oldmirror' : 'none', side);
     const paint = (): void => fieldDraw(field, pics, lay, L);
     paint();
     field.title = 'move the pointer over the field to move the light';
@@ -99,27 +102,29 @@ function picture(name: string, v: number, old: boolean, tint: number, opaque: bo
   return { rgb, nrm: null };
 }
 
-/** Per cell of the 6 by 6 field: variant, mirror, quarter turn, as the chunk shader picks them. */
-function layField(name: string, n: number, rot: string): { v: number; m: boolean; r: number }[] {
+/** Per cell of the field: variant, mirror, quarter turn, as the chunk shader picks them (with its tone, if any). */
+function layField(name: string, n: number, rot: string, side: number): { v: number; m: boolean; r: number }[] {
   const rnd = mulberry32(name.length * 7919 + name.charCodeAt(0)), out = [];
-  for (let i = 0; i < 36; i++) {
-    const v = Math.floor(rnd() * n), m = rnd() < 0.5, r = Math.floor(rnd() * 4);
+  const def = TILES.get(name), tone = def && toneOf(def), layer = TEXTURE_NAMES.indexOf(name);
+  for (let i = 0; i < side * side; i++) {
+    const hv = rnd(), v = tone ? toneVariant(tone, layer, i % side, 64, Math.floor(i / side), hv, rnd()) : Math.floor(hv * n), m = rnd() < 0.5, r = Math.floor(rnd() * 4);
     out.push(rot === 'turn' ? { v, m, r } : rot === 'mirror' || rot === 'oldmirror' ? { v, m, r: 0 } : { v, m: false, r: 0 });
   }
   return out;
 }
 
 function fieldDraw(c: HTMLCanvasElement, pics: Pic[], lay: { v: number; m: boolean; r: number }[], L: number[]): void {
-  const ctx = c.getContext('2d')!, img = ctx.createImageData(96, 96), H = norm([L[0], L[1], L[2] + 1]);
-  for (let cy = 0; cy < 6; cy++) for (let cx = 0; cx < 6; cx++) {
-    const { v, m, r } = lay[cy * 6 + cx], p = pics[v];
+  const side = Math.round(Math.sqrt(lay.length)), W = side * 16;
+  const ctx = c.getContext('2d')!, img = ctx.createImageData(W, W), H = norm([L[0], L[1], L[2] + 1]);
+  for (let cy = 0; cy < side; cy++) for (let cx = 0; cx < side; cx++) {
+    const { v, m, r } = lay[cy * side + cx], p = pics[v];
     for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
       // the texel of the picture this screen texel shows, and the inverse turn for its normal
       // as the shader does: mirror, then turn
       let u = x - 7.5, w = y - 7.5;
       if (m) u = -u;
       for (let k = 0; k < r; k++) { const t = u; u = w; w = -t; }
-      const tx = Math.round(u + 7.5), ty = Math.round(w + 7.5), s = (ty * 16 + tx) * 4, o = ((cy * 16 + y) * 96 + cx * 16 + x) * 4;
+      const tx = Math.round(u + 7.5), ty = Math.round(w + 7.5), s = (ty * 16 + tx) * 4, o = ((cy * 16 + y) * W + cx * 16 + x) * 4;
       let shade = 1, spec = 0;
       if (p.nrm) {
         let nx = (p.nrm[s] - 128) / 127, ny = (p.nrm[s + 1] - 128) / 127;
