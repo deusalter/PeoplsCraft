@@ -86,13 +86,13 @@ export function drawBlockIcon(id: number, h: number, tint: number, out: Uint8Cla
   const b = BLOCKS[id], opaque = b.mat === 'opaque';
   const face = (f: number): Face => mapFace(b.faces[f]) ?? oldFace(old(b.faces[f]), opaque, !!b.tint);
   const tr = (tint >> 16) & 255, tg = (tint >> 8) & 255, tb = tint & 255;
-  const put = (x: number, y: number, fc: Face, u: number, v: number, dark: number): void => {
+  const put = (x: number, y: number, fc: Face, u: number, v: number, dark: number, buf = out, w = 32): void => {
     u = Math.min(15, u | 0); v = Math.min(15, v | 0);
     const c = fc.rgb(u, v, dark);
     if (!c) return;
-    const d = (y * 32 + x) * 4, t = b.tint && fc.tinted(u, v);
-    out[d] = t ? (c[0] * tr) / 255 : c[0]; out[d + 1] = t ? (c[1] * tg) / 255 : c[1]; out[d + 2] = t ? (c[2] * tb) / 255 : c[2];
-    out[d + 3] = 255;
+    const d = (y * w + x) * 4, t = b.tint && fc.tinted(u, v);
+    buf[d] = t ? (c[0] * tr) / 255 : c[0]; buf[d + 1] = t ? (c[1] * tg) / 255 : c[1]; buf[d + 2] = t ? (c[2] * tb) / 255 : c[2];
+    buf[d + 3] = 255;
   };
   if (!h) {
     // flat: the tile at two pixels a texel, outlined a texel wide like a drawn icon
@@ -108,43 +108,49 @@ export function drawBlockIcon(id: number, h: number, tint: number, out: Uint8Cla
     return;
   }
   // iso cube, or a slab of height h whose top face is lowered and whose sides are cut short
-  const top = face(2), left = face(4), right = face(0), drop = 15 * (1 - h);
-  for (let py = 0; py < 32; py++) for (let px = 0; px < 32; px++) {
-    const x = px + 0.5, y = py + 0.5, dx = (x - 16) / 16, dy = (y - 1 - drop) / 7.5;
+  // drawn at sixteen pixels a side, the density of every drawn icon, and shown at two screen pixels a pixel like them,
+  // with its outline one icon pixel wide: a slot row holds one pixel size whether the thing in it is a block or not
+  const top = face(2), left = face(4), right = face(0), drop = 7.5 * (1 - h), S = new Uint8ClampedArray(16 * 16 * 4);
+  for (let py = 0; py < 16; py++) for (let px = 0; px < 16; px++) {
+    const x = px + 0.5, y = py + 0.5, dx = (x - 8) / 8, dy = (y - 0.5 - drop) / 3.75;
     const u = (dx + dy) / 2, v = (dy - dx) / 2;
     // the two front edges of the top face are its lit lip, one step lighter
-    if (u >= 0 && u < 1 && v >= 0 && v < 1) { put(px, py, top, u * 16, v * 16, u * 16 >= 15 || v * 16 >= 15 ? -1 : 0); continue; }
-    if (x < 16) { const vv = (y - (8.5 + x * 0.469)) / 15; if (vv >= 1 - h && vv < 1) put(px, py, left, x, vv * 16, 1); }
-    else { const vv = (y - (16 - (x - 16) * 0.469)) / 15; if (vv >= 1 - h && vv < 1) put(px, py, right, x - 16, vv * 16, 2); }
+    if (u >= 0 && u < 1 && v >= 0 && v < 1) { put(px, py, top, u * 16, v * 16, u * 16 >= 14 || v * 16 >= 14 ? -1 : 0, S, 16); continue; }
+    if (x < 8) { const vv = (y - (4.25 + x * 0.469)) / 7.5; if (vv >= 1 - h && vv < 1) put(px, py, left, x * 2, vv * 16, 1, S, 16); }
+    else { const vv = (y - (8 - (x - 8) * 0.469)) / 7.5; if (vv >= 1 - h && vv < 1) put(px, py, right, (x - 8) * 2, vv * 16, 2, S, 16); }
   }
-  outline(out);
+  outline(S, 16);
+  for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+    const s = (((y >> 1) << 4) | (x >> 1)) << 2, d = (y * 32 + x) << 2;
+    out[d] = S[s]; out[d + 1] = S[s + 1]; out[d + 2] = S[s + 2]; out[d + 3] = S[s + 3];
+  }
 }
 
 /**
  * root.0 round the silhouette: every drawn pixel that touches the outside (a hole inside, as in leaves or glass,
  * is not the outside) becomes the outline, so the cube keeps its size in the cell.
  */
-function outline(out: Uint8ClampedArray): void {
-  const outside = new Uint8Array(1024), stack: number[] = [];
-  for (let i = 0; i < 32; i++) stack.push(i, 31 * 32 + i, i * 32, i * 32 + 31);
+function outline(out: Uint8ClampedArray, N = 32): void {
+  const M = N * N, outside = new Uint8Array(M), stack: number[] = [];
+  for (let i = 0; i < N; i++) stack.push(i, (N - 1) * N + i, i * N, i * N + N - 1);
   while (stack.length) {
     const p = stack.pop()!;
     if (outside[p] || out[p * 4 + 3]) continue;
     outside[p] = 1;
-    const x = p & 31, y = p >> 5;
+    const x = p % N, y = (p / N) | 0;
     if (x > 0) stack.push(p - 1);
-    if (x < 31) stack.push(p + 1);
-    if (y > 0) stack.push(p - 32);
-    if (y < 31) stack.push(p + 32);
+    if (x < N - 1) stack.push(p + 1);
+    if (y > 0) stack.push(p - N);
+    if (y < N - 1) stack.push(p + N);
   }
   const edge: number[] = [];
-  for (let p = 0; p < 1024; p++) {
+  for (let p = 0; p < M; p++) {
     if (!out[p * 4 + 3]) continue;
-    const x = p & 31, y = p >> 5;
-    if (x === 0 || y === 0 || x === 31 || y === 31 || outside[p - 1] || outside[p + 1] || outside[p - 32] || outside[p + 32]) edge.push(p);
+    const x = p % N, y = (p / N) | 0;
+    if (x === 0 || y === 0 || x === N - 1 || y === N - 1 || outside[p - 1] || outside[p + 1] || outside[p - N] || outside[p + N]) edge.push(p);
   }
   for (const p of edge) { out[p * 4] = OUT[0]; out[p * 4 + 1] = OUT[1]; out[p * 4 + 2] = OUT[2]; }
-  rim(out, edge);
+  rim(out, edge, N);
 }
 
 const lum = (r: number, g: number, b: number): number => r * 0.3 + g * 0.59 + b * 0.11;
@@ -156,19 +162,19 @@ const RIM_TOP = entry('root.4').rgb, RIM_SIDE = entry('root.3').rgb, DARK = lum(
  * top and the left, is lifted to a rim of root.4 along the top face and root.3 down the left, as a low light would
  * catch it; the shade side is left to the outline.
  */
-function rim(out: Uint8ClampedArray, edge: number[]): void {
-  const isEdge = new Uint8Array(1024);
+function rim(out: Uint8ClampedArray, edge: number[], N = 32): void {
+  const M = N * N, isEdge = new Uint8Array(M);
   for (const p of edge) isEdge[p] = 1;
   let sum = 0, n = 0;
-  for (let p = 0; p < 1024; p++) if (out[p * 4 + 3] && !isEdge[p]) { sum += lum(out[p * 4], out[p * 4 + 1], out[p * 4 + 2]); n++; }
+  for (let p = 0; p < M; p++) if (out[p * 4 + 3] && !isEdge[p]) { sum += lum(out[p * 4], out[p * 4 + 1], out[p * 4 + 2]); n++; }
   if (!n || sum / n >= DARK) return;
   const lift: [number, readonly number[]][] = [];
-  for (let p = 0; p < 1024; p++) {
+  for (let p = 0; p < M; p++) {
     if (!out[p * 4 + 3] || isEdge[p]) continue;
-    const x = p & 31, y = p >> 5;
-    const above = y > 0 && isEdge[p - 32], left = x > 0 && isEdge[p - 1];
+    const x = p % N, y = (p / N) | 0;
+    const above = y > 0 && isEdge[p - N], left = x > 0 && isEdge[p - 1];
     if (!above && !left) continue;
-    const c = above && y < 16 ? RIM_TOP : RIM_SIDE;
+    const c = above && y < N / 2 ? RIM_TOP : RIM_SIDE;
     if (lum(out[p * 4], out[p * 4 + 1], out[p * 4 + 2]) < lum(c[0], c[1], c[2])) lift.push([p, c]);
   }
   for (const [p, c] of lift) { out[p * 4] = c[0]; out[p * 4 + 1] = c[1]; out[p * 4 + 2] = c[2]; }
