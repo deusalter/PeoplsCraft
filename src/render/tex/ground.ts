@@ -329,8 +329,10 @@ tile('grass_top', {
 });
 
 // The side of turf: the turf's fringe hanging over the soil, identical in rows 0 and 1 of every variant so a row
-// of blocks shows one unbroken lip, its blades hanging on to lengths of their own below; under it the soil of dirt,
-// brown ground (clay.dk) with clods lit on their tops (clay.sh) over dark bodies (timber.dk), shadowed under. It mirrors only.
+// of blocks shows one unbroken lip, and below it blades hanging to lengths of their own, from none to five texels, a
+// long pair or one alone, a tuft four wide in one variant, short blades and bare texels between, with nothing at a period under sixteen; the soil under a
+// long blade's tip in its shade. Under it the soil of dirt, brown ground (clay.dk) with clods lit on their tops
+// (clay.sh) over dark bodies (timber.dk), shadowed under. It mirrors only.
 tile('grass_side', {
   kind: 'matte', rot: 'mirror',
   pal: { a: { c: 'turf.lt', tint: true }, b: { c: 'turf.face', tint: true }, c: { c: 'turf.sh', tint: true }, d: 'clay.dk', l: 'clay.sh', s: 'timber.dk', p: 'clay.pit' },
@@ -339,11 +341,11 @@ tile('grass_side', {
       px: [
         'abbabbbaabbbabba',
         'bbbbbbbbbbbbbbbb',
-        'babbcdcbcbabdccb',
-        'cbbbdddclbbcdddb',
-        'dbbcdddddcbslldc',
-        'dcbdddddddcllldd',
-        'ddcddddddlldlsdd',
+        'ccbcccdcbabccccc',
+        'ddcdddddcbbddddd',
+        'dddddddddbbslldd',
+        'dddddddddbcllldd',
+        'dddddddddcldlsdd',
         'dddddddddlsddddd',
         'dddddddddddddddd',
         'dddddddddddddddd',
@@ -357,11 +359,11 @@ tile('grass_side', {
       h: [
         '5555555555555555',
         '5555555555555555',
-        '5555444545554445',
-        '4555444455544445',
-        '4554444444555544',
-        '4454444444455544',
-        '4444444445545544',
+        '4454444455544444',
+        '4444444445544444',
+        '4444444445555544',
+        '4444444445455544',
+        '4444444444545544',
         '4444444445544444',
         '4444444444444444',
         '4444444444444444',
@@ -377,11 +379,11 @@ tile('grass_side', {
       px: [
         'abbabbbaabbbabba',
         'bbbbbbbbbbbbbbbb',
-        'ccbblbbabcdcbbcd',
-        'ddbclcbbcdddbcdd',
-        'ddcdddbbdlldcddd',
-        'ddddddbcdllsdddd',
-        'ddddddcddddddddd',
+        'cbbabccddccccbcc',
+        'dccbcddddddddbdd',
+        'dddcdddddllddcdd',
+        'dddsdddddllsdsdd',
+        'dddddddddddddddd',
         'dddddddddddddlld',
         'dlldddddddddllld',
         'dlsddddddddddlsd',
@@ -395,10 +397,10 @@ tile('grass_side', {
       h: [
         '5555555555555555',
         '5555555555555555',
-        '4455555554445544',
-        '4454545544445444',
-        '4444445545544444',
-        '4444445445554444',
+        '4555544444444544',
+        '4445444444444544',
+        '4444444445544444',
+        '4443444445554344',
         '4444444444444444',
         '4444444444444554',
         '4554444444445554',
@@ -415,11 +417,11 @@ tile('grass_side', {
       px: [
         'abbabbbaabbbabba',
         'bbbbbbbbbbbbbbbb',
-        'bbcdcbbccbabcbdc',
-        'bcdddbcddbbbdcdd',
-        'cddddcdddbbcdddd',
-        'dddddddddcbddddd',
-        'ddddddddddcddddd',
+        'ccdccacccbbcdccb',
+        'dddddbdddccddddc',
+        'dddddbdddddddddd',
+        'dddddcdddddddddd',
+        'dddddsdddddddddd',
         'dddddddddddddddd',
         'dddddddddddddddd',
         'dddddddddllddddd',
@@ -433,11 +435,11 @@ tile('grass_side', {
       h: [
         '5555555555555555',
         '5555555555555555',
-        '5544455445554544',
-        '5444454445554444',
-        '4444444445544444',
-        '4444444444544444',
+        '4444454445544445',
+        '4444454444444444',
+        '4444454444444444',
         '4444444444444444',
+        '4444434444444444',
         '4444444444444444',
         '4444444444444444',
         '4444444445544444',
