@@ -415,6 +415,9 @@ void main() {
         float shore = 1.0 - vTint.a;
         float lap = 0.5 + 0.5 * sin(t * 1.1 + w.x * 0.9 + w.y * 1.3);
         float foam = step(0.44, shore * (0.8 + 0.4 * lap) + (h21(floor(w * 16.0)) - 0.5) * 0.36) * step(0.02, shore);
+        // foam is churned water under the sky: where the sky light is nothing (caves, the hollow) a glow or a torch
+        // would light it as a dashed seam of light along every shore, so it fades out with the sky light
+        foam *= smoothstep(0.08, 0.45, skyL);
         col = mix(col, light * 0.85, foam);
         alpha = max(alpha, foam * 0.92);
       }
