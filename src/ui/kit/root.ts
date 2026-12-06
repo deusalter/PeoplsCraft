@@ -486,9 +486,13 @@ export class Root implements Ui {
       h?.n.on?.enter?.();
       this.restSince = this.t;
       this.dirty = true;
-    } else if (h && fromMove) {
-      if (this.tipShown) this.dirty = true;
-      else this.restSince = this.t;
+    } else {
+      // the same unit built again (its stack moved by a Shift-press): its tip is read from the new build, not the old
+      if (h && h.n !== this.hover?.n) { this.hover = h; this.dirty = true; }
+      if (h && fromMove) {
+        if (this.tipShown) this.dirty = true;
+        else this.restSince = this.t;
+      }
     }
   }
 
