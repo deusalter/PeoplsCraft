@@ -151,6 +151,7 @@
  "toast:bed_place": "A bedroll works only on the living ground.",
  "toast:bed_set": "After a fall you will rise at this bedroll.",
  "toast:codex_new": "New in Known: {subject}",
+ "toast:codex_more": "New in Known: {subject} and {n} more",
  "toast:coins": "+{n} coins",
  "toast:kill_coins": "+{n} coins",
  "toast:folk_ground": "Townsfolk settle only on the living ground.",

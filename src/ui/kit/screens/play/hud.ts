@@ -117,7 +117,7 @@ export function hud(ui: Ui, o: HudOpts): Node[] {
     crew: o.crew !== false && !first ? FRIENDS : null,
     states: first ? [] : BODY_STATES.map((s) => ({ icon: s.icon, good: s.good, seconds: s.seconds })),
     tracker: o.notices === false ? null : first ? { step: 'Gather wood', have: '0 of 4' } : { step: 'Smelt iron', have: '2 of 3' },
-    toast: first ? null : toasts[0] ?? null,
+    toasts: first ? [] : toasts,
     banner: null,
     feed: first ? [] : feed.map(([t, g]) => ({ text: t, c: GRADES[g].dark })),
     saved: first ? null : 'Saved',

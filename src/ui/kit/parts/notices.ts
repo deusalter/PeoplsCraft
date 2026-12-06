@@ -50,8 +50,12 @@ export function toastTitle(frame: Colour): Colour {
   }
 }
 
-/** A toast's height: 32, or 42 when its second line wraps onto a third. */
+/** A toast with one line and no icon: the title's row and the slab's edges, so no empty row stands under it. */
+export const TOAST_LOW = 20;
+
+/** A toast's height: 20 with one line and no icon, 32 with two lines or an icon, 42 when its second line wraps. */
 export function toastHeight(o: Pick<ToastOpts, 'line' | 'icon'>): number {
+  if (!o.line && !o.icon) return TOAST_LOW;
   return o.line && box(o.line, textW(o), 2).lines.length > 1 ? TOAST_H + 10 : TOAST_H;
 }
 
@@ -78,7 +82,8 @@ export function toast(o: ToastOpts): Node {
       s.fill(1, h - 2, w - 2, 1, 'clay.pit'); s.fill(w - 2, 1, 1, h - 2, 'clay.pit');
       if (o.icon) s.icon(o.icon, 8, 8);
       const x = o.icon ? 30 : 8, tw = textW(o);
-      s.text(cut(o.title, tw), x, 7, toastTitle(o.frame));
+      // a slab of one line holds its title in the middle of its face: 6 down, as the edge below is 3 deep
+      s.text(cut(o.title, tw), x, h === TOAST_LOW ? 6 : 7, toastTitle(o.frame));
       if (o.line) for (const l of box(o.line, tw, 2).lines) s.text(l.text, x, 18 + l.y, 'ink');
     },
   };

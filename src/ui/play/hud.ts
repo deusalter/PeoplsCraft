@@ -1,6 +1,6 @@
 // The HUD drawn by the kit from the game's mirrors (docs/ui/WIRING.md 2.2): hotbar and selector, the pips, the level
 // and its strip, defence and lees, the compass with its marks, the column of bars under it, the readout of what is
-// looked at, the status frames, the crew, the Guide's step, toasts one at a time, pickups, "Saved", the banner, chat
+// looked at, the status frames, the crew, the Guide's step, toasts two at a time, pickups, "Saved", the banner, chat
 // lines, the crosshair, the held thing's name, the washes of a blow and a gate, and the marks in the world. The game
 // calls the same facade the web HUD had; the HUD is built again only when what it shows has changed (`rev`).
 import * as THREE from 'three';
@@ -45,13 +45,34 @@ export interface HudGame extends PlayGame {
 export type Target = { block: number } | { mob: { id: number; def: { name: string; ai?: string; key: string }; hp: number; maxHp: number } } | null;
 
 const TOAST_S = 4.2, FEED_S = 5.2, SAVED_S = 2.1, NAME_S = 1.6, SIGHT_S = 4, BANNER_S = 4.2;
+/** The width of a toast's words with no icon: the slab's 160 less 8 on the left and 6 on the right. */
 const TOAST_TEXT = 160 - 30 - 6 + 22;
 const V = new THREE.Vector3();
 /** The eight points of the compass, north first, as the text writes them. */
 const WINDS = ['hud:compass.n', 'hud:compass.ne', 'hud:compass.e', 'hud:compass.se', 'hud:compass.s', 'hud:compass.sw', 'hud:compass.w', 'hud:compass.nw'].map((id) => () => tx(id));
 const deg = (rad: number): number => ((rad * 180) / Math.PI + 360) % 360;
 
-interface Toast extends ToastView { key: string; t: number }
+interface Toast extends ToastView { key: string; t: number; /** The subjects of a "New in Known" toast folded in. */ known?: string[] }
+
+/** Words a line of a toast is never left ending on: "New in Known: The" over "Living Ground" read as two notices. */
+const CLINGS = new Set(['the', 'a', 'an', 'of', 'in', 'to', 'and', 'at', 'on']);
+
+/**
+ * A toast's title and second line: the whole on one line when it fits; else broken after a colon when what comes
+ * before it fits ("New in Known:" over "The Living Ground"); else wrapped, a short word that leads a name carried down
+ * with it.
+ */
+function toastLines(text: string): { title: string; line?: string } {
+  if (measure(text) <= TOAST_TEXT) return { title: text };
+  const c = text.indexOf(': ');
+  if (c > 0 && measure(text.slice(0, c + 1)) <= TOAST_TEXT) return { title: text.slice(0, c + 1), line: text.slice(c + 2) };
+  const words = text.split(' ');
+  let n = 0;
+  while (n < words.length && measure(words.slice(0, n + 1).join(' ')) <= TOAST_TEXT) n++;
+  while (n > 1 && CLINGS.has(words[n - 1].toLowerCase())) n--;
+  n = Math.max(1, n);
+  return { title: words.slice(0, n).join(' '), line: words.slice(n).join(' ') || undefined };
+}
 
 export class PlayHud {
   readonly social = new Social();
@@ -59,6 +80,9 @@ export class PlayHud {
   readonly roster: ReturnType<typeof rosterMount>;
   private visible = true;
   private toasts: Toast[] = [];
+  /** The toasts the last build drew, by key; and their nodes, which stand in the layer over the windows. */
+  private drawnToasts = new Set<string>();
+  private toastNodes: Node[] = [];
   private feed: { key: string; n: number; total: number; name: string; c: Colour; t: number }[] = [];
   private banners: { title: string; line: string; frame: Colour; t: number }[] = [];
   private floats: Floater[] = [];
@@ -80,7 +104,15 @@ export class PlayHud {
     g.ents.info = (slot) => so.member(slot);
     this.chat = chatEntry(host, so, () => { g.input.uiMode = true; g.input.unlock(); }, () => { g.input.uiMode = false; void g.input.lock(); });
     this.roster = rosterMount(host, so, () => g.player, () => (g as { worldName?: string }).worldName ?? '');
-    host.hud((u) => hudScreen(this.view ?? this.build(u), u), () => this.rev());
+    host.hud((u) => {
+      const v = this.view ?? this.build(u), n = hudScreen(v, u);
+      // toasts stand over the windows (DIRECTION 7, the root's layers): a refusal said from the shop is read in the shop
+      this.toastNodes = (n.kids ?? []).filter((k) => k.id?.startsWith('toast'));
+      n.kids = (n.kids ?? []).filter((k) => !k.id?.startsWith('toast'));
+      this.drawnToasts = new Set(this.toastNodes.map((k) => (k.id === 'toast.1' ? v.toasts[1] : v.toasts[0]) as Toast | undefined).filter((t) => !!t).map((t) => t.key));
+      return n;
+    }, () => this.rev());
+    host.over('toasts', { name: 'toasts', build: (u) => ({ x: 0, y: 0, w: u.w, h: u.h, takes: false, kids: this.toastNodes }), rev: () => this.toastNodes });
   }
 
   // ---- the facade the game, the fx and the windows call
@@ -95,15 +127,25 @@ export class PlayHud {
     this.social.ping(q[0], q[1], q[2]);
   }
 
-  /** A toast: one at a time, the next waiting its turn; one equal to the one showing or waiting is folded into it. */
+  /**
+   * A toast: two at most show at a time, the rest wait their turn; one equal to one showing or waiting is folded into
+   * it, and every "New in Known" still waiting folds into one ("New in Known: Samudda and 3 more"). When the queue is
+   * full a waiting Known toast goes first, never one that says what another did or what was refused.
+   */
   toast(text: string, css?: string): void {
     if (!text) return;
     const frame = toneOf(css);
     if (this.toasts.some((t) => t.key === text)) return;
-    const lines = wrap(text, TOAST_TEXT);
-    const title = lines[0]?.text ?? text, line = lines.length > 1 ? text.slice(title.length).trim() : undefined;
-    this.toasts.push({ key: text, frame, title, line, t: 0 });
-    if (this.toasts.length > 6) this.toasts.splice(1, 1);
+    const kp = tx('toast:codex_new', { subject: '' });
+    if (text.startsWith(kp)) {
+      const subject = text.slice(kp.length), w = this.toasts.find((t) => t.known && t.t === 0);
+      if (w) { w.known!.push(subject); Object.assign(w, toastLines(tx('toast:codex_more', { subject: w.known![0], n: w.known!.length - 1 }))); return; }
+      this.toasts.push({ key: text, frame, t: 0, known: [subject], ...toastLines(text) });
+    } else this.toasts.push({ key: text, frame, t: 0, ...toastLines(text) });
+    if (this.toasts.length > 6) {
+      const k = this.toasts.findIndex((t) => t.known && t.t === 0);
+      this.toasts.splice(k >= 0 ? k : this.toasts.findIndex((t) => t.t === 0), 1);
+    }
   }
 
   /** Pickups of the same thing in a row fold into one line that keeps counting. */
@@ -146,10 +188,11 @@ export class PlayHud {
     this.chat.update(dt);
     this.roster.update(dt);
     this.syncFlags();
-    const t0 = this.toasts[0];
-    // a long queue goes by faster, so a toast is not still showing long after what it told of
-    // a toast waits out a fall: the fall's column stands where it would
-    if (t0 && !this.banners.length && !g.stats.dead) { t0.t += dt; if (t0.t > (this.toasts.length > 2 ? 2 : TOAST_S)) this.toasts.shift(); }
+    // A toast's time runs only while it is drawn: under a fall's screen or with no room beside a fight it waits. A long
+    // queue goes by faster, so a toast is not still showing long after what it told of.
+    const most = this.toasts.length > 3 ? 2 : TOAST_S;
+    for (const t of this.toasts) if (this.drawnToasts.has(t.key)) t.t += dt;
+    this.toasts = this.toasts.filter((t) => t.t <= most);
     for (const f of this.feed) f.t += dt;
     while (this.feed.length && this.feed[0].t > FEED_S) this.feed.shift();
     if (this.banners[0]) { this.banners[0].t += dt; if (this.banners[0].t > BANNER_S) this.banners.shift(); }
@@ -206,10 +249,10 @@ export class PlayHud {
     return [
       inv.rev, inv.sel, half(st.hp, st.maxHp), half(st.hunger, 20), half(st.mana, st.maxMana), st.level, Math.floor((st.xp / st.xpNeeded()) * 18), Math.round(st.d.def ?? 0), inv.coins,
       Math.round(st.salveCd * 2), Math.round(g.recallT), b ? Math.round((b.hp / b.maxHp) * 180) : -1, g.event.a ?? '', g.event.k,
-      Math.round(deg(p.yaw) * 84 / 69), Math.floor(g.clock * 24 * 60), this.toasts[0]?.key ?? '', this.feed.map((f) => f.n).join(','), this.banners[0]?.title ?? '',
+      Math.round(deg(p.yaw) * 84 / 69), Math.floor(g.clock * 24 * 60), this.toasts.map((t) => t.key + t.title).join('/'), this.feed.map((f) => f.n).join(','), this.banners[0]?.title ?? '',
       this.social.rosterRev, this.social.chatRev, g.rpg.rev.held, g.rpg.rev.asks, g.rpg.rev.ps, g.rpg.rev.elders, g.quests.tracker().key, g.quests.tracker().have,
       this.nameT > 0, this.savedT > 0, this.hitT > 0, this.crit, Math.ceil(this.blowT / 0.15), Math.ceil(this.gate.a * 3), this.gate.gold, this.sightText ?? '', this.prompt ?? '',
-      this.targetSig(), st.dead, this.visible, this.chat.isOpen, this.roster.shown, this.marksSig, Math.floor(this.now), this.seen.size,
+      this.targetSig(), st.dead, this.visible, !!this.host.window, this.chat.isOpen, this.roster.shown, this.marksSig, Math.floor(this.now), this.seen.size,
     ].join('|');
   }
 
@@ -225,6 +268,7 @@ export class PlayHud {
     const m = this.model ?? this.hudModel();
     const view: HudView = {
       hidden: !this.visible || !g.ready,
+      covered: !!this.host.window,
       fallen: st.dead,
       compass: { heading: deg(-p.yaw), marks: this.compassMarks(m.askPips), night: this.night(), place: this.place(), winds: [0, 2, 4, 6].map((i) => WINDS[i]()) },
       bars: this.bars(m),
@@ -235,7 +279,8 @@ export class PlayHud {
       crew: this.roster.shown ? null : this.crew(),
       states: this.states(),
       tracker: this.roster.shown ? null : this.tracker(),
-      toast: this.roster.shown || st.dead ? null : this.toasts[0] ?? null,
+      // under a window only what the window's own work said is shown over it; "New in Known" waits for the world
+      toasts: this.roster.shown || st.dead ? [] : (this.host.window ? this.toasts.filter((t) => !t.known) : this.toasts).slice(0, 2),
       banner: this.banners[0] ? { frame: this.banners[0].frame, title: this.banners[0].title, line: this.banners[0].line || undefined, colour: lineOf(this.banners[0].frame) } : null,
       feed: this.feed.map((f) => ({ text: tx('toast:pickup', { n: f.n, item: f.name, total: f.total }), c: f.c, name: f.name })),
       saved: this.savedT > 0 ? tx('hud:saved') : null,

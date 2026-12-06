@@ -9,7 +9,7 @@ import type { Colour } from '../../palette';
 import { CARRIED_MARKS } from '../../art/hud';
 import { type HitLook, crosshair, hotbar, pips, strip } from '../../parts/hud';
 import { type BossOpts, STATUS_H, TOAST_GAP, TOAST_W, banner, bannerHeight, bannerWidth, bossBar, statusFrame, toast, toastHeight } from '../../parts/notices';
-import { CHAT_WRAP, CREW_ROW, type ChatLine, type CompassMark, type Member, READOUT_H, type ReadoutOpts, chat, compass, crew, readout } from '../../parts/plates';
+import { CHAT_WRAP, CREW_ROW, type ChatLine, type CompassMark, type Member, READOUT_H, READOUT_W, type ReadoutOpts, chat, compass, crew, readout } from '../../parts/plates';
 
 /** The first boss bar: 4 under the compass's plate, which ends at y 13. */
 const BOSS_Y = 18;
@@ -33,6 +33,8 @@ export interface ToastView { frame: Colour; icon?: string; title: string; line?:
 
 export interface HudView {
   hidden: boolean;
+  /** A window stands over the HUD: nothing of it is drawn but the washes and the toasts (DIRECTION, the HUD). */
+  covered?: boolean;
   /** The screen at a fall stands over the HUD: no crosshair under its lines (DIRECTION, the screen at a fall). */
   fallen?: boolean;
   compass: { heading: number; marks: CompassMark[]; night: { n: number; of: number } | null; place?: string; winds?: string[] };
@@ -46,7 +48,8 @@ export interface HudView {
   crew: Member[] | null;
   states: StateFrame[];
   tracker: { step: string; have: string } | null;
-  toast: ToastView | null;
+  /** The toasts to show, the first oldest: two at most, as room allows. */
+  toasts: ToastView[];
   banner: { frame: Colour; title: string; line?: string; colour?: Colour } | null;
   /** Pickups, newest last; `name` is the thing's name inside `text`, the part cut when the line is too wide. */
   feed: { text: string; c: Colour; name?: string }[];
@@ -195,12 +198,14 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
     under.push({ x: 0, y: 0, w: ui.w, h: ui.h, paint: (s) => { s.wash(0, 0, ui.w, e, 'blood', q); s.wash(0, ui.h - e, ui.w, e, 'blood', q); s.wash(0, e, e, ui.h - 2 * e, 'blood', q); s.wash(ui.w - e, e, e, ui.h - 2 * e, 'blood', q); } });
   }
   if (v.hidden) return [...under, ...v.marks];
+  const hotbarNode = { ...hotbar({ x: L(cx - 91), y: H - 24, chosen: v.hotbar.chosen, cells: v.hotbar.cells, cooling: v.hotbar.cooling, keys: v.hotbar.keys }), id: 'hotbar' };
   const out: Node[] = [];
 
   out.push(compass({ x: L(cx - 91), y: 2, heading: v.compass.heading, marks: v.compass.marks, night: v.compass.night ?? undefined, place: v.compass.place, winds: v.compass.winds }));
   // What stands in the centre column under the compass's line, which the toast must keep 4 clear of.
   let centre: Rect | null = null;
-  let lookY = READOUT_Y + (v.compass.place ? 9 : 0);
+  const lookY0 = READOUT_Y + (v.compass.place ? 9 : 0);
+  let lookY = lookY0;
   if (v.bars.length) {
     const y0 = BOSS_Y + (v.compass.place ? 9 : 0), bars = v.bars.slice(0, BARS_MOST);
     bars.forEach((b, i) => out.push({ ...bossBar({ ...b, x: L(cx - 91), y: y0 + i * BOSS_PITCH }), id: `boss.${i}`, read: { text: b.name } }));
@@ -259,12 +264,31 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
     centre = span(centre, band);
   }
 
-  if (v.toast && !v.banner) {
-    let ty = stepY + (step ? step.h + 4 : 0);
-    if (centre && centre.x + centre.w + 4 > tx) ty = Math.max(ty, centre.y + centre.h + 4);
-    // A toast whose column reaches the crosshair stops 4 above it; one that does not fit waits.
-    const floor = Math.min((narrow ? 150 : H - 54) - 2, tx <= L(cx + 8) ? Math.floor(H / 2) - 4 - 4 : Infinity);
-    if (ty + toastHeight(v.toast) <= floor) out.push({ ...toast({ x: tx, y: ty, ...v.toast }), id: 'toast', read: { text: v.toast.line ? `${v.toast.title} ${v.toast.line}` : v.toast.title } });
+  // Toasts have one slot under the step, fixed: 2 under the status frames' times and the step's two rows, and 4 under
+  // the readout's place where the toast's column reaches it, whether or not those show. Where the bars, the readout or
+  // the band under it reach into that slot (a fight), they come in over the pickups instead, and with no room there
+  // either they wait. A second stands 2 under the first when it fits.
+  const placed: Node[] = [];
+  if (v.toasts.length) {
+    const reach = tx < L(cx) + READOUT_W / 2 + 4;
+    const topY = Math.max(statusY + STATUS_H + 2 + 2 * 10 + 2 + 4, reach ? lookY0 + READOUT_H + 4 : 0);
+    const crossY = Math.floor(H / 2) - 4;
+    // what a toast may not cover: the centre column, the crosshair, the name in hand, the pickups
+    const keep: Rect[] = [...(centre ? [centre] : []), { x: L(cx - 4), y: crossY, w: 9, h: 9 }, { x: L(cx - 91), y: H - 66, w: 182, h: 10 }];
+    const feedTop = (narrow ? 150 : H - 54) - 4;
+    const fits = (r: Rect) => r.y + r.h <= feedTop && !keep.some((k) => meets(r, k, 2));
+    const first = v.toasts[0], h0 = toastHeight(first);
+    let y: number | null = null;
+    if (v.covered || fits({ x: tx, y: topY, w: TOAST_W, h: h0 })) y = topY;
+    else if (fits({ x: tx, y: feedTop - 4 - h0, w: TOAST_W, h: h0 })) y = feedTop - 4 - h0;
+    if (y !== null) {
+      placed.push({ ...toast({ x: tx, y, ...first }), id: 'toast.0', read: { text: first.line ? `${first.title} ${first.line}` : first.title } });
+      const second = v.toasts[1];
+      if (second && y === topY) {
+        const r = { x: tx, y: y + h0 + TOAST_GAP, w: TOAST_W, h: toastHeight(second) };
+        if (v.covered || fits(r)) placed.push({ ...toast({ x: tx, y: r.y, ...second }), id: 'toast.1', read: { text: second.line ? `${second.title} ${second.line}` : second.title } });
+      }
+    }
   }
 
   // Pickups keep their column, 96 wide and ending 4 from the stage's edge, and never reach into the hotbar's: a long
@@ -306,12 +330,16 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
   }
   out.push(pips({ x: L(cx + 10), y: H - 42, kind: 'hunger', now: v.hunger.now, max: v.hunger.max, fromRight: true }));
   out.push(strip({ x: L(cx - 91), y: H - 31, w: 182, f: v.practice, tones: ['growth.lt', 'growth', 'growth.dk'], segments: 18, thin: true }));
-  out.push({ ...hotbar({ x: L(cx - 91), y: H - 24, chosen: v.hotbar.chosen, cells: v.hotbar.cells, cooling: v.hotbar.cooling, keys: v.hotbar.keys }), id: 'hotbar' });
+  out.push(hotbarNode);
 
   // Marks in the world stand under the HUD, and one whose plate meets a part of it is left out: a name tag behind a
   // bare strip's name mixed its letters with the strip's ("Cyaruhar Altar").
   const marks = v.marks.filter((m) => !out.some((p) => meets(m, p)));
-  return [...under, ...marks, ...out];
+  // Under a window the HUD is left out, the hotbar with it, and the toasts stand over the window: cut by the slab's
+  // edge, the compass, the look plate, the pips and the hotbar showed half a word or half a row round every window.
+  // Every window carries the pack's hotbar row of its own.
+  if (v.covered) return [...under, ...placed];
+  return [...under, ...marks, ...out, ...placed];
 }
 
 /** The HUD as a screen: the world clear, nothing dimmed, nothing taking the pointer. */

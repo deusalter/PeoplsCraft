@@ -827,6 +827,7 @@ L('toast', 'no_smelt', RULES, 'That cannot be smelted', { note: 'a refusal shown
 L('toast', 'needs_forge', RULES, "'Needs a '", { now: 'Needs a {forge}', note: '{forge} is the name of the furnace that works the ore' });
 L('toast', 'needs_hotter', RULES, 'hotter forge', { now: 'Needs a hotter forge', note: 'the same refusal when no furnace of the table works the ore' });
 add('toast', 'codex_new', { planned: true, slots: ['{subject}'], note: 'plan D: a step of the codex has opened; {subject} is the name of the subject' });
+add('toast', 'codex_more', { planned: true, slots: ['{subject}', '{n}'], note: 'the HUD folds the "New in Known" toasts that come together into one: {subject} is the first subject, {n} how many more opened with it (src/ui/play/hud.ts)' });
 L('toast', 'resting.one', PLY, '${who} resting (${sleepers.length}/${all.length})', { now: '{name} is resting ({n}/{m})', slots: ['{name}', '{n}', '{m}'], alsoAt: [[PLY, "sleepers[0] + ' is'"]],
   note: 'tickSleep, to everyone on the living ground, when one player is in a bed and not all are; {n} is how many are in a bed and {m} how many the night waits for. The loader writes the whole line through this entry or toast:resting.many' });
 L('toast', 'resting.many', PLY, '${who} resting (${sleepers.length}/${all.length})', { now: '{names} and {name} are resting ({n}/{m})', slots: ['{names}', '{name}', '{n}', '{m}'], alsoAt: [[PLY, "' and ' + sleepers.at(-1) + ' are'"]],
