@@ -715,10 +715,10 @@ tile('gloom_stem_top', {
 // A teal fungus cap: a calm skin in its shade step, raised in two broad soft swells a step lighter,
 // each falling at its lower edge into a hollow a texel deep, broken along its length. The hollow's lit growth stands on it
 // as one or two spots of two by two in one glowing step, placed apart and never evenly, the skin under each spot's far
-// side in shade.
+// side in shade. In one variant the hollow's spores have settled on the skin, three dark texels apart (the spore triad).
 tile('gloomcap_teal', {
   kind: 'matte', rot: 'turn',
-  pal: { s: 'lumen.sh', d: 'lumen.dk', m: 'lumen.face', l: { c: 'lumen.lt', glow: 1 } },
+  pal: { s: 'lumen.sh', d: 'lumen.dk', m: 'lumen.face', l: { c: 'lumen.lt', glow: 1 }, t: 'umbra.dk' },
   v: [
     {
       px: [
@@ -763,8 +763,8 @@ tile('gloomcap_teal', {
         'ssssssssssssssss',
         'ssssssssssssssss',
         'ssssssssssssllss',
-        'ssssssssssssllss',
-        'ssssssssssssssds',
+        'sssssstsssssllss',
+        'ssssststssssssds',
         'ssssssssssssssss',
         'ssllssssssssssss',
         'ssllmmsmmsssssss',
@@ -781,8 +781,8 @@ tile('gloomcap_teal', {
         '4444444444444444',
         '4444444444444444',
         '4444444444446644',
-        '4444444444446644',
-        '4444444444444434',
+        '4444445444446644',
+        '4444454544444434',
         '4444444444444444',
         '4466444444444444',
         '4466554554444444',
@@ -840,10 +840,10 @@ tile('gloomcap_teal', {
 // A violet fungus cap: a calm skin in its shade step, raised in two broad soft swells a step lighter,
 // each falling at its lower edge into a hollow a texel deep, broken along its length. The hollow's lit growth stands on it
 // as one or two spots of two by two in one glowing step, placed apart and never evenly, the skin under each spot's far
-// side in shade.
+// side in shade. In one variant the hollow's spores have settled on the skin, three pale unlit texels (the spore triad).
 tile('gloomcap_violet', {
   kind: 'matte', rot: 'turn',
-  pal: { s: 'eclipse.sh', d: 'eclipse.dk', m: 'eclipse.face', l: { c: 'eclipse.lt', glow: 1 } },
+  pal: { s: 'eclipse.sh', d: 'eclipse.dk', m: 'eclipse.face', l: { c: 'eclipse.lt', glow: 1 }, t: 'lumen.lt' },
   v: [
     {
       px: [
@@ -888,8 +888,8 @@ tile('gloomcap_violet', {
         'ssssssssssssssss',
         'ssssssssssssssss',
         'ssssssssssssllss',
-        'ssssssssssssllss',
-        'ssssssssssssssds',
+        'sssssstsssssllss',
+        'ssssststssssssds',
         'ssssssssssssssss',
         'ssllssssssssssss',
         'ssllmmsmmsssssss',
@@ -906,8 +906,8 @@ tile('gloomcap_violet', {
         '4444444444444444',
         '4444444444444444',
         '4444444444446644',
-        '4444444444446644',
-        '4444444444444434',
+        '4444445444446644',
+        '4444454544444434',
         '4444444444444444',
         '4466444444444444',
         '4466554554444444',
