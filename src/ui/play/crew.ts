@@ -181,7 +181,7 @@ export interface RosterMount { readonly shown: boolean; show(on: boolean): void;
 const rosterWords = (): RosterWords => ({
   where: tx('ui.crew:roster_where'), level: tx('ui.crew:roster_level'), far: tx('ui.crew:roster_far'),
   away: tx('hud:roster.state.away'), here: tx('hud:roster.you'), lost: tx('ui.crew:roster_lost'), elsewhere: tx('ui.crew:roster_elsewhere'),
-  of: (n) => (n <= 1 ? tx('hud:roster.alone') : tx('hud:roster.count', { n })), metres: (n) => (n === 1 ? tx('ui.crew:stride_one') : tx('hud:dist.m', { n })),
+  of: (n) => (n <= 1 ? tx('hud:roster.alone') : tx('hud:roster.count', { n })), metres: (n) => tx('hud:dist.m', { n }),
 });
 
 /**

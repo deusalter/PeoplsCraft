@@ -765,7 +765,7 @@
    "voice": "label",
    "limit": 48,
    "assign": "ui-crew",
-   "entries": 25
+   "entries": 24
   },
   "ui.menus": {
    "about": "Words of the drawn title, world list, join, pause, settings, controls and fall (docs/ui/WIRING.md 6.2, lane D)",
@@ -32408,17 +32408,6 @@
    "needs": [],
    "file": "src/ui/play/crew.ts",
    "line": 182,
-   "now": "",
-   "voice": "label",
-   "limit": 48,
-   "assign": "ui-crew"
-  },
-  "ui.crew:stride_one": {
-   "surface": "ui.crew",
-   "key": "stride_one",
-   "needs": [],
-   "file": "src/ui/play/crew.ts",
-   "line": 184,
    "now": "",
    "voice": "label",
    "limit": 48,
