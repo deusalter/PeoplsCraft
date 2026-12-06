@@ -126,13 +126,13 @@ export function mockSource(b: Bench, stations: Station[], grid: Grid | null): Ma
   const h = b.hand as Hand;
   const station = (st: PanelState): Station => stations[Math.min(st.tab, stations.length - 1)];
   return {
-    words: { search: 'Search', canMake: 'Can make', layOut: 'lay out', make: 'make' },
+    words: { search: 'Search', canMake: 'Can make', layOut: 'lay out', make: 'make', noneMatch: 'Nothing here matches' },
     tabs: stations.length === 1 ? [] : ORDER.map((s) => ({ id: `tab.${s}`, icon: STATION_ICON[s], name: STATION_NAME[s], off: !stations.includes(s), why: 'Its patterns are not read here' })),
     chosen: (st) => ORDER.indexOf(station(st)),
     choose: (st, i) => { const j = stations.indexOf(ORDER[i]); if (j < 0) return false; st.tab = j; return true; },
     // The main slab already names the station, so the panel says what it lists: this station's patterns, or, through
     // another tab, whose patterns they are.
-    title: (st) => { const tab = Math.min(st.tab, stations.length - 1), s = stations[tab]; return tab === 0 ? 'Patterns' : s === 'hand' ? 'Patterns by hand' : `${STATION_NAME[s]} patterns`; },
+    title: (st) => { const tab = Math.min(st.tab, stations.length - 1), s = stations[tab]; return tab === 0 ? (stations[0] === 'hand' ? 'By hand' : 'Patterns') : s === 'hand' ? 'Patterns by hand' : `${STATION_NAME[s]} patterns`; },
     cells: (st) => {
       const s = station(st), here = st.tab === 0, q = st.search.trim().toLowerCase();
       const laid = here && grid ? gridMatch(h, grid) : null;

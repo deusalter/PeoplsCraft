@@ -136,7 +136,7 @@ function view(st: PackState, b: Bench, ui: Ui): PackView {
   const pr = `${count(st.practice[0])} of ${count(st.practice[1])} to level ${st.level + 1}`;
   const wear = h.stores.wear;
   return {
-    b, words: { pack: 'Pack', sort: 'Sort', body: 'Body', states: 'States', making: 'Making', skills: 'Skills', lees: 'Lees carried' },
+    b, words: { pack: 'Pack', sort: 'Sort', body: 'Body', states: 'States', making: 'Making', skills: 'Skills', lees: 'Lees carried', guide: 'Guide', known: 'Known' },
     name: st.name, nameTip: { lines: [{ text: st.name, c: 'salt' }, { text: `Level ${st.level}`, c: 'root.4' }], delay: 0.2 },
     level: `Level ${st.level}`,
     practice: { f: st.practice[0] / st.practice[1], figures: `${st.practice[0]}/${st.practice[1]}`, tip: { lines: [{ text: 'Practice', c: 'growth.lt' }, { text: pr, c: 'root.4' }], delay: 0.2 } },
@@ -148,6 +148,9 @@ function view(st: PackState, b: Bench, ui: Ui): PackView {
     toSpend: st.points > 0 ? `${st.points} to spend` : null,
     preview: st.preview, setPreview: (i) => { st.preview = i; ui.invalidate(); },
     totals: rows.map(([k, v], i) => [k, v, after[i][1]]),
+    totalTips: rows.map((_, i) => (i === 4 ? { lines: [{ text: 'Totem', c: 'salt' }, { text: 'Up to 1 small feeder at once', c: 'root.4' }], delay: 0.2 } : null)),
+    setBonus: st.points > 0 ? null : '+1 defense, +4% speed', setTip: { lines: [{ text: 'Whole set worn', c: 'arm.lt' }, { text: '+1 defense, +4% speed', c: 'root.4' }], delay: 0.2 },
+    openGuide: () => ui.cue('press'), openKnown: () => ui.cue('press'),
     worn: { head: materialTones(wear[0]), body: materialTones(wear[1]), legs: materialTones(wear[2]) }, seat: 1,
     lees: `{lees} ${count(st.lees)}`,
     tab: st.bodyTab, onTab: (i) => { if (i === 3) { goSkills(); return; } st.bodyTab = i; ui.cue('tab'); ui.invalidate(); },

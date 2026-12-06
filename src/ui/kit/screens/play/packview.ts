@@ -22,6 +22,8 @@ export const WEAR_SLOTS: Part[] = ['head', 'body', 'legs'];
 
 export interface PackWords {
   pack: string; sort: string; body: string; states: string; making: string; skills: string;
+  /** The two pages the pack opens, also on G and K. */
+  guide: string; known: string;
   /** The tooltip of the lees figure. */
   lees: string;
 }
@@ -52,6 +54,13 @@ export interface PackView {
   setPreview(i: number | null): void;
   /** The seven totals: the word, the figure now, and the figure after the point previewed. */
   totals: [string, string, string][];
+  /** A total's tooltip, for what its row has no room to say (how many small feeders the Totem figure goes with). */
+  totalTips: (Tip | null)[];
+  /** The bonus of a whole set worn, in `arm.dk` on the row under the attributes while no point waits there. */
+  setBonus: string | null;
+  setTip: Tip | null;
+  openGuide(): void;
+  openKnown(): void;
   /** The tones of each worn piece on the figure, and the seat whose face it wears. */
   worn: Record<Part, Tones>;
   seat: number;
@@ -108,12 +117,23 @@ function bodyParts(v: PackView, narrow: boolean): Node[] {
       out.push(plus);
     }
   });
+  // S5's row: the points to spend while there are any; else a whole set's bonus, so that what the set gives is read
+  // from the body and not only from an armour piece's tooltip. Cut to the row, it is whole in its tooltip.
   if (v.toSpend) out.push(ink(8, 78, v.toSpend));
+  else if (v.setBonus) {
+    const line = ink(8, 78, v.setBonus, 'arm.dk', R - 8);
+    out.push({ ...line, id: 'body.set', takes: true, tip: () => v.setTip });
+  }
+  const total = (x: number, y: number, w: number, i: number, k: string, now: string, after: string, right: number): void => {
+    const label = ink(x, y, k, 'ink.faded', w - measure(after) - 4), tip = v.totalTips[i];
+    out.push(tip ? { ...label, id: `body.total.${i}`, takes: true, tip: () => tip } : label);
+    out.push(inkRight(right, y, after, after !== now ? 'growth.dk' : 'ink'));
+  };
   if (narrow) {
-    v.totals.forEach(([k, now, after], i) => { out.push(ink(100, 16 + i * 10, k, 'ink.faded', 68 - measure(after) - 4)); out.push(inkRight(168, 16 + i * 10, after, after !== now ? 'growth.dk' : 'ink')); });
+    v.totals.forEach(([k, now, after], i) => total(100, 16 + i * 10, 68, i, k, now, after, 168));
   } else {
     out.push(cutLine(8, 89, R - 8, 'clay'));
-    v.totals.forEach(([k, now, after], i) => { out.push(ink(8, 92 + i * 10, k, 'ink.faded', F - 8 - measure(after) - 4)); out.push(inkRight(F, 92 + i * 10, after, after !== now ? 'growth.dk' : 'ink')); });
+    v.totals.forEach(([k, now, after], i) => total(8, 92 + i * 10, F - 8, i, k, now, after, F));
   }
   return out;
 }
@@ -164,10 +184,29 @@ function resultSlot(v: PackView, x: number, y: number): Node {
 }
 
 /** The main slab's parts from its top left: worn, figure, grid, trinkets, lees, pack. */
-function mainParts(v: PackView, upper: boolean): Node[] {
+/** The small buttons of the main slab's title row, from the right: Sort, then the two pages, 2 apart. The narrow
+ *  Body and Making tabs have no room for the pages, whose parts stand from y 16 under them; G and K still open them. */
+function titleButtons(v: PackView, pages = true): { nodes: Node[]; room: number } {
+  const b = v.b, w = v.words;
+  const width = (t: string): number => Math.max(30, measure(t) + 10);
+  const sw = width(w.sort), kw = width(w.known), gw = width(w.guide);
+  const sx = 168 - sw, kx = sx - 2 - kw, gx = kx - 2 - gw;
+  return {
+    nodes: [
+      ...(pages ? [
+        small('btn:guide', gx, 3, gw, w.guide, () => { b.ui.cue('press'); v.openGuide(); }, 'clay'),
+        small('btn:known', kx, 3, kw, w.known, () => { b.ui.cue('press'); v.openKnown(); }, 'clay'),
+      ] : []),
+      small('btn:sort-pack', sx, 3, sw, w.sort, () => { b.ui.cue('press'); v.sort(); }, 'clay'),
+    ],
+    // the title is cut 4 short of the first button
+    room: 176 - 8 - (pages ? gx : sx) + 4,
+  };
+}
+
+function mainParts(v: PackView, upper: boolean, pages = true): Node[] {
   const b = v.b, g = v.grid;
-  const sw = Math.max(30, measure(v.words.sort) + 10);
-  const out: Node[] = [small('btn:sort-pack', 168 - sw, 3, sw, v.words.sort, () => { b.ui.cue('press'); v.sort(); }, 'clay')];
+  const out: Node[] = [...titleButtons(v, pages).nodes];
   if (upper) {
     out.push(
       stackGrid(b, { store: 'wear', x: 8, y: 16, cols: 1, rows: 3, ramp: 'clay', each: (i) => ({ silhouette: WEAR_SLOTS[i], showAccepts: true }) }),
@@ -204,7 +243,7 @@ function wide(v: PackView, ui: Ui): Node {
   const win = { x: mx - left, y: at.y, w: left + 176 + right, h: 182 };
   const w = v.words;
   const main = tabbedSlab({
-    id: 'pack.main', x: left, y: 0, w: 176, h: 182, ramp: 'clay', edge: 'top', title: w.pack, titleRoom: 40,
+    id: 'pack.main', x: left, y: 0, w: 176, h: 182, ramp: 'clay', edge: 'top', title: w.pack, titleRoom: titleButtons(v).room,
     tabs: [
       { id: 'tab:body', icon: 'mark:body', name: w.body }, { id: 'tab:states', icon: 'mark:states', name: w.states },
       { id: 'tab:making', icon: 'mark:patterns', name: w.making }, { id: 'tab:skills', icon: 'mark:skills', name: w.skills },
@@ -236,11 +275,11 @@ function narrow(v: PackView, ui: Ui): Node {
   }
   const main = tabbedSlab({
     id: 'pack.narrow', x: 21, y: 0, w: 176, h: 182, ramp: 'clay', edge: 'left',
-    title: tab === 0 ? w.pack : tab === 1 ? v.name : w.making, titleRoom: 40,
+    title: tab === 0 ? w.pack : tab === 1 ? v.name : w.making, titleRoom: titleButtons(v, tab === 0).room,
     tabs: [{ id: 'tab:pack', icon: 'mark:pack', name: w.pack }, { id: 'tab:body', icon: 'mark:body', name: w.body }, { id: 'tab:making', icon: 'mark:patterns', name: w.making }],
     chosen: tab,
     onTab: (i) => v.onNarrowTab(i),
-    kids: [...mainParts(v, tab === 0), ...upper],
+    kids: [...mainParts(v, tab === 0, tab === 0), ...upper],
   });
   return overWorld(ui, win, [main], { outside: () => v.outside() });
 }

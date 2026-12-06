@@ -21,6 +21,7 @@ export function slab(o: SlabOpts): Node {
   const title = o.title ? cut(o.title, w - 16 - (o.titleRoom ?? 0)) : '';
   const node: Node = {
     id: o.id, x: o.x, y: o.y, w, h,
+    read: title ? { text: title } : undefined,
     paint: (s) => {
       s.nine(SLAB, 0, 0, w, h, ramp);
       if (title) s.text(title, 8, 6, 'ink');

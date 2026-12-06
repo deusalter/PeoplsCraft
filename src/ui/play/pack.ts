@@ -2,7 +2,8 @@
 // Everything it shows is read from the client's stores when they change; everything it does is an op the web window
 // sent before it.
 import { tx } from '../../core/text';
-import { STYLE_INFO, item } from '../../data/items';
+import { CODEX_NAMES } from '../../data/codex';
+import { STYLE_INFO, item, setBonus } from '../../data/items';
 import { ATTR_DESC, type Attr, PlayerStats, STAT_NAMES } from '../../sim/stats';
 import type { Node, Ui } from '../kit/node';
 import { heldStack } from '../kit/root';
@@ -64,7 +65,9 @@ function after(g: PlayGame, a: Attr): PlayerStats {
   return t;
 }
 
-export function packWindow(g: PlayGame, tab: PackTab, openSkills: () => void): PlayWindow {
+export interface PackOpens { skills(): void; guide(): void; known(): void }
+
+export function packWindow(g: PlayGame, tab: PackTab, opens: PackOpens): PlayWindow {
   const hand = new GameHand(g);
   const ms = makingState();
   let bench: Bench | null = null;
@@ -81,9 +84,10 @@ export function packWindow(g: PlayGame, tab: PackTab, openSkills: () => void): P
     const prev = preview !== null && st.points > 0 ? after(g, ATTRS[preview]) : null;
     const rows = totals(st), next = prev ? totals(prev) : rows;
     const states = statesModel({ buffs: st.buffs, rpg: g.rpg });
+    const sets = st.sets.map((k) => setBonus(k)?.text ?? '').filter(Boolean);
     return {
       b,
-      words: { pack: tx('ui.core:pack'), sort: tx('win:sort'), body: tx('ui.core:body'), states: tx('ui.core:states'), making: tx('ui.core:making'), skills: tx('ui.core:skills'), lees: tx('ui.core:lees') },
+      words: { pack: tx('ui.core:pack'), sort: tx('win:sort'), body: tx('ui.core:body'), states: tx('ui.core:states'), making: tx('ui.core:making'), skills: tx('ui.core:skills'), lees: tx('ui.core:lees'), guide: tx('win:guide'), known: CODEX_NAMES.codex },
       name, nameTip: { lines: [{ text: name, c: 'salt' }, { text: level, c: 'root.4' }], delay: 0.2 },
       level,
       practice: { f: need ? st.xp / need : 0, figures: `${st.xp}/${need}`, tip: { lines: [{ text: tx('ui.core:practice'), c: 'growth.lt' }, { text: tx('ui.core:practice_to', { xp: st.xp, need, n: st.level + 1 }), c: 'root.4' }], delay: 0.2 } },
@@ -95,11 +99,16 @@ export function packWindow(g: PlayGame, tab: PackTab, openSkills: () => void): P
       toSpend: st.points > 0 ? tx('win:stats.to_spend', { n: st.points }) : null,
       preview, setPreview: (i) => { preview = i; bump(ui); },
       totals: rows.map(([k, v], i) => [k, v, next[i][1]]),
+      // the old body panel's eighth row, how many small feeders, goes with the Totem figure as its tooltip
+      totalTips: rows.map(([k], i) => (i === 4 ? { lines: [{ text: k, c: 'salt' }, { text: tx('ui.core:feeders', { n: st.d.minions }), c: 'root.4' }], delay: 0.2 } : null)),
+      setBonus: sets.length ? sets.join('; ') : null,
+      setTip: sets.length ? { lines: [{ text: tx('ui.core:whole_set'), c: 'arm.lt' }, ...sets.map((t) => ({ text: t, c: 'root.4' as const }))], delay: 0.2 } : null,
+      openGuide: () => opens.guide(), openKnown: () => opens.known(),
       worn: Object.fromEntries(PARTS.map((p, i) => [p, tonesOf(inv.armor[i]?.k)])) as Record<Part, Tones>,
       seat: Math.max(1, Math.min(8, g.social.slot + 1)),
       lees: `{lees} ${inv.coins}`,
       tab: tabI,
-      onTab: (i) => { if (i === 3) { openSkills(); return; } tabI = i; ui.cue('tab'); bump(ui); },
+      onTab: (i) => { if (i === 3) { opens.skills(); return; } tabI = i; ui.cue('tab'); bump(ui); },
       narrowTab, onNarrowTab: (i) => { narrowTab = i; ui.cue('tab'); bump(ui); },
       statesTitle: tx('ui.core:states'), noStates: tx('ui.core:no_states'),
       states: states.map((s) => ({

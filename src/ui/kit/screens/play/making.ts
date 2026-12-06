@@ -5,6 +5,7 @@ import type { Node, PointerEv, Tip, Ui } from '../../node';
 import type { Ramp } from '../../palette';
 import { coded } from '../../pixmap';
 import { measure } from '../../font/measure';
+import { box } from '../../font/wrap';
 import { checkbox, field } from '../../parts/controls';
 import { LOCK, paintMakes } from '../../parts/slot';
 import { slab } from '../../parts/slab';
@@ -34,7 +35,11 @@ export interface PatternCell {
 
 export interface PanelTab { id: string; icon: string; name: string; off?: boolean; why?: string }
 
-export interface MakingWords { search: string; canMake: string; layOut: string; make: string }
+export interface MakingWords {
+  search: string; canMake: string; layOut: string; make: string;
+  /** Said in the well's first row when the search or "Can make" leaves no pattern. */
+  noneMatch?: string;
+}
 
 /** What a recipe panel lists and does, from the game or the sample. */
 export interface MakingSource {
@@ -125,8 +130,17 @@ function cellWell(o: PanelOpts, list: PatternCell[], ui: Ui): Node {
   const fit = rows <= visible;
   // A list shorter than the well leaves the rest of its page as empty cells, so the well reads as a page of a book
   // with places still to fill and not as a few icons on a black field.
+  // With nothing left by the search or "Can make", the first row says so instead of standing as empty places.
+  let noneRows = 0;
+  const none = !list.length && !!o.src.words.noneMatch && (o.st.search.trim() !== '' || o.st.canMake);
+  if (none) {
+    // two rows of the well at most, so that the line is never cut short of what it says
+    const t = o.src.words.noneMatch!, tw = cols * 18 - 6, bx = box(t, tw, 2), rowsUsed = bx.lines.length > 1 ? 2 : 1;
+    kids.push({ x: 3, y: rowsUsed === 1 ? 4 : 6, w: tw, h: bx.h, read: { text: t }, paint: (s) => { for (const l of bx.lines) s.text(l.text, 0, l.y, 'root.4'); } });
+    noneRows = rowsUsed;
+  }
   if (fit) {
-    for (let i = list.length; i < visible * cols; i++) {
+    for (let i = Math.max(list.length, noneRows * cols); i < visible * cols; i++) {
       kids.push({ x: (i % cols) * 18, y: Math.floor(i / cols) * 18, w: 18, h: 18, paint: (s) => paintCell(s, false, true) });
     }
   }

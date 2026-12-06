@@ -43,7 +43,7 @@ export class PlayWindows {
   private make(mode: Mode, o: OpenOpts): PlayWindow {
     const g = this.g;
     switch (mode) {
-      case 'inv': return packWindow(g, null, () => this.show('skills'));
+      case 'inv': return packWindow(g, null, { skills: () => this.show('skills'), guide: () => this.show('guide'), known: () => this.show('codex') });
       case 'station': return stationWindow(g, o.station!);
       case 'chest': return chestWindow(g, o.chest!);
       case 'forge': return furnaceWindow(g, o.forge!);

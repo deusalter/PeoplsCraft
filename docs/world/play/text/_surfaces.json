@@ -744,7 +744,7 @@
    "voice": "label",
    "limit": 48,
    "assign": "ui-core",
-   "entries": 22
+   "entries": 27
   }
  },
  "never_shown": [
@@ -29461,7 +29461,7 @@
    "key": "made_at",
    "needs": [],
    "file": "src/ui/play/making.ts",
-   "line": 92,
+   "line": 98,
    "now": "Made at the {station}",
    "voice": "label",
    "limit": 90,
@@ -29470,7 +29470,7 @@
     "{station}"
    ],
    "at": [
-    "src/ui/play/making.ts:92",
+    "src/ui/play/making.ts:98",
     "src/ui/web/containers.ts:131"
    ]
   },
@@ -29479,7 +29479,7 @@
    "key": "made_n",
    "needs": [],
    "file": "src/ui/play/making.ts",
-   "line": 97,
+   "line": 103,
    "now": "Made {n} {item}",
    "voice": "label",
    "limit": 90,
@@ -29489,7 +29489,7 @@
     "{item}"
    ],
    "at": [
-    "src/ui/play/making.ts:97",
+    "src/ui/play/making.ts:103",
     "src/ui/web/containers.ts:135"
    ]
   },
@@ -29970,11 +29970,36 @@
    "key": "body",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 86,
+   "line": 90,
    "now": "",
    "voice": "label",
    "limit": 48,
    "assign": "ui-core"
+  },
+  "ui.core:by_hand": {
+   "surface": "ui.core",
+   "key": "by_hand",
+   "needs": [],
+   "file": "src/ui/play/making.ts",
+   "line": 78,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-core"
+  },
+  "ui.core:feeders": {
+   "surface": "ui.core",
+   "key": "feeders",
+   "needs": [],
+   "file": "src/ui/play/pack.ts",
+   "line": 103,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-core",
+   "slots": [
+    "{n}"
+   ]
   },
   "ui.core:fitted_can": {
    "surface": "ui.core",
@@ -30017,7 +30042,7 @@
    "key": "lees",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 86,
+   "line": 90,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -30028,7 +30053,7 @@
    "key": "level",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 80,
+   "line": 83,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -30064,7 +30089,7 @@
    "key": "making",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 86,
+   "line": 90,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -30075,7 +30100,7 @@
    "key": "no_states",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 104,
+   "line": 113,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -30112,7 +30137,29 @@
    "key": "pack",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 86,
+   "line": 90,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-core"
+  },
+  "ui.core:patterns": {
+   "surface": "ui.core",
+   "key": "patterns",
+   "needs": [],
+   "file": "src/ui/play/making.ts",
+   "line": 78,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-core"
+  },
+  "ui.core:patterns_by_hand": {
+   "surface": "ui.core",
+   "key": "patterns_by_hand",
+   "needs": [],
+   "file": "src/ui/play/making.ts",
+   "line": 79,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -30123,7 +30170,7 @@
    "key": "patterns_of",
    "needs": [],
    "file": "src/ui/play/making.ts",
-   "line": 74,
+   "line": 79,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -30137,7 +30184,7 @@
    "key": "practice",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 89,
+   "line": 93,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -30148,7 +30195,7 @@
    "key": "practice_to",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 89,
+   "line": 93,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -30204,7 +30251,7 @@
    "key": "skills",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 86,
+   "line": 90,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -30226,15 +30273,26 @@
    "key": "states",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 86,
+   "line": 90,
    "now": "",
    "voice": "label",
    "limit": 48,
    "assign": "ui-core",
    "at": [
-    "src/ui/play/pack.ts:86",
-    "src/ui/play/pack.ts:104"
+    "src/ui/play/pack.ts:90",
+    "src/ui/play/pack.ts:113"
    ]
+  },
+  "ui.core:whole_set": {
+   "surface": "ui.core",
+   "key": "whole_set",
+   "needs": [],
+   "file": "src/ui/play/pack.ts",
+   "line": 105,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-core"
   },
   "walker.say:dark": {
    "surface": "walker.say",
@@ -30322,16 +30380,12 @@
    "surface": "win",
    "key": "book",
    "needs": [],
-   "file": "src/ui/play/making.ts",
-   "line": 74,
+   "file": "src/ui/web/containers.ts",
+   "line": 52,
    "now": "Recipe book",
    "voice": "label",
    "limit": 24,
-   "assign": "system",
-   "at": [
-    "src/ui/play/making.ts:74",
-    "src/ui/web/containers.ts:52"
-   ]
+   "assign": "system"
   },
   "win:book.browse": {
    "surface": "win",
@@ -30775,6 +30829,7 @@
    "assign": "system",
    "at": [
     "src/ui/codexView.ts:86",
+    "src/ui/play/pack.ts:90",
     "src/ui/web/books.ts:42",
     "src/ui/web/books.ts:46",
     "src/ui/web/books.ts:61",
@@ -30808,12 +30863,16 @@
    "surface": "win",
    "key": "none_match",
    "needs": [],
-   "file": "src/ui/web/containers.ts",
-   "line": 93,
+   "file": "src/ui/play/making.ts",
+   "line": 70,
    "now": "Nothing here matches",
    "voice": "label",
    "limit": 24,
-   "assign": "system"
+   "assign": "system",
+   "at": [
+    "src/ui/play/making.ts:70",
+    "src/ui/web/containers.ts:93"
+   ]
   },
   "win:pack.keys": {
    "surface": "win",
@@ -31038,7 +31097,7 @@
    "assign": "system",
    "note": "the button in the chest and in the pack whose tooltips are win:chest.sort_tip and win:pack.sort_tip",
    "at": [
-    "src/ui/play/pack.ts:86",
+    "src/ui/play/pack.ts:90",
     "src/ui/web/containers.ts:176",
     "src/ui/web/shell.ts:180"
    ]
@@ -31077,7 +31136,7 @@
    "limit": 16,
    "assign": "system",
    "at": [
-    "src/ui/play/pack.ts:52",
+    "src/ui/play/pack.ts:53",
     "src/ui/web/shell.ts:246"
    ]
   },
@@ -31092,7 +31151,7 @@
    "limit": 16,
    "assign": "system",
    "at": [
-    "src/ui/play/pack.ts:50",
+    "src/ui/play/pack.ts:51",
     "src/ui/web/shell.ts:244"
    ]
   },
@@ -31134,7 +31193,7 @@
    "limit": 16,
    "assign": "system",
    "at": [
-    "src/ui/play/pack.ts:53",
+    "src/ui/play/pack.ts:54",
     "src/ui/web/shell.ts:246"
    ]
   },
@@ -31153,7 +31212,7 @@
    ],
    "note": "follows win:stats.attributes in the same heading while points are unspent; today the code joins the two with a middle dot, and the loader joins them with a comma and a space",
    "at": [
-    "src/ui/play/pack.ts:95",
+    "src/ui/play/pack.ts:99",
     "src/ui/web/shell.ts:247"
    ]
   },

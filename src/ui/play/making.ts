@@ -67,11 +67,17 @@ export function makingSource(g: PlayGame, station: string, w: number, ms: Making
   const stations = readable(g, station);
   const at = (st: PanelState): string => stations[Math.min(st.tab, stations.length - 1)];
   return {
-    words: { search: tx('win:search'), canMake: tx('win:can_make'), layOut: tx('ui.core:lay_out'), make: tx('ui.core:make') },
+    words: { search: tx('win:search'), canMake: tx('win:can_make'), layOut: tx('ui.core:lay_out'), make: tx('ui.core:make'), noneMatch: tx('win:none_match') },
     tabs: stations.length === 1 ? [] : ORDER.map((s) => ({ id: `tab:${s}`, icon: TAB_ICON[s], name: STATION_NAMES[s], off: !stations.includes(s), why: tx('ui.core:not_read_here') })),
     chosen: (st) => ORDER.indexOf(at(st)),
     choose: (st, i) => { const j = stations.indexOf(ORDER[i]); if (j < 0) return false; st.tab = j; return true; },
-    title: (st) => { const tab = Math.min(st.tab, stations.length - 1), s = stations[tab]; return tab === 0 ? tx('win:book') : tx('ui.core:patterns_of', { station: STATION_NAMES[s] }); },
+    // R1: the pack's panel lists what two hands make; a station's slab already names it, so its own list is "Patterns",
+    // and another station's tab names whose patterns they are
+    title: (st) => {
+      const tab = Math.min(st.tab, stations.length - 1), s = stations[tab];
+      if (tab === 0) return station === 'hand' ? tx('ui.core:by_hand') : tx('ui.core:patterns');
+      return s === 'hand' ? tx('ui.core:patterns_by_hand') : tx('ui.core:patterns_of', { station: STATION_NAMES[s] });
+    },
     cells: (st) => {
       const s = at(st), here = st.tab === 0, q = st.search.trim().toLowerCase(), inv = g.inv;
       const grid = inv.craft.slice(0, w * w), laid = here ? matchRecipe(grid, w, station) : null;
