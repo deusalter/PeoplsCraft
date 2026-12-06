@@ -1,7 +1,7 @@
 import { FRAMED_PLATE, HARM_PLATE } from '../art/slab';
 import { SMALL } from '../font/face';
 import { centreX, clock, measure } from '../font/measure';
-import { box, cut } from '../font/wrap';
+import { box, cut, wrap } from '../font/wrap';
 import type { Node } from '../node';
 import { type Colour, GRADES } from '../palette';
 import { paintStrip } from './hud';
@@ -176,23 +176,39 @@ export function statusFrame(o: StatusOpts): Node {
   };
 }
 
-export interface BannerOpts { x: number; y: number; frame: Colour; title: string; line?: string; /** The first line's colour when it means something other than the frame. */ colour?: Colour }
-
-export function bannerWidth(o: Pick<BannerOpts, 'title' | 'line'>): number {
-  return Math.max(measure(o.title), o.line ? measure(o.line) : 0) + 10;
+export interface BannerOpts {
+  x: number; y: number; frame: Colour; title: string; line?: string;
+  /** The first line's colour when it means something other than the frame. */
+  colour?: Colour;
+  /** The widest the banner may be: its second line wraps to rows 10 apart inside it. */
+  most?: number;
 }
+
+/** The banner's second line as rows within `most`. */
+function bannerRows(o: Pick<BannerOpts, 'line' | 'most'>): string[] {
+  if (!o.line) return [];
+  return o.most ? wrap(o.line, o.most - 10).map((l) => l.text) : [o.line];
+}
+
+export function bannerWidth(o: Pick<BannerOpts, 'title' | 'line' | 'most'>): number {
+  const w = Math.max(measure(o.title), ...bannerRows(o).map((r) => measure(r))) + 10;
+  return o.most ? Math.min(o.most, w) : w;
+}
+
+/** The banner's height: 24, and 10 more for each further row its second line wraps to. */
+export function bannerHeight(o: Pick<BannerOpts, 'line' | 'most'>): number { return 24 + Math.max(0, bannerRows(o).length - 1) * 10; }
 
 /** A banner (5.28): a framed dark plate 24 tall, as wide as its longer line plus 10; the first line in the frame's colour. */
 export function banner(o: BannerOpts): Node {
-  const w = bannerWidth(o);
+  const w = bannerWidth(o), h = bannerHeight(o), rows = bannerRows(o);
   return {
-    x: o.x, y: o.y, w, h: 24,
+    x: o.x, y: o.y, w, h,
     paint: (s) => {
-      s.nine(FRAMED_PLATE, 0, 0, w, 24, { tint: o.frame });
+      s.nine(FRAMED_PLATE, 0, 0, w, h, { tint: o.frame });
       // A descender's shadow would fall on the frame: the text is held inside it.
-      s.clip(2, 2, w - 4, 20);
-      s.text(o.title, 5, 2, o.colour ?? frameText(o.frame), true);
-      if (o.line) s.text(o.line, 5, 12, 'root.4', true);
+      s.clip(2, 2, w - 4, h - 4);
+      s.text(cut(o.title, w - 10), 5, 2, o.colour ?? frameText(o.frame), true);
+      rows.forEach((r, i) => s.text(r, 5, 12 + i * 10, 'root.4', true));
       s.unclip();
     },
   };

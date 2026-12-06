@@ -156,7 +156,8 @@ export class PlayHud {
     for (const f of this.floats) { f.life -= dt; f.y += f.vy * dt; f.vy *= 1 - dt * 2.2; }
     this.floats = this.floats.filter((f) => f.life > 0);
     this.savedT = Math.max(0, this.savedT - dt); this.hitT = Math.max(0, this.hitT - dt); this.blowT = Math.max(0, this.blowT - dt);
-    if (this.sightT > 0) { this.sightT -= dt; if (this.sightT <= 0) this.sightText = null; }
+    // the site's line waits out a banner: the two stand in one band, one at a time
+    if (this.sightT > 0 && !this.banners.length) { this.sightT -= dt; if (this.sightT <= 0) this.sightText = null; }
     const inv = g.inv, h = inv.held(), sig = h ? `${h.k}:${h.m ?? ''}` : '';
     if (inv.sel !== this.sel || sig !== this.heldSig) { this.sel = inv.sel; this.heldSig = sig; this.nameT = h ? NAME_S : 0; }
     else this.nameT = Math.max(0, this.nameT - dt);
@@ -229,14 +230,14 @@ export class PlayHud {
       bars: this.bars(m),
       look: st.dead ? null : this.look(),
       prompt: this.prompt === tx('prompt:take_control') ? this.prompt : null,
-      sight: this.sightText,
+      sight: this.banners.length ? null : this.sightText,
       // the roster held with Tab covers the right column: the crew, the Guide's step and the toasts make way (5.24)
       crew: this.roster.shown ? null : this.crew(),
       states: this.states(),
       tracker: this.roster.shown ? null : this.tracker(),
       toast: this.roster.shown || st.dead ? null : this.toasts[0] ?? null,
       banner: this.banners[0] ? { frame: this.banners[0].frame, title: this.banners[0].title, line: this.banners[0].line || undefined, colour: lineOf(this.banners[0].frame) } : null,
-      feed: this.feed.map((f) => ({ text: tx('toast:pickup', { n: f.n, item: f.name, total: f.total }), c: f.c })),
+      feed: this.feed.map((f) => ({ text: tx('toast:pickup', { n: f.n, item: f.name, total: f.total }), c: f.c, name: f.name })),
       saved: this.savedT > 0 ? tx('hud:saved') : null,
       chat: this.chat.isOpen ? null : chatLines(this.social, this.seen, this.now),
       entry: this.chat.isOpen,
