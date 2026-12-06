@@ -8,6 +8,7 @@ import { forgeMul, placeCost, placeReach } from '../../src/sim/skills';
 import { type ListenView, listenMarks } from '../../src/client/skillsight';
 import { MOBS } from '../../src/data/mobs';
 import type { MobView } from '../../src/render/mobView';
+import { BlockClient } from '../../src/client/blocks';
 import { crew } from './codexlib';
 import { ranks } from './skillslib';
 
@@ -21,6 +22,15 @@ test('Hard edge: an iron pick breaks Jalit ore in four times the time, and still
   const speed = item('iron_pickaxe').tool!.speed * (1 + a.stats.d.mining);
   const want = (BLOCKS[B.cindrite_ore].hard * 1.5) / speed * 4;
   assert.ok(Math.abs(breakTime(B.cindrite_ore, a.inv, a.stats, a.modes, a.body) - want) < 1e-9);
+});
+test('Hard edge on the client: the break prompt asks the same of an iron pick at Jalit ore as the host does', () => {
+  const r = crew(), a = r.a;
+  a.inv.slots[0] = { k: 'iron_pickaxe', n: 1 }; a.inv.sel = 0; a.inv.touch(); a.stats.recompute(a.inv);
+  const bc = new BlockClient({ me: { inv: a.inv, stats: a.stats, modes: a.modes } } as unknown as ConstructorParameters<typeof BlockClient>[0]);
+  assert.equal(bc.harvests(B.cindrite_ore), false);
+  ranks(a, { k6a: 1 });
+  assert.equal(bc.harvests(B.cindrite_ore), canHarvest(B.cindrite_ore, a.inv, a.stats));
+  assert.equal(bc.harvests(B.cindrite_ore), true);
 });
 test('Work hot: a forge 4 strides off works 1.4 times as fast at rank 2, not 2.8 with b beside at rank 2 too', () => {
   const r = crew(), top = r.store.top;

@@ -34,7 +34,6 @@ import { BURST } from './sim/fx';
 import type { Inventory } from './sim/inventory';
 import { rayHitMobs } from './sim/mobhit';
 import { npcOf } from './sim/npcs';
-import * as rules from './sim/rules';
 import { SHOT } from './sim/rules';
 import type { PlayerStats } from './sim/stats';
 import { oldGait, oldPlanted } from './sim/old';
@@ -507,7 +506,7 @@ export class Game {
       const u = BLOCKS[h.id].use;
       if (u && u.startsWith('altar')) { const n = +u.slice(5), held = inv.held(); prompt = this.ents.boss() ? null : held && item(held.k).use === SUMMON_USE[n] ? (n === 7 && !isNight(this.clock) ? tx('prompt:night_only') : ALTAR_OFFER[n]) : ALTAR_NEED[n]; }
       else if (u) prompt = u === 'bed' ? tx('prompt:bed') : u === 'guestbed' ? tx('prompt:room') : u === 'berries' ? tx('prompt:berries') : u === 'nest' || u === 'burn' || u === 'fitted' ? null : tx('prompt:open');
-      else if (!rules.canHarvest(h.id, inv) && BLOCKS[h.id].hard >= 0) { const tier = TIERS[Math.max(0, BLOCKS[h.id].power - 1)].name; prompt = tx('prompt:needs_pick', { a: article(tier), tier }); }
+      else if (!this.blocks.harvests(h.id) && BLOCKS[h.id].hard >= 0) { const tier = TIERS[Math.max(0, BLOCKS[h.id].power - 1)].name; prompt = tx('prompt:needs_pick', { a: article(tier), tier }); }
     }
     this.hud.setPrompt(this.win.open || this.menu.open ? null : !inp.locked && !inp.uiMode ? tx('prompt:take_control') : prompt);
   }
