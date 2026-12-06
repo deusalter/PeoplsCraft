@@ -20,7 +20,7 @@ import { MemStorage, type Storage } from './sim/storage';
 import { IdbStorage, deleteWorld, storageReady } from './storage/idb';
 import { claimWorld } from './storage/lock';
 import { makeHost } from './ui/play/host';
-import { type JoinChoice, type ServerInfo, type TitleApi, type WorldChoice, createTitle, loadSettings, lostLine, noSaveText, playerToken, sayMenu } from './ui/play/menus';
+import { type JoinChoice, type ServerInfo, type TitleApi, type WorldChoice, createTitle, loadSettings, markIcons, lostLine, noSaveText, playerToken, sayMenu } from './ui/play/menus';
 import { installReadout } from './ui/play/readout';
 import { WorkerPool } from './world/pool';
 
@@ -40,7 +40,7 @@ async function boot(): Promise<void> {
   const q = new URLSearchParams(location.search);
   if (q.has('gallery')) { (await import('./gallery')).showGallery(); return; }
   // the one kit root of the page (WIRING 1.1): every menu, window and the HUD are drawn on it, from the title on
-  const host = makeHost();
+  const host = makeHost({ icons: markIcons });
   const settings = loadSettings();
   host.root.setScale(settings.uiScale || 'auto');
   // The readout goes in on the title page only (scripts read the title through `T.ui`); a `?quick` world goes straight

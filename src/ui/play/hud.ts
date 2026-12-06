@@ -86,6 +86,8 @@ export class PlayHud {
   // ---- the facade the game, the fx and the windows call
 
   setVisible(v: boolean): void { this.visible = v; }
+  /** Whether the HUD is drawn (F1 hides it), for a menu that hides it while it stands and gives it back after. */
+  get shown(): boolean { return this.visible; }
 
   /** A ping on the block looked at, or PING_REACH blocks along the view when nothing is there. */
   ping(): void {

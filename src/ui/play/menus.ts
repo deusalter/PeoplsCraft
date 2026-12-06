@@ -14,6 +14,8 @@ import { count, measure } from '../kit/font/measure';
 import { wrap } from '../kit/font/wrap';
 import type { Node, Ui } from '../kit/node';
 import { fit } from '../kit/scale';
+import { TAB_MARKS } from '../kit/art/icons';
+import type { IconSource } from '../kit/surface';
 import { type Binding, type ControlsWords, controlsScreen } from '../kit/screens/menus/controls';
 import { fallScreen } from '../kit/screens/menus/fall';
 import { type JoinField, type ServerAnswer, joinScreen } from '../kit/screens/menus/join';
@@ -90,6 +92,9 @@ export function playerToken(): string {
   return n;
 }
 
+/** The interface's own marks, for the title page, before the game's icons are there: the settings' tab marks. */
+export const markIcons: IconSource = (key) => (key.startsWith('mark:') ? TAB_MARKS[key.slice(5)] ?? null : null);
+
 // ---- a menu on the root ---------------------------------------------------------------------------------------------
 
 /** A menu whose screen is built again whenever `bump` is called, as a PlayMenu's rev. */
@@ -125,7 +130,7 @@ function settingRows(scales: () => number): { key: string; name: string; icon: s
     ({ kind: 'measure', key, label, min: 0, max: 10, step: 1, outOf: true, zero: tx('menu:off'), get: (s) => Math.round(get(s) * 10), set: (s, v) => set(s, v / 10) });
   return [
     {
-      key: 'picture', name: tx('menu:tab.picture'), icon: 'picture', rows: [
+      key: 'picture', name: tx('menu:tab.picture'), icon: 'mark:picture', rows: [
         {
           kind: 'choice', key: 'preset', label: tx('menu:preset'),
           values: (s) => [...PRESET_KEYS.map((p) => tx(`menu:preset.${p}`)), ...(s.preset === 'custom' ? [tx('ui.menus:preset_own')] : [])],
@@ -149,7 +154,7 @@ function settingRows(scales: () => number): { key: string; name: string; icon: s
       ],
     },
     {
-      key: 'play', name: tx('menu:tab.play'), icon: 'play', rows: [
+      key: 'play', name: tx('menu:tab.play'), icon: 'mark:play', rows: [
         { kind: 'measure', key: 'sensitivity', label: tx('menu:sensitivity'), min: 30, max: 250, step: 5, get: (s) => Math.round(s.sens * 100), set: (s, v) => { s.sens = v / 100; }, said: (v) => (v / 100).toFixed(2) },
         { kind: 'switch', key: 'raw', label: tx('menu:raw_mouse'), get: (s) => s.rawMouse, set: (s, v) => { s.rawMouse = v; } },
         { kind: 'switch', key: 'bob', label: tx('menu:bob'), get: (s) => s.bob, set: (s, v) => { s.bob = v; } },
@@ -160,13 +165,13 @@ function settingRows(scales: () => number): { key: string; name: string; icon: s
       ],
     },
     {
-      key: 'sound', name: tx('menu:tab.sound'), icon: 'sound', rows: [
+      key: 'sound', name: tx('menu:tab.sound'), icon: 'mark:sound', rows: [
         tenths((s) => s.sfx, (s, v) => { s.sfx = v; }, 'effects', tx('menu:sfx')),
         tenths((s) => s.music, (s, v) => { s.music = v; }, 'music', tx('menu:music')),
       ],
     },
     {
-      key: 'interface', name: tx('ui.menus:tab.interface'), icon: 'interface', rows: [
+      key: 'interface', name: tx('ui.menus:tab.interface'), icon: 'mark:interface', rows: [
         {
           // Auto, then each whole scale this window can hold
           kind: 'choice', key: 'scale', label: tx('menu:ui_scale'),
@@ -371,7 +376,7 @@ export function debugPlate(_ui: HTMLElement): DebugOverlay { return new DebugOve
 export interface MenuGame {
   paused: boolean;
   readonly input: { readonly locked: boolean; lock(): Promise<boolean> };
-  readonly hud: { setPrompt(p: string | null): void; readonly roster: { show(on: boolean): void } };
+  readonly hud: { setPrompt(p: string | null): void; setVisible(v: boolean): void; readonly shown: boolean; readonly roster: { show(on: boolean): void } };
   readonly session: { readonly local: boolean; readonly transport: unknown };
   readonly social: { list(): unknown[] };
   readonly cfg: { settings: Settings; canSave?: boolean; noSave?: string };
@@ -417,9 +422,18 @@ export function createGameMenu(_ui: HTMLElement, g: MenuGame): GameMenu {
     g.applySettings();
     if (scale) host.root.setScale(g.cfg.settings.uiScale || 'auto');
   };
+  // The HUD is not drawn under the pause and its screens: its banner, prompt and toasts stood among the menu's lines. It
+  // is drawn under the fall, whose friends' tags and chat stand over the wash.
+  let hudWas: boolean | null = null;
+  const hud = (on: InPlay | null): void => {
+    const hide = on !== null && on !== 'fall';
+    if (hide && hudWas === null) { hudWas = g.hud.shown; g.hud.setVisible(false); g.hud.setPrompt(null); }
+    else if (!hide && hudWas !== null) { g.hud.setVisible(hudWas); hudWas = null; }
+  };
   const show = (on: InPlay): void => {
     if (st.on !== on) st.opening++;
     st.on = on;
+    hud(on);
     m.bump();
     if (host.menuOpen?.name !== 'pause') host.menu(m.menu());
   };
@@ -495,6 +509,7 @@ export function createGameMenu(_ui: HTMLElement, g: MenuGame): GameMenu {
       if (st.on === null || dead) return;
       st.on = null;
       roster(false);
+      hud(null);
       host.menu(null);
       // the host asks for the lock as the menu goes; a browser refuses it for about a second after Esc, and then the
       // game stays paused, saying so, until a press on the world takes it
