@@ -262,7 +262,7 @@ Rules:
 - **What never shines.** Soil, sand, snow, wood, bark, boards, straw, turf, mycel, cloud, cloth, ash and every cut-out plant except leaf wax. Lava and fire glow and do not shine. Water keeps its own shader.
 - **Specular only from the sky.** Highlights come from the sun (and the moon at an eighth of the sun) times the shadow and the sky light at the texel; none from block light. In caves and in the hollow, where the sky light is nothing, nothing shines, which keeps glow the only bright thing there.
 - **Below the bloom.** Specular is clamped so that a lit texel plus its highlight never passes the bloom threshold. Shine never blooms; only glow does (section 7).
-- **Readable at night and in caves.** The relief normal also bends the fixed face shade by up to 12%, and the block light by up to 18% toward the side its torch stands on (the way the smooth block light grows across the face, leaning out of it), so bumps show by torchlight and their lit side faces the flame. Every tile must also read with relief off: section 10 checks it flat.
+- **Readable at night and in caves.** The relief normal also bends the fixed face shade by up to 12%, and the block light by up to 30% toward the side its torch stands on (the way the smooth block light grows across the face, leaning out of it), so bumps show by torchlight and their lit side faces the flame. Every tile must also read with relief off: section 10 checks it flat.
 - **Range.** Relief and specular fade out between 16 and 32 blocks (or from the second mip) and are skipped on cut-out foliage past 16, so the cost stays inside the budget: the chunk fragment pass may grow by at most 1 ms at 1280 by 720 on medium and on high (measured before at 5.6 and 4.3 ms).
 
 ### 5.2 Turned and mirrored relief

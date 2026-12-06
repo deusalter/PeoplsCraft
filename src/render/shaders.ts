@@ -354,7 +354,7 @@ void main() {
   vec3 gb = abs(det) > 1e-12 ? (r1 * lx + r2 * ly) * (12.0 / det) : vec3(0.0);
   float gl = length(gb);
   vec3 Lb = normalize(N + (gl > 1.5 ? gb * (1.5 / gl) : gb));
-  float bendB = clamp(1.0 + (dot(Nr, Lb) - dot(N, Lb)) * 0.9, 0.82, 1.18);
+  float bendB = clamp(1.0 + (dot(Nr, Lb) - dot(N, Lb)) * 1.5, 0.7, 1.3);
   float ndl = max(dot(Nr, uLightDir), 0.0) * step(0.0, dot(N, uLightDir));
   // a face inside a canopy sees the sun only through the leaves in front of it
   float skyVis = smoothstep(0.5, 0.98, vLight.x) * (1.0 - 0.6 * vInner), sunVis = skyVis;
