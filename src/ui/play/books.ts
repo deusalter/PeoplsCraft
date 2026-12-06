@@ -1,21 +1,24 @@
-// uilint: pending books
 // The journal and Known (lane B, docs/ui/WIRING.md 2.1, 3.1 to 3.3), drawn by the kit from the game's mirrors. Neither
 // sends an op: they are read.
 import { tx } from '../../core/text';
 import { realmName } from '../../client/social';
-import { SUBJECT } from '../../data/codex';
+import { SUBJECT, SUBJECTS, type Subject, cxFlag } from '../../data/codex';
+import { GREAT_REMAINS } from '../../data/harm';
+import { item } from '../../data/items';
+import { BOSSES, MOBS } from '../../data/mobs';
 import { QUESTS } from '../../data/quests';
 import { PF_AWAY } from '../../net/protocol';
 import type { Node, Ui } from '../kit/node';
 import type { Colour } from '../kit/palette';
 import { type AskedRowView, type CrewPageView, type GuideChapterView, type JournalSection, type JournalView, journalScreen } from '../kit/screens/books/journal';
+import { type KnownEntry, type KnownSection, type KnownView, knownScreen } from '../kit/screens/books/codex';
 import { NONE_YET, carryLine } from '../models/asks';
+import { ICONS as CODEX_ICONS } from '../kit/sample/codex-icons';
+import { codexModel } from '../models/codex';
 import { journalModel } from '../models/journal';
 import { mainTree } from '../models/skills';
 import type { PlayGame } from './game';
 import type { PlayWindow } from './host';
-import '../web/books';
-import { webWindow } from './webwin';
 
 const DIRS = ['e', 'se', 's', 'sw', 'w', 'nw', 'n', 'ne'];
 /** "212 m east": how far and which way from the player, in the words the Guide's tracker uses for a way. */
@@ -149,4 +152,107 @@ export function journalWindow(g: PlayGame): PlayWindow {
     rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${g.inv.rev}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
   };
 }
-export function knownWindow(_g: PlayGame): PlayWindow { return webWindow('known', 'codex'); }
+
+// ---- Known ----
+
+type Sec = 'creatures' | 'matter' | 'places' | 'peoples' | 'old';
+const SECS: Sec[] = ['creatures', 'matter', 'places', 'peoples', 'old'];
+const SEC_ICON: Record<Sec, string> = { creatures: 'mark:creatures', matter: 'mark:matter', places: 'mark:map', peoples: 'mark:peoples', old: 'mark:old' };
+/** The spreads of each section, in the book's order. */
+const SPREADS: Record<Sec, string[]> = { creatures: ['creatures', 'eight', 'elders'], matter: ['matter'], places: ['places', 'sites', 'ground'], peoples: ['peoples'], old: ['old'] };
+const BOSS_KEYS = new Set(BOSSES.map((b) => b.key));
+
+/** The spread a subject stands in. */
+function spreadOf(key: string): string {
+  if (!key.includes(':')) return BOSS_KEYS.has(key) ? 'eight' : MOBS.get(key)?.elder ? 'elders' : 'creatures';
+  const kind = key.split(':')[0];
+  return kind === 'matter' || kind === 'material' ? 'matter' : kind === 'place' || kind === 'country' ? 'places' : kind === 'site' ? 'sites'
+    : kind === 'people' ? 'peoples' : kind === 'old' ? 'old' : 'ground';
+}
+
+/** The pictures the kit draws for the codex's places and peoples, by subject. */
+const PICTURE: Record<string, string> = {
+  'place:0': 'mark:map', 'place:1': 'codex:map_stair', 'place:2': 'codex:place_island',
+  'site:village': 'codex:place_village', 'site:ruin': 'codex:place_ruin', 'site:dungeon': 'codex:place_dungeon', 'site:cache1': 'codex:place_vault', 'site:cache2': 'codex:place_island',
+  'people:householders': 'codex:people_house', 'people:sand': 'codex:people_sand', 'people:peopls': 'codex:people_arrival',
+  'old:made_bait': 'codex:old_jar', 'old:old_bed': 'codex:map_bed', 'old:cutter_saw': 'codex:old_saw', 'old:ward_core': 'codex:old_core', 'old:pot_crystal': 'codex:old_pot',
+  'matter:gold': 'gold_bar', 'matter:crystal': 'mana_crystal', 'matter:remains': 'elder_shade_remains', 'matter:great_remains': GREAT_REMAINS[0], 'old:token': 'ash_token',
+};
+
+/** A subject's picture: the creature's own, the kit's for a place or a people, else the thing it is named by. */
+function iconOf(g: PlayGame, key: string): string {
+  const has = (k: string): boolean => g.icons.pixels.has(k) || g.icons.has(k);
+  // a creature with no picture of its own yet stands as the section's mark, never as an empty slot
+  if (!key.includes(':')) { const pic = 'codex:' + (MOBS.get(key)?.elder?.kind ?? key); return CODEX_ICONS[pic] ? pic : 'mark:creatures'; }
+  if (PICTURE[key]) return PICTURE[key];
+  const [kind, k] = key.split(':');
+  if (kind === 'site' && k.startsWith('arena')) return 'codex:place_altar';
+  if (kind === 'site' && k.endsWith('_store')) return 'codex:place_dungeon';
+  for (const c of kind === 'material' ? [k + '_bar', k + '_ore', k] : [k]) if (has(c)) return c;
+  return SEC_ICON[(SECS.find((sc) => SPREADS[sc].includes(spreadOf(key))) ?? 'old')];
+}
+
+/** Where Known was shut: it opens there again (DIRECTION, Codex: First). */
+const shut = { section: 0, spread: 0, chosen: -1 };
+
+export function knownView(g: PlayGame, bump: () => void): KnownView {
+  const m = codexModel(g.flags, g.rpg, g.clock);
+  const known = new Map(m.lists.flatMap((l) => l.subjects).map((sv) => [sv.key, sv]));
+  const more = (n: number): string | null => (n <= 0 ? null : n === 1 ? tx('ui.books:more_1') : tx('ui.books:more_n', { n }));
+  const entryOf = (subject: Subject): KnownEntry => {
+    const sv = known.get(subject.key);
+    const steps = sv ? sv.steps.filter((st) => st.text !== null).map((st) => st.text!) : [];
+    const facts: KnownEntry['facts'] = [];
+    let drop: KnownEntry['drop'] = null;
+    const e = sv?.elder;
+    if (e) {
+      facts.push({ label: tx('ui.books:found'), text: tx('ui.books:site.' + e.site) });
+      facts.push({ label: tx('ui.books:sort'), text: tx('ui.books:sort_' + e.sort) });
+      if (e.killedDay !== null && e.sort === 1) facts.push({ label: tx('ui.books:killed'), text: tx('ui.books:day', { n: e.killedDay }) });
+      else if (e.backIn) facts.push({ label: tx('ui.books:killed'), text: e.backIn === 1 ? tx('ui.books:back_1') : tx('ui.books:back_n', { n: e.backIn }) });
+      if (g.flags.has(cxFlag(subject.key, 'kill'))) {
+        drop = { label: tx('ui.books:drops'), thing: { icon: e.remains, tip: { lines: [{ text: item(e.remains).name, c: 'salt' }, { text: tx('ui.books:remains_tip'), c: 'root.4' }] } } };
+      } else if (facts.length < 3) facts.push({ label: tx('ui.books:drops'), text: '?', c: 'ink.faded' });
+    }
+    return {
+      key: subject.key, name: subject.name, icon: iconOf(g, subject.key), seen: !!sv, word: null, facts, drop, grids: [],
+      steps, more: sv ? more(sv.steps.length - steps.length) : null, notes: sv?.notes ?? [], hint: null,
+    };
+  };
+  const sections: KnownSection[] = SECS.map((sec) => ({
+    key: sec, name: tx('ui.books:cx_sec.' + sec), icon: SEC_ICON[sec],
+    spreads: SPREADS[sec].map((sp) => {
+      // a codex subject stands once a step of it is known; every creature of the tables stands from the first, unmet
+      // ones as their masks, so the bestiary says how many there are to meet
+      const entries = SUBJECTS.filter((x) => spreadOf(x.key) === sp && (x.list === 'beast' || known.has(x.key))).map(entryOf).slice(0, 49);
+      return {
+        id: 'cx.' + sp, heading: tx('ui.books:cx_sp.' + sp), blurb: tx('ui.books:cx_bl.' + sp, {}),
+        tally: tx('ui.core:of', { n: entries.filter((x) => x.seen).length, of: entries.length }), entries,
+      };
+    }),
+  }));
+  const firstSeen = (sec: number, sp: number): number => Math.max(0, sections[sec].spreads[sp].entries.findIndex((x) => x.seen));
+  shut.section = Math.min(shut.section, sections.length - 1);
+  shut.spread = Math.min(shut.spread, sections[shut.section].spreads.length - 1);
+  const n = sections[shut.section].spreads[shut.spread].entries.length;
+  if (shut.chosen < 0 || shut.chosen >= n) shut.chosen = firstSeen(shut.section, shut.spread);
+  return {
+    sections, section: shut.section, spread: shut.spread, chosen: shut.chosen,
+    words: { notMet: tx('ui.books:not_met'), notFound: tx('ui.books:not_found') },
+    onSection: (i) => { shut.section = i; shut.spread = 0; shut.chosen = firstSeen(i, 0); bump(); },
+    onSpread: (i) => { shut.spread = i; shut.chosen = firstSeen(shut.section, i); bump(); },
+    onTurn: (sec, sp) => { shut.section = sec; shut.spread = sp; shut.chosen = firstSeen(sec, sp); bump(); },
+    onChoose: (i) => { shut.chosen = i; bump(); },
+  };
+}
+
+export function knownWindow(g: PlayGame): PlayWindow {
+  let local = 0;
+  return {
+    name: 'known', page: true,
+    build: (ui: Ui): Node => knownScreen(knownView(g, () => { local++; ui.invalidate(); }), ui),
+    closed: (why, next) => { if (why === 'esc' || why === 'key') g.invc.send({ o: 'close' }); else if (why === 'cover') g.invc.send({ o: 'tidy', cover: !!next?.page }); },
+    // the day matters to an older animal's "back in" line
+    rev: () => `${g.flags.size}|${g.rpg.rev.elders}|${Math.floor(g.clock)}|${local}`,
+  };
+}

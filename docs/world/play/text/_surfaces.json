@@ -751,7 +751,7 @@
    "voice": "label",
    "limit": 60,
    "assign": "ui-books",
-   "entries": 39
+   "entries": 86
   }
  },
  "never_shown": [
@@ -1846,7 +1846,7 @@
    "assign": "rpg-asks",
    "at": [
     "src/ui/models/asks.ts:63",
-    "src/ui/play/books.ts:70"
+    "src/ui/play/books.ts:73"
    ]
   },
   "ask.ui:you_carry": {
@@ -23434,8 +23434,8 @@
     "{place}"
    ],
    "at": [
-    "src/ui/play/books.ts:71",
-    "src/ui/play/books.ts:105",
+    "src/ui/play/books.ts:74",
+    "src/ui/play/books.ts:108",
     "src/ui/questView.ts:37"
    ]
   },
@@ -30010,14 +30010,14 @@
    "key": "asked",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 123,
+   "line": 126,
    "now": "",
    "voice": "label",
    "limit": 60,
    "assign": "ui-books",
    "at": [
-    "src/ui/play/books.ts:123",
-    "src/ui/play/books.ts:124"
+    "src/ui/play/books.ts:126",
+    "src/ui/play/books.ts:127"
    ]
   },
   "ui.books:away": {
@@ -30025,14 +30025,39 @@
    "key": "away",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 102,
+   "line": 105,
    "now": "",
    "voice": "label",
    "limit": 60,
    "assign": "ui-books",
    "at": [
-    "src/ui/play/books.ts:102",
-    "src/ui/play/books.ts:126"
+    "src/ui/play/books.ts:105",
+    "src/ui/play/books.ts:129"
+   ]
+  },
+  "ui.books:back_1": {
+   "surface": "ui.books",
+   "key": "back_1",
+   "needs": [],
+   "file": "src/ui/play/books.ts",
+   "line": 212,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books"
+  },
+  "ui.books:back_n": {
+   "surface": "ui.books",
+   "key": "back_n",
+   "needs": [],
+   "file": "src/ui/play/books.ts",
+   "line": 212,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "slots": [
+    "{n}"
    ]
   },
   "ui.books:crew": {
@@ -30040,14 +30065,319 @@
    "key": "crew",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 123,
+   "line": 126,
    "now": "",
    "voice": "label",
    "limit": 60,
    "assign": "ui-books",
    "at": [
-    "src/ui/play/books.ts:123",
-    "src/ui/play/books.ts:126"
+    "src/ui/play/books.ts:126",
+    "src/ui/play/books.ts:129"
+   ]
+  },
+  "ui.books:cx_bl.creatures": {
+   "surface": "ui.books",
+   "key": "cx_bl.creatures",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "planned": true
+  },
+  "ui.books:cx_bl.eight": {
+   "surface": "ui.books",
+   "key": "cx_bl.eight",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "planned": true
+  },
+  "ui.books:cx_bl.elders": {
+   "surface": "ui.books",
+   "key": "cx_bl.elders",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "planned": true
+  },
+  "ui.books:cx_bl.ground": {
+   "surface": "ui.books",
+   "key": "cx_bl.ground",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "planned": true
+  },
+  "ui.books:cx_bl.matter": {
+   "surface": "ui.books",
+   "key": "cx_bl.matter",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "planned": true
+  },
+  "ui.books:cx_bl.old": {
+   "surface": "ui.books",
+   "key": "cx_bl.old",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "planned": true
+  },
+  "ui.books:cx_bl.peoples": {
+   "surface": "ui.books",
+   "key": "cx_bl.peoples",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "planned": true
+  },
+  "ui.books:cx_bl.places": {
+   "surface": "ui.books",
+   "key": "cx_bl.places",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "planned": true
+  },
+  "ui.books:cx_bl.sites": {
+   "surface": "ui.books",
+   "key": "cx_bl.sites",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "planned": true
+  },
+  "ui.books:cx_sec.creatures": {
+   "surface": "ui.books",
+   "key": "cx_sec.creatures",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "planned": true
+  },
+  "ui.books:cx_sec.matter": {
+   "surface": "ui.books",
+   "key": "cx_sec.matter",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "planned": true
+  },
+  "ui.books:cx_sec.old": {
+   "surface": "ui.books",
+   "key": "cx_sec.old",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "planned": true
+  },
+  "ui.books:cx_sec.peoples": {
+   "surface": "ui.books",
+   "key": "cx_sec.peoples",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "planned": true
+  },
+  "ui.books:cx_sec.places": {
+   "surface": "ui.books",
+   "key": "cx_sec.places",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "planned": true
+  },
+  "ui.books:cx_sp.creatures": {
+   "surface": "ui.books",
+   "key": "cx_sp.creatures",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "planned": true
+  },
+  "ui.books:cx_sp.eight": {
+   "surface": "ui.books",
+   "key": "cx_sp.eight",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "planned": true
+  },
+  "ui.books:cx_sp.elders": {
+   "surface": "ui.books",
+   "key": "cx_sp.elders",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "planned": true
+  },
+  "ui.books:cx_sp.ground": {
+   "surface": "ui.books",
+   "key": "cx_sp.ground",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "planned": true
+  },
+  "ui.books:cx_sp.matter": {
+   "surface": "ui.books",
+   "key": "cx_sp.matter",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "planned": true
+  },
+  "ui.books:cx_sp.old": {
+   "surface": "ui.books",
+   "key": "cx_sp.old",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "planned": true
+  },
+  "ui.books:cx_sp.peoples": {
+   "surface": "ui.books",
+   "key": "cx_sp.peoples",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "planned": true
+  },
+  "ui.books:cx_sp.places": {
+   "surface": "ui.books",
+   "key": "cx_sp.places",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "planned": true
+  },
+  "ui.books:cx_sp.sites": {
+   "surface": "ui.books",
+   "key": "cx_sp.sites",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "planned": true
+  },
+  "ui.books:day": {
+   "surface": "ui.books",
+   "key": "day",
+   "needs": [],
+   "file": "src/ui/play/books.ts",
+   "line": 211,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "slots": [
+    "{n}"
+   ]
+  },
+  "ui.books:drops": {
+   "surface": "ui.books",
+   "key": "drops",
+   "needs": [],
+   "file": "src/ui/play/books.ts",
+   "line": 214,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "at": [
+    "src/ui/play/books.ts:214",
+    "src/ui/play/books.ts:215"
    ]
   },
   "ui.books:for": {
@@ -30055,7 +30385,7 @@
    "key": "for",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 78,
+   "line": 81,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -30064,12 +30394,23 @@
     "{name}"
    ]
   },
+  "ui.books:found": {
+   "surface": "ui.books",
+   "key": "found",
+   "needs": [],
+   "file": "src/ui/play/books.ts",
+   "line": 209,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books"
+  },
   "ui.books:give_at": {
    "surface": "ui.books",
    "key": "give_at",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 81,
+   "line": 84,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -30083,7 +30424,7 @@
    "key": "gives",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 64,
+   "line": 67,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -30092,12 +30433,27 @@
     "{n}"
    ]
   },
+  "ui.books:killed": {
+   "surface": "ui.books",
+   "key": "killed",
+   "needs": [],
+   "file": "src/ui/play/books.ts",
+   "line": 211,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "at": [
+    "src/ui/play/books.ts:211",
+    "src/ui/play/books.ts:212"
+   ]
+  },
   "ui.books:level": {
    "surface": "ui.books",
    "key": "level",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 126,
+   "line": 129,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -30108,7 +30464,7 @@
    "key": "level_job",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 104,
+   "line": 107,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -30123,7 +30479,7 @@
    "key": "lowered",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 125,
+   "line": 128,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -30134,7 +30490,7 @@
    "key": "m_away",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 25,
+   "line": 28,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -30144,12 +30500,59 @@
     "{direction}"
    ]
   },
+  "ui.books:more_1": {
+   "surface": "ui.books",
+   "key": "more_1",
+   "needs": [],
+   "file": "src/ui/play/books.ts",
+   "line": 201,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books"
+  },
+  "ui.books:more_n": {
+   "surface": "ui.books",
+   "key": "more_n",
+   "needs": [],
+   "file": "src/ui/play/books.ts",
+   "line": 201,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "slots": [
+    "{n}"
+   ]
+  },
+  "ui.books:not_found": {
+   "surface": "ui.books",
+   "key": "not_found",
+   "needs": [],
+   "file": "src/ui/play/books.ts",
+   "line": 241,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books"
+  },
   "ui.books:not_here": {
    "surface": "ui.books",
    "key": "not_here",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 105,
+   "line": 108,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books"
+  },
+  "ui.books:not_met": {
+   "surface": "ui.books",
+   "key": "not_met",
+   "needs": [],
+   "file": "src/ui/play/books.ts",
+   "line": 241,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -30160,7 +30563,7 @@
    "key": "open",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 124,
+   "line": 127,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -30174,7 +30577,7 @@
    "key": "opens",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 125,
+   "line": 128,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -30185,7 +30588,7 @@
    "key": "paid_at",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 81,
+   "line": 84,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -30199,7 +30602,7 @@
    "key": "pays",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 80,
+   "line": 83,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -30213,11 +30616,142 @@
    "key": "raised",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 125,
+   "line": 128,
    "now": "",
    "voice": "label",
    "limit": 60,
    "assign": "ui-books"
+  },
+  "ui.books:remains_tip": {
+   "surface": "ui.books",
+   "key": "remains_tip",
+   "needs": [],
+   "file": "src/ui/play/books.ts",
+   "line": 214,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books"
+  },
+  "ui.books:site.columnTop": {
+   "surface": "ui.books",
+   "key": "site.columnTop",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "planned": true
+  },
+  "ui.books:site.mudStore": {
+   "surface": "ui.books",
+   "key": "site.mudStore",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "planned": true
+  },
+  "ui.books:site.oldStand": {
+   "surface": "ui.books",
+   "key": "site.oldStand",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "planned": true
+  },
+  "ui.books:site.raySpot": {
+   "surface": "ui.books",
+   "key": "site.raySpot",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "planned": true
+  },
+  "ui.books:site.roost": {
+   "surface": "ui.books",
+   "key": "site.roost",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "planned": true
+  },
+  "ui.books:site.ruinNest": {
+   "surface": "ui.books",
+   "key": "site.ruinNest",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "planned": true
+  },
+  "ui.books:site.storeRoom": {
+   "surface": "ui.books",
+   "key": "site.storeRoom",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "planned": true
+  },
+  "ui.books:site.stump": {
+   "surface": "ui.books",
+   "key": "site.stump",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "planned": true
+  },
+  "ui.books:site.swampMud": {
+   "surface": "ui.books",
+   "key": "site.swampMud",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "planned": true
+  },
+  "ui.books:site.vault": {
+   "surface": "ui.books",
+   "key": "site.vault",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "planned": true
   },
   "ui.books:sk_back": {
    "surface": "ui.books",
@@ -30467,19 +31001,54 @@
     "{n}"
    ]
   },
+  "ui.books:sort": {
+   "surface": "ui.books",
+   "key": "sort",
+   "needs": [],
+   "file": "src/ui/play/books.ts",
+   "line": 210,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books"
+  },
+  "ui.books:sort_1": {
+   "surface": "ui.books",
+   "key": "sort_1",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "planned": true
+  },
+  "ui.books:sort_2": {
+   "surface": "ui.books",
+   "key": "sort_2",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "planned": true
+  },
   "ui.books:standing": {
    "surface": "ui.books",
    "key": "standing",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 123,
+   "line": 126,
    "now": "",
    "voice": "label",
    "limit": 60,
    "assign": "ui-books",
    "at": [
-    "src/ui/play/books.ts:123",
-    "src/ui/play/books.ts:125"
+    "src/ui/play/books.ts:126",
+    "src/ui/play/books.ts:128"
    ]
   },
   "ui.books:tonight": {
@@ -30487,7 +31056,7 @@
    "key": "tonight",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 124,
+   "line": 127,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -30498,7 +31067,7 @@
    "key": "tonight_stone",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 120,
+   "line": 123,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -30513,7 +31082,7 @@
    "key": "where_named",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 39,
+   "line": 42,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -30528,7 +31097,7 @@
    "key": "worn",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 126,
+   "line": 129,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -30672,7 +31241,7 @@
    "key": "level",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 104,
+   "line": 107,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -30681,7 +31250,7 @@
     "{n}"
    ],
    "at": [
-    "src/ui/play/books.ts:104",
+    "src/ui/play/books.ts:107",
     "src/ui/play/pack.ts:102"
    ]
   },
@@ -30745,7 +31314,7 @@
    "key": "of",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 62,
+   "line": 65,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -30755,9 +31324,10 @@
     "{of}"
    ],
    "at": [
-    "src/ui/play/books.ts:62",
-    "src/ui/play/books.ts:75",
-    "src/ui/play/books.ts:90",
+    "src/ui/play/books.ts:65",
+    "src/ui/play/books.ts:78",
+    "src/ui/play/books.ts:93",
+    "src/ui/play/books.ts:230",
     "src/ui/play/hud.ts:344"
    ]
   },
@@ -31238,13 +31808,14 @@
    "surface": "win",
    "key": "codex.closed",
    "needs": [],
-   "file": "src/ui/codexView.ts",
-   "line": 34,
+   "file": null,
+   "line": null,
    "now": "",
    "voice": "label",
    "limit": 40,
    "assign": "system",
-   "note": "plan D: stands in place of a step that has not opened"
+   "note": "plan D: stands in place of a step that has not opened",
+   "planned": true
   },
   "win:codex.habit": {
    "surface": "win",
@@ -31458,11 +32029,8 @@
    "assign": "system",
    "at": [
     "src/ui/models/journal.ts:31",
-    "src/ui/play/books.ts:123",
+    "src/ui/play/books.ts:126",
     "src/ui/play/pack.ts:109",
-    "src/ui/web/books.ts:38",
-    "src/ui/web/books.ts:42",
-    "src/ui/web/books.ts:57",
     "src/ui/web/containers.ts:57"
    ]
   },
