@@ -168,13 +168,15 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
   if (centre && centre.x + centre.w + 4 > tx) ty = Math.max(ty, centre.y + centre.h + 4);
   // A toast whose column reaches the crosshair stops 4 above it; one that does not fit waits.
   const floor = Math.min((narrow ? 150 : H - 54) - 2, tx <= L(cx + 8) ? Math.floor(H / 2) - 4 - 4 : Infinity);
-  if (v.toast && ty + toastHeight(v.toast) <= floor) {
+  // A toast waits while a banner shows: the banner's width reaches the toast's column on a stage under 480.
+  if (v.toast && !v.banner && ty + toastHeight(v.toast) <= floor) {
     out.push({ ...toast({ x: tx, y: ty, ...v.toast }), id: 'toast', read: { text: v.toast.line ? `${v.toast.title} ${v.toast.line}` : v.toast.title } });
     ty += toastHeight(v.toast) + TOAST_GAP;
   }
   if (v.banner) {
     const w = bannerWidth(v.banner);
-    out.push({ ...banner({ ...v.banner, x: L(cx - Math.floor(w / 2)), y: Math.floor(H / 4) }), id: 'banner', read: { text: v.banner.title } });
+    // centred on the stage at y 56 (5.28)
+    out.push({ ...banner({ ...v.banner, x: L(cx - Math.floor(w / 2)), y: st.y + 56 }), id: 'banner', read: { text: v.banner.title } });
   }
 
   const feed = v.feed.slice(narrow ? -3 : -4);

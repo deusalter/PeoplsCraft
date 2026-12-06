@@ -3,7 +3,12 @@
 // so its presses go the same way a player's do.
 import type { Read } from '../kit/node';
 import type { Layer } from '../kit/node';
+import { HEX } from '../kit/palette';
+import { BLEND, IMAGE, WORLD } from '../kit/surface';
 import type { PlayHost } from './host';
+
+/** The painted grid as the kit page's own hook gives it, for the pixel check of the play pictures (scripts/uilib.mjs). */
+export interface FrameModel { s: number; ox: number; oy: number; w: number; h: number; W: number; H: number; cells: number[]; exempt: string; palette: string[] }
 
 interface Seen { id?: string; x: number; y: number; w: number; h: number; read?: Read; shown: boolean; layer: Layer; parent: number }
 
@@ -16,7 +21,7 @@ export interface UiReadout {
   field(id: string): { value: string; placeholder: string } | null;
   buttons(): { id: string; label: string; disabled: boolean }[];
   hud(): { chat: string[]; roster: string[]; tags: string[]; toast: string[]; prompt: string | null; tracker: string | null };
-  frame(): ReturnType<PlayHost['root']['gridFrame']>;
+  frame(): FrameModel;
 }
 
 /** What the game adds to the readout that the host cannot see: whether the page is in play, and chat's state. */
@@ -66,7 +71,13 @@ export function installReadout(host: PlayHost, game: ReadoutGame = { play: () =>
       const pick = (prefix: string): string[] => all.filter((n) => n.shown && n.id?.startsWith(prefix) && textOf(n.read)).map((n) => textOf(n.read)!);
       return { chat: pick('chat.'), roster: pick('roster.'), tags: pick('tag.'), toast: pick('toast'), prompt: pick('prompt')[0] ?? null, tracker: pick('tracker')[0] ?? null };
     },
-    frame: () => root.gridFrame(),
+    frame: () => {
+      root.step();
+      const L = root.layout, g = root.gridFrame();
+      let exempt = '';
+      for (const c of g.cells) exempt += c === WORLD ? 'w' : c === BLEND ? 'b' : c === IMAGE ? 'i' : '.';
+      return { s: L.s, ox: L.ox, oy: L.oy, w: L.w, h: L.h, W: L.W, H: L.H, cells: Array.from(g.cells), exempt, palette: [...HEX] };
+    },
   };
   const w = window as unknown as { T?: Record<string, unknown> };
   if (!w.T) w.T = {};

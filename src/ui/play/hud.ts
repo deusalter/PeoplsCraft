@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { joined, tx } from '../../core/text';
 import { BLOCKS } from '../../data/blocks';
 import { GREAT_REMAINS } from '../../data/harm';
-import { item, itemName, itemRarity } from '../../data/items';
+import { ITEMS, item, itemName, itemRarity } from '../../data/items';
 import { eventLabel, eventProgress } from '../../client/invclient';
 import { Social, bearing } from '../../client/social';
 import { PF_DEAD, PF_LOADING, PF_SLEEP, SELF_DEAD, SELF_LOADING, SELF_SLEEPING } from '../../net/protocol';
@@ -146,7 +146,7 @@ export class PlayHud {
     this.syncFlags();
     const t0 = this.toasts[0];
     // a long queue goes by faster, so a toast is not still showing long after what it told of
-    if (t0) { t0.t += dt; if (t0.t > (this.toasts.length > 2 ? 2 : TOAST_S)) this.toasts.shift(); }
+    if (t0 && !this.banners.length) { t0.t += dt; if (t0.t > (this.toasts.length > 2 ? 2 : TOAST_S)) this.toasts.shift(); }
     for (const f of this.feed) f.t += dt;
     while (this.feed.length && this.feed[0].t > FEED_S) this.feed.shift();
     if (this.banners[0]) { this.banners[0].t += dt; if (this.banners[0].t > BANNER_S) this.banners.shift(); }
@@ -311,7 +311,7 @@ export class PlayHud {
     }
     const b = BLOCKS[t.block];
     if (!b) return null;
-    const icon = item(b.key) ? b.key : 'mark:picture';
+    const icon = ITEMS.has(b.key) ? b.key : 'mark:picture';
     if (b.use === 'fitted') {
       const held = g.inv.held(), k = held?.k;
       const can = !!k && (GREAT_REMAINS.includes(k) || !!item(k).tags?.includes('elder'));

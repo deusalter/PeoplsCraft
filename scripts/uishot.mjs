@@ -8,13 +8,19 @@
 // <name>.zoom-<k>.png: the scale-1 drawing (480 by 270) enlarged eight times, in tiles no larger than 1600 by 1200.
 // One line per screen says what was written and what the pixel-grid check found in the two shots.
 //
+// `--play` photographs the real game instead (docs/ui/WIRING.md 5): node scripts/uishot.mjs --play --out <dir>
+// [--shot <name>] [--size 1280x720,1920x1080,640x480]. The shots are declared in scripts/uiplay/*.mjs; each is set up
+// through window.T in a fresh `?quick` world stepped only by the script (`&det`, so nothing moves between the frame and
+// the picture), opened by real keys and presses, and checked as the kit page is: every unit the kit drew must be the
+// palette colour the page's own grid holds (`T.ui.frame()`); the world and the game's icons are exempt.
+//
 // To see a state that needs the pointer or keys:  --press u,v  presses the unit u, v first; --type <text> types;
 // --hover u,v  leaves the pointer over a unit. Such shots carry the drawn pointer, which the grid check does not
 // model, so they are written but not checked.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { capture, check, open, parseArgs, screens, start } from './uilib.mjs';
-import { crop, encode, enlarge } from './uipng.mjs';
+import { ROOT, capture, check, open, parseArgs, screens, start } from './uilib.mjs';
+import { crop, decode, encode, enlarge } from './uipng.mjs';
 
 const args = parseArgs(process.argv.slice(2));
 if (!args.out) { console.error('uishot: --out <dir> is required'); process.exit(2); }
@@ -34,6 +40,7 @@ async function act(page) {
 }
 
 const ZOOM = 8, TILE_W = 1600, TILE_H = 1200;
+if (args.play) { process.exit(await play()); }
 const env = await start();
 let code = 0;
 try {
@@ -72,3 +79,52 @@ try {
 } catch (e) { console.error(e); code = 1; }
 await env.close();
 process.exit(code);
+
+/** The play pictures: every shot of scripts/uiplay/*.mjs at each size, each in a world of its own. */
+async function play() {
+  const { readdirSync } = await import('node:fs');
+  const { pathToFileURL } = await import('node:url');
+  const { uiDriver } = await import('./golden/ui.mjs');
+  const dir = resolve(ROOT, 'scripts/uiplay');
+  const shots = [];
+  for (const f of readdirSync(dir).filter((f) => f.endsWith('.mjs')).sort()) shots.push(...(await import(pathToFileURL(join(dir, f)).href)).SHOTS);
+  const list = args.shot ? shots.filter((s) => s.name === args.shot) : shots;
+  if (!list.length) { console.error(`uishot --play: no shot ${args.shot ?? ''}`); return 1; }
+  const sizes = (args.size ?? '1280x720,1920x1080,640x480').split(',').map((s) => s.split('x').map(Number));
+  const env = await start();
+  let code = 0;
+  try {
+    for (const shot of list) {
+      const page = await env.ctx.newPage();
+      const errors = [];
+      page.on('pageerror', (e) => errors.push(String(e)));
+      await page.setViewportSize({ width: sizes[0][0], height: sizes[0][1] });
+      await page.goto(`${env.origin}/?quick=s6play&fresh&det`, { waitUntil: 'load' });
+      await page.waitForFunction(() => window.T?.game, null, { timeout: 60000 });
+      await page.evaluate(async () => { if (!(await T.loaded())) throw new Error('the world did not load'); T.grab(true); });
+      const runMs = (ms) => page.evaluate((m) => T.run(m), ms);
+      const ui = uiDriver(page, runMs);
+      await shot.setup(page, ui);
+      await shot.open(page, ui);
+      const parts = [], notes = [];
+      for (const [w, h] of sizes) {
+        await page.setViewportSize({ width: w, height: h });
+        await runMs(200);
+        // the drawn pointer is on a canvas of its own the grid does not model: taken off for the picture
+        await page.evaluate(() => document.getElementById('gui')?.dispatchEvent(new PointerEvent('pointerleave')));
+        await page.waitForTimeout(150);
+        const model = await page.evaluate(() => window.T.ui.frame());
+        const png = await page.screenshot({ type: 'png' });
+        writeFileSync(join(out, `${shot.name}@${w}x${h}.png`), png);
+        const r = check(decode(png), model, { live: true });
+        parts.push(`${w}x${h} ${model.w}x${model.h} ${r.ok ? 'clean' : `${r.mixed} mixed, ${r.foreign} foreign, ${r.wrong} wrong`}`);
+        if (!r.ok) { code = 1; notes.push(...r.faults.slice(0, 3)); }
+      }
+      if (errors.length) { code = 1; notes.push(...errors.slice(0, 3)); }
+      console.log(`${shot.name.padEnd(12)} ${parts.join('  ')}${notes.length ? '\n  ' + notes.join('\n  ') : ''}`);
+      await page.close();
+    }
+  } catch (e) { console.error(e); code = 1; }
+  await env.close();
+  return code;
+}
