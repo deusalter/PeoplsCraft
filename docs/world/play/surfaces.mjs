@@ -365,6 +365,7 @@ const SURFACES = {
   'ui.core':      { about: 'Words of the drawn pack, HUD and tooltips (docs/ui/WIRING.md 6.1)', voice: 'label', limit: 48, assign: 'ui-core' },
   // -- lane benches (ui-benches): surfaces here
   // -- lane books (ui-books): surfaces here
+  'ui.books':     { about: 'Words of the drawn journal, Known and the skill tree (docs/ui/WIRING.md 6.2, lane books)', voice: 'label', limit: 60, assign: 'ui-books' },
   // -- lane crew (ui-crew): surfaces here
   // -- lane menus (ui-menus): surfaces here
 };
@@ -577,6 +578,12 @@ const UI_CORE = ['small', 'sell_again', 'sells_for', 'sells_stack', 'pack', 'bod
   'no_states', 'lay_out', 'make', 'not_read_here', 'patterns_of', 'fitted_can', 'fitted_cannot', 'loosen', 'of',
   'feeders', 'whole_set', 'by_hand', 'patterns', 'patterns_by_hand', 'buff_def', 'buff_heal', 'buff_speed', 'buff_ends'];
 const UI_CORE_SLOTS = { feeders: ['{n}'], buff_def: ['{n}'], buff_heal: ['{n}'], buff_speed: ['{n}'], sells_for: ['{price}'], sells_stack: ['{price}', '{total}'], level: ['{n}'], practice_to: ['{xp}', '{need}', '{n}'], patterns_of: ['{station}'], of: ['{n}', '{of}'] };
+/** Lane books' words of step 6 (ui-books.json), each with the slots it takes. */
+const UI_BOOKS = {
+  'sk_kind.square': [], 'sk_kind.cut': [], 'sk_kind.spike': [], 'sk_tip.square': ['{tree}'], 'sk_tip.cut': ['{tree}'], 'sk_tip.spike': ['{tree}'],
+  sk_gone: ['{n}'], sk_full: [], sk_opens: ['{n}'], sk_first: [], sk_opened: ['{n}'], sk_rank: ['{kind}', '{n}', '{of}'], sk_rank_tip: ['{n}', '{of}'],
+  sk_tab: ['{name}', '{n}'], sk_tab_you: ['{name}', '{n}'], sk_to_spend: ['{n}'], sk_back: ['{n}'], sk_read_only: ['{name}'],
+};
 {
   const TOWNSFOLK = ['wayfinder', 'provisioner', 'smith', 'apothecary', 'tinker', 'runescribe', 'beastcaller'];
   const ELDERS = ['elder_shade', 'elder_lurker', 'elder_gnawer', 'elder_knight', 'elder_stalker', 'elder_thorn', 'elder_bat', 'elder_ray', 'elder_shard'];
@@ -591,6 +598,7 @@ const UI_CORE_SLOTS = { feeders: ['{n}'], buff_def: ['{n}'], buff_heal: ['{n}'],
   for (const k of UI_CORE) e('ui.core', k, 'ui-core', UI_CORE_SLOTS[k] ? { slots: UI_CORE_SLOTS[k] } : {});
   // -- lane benches: entries here
   // -- lane books: entries here
+  for (const [k, slots] of Object.entries(UI_BOOKS)) e('ui.books', k, 'ui-books', slots.length ? { slots } : {});
   // -- lane crew: entries here
   // -- lane menus: entries here
   // 2.10 (parts 1 and 2)
@@ -1125,6 +1133,11 @@ const NEVER_SHOWN_TEXT = [
   [CH5, 'return `standing h ${s.h} s ${s.s}`', 'the reply of the standing command, the two numbers: a developer readout'],
   ...["['glow_broth', 40, 'coins', 'dim:1+notch:h.1']", "['skyfruit', 40, 'coins', 'dim:2+notch:h.3']", "['ember_arrow', 4, 'coins', 'boss:2+notch:h.3']", "['greater_salve', 45, 'coins', 'boss:3+notch:h.3']", "['greater_tonic', 45, 'coins', 'boss:3+notch:h.3']"]
     .map((n) => ['src/data/npcs.ts', n, 'the flags a goods row needs, joined by + (docs/rpg/DESIGN.md 6.3): keys, never drawn']),
+  // lane books: the tree field's pan arrows show only where nodes lie past an edge; the game's trees are four columns of
+  // two (docs/ui/WIRING.md 3.10), 146 by 56, and stand whole in the field at 320 wide and at 260, so only the kit page's
+  // seven-column mock ever draws them
+  ...["'Press, or drag the field'", "'More above'", "'More below'", "'More to the left'", "'More to the right'"]
+    .map((n) => ['src/ui/kit/parts/tree.ts', n, 'a pan arrow of the tree field, drawn only for a tree wider or taller than its field, which no tree of the game is']),
   [SOC, "?? 'Elsewhere'", 'the fallback of realmName for a place number DIMS lacks; DIMS has the three places 0 to 2 and a player is only ever in one of them, so the fallback is never reached'],
 ];
 const neverShown = NEVER_SHOWN_TEXT.map(([file, needle, why]) => {

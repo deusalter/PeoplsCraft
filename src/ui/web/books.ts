@@ -6,12 +6,8 @@ import './books.css';
 import { tx } from '../../core/text';
 import { CODEX_NAMES } from '../../data/codex';
 import { codexModel, drawCodex, drawJournal, drawStanding, journalModel } from '../codexView';
-import { skillsModel } from '../models/skills';
-import { statesModel } from '../models/states';
-import { drawSkills } from '../skillsView';
-import { drawStates } from '../statesView';
 import { el } from './el';
-import { MIDS, PAGES, SIDES, type Windows } from './shell';
+import { MIDS, PAGES, type Windows } from './shell';
 
 /** The journal's Standing tab (names.json `ui:standing`, docs/rpg/DESIGN.md 6.10). */
 const STANDING_TAB = 'Standing';
@@ -63,17 +59,5 @@ function known(w: Windows): void {
   pageOf(w, el('div', '', panel));
 }
 
-/** The Practice tab, drawn again when the pack's revision, a crew member's ranks or the seat shown changes (1.10). */
-function practice(w: Windows, e: HTMLElement): void {
-  const g = w.g, so = g.hud.social, seat = w.skillSeat ?? so.slot, roster = so.list();
-  const sig = `${g.inv.rev}|${seat}|${roster.map((q) => `${q.slot}:${q.name}:${q.sk}`).join(',')}`;
-  if (sig === w.sideSig) return;
-  w.sideSig = sig;
-  drawSkills(e, skillsModel(g.inv, g.stats, roster, seat, so.slot), (op) => { w.op(op); }, (s) => { w.skillSeat = s; w.drawSide(); });
-}
-
 MIDS.guide = guide;
 PAGES.codex = known;
-// by the names names.json gives them (`ui:states`, `ui:skills`)
-SIDES.states = { name: 'States', draw: (w, e) => drawStates(e, statesModel({ buffs: w.g.stats.buffs, rpg: w.g.rpg })) };
-SIDES.skills = { name: 'Practice', draw: practice };

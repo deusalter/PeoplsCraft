@@ -1,2 +1,20 @@
 {
+ "ui.books:sk_kind.square": "Step",
+ "ui.books:sk_kind.cut": "Own skill",
+ "ui.books:sk_kind.spike": "End mark",
+ "ui.books:sk_tip.square": "{tree}, a step anyone may take",
+ "ui.books:sk_tip.cut": "{tree}, its own skill",
+ "ui.books:sk_tip.spike": "{tree}, a mark it ends in",
+ "ui.books:sk_gone": "{n} let go: back at dawn, or Take back now",
+ "ui.books:sk_full": "Full",
+ "ui.books:sk_opens": "Opens at {n} ranks in this tree",
+ "ui.books:sk_first": "Needs nothing: a first step",
+ "ui.books:sk_opened": "Opened by {n} ranks in this tree",
+ "ui.books:sk_rank": "{kind}, {n} of {of}",
+ "ui.books:sk_rank_tip": "Rank {n} of {of}",
+ "ui.books:sk_tab": "{name}, level {n}",
+ "ui.books:sk_tab_you": "{name} (you), level {n}",
+ "ui.books:sk_to_spend": "{n} to spend",
+ "ui.books:sk_back": "{n} back at dawn",
+ "ui.books:sk_read_only": "{name} (read only)"
 }
