@@ -94,7 +94,18 @@ export function addMark(l: Mark[], by: string, d: number, x: number, z: number, 
   l.push(m);
   return m;
 }
-function tellMarks(sim: Sim): void { sim.rpgRev++; sim.sink.broadcast({ t: 'marks', l: marksWire(sim) }); }
+const marksSent = new WeakMap<Sim, string>();
+function tellMarks(sim: Sim): void { sim.rpgRev++; const l = marksWire(sim); marksSent.set(sim, JSON.stringify(l)); sim.sink.broadcast({ t: 'marks', l }); }
+/** Each step: the marks again when a setter's seat has changed (they left, were parked, came back), in the step the
+ *  roster changes, so no mirror names a setter by a seat that is now someone else's. */
+export function marksSeats(sim: Sim): void {
+  if (!sim.shared.marks?.length) return;
+  const l = marksWire(sim), k = JSON.stringify(l);
+  if (!marksSent.has(sim)) { marksSent.set(sim, k); return; }
+  if (marksSent.get(sim) === k) return;
+  marksSent.set(sim, k);
+  sim.sink.broadcast({ t: 'marks', l });
+}
 
 /** C2S `mark` (10.5): any seated player sets a mark the whole crew sees; `by` is the sender. */
 export function markMsg(sim: Sim, p: SimPlayer, m: C2SOf<'mark'>): boolean {
