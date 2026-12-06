@@ -171,6 +171,14 @@ export const SHOTS = [
         const [i] = await packOf(page, k), [j] = await ev(page, (k) => T.ui.slots('bar').filter((s) => s.key === k).map((s) => s.i), k);
         if (i !== undefined) await ui.slot('pack', i, { shift: true }); else if (j !== undefined) await ui.slot('bar', j, { shift: true });
       }
+      // a row of the Buy tab pressed: buy goes out and the coal comes into the pack for its lees
+      if (!tab) {
+        const purse = () => ev(page, () => T.ui.text('shop.purse').join(' '));
+        const before = await purse();
+        await ui.press('row:goods.coal');
+        await page.evaluate(() => T.run(300));
+        if ((await purse()) === before) throw new Error(`a press on Coal bought nothing: ${before}`);
+      }
       if (tab) await ui.press(tab === 1 ? 'tab:sell' : 'tab:asked');
       await page.mouse.move(2, 2);
     },
