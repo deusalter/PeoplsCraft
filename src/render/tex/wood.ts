@@ -1773,13 +1773,13 @@ tile('kapok_planks', {
   ],
 });
 
-// Blossom bark: smooth rose-brown bark whose lenticels lie across it in bands, two to five texels long, each a dark slit
+// Blossom bark: smooth dark rose-brown bark (blossom.dk) whose lenticels lie across it in bands, two to five texels long, each a dark slit
 // with shaded ends and a lit fleck above the longer ones, gathered at rows of their own in each variant with plain bark between; one or two
 // vertical checks split the bark down a short stretch, shaded on their left; in one variant a ragged lighter band
 // where the outer bark has peeled in a ring.
 tile('rose_log', {
   kind: 'matte', rot: 'mirror',
-  pal: { h: 'blossom.lt', l: 'blossom.face', s: 'blossom.sh', b: 'blossom.dk', p: 'blossom.pit' },
+  pal: { h: 'blossom.sh', l: 'blossom.dk', s: 'blossom.pit', b: 'blossom.pit', p: 'blossom.pit' },
   v: [
     {
       px: [
