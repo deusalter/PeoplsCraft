@@ -18,7 +18,7 @@ import { dungeonRooms, locate, regionsNear, structAt, structRow, villageHouses }
 import { INV_SIZE } from './inventory';
 import type { InvOp, OpCtx, OpResult, OpState } from './invops';
 import { seenFires } from './known';
-import { toMail } from './loot';
+import { owe, toMail } from './loot';
 import { active, gainXp, type SimPlayer } from './player';
 import type { Ask } from './rpgstate';
 import type { Sim } from './sim';
@@ -249,20 +249,22 @@ function changed(sim: Sim): void {
 const nameOf = (npc: string): string => NPCS.find((n) => n.key === npc)?.name ?? npc;
 /** An ask met: the asker's line to the one paid, word to everyone, standing to the crew and the step's experience to
  *  every online player. `coins`: the coins or tokens are put in the pack here (a `give` has already paid them). */
-function pay(sim: Sim, a: Ask, p: SimPlayer, coins: boolean): void {
+/** `p`: the player paid, or the record id of one not in memory, whose pay goes into `shared.owed`. */
+function pay(sim: Sim, a: Ask, p: SimPlayer | string, coins: boolean): void {
   const t = tpl(a);
   if (coins) payCoins(sim, a, p);
   a.st = MET;
   sim.sink.emit({ all: true }, ['t', tx('toast:ask_met', { name: nameOf(a.a) }), '#b8f070']);
-  sim.sink.emit({ p: p.slot }, ['t', nameOf(a.a) + ': ' + tx('ask.met:' + t.id), '#d8c8a0']);
+  if (typeof p !== 'string') sim.sink.emit({ p: p.slot }, ['t', nameOf(a.a) + ': ' + tx('ask.met:' + t.id), '#d8c8a0']);
   askMove(sim, t.standing[0] === 'h' ? t.standing[1] : 0, t.standing[0] === 's' ? t.standing[1] : 0);
   const xp = askXp(sim.difficulty());
   for (const q of sim.players.values()) if (q.online) gainXp(sim, q, xp);
   changed(sim);
   sim.deps.requestSave();
 }
-function payCoins(sim: Sim, a: Ask, p: SimPlayer): void {
+function payCoins(sim: Sim, a: Ask, p: SimPlayer | string): void {
   if (!a.c) return;
+  if (typeof p === 'string') { if (tpl(a).tokens) owe(sim.shared, p, 0, 0, [{ k: 'ash_token', n: a.c }]); else owe(sim.shared, p, 0, a.c, []); return; }
   if (tpl(a).tokens) { const left = p.inv.add({ k: 'ash_token', n: a.c }); if (left) toMail(p, { k: 'ash_token', n: left }); }
   else { p.inv.coins += a.c; sim.sink.emit({ p: p.slot }, ['t', tx('toast:coins', { n: a.c }), '#f2c14e']); }
   p.inv.touch(); p.invDirty = true;
@@ -314,7 +316,7 @@ export function initAsks(sim: Sim): void {
       break;
     }
   });
-  hub.on('paid', (p: SimPlayer, d: MobDef) => {
+  hub.on('paid', (p: SimPlayer | string, d: MobDef) => {
     if (!d.elder) return;
     for (const a of list(sim)) {
       if (tpl(a).id !== 'elder' || a.item !== d.key || (a.st !== OPEN && a.st !== MET)) continue;

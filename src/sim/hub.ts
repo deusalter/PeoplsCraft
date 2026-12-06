@@ -1,7 +1,7 @@
 // The event hub of step 5 (docs/rpg/DESIGN.md 13): the shared files say what happened by name, and standing, asks and the
 // codex listen. Nothing is sent or saved through it.
 export type HubEvent =
-  /** A player paid for a kill: (player, creature def). */
+  /** A player paid for a kill: (player, or the record id of one not in memory who is owed it, creature def). */
   | 'paid'
   /** An older animal killed, after every share of it was paid (`ElderSim.killedAt`): (site key, creature key). */
   | 'elderKilled'

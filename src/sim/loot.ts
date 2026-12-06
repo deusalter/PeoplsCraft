@@ -71,6 +71,7 @@ function share(realm: Realm, m: Mob, id: string, burned: boolean, dealt: boolean
       items.push({ k, n: a + Math.floor(rnd() * (b - a + 1)), m: rollModifier(k, rnd, d.boss ? 0.7 : 0.4) });
     }
     owe(sim.shared, id, Math.round(xp), Math.max(0, c), items, d.boss ? 1 << (d.boss.n - 1) : 0);
+    sim.hub.emit('paid', id, d);
     return;
   }
   payXp(sim, q, xp);

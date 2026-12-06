@@ -10657,7 +10657,7 @@
    "key": "fallen",
    "needs": [],
    "file": "src/sim/loot.ts",
-   "line": 126,
+   "line": 127,
    "now": "{name} has fallen",
    "voice": "sight",
    "limit": 60,
@@ -10671,7 +10671,7 @@
    "key": "fallen.sub",
    "needs": [],
    "file": "src/sim/loot.ts",
-   "line": 126,
+   "line": 127,
    "now": "Check the guide for what this unlocks",
    "voice": "sight",
    "limit": 60,
@@ -29179,7 +29179,7 @@
    "key": "ask_met",
    "needs": [],
    "file": "src/sim/asks.ts",
-   "line": 256,
+   "line": 257,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -29188,8 +29188,8 @@
     "{name}"
    ],
    "at": [
-    "src/sim/asks.ts:256",
-    "src/sim/asks.ts:273"
+    "src/sim/asks.ts:257",
+    "src/sim/asks.ts:275"
    ]
   },
   "toast:ask_new": {
@@ -29197,7 +29197,7 @@
    "key": "ask_new",
    "needs": [],
    "file": "src/sim/asks.ts",
-   "line": 355,
+   "line": 357,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -29283,7 +29283,7 @@
    "key": "burned_kill",
    "needs": [],
    "file": "src/sim/loot.ts",
-   "line": 112,
+   "line": 113,
    "now": "",
    "voice": "label",
    "limit": 90,
@@ -29319,7 +29319,7 @@
    ],
    "at": [
     "src/sim/actions.ts:249",
-    "src/sim/asks.ts:267"
+    "src/sim/asks.ts:269"
    ]
   },
   "toast:draw_on": {
@@ -29455,7 +29455,7 @@
    "key": "kill_coins",
    "needs": [],
    "file": "src/sim/loot.ts",
-   "line": 83,
+   "line": 84,
    "now": "+{n}c",
    "voice": "label",
    "limit": 90,
