@@ -1277,25 +1277,25 @@ icon('barbed_arrow', {
   ],
 });
 
-// An arrow with a cinder head that came off the anvil holding the heat of the deep: a heavy blunt head, its
-// edge hot.
+// An arrow with a cinder head that came off the anvil holding the heat of the deep: a heavy chisel head as broad as the
+// fletching, its square front edge still glowing dull, on a socket where it meets the shaft.
 icon('ember_arrow', {
-  pal: { K: 'root.0', L: 'timber.lt', S: 'timber.sh', a: 'ember.lt', b: 'ember', c: 'ember.dk', d: 'cinder.dk', l: 'cinder.lt', s: 'cinder.sh' },
+  pal: { K: 'root.0', a: 'cinder.face', b: 'cinder.lt', c: 'cinder.sh', d: 'clay.face', e: 'clay.sh', f: 'ember', g: 'ember.lt', h: 'salt', i: 'timber.lt', j: 'timber.sh' },
   px: [
     '................',
     '..........KKK...',
-    '.........KlllK..',
-    '........KlssddK.',
-    '........KlsddK..',
-    '.......KKsddK...',
-    '......KLSKKK....',
-    '....KKLSK.......',
-    '...KaLSK........',
-    '..KaLScK........',
-    '.KaLScK.........',
-    '.KbScK..........',
-    '.KSKK...........',
-    '..K.............',
+    '.........KbgfK..',
+    '........KbbafK..',
+    '........KbaaK...',
+    '.......KicKK....',
+    '......KijK......',
+    '....KKijK.......',
+    '...KhijK........',
+    '..KhijeK........',
+    '.KhijeeK........',
+    '.KdjeeK.........',
+    '.KjjKK..........',
+    '..KK............',
     '................',
     '................',
   ],
