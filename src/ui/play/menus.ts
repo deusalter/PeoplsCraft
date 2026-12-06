@@ -412,7 +412,8 @@ export function createGameMenu(_ui: HTMLElement, g: MenuGame): GameMenu {
   let uiNow: Ui | null = null;
   // the HUD's chat and friends' tags are drawn again over the fall's wash; the fall is built again when the HUD is
   const hudMarks = (): { n: Node; x: number; y: number }[] => host.root.tree('hud').filter((p) => p.n.id === 'chat' || /^tag\.\d+$/.test(p.n.id ?? '')).map((p) => ({ n: p.n, x: p.x, y: p.y }));
-  const marksRev = (): string => (st.on === 'fall' ? hudMarks().map((p) => `${p.n.id}@${p.x},${p.y}`).join(';') : '');
+  // where the body fell comes in the step after the fall itself: the fall is built again when it does
+  const marksRev = (): string => (st.on === 'fall' ? String(g.deathAt?.join()) + hudMarks().map((p) => `${p.n.id}@${p.x},${p.y}`).join(';') : '');
   const m = new Mounted('pause', (ui) => build(ui), marksRev, () => api.escape());
   const remote = (): boolean => !g.session.local;
   const where = (): string => {
