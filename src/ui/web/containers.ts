@@ -16,13 +16,11 @@ import { Slot, canAfford, matchRecipe, needs, recipesFor } from '../../sim/inven
 import type { InvOp } from '../../sim/invops';
 import { goods } from '../../sim/rules';
 import { GIVE, carryLine } from '../models/asks';
-import { reworkModel } from '../models/rework';
 import { shopModel } from '../models/shop';
 import { fireAt } from '../models/standing';
 import { moonIn } from '../play/tags';
-import { drawRework } from '../reworkView';
 import { el } from './el';
-import { MIDS, REFUSED, type View, type Windows, esc } from './shell';
+import { MIDS, REFUSED, type Windows, esc } from './shell';
 
 const BOOK_CATS = ['win:cat.all', 'win:cat.tools', 'win:cat.weapons', 'win:cat.armour', 'win:cat.trinkets', 'win:cat.blocks', 'win:cat.other'];
 function bookCat(k: string): number { const d = item(k); return d.tool ? 1 : d.weapon ? 2 : d.armor ? 3 : d.acc ? 4 : d.block !== undefined ? 5 : 6; }
@@ -197,31 +195,6 @@ function forge(w: Windows, mid: HTMLElement): void {
   });
 }
 
-/** docs/rpg/DESIGN.md 3.9: the piece, the bars, the fuel and the quench, then the bench's own drawing, drawn again only
- *  when the bench, its slots or a pending `work` change. */
-function bench(w: Windows, mid: HTMLElement): void {
-  const g = w.g, bx = w.bench!;
-  el('div', 'ttl', mid, tx('rework.ui:title'));
-  const row = el('div', 'wrow', mid);
-  const lbl = [tx('rework.ui:slot_piece'), tx('rework.ui:slot_bars'), tx('win:slot.fuel'), tx('rework.ui:slot_quench')];
-  let piece: View | null = null;
-  for (let i = 0; i < 4; i++) { const v = w.slot(row, bx.s, i, 'bench', lbl[i]); if (i === 0) piece = v; }
-  const root = el('div', '', mid);
-  let sig = '';
-  const draw = (): void => {
-    const working = w.channel.sync?.waiting('work') ?? false;
-    const s = `${bx.u}|${bx.tier}|${working}|` + bx.s.map((q) => (q ? `${q.k}:${q.n}:${q.m ?? ''}` : '')).join('|');
-    if (s === sig) return;
-    sig = s;
-    piece?.root.classList.toggle('working', working);
-    root.innerHTML = '';
-    const name = BLOCKS[g.world.getBlock(bx.x, bx.y, bx.z)]?.name ?? '';
-    drawRework(root, reworkModel(bx, g.inv, name, working), (op) => { w.op(op); });
-  };
-  draw();
-  w.each.push(draw);
-}
-
 function shop(w: Windows, mid: HTMLElement): void {
   const g = w.g, n = w.shop!;
   el('div', 'ttl', mid, n.name);
@@ -322,4 +295,4 @@ function npcLine(g: Game, n: NpcDef, said: string | undefined): string {
   return n.lines[(Math.random() * n.lines.length) | 0];
 }
 
-MIDS.inv = crafting; MIDS.station = crafting; MIDS.chest = chest; MIDS.forge = forge; MIDS.bench = bench; MIDS.shop = shop;
+MIDS.inv = crafting; MIDS.station = crafting; MIDS.chest = chest; MIDS.forge = forge; MIDS.shop = shop;

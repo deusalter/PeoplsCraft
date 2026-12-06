@@ -24,5 +24,6 @@
  "ui.benches:ready_to_join": "Ready to join: {item}",
  "ui.benches:no_join": "These two do not join",
  "ui.benches:second_short": "A second piece short",
- "ui.benches:lay_two": "Lay two pieces on the bench"
+ "ui.benches:lay_two": "Lay two pieces on the bench",
+ "ui.benches:left": "{n} left"
 }

@@ -16,16 +16,18 @@ import type { RowSpec } from '../kit/parts/well';
 import { heldStack } from '../kit/root';
 import { type ChestView, chestScreen } from '../kit/screens/play/chestview';
 import { FURNACE_STONES, type FurnaceView, furnaceScreen } from '../kit/screens/play/furnaceview';
+import { type BenchView, benchScreen } from '../kit/screens/play/benchview';
 import { Bench } from '../kit/screens/play/common';
 import { type JoiningParts, type StationView, stationScreen } from '../kit/screens/play/stationview';
-import type { BenchBox } from '../models/rework';
+import { type BenchBox, reworkModel } from '../models/rework';
 import type { PlayGame } from './game';
 import { GameHand } from './hand';
 import { gridView, makingSource, makingState } from './making';
 import { itemTip } from './stack';
+import { TONE } from './tones';
 import type { PlayWindow } from './host';
 import '../web/containers';
-import { type BlockEnt, webWindow } from './webwin';
+import type { BlockEnt } from './webwin';
 
 /** The words of the pack block under every container. */
 export const packWords = (): { pack: string; sortPack: string } => ({ pack: tx('ui.core:pack'), sortPack: tx('ui.benches:sort_pack') });
@@ -181,5 +183,50 @@ export function stationWindow(g: PlayGame, station: string): PlayWindow {
   }, local);
 }
 export function joiningWindow(g: PlayGame): PlayWindow { return stationWindow(g, 'tinker'); }
-export function benchWindow(_g: PlayGame, bench: BenchBox): PlayWindow { return webWindow('bench', 'bench', { bench }); }
+export function benchWindow(g: PlayGame, bx: BenchBox): PlayWindow {
+  const hand = new GameHand(g, { box: { slots: bx.s, places: { piece: { at: 0, kind: 'bench' }, bars: { at: 1, kind: 'bench' }, fuel: { at: 2, kind: 'bench' }, quench: { at: 3, kind: 'bench' } } } });
+  const remains = stationRemains('bench' + bx.tier);
+  const words = { ...packWords(), work: tx('rework.ui:work') };
+  const waiting = (): boolean => g.invc.sync.waiting('work');
+  let since = 0, was = false;
+  return containerWindow(g, 'bench', hand, () => `${slotsSig(bx.s)}|${bx.u}|${bx.tier}|${waiting()}`, (b, ui) => {
+    const working = waiting();
+    if (working && !was) since = ui.t;
+    was = working;
+    const name = BLOCKS[g.world.getBlock(bx.x, bx.y, bx.z)]?.name ?? '';
+    const m = reworkModel(bx, g.inv, name, working);
+    const ctx = { inv: g.inv, stats: g.stats, flags: g.flags, kind: 'none' as const, i: 0 };
+    const piece = m.piece;
+    const v: BenchView = {
+      b, title: name || tx('rework.ui:title'), left: { short: tx('ui.benches:left', { n: m.left }), whole: tx('rework.ui:left', { n: m.left }) }, words,
+      remains, remainsTip: () => itemTip({ k: remains, n: 1 }, ctx, [{ text: tx('ui.benches:built_in'), c: 'root.4' }]),
+      fuel: m.fuel ? 1 : 0,
+      fuelTip: () => ({ lines: [{ text: tx('win:slot.fuel'), c: 'salt' }, { text: m.fuel ? item(m.fuel.k).name : tx('rework.ui:no_fuel'), c: 'root.4' }], delay: 0.4 }),
+      quenchTip: () => ({ lines: [{ text: tx('rework.ui:slot_quench'), c: 'salt' }, { text: tx('rework.ui:quench_none'), c: 'root.4' }], delay: 0.4 }),
+      working, since, can: m.can,
+      preview: m.can && piece ? { key: piece.k, n: 1 } : null,
+      previewTip: () => {
+        if (!m.can || !piece) return null;
+        const t = itemTip(piece, ctx);
+        return { ...t, lines: [
+          t.lines[0],
+          { text: tx('rework.ui:odds', { hazard: Math.round(m.odds.hazard * 100), plain: Math.round(m.odds.plain * 100) }), c: 'root.4' },
+          ...(m.odds.likely.length ? [{ text: tx('rework.ui:likely', { list: m.odds.likely.join(', ') }), c: 'root.4' as const }] : []),
+        ] };
+      },
+      // with nothing on the bench, what to lay on it; what a working costs and what the quench does once there is a piece
+      costs: !piece ? tx('rework.ui:not_piece') : m.barKey && m.needBars ? tx('rework.ui:costs', { n: m.needBars, bar: item(m.barKey).name, fuel: item('coal').name }) : null,
+      quench: piece ? tx('rework.ui:quench_' + m.quenchKind) : null,
+      why: m.why,
+      work: () => {
+        if (!m.can) return;
+        const r = g.invc.send({ o: 'work' });
+        if (r.msg) g.toast(r.msg, TONE.refused);
+        g.audio.play(r.ok ? 'click' : 'error', r.ok ? 0.5 : 0.4);
+      },
+      outside: () => hand.dropHeld(),
+    };
+    return benchScreen(v, ui);
+  });
+}
 export type { NpcDef };

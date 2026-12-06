@@ -109,6 +109,46 @@ export const SHOTS = [
     },
   })),
   {
+    name: 'bench',
+    setup: async (page) => {
+      await kit(page, ['give iron_bar 6', 'give coal 8', 'give stone_sword 1', 'give lumenite 2']);
+      page.at = await set(page, 'sealed_bench');
+    },
+    open: async (page, ui) => {
+      await use(page, page.at);
+      // the iron sword, its bars and coal taken up and laid on the bench, as a player lays them
+      for (const [k, to] of [['iron_sword', 'piece'], ['iron_bar', 'bars'], ['coal', 'fuel']]) {
+        const [i] = await packOf(page, k), [j] = await ev(page, (k) => T.ui.slots('bar').filter((s) => s.key === k).map((s) => s.i), k);
+        if (i !== undefined) await ui.slot('pack', i); else if (j !== undefined) await ui.slot('bar', j); else continue;
+        await ui.slot(to, 0);
+      }
+      await page.mouse.move(2, 2);
+    },
+  },
+  {
+    name: 'bench-worked',
+    setup: async (page) => {
+      await kit(page, ['give iron_bar 6', 'give coal 8', 'give stone_sword 1', 'give lumenite 2']);
+      page.at = await set(page, 'sealed_bench');
+    },
+    open: async (page, ui) => {
+      await use(page, page.at);
+      // the iron sword, its bars and coal taken up and laid on the bench, as a player lays them
+      for (const [k, to] of [['iron_sword', 'piece'], ['iron_bar', 'bars'], ['coal', 'fuel']]) {
+        const [i] = await packOf(page, k), [j] = await ev(page, (k) => T.ui.slots('bar').filter((s) => s.key === k).map((s) => s.i), k);
+        if (i !== undefined) await ui.slot('pack', i); else if (j !== undefined) await ui.slot('bar', j); else continue;
+        await ui.slot(to, 0);
+      }
+      // "Work it" pressed: the op goes out, the host answers, a bar and a coal are spent and one working fewer is left
+      const before = await ev(page, () => T.ui.text('bench.left').join(' '));
+      await ui.press('btn:work');
+      await page.evaluate(() => T.run(800));
+      const after = await ev(page, () => T.ui.text('bench.left').join(' '));
+      if (before === after) throw new Error(`Work it changed nothing: ${before}`);
+      await page.mouse.move(2, 2);
+    },
+  },
+  {
     name: 'chest',
     setup: async (page) => {
       await kit(page, ['give cobble 160', 'give oak_log 32', 'give coal 40', 'give iron_ore 23', 'give feather 17', 'give bone 6', 'give heartroot 1', 'give sand 64', 'give glass 12', 'give flint 3', 'give stick 19']);
