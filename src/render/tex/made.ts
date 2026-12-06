@@ -2463,9 +2463,9 @@ tile('furnace_front_lit', {
   ],
 });
 
-// The anvil's side as worked iron, its shape left to the block: the hard face plate across the top, polished by the
-// hammer in a bright band with streaks along it, the weld under its lip in shadow; the forged body below keeps flat
-// hammer facets, each lit on its upper left and dark on its lower right; a chamfered foot at the bottom.
+// The anvil's side: the face plate on top, its side lit with one long streak above a dark seam where it is welded to
+// the body; the waist plain forged iron, lit down its left edge and shaded down its right, widening a little to the
+// foot, a lit band and a shaded base at the foot.
 tile('anvil_side', {
   kind: 'metal', rot: 'none',
   pal: { h: 'iron.hi', l: 'iron.lt', f: 'iron.face', s: 'iron.sh', d: 'iron.dk' },
@@ -2473,37 +2473,37 @@ tile('anvil_side', {
     {
       px: [
         'llllllllllllllll',
-        'lhhhllllllhhhlls',
-        'llllllhhhhllllls',
+        'lllhhhhhhhllllls',
+        'llllllllllllllls',
         'ffffffffffffffss',
         'dddddddddddddddd',
-        'ffffffffffffffff',
-        'fflsfffffffflfss',
-        'ffssffflffffssff',
-        'fffffffssfffffff',
-        'fflffffffffflsff',
-        'ffsfffflsfffssff',
-        'ffffffffsfffffff',
+        'flffffffffffffsf',
+        'flffffffffffffsf',
+        'flffffffffffffsf',
+        'flfffffffffffssf',
+        'flfffffffffffssf',
+        'fflffffffffffssf',
+        'fflffffffffffssf',
         'ssssssssssssssss',
         'llllllllllllllls',
         'ffffffffffffffss',
         'sssssssssssssssd',
       ],
       h: [
-        '6666666666666665',
-        '6666666666666665',
-        '6666666666666665',
-        '5555555555555544',
+        '6666666666666666',
+        '6666666666666663',
+        '6666666666666663',
+        '4444444444444433',
         '2222222222222222',
-        '4444444444444444',
-        '4454444444454444',
-        '4433444544443344',
-        '4444444334444444',
-        '4454444444445344',
-        '4434444543443344',
-        '4444444434444444',
+        '4644444444444434',
+        '4644444444444434',
+        '4644444444444434',
+        '4644444444444334',
+        '4644444444444334',
+        '4464444444444334',
+        '4464444444444334',
         '3333333333333333',
-        '5555555555555554',
+        '6666666666666663',
         '4444444444444433',
         '3333333333333332',
       ],
