@@ -300,11 +300,13 @@ export function worldMarks(g: MarksGame, cam: THREE.Camera, L: Layout, dt: numbe
     const at = unitAt(cam, L, mv.x, mv.y + mv.h + 0.35, mv.z);
     if (at) out.push({ ...nameTag({ cx: at[0], y: at[1] - 6, name: mv.def.name }), id: `tag.npc.${mv.id}`, read: { text: mv.def.name } });
   }
+  // the crosshair's square (hudParts draws it 9 by 9 at the stage's middle), which a ping's distance keeps clear of
+  const cross = { x: L.stage.x + Math.floor(L.stage.w / 2) - 4, y: Math.floor(L.stage.h / 2) - 4, w: 9, h: 9 };
   so.pings.forEach((q, i) => {
     const at = unitAt(cam, L, q.x, q.y + 0.6, q.z);
     if (!at) return;
     const d = Math.round(Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z));
-    out.push({ ...ping({ cx: at[0], y: at[1] - 17, seat: (q.slot % 8) + 1, metres: d }), id: `ping.${i}`, read: { text: `${q.name || tx('hud:ping.unnamed')} ${d}` } });
+    out.push({ ...ping({ cx: at[0], y: at[1] - 17, seat: (q.slot % 8) + 1, metres: d, avoid: cross }), id: `ping.${i}`, read: { text: `${q.name || tx('hud:ping.unnamed')} ${d}` } });
   });
   for (const f of floats) {
     const at = unitAt(cam, L, f.x, f.y, f.z);

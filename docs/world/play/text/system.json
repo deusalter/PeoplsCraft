@@ -172,7 +172,7 @@
  "toast:not_enough": "Not enough {thing}",
  "toast:not_enough_coins": "Not enough coins",
  "toast:pack_full": "Your pack is full",
- "toast:pickup": "+{n} {item} ({total})",
+ "toast:pickup": "+{n} {item}, {total} held",
  "toast:recipe_here": "That recipe cannot be laid out here",
  "toast:restarted": "The host restarted",
  "toast:salve_wait": "The last salve is still working: {n}s more",

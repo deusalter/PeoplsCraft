@@ -258,15 +258,23 @@ export function nameTag(o: TagOpts): Node {
   };
 }
 
-/** A ping (5.25), 9 by 6 in the colour of the player who set it, pointing down at the place, its distance under it. */
-export function ping(o: { cx: number; y: number; seat: number; metres?: number }): Node {
+/**
+ * A ping (5.25), 9 by 6 in the colour of the player who set it, pointing down at the place, its distance under it.
+ * Where the distance would meet `avoid` (the crosshair's square, 9 by 9, and a unit round it) it stands to the right of
+ * that square on the same line: a ping set where one looks put "19 m" under the cross.
+ */
+export function ping(o: { cx: number; y: number; seat: number; metres?: number; avoid?: { x: number; y: number; w: number; h: number } }): Node {
   const t = o.metres !== undefined ? `${count(o.metres)} m` : '';
-  const w = Math.max(9, measure(t) + 1), x = o.cx - Math.floor(w / 2), at = o.cx - 4 - x;
+  const tw = measure(t) + 1;
+  let lx = o.cx - Math.floor(tw / 2);
+  const ly = o.y + 7, a = o.avoid;
+  if (t && a && lx < a.x + a.w + 1 && lx + tw > a.x - 1 && ly < a.y + a.h + 1 && ly + 10 > a.y - 1) lx = Math.max(lx, a.x + a.w + 2);
+  const x = Math.min(o.cx - 4, lx), w = Math.max(o.cx + 5, lx + tw) - x, at = o.cx - 4 - x;
   return {
     x, y: o.y, w, h: t ? 17 : 6,
     paint: (s) => {
       s.draw(PING, at, 0, { tint: SEATS[o.seat - 1] });
-      if (t) s.text(t, centreX(t, at, 9), 7, 'salt', true);
+      if (t) s.text(t, lx - x, 7, 'salt', true);
     },
   };
 }
@@ -329,6 +337,15 @@ function splitFirst(text: string, room: number, full: number): [string, string] 
   return [words.slice(0, n).join(' '), words.slice(n).join(' ')];
 }
 
+/** From the cairn's left edge to the world's words: its width and 3, so that 2 stay clear past its shadow (at 2 its
+ *  shadow touched the W of "Wren joined"). */
+const CAIRN_GAP = 3;
+
+/** How wide a row paints, from the wash's left edge. */
+function rowWidth(r: Row): number {
+  return 1 + r.indent + r.runs.reduce((w, run, i) => w + (run.pad ?? 0) + measure(run.text) + (i < r.runs.length - 1 ? TEXT.gap : 0), 0) + 1;
+}
+
 /** A chat line's rows, wrapped: the name in its colour, a colon in `root.4`, a space, the text in salt. */
 function chatRows(l: ChatLine, at: number): Row[] {
   const full = at - CHAT_INDENT;
@@ -336,19 +353,19 @@ function chatRows(l: ChatLine, at: number): Row[] {
   if (l.boss) {
     // A great feeder's line is the world's, so it keeps the cairn, but its name leads in the boss strip's colour and
     // the line runs in violet, so that it is told from a crew line by its name and from the server's grey by both.
-    const head = measure('{cairn}') + 2 + measure(l.boss) + 4 + TEXT.gap;
+    const head = measure('{cairn}') + CAIRN_GAP + measure(l.boss) + 4 + TEXT.gap;
     const [first, rest] = splitFirst(l.text, at - head, full);
     return [{ indent: 0, runs: [
       { text: '{cairn}', c: 'root.4' },
-      { text: l.boss, c: 'blood.lt', pad: 2 - TEXT.gap },
+      { text: l.boss, c: 'blood.lt', pad: CAIRN_GAP - TEXT.gap },
       { text: first, c: 'violet.lt', pad: 4 },
     ] }, ...(rest ? more(rest, 'violet.lt') : [])];
   }
   if (!l.from) {
     // The world's own lines carry the cairn and no colon, in grey, so that none is read as a player's line gone wrong.
-    const head = measure('{cairn}') + 2;
+    const head = measure('{cairn}') + CAIRN_GAP;
     const [first, rest] = splitFirst(l.text, at - head, full);
-    return [{ indent: 0, runs: [{ text: '{cairn}', c: 'root.4' }, { text: first, c: 'root.4', pad: 2 - TEXT.gap }] }, ...(rest ? more(rest, 'root.4') : [])];
+    return [{ indent: 0, runs: [{ text: '{cairn}', c: 'root.4' }, { text: first, c: 'root.4', pad: CAIRN_GAP - TEXT.gap }] }, ...(rest ? more(rest, 'root.4') : [])];
   }
   const head = measure(l.from) + 1 + measure(':') + AFTER_COLON;
   const [first, rest] = splitFirst(l.text, at - head, full);
@@ -379,8 +396,8 @@ function paintRuns(s: Surface, runs: Run[], x: number, y: number): number {
 }
 
 /**
- * Chat (5.23): lines 10 tall, newest lowest, all on one strip of the chat wash at three quarters, as wide as the column
- * (the wrap plus 3) whatever each line's length; the text starts 1 in, and a wrapped line's text 8 further. The wash is
+ * Chat (5.23): lines 10 tall, newest lowest, all on one strip of the chat wash at three quarters, as wide as the widest
+ * row shown and 3 (open, the column: the wrap plus 3), the same under every line; the text starts 1 in, and a wrapped line's text 8 further. The wash is
  * strong enough that the server's lines read on a noon sky. The entry is not part of this: it stands at the bottom of the screen (6, Chat, open).
  */
 export function chat(o: ChatOpts): Node {
@@ -408,6 +425,10 @@ export function chat(o: ChatOpts): Node {
     }
   }
   const h = rows.length * 10;
+  // Closed, the wash is as wide as the widest row shown and 3, the same under every line so that chat reads as one
+  // plate; the column's whole width under "Wren joined" was a bar 180 long behind 50 of words. Open, it is the column,
+  // as the entry under it is.
+  const washW = o.open ? at + 3 : Math.min(at + 3, Math.max(0, ...rows.map(rowWidth)) + 3);
   // A node to each line shown, oldest first, for the readout: `chat.<n>` and the line as a reader would say it.
   let row = 0;
   const kids: Node[] = shown.map(({ l, n }, k) => {
@@ -419,7 +440,7 @@ export function chat(o: ChatOpts): Node {
     x: o.x, y: o.bottom - h, w: at + 3, h, kids,
     paint: (s) => {
       // One strip the column's width under every line, so that chat reads as one plate and not as highlighted text.
-      if (h) s.wash(0, 0, at + 3, h, 'root.0', 3);
+      if (h) s.wash(0, 0, washW, h, 'root.0', 3);
       rows.forEach((r, i) => { paintRuns(s, r.runs, r.indent + 1, i * 10); });
       // where the history runs past the rows shown: a track one unit wide down the wash's right edge, its thumb the rows
       if (track) {

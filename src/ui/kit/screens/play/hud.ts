@@ -101,7 +101,7 @@ export function hud(ui: Ui, o: HudOpts): Node[] {
     { frame: GRADES[2].frame, icon: 'warden_bell', title: 'Kankāl Bell', line: 'Found in a Sealed Store' },
   ].slice(0, o.notices === false ? 0 : TOAST_MOST);
   const inHand = first ? null : BAR[0]!;
-  const feed: [string, number][] = [['+3 Rubble (12)', 0], ['+1 Bone (7)', 0], ['+2 Shade Flesh (6)', 1], ['+1 Kankāl Bell', 2]];
+  const feed: [string, number][] = [['+3 Rubble, 12 held', 0], ['+1 Bone, 7 held', 0], ['+2 Shade Flesh, 6 held', 1], ['+1 Kankāl Bell', 2]];
   const world: Node[] = o.world && !first ? [
     nameTag({ cx: L(cx + 34), y: 150, name: seat(2).name, seat: 2, life: seat(2).life }),
     nameTag({ cx: L(cx + 84), y: 162, name: seat(3).name, seat: 3, life: seat(3).life }),

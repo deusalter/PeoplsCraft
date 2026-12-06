@@ -17,8 +17,9 @@ const BOSS_Y = 18;
 const BOSS_PITCH = 22;
 /** The most bars under the compass: with a fourth the readout under them reached the crosshair. */
 const BARS_MOST = 3;
-/** The pickups' column (H9): 96 wide, ending 4 from the stage's right edge. */
-const FEED_W = 96;
+/** The pickups' column (H9) on a narrow stage: 108 wide, ending 4 from the stage's right edge, above the pips. On a
+ *  wider one it runs to 4 right of the hotbar's column, 128 at most. Either way "+3 Oak Log, 15 held" stands whole. */
+const FEED_W = 108, FEED_W_MOST = 128;
 /** The readout of what is looked at: 6 under the compass's plate, or 4 under the last boss strip while one is up. */
 const READOUT_Y = 20;
 /** From one status frame to the next: the frame of 18 and 4 clear. */
@@ -316,17 +317,18 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
     }
   }
 
-  // Pickups keep their column, 96 wide and ending 4 from the stage's edge, and never reach into the hotbar's: a long
-  // name is cut before its count.
+  // Pickups keep their column, ending 4 from the stage's edge, and never reach into the hotbar's: a long name is cut
+  // before its count.
   const feed = v.feed.slice(narrow ? -3 : -4);
-  const feedR = R(4), feedL = narrow ? feedR - FEED_W : Math.max(feedR - FEED_W, L(cx + 91) + 4);
+  const feedR = R(4), feedL = narrow ? feedR - FEED_W : Math.max(feedR - FEED_W_MOST, L(cx + 91) + 4);
   const y0 = (narrow ? 150 : H - 54) - Math.max(0, feed.length - (narrow ? 3 : 4)) * 10;
   feed.forEach((l, i) => { const t = feedText(l, feedR - feedL - 5); out.push(washedLine(feedR - measure(t) - 5, y0 + i * 10, t, l.c, `feed.${i}`)); });
   if (v.saved) out.push({ ...rightLine(R(4), H - 12, v.saved, 'salt', TEXT), id: 'saved' });
 
   if (chatNode) out.push(chatNode);
 
-  if (!v.fallen) out.push(crosshair({ x: L(cx - 4), y: Math.floor(H / 2) - 4, hit: v.hit }));
+  const cross = v.fallen ? null : crosshair({ x: L(cx - 4), y: Math.floor(H / 2) - 4, hit: v.hit });
+  if (cross) out.push(cross);
   if (v.held) out.push(washedLine(L(cx - Math.floor(measure(v.held.text) / 2)) - 2, H - 66, v.held.text, v.held.c, 'held'));
   // Each figure stands 2 right of its mark, its digits centred on the mark's 9 rows.
   const leesX = 9 + 2 + measure(v.defence) + 8;
@@ -358,8 +360,10 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
   out.push(hotbarNode);
 
   // Marks in the world stand under the HUD, and one whose plate meets a part of it is left out: a name tag behind a
-  // bare strip's name mixed its letters with the strip's ("Cyaruhar Altar").
-  const marks = v.marks.filter((m) => !out.some((p) => meets(m, p)) && !(openChat && meets(m, openChat)));
+  // bare strip's name mixed its letters with the strip's ("Cyaruhar Altar"). The crosshair is the one part a mark may
+  // stand under: a ping set where one looks, or the tag of the friend one looks at, stands at it, and was left out
+  // whole; a ping's distance keeps clear of it on its own (5.25).
+  const marks = v.marks.filter((m) => !out.some((p) => p !== cross && meets(m, p)) && !(openChat && meets(m, openChat)));
   // Under a window the HUD is left out, the hotbar with it, and the toasts stand over the window: cut by the slab's
   // edge, the compass, the look plate, the pips and the hotbar showed half a word or half a row round every window.
   // Every window carries the pack's hotbar row of its own.
