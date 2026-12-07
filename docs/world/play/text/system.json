@@ -282,7 +282,7 @@
  "win:book.keys": "{lmb} lay out, {rmb} make, {shift} {lmb} make all",
  "win:can_make": "Can make",
  "win:chest": "Chest",
- "win:chest.stack_tip": "Move what the chest already holds out of your backpack, leaving the hotbar alone",
+ "win:chest.stack_tip": "Move what the chest already holds out of the pack's three rows, leaving the hotbar alone",
  "win:chest.take_tip": "Move everything into your pack",
  "win:codex.born": "What householders say",
  "win:codex.closed": "Not known yet",
