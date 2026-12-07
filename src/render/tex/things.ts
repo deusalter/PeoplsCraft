@@ -3,7 +3,7 @@
 // docs/art/TEXTURES.md section 3 (no heights, no kinds) and drawn by its section 8: one texel of root.0 round every
 // silhouette, light from the top left, each thing drawn as what it is.
 import { BLOCKS } from '../../data/blocks';
-import { TILES, icon } from './map';
+import { type IconDef, TILES, icon } from './map';
 import { STEPS, entry, entryIndex, rampOf } from './ramps';
 
 // ---- the block-icon renderer (docs/art/TEXTURES.md section 8) ----
@@ -94,6 +94,17 @@ export function drawBlockIcon(id: number, h: number, tint: number, out: Uint8Cla
     buf[d] = t ? (c[0] * tr) / 255 : c[0]; buf[d + 1] = t ? (c[1] * tg) / 255 : c[1]; buf[d + 2] = t ? (c[2] * tb) / 255 : c[2];
     buf[d + 3] = 255;
   };
+  const own = FLAT.get(b.key);
+  if (own) {
+    // a flat block whose tile is too small a picture for a slot, drawn again at a slot's size in its tile's colours
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+      const ch = own.px[y >> 1][x >> 1];
+      if (ch === '.') continue;
+      const [r, g, bb] = entry(own.pal[ch]).rgb, d = (y * 32 + x) * 4;
+      out[d] = r; out[d + 1] = g; out[d + 2] = bb; out[d + 3] = 255;
+    }
+    return;
+  }
   if (!h) {
     // flat: the tile at two pixels a texel, outlined a texel wide like a drawn icon
     const t = face(0), solid = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < 16 && y < 16 && (b.shape === 'liquid' || t.rgb(x, y, 0) !== null);
@@ -158,6 +169,13 @@ function palest(name: string): string | null {
   }
   return best;
 }
+
+/**
+ * Flat blocks whose icon is drawn here rather than laid from their tile, because the tile holds the thing small in
+ * its middle (a torch is two texels wide in a block): the icon is the same thing in the same colours, at a slot's size.
+ */
+const FLAT = new Map<string, IconDef>();
+const flat = (key: string, def: IconDef): void => { FLAT.set(key, def); };
 
 /** Where a face's window is cut from, by tile name, where the search below would pick a weaker place. */
 const CROP: Readonly<Record<string, readonly [number, number]>> = {
@@ -3011,7 +3029,7 @@ icon('lees_jar', {
 });
 
 // A torch: a stick with a wrap of pitch-soaked cloth at its head and the flame standing on it.
-icon('torch', {
+flat('torch', {
   pal: { K: 'root.0', d: 'timber.dk', e: 'ember', f: 'timber.sh', k: 'ink', l: 'timber.face', o: 'ember.lt', y: 'ember.hi', c: 'root.2' },
   px: [
     '................',
@@ -3034,7 +3052,7 @@ icon('torch', {
 });
 
 // A lantern: an iron frame on a ring, its cap and foot shaded to the right, the flame standing in its glass.
-icon('lantern', {
+flat('lantern', {
   pal: { K: 'root.0', e: 'ember', f: 'iron.face', k: 'iron.dk', l: 'iron.lt', o: 'ember.lt', s: 'iron.sh', y: 'ember.hi' },
   px: [
     '................',
