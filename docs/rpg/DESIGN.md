@@ -124,7 +124,7 @@ Each file is under `docs/world/play/text/`; the count is the sum of the surfaces
 
 | File | Part | Lines | Voices |
 | --- | --- | --- | --- |
-| `rpg-harm.json` | 1, 2 | 81 | label, note, sight |
+| `rpg-harm.json` | 1, 2 | 80 | label, note, sight |
 | `rpg-skills.json` | 3 | 99 | label |
 | `rpg-gear.json` | 4 | 55 (31 for rework and settling, 23 for the old things, 1 for the tooltip of 2.11) | label, note |
 | `rpg-standing.json` | 5 | 95 | label, born, sand |
@@ -134,7 +134,7 @@ Each file is under `docs/world/play/text/`; the count is the sum of the surfaces
 | `rpg-map.json` | 9 | 21 | label |
 | `rpg-turn.json` | 10 | 10 | born, sight, note |
 | `rpg-stones.json` | 10 | 51 | born, label, sight, note |
-| All | | 524 | |
+| All | | 523 | |
 
 How the files reach play, all written by part 1 so that no two later parts edit the same lines: part 1 creates the nine files other than `rpg-harm.json` as `{}`, but for the `item.desc` lines of the ten items it adds with no source (the nine older animals' remains in `rpg-elders.json`, the Spent Charge in `rpg-stones.json`), since every item has its line; an entry of these files that the source does not read yet is `planned`, and `textlint.mjs` and the text tests do not count it missing until a part's code reads it; adds one `import` line for each of the ten to `src/core/text.ts` and puts all ten into its `TEXT` table (`Object.assign`), beside the six files of step 4; adds the ten names to `ASSIGN` in `docs/world/play/surfaces.mjs` and to `ASSIGNMENTS` in `docs/world/play/textlint.mjs`; and writes in `surfaces.mjs` every surface of every Text heading of this design (its `about`, voice, limit and file) and every entry those headings list, with each codex subject of 0.9. A later part then writes only lines into its own file and runs `node docs/world/play/surfaces.mjs` to regenerate `_surfaces.json`. Where one surface has entries in two files (`item.desc`, `block.desc`, `toast`, `codex.seen`, `folk.*`), the file is given per entry, not per surface.
 
