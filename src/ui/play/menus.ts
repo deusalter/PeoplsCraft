@@ -655,6 +655,23 @@ export function createTitle(host: PlayHost, o: TitleOptions): TitleApi {
     }
     return { picture: ahead.pic, step: () => ahead.pic.step(4), label: tx('ui.menus:seed_ground'), place: ahead.place };
   };
+  /**
+   * A world's picture in the list: the chart's ground 30 units square round where it was made, 4 strides to the unit,
+   * worked out whole the first time it is asked for (some 300 cells) and kept by seed. A side cut raised from the seed
+   * alone was a sky band over two strips on every row.
+   */
+  const grounds = new Map<number, KeptPicture>();
+  const groundOf = (n: number): KeptPicture => {
+    let pic = grounds.get(n);
+    if (!pic) {
+      pic = new KeptPicture(30, 30);
+      const cl = new Climate(n), [sx, sz] = findSpawn(cl);
+      pic.begin(String(n), () => groundJob({ tones: TONES[0], kindAt: (x, z) => groundKind(0, n, cl, x, z) }, 30, 30, 4, sx, sz));
+      for (let i = 0; i < 100 && !pic.done; i++) pic.step(50);
+      grounds.set(n, pic);
+    }
+    return pic;
+  };
   const del = async (i: number): Promise<void> => {
     const w = st.worlds[i];
     if (!w) return;
@@ -685,7 +702,7 @@ export function createTitle(host: PlayHost, o: TitleOptions): TitleApi {
   const build = (ui: Ui): Node => {
     switch (st.on) {
       case 'worlds': {
-        const rows: WorldRow[] = st.worlds.map((w) => ({ key: w.id, name: w.name, seed: w.seed, line: worldLine(w), openElsewhere: st.elsewhere.has(w.id) }));
+        const rows: WorldRow[] = st.worlds.map((w) => ({ key: w.id, name: w.name, seed: w.seed, ground: groundOf(w.seed), line: worldLine(w), openElsewhere: st.elsewhere.has(w.id) }));
         return worldsScreen({
           words: {
             title: tx('ui.menus:worlds'), play: tx('ui.menus:play'), newWorld: tx('menu:new_world'), delete: tx('menu:delete'), openElsewhere: tx('menu:other_tab'),

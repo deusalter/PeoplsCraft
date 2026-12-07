@@ -1,5 +1,7 @@
 // The world list (section 6, World list): the worlds saved in this browser in a well on the ground tile, four doors.
+import { OWN_ARROW } from '../../art/chart';
 import { worldPreview } from '../../art/preview';
+import type { Surface } from '../../surface';
 import { measure } from '../../font/measure';
 import { cut } from '../../font/wrap';
 import type { Node, Screen, Ui } from '../../node';
@@ -14,8 +16,10 @@ export interface WorldRow {
   /** Stable across rebuilds: the row's id is `row:worlds.<key>`. */
   key: string;
   name: string;
-  /** What its picture is raised from. */
+  /** What its picture is raised from while the game has not drawn `ground`. */
   seed: number;
+  /** The ground round where the world's first player came up, 30 by 30 as the map draws it, when the game has it. */
+  ground?: { paint(s: Surface, x: number, y: number): void };
   /** "level 14, 12 November, seed 4471", the level first. */
   line: string;
   openElsewhere?: boolean;
@@ -58,8 +62,10 @@ const WELL_W = 280;
  */
 function frame(ui: Ui) {
   const x = Math.floor((ui.w - WELL_W) / 2), y = 32;
-  return { x, y, w: WELL_W, h: ui.h - 52 - y };
+  return { x, y, w: WELL_W, h: ui.h - BELOW - y };
 }
+/** The well's foot over the screen's: two rows of buttons 20 tall, 4 apart and 4 under it, and 8 of ground under them. */
+const BELOW = 56;
 
 /** The picture's place in a row and the column of its words, from the row's left. */
 const PIC_X = 2, TEXT_X = 38;
@@ -69,7 +75,12 @@ function row(w: WorldRow): RowSpec {
     id: `row:worlds.${w.key}`, name: w.name,
     body: (s, rw) => {
       const tw = rw - TEXT_X - 4;
-      s.map(worldPreview(w.seed), PIC_X, 2);
+      if (w.ground) {
+        // the ground the world was made round, as the chart and New world draw it, and where one came up at its middle
+        s.fill(PIC_X, 2, 32, 32, 'root.0');
+        w.ground.paint(s, PIC_X + 1, 3);
+        s.draw(OWN_ARROW[0], PIC_X + 13, 15, { tint: 'salt' });
+      } else s.map(worldPreview(w.seed), PIC_X, 2);
       s.text(cut(w.name, tw), TEXT_X, 7, 'salt', true);
       // The level first, since it is what tells one world from another and must not be the part a cut takes.
       s.text(cut(w.line, tw), TEXT_X, 19, 'root.4', true);
@@ -138,7 +149,7 @@ export const worldsScreen: Screen<WorldsView> = (v, ui) => {
   const { dx, dy } = menuOrigin(ui);
   // The table's parts stand in the menu's block; the well and the buttons stand by the screen's edges, so they are
   // placed in screen units and handed to the block less its origin.
-  const by = ui.h - 48 - dy, bx = f.x - dx;
+  const by = ui.h - BELOW + 4 - dy, bx = f.x - dx;
   const list = well({
     id: 'worlds.list', x: f.x - dx, y: f.y - dy, w: f.w, h: f.h, host: 'ground', ui, rowH: ROW_H,
     rows: v.worlds.map((r) => row(r)), chosen: any ? v.chosen : undefined,
