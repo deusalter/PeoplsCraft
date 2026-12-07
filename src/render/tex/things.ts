@@ -1379,27 +1379,27 @@ icon('queen_spore', {
   ],
 });
 
-// Kankal Remains: one vertebra of the pale shade strongest, its floor's pillars being stacked bone; the
-// // spine standing up from the arch, the canal through it, the round body below.
+// Kankāl Remains: a broken slab of its pale set matter, dense and banded in layers like old bone, snapped off
+// jagged along its foot.
 icon('warden_sigil', {
-  pal: { K: 'root.0', a: 'snow.dk', b: 'snow.face', c: 'snow.hi', d: 'snow.lt', e: 'snow.pit', f: 'snow.sh' },
+  pal: { K: 'root.0', a: 'snow.dk', b: 'snow.face', c: 'snow.hi', d: 'snow.lt', f: 'snow.sh' },
   px: [
-    '.......KK.......',
-    '......KddK......',
-    '......KdbK......',
-    '.....KddddK.....',
-    '..KKKKdddbKKKK..',
-    '.KcddddbbdddddK.',
-    'KcdbbdfeeddbbddK',
-    'KdfKKdeeeedKKdfK',
-    '.KK.KdbeedfK.KK.',
-    '....KaaaaaaK....',
-    '...KdddddddbK...',
-    '..KdbbbbbbbbbK..',
-    '..KdbbbbbbbbfK..',
-    '..KbbbbbbbbbaK..',
-    '...KbffffffaK...',
-    '....KKKKKKKK....',
+    '................',
+    '................',
+    '......KKKK......',
+    '....KKcdddKK....',
+    '...KcddddddbK...',
+    '..KdddbbbbbbfK..',
+    '.KdbffffbbbbffK.',
+    '.KdbbbbbbffbbfK.',
+    '.KddbbffffbbfaK.',
+    '..KdbbbbbbbffaK.',
+    '..KdfffbbbbfaaK.',
+    '...KbbbbfffaaK..',
+    '....KaaKaaKaK...',
+    '.....KK.KK.K....',
+    '................',
+    '................',
   ],
 });
 
@@ -1432,10 +1432,10 @@ icon('apple', {
 // An Island Fruit, which neither ripens nor rots: long and pale green-blue, a dry crown at its foot and a
 // curled tendril at its top.
 icon('skyfruit', {
-  pal: { C: 'straw.sh', K: 'root.0', d: 'sky.dk', f: 'sky.face', h: 'sky.hi', l: 'sky.lt', s: 'sky.sh', t: 'pine.face' },
+  pal: { K: 'root.0', C: 'straw.sh', d: 'sky.dk', f: 'sky.face', h: 'sky.hi', l: 'sky.lt', s: 'sky.sh', t: 'pine.face' },
   px: [
-    '........KK......',
-    '.......KttK.....',
+    '................',
+    '.......KKKK.....',
     '......KtKKtK....',
     '......KtK.K.....',
     '.....KllfK......',
@@ -1453,26 +1453,25 @@ icon('skyfruit', {
   ],
 });
 
-// Wild berries: a truss of small red berries, each on its own short stalk along a hanging stem, under
-// the leaf of the bush it was picked from.
+// Wild Berries: a sprig with two leaves, six berries hanging off it on short stalks, each lit at its upper left.
 icon('berries', {
   pal: { K: 'root.0', a: 'blood', b: 'blood.dk', c: 'blood.lt', d: 'pine.lt', e: 'pine.hi', f: 'pine.sh', g: 'pine.face' },
   px: [
-    '..KK............',
-    '.KdeK...........',
-    'KdedfK..........',
-    '.KfdggK.........',
-    '..KfKKgKK.......',
-    '...KKcaKgK......',
-    '....KabKKgK.....',
-    '...KKKKKcagK....',
-    '..KcaK.KabKgK...',
-    '..KabgK.KKKcaK..',
-    '...KKKgKcaKabK..',
-    '......KgabKgK...',
-    '.....KcaKKcaK...',
-    '.....KabKKabK...',
-    '......KK..KK....',
+    '................',
+    '...KK...........',
+    '..KdeK..........',
+    '.KdedfK.........',
+    '..KfdgK.........',
+    '...KKKgK........',
+    '...KcaKgKK......',
+    '...KabKgcaK.....',
+    '....KKgKabKK....',
+    '....KcaKgKcaK...',
+    '....KabKKgabK...',
+    '.....KKcaKcaK...',
+    '......KabKabK...',
+    '.......KK.KK....',
+    '................',
     '................',
   ],
 });
@@ -1573,19 +1572,20 @@ icon('cooked_fish', {
   ],
 });
 
-// Mushroom stew in a turned wooden bowl: brown broth heaped with pieces of the red and the brown cap.
+// Mushroom Stew: a wide wooden bowl, its rim lit, the brown stew in it with a slice of red cap and pale mushroom,
+// a wooden spoon standing in it.
 icon('stew', {
-  pal: { C: 'clay.face', K: 'root.0', L: 'timber.lt', R: 'blood', c: 'clay.dk', f: 'timber.face', l: 'timber.lt', r: 'blood.lt', s: 'timber.sh' },
+  pal: { K: 'root.0', B: 'timber.dk', L: 'timber.hi', M: 'clay.lt', R: 'blood', f: 'timber.face', l: 'timber.lt', s: 'timber.sh' },
   px: [
     '................',
-    '................',
-    '................',
-    '................',
-    '.....KKKK.......',
-    '...KKRrcCKKK....',
-    '..KccRrccCccK...',
-    '.KlccccCCcccsK..',
-    '.KLLLLLLLLLLsK..',
+    '............K...',
+    '...........KLK..',
+    '..........KLsK..',
+    '...KKKKKKKLsK...',
+    '..KffffffLsfK...',
+    '.KfBBMBBRLsBfK..',
+    '.KlBRBBMBBBBsK..',
+    '.KLLLLLLLLLLLsK.',
     '.KlfffffffffsK..',
     '..KlffffffssK...',
     '...KlfffsssK....',
@@ -1596,25 +1596,25 @@ icon('stew', {
   ],
 });
 
-// Fungus Broth in a clay crock with two ears: the pale broth of the hollow's growth, a frond tip standing
-// out of it.
+// Fungus Broth: a round clay pot with a lug on each side, the broth in it pale with the light of the hollow's
+// growth, a frond standing out of it.
 icon('glow_broth', {
-  pal: { B: 'lumen.face', K: 'root.0', W: 'lumen.hi', b: 'lumen.sh', f: 'clay.face', l: 'clay.lt', s: 'clay.sh', w: 'lumen.lt' },
+  pal: { K: 'root.0', B: 'lumen.face', W: 'lumen.hi', b: 'lumen.sh', f: 'clay.face', l: 'clay.lt', s: 'clay.sh', w: 'lumen.lt' },
   px: [
-    '................',
     '................',
     '........K.......',
     '.......KbK......',
-    '....KKKbBKK.....',
-    '...KwwwBwwwK....',
-    '..KlwWWWwwwsKK..',
-    '.KlKlffffffsKsK.',
-    '.KllffffffffssK.',
+    '.....KKbBKK.....',
+    '....KwwBwwwK....',
+    '...KlwWWwwwsK...',
+    '..KKllllllssKK..',
+    '.KslffffffffssK.',
+    '.KllfffffffsssK.',
+    '..KlffffffffsK..',
     '..KlfffffffssK..',
-    '..KlfffffffssK..',
-    '...KfffffsssK...',
-    '....KsssssKK....',
-    '.....KKKKK......',
+    '...KlfffffssK...',
+    '....KssssssK....',
+    '.....KKKKKK.....',
     '................',
     '................',
   ],
@@ -1622,50 +1622,50 @@ icon('glow_broth', {
 
 // ---- draughts ----
 
-// A Healing Salve: berry and red mushroom crushed and bundled in a clean cloth, its neck gathered and tied
-// with fibre, the red seeping through the cloth.
+// Healing Salve: a poultice of berries and red cap folded in cloth, its four flaps drawn in and tied with a cross
+// of fibre, the green of the herbs pushing out where the cord is knotted.
 icon('salve', {
-  pal: { K: 'root.0', a: 'blood', b: 'blood.lt', c: 'clay.dk', d: 'clay.face', e: 'clay.lt', f: 'clay.sh', g: 'straw.lt', h: 'straw.sh' },
+  pal: { K: 'root.0', N: 'pine.face', a: 'blood.lt', c: 'clay.dk', d: 'clay.face', e: 'clay.lt', f: 'clay.sh', m: 'pine.sh', t: 'straw.sh' },
   px: [
     '................',
-    '.....K..K.......',
-    '....KeKKeK......',
-    '.....KedeK......',
-    '.....KghgKK.....',
-    '....KeddddcK....',
-    '...KeddddddfK...',
-    '..KeddddbdddfK..',
-    '..KedbaaddddfK..',
-    '..KeddbdbddffK..',
-    '...KdddddddfK...',
-    '....KfffffcK....',
-    '.....KKKKKK.....',
     '................',
+    '......KKK.......',
+    '...KKKNmNKKKK...',
+    '..KeeeeteeeefK..',
+    '..KedeeteeedfK..',
+    '..KeedeteedffK..',
+    '..KeeedtdeeffK..',
+    '..KtttttttttfK..',
+    '..KeeedtdeaffK..',
+    '..KeedeteedffK..',
+    '..KedeeteeedfK..',
+    '..KffffcffffcK..',
+    '...KKKKKKKKKK...',
     '................',
     '................',
   ],
 });
 
-// A Greater Salve: a salve bundled again, broader, its fibre tied three ways round its neck and once round
-// its middle, the spore sac and glowing mushroom worked in showing pale blue through the red.
+// Greater Salve: the salve worked up in a fired-clay pot, a cloth tied over its mouth with cord, a glowing
+// mushroom of the hollow standing up out of the cloth.
 icon('greater_salve', {
-  pal: { K: 'root.0', a: 'blood.lt', b: 'clay.dk', c: 'clay.face', d: 'clay.lt', e: 'clay.sh', f: 'lumen.face', g: 'lumen.lt', h: 'straw.lt', i: 'straw.sh' },
+  pal: { K: 'root.0', G: 'lumen.hi', b: 'clay.face', c: 'clay.lt', d: 'clay.sh', f: 'brick.face', g: 'lumen.lt', h: 'straw.lt', i: 'straw.sh', k: 'brick.dk', r: 'brick.lt', s: 'brick.sh' },
   px: [
-    '....K...K...K...',
-    '...KdKKKdK.KdK..',
-    '....KdcKdcKdcK..',
-    '....KKdcccccK...',
-    '...KhiihiihiiK..',
-    '..KdcccccccccbK.',
-    '.KdccccgcccccceK',
-    '.KdcccgafccccceK',
-    '.KhiihiafihiihiK',
-    '.KdcccccfacccceK',
-    '.KdccccccfccceeK',
-    '..KccccccccceeK.',
-    '...KeeeeeeeeeK..',
-    '....KKKKKKKKK...',
     '................',
+    '......KKK.......',
+    '.....KgGgK......',
+    '....KKKhKKK.....',
+    '...KcccccccK....',
+    '..KcbbbbbbbdK...',
+    '..KiiiiiiiiiK...',
+    '...KdbbbbbdKK...',
+    '..KrffffffffsK..',
+    '.KrrfffffffssK..',
+    '.KrfffffffsssK..',
+    '.KrffffffssssK..',
+    '..KfffffssskK...',
+    '...KsssskkkK....',
+    '....KKKKKKK.....',
     '................',
   ],
 });
@@ -1696,10 +1696,10 @@ icon('tonic', {
 // A Greater Tonic in a bigger flask with a long neck, its stopper sealed with red wax, Salaha dust
 // clouding the juice.
 icon('greater_tonic', {
-  pal: { G: 'snow.lt', K: 'root.0', Q: 'snow.sh', W: 'blood.dk', c: 'timber.lt', d: 'prism.dk', f: 'prism.face', g: 'snow.hi', h: 'prism.lt', q: 'snow.face', r: 'rift.lt', s: 'prism.sh', w: 'blood' },
+  pal: { K: 'root.0', G: 'snow.lt', Q: 'snow.sh', W: 'blood.dk', c: 'timber.lt', d: 'prism.dk', f: 'prism.face', g: 'snow.hi', h: 'prism.lt', q: 'snow.face', r: 'rift.lt', s: 'prism.sh' },
   px: [
+    '................',
     '......KKK.......',
-    '.....KwWwK......',
     '......KcWK......',
     '......KgqK......',
     '......KGqK......',
@@ -1717,49 +1717,49 @@ icon('greater_tonic', {
   ],
 });
 
-// A Bark Draught in a cup of rolled bark, its seam pinned, the dark draught of bark, mushroom and flint
-// inside.
+// Bark Draught: a cup cut from a slab of bark, its outside furrowed deep, its lip the pale inner wood, the dark
+// draught standing in it.
 icon('ironbark', {
-  pal: { D: 'timber.pit', K: 'root.0', L: 'timber.lt', b: 'ink', c: 'ink.faded', d: 'timber.dk', f: 'timber.sh', l: 'timber.face', s: 'timber.pit' },
+  pal: { K: 'root.0', D: 'timber.pit', L: 'straw.lt', b: 'ink', c: 'ink.faded', d: 'timber.dk', f: 'timber.sh', l: 'timber.face', s: 'timber.pit' },
   px: [
     '................',
     '................',
     '................',
-    '...KKKKKKKKK....',
-    '..KLLLLLLLLLK...',
-    '.KLccccbccccLK..',
-    '.KlLLLLLLLLLsK..',
-    '.KlfffDfffffsK..',
-    '..KlffDffffsK...',
-    '..KlfdDfffdsK...',
-    '..KlffDffffsK...',
-    '..KlffDfffssK...',
-    '...KfffDfssK....',
-    '...KssssssK.....',
-    '....KKKKKK......',
+    '....KKKKKKKK....',
+    '...KLLLLLLLLK...',
+    '..KLcccbcccbLK..',
+    '..KLLLLLLLLLLK..',
+    '..KldDlfDlfDsK..',
+    '...KldDlfDlsK...',
+    '...KldDlfDlsK...',
+    '....KdDlfDsK....',
+    '....KdDlfDsK....',
+    '....KssssssK....',
+    '.....KKKKKK.....',
+    '................',
     '................',
   ],
 });
 
-// Flower Tea in a cup of fired clay, a yellow flower floating on the pale tea.
+// Flower Tea: a small fired-clay cup with a handle, the pale tea in it and a yellow flower floating on the tea.
 icon('swiftroot', {
-  pal: { K: 'root.0', T: 'straw.face', Y: 'gold.lt', d: 'brick.dk', f: 'brick.face', g: 'gold.face', h: 'brick.hi', r: 'brick.lt', s: 'brick.sh', t: 'straw.lt', y: 'gold.hi', z: 'turf.face' },
+  pal: { K: 'root.0', T: 'straw.face', Y: 'gold.lt', d: 'brick.sh', g: 'gold.face', h: 'brick.lt', f: 'brick.face', r: 'brick.hi', s: 'brick.dk', t: 'straw.lt' },
   px: [
     '................',
     '................',
     '................',
     '................',
-    '....KKKKKKKK....',
-    '..KKrrrrrrrrKK..',
-    '.KrtttyYtttTTsK.',
-    '.KrttyYgYzTTTsK.',
-    '.KhrtTyYTTTTssK.',
-    '.KhfrrrrrrrrssK.',
-    '.KrffffffffssdK.',
-    '..KrfffffffsdK..',
-    '..KrffffffssdK..',
-    '...KssssssddK...',
-    '....KKKKKKKK....',
+    '...KKKKKKKK.....',
+    '..KrrrrrrrrK....',
+    '..KrtYgYtTdKK...',
+    '..KhffffffddsK..',
+    '..KhffffffdKKsK.',
+    '..KhffffffdKKsK.',
+    '..KhfffffddKdsK.',
+    '...KfffdddK.KK..',
+    '....KdsssK......',
+    '.....KKKK.......',
+    '................',
     '................',
   ],
 });
