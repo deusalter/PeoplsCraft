@@ -3549,142 +3549,142 @@ icon('eclipse_magic_2', {
 
 // ---- summon armour, mask ----
 
-// Iron mask: a forged face plate under a riveted brow bar that juts past it each side, narrow eye
-// slits, breathing holes punched in two rows below.
+// An iron summoner's mask: a broad forged face plate, a brow ridge riveted across it, a ridge down the nose, two eye
+// slots, cheek flanges riveted on at each side, and three breathing holes over a square chin.
 icon('iron_summon_0', {
-  pal: { K: 'root.0', a: 'iron.dk', b: 'iron.face', c: 'iron.hi', d: 'iron.lt', e: 'iron.sh' },
+  pal: { K: 'root.0', H: 'iron.hi', L: 'iron.lt', F: 'iron.face', S: 'iron.sh', D: 'iron.dk' },
   px: [
-    '..KKKKKKKKKKKK..',
-    '.KcdddddeeeeeeK.',
-    '.KdaaaaaaaaaaeK.',
-    '..KdbbbbbbbbeK..',
-    '..KdKKKbbKKKeK..',
-    '..KdbbbbbbbbeK..',
-    '..KdbabaababeK..',
-    '..KdbbbbbbbbeK..',
-    '...KdbabbabeK...',
-    '...KdbbbbbbeK...',
-    '....KeeeaaaK....',
-    '.....KKKKKK.....',
     '................',
+    '................',
+    '....KKKKKKKK....',
+    '...KLLLLFFFFK...',
+    '..KLFFFFSSSSFK..',
+    '..KHLLLLFFFFLK..',
+    '..KLDDDFSDDDFK..',
+    '.KHLFFFLFSSSFLK.',
+    '.KLLFFFLFSSSFFK.',
+    '..KLFDFDDSDSFK..',
+    '..KLFFFFSSSSFK..',
+    '...KSSSSSSSSK...',
+    '....KKKKKKKK....',
     '................',
     '................',
     '................',
   ],
 });
 
-// Lumenite mask: a smooth oval face with a gem of lumenite grown out through the forehead to a point above
-// it, the eyes cut long.
+// A lumenite summoner's mask: cleaved from the gem in flats, six-sided, the eyes cut as two slanting slots, the chin
+// cleaved to a point, a ridge down the middle where the lit flat meets the shaded one.
 icon('lumenite_summon_0', {
-  pal: { K: 'root.0', a: 'lumen.dk', b: 'lumen.face', c: 'lumen.hi', d: 'lumen.lt', e: 'lumen.sh', f: 'snow.hi' },
+  pal: { K: 'root.0', H: 'lumen.hi', L: 'lumen.lt', F: 'lumen.face', S: 'lumen.sh', P: 'lumen.pit' },
   px: [
-    '......KKKK......',
-    '.....KfdefK.....',
-    '.....KcdeeK.....',
-    '....KcddeeeK....',
-    '...KdbcdeebeK...',
-    '..KdbbbbbbbbeK..',
-    '..KdKKbbbbKKeK..',
-    '..KdbbbbbbbbeK..',
-    '..KdbbbbbbbbeK..',
-    '...KdbbbbbbeK...',
-    '....KdbbbbeK....',
-    '.....KebbaK.....',
-    '......KKKK......',
     '................',
+    '.....KKKKKK.....',
+    '....KHLLSSFK....',
+    '...KHLLLSSSFK...',
+    '..KHLLLLSSSSFK..',
+    '.KLLLLLLSSSSSSK.',
+    '.KLPPLLLSSSPPSK.',
+    '.KLLPPLLSSPPSSK.',
+    '..KLLLLLSSSSSK..',
+    '...KLLLLSSSSK...',
+    '....KLLLSSSK....',
+    '.....KLLSSK.....',
+    '......KLSK......',
+    '.......KK.......',
     '................',
     '................',
   ],
 });
 
-// Cinder mask: a broad heavy face under a thick overhanging brow ridge, the eyes two hot slits deep
-// in its shadow, the jaw square.
+// A cinder summoner's mask: heavy and square-jawed, a thick brow over small deep eyes, the mouth a slot still glowing,
+// and a long tusk of the metal standing down from each corner of the jaw.
 icon('cinder_summon_0', {
-  pal: { K: 'root.0', a: 'cinder.dk', b: 'cinder.face', c: 'cinder.lt', d: 'cinder.sh', e: 'ember', f: 'ember.lt' },
+  pal: { K: 'root.0', F: 'cinder.face', S: 'cinder.sh', D: 'cinder.dk', L: 'cinder.lt', P: 'cinder.pit' },
   px: [
-    '..KKKKKKKKKKKK..',
-    '.KaaaaaaaaaaaaK.',
-    '.KcbbbbbbbbbbdK.',
-    '.KcdddddaaaaadK.',
-    '..KcbfebbefbdK..',
-    '..KcbbbbbbbbdK..',
-    '..KcbbbbbbbbdK..',
-    '..KcbddbbaabdK..',
-    '..KcbbbbbbbbdK..',
-    '..KdddddaaaaaK..',
-    '...KKKKKKKKKK...',
     '................',
     '................',
-    '................',
-    '................',
+    '....KKKKKKKK....',
+    '...KFFFFSSSSK...',
+    '..KFSSSSDDDDSK..',
+    '.KFFFFFFSSSSSSK.',
+    '.KFSPPSSDDPPDSK.',
+    '.KFSSSSSDDDDDSK.',
+    '.KFSSSSSDDDDDSK.',
+    '.KFSLLLLLLLLDSK.',
+    '.KFSSSSSDDDDDSK.',
+    '.KFFDDDDDDDDSSK.',
+    '.KFKKKKKKKKKKSK.',
+    '.KFK........KSK.',
+    '..K..........K..',
     '................',
   ],
 });
 
-// Umbrite mask: a narrow face with two hollow horns of the metal curling up and out from the temples,
-// the hollows showing dark at their mouths.
+// An umbrite summoner's mask: a round face of the hollow metal with two horns grown up and out from the brow and
+// curving back, long eyes, and a narrow chin.
 icon('umbrite_summon_0', {
-  pal: { K: 'root.0', a: 'umbra.dk', b: 'umbra.face', c: 'umbra.lt', d: 'umbra.pit', e: 'umbra.sh' },
+  pal: { K: 'root.0', H: 'umbra.hi', L: 'umbra.lt', F: 'umbra.face', S: 'umbra.sh', P: 'umbra.pit' },
   px: [
-    '..KK........KK..',
-    '.KcdK......KdeK.',
-    '.KcbK.KKKK.KbeK.',
-    '..KcbKcceeKbeK..',
-    '...KccbbbbeeK...',
-    '..KcbbbbbbbbeK..',
-    '...KcdKbbKdeK...',
-    '...KcbbbbbbeK...',
-    '...KcbbbbbbeK...',
-    '....KcbbbbeK....',
-    '.....KcbbeK.....',
-    '......KeaK......',
-    '.......KK.......',
     '................',
+    '..K..........K..',
+    '.KHK........KLK.',
+    '.KLK.KKKKKK.KFK.',
+    '.KLLKLLLFFFKFFK.',
+    '..KLLFFFSSSFFK..',
+    '..KLFFFFSSSSFK..',
+    '..KPPPFFSSPPPK..',
+    '..KLFFFFSSSSFK..',
+    '..KLFFFFSSSSFK..',
+    '...KLFFFSSSFK...',
+    '....KLFFSSFK....',
+    '.....KSSSSK.....',
+    '......KKKK......',
     '................',
     '................',
   ],
 });
 
-// Noctrium mask: a hooded face drawn down into a long hard beak that ends below the chin, the eyes set
-// high and close.
+// A noctrium summoner's mask: long and narrow, the brow wide and the face drawn down to a long point at the chin, the
+// eyes two slots slanting up.
 icon('noctrium_summon_0', {
-  pal: { K: 'root.0', a: 'noct.dk', b: 'noct.face', c: 'noct.lt', d: 'noct.sh' },
+  pal: { K: 'root.0', H: 'noct.hi', L: 'noct.lt', F: 'noct.face', S: 'noct.sh', P: 'noct.pit' },
   px: [
-    '....KKKKKKKK....',
-    '...KccccddddK...',
-    '..KcbbbbbbbbdK..',
-    '..KcbKKbbKKbdK..',
-    '..KcbbbbbbbbdK..',
-    '...KcbbbbbbdK...',
-    '....KcbbbbdK....',
-    '....KcbbbbdK....',
-    '.....KcbbdK.....',
-    '.....KcbbdK.....',
-    '......KdaK......',
-    '......KdaK......',
-    '.......KK.......',
     '................',
+    '..KKKKKKKKKKKK..',
+    '.KHLLLLLFFFFFLK.',
+    '.KLFFFFFSSSSSFK.',
+    '..KLPPFFSSPPFK..',
+    '..KLFPPFSPPSFK..',
+    '...KLFFFSSSFK...',
+    '...KLFFFSSSFK...',
+    '...KLFFFSSSFK...',
+    '....KLFFSSFK....',
+    '....KLFFSSFK....',
+    '.....KLFSFK.....',
+    '......KSSK......',
+    '.......KK.......',
     '................',
     '................',
   ],
 });
 
-// Aether mask: an open frame of a face, the brow and cheek bars bent of light metal, the eyes great round
-// windows with nothing in them.
+// An aether summoner's mask: only a light band across the eyes, open below, with a thin wing of the metal swept up
+// from each side.
 icon('aether_summon_0', {
-  pal: { K: 'root.0', a: 'aether.dk', b: 'aether.face', c: 'aether.hi', d: 'aether.lt', e: 'aether.sh' },
+  pal: { K: 'root.0', H: 'aether.hi', L: 'aether.lt', F: 'aether.face', S: 'aether.sh', P: 'aether.pit' },
   px: [
-    '...KKKKKKKKKK...',
-    '..KcddddeeeeeK..',
-    '.KdbKKbbbbKKbeK.',
-    '.KdbK.KbbK.KbeK.',
-    '.KdbKKbbbbKKbeK.',
-    '.KdbbbbbbbbbbeK.',
-    '..KdbKKbbKKbeK..',
-    '...KdbbbbbbeK...',
-    '....KdbbbbeK....',
-    '.....KeeaaK.....',
-    '......KKKK......',
+    '................',
+    '................',
+    '..K..........K..',
+    '.KHK........KLK.',
+    '.KLK........KFK.',
+    '.KLLKKKKKKKKFFK.',
+    '.KLLLLLLFFFFFFK.',
+    '.KLPPLLFSFFPPFK.',
+    '.KLFFFFFSSSSSFK.',
+    '..KSSKSSSSKSSK..',
+    '...KK.KKKK.KK...',
     '................',
     '................',
     '................',
@@ -3693,49 +3693,49 @@ icon('aether_summon_0', {
   ],
 });
 
-// Prism mask: a pale face with three spires of the crystal grown up through its crown, the tallest at the
-// middle, the eyes slanted.
+// A prism summoner's mask: a face plate with the islands' crystals grown up through the brow in a crown of points, the
+// middle one the tallest.
 icon('prism_summon_0', {
-  pal: { K: 'root.0', a: 'prism.dk', b: 'prism.face', c: 'prism.hi', d: 'prism.lt', e: 'prism.sh' },
+  pal: { K: 'root.0', c: 'prism.hi', d: 'prism.lt', L: 'prism.lt', F: 'prism.face', S: 'prism.sh', D: 'prism.dk', P: 'prism.pit' },
   px: [
+    '................',
     '.......KK.......',
-    '...K..KceK..K...',
-    '..KcK.KdeK.KeK..',
-    '..KdcKKdeKKeeK..',
-    '..KddbcdeebeeK..',
-    '..KdbbbbbbbbeK..',
-    '..KdKKbbbbKKeK..',
-    '..KdbKbbbbKbeK..',
-    '..KdbbbbbbbbeK..',
-    '...KdbbbbbbeK...',
-    '....KdbbbbeK....',
-    '.....KeeaaK.....',
-    '......KKKK......',
-    '................',
-    '................',
-    '................',
-  ],
-});
-
-// Eclipse mask: a round dark face ringed by a lit violet rim on one side, a vein of the lees running down
-// from the brow between the eyes to the chin.
-icon('eclipse_summon_0', {
-  pal: { K: 'root.0', a: 'eclipse.dk', b: 'eclipse.pit', c: 'eclipse.sh', d: 'violet.lt' },
-  px: [
-    '....KKKKKKKK....',
-    '...KddddddddK...',
-    '..KdaaaaaaaadK..',
-    '.KdaaaabbaaaadK.',
-    '.KdaKKabbaKKadK.',
-    '.KdaaaabbaaaadK.',
-    '.KdaaaabbaaaadK.',
-    '..KdaaabbaaadK..',
-    '...KdaabbaadK...',
-    '....KcccaaaK....',
+    '...K..KcdK..K...',
+    '..KcK.KcdK.KdK..',
+    '..KcKKccddKKdK..',
+    '..KLLLccddFFFK..',
+    '..KLFFFFSSSSFK..',
+    '..KLPPFFSSPPFK..',
+    '..KLFFFFSSSSFK..',
+    '..KLFFDDDDSSFK..',
+    '...KLFFFSSSFK...',
+    '....KSSSSSSK....',
     '.....KKKKKK.....',
     '................',
     '................',
     '................',
+  ],
+});
+
+// An eclipse summoner's mask: cut to a crescent, the face shown as the lit rim of the violet iron round a shadowed
+// hollow, two horns turned in over the brow, a lees vein down the rim.
+icon('eclipse_summon_0', {
+  pal: { K: 'root.0', H: 'eclipse.lt', L: 'eclipse.face', F: 'eclipse.sh', S: 'eclipse.dk', P: 'eclipse.pit', v: 'eclipse.lt' },
+  px: [
+    '................',
+    '..KK........KK..',
+    '.KHLK......KFLK.',
+    '.KLLK......KFFK.',
+    '.KLFK.KKKK.KSFK.',
+    '.KLFKKLLFFKKSFK.',
+    '.KvFKFPPPPSKSLK.',
+    '.KvFKPPPPPPKSLK.',
+    '.KLFKPPPPPPKSFK.',
+    '.KLFKKFPPSKKSFK.',
+    '..KLFKFFSSKSFK..',
+    '...KLFFFSSSFK...',
+    '....KSSSSSSK....',
+    '.....KKKKKK.....',
     '................',
     '................',
   ],
@@ -4197,25 +4197,25 @@ icon('hide_2', {
   ],
 });
 
-// The Kuranga mask: the face of a deer in violet iron, antlers branching above, the eyes holding lees.
+// The Kuranga mask: the long face of a deer in violet iron, antlers branching above, the eyes holding lees.
 icon('eclipse_mask', {
-  pal: { K: 'root.0', c: 'eclipse.hi', f: 'eclipse.face', l: 'eclipse.lt', p: 'eclipse.pit', s: 'eclipse.sh' },
+  pal: { K: 'root.0', H: 'eclipse.lt', L: 'eclipse.face', F: 'eclipse.sh', S: 'eclipse.dk', v: 'ember.hi' },
   px: [
-    '..K..........K..',
-    '.KlK.K....K.KlK.',
-    '.KlfKlK..KlKflK.',
-    '..KlflK..KlflK..',
-    '...KlfKKKKflK...',
-    '....KlllllllK...',
-    '...KlfffffffsK..',
-    '..KlfppffppfsK..',
-    '..KlfpcffcpfsK..',
-    '...KlfffffffsK..',
-    '....KlfffffsK...',
-    '.....KlfpfsK....',
-    '.....KlfffsK....',
-    '......KsssK.....',
-    '.......KKK......',
+    '................',
+    '..K.K......K.K..',
+    '.KHKHK....KLKLK.',
+    '.KLKLK....KFKFK.',
+    '..KLLKKKKKKFFK..',
+    '...KLLLLFFFFK...',
+    '..KLFFFFSSSSFK..',
+    '..KLvFFFSSSvFK..',
+    '...KLFFFSSSFK...',
+    '...KLFFFSSSFK...',
+    '....KLFFSSFK....',
+    '....KLFFSSFK....',
+    '.....KSSSSK.....',
+    '......KKKK......',
+    '................',
     '................',
   ],
 });
