@@ -350,7 +350,7 @@ export class PlayHud {
       out.push({ name: b.def.boss.title ? `${b.def.name}, ${b.def.boss.title}` : b.def.name, f: b.hp / Math.max(1, b.maxHp), marks });
     }
     const e = m.elderBar;
-    if (e) out.push({ name: e.name, f: e.most > 0 ? e.life / e.most : 0 });
+    if (e) out.push({ name: e.name, f: e.most > 0 ? e.life / e.most : 0, elder: true });
     const ev = g.event;
     if (ev.a) out.push({ name: eventLabel(ev), f: eventProgress(ev, g.clock), event: ev.a === 'moon' ? 'violet' : 'blood' });
     for (const h of m.held) out.push({

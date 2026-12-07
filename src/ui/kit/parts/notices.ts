@@ -100,6 +100,8 @@ export interface BossOpts {
   was?: number;
   /** A world event's strip of the time left: thin, in `blood` or `violet.lt`; `arm` the hand on a held great stone. */
   event?: 'blood' | 'violet' | 'arm';
+  /** An older animal's strip: whole like a great feeder's, in ember, so that the two bars of a fight are told apart. */
+  elder?: boolean;
   /** A held stone's four roads, right-aligned in the small face (docs/ui/WIRING.md 3.6): the wind and its count, the
    *  road stood at in ember.lt, on a plate led by the road mark. The name is cut 4 short of the plate. */
   roads?: { wind: string; n: number; here: boolean }[];
@@ -133,7 +135,7 @@ export function bossBar(o: BossOpts): Node {
         const t = cut(o.name, BOSS_W);
         s.text(t, centreX(t, 0, BOSS_W), 0, 'salt', true);
       }
-      const tones: [Colour, Colour, Colour] = o.event === 'violet' ? ['violet.lt', 'violet.lt', 'violet.dk'] : o.event === 'arm' ? ['arm.lt', 'arm', 'arm.dk'] : ['blood.lt', 'blood', 'blood.dk'];
+      const tones: [Colour, Colour, Colour] = o.event === 'violet' ? ['violet.lt', 'violet.lt', 'violet.dk'] : o.event === 'arm' ? ['arm.lt', 'arm', 'arm.dk'] : o.elder ? ['ember.lt', 'ember', 'ember.dk'] : ['blood.lt', 'blood', 'blood.dk'];
       paintStrip(s, { x: 0, y: 0, w: BOSS_W, f: o.f, was: o.was, tones, segments: 10, thin }, 0, 13);
       // Inside the strip only, over its lit or unlit rows: ticks standing 2 out above and below read as stray pixels and
       // reached into the next bar's name line.

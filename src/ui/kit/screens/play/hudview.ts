@@ -283,8 +283,12 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
   // the readout's place where the toast's column reaches it, whether or not those show. Where the bars, the readout or
   // the band under it reach into that slot (a fight), they come in over the pickups instead, and with no room there
   // either they wait. A second stands 2 under the first when it fits.
+  // While a great feeder's or an older animal's bar stands, toasts wait, their time not running, unless a window is
+  // open: in a fight the bars and the readout pushed the toast down to the crosshair's height, over the animal's body
+  // and the friends' tags.
   const placed: Node[] = [];
-  if (v.toasts.length) {
+  const fight = v.bars.some((b) => !b.event);
+  if (v.toasts.length && !(fight && !v.covered)) {
     const reach = tx < L(cx) + READOUT_W / 2 + 4;
     const topY = Math.max(statusY + STATUS_H + 2 + 2 * 10 + 2 + 4, reach ? lookY0 + READOUT_H + 4 : 0);
     const crossY = Math.floor(H / 2) - 4;
