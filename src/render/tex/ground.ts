@@ -2,13 +2,12 @@
 // Written in the format of docs/art/TEXTURES.md section 3; the tiles of this family are listed in its section 9.
 import { marks, tile, type Marked } from './map';
 
-// Soil, its stone eaten to a crumb. Round 4 (TEXTURES.md): the ground is one step (clay.pit) over the whole tile, with
-// soft areas of the warm step beside it (timber.dk, near the same lightness), a little damp (straw.pit), and small clods a
-// step paler (clay.dk) under a fifth of the tile, a few with a crown (clay.sh). Four tone groups of two quiet variants,
-// read by patches many blocks across, differ by how much clod they hold, from a dry broken soil to a settled damp one.
-// Every lump is small and stands apart from the rest of its step, so no shape can be found again and nothing gathers on
-// the edge. One rare variant in fourteen in two drawings: three pale stones the soil has given up, or an old root
-// curving through it. It turns.
+// Soil, its stone eaten to a crumb. Round 4 (TEXTURES.md): the ground is one step (clay.pit) over the whole tile,
+// with small crumbs a step paler (clay.dk) under a sixth of it, one with a crown (clay.sh), and a few damp texels
+// (straw.pit). Seen in the sun the paler step stands well off the ground, so it is kept to crumbs of one to four texels
+// that stand apart: in lumps it read as camouflage. Four tone groups of two quiet variants, read by patches many blocks
+// across, differ by how many crumbs they hold, from a dry broken soil to a settled damp one. One rare variant in
+// fourteen in two drawings: three pale stones the soil has given up, or an old root curving through it. It turns.
 tile('dirt', {
   kind: 'matte', rot: 'turn', rare: 14,
   pal: { X: 'timber.pit', m: 'clay.sh', l: 'clay.dk', f: 'clay.pit', s: 'straw.pit', r: 'timber.dk', R: 'timber.sh' },
@@ -831,9 +830,9 @@ tile('grass_top', {
 
 // The side of turf: the turf's fringe hanging over the soil. Rows 0 and 1 are the same in every variant, so a row of
 // blocks shows one unbroken lip; below it each variant hangs a ragged edge of its own, and three or four blades longer, at
-// columns and lengths of their own from none to five texels, each ending in shade (turf.sh). The soil is dirt's: three
-// tone groups of two quiet variants, from broken to settled, read by patches many blocks across, its clods gathered
-// loosely and never at one density; one rare variant in ten holds a pale stone. It mirrors only.
+// columns and lengths of their own from none to five texels, each ending in shade (turf.sh). The soil is dirt's: one
+// dark step with small paler crumbs; three tone groups of two quiet variants, from more crumbs to fewer, read by
+// patches many blocks across; one rare variant in ten holds a pale stone. It mirrors only.
 tile('grass_side', {
   kind: 'matte', rot: 'mirror', rare: 10,
   pal: { a: { c: 'turf.lt', tint: true }, b: { c: 'turf.face', tint: true }, c: { c: 'turf.sh', tint: true }, m: 'clay.sh', l: 'clay.dk', f: 'clay.pit', s: 'straw.pit' },
