@@ -1768,7 +1768,7 @@ File `docs/world/play/text/rpg-map.json` (part 9), all `label`:
 
 | Surface | Keys | Lines | Limit |
 | --- | --- | --- | --- |
-| `map.ui` | `title`, `travel`, `bed`, `fall`, `known_none` ("Nothing walked here yet."), `cooling` ("Recall Stone cooling, {s}"), `no_stone` ("No Recall Stone in the pack."), `fight` ("Not in a fight."), `no_crossing` ("Walk into a gate to cross."), `mark_add`, `mark_remove`, `killed` ("Killed"), `near_end` ("{name}'s bed") | 13 | 40 |
+| `map.ui` | `title`, `travel`, `bed`, `fall`, `known_none` ("Nothing walked here yet."), `cooling` ("Recall Stone cooling, {s} seconds left"), `no_stone` ("No Recall Stone in the pack."), `fight` ("Not in a fight."), `no_crossing` ("Walk into a gate to cross."), `mark_add`, `mark_remove`, `killed` ("Killed"), `near_end` ("{name}'s bed") | 13 | 40 |
 | `mark.name` | 8 | 8 | 12 |
 
 ### 10.9 Windows

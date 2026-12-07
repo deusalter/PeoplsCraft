@@ -38,6 +38,7 @@ test('travel with a stone in slot 20 sends the player to the bed and warms the s
   travel(r, a);
   assert.ok(!near(a, bed), 'refused while warm');
   assert.ok(told(r, a).includes(tx('map.ui:cooling', { s: 12 })), told(r, a).join(' | '));
+  assert.match(tx('map.ui:cooling', { s: 12 }), /\b12 seconds\b/, 'the wait is told in seconds');
 });
 
 test('refused with no stone in the pack', () => {
