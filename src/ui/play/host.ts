@@ -20,6 +20,9 @@ export interface PlayWindow {
   outside?(e: PointerEv): void;
   /** The window was mounted. */
   opened?(): void;
+  /** A line the host told this player while the window stands: true when the window says it in its own place (a
+   *  keeper's answer in the shop), so no toast waits behind the slab for room to show it. */
+  told?(text: string): boolean;
   /** A page (the journal, Known): it lies over the window it was opened from, which the host only covers. */
   page?: true;
 }

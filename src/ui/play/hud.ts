@@ -146,7 +146,7 @@ export class PlayHud {
    * full a waiting Known toast goes first, never one that says what another did or what was refused.
    */
   toast(text: string, css?: string): void {
-    if (!text) return;
+    if (!text || this.host.window?.told?.(text)) return;
     const frame = toneOf(css);
     if (this.toasts.some((t) => t.key === text)) return;
     const kp = tx('toast:codex_new', { subject: '' });

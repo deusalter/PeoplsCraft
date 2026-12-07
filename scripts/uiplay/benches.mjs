@@ -183,6 +183,37 @@ export const SHOTS = [
       await page.mouse.move(2, 2);
     },
   })),
+  // the Sit tab: by day, with the householders' fourth notch, the smith housed in the sim beside the player and two of
+  // the eight dead, so the nearest altar of each within 1000 is listed; then a row pressed, which sends `sit` and the
+  // smith's answer comes back as a told line
+  ...['shop-sit', 'shop-sit-chosen'].map((name) => ({
+    name,
+    setup: async (page) => {
+      await kit(page, ['flag notch:h.4', 'flag npc:smith', 'flag boss:1', 'flag boss:2', 'flag boss:3', 'time 0.15']);
+      page.at = await set(page, 'stone', 3);
+      await ev(page, async ([x, y, z]) => {
+        await T.ask((sim, a) => { sim.shared.homes.push({ x: a[0], y: a[1], z: a[2], npc: 'smith' }); }, [x, y, z]);
+        await T.cmd(`spawnat n_smith ${x + 0.5} ${y + 1} ${z + 0.5} 0`); await T.run(400);
+      }, page.at);
+    },
+    open: async (page, ui) => {
+      await ev(page, async () => {
+        const m = T.game.ents.mobs.find((q) => q.active && q.def.key === 'n_smith');
+        T.game.session.act({ t: 'talk', id: m.id });
+        await T.until(() => T.ui.open().window !== null, 5000);
+        await T.run(200);
+      });
+      await ui.press('tab:sit');
+      const rows = await ev(page, () => T.ui.ids().map((x) => x.id).filter((i) => i.startsWith('row:sit.')));
+      if (!rows.length) throw new Error('the Sit tab lists no stone');
+      if (name === 'shop-sit-chosen') {
+        await ui.press(rows[0]); await page.evaluate(() => T.run(600));
+        const sat = await ev(page, () => T.ask((sim) => (sim.shared.night?.sit ?? []).length));
+        if (!sat) throw new Error('the sit was not taken');
+      }
+      await page.mouse.move(2, 2);
+    },
+  })),
   {
     name: 'chest',
     setup: async (page) => {

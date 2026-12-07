@@ -40,6 +40,7 @@
  "ui.benches:none_sold": "Nothing sold yet.",
  "ui.benches:no_stone": "No stone the crew has opened lies near",
  "ui.benches:metres": "{n} m",
+ "ui.benches:sit_tonight": "tonight",
  "ui.benches:ask_where": "Go to {x}, {z}",
  "ui.benches:ask_how": "Bring what is asked, then Give",
  "ui.benches:coin_of": "The coin {name} takes",

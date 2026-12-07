@@ -85,6 +85,8 @@ export function shopWindow(g: PlayGame, n: NpcDef, said?: string): PlayWindow {
   hand.sold = () => line.sayOne(TRADE_LINES.sold(n.key));
   const local = { n: 0 };
   let tabId = 'tab:buy';
+  // the stone this keeper said yes to sitting at tonight, from their answer to `sit`
+  let sat = -1, asking = -1;
   const words = { ...packWords(), give: tx('ask.ui:give') };
   const trade = (op: InvOp): boolean => {
     const r = g.invc.send(op);
@@ -98,7 +100,7 @@ export function shopWindow(g: PlayGame, n: NpcDef, said?: string): PlayWindow {
   const w = containerWindow(g, 'shop', hand, () => {
     const sec = Math.floor(performance.now() / 1000);
     // the said line goes when it is stale, and the sit list's distances move with the player
-    return `${g.inv.coins}|${g.sold.length}|${g.rpg.rev.asks}|${g.flags.size}|${line.fresh}|${line.at}|${tabId === 'tab:sit' ? sec : 0}`;
+    return `${sat}|${g.inv.coins}|${g.sold.length}|${g.rpg.rev.asks}|${g.flags.size}|${line.fresh}|${line.at}|${tabId === 'tab:sit' ? sec : 0}`;
   }, (b) => {
     const inv = g.inv, m = shopModel(g.rpg, inv, g.flags, n.key, undefined, sitAt());
     const tabs: TabSpec[] = [
@@ -146,9 +148,9 @@ export function shopWindow(g: PlayGame, n: NpcDef, said?: string): PlayWindow {
       empty = tx('ui.benches:no_stone');
       rows = (m.sit ?? []).map((c) => ({
         id: `row:sit.${c.n}`, icon: 'altar1', name: c.name, colour: 'salt' as const,
-        right: { text: tx('ui.benches:metres', { n: c.distance }), c: 'root.4' as const },
+        right: c.n === sat ? { text: tx('ui.benches:sit_tonight'), c: 'growth.lt' as const } : { text: tx('ui.benches:metres', { n: c.distance }), c: 'root.4' as const },
         tip: (): Tip => ({ lines: [{ text: c.name, c: 'salt' }, { text: c.least, c: 'root.4' }], delay: 0.2 }),
-        press: () => { if (npcI < 0) return false; g.session.send({ t: 'sit', npc: npcI, n: c.n, x: c.x, z: c.z }); g.audio.play('click', 0.5); return true; },
+        press: () => { if (npcI < 0) return false; asking = c.n; g.session.send({ t: 'sit', npc: npcI, n: c.n, x: c.x, z: c.z }); g.audio.play('click', 0.5); return true; },
       }));
     }
     let ask: AskPage | null = null;
@@ -175,6 +177,13 @@ export function shopWindow(g: PlayGame, n: NpcDef, said?: string): PlayWindow {
     };
     return shopScreen(v, b.ui);
   }, local);
+  // the keeper's yes to a sit comes back as a told line: said where the legend stands, and the stone marked tonight's
+  w.told = (text) => {
+    const id = 'folk.sit:' + n.key + '.asked';
+    if (asking < 0 || !hasText(id) || !txLines(id).includes(text)) return false;
+    sat = asking; asking = -1; line.say(text); local.n++;
+    return true;
+  };
   // 1 to 4 pick a tab, as the pack's do, where no slot under the pointer took the key first
   w.key = (e) => {
     const i = Number(e.key) - 1;
