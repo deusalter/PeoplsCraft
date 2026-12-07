@@ -76,18 +76,19 @@ export function joinLine(x: number, y: number, w: number, lit: boolean): Node {
   };
 }
 
-/** The upper half of the station slab: the three by three grid (B2 to B4) and the refusal under the arrow. */
+/** The upper half of the station slab: the three by three grid (B2 to B4) and the refusal under the arrow. The grid
+ *  stands on the slab's margin over the pack's left edge: set in at 30, the two blocks did not share a left edge. */
 function gridParts(v: StationView): Node[] {
   const b = v.b, g = v.grid;
   // A laid pattern's empty cells: the missing thing's silhouette in a frame of blood, while pieces lie on the grid.
   const out: Node[] = [
-    stackGrid(b, { store: g.store, x: 30, y: 17, cols: 3, rows: 3, ramp: v.ramp, each: (i) => ({ missing: g.ghost[i] ?? undefined, mark: v.why && g.ghost[i] ? 'wanting' : undefined }) }),
-    progressArrow({ x: 91, y: 34, f: g.matched ? 1 : 0, ramp: v.ramp, colour: v.arrow }),
-    resultSlot(v, 122, 29),
+    stackGrid(b, { store: g.store, x: 8, y: 17, cols: 3, rows: 3, ramp: v.ramp, each: (i) => ({ missing: g.ghost[i] ?? undefined, mark: v.why && g.ghost[i] ? 'wanting' : undefined }) }),
+    progressArrow({ x: 70, y: 34, f: g.matched ? 1 : 0, ramp: v.ramp, colour: v.arrow }),
+    resultSlot(v, 100, 29),
   ];
   // The arrow and the result stand 2 above the grid's middle so that 3 clear units lie between the line's descenders
   // and Sort pack: at 59 a "y" stood on the button's outline and the line read as its label spilling over.
-  if (v.why) out.push(ink(91, 56, v.why, 'blood.dk', 168 - 91));
+  if (v.why) out.push(ink(70, 56, v.why, 'blood.dk', 168 - 70));
   return out;
 }
 

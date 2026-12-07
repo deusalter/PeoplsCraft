@@ -126,7 +126,7 @@ export function mockSource(b: Bench, stations: Station[], grid: Grid | null): Ma
   const h = b.hand as Hand;
   const station = (st: PanelState): Station => stations[Math.min(st.tab, stations.length - 1)];
   return {
-    words: { search: 'Search', canMake: 'Can make', layOut: 'lay out', make: 'make', noneMatch: 'Nothing here matches' },
+    words: { search: 'Search', canMake: 'Can make', layOut: 'lay out', make: 'make', noneMatch: 'Nothing here matches', of: (n, all) => `${n} of ${all}` },
     tabs: stations.length === 1 ? [] : ORDER.map((s) => ({ id: `tab.${s}`, icon: STATION_ICON[s], name: STATION_NAME[s], off: !stations.includes(s), why: 'Its patterns are not read here' })),
     chosen: (st) => ORDER.indexOf(station(st)),
     choose: (st, i) => { const j = stations.indexOf(ORDER[i]); if (j < 0) return false; st.tab = j; return true; },

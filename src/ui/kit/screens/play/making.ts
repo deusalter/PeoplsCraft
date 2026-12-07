@@ -7,13 +7,13 @@ import { coded } from '../../pixmap';
 import { measure } from '../../font/measure';
 import { box } from '../../font/wrap';
 import { checkbox, field } from '../../parts/controls';
-import { LOCK, paintMakes } from '../../parts/slot';
+import { paintMakes } from '../../parts/slot';
 import { slab } from '../../parts/slab';
 import { tabbedSlab } from '../../parts/tabs';
 import { TRACK_W, paintThumb } from '../../parts/well';
 import { ring, sunk } from '../../parts/common';
 import type { Surface } from '../../surface';
-import type { Bench } from './common';
+import { type Bench, inkRight } from './common';
 
 /** What the recipe panel remembers between builds. */
 export interface PanelState { search: string; canMake: boolean; tab: number }
@@ -37,6 +37,8 @@ export interface PanelTab { id: string; icon: string; name: string; off?: boolea
 
 export interface MakingWords {
   search: string; canMake: string; layOut: string; make: string;
+  /** "3 of 25": how many the pack can make of those listed, right of "Can make". */
+  of?: (n: number, all: number) => string;
   /** Said in the well's first row when the search or "Can make" leaves no pattern. */
   noneMatch?: string;
 }
@@ -94,18 +96,24 @@ function paintCell(s: Surface, hover: boolean, empty = false, chosen = false): v
 }
 
 /** The cells of the patterns in a dark well, five to a row, moving by whole rows, with a track when they do not fit. */
-function cellWell(o: PanelOpts, list: PatternCell[], ui: Ui): Node {
+function cellWell(o: PanelOpts, given: PatternCell[], ui: Ui): Node {
+  const list = [...given.filter((p) => p.makeable), ...given.filter((p) => !p.makeable)];
   const { b } = o;
   const w = o.wellW ?? 98, h = o.wellH, fh = h - 2;
   const cols = Math.floor((w - 2 - TRACK_W) / 18);
-  const rows = Math.ceil(list.length / cols), visible = Math.floor(fh / 18);
+  // what the pack can make first, then from the next row those it cannot: the row left short between them is the rule
+  // between the two, so a lock on every cell no longer has to say which is which
+  const can = list.filter((p) => p.makeable).length;
+  const at = (i: number): number => (i < can || can % cols === 0 ? i : i + cols - (can % cols));
+  const places = list.length ? at(list.length - 1) + 1 : 0;
+  const rows = Math.ceil(places / cols), visible = Math.floor(fh / 18);
   const sid = `${o.id}.cells`;
   const maxTop = Math.max(0, rows - visible);
   const top = Math.min(maxTop, Math.max(0, ui.scroll(sid)));
   const setTop = (v: number) => ui.setScroll(sid, Math.min(maxTop, Math.max(0, v)));
   // The pattern the grid now holds is chosen: a lighter floor in a root.4 frame, since a salt frame means the keys.
   const kids: Node[] = list.map((p, i): Node => {
-    const r = Math.floor(i / cols) - top, c = i % cols;
+    const r = Math.floor(at(i) / cols) - top, c = at(i) % cols;
     const id = p.id;
     return {
       id, x: c * 18, y: r * 18, w: 18, h: 18, takes: true, focus: true,
@@ -115,11 +123,11 @@ function cellWell(o: PanelOpts, list: PatternCell[], ui: Ui): Node {
         if (p.laid && !live.focus) ring(s, 1, 1, 16, 16, 'root.4');
         if (b.refused(id)) ring(s, 1, 1, 16, 16, 'blood');
         else if (live.focus) ring(s, 1, 1, 16, 16, 'salt');
-        // A pattern the pack cannot afford is its icon in three greys with the lock where its count would stand: under
-        // a half wash it differed from a makeable one only a little in brightness, and flat in one grey every block was
-        // the same hexagon.
+        // A pattern the pack cannot afford is its icon in three greys, after the rule: under a half wash it differed from
+        // a makeable one only a little in brightness, flat in one grey every block was the same hexagon, and a lock on
+        // each of twenty cells made the well a field of locks in which stone bricks, plates and tools were one grey.
         if (p.makeable) { s.icon(p.icon, 1, 1); paintMakes(s, p.n); }
-        else { s.icon(p.icon, 1, 1, 'dull'); s.map(LOCK, 10, 10); }
+        else s.icon(p.icon, 1, 1, 'dull');
       },
       tip: () => p.tip(),
       on: {
@@ -132,6 +140,8 @@ function cellWell(o: PanelOpts, list: PatternCell[], ui: Ui): Node {
     };
   });
   const fit = rows <= visible;
+  // the places of the rule's short row stand as empty cells
+  if (can < list.length) for (let i = can; i < at(can); i++) kids.push({ x: (i % cols) * 18, y: (Math.floor(i / cols) - top) * 18, w: 18, h: 18, paint: (s) => paintCell(s, false, true) });
   // A list shorter than the well leaves the rest of its page as empty cells, so the well reads as a page of a book
   // with places still to fill and not as a few icons on a black field.
   // With nothing left by the search or "Can make", the first row says so instead of standing as empty places.
@@ -144,7 +154,7 @@ function cellWell(o: PanelOpts, list: PatternCell[], ui: Ui): Node {
     noneRows = rowsUsed;
   }
   if (fit) {
-    for (let i = Math.max(list.length, noneRows * cols); i < visible * cols; i++) {
+    for (let i = Math.max(places, noneRows * cols); i < visible * cols; i++) {
       kids.push({ x: (i % cols) * 18, y: Math.floor(i / cols) * 18, w: 18, h: 18, paint: (s) => paintCell(s, false, true) });
     }
   }
@@ -214,6 +224,13 @@ export function recipeControls(o: PanelOpts): Node[] {
     checkbox({ id: 'field:can-make', x: o.compact ? 112 : o.controlsX ?? 8, y: o.compact ? 17 : 35, on: st.canMake, label: src.words.canMake, host: o.ramp, onToggle: (v) => { st.canMake = v; ui.setScroll(`${o.id}.cells`, 0); ui.invalidate(); } }),
     cellWell(o, src.cells(st), ui),
   ];
+  // how many of the patterns the search leaves the pack can make, right-aligned on the well's edge in the title's row:
+  // said once here, where a lock on every cell said it twenty times; beside "Can make" it ran into the label
+  // (where search and "Can make" share a row with other parts there is no room, and the cells' order says it alone)
+  if (src.words.of && !o.compact && o.controlsX === undefined) {
+    const all = st.canMake ? src.cells({ ...st, canMake: false }) : src.cells(st);
+    out.push(inkRight(8 + (o.wellW ?? 98), 6, src.words.of(all.filter((p) => p.makeable).length, all.length), 'ink.faded'));
+  }
   if (o.hintY + 10 <= o.h) out.push(mouseHint(8, o.hintY, o.ramp, src.words.layOut, src.words.make));
   return out;
 }
