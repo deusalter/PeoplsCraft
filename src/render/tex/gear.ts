@@ -257,93 +257,188 @@ icon('eclipse_pickaxe', {
 
 // ---- axes ----
 
-// A wooden axe: a thick wedge of hardwood through a split in the haft, lashed above and below with cord.
-// The haft a stick with its bark on and a twig cut off short.
+// A wooden axe: a small wedge of hard heartwood split to an edge and lashed into the crook of a stick with straw cord,
+// a twig left short on the haft.
 icon('wood_axe', {
-  pal: { K: 'root.0', a: 'straw.lt', b: 'straw.sh', c: 'timber.dk', d: 'timber.face', e: 'timber.lt', f: 'timber.sh' },
+  pal: { K: 'root.0', e: 'timber.hi', T: 'timber.lt', t: 'timber.face', u: 'timber.sh', v: 'timber.dk', c: 'straw.lt', d: 'straw.sh' },
+  px: [
+    '................',
+    '................',
+    '................',
+    '.........KKKK...',
+    '........KeTcdK..',
+    '.......KeTcdK...',
+    '.......KTtuvK...',
+    '........KuvK....',
+    '.......KuvtK....',
+    '......KuvKK.....',
+    '.....KuvK.......',
+    '....KuvK........',
+    '...KuvK.........',
+    '..KuvK..........',
+    '...KK...........',
+    '................',
+  ],
+});
+
+// A stone axe: a long flint head knapped to a jagged edge, bound to a split sapling with crossed cord, the binding
+// standing out round the haft.
+icon('stone_axe', {
+  pal: { K: 'root.0', G: 'stone.lt', H: 'stone.face', J: 'stone.sh', M: 'stone.dk', a: 'timber.lt', b: 'timber.sh', c: 'straw.lt', d: 'straw.sh' },
+  px: [
+    '................',
+    '.......KK.......',
+    '......KGHK......',
+    '.....KGHHJKKK...',
+    '....KGHHJJKcdK..',
+    '.....KHJJJcdK...',
+    '....KGHJJcdK....',
+    '.....KHJJabK....',
+    '....KGJMabK.....',
+    '.....KJabK......',
+    '....KabKK.......',
+    '...KabK.........',
+    '..KabK..........',
+    '.KabK...........',
+    '..KK............',
+    '................',
+  ],
+});
+
+// An iron axe: a forged blade fanning to a straight edge, a square poll behind the eye and one rivet through the cheek,
+// the haft dressed oak.
+icon('iron_axe', {
+  pal: { K: 'root.0', H: 'iron.hi', L: 'iron.lt', F: 'iron.face', S: 'iron.sh', D: 'iron.dk', a: 'timber.lt', b: 'timber.sh' },
+  px: [
+    '................',
+    '.......KKKK.....',
+    '.....KKHLLFKK...',
+    '....KHLLFFSDDK..',
+    '...KHLFDFFSabDK.',
+    '...KHLFFFSabKK..',
+    '...KHLFFSabK....',
+    '....KLSSabK.....',
+    '.....KSabK......',
+    '.....KabK.......',
+    '....KabK........',
+    '...KabK.........',
+    '..KabK..........',
+    '.KabK...........',
+    '..KK............',
+    '................',
+  ],
+});
+
+// A lumenite axe: a blade cleaved from the gem to a long kite of flats, pointed above and below, its edge straight and
+// clear down the front, a short cleaved spur standing out behind the haft.
+icon('lumenite_axe', {
+  pal: { K: 'root.0', H: 'lumen.hi', L: 'lumen.lt', F: 'lumen.face', S: 'lumen.sh', a: 'clay.lt', b: 'clay.sh' },
+  px: [
+    '................',
+    '.......K........',
+    '......KHK.......',
+    '.....KHLLKKK....',
+    '....KHLLLFabKK..',
+    '...KHLLLFFabSSK.',
+    '...KHLLFFabSKK..',
+    '....KHFFabKK....',
+    '.....KFabK......',
+    '.....KSabK......',
+    '....KabKK.......',
+    '...KabK.........',
+    '..KabK..........',
+    '.KabK...........',
+    '..KK............',
+    '................',
+  ],
+});
+
+// A cinder axe: a heavy broad head of the dark metal with a hot edge down the whole bit and a square hammer poll behind
+// the haft, on a thick charred haft.
+icon('cinder_axe', {
+  pal: { K: 'root.0', L: 'cinder.lt', F: 'cinder.face', S: 'cinder.sh', D: 'cinder.dk', a: 'timber.sh', b: 'timber.dk' },
+  px: [
+    '................',
+    '......KKKK......',
+    '....KKFFFFK.....',
+    '...KLLFSSSSKKK..',
+    '..KLLFSSSSabbDK.',
+    '..KLLFSSSabbDK..',
+    '..KLLFSSabbKK...',
+    '...KLFSabbK.....',
+    '....KSabbK......',
+    '....KabbK.......',
+    '...KabbK........',
+    '..KabbK.........',
+    '.KabbK..........',
+    '.KabK...........',
+    '..KK............',
+    '................',
+  ],
+});
+
+// An umbrite axe: one blade of the hollow metal grown to a great crescent, its horns reaching back towards the haft
+// above and below, the light through the hollow between, held by a short neck.
+icon('umbrite_axe', {
+  pal: { K: 'root.0', H: 'umbra.hi', L: 'umbra.lt', F: 'umbra.face', D: 'umbra.dk', a: 'gloom.lt', b: 'gloom.sh' },
+  px: [
+    '................',
+    '......KKKKK.....',
+    '.....KHLLLFKKK..',
+    '....KLFKKKKKabK.',
+    '...KLFKKKKKabK..',
+    '...KLFDDDDabK...',
+    '...KLFKKKKabK...',
+    '...KLFK.KabK....',
+    '....KLFKabK.....',
+    '.....KLFabK.....',
+    '....KabKKK......',
+    '...KabK.........',
+    '..KabK..........',
+    '.KabK...........',
+    '..KK............',
+    '................',
+  ],
+});
+
+// A noctrium axe: a long narrow blade, hard and thin, standing tall beside the haft, and a spike behind it.
+icon('noctrium_axe', {
+  pal: { K: 'root.0', H: 'noct.hi', L: 'noct.lt', F: 'noct.face', S: 'noct.sh', a: 'gloom.lt', b: 'gloom.sh' },
   px: [
     '................',
     '........KK......',
-    '.......KeeK..K..',
-    '......KedddKKfK.',
-    '.....KedddfKffK.',
-    '....KedddfKffK..',
-    '....KdddfaffK...',
-    '.....KfcabfK....',
-    '.....KKKffK.....',
-    '....KdffcK......',
-    '.....KfcK.......',
-    '....KfcK........',
-    '...KfcK.........',
-    '..KfcK..........',
-    '...KK...........',
+    '.......KHLK.KK..',
+    '......KHLFKKabK.',
+    '......KLFSFabSK.',
+    '......KLFSabSSK.',
+    '......KLFabKKK..',
+    '......KLabK.....',
+    '......KabK......',
+    '.....KabK.......',
+    '....KabK........',
+    '...KabK.........',
+    '..KabK..........',
+    '.KabK...........',
+    '..KK............',
     '................',
   ],
 });
 
-// A stone axe: a knapped wedge, its edge chipped in scallops, wedged into the haft and bound with cord.
-// The haft a split sapling, its grip wound with cord and knotted.
-icon('stone_axe', {
-  pal: { K: 'root.0', a: 'stone.face', b: 'stone.hi', c: 'stone.lt', d: 'stone.sh', e: 'straw.lt', f: 'straw.sh', g: 'timber.dk', h: 'timber.face' },
+// An aether axe: light and long, the blade a frame of the metal fanned out from the haft with a bar across it, the sky
+// through both openings, on a long thin haft that runs on past the head.
+icon('aether_axe', {
+  pal: { K: 'root.0', L: 'aether.lt', a: 'aether.lt', b: 'aether.sh' },
   px: [
     '................',
-    '.........K......',
-    '.......KKcKK.K..',
-    '......KcaaaeKhK.',
-    '.....KcaadefhgK.',
-    '....KbaadKKhgK..',
-    '.....KcadKhgK...',
-    '....KcadKhgK....',
-    '.....KKdhgK.....',
-    '......KhgK......',
-    '.....KhgK.......',
-    '....KeeK........',
-    '...KfffK........',
-    '..KeeKK.........',
-    '...KK...........',
-    '................',
-  ],
-});
-
-// A forged iron axe: a straight-edged blade with a square poll behind the eye and one rivet through the cheek.
-// The haft dressed oak, its butt capped with an iron ferrule.
-icon('iron_axe', {
-  pal: { K: 'root.0', a: 'iron.dk', b: 'iron.face', c: 'iron.hi', d: 'iron.lt', e: 'iron.sh', f: 'timber.lt', g: 'timber.sh' },
-  px: [
-    '................',
-    '.........KKK....',
-    '......KKKdddK...',
-    '.....KcddbbbeK..',
-    '....KdbbbabeegK.',
-    '....KdbbbbefgK..',
-    '....KdbbbefgK...',
-    '.....KdeefgK....',
-    '......KKfgK.....',
-    '......KfgK......',
-    '.....KfgK.......',
-    '....KfgK........',
-    '..KKfgK.........',
-    '.KbbeK..........',
-    '..KKK...........',
-    '................',
-  ],
-});
-
-// A lumenite axe: a blade cleaved flat as a slate, its long straight edge clear, set in a bound socket.
-// The haft pale heartwood, a cleaved gem set in its butt.
-icon('lumenite_axe', {
-  pal: { K: 'root.0', a: 'clay.lt', b: 'clay.sh', c: 'lumen.face', d: 'lumen.hi', e: 'lumen.lt', f: 'lumen.sh' },
-  px: [
-    '................',
-    '.....KK.........',
-    '....KddKK.......',
-    '....KedeeK......',
-    '....KecceeKKK...',
-    '....KecccefabK..',
-    '....KecccabbK...',
-    '....KeccfbaK....',
-    '....KeffabK.....',
-    '.....KKabK......',
+    '.............K..',
+    '....KKKKKKK.KaK.',
+    '...KLLLLLLLKabK.',
+    '...KLKKKKKLabK..',
+    '...KLKKKKLabK...',
+    '...KLLLLLabK....',
+    '...KLKKKLabK....',
+    '....KLKLabK.....',
+    '.....KLabK......',
     '.....KabK.......',
     '....KabK........',
     '...KabK.........',
@@ -353,116 +448,20 @@ icon('lumenite_axe', {
   ],
 });
 
-// A cinder axe, heavy and dark: a deep bearded blade with a hammer poll, its edge still showing the heat.
-// The haft charred in the forge, a heavy knob of the metal at its butt.
-icon('cinder_axe', {
-  pal: { K: 'root.0', b: 'cinder.face', c: 'cinder.lt', d: 'cinder.sh', e: 'ink.faded', f: 'timber.sh' },
-  px: [
-    '................',
-    '........KKK.....',
-    '......KKbbbKK...',
-    '.....KccbdbbbK..',
-    '....KccbbdbbbdK.',
-    '....KccbddbbdK..',
-    '....KccbddfeK...',
-    '....KcbddfeK....',
-    '.....KcdfeK.....',
-    '......KfeK......',
-    '.....KfeK.......',
-    '....KfeK........',
-    '...KfeK.........',
-    '..KdeK..........',
-    '...KK...........',
-    '................',
-  ],
-});
-
-// An umbrite axe: a crescent blade of hollow metal, the hollow open as a dark groove behind the edge.
-// The haft a fungus stem, banded twice with the hollow metal.
-icon('umbrite_axe', {
-  pal: { K: 'root.0', a: 'gloom.lt', b: 'gloom.sh', c: 'umbra.face', d: 'umbra.lt', e: 'umbra.pit', f: 'umbra.sh' },
-  px: [
-    '................',
-    '......KKK.......',
-    '.....KdcfK......',
-    '....KdceKKKKKK..',
-    '...KdceKKccfabK.',
-    '...KdcecccfabK..',
-    '...KdceccfabK...',
-    '....KdcefabK....',
-    '.....KdcfbK.....',
-    '......KffK......',
-    '.....KdfK.......',
-    '....KabK........',
-    '...KabK.........',
-    '..KdfK..........',
-    '...KK...........',
-    '................',
-  ],
-});
-
-// A noctrium axe: a narrow blade with a long hooked beard that runs down the haft to a hard point.
-// The haft dark fungus stem, a long spike of the metal at its butt.
-icon('noctrium_axe', {
-  pal: { K: 'root.0', a: 'gloom.dk', b: 'gloom.face', c: 'noct.face', d: 'noct.hi', e: 'noct.lt', f: 'noct.sh' },
-  px: [
-    '................',
-    '........KK......',
-    '.......KdeK..K..',
-    '......KeccfKKbK.',
-    '.....KeccfKKbaK.',
-    '.....KecfKKbaK..',
-    '.....KecfKbaK...',
-    '.....KecKbaK....',
-    '.....KecbaK.....',
-    '.....KefbK......',
-    '.....KbfK.......',
-    '....KbaK........',
-    '...KbaK.........',
-    '..KbaK..........',
-    '...KK...........',
-    '................',
-  ],
-});
-
-// An aether axe, light and long: a tall thin blade worked open with two windows, the haft running high past it.
-// The haft star wood, bound at the grip with a ring of the metal.
-icon('aether_axe', {
-  pal: { K: 'root.0', a: 'aether.face', b: 'aether.lt', c: 'aether.sh', d: 'snow.lt', e: 'snow.sh' },
-  px: [
-    '................',
-    '.......KK....K..',
-    '......KbaK..KdK.',
-    '.....KbaKcKKdeK.',
-    '....KbaKKcKdeK..',
-    '....KbaaKcdeK...',
-    '....KbaKKaeK....',
-    '....KbaKacK.....',
-    '.....KbacK......',
-    '.....KdcK.......',
-    '....KdeK........',
-    '...KdeK.........',
-    '..KbcK..........',
-    '.KdeK...........',
-    '..KK............',
-    '................',
-  ],
-});
-
-// A prism axe: a broad blade grown through with crystal, which breaks out of its back in a row of spires.
-// The haft rose wood, a spire of crystal through its butt.
+// A prism axe: the bit is a long crystal of the islands set through a socket of the metal, standing out from the haft
+// with its edge along the crystal's face, and a short crystal spur behind.
 icon('prism_axe', {
-  pal: { K: 'root.0', a: 'blossom.lt', b: 'blossom.sh', c: 'prism.face', e: 'prism.lt', f: 'prism.sh', g: 'snow.hi', h: 'snow.lt' },
+  pal: { K: 'root.0', c: 'prism.hi', d: 'prism.lt', F: 'prism.face', S: 'prism.sh', a: 'clay.lt', b: 'clay.sh' },
   px: [
     '................',
-    '.........KK.KK..',
-    '......KKKghKghK.',
-    '.....KeeehhKhaK.',
-    '....KecccfKKabK.',
-    '....KecccfKabK..',
-    '....KeccfKabK...',
-    '.....KecfabK....',
-    '......KfabK.....',
+    '..KK............',
+    '.KcdK...........',
+    '.KccdKK.........',
+    '..KccddKKKKK....',
+    '...KcdddSFabK...',
+    '....KcdSFFabdK..',
+    '.....KSFFabKK...',
+    '......KSabK.....',
     '......KabK......',
     '.....KabK.......',
     '....KabK........',
@@ -473,26 +472,25 @@ icon('prism_axe', {
   ],
 });
 
-// An eclipse axe: violet iron with a horn hooked up from the top of the blade and a vein of lees through it.
-// The haft the black wood of the root, a vein of violet lees along it.
+// An eclipse axe: two crescent bits of the violet iron, one each side of the haft, a lees vein along each edge.
 icon('eclipse_axe', {
-  pal: { K: 'root.0', a: 'eclipse.face', b: 'eclipse.hi', c: 'eclipse.lt', d: 'eclipse.sh', e: 'root.3', f: 'root.4' },
+  pal: { K: 'root.0', L: 'eclipse.face', F: 'eclipse.sh', S: 'eclipse.dk', v: 'eclipse.lt', a: 'stone.lt', b: 'stone.sh' },
   px: [
     '................',
-    '.....KK.........',
-    '....KcaKKK......',
-    '.....KcaccK.KK..',
-    '.....KcbbadKfeK.',
-    '....KcaabadfeK..',
-    '....KcaaabdeK...',
-    '.....KcaddeK....',
-    '......KdfeK.....',
-    '......KfdK......',
-    '.....KfeK.......',
-    '....KfdK........',
-    '...KfdK.........',
-    '..KfeK..........',
-    '...KK...........',
+    '.......KK.......',
+    '......KvLK......',
+    '.....KvLFKKKK...',
+    '....KvLFFFSabK..',
+    '....KvLFFSabvK..',
+    '.....KvLSabFvK..',
+    '......KvabFFvK..',
+    '......KabSSvK...',
+    '.....KabKvKK....',
+    '....KabK.K......',
+    '...KabK.........',
+    '..KabK..........',
+    '.KabK...........',
+    '..KK............',
     '................',
   ],
 });
