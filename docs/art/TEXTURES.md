@@ -201,9 +201,11 @@ A rare mark at 8 strides is a shape of 5 to 9 texels about two texels wide, as b
   standing apart, under a sixth of the tile, the same two steps read as soil. Neither a warm step of near the same
   lightness (`timber.dk`, orange at noon) nor `straw.dk` (mustard) nor the ground a step up (`clay.dk`, which read as
   sand) did better. Relief of one height on the ground's own colour does not show from eye height at noon.
-- **Two things drawn from one stone** keep the stone's palette and change the laying: `wardstone` is ashlar in a tall
-  and a short course with drafted margins, `cairn_base` a stepped base of three low slab courses. Moss on bricks grows
-  along the bed joints in runs of its own place and length, not as a tuft at a joint.
+- **`cairn_base` is `wardstone`**, texel for texel: the play plan (A.2, and a test) has the base whole and unremarkable
+  from outside until the eighth is killed, so the critics' "two things, one drawing" is the design there; what they
+  rightly found was the wardstone's short course jointed every two or three texels, now ashlar in a tall and a short
+  course with drafted margins. Moss on bricks grows along the bed joints in runs of its own place and length, not as a
+  tuft at a joint.
 - **Made things are drawn as what they are**: gold as one cast block with a bevel (no grain), lumenite as cut gems in
   an iron setting (not gems in rock), the anvil's top as horn, face and holes, a great stone as the socket its charge
   sat in and the cut to the worn corner. A slot and a diagonal cut on one face read as the numeral 7; watch for letters.
@@ -840,7 +842,7 @@ Columns: **ramps** (main ramp first), **kind** (section 5; a second letter is in
 | `altar7_top` | stone, violet.dk | p | 1 | N | crags |
 | `altar8` | stone, clay.sh | p | 1 | N | crags |
 | `altar8_top` | stone, clay.sh | p | 1 | N | crags |
-| `cairn_base` | stone (face to pit), root (joints) | p | 2 groups of 2 + 1 rare | N | crags |
+| `cairn_base` | as `wardstone`, texel for texel (the play plan's A.2) | p | 2 groups of 2 + 1 rare | N | crags |
 | `gilded_bricks` | clay, gold | p t | 2 | N | — |
 | `thatch` | straw | m | 2 | M | — |
 | `brood_nest` | root, blood | m | 4 + 2 rare | T | — |
