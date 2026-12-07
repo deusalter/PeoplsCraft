@@ -465,6 +465,107 @@ export const TAB_MARKS: Record<string, PixelMap> = {
   ]),
 };
 
+/** 16 by 16 marks of the states that no thing gives (5.18): each drawn for its state, so that a frame in play can be told
+ *  by its picture with no tooltip. Borrowed pictures read as the thing (an arrow for Burning, the codex's beast head
+ *  for Drawing) and not as the state. */
+export const CONDITION_MARKS: Record<string, PixelMap> = {
+  /** Burning: a flame, hottest at its foot. */
+  burn: mark('state.burn', [
+    '................',
+    '.......K........',
+    '......KOK.......',
+    '......KOK...K...',
+    '.....KOoK..KOK..',
+    '.....KOoOK.KOK..',
+    '....KOooOKKOoK..',
+    '...KOOoyoOKOoK..',
+    '...KOoyyoOOooK..',
+    '..KOoyyyyoOooOK.',
+    '..KOoyWyyyooOOK.',
+    '..KOoyWWyyooOuK.',
+    '..KuOoyyyyoOOuK.',
+    '...KuOooooOOuK..',
+    '....KKuuuuuKK...',
+    '......KKKKK.....',
+  ]),
+  /** Drawing: four pairs of eyes in the dark round the bearer, for feeders drawn to great remains. */
+  draw: mark('state.draw', [
+    '................',
+    '....KKK..KKK....',
+    '....KyK..KyK....',
+    '....KKK..KKK....',
+    '................',
+    'KKK..........KKK',
+    'KyK....KK....KyK',
+    'KKK...KrrK...KKK',
+    '.....KrRRqK.....',
+    'KKK...KRqK...KKK',
+    'KyK....KK....KyK',
+    'KKK..........KKK',
+    '....KKK..KKK....',
+    '....KyK..KyK....',
+    '....KKK..KKK....',
+    '................',
+  ]),
+  /** Loosened: a plate split down its middle, the far half dark, for armour that counts half. */
+  loose: mark('state.loose', [
+    '................',
+    '..KKKKKKKKKKKK..',
+    '..KAAAGGKHHHJK..',
+    '..KAGGGGKHHHJK..',
+    '..KAGGGKHHHHJK..',
+    '..KAGGGGKHHJJK..',
+    '..KAGGGGGKHJJK..',
+    '..KGGGGGKHHJJK..',
+    '...KGGGGKHHJK...',
+    '...KGGGGGKHJK...',
+    '....KGGGKHJK....',
+    '....KHGGGKJK....',
+    '.....KHHKJK.....',
+    '......KHKK......',
+    '.......KK.......',
+    '................',
+  ]),
+  /** Overdriven: a drop of arm with two marks climbing beside it, for every working costing more. */
+  overdrive: mark('state.overdrive', [
+    '................',
+    '.....K......K...',
+    '....KbK....KrK..',
+    '....KbK...KrKrK.',
+    '...KbBBK..KK.KK.',
+    '...KbBBK....K...',
+    '..KbBBBdK..KrK..',
+    '..KbBBBdK.KrKrK.',
+    '.KbWBBBBdKKK.KK.',
+    '.KbWBBBBdK......',
+    '.KbBBBBBdK......',
+    '.KBBBBBddK......',
+    '..KBBBddK.......',
+    '...KKKKK........',
+    '................',
+    '................',
+  ]),
+  /** Rested: the sun up over a line of ground, for a night slept through. */
+  rested: mark('state.rested', [
+    '.......yy.......',
+    '..y..........y..',
+    '...y...KK...y...',
+    '.....KKyyKK.....',
+    '....KyyyyyoK....',
+    '...KyyyyyyyoK...',
+    '..KyyyyyyyyooK..',
+    '..KyyyyyyyooOK..',
+    '.KyyyyyyyooOOOK.',
+    'KKKKKKKKKKKKKKKK',
+    'NnNNNNNNNNNNNnNN',
+    'NNNNmNNNNNNmNNNN',
+    'mmmmmmmmmmmmmmmm',
+    'KKKKKKKKKKKKKKKK',
+    '................',
+    '................',
+  ]),
+};
+
 /**
  * 7 by 7 marks of a state: each a shape 5 by 5 of its own on the badge the slot's check and cross stand on (a face of
  * root.1 in a root.0 outline whose corners are left out), so that it reads over any icon and is told by shape before

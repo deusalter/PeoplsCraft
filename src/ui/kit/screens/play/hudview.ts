@@ -265,7 +265,8 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
   const statusY = lowY;
   const shownStates = v.states.length > STATUS_MOST ? v.states.slice(0, STATUS_MOST - 1) : v.states;
   const frames = shownStates.map((s): Parameters<typeof statusFrame>[0] => ({ ...s, x: 0, y: statusY }));
-  if (v.states.length > STATUS_MOST) frames.push({ x: 0, y: statusY, icon: '', good: true, seconds: null, more: v.states.length - STATUS_MOST + 1 });
+  // the fold takes the harm outline while any state it holds is bad, so that a harm is never hidden under a good frame
+  if (v.states.length > STATUS_MOST) frames.push({ x: 0, y: statusY, icon: '', good: v.states.slice(STATUS_MOST - 1).every((s) => s.good), seconds: null, more: v.states.length - STATUS_MOST + 1 });
   const n = frames.length;
   frames.forEach((f, i) => out.push(statusFrame({ ...f, x: R(4 + 18 + (n - 1 - i) * STATUS_PITCH) })));
   const stepY = n ? statusY + STATUS_H + 2 : statusY;

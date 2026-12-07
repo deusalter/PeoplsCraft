@@ -14,7 +14,7 @@ import { type IconImage, WORLD, BLEND, IMAGE } from './surface';
 import { paintTip, tipBox } from './tooltip';
 import { centred } from './scale';
 import { ITEMS } from './mock/icons';
-import { TAB_MARKS } from './art/icons';
+import { CONDITION_MARKS, TAB_MARKS } from './art/icons';
 import { SHEETS } from './sheets';
 import { SAMPLE_ICONS, SCREEN_FILES } from './screens';
 import { well } from './parts/well';
@@ -366,7 +366,7 @@ document.body.style.background = strict ? HEX[COLOURS.indexOf('stone.pit')] : '#
 const ui = new Root({ words: { small: "The window is too small" },
   strict,
   scale: scaleParam ? Math.max(1, Math.floor(Number(scaleParam)) || 1) : 'auto',
-  icons: (k) => ITEMS[k] ?? TAB_MARKS[k.replace(/^mark:/, '')] ?? SAMPLE_ICONS[k] ?? ICONS[k] ?? null,
+  icons: (k) => ITEMS[k] ?? TAB_MARKS[k.replace(/^mark:/, '')] ?? CONDITION_MARKS[k.replace(/^mark:/, '')] ?? SAMPLE_ICONS[k] ?? ICONS[k] ?? null,
 });
 const errors: string[] = [];
 window.addEventListener('error', (e) => errors.push(String(e.message)));

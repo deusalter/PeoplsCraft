@@ -52,6 +52,15 @@ async function burn(page) {
   await ev(page, async () => { await T.ask((sim) => { const p = [...sim.players.values()].find((q) => q.name !== 'Wren'); p.stats.burnT = 9; p.statsDirty = true; }); await T.run(200); });
 }
 
+/** Every state at once, from the host's own state fields: the six harms (three spores, two steps of overdrive) and the
+ *  four helps, so the corner folds its last frames into a count. */
+async function every(page) {
+  await ev(page, async () => {
+    await T.ask((sim) => { for (const q of sim.players.values()) { const st = q.stats; st.draw = true; st.spore = 3; st.od = 2; st.burnT = 40; st.looseT = 30; st.carry = true; for (const [k, v] of [['swift', 38], ['ironbark', 151], ['fed', 8], ['dawn', 400]]) st.buffs.set(k, v); q.statsDirty = true; sim.rpgRev++; } });
+    await T.run(400);
+  });
+}
+
 /** A Fitted Stone at eye height three ahead, the player looking at it. */
 async function fitted(page) {
   await ev(page, async () => {
@@ -141,6 +150,12 @@ export const SHOTS = [
     name: 'pack',
     setup: body,
     open: async (page, ui) => { await page.keyboard.press('KeyE'); await page.waitForTimeout(300); if (!(await ui.winOpen())) throw new Error('the pack did not open'); },
+  },
+  { name: 'hud-states', setup: async (page) => { await body(page); await every(page); }, open: async () => {} },
+  {
+    name: 'pack-states-all',
+    setup: async (page) => { await body(page); await every(page); },
+    open: async (page, ui) => { await page.keyboard.press('KeyE'); await page.waitForTimeout(300); await ui.press('tab:states'); },
   },
   {
     name: 'pack-states',

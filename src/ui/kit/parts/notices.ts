@@ -176,7 +176,13 @@ export function statusFrame(o: StatusOpts): Node {
       s.nine(o.good ? FRAMED_PLATE : HARM_PLATE, 0, 0, 18, 18, { tint: o.good ? 'growth' : 'blood' });
       if (o.more) { const m = `+${o.more}`; s.text(m, centreX(m, 0, 18, SMALL), 6, 'salt', false, SMALL); return; }
       s.icon(o.icon, 1, 1);
-      if (o.stacks !== undefined && o.stacks > 1) { const n = String(o.stacks); s.text(n, 18 - measure(n), 8, 'salt', true); }
+      // the count in the small face on a badge of root.1 inside the plate's bottom right, clear of the frame: in the text
+      // face at the plate's edge it ran over the frame's right outline and past it
+      if (o.stacks !== undefined && o.stacks > 1) {
+        const n = String(o.stacks), w = measure(n, SMALL);
+        s.fill(14 - w, 9, w + 2, 7, 'root.1');
+        s.text(n, 15 - w, 10, 'salt', false, SMALL);
+      }
       if (o.seconds === null) return;
       if (last && !blinkOn(live.t)) return;
       // The time on a plate of its own, 16 by 7 with its corners left out, a unit in from either side of the frame so
