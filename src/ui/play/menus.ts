@@ -166,7 +166,7 @@ function settingRows(scales: () => number): { key: string; name: string; icon: s
     },
     {
       key: 'play', name: tx('menu:tab.play'), icon: 'mark:play', rows: [
-        { kind: 'measure', key: 'sensitivity', label: tx('menu:sensitivity'), min: 30, max: 250, step: 5, get: (s) => Math.round(s.sens * 100), set: (s, v) => { s.sens = v / 100; }, said: (v) => (v / 100).toFixed(2) },
+        { kind: 'measure', key: 'sensitivity', label: tx('menu:sensitivity'), min: 30, max: 250, step: 5, get: (s) => Math.round(s.sens * 100), set: (s, v) => { s.sens = v / 100; } },
         { kind: 'switch', key: 'raw', label: tx('menu:raw_mouse'), get: (s) => s.rawMouse, set: (s, v) => { s.rawMouse = v; } },
         { kind: 'switch', key: 'bob', label: tx('menu:bob'), get: (s) => s.bob, set: (s, v) => { s.bob = v; } },
         tenths((s) => s.shake, (s, v) => { s.shake = v; }, 'shake', tx('menu:shake')),
