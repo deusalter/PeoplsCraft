@@ -9,8 +9,8 @@ import { STEPS, entry, entryIndex, rampOf } from './ramps';
 // ---- the block-icon renderer (docs/art/TEXTURES.md section 8) ----
 //
 // A block item is drawn from variant 0 of its block's tiles, as the tile families painted them: an iso cube (or a
-// full-footprint slab) whose top face is the tile as painted, whose left face is each texel one step darker in its
-// own ramp and whose right face is two steps darker, with root.0 round the outside of the whole; a block that is not
+// full-footprint slab) whose top face is the tile as painted (a step lighter when it is painted dark), whose left
+// face takes 0.8 of its light and whose right face 0.62, with root.0 round the outside of the whole; a block that is not
 // a solid (a plant, a torch, a door, a liquid) is its tile laid flat, outlined. A face whose tile has no map yet is
 // still read from the old painter's picture and shaded by multiplying, as before.
 
