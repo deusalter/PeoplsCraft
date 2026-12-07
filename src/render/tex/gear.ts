@@ -2969,119 +2969,119 @@ icon('eclipse_ranged_2', {
 
 // ---- magic armour, circlet ----
 
-// An iron circlet: a plain forged band with a low point at the brow, the heads of its rivets standing
-// on its upper edge.
+// An iron circlet: a plain forged ring seen from a little above, riveted at the front where a square-set grey stone
+// sits in a raised collet.
 icon('iron_magic_0', {
-  pal: { K: 'root.0', a: 'iron.face', b: 'iron.hi', c: 'iron.lt', d: 'iron.sh' },
+  pal: { K: 'root.0', H: 'iron.hi', L: 'iron.lt', F: 'iron.face', S: 'iron.sh', g: 'stone.hi', h: 'stone.lt' },
   px: [
     '................',
     '................',
     '................',
     '................',
-    '.......KK.......',
-    '..K...KcaK...K..',
-    '.KbKKKcaadKKKbK.',
-    'KccccccaaaaaaaaK',
-    'KcaaaaaaaaaaaadK',
-    'KddddddddddddddK',
-    '.KKKKKKKKKKKKKK.',
-    '................',
-    '................',
+    '.....KKKKKK.....',
+    '...KKLLLFFFKK...',
+    '..KLLKKKKKKFFK..',
+    '.KLLK......KFFK.',
+    '.KLFK..KK..KSFK.',
+    '.KLFFKKLFKKSSFK.',
+    '..KFFHLghFLSSK..',
+    '...KSSSSSSSSK...',
+    '....KKKKKKKK....',
     '................',
     '................',
     '................',
   ],
 });
 
-// A lumenite circlet: a gem cleaved to a tall lozenge stands at the brow, flat faces meeting at a ridge,
-// in a band whose ends are cut off square on the slant.
+// A lumenite circlet: cleaved flat into an eight-sided ring, three points of the gem standing up over the brow, the
+// tallest in the middle.
 icon('lumenite_magic_0', {
-  pal: { K: 'root.0', a: 'iron.lt', b: 'iron.sh', c: 'lumen.face', d: 'lumen.hi', e: 'lumen.lt', f: 'lumen.sh' },
+  pal: { K: 'root.0', H: 'lumen.hi', L: 'lumen.lt', F: 'lumen.face', S: 'lumen.sh' },
   px: [
-    '................',
     '................',
     '.......KK.......',
-    '......KdeK......',
-    '.....KdeccK.....',
-    '.....KeccfK.....',
-    '..KKKKecffKKKK..',
-    '.KaaaaaefbaaaaK.',
-    'KaaaaaaabbbbbbbK',
-    '.KbbbbbbbbbbbbK.',
-    '..KKKKKKKKKKKK..',
-    '................',
-    '................',
+    '......KHFK......',
+    '....K.KLSK.K....',
+    '...KLKKLSKKSK...',
+    '...KLLLLSSSSK...',
+    '..KLLKKKKKKSSK..',
+    '.KLLK......KSSK.',
+    '.KLFK......KFSK.',
+    '.KLFKKKKKKKKFSK.',
+    '.KLLLLLHFSSSSSK.',
+    '..KSSSSSSSSSSK..',
+    '...KKKKKKKKKK...',
     '................',
     '................',
     '................',
   ],
 });
 
-// A cinder circlet: a thick, squat band of the dark metal, three blunt studs along its top, the
-// middle one broad over the brow, its lower lip still hot.
+// A cinder circlet: a thick heavy band worn low, three rows deep at the front, its upper rim still hot, an ember set
+// low in the middle of the band.
 icon('cinder_magic_0', {
-  pal: { K: 'root.0', a: 'cinder.dk', b: 'cinder.face', c: 'cinder.lt', d: 'cinder.sh' },
+  pal: { K: 'root.0', F: 'cinder.face', S: 'cinder.sh', D: 'cinder.dk', L: 'cinder.lt', y: 'ember.lt', o: 'ember' },
   px: [
     '................',
     '................',
     '................',
     '................',
-    '..KK..KKKK..KK..',
-    '.KbbKKbbbbKKbdK.',
-    'KbbbbbbddbbbbbdK',
-    'KbdddddaadddddaK',
-    '.KdddddddddddaK.',
-    '.KccccccccccccK.',
-    '..KKKKKKKKKKKK..',
     '................',
-    '................',
-    '................',
+    '....KKKKKKKK....',
+    '..KKLLLLLLLLKK..',
+    '.KLLKKKKKKKKLLK.',
+    '.KFSK......KDSK.',
+    '.KFSKKKKKKKKDSK.',
+    '.KFSSSSSDDDDDSK.',
+    '.KSSSSSyoDDDDDK.',
+    '..KDDDDDDDDDDK..',
+    '...KKKKKKKKKK...',
     '................',
     '................',
   ],
 });
 
-// An umbrite circlet: a tube of the hollow metal, its two ends curled up and over at the temples, a dark
-// groove along it where it is hollow.
+// An umbrite circlet: a narrow ring of the hollow metal whose sides grow out into two horns that curl back and down
+// past the temples.
 icon('umbrite_magic_0', {
-  pal: { K: 'root.0', a: 'umbra.dk', b: 'umbra.face', c: 'umbra.lt', d: 'umbra.pit', e: 'umbra.sh' },
+  pal: { K: 'root.0', L: 'umbra.lt', F: 'umbra.face', S: 'umbra.sh', g: 'umbra.hi' },
   px: [
     '................',
     '................',
     '................',
-    '.KKK........KKK.',
-    'KcceK......KcceK',
-    'cKKeK..K..KcKKeK',
-    'cKeeK.KcK.KcKeeK',
-    'cbbbKKcbeKKcbbbK',
-    'KbbbbbbbbbbbbbeK',
-    'KcddddddddddddaK',
-    '.KeeeeeeeeeeeeK.',
-    '..KKKKKKKKKKKK..',
-    '................',
+    '..KK........KK..',
+    '.KLLKKKKKKKKFFK.',
+    'KLKKLLLLFFFFKKFK',
+    '.KLKLKKKKKKFKFK.',
+    '.KLLK......KFFK.',
+    '..KKFK....KSKK..',
+    '...KFFKKKKSSK...',
+    '...KFFLggFSSK...',
+    '....KSSSSSSK....',
+    '.....KKKKKK.....',
     '................',
     '................',
     '................',
   ],
 });
 
-// A noctrium circlet: a band drawn thin and hard, one long needle rising at the brow and a short one at
-// each side.
+// A noctrium circlet: a narrow band with long thin points standing up all round it like a crown of thorns, hard and
+// sharp.
 icon('noctrium_magic_0', {
-  pal: { K: 'root.0', a: 'noct.face', b: 'noct.lt', c: 'noct.sh' },
+  pal: { K: 'root.0', H: 'noct.hi', L: 'noct.lt', F: 'noct.face', S: 'noct.sh', g: 'noct.hi' },
   px: [
     '................',
-    '.......K........',
-    '......KbK.......',
-    '......KbK.......',
-    '......KbcK......',
-    '...K..KbcK..K...',
-    '..KbK.KbcK.KbK..',
-    '.KKbcKKbcKKbcKK.',
-    'KbbbbbbbaaaaaacK',
-    'KccccccccccccccK',
-    '.KKKKKKKKKKKKKK.',
-    '................',
+    '....K..KK..K....',
+    '...KHKKHLKKLK...',
+    '...KLKKLFKKFK...',
+    '...KLKKLFKKFK...',
+    '..KLLLLLFFFFFK..',
+    '..KLKKKKKKKKFK..',
+    '..KLK......KFK..',
+    '..KLFKKKKKKSFK..',
+    '..KLFFLggFSSFK..',
+    '...KSSSSSSSSK...',
+    '....KKKKKKKK....',
     '................',
     '................',
     '................',
@@ -3089,23 +3089,22 @@ icon('noctrium_magic_0', {
   ],
 });
 
-// An aether circlet: open work, its band a row of windows between thin bars, swept up at each temple
-// into a wing.
+// An aether circlet: a thin light ring with a wing of the metal swept up from each side, open work through the wing.
 icon('aether_magic_0', {
-  pal: { K: 'root.0', a: 'aether.face', b: 'aether.hi', c: 'aether.lt', d: 'aether.sh' },
+  pal: { K: 'root.0', H: 'aether.hi', L: 'aether.lt', F: 'aether.face', S: 'aether.sh', g: 'aether.hi' },
   px: [
     '................',
-    '................',
-    '................',
-    'K..............K',
-    'cK............Kd',
-    'ccK....KK....Kad',
-    'KcaKKKKbcKKKKadK',
-    'KcaccccaaaaaaddK',
-    'KaKaKaKaKaKaKadK',
-    'KddddddddddddddK',
-    '.KKKKKKKKKKKKKK.',
-    '................',
+    '..K..........K..',
+    '.KHK........KLK.',
+    '.KLLK......KFFK.',
+    '.KLKLKKKKKKFKFK.',
+    '.KLLKLLLFFFKFFK.',
+    '..KLLKKKKKKFFK..',
+    '..KLK......KFK..',
+    '..KLFKKKKKKSFK..',
+    '..KLFFLggFSSFK..',
+    '...KSSSSSSSSK...',
+    '....KKKKKKKK....',
     '................',
     '................',
     '................',
@@ -3113,48 +3112,48 @@ icon('aether_magic_0', {
   ],
 });
 
-// A prism circlet: three spires of the crystal grown up through a plain band, the middle one tallest,
-// none the same.
+// A prism circlet: a narrow plain ring, and at the front of it one long crystal of the islands grown up through the
+// band and standing above the crown, a smaller one at each side of it.
 icon('prism_magic_0', {
-  pal: { K: 'root.0', a: 'prism.face', b: 'prism.hi', c: 'prism.lt', d: 'prism.sh', e: 'rift.lt', f: 'rift.sh' },
+  pal: { K: 'root.0', c: 'prism.hi', d: 'prism.lt', L: 'prism.lt', F: 'prism.face', S: 'prism.sh' },
   px: [
     '................',
-    '.......K........',
-    '......KbK.......',
-    '...K.KbcaK......',
-    '..KbKKcadK.KK...',
-    '.KbcdKcadKKbaK..',
-    '.KcadKcadKKcadK.',
-    'KeeeeeeeeeeeeefK',
-    'KefffffffffffffK',
-    '.KKKKKKKKKKKKKK.',
-    '................',
-    '................',
-    '................',
+    '.......KK.......',
+    '......KcdK......',
+    '......KcdK......',
+    '.....KKcdKK.....',
+    '....KLLcdFFK....',
+    '...KLKKcdKKFK...',
+    '..KLKKdcddKKFK..',
+    '..KLKddcdddKFK..',
+    '..KLFddcdddSFK..',
+    '..KLFFFFSSSSFK..',
+    '...KSSSSSSSSK...',
+    '....KKKKKKKK....',
     '................',
     '................',
     '................',
   ],
 });
 
-// An eclipse circlet: a band that dips to a point down over the brow, flared at its foot, a vein of the
-// violet lees running through it.
+// An eclipse circlet: a ring with a crescent of the violet iron standing up at the brow, its two horns turned up and
+// in, a lees vein along it.
 icon('eclipse_magic_0', {
-  pal: { K: 'root.0', a: 'eclipse.face', b: 'eclipse.hi', c: 'eclipse.lt', d: 'eclipse.sh' },
+  pal: { K: 'root.0', H: 'eclipse.lt', L: 'eclipse.face', F: 'eclipse.sh', S: 'eclipse.dk', v: 'eclipse.lt' },
   px: [
     '................',
     '................',
-    '................',
-    '................',
-    '.KKKKKKKKKKKKKK.',
-    'KccccccccaaaaadK',
-    'KcaaabaaaaadaadK',
-    '.KdaaaabaaadadK.',
-    '..KddKcadaKddK..',
-    '...KKKcaddKKK...',
-    '......KadK......',
-    '......KdK.......',
-    '.......K........',
+    '.....K....K.....',
+    '....KHK..KLK....',
+    '....KLKKKKFK....',
+    '...KKLLLFFFKK...',
+    '..KLLKvvLLKFFK..',
+    '.KLLK.KKKK.KFFK.',
+    '.KLFK......KSFK.',
+    '.KLFKKKKKKKKSFK.',
+    '.KLFFFFFSSSSSFK.',
+    '..KSSSSSSSSSSK..',
+    '...KKKKKKKKKK...',
     '................',
     '................',
     '................',
@@ -3163,47 +3162,95 @@ icon('eclipse_magic_0', {
 
 // ---- magic armour, robe ----
 
-// Iron robe: heavy cloth to the knee, square at the shoulders, an iron gorget plate riveted at the throat,
-// straight at the hem.
+// An iron-clasped robe: grey cloth with its hood up, drawn to a peak, wide sleeves falling square from the shoulder
+// almost to the hem, a belt closed with a forged iron buckle, the skirt straight to the foot.
 icon('iron_magic_1', {
-  pal: { K: 'root.0', a: 'iron.dk', b: 'iron.face', c: 'iron.hi', d: 'iron.lt', e: 'iron.sh' },
+  pal: { K: 'root.0', H: 'iron.hi', L: 'iron.lt', F: 'iron.face', S: 'iron.sh', D: 'iron.dk', t: 'timber.sh', u: 'timber.dk', P: 'stone.pit' },
   px: [
-    '....KKKKKKKK....',
-    '..KKcdddeeeeKK..',
-    '.KdddaaaaaaeeeK.',
-    'KdbbbdbbbbebbbeK',
-    'KdbbKdbbbbeKbbeK',
-    'KdbbKdbbbbeKbbeK',
-    'KdbbKdbbbbeKbbeK',
-    'KeeKKdbbbbeKKaaK',
-    '.KK.KdbbbbeK.KK.',
-    '....KdbbbbeK....',
-    '....KdbbbbeK....',
-    '....KeeeaaaK....',
+    '................',
+    '.......KK.......',
+    '......KLFK......',
+    '.....KLFSFK.....',
+    '...KKLDPPDFKK...',
+    '..KLLFDPPDSFFK..',
+    '.KLLFFFFSSSSFFK.',
+    '.KLFKLFFSSFKSFK.',
+    '.KLFKLFFSSFKSFK.',
+    '.KLFKtHHLLuKSFK.',
+    '.KLFKLFFSSFKSFK.',
+    '.KLFKLFFSSFKSFK.',
+    '.KSSKLFFSSFKSSK.',
+    '..KKKSSSSSSKKK..',
     '.....KKKKKK.....',
-    '................',
-    '................',
     '................',
   ],
 });
 
-// Lumenite robe: wrapped across the body from the right shoulder to the left hip, a cleaved gem clasping the
-// wrap at the shoulder.
+// A lumenite robe: a stiff standing collar cleaved to two points of the gem, close short sleeves, and the hem cut to a
+// long point in front.
 icon('lumenite_magic_1', {
-  pal: { K: 'root.0', a: 'lumen.dk', b: 'lumen.face', c: 'lumen.hi', d: 'lumen.lt', e: 'lumen.sh' },
+  pal: { K: 'root.0', H: 'lumen.hi', L: 'lumen.lt', F: 'lumen.face', S: 'lumen.sh' },
   px: [
-    '...KK......KK...',
-    '..KddKK..KKeeK..',
-    '.KdbbbdKKeccbeK.',
-    'KdbbbdbeabedbbeK',
-    'KdbbdbebbabebbeK',
-    'KdbKdbebbabeKbeK',
-    'KdbKdebbbbaeKbeK',
-    'KeeKdebbbbaeKaaK',
-    '.KKKebbbbbbaKKK.',
-    '..KdebbbbbbaeK..',
-    '..KdbbbbbbbbeK..',
-    '..KeeeeeaaaaaK..',
+    '................',
+    '.....K....K.....',
+    '....KHK..KLK....',
+    '...KKLLKKFFKK...',
+    '..KLLLFFSSFFFK..',
+    '.KLFFFFFSSSSSFK.',
+    '.KSSKFFFSSSKSSK.',
+    '..KKKFFFSSSKKK..',
+    '....KFFFSSSK....',
+    '....KFFFSSSK....',
+    '....KFFFSSSK....',
+    '....KLFFSSFK....',
+    '.....KLFSFK.....',
+    '......KFSK......',
+    '.......KK.......',
+    '................',
+  ],
+});
+
+// A cinder robe: heavy and dark, a thick hood fallen down behind the neck in a hump, short broad sleeves, and a long
+// straight skirt whose hem is singed and still hot.
+icon('cinder_magic_1', {
+  pal: { K: 'root.0', F: 'cinder.face', S: 'cinder.sh', D: 'cinder.dk', L: 'cinder.lt' },
+  px: [
+    '................',
+    '....KKKKKKKK....',
+    '...KFFFFSSSSK...',
+    '..KFSSSSDDDDSK..',
+    '.KFSDDDDDDDDDSK.',
+    '.KFSSSSSDDDDDSK.',
+    '.KLLFSSSDDDSLLK.',
+    '..KKFSSSDDDSKK..',
+    '...KFSSSDDDSK...',
+    '...KFSSSDDDSK...',
+    '...KFSSSDDDSK...',
+    '...KFSSSDDDSK...',
+    '...KFSSSDDDSK...',
+    '...KLLLLLLLLK...',
+    '....KKKKKKKK....',
+    '................',
+  ],
+});
+
+// An umbrite robe: short and close in the body, the sleeves folded across the front, and below the waist its skirt
+// opening out round and full like the cap of the hollow's fungus, the hem curled under.
+icon('umbrite_magic_1', {
+  pal: { K: 'root.0', L: 'umbra.lt', F: 'umbra.face', S: 'umbra.sh' },
+  px: [
+    '................',
+    '................',
+    '.....KKKKKK.....',
+    '....KLLLFFFK....',
+    '...KLFFFSSSFK...',
+    '..KLFFFFSSSSFK..',
+    '..KLFFSSSSSSFK..',
+    '..KSSFFFSSSSSK..',
+    '..KKLFFFSSSFKK..',
+    '.KLLFFFFSSSSFFK.',
+    '.KLFFFFFSSSSSFK.',
+    '..KSSSSSSSSSSK..',
     '...KKKKKKKKKK...',
     '................',
     '................',
@@ -3211,139 +3258,96 @@ icon('lumenite_magic_1', {
   ],
 });
 
-// Cinder robe: long and heavy with wide hanging sleeves, the hem charred ragged and still hot.
-icon('cinder_magic_1', {
-  pal: { K: 'root.0', a: 'cinder.face', b: 'cinder.lt', c: 'cinder.sh', d: 'ember.lt' },
-  px: [
-    '....KKK..KKK....',
-    '..KKbbbKKcccKK..',
-    '.KbbbaaaaaacccK.',
-    'KbaaaaaaaaaaaacK',
-    'KbaaKbaaaacKaacK',
-    'KbaaKbaaaacKaacK',
-    'KbaKKbaaaacKKacK',
-    'KddKKbaaaacKKddK',
-    '.KK.KbaaaacK.KK.',
-    '...KbaaaaaacK...',
-    '..KbaaaaaaaacK..',
-    '..KdKdKddKdKdK..',
-    '...K.K.KK.K.K...',
-    '................',
-    '................',
-    '................',
-  ],
-});
-
-// Umbrite robe: close cut with narrow sleeves, a thick collar of the hollow metal rolled round the neck.
-icon('umbrite_magic_1', {
-  pal: { K: 'root.0', a: 'umbra.dk', b: 'umbra.face', c: 'umbra.lt', d: 'umbra.pit', e: 'umbra.sh' },
-  px: [
-    '....KKKKKKKK....',
-    '...KcddddddeK...',
-    '..KcbeeeaaabeK..',
-    '.KcbbbbbbbbbbeK.',
-    '.KcbKcbbbbeKbeK.',
-    '.KcbKcbbbbeKbeK.',
-    '.KcbKcbbbbeKbeK.',
-    '.KeeKcbbbbeKaaK.',
-    '..KKKcbbbbeKKK..',
-    '....KcbbbbeK....',
-    '....KcbbbbeK....',
-    '....KeeeaaaK....',
-    '.....KKKKKK.....',
-    '................',
-    '................',
-    '................',
-  ],
-});
-
-// Noctrium robe: narrow and long, its collar standing in two hard points, tapering to the hem.
+// A noctrium robe: long and narrow, close sleeves, a high standing collar, the skirt split at the front to the knee.
 icon('noctrium_magic_1', {
-  pal: { K: 'root.0', a: 'noct.dk', b: 'noct.face', c: 'noct.lt', d: 'noct.sh' },
+  pal: { K: 'root.0', L: 'noct.lt', F: 'noct.face', S: 'noct.sh' },
   px: [
-    '....KK....KK....',
-    '...KcbKKKKbdK...',
-    '...KcbccddbdK...',
-    '..KcbbbbbbbbdK..',
-    '..KcbbcbbdbbdK..',
-    '..KcbKcbbdKbdK..',
-    '..KcbKcbbdKbdK..',
-    '..KddKcbbdKaaK..',
-    '...KKKcbbdKKK...',
-    '.....KcbbdK.....',
-    '.....KcbbdK.....',
-    '.....KddaaK.....',
-    '......KKKK......',
     '................',
-    '................',
+    '.....KK..KK.....',
+    '....KLLKKFFK....',
+    '...KKLFKKSFKK...',
+    '..KLLFFFSSSFFK..',
+    '..KLFFFFSSSSFK..',
+    '..KLFKFFSSKSFK..',
+    '..KLFKFFSSKSFK..',
+    '..KSSKFFSSKSSK..',
+    '...KKKFFSSKKK...',
+    '.....KFKKSK.....',
+    '.....KFKKSK.....',
+    '.....KFKKSK.....',
+    '.....KSKKSK.....',
+    '......K..K......',
     '................',
   ],
 });
 
-// Aether robe: light bands crossing in a lattice, the sleeves left open as windows, the hem open.
+// An aether robe: light, short sleeves slit open along the arm, and the skirt slit up the front from the knee so it
+// falls in two panels with the sky between.
 icon('aether_magic_1', {
-  pal: { K: 'root.0', a: 'aether.dk', b: 'aether.face', c: 'aether.lt', d: 'aether.sh' },
+  pal: { K: 'root.0', L: 'aether.lt', F: 'aether.face', S: 'aether.sh' },
   px: [
-    '....KKK..KKK....',
-    '..KKcccKKdddKK..',
-    '.KcccbKbbKbdddK.',
-    'KcbKcbbbbbbdKbdK',
-    'KcbKcbKbbKbdKbdK',
-    'KcbKcbbbbbbdKbdK',
-    'KcbKcbKbbKbdKbdK',
-    'KddKcbbbbbbdKaaK',
-    '.KKKcbKbbKbdKKK.',
-    '...KcbbbbbbdK...',
-    '...KcbKbbKbdK...',
-    '...KddKdaKaaK...',
-    '....KK.KK.KK....',
     '................',
-    '................',
-    '................',
-  ],
-});
-
-// Prism robe: pale and plain to the knee, crystal grown out through both shoulders in spires.
-icon('prism_magic_1', {
-  pal: { K: 'root.0', a: 'prism.dk', b: 'prism.face', c: 'prism.hi', d: 'prism.lt', e: 'prism.sh' },
-  px: [
-    '.KKK........KKK.',
-    'KcdcKKK..KKKeeeK',
-    'KddcdddKKeeeeeeK',
-    'KdbbdbbbbbbebbeK',
-    'KdbbKdbbbbeKbbeK',
-    'KdbbKdbbbbeKbbeK',
-    'KeeKKdbbbbeKKaaK',
-    '.KK.KdbbbbeK.KK.',
-    '....KdbbbbeK....',
-    '....KdbbbbeK....',
-    '....KeeeaaaK....',
     '.....KKKKKK.....',
-    '................',
-    '................',
-    '................',
+    '...KKLLLFFFKK...',
+    '..KLLFFFSSSFFK..',
+    '.KLFFFFFSSSSSFK.',
+    '.KLKLKFFSSKFKFK.',
+    '.KSKSKFFSSKSKSK.',
+    '..K.KFFFSSSK.K..',
+    '...KLFFFSSSFK...',
+    '...KLFFKKSSFK...',
+    '...KLFK..KSFK...',
+    '..KLFK....KSFK..',
+    '..KLFK....KSFK..',
+    '..KSSK....KSSK..',
+    '...KK......KK...',
     '................',
   ],
 });
 
-// Eclipse robe: violet, a vein of the lees running down it on the slant, flaring wide at the hem.
-icon('eclipse_magic_1', {
-  pal: { K: 'root.0', a: 'eclipse.dk', b: 'eclipse.face', c: 'eclipse.lt', d: 'eclipse.sh', e: 'violet.lt' },
+// A prism robe: a short cape of the islands' crystal plates over the shoulders, a narrow waist, and below it a skirt
+// that flares wide at the hem.
+icon('prism_magic_1', {
+  pal: { K: 'root.0', c: 'prism.lt', d: 'prism.face', L: 'prism.lt', F: 'prism.face', S: 'prism.sh', e: 'prism.sh' },
   px: [
-    '....KKK..KKK....',
-    '..KKcccKKdddKK..',
-    '.KcccbbeebbdddK.',
-    'KcbbbebbbbebbbdK',
-    'KcbbKebbbbeKbbdK',
-    'KcbKKcebbedKKbdK',
-    'KddKKcbeebdKKaaK',
-    '.KK.KcbbbbdK.KK.',
-    '...KcbbbbbbdK...',
-    '..KcbbbbbbbbdK..',
-    '.KcbbbbbbbbbbdK.',
-    '.KddddddaaaaaaK.',
+    '................',
+    '.....KKKKKK.....',
+    '...KKcccdddKK...',
+    '..KccdddeeeddK..',
+    '.KcdddddeeeeedK.',
+    '.KeeeeeeeeeeeeK.',
+    '..KKKLFFSSFKKK..',
+    '....KLFFSSFK....',
+    '...KLFFFSSSFK...',
+    '..KLFFFFSSSSFK..',
+    '..KLFFFFSSSSFK..',
+    '.KLFFFFFSSSSSFK.',
+    '.KLFFFFFSSSSSFK.',
+    '.KSSSSSSSSSSSSK.',
     '..KKKKKKKKKKKK..',
     '................',
+  ],
+});
+
+// An eclipse robe: a crescent of the violet iron at the collar, and the robe falling from it in one long spreading
+// cloak to a wide hem, a lees vein down each edge.
+icon('eclipse_magic_1', {
+  pal: { K: 'root.0', H: 'eclipse.lt', L: 'eclipse.face', F: 'eclipse.sh', S: 'eclipse.dk', v: 'eclipse.lt' },
+  px: [
+    '................',
+    '....K......K....',
+    '...KHKKKKKKLK...',
+    '...KLHvvLLLFK...',
+    '...KLFFFSSSFK...',
+    '...KvFFFSSSLK...',
+    '..KLvFFFSSSLFK..',
+    '..KvFFFFSSSSLK..',
+    '..KvFFFFSSSSLK..',
+    '.KLvFFFFSSSSLFK.',
+    '.KvFFFFFSSSSSLK.',
+    '.KvFFFFFSSSSSLK.',
+    '.KSSSSSSSSSSSSK.',
+    '..KKKKKKKKKKKK..',
     '................',
     '................',
   ],
