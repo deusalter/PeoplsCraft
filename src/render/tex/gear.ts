@@ -1024,24 +1024,24 @@ icon('wood_bow', {
   ],
 });
 
-// A stone bow: a short stave backed with sinew wound on in thick bands of cord, each tip set with a knapped flint point
-// standing up past the nock.
+// A stone-age bow: a short plain stave of oak bent to a shallow curve, two texels thick at the middle and thinning to
+// the tips, its grip wound with straw cord, strung with a cord of gut.
 icon('stone_bow', {
-  pal: { K: 'root.0', T: 'timber.lt', t: 'timber.face', c: 'straw.lt', d: 'straw.sh', G: 'stone.lt', H: 'stone.face', J: 'stone.sh' },
+  pal: { K: 'root.0', F: 'timber.face', L: 'timber.lt', S: 'timber.sh', a: 'straw.lt', b: 'straw.sh', w: 'salt' },
   px: [
     '................',
-    '....K...........',
-    '...KGK..........',
-    '...KGHKKK.......',
-    '...KHcTcTKKK....',
-    '....KdcdTcTcK...',
-    '.....KKKddddcK..',
-    '......K.KdttK...',
-    '.......K.KddK...',
-    '........KKdtK...',
-    '.........KddJK..',
-    '..........KJHHK.',
-    '...........KKK..',
+    '................',
+    '................',
+    '....KKKK........',
+    '...KFFLLK.......',
+    '...KwKSFLK......',
+    '....KwKKbaK.....',
+    '.....KwKKbFK....',
+    '......KwKKFFK...',
+    '.......KwKSFK...',
+    '........KwKFK...',
+    '.........KwFK...',
+    '..........KK....',
     '................',
     '................',
     '................',
@@ -1072,73 +1072,74 @@ icon('iron_bow', {
   ],
 });
 
-// A lumenite bow: limbs cleaved from the gem in straight flats, so the bow bends at three hard angles, not in a curve,
-// a pale grip.
+// A lumenite bow: a stave of oak of middling draw, each tip capped with a shard of the gem for a nock, lit on its
+// face, the grip bound in iron wire.
 icon('lumenite_bow', {
-  pal: { K: 'root.0', H: 'lumen.hi', L: 'lumen.lt', F: 'lumen.sh', S: 'lumen.sh', D: 'lumen.dk' },
+  pal: { K: 'root.0', F: 'lumen.face', H: 'lumen.hi', L: 'lumen.lt', a: 'iron.lt', q: 'timber.lt', r: 'timber.face', s: 'timber.sh', w: 'salt' },
   px: [
     '................',
-    '..KKKKKKK.......',
-    '.KHLLLLLLK......',
-    '.KSFFFFFLLK.....',
-    '..KKKKKKSFLK....',
-    '.....K..KSFFK...',
-    '......K..KDSFK..',
-    '.......K..KDFFK.',
-    '........K..KSFK.',
-    '.........K.KSFK.',
-    '..........KKSFK.',
-    '...........KSFK.',
-    '...........KSFK.',
-    '...........KDLK.',
-    '............KK..',
+    '................',
+    '................',
+    '..KKKKKK........',
+    '.KHLqrrqKK......',
+    '..KwKKssrqK.....',
+    '...KwKKKsaqK....',
+    '....KwK.KsrK....',
+    '.....KwK.KsqK...',
+    '......KwKKsrK...',
+    '.......KwKKrK...',
+    '........KwKqK...',
+    '.........KwFK...',
+    '..........KLK...',
+    '...........K....',
     '................',
   ],
 });
 
-// A cinder bow: short and heavy, the limbs thick plates of the dark metal, the nocks still hot.
+// A cinder bow: deep limbs of the dark metal forged in a recurve, each tip turning back away from the string, the
+// back of each limb still hot (cinder.hi) along its edge.
 icon('cinder_bow', {
-  pal: { K: 'root.0', L: 'cinder.lt', F: 'cinder.face', S: 'cinder.sh', D: 'cinder.dk', a: 'timber.sh' },
+  pal: { K: 'root.0', F: 'cinder.face', H: 'cinder.hi', L: 'cinder.lt', S: 'cinder.sh', a: 'timber.face', w: 'salt' },
   px: [
     '................',
     '................',
-    '................',
-    '....KKKK........',
-    '...KLFFFKK......',
-    '...KLSSFFFK.....',
-    '....KKDSSFSK....',
-    '......KKDDSaK...',
-    '.......KKDSSK...',
-    '........KDDSK...',
-    '.........KDSK...',
-    '.........KLLK...',
-    '..........KK....',
+    '.......KKK......',
+    '....KKKHHLKK....',
+    '...KHFFSSSLaK...',
+    '...KFKKKKKaFK...',
+    '...KwK....KSFK..',
+    '....KwK...KSLK..',
+    '.....KwK..KSLK..',
+    '......KwK.KFK...',
+    '.......KwKKFK...',
+    '........KwFLK...',
+    '.........KKK....',
     '................',
     '................',
     '................',
   ],
 });
 
-// An umbrite bow: a recurve of the hollow metal, the limbs swept forward and the tips curled back away from the archer,
-// the hollow dark down each limb.
+// An umbrite bow: two straight deep limbs of the dark metal two texels thick their whole length, meeting at the grip
+// in a sharp angle like a drawn brow, strung taut from tip to tip.
 icon('umbrite_bow', {
-  pal: { K: 'root.0', L: 'umbra.lt', F: 'umbra.face', S: 'umbra.sh', D: 'umbra.dk' },
+  pal: { K: 'root.0', F: 'umbra.face', L: 'umbra.lt', S: 'umbra.sh', a: 'gloom.lt', w: 'salt' },
   px: [
     '................',
-    '.....KKKK.......',
-    '....KLLFFKK.....',
-    '...KLKDDFFLK....',
-    '..KLK.KSDDFLK...',
-    '.KLFKK.KKSDSFK..',
-    '.KLK..K..KDDSK..',
-    '..K....K..KDSSK.',
-    '........K.KDDSK.',
-    '.........K.KDFK.',
-    '..........K.KFK.',
-    '..........KKFK..',
-    '.........KSFK...',
-    '........KFFK....',
-    '.........KK.....',
+    '....KKKKKK......',
+    '...KLLLLLLKK....',
+    '..KSSFFFFSLLK...',
+    '..KwKKKKKSSaFK..',
+    '...KwK...KaSFK..',
+    '....KwK...KSSFK.',
+    '.....KwK...KFFK.',
+    '......KwK..KFFK.',
+    '.......KwK.KFFK.',
+    '........KwKKFFK.',
+    '.........KwKSFK.',
+    '..........KwSK..',
+    '...........KK...',
+    '................',
     '................',
   ],
 });
@@ -1166,25 +1167,26 @@ icon('noctrium_bow', {
   ],
 });
 
-// An aether bow: light and long, each limb two thin rails of the metal joined by struts, open between them.
+// An aether bow: a long fine bow of the light metal, its limbs one texel thick their whole length and sweeping wide,
+// strung from tip to tip.
 icon('aether_bow', {
-  pal: { K: 'root.0', H: 'aether.hi', L: 'aether.lt', F: 'aether.face' },
+  pal: { K: 'root.0', F: 'aether.face', H: 'aether.hi', L: 'aether.lt', a: 'snow.lt', w: 'salt' },
   px: [
     '................',
-    '...KKKKKK.......',
-    '..KHLLLLLKK.....',
-    '..KLKLKKLLLK....',
-    '..KLKKLLKLKLK...',
-    '...K.KKKLLKLFK..',
-    '......K.KKFFFK..',
-    '.......K.KFKFFK.',
-    '........K.KFKFK.',
-    '.........KKFKFK.',
-    '..........KKFFK.',
-    '...........KKFK.',
-    '..........KFFLK.',
-    '...........KKK..',
-    '................',
+    '..KKK...........',
+    '.KHLLKKK........',
+    '.KwKKLLLK.......',
+    '..KwKKKLLKK.....',
+    '...KwK.KKLaK....',
+    '....KwK.KaFK....',
+    '.....KwK.KKFK...',
+    '......KwK.KFFK..',
+    '.......KwK.KFK..',
+    '........KwKKFK..',
+    '.........KwKKFK.',
+    '..........KwKFK.',
+    '...........KwLK.',
+    '............KK..',
     '................',
   ],
 });
@@ -1212,48 +1214,48 @@ icon('prism_bow', {
   ],
 });
 
-// An eclipse bow: a deep crescent of the violet iron, thick at the grip and drawn to two sharp horns, a lees vein
-// along its back.
+// An eclipse bow: a crescent of the violet metal, broad at the grip and narrowing to two horns at the tips, the
+// string drawn across it from horn to horn.
 icon('eclipse_bow', {
-  pal: { K: 'root.0', H: 'eclipse.lt', L: 'eclipse.face', F: 'eclipse.sh', S: 'eclipse.dk', v: 'eclipse.lt', a: 'stone.lt' },
+  pal: { K: 'root.0', F: 'eclipse.face', H: 'eclipse.hi', L: 'eclipse.lt', S: 'eclipse.sh', w: 'salt' },
   px: [
     '................',
     '................',
-    '...KKKKKKK......',
-    '..KHvLLLvvKK....',
-    '..KLKKFFLLvvK...',
-    '...KFKKKSFLLvK..',
-    '....K.K.KSSFLaK.',
-    '.......K.KSFLK..',
-    '........K.KSFK..',
-    '.........KKSFK..',
-    '..........KKFK..',
-    '.........KSKLK..',
-    '..........KFLK..',
+    '..KKKKKKK.......',
+    '.KHFFFFLLKK.....',
+    '.KwKKKSSFLLK....',
+    '..KwK.KKSSLFK...',
+    '...KwK..KSSFK...',
+    '....KwK..KSFFK..',
+    '.....KwK..KSFK..',
+    '......KwK.KSFK..',
+    '.......KwK.KFK..',
+    '........KwKKFK..',
+    '.........KwKFK..',
+    '..........KwLK..',
     '...........KK...',
-    '................',
     '................',
   ],
 });
 
-// Nihan's bow: short thick limbs of dressed stone cut in square blocks and pinned together, a cut line in each block
-// holding the ember's light, from the base of the eighth stone.
+// The Cairn's bow: limbs of dressed stone in short straight lengths, each joint closed with the ember the first comers
+// set in their work, strung from tip to tip.
 icon('cairn_bow', {
-  pal: { K: 'root.0', G: 'stone.lt', H: 'stone.face', J: 'stone.sh', M: 'stone.dk', y: 'ember.hi' },
+  pal: { K: 'root.0', F: 'stone.face', L: 'stone.lt', S: 'stone.sh', e: 'ember.hi', f: 'ember.lt', w: 'salt' },
   px: [
     '................',
     '................',
-    '....KKKKKK......',
-    '...KGGGGGGKK....',
-    '...KHyHJHyGGK...',
-    '....KKJJKJHHK...',
-    '......KKKJMyHK..',
-    '.......K.KKJHK..',
-    '........KKMMHK..',
-    '.........KMJHK..',
-    '..........KyHK..',
-    '..........KJHK..',
-    '...........KK...',
+    '......KKKK......',
+    '....KKLLeLK.....',
+    '...KFeSSSFLK....',
+    '...KwKKKKSfFK...',
+    '....KwK..KSFFK..',
+    '.....KwK..KSeK..',
+    '......KwK.KSFK..',
+    '.......KwKKSFK..',
+    '........KwKeK...',
+    '.........KwFK...',
+    '..........KK....',
     '................',
     '................',
     '................',
