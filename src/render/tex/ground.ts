@@ -2940,10 +2940,10 @@ tile('snowy_side', {
 
 // Ice: a clear sheet in the aether's light step with soft planes of deeper ice a step down where it is thick, and a
 // fleck of light here and there; no stick, no stroke. Round 4: three tone groups of two quiet variants, from a clear group
-// to a deep one, read by patches many blocks across. One rare variant in eight: a fracture straight through the sheet, lit
+// to a deep one, read by patches many blocks across. One rare variant in twelve: a fracture straight through the sheet, lit
 // along its upper face with the deep ice dark under it, or a cluster of bubbles held in it. It turns.
 tile('ice', {
-  kind: 'glass', rot: 'turn', rare: 8,
+  kind: 'glass', rot: 'turn', rare: 12,
   pal: { h: 'aether.hi', a: 'aether.lt', b: 'aether.face', c: 'aether.sh' },
   v: [
     { g: 0,
