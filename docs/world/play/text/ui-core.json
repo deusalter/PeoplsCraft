@@ -31,5 +31,8 @@
  "ui.core:buff_def": "+{n} defense",
  "ui.core:buff_heal": "+{n}% healing",
  "ui.core:buff_speed": "+{n}% speed",
- "ui.core:buff_ends": "Ends when its time runs out"
+ "ui.core:buff_ends": "Ends when its time runs out",
+ "ui.core:coord_x": "x {n}",
+ "ui.core:coord_y": "y {n}",
+ "ui.core:coord_z": "z {n}"
 }

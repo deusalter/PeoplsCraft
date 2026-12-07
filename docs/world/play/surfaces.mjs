@@ -583,8 +583,8 @@ for (const [key, steps] of CODEX) {
 /** The core's words of step 6 (ui-core.json), and the slots of those that take any. */
 const UI_CORE = ['small', 'sell_again', 'sells_for', 'sells_stack', 'pack', 'body', 'states', 'making', 'skills', 'lees', 'level', 'practice', 'practice_to',
   'no_states', 'lay_out', 'make', 'not_read_here', 'patterns_of', 'fitted_can', 'fitted_cannot', 'loosen', 'trade', 'speak', 'of',
-  'feeders', 'whole_set', 'by_hand', 'patterns', 'patterns_by_hand', 'buff_def', 'buff_heal', 'buff_speed', 'buff_ends'];
-const UI_CORE_SLOTS = { feeders: ['{n}'], buff_def: ['{n}'], buff_heal: ['{n}'], buff_speed: ['{n}'], sells_for: ['{price}'], sells_stack: ['{price}', '{total}'], level: ['{n}'], practice_to: ['{xp}', '{need}', '{n}'], patterns_of: ['{station}'], of: ['{n}', '{of}'] };
+  'feeders', 'whole_set', 'by_hand', 'patterns', 'patterns_by_hand', 'buff_def', 'buff_heal', 'buff_speed', 'buff_ends', 'coord_x', 'coord_y', 'coord_z'];
+const UI_CORE_SLOTS = { feeders: ['{n}'], buff_def: ['{n}'], buff_heal: ['{n}'], buff_speed: ['{n}'], sells_for: ['{price}'], sells_stack: ['{price}', '{total}'], level: ['{n}'], practice_to: ['{xp}', '{need}', '{n}'], patterns_of: ['{station}'], of: ['{n}', '{of}'], coord_x: ['{n}'], coord_y: ['{n}'], coord_z: ['{n}'] };
 /** The benches lane's words of step 6 (ui-benches.json), and the slots of those that take any. */
 const UI_BENCHES = ['sort_pack', 'sort_chest', 'works', 'from', 'secs', 'only_bed', 'no_ore', 'needs_fuel', 'built_in', 'hollow', 'hollow_tip',
   'bed_lit', 'bed_cold', 'bed_heats', 'fuel_for', 'no_fire', 'fuel_below',
@@ -626,7 +626,7 @@ const UI_CREW_SLOTS = { cooling: ['{s}'], way: ['{n}', '{dir}'], at: ['{x}', '{z
   for (const k of UI_CREW) e('ui.crew', k, 'ui-crew', UI_CREW_SLOTS[k] ? { slots: UI_CREW_SLOTS[k] } : {});
   // -- lane menus: entries here
   {
-    const UI_MENUS = ['worlds', 'play', 'no_world', 'no_world_how', 'delete_ask', 'undone', 'world_line', 'seed', 'type_name', 'try_in', 'try_again', 'resume', 'crew', 'leave', 'leave_server', 'retry', 'leave_unsaved', 'place', 'here', 'done', 'preset_own', 'tab.interface', 'tip.resolution', 'tip.adaptive', 'tip.filtering', 'tip.msaa', 'tip.fxaa', 'tip.bloom', 'tip.tonemap', 'mouse.left', 'mouse.right', 'mouse.middle', 'shed', 'lie', 'fell_at', 'address_empty', 'address_bad', 'name_form', 'wait_minute', 'try_n'];
+    const UI_MENUS = ['worlds', 'play', 'no_world', 'no_world_how', 'delete_ask', 'undone', 'world_line', 'seed', 'type_name', 'try_in', 'try_again', 'resume', 'crew', 'leave', 'leave_server', 'retry', 'leave_unsaved', 'place', 'here', 'done', 'preset_own', 'tab.interface', 'tip.resolution', 'tip.adaptive', 'tip.filtering', 'tip.msaa', 'tip.fxaa', 'tip.bloom', 'tip.tonemap', 'mouse.left', 'mouse.right', 'mouse.middle', 'shed', 'lie', 'fell_at', 'address_empty', 'address_bad', 'name_form', 'wait_minute', 'try_n', 'coords', 'tip.coords'];
     const UI_MENUS_SLOTS = { 'delete_ask': ['{name}'], 'world_line': ['{n}', '{date}', '{seed}'], 'try_in': ['{n}'], 'try_n': ['{n}'], 'place': ['{name}', '{address}'], 'here': ['{n}'], 'shed': ['{n}'], 'lie': ['{x}', '{z}'], 'fell_at': ['{x}', '{z}'] };
     for (const k of UI_MENUS) e('ui.menus', k, 'ui-menus', UI_MENUS_SLOTS[k] ? { slots: UI_MENUS_SLOTS[k] } : {});
   }
@@ -888,8 +888,6 @@ L('hud', 'no_arrows', HUD, '  ·  no arrows', { now: '  ·  no arrows' });
 L('hud', 'saved', HUD, "'Saved'", { now: 'Saved' });
 L('hud', 'level', HUD, 'Lv ${st.level}', { now: 'Lv {n}', alsoAt: [[ROSTER, 'Lv ${m.level}']], note: 'the level on the HUD, and the level of each player in the list held open by Tab (src/ui/roster.ts)' });
 L('hud', 'dodged', PLY, "'Dodged'", { now: 'Dodged', note: 'a word that floats up over a player when a blow does no harm' });
-L('hud', 'coords', HUD, 'X ${x}  Y ${y}  Z ${z}  ·  ${Math.floor(min / 60)}', { now: 'X {x}  Y {y}  Z {z}  ·  {h}:{mm}', voice: 'label',
-  note: 'the line of position and time of day under the compass; {h} is the hour and {mm} the minutes in two digits. The font has no middle dot: the code writes the line as the text gives it' });
 L('hud', 'dist.m', HUD, "' m'", { now: '{n} m', limit: 16, alsoAt: [[ROSTER, 'me.z))} m`'], [HUD, '${d} m`']],
   note: 'the distance under the compass marker, below 1000, the distance to another player in the list held open by Tab (src/ui/roster.ts), and the distance on a ping marker in the world (src/ui/hud.ts); {n} is a whole number' });
 // the name tag over another player, and the label of a ping

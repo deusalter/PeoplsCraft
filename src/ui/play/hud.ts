@@ -40,6 +40,7 @@ export interface HudGame extends PlayGame {
   readonly world: PlayGame['world'] & Parameters<typeof pingAt>[0];
   readonly player: PlayGame['player'];
   readonly paused: boolean;
+  readonly cfg: { readonly settings: { readonly coords: boolean } };
 }
 
 /** What the crosshair is on, as the tick found it: a block, or a creature. */
@@ -333,10 +334,12 @@ export class PlayHud {
     return t > 0.5 && t < 0.98 ? { n: (Math.floor(this.g.clock) % 8) + 1, of: 8 } : null;
   }
 
-  /** The place line under the compass: where the player stands and the hour. */
-  private place(): string {
-    const g = this.g, p = g.player, tod = ((g.clock % 1) * 24 + 6) % 24, min = Math.floor(tod * 60);
-    return tx('hud:coords', { x: Math.floor(p.x), y: Math.floor(p.y), z: Math.floor(p.z), h: Math.floor(min / 60), mm: String(min % 60).padStart(2, '0') });
+  /** The place line under the compass, only while the setting Coordinates is on (H2): "x -104  y 64  z 2210", the
+   *  three written apart by two spaces, which the text itself may not hold. */
+  private place(): string | undefined {
+    if (!this.g.cfg.settings.coords) return undefined;
+    const p = this.g.player;
+    return [tx('ui.core:coord_x', { n: Math.floor(p.x) }), tx('ui.core:coord_y', { n: Math.floor(p.y) }), tx('ui.core:coord_z', { n: Math.floor(p.z) })].join('  ');
   }
 
   private bars(m: ReturnType<typeof hudModel>): HudView['bars'] {

@@ -36,11 +36,13 @@ import { since } from '../kit/screens/play/common';
 export interface Settings { preset: string; gfx: GfxSettings; sens: number; sfx: number; music: number; bob: boolean;
   shake: number; autoJump: boolean; autoTool: boolean; flyToggle: boolean; rawMouse: boolean;
   /** The interface's scale: 0 for Auto, else a whole number of pixels to the unit. */
-  uiScale: number }
+  uiScale: number;
+  /** Whether the place is written under the compass: off at first (H2). */
+  coords: boolean }
 const KEY = 'cairnlight.settings' /* working name kept so saved settings survive the rename */;
 export function loadSettings(): Settings {
   const def: Settings = { preset: 'medium', gfx: { ...PRESETS.medium }, sens: 1, sfx: 0.8, music: 0.45, bob: true,
-    shake: 1, autoJump: false, autoTool: true, flyToggle: true, rawMouse: false, uiScale: 0 };
+    shake: 1, autoJump: false, autoTool: true, flyToggle: true, rawMouse: false, uiScale: 0, coords: false };
   let s: Settings = def;
   try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (j) s = { ...def, ...j, gfx: { ...def.gfx, ...(j.gfx || {}) } }; } catch { /* first run */ }
   // the web menus kept the scale as a fraction to zoom by (0.625 to 2); the drawn interface takes a whole number, and an
@@ -180,6 +182,7 @@ function settingRows(scales: () => number): { key: string; name: string; icon: s
           values: () => [tx('menu:ui_auto'), ...Array.from({ length: Math.max(1, scales()) }, (_, i) => String(i + 1))],
           at: (s) => Math.min(s.uiScale, Math.max(1, scales())), set: (s, at) => { s.uiScale = at; },
         },
+        { kind: 'switch', key: 'coords', label: tx('ui.menus:coords'), tip: tx('ui.menus:tip.coords'), get: (s) => s.coords, set: (s, v) => { s.coords = v; } },
       ],
     },
   ];

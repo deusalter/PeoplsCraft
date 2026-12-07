@@ -261,7 +261,6 @@
  "hud:no_arrows": "no arrows",
  "hud:saved": "Saved",
  "hud:dodged": "Dodged",
- "hud:coords": "X {x}, Y {y}, Z {z}, {h}:{mm}",
  "hud:compass.n": "N",
  "hud:compass.ne": "NE",
  "hud:compass.e": "E",
