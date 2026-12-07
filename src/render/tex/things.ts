@@ -107,23 +107,105 @@ export function drawBlockIcon(id: number, h: number, tint: number, out: Uint8Cla
     }
     return;
   }
-  // iso cube, or a slab of height h whose top face is lowered and whose sides are cut short
-  // drawn at sixteen pixels a side, the density of every drawn icon, and shown at two screen pixels a pixel like them,
-  // with its outline one icon pixel wide: a slot row holds one pixel size whether the thing in it is a block or not
-  const top = face(2), left = face(4), right = face(0), drop = 7.5 * (1 - h), S = new Uint8ClampedArray(16 * 16 * 4);
-  for (let py = 0; py < 16; py++) for (let px = 0; px < 16; px++) {
-    const x = px + 0.5, y = py + 0.5, dx = (x - 8) / 8, dy = (y - 0.5 - drop) / 3.75;
-    const u = (dx + dy) / 2, v = (dy - dx) / 2;
-    // the two front edges of the top face are its lit lip, one step lighter
-    if (u >= 0 && u < 1 && v >= 0 && v < 1) { put(px, py, top, u * 16, v * 16, u * 16 >= 14 || v * 16 >= 14 ? -1 : 0, S, 16); continue; }
-    if (x < 8) { const vv = (y - (4.25 + x * 0.469)) / 7.5; if (vv >= 1 - h && vv < 1) put(px, py, left, x * 2, vv * 16, 1, S, 16); }
-    else { const vv = (y - (8 - (x - 8) * 0.469)) / 7.5; if (vv >= 1 - h && vv < 1) put(px, py, right, (x - 8) * 2, vv * 16, 2, S, 16); }
+  // iso cube, or a slab of height h whose top face is lowered and whose sides are cut short. Drawn at sixteen pixels a
+  // side and shown at two screen pixels a pixel like every drawn icon, each face is not the whole tile squeezed in (that
+  // halved its texels and turned every tile to speckle) but a window of seven by seven texels cut from it at one texel a
+  // pixel, where the tile says most of what it is: the seams of planks, the mouth of a furnace, the cut of an altar.
+  // The cube is laid on whole pixels: a top diamond 14 wide and 7 tall stepping two across for one down, two side faces
+  // of 7 columns, the outline round it on the tile's outer ring.
+  const top = face(2), left = face(4), right = face(0), S = new Uint8ClampedArray(16 * 16 * 4);
+  const wt = cropOf(b.faces[2], 'top'), wl = cropOf(b.faces[4], h < 1 ? 'slab' : 'side'), wr = cropOf(b.faces[0], h < 1 ? 'slab' : 'side');
+  const lift = Math.round(7 * (1 - h)), V = 7 - lift;
+  // a see-through face (glass) keeps a body on a dark slot: an empty texel takes the face's palest colour four steps darker
+  const through = !opaque ? palest(b.faces[2]) : null;
+  const putT = (x: number, y: number, fc: Face, u: number, v: number, dark: number, name: string): void => {
+    put(x, y, fc, u, v, dark, S, 16);
+    if (through && !S[(y * 16 + x) * 4 + 3]) {
+      const [r, g, bb] = entry(stepped(through, 4 + dark)).rgb, d = (y * 16 + x) * 4;
+      S[d] = r; S[d + 1] = g; S[d + 2] = bb; S[d + 3] = 255;
+    }
+    void name;
+  };
+  for (let y = 1; y <= 14; y++) for (let x = 1; x <= 14; x++) {
+    const ty = y - lift, half = x <= 7 ? x : 15 - x; // half: 1 at the outer columns, 7 at the middle two
+    const rowTop = 4 - ((half - 1) >> 1), rowBot = 4 + ((half - 1) >> 1); // rows of the top diamond in this column
+    if (ty >= rowTop && ty <= rowBot) {
+      const px = x + 0.5 - 8, py = ty + 0.5 - 1, A = (px / 7 + py / 3.5) / 2, B = (py / 3.5 - px / 7) / 2;
+      const i = Math.max(0, Math.min(6, Math.floor(A * 7))), j = Math.max(0, Math.min(6, Math.floor(B * 7)));
+      putT(x, y, top, wt[0] + i, wt[1] + j, 0, b.faces[2]);
+    } else if (ty > rowBot && ty <= rowBot + V) {
+      const j = ty - rowBot - 1 + (7 - V);
+      if (x <= 7) putT(x, y, left, wl[0] + x - 1, wl[1] + j, 1, b.faces[4]);
+      else putT(x, y, right, wr[0] + x - 8, wr[1] + j, 2, b.faces[0]);
+    }
   }
-  outline(S, 16);
+  ring(S);
   for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
     const s = (((y >> 1) << 4) | (x >> 1)) << 2, d = (y * 32 + x) << 2;
     out[d] = S[s]; out[d + 1] = S[s + 1]; out[d + 2] = S[s + 2]; out[d + 3] = S[s + 3];
   }
+}
+
+/** The palest colour a tile's variant 0 is drawn in, by palette name. */
+function palest(name: string): string | null {
+  const d = TILES.get(name);
+  if (!d) return null;
+  let best: string | null = null, bl = -1;
+  for (const row of d.v[0].px) for (const ch of row) {
+    if (ch === '.') continue;
+    const e = d.pal[ch], n = typeof e === 'string' ? e : e.c, l = lum(...entry(n).rgb);
+    if (l > bl) { bl = l; best = n; }
+  }
+  return best;
+}
+
+/** Where a face's window is cut from, by tile name, where the search below would pick a weaker place. */
+const CROP: Readonly<Record<string, readonly [number, number]>> = {
+  // glass from its corner, so its frame runs along the cube's edges and a streak crosses each face
+  glass: [0, 0],
+};
+
+/**
+ * The window of seven by seven texels of a tile's variant 0 that a block icon shows on one face: the one with the most
+ * drawn edges in it and the most of the tile's rarer colours (a mark, a mouth, a seam), a little nearer the middle on a
+ * tie. A side face keeps its top rows (a turf fringe, a lid) when they hold a colour the rest of the tile does not; a
+ * slab's side is cut from the bottom of its tile, where the slab is drawn.
+ */
+function cropOf(name: string, as: 'top' | 'side' | 'slab'): readonly [number, number] {
+  const fixed = CROP[name];
+  if (fixed) return fixed;
+  const d = TILES.get(name);
+  if (!d) return [4, as === 'slab' ? 9 : 4];
+  const px = d.v[0].px, pal = d.pal;
+  const L = (ch: string): number => { if (ch === '.') return -1; const e = pal[ch]; const [r, g, b] = entry(typeof e === 'string' ? e : e.c).rgb; return lum(r, g, b); };
+  const lv: number[][] = px.map((row) => [...row].map(L));
+  const freq = new Map<string, number>();
+  for (const row of px) for (const ch of row) freq.set(ch, (freq.get(ch) ?? 0) + 1);
+  // a texel says more the rarer its colour in the tile and the further that colour is from the tile's main one
+  let dom = '.', dn = 0;
+  for (const [ch, n] of freq) if (ch !== '.' && n > dn) { dom = ch; dn = n; }
+  const LD = L(dom), worth = new Map<string, number>();
+  for (const [ch, n] of freq) worth.set(ch, ch === '.' ? 0 : 40 * Math.max(0, 1 - n / 40) * Math.min(1, Math.abs(L(ch) - LD) / 80) ** 2);
+  let best: [number, number] = [4, 4], bestS = -1e9;
+  const ys = as === 'slab' ? [9] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+  for (const oy of ys) for (let ox = 0; ox <= 9; ox++) {
+    let s = 0;
+    for (let j = 0; j < 7; j++) for (let i = 0; i < 7; i++) {
+      const a = lv[oy + j][ox + i];
+      if (i < 6) s += Math.min(15, Math.abs(a - lv[oy + j][ox + i + 1]));
+      if (j < 6) s += Math.min(15, Math.abs(a - lv[oy + j + 1][ox + i]));
+      s += worth.get(px[oy + j][ox + i]) ?? 0;
+    }
+    s -= 6 * Math.hypot(ox - 4.5, oy - 4.5);
+    if (s > bestS) { bestS = s; best = [ox, oy]; }
+  }
+  if (as === 'side') {
+    // a fringe along the top of a side tile: rows 0 and 1 hold colours rare below them
+    let fr = 0;
+    for (let j = 0; j < 2; j++) for (let i = 0; i < 16; i++) if (!px.slice(4).some((r) => r.includes(px[j][i]))) fr++;
+    if (fr >= 8) best = [best[0], 0];
+  }
+  return best;
 }
 
 /**
@@ -150,6 +232,30 @@ function outline(out: Uint8ClampedArray, N = 32): void {
     if (x === 0 || y === 0 || x === N - 1 || y === N - 1 || outside[p - 1] || outside[p + 1] || outside[p - N] || outside[p + N]) edge.push(p);
   }
   for (const p of edge) { out[p * 4] = OUT[0]; out[p * 4 + 1] = OUT[1]; out[p * 4 + 2] = OUT[2]; }
+  rim(out, edge, N);
+}
+
+/** root.0 on every empty pixel beside the cube (not in a hole of it), so its faces keep every pixel they were laid on. */
+function ring(out: Uint8ClampedArray, N = 16): void {
+  const M = N * N, outside = new Uint8Array(M), stack: number[] = [];
+  for (let i = 0; i < N; i++) stack.push(i, (N - 1) * N + i, i * N, i * N + N - 1);
+  while (stack.length) {
+    const p = stack.pop()!;
+    if (outside[p] || out[p * 4 + 3]) continue;
+    outside[p] = 1;
+    const x = p % N, y = (p / N) | 0;
+    if (x > 0) stack.push(p - 1);
+    if (x < N - 1) stack.push(p + 1);
+    if (y > 0) stack.push(p - N);
+    if (y < N - 1) stack.push(p + N);
+  }
+  const edge: number[] = [], solid = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < N && y < N && out[(y * N + x) * 4 + 3] > 0;
+  for (let p = 0; p < M; p++) {
+    if (!outside[p]) continue;
+    const x = p % N, y = (p / N) | 0;
+    if (solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1)) edge.push(p);
+  }
+  for (const p of edge) { out[p * 4] = OUT[0]; out[p * 4 + 1] = OUT[1]; out[p * 4 + 2] = OUT[2]; out[p * 4 + 3] = 255; }
   rim(out, edge, N);
 }
 
