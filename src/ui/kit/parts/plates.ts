@@ -96,31 +96,48 @@ export function compass(o: CompassOpts): Node {
         else s.fill(x, 5, 1, 2, 'root.4');
       }
       const marks = [...(o.marks ?? [])].sort((a, b) => MARK_ORDER[a.kind] - MARK_ORDER[b.kind]);
-      // where each friend's head will stand, so that a mark drawn before it steps aside rather than lie under it
-      const heads: number[] = [];
-      const placeOf = (m: CompassMark): number => {
-        const d = Math.max(-HALF + 3, Math.min(HALF - 3, along(m.deg, o.heading)));
-        // A mark that would touch a wind's letter stands aside from it, 3 clear: a head against the N merged with it.
-        const mw = m.kind === 'friend' ? 10 : m.kind === 'ping' ? 9 : 7;
-        let left = mid + d - 3 - (m.kind === 'friend' || m.kind === 'ping' ? 1 : 0);
+      // A mark that would touch a wind's letter stands aside from it, 3 clear: a head against the N merged with it.
+      const aside = (at: number, mw: number): number => {
+        let left = at;
         for (const [a, b] of winds) {
           if (left + mw - 1 < a - WIND_CLEAR || left > b + WIND_CLEAR) continue;
           left = left + mw / 2 < (a + b + 1) / 2 ? a - WIND_CLEAR - mw : b + WIND_CLEAR + 1;
         }
         return left;
       };
-      for (const m of marks) if (m.kind === 'friend') heads.push(placeOf(m));
+      const placeOf = (m: CompassMark): number => {
+        const d = Math.max(-HALF + 3, Math.min(HALF - 3, along(m.deg, o.heading)));
+        const mw = m.kind === 'friend' ? 10 : m.kind === 'ping' ? 9 : 7;
+        return aside(mid + d - 3 - (m.kind === 'friend' || m.kind === 'ping' ? 1 : 0), mw);
+      };
+      // Friends' heads that would touch fold into one, the first seat's, with "+2" in the small face after it, at the
+      // middle of their places: side by side Wren and Ada stood flush, and three at one bearing lay over each other.
+      type Fold = { seats: number[]; lefts: number[] };
+      const folds: Fold[] = [];
+      for (const f of marks.filter((m) => m.kind === 'friend').map((m) => ({ seat: (m as { seat: number }).seat, left: placeOf(m) })).sort((a, b) => a.left - b.left)) {
+        const last = folds[folds.length - 1];
+        if (last && f.left < last.lefts[last.lefts.length - 1] + 11) { last.seats.push(f.seat); last.lefts.push(f.left); } else folds.push({ seats: [f.seat], lefts: [f.left] });
+      }
+      // where each fold will stand, so that a mark drawn before it steps aside rather than lie under it
+      const heads: { x: number; w: number; seat: number; more: string }[] = folds.map((f) => {
+        const more = f.seats.length > 1 ? `+${f.seats.length - 1}` : '';
+        const w = 10 + (more ? 1 + measure(more, SMALL) : 0);
+        const at = Math.round(f.lefts.reduce((a, b) => a + b, 0) / f.lefts.length);
+        return { x: aside(Math.max(2, Math.min(COMPASS_W - 1 - w, at)), w), w, seat: Math.min(...f.seats), more };
+      });
       for (const m of marks) {
+        if (m.kind === 'friend') continue;
         let left = placeOf(m);
-        if (m.kind !== 'friend') {
-          // over a head by more than 3 units: a unit at a time aside, up to 6
-          const mw = m.kind === 'ping' ? 9 : 7;
-          const over = (x: number) => heads.some((h) => Math.min(x + mw, h + 10) - Math.max(x, h) > 3);
-          for (let k = 1; k <= 6 && over(left); k++) left = over(left - k) ? (over(left + k) ? left : left + k) : left - k;
-        }
-        if (m.kind === 'friend') s.map(HEADS[m.seat - 1], left, 1);
-        else if (m.kind === 'ping') s.draw(PING, left, 3, { tint: SEATS[m.seat - 1] });
+        // over a head by more than 3 units, or over a fold's count at all: a unit at a time aside, up to 12
+        const mw = m.kind === 'ping' ? 9 : 7;
+        const over = (x: number) => heads.some((h) => Math.min(x + mw, h.x + h.w) - Math.max(x, h.x) > (h.more ? 0 : 3));
+        for (let k = 1; k <= 12 && over(left); k++) left = over(left - k) ? (over(left + k) ? left : left + k) : left - k;
+        if (m.kind === 'ping') s.draw(PING, left, 3, { tint: SEATS[m.seat - 1] });
         else s.map(COMPASS_MARKS[m.kind], left, 3);
+      }
+      for (const h of heads) {
+        s.map(HEADS[h.seat - 1], h.x, 1);
+        if (h.more) s.text(h.more, h.x + 11, 3, 'salt', false, SMALL);
       }
       s.unclip();
       // The heading's two marks stand aside while a wind's letter stands on them: drawn over it, the N read as struck.
