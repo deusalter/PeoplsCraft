@@ -17,8 +17,6 @@ import { active, onDeath, type SimPlayer } from './player';
 import type { Realm } from './realm';
 import type { Sim } from './sim';
 
-/** Creature states reach the connections within this of the creature (`MOB_R_OUT`). */
-export const MS_R = 88;
 /** Seconds of each player state a hit leaves (2.2.3). */
 export const BURN_S = 3, LOOSE_S = 3;
 /** Creature loosening, base seconds (2.3; `c2` adds to it in part 3). */
@@ -82,7 +80,9 @@ function setMask(realm: Realm, m: Mob, mask: number): void {
   if (mask === m.st) return;
   if (!m.st && mask) realm.mobs.stateList.push(m);
   m.st = mask;
-  realm.sim.sink.emit({ dim: realm.dim, x: m.x, y: m.y, z: m.z, r: MS_R }, ['ms', m.id, mask]);
+  // the host's interest sends it to every connection that has the creature in view, which for one of the eight or an older
+  // animal reaches out to BOSS_R (2.7)
+  realm.sim.sink.emit({ dim: realm.dim }, ['ms', m.id, mask]);
 }
 
 /** One step of the creatures with a state: timers, burning, and water putting fire out. */

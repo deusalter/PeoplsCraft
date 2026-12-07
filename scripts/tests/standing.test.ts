@@ -7,7 +7,9 @@ import { GEN, SEA } from '../../src/core/constants';
 import { B } from '../../src/data/blocks';
 import { NPCS } from '../../src/data/npcs';
 import { MOVE, type StandingKey } from '../../src/data/standing';
-import { breakBlock, dropItem, invOp } from '../../src/sim/actions';
+import { breakBlock, dropItem, invOp, onTalk } from '../../src/sim/actions';
+import { peopleLine } from '../../src/client/peopletext';
+import { txLines } from '../../src/core/text';
 import { placeGate } from '../../src/sim/gates';
 import type { ChunkSource } from '../../src/sim/chunksource';
 import type { Fx, Sink } from '../../src/sim/fx';
@@ -111,6 +113,24 @@ test('every key of MOVE moves exactly the numbers of its row in 6.2', () => {
   };
   assert.deepEqual(Object.keys(MOVE).sort(), Object.keys(ROWS).sort());
   for (const [k, [h, s]] of Object.entries(ROWS)) assert.deepEqual([MOVE[k as StandingKey].h ?? 0, MOVE[k as StandingKey].s ?? 0], [h, s], k);
+});
+
+test('the Standing tab\'s falls name every fall of MOVE, for each people', () => {
+  // a few words of the page's line for each key that lowers a people
+  const SAYS: Partial<Record<StandingKey, string>> = {
+    housed: 'moving into a guest bed', stoneHeld: 'great stone held', bedBroken: 'guest bed broken', overrun: "feeder at a householder's bed",
+    remainsByWall: 'Great remains in a chest', burnedKill: 'kill burned', leesBurned: 'coins burned', fireDeal: 'traded at a fire',
+    unsupplied: 'night unsupplied', stoneDark: 'gone dark', spentLeft: 'spent charge', sitterLost: 'sitter killed',
+    altar2Bait: 'bait laid', marchBroken: 'march broken', fireStruck: 'blow on one of the people',
+  };
+  for (const p of ['h', 's'] as const) {
+    const page = txLines('standing.fall:' + p).join('\n');
+    for (const [k, m] of Object.entries(MOVE) as [StandingKey, (typeof MOVE)[StandingKey]][]) {
+      if ((m[p] ?? 0) >= 0) continue;
+      assert.ok(SAYS[k], `${k} lowers ${p} and has words to look for`);
+      assert.ok(page.includes(SAYS[k]!), `standing.fall:${p} names ${k}`);
+    }
+  }
 });
 
 test('fuel left at a fire: a point for every 4 items, 20 a day for the crew, the day\'s first fuel a dealing', () => {
@@ -268,4 +288,42 @@ test('a gate shut counts once for each kind of gate, since its kit comes back', 
   assert.deepEqual(shut('hollow_gate_kit'), [0, 0], 'the same kit placed and shut again');
   assert.deepEqual(shut('rift_gate_kit'), [0, 15], 'the first Island Gate shut');
   assert.deepEqual(shut('rift_gate_kit'), [0, 0]);
+});
+
+test('the sand step of the Sand Store opens at sand notch 3 and that of the sand people at 5, not when the Deserter moves in', () => {
+  const { sim } = rig(0.3, ['npc:deserter', 'cx:site:fire_ring.seen']);
+  sim.codex.tick();
+  assert.ok(!sim.flags.has('cx:people:sand.sand') && !sim.flags.has('cx:site:sand_store.sand'), 'not with the Deserter alone');
+  standingCheat(sim, ['standing', 's', '400']); sim.codex.tick();
+  assert.ok(sim.flags.has('cx:site:sand_store.sand'), 'where their stores lie, at 3');
+  assert.ok(!sim.flags.has('cx:people:sand.sand'));
+  standingCheat(sim, ['standing', 's', '1500']); sim.codex.tick();
+  assert.ok(sim.flags.has('cx:people:sand.sand'), 'their telling, at 5');
+});
+
+test('a fire\'s people answer a fuel trade and a night\'s token, and at sand notch 5 tell of the stones, each kind once in turn', () => {
+  const { sim, fire: [fx, , fz] } = rig();
+  const said: string[] = [], sink = sim.sink, emit = sink.emit.bind(sink);
+  sink.emit = (to, ev) => { if (ev[0] === 'sy') said.push(ev[2]); emit(to, ev); };
+  standingCheat(sim, ['standing', 's', '200']);
+  const a = stand(sim, 'a', fx + 6, fz);
+  run(sim, 60);
+  const body = sim.realms[0].mobs.list.find((m) => m.active && m.camp)!;
+  const near = (): void => { a.body.teleport(body.x + 1, body.y, body.z); };
+  near();
+  assert.ok(onTalk(sim, a, { t: 'talk', id: body.id }), 'the window opens');
+  assert.equal(said.filter((k) => k.startsWith('fire.tell:')).length, 0, 'no telling below notch 5');
+  a.inv.add({ k: 'coal', n: 16 });
+  assert.equal((near(), invOp)(sim, a, 1, { o: 'give', a: 8 }).ok, true);
+  assert.ok(said.includes('fire.say:fuel_taken'), 'the fuel taken is answered');
+  sim.shared.clock = 0.6; near();
+  assert.equal(invOp(sim, a, 2, { o: 'give', a: 9 }).ok, true);
+  assert.ok(said.includes('fire.say:night_token'), 'the token shown is answered');
+  for (const k of ['fire.say:fuel_taken', 'fire.say:night_token', 'fire.say:walk']) assert.ok(peopleLine(k, 0), `the client has a line for ${k}`);
+  standingCheat(sim, ['standing', 's', '1500']);
+  sim.shared.clock = 0.3;
+  for (let i = 0; i < 6; i++) { a.window = null; near(); onTalk(sim, a, { t: 'talk', id: body.id }); }
+  const told = said.filter((k) => k.startsWith('fire.tell:'));
+  assert.deepEqual(told, [1, 2, 3, 5, 7, 8].map((n) => 'fire.tell:altar' + n), 'each kind of stone once, in turn');
+  for (const k of told) assert.ok(peopleLine(k, 0), k);
 });

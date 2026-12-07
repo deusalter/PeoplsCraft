@@ -6,6 +6,7 @@ import type { Item } from '../../src/data/items';
 import { settle, settleClock, settleShare } from '../../src/sim/bench';
 import type { BlockEnt } from '../../src/sim/voxels';
 import { crew } from './codexlib';
+import { tx } from '../../src/core/text';
 
 function chest(r: ReturnType<typeof crew>, y: number, x = 2): BlockEnt { return r.realm.setEnt(x, y, 2, 'chest', { s: new Array(27).fill(null) })!; }
 /** Put `it` in slot `i` on `day`, as the host's op does. */
@@ -93,4 +94,11 @@ test('opening a chest again the same day applies no more rounds: those past 4 ar
   assert.equal(e.data.s[2].m, after);
   open(r, e, 405); assert.equal(e.data.ls[2], 400, 'part of a round is kept');
   open(r, e, 409); assert.equal(e.data.ls[2], 408);
+});
+
+test('the codex line on settling says where it stops: nothing above height 40 on the living ground', () => {
+  const line = tx('codex.seen:ground:settle');
+  assert.equal(settleShare(0, 40), 0.5); assert.equal(settleShare(0, 41), 0);
+  assert.match(line, /\b40\b/, line);
+  assert.match(line, /hollow/, 'and every step in the hollow');
 });

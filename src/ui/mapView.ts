@@ -4,7 +4,7 @@ import { tx } from '../core/text';
 import { CELL, GROUND_TONE } from '../data/map';
 import { el } from './hud';
 import { type Colour, HEX, SEATS, byCode, ci } from './kit/palette';
-import type { MapModel } from './models/map';
+import { type MapModel, placesPending } from './models/map';
 
 /** What the map asks of the game: its model for a tab and scale, the three messages it sends (10.5), and, when given,
  *  what to do with the pointer and the keys while it is open. */
@@ -96,7 +96,7 @@ export function openMap(root: HTMLElement, host: MapHost): boolean {
   let tab: 0 | 1 | 2 | string = '', scale: 8 | 4 | 2 = 4, kind = 0;
   let m = host.model(tab, scale);
   tab = m.tab;
-  let pan = { x: 0, z: 0 }, panned = false, modelAt = performance.now(), raf = 0, hover: { ux: number; uy: number } | null = null;
+  let pan = { x: 0, z: 0 }, panned = false, modelAt = performance.now(), raf = 0, spent = 0, hover: { ux: number; uy: number } | null = null;
   const wrap = el('div', '#mapwin', root), panel = el('div', 'panel', wrap);
   const tabs = el('div', 'tabs', panel);
   const cv = el('canvas', '', panel); cv.width = W; cv.height = H;
@@ -166,7 +166,7 @@ export function openMap(root: HTMLElement, host: MapHost): boolean {
   }
 
   function drawGround(): void {
-    const c = centre(), d = realmOf(), t0 = performance.now();
+    const c = centre(), d = realmOf(), t0 = performance.now() - spent;
     px.fill(parch);
     if (d < 0) return;
     const x0 = c.x - (W / 2) * scale, z0 = c.z - (H / 2) * scale, cells = m.cells(x0, z0, x0 + W * scale, z0 + H * scale);
@@ -227,8 +227,12 @@ export function openMap(root: HTMLElement, host: MapHost): boolean {
   }
   function frame(): void {
     raf = requestAnimationFrame(frame);
-    if (performance.now() - modelAt > MODEL_MS) refresh(false);
+    // places left unworked by the last model are worked on every frame, and their time comes out of the ground's
+    const t0 = performance.now();
+    if (t0 - modelAt > MODEL_MS || placesPending()) refresh(false);
+    spent = performance.now() - t0;
     draw();
+    spent = 0;
   }
 
   // the pointer: a drag pans, a click sets a mark of the chosen kind, a right-click removes the mark under it

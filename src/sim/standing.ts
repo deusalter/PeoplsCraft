@@ -6,7 +6,7 @@ import { item } from '../data/items';
 import { SUBJECT } from '../data/codex';
 import {
   BURN_COINS, FORGES, FUEL_DAY_MAX, SHUNNED, FUEL_PER_TOKEN, H_NOTCH, MAX, MIN, MOVE, NIGHT_TOKENS, PRICE, S_NOTCH, type StandingKey,
-  WALK, hNotch, notchOf,
+  WALK, WALK_REFUSED, hNotch, notchOf,
 } from '../data/standing';
 import { tx } from '../core/text';
 import { DARK_MOON_DAY } from './clock';
@@ -236,17 +236,28 @@ export function fireOp(s: OpState, op: Extract<InvOp, { o: 'give' }>, ctx: OpCtx
   return { ok: true, snd: 'buy' };
 }
 
-/** After a successful `give` with `a` 8 or 9 (6.6): a dealing at a fire; for 9, `p.fireNight` set to the fire of the open
- *  window and `fed` given. */
+/** After a successful `give` with `a` 8 or 9 (6.6): a dealing at a fire, answered by the one whose window it is; for 9,
+ *  `p.fireNight` set to the fire of the open window and `fed` given. */
 export function fireNight(sim: Sim, p: SimPlayer, a = 9): void {
   move(sim, 'fireDeal');
-  if (a !== 9) return;
   const m = p.window?.mob !== undefined ? sim.realms[0].mobs.byId(p.window.mob) : null;
+  if (m?.camp) sayAt(sim, m, a === 9 ? 'night_token' : 'fuel_taken');
+  if (a !== 9) return;
   if (m?.camp) p.fireNight = m.camp.key;
   p.stats.buffs.set('fed', 120); p.stats.recompute(p.inv);
 }
 /** `talk` to one of a fire's people: true when the fire's window may open for this player (notch 2, 6.6). */
 export function fireTalk(sim: Sim, p: SimPlayer, m: Mob): boolean { return !!m.camp && sim.flags.has('notch:s.2') && !m.camp.foe(p); }
+/** The altar kinds of the living ground whose stones a fire's people tell of (`fire.tell:altar<n>`). */
+const TELL = [1, 2, 3, 5, 7, 8];
+/** Sand notch 5 (6.2): as its window opens, one of a fire's people tells of a kind of stone, each once for the crew in
+ *  turn and then any of them. */
+export function fireTell(sim: Sim, m: Mob): void {
+  if (!sim.flags.has('notch:s.5')) return;
+  const n = TELL.find((k) => !sim.flags.has('told:fire.altar' + k)) ?? TELL[Math.floor(sim.rnd() * TELL.length)];
+  sim.addFlag('told:fire.altar' + n);
+  sim.sink.emit({ dim: 0, x: m.x, y: m.y, z: m.z, r: 40 }, ['sy', m.id, 'fire.tell:altar' + n, 0]);
+}
 /** The player took a night inside this fire's light (`SimPlayer.fireNight`): its people do not strike them tonight. */
 export function fireGuest(camp: Camp, p: SimPlayer): boolean { return p.fireNight === camp.key; }
 
@@ -336,9 +347,13 @@ export function standingCheat(sim: Sim, a: readonly string[]): string {
 
 // ---- the walkers of sand notch 4 (6.4)
 
+/** Whether a small feeder of the player's own is out in the player's realm, wherever it is. */
+export function feederOut(sim: Sim, p: SimPlayer): boolean {
+  return sim.realms[p.dim].mobs.list.some((m) => m.active && m.owner === p.id);
+}
 /** Why a player may not walk with a fire's people now, or null. */
 export function walkRefusal(sim: Sim, p: SimPlayer): 'feeder' | 'staff' | null {
-  if (sim.realms[p.dim].mobs.list.some((m) => m.active && m.owner === p.id)) return 'feeder';
+  if (feederOut(sim, p)) return 'feeder';
   const h = p.inv.held();
   if (h && item(h.k).weapon?.style === 'magic') return 'staff';
   return null;
@@ -353,7 +368,7 @@ export function walkMsg(sim: Sim, p: SimPlayer, m: C2SOf<'walk'>): boolean {
   const fw = (sim.shared.fireWalk ??= {}), d = day(sim);
   if (fw[camp.key]?.[p.id] === d) return false;
   const why = walkRefusal(sim, p);
-  if (why) { sayAt(sim, body, 'walk_refused'); return false; }
+  if (why) { sayAt(sim, body, 'walk_refused', WALK_REFUSED[why]); return false; }
   // the one asked and the nearest of its fire's other fighters
   const near = (q: Mob): number => Math.hypot(q.x - body.x, q.z - body.z);
   const two = [body, ...realm.mobs.list.filter((q) => q !== body && q.active && q.camp === camp && q.def.key === 'ashen_raider').sort((a, b) => near(a) - near(b))].slice(0, 2);
@@ -363,8 +378,9 @@ export function walkMsg(sim: Sim, p: SimPlayer, m: C2SOf<'walk'>): boolean {
   sayAt(sim, body, 'walk');
   return true;
 }
-function sayAt(sim: Sim, m: Mob, kind: string): void {
-  sim.sink.emit({ dim: 0, x: m.x, y: m.y, z: m.z, r: 40 }, ['sy', m.id, 'fire.say:' + kind, Math.floor(sim.rnd() * 8)]);
+/** A fire body says a line of `fire.say:<kind>`: line `n`, or one by chance. */
+function sayAt(sim: Sim, m: Mob, kind: string, n?: number): void {
+  sim.sink.emit({ dim: 0, x: m.x, y: m.y, z: m.z, r: 40 }, ['sy', m.id, 'fire.say:' + kind, n ?? Math.floor(sim.rnd() * 8)]);
 }
 /** Where each walker is bound this second, and the nest it is breaking (by its cell) with the seconds spent. */
 const walkGoal = new WeakMap<Mob, { tx: number; tz: number; nest: string | null; t: number; foe: number; cd: number; held: number; best: number }>();

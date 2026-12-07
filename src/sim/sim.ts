@@ -28,7 +28,7 @@ import { Hub } from './hub';
 import { type RpgShared, exportRpg, gatesWire } from './rpgstate';
 import { psOf, sweep as statesSweep } from './states';
 import { ElderSim } from './elders';
-import { KnownSet, knownTick, markMsg, travelMsg, unmarkMsg } from './known';
+import { KnownSet, knownTick, markMsg, marksSeats, travelMsg, unmarkMsg } from './known';
 import { initStanding, standingTick, walkMsg } from './standing';
 import { askTalk, asksTick, initAsks } from './asks';
 import { sitMsg, stonesTick } from './stones';
@@ -386,6 +386,7 @@ export class Sim {
       for (const p of this.players.values()) if (p.online) l.push(p.slot, p.dim, Math.round(p.body.x), Math.round(p.body.z));
       sink.broadcast({ t: 'where', l });
     }
+    marksSeats(this);
     if (tick % 60 === 0) { const g = JSON.stringify(gatesWire(this)); if (g !== this.gatesSent) { this.gatesSent = g; sink.broadcast({ t: 'gates', l: gatesWire(this) }); } }
     if (this.flagAdd.length || this.flagDel.length) { sink.broadcast({ t: 'flags', add: this.flagAdd, del: this.flagDel }); this.flagAdd = []; this.flagDel = []; }
     if (s.quest !== this.questSent) { this.questSent = s.quest; sink.broadcast({ t: 'quest', index: s.quest }); }

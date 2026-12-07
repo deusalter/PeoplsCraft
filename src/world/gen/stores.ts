@@ -113,15 +113,26 @@ export function planAt(kind: StoreKind, o: Cell, rx: number, rz: number, seed: n
     plan.elder = [ex, q.y + 3, ez];
   } else if (kind === 'quarry_store') {
     if (!cl) return null;
-    const { d, p } = quarryAxes(x, z, cl), y = o[1];
+    const { d, p } = quarryAxes(x, z, cl), top = o[1];
     const at = (a: number, b: number): [number, number] => [x + a * d[0] + b * p[0], z + a * d[1] + b * p[1]];
+    const ground = (a: number, b: number): number => { const [cx, cz] = at(a, b); return cl.heightAt(cx, cz); };
     const box = (a0: number, a1: number, b0: number, b1: number): [number, number, number, number] => {
       const [ux, uz] = at(a0, b0), [vx, vz] = at(a1, b1);
       return [Math.min(ux, vx), Math.min(uz, vz), Math.max(ux, vx), Math.max(uz, vz)];
     };
-    // the cut runs from the back face's middle cell into the rock, then the two rooms lie beyond it
-    const [c0, c1, c2, c3] = box(7, 40, -1, 1);
-    plan.halls.push({ x0: c0, z0: c1, x1: c2, z1: c3, y0: y + 1, y1: y + 3 });
+    // the rooms lie low enough that the rock stands to their roofs' shell; the cut steps down to them a stride at a time
+    let under = Infinity;
+    for (let a = 40; a <= 64; a++) for (let b = -5; b <= 5; b++) under = Math.min(under, ground(a, b));
+    const y = Math.min(top, under - 6);
+    if (top - y > QUARRY_DROP) return null;
+    const floor = (a: number): number => Math.max(y + 1, top + 1 - Math.max(0, a - 7));
+    // the cut runs from the back face's middle cell into the rock, then the two rooms lie beyond it; a stride that steps
+    // down is a stride taller, so the step above leaves the head room it had
+    for (let a = 7; a <= 40; a++) {
+      const [c0, c1, c2, c3] = box(a, a, -1, 1), y0 = floor(a), y1 = floor(a - 1) + 2;
+      for (let b = -2; b <= 2; b++) if (ground(a, b) < y1 + 1) return null;
+      plan.halls.push({ x0: c0, z0: c1, x1: c2, z1: c3, y0, y1 });
+    }
     for (const [a, fit] of [[45, false], [59, true]] as const) { const [cx, cz] = at(a, 0); plan.rooms.push(room(cx, y + 1, cz, fit)); }
     plan.halls.push(hall(plan.rooms[0], plan.rooms[1], y + 1, y + 3));
     // three housings left unfinished in room 0, each a 3 x 3 x 2 of half-dressed stone with one dressed face
@@ -156,6 +167,9 @@ export function planAt(kind: StoreKind, o: Cell, rx: number, rz: number, seed: n
   } else return null;
   return plan;
 }
+
+/** How far below the quarry's floor a Quarry Store's rooms may lie: the 32 strides of its cut step down one each. */
+export const QUARRY_DROP = 32;
 
 /** Inside a room or a passage of the plan: air in the build. */
 function inside(plan: StorePlan, x: number, y: number, z: number): boolean {

@@ -150,6 +150,7 @@ export class Game {
   get spawn(): [number, number, number] | null { return this.invc.bed; }
   /** Recall stone cooldown in seconds; the HUD shades the stone's slot with it. */
   get recallT(): number { return this.invc.recallT; }
+  get feeder(): boolean { return this.invc.feeder; }
   /** Last death as [dimension, x, y, z], shown on the compass until the player walks back to it. */
   get deathAt(): [number, number, number, number] | null { return this.invc.deathAt; }
   /** What the open shop bought from the player and still offers back, oldest first. */
@@ -320,7 +321,7 @@ export class Game {
     st.dead = this.invc.dead = true; st.hp = 0;
     if (c === '') { this.menu.death(tx('fall:cause.none'), 0); return; }
     this.audio.play('death'); this.win.close(true);
-    const line = c === 'fall' ? tx('fall:cause.fall') : c === 'lava' ? tx('fall:cause.lava') : c === 'void' ? tx('fall:cause.void') : c === 'hunger' ? tx('fall:cause.hunger') : c === 'burning' || c === 'spore' || c === 'arm' ? tx('fall:cause.' + c) : c === SHOT ? tx('fall:cause.shot') : tx('fall:cause.slain', { name: c });
+    const line = c === 'fall' ? tx('fall:cause.fall') : c === 'lava' ? tx('fall:cause.lava') : c === 'void' ? tx('fall:cause.void') : c === 'hunger' ? tx('fall:cause.hunger') : c === 'burning' || c === 'arm' ? tx('fall:cause.' + c) : c === SHOT ? tx('fall:cause.shot') : tx('fall:cause.slain', { name: c });
     this.menu.death(line, m.lost, tx('fall:at', { x: m.at[1], y: m.at[2], z: m.at[3] }));
   }
   private onSaved(m: S2COf<'saved'>): void {

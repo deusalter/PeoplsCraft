@@ -10,6 +10,7 @@ import { REACH } from '../../src/data/stones';
 import { trySpawn } from '../../src/sim/spawn';
 import { useBed } from '../../src/sim/player';
 import { altarUse, handDrop, sitterBody, sitting, turnedBy } from '../../src/sim/stones';
+import { stripLines } from '../../src/ui/models/stones';
 import { altarOf, charge, GROUND, type StoneRig, sitRig } from './stoneslib';
 
 const held = (r: StoneRig) => r.sim.shared.night?.held ?? [];
@@ -137,6 +138,31 @@ test('roads, packs and the count: two roads for one player, four for three; a pa
   }
 });
 
+test('a restart mid-night keeps the night: no pack twice, and the draw bodies lost with the restart are made again', () => {
+  const { r, a } = sitRig([1]);
+  charge(r, a, 1, 'heartroot');
+  r.join('b', a.body.x + 1, a.body.z); r.join('c', a.body.x + 2, a.body.z);
+  nightfall(r);
+  const h = held(r)[0], [x, , z] = altarOf(r, 1), a0 = (h.roads[0] * Math.PI) / 180, realm = r.sim.realms[0];
+  const b = r.sim.players.get('b')!;
+  b.modes.god = true;
+  b.body.teleport(x + 0.5 + Math.sin(a0) * (REACH[1] - 20), b.body.y, z + 0.5 + Math.cos(a0) * (REACH[1] - 20));
+  r.second();
+  const [rx, rz] = [x + 0.5 + Math.sin(a0) * REACH[1], z + 0.5 + Math.cos(a0) * REACH[1]];
+  const draw = () => realm.mobs.list.filter((m) => m.active && m.def.hostile && Math.hypot(m.x - rx, m.z - rz) < 12);
+  const n0 = draw().length;
+  assert.ok(n0 >= 2 && h.pending[0] === 0, `the first road's pack stands as bodies (${n0})`);
+  // the restart: the record comes back as a fresh object from the save, and the creatures are not saved
+  for (const m of draw()) realm.mobs.remove(m);
+  r.sim.shared.night!.held = JSON.parse(JSON.stringify(held(r))) as typeof h[];
+  b.body.teleport(x + 0.5, b.body.y, z + 0.5);
+  r.second();
+  assert.deepEqual(held(r)[0].pending, [n0, 2, 2, 2], 'the same pack index is not added again, and the lost bodies are counted again');
+  b.body.teleport(x + 0.5 + Math.sin(a0) * (REACH[1] - 20), b.body.y, z + 0.5 + Math.cos(a0) * (REACH[1] - 20));
+  r.second();
+  assert.equal(held(r)[0].pending[0] + draw().length, n0, 'they come up again when a player comes');
+});
+
 test('a road over open water: its count leaves when a player comes near, and no body stands on the water', () => {
   const { r, a } = sitRig([1]);
   charge(r, a, 1, 'heartroot');
@@ -222,4 +248,21 @@ test('nobody sleeps a held night away: the bed is refused and the clock is not j
   assert.ok(r.sim.shared.clock - clock < 0.01, 'the night was not jumped');
   assert.ok(!r.said(a).includes(tx('toast:night_paid', { n: 350 })), 'not paid');
   assert.equal(r.sim.shared.spent?.length ?? 0, 0, 'no Spent Charge');
+});
+
+test('the held-stone strip is written in lines of the text files, and names the road the player stands on', () => {
+  // a road's bearing runs clockwise from +z, the compass's from north (-z): bearing 90 lies east, 0 south
+  const roads = [3, 2, 0, 1].map((pending, i) => ({ bearing: 90 * i, pending, here: i === 1 }));
+  const s = { stone: 'Vanahar Altar', hand: 72.6, roads, sitter: 'Vejja' };
+  const want = [
+    tx('stone.ui:held_title', { stone: s.stone }),
+    tx('stone.ui:hand', { sitter: s.sitter, hand: 73 }),
+    tx('stone.ui:roads', { n: 6 }),
+    tx('stone.ui:road_here', { dir: tx('hud:compass.e') }),
+  ];
+  assert.deepEqual(stripLines(s), want);
+  for (const [l, has] of [[want[0], s.stone], [want[1], s.sitter], [want[1], '73'], [want[2], '6'], [want[3], tx('hud:compass.e')]]) assert.ok(l.includes(has), `"${l}" shows ${has}`);
+  assert.equal(stripLines({ ...s, roads: roads.map((r, i) => ({ ...r, here: i === 0 })) })[3], tx('stone.ui:road_here', { dir: tx('hud:compass.s') }));
+  assert.deepEqual(stripLines({ ...s, hand: -2, roads: roads.map((r) => ({ ...r, here: false })) }),
+    [want[0], tx('stone.ui:hand', { sitter: s.sitter, hand: 0 }), want[2]], 'off the roads, no line for one; the hand shows no less than 0');
 });

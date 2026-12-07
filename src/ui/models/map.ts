@@ -9,11 +9,10 @@ import { CELL, REGION, groundKind } from '../../data/map';
 import { MOB_LIST } from '../../data/mobs';
 import type { PlayerView } from '../../render/playerView';
 import type { Inventory } from '../../sim/inventory';
-import { seenFires } from '../../sim/known';
 import type { Climate } from '../../world/gen/climate';
 import { elderSites } from '../../world/gen/elders';
 import { storePlan } from '../../world/gen/stores';
-import { STRUCTS, type StructType, regionsNear, structAt, structRow } from '../../world/gen/structures';
+import { STRUCTS, type StructType, structAt, structRow } from '../../world/gen/structures';
 
 export interface MapInput {
   seed: number; gen: number; climate: Climate; rpg: RpgMirror; members: readonly Member[]; pings: readonly Ping[];
@@ -79,32 +78,64 @@ export function storeKey(key: string): { kind: string; rx: number; rz: number } 
 }
 const nameOf = (subject: string, fallback: string): string => SUBJECT.get(subject)?.name ?? fallback;
 
+/** Work on places' origins stops after this many milliseconds of a call and goes on at the next (10.11). */
+const PLACES_MS = 2;
+let until = 0, short = false;
+/** A row's origins over a block of its cells, found a strip of cells at a time; kept per world, realm and area, so a
+ *  newly known cell costs a look through what was found and nothing of the generator. */
+const scans = new Map<string, { sz: number; list: Place[] }>();
+function scan(id: string, t: StructType, sx0: number, sx1: number, sz0: number, sz1: number, v: MapInput, d: number, keep?: (o: [number, number, number]) => boolean): Place[] {
+  let s = scans.get(id);
+  if (!s) { if (scans.size > 20000) scans.clear(); scans.set(id, (s = { sz: sz0, list: [] })); }
+  while (s.sz <= sz1) {
+    if (performance.now() > until) { short = true; break; }
+    for (let sx = sx0; sx <= sx1; sx++) {
+      const o = structAt(t, sx, s.sz, v.seed, d === 0 ? v.climate : null, v.gen);
+      if (o && (!keep || keep(o))) s.list.push(placeOf(t, sx, s.sz, o[0], o[2]));
+    }
+    s.sz++;
+  }
+  return s.list;
+}
+/** An older kind's sites about a region, kept like the scans. */
+const sites = new Map<string, [number, number, string][]>();
+function sitesOf(id: string, kind: string, d: number, x: number, z: number, v: MapInput): [number, number, string][] | null {
+  let l = sites.get(id);
+  if (l) return l;
+  if (performance.now() > until) { short = true; return null; }
+  if (sites.size > 20000) sites.clear();
+  l = elderSites(kind, d, x, z, REGION * 0.75, v.seed, v.climate, v.gen).map(([sx, , sz, site]) => [sx, sz, site]);
+  sites.set(id, l);
+  return l;
+}
+
 /** The places of a realm whose origins lie in known cells, kept until what they are worked out from changes. */
-let placesMemo: { key: string; list: Place[] } | null = null;
+let placesMemo: { key: string; list: Place[]; short: boolean } | null = null;
+/** True while the last places asked for were cut short by their budget: the map asks again at its next frame. */
+export const placesPending = (): boolean => !!placesMemo?.short;
 function placesOf(v: MapInput, d: number): Place[] {
   const r = v.rpg, k = r.known;
   const memoKey = `${v.seed},${v.gen},${d},${k.rev},${r.rev.stores},${r.rev.elders},${v.flags.size}`;
-  if (placesMemo?.key === memoKey) return placesMemo.list;
-  const out: Place[] = [], seen = new Set<string>();
+  if (placesMemo?.key === memoKey && !placesMemo.short) return placesMemo.list;
+  until = performance.now() + PLACES_MS; short = false;
+  const out: Place[] = [], seen = new Set<string>(), base = `${v.seed},${v.gen},${d}`;
   const put = (p: Place): void => { if (!seen.has(p.id)) { seen.add(p.id); out.push(p); } };
   const known = (x: number, z: number): boolean => k.has(d, Math.floor(x / CELL), Math.floor(z / CELL));
   const regions = k.regionKeys(d).map((s) => s.split(',').map(Number) as [number, number]);
   const rows = STRUCTS.filter((t) => t.dim === d && !STORE_ROWS.has(t.key) && (t.since ?? 1) <= v.gen);
+  const fires: [number, number][] = [];
   for (const [rx, rz] of regions) {
     const x0 = rx * REGION, z0 = rz * REGION;
     for (const t of rows) {
       const size = t.cell * 16;
-      for (let sz = Math.floor(z0 / size); sz <= Math.floor((z0 + REGION - 1) / size); sz++)
-        for (let sx = Math.floor(x0 / size); sx <= Math.floor((x0 + REGION - 1) / size); sx++) {
-          const o = structAt(t, sx, sz, v.seed, d === 0 ? v.climate : null, v.gen);
-          if (o && known(o[0], o[2])) put(placeOf(t, sx, sz, o[0], o[2]));
-        }
+      const l = scan(`${base},${rx},${rz},${t.key}`, t, Math.floor(x0 / size), Math.floor((x0 + REGION - 1) / size), Math.floor(z0 / size), Math.floor((z0 + REGION - 1) / size), v, d);
+      for (const p of l) if (known(p.x, p.z)) { put(p); if (t.key === 'fire_ring') fires.push([p.x, p.z]); }
     }
     // older animals' sites, once a crew member has seen the animal (10.2)
     for (const m of MOB_LIST) {
       if (!m.elder || !v.flags.has(cxFlag(m.key, 'sight'))) continue;
-      for (const [x, , z, site] of elderSites(m.key, d, x0 + REGION / 2, z0 + REGION / 2, REGION * 0.75, v.seed, v.climate, v.gen))
-        if (known(x, z)) put({ id: 'elder:' + site, kind: 'elder', name: m.name, icon: 'beast:' + m.key, x, z, killed: r.elders.has(site) });
+      const l = sitesOf(`${base},${rx},${rz},${m.key}`, m.key, d, x0 + REGION / 2, z0 + REGION / 2, v);
+      for (const [x, z, site] of l ?? []) if (known(x, z)) put({ id: 'elder:' + site, kind: 'elder', name: m.name, icon: 'beast:' + m.key, x, z, killed: r.elders.has(site) });
     }
   }
   // the stores the crew has entered, and the Sand Stores the fire people told of (sand notch 3)
@@ -116,14 +147,13 @@ function placesOf(v: MapInput, d: number): Place[] {
   }
   const sand = structRow('sand_store');
   if (d === 0 && sand && v.flags.has('notch:s.3')) {
-    for (const [fx, fz] of seenFires(k, v.seed, v.climate, v.gen))
-      regionsNear(sand, fx, fz, SAND_R, (sx, sz) => {
-        const o = structAt(sand, sx, sz, v.seed, v.climate, v.gen);
-        if (o && (o[0] - fx) ** 2 + (o[2] - fz) ** 2 <= SAND_R * SAND_R) put(placeOf(sand, sx, sz, o[0], o[2]));
-        return false;
-      });
+    const size = sand.cell * 16;
+    for (const [fx, fz] of fires) {
+      const near = (o: [number, number, number]): boolean => (o[0] - fx) ** 2 + (o[2] - fz) ** 2 <= SAND_R * SAND_R;
+      for (const p of scan(`${base},${sand.key}@${fx},${fz}`, sand, Math.floor((fx - SAND_R) / size), Math.floor((fx + SAND_R) / size), Math.floor((fz - SAND_R) / size), Math.floor((fz + SAND_R) / size), v, d, near)) put(p);
+    }
   }
-  placesMemo = { key: memoKey, list: out };
+  placesMemo = { key: memoKey, list: out, short };
   return out;
 }
 function placeOf(t: StructType, rx: number, rz: number, x: number, z: number): Place {

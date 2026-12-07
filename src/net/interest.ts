@@ -55,6 +55,8 @@ export class Interest {
       if ((m.def.ai === 'minion' && m.owner === p.id) || within(m.x, m.z, b.x, b.z, r)) { out.push(m); next.add(m.id); }
     }
     this.next = known; this.mobs = next;
+    // the client forgets the states of a creature that leaves view, so one that comes back is told them again
+    for (const id of this.told) if (!next.has(id)) this.told.delete(id);
     return out;
   }
 
@@ -86,7 +88,13 @@ export class Interest {
   /** A `dd`: told where the `da` went, and forgotten. */
   takeDd(id: number): boolean { return this.drops.delete(id); }
   /** An `md`: told where the creature was in view, and forgotten. */
-  takeMd(id: number): boolean { return this.mobs.delete(id); }
+  takeMd(id: number): boolean { this.told.delete(id); return this.mobs.delete(id); }
+  /** An `ms`: to a connection that has the creature in view, wherever in view it stands. */
+  takeMs(id: number): boolean {
+    if (!this.mobs.has(id)) return false;
+    this.told.add(id);
+    return true;
+  }
 
   /** The 10 Hz sweep (6.4): a `ps` for every live projectile now within PROJ_R that this connection has not heard of, a `da` for
    *  every drop it may take now within DROP_R, and a `dd` with slot 0 for every drop it knows that is now beyond DROP_R_OUT.
@@ -112,8 +120,7 @@ export class Interest {
     }
     drops.clear(); for (const id of live) drops.add(id);
     live.clear();
-    // a creature with a state that came into view is told its mask once (2.7); one gone from view is forgotten, to be told again
-    for (const id of this.told) if (!this.mobs.has(id)) this.told.delete(id);
+    // a creature with a state that came into view since its last change is told its mask once (2.7)
     for (const m of realm.mobs.stateList) if (m.active && m.st && this.mobs.has(m.id) && !this.told.has(m.id)) { this.told.add(m.id); out.push(['ms', m.id, m.st]); }
   }
 }

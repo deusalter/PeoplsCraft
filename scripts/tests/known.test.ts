@@ -1,11 +1,17 @@
 // The crew's known cells (docs/rpg/DESIGN.md 10.2, 10.4, 10.10).
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { CELL, SEE_R } from '../../src/data/map';
+import { RpgMirror } from '../../src/client/rpg';
+import { GEN } from '../../src/core/constants';
+import { CELL, REGION, SEE_R } from '../../src/data/map';
 import type { S2C } from '../../src/net/protocol';
 import { KnownSet, knownTick } from '../../src/sim/known';
 import { rpgWelcome } from '../../src/sim/rpgstate';
+import { Inventory } from '../../src/sim/inventory';
 import { Sim } from '../../src/sim/sim';
+import { mapModel, placesPending } from '../../src/ui/models/map';
+import { Climate } from '../../src/world/gen/climate';
+import { STRUCTS, structAt } from '../../src/world/gen/structures';
 import { play, rig } from './codexlib';
 
 /** Every message broadcast from now on. */
@@ -98,4 +104,45 @@ test('a client set takes the host\'s cells and answers has() for them alone', ()
   assert.deepEqual(Object.keys(w[0]).sort(), ['-1,0', '-2,-3', '0,0']);
   k.fromWire(undefined);
   assert.equal(k.has(0, 1, 2), false, 'a welcome with nothing empties it');
+});
+
+test('the map\'s places: worked out in strips of at most a few milliseconds, the same as at one go, and a newly known cell costs no new work', () => {
+  const seed = 12345, climate = new Climate(seed), rpg = new RpgMirror(), k = rpg.known;
+  // the crew has walked lines across 36 regions
+  for (let x = 0; x < 6 * REGION; x += 40) for (let z = 0; z < 6 * REGION; z += 400) k.mark(0, x, z);
+  const input = () => ({
+    seed, gen: GEN, climate, rpg, members: [], pings: [], me: { dim: 0, x: 0, z: 0, yaw: 0 }, bed: null, fall: null,
+    flags: new Set<string>(), tab: 0 as const, scale: 4 as const, players: [], inv: new Inventory(), recallT: 0,
+  });
+  let calls = 0, places = mapModel(input()).places;
+  for (calls = 1; placesPending() && calls < 5000; calls++) places = mapModel(input()).places;
+  assert.ok(calls > 1, `spread over ${calls} calls`);
+  // the same as every row's origins in a known cell, worked out at one go
+  const want = new Set<string>();
+  const stores = new Set(['dungeon', 'sand_store', 'sea_store', 'mud_store', 'quarry_store', 'air_store']);
+  for (const key of k.regionKeys(0)) {
+    const [rx, rz] = key.split(',').map(Number), x0 = rx * REGION, z0 = rz * REGION;
+    for (const t of STRUCTS) {
+      if (t.dim !== 0 || stores.has(t.key) || (t.since ?? 1) > GEN) continue;
+      const size = t.cell * 16;
+      for (let sz = Math.floor(z0 / size); sz <= Math.floor((z0 + REGION - 1) / size); sz++)
+        for (let sx = Math.floor(x0 / size); sx <= Math.floor((x0 + REGION - 1) / size); sx++) {
+          const o = structAt(t, sx, sz, seed, climate, GEN);
+          if (o && k.has(0, Math.floor(o[0] / CELL), Math.floor(o[2] / CELL))) want.add(`${t.key}@${sx},${sz}`);
+        }
+    }
+  }
+  assert.deepEqual(new Set(places.map((p) => p.id)), want);
+  // a friend's newly known cells in a region already known: the list again, from what was found
+  let best = Infinity;
+  for (let i = 0; i < 6; i++) {
+    const rev = k.rev;
+    k.add(0, [i * 3, 9]);
+    assert.ok(k.rev > rev, "a cell not known before");
+    const t0 = performance.now();
+    mapModel(input());
+    best = Math.min(best, performance.now() - t0);
+    assert.equal(placesPending(), false);
+  }
+  assert.ok(best < 4, `a new cell's model took ${best.toFixed(2)} ms`);
 });

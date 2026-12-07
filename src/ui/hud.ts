@@ -607,10 +607,10 @@ export class Hud {
     if (hs !== this.rpgHeldSig) {
       this.rpgHeldSig = hs; this.rpgHeld.innerHTML = '';
       for (const h of m.held) {
-        const [title, line] = stripLines(h), d = el('div', '', this.rpgHeld);
+        const [title, ...lines] = stripLines(h), d = el('div', '', this.rpgHeld);
         d.style.cssText = `padding:7px 10px;background:rgba(13,15,20,0.62);border-right:2px solid ${h.roads.some((q) => q.here) ? 'var(--gold)' : '#6a7088'};text-align:right`;
         el('div', '', d, title).style.cssText = 'font-size:10px;letter-spacing:0.18em;color:var(--gold);text-transform:uppercase';
-        el('div', '', d, line).style.cssText = 'font-size:11px;color:#c4c9d8;line-height:1.35;margin-top:2px';
+        for (const line of lines) el('div', '', d, line).style.cssText = 'font-size:11px;color:#c4c9d8;line-height:1.35;margin-top:2px';
       }
     }
     const fs = m.frames.map((f) => f.key + (f.stacks ?? '') + (f.seconds === null ? '' : Math.ceil(f.seconds))).join('|');

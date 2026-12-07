@@ -95,6 +95,21 @@ test('a restart at 0.8 keeps the kills of the draw and the pay', () => {
   assert.equal(total(b2) - xb, 350);
 });
 
+test('a host stopped in the last second before first light still pays the night when it comes up again', () => {
+  const { r, a } = sitRig([1]);
+  heldNight(r, a, 1, 'heartroot', 0.97);
+  r.to(0.9795);
+  const state = JSON.parse(JSON.stringify(r.sim.exportShared())) as WorldRecord['state'];
+  r.sim.leave(a, 'bye');
+  const q = stoneRig({ state });
+  const a2 = q.join('a', a.body.x, a.body.z);
+  for (let i = 0; i < 4; i++) q.second();
+  assert.ok(q.sim.shared.clock % 1 > 0.98, 'first light has come');
+  assert.ok(q.said(a2).includes(tx('toast:night_paid', { n: 350 })), 'Ada is paid');
+  assert.equal(q.sim.shared.spent?.length, 1, 'the Spent Charge lies on the altar');
+  assert.equal(q.sim.shared.night?.held?.length, 0, 'the stone is let go');
+});
+
 test('the Spent Charge is taken with an empty hand, once', () => {
   const { r, a } = sitRig([1]);
   const [x, y, z] = altarOf(r, 1);

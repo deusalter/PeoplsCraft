@@ -119,26 +119,39 @@ test('a server folder of the step 4 build is a world of version 2, rebuilt as th
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
 
-test('a world of version 2 is written in format 3, which a build from before versions refuses as newer; a world of version 1 stays in format 2', async () => {
+test('each version is written in a format the build before it refuses as newer: version 3 in 4, version 2 in 3, version 1 in 2', async () => {
   // what the builds before versions (964b8ee and earlier) ask of world.json, solo and on a server
   const oldServerOpens = (w: { format?: unknown }): boolean => w.format === 2;
   const oldSoloOpens = (w: { format?: unknown }): boolean => w.format === undefined || w.format === 2;
+  // what the step 4 build (b3a69cf) asks of it: server/backup.ts parseWorld, src/storage/idb.ts open
+  const step4ServerOpens = (w: { format?: unknown }): boolean => w.format === 2 || w.format === 3;
+  const step4SoloOpens = (w: { format?: unknown }): boolean => w.format === undefined || w.format === 2 || w.format === 3;
   const dir = await mkdtemp(join(tmpdir(), 'genv-'));
   try {
     const host = new SimHost(env, new DiskStorage(join(dir, 'w'), quiet), noSource, opts(5));
     await host.start(); await host.save(); await host.stop();
     const made = JSON.parse(await readFile(join(dir, 'w', 'world.json'), 'utf8')) as WorldRecord;
-    assert.equal(made.gen, GEN);
-    assert.ok(!oldServerOpens(made) && !oldSoloOpens(made), `a world made now is refused by an older build (format ${made.format})`);
+    assert.equal(made.gen, 3);
+    assert.ok(!oldServerOpens(made) && !oldSoloOpens(made), `a world made now is refused by a build from before versions (format ${made.format})`);
+    assert.ok(!step4ServerOpens(made) && !step4SoloOpens(made), `a world made now is refused by the step 4 build (format ${made.format})`);
     assert.equal(parseWorld(JSON.stringify(made)).gen, GEN, 'and opened by this one');
-    // a record of version 2 written in format 2, by a build of step 4 before the format was raised, is opened and
-    // written back in format 3
-    await writeFile(join(dir, 'w', 'world.json'), JSON.stringify({ ...made, format: 2 }));
+    // a record of version 3 written in format 3, by a build of step 5 before the format was raised, is opened and
+    // written back in format 4
+    await writeFile(join(dir, 'w', 'world.json'), JSON.stringify({ ...made, format: 3 }));
     const again = new SimHost(env, new DiskStorage(join(dir, 'w'), quiet), noSource, opts(5));
     await again.start(); await again.save(); await again.stop();
-    assert.equal((JSON.parse(await readFile(join(dir, 'w', 'world.json'), 'utf8')) as WorldRecord).format, 3);
-    assert.throws(() => parseWorld(JSON.stringify({ ...made, format: 4 })), (e: unknown) => (e as { kind?: string }).kind === 'version');
+    assert.equal((JSON.parse(await readFile(join(dir, 'w', 'world.json'), 'utf8')) as WorldRecord).format, 4);
+    assert.throws(() => parseWorld(JSON.stringify({ ...made, format: 5 })), (e: unknown) => (e as { kind?: string }).kind === 'version');
   } finally { await rm(dir, { recursive: true, force: true }); }
+  const v2 = await mkdtemp(join(tmpdir(), 'genv2-'));
+  await cp(FIX2, v2, { recursive: true });
+  try {
+    const host = new SimHost(env, new DiskStorage(v2, quiet), noSource, opts(1));
+    await host.start(); await host.stepManual(1); await host.stop();
+    const back = JSON.parse(await readFile(join(v2, 'world.json'), 'utf8')) as WorldRecord;
+    assert.equal(back.format, 3, 'a world of version 2 is written in format 3');
+    assert.ok(step4ServerOpens(back) && !oldServerOpens(back), 'which the step 4 build opens and a build from before versions refuses');
+  } finally { await rm(v2, { recursive: true, force: true }); }
   const old = await copy();
   try {
     const host = new SimHost(env, new DiskStorage(old, quiet), noSource, opts(1));

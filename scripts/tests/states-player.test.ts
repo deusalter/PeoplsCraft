@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { consume, fire } from '../../src/sim/actions';
 import { hurtPlayer, useBed } from '../../src/sim/player';
+import { hasText } from '../../src/core/text';
 import { trySpawn } from '../../src/sim/spawn';
 import { armMul, capMul, drawFirst, harmTest, healStops, nearAdd, sweep, tickPlayerStates, torchWound } from '../../src/sim/states';
 import { CAVE, crew, put } from './codexlib';
@@ -31,6 +32,16 @@ test('spore: a hit leaves a stack, it bites every 5 s, grows in the dark and sto
   a.stats.hp = 2;
   secs(r, 10);
   assert.equal(a.stats.hp, 1, 'never the last life');
+});
+
+test('spore at five stacks and 3 life stops at 1 in the dark, so the fall screen has no line for a death by spore', () => {
+  const r = crew({ clock: 0.25 }), a = r.a;
+  a.body.teleport(0.5, CAVE + 1, 0.5);
+  harmTest(r.sim, a, ['harmtest', 'spore+', '5']);
+  a.stats.hp = 3;
+  secs(r, 120);
+  assert.equal(a.stats.hp, 1); assert.equal(a.stats.dead, false);
+  assert.equal(hasText('fall:cause.spore'), false, 'no line for a death the game does not have');
 });
 
 test('spore: a Salaha\'s mothdust and Guhamāt\'s sporebomb leave it, as a touch does', () => {
