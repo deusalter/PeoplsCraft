@@ -133,8 +133,8 @@ Each file is under `docs/world/play/text/`; the count is the sum of the surfaces
 | `rpg-stores.json` | 8 | 21 | sight, note, label |
 | `rpg-map.json` | 9 | 21 | label |
 | `rpg-turn.json` | 10 | 10 | born, sight, note |
-| `rpg-stones.json` | 10 | 49 | born, label, sight, note |
-| All | | 522 | |
+| `rpg-stones.json` | 10 | 51 | born, label, sight, note |
+| All | | 524 | |
 
 How the files reach play, all written by part 1 so that no two later parts edit the same lines: part 1 creates the nine files other than `rpg-harm.json` as `{}`, but for the `item.desc` lines of the ten items it adds with no source (the nine older animals' remains in `rpg-elders.json`, the Spent Charge in `rpg-stones.json`), since every item has its line; an entry of these files that the source does not read yet is `planned`, and `textlint.mjs` and the text tests do not count it missing until a part's code reads it; adds one `import` line for each of the ten to `src/core/text.ts` and puts all ten into its `TEXT` table (`Object.assign`), beside the six files of step 4; adds the ten names to `ASSIGN` in `docs/world/play/surfaces.mjs` and to `ASSIGNMENTS` in `docs/world/play/textlint.mjs`; and writes in `surfaces.mjs` every surface of every Text heading of this design (its `about`, voice, limit and file) and every entry those headings list, with each codex subject of 0.9. A later part then writes only lines into its own file and runs `node docs/world/play/surfaces.mjs` to regenerate `_surfaces.json`. Where one surface has entries in two files (`item.desc`, `block.desc`, `toast`, `codex.seen`, `folk.*`), the file is given per entry, not per surface.
 
@@ -1949,7 +1949,7 @@ File `docs/world/play/text/rpg-stones.json` (part 10):
 | Surface | Keys | Lines | Voice | Limit |
 | --- | --- | --- | --- | --- |
 | `folk.sit` | 7 townsfolk: asked (yes), at dusk at the stone, at first light held, when the hand gives out | 28 | born (they may say "lit") | 120 |
-| `stone.ui` | `ask`, `choose` ("{stone}, {n} strides"), `least` ("Takes {item} or stronger"), `charge` ("Lay great remains on the stone."), `too_weak`, `already_held` ("It holds a charge as strong already."), `no_sitter`, `held_title` ("Held until dawn"), `hand`, `roads`, `dark` ("The stone has gone dark."), `held` ("Held."), `spent` ("A spent charge lies in the stone.") | 13 | label | 48 |
+| `stone.ui` | `ask`, `choose` ("{stone}, {n} strides"), `least` ("Takes {item} or stronger"), `charge` ("Lay great remains on the stone."), `too_weak`, `already_held` ("It holds a charge as strong already."), `no_sitter`, `held_title` ("{stone}, held until dawn"), `hand` ("{sitter}'s hand: {hand} of 100"), `roads` ("Waiting on the roads: {n}", the pending counts of the four roads together), `road_here` ("You stand on the {dir} road", `{dir}` a `hud:compass` word, shown only while the player is within 64 of a road's point), `dark` ("The stone has gone dark."), `held` ("Held."), `spent` ("A spent charge lies in the stone.") | 14 | label | 48 |
 | `banner` | `held_dawn`, `stone_dark`, `dusk_pack` | 3 | sight | 60 |
 | `item.desc` | `spent_charge` | 1 | note | 90 |
 | `codex.seen` | `ground:held`, `ground:grown` (0.9; no slots) | 2 | note | 200 |
@@ -1957,7 +1957,7 @@ File `docs/world/play/text/rpg-stones.json` (part 10):
 
 ### 11.9 Windows
 
-- The HUD shows each held stone as a strip in the right column under the event box, drawn as the tracker is: `{ stone: string; hand: number; roads: { bearing: number; pending: number; here: boolean }[]; sitter: string }` (`src/ui/models/hud.ts`), at most two strips (DIRECTION H3: two bars).
+- The HUD shows each held stone as a strip in the right column under the event box, drawn as the tracker is: `{ stone: string; hand: number; roads: { bearing: number; pending: number; here: boolean }[]; sitter: string }` (`src/ui/models/hud.ts`), at most two strips (DIRECTION H3: two bars). A strip's lines are `stripLines` in `src/ui/models/stones.ts`, each a whole `stone.ui` line: the title, the hand, what waits on the roads, and the road the player stands on, if any.
 - The shop window gains "Sit at a great stone tonight" with a list `{ n, name, distance, least: string }[]` (`least`: the weakest great remains that holds it tonight, from `g`) (`src/ui/models/shop.ts`).
 - The map draws a held stone's reach as a ring and its four roads with their pending counts.
 - The journal's Asked tab shows, while a stone is held, a row above the Asked list, "Tonight: {stone}, {sitter}". It is not a row of the list (which is part 6's `AskedRow[]`, from `src/ui/models/asks.ts`): it is the journal model's own field `tonight: { stone: string; sitter: string }[]` (one entry for each stone held, at most two drawn), declared and drawn by part 1 in the journal model of `src/ui/codexView.ts` and filled by `stonesTonight(m: RpgMirror)` in `src/ui/models/stones.ts` (part 10). So parts 6 and 10 fill separate fields and neither edits the other's file.

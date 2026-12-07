@@ -10,6 +10,7 @@ import { REACH } from '../../src/data/stones';
 import { trySpawn } from '../../src/sim/spawn';
 import { useBed } from '../../src/sim/player';
 import { altarUse, handDrop, sitterBody, sitting, turnedBy } from '../../src/sim/stones';
+import { stripLines } from '../../src/ui/models/stones';
 import { altarOf, charge, GROUND, type StoneRig, sitRig } from './stoneslib';
 
 const held = (r: StoneRig) => r.sim.shared.night?.held ?? [];
@@ -247,4 +248,21 @@ test('nobody sleeps a held night away: the bed is refused and the clock is not j
   assert.ok(r.sim.shared.clock - clock < 0.01, 'the night was not jumped');
   assert.ok(!r.said(a).includes(tx('toast:night_paid', { n: 350 })), 'not paid');
   assert.equal(r.sim.shared.spent?.length ?? 0, 0, 'no Spent Charge');
+});
+
+test('the held-stone strip is written in lines of the text files, and names the road the player stands on', () => {
+  // a road's bearing runs clockwise from +z, the compass's from north (-z): bearing 90 lies east, 0 south
+  const roads = [3, 2, 0, 1].map((pending, i) => ({ bearing: 90 * i, pending, here: i === 1 }));
+  const s = { stone: 'Vanahar Altar', hand: 72.6, roads, sitter: 'Vejja' };
+  const want = [
+    tx('stone.ui:held_title', { stone: s.stone }),
+    tx('stone.ui:hand', { sitter: s.sitter, hand: 73 }),
+    tx('stone.ui:roads', { n: 6 }),
+    tx('stone.ui:road_here', { dir: tx('hud:compass.e') }),
+  ];
+  assert.deepEqual(stripLines(s), want);
+  for (const [l, has] of [[want[0], s.stone], [want[1], s.sitter], [want[1], '73'], [want[2], '6'], [want[3], tx('hud:compass.e')]]) assert.ok(l.includes(has), `"${l}" shows ${has}`);
+  assert.equal(stripLines({ ...s, roads: roads.map((r, i) => ({ ...r, here: i === 0 })) })[3], tx('stone.ui:road_here', { dir: tx('hud:compass.s') }));
+  assert.deepEqual(stripLines({ ...s, hand: -2, roads: roads.map((r) => ({ ...r, here: false })) }),
+    [want[0], tx('stone.ui:hand', { sitter: s.sitter, hand: 0 }), want[2]], 'off the roads, no line for one; the hand shows no less than 0');
 });

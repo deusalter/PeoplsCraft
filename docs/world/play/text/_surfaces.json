@@ -732,7 +732,7 @@
    "voice": "label",
    "limit": 48,
    "assign": "rpg-stones",
-   "entries": 13
+   "entries": 14
   }
  },
  "never_shown": [
@@ -26491,11 +26491,15 @@
    "key": "hand",
    "needs": [],
    "file": "src/ui/models/stones.ts",
-   "line": 59,
+   "line": 63,
    "now": "",
    "voice": "label",
    "limit": 48,
-   "assign": "rpg-stones"
+   "assign": "rpg-stones",
+   "slots": [
+    "{sitter}",
+    "{hand}"
+   ]
   },
   "stone.ui:held": {
    "surface": "stone.ui",
@@ -26517,11 +26521,14 @@
    "key": "held_title",
    "needs": [],
    "file": "src/ui/models/stones.ts",
-   "line": 59,
+   "line": 63,
    "now": "",
    "voice": "label",
    "limit": 48,
-   "assign": "rpg-stones"
+   "assign": "rpg-stones",
+   "slots": [
+    "{stone}"
+   ]
   },
   "stone.ui:least": {
    "surface": "stone.ui",
@@ -26548,16 +26555,33 @@
    "limit": 48,
    "assign": "rpg-stones"
   },
+  "stone.ui:road_here": {
+   "surface": "stone.ui",
+   "key": "road_here",
+   "needs": [],
+   "file": "src/ui/models/stones.ts",
+   "line": 65,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "rpg-stones",
+   "slots": [
+    "{dir}"
+   ]
+  },
   "stone.ui:roads": {
    "surface": "stone.ui",
    "key": "roads",
    "needs": [],
    "file": "src/ui/models/stones.ts",
-   "line": 59,
+   "line": 64,
    "now": "",
    "voice": "label",
    "limit": 48,
-   "assign": "rpg-stones"
+   "assign": "rpg-stones",
+   "slots": [
+    "{n}"
+   ]
   },
   "stone.ui:spent": {
    "surface": "stone.ui",

@@ -636,7 +636,7 @@ for (const [key, steps] of CODEX) {
   e('banner', 'march_breaks', 'rpg-turn', { limit: 60 });
   // 11.8 (part 10)
   for (const w of TOWNSFOLK) for (const k of ['asked', 'dusk', 'held', 'dark']) e('folk.sit', `${w}.${k}`, 'rpg-stones', { needs: ['npc:' + w] });
-  for (const k of ['ask', 'choose', 'least', 'charge', 'too_weak', 'already_held', 'no_sitter', 'held_title', 'hand', 'roads', 'dark', 'held', 'spent']) e('stone.ui', k, 'rpg-stones', k === 'choose' ? { slots: ['{stone}', '{n}'] } : k === 'least' ? { slots: ['{item}'] } : {});
+  for (const k of ['ask', 'choose', 'least', 'charge', 'too_weak', 'already_held', 'no_sitter', 'held_title', 'hand', 'roads', 'road_here', 'dark', 'held', 'spent']) e('stone.ui', k, 'rpg-stones', k === 'choose' ? { slots: ['{stone}', '{n}'] } : k === 'least' ? { slots: ['{item}'] } : k === 'held_title' ? { slots: ['{stone}'] } : k === 'hand' ? { slots: ['{sitter}', '{hand}'] } : k === 'roads' ? { slots: ['{n}'] } : k === 'road_here' ? { slots: ['{dir}'] } : {});
   for (const k of ['held_dawn', 'stone_dark', 'dusk_pack']) e('banner', k, 'rpg-stones', { limit: 60 });
   e('item.desc', 'spent_charge', 'rpg-stones', { limit: 90 });
   for (const k of ['sitter_lost', 'night_paid']) e('toast', k, 'rpg-stones', { limit: 60, slots: [k === 'sitter_lost' ? '{name}' : '{n}'] });

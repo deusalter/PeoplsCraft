@@ -54,7 +54,14 @@ export function bossMarks(m: RpgMirror, key: string | null): number {
 export function stonesTonight(m: RpgMirror): { stone: string; sitter: string }[] {
   return m.held.map((h) => ({ stone: stoneName(h[0]), sitter: sitterName(h[5]) }));
 }
-/** The words of a strip as the plain drawing shows them: the stone and its title, then the hand and the roads. */
-export function stripLines(s: HeldStrip): [string, string] {
-  return [`${s.stone}: ${tx('stone.ui:held_title')}`, `${tx('stone.ui:hand')} ${Math.max(0, Math.round(s.hand))}, ${s.sitter}. ${tx('stone.ui:roads')} ${s.roads.map((r) => (r.here ? `[${r.pending}]` : String(r.pending))).join(' ')}`];
+const COMPASS = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'];
+/** The compass word of a road: its bearing runs clockwise from +z, the compass's clockwise from north (-z). */
+const roadDir = (bearing: number): string => tx('hud:compass.' + COMPASS[Math.round((((540 - bearing) % 360) + 360) % 360 / 45) % 8]);
+/** The lines of a strip: the stone, the sitter's hand, what waits on the roads, and the road the player stands on if any. */
+export function stripLines(s: HeldStrip): string[] {
+  const here = s.roads.find((r) => r.here);
+  const l = [tx('stone.ui:held_title', { stone: s.stone }), tx('stone.ui:hand', { sitter: s.sitter, hand: Math.max(0, Math.round(s.hand)) }),
+    tx('stone.ui:roads', { n: s.roads.reduce((a, r) => a + r.pending, 0) })];
+  if (here) l.push(tx('stone.ui:road_here', { dir: roadDir(here.bearing) }));
+  return l;
 }
