@@ -1991,14 +1991,14 @@ icon('prism_melee_0', {
 // An eclipse helm: violet iron veined with lees down the middle, a crescent rising off it with its two horns curving
 // in over the crown, a dark sight across it and the cheeks closing below.
 icon('eclipse_melee_0', {
-  pal: { K: 'root.0', H: 'eclipse.lt', L: 'eclipse.face', F: 'eclipse.sh', S: 'eclipse.dk', v: 'eclipse.lt' },
+  pal: { K: 'root.0', F: 'eclipse.face', H: 'eclipse.lt', L: 'eclipse.lt', S: 'eclipse.sh', q: 'rose.dk', v: 'eclipse.lt' },
   px: [
     '................',
     '..KK........KK..',
     '.KHLK......KFLK.',
     '.KLK..KKKK..KFK.',
     '.KLLKKvvLLKKFFK.',
-    '..KLLLFvLSFFFK..',
+    '..KLLLFqqqFFFK..',
     '..KLFFFFSSSSFK..',
     '..KLKKKKKKKKFK..',
     '..KLFFFvLSSSFK..',
@@ -2185,19 +2185,19 @@ icon('prism_melee_1', {
 // Eclipse cuirass: a broad gorget of the violet iron cut to a crescent whose horns stand up beside the throat, a lees
 // vein along it, over a long narrow plain plate.
 icon('eclipse_melee_1', {
-  pal: { K: 'root.0', H: 'eclipse.lt', L: 'eclipse.face', F: 'eclipse.sh', S: 'eclipse.dk', v: 'eclipse.lt' },
+  pal: { K: 'root.0', F: 'eclipse.face', H: 'eclipse.lt', L: 'eclipse.lt', S: 'eclipse.sh', q: 'rose.dk', v: 'eclipse.lt' },
   px: [
     '................',
     '....K......K....',
     '...KHK....KLK...',
     '..KKLLKKKKFFKK..',
     '.KHLLLvvLLFFFLK.',
-    '.KLLFFLLFFSSFFK.',
-    '..KSLLLLFFFFSK..',
-    '...KKLFFSSFKK...',
-    '....KLFFSSFK....',
-    '....KLFFSSFK....',
-    '....KLFFSSFK....',
+    '.KLLFFLLqFSSFFK.',
+    '..KSLLLqFFFFSK..',
+    '...KKLFFqqFKK...',
+    '....KLFFqqFK....',
+    '....KLFFSqFK....',
+    '....KLFFSqFK....',
     '....KLFFSSFK....',
     '....KLFFSSFK....',
     '....KSSSSSSK....',
@@ -2379,16 +2379,16 @@ icon('prism_melee_2', {
 // Eclipse tassets: two crescents of the violet iron hung over the thighs, a lees vein through each, and slim greaves
 // below set wide, the stance of someone braced.
 icon('eclipse_melee_2', {
-  pal: { K: 'root.0', H: 'eclipse.hi', L: 'eclipse.face', F: 'eclipse.sh', S: 'eclipse.dk', v: 'eclipse.lt' },
+  pal: { K: 'root.0', F: 'eclipse.face', H: 'eclipse.hi', L: 'eclipse.lt', S: 'eclipse.sh', q: 'rose.dk', v: 'eclipse.lt' },
   px: [
     '................',
     '...KKKKKKKKKK...',
     '..KLLLLLFFFFFK..',
     '.KHLFFFFSSSSFLK.',
-    '.KLFFFvFSLSSSFK.',
-    '.KLFFFFFSSSSSFK.',
-    '.KSSFFSKKSSSSSK.',
-    '..KSSSK..KSSSK..',
+    '.KLFFFvqSLSSSFK.',
+    '.KLFqFqFSSSSSFK.',
+    '.KSSqqSKKSSSSSK.',
+    '..KSqSK..KSSSK..',
     '...KLFK..KSFK...',
     '...KLFK..KSFK...',
     '..KLFK....KSFK..',
@@ -2573,13 +2573,13 @@ icon('prism_ranged_0', {
 // An eclipse hood: a deep cowl swept back over the head to one side, the face a hollow five texels wide in its
 // shade, and under the chin a round clasp lit at its rim (eclipse.hi), the cowl's shadow side falling long.
 icon('eclipse_ranged_0', {
-  pal: { K: 'root.0', H: 'eclipse.lt', L: 'eclipse.face', F: 'eclipse.sh', S: 'eclipse.dk', P: 'eclipse.pit', v: 'eclipse.hi' },
+  pal: { K: 'root.0', F: 'eclipse.face', H: 'eclipse.lt', L: 'eclipse.lt', P: 'eclipse.dk', S: 'eclipse.sh', q: 'rose.dk', v: 'eclipse.hi' },
   px: [
     '................',
     '................',
     '....KKKKK.......',
     '...KHLLLLKK.....',
-    '..KHLLFFFFSK....',
+    '..KHLLFFqFSK....',
     '..KLLFFFFSSSK...',
     '..KLFKKKKKSSSK..',
     '..KLKPPPPPKSSK..',
@@ -2767,18 +2767,18 @@ icon('prism_ranged_1', {
 // Eclipse jerkin: narrow at the shoulder with a high collar, a crescent of the violet iron worked across the breast,
 // and long sleeves that open wider than the body at the cuff.
 icon('eclipse_ranged_1', {
-  pal: { K: 'root.0', H: 'eclipse.lt', L: 'eclipse.face', F: 'eclipse.sh', S: 'eclipse.dk' },
+  pal: { K: 'root.0', F: 'eclipse.face', H: 'eclipse.lt', L: 'eclipse.lt', S: 'eclipse.sh', q: 'rose.dk' },
   px: [
     '................',
     '......KKKK......',
     '....KKLLFFKK....',
     '...KLLFFSSFFK...',
-    '..KLFFFFSSSSFK..',
-    '..KHFFFFSSSSLK..',
-    '..KLHFFFSSSLFK..',
-    '..KLFHHHLLLSFK..',
-    '.KLLFFFFSSSSFFK.',
-    '.KLFFFFFSSSSSFK.',
+    '..KLqFFFSSSSFK..',
+    '..KHqFFFSSSSLK..',
+    '..KLHqFqSSSLFK..',
+    '..KLFHqqLLLSFK..',
+    '.KLLFFFFqSSSFFK.',
+    '.KLFFFFFSqSSSFK.',
     '.KLFSFFFSSSSSFK.',
     '.KSSKSSSSSSKSSK.',
     '..KK.KKKKKK.KK..',
@@ -2961,7 +2961,7 @@ icon('prism_ranged_2', {
 // Eclipse legs: leggings set apart under a belt plate of the violet iron cut to a crescent, its horns standing up at
 // both hips, a lees vein along it.
 icon('eclipse_ranged_2', {
-  pal: { K: 'root.0', H: 'eclipse.hi', L: 'eclipse.face', F: 'eclipse.sh', S: 'eclipse.dk', v: 'eclipse.lt' },
+  pal: { K: 'root.0', F: 'eclipse.face', H: 'eclipse.hi', L: 'eclipse.lt', S: 'eclipse.sh', q: 'rose.dk', v: 'eclipse.lt' },
   px: [
     '................',
     '................',
@@ -2969,7 +2969,7 @@ icon('eclipse_ranged_2', {
     '.KHKKKKKKKKKKLK.',
     '.KLFLLLLFFFFSFK.',
     '.KSvFFFFSSSSLSK.',
-    '..KSSSSKKSSSSK..',
+    '..KSSqSKKSSSSK..',
     '..KLFSK..KSSFK..',
     '..KLFSK..KSSFK..',
     '..KLFSK..KSSFK..',
@@ -3155,7 +3155,7 @@ icon('prism_magic_0', {
 // An eclipse circlet: a plain band of the violet metal, and hung at its front over the brow a dark disc of the ore
 // with a thin lit crescent at its left edge.
 icon('eclipse_magic_0', {
-  pal: { K: 'root.0', D: 'eclipse.dk', F: 'eclipse.face', H: 'eclipse.hi', L: 'eclipse.lt', P: 'eclipse.pit', S: 'eclipse.sh' },
+  pal: { K: 'root.0', D: 'eclipse.sh', F: 'eclipse.lt', H: 'eclipse.hi', L: 'eclipse.lt', P: 'eclipse.dk', S: 'eclipse.face', q: 'rose.dk' },
   px: [
     '................',
     '................',
@@ -3167,9 +3167,9 @@ icon('eclipse_magic_0', {
     '..KLFK....KSDK..',
     '..KLLFKKKKFSDK..',
     '...KLLLLLLSDK...',
-    '....KKFDDSKK....',
-    '....KHPPPPPK....',
-    '....KHPPPPPK....',
+    '....KKFqDSKK....',
+    '....KHPqqPPK....',
+    '....KHPqqqPK....',
     '.....KLPPPK.....',
     '......KKKK......',
     '................',
@@ -3348,19 +3348,19 @@ icon('prism_magic_1', {
 // An eclipse robe: a crescent of the violet iron at the collar, and the robe falling from it in one long spreading
 // cloak to a wide hem, a lees vein down each edge.
 icon('eclipse_magic_1', {
-  pal: { K: 'root.0', H: 'eclipse.lt', L: 'eclipse.face', F: 'eclipse.sh', S: 'eclipse.dk', v: 'eclipse.lt' },
+  pal: { K: 'root.0', F: 'eclipse.face', H: 'eclipse.lt', L: 'eclipse.lt', S: 'eclipse.sh', q: 'rose.dk', v: 'eclipse.lt' },
   px: [
     '................',
     '....K......K....',
     '...KHKKKKKKLK...',
     '...KLHvvLLLFK...',
-    '...KLFFFSSSFK...',
-    '...KvFFFSSSLK...',
-    '..KLvFFFSSSLFK..',
-    '..KvFFFFSSSSLK..',
-    '..KvFFFFSSSSLK..',
-    '.KLvFFFFSSSSLFK.',
-    '.KvFFFFFSSSSSLK.',
+    '...KLFFFqSSFK...',
+    '...KvFFqSSqLK...',
+    '..KLvFFqSqSLFK..',
+    '..KvFFFFqSSSLK..',
+    '..KvFFFqSSSSLK..',
+    '.KLvFFFqSSSSLFK.',
+    '.KvFFFFFqSSSSLK.',
     '.KvFFFFFSSSSSLK.',
     '.KSSSSSSSSSSSSK.',
     '..KKKKKKKKKKKK..',
@@ -3542,7 +3542,7 @@ icon('prism_magic_2', {
 // An eclipse skirt: cut to a crescent, the hem rising up the front between two long points that fall at the sides, a
 // lees vein along the hem.
 icon('eclipse_magic_2', {
-  pal: { K: 'root.0', H: 'eclipse.lt', L: 'eclipse.face', F: 'eclipse.sh', S: 'eclipse.dk', v: 'eclipse.lt' },
+  pal: { K: 'root.0', F: 'eclipse.face', H: 'eclipse.lt', L: 'eclipse.lt', S: 'eclipse.sh', q: 'rose.dk', v: 'eclipse.lt' },
   px: [
     '................',
     '................',
@@ -3550,8 +3550,8 @@ icon('eclipse_magic_2', {
     '..KHLLLLFFFFLK..',
     '..KSSSSSSSSSSK..',
     '..KLFFFFSSSSFK..',
-    '.KLFFFFFSSSSSFK.',
-    '.KLFFFFFSSSSSFK.',
+    '.KLqqFFFSSSSSFK.',
+    '.KLFFqqqqqSSSFK.',
     '.KLFFFvvLLSSSFK.',
     '.KLFvvKKKKLLSFK.',
     '.KLvKK....KKLFK.',
@@ -3736,15 +3736,15 @@ icon('prism_summon_0', {
 // An eclipse mask: a round face of the violet metal with two eye holes and a mouth line, and behind it, rising past
 // its upper right, a dark disc of the ore that the face half covers.
 icon('eclipse_summon_0', {
-  pal: { K: 'root.0', D: 'eclipse.dk', F: 'eclipse.face', H: 'eclipse.hi', L: 'eclipse.lt', P: 'eclipse.pit', S: 'eclipse.sh' },
+  pal: { K: 'root.0', D: 'eclipse.sh', F: 'eclipse.lt', H: 'eclipse.hi', L: 'eclipse.lt', P: 'eclipse.dk', S: 'eclipse.face', q: 'rose.dk' },
   px: [
     '................',
     '........KKK.....',
     '......KKSDPKK...',
     '.....KSSDPPPPK..',
-    '....KKHLLDPPPK..',
-    '...KHLLLFFDPPPK.',
-    '..KHLLFFFFFSPPK.',
+    '....KKHqLDPPPK..',
+    '...KHLLLqqqqqPK.',
+    '..KHLLFFFFFSqPK.',
     '..KLKKFFFKKSPPK.',
     '..KLFFFFFFFSPK..',
     '..KLFFFFFFSSPK..',
@@ -3930,16 +3930,16 @@ icon('prism_summon_1', {
 // An eclipse mantle: a high collar of the violet metal standing round the neck like a gorget, and under it a
 // short cape falling straight, open on its dark lining.
 icon('eclipse_summon_1', {
-  pal: { K: 'root.0', D: 'eclipse.dk', F: 'eclipse.face', H: 'eclipse.hi', L: 'eclipse.lt', P: 'eclipse.pit', S: 'eclipse.sh' },
+  pal: { K: 'root.0', D: 'eclipse.sh', F: 'eclipse.lt', H: 'eclipse.hi', L: 'eclipse.lt', P: 'eclipse.dk', S: 'eclipse.face', q: 'rose.dk' },
   px: [
     '................',
     '.....KKKKK......',
     '....KHLFSDK.....',
-    '....KLPPSDK.....',
-    '..KKLLPPSDDKKK..',
-    '.KLLFFFPPSSDDDK.',
-    '.KLFFFFPPSSSDDK.',
-    '.KLFFFLPPPSSDDK.',
+    '....KLPqSDK.....',
+    '..KKLLqPSDDKKK..',
+    '.KLLFFqPqqSDDDK.',
+    '.KLFFFFqqSSSDDK.',
+    '.KLFFFLPqqSSDDK.',
     '.KLFFFLPPPSSDDK.',
     '.KLFFFLPPPSSDDK.',
     '..KSSSSPPPDDDK..',
@@ -4123,12 +4123,12 @@ icon('prism_summon_2', {
 // Eclipse wraps: a pair of long wraps of the violet cloth, a flared cuff at the top of each, wound down the shin
 // in turns that catch the light, and turned out over the foot at the bottom.
 icon('eclipse_summon_2', {
-  pal: { K: 'root.0', D: 'eclipse.dk', F: 'eclipse.face', H: 'eclipse.hi', L: 'eclipse.lt', S: 'eclipse.sh' },
+  pal: { K: 'root.0', D: 'eclipse.sh', F: 'eclipse.lt', H: 'eclipse.hi', L: 'eclipse.lt', S: 'eclipse.face', q: 'rose.dk' },
   px: [
     '................',
     '..KKKK....KKKK..',
     '.KHLLFK..KLLFSK.',
-    '.KLFFSK..KLFSDK.',
+    '.KLFqSK..KLFSDK.',
     '..KLSK....KLSK..',
     '..KFSK....KFSK..',
     '..KLDK....KLDK..',
