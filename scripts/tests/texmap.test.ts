@@ -198,3 +198,79 @@ test('tone groups and rare variants are laid out as the chunk shader reads them 
     for (const c of h) assert.ok(Math.abs(c / n - 0.25) < 0.04, `tone noise quarters on a ${face}: ${[...h].join(' ')}`);
   }
 });
+
+// The gear icons by the slot they fill (TEXTURES.md 9.6 and Round 4 rule 4): within a slot every tier is its own
+// drawing, so no two masks share more than 85% of their texels (shared over either, at the best shift of up to one
+// texel each way); and every gear icon keeps section 8's outline: no fill texel beside an empty one or the tile's edge,
+// and nothing on the tile's outer ring.
+const TIERS = ['iron', 'lumenite', 'cinder', 'umbrite', 'noctrium', 'aether', 'prism', 'eclipse'];
+const TOOL_TIERS = ['wood', 'stone', ...TIERS];
+const GEAR_SLOTS: Record<string, string[]> = {
+  pickaxe: TOOL_TIERS.map((t) => `${t}_pickaxe`),
+  axe: TOOL_TIERS.map((t) => `${t}_axe`),
+  shovel: TOOL_TIERS.map((t) => `${t}_shovel`),
+  sword: [...TOOL_TIERS.map((t) => `${t}_sword`), 'cairn_edge', 'long_pike'],
+  bow: [...TOOL_TIERS.map((t) => `${t}_bow`), 'cairn_bow'],
+  arrow: ['arrow', 'barbed_arrow', 'ember_arrow', 'void_arrow', 'prism_arrow'],
+  staff: [...TIERS.map((t) => `${t}_staff`), 'cairn_staff', 'stone_staff'],
+  totem: [...TIERS.map((t) => `${t}_totem`), 'cairn_totem'],
+  helm: [...TIERS.map((t) => `${t}_melee_0`), 'hide_0'],
+  chest: [...TIERS.map((t) => `${t}_melee_1`), 'hide_1', 'hunter_harness'],
+  legs: [...TIERS.map((t) => `${t}_melee_2`), ...TIERS.map((t) => `${t}_ranged_2`), 'hide_2'],
+  hood: TIERS.map((t) => `${t}_ranged_0`),
+  jerkin: [...TIERS.map((t) => `${t}_ranged_1`), 'hide_1'],
+  circlet: TIERS.map((t) => `${t}_magic_0`),
+  robe: TIERS.map((t) => `${t}_magic_1`),
+  skirt: TIERS.map((t) => `${t}_magic_2`),
+  mask: [...TIERS.map((t) => `${t}_summon_0`), 'eclipse_mask'],
+  mantle: TIERS.map((t) => `${t}_summon_1`),
+  wraps: TIERS.map((t) => `${t}_summon_2`),
+};
+
+function iconMask(key: string): Uint8Array {
+  const d = ICONS.get(key)!, m = new Uint8Array(256);
+  d.px.forEach((row, y) => { for (let x = 0; x < 16; x++) m[y * 16 + x] = row[x] === '.' ? 0 : 1; });
+  return m;
+}
+function maskShared(a: Uint8Array, b: Uint8Array): number {
+  let best = 0;
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+    let both = 0, either = 0;
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const X = x + dx, Y = y + dy, A = a[y * 16 + x], B = X >= 0 && X < 16 && Y >= 0 && Y < 16 ? b[Y * 16 + X] : 0;
+      if (A && B) both++;
+      if (A || B) either++;
+    }
+    best = Math.max(best, both / either);
+  }
+  return best;
+}
+
+test('no two gear icons of one slot share a mask, and every gear icon is closed in root.0 inside the ring', (t) => {
+  const same: string[] = [], open: string[] = [];
+  let pairs = 0;
+  for (const [slot, keys] of Object.entries(GEAR_SLOTS)) {
+    const ks = keys.filter((k) => ICONS.has(k)), ms = ks.map(iconMask);
+    for (let i = 0; i < ks.length; i++) for (let j = i + 1; j < ks.length; j++) {
+      pairs++;
+      const s = maskShared(ms[i], ms[j]);
+      if (s > 0.85) same.push(`${slot}: ${ks[i]} and ${ks[j]} share ${(s * 100).toFixed(0)}% of their mask`);
+    }
+  }
+  const gear = [...new Set(Object.values(GEAR_SLOTS).flat())].filter((k) => ICONS.has(k));
+  for (const key of gear) {
+    const d = ICONS.get(key)!, at = (x: number, y: number) => (x < 0 || y < 0 || x > 15 || y > 15 ? '.' : d.px[y][x]);
+    const rootKey = Object.entries(d.pal).find(([, n]) => n === 'root.0')?.[0];
+    let fill = 0, ring = 0;
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const c = at(x, y);
+      if (c === '.') continue;
+      if (x === 0 || y === 0 || x === 15 || y === 15) ring++;
+      if (c !== rootKey && [at(x - 1, y), at(x + 1, y), at(x, y - 1), at(x, y + 1)].includes('.')) fill++;
+    }
+    if (fill || ring) open.push(`${key}: ${fill} fill texels beside empty ones, ${ring} texels on the ring`);
+  }
+  t.diagnostic(`${gear.length} gear icons in ${Object.keys(GEAR_SLOTS).length} slots, ${pairs} pairs compared`);
+  assert.deepEqual(same, [], 'masks shared within a slot');
+  assert.deepEqual(open, [], 'broken outlines');
+});
