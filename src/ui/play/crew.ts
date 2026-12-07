@@ -198,6 +198,10 @@ export interface RosterReads {
   mine: () => { level: number; life: number };
 }
 
+/** The wind from here toward dx, dz: north is -z, as on the compass. */
+const WINDS = ['realm:dir.e', 'realm:dir.se', 'realm:dir.s', 'realm:dir.sw', 'realm:dir.w', 'realm:dir.nw', 'realm:dir.n', 'realm:dir.ne'];
+const wind = (dx: number, dz: number): string => tx(WINDS[((Math.round(Math.atan2(dz, dx) / (Math.PI / 4)) % 8) + 8) % 8]);
+
 const rosterWords = (): RosterWords => ({
   where: tx('ui.crew:roster_where'), level: tx('ui.crew:roster_level'), far: tx('ui.crew:roster_far'),
   away: tx('hud:roster.state.away'), here: tx('hud:roster.you'), lost: tx('ui.crew:roster_lost'), elsewhere: tx('ui.crew:roster_elsewhere'),
@@ -234,9 +238,9 @@ class Roster implements RosterMount {
     for (const f of so.list()) {
       const state = so.state(f), away = state === 'away';
       const metres = !f.self && f.dim === so.dim && f.placed ? Math.round(Math.hypot(f.x - me.x, f.z - me.z)) : undefined;
-      // A friend in one's own realm leaves Where empty, so that the column names only who is elsewhere; one's own row
-      // names the realm.
-      const place = state && !away ? stateWord(state) : f.self || f.dim !== so.dim ? realmName(f.dim) : '';
+      // One's own row names the realm, a friend elsewhere theirs; a friend in one's own realm the wind they stand in
+      // from here, so that Where says which way to turn and the column is not bare under one word.
+      const place = state && !away ? stateWord(state) : f.self || f.dim !== so.dim ? realmName(f.dim) : metres ? wind(f.x - me.x, f.z - me.z) : '';
       const level = f.self ? mine.level : f.level ?? 0;
       const life = state === 'fallen' ? 0 : f.self ? mine.life : this.r.life(f.slot) ?? 1;
       const m: Member = { seat: (f.slot % 8) + 1, name: f.name, life, place, level, bars: f.lost ? 0 : 3, self: f.self, away, metres };

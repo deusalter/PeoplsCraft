@@ -2,7 +2,7 @@ import { HEADS } from '../art/heads';
 import { COMPASS_MARKS, NIGHT_MARK, PING } from '../art/marks';
 import { PLATE } from '../art/slab';
 import { SMALL, TEXT } from '../font/face';
-import { centreX, count, measure, rightX } from '../font/measure';
+import { centreX, count, measure, rightInkX, rightX } from '../font/measure';
 import { cut, wrap } from '../font/wrap';
 import type { Node, Ui } from '../node';
 import { type Colour, SEATS } from '../palette';
@@ -588,7 +588,7 @@ export function roster(o: { cx: number; y: number; server: string; members: Memb
       // the text face in sentence case. The small face has capitals only, and "WHERE  LVL  FAR" was the spaced
       // capitals of a web table's header.
       s.text(W.where, PLACE, 17, 'root.4', true);
-      s.text(W.level, rightX(W.level, LEVEL_R), 17, 'root.4', true);
+      s.text(W.level, rightInkX(W.level, LEVEL_R), 17, 'root.4', true);
       s.text(W.far, rightX(W.far, DIST_R), 17, 'root.4', true);
       members.forEach((m, i) => {
         const y = ROSTER_TOP + i * row;
@@ -596,12 +596,19 @@ export function roster(o: { cx: number; y: number; server: string; members: Memb
         head(s, m.seat, 5, y, m.life <= 0);
         s.text(cut(m.name, ROSTER_NAME_W), NAME, y, grey ? 'root.4' : 'salt', true);
         // the gauge's 4 rows centred on the capitals' height, rows 1 to 8 of the line
-        if (!grey) { if (flat) paintLife(s, GAUGE, y + 3, ROSTER_GAUGE_W, m.life); else paintLife(s, NAME, y + 11, LIFE_W, m.life); }
+        // The gauge's own outline is root.0, the plate's tone: on the plate it read as three red dashes, so a ring of
+        // root.3 stands round it, as the entry's frame stands round its floor.
+        if (!grey) {
+          const [gx, gy, gw] = flat ? [GAUGE, y + 3, ROSTER_GAUGE_W] : [NAME, y + 11, LIFE_W];
+          s.fill(gx - 1, gy - 1, gw + 2, 6, 'root.3');
+          paintLife(s, gx, gy, gw, m.life);
+        }
         // The column is bare names, as "Yavas" is: "a Sealed Store" and "The Living Ground" are written without their
         // article. An empty place (a friend in one's own realm) leaves the cell empty.
         s.text(cut(m.place.replace(/^(a|an|the) /i, ''), placeW), PLACE, y, 'root.4', true);
+        // a digit's cell is 5 wide whatever its ink: aligned by the cell, a "1" ended a unit short of "Level"
         const lv = String(m.level);
-        s.text(lv, rightX(lv, LEVEL_R), y, grey ? 'root.4' : 'growth.lt', true);
+        s.text(lv, rightInkX(lv, LEVEL_R), y, grey ? 'root.4' : 'growth.lt', true);
         // Every distance cell says something in words: a dash and a "?" were left unexplained.
         let far: string, c: Colour = 'root.4';
         if (m.away) far = W.away;
