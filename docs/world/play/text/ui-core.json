@@ -20,6 +20,8 @@
  "ui.core:fitted_can": "Will do",
  "ui.core:fitted_cannot": "Needs remains",
  "ui.core:loosen": "loosen",
+ "ui.core:trade": "trade",
+ "ui.core:speak": "speak",
  "ui.core:of": "{n} of {of}",
  "ui.core:feeders": "Small feeders at once: {n}",
  "ui.core:whole_set": "Whole set worn",

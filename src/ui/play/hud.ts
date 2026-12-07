@@ -13,6 +13,7 @@ import { Social, bearing } from '../../client/social';
 import { PF_DEAD, PF_LOADING, PF_SLEEP, SELF_DEAD, SELF_LOADING, SELF_SLEEPING } from '../../net/protocol';
 import { HOTBAR } from '../../sim/inventory';
 import { rayHitMobs } from '../../sim/mobhit';
+import { npcOf } from '../../sim/npcs';
 import type { Node, Ui } from '../kit/node';
 import { measure } from '../kit/font/measure';
 import { wrap } from '../kit/font/wrap';
@@ -364,7 +365,9 @@ export class PlayHud {
     const use = i > 0 ? pr!.slice(i + 2) : undefined, said = i < 0 && pr && pr !== tx('prompt:take_control') ? pr : undefined;
     if ('mob' in t) {
       const mv = t.mob, npc = mv.def.ai === 'npc';
-      return { icon: npc ? 'mark:peoples' : 'mark:creatures', name: mv.def.name, life: npc ? undefined : mv.hp / Math.max(1, mv.maxHp), hostile: !npc, use: npc ? use : undefined, key: '{rmb}' };
+      // the use is the verb alone: the name stands on the first row, and "trade with Kammār" said it twice
+      const verb = use ? tx(npcOf(mv.def.key) ? 'ui.core:trade' : 'ui.core:speak') : undefined;
+      return { icon: npc ? 'mark:peoples' : 'mark:creatures', name: mv.def.name, life: npc ? undefined : mv.hp / Math.max(1, mv.maxHp), hostile: !npc, use: npc ? verb : undefined, key: '{rmb}' };
     }
     const b = BLOCKS[t.block];
     if (!b) return null;

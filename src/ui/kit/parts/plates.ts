@@ -179,8 +179,11 @@ const LINE2_Y = 12;
 export function readout(o: ReadoutOpts): Node {
   const w = READOUT_W, h = READOUT_H;
   const cap = o.use ? keycap({ x: 0, y: 0, label: o.key ?? 'E' }) : null;
-  const useW = o.use ? measure(o.use) : 0;
-  // The cap and its word end 4 in from the right, as the slot stands 4 in from the left.
+  // The cap and its word end 4 in from the right, as the slot stands 4 in from the left; a long word moves the cap no
+  // nearer than 2 clear of the slot's outline (4 + 18), and is cut there: it stood inside the head's frame.
+  const capMin = 4 + 18 + 2;
+  const use = o.use && cap ? cut(o.use, w - 4 - capMin - cap.w - 3) : '';
+  const useW = measure(use);
   const useX = w - 4 - useW;
   const capX = cap ? useX - 3 - cap.w : w - 4;
   const room = (cap ? capX - 4 : w - 4) - TEXT_X;
@@ -191,7 +194,7 @@ export function readout(o: ReadoutOpts): Node {
   // the readout's lines for scripts (WIRING 1.9): the second line as drawn without its glyph, and what E does
   const kids: Node[] = [{ x: TEXT_X, y: 2, w: Math.min(measure(name), w - 4 - TEXT_X), h: 10, read: { text: o.hostile ? name.slice('{skull} '.length) : name } }];
   if (line && o.life === undefined) kids.push({ id: 'look.line', x: TEXT_X, y: LINE2_Y, w: measure(line), h: 10, read: { text: line.slice(mark.length) } });
-  if (cap) kids.push({ id: 'look.use', x: capX, y: 10, w: w - 4 - capX, h: 12, read: { text: o.use!, label: o.key ?? 'E' } });
+  if (cap) kids.push({ id: 'look.use', x: capX, y: 10, w: w - 4 - capX, h: 12, read: { text: use, label: o.key ?? 'E' } });
   return {
     x: o.cx - Math.floor(w / 2), y: o.y, w, h, kids,
     paint: (s) => {
@@ -210,7 +213,7 @@ export function readout(o: ReadoutOpts): Node {
         s.translate(capX, 10);
         cap.paint!(s, REST);
         s.translate(-capX, -10);
-        s.text(o.use!, useX, LINE2_Y, 'salt', true);
+        s.text(use, useX, LINE2_Y, 'salt', true);
       }
     },
   };
