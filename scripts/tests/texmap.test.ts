@@ -79,8 +79,9 @@ test('every icon map has the right size, palette steps only, and no glow', () =>
 });
 
 /** Section 3.3 rule 1: on a turning tile the outer ring holds only the ground tone and its two neighbouring steps. */
-// Moss lies over the stone of moss_stone and runs off the block as it grows over a stone: only its stone keeps the rule.
-const OVERGROWN = new Set(['moss_stone']);
+// Moss over the stone of moss_stone and the pebbles over gravel's clay lie on their ground and run off the block, cut
+// where the block ends as a pebble half buried reads as a smaller one: only the ground's own ramp keeps the rule.
+const OVERGROWN = new Set(['moss_stone', 'gravel']);
 function ringErrors(what: string, pal: Readonly<Record<string, string | { c: string }>>, px: readonly string[]): string[] {
   const count = new Map<string, number>();
   for (const row of px) for (const ch of row) if (ch !== '.') count.set(ch, (count.get(ch) ?? 0) + 1);
