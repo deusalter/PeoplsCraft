@@ -6381,13 +6381,14 @@ tile('star_log_top', {
   ],
 });
 
-// The island tree's leaves: six clumps in the grey-blue of the snow ramp (snow.sh, lit snow.face on one side, shaded
-// snow.dk where one lies over another), not the aether's sky blue; only three or four leaf tips at the lit crowns give
-// a soft light (aether.lt, glowing at half), since the leaves are the light of the islands. Holes in a few clusters. Turns. Three tone groups;
+// The island tree's leaves: six clumps in the near-grey of the iron ramp (iron.face, lit snow.face on one side, shaded
+// iron.sh where one lies over another, iron.dk in the holes), silver rather than blue: they give light, and lit full
+// the snow ramp's blue steps read as plastic sky-blue foliage with royal-blue holes; only three or four leaf tips at the lit crowns give
+// a soft light (iron.hi, glowing at half), since the leaves are the light of the islands. Holes in a few clusters. Turns. Three tone groups;
 // on one block in twelve the island flower is open among them.
 tile('star_leaves', {
   kind: 'leaf', rot: 'turn', rare: 12,
-  pal: { h: { c: 'aether.lt', glow: 0.5 }, l: 'snow.face', f: 'snow.sh', s: 'snow.dk', d: 'snow.pit', w: 'snow.hi', o: 'ember.hi' },
+  pal: { h: { c: 'iron.hi', glow: 0.5 }, l: 'snow.face', f: 'iron.face', s: 'iron.sh', d: 'iron.dk', w: 'snow.hi', o: 'ember.hi' },
   v: [
     { g: 0,
       px: [
