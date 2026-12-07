@@ -170,6 +170,9 @@ export class TitleScene {
   private stars: [number, number, number][] = [];
   private glints: [number, number][] = [];
   private blob = { x: 0, y: 0 };
+  /** The footing the doors stand on, which the ways run behind. */
+  private plinth = { x: 0, y: 0, w: 0, h: 0 };
+  private behind(x: number, y: number): boolean { const p = this.plinth; return x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h; }
   private last = -1;
 
   /** Paints the picture for a screen W by H units with its turf at `groundY` and the moon under `markY`, as it
@@ -312,12 +315,13 @@ export class TitleScene {
         }
         const deep = y >= rootY - 2 * B;
         const kind = hash(c, by, 21);
-        // a block's lower and right edges a step darker, here and there, so the stone reads as laid blocks
-        const seam = (u === B - 1 || v === B - 1) && hash(x, y, 31) < 0.6;
+        // Each block is one flat face with a joint along its bottom and right, as the ground tile's blocks are; a block
+        // here and there a tone darker. Speckled unit by unit, the stone behind the four doors read as noise.
+        const joint = u === B - 1 || v === B - 1, dark = hash(c, by, 22) < 0.3;
         const caveBelow = cave.has(`${c},${by + 1}`) && v >= B - 1, caveAbove = cave.has(`${c},${by - 1}`) && v === 0;
         let cc: Colour;
-        if (deep) cc = seam || k < 0.2 ? 'root.1' : k > 0.85 ? 'stone.pit' : 'root.2';
-        else cc = caveAbove ? 'stone.dk' : caveBelow || seam || k < 0.16 ? 'root.2' : k > 0.82 ? 'stone.dk' : 'stone.pit';
+        if (deep) cc = joint ? 'root.0' : dark ? 'root.1' : 'root.2';
+        else cc = caveAbove ? 'stone.dk' : caveBelow || joint ? 'root.1' : dark ? 'root.2' : 'stone.pit';
         const inner = u > 0 && u < B - 1 && v > 0 && v < B - 1;
         if (!deep && kind < 0.075 && inner && clump(x, y, 41) < 0.3) cc = clump(x, y, 42) < 0.5 ? 'clay.dk' : 'clay.sh';
         if (kind > 0.962 && inner && clump(x, y, 43) < 0.32) {
@@ -355,6 +359,21 @@ export class TitleScene {
       }
     }
 
+    // The doors stand on a footing of dressed stone under the house, its blocks lighter than the ground's and darker
+    // than the doors' stone, set into the soil and the stone 7 round the doors' column. The ways run behind it: drawn
+    // over the bare ground behind the doors, the two threads read as lines the picture had left by mistake.
+    const pl = this.plinth = { x: cx - 108, y: gy + 8, w: 216, h: 106 };
+    for (let y = pl.y; y < pl.y + pl.h; y++) for (let x = pl.x; x < pl.x + pl.w; x++) {
+      const v = y - pl.y, course = Math.floor(v / B), cv = v % B;
+      const len = 16 + (course % 2) * 4, u = ((x - pl.x + course * 7) % len + len) % len;
+      const edge = x === pl.x || x === pl.x + pl.w - 1 || y === pl.y + pl.h - 1;
+      const cap = v < 3;
+      const c: Colour = edge ? 'root.0' : cap ? (v === 0 ? 'stone.sh' : v === 2 ? 'root.0' : 'stone.dk')
+        : cv === B - 1 || u === len - 1 ? 'root.0' : cv === 0 || u === 0 ? 'stone.sh' : hash(Math.floor((x - pl.x + course * 7) / len), course, 23) < 0.25 ? 'stone.pit' : 'stone.dk';
+      this.px(x, y, C(c));
+    }
+    const behind = (x: number, y: number) => x >= pl.x && x < pl.x + pl.w && y >= pl.y && y < pl.y + pl.h;
+
     // each peopl's way: an opening in the root, and a thread from it up through the stone to where the peopl stands
     this.ways = [];
     for (const [i, wx] of [cx - 56, cx + 56].entries()) {
@@ -364,6 +383,7 @@ export class TitleScene {
       for (let y = rootTop(x) + 3; y >= yTop; y--) {
         if (y < rootTop(x) - 2 && y > gy + 6 && hash(i, y, 62) < 0.1) x += hash(i, y, 63) < 0.5 ? -1 : 1;
         pts.push([x, y]);
+        if (behind(x, y)) continue;
         if (y >= rootTop(x)) this.px(x, y, C('arm.dk'));
         else if (y > gy + B && y % 2 === 0) this.px(x, y, C('arm.dk'));
       }
@@ -481,7 +501,7 @@ export class TitleScene {
       if (s > -0.2) f[y * W + x] = C(s > 0.75 ? 'salt' : s > 0.3 ? 'root.4' : 'root.3');
     }
     // crystal in the stone, catching light that is not there
-    for (const [x, y] of this.glints) if (Math.sin(t * 2 + x * 0.7 + y) > 0.9) f[y * W + x] = C('cyan.lt');
+    for (const [x, y] of this.glints) if (!this.behind(x, y) && Math.sin(t * 2 + x * 0.7 + y) > 0.9) f[y * W + x] = C('cyan.lt');
 
     // smoke from the chimney
     for (let k = 0; k < 8; k++) {
@@ -524,7 +544,7 @@ export class TitleScene {
       const k = Math.floor((p / 0.6) * (w.pts.length - 1));
       for (let tail = 0; tail < 5; tail++) {
         const pt = w.pts[k - tail];
-        if (pt) this.put(pt[0], pt[1], C(tail === 0 ? 'salt' : tail === 1 ? 'arm.lt' : tail < 4 ? 'arm' : 'arm.dk'));
+        if (pt && !this.behind(pt[0], pt[1])) this.put(pt[0], pt[1], C(tail === 0 ? 'salt' : tail === 1 ? 'arm.lt' : tail < 4 ? 'arm' : 'arm.dk'));
       }
     }
 

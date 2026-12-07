@@ -3168,7 +3168,7 @@ Size 427 by 240. Material: ground tile over the whole screen. Anchor: the whole 
 | A6 | button | 113 | 168 | 200 | 20 | "Controls" |
 | A7 | text | 4 | 230 | 80 | 6 | the build, small face, root.4 |
 
-- **Shows.** The mark and four doors. No subtitle, no picture behind, no news.
+- **Shows.** The mark and four doors. No subtitle, no picture behind, no news. In the game the title stands over its picture of the ground cut through at night (src/ui/titlescene.ts): the mark in its sky, the house and the ward on the turf, and the four doors on a footing of dressed stone set into the soil and the stone under the house, 7 clear round the doors' column: courses 8 tall of blocks 16 and 20 long in `stone.dk` with a lip of `stone.sh` and joints of `root.0`, a cap of `stone.sh` over `stone.dk`, outlined in `root.0`. The ground's stone is laid in flat blocks, a face of `stone.pit` (`root.2` on one block in three) and a joint of `root.1` along its bottom and right; speckled unit by unit, it read as noise behind the doors. The peopls' ways run behind the footing: drawn over the bare ground behind the doors, the two dotted threads read as lines left by mistake.
 - **Clickable.** The four buttons.
 - **Keys.** Up and Down move the focus, Enter presses, W opens Worlds, J the join screen.
 - **First.** Focus on "Worlds", drawn (salt outline) once a key is pressed.
