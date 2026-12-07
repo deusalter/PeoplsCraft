@@ -88,7 +88,8 @@ export function benchScreen(v: BenchView, ui: Ui): Node {
     v.came
       ? stackSlot(b, { store: 'out', i: 0 }, { x: OUT, y: ROW - 4, ramp: 'stone', large: true, show: v.came, hint: 'none', press: () => true })
       : stackSlot(b, { store: 'out', i: 0 }, { x: OUT, y: ROW - 4, ramp: 'stone', large: true, show: null, missing: v.preview?.key, tip: () => v.previewTip(), press: () => true }),
-    button({ id: 'btn:work', x: 168 - 40, y: ROW + 26, w: 40, h: 14, ramp: 'stone', label: w.work, disabled: !v.can, onPress: () => { v.work(); b.after(); } }),
+    // the label with the buttons' padding of 6 a side, 4 clear under the large slot: 40 wide, "Work it" filled it edge to edge
+    button({ id: 'btn:work', x: 168 - (measure(w.work) + 12), y: ROW + 26, w: measure(w.work) + 12, h: 14, ramp: 'stone', label: w.work, disabled: !v.can, onPress: () => { v.work(); b.after(); } }),
     // What a working takes and what it gives, under the remains, so that it is weighed before it is pressed.
     ...(v.why ? [line('{cross} ' + v.why, TEXT_Y, 'blood.dk')] : v.costs ? [line(v.costs, TEXT_Y, 'ink')] : []),
     // what the quench does, on two rows whole: cut at one, "No quench: the hamme…" said nothing
@@ -101,7 +102,8 @@ export function benchScreen(v: BenchView, ui: Ui): Node {
   // The workings left on a line of their own under the title, in faded ink; the whole line is the tooltip. On the
   // title's baseline it was crammed against the slab's top edge and read as part of the name.
   const left = v.left;
-  if (left) main.push({ id: 'bench.left', x: 8, y: 16, w: measure(left.short), h: 10, read: { text: left.short }, paint: (s) => { s.text(left.short, 0, 0, 'ink.faded'); }, tip: () => ({ lines: [{ text: left.whole, c: 'salt' }], delay: 0.4 }) });
+  // Written whole, "11 workings left": "11 left" had no noun and could not be told.
+  if (left) main.push({ id: 'bench.left', x: 8, y: 16, w: measure(left.whole), h: 10, read: { text: left.whole }, paint: (s) => { s.text(left.whole, 0, 0, 'ink.faded'); } });
   const win = place(ui, 176, SLAB_H);
   return overWorld(ui, win, [slab({ x: 0, y: 0, w: 176, h: SLAB_H, ramp: 'stone', title: v.title, kids: main })], {
     outside: () => { v.outside(); b.after(); },

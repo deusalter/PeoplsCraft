@@ -3093,7 +3093,7 @@ Size 176 by 199. The chain stands on the margin of 8 under the title, as the Joi
 | | Part | x | y | w | h | What |
 | --- | --- | ---: | ---: | ---: | ---: | --- |
 | Q0 | slab | 0 | 0 | 176 | 199 | stone slab |
-| Q1 | text | 8 | 6 | 100 | 10 | the bench's name; "11 left" on its own line under it at 8, 16 in `ink.faded`, "11 workings left" its tooltip. On the title's baseline it stood against the slab's top edge and read as part of the name |
+| Q1 | text | 8 | 6 | 100 | 10 | the bench's name; "11 workings left" on its own line under it at 8, 16 in `ink.faded` ("11 left" had no noun and could not be told). On the title's baseline it stood against the slab's top edge and read as part of the name |
 | Q4 | slots | 8 | 28 | 18 | 18 | the piece to rework, blade silhouette |
 | Q3 | rule | 26 | 36 | 8 | 2 | cut line, the full span between the slots |
 | Q2 | slots | 34 | 28 | 18 | 18 | the remains built in, locked: the silhouette of its icon in `ink.faded` under the lock (5.5), the remains its block is built round (a Sealed Bench's Queen Spore); found by tier alone it fell back to the Heartroot's figure, a grey person no one could read |
@@ -3104,7 +3104,7 @@ Size 176 by 199. The chain stands on the margin of 8 under the title, as the Joi
 | Q8 | arrow | 99 | 30 | 22 | 15 | progress arrow, on the row it reads from |
 | Q16 | slots | 101 | 48 | 18 | 18 | the quench, under the arrow, a drop silhouette (5.5); it may be left empty. Its tooltip names it and says what working without it does. With no silhouette and no label it read as a slot left over |
 | Q9 | bigslot | 142 | 24 | 26 | 26 | the piece as it comes out |
-| Q10 | button | 128 | 54 | 40 | 14 | "Work it", 4 under the result, the two right-aligned in one column ending on the margin at 168; disabled until piece, bar and fuel are in. Wider and right-aligned with the result, its left edge stood under nothing |
+| Q10 | button | 123 | 54 | 45 | 14 | "Work it" with the buttons' padding of 6 a side (at 40 its label filled it edge to edge), 4 under the result and 4 clear of the quench, the two right-aligned in one column ending on the margin at 168; disabled until piece, bar and fuel are in. Wider and right-aligned with the result, its left edge stood under nothing |
 | Q15 | text | 34 | 72 | | 20 | what a working takes and gives, under the remains, so that it is weighed before "Work it" is pressed: "Costs 1 Iron Bar, 1 Coal" (the bar the piece's metal asks for, the fuel laid in) in ink, and 10 under it "Rolls a new modifier" in ink.faded |
 | Q11 | text | 8 | 106 | 40 | 10 | "Pack" |
 | Q12 | slots | 8 | 117 | 162 | 54 | the pack, nine by three |
