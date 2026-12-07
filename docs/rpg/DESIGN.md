@@ -603,7 +603,7 @@ File `docs/world/play/text/rpg-harm.json` (parts 1 and 2):
 | `state.does` | 6 player | 6 | label | 80 (with `{n}` slots) |
 | `state.ends` | 6 player | 6 | label | 80 ("Daylight, fire held to it, or a Greater Salve.") |
 | `beast.matter` | 29 creature kinds | 29 | note | 90 ("Stone scale over a soft body. A pick goes through it.") |
-| `fall` (the fall screen's `cause.<key>` entries) | `cause.spore`, `cause.burning`, `cause.arm` | 3 | sight | 60 (what failed the body, 8.11) |
+| `fall` (the fall screen's `cause.<key>` entries) | `cause.burning`, `cause.arm` (spore never takes the last life, 2.3, so it has no cause) | 2 | sight | 60 (what failed the body, 8.11) |
 | `toast` | `spore_first`, `draw_on`, `burned_kill`, `rpg_later` (the stubs' refusal, 13) | 4 | label | 60 |
 | `tip` | `harm_kind` ("{kind} harm"), `yields`, `turns` | 3 | label | 30 |
 

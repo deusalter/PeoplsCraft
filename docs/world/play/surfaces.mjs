@@ -581,7 +581,7 @@ for (const [key, steps] of CODEX) {
   for (const k of ['draw', 'spore', 'overdrive', 'burn', 'loose', 'carry']) { e('state.name', k, 'rpg-harm'); e('state.does', k, 'rpg-harm', k === 'spore' || k === 'overdrive' ? { slots: ['{n}'] } : {}); e('state.ends', k, 'rpg-harm'); }
   for (const k of ['loose', 'burn', 'down', 'pin', 'grip', 'turned']) e('state.name', 'm_' + k, 'rpg-harm');
   for (const k of BEASTS) e('beast.matter', k, 'rpg-harm', { needs: ['mob:' + k] });
-  for (const k of ['spore', 'burning', 'arm']) e('fall', 'cause.' + k, 'rpg-harm');
+  for (const k of ['burning', 'arm']) e('fall', 'cause.' + k, 'rpg-harm');
   for (const k of ['spore_first', 'draw_on', 'burned_kill', 'rpg_later']) e('toast', k, 'rpg-harm');
   for (const k of ['harm_kind', 'yields', 'turns']) e('tip', k, 'rpg-harm', k === 'harm_kind' ? { slots: ['{kind}'] } : {});
   // 1.9 (part 3)

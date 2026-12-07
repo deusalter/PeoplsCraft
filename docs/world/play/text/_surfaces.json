@@ -363,7 +363,7 @@
    "voice": "sight",
    "limit": 60,
    "assign": "system",
-   "entries": 14
+   "entries": 13
   },
   "realm": {
    "about": "Lines on crossing between the three places, and on loading",
@@ -12108,18 +12108,6 @@
    "slots": [
     "{name}"
    ]
-  },
-  "fall:cause.spore": {
-   "surface": "fall",
-   "key": "cause.spore",
-   "needs": [],
-   "file": null,
-   "line": null,
-   "now": "",
-   "voice": "sight",
-   "limit": 60,
-   "assign": "rpg-harm",
-   "planned": true
   },
   "fall:cause.void": {
    "surface": "fall",
