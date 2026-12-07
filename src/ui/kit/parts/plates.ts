@@ -247,37 +247,61 @@ export function paintLife(s: Surface, x: number, y: number, w: number, f: number
 /** The width of the life strip beside a name: five segments. */
 export const LIFE_W = 41;
 
+/** The widest a tag's name stands: a sixteen-letter handle ran 112 units across the middle of the view. */
+export const TAG_NAME_W = 64;
+
 /** A name tag (5.25): the name on a strip of the chat wash, a flag in the player's colour, their life strip as wide under it. */
 export function nameTag(o: TagOpts): Node {
-  const w = measure(o.name) + 10;
+  const name = cut(o.name, TAG_NAME_W), w = measure(name) + 10;
   return {
     x: o.cx - Math.floor(w / 2), y: o.y, w, h: o.seat ? 15 : 11,
     paint: (s) => {
       s.wash(0, 0, w, 11, 'root.0', 3);
       if (o.seat) s.fill(1, 2, 2, 7, SEATS[o.seat - 1]);
-      s.text(o.name, 5, 0, 'salt', true);
+      s.text(name, 5, 0, 'salt', true);
       if (o.seat) paintLife(s, 0, 11, w, o.life ?? 1);
     },
   };
 }
 
+/** A far friend's pip (5.25): 5 by 5 in their seat's colour, its corners cut, in a root.0 outline, over the head. */
+export function tagPip(o: { cx: number; y: number; seat: number }): Node {
+  return {
+    x: o.cx - 3, y: o.y, w: 7, h: 7,
+    paint: (s) => {
+      s.fill(1, 0, 5, 7, 'root.0'); s.fill(0, 1, 7, 5, 'root.0');
+      s.fill(2, 1, 3, 5, SEATS[o.seat - 1]); s.fill(1, 2, 5, 3, SEATS[o.seat - 1]);
+    },
+  };
+}
+
+type Rect = { x: number; y: number; w: number; h: number };
+const hits = (a: Rect, b: Rect): boolean => a.x < b.x + b.w + 1 && b.x < a.x + a.w + 1 && a.y < b.y + b.h + 1 && b.y < a.y + a.h + 1;
+
 /**
  * A ping (5.25), 9 by 6 in the colour of the player who set it, pointing down at the place, its distance under it.
- * Where the distance would meet `avoid` (the crosshair's square, 9 by 9, and a unit round it) it stands to the right of
- * that square on the same line: a ping set where one looks put "19 m" under the cross.
+ * Where the distance would meet the first of `avoid` (the crosshair's square, 9 by 9, and a unit round it) it stands to
+ * the right of that square on the same line: a ping set where one looks put "19 m" under the cross. Where it would
+ * meet any other (a name tag's plate) it stands beside the mark on its row, right then left, else over it: "15 m"
+ * printed over the letters of a tag behind.
  */
-export function ping(o: { cx: number; y: number; seat: number; metres?: number; avoid?: { x: number; y: number; w: number; h: number } }): Node {
+export function ping(o: { cx: number; y: number; seat: number; metres?: number; avoid?: Rect | Rect[] }): Node {
   const t = o.metres !== undefined ? `${count(o.metres)} m` : '';
   const tw = measure(t) + 1;
-  let lx = o.cx - Math.floor(tw / 2);
-  const ly = o.y + 7, a = o.avoid;
+  const avoid = o.avoid ? (Array.isArray(o.avoid) ? o.avoid : [o.avoid]) : [];
+  let lx = o.cx - Math.floor(tw / 2), ly = o.y + 7;
+  const a = avoid[0];
   if (t && a && lx < a.x + a.w + 1 && lx + tw > a.x - 1 && ly < a.y + a.h + 1 && ly + 10 > a.y - 1) lx = Math.max(lx, a.x + a.w + 2);
-  const x = Math.min(o.cx - 4, lx), w = Math.max(o.cx + 5, lx + tw) - x, at = o.cx - 4 - x;
+  if (t && avoid.some((r) => hits({ x: lx, y: ly, w: tw, h: 10 }, r))) {
+    const at = [[o.cx + 7, o.y - 2], [o.cx - 6 - tw, o.y - 2], [o.cx - Math.floor(tw / 2), o.y - 11]].find(([x, y]) => !avoid.some((r) => hits({ x, y, w: tw, h: 10 }, r)));
+    if (at) [lx, ly] = at;
+  }
+  const x = Math.min(o.cx - 4, lx), y = Math.min(o.y, ly), w = Math.max(o.cx + 5, lx + tw) - x, h = Math.max(o.y + 6, t ? ly + 10 : 0) - y;
   return {
-    x, y: o.y, w, h: t ? 17 : 6,
+    x, y, w, h,
     paint: (s) => {
-      s.draw(PING, at, 0, { tint: SEATS[o.seat - 1] });
-      if (t) s.text(t, lx - x, 7, 'salt', true);
+      s.draw(PING, o.cx - 4 - x, o.y - y, { tint: SEATS[o.seat - 1] });
+      if (t) s.text(t, lx - x, ly - y, 'salt', true);
     },
   };
 }

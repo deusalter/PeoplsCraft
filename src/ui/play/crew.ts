@@ -11,11 +11,11 @@ import { TEXT } from '../kit/font/face';
 import { centreX, measure } from '../kit/font/measure';
 import type { Node, Ui } from '../kit/node';
 import { type Colour, SEATS } from '../kit/palette';
-import { type ChatLine, type Member, type RosterWords, chat, chatDepth, nameTag, ping, roster } from '../kit/parts/plates';
+import { type ChatLine, type Member, type RosterWords, chat, chatDepth, nameTag, ping, roster, tagPip } from '../kit/parts/plates';
 import type { Layout } from '../kit/scale';
 import { chatBottom, chatWrap } from '../kit/screens/play/hudview';
 import type { PlayHost } from './host';
-import { TAG_R, tagFill, tagSight, tagText } from './tags';
+import { TAG_NEAR, TAG_R, tagFill, tagSight, tagText } from './tags';
 import { toneOf } from './tones';
 
 /** Lines shown with chat closed, and the seconds a line stays once it has come. */
@@ -279,6 +279,7 @@ export function worldMarks(g: MarksGame, cam: THREE.Camera, L: Layout, dt: numbe
   const out: Node[] = [];
   if (!L.s) return out;
   const so = g.social, cx = cam.position.x, cy = cam.position.y, cz = cam.position.z;
+  const crossX = L.stage.x + Math.floor(L.stage.w / 2), crossY = Math.floor(L.stage.h / 2);
   for (const pv of g.ents.players) {
     if (!pv.active || pv.deadT >= 0.6) continue;
     const m = so.member(pv.slot);
@@ -291,8 +292,12 @@ export function worldMarks(g: MarksGame, cam: THREE.Camera, L: Layout, dt: numbe
     if (!tagSight(st, dist, dt, hidden)) continue;
     const at = unitAt(cam, L, tx_, ty, tz);
     if (!at) continue;
-    const name = tagText(m.name, pv.flags);
-    out.push({ ...nameTag({ cx: at[0], y: at[1] - 16, name, seat: (pv.slot % 8) + 1, life: tagFill(pv.hp) }), id: `tag.${pv.slot}`, read: { text: name } });
+    const name = tagText(m.name, pv.flags), seat = (pv.slot % 8) + 1;
+    // Far off, the seat's pip alone, and the whole tag while the crosshair is on the body or the pip over it.
+    const feet = dist > TAG_NEAR ? unitAt(cam, L, pv.x, pv.y, pv.z) : null;
+    const aimed = !!feet && Math.abs(crossX - at[0]) <= 6 && crossY >= at[1] - 10 && crossY <= feet[1];
+    if (dist > TAG_NEAR && !aimed) out.push({ ...tagPip({ cx: at[0], y: at[1] - 8, seat }), id: `tag.${pv.slot}`, read: { text: name } });
+    else out.push({ ...nameTag({ cx: at[0], y: at[1] - 16, name, seat, life: tagFill(pv.hp) }), id: `tag.${pv.slot}`, read: { text: name } });
   }
   const p = g.player;
   for (const mv of g.ents.mobs) {
@@ -302,11 +307,13 @@ export function worldMarks(g: MarksGame, cam: THREE.Camera, L: Layout, dt: numbe
   }
   // the crosshair's square (hudParts draws it 9 by 9 at the stage's middle), which a ping's distance keeps clear of
   const cross = { x: L.stage.x + Math.floor(L.stage.w / 2) - 4, y: Math.floor(L.stage.h / 2) - 4, w: 9, h: 9 };
+  // a ping's distance keeps clear of the crosshair and of the tags' plates
+  const plates = out.map((n) => ({ x: n.x, y: n.y, w: n.w, h: n.h }));
   so.pings.forEach((q, i) => {
     const at = unitAt(cam, L, q.x, q.y + 0.6, q.z);
     if (!at) return;
     const d = Math.round(Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z));
-    out.push({ ...ping({ cx: at[0], y: at[1] - 17, seat: (q.slot % 8) + 1, metres: d, avoid: cross }), id: `ping.${i}`, read: { text: `${q.name || tx('hud:ping.unnamed')} ${d}` } });
+    out.push({ ...ping({ cx: at[0], y: at[1] - 17, seat: (q.slot % 8) + 1, metres: d, avoid: [cross, ...plates] }), id: `ping.${i}`, read: { text: `${q.name || tx('hud:ping.unnamed')} ${d}` } });
   });
   for (const f of floats) {
     const at = unitAt(cam, L, f.x, f.y, f.z);

@@ -9,6 +9,9 @@ import { PING_REACH } from '../../net/protocol';
 const ray = newRayHit();
 /** Players' tags show within this distance, and terrain hiding one is looked for this often (seconds) (2.5). */
 export const TAG_R = 48, TAG_LOOK = 0.25;
+/** Past this distance a friend's tag is a pip of their seat's colour, the whole tag only while aimed at: at 31 strides
+ *  a tag as large as one at 9 crowded the middle of the view with names of people too far to make out. */
+export const TAG_NEAR = 16;
 /** Whether a tag `dist` blocks off shows this frame. `hidden` is the terrain test, asked once per TAG_LOOK while in range;
  *  between asks the last answer stands. */
 export function tagSight(t: { look: number; seen: boolean }, dist: number, dt: number, hidden: () => boolean): boolean {

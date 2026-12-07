@@ -363,7 +363,8 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
   // bare strip's name mixed its letters with the strip's ("Cyaruhar Altar"). The crosshair is the one part a mark may
   // stand under: a ping set where one looks, or the tag of the friend one looks at, stands at it, and was left out
   // whole; a ping's distance keeps clear of it on its own (5.25).
-  const marks = v.marks.filter((m) => !out.some((p) => p !== cross && meets(m, p)) && !(openChat && meets(m, openChat)));
+  // A toast stands over the marks and leaves out one it meets too: the lower half of a tag's letters showed under it.
+  const marks = v.marks.filter((m) => !out.some((p) => p !== cross && meets(m, p)) && !placed.some((t) => meets(m, t)) && !(openChat && meets(m, openChat)));
   // Under a window the HUD is left out, the hotbar with it, and the toasts stand over the window: cut by the slab's
   // edge, the compass, the look plate, the pips and the hotbar showed half a word or half a row round every window.
   // Every window carries the pack's hotbar row of its own.
