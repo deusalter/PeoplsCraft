@@ -46,6 +46,8 @@ export interface HudGame extends PlayGame {
 /** What the crosshair is on, as the tick found it: a block, or a creature. */
 export type Target = { block: number } | { mob: { id: number; def: { name: string; ai?: string; key: string }; hp: number; maxHp: number } } | null;
 
+/** A toast held this long without being drawn is stale ("Sold 14 Bone" after a fall, minutes after the shop) and is dropped. */
+const HELD_S = 8;
 const TOAST_S = 4.2, FEED_S = 5.2, SAVED_S = 2.1, NAME_S = 1.6, SIGHT_S = 4, BANNER_S = 4.2;
 /** The width of a toast's words with no icon: the slab's 160 less 8 on the left and 6 on the right. */
 const TOAST_TEXT = 160 - 30 - 6 + 22;
@@ -54,7 +56,7 @@ const V = new THREE.Vector3();
 const WINDS = ['hud:compass.n', 'hud:compass.ne', 'hud:compass.e', 'hud:compass.se', 'hud:compass.s', 'hud:compass.sw', 'hud:compass.w', 'hud:compass.nw'].map((id) => () => tx(id));
 const deg = (rad: number): number => ((rad * 180) / Math.PI + 360) % 360;
 
-interface Toast extends ToastView { key: string; t: number; /** The subjects of a "New in Known" toast folded in. */ known?: string[] }
+interface Toast extends ToastView { key: string; t: number; /** Seconds since it was said, drawn or not. */ age?: number; /** The subjects of a "New in Known" toast folded in. */ known?: string[] }
 
 /** Words a line of a toast is never left ending on: "New in Known: The" over "Living Ground" read as two notices. */
 const CLINGS = new Set(['the', 'a', 'an', 'of', 'in', 'to', 'and', 'at', 'on']);
@@ -204,8 +206,10 @@ export class PlayHud {
     // A toast's time runs only while it is drawn: under a fall's screen or with no room beside a fight it waits. A long
     // queue goes by faster, so a toast is not still showing long after what it told of.
     const most = this.toasts.length > 3 ? 2 : TOAST_S;
-    for (const t of this.toasts) if (this.drawnToasts.has(t.key)) t.t += dt;
-    this.toasts = this.toasts.filter((t) => t.t <= most);
+    for (const t of this.toasts) { t.age = (t.age ?? 0) + dt; if (this.drawnToasts.has(t.key)) t.t += dt; }
+    // A toast that has waited its whole life and more without being drawn has gone stale and is dropped; a "New in
+    // Known" waits out a window as long as it stands, since Known is not told elsewhere at the moment.
+    this.toasts = this.toasts.filter((t) => t.t <= most && (t.t > 0 || !!t.known || (t.age ?? 0) <= HELD_S));
     for (const f of this.feed) f.t += dt;
     while (this.feed.length && this.feed[0].t > FEED_S) this.feed.shift();
     // The band's time runs while it is drawn; held (a fight's bars leave it no room clear of the crosshair, a window,

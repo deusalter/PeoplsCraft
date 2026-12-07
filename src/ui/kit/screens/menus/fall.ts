@@ -1,7 +1,7 @@
-// The screen at a fall (section 6): the world dimmed a half, then a wash of blood.pit over it that comes up in two
+// The screen at a fall (section 6): the world dimmed three quarters, then a wash of blood.pit over it that comes up in two
 // steps to a half, so the scene stays seen through a dull red-brown (blood.dk at a half read lilac over the noon sky,
 // blood.pit at a half over a quarter dim still came out blue above red there, and blood.pit at three quarters read as a
-// flat maroon fill); on it, with
+// flat maroon fill; over water and dim ground a half dim left (57, 51, 67), blue above red); on it, with
 // no window, "You fell" in raised letters at the top third, what did it and what was shed under it, and two buttons
 // that wake after 0.8 s so that a blow in flight cannot press one. With friends near, their name tags and chat stay
 // drawn over the wash.
@@ -70,7 +70,8 @@ export const fallScreen: Screen<FallView> = (v, ui) => {
   if (t < 0.3) setTimeout(() => ui.invalidate(), 110);
   return {
     id: 'fall', x: 0, y: 0, w: ui.w, h: ui.h,
-    paint: (s) => { s.wash(0, 0, ui.w, ui.h, 'root.0', 2); s.wash(0, 0, ui.w, ui.h, 'blood.pit', quarters); },
+    // root.0 at three quarters first, so that over sea and sky the red of the pit still stands above the blue
+    paint: (s) => { s.wash(0, 0, ui.w, ui.h, 'root.0', 3); s.wash(0, 0, ui.w, ui.h, 'blood.pit', quarters); },
     on: { key: (e) => { if (e.key === 'Enter' && awake) { v.onRise(); return true; } return e.key === 'Escape'; } },
     takes: true,
     kids: [...(v.over ?? []), ...kids],
