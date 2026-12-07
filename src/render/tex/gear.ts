@@ -1937,22 +1937,22 @@ icon('noctrium_melee_0', {
   ],
 });
 
-// An aether helm: a round helm of the light metal with a swept fin at either temple, a T opening for the eyes and
-// nose, its plate pierced in a row of small holes round the brow and down each cheek guard, so the wind goes through.
+// An aether helm: a light round cap of the metal with a swept fin at either temple, a slit for the eyes over a
+// nasal, short cheek guards, its plate pierced in a row of small holes round the brow so the wind goes through.
 icon('aether_melee_0', {
   pal: { K: 'root.0', D: 'aether.dk', F: 'aether.face', H: 'aether.hi', L: 'aether.lt', P: 'aether.pit', S: 'aether.sh' },
   px: [
     '................',
-    '..K..KKKKK...K..',
-    '.KHKKHLLFSK.KLK.',
-    '.KLHKHLLFFSKLSK.',
+    '................',
+    '.....KKKKK......',
+    '..K.KHLLFSK..K..',
+    '.KHKHLLLFFSKKLK.',
     '.KLLHPLLPFSPSSK.',
     '..KLLFFFFFFSDK..',
     '..KLFPPPPPPSDK..',
-    '..KLFFFPPFFSDK..',
     '..KLPFFPPFFPDK..',
-    '..KLFFFPPFFSDK..',
-    '..KLSSKKKKSSDK..',
+    '..KLFFSKKSFSDK..',
+    '..KLSSK..KSSDK..',
     '...KKK....KKK...',
     '................',
     '................',
