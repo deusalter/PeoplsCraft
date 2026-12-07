@@ -29,7 +29,8 @@ export function toneErrors(name: string, d: TileDef): string[] {
   const t = toneOf(d);
   if (!t) return d.rare !== undefined ? [`${name}: rare ${d.rare} but no variant is marked rare`] : [];
   const bad: string[] = [], common = d.v.filter((v) => !v.rare);
-  if (d.v.findIndex((v) => v.rare) < common.length) bad.push(`${name}: rare variants must come after every grouped one`);
+  const firstRare = d.v.findIndex((v) => v.rare);
+  if (firstRare >= 0 && firstRare < common.length) bad.push(`${name}: rare variants must come after every grouped one`);
   if (!common.length) bad.push(`${name}: no variant that is not rare`);
   if (d.v[0].rare || (d.v[0].g ?? 0) !== 0) bad.push(`${name}: v[0] must be in group 0 and not rare (icons show it)`);
   if (common.some((v) => v.g === undefined) && common.some((v) => v.g !== undefined)) bad.push(`${name}: every variant that is not rare needs its group`);
