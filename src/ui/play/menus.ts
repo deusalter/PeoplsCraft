@@ -253,14 +253,14 @@ function controlsMenu(ui: Ui, over: 'ground' | 'world', opening: number, done: (
 export interface LoadingView {
   /** Shows it (again) with a line. */
   show(msg: string): void;
-  /** How far the place is meshed, 0 to 1, and the line. */
-  progress(f: number, msg: string): void;
+  /** How far the place is meshed, 0 to 1, and the line; and which stage of the wait that is, of how many. */
+  progress(f: number, msg: string, stage?: [number, number]): void;
   /** Takes it away. */
   hide(): void;
   readonly shown: boolean;
 }
 
-interface Wait { msg: string; f: number; done: boolean; here?: string }
+interface Wait { msg: string; f: number; done: boolean; here?: string; stage?: [number, number] }
 interface Door { label: string; onPress(): void }
 
 /** The one loading screen of the page, for a connection lost for good to give its way back. */
@@ -274,6 +274,7 @@ export function loadingMenu(): LoadingView {
     const w = st.wait!, d = st.door;
     return loadingScreen({
       done: w.done && !d ? () => w.f : undefined, doing: () => w.msg, here: w.here,
+      stage: w.stage && !d ? () => tx('ui.core:of', { n: w.stage![0], of: w.stage![1] }) : undefined,
       door: d ? { id: 'btn:back', label: d.label, onPress: d.onPress } : undefined,
     }, ui);
   });
@@ -291,13 +292,13 @@ export function loadingMenu(): LoadingView {
   return {
     get shown() { return st.wait !== null; },
     show: (msg) => { st.wait = { msg, f: 0, done: true }; mount(); },
-    progress: (f, msg) => {
+    progress: (f, msg, stage) => {
       const w = st.wait;
       if (!w) return;
       // the strip moves a unit at a time: a new fraction that is no further on the strip builds nothing
       const was = Math.floor(w.f * 182), now = Math.floor(Math.min(1, Math.max(w.f, f)) * 182);
-      if (now === was && msg === w.msg) return;
-      w.f = Math.min(1, Math.max(w.f, f)); w.msg = msg;
+      if (now === was && msg === w.msg && String(stage) === String(w.stage)) return;
+      w.f = Math.min(1, Math.max(w.f, f)); w.msg = msg; w.stage = stage;
       mount();
     },
     hide: () => {

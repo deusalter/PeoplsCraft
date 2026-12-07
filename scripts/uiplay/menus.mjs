@@ -87,7 +87,7 @@ export const SHOTS = [
     name: 'loading',
     // the loading screen as a crossing puts it up, the strip a third of the way along
     setup: settled,
-    open: async (page) => { await ev(page, () => { const l = T.game.loading; l.show(T.game.loadMsg ?? 'Loading the ground'); l.progress(0.34, 'Loading the ground'); }); await page.waitForTimeout(200); },
+    open: async (page) => { await ev(page, () => { const l = T.game.loading; l.show(T.game.loadMsg ?? 'Loading the ground'); l.progress(0.34, 'Loading the ground', [2, 3]); }); await page.waitForTimeout(200); },
   },
   {
     name: 'pause',

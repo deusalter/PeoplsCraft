@@ -638,7 +638,8 @@ export class Game {
   /** Behind the loading screen: when the place is meshed, tell the host; it lands the player and answers with the `tp` that puts it in play. */
   private checkReady(): void {
     const p = this.player, w = this.world, c = w.counts();
-    this.loading.progress(c.meshed / 49, this.loadMsg);
+    // three stages, so that a long stall reads as one slow stage: the host's answer, the ground meshed, the landing
+    this.loading.progress(c.meshed / 49, this.loadMsg, [!this.joined ? 1 : this.readySent === this.tpId ? 3 : 2, 3]);
     if (!this.joined || this.readySent === this.tpId || !w.areaMeshed(p.x, p.z, 3) || (this.cfg.det && c.waiting > 0)) return;
     this.readySent = this.tpId;
     this.session.send({ t: 'ready', tp: this.tpId });
