@@ -763,26 +763,26 @@ icon('wood_sword', {
   ],
 });
 
-// A stone sword: a wooden blade with knapped flakes of stone set along both edges in a row of teeth, a wooden guard
-// bound across it with hide, a knob of knapped stone at the grip's end.
+// A stone sword: a long leaf of flint knapped to a jagged edge on both sides, no guard, its tang bound into a wooden
+// grip with cord.
 icon('stone_sword', {
-  pal: { K: 'root.0', a: 'clay.dk', b: 'clay.face', c: 'clay.pit', d: 'clay.sh', e: 'stone.face', f: 'stone.lt', h: 'timber.dk', i: 'timber.face', j: 'timber.hi', l: 'timber.lt', m: 'timber.sh' },
+  pal: { K: 'root.0', G: 'stone.lt', H: 'stone.face', J: 'stone.sh', a: 'timber.lt', b: 'timber.sh', c: 'straw.lt', d: 'straw.sh' },
   px: [
     '................',
-    '...........KKK..',
-    '..........KfjiK.',
-    '..........KjihK.',
-    '........KKlihK..',
-    '.......KflihfK..',
-    '.......KlihKK...',
-    '...KK.KlihK.....',
-    '..KimKlihfK.....',
-    '...KhbihKK......',
-    '....KdaK........',
-    '...KbaimK.......',
-    '..KbcKKhK.......',
-    '.KeaK..K........',
-    '..KK............',
+    '............K...',
+    '...........KGK..',
+    '..........KGHJK.',
+    '.........KGHJK..',
+    '........KGHHJK..',
+    '.......KGHHJK...',
+    '......KGHJJK....',
+    '.....KGHJKK.....',
+    '....KcdKK.......',
+    '...KcdK.........',
+    '..KabK..........',
+    '.KabK...........',
+    '.KbK............',
+    '..K.............',
     '................',
   ],
 });
@@ -810,20 +810,19 @@ icon('iron_sword', {
   ],
 });
 
-// A lumenite sword: a flat blade cleaved from the gem with a slanted chisel point, both edges clear, a square
-// guard of bound cord.
-// The grip pale heartwood.
+// A lumenite sword: a broad blade cleaved from the gem, its flats meeting at a ridge, the end cleaved square across to
+// a clear chisel edge, on a pale grip with no guard but a collar.
 icon('lumenite_sword', {
   pal: { K: 'root.0', a: 'clay.lt', b: 'clay.sh', c: 'lumen.face', d: 'lumen.hi', e: 'lumen.lt', f: 'lumen.sh' },
   px: [
     '................',
-    '............KK..',
-    '...........KdeK.',
-    '..........KeecK.',
-    '.........KeecfK.',
-    '........KeecfK..',
-    '.......KeecfK...',
-    '......KedcfK....',
+    '...........KKK..',
+    '..........KdddK.',
+    '.........KdeecK.',
+    '........KdeecfK.',
+    '.......KeeecfK..',
+    '......KeeecfK...',
+    '.....KeeecfK....',
     '.....KedcfK.....',
     '....KabcfK......',
     '...KbabKK.......',
@@ -835,45 +834,45 @@ icon('lumenite_sword', {
   ],
 });
 
-// A cinder sword, heavy: a broad blade that widens toward a clipped point, dark, its edge showing the heat.
-// The grip charred wood.
+// A cinder sword: a heavy wedge of the dark metal, thick at the back and hot along its edge, a square guard standing
+// two texels proud each side, a thick grip.
 icon('cinder_sword', {
-  pal: { K: 'root.0', a: 'cinder.dk', b: 'cinder.lt', c: 'cinder.sh', d: 'ink.faded', e: 'timber.sh' },
+  pal: { K: 'root.0', a: 'cinder.dk', b: 'cinder.lt', c: 'cinder.sh', f: 'cinder.face', d: 'ink.faded', e: 'timber.sh' },
   px: [
     '................',
-    '.........KKKKK..',
-    '........KbbcaaK.',
+    '..........KK....',
+    '.........KbfK...',
+    '........KbbcaK..',
     '.......KbbcaaK..',
     '......KbbcaaK...',
     '.....KbbcaaK....',
-    '....KbbcaaK.....',
-    '....KbbcaK......',
-    '...KacaaK.......',
-    '..KaaaaK........',
-    '...KedK.........',
-    '..KedK..........',
-    '.KaaK...........',
-    '.KaK............',
+    '..KKKbbcaaK.....',
+    '.KaaKbcaaK......',
+    '..KaafaaK.......',
+    '...KaaKK........',
+    '..KedKaK........',
+    '.KedKKaaK.......',
+    '.KdK..KK........',
     '..K.............',
     '................',
   ],
 });
 
-// An umbrite sword: a curved single-edged blade of hollow metal, its back hollow as a dark groove, a crescent
-// guard.
+// An umbrite sword: a blade of the hollow metal grown with a curve, bowing back from the hilt to a rising point, the
+// hollow showing as a dark fuller down its middle, a guard that hooks forward.
 icon('umbrite_sword', {
   pal: { K: 'root.0', L: 'gloom.lt', S: 'gloom.sh', f: 'umbra.face', l: 'umbra.lt', p: 'umbra.pit', s: 'umbra.sh' },
   px: [
     '................',
-    '...........KK...',
-    '..........KllK..',
-    '..........KlfsK.',
-    '.........KlfpsK.',
-    '........KlfpsK..',
+    '..........KK....',
+    '.........KlfK...',
+    '........KlfsK...',
+    '.......KlfpsK...',
     '.......KlfpsK...',
     '......KlfpsK....',
+    '......KlfpsK....',
     '...K.KlfpsK.....',
-    '..KlKlfpsK......',
+    '..KlKKlpsK......',
     '..KfslfsK.......',
     '...KLSsK........',
     '..KLSKsK........',
@@ -953,47 +952,49 @@ icon('prism_sword', {
   ],
 });
 
-// An eclipse sword: a wavy violet blade, both edges rippled as the iron set, a vein of lees down its middle.
+// An eclipse sword: a blade of the violet iron that widens toward its point like a falchion, a seam of the lees
+// running down it lighter than the metal, a plain grey hilt.
 icon('eclipse_sword', {
-  pal: { K: 'root.0', L: 'root.4', S: 'root.3', c: 'eclipse.hi', f: 'eclipse.face', l: 'eclipse.lt', s: 'eclipse.sh' },
+  pal: { K: 'root.0', L: 'stone.lt', S: 'stone.sh', c: 'eclipse.hi', f: 'eclipse.face', l: 'eclipse.lt', s: 'eclipse.sh', d: 'eclipse.dk' },
   px: [
     '................',
-    '............KK..',
-    '..........KKlfK.',
-    '.........KllcsK.',
-    '........KKlcfK..',
-    '.......KlfcsK...',
-    '......KKlcsK....',
-    '.....KlfcsK.....',
-    '...KKKlcsK......',
+    '..........KKK...',
+    '.........KllfK..',
+    '........KlfcsdK.',
+    '.......KlfcsdK..',
+    '......KlfcsdK...',
+    '.....KlfcsKK....',
+    '...KKlfcsK......',
     '..KlsfcsK.......',
     '...KfsKK........',
     '..KLSK..........',
     '.KLSK...........',
-    '.KlK............',
-    '..K.............',
+    '..KK............',
+    '................',
+    '................',
     '................',
   ],
 });
 
-// The Cairn's edge: a blade of dressed stone, cut lines along its length holding a hot light, a squared guard.
+// Nihan's edge: a broad blade of dressed stone cut square at the end, a cut line down it that holds the ember's light,
+// a stone guard, from the base of the eighth stone.
 icon('cairn_edge', {
-  pal: { K: 'root.0', L: 'timber.lt', S: 'timber.sh', c: 'ember.hi', f: 'stone.face', l: 'stone.lt', s: 'stone.sh' },
+  pal: { K: 'root.0', L: 'timber.lt', S: 'timber.sh', c: 'ember.hi', f: 'stone.face', l: 'stone.lt', s: 'stone.sh', d: 'stone.dk' },
   px: [
     '................',
-    '.............K..',
-    '............KlK.',
-    '...........KlcK.',
-    '..........KlfsK.',
-    '.........KlcsK..',
-    '........KlfsK...',
-    '...KK..KlcsK....',
-    '..KllKKlfsK.....',
-    '..KlffsfsK......',
-    '...KssKsK.......',
+    '..........KKK...',
+    '.........KlllK..',
+    '........KllffsK.',
+    '.......KllfcfsK.',
+    '......KllfcfsK..',
+    '.....KllfcfsK...',
+    '...KKKlfcfsK....',
+    '..KllKlffsK.....',
+    '..KlffffsK......',
+    '...KssKdK.......',
     '...KLSKK........',
     '..KLSK..........',
-    '.KlsK...........',
+    '.KLSK...........',
     '..KK............',
     '................',
   ],
