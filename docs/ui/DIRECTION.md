@@ -3476,7 +3476,7 @@ Size 248 by 212, with tabs standing 21 above. Material: clay. Anchor: centre of 
 | E1 | text | 8 | 6 | 100 | 10 | the tab's name |
 | E2 | rows | 8 | 20 | 224 | 160 | ten rows 16 tall, the rest scroll. Label in ink at x 8. A switch is a checkbox right-aligned to x 232. A measure is a slider 80 wide at x 152 with its value right-aligned to x 147. A choice is a button 80 by 14 at x 152 that steps through its values. Chat width says its width with its name, "Narrow, 160", "Middle, 240", "Wide, 320", and while its button is hovered or focused chat itself stands where it will at that width, the sample lines on an opaque strip of `root.0` over everything: "Middle" alone did not say how wide |
 | E3 | scroll | 234 | 20 | 6 | 160 | scroll track, light variant (floor clay.dk, thumb as the slider handle) |
-| E4 | button | 24 | 184 | 200 | 20 | "Done": the menus' stone button, as on the title and the pause, 8 above the slab's foot. A small clay "Done" 100 by 16 made two families of button for one role across the full-screen menus |
+| E4 | button | 24 | 188 | 200 | 16 | "Done": a clay button with ink letters, as the pause's doors, 8 above the slab's foot. The menus' dressed stone on the clay slab was a grey bar from another game; a small clay "Done" 100 by 16 made two families of button for one role |
 
 - **Shows.** Picture: preset, render distance, field of view, resolution scale, texture filtering, adaptive resolution, bloom, sun shadows, tone mapping, vignette, the two edge smoothings, clouds, sway, eye adaptation. Play: mouse sensitivity, view bobbing, screen shake, auto-jump, tool switching, double-tap to fly, raw mouse. Play also: invert looking up and down, crouch and run while the key is held. Sound: all sound, effects, music, wind, water and birds, rain and thunder, footsteps, crew voices, interface clicks, sound in the background, subtitles. A standard option keeps the name players know it by ("Subtitles", "Switch to the right tool"); a plain-word rename of it is a riddle. A label that is a term of the trade (texture filtering, bloom, tone mapping) has a tooltip with its name and one plain line in `root.4`. Interface: scale (Auto, then each whole number that fits), chat lines shown, chat width, how long chat stays, and a switch for each part of the HUD a player may want gone: the crew list, toasts, the pickup log, the name of the thing in hand, coordinates, the compass. Every tab fills the ten rows the slab shows, so that the slab keeps one height across the tabs and "Done" stands under the last row, not under an empty face.
 - **Clickable.** Controls, tabs, "Done". A change takes effect at once and is saved at once; there is no "Apply".
@@ -3485,7 +3485,7 @@ Size 248 by 212, with tabs standing 21 above. Material: clay. Anchor: centre of 
 
 ### Controls
 
-Size: as its rows need, 246 by 198 for the game's keys (at least 216 wide, so that "Done" stands 8 in from each side). Material: clay. Anchor: centre of the screen, over the ground tile from the title or over the dimmed world from the pause.
+Size: as its rows need, 246 by 194 for the game's keys (at least 216 wide, so that "Done" stands 8 in from each side). Material: clay. Anchor: centre of the screen, over the ground tile from the title or over the dimmed world from the pause.
 
 ```
 #============================================================================#
@@ -3520,11 +3520,11 @@ Size: as its rows need, 246 by 198 for the game's keys (at least 216 wide, so th
 
 | | Part | x | y | w | h | What |
 | --- | --- | ---: | ---: | ---: | ---: | --- |
-| Y0 | slab | 0 | 0 | 246 | 198 | clay slab, as wide as its two columns with 8 at each side and 12 between, as tall as its rows, the button and 8 under it |
+| Y0 | slab | 0 | 0 | 246 | 194 | clay slab, as wide as its two columns with 8 at each side and 12 between, as tall as its rows, the button and 8 under it |
 | Y1 | text | 8 | 6 | 60 | 10 | "Controls" |
 | Y2 | rows | 8 | 20 | | 144 | left column, rows 16 tall: the key caps from the row's left (the mouse 2 lower), then what it does in ink, 6 after the run of caps, at the cap's text height. Every row's run of caps is one width on the screen, the widest of a single cap and of Move's four caps at the width of its widest, sharing outline columns (49 for the game's keys): a single cap takes the whole run with its label centred, the four of Move share it. Caps each as wide as their label left the column ragged |
 | Y3 | rows | | 20 | | 144 | right column, the same, starting 12 after the left column's longest line |
-| Y4 | button | 23 | 170 | 200 | 20 | "Done", the menus' stone button, centred, 6 under the last row and 8 above the slab's foot |
+| Y4 | button | 23 | 170 | 200 | 16 | "Done", a clay button with ink letters as in the settings, centred, 6 under the last row and 8 above the slab's foot |
 | Y5 | text | | 6 | | 10 | right-aligned to the slab's width less 8, in `ink.faded`: "Press a row to change its key", or while a row waits, "Press a key for Sneak" |
 
 - **The mouse** buttons are key caps like the rest, in the run's one width: on each, `{lmb}`, `{rmb}` or `{mmb}` (the mouse with that button filled) and its word, "Left", "Right" or "Wheel", both in ink, centred. A grey mouse 9 by 13 and a grey word with no cap round them looked like disabled rows beside the keys. A key that cannot be changed (the number row, Esc) carries a lock 5 by 5 in ink at its cap's right, 2 in, its label centred in what is left; what it does stays in ink like every row's, since grey words alone were the only thing that told it
@@ -3588,8 +3588,8 @@ Size 427 by 240. Material: the world dimmed by a half wash of root.0 and over th
 | D2 | text | 113 | 86 | 200 | 10 | what did it, centred, salt with shadow: "to a Tama", "from a height", "to hunger"; a sentence too long for one line takes two as even as they can be, wrapped within the buttons' 200 ("could take." alone under a full line read as a stray end) |
 | D3 | text | 113 | 98 | 200 | 10 | what was shed, centred, salt with shadow, in words: the jar mark and "14 lees dropped"; left out when nothing was. "14 shed in Vana" said neither what was shed nor a place that can be found: Vana is a country |
 | D3b | text | 113 | 110 | 200 | 10 | where the shed lees lie, centred, salt with shadow: "Your lees lie at X -104, Z 2210", the coordinates as the HUD writes them (in arm.lt it read as a light-blue link on a screen with nothing to follow); when nothing was shed, in its place, where the body fell, salt with its shadow as all text on the world: "At X 312, Z -88". In `root.4` on the washed world it was the faintest line on the screen |
-| D4 | button | 113 | 126 | 200 | 20 | "Rise again", 6 under the last line drawn: at y 126 with D3 and D3b, at 114 when nothing was shed |
-| D5 | button | 113 | 150 | 200 | 20 | "Save and leave"; on a server "Leave"; 4 under D4 |
+| D4 | button | 113 | 126 | 200 | 16 | "Rise again", a clay button with ink letters as the pause's doors, 6 under the last line drawn: at y 126 with D3 and D3b, at 114 when nothing was shed. The menus' dressed stone with white letters, full width over the red, was the one part of the screen that looked copied rather than made from this ground |
+| D5 | button | 113 | 146 | 200 | 16 | "Save and leave"; on a server "Leave"; clay as D4, 4 under it |
 
 - **Shows.** The red comes up in two steps over 0.1 s (a quarter, a half); the buttons are disabled for 0.8 s so that a blow in flight cannot press one. With friends near, their name tags and the chat stay drawn over the wash, the chat where it stands in play, or lower where that would bring a line within 16 of the last button.
 - **Clickable.** The two buttons.

@@ -125,7 +125,9 @@ export const settingsScreen: Screen<SettingsView> = (v, ui) => {
   };
   const slabKids: Node[] = [area];
   if (maxTop > 0) slabKids.push(slabTrack({ id: `${scrollId}.track`, x: 234, y: ROWS_Y, h: VISIBLE * ROW, ramp: 'clay', top, visible: VISIBLE, total: rows.length, onScroll: setTop }));
-  slabKids.push(button({ id: 'btn:done', x: Math.floor((W - 200) / 2), y: H - 28, w: 200, label: v.done, onPress: v.onDone }));
+  // Done is a clay button as the pause's doors: the dressed stone of the title's menus stood on the clay as a grey
+  // slab from another game.
+  slabKids.push(button({ id: 'btn:done', x: Math.floor((W - 200) / 2), y: H - 24, w: 200, h: 16, ramp: 'clay', label: v.done, onPress: v.onDone }));
   // While the chat width is pointed at or focused, chat itself stands where it will, at that width, over everything.
   // Its strip is laid opaque here: the wash over the slab's labels mixed two texts into one.
   const peekRow = rows.findIndex((r) => r.kind === 'choice' && r.peek === 'chat');

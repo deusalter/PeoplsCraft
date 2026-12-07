@@ -60,9 +60,11 @@ export const fallScreen: Screen<FallView> = (v, ui) => {
   if (v.where) kids.push(line('fall.at', (y += 12), v.where));
   // The buttons stand 6 under the last line, so the column holds together however many lines there are.
   const by0 = y + 10 + 6;
+  // Clay buttons with ink letters, as the pause's doors: the menus' dressed stone, 200 by 20 with white letters, was
+  // the one part here that looked copied rather than made from this ground.
   kids.push(
-    button({ id: 'btn:rise', x: col, y: top + by0, w: 200, label: v.words.rise, disabled: !awake, onPress: v.onRise }),
-    button({ id: 'btn:leave', x: col, y: top + by0 + 24, w: 200, label: v.server ? v.words.leaveServer : v.words.leave, disabled: !awake, onPress: v.onLeave }),
+    button({ id: 'btn:rise', x: col, y: top + by0, w: 200, h: 16, ramp: 'clay', label: v.words.rise, disabled: !awake, onPress: v.onRise }),
+    button({ id: 'btn:leave', x: col, y: top + by0 + 20, w: 200, h: 16, ramp: 'clay', label: v.server ? v.words.leaveServer : v.words.leave, disabled: !awake, onPress: v.onLeave }),
   );
   if (!awake) setTimeout(() => ui.invalidate(), Math.max(10, (0.8 - t) * 1000 + 10));
   if (t < 0.3) setTimeout(() => ui.invalidate(), 110);
@@ -76,4 +78,4 @@ export const fallScreen: Screen<FallView> = (v, ui) => {
 };
 
 /** Where the fall's last button ends, from the screen's top: the chat may not come within 16 of it. */
-export function fallFoot(ui: Ui, lines: number): number { return Math.floor((ui.h - 240) / 2) + 86 + (lines - 1) * 12 + 10 + 6 + 24 + 20; }
+export function fallFoot(ui: Ui, lines: number): number { return Math.floor((ui.h - 240) / 2) + 86 + (lines - 1) * 12 + 10 + 6 + 20 + 16; }

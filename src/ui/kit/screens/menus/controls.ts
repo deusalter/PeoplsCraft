@@ -104,7 +104,7 @@ export const controlsScreen: Screen<ControlsView> = (v, ui) => {
   const W = Math.max(216, right.x + right.w + PAD);
   const rowsH = Math.max(v.left.length, v.right.length) * ROW;
   const doneY = ROWS_Y + rowsH + 6;
-  const H = doneY + 20 + 8;
+  const H = doneY + 16 + 8;
   const all = [...v.left, ...v.right];
   const clashes = (b: Binding) => all.filter((o) => o !== b && o.caps.some((c) => b.caps.some((d) => same(c, d))));
   /** Gives the waiting cap its key and waits for the row's next cap, or stops after its last. */
@@ -182,7 +182,7 @@ export const controlsScreen: Screen<ControlsView> = (v, ui) => {
   const l = v.listen;
   const hint = still ? '' : l ? wd.waitFor?.((l.side ? v.right : v.left)[l.row].does) ?? '' : wd.hint ?? '';
   if (hint) kids.push({ x: 0, y: 6, w: W - PAD, h: 10, paint: (s) => { s.text(hint, rightX(hint, W - PAD - 1), 0, 'ink.faded'); } });
-  kids.push(button({ id: 'btn:done', x: Math.floor((W - 200) / 2), y: doneY, w: 200, label: wd.done, onPress: v.onDone }));
+  kids.push(button({ id: 'btn:done', x: Math.floor((W - 200) / 2), y: doneY, w: 200, h: 16, ramp: 'clay', label: wd.done, onPress: v.onDone }));
   const at = placeWindow(ui, W, H);
   return {
     id: 'controls', x: 0, y: 0, w: ui.w, h: ui.h,
