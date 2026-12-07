@@ -19,6 +19,7 @@
  "ui.menus:leave_unsaved": "Leave without saving",
  "ui.menus:place": "{name}, {address}",
  "ui.menus:here": "{n} here, the world runs on",
+ "ui.menus:alone": "Only you here, the world stands still",
  "ui.menus:done": "Done",
  "ui.menus:preset_own": "Own",
  "ui.menus:tab.interface": "Interface",

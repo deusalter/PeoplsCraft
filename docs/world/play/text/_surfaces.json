@@ -772,7 +772,7 @@
    "voice": "label",
    "limit": 60,
    "assign": "ui-menus",
-   "entries": 49
+   "entries": 50
   }
  },
  "never_shown": [
@@ -11559,7 +11559,7 @@
    "note": "the join screen, when the address cannot be read",
    "at": [
     "src/main.ts:117",
-    "src/ui/play/menus.ts:593"
+    "src/ui/play/menus.ts:594"
    ]
   },
   "error:blocked.banner": {
@@ -11708,8 +11708,8 @@
    "assign": "system",
    "note": "the host answers with it, and on main the join screen writes the same sentence before it sends anything",
    "at": [
-    "src/ui/play/menus.ts:592",
-    "src/ui/play/menus.ts:689",
+    "src/ui/play/menus.ts:593",
+    "src/ui/play/menus.ts:690",
     "src/net/host.ts:225"
    ]
   },
@@ -11724,7 +11724,7 @@
    "limit": 100,
    "assign": "system",
    "at": [
-    "src/ui/play/menus.ts:591",
+    "src/ui/play/menus.ts:592",
     "src/net/host.ts:226"
    ]
   },
@@ -11766,7 +11766,7 @@
    "key": "no_address",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 594,
+   "line": 595,
    "now": "Which server? Type its address, for example 192.168.1.20:8080.",
    "voice": "label",
    "limit": 100,
@@ -11810,7 +11810,7 @@
    "limit": 100,
    "assign": "system",
    "at": [
-    "src/ui/play/menus.ts:589",
+    "src/ui/play/menus.ts:590",
     "src/net/host.ts:217"
    ]
   },
@@ -11825,7 +11825,7 @@
    "limit": 100,
    "assign": "system",
    "at": [
-    "src/ui/play/menus.ts:590",
+    "src/ui/play/menus.ts:591",
     "src/net/host.ts:214"
    ]
   },
@@ -22122,17 +22122,17 @@
    "key": "back",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 709,
+   "line": 710,
    "now": "Back",
    "voice": "label",
    "limit": 40,
    "assign": "system",
    "at": [
-    "src/ui/play/menus.ts:709",
-    "src/ui/play/menus.ts:723",
-    "src/ui/play/menus.ts:734",
-    "src/ui/play/menus.ts:750",
-    "src/ui/play/menus.ts:818"
+    "src/ui/play/menus.ts:710",
+    "src/ui/play/menus.ts:724",
+    "src/ui/play/menus.ts:735",
+    "src/ui/play/menus.ts:751",
+    "src/ui/play/menus.ts:819"
    ]
   },
   "menu:back_title": {
@@ -22194,7 +22194,7 @@
    "at": [
     "src/ui/play/menus.ts:251",
     "src/ui/play/menus.ts:504",
-    "src/ui/play/menus.ts:793"
+    "src/ui/play/menus.ts:794"
    ]
   },
   "menu:create": {
@@ -22202,7 +22202,7 @@
    "key": "create",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 723,
+   "line": 724,
    "now": "Create world",
    "voice": "label",
    "limit": 40,
@@ -22213,14 +22213,14 @@
    "key": "delete",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 708,
+   "line": 709,
    "now": "Delete",
    "voice": "label",
    "limit": 40,
    "assign": "system",
    "at": [
-    "src/ui/play/menus.ts:708",
-    "src/ui/play/menus.ts:710"
+    "src/ui/play/menus.ts:709",
+    "src/ui/play/menus.ts:711"
    ]
   },
   "menu:filtering": {
@@ -22291,7 +22291,7 @@
    "key": "join.address",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 749,
+   "line": 750,
    "now": "Address (host:port)",
    "voice": "label",
    "limit": 48,
@@ -22303,7 +22303,7 @@
    "key": "join.address_hint",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 749,
+   "line": 750,
    "now": "host:port, as 192.168.1.20:8080",
    "voice": "label",
    "limit": 48,
@@ -22315,15 +22315,15 @@
    "key": "join.cancel",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 710,
+   "line": 711,
    "now": "Cancel",
    "voice": "label",
    "limit": 48,
    "assign": "system",
    "note": "gives up a join under way",
    "at": [
-    "src/ui/play/menus.ts:710",
-    "src/ui/play/menus.ts:780"
+    "src/ui/play/menus.ts:711",
+    "src/ui/play/menus.ts:781"
    ]
   },
   "menu:join.connecting": {
@@ -22331,7 +22331,7 @@
    "key": "join.connecting",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 693,
+   "line": 694,
    "now": "Connecting...",
    "voice": "label",
    "limit": 48,
@@ -22339,7 +22339,7 @@
    "note": "shown while a join is under way, on the join screen and on the reconnect path of src/main.ts",
    "at": [
     "src/main.ts:157",
-    "src/ui/play/menus.ts:693"
+    "src/ui/play/menus.ts:694"
    ]
   },
   "menu:join.go": {
@@ -22347,7 +22347,7 @@
    "key": "join.go",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 750,
+   "line": 751,
    "now": "Join",
    "voice": "label",
    "limit": 48,
@@ -22359,7 +22359,7 @@
    "key": "join.head",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 749,
+   "line": 750,
    "now": "Join a world",
    "voice": "label",
    "limit": 48,
@@ -22371,7 +22371,7 @@
    "key": "join.here",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 793,
+   "line": 794,
    "now": "Join {name}",
    "voice": "label",
    "limit": 48,
@@ -22386,7 +22386,7 @@
    "key": "join.name",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 749,
+   "line": 750,
    "now": "Your name",
    "voice": "label",
    "limit": 48,
@@ -22398,7 +22398,7 @@
    "key": "join.password",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 750,
+   "line": 751,
    "now": "Password",
    "voice": "label",
    "limit": 48,
@@ -22410,7 +22410,7 @@
    "key": "join.password_maybe",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 750,
+   "line": 751,
    "now": "Password (if the server has one)",
    "voice": "label",
    "limit": 48,
@@ -22422,7 +22422,7 @@
    "key": "join.players",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 746,
+   "line": 747,
    "now": "{name} · {n} of {max} playing",
    "voice": "label",
    "limit": 48,
@@ -22439,15 +22439,15 @@
    "key": "join.server",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 734,
+   "line": 735,
    "now": "Join a server",
    "voice": "label",
    "limit": 48,
    "assign": "system",
    "note": "the title-screen button on any other page",
    "at": [
-    "src/ui/play/menus.ts:734",
-    "src/ui/play/menus.ts:793"
+    "src/ui/play/menus.ts:735",
+    "src/ui/play/menus.ts:794"
    ]
   },
   "menu:msaa": {
@@ -22477,14 +22477,14 @@
    "key": "name_default",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 621,
+   "line": 622,
    "now": "New World",
    "voice": "label",
    "limit": 40,
    "assign": "system",
    "at": [
-    "src/ui/play/menus.ts:621",
-    "src/ui/play/menus.ts:644"
+    "src/ui/play/menus.ts:622",
+    "src/ui/play/menus.ts:645"
    ]
   },
   "menu:name_field": {
@@ -22492,7 +22492,7 @@
    "key": "name_field",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 723,
+   "line": 724,
    "now": "World name",
    "voice": "label",
    "limit": 40,
@@ -22503,15 +22503,15 @@
    "key": "new_world",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 708,
+   "line": 709,
    "now": "New world",
    "voice": "label",
    "limit": 40,
    "assign": "system",
    "note": "the button that makes a world when the list has some, and the heading of the screen that makes one",
    "at": [
-    "src/ui/play/menus.ts:708",
-    "src/ui/play/menus.ts:723"
+    "src/ui/play/menus.ts:709",
+    "src/ui/play/menus.ts:724"
    ]
   },
   "menu:off": {
@@ -22534,7 +22534,7 @@
    "key": "other_tab",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 708,
+   "line": 709,
    "now": "Open in another tab",
    "voice": "label",
    "limit": 40,
@@ -22700,7 +22700,7 @@
    "key": "seed_field",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 723,
+   "line": 724,
    "now": "Seed (leave blank for a random one)",
    "voice": "label",
    "limit": 40,
@@ -22730,7 +22730,7 @@
    "note": "the button that opens the settings, and the heading over them",
    "at": [
     "src/ui/play/menus.ts:504",
-    "src/ui/play/menus.ts:793"
+    "src/ui/play/menus.ts:794"
    ]
   },
   "menu:sfx": {
@@ -23258,7 +23258,7 @@
    "key": "resume",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 543,
+   "line": 544,
    "now": "Click to resume",
    "voice": "label",
    "limit": 48,
@@ -32698,21 +32698,6 @@
    "key": "address_bad",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 593,
-   "now": "",
-   "voice": "label",
-   "limit": 60,
-   "assign": "ui-menus",
-   "at": [
-    "src/ui/play/menus.ts:593",
-    "src/ui/play/menus.ts:744"
-   ]
-  },
-  "ui.menus:address_empty": {
-   "surface": "ui.menus",
-   "key": "address_empty",
-   "needs": [],
-   "file": "src/ui/play/menus.ts",
    "line": 594,
    "now": "",
    "voice": "label",
@@ -32720,8 +32705,34 @@
    "assign": "ui-menus",
    "at": [
     "src/ui/play/menus.ts:594",
-    "src/ui/play/menus.ts:743"
+    "src/ui/play/menus.ts:745"
    ]
+  },
+  "ui.menus:address_empty": {
+   "surface": "ui.menus",
+   "key": "address_empty",
+   "needs": [],
+   "file": "src/ui/play/menus.ts",
+   "line": 595,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-menus",
+   "at": [
+    "src/ui/play/menus.ts:595",
+    "src/ui/play/menus.ts:744"
+   ]
+  },
+  "ui.menus:alone": {
+   "surface": "ui.menus",
+   "key": "alone",
+   "needs": [],
+   "file": "src/ui/play/menus.ts",
+   "line": 508,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-menus"
   },
   "ui.menus:coords": {
    "surface": "ui.menus",
@@ -32750,7 +32761,7 @@
    "key": "delete_ask",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 709,
+   "line": 710,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -32794,7 +32805,7 @@
    "key": "here",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 508,
+   "line": 509,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -32808,14 +32819,14 @@
    "key": "host",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 733,
+   "line": 734,
    "now": "",
    "voice": "label",
    "limit": 60,
    "assign": "ui-menus",
    "at": [
-    "src/ui/play/menus.ts:733",
-    "src/ui/play/menus.ts:793"
+    "src/ui/play/menus.ts:734",
+    "src/ui/play/menus.ts:794"
    ]
   },
   "ui.menus:host_address": {
@@ -32823,7 +32834,7 @@
    "key": "host_address",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 734,
+   "line": 735,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -32834,7 +32845,7 @@
    "key": "host_at",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 733,
+   "line": 734,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -32845,7 +32856,7 @@
    "key": "host_command",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 733,
+   "line": 734,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -32856,7 +32867,7 @@
    "key": "host_note",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 734,
+   "line": 735,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -32867,7 +32878,7 @@
    "key": "host_run",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 733,
+   "line": 734,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -32967,7 +32978,7 @@
    "key": "name_form",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 592,
+   "line": 593,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -32978,7 +32989,7 @@
    "key": "no_world",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 709,
+   "line": 710,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -32989,7 +33000,7 @@
    "key": "no_world_how",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 709,
+   "line": 710,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33000,7 +33011,7 @@
    "key": "place",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 508,
+   "line": 509,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33015,7 +33026,7 @@
    "key": "play",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 708,
+   "line": 709,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33059,7 +33070,7 @@
    "key": "seed",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 723,
+   "line": 724,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33070,7 +33081,7 @@
    "key": "seed_ground",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 656,
+   "line": 657,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33194,7 +33205,7 @@
    "key": "try_again",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 751,
+   "line": 752,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33205,7 +33216,7 @@
    "key": "try_in",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 751,
+   "line": 752,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33219,7 +33230,7 @@
    "key": "try_n",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 778,
+   "line": 779,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33233,7 +33244,7 @@
    "key": "type_name",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 745,
+   "line": 746,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33244,7 +33255,7 @@
    "key": "undone",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 710,
+   "line": 711,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33255,7 +33266,7 @@
    "key": "wait_minute",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 590,
+   "line": 591,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33266,7 +33277,7 @@
    "key": "world_line",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 604,
+   "line": 605,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33282,14 +33293,14 @@
    "key": "worlds",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 708,
+   "line": 709,
    "now": "",
    "voice": "label",
    "limit": 60,
    "assign": "ui-menus",
    "at": [
-    "src/ui/play/menus.ts:708",
-    "src/ui/play/menus.ts:793"
+    "src/ui/play/menus.ts:709",
+    "src/ui/play/menus.ts:794"
    ]
   },
   "walker.say:dark": {

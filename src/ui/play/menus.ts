@@ -505,6 +505,7 @@ export function createGameMenu(g: MenuGame): GameMenu {
         leave: tx('ui.menus:leave'), leaveServer: tx('ui.menus:leave_server'), retry: tx('ui.menus:retry'), leaveUnsaved: tx('ui.menus:leave_unsaved'),
       },
       world: g.worldName, server, saved, opening: st.opening,
+      alone: server ? undefined : tx('ui.menus:alone'),
       crew: server ? { place: addr ? tx('ui.menus:place', { name: g.worldName, address: addr }) : g.worldName, here: tx('ui.menus:here', { n: g.social.list().length }) } : undefined,
       onBack: () => api.close(),
       onSettings: () => { roster(false); show('settings'); },

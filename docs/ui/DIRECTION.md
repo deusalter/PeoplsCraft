@@ -3390,6 +3390,7 @@ Size 216 by H, H = 21 + 10 for each line + 6 + 20 for each button + 4. Material:
 | Z2 | text | 8 | 21 | 200 | 10 | on a server: the place and its address, "Spark  spark.local:8420", ink |
 | Z3 | text | 8 | 21 | 200 | 10 | alone: the world's name, ink; ink.faded when the save failed, so that the warning under it takes the eye |
 | Z4 | text | 8 | 31 | 200 | 10 | alone: when it was saved, "Saved 0:42 ago" or "Saving", in ink.faded, or why not in `blood.dk`; on a server: who is on and that the world goes on, in ink.faded |
+| Z4a | text | 8 | 41 | 200 | 10 | alone: who is here, "Only you here, the world stands still", in ink.faded, the alone game's line of who is on, so that the pause says who the world holds in both games. A door that opens this world to the crew needs a host the page does not have (needs-sim, repair-7): on a server the place, its address, who is on and the Crew door stand instead |
 | Z5 to Z9 | buttons | 8 | 47 | 200 | 16 | clay buttons 4 apart: "Back to the game", "Settings", "Controls", on a server "Crew", then "Save and leave" ("Leave" on a server). When the last save failed, the last is "Try to save again" and under it "Leave without saving", its label `blood.dk` |
 
 The first drawing, kept for its parts' names:

@@ -24,6 +24,8 @@ export interface PauseView {
   /** On a server: the place with its address, and who is on and that the world goes on, so that the crew is known
    *  without closing the menu to hold Tab. */
   crew?: { place: string; here: string };
+  /** Alone: that only oneself is here and the world stands still while paused, the alone game's line of who is on. */
+  alone?: string;
   onBack(): void;
   onSettings(): void;
   onControls(): void;
@@ -55,6 +57,7 @@ export const pauseScreen: Screen<PauseView> = (v, ui) => {
     const failed = v.saved !== undefined && !v.saved.ok;
     say(v.world, failed ? 'ink.faded' : 'ink');
     if (v.saved) say(v.saved.text, v.saved.ok ? 'ink.faded' : 'blood.dk', 'pause.saved');
+    if (v.alone) say(v.alone, 'ink.faded', 'pause.alone');
   }
   // A failed save must not be promised again by the last door: it is offered once more above a door that says so.
   const failed = !v.server && v.saved !== undefined && !v.saved.ok;
