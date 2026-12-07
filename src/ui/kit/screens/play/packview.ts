@@ -119,6 +119,8 @@ function bodyParts(v: PackView, narrow: boolean): Node[] {
   });
   // S5's row: the points to spend while there are any; else a whole set's bonus, so that what the set gives is read
   // from the body and not only from an armour piece's tooltip. Cut to the row, it is whole in its tooltip.
+  // With neither, the rule and the totals rise into the row, so that no empty row stands under Arm.
+  const lift = v.toSpend || v.setBonus ? 0 : 11;
   if (v.toSpend) out.push(ink(8, 78, v.toSpend));
   else if (v.setBonus) {
     const line = ink(8, 78, v.setBonus, 'arm.dk', R - 8);
@@ -132,8 +134,8 @@ function bodyParts(v: PackView, narrow: boolean): Node[] {
   if (narrow) {
     v.totals.forEach(([k, now, after], i) => total(100, 16 + i * 10, 68, i, k, now, after, 168));
   } else {
-    out.push(cutLine(8, 89, R - 8, 'clay'));
-    v.totals.forEach(([k, now, after], i) => total(8, 92 + i * 10, F - 8, i, k, now, after, F));
+    out.push(cutLine(8, 89 - lift, R - 8, 'clay'));
+    v.totals.forEach(([k, now, after], i) => total(8, 92 - lift + i * 10, F - 8, i, k, now, after, F));
   }
   return out;
 }
