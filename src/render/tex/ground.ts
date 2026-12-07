@@ -2971,13 +2971,14 @@ tile('snowy_side', {
 });
 
 // Ice: a clear sheet frozen out of still water. Round 4 (TEXTURES.md): on the snow ramp, not the aether's, whose blue
-// read as the most saturated tile of the set; snow.face over the whole sheet, a few soft planes of deeper ice a step
-// down (snow.sh) where it is thick, and frost flecks a step up. Three tone groups of two quiet variants by the share of
-// each, from clear ice to deep. One rare variant in twelve: a fracture running jagged across the sheet, dark in its
-// depth (snow.dk), its upper face lit, the ice a little clouded along its lower side. It turns.
+// read as the most saturated tile of the set, and a step under the snow (on the snow's own steps it read as snow);
+// snow.sh over the whole sheet, a few soft planes of deeper ice a step down (snow.dk) where it is thick, and frost
+// flecks a step up. Three tone groups of two quiet variants by the share of each, from clear ice to deep. One rare
+// variant in twelve: a fracture running jagged across the sheet, dark in its depth (snow.pit), its upper face lit, the
+// ice a little clouded along its lower side. It turns.
 tile('ice', {
   kind: 'glass', rot: 'turn', rare: 12,
-  pal: { h: 'snow.hi', l: 'snow.lt', f: 'snow.face', s: 'snow.sh', d: 'snow.dk' },
+  pal: { h: 'snow.lt', l: 'snow.face', f: 'snow.sh', s: 'snow.dk', d: 'snow.pit' },
   v: [
     { g: 0,
       px: [
