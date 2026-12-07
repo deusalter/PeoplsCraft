@@ -53,12 +53,14 @@ function hash(a: number, b: number, c = 0): number {
   return (h ^ (h >>> 15)) >>> 0;
 }
 
-// The floor of the tree (5.20): boards of timber laid lengthwise, 6 tall with a joint of one unit, their ends
-// staggered by a fixed hash. A board is flat `timber.dk` with two grain lines of `timber.pit` 4 to 9 long, the joint
-// and the butt ends `timber.pit`. No board is lit along its top: a bright edge on every board made the floor as loud as
-// the nodes on it. Boards of `timber.pit` jointed in `root.0` read as dark red brickwork, and the dark of a locked
-// node was lost in them.
-const PW = 96, PH = 42, BOARD = 7;
+// The floor of the tree (5.20): boards of timber laid lengthwise, 6 tall with a joint of one unit, each 48 to 64
+// long so that a row has one butt joint every 56 or so, the joints of neighbouring rows set apart by a fixed hash. A
+// board is flat `timber.dk` with one grain line of `timber.pit` 8 to 17 long, the joint and the butt ends `timber.pit`.
+// No board is lit along its top: a bright edge on every board made the floor as loud as the nodes on it. Boards 32 long
+// with two grain lines each read as a wall of dark red brick, and boards of `timber.pit` jointed in `root.0` lost the
+// dark of a locked node.
+const PW = 168, PH = 42, BOARD = 7;
+const LENGTHS: number[][] = [[48, 56, 64], [56, 64, 48], [64, 48, 56], [48, 64, 56], [56, 48, 64], [64, 56, 48]];
 
 function planks(): string[] {
   const key: Record<Colour, string> = {} as Record<Colour, string>;
@@ -66,15 +68,14 @@ function planks(): string[] {
   const grid: Colour[][] = Array.from({ length: PH }, () => Array<Colour>(PW).fill('timber.dk'));
   for (let r = 0; r < PH / BOARD; r++) {
     const y0 = r * BOARD;
-    const ends = [hash(r, 1, 5) % 48, 48 + (hash(r, 2, 5) % 40)];
     for (let x = 0; x < PW; x++) grid[y0 + BOARD - 1][x] = 'timber.pit';
-    for (const e of ends) for (let v = 0; v < BOARD - 1; v++) grid[y0 + v][e] = 'timber.pit';
-    for (let k = 0; k < 2; k++) {
-      const gx = hash(r, k, 9) % PW, gy = y0 + 1 + (hash(r, k, 13) % 4), gl = 4 + (hash(r, k, 17) % 6);
-      for (let d = 0; d < gl; d++) {
-        const x = (gx + d) % PW;
-        if (grid[gy][x] === 'timber.dk') grid[gy][x] = 'timber.pit';
-      }
+    // each row starts a third of a board along from the last, so no butt joint stands over the one above it
+    let e = (r * 19 + (hash(r, 1, 5) % 8)) % PW;
+    for (const len of LENGTHS[hash(r, 2, 5) % LENGTHS.length]) {
+      for (let v = 0; v < BOARD - 1; v++) grid[y0 + v][e % PW] = 'timber.pit';
+      const gx = e + 6 + (hash(r, e, 9) % (len - 26)), gy = y0 + 1 + (hash(r, e, 13) % 4), gl = 8 + (hash(r, e, 17) % 10);
+      for (let d = 0; d < gl; d++) grid[gy][(gx + d) % PW] = 'timber.pit';
+      e += len;
     }
   }
   const out = grid.map((row) => row.map(ch).join(''));

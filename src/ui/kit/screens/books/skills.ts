@@ -106,7 +106,11 @@ export const skillsScreen: Screen<SkillsView> = (v, ui) => {
   const spanX = Math.max(0, ...all.map((n) => n.col)) * LATTICE + NODE, spanY = Math.max(0, ...all.map((n) => n.row)) * LATTICE_Y + NODE;
   const wide = ui.w >= 400;
   const roomW = Math.min(MAX_W, ui.w - 27);
-  const W = wide ? Math.min(roomW, 8 + spanX + 2 + PAD * 2 + 8 + SIDE_W + 8) : NARROW_W;
+  // narrow, the slab is as wide as the tree, the tabs over it and the title beside the points need, never over 260
+  const headW = Math.min(150, measure(v.head.text));
+  const narrowW = Math.min(NARROW_W, Math.max(8 + spanX + 2 + PAD * 2 + 8, v.trees.length * 23 + 9,
+    8 + Math.max(...v.trees.map((t) => measure(t.name))) + 8 + headW + 8));
+  const W = wide ? Math.min(roomW, 8 + spanX + 2 + PAD * 2 + 8 + SIDE_W + 8) : narrowW;
   const fieldW = wide ? W - 24 - SIDE_W : W - 16;
   const fieldFitH = Math.min(FIELD_MAX_H, spanY + 2 + PAD * 2);
   const textX = wide ? 8 + fieldW + 8 : 8, textW = wide ? SIDE_W : W - 16;
@@ -116,8 +120,10 @@ export const skillsScreen: Screen<SkillsView> = (v, ui) => {
   const H = Math.min(ui.h - 27, wide
     ? Math.max(FIELD_Y + fieldFitH + 28, FIELD_Y + need + 28, crewH)
     : Math.max(FIELD_Y + fieldFitH + 4 + need + 24, crewH));
-  // wide, the field runs down to the buttons' row; narrow, it keeps its fitted height and the readout stands under it
-  const fieldH = wide ? H - FIELD_Y - 28 : fieldFitH;
+  // wide, the field is as tall as the tree or the readout beside it, whichever is taller, and no taller: where the crew's
+  // tabs make the slab taller still, plain slab stands under it rather than empty boards. Narrow, it keeps its fitted
+  // height and the readout stands under it.
+  const fieldH = wide ? Math.min(H - FIELD_Y - 28, Math.max(fieldFitH, need)) : fieldFitH;
   const textY = wide ? FIELD_Y : FIELD_Y + fieldH + 4;
   const specs = tr.nodes.map((n) => ({
     id: n.id, col: n.col, row: n.row, shape: n.shape, state: n.state, icon: n.icon,
@@ -158,7 +164,7 @@ export const skillsScreen: Screen<SkillsView> = (v, ui) => {
   const kids: Node[] = [
     field,
     gonePips(tr.nodes, 8, FIELD_Y, fieldW - 2, fieldH - 2),
-    { x: right - 150, y: 6, w: 150, h: 10, paint: (s) => { const t = cut(v.head.text, 150); s.text(t, rightX(t, 150), 0, v.head.c); } },
+    { x: right - headW, y: 6, w: headW, h: 10, paint: (s) => { const t = cut(v.head.text, headW); s.text(t, rightX(t, headW), 0, v.head.c); } },
     {
       // name, then its kind and rank under it in faded ink; what a rank does, then the third line, each wrapped whole
       x: textX, y: textY, w: textW, h: H - 24 - textY,
@@ -173,7 +179,7 @@ export const skillsScreen: Screen<SkillsView> = (v, ui) => {
   ];
   const at = placeWindow(ui, W, H, 21, 21);
   const top = tabbedSlab({
-    id: 'sk.slab', x: at.x, y: at.y, w: W, h: H, ramp: 'stone', title: tr.name, titleRoom: W - 166, edge: 'top',
+    id: 'sk.slab', x: at.x, y: at.y, w: W, h: H, ramp: 'stone', title: tr.name, titleRoom: W - 16 - headW - 8, edge: 'top',
     tabs: v.trees.map((t) => ({ id: `sk.tree.${t.key}`, icon: t.icon, name: t.name })), chosen: v.tree,
     onTab: (i) => { ui.cue('tab'); v.onTree(i); }, kids,
   });
