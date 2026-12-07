@@ -2170,7 +2170,7 @@ tile('gilded_bricks', {
 // lit along its upper edge, and an upright batten at each side over them; a few nail heads, none on the middle line.
 tile('crate', {
   kind: 'matte', rot: 'none',
-  pal: { h: 'timber.hi', l: 'timber.lt', f: 'timber.face', s: 'timber.sh', d: 'timber.dk', p: 'root.1' },
+  pal: { h: 'timber.lt', l: 'timber.face', f: 'timber.sh', s: 'timber.dk', d: 'timber.pit', p: 'root.1' },
   v: [
     {
       px: [
@@ -2218,7 +2218,7 @@ tile('crate', {
 // wooden peg through the staple.
 tile('chest_front', {
   kind: 'matte', rot: 'none',
-  pal: { l: 'timber.lt', f: 'timber.face', s: 'timber.sh', d: 'timber.dk', j: 'iron.lt', i: 'iron.face', k: 'iron.sh' },
+  pal: { l: 'timber.face', f: 'timber.sh', s: 'timber.dk', d: 'timber.pit', j: 'iron.lt', i: 'iron.face', k: 'iron.sh' },
   v: [
     {
       px: [
@@ -2282,7 +2282,7 @@ tile('chest_front', {
 // The chest's side: its boards and the finger joints at both corners, an iron drop handle on two staples.
 tile('chest_side', {
   kind: 'matte', rot: 'none',
-  pal: { l: 'timber.lt', f: 'timber.face', s: 'timber.sh', d: 'timber.dk', j: 'iron.lt', i: 'iron.face', k: 'iron.sh' },
+  pal: { l: 'timber.face', f: 'timber.sh', s: 'timber.dk', d: 'timber.pit', j: 'iron.lt', i: 'iron.face', k: 'iron.sh' },
   v: [
     {
       px: [
@@ -2347,7 +2347,7 @@ tile('chest_side', {
 // straps coming in from the back and the head of the hasp at the front.
 tile('chest_top', {
   kind: 'matte', rot: 'none',
-  pal: { l: 'timber.lt', f: 'timber.face', s: 'timber.sh', d: 'timber.dk', j: 'iron.lt', i: 'iron.face', k: 'iron.sh' },
+  pal: { l: 'timber.face', f: 'timber.sh', s: 'timber.dk', d: 'timber.pit', j: 'iron.lt', i: 'iron.face', k: 'iron.sh' },
   v: [
     {
       px: [
@@ -2414,23 +2414,23 @@ tile('chest_top', {
 // its lower right on the wood, so they lie on the bench and do not float over it.
 tile('workbench_top', {
   kind: 'matte', rot: 'none',
-  pal: { l: 'timber.lt', f: 'timber.face', s: 'timber.sh', d: 'timber.dk', p: 'timber.pit', i: 'iron.lt', n: 'iron.sh' },
+  pal: { l: 'timber.face', f: 'timber.sh', s: 'timber.dk', d: 'timber.pit', i: 'iron.lt', n: 'iron.sh', z: 'root.1' },
   v: [
     {
       px: [
         'fflllllllllfffff',
         'fffffffffffsffff',
         'fffdfffffffffdfs',
-        'fffpsfffffffpsfs',
+        'fffzsfffffffzsfs',
         'dddddddddddddddd',
         'fllllllllfffffff',
         'ffdddiiiiiiiiffs',
-        'ffdpdiiiiiiiiisf',
+        'ffdzdiiiiiiiiisf',
         'ffddsnsnsnsnsnsf',
-        'dddddddddddddddd',
+        'ddzddddddddddddd',
         'ffffllllllllllff',
         'fffffffffdddfffs',
-        'ffflllllldddsffs',
+        'ffflllllldzdsffs',
         'fffsssssssddsffs',
         'ffffffffffsssffs',
         'ssssssssssssssss',
@@ -2439,16 +2439,16 @@ tile('workbench_top', {
         '4455555555544444',
         '4444444444434444',
         '4443444444444343',
-        '4442344444442343',
+        '4441344444441343',
         '3333333333333333',
         '4555555554444444',
         '4433355555555443',
-        '4432355555555534',
+        '4431355555555534',
         '4433343434343434',
-        '3333333333333333',
+        '3323333333333333',
         '4444555555555544',
         '4444444443334443',
-        '4445555553333443',
+        '4445555553233443',
         '4443333333333443',
         '4444444444333443',
         '3333333333333333',
@@ -2462,13 +2462,13 @@ tile('workbench_top', {
 // handle, and an iron square on another.
 tile('workbench_side', {
   kind: 'matte', rot: 'none',
-  pal: { l: 'timber.lt', f: 'timber.face', s: 'timber.sh', d: 'timber.dk', p: 'timber.pit', i: 'iron.lt', n: 'iron.sh' },
+  pal: { l: 'timber.face', f: 'timber.sh', s: 'timber.dk', d: 'timber.pit', i: 'iron.lt', n: 'iron.sh' },
   v: [
     {
       px: [
         'llllllllllllllll',
         'ssssssssssssssss',
-        'pppppppppppppppp',
+        'dddddddddddddddd',
         'lsddddddddddddls',
         'lsddsddddddsddls',
         'lsdllldddddnddls',
@@ -2527,7 +2527,7 @@ tile('workbench_side', {
 // nailed through from the edge most of the way across, and a ring pull hanging from its staple.
 tile('door', {
   kind: 'matte', rot: 'none',
-  pal: { l: 'timber.lt', f: 'timber.face', s: 'timber.sh', d: 'timber.dk', j: 'iron.lt', i: 'iron.face', k: 'iron.sh' },
+  pal: { l: 'timber.face', f: 'timber.sh', s: 'timber.dk', d: 'timber.pit', j: 'iron.lt', i: 'iron.face', k: 'iron.sh' },
   v: [
     {
       px: [
@@ -2591,7 +2591,7 @@ tile('door', {
 // The lower half of the door: the boards, the lower strap hinge, and the foot worn where it scuffs the sill.
 tile('door_lower', {
   kind: 'matte', rot: 'none',
-  pal: { l: 'timber.lt', f: 'timber.face', s: 'timber.sh', d: 'timber.dk', j: 'iron.lt', i: 'iron.face', k: 'iron.sh' },
+  pal: { l: 'timber.face', f: 'timber.sh', s: 'timber.dk', d: 'timber.pit', j: 'iron.lt', i: 'iron.face', k: 'iron.sh' },
   v: [
     {
       px: [
@@ -2752,7 +2752,7 @@ tile('tinker_side', {
 // where weft has been beaten in. Nothing on it glows.
 tile('runeloom_side', {
   kind: 'matte', rot: 'none',
-  pal: { l: 'timber.face', f: 'timber.lt', s: 'timber.sh', d: 'timber.dk', y: 'straw.lt', w: 'straw.face', v: 'straw.sh' },
+  pal: { l: 'timber.sh', f: 'timber.face', s: 'timber.dk', d: 'timber.pit', y: 'straw.lt', w: 'straw.face', v: 'straw.sh' },
   v: [
     {
       px: [
@@ -2799,7 +2799,7 @@ tile('runeloom_side', {
 // along its top, and a woven band where the weft has been laid in.
 tile('runeloom_top', {
   kind: 'matte', rot: 'none',
-  pal: { l: 'timber.face', f: 'timber.lt', s: 'timber.sh', d: 'timber.dk', y: 'straw.lt', w: 'straw.face', v: 'straw.sh' },
+  pal: { l: 'timber.sh', f: 'timber.face', s: 'timber.dk', d: 'timber.pit', y: 'straw.lt', w: 'straw.face', v: 'straw.sh' },
   v: [
     {
       px: [
@@ -4194,7 +4194,7 @@ tile('bedroll_side', {
 // lees, seen into from above, and a slab of hard stone with lines cut in it.
 tile('guestbed_top', {
   kind: 'cloth', rot: 'none',
-  pal: { T: 'timber.face', t: 'timber.sh', w: 'salt', l: 'clay.lt', f: 'clay.face', s: 'clay.sh', d: 'clay.dk' },
+  pal: { T: 'timber.sh', t: 'timber.dk', w: 'salt', l: 'clay.lt', f: 'clay.face', s: 'clay.sh', d: 'clay.dk' },
   v: [
     {
       px: [
@@ -4260,7 +4260,7 @@ tile('guestbed_top', {
 // short legs.
 tile('guestbed_side', {
   kind: 'cloth', rot: 'none',
-  pal: { T: 'timber.face', t: 'timber.sh', w: 'salt', l: 'clay.lt', f: 'clay.face', s: 'clay.sh', d: 'clay.dk' },
+  pal: { T: 'timber.sh', t: 'timber.dk', w: 'salt', l: 'clay.lt', f: 'clay.face', s: 'clay.sh', d: 'clay.dk' },
   v: [
     {
       px: [
@@ -4306,7 +4306,7 @@ tile('guestbed_side', {
 // 
 tile('guestbed_held_top', {
   kind: 'cloth', rot: 'none',
-  pal: { T: 'timber.face', l: 'clay.lt', f: 'clay.face', s: 'clay.sh', d: 'clay.dk', a: 'brick.lt', b: 'brick.sh' },
+  pal: { T: 'timber.sh', l: 'clay.lt', f: 'clay.face', s: 'clay.sh', d: 'clay.dk', a: 'brick.lt', b: 'brick.sh' },
   v: [
     {
       px: [
@@ -4371,7 +4371,7 @@ tile('guestbed_held_top', {
 // hanging in folds to a fringe below the rail, so the side shows the bed is taken.
 tile('guestbed_held_side', {
   kind: 'cloth', rot: 'none',
-  pal: { T: 'timber.face', t: 'timber.sh', l: 'clay.lt', f: 'clay.face', s: 'clay.sh', d: 'clay.dk', a: 'brick.lt' },
+  pal: { T: 'timber.sh', t: 'timber.dk', l: 'clay.lt', f: 'clay.face', s: 'clay.sh', d: 'clay.dk', a: 'brick.lt' },
   v: [
     {
       px: [
@@ -5209,22 +5209,22 @@ tile('altar8_top_broken', {
 // and on the low shelf the clay pot a blade is quenched in.
 tile('bench_side', {
   kind: 'matte', rot: 'none',
-  pal: { l: 'timber.lt', s: 'timber.sh', d: 'timber.dk', p: 'timber.pit', i: 'iron.lt', n: 'iron.sh', b: 'brick.face' },
+  pal: { l: 'timber.face', s: 'timber.dk', d: 'timber.pit', i: 'iron.lt', n: 'iron.sh', b: 'brick.face' },
   v: [
     {
       px: [
         'lliinllllllinnll',
         'ssinnssssssinnss',
         'ddnnnddddddnnnnd',
-        'lsddddpdddddddls',
+        'lsddddddddddddls',
         'lsddddidddddddls',
         'lsdddidnddddddls',
         'lsdddidnddddddls',
         'lsddidddndddddls',
         'lsddidddndddddls',
-        'lsddddddbppbddls',
-        'lsdddddbbbbpddls',
-        'lsddddddbbppddls',
+        'lsddddddbddbddls',
+        'lsdddddbbbbdddls',
+        'lsddddddbbddddls',
         'llllllllllllllll',
         'lsssssssssssssss',
         'lsddddddddddddls',
@@ -5274,7 +5274,7 @@ tile('bench_side', {
 // a lump of burnt rock split along a seam that is still the colour of heat; its shadow falls to its lower right.
 tile('bench2_top', {
   kind: 'matte', rot: 'none',
-  pal: { f: 'timber.face', s: 'timber.sh', j: 'iron.lt', k: 'iron.sh', a: 'cinder.lt', c: 'cinder.sh', d: 'cinder.dk' },
+  pal: { f: 'timber.sh', s: 'timber.dk', j: 'iron.lt', k: 'iron.sh', a: 'cinder.lt', c: 'cinder.sh', d: 'cinder.dk' },
   v: [
     {
       px: [
@@ -5339,7 +5339,7 @@ tile('bench2_top', {
 // cap, violet with pale spots, its threads grown over both bars and holding to them.
 tile('bench3_top', {
   kind: 'matte', rot: 'none',
-  pal: { f: 'timber.face', s: 'timber.sh', j: 'iron.lt', k: 'iron.sh', h: 'umbra.lt', u: 'umbra.face', d: 'umbra.dk' },
+  pal: { f: 'timber.sh', s: 'timber.dk', j: 'iron.lt', k: 'iron.sh', h: 'umbra.lt', u: 'umbra.face', d: 'umbra.dk' },
   v: [
     {
       px: [
@@ -5404,7 +5404,7 @@ tile('bench3_top', {
 // heart, a cluster of pale crystal spires fanning out from one root, each lit on one face and shaded on the other.
 tile('bench4_top', {
   kind: 'matte', rot: 'none',
-  pal: { f: 'timber.face', s: 'timber.sh', j: 'iron.lt', k: 'iron.sh', h: 'prism.hi', p: 'prism.face', q: 'prism.sh' },
+  pal: { f: 'timber.sh', s: 'timber.dk', j: 'iron.lt', k: 'iron.sh', h: 'prism.hi', p: 'prism.face', q: 'prism.sh' },
   v: [
     {
       px: [
@@ -5469,7 +5469,7 @@ tile('bench4_top', {
 // eclipse strongest's ember, a long shard of set violet lees with its break running bright down its middle.
 tile('bench5_top', {
   kind: 'matte', rot: 'none',
-  pal: { f: 'timber.face', s: 'timber.sh', j: 'iron.lt', k: 'iron.sh', e: 'eclipse.hi', v: 'eclipse.face', w: 'eclipse.pit' },
+  pal: { f: 'timber.sh', s: 'timber.dk', j: 'iron.lt', k: 'iron.sh', e: 'eclipse.hi', v: 'eclipse.face', w: 'eclipse.pit' },
   v: [
     {
       px: [
