@@ -3586,50 +3586,50 @@ icon('iron_summon_0', {
   ],
 });
 
-// A lumenite summoner's mask: cleaved from the gem in flats, six-sided, the eyes cut as two slanting slots, the chin
-// cleaved to a point, a ridge down the middle where the lit flat meets the shaded one.
+// A lumenite mask: a smooth long oval cleaved from one stone, its brow left high and lit, two eye holes and a
+// straight mouth cut in it, and a bright fleck of the gem under the left eye where it was not polished away.
 icon('lumenite_summon_0', {
-  pal: { K: 'root.0', H: 'lumen.hi', L: 'lumen.lt', F: 'lumen.sh', S: 'lumen.sh', P: 'lumen.pit' },
+  pal: { K: 'root.0', D: 'lumen.dk', F: 'lumen.face', H: 'lumen.hi', L: 'lumen.lt', P: 'lumen.pit', S: 'lumen.sh' },
   px: [
     '................',
-    '.....KKKKKK.....',
-    '....KHLLSSFK....',
-    '...KHLLLSSSFK...',
-    '..KHLLLLSSSSFK..',
-    '.KLLLLLLSSSSSSK.',
-    '.KLPPLLLSSSPPSK.',
-    '.KLLPPLLSSPPSSK.',
-    '..KLLLLLSSSSSK..',
-    '...KLLLLSSSSK...',
-    '....KLLLSSSK....',
-    '.....KLLSSK.....',
-    '......KLSK......',
+    '......KKKK......',
+    '.....KHLFSK.....',
+    '....KHLLFFSK....',
+    '...KLLLFFFSDK...',
+    '...KLLFFFFSDK...',
+    '...KLKKFFKKDK...',
+    '...KLHFFFFSDK...',
+    '...KLLFFFFSDK...',
+    '...KLFFFFFSDK...',
+    '...KLFPPPPSDK...',
+    '....KLFFFSDK....',
+    '.....KFFSSK.....',
+    '......KFSK......',
     '.......KK.......',
-    '................',
     '................',
   ],
 });
 
-// A cinder summoner's mask: heavy and square-jawed, a thick brow over small deep eyes, the mouth a slot still glowing,
-// and a long tusk of the metal standing down from each corner of the jaw.
+// A cinder mask: a heavy face forged in one plate, broad at the cheeks, its brow ridge still hot along its cut
+// edge (cinder.hi, cinder.lt) and dark beneath, the eyes deep under it and the mouth a long slot.
 icon('cinder_summon_0', {
-  pal: { K: 'root.0', F: 'cinder.face', S: 'cinder.sh', D: 'cinder.dk', L: 'cinder.lt', P: 'cinder.pit' },
+  pal: { K: 'root.0', D: 'cinder.dk', F: 'cinder.face', H: 'cinder.hi', L: 'cinder.lt', P: 'cinder.pit', S: 'cinder.sh' },
   px: [
     '................',
+    '...KKKKKKKKKK...',
+    '..KFFFFFFFFSDK..',
+    '.KHLLLLLLLLLLDK.',
+    '.KSDDDDDDDDDDDK.',
+    '.KSSKKDDDDKKDDK.',
+    '.KSFSSSSSSSSDDK.',
+    '..KFSSSSSSSSDK..',
+    '..KFSSSSSSSDDK..',
+    '...KSPPPPPPDK...',
+    '...KSSSSSSDDK...',
+    '....KSSSSDDK....',
+    '.....KKDDKK.....',
+    '.......KK.......',
     '................',
-    '....KKKKKKKK....',
-    '...KFFFFSSSSK...',
-    '..KFSSSSDDDDSK..',
-    '.KFFFFFFSSSSSSK.',
-    '.KFSPPSSDDPPDSK.',
-    '.KFSSSSSDDDDDSK.',
-    '.KFSSSSSDDDDDSK.',
-    '.KFSLLLLLLLLDSK.',
-    '.KFSSSSSDDDDDSK.',
-    '.KFFDDDDDDDDSSK.',
-    '.KFKKKKKKKKKKSK.',
-    '.KFK........KSK.',
-    '..K..........K..',
     '................',
   ],
 });
@@ -3682,25 +3682,25 @@ icon('noctrium_summon_0', {
   ],
 });
 
-// An aether summoner's mask: only a light band across the eyes, open below, with a thin wing of the metal swept up
-// from each side.
+// An aether mask: a light small face drawn to a point at the chin, two eye holes and a thin mouth line, and at either
+// temple a swept fin of the metal like the vane of a feather.
 icon('aether_summon_0', {
-  pal: { K: 'root.0', H: 'aether.hi', L: 'aether.lt', F: 'aether.face', S: 'aether.sh', P: 'aether.pit' },
+  pal: { K: 'root.0', D: 'aether.dk', F: 'aether.face', H: 'aether.hi', L: 'aether.lt', P: 'aether.pit', S: 'aether.sh' },
   px: [
     '................',
     '................',
-    '..K..........K..',
-    '.KHK........KLK.',
-    '.KLK........KFK.',
-    '.KLLKKKKKKKKFFK.',
-    '.KLLLLLLFFFFFFK.',
-    '.KLPPLLFSFFPPFK.',
-    '.KLFFFFFSSSSSFK.',
-    '..KSSKSSSSKSSK..',
-    '...KK.KKKK.KK...',
-    '................',
-    '................',
-    '................',
+    '.....KKKKK......',
+    '..K.KHLLFSK..K..',
+    '.KHKHLLFFFSKKLK.',
+    '.KLLLLFFFFSDSSK.',
+    '..KLLKKFFKKDSK..',
+    '...KLFFFFFSDK...',
+    '...KLFFFFFSDK...',
+    '...KLFPPPPSDK...',
+    '....KLFFFSDK....',
+    '.....KLFSDK.....',
+    '......KFSK......',
+    '.......KK.......',
     '................',
     '................',
   ],
@@ -3730,25 +3730,25 @@ icon('prism_summon_0', {
   ],
 });
 
-// An eclipse summoner's mask: cut to a crescent, the face shown as the lit rim of the violet iron round a shadowed
-// hollow, two horns turned in over the brow, a lees vein down the rim.
+// An eclipse mask: a round face of the violet metal with two eye holes and a mouth line, and behind it, rising past
+// its upper right, a dark disc of the ore that the face half covers.
 icon('eclipse_summon_0', {
-  pal: { K: 'root.0', H: 'eclipse.lt', L: 'eclipse.face', F: 'eclipse.sh', S: 'eclipse.dk', P: 'eclipse.pit', v: 'eclipse.lt' },
+  pal: { K: 'root.0', D: 'eclipse.dk', F: 'eclipse.face', H: 'eclipse.hi', L: 'eclipse.lt', P: 'eclipse.pit', S: 'eclipse.sh' },
   px: [
     '................',
-    '..KK........KK..',
-    '.KHLK......KFLK.',
-    '.KLLK......KFFK.',
-    '.KLFK.KKKK.KSFK.',
-    '.KLFKKLLFFKKSFK.',
-    '.KvFKFPPPPSKSLK.',
-    '.KvFKPPPPPPKSLK.',
-    '.KLFKPPPPPPKSFK.',
-    '.KLFKKFPPSKKSFK.',
-    '..KLFKFFSSKSFK..',
-    '...KLFFFSSSFK...',
-    '....KSSSSSSK....',
-    '.....KKKKKK.....',
+    '........KKK.....',
+    '......KKSDPKK...',
+    '.....KSSDPPPPK..',
+    '....KKHLLDPPPK..',
+    '...KHLLLFFDPPPK.',
+    '..KHLLFFFFFSPPK.',
+    '..KLKKFFFKKSPPK.',
+    '..KLFFFFFFFSPK..',
+    '..KLFFFFFFSSPK..',
+    '..KLFPPPPFSDK...',
+    '..KLFFFFFFSDK...',
+    '...KLFFFSDKK....',
+    '....KKKKKK......',
     '................',
     '................',
   ],
@@ -3756,20 +3756,20 @@ icon('eclipse_summon_0', {
 
 // ---- summon armour, mantle ----
 
-// An iron-collared mantle: a short cape of grey cloth spread straight out over both shoulders from a forged iron
-// collar riveted round the neck, cut square across.
+// An iron mantle: a short cape of two riveted plates lapped over the shoulders from a plain collar, open down
+// the front on its dark lining.
 icon('iron_summon_1', {
-  pal: { K: 'root.0', H: 'iron.hi', L: 'iron.lt', F: 'iron.face', S: 'iron.sh', D: 'iron.dk', P: 'stone.pit' },
+  pal: { K: 'root.0', D: 'iron.dk', F: 'iron.face', H: 'iron.hi', L: 'iron.lt', P: 'iron.pit', S: 'iron.sh' },
   px: [
     '................',
     '................',
-    '.....KKKKKK.....',
-    '....KHLLFFLK....',
-    '..KKKDPPPPDKKK..',
-    '.KLLLDPPPPDFFFK.',
-    '.KLFFFDDDDSSSFK.',
-    '.KLFFFFFSSSSSFK.',
-    '.KSSSSSSSSSSSSK.',
+    '......KKKK......',
+    '....KKLFFSKK....',
+    '..KKHLPPPPSDKK..',
+    '.KHLLFPPPPFSDDK.',
+    '.KLLLLFPPFSSSDK.',
+    '.KSSSSSPPSSDDDK.',
+    '.KLHFFSPPSFHDDK.',
     '..KKKKKKKKKKKK..',
     '................',
     '................',
@@ -3780,141 +3780,142 @@ icon('iron_summon_1', {
   ],
 });
 
-// A lumenite mantle: two flats of the gem cleaved and laced over the shoulders round the neck, sloping down like a roof
-// and meeting at a point on the breast.
+// A lumenite mantle: a long narrow cape of grey wool open down the front on its dark lining, pinned at the throat
+// by a clasp cut from one lumenite stone, lit on its top left.
 icon('lumenite_summon_1', {
-  pal: { K: 'root.0', H: 'lumen.hi', L: 'lumen.lt', F: 'lumen.sh', S: 'lumen.sh', P: 'lumen.pit' },
+  pal: { K: 'root.0', F: 'lumen.face', H: 'lumen.hi', L: 'lumen.lt', P: 'lumen.pit', q: 'stone.face', r: 'stone.sh', s: 'stone.dk' },
   px: [
     '................',
     '................',
-    '.....KKKKKK.....',
-    '....KHLLSSFK....',
-    '...KHLPPPPSFK...',
-    '..KHLLPPPPSSFK..',
-    '.KHLLLLLSSSSSFK.',
-    '.KLLLLLLSSSSSSK.',
-    '.KSSLLLLSSSSSSK.',
-    '..KKSLLLSSSSKK..',
-    '....KKSLSSKK....',
+    '......KKKK......',
+    '....KKqqrrKK....',
+    '...KqqPHLPrrK...',
+    '..KqqqPLFPrrrK..',
+    '..KqqqqPPrrrsK..',
+    '..KqqqqPPrrrsK..',
+    '..KqqrqPPrrrsK..',
+    '...KqrqPPPrsK...',
+    '...KqrqPPPrsK...',
+    '...KqqqPPPrsK...',
+    '...KqqqPPPrsK...',
+    '....KKKKKKKK....',
+    '................',
+    '................',
+  ],
+});
+
+// A cinder mantle: heavy hide stiffened over a smith's shoulders, open down the front to a ragged hem, the left
+// front edge where it was cut still hot (cinder.hi, cinder.lt) and the rest of it dark.
+icon('cinder_summon_1', {
+  pal: { K: 'root.0', D: 'cinder.dk', H: 'cinder.hi', L: 'cinder.lt', P: 'cinder.pit', S: 'cinder.sh', t: 'timber.dk', u: 'timber.sh' },
+  px: [
+    '................',
+    '................',
+    '......KKKK......',
+    '....KKSSDDKK....',
+    '..KKSSPPPPDDKK..',
+    '.KSSSSPPPPDDDDK.',
+    '.KSuSSHPPDDDtDK.',
+    '.KSuSSLPPPDDtDK.',
+    '.KSuSSLPPPPDtDK.',
+    '.KSSKSLPPPPKDDK.',
+    '.KSK.KKPPKK.KDK.',
+    '..K....KK....K..',
+    '................',
+    '................',
+    '................',
+    '................',
+  ],
+});
+
+// An umbrite mantle: a shoulder cape of dark feathers laid in rows, each lit down its shaft, cut away in front and
+// falling at the sides in long separate tips.
+icon('umbrite_summon_1', {
+  pal: { K: 'root.0', D: 'umbra.dk', F: 'umbra.face', L: 'umbra.lt', P: 'umbra.pit', S: 'umbra.sh' },
+  px: [
+    '................',
+    '................',
+    '......KKKK......',
+    '....KKLLFSKK....',
+    '..KKLLPPPPSDKK..',
+    '.KLLFFPPPPSSDDK.',
+    '.KLFFFFPPFSSDDK.',
+    '.KLFLFLPPSFDSDK.',
+    '.KLFLFLPPSFDSDK.',
+    '.KLFLFKPPKFDSDK.',
+    '.KLFLK.KK.KSDDK.',
+    '.KLKLK....KSKDK.',
+    '.KLKK......KKDK.',
+    '..K..........K..',
+    '................',
+    '................',
+  ],
+});
+
+// A noctrium mantle: a cape of the teal metal in overlapping round scales, each lit at its top left, open down the
+// front and rounded at the hem.
+icon('noctrium_summon_1', {
+  pal: { K: 'root.0', D: 'noct.dk', F: 'noct.face', H: 'noct.hi', L: 'noct.lt', P: 'noct.pit', S: 'noct.sh' },
+  px: [
+    '................',
+    '................',
+    '......KKKK......',
+    '....KKLFFSKK....',
+    '..KKLHPPPPSDKK..',
+    '.KLLFFPPPPFSDDK.',
+    '.KLHFLHPPLHFSDK.',
+    '.KLFSLFPPSLFSDK.',
+    '.KLHFSLPPHFLSDK.',
+    '..KLSLFPPSLFSK..',
+    '...KLHFPPHFSK...',
+    '....KLSPPSSK....',
+    '.....KSPPSK.....',
     '......KKKK......',
     '................',
     '................',
-    '................',
-    '................',
   ],
 });
 
-// A cinder mantle: a heavy round cape of char-dark hide falling long over the shoulders from a thick collar round the
-// neck, its hem singed and still hot.
-icon('cinder_summon_1', {
-  pal: { K: 'root.0', F: 'cinder.face', S: 'cinder.sh', D: 'cinder.dk', L: 'cinder.lt', P: 'cinder.pit' },
-  px: [
-    '................',
-    '................',
-    '.....KKKKKK.....',
-    '....KFFFSSSK....',
-    '...KFSPPPPDSK...',
-    '..KFSSPPPPDDSK..',
-    '.KFSSSSSDDDDDSK.',
-    '.KFSSSSSDDDDDSK.',
-    '.KFSSSDDDDDDDSK.',
-    '.KFSSDKKKKDDDSK.',
-    '.KFSSDK..KDDDSK.',
-    '.KLLLLK..KLLLLK.',
-    '..KKKK....KKKK..',
-    '................',
-    '................',
-    '................',
-  ],
-});
-
-// An umbrite mantle: shoulder pieces of the hollow metal cupped and curled up at their outer edge like the hollow's
-// caps, round a collar, hung with a short cape between them.
-icon('umbrite_summon_1', {
-  pal: { K: 'root.0', H: 'umbra.hi', L: 'umbra.lt', F: 'umbra.face', S: 'umbra.sh', P: 'umbra.pit' },
-  px: [
-    '................',
-    '................',
-    '..K..KKKKKK..K..',
-    '.KHKKLLLFFFKKLK.',
-    '.KLKLFPPPPSFKFK.',
-    '.KLLLFPPPPSFFFK.',
-    '.KLFFFFFSSSSSFK.',
-    '..KSSFFFSSSSSK..',
-    '...KLFFFSSSFK...',
-    '...KLFFFSSSFK...',
-    '...KSSSSSSSSK...',
-    '....KKKKKKKK....',
-    '................',
-    '................',
-    '................',
-    '................',
-  ],
-});
-
-// A noctrium mantle: narrow on the shoulders round a high collar, hanging down the front in long tails cut to points.
-icon('noctrium_summon_1', {
-  pal: { K: 'root.0', H: 'noct.hi', L: 'noct.lt', F: 'noct.face', S: 'noct.sh', P: 'noct.pit' },
-  px: [
-    '................',
-    '................',
-    '.....KKKKKK.....',
-    '....KHLLFFLK....',
-    '...KLLPPPPFFK...',
-    '..KLLFPPPPSFFK..',
-    '..KLFFFFSSSSFK..',
-    '..KLFKLFSFKSFK..',
-    '..KLFKLFSFKSFK..',
-    '..KLFKLFSFKSFK..',
-    '..KLFKKSSKKSFK..',
-    '..KLSK.KK.KSFK..',
-    '..KSK......KSK..',
-    '...K........K...',
-    '................',
-    '................',
-  ],
-});
-
-// An aether mantle: light open work, a thin collar round the neck and the shoulders spread into fans of thin vanes
-// swept up like wings, the sky between the vanes.
+// An aether mantle: a cape of light cloth that the wind lifts and blows out to the left, open down the front, its
+// hem fluttering.
 icon('aether_summon_1', {
-  pal: { K: 'root.0', H: 'aether.hi', L: 'aether.lt', F: 'aether.face', S: 'aether.sh', P: 'aether.pit' },
+  pal: { K: 'root.0', D: 'aether.dk', F: 'aether.face', H: 'aether.hi', L: 'aether.lt', P: 'aether.pit', S: 'aether.sh' },
   px: [
     '................',
-    '..K.K......K.K..',
-    '.KHKHK....KLKLK.',
-    '.KLKLKKKKKKFKFK.',
-    '.KLKLKLLFFKFKFK.',
-    '.KLLLLPPPPFFFFK.',
-    '..KLFFFFSSSSFK..',
-    '..KLFFFFSSSSFK..',
-    '...KSSSSSSSSK...',
-    '....KKKKKKKK....',
     '................',
-    '................',
-    '................',
-    '................',
+    '......KKKK......',
+    '....KKHLFSKK....',
+    '..KKHLPPPPSSKK..',
+    '.KHLLFPPPPSSDDK.',
+    '.KLLLFFPPFFSDDK.',
+    '.KLFFLFPPSFSDDK.',
+    '.KLLFFFPPSFSDK..',
+    '.KLFLFFPPPSDK...',
+    '.KLFLFFPPPSK....',
+    '.KLFKLFKPSK.....',
+    '.KFKKLK.KK......',
+    '..K..K..........',
     '................',
     '................',
   ],
 });
 
-// A prism mantle: a cape over the shoulders round a collar, the islands' crystals grown up through each shoulder in a
-// cluster of standing points.
+// A prism mantle: a plain cape of the pale cloth, a shard of the crystal stood up off each shoulder where the yoke
+// is sewn to it, the right one shorter.
 icon('prism_summon_1', {
-  pal: { K: 'root.0', c: 'prism.hi', d: 'prism.lt', L: 'prism.lt', F: 'prism.face', S: 'prism.sh', P: 'prism.pit' },
+  pal: { K: 'root.0', D: 'prism.dk', F: 'prism.face', H: 'prism.hi', L: 'prism.lt', P: 'prism.pit', S: 'prism.sh' },
   px: [
     '................',
     '...K........K...',
-    '..KcKK....KKdK..',
-    '.KccKcKKKKdKddK.',
-    '.KcdcLLLFFFdddK.',
-    '.KdddLPPPPFdddK.',
-    '.KLFFFFFSSSSSFK.',
-    '.KLFFFFFSSSSSFK.',
-    '.KLFFFFFSSSSSFK.',
-    '..KLFFFFSSSSFK..',
-    '..KSSSSSSSSSSK..',
+    '..KHK.KKKK.KLK..',
+    '..KLHKLFFSKKFSK.',
+    '..KLFLPPPPSDFSK.',
+    '.KLLFFPPPPSSDDK.',
+    '.KLFFFFPPFFSSDK.',
+    '.KLFFFLPPSFSSDK.',
+    '.KLFFSLPPSFSSDK.',
+    '..KLFSLPPSFSDK..',
+    '..KSSDSPPSDSDK..',
     '...KKKKKKKKKK...',
     '................',
     '................',
@@ -3923,23 +3924,23 @@ icon('prism_summon_1', {
   ],
 });
 
-// An eclipse mantle: cut to a crescent round the neck, its two horns turned up past the shoulders, a lees vein along
-// its rim, the cape hanging from the curve between them.
+// An eclipse mantle: a high collar of the violet metal standing round the neck like a gorget, and under it a
+// short cape falling straight, open on its dark lining.
 icon('eclipse_summon_1', {
-  pal: { K: 'root.0', H: 'eclipse.lt', L: 'eclipse.face', F: 'eclipse.sh', S: 'eclipse.dk', v: 'eclipse.lt', P: 'eclipse.pit' },
+  pal: { K: 'root.0', D: 'eclipse.dk', F: 'eclipse.face', H: 'eclipse.hi', L: 'eclipse.lt', P: 'eclipse.pit', S: 'eclipse.sh' },
   px: [
     '................',
-    '..K..........K..',
-    '.KHK........KLK.',
-    '.KLK........KFK.',
-    '.KLFK.KKKK.KSFK.',
-    '.KLFFKLLFFKSSFK.',
-    '.KLFFFPPPPSSSFK.',
-    '.KvLFFFFSSSSFLK.',
-    '..KvLFFFSSSFLK..',
-    '...KvvLLFFLLK...',
-    '....KKSSSSKK....',
-    '......KKKK......',
+    '.....KKKKK......',
+    '....KHLFSDK.....',
+    '....KLPPSDK.....',
+    '..KKLLPPSDDKKK..',
+    '.KLLFFFPPSSDDDK.',
+    '.KLFFFFPPSSSDDK.',
+    '.KLFFFLPPPSSDDK.',
+    '.KLFFFLPPPSSDDK.',
+    '.KLFFFLPPPSSDDK.',
+    '..KSSSSPPPDDDK..',
+    '...KKKKKKKKKK...',
     '................',
     '................',
     '................',
