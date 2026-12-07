@@ -59,7 +59,8 @@ export function paintPrice(s: Surface, figure: string, mark: string, right: numb
   const all = `${figure} ${mark}`;
   const x = rightX(all, right);
   s.text(figure, x, y, can ? 'salt' : 'blood.lt', true);
-  s.text(mark, x + measure(all) - measure(mark), y, can ? 'salt' : 'root.4', true);
+  // the mark takes the figure's refusal red: in root.4 beside a red 90 it read as a second, unrelated mark
+  s.text(mark, x + measure(all) - measure(mark), y, can ? 'salt' : 'blood.lt', true);
 }
 
 export interface WellOpts {

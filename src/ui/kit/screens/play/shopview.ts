@@ -144,6 +144,8 @@ export interface ShopView {
   onTab(i: number): void;
   /** "Kammār, buy"; its tooltip what they said. */
   title: string;
+  /** The keeper's head, an icon key ("face:n_smith"), leading the title. */
+  face?: string;
   titleTip(): Tip | null;
   /** The one coin this keeper takes, "12 {lees}", and its tooltip. */
   purse: string;
@@ -156,8 +158,12 @@ export interface ShopView {
   ask: AskPage | null;
   /** H3: what a press does here. */
   legend: string;
-  /** What they said last, while it is fresh: it stands in the legend's place, whole in its tooltip. */
+  /** What they said last, while it is fresh: in ink in the two rows under the well, whole in its tooltip. */
   said: string | null;
+  /** What they said last once it is stale: in the same rows in ink.faded, so that the rows are never bare. */
+  saidBefore?: string;
+  /** What a press on the pack does here, beside the pack's label: "{shift} {lmb} in the pack sells". */
+  packLegend?: string;
   sortPack(): void;
   outside(): void;
   /** What a pack slot does beyond the hand's own (the mock sells there itself). */
@@ -214,26 +220,35 @@ export function shopScreen(v: ShopView, ui: Ui): Node {
     // The mark is named where it is counted, so that the purse and every price can carry the mark alone.
     tip: () => v.purseTip(),
   };
-  const titleTip: Node = { id: 'shop.name', x: 8, y: 6, w: Math.min(measure(v.title), 168 - 8 - measure(v.purse) - 8) + 1, h: 10, takes: true, tip: () => v.titleTip() };
+  const tx0 = v.face ? 21 : 8;
+  const titleTip: Node = { id: 'shop.name', x: v.face ? 8 : tx0, y: 5, w: Math.min(measure(v.title), 168 - tx0 - measure(v.purse) - 8) + 1 + tx0 - 8, h: 11, takes: true, tip: () => v.titleTip() };
   const asked = !!v.ask && v.tabs[v.tab]?.id === 'tab:asked';
   // The well shows four rows, so that the three rows under it hold what the keeper said whole: on one row it was cut
   // after a few words and could never be read.
   const upper = asked && v.ask ? askParts(b, v.ask, w) : [rowWell(b, ui, 'shop.well', 8, 18, 160, 4, v.rows, v.empty)];
-  // Under the goods, what they said last stands while it is fresh, in ink, whole sentences in three rows; the legend
-  // comes back after it. On the Asked page the ask's own lines fill these rows.
+  // Under the goods, what they said last, whole sentences in two rows: in ink while fresh, in ink.faded after; then the
+  // legend of the well on a row of its own, 4 over the pack's label. Said in three rows in place of the legend, a line
+  // of two rows left a band of 15 units bare over the pack, and the legend was never seen. On the Asked page the ask's
+  // own lines fill these rows.
   const lines = (id: string, text: string, c: Colour): Node => {
-    const kept = wholeSentences(text, 160, 3), bx = box(kept, 160, 3);
+    const kept = wholeSentences(text, 160, 2), bx = box(kept, 160, 2);
     return {
       id, x: 8, y: 96, w: 160, h: Math.max(10, bx.h), takes: kept !== text, read: { text: kept },
       paint: (s) => { for (const l of bx.lines) s.text(l.text, 0, l.y, c); },
       ...(kept !== text ? { tip: (): Tip => ({ lines: [{ text, c: 'salt' }], delay: 0.4 }) } : {}),
     };
   };
-  const under: Node[] = asked && v.ask ? [] : [v.said ? lines('shop.said', v.said, 'ink') : lines('shop.legend', v.legend, 'ink.faded')];
-  const main: Node[] = [purse, titleTip, ...upper, ...under, ...packRows(b, 'clay', 132, 143, w, () => { b.ui.cue('press'); v.sortPack(); b.after(); }, v.packEach)];
+  const said = v.said ?? v.saidBefore;
+  const under: Node[] = asked && v.ask ? [] : [
+    ...(said ? [lines('shop.said', said, v.said ? 'ink' : 'ink.faded')] : []),
+    clayLine('shop.legend', 8, 118, 160, v.legend, 'ink.faded'),
+  ];
+  // Selling is a press on the pack on every tab: its legend stands on the pack's label row, between the label and Sort.
+  const packLegend: Node[] = v.packLegend ? [clayLine('shop.pack-legend', 8 + measure(w.pack) + 8, 132, 160 - measure(w.pack) - 8 - measure(w.sortPack) - 14, v.packLegend, 'ink.faded')] : [];
+  const main: Node[] = [purse, titleTip, ...upper, ...under, ...packRows(b, 'clay', 132, 143, w, () => { b.ui.cue('press'); v.sortPack(); b.after(); }, v.packEach), ...packLegend];
   const win = place(ui, SHOP_W, SHOP_H);
   return overWorld(ui, win, [tabbedSlab({
-    id: 'shop.slab', x: 0, y: 0, w: SHOP_W, h: SHOP_H, ramp: 'clay', title: v.title, titleRoom: measure(v.purse) + 8, kids: main,
+    id: 'shop.slab', x: 0, y: 0, w: SHOP_W, h: SHOP_H, ramp: 'clay', title: v.title, titleIcon: v.face, titleRoom: measure(v.purse) + 8, kids: main,
     edge: 'left', tabs: v.tabs, chosen: v.tab, onTab: (i) => { v.onTab(i); ui.cue('tab'); ui.invalidate(); },
   })], {
     outside: () => { v.outside(); b.after(); },

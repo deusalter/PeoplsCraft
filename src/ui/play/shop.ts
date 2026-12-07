@@ -105,7 +105,7 @@ export function shopWindow(g: PlayGame, n: NpcDef, said?: string): PlayWindow {
     const inv = g.inv, m = shopModel(g.rpg, inv, g.flags, n.key, undefined, sitAt());
     const tabs: TabSpec[] = [
       { id: 'tab:buy', icon: 'mark:coin', name: tx('ui.benches:buy') },
-      { id: 'tab:sell', icon: 'mark:pack', name: tx('ui.benches:sell') },
+      { id: 'tab:sell', icon: 'mark:back', name: tx('ui.benches:sell') },
       ...(m.ask ? [{ id: 'tab:asked', icon: 'mark:bounty', name: tx('ui.benches:asked') }] : []),
       ...(m.sit ? [{ id: 'tab:sit', icon: 'mark:stone', name: tx('ui.benches:sit') }] : []),
     ];
@@ -134,7 +134,7 @@ export function shopWindow(g: PlayGame, n: NpcDef, said?: string): PlayWindow {
         };
       });
     } else if (tabId === 'tab:sell') {
-      legend = SELL_HINT();
+      legend = BACK_HINT();
       empty = tx('ui.benches:none_sold');
       rows = [...g.sold].reverse().map((x) => ({
         id: `row:sold.${x.id}`, icon: x.it.k, name: itemName(x.it), colour: GRADES[item(x.it.k).rarity].dark,
@@ -168,11 +168,11 @@ export function shopWindow(g: PlayGame, n: NpcDef, said?: string): PlayWindow {
     }
     const v: ShopView = {
       b, tabs, tab, onTab: (i) => { tabId = tabs[i]?.id ?? 'tab:buy'; local.n++; },
-      title: TITLES[tabId](n.name),
+      title: TITLES[tabId](n.name), face: `face:${n.mob}`,
       titleTip: () => ({ lines: [{ text: n.name, c: 'salt' }, ...(line.text ? [{ text: line.text, c: 'root.4' as const }] : [])], delay: 0.4 }),
       purse: `${count(purseN)} ${mark}`,
       purseTip: () => ({ lines: [{ text: tok ? item(tok).name : tx('ui.core:lees'), c: 'salt' }, { text: tx('ui.benches:coin_of', { name: n.name }), c: 'root.4' }], delay: 0.4 }),
-      words, rows, empty, ask, legend, said: line.fresh ? line.text : null,
+      words, rows, empty, ask, legend, said: line.fresh ? line.text : null, saidBefore: line.text || undefined, packLegend: SELL_HINT(),
       sortPack: () => hand.sort(0), outside: () => hand.dropHeld(),
     };
     return shopScreen(v, b.ui);

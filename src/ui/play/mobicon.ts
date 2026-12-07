@@ -64,27 +64,43 @@ export function mobIcon(def: MobDef | undefined): IconImage | null {
   return v;
 }
 
-function draw(parts: readonly Part[]): IconImage | null {
+/**
+ * A townsperson's head, 10 by 10 at the top left of a 16 by 16 picture: only the boxes that ride the head (the face, its
+ * eyes, a hat or hair), from the front, outlined as the items are. A shop's title carries it, so that whose shop it is is
+ * seen and not only read.
+ */
+export function headIcon(def: MobDef | undefined): IconImage | null {
+  if (!def) return null;
+  const key = `head:${def.key}`;
+  let v = cache.get(key);
+  if (v !== undefined) return v;
+  const head = def.parts.filter((p) => p.a === 'head' && !p.par);
+  v = head.length ? draw(head, 10, 'front') : null;
+  cache.set(key, v);
+  return v;
+}
+
+function draw(parts: readonly Part[], n = 16, force?: 'front'): IconImage | null {
   const bs = boxes(parts);
   if (!bs.length) return null;
   const all = bs.flatMap((b) => b.corners);
   const ext = (k: 'x' | 'y' | 'z') => Math.max(...all.map((v) => v[k])) - Math.min(...all.map((v) => v[k]));
   // from above when the body is flat and broad (a bat, a moth, a ray: from the front its wings were one unit thick), the
   // side when it is long (a beast, a fish), the front when it is broad or upright (a walker)
-  const view = ext('y') < 0.5 * ext('x') && ext('x') >= ext('z') ? 'top' : ext('z') > ext('x') * 1.15 ? 'side' : 'front';
+  const view = force ?? (ext('y') < 0.5 * ext('x') && ext('x') >= ext('z') ? 'top' : ext('z') > ext('x') * 1.15 ? 'side' : 'front');
   const at = (v: THREE.Vector3): [number, number] => (view === 'top' ? [v.x, -v.z] : view === 'side' ? [v.z, -v.y] : [v.x, -v.y]);
   const toward = (v: THREE.Vector3): number => (view === 'top' ? v.y : view === 'side' ? v.x : v.z);
   const quads: Quad[] = bs.map((b) => ({ pts: hull(b.corners.map(at)), depth: b.corners.reduce((a, v) => a + toward(v), 0) / 8, c: b.c }));
   const xs = quads.flatMap((q) => q.pts.map((p) => p[0])), ys = quads.flatMap((q) => q.pts.map((p) => p[1]));
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-  // 14 units inside the outline, the shape's longer side filling them, standing on the icon's foot
-  const k = 14 / Math.max(x1 - x0, y1 - y0, 1e-6);
-  const ox = 1 + (14 - (x1 - x0) * k) / 2, oy = 1 + (14 - (y1 - y0) * k);
+  // n - 2 units inside the outline, the shape's longer side filling them, standing on the icon's foot
+  const room = n - 2, k = room / Math.max(x1 - x0, y1 - y0, 1e-6);
+  const ox = 1 + (room - (x1 - x0) * k) / 2, oy = 1 + (room - (y1 - y0) * k);
   const near = Math.max(...quads.map((q) => q.depth)), far = Math.min(...quads.map((q) => q.depth));
   quads.sort((a, b) => a.depth - b.depth);
   const rgba = new Uint8ClampedArray(16 * 16 * 4);
   const solid = new Uint8Array(256);
-  for (let py = 0; py < 16; py++) for (let px = 0; px < 16; px++) {
+  for (let py = 0; py < n; py++) for (let px = 0; px < n; px++) {
     // a unit is the nearest box over its centre, else over most of its corners' quarter points
     const sx = (px + 0.5 - ox) / k + x0, sy = (py + 0.5 - oy) / k + y0;
     let hit: Quad | null = null;
@@ -97,9 +113,9 @@ function draw(parts: readonly Part[]): IconImage | null {
   }
   if (!solid.some((x) => x)) return null;
   // the outline every item icon has, one unit round the shape
-  for (let py = 0; py < 16; py++) for (let px = 0; px < 16; px++) {
+  for (let py = 0; py < n; py++) for (let px = 0; px < n; px++) {
     if (solid[py * 16 + px]) continue;
-    const by = (dx: number, dy: number) => { const x = px + dx, y = py + dy; return x >= 0 && y >= 0 && x < 16 && y < 16 && solid[y * 16 + x] === 1; };
+    const by = (dx: number, dy: number) => { const x = px + dx, y = py + dy; return x >= 0 && y >= 0 && x < n && y < n && solid[y * 16 + x] === 1; };
     if (by(1, 0) || by(-1, 0) || by(0, 1) || by(0, -1)) rgba.set([...OUTLINE, 255], (py * 16 + px) << 2);
   }
   return { w: 16, h: 16, rgba };

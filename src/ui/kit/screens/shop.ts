@@ -119,9 +119,9 @@ function sell(st: State, store: string, i: number): void {
   b.ui.cue('put');
 }
 
-const TAB_NAMES = ['buy', 'sell'];
+const TAB_NAMES = ['buy', 'buy back'];
 /** Under the well: what a press does here, with the mouse marks the Patterns panel uses. */
-const LEGEND = ['{lmb} buy one   Shift {lmb} buy ten', 'Shift {lmb} in the pack sells'];
+const LEGEND = ['{lmb} buy one   Shift {lmb} buy ten', '{lmb} buy back'];
 
 function rows(st: State): ShopRow[] {
   const k = st.k;
@@ -148,13 +148,13 @@ function build(ui: Ui, id: string): Node {
   // Only what this keeper takes is shown, so the purse and every price carry the same mark.
   return shopScreen({
     b, tab: st.tab, onTab: (i) => { st.tab = i; },
-    tabs: [{ id: 'tab:buy', icon: 'mark:coin', name: 'Buy' }, { id: 'tab:sell', icon: 'mark:pack', name: 'Sell' }],
+    tabs: [{ id: 'tab:buy', icon: 'mark:coin', name: 'Buy' }, { id: 'tab:sell', icon: 'mark:back', name: 'Buy back' }],
     title: `${k.name}, ${TAB_NAMES[st.tab]}`, titleTip: () => ({ lines: [{ text: k.name, c: 'salt' }, { text: k.says, c: 'root.4' }], delay: 0.4 }),
     purse: k.token ? `${count(k.muda)} {muda}` : `${count(k.lees)} {lees}`,
     purseTip: () => ({ lines: [{ text: k.token ? 'Mūda' : 'Lees', c: 'salt' }, { text: k.token ? 'The one coin the Deserter takes' : `The coin ${k.name} takes`, c: 'root.4' }], delay: 0.4 }),
     words: { ...MOCK_PACK_WORDS, give: 'Give' },
     rows: rows(st), empty: 'Nothing sold yet. Shift {lmb} a thing in the pack to sell it.', ask: null,
-    legend: LEGEND[st.tab], said: null,
+    legend: LEGEND[st.tab], said: null, saidBefore: k.says, packLegend: 'Shift {lmb} sells',
     sortPack: () => st.hand.sort('pack'), outside: () => st.hand.dropHeld(),
     packEach: (store, i) => {
       const s = st.hand.stores[store][i];
