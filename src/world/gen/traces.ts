@@ -34,16 +34,21 @@ const STONES_MAX = 120;
 
 /** What a line keeps clear of: the origins of the rows A.3 names, each with its radius plus 2, and of the dungeons, whose
  *  dressed stone under the sea floor would stand in a column of the line at another height than the waterline. */
-function obstacles(x: number, z: number, reach: number, seed: number, cl: Climate, gen: number): [number, number, number][] {
+function obstacles(fx: number, fz: number, dx: number, dz: number, seed: number, cl: Climate, gen: number): [number, number, number][] {
   const l: [number, number, number][] = [];
+  // only origins near the columns the walk can reach, i = 0 to 2 * STONES_MAX, are drawn: the drawing is most of the
+  // walk's cost, and an origin farther off stops no column
+  const ex = fx + dx * 2 * STONES_MAX, ez = fz + dz * 2 * STONES_MAX;
+  const x0 = Math.min(fx, ex), x1 = Math.max(fx, ex), z0 = Math.min(fz, ez), z1 = Math.max(fz, ez);
   for (const u of STRUCTS) {
     if (u.dim !== 0 || u.walks || (u.since ?? 1) > gen) continue;
     if (!(u.key === 'village' || u.key === 'ruin' || u.key === 'dungeon' || u.key.startsWith('arena') || u.site)) continue;
-    regionsNear(u, x, z, reach + u.radius + 2, (rx, rz) => {
-      const o = structAt(u, rx, rz, seed, cl, gen);
-      if (o) l.push([o[0], o[2], u.radius + 2]);
-      return false;
-    });
+    const d = u.radius + 2, size = u.cell * 16;
+    for (let rz = Math.floor((z0 - d) / size); rz <= Math.floor((z1 + d) / size); rz++)
+      for (let rx = Math.floor((x0 - d) / size); rx <= Math.floor((x1 + d) / size); rx++) {
+        const o = structAt(u, rx, rz, seed, cl, gen);
+        if (o) l.push([o[0], o[2], d]);
+      }
   }
   return l;
 }
@@ -63,7 +68,7 @@ function walkLine(t: StructType, rx: number, rz: number, x: number, z: number, s
   while (cl.biomeAt(sx + k0 * dx, sz + k0 * dz) !== BIOME.ocean) k0++;
   const fx = sx + k0 * dx, fz = sz + k0 * dz;
   const r = mulberry32(hashInt(rx, t.salt, rz, seed)), count = 16 + Math.floor(r() * 57), runOn = r() < 1 / 6;
-  const obs = obstacles(x, z, t.reach!, seed, cl, gen);
+  const obs = obstacles(fx, fz, dx, dz, seed, cl, gen);
   const before: Line[] = [];
   if (!raw) for (let qz = rz - 2; qz <= rz + 2; qz++) for (let qx = rx - 2; qx <= rx + 2; qx++) {
     if (!(qz < rz || (qz === rz && qx < rx))) continue;
@@ -109,7 +114,7 @@ export function crossingLine(rx: number, rz: number, seed: number, cl: Climate, 
 export const CROSSING: StructType = {
   key: 'crossing', dim: 0, cell: 16, chance: 0.5, radius: 2, salt: 157, y: SEA, since: GEN_TRACES, site: true, walks: true, long: true, reach: 240,
   fits(x, z, cl, seed, gen, base) { return !!cl && !!walkLine(this, region(this, x), region(this, z), x, z, seed, cl, gen, base); },
-  sight: { dist: 12, point(o, cl, seed, gen) { const l = cl && crossingLine(region(CROSSING, o[0]), region(CROSSING, o[2]), seed, cl, gen); return l ? [l.x, SEA, l.z] : null; } },
+  sight: { dist: 12, near: 48, point(o, cl, seed, gen) { const l = cl && crossingLine(region(CROSSING, o[0]), region(CROSSING, o[2]), seed, cl, gen); return l ? [l.x, SEA, l.z] : null; } },
   build(w, x, _y, z, _r, cl, seed, gen) {
     const l = crossingLine(region(this, x), region(this, z), seed, cl!, gen);
     if (!l) return;
@@ -590,7 +595,7 @@ export function lampRowSeen(x: number, y: number, z: number, seed: number, gen: 
 export const LAMP_ROW: StructType = {
   key: 'lamp_row', dim: 1, cell: 6, chance: 0.6, radius: 5, salt: 137, y: 'under', since: GEN_TRACES, long: true, reach: 24,
   fits(x, z, cl, seed, gen, base) { return structRow('cache1')!.fits!(x, z, cl, seed, gen, base); },
-  sight: { dist: 12, point: (o, _cl, seed, gen) => (lampRowSeen(o[0], o[1], o[2], seed, gen) ? [o[0], o[1] + 2, o[2] + 10] : null) },
+  sight: { dist: 12, near: 10, point: (o, _cl, seed, gen) => (lampRowSeen(o[0], o[1], o[2], seed, gen) ? [o[0], o[1] + 2, o[2] + 10] : null) },
   build(w, x, y, z, _r, _cl, seed, gen) {
     const b = lampBounds(x, z, seed, gen);
     for (let dz = 4; dz <= 23; dz++) for (let dx = -1; dx <= 1; dx++) {
