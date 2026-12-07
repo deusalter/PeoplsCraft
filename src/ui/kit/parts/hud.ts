@@ -76,6 +76,8 @@ export interface StripOpts {
    * empty part is not lost in the faces of the blocks round it.
    */
   onGround?: boolean;
+  /** The segment lines over the unlit part: root.3 on a world event's strip, whose root.2 floor was lost on the night sky. */
+  unlitLine?: Colour;
 }
 
 /**
@@ -110,7 +112,7 @@ export function paintStrip(s: Surface, o: StripOpts, x: number, y: number): void
   const pitch = (inner + 1) / o.segments;
   for (let k = 1; k < o.segments; k++) {
     const at = Number.isInteger(pitch) ? k * pitch : 1 + Math.round((k * inner) / o.segments) - 1;
-    s.fill(x + at, y + 1, 1, rows, o.onGround && at > n ? 'root.2' : 'root.0');
+    s.fill(x + at, y + 1, 1, rows, at > n ? (o.unlitLine ?? (o.onGround ? 'root.2' : 'root.0')) : 'root.0');
   }
 }
 

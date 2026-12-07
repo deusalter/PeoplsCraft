@@ -19381,15 +19381,11 @@
    ],
    "file": "src/client/invclient.ts",
    "line": 98,
-   "now": "Night raid  {k} / {g}",
+   "now": "Night raid",
    "voice": "label",
    "limit": 40,
    "assign": "system",
-   "slots": [
-    "{k}",
-    "{g}"
-   ],
-   "note": "plan D.2: {k} counts feeders only; a sand-country fighter killed in a raid adds nothing to it"
+   "note": "the name over the raid strip, whose segments count the packs (plan D.2: only feeders count; a sand-country fighter killed in a raid adds nothing)"
   },
   "hud:level": {
    "surface": "hud",
@@ -19411,7 +19407,7 @@
    "key": "no_arrows",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 427,
+   "line": 428,
    "now": "  ·  no arrows",
    "voice": "label",
    "limit": 40,
@@ -23288,7 +23284,7 @@
    "at": [
     "src/game.ts:512",
     "src/ui/play/hud.ts:292",
-    "src/ui/play/hud.ts:379"
+    "src/ui/play/hud.ts:380"
    ]
   },
   "prompt:talk": {
@@ -28976,7 +28972,7 @@
    "key": "stack",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 427,
+   "line": 428,
    "now": "{item} x{n}",
    "voice": "label",
    "limit": 40,
@@ -28987,7 +28983,7 @@
    ],
    "note": "a name with how many: the head of a recipe tooltip when the recipe makes more than one, a row of the shop's buy-back list, and the arrows a held bow will fire next beside its name",
    "at": [
-    "src/ui/play/hud.ts:427",
+    "src/ui/play/hud.ts:428",
     "src/ui/play/stack.ts:132",
     "src/ui/play/stack.ts:154"
    ]
@@ -32000,7 +31996,7 @@
    "key": "fitted_can",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 392,
+   "line": 393,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32011,7 +32007,7 @@
    "key": "fitted_cannot",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 393,
+   "line": 394,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32066,7 +32062,7 @@
    "key": "loosen",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 392,
+   "line": 393,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32147,7 +32143,7 @@
     "src/ui/play/books.ts:95",
     "src/ui/play/books.ts:241",
     "src/ui/play/containers.ts:138",
-    "src/ui/play/hud.ts:417",
+    "src/ui/play/hud.ts:418",
     "src/ui/play/making.ts:70",
     "src/ui/play/menus.ts:287"
    ]
@@ -32316,7 +32312,7 @@
    "key": "speak",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 383,
+   "line": 384,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32342,7 +32338,7 @@
    "key": "trade",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 383,
+   "line": 384,
    "now": "",
    "voice": "label",
    "limit": 48,

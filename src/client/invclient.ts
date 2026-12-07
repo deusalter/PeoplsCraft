@@ -95,7 +95,7 @@ const NOTHING: Win['sold'] = [];
 // The world event as the HUD and the sky show it, from what the `event` message carries; free of the DOM so a test can run it.
 export function eventLabel(ev: EventWire): string {
   switch (ev.a) {
-    case 'raid': return tx('hud:event.raid', { k: ev.k, g: ev.g });
+    case 'raid': return tx('hud:event.raid');
     case 'ashen': return tx('hud:event.ashen');
     case 'moon': return tx('hud:event.moon');
     default: return '';

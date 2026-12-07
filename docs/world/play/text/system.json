@@ -256,7 +256,7 @@
  "prompt:talk": "Right-click: speak to {name}",
  "hud:event.ashen": "Sand March",
  "hud:event.moon": "Amāvassa",
- "hud:event.raid": "Night raid {k}/{g}",
+ "hud:event.raid": "Night raid",
  "hud:level": "Lv {n}",
  "hud:no_arrows": "no arrows",
  "hud:saved": "Saved",

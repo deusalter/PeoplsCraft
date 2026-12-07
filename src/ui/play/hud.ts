@@ -363,7 +363,8 @@ export class PlayHud {
     const e = m.elderBar;
     if (e) out.push({ name: e.name, f: e.most > 0 ? e.life / e.most : 0, elder: true });
     const ev = g.event;
-    if (ev.a) out.push({ name: eventLabel(ev), f: eventProgress(ev, g.clock), event: ev.a === 'moon' ? 'violet' : 'blood' });
+    // A raid's count is told by its strip alone, a segment to each pack (5.18): "Night raid 0/10" said it twice.
+    if (ev.a) out.push({ name: eventLabel(ev), f: eventProgress(ev, g.clock), event: ev.a === 'moon' ? 'violet' : 'blood', segments: ev.a === 'raid' && ev.g >= 2 && ev.g <= 20 ? ev.g : undefined });
     for (const h of m.held) out.push({
       name: joined(h.stone, h.sitter), f: h.hand / 100, event: 'arm',
       // a road's bearing is in degrees from north (src/ui/models/stones.ts)

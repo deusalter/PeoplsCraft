@@ -105,6 +105,8 @@ export interface BossOpts {
   /** A held stone's four roads, right-aligned in the small face (docs/ui/WIRING.md 3.6): the wind and its count, the
    *  road stood at in ember.lt, on a plate led by the road mark. The name is cut 4 short of the plate. */
   roads?: { wind: string; n: number; here: boolean }[];
+  /** The strip's segments, 10 unless a count is told by them: a raid's packs, one segment to each. */
+  segments?: number;
 }
 
 const BOSS_W = 182;
@@ -136,7 +138,7 @@ export function bossBar(o: BossOpts): Node {
         s.text(t, centreX(t, 0, BOSS_W), 0, 'salt', true);
       }
       const tones: [Colour, Colour, Colour] = o.event === 'violet' ? ['violet.lt', 'violet.lt', 'violet.dk'] : o.event === 'arm' ? ['arm.lt', 'arm', 'arm.dk'] : o.elder ? ['ember.lt', 'ember', 'ember.dk'] : ['blood.lt', 'blood', 'blood.dk'];
-      paintStrip(s, { x: 0, y: 0, w: BOSS_W, f: o.f, was: o.was, tones, segments: 10, thin }, 0, 13);
+      paintStrip(s, { x: 0, y: 0, w: BOSS_W, f: o.f, was: o.was, tones, segments: o.segments ?? 10, thin, unlitLine: o.event ? 'root.3' : undefined }, 0, 13);
       // Inside the strip only, over its lit or unlit rows: ticks standing 2 out above and below read as stray pixels and
       // reached into the next bar's name line.
       const h = thin ? 5 : 7;
