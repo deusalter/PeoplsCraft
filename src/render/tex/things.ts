@@ -2098,26 +2098,26 @@ icon('reach_gauntlet', {
   ],
 });
 
-// A Locket: a small hinged case of gold hung on a fine chain, its hinge on the left and its catch on
-// the right.
+// A Locket: a small hinged case of gold in the shape of a heart, its seam running down the middle, hung by an iron
+// bail from a chain.
 icon('heart_locket', {
-  pal: { K: 'root.0', Y: 'gold.lt', c: 'iron.sh', h: 'gold.hi', u: 'gold.sh', y: 'gold.face' },
+  pal: { K: 'root.0', I: 'iron.lt', Y: 'gold.lt', i: 'iron.sh', u: 'gold.sh', y: 'gold.face' },
   px: [
     '................',
-    '..K.........K...',
-    '.KcK.......KcK..',
-    '..KcK.....KcK...',
-    '...KcK...KcK....',
-    '....KcKKKcK.....',
-    '.....KcYcK......',
-    '.....KYYuK......',
-    '....KhyyyuK.....',
-    '...KYyyyyyuK....',
-    '...KYyuyyyuK....',
-    '...KYyyyyyuuK...',
-    '....KyyyyuuK....',
-    '.....KuuuuK.....',
-    '......KKKK......',
+    '.....K....K.....',
+    '....KiK..KiK....',
+    '.....KiKKiK.....',
+    '....KKKiiKKK....',
+    '...KYYyIIYyuK...',
+    '..KYYyyyYyyyuK..',
+    '..KYyyyuyyyyuK..',
+    '..KyyyyuyyyuuK..',
+    '...KyyyuyyuuK...',
+    '....KyyuyuuK....',
+    '.....KyuuuK.....',
+    '......KuuK......',
+    '.......KK.......',
+    '................',
     '................',
   ],
 });
