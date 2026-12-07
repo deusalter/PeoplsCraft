@@ -8,7 +8,7 @@ import { paintStrip } from '../../parts/hud';
 import { button } from '../../parts/button';
 import { titleMark } from '../../parts/keycap';
 import { COLUMN_W, groundMenu, menuOrigin } from '../../parts/menu';
-import { centreX, measure, rightX } from '../../font/measure';
+import { centreX, measure, rightInkX } from '../../font/measure';
 import { box, cut, wrap } from '../../font/wrap';
 
 export interface LoadingView {
@@ -73,7 +73,8 @@ export const loadingScreen: Screen<LoadingView> = (v, ui) => {
         x: TRACK_X, y: trackY, w: TRACK_W, h: TRACK_H, anim: true,
         paint: (s, live) => {
           high = Math.max(high, done(live.t));
-          paintStrip(s, { x: 0, y: 0, w: TRACK_W, f: high, segments: SEGMENTS, thin: true, onGround: true, tones: ['ember.lt', 'ember', 'ember.dk'] }, 0, 0);
+          // segment lines of root.3 over the unlit part: in root.2 on the root.1 floor the empty strip was lost in the tile
+          paintStrip(s, { x: 0, y: 0, w: TRACK_W, f: high, segments: SEGMENTS, thin: true, onGround: true, unlitLine: 'root.3', tones: ['ember.lt', 'ember', 'ember.dk'] }, 0, 0);
         },
       },
       {
@@ -84,7 +85,7 @@ export const loadingScreen: Screen<LoadingView> = (v, ui) => {
         paint: (s, live) => {
           const count = v.stage?.(live.t) ?? '';
           box(v.doing(live.t), TRACK_W - (count ? measure(count) + 8 : 2), 2).lines.forEach((l) => s.text(l.text, 0, l.y, 'salt', true));
-          if (count) s.text(count, rightX(count, TRACK_W - 2), 0, 'root.4', true);
+          if (count) s.text(count, rightInkX(count, TRACK_W - 1), 0, 'root.4', true);
           if (v.here) s.text(cut(v.here, TRACK_W - 2), 0, said * 10, 'root.4', true);
         },
       },
