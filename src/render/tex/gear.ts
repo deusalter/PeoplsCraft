@@ -1383,214 +1383,218 @@ icon('prism_arrow', {
 
 // ---- staves ----
 
-// An iron staff: a stave of oak cut with lines from grip to head, a forged iron cup for a seat and the crystal
-// set upright in it.
-// The haft dressed oak, its butt capped with an iron ferrule.
+// An iron staff: three sticks bound as one with lines cut along them, and at the head a forged seat of three prongs
+// closed round a crystal.
 icon('iron_staff', {
-  pal: { K: 'root.0', a: 'arm', b: 'arm.dk', c: 'arm.lt', d: 'iron.dk', e: 'iron.face', f: 'iron.lt', g: 'iron.sh', h: 'timber.dk', i: 'timber.lt', j: 'timber.sh' },
+  pal: { K: 'root.0', L: 'iron.lt', F: 'iron.face', S: 'iron.sh', b: 'arm.lt', c: 'arm', d: 'arm.dk', t: 'timber.lt', u: 'timber.sh', v: 'timber.dk' },
   px: [
     '................',
-    '...........KKK..',
-    '..........KcabK.',
-    '.........KfcabK.',
-    '.........KfeegK.',
-    '.........KgdgK..',
-    '........KijKK...',
-    '.......KihK.....',
-    '......KijK......',
-    '.....KijK.......',
-    '....KijK........',
-    '...KijK.........',
-    '..KijK..........',
-    '.KegK...........',
+    '..........K..K..',
+    '.........KLKKLK.',
+    '.........KLbcSK.',
+    '.........KLcdK..',
+    '........KLFSSK..',
+    '........KtuKK...',
+    '.......KtvK.....',
+    '......KtuK......',
+    '.....KvuK.......',
+    '....KtuK........',
+    '...KtvK.........',
+    '..KtuK..........',
+    '.KtuK...........',
     '..KK............',
     '................',
   ],
 });
 
-// A lumenite staff: the seat a cleaved flat of the gem in a bound fork, the crystal laid against it.
-// The haft pale heartwood, a cleaved gem set in its butt.
+// A lumenite staff: a pale staff with no seat of metal at all, the head a long gem of lumenite cleaved to a point and
+// set in the wood, since the gem takes a throw itself.
 icon('lumenite_staff', {
-  pal: { K: 'root.0', a: 'arm', b: 'arm.dk', c: 'arm.lt', d: 'clay.lt', e: 'clay.sh', f: 'lumen.face', g: 'lumen.hi', h: 'lumen.lt', j: 'timber.dk', l: 'timber.lt', m: 'timber.sh' },
+  pal: { K: 'root.0', H: 'lumen.hi', L: 'lumen.lt', F: 'lumen.face', S: 'lumen.sh', a: 'clay.lt', b: 'clay.sh', c: 'clay.dk' },
   px: [
     '................',
-    '..........KKK...',
-    '.........KghcK..',
-    '.........KhfcaK.',
-    '........KdefabK.',
-    '........KedffK..',
-    '........KlmKK...',
-    '.......KdjK.....',
-    '......KdeK......',
-    '.....KdeK.......',
-    '....KdeK........',
-    '...KdeK.........',
-    '..KdeK..........',
-    '.KdeK...........',
+    '............K...',
+    '...........KHK..',
+    '..........KHLK..',
+    '.........KHLFK..',
+    '........KHLFSK..',
+    '........KLFSK...',
+    '.......KaSbK....',
+    '......KabKK.....',
+    '.....KcbK.......',
+    '....KabK........',
+    '...KcbK.........',
+    '..KabK..........',
+    '.KabK...........',
     '..KK............',
     '................',
   ],
 });
 
-// A cinder staff, heavy: a thick dark seat like a fist closed round the crystal, a hot rim on its knuckles.
-// The haft charred in the forge, a heavy knob of the metal at its butt.
+// A cinder staff: a thick charred staff and at its head a heavy cage of the dark metal, four bars closed over a hot
+// ember-coloured crystal.
 icon('cinder_staff', {
-  pal: { K: 'root.0', a: 'arm', b: 'arm.dk', c: 'arm.lt', d: 'cinder.dk', e: 'cinder.lt', f: 'cinder.sh', g: 'ink', h: 'ink.faded', i: 'timber.dk' },
-  px: [
-    '................',
-    '...........KK...',
-    '.........KKcaK..',
-    '........KecabeK.',
-    '........KfcabfK.',
-    '........KfdddfK.',
-    '........KKddfK..',
-    '.......KhiKKK...',
-    '......KhgK......',
-    '.....KhgK.......',
-    '....KhgK........',
-    '...KhgK.........',
-    '..KhgK..........',
-    '.KfgK...........',
-    '..KK............',
-    '................',
-  ],
-});
-
-// An umbrite staff: the seat a hook of hollow metal curled over the top of the crystal.
-icon('umbrite_staff', {
-  pal: { K: 'root.0', D: 'gloom.dk', L: 'gloom.lt', S: 'gloom.sh', f: 'umbra.face', l: 'umbra.lt', p: 'umbra.pit', s: 'umbra.sh', x: 'arm.lt', y: 'arm', z: 'arm.dk' },
+  pal: { K: 'root.0', F: 'cinder.face', S: 'cinder.sh', D: 'cinder.dk', y: 'ember.hi', o: 'ember.lt', e: 'ember', a: 'timber.sh', b: 'timber.dk' },
   px: [
     '................',
     '.........KKKKK..',
-    '........KlppplK.',
-    '........KlKKKpK.',
-    '........KxK.KpK.',
-    '.......KxyzKKpK.',
-    '.......KyzKKpsK.',
-    '.......KfsssKK..',
-    '.......KLDKK....',
-    '......KLSK......',
-    '.....KDSK.......',
-    '....KLSK........',
-    '...KLDK.........',
-    '..KLSK..........',
-    '...KK...........',
-    '................',
-  ],
-});
-
-// A noctrium staff, thin and hard: a long stave, the seat three narrow prongs holding the crystal high.
-icon('noctrium_staff', {
-  pal: { K: 'root.0', D: 'gloom.dk', L: 'gloom.lt', S: 'gloom.sh', f: 'noct.face', l: 'noct.lt', s: 'noct.sh', x: 'arm.lt', y: 'arm', z: 'arm.dk' },
-  px: [
-    '................',
-    '.........K.KK...',
-    '........KlKlxK..',
-    '........KlxxyK..',
-    '.........KxyzlK.',
-    '.........KfzsfK.',
-    '........KlfsKK..',
-    '........KlsK....',
-    '.......KLDK.....',
-    '......KLSK......',
-    '.....KDSK.......',
-    '....KLSK........',
-    '...KLDK.........',
-    '..KLSK..........',
-    '...KK...........',
-    '................',
-  ],
-});
-
-// An aether staff, light and long: the seat an open ring of the metal with the crystal hung in its middle.
-icon('aether_staff', {
-  pal: { K: 'root.0', D: 'snow.dk', L: 'snow.lt', S: 'snow.sh', f: 'aether.face', l: 'aether.lt', s: 'aether.sh', x: 'arm.lt', y: 'arm', z: 'arm.dk' },
-  px: [
-    '................',
-    '.........K.K.K..',
-    '........KlKxKlK.',
-    '.......KlKxyzK..',
-    '.......KlKKzK...',
-    '.......KlK.K.K..',
-    '........KfKKKsK.',
-    '........KLsssK..',
-    '.......KLDKKK...',
-    '......KLSK......',
-    '.....KDSK.......',
-    '....KLSK........',
-    '...KLDK.........',
-    '..KLSK..........',
-    '...KK...........',
-    '................',
-  ],
-});
-
-// A prism staff: the crystal is the prism's own, grown up out of the metal seat in three spires.
-icon('prism_staff', {
-  pal: { K: 'root.0', D: 'snow.dk', L: 'snow.lt', S: 'snow.sh', c: 'snow.hi', e: 'snow.lt', f: 'prism.face', l: 'prism.lt', s: 'prism.sh' },
-  px: [
-    '................',
-    '.........KK..K..',
-    '........KceKKcK.',
-    '........KceKceK.',
-    '.........KceceK.',
-    '.........KllfsK.',
-    '.........KlfsK..',
-    '........KLSKK...',
-    '.......KLDK.....',
-    '......KLSK......',
-    '.....KDSK.......',
-    '....KLSK........',
-    '...KLDK.........',
-    '..KLSK..........',
-    '...KK...........',
-    '................',
-  ],
-});
-
-// An eclipse staff: a violet seat forked like two horns round the crystal, a vein of lees down the stave.
-icon('eclipse_staff', {
-  pal: { K: 'root.0', L: 'root.4', S: 'root.3', c: 'eclipse.hi', f: 'eclipse.face', l: 'eclipse.lt', s: 'eclipse.sh', x: 'arm.lt', y: 'arm', z: 'arm.dk' },
-  px: [
-    '................',
-    '.........KK.KK..',
-    '........KlfKlfK.',
-    '........KlxyzsK.',
-    '.........KyzsK..',
-    '.........KcfsK..',
-    '........KLcKK...',
-    '.......KLcK.....',
-    '......KLSK......',
-    '.....KcSK.......',
-    '....KLSK........',
-    '...KLcK.........',
-    '..KLSK..........',
-    '.KcSK...........',
+    '........KFFFFFK.',
+    '........KFyoeSK.',
+    '........KFoeeSK.',
+    '........KDDDDDK.',
+    '.......KabbKKK..',
+    '......KabbK.....',
+    '.....KbabK......',
+    '....KabbK.......',
+    '...KbabK........',
+    '..KabbK.........',
+    '.KabbK..........',
+    '.KabK...........',
     '..KK............',
     '................',
   ],
 });
 
-// The Cairn's staff: a stave of dressed stone, its cut lines holding a hot light, a square stone seat with the
-// light in it for a crystal.
+// An umbrite staff: a stem of the hollow's fungus whose head is grown over in a crook of the hollow metal, the crystal
+// hung inside the curl.
+icon('umbrite_staff', {
+  pal: { K: 'root.0', L: 'umbra.lt', F: 'umbra.face', S: 'umbra.sh', b: 'violet.lt', c: 'umbra.hi', t: 'gloom.lt', u: 'gloom.sh' },
+  px: [
+    '................',
+    '.........KKKK...',
+    '........KLLLFK..',
+    '.......KLKKKKSK.',
+    '.......KLKKbKSK.',
+    '........KLKcKSK.',
+    '.........KtuSK..',
+    '........KtuKK...',
+    '.......KtuK.....',
+    '......KtuK......',
+    '.....KtuK.......',
+    '....KtuK........',
+    '...KtuK.........',
+    '..KtuK..........',
+    '...KK...........',
+    '................',
+  ],
+});
+
+// A noctrium staff: long and thin, a rod of the hard metal itself with no wood in it, its head drawn up into a spike
+// with a thin crystal set along it.
+icon('noctrium_staff', {
+  pal: { K: 'root.0', H: 'noct.hi', L: 'noct.lt', F: 'noct.face', S: 'noct.sh', c: 'arm.lt', t: 'noct.lt', u: 'noct.sh' },
+  px: [
+    '................',
+    '............K...',
+    '...........KHK..',
+    '..........KLSK..',
+    '.........KLcSK..',
+    '.........KLcSK..',
+    '........KLFSK...',
+    '.......KtKKK....',
+    '......KuK.......',
+    '.....KtK........',
+    '....KuK.........',
+    '...KtK..........',
+    '..KuK...........',
+    '.KtK............',
+    '..K.............',
+    '................',
+  ],
+});
+
+// An aether staff: a light thin rod of the islands' metal, its head an open fork of two long tines with the crystal
+// held between their tips and the sky round it.
+icon('aether_staff', {
+  pal: { K: 'root.0', L: 'aether.lt', F: 'aether.face', S: 'aether.sh', c: 'arm.lt', t: 'aether.lt', u: 'aether.sh' },
+  px: [
+    '................',
+    '........K....K..',
+    '.......KLKK.KFK.',
+    '.......KLKcKKSK.',
+    '.......KLKK.KSK.',
+    '........KLKKSK..',
+    '.........KLSK...',
+    '........KtKK....',
+    '.......KuK......',
+    '......KtK.......',
+    '.....KuK........',
+    '....KtK.........',
+    '...KuK..........',
+    '..KtK...........',
+    '...K............',
+    '................',
+  ],
+});
+
+// A prism staff: a short staff with a seat of the metal at its head, three long crystals of the islands grown up
+// through it and splayed out like a spray.
+icon('prism_staff', {
+  pal: { K: 'root.0', c: 'prism.hi', d: 'prism.lt', L: 'prism.lt', F: 'prism.face', S: 'prism.sh', t: 'clay.lt', u: 'clay.sh' },
+  px: [
+    '................',
+    '.......K.....K..',
+    '......KcK...KcK.',
+    '......KcdK.KcdK.',
+    '.......KcdKcdK..',
+    '........KdccdK..',
+    '........KLccSK..',
+    '........KLFSK...',
+    '.......KtuKK....',
+    '......KtuK......',
+    '.....KtuK.......',
+    '....KtuK........',
+    '...KtuK.........',
+    '....KK..........',
+    '................',
+    '................',
+  ],
+});
+
+// An eclipse staff: a heavy grey staff whose seat is a crescent of the violet iron, its horns up round a crystal of
+// lees held in the curve.
+icon('eclipse_staff', {
+  pal: { K: 'root.0', L: 'eclipse.face', F: 'eclipse.sh', S: 'eclipse.dk', v: 'eclipse.lt', b: 'violet.lt', t: 'stone.lt', u: 'stone.sh', w: 'stone.dk' },
+  px: [
+    '................',
+    '........K....K..',
+    '.......KvKK.KvK.',
+    '.......KLKbKKSK.',
+    '.......KLFKKFSK.',
+    '........KLFFSK..',
+    '........KtuwK...',
+    '.......KtuwK....',
+    '......KtuwK.....',
+    '.....KtuwK......',
+    '....KtuwK.......',
+    '...KtuwK........',
+    '..KtuwK.........',
+    '.KtuwK..........',
+    '..KKK...........',
+    '................',
+  ],
+});
+
+// Nihan's staff: a rod of dressed stone with cut lines, its head a standing stone cut square like the Cairns and
+// broader than the rod, with a line across it that holds the ember's light.
 icon('cairn_staff', {
-  pal: { K: 'root.0', c: 'ember.hi', e: 'ember.lt', f: 'stone.face', l: 'stone.lt', s: 'stone.sh' },
+  pal: { K: 'root.0', G: 'stone.lt', H: 'stone.face', J: 'stone.sh', M: 'stone.dk', y: 'ember.hi' },
   px: [
     '................',
     '..........KKKK..',
-    '.........KllllK.',
-    '.........KlcefK.',
-    '.........KleefK.',
-    '.........KffssK.',
-    '........KlcKKK..',
-    '.......KlfK.....',
-    '......KlcK......',
-    '.....KlfK.......',
-    '....KlcK........',
-    '...KlfK.........',
-    '..KlcK..........',
-    '.KlfK...........',
-    '..KK............',
+    '.........KGGGJK.',
+    '.........KGHHJK.',
+    '........KGyyyMK.',
+    '........KGHHJMK.',
+    '........KGHJMMK.',
+    '.......KGMKKKK..',
+    '......KGJK......',
+    '.....KGMK.......',
+    '....KGJK........',
+    '...KGMK.........',
+    '..KGJK..........',
+    '...KK...........',
+    '................',
     '................',
   ],
 });
@@ -4284,26 +4288,26 @@ icon('long_pike', {
   ],
 });
 
-// Stone Staff: a stave of the first comers' dressed stone, three faces wide, a line cut across it at every other
-// texel, and at its head a squared seat of the same stone holding a cleaved flat of lumenite.
+// A Staff of Stone: a thick rod of dressed stone with cut lines along it, older than any staff of wood, and a crystal
+// at the head on a seat of lumenite.
 icon('stone_staff', {
-  pal: { K: 'root.0', l: 'stone.lt', f: 'stone.face', s: 'stone.sh', d: 'stone.dk', a: 'lumen.lt', b: 'lumen.face', c: 'lumen.sh' },
+  pal: { K: 'root.0', G: 'stone.lt', H: 'stone.face', J: 'stone.sh', M: 'stone.dk', a: 'lumen.lt', b: 'lumen.sh', c: 'arm.lt', d: 'arm' },
   px: [
     '................',
-    '..........KKKK..',
-    '.........KlabfK.',
-    '.........KlbcsK.',
-    '.........KfssdK.',
-    '........KlfsKK..',
-    '.......KlfsK....',
-    '......KldsK.....',
-    '.....KlfsK......',
-    '....KldsK.......',
-    '...KlfsK........',
-    '..KldsK.........',
-    '.KlfsK..........',
-    '.KdsK...........',
-    '..KK............',
+    '................',
+    '...........KK...',
+    '..........KccK..',
+    '.........KacdbK.',
+    '.........KabbK..',
+    '........KGHJK...',
+    '.......KGHJK....',
+    '......KGHMK.....',
+    '.....KGHJK......',
+    '....KGHMK.......',
+    '...KGHJK........',
+    '..KGHJK.........',
+    '.KGHMK..........',
+    '..KKK...........',
     '................',
   ],
 });
