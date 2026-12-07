@@ -1846,17 +1846,17 @@ icon('iron_melee_0', {
 // A lumenite helm: cleaved from the gem in flats, its top cut square with a low ridge on it, the sides straight, a
 // T of open face cut through the front, the cheeks squared off below.
 icon('lumenite_melee_0', {
-  pal: { K: 'root.0', H: 'lumen.hi', L: 'lumen.lt', F: 'lumen.sh', S: 'lumen.sh' },
+  pal: { K: 'root.0', F: 'lumen.pit', G: 'lumen.hi', L: 'lumen.dk', P: 'lumen.lt', S: 'lumen.pit' },
   px: [
     '................',
     '......KKKK......',
-    '....KKHLSFKK....',
-    '...KHLLLSSSFK...',
-    '..KHLLLLSSSSFK..',
-    '..KLLLLLSSSSSK..',
-    '..KLLKKKKKKSSK..',
-    '..KLLLKLSKSSSK..',
-    '..KLLLKLSKSSSK..',
+    '....KKPPSFKK....',
+    '...KPPPPSSSFK...',
+    '..KGPPPPSSSSFK..',
+    '..KGPPPLSSSSSK..',
+    '..KPPKKKKKKSSK..',
+    '..KPPLKLSKSSSK..',
+    '..KPLLKLSKSSSK..',
     '..KLLLKLSKSSSK..',
     '..KLLLKKKKSSSK..',
     '..KSSSK..KSSSK..',
@@ -2038,26 +2038,27 @@ icon('iron_melee_1', {
   ],
 });
 
-// Lumenite cuirass: cleaved from one stone, the shoulders drawn out to points over the arms, the plate cut in under
-// them and drawn down to a point at the belly, the lit flats and the shaded ones meeting at a ridge.
+// Lumenite cuirass: a breastplate of two cleaved flats meeting down the middle, broad over the shoulders with the
+// neck cut between them and deep arm holes under, drawn in at the waist over an iron fauld that parts into two
+// tassets; the lit flat on the gem's calm step with one cleaved facet bright at its shoulder.
 icon('lumenite_melee_1', {
-  pal: { K: 'root.0', H: 'lumen.hi', L: 'lumen.lt', F: 'lumen.sh', S: 'lumen.sh' },
+  pal: { K: 'root.0', G: 'lumen.hi', L: 'lumen.sh', P: 'lumen.lt', S: 'lumen.dk', q: 'iron.lt', r: 'iron.sh' },
   px: [
     '................',
-    '.....KKKKKK.....',
-    '..KKKHLLSSFKKK..',
-    '.KHLLLLFFSSSSFK.',
-    '..KLLLLFFSSSSK..',
-    '..KLLLLFFSSSSK..',
-    '..KLLLLFFSSSSK..',
-    '..KLLLLFFSSSSK..',
-    '...KLLLFFSSSK...',
-    '...KLLLFFSSSK...',
-    '....KLLFFSSK....',
-    '....KLLFFSSK....',
-    '.....KLFFSK.....',
-    '......KFFK......',
-    '.......KK.......',
+    '...KKK....KKK...',
+    '..KPPPK..KSSSK..',
+    '.KGPPPLKKSSSSSK.',
+    '.KPPPLLLLSSSSSK.',
+    '.KPPLLLLSSSSSSK.',
+    '..KKLLLLSSSSKK..',
+    '....KLLLSSSK....',
+    '....KLLLSSSK....',
+    '...KLLLLSSSSK...',
+    '..KqqqqqrrrrrK..',
+    '.KqqqqqqrrrrrrK.',
+    '.KqqqqKKKKrrrrK.',
+    '..KKKK....KKKK..',
+    '................',
     '................',
   ],
 });
@@ -2232,26 +2233,26 @@ icon('iron_melee_2', {
   ],
 });
 
-// Lumenite cuisses: two long flats of the gem cleaved to points, wide at the hip and narrowing to a sharp end at the
-// shin, the lit flat and the shaded one meeting at a ridge.
+// Lumenite cuisses: an iron waist band, two cleaved flats over the thighs with iron knee cops on them, the shins
+// drawn in and the feet turned out; the lit flat on the gem's calm step with one bright facet at the hip.
 icon('lumenite_melee_2', {
-  pal: { K: 'root.0', H: 'lumen.hi', L: 'lumen.lt', F: 'lumen.sh', S: 'lumen.sh' },
+  pal: { K: 'root.0', G: 'lumen.hi', L: 'lumen.sh', P: 'lumen.lt', S: 'lumen.dk', q: 'iron.lt', r: 'iron.sh' },
   px: [
     '................',
     '..KKKKKKKKKKKK..',
-    '.KHLLLLLFFFFFLK.',
-    '.KLLLLFFSSFFFFK.',
-    '.KLLLFFFSSSFFFK.',
-    '.KLLFFFSSSSSFFK.',
-    '.KLLFFSKKSSSFFK.',
-    '.KLLFSK..KSSFFK.',
-    '.KLLFSK..KSSFFK.',
-    '..KLSK....KSFK..',
-    '..KLSK....KSFK..',
-    '..KLSK....KSFK..',
-    '..KSK......KSK..',
-    '..KSK......KSK..',
-    '...K........K...',
+    '.KqqqqqqrrrrrrK.',
+    '.KGPPPLLSSSSSSK.',
+    '.KPPPLLKKSSSSSK.',
+    '.KPPLLK..KSSSSK.',
+    '..KLLLK..KSSSK..',
+    '.KqqLqK..KrSrrK.',
+    '..KLLK....KSSK..',
+    '..KLLK....KSSK..',
+    '..KLLLK..KSSSK..',
+    '.KLLLLK..KSSSSK.',
+    '..KKKK....KKKK..',
+    '................',
+    '................',
     '................',
   ],
 });
@@ -2429,20 +2430,20 @@ icon('iron_ranged_0', {
 // A lumenite hood: a grey wool hood whose long point flops over to the right, a deep round face in shade, one
 // fold down its left, and a hem bound in cut lumenite that the light picks out at the shoulders.
 icon('lumenite_ranged_0', {
-  pal: { K: 'root.0', F: 'lumen.face', H: 'lumen.hi', L: 'lumen.lt', p: 'stone.pit', q: 'stone.face', r: 'stone.sh', s: 'stone.dk' },
+  pal: { K: 'root.0', G: 'lumen.hi', L: 'lumen.dk', P: 'lumen.lt', p: 'stone.pit', q: 'stone.face', r: 'stone.sh', s: 'stone.dk' },
   px: [
     '................',
     '......KKKK......',
     '.....KqrrrKKK...',
-    '....KqqqrrrrLK..',
-    '...KqqqrrrrsHK..',
-    '...KqrsssssrLK..',
+    '....KqqqrrrrPK..',
+    '...KqqqrrrrsPK..',
+    '...KqrsssssrPK..',
     '...KqspppprsK...',
     '...KqsppppsrK...',
     '...KqsppppsrK...',
     '...KqqsppsrrK...',
-    '...KqFKKKKrrK...',
-    '...KHLK..KLHK...',
+    '...KqGKKKKrrK...',
+    '...KGPK..KLPK...',
     '....KK....KK....',
     '................',
     '................',
@@ -2623,14 +2624,14 @@ icon('iron_ranged_1', {
 // Lumenite jerkin: sleeveless, a cleaved flat of the gem standing at each shoulder, an open neck, and the body drawn
 // down to a pointed hem.
 icon('lumenite_ranged_1', {
-  pal: { K: 'root.0', H: 'lumen.hi', L: 'lumen.lt', F: 'lumen.sh', S: 'lumen.sh' },
+  pal: { K: 'root.0', F: 'lumen.pit', G: 'lumen.hi', L: 'lumen.dk', P: 'lumen.lt', S: 'lumen.pit' },
   px: [
     '................',
     '..KK........KK..',
-    '.KHLK......KFLK.',
-    '.KLLLK....KFFFK.',
-    '.KLFFLKKKKFSSFK.',
-    '.KLFFFLLFFSSSFK.',
+    '.KGPK......KFLK.',
+    '.KGPPK....KFFFK.',
+    '.KPFFLKKKKFSSFK.',
+    '.KPFFFLLFFSSSFK.',
     '..KLFFFFSSSSFK..',
     '..KLFFFFSSSSFK..',
     '..KLFFFFSSSSFK..',
@@ -2817,15 +2818,15 @@ icon('iron_ranged_2', {
 // Lumenite legs: close leggings, a flat of the gem cleaved to a wing and sewn over each thigh so it stands out at
 // the hip, thin down the shin to a small cuff.
 icon('lumenite_ranged_2', {
-  pal: { K: 'root.0', H: 'lumen.hi', L: 'lumen.lt', F: 'lumen.sh', S: 'lumen.sh' },
+  pal: { K: 'root.0', F: 'lumen.pit', G: 'lumen.hi', L: 'lumen.dk', P: 'lumen.lt', S: 'lumen.pit' },
   px: [
     '................',
     '...KKKKKKKKKK...',
-    '..KHLLLLFFFFLK..',
-    '.KHLFFFFSSSSFLK.',
-    '.KLLFFFKKSSSFFK.',
-    '.KLFFSK..KSSSFK.',
-    '..KLFSK..KSSFK..',
+    '..KPPPPPFFFFLK..',
+    '.KGPFFFFSSSSFLK.',
+    '.KGPFFFKKSSSFFK.',
+    '.KPFFSK..KSSSFK.',
+    '..KPFSK..KSSFK..',
     '...KLSK..KSFK...',
     '...KLSK..KSFK...',
     '...KLSK..KSFK...',
@@ -3011,16 +3012,16 @@ icon('iron_magic_0', {
 // A lumenite circlet: a narrow iron band, and stood up from its near side in a claw a cut stone of lumenite four
 // texels across, lit on its top left facet, rising into the opening.
 icon('lumenite_magic_0', {
-  pal: { K: 'root.0', D: 'lumen.dk', F: 'lumen.face', H: 'lumen.hi', L: 'lumen.lt', S: 'lumen.sh', q: 'iron.lt', r: 'iron.sh' },
+  pal: { K: 'root.0', D: 'lumen.pit', F: 'lumen.dk', G: 'lumen.hi', P: 'lumen.lt', S: 'lumen.pit', q: 'iron.lt', r: 'iron.sh' },
   px: [
     '................',
     '................',
     '.......KK.......',
-    '......KHLK......',
-    '....KKHLLFKK....',
-    '...KrrHLLFrrK...',
-    '..KrrKLLFSKrrK..',
-    '..KqrKLLFSKrrK..',
+    '......KPPK......',
+    '....KKGGPPKK....',
+    '...KrrPPPPrrK...',
+    '..KrrKPPPSKrrK..',
+    '..KqrKPPFSKrrK..',
     '..KqrKKFSKKrrK..',
     '..KqqrKDDKrrrK..',
     '..KqqqrDDrqrrK..',
@@ -3205,14 +3206,14 @@ icon('iron_magic_1', {
 // A lumenite robe: a stiff standing collar cleaved to two points of the gem, close short sleeves, and the hem cut to a
 // long point in front.
 icon('lumenite_magic_1', {
-  pal: { K: 'root.0', H: 'lumen.hi', L: 'lumen.lt', F: 'lumen.sh', S: 'lumen.sh' },
+  pal: { K: 'root.0', F: 'lumen.pit', G: 'lumen.hi', L: 'lumen.dk', P: 'lumen.lt', S: 'lumen.pit' },
   px: [
     '................',
     '.....K....K.....',
-    '....KHK..KLK....',
-    '...KKLLKKFFKK...',
-    '..KLLLFFSSFFFK..',
-    '.KLFFFFFSSSSSFK.',
+    '....KPK..KLK....',
+    '...KKPPKKFFKK...',
+    '..KGPPFFSSFFFK..',
+    '.KGFFFFFSSSSSFK.',
     '.KSSKFFFSSSKSSK.',
     '..KKKFFFSSSKKK..',
     '....KFFFSSSK....',
@@ -3398,18 +3399,18 @@ icon('iron_magic_2', {
 // A lumenite skirt: long panels stiffened with cleaved flats of the gem hung from a narrow waistband, each panel cut to
 // a point, so the hem is a row of points.
 icon('lumenite_magic_2', {
-  pal: { K: 'root.0', H: 'lumen.hi', L: 'lumen.lt', F: 'lumen.sh', S: 'lumen.sh' },
+  pal: { K: 'root.0', F: 'lumen.pit', G: 'lumen.hi', L: 'lumen.dk', P: 'lumen.lt', S: 'lumen.pit' },
   px: [
     '................',
     '.....KKKKKK.....',
-    '....KHLLSSFK....',
+    '....KGGPSSFK....',
     '....KSSSSSSK....',
-    '....KLLFFSSK....',
-    '...KLLLFFSSSK...',
-    '...KLLLFFSSSK...',
-    '..KLLLLFFSSSSK..',
-    '..KLLLLFFSSSSK..',
-    '.KLLLLLFFSSSSSK.',
+    '....KPPFFSSK....',
+    '...KPPPFFSSSK...',
+    '...KPPLFFSSSK...',
+    '..KPPLLFFSSSSK..',
+    '..KPLLLFFSSSSK..',
+    '.KPLLLLFFSSSSSK.',
     '.KLLLLLFFSSSSSK.',
     '.KLSKLSKKSSKSSK.',
     '.KSKKSK..KSKKSK.',
@@ -3592,16 +3593,16 @@ icon('iron_summon_0', {
 // A lumenite mask: a smooth long oval cleaved from one stone, its brow left high and lit, two eye holes and a
 // straight mouth cut in it, and a bright fleck of the gem under the left eye where it was not polished away.
 icon('lumenite_summon_0', {
-  pal: { K: 'root.0', D: 'lumen.dk', F: 'lumen.face', H: 'lumen.hi', L: 'lumen.lt', P: 'lumen.pit', S: 'lumen.sh' },
+  pal: { K: 'root.0', D: 'lumen.pit', F: 'lumen.dk', G: 'lumen.hi', L: 'lumen.dk', P: 'lumen.lt', S: 'lumen.pit' },
   px: [
     '................',
     '......KKKK......',
-    '.....KHLFSK.....',
-    '....KHLLFFSK....',
-    '...KLLLFFFSDK...',
-    '...KLLFFFFSDK...',
-    '...KLKKFFKKDK...',
-    '...KLHFFFFSDK...',
+    '.....KPPPSK.....',
+    '....KGPPPFSK....',
+    '...KGPPPFFSDK...',
+    '...KPPPFFFSDK...',
+    '...KPKKFFKKDK...',
+    '...KPPFFFFSDK...',
     '...KLLFFFFSDK...',
     '...KLFFFFFSDK...',
     '...KLFPPPPSDK...',
@@ -3786,14 +3787,14 @@ icon('iron_summon_1', {
 // A lumenite mantle: a long narrow cape of grey wool open down the front on its dark lining, pinned at the throat
 // by a clasp cut from one lumenite stone, lit on its top left.
 icon('lumenite_summon_1', {
-  pal: { K: 'root.0', F: 'lumen.face', H: 'lumen.hi', L: 'lumen.lt', P: 'lumen.pit', q: 'stone.face', r: 'stone.sh', s: 'stone.dk' },
+  pal: { K: 'root.0', G: 'lumen.hi', P: 'lumen.lt', q: 'stone.face', r: 'stone.sh', s: 'stone.dk' },
   px: [
     '................',
     '................',
     '......KKKK......',
     '....KKqqrrKK....',
-    '...KqqPHLPrrK...',
-    '..KqqqPLFPrrrK..',
+    '...KqqGPPPrrK...',
+    '..KqqqPGPPrrrK..',
     '..KqqqqPPrrrsK..',
     '..KqqqqPPrrrsK..',
     '..KqqrqPPrrrsK..',
@@ -3980,15 +3981,15 @@ icon('iron_summon_2', {
 // Lumenite wraps: a cleaved flat of the gem bound over each shin as a guard, broad and pointed over the knee and drawn
 // in to the ankle, the toes cleaved to a point.
 icon('lumenite_summon_2', {
-  pal: { K: 'root.0', H: 'lumen.hi', L: 'lumen.lt', F: 'lumen.sh', S: 'lumen.sh' },
+  pal: { K: 'root.0', F: 'lumen.pit', G: 'lumen.hi', L: 'lumen.dk', P: 'lumen.lt', S: 'lumen.pit' },
   px: [
     '................',
     '...K........K...',
-    '..KHK......KFK..',
-    '.KHLLK....KSSFK.',
-    '.KLLLLK..KSSSSK.',
-    '.KLLLLK..KSSSSK.',
-    '..KLLLK..KSSSK..',
+    '..KPK......KFK..',
+    '.KGPPK....KSSFK.',
+    '.KGPPPK..KSSSSK.',
+    '.KPPPLK..KSSSSK.',
+    '..KPLLK..KSSSK..',
     '..KLLLK..KSSSK..',
     '...KLLK..KSSK...',
     '...KLLK..KSSK...',
