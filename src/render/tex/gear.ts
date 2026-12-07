@@ -27,8 +27,8 @@ icon('wood_pickaxe', {
     '....KfgK..KggK..',
     '...KfgK....KK...',
     '..KfgK..........',
-    '.KfgK...........',
-    '..KK............',
+    '...KK...........',
+    '................',
   ],
 });
 
@@ -46,13 +46,13 @@ icon('stone_pickaxe', {
     '......KKKdeKK...',
     '........KedacK..',
     '.......KghcaabK.',
-    '......KgfKKcaabK',
+    '......KgfKKcaaK.',
     '.....KgfK..KcaK.',
-    '....KddK...KcabK',
+    '....KddK...KcaK.',
     '...KeeeK....KcK.',
     '..KddKK......K..',
-    '.KgfK...........',
-    '..KK............',
+    '...KK...........',
+    '................',
   ],
 });
 
@@ -76,8 +76,8 @@ icon('iron_pickaxe', {
     '....KfgK...KebK.',
     '..KKfgK....KeK..',
     '.KbbeK......K...',
-    'KddeK...........',
-    '.KKK............',
+    '..KKK...........',
+    '................',
   ],
 });
 
@@ -98,12 +98,12 @@ icon('lumenite_pickaxe', {
     '........KbaeK...',
     '.......KagfceK..',
     '......KabKKfceK.',
-    '.....KabK..KfceK',
-    '....KabK...KfceK',
-    '...KabK.....KKK.',
-    '.KKabK..........',
-    'KedfK...........',
-    '.KKK............',
+    '.....KabK..KfcK.',
+    '....KabK...KfcK.',
+    '...KabK.....KK..',
+    '..KabK..........',
+    '...KK...........',
+    '................',
   ],
 });
 
@@ -122,12 +122,12 @@ icon('cinder_pickaxe', {
     '......KKadbcK...',
     '.......KfgdbcK..',
     '......KfeKadbcK.',
-    '.....KfeK.KadbcK',
-    '....KfeK...KadcK',
-    '...KfeK.....KacK',
-    '.KKdeK.......KK.',
-    'KcdaK...........',
-    '.KKK............',
+    '.....KfeK.KadbK.',
+    '....KfeK...KadK.',
+    '...KfeK.....KaK.',
+    '..KdeK.......K..',
+    '...KK...........',
+    '................',
   ],
 });
 
@@ -151,8 +151,8 @@ icon('umbrite_pickaxe', {
     '....KabK..KggcK.',
     '...KabK..KggKK..',
     '..KegK....KK....',
-    '.KabK...........',
-    '..KK............',
+    '...KK...........',
+    '................',
   ],
 });
 
@@ -160,10 +160,10 @@ icon('umbrite_pickaxe', {
 // waisted head.
 // The haft dark fungus stem, a long spike of the metal at its butt.
 icon('noctrium_pickaxe', {
-  pal: { K: 'root.0', a: 'gloom.dk', b: 'gloom.face', c: 'gloom.lt', d: 'gloom.sh', e: 'noct.dk', f: 'noct.face', g: 'noct.hi', h: 'noct.lt', i: 'noct.sh' },
+  pal: { K: 'root.0', a: 'gloom.dk', b: 'gloom.face', c: 'gloom.lt', d: 'gloom.sh', e: 'noct.dk', f: 'noct.face', h: 'noct.lt', i: 'noct.sh' },
   px: [
-    '..KK............',
-    '.KghK...........',
+    '................',
+    '...KK...........',
     '..KhhK..........',
     '...KfhKK........',
     '....KfhhKK......',
@@ -173,11 +173,11 @@ icon('noctrium_pickaxe', {
     '.......KbdifhK..',
     '......KbaKKifK..',
     '.....KbaK..KifK.',
-    '....KbaK....KifK',
-    '...KbaK......KiK',
-    '.KKbaK........K.',
-    'KhfiK...........',
-    '.KKK............',
+    '....KbaK....KiK.',
+    '...KbaK......K..',
+    '..KbaK..........',
+    '...KK...........',
+    '................',
   ],
 });
 
@@ -200,8 +200,8 @@ icon('aether_pickaxe', {
     '....KfgK...KebK.',
     '...KdeK.....KeK.',
     '..KfgK.......K..',
-    '.KfgK...........',
-    '..KK............',
+    '...KK...........',
+    '................',
   ],
 });
 
@@ -209,10 +209,10 @@ icon('aether_pickaxe', {
 // and forms the upper point.
 // The haft rose wood, a spire of crystal through its butt.
 icon('prism_pickaxe', {
-  pal: { K: 'root.0', a: 'blossom.lt', b: 'blossom.sh', c: 'prism.dk', d: 'prism.face', e: 'prism.hi', f: 'prism.lt', g: 'prism.sh', h: 'snow.hi', i: 'snow.lt', j: 'snow.sh' },
+  pal: { K: 'root.0', a: 'blossom.lt', b: 'blossom.sh', c: 'prism.dk', d: 'prism.face', f: 'prism.lt', g: 'prism.sh', h: 'snow.hi', i: 'snow.lt', j: 'snow.sh' },
   px: [
-    '.........K......',
-    '...KK...KhK.....',
+    '................',
+    '...KK...KKK.....',
     '..KhiK.KhihK....',
     '..KiifKKKihK....',
     '...KgdffKiK.....',
@@ -224,9 +224,9 @@ icon('prism_pickaxe', {
     '.....KabK.KgdK..',
     '....KabK...KgdK.',
     '...KabK....KgK..',
-    '.KKabK......K...',
-    'KfegK...........',
-    '.KKK............',
+    '..KabK......K...',
+    '...KK...........',
+    '................',
   ],
 });
 
@@ -250,8 +250,8 @@ icon('eclipse_pickaxe', {
     '....KgeK..KeebK.',
     '...KgeK..KeKeK..',
     '..KgfK....K.K...',
-    '.KgfK...........',
-    '..KK............',
+    '...KK...........',
+    '................',
   ],
 });
 
@@ -264,8 +264,8 @@ icon('wood_axe', {
   px: [
     '................',
     '........KK......',
-    '.......KeeK..KK.',
-    '......KedddKKffK',
+    '.......KeeK..K..',
+    '......KedddKKfK.',
     '.....KedddfKffK.',
     '....KedddfKffK..',
     '....KdddfaffK...',
@@ -276,8 +276,8 @@ icon('wood_axe', {
     '....KfcK........',
     '...KfcK.........',
     '..KfcK..........',
-    '.KfcK...........',
-    '..KK............',
+    '...KK...........',
+    '................',
   ],
 });
 
@@ -288,8 +288,8 @@ icon('stone_axe', {
   px: [
     '................',
     '.........K......',
-    '.......KKcKK.KK.',
-    '......KcaaaeKhgK',
+    '.......KKcKK.K..',
+    '......KcaaaeKhK.',
     '.....KcaadefhgK.',
     '....KbaadKKhgK..',
     '.....KcadKhgK...',
@@ -300,8 +300,8 @@ icon('stone_axe', {
     '....KeeK........',
     '...KfffK........',
     '..KeeKK.........',
-    '.KhgK...........',
-    '..KK............',
+    '...KK...........',
+    '................',
   ],
 });
 
@@ -324,8 +324,8 @@ icon('iron_axe', {
     '....KfgK........',
     '..KKfgK.........',
     '.KbbeK..........',
-    'KddeK...........',
-    '.KKK............',
+    '..KKK...........',
+    '................',
   ],
 });
 
@@ -347,16 +347,16 @@ icon('lumenite_axe', {
     '.....KabK.......',
     '....KabK........',
     '...KabK.........',
-    '.KKabK..........',
-    'KedfK...........',
-    '.KKK............',
+    '..KabK..........',
+    '...KK...........',
+    '................',
   ],
 });
 
 // A cinder axe, heavy and dark: a deep bearded blade with a hammer poll, its edge still showing the heat.
 // The haft charred in the forge, a heavy knob of the metal at its butt.
 icon('cinder_axe', {
-  pal: { K: 'root.0', a: 'cinder.dk', b: 'cinder.face', c: 'cinder.lt', d: 'cinder.sh', e: 'ink.faded', f: 'timber.sh' },
+  pal: { K: 'root.0', b: 'cinder.face', c: 'cinder.lt', d: 'cinder.sh', e: 'ink.faded', f: 'timber.sh' },
   px: [
     '................',
     '........KKK.....',
@@ -371,9 +371,9 @@ icon('cinder_axe', {
     '.....KfeK.......',
     '....KfeK........',
     '...KfeK.........',
-    '.KKdeK..........',
-    'KcdaK...........',
-    '.KKK............',
+    '..KdeK..........',
+    '...KK...........',
+    '................',
   ],
 });
 
@@ -382,8 +382,8 @@ icon('cinder_axe', {
 icon('umbrite_axe', {
   pal: { K: 'root.0', a: 'gloom.lt', b: 'gloom.sh', c: 'umbra.face', d: 'umbra.lt', e: 'umbra.pit', f: 'umbra.sh' },
   px: [
-    '.......KK.......',
-    '......KddK......',
+    '................',
+    '......KKK.......',
     '.....KdcfK......',
     '....KdceKKKKKK..',
     '...KdceKKccfabK.',
@@ -396,8 +396,8 @@ icon('umbrite_axe', {
     '....KabK........',
     '...KabK.........',
     '..KdfK..........',
-    '.KabK...........',
-    '..KK............',
+    '...KK...........',
+    '................',
   ],
 });
 
@@ -408,8 +408,8 @@ icon('noctrium_axe', {
   px: [
     '................',
     '........KK......',
-    '.......KdeK..KK.',
-    '......KeccfKKbaK',
+    '.......KdeK..K..',
+    '......KeccfKKbK.',
     '.....KeccfKKbaK.',
     '.....KecfKKbaK..',
     '.....KecfKbaK...',
@@ -419,9 +419,9 @@ icon('noctrium_axe', {
     '.....KbfK.......',
     '....KbaK........',
     '...KbaK.........',
-    '.KKbaK..........',
-    'KecfK...........',
-    '.KKK............',
+    '..KbaK..........',
+    '...KK...........',
+    '................',
   ],
 });
 
@@ -430,9 +430,9 @@ icon('noctrium_axe', {
 icon('aether_axe', {
   pal: { K: 'root.0', a: 'aether.face', b: 'aether.lt', c: 'aether.sh', d: 'snow.lt', e: 'snow.sh' },
   px: [
-    '........K.......',
-    '.......KbK...KK.',
-    '......KbaK..KdeK',
+    '................',
+    '.......KK....K..',
+    '......KbaK..KdK.',
     '.....KbaKcKKdeK.',
     '....KbaKKcKdeK..',
     '....KbaaKcdeK...',
@@ -444,18 +444,18 @@ icon('aether_axe', {
     '...KdeK.........',
     '..KbcK..........',
     '.KdeK...........',
-    'KdeK............',
-    '.KK.............',
+    '..KK............',
+    '................',
   ],
 });
 
 // A prism axe: a broad blade grown through with crystal, which breaks out of its back in a row of spires.
 // The haft rose wood, a spire of crystal through its butt.
 icon('prism_axe', {
-  pal: { K: 'root.0', a: 'blossom.lt', b: 'blossom.sh', c: 'prism.face', d: 'prism.hi', e: 'prism.lt', f: 'prism.sh', g: 'snow.hi', h: 'snow.lt' },
+  pal: { K: 'root.0', a: 'blossom.lt', b: 'blossom.sh', c: 'prism.face', e: 'prism.lt', f: 'prism.sh', g: 'snow.hi', h: 'snow.lt' },
   px: [
-    '..........K.....',
-    '.........KgKKK..',
+    '................',
+    '.........KK.KK..',
     '......KKKghKghK.',
     '.....KeeehhKhaK.',
     '....KecccfKKabK.',
@@ -467,9 +467,9 @@ icon('prism_axe', {
     '.....KabK.......',
     '....KabK........',
     '...KabK.........',
-    '.KKabK..........',
-    'KedfK...........',
-    '.KKK............',
+    '..KabK..........',
+    '...KK...........',
+    '................',
   ],
 });
 
@@ -478,8 +478,8 @@ icon('prism_axe', {
 icon('eclipse_axe', {
   pal: { K: 'root.0', a: 'eclipse.face', b: 'eclipse.hi', c: 'eclipse.lt', d: 'eclipse.sh', e: 'root.3', f: 'root.4' },
   px: [
-    '.....K..........',
-    '....KcK.........',
+    '................',
+    '.....KK.........',
     '....KcaKKK......',
     '.....KcaccK.KK..',
     '.....KcbbadKfeK.',
@@ -492,8 +492,8 @@ icon('eclipse_axe', {
     '....KfdK........',
     '...KfdK.........',
     '..KfeK..........',
-    '.KfeK...........',
-    '..KK............',
+    '...KK...........',
+    '................',
   ],
 });
 
@@ -516,9 +516,9 @@ icon('wood_shovel', {
     '...KbccK........',
     '..KbccK.........',
     '.KbccK..........',
-    'KaccK...........',
-    'KcaK............',
-    '.KK.............',
+    '.KccK...........',
+    '..KK............',
+    '................',
   ],
 });
 
@@ -539,9 +539,9 @@ icon('stone_shovel', {
     '...KdeeK........',
     '..KdeeK.........',
     '.KdeeK..........',
-    'KaeeK...........',
-    'KcaK............',
-    '.KK.............',
+    '.KeeK...........',
+    '..KK............',
+    '................',
   ],
 });
 
@@ -550,12 +550,12 @@ icon('stone_shovel', {
 icon('iron_shovel', {
   pal: { K: 'root.0', a: 'iron.dk', b: 'iron.face', c: 'iron.hi', d: 'iron.lt', e: 'iron.sh', f: 'timber.lt', g: 'timber.sh' },
   px: [
-    '..........KK....',
-    '.........KccK...',
+    '................',
+    '.........KKKK...',
     '........KddcbK..',
     '.......KdddbabK.',
-    '......KdddbabbeK',
-    '.....KdddbabbeeK',
+    '......KdddbabbK.',
+    '.....KdddbabbeK.',
     '......KdbabbeeK.',
     '......KfabbeeK..',
     '.....KfggbeeK...',
@@ -563,9 +563,9 @@ icon('iron_shovel', {
     '...KfggK..K.....',
     '..KfggK.........',
     '.KfggK..........',
-    'KbggK...........',
-    'KebK............',
-    '.KK.............',
+    '.KggK...........',
+    '..KK............',
+    '................',
   ],
 });
 
@@ -577,9 +577,9 @@ icon('lumenite_shovel', {
     '................',
     '................',
     '................',
-    '.......KKKKKKKK.',
-    '......KbbbaaaacK',
-    '.....KbbbaaaaccK',
+    '.......KKKKKKK..',
+    '......KbbbaaaaK.',
+    '.....KbbbaaaacK.',
     '......KbaaaaccK.',
     '......KdaaaccK..',
     '.....KdeeaccK...',
@@ -587,9 +587,9 @@ icon('lumenite_shovel', {
     '...KdeeK..K.....',
     '..KdeeK.........',
     '.KdeeK..........',
-    'KaeeK...........',
-    'KcaK............',
-    '.KK.............',
+    '.KeeK...........',
+    '..KK............',
+    '................',
   ],
 });
 
@@ -599,11 +599,11 @@ icon('lumenite_shovel', {
 icon('cinder_shovel', {
   pal: { K: 'root.0', a: 'cinder.dk', b: 'cinder.face', c: 'cinder.hi', d: 'cinder.lt', e: 'cinder.pit', f: 'cinder.sh', g: 'ink.faded', h: 'timber.sh' },
   px: [
-    '...........K....',
-    '..........KdK...',
+    '................',
+    '..........KKK...',
     '.........KcbdK..',
     '........KcbbbdK.',
-    '.......KdbbbbbdK',
+    '.......KdbbbbbK.',
     '......KdbbbbbaK.',
     '.....KdbbbbbaK..',
     '......KbbbbaK...',
@@ -612,9 +612,9 @@ icon('cinder_shovel', {
     '...KhggK.K......',
     '..KhggK.........',
     '.KhggK..........',
-    'KfggK...........',
-    'KfaK............',
-    '.KK.............',
+    '.KggK...........',
+    '..KK............',
+    '................',
   ],
 });
 
@@ -635,9 +635,9 @@ icon('umbrite_shovel', {
     '...KabbK........',
     '..KabbK.........',
     '.KabbK..........',
-    'KdbbK...........',
-    'KgdK............',
-    '.KK.............',
+    '.KbbK...........',
+    '..KK............',
+    '................',
   ],
 });
 
@@ -659,9 +659,9 @@ icon('noctrium_shovel', {
     '...KeffKKK......',
     '..KeffK.........',
     '.KeffK..........',
-    'KbffK...........',
-    'KdbK............',
-    '.KK.............',
+    '.KffK...........',
+    '..KK............',
+    '................',
   ],
 });
 
@@ -683,9 +683,9 @@ icon('aether_shovel', {
     '...KdeeK..K.....',
     '..KdeeK.........',
     '.KdeeK..........',
-    'KaeeK...........',
-    'KcaK............',
-    '.KK.............',
+    '.KeeK...........',
+    '..KK............',
+    '................',
   ],
 });
 
@@ -693,22 +693,22 @@ icon('aether_shovel', {
 icon('prism_shovel', {
   pal: { K: 'root.0', a: 'prism.face', b: 'prism.hi', c: 'prism.lt', d: 'prism.sh', e: 'timber.lt', f: 'timber.sh' },
   px: [
-    '..........KK.K..',
-    '.........KdcKbK.',
-    '.........KKKcKK.',
-    '........KbbKKKbK',
+    '................',
+    '............K...',
+    '.........KKKcK..',
+    '........KbbKKK..',
     '.......KccaaKcK.',
-    '......KccaaadKcK',
-    '......KcaaaddKdK',
-    '......KeaaddK.K.',
+    '......KccaaadK..',
+    '......KcaaaddK..',
+    '......KeaaddK...',
     '.....KeffddK....',
     '....KeffKKK.....',
     '...KeffK........',
     '..KeffK.........',
     '.KeffK..........',
-    'KaffK...........',
-    'KdaK............',
-    '.KK.............',
+    '.KffK...........',
+    '..KK............',
+    '................',
   ],
 });
 
@@ -718,12 +718,12 @@ icon('prism_shovel', {
 icon('eclipse_shovel', {
   pal: { K: 'root.0', a: 'eclipse.dk', b: 'eclipse.face', c: 'eclipse.hi', d: 'eclipse.lt', e: 'eclipse.sh', f: 'root.3', g: 'root.4' },
   px: [
-    '...........KaK..',
-    '..........KcbK..',
-    '..........KbebKK',
-    '.........Kbccdba',
-    '........KbccceaK',
-    '.......KbccdaKK.',
+    '................',
+    '...........KKK..',
+    '..........KbebK.',
+    '.........KbccdK.',
+    '........KbccceK.',
+    '.......KbccdaK..',
     '......KbccdaK...',
     '......KbcdaK....',
     '.....KbeaeK.....',
@@ -731,9 +731,9 @@ icon('eclipse_shovel', {
     '...KgffK........',
     '..KgfeK.........',
     '.KgfeK..........',
-    'KgffK...........',
-    'KgfK............',
-    '.KK.............',
+    '.KffK...........',
+    '..KK............',
+    '................',
   ],
 });
 
@@ -756,17 +756,17 @@ icon('wood_sword', {
     '...KfcgfK.......',
     '....KbeK........',
     '...KbagjK.......',
-    '.KKbdKKfK.......',
-    'KbeaK..K........',
-    '.KeaK...........',
+    '..KbdKKfK.......',
+    '.KeaK..K........',
     '..KK............',
+    '................',
   ],
 });
 
 // A stone sword: a wooden blade with knapped flakes of stone set along both edges in a row of teeth, a wooden guard
 // bound across it with hide, a knob of knapped stone at the grip's end.
 icon('stone_sword', {
-  pal: { K: 'root.0', a: 'clay.dk', b: 'clay.face', c: 'clay.pit', d: 'clay.sh', e: 'stone.face', f: 'stone.lt', g: 'stone.sh', h: 'timber.dk', i: 'timber.face', j: 'timber.hi', l: 'timber.lt', m: 'timber.sh' },
+  pal: { K: 'root.0', a: 'clay.dk', b: 'clay.face', c: 'clay.pit', d: 'clay.sh', e: 'stone.face', f: 'stone.lt', h: 'timber.dk', i: 'timber.face', j: 'timber.hi', l: 'timber.lt', m: 'timber.sh' },
   px: [
     '................',
     '...........KKK..',
@@ -780,21 +780,21 @@ icon('stone_sword', {
     '...KhbihKK......',
     '....KdaK........',
     '...KbaimK.......',
-    '.KKbcKKhK.......',
-    'KfeaK..K........',
-    '.KegK...........',
+    '..KbcKKhK.......',
+    '.KeaK..K........',
     '..KK............',
+    '................',
   ],
 });
 
 // A forged iron sword: a straight double edge with a dark fuller, a straight crossguard and a round pommel.
 icon('iron_sword', {
-  pal: { K: 'root.0', L: 'timber.lt', S: 'timber.sh', d: 'iron.dk', f: 'iron.face', h: 'iron.hi', l: 'iron.lt', s: 'iron.sh' },
+  pal: { K: 'root.0', L: 'timber.lt', S: 'timber.sh', d: 'iron.dk', f: 'iron.face', l: 'iron.lt', s: 'iron.sh' },
   px: [
-    '..............K.',
-    '.............KhK',
-    '............KlfK',
-    '...........KldsK',
+    '................',
+    '.............K..',
+    '............KlK.',
+    '...........KldK.',
     '..........KldsK.',
     '.........KldsK..',
     '........KldsK...',
@@ -805,8 +805,8 @@ icon('iron_sword', {
     '...KLSsfK.......',
     '..KLSKKsK.......',
     '.KlsK..K........',
-    '.KssK...........',
     '..KK............',
+    '................',
   ],
 });
 
@@ -816,10 +816,10 @@ icon('iron_sword', {
 icon('lumenite_sword', {
   pal: { K: 'root.0', a: 'clay.lt', b: 'clay.sh', c: 'lumen.face', d: 'lumen.hi', e: 'lumen.lt', f: 'lumen.sh' },
   px: [
-    '..............K.',
-    '............KKeK',
-    '...........KdeeK',
-    '..........KeecfK',
+    '................',
+    '............KK..',
+    '...........KdeK.',
+    '..........KeecK.',
     '.........KeecfK.',
     '........KeecfK..',
     '.......KeecfK...',
@@ -830,8 +830,8 @@ icon('lumenite_sword', {
     '...KabK.........',
     '..KabK..........',
     '.KabK...........',
-    '.KbK............',
-    '..K.............',
+    '..KK............',
+    '................',
   ],
 });
 
@@ -840,8 +840,8 @@ icon('lumenite_sword', {
 icon('cinder_sword', {
   pal: { K: 'root.0', a: 'cinder.dk', b: 'cinder.lt', c: 'cinder.sh', d: 'ink.faded', e: 'timber.sh' },
   px: [
-    '..........KKKK..',
-    '.........KbbbbK.',
+    '................',
+    '.........KKKKK..',
     '........KbbcaaK.',
     '.......KbbcaaK..',
     '......KbbcaaK...',
@@ -878,17 +878,17 @@ icon('umbrite_sword', {
     '...KLSsK........',
     '..KLSKsK........',
     '.KLSK.K.........',
-    '.KSK............',
-    '..K.............',
+    '..KK............',
+    '................',
   ],
 });
 
 // A noctrium sword, thin and hard: a long narrow blade to a needle point in the corner, a ring for a guard.
 icon('noctrium_sword', {
-  pal: { K: 'root.0', L: 'gloom.lt', S: 'gloom.sh', f: 'noct.face', h: 'noct.hi', l: 'noct.lt', s: 'noct.sh' },
+  pal: { K: 'root.0', L: 'gloom.lt', S: 'gloom.sh', f: 'noct.face', l: 'noct.lt', s: 'noct.sh' },
   px: [
-    '.............KK.',
-    '............KhfK',
+    '................',
+    '............KK..',
     '...........KlfK.',
     '..........KlfK..',
     '.........KlfK...',
@@ -900,9 +900,9 @@ icon('noctrium_sword', {
     '..KfKsK.........',
     '..KLSsK.........',
     '.KLSKK..........',
-    'KLSK............',
-    'KSK.............',
-    '.K..............',
+    '.KSK............',
+    '..K.............',
+    '................',
   ],
 });
 
@@ -911,10 +911,10 @@ icon('noctrium_sword', {
 icon('aether_sword', {
   pal: { K: 'root.0', L: 'snow.lt', S: 'snow.sh', f: 'aether.face', l: 'aether.lt', s: 'aether.sh' },
   px: [
-    '.............K..',
-    '............KlK.',
+    '................',
+    '............KK..',
     '...........KlfK.',
-    '..........KlffsK',
+    '..........KlffK.',
     '.........KlfKsK.',
     '........KlfKfsK.',
     '.......KlffsKK..',
@@ -925,8 +925,8 @@ icon('aether_sword', {
     '.KfsfsK.........',
     '..KLSK..........',
     '.KLSK...........',
-    'KLSK............',
-    '.KK.............',
+    '..KK............',
+    '................',
   ],
 });
 
@@ -934,10 +934,10 @@ icon('aether_sword', {
 icon('prism_sword', {
   pal: { K: 'root.0', L: 'snow.lt', S: 'snow.sh', c: 'snow.hi', e: 'snow.lt', f: 'prism.face', l: 'prism.lt', s: 'prism.sh' },
   px: [
-    '..............K.',
-    '..........K..KlK',
-    '.........KcKKlfK',
-    '........KceKlfsK',
+    '................',
+    '..........K..K..',
+    '.........KcKKlK.',
+    '........KceKlfK.',
     '.......K.KelfsK.',
     '......KcKKlfsK..',
     '.....KceKlfsK...',
@@ -957,9 +957,9 @@ icon('prism_sword', {
 icon('eclipse_sword', {
   pal: { K: 'root.0', L: 'root.4', S: 'root.3', c: 'eclipse.hi', f: 'eclipse.face', l: 'eclipse.lt', s: 'eclipse.sh' },
   px: [
-    '.............K..',
-    '............KlK.',
-    '..........KKlfsK',
+    '................',
+    '............KK..',
+    '..........KKlfK.',
     '.........KllcsK.',
     '........KKlcfK..',
     '.......KlfcsK...',
@@ -970,20 +970,20 @@ icon('eclipse_sword', {
     '...KfsKK........',
     '..KLSK..........',
     '.KLSK...........',
-    'KllK............',
-    'KssK............',
-    '.KK.............',
+    '.KlK............',
+    '..K.............',
+    '................',
   ],
 });
 
 // The Cairn's edge: a blade of dressed stone, cut lines along its length holding a hot light, a squared guard.
 icon('cairn_edge', {
-  pal: { K: 'root.0', L: 'timber.lt', S: 'timber.sh', c: 'ember.hi', f: 'stone.face', h: 'stone.hi', l: 'stone.lt', s: 'stone.sh' },
+  pal: { K: 'root.0', L: 'timber.lt', S: 'timber.sh', c: 'ember.hi', f: 'stone.face', l: 'stone.lt', s: 'stone.sh' },
   px: [
-    '..............K.',
-    '.............KhK',
-    '............KlfK',
-    '...........KlcsK',
+    '................',
+    '.............K..',
+    '............KlK.',
+    '...........KlcK.',
     '..........KlfsK.',
     '.........KlcsK..',
     '........KlfsK...',
@@ -994,8 +994,8 @@ icon('cairn_edge', {
     '...KLSKK........',
     '..KLSK..........',
     '.KlsK...........',
-    '.KssK...........',
     '..KK............',
+    '................',
   ],
 });
 
@@ -1003,10 +1003,10 @@ icon('cairn_edge', {
 
 // A self bow: one stave of wood tapering to both tips, a cord grip and a hemp string. The string is one straight line from tip to tip, outlined on its outer side.
 icon('wood_bow', {
-  pal: { K: 'root.0', a: 'straw.face', b: 'straw.lt', c: 'straw.sh', d: 'timber.dk', e: 'timber.face', f: 'timber.hi', g: 'timber.lt', h: 'timber.sh' },
+  pal: { K: 'root.0', a: 'straw.face', b: 'straw.lt', c: 'straw.sh', e: 'timber.face', g: 'timber.lt', h: 'timber.sh' },
   px: [
-    '....KK..........',
-    '..KKfeKKK.......',
+    '................',
+    '..KKKKKKK.......',
     '.KgehhegeKK.....',
     '..KbKKKehhbK....',
     '...KbK.KKbaaK...',
@@ -1015,8 +1015,8 @@ icon('wood_bow', {
     '......KbK..KgeK.',
     '.......KbK.KehK.',
     '........KbK.KeK.',
-    '.........KbKKgeK',
-    '..........KbKgdK',
+    '.........KbKKgK.',
+    '..........KbKgK.',
     '...........KbeK.',
     '............KhK.',
     '.............K..',
@@ -1026,24 +1026,24 @@ icon('wood_bow', {
 
 // A backed bow: a wooden stave with a strip of hide glued down its back, stone nocks knapped at both tips. The string is one straight line from tip to tip, outlined on its outer side.
 icon('stone_bow', {
-  pal: { K: 'root.0', a: 'clay.face', b: 'clay.lt', c: 'clay.sh', d: 'stone.dk', e: 'stone.lt', f: 'stone.sh', g: 'straw.lt', h: 'timber.face', i: 'timber.lt', j: 'timber.sh' },
+  pal: { K: 'root.0', a: 'clay.face', b: 'clay.lt', c: 'clay.sh', d: 'stone.dk', e: 'stone.lt', g: 'straw.lt', h: 'timber.face', i: 'timber.lt', j: 'timber.sh' },
   px: [
-    '..KKKKKKK.......',
-    '.KebaaabaKK.....',
-    'KedihhjacbaK....',
-    '.KKgKKKijacaK...',
+    '................',
+    '..KKKKKKKKK.....',
+    '.KdihhjacbaK....',
+    '..KgKKKijacaK...',
     '...KgK.KKihaaK..',
     '....KgK..KhhbaK.',
     '.....KgK..KjacK.',
-    '......KgK..KibaK',
-    '.......KgK.KjacK',
-    '........KgK.KiaK',
-    '.........KgKKhaK',
-    '..........KgKhaK',
-    '...........KgjcK',
-    '............KefK',
-    '............KfK.',
+    '......KgK..KibK.',
+    '.......KgK.KjaK.',
+    '........KgK.KiK.',
+    '.........KgKKhK.',
+    '..........KgKhK.',
+    '...........KgjK.',
+    '............KeK.',
     '.............K..',
+    '................',
   ],
 });
 
@@ -1051,8 +1051,8 @@ icon('stone_bow', {
 icon('iron_bow', {
   pal: { K: 'root.0', a: 'clay.lt', b: 'iron.dk', c: 'iron.face', d: 'iron.hi', e: 'iron.lt', f: 'iron.sh' },
   px: [
-    '...K............',
-    '..KcK...........',
+    '................',
+    '..K.............',
     '.KeKKKKKK.......',
     '.KcadeeecKK.....',
     '.KccffffcffK....',
@@ -1062,8 +1062,8 @@ icon('iron_bow', {
     '.......KaKKefK..',
     '........KaKefK..',
     '.........KaefK..',
-    '..........KebKK.',
-    '..........KcaKcK',
+    '..........KebK..',
+    '..........KcaK..',
     '..........KccfK.',
     '...........KKK..',
     '................',
@@ -1072,67 +1072,67 @@ icon('iron_bow', {
 
 // A lumenite bow: a wooden stave tipped at both ends with a cleaved piece of the gem, its grip bound. The string is one straight line from tip to tip, outlined on its outer side.
 icon('lumenite_bow', {
-  pal: { K: 'root.0', a: 'clay.face', b: 'clay.lt', c: 'clay.sh', d: 'lumen.dk', e: 'lumen.face', f: 'lumen.hi', g: 'lumen.lt', h: 'snow.lt', i: 'timber.dk', j: 'timber.face', l: 'timber.lt', m: 'timber.sh' },
+  pal: { K: 'root.0', a: 'clay.face', b: 'clay.lt', c: 'clay.sh', d: 'lumen.dk', g: 'lumen.lt', h: 'snow.lt', i: 'timber.dk', j: 'timber.face', l: 'timber.lt', m: 'timber.sh' },
   px: [
-    '.KKKKKK.........',
-    'KfellljKKK......',
-    'KedjmmmlljK.....',
-    '.KKhKKKjmibK....',
+    '................',
+    '..KKKKKKKK......',
+    '.KdjmmmlljK.....',
+    '..KhKKKjmibK....',
     '...KhK.KKbaaK...',
     '....KhK..KaacK..',
     '.....KhK..KcljK.',
     '......KhK..KlmK.',
     '.......KhK.KjmK.',
-    '........KhK.KljK',
-    '.........KhKKlmK',
-    '..........KhKlmK',
-    '...........KhjiK',
-    '............KgeK',
-    '............KedK',
-    '.............KK.',
+    '........KhK.KlK.',
+    '.........KhKKlK.',
+    '..........KhKlK.',
+    '...........KhjK.',
+    '............KgK.',
+    '.............K..',
+    '................',
   ],
 });
 
 // A cinder bow, heavy: a composite of thick dark limbs of the metal, horn tips in pale clay sweeping back. The string is one straight line from tip to tip, outlined on its outer side.
 icon('cinder_bow', {
-  pal: { K: 'root.0', a: 'cinder.dk', b: 'cinder.face', c: 'cinder.lt', d: 'cinder.pit', e: 'cinder.sh', f: 'clay.face', g: 'clay.lt', h: 'clay.sh', i: 'salt' },
+  pal: { K: 'root.0', a: 'cinder.dk', b: 'cinder.face', c: 'cinder.lt', d: 'cinder.pit', e: 'cinder.sh', f: 'clay.face', g: 'clay.lt', h: 'clay.sh' },
   px: [
-    '...KKKKKKK......',
-    '.KKigbbbbeK.....',
-    'KgggfbeeeeaK....',
+    '................',
+    '..KKKKKKKKK.....',
+    '.KggfbeeeeaK....',
     '.KgfheaaedcbK...',
     '..KKhKKKacebbK..',
     '....KhK.KKecabK.',
-    '.....KhK..KebeeK',
-    '......KhK.KbeeaK',
-    '.......KhK.KbeaK',
-    '........KhKKbeaK',
-    '.........KhKeadK',
-    '..........KhgggK',
-    '...........KgghK',
+    '.....KhK..KebeK.',
+    '......KhK.KbeeK.',
+    '.......KhK.KbeK.',
+    '........KhKKbeK.',
+    '.........KhKeaK.',
+    '..........KhggK.',
+    '...........KggK.',
     '...........KgfK.',
-    '............KfK.',
-    '.............K..',
+    '............KK..',
+    '................',
   ],
 });
 
 // An umbrite bow of hollow metal: deep limbs, the hollow a dark groove down each, the tips turned in toward the string. The string is one straight line from tip to tip, outlined on its outer side.
 icon('umbrite_bow', {
-  pal: { K: 'root.0', a: 'gloom.hi', b: 'umbra.dk', c: 'umbra.face', d: 'umbra.hi', e: 'umbra.lt', f: 'umbra.pit', g: 'umbra.sh' },
+  pal: { K: 'root.0', a: 'gloom.hi', b: 'umbra.dk', c: 'umbra.face', e: 'umbra.lt', f: 'umbra.pit', g: 'umbra.sh' },
   px: [
-    '...KKeeecKK.....',
-    '..KdecccgccK....',
+    '................',
+    '..KKKKKKKKKK....',
     '.KeggggbffccK...',
     '.KcaKKKKegfccK..',
     '.KgKaK..KKcfccK.',
-    '..KegaK...KcfccK',
-    '...KKKaK...KefcK',
-    '......KaK..Kgfec',
-    '.......KaK..Kecg',
-    '........KaK.Kecg',
-    '.........KaKKecb',
-    '.........KeaKegK',
-    '.........KgKaebK',
+    '..KegaK...KcfcK.',
+    '...KKKaK...KefK.',
+    '......KaK..KgfK.',
+    '.......KaK..KeK.',
+    '........KaK.KeK.',
+    '.........KaKKeK.',
+    '.........KeaKeK.',
+    '.........KgKaeK.',
     '..........KecbK.',
     '...........KKK..',
     '................',
@@ -1143,8 +1143,8 @@ icon('umbrite_bow', {
 icon('noctrium_bow', {
   pal: { K: 'root.0', a: 'gloom.hi', b: 'noct.face', c: 'noct.lt', d: 'noct.sh' },
   px: [
-    '.KKKK...........',
-    'KcbbbKKK........',
+    '................',
+    '..K.KKKK........',
     '.KaKbbcbK.......',
     '..KaKKbdbK......',
     '...KaKKKbbK.....',
@@ -1154,45 +1154,45 @@ icon('noctrium_bow', {
     '.......KaK.KcbK.',
     '........KaKKbdK.',
     '.........KaKKbK.',
-    '..........KaKbbK',
-    '...........KaKbK',
-    '............KabK',
-    '.............KdK',
-    '..............K.',
+    '..........KaKbK.',
+    '...........KaK..',
+    '............KaK.',
+    '.............K..',
+    '................',
   ],
 });
 
 // An aether bow, light and long: each limb two thin rods with a slot between them, joined at the grip and the tips. The string is one straight line from tip to tip, outlined on its outer side.
 icon('aether_bow', {
-  pal: { K: 'root.0', a: 'aether.dk', b: 'aether.face', c: 'aether.hi', d: 'aether.lt', e: 'aether.sh', f: 'snow.hi' },
+  pal: { K: 'root.0', b: 'aether.face', d: 'aether.lt', e: 'aether.sh', f: 'snow.hi' },
   px: [
-    '..KK..KdbbK.....',
-    '.KcbKKKKKbbKK...',
+    '................',
+    '..KKKKKK..KKK...',
     '.KbebbbeKKddbK..',
     '..KfKKKKddbbbbK.',
     '...KfK..KbbbbeK.',
-    '....KfK..KbbbebK',
-    '.....KfK..KbeKbb',
-    '......KfK..KeKKb',
-    '.......KfK..KdKe',
-    '........KfK.KbKK',
+    '....KfK..KbbbeK.',
+    '.....KfK..KbeK..',
+    '......KfK..KeK..',
+    '.......KfK..KdK.',
+    '........KfK.KbK.',
     '.........KfKKbK.',
     '..........KfKbK.',
-    '...........KfdbK',
-    '............KbaK',
-    '.............KK.',
+    '...........KfdK.',
+    '............KbK.',
+    '.............K..',
     '................',
   ],
 });
 
 // A prism bow: crystal grown through the metal breaks out in a cluster at both tips and through the grip. The string is one straight line from tip to tip, outlined on its outer side.
 icon('prism_bow', {
-  pal: { K: 'root.0', a: 'prism.face', b: 'prism.lt', c: 'prism.sh', d: 'snow.face', e: 'snow.hi', f: 'snow.lt', g: 'snow.sh' },
+  pal: { K: 'root.0', a: 'prism.face', b: 'prism.lt', c: 'prism.sh', d: 'snow.face', f: 'snow.lt', g: 'snow.sh' },
   px: [
-    'KfK.............',
-    'effKKKKKKK...K..',
-    'fdgbaabbbaK.KfK.',
-    'KKKfKKaccaaKfdK.',
+    '................',
+    '..KKKKKKKK...K..',
+    '.KgbaabbbaK.KfK.',
+    '..KfKKaccaaKfdK.',
     '...KfKKKKaaaKdK.',
     '....KfK..KaaaK..',
     '.....KfK..KaaaK.',
@@ -1202,9 +1202,9 @@ icon('prism_bow', {
     '.........KfKKaK.',
     '..........KfKaK.',
     '...........KfcK.',
-    '............KffK',
-    '............Kffd',
-    '............KfgK',
+    '............KfK.',
+    '.............K..',
+    '................',
   ],
 });
 
@@ -1212,17 +1212,17 @@ icon('prism_bow', {
 icon('eclipse_bow', {
   pal: { K: 'root.0', a: 'eclipse.dk', b: 'eclipse.face', c: 'eclipse.hi', d: 'eclipse.lt', e: 'eclipse.sh', f: 'snow.lt' },
   px: [
-    '.....KKKK.......',
-    '...KKdbbeKK.....',
+    '................',
+    '...KKKKKKKK.....',
     '..KcbccccdbK....',
     '..KbebbbecdbK...',
     '.KdKfKKKKdbbbK..',
     '.KeKKfK..KbbebK.',
     '..KbKKfK..KeceK.',
-    '...K..KfK..KdcdK',
-    '.......KfK.KbcbK',
-    '........KfKKbcbK',
-    '.........KfKbceK',
+    '...K..KfK..KdcK.',
+    '.......KfK.KbcK.',
+    '........KfKKbcK.',
+    '.........KfKbcK.',
     '.........KKfdbK.',
     '........KbKKbaK.',
     '.........KdeKK..',
@@ -1233,24 +1233,24 @@ icon('eclipse_bow', {
 
 // The Cairn's bow: limbs of dressed stone cut with lines that hold a hot light, square tips, a bound grip. The string is one straight line from tip to tip, outlined on its outer side.
 icon('cairn_bow', {
-  pal: { K: 'root.0', a: 'ember.hi', b: 'snow.lt', c: 'stone.dk', d: 'stone.face', e: 'stone.hi', f: 'stone.lt', g: 'stone.sh', h: 'timber.dk', i: 'timber.face', j: 'timber.lt', l: 'timber.sh' },
+  pal: { K: 'root.0', a: 'ember.hi', b: 'snow.lt', c: 'stone.dk', d: 'stone.face', f: 'stone.lt', g: 'stone.sh', h: 'timber.dk', i: 'timber.face', j: 'timber.lt', l: 'timber.sh' },
   px: [
-    '.KKKKKKKK.......',
-    'KefffffdgKK.....',
-    'KfdggggaafgK....',
-    'KdcbKKdddcjiK...',
-    '.KKKbKKKKjiiiK..',
+    '................',
+    '..KKKKKKKKK.....',
+    '.KdggggaafgK....',
+    '.KcbKKdddcjiK...',
+    '..KKbKKKKjiiiK..',
     '....KbK..KiihfK.',
     '.....KbK..KlfcK.',
-    '......KbK..KdafK',
-    '.......KbK.KdadK',
-    '........KbKKdfgK',
-    '.........KbKKfgK',
-    '..........KbKfgK',
-    '...........KbfgK',
-    '...........KfdgK',
-    '...........KdgcK',
-    '............KKK.',
+    '......KbK..KdaK.',
+    '.......KbK.KdaK.',
+    '........KbKKdfK.',
+    '.........KbKKfK.',
+    '..........KbKfK.',
+    '...........KbfK.',
+    '...........KfdK.',
+    '............KK..',
+    '................',
   ],
 });
 
@@ -1281,10 +1281,10 @@ icon('arrow', {
 
 // A barbed arrow: a forged iron head with two barbs swept back along the shaft.
 icon('barbed_arrow', {
-  pal: { K: 'root.0', L: 'timber.lt', S: 'timber.sh', a: 'salt', b: 'clay.face', c: 'clay.sh', f: 'iron.face', h: 'iron.hi', l: 'iron.lt', s: 'iron.sh' },
+  pal: { K: 'root.0', L: 'timber.lt', S: 'timber.sh', a: 'salt', b: 'clay.face', c: 'clay.sh', f: 'iron.face', l: 'iron.lt', s: 'iron.sh' },
   px: [
-    '.............K..',
-    '...........KKhK.',
+    '................',
+    '...........KKK..',
     '........K.KllfK.',
     '.......KlKlfsK..',
     '.......KlffsK...',
@@ -1330,10 +1330,10 @@ icon('ember_arrow', {
 icon('void_arrow', {
   pal: { K: 'root.0', L: 'gloom.lt', S: 'gloom.sh', a: 'umbra.lt', b: 'umbra.sh', c: 'umbra.dk', f: 'umbra.face', l: 'umbra.lt', p: 'umbra.pit', s: 'umbra.sh' },
   px: [
-    '............KK..',
-    '...........KllK.',
-    '.........KKKKflK',
-    '........KlllKfsK',
+    '................',
+    '.............K..',
+    '.........KKKKfK.',
+    '........KlllKfK.',
     '.........KfpfsK.',
     '.......KKSppsK..',
     '......KLSKssK...',
@@ -1353,13 +1353,13 @@ icon('void_arrow', {
 icon('prism_arrow', {
   pal: { K: 'root.0', L: 'snow.lt', S: 'snow.sh', a: 'salt', b: 'snow.lt', c: 'snow.hi', e: 'snow.lt', f: 'prism.face', l: 'prism.lt', s: 'prism.sh' },
   px: [
-    '..............K.',
-    '.............KcK',
-    '...........KKceK',
+    '................',
+    '.............K..',
+    '...........KKcK.',
     '..........KllfK.',
-    '.......K.KlfsKcK',
-    '......KcKlfsKceK',
-    '......KelfsK.KK.',
+    '.......K.KlfsK..',
+    '......KcKlfsKcK.',
+    '......KelfsK.K..',
     '......KLSKK.....',
     '....KKLSK.......',
     '...KaLSK........',
@@ -1380,10 +1380,10 @@ icon('prism_arrow', {
 icon('iron_staff', {
   pal: { K: 'root.0', a: 'arm', b: 'arm.dk', c: 'arm.lt', d: 'iron.dk', e: 'iron.face', f: 'iron.lt', g: 'iron.sh', h: 'timber.dk', i: 'timber.lt', j: 'timber.sh' },
   px: [
-    '............K...',
-    '...........KcK..',
+    '................',
+    '...........KKK..',
     '..........KcabK.',
-    '.........KfcabgK',
+    '.........KfcabK.',
     '.........KfeegK.',
     '.........KgdgK..',
     '........KijKK...',
@@ -1394,18 +1394,18 @@ icon('iron_staff', {
     '...KijK.........',
     '..KijK..........',
     '.KegK...........',
-    'KfgK............',
-    '.KK.............',
+    '..KK............',
+    '................',
   ],
 });
 
 // A lumenite staff: the seat a cleaved flat of the gem in a bound fork, the crystal laid against it.
 // The haft pale heartwood, a cleaved gem set in its butt.
 icon('lumenite_staff', {
-  pal: { K: 'root.0', a: 'arm', b: 'arm.dk', c: 'arm.lt', d: 'clay.lt', e: 'clay.sh', f: 'lumen.face', g: 'lumen.hi', h: 'lumen.lt', i: 'lumen.sh', j: 'timber.dk', l: 'timber.lt', m: 'timber.sh' },
+  pal: { K: 'root.0', a: 'arm', b: 'arm.dk', c: 'arm.lt', d: 'clay.lt', e: 'clay.sh', f: 'lumen.face', g: 'lumen.hi', h: 'lumen.lt', j: 'timber.dk', l: 'timber.lt', m: 'timber.sh' },
   px: [
-    '...........KK...',
-    '..........KggK..',
+    '................',
+    '..........KKK...',
     '.........KghcK..',
     '.........KhfcaK.',
     '........KdefabK.',
@@ -1418,8 +1418,8 @@ icon('lumenite_staff', {
     '...KdeK.........',
     '..KdeK..........',
     '.KdeK...........',
-    'KhiK............',
-    '.KK.............',
+    '..KK............',
+    '................',
   ],
 });
 
@@ -1442,8 +1442,8 @@ icon('cinder_staff', {
     '...KhgK.........',
     '..KhgK..........',
     '.KfgK...........',
-    'KedK............',
-    '.KK.............',
+    '..KK............',
+    '................',
   ],
 });
 
@@ -1451,12 +1451,12 @@ icon('cinder_staff', {
 icon('umbrite_staff', {
   pal: { K: 'root.0', D: 'gloom.dk', L: 'gloom.lt', S: 'gloom.sh', f: 'umbra.face', l: 'umbra.lt', p: 'umbra.pit', s: 'umbra.sh', x: 'arm.lt', y: 'arm', z: 'arm.dk' },
   px: [
-    '..........KKK...',
-    '.........KlllK..',
+    '................',
+    '.........KKKKK..',
     '........KlppplK.',
-    '........KlKKKplK',
-    '........KxK.KpsK',
-    '.......KxyzKKpsK',
+    '........KlKKKpK.',
+    '........KxK.KpK.',
+    '.......KxyzKKpK.',
     '.......KyzKKpsK.',
     '.......KfsssKK..',
     '.......KLDKK....',
@@ -1465,8 +1465,8 @@ icon('umbrite_staff', {
     '....KLSK........',
     '...KLDK.........',
     '..KLSK..........',
-    '.KDSK...........',
-    '..KK............',
+    '...KK...........',
+    '................',
   ],
 });
 
@@ -1474,10 +1474,10 @@ icon('umbrite_staff', {
 icon('noctrium_staff', {
   pal: { K: 'root.0', D: 'gloom.dk', L: 'gloom.lt', S: 'gloom.sh', f: 'noct.face', l: 'noct.lt', s: 'noct.sh', x: 'arm.lt', y: 'arm', z: 'arm.dk' },
   px: [
-    '...........K....',
-    '.........KKlK...',
-    '........KlKlxKK.',
-    '........KlxxyKlK',
+    '................',
+    '.........K.KK...',
+    '........KlKlxK..',
+    '........KlxxyK..',
     '.........KxyzlK.',
     '.........KfzsfK.',
     '........KlfsKK..',
@@ -1488,8 +1488,8 @@ icon('noctrium_staff', {
     '....KLSK........',
     '...KLDK.........',
     '..KLSK..........',
-    '.KDSK...........',
-    '..KK............',
+    '...KK...........',
+    '................',
   ],
 });
 
@@ -1497,12 +1497,12 @@ icon('noctrium_staff', {
 icon('aether_staff', {
   pal: { K: 'root.0', D: 'snow.dk', L: 'snow.lt', S: 'snow.sh', f: 'aether.face', l: 'aether.lt', s: 'aether.sh', x: 'arm.lt', y: 'arm', z: 'arm.dk' },
   px: [
-    '..........KKK...',
-    '.........KlllK..',
+    '................',
+    '.........K.K.K..',
     '........KlKxKlK.',
-    '.......KlKxyzKfK',
-    '.......KlKKzKKfK',
-    '.......KlK.K.KsK',
+    '.......KlKxyzK..',
+    '.......KlKKzK...',
+    '.......KlK.K.K..',
     '........KfKKKsK.',
     '........KLsssK..',
     '.......KLDKKK...',
@@ -1511,8 +1511,8 @@ icon('aether_staff', {
     '....KLSK........',
     '...KLDK.........',
     '..KLSK..........',
-    '.KDSK...........',
-    '..KK............',
+    '...KK...........',
+    '................',
   ],
 });
 
@@ -1520,8 +1520,8 @@ icon('aether_staff', {
 icon('prism_staff', {
   pal: { K: 'root.0', D: 'snow.dk', L: 'snow.lt', S: 'snow.sh', c: 'snow.hi', e: 'snow.lt', f: 'prism.face', l: 'prism.lt', s: 'prism.sh' },
   px: [
-    '..........K.....',
-    '.........KcK.K..',
+    '................',
+    '.........KK..K..',
     '........KceKKcK.',
     '........KceKceK.',
     '.........KceceK.',
@@ -1534,8 +1534,8 @@ icon('prism_staff', {
     '....KLSK........',
     '...KLDK.........',
     '..KLSK..........',
-    '.KDSK...........',
-    '..KK............',
+    '...KK...........',
+    '................',
   ],
 });
 
@@ -1543,8 +1543,8 @@ icon('prism_staff', {
 icon('eclipse_staff', {
   pal: { K: 'root.0', L: 'root.4', S: 'root.3', c: 'eclipse.hi', f: 'eclipse.face', l: 'eclipse.lt', s: 'eclipse.sh', x: 'arm.lt', y: 'arm', z: 'arm.dk' },
   px: [
-    '.........K...K..',
-    '........KlK.KlK.',
+    '................',
+    '.........KK.KK..',
     '........KlfKlfK.',
     '........KlxyzsK.',
     '.........KyzsK..',
@@ -1557,8 +1557,8 @@ icon('eclipse_staff', {
     '...KLcK.........',
     '..KLSK..........',
     '.KcSK...........',
-    '.KSK............',
-    '..K.............',
+    '..KK............',
+    '................',
   ],
 });
 
@@ -1581,8 +1581,8 @@ icon('cairn_staff', {
     '...KlfK.........',
     '..KlcK..........',
     '.KlfK...........',
-    '.KsK............',
-    '..K.............',
+    '..KK............',
+    '................',
   ],
 });
 
@@ -3044,17 +3044,17 @@ icon('cinder_magic_0', {
 // An umbrite circlet: a narrow ring of the hollow metal whose sides grow out into two horns that curl back and down
 // past the temples.
 icon('umbrite_magic_0', {
-  pal: { K: 'root.0', L: 'umbra.lt', F: 'umbra.face', S: 'umbra.sh', g: 'umbra.hi' },
+  pal: { K: 'root.0', H: 'umbra.hi', L: 'umbra.lt', F: 'umbra.face', S: 'umbra.sh', g: 'umbra.hi' },
   px: [
     '................',
     '................',
-    '................',
     '..KK........KK..',
-    '.KLLKKKKKKKKFFK.',
-    'KLKKLLLLFFFFKKFK',
-    '.KLKLKKKKKKFKFK.',
-    '.KLLK......KFFK.',
-    '..KKFK....KSKK..',
+    '.KHLK......KFLK.',
+    '.KLK.KKKKKK.KFK.',
+    '.KLKKLLLFFFKKFK.',
+    '.KLLLKKKKKKFFFK.',
+    '..KLLK....KFFK..',
+    '...KFK....KSK...',
     '...KFFKKKKSSK...',
     '...KFFLggFSSK...',
     '....KSSSSSSK....',
@@ -4254,11 +4254,11 @@ icon('hunter_harness', {
 // Long Pike: a long blade of aether, leaf-shaped and narrow, on an iron socket at the head of an ash shaft as long
 // as the icon allows, an iron shoe on its butt.
 icon('long_pike', {
-  pal: { K: 'root.0', h: 'aether.hi', l: 'aether.lt', f: 'aether.face', s: 'aether.sh', e: 'iron.face', g: 'iron.sh', n: 'iron.lt', i: 'timber.lt', j: 'timber.sh' },
+  pal: { K: 'root.0', h: 'aether.hi', l: 'aether.lt', f: 'aether.face', s: 'aether.sh', e: 'iron.face', g: 'iron.sh', i: 'timber.lt', j: 'timber.sh' },
   px: [
-    '..............K.',
-    '.............KhK',
-    '...........KKhlK',
+    '................',
+    '.............K..',
+    '...........KKhK.',
     '..........KhlfK.',
     '.........KlfsK..',
     '.........KegK...',
@@ -4270,8 +4270,8 @@ icon('long_pike', {
     '...KijK.........',
     '..KijK..........',
     '.KegK...........',
-    'KngK............',
-    '.KK.............',
+    '..KK............',
+    '................',
   ],
 });
 
@@ -4293,8 +4293,8 @@ icon('stone_staff', {
     '...KlfsK........',
     '..KldsK.........',
     '.KlfsK..........',
-    'KldsK...........',
-    '.KKK............',
+    '.KdsK...........',
+    '..KK............',
     '................',
   ],
 });
