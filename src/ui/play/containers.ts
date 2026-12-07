@@ -19,6 +19,7 @@ import { type BenchView, benchScreen } from '../kit/screens/play/benchview';
 import { Bench } from '../kit/screens/play/common';
 import { type JoiningParts, type StationView, stationScreen } from '../kit/screens/play/stationview';
 import { type BenchBox, reworkModel } from '../models/rework';
+import { BENCH_REMAINS } from '../../data/rework';
 import type { PlayGame } from './game';
 import { GameHand } from './hand';
 import { gridView, makingSource, makingState } from './making';
@@ -185,7 +186,10 @@ export function stationWindow(g: PlayGame, station: string): PlayWindow {
 export function joiningWindow(g: PlayGame): PlayWindow { return stationWindow(g, 'tinker'); }
 export function benchWindow(g: PlayGame, bx: BenchBox): PlayWindow {
   const hand = new GameHand(g, { box: { slots: bx.s, places: { piece: { at: 0, kind: 'bench' }, bars: { at: 1, kind: 'bench' }, fuel: { at: 2, kind: 'bench' }, quench: { at: 3, kind: 'bench' } } } });
-  const remains = stationRemains('bench' + bx.tier);
+  // the remains the block is built round (src/data/rework.ts): by the tier alone, a Sealed Bench of tier 7 found no
+  // "bench7" and drew the Heartroot's figure in its locked slot
+  const key = BLOCKS[g.world.getBlock(bx.x, bx.y, bx.z)]?.key ?? '';
+  const remains = BENCH_REMAINS[key] ?? stationRemains('bench' + bx.tier);
   const words = { ...packWords(), work: tx('rework.ui:work') };
   const waiting = (): boolean => g.invc.sync.waiting('work');
   let since = 0, was = false;

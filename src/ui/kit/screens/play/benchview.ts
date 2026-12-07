@@ -2,7 +2,7 @@
 // the piece, the remains built in and the bars on one row joined by cut lines, the fire under the piece, the quench
 // beside the arrow, the piece as it comes out and "Work it", with what a working costs written under the remains. The
 // mock (screens/rework.ts) fills the view from sample stores, the game from its open bench (src/ui/play/containers.ts).
-import { measure, rightX } from '../../font/measure';
+import { measure } from '../../font/measure';
 import { box, cut } from '../../font/wrap';
 import type { Node, Tip, Ui } from '../../node';
 import type { Colour } from '../../palette';
@@ -46,59 +46,64 @@ export interface BenchView {
   outside(): void;
 }
 
-/** The pack's heading, a row clear under the quench's second row, which stood beside it at 81 and read on from it. */
-const PACK_Y = 91;
-const SLAB_H = 184;
+/** The pack's heading, a row clear under the quench's second row. */
+const PACK_Y = 106;
+const SLAB_H = 199;
 
 /** How long the arrow runs while a working waits for the host. */
 const WORK_S = 0.6;
+
+// The bench on the slab's margin of 8, as the Joining Bench is: the chain of piece, remains and bars on the margin's
+// row with the fire and fuel under its first slot, the arrow and the quench under it in the middle, and the result with
+// "Work it" under it in one column ending 8 in from the right edge. Set 13 in, the chain left the margin under the
+// title empty and the result's button stood 3 from the slab's edge.
+const ROW = 28, PIECE = 8, REMAINS = 34, BARS = 60, ARROW = 99, OUT = 142, TEXT = REMAINS, TEXT_Y = 72;
 
 /** The four places of the bench's open box: `piece`, `bars`, `fuel`, `quench` (docs/ui/WIRING.md 1.6). */
 export function benchScreen(v: BenchView, ui: Ui): Node {
   const b = v.b, w = v.words;
   // a line cut short says itself whole in its tooltip
   const line = (text: string, y: number, c: Colour): Node => {
-    const t = cut(text, 168 - 47);
-    return { x: 47, y, w: measure(t), h: 10, read: { text: t }, paint: (s) => { s.text(t, 0, 0, c); }, ...(t !== text ? { tip: () => ({ lines: [{ text, c: 'salt' }], delay: 0.4 }) } : {}) };
+    const t = cut(text, 168 - TEXT);
+    return { x: TEXT, y, w: measure(t), h: 10, read: { text: t }, paint: (s) => { s.text(t, 0, 0, c); }, ...(t !== text ? { tip: () => ({ lines: [{ text, c: 'salt' }], delay: 0.4 }) } : {}) };
   };
   const main: Node[] = [
     // One row read left to right: the piece, the remains built into the bench, the bars, joined by cut lines, then the
     // arrow and what comes out. The fire stands under the piece, as under a furnace's ore.
-    stackSlot(b, { store: 'piece', i: 0 }, { x: 21, y: 17, ramp: 'stone', silhouette: 'rework', showAccepts: true }),
-    cutLine(39, 25, 8, 'stone'),
-    stackSlot(b, { store: 'remains', i: 0 }, { x: 47, y: 17, ramp: 'stone', locked: { key: v.remains, n: 1 }, tip: () => v.remainsTip() }),
-    cutLine(65, 25, 8, 'stone'),
-    stackSlot(b, { store: 'bars', i: 0 }, { x: 73, y: 17, ramp: 'stone', silhouette: 'bar', showAccepts: true }),
-    { ...burnGauge({ x: 24, y: 36, f: v.fuel, ramp: 'stone' }), id: 'bench.flame', takes: true, tip: () => v.fuelTip() },
-    stackSlot(b, { store: 'fuel', i: 0 }, { x: 21, y: 53, ramp: 'stone', silhouette: 'fuel', showAccepts: true }),
+    stackSlot(b, { store: 'piece', i: 0 }, { x: PIECE, y: ROW, ramp: 'stone', silhouette: 'rework', showAccepts: true }),
+    cutLine(PIECE + 18, ROW + 8, 8, 'stone'),
+    stackSlot(b, { store: 'remains', i: 0 }, { x: REMAINS, y: ROW, ramp: 'stone', locked: { key: v.remains, n: 1 }, tip: () => v.remainsTip() }),
+    cutLine(REMAINS + 18, ROW + 8, 8, 'stone'),
+    stackSlot(b, { store: 'bars', i: 0 }, { x: BARS, y: ROW, ramp: 'stone', silhouette: 'bar', showAccepts: true }),
+    { ...burnGauge({ x: PIECE + 2, y: ROW + 20, f: v.fuel, ramp: 'stone' }), id: 'bench.flame', takes: true, tip: () => v.fuelTip() },
+    stackSlot(b, { store: 'fuel', i: 0 }, { x: PIECE, y: ROW + 37, ramp: 'stone', silhouette: 'fuel', showAccepts: true }),
     {
-      x: 97, y: 19, w: 22, h: 15, anim: v.working && !STILL,
+      x: ARROW, y: ROW + 2, w: 22, h: 15, anim: v.working && !STILL,
       paint: (s, live) => progressArrow({ x: 0, y: 0, f: v.working ? Math.min(1, (live.t - v.since) / WORK_S) : 0, ramp: 'stone' }).paint!(s, live),
     },
-    // the quench, joined to nothing: it may be left empty, as the pot's salt is
-    stackSlot(b, { store: 'quench', i: 0 }, { x: 99, y: 37, ramp: 'stone', silhouette: 'quench', showAccepts: true, tip: () => (b.hand.get({ store: 'quench', i: 0 }) ? b.hand.tip(b.hand.get({ store: 'quench', i: 0 })!, 'slot', [], { store: 'quench', i: 0 }) : v.quenchTip()) }),
+    // the quench under the arrow, joined to nothing: it may be left empty, as the pot's salt is
+    stackSlot(b, { store: 'quench', i: 0 }, { x: ARROW + 2, y: ROW + 20, ramp: 'stone', silhouette: 'quench', showAccepts: true, tip: () => (b.hand.get({ store: 'quench', i: 0 }) ? b.hand.tip(b.hand.get({ store: 'quench', i: 0 })!, 'slot', [], { store: 'quench', i: 0 }) : v.quenchTip()) }),
     // What comes out: before a working the piece's silhouette; after one the piece whole as the working left it, in its
     // grade, so that a working is seen to have done something. Drawn flat both times, a working changed only "12 left".
     v.came
-      ? stackSlot(b, { store: 'out', i: 0 }, { x: 128, y: 13, ramp: 'stone', large: true, show: v.came, hint: 'none', press: () => true })
-      : stackSlot(b, { store: 'out', i: 0 }, { x: 128, y: 13, ramp: 'stone', large: true, show: null, missing: v.preview?.key, tip: () => v.previewTip(), press: () => true }),
-    button({ id: 'btn:work', x: 128, y: 43, w: 40, h: 14, ramp: 'stone', label: w.work, disabled: !v.can, onPress: () => { v.work(); b.after(); } }),
+      ? stackSlot(b, { store: 'out', i: 0 }, { x: OUT, y: ROW - 4, ramp: 'stone', large: true, show: v.came, hint: 'none', press: () => true })
+      : stackSlot(b, { store: 'out', i: 0 }, { x: OUT, y: ROW - 4, ramp: 'stone', large: true, show: null, missing: v.preview?.key, tip: () => v.previewTip(), press: () => true }),
+    button({ id: 'btn:work', x: 168 - 40, y: ROW + 26, w: 40, h: 14, ramp: 'stone', label: w.work, disabled: !v.can, onPress: () => { v.work(); b.after(); } }),
     // What a working takes and what it gives, under the remains, so that it is weighed before it is pressed.
-    ...(v.why ? [line('{cross} ' + v.why, 59, 'blood.dk')] : v.costs ? [line(v.costs, 59, 'ink')] : []),
+    ...(v.why ? [line('{cross} ' + v.why, TEXT_Y, 'blood.dk')] : v.costs ? [line(v.costs, TEXT_Y, 'ink')] : []),
     // what the quench does, on two rows whole: cut at one, "No quench: the hamme…" said nothing
-    ...(v.quench ? box(v.quench, 168 - 47, 2).lines.map((l) => line(l.text, 69 + l.y, 'ink.faded')) : []),
-    // No Sort pack here (the diagram has none): the costs and the quench's lines hold the band where it stands
-    // elsewhere, and the title row holds the workings left. The pack window sorts.
+    ...(v.quench ? box(v.quench, 168 - TEXT, 2).lines.map((l) => line(l.text, TEXT_Y + 10 + l.y, 'ink.faded')) : []),
+    // No Sort pack here (the diagram has none): the pack window sorts.
     ...packRows(b, 'stone', PACK_Y, PACK_Y + 11, w, null),
   ];
   // While a working waits for the host, the piece wears the refusal frame's shape in ember: a working that runs.
-  if (v.working) main.push({ x: 22, y: 18, w: 16, h: 16, paint: (s) => { s.fill(0, 0, 16, 1, 'ember'); s.fill(0, 15, 16, 1, 'ember'); s.fill(0, 1, 1, 14, 'ember'); s.fill(15, 1, 1, 14, 'ember'); } });
-  // The workings left end 4 short of the large slot, whose top stands at 13 inside the title row; the whole line is the
-  // tooltip.
+  if (v.working) main.push({ x: PIECE + 1, y: ROW + 1, w: 16, h: 16, paint: (s) => { s.fill(0, 0, 16, 1, 'ember'); s.fill(0, 15, 16, 1, 'ember'); s.fill(0, 1, 1, 14, 'ember'); s.fill(15, 1, 1, 14, 'ember'); } });
+  // The workings left on a line of their own under the title, in faded ink; the whole line is the tooltip. On the
+  // title's baseline it was crammed against the slab's top edge and read as part of the name.
   const left = v.left;
-  if (left) main.push({ id: 'bench.left', x: rightX(left.short, 124), y: 6, w: measure(left.short), h: 10, read: { text: left.short }, paint: (s) => { s.text(left.short, 0, 0, 'ink.faded'); }, tip: () => ({ lines: [{ text: left.whole, c: 'salt' }], delay: 0.4 }) });
+  if (left) main.push({ id: 'bench.left', x: 8, y: 16, w: measure(left.short), h: 10, read: { text: left.short }, paint: (s) => { s.text(left.short, 0, 0, 'ink.faded'); }, tip: () => ({ lines: [{ text: left.whole, c: 'salt' }], delay: 0.4 }) });
   const win = place(ui, 176, SLAB_H);
-  return overWorld(ui, win, [slab({ x: 0, y: 0, w: 176, h: SLAB_H, ramp: 'stone', title: v.title, titleRoom: left ? 176 - rightX(left.short, 124) - 8 + 4 : 0, kids: main })], {
+  return overWorld(ui, win, [slab({ x: 0, y: 0, w: 176, h: SLAB_H, ramp: 'stone', title: v.title, kids: main })], {
     outside: () => { v.outside(); b.after(); },
   });
 }
