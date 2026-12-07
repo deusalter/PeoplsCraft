@@ -81,28 +81,26 @@ icon('iron_pickaxe', {
   ],
 });
 
-// A lumenite pick cleaved from one gem: flat faces meeting at straight ridges, the clear edge at both ends,
-// seated in a bound socket.
-// The haft pale heartwood, a cleaved gem set in its butt.
-// The lower point is cleaved square across.
+// A lumenite pick cleaved from one gem: two broad flat arms meeting at a ridge over a bound socket, each cut square at
+// its end, on a pale haft.
 icon('lumenite_pickaxe', {
-  pal: { K: 'root.0', a: 'clay.lt', b: 'clay.sh', c: 'lumen.face', d: 'lumen.hi', e: 'lumen.lt', f: 'lumen.sh', g: 'timber.sh' },
+  pal: { K: 'root.0', a: 'clay.lt', b: 'clay.sh', H: 'lumen.hi', L: 'lumen.lt', F: 'lumen.face', S: 'lumen.sh' },
   px: [
     '................',
-    '....KK..........',
-    '...KddKK........',
-    '...KedeeKK......',
-    '....KfcceeK.....',
-    '.....KKfcceK....',
-    '.......KfabeK...',
-    '........KbaeK...',
-    '.......KagfceK..',
-    '......KabKKfceK.',
-    '.....KabK..KfcK.',
-    '....KabK...KfcK.',
-    '...KabK.....KK..',
-    '..KabK..........',
-    '...KK...........',
+    '...KKK..........',
+    '..KHLLKK........',
+    '..KLLLLLKK......',
+    '...KSFLLLLKK....',
+    '....KKSFFLLLK...',
+    '......KKSFFLK...',
+    '.......KabFLK...',
+    '......KabKSFLK..',
+    '.....KabKKSFLK..',
+    '....KabK.KSFFK..',
+    '...KabK..KSSSK..',
+    '..KabK....KKK...',
+    '.KabK...........',
+    '..KK............',
     '................',
   ],
 });
@@ -181,25 +179,25 @@ icon('noctrium_pickaxe', {
   ],
 });
 
-// An aether pick, light and long: a slender head pierced through with an open window either side of the eye.
-// The haft star wood, bound at the grip with a ring of the metal.
+// An aether pick: light and long, one thin beak of the metal drawn far out to a point, and behind the eye only an open
+// ring of the metal to balance it, on a long pale haft.
 icon('aether_pickaxe', {
-  pal: { K: 'root.0', a: 'aether.dk', b: 'aether.face', c: 'aether.hi', d: 'aether.lt', e: 'aether.sh', f: 'snow.lt', g: 'snow.sh' },
+  pal: { K: 'root.0', H: 'aether.hi', L: 'aether.lt', F: 'aether.face', S: 'aether.sh', f: 'snow.lt', g: 'snow.sh' },
   px: [
     '................',
-    '...KKK..........',
-    '..KcddKK........',
-    '..KdbbddK.......',
-    '...KeKKbdK......',
-    '....KeeKbdK.....',
-    '.....KKebadK....',
-    '.......KKbdKK...',
-    '.......KfebKbK..',
-    '......KfgKeKKbK.',
-    '.....KfgK.KebbK.',
-    '....KfgK...KebK.',
-    '...KdeK.....KeK.',
-    '..KfgK.......K..',
+    '..KK............',
+    '.KHLKK..........',
+    '..KLLFK.........',
+    '...KSLFKK.......',
+    '....KKSLFKKKK...',
+    '......KSLFLLFK..',
+    '.......KKFLKKFK.',
+    '.......KfgLKKFK.',
+    '......KfgKKFFK..',
+    '.....KfgK..KK...',
+    '....KfgK........',
+    '...KfgK.........',
+    '..KfgK..........',
     '...KK...........',
     '................',
   ],
@@ -4142,8 +4140,8 @@ icon('eclipse_summon_2', {
 
 // ---- the hide set and the Kuranga mask ----
 
-// A hide cap: a soft cap of tanned hide sewn from panels, its seam up the middle, a flap hanging over each ear and a
-// thong tie hanging from each flap.
+// A hide cap: a soft round cap of tanned hide sewn from panels, its seam up the middle, a flap hanging over each ear
+// and a long thong tie hanging from each flap.
 icon('hide_0', {
   pal: { K: 'root.0', f: 'timber.lt', T: 'timber.face', t: 'timber.sh', u: 'timber.dk', e: 'straw.lt' },
   px: [
@@ -4153,15 +4151,15 @@ icon('hide_0', {
     '....KffTtttK....',
     '...KfTTTttttK...',
     '..KfTTTTtttttK..',
-    '.KfTTTTTttttttK.',
-    '.KfTTTTTttttttK.',
-    '.KfTTuuuuuutttK.',
-    '.KfTTKKKKKKtttK.',
-    '.KfTTK....KtttK.',
+    '..KfTTTTtttttK..',
+    '..KfTTTTtttttK..',
+    '..KfTuuuuuuttK..',
+    '..KftKKKKKKttK..',
+    '..KftK....KttK..',
+    '..KeK......KeK..',
     '..KeK......KeK..',
     '..KeK......KeK..',
     '...K........K...',
-    '................',
     '................',
   ],
 });
