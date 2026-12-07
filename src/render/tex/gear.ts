@@ -2399,121 +2399,121 @@ icon('eclipse_melee_2', {
 
 // ---- ranged armour, hood ----
 
-// An iron-brimmed hood: grey cloth cut to a peak, a riveted iron band round the face that stands out at the sides as a
-// short brim, the face in shadow under it, the drape falling close to the collar.
+// An iron hood: a coif of fine mail drawn round over the head, a rounded opening for the face sunk in shade
+// (iron.dk, stone.pit), one fold down its left side, falling open under the chin onto the shoulders.
 icon('iron_ranged_0', {
-  pal: { K: 'root.0', H: 'iron.hi', L: 'iron.lt', F: 'iron.face', S: 'iron.sh', D: 'iron.dk', P: 'stone.pit' },
+  pal: { K: 'root.0', D: 'iron.dk', F: 'iron.face', L: 'iron.lt', P: 'iron.pit', S: 'iron.sh' },
   px: [
     '................',
-    '.......KK.......',
-    '......KLFK......',
-    '.....KLFSFK.....',
-    '..KKKLFFSSFKKK..',
-    '.KHLLHLLFFLFFLK.',
-    '..KLFDDDDDDSFK..',
-    '..KLFDPPPPDSFK..',
-    '..KLFDPPPPDSFK..',
-    '..KLFDPPPPDSFK..',
-    '..KLFDPPPPDSFK..',
-    '..KLFFDDDDSSFK..',
-    '..KSSSSSSSSSSK..',
-    '...KKKKKKKKKK...',
+    '.....KKKKKK.....',
+    '....KLLLFFSK....',
+    '...KLLLFFFSDK...',
+    '..KLLFFFFFSSDK..',
+    '..KLFFDDDDSSDK..',
+    '..KLFDPPPPDSDK..',
+    '..KLSDPPPPDSDK..',
+    '..KLSDPPPPDSDK..',
+    '..KLFSDPPDSSDK..',
+    '..KLSFKKKKFSDK..',
+    '..KLSFK..KSSDK..',
+    '..KSSDK..KDDDK..',
+    '...KKK....KKK...',
     '................',
     '................',
   ],
 });
 
-// A lumenite hood: a cowl stiffened with cleaved flats of the gem, cut to a point at the crown, widest at the cheek
-// and cut in again to the throat, the face opening square in its shadow.
+// A lumenite hood: a grey wool hood whose long point flops over to the right, a deep round face in shade, one
+// fold down its left, and a hem bound in cut lumenite that the light picks out at the shoulders.
 icon('lumenite_ranged_0', {
-  pal: { K: 'root.0', H: 'lumen.hi', L: 'lumen.lt', F: 'lumen.sh', S: 'lumen.sh', D: 'lumen.dk', P: 'lumen.pit' },
+  pal: { K: 'root.0', F: 'lumen.face', H: 'lumen.hi', L: 'lumen.lt', p: 'stone.pit', q: 'stone.face', r: 'stone.sh', s: 'stone.dk' },
   px: [
     '................',
-    '.......KK.......',
-    '......KHFK......',
-    '.....KLLSSK.....',
-    '....KLLLSSSK....',
-    '...KLLLLSSSSK...',
-    '..KLLDDDDDDSSK..',
-    '.KLLLDPPPPDSSSK.',
-    '.KLLLDPPPPDSSSK.',
-    '.KLLLDPPPPDSSSK.',
-    '..KLLDPPPPDSSK..',
-    '...KLLDDDDSSK...',
-    '....KSSSSSSK....',
-    '.....KKKKKK.....',
+    '......KKKK......',
+    '.....KqrrrKKK...',
+    '....KqqqrrrrLK..',
+    '...KqqqrrrrsHK..',
+    '...KqrsssssrLK..',
+    '...KqspppprsK...',
+    '...KqsppppsrK...',
+    '...KqsppppsrK...',
+    '...KqqsppsrrK...',
+    '...KqFKKKKrrK...',
+    '...KHLK..KLHK...',
+    '....KK....KK....',
+    '................',
     '................',
     '................',
   ],
 });
 
-// A cinder hood: of char-dark hide, close and round over the head, the face deep in it, and a heavy drape spread wide
-// over the shoulders, its hem still hot.
+// A cinder hood: a squat round hood of heavy hide the dark metal's colour, the face a deep hollow, one edge of that
+// hollow singed and still hot (cinder.hi, cinder.lt) where a spark caught it, falling open at the throat.
 icon('cinder_ranged_0', {
-  pal: { K: 'root.0', F: 'cinder.face', S: 'cinder.sh', D: 'cinder.dk', L: 'cinder.lt', P: 'cinder.pit' },
+  pal: { K: 'root.0', D: 'cinder.dk', F: 'cinder.face', H: 'cinder.hi', L: 'cinder.lt', P: 'cinder.pit', S: 'cinder.sh' },
   px: [
     '................',
     '................',
     '.....KKKKKK.....',
-    '....KFFFSSSK....',
-    '...KFSSSDDDSK...',
-    '...KFDDDDDDSK...',
-    '...KFDPPPPDSK...',
-    '...KFDPPPPDSK...',
-    '..KFSDPPPPDDSK..',
-    '.KFSSSDDDDDDDSK.',
-    '.KFSSSSSDDDDDSK.',
-    '.KFSSSSSDDDDDSK.',
-    '.KLLLLLLLLLLLLK.',
-    '..KKKKKKKKKKKK..',
+    '....KFFSSSSK....',
+    '...KFFFSSSSDK...',
+    '..KFFFSSSSSDDK..',
+    '.KFFSHPPPPDSDDK.',
+    '.KFSSLPPPPPDSDK.',
+    '.KFSSLPPPPPDSDK.',
+    '.KFSSSLPPPDDSDK.',
+    '.KFSSKKKKKKSDDK.',
+    '.KSSDK....KDDDK.',
+    '..KKK......KKK..',
+    '................',
     '................',
     '................',
   ],
 });
 
-// An umbrite hood: a broad brim stiffened with ribs of the hollow metal that stands out round the head like the cap of
-// the hollow's fungus, the face deep in shadow under it, the cowl drawn close to the throat.
+// An umbrite hood: a tall cowl of the dark cloth drawn up to a point that leans back, a narrow face hollow deep in
+// it, and long front edges falling past the chin.
 icon('umbrite_ranged_0', {
-  pal: { K: 'root.0', L: 'umbra.lt', F: 'umbra.face', S: 'umbra.sh', D: 'umbra.dk', P: 'umbra.pit' },
+  pal: { K: 'root.0', D: 'umbra.dk', F: 'umbra.face', L: 'umbra.lt', P: 'umbra.pit', S: 'umbra.sh' },
   px: [
     '................',
-    '................',
-    '.....KKKKKK.....',
-    '...KKLLLFFFKK...',
-    '..KLLFFFSSSFFK..',
-    '.KLFFFFFSSSSSFK.',
-    '.KSSSSSSSSSSSSK.',
-    '..KKLDDDDDDFKK..',
-    '...KLDPPPPDFK...',
-    '...KLDPPPPDFK...',
-    '...KLFDDDDSFK...',
-    '....KSSSSSSK....',
-    '.....KKKKKK.....',
-    '................',
-    '................',
+    '........KK......',
+    '.......KLSK.....',
+    '......KLFSK.....',
+    '.....KLFFSDK....',
+    '....KLFFSSDK....',
+    '...KLFDDDDSDK...',
+    '...KLDPPPPDDK...',
+    '..KLFDPPPPDSDK..',
+    '..KLFSDPPDSSDK..',
+    '..KLFSKKKKSSDK..',
+    '..KLFSK..KSSDK..',
+    '..KLSK....KSDK..',
+    '..KSK......KDK..',
+    '...K........K...',
     '................',
   ],
 });
 
-// A noctrium hood: tall and narrow, drawn up to a long point, close round a narrow face, the drape narrow on the
-// shoulders.
+// A noctrium hood: a small close hood of the teal cloth round a dark face, sewn to a short shoulder cape that flares
+// out wide below it, open down the front, one fold in the cape.
 icon('noctrium_ranged_0', {
-  pal: { K: 'root.0', H: 'noct.hi', L: 'noct.lt', F: 'noct.face', S: 'noct.sh', D: 'noct.dk', P: 'noct.pit' },
+  pal: { K: 'root.0', D: 'noct.dk', F: 'noct.face', L: 'noct.lt', P: 'noct.pit', S: 'noct.sh' },
   px: [
     '................',
-    '.......KK.......',
-    '......KHLK......',
-    '......KLFK......',
-    '.....KLFSFK.....',
-    '....KLFFSSFK....',
-    '....KLDDDDFK....',
-    '...KLFDPPDSFK...',
-    '...KLFDPPDSFK...',
-    '...KLFDPPDSFK...',
-    '...KLFFDDSSFK...',
-    '...KLFFFSSSFK...',
-    '...KSSSSSSSSK...',
-    '....KKKKKKKK....',
+    '................',
+    '......KKKK......',
+    '.....KLLFSK.....',
+    '....KLFFFSDK....',
+    '...KLFDDDDSDK...',
+    '...KLDPPPPDDK...',
+    '...KLDPPPPDDK...',
+    '...KLFDPPDSDK...',
+    '..KLLFSKKSSDDK..',
+    '.KLLFFSKKSSSDDK.',
+    '.KLFSFSKKSFSSDK.',
+    '.KSSSSSKKSDDDDK.',
+    '..KKKKK..KKKKK..',
     '................',
     '................',
   ],
