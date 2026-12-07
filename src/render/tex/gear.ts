@@ -179,26 +179,26 @@ icon('noctrium_pickaxe', {
   ],
 });
 
-// An aether pick: light and long, one thin beak of the metal drawn far out to a point, and behind the eye only an open
-// ring of the metal to balance it, on a long pale haft.
+// An aether pick: a long light head arched over the haft, three texels thick where it meets it, pierced along the
+// arch with a row of holes, one arm short and turned down, the other long and drawn to a point.
 icon('aether_pickaxe', {
-  pal: { K: 'root.0', H: 'aether.hi', L: 'aether.lt', F: 'aether.face', S: 'aether.sh', f: 'snow.lt', g: 'snow.sh' },
+  pal: { K: 'root.0', D: 'aether.dk', F: 'aether.face', H: 'aether.hi', L: 'aether.lt', P: 'aether.pit', S: 'aether.sh', a: 'snow.lt', b: 'snow.sh' },
   px: [
     '................',
+    '.....KKKKK......',
+    '...KKHLLFFKK....',
+    '..KHLLFFFFSDK...',
+    '.KHLFPFFPFFSDK..',
+    '.KLFSKKKKSFFSDK.',
+    '.KLSK...KabSSDK.',
+    '..KK...KabKLSDK.',
+    '......KabK.KLDK.',
+    '.....KabK..KSDK.',
+    '....KabK....KK..',
+    '...KabK.........',
+    '..KabK..........',
+    '.KabK...........',
     '..KK............',
-    '.KHLKK..........',
-    '..KLLFK.........',
-    '...KSLFKK.......',
-    '....KKSLFKKKK...',
-    '......KSLFLLFK..',
-    '.......KKFLKKFK.',
-    '.......KfgLKKFK.',
-    '......KfgKKFFK..',
-    '.....KfgK..KK...',
-    '....KfgK........',
-    '...KfgK.........',
-    '..KfgK..........',
-    '...KK...........',
     '................',
   ],
 });
@@ -375,26 +375,26 @@ icon('cinder_axe', {
   ],
 });
 
-// An umbrite axe: one blade of the hollow metal grown to a great crescent, its horns reaching back towards the haft
-// above and below, the light through the hollow between, held by a short neck.
+// An umbrite axe: a bearded bit of the dark metal, one solid curve three texels deep or more from the horn at the
+// top to the beard that hooks back down the haft, a single nick in its edge, on a haft of the hollow's stem.
 icon('umbrite_axe', {
-  pal: { K: 'root.0', H: 'umbra.hi', L: 'umbra.lt', F: 'umbra.face', D: 'umbra.dk', a: 'gloom.lt', b: 'gloom.sh' },
+  pal: { K: 'root.0', D: 'umbra.dk', F: 'umbra.face', H: 'umbra.hi', L: 'umbra.lt', S: 'umbra.sh', a: 'gloom.lt', b: 'gloom.sh' },
   px: [
     '................',
-    '......KKKKK.....',
-    '.....KHLLLFKKK..',
-    '....KLFKKKKKabK.',
-    '...KLFKKKKKabK..',
-    '...KLFDDDDabK...',
-    '...KLFKKKKabK...',
-    '...KLFK.KabK....',
-    '....KLFKabK.....',
-    '.....KLFabK.....',
-    '....KabKKK......',
+    '.......KK.......',
+    '......KHLK......',
+    '.....KHLFSKKKK..',
+    '....KHLLFFSDabK.',
+    '...KHLFFFSSabK..',
+    '..KHLFFFSDabK...',
+    '...KLFFSDabK....',
+    '..KLFFSDabK.....',
+    '..KLFFSabK......',
+    '...KLSabK.......',
+    '...KLabK........',
     '...KabK.........',
     '..KabK..........',
-    '.KabK...........',
-    '..KK............',
+    '...KK...........',
     '................',
   ],
 });
@@ -422,45 +422,45 @@ icon('noctrium_axe', {
   ],
 });
 
-// An aether axe: light and long, the blade a frame of the metal fanned out from the haft with a bar across it, the sky
-// through both openings, on a long thin haft that runs on past the head.
+// An aether axe: a broad thin bit of the light metal, five texels deep, pierced through with a round hole and a
+// small one under it to lighten it, on a pale haft.
 icon('aether_axe', {
-  pal: { K: 'root.0', L: 'aether.lt', a: 'aether.lt', b: 'aether.sh' },
+  pal: { K: 'root.0', D: 'aether.dk', F: 'aether.face', H: 'aether.hi', L: 'aether.lt', P: 'aether.pit', S: 'aether.sh', a: 'snow.lt', b: 'snow.sh' },
   px: [
     '................',
-    '.............K..',
-    '....KKKKKKK.KaK.',
-    '...KLLLLLLLKabK.',
-    '...KLKKKKKLabK..',
-    '...KLKKKKLabK...',
-    '...KLLLLLabK....',
-    '...KLKKKLabK....',
-    '....KLKLabK.....',
-    '.....KLabK......',
+    '.......KKK......',
+    '.....KKHLFKK....',
+    '....KHLLFFSDKK..',
+    '...KHLFPPFSDabK.',
+    '..KHLFPPPFSabK..',
+    '..KLFFPPFSabK...',
+    '..KLFFFFSabK....',
+    '..KLFPFSDabK....',
+    '...KLFSDabK.....',
+    '....KSDabK......',
     '.....KabK.......',
     '....KabK........',
     '...KabK.........',
-    '..KabK..........',
-    '...KK...........',
+    '....KK..........',
     '................',
   ],
 });
 
-// A prism axe: the bit is a long crystal of the islands set through a socket of the metal, standing out from the haft
-// with its edge along the crystal's face, and a short crystal spur behind.
+// A prism axe: a bit of the pale crystal grown in two leaves round the haft, five texels deep, the lit leaf over the
+// shaded one with a dark seam of the crystal between them, on a pale haft.
 icon('prism_axe', {
-  pal: { K: 'root.0', c: 'prism.hi', d: 'prism.lt', F: 'prism.face', S: 'prism.sh', a: 'clay.lt', b: 'clay.sh' },
+  pal: { K: 'root.0', D: 'prism.dk', F: 'prism.face', H: 'prism.hi', L: 'prism.lt', P: 'prism.pit', S: 'prism.sh', a: 'clay.lt', b: 'clay.sh' },
   px: [
     '................',
-    '..KK............',
-    '.KcdK...........',
-    '.KccdKK.........',
-    '..KccddKKKKK....',
-    '...KcdddSFabK...',
-    '....KcdSFFabdK..',
-    '.....KSFFabKK...',
-    '......KSabK.....',
-    '......KabK......',
+    '......KK....KK..',
+    '.....KHLK..KLSK.',
+    '....KHLLFKKKabK.',
+    '...KHLLFSPDabK..',
+    '..KHLLFSPPabK...',
+    '..KLLFSPPDbK....',
+    '..KLFSDPPabK....',
+    '...KSDDPabK.....',
+    '....KDPabK......',
     '.....KabK.......',
     '....KabK........',
     '...KabK.........',
@@ -880,24 +880,25 @@ icon('umbrite_sword', {
   ],
 });
 
-// A noctrium sword, thin and hard: a long narrow blade to a needle point in the corner, a ring for a guard.
+// A noctrium sword: a long narrow blade of the teal metal with a lit edge, drawn fine as a needle, and a broad guard
+// five texels across set crosswise, on a short grip of the hollow's stem.
 icon('noctrium_sword', {
-  pal: { K: 'root.0', L: 'gloom.lt', S: 'gloom.sh', f: 'noct.face', l: 'noct.lt', s: 'noct.sh' },
+  pal: { K: 'root.0', D: 'noct.dk', F: 'noct.face', H: 'noct.hi', L: 'noct.lt', S: 'noct.sh', t: 'gloom.lt', u: 'gloom.sh' },
   px: [
     '................',
     '............KK..',
-    '...........KlfK.',
-    '..........KlfK..',
-    '.........KlfK...',
-    '........KlfK....',
-    '.......KlfK.....',
-    '......KlfK......',
-    '...KKKlfK.......',
-    '..KfflsK........',
-    '..KfKsK.........',
-    '..KLSsK.........',
-    '.KLSKK..........',
-    '.KSK............',
+    '...........KHSK.',
+    '..........KLSK..',
+    '.........KLSK...',
+    '........KLSK....',
+    '.......KLSK.....',
+    '..KK..KLSK......',
+    '.KFFKKLSK.......',
+    '..KFSLSK........',
+    '...KSDSK........',
+    '..KtuDSDK.......',
+    '.KtuKKKSDK......',
+    '.KuK...KK.......',
     '..K.............',
     '................',
   ],
@@ -1405,26 +1406,26 @@ icon('iron_staff', {
   ],
 });
 
-// A lumenite staff: a pale staff with no seat of metal at all, the head a long gem of lumenite cleaved to a point and
-// set in the wood, since the gem takes a throw itself.
+// A lumenite staff: a short blunt crystal of the gem, three texels across, seated in a broad iron collar at the head
+// of a pale staff bound in dark cord down its length.
 icon('lumenite_staff', {
-  pal: { K: 'root.0', H: 'lumen.hi', L: 'lumen.lt', F: 'lumen.sh', S: 'lumen.sh', a: 'clay.lt', b: 'clay.sh', c: 'clay.dk' },
+  pal: { K: 'root.0', F: 'lumen.face', H: 'lumen.hi', L: 'lumen.lt', S: 'lumen.sh', a: 'clay.lt', b: 'clay.sh', c: 'clay.dk', q: 'iron.face', r: 'iron.dk' },
   px: [
     '................',
-    '............K...',
-    '...........KHK..',
-    '..........KHLK..',
-    '.........KHLFK..',
-    '........KHLFSK..',
-    '........KLFSK...',
-    '.......KaSbK....',
-    '......KabKK.....',
-    '.....KcbK.......',
-    '....KabK........',
-    '...KcbK.........',
-    '..KabK..........',
-    '.KabK...........',
-    '..KK............',
+    '..........KK....',
+    '.........KHLK...',
+    '........KHLLSK..',
+    '.......KKLLFSK..',
+    '......KqqLFSrrK.',
+    '......KqqqrrrrK.',
+    '.......KKcbKKK..',
+    '.......KabK.....',
+    '......KcbK......',
+    '.....KabK.......',
+    '....KcbK........',
+    '...KabK.........',
+    '..KcbK..........',
+    '...KK...........',
     '................',
   ],
 });
@@ -1477,26 +1478,26 @@ icon('umbrite_staff', {
   ],
 });
 
-// A noctrium staff: long and thin, a rod of the hard metal itself with no wood in it, its head drawn up into a spike
-// with a thin crystal set along it.
+// A noctrium staff: a seat of the teal metal forged into two prongs at the head of a stem, holding a crystal three
+// texels across that the light runs through.
 icon('noctrium_staff', {
-  pal: { K: 'root.0', H: 'noct.hi', L: 'noct.lt', F: 'noct.face', S: 'noct.sh', c: 'arm.lt', t: 'noct.lt', u: 'noct.sh' },
+  pal: { K: 'root.0', D: 'noct.dk', F: 'noct.face', H: 'noct.hi', L: 'noct.lt', S: 'noct.sh', c: 'arm.lt', t: 'gloom.lt', u: 'gloom.sh' },
   px: [
     '................',
-    '............K...',
-    '...........KHK..',
-    '..........KLSK..',
-    '.........KLcSK..',
-    '.........KLcSK..',
-    '........KLFSK...',
-    '.......KtKKK....',
-    '......KuK.......',
-    '.....KtK........',
-    '....KuK.........',
-    '...KtK..........',
-    '..KuK...........',
-    '.KtK............',
-    '..K.............',
+    '........K....K..',
+    '.......KLK..KLK.',
+    '.......KLLKKLSK.',
+    '........KLHLSK..',
+    '........KLLcSK..',
+    '........KLcFSK..',
+    '........KSFSDK..',
+    '.......KFSSDK...',
+    '......KtuKKK....',
+    '.....KtuK.......',
+    '....KtuK........',
+    '...KtuK.........',
+    '..KtuK..........',
+    '...KK...........',
     '................',
   ],
 });
@@ -1525,26 +1526,26 @@ icon('aether_staff', {
   ],
 });
 
-// A prism staff: a short staff with a seat of the metal at its head, three long crystals of the islands grown up
-// through it and splayed out like a spray.
+// A prism staff: a tall crystal of the pale stone, three texels across and cut to a point, standing in an iron cup
+// on the head of a pale staff.
 icon('prism_staff', {
-  pal: { K: 'root.0', c: 'prism.hi', d: 'prism.lt', L: 'prism.lt', F: 'prism.face', S: 'prism.sh', t: 'clay.lt', u: 'clay.sh' },
+  pal: { K: 'root.0', D: 'prism.dk', F: 'prism.face', H: 'prism.hi', L: 'prism.lt', S: 'prism.sh', a: 'clay.lt', b: 'clay.sh', q: 'iron.lt', r: 'iron.sh' },
   px: [
     '................',
-    '.......K.....K..',
-    '......KcK...KcK.',
-    '......KcdK.KcdK.',
-    '.......KcdKcdK..',
-    '........KdccdK..',
-    '........KLccSK..',
-    '........KLFSK...',
-    '.......KtuKK....',
-    '......KtuK......',
-    '.....KtuK.......',
-    '....KtuK........',
-    '...KtuK.........',
-    '....KK..........',
-    '................',
+    '..........KK....',
+    '.........KHLK...',
+    '.........KHLSK..',
+    '........KHLFSK..',
+    '........KLLFSK..',
+    '........KLFSDK..',
+    '........KLFSDK..',
+    '.......KqrrrrK..',
+    '......KabrKKK...',
+    '.....KabKK......',
+    '....KabK........',
+    '...KabK.........',
+    '..KabK..........',
+    '...KK...........',
     '................',
   ],
 });
