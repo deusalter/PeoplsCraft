@@ -22,7 +22,8 @@
   "Great remains in a chest near a guest bed at dusk",
   "A kill burned, or coins burned at a fire",
   "Fuel or a token traded at a fire",
-  "A night unsupplied, or a sitter killed at a stone"
+  "A night unsupplied, or a sitter killed at a stone",
+  "A great stone gone dark, or a spent charge left in one"
  ],
  "standing.rise:s": [
   "A kill burned and not boiled down, or coins burned at a fire",

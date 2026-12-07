@@ -9,6 +9,7 @@ import { NPCS } from '../../src/data/npcs';
 import { MOVE, type StandingKey } from '../../src/data/standing';
 import { breakBlock, dropItem, invOp, onTalk } from '../../src/sim/actions';
 import { peopleLine } from '../../src/client/peopletext';
+import { txLines } from '../../src/core/text';
 import { placeGate } from '../../src/sim/gates';
 import type { ChunkSource } from '../../src/sim/chunksource';
 import type { Fx, Sink } from '../../src/sim/fx';
@@ -112,6 +113,24 @@ test('every key of MOVE moves exactly the numbers of its row in 6.2', () => {
   };
   assert.deepEqual(Object.keys(MOVE).sort(), Object.keys(ROWS).sort());
   for (const [k, [h, s]] of Object.entries(ROWS)) assert.deepEqual([MOVE[k as StandingKey].h ?? 0, MOVE[k as StandingKey].s ?? 0], [h, s], k);
+});
+
+test('the Standing tab\'s falls name every fall of MOVE, for each people', () => {
+  // a few words of the page's line for each key that lowers a people
+  const SAYS: Partial<Record<StandingKey, string>> = {
+    housed: 'moving into a guest bed', stoneHeld: 'great stone held', bedBroken: 'guest bed broken', overrun: "feeder at a householder's bed",
+    remainsByWall: 'Great remains in a chest', burnedKill: 'kill burned', leesBurned: 'coins burned', fireDeal: 'traded at a fire',
+    unsupplied: 'night unsupplied', stoneDark: 'gone dark', spentLeft: 'spent charge', sitterLost: 'sitter killed',
+    altar2Bait: 'bait laid', marchBroken: 'march broken', fireStruck: 'blow on one of the people',
+  };
+  for (const p of ['h', 's'] as const) {
+    const page = txLines('standing.fall:' + p).join('\n');
+    for (const [k, m] of Object.entries(MOVE) as [StandingKey, (typeof MOVE)[StandingKey]][]) {
+      if ((m[p] ?? 0) >= 0) continue;
+      assert.ok(SAYS[k], `${k} lowers ${p} and has words to look for`);
+      assert.ok(page.includes(SAYS[k]!), `standing.fall:${p} names ${k}`);
+    }
+  }
 });
 
 test('fuel left at a fire: a point for every 4 items, 20 a day for the crew, the day\'s first fuel a dealing', () => {
