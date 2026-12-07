@@ -14,7 +14,7 @@ import { type Colour, GRADES, type Ramp } from '../kit/palette';
 import type { RowSpec } from '../kit/parts/well';
 import { heldStack } from '../kit/root';
 import { type ChestView, chestScreen } from '../kit/screens/play/chestview';
-import { FURNACE_STONES, type FurnaceView, furnaceScreen } from '../kit/screens/play/furnaceview';
+import { FURNACE_STONES, type FurnaceView, HEARTHS, furnaceScreen } from '../kit/screens/play/furnaceview';
 import { type BenchView, benchScreen } from '../kit/screens/play/benchview';
 import { Bench } from '../kit/screens/play/common';
 import { type JoiningParts, type StationView, stationScreen } from '../kit/screens/play/stationview';
@@ -134,7 +134,8 @@ export function furnaceWindow(g: PlayGame, forge: BlockEnt): PlayWindow {
     const burning = d.burn > 0;
     const v: FurnaceView = {
       b, id, title: BLOCKS[g.world.getBlock(forge.x, forge.y, forge.z)]?.name || tx('win:forge'), words,
-      stones: FURNACE_STONES[level] ?? FURNACE_STONES[1], remains,
+      stones: FURNACE_STONES[level] ?? FURNACE_STONES[1], hearth: HEARTHS[level] ?? HEARTHS[1], remains,
+      worksCount: tx('ui.core:of', { n: rows.filter((r) => !r.disabled).length, of: rows.length }),
       remainsTip: () => (remains ? itemTip({ k: remains, n: 1 }, ctx, [{ text: tx('ui.benches:built_in'), c: 'root.4' }])
         : { lines: [{ text: tx('ui.benches:hollow'), c: 'salt' }, { text: tx('ui.benches:hollow_tip'), c: 'root.4' }], delay: 0.4 }),
       bedTip: (lit) => ({ lines: [{ text: lit ? tx('ui.benches:bed_lit', { n: lit }) : tx('ui.benches:bed_cold'), c: 'salt' }, { text: tx('ui.benches:bed_heats'), c: 'root.4' }], delay: 0.4 }),

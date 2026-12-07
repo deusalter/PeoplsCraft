@@ -6,7 +6,7 @@ import type { Colour } from '../palette';
 import type { RowSpec } from '../parts/well';
 import { type Stack, gradeColour, stackTip, thing } from '../sample/play-items';
 import { Bench, STILL } from './play/common';
-import { BED_SLOT, type Stones, bed as drawBed, furnaceScreen } from './play/furnaceview';
+import { BED_SLOT, HEARTHS, type Stones, bed as drawBed, furnaceScreen } from './play/furnaceview';
 import { MOCK_PACK_WORDS } from './play/mock-common';
 import { Hand, type Place, store } from './play/hand';
 import type { NamedScreen } from './index';
@@ -148,7 +148,7 @@ function build(ui: Ui, id: string): Node {
     }),
   }));
   return furnaceScreen({
-    b, id, title: f.name, words: { ...MOCK_PACK_WORDS, works: 'Works' }, stones: f.stones, remains: f.remains,
+    b, id, title: f.name, words: { ...MOCK_PACK_WORDS, works: 'Works' }, stones: f.stones, hearth: HEARTHS[f.forge], remains: f.remains,
     remainsTip: () => (f.remains ? stackTip({ key: f.remains, n: 1 }, 'Built into the bed')! : { lines: [{ text: 'An empty hollow', c: 'salt' }, { text: 'Remains bedded here loosen what plain fire cannot', c: 'root.4' }] }),
     bedTip,
     heat, burn: f.burn[1] ? f.burn[0] / f.burn[1] : 0,

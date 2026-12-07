@@ -35,7 +35,9 @@ export function paintRow(s: Surface, r: RowSpec, w: number, live: Live, chosen: 
   const off = r.disabled;
   // A row shorter than 18 (the map's 16) holds its icon from its top and its text a little higher.
   const short = h < ROW_H, ty = short ? Math.floor((h - 9) / 2) : 4;
-  if (r.icon) s.icon(r.icon, 1, short ? 0 : 1, off ? 'flat' : 'full', 'root.4');
+  // A row that cannot be taken draws its icon in the three greys of an unaffordable pattern (5.4): flat in root.4,
+  // stone and clay bricks were the same pale hexagon.
+  if (r.icon) s.icon(r.icon, 1, short ? 0 : 1, off ? 'dull' : 'full', 'root.4');
   let right = w - 3;
   if (r.num !== undefined) {
     const t = typeof r.num === 'number' ? count(r.num) : r.num;

@@ -7,7 +7,7 @@ import type { Colour } from '../../palette';
 import { burnGauge, progressArrow } from '../../parts/gauges';
 import { slab } from '../../parts/slab';
 import { type RowSpec, well } from '../../parts/well';
-import { type Bench, type PackWords, STILL, ink, overWorld, packRows, place, stackSlot } from './common';
+import { type Bench, type PackWords, STILL, ink, inkRight, overWorld, packRows, place, stackSlot } from './common';
 
 /** The raised stones of a bed: their light edge, face and dark edge. */
 export type Stones = [Colour, Colour, Colour];
@@ -68,8 +68,8 @@ const BRICK_TONES: Record<string, Colour>[] = [
  * eight coal bricks round the slot that show its heat. Each brick goes from cold stone to ember.lt to ember.hi as the
  * heat passes its sixteenth, the floor's first and the top's last.
  */
-export function bed(x: number, y: number, stones: Stones, heat: number, tip: (lit: number) => Tip): Node {
-  const key: Record<string, Colour> = { K: 'root.0', l: stones[0], f: stones[1], s: stones[2], z: 'root.0', '0': 'root.0', '1': 'root.1' };
+export function bed(x: number, y: number, stones: Stones, heat: number, tip: (lit: number) => Tip, hearth: Hearth = HEARTHS[1]): Node {
+  const key: Record<string, Colour> = { K: hearth[2], l: stones[0], f: stones[1], s: stones[2], z: 'root.0', '0': hearth[0], '1': hearth[1] };
   const half = Math.max(0, Math.min(16, Math.floor(heat * 2)));
   const stage = (i: number) => Math.max(0, Math.min(2, half - 2 * i));
   const lit = BRICKS.filter((_, i) => stage(i) > 0).length;
@@ -98,6 +98,10 @@ export interface FurnaceView {
   title: string;
   words: FurnaceWords;
   stones: Stones;
+  /** What the bed burns on (HEARTHS); the Stone Furnace's soot when left out. */
+  hearth?: Hearth;
+  /** "2 of 7": how many of the works the pack holds the ore for, in the Works title row. */
+  worksCount?: string;
   /** The remains built into the bed, or null for the Stone Furnace's empty hollow. */
   remains: string | null;
   remainsTip(): Tip;
@@ -123,7 +127,7 @@ export interface FurnaceView {
 export function furnaceScreen(v: FurnaceView, ui: Ui): Node {
   const b = v.b, w = v.words;
   const main: Node[] = [
-    bed(10, 29, v.stones, v.heat, (lit) => v.bedTip(lit)),
+    bed(10, 29, v.stones, v.heat, (lit) => v.bedTip(lit), v.hearth),
     stackSlot(b, { store: 'bed', i: 0 }, { x: 10 + BED_SLOT, y: 29 + BED_SLOT, ramp: 'stone', locked: v.remains ? { key: v.remains, n: 1 } : null, noLock: !v.remains, missing: 'scorched_core', tip: () => v.remainsTip() }),
     stackSlot(b, { store: 'ore', i: 0 }, { x: 70, y: 19, ramp: 'stone', silhouette: 'work', showAccepts: true }),
     { ...burnGauge({ x: 71, y: 38, f: v.burn, ramp: 'stone' }), id: `${v.id}.flame`, takes: true, tip: () => v.burnTip() },
@@ -140,12 +144,27 @@ export function furnaceScreen(v: FurnaceView, ui: Ui): Node {
     ...packRows(b, 'stone', 73, 84, w, () => { b.ui.cue('press'); v.sortPack(); b.after(); }),
   ];
   const side: Node[] = [well({ id: `${v.id}.works`, x: 8, y: 18, w: 100, h: 128, host: 'stone', rows: v.works, chosen: v.active, ui })];
+  // how many works the pack has the ore for, once in the title row, as the pattern lists count theirs
+  if (v.worksCount) side.push(inkRight(108, 6, v.worksCount, 'ink.faded'));
   const win = place(ui, 291, 166);
   return overWorld(ui, win, [
     slab({ x: 0, y: 0, w: 176, h: 166, ramp: 'stone', title: v.title, kids: main }),
     slab({ x: 175, y: 0, w: 116, h: 166, ramp: 'stone', title: w.works, kids: side }),
   ], { outside: () => { v.outside(); b.after(); } });
 }
+
+/** A bed's hearth: the soot in the arch's shadow, its floor, and the outline round the firebox. */
+export type Hearth = [Colour, Colour, Colour];
+/**
+ * The hearth of each furnace by its level, what its bed burns on: the Stone Furnace's cold soot; the Maruhar's scoria
+ * glowing through (blood.pit, ember.dk); the Guhamāt's spore-dark (arm.dk, root.1); the Ratan's glassy floor (cyan.dk);
+ * the Kuranga's night (rose.dk under violet.dk). With one soot and one outline the five arches were told apart only by
+ * the stones' tone and read as one furnace retitled; the outline takes the hearth's darkest tone where it is not root.0.
+ */
+export const HEARTHS: Record<number, Hearth> = {
+  1: ['root.0', 'root.1', 'root.0'], 2: ['blood.pit', 'ember.dk', 'blood.pit'], 3: ['root.1', 'arm.dk', 'root.0'],
+  4: ['cyan.dk', 'root.2', 'root.0'], 5: ['violet.dk', 'rose.dk', 'root.0'],
+};
 
 /** The stones of each furnace's bed, by its level: plain stone, scoria, gloomstone, riftstone, nightglass. */
 export const FURNACE_STONES: Record<number, Stones> = {
