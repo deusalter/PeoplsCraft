@@ -233,6 +233,30 @@ A rare mark at 8 strides is a shape of 5 to 9 texels about two texels wide, as b
   the billet, as the bones' mask outweighs any billet; a mantle is a cape open down the front on its dark lining, since a
   yoke with a neck hole read as a pot.
 
+### R4.9 What the fifth repaint of the fourth list taught
+
+- **Block icons are shaded by face, not by step.** Stepping each texel one and two steps down its ramp clamped at the
+  dark end, so soil, bark and the root came out with two sides of one colour and a near-black cube; the cold `root.4`
+  rim laid round them to rescue it drew a blue frame on warm wood. The renderer (`things.ts`) now lays the top as
+  painted (a step lighter when its commonest colour is under 80, never onto a step over 125, so deep rock stays dark),
+  multiplies the left face by 0.8 and the right by 0.62, raises a top painted darker than its sides until it is not,
+  and lifts a cube whose mean is still under 60. The 0.8 and 0.62 shades are the one place an icon holds a colour that
+  is not a palette entry. The 2-by-1 texels of the top diamond are the iso cube's own and stay.
+- **A face that no window can say is drawn again at seven by seven** (`face7`): each log's whole sawn end, the
+  furnace's mouth, a coal seam, the ashlar courses. A bench whose top only changed colour stands its remains on its
+  top (`topper`), breaking the cube's outline.
+- **Draw what the shown name says.** Six trinkets and remains were drawn from their keys (a sigil, a crown, a warden):
+  the Knuckle Band is four rings on a bar, the Wrist Scale a scale on a strap, the Shell a coiled shell, the Guhamāt
+  Cap a piece of cap with young caps on it, Kankāl's remains a spine and ribs, the Dressed Plate a tooled slab.
+- **A metal's make is in its steps as much as its outline.** The eclipse set on `sh` and `dk` was near-black on a
+  slot; a step up with wine-dark lees veins (`rose.dk`) reads as the violet iron. The lumenite set on `lt` and `cyan.lt`
+  flats was the loudest block on the sheet; on `lumen.sh` and `cyan.dk` with one bright cleaved facet it is a gem.
+- **Lit leaves take the dark of a near-grey ramp.** The island tree's leaves give light, and lit full the snow ramp's
+  blue steps were plastic sky-blue with royal-blue holes; iron greys with snow-lit tips read silver. The `rift` ramp
+  lost two fifths of its chroma for the island undersides.
+- **A dark ground takes no chips of a far lighter step.** The root's plates put one lit blob on every block; `root.4`
+  chips on `root.2` read as salt. Crushed fibre in `root.3` and `root.1` lumps, with two `root.0` pits, does neither.
+
 ---
 
 ## 0. What is wrong now
