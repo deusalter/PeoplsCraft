@@ -5,7 +5,8 @@ import { B } from '../../src/data/blocks';
 import { MS_GRIP, msIndex } from '../../src/data/states';
 import type { Mob } from '../../src/sim/mobs';
 import { fire } from '../../src/sim/actions';
-import { minionBait, minionFormed, minionIdle, minionMult, minionStruck } from '../../src/sim/skills';
+import { minionBait, minionFormed, minionIdle, minionMult, minionRange, minionStruck } from '../../src/sim/skills';
+import { tx } from '../../src/core/text';
 import { crew, put } from './codexlib';
 import { ranks } from './skillslib';
 
@@ -81,4 +82,19 @@ test('One fed well: beside a fed-well one, a second small feeder is plain', () =
   for (let i = 0; i < 2; i++) { a.stats.mana = a.stats.maxMana; fire(r.sim, a, a.body.x, a.body.y + a.body.eye, a.body.z, 1, 0, 0); }
   const fed = r.realm.mobs.list.filter((m) => m.active && m.def.ai === 'minion' && m.owner === a.id).map((m) => m.fed ?? 0).sort();
   assert.deepEqual(fed, [0, 1]);
+});
+
+test('Long leash and Draw off say what their ranks do', () => {
+  const r = crew();
+  ranks(r.a, { t2: 1 }); assert.equal(minionRange(r.a), 22);
+  const leash = tx('skill.does:t2');
+  assert.match(leash, /\b18 strides\b/, leash); assert.match(leash, /\b4\b.*a rank/, leash);
+  ranks(r.a, { t5: 1 });
+  const m = small(r, 5.5, 0.5), t = put(r, 'thornling', 8.5, r.store.top, 0.5);
+  assert.equal(m.maxHp, Math.round(r.a.stats.maxHp * 0.2));
+  assert.equal(minionBait(r.realm, t), m);
+  r.sim.shared.tick += 89; assert.equal(minionBait(r.realm, t), m, 'turned 1.5 s at rank 1');
+  r.sim.shared.tick += 2; assert.equal(minionBait(r.realm, t), null);
+  const off = tx('skill.does:t5');
+  assert.match(off, /a fifth of your life/, off); assert.match(off, /within 4 strides turn on it/, off); assert.match(off, /1\.5 seconds a rank/, off);
 });
