@@ -744,7 +744,7 @@
    "voice": "label",
    "limit": 48,
    "assign": "ui-core",
-   "entries": 37
+   "entries": 38
   },
   "ui.benches": {
    "about": "Words of the drawn chest, furnaces, stations, benches, shop and fire (docs/ui/WIRING.md 6.2)",
@@ -32179,6 +32179,21 @@
    "assign": "ui-core",
    "slots": [
     "{station}"
+   ]
+  },
+  "ui.core:pickup_short": {
+   "surface": "ui.core",
+   "key": "pickup_short",
+   "needs": [],
+   "file": "src/ui/play/hud.ts",
+   "line": 302,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-core",
+   "slots": [
+    "{n}",
+    "{item}"
    ]
   },
   "ui.core:practice": {

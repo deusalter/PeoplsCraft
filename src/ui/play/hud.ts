@@ -299,7 +299,7 @@ export class PlayHud {
       // under a window only what the window's own work said is shown over it; "New in Known" waits for the world
       toasts: this.roster.shown || st.dead ? [] : (this.host.window ? this.toasts.filter((t) => !t.known) : this.toasts).slice(0, 2),
       banner: this.banners[0] ? { frame: this.banners[0].frame, title: this.banners[0].title, line: this.banners[0].line || undefined, colour: lineOf(this.banners[0].frame) } : null,
-      feed: this.feed.map((f) => ({ text: tx('toast:pickup', { n: f.n, item: f.name, total: f.total }), c: f.c, name: f.name })),
+      feed: this.feed.map((f) => ({ text: tx('toast:pickup', { n: f.n, item: f.name, total: f.total }), short: tx('ui.core:pickup_short', { n: f.n, item: f.name }), c: f.c, name: f.name })),
       saved: this.savedT > 0 ? tx('hud:saved') : null,
       chat: this.chat.isOpen ? null : chatLines(this.social, this.seen, this.now),
       entry: this.chat.isOpen,

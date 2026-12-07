@@ -55,7 +55,8 @@ export interface HudView {
   toasts: ToastView[];
   banner: { frame: Colour; title: string; line?: string; colour?: Colour } | null;
   /** Pickups, newest last; `name` is the thing's name inside `text`, the part cut when the line is too wide. */
-  feed: { text: string; c: Colour; name?: string }[];
+  /** A pickup: `text` with the count held, `short` without it, given up first when the name would be cut. */
+  feed: { text: string; c: Colour; name?: string; short?: string }[];
   saved: string | null;
   chat: ChatLine[] | null;
   /** The chat entry is open along the bottom: the crew list and the prompt make way. */
@@ -173,18 +174,35 @@ const span = (a: Rect | null, b: Rect): Rect => {
   return { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y };
 };
 
-/** A pickup's line cut to `room`: the thing's name gives way first, so that the count it ends with is always read. */
+/** A pickup's line cut to `room`. The count held gives way first, then the name is cut in its middle with its last
+ *  word kept ("+99 Mahak…Remains"): kept whole, the count left each name its first four letters, and "Mahakaddam
+ *  Remains" and "Mahakantak Remains" both read "Maha…". */
 function feedText(l: HudView['feed'][number], room: number): string {
   if (measure(l.text) <= room) return l.text;
-  if (l.name && l.text.includes(l.name)) {
-    // the name's width and the rest's do not quite add: a glyph's gap stands between them
-    const rest = measure(l.text.replace(l.name, ''));
+  const base = l.short ?? l.text;
+  if (measure(base) <= room) return base;
+  if (l.name && base.includes(l.name)) {
+    const rest = measure(base.replace(l.name, ''));
     for (let k = 0; k < 4; k++) {
-      const t = l.text.replace(l.name, cut(l.name, room - rest - k));
+      const t = base.replace(l.name, cutMiddle(l.name, room - rest - k));
       if (measure(t) <= room) return t;
     }
   }
-  return cut(l.text, room);
+  return cut(base, room);
+}
+
+/** A name cut before its last word, which is kept whole: "Mahak…Remains". With one word, or no room for the last, cut at the end. */
+export function cutMiddle(name: string, room: number): string {
+  if (measure(name) <= room) return name;
+  const sp = name.lastIndexOf(' ');
+  if (sp > 0) {
+    const last = name.slice(sp + 1);
+    for (let k = sp; k >= 3; k--) {
+      const t = `${name.slice(0, k).trimEnd()}…${last}`;
+      if (measure(t) <= room) return t;
+    }
+  }
+  return cut(name, room);
 }
 
 export function hudParts(ui: Ui, v: HudView): Node[] {
