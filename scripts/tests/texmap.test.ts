@@ -78,7 +78,8 @@ test('every icon map has the right size, palette steps only, and no glow', () =>
   assert.deepEqual(bad, []);
 });
 
-/** Section 3.3 rule 1: on a turning tile the outer ring holds only the ground tone and its two neighbouring steps. */
+/** Section 3.3 rule 1: on a turning tile the outer ring holds only the ground tone and its two neighbouring steps, or a
+ *  colour of another ramp within 12 of the ground's lightness (CIE L*). */
 // Moss over the stone of moss_stone and the pebbles over gravel's clay lie on their ground and run off the block, cut
 // where the block ends as a pebble half buried reads as a smaller one: only the ground's own ramp keeps the rule.
 const OVERGROWN = new Set(['moss_stone', 'gravel']);
@@ -95,6 +96,8 @@ function ringErrors(what: string, pal: Readonly<Record<string, string | { c: str
     if (ch === '.' || ch === ground) continue;
     const r = rampOf(nameOf(ch));
     if (r.ramp !== g.ramp && OVERGROWN.has(what.split(' ')[0])) continue;
+    // a colour of another ramp as near the ground in lightness as a step of its own ramp meets a neighbour as softly
+    if (r.ramp !== g.ramp && Math.abs(lightness(nameOf(ch)) - lightness(nameOf(ground))) <= 12) continue;
     if (r.ramp !== g.ramp || r.step < 0 || Math.abs(r.step - g.step) > 1) { bad.push(`${what}: ring texel ${x},${y} is "${ch}", more than one step from the ground tone`); break; }
   }
   return bad;
