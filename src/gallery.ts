@@ -12,7 +12,7 @@ import { ITEM_LIST } from './data/items';
 import { mulberry32 } from './core/noise';
 import { Atlas } from './render/atlas';
 import { Icons } from './render/icons';
-import { TILES, decodeTile } from './render/tex';
+import { TILES, decodeTile, type TileDef } from './render/tex';
 import { rampOf } from './render/tex/ramps';
 import { SPEC, TIGHT, reliefLayer } from './render/tex/relief';
 import { toneOf, toneVariant } from './render/tex/tone';
@@ -67,7 +67,7 @@ function tiles(old: boolean, scale: number): void {
     row.appendChild(label);
     for (const p of pics) { row.appendChild(draw(p, 1)); row.appendChild(draw(p, scale)); }
     const field = canvas(side * 16, side * 16, tone ? 1 : 4);
-    const lay = layField(name, n, def ? def.rot : rot.startsWith('mirror') ? 'oldmirror' : 'none', side);
+    const lay = layField(name, n, def, def ? def.rot : rot.startsWith('mirror') ? 'oldmirror' : 'none', side);
     const paint = (): void => fieldDraw(field, pics, lay, L);
     paint();
     field.title = 'move the pointer over the field to move the light';
@@ -103,9 +103,9 @@ function picture(name: string, v: number, old: boolean, tint: number, opaque: bo
 }
 
 /** Per cell of the field: variant, mirror, quarter turn, as the chunk shader picks them (with its tone, if any). */
-function layField(name: string, n: number, rot: string, side: number): { v: number; m: boolean; r: number }[] {
+function layField(name: string, n: number, def: TileDef | undefined, rot: string, side: number): { v: number; m: boolean; r: number }[] {
   const rnd = mulberry32(name.length * 7919 + name.charCodeAt(0)), out = [];
-  const def = TILES.get(name), tone = def && toneOf(def), layer = TEXTURE_NAMES.indexOf(name);
+  const tone = def && toneOf(def), layer = TEXTURE_NAMES.indexOf(name);
   for (let i = 0; i < side * side; i++) {
     const hv = rnd(), v = tone ? toneVariant(tone, layer, i % side, 64, Math.floor(i / side), hv, rnd()) : Math.floor(hv * n), m = rnd() < 0.5, r = Math.floor(rnd() * 4);
     out.push(rot === 'turn' ? { v, m, r } : rot === 'mirror' || rot === 'oldmirror' ? { v, m, r: 0 } : { v, m: false, r: 0 });
