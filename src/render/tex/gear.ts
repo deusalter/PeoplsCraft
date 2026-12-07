@@ -1864,26 +1864,27 @@ icon('lumenite_melee_0', {
   ],
 });
 
-// A cinder helm: a heavy great helm of the dark metal, round on top, a thick brow over a sight sunk in its shadow, the
-// brow's edge still hot, a bar of the metal down the middle of the face and the jaw drawn in under it.
+// A cinder helm: a heavy round helm of the dark metal, one brow band forged thick and lit along its edge, a sight
+// cut two texels deep across the face under it, and cheek guards dropping three below the dome on either side of an
+// open jaw.
 icon('cinder_melee_0', {
-  pal: { K: 'root.0', F: 'cinder.face', S: 'cinder.sh', D: 'cinder.dk', L: 'cinder.lt' },
+  pal: { K: 'root.0', H: 'cinder.hi', L: 'cinder.lt', F: 'cinder.face', S: 'cinder.sh', D: 'cinder.dk' },
   px: [
     '................',
-    '................',
-    '.....KKKKKK.....',
-    '....KFFFSSSK....',
-    '...KFSSSDDDSK...',
-    '..KFSSSSDDDDSK..',
-    '.KFSSSSDDDDDDSK.',
-    '.KLLLLLDDLLLLLK.',
-    '.KDKKKKDDKKKKDK.',
-    '.KFSSSSDDDDDDSK.',
-    '.KFSSSSDDDDDDSK.',
-    '..KFSSSDDDDDSK..',
-    '...KDDDDDDDDK...',
-    '....KKKKKKKK....',
-    '................',
+    '.......KK.......',
+    '......KHLK......',
+    '.....KKLFKK.....',
+    '....KLLFFSSK....',
+    '...KLFFFSSSDK...',
+    '.KKLFFFFSSSSDKK.',
+    '.KHLLLLLLLLSSDK.',
+    '.KKDKKKKKKKKDKK.',
+    '..KFKKKKKKKKSK..',
+    '..KLFFSDDSSSDK..',
+    '..KLFSKKKKSSDK..',
+    '.KLFFK....KSDDK.',
+    '.KLSK......KDDK.',
+    '..KK........KK..',
     '................',
   ],
 });
@@ -2542,50 +2543,50 @@ icon('aether_ranged_0', {
   ],
 });
 
-// A prism hood: square-cut and stiff, a shard of the islands' crystal set at the brow and standing up above the
-// crown, the face square in its shadow, the drape cut straight off at the collar.
+// A prism hood: a cowl of the pale cloth drawn to a point where a shard of the crystal (prism.hi) is sewn, a face
+// four texels wide sunk in its shade, the cloth falling open at the throat to two lappets.
 icon('prism_ranged_0', {
-  pal: { K: 'root.0', c: 'prism.hi', d: 'prism.lt', L: 'prism.lt', F: 'prism.face', S: 'prism.sh', D: 'prism.dk', P: 'prism.pit' },
+  pal: { K: 'root.0', c: 'prism.hi', L: 'prism.lt', F: 'prism.face', S: 'prism.sh', D: 'prism.dk', P: 'prism.pit' },
   px: [
     '................',
     '.......KK.......',
-    '......KcdK......',
-    '..KKKKccddKKKK..',
-    '.KLLLLccddFFFFK.',
-    '.KLFFFFcdSSSSFK.',
-    '.KLFDDDDDDDDSFK.',
-    '.KLFDPPPPPPDSFK.',
-    '.KLFDPPPPPPDSFK.',
-    '.KLFDPPPPPPDSFK.',
-    '.KSSDDDDDDDDSSK.',
-    '..KKKKKKKKKKKK..',
-    '................',
-    '................',
-    '................',
+    '......KcLK......',
+    '.....KcLFSK.....',
+    '....KLLFFSSK....',
+    '...KLFFSSSSDK...',
+    '...KLFKKKKSDK...',
+    '..KLFKDPPDKSDK..',
+    '..KLFKPPPPKSDK..',
+    '..KLFKDPPDKSDK..',
+    '..KLFFKKKKSSDK..',
+    '.KLFFSK..KSSSDK.',
+    '.KLFSSK..KSSDDK.',
+    '.KSSSDK..KDDDDK.',
+    '..KKKK....KKKK..',
     '................',
   ],
 });
 
-// An eclipse hood: a cowl stiffened at the crown with a crescent of the violet iron whose two horns stand up over it,
-// a lees vein in the crescent, the face deep in shadow.
+// An eclipse hood: a deep cowl swept back over the head to one side, the face a hollow five texels wide in its
+// shade, and under the chin a round clasp lit at its rim (eclipse.hi), the cowl's shadow side falling long.
 icon('eclipse_ranged_0', {
-  pal: { K: 'root.0', H: 'eclipse.lt', L: 'eclipse.face', F: 'eclipse.sh', S: 'eclipse.dk', P: 'eclipse.pit', v: 'eclipse.lt' },
+  pal: { K: 'root.0', H: 'eclipse.lt', L: 'eclipse.face', F: 'eclipse.sh', S: 'eclipse.dk', P: 'eclipse.pit', v: 'eclipse.hi' },
   px: [
     '................',
-    '...K........K...',
-    '..KHK......KLK..',
-    '..KLLKKKKKKFFK..',
-    '..KLHvvvLLLLFK..',
-    '..KLFFFFSSSSFK..',
-    '..KLFSSSSSSSFK..',
-    '..KLSPPPPPPSFK..',
-    '..KLSPPPPPPSFK..',
-    '..KLSPPPPPPSFK..',
-    '..KLFSPPPPSSFK..',
-    '..KSSSSSSSSSSK..',
-    '...KKKKKKKKKK...',
     '................',
-    '................',
+    '....KKKKK.......',
+    '...KHLLLLKK.....',
+    '..KHLLFFFFSK....',
+    '..KLLFFFFSSSK...',
+    '..KLFKKKKKSSSK..',
+    '..KLKPPPPPKSSK..',
+    '..KLKPPPPPKSSSK.',
+    '..KLKPPPPPKSSSK.',
+    '..KLFKKKKKSSSSK.',
+    '..KLFFvFFFSSSK..',
+    '..KLFvvvFSSSK...',
+    '..KKLFvFSSKK....',
+    '....KKKKKK......',
     '................',
   ],
 });
@@ -3028,25 +3029,25 @@ icon('lumenite_magic_0', {
   ],
 });
 
-// A cinder circlet: a thick heavy band worn low, three rows deep at the front, its upper rim still hot, an ember set
-// low in the middle of the band.
+// A cinder circlet: a band of the dark metal two texels deep seen round from the front, its far side a thin arc over
+// the hollow, and set high at its front in a claw of the metal an ember stone that still holds its heat.
 icon('cinder_magic_0', {
-  pal: { K: 'root.0', F: 'cinder.face', S: 'cinder.sh', D: 'cinder.dk', L: 'cinder.lt', y: 'ember.lt', o: 'ember' },
+  pal: { K: 'root.0', L: 'cinder.lt', F: 'cinder.face', S: 'cinder.sh', D: 'cinder.dk', y: 'ember.lt', o: 'ember' },
   px: [
     '................',
     '................',
     '................',
-    '................',
-    '................',
+    '......KKKK......',
+    '.....KyyoDK.....',
+    '....KKyooDKK....',
+    '..KKLFKKKKSSKK..',
+    '.KLFKK....KKSDK.',
+    '.KLK........KDK.',
+    '.KLFKKKKKKKKSDK.',
+    '.KLFFFLLFFSSSDK.',
+    '..KKSSSDDDDDKK..',
     '....KKKKKKKK....',
-    '..KKLLLLLLLLKK..',
-    '.KLLKKKKKKKKLLK.',
-    '.KFSK......KDSK.',
-    '.KFSKKKKKKKKDSK.',
-    '.KFSSSSSDDDDDSK.',
-    '.KSSSSSyoDDDDDK.',
-    '..KDDDDDDDDDDK..',
-    '...KKKKKKKKKK...',
+    '................',
     '................',
     '................',
   ],
@@ -3366,25 +3367,25 @@ icon('eclipse_magic_1', {
 
 // ---- magic armour, skirt ----
 
-// An iron-belted skirt: grey cloth falling straight in deep pleats from a waistband riveted with iron, long to the
-// ankle, the hem cut square.
+// An iron skirt: plain grey cloth weighted at the hem, belted with a buckle (iron.hi), widening to the knee in folds
+// (iron.sh) to a hem in shade.
 icon('iron_magic_2', {
   pal: { K: 'root.0', H: 'iron.hi', L: 'iron.lt', F: 'iron.face', S: 'iron.sh', D: 'iron.dk' },
   px: [
     '................',
-    '....KKKKKKKK....',
-    '...KLLLLFFFFK...',
-    '...KDHDDDDLDK...',
-    '..KLFSFSSSSSFK..',
-    '..KLFSFSSSSSFK..',
-    '..KLFSFSSSSSFK..',
-    '..KLFSFSSSSSFK..',
-    '..KLFSFSSSSSFK..',
-    '..KLFSFSSSSSFK..',
-    '..KLFSFSSSSSFK..',
-    '..KLFSFSSSSSFK..',
-    '..KLFSFSSSSSFK..',
-    '..KSSSSSSSSSSK..',
+    '................',
+    '................',
+    '.....KKKKKK.....',
+    '....KLHLFFSK....',
+    '....KDDHDDDK....',
+    '....KLFSFFSK....',
+    '....KLFSFSSK....',
+    '...KLFSFFSFSK...',
+    '...KLFSFFSFSK...',
+    '...KLFSFFSFDK...',
+    '..KLFSFFSFFSDK..',
+    '..KLFSFFSFFSDK..',
+    '..KSSSSSSSSSDK..',
     '...KKKKKKKKKK...',
     '................',
   ],
@@ -3414,48 +3415,48 @@ icon('lumenite_magic_2', {
   ],
 });
 
-// A cinder skirt: short and heavy from a narrow belt, in two thick flounces, the lower standing out past the upper,
-// each lip singed and still hot.
+// A cinder skirt: a heavy cloth singed dark, its sash knotted at the hip with one end hanging, falling wide in
+// folds (cinder.sh) to a hem burnt into ragged points.
 icon('cinder_magic_2', {
-  pal: { K: 'root.0', F: 'cinder.face', S: 'cinder.sh', D: 'cinder.dk', L: 'cinder.lt' },
+  pal: { K: 'root.0', L: 'cinder.lt', F: 'cinder.face', S: 'cinder.sh', D: 'cinder.dk' },
   px: [
     '................',
     '................',
-    '................',
     '.....KKKKKK.....',
-    '....KFFFSSSK....',
-    '...KKDDDDDDKK...',
-    '..KFSDSSDDDDSK..',
-    '..KFSDSSDDDDSK..',
-    '..KLLLLLLLLLLK..',
-    '.KFSDSSDDDDDDSK.',
-    '.KFSDSSDDDDDDSK.',
-    '.KLLLLLLLLLLLLK.',
-    '..KKKKKKKKKKKK..',
-    '................',
+    '....KLLFFSSK....',
+    '....KDDDDDDKKK..',
+    '....KLSFFSDKLDK.',
+    '...KLFSFFSSKLDK.',
+    '...KLFSFFSFKLDK.',
+    '..KLFSFFSFSSKDK.',
+    '..KLFSFFSFFSSKK.',
+    '..KLFSFFSFFSDK..',
+    '..KLSFFSFFSFDK..',
+    '..KSKKSFKSKKDK..',
+    '...K..KK.K..K...',
     '................',
     '................',
   ],
 });
 
-// An umbrite skirt: a narrow waistband, then the skirt belled out sharply over two hoops of the hollow metal and
-// falling straight from the lower hoop, pleated between them.
+// An umbrite skirt: the dark cloth in two tiers, a narrow one from a high waist band and a full one sewn under it
+// that stands out wider, each falling in folds (umbra.sh) to a hem in shade.
 icon('umbrite_magic_2', {
   pal: { K: 'root.0', L: 'umbra.lt', F: 'umbra.face', S: 'umbra.sh', D: 'umbra.dk' },
   px: [
     '................',
     '................',
+    '................',
     '.....KKKKKK.....',
-    '....KLLLFFFK....',
+    '....KLLLFFSK....',
     '....KDDDDDDK....',
-    '..KKLFSFSSSFKK..',
-    '.KLDDDDDDDDDDFK.',
-    '.KLFSFFSSSSSSFK.',
-    '.KLFSFFSSSSSSFK.',
-    '.KLDDDDDDDDDDFK.',
-    '.KLFSFFSSSSSSFK.',
-    '.KLFSFFSSSSSSFK.',
-    '.KSSSSSSSSSSSSK.',
+    '....KLFSFSSK....',
+    '...KLFSFFSFSK...',
+    '...KLFSFFSFDK...',
+    '.KKLLFFSFFSSDKK.',
+    '.KLLFFSFFSFSSDK.',
+    '.KLFSFFSFFSFSDK.',
+    '.KSSSSSSSSSSSDK.',
     '..KKKKKKKKKKKK..',
     '................',
     '................',
@@ -3486,25 +3487,25 @@ icon('noctrium_magic_2', {
   ],
 });
 
-// An aether skirt: open work, a light waistband hung with separate strips of the islands' cloth, longest at the middle,
-// the air between them.
+// An aether skirt: a light cloth drawn in at a narrow waist under a band, falling in long thin folds that the
+// light catches (aether.lt) and lifting at the hem on a draught, higher on the left.
 icon('aether_magic_2', {
   pal: { K: 'root.0', H: 'aether.hi', L: 'aether.lt', F: 'aether.face', S: 'aether.sh', D: 'aether.dk' },
   px: [
     '................',
-    '................',
-    '...KKKKKKKKKK...',
-    '..KHLLLLFFFFLK..',
-    '..KDDDDDDDDDDK..',
-    '..KLKKKLFKKKFK..',
-    '..KLK.KLFK.KFK..',
-    '..KLK.KLFK.KFK..',
-    '..KSK.KLFK.KSK..',
-    '...K..KLFK..K...',
-    '......KLFK......',
-    '......KSSK......',
-    '.......KK.......',
-    '................',
+    '......KKKK......',
+    '.....KHLLFK.....',
+    '.....KDDDDK.....',
+    '....KLLFFSSK....',
+    '....KLFLFSSK....',
+    '...KLLFLFFSSK...',
+    '...KLFFLFFSSK...',
+    '..KLLFFLFFFSSK..',
+    '..KLFFLFFSFSSK..',
+    '..KKLFLFFSFFSSK.',
+    '...KKLFFSFFSDDK.',
+    '.....KKKKSSDDK..',
+    '.........KKKK...',
     '................',
     '................',
   ],
