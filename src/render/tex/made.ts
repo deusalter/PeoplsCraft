@@ -907,7 +907,7 @@ tile('cairn_base', {
 // floor holding that kind's lees; no lit lip, so the line reads sunk and not inlaid.
 tile('altar1', {
   kind: 'polished', rot: 'none',
-  pal: { h: 'stone.face', a: 'stone.sh', b: 'stone.dk', c: 'stone.pit', d: 'root.1', g: 'growth.dk' },
+  pal: { h: 'stone.face', a: 'stone.sh', b: 'stone.dk', c: 'stone.pit', d: 'root.1', g: 'growth' },
   v: [
     {
       px: [
@@ -957,7 +957,7 @@ tile('altar1', {
 // floor holding that kind's lees; no lit lip, so the line reads sunk and not inlaid.
 tile('altar1_top', {
   kind: 'polished', rot: 'none',
-  pal: { b: 'stone.dk', c: 'stone.pit', d: 'root.1', g: 'growth.dk' },
+  pal: { b: 'stone.dk', c: 'stone.pit', d: 'root.1', g: 'growth' },
   v: [
     {
       px: [
@@ -1008,7 +1008,7 @@ tile('altar1_top', {
 // floor holding that kind's lees; no lit lip, so the line reads sunk and not inlaid.
 tile('altar2', {
   kind: 'polished', rot: 'none',
-  pal: { h: 'stone.face', a: 'stone.sh', b: 'stone.dk', c: 'stone.pit', d: 'root.1', g: 'brick.sh' },
+  pal: { h: 'stone.face', a: 'stone.sh', b: 'stone.dk', c: 'stone.pit', d: 'root.1', g: 'brick.face' },
   v: [
     {
       px: [
@@ -1057,7 +1057,7 @@ tile('altar2', {
 // floor holding that kind's lees; no lit lip, so the line reads sunk and not inlaid.
 tile('altar2_top', {
   kind: 'polished', rot: 'none',
-  pal: { b: 'stone.dk', c: 'stone.pit', d: 'root.1', g: 'brick.sh' },
+  pal: { b: 'stone.dk', c: 'stone.pit', d: 'root.1', g: 'brick.face' },
   v: [
     {
       px: [
@@ -1107,7 +1107,7 @@ tile('altar2_top', {
 // floor holding that kind's lees; no lit lip, so the line reads sunk and not inlaid.
 tile('altar3', {
   kind: 'polished', rot: 'none',
-  pal: { h: 'stone.face', a: 'stone.sh', b: 'stone.dk', c: 'stone.pit', d: 'root.1', g: 'arm.dk' },
+  pal: { h: 'stone.face', a: 'stone.sh', b: 'stone.dk', c: 'stone.pit', d: 'root.1', g: 'arm' },
   v: [
     {
       px: [
@@ -1156,7 +1156,7 @@ tile('altar3', {
 // floor holding that kind's lees; no lit lip, so the line reads sunk and not inlaid.
 tile('altar3_top', {
   kind: 'polished', rot: 'none',
-  pal: { b: 'stone.dk', c: 'stone.pit', d: 'root.1', g: 'arm.dk' },
+  pal: { b: 'stone.dk', c: 'stone.pit', d: 'root.1', g: 'arm' },
   v: [
     {
       px: [
@@ -1206,7 +1206,7 @@ tile('altar3_top', {
 // floor holding that kind's lees; no lit lip, so the line reads sunk and not inlaid.
 tile('altar4', {
   kind: 'polished', rot: 'none',
-  pal: { h: 'stone.face', a: 'stone.sh', b: 'stone.dk', c: 'stone.pit', d: 'root.1', g: 'cyan.dk' },
+  pal: { h: 'stone.face', a: 'stone.sh', b: 'stone.dk', c: 'stone.pit', d: 'root.1', g: 'lumen.sh' },
   v: [
     {
       px: [
@@ -1256,7 +1256,7 @@ tile('altar4', {
 // floor holding that kind's lees; no lit lip, so the line reads sunk and not inlaid.
 tile('altar4_top', {
   kind: 'polished', rot: 'none',
-  pal: { h: 'stone.face', a: 'stone.sh', b: 'stone.dk', c: 'stone.pit', d: 'root.1', g: 'cyan.dk' },
+  pal: { h: 'stone.face', a: 'stone.sh', b: 'stone.dk', c: 'stone.pit', d: 'root.1', g: 'lumen.sh' },
   v: [
     {
       px: [
@@ -1306,7 +1306,7 @@ tile('altar4_top', {
 // floor holding that kind's lees; no lit lip, so the line reads sunk and not inlaid.
 tile('altar5', {
   kind: 'polished', rot: 'none',
-  pal: { h: 'stone.face', a: 'stone.sh', b: 'stone.dk', c: 'stone.pit', d: 'root.1', g: 'snow.dk' },
+  pal: { h: 'stone.face', a: 'stone.sh', b: 'stone.dk', c: 'stone.pit', d: 'root.1', g: 'snow.sh' },
   v: [
     {
       px: [
@@ -1356,7 +1356,7 @@ tile('altar5', {
 // floor holding that kind's lees; no lit lip, so the line reads sunk and not inlaid.
 tile('altar5_top', {
   kind: 'polished', rot: 'none',
-  pal: { h: 'stone.face', a: 'stone.sh', b: 'stone.dk', c: 'stone.pit', d: 'root.1', g: 'snow.dk' },
+  pal: { h: 'stone.face', a: 'stone.sh', b: 'stone.dk', c: 'stone.pit', d: 'root.1', g: 'snow.sh' },
   v: [
     {
       px: [
@@ -1373,7 +1373,7 @@ tile('altar5_top', {
         'bbbcgbbcgbcgcbbb',
         'bbbbbbcgbbbcgcbb',
         'bbbbbcgbbbbbcgcb',
-        'hbbbbbbbbbbbbcgh',
+        'hbbbbbbbbbbbbcch',
         'aabbbbbbbbbbbbaa',
         'aaabbbbbbbbbbaaa',
       ],
@@ -1391,7 +1391,7 @@ tile('altar5_top', {
         '4442344234232444',
         '4444442344423244',
         '4444423444442324',
-        '5444444444444235',
+        '5444444444444225',
         '5544444444444455',
         '5554444444444555',
       ],
@@ -1407,7 +1407,7 @@ tile('altar5_top', {
 // floor holding that kind's lees; no lit lip, so the line reads sunk and not inlaid.
 tile('altar6', {
   kind: 'polished', rot: 'none',
-  pal: { h: 'stone.face', a: 'stone.sh', b: 'stone.dk', c: 'stone.pit', d: 'root.1', g: 'prism.dk' },
+  pal: { h: 'stone.face', a: 'stone.sh', b: 'stone.dk', c: 'stone.pit', d: 'root.1', g: 'prism.sh' },
   v: [
     {
       px: [
@@ -1456,7 +1456,7 @@ tile('altar6', {
 // floor holding that kind's lees; no lit lip, so the line reads sunk and not inlaid.
 tile('altar6_top', {
   kind: 'polished', rot: 'none',
-  pal: { b: 'stone.dk', c: 'stone.pit', d: 'root.1', g: 'prism.dk' },
+  pal: { b: 'stone.dk', c: 'stone.pit', d: 'root.1', g: 'prism.sh' },
   v: [
     {
       px: [
@@ -1464,15 +1464,15 @@ tile('altar6_top', {
         'bbbbbbcccgbbbbbb',
         'bbbbcgbcgbcgbbbb',
         'bbcgbbbcgbbbccbb',
-        'bcgbbbcggcbbbccb',
+        'bccbbbcggcbbbccb',
         'bcgbbcgbbccbbcgb',
-        'bcgccggddcgccggb',
-        'bcgbbcgddcgbbcgb',
-        'bcgbbbcccgbbbcgb',
-        'bbccbbbcgbbbcgbb',
-        'bbbcgbbcgbbcgbbb',
-        'bbbbbcgbbcgbbbbb',
-        'bbbbbbbcgbbbbbbb',
+        'bccccggddcgccgcb',
+        'bccbbcgddcgbbccb',
+        'bccbbbcccgbbbccb',
+        'bbccbbbcgbbbccbb',
+        'bbbccbbcgbbccbbb',
+        'bbbbbccbbccbbbbb',
+        'bbbbbbbccbbbbbbb',
         'bbbbbbbbbbbbbbbb',
         'bcbbbbbbbbbbbcbb',
         'bbbbbbbbbbbbbbbb',
@@ -1482,15 +1482,15 @@ tile('altar6_top', {
         '4444442223444444',
         '4444234234234444',
         '4423444234442244',
-        '4234442332444224',
+        '4224442332444224',
         '4234423442244234',
-        '4232233112322334',
-        '4234423112344234',
-        '4234442223444234',
-        '4422444234442344',
-        '4442344234423444',
-        '4444423442344444',
-        '4444444234444444',
+        '4222233112322324',
+        '4224423112344224',
+        '4224442223444224',
+        '4422444234442244',
+        '4442244234422444',
+        '4444422442244444',
+        '4444444224444444',
         '4444444444444444',
         '4344444444444344',
         '4444444444444444',
@@ -1506,7 +1506,7 @@ tile('altar6_top', {
 // floor holding that kind's lees; no lit lip, so the line reads sunk and not inlaid.
 tile('altar7', {
   kind: 'polished', rot: 'none',
-  pal: { h: 'stone.face', a: 'stone.sh', b: 'stone.dk', c: 'stone.pit', d: 'root.1', g: 'eclipse.dk' },
+  pal: { h: 'stone.face', a: 'stone.sh', b: 'stone.dk', c: 'stone.pit', d: 'root.1', g: 'eclipse.sh' },
   v: [
     {
       px: [
@@ -1555,7 +1555,7 @@ tile('altar7', {
 // floor holding that kind's lees; no lit lip, so the line reads sunk and not inlaid.
 tile('altar7_top', {
   kind: 'polished', rot: 'none',
-  pal: { b: 'stone.dk', c: 'stone.pit', d: 'root.1', g: 'eclipse.dk' },
+  pal: { b: 'stone.dk', c: 'stone.pit', d: 'root.1', g: 'eclipse.sh' },
   v: [
     {
       px: [
@@ -1606,7 +1606,7 @@ tile('altar7_top', {
 // floor holding that kind's lees; no lit lip, so the line reads sunk and not inlaid.
 tile('altar8', {
   kind: 'polished', rot: 'none',
-  pal: { h: 'stone.face', a: 'stone.sh', b: 'stone.dk', c: 'stone.pit', d: 'root.1', g: 'clay.sh' },
+  pal: { h: 'stone.face', a: 'stone.sh', b: 'stone.dk', c: 'stone.pit', d: 'root.1', g: 'clay.face' },
   v: [
     {
       px: [
@@ -1656,7 +1656,7 @@ tile('altar8', {
 // floor holding that kind's lees; no lit lip, so the line reads sunk and not inlaid.
 tile('altar8_top', {
   kind: 'polished', rot: 'none',
-  pal: { b: 'stone.dk', c: 'stone.pit', d: 'root.1', g: 'clay.sh' },
+  pal: { b: 'stone.dk', c: 'stone.pit', d: 'root.1', g: 'clay.face' },
   v: [
     {
       px: [

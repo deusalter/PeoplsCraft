@@ -3051,6 +3051,30 @@ flat('torch', {
   ],
 });
 
+// An anvil: drawn from the side rather than as a cube, which read as a block of iron: the horn tapering to a point on
+// the left, the flat face lit along its top, the waist forged narrow and the foot spread on two feet with an arch between.
+flat('anvil', {
+  pal: { K: 'root.0', h: 'iron.hi', l: 'iron.lt', f: 'iron.face', s: 'iron.sh', d: 'iron.dk' },
+  px: [
+    '................',
+    '................',
+    '................',
+    '..KKKKKKKKKKKK..',
+    '.KhhhhhhhhllllK.',
+    '..KlllffffffssK.',
+    '...KKsffffssddK.',
+    '.....KlffssdKK..',
+    '......KlfsdK....',
+    '......KlfsdK....',
+    '....KKlffssdKK..',
+    '...KhlllllffsK..',
+    '..KlfffffffsssK.',
+    '..KsssKKKKKdddK.',
+    '...KKK.....KKK..',
+    '................',
+  ],
+});
+
 // A lantern: an iron frame on a ring, its cap and foot shaded to the right, the flame standing in its glass.
 flat('lantern', {
   pal: { K: 'root.0', e: 'ember', f: 'iron.face', k: 'iron.dk', l: 'iron.lt', o: 'ember.lt', s: 'iron.sh', y: 'ember.hi' },
