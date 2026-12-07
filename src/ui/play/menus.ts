@@ -4,6 +4,12 @@
 // fed from the settings, the saved worlds and the session; each press does what the old web menu's did.
 import { tx } from '../../core/text';
 import { strSeed } from '../../core/noise';
+import { BIOMES } from '../../data/biomes';
+import { groundKind } from '../../data/map';
+import { findSpawn } from '../../sim/rules';
+import { Climate } from '../../world/gen/climate';
+import { KeptPicture, groundJob } from '../kit/parts/chart';
+import { TONES } from './map';
 import { NAME_RE, TOKEN_KEY } from '../../net/protocol';
 import { serverUrl } from '../../net/ws-client';
 import { type GfxSettings, PRESETS } from '../../render/gfx';
@@ -21,6 +27,7 @@ import { type Binding, type ControlsWords, controlsScreen } from '../kit/screens
 import { fallScreen } from '../kit/screens/menus/fall';
 import { type JoinField, type ServerAnswer, joinScreen } from '../kit/screens/menus/join';
 import { loadingScreen } from '../kit/screens/menus/loading';
+import { hostScreen } from '../kit/screens/menus/host';
 import { newWorldScreen } from '../kit/screens/menus/new-world';
 import { pauseScreen } from '../kit/screens/menus/pause';
 import { type Setting, type SettingsTab, settingsScreen } from '../kit/screens/menus/settings';
@@ -573,7 +580,7 @@ export interface TitleApi {
   readonly open: boolean;
 }
 
-type TitleOn = 'home' | 'worlds' | 'new' | 'join' | 'status' | 'say' | 'settings' | 'controls';
+type TitleOn = 'home' | 'worlds' | 'new' | 'join' | 'host' | 'status' | 'say' | 'settings' | 'controls';
 
 /** A refusal from the page or the server as the join screen says it: the field it is about, and its words as they fit
  *  the line under that field. The server's sentences are the host's (src/net/host.ts); those too long for the line
@@ -625,10 +632,28 @@ export function createTitle(host: PlayHost, o: TitleOptions): TitleApi {
     m.bump();
   };
   const play = (w: WorldChoice): void => { api.close(); o.onPlay(w); };
+  // A blank seed is drawn once, so that the ground shown beside the form is the ground made.
+  let drawn = String(Math.floor(Math.random() * 1e9));
+  const seedOf = (): { n: number; seedText: string } => {
+    const seedText = st.seed.trim() || drawn;
+    return { n: /^-?\d+$/.test(seedText) ? Number(seedText) | 0 : strSeed(seedText), seedText };
+  };
   const create = (): void => {
-    const seedText = st.seed.trim() || String(Math.floor(Math.random() * 1e9));
-    const n = /^-?\d+$/.test(seedText) ? Number(seedText) | 0 : strSeed(seedText);
+    const { n, seedText } = seedOf();
+    drawn = String(Math.floor(Math.random() * 1e9));
     play({ id: 'w' + Date.now().toString(36), name: st.name.trim() || tx('menu:name_default'), seed: n, seedText });
+  };
+  /** The seed's first ground for New world: the map's chart round where one comes up, 8 strides to the unit. */
+  const ahead = { pic: new KeptPicture(126, 126), seed: NaN, place: '' };
+  const preview = (): NonNullable<Parameters<typeof newWorldScreen>[0]['preview']> => {
+    const { n } = seedOf();
+    if (n !== ahead.seed) {
+      ahead.seed = n;
+      const cl = new Climate(n), [sx, sz] = findSpawn(cl);
+      ahead.place = BIOMES[cl.biomeAt(sx, sz)]?.name ?? '';
+      ahead.pic.begin(String(n), () => groundJob({ tones: TONES[0], kindAt: (x, z) => groundKind(0, n, cl, x, z) }, 126, 126, 8, sx, sz));
+    }
+    return { picture: ahead.pic, step: () => ahead.pic.step(4), label: tx('ui.menus:seed_ground'), place: ahead.place };
   };
   const del = async (i: number): Promise<void> => {
     const w = st.worlds[i];
@@ -679,11 +704,20 @@ export function createTitle(host: PlayHost, o: TitleOptions): TitleApi {
       case 'new':
         return newWorldScreen({
           words: { title: tx('menu:new_world'), name: tx('menu:name_field'), seed: tx('ui.menus:seed'), seedEmpty: tx('menu:seed_field'), create: tx('menu:create'), back: tx('menu:back') },
-          name: st.name, seed: st.seed, opening: st.opening,
+          name: st.name, seed: st.seed, opening: st.opening, preview: preview(),
           onName: (t) => { const was = !!st.name.trim(); st.name = t; if (was !== !!t.trim()) m.bump(); },
-          onSeed: (t) => { st.seed = t; },
+          onSeed: (t) => { st.seed = t; m.bump(); },
           onCreate: () => { if (st.name.trim()) create(); },
           onBack: () => go('worlds'),
+        }, ui);
+      case 'host':
+        return hostScreen({
+          words: {
+            title: tx('ui.menus:host'), run: tx('ui.menus:host_run'), command: tx('ui.menus:host_command'), at: tx('ui.menus:host_at'),
+            address: tx('ui.menus:host_address'), note: tx('ui.menus:host_note'), join: tx('menu:join.server'), back: tx('menu:back'),
+          },
+          onJoin: () => api.join(),
+          onBack: back,
         }, ui);
       case 'join': {
         const address = here ? null : st.address;
@@ -738,10 +772,12 @@ export function createTitle(host: PlayHost, o: TitleOptions): TitleApi {
         return controlsMenu(ui, 'ground', st.opening, back);
       default:
         return titleScreen({
-          words: { worlds: tx('ui.menus:worlds'), join: here ? tx('menu:join.here', { name: here.name }) : tx('menu:join.server'), settings: tx('menu:settings'), controls: tx('menu:controls') },
+          // on a page a server served, the world is already hosted: Join has its row alone
+          words: { worlds: tx('ui.menus:worlds'), join: here ? tx('menu:join.here', { name: here.name }) : tx('menu:join.server'), settings: tx('menu:settings'), controls: tx('menu:controls'), host: here ? undefined : tx('ui.menus:host') },
           build: o.build, unsaved: o.canSave ? undefined : o.unsaved, behind: behind(ui),
           onWorlds: () => { void refresh().then(() => go('worlds')); },
           onJoin: () => api.join(),
+          onHost: here ? undefined : () => go('host'),
           onSettings: () => go('settings'),
           onControls: () => go('controls'),
         }, ui);

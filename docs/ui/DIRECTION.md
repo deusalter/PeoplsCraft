@@ -3302,7 +3302,7 @@ Size 427 by 240. Material: ground tile. Anchor: the whole screen.
 | N6 | button | 113 | 134 | 200 | 20 | "Create", 17 under the last field, 6 under the cell of its answer |
 | N7 | button | 113 | 158 | 200 | 20 | "Back", 24 under "Create" |
 
-- **Shows.** Two fields.
+- **Shows.** Two fields, and on a screen 400 wide or more the seed's first ground beside them: the form's column moves to x 40 and at x 256 a well 128 wide stands from the first field's top to the foot of Back, "Where you come up" over it as a label stands over a field, the map's chart of the ground round the spawn at 8 strides to the unit (W2's cells, kinds and marks) worked a strip at a time, one's own arrow in `salt` at its middle, and the country's name under it in `stone.lt`. A blank seed is drawn once when the screen opens, so the ground shown is the ground made. On the bare brick nothing of the screen belonged to this world and 60 of every 100 units were empty; under 400 wide the form keeps its column alone.
 - **Clickable.** Fields and buttons.
 - **Keys.** Tab and Shift-Tab move between the fields and buttons, Enter in a field presses "Create", Esc goes back.
 - **First.** Focus in the name field with its text selected.
@@ -3374,6 +3374,10 @@ Size 427 by 240. Material: ground tile. Anchor: the whole screen.
 - **Clickable.** Fields and buttons.
 - **Keys.** Tab order top to bottom, Enter presses "Join", Esc goes back.
 - **First.** Focus in the first empty field.
+
+### Host a world
+
+Join's pair, in the same form: size 427 by 240, the ground tile, the column of 200 at x 113. A world for a crew is kept by the server program on one machine, and a browser cannot take others' connections, so the screen says what to run there and where the crew joins: the title "Host a world"; "On the host's machine, run" over a strip of the field's size sunk in `root.0` with the command in `salt` ("npm start -- --data world"); "The crew joins at" over a second strip ("its address, port 8080"); in the 11 under it, wrapped, in `stone.lt`, that the world runs while that machine does and that eight play at once; then "Join a world" and "Back" as New world's buttons stand. The strips take no focus: they are what is typed elsewhere. On the title, Join a world and Host a world share the second row, two doors 98 wide a unit either side of the column's middle, so that the two read as a pair; on a page a server served, the world is already hosted and Join has the row alone. H on the title opens it, Esc goes back.
 
 ### Pause
 

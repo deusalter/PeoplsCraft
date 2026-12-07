@@ -55,7 +55,7 @@ const LIST_ROWS = 8;
 const g8 = (k: string): GroundTone['marks'] => k as GroundTone['marks'];
 /** Each realm's kinds of ground (src/data/map.ts GROUND_KINDS) in the chart's fixed palette (W2): face, lit, edge,
  *  how high it stands, the marks its plain face carries. */
-const TONES: readonly (readonly GroundTone[])[] = [
+export const TONES: readonly (readonly GroundTone[])[] = [
   [
     { face: 'arm.dk', lit: 'arm', edge: 'arm.dk', height: 0, marks: g8('water'), water: true },
     { face: 'timber.hi', lit: 'salt', edge: 'timber.face', height: 1, marks: g8('sand') },

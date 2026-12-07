@@ -60,6 +60,11 @@ export const SHOTS = [
     open: async (page, ui) => { await ui.press('btn:join'); await page.waitForTimeout(300); await page.keyboard.type('spark.local:8420'); await page.keyboard.press('Tab'); await page.keyboard.type('Posak'); await page.waitForTimeout(200); },
   },
   {
+    name: 'host', query: '',
+    setup: async () => {},
+    open: async (page, ui) => { await ui.press('btn:host'); await page.waitForTimeout(300); },
+  },
+  {
     name: 'join-wait', query: '',
     // an address nobody answers at: the join under way, with its way out
     setup: async () => {},

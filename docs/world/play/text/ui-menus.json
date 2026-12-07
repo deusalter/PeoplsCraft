@@ -40,5 +40,12 @@
  "ui.menus:name_form": "1 to 16 letters, digits, spaces, _ or -",
  "ui.menus:wait_minute": "Too many tries: wait a minute",
  "ui.menus:coords": "Coordinates",
- "ui.menus:tip.coords": "Writes where you stand under the compass"
+ "ui.menus:tip.coords": "Writes where you stand under the compass",
+ "ui.menus:seed_ground": "Where you come up",
+ "ui.menus:host": "Host a world",
+ "ui.menus:host_run": "On the host's machine, run",
+ "ui.menus:host_command": "npm start -- --data world",
+ "ui.menus:host_at": "The crew joins at",
+ "ui.menus:host_address": "its address, port 8080",
+ "ui.menus:host_note": "The world runs while that machine does. Eight at once."
 }

@@ -8,7 +8,7 @@ import { firstFocus } from '../books-common';
 import { centreX } from '../../font/measure';
 import { wrap } from '../../font/wrap';
 
-export interface TitleWords { worlds: string; join: string; settings: string; controls: string }
+export interface TitleWords { worlds: string; join: string; settings: string; controls: string; /** Join's pair, beside it on its row. */ host?: string }
 
 /** A picture the title stands over, filling the screen, and where it wants the mark and the doors. */
 export interface TitleBehind {
@@ -27,6 +27,8 @@ export interface TitleView {
   behind?: TitleBehind;
   onWorlds(): void;
   onJoin(): void;
+  /** Host a world, the door beside Join's; with none, Join has the row alone. */
+  onHost?(): void;
   onSettings(): void;
   onControls(): void;
 }
@@ -41,7 +43,11 @@ export const titleScreen: Screen<TitleView> = (v, ui) => {
     ['btn:worlds', v.words.worlds, v.onWorlds], ['btn:join', v.words.join, v.onJoin],
     ['btn:settings', v.words.settings, v.onSettings], ['btn:controls', v.words.controls, v.onControls],
   ];
-  const kids: Node[] = [titleMark({ cx: 213, y: markY }), ...doors.map(([id, label, on], i) => button({ id, x: 113, y: doorsY + i * 24, w: 200, label, onPress: on }))];
+  // Join and Host share a row, two doors of 98 a unit either side of the column's middle: a pair, as the two screens are
+  const host = v.onHost && v.words.host ? { label: v.words.host, on: v.onHost } : null;
+  const kids: Node[] = [titleMark({ cx: 213, y: markY }), ...doors.flatMap(([id, label, on], i) => (host && id === 'btn:join'
+    ? [button({ id, x: 113, y: doorsY + i * 24, w: 98, label, onPress: on }), button({ id: 'btn:host', x: 215, y: doorsY + i * 24, w: 98, label: host.label, onPress: host.on })]
+    : [button({ id, x: 113, y: doorsY + i * 24, w: 200, label, onPress: on })]))];
   // Over the bare tile the warning stands between the mark and the doors (A2); over the picture that place is the
   // house's roof, so it stands under the last door, on the stone.
   if (v.unsaved) {
@@ -63,6 +69,7 @@ export const titleScreen: Screen<TitleView> = (v, ui) => {
     key: (e: { key: string }) => {
       if (e.key === 'w' || e.key === 'W') { v.onWorlds(); return true; }
       if (e.key === 'j' || e.key === 'J') { v.onJoin(); return true; }
+      if ((e.key === 'h' || e.key === 'H') && v.onHost) { v.onHost(); return true; }
     },
   };
   let root: Node;
