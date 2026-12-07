@@ -285,11 +285,11 @@ tile('bedrock', {
 // Common rock, jointed finer than a stride. Round 4 (TEXTURES.md): four tone groups of two quiet variants, read by
 // patches many blocks across, from a lit group to a shaded one; each quiet variant is the shade step broken by small
 // chips and planes of the steps beside it, none large enough to be found again, the lightest and darkest steps only
-// as single chips and pits beside them. One rare variant in ten carries a mark the eye can find: an opened joint, drawn
+// as single chips and pits beside them. One rare variant in sixteen carries a mark the eye can find: an opened joint, drawn
 // on rock as dense as the middle groups' so that it is no paler or darker square in any patch.
 // It turns freely, so no light is painted in; the heights carry the form.
 tile('stone', {
-  kind: 'matte', rot: 'turn', rare: 10,
+  kind: 'matte', rot: 'turn', rare: 16,
   pal: { h: 'stone.lt', l: 'stone.face', f: 'stone.sh', s: 'stone.dk', j: 'stone.pit' },
   v: [
     { g: 0,
