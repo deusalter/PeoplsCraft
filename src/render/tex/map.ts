@@ -53,7 +53,7 @@ export function tile(name: string, def: TileDef): void {
 }
 /** A marked country variant (TEXTURES.md 4.1): a quiet variant with the country's mark drawn into it once. */
 export interface Marked { pal: Readonly<Record<string, PalEntry>>; v: Variant }
-/** By tile name, then by biome key: the marked variants laid on one block in eight of that country. */
+/** By tile name, then by biome key: the marked variants laid on one block in fourteen of that country. */
 export const MARKS = new Map<string, Readonly<Record<string, Marked>>>();
 /** Register a tile's marked country variants. A malformed one fails at page start, as a malformed tile does. */
 export function marks(name: string, m: Readonly<Record<string, Marked>>): void {

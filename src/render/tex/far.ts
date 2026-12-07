@@ -4527,12 +4527,12 @@ tile('riftstone', {
 // flakes lie open to the light, the darkest with more pits; one rare variant in twelve holds a stone of riftstone.
 // The flakes lie flat and take the light from above, so it mirrors only.
 tile('skysoil', {
-  kind: 'matte', rot: 'mirror', rare: 12,
+  kind: 'matte', rot: 'turn', rare: 12,
   pal: { l: 'rift.lt', b: 'rift.face', c: 'rift.sh', d: 'rift.dk', e: 'rift.pit' },
   v: [
     { g: 0,
       px: [
-        'dccddddddddddcbc',
+        'dccddddddddddccc',
         'dddddcccdddddddd',
         'dccdddeddddddccd',
         'dddddddddcccdddd',
@@ -4570,7 +4570,7 @@ tile('skysoil', {
     },
     { g: 0,
       px: [
-        'dddcbcdddddddddd',
+        'dddcccdddddddddd',
         'dddededddddddddd',
         'cccdcbcbbcdddccc',
         'ddedddeddddddddd',
@@ -4584,7 +4584,7 @@ tile('skysoil', {
         'cccddcccdddddddd',
         'ededddddcbcdccdd',
         'ddddddddddddeddd',
-        'bcddcbccdccdcbcb',
+        'ccddcbccdccdcbcc',
         'eddddddddeeddeed',
       ],
       h: [
@@ -4613,7 +4613,7 @@ tile('skysoil', {
         'dddddddddddedeed',
         'dccbccdddddddddd',
         'dddededddddddddd',
-        'ccddccddddddddcb',
+        'ccddccddddddddcc',
         'dedddddccdeddddd',
         'cccddddddddddddc',
         'edddddeeddddddde',
@@ -4660,7 +4660,7 @@ tile('skysoil', {
         'ccddccbdddecccdc',
         'ddddddecccddeddd',
         'dddddddddddddddd',
-        'ddddddccccccdccb',
+        'ddddddccccccdccc',
         'ccdddddedddedeed',
       ],
       h: [
@@ -4722,7 +4722,7 @@ tile('skysoil', {
     },
     { g: 2,
       px: [
-        'ebcddddcbcbccedd',
+        'eccddddccccccedd',
         'deddddddddeedddd',
         'ddddddddeedddddd',
         'dcbbcccddddddddd',
@@ -4731,13 +4731,13 @@ tile('skysoil', {
         'ddcccddddddddddd',
         'ddeeeddddddddedd',
         'dddddddddddddedd',
-        'cddddddddddddccb',
+        'cddddddddddddccc',
         'ddddddddddddddde',
         'ddcccccddddddedd',
         'dddddddddddddddd',
         'dddddddddddccccd',
         'edddddddddddeddd',
-        'bdddddddddddddcc',
+        'cdddddddddddddcc',
       ],
       h: [
         '3554444555555344',
@@ -5873,7 +5873,7 @@ tile('cloud', {
 // its lower lip. Round 4: three tone groups from shallow fissures to deep blue ones; the healed scar of a fallen
 // branch only in a rare variant, one cell in ten, never stuck on every block. It mirrors only.
 tile('star_log', {
-  kind: 'matte', rot: 'mirror', rare: 10,
+  kind: 'matte', rot: 'none', rare: 10,
   pal: { h: 'snow.hi', l: 'snow.lt', f: 'snow.face', s: 'snow.sh', d: 'snow.dk', a: 'aether.sh', b: 'aether.dk' },
   v: [
     { g: 0,

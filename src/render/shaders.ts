@@ -244,8 +244,9 @@ vec4 tileTex(vec2 uv, float layer) {
         else k = mod(floor(hb / 8.0), vTile.y);
         if (k > 0.5) layer = vTile.x + k - 1.0;
       }
-      // one block in eight of a country that marks this tile takes the marked variant instead (TEXTURES.md 4.3)
-      if (vMark > 0.5 && mod(floor(hb / 64.0), 8.0) < 0.5) layer = vMark;
+      // one block in fourteen of a country that marks this tile takes the marked variant instead (TEXTURES.md 4.3); at
+      // one in eight the marks stood a block or two apart and read as a lattice on a cliff
+      if (vMark > 0.5 && hb < ${(4096 / 14).toFixed(1)}) layer = vMark;
       // mirror, then quarter turn, as one matrix M = R * S, applied once to the texel, the footprint and the axes
       float sm = (vTile.z > 1.5 && mod(hb, 2.0) > 0.5) ? -1.0 : 1.0;
       float r = vTile.z > 2.5 ? mod(floor(hb / 2.0), 4.0) : 0.0;

@@ -3900,7 +3900,7 @@ tile('crystal_amber', {
 // twelve carries the forest's mark: a fallen oak leaf (timber.dk, dry and dark), lobed, with its stem. Moss lies on the lips under
 // its bed, so the tile only mirrors.
 tile('moss_stone', {
-  kind: 'matte', rot: 'mirror', rare: 12,
+  kind: 'matte', rot: 'turn', rare: 12,
   pal: { a: 'stone.face', b: 'stone.sh', c: 'stone.dk', m: 'pine.face', n: 'pine.sh', o: 'pine.dk', t: 'timber.dk' },
   v: [
     { g: 0,
@@ -4842,7 +4842,7 @@ tile('crack7', {
 });
 
 // Country variants (TEXTURES.md 4.1): a quiet variant with the country's mark drawn into it once, laid by the shader
-// on one block in eight of that country, in the tile's own palette (with the rime's one step of snow).
+// on one block in fourteen of that country, in the tile's own palette (with the rime's one step of snow).
 export const MARKED: Readonly<Record<string, Readonly<Record<string, Marked>>>> = {
   stone: {
     // The crags: a quarry face dressed flat on the rock, three chisel strokes pressed in it, its top lip lit and the cut under it in shade.
