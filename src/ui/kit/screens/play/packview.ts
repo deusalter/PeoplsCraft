@@ -154,14 +154,15 @@ function doesLines(text: string, first: number, rest: number): string[] {
  * letters ("Feeders near cho…") on the one page meant to say what states do. A row that will not stand whole above
  * the panel's foot is left to the HUD.
  */
-function statesParts(v: PackView): Node[] {
-  const rw = BODY_W - 16, tw = rw - 22;
-  const out: Node[] = [ink(8, 6, v.statesTitle)];
-  if (!v.states.length) out.push(ink(8, 24, v.noStates, 'ink.faded', rw));
-  let y = 24;
+function statesParts(v: PackView, w = BODY_W, foot = BODY_H, top = 24): Node[] {
+  const rw = w - 16, tw = rw - 22;
+  // the narrow tab's slab carries the title in its own title row
+  const out: Node[] = top === 24 ? [ink(8, 6, v.statesTitle)] : [];
+  if (!v.states.length) out.push(ink(8, top, v.noStates, 'ink.faded', rw));
+  let y = top;
   for (const s of v.states) {
     const does = doesLines(s.does, tw, rw), h = Math.max(22, 13 + does.length * 10);
-    if (y + h > BODY_H - 4) break;
+    if (y + h > foot - 4) break;
     out.push({
       id: s.id, x: 8, y, w: rw, h, takes: true,
       paint: (sf) => {
@@ -277,27 +278,36 @@ function wide(v: PackView, ui: Ui): Node {
   return overWorld(ui, win, kids, { outside: () => v.outside() });
 }
 
-/** Under 400 units of width: the main slab alone with side tabs; Body and Making replace its upper 92 units. */
+/**
+ * Under 400 units of width: the main slab alone with four side tabs, Pack, Body, States and Making. Body and Making
+ * replace its upper 92 units; States, which has nothing to do with the pack, takes the whole slab, so that at 640 the
+ * states can still be read in full somewhere other than the HUD's frames. In Making the two hands' grid, the arrow and
+ * the result stand at the upper left in the wide slab's order, and the search and Can make beside them, over a well as
+ * wide as the slab: with the grid at the right there was no room for the arrow between it and the result.
+ */
 function narrow(v: PackView, ui: Ui): Node {
   const win = place(ui, 176 + 21, 182);
   const tab = v.narrowTab, w = v.words;
   const upper: Node[] = [];
   if (tab === 1) upper.push(...bodyParts(v, true).filter((n) => n.y < 92));
-  if (tab === 2) {
+  if (tab === 3) {
     const g = v.grid;
     upper.push(
-      ...recipeControls({ b: v.b, st: v.making.st, src: v.making.src, id: 'pack.recipes', x: 0, y: 0, h: 92, ramp: 'clay', wellH: 38, hintY: 92 }),
-      stackGrid(v.b, { store: g.store, x: 112, y: 16, cols: 2, rows: 2, ramp: 'clay', each: (i) => ({ missing: g.ghost[i] ?? undefined }) }),
-      resultSlot(v, 150, 25),
+      stackGrid(v.b, { store: g.store, x: 8, y: 16, cols: 2, rows: 2, ramp: 'clay', each: (i) => ({ missing: g.ghost[i] ?? undefined }) }),
+      progressArrow({ x: 48, y: 28, f: g.matched ? 1 : 0, ramp: 'clay' }),
+      resultSlot(v, 74, 25),
+      ...recipeControls({ b: v.b, st: v.making.st, src: v.making.src, id: 'pack.recipes', x: 0, y: 0, h: 92, ramp: 'clay', wellH: 38, hintY: 92, wellW: 160, controlsX: 98, searchW: 70 }),
     );
   }
+  const title = [w.pack, v.name, w.states, w.making][tab] ?? w.pack;
   const main = tabbedSlab({
     id: 'pack.narrow', x: 21, y: 0, w: 176, h: 182, ramp: 'clay', edge: 'left',
-    title: tab === 0 ? w.pack : tab === 1 ? v.name : w.making, titleRoom: titleButtons(v, tab === 0).room,
-    tabs: [{ id: 'tab:pack', icon: 'mark:pack', name: w.pack }, { id: 'tab:body', icon: 'mark:body', name: w.body }, { id: 'tab:making', icon: 'mark:patterns', name: w.making }],
+    title, titleRoom: titleButtons(v, tab === 0).room,
+    tabs: [{ id: 'tab:pack', icon: 'mark:pack', name: w.pack }, { id: 'tab:body', icon: 'mark:body', name: w.body },
+      { id: 'tab:states', icon: 'mark:states', name: w.states }, { id: 'tab:making', icon: 'mark:patterns', name: w.making }],
     chosen: tab,
     onTab: (i) => v.onNarrowTab(i),
-    kids: [...mainParts(v, tab === 0, tab === 0), ...upper],
+    kids: tab === 2 ? statesParts(v, 176, 182, 18) : [...mainParts(v, tab === 0, tab === 0), ...upper],
   });
   return overWorld(ui, win, [main], { outside: () => v.outside() });
 }

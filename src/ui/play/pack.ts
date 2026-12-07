@@ -90,7 +90,7 @@ export function packWindow(g: PlayGame, tab: PackTab, opens: PackOpens): PlayWin
   const hand = new GameHand(g);
   const ms = makingState();
   let bench: Bench | null = null;
-  let tabI = tab === 'states' ? 1 : tab === 'making' ? 2 : 0, narrowTab = tab === 'making' ? 2 : tab === 'body' ? 1 : 0;
+  let tabI = tab === 'states' ? 1 : tab === 'making' ? 2 : 0, narrowTab = tab === 'making' ? 3 : tab === 'states' ? 2 : tab === 'body' ? 1 : 0;
   let preview: number | null = null, local = 0;
   const bump = (ui: Ui): void => { local++; ui.invalidate(); };
 
