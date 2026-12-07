@@ -125,10 +125,13 @@ export interface AskPage {
   carry: { line: string; have: number; need: number }[];
   /** "Pays 40 {lees}", or the state's word for a met or lapsed ask, in ink.faded. */
   pay: string; payFaded: boolean;
-  /** "Give", drawn only while it can be pressed. */
+  /** "Give" while it can be pressed. */
   give: (() => void) | null;
-  /** Under it, what to do: "Bring what is asked, then Give", or where to go. */
-  how: string;
+  /** While the ask stands and too little is carried, Give drawn disabled with this as its tooltip ("Bring what is
+   *  asked, then Give"); null once the ask is met or lapsed, when no Give is drawn. */
+  giveWhy: string | null;
+  /** Under it, where to go for what is asked; null when the ask says nothing of where. */
+  how: string | null;
 }
 
 export interface ShopWords extends PackWords { give: string }
@@ -180,16 +183,26 @@ function askParts(b: Bench, a: AskPage, words: ShopWords): Node[] {
   // it, then what to do. Pinned to fixed rows they left two bands of 25 empty clay between them.
   let y = 30 + Math.max(10, said.h) + 8;
   a.carry.slice(0, 2).forEach((c, i) => {
-    // the one strip of a carried count, as the journal's Asked page draws it (A9b)
+    // the one strip of a carried count, as the journal's Asked page draws it (A9b): its line and channel 18 tall, 4 clear
     out.push(...carryStrip(8, y, 160, c.line, c.have, c.need).map((n, k) => (k ? n : { ...n, id: `ask.carry.${i}` })));
     y += 22;
   });
-  if (a.carry.length) y += 4;
-  out.push(clayLine('ask.pay', 8, y + 2, a.give ? 108 : 160, a.pay, a.payFaded ? 'ink.faded' : 'ink'));
-  if (a.give) { const give = a.give; out.push(button({ id: 'btn:give', x: 122, y, w: 46, h: 14, ramp: 'clay', label: words.give, onPress: () => { give(); b.after(); } })); }
-  y += 16 + 4;
-  const how = box(a.how, 160, Math.max(1, Math.floor((UPPER_FOOT - y) / 10)));
-  out.push({ id: 'shop.legend', x: 8, y, w: 160, h: Math.max(10, how.h), read: { text: a.how }, paint: (s) => { for (const l of how.lines) s.text(l.text, 0, l.y, 'ink.faded'); } });
+  // Give stands on the pay's row at the right margin whenever the ask stands, disabled with its reason while too little
+  // is carried: drawn only once it could be pressed, the hint "then Give" named a button that was nowhere.
+  const shown = !!a.give || !!a.giveWhy;
+  out.push(clayLine('ask.pay', 8, y + 2, shown ? 108 : 160, a.pay, a.payFaded ? 'ink.faded' : 'ink'));
+  if (shown) {
+    const give = a.give, why = a.giveWhy;
+    out.push({
+      ...button({ id: 'btn:give', x: 122, y, w: 46, h: 14, ramp: 'clay', label: words.give, disabled: !give, onPress: () => { if (give) { give(); b.after(); } } }),
+      ...(why && !give ? { tip: (): Tip => ({ lines: [{ text: why, c: 'salt' }], delay: 0.2 }) } : {}),
+    });
+  }
+  y += 14 + 8;
+  if (a.how) {
+    const how = box(a.how, 160, Math.max(1, Math.floor((UPPER_FOOT - y) / 10)));
+    out.push({ id: 'shop.legend', x: 8, y, w: 160, h: Math.max(10, how.h), read: { text: a.how }, paint: (s) => { for (const l of how.lines) s.text(l.text, 0, l.y, 'ink.faded'); } });
+  }
   return out;
 }
 
