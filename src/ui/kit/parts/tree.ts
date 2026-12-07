@@ -139,7 +139,7 @@ export function tree(o: TreeOpts): Node {
       const l = lv(live, n.force);
       s.map(NODE_FRAMES[n.shape][n.state], 0, 0);
       // A locked node shows only the outline of what it holds, and the lock where a slot puts it.
-      if (n.state === 'locked') s.icon(n.icon, 5, 5, 'flat', 'root.3');
+      if (n.state === 'locked') s.icon(n.icon, 5, 5, 'flat', 'root.4');
       else s.icon(n.icon, 5, 5);
       if (n.ranks) paintRanks(s, n.shape, n.ranks[0], n.ranks[1], n.state === 'locked');
       if (n.state === 'locked') s.map(LOCK, NODE_LOCK[n.shape][0], NODE_LOCK[n.shape][1]);
