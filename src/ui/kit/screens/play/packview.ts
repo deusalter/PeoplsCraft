@@ -140,45 +140,54 @@ function bodyParts(v: PackView, narrow: boolean): Node[] {
   return out;
 }
 
-/** What a state does: its first line `first` wide beside the icon, the rest `rest` wide under it. */
-function doesLines(text: string, first: number, rest: number): string[] {
-  if (!text) return [];
-  const head = wrap(text, first)[0]?.text ?? '';
-  const tail = text.slice(head.length).trim();
-  return [head, ...(tail ? wrap(tail, rest).map((l) => l.text) : [])];
-}
-
 /**
- * The States tab: its title, then from 18 under it one row to each state the HUD shows, in the HUD's order, as many as
- * stand above the panel's foot: its framed icon, its name on the first line in the colour of what it does to the body
- * and the time left right-aligned on that line, blood.dk under ten seconds; under it, in faded ink, what it does in
- * full, its first line beside the icon and the rest under the icon across the row. On one line it was cut at twenty
- * letters ("Feeders near cho…") on the one page meant to say what states do. A row that will not stand whole above
- * the panel's foot is left to the HUD.
+ * The States tab: its title, then from 18 under it one row to each state the HUD shows, in the HUD's order: its framed
+ * icon, its name on the first line in the colour of what it does to the body and the time left right-aligned on that
+ * line; under the name, in faded ink, what it does, every line hung from the name's left edge, never back under the
+ * icon (a wrapped line that came back to the margin broke the column). Every state stands: where all of them whole do
+ * not fit above the panel's foot, what each does is cut to its first line, and where even that does not fit, each is a
+ * row of its name and time alone, what it does in its tooltip. Rows left to the HUD for want of room hid six of nine
+ * states and left a quarter of the panel bare. The last ten seconds are blood.dk on a harm and ember.dk on a help:
+ * refusal red on a help said it was harming.
  */
 function statesParts(v: PackView, w = BODY_W, foot = BODY_H, top = 24): Node[] {
   const rw = w - 16, tw = rw - 22;
   // the narrow tab's slab carries the title in its own title row
   const out: Node[] = top === 24 ? [ink(8, 6, v.statesTitle)] : [];
   if (!v.states.length) out.push(ink(8, top, v.noStates, 'ink.faded', rw));
+  const room = foot - 4 - top;
+  const linesOf = (s: PackView['states'][number], most: number): string[] => {
+    if (!s.does || most <= 0) return [];
+    const l = wrap(s.does, tw).map((q) => q.text);
+    return l.length <= most ? l : [cut(l.slice(0, most).join(' '), tw)];
+  };
+  // bare rows close up to the frames' own 18 when 20 apart they do not all stand
+  let bare = 20;
+  const height = (n: number): number => (n ? 12 + n * 10 : bare);
+  const fits = (most: number): boolean => v.states.reduce((h, s) => h + height(linesOf(s, most).length), 0) <= room;
+  const most = fits(9) ? 9 : fits(1) ? 1 : 0;
+  if (!most && !fits(0)) bare = 18;
+  // what is left past the foot is counted in one last row, "+3", as the HUD folds its frames
+  const shown = fits(most) ? v.states.length : Math.floor(room / bare) - 1;
   let y = top;
-  for (const s of v.states) {
-    const does = doesLines(s.does, tw, rw), h = Math.max(22, 13 + does.length * 10);
-    if (y + h > foot - 4) break;
+  for (const s of v.states.slice(0, shown)) {
+    const does = linesOf(s, most), h = height(does.length);
     out.push({
       id: s.id, x: 8, y, w: rw, h, takes: true,
       paint: (sf) => {
-        sf.nine(FRAMED_PLATE, 0, 2, 18, 18, { tint: s.good ? 'growth' : 'blood' });
-        sf.icon(s.icon, 1, 3);
+        const fy = h === 18 ? 0 : 1;
+        sf.nine(FRAMED_PLATE, 0, fy, 18, 18, { tint: s.good ? 'growth' : 'blood' });
+        sf.icon(s.icon, 1, fy + 1);
         const tx = s.time ? rightX(s.time, rw) : rw;
         sf.text(cut(s.name, tx - 22 - 4), 22, 1, s.good ? 'growth.dk' : 'blood.dk');
-        if (s.time) sf.text(s.time, tx, 1, s.low ? 'blood.dk' : 'ink.faded');
-        does.forEach((l, i) => sf.text(l, i ? 0 : 22, 11 + i * 10, 'ink.faded'));
+        if (s.time) sf.text(s.time, tx, 1, s.low ? (s.good ? 'ember.dk' : 'blood.dk') : 'ink.faded');
+        does.forEach((l, i) => sf.text(l, 22, 11 + i * 10, 'ink.faded'));
       },
       tip: () => s.tip,
     });
     y += h;
   }
+  if (shown < v.states.length) { const m = `+${v.states.length - shown}`; out.push(ink(8 + Math.floor((18 - measure(m)) / 2), y + 5, m, 'ink.faded')); }
   return out;
 }
 

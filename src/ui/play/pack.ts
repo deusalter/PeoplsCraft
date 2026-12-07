@@ -133,10 +133,10 @@ export function packWindow(g: PlayGame, tab: PackTab, opens: PackOpens): PlayWin
       states: states.map((s) => ({
         id: `state:${s.key}`, icon: stateIcon(s.key, s.icon), name: s.name, does: s.does || (s.bad ? '' : buffDoes(s.key)) || (s.stacks !== null ? String(s.stacks) : ''),
         time: s.seconds !== null ? clockText(s.seconds) : '', good: !s.bad, low: s.seconds !== null && s.seconds <= 10,
-        // a helping state's line may be cut in its row, so its tooltip says it whole before how it ends
         tip: { lines: [
           { text: s.name, c: s.bad ? 'blood.lt' : 'growth.lt' },
-          ...(!s.bad && buffDoes(s.key) ? [{ text: buffDoes(s.key), c: 'root.4' as const }] : []),
+          // what it does whole, since the row cuts it where the panel has no room
+          ...(s.bad ? (s.does ? [{ text: s.does, c: 'root.4' as const }] : []) : buffDoes(s.key) ? [{ text: buffDoes(s.key), c: 'root.4' as const }] : []),
           { text: s.ends || tx('ui.core:buff_ends'), c: 'root.4' as const },
         ], delay: 0 },
       })),
