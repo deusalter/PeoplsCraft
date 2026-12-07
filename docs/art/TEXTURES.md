@@ -212,6 +212,27 @@ A rare mark at 8 strides is a shape of 5 to 9 texels about two texels wide, as b
 - **Crystal** reads as crystal in a few large facets, each one step, with a lit ridge and a dark crease inside the tile;
   a large lit facet at full glow read as glare, so lit facets glow at 0.3 and the ridge at 1.
 
+### R4.8 What the fourth repaint of the fourth list taught
+
+- **Common rock is quiet.** `stone`'s quiet variants are the plain shade step with a few round lumps of two to six
+  texels one step either side (at most 8% each, so each variant still spans 25 of L*), nothing two steps off, and no
+  heights: single lit chips and pits, and relief on every lump, made a cliff salt and pepper at eight strides and a grey
+  shimmer at thirty. Lumps grown by random walk came out as snakes and glyphs; lumps cut from small ellipses, kept only
+  when they fill most of the box round them, read as pebbles. The patches stay faint by this, which is the price.
+- **A country's mark on raw rock is not a tool mark.** Three strokes over a bar read as a grille on every fourteenth
+  block of a crags cliff; tool marks belong to dressed stone. The crags' mark is a flat flake face, one step lit, cut
+  square on its right, no lip of the lightest step (a lit lip over a dark cut read as a white badge).
+- **Two blocks laid at random as one floor** (the eighth kind's floor is glass and deep rock half and half, by the
+  world's builder, which drawing does not touch) must stand within one step of each other: black glass two steps under
+  deep rock made the block grid the pattern. Glass now sits on `root.2` with ridges of `root.3`.
+- **Gear drawings** were made fill-first and closed by a script (scratch only; the maps are written out whole). What
+  held: a slot keeps one outline and the tiers differ in size, grip, hem and ornament, chosen so no two masks share
+  more than 85%. Spades are an upright blade with square shoulders and a straight dark edge on a socket and a leaning
+  haft (a blade turned 45 degrees is a diamond and reads as a gem); bows are one upper limb mirrored across the
+  anti-diagonal with a salt string on a pure diagonal; totems keep the crossed bones whole and vary the bones' angle and
+  the billet, as the bones' mask outweighs any billet; a mantle is a cape open down the front on its dark lining, since a
+  yoke with a neck hole read as a pot.
+
 ---
 
 ## 0. What is wrong now
