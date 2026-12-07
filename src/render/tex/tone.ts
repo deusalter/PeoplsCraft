@@ -97,6 +97,7 @@ export const toneEven = (raw: number): number => 1 / (1 + Math.exp(-(raw - SPREA
  */
 export function toneVariant(t: Tone, layer: number, x: number, y: number, z: number, hv: number, hr: number): number {
   if (t.rares && hr * t.every < 1) return t.groups * t.per + Math.min(t.rares - 1, Math.floor(hr * t.every * t.rares));
+  if (t.groups < 2) return Math.floor(hv * 512) % t.per;
   const u = toneEven(toneRaw(layer, x, y, z)) + (fract(hv * 61.7) - 0.5) * JITTER;
   const g = Math.max(0, Math.min(t.groups - 1, Math.floor(u * t.groups)));
   return g * t.per + (Math.floor(hv * 512) % t.per);

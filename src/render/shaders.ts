@@ -217,6 +217,8 @@ float toneVariant(vec2 c, float depth, float h, vec3 p) {
   float G = vTone.x, P = vTone.y, R = vTone.z, N = vTone.w;
   float hr = fract((p.x + p.z) * p.y);
   if (R > 0.5 && hr * N < 1.0) return G * P + min(R - 1.0, floor(hr * N * R));
+  // a tile of one group (boards with a rare knot) needs no noise
+  if (G < 1.5) return mod(floor(h * 512.0), P);
   // the block's own position: a top carries x and z in uv; a side its horizontal in uv.x and 255 - y in uv.y
   vec3 b = abs(vNormal.y) > 0.5 ? vec3(c.x, depth, c.y) : abs(vNormal.x) > 0.5 ? vec3(depth, 255.0 - c.y, c.x) : vec3(c.x, 255.0 - c.y, depth);
   uint s = uint(vLayer + 0.5) * 0x9e3779b9u;
