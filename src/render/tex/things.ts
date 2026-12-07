@@ -1429,26 +1429,26 @@ icon('queen_spore', {
   ],
 });
 
-// Kankāl Remains: a broken slab of its pale set matter, dense and banded in layers like old bone, snapped off
-// jagged along its foot.
+// Kankāl's remains: a length of its back with the ribs on it, the spine down the middle in knuckled bones and
+// three pairs of ribs curving out and down from it, pale as old bone, the dark seen between them.
 icon('warden_sigil', {
   pal: { K: 'root.0', a: 'snow.dk', b: 'snow.face', c: 'snow.hi', d: 'snow.lt', f: 'snow.sh' },
   px: [
-    '................',
-    '................',
-    '......KKKK......',
-    '....KKcdddKK....',
-    '...KcddddddbK...',
-    '..KdddbbbbbbfK..',
-    '.KdbffffbbbbffK.',
-    '.KdbbbbbbffbbfK.',
-    '.KddbbffffbbfaK.',
-    '..KdbbbbbbbffaK.',
-    '..KdfffbbbbfaaK.',
-    '...KbbbbfffaaK..',
-    '....KaaKaaKaK...',
-    '.....KK.KK.K....',
-    '................',
+    '.......KK.......',
+    '......KcdK......',
+    '...KKKdbbfKKK...',
+    '..KddbbffbfaaK..',
+    '.KdbKKKbfKKKfaK.',
+    'KdbKKKdbbfKKKfaK',
+    'KdKKdbbffbfaaKaK',
+    'KdKdbKKKbfKKKfaK',
+    'KdKdKKKdbbfKKKaK',
+    'KbKdKdbbffbfaKaK',
+    '.KdbKbKKbfKKaKaK',
+    '..KbKbKdbbfKaKaK',
+    '...KKbKKbfKKaKK.',
+    '.....K.KffK.K...',
+    '........KK......',
     '................',
   ],
 });
@@ -2052,25 +2052,25 @@ icon('gale_emblem', {
   ],
 });
 
-// A Wrist Scale: three great scales of Silahādak stone hung from a gold band, overlapping left over right, each lit
-// along its top and darkening to its rounded foot.
+// The wrist scale: a hide strap closed round the wrist, seen from a little above so its dark inside shows, with
+// one scale of the stone-eating kind riveted on its front, pointed at the foot and lit along its upper left.
 icon('delvers_charm', {
-  pal: { K: 'root.0', a: 'gold.lt', b: 'gold.face', c: 'gold.sh', m: 'stone.hi', n: 'stone.lt', o: 'stone.face', p: 'stone.sh', q: 'stone.dk' },
+  pal: { K: 'root.0', f: 'timber.face', l: 'timber.lt', m: 'stone.hi', n: 'stone.lt', o: 'stone.face', p: 'timber.pit', q: 'stone.sh', r: 'stone.dk', s: 'timber.sh' },
   px: [
     '................',
     '................',
-    '................',
-    '..KKKKKKKKKKKK..',
-    '.KaaaaaaaaaaabK.',
-    '.KbbbbbbbbbbbcK.',
-    '.KmnnomnnomnnoK.',
-    '.KnooqnooqnoopK.',
-    '.KnopqnopqnopqK.',
-    '.KoppqoppqoppqK.',
-    '..KpqKKpqKKpqK..',
-    '...KK..KK..KK...',
-    '................',
-    '................',
+    '....KKKKKKKK....',
+    '..KKllllllllKK..',
+    '.KllfppppppfssK.',
+    'KlfppKKKKKKppfsK',
+    'KlfpKKnnnoKKpfsK',
+    'KlfsKnmnooqKsfsK',
+    '.KlfKnoooqqKfsK.',
+    '..KlKnoooqrKsK..',
+    '...KKnooqqrKK...',
+    '.....KoqqrK.....',
+    '......KqrK......',
+    '.......KK.......',
     '................',
     '................',
   ],
@@ -2265,23 +2265,23 @@ icon('mossheart_sprig', {
   ],
 });
 
-// A Knuckle Band: four iron rings set side by side on a gold grip, their finger holes open, the Eyeglass's lens
-// set blue in the first.
+// The knuckle band: four iron rings in a row, one for each finger, their tops rounded and lit from the left and
+// the light seen through each, welded on a gilt bar that the palm closes on.
 icon('duelists_sigil', {
-  pal: { K: 'root.0', a: 'gold.lt', b: 'gold.face', c: 'gold.sh', e: 'iron.lt', f: 'iron.sh', v: 'aether.face', w: 'aether.lt' },
+  pal: { K: 'root.0', a: 'gold.lt', b: 'gold.face', c: 'gold.sh', d: 'iron.dk', f: 'iron.face', h: 'iron.hi', l: 'iron.lt', s: 'iron.sh' },
   px: [
     '................',
     '................',
-    '...KK.KK.KK.KK..',
-    '..KeeKeeKeeKeeK.',
-    '.KewfeKfeKfeKfK.',
-    '.KevfeKfeKfeKfK.',
-    '.KeffeffeffeffK.',
-    '.KaaaaaaaaaaabK.',
-    '.KbbbbbbbbbbbcK.',
-    '..KccccccccccK..',
-    '...KKKKKKKKKK...',
-    '................',
+    '..KK..KK..KK..K.',
+    '.KhlKKlfKKlfKKlK',
+    'KhlflKlfsKlfsKlf',
+    'KlKKflKKfsKKfsKs',
+    'KlKKflKKfsKKfsKs',
+    'Klffflffsfffsffs',
+    'Kddaaaaaaaaaaabd',
+    '.KKbbbbbbbbbbcKK',
+    '...KKccccccccK..',
+    '.....KKKKKKKK...',
     '................',
     '................',
     '................',
@@ -2336,25 +2336,26 @@ icon('marksman_lens', {
   ],
 });
 
-// Guhamāt Cap: a piece of the rim of its great cap, domed, lit and spotted on top, the gills shaded beneath, two
-// small caps of the feeders that form on it already standing up out of the skin.
+// The Guhamāt cap: a piece cut from the great cap, domed and lit on its crown, the edge of its gills showing
+// dark under the rim, with three young caps of the low feeders standing on it on their stems, as they formed on
+// every piece that fell.
 icon('mycelial_crown', {
-  pal: { K: 'root.0', G: 'umbra.sh', d: 'umbra.pit', f: 'umbra.face', g: 'umbra.dk', h: 'umbra.hi', l: 'umbra.lt', s: 'umbra.sh', w: 'rift.lt' },
+  pal: { K: 'root.0', d: 'umbra.pit', f: 'umbra.face', g: 'umbra.dk', h: 'umbra.hi', l: 'umbra.lt', s: 'umbra.sh', t: 'gloom.lt', u: 'gloom.face', v: 'gloom.sh', w: 'lumen.lt' },
   px: [
     '................',
-    '....KK..........',
-    '...KhlK...KK....',
-    '..KlllsK.KllK...',
-    '...KwKKKKKwK....',
-    '...KfffhfffK....',
-    '..KlffffffssK...',
-    '.KlfffffffsssK..',
-    '.KsssssssssssdK.',
-    '.KgGgGgGgGgGggK.',
-    '..KKKKKKKKKKKK..',
-    '................',
-    '................',
-    '................',
+    '....KKK.........',
+    '...KwtuK...KKK..',
+    '..KwuuuvK.KwtuK.',
+    '...KKvKKKKtuuuvK',
+    '....KvKKtuKKvKK.',
+    '..KKlllluvlllK..',
+    '.KllhffffffffsK.',
+    'KlhfffffffffffsK',
+    'KlfffffffffffssK',
+    'KffffffffffssssK',
+    'KgsgsgsgsgsgsgdK',
+    '.KKddddddddddKK.',
+    '...KKKKKKKKKK...',
     '................',
     '................',
   ],
@@ -2408,26 +2409,26 @@ icon('binders_whistle', {
   ],
 });
 
-// The Shell: iron beaten round a rust lump into the form of a scallop, ribbed from the hinge to the scalloped lip,
-// rust bleeding out at the hinge and down two of its grooves.
+// The shell: a snail's coil seen from the side, its whorls wound in to a pale point at the middle, the open
+// mouth with its pale lip at the lower right, and a bloom of rust on the shoulder where it draws loose iron in.
 icon('magnet_shell', {
-  pal: { K: 'root.0', b: 'brick.face', d: 'iron.dk', f: 'iron.face', h: 'iron.hi', l: 'iron.lt', r: 'brick.lt', s: 'iron.sh' },
+  pal: { K: 'root.0', D: 'clay.dk', F: 'clay.face', H: 'salt', L: 'clay.lt', P: 'clay.pit', R: 'brick.face', S: 'clay.sh', r: 'brick.lt' },
   px: [
     '................',
     '................',
-    '...KK.KK.KK.KK..',
-    '..KllKllKllKllK.',
-    '.KlhlflflflslsK.',
-    '.KlhlflflfsfssK.',
-    '.KlhlflbsfssfdK.',
-    '..KlflfbfsfsdK..',
-    '..KlflflsbfsdK..',
-    '...KlflfsbsdK...',
-    '...KKlflfsdK....',
-    '..KffslfsdssK...',
-    '..KffsrrbdssK...',
-    '...KKKKKKKKK....',
-    '................',
+    '....KKKKKK......',
+    '..KKLLLLrRK.....',
+    '.KLLFFFFrRSK....',
+    'KLFDDDDDDRSSK...',
+    'KLDFFFFFFDSSK...',
+    'KLDFDDDDFDSSKK..',
+    'KLDFDHSDFDSLLLK.',
+    'KLDFDSSDFDLPPPLK',
+    'KFDFFDDFFDLPPPLK',
+    'KFFDFFFFDSLPPLK.',
+    '.KSFDDDDSSLLLK..',
+    '..KSSSSSSKKKK...',
+    '...KKKKKK.......',
     '................',
   ],
 });
@@ -2819,26 +2820,27 @@ icon('elder_lurker_remains', {
   ],
 });
 
-// Dressed Plate: a plate off the store's stone-eater, dressed stone it ate and grew back as its hide: a thick slab
-// with the first comers' three pressed strokes still on it, and a bite out of its right edge.
+// The dressed plate: a slab of the dressed stone the Silahādak ate and grew as its armour, its top edge worn
+// smooth and lit, its face still showing the slanted strokes of the tool that first dressed it, its foot bitten in two
+// places by the teeth of its kind.
 icon('elder_gnawer_remains', {
-  pal: { K: 'root.0', h: 'stone.hi', l: 'stone.lt', f: 'stone.face', s: 'stone.sh', d: 'stone.dk', p: 'stone.pit' },
+  pal: { K: 'root.0', d: 'stone.dk', f: 'stone.face', h: 'stone.hi', l: 'stone.lt', p: 'stone.pit', s: 'stone.sh' },
   px: [
     '................',
-    '................',
-    '.....KKKKKK.....',
-    '...KKhllllfKK...',
-    '..KhllfffffffK..',
-    '.KhlfdfdfdfffsK.',
-    '.KlffffffffffsK.',
-    '.KlffffffffsKK..',
-    '.KlffffffffsK...',
-    '.KffffffffffsK..',
-    '.KssssssssssdK..',
-    '.KdddddddddddK..',
-    '..KppppppppppK..',
-    '...KKKKKKKKKK...',
-    '................',
+    '....KKKKKKKK....',
+    '...KhlllllllK...',
+    '..KlhlllllllfK..',
+    '.KlflllllllfsdK.',
+    '.KlfsfffsffffdK.',
+    '.KlffsfffsfffdK.',
+    '.KlfffsfffsffdK.',
+    '.KlsfffsfffsfdK.',
+    '.KlfsfffsfffsdK.',
+    '.KlffsfffsfffdK.',
+    '..KsssssssssdK..',
+    '...KdddddddpK...',
+    '....KppKKppK....',
+    '.....KK..KK.....',
     '................',
   ],
 });
