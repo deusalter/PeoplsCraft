@@ -194,6 +194,22 @@ A rare mark at 8 strides is a shape of 5 to 9 texels about two texels wide, as b
 - **Bark and the island tree.** Bark is drawn on the dark end of a ramp of its own colour family: the pine's on `clay.pit` with `timber.pit` furrows (the brick ramp read as fired clay); the island tree's on `snow.face` with `snow.dk` lenticels and no step of the aether, whose saturated single texels read as blue dots. A fungus cap lit from above is `none`: mirrored, its folds made vases and faces down every cap.
 - **Item drawings.** One slot, one kind of outline (a hood is an arch open at the throat, a skirt widens downward with folds, a circlet is a band with a stone), and each tier its own make inside it; the mask test holds every pair of a slot under 85%. A block whose thing is not a cube (the anvil) is drawn flat by `flat()` in `things.ts`.
 
+### R4.7 What the third repaint of the fourth list taught
+
+- **A step's distance at noon.** `clay.pit` to `clay.dk` reads in the sheet as one step and at noon as cream on mauve:
+  in lumps of four to twelve texels over two fifths of the tile it was camouflage. Kept to crumbs of one to four texels
+  standing apart, under a sixth of the tile, the same two steps read as soil. Neither a warm step of near the same
+  lightness (`timber.dk`, orange at noon) nor `straw.dk` (mustard) nor the ground a step up (`clay.dk`, which read as
+  sand) did better. Relief of one height on the ground's own colour does not show from eye height at noon.
+- **Two things drawn from one stone** keep the stone's palette and change the laying: `wardstone` is ashlar in a tall
+  and a short course with drafted margins, `cairn_base` a stepped base of three low slab courses. Moss on bricks grows
+  along the bed joints in runs of its own place and length, not as a tuft at a joint.
+- **Made things are drawn as what they are**: gold as one cast block with a bevel (no grain), lumenite as cut gems in
+  an iron setting (not gems in rock), the anvil's top as horn, face and holes, a great stone as the socket its charge
+  sat in and the cut to the worn corner. A slot and a diagonal cut on one face read as the numeral 7; watch for letters.
+- **Crystal** reads as crystal in a few large facets, each one step, with a lit ridge and a dark crease inside the tile;
+  a large lit facet at full glow read as glare, so lit facets glow at 0.3 and the ridge at 1.
+
 ---
 
 ## 0. What is wrong now
@@ -666,7 +682,7 @@ Columns: **ramps** (main ramp first), **kind** (section 5; a second letter is in
 
 | tile | ramps | kind | var | rot | motif |
 | --- | --- | --- | --- | --- | --- |
-| `dirt` | timber (dk, pit), clay (dk, pit) | m | 4 | M | — (two soil steps of two ramps drift across the ring, so it mirrors only) |
+| `dirt` | clay (pit ground, dk crumbs, sh crown), straw.pit, timber (the rare root) | m | 4 groups of 2 + 2 rare | T | — |
 | `grass_top` | turf (tint), timber.dk | l | 4 +7 | T | plains, palewood, forest, bloomvale, swamp, savanna, jungle (marked) |
 | `grass_side` | clay and timber as `dirt` (soil), turf (tint fringe) | m l | 3 | M | — |
 | `sand` | clay (lt to dk) | m | 4 +3 | M | ocean, beach, desert (marked) |
@@ -762,11 +778,11 @@ Columns: **ramps** (main ramp first), **kind** (section 5; a second letter is in
 | tile | ramps | kind | var | rot | motif |
 | --- | --- | --- | --- | --- | --- |
 | `stone_bricks` | stone | p | 2 | N | crags |
-| `mossy_bricks` | stone, pine | p m | 2 | N | crags |
+| `mossy_bricks` | stone, pine | p m | 2 groups of 2 + 1 rare | N | crags |
 | `sandstone_bricks` | clay, straw | p | 2 | N | — |
 | `bricks` | brick, clay.lt (mortar) | m | 2 | N | — |
 | `glass` | snow (cut-out) | g | 3 | N | — |
-| `wardstone` | stone (face to pit), root.3 | p | 2 | N | crags |
+| `wardstone` | stone (face to pit), root (joints) | p | 2 groups of 2 + 1 rare | N | crags |
 | `torch` | timber (sh to pit), ink (the charred head), ember (glow) | m | 1 | M | — |
 | `lantern` | iron, ember (glow) | t | 1 | M | — |
 | `lantern_top` | iron | t | 1 | N | — |
@@ -824,13 +840,13 @@ Columns: **ramps** (main ramp first), **kind** (section 5; a second letter is in
 | `altar7_top` | stone, violet.dk | p | 1 | N | crags |
 | `altar8` | stone, clay.sh | p | 1 | N | crags |
 | `altar8_top` | stone, clay.sh | p | 1 | N | crags |
-| `cairn_base` | stone (sh to pit), root.3 | p | 1 | N | crags |
+| `cairn_base` | stone (face to pit), root (joints) | p | 2 groups of 2 + 1 rare | N | crags |
 | `gilded_bricks` | clay, gold | p t | 2 | N | — |
 | `thatch` | straw | m | 2 | M | — |
-| `brood_nest` | root, blood (cut-out) | m | 3 | T | — |
+| `brood_nest` | root, blood | m | 4 + 2 rare | T | — |
 | `crate` | timber | m | 1 | N | — |
 | `great_fire` | ember, cinder (glow, cut-out) | m | 1 | M | — |
-| `hollow_frame` | root, eclipse.pit | g | 1 | N | — |
+| `hollow_frame` | root (nightglass), eclipse.pit | g | 1 | N | — |
 | `rift_frame` | noct | t | 1 | N | — |
 | `hollow_portal` | umbra, lumen (glow) | — | 4 | M | — |
 | `rift_portal` | aether, rift, ember (glow) | — | 4 | M | — |
@@ -850,7 +866,7 @@ The broken looks are eaten from beneath, in clean bites (nothing on this ground 
 | `gloom_stem` | gloom (hi to sh), iron.lt | m | 3 | M | spore triad |
 | `gloom_stem_top` | gloom | m | 2 | T | spore triad |
 | `gloomcap_teal` | lumen, gloom (glow spots) | m | 2 | T | spore triad |
-| `gloomcap_violet` | eclipse, umbra (glow spots) | m | 2 | T | spore triad |
+| `gloomcap_violet` | umbra, eclipse.lt (glow specks), lumen.lt (triad) | m | 3 groups of 2 + 2 rare | T | spore triad |
 | `gloom_planks` | gloom | m | 2 | N | spore triad |
 | `umbrite_ore` | gloom, umbra | m t | 3 | T | — |
 | `noctrium_ore` | gloom, noct | m t | 3 | T | spire |
@@ -867,7 +883,7 @@ The broken looks are eaten from beneath, in clean bites (nothing on this ground 
 | `aetherium_ore` | rift, aether | m t | 3 | T | — |
 | `prismite_ore` | rift, prism | m t | 3 | T | bitten spire |
 | `cloud` | snow (hi, lt), rift.hi | m | 3 | T | — |
-| `prism_crystal` | prism (glow) | c | 2 | T | bitten spire |
+| `prism_crystal` | prism (glow) | c | 3 + 1 rare | T | bitten spire |
 | `riftstone` | rift | m | 4 | T | — |
 
 ### 9.6 gear (175 icons)
