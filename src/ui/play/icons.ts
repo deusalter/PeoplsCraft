@@ -4,7 +4,9 @@
 import type { Atlas } from '../../render/atlas';
 import type { Icons } from '../../render/icons';
 import { ITEMS } from '../../data/items';
+import { MOBS } from '../../data/mobs';
 import { blockIcon } from './blockicon';
+import { mobIcon } from './mobicon';
 import { HEAD_ICONS } from '../kit/art/heads';
 import { SKILL_MARKS, STATE_MARKS, TAB_MARKS } from '../kit/art/icons';
 import { ICONS as CODEX_ICONS } from '../kit/sample/codex-icons';
@@ -33,6 +35,8 @@ export function iconSource(icons: Icons, atlas?: Atlas): IconSource {
     // a crew member's head (`head:<seat>`) and a picture of the books (`codex:<name>`) are the kit's own art
     if (key.startsWith('head:')) return HEAD_ICONS[key] ?? null;
     if (key.startsWith('codex:')) return CODEX_ICONS[key] ?? null;
+    // a creature with no picture of the books, drawn from its own model (mobicon.ts)
+    if (key.startsWith('mob:')) return mobIcon(MOBS.get(key.slice(4)));
     let v = cache.get(key);
     if (v === undefined) {
       const px = icons.pixels.get(key);

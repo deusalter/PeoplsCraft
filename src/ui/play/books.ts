@@ -190,8 +190,9 @@ const PICTURE: Record<string, string> = {
 /** A subject's picture: the creature's own, the kit's for a place or a people, else the thing it is named by. */
 function iconOf(g: PlayGame, key: string): string {
   const has = (k: string): boolean => g.icons.pixels.has(k) || g.icons.has(k);
-  // a creature with no picture of its own yet stands as the section's mark, never as an empty slot
-  if (!key.includes(':')) { const pic = 'codex:' + (MOBS.get(key)?.elder?.kind ?? key); return CODEX_ICONS[pic] ? pic : 'mark:creatures'; }
+  // a creature with no picture of the books stands as its own model drawn small (mobicon.ts), never the section's
+  // mark: thirteen unmet creatures as one cat head read as a placeholder repeated
+  if (!key.includes(':')) { const pic = 'codex:' + (MOBS.get(key)?.elder?.kind ?? key); return CODEX_ICONS[pic] ? pic : MOBS.has(key) ? 'mob:' + key : 'mark:creatures'; }
   if (PICTURE[key]) return PICTURE[key];
   const [kind, k] = key.split(':');
   if (kind === 'site' && k.startsWith('arena')) return 'codex:place_altar';
