@@ -4019,10 +4019,10 @@ tile('iron_block', {
 });
 
 // Gold cast in a mould: a poured face with the soft ridges where the metal ran and set, each lit on its upper side and
-// shaded under; its brightest only on a ridge or two. No frame.
+// shaded under; old dull gold, its brightest only on a ridge or two. No frame.
 tile('gold_block', {
   kind: 'metal', rot: 'none',
-  pal: { h: 'gold.hi', l: 'gold.lt', g: 'gold.face', s: 'gold.sh', d: 'gold.dk' },
+  pal: { h: 'gold.lt', l: 'gold.face', g: 'gold.sh', s: 'gold.dk', d: 'gold.pit' },
   v: [
     {
       px: [
