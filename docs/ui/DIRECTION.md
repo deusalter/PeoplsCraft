@@ -376,34 +376,34 @@ In each sheet the first line names the glyph, `#` is ink, and the last line is i
 
 **Marks.** The macron is 3 units wide on row 0 for a capital and on row 1 for a lowercase letter, with one empty row under it. Under a macron the capital A, I or U is drawn 6 tall, from row 2; the I under it loses its head serif and keeps its foot, since its macron and a 3-wide head two rows apart read as a doubled bar. `ī` loses its dot to the macron and is 3 wide. `ṭ` is not shown in play today and is drawn so that the codex can show the cutters' words. Any further marked letter is built the same way: a macron as above, a dot under on row 9, an acute as two units rising on rows 0 and 1.
 
-**Symbols.** 18 marks are part of the face and are written in strings by name in braces, as `{lees} 240`. They take the colour of the text round them.
+**Symbols.** 19 marks are part of the face and are written in strings by name in braces, as `{lees} 240`. They take the colour of the text round them.
 
 ```
-tofu   lees     check    cross  right  left   up     down   step  shield   lmb      rmb      mmb      
-.....  .......  .......  .....  .....  .....  .....  .....  ...   .......  .......  .......  .......
-#####  .#####.  .......  .....  .....  .....  .....  .....  ...   #######  .##.##.  .##.##.  .##.##.
-#...#  ..#.#..  ......#  #...#  ..#..  ..#..  ..#..  ..#..  ...   #.....#  ###.#.#  #.#.###  #.###.#
-#...#  .#...#.  .....#.  .#.#.  ...#.  .#...  .###.  ..#..  #..   #.....#  ###.#.#  #.#.###  #.###.#
-#...#  #.....#  #...#..  ..#..  #####  #####  #.#.#  #.#.#  ##.   #.....#  #######  #######  #######
-#...#  #..#..#  .#.#...  .#.#.  ...#.  .#...  ..#..  .###.  ###   .#...#.  #.....#  #.....#  #.....#
-#...#  #.....#  ..#....  #...#  ..#..  ..#..  ..#..  ..#..  ##.   ..#.#..  #.....#  #.....#  #.....#
-#####  .#####.  .......  .....  .....  .....  .....  .....  #..   ...#...  .#####.  .#####.  .#####.
-.....  .......  .......  .....  .....  .....  .....  .....  ...   .......  .......  .......  .......
-.....  .......  .......  .....  .....  .....  .....  .....  ...   .......  .......  .......  .......
-5      7        7        5      5      5      5      5      3     7        7        7        7
+tofu   lees     check    cross  right  left   up     down   step  shield   lmb        rmb        mmb
+.....  .......  .......  .....  .....  .....  .....  .....  ...   .......  .........  .........  .........
+#####  .#####.  .......  .....  .....  .....  .....  .....  ...   #######  .###.###.  .###.###.  .#######.
+#...#  ..#.#..  ......#  #...#  ..#..  ..#..  ..#..  ..#..  ...   #.....#  ####.#..#  #..#.####  #..###..#
+#...#  .#...#.  .....#.  .#.#.  ...#.  .#...  .###.  ..#..  #..   #.....#  ####.#..#  #..#.####  #..###..#
+#...#  #.....#  #...#..  ..#..  #####  #####  #.#.#  #.#.#  ##.   #.....#  #########  #########  #########
+#...#  #..#..#  .#.#...  .#.#.  ...#.  .#...  ..#..  .###.  ###   .#...#.  #.......#  #.......#  #.......#
+#...#  #.....#  ..#....  #...#  ..#..  ..#..  ..#..  ..#..  ##.   ..#.#..  #.......#  #.......#  #.......#
+#####  .#####.  .......  .....  .....  .....  .....  .....  #..   ...#...  .#######.  .#######.  .#######.
+.....  .......  .......  .....  .....  .....  .....  .....  ...   .......  .........  .........  .........
+.....  .......  .......  .....  .....  .....  .....  .....  ...   .......  .........  .........  .........
+5      7        7        5      5      5      5      5      3     7        9          9          9
 
-muda     back     cairn    bed      skull
-.......  .......  .......  .......  .......
-#######  ..#....  ...##..  ...#...  .#####.
-#.....#  .##....  ..###..  ..##...  #######
-#.###.#  #######  .......  ..###..  ##.#.##
-#.#.#.#  .##...#  .#####.  .#####.  ##.#.##
-#.###.#  ..#...#  .......  #######  #######
-#.....#  ......#  #######  #.#.#.#  .#####.
-#######  ..#####  #######  #######  .#.#.#.
-.......  .......  .......  .......  .......
-.......  .......  .......  .......  .......
-7        7        7        7        7
+muda     back     cairn    bed      skull    shift
+.......  .......  .......  .......  .......  .......
+#######  ..#....  ...##..  ...#...  .#####.  ...#...
+#.....#  .##....  ..###..  ..##...  #######  ..#.#..
+#.###.#  #######  .......  ..###..  ##.#.##  .#...#.
+#.#.#.#  .##...#  .#####.  .#####.  ##.#.##  ##...##
+#.###.#  ..#...#  .......  #######  #######  ..#.#..
+#.....#  ......#  #######  #.#.#.#  .#####.  ..#.#..
+#######  ..#####  #######  #######  .#.#.#.  ..###..
+.......  .......  .......  .......  .......  .......
+.......  .......  .......  .......  .......  .......
+7        7        7        7        7        7
 
 ```
 
@@ -419,16 +419,17 @@ muda     back     cairn    bed      skull
 | `{down}` | 5 |
 | `{step}` | 3 |
 | `{shield}` | 7 |
-| `{lmb}` | 7 |
-| `{rmb}` | 7 |
-| `{mmb}` | 7 |
+| `{lmb}` | 9 |
+| `{rmb}` | 9 |
+| `{mmb}` | 9 |
 | `{muda}` | 7 |
 | `{back}` | 7 |
 | `{cairn}` | 7 |
 | `{bed}` | 7 |
 | `{skull}` | 7 |
+| `{shift}` | 7 |
 
-`{tofu}` is drawn for any character the face lacks; chat may contain any. `{lees}` is a jar: the mark for coin wherever coin is counted. `{muda}` is the Deserter's stamped token, a square of glass with a square seal struck in it, written after a number as `{lees}` is. A ring with a cross in it was a disc beside the jar and read at a glance as the same coin. `{back}` is a turned arrow: the mark of a thing that can be bought back. `{cairn}` is three stones stacked: the mark before a line the world or the server speaks in chat. `{bed}` is a flame on a hearth of bricks, as wide as the cell at its foot: drawn as a fire under an arch it was a padlock's shackle over its body, and a work only this bed can do read as a locked one. It is never at a slot's corner, where the lock stands: in a furnace's list of works it stands at the right of each work that only that furnace's bed can do. `{lmb}`, `{rmb}`, `{mmb}` are the mouse with one button filled. `{step}` marks the present step of the Guide. `{shield}` marks defence. `{skull}` stands before the name of a creature that attacks, on the readout (5.27), in that name's `blood.lt`.
+`{tofu}` is drawn for any character the face lacks; chat may contain any. `{lees}` is a jar: the mark for coin wherever coin is counted. `{muda}` is the Deserter's stamped token, a square of glass with a square seal struck in it, written after a number as `{lees}` is. A ring with a cross in it was a disc beside the jar and read at a glance as the same coin. `{back}` is a turned arrow: the mark of a thing that can be bought back. `{cairn}` is three stones stacked: the mark before a line the world or the server speaks in chat. `{bed}` is a flame on a hearth of bricks, as wide as the cell at its foot: drawn as a fire under an arch it was a padlock's shackle over its body, and a work only this bed can do read as a locked one. It is never at a slot's corner, where the lock stands: in a furnace's list of works it stands at the right of each work that only that furnace's bed can do. `{lmb}`, `{rmb}`, `{mmb}` are the mouse with one button filled and the other left hollow, 9 wide so that the hollow is 2 by 2: at 7 wide the two differed by a hole of one unit and could not be told apart in faded ink. `{step}` marks the present step of the Guide. `{shield}` marks defence. `{skull}` stands before the name of a creature that attacks, on the readout (5.27), in that name's `blood.lt`. `{shift}` is the hollow arrow of the Shift key: every hint that needs Shift writes it before the mouse mark, "{shift} {lmb} move to the pack", never the word; hints said "Shift-click" in one window, "Shift {lmb}" in the next and the glyphs alone in a third.
 
 **Shadow.** Text on a dark plate, on the ground tile, on a button or on the world has a shadow: the same glyphs one unit right and one unit down in `root.0`, drawn first. Text on a light face (a slab, a page, a key cap) has none. The shadow is always `root.0` and never a darker copy of the text's colour, so that the palette stays closed.
 

@@ -50,7 +50,7 @@
  "ask.ui:met": "Met",
  "ask.ui:told": "Done. Go back and say so.",
  "ask.ui:lapsed": "No longer asked",
- "ask.ui:pay": "{n} coins",
+ "ask.ui:pay": "{n} lees",
  "toast:ask_new": "{name} asks something.",
  "toast:ask_met": "{name}'s ask is met."
 }

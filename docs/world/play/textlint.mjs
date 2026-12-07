@@ -30,6 +30,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+/** The marks of the text face that a line may hold by name, as `{lmb} lay out`. */
+const FACE_MARKS = new Set(['{lmb}', '{rmb}', '{mmb}', '{shift}']);
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const TEXT = path.join(HERE, 'text');
@@ -200,7 +202,9 @@ export function lint(surfaces, names, files, only = null) {
       if (s !== s.trim()) bad(file, key, 'spaces', 'a space at the start or the end');
       if (/ {2,}/.test(s)) bad(file, key, 'spaces', 'two spaces together');
       // slots
-      const have = s.match(/\{[^{}]*\}/g) ?? [], slots = e.slots ?? [];
+      // the face's marks written by name (src/ui/kit/font/text.ts): a hint writes the mouse and Shift as the marks every
+      // window draws, never as words, and they are letters of the line, not slots the code fills
+      const have = (s.match(/\{[^{}]*\}/g) ?? []).filter((h) => !FACE_MARKS.has(h)), slots = e.slots ?? [];
       for (const sl of slots) { const c = have.filter((h) => h === sl).length; if (c !== 1) bad(file, key, 'slots', `${sl} must be in the text once; it is there ${c} times`); }
       for (const h of new Set(have)) if (!slots.includes(h)) bad(file, key, 'slots', `${h} is no slot of this entry${slots.length ? ` (its slots: ${slots.join(' ')})` : ''}`);
       if (/[{}]/.test(s.replace(/\{[^{}]*\}/g, ''))) bad(file, key, 'slots', 'a brace without its pair');

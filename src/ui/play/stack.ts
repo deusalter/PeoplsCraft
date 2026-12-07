@@ -142,7 +142,7 @@ export function recipeTip(r: Recipe, inv: Inventory, stats: PlayerStats, flags: 
   let most = Infinity;
   for (const [want, n] of needs(r)) {
     const have = haveOf(inv, want);
-    const name = want[0] === '#' ? tx('tip:src.any', { tag: tagName(want.slice(1)) }) : item(want).name;
+    const name = want[0] === '#' ? tx('tip:src.any_in', { tag: tagName(want.slice(1)) }) : item(want).name;
     lines.push({ text: tx('tip:needs_n', { n, item: name, have }), c: have >= n ? 'growth.lt' : 'blood.lt' });
     if (have < n) { const src = sourceOf(want); if (src) lines.push({ text: src, c: 'root.4' }); }
     most = Math.min(most, Math.floor(have / n));
