@@ -43,9 +43,15 @@ async function friend(page, name = 'Wren', token = 'a1') {
 async function charted(page) {
   await ev(page, async () => {
     const g = T.game, p = g.player, x0 = Math.floor(p.x), z0 = Math.floor(p.z);
-    // walk a loop so that more than the spawn's cells are known
-    for (const [dx, dz] of [[120, 0], [120, 120], [0, 120], [-120, 60], [0, 0]]) {
-      await T.cmd(`tp ${x0 + dx} ${T.floor(x0 + dx, 200, z0 + dz) + 1.01} ${z0 + dz}`); await T.run(500);
+    // walk a loop so that more than the spawn's cells are known, in steps of 40 so that the ground walked is one piece
+    // (jumps of 120 left islands that the chart's first zoom does not join)
+    const loop = [[0, 0], [120, 0], [120, 120], [0, 120], [-120, 60], [0, 0]];
+    for (let i = 1; i < loop.length; i++) {
+      const [ax, az] = loop[i - 1], [bx, bz] = loop[i], n = Math.ceil(Math.hypot(bx - ax, bz - az) / 40);
+      for (let k = 1; k <= n; k++) {
+        const x = Math.round(x0 + ax + ((bx - ax) * k) / n), z = Math.round(z0 + az + ((bz - az) * k) / n);
+        await T.cmd(`tp ${x} ${T.floor(x, 200, z) + 1.01} ${z}`); await T.run(250);
+      }
     }
     // an older animal seen, and its nearest site walked to and back
     try {

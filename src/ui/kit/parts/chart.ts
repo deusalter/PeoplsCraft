@@ -2,7 +2,7 @@
 // strip at a time inside a budget of milliseconds each frame, drawn once into a grid of palette indices, and painted
 // from that grid as runs of one colour; it is drawn again only when what it shows changes (a realm, a zoom, a pan, the
 // ground known), never every frame. The marks over it (heads, arrows, pings) are the screen's and are not kept.
-import { MAP_SHORE, MAP_TEXTURE, ROCK, type MapKind, type Texture } from '../art/chart';
+import { MAP_SHORE, MAP_TEXTURE, ROCK, type MarkKind, type Texture } from '../art/chart';
 import { COLOURS, type Colour, ci } from '../palette';
 import { type PixelMap, coded, pixmap } from '../pixmap';
 import type { Surface } from '../surface';
@@ -10,7 +10,7 @@ import type { Surface } from '../surface';
 /** One kind of ground on the chart: its flat face, the lit tone along a side whose neighbour above or to the left stands
  *  lower, the edge tone along a side whose neighbour below or to the right stands lower, how high it stands, the marks
  *  its plain face carries (by the art's kinds), and whether it is water (shallows and surf beside land). */
-export interface GroundTone { face: Colour; lit: Colour; edge: Colour; height: number; marks?: MapKind; water?: boolean }
+export interface GroundTone { face: Colour; lit: Colour; edge: Colour; height: number; marks?: MarkKind; water?: boolean }
 
 /** What the ground of a chart is: the kind at a world point (an index of `tones`), -1 where nobody has walked, and
  *  undefined while it is not worked out and `work` is false. */

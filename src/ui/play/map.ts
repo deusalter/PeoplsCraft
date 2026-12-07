@@ -61,10 +61,10 @@ const TONES: readonly (readonly GroundTone[])[] = [
     { face: 'timber.hi', lit: 'salt', edge: 'timber.face', height: 1, marks: g8('sand') },
     { face: 'growth', lit: 'growth.lt', edge: 'growth.dk', height: 2, marks: g8('grass') },
     { face: 'growth.dk', lit: 'growth', edge: 'root.1', height: 3, marks: g8('forest') },
-    { face: 'stone.lt', lit: 'salt', edge: 'stone.face', height: 4 },
-    { face: 'stone.face', lit: 'stone.lt', edge: 'stone.sh', height: 5 },
+    { face: 'stone.lt', lit: 'salt', edge: 'stone.face', height: 4, marks: g8('cold') },
+    { face: 'stone.face', lit: 'stone.lt', edge: 'stone.sh', height: 5, marks: g8('stone') },
     { face: 'clay.dk', lit: 'clay.sh', edge: 'clay.pit', height: 2 },
-    { face: 'salt', lit: 'salt', edge: 'stone.lt', height: 6 },
+    { face: 'salt', lit: 'salt', edge: 'stone.lt', height: 6, marks: g8('snow') },
   ],
   [
     { face: 'stone.dk', lit: 'stone.sh', edge: 'root.1', height: 3 },
@@ -117,10 +117,11 @@ export function mapWindow(g: PlayGame, close: () => void): PlayWindow {
   const centre = (): { x: number; z: number } => { const c = pan ?? (isStore() ? storeCentre(m) : home) ?? m.centre; return { x: Math.round(c.x), z: Math.round(c.z) }; };
 
   /**
-   * The zoom and centre a realm's chart opens at (DIRECTION, World map, First): the closest zoom at which the known
-   * ground within reach of the farthest zoom, with oneself and the friends in the realm, fills the well but for 4 units
-   * at each side, centred on its middle. Opened at 4, a crew's first ground was a patch of 10 by 13 units in a well of
-   * 168 and six friends within 30 strides were one heap of heads.
+   * The zoom and centre a realm's chart opens at (DIRECTION, World map, First): the closest zoom at which the ground
+   * walked round oneself and the friends in the realm, with them, fills the well but for 4 units at each side, centred
+   * on its middle. The ground taken is the known cells joined to where they stand, a gap of two cells or less still
+   * joining: a patch walked far off (an older animal's site seen once) left the crew's ground a heap at the farthest
+   * zoom, 95 of every 100 units of the well bare parchment. With nobody in the realm, all it knows within reach.
    */
   function fit(): void {
     home = null;
@@ -128,11 +129,23 @@ export function mapWindow(g: PlayGame, close: () => void): PlayWindow {
     const d = realm(), c = m.centre, reach = (CHART_W / 2) * ZOOMS[0];
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
     const take = (x: number, z: number): void => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); };
+    const cells: [number, number][] = [];
     for (let cz = Math.floor((c.z - reach) / CELL); cz <= Math.floor((c.z + reach) / CELL); cz++)
       for (let cx = Math.floor((c.x - reach) / CELL); cx <= Math.floor((c.x + reach) / CELL); cx++)
-        if (g.rpg.known.has(d, cx, cz)) { take(cx * CELL, cz * CELL); take((cx + 1) * CELL, (cz + 1) * CELL); }
-    if (m.me && realm() === g.dim) take(m.me.x, m.me.z);
-    for (const f of m.friends) if (Math.abs(f.x - c.x) <= reach && Math.abs(f.z - c.z) <= reach) take(f.x, f.z);
+        if (g.rpg.known.has(d, cx, cz)) cells.push([cx, cz]);
+    const crew: [number, number][] = [];
+    if (m.me && realm() === g.dim) crew.push([m.me.x, m.me.z]);
+    for (const f of m.friends) if (Math.abs(f.x - c.x) <= reach && Math.abs(f.z - c.z) <= reach) crew.push([f.x, f.z]);
+    const near = (a: [number, number], b: [number, number]): boolean => Math.abs(a[0] - b[0]) <= 3 && Math.abs(a[1] - b[1]) <= 3;
+    const seeds = cells.filter((q) => crew.some(([x, z]) => near(q, [Math.floor(x / CELL), Math.floor(z / CELL)])));
+    let taken = cells;
+    if (seeds.length) {
+      const joined = new Set(seeds), todo = [...seeds];
+      while (todo.length) { const q = todo.pop()!; for (const r of cells) if (!joined.has(r) && near(q, r)) { joined.add(r); todo.push(r); } }
+      taken = cells.filter((q) => joined.has(q));
+    }
+    for (const [cx, cz] of taken) { take(cx * CELL, cz * CELL); take((cx + 1) * CELL, (cz + 1) * CELL); }
+    for (const [x, z] of crew) take(x, z);
     if (x0 > x1) return;
     const half = Math.max(x1 - x0, z1 - z0) / 2, room = CHART_W / 2 - 4;
     let i = ZOOMS.length - 1;
@@ -187,7 +200,7 @@ export function mapWindow(g: PlayGame, close: () => void): PlayWindow {
     const self = g.social.list().find((f) => f.self);
     for (const p of m.places) out.push({ kind: 'place', x: p.x, z: p.z, name: p.killed ? `${p.name} ${tx('map.ui:killed')}` : p.name, glyph: glyphOf(p.kind), grey: p.killed });
     for (const q of m.gates) out.push({ kind: 'place', x: q.x, z: q.z, name: q.far, glyph: 'gate' });
-    for (const h of m.held) for (const r of h.roads) out.push({ kind: 'road', x: r.x, z: r.z, name: tx('ui.crew:road', { n: r.pending }), count: r.pending, here: r.here });
+    for (const h of m.held) for (const r of h.roads) out.push({ kind: 'road', x: r.x, z: r.z, name: tx('ui.crew:road', { n: r.pending }), count: r.pending, here: r.here, away: Math.atan2(r.z - h.z, r.x - h.x) });
     for (const k of m.marks) out.push({ kind: 'mark', x: k.x, z: k.z, name: tx(`mark.name:${['point', 'house', 'danger', 'store', 'stone', 'gate', 'ore', 'path'][k.icon] ?? 'point'}`), icon: k.icon, seat: k.by === null ? undefined : seatOf(k.by), id: k.id });
     for (const n of m.nearEnds) out.push({ kind: 'bed', x: n.x, z: n.z, name: n.mine ? tx('map.ui:bed') : tx('map.ui:near_end', { name: n.name }), seat: seatOf(n.seat), mine: n.mine });
     if (m.bed && !m.nearEnds.some((n) => n.mine)) out.push({ kind: 'bed', x: m.bed.x, z: m.bed.z, name: tx('map.ui:bed'), mine: true });

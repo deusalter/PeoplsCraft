@@ -40,6 +40,9 @@ export interface ChartThing {
   facing?: number;
   /** A road's pending count, and whether one stands at it. */
   count?: number; here?: boolean;
+  /** A road's way out from its stone, in radians on the chart (0 east, a quarter south): its count stands on that side,
+   *  outside the ring, clear of what heaps in the middle. */
+  away?: number;
   /** A mark's id, for a right press. */
   id?: number;
   /** One's own bed, in growth.lt. */
@@ -150,10 +153,14 @@ function paintThing(s: Surface, t: ChartThing, u: number, w: number): void {
       if (t.here) { s.fill(u - 5, w - 5, 11, 1, 'salt'); s.fill(u - 5, w + 5, 11, 1, 'salt'); s.fill(u - 5, w - 4, 1, 9, 'salt'); s.fill(u + 5, w - 4, 1, 9, 'salt'); }
       s.map(ROAD_MARK, u - 3, w - 3);
       if (t.count === undefined) return;
-      const n = String(t.count);
+      const n = String(t.count), nw = measure(n, SMALL);
+      // the count outside the ring on the road's own side; set right of every mark, the west road's stood inside the
+      // ring over the heads heaped at its middle
+      const a = t.away ?? 0, cx = Math.cos(a), cy = Math.sin(a);
+      const [nx, ny] = Math.abs(cx) >= Math.abs(cy) ? (cx >= 0 ? [u + 6, w - 2] : [u - 5 - nw, w - 2]) : cy < 0 ? [u - Math.floor(nw / 2), w - 11] : [u - Math.floor(nw / 2), w + 6];
       // the count ringed in root.0, as the level's figure is
-      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) s.text(n, u + 6 + dx, w - 2 + dy, 'root.0', false, SMALL);
-      s.text(n, u + 6, w - 2, 'salt', false, SMALL);
+      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) s.text(n, nx + dx, ny + dy, 'root.0', false, SMALL);
+      s.text(n, nx, ny, 'salt', false, SMALL);
       return;
     }
     case 'stair':
@@ -222,7 +229,9 @@ function fanned(v: MapView): Map<ChartThing, { u: number; w: number; at: [number
     if (me !== undefined) out.set(heads[me], { u: cu, w: cw, at: at[me] });
     // heads 10 wide with a clear unit between them round the ring, in the order of the way each stands from the middle
     // and turned so that the first lies the way it stands, so that a head lies near the side of the heap its owner does
-    const n = ring.length, r = Math.max(9, Math.ceil(11 / (2 * Math.sin(Math.PI / Math.max(2, n)))));
+    // at least 14 out, so that 4 units of the leader line show between one's arrow and the head: at 9 the head stood
+    // against the arrow with no line between, and a friend at one's own spot read as standing 9 away
+    const n = ring.length, r = Math.max(14, Math.ceil(11 / (2 * Math.sin(Math.PI / Math.max(2, n)))));
     ring.sort((a, b) => Math.atan2(at[a][1] - cw, at[a][0] - cu) - Math.atan2(at[b][1] - cw, at[b][0] - cu));
     const a0 = n ? Math.atan2(at[ring[0]][1] - cw, at[ring[0]][0] - cu) : 0;
     ring.forEach((i, k) => {
