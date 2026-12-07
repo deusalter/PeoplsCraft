@@ -1504,10 +1504,10 @@ tile('sand', {
 // seam and they step only where two patches meet, along a ragged line many blocks long (beds at one set of rows in every
 // variant ruled a cliff like a page). A bed is a pale band of clay.lt grain over a bedding plane of clay.sh a texel high
 // that pinches out somewhere in each block, with a darker band of clay.sh grain under it; a fainter plane crosses part of
-// the block elsewhere. One rare variant in fourteen: a hollow the wind has cut in a soft bed, its roof in shade and its
+// the block elsewhere. One rare variant in sixteen: a hollow the wind has cut in a soft bed, its roof in shade and its
 // sill lit. It mirrors only, so the beds keep their rows.
 tile('sandstone', {
-  kind: 'matte', rot: 'mirror', rare: 14,
+  kind: 'matte', rot: 'mirror', rare: 16,
   pal: { w: 'salt', l: 'clay.lt', f: 'clay.face', s: 'clay.sh', d: 'clay.dk' },
   v: [
     { g: 0,
