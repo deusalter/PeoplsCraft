@@ -3,7 +3,6 @@
 // and every word come from a `MakingSource`: the game's recipes, or the mock's sample (making-mock.ts).
 import type { Node, PointerEv, Tip, Ui } from '../../node';
 import type { Ramp } from '../../palette';
-import { coded } from '../../pixmap';
 import { measure } from '../../font/measure';
 import { box } from '../../font/wrap';
 import { checkbox, field } from '../../parts/controls';
@@ -182,34 +181,13 @@ function cellWell(o: PanelOpts, given: PatternCell[], ui: Ui): Node {
 }
 
 /**
- * The mouse of the panel's foot, 9 by 11 in the host slab's ramp, the button it speaks of filled in ember. The text
- * face's 7 wide {lmb} and {rmb} in faded ink did not show which button was which.
+ * "{lmb} lay out  {rmb} make" in faded ink, the face's mouse marks as the shop's and every window's legend writes them.
+ * A mouse 9 by 11 in the slab's ramp with its button in ember read as a pictogram key beside the cells, and the face's
+ * marks are 9 wide now, their hollow 2 by 2, so the two buttons are told apart.
  */
-const MOUSE = (left: boolean) => coded([
-  '.KKKKKKK.',
-  left ? 'KoOOK122K' : 'K122KoOOK',
-  left ? 'KOOOK224K' : 'K224KOOOK',
-  left ? 'KOOuK244K' : 'K244KOOuK',
-  'KKKKKKKKK',
-  'K1222224K',
-  'K2222224K',
-  'K2222224K',
-  'K2222244K',
-  '.K44444K.',
-  '..KKKKK..',
-], `mouse.${left ? 'left' : 'right'}`);
-const MOUSE_L = MOUSE(true), MOUSE_R = MOUSE(false);
-
-/** "lay out" beside the left button and "make" beside the right, in faded ink. */
-function mouseHint(x: number, y: number, ramp: Ramp, a: string, b: string): Node {
-  const bx = 9 + 3 + measure(a) + 6;
-  return {
-    x, y: y - 1, w: bx + 9 + 3 + measure(b), h: 11,
-    paint: (s) => {
-      s.map(MOUSE_L, 0, 0, ramp); s.text(a, 12, 1, 'ink.faded');
-      s.map(MOUSE_R, bx, 0, ramp); s.text(b, bx + 12, 1, 'ink.faded');
-    },
-  };
+function mouseHint(x: number, y: number, a: string, b: string): Node {
+  const t = `{lmb} ${a}  {rmb} ${b}`;
+  return { x, y, w: measure(t), h: 10, read: { text: t }, paint: (s) => { s.text(t, 0, 0, 'ink.faded'); } };
 }
 
 /** The panel's controls from its top left: search, "Can make", the cells, and the line of what the mouse does. */
@@ -231,7 +209,7 @@ export function recipeControls(o: PanelOpts): Node[] {
     const all = st.canMake ? src.cells({ ...st, canMake: false }) : src.cells(st);
     out.push(inkRight(8 + (o.wellW ?? 98), 6, src.words.of(all.filter((p) => p.makeable).length, all.length), 'ink.faded'));
   }
-  if (o.hintY + 10 <= o.h) out.push(mouseHint(8, o.hintY, o.ramp, src.words.layOut, src.words.make));
+  if (o.hintY + 10 <= o.h) out.push(mouseHint(8, o.hintY, src.words.layOut, src.words.make));
   return out;
 }
 
