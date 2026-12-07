@@ -615,20 +615,20 @@ icon('cinder_shovel', {
   ],
 });
 
-// An umbrite shovel: a deep round scoop of the hollow metal, its rim curled up and lit, the hollow of it dark, on a
-// fungus stem grown with a bend in it.
+// An umbrite shovel: a deep scoop of the hollow metal, its rim curled up and lit along the top, the inside of the scoop
+// falling into shadow towards the haft, on a fungus stem grown with a bend in it.
 icon('umbrite_shovel', {
-  pal: { K: 'root.0', H: 'umbra.hi', L: 'umbra.lt', F: 'umbra.face', S: 'umbra.sh', D: 'umbra.dk', P: 'umbra.pit', a: 'gloom.lt', b: 'gloom.sh' },
+  pal: { K: 'root.0', H: 'umbra.hi', L: 'umbra.lt', F: 'umbra.face', S: 'umbra.sh', D: 'umbra.dk', a: 'gloom.lt', b: 'gloom.sh' },
   px: [
     '................',
     '.........KKKK...',
     '........KHLLFK..',
-    '.......KLFDDSFK.',
-    '......KLFDPPDSK.',
-    '......KLDPPPDSK.',
-    '......KLFDPDSDK.',
-    '.......KFSDSDK..',
-    '.......KSDDDK...',
+    '.......KLFFFFFK.',
+    '......KLFFFFSSK.',
+    '......KLFSSSSDK.',
+    '......KLSSDDDDK.',
+    '.......KSDDDDK..',
+    '.......KDDDDK...',
     '......KabKKK....',
     '.....KabK.......',
     '...KKabK........',
@@ -663,16 +663,16 @@ icon('noctrium_shovel', {
   ],
 });
 
-// An aether shovel: a small light blade of the islands' metal, square in the mouth and pierced with a slot so the air
-// goes through, on a long thin haft with a loop at the butt.
+// An aether shovel: a small light blade of the islands' metal, square in the mouth and pierced with a short slot so the
+// air goes through, on a long thin haft with a loop at the butt.
 icon('aether_shovel', {
-  pal: { K: 'root.0', H: 'aether.hi', L: 'aether.lt', S: 'aether.sh', a: 'aether.lt', b: 'aether.sh' },
+  pal: { K: 'root.0', H: 'aether.hi', L: 'aether.lt', F: 'aether.face', S: 'aether.sh', a: 'aether.lt', b: 'aether.sh' },
   px: [
     '................',
     '...........KK...',
     '..........KHLK..',
-    '.........KHLKSK.',
-    '........KLLKSK..',
+    '.........KHLFSK.',
+    '........KLLSFSK.',
     '.........KLSSK..',
     '........KabKK...',
     '.......KabK.....',
@@ -726,11 +726,11 @@ icon('eclipse_shovel', {
     '.......KLFFSSK..',
     '.......KSSSSK...',
     '......KabKKK....',
-    '..K.KKabK.......',
-    '.KaKabKK........',
-    '.KbaabK.........',
-    '..KbbK..........',
-    '...KK...........',
+    '.....KabK.......',
+    '..K.KabK........',
+    '.KaKabK.........',
+    '.KbaaK..........',
+    '..KKK...........',
     '................',
   ],
 });
