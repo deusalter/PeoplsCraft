@@ -49,7 +49,7 @@ export interface SettingsView {
   peekLines?: ChatLine[];
 }
 
-// Done is the menus' stone button, 4 under the rows and 8 above the slab's foot.
+// Done is the menus' stone button, 4 under the rows and 8 above the slab's foot. H is the slab's height with ten rows.
 const W = 248, H = 212, ROW = 16, ROWS_Y = 20, VISIBLE = 10;
 
 function valueText(s: Setting): string {
@@ -101,12 +101,16 @@ export const settingsScreen: Screen<SettingsView> = (v, ui) => {
   const scrollId = 'set.' + tab.key + '.top';
   const maxTop = Math.max(0, rows.length - VISIBLE);
   const top = Math.min(maxTop, Math.max(0, ui.scroll(scrollId)));
+  // The slab is as tall as the open tab's rows (ten at most, which scroll), Done 4 under the last; its top stands
+  // where the tallest slab's would, so that the tabs never move. Held at ten rows' height, Play left a third of the
+  // slab empty above Done, and Sound and Interface most of it.
+  const shown = Math.min(VISIBLE, Math.max(1, rows.length)), h = ROWS_Y + shown * ROW + 32;
   const setTop = (t: number) => ui.setScroll(scrollId, Math.min(maxTop, Math.max(0, t)));
   firstFocus(ui, 'settings.' + tab.key, rows.length ? 'set.' + tab.key + '.0' : 'btn:done');
   const kids: Node[] = [];
   rows.forEach((s, i) => kids.push(...rowNodes(v, i, s, (i - top) * ROW, ui)));
   const area: Node = {
-    x: 8, y: ROWS_Y, w: 224, h: VISIBLE * ROW, clip: true, kids,
+    x: 8, y: ROWS_Y, w: 224, h: shown * ROW, clip: true, kids,
     on: {
       wheel: (e) => { setTop(top + e.notches); return true; },
       // Up and Down walk the rows and scroll the focused one into view.
@@ -127,7 +131,7 @@ export const settingsScreen: Screen<SettingsView> = (v, ui) => {
   if (maxTop > 0) slabKids.push(slabTrack({ id: `${scrollId}.track`, x: 234, y: ROWS_Y, h: VISIBLE * ROW, ramp: 'clay', top, visible: VISIBLE, total: rows.length, onScroll: setTop }));
   // Done is a clay button as the pause's doors: the dressed stone of the title's menus stood on the clay as a grey
   // slab from another game.
-  slabKids.push(button({ id: 'btn:done', x: Math.floor((W - 200) / 2), y: H - 24, w: 200, h: 16, ramp: 'clay', label: v.done, onPress: v.onDone }));
+  slabKids.push(button({ id: 'btn:done', x: Math.floor((W - 200) / 2), y: h - 24, w: 200, h: 16, ramp: 'clay', label: v.done, onPress: v.onDone }));
   // While the chat width is pointed at or focused, chat itself stands where it will, at that width, over everything.
   // Its strip is laid opaque here: the wash over the slab's labels mixed two texts into one.
   const peekRow = rows.findIndex((r) => r.kind === 'choice' && r.peek === 'chat');
@@ -142,7 +146,7 @@ export const settingsScreen: Screen<SettingsView> = (v, ui) => {
   }
   const at = placeWindow(ui, W, H, 21);
   const slab = tabbedSlab({
-    id: 'set.slab', x: at.x, y: at.y, w: W, h: H, ramp: 'clay', title: tab.name, edge: 'top',
+    id: 'set.slab', x: at.x, y: at.y, w: W, h, ramp: 'clay', title: tab.name, edge: 'top',
     tabs: v.tabs.map((t) => ({ id: `tab:${t.key}`, icon: t.icon, name: t.name })), chosen: v.tab, onTab: v.onTab,
     kids: slabKids,
   });
