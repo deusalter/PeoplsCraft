@@ -129,6 +129,20 @@ test('fresh: offered only at the dawn after a Vanahar kill, asks one, and lapses
   assert.equal((sim.shared.asks ?? []).length, 0, 'gone a dawn later, and not asked again so long after the kill');
 });
 
+test('fresh takes Vanahar Remains however old, and no line of it says they go off', () => {
+  const r = rig(0.3, ['notch:h.2', 'npc:apothecary', 'boss:1'], [H('apothecary', 0)]), sim = r.sim;
+  const a = stand(sim, 'a', 40, 44);
+  a.inv.add({ k: 'heartroot', n: 1 });
+  for (let i = 0; i < 8; i++) toDawn(sim);
+  sim.shared.stones = { 1: { g: 0, held: 0, killed: Math.floor(sim.shared.clock) - 1 } };
+  run(sim, 72 + 61);
+  assert.equal(idOf(sim.shared.asks![0].t), 'fresh', 'asked the day after a later kill');
+  assert.equal(sim.shared.asks![0].st, OPEN);
+  shop(sim, a, 'apothecary');
+  assert.equal(invOp(sim, a, 1, { o: 'give', a: npcIdx('apothecary') }).ok, true, 'remains carried nine days are taken');
+  for (const k of ['ask.title:fresh', 'ask.said:fresh', 'ask.met:fresh']) assert.doesNotMatch(tx(k), /fresh|gone off|go off|wet|no use/i, k);
+});
+
 test('rust takes a trinket of grade 2 and refuses one of grade 1, and one the tinker sells', () => {
   const r = rig(0.3, [...FLAGS], three()), sim = r.sim;
   const a = stand(sim, 'a', 40, 44);
