@@ -3,7 +3,7 @@
 // docs/art/TEXTURES.md section 3 (no heights, no kinds) and drawn by its section 8: one texel of root.0 round every
 // silhouette, light from the top left, each thing drawn as what it is.
 import { BLOCKS } from '../../data/blocks';
-import { TILES, icon } from './map';
+import { type IconDef, TILES, icon } from './map';
 import { STEPS, entry, entryIndex, rampOf } from './ramps';
 
 // ---- the block-icon renderer (docs/art/TEXTURES.md section 8) ----
@@ -94,6 +94,17 @@ export function drawBlockIcon(id: number, h: number, tint: number, out: Uint8Cla
     buf[d] = t ? (c[0] * tr) / 255 : c[0]; buf[d + 1] = t ? (c[1] * tg) / 255 : c[1]; buf[d + 2] = t ? (c[2] * tb) / 255 : c[2];
     buf[d + 3] = 255;
   };
+  const own = FLAT.get(b.key);
+  if (own) {
+    // a flat block whose tile is too small a picture for a slot, drawn again at a slot's size in its tile's colours
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+      const ch = own.px[y >> 1][x >> 1];
+      if (ch === '.') continue;
+      const [r, g, bb] = entry(own.pal[ch]).rgb, d = (y * 32 + x) * 4;
+      out[d] = r; out[d + 1] = g; out[d + 2] = bb; out[d + 3] = 255;
+    }
+    return;
+  }
   if (!h) {
     // flat: the tile at two pixels a texel, outlined a texel wide like a drawn icon
     const t = face(0), solid = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < 16 && y < 16 && (b.shape === 'liquid' || t.rgb(x, y, 0) !== null);
@@ -107,23 +118,112 @@ export function drawBlockIcon(id: number, h: number, tint: number, out: Uint8Cla
     }
     return;
   }
-  // iso cube, or a slab of height h whose top face is lowered and whose sides are cut short
-  // drawn at sixteen pixels a side, the density of every drawn icon, and shown at two screen pixels a pixel like them,
-  // with its outline one icon pixel wide: a slot row holds one pixel size whether the thing in it is a block or not
-  const top = face(2), left = face(4), right = face(0), drop = 7.5 * (1 - h), S = new Uint8ClampedArray(16 * 16 * 4);
-  for (let py = 0; py < 16; py++) for (let px = 0; px < 16; px++) {
-    const x = px + 0.5, y = py + 0.5, dx = (x - 8) / 8, dy = (y - 0.5 - drop) / 3.75;
-    const u = (dx + dy) / 2, v = (dy - dx) / 2;
-    // the two front edges of the top face are its lit lip, one step lighter
-    if (u >= 0 && u < 1 && v >= 0 && v < 1) { put(px, py, top, u * 16, v * 16, u * 16 >= 14 || v * 16 >= 14 ? -1 : 0, S, 16); continue; }
-    if (x < 8) { const vv = (y - (4.25 + x * 0.469)) / 7.5; if (vv >= 1 - h && vv < 1) put(px, py, left, x * 2, vv * 16, 1, S, 16); }
-    else { const vv = (y - (8 - (x - 8) * 0.469)) / 7.5; if (vv >= 1 - h && vv < 1) put(px, py, right, (x - 8) * 2, vv * 16, 2, S, 16); }
+  // iso cube, or a slab of height h whose top face is lowered and whose sides are cut short. Drawn at sixteen pixels a
+  // side and shown at two screen pixels a pixel like every drawn icon, each face is not the whole tile squeezed in (that
+  // halved its texels and turned every tile to speckle) but a window of seven by seven texels cut from it at one texel a
+  // pixel, where the tile says most of what it is: the seams of planks, the mouth of a furnace, the cut of an altar.
+  // The cube is laid on whole pixels: a top diamond 14 wide and 7 tall stepping two across for one down, two side faces
+  // of 7 columns, the outline round it on the tile's outer ring.
+  const top = face(2), left = face(4), right = face(0), S = new Uint8ClampedArray(16 * 16 * 4);
+  const wt = cropOf(b.faces[2], 'top'), wl = cropOf(b.faces[4], h < 1 ? 'slab' : 'side'), wr = cropOf(b.faces[0], h < 1 ? 'slab' : 'side');
+  const lift = Math.round(7 * (1 - h)), V = 7 - lift;
+  // a see-through face (glass) keeps a body on a dark slot: an empty texel takes the face's palest colour four steps darker
+  const through = !opaque ? palest(b.faces[2]) : null;
+  const putT = (x: number, y: number, fc: Face, u: number, v: number, dark: number, name: string): void => {
+    put(x, y, fc, u, v, dark, S, 16);
+    if (through && !S[(y * 16 + x) * 4 + 3]) {
+      const [r, g, bb] = entry(stepped(through, 4 + dark)).rgb, d = (y * 16 + x) * 4;
+      S[d] = r; S[d + 1] = g; S[d + 2] = bb; S[d + 3] = 255;
+    }
+    void name;
+  };
+  for (let y = 1; y <= 14; y++) for (let x = 1; x <= 14; x++) {
+    const ty = y - lift, half = x <= 7 ? x : 15 - x; // half: 1 at the outer columns, 7 at the middle two
+    const rowTop = 4 - ((half - 1) >> 1), rowBot = 4 + ((half - 1) >> 1); // rows of the top diamond in this column
+    if (ty >= rowTop && ty <= rowBot) {
+      const px = x + 0.5 - 8, py = ty + 0.5 - 1, A = (px / 7 + py / 3.5) / 2, B = (py / 3.5 - px / 7) / 2;
+      const i = Math.max(0, Math.min(6, Math.floor(A * 7))), j = Math.max(0, Math.min(6, Math.floor(B * 7)));
+      putT(x, y, top, wt[0] + i, wt[1] + j, 0, b.faces[2]);
+    } else if (ty > rowBot && ty <= rowBot + V) {
+      const j = ty - rowBot - 1 + (7 - V);
+      if (x <= 7) putT(x, y, left, wl[0] + x - 1, wl[1] + j, 1, b.faces[4]);
+      else putT(x, y, right, wr[0] + x - 8, wr[1] + j, 2, b.faces[0]);
+    }
   }
-  outline(S, 16);
+  ring(S);
   for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
     const s = (((y >> 1) << 4) | (x >> 1)) << 2, d = (y * 32 + x) << 2;
     out[d] = S[s]; out[d + 1] = S[s + 1]; out[d + 2] = S[s + 2]; out[d + 3] = S[s + 3];
   }
+}
+
+/** The palest colour a tile's variant 0 is drawn in, by palette name. */
+function palest(name: string): string | null {
+  const d = TILES.get(name);
+  if (!d) return null;
+  let best: string | null = null, bl = -1;
+  for (const row of d.v[0].px) for (const ch of row) {
+    if (ch === '.') continue;
+    const e = d.pal[ch], n = typeof e === 'string' ? e : e.c, l = lum(...entry(n).rgb);
+    if (l > bl) { bl = l; best = n; }
+  }
+  return best;
+}
+
+/**
+ * Flat blocks whose icon is drawn here rather than laid from their tile, because the tile holds the thing small in
+ * its middle (a torch is two texels wide in a block): the icon is the same thing in the same colours, at a slot's size.
+ */
+const FLAT = new Map<string, IconDef>();
+const flat = (key: string, def: IconDef): void => { FLAT.set(key, def); };
+
+/** Where a face's window is cut from, by tile name, where the search below would pick a weaker place. */
+const CROP: Readonly<Record<string, readonly [number, number]>> = {
+  // glass from its corner, so its frame runs along the cube's edges and a streak crosses each face
+  glass: [0, 0],
+};
+
+/**
+ * The window of seven by seven texels of a tile's variant 0 that a block icon shows on one face: the one with the most
+ * drawn edges in it and the most of the tile's rarer colours (a mark, a mouth, a seam), a little nearer the middle on a
+ * tie. A side face keeps its top rows (a turf fringe, a lid) when they hold a colour the rest of the tile does not; a
+ * slab's side is cut from the bottom of its tile, where the slab is drawn.
+ */
+function cropOf(name: string, as: 'top' | 'side' | 'slab'): readonly [number, number] {
+  const fixed = CROP[name];
+  if (fixed) return fixed;
+  const d = TILES.get(name);
+  if (!d) return [4, as === 'slab' ? 9 : 4];
+  const px = d.v[0].px, pal = d.pal;
+  const L = (ch: string): number => { if (ch === '.') return -1; const e = pal[ch]; const [r, g, b] = entry(typeof e === 'string' ? e : e.c).rgb; return lum(r, g, b); };
+  const lv: number[][] = px.map((row) => [...row].map(L));
+  const freq = new Map<string, number>();
+  for (const row of px) for (const ch of row) freq.set(ch, (freq.get(ch) ?? 0) + 1);
+  // a texel says more the rarer its colour in the tile and the further that colour is from the tile's main one
+  let dom = '.', dn = 0;
+  for (const [ch, n] of freq) if (ch !== '.' && n > dn) { dom = ch; dn = n; }
+  const LD = L(dom), worth = new Map<string, number>();
+  for (const [ch, n] of freq) worth.set(ch, ch === '.' ? 0 : 40 * Math.max(0, 1 - n / 40) * Math.min(1, Math.abs(L(ch) - LD) / 80) ** 2);
+  let best: [number, number] = [4, 4], bestS = -1e9;
+  const ys = as === 'slab' ? [9] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+  for (const oy of ys) for (let ox = 0; ox <= 9; ox++) {
+    let s = 0;
+    for (let j = 0; j < 7; j++) for (let i = 0; i < 7; i++) {
+      const a = lv[oy + j][ox + i];
+      if (i < 6) s += Math.min(15, Math.abs(a - lv[oy + j][ox + i + 1]));
+      if (j < 6) s += Math.min(15, Math.abs(a - lv[oy + j + 1][ox + i]));
+      s += worth.get(px[oy + j][ox + i]) ?? 0;
+    }
+    s -= 6 * Math.hypot(ox - 4.5, oy - 4.5);
+    if (s > bestS) { bestS = s; best = [ox, oy]; }
+  }
+  if (as === 'side') {
+    // a fringe along the top of a side tile: rows 0 and 1 hold colours rare below them
+    let fr = 0;
+    for (let j = 0; j < 2; j++) for (let i = 0; i < 16; i++) if (!px.slice(4).some((r) => r.includes(px[j][i]))) fr++;
+    if (fr >= 8) best = [best[0], 0];
+  }
+  return best;
 }
 
 /**
@@ -150,6 +250,30 @@ function outline(out: Uint8ClampedArray, N = 32): void {
     if (x === 0 || y === 0 || x === N - 1 || y === N - 1 || outside[p - 1] || outside[p + 1] || outside[p - N] || outside[p + N]) edge.push(p);
   }
   for (const p of edge) { out[p * 4] = OUT[0]; out[p * 4 + 1] = OUT[1]; out[p * 4 + 2] = OUT[2]; }
+  rim(out, edge, N);
+}
+
+/** root.0 on every empty pixel beside the cube (not in a hole of it), so its faces keep every pixel they were laid on. */
+function ring(out: Uint8ClampedArray, N = 16): void {
+  const M = N * N, outside = new Uint8Array(M), stack: number[] = [];
+  for (let i = 0; i < N; i++) stack.push(i, (N - 1) * N + i, i * N, i * N + N - 1);
+  while (stack.length) {
+    const p = stack.pop()!;
+    if (outside[p] || out[p * 4 + 3]) continue;
+    outside[p] = 1;
+    const x = p % N, y = (p / N) | 0;
+    if (x > 0) stack.push(p - 1);
+    if (x < N - 1) stack.push(p + 1);
+    if (y > 0) stack.push(p - N);
+    if (y < N - 1) stack.push(p + N);
+  }
+  const edge: number[] = [], solid = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < N && y < N && out[(y * N + x) * 4 + 3] > 0;
+  for (let p = 0; p < M; p++) {
+    if (!outside[p]) continue;
+    const x = p % N, y = (p / N) | 0;
+    if (solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1)) edge.push(p);
+  }
+  for (const p of edge) { out[p * 4] = OUT[0]; out[p * 4 + 1] = OUT[1]; out[p * 4 + 2] = OUT[2]; out[p * 4 + 3] = 255; }
   rim(out, edge, N);
 }
 
@@ -206,147 +330,144 @@ icon('stick', {
   ],
 });
 
-// A hank of plant fibre twisted into a short rope and laid on the diagonal, the twist showing as slanted turns down
-// its length, both ends frayed out into loose strands going two ways.
+// A hank of plant fibre laid on the diagonal and tied round its middle with a twist of green cord, both ends
+// frayed out into loose strands.
 icon('fiber', {
-  pal: { K: 'root.0', a: 'sap.sh', b: 'straw.face', c: 'straw.lt', d: 'straw.sh' },
+  pal: { K: 'root.0', a: 'sap.face', b: 'straw.face', c: 'straw.lt', d: 'straw.sh', e: 'sap.sh' },
   px: [
-    '.........KaKcKKK',
-    '..........KbbKbc',
-    '...........KKbKK',
-    '..........KK.Kdb',
-    '.........KcbK.KK',
-    '........KbcbdK..',
-    '.......KbdcdK...',
-    '......KcbdbK....',
-    '.....KbcbdK.....',
-    '....KbdcdK......',
-    '...KcbdbK.......',
-    'KK.KcbdK........',
-    'bdK.KdK.........',
-    'KbbK.K..........',
-    'bbdK............',
-    'KKKaK...........',
+    '................',
+    '...........K.K..',
+    '..........KcKbK.',
+    '.........KcbKbK.',
+    '.........KcbdK..',
+    '........KcbdK...',
+    '......KKbddK....',
+    '.....KaaaaaK....',
+    '....KeeeeeK.....',
+    '....KcbdKK......',
+    '...KbddK........',
+    '..KcbdK.........',
+    '.KcbKdK.........',
+    '.KbKdK..........',
+    '..K.K...........',
+    '................',
   ],
 });
 
-// A tanned hide stretched flat: the leg tabs at the four corners, the neck at the top, a line down the
-// spine where it was cut open, the skin side pale and lit from the top left.
+// A hide pegged out flat: the four leg stubs at its corners, its edges wavering, a fold shaded across it.
 icon('hide', {
-  pal: { K: 'root.0', d: 'clay.dk', f: 'clay.face', l: 'clay.lt', p: 'clay.pit', s: 'clay.sh' },
+  pal: { K: 'root.0', d: 'clay.dk', f: 'clay.face', l: 'clay.lt', s: 'clay.sh' },
   px: [
     '................',
-    '..KK...KK...KK..',
-    '.KllK.KlfK.KlfK.',
-    '.KlflKlfffKlfsK.',
-    '..KlffffffffsK..',
-    '..KlffffsffffsK.',
-    '.KlfffffsfffffsK',
-    '.KlffffffsffffdK',
-    '..KffffffsfffddK',
-    '..KlfffffsffdpdK',
-    '.KlffffffsfdpdK.',
-    '.KfffffffffdpdK.',
-    '.KffsKffsddpdK..',
-    '.KfsK.KfsKddK...',
-    '..KK...KK.KK....',
+    '................',
+    '..KK........KK..',
+    '.KlfKKKKKKKKsdK.',
+    '..KlllllfffssK..',
+    '...KllffffffsK..',
+    '...KlfffsffssK..',
+    '..KllffffffsdK..',
+    '..KlfffsffssdK..',
+    '...KfffffssdK...',
+    '...KlfffsssdK...',
+    '..KlfffssssddK..',
+    '.KfsKKKKKKKKsdK.',
+    '..KK........KK..',
+    '................',
     '................',
   ],
 });
 
-// A long bone left in the pot: a straight shaft on the diagonal and a double knuckle at each end, the
-// upper sides lit.
+// A long bone, the knuckle at each end swelling into two knobs, its shaft lit along its upper side.
 icon('bone', {
   pal: { K: 'root.0', f: 'clay.face', h: 'clay.hi', l: 'clay.lt', s: 'clay.sh' },
   px: [
+    '................',
     '..........KK....',
-    '.........KlfKK..',
-    '........KlhfflK.',
-    '.........KlfflsK',
-    '........KlfffssK',
-    '.......KlfssKsK.',
-    '......KlfsKK.K..',
+    '.........KhlK...',
+    '........KhllfK..',
+    '.........KlflsK.',
+    '........KlfsKK..',
+    '.......KlfsK....',
+    '......KlfsK.....',
     '.....KlfsK......',
     '....KlfsK.......',
     '..KKlfsK........',
-    '.KlflfsK........',
-    'KlhffsK.........',
-    '.KlffsK.........',
-    '.KlfssK.........',
-    '..KssK..........',
+    '.KhlfsK.........',
+    '..KlffsK........',
+    '..KfsKK.........',
     '...KK...........',
+    '................',
   ],
 });
 
-// A folded square of Crystal Fiber: a twill of fibre in straw, the cut line laid through it in pale blue,
-// the top corner turned back to show the lighter back of the cloth.
+// Crystal Fiber: a bolt of the cloth rolled up, its end showing the turns of the roll, the crystal thread run
+// through it catching the light in a pale line round the bolt.
 icon('weave', {
-  pal: { A: 'aether.lt', F: 'straw.lt', K: 'root.0', L: 'straw.hi', d: 'straw.dk', f: 'straw.face', l: 'straw.lt', s: 'straw.sh' },
+  pal: { K: 'root.0', A: 'aether.lt', F: 'straw.lt', L: 'straw.hi', d: 'straw.dk', f: 'straw.face', l: 'straw.lt', s: 'straw.sh' },
   px: [
     '................',
-    '...........KK...',
-    '..KKKKKKKKKllK..',
-    '.KllllllllKlflK.',
-    '.KlffsffsfLLffK.',
-    '.KlfsffsffsFLfK.',
-    '.KlsffsffsfAsfK.',
-    '.KlffsffsfAfffK.',
-    '.KlfsffsfAffsfK.',
-    '.KlsffsfAffsfsK.',
-    '.KlffsfAffsffsK.',
-    '.KlfsfAffsffssK.',
-    '.KlsfAffsffsfsK.',
-    '.KfssssssssssdK.',
-    '..KKKKKKKKKKKK..',
+    '................',
+    '................',
+    '...KKKKKKKKKK...',
+    '..KfffLLLLLLLK..',
+    '.KfsddflllllllK.',
+    '.KsdffdlllAlllK.',
+    '.KsdfsdFFFAFFFK.',
+    '.KsdssdfffAfffK.',
+    '.KfsddsfffAffsK.',
+    '..KfsssssssssK..',
+    '...KddddddddK...',
+    '....KKKKKKKK....',
+    '................',
+    '................',
     '................',
   ],
 });
 
-// A lump of coal broken from the seam: a top plane catching the light along its outer edge, a front plane and a
-// shaded right plane meeting at sharp edges, one glint on the fresh break.
+// A lump of coal: black and broken into flat facets, the facets toward the light a step paler, one glint on an edge.
 icon('coal', {
   pal: { K: 'root.0', a: 'root.1', b: 'root.2', c: 'root.3', d: 'root.4', e: 'stone.lt' },
   px: [
     '................',
     '................',
-    '........KK......',
-    '......KKddK.....',
-    '....KKddccdK....',
-    '...KddcccccdK...',
-    '..KdcceccccdbK..',
-    '.KdcccccccdbbdK.',
-    '.KdccccccdbbbaK.',
-    'KdccccccdbbbbaK.',
-    'KdcccccdbbbbaaK.',
-    '.KdddddbbbbaaaK.',
-    '.KbbbbbbbaaaaK..',
-    '..KbbbbbaaaaK...',
-    '...KKbbbaaKK....',
-    '.....KKKKK......',
+    '................',
+    '......KKK.......',
+    '....KKdcbKK.....',
+    '...KedccbbaK....',
+    '..KdccccbbaaK...',
+    '..KcccbbbaabK...',
+    '.KbccbbaabaaK...',
+    '.KbbbaabaaaaK...',
+    '..KbbaaaaaKK....',
+    '...KaaaaKK......',
+    '....KKKK........',
+    '................',
+    '................',
+    '................',
   ],
 });
 
-// A flake of flint struck from a nodule: the striking platform low on the left with the bulb swelling under it,
-// a ridge down its back between a lit facet and a dark one, its long edges sharp and lit along the upper left.
+// A knapped flake of flint: dark and glassy, a long triangle drawn to a point, its struck edge lit down the left,
+// the ripples of the blow crossing it from the bulb at its foot, the foot nibbled where it was trimmed.
 icon('flint', {
-  pal: { K: 'root.0', a: 'stone.dk', b: 'stone.face', c: 'stone.hi', d: 'stone.lt', e: 'stone.pit', f: 'stone.sh' },
+  pal: { K: 'root.0', d: 'stone.pit', f: 'stone.sh', h: 'stone.lt', l: 'stone.face', s: 'stone.dk' },
   px: [
     '................',
-    '...........KK...',
-    '.........KKcdK..',
-    '........KcdffbK.',
-    '.......KdffffabK',
-    '......KdffffaabK',
-    '.....KdffffaaabK',
-    '....KdffffaaaabK',
-    '...KdfffbaaaaaeK',
-    '..KdffffbaaaaeK.',
-    '.KdfffbbbaaaeK..',
-    'KdffbbbbbaaeK...',
-    'KdfbffbbaaeK....',
-    '.KddffffbaeK....',
-    '..KeeeeeeeK.....',
-    '...KKKKKKK......',
+    '................',
+    '...........K....',
+    '..........KhK...',
+    '.........KhlK...',
+    '........KhllsK..',
+    '.......KhllfsK..',
+    '......KhlffssK..',
+    '.....KhlffdssK..',
+    '....KhlfdffsdK..',
+    '...KhlfdfffsdK..',
+    '..KhlldfffssdK..',
+    '.KsllsdfssddK...',
+    '..KsKKsddKKK....',
+    '...K..KKK.......',
+    '................',
   ],
 });
 
@@ -398,8 +519,7 @@ icon('ember_dust', {
   ],
 });
 
-// Moth Dust shed by a Salaha: a low drift of lilac powder in two humps spread wide on the flat, lit on its upper left,
-// a few scales in it catching the light.
+// Moth Dust: a small heap of the pale violet scales a Salaha sheds, a few loose ones caught in the air above it.
 icon('moth_dust', {
   pal: { K: 'root.0', a: 'salt', b: 'umbra.dk', c: 'umbra.face', d: 'umbra.hi', e: 'umbra.lt', f: 'umbra.sh' },
   px: [
@@ -407,18 +527,18 @@ icon('moth_dust', {
     '................',
     '................',
     '................',
+    '..........K.....',
+    '...K.....KdK....',
+    '..KeK..KK.K.....',
+    '...K..KeeK......',
+    '.....KeeefK.....',
+    '....KeeaeffK....',
+    '...KeceeeffcK...',
+    '..KeeecefffcbK..',
+    '.KceeeeffcfcbbK.',
+    '..KKKKKKKKKKKK..',
     '................',
     '................',
-    '................',
-    '........KK......',
-    '...KK..KdeK.....',
-    '..KeeKKdeecKK...',
-    '.KdeecdeacccfK..',
-    'KdecceeeccbccfK.',
-    'deccbcaccccbfffK',
-    'eccccccbccccffff',
-    'KfffbfffffbffffK',
-    '.KKKKKKKKKKKKKK.',
   ],
 });
 
@@ -448,8 +568,7 @@ icon('chitin', {
 
 // ---- bars ----
 
-// A bar of iron: an ingot seen from above the front, its top face two deep and lit, the front in the face
-// step with the smith's stamp, the right end and the foot in shade.
+// An iron bar as a furnace casts it: a square-cut box, top lit, a three-texel stamp sunk in its face.
 icon('iron_bar', {
   pal: { K: 'root.0', d: 'iron.dk', f: 'iron.face', h: 'iron.hi', l: 'iron.lt', s: 'iron.sh' },
   px: [
@@ -459,12 +578,12 @@ icon('iron_bar', {
     '................',
     '....KKKKKKKKKK..',
     '...KhlllllllllK.',
-    '..KlllllllllllK.',
-    '..KffffffffffsK.',
-    '..KffdddfffffsK.',
-    '..KffffffffffsK.',
-    '..KssssssssssdK.',
-    '...KKKKKKKKKKK..',
+    '..KllllllllllsK.',
+    '.KffffffffffssK.',
+    '.KffdddfffffsdK.',
+    '.KssssssssssdK..',
+    '..KKKKKKKKKKK...',
+    '................',
     '................',
     '................',
     '................',
@@ -472,71 +591,69 @@ icon('iron_bar', {
   ],
 });
 
-// A bar of gold, short and deep, its corners gone soft under the hammer and a dent in its top; the stamp
-// sits low on the front.
+// Gold stays soft under the hammer: a short, tall bar with its corners rounded off and a hammer's dent in its top.
 icon('gold_bar', {
   pal: { K: 'root.0', d: 'gold.dk', f: 'gold.face', h: 'gold.hi', l: 'gold.lt', s: 'gold.sh' },
   px: [
     '................',
     '................',
     '................',
-    '.....KKKKKKK....',
-    '....KhllllllK...',
-    '...KlllllflllK..',
-    '...KlllllllllsK.',
-    '...KfffffffffsK.',
-    '...KfffffffffsK.',
-    '...KfffffffffsK.',
-    '...KfsssfffffsK.',
-    '....KsssssssdK..',
-    '.....KKKKKKKK...',
+    '......KKKKKK....',
+    '....KKhlllllKK..',
+    '...KllllfflllsK.',
+    '..KffffffffssK..',
+    '..KffdddfffssK..',
+    '..KffffffffssK..',
+    '...KsssssssdK...',
+    '....KKKKKKKK....',
+    '................',
+    '................',
     '................',
     '................',
     '................',
   ],
 });
 
-// A bar of Jalit, long and heavy, dark through: its top in the face step, its front in shade, and the
-// edge between them still hot from the furnace.
+// Jalit is heavy and dark: the widest, tallest bar, rough along its back edge and pitted on top, its near top edge
+// still hot in the lit step.
 icon('cinder_bar', {
   pal: { K: 'root.0', d: 'cinder.dk', f: 'cinder.face', l: 'cinder.lt', p: 'cinder.pit', s: 'cinder.sh' },
   px: [
     '................',
     '................',
-    '................',
-    '................',
-    '................',
-    '....KKKKKKKKKK..',
-    '...KffffffffffK.',
-    '..KfffffffffffK.',
-    '.KllllllllllldK.',
+    '....KKKKKK.KKK..',
+    '...KffsfffKfffK.',
+    '..KllllllfflfdK.',
     '.KssssssssssddK.',
-    '.KssdddsssssddK.',
-    '.KssssssssssddK.',
+    '.KsssdddssssddK.',
+    '.KssssssssssdpK.',
+    '.KsdssssssdsdpK.',
     '.KdddddddddddpK.',
     '..KKKKKKKKKKKK..',
     '................',
     '................',
+    '................',
+    '................',
+    '................',
   ],
 });
 
-// A bar of Antar, cast hollow: seen from its end, a tube whose lit rim rings the dark bore, the body running back
-// to the right with its top lit and a stamp on its side.
+// Antar is hollow metal: a rounded bar with a dark channel running the length of its top.
 icon('umbrite_bar', {
-  pal: { K: 'root.0', h: 'umbra.hi', l: 'umbra.lt', f: 'umbra.face', s: 'umbra.sh', d: 'umbra.dk', p: 'umbra.pit' },
+  pal: { K: 'root.0', d: 'umbra.dk', f: 'umbra.face', h: 'umbra.hi', l: 'umbra.lt', s: 'umbra.sh' },
   px: [
     '................',
     '................',
     '................',
+    '......KKKKKKKK..',
+    '....KKllllllllK.',
+    '...KldddddddlsK.',
+    '..KhllllllllssK.',
+    '..KfffffffffsdK.',
+    '..KffsssffffsdK.',
+    '...KssssssssdK..',
+    '....KKKKKKKKK...',
     '................',
-    '......KKKKKKK...',
-    '...KKKllllllK...',
-    '..KhllKllllllK..',
-    '..KlppfKffffsK..',
-    '..KlppsKfddfsK..',
-    '..KfssdKffffsK..',
-    '..KsdddKssssdK..',
-    '...KKKKKKKKKK...',
     '................',
     '................',
     '................',
@@ -544,8 +661,7 @@ icon('umbrite_bar', {
   ],
 });
 
-// A bar of Tala, longer and thinner than any other, its ends drawn out to hard points; a short stamp near
-// the left end.
+// Tala set harder and lay lower: a thin bar leaning on its long slanted ends, sharp at every corner.
 icon('noctrium_bar', {
   pal: { K: 'root.0', d: 'noct.dk', f: 'noct.face', h: 'noct.hi', l: 'noct.lt', s: 'noct.sh' },
   px: [
@@ -554,22 +670,21 @@ icon('noctrium_bar', {
     '................',
     '................',
     '................',
+    '......KKKKKKKK..',
+    '.....KhlllllllK.',
+    '....KllllllllsK.',
+    '...KffffffffssK.',
+    '..KsssddssssdK..',
+    '.KdddddddddKK...',
+    '..KKKKKKKKK.....',
     '................',
-    '...KKKKKKKKKKK..',
-    '..KhllllllllllK.',
-    '.KllllllllllllfK',
-    'KlffffffffffffsK',
-    '.KffsssfffffssK.',
-    '..KsssssssssdK..',
-    '...KKKKKKKKKK...',
     '................',
     '................',
     '................',
   ],
 });
 
-// A bar of Akas, long and light: a slot is sunk along its front so the bar weighs less, its floor in shade and its lower lip catching the light, and the top is
-// lit pale.
+// Ākās is light and long and worked open: a low bar with a long window let through its face.
 icon('aether_bar', {
   pal: { K: 'root.0', d: 'aether.dk', f: 'aether.face', h: 'aether.hi', l: 'aether.lt', s: 'aether.sh' },
   px: [
@@ -577,61 +692,60 @@ icon('aether_bar', {
     '................',
     '................',
     '................',
+    '................',
     '...KKKKKKKKKKK..',
-    '..KhllllllllllK.',
-    '.KlllllllllllllK',
-    '.KffffffffffffsK',
-    '.KffsdddddsfffsK',
-    '.KffflllllffffsK',
-    '.KfdddfffffffssK',
-    '.KssssssssssssdK',
-    '..KKKKKKKKKKKKK.',
+    '..KhlllllllllsK.',
+    '.KffffffffffssK.',
+    '.KffKKKKKfffssK.',
+    '..KsssssssssdK..',
+    '...KKKKKKKKKK...',
+    '................',
+    '................',
     '................',
     '................',
     '................',
   ],
 });
 
-// A bar of Patik with the crystal showing through it: a pale spire of crystal set slantwise across the
-// front and breaking out above the top.
+// Patik runs with crystal in it: a bar like iron's with two spires of the crystal broken up through its top at one
+// end and a pale vein of it showing in its face.
 icon('prism_bar', {
-  pal: { K: 'root.0', d: 'prism.dk', f: 'prism.face', h: 'prism.hi', l: 'prism.lt', p: 'prism.pit', s: 'prism.sh' },
+  pal: { K: 'root.0', d: 'prism.dk', f: 'prism.face', h: 'prism.hi', l: 'prism.lt', s: 'prism.sh' },
   px: [
     '................',
     '................',
-    '.........KK.....',
-    '........KhlK....',
-    '....KKKKKlsKKK..',
-    '...KffffKlsfffK.',
-    '..KfffffflsfffK.',
-    '..KssssslsssssK.',
-    '..KsssslssssddK.',
-    '..KssslsssssssK.',
-    '..KshlsddssssdK.',
-    '..KdddddddddpdK.',
-    '...KKKKKKKKKKK..',
+    '..........K.....',
+    '.........KhKK...',
+    '........KhlKhK..',
+    '....KKKKKlslsK..',
+    '...KhlllllsllsK.',
+    '..KllllllllllsK.',
+    '.KfffffffffffsK.',
+    '.KffdddffhffsdK.',
+    '.KssssssslssdK..',
+    '..KKKKKKKKKKK...',
+    '................',
     '................',
     '................',
     '................',
   ],
 });
 
-// A bar of Gahan, the hardest metal worked, long and low: two pieces forged into one with the seam across its
-// middle, its top edge ground to a bevel, a pale vein of the lees run through it.
+// Gahan has lees set all through it: a long, low ingot whose ends slope in, a pale vein of the lees crossing it.
 icon('eclipse_bar', {
-  pal: { K: 'root.0', d: 'eclipse.dk', f: 'eclipse.face', h: 'eclipse.hi', l: 'eclipse.lt', s: 'eclipse.sh', p: 'eclipse.pit' },
+  pal: { K: 'root.0', d: 'eclipse.dk', f: 'eclipse.face', h: 'eclipse.hi', p: 'eclipse.pit', s: 'eclipse.sh', v: 'eclipse.lt' },
   px: [
     '................',
     '................',
     '................',
     '................',
     '................',
-    '..KKKKKKKKKKK...',
-    '.KhllllslllllK..',
-    '.KfffffsfffffsK.',
-    '.KflffpsfffffsK.',
-    '.KffllfsffllfsK.',
-    '.KsssssdssssssK.',
+    '......KKKKKK....',
+    '.....KhffffvK...',
+    '....KffffvfffK..',
+    '...KsssvssssdK..',
+    '..KssssvssssddK.',
+    '.KdddddvdddddpK.',
     '..KKKKKKKKKKKK..',
     '................',
     '................',
@@ -642,26 +756,26 @@ icon('eclipse_bar', {
 
 // ---- gems ----
 
-// Hirak, the clear gem of the deep rock, cleaved flat: a tilted tablet whose top shows two cleavage
-// planes, its thickness dark along the lower edges.
+// Hīrak as it comes from the ore: a clear tablet cleaved flat, its broad face pale and lit, its thick edges shaded,
+// the strong blue-green only along the facets of its right edge.
 icon('lumenite', {
   pal: { K: 'root.0', d: 'lumen.dk', f: 'lumen.face', h: 'lumen.hi', l: 'lumen.lt', s: 'lumen.sh' },
   px: [
     '................',
     '................',
+    '.......KK.......',
+    '.....KKhlKK.....',
+    '...KKhlllllKK...',
+    '..KhllllllllfK..',
+    '.KsllllhllllffK.',
+    '.KssllllllllfdK.',
+    '.KsssllllllfddK.',
+    '..KsssslllfddK..',
+    '...KssssddddK...',
+    '....KsddddKK....',
+    '.....KKKKK......',
     '................',
-    '.......KK.......',
-    '......KhlK......',
-    '.....KllllKK....',
-    '....KllllfffKK..',
-    '...KlllfffffffK.',
-    '..KllffffffffdK.',
-    '.KffffffffffdK..',
-    '.KssfffffffdK...',
-    '..KKssffffdK....',
-    '....KKssfdK.....',
-    '......KsdK......',
-    '.......KK.......',
+    '................',
     '................',
   ],
 });
@@ -671,6 +785,7 @@ icon('lumenite', {
 icon('mana_crystal', {
   pal: { K: 'root.0', d: 'arm.dk', f: 'arm', h: 'aether.hi', l: 'arm.lt', p: 'aether.pit' },
   px: [
+    '................',
     '........K.......',
     '.......KhK......',
     '......KhlK......',
@@ -678,7 +793,6 @@ icon('mana_crystal', {
     '.....KlllffK....',
     '.....KllffdK....',
     '....KlllffdK....',
-    '....KllfffddK...',
     '....KllfffddK...',
     '...KlllfffddK...',
     '...KllffffddK...',
@@ -690,50 +804,50 @@ icon('mana_crystal', {
   ],
 });
 
-// A shard: a splinter of a Sakal, thin and uneven, broken square at the foot and to a sharp point at the
-// top, a lit edge along its upper side.
+// A splinter of a Sakal: a sliver of crystal three and four texels across, lit on its left facets, broken off in two
+// jagged points at its foot.
 icon('shard', {
-  pal: { K: 'root.0', f: 'aether.face', l: 'aether.lt', s: 'aether.sh' },
+  pal: { K: 'root.0', d: 'rift.dk', f: 'rift.face', h: 'rift.hi', l: 'rift.lt', s: 'rift.sh' },
   px: [
-    '.............K..',
-    '............KlK.',
-    '...........KlfK.',
-    '..........KlfsK.',
-    '.........KllfsK.',
-    '........KlffsK..',
-    '.......KlffsK...',
-    '......KlfssK....',
-    '......KlfsK.....',
-    '.....KlffsK.....',
-    '....KlfssK......',
-    '...KlffsK.......',
-    '...KlfsK........',
-    '..KlfsK.........',
-    '..KssK..........',
-    '...KK...........',
+    '................',
+    '...........K....',
+    '..........KhK...',
+    '.........KhlK...',
+    '........KllfsK..',
+    '.......KllfsK...',
+    '.......KlfssK...',
+    '......KllfsK....',
+    '.....KllfsdK....',
+    '.....KlfssdK....',
+    '....KllfsdK.....',
+    '...KllfssdK.....',
+    '...KlfKsdK......',
+    '..KfKK.KdK......',
+    '...K....K.......',
+    '................',
   ],
 });
 
 // Ratan Remains: a set cluster of crystal, three spires grown out of one foot, the middle one tallest,
 // each lit on its left facet.
 icon('prism_heart', {
-  pal: { K: 'root.0', d: 'prism.dk', f: 'prism.face', h: 'prism.hi', l: 'prism.lt', s: 'prism.sh' },
+  pal: { K: 'root.0', d: 'prism.dk', f: 'prism.face', l: 'prism.lt', s: 'prism.sh' },
   px: [
     '................',
-    '........K.......',
-    '.......KhK......',
-    '......KlfK......',
-    '..K...KlfsK.....',
-    '.KlK..KlfsK..K..',
-    '.KlfK.KlfsK.KfK.',
-    '.KlfsKKlfsKKlfsK',
-    '..KlfsKlfsKlfsK.',
-    '..KlfsslfsslfsK.',
-    '...KlfslfsllfsK.',
-    '...KlfslfslfsK..',
-    '...KdssssssssdK.',
-    '....KddddddddK..',
-    '.....KKKKKKKK...',
+    '.......KK.......',
+    '......KlK.......',
+    '..K...KlsK......',
+    '.KlK..KlsK..K...',
+    '.KlfK.KlsK.KfK..',
+    '.KlfsKKlsKKlfsK.',
+    '..KlfsKlsKlfsK..',
+    '..KlfsslsslfsK..',
+    '...KlfslsllfsK..',
+    '...KlfslslfsK...',
+    '...KdsssssssdK..',
+    '....KdddddddK...',
+    '.....KKKKKKK....',
+    '................',
     '................',
   ],
 });
@@ -762,26 +876,26 @@ icon('cairn_heart', {
   ],
 });
 
-// Ratan Crystal, denser than any crystal cut: a double point, its upper facets lit, its lower facets
-// sunk deep in shade below the girdle.
+// Ratan Crystal: a short, dense column of the crystal cut flat at both ends, stood up, its hexagonal top lit and a
+// crack running down its shaded side.
 icon('prism_core', {
-  pal: { K: 'root.0', d: 'prism.dk', f: 'prism.face', h: 'prism.hi', l: 'prism.lt', p: 'prism.pit', s: 'prism.sh' },
+  pal: { K: 'root.0', d: 'prism.dk', f: 'prism.face', h: 'prism.hi', l: 'prism.lt', s: 'prism.sh' },
   px: [
     '................',
-    '.......K........',
-    '......KlK.......',
-    '.....KlhfK......',
-    '....KllffsK.....',
-    '...KlllffssK....',
-    '..KllllfffssK...',
-    '.KlllllffffddK..',
-    '.KsssssddddppK..',
-    '..KssssdddppK...',
-    '...KsssddppK....',
-    '....KssdppK.....',
-    '.....KsdpK......',
-    '......KpK.......',
-    '.......K........',
+    '................',
+    '.....KKKKKK.....',
+    '...KKhlllllKK...',
+    '..KllllllllllK..',
+    '..KffllllllssK..',
+    '..KfffllllsssK..',
+    '..KhffflsssssK..',
+    '..KffffldssssK..',
+    '..KffffldsdssK..',
+    '..KffffldssdsK..',
+    '..KffffldsssdK..',
+    '...KfffldsssK...',
+    '....KKfldsKK....',
+    '......KKKK......',
     '................',
   ],
 });
@@ -789,96 +903,94 @@ icon('prism_core', {
 // A Crystal Jar: the crystal that grew in a clay pot, three spires stood up out of its mouth, each cut in three
 // faces, lit, mid and shade, with a glint at the tallest tip; the pot's rim lit along the front.
 icon('pot_crystal', {
-  pal: { K: 'root.0', h: 'aether.hi', l: 'arm.lt', f: 'arm', d: 'arm.dk', C: 'brick.lt', B: 'brick.face', b: 'brick.sh' },
+  pal: { K: 'root.0', l: 'arm.lt', f: 'arm', d: 'arm.dk', C: 'brick.lt', B: 'brick.face', b: 'brick.sh' },
   px: [
     '................',
-    '.......KK.......',
-    '......KhlK......',
-    '......KlfdK.....',
-    '..KK..KlfdK.....',
-    '.KldK.KlfdK.KK..',
-    '.KlfdKKlfdK.Kld.',
-    '..KlfdKlfdK.Klf.',
-    '..KlfdKlfdKlfdK.',
-    '...KlfKlfdKlfdK.',
-    '..KCCCCCCCCCCCK.',
-    '..KBBBBBBBBBBbK.',
-    '...KBBBBBBBBbK..',
-    '...KbBBBBBBbbK..',
-    '....KKKKKKKKK...',
+    '.......K........',
+    '......KlK.......',
+    '......KfdK......',
+    '..KK..KfdK......',
+    '.KldK.KfdK.KKK..',
+    '.KlfdKKfdK.KldK.',
+    '..KlfdKfdKKKlfK.',
+    '..KlfdKfdKlfdK..',
+    '...KlfKfdKlfdK..',
+    '..KCCCCCCCCCCK..',
+    '..KBBBBBBBBBbK..',
+    '...KBBBBBBBbK...',
+    '...KbBBBBBbbK...',
+    '....KKKKKKKK....',
     '................',
   ],
 });
 
 // ---- remains raw ----
 
-// Gel: a slab of the slime's stuff that sags as it lies, lit wet along its top, thinning to drips at its
-// foot.
+// Jelly: a soft slab of it slumped where it was set down, lit and clear on top, sagging into two drips below.
 icon('gel', {
   pal: { K: 'root.0', a: 'sap.face', b: 'sap.hi', c: 'sap.lt', d: 'sap.sh' },
   px: [
     '................',
     '................',
     '................',
-    '.....KKKK.......',
-    '...KKccccKK.....',
-    '..KcbbccaaaK....',
-    '.KcbcaaaaaaaK...',
-    '.KcaaaaaaaaaaK..',
-    'KcaaaaaaaaaaadK.',
-    'KcaaaaaaaaadddK.',
-    '.KdaaaadddddddK.',
-    '..KdddddKdddKdK.',
-    '...KKddK.KdK.K..',
-    '.....KK..KdK....',
-    '..........K.....',
     '................',
-  ],
-});
-
-// Shade Flesh, the dark matter of a Tama, raw: a soft dark lump whose top frays away into the air in
-// ragged tails.
-icon('shade_essence', {
-  pal: { K: 'root.0', d: 'ink', f: 'umbra.face', l: 'umbra.lt', s: 'umbra.sh' },
-  px: [
-    '................',
-    '....K.....K.....',
-    '...KlK.K.KfK.K..',
-    '..KlK.KfKKfKKsK.',
-    '..KlfKKffKfsKsK.',
-    '...KlfKfffsssK..',
-    '...KllffffsssK..',
-    '..KllffffffssK..',
-    '.KlffffffsfssdK.',
-    '.KlffffsffffddK.',
-    '.KfffffffffsddK.',
-    '..KffsffffsddK..',
-    '...KssssddddK...',
-    '....KKdddKKK....',
-    '......KKK.......',
-    '................',
-  ],
-});
-
-// A Lees Lump: lees set hard in the mud of the bog, small and dark violet with one pale glint, a smear of
-// mud still on its foot.
-icon('bog_pearl', {
-  pal: { K: 'root.0', b: 'clay.dk', c: 'clay.pit', d: 'umbra.pit', f: 'umbra.sh', h: 'salt', l: 'umbra.face', s: 'umbra.dk' },
-  px: [
-    '................',
-    '................',
-    '................',
-    '................',
-    '.......KK.......',
-    '.....KKllK......',
-    '....KlhlffK.....',
-    '....KlffffsK....',
-    '...KlffffsssK...',
-    '...KffffssssK...',
-    '...KfffsssddK...',
-    '....KbsssddK....',
-    '....KbbbcbK.....',
     '.....KKKKK......',
+    '...KKccbccKK....',
+    '..KcccbccccaK...',
+    '.KccbcccccaadK..',
+    '.KccccccaaaadK..',
+    '.KccccaaaaaddK..',
+    '.KacaaaaaadddK..',
+    '..KaadKadKddK...',
+    '...KdK.KdKKK....',
+    '....K...K.......',
+    '................',
+    '................',
+  ],
+});
+
+// Shade Flesh: a raw slab of the Tama's dark matter, its grain running across it, a thin dark breath rising off it.
+icon('shade_essence', {
+  pal: { K: 'root.0', d: 'ink', f: 'umbra.sh', l: 'umbra.face', s: 'umbra.dk' },
+  px: [
+    '................',
+    '.....K....K.....',
+    '....KfK..KfK....',
+    '.....KfKKfK.....',
+    '....KfKKKKfK....',
+    '...KKlllffKK....',
+    '..KlllfffffsK...',
+    '.KllfffsffsssK..',
+    '.KlffsfffssddK..',
+    '.KfffssffssddK..',
+    '..KfsffssssddK..',
+    '...KssdssddddK..',
+    '....KddddddKK...',
+    '.....KKKKKK.....',
+    '................',
+    '................',
+  ],
+});
+
+// A Lees Lump: lees set hard in the bog, a knobbly violet nodule with two glints, dried mud still crusted on its
+// lower side.
+icon('bog_pearl', {
+  pal: { K: 'root.0', b: 'clay.dk', c: 'clay.pit', f: 'umbra.sh', h: 'umbra.hi', l: 'umbra.face', s: 'umbra.dk' },
+  px: [
+    '................',
+    '................',
+    '................',
+    '.....KK.KK......',
+    '....KllKllK.....',
+    '...KlhllfffK....',
+    '..KllllffffsK...',
+    '..KlhlfffssbK...',
+    '..KllfffssbbcK..',
+    '...KfffssbbccK..',
+    '...KbfssbbbccK..',
+    '....KbbbcccKK...',
+    '.....KKKKKK.....',
+    '................',
     '................',
     '................',
   ],
@@ -908,26 +1020,26 @@ icon('spore_sac', {
   ],
 });
 
-// A thorn of a Kantak: one dark spine, broad where it broke from the stem and hooked over at its point,
-// // lit along its back.
+// A thorn of a Kantak: a single hooked spike lying on the diagonal, broad and ragged at its foot where it tore from
+// the cane with a scrap of bark, curving to a needle point, lit along its upper edge.
 icon('thorn', {
-  pal: { D: 'timber.dk', H: 'timber.face', I: 'ink', K: 'root.0', L: 'timber.sh', P: 'timber.pit' },
+  pal: { K: 'root.0', D: 'timber.dk', H: 'timber.face', L: 'timber.sh', P: 'timber.pit', c: 'straw.sh' },
   px: [
     '................',
     '................',
     '................',
-    '......KKKK......',
-    '.....KHLLDKK....',
-    '....KLDDDIIIK...',
-    '....KLDKKKKIIK..',
-    '...KLDIK...KIK..',
-    '...KLDIK....KK..',
-    '..KLDDIK........',
-    '..KLDDIK........',
-    '..KLDDIIK.......',
-    '.KLDDDIIK.......',
-    '.KPIPIIPK.......',
-    '..KKKKKK........',
+    '...........KK...',
+    '..........KHDK..',
+    '.........KHDDK..',
+    '........KHDDPK..',
+    '.......KHDDLPK..',
+    '......KHDDLPK...',
+    '....KKHDDLLPK...',
+    '...KcHDDLLPK....',
+    '..KcLDDLLPPK....',
+    '..KcLLLPPPK.....',
+    '...KPPKKKK......',
+    '....KK..........',
     '................',
   ],
 });
@@ -961,140 +1073,137 @@ icon('moon_sliver', {
   pal: { K: 'root.0', f: 'rift.face', l: 'rift.lt', s: 'rift.sh' },
   px: [
     '................',
-    '.....KKK........',
-    '...KKlllK.......',
-    '..KllfffK.......',
-    '.KlffKKK........',
-    '.KlfK...........',
-    'KlffK...........',
-    'KlfK............',
-    'KlfK............',
-    'KlffK...........',
-    '.KlfK...........',
-    '.KlfsKK.........',
-    '..KsfssK........',
-    '...KssssK.......',
-    '....KKKK........',
+    '........KKK.....',
+    '......KKlllK....',
+    '.....KllfffK....',
+    '....KlffKKK.....',
+    '....KlfK........',
+    '...KlffK........',
+    '...KlfK.........',
+    '...KlfK.........',
+    '...KlffK........',
+    '....KlfK........',
+    '....KlfsKK......',
+    '.....KsfssK.....',
+    '......KssssK....',
+    '.......KKKK.....',
     '................',
   ],
 });
 
-// A tooth of Maruhar, harder than its plates: the crown pale and curving to one side at its point, the root
-// // split in two prongs and stained dark where it sat in the jaw.
+// A tooth of Maruhar: its two roots dark where they sat in the jaw, the crown pale and hard, curving to its point.
 icon('maw_fang', {
-  pal: { K: 'root.0', S: 'clay.sh', d: 'clay.dk', f: 'clay.face', h: 'salt', l: 'clay.lt', p: 'clay.pit', s: 'clay.sh' },
+  pal: { K: 'root.0', d: 'clay.dk', f: 'clay.face', h: 'salt', l: 'clay.lt', p: 'clay.pit', s: 'clay.sh' },
   px: [
     '................',
-    '...KK....KK.....',
-    '..KSdK..KSdK....',
-    '..KSdK..KSpK....',
-    '..KSdpKKSdpK....',
-    '..KSddddddpK....',
-    '..KSdddddppK....',
-    '..KhllllllsK....',
-    '..KhlllllfsK....',
-    '..KlllllffsK....',
-    '...KllllfsK.....',
-    '...KlllfssK.....',
-    '..KlllfsKK......',
-    '..KllfsK........',
-    '.KlfsK..........',
-    '.KKKK...........',
+    '...KK...KK......',
+    '..KsdK.KsdK.....',
+    '..KsdK.KspK.....',
+    '..KsdpKsdpK.....',
+    '..KsdddddpK.....',
+    '..KhlllllsdK....',
+    '..KhllllfsdK....',
+    '..KllllffsdK....',
+    '...KlllfsdK.....',
+    '...KllfssK......',
+    '..KllfsKK.......',
+    '..KlfsK.........',
+    '..KfsK..........',
+    '...KK...........',
+    '................',
   ],
 });
 
-// A Kuranga tine: one pale prong of its antler, curved and drawn to a point, a short snag off its inner side, a vein
-// of lees set hard down it, the base broken jagged from the crown with the dark pith showing.
+// A Kuranga tine: one pale prong of its antler, curved and drawn to a point, ridged along its length, broken off
+// jagged where it met the beam.
 icon('eclipse_shard', {
-  pal: { K: 'root.0', a: 'clay.dk', b: 'clay.face', c: 'clay.lt', d: 'clay.sh', e: 'eclipse.dk', f: 'eclipse.face', g: 'salt', h: 'violet.lt' },
+  pal: { K: 'root.0', d: 'eclipse.dk', f: 'eclipse.face', h: 'eclipse.hi', l: 'violet.lt', s: 'violet.dk' },
   px: [
     '................',
+    '............K...',
+    '...........KhK..',
+    '..........KhlK..',
+    '..........KlsK..',
+    '.........KhlsK..',
+    '........KhllsK..',
+    '.......KhllfsK..',
+    '......KhllfsK...',
+    '.....KhllffsK...',
+    '....KhllffsK....',
+    '...KhllffssK....',
+    '...KlfsdsdsK....',
+    '....KdKdKdK.....',
+    '.....K.K.K......',
     '................',
-    '...........KKK..',
-    '.........KKccgK.',
-    '........KccbbdaK',
-    '...K...KcbbfdaK.',
-    '..KcK.KcbfdaKK..',
-    '..KbdKcbfdaK....',
-    '...KbdcbfdaK....',
-    '....KcbfdaK.....',
-    '...KcbdfdaK.....',
-    '...KcbhddaK.....',
-    '..KcbdfdaK......',
-    '..KcbddfaK......',
-    '..KaeaeaK.......',
-    '...KKKKK........',
   ],
 });
 
-// A scale of a Vihanga: a shield of horn broad at its root and drawn to a blunt point, a keel ridge straight down its
-// middle lit on its left, two growth lines laid round the point, the root cut square where it sat in the skin.
+// A Vihanga scale: pale and broad where it grew from the skin, narrowing to a point, two growth ridges round it.
 icon('rift_scale', {
-  pal: { K: 'root.0', a: 'aether.dk', b: 'aether.face', c: 'aether.hi', d: 'aether.lt', e: 'aether.pit', f: 'aether.sh' },
+  pal: { K: 'root.0', a: 'aether.dk', b: 'aether.face', c: 'aether.hi', d: 'aether.lt', f: 'aether.sh' },
   px: [
-    '......KKKK......',
-    '.....KddcfK.....',
-    '....KdbbcffK....',
-    '...KdbbdffaK....',
-    '...KdbfdafaK....',
-    '..KdbfbbdafaK...',
-    '..KdfbbbdffaaK..',
-    '..KdbbbbbdffaK..',
-    '..KdbbbfdaffaK..',
-    '..KdbbfbdfafaK..',
-    '..KdbfbbdffaaK..',
-    '..KdbbbbbdfffaK.',
-    '..KdbbbbbdfffaK.',
-    '..KaaaaaaeaaaaK.',
-    '...KKaaaaaaKKK..',
-    '.....KKKKKK.....',
+    '................',
+    '................',
+    '....KKKKKKKK....',
+    '...KaffffffaK...',
+    '..KddddddddbbK..',
+    '..KdcdffffdbbK..',
+    '..KddfddddfbbK..',
+    '..KddfdffdfbfK..',
+    '...KdfdfdfbfK...',
+    '...KdfdffbbfK...',
+    '....KffbbbfK....',
+    '.....KbbbfK.....',
+    '......KbfK......',
+    '.......KK.......',
+    '................',
+    '................',
   ],
 });
 
-// A Rust Lump out of a Nihirakka: the harness it ate rusted into one knobbly mass, a buckle's square frame still
-// standing out of its top and a link of chain hanging off its side.
+// A Rust Lump out of a Nihirakka: flaking layers of rust round a strap of the harness it ate, a rivet still in it.
 icon('rust_core', {
   pal: { K: 'root.0', a: 'brick.dk', b: 'brick.face', c: 'brick.lt', d: 'brick.sh', e: 'iron.face', f: 'iron.lt', g: 'iron.sh' },
   px: [
     '................',
-    '.........KKKKK..',
-    '........KfffffK.',
-    '....KK..KfKKKgK.',
-    '..KKccK.KfKKKgK.',
-    '.KcccccKccegggK.',
-    'KccccbccccbbbdK.',
-    'KccbbbbccbabddK.',
-    'eeKcbabbbbabddK.',
-    'eKecbbbabbbbddK.',
-    'eKecbabbbbbdddK.',
-    'KeeKbbbbabdddK..',
-    '.KKKcbbbaddddK..',
-    '....KdddadaaK...',
-    '.....KKKKKKK....',
+    '................',
+    '.....KKK.KK.....',
+    '....KcbbKcbK....',
+    '...KcbbbbbbdK...',
+    '..KcbffebbbddK..',
+    '.KcbbbgffebdddK.',
+    '.KbbdbbbgfebdaK.',
+    '.KbbbdbbbbgddaK.',
+    '..KdbbbdbbddaaK.',
+    '..KddbbddddaaK..',
+    '...KddaddaKaK...',
+    '....KaaKKaKK....',
+    '.....KK..K......',
+    '................',
     '................',
   ],
 });
 
-// Jimut Remains: a plume of the pale stuff that hangs under the islands, curling like cloud from a
-// thin grey stem.
+// Jīmūt Remains: a torn piece of the pale stuff that hangs under the islands, heaped soft on top, shaded under, and
+// coming apart below in loose wisps.
 icon('storm_plume', {
   pal: { K: 'root.0', d: 'snow.dk', f: 'snow.face', l: 'snow.lt', s: 'snow.sh' },
   px: [
-    '.......KKK......',
-    '.....KKlllKK....',
-    '....KllfffflK...',
-    '...KlffKKlffsK..',
-    '..KlffKllKfsK...',
-    '..KlfKlffKfsK...',
-    '..KlfKlfsKfsK...',
-    '..KlffKsfsKK....',
-    '...KlffKssK.....',
-    '....KlfffK......',
-    '.....KKfsK......',
-    '.....KsdK.......',
-    '....KsdK........',
-    '...KddK.........',
-    '....KK..........',
+    '................',
+    '................',
+    '.....KK.........',
+    '...KKllK.KK.....',
+    '..KlllllKllK....',
+    '.KllfllllllfK...',
+    '.KlfffflllffsK..',
+    '.KfffsffffsssK..',
+    '..KssfsssssdK...',
+    '...KsKssKsdK....',
+    '...KsKKsKKdK....',
+    '..KsK.KsK.K.....',
+    '...K...K........',
+    '................',
+    '................',
     '................',
   ],
 });
@@ -1104,45 +1213,44 @@ icon('storm_plume', {
 icon('tempest_feather', {
   pal: { K: 'root.0', d: 'snow.dk', f: 'snow.face', h: 'snow.hi', l: 'snow.lt', s: 'snow.sh' },
   px: [
+    '................',
     '..........KKK...',
     '.........KllhK..',
     '........KlfffsK.',
     '.......KlfffsK..',
-    '.....KKlfffssK..',
-    '....KlKlffssK...',
-    '....KKlfffsK....',
-    '...KlKlffssK....',
-    '...KKlffssK.....',
-    '..KlKlffsK......',
-    '...KlfssK.......',
-    '..KlfsKK........',
-    '..KdsK..........',
+    '......KKfffssK..',
+    '.....KlKffssK...',
+    '....KKKlffsK....',
+    '...KlKlfsKK.....',
+    '....KlfsK.......',
+    '...KlfsK........',
+    '...KdsK.........',
+    '..KddK..........',
     '.KddK...........',
-    'KddK............',
-    '.KK.............',
+    '..KK............',
+    '................',
   ],
 });
 
-// Kuranga Remains: one lump of it, black and cracked through, the cracks still holding the violet light of
-// // its kind.
+// Kuranga Remains: a lump of black cracked through, the violet light of its kind still in the cracks.
 icon('eclipse_ember', {
-  pal: { 1: 'root.1', 2: 'root.2', 3: 'root.3', 4: 'root.4', E: 'eclipse.hi', K: 'root.0', c: 'eclipse.face', e: 'eclipse.lt' },
+  pal: { K: 'root.0', 1: 'root.1', 2: 'root.2', 3: 'root.3', 4: 'root.4', E: 'eclipse.hi', c: 'eclipse.face', e: 'violet.lt' },
   px: [
     '................',
     '................',
     '................',
-    '......KKKKK.....',
-    '....KK33322KK...',
-    '...K3342c2222K..',
-    '..K334222e2221K.',
-    '..K3222222eE21K.',
-    '.K32cee222e2211K',
-    '.K322ceeEee2211K',
-    '.K222222c22e211K',
-    '.K2222222222c11K',
-    '..K12222221111K.',
-    '...KK111111KKK..',
-    '.....KKKKKK.....',
+    '......KKKK......',
+    '....KK3332KK....',
+    '...K33422c22K...',
+    '..K3342e2222K...',
+    '..K3222222eE2K..',
+    '.K32cee222e221K.',
+    '.K322ceeEee221K.',
+    '.K22222c22e211K.',
+    '..K2222222c11K..',
+    '...K11222111K...',
+    '....KKKKKKKK....',
+    '................',
     '................',
   ],
 });
@@ -1171,100 +1279,98 @@ icon('ash_token', {
   ],
 });
 
-// Carved Bone: a small figure carved from bone, raw Tama flesh bound to its middle with cord.
+// Carved Bone: a small figure cut from bone, Tama flesh bound round its middle with two turns of cord.
 icon('effigy', {
-  pal: { A: 'umbra.sh', C: 'straw.face', D: 'ink', K: 'root.0', f: 'clay.face', h: 'salt', l: 'clay.lt', s: 'clay.sh' },
+  pal: { K: 'root.0', A: 'umbra.sh', C: 'straw.face', D: 'ink', f: 'clay.face', h: 'salt', l: 'clay.lt', s: 'clay.sh' },
   px: [
+    '................',
     '.......KK.......',
     '......KllK......',
     '.....KlhlfK.....',
     '.....KllffK.....',
     '.....KKlfKK.....',
     '....KllffffK....',
-    '...KlfffffsK....',
-    '...KlAAAAAsK....',
-    '...KCDDCDDsK....',
-    '...KlAAAAAsK....',
-    '....KlffsKK.....',
-    '....KlffsK......',
-    '....KlfKfsK.....',
-    '...KlffKfsK.....',
-    '...KffKKssK.....',
-    '....KK..KK......',
+    '...KllfffffsK...',
+    '...KlAAAAAAsK...',
+    '...KCDDCDDCsK...',
+    '...KlAAAAAAsK...',
+    '....KlffffsK....',
+    '....KlfKKfsK....',
+    '....KffKKssK....',
+    '.....KK..KK.....',
+    '................',
   ],
 });
 
-// The Vanahar Likeness: a short log carved into a standing figure, a crown of pine leaves on its head with the
-// red flower set in it, its arms cut free down its sides, Kinva jelly bound to its chest with a cross of fibre.
+// The Vanahar Likeness: a short log carved into a standing figure, a crown of pine leaves on its head with the red
+// flower set in it, arms cut free down its sides, Kinva jelly bound to its chest with a cross of fibre.
 icon('verdant_idol', {
-  pal: { B: 'blood', C: 'straw.lt', J: 'sap.lt', K: 'root.0', P: 'pine.lt', d: 'timber.dk', f: 'timber.face', j: 'sap.hi', l: 'timber.lt', p: 'pine.face', q: 'pine.sh', s: 'timber.sh' },
+  pal: { K: 'root.0', B: 'blood', C: 'straw.lt', J: 'sap.lt', P: 'pine.lt', d: 'timber.dk', f: 'timber.face', j: 'sap.hi', l: 'timber.lt', p: 'pine.face', q: 'pine.sh', s: 'timber.sh' },
   px: [
-    '..KPKKPKKPK.....',
-    '.KPpqKPpKpPK....',
-    '..KppqpBqpqK....',
-    '...KqpqqpqK.....',
-    '...KlfffffsK....',
-    '...KldffdfsK....',
-    '...KlfffffsK....',
-    '...KKlfddsdKK...',
-    '..KlfKlffsKfsK..',
-    '.KlffKCJJCKfssK.',
-    '.KlfsKJjJJKfssK.',
-    '.KlfsKCJJCKssK..',
-    '..KssKlffsKsK...',
-    '...KKKlfKfsK....',
-    '.....KlfKssK....',
-    '.....KssKssK....',
+    '................',
+    '.....KKKKKK.....',
+    '....KPpPpPpK....',
+    '...KPpqBqpqPK...',
+    '....KqlffsqK....',
+    '.....KlfdsK.....',
+    '....KKlffsKK....',
+    '...KldlffsdsK...',
+    '...KldCjJCdsK...',
+    '...KldJCCJdsK...',
+    '...KldCjJCdsK...',
+    '....KlfffssK....',
+    '....KlfdlfsK....',
+    '....KlfKKfsK....',
+    '.....KK..KK.....',
+    '................',
   ],
 });
 
 // ---- remains great ----
 
-// Vanahar Remains: a gnarled knot of root cut from its body, lit along its crown, four thick rootlets curling down off
-// it, and one pale shoot still standing up out of it with a leaf.
+// Vanahar Remains: a twisted piece of its root, still putting out rootlets below and a green shoot above.
 icon('heartroot', {
   pal: { K: 'root.0', a: 'sap.face', b: 'sap.lt', c: 'sap.sh', d: 'timber.dk', e: 'timber.face', f: 'timber.lt', g: 'timber.sh' },
   px: [
-    '..........KccK..',
-    '.........KcbacK.',
-    '........KcaacK..',
-    '.......KbccKK...',
-    '.....KKbKKK.....',
-    '....KffbKffK....',
-    '...KffffffffK...',
-    '..KffffeeeeefK..',
-    '..KfffeedeeegK..',
-    '.KfffeeeeedegK..',
-    '.KfeeedeeeeggK..',
-    '.KgeeeeeeegggK..',
-    'KggKgeegKgggK...',
-    'KgK.KggK.KggK...',
-    'gK...KgK..KgK...',
-    'K.....K....K....',
+    '................',
+    '...........K....',
+    '..........KbK...',
+    '.........KbabK..',
+    '......KKKKcKK...',
+    '....KKffeecK....',
+    '...KffeeeeggK...',
+    '..KfeeggeeeggK..',
+    '..KeeeeggeegdK..',
+    '.KgKeeeeggggdK..',
+    '.KdKKgeeeegddK..',
+    '..KdKKggeeddKdK.',
+    '...K.KdKgdKKdK..',
+    '......K.KdK.K...',
+    '.........K......',
+    '................',
   ],
 });
 
-// Maruhar Remains: its middle, a lumpy round of grit and deep rock fused in the heat, lit grey along its upper left,
-// split open on a seam whose inside still holds a dull red.
+// Maruhar Remains: a rough chunk of its middle, deep rock fused with grit, a seam still glowing through it.
 icon('scorched_core', {
-  pal: { K: 'root.0', a: 'cinder.face', b: 'cinder.lt', c: 'root.1', d: 'root.2', e: 'root.3', f: 'stone.dk', g: 'stone.face', h: 'stone.sh' },
+  pal: { K: 'root.0', a: 'cinder.face', b: 'cinder.lt', d: 'root.2', e: 'root.1', f: 'stone.dk', g: 'stone.face', h: 'stone.sh' },
   px: [
-    '.....KKK.KK.....',
-    '...KKhhhKhhK....',
-    '..KhhffhhffhK...',
-    '.KhfgfffffffeK..',
-    '.KhffffffcaeeeK.',
-    'KhffffffcabeeedK',
-    'KhfffffecbaeeddK',
-    'KhffffeecaeeeddK',
-    'KhfffeeecabeeddK',
-    '.KffeeecabeedddK',
-    '.KfeeecaeeeddddK',
-    '..KeecaeedddddK.',
-    '..KeecaeddddddK.',
-    '...KeedddddddK..',
-    '....KKdddddKK...',
-    '......KKKKK.....',
+    '................',
+    '................',
+    '......KKK.......',
+    '....KKghhKK.....',
+    '...KgghhhffK....',
+    '..KghhdhhffeK...',
+    '.KghhhfhffbaeK..',
+    '.KhhdhffbaffeK..',
+    '.KhhhfbafffdeK..',
+    '.KfhhfaffdfdeK..',
+    '..KffbafdddeK...',
+    '...KfafdddeeK...',
+    '....KdddeeKK....',
+    '.....KKKKK......',
+    '................',
+    '................',
   ],
 });
 
@@ -1275,44 +1381,44 @@ icon('queen_spore', {
   px: [
     '................',
     '................',
-    '.....KKKKK......',
-    '...KKlllllK.....',
-    '..KllffffffK....',
-    '.KlfffwfffssK...',
-    'KlffwfffffwssK..',
-    'KlffffffwffssK..',
-    'KsssssssssssdK..',
-    '.KKtKttKtKtKK...',
-    '..KtKKtKtKKtK...',
-    '.KtK.KtKKtKtK...',
-    '.KtKKtK.KtKK....',
-    '..K.KtK..K......',
-    '.....K..........',
+    '......KKKKK.....',
+    '....KKlllllK....',
+    '...KllffffffK...',
+    '..KlfffwfffssK..',
+    '.KlffwfffffwssK.',
+    '.KlffffffwffssK.',
+    '.KsssssssssssdK.',
+    '..KKtKttKtKtKK..',
+    '...KtKKtKtKKtK..',
+    '..KtK.KtKKtKtK..',
+    '..KtKKtK.KtKK...',
+    '...K.KtK..K.....',
+    '......K.........',
     '................',
   ],
 });
 
-// Kankal Remains: one vertebra of the pale shade strongest, its floor's pillars being stacked bone; the
-// // spine standing up from the arch, the canal through it, the round body below.
+// Kankāl Remains: a broken slab of its pale set matter, dense and banded in layers like old bone, snapped off
+// jagged along its foot.
 icon('warden_sigil', {
-  pal: { K: 'root.0', a: 'snow.dk', b: 'snow.face', c: 'snow.hi', d: 'snow.lt', e: 'snow.pit', f: 'snow.sh' },
+  pal: { K: 'root.0', a: 'snow.dk', b: 'snow.face', c: 'snow.hi', d: 'snow.lt', f: 'snow.sh' },
   px: [
-    '.......KK.......',
-    '......KddK......',
-    '......KdbK......',
-    '.....KddddK.....',
-    '..KKKKdddbKKKK..',
-    '.KcddddbbdddddK.',
-    'KcdbbdfeeddbbddK',
-    'KdfKKdeeeedKKdfK',
-    '.KK.KdbeedfK.KK.',
-    '....KaaaaaaK....',
-    '...KdddddddbK...',
-    '..KdbbbbbbbbbK..',
-    '..KdbbbbbbbbfK..',
-    '..KbbbbbbbbbaK..',
-    '...KbffffffaK...',
-    '....KKKKKKKK....',
+    '................',
+    '................',
+    '......KKKK......',
+    '....KKcdddKK....',
+    '...KcddddddbK...',
+    '..KdddbbbbbbfK..',
+    '.KdbffffbbbbffK.',
+    '.KdbbbbbbffbbfK.',
+    '.KddbbffffbbfaK.',
+    '..KdbbbbbbbffaK.',
+    '..KdfffbbbbfaaK.',
+    '...KbbbbfffaaK..',
+    '....KaaKaaKaK...',
+    '.....KK.KK.K....',
+    '................',
+    '................',
   ],
 });
 
@@ -1345,10 +1451,10 @@ icon('apple', {
 // An Island Fruit, which neither ripens nor rots: long and pale green-blue, a dry crown at its foot and a
 // curled tendril at its top.
 icon('skyfruit', {
-  pal: { C: 'straw.sh', K: 'root.0', d: 'sky.dk', f: 'sky.face', h: 'sky.hi', l: 'sky.lt', s: 'sky.sh', t: 'pine.face' },
+  pal: { K: 'root.0', C: 'straw.sh', d: 'sky.dk', f: 'sky.face', h: 'sky.hi', l: 'sky.lt', s: 'sky.sh', t: 'pine.face' },
   px: [
-    '........KK......',
-    '.......KttK.....',
+    '................',
+    '.......KKKK.....',
     '......KtKKtK....',
     '......KtK.K.....',
     '.....KllfK......',
@@ -1366,26 +1472,25 @@ icon('skyfruit', {
   ],
 });
 
-// Wild berries: a truss of small red berries, each on its own short stalk along a hanging stem, under
-// the leaf of the bush it was picked from.
+// Wild Berries: a sprig with two leaves, six berries hanging off it on short stalks, each lit at its upper left.
 icon('berries', {
   pal: { K: 'root.0', a: 'blood', b: 'blood.dk', c: 'blood.lt', d: 'pine.lt', e: 'pine.hi', f: 'pine.sh', g: 'pine.face' },
   px: [
-    '..KK............',
-    '.KdeK...........',
-    'KdedfK..........',
-    '.KfdggK.........',
-    '..KfKKgKK.......',
-    '...KKcaKgK......',
-    '....KabKKgK.....',
-    '...KKKKKcagK....',
-    '..KcaK.KabKgK...',
-    '..KabgK.KKKcaK..',
-    '...KKKgKcaKabK..',
-    '......KgabKgK...',
-    '.....KcaKKcaK...',
-    '.....KabKKabK...',
-    '......KK..KK....',
+    '................',
+    '...KK...........',
+    '..KdeK..........',
+    '.KdedfK.........',
+    '..KfdgK.........',
+    '...KKKgK........',
+    '...KcaKgKK......',
+    '...KabKgcaK.....',
+    '....KKgKabKK....',
+    '....KcaKgKcaK...',
+    '....KabKKgabK...',
+    '.....KKcaKcaK...',
+    '......KabKabK...',
+    '.......KK.KK....',
+    '................',
     '................',
   ],
 });
@@ -1439,22 +1544,22 @@ icon('cooked_meat', {
   ],
 });
 
-// A raw fish from open water: silver along its back, pale belly, the tail fin spread, one dark eye.
+// A fish on its side, head to the left: lit back, pale belly, a dark eye, the dorsal fin raised and the tail forked.
 icon('raw_fish', {
-  pal: { G: 'clay.lt', K: 'root.0', f: 'snow.face', g: 'root.1', l: 'snow.lt', s: 'snow.sh' },
+  pal: { K: 'root.0', G: 'clay.lt', d: 'snow.dk', f: 'snow.face', g: 'root.1', l: 'snow.lt', s: 'snow.sh' },
   px: [
     '................',
     '................',
     '................',
-    '.....KKK........',
-    '...KKlllKK..K...',
-    '..KlllffllKKlK..',
-    '.KlgllffflllfK..',
-    '.KlllfffffsfsK..',
-    '.KfffffffssfK...',
-    '..KGGGGGssKfsK..',
-    '...KGGGsKK.KsK..',
-    '....KKKK....K...',
+    '.....KKK.....K..',
+    '...KKfllKK..KsK.',
+    '..KlllllllKKsfK.',
+    '.KlglllfffsssK..',
+    '.KlllfffffsssK..',
+    '.KffffdffsssK...',
+    '..KGGGGGsKKsfK..',
+    '...KGGsKK..KsdK.',
+    '....KKK.....KK..',
     '................',
     '................',
     '................',
@@ -1462,23 +1567,23 @@ icon('raw_fish', {
   ],
 });
 
-// A roast fish: its front half whole under a browned, split crust with a char line across it from the
-// fire, the back half eaten down to the spine and one pair of ribs, the tail fin charred black.
+// The same fish roasted: its outline kept, the skin crusted brown with char lines across it, the eye gone white,
+// the flesh eaten off the back half down to the spine and ribs.
 icon('cooked_fish', {
-  pal: { K: 'root.0', a: 'clay.lt', b: 'clay.sh', c: 'root.1', d: 'timber.dk', e: 'timber.face', f: 'timber.lt', g: 'timber.sh' },
+  pal: { K: 'root.0', a: 'clay.lt', b: 'clay.sh', d: 'timber.dk', e: 'timber.face', f: 'timber.lt', g: 'timber.sh' },
   px: [
     '................',
     '................',
     '................',
-    '....KK.K........',
-    '....ffKf....K...',
-    '...KeedfK.KKdK..',
-    '..KfedeegKaddK..',
-    '..KfdeeeaaadgK..',
-    '..KedeegKbKgdK..',
-    '...Kgggg.K.KgK..',
-    '....KKKK....K...',
-    '................',
+    '.....KKK.....K..',
+    '...KKefeKK..KgK.',
+    '..KfedfeedKKgdK.',
+    '.KfaeedgbgbggK..',
+    '.KfeedeaaaaagK..',
+    '.KeedeegbgbgK...',
+    '..KggdgggKKgdK..',
+    '...KgdgKK..KgdK.',
+    '....KKK.....KK..',
     '................',
     '................',
     '................',
@@ -1486,19 +1591,20 @@ icon('cooked_fish', {
   ],
 });
 
-// Mushroom stew in a turned wooden bowl: brown broth heaped with pieces of the red and the brown cap.
+// Mushroom Stew: a wide wooden bowl, its rim lit, the brown stew in it with a slice of red cap and pale mushroom,
+// a wooden spoon standing in it.
 icon('stew', {
-  pal: { C: 'clay.face', K: 'root.0', L: 'timber.lt', R: 'blood', c: 'clay.dk', f: 'timber.face', l: 'timber.lt', r: 'blood.lt', s: 'timber.sh' },
+  pal: { K: 'root.0', B: 'timber.dk', L: 'timber.hi', M: 'clay.lt', R: 'blood', f: 'timber.face', l: 'timber.lt', s: 'timber.sh' },
   px: [
     '................',
-    '................',
-    '................',
-    '................',
-    '.....KKKK.......',
-    '...KKRrcCKKK....',
-    '..KccRrccCccK...',
-    '.KlccccCCcccsK..',
-    '.KLLLLLLLLLLsK..',
+    '............K...',
+    '...........KLK..',
+    '..........KLsK..',
+    '...KKKKKKKLsK...',
+    '..KffffffLsfK...',
+    '.KfBBMBBRLsBfK..',
+    '.KlBRBBMBBBBsK..',
+    '.KLLLLLLLLLLLsK.',
     '.KlfffffffffsK..',
     '..KlffffffssK...',
     '...KlfffsssK....',
@@ -1509,25 +1615,25 @@ icon('stew', {
   ],
 });
 
-// Fungus Broth in a clay crock with two ears: the pale broth of the hollow's growth, a frond tip standing
-// out of it.
+// Fungus Broth: a round clay pot with a lug on each side, the broth in it pale with the light of the hollow's
+// growth, a frond standing out of it.
 icon('glow_broth', {
-  pal: { B: 'lumen.face', K: 'root.0', W: 'lumen.hi', b: 'lumen.sh', f: 'clay.face', l: 'clay.lt', s: 'clay.sh', w: 'lumen.lt' },
+  pal: { K: 'root.0', B: 'lumen.face', W: 'lumen.hi', b: 'lumen.sh', f: 'clay.face', l: 'clay.lt', s: 'clay.sh', w: 'lumen.lt' },
   px: [
-    '................',
     '................',
     '........K.......',
     '.......KbK......',
-    '....KKKbBKK.....',
-    '...KwwwBwwwK....',
-    '..KlwWWWwwwsKK..',
-    '.KlKlffffffsKsK.',
-    '.KllffffffffssK.',
+    '.....KKbBKK.....',
+    '....KwwBwwwK....',
+    '...KlwWWwwwsK...',
+    '..KKllllllssKK..',
+    '.KslffffffffssK.',
+    '.KllfffffffsssK.',
+    '..KlffffffffsK..',
     '..KlfffffffssK..',
-    '..KlfffffffssK..',
-    '...KfffffsssK...',
-    '....KsssssKK....',
-    '.....KKKKK......',
+    '...KlfffffssK...',
+    '....KssssssK....',
+    '.....KKKKKK.....',
     '................',
     '................',
   ],
@@ -1535,50 +1641,50 @@ icon('glow_broth', {
 
 // ---- draughts ----
 
-// A Healing Salve: berry and red mushroom crushed and bundled in a clean cloth, its neck gathered and tied
-// with fibre, the red seeping through the cloth.
+// Healing Salve: a poultice of berries and red cap folded in cloth, its four flaps drawn in and tied with a cross
+// of fibre, the green of the herbs pushing out where the cord is knotted.
 icon('salve', {
-  pal: { K: 'root.0', a: 'blood', b: 'blood.lt', c: 'clay.dk', d: 'clay.face', e: 'clay.lt', f: 'clay.sh', g: 'straw.lt', h: 'straw.sh' },
+  pal: { K: 'root.0', N: 'pine.face', a: 'blood.lt', c: 'clay.dk', d: 'clay.face', e: 'clay.lt', f: 'clay.sh', m: 'pine.sh', t: 'straw.sh' },
   px: [
     '................',
-    '.....K..K.......',
-    '....KeKKeK......',
-    '.....KedeK......',
-    '.....KghgKK.....',
-    '....KeddddcK....',
-    '...KeddddddfK...',
-    '..KeddddbdddfK..',
-    '..KedbaaddddfK..',
-    '..KeddbdbddffK..',
-    '...KdddddddfK...',
-    '....KfffffcK....',
-    '.....KKKKKK.....',
     '................',
+    '......KKK.......',
+    '...KKKNmNKKKK...',
+    '..KeeeeteeeefK..',
+    '..KedeeteeedfK..',
+    '..KeedeteedffK..',
+    '..KeeedtdeeffK..',
+    '..KtttttttttfK..',
+    '..KeeedtdeaffK..',
+    '..KeedeteedffK..',
+    '..KedeeteeedfK..',
+    '..KffffcffffcK..',
+    '...KKKKKKKKKK...',
     '................',
     '................',
   ],
 });
 
-// A Greater Salve: a salve bundled again, broader, its fibre tied three ways round its neck and once round
-// its middle, the spore sac and glowing mushroom worked in showing pale blue through the red.
+// Greater Salve: the salve worked up in a fired-clay pot, a cloth tied over its mouth with cord, a glowing
+// mushroom of the hollow standing up out of the cloth.
 icon('greater_salve', {
-  pal: { K: 'root.0', a: 'blood.lt', b: 'clay.dk', c: 'clay.face', d: 'clay.lt', e: 'clay.sh', f: 'lumen.face', g: 'lumen.lt', h: 'straw.lt', i: 'straw.sh' },
+  pal: { K: 'root.0', G: 'lumen.hi', b: 'clay.face', c: 'clay.lt', d: 'clay.sh', f: 'brick.face', g: 'lumen.lt', h: 'straw.lt', i: 'straw.sh', k: 'brick.dk', r: 'brick.lt', s: 'brick.sh' },
   px: [
-    '....K...K...K...',
-    '...KdKKKdK.KdK..',
-    '....KdcKdcKdcK..',
-    '....KKdcccccK...',
-    '...KhiihiihiiK..',
-    '..KdcccccccccbK.',
-    '.KdccccgcccccceK',
-    '.KdcccgafccccceK',
-    '.KhiihiafihiihiK',
-    '.KdcccccfacccceK',
-    '.KdccccccfccceeK',
-    '..KccccccccceeK.',
-    '...KeeeeeeeeeK..',
-    '....KKKKKKKKK...',
     '................',
+    '......KKK.......',
+    '.....KgGgK......',
+    '....KKKhKKK.....',
+    '...KcccccccK....',
+    '..KcbbbbbbbdK...',
+    '..KiiiiiiiiiK...',
+    '...KdbbbbbdKK...',
+    '..KrffffffffsK..',
+    '.KrrfffffffssK..',
+    '.KrfffffffsssK..',
+    '.KrffffffssssK..',
+    '..KfffffssskK...',
+    '...KsssskkkK....',
+    '....KKKKKKK.....',
     '................',
   ],
 });
@@ -1609,10 +1715,10 @@ icon('tonic', {
 // A Greater Tonic in a bigger flask with a long neck, its stopper sealed with red wax, Salaha dust
 // clouding the juice.
 icon('greater_tonic', {
-  pal: { G: 'snow.lt', K: 'root.0', Q: 'snow.sh', W: 'blood.dk', c: 'timber.lt', d: 'prism.dk', f: 'prism.face', g: 'snow.hi', h: 'prism.lt', q: 'snow.face', r: 'rift.lt', s: 'prism.sh', w: 'blood' },
+  pal: { K: 'root.0', G: 'snow.lt', Q: 'snow.sh', W: 'blood.dk', c: 'timber.lt', d: 'prism.dk', f: 'prism.face', g: 'snow.hi', h: 'prism.lt', q: 'snow.face', r: 'rift.lt', s: 'prism.sh' },
   px: [
+    '................',
     '......KKK.......',
-    '.....KwWwK......',
     '......KcWK......',
     '......KgqK......',
     '......KGqK......',
@@ -1630,49 +1736,49 @@ icon('greater_tonic', {
   ],
 });
 
-// A Bark Draught in a cup of rolled bark, its seam pinned, the dark draught of bark, mushroom and flint
-// inside.
+// Bark Draught: a cup cut from a slab of bark, its outside furrowed deep, its lip the pale inner wood, the dark
+// draught standing in it.
 icon('ironbark', {
-  pal: { D: 'timber.pit', K: 'root.0', L: 'timber.lt', b: 'ink', c: 'ink.faded', d: 'timber.dk', f: 'timber.sh', l: 'timber.face', s: 'timber.pit' },
+  pal: { K: 'root.0', D: 'timber.pit', L: 'straw.lt', b: 'ink', c: 'ink.faded', d: 'timber.dk', f: 'timber.sh', l: 'timber.face', s: 'timber.pit' },
   px: [
     '................',
     '................',
     '................',
-    '...KKKKKKKKK....',
-    '..KLLLLLLLLLK...',
-    '.KLccccbccccLK..',
-    '.KlLLLLLLLLLsK..',
-    '.KlfffDfffffsK..',
-    '..KlffDffffsK...',
-    '..KlfdDfffdsK...',
-    '..KlffDffffsK...',
-    '..KlffDfffssK...',
-    '...KfffDfssK....',
-    '...KssssssK.....',
-    '....KKKKKK......',
+    '....KKKKKKKK....',
+    '...KLLLLLLLLK...',
+    '..KLcccbcccbLK..',
+    '..KLLLLLLLLLLK..',
+    '..KldDlfDlfDsK..',
+    '...KldDlfDlsK...',
+    '...KldDlfDlsK...',
+    '....KdDlfDsK....',
+    '....KdDlfDsK....',
+    '....KssssssK....',
+    '.....KKKKKK.....',
+    '................',
     '................',
   ],
 });
 
-// Flower Tea in a cup of fired clay, a yellow flower floating on the pale tea.
+// Flower Tea: a small fired-clay cup with a handle, the pale tea in it and a yellow flower floating on the tea.
 icon('swiftroot', {
-  pal: { K: 'root.0', T: 'straw.face', Y: 'gold.lt', d: 'brick.dk', f: 'brick.face', g: 'gold.face', h: 'brick.hi', r: 'brick.lt', s: 'brick.sh', t: 'straw.lt', y: 'gold.hi', z: 'turf.face' },
+  pal: { K: 'root.0', T: 'straw.face', Y: 'gold.lt', d: 'brick.sh', g: 'gold.face', h: 'brick.lt', f: 'brick.face', r: 'brick.hi', s: 'brick.dk', t: 'straw.lt' },
   px: [
     '................',
     '................',
     '................',
     '................',
-    '....KKKKKKKK....',
-    '..KKrrrrrrrrKK..',
-    '.KrtttyYtttTTsK.',
-    '.KrttyYgYzTTTsK.',
-    '.KhrtTyYTTTTssK.',
-    '.KhfrrrrrrrrssK.',
-    '.KrffffffffssdK.',
-    '..KrfffffffsdK..',
-    '..KrffffffssdK..',
-    '...KssssssddK...',
-    '....KKKKKKKK....',
+    '...KKKKKKKK.....',
+    '..KrrrrrrrrK....',
+    '..KrtYgYtTdKK...',
+    '..KhffffffddsK..',
+    '..KhffffffdKKsK.',
+    '..KhffffffdKKsK.',
+    '..KhfffffddKdsK.',
+    '...KfffdddK.KK..',
+    '....KdsssK......',
+    '.....KKKK.......',
+    '................',
     '................',
   ],
 });
@@ -1680,12 +1786,12 @@ icon('swiftroot', {
 // A Cloud Bottle: a stoppered glass with a long neck, a pale wad of the islands' stuff sealed in it with
 // two specks of crystal.
 icon('cloud_bottle', {
-  pal: { C: 'timber.sh', G: 'snow.lt', K: 'root.0', Q: 'snow.sh', W: 'snow.hi', a: 'arm.lt', c: 'timber.lt', g: 'snow.hi', q: 'snow.face', w: 'snow.lt' },
+  pal: { K: 'root.0', C: 'timber.sh', G: 'snow.lt', Q: 'snow.sh', W: 'snow.hi', a: 'arm.lt', c: 'timber.lt', q: 'snow.face', w: 'snow.lt' },
   px: [
+    '................',
     '.......KK.......',
     '......KccK......',
     '......KCCK......',
-    '......KgqK......',
     '......KGqK......',
     '......KGqK......',
     '.....KGGqqKK....',
@@ -1709,19 +1815,19 @@ icon('strider_boots', {
   pal: { K: 'root.0', W: 'salt', d: 'timber.dk', f: 'timber.face', l: 'timber.lt', s: 'timber.sh', w: 'clay.lt' },
   px: [
     '................',
-    '.....KKKK.......',
-    '....KWWWwK......',
-    '....KlffsK......',
-    '....KlffsK......',
-    '....KlffsK......',
-    '....KlffsK......',
-    '....KlfdsK......',
-    '....KlffsK......',
-    '...KllffslKKK...',
-    '...KlffffffflKK.',
-    '...KlfffffffffsK',
-    '...KssssssssssdK',
-    '....KKKKKKKKKKK.',
+    '....KKKK........',
+    '...KWWWwK.......',
+    '...KlffsK.......',
+    '...KlffsK.......',
+    '...KlffsK.......',
+    '...KlffsK.......',
+    '...KlfdsK.......',
+    '...KlffsK.......',
+    '..KllffslKKK....',
+    '..KlffffffflKK..',
+    '..KlfffffffffsK.',
+    '..KssssssssssdK.',
+    '...KKKKKKKKKKK..',
     '................',
     '................',
   ],
@@ -1730,22 +1836,22 @@ icon('strider_boots', {
 // Spring Boots: the Walking Boot with an Anklet pressed into its heel, a gold coil standing out behind
 // and a pad of jelly under the heel.
 icon('bounding_boots', {
-  pal: { J: 'sap.lt', K: 'root.0', W: 'salt', Y: 'gold.lt', d: 'timber.dk', f: 'timber.face', j: 'sap.sh', l: 'timber.lt', s: 'timber.sh', u: 'gold.sh', w: 'clay.lt', y: 'gold.face' },
+  pal: { K: 'root.0', J: 'sap.lt', W: 'salt', Y: 'gold.lt', d: 'timber.dk', f: 'timber.face', j: 'sap.sh', l: 'timber.lt', s: 'timber.sh', u: 'gold.sh', w: 'clay.lt', y: 'gold.face' },
   px: [
-    '......KKKK......',
-    '.....KWWWwK.....',
-    '.....KlffsK.....',
-    '.....KlffsK.....',
-    '.....KlffsK.....',
-    '.....KlffsK.....',
-    '...KKKlffsK.....',
-    '..KYYKlffsK.....',
-    '.KyKKylffsK.....',
-    '..KYYKlffffKKK..',
-    '.KyKKylfffffflK.',
-    '..KuuKlfffffffsK',
-    '...KKKJJssssssdK',
-    '.....KjjKKKKKKK.',
+    '................',
+    '......KKK.......',
+    '.....KWWwK......',
+    '.....KlfsK......',
+    '.....KlfsK......',
+    '.....KlfsK......',
+    '.....KlfsK......',
+    '..KKKKlfsK......',
+    '.KyKKylfsK......',
+    '..KYYKlfffKKK...',
+    '.KyKKylffffflK..',
+    '..KuuKlffffffsK.',
+    '...KKKJJsssssdK.',
+    '.....KjjKKKKKK..',
     '......KK........',
     '................',
   ],
@@ -1754,22 +1860,22 @@ icon('bounding_boots', {
 // Cloud Treads: pale boots with a thick soft sole, the Cloud Emblem pressed into the heel and a tuft of
 // the islands' stuff curling off it.
 icon('skyrunner_treads', {
-  pal: { A: 'arm.lt', C: 'snow.sh', K: 'root.0', W: 'snow.hi', c: 'snow.face', f: 'aether.face', l: 'aether.lt', s: 'aether.sh', w: 'snow.lt' },
+  pal: { K: 'root.0', A: 'arm.lt', C: 'snow.sh', W: 'snow.hi', c: 'snow.face', f: 'aether.face', l: 'aether.lt', s: 'aether.sh', w: 'snow.lt' },
   px: [
     '................',
-    '......KKKK......',
-    '.....KlffsK.....',
-    '..K..KlffsK.....',
-    '.KwK.KlffsK.....',
-    'KwWwKKlffsK.....',
-    '.KwwWKlffsK.....',
-    '..KwwAlffsKK....',
-    '...KKAlfffflKK..',
-    '....KlffffffflK.',
-    '....KlffffffffsK',
-    '....KccccccccccK',
-    '.....KCCCCCCCCCK',
-    '......KKKKKKKKK.',
+    '.......KK.......',
+    '......KlfK......',
+    '...K..KlfK......',
+    '..KwK.KlfK......',
+    '.KwWwKKlfK......',
+    '..KwwWKlfK......',
+    '...KwwAlfKK.....',
+    '....KKAlfflKK...',
+    '.....KlffffflK..',
+    '.....KlffffffsK.',
+    '.....KccccccccK.',
+    '......KCCCCCCCK.',
+    '.......KKKKKKK..',
     '................',
     '................',
   ],
@@ -1778,22 +1884,22 @@ icon('skyrunner_treads', {
 // Fins: webbed hide tied over the foot with fibre, the web stretched between five ribs, a Lees Lump
 // worked into the strap.
 icon('tide_fins', {
-  pal: { K: 'root.0', O: 'umbra.face', c: 'straw.face', f: 'noct.face', l: 'noct.lt', o: 'umbra.dk', r: 'noct.sh', s: 'noct.dk' },
+  pal: { K: 'root.0', O: 'umbra.face', c: 'straw.face', f: 'noct.face', l: 'noct.lt', r: 'noct.sh', s: 'noct.dk' },
   px: [
     '................',
-    '..K...K...K...K.',
-    '.KrK.KrK.KrK.KrK',
-    '.KrlKKrlKrlKKrlK',
-    '.KrllKrllrllKrlK',
-    '.KrlllrllrlllrsK',
-    '..KrllrllrllrsK.',
-    '..KrllrllrllrsK.',
-    '...KrlrllrlrsK..',
-    '...KrlllllrssK..',
-    '....KccOoccKK...',
-    '....KlllffsK....',
-    '.....KfffsK.....',
-    '......KKKK......',
+    '..K...K..K...K..',
+    '.KrK.KrKKrK.KrK.',
+    '.KrlKKrlrlKKrlK.',
+    '.KrllKrlrllKrlK.',
+    '.KrlllrlrlllrsK.',
+    '..KrllrlrllrsK..',
+    '..KrllrlrllrsK..',
+    '...KrlrlrlrsK...',
+    '...KrllllrssK...',
+    '....KccOccKK....',
+    '....KlllfsK.....',
+    '.....KffsK......',
+    '......KKK.......',
     '................',
     '................',
   ],
@@ -1822,24 +1928,24 @@ icon('spring_anklet', {
   ],
 });
 
-// An Arm Ring: a band of iron seen at a slant from above, a gold rim round its top, its dark inside showing,
-// its face lit on the left, two thorns of flint standing out from its sides.
+// An Arm Ring: a band of iron between two gold rims, seen at a slant so its open middle shows dark, flint thorns
+// standing out from its sides and two more hanging under it.
 icon('warriors_band', {
-  pal: { K: 'root.0', a: 'gold.lt', b: 'gold.face', c: 'gold.sh', d: 'iron.face', e: 'iron.lt', f: 'iron.sh', g: 'iron.dk', h: 'root.1', m: 'stone.lt', n: 'stone.face', o: 'stone.sh' },
+  pal: { K: 'root.0', a: 'gold.lt', b: 'gold.face', c: 'gold.sh', d: 'iron.face', e: 'iron.lt', f: 'iron.sh', h: 'root.1', n: 'stone.face' },
   px: [
     '................',
     '................',
-    '.......KKKKK....',
-    '.....KKaaabbK...',
-    '....KaaahhbbbK..',
-    '...KaahhhhhccKK.',
-    '..KaahhhhhccfnoK',
-    '..KabgggccffcoK.',
-    '..KebbcccdffKK..',
-    '..KeedddddfcK...',
-    '.KmceddddcKK....',
-    '.KnKcccccK......',
-    '..K.KKKKK.......',
+    '................',
+    '.....KKKKKK.....',
+    '...KKaaaaaaKK...',
+    '..KaabbbbbbccK..',
+    '.KaeffffffffdcK.',
+    '.KneddhhhhddfnK.',
+    '..KeddddddddfK..',
+    '..KaabbbbbbccK..',
+    '...KnKccccKnK...',
+    '....K.KKKK.K....',
+    '................',
     '................',
     '................',
     '................',
@@ -1848,150 +1954,150 @@ icon('warriors_band', {
 
 // A Crystal Ring: a slender gold ring with a blue crystal held on a short line above it.
 icon('sages_ring', {
-  pal: { A: 'arm', K: 'root.0', Y: 'gold.lt', a: 'arm.dk', h: 'aether.hi', l: 'arm.lt', u: 'gold.sh', y: 'gold.face' },
+  pal: { K: 'root.0', A: 'arm', Y: 'gold.lt', a: 'arm.dk', h: 'aether.hi', l: 'arm.lt', u: 'gold.sh', y: 'gold.face' },
   px: [
-    '.......K........',
-    '......KhK.......',
-    '.....KlAaK......',
-    '.....KAAaK......',
-    '......KaK.......',
-    '......KuK.......',
-    '.....KKYKK......',
-    '....KYYyyuK.....',
-    '...KYyKKKuuK....',
-    '..KYyK...KuK....',
-    '..KYK....KuK....',
-    '..KyK....KuK....',
-    '...KuKKKKuK.....',
-    '....KuuuuK......',
-    '.....KKKK.......',
+    '................',
+    '........K.......',
+    '.......KhK......',
+    '......KlAaK.....',
+    '......KAAaK.....',
+    '.......KaK......',
+    '.......KuK......',
+    '......KKYKK.....',
+    '.....KYYyyuK....',
+    '....KYyKKKuuK...',
+    '...KYKK...KuK...',
+    '...KyK....KuK...',
+    '....KuKKKKuK....',
+    '.....KuuuuK.....',
+    '......KKKK......',
     '................',
   ],
 });
 
-// A Feather Charm: three feathers bound in a fan, each with its shaft and its vane lit on the left, wound to a gold pin
-// with a wrap of gold wire, the pin running down to a bead.
+// Four grouse feathers fanned and bound at the quill in a band of gold on a gold pin.
 icon('feather_charm', {
-  pal: { K: 'root.0', a: 'clay.face', b: 'clay.lt', c: 'clay.sh', d: 'gold.dk', e: 'gold.face', f: 'gold.lt', g: 'gold.sh', h: 'salt' },
+  pal: { K: 'root.0', D: 'gold.dk', G: 'gold.lt', d: 'gold.sh', g: 'gold.face', l: 'clay.lt', r: 'clay.sh', s: 'clay.face' },
   px: [
-    '......KbbK......',
-    '.....KbbaaK.....',
-    '.KKK.KbbaaK.KKK.',
-    'KhaaKKbbaaKKbbhK',
-    'bhaaaKbbaaKbbbhb',
-    'bbhaaabbaabbbhaa',
-    'KbbhaabbaabbhaaK',
-    'KbbbhabbaabhaaaK',
-    '.KbbbhababhaaaK.',
-    '..KbbbcbacaaaK..',
-    '...KKKcfgcKKK...',
-    '......KfgK......',
-    '......KeK.......',
-    '......KeK.......',
-    '.....KfedK......',
+    '................',
+    '...K..K..K..K...',
+    '..KlKKlKKlKKlK..',
+    '.KlrslrslrslrsK.',
+    '.KlrslrslrslrsK.',
+    '..KlrlrslrlrsK..',
+    '...KlrrslrrsK...',
+    '....KlrrrrsK....',
+    '....KGggggdK....',
+    '....KgddddDK....',
+    '.....KKgdKK.....',
+    '......KgdK......',
     '......KdK.......',
+    '.......K........',
+    '................',
+    '................',
   ],
 });
 
 // A Cloud Emblem: a pale glass boss with the cloud sealed in it, set in gold, two feathers spread behind.
 icon('gale_emblem', {
-  pal: { G: 'snow.lt', K: 'root.0', W: 'snow.hi', Y: 'gold.lt', f: 'clay.face', l: 'clay.lt', q: 'snow.sh', u: 'gold.sh', w: 'snow.face', y: 'gold.face' },
+  pal: { K: 'root.0', G: 'snow.lt', W: 'snow.hi', Y: 'gold.lt', f: 'clay.face', l: 'clay.lt', q: 'snow.sh', u: 'gold.sh', w: 'snow.face', y: 'gold.face' },
   px: [
     '................',
-    '.K..........K...',
-    'KlK.......KKlK..',
-    'KlfK.KKKKKlfK...',
-    '.KlfKYYYYKlfK...',
-    '.KlfYyGGyulfK...',
-    '..KYyGwwGyuK....',
-    '..KyGwWwwquK....',
-    '..KyGwwwqquK....',
-    '..KyuGqqquuK....',
-    '..KKyuuuuuK.....',
-    '.KlfKKKKKlfK....',
-    'KlfK.....KlfK...',
-    '.KK.......KK....',
+    '..K..........K..',
+    '.KlK.......KKlK.',
+    '.KlfK.KKKKKlfK..',
+    '..KlfKYYYYKlfK..',
+    '..KlfYyGGyulfK..',
+    '...KYyGwwGyuK...',
+    '...KyGwWwwquK...',
+    '...KyGwwwqquK...',
+    '...KyuGqqquuK...',
+    '...KKyuuuuuK....',
+    '..KlfKKKKKlfK...',
+    '.KlfK.....KlfK..',
+    '..KK.......KK...',
     '................',
     '................',
   ],
 });
 
-// A Wrist Scale: a plate that narrows toward the wrist, under a gold rim, covered in rows of grey Stone Scale
-// laid over each other like a fish's, each scale lit along its top and dark at its lower edge, the last row hanging loose.
+// A Wrist Scale: three great scales of Silahādak stone hung from a gold band, overlapping left over right, each lit
+// along its top and darkening to its rounded foot.
 icon('delvers_charm', {
-  pal: { K: 'root.0', a: 'gold.lt', b: 'gold.face', c: 'gold.sh', h: 'root.1', m: 'stone.hi', n: 'stone.lt', o: 'stone.face', p: 'stone.sh', q: 'stone.dk' },
+  pal: { K: 'root.0', a: 'gold.lt', b: 'gold.face', c: 'gold.sh', m: 'stone.hi', n: 'stone.lt', o: 'stone.face', p: 'stone.sh', q: 'stone.dk' },
   px: [
     '................',
     '................',
-    '...KKKKKKKKKK...',
-    '..KaabbbbbbbcK..',
-    '..KabbbbcbbccK..',
-    '..KnmmonmmonmpK.',
-    '..KooqpooqpooqK.',
-    '..KpnmmonmmonqK.',
-    '..KqooqpooqpoqK.',
-    '...KnmmonmmopK..',
-    '...KooqpooqpqK..',
-    '...KpnmmonmmqK..',
-    '...KqooqpooqqK..',
-    '....KoqKoqKoqK..',
-    '.....KK.KK.KK...',
+    '................',
+    '..KKKKKKKKKKKK..',
+    '.KaaaaaaaaaaabK.',
+    '.KbbbbbbbbbbbcK.',
+    '.KmnnomnnomnnoK.',
+    '.KnooqnooqnoopK.',
+    '.KnopqnopqnopqK.',
+    '.KoppqoppqoppqK.',
+    '..KpqKKpqKKpqK..',
+    '...KK..KK..KK...',
+    '................',
+    '................',
+    '................',
     '................',
   ],
 });
 
-// An Arm Guard: a cuff of iron lying on its side, its open end toward the eye showing the hide lining, a
-// // strap round its waist and two rivets.
+// An Arm Guard: a cuff shaped to the forearm, narrow at the wrist and wide at the elbow, three iron plates overlapping
+// down its length, each with a rivet, the hide lining showing at the open elbow end.
 icon('iron_bracer', {
-  pal: { B: 'timber.lt', K: 'root.0', T: 'timber.dk', b: 'timber.face', d: 'iron.dk', f: 'iron.face', h: 'iron.hi', l: 'iron.lt', p: 'iron.pit', s: 'iron.sh', t: 'timber.sh' },
+  pal: { K: 'root.0', B: 'timber.lt', b: 'timber.face', d: 'iron.dk', f: 'iron.face', h: 'iron.hi', l: 'iron.lt', s: 'iron.sh', t: 'timber.sh' },
   px: [
-    '..........K.....',
-    '........KKlK....',
-    '.......KlllfK...',
-    '......KlllfhfK..',
-    '....KKBBBfffdsK.',
-    '...KlllBbbfssdK.',
-    '..KllhlfbbbsddK.',
-    '.KhllfdffbtsddK.',
-    'KhhhlfffssttdK..',
-    'KhttTlfsssttK...',
-    '.KTTppfssddK....',
-    '.KlpppfsddK.....',
-    '..KlpTTsdK......',
-    '...KfsssK.......',
-    '....KKsK........',
-    '......K.........',
+    '................',
+    '................',
+    '................',
+    '.........KKKK...',
+    '.......KKlhlBK..',
+    '.....KKllhllBbK.',
+    '...KKllhllfsBtK.',
+    '..KlllfllfssBtK.',
+    '..KffsffsfssBtK.',
+    '..KfhsfhsfhsBtK.',
+    '..KssdssdsdsbtK.',
+    '...KKdddddddbtK.',
+    '.....KKKKdddKK..',
+    '.........KKK....',
+    '................',
+    '................',
   ],
 });
 
-// A Thorned Guard: a cuff of bramble stems wound round and round, their cut ends at the open mouth, the
-// // thorns standing out of the turns.
+// A Thorned Guard: the iron cuff of an Arm Guard with Kantak thorn pressed through it, the thorns standing out dark
+// along its back and its belly.
 icon('briar_bracer', {
-  pal: { I: 'ink', K: 'root.0', T: 'timber.dk', d: 'pine.dk', f: 'pine.face', h: 'pine.hi', l: 'pine.lt', s: 'pine.sh', t: 'timber.sh', w: 'timber.face' },
+  pal: { K: 'root.0', B: 'timber.lt', b: 'timber.face', d: 'iron.dk', f: 'iron.face', h: 'iron.hi', l: 'iron.lt', s: 'iron.sh', t: 'timber.sh', u: 'timber.dk' },
   px: [
+    '................',
     '..........K.....',
-    '.....K..KKfK....',
-    '....KwKKThlfK...',
-    '.....KtlfThfsK..',
-    '.K..KKThlfTlfdK.',
-    'KwKKhlfTlfsTfsTK',
-    '.KtfThlsTlfdIfKt',
-    '.KwlfTlfsTfsdIKK',
-    'KwwwwsTlfdIfsK..',
-    'KwttTtsTfsdITK..',
-    '.KTTTTtdIfsKKtK.',
-    '.KtTTITsdIK..K..',
-    '..KtIIITsK......',
-    '...KTTTTK.......',
-    '....KKTK........',
-    '......K.........',
+    '.....K...KuK....',
+    '....KuK.KuuKK...',
+    '....KuuKKlhlBK..',
+    '.....KKllhllBbK.',
+    '...KKllhllfsBtK.',
+    '..KlllfllfssBtK.',
+    '..KffsffsfssBtK.',
+    '..KfhsfhsfhsBtK.',
+    '..KssdssdsdsbtK.',
+    '...KudddudddbtK.',
+    '...KuKKKKddKKK..',
+    '....K...KuK.....',
+    '.........K......',
+    '................',
   ],
 });
 
 // A Long Glove of hide that runs to the elbow, its four fingers plated in dark Jalit.
 icon('reach_gauntlet', {
-  pal: { C: 'cinder.sh', K: 'root.0', c: 'cinder.lt', d: 'timber.dk', f: 'timber.face', l: 'timber.lt', s: 'timber.sh' },
+  pal: { K: 'root.0', C: 'cinder.sh', c: 'cinder.lt', d: 'timber.dk', f: 'timber.face', l: 'timber.lt', s: 'timber.sh' },
   px: [
+    '................',
     '...K.K.K.K......',
     '..KcKcKcKcK.....',
     '..KCKCKCKCK.....',
@@ -2004,32 +2110,31 @@ icon('reach_gauntlet', {
     '...KlffffsK.....',
     '...KlffffsK.....',
     '...KlffffsK.....',
-    '...KlffffsK.....',
     '...KdddddK......',
     '....KKKKK.......',
     '................',
   ],
 });
 
-// A Locket: a small hinged case of gold hung on a fine chain, its hinge on the left and its catch on
-// the right.
+// A Locket: a small hinged case of gold in the shape of a heart, its seam running down the middle, hung by an iron
+// bail from a chain.
 icon('heart_locket', {
-  pal: { K: 'root.0', Y: 'gold.lt', c: 'iron.sh', h: 'gold.hi', u: 'gold.sh', y: 'gold.face' },
+  pal: { K: 'root.0', I: 'iron.lt', Y: 'gold.lt', i: 'iron.sh', u: 'gold.sh', y: 'gold.face' },
   px: [
-    '..K.........K...',
-    '.KcK.......KcK..',
-    '..KcK.....KcK...',
-    '...KcK...KcK....',
-    '....KcKKKcK.....',
-    '.....KcYcK......',
-    '.....KYYuK......',
-    '....KhyyyuK.....',
-    '...KYyyyyyuK....',
-    '...KYyuyyyuK....',
-    '...KYyyyyyuuK...',
-    '....KyyyyuuK....',
-    '.....KuuuuK.....',
-    '......KKKK......',
+    '................',
+    '.....K....K.....',
+    '....KiK..KiK....',
+    '.....KiKKiK.....',
+    '....KKKiiKKK....',
+    '...KYYyIIYyuK...',
+    '..KYYyyyYyyyuK..',
+    '..KYyyyuyyyyuK..',
+    '..KyyyyuyyyuuK..',
+    '...KyyyuyyuuK...',
+    '....KyyuyuuK....',
+    '.....KyuuuK.....',
+    '......KuuK......',
+    '.......KK.......',
     '................',
     '................',
   ],
@@ -2037,8 +2142,9 @@ icon('heart_locket', {
 
 // A Crystal Charm: a blue crystal in an iron mount of four claws, hung from a cord.
 icon('mana_charm', {
-  pal: { A: 'arm', I: 'iron.lt', K: 'root.0', a: 'arm.dk', c: 'straw.sh', h: 'aether.hi', i: 'iron.sh', l: 'arm.lt' },
+  pal: { K: 'root.0', A: 'arm', I: 'iron.lt', a: 'arm.dk', c: 'straw.sh', h: 'aether.hi', i: 'iron.sh', l: 'arm.lt' },
   px: [
+    '................',
     '.......K........',
     '......KcK.......',
     '.....KcKcK......',
@@ -2054,23 +2160,21 @@ icon('mana_charm', {
     '......KiK.......',
     '.......K........',
     '................',
-    '................',
   ],
 });
 
 // A Crystal Pendant: the Locket and the Crystal Charm hung one below the other from a single chain.
 icon('soul_reliquary', {
-  pal: { A: 'arm', I: 'iron.lt', K: 'root.0', Y: 'gold.lt', a: 'arm.dk', c: 'iron.sh', h: 'aether.hi', i: 'iron.sh', l: 'arm.lt', u: 'gold.sh', y: 'gold.face' },
+  pal: { K: 'root.0', A: 'arm', I: 'iron.lt', Y: 'gold.lt', a: 'arm.dk', c: 'iron.sh', h: 'aether.hi', i: 'iron.sh', l: 'arm.lt', u: 'gold.sh', y: 'gold.face' },
   px: [
+    '................',
     '....K.....K.....',
-    '...KcK...KcK....',
-    '....KcKKKcK.....',
-    '.....KcYcK......',
+    '...KcKKKKKcK....',
+    '....KKcYcKK.....',
     '.....KYYuK......',
     '....KYyyyuK.....',
     '....KYyyyuK.....',
     '.....KuuuK......',
-    '......KiK.......',
     '.....KiIiK......',
     '....KiAaAiK.....',
     '....KlAAaaK.....',
@@ -2078,6 +2182,7 @@ icon('soul_reliquary', {
     '.....KAaaK......',
     '......KaK.......',
     '.......K........',
+    '................',
   ],
 });
 
@@ -2108,72 +2213,72 @@ icon('lucky_coin', {
 // A Vanahar Sprig: a shoot off Vanahar's body, three leaves still opening on it and a knot of root at
 // its foot.
 icon('mossheart_sprig', {
-  pal: { G: 'growth.lt', K: 'root.0', g: 'growth', r: 'timber.dk', t: 'timber.sh' },
+  pal: { K: 'root.0', G: 'growth.lt', g: 'growth', r: 'timber.dk', t: 'timber.sh' },
   px: [
-    '..........KK....',
-    '.........KGGK...',
-    '.....KK.KGgGK...',
-    '....KGGKKGgK....',
-    '...KGgGGKtK.....',
-    '....KGgtKtK.....',
-    '.....KKttKKK....',
-    '......KtKKGGK...',
-    '......KtKGgGGK..',
-    '......KttGgKK...',
-    '......KtKKK.....',
-    '.....KrtrK......',
-    '....KrKrKrK.....',
-    '...KrKKrKK......',
-    '....K..K........',
+    '................',
+    '.........KK.....',
+    '........KGGK....',
+    '....KK.KGgGK....',
+    '...KGGKKGgK.....',
+    '..KGgGGKtK......',
+    '...KGgtKtK......',
+    '....KKttKKK.....',
+    '.....KtKKGGK....',
+    '.....KtKGgGGK...',
+    '.....KttGgKK....',
+    '....KrtrKK......',
+    '...KrKrKrK......',
+    '..KrKKrKK.......',
+    '...K..K.........',
     '................',
   ],
 });
 
-// A Knuckle Band: four iron rings in a row rising to the right, their finger holes open, a gold grip bar
-// along their lower side, and the Eyeglass's blue lens set in the first ring with a glint.
+// A Knuckle Band: four iron rings set side by side on a gold grip, their finger holes open, the Eyeglass's lens
+// set blue in the first.
 icon('duelists_sigil', {
-  pal: { K: 'root.0', a: 'gold.lt', b: 'gold.face', c: 'gold.sh', d: 'iron.face', e: 'iron.lt', f: 'iron.sh', g: 'iron.dk', j: 'snow.hi', v: 'aether.face', w: 'aether.lt' },
+  pal: { K: 'root.0', a: 'gold.lt', b: 'gold.face', c: 'gold.sh', e: 'iron.lt', f: 'iron.sh', v: 'aether.face', w: 'aether.lt' },
   px: [
     '................',
-    '..........KKK...',
-    '.........KeedK..',
-    '.......KKeeKddK.',
-    '.....KKeeeK.KfK.',
-    '....KeeeKddKffK.',
-    '...KeeeeKKdffbcK',
-    '..KeeeKddffbccK.',
-    '.KejedKKffbccK..',
-    '.KewvdfffccKK...',
-    '.KddvffbccK.....',
-    '..KdffbccK......',
-    '...KKccKK.......',
-    '.....KK.........',
+    '................',
+    '...KK.KK.KK.KK..',
+    '..KeeKeeKeeKeeK.',
+    '.KewfeKfeKfeKfK.',
+    '.KevfeKfeKfeKfK.',
+    '.KeffeffeffeffK.',
+    '.KaaaaaaaaaaabK.',
+    '.KbbbbbbbbbbbcK.',
+    '..KccccccccccK..',
+    '...KKKKKKKKKK...',
+    '................',
+    '................',
+    '................',
     '................',
     '................',
   ],
 });
 
-// A Ratan Lens: a round glass in a thick rim of Akas with a loop for a cord, a glint across the glass, two slivers of
-// Sakal laid flat inside it, angular and pink.
+// A Ratan Lens: a round glass in a rim of Ākās, the glass darkening to its lower right with a glint high on the left,
+// two angular slivers of pink Sakal held flat inside it.
 icon('prism_lens', {
-  pal: { K: 'root.0', a: 'aether.dk', b: 'aether.face', c: 'aether.lt', d: 'aether.sh', e: 'prism.lt', f: 'prism.sh', g: 'snow.face', h: 'snow.hi', i: 'snow.lt' },
+  pal: { K: 'root.0', a: 'aether.dk', b: 'aether.face', c: 'aether.lt', d: 'aether.sh', e: 'prism.lt', f: 'prism.sh', g: 'snow.sh', h: 'snow.hi', i: 'snow.face', j: 'snow.dk' },
   px: [
-    '...........KK...',
-    '.....KKKKKKcbK..',
-    '....KcccccKcKdK.',
-    '...KccccccbKadK.',
-    '..KcciiiiibbKK..',
-    '.KcciihiiiiddK..',
-    'KcciihiiiiggaaK.',
-    'KccihiiiigggaaK.',
-    'KcciiiiiggggaaK.',
-    'KcciiiiegggeaaK.',
-    'KcciiiefggegaaK.',
-    '.KbbiefggefaaK..',
-    '..KbdgggggaaK...',
-    '...KdaaaaaaK....',
-    '....KaaaaaK.....',
+    '................',
+    '................',
+    '.....KKKK.......',
+    '....KcccbKK.....',
+    '...KcihiigbK....',
+    '..KcihiggggbK...',
+    '..KciiegggjbK...',
+    '..KcigeefgjdK...',
+    '..KcgggfejjdK...',
+    '..KbgggjjjjdK...',
+    '...KbgjjjjdK....',
+    '....KbdddaK.....',
     '.....KKKKK......',
+    '................',
+    '................',
+    '................',
   ],
 });
 
@@ -2200,26 +2305,26 @@ icon('marksman_lens', {
   ],
 });
 
-// Guhamat Cap: a ring of the cap's flesh with three small caps standing on it, the feeders that form on
-// // it, each lit on its crown with its gills dark under the rim, spores settled on them.
+// Guhamāt Cap: a piece of the rim of its great cap, domed, lit and spotted on top, the gills shaded beneath, two
+// small caps of the feeders that form on it already standing up out of the skin.
 icon('mycelial_crown', {
-  pal: { K: 'root.0', a: 'umbra.dk', b: 'umbra.face', c: 'umbra.lt', d: 'umbra.pit', e: 'umbra.sh', x: 'lumen.lt' },
+  pal: { K: 'root.0', G: 'umbra.sh', d: 'umbra.pit', f: 'umbra.face', g: 'umbra.dk', h: 'umbra.hi', l: 'umbra.lt', s: 'umbra.sh', w: 'rift.lt' },
   px: [
     '................',
-    '......KKKK......',
-    '..K..KccccK..K..',
-    '.KcKKccxcccKKcK.',
-    'KcxcKccccxeKcccK',
-    'KcbbbKcbbeKcxbeK',
-    'KddddKddddKddddK',
-    '.KcbK.KcbK.KcbK.',
-    '.KceK.KceK.KceK.',
-    '.KbaKKKbaKKKbaK.',
-    'KbbbbbbbbbbbbbeK',
-    'KbeeeeeeeeeeeeaK',
-    'KeeeeeeeeeeeeedK',
-    '.KeaaaaaaaaaadK.',
+    '....KK..........',
+    '...KhlK...KK....',
+    '..KlllsK.KllK...',
+    '...KwKKKKKwK....',
+    '...KfffhfffK....',
+    '..KlffffffssK...',
+    '.KlfffffffsssK..',
+    '.KsssssssssssdK.',
+    '.KgGgGgGgGgGggK.',
     '..KKKKKKKKKKKK..',
+    '................',
+    '................',
+    '................',
+    '................',
     '................',
   ],
 });
@@ -2229,14 +2334,13 @@ icon('mycelial_crown', {
 icon('sovereign_light', {
   pal: { K: 'root.0', a: 'ember.dk', b: 'ember.hi', c: 'ember.lt', d: 'stone.dk', e: 'stone.face', f: 'stone.hi', g: 'stone.lt', h: 'stone.sh' },
   px: [
+    '................',
     '.......KK.......',
     '......KfeK......',
     '.....KgeeeK.....',
     '....KgehheeK....',
     '...KgedaaeeeK...',
     '...KgdabcaehK...',
-    '..KghabbccageK..',
-    '..KghabcccaghK..',
     '..KghacccaaghK..',
     '..KgeeaaaagehK..',
     '..KgeeggggeehK..',
@@ -2245,78 +2349,79 @@ icon('sovereign_light', {
     '.KeeeeeeeehhdK..',
     '..KehhhhhdKKK...',
     '...KKKKKKK......',
+    '................',
   ],
 });
 
 // A Whistle: a tube of bone on the diagonal, its mouth end thick and pale with the window cut dark behind
 // it, two finger holes along its body, the lower end packed with dark Tama flesh.
 icon('binders_whistle', {
-  pal: { K: 'root.0', a: 'clay.dk', b: 'clay.face', c: 'clay.lt', d: 'clay.sh', f: 'salt', g: 'umbra.dk', h: 'root.1', u: 'umbra.pit' },
+  pal: { K: 'root.0', b: 'clay.face', c: 'clay.lt', d: 'clay.sh', f: 'salt', g: 'umbra.dk', h: 'root.1', u: 'umbra.pit' },
   px: [
     '................',
-    '...........KK...',
-    '..........KcfK..',
-    '.........KcffcK.',
-    '........KcfcbbdK',
-    '.......KcchhbddK',
-    '......KcbbhddKK.',
-    '.....KcbbbddK...',
-    '....KcbhbddK....',
-    '...KcbbbddK.....',
-    '..KcbhbddK......',
+    '..........KK....',
+    '.........KcfK...',
+    '........KcffcK..',
+    '.......KcfcbbdK.',
+    '.......KchhbddK.',
+    '......KcbhddKK..',
+    '....KKcbbddK....',
+    '...KcbbbdKK.....',
+    '..KcbhbdK.......',
     '.KcbbbddK.......',
     '.KgbbddK........',
     '.KugddK.........',
     '..KuuK..........',
     '...KK...........',
+    '................',
   ],
 });
 
-// A Shell: iron beaten into the fan of a scallop round a lump of rust, its plates raised in ribs that spread from the
-// hinge, each lit on its left, the rust showing red in the seams where the plates part.
+// The Shell: iron beaten round a rust lump into the form of a scallop, ribbed from the hinge to the scalloped lip,
+// rust bleeding out at the hinge and down two of its grooves.
 icon('magnet_shell', {
-  pal: { K: 'root.0', a: 'brick.face', b: 'brick.sh', c: 'iron.dk', d: 'iron.face', e: 'iron.lt', f: 'iron.sh' },
+  pal: { K: 'root.0', b: 'brick.face', d: 'iron.dk', f: 'iron.face', h: 'iron.hi', l: 'iron.lt', r: 'brick.lt', s: 'iron.sh' },
   px: [
     '................',
     '................',
-    '......KKK.......',
-    '..KKKKfeeKKKK...',
-    '.KfeaffddaffeK..',
-    'KKfddafddffddKK.',
-    'afffdafddffdaacK',
-    'daffdafdafddaccd',
-    'ddaffdfdafdaccdd',
-    'ffdafdbdfdbccdda',
-    'fffdbfbdfdcddaaK',
-    'KKKffbdddcdbKKK.',
-    '...KKfddcdKK....',
-    '....KffccccK....',
-    '...KfccKKcccK...',
-    '....KKK..KKK....',
+    '...KK.KK.KK.KK..',
+    '..KllKllKllKllK.',
+    '.KlhlflflflslsK.',
+    '.KlhlflflfsfssK.',
+    '.KlhlflbsfssfdK.',
+    '..KlflfbfsfsdK..',
+    '..KlflflsbfsdK..',
+    '...KlflfsbsdK...',
+    '...KKlflfsdK....',
+    '..KffslfsdssK...',
+    '..KffsrrbdssK...',
+    '...KKKKKKKKK....',
+    '................',
+    '................',
   ],
 });
 
-// A Dark Cloak hung by its hood: Crystal Fiber woven with Tama flesh, so dark it nearly vanishes, only the hood's crown
-// and its left edge catching the light, the hood's mouth black, the hem fraying away in tongues of different lengths.
+// A Dark Cloak hung up by its hood: the hood's opening black, the cloth falling in folds to a hem that frays out
+// into loose ends, its edges lost in the dark.
 icon('shadow_cloak', {
-  pal: { K: 'root.0', a: 'ink', b: 'umbra.dk', c: 'umbra.face', d: 'umbra.pit', e: 'umbra.sh' },
+  pal: { K: 'root.0', d: 'umbra.pit', f: 'umbra.dk', p: 'ink', s: 'umbra.sh' },
   px: [
-    '......KKK.......',
-    '.....KcccK......',
-    '....KceeedK.....',
-    '...KceaaaabK....',
-    '...KceaaaabK....',
-    '..KceebaabddK...',
-    '..KcebbbbbbdK...',
-    '.KcebbbdbbbddK..',
-    '.KcebbdbbbdddK..',
-    '.KcebbdbbbbddK..',
-    'KcebbbdbbbddddK.',
-    'KcebbdbbbbdbddK.',
-    'KcebbdbbbdbbddK.',
-    'KceKbbdbKdbKdK..',
-    '.KeKKbdK.KbKK...',
-    '..K.KbK...K.....',
+    '................',
+    '.......KK.......',
+    '......KssK......',
+    '.....KsffsK.....',
+    '....KsfddfsK....',
+    '....KfdppdfK....',
+    '...KsfdppdfsK...',
+    '...KffsddsffK...',
+    '..KsffsffsffdK..',
+    '..KffdffdffddK..',
+    '.KsffdffdffddK..',
+    '.KffdsfdsffdddK.',
+    '.KfdKfdKfdKddK..',
+    '.KdKKdKKdK.KdK..',
+    '..K..K..K...K...',
+    '................',
   ],
 });
 
@@ -2325,10 +2430,10 @@ icon('shadow_cloak', {
 icon('wardens_aegis', {
   pal: { K: 'root.0', d: 'clay.pit', f: 'clay.face', h: 'salt', l: 'clay.lt', s: 'clay.dk', w: 'clay.sh' },
   px: [
+    '................',
     '..KKKKKKKKKKKK..',
     '.KhlllllllllllK.',
     '.KlffffwfffffsK.',
-    '.KlfffflwffffsK.',
     '.KlfffflwffffsK.',
     '.KlfffflwffffsK.',
     '.KlfffflwffffsK.',
@@ -2349,9 +2454,8 @@ icon('wardens_aegis', {
 icon('sunken_lure', {
   pal: { K: 'root.0', R: 'blood', Y: 'gold.lt', c: 'straw.sh', f: 'clay.face', l: 'clay.lt', r: 'blood.dk', s: 'clay.sh', u: 'gold.sh', y: 'gold.face' },
   px: [
+    '................',
     '.......K........',
-    '......KcK.......',
-    '......KcK.......',
     '......KcK.......',
     '.....KYYuK......',
     '....KlYyfsK.....',
@@ -2365,13 +2469,15 @@ icon('sunken_lure', {
     '....KssYusK.....',
     '.....KuuKK......',
     '......KK........',
+    '................',
   ],
 });
 
 // A Kankal Bell: a cup of iron cast with a Hirak gem in its wall, its lip flared, hung from a loop.
 icon('warden_bell', {
-  pal: { G: 'lumen.lt', K: 'root.0', d: 'iron.dk', f: 'iron.face', g: 'lumen.face', l: 'iron.lt', s: 'iron.sh' },
+  pal: { K: 'root.0', G: 'lumen.lt', d: 'iron.dk', f: 'iron.face', g: 'lumen.face', l: 'iron.lt', s: 'iron.sh' },
   px: [
+    '................',
     '.......KK.......',
     '......KllK......',
     '.....KlKKsK.....',
@@ -2387,7 +2493,6 @@ icon('warden_bell', {
     '..KKKKKddKKKK...',
     '.......KK.......',
     '................',
-    '................',
   ],
 });
 
@@ -2396,9 +2501,8 @@ icon('warden_bell', {
 icon('spore_censer', {
   pal: { K: 'root.0', c: 'umbra.dk', f: 'umbra.face', g: 'lumen.lt', l: 'umbra.lt', s: 'umbra.sh', w: 'rift.lt' },
   px: [
+    '................',
     '.......K........',
-    '......KwK.......',
-    '.....KwK........',
     '.....KKwKK......',
     '....KcKwKcK.....',
     '...KcK.K.KcK....',
@@ -2412,17 +2516,18 @@ icon('spore_censer', {
     '.....KKsKK......',
     '.....KsssK......',
     '......KKK.......',
+    '................',
   ],
 });
 
 // A Jimut Kite: a diamond of Crystal Fiber on a Tala spar, a grouse feather tied to its tail and its cord
 // running off below.
 icon('storm_kite', {
-  pal: { F: 'clay.lt', G: 'clay.dk', K: 'root.0', c: 'clay.face', f: 'straw.face', l: 'straw.lt', o: 'noct.face', p: 'noct.sh', s: 'straw.sh' },
+  pal: { K: 'root.0', F: 'clay.lt', G: 'clay.dk', c: 'clay.face', f: 'straw.face', l: 'straw.lt', o: 'noct.face', p: 'noct.sh', s: 'straw.sh' },
   px: [
+    '................',
     '.......K........',
-    '......KpK.......',
-    '.....KlpfK......',
+    '.....KKpKK......',
     '....KllpffK.....',
     '...KlllpffsK....',
     '..KllllpfffsK...',
@@ -2432,10 +2537,10 @@ icon('storm_kite', {
     '....KlfpfsK.....',
     '.....KfpsK......',
     '......KpKK......',
-    '......KcKFK.....',
-    '.....KcKFGK.....',
-    '....KcK.KGK.....',
+    '.....KKcKFK.....',
+    '....KcKKKGK.....',
     '.....K...K......',
+    '................',
   ],
 });
 
@@ -2470,6 +2575,7 @@ icon('recall_stone', {
 icon('door', {
   pal: { K: 'root.0', b: 'timber.lt', c: 'timber.face', d: 'timber.sh', e: 'iron.lt', f: 'iron.sh', g: 'timber.dk' },
   px: [
+    '................',
     '...KKKKKKKKKK...',
     '..KbbbbbbbbbbK..',
     '..KcccdccdccdK..',
@@ -2482,7 +2588,6 @@ icon('door', {
     '..KcccbgccdcdK..',
     '..KeefbbbbbbdK..',
     '..KdddgdddgdgK..',
-    '..KcccdccdccdK..',
     '..KddddddddddK..',
     '...KKKKKKKKKK...',
     '................',
@@ -2492,96 +2597,96 @@ icon('door', {
 // The Cairn Key: a block of Hirak bound in bands of Gahan for its bow, a Gahan shaft, and a bit cut with
 // the slivers and shards set in it.
 icon('cairn_key', {
-  pal: { E: 'eclipse.dk', K: 'root.0', L: 'lumen.lt', e: 'eclipse.face', h: 'lumen.hi', l: 'lumen.face', s: 'aether.lt', w: 'rift.hi' },
+  pal: { K: 'root.0', E: 'eclipse.dk', L: 'lumen.lt', e: 'eclipse.face', h: 'lumen.hi', l: 'lumen.face', s: 'aether.lt', w: 'rift.hi' },
   px: [
-    '..KKKKKK........',
-    '.KeeeeeeK.......',
-    'KeLLeLLeK.......',
-    'KeLhelLEK.......',
-    'KeeeeeeEK.......',
-    'KeLLeLlEK.......',
-    'KeLlelLEK.......',
-    '.KEEeEEEK.......',
-    '..KKKeEK........',
-    '....KeEKK.......',
-    '....KeEeeK......',
-    '....KeEwEK......',
-    '....KeEKK.......',
-    '....KeEeeK......',
-    '....KeEsEK......',
-    '.....KKKK.......',
-  ],
-});
-
-// A Steel Saw for two: a long blade, its back straight and its toothed edge bellied, big teeth along the whole of it,
-// and a wooden grip standing up at each end in an iron ferrule.
-icon('cutter_saw', {
-  pal: { K: 'root.0', a: 'iron.dk', b: 'iron.face', c: 'iron.lt', d: 'iron.sh', e: 'timber.face', f: 'timber.lt', g: 'timber.sh' },
-  px: [
-    '........KgK.....',
-    '........KfgKK...',
-    '.........KacbK..',
-    '.........KcbdaK.',
-    '........KcbdaK..',
-    '.......KcbbaK...',
-    '......KcbbdK....',
-    '.....KcbbdK.....',
-    '..KKKcbbdK......',
-    '.KffcbbbdK......',
-    'KffegbbdaK......',
-    'ffeKegdaK.......',
-    'KfeKKegK........',
-    '.KfeeggK........',
-    '..KfggK.........',
-    '...KfK..........',
-  ],
-});
-
-// A Hollow Gate: an arch of the hollow's grey-green stone, lit down its left jamb and shaded down its right, raised
-// round an opening on the far side's violet dark, with a piece of Kankal Remains pale in its middle.
-icon('hollow_gate_kit', {
-  pal: { K: 'root.0', l: 'gloom.lt', f: 'gloom.face', s: 'gloom.sh', d: 'umbra.dk', W: 'clay.lt', w: 'clay.face' },
-  px: [
-    '......KKKKK.....',
-    '....KKllllfKK...',
-    '...KllffffffsK..',
-    '..KlffsKKKsfssK.',
-    '.KlfsKKddddKKssK',
-    '.KlfKdddddddKssK',
-    '.KlfKddWWWddKfsK',
-    '.KlfKddWwwddKfsK',
-    '.KlfKdddwwddKfsK',
-    '.KlfKdddddddKfsK',
-    '.KlfKdddddddKfsK',
-    '.KlfKdddddddKfsK',
-    '.KlfKKKKKKKKKfsK',
-    '.KlffffffffffssK',
-    '..KKKKKKKKKKKKK.',
+    '................',
+    '.....KKKKKK.....',
+    '....KeeeeeeK....',
+    '...KeLLeLLeK....',
+    '...KeLhelLEK....',
+    '...KeeeeeeEK....',
+    '...KeLLeLlEK....',
+    '...KeLlelLEK....',
+    '....KEEeEEEK....',
+    '.....KKKeEKK....',
+    '.......KeEwEK...',
+    '.......KeEKK....',
+    '.......KeEeeK...',
+    '.......KeEsEK...',
+    '........KKKK....',
     '................',
   ],
 });
 
-// An Island Gate: four bars of Tala crossed at the corners and lashed there, each bar running a texel past the lashing,
-// the pale Jimut Remains filling the square between them and curling in on itself.
-icon('rift_gate_kit', {
-  pal: { K: 'root.0', a: 'noct.dk', b: 'noct.face', c: 'noct.lt', d: 'noct.sh', e: 'snow.face', f: 'snow.hi', g: 'snow.lt', h: 'snow.sh', i: 'straw.lt', j: 'straw.sh' },
+// A Steel Saw: a cutter's long crosscut blade, lit along its back, its teeth set along the lower edge, an upright
+// wooden grip at each end for the two who pull it.
+icon('cutter_saw', {
+  pal: { K: 'root.0', T: 'timber.dk', d: 'iron.dk', f: 'iron.face', l: 'iron.lt', s: 'iron.sh', t: 'timber.face' },
   px: [
-    '..KK........KK..',
-    '.KcbKKKKKKKKbdK.',
-    'KcijccccccccijcK',
-    'KdjjddddddddjjdK',
-    '.KcbggggggggbdK.',
-    '.KcbgghhhgggbdK.',
-    '.KcbgggfghggbdK.',
-    '.KcbgheegghgbdK.',
-    '.KcbgheghehgbdK.',
-    '.KcbgghgghggbdK.',
-    '.KcbggghhgggbdK.',
-    '.KcbggggggggbdK.',
-    'KbijbbbbbbbbijbK',
-    'KajjaaaaaaaajjaK',
-    '.KcbKKKKKKKKbdK.',
-    '..KK........KK..',
+    '................',
+    '................',
+    '................',
+    '..K..........K..',
+    '.KtK........KtK.',
+    '.KtKKKKKKKKKKtK.',
+    '.KtlllllllllsTK.',
+    '.KtffffffffssTK.',
+    '.KtfffffffsssTK.',
+    '.KTsdsdsdsdsdTK.',
+    '..KdKdKdKdKdKK..',
+    '...K.K.K.K.K....',
+    '................',
+    '................',
+    '................',
+    '................',
+  ],
+});
+
+// A Hollow Gate as it is carried: three slabs of Black Glass stacked crosswise, lit along their edges, and the pale
+// lump of Kankāl Remains lashed on top with cord.
+icon('hollow_gate_kit', {
+  pal: { K: 'root.0', W: 'clay.lt', w: 'clay.face', x: 'clay.sh', b: 'umbra.dk', c: 'umbra.pit', g: 'umbra.sh', h: 'umbra.lt', t: 'straw.face' },
+  px: [
+    '................',
+    '................',
+    '......KKK.......',
+    '.....KWWwK......',
+    '....KWWwwxK.....',
+    '...KtWwwxxtKK...',
+    '..KggggtggggbK..',
+    '..KbbhbtbbbbcK..',
+    '...KgggtgggggbK.',
+    '..KKbbbtbhbbbcK.',
+    '.KgggggtgggbKK..',
+    '.KbbhbbtbbbcK...',
+    '.KccccccccccK...',
+    '..KKKKKKKKKK....',
+    '................',
+    '................',
+  ],
+});
+
+// An Island Gate as it is carried: two bars of Tala crossed and lashed where they cross, a tuft of the pale Jīmūt
+// Remains caught in the crook above the lashing.
+icon('rift_gate_kit', {
+  pal: { K: 'root.0', b: 'noct.face', c: 'noct.lt', d: 'noct.sh', f: 'snow.hi', g: 'snow.lt', h: 'snow.sh', i: 'straw.lt', j: 'straw.sh' },
+  px: [
+    '................',
+    '................',
+    '..KK.....KK.KK..',
+    '.KcbK...KggKbdK.',
+    '..KcbK.KgfgghdK.',
+    '...KcbKggghbdK..',
+    '....KcbghhbdK...',
+    '.....KijijdK....',
+    '.....KjijiK.....',
+    '....KbdcbdK.....',
+    '...KbdKKcbdK....',
+    '..KbdK..KcbdK...',
+    '.KbdK....KcbdK..',
+    '..KK......KKK...',
+    '................',
+    '................',
   ],
 });
 
@@ -2609,26 +2714,26 @@ icon('water', {
   ],
 });
 
-// Lava held in the hand: a lump of crust, the plate on the lit side paler, the melt glowing in the crack that forks
-// through it, brightest where the crack meets itself.
+// Lava held as a thing: a lump of it crusted dark on the outside, the crust split and the molten rock glowing in
+// the cracks.
 icon('lava', {
-  pal: { O: 'root.0', f: 'cinder.face', s: 'cinder.sh', k: 'cinder.dk', e: 'ember', l: 'ember.lt', h: 'ember.hi' },
+  pal: { K: 'root.0', e: 'ember', f: 'cinder.face', h: 'ember.hi', k: 'cinder.dk', l: 'ember.lt', s: 'cinder.sh' },
   px: [
     '................',
     '................',
+    '......KKKK......',
+    '....KKssssKK....',
+    '...KsffsffskK...',
+    '..KsffelfffskK..',
+    '.KsfffehfffsskK.',
+    '.KsffelleffsskK.',
+    '.KsssellessskkK.',
+    '.KsselsslesskkK.',
+    '..KselsssellkkK.',
+    '..KkkekkkkekkK..',
+    '...KKkkkkkkKK...',
+    '.....KKKKKK.....',
     '................',
-    '.....OOOOOOO....',
-    '....OffffflsOO..',
-    '...OffffffelssO.',
-    '..OfffffffelsssO',
-    '.OffffffffelsssO',
-    '.OfffffffehlsssO',
-    '.OfffssseellsskO',
-    '.OsssselsselsskO',
-    '.OssselsssslekkO',
-    '..OsselsskkklekO',
-    '...OkekkkkkkkkO.',
-    '....OOOOOOOOOO..',
     '................',
   ],
 });
@@ -2641,20 +2746,20 @@ icon('elder_shade_remains', {
   pal: { K: 'root.0', h: 'umbra.lt', f: 'umbra.face', s: 'umbra.sh', d: 'umbra.dk', r: 'root.2' },
   px: [
     '................',
-    '......KKK.......',
-    '.....KhfsK......',
-    '....KhffssK.....',
-    '...KhfhfsdsK....',
-    '...KhfhfsdsK....',
-    '..KhffhfsdssK...',
-    '..KhfhffsdsdK...',
-    '.KhffhffsddsdK..',
-    '.KhfrhffsdrsdK..',
-    'KhffrhfssdrsddK.',
-    'KhfrrhfsddrrsdK.',
-    'KffrKhfsdKrsddK.',
-    '.KfK.KfsK.KsdK..',
-    '..K...KK...KK...',
+    '.......KK.......',
+    '......KhsK......',
+    '.....KhfssK.....',
+    '....KhfhsdsK....',
+    '....KhfhsdsK....',
+    '...KhffhsdssK...',
+    '...KhfhfsdsdK...',
+    '..KhffhfsddsdK..',
+    '..KhfrhfsdrsdK..',
+    '.KhffrhfsdrsddK.',
+    '.KhfrrhfddrrsdK.',
+    '.KffrKhfdKrsddK.',
+    '..KfK.KfK.KsdK..',
+    '...K...K...KK...',
     '................',
   ],
 });
@@ -2760,21 +2865,21 @@ icon('elder_stalker_remains', {
 icon('elder_thorn_remains', {
   pal: { K: 'root.0', l: 'timber.face', s: 'timber.dk', t: 'straw.lt' },
   px: [
-'............KK..',
+    '................',
+    '............KK..',
     '........K..KlsK.',
     '.......KtKKlsK..',
     '........KtlsK...',
     '........KlsK....',
     '.......KlsK.....',
-    '......KlstK.....',
-    '.....KlsKKtK....',
-    '.K..KlsK..K.....',
-    'KtKKlsK.........',
-    '.KtlsK..........',
+    '.......KstK.....',
+    '......KlKKtK....',
+    '..K..KlsK.K.....',
+    '.KtKKlsK........',
+    '..KtlsK.........',
+    '..KlsK..........',
     '.KlsK...........',
-    'KlsK............',
-    '.KK.............',
-    '................',
+    '..KK............',
     '................',
   ],
 });
@@ -2785,21 +2890,21 @@ icon('elder_bat_remains', {
   pal: { K: 'root.0', b: 'clay.lt', c: 'clay.sh', l: 'brick.face', m: 'brick.sh', n: 'brick.dk' },
   px: [
     '................',
+    '..KKKKKKKKKKKK..',
+    '.KbbbbbbbbbbbbK.',
+    '.KcbllmmmmmmmcK.',
+    '..KblbmmmmmmmnK.',
+    '..KbllbmmmmmnK..',
+    '..KblmlbmmmmnK..',
+    '..KblmmlbmmnnK..',
+    '..KbmmmmlbmnK...',
+    '..KbmmmmmlbnK...',
+    '..KbmmmmnKlbK...',
+    '..KbmmnnK.KbK...',
+    '..KbnnKK..KK....',
+    '..KbKK..........',
+    '...K............',
     '................',
-    '.KKKKKKKKKKKK...',
-    'KbbbbbbbbbbbbK..',
-    'KcbllmmmmmmmcK..',
-    '.KblbmmmmmmmnK..',
-    '.KbllbmmmmmnK...',
-    '.KblmlbmmmmnK...',
-    '.KblmmlbmmnnK...',
-    '.KbmmmmlbmnK....',
-    '.KbmmmmmlbnK....',
-    '.KbmmmmnKlbK....',
-    '.KbmmnnK.KbK....',
-    '.KbnnKK..KK.....',
-    '.KbKK...........',
-    '..K.............',
   ],
 });
 
@@ -2918,6 +3023,52 @@ icon('lees_jar', {
     '..KfffffsssdK...',
     '...KssssssdK....',
     '....KKKKKKK.....',
+    '................',
+    '................',
+  ],
+});
+
+// A torch: a stick with a wrap of pitch-soaked cloth at its head and the flame standing on it.
+flat('torch', {
+  pal: { K: 'root.0', d: 'timber.dk', e: 'ember', f: 'timber.sh', k: 'ink', l: 'timber.face', o: 'ember.lt', y: 'ember.hi', c: 'root.2' },
+  px: [
+    '................',
+    '.......K........',
+    '......KoK.......',
+    '.....KooeK......',
+    '.....KoyoeK.....',
+    '.....KyyoeK.....',
+    '.....KoyyeK.....',
+    '.....KkkkkK.....',
+    '.....KkckkK.....',
+    '......KldK......',
+    '......KlfK......',
+    '......KlfK......',
+    '......KlfK......',
+    '......KffK......',
+    '.......KK.......',
+    '................',
+  ],
+});
+
+// A lantern: an iron frame on a ring, its cap and foot shaded to the right, the flame standing in its glass.
+flat('lantern', {
+  pal: { K: 'root.0', e: 'ember', f: 'iron.face', k: 'iron.dk', l: 'iron.lt', o: 'ember.lt', s: 'iron.sh', y: 'ember.hi' },
+  px: [
+    '................',
+    '.......KK.......',
+    '......KssK......',
+    '.....KsKKsK.....',
+    '....KKsKKsKK....',
+    '...KlllffffsK...',
+    '....KleooesK....',
+    '....KloyyosK....',
+    '....KlyyyosK....',
+    '....KleyoesK....',
+    '....KleooesK....',
+    '...KlffffffsK...',
+    '....KssssskK....',
+    '.....KKKKKK.....',
     '................',
     '................',
   ],
