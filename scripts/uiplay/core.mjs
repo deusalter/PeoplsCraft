@@ -151,6 +151,31 @@ export const SHOTS = [
     setup: body,
     open: async (page, ui) => { await page.keyboard.press('KeyE'); await page.waitForTimeout(300); if (!(await ui.winOpen())) throw new Error('the pack did not open'); },
   },
+  {
+    // a chest Wren stands at and looks into while the player opens it: Wren's head after the title
+    name: 'chest-two',
+    setup: async (page) => {
+      await body(page); await friend(page);
+      await ev(page, async () => {
+        const p = T.game.player, B = window.B2, x = Math.floor(p.x), y = Math.floor(p.y), z = Math.floor(p.z) - 2;
+        await T.cmd(`fill ${x} ${y} ${z} ${x} ${y} ${z} chest`);
+        p.yaw = 0; p.pitch = Math.atan2(-1.1, 1.5);
+        // Wren two east of the chest, facing it
+        B.x = x + 2.5; B.y = y + 0.01; B.z = z + 0.5; B.yaw = Math.atan2(2, 0); B.pitch = Math.atan2(-1.1, 2);
+        window.CHEST = [x, y, z];
+        await T.run(800);
+      });
+    },
+    open: async (page) => {
+      await ev(page, async () => {
+        T.grab(true); await T.run(100);
+        T.click(2, true); await T.run(60); T.click(2, false);
+        await T.until(() => T.ui.open().window !== null, 5000);
+        await T.run(400);
+        if (!T.ui.ids().some((q) => q.id.startsWith('chest.other.'))) throw new Error('no head of Wren after the title');
+      });
+    },
+  },
   { name: 'hud-states', setup: async (page) => { await body(page); await every(page); }, open: async () => {} },
   {
     name: 'pack-states-all',

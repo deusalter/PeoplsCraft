@@ -14,7 +14,7 @@ import { packWindow } from './pack';
 import { fireWindow, shopWindow } from './shop';
 import { skillsWindow } from './skills';
 
-export interface OpenOpts { station?: string; chest?: Slot[]; forge?: BlockEnt; shop?: NpcDef; bench?: BenchBox; said?: string }
+export interface OpenOpts { station?: string; chest?: Slot[]; at?: [number, number, number]; forge?: BlockEnt; shop?: NpcDef; bench?: BenchBox; said?: string }
 
 /** What an opener may ask of the windows: to open another (the pack's tabs and buttons), or to close. */
 export interface Opens { show(mode: Mode): void; close(): void }
@@ -25,7 +25,7 @@ type Opener = (g: PlayGame, o: OpenOpts, w: Opens) => PlayWindow;
 const OPENERS = {
   inv: (g, _o, w) => packWindow(g, null, { skills: () => w.show('skills'), guide: () => w.show('guide'), known: () => w.show('codex') }),
   station: (g, o) => stationWindow(g, o.station!),
-  chest: (g, o) => chestWindow(g, o.chest!),
+  chest: (g, o) => chestWindow(g, o.chest!, o.at),
   forge: (g, o) => furnaceWindow(g, o.forge!),
   bench: (g, o) => benchWindow(g, o.bench!),
   shop: (g, o) => (o.shop!.key === 'fire' ? fireWindow(g, o.shop!, o.said) : shopWindow(g, o.shop!, o.said)),

@@ -52,14 +52,35 @@ export function containerWindow(g: PlayGame, name: string, hand: GameHand, sig: 
   };
 }
 
-export function chestWindow(g: PlayGame, chest: Slot[]): PlayWindow {
+/** Who else stands at the chest at `at` with it before their eyes: a friend within reach whose look meets the box. The
+ *  host knows who has it open but does not say (needs-sim.md, chest openers); one who stands at it looking into it is
+ *  as good as opening it, and nothing else warns that the stacks may move between one look and the next. */
+function chestOthers(g: PlayGame, at: [number, number, number] | undefined): { seat: number; name: string }[] {
+  if (!at) return [];
+  const out: { seat: number; name: string }[] = [];
+  const cx = at[0] + 0.5, cy = at[1] + 0.5, cz = at[2] + 0.5;
+  for (const pv of g.ents.players) {
+    if (!pv.active || pv.deadT >= 0) continue;
+    const m = g.social.member(pv.slot);
+    const ex = pv.x, ey = pv.y + pv.h * 0.9, ez = pv.z, dx = cx - ex, dy = cy - ey, dz = cz - ez, d = Math.hypot(dx, dy, dz);
+    if (!m || d > OTHER_REACH || d < 0.01) continue;
+    const c = Math.cos(pv.pitch), lx = -Math.sin(pv.yaw) * c, ly = Math.sin(pv.pitch), lz = -Math.cos(pv.yaw) * c;
+    // the box seen within its own half width of the line of sight, and never less than a few degrees
+    if ((lx * dx + ly * dy + lz * dz) / d < Math.cos(Math.max(0.12, Math.atan(0.75 / d)))) continue;
+    out.push({ seat: (pv.slot % 8) + 1, name: m.name });
+  }
+  return out.sort((a, b) => a.seat - b.seat);
+}
+/** How near a friend stands to a chest to be counted at it: a player's reach. */
+const OTHER_REACH = 6;
+
+export function chestWindow(g: PlayGame, chest: Slot[], at?: [number, number, number]): PlayWindow {
   const hand = new GameHand(g, { box: { slots: chest, places: { box: { at: 0, kind: 'chest' } } } });
   const words = { ...packWords(), sortChest: tx('ui.benches:sort_chest'), takeAll: tx('win:take_all'), takeAllTip: tx('win:chest.take_tip'), stash: tx('win:stash'), stashTip: tx('win:chest.stack_tip'),
     openToo: (name: string) => tx('ui.benches:open_too', { name }) };
-  return containerWindow(g, 'chest', hand, () => slotsSig(chest), (b, ui) => {
+  return containerWindow(g, 'chest', hand, () => `${slotsSig(chest)}|${chestOthers(g, at).map((o) => o.seat).join(',')}`, (b, ui) => {
     const v: ChestView = {
-      // others: who else has the chest open; the client is not told (needs-sim.md, chest openers), so none is drawn
-      b, title: tx('win:chest'), words,
+      b, title: tx('win:chest'), words, others: chestOthers(g, at),
       sortChest: () => hand.sort(1), takeAll: () => hand.button({ o: 'takeAll' }), stash: () => hand.button({ o: 'stash' }),
       sortPack: () => hand.sort(0), outside: () => hand.dropHeld(),
     };

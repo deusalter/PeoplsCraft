@@ -267,7 +267,7 @@ export class Game {
     this.invc.onOpen = (m, box) => {
       const n = m.mode === 'shop' ? (m.npc === 'fire' ? FIRE_SHOP : NPCS.find((q) => q.key === m.npc)) : undefined;
       if (m.mode === 'forge' && box?.kind === 'forge') { this.audio.play('click'); this.win.show('forge', { forge: box }); }
-      else if (m.mode === 'chest' && box?.kind === 'chest') { this.audio.play('chest'); this.win.show('chest', { chest: box.s }); }
+      else if (m.mode === 'chest' && box?.kind === 'chest') { this.audio.play('chest'); this.win.show('chest', { chest: box.s, at: [box.x, box.y, box.z] }); }
       else if (m.mode === 'bench' && box?.kind === 'bench') { this.audio.play('click'); this.win.show('bench', { bench: box }); }
       else if (n) { this.audio.play('click'); this.win.show('shop', { shop: n, said: m.said }); }
       // nothing to show for it: the host must not go on holding a window this client never opened
