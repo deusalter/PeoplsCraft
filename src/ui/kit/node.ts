@@ -81,7 +81,13 @@ export interface Handlers {
   move(e: PointerEv): void;
 }
 
-export interface TipLine { text: string; c: Colour }
+export interface TipLine {
+  text: string; c: Colour;
+  /** A rule of one unit and a gap of 3 stand above the line, setting off what follows (an old thing's note). */
+  rule?: boolean;
+  /** Shown only while Shift is held ('held'), or only while it is not ('up'). */
+  shift?: 'held' | 'up';
+}
 
 export interface Tip {
   lines: TipLine[];

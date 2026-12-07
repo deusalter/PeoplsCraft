@@ -11,7 +11,7 @@ import type { PlayerStats } from '../../sim/stats';
 import type { Tip, TipLine } from '../kit/node';
 import { GRADES } from '../kit/palette';
 import type { Stack } from '../kit/screens/play/port';
-import { STAT_TEXT, tipModel } from '../models/tip';
+import { STAT_TEXT, type TipModel, tipModel } from '../models/tip';
 
 /** Where a stack stands, as the tooltip's hints and comparisons need to know. */
 export type PlaceKind = 'inv' | 'armor' | 'acc' | 'craft' | 'out' | 'box' | 'fin' | 'ffuel' | 'fout' | 'bench' | 'none';
@@ -112,9 +112,24 @@ function clickHint(s: Item, c: TipCtx): string {
 }
 
 /** The tooltip of a stack where it stands. */
+/**
+ * The model's lines with an old thing's note set off (5.12): a rule over it, its own warm ink, its first line always
+ * and the rest while Shift is held, a line saying so while it is not. The note is the model's last rows.
+ */
+function noted(m: TipModel): TipLine[] {
+  const n = m.note?.length ?? 0;
+  if (!n) return m.lines;
+  const head = m.lines.slice(0, m.lines.length - n), note = m.lines.slice(m.lines.length - n);
+  return [
+    ...head,
+    ...note.map((l, i): TipLine => ({ text: l.text, c: 'clay.sh', rule: i === 0, shift: i === 0 ? undefined : 'held' })),
+    ...(n > 1 ? [{ text: tx('ui.core:note_more'), c: 'root.4' as const, shift: 'up' as const }] : []),
+  ];
+}
+
 export function itemTip(s: Item, c: TipCtx, extra: TipLine[] = []): Tip {
   const m = tipModel(s, c.kind === 'none' ? 'buy' : 'slot', { armor: c.inv.armor, weaponNums: item(s.k).weapon ? weaponNums(c.inv, c.stats, s) : [0, 0], compare: '', after: '' });
-  const lines: TipLine[] = [{ text: s.n > 1 ? tx('tip:stack', { item: m.name, n: s.n }) : m.name, c: m.nameC }, ...m.lines, ...extra, ...compare(s, c)];
+  const lines: TipLine[] = [{ text: s.n > 1 ? tx('tip:stack', { item: m.name, n: s.n }) : m.name, c: m.nameC }, ...noted(m), ...extra, ...compare(s, c)];
   if (c.shop && c.kind === 'inv') {
     const p = sellPrice(s.k, c.flags);
     lines.push({ text: s.n > 1 ? tx('ui.core:sells_stack', { price: price(p), total: price(p * s.n) }) : tx('ui.core:sells_for', { price: price(p) }), c: 'root.4' });
@@ -149,7 +164,7 @@ export function recipeTip(r: Recipe, inv: Inventory, stats: PlayerStats, flags: 
   }
   if (most > 0 && most < Infinity) lines.push({ text: tx('tip:makes', { n: most * r.n }), c: 'salt' });
   const m = tipModel({ k: r.out, n: 1 }, 'recipe', { armor: inv.armor, weaponNums: d.weapon ? weaponNums(inv, stats, { k: r.out, n: 1 }) : [0, 0], compare: '', after: '' });
-  lines.push(...m.lines.slice(1));
+  lines.push(...noted(m).slice(1));
   if (here) lines.push({ text: tx('win:book.keys'), c: 'root.4' });
   void flags;
   return { lines, frame: g.frame, named: m.named };

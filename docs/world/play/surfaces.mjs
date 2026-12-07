@@ -583,7 +583,7 @@ for (const [key, steps] of CODEX) {
 /** The core's words of step 6 (ui-core.json), and the slots of those that take any. */
 const UI_CORE = ['small', 'sell_again', 'sells_for', 'sells_stack', 'pack', 'body', 'states', 'making', 'skills', 'lees', 'level', 'practice', 'practice_to',
   'no_states', 'lay_out', 'make', 'not_read_here', 'patterns_of', 'fitted_can', 'fitted_cannot', 'loosen', 'trade', 'speak', 'of',
-  'feeders', 'whole_set', 'by_hand', 'patterns', 'patterns_by_hand', 'buff_def', 'buff_heal', 'buff_speed', 'buff_ends', 'coord_x', 'coord_y', 'coord_z'];
+  'feeders', 'whole_set', 'by_hand', 'patterns', 'patterns_by_hand', 'buff_def', 'buff_heal', 'buff_speed', 'buff_ends', 'coord_x', 'coord_y', 'coord_z', 'note_more'];
 const UI_CORE_SLOTS = { feeders: ['{n}'], buff_def: ['{n}'], buff_heal: ['{n}'], buff_speed: ['{n}'], sells_for: ['{price}'], sells_stack: ['{price}', '{total}'], level: ['{n}'], practice_to: ['{xp}', '{need}', '{n}'], patterns_of: ['{station}'], of: ['{n}', '{of}'], coord_x: ['{n}'], coord_y: ['{n}'], coord_z: ['{n}'] };
 /** The benches lane's words of step 6 (ui-benches.json), and the slots of those that take any. */
 const UI_BENCHES = ['sort_pack', 'sort_chest', 'works', 'from', 'secs', 'only_bed', 'no_ore', 'needs_fuel', 'built_in', 'hollow', 'hollow_tip',

@@ -10,14 +10,24 @@ export const TIP_WRAP = 180;
 
 export interface TipBox { lines: TipLine[]; w: number; h: number; named: boolean }
 
-/** Wraps a tip's lines and measures its plate: the widest line plus 10, 10 to the line plus 7, 2 more after the first. */
-export function tipBox(tip: Tip): TipBox {
+/** A rule's unit and the gap of 3 under it. */
+const RULE_H = 4;
+
+/**
+ * Wraps a tip's lines and measures its plate: the widest line plus 10, 10 to the line plus 7, 2 more after the first,
+ * 4 more for each rule. Lines kept for a held Shift are left out unless `shift`, and those for no Shift while it is held.
+ */
+export function tipBox(tip: Tip, shift = false): TipBox {
   const lines: TipLine[] = [];
-  for (const l of tip.lines) for (const w of wrap(l.text, TIP_WRAP)) lines.push({ text: w.text, c: l.c });
+  for (const l of tip.lines) {
+    if (l.shift && (l.shift === 'held') !== shift) continue;
+    wrap(l.text, TIP_WRAP).forEach((w, i) => lines.push({ text: w.text, c: l.c, rule: i === 0 && l.rule }));
+  }
   const named = !!tip.named;
   const widest = lines.reduce((m, l) => Math.max(m, measure(l.text)), 0);
   const extra = named ? 2 : 0;
-  return { lines, named, w: widest + 10 + extra, h: lines.length * TEXT.height + 7 + (lines.length > 1 ? 2 : 0) + extra };
+  const rules = lines.filter((l, i) => i > 0 && l.rule).length * RULE_H;
+  return { lines, named, w: widest + 10 + extra, h: lines.length * TEXT.height + 7 + (lines.length > 1 ? 2 : 0) + extra + rules };
 }
 
 /** Where the tip stands for a pointer at px, py (7, tooltip placement). */
@@ -36,7 +46,9 @@ export function paintTip(s: Surface, tip: Tip, b: TipBox, x: number, y: number):
   s.nine(b.named ? NAMED_PLATE : FRAMED_PLATE, x, y, b.w, b.h, { tint: frame });
   const tx = x + (b.named ? 6 : 5);
   let ty = y + (b.named ? 4 : 3);
+  const ruleW = b.w - (b.named ? 12 : 10);
   b.lines.forEach((l, i) => {
+    if (i > 0 && l.rule) { s.fill(tx, ty, ruleW, 1, 'root.3'); ty += RULE_H; }
     s.text(l.text, tx, ty, l.c, true);
     ty += TEXT.height + (i === 0 ? 2 : 0);
   });

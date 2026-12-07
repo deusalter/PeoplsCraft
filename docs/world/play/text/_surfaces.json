@@ -744,7 +744,7 @@
    "voice": "label",
    "limit": 48,
    "assign": "ui-core",
-   "entries": 36
+   "entries": 37
   },
   "ui.benches": {
    "about": "Words of the drawn chest, furnaces, stations, benches, shop and fire (docs/ui/WIRING.md 6.2)",
@@ -1096,7 +1096,7 @@
   },
   {
    "file": "src/ui/kit/root.ts",
-   "line": 251,
+   "line": 253,
    "text": ": ${v} is not a whole unit",
    "why": "an assertion on the kit's drawn letters, colours and pictures, thrown as they are read: it fails only in a broken build and reaches a developer's console"
   },
@@ -28357,7 +28357,7 @@
     "station:hand"
    ],
    "file": "src/ui/play/stack.ts",
-   "line": 140,
+   "line": 155,
    "now": "Craft anywhere",
    "voice": "label",
    "limit": 70,
@@ -28577,7 +28577,7 @@
    "key": "made_at",
    "needs": [],
    "file": "src/ui/play/stack.ts",
-   "line": 140,
+   "line": 155,
    "now": "Made at: {station}",
    "voice": "label",
    "limit": 70,
@@ -28591,7 +28591,7 @@
    "key": "makes",
    "needs": [],
    "file": "src/ui/play/stack.ts",
-   "line": 150,
+   "line": 165,
    "now": "Makes up to {n}",
    "voice": "label",
    "limit": 70,
@@ -28620,7 +28620,7 @@
    "key": "needs_n",
    "needs": [],
    "file": "src/ui/play/stack.ts",
-   "line": 146,
+   "line": 161,
    "now": "{n} x {item} ({have})",
    "voice": "label",
    "limit": 70,
@@ -28832,7 +28832,7 @@
    ],
    "note": "a kind of ingredient inside a line, as the {item} of tip:src.smelt when a smelt takes any log; {tag} is filled from tag.name:<tag>",
    "at": [
-    "src/ui/play/stack.ts:145",
+    "src/ui/play/stack.ts:160",
     "src/data/sources.ts:20"
    ]
   },
@@ -28975,8 +28975,8 @@
    "note": "a name with how many: the head of a recipe tooltip when the recipe makes more than one, a row of the shop's buy-back list, and the arrows a held bow will fire next beside its name",
    "at": [
     "src/ui/play/hud.ts:416",
-    "src/ui/play/stack.ts:117",
-    "src/ui/play/stack.ts:139"
+    "src/ui/play/stack.ts:132",
+    "src/ui/play/stack.ts:154"
    ]
   },
   "tip:take": {
@@ -32078,6 +32078,17 @@
    "limit": 48,
    "assign": "ui-core"
   },
+  "ui.core:note_more": {
+   "surface": "ui.core",
+   "key": "note_more",
+   "needs": [],
+   "file": "src/ui/play/stack.ts",
+   "line": 126,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-core"
+  },
   "ui.core:of": {
    "surface": "ui.core",
    "key": "of",
@@ -32199,7 +32210,7 @@
    "key": "sells_for",
    "needs": [],
    "file": "src/ui/play/stack.ts",
-   "line": 120,
+   "line": 135,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32213,7 +32224,7 @@
    "key": "sells_stack",
    "needs": [],
    "file": "src/ui/play/stack.ts",
-   "line": 120,
+   "line": 135,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -33211,7 +33222,7 @@
    "key": "book.keys",
    "needs": [],
    "file": "src/ui/play/stack.ts",
-   "line": 153,
+   "line": 168,
    "now": "Click: lay out · Right-click: craft one · Shift-click: craft all",
    "voice": "label",
    "limit": 80,

@@ -100,6 +100,8 @@ export class Root implements Ui {
   private fields = new Map<string, FieldState>();
   private restSince = 0;
   private tipShown = false;
+  /** Shift is held: a tip shows the lines it keeps for it. */
+  private shiftHeld = false;
   private wheelRest = 0;
   private modalWas = false;
   private modalCbs: ((on: boolean) => void)[] = [];
@@ -413,7 +415,7 @@ export class Root implements Ui {
   tipNow(): { lines: string[]; x: number; y: number; w: number; h: number } | null {
     const tip = this.tipShown ? this.currentTip() : null;
     if (!tip) return null;
-    const b = tipBox(tip), at = placeTip(b, this.px, this.py, Math.max(1, this.layout.w), Math.max(1, this.layout.h));
+    const b = tipBox(tip, this.shiftHeld), at = placeTip(b, this.px, this.py, Math.max(1, this.layout.w), Math.max(1, this.layout.h));
     return { lines: b.lines.map((l) => l.text), x: at.x, y: at.y, w: b.w, h: b.h };
   }
 
@@ -432,7 +434,7 @@ export class Root implements Ui {
     const tip = this.currentTip();
     this.tipShown = !!tip;
     if (tip) {
-      const b = tipBox(tip);
+      const b = tipBox(tip, this.shiftHeld);
       const at = placeTip(b, this.px, this.py, s.w, s.h);
       paintTip(s, tip, b, at.x, at.y);
     }
@@ -513,6 +515,13 @@ export class Root implements Ui {
     c.addEventListener('pointerleave', () => { this.pointerShown = false; this.hoverAt(-9999, -9999, false); this.paintPointer(); });
     c.addEventListener('wheel', (e) => this.onWheel(e), { passive: false });
     if (this.opts.keys !== 'host') window.addEventListener('keydown', (e) => this.onKey(e));
+    const shift = (e: KeyboardEvent | FocusEvent) => {
+      const on = 'shiftKey' in e ? e.shiftKey : false;
+      if (on !== this.shiftHeld) { this.shiftHeld = on; if (this.tipShown) this.dirty = true; }
+    };
+    window.addEventListener('keydown', shift);
+    window.addEventListener('keyup', shift);
+    window.addEventListener('blur', shift);
     if (this.opts.pointer === 'modal') this.canvas.style.pointerEvents = 'none';
   }
 
