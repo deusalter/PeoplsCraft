@@ -767,7 +767,7 @@ L('banner', 'ashen.won', EV, 'The march is beaten off', { needs: ['event:ashen']
 L('banner.sub', 'event.won', EV, '`+${coins} coins`', { now: '+{n} coins' });
 L('banner', 'raid.lost', EV, 'Dawn scatters the raid', { needs: ['event:raid'] });
 L('banner', 'ashen.lost', EV, 'The march turns for home', { needs: ['event:ashen'] });
-L('hud', 'event.raid', INVC, 'Night raid  ${ev.k} / ${ev.g}', { now: 'Night raid  {k} / {g}', needs: ['event:raid'], note: 'plan D.2: {k} counts feeders only; a sand-country fighter killed in a raid adds nothing to it' });
+L('hud', 'event.raid', INVC, 'Night raid', { now: 'Night raid', needs: ['event:raid'], note: 'the name over the raid strip, whose segments count the packs (plan D.2: only feeders count; a sand-country fighter killed in a raid adds nothing)' });
 L('hud', 'event.ashen', INVC, 'Sand March  ${ev.k} / ${ev.g}', { now: 'Sand March  {k} / {g}', slots: [], needs: ['event:ashen'],
   note: 'plan D.2: the line shows no count, since the count is of sand-country people killed (rule 12); it is the name of the march alone' });
 L('hud', 'event.moon', INVC, "case 'moon': return 'Amāvassa'", { now: 'Amāvassa', needs: ['event:moon'] });
