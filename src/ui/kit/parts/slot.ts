@@ -41,16 +41,16 @@ export interface SlotOpts {
 /**
  * The stack count (5.4): its last column on `right` and its lowest row on `bottom`. In a slot that is one in from the
  * floor's last column and row, so that its shadow ends on the floor and the light edge stays whole round it: with the
- * shadow on the edge, the counts of two neighbours ran together and a count read as hanging under its slot. Two digits
- * are the text face; three no longer fit in it and take the small face, as does a count of a thousand or more, written
- * in thousands ("1k", "12k") so that it is never more than three glyphs. 1 is not written.
+ * shadow on the edge, the counts of two neighbours ran together and a count read as hanging under its slot. Every count
+ * is the small face: two digits of the text face with their shadow were 12 by 8 over the icon's lower half, and a
+ * potion or a gem showed only a coloured scrap above "99". A count of a thousand or more is written in thousands ("1k",
+ * "12k") so that it is never more than three glyphs. 1 is not written.
  */
 export function paintCount(s: Surface, n: number, right: number, bottom: number, c: Colour = 'salt'): void {
   if (n <= 1) return;
   const whole = Math.trunc(n);
   const t = whole >= 1000 ? `${Math.min(999, Math.floor(whole / 1000))}k` : String(whole);
-  if (t.length < 3 && whole < 1000) s.text(t, rightX(t, right), bottom - 7, c, true);
-  else s.text(t, rightX(t, right, SMALL), bottom - 4, c, true, SMALL);
+  s.text(t, rightX(t, right, SMALL), bottom - 4, c, true, SMALL);
 }
 
 /**

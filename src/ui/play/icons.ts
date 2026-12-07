@@ -1,13 +1,16 @@
 // The 16 by 16 icons the kit draws a thing with, from the game's own `Icons` (docs/ui/WIRING.md 1.7): an item's pixels
 // as the held and dropped models use them, a block's drawn once from the icon sheet the texture atlas painted. Never a
 // copy of pixels into source: when the textures are repainted, the icons follow. `mark:<name>` is the interface's own.
+import type { Atlas } from '../../render/atlas';
 import type { Icons } from '../../render/icons';
+import { ITEMS } from '../../data/items';
+import { blockIcon } from './blockicon';
 import { HEAD_ICONS } from '../kit/art/heads';
 import { SKILL_MARKS, STATE_MARKS, TAB_MARKS } from '../kit/art/icons';
 import { ICONS as CODEX_ICONS } from '../kit/sample/codex-icons';
 import type { Icon, IconImage, IconSource } from '../kit/surface';
 
-export function iconSource(icons: Icons): IconSource {
+export function iconSource(icons: Icons, atlas?: Atlas): IconSource {
   const cache = new Map<string, IconImage | null>();
   let sheet: CanvasRenderingContext2D | null = null;
   const fromSheet = (key: string): IconImage | null => {
@@ -33,7 +36,9 @@ export function iconSource(icons: Icons): IconSource {
     let v = cache.get(key);
     if (v === undefined) {
       const px = icons.pixels.get(key);
-      v = px ? { w: 16, h: 16, rgba: px } : icons.has(key) ? fromSheet(key) : null;
+      const block = ITEMS.get(key)?.block;
+      // a block is drawn at its own size from the atlas (blockicon.ts); the sheet is the stand-in where there is none
+      v = px ? { w: 16, h: 16, rgba: px } : atlas && block !== undefined ? blockIcon(atlas, block) ?? fromSheet(key) : icons.has(key) ? fromSheet(key) : null;
       cache.set(key, v);
     }
     return v;
