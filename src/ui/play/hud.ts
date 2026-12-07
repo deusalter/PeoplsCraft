@@ -84,6 +84,8 @@ export class PlayHud {
   private toasts: Toast[] = [];
   /** The toasts the last build drew, by key; and their nodes, which stand in the layer over the windows. */
   private drawnToasts = new Set<string>();
+  /** Whether the band under the readout (the banner or the site's line) was drawn at the last build. */
+  private bandDrawn = false;
   private toastNodes: Node[] = [];
   private feed: { key: string; n: number; total: number; name: string; c: Colour; t: number }[] = [];
   private banners: { title: string; line: string; frame: Colour; t: number }[] = [];
@@ -106,13 +108,18 @@ export class PlayHud {
     g.ents.info = (slot) => so.member(slot);
     // chat opened over a window gives the keys back to the window when it closes, and the pointer stays free
     this.chat = chatEntry(host, so, () => { g.input.uiMode = true; g.input.unlock(); }, () => { if (host.modal) return; g.input.uiMode = false; void g.input.lock(); });
-    this.roster = rosterMount(host, so, () => g.player, () => (g as { worldName?: string }).worldName ?? '');
+    this.roster = rosterMount(host, so, {
+      where: () => g.player, server: () => (g as { worldName?: string }).worldName ?? '',
+      life: (slot) => g.ents.player(slot)?.hp ?? null,
+      mine: () => ({ level: g.stats.level, life: g.stats.maxHp > 0 ? Math.max(0, g.stats.hp) / g.stats.maxHp : 1 }),
+    });
     host.hud((u) => {
       // built afresh whenever the rev changes: a window opened between two game frames (a stepped world) changes it
       // with no tick between, and a view kept from the last tick showed the HUD under the window
       const v = this.build(u), n = hudScreen(v, u);
       // toasts stand over the windows (DIRECTION 7, the root's layers): a refusal said from the shop is read in the shop
       this.toastNodes = (n.kids ?? []).filter((k) => k.id?.startsWith('toast'));
+      this.bandDrawn = (n.kids ?? []).some((k) => k.id === 'banner' || k.id === 'sight');
       n.kids = (n.kids ?? []).filter((k) => !k.id?.startsWith('toast'));
       this.drawnToasts = new Set(this.toastNodes.map((k) => (k.id === 'toast.1' ? v.toasts[1] : v.toasts[0]) as Toast | undefined).filter((t) => !!t).map((t) => t.key));
       return n;
@@ -201,12 +208,15 @@ export class PlayHud {
     this.toasts = this.toasts.filter((t) => t.t <= most);
     for (const f of this.feed) f.t += dt;
     while (this.feed.length && this.feed[0].t > FEED_S) this.feed.shift();
-    if (this.banners[0]) { this.banners[0].t += dt; if (this.banners[0].t > BANNER_S) this.banners.shift(); }
+    // The band's time runs while it is drawn; held (a fight's bars leave it no room clear of the crosshair, a window,
+    // the roster) it runs a fifth as fast, so a line held through a long fight is not shown long after.
+    const bandDt = this.bandDrawn ? dt : dt / 5;
+    if (this.banners[0]) { this.banners[0].t += bandDt; if (this.banners[0].t > BANNER_S) this.banners.shift(); }
     for (const f of this.floats) { f.life -= dt; f.y += f.vy * dt; f.vy *= 1 - dt * 2.2; }
     this.floats = this.floats.filter((f) => f.life > 0);
     this.savedT = Math.max(0, this.savedT - dt); this.hitT = Math.max(0, this.hitT - dt); this.blowT = Math.max(0, this.blowT - dt);
     // the site's line waits out a banner: the two stand in one band, one at a time
-    if (this.sightT > 0 && !this.banners.length) { this.sightT -= dt; if (this.sightT <= 0) this.sightText = null; }
+    if (this.sightT > 0 && !this.banners.length) { this.sightT -= bandDt; if (this.sightT <= 0) this.sightText = null; }
     const inv = g.inv, h = inv.held(), sig = h ? `${h.k}:${h.m ?? ''}` : '';
     if (inv.sel !== this.sel || sig !== this.heldSig) { this.sel = inv.sel; this.heldSig = sig; this.nameT = h ? NAME_S : 0; }
     else this.nameT = Math.max(0, this.nameT - dt);
@@ -280,7 +290,8 @@ export class PlayHud {
       bars: this.bars(m),
       look: st.dead ? null : this.look(),
       prompt: this.prompt === tx('prompt:take_control') ? this.prompt : null,
-      sight: this.banners.length ? null : this.sightText,
+      // the roster held with Tab covers the band under the readout too
+      sight: this.banners.length || this.roster.shown ? null : this.sightText,
       // the roster held with Tab covers the right column: the crew, the Guide's step and the toasts make way (5.24)
       crew: this.roster.shown ? null : this.crew(),
       states: this.states(),

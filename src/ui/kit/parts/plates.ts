@@ -299,21 +299,23 @@ const hits = (a: Rect, b: Rect): boolean => a.x < b.x + b.w + 1 && b.x < a.x + a
  * A ping (5.25), 9 by 6 in the colour of the player who set it, pointing down at the place, its distance under it.
  * Where the distance would meet the first of `avoid` (the crosshair's square, 9 by 9, and a unit round it) it stands to
  * the right of that square on the same line: a ping set where one looks put "19 m" under the cross. Where it would
- * meet any other (a name tag's plate) it stands beside the mark on its row, right then left, else over it: "15 m"
- * printed over the letters of a tag behind.
+ * meet any other (a name tag's plate) it stands beside the mark on its row, right then left, else over it, and with
+ * none of those clear it is left out: "15 m" printed over the letters of a tag behind.
  */
 export function ping(o: { cx: number; y: number; seat: number; metres?: number; avoid?: Rect | Rect[] }): Node {
-  const t = o.metres !== undefined ? `${count(o.metres)} m` : '';
-  const tw = measure(t) + 1;
+  const tw = o.metres !== undefined ? measure(`${count(o.metres)} m`) + 1 : 1;
   const avoid = o.avoid ? (Array.isArray(o.avoid) ? o.avoid : [o.avoid]) : [];
+  let t = o.metres !== undefined ? `${count(o.metres)} m` : '';
   let lx = o.cx - Math.floor(tw / 2), ly = o.y + 7;
   const a = avoid[0];
   if (t && a && lx < a.x + a.w + 1 && lx + tw > a.x - 1 && ly < a.y + a.h + 1 && ly + 10 > a.y - 1) lx = Math.max(lx, a.x + a.w + 2);
   if (t && avoid.some((r) => hits({ x: lx, y: ly, w: tw, h: 10 }, r))) {
     const at = [[o.cx + 7, o.y - 2], [o.cx - 6 - tw, o.y - 2], [o.cx - Math.floor(tw / 2), o.y - 11]].find(([x, y]) => !avoid.some((r) => hits({ x, y, w: tw, h: 10 }, r)));
-    if (at) [lx, ly] = at;
+    // with no clear place the distance is left out: printed over a tag's letters, neither could be read
+    if (at) [lx, ly] = at; else t = '';
   }
-  const x = Math.min(o.cx - 4, lx), y = Math.min(o.y, ly), w = Math.max(o.cx + 5, lx + tw) - x, h = Math.max(o.y + 6, t ? ly + 10 : 0) - y;
+  if (!t) [lx, ly] = [o.cx - 4, o.y];
+  const x = Math.min(o.cx - 4, lx), y = Math.min(o.y, ly), w = Math.max(o.cx + 5, t ? lx + tw : 0) - x, h = Math.max(o.y + 6, t ? ly + 10 : 0) - y;
   return {
     x, y, w, h,
     paint: (s) => {

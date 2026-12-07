@@ -60,7 +60,7 @@ const SENT_MAX = 30;
 /**
  * Chat open ("Chat, open"; 5.23): the last twelve lines over the entry, both in chat's own column, on the `over` layer.
  * It takes the keys through the kit's field and not the pointer (WIRING 1.1). Enter sends and closes; Esc closes and
- * keeps the text for the next time; Up and Down walk what was sent; a line starting with / goes to the game as a command
+ * throws the text away, a blur keeps it for the next time; Up and Down walk what was sent; a line starting with / goes to the game as a command
  * (Social.submit hands it to g.cmd). The field's own input sends Enter, Tab and Esc to the root alone, and the host's
  * route lets every key of a field pass, so the keys chat answers are taken here, on the window, before the input sees them.
  */
@@ -134,7 +134,8 @@ class ChatOpen implements ChatEntry {
       this.close();
       this.so.submit(t);
     } else if (e.key === 'Escape') {
-      this.close(true);
+      // Esc throws the line away: a '/' left in it would send the next line as a command
+      this.close();
     } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
       if (this.sent.length) {
         this.walk = e.key === 'ArrowUp' ? (this.walk < 0 ? this.sent.length - 1 : Math.max(0, this.walk - 1)) : this.walk < 0 ? -1 : this.walk + 1;
@@ -188,6 +189,15 @@ export function chatEntry(host: PlayHost, so: Social, opened: () => void, closed
 /** What the HUD and the key table ask of the roster. */
 export interface RosterMount { readonly shown: boolean; show(on: boolean): void; update(dt: number): void }
 
+/** What the roster reads of the game beyond the social mirror: a friend's life from the snapshots (0 to 1, null when
+ *  their body is not in view), and one's own level and life from one's own stats, which the friend record holds stale. */
+export interface RosterReads {
+  where: () => { x: number; z: number };
+  server: () => string;
+  life: (slot: number) => number | null;
+  mine: () => { level: number; life: number };
+}
+
 const rosterWords = (): RosterWords => ({
   where: tx('ui.crew:roster_where'), level: tx('ui.crew:roster_level'), far: tx('ui.crew:roster_far'),
   away: tx('hud:roster.state.away'), here: tx('hud:roster.you'), lost: tx('ui.crew:roster_lost'), elsewhere: tx('ui.crew:roster_elsewhere'),
@@ -204,7 +214,7 @@ class Roster implements RosterMount {
   private t = 0;
   private tick = 0;
 
-  constructor(private host: PlayHost, private so: Social, private where: () => { x: number; z: number }, private server: () => string) {}
+  constructor(private host: PlayHost, private so: Social, private r: RosterReads) {}
 
   show(on: boolean): void {
     if (on === this.shown) return;
@@ -219,7 +229,7 @@ class Roster implements RosterMount {
   }
 
   private build(ui: Ui): Node {
-    const st = ui.layout.stage, so = this.so, me = this.where();
+    const st = ui.layout.stage, so = this.so, me = this.r.where(), mine = this.r.mine();
     const rows: { m: Member; text: string }[] = [];
     for (const f of so.list()) {
       const state = so.state(f), away = state === 'away';
@@ -227,12 +237,14 @@ class Roster implements RosterMount {
       // A friend in one's own realm leaves Where empty, so that the column names only who is elsewhere; one's own row
       // names the realm.
       const place = state && !away ? stateWord(state) : f.self || f.dim !== so.dim ? realmName(f.dim) : '';
-      const m: Member = { seat: (f.slot % 8) + 1, name: f.name, life: state === 'fallen' ? 0 : 1, place, level: f.level ?? 0, bars: f.lost ? 0 : 3, self: f.self, away, metres };
-      rows.push({ m, text: [f.name, place, tx('hud:level', { n: f.level ?? 0 })].join(' ') });
+      const level = f.self ? mine.level : f.level ?? 0;
+      const life = state === 'fallen' ? 0 : f.self ? mine.life : this.r.life(f.slot) ?? 1;
+      const m: Member = { seat: (f.slot % 8) + 1, name: f.name, life, place, level, bars: f.lost ? 0 : 3, self: f.self, away, metres };
+      rows.push({ m, text: [f.name, place, tx('hud:level', { n: level })].join(' ') });
     }
     // the plate lists the away last; the rows read in the same order
     rows.sort((a, b) => Number(!!a.m.away) - Number(!!b.m.away));
-    const plate = roster({ words: rosterWords(), cx: st.x + Math.floor(st.w / 2), y: st.y + 30, server: this.server() || realmName(so.dim), members: rows.map((r) => r.m) });
+    const plate = roster({ words: rosterWords(), cx: st.x + Math.floor(st.w / 2), y: st.y + 30, server: this.r.server() || realmName(so.dim), members: rows.map((r) => r.m) });
     plate.id = 'roster';
     plate.kids = rows.map((r, i) => ({ id: `roster.${i}`, x: 0, y: 28 + i * 16, w: plate.w, h: 16, read: { text: r.text } }));
     return { x: 0, y: 0, w: ui.w, h: ui.h, takes: false, kids: [plate] };
@@ -240,8 +252,8 @@ class Roster implements RosterMount {
 }
 
 /** The roster while Tab is held, on the host's `over` layer. */
-export function rosterMount(host: PlayHost, so: Social, where: () => { x: number; z: number }, server: () => string = () => ''): RosterMount {
-  return new Roster(host, so, where, server);
+export function rosterMount(host: PlayHost, so: Social, reads: RosterReads): RosterMount {
+  return new Roster(host, so, reads);
 }
 
 /** A floating number or a townsperson's line in the world. */
@@ -280,6 +292,9 @@ export function worldMarks(g: MarksGame, cam: THREE.Camera, L: Layout, dt: numbe
   if (!L.s) return out;
   const so = g.social, cx = cam.position.x, cy = cam.position.y, cz = cam.position.z;
   const crossX = L.stage.x + Math.floor(L.stage.w / 2), crossY = Math.floor(L.stage.h / 2);
+  // Tags and pips are laid out as one set after they are all known: nearest first, each later tag pushed down under
+  // what it meets, a pip that meets a tag left out (Bram's tag drawn under another lost its life strip).
+  const tags: { d: number; n: Node; pip: boolean }[] = [];
   for (const pv of g.ents.players) {
     if (!pv.active || pv.deadT >= 0.6) continue;
     const m = so.member(pv.slot);
@@ -296,15 +311,16 @@ export function worldMarks(g: MarksGame, cam: THREE.Camera, L: Layout, dt: numbe
     // Far off, the seat's pip alone, and the whole tag while the crosshair is on the body or the pip over it.
     const feet = dist > TAG_NEAR ? unitAt(cam, L, pv.x, pv.y, pv.z) : null;
     const aimed = !!feet && Math.abs(crossX - at[0]) <= 6 && crossY >= at[1] - 10 && crossY <= feet[1];
-    if (dist > TAG_NEAR && !aimed) out.push({ ...tagPip({ cx: at[0], y: at[1] - 8, seat }), id: `tag.${pv.slot}`, read: { text: name } });
-    else out.push({ ...nameTag({ cx: at[0], y: at[1] - 16, name, seat, life: tagFill(pv.hp) }), id: `tag.${pv.slot}`, read: { text: name } });
+    if (dist > TAG_NEAR && !aimed) tags.push({ d: dist, pip: true, n: { ...tagPip({ cx: at[0], y: at[1] - 8, seat }), id: `tag.${pv.slot}`, read: { text: name } } });
+    else tags.push({ d: dist, pip: false, n: { ...nameTag({ cx: at[0], y: at[1] - 16, name, seat, life: tagFill(pv.hp) }), id: `tag.${pv.slot}`, read: { text: name } } });
   }
   const p = g.player;
   for (const mv of g.ents.mobs) {
     if (!mv.active || mv.def.ai !== 'npc' || Math.hypot(mv.x - p.x, mv.z - p.z) > 12) continue;
     const at = unitAt(cam, L, mv.x, mv.y + mv.h + 0.35, mv.z);
-    if (at) out.push({ ...nameTag({ cx: at[0], y: at[1] - 6, name: mv.def.name }), id: `tag.npc.${mv.id}`, read: { text: mv.def.name } });
+    if (at) tags.push({ d: Math.hypot(mv.x - cx, mv.y - cy, mv.z - cz), pip: false, n: { ...nameTag({ cx: at[0], y: at[1] - 6, name: mv.def.name }), id: `tag.npc.${mv.id}`, read: { text: mv.def.name } } });
   }
+  out.push(...layTags(tags));
   // the crosshair's square (hudParts draws it 9 by 9 at the stage's middle), which a ping's distance keeps clear of
   const cross = { x: L.stage.x + Math.floor(L.stage.w / 2) - 4, y: Math.floor(L.stage.h / 2) - 4, w: 9, h: 9 };
   // a ping's distance keeps clear of the crosshair and of the tags' plates
@@ -338,6 +354,25 @@ export function worldMarks(g: MarksGame, cam: THREE.Camera, L: Layout, dt: numbe
   }
   if (blow !== null) out.push(blowWedge(L, blow));
   return out;
+}
+
+type Box = { x: number; y: number; w: number; h: number };
+const meet = (a: Box, b: Box): boolean => a.x < b.x + b.w + 1 && b.x < a.x + a.w + 1 && a.y < b.y + b.h + 1 && b.y < a.y + a.h + 1;
+
+/** Tags nearest first, each later one moved down by the height and 2 of what it meets until it clears; then the pips,
+ *  each left out where it meets anything laid. */
+export function layTags<T extends Box>(tags: readonly { d: number; n: T; pip: boolean }[]): T[] {
+  const laid: T[] = [];
+  for (const t of [...tags].filter((q) => !q.pip).sort((a, b) => a.d - b.d)) {
+    for (let i = 0; i < 8; i++) {
+      const hit = laid.find((r) => meet(t.n, r));
+      if (!hit) break;
+      t.n.y = hit.y + hit.h + 2;
+    }
+    laid.push(t.n);
+  }
+  for (const t of [...tags].filter((q) => q.pip).sort((a, b) => a.d - b.d)) if (!laid.some((r) => meet(t.n, r))) laid.push(t.n);
+  return laid;
 }
 
 /** Turns rows a quarter clockwise. */

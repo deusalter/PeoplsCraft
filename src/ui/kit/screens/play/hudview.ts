@@ -274,9 +274,15 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
     const crossTop = Math.floor(H / 2) - 4;
     band.y = Math.max(st.y + 56, (centre ? centre.y + centre.h : 0) + 4, lookY + READOUT_H + 4);
     if (step && meets(band, step, 4)) band.y = step.y + step.h + 4;
-    if (band.y + band.h > crossTop - 2) band.y = crossTop + 9 + 4;
-    out.push(band);
-    centre = span(centre, band);
+    // While bars stand the band keeps out of the 60 units round the crosshair, where the feeder comes up: with no
+    // room for it between the bars and that square it waits (the HUD holds its time), as a region's plate under the
+    // crosshair covered the Mahatam's ground in a fight.
+    if (v.bars.length && band.y + band.h > crossTop + 4 - 30) band = null;
+    else if (band.y + band.h > crossTop - 2) band.y = crossTop + 9 + 4;
+    if (band) {
+      out.push(band);
+      centre = span(centre, band);
+    }
   }
 
   // Toasts have one slot under the step, fixed: 2 under the status frames' times and the step's two rows, and 4 under

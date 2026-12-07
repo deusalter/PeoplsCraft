@@ -272,7 +272,7 @@
  "hud:dist.m": "{n} m",
  "hud:roster.alone": "Only you are here",
  "hud:roster.count": "{n} here",
- "hud:roster.you": "you",
+ "hud:roster.you": "here",
  "hud:roster.state.away": "away",
  "hud:roster.state.asleep": "resting",
  "hud:roster.state.fallen": "fallen",
