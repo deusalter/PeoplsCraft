@@ -523,7 +523,7 @@ Corrections to DIRECTION's "World map (to come)". Its chart (W2), its title, its
 
 ### 3.10 Skill tree: what the game's trees add
 
-Corrections to DIRECTION's "Skill tree (to come)". The game has five trees (K's top tabs are exactly its five: Melee, Ranged, Crystal-work, Totem, Cutting) of eight nodes in four rows of two (`skillsModel`). The field (K3) lays a tree's rows from left to right as four columns 40 apart and its two nodes of a row 30 apart, centred in the well; at 320 wide and at 260 the whole tree shows and nothing pans. Square, cut and spiked frames are `shape`.
+Corrections to DIRECTION's "Skill tree (to come)". The game has five trees (K's top tabs are exactly its five: Melee, Ranged, Crystal-work, Totem, Cutting) of eight nodes in four rows of two (`skillsModel`). The field (K3) lays a tree's rows from left to right as four columns 40 apart and its two nodes of a row 30 apart, centred in the well; at 320 wide and at 260 the whole tree shows and nothing pans. Square, cut and capped frames are `shape` (the capped one keeps the key `spiked`).
 
 | | Part | x | y | w | h | What |
 | --- | --- | ---: | ---: | ---: | ---: | --- |

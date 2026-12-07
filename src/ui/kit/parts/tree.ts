@@ -40,6 +40,8 @@ export interface TreeOpts {
   onHover?: (id: string | null) => void;
   /** The node the readout under the field describes, when it is not the chosen one: framed in salt. */
   described?: string;
+  /** The step between rows: LATTICE_Y, or more where the field has the height to spread a short tree's rows. */
+  ly?: number;
   ui: Ui;
 }
 
@@ -53,8 +55,8 @@ const LINK: Record<NodeState, [Colour, Colour]> = { locked: ['root.3', 'root.1']
 const MARGIN = 4;
 
 /** A link's light line: along a row or a column, or both with a square elbow at the midpoint across. */
-function path(a: TreeNodeSpec, b: TreeNodeSpec): [number, number][] {
-  const c = (n: TreeNodeSpec): [number, number] => [n.col * LATTICE + NODE / 2 - 1, n.row * LATTICE_Y + NODE / 2 - 1];
+function path(a: TreeNodeSpec, b: TreeNodeSpec, ly: number): [number, number][] {
+  const c = (n: TreeNodeSpec): [number, number] => [n.col * LATTICE + NODE / 2 - 1, n.row * ly + NODE / 2 - 1];
   const [ax, ay] = c(a), [bx, by] = c(b);
   if (ax === bx || ay === by) return [[ax, ay], [bx, by]];
   const mx = Math.floor((ax + bx) / 2);
@@ -103,16 +105,16 @@ function rest(p: number, l: Lay, step: number): number {
   return Math.min(l.max, Math.max(0, Math.round(p / step) * step));
 }
 
-function lays(nodes: TreeNodeSpec[], fw: number, fh: number): { x: Lay; y: Lay } {
+function lays(nodes: TreeNodeSpec[], fw: number, fh: number, ly: number): { x: Lay; y: Lay } {
   const cols = Math.max(0, ...nodes.map((n) => n.col)), rows = Math.max(0, ...nodes.map((n) => n.row));
-  return { x: lay(cols * LATTICE + NODE, fw), y: lay(rows * LATTICE_Y + NODE, fh) };
+  return { x: lay(cols * LATTICE + NODE, fw), y: lay(rows * ly + NODE, fh) };
 }
 
 /** The pan, as the ui stores it, that brings a node as near the middle of a field w by h as a pan at rest allows. */
-export function panTo(nodes: TreeNodeSpec[], w: number, h: number, id: string): number {
-  const { x, y } = lays(nodes, w - 2, h - 2);
+export function panTo(nodes: TreeNodeSpec[], w: number, h: number, id: string, ly = LATTICE_Y): number {
+  const { x, y } = lays(nodes, w - 2, h - 2, ly);
   const n = nodes.find((m) => m.id === id) ?? nodes[0];
-  const px = rest(n.col * LATTICE + NODE / 2 + x.base - (w - 2) / 2, x, LATTICE), py = rest(n.row * LATTICE_Y + NODE / 2 + y.base - (h - 2) / 2, y, LATTICE_Y);
+  const px = rest(n.col * LATTICE + NODE / 2 + x.base - (w - 2) / 2, x, LATTICE), py = rest(n.row * ly + NODE / 2 + y.base - (h - 2) / 2, y, ly);
   return px + py * 100000;
 }
 
@@ -125,13 +127,14 @@ export function tree(o: TreeOpts): Node {
   const byId = new Map(o.nodes.map((n) => [n.id, n]));
   const panId = `${o.id}.pan`;
   const fw = o.w - 2, fh = o.h - 2;
-  const L = lays(o.nodes, fw, fh);
+  const ly = o.ly ?? LATTICE_Y;
+  const L = lays(o.nodes, fw, fh, ly);
   const pan = o.ui.scroll(panId);
   const px = Math.min(L.x.max, Math.round(pan % 100000)), py = Math.min(L.y.max, Math.round(Math.floor(pan / 100000)));
   const ox = L.x.base - px, oy = L.y.base - py;
   let from = { x: px, y: py };
   const nodeKids: Node[] = o.nodes.map((n): Node => ({
-    id: n.id, x: ox + n.col * LATTICE, y: oy + n.row * LATTICE_Y, w: NODE, h: NODE,
+    id: n.id, x: ox + n.col * LATTICE, y: oy + n.row * ly, w: NODE, h: NODE,
     takes: true, focus: true,
     tip: n.tip,
     on: { down: () => o.onChoose?.(n.id), enter: () => o.onHover?.(n.id), leave: () => o.onHover?.(null) },
@@ -153,7 +156,7 @@ export function tree(o: TreeOpts): Node {
       down: () => { from = { x: px, y: py }; },
       drag: (e) => {
         let nx = Math.min(L.x.max, Math.max(0, from.x - e.dx)), ny = Math.min(L.y.max, Math.max(0, from.y - e.dy));
-        if (e.phase === 'end') { nx = rest(nx, L.x, LATTICE); ny = rest(ny, L.y, LATTICE_Y); }
+        if (e.phase === 'end') { nx = rest(nx, L.x, LATTICE); ny = rest(ny, L.y, ly); }
         o.ui.setScroll(panId, nx + ny * 100000);
         o.ui.invalidate();
       },
@@ -165,15 +168,15 @@ export function tree(o: TreeOpts): Node {
       // A link takes the tones of the duller of its two ends: earned only between two earned nodes.
       const rank: Record<NodeState, number> = { locked: 0, open: 1, earned: 2 };
       const tones = links.map((l) => LINK[rank[l.a.state] < rank[l.b.state] ? l.a.state : l.b.state]);
-      links.forEach((l, i) => run(s, path(l.a, l.b), true, tones[i][1]));
-      links.forEach((l, i) => run(s, path(l.a, l.b), false, tones[i][0]));
+      links.forEach((l, i) => run(s, path(l.a, l.b, ly), true, tones[i][1]));
+      links.forEach((l, i) => run(s, path(l.a, l.b, ly), false, tones[i][0]));
       s.translate(-ox, -oy);
     },
   };
   // Where nodes lie past an edge, a small stone button with an arrow head stands in that corner and steps the pan one
   // lattice step that way; up and down in the right-hand corners, left and right low on the sides.
   const step = (dx: number, dy: number) => () => {
-    const nx = rest(Math.min(L.x.max, Math.max(0, px + dx * LATTICE)), L.x, LATTICE), ny = rest(Math.min(L.y.max, Math.max(0, py + dy * LATTICE_Y)), L.y, LATTICE_Y);
+    const nx = rest(Math.min(L.x.max, Math.max(0, px + dx * LATTICE)), L.x, LATTICE), ny = rest(Math.min(L.y.max, Math.max(0, py + dy * ly)), L.y, ly);
     o.ui.setScroll(panId, nx + ny * 100000);
     o.ui.invalidate();
   };

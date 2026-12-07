@@ -93,10 +93,11 @@ export function skillsWindow(g: PlayGame): PlayWindow {
     const whose = Math.max(0, crew.findIndex((c) => c.slot === seat));
     const shown = roster.find((q) => q.slot === seat);
     const head = m.mine
-      ? { text: tx('ui.books:sk_to_spend', { n: m.points }) + (m.lettingGo ? `  ${tx('ui.books:sk_back', { n: m.lettingGo })}` : ''), c: (m.points > 0 ? 'growth.dk' : 'ink.faded') as Colour }
+      ? { text: tx('ui.books:sk_to_spend', { n: m.points }), c: (m.points > 0 ? 'growth.dk' : 'ink.faded') as Colour }
       : { text: tx('ui.books:sk_read_only', { name: cut(shown?.name ?? '', 90) }), c: 'ink.faded' as Colour };
     return {
       trees, tree: ti, crew, whose, head, chosen,
+      back: m.mine && m.lettingGo ? tx('ui.books:sk_back', { n: m.lettingGo }) : undefined,
       words: { take: tx('skill.ui:take'), keep: tx('skill.ui:keep'), letgo: tx('skill.ui:letgo') },
       onTree: (i) => { tree = m.trees[i].key; chosen = null; bump(ui); },
       onWhose: (i) => { seat = crew[i].slot; tree = null; chosen = null; bump(ui); },

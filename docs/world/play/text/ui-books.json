@@ -5,7 +5,7 @@
  "ui.books:sk_tip.square": "{tree}, a step anyone may take",
  "ui.books:sk_tip.cut": "{tree}, its own skill",
  "ui.books:sk_tip.spike": "{tree}, a mark it ends in",
- "ui.books:sk_gone": "{n} let go: back at dawn, or Take back now",
+ "ui.books:sk_gone": "{n} let go, back at dawn unless taken back",
  "ui.books:sk_full": "Full",
  "ui.books:sk_opens": "Opens at {n} ranks in this tree",
  "ui.books:sk_first": "Needs nothing: a first step",

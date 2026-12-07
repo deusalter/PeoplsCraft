@@ -1174,31 +1174,31 @@
   },
   {
    "file": "src/ui/kit/parts/tree.ts",
-   "line": 180,
+   "line": 183,
    "text": "'Press, or drag the field'",
    "why": "a pan arrow of the tree field, drawn only for a tree wider or taller than its field, which no tree of the game is"
   },
   {
    "file": "src/ui/kit/parts/tree.ts",
-   "line": 182,
+   "line": 185,
    "text": "'More above'",
    "why": "a pan arrow of the tree field, drawn only for a tree wider or taller than its field, which no tree of the game is"
   },
   {
    "file": "src/ui/kit/parts/tree.ts",
-   "line": 183,
+   "line": 186,
    "text": "'More below'",
    "why": "a pan arrow of the tree field, drawn only for a tree wider or taller than its field, which no tree of the game is"
   },
   {
    "file": "src/ui/kit/parts/tree.ts",
-   "line": 184,
+   "line": 187,
    "text": "'More to the left'",
    "why": "a pan arrow of the tree field, drawn only for a tree wider or taller than its field, which no tree of the game is"
   },
   {
    "file": "src/ui/kit/parts/tree.ts",
-   "line": 185,
+   "line": 188,
    "text": "'More to the right'",
    "why": "a pan arrow of the tree field, drawn only for a tree wider or taller than its field, which no tree of the game is"
   },
@@ -25550,7 +25550,7 @@
    "key": "keep",
    "needs": [],
    "file": "src/ui/play/skills.ts",
-   "line": 100,
+   "line": 101,
    "now": "",
    "voice": "label",
    "limit": 40,
@@ -25561,7 +25561,7 @@
    "key": "letgo",
    "needs": [],
    "file": "src/ui/play/skills.ts",
-   "line": 100,
+   "line": 101,
    "now": "",
    "voice": "label",
    "limit": 40,
@@ -25628,7 +25628,7 @@
    "key": "take",
    "needs": [],
    "file": "src/ui/play/skills.ts",
-   "line": 100,
+   "line": 101,
    "now": "",
    "voice": "label",
    "limit": 40,
@@ -31460,7 +31460,7 @@
    "key": "sk_back",
    "needs": [],
    "file": "src/ui/play/skills.ts",
-   "line": 96,
+   "line": 100,
    "now": "",
    "voice": "label",
    "limit": 60,

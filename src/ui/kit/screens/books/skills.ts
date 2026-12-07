@@ -43,6 +43,8 @@ export interface SkillsView {
   whose: number;
   /** K2: the points to spend on one's own tree, or whose it is. */
   head: { text: string; c: Colour };
+  /** How many ranks let go come back at dawn, over the buttons; absent while none is let go. */
+  back?: string;
   chosen: string;
   words: SkillsWords;
   onTree(i: number): void;
@@ -69,15 +71,15 @@ function base(span: number, view: number): number { return Math.max(4, Math.floo
  * Hollow pips for the ranks let go (3.10): over the field, where the part's strip of ranks sets each cell, an outline of
  * `blood.lt` round a pit of `root.0`. The tree part draws only held and empty ranks.
  */
-function gonePips(nodes: SkillNodeView[], x: number, y: number, fw: number, fh: number): Node {
+function gonePips(nodes: SkillNodeView[], x: number, y: number, fw: number, fh: number, ly: number): Node {
   const cols = Math.max(0, ...nodes.map((n) => n.col)), rows = Math.max(0, ...nodes.map((n) => n.row));
-  const bx = base(cols * LATTICE + NODE, fw), by = base(rows * LATTICE_Y + NODE, fh);
+  const bx = base(cols * LATTICE + NODE, fw), by = base(rows * ly + NODE, fh);
   return {
     x: x + 1, y: y + 1, w: fw, h: fh, takes: false,
     paint: (s) => {
       for (const n of nodes) {
         if (!n.gone) continue;
-        const w = n.max * 4 + 1, x = bx + n.col * LATTICE + (n.state === 'locked' ? 4 : Math.floor((NODE - w) / 2)), y = by + n.row * LATTICE_Y + NODE_FOOT[n.shape] - 4;
+        const w = n.max * 4 + 1, x = bx + n.col * LATTICE + (n.state === 'locked' ? 4 : Math.floor((NODE - w) / 2)), y = by + n.row * ly + NODE_FOOT[n.shape] - 4;
         for (let i = n.rank; i < Math.min(n.max, n.rank + n.gone); i++) {
           s.fill(x + 1 + i * 4, y + 1, 3, 3, 'blood.lt');
           s.fill(x + 2 + i * 4, y + 2, 1, 1, 'root.0');
@@ -117,14 +119,24 @@ export const skillsScreen: Screen<SkillsView> = (v, ui) => {
   // the readout's room is the most any node of the open tree needs, so that the window does not grow under the pointer
   const need = Math.max(...tr.nodes.map((n) => readout(n, textW).h));
   const crewH = 14 + v.crew.length * 23 + 4;
+  // 44 wide, or wider where the word needs it ("Take back" did not fit 44)
+  const bw = (label: string): number => Math.max(BTN_W, measure(label) + 12);
+  // The buttons stand in one row under the readout, or in two where all three would not fit its column; the room for
+  // the row or rows and for the line of ranks back at dawn over them is kept whether or not they show, so that the slab
+  // does not grow as a rank is let go.
+  const rows = [v.words.take, v.words.keep, v.words.letgo].reduce((a, l) => a + bw(l) + 4, -4) > textW ? 2 : 1;
+  const foot = 20 * rows + 12 + 4;
   const H = Math.min(ui.h - 27, wide
-    ? Math.max(FIELD_Y + fieldFitH + 28, FIELD_Y + need + 28, crewH)
-    : Math.max(FIELD_Y + fieldFitH + 4 + need + 24, crewH));
-  // wide, the field is as tall as the tree or the readout beside it, whichever is taller, and no taller: where the crew's
-  // tabs make the slab taller still, plain slab stands under it rather than empty boards. Narrow, it keeps its fitted
-  // height and the readout stands under it.
-  const fieldH = wide ? Math.min(H - FIELD_Y - 28, Math.max(fieldFitH, need)) : fieldFitH;
+    ? Math.max(FIELD_Y + fieldFitH + 8, FIELD_Y + need + foot, crewH)
+    : Math.max(FIELD_Y + fieldFitH + 4 + need + foot, crewH));
+  // Wide, the field runs down to the slab's margin beside the readout and the buttons, so that no bare stone stands
+  // under its boards; narrow, it keeps its fitted height and the readout stands under it.
+  const fieldH = wide ? H - FIELD_Y - 8 : fieldFitH;
   const textY = wide ? FIELD_Y : FIELD_Y + fieldH + 4;
+  // Where the field is taller than the largest tree needs, its rows spread to fill it, up to the step between columns,
+  // so that a tree of two rows does not stand as a small block amid bare boards and its links run long enough to read.
+  const rowsMax = Math.max(0, ...all.map((n) => n.row));
+  const ly = rowsMax ? Math.max(LATTICE_Y, Math.min(LATTICE, Math.floor((fieldH - 2 - 16 - NODE) / rowsMax))) : LATTICE_Y;
   const specs = tr.nodes.map((n) => ({
     id: n.id, col: n.col, row: n.row, shape: n.shape, state: n.state, icon: n.icon,
     ranks: n.max > 1 || n.gone ? [n.rank, n.max] as [number, number] : undefined, tip: () => n.tip,
@@ -133,10 +145,10 @@ export const skillsScreen: Screen<SkillsView> = (v, ui) => {
   if (!panned.has(panId)) {
     panned.add(panId);
     const earned = tr.nodes.filter((n) => n.rank > 0);
-    ui.setScroll(panId, panTo(specs, fieldW, fieldH, (earned[earned.length - 1] ?? tr.nodes[0]).id));
+    ui.setScroll(panId, panTo(specs, fieldW, fieldH, (earned[earned.length - 1] ?? tr.nodes[0]).id, ly));
   }
   const field = tree({
-    id: panId.slice(0, -4), x: 8, y: FIELD_Y, w: fieldW, h: fieldH, host: 'stone', ui, chosen: chosen.id, described: node.id,
+    id: panId.slice(0, -4), x: 8, y: FIELD_Y, w: fieldW, h: fieldH, host: 'stone', ui, chosen: chosen.id, described: node.id, ly,
     onHover: (id) => { if (hovered.id !== id) { hovered.id = id; ui.invalidate(); } },
     nodes: specs,
     links: tr.links,
@@ -148,13 +160,12 @@ export const skillsScreen: Screen<SkillsView> = (v, ui) => {
   // point and Take back does not, so a node that can do both shows both (the old Practice tab did).
   const main = chosen.take ? { press: () => v.onTake(chosen.id) } : chosen.keep ? { press: () => v.onKeep(chosen.id) } : null;
   const btns: Node[] = [];
-  // 44 wide, or wider where the word needs it ("Take back" did not fit 44)
-  const bw = (label: string): number => Math.max(BTN_W, measure(label) + 12);
-  let bx = right;
+  let bx = right, by = H - 20;
   const put = (id: string, label: string, onPress: () => void): void => {
     const w = bw(label);
+    if (bx - w < right - textW) { bx = right; by -= 20; }
     bx -= w;
-    btns.push(button({ id, x: bx, y: H - 20, w, h: 16, ramp: 'stone', label, onPress }));
+    btns.push(button({ id, x: bx, y: by, w, h: 16, ramp: 'stone', label, onPress }));
     bx -= 4;
   };
   if (chosen.take) put('sk.take', v.words.take, () => v.onTake(chosen.id));
@@ -163,11 +174,11 @@ export const skillsScreen: Screen<SkillsView> = (v, ui) => {
   const r = readout(node, textW);
   const kids: Node[] = [
     field,
-    gonePips(tr.nodes, 8, FIELD_Y, fieldW - 2, fieldH - 2),
+    gonePips(tr.nodes, 8, FIELD_Y, fieldW - 2, fieldH - 2, ly),
     { x: right - headW, y: 6, w: headW, h: 10, paint: (s) => { const t = cut(v.head.text, headW); s.text(t, rightX(t, headW), 0, v.head.c); } },
     {
       // name, then its kind and rank under it in faded ink; what a rank does, then the third line, each wrapped whole
-      x: textX, y: textY, w: textW, h: H - 24 - textY,
+      x: textX, y: textY, w: textW, h: H - foot - textY,
       paint: (s) => {
         s.text(cut(node.name, textW), 0, 0, node.state === 'locked' ? 'ink.faded' : 'ink');
         s.text(cut(node.kindRank, textW), 0, 11, 'ink.faded');
@@ -177,6 +188,11 @@ export const skillsScreen: Screen<SkillsView> = (v, ui) => {
     },
     ...btns,
   ];
+  if (v.back) {
+    // over the top row of buttons standing, or where the row stands when none does
+    const t = cut(v.back, textW), y = (btns.length ? by : H - 20) - 14;
+    kids.push({ x: textX, y, w: textW, h: 10, paint: (s) => s.text(t, 0, 0, 'ink.faded') });
+  }
   const at = placeWindow(ui, W, H, 21, 21);
   const top = tabbedSlab({
     id: 'sk.slab', x: at.x, y: at.y, w: W, h: H, ramp: 'stone', title: tr.name, titleRoom: W - 16 - headW - 8, edge: 'top',
