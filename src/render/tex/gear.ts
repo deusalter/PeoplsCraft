@@ -3743,191 +3743,191 @@ icon('eclipse_summon_0', {
 
 // ---- summon armour, mantle ----
 
-// An iron mantle: a short cape fastened at the throat with bone, two plates of forged iron riveted over
-// the shoulders.
+// An iron-collared mantle: a short cape of grey cloth spread straight out over both shoulders from a forged iron
+// collar riveted round the neck, cut square across.
 icon('iron_summon_1', {
-  pal: { K: 'root.0', a: 'clay.lt', b: 'clay.sh', c: 'iron.dk', d: 'iron.face', e: 'iron.hi', f: 'iron.lt', g: 'iron.sh' },
+  pal: { K: 'root.0', H: 'iron.hi', L: 'iron.lt', F: 'iron.face', S: 'iron.sh', D: 'iron.dk', P: 'stone.pit' },
   px: [
     '................',
     '................',
     '.....KKKKKK.....',
-    '...KKaaaaabKK...',
-    '.KKfefbKKafdgKK.',
-    'KfefddgKKfefddgK',
-    'fdedddggdedddgcK',
-    'fdddggddddggdgcK',
-    'KggcKddggddKgcK.',
-    '.KKKKddggddKKK..',
-    '....KddggdgK....',
-    '....KggccggK....',
-    '.....KKKKKK.....',
+    '....KHLLFFLK....',
+    '..KKKDPPPPDKKK..',
+    '.KLLLDPPPPDFFFK.',
+    '.KLFFFDDDDSSSFK.',
+    '.KLFFFFFSSSSSFK.',
+    '.KSSSSSSSSSSSSK.',
+    '..KKKKKKKKKKKK..',
+    '................',
+    '................',
+    '................',
     '................',
     '................',
     '................',
   ],
 });
 
-// A lumenite mantle: its shoulders faced with plates of the gem cleaved flat, their outer corners cut off
-// square, the cape falling straight between them.
+// A lumenite mantle: two flats of the gem cleaved and laced over the shoulders round the neck, sloping down like a roof
+// and meeting at a point on the breast.
 icon('lumenite_summon_1', {
-  pal: { K: 'root.0', a: 'clay.lt', b: 'clay.sh', c: 'lumen.face', d: 'lumen.hi', e: 'lumen.lt', f: 'lumen.sh' },
+  pal: { K: 'root.0', H: 'lumen.hi', L: 'lumen.lt', F: 'lumen.face', S: 'lumen.sh', P: 'lumen.pit' },
   px: [
     '................',
     '................',
     '.....KKKKKK.....',
-    '...KKaaaaabKK...',
-    '..KdecbKKadecK..',
-    '.KdeeccfKdeeccK.',
-    'KdeeecccdeeeccfK',
-    'KeeccccffcccccfK',
-    '.KfffKcffcKfffK.',
-    '..KKKKcffcKKKK..',
-    '.....KcffcK.....',
-    '.....KcffcK.....',
-    '.....KffffK.....',
+    '....KHLLSSFK....',
+    '...KHLPPPPSFK...',
+    '..KHLLPPPPSSFK..',
+    '.KHLLLLLSSSSSFK.',
+    '.KLLLLLLSSSSSSK.',
+    '.KSSLLLLSSSSSSK.',
+    '..KKSLLLSSSSKK..',
+    '....KKSLSSKK....',
     '......KKKK......',
+    '................',
+    '................',
     '................',
     '................',
   ],
 });
 
-// A cinder mantle: heavy, hanging wide and long from the shoulders, its hem ragged where it was singed, the
-// edge still hot.
+// A cinder mantle: a heavy round cape of char-dark hide falling long over the shoulders from a thick collar round the
+// neck, its hem singed and still hot.
 icon('cinder_summon_1', {
-  pal: { K: 'root.0', a: 'cinder.dk', b: 'cinder.face', c: 'cinder.lt', d: 'cinder.sh', e: 'clay.lt', f: 'clay.sh' },
+  pal: { K: 'root.0', F: 'cinder.face', S: 'cinder.sh', D: 'cinder.dk', L: 'cinder.lt', P: 'cinder.pit' },
   px: [
     '................',
     '................',
     '.....KKKKKK.....',
-    '....KeeeeefK....',
-    '...KbdfKKebdK...',
-    '..KbdddKKbdddK..',
-    '.KbdddddbddddaK.',
-    'KbddddddddddddaK',
-    'KbddddddddddddaK',
-    'KbddddddddddddaK',
-    'KbdddddddddddaaK',
-    'KccKcccKcccKccK.',
-    '.KK.KKK.KKK.KK..',
+    '....KFFFSSSK....',
+    '...KFSPPPPDSK...',
+    '..KFSSPPPPDDSK..',
+    '.KFSSSSSDDDDDSK.',
+    '.KFSSSSSDDDDDSK.',
+    '.KFSSSDDDDDDDSK.',
+    '.KFSSDKKKKDDDSK.',
+    '.KFSSDK..KDDDSK.',
+    '.KLLLLK..KLLLLK.',
+    '..KKKK....KKKK..',
     '................',
     '................',
     '................',
   ],
 });
 
-// An umbrite mantle: a collar of the hollow metal rolled outward over the shoulders, the
-// hollow showing dark in the roll, the bone clasp under it, a narrow cape below.
+// An umbrite mantle: shoulder pieces of the hollow metal cupped and curled up at their outer edge like the hollow's
+// caps, round a collar, hung with a short cape between them.
 icon('umbrite_summon_1', {
-  pal: { K: 'root.0', a: 'clay.lt', b: 'clay.sh', c: 'umbra.face', d: 'umbra.lt', e: 'umbra.pit', f: 'umbra.sh' },
+  pal: { K: 'root.0', H: 'umbra.hi', L: 'umbra.lt', F: 'umbra.face', S: 'umbra.sh', P: 'umbra.pit' },
   px: [
     '................',
     '................',
-    '..KKKKK..KKKKKK.',
-    '.KdddddKKdddddfK',
-    '.KdeeefKKdeeefK.',
-    '.KdccfaaabdccfK.',
-    'KdccccfKKdccccfK',
-    'KdcccccffcccccfK',
-    '.KeeKcffffcKeeK.',
-    '..KKKcffffcKKK..',
-    '....KcffffcK....',
-    '.....KffffK.....',
+    '..K..KKKKKK..K..',
+    '.KHKKLLLFFFKKLK.',
+    '.KLKLFPPPPSFKFK.',
+    '.KLLLFPPPPSFFFK.',
+    '.KLFFFFFSSSSSFK.',
+    '..KSSFFFSSSSSK..',
+    '...KLFFFSSSFK...',
+    '...KLFFFSSSFK...',
+    '...KSSSSSSSSK...',
+    '....KKKKKKKK....',
+    '................',
+    '................',
+    '................',
+    '................',
+  ],
+});
+
+// A noctrium mantle: narrow on the shoulders round a high collar, hanging down the front in long tails cut to points.
+icon('noctrium_summon_1', {
+  pal: { K: 'root.0', H: 'noct.hi', L: 'noct.lt', F: 'noct.face', S: 'noct.sh', P: 'noct.pit' },
+  px: [
+    '................',
+    '................',
+    '.....KKKKKK.....',
+    '....KHLLFFLK....',
+    '...KLLPPPPFFK...',
+    '..KLLFPPPPSFFK..',
+    '..KLFFFFSSSSFK..',
+    '..KLFKLFSFKSFK..',
+    '..KLFKLFSFKSFK..',
+    '..KLFKLFSFKSFK..',
+    '..KLFKKSSKKSFK..',
+    '..KLSK.KK.KSFK..',
+    '..KSK......KSK..',
+    '...K........K...',
+    '................',
+    '................',
+  ],
+});
+
+// An aether mantle: light open work, a thin collar round the neck and the shoulders spread into fans of thin vanes
+// swept up like wings, the sky between the vanes.
+icon('aether_summon_1', {
+  pal: { K: 'root.0', H: 'aether.hi', L: 'aether.lt', F: 'aether.face', S: 'aether.sh', P: 'aether.pit' },
+  px: [
+    '................',
+    '..K.K......K.K..',
+    '.KHKHK....KLKLK.',
+    '.KLKLKKKKKKFKFK.',
+    '.KLKLKLLFFKFKFK.',
+    '.KLLLLPPPPFFFFK.',
+    '..KLFFFFSSSSFK..',
+    '..KLFFFFSSSSFK..',
+    '...KSSSSSSSSK...',
+    '....KKKKKKKK....',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+  ],
+});
+
+// A prism mantle: a cape over the shoulders round a collar, the islands' crystals grown up through each shoulder in a
+// cluster of standing points.
+icon('prism_summon_1', {
+  pal: { K: 'root.0', c: 'prism.hi', d: 'prism.lt', L: 'prism.lt', F: 'prism.face', S: 'prism.sh', P: 'prism.pit' },
+  px: [
+    '................',
+    '...K........K...',
+    '..KcKK....KKdK..',
+    '.KccKcKKKKdKddK.',
+    '.KcdcLLLFFFdddK.',
+    '.KdddLPPPPFdddK.',
+    '.KLFFFFFSSSSSFK.',
+    '.KLFFFFFSSSSSFK.',
+    '.KLFFFFFSSSSSFK.',
+    '..KLFFFFSSSSFK..',
+    '..KSSSSSSSSSSK..',
+    '...KKKKKKKKKK...',
+    '................',
+    '................',
+    '................',
+    '................',
+  ],
+});
+
+// An eclipse mantle: cut to a crescent round the neck, its two horns turned up past the shoulders, a lees vein along
+// its rim, the cape hanging from the curve between them.
+icon('eclipse_summon_1', {
+  pal: { K: 'root.0', H: 'eclipse.lt', L: 'eclipse.face', F: 'eclipse.sh', S: 'eclipse.dk', v: 'eclipse.lt', P: 'eclipse.pit' },
+  px: [
+    '................',
+    '..K..........K..',
+    '.KHK........KLK.',
+    '.KLK........KFK.',
+    '.KLFK.KKKK.KSFK.',
+    '.KLFFKLLFFKSSFK.',
+    '.KLFFFPPPPSSSFK.',
+    '.KvLFFFFSSSSFLK.',
+    '..KvLFFFSSSFLK..',
+    '...KvvLLFFLLK...',
+    '....KKSSSSKK....',
     '......KKKK......',
     '................',
-    '................',
-    '................',
-  ],
-});
-
-// A noctrium mantle: narrow and long, drawn close over the shoulders and falling to two hard points.
-icon('noctrium_summon_1', {
-  pal: { K: 'root.0', a: 'clay.lt', b: 'clay.sh', c: 'noct.face', d: 'noct.lt', e: 'noct.sh' },
-  px: [
-    '................',
-    '.....KKKKKK.....',
-    '....KaaaaabK....',
-    '...KdcbKKaceK...',
-    '..KdcceKKdcceK..',
-    '.KdcccceecccceK.',
-    '.KdccceeeccceeK.',
-    '..KdcceeecceeK..',
-    '..KdcceeecceeK..',
-    '...KdceeKceeK...',
-    '...KdceKKceeK...',
-    '...KdceK.KceK...',
-    '....KdK..KeK....',
-    '....KdK..KeK....',
-    '.....K....K.....',
-    '................',
-  ],
-});
-
-// An aether mantle: light, its shoulders swept out wide as wings in open work, windows cut between the
-// ribs, the bone clasp at the throat.
-icon('aether_summon_1', {
-  pal: { K: 'root.0', a: 'aether.face', b: 'aether.lt', c: 'aether.sh', d: 'clay.lt', e: 'clay.sh' },
-  px: [
-    '................',
-    'K..............K',
-    'bK...KKKKKK...Kc',
-    'bbK.KdddddeK.Kac',
-    'KbaKbaeKKdacKacK',
-    'KbKbaacKKbaaKcK.',
-    '.KbaKaaccaaKacK.',
-    '..KbaaaccaaacK..',
-    '...KKaKccKaKK...',
-    '....KaaccaaK....',
-    '....KaKccKaK....',
-    '....KccccccK....',
-    '.....KKKKKK.....',
-    '................',
-    '................',
-    '................',
-  ],
-});
-
-// A prism mantle: a cape fastened with bone, crystal grown up through each shoulder in a cluster of short
-// spires.
-icon('prism_summon_1', {
-  pal: { K: 'root.0', a: 'clay.lt', b: 'clay.sh', c: 'prism.dk', d: 'prism.face', e: 'prism.hi', f: 'prism.lt', g: 'prism.sh' },
-  px: [
-    '..K.........K...',
-    '.KeK.K....KKeK..',
-    'KefdKeK..KeKfdK.',
-    'KfdgefdKKefdfdgK',
-    '.KdgaaaaabfdgKK.',
-    '.KfddgbKKafddgK.',
-    'KfddddgKKfddddgK',
-    'KfdddddggdddddgK',
-    '.KggKddggddKggK.',
-    '..KKKddggddKKK..',
-    '....KddggdgK....',
-    '....KggccggK....',
-    '.....KKKKKK.....',
-    '................',
-    '................',
-    '................',
-  ],
-});
-
-// An eclipse mantle: fastened at the throat with bone, flaring wide toward its hem, a vein of the violet
-// lees running down each side.
-icon('eclipse_summon_1', {
-  pal: { K: 'root.0', a: 'clay.lt', b: 'clay.sh', c: 'eclipse.dk', d: 'eclipse.face', e: 'eclipse.hi', f: 'eclipse.lt', g: 'eclipse.sh' },
-  px: [
-    '................',
-    '................',
-    '.....KKKKKK.....',
-    '....KaaaaabK....',
-    '...KfdbKKadgK...',
-    '..KfddgKKfdggK..',
-    '..KfeddggdedgK..',
-    '.KfdedddddedggK.',
-    '.KfddedggdedggK.',
-    'KfdddedggdedgggK',
-    'KfddddeggeddgggK',
-    'fgggKggccggKgggc',
-    'KKKK.KKKKKK.KKKK',
     '................',
     '................',
     '................',
