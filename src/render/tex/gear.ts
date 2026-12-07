@@ -1937,23 +1937,23 @@ icon('noctrium_melee_0', {
   ],
 });
 
-// An aether helm: a light round cap, two thin wings of the metal swept up from its sides, the face open under a thin
-// brow band, cheek bars of the metal down each side.
+// An aether helm: a round helm of the light metal with a swept fin at either temple, a T opening for the eyes and
+// nose, its plate pierced in a row of small holes round the brow and down each cheek guard, so the wind goes through.
 icon('aether_melee_0', {
-  pal: { K: 'root.0', H: 'aether.hi', L: 'aether.lt', F: 'aether.face', S: 'aether.sh' },
+  pal: { K: 'root.0', D: 'aether.dk', F: 'aether.face', H: 'aether.hi', L: 'aether.lt', P: 'aether.pit', S: 'aether.sh' },
   px: [
     '................',
-    '..K..........K..',
-    '.KHK.KKKKKK.KLK.',
-    '.KLKKLLLFFFKKFK.',
-    '.KLLLFFFSSSFFFK.',
-    '..KLFFFFSSSSFK..',
-    '..KLFFFFSSSSFK..',
-    '..KLLLLLFFFFFK..',
-    '..KLKKKKKKKKFK..',
-    '..KLK......KFK..',
-    '..KLFK....KSFK..',
-    '...KK......KK...',
+    '..K..KKKKK...K..',
+    '.KHKKHLLFSK.KLK.',
+    '.KLHKHLLFFSKLSK.',
+    '.KLLHPLLPFSPSSK.',
+    '..KLLFFFFFFSDK..',
+    '..KLFPPPPPPSDK..',
+    '..KLFFFPPFFSDK..',
+    '..KLPFFPPFFPDK..',
+    '..KLFFFPPFFSDK..',
+    '..KLSSKKKKSSDK..',
+    '...KKK....KKK...',
     '................',
     '................',
     '................',
@@ -2059,26 +2059,26 @@ icon('lumenite_melee_1', {
   ],
 });
 
-// Cinder cuirass: heavy and broad, round pauldrons hung low over the shoulders, a thick collar, and a wide plate in
-// thick lames whose lowest lip is still hot from the forge.
+// A cinder hauberk: a long coat of overlapping dark plates over a high collar, belted, its skirt split in three
+// lames to the thigh, the collar's cut edge the only bright one, still hot (cinder.hi, cinder.lt) from the forge.
 icon('cinder_melee_1', {
-  pal: { K: 'root.0', F: 'cinder.face', S: 'cinder.sh', D: 'cinder.dk', L: 'cinder.lt' },
+  pal: { K: 'root.0', D: 'cinder.dk', F: 'cinder.face', H: 'cinder.hi', L: 'cinder.lt', S: 'cinder.sh' },
   px: [
     '................',
-    '.....KKKKKK.....',
-    '..KKKFFFSSSKKK..',
-    '.KFFFSSSDDDSSSK.',
-    '.KFSSSSSDDDDDSK.',
-    '.KSSDSSSDDDDDDK.',
-    '.KDDDSSSDDDDDDK.',
-    '..KDDDDDDDDDDK..',
-    '..KSSSSSDDDDDK..',
-    '..KSSSSSDDDDDK..',
-    '..KDDDDDDDDDDK..',
-    '..KSSSSSDDDDDK..',
-    '..KLLLLLLLLLLK..',
-    '...KKKKKKKKKK...',
-    '................',
+    '.....KKKKK......',
+    '...KKFSSSDKK....',
+    '..KLFSHLLSDDK...',
+    '.KLFFFSSSSSDDK..',
+    '.KFFFSSSSSSDDK..',
+    '.KFFSDSSSDSSDK..',
+    '.KFFSSSSSSSSDK..',
+    '..KFSDSSSDSDK...',
+    '..KFSSSSSSSDK...',
+    '..KDDDDDDDDDK...',
+    '..KFSDFSDFSDK...',
+    '..KFSDFSDFSDK...',
+    '..KFSDKSDKSDK...',
+    '...KKK.KK.KK....',
     '................',
   ],
 });
@@ -2131,26 +2131,26 @@ icon('noctrium_melee_1', {
   ],
 });
 
-// Aether cuirass: open work, a breastplate of the light metal over three ribs hung from a long spine, the sky between
-// them, thin straps at the shoulder.
+// An aether breastplate: one closed plate of the light metal shaped to the chest and drawn in at the waist, broad
+// straps over the shoulders, the plate pierced in rows of small holes from collar to waist.
 icon('aether_melee_1', {
-  pal: { K: 'root.0', H: 'aether.hi', L: 'aether.lt', F: 'aether.face', S: 'aether.sh' },
+  pal: { K: 'root.0', D: 'aether.dk', F: 'aether.face', H: 'aether.hi', L: 'aether.lt', P: 'aether.pit', S: 'aether.sh' },
   px: [
     '................',
-    '...KK......KK...',
-    '..KHLK....KFLK..',
-    '..KLLKKKKKKFFK..',
-    '.KLLFFFFSSSSFFK.',
-    '.KLFFFFFSSSSSFK.',
-    '..KKKKKLFKKKKK..',
-    '..KLFFFFSSSSFK..',
-    '...KKKKLFKKKK...',
-    '..KLFFFFSSSSFK..',
-    '...KKKKLFKKKK...',
-    '..KLFFFFSSSSFK..',
-    '...KKKKLFKKKK...',
-    '......KFSK......',
-    '.......KK.......',
+    '..KKK......KKK..',
+    '.KLLFK....KSSDK.',
+    '.KLHFFKKKKFSDDK.',
+    '.KLLFFFFFFSSDDK.',
+    '..KLFPFFPFSPDK..',
+    '..KLFFFFFFFSDK..',
+    '..KLPFFPPFFPDK..',
+    '..KLFFFFFFFSDK..',
+    '...KLPFFPFPDK...',
+    '...KLFFFFFSDK...',
+    '...KSSSSSSDDK...',
+    '....KKKKKKKK....',
+    '................',
+    '................',
     '................',
   ],
 });
@@ -2253,26 +2253,26 @@ icon('lumenite_melee_2', {
   ],
 });
 
-// Cinder tassets: a heavy skirt of overlapping plates hung from the belt and flaring to mid thigh, its bottom lip
-// still hot, and short thick legs in wide boots below it.
+// Cinder legguards: greaves of the dark metal hung from a narrow band whose top cut edge is still hot (cinder.hi,
+// cinder.lt), set wide apart as a smith stands, a round cop at each knee and the foot turned out.
 icon('cinder_melee_2', {
-  pal: { K: 'root.0', F: 'cinder.face', S: 'cinder.sh', D: 'cinder.dk', L: 'cinder.lt' },
+  pal: { K: 'root.0', D: 'cinder.dk', F: 'cinder.face', H: 'cinder.hi', L: 'cinder.lt', S: 'cinder.sh' },
   px: [
     '................',
     '....KKKKKKKK....',
-    '...KFFFFSSSSK...',
-    '..KFSSSSDDDDSK..',
-    '.KFSSSSSDDDDDSK.',
-    '.KFSSDSSDDDDDSK.',
-    '.KFSSDSSDDDDDSK.',
-    '.KFSSDSSDDDDDSK.',
-    '.KLLLLLLLLLLLLK.',
-    '..KKSDKKKKDDKK..',
-    '...KSDK..KDDK...',
-    '...KSDK..KDDK...',
-    '..KSSDK..KDDDK..',
-    '..KDDDK..KDDDK..',
-    '...KKK....KKK...',
+    '...KLHLLLLLDK...',
+    '...KFSSSSSSDK...',
+    '...KFSSDFSSDK...',
+    '...KFSSDFSSDK...',
+    '..KFSSDKKFSSDK..',
+    '..KFSSDKKFSSDK..',
+    '.KFFSSDKKFFSSDK.',
+    '.KFSSDK..KFSSDK.',
+    '.KFSSDK..KFSSDK.',
+    '.KFSDK....KFSDK.',
+    '.KFSDK....KFSDK.',
+    '.KFDDK....KFDDK.',
+    '..KKK......KKK..',
     '................',
   ],
 });
@@ -2641,26 +2641,26 @@ icon('lumenite_ranged_1', {
   ],
 });
 
-// Cinder jerkin: a heavy hood folded down into a thick collar round the neck, long sleeves hanging free of a short
-// body, the hems singed and hot.
+// A cinder jerkin: a long sleeveless coat of hide the dark metal's colour, laced up a deep V at the front and split
+// up the skirt, the left edge of that V where it was cut still hot (cinder.hi, cinder.lt), the rest of it dull.
 icon('cinder_ranged_1', {
-  pal: { K: 'root.0', L: 'cinder.lt', F: 'cinder.face', S: 'cinder.sh', D: 'cinder.dk' },
+  pal: { K: 'root.0', D: 'cinder.dk', F: 'cinder.face', H: 'cinder.hi', L: 'cinder.lt', S: 'cinder.sh' },
   px: [
     '................',
-    '....KKK..KKK....',
-    '...KFFFKKSSSK...',
-    '..KFSSSSDDDDSK..',
-    '.KFFDDDDDDDDSSK.',
-    '.KFKFSSSDDDSKSK.',
-    '.KFKFSSSDDDSKSK.',
-    '.KFKFSSSDDDSKSK.',
-    '.KFKLLLLLLLLKSK.',
-    '.KFKKKKKKKKKKSK.',
-    '.KFK........KSK.',
-    '.KLK........KLK.',
-    '..K..........K..',
-    '................',
-    '................',
+    '..KKKK....KKKK..',
+    '.KFFFFK..KSSDDK.',
+    '.KFFFHSKKSSSDDK.',
+    '.KFFFFLDDSSSDDK.',
+    '.KFFFFLSDSSSDDK.',
+    '..KFFFLDDSSDDK..',
+    '..KFFFLDSSSDDK..',
+    '..KDDDDDDDDDDK..',
+    '..KFFSKKKKSDDK..',
+    '..KFFSK..KSDDK..',
+    '..KFSK....KSDK..',
+    '..KFSK....KSDK..',
+    '..KSK......KDK..',
+    '...K........K...',
     '................',
   ],
 });
@@ -3223,26 +3223,26 @@ icon('lumenite_magic_1', {
   ],
 });
 
-// A cinder robe: heavy and dark, a thick hood fallen down behind the neck in a hump, short broad sleeves, and a long
-// straight skirt whose hem is singed and still hot.
+// A cinder robe: a long robe of the dark cloth, its hood down behind the neck and its wide sleeves hanging to the
+// hip, the hem where it was cut through still hot (cinder.hi, cinder.lt) all along it.
 icon('cinder_magic_1', {
-  pal: { K: 'root.0', F: 'cinder.face', S: 'cinder.sh', D: 'cinder.dk', L: 'cinder.lt' },
+  pal: { K: 'root.0', D: 'cinder.dk', F: 'cinder.face', H: 'cinder.hi', L: 'cinder.lt', P: 'cinder.pit', S: 'cinder.sh' },
   px: [
     '................',
-    '....KKKKKKKK....',
-    '...KFFFFSSSSK...',
-    '..KFSSSSDDDDSK..',
-    '.KFSDDDDDDDDDSK.',
-    '.KFSSSSSDDDDDSK.',
-    '.KLLFSSSDDDSLLK.',
-    '..KKFSSSDDDSKK..',
-    '...KFSSSDDDSK...',
-    '...KFSSSDDDSK...',
-    '...KFSSSDDDSK...',
-    '...KFSSSDDDSK...',
-    '...KFSSSDDDSK...',
-    '...KLLLLLLLLK...',
-    '....KKKKKKKK....',
+    '......KKKK......',
+    '....KKFSSDKK....',
+    '...KFFPPSSDDK...',
+    '..KFFFSSSSSDDK..',
+    '.KFFFFSSSSSSDDK.',
+    '.KFFSFSSSSDSDDK.',
+    '.KFSSFSSSSDSSDK.',
+    '.KSSDFSSSSDDSDK.',
+    '..KKFSSSSSSDKK..',
+    '...KFSSSSSSDK...',
+    '..KFFSSSSSSDDK..',
+    '..KFSSSSSSSDDK..',
+    '..KHLLLLLLLLDK..',
+    '...KKKKKKKKKK...',
     '................',
   ],
 });
@@ -3294,26 +3294,26 @@ icon('noctrium_magic_1', {
   ],
 });
 
-// An aether robe: light, short sleeves slit open along the arm, and the skirt slit up the front from the knee so it
-// falls in two panels with the sky between.
+// An aether robe: a long light shift without sleeves, narrow at the shoulder and tied with a cord, a band of small
+// holes pierced across it under the cord, and long folds falling wider to a hem the wind lifts on the left.
 icon('aether_magic_1', {
-  pal: { K: 'root.0', L: 'aether.lt', F: 'aether.face', S: 'aether.sh' },
+  pal: { K: 'root.0', D: 'aether.dk', F: 'aether.face', L: 'aether.lt', P: 'aether.pit', S: 'aether.sh' },
   px: [
     '................',
-    '.....KKKKKK.....',
-    '...KKLLLFFFKK...',
-    '..KLLFFFSSSFFK..',
-    '.KLFFFFFSSSSSFK.',
-    '.KLKLKFFSSKFKFK.',
-    '.KSKSKFFSSKSKSK.',
-    '..K.KFFFSSSK.K..',
-    '...KLFFFSSSFK...',
-    '...KLFFKKSSFK...',
-    '...KLFK..KSFK...',
-    '..KLFK....KSFK..',
-    '..KLFK....KSFK..',
-    '..KSSK....KSSK..',
-    '...KK......KK...',
+    '......KKKK......',
+    '.....KLFFSK.....',
+    '....KLPPPSSK....',
+    '....KLFFFSDK....',
+    '...KLLFFFSSDK...',
+    '...KLFFFFSSDK...',
+    '...KSSSSSSDDK...',
+    '...KLFPFPFSDK...',
+    '..KLFLFFSLFSDK..',
+    '..KLFLFFSLFSSDK.',
+    '.KLLFLFFSLFSSDK.',
+    '.KSSLFFFSLFSSDK.',
+    '..KKKSSSSSSDDDK.',
+    '.....KKKKKKKKK..',
     '................',
   ],
 });
@@ -4069,25 +4069,25 @@ icon('noctrium_summon_2', {
   ],
 });
 
-// Aether wraps: open work, a ribbon of the islands' cloth wound round each shin in a loose spiral with the air between
-// the turns, and a small wing of the metal at each ankle.
+// Aether wraps: a pair of light shin wraps, straight strips of the metal's cloth wound round, each turn lit at its
+// upper edge and pierced with a hole where the lace goes through.
 icon('aether_summon_2', {
-  pal: { K: 'root.0', H: 'aether.hi', L: 'aether.lt', F: 'aether.face', S: 'aether.sh' },
+  pal: { K: 'root.0', D: 'aether.dk', F: 'aether.face', H: 'aether.hi', L: 'aether.lt', P: 'aether.pit', S: 'aether.sh' },
   px: [
     '................',
     '................',
-    '....KK....KK....',
-    '...KLLK..KFFK...',
-    '....KLK..KFK....',
-    '...KLLK..KFFK...',
-    '...KLK....KFK...',
-    '...KLLK..KFFK...',
-    '....KLK..KFK....',
-    '..KKLLK..KFFKK..',
-    '.KHKLK....KFKLK.',
-    '.KLLLFK..KSFFFK.',
-    '..KSSSK..KSSSK..',
-    '...KKK....KKK...',
+    '...KK......KK...',
+    '..KHLK....KHLK..',
+    '..KLFSK...KLFSK.',
+    '..KLPSK...KLPSK.',
+    '..KFLSK...KFLSK.',
+    '..KLFSK...KLFSK.',
+    '..KLPDK...KLPDK.',
+    '..KFLSK...KFLSK.',
+    '..KLFSK...KLFSK.',
+    '..KLPSK...KLPSK.',
+    '..KSDK.....KSDK.',
+    '...KK.......KK..',
     '................',
     '................',
   ],
@@ -4117,25 +4117,25 @@ icon('prism_summon_2', {
   ],
 });
 
-// Eclipse wraps: the two shins bound close together, each with a crescent of the violet iron over the knee whose horns
-// stand up beside it, a lees vein in each.
+// Eclipse wraps: a pair of long wraps of the violet cloth, a flared cuff at the top of each, wound down the shin
+// in turns that catch the light, and turned out over the foot at the bottom.
 icon('eclipse_summon_2', {
-  pal: { K: 'root.0', H: 'eclipse.lt', L: 'eclipse.face', F: 'eclipse.sh', S: 'eclipse.dk', v: 'eclipse.lt' },
+  pal: { K: 'root.0', D: 'eclipse.dk', F: 'eclipse.face', H: 'eclipse.hi', L: 'eclipse.lt', S: 'eclipse.sh' },
   px: [
     '................',
-    '..K..K....K..K..',
-    '.KHKKHK..KLKKLK.',
-    '.KLKKLK..KFKKFK.',
-    '.KLvvLK..KFLLFK.',
-    '..KLFFK..KSSFK..',
-    '...KLFK..KSFK...',
-    '...KLFK..KSFK...',
-    '...KLFK..KSFK...',
-    '...KLFK..KSFK...',
-    '...KLFK..KSFK...',
-    '..KLFFK..KSSFK..',
-    '..KSSSK..KSSSK..',
-    '...KKK....KKK...',
+    '..KKKK....KKKK..',
+    '.KHLLFK..KLLFSK.',
+    '.KLFFSK..KLFSDK.',
+    '..KLSK....KLSK..',
+    '..KFSK....KFSK..',
+    '..KLDK....KLDK..',
+    '..KFSK....KFSK..',
+    '..KLDK....KLDK..',
+    '..KFSK....KFSK..',
+    '..KLDK....KLDK..',
+    '.KLFSK....KLFSK.',
+    '.KSSDK....KSSDK.',
+    '..KKK......KKK..',
     '................',
     '................',
   ],
