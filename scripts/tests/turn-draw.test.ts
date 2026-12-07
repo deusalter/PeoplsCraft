@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { B } from '../../src/data/blocks';
 import { countDraw, turnLine } from '../../src/sim/turn';
+import { tx } from '../../src/core/text';
 import { GROUND, type StoneRig, stoneRig } from './stoneslib';
 
 const Y = GROUND;
@@ -77,4 +78,16 @@ test('the first dusk with three or more sources opens What Draws, and the wayfin
   r.sim.shared.clock = 3.2;
   assert.equal(turnLine(r.sim, 'wayfinder'), 'folk.draw:wayfinder', 'the next morning, at his shop');
   assert.equal(turnLine(r.sim, 'wayfinder'), null, 'once a day');
+});
+
+test('three chests of great remains and no forge or gate: the wayfinder speaks of the draw and names neither', () => {
+  const r = stoneRig({ flags: ['boss:1'], homes: [{ x: 4, y: Y, z: 4, npc: 'wayfinder' }] });
+  bedAt(r, 'a', 0, 0);
+  for (let i = 0; i < 3; i++) { r.ground.setBlock(5 + i * 3, Y, 30, B.chest); r.ground.setEnt(5 + i * 3, Y, 30, 'chest', { s: [{ k: 'heartroot', n: 1 }, ...new Array(26).fill(null)] }); }
+  assert.equal(countDraw(r.sim), 3, 'three sources, none a forge or a gate');
+  dusk(r, 0.99);
+  r.sim.shared.clock = 3.2;
+  const key = turnLine(r.sim, 'wayfinder');
+  assert.equal(key, 'folk.draw:wayfinder');
+  assert.doesNotMatch(tx(key!), /forge|gate|bench/i, 'the line names no kind of source, since any of them may be what draws');
 });
