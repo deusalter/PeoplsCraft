@@ -2479,6 +2479,7 @@ Size 229 by 172: the slab 176 by 172 and a panel 54 by 40 fastened to its right 
 | --- | --- | ---: | ---: | ---: | ---: | --- |
 | C0 | slab | 0 | 0 | 176 | 172 | timber slab |
 | C1 | text | 8 | 6 | 40 | 10 | "Chest", or "Supply Crate" |
+| C1a | heads | 4 after C1 | 4 | 10 each | 10 | each other player who has this chest open, as their small head in their seat's colour (5.25), 2 apart, never into the Sort button's room; tooltip "Wren has this chest open too". Without it, what a second opener took was gone from the slots between one look and the next and nothing said why. (The client is not yet told who else has a chest open: drawn in the mock only until it is.) |
 | P0 | panel | 175 | 0 | 54 | 40 | a timber panel fastened to the slab's right side, its top on the slab's top, sharing its outline column. Hung 17 down, beside nothing in particular, it was fastened to neither the slab's top nor a row |
 | C2 | button | 179 | 4 | 46 | 14 | "Take all", a small timber button with its word on it; its tooltip adds "Into the pack, then the hotbar". Two bare arrows did not say which one emptied the chest and which filled it |
 | C3 | button | 179 | 22 | 46 | 14 | "Stash", 4 under C2: moves out of the pack every kind the chest already holds, as its tooltip says. It is not "Store all": a chest that takes only what it already holds keeps the pack's tools out of it |

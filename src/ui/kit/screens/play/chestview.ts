@@ -2,6 +2,7 @@
 // move whole kinds at once. The mock (screens/chest.ts) fills the view from sample stores, the game from its open chest
 // (src/ui/play/containers.ts).
 import type { Node, Tip, Ui } from '../../node';
+import { HEADS, HEAD_SIZE } from '../../art/heads';
 import { measure } from '../../font/measure';
 import { button } from '../../parts/button';
 import { slab } from '../../parts/slab';
@@ -9,6 +10,8 @@ import { type Bench, type PackWords, overWorld, packRows, place, small, stackGri
 
 export interface ChestWords extends PackWords {
   sortChest: string;
+  /** The tooltip of another opener's head: "{name} has this chest open too". */
+  openToo(name: string): string;
   takeAll: string; takeAllTip: string;
   stash: string; stashTip: string;
 }
@@ -17,6 +20,8 @@ export interface ChestView {
   b: Bench;
   /** "Chest", or what the chest is called where it stands. */
   title: string;
+  /** The others who have this chest open now, by seat (1 to 8); none drawn when empty. */
+  others?: { seat: number; name: string }[];
   words: ChestWords;
   sortChest(): void;
   takeAll(): void;
@@ -43,6 +48,15 @@ export function chestScreen(v: ChestView, ui: Ui): Node {
     stackGrid(b, { store: CHEST_STORE, x: 8, y: 18, cols: 9, rows: 3, ramp: 'timber' }),
     ...packRows(b, 'timber', 76, 88, w, () => { b.ui.cue('press'); v.sortPack(); b.after(); }),
   ];
+  // Another who has the chest open stands as their head in their seat's colour after the title, 4 clear, on the title's
+  // row: what they take is gone from these slots between one look and the next, and nothing else says why.
+  let hx = 8 + measure(v.title) + 4;
+  for (const o of v.others ?? []) {
+    if (hx + HEAD_SIZE > 168 - sortW - 4) break;
+    const head = HEADS[o.seat - 1];
+    if (head) kids.push({ id: `chest.other.${o.seat}`, x: hx, y: 4, w: HEAD_SIZE, h: HEAD_SIZE, takes: true, paint: (s) => s.map(head, 0, 0), tip: () => ({ lines: [{ text: w.openToo(o.name), c: 'salt' }], delay: 0.4 }) });
+    hx += HEAD_SIZE + 2;
+  }
   // Take all and Stash stand on a small panel fastened to the slab's right side, beside the chest's own slots. Bare
   // arrows on them did not say which way each one moved things.
   const says = (name: string, line: string) => (): Tip => ({ lines: [{ text: name, c: 'salt' }, { text: line, c: 'root.4' }], delay: 0.4 });

@@ -53,9 +53,11 @@ export function containerWindow(g: PlayGame, name: string, hand: GameHand, sig: 
 
 export function chestWindow(g: PlayGame, chest: Slot[]): PlayWindow {
   const hand = new GameHand(g, { box: { slots: chest, places: { box: { at: 0, kind: 'chest' } } } });
-  const words = { ...packWords(), sortChest: tx('ui.benches:sort_chest'), takeAll: tx('win:take_all'), takeAllTip: tx('win:chest.take_tip'), stash: tx('win:stash'), stashTip: tx('win:chest.stack_tip') };
+  const words = { ...packWords(), sortChest: tx('ui.benches:sort_chest'), takeAll: tx('win:take_all'), takeAllTip: tx('win:chest.take_tip'), stash: tx('win:stash'), stashTip: tx('win:chest.stack_tip'),
+    openToo: (name: string) => tx('ui.benches:open_too', { name }) };
   return containerWindow(g, 'chest', hand, () => slotsSig(chest), (b, ui) => {
     const v: ChestView = {
+      // others: who else has the chest open; the client is not told (needs-sim.md, chest openers), so none is drawn
       b, title: tx('win:chest'), words,
       sortChest: () => hand.sort(1), takeAll: () => hand.button({ o: 'takeAll' }), stash: () => hand.button({ o: 'stash' }),
       sortPack: () => hand.sort(0), outside: () => hand.dropHeld(),

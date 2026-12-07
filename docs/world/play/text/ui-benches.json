@@ -56,5 +56,6 @@
  "ui.benches:sit_there": "ask them to sit there tonight",
  "ui.benches:trade": "trade",
  "ui.benches:shift": "{shift}",
- "ui.benches:pays": "Pays {price}"
+ "ui.benches:pays": "Pays {price}",
+ "ui.benches:open_too": "{name} has this chest open too"
 }

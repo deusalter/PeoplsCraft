@@ -48,7 +48,7 @@ function stash(h: Hand): void {
 }
 
 const MOCK_WORDS: ChestWords = {
-  ...MOCK_PACK_WORDS, sortChest: 'Sort chest',
+  ...MOCK_PACK_WORDS, sortChest: 'Sort chest', openToo: (name) => `${name} has this chest open too`,
   takeAll: 'Take all', takeAllTip: 'Into the pack, then the hotbar',
   stash: 'Stash', stashTip: 'Every kind the chest already holds',
 };
@@ -58,7 +58,7 @@ function build(ui: Ui, title: string): Node {
   if (!bench || bench.ui !== ui) bench = new Bench(hand, ui);
   const h = hand;
   return chestScreen({
-    b: bench, title, words: MOCK_WORDS,
+    b: bench, title, words: MOCK_WORDS, others: [{ seat: 2, name: 'Wren' }],
     sortChest: () => h.sort(CHEST_STORE), takeAll: () => takeAll(h), stash: () => stash(h), sortPack: () => h.sort('pack'),
     outside: () => h.dropHeld(),
   }, ui);
