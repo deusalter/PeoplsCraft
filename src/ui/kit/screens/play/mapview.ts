@@ -149,7 +149,8 @@ function paintThing(s: Surface, t: ChartThing, u: number, w: number): void {
     case 'road': {
       if (t.here) { s.fill(u - 5, w - 5, 11, 1, 'salt'); s.fill(u - 5, w + 5, 11, 1, 'salt'); s.fill(u - 5, w - 4, 1, 9, 'salt'); s.fill(u + 5, w - 4, 1, 9, 'salt'); }
       s.map(ROAD_MARK, u - 3, w - 3);
-      const n = String(t.count ?? 0);
+      if (t.count === undefined) return;
+      const n = String(t.count);
       // the count ringed in root.0, as the level's figure is
       for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) s.text(n, u + 6 + dx, w - 2 + dy, 'root.0', false, SMALL);
       s.text(n, u + 6, w - 2, 'salt', false, SMALL);

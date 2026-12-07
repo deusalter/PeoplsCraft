@@ -24,5 +24,7 @@
  "ui.crew:room_none": "Not entered yet",
  "ui.crew:rooms_entered": "Rooms entered: {n}",
  "ui.crew:rooms_shut": "Rooms fitted shut: {n}",
- "ui.crew:road": "A road of the held stone, {n} to come"
+ "ui.crew:road": "A road of the held stone, {n} to come",
+ "ui.crew:held_row": "{n} to come by road",
+ "ui.crew:reach": "Reach of {stone}"
 }

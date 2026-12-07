@@ -213,14 +213,24 @@ export function mapWindow(g: PlayGame, close: () => void): PlayWindow {
       id: `row:map.${t.kind}.${i}`, name: t.kind === 'place' && t.grey ? t.name.replace(` ${tx('map.ui:killed')}`, '') : t.name,
       note: t.grey ? tx('map.ui:killed') : undefined, thing: t, at: { x: t.x, z: t.z },
     }));
-    const room = Math.max(1, LIST_ROWS - crewRows.length);
+    // each held stone heads the places, with the road's mark, saying how many are still to come by its roads: the
+    // numbers on the chart's road marks had nothing that said what they counted
+    const heldRows: MapRow[] = m.held.map((h, i) => ({
+      id: `row:map.held.${i}`, name: tx('ui.crew:held_row', { n: h.roads.reduce((a, r) => a + r.pending, 0) }),
+      thing: { kind: 'road', x: h.x, z: h.z, name: h.name }, at: { x: h.x, z: h.z },
+    }));
+    placeRows.unshift(...heldRows);
+    // the marks set on this chart, after the crew, each with the mark the chart draws, so that one can be found again
+    const markRows: MapRow[] = list.filter((t) => t.kind === 'mark').map((t) => ({ id: `row:map.mark.${t.id}`, name: t.name, thing: t, at: { x: t.x, z: t.z } }));
+    const room = Math.max(1, LIST_ROWS - crewRows.length - markRows.length);
     let shown = placeRows;
     if (!allPlaces && placeRows.length > room) {
       shown = placeRows.slice(0, room - 1);
       shown.push({ id: 'row:map.more', name: tx('ui.crew:more_places', { n: placeRows.length - shown.length }), more: true });
     }
     if (shown.length && crewRows.length) shown[shown.length - 1] = { ...shown[shown.length - 1], rule: true };
-    return [...shown, ...crewRows];
+    if (markRows.length && crewRows.length) crewRows[crewRows.length - 1] = { ...crewRows[crewRows.length - 1], rule: true };
+    return [...shown, ...crewRows, ...markRows];
   }
 
   function travel(): MapView['travel'] {
@@ -239,6 +249,9 @@ export function mapWindow(g: PlayGame, close: () => void): PlayWindow {
       return tx(!r ? 'ui.crew:room_none' : r.entered ? 'ui.crew:room' : 'ui.crew:room_shut');
     }
     const d = realm();
+    // the dotted ring is a held stone's reach: named where the pointer is within two units of it
+    const ring = m.held.find((h) => Math.abs(Math.hypot(x - h.x, z - h.z) - h.r) <= 2 * zoom());
+    if (ring) return tx('ui.crew:reach', { stone: ring.name });
     if (!g.rpg.known.has(d, Math.floor(x / CELL), Math.floor(z / CELL))) return tx('ui.crew:at_unwalked', { x, z });
     const country = d === 0 ? BIOMES[g.climate.biomeAt(x, z)]?.name ?? DIMS[0].name : DIMS[d].name;
     return tx('ui.crew:at', { x, z, country });
@@ -292,7 +305,7 @@ export function mapWindow(g: PlayGame, close: () => void): PlayWindow {
           tx('ui.crew:rooms_shut', { n: m.plan?.rooms.filter((r) => !r.entered && r.fitted).length ?? 0 }),
         ] : null,
         words: {
-          pointAt: tx('ui.crew:point_at'), farther: tx('ui.crew:farther'), farthest: tx('ui.crew:farthest'), closer: tx('ui.crew:closer'), closest: tx('ui.crew:closest'),
+          pointAt: !isStore() && m.me && realm() === g.dim ? under(Math.round(m.me.x), Math.round(m.me.z), null) : tx('ui.crew:point_at'), farther: tx('ui.crew:farther'), farthest: tx('ui.crew:farthest'), closer: tx('ui.crew:closer'), closest: tx('ui.crew:closest'),
           mark: tx('ui.crew:mark'), remove: tx('ui.crew:remove'), kinds: ['point', 'house', 'danger', 'store', 'stone', 'gate', 'ore', 'path'].map((k) => tx(`mark.name:${k}`)),
         },
         onTab: (i) => { const t = m.tabs[i]; if (t) setTab(t.key); },

@@ -4,6 +4,7 @@ import type { RpgMirror } from '../../client/rpg';
 import type { Member, Ping } from '../../client/social';
 import { tx } from '../../core/text';
 import { SUBJECT, cxFlag } from '../../data/codex';
+import { B, BLOCKS } from '../../data/blocks';
 import { DIMS } from '../../data/dims';
 import { CELL, REGION, groundKind } from '../../data/map';
 import { MOB_LIST } from '../../data/mobs';
@@ -42,7 +43,7 @@ export interface MapModel {
   travel: { can: boolean; cooling: number; why: string | null };
   /** The held great stones of the realm shown (11.9): the altar, its reach, and its four roads' points with what each
    *  has pending; `here` a road with the player within ROAD_NEAR of its point. */
-  held: { x: number; z: number; r: number; roads: { x: number; z: number; pending: number; here: boolean }[] }[];
+  held: { x: number; z: number; r: number; roads: { x: number; z: number; pending: number; here: boolean }[]; name: string }[];
   /** A store's tab: every room of its plan, entered or not, and the passages between rooms entered, for the chart. */
   plan: { rooms: { x: number; z: number; w: number; d: number; entered: boolean; fitted: boolean }[]; halls: { x: number; z: number; w: number; d: number }[] } | null;
 }
@@ -216,7 +217,7 @@ function heldOf(v: MapInput): MapModel['held'] {
       const a = (((b0 + 90 * i) % 360) * Math.PI) / 180, rx = x + 0.5 + Math.sin(a) * r, rz = z + 0.5 + Math.cos(a) * r;
       return { x: rx, z: rz, pending: h[7 + i], here: v.me.dim === 0 && Math.hypot(rx - v.me.x, rz - v.me.z) <= ROAD_NEAR };
     });
-    return { x: x + 0.5, z: z + 0.5, r, roads };
+    return { x: x + 0.5, z: z + 0.5, r, roads, name: BLOCKS[B['altar' + n]]?.name ?? '' };
   });
 }
 /** Every crew member's near end from the roster; one's own from one's own stats, which a lone player's roster is not sent. */

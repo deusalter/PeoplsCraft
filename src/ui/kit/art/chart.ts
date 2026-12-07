@@ -54,14 +54,16 @@ export const GATE_MARK = coded([
   'KKKKKKK',
 ], 'chart.gate');
 
+// A wedge notched at its back, the way one faces at its point: drawn as a roof over a square foot it was the house
+// mark, and read as a place and not as oneself.
 const ARROW_UP = [
   '...K...',
   '..KcK..',
+  '..KcK..',
   '.KcccK.',
-  'KcccccK',
-  'KKcccKK',
   '.KcccK.',
-  '.KKKKK.',
+  'KccKccK',
+  'KKK.KKK',
 ];
 
 /** Turns rows a quarter clockwise; the art is redrawn, never the picture turned when it is drawn. */
