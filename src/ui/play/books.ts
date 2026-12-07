@@ -18,6 +18,7 @@ import { codexModel } from '../models/codex';
 import { journalModel } from '../models/journal';
 import { mainTree, skillsModel } from '../models/skills';
 import { TREE_ICON } from './skills';
+import { tonesOf } from './pack';
 import type { PlayGame } from './game';
 import type { PlayWindow } from './host';
 
@@ -112,8 +113,9 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
       worn,
       wornNames: (self ? [...g.inv.armor, g.inv.acc[0], g.inv.acc[1]].flatMap((it) => it ? [itemName(it)] : []) : worn.flatMap((k) => k ? [item(k).name] : [])).join(', ') || tx('ui.books:worn_none'),
       trees: skillsModel(g.inv, g.stats, g.social.list(), q.slot, g.social.slot).trees.map((t) => ({
-        icon: TREE_ICON[t.key], ranks: t.ranks, tip: tx(t.ranks === 1 ? 'ui.books:tree_ranks_1' : 'ui.books:tree_ranks', { tree: t.name, n: t.ranks }),
+        icon: TREE_ICON[t.key], ranks: t.ranks, nodes: t.nodes.map((n) => n.rank), tip: tx(t.ranks === 1 ? 'ui.books:tree_ranks_1' : 'ui.books:tree_ranks', { tree: t.name, n: t.ranks }),
       })),
+      body: { head: tonesOf(worn[0] ?? undefined), body: tonesOf(worn[1] ?? undefined), legs: tonesOf(worn[2] ?? undefined) },
     };
   });
 

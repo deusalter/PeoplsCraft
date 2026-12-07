@@ -23,7 +23,7 @@ const ATTRS = Object.keys(STAT_NAMES) as Attr[];
 const PARTS: Part[] = ['head', 'body', 'legs'];
 
 /** What a worn piece's tones are on the figure, by the style its set serves: metal, leather, cloth, harness. */
-function tonesOf(k: string | undefined): Tones {
+export function tonesOf(k: string | undefined): Tones {
   if (!k) return BARE;
   const a = item(k).armor;
   if (!a) return BARE;

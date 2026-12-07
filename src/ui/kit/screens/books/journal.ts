@@ -14,6 +14,8 @@ import { CHECK, paintSlot } from '../../parts/slot';
 import { pixmap } from '../../pixmap';
 import { centred } from '../../scale';
 import { firstFocus, inkLine, para, whereLine } from '../books-common';
+import { FIGURE_SIZE, type Part as BodyPart, type Tones, figure, floor } from '../play/figure';
+import { frameWell } from '../../parts/well';
 
 export type JournalSection = 'guide' | 'asked' | 'standing' | 'crew';
 export const SECTIONS: JournalSection[] = ['guide', 'asked', 'standing', 'crew'];
@@ -64,8 +66,11 @@ export interface CrewPageView {
   worn: (string | null)[];
   /** What is worn, by name, in the order of `worn`, written under the slots: "Iron Helm, Iron Chest". */
   wornNames: string;
-  /** A slot to each tree: its item icon, how many ranks are taken in it, and the slot's tooltip. */
-  trees: { icon: string; ranks: number; tip: string }[];
+  /** A slot to each tree: its item icon, how many ranks are taken in it, the ranks of each of its nodes, and the
+   *  slot's tooltip. */
+  trees: { icon: string; ranks: number; nodes: number[]; tip: string }[];
+  /** The body as worn, for the figure under the list: each part's tones. */
+  body: Record<BodyPart, Tones>;
 }
 export interface JournalWords {
   tabs: [string, string, string, string];
@@ -418,30 +423,52 @@ function crewPages(v: JournalView): { left: Node[]; right: Node[] } {
   });
   const m = v.crew[v.member];
   if (!m) return { left, right: [] };
+  // Under a short list the one chosen stands as worn, the pack's figure at its larger size in a well centred on the
+  // page: with one or two of the crew the page under the list was 130 by 120 of bare paper.
+  const listEnd = 14 + v.crew.length * 12, room = PAGE_BOTTOM - PAGE_TEXT.top - listEnd - 8;
+  const big = room >= 86, sz = big ? 'large' : 'small', fig = FIGURE_SIZE[sz];
+  const ww = fig.w + 24, wh = fig.h + 12;
+  if (room >= wh + 2) {
+    const fx = Math.floor((ww - 2 - fig.w) / 2), fy = wh - 2 - 8 - fig.h + 1;
+    left.push(frameWell({
+      x: Math.floor((PW - ww) / 2), y: listEnd + 8 + Math.floor((room - wh) / 2), w: ww, h: wh, host: 'clay', floor: 'clay.sh',
+      kids: [floor(0, wh - 2 - 8, ww - 2, 8, fx + Math.floor(fig.w / 2)), figure(fx, fy, sz, m.body, m.seat)],
+    }));
+  }
   const head = (m.online ? HEADS : AWAY_HEADS)[(m.seat - 1) % 8];
   const right: Node[] = [
     pageHeading({ x: 0, y: 0, w: PW, text: cut(m.name, PW) }),
     { x: 0, y: 14, w: HEAD_SIZE, h: HEAD_SIZE, paint: (g) => g.map(head, 0, 0) },
     ...m.lines.slice(0, 2).map((l, k) => inkLine(14, 14 + k * 10, PW - 14, l.text, l.c)),
   ];
-  if (m.where) right.push(whereLine(14, 34, PW - 14, m.where, 1));
-  right.push(inkLine(0, 48, PW, w.worn));
+  // the groups 4 apart: with no "how far" line (oneself) Worn comes up into its row, where a band of 14 stood bare
+  let y = 34;
+  if (m.where) { right.push(whereLine(14, 34, PW - 14, m.where, 1)); y += 10; }
+  y += 4;
+  right.push(inkLine(0, y, PW, w.worn));
   m.worn.forEach((icon, k) => {
-    right.push({ x: k * 18, y: 58, w: 18, h: 18, paint: (g, live) => paintSlot(g, { ramp: 'clay', stack: icon ? { icon, n: 1 } : null, silhouette: WORN_SLOTS[k] }, live) });
+    right.push({ x: k * 18, y: y + 10, w: 18, h: 18, paint: (g, live) => paintSlot(g, { ramp: 'clay', stack: icon ? { icon, n: 1 } : null, silhouette: WORN_SLOTS[k] }, live) });
   });
   // the pieces by name under their slots, so that what is worn is read without the pointer
-  const names = para(0, 78, PW, m.wornNames, 'ink.faded', 2);
+  const names = para(0, y + 30, PW, m.wornNames, 'ink.faded', 2);
   right.push(names);
-  // a slot to each tree, its ranks counted in the slot's corner as a stack is; a tree with none is its outline
-  const sy = 78 + Math.max(10, names.h) + 4;
+  // a slot to each tree, its ranks counted in the slot's corner as a stack is; a tree with none is its outline. Under
+  // each, its eight nodes as the tree draws a node's ranks: cells 3 by 3 a unit apart in a strip of root.0, four to a
+  // row, ember where a rank is taken, root.2 where none is. Five grey outlines said nothing the skill screen did not.
+  const sy = y + 30 + Math.max(10, names.h) + 4;
   right.push(inkLine(0, sy, PW, w.skills));
   m.trees.forEach((t, k) => {
     right.push({
-      x: k * 18, y: sy + 10, w: 18, h: 18, takes: true, tip: () => ({ lines: [{ text: t.tip, c: 'salt' }], delay: 0.2 }),
+      x: k * 18, y: sy + 10, w: 18, h: 28, takes: true, tip: () => ({ lines: [{ text: t.tip, c: 'salt' }], delay: 0.2 }),
       paint: (g, live) => {
         paintSlot(g, t.ranks ? { ramp: 'clay', stack: { icon: t.icon, n: t.ranks } } : { ramp: 'clay', missing: t.icon }, live);
         // a stack of one writes no count; a rank of one is still a count
         if (t.ranks === 1) g.text('1', 12, 8, 'salt');
+        const n = t.nodes.length, cols = Math.min(4, n), rows = Math.ceil(n / 4);
+        if (!n) return;
+        const sw = cols * 4 + 1, sx = Math.floor((18 - sw) / 2);
+        g.fill(sx, 19, sw, rows * 4 + 1, 'root.0');
+        t.nodes.forEach((r, i) => g.fill(sx + 1 + (i % 4) * 4, 20 + Math.floor(i / 4) * 4, 3, 3, r > 0 ? 'ember' : 'root.2'));
       },
     });
   });
