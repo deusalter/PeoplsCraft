@@ -313,7 +313,7 @@ export class Root implements Ui {
     const n = p.n;
     const isFocus = !!n.id && n.id === this.focusId;
     return {
-      hover: this.same(this.hover, p),
+      hover: this.same(this.hover, p) && !this.keyLed(),
       down: !!this.pressed && this.same(this.pressed.p, p) && (!this.pressed.dragging || this.same(this.hover, p)),
       focus: isFocus && this.focusVisible,
       t: this.t,
@@ -393,8 +393,16 @@ export class Root implements Ui {
     return this.byId(p.n.id);
   }
 
+  /**
+   * A key has moved the focus frame and the pointer has not moved since: the unit under the pointer loses its hover
+   * light and its tip, so that two slots are never lit at once. A field holding the caret does not count.
+   */
+  private keyLed(): boolean {
+    return this.focusVisible && !!this.focusId && !this.byId(this.focusId)?.n.field;
+  }
+
   private currentTip() {
-    if (this.held || !this.hover || !this.pointerShown) return null;
+    if (this.held || !this.hover || !this.pointerShown || this.keyLed()) return null;
     const p = this.hover;
     const tip = p.n.tip?.(this.live(p));
     if (!tip) return null;
