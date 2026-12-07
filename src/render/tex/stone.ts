@@ -1552,14 +1552,16 @@ tile('scoria', {
   ],
 });
 
-// Black glass: rock that ran and set where it met water. It breaks in shells: ridges (root.2) curving out round each blow
-// like ripples, each ridge's leading edge catching a thin light (root.3) and the trough behind it falling into the
-// deepest dark (root.0), the ridges running on over the block's edge. Round 4 (TEXTURES.md): three tone groups of two,
+// Black glass: rock that ran and set where it met water. It breaks in shells: ridges (root.3) curving out round each blow
+// like ripples on a ground of root.2, each ridge's leading edge catching a thin light (iron.dk) and the trough behind it
+// falling into the dark (root.1), the ridges running on over the block's edge. It stands one step under deep rock, no
+// more: the eighth kind's killing floor lays the two at random block by block, and a glass two steps darker turned that
+// floor into a checkerboard. Round 4 (TEXTURES.md): three tone groups of two,
 // read by patches many blocks across, from glass split by one blow to glass broken by three. One rare variant in twelve: a
 // broad scar ridge after ridge, with the glint (root.4). It is glass: flat, shining, no relief. It turns freely.
 tile('nightglass', {
   kind: 'glass', rot: 'turn', rare: 12,
-  pal: { g: 'root.4', h: 'root.3', a: 'root.2', b: 'root.1', k: 'root.0' },
+  pal: { g: 'root.4', h: 'iron.dk', a: 'root.3', b: 'root.2', k: 'root.1' },
   v: [
     { g: 0,
       px: [
