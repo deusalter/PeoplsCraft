@@ -1602,26 +1602,26 @@ icon('cairn_staff', {
 
 // ---- totems ----
 
-// Iron totem: two bones at a square cross behind a forged plate, a rivet standing at each corner, each bone lashed
-// with straw where it goes under the plate; the bone ends carved to two knuckles.
+// An iron totem: two whole long bones of a kill crossed from corner to corner, and lashed over their crossing a short
+// billet of iron, riveted at each end, that holds the bones' pull.
 icon('iron_totem', {
-  pal: { K: 'root.0', b: 'clay.lt', c: 'clay.face', s: 'clay.sh', y: 'straw.lt', z: 'straw.sh', L: 'iron.lt', l: 'iron.lt', H: 'iron.hi', F: 'iron.face', S: 'iron.sh', D: 'iron.dk' },
+  pal: { K: 'root.0', D: 'iron.dk', F: 'iron.face', H: 'iron.hi', L: 'iron.lt', S: 'iron.sh', b: 'clay.lt', c: 'clay.face', s: 'clay.sh' },
   px: [
     '................',
     '..KK........KK..',
-    '.KbbK......KccK.',
-    '.KbbcK....KsccK.',
-    '..KKyzKKKKzzKK..',
-    '....KLLLLLLK....',
-    '....KlHFFLSK....',
-    '....KlFFFFSK....',
-    '....KlFFFFSK....',
-    '....KlHFFLSK....',
-    '....KDDDDDDK....',
-    '..KKcsKKKKssKK..',
-    '.KbcsK....KsscK.',
-    '.KbcK......KscK.',
+    '.KbbK......KbbK.',
+    '.KbbcK....KbcsK.',
+    '..KcbsK..KbcsK..',
+    '...KcbsKKbcsK...',
+    '....KLLLLLLSK...',
+    '....KLHFFHSDK...',
+    '....KSDDDDDDK...',
+    '...KbcsKKcbsK...',
+    '..KbcsK..KcbsK..',
+    '.KbcsK....KcbsK.',
+    '.KbsK......KssK.',
     '..KK........KK..',
+    '................',
     '................',
   ],
 });
@@ -1674,26 +1674,26 @@ icon('cinder_totem', {
   ],
 });
 
-// Umbrite totem: the billet is a ring of the hollow metal with the light through it, and the bones behind it are
-// grown curved, so their ends hook over the ring like horns.
+// An umbrite totem: two whole long bones crossed from corner to corner, and hung where they cross a small billet of
+// the dark metal standing on end, a dark socket sunk in its face.
 icon('umbrite_totem', {
-  pal: { K: 'root.0', b: 'clay.lt', c: 'clay.face', s: 'clay.sh', H: 'umbra.hi', L: 'umbra.lt', F: 'umbra.face', S: 'umbra.sh', D: 'umbra.dk' },
+  pal: { K: 'root.0', D: 'umbra.dk', F: 'umbra.face', H: 'umbra.hi', L: 'umbra.lt', P: 'umbra.pit', S: 'umbra.sh', b: 'clay.lt', c: 'clay.face', s: 'clay.sh' },
   px: [
     '................',
-    '...KKKK..KKKK...',
-    '..KbcccKKssscK..',
-    '..KbcKKKKKKscK..',
-    '...KbHLLFFLcK...',
-    '...KLLFFSSFFK...',
-    '...KLFKKKKSFK...',
-    '...KLFK..KSFK...',
-    '...KFSK..KSSK...',
-    '...KFSKKKKSSK...',
-    '...KSSSSSSSSK...',
-    '..KcsDDDDDDssK..',
-    '..KcsKKKKKKssK..',
-    '..KssssKKssssK..',
-    '...KKKK..KKKK...',
+    '..KK........KK..',
+    '.KbbK......KbbK.',
+    '.KbbcK....KbcsK.',
+    '..KcbsK..KbcsK..',
+    '...KcbsKKbcsK...',
+    '....KcbsbcsK....',
+    '.....KLLFSK.....',
+    '....KLHFFSDK....',
+    '....KLFPPSDK....',
+    '....KLFFSSDK....',
+    '..KKKKSDDDKKKK..',
+    '.KbcsKKKKKKcbsK.',
+    '.KbsK......KssK.',
+    '..KK........KK..',
     '................',
   ],
 });
@@ -1722,26 +1722,26 @@ icon('noctrium_totem', {
   ],
 });
 
-// Aether totem: the billet is an open frame, tall, with the sky through it, and the bones lie long and flat across
-// it, light enough to be carried in one hand.
+// An aether totem: two long bones bleached white crossed steeply from corner to corner, and bound over their crossing
+// a short thin plate of the light metal, lit along its top.
 icon('aether_totem', {
-  pal: { K: 'root.0', b: 'clay.lt', c: 'clay.face', s: 'clay.sh', H: 'aether.hi', L: 'aether.lt', F: 'aether.face', S: 'aether.sh' },
+  pal: { K: 'root.0', D: 'aether.dk', F: 'aether.face', H: 'aether.hi', L: 'aether.lt', S: 'aether.sh', b: 'salt', c: 'clay.lt', s: 'clay.face' },
   px: [
     '................',
-    '................',
-    '.....KKKKKK.....',
-    '..KKKHLLFFLKKK..',
-    '.KbcKLKKKKFKscK.',
-    '..KbcLK..KFscK..',
-    '...KKLK..KFKK...',
-    '....KLK..KFK....',
-    '....KFK..KSK....',
-    '...KKFK..KSKK...',
-    '..KcsFK..KSssK..',
-    '.KcsKFKKKKSKssK.',
-    '..KKKSSSSSSKKK..',
-    '.....KKKKKK.....',
-    '................',
+    '...KK......KK...',
+    '..KbbK....KbbK..',
+    '..KbbcK..KbcsK..',
+    '...KcbK..KbcK...',
+    '...KcbsKKbcsK...',
+    '....KHLLLFSDK...',
+    '....KLFFFSSDK...',
+    '....KSSDDDDDK...',
+    '.....KcbKcbK....',
+    '....KbcsKcbsK...',
+    '....KbcK.KcbK...',
+    '...KbcsK.KcbsK..',
+    '...KbsK...KssK..',
+    '....KK.....KK...',
     '................',
   ],
 });
@@ -1793,25 +1793,25 @@ icon('eclipse_totem', {
   ],
 });
 
-// Cairn totem: two dressed stone rods, cut square, crossed behind a little cairn of three stones, the middle stone
-// cut with a line that holds the ember's light.
+// The Cairn's totem: two whole bones crossed low and wide from corner to corner, and set over their crossing a block
+// of the first comers' dressed stone, the ember they put in their work glowing in a cut in its face.
 icon('cairn_totem', {
-  pal: { K: 'root.0', G: 'stone.lt', g: 'stone.face', h: 'stone.sh', a: 'stone.lt', b: 'stone.face', c: 'stone.sh', d: 'stone.dk', y: 'ember.hi' },
+  pal: { K: 'root.0', D: 'stone.dk', F: 'stone.face', L: 'stone.lt', S: 'stone.sh', b: 'clay.lt', c: 'clay.face', e: 'ember.hi', f: 'ember.lt' },
   px: [
     '................',
+    '................',
+    '................',
     '..KK........KK..',
-    '.KGgK......KhgK.',
-    '..KGgKKKKKKhgK..',
-    '...KGgaabbhgK...',
-    '....KgddddhK....',
-    '....KaaabbbK....',
-    '....KabyycbK....',
-    '...KgddddddhK...',
-    '...KaaaabbbbK...',
-    '...KabbbcccbK...',
-    '..KGddddddddgK..',
-    '.KGgKKKKKKKKhgK.',
+    '.KbbKK....KKbbK.',
+    '.KccbbKKKKbbccK.',
+    '..KKcLLLLLScKK..',
+    '....KLFeFSDK....',
+    '....KLfeeSDK....',
+    '..KKbSSSDDDbKK..',
+    '.KbbccKKKKccbbK.',
+    '.KccKK....KKccK.',
     '..KK........KK..',
+    '................',
     '................',
     '................',
   ],
@@ -4243,27 +4243,27 @@ icon('eclipse_mask', {
 
 // ---- step 5: the named old things that are worn or wielded ----
 
-// Heavy Harness: a born hunter's harness, scales of cleaved lumenite laced over the shoulders and standing up off
-// them, the cinder plate under them, two straps from the shoulders meeting down the chest, a broad belt, and long
-// lappets below it.
+// Heavy Harness: a born hunter's harness, scales of cleaved lumenite laced over each shoulder, two straps from them
+// crossing on the chest through an iron buckle two texels across, open between, down to a broad cinder belt with its
+// own buckle and four lappets hanging from it.
 icon('hunter_harness', {
-  pal: { K: 'root.0', a: 'lumen.lt', b: 'lumen.face', c: 'lumen.sh', p: 'cinder.face', q: 'cinder.sh', r: 'cinder.dk', t: 'timber.dk', u: 'timber.sh' },
+  pal: { K: 'root.0', a: 'lumen.lt', b: 'lumen.face', c: 'lumen.sh', g: 'iron.hi', h: 'iron.sh', p: 'cinder.face', q: 'cinder.sh', t: 'timber.sh', u: 'timber.dk' },
   px: [
     '................',
     '..KKK......KKK..',
-    '.KabbKK..KKccbK.',
-    '.KbabapKKqbcbcK.',
-    '.KcbcbtpqtccccK.',
-    '..KppptpqtqqqK..',
-    '..KppppttqqqqK..',
-    '..KppppttqqqqK..',
-    '..KqqqqttrrrrK..',
-    '..KuuuuuuuuuuK..',
-    '..KqKqKqrKrKrK..',
-    '..KqKqKqrKrKrK..',
-    '..KqKqKqrKrKrK..',
-    '..KrKrKrrKrKrK..',
-    '...K.K.KK.K.K...',
+    '.KaabK....KabcK.',
+    '.KabbtK..KtbccK.',
+    '..KbctuKKtuccK..',
+    '...KKtuKKtuKK...',
+    '.....KtgguK.....',
+    '.....KtghuK.....',
+    '....KtuKKtuK....',
+    '..KKtuKKKKtuKK..',
+    '.KppppppppppqqK.',
+    '.KqqqqqhgqqqqqK.',
+    '.KtuKtuKKtuKtuK.',
+    '.KtuKtuKKtuKtuK.',
+    '..KK.KK..KK.KK..',
     '................',
   ],
 });
