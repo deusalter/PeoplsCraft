@@ -23,43 +23,84 @@ const KIT_RUNS: readonly (readonly string[])[] = [
   ['violet.lt', 'violet.dk'],
 ];
 
+/** The run of steps `name` stands in (its ramp light to dark, or its kit colour's short run) and its place there. */
+function runOf(name: string): [readonly string[], number] | null {
+  const { ramp, step } = rampOf(name);
+  if (step >= 0) return [rampSteps(ramp), step];
+  const canon = entry(name).name, run = KIT_RUNS.find((r) => r.includes(canon));
+  return run ? [run, run.indexOf(canon)] : null;
+}
+
 /** The palette name n steps darker (negative: lighter) than `name` in the ramp it was named in, clamped at its ends. */
 export function stepped(name: string, n: number): string {
   if (!n) return name;
-  const { ramp, step } = rampOf(name);
-  let run: readonly string[] | undefined, at = step;
-  if (step >= 0) run = rampSteps(ramp);
-  else {
-    const canon = entry(name).name;
-    run = KIT_RUNS.find((r) => r.includes(canon));
-    at = run ? run.indexOf(canon) : -1;
-  }
-  if (!run || at < 0) return name;
+  const r = runOf(name);
+  if (!r) return name;
+  const [run, at] = r;
   return run[Math.max(0, Math.min(run.length - 1, at + n))];
 }
 
 /** One texel of a face as the renderer needs it: rgb, covered, and tinted. */
 interface Face { rgb(x: number, y: number, dark: number): [number, number, number] | null; tinted(x: number, y: number): boolean }
 
-/** A face read from a tile's pixel map: dark steps darker per texel, in the texel's own ramp. */
+/**
+ * A face read from a tile's pixel map: each texel moved `dark` steps in its own ramp. A tile with a drawing of its own
+ * for a block icon's face (FACE, below) is read from that drawing instead, at its own seven by seven.
+ */
 function mapFace(name: string): Face | undefined {
   const d = TILES.get(name);
   if (!d) return undefined;
-  const v = d.v[0], pal = d.pal;
+  const own = FACE.get(name), px = own ? own.px : d.v[0].px, pal: Record<string, string | { c: string; tint?: boolean }> = own ? { ...d.pal, ...own.pal } : d.pal;
   const nameOf = (ch: string): string => { const e = pal[ch]; return typeof e === 'string' ? e : e.c; };
   const tint = (ch: string): boolean => { const e = pal[ch]; return typeof e !== 'string' && !!e.tint; };
   const cache = new Map<string, [number, number, number]>();
   return {
     rgb(x, y, dark) {
-      const ch = v.px[y][x];
+      const ch = px[y][x];
       if (ch === '.') return null;
       const k = ch + dark;
       let c = cache.get(k);
-      if (!c) { const [r, g, b] = entry(stepped(nameOf(ch), dark)).rgb; c = [r, g, b]; cache.set(k, c); }
+      if (!c) { c = shaded(nameOf(ch), dark); cache.set(k, c); }
       return c;
     },
-    tinted: (x, y) => v.px[y][x] !== '.' && tint(v.px[y][x]),
+    tinted: (x, y) => px[y][x] !== '.' && tint(px[y][x]),
   };
+}
+
+/** `name` moved n steps in its run (clamped at its ends), as rgb. */
+function shaded(name: string, n: number): [number, number, number] {
+  const [a, b, c] = entry(n ? stepped(name, n) : name).rgb;
+  return [a, b, c];
+}
+
+/** The commonest colour of a tile's variant 0, by palette name. */
+function groundOf(name: string): string | null {
+  const d = TILES.get(name);
+  if (!d) return null;
+  const n = new Map<string, number>();
+  for (const row of d.v[0].px) for (const ch of row) if (ch !== '.') n.set(ch, (n.get(ch) ?? 0) + 1);
+  let dom = '', dn = 0;
+  for (const [ch, k] of n) if (k > dn) { dom = ch; dn = k; }
+  if (!dom) return null;
+  const e = d.pal[dom];
+  return typeof e === 'string' ? e : e.c;
+}
+
+/**
+ * How many steps lighter a face's tile is laid on a cube: one for a tile painted on a dark step (under 80, where
+ * root.0's outline and a root.1 slot would swallow it), and `lift` more for a block still lost on the slot as a
+ * whole; but never onto a step lighter than 125, so a dark material (deep rock, the root's greys, whose next step is
+ * the pale root.4) stays dark and is not turned into another stone.
+ */
+function raise(name: string, lift: number): number {
+  const g = groundOf(name);
+  if (!g || lum(...entry(g).rgb) >= 80) return lift ? raise1(g, lift) : 0;
+  return raise1(g, 1 + lift);
+}
+function raise1(g: string | null, n: number): number {
+  let k = 0;
+  while (g && k < n && lum(...entry(stepped(g, -(k + 1))).rgb) <= 125 && stepped(g, -(k + 1)) !== stepped(g, -k)) k++;
+  return -k;
 }
 
 /** A face read from the old painter's picture (alpha below 128 on a solid block meant tinted; on others, coverage). */
@@ -86,12 +127,12 @@ export function drawBlockIcon(id: number, h: number, tint: number, out: Uint8Cla
   const b = BLOCKS[id], opaque = b.mat === 'opaque';
   const face = (f: number): Face => mapFace(b.faces[f]) ?? oldFace(old(b.faces[f]), opaque, !!b.tint);
   const tr = (tint >> 16) & 255, tg = (tint >> 8) & 255, tb = tint & 255;
-  const put = (x: number, y: number, fc: Face, u: number, v: number, dark: number, buf = out, w = 32): void => {
+  const put = (x: number, y: number, fc: Face, u: number, v: number, dark: number, buf = out, w = 32, k = 1): void => {
     u = Math.min(15, u | 0); v = Math.min(15, v | 0);
     const c = fc.rgb(u, v, dark);
     if (!c) return;
-    const d = (y * w + x) * 4, t = b.tint && fc.tinted(u, v);
-    buf[d] = t ? (c[0] * tr) / 255 : c[0]; buf[d + 1] = t ? (c[1] * tg) / 255 : c[1]; buf[d + 2] = t ? (c[2] * tb) / 255 : c[2];
+    const d = (y * w + x) * 4, t = b.tint && fc.tinted(u, v), r = t ? tr / 255 : 1, g = t ? tg / 255 : 1, bl = t ? tb / 255 : 1;
+    buf[d] = c[0] * r * k; buf[d + 1] = c[1] * g * k; buf[d + 2] = c[2] * bl * k;
     buf[d + 3] = 255;
   };
   const own = FLAT.get(b.key);
@@ -124,37 +165,70 @@ export function drawBlockIcon(id: number, h: number, tint: number, out: Uint8Cla
   // pixel, where the tile says most of what it is: the seams of planks, the mouth of a furnace, the cut of an altar.
   // The cube is laid on whole pixels: a top diamond 14 wide and 7 tall stepping two across for one down, two side faces
   // of 7 columns, the outline round it on the tile's outer ring.
-  const top = face(2), left = face(4), right = face(0), S = new Uint8ClampedArray(16 * 16 * 4);
-  const wt = cropOf(b.faces[2], 'top'), wl = cropOf(b.faces[4], h < 1 ? 'slab' : 'side'), wr = cropOf(b.faces[0], h < 1 ? 'slab' : 'side');
+  const top = face(2), left = face(4), right = face(0);
+  const win = (name: string, as: 'top' | 'side' | 'slab'): readonly [number, number] => (FACE.has(name) && TILES.has(name) ? [0, 0] : cropOf(name, as));
+  const wt = win(b.faces[2], 'top'), wl = win(b.faces[4], h < 1 ? 'slab' : 'side'), wr = win(b.faces[0], h < 1 ? 'slab' : 'side');
   const lift = Math.round(7 * (1 - h)), V = 7 - lift;
   // a see-through face (glass) keeps a body on a dark slot: an empty texel takes the face's palest colour four steps darker
   const through = !opaque ? palest(b.faces[2]) : null;
-  const putT = (x: number, y: number, fc: Face, u: number, v: number, dark: number, name: string): void => {
-    put(x, y, fc, u, v, dark, S, 16);
-    if (through && !S[(y * 16 + x) * 4 + 3]) {
-      const [r, g, bb] = entry(stepped(through, 4 + dark)).rgb, d = (y * 16 + x) * 4;
-      S[d] = r; S[d + 1] = g; S[d + 2] = bb; S[d + 3] = 255;
+  const draw = (up: number): Uint8ClampedArray => {
+    const S = new Uint8ClampedArray(16 * 16 * 4);
+    // a face with a map is laid as painted (raised a step if dark) and shaded by its role, the left at 0.8 and the right
+    // at 0.62 of the top's light, so the three faces part on any tile however its own steps run; an old picture keeps
+    // its old shading
+    const role = (f: number, k: number): [number, number] => (TILES.has(b.faces[f]) ? [raise(b.faces[f], up), [1, 0.8, 0.62][k]] : [k, 1]);
+    const [dl, kl] = role(4, 1), [dr, kr] = role(0, 2);
+    let [dt, kt] = role(2, 0);
+    // a top painted darker than the sides under it (a furnace's lid over its lighter walls) is raised until it is not
+    const gl = (f: number, d: number): number => { const g = groundOf(b.faces[f]); return g ? lum(...entry(stepped(g, d)).rgb) : 0; };
+    const sides = Math.max(gl(4, dl), gl(0, dr));
+    while (TILES.has(b.faces[2]) && gl(2, dt) < sides && gl(2, dt - 1) > gl(2, dt)) dt--;
+    const putT = (x: number, y: number, fc: Face, u: number, v: number, dark: number, k: number): void => {
+      put(x, y, fc, u, v, dark, S, 16, k);
+      if (through && !S[(y * 16 + x) * 4 + 3]) {
+        const [r, g, bb] = entry(stepped(through, 4 + dark)).rgb, d = (y * 16 + x) * 4;
+        S[d] = r; S[d + 1] = g; S[d + 2] = bb; S[d + 3] = 255;
+      }
+    };
+    for (let y = 1; y <= 14; y++) for (let x = 1; x <= 14; x++) {
+      const ty = y - lift, half = x <= 7 ? x : 15 - x; // half: 1 at the outer columns, 7 at the middle two
+      const rowTop = 4 - ((half - 1) >> 1), rowBot = 4 + ((half - 1) >> 1); // rows of the top diamond in this column
+      if (ty >= rowTop && ty <= rowBot) {
+        const px = x + 0.5 - 8, py = ty + 0.5 - 1, A = (px / 7 + py / 3.5) / 2, B = (py / 3.5 - px / 7) / 2;
+        const i = Math.max(0, Math.min(6, Math.floor(A * 7))), j = Math.max(0, Math.min(6, Math.floor(B * 7)));
+        putT(x, y, top, wt[0] + i, wt[1] + j, dt, kt);
+      } else if (ty > rowBot && ty <= rowBot + V) {
+        const j = ty - rowBot - 1 + (7 - V);
+        if (x <= 7) putT(x, y, left, wl[0] + x - 1, wl[1] + j, dl, kl);
+        else putT(x, y, right, wr[0] + x - 8, wr[1] + j, dr, kr);
+      }
     }
-    void name;
+    return S;
   };
-  for (let y = 1; y <= 14; y++) for (let x = 1; x <= 14; x++) {
-    const ty = y - lift, half = x <= 7 ? x : 15 - x; // half: 1 at the outer columns, 7 at the middle two
-    const rowTop = 4 - ((half - 1) >> 1), rowBot = 4 + ((half - 1) >> 1); // rows of the top diamond in this column
-    if (ty >= rowTop && ty <= rowBot) {
-      const px = x + 0.5 - 8, py = ty + 0.5 - 1, A = (px / 7 + py / 3.5) / 2, B = (py / 3.5 - px / 7) / 2;
-      const i = Math.max(0, Math.min(6, Math.floor(A * 7))), j = Math.max(0, Math.min(6, Math.floor(B * 7)));
-      putT(x, y, top, wt[0] + i, wt[1] + j, 0, b.faces[2]);
-    } else if (ty > rowBot && ty <= rowBot + V) {
-      const j = ty - rowBot - 1 + (7 - V);
-      if (x <= 7) putT(x, y, left, wl[0] + x - 1, wl[1] + j, 1, b.faces[4]);
-      else putT(x, y, right, wr[0] + x - 8, wr[1] + j, 2, b.faces[0]);
-    }
+  // a block still darker on the whole than a mean of 60 (root.3 is 72) after its faces are shaded by role is lifted a step at a time (at
+  // most two), so it stands off a root.1 slot and its own root.0 outline
+  let S = draw(0);
+  for (let up = 1; up <= 2 && meanLum(S) < LOST; up++) S = draw(up);
+  const on = TOPPER.get(b.key);
+  if (on) for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    const ch = on.px[y][x];
+    if (ch === '.') continue;
+    const [r, g, bb] = entry(on.pal[ch]).rgb, d = (y * 16 + x) * 4;
+    S[d] = r; S[d + 1] = g; S[d + 2] = bb; S[d + 3] = 255;
   }
   ring(S);
   for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
     const s = (((y >> 1) << 4) | (x >> 1)) << 2, d = (y * 32 + x) << 2;
     out[d] = S[s]; out[d + 1] = S[s + 1]; out[d + 2] = S[s + 2]; out[d + 3] = S[s + 3];
   }
+}
+
+const lum = (r: number, g: number, b: number): number => r * 0.3 + g * 0.59 + b * 0.11;
+const LOST = 60;
+function meanLum(S: Uint8ClampedArray): number {
+  let sum = 0, n = 0;
+  for (let p = 0; p < S.length; p += 4) if (S[p + 3]) { sum += lum(S[p], S[p + 1], S[p + 2]); n++; }
+  return n ? sum / n : 255;
 }
 
 /** The palest colour a tile's variant 0 is drawn in, by palette name. */
@@ -176,6 +250,18 @@ function palest(name: string): string | null {
  */
 const FLAT = new Map<string, IconDef>();
 const flat = (key: string, def: IconDef): void => { FLAT.set(key, def); };
+
+/**
+ * A tile's face as a block icon shows it, drawn again at seven by seven where no window of the tile says what the block
+ * is (a log's whole sawn end, a furnace's mouth, a seam of coal): letters of the tile's own palette, and `pal` for any
+ * the drawing adds. The shading by role is laid over it as over any face.
+ */
+const FACE = new Map<string, { pal: Readonly<Record<string, string>>; px: readonly string[] }>();
+const face7 = (name: string, px: readonly string[], pal: Readonly<Record<string, string>> = {}): void => { FACE.set(name, { pal, px }); };
+
+/** A thing standing on a block's top in its icon (the remains a bench is built round), drawn over the cube in the 16 grid. */
+const TOPPER = new Map<string, IconDef>();
+const topper = (key: string, def: IconDef): void => { TOPPER.set(key, def); };
 
 /** Where a face's window is cut from, by tile name, where the search below would pick a weaker place. */
 const CROP: Readonly<Record<string, readonly [number, number]>> = {
@@ -226,33 +312,6 @@ function cropOf(name: string, as: 'top' | 'side' | 'slab'): readonly [number, nu
   return best;
 }
 
-/**
- * root.0 round the silhouette: every drawn pixel that touches the outside (a hole inside, as in leaves or glass,
- * is not the outside) becomes the outline, so the cube keeps its size in the cell.
- */
-function outline(out: Uint8ClampedArray, N = 32): void {
-  const M = N * N, outside = new Uint8Array(M), stack: number[] = [];
-  for (let i = 0; i < N; i++) stack.push(i, (N - 1) * N + i, i * N, i * N + N - 1);
-  while (stack.length) {
-    const p = stack.pop()!;
-    if (outside[p] || out[p * 4 + 3]) continue;
-    outside[p] = 1;
-    const x = p % N, y = (p / N) | 0;
-    if (x > 0) stack.push(p - 1);
-    if (x < N - 1) stack.push(p + 1);
-    if (y > 0) stack.push(p - N);
-    if (y < N - 1) stack.push(p + N);
-  }
-  const edge: number[] = [];
-  for (let p = 0; p < M; p++) {
-    if (!out[p * 4 + 3]) continue;
-    const x = p % N, y = (p / N) | 0;
-    if (x === 0 || y === 0 || x === N - 1 || y === N - 1 || outside[p - 1] || outside[p + 1] || outside[p - N] || outside[p + N]) edge.push(p);
-  }
-  for (const p of edge) { out[p * 4] = OUT[0]; out[p * 4 + 1] = OUT[1]; out[p * 4 + 2] = OUT[2]; }
-  rim(out, edge, N);
-}
-
 /** root.0 on every empty pixel beside the cube (not in a hole of it), so its faces keep every pixel they were laid on. */
 function ring(out: Uint8ClampedArray, N = 16): void {
   const M = N * N, outside = new Uint8Array(M), stack: number[] = [];
@@ -274,34 +333,6 @@ function ring(out: Uint8ClampedArray, N = 16): void {
     if (solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1)) edge.push(p);
   }
   for (const p of edge) { out[p * 4] = OUT[0]; out[p * 4 + 1] = OUT[1]; out[p * 4 + 2] = OUT[2]; out[p * 4 + 3] = 255; }
-  rim(out, edge, N);
-}
-
-const lum = (r: number, g: number, b: number): number => r * 0.3 + g * 0.59 + b * 0.11;
-const RIM_TOP = entry('root.4').rgb, RIM_SIDE = entry('root.3').rgb, DARK = lum(...entry('root.3').rgb);
-
-/**
- * A dark block (the root, black glass, charred wood, the great stones) drawn in root.1 and root.2 inside a root.0
- * outline on a root.3 slot cannot be told from its outline. Its lit side, the texels just inside the outline on the
- * top and the left, is lifted to a rim of root.4 along the top face and root.3 down the left, as a low light would
- * catch it; the shade side is left to the outline.
- */
-function rim(out: Uint8ClampedArray, edge: number[], N = 32): void {
-  const M = N * N, isEdge = new Uint8Array(M);
-  for (const p of edge) isEdge[p] = 1;
-  let sum = 0, n = 0;
-  for (let p = 0; p < M; p++) if (out[p * 4 + 3] && !isEdge[p]) { sum += lum(out[p * 4], out[p * 4 + 1], out[p * 4 + 2]); n++; }
-  if (!n || sum / n >= DARK) return;
-  const lift: [number, readonly number[]][] = [];
-  for (let p = 0; p < M; p++) {
-    if (!out[p * 4 + 3] || isEdge[p]) continue;
-    const x = p % N, y = (p / N) | 0;
-    const above = y > 0 && isEdge[p - N], left = x > 0 && isEdge[p - 1];
-    if (!above && !left) continue;
-    const c = above && y < N / 2 ? RIM_TOP : RIM_SIDE;
-    if (lum(out[p * 4], out[p * 4 + 1], out[p * 4 + 2]) < lum(c[0], c[1], c[2])) lift.push([p, c]);
-  }
-  for (const [p, c] of lift) { out[p * 4] = c[0]; out[p * 4 + 1] = c[1]; out[p * 4 + 2] = c[2]; }
 }
 
 // ---- materials ----
@@ -3097,3 +3128,113 @@ flat('lantern', {
     '................',
   ],
 });
+
+// ---- block icon faces and toppers (generated block: keep between the markers) ----
+// oak_log_top: the whole sawn end: one ring not quite round about a pith off the middle, a lit ray fleck
+face7('oak_log_top', ['bbbkbbb', 'bwwwwwk', 'bwrrrwb', 'kwrpwrb', 'bwrrrlb', 'blwwwwb', 'bkbbbbb']);
+// pine_log_top: close rings round the pith, no heartwood
+face7('pine_log_top', ['bbkbbbb', 'brrrrrb', 'krwwwrk', 'brwprrb', 'brwwwrb', 'brrrrwb', 'bbbkbbb']);
+// pale_log_top: a dark false heart in pale wood under grey bark
+face7('pale_log_top', ['bkbbbkb', 'bwwrwwb', 'kwsssrb', 'brspswb', 'bwsssrk', 'bwrwwwb', 'bbkbbbb']);
+// kapok_log_top: thick bark at the corners round two faint rings
+face7('kapok_log_top', ['bbkbbbb', 'bbwwwbk', 'bwrwwwb', 'kwwlrwb', 'bwrwwwb', 'kbwrwbb', 'bbbkbbb']);
+// rose_log_top: a wide dark heartwood
+face7('rose_log_top', ['kkikkik', 'iwlwwwk', 'kwrrrwi', 'krrprwk', 'kwrrrrk', 'iwwrwlk', 'kkkikkk']);
+// star_log_top: the pith thrown to one side and the rings crowding there
+face7('star_log_top', ['bbkbbbb', 'brrwwwb', 'krpwrwb', 'brswrwk', 'brrwwrb', 'bwrrrwb', 'bbbkbbk']);
+// furnace_front: the mouth nearly as wide as the face under its lit lintel, black inside with ash on its floor
+face7('furnace_front', ['hhhhhha', 'bjjjjjb', 'jrrrrrj', 'jrrrrrj', 'jrrrrrj', 'jrxrxrj', 'jjjjjjj']);
+// coal_ore: a seam of coal in the rock, and a second lump
+face7('coal_ore', ['fflffff', 'fsssfff', 'siikisf', 'siiiisl', 'fssssff', 'ffffsis', 'flfffss']);
+// wardstone: a tall course and a short one, the joints broken
+face7('wardstone', ['hhhhchH', 'aaaacha', 'aaaacha', 'bbbbcab', 'ccccdcc', 'hhchHha', 'abchaab']);
+
+// bench2: the scorched core it is built round: a charred lump split by one ember crack
+topper('bench2', {
+  pal: { K: 'root.0', g: 'stone.face', h: 'stone.sh', f: 'stone.dk', b: 'cinder.lt', a: 'cinder.face', d: 'root.2' },
+  px: [
+    '......KKKK......',
+    '.....KghhfK.....',
+    '....KghbafdK....',
+    '....KhhbaddK....',
+    '....KfaddddK....',
+    '.....KKKKKK.....',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+  ],
+});
+// bench3: the queen spore: a domed cap with a pale glint, its tendrils trailing on the board
+topper('bench3', {
+  pal: { K: 'root.0', l: 'umbra.lt', f: 'umbra.face', s: 'umbra.sh', d: 'umbra.dk', w: 'lumen.lt', t: 'gloom.lt' },
+  px: [
+    '.....KKKKKK.....',
+    '....KllfffsK....',
+    '....KlfwffsK....',
+    '....KssssddK....',
+    '.....KtKKtK.....',
+    '.....KtKKtK.....',
+    '......K..K......',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+  ],
+});
+// bench4: the prism heart: a cluster of three crystal points of different heights on a dark foot
+topper('bench4', {
+  pal: { K: 'root.0', l: 'prism.lt', f: 'prism.face', s: 'prism.sh', d: 'prism.dk' },
+  px: [
+    '.......K........',
+    '......KlK..K....',
+    '...K..KlsKKfK...',
+    '..KlK.KlsKlfK...',
+    '..KlfKKlslsfK...',
+    '...KdsssssdK....',
+    '....KKKKKKK.....',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+  ],
+});
+// bench5: the eclipse ember: a dark disc ringed in violet with one bright point, stood on edge in a wooden cradle
+topper('bench5', {
+  pal: { K: 'root.0', 2: 'root.2', 1: 'root.1', e: 'violet.lt', E: 'eclipse.hi', f: 'timber.sh' },
+  px: [
+    '......KKKK......',
+    '.....K2eeEK.....',
+    '.....Ke11eK.....',
+    '.....Ke11eK.....',
+    '.....K2ee2K.....',
+    '.....KfKKfK.....',
+    '......K..K......',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+  ],
+});
+// ---- end block icon faces ----
