@@ -6272,13 +6272,14 @@ tile('star_log_top', {
 });
 
 // The island tree's leaves, which give light: clumps of leaves in the blue of the islands' metal laid one over
-// another, each lit along the lip that faces the light and shaded under its far lip; a few of the brightest leaves
-// glow, never many, so a crown reads as leaves and not as glitter. Holes through to the still sky have the darkest
-// step beside them. Round 4: three tone groups from a full crown to an open one, read by patches across a canopy;
-// the island flower grows among the leaves only in a rare variant, one cell in twelve. It turns.
+// another, each lit along the lip that faces the light and shaded under its far lip; the lit clumps do not glow; a
+// few of the brightest leaves do, never many, so a crown reads as leaves and not as glitter. Holes through to the
+// still sky have the darkest step beside them. Round 4: three tone groups from a full crown to an open one, read by
+// patches across a canopy; the island flower grows among the leaves only in a rare variant, one cell in twelve. It
+// turns.
 tile('star_leaves', {
   kind: 'leaf', rot: 'turn', rare: 12,
-  pal: { h: { c: 'aether.hi', glow: 1 }, l: { c: 'aether.lt', glow: 0.3 }, f: 'aether.face', s: 'aether.sh', d: 'aether.dk', w: 'snow.hi', o: 'ember.hi' },
+  pal: { h: { c: 'aether.hi', glow: 1 }, l: 'aether.lt', f: 'aether.face', s: 'aether.sh', d: 'aether.dk', w: 'snow.hi', o: 'ember.hi' },
   v: [
     { g: 0,
       px: [
