@@ -124,7 +124,7 @@ export function furnaceScreen(v: FurnaceView, ui: Ui): Node {
   const b = v.b, w = v.words;
   const main: Node[] = [
     bed(10, 29, v.stones, v.heat, (lit) => v.bedTip(lit)),
-    stackSlot(b, { store: 'bed', i: 0 }, { x: 10 + BED_SLOT, y: 29 + BED_SLOT, ramp: 'stone', locked: v.remains ? { key: v.remains, n: 1 } : null, missing: 'scorched_core', tip: () => v.remainsTip() }),
+    stackSlot(b, { store: 'bed', i: 0 }, { x: 10 + BED_SLOT, y: 29 + BED_SLOT, ramp: 'stone', locked: v.remains ? { key: v.remains, n: 1 } : null, noLock: !v.remains, missing: 'scorched_core', tip: () => v.remainsTip() }),
     stackSlot(b, { store: 'ore', i: 0 }, { x: 70, y: 19, ramp: 'stone', silhouette: 'work', showAccepts: true }),
     { ...burnGauge({ x: 71, y: 38, f: v.burn, ramp: 'stone' }), id: `${v.id}.flame`, takes: true, tip: () => v.burnTip() },
     stackSlot(b, { store: 'fuel', i: 0 }, { x: 70, y: 55, ramp: 'stone', silhouette: 'fuel', showAccepts: true }),
