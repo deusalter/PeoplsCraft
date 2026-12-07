@@ -257,6 +257,38 @@ A rare mark at 8 strides is a shape of 5 to 9 texels about two texels wide, as b
 - **A dark ground takes no chips of a far lighter step.** The root's plates put one lit blob on every block; `root.4`
   chips on `root.2` read as salt. Crushed fibre in `root.3` and `root.1` lumps, with two `root.0` pits, does neither.
 
+### R4.10 What the sixth repaint of the fourth list taught
+
+- **Crumbs from a short list of shapes.** Lumps grown or cut at random came out as bars (a 3 by 1 crumb, turned, stripes a
+  field) and pluses. The quiet grain of dirt, sand, snow, the sandstone top, the deep rock, the island soil and the ice
+  is now cut from a fixed set: one texel, two, an ell of three, a square of four, and blocks of five to twelve with their
+  corners off; never a run of three in a line and never a cross.
+- **Both ends of a tile are rare.** The lightest and the darkest step each hold at most 8%, so a group that is darker
+  overall gets there by more of the step next to the ground, and the far step stays a texel at the heart of the larger
+  lumps. Where that far texel is near black beside its lump (root.1 in root.2) it does not read; where it stands off
+  (snow.sh in snow.face, a salt chip on sand) it reads as one dot a lump and is left out, and the variant finds its
+  range another way (the lit step in the sun's crust on the snow, the dip's wall toward the light in shade).
+- **A dark ground takes its range from the dark end.** The deep rock's lit chips of iron.face read as salt; one
+  root.1 texel inside each weathered lump gives the range and is not seen.
+- **Strata belong to a group.** A side whose beds lay at one set of rows in every variant ruled a cliff like a page;
+  each tone group of `sandstone` now lays its beds at its own rows, so inside a patch they run on across every seam and
+  step only along a patch's ragged edge.
+- **Rubble on the shade step.** Stones on the face step read near white at noon and the joints drew a tiled floor; a
+  step down, with the joint on one side only, it is grey rubble and its tone groups show from 34 blocks up.
+- **Cells that wrap.** Plates, stones and crust cut as cells of a pattern that wraps on the tile run on across the
+  block's edge, and a variant with its own cells breaks the lattice that one plate a block with a dark heart drew.
+- **Water and ice.** The water tint of the fourteen living countries keeps its hue and lightness and loses its chroma
+  above 20 to 0.55 (`src/data/biomes.ts`); the tile is broad rounded swells, never flipped. Ice is on the snow ramp a
+  step under the snow: on the aether it was the most saturated tile, on the snow's own steps a frozen lake read as a
+  snowfield.
+- **A mark that reads as a face or a jewel is no mark.** A crescent on a cloud read as an eyebrow, a round lit stone as
+  a pearl, a forked crack as a letter Y. The cloud has no mark (a grouped tile may have no rare variant); the island
+  soil holds a slab with a straight lit top; the ice's crack runs jagged across the sheet.
+- **The rift ramp lost a further two fifths of its chroma** (to about a third of its first): the island soil at noon
+  still read lavender on a cliff of turf sides. It is a grey with a violet cast now.
+- **A path has no ruts.** It turns, and lies every way in the world; it is packed earth a step paler than the soil with
+  loose crumbs on it and a boot print for its mark.
+
 ---
 
 ## 0. What is wrong now
@@ -738,10 +770,10 @@ Columns: **ramps** (main ramp first), **kind** (section 5; a second letter is in
 | `gravel` | stone, root.3 | m | 3 | M | ocean (each pebble lit on its upper lip and shadowed under, so it mirrors only) |
 | `clay` | stone (hi to dk) | w | 2 | T | — |
 | `snow` | snow | m | 4 +3 | M | taiga, tundra, peaks (marked) |
-| `ice` | aether | g | 3 | T | — |
+| `ice` | snow (lt to pit) | g | 3 groups of 2 + 1 | T | — |
 | `mud` | clay (dk, pit), ink, umbra (the pearl) | w | 3 | M | swamp (its water sheets cross the ring in another ramp, so it mirrors only) |
 | `snowy_side` | snow (fringe), timber (soil) | m | 3 | M | tundra |
-| `water` | snow (tint water) | w | 3 | T | — |
+| `water` | snow (tint water) | w | 4 | N | — |
 | `path_top` | timber, clay | m | 3 | T | plains |
 | `salt_crust` | clay (salt, lt, face, sh) | m | 2 | T | beach |
 | `snow_prints` | snow | m | 2 | T | tundra |
@@ -757,7 +789,7 @@ Columns: **ramps** (main ramp first), **kind** (section 5; a second letter is in
 | `deepstone` | root (3, 2, 0), stone.pit | m | 3 | M | — |
 | `scoria` | clay (sh, dk, pit), ink, cinder.sh | m | 3 | T | — |
 | `nightglass` | root (2 to 0), eclipse.pit | g | 2 | T | — |
-| `lava` | cinder (pit to sh), ember (glow) | m | 4 | N | — (every variant lets its channels out at the same edge texels) |
+| `lava` | cinder (pit to sh), ember (glow) | m | 3 groups of 4 + 1 | N | — (wrapping plates, each variant its own; R4.10) |
 | `coal_ore` | stone, root.1, ink | m g | 3 | T | — |
 | `iron_ore` | stone, brick (rust), iron | m t | 3 | T | — |
 | `gold_ore` | stone, gold | m t | 3 | T | — |
@@ -929,7 +961,7 @@ The broken looks are eaten from beneath, in clean bites (nothing on this ground 
 | `star_planks` | aether.lt, snow | m | 2 | N | — |
 | `aetherium_ore` | rift, aether | m t | 3 | T | — |
 | `prismite_ore` | rift, prism | m t | 3 | T | bitten spire |
-| `cloud` | snow (hi, lt), rift.hi | m | 3 | T | — |
+| `cloud` | snow (hi to dk) | m | 4 groups of 2, no rare | T | — |
 | `prism_crystal` | prism (glow) | c | 3 + 1 rare | T | bitten spire |
 | `riftstone` | rift | m | 4 | T | — |
 

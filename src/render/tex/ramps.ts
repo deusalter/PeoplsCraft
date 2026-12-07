@@ -24,7 +24,7 @@ const WORLD = {
   prism: ['#faf3f8', '#e6c9db', '#c99cb9', '#9b6d8d', '#6a4862', '#3f2b3d'],
   eclipse: ['#eadbff', '=violet.lt', '#8b5edf', '=violet.dk', '#3b2071', '#1f1340'],
   gloom: ['#aac6c8', '#7c9ea4', '#57797f', '#3c5760', '#293d48', '#192530'],
-  rift: ['#f2f0f6', '#d6d1e2', '#b8b3c9', '#9089a4', '#68617c', '#433f55'],
+  rift: ['#f2f0f4', '#d5d2dc', '#b7b4c1', '#8f8a9b', '#676373', '#43404d'],
   sky: ['#eafbf4', '#c5e8db', '#9fcabd', '#78a097', '#567470', '#384a4b'],
   brick: ['#e4a184', '#c16f54', '#9e5440', '#793f34', '#552d29', '=timber.pit'],
   straw: ['#f9eab3', '#e4cb84', '#c3a75f', '#967e48', '#675637', '#3f3427'],
