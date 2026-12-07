@@ -105,6 +105,8 @@ export const MOVE_BYTES = 36, SNAP_HEADER = 26, SNAP_PLAYER = 14, SNAP_MOB = 11,
 
 /** Snapshot header, self flags. */
 export const SELF_DEAD = 1, SELF_LOADING = 2, SELF_SLEEPING = 4;
+/** A small feeder of the receiver's own is out in the receiver's realm (docs/rpg/DESIGN.md 6.4: a fire's window refuses a walk). */
+export const SELF_FEEDER = 8;
 /** Snapshot player record, flags (u16). Bits 8 and 9 hold `swingSeq`. */
 export const PF_GROUND = 1, PF_SPRINT = 2, PF_SNEAK = 4, PF_FLY = 8, PF_WATER = 16, PF_DEAD = 32, PF_SLEEP = 64, PF_DIG = 128,
   PF_SWING_SHIFT = 8, PF_SWING_MASK = 0x300, PF_HURT = 0x400, PF_LOADING = 0x800, PF_TP = 0x1000, PF_USING = 0x2000, PF_AWAY = 0x4000;

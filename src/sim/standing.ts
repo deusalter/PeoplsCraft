@@ -6,7 +6,7 @@ import { item } from '../data/items';
 import { SUBJECT } from '../data/codex';
 import {
   BURN_COINS, FORGES, FUEL_DAY_MAX, SHUNNED, FUEL_PER_TOKEN, H_NOTCH, MAX, MIN, MOVE, NIGHT_TOKENS, PRICE, S_NOTCH, type StandingKey,
-  WALK, hNotch, notchOf,
+  WALK, WALK_REFUSED, hNotch, notchOf,
 } from '../data/standing';
 import { tx } from '../core/text';
 import { DARK_MOON_DAY } from './clock';
@@ -347,9 +347,13 @@ export function standingCheat(sim: Sim, a: readonly string[]): string {
 
 // ---- the walkers of sand notch 4 (6.4)
 
+/** Whether a small feeder of the player's own is out in the player's realm, wherever it is. */
+export function feederOut(sim: Sim, p: SimPlayer): boolean {
+  return sim.realms[p.dim].mobs.list.some((m) => m.active && m.owner === p.id);
+}
 /** Why a player may not walk with a fire's people now, or null. */
 export function walkRefusal(sim: Sim, p: SimPlayer): 'feeder' | 'staff' | null {
-  if (sim.realms[p.dim].mobs.list.some((m) => m.active && m.owner === p.id)) return 'feeder';
+  if (feederOut(sim, p)) return 'feeder';
   const h = p.inv.held();
   if (h && item(h.k).weapon?.style === 'magic') return 'staff';
   return null;
@@ -364,7 +368,7 @@ export function walkMsg(sim: Sim, p: SimPlayer, m: C2SOf<'walk'>): boolean {
   const fw = (sim.shared.fireWalk ??= {}), d = day(sim);
   if (fw[camp.key]?.[p.id] === d) return false;
   const why = walkRefusal(sim, p);
-  if (why) { sayAt(sim, body, 'walk_refused'); return false; }
+  if (why) { sayAt(sim, body, 'walk_refused', WALK_REFUSED[why]); return false; }
   // the one asked and the nearest of its fire's other fighters
   const near = (q: Mob): number => Math.hypot(q.x - body.x, q.z - body.z);
   const two = [body, ...realm.mobs.list.filter((q) => q !== body && q.active && q.camp === camp && q.def.key === 'ashen_raider').sort((a, b) => near(a) - near(b))].slice(0, 2);
@@ -374,8 +378,9 @@ export function walkMsg(sim: Sim, p: SimPlayer, m: C2SOf<'walk'>): boolean {
   sayAt(sim, body, 'walk');
   return true;
 }
-function sayAt(sim: Sim, m: Mob, kind: string): void {
-  sim.sink.emit({ dim: 0, x: m.x, y: m.y, z: m.z, r: 40 }, ['sy', m.id, 'fire.say:' + kind, Math.floor(sim.rnd() * 8)]);
+/** A fire body says a line of `fire.say:<kind>`: line `n`, or one by chance. */
+function sayAt(sim: Sim, m: Mob, kind: string, n?: number): void {
+  sim.sink.emit({ dim: 0, x: m.x, y: m.y, z: m.z, r: 40 }, ['sy', m.id, 'fire.say:' + kind, n ?? Math.floor(sim.rnd() * 8)]);
 }
 /** Where each walker is bound this second, and the nest it is breaking (by its cell) with the seconds spent. */
 const walkGoal = new WeakMap<Mob, { tx: number; tz: number; nest: string | null; t: number; foe: number; cd: number; held: number; best: number }>();

@@ -15,6 +15,12 @@ import type { Mob } from '../../src/sim/mobs';
 import { MemStorage, type WorldRecord } from '../../src/sim/storage';
 import { type BlockEnt, EditMaps } from '../../src/sim/voxels';
 import { locate } from '../../src/world/gen/structures';
+import { txLines } from '../../src/core/text';
+import { peopleLine } from '../../src/client/peopletext';
+import { fireAt, fireShop } from '../../src/ui/models/standing';
+import { Inventory } from '../../src/sim/inventory';
+import { rpgEmpty } from '../../src/net/protocol';
+import type { RpgMirror } from '../../src/client/rpg';
 
 const NO_SOURCE: ChunkSource = { request() {}, cancel() {}, poll: () => [], pending: 0, dispose() {} };
 class Flat implements RealmStore {
@@ -145,4 +151,32 @@ test('refused by night, with a small feeder out, with a staff held, and a second
   again.sim.shared.fireWalk = JSON.parse(JSON.stringify(saved.fireWalk));
   again.a.body.teleport(again.body.x + 2, again.body.y, again.body.z);
   assert.equal(walkMsg(again.sim, again.a, { t: 'walk', id: again.body.id }), false, 'after a restart');
+});
+
+test('a refusal names its own cause, over the head and in the window, and the window counts only the player\'s own feeder', () => {
+  const [feederLine, staffLine] = txLines('fire.say:walk_refused');
+  const { sim, a, body } = walkRig();
+  const lines: string[] = [];
+  const emit = sim.sink.emit.bind(sim.sink);
+  sim.sink.emit = (to, ev) => { if (ev[0] === 'sy') lines.push(peopleLine(ev[2] as string, ev[3] as number)!); emit(to, ev); };
+  a.inv.slots[a.inv.sel] = { k: 'iron_staff', n: 1 };
+  for (let i = 0; i < 12; i++) assert.equal(walkMsg(sim, a, { t: 'walk', id: body.id }), false);
+  assert.deepEqual([...new Set(lines)], [staffLine], 'a staff in hand: only the staff line');
+  lines.length = 0;
+  a.inv.slots[a.inv.sel] = null;
+  const w = sim.realms[0].mobs.spawn('m_wisp', a.body.x, a.body.y + 1, a.body.z)!;
+  w.owner = a.id;
+  for (let i = 0; i < 12; i++) assert.equal(walkMsg(sim, a, { t: 'walk', id: body.id }), false);
+  assert.deepEqual([...new Set(lines)], [feederLine], 'a small feeder out: only the feeder line');
+  const m = rpgEmpty() as unknown as RpgMirror, inv = new Inventory(), flags = new Set(['notch:s.2', 'notch:s.4']);
+  const raider = { active: true, id: 7, x: 1, z: 0, def: { key: 'ashen_raider', ai: 'mob' } };
+  const crewFeeder = { active: true, id: 8, x: 0.5, z: 0.5, def: { key: 'm_wisp', ai: 'minion' } };
+  const staffShop = fireShop(m, inv, flags, 'fire', fireAt(0.25, 0, 0, 'iron_staff', false, [raider]))!;
+  assert.equal(staffShop.why, staffLine, 'the window names the staff');
+  assert.equal(staffShop.walk, false);
+  const crewShop = fireShop(m, inv, flags, 'fire', fireAt(0.25, 0, 0, null, false, [raider, crewFeeder]))!;
+  assert.equal(crewShop.why, null, 'a crewmate\'s small feeder beside the player refuses nothing');
+  assert.equal(crewShop.walk, true);
+  const ownShop = fireShop(m, inv, flags, 'fire', fireAt(0.25, 0, 0, 'iron_staff', true, [raider]))!;
+  assert.equal(ownShop.why, feederLine, 'the player\'s own feeder out: the feeder line, the host\'s first test');
 });

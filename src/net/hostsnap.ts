@@ -7,10 +7,11 @@ import { defIndex, type Mob } from '../sim/mobs';
 import type { SimPlayer } from '../sim/player';
 import { STEP } from '../sim/clock';
 import type { Sim } from '../sim/sim';
+import { feederOut } from '../sim/standing';
 import { snapOrigin } from './codec';
 import { Interest } from './interest';
 import { BUF_SNAP, bossKind, FRESH_SECONDS, HURT_SECONDS, MF_ATK, MF_FLEE, MF_FRESH, MF_GROUND, MF_HURT, MF_TALK, MF_TP, PF_AWAY, PF_DEAD, PF_DIG, PF_FLY,
-  PF_GROUND, PF_HURT, PF_LOADING, PF_SLEEP, PF_SNEAK, PF_SPRINT, PF_SWING_SHIFT, PF_TP, PF_USING, PF_WATER, type S2C, SELF_DEAD, SELF_LOADING, SELF_SLEEPING,
+  PF_GROUND, PF_HURT, PF_LOADING, PF_SLEEP, PF_SNEAK, PF_SPRINT, PF_SWING_SHIFT, PF_TP, PF_USING, PF_WATER, type S2C, SELF_DEAD, SELF_FEEDER, SELF_LOADING, SELF_SLEEPING,
   SNAP_EVERY, SWEEP_EVERY } from './protocol';
 import { SnapWriter } from './snapshot';
 import type { Conn } from './transport';
@@ -128,7 +129,7 @@ export class SnapService implements Sink {
   private build(l: Link): ArrayBuffer {
     const sim = this.sim, p = l.p, b = p.body, st = p.stats, realm = sim.realms[p.dim], w = this.writer, tick = sim.tick;
     const ox = snapOrigin(b.x), oz = snapOrigin(b.z);
-    w.begin({ flags: (st.dead ? SELF_DEAD : 0) | (p.loading ? SELF_LOADING : 0) | (p.sleeping ? SELF_SLEEPING : 0), tick, ackMove: p.moveSeq, tp: p.tp,
+    w.begin({ flags: (st.dead ? SELF_DEAD : 0) | (p.loading ? SELF_LOADING : 0) | (p.sleeping ? SELF_SLEEPING : 0) | (feederOut(sim, p) ? SELF_FEEDER : 0), tick, ackMove: p.moveSeq, tp: p.tp,
       hunger: st.hunger, ox, oz, hp: st.hp, mana: st.mana });
     for (const q of l.known.takePlayers(realm, p, this.playerBuf)) {
       const qb = q.body, d = q.dig;

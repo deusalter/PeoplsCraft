@@ -150,6 +150,7 @@ export class Game {
   get spawn(): [number, number, number] | null { return this.invc.bed; }
   /** Recall stone cooldown in seconds; the HUD shades the stone's slot with it. */
   get recallT(): number { return this.invc.recallT; }
+  get feeder(): boolean { return this.invc.feeder; }
   /** Last death as [dimension, x, y, z], shown on the compass until the player walks back to it. */
   get deathAt(): [number, number, number, number] | null { return this.invc.deathAt; }
   /** What the open shop bought from the player and still offers back, oldest first. */

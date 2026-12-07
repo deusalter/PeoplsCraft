@@ -1188,7 +1188,7 @@ File `docs/world/play/text/rpg-standing.json` (part 5):
 | `standing.rise`, `standing.fall` | `h`, `s` | 4 (each a list of 5 to 7 short lines for the page: what raises and lowers it) | label | 60 a line |
 | `folk.loose` | 7 townsfolk x 8 kills (only those a townsperson has seen; the Deserter has none) | 56 | born | 140 |
 | `fire.tell` | 6 living-ground altar kinds | 6 | sand | 160 |
-| `fire.say` | `fuel_taken`, `night_token` (a token shown at dusk; `fire.say:night` is step 4's; both said over the head of the one whose window it is, by `fireNight`), `walk`, `walk_home`, `walk_refused` (a small feeder out or a staff in hand) | 5 | sand | 100 |
+| `fire.say` | `fuel_taken`, `night_token` (a token shown at dusk; `fire.say:night` is step 4's; both said over the head of the one whose window it is, by `fireNight`), `walk`, `walk_home`, `walk_refused` (two lines, said by cause: line 0 a small feeder of the player's own out, line 1 a staff in hand) | 5 | sand | 100 |
 | `eight.born` | 8 bosses (the bestiary step `born` of each of the eight, 0.9) | 8 | born (a householder's account) | 200 |
 | `codex.sand` | `people:sand` (their telling of the stones, notch 5), `site:sand_store` (where their stores lie, notch 3) (0.9) | 2 | sand | 200 |
 | `toast` | `notch_up` ("{people}: {opens}."), `notch_down` | 2 | label | 60 |
@@ -1209,14 +1209,14 @@ interface PeopleView {
 }
 ```
 
-The UI direction drew five segments for every people; householders have four (8.5 lists four openings), so the channel draws `notches` segments. The fire's window reuses the shop model with no goods, `currency: 'ash_token'`, and three buttons: "Fuel for tokens" (`fuel: { have: number; per: 16 } | null`), "A night inside the light" (`night: boolean`, pressable by night with a token) and "Walk with me" (`walk: boolean`, with `why` when refused).
+The UI direction drew five segments for every people; householders have four (8.5 lists four openings), so the channel draws `notches` segments. The fire's window reuses the shop model with no goods, `currency: 'ash_token'`, and three buttons: "Fuel for tokens" (`fuel: { have: number; per: 16 } | null`), "A night inside the light" (`night: boolean`, pressable by night with a token) and "Walk with me" (`walk: boolean`, with `why` when refused: the line of `fire.say:walk_refused` for the cause the host tests first, `WALK_REFUSED` in `src/data/standing.ts`, the feeder line `0` and the staff line `1`; the client knows a small feeder of the player's own is out only from the snapshot's self flag `SELF_FEEDER` (8), set by the host's `feederOut`, since a creature in view does not say whose it is).
 
 ### 6.11 Proof
 
 | Test file | What it asserts |
 | --- | --- |
 | `standing.test.ts` | Each rise and fall of 6.2 from its event, on two players' acts (buying 40 coins: h +2; a burned kill by `b`: s +2, h -1; housing: h +40, s -20; a bait at `altar2`: s -60; breaking a voidkiln: s +15; fuel 8 coal at a fire: s +2 and h -5; 100 coal in one day at four fires: s +20 and h -5 in all; burning 40 coins of store lees at a fire: s +4, h -4; the four moves section 11 sends, each by its hub event sent by hand in the test, since the stones come with part 10: `stoneHeld` h +40 and s -30, `stoneDark` h -20, `spentLeft` h -10, `sitterLost` h -150; and every key of `MOVE` moves exactly the numbers of its row in 6.2); notches set at the thresholds and lost only below 0.9 of them (h at 304, then 290: notch 2 kept; 268: lost); clamping at -500 and 2000; old world seeding from flags; prices at notch 1 and 3 on host and client `goods()` alike; at `notch:s.2` a fire takes 16 fuel for 1 Mūda and, by night, 1 Mūda for a night inside its light (`fed` at once, `dawn` at first light inside the light), and sells nothing |
-| `standing-walkers.test.ts` | At `notch:s.4` by day, `walk` brings two fire bodies with the player; they strike a thornling near the player and break a nest in 4 s; at dusk they go home; they stop at a gate; they go home when the player puts out a small feeder; refused by night, with a small feeder out, with a staff held, and a second time that day, also after a restart |
+| `standing-walkers.test.ts` | At `notch:s.4` by day, `walk` brings two fire bodies with the player; they strike a thornling near the player and break a nest in 4 s; at dusk they go home; they stop at a gate; they go home when the player puts out a small feeder; refused by night, with a small feeder out, with a staff held, and a second time that day, also after a restart; a refusal says the staff line for a staff and the feeder line for a feeder, over the head and in the window, and a crewmate's small feeder beside the player refuses nothing in the window |
 
 Bot scenario `standing` (`scripts/scenarios/standing.ts`): Ada houses a townsperson (guest bed) and buys; Bea fires Pitch arrows and burns three thornlings; both bots' `standing` mirrors agree with `/shared`; Bea drops 16 coal at a fire ring and `/shared` shows s +4 and h -5; a late third bot joins and receives the same standing and notch flags in `welcome`; restart keeps it; cheat to `s 800` and by day Bea asks two walkers, who follow her 20 strides and go home at dusk.
 

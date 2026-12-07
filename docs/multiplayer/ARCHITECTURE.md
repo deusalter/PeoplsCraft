@@ -1252,7 +1252,7 @@ Header, 26 bytes
 | Offset | Size | Type | Field |
 | --- | --- | --- | --- |
 | 0 | 1 | u8 | type = 1 |
-| 1 | 1 | u8 | self flags: bit 0 dead, bit 1 loading, bit 2 sleeping |
+| 1 | 1 | u8 | self flags: bit 0 dead, bit 1 loading, bit 2 sleeping, bit 3 a small feeder of the receiver's own out |
 | 2 | 4 | u32 | `tick` at which the state was sampled |
 | 6 | 2 | u16 | `ackMove`: `seq` of the last movement message applied |
 | 8 | 1 | u8 | `tp`: the player's current teleport id |

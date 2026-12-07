@@ -703,7 +703,7 @@ export class Windows {
   /** What a shop shows of step 5 (docs/rpg/DESIGN.md 5.9, 6.10, 11.9): the townsperson's ask and the give button, a fire's
    *  three buttons, and the sit list, each from `shopModel` and only where its part has filled it. */
   private shopRpg(root: HTMLElement, npc: string): void {
-    const g = this.g, held = g.inv.held(), m = shopModel(g.rpg, g.inv, g.flags, npc, npc === 'fire' ? fireAt(g.clock, g.player.x, g.player.z, held ? held.k : null, g.ents.mobs) : undefined,
+    const g = this.g, held = g.inv.held(), m = shopModel(g.rpg, g.inv, g.flags, npc, npc === 'fire' ? fireAt(g.clock, g.player.x, g.player.z, held ? held.k : null, g.feeder, g.ents.mobs) : undefined,
       { seed: g.seed, gen: g.gen, climate: g.climate, x: g.player.x, z: g.player.z, clock: g.clock });
     if (m.ask) {
       // as wide as the goods below it, so a long ask wraps there and does not push the window wider
