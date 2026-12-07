@@ -2,7 +2,7 @@
 // the composite pass tone-maps and encodes to sRGB.
 import { TABLE_ROWS } from './tex/layout';
 import { KIND_GLSL } from './tex/relief';
-import { JITTER, TONE } from './tex/tone';
+import { CLUMP, JITTER, OCT, SPREAD } from './tex/tone';
 
 export const SKY_COMMON = /* glsl */ `
 uniform vec3 uZenith;
@@ -80,6 +80,7 @@ out vec2 vUv;
 flat out float vMark;     // the layer of the column's country's marked variant of this tile, 0 if none
 flat out float vLayer;
 flat out vec4 vTile;      // first layer of variants 1.., variant count, rotation + 1, tone (render/tex/tone.ts)
+flat out vec4 vTone;      // the tone unpacked: groups, variants a group, rare variants, one cell in N for a rare one
 flat out float vGlowOk;   // the tile is a light (TEXTURES.md 7): only then does its block's glow show
 out float vAux;
 out vec4 vLight;
@@ -117,6 +118,8 @@ void main() {
   vec4 ti = floor(texelFetch(uTileInfo, ivec2(int(aUv.z) & 1023, 0), 0) * 255.0 + 0.5);
   vec4 tn = floor(texelFetch(uTileInfo, ivec2(int(aUv.z) & 1023, ${TABLE_ROWS - 1}), 0) * 255.0 + 0.5);
   vTile = vec4(ti.x + ti.y * 256.0, ti.z, mod(ti.w, 4.0), tn.x + tn.y * 256.0);
+  float tw = vTile.w;
+  vTone = vec4(mod(tw, 8.0), mod(floor(tw / 8.0), 16.0), mod(floor(tw / 128.0), 8.0), floor(tw / 1024.0));
   vGlowOk = step(3.5, ti.w);
   vAux = mod(aUv.w, 256.0) / 255.0;
   // the high byte of aux is the column's country + 1 on a shared ground top (TEXTURES.md 4.1, world/marked.ts)
@@ -154,11 +157,9 @@ export const CHUNK_FRAG = /* glsl */ `
 precision highp float;
 precision highp sampler2DArray;
 precision highp sampler2DShadow;
-precision highp sampler3D;
 uniform sampler2DArray uAtlas;
 uniform sampler2DArray uAtlasF;   // the same tiles with linear and anisotropic filtering
 uniform sampler2DArray uAtlasN;   // per texel: relief normal xy, surface kind and tint, glow (render/tex/relief.ts)
-uniform sampler3D uTone;          // the patch table of tone across blocks (render/tex/tone.ts), one byte a block
 ${KIND_GLSL}
 uniform sampler2DShadow uShadowMap;
 uniform float uShadowOn;
@@ -187,6 +188,7 @@ flat in float vVary;
 flat in float vInner;
 flat in vec2 vCellOrg;
 flat in vec4 vTile;
+flat in vec4 vTone;
 flat in float vGlowOk;
 flat in float vMark;
 ${SKY_COMMON}
@@ -200,17 +202,28 @@ vec3 curve3(vec3 x) { return x * x * (0.35 + 0.65 * x); }
 // Where tileTex last sampled, after variant, mirror and turn: the texel, the layer, and the turned u and v axes (the
 // columns of the turn), so the relief layer is read at the same texel and its normal turned back into uv space
 vec2 gF; float gLayer; vec2 gA0 = vec2(1.0, 0.0), gA1 = vec2(0.0, 1.0);
+// The tone noise of render/tex/tone.ts (kept in step with toneRaw and toneEven there): a hash of a lattice point and
+// a seed, eased between points, two octaves and a clump on the plane x + 0.6 y, z - 0.8 y, spread evenly by SPREAD.
+float tvh(ivec2 c, uint s) { uint x = (uint(c.x) * 0x8da6b343u ^ uint(c.y) * 0xd8163841u ^ s) * 0x2c1b3c6du; return float(x >> 8) * (1.0 / 16777216.0); }
+float tvn(vec2 q, uint s) {
+  vec2 i = floor(q), f = q - i; f = f * f * (3.0 - 2.0 * f);
+  ivec2 c = ivec2(i);
+  return mix(mix(tvh(c, s), tvh(c + ivec2(1, 0), s), f.x), mix(tvh(c + ivec2(0, 1), s), tvh(c + ivec2(1, 1), s), f.x), f.y);
+}
 // The variant of a tile with tone groups (render/tex/tone.ts, kept in step with toneVariant there): a rare variant on
-// one cell in N by a second hash of the cell, else the group the patch table gives the block, moved across a patch
+// one cell in N by a second hash of the cell, else the group the tone noise gives the block, moved across a patch
 // border by the cell's own hash so the border is ragged, and in it the variant the first hash picks.
 float toneVariant(vec2 c, float depth, float h, vec3 p) {
-  float w = vTile.w, G = mod(w, 8.0), P = mod(floor(w / 8.0), 16.0), R = mod(floor(w / 128.0), 8.0), N = floor(w / 1024.0);
+  float G = vTone.x, P = vTone.y, R = vTone.z, N = vTone.w;
   float hr = fract((p.x + p.z) * p.y);
   if (R > 0.5 && hr * N < 1.0) return G * P + min(R - 1.0, floor(hr * N * R));
   // the block's own position: a top carries x and z in uv; a side its horizontal in uv.x and 255 - y in uv.y
   vec3 b = abs(vNormal.y) > 0.5 ? vec3(c.x, depth, c.y) : abs(vNormal.x) > 0.5 ? vec3(depth, 255.0 - c.y, c.x) : vec3(c.x, 255.0 - c.y, depth);
-  int l = int(vLayer + 0.5);
-  float u = texelFetch(uTone, ((ivec3(b) >> 1) + ivec3(l * 37, l * 23, l * 53)) & ${TONE - 1}, 0).r * (255.0 / 256.0) + (fract(h * 61.7) - 0.5) * ${JITTER.toFixed(3)};
+  uint s = uint(vLayer + 0.5) * 0x9e3779b9u;
+  vec2 q = vec2(b.x + 0.6 * b.y, b.z - 0.8 * b.y);
+  float cy = floor(q.y * ${(1 / CLUMP[0]).toFixed(7)});
+  float r = (${OCT.map(([l, w], k) => `${w.toFixed(3)} * tvn(q * ${(1 / l).toFixed(7)}, s ^ ${(Math.imul(k, 0x5bd1e995) >>> 0)}u)`).join(' + ')} + ${CLUMP[1].toFixed(3)} * tvh(ivec2(floor((q.x + cy) * ${(1 / CLUMP[0]).toFixed(7)}), cy), s ^ ${0x7f4a7c15}u)) * ${(1 / (OCT.reduce((a, o) => a + o[1], 0) + CLUMP[1])).toFixed(7)};
+  float u = 1.0 / (1.0 + exp((${SPREAD[0].toFixed(4)} - r) * ${SPREAD[1].toFixed(3)})) + (fract(h * 61.7) - 0.5) * ${JITTER.toFixed(3)};
   return clamp(floor(u * G), 0.0, G - 1.0) * P + mod(floor(h * 512.0), P);
 }
 vec4 tileTex(vec2 uv, float layer) {
@@ -225,7 +238,7 @@ vec4 tileTex(vec2 uv, float layer) {
       // The filter footprint is turned with the picture
       float hb = floor(h * 4096.0);
       if (vTile.y > 1.5) {
-        // a branch, not a select: the patch table is read only by a tile with tone groups (a select may read it always)
+        // a branch, not a select: the tone noise is computed only for a tile with tone groups
         float k;
         if (vTile.w > 0.5) k = toneVariant(cell + vCellOrg, depth, h, p);
         else k = mod(floor(hb / 8.0), vTile.y);

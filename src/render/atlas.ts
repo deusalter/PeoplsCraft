@@ -5,7 +5,6 @@ import * as THREE from 'three';
 import { BIOMES } from '../data/biomes';
 import { BROKEN_LOOK, TEXTURE_NAMES } from '../data/blocks';
 import { type Layout, TABLE_ROWS, layout, layoutTable } from './tex/layout';
-import { TONE, toneTable } from './tex/tone';
 import { decodeMarked } from './tex/map';
 import { reliefLayer, reliefMarked } from './tex/relief';
 import { TS, paintTile } from './textures';
@@ -24,8 +23,6 @@ export class Atlas {
   /** Per name index: variant count, first layer of the further variants, rotation, for the vertex shader; in the
    *  rows below, by country, the layer of the tile's marked variant there. */
   info!: THREE.DataTexture;
-  /** The patch table of tone across blocks (render/tex/tone.ts), read by cell. */
-  tone!: THREE.Data3DTexture;
   /** Average opaque colour per layer (0xRRGGBB), used for particles and map colours. */
   readonly avg: number[] = [];
   lay!: Layout;
@@ -79,13 +76,6 @@ export class Atlas {
     info.magFilter = info.minFilter = THREE.NearestFilter; info.generateMipmaps = false; info.colorSpace = THREE.NoColorSpace;
     info.needsUpdate = true;
     this.info = info;
-    if (!this.tone) {
-      const tone = new THREE.Data3DTexture(toneTable(), TONE, TONE, TONE);
-      tone.format = THREE.RedFormat; tone.type = THREE.UnsignedByteType;
-      tone.magFilter = tone.minFilter = THREE.NearestFilter; tone.generateMipmaps = false; tone.colorSpace = THREE.NoColorSpace;
-      tone.unpackAlignment = 1; tone.needsUpdate = true;
-      this.tone = tone;
-    }
     this.data = data;
   }
 

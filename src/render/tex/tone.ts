@@ -1,16 +1,17 @@
 // Tone across blocks (docs/art/TEXTURES.md, Round 4). A ground tile's variants may be put in tone groups, which differ
-// by broad areas of one ramp step; which group a cell shows is read from a small repeating 3D table of patches, so
-// that uneven patches some 5 to 40 blocks across form on a field and on a cliff face alike, and inside a patch the
-// cell's own hash picks among the group's variants. A variant marked rare is shown on about one cell in `rare`.
-// The table is made once at page start; it chooses pictures, it paints no texel.
+// by broad areas of one ramp step; which group a cell shows is a smooth value noise of the block's position, computed
+// in the chunk shader, so that uneven patches some 5 to 40 blocks across form on a field and on a cliff face alike,
+// and inside a patch the cell's own hash picks among the group's variants. A variant marked rare is shown on about
+// one cell in `rare`. The noise chooses pictures, it paints no texel.
 import type { TileDef } from './map';
 
-/** Side of the cubic table in cells; a cell is two blocks on each axis, so the patches repeat every 128 blocks while
- *  the table stays a quarter of a MiB. */
-export const TONE = 64;
-/** Lattice spacings of the octaves, in table cells (twice that in blocks), and their weights: the broad patches and
- *  their ragged edges. */
-const OCTAVES: readonly [number, number][] = [[16, 1], [8, 0.55], [4, 0.3], [2, 0.16]];
+/** Lattice spacings of the eased octaves in blocks, and their weights: the broad patches and their lobes. Each is
+ *  four hashes a fragment of a grouped tile; a third eased octave cost too much (TEXTURES.md R4.5). */
+export const OCT: readonly (readonly [number, number])[] = [[30, 1], [12, 0.5]];
+/** The ragged edge, for one hash: a value per square of CLUMP[0] blocks, not eased, of weight CLUMP[1]; each row of
+ *  squares is set over by one block from the last, like a bond, so the squares never line up into a grid. */
+export const CLUMP: readonly [number, number] = [2, 0.18];
+const WSUM = OCT.reduce((a, o) => a + o[1], 0) + CLUMP[1];
 
 /** What the chunk shader needs of a tile's tone: groups, variants per group, rare variants, one cell in `every`. */
 export interface Tone { groups: number; per: number; rares: number; every: number }
@@ -51,53 +52,44 @@ export function tonePacked(d: TileDef): number {
   return t ? t.groups + 8 * t.per + 128 * t.rares + 1024 * t.every : 0;
 }
 
-let table: Uint8Array | undefined;
-
-/**
- * The patch table, TONE cubed, one byte a cell: smooth noise that repeats every TONE cells on each axis, its values
- * spread evenly over 0..255 so that a tile of n groups gives each the same share of the ground.
- */
-export function toneTable(): Uint8Array {
-  if (table) return table;
-  const N = TONE, raw = new Float32Array(N * N * N);
-  let seed = 0x6d2b79f5;
-  const rnd = (): number => { seed = (seed + 0x6d2b79f5) | 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  // each octave: random values on a lattice that wraps, eased between lattice points one axis at a time
-  const ease = (t: number): number => t * t * (3 - 2 * t);
-  for (const [step, w] of OCTAVES) {
-    const L = N / step, lat = new Float32Array(L * L * L);
-    for (let i = 0; i < lat.length; i++) lat[i] = rnd();
-    const i0 = new Int32Array(N), i1 = new Int32Array(N), f = new Float32Array(N);
-    for (let x = 0; x < N; x++) { i0[x] = Math.floor(x / step); i1[x] = (i0[x] + 1) % L; f[x] = ease((x % step) / step); }
-    const ax = new Float32Array(L * L * N), ay = new Float32Array(L * N * N);
-    for (let z = 0; z < L; z++) for (let y = 0; y < L; y++) for (let x = 0; x < N; x++) {
-      const r = (z * L + y) * L;
-      ax[(z * L + y) * N + x] = lat[r + i0[x]] + (lat[r + i1[x]] - lat[r + i0[x]]) * f[x];
-    }
-    for (let z = 0; z < L; z++) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-      const a = ax[(z * L + i0[y]) * N + x], b = ax[(z * L + i1[y]) * N + x];
-      ay[(z * N + y) * N + x] = a + (b - a) * f[y];
-    }
-    for (let z = 0; z < N; z++) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-      const a = ay[(i0[z] * N + y) * N + x], b = ay[(i1[z] * N + y) * N + x];
-      raw[(z * N + y) * N + x] += (a + (b - a) * f[z]) * w;
-    }
-  }
-  // spread by rank through a histogram, so every byte value covers the same share of cells
-  let lo = Infinity, hi = -Infinity;
-  for (const v of raw) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
-  const B = 4096, hist = new Uint32Array(B), bin = (v: number): number => Math.min(B - 1, Math.floor(((v - lo) / (hi - lo)) * B));
-  for (const v of raw) hist[bin(v)]++;
-  const cum = new Float64Array(B);
-  let run = 0;
-  for (let i = 0; i < B; i++) { cum[i] = (run + hist[i] / 2) / raw.length; run += hist[i]; }
-  table = new Uint8Array(raw.length);
-  for (let i = 0; i < raw.length; i++) table[i] = Math.min(255, Math.floor(cum[bin(raw[i])] * 256));
-  return table;
+// The noise, as the shader computes it (CHUNK_FRAG in render/shaders.ts): a 32-bit hash of a lattice point and a
+// seed (multiply, xor, multiply and the top bits: the cheapest that showed no rows or diagonals in the field), eased between lattice points. The block's position is first put on a plane, x + 0.6 y and z - 0.8 y, which
+// keeps it two-dimensional and cheap while every axis face (a top and the sides of a cliff alike) still sees it vary
+// both ways along the face, since no face's plane holds the one slant along which it is constant.
+const hash = (x: number, y: number, s: number): number => {
+  const h = Math.imul(Math.imul(x, 0x8da6b343) ^ Math.imul(y, 0xd8163841) ^ s, 0x2c1b3c6d) >>> 0;
+  return (h >>> 8) / 16777216;
+};
+const ease = (t: number): number => t * t * (3 - 2 * t);
+function vnoise(x: number, y: number, s: number): number {
+  const ix = Math.floor(x), iy = Math.floor(y), fx = ease(x - ix), fy = ease(y - iy);
+  const a = hash(ix, iy, s), b = hash(ix + 1, iy, s), c = hash(ix, iy + 1, s), d = hash(ix + 1, iy + 1, s);
+  return a + (b - a) * fx + (c + (d - c) * fx - a - (b - a) * fx) * fy;
+}
+/** The seed of a tile's noise from its layer, so two tiles never share their patches. */
+const seedOf = (layer: number): number => Math.imul(layer, 0x9e3779b9) >>> 0;
+/** The raw noise at a block, 0..1 but not even: most of it lies near the middle. */
+export function toneRaw(layer: number, x: number, y: number, z: number): number {
+  const s = seedOf(layer), qx = x + 0.6 * y, qy = z - 0.8 * y;
+  let v = 0;
+  for (let k = 0; k < OCT.length; k++) v += OCT[k][1] * vnoise(qx / OCT[k][0], qy / OCT[k][0], (s ^ Math.imul(k, 0x5bd1e995)) >>> 0);
+  const cy = Math.floor(qy / CLUMP[0]);
+  v += CLUMP[1] * hash(Math.floor((qx + cy) / CLUMP[0]), cy, (s ^ 0x7f4a7c15) >>> 0);
+  return v / WSUM;
 }
 
-/** Where a tile's patches lie in the table: the same table, shifted by the tile's layer, so two tiles never share them. */
-export const toneShift = (layer: number): [number, number, number] => [(layer * 37) & (TONE - 1), (layer * 23) & (TONE - 1), (layer * 53) & (TONE - 1)];
+/** The noise's median and steepness, measured once on a wide sample of positions and seeds: a logistic through its
+ *  median and quartiles spreads it near evenly over 0..1, so that n groups share the ground near evenly. A table of
+ *  knots read at a computed index spread it exactly, for a tenth of a millisecond more. */
+export const SPREAD: readonly [number, number] = (() => {
+  const v: number[] = [];
+  for (let l = 0; l < 8; l++) for (let z = 0; z < 160; z++) for (let x = 0; x < 160; x++) v.push(toneRaw(l * 13 + 5, x * 3 + l * 911, (l * 7) % 40, z * 3 - l * 577));
+  v.sort((a, b) => a - b);
+  const at = (f: number): number => v[Math.floor(f * (v.length - 1))];
+  return [+at(0.5).toFixed(4), +((2 * Math.log(3)) / (at(0.75) - at(0.25))).toFixed(3)];
+})();
+/** The noise spread evenly over 0..1. */
+export const toneEven = (raw: number): number => 1 / (1 + Math.exp(-(raw - SPREAD[0]) * SPREAD[1]));
 
 /**
  * The variant a cell shows, as the chunk shader picks it, for the gallery: the cell's block position, the tile's
@@ -105,8 +97,7 @@ export const toneShift = (layer: number): [number, number, number] => [(layer * 
  */
 export function toneVariant(t: Tone, layer: number, x: number, y: number, z: number, hv: number, hr: number): number {
   if (t.rares && hr * t.every < 1) return t.groups * t.per + Math.min(t.rares - 1, Math.floor(hr * t.every * t.rares));
-  const [ox, oy, oz] = toneShift(layer), m = TONE - 1, T = toneTable();
-  const u = T[(((((z >> 1) + oz) & m) * TONE + (((y >> 1) + oy) & m)) * TONE) + (((x >> 1) + ox) & m)] / 256 + (fract(hv * 61.7) - 0.5) * JITTER;
+  const u = toneEven(toneRaw(layer, x, y, z)) + (fract(hv * 61.7) - 0.5) * JITTER;
   const g = Math.max(0, Math.min(t.groups - 1, Math.floor(u * t.groups)));
   return g * t.per + (Math.floor(hv * 512) % t.per);
 }

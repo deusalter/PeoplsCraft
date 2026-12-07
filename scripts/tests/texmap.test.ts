@@ -9,7 +9,7 @@ import { ITEM_LIST } from '../../src/data/items';
 import { ICONS, TILES, decode, mapErrors } from '../../src/render/tex';
 import { GLOW_TILES as GLOW_OK } from '../../src/render/tex/glow';
 import { RESERVED, entry, rampOf } from '../../src/render/tex/ramps';
-import { toneErrors, toneOf, tonePacked, toneTable, toneVariant } from '../../src/render/tex/tone';
+import { toneErrors, toneEven, toneOf, tonePacked, toneRaw, toneVariant } from '../../src/render/tex/tone';
 
 const TILE_NAMES = [...TEXTURE_NAMES, ...Object.values(BROKEN_LOOK)];
 const ICON_KEYS = ITEM_LIST.filter((i) => i.icon).map((i) => i.key);
@@ -186,8 +186,15 @@ test('tone groups and rare variants are laid out as the chunk shader reads them 
   assert.ok(toneErrors('t', def([{ g: 0 }, { g: 1 }, { rare: true }])).length, 'a rare variant with no rarity');
   assert.ok(toneErrors('t', def([{ rare: true }, { g: 0 }], 8)).length, 'v[0] rare');
   assert.equal(toneErrors('t', def([{ g: 0 }, { g: 1 }, { rare: true }], 8)).length, 0);
-  // the patch table spreads its values evenly, so n groups share the ground evenly
-  const T = toneTable(), h = new Uint32Array(4);
-  for (const v of T) h[v >> 6]++;
-  for (const c of h) assert.ok(Math.abs(c / T.length - 0.25) < 0.01, `patch table quarters ${[...h].join(' ')}`);
+  // the tone noise, spread by its logistic, shares the ground evenly among n groups, on ground and on a cliff alike,
+  // at positions and layers the knots were not measured on
+  for (const face of ['top', 'side']) {
+    const h = new Uint32Array(4);
+    let n = 0;
+    for (let l = 200; l < 212; l++) for (let a = 0; a < 120; a++) for (let b = 0; b < 120; b++) {
+      const u = face === 'top' ? toneEven(toneRaw(l, 4000 + a * 2, 70, -3000 + b * 2)) : toneEven(toneRaw(l, 4000 + a * 2, 10 + b, 900));
+      h[Math.min(3, Math.floor(u * 4))]++; n++;
+    }
+    for (const c of h) assert.ok(Math.abs(c / n - 0.25) < 0.04, `tone noise quarters on a ${face}: ${[...h].join(' ')}`);
+  }
 });
