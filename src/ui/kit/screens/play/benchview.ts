@@ -76,7 +76,7 @@ export function benchScreen(v: BenchView, ui: Ui): Node {
       paint: (s, live) => progressArrow({ x: 0, y: 0, f: v.working ? Math.min(1, (live.t - v.since) / WORK_S) : 0, ramp: 'stone' }).paint!(s, live),
     },
     // the quench, joined to nothing: it may be left empty, as the pot's salt is
-    stackSlot(b, { store: 'quench', i: 0 }, { x: 99, y: 37, ramp: 'stone', showAccepts: true, tip: () => (b.hand.get({ store: 'quench', i: 0 }) ? b.hand.tip(b.hand.get({ store: 'quench', i: 0 })!, 'slot', [], { store: 'quench', i: 0 }) : v.quenchTip()) }),
+    stackSlot(b, { store: 'quench', i: 0 }, { x: 99, y: 37, ramp: 'stone', silhouette: 'quench', showAccepts: true, tip: () => (b.hand.get({ store: 'quench', i: 0 }) ? b.hand.tip(b.hand.get({ store: 'quench', i: 0 })!, 'slot', [], { store: 'quench', i: 0 }) : v.quenchTip()) }),
     // What comes out: before a working the piece's silhouette; after one the piece whole as the working left it, in its
     // grade, so that a working is seen to have done something. Drawn flat both times, a working changed only "12 left".
     v.came

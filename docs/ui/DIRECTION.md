@@ -786,7 +786,7 @@ The hover changes the floor under the icon and nothing else. It does not tint th
 
 ### 5.5 Silhouettes of empty slots
 
-An empty slot that takes one kind of thing shows that thing as a silhouette in `dk` on the floor (`sh` under the pointer, on the hovered floor of `lt`). Nine exist. Head, body, legs:
+An empty slot that takes one kind of thing shows that thing as a silhouette in `dk` on the floor (`sh` under the pointer, on the hovered floor of `lt`). Ten exist. Head, body, legs:
 
 ```
      0         1         2         3         4         5       
@@ -863,6 +863,34 @@ A bar, a key, a piece to rework:
  17  311111111111111111..311111111111111111..311111111111111111
 ```
 `. nothing  1 hi  3 face  4 sh  5 dk  6 pit   (digits are tones of the host slab's ramp; shown in timber)`
+
+The quench, a drop of water, on the sealed bench's slot that may be left empty:
+
+```
+     0         1
+     012345678901234567
+  0  666666666666666663
+  1  644444444444444441
+  2  644444445544444441
+  3  644444445544444441
+  4  644444455554444441
+  5  644444455554444441
+  6  644444555555444441
+  7  644444555555444441
+  8  644445555555544441
+  9  644445554555544441
+ 10  644455545555554441
+ 11  644455545555554441
+ 12  644455455555554441
+ 13  644445555555554441
+ 14  644444555555544441
+ 15  644444455555444441
+ 16  644444444444444441
+ 17  311111111111111111
+```
+`. nothing  1 hi  3 face  4 sh  5 dk  6 pit   (digits are tones of the host slab's ramp; shown in timber)`
+
+A thing built into a locked slot (5.4) is drawn as the silhouette of its own icon in `ink.faded` (`root.4` on a dark plate) under the lock: drawn whole in its colours, the remains built into the sealed bench read as a thing lying in the slot that could be taken. A built-in thing that is a part of the work and has no lock, as the remains a joining runs through, is drawn whole.
 
 ### 5.6 Button
 
@@ -3063,12 +3091,13 @@ Size 176 by 166. Material: stone. Anchor: centre of the screen.
 | Q1 | text | 8 | 6 | 100 | 10 | the bench's name |
 | Q4 | slots | 21 | 17 | 18 | 18 | the piece to rework, blade silhouette |
 | Q3 | rule | 39 | 25 | 8 | 2 | cut line, the full span between the slots |
-| Q2 | slots | 47 | 17 | 18 | 18 | the remains built in, locked |
+| Q2 | slots | 47 | 17 | 18 | 18 | the remains built in, locked: the silhouette of its icon in `ink.faded` under the lock (5.5) |
 | Q14 | rule | 65 | 25 | 8 | 2 | cut line |
 | Q5 | slots | 73 | 17 | 18 | 18 | a bar of the same metal, bar silhouette |
 | Q6 | flame | 24 | 36 | 13 | 15 | burn gauge, under the piece |
 | Q7 | slots | 21 | 53 | 18 | 18 | fuel |
 | Q8 | arrow | 97 | 19 | 22 | 15 | progress arrow, on the row it reads from |
+| Q16 | slots | 99 | 37 | 18 | 18 | the quench, under the arrow, a drop silhouette (5.5); it may be left empty. Its tooltip names it and says what working without it does. With no silhouette and no label it read as a slot left over |
 | Q9 | bigslot | 128 | 13 | 26 | 26 | the piece as it comes out |
 | Q10 | button | 128 | 43 | 40 | 14 | "Work it", 4 under the result and left-aligned with it, its right edge on the title margin at 168; disabled until piece, bar and fuel are in. Wider and right-aligned with the result, its left edge stood under nothing |
 | Q15 | text | 47 | 59 | | 20 | what a working takes and gives, under the remains, so that it is weighed before "Work it" is pressed: "Costs 1 Iron Bar, 1 Coal" (the bar the piece's metal asks for, the fuel laid in) in ink, and 10 under it "Rolls a new modifier" in ink.faded |

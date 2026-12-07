@@ -3,7 +3,7 @@ import { type PixelMap, pixmap } from '../pixmap';
 // The silhouettes of empty slots (5.5), 16 by 16, drawn flat in the host ramp's `sh` on the slot's floor.
 function mask(rows: string[], name: string): PixelMap { return pixmap({ rows, key: { '#': 'tint' } }, `silhouette.${name}`); }
 
-export type SilhouetteName = 'head' | 'body' | 'legs' | 'trinket' | 'work' | 'fuel' | 'bar' | 'key' | 'rework';
+export type SilhouetteName = 'head' | 'body' | 'legs' | 'trinket' | 'work' | 'fuel' | 'bar' | 'key' | 'rework' | 'quench';
 
 export const SILHOUETTES: Record<SilhouetteName, PixelMap> = {
   head: mask([
@@ -168,4 +168,23 @@ export const SILHOUETTES: Record<SilhouetteName, PixelMap> = {
     '................',
     '................',
   ], 'rework'),
+  // A drop of water: the quench, which may be left empty, as the pot's salt is.
+  quench: mask([
+    '................',
+    '.......##.......',
+    '.......##.......',
+    '......####......',
+    '......####......',
+    '.....######.....',
+    '.....######.....',
+    '....########....',
+    '....###.####....',
+    '...###.######...',
+    '...###.######...',
+    '...##.#######...',
+    '....#########...',
+    '.....#######....',
+    '......#####.....',
+    '................',
+  ], 'quench'),
 };

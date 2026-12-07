@@ -119,7 +119,10 @@ export function paintSlot(s: Surface, o: Omit<SlotOpts, 'x' | 'y'>, live: Live):
   else if (live.focus) ring(s, 1, 1, f, f, 'salt');
   const at = o.large ? 5 : 1;
   const sil: Colour = dark ? (live.hover ? 'root.4' : 'root.3') : tone(ramp, live.hover ? 'sh' : 'dk');
-  if (o.stack) {
+  // A thing built in and locked is its silhouette in faded ink under the lock: in full colour it read as a thing lying
+  // in the slot that could be taken. One that is a part of the work (no lock) is drawn whole.
+  if (o.stack && o.mark === 'locked' && !o.noLock) s.icon(o.stack.icon, at, at, 'flat', dark ? 'root.4' : 'ink.faded');
+  else if (o.stack) {
     s.icon(o.stack.icon, at, at);
     // Inside a frame the count steps in once more, so that its shadow ends inside the frame and never runs through it.
     paintCount(s, o.stack.n, size - (framed ? 4 : 3), size - (framed ? 4 : 3));
