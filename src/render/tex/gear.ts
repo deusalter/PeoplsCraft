@@ -1805,192 +1805,192 @@ icon('cairn_totem', {
 
 // ---- melee armour, helm ----
 
-// An iron helm: a forged dome riveted along its brow band, a T-shaped sight, cheek guards stepping down
-// at each side with the neck open between them.
+// An iron helm: a forged dome riveted along its brow band, a nasal bar down between the eyes, cheek guards stepping
+// down at each side with the neck open between them.
 icon('iron_melee_0', {
-  pal: { K: 'root.0', a: 'iron.dk', b: 'iron.face', c: 'iron.hi', d: 'iron.lt', e: 'iron.pit', f: 'iron.sh' },
+  pal: { K: 'root.0', H: 'iron.hi', L: 'iron.lt', F: 'iron.face', S: 'iron.sh' },
   px: [
     '................',
-    '....KKKKKKKK....',
-    '...KcdddffffK...',
-    '..KdbbbbbbbbfK..',
-    '.KdbbbbbbbbbbfK.',
-    '.KdcbbbcfbbbffK.',
-    '.KdbbbbbbbbbbfK.',
-    '.KdbeeeeeeeebfK.',
-    '.KdbbbbeebbbbfK.',
-    '.KdbbbbeebbbbfK.',
-    '..KdbbbeebbbfK..',
-    '..KdbbKKKKbbfK..',
-    '..KdbfK..KabfK..',
-    '...KfK....KaK...',
-    '....K......K....',
+    '.....KKKKKK.....',
+    '....KLLLFFFK....',
+    '...KLHFFSSLFK...',
+    '..KLFFFFSSSSFK..',
+    '..KLFFFFSSSSFK..',
+    '.KLLHLHLFLFLFFK.',
+    '.KLFKKKLFKKKSFK.',
+    '.KLFK.KLFK.KSFK.',
+    '.KLFFKKSSKKSSFK.',
+    '.KLFFK.KK.KSSFK.',
+    '.KLFSK....KSSFK.',
+    '..KSK......KSK..',
+    '...K........K...',
+    '................',
     '................',
   ],
 });
 
-// A lumenite helm: cleaved from the gem in flat planes, its top cut square, a ridge down the middle
-// where the lit plane meets the shaded one, a thin sight, the planes closing to a point at the chin.
+// A lumenite helm: cleaved from the gem in flats, its top cut square with a low ridge on it, the sides straight, a
+// T of open face cut through the front, the cheeks squared off below.
 icon('lumenite_melee_0', {
-  pal: { K: 'root.0', a: 'lumen.face', b: 'lumen.hi', c: 'lumen.lt', d: 'lumen.pit', e: 'lumen.sh' },
+  pal: { K: 'root.0', H: 'lumen.hi', L: 'lumen.lt', F: 'lumen.face', S: 'lumen.sh' },
   px: [
     '................',
-    '....KKKKKKKK....',
-    '...KcccceeeeK...',
-    '..KbcccceeeeeK..',
-    '.KbccccceeeeeeK.',
-    '.KccccaaaaeeeeK.',
-    '.KccddddddddeeK.',
-    '.KcccaaaaaaeeeK.',
-    '..KccaaaaaaeeK..',
-    '...KccaaaaeeK...',
-    '....KcaaaaeK....',
-    '.....KcaaeK.....',
     '......KKKK......',
+    '....KKHLSFKK....',
+    '...KHLLLSSSFK...',
+    '..KHLLLLSSSSFK..',
+    '..KLLLLLSSSSSK..',
+    '..KLLKKKKKKSSK..',
+    '..KLLLKLSKSSSK..',
+    '..KLLLKLSKSSSK..',
+    '..KLLLKLSKSSSK..',
+    '..KLLLKKKKSSSK..',
+    '..KSSSK..KSSSK..',
+    '...KKK....KKK...',
     '................',
     '................',
     '................',
   ],
 });
 
-// A cinder helm: low and heavy, a thick brow jutting over a sight sunk in its shadow, a broad face plate,
-// its bottom lip still hot.
+// A cinder helm: a heavy great helm of the dark metal, round on top, a thick brow over a sight sunk in its shadow, the
+// brow's edge still hot, a bar of the metal down the middle of the face and the jaw drawn in under it.
 icon('cinder_melee_0', {
-  pal: { K: 'root.0', a: 'cinder.dk', b: 'cinder.face', c: 'cinder.hi', d: 'cinder.lt', e: 'cinder.pit', f: 'cinder.sh', g: 'ember.lt' },
+  pal: { K: 'root.0', F: 'cinder.face', S: 'cinder.sh', D: 'cinder.dk', L: 'cinder.lt' },
   px: [
     '................',
     '................',
-    '......KKKK......',
-    '.....KddffK.....',
-    '....KdbbbbfK....',
-    '...KdbbbbbbfK...',
-    '..KdbbbbbbbbfK..',
-    '.KcdddddffffffK.',
-    '.KaeeeeeeeeeeaK.',
-    '..KdbbebbebbfK..',
-    '..KdbbbbbbbbfK..',
-    '..KdbbbbbbbbfK..',
-    '...KggggggggK...',
+    '.....KKKKKK.....',
+    '....KFFFSSSK....',
+    '...KFSSSDDDSK...',
+    '..KFSSSSDDDDSK..',
+    '.KFSSSSDDDDDDSK.',
+    '.KLLLLLDDLLLLLK.',
+    '.KDKKKKDDKKKKDK.',
+    '.KFSSSSDDDDDDSK.',
+    '.KFSSSSDDDDDDSK.',
+    '..KFSSSDDDDDSK..',
+    '...KDDDDDDDDK...',
     '....KKKKKKKK....',
     '................',
     '................',
   ],
 });
 
-// An umbrite helm: a round dome of the hollow metal with a sight across it, its cheek pieces curling
-// outward into tubes that show their hollow.
+// An umbrite helm: a round dome of the hollow metal with a thin fin of it standing up over the crown, a sight across
+// it, and cheek pieces that curl outward at the jaw into hooks that show their hollow.
 icon('umbrite_melee_0', {
-  pal: { K: 'root.0', a: 'umbra.face', b: 'umbra.lt', c: 'umbra.pit', d: 'umbra.sh' },
+  pal: { K: 'root.0', H: 'umbra.hi', L: 'umbra.lt', F: 'umbra.face', S: 'umbra.sh', D: 'umbra.dk' },
   px: [
     '................',
-    '.....KKKKKK.....',
-    '....KbbbdddK....',
-    '...KbaaaaaadK...',
-    '..KbaaaaaaaadK..',
-    '..KbaaaaaaaadK..',
-    '..KbccccccccdK..',
-    '..KbaaaaaaaadK..',
-    '.KbaaaaaaaaaadK.',
-    'KbcbaaaaaaaadcdK',
-    'KbcKbaaaaaadKcdK',
-    '.KbKKbaaaadKKdK.',
-    '..K..KbaadK..K..',
-    '......KKKK......',
+    '.......KK.......',
+    '......KHLK......',
+    '.....KKLFKK.....',
+    '....KLLLFFFK....',
+    '...KLFFFSSSFK...',
+    '..KLFFFFSSSSFK..',
+    '..KLKKKKKKKKFK..',
+    '..KLFFFFSSSSFK..',
+    '..KLFFFFSSSSFK..',
+    '..KLFFKKKKSSFK..',
+    '.KLDSK....KSDFK.',
+    '.KDKK......KKDK.',
+    '..K..........K..',
     '................',
     '................',
   ],
 });
 
-// A noctrium helm: narrow and hard, drawn up into a tall pointed crown and down to a point at the chin,
-// a thin sight across it.
+// A noctrium helm: narrow and hard, drawn up into a tall point over the crown, a thin sight, and the cheek pieces
+// drawn down to two long points with the throat open between them.
 icon('noctrium_melee_0', {
-  pal: { K: 'root.0', a: 'noct.face', b: 'noct.lt', c: 'noct.pit', d: 'noct.sh' },
+  pal: { K: 'root.0', H: 'noct.hi', L: 'noct.lt', F: 'noct.face', S: 'noct.sh' },
   px: [
-    '......KbdK......',
-    '......KbdK......',
-    '.....KbaadK.....',
-    '.....KbaadK.....',
-    '....KbaaaadK....',
-    '...KbaaaaaadK...',
-    '...KbaaaaaadK...',
-    '..KbaccccccadK..',
-    '..KbaaaaaaaadK..',
-    '..KbaaaaaaaadK..',
-    '...KbaaaaaadK...',
-    '...KbaaaaaadK...',
-    '....KbaaaadK....',
-    '.....KbaadK.....',
-    '......KKKK......',
+    '................',
+    '.......KK.......',
+    '......KHLK......',
+    '.....KLLFFK.....',
+    '.....KLFSFK.....',
+    '....KLFFSSFK....',
+    '...KLFFFSSSFK...',
+    '...KLKKKKKKFK...',
+    '...KLFFFSSSFK...',
+    '...KLFFKKSSFK...',
+    '...KLFK..KSFK...',
+    '...KLFK..KSFK...',
+    '....KSK..KSK....',
+    '.....K....K.....',
+    '................',
     '................',
   ],
 });
 
-// An aether helm: light and long, open work: a crest of thin fins standing apart over the crown, slots
-// cut down each cheek, its lower edge left as bars.
+// An aether helm: a light round cap, two thin wings of the metal swept up from its sides, the face open under a thin
+// brow band, cheek bars of the metal down each side.
 icon('aether_melee_0', {
-  pal: { K: 'root.0', a: 'aether.face', b: 'aether.lt', c: 'aether.pit', d: 'aether.sh' },
+  pal: { K: 'root.0', H: 'aether.hi', L: 'aether.lt', F: 'aether.face', S: 'aether.sh' },
   px: [
-    '....KbKbdKdK....',
-    '...KbKbKKdKdK...',
-    '...KbKbaadKdK...',
-    '..KbbbaaaadddK..',
-    '.KbaaaaaaaaaadK.',
-    '.KbaaaaaaaaaadK.',
-    '.KbaccccccccadK.',
-    '.KbaaaaaaaaaadK.',
-    '.KbKaaaaaaaaKdK.',
-    '.KbKaaaaaaaaKdK.',
-    '.KbKaaaaaaaaKdK.',
-    '..KbaKaKKaKadK..',
-    '...KK.K..K.KK...',
+    '................',
+    '..K..........K..',
+    '.KHK.KKKKKK.KLK.',
+    '.KLKKLLLFFFKKFK.',
+    '.KLLLFFFSSSFFFK.',
+    '..KLFFFFSSSSFK..',
+    '..KLFFFFSSSSFK..',
+    '..KLLLLLFFFFFK..',
+    '..KLKKKKKKKKFK..',
+    '..KLK......KFK..',
+    '..KLFK....KSFK..',
+    '...KK......KK...',
+    '................',
     '................',
     '................',
     '................',
   ],
 });
 
-// A prism helm: crystal grown up through the crown in three spires and through each cheek, the metal
-// closed round it.
+// A prism helm: a round helm with one spire of the islands' crystal grown up through the crown, the metal closed round
+// its foot, the face open under the brow.
 icon('prism_melee_0', {
-  pal: { K: 'root.0', a: 'prism.face', b: 'prism.hi', c: 'prism.lt', d: 'prism.pit', e: 'prism.sh' },
+  pal: { K: 'root.0', c: 'prism.hi', d: 'prism.lt', L: 'prism.lt', F: 'prism.face', S: 'prism.sh' },
   px: [
-    '...K..KbbK..K...',
-    '..KbK.KbbK.KbK..',
-    '.KbcKKccceKKcbK.',
-    '.KccccaaaaeeecK.',
-    '.KcaaaaaaaaaaeK.',
-    '.KcaaaaaaaaaaeK.',
-    '.KcaddddddddaeK.',
-    '.KcaaaaaaaaaaeK.',
-    '.KcaabaaaabaaeK.',
-    '.KcacaaaaaacaeK.',
-    '..KcaaaaaaaaeK..',
-    '...KcaaaaaaeK...',
-    '....KKKKKKKK....',
+    '................',
+    '.......KK.......',
+    '......KcdK......',
+    '.....KccddK.....',
+    '....KKccddKK....',
+    '...KLLccddFFK...',
+    '..KLFFFFSSSSFK..',
+    '..KLFFFFSSSSFK..',
+    '..KLFKKKKKKSFK..',
+    '..KLFK....KSFK..',
+    '..KLFFK..KSSFK..',
+    '..KSSSK..KSSSK..',
+    '...KKK....KKK...',
     '................',
     '................',
     '................',
   ],
 });
 
-// An eclipse helm: violet metal veined with the lees down its middle and over the brow, flaring wide
-// at its foot.
+// An eclipse helm: violet iron veined with lees down the middle, a crescent rising off it with its two horns curving
+// in over the crown, a dark sight across it and the cheeks closing below.
 icon('eclipse_melee_0', {
-  pal: { K: 'root.0', a: 'eclipse.dk', b: 'eclipse.face', c: 'eclipse.lt', d: 'eclipse.pit', e: 'eclipse.sh', f: 'violet.lt' },
+  pal: { K: 'root.0', H: 'eclipse.lt', L: 'eclipse.face', F: 'eclipse.sh', S: 'eclipse.dk', v: 'eclipse.lt' },
   px: [
     '................',
+    '..KK........KK..',
+    '.KHLK......KFLK.',
+    '.KLK..KKKK..KFK.',
+    '.KLLKKvvLLKKFFK.',
+    '..KLLLFvLSFFFK..',
+    '..KLFFFFSSSSFK..',
+    '..KLKKKKKKKKFK..',
+    '..KLFFFvLSSSFK..',
+    '..KLFFFFSSSSFK..',
+    '...KLFFFSSSFK...',
+    '....KSSSSSSK....',
     '.....KKKKKK.....',
-    '....KccceeeK....',
-    '...KcbbbbbbeK...',
-    '..KcbfbbbbfbeK..',
-    '..KcbfbbbbfbeK..',
-    '..KcbddddddbeK..',
-    '.KcbbfbbbbfbbeK.',
-    '.KcbbbfbbfbbbeK.',
-    'KcbbbbfbbfbbbbeK',
-    'KcbbbbbffbbbbbeK',
-    'KceeeeeeaaaaaaeK',
-    '.KKKKKKKKKKKKKK.',
     '................',
     '................',
     '................',
@@ -2387,191 +2387,191 @@ icon('eclipse_melee_2', {
 
 // ---- ranged armour, hood ----
 
-// Iron hood: a round coif of small riveted plates in rows, the face open and dark, falling to a short
-// square cape at the shoulders.
+// An iron-brimmed hood: grey cloth cut to a peak, a riveted iron band round the face that stands out at the sides as a
+// short brim, the face in shadow under it, the drape falling close to the collar.
 icon('iron_ranged_0', {
-  pal: { K: 'root.0', a: 'iron.dk', b: 'iron.face', c: 'iron.lt', d: 'iron.pit', e: 'iron.sh' },
+  pal: { K: 'root.0', H: 'iron.hi', L: 'iron.lt', F: 'iron.face', S: 'iron.sh', D: 'iron.dk', P: 'stone.pit' },
   px: [
+    '................',
+    '.......KK.......',
+    '......KLFK......',
+    '.....KLFSFK.....',
+    '..KKKLFFSSFKKK..',
+    '.KHLLHLLFFLFFLK.',
+    '..KLFDDDDDDSFK..',
+    '..KLFDPPPPDSFK..',
+    '..KLFDPPPPDSFK..',
+    '..KLFDPPPPDSFK..',
+    '..KLFDPPPPDSFK..',
+    '..KLFFDDDDSSFK..',
+    '..KSSSSSSSSSSK..',
+    '...KKKKKKKKKK...',
+    '................',
+    '................',
+  ],
+});
+
+// A lumenite hood: a cowl stiffened with cleaved flats of the gem, cut to a point at the crown, widest at the cheek
+// and cut in again to the throat, the face opening square in its shadow.
+icon('lumenite_ranged_0', {
+  pal: { K: 'root.0', H: 'lumen.hi', L: 'lumen.lt', F: 'lumen.face', S: 'lumen.sh', D: 'lumen.dk', P: 'lumen.pit' },
+  px: [
+    '................',
+    '.......KK.......',
+    '......KHFK......',
+    '.....KLLSSK.....',
+    '....KLLLSSSK....',
+    '...KLLLLSSSSK...',
+    '..KLLDDDDDDSSK..',
+    '.KLLLDPPPPDSSSK.',
+    '.KLLLDPPPPDSSSK.',
+    '.KLLLDPPPPDSSSK.',
+    '..KLLDPPPPDSSK..',
+    '...KLLDDDDSSK...',
+    '....KSSSSSSK....',
     '.....KKKKKK.....',
-    '....KccceeeK....',
-    '...KcbbbbbbeK...',
-    '..KcababbabaeK..',
-    '..KcbbddddbbeK..',
-    '.KcabddddddbaeK.',
-    '.KcbbddddddbbeK.',
-    '.KcabddddddbaeK.',
-    '.KcbbKddddKbbeK.',
-    '.KcbbbbbbbbbbeK.',
-    '.KcababaababaeK.',
-    '.KcbbbbbbbbbbeK.',
-    '.KeeeeeeaaaaaaK.',
+    '................',
+    '................',
+  ],
+});
+
+// A cinder hood: of char-dark hide, close and round over the head, the face deep in it, and a heavy drape spread wide
+// over the shoulders, its hem still hot.
+icon('cinder_ranged_0', {
+  pal: { K: 'root.0', F: 'cinder.face', S: 'cinder.sh', D: 'cinder.dk', L: 'cinder.lt', P: 'cinder.pit' },
+  px: [
+    '................',
+    '................',
+    '.....KKKKKK.....',
+    '....KFFFSSSK....',
+    '...KFSSSDDDSK...',
+    '...KFDDDDDDSK...',
+    '...KFDPPPPDSK...',
+    '...KFDPPPPDSK...',
+    '..KFSDPPPPDDSK..',
+    '.KFSSSDDDDDDDSK.',
+    '.KFSSSSSDDDDDSK.',
+    '.KFSSSSSDDDDDSK.',
+    '.KLLLLLLLLLLLLK.',
     '..KKKKKKKKKKKK..',
     '................',
     '................',
   ],
 });
 
-// Lumenite hood: a cloth hood drawn to a peak, a cleaved plate of the gem stitched on the brow, its
-// drape falling straight.
-icon('lumenite_ranged_0', {
-  pal: { K: 'root.0', a: 'lumen.dk', b: 'lumen.face', c: 'lumen.hi', d: 'lumen.lt', e: 'lumen.pit', f: 'lumen.sh', g: 'snow.hi' },
-  px: [
-    '.......KK.......',
-    '......KdfK......',
-    '.....KdbbfK.....',
-    '....KdbbbbfK....',
-    '...KdbcggfbfK...',
-    '..KdbeddffebfK..',
-    '..KdbeeeeeebfK..',
-    '..KdbeeeeeebfK..',
-    '..KdbeeeeeebfK..',
-    '..KdbbeeeebbfK..',
-    '..KdbbbbbbbbfK..',
-    '..KdbbbbbbbbfK..',
-    '..KfffffaaaaaK..',
-    '...KKKKKKKKKK...',
-    '................',
-    '................',
-  ],
-});
-
-// Cinder hood: a heavy deep cowl with a wide drape over the shoulders, its hem charred ragged and
-// still hot.
-icon('cinder_ranged_0', {
-  pal: { K: 'root.0', a: 'cinder.dk', b: 'cinder.face', c: 'cinder.lt', d: 'cinder.pit', e: 'cinder.sh', f: 'ember.lt' },
-  px: [
-    '................',
-    '....KKKKKKKK....',
-    '...KcccceeeeK...',
-    '..KcbbbbbbbbeK..',
-    '.KcbbeeeaaabbeK.',
-    '.KcbeddddddabeK.',
-    '.KcbeddddddabeK.',
-    '.KcbbeddddabbeK.',
-    'KcbbbbbeabbbbbeK',
-    'KcbbbbbbbbbbbbeK',
-    'KcbbbbbbbbbbbbeK',
-    'KfKffKfKKfKffKfK',
-    '.K.KK.K..K.KK.K.',
-    '................',
-    '................',
-    '................',
-  ],
-});
-
-// Umbrite hood: a close hood ending at the neck in a thick rolled collar of the hollow metal, its
-// hollow showing dark.
+// An umbrite hood: a broad brim stiffened with ribs of the hollow metal that stands out round the head like the cap of
+// the hollow's fungus, the face deep in shadow under it, the cowl drawn close to the throat.
 icon('umbrite_ranged_0', {
-  pal: { K: 'root.0', a: 'umbra.dk', b: 'umbra.face', c: 'umbra.lt', d: 'umbra.pit', e: 'umbra.sh' },
+  pal: { K: 'root.0', L: 'umbra.lt', F: 'umbra.face', S: 'umbra.sh', D: 'umbra.dk', P: 'umbra.pit' },
   px: [
-    '.....KKKKKK.....',
-    '....KccceeeK....',
-    '...KcbbbbbbeK...',
-    '..KcbbddddbbeK..',
-    '..KcbddddddbeK..',
-    '..KcbddddddbeK..',
-    '..KcbddddddbeK..',
-    '..KKcbddddbeKK..',
-    '.KcccbbbbbbeeeK.',
-    '.KcddddeaddddeK.',
-    '.KeeeeeKKaaaaaK.',
-    '..KKKKK..KKKKK..',
     '................',
+    '................',
+    '.....KKKKKK.....',
+    '...KKLLLFFFKK...',
+    '..KLLFFFSSSFFK..',
+    '.KLFFFFFSSSSSFK.',
+    '.KSSSSSSSSSSSSK.',
+    '..KKLDDDDDDFKK..',
+    '...KLDPPPPDFK...',
+    '...KLDPPPPDFK...',
+    '...KLFDDDDSFK...',
+    '....KSSSSSSK....',
+    '.....KKKKKK.....',
     '................',
     '................',
     '................',
   ],
 });
 
-// Noctrium hood: drawn up into a long hard point that leans back, the face narrow and shadowed, the
-// drape tight.
+// A noctrium hood: tall and narrow, drawn up to a long point, close round a narrow face, the drape narrow on the
+// shoulders.
 icon('noctrium_ranged_0', {
-  pal: { K: 'root.0', a: 'noct.dk', b: 'noct.face', c: 'noct.lt', d: 'noct.pit', e: 'noct.sh' },
+  pal: { K: 'root.0', H: 'noct.hi', L: 'noct.lt', F: 'noct.face', S: 'noct.sh', D: 'noct.dk', P: 'noct.pit' },
   px: [
+    '................',
     '.......KK.......',
-    '......KceK......',
-    '.....KcbbeK.....',
-    '.....KcbbeK.....',
-    '....KcbbbbeK....',
-    '...KcbddddbeK...',
-    '...KcddddddeK...',
-    '...KcddddddeK...',
-    '...KcbddddbeK...',
-    '...KcbbddbbeK...',
-    '...KcbbbbbbeK...',
-    '...KcbbbbbbeK...',
-    '...KeeeeaaaaK...',
+    '......KHLK......',
+    '......KLFK......',
+    '.....KLFSFK.....',
+    '....KLFFSSFK....',
+    '....KLDDDDFK....',
+    '...KLFDPPDSFK...',
+    '...KLFDPPDSFK...',
+    '...KLFDPPDSFK...',
+    '...KLFFDDSSFK...',
+    '...KLFFFSSSFK...',
+    '...KSSSSSSSSK...',
     '....KKKKKKKK....',
     '................',
     '................',
   ],
 });
 
-// Aether hood: an open frame of light bands over the head, a brim bent round the face and the cape left
-// as two bands.
+// An aether hood: a short light hood of the islands' cloth open round the face, and two long tails of it hanging down
+// in front, apart.
 icon('aether_ranged_0', {
-  pal: { K: 'root.0', a: 'aether.dk', b: 'aether.face', c: 'aether.lt', d: 'aether.sh' },
+  pal: { K: 'root.0', L: 'aether.lt', F: 'aether.face', S: 'aether.sh', D: 'aether.dk', P: 'aether.pit' },
   px: [
+    '................',
+    '................',
     '.....KKKKKK.....',
-    '....KcccdddK....',
-    '...KcbKKKKbdK...',
-    '..KcbKKKKKKbdK..',
-    '..KcbKccddKbdK..',
-    '..KcbKbKKbKbdK..',
-    '..KcbKK..KKbdK..',
-    '..KcbKK..KKbdK..',
-    '..KcbbbKKbbbdK..',
-    '..KcbKbKKbKbdK..',
-    '..KcbKbKKbKbdK..',
-    '..KddKdKKaKaaK..',
-    '...KK.K..K.KK...',
-    '................',
+    '....KLLLFFFK....',
+    '...KLFFFSSSFK...',
+    '..KLFFFFSSSSFK..',
+    '..KLFDDDDDDSFK..',
+    '..KLFDPPPPDSFK..',
+    '..KLFFDDDDSSFK..',
+    '..KLFSKKKKSSFK..',
+    '..KLFK....KSFK..',
+    '..KLFK....KSFK..',
+    '..KSSK....KSSK..',
+    '...KK......KK...',
     '................',
     '................',
   ],
 });
 
-// Prism hood: a pale hood with spines of the crystal grown out along its crown, the face dark under a
-// short brim.
+// A prism hood: square-cut and stiff, a shard of the islands' crystal set at the brow and standing up above the
+// crown, the face square in its shadow, the drape cut straight off at the collar.
 icon('prism_ranged_0', {
-  pal: { K: 'root.0', a: 'prism.dk', b: 'prism.face', c: 'prism.hi', d: 'prism.lt', e: 'prism.pit', f: 'prism.sh' },
+  pal: { K: 'root.0', c: 'prism.hi', d: 'prism.lt', L: 'prism.lt', F: 'prism.face', S: 'prism.sh', D: 'prism.dk', P: 'prism.pit' },
   px: [
-    '....KK.KK.KK....',
-    '...KdcKcfKffK...',
-    '....KdcdfffK....',
-    '...KddbbbbffK...',
-    '..KdbbbbbbbbfK..',
-    '..KdfffeeaaafK..',
-    '..KdbeeeeeebfK..',
-    '..KdbeeeeeebfK..',
-    '..KdbeeeeeebfK..',
-    '..KdbbbbbbbbfK..',
-    '..KdbbbbbbbbfK..',
-    '..KfffffaaaaaK..',
-    '...KKKKKKKKKK...',
+    '................',
+    '.......KK.......',
+    '......KcdK......',
+    '..KKKKccddKKKK..',
+    '.KLLLLccddFFFFK.',
+    '.KLFFFFcdSSSSFK.',
+    '.KLFDDDDDDDDSFK.',
+    '.KLFDPPPPPPDSFK.',
+    '.KLFDPPPPPPDSFK.',
+    '.KLFDPPPPPPDSFK.',
+    '.KSSDDDDDDDDSSK.',
+    '..KKKKKKKKKKKK..',
+    '................',
     '................',
     '................',
     '................',
   ],
 });
 
-// Eclipse hood: violet cloth peaked forward over the face, a vein of the lees running down from its peak,
-// the brim flared wide.
+// An eclipse hood: a cowl stiffened at the crown with a crescent of the violet iron whose two horns stand up over it,
+// a lees vein in the crescent, the face deep in shadow.
 icon('eclipse_ranged_0', {
-  pal: { K: 'root.0', a: 'eclipse.dk', b: 'eclipse.face', c: 'eclipse.lt', d: 'eclipse.pit', e: 'eclipse.sh', f: 'violet.lt' },
+  pal: { K: 'root.0', H: 'eclipse.lt', L: 'eclipse.face', F: 'eclipse.sh', S: 'eclipse.dk', P: 'eclipse.pit', v: 'eclipse.lt' },
   px: [
-    '......KKKK......',
-    '.....KcffeK.....',
-    '....KcbffbeK....',
-    '...KcbbffbbeK...',
-    '..KcbbfddfbbeK..',
-    '.KcbbbddddbbbeK.',
-    'KcbbbddddddbbbeK',
-    '.KcbbddddddbbeK.',
-    '..KcbddddddbeK..',
-    '..KcbbbbbbbbeK..',
-    '..KcbbbbbbbbeK..',
-    '..KeeeeeaaaaaK..',
+    '................',
+    '...K........K...',
+    '..KHK......KLK..',
+    '..KLLKKKKKKFFK..',
+    '..KLHvvvLLLLFK..',
+    '..KLFFFFSSSSFK..',
+    '..KLFSSSSSSSFK..',
+    '..KLSPPPPPPSFK..',
+    '..KLSPPPPPPSFK..',
+    '..KLSPPPPPPSFK..',
+    '..KLFSPPPPSSFK..',
+    '..KSSSSSSSSSSK..',
     '...KKKKKKKKKK...',
     '................',
     '................',
@@ -4113,24 +4113,25 @@ icon('eclipse_summon_2', {
 
 // ---- the hide set and the Kuranga mask ----
 
-// A hide cap: a soft cap of tanned hide sewn from four panels, its seam up the middle, a turned-up brim.
+// A hide cap: a soft cap of tanned hide sewn from panels, its seam up the middle, a flap hanging over each ear and a
+// thong tie hanging from each flap.
 icon('hide_0', {
-  pal: { K: 'root.0', d: 'timber.dk', f: 'timber.face', l: 'timber.lt', s: 'timber.sh' },
+  pal: { K: 'root.0', f: 'timber.lt', T: 'timber.face', t: 'timber.sh', u: 'timber.dk', e: 'straw.lt' },
   px: [
     '................',
     '................',
     '.....KKKKKK.....',
-    '....KlllllfK....',
-    '...KlffssfffK...',
-    '..KlfffssffffK..',
-    '.KlffffssfffffK.',
-    '.KlffffssfffffK.',
-    '.KlfffdssdffffK.',
-    'KlllllllllllllfK',
-    'KffffffssfffffdK',
-    '.KfssssssssssdK.',
-    '..KKKKKKKKKKKK..',
-    '................',
+    '....KffTtttK....',
+    '...KfTTTttttK...',
+    '..KfTTTTtttttK..',
+    '.KfTTTTTttttttK.',
+    '.KfTTTTTttttttK.',
+    '.KfTTuuuuuutttK.',
+    '.KfTTKKKKKKtttK.',
+    '.KfTTK....KtttK.',
+    '..KeK......KeK..',
+    '..KeK......KeK..',
+    '...K........K...',
     '................',
     '................',
   ],
