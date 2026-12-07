@@ -95,6 +95,9 @@ function readout(n: SkillNodeView, w: number): { does: Box; third: Box; h: numbe
   return { does, third, h: 22 + does.h + 4 + third.h };
 }
 
+/** The last press on a node and when, for the double press that takes a rank. */
+const lastPress = { id: '', t: -1 };
+
 export const skillsScreen: Screen<SkillsView> = (v, ui) => {
   const tr = v.trees[v.tree];
   const me = v.whose === 0;
@@ -139,7 +142,8 @@ export const skillsScreen: Screen<SkillsView> = (v, ui) => {
   const ly = rowsMax ? Math.max(LATTICE_Y, Math.min(LATTICE, Math.floor((fieldH - 2 - 16 - NODE) / rowsMax))) : LATTICE_Y;
   const specs = tr.nodes.map((n) => ({
     id: n.id, col: n.col, row: n.row, shape: n.shape, state: n.state, icon: n.icon,
-    ranks: n.max > 1 || n.gone ? [n.rank, n.max] as [number, number] : undefined, tip: () => n.tip,
+    // no tooltip over a node: the readout beside the field already says its name and all the rest, word for word
+    ranks: n.max > 1 || n.gone ? [n.rank, n.max] as [number, number] : undefined,
   }));
   const panId = ['sk', 'field', tr.key, v.crew[v.whose]?.seat ?? 0, 'pan'].join('.');
   if (!panned.has(panId)) {
@@ -152,7 +156,15 @@ export const skillsScreen: Screen<SkillsView> = (v, ui) => {
     onHover: (id) => { if (hovered.id !== id) { hovered.id = id; ui.invalidate(); } },
     nodes: specs,
     links: tr.links,
-    onChoose: (id) => { const n = tr.nodes.find((m) => m.id === id); if (id === v.chosen && n?.take) v.onTake(id); else v.onChoose(id); },
+    // A press only chooses. A point is spent by Take, by Enter on the focused node, or by a second press on the same
+    // node within 0.3 s: spent on the press of a node already chosen, the first node, chosen when the window opened,
+    // lost a point to a player who pressed it to read it.
+    onChoose: (id) => {
+      const n = tr.nodes.find((m) => m.id === id), twice = lastPress.id === id && ui.t - lastPress.t <= 0.3;
+      lastPress.id = twice ? '' : id; lastPress.t = ui.t;
+      if (twice && n?.take) v.onTake(id); else v.onChoose(id);
+    },
+    onEnter: (id) => { const n = tr.nodes.find((m) => m.id === id); if (n?.take) v.onTake(id); else v.onChoose(id); },
   });
 
   const right = W - 8;
@@ -171,6 +183,9 @@ export const skillsScreen: Screen<SkillsView> = (v, ui) => {
   if (chosen.take) put('sk.take', v.words.take, () => v.onTake(chosen.id));
   if (chosen.keep) put('sk.keep', v.words.keep, () => v.onKeep(chosen.id));
   if (chosen.letgo) put('sk.letgo', v.words.letgo, () => v.onLetGo(chosen.id));
+  // a node nothing can be done to (locked, or every rank taken) keeps Take in its place, disabled: with the row gone a
+  // band 18 tall stood bare at the slab's foot
+  if (!btns.length) btns.push(button({ id: 'sk.take', x: right - bw(v.words.take), y: by, w: bw(v.words.take), h: 16, ramp: 'stone', label: v.words.take, disabled: true, onPress: () => {} }));
   const r = readout(node, textW);
   const kids: Node[] = [
     field,

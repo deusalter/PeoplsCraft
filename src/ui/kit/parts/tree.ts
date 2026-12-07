@@ -36,6 +36,8 @@ export interface TreeOpts {
   links: [string, string][];
   chosen?: string;
   onChoose?: (id: string) => void;
+  /** Enter on a focused node: the window's Take. */
+  onEnter?: (id: string) => void;
   /** The node under the pointer, or null when it leaves them all. */
   onHover?: (id: string | null) => void;
   /** The node the readout under the field describes, when it is not the chosen one: framed in salt. */
@@ -137,7 +139,10 @@ export function tree(o: TreeOpts): Node {
     id: n.id, x: ox + n.col * LATTICE, y: oy + n.row * ly, w: NODE, h: NODE,
     takes: true, focus: true,
     tip: n.tip,
-    on: { down: () => o.onChoose?.(n.id), enter: () => o.onHover?.(n.id), leave: () => o.onHover?.(null) },
+    on: {
+      down: () => o.onChoose?.(n.id), enter: () => o.onHover?.(n.id), leave: () => o.onHover?.(null),
+      key: (e) => { if (e.key === 'Enter' && o.onEnter) { o.onEnter(n.id); return true; } return false; },
+    },
     paint: (s, live) => {
       const l = lv(live, n.force);
       s.map(NODE_FRAMES[n.shape][n.state], 0, 0);

@@ -1174,31 +1174,31 @@
   },
   {
    "file": "src/ui/kit/parts/tree.ts",
-   "line": 183,
+   "line": 188,
    "text": "'Press, or drag the field'",
    "why": "a pan arrow of the tree field, drawn only for a tree wider or taller than its field, which no tree of the game is"
   },
   {
    "file": "src/ui/kit/parts/tree.ts",
-   "line": 185,
+   "line": 190,
    "text": "'More above'",
    "why": "a pan arrow of the tree field, drawn only for a tree wider or taller than its field, which no tree of the game is"
   },
   {
    "file": "src/ui/kit/parts/tree.ts",
-   "line": 186,
+   "line": 191,
    "text": "'More below'",
    "why": "a pan arrow of the tree field, drawn only for a tree wider or taller than its field, which no tree of the game is"
   },
   {
    "file": "src/ui/kit/parts/tree.ts",
-   "line": 187,
+   "line": 192,
    "text": "'More to the left'",
    "why": "a pan arrow of the tree field, drawn only for a tree wider or taller than its field, which no tree of the game is"
   },
   {
    "file": "src/ui/kit/parts/tree.ts",
-   "line": 188,
+   "line": 193,
    "text": "'More to the right'",
    "why": "a pan arrow of the tree field, drawn only for a tree wider or taller than its field, which no tree of the game is"
   },
