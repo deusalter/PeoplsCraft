@@ -137,9 +137,10 @@ export function book(o: BookOpts): Node {
   o.sections.forEach((_, i) => { if (i !== o.chosen) kids.push(tab(i)); });
   if (o.chosen >= 0 && o.chosen < o.sections.length) kids.push(tab(o.chosen));
   const arrow = (id: string, x: number, map: typeof PAGE_ARROW, act: () => void, force?: Force): Node => ({
-    id, x, y: 164, w: 16, h: 7, takes: true, focus: true,
+    id, x: x - 1, y: 163, w: 18, h: 9, takes: true, focus: true,
     on: { click: act },
-    paint: (s, live) => { const l = lv(live, force); s.draw(map, 0, 0, { flat: l.hover || l.focus ? 'blood.dk' : 'ink' }); },
+    // Hovered, the page lifts behind the arrow in salt as under a hovered row; in blood.dk it took the refusal's tone.
+    paint: (s, live) => { const l = lv(live, force); if (l.hover || l.focus) s.fill(0, 0, 18, 9, 'salt'); s.draw(map, 1, 1, { flat: 'ink' }); },
   });
   if (o.prev) kids.push(arrow(`${o.id}.prev`, 15, PAGE_ARROW_LEFT, o.prev, o.force?.prev));
   if (o.next) kids.push(arrow(`${o.id}.next`, BOOK_W - 31, PAGE_ARROW, o.next, o.force?.next));

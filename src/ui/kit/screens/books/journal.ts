@@ -4,7 +4,7 @@
 import { AWAY_HEADS, HEADS, HEAD_SIZE } from '../../art/heads';
 import type { SilhouetteName } from '../../art/silhouettes';
 import { measure } from '../../font/measure';
-import { box, cut, wrap } from '../../font/wrap';
+import { balanced, box, cut, wrap } from '../../font/wrap';
 import type { KeyEv, Node, Screen } from '../../node';
 import type { Colour } from '../../palette';
 import type { Surface } from '../../surface';
@@ -191,26 +191,43 @@ function guidePages(v: JournalView): { left: Node[]; right: Node[] } {
     below = 94 + where.h + 4;
   }
   if (st.gives) {
-    const n = Math.min(3, box(st.gives, PW, 3).lines.length, Math.floor((GIVES_LAST + 10 - below) / 10));
-    if (n > 0) right.push(para(0, GIVES_LAST - (n - 1) * 10, PW, st.gives, 'ink.faded', n));
+    const n = Math.min(3, box(st.gives, PW, 3).lines.length, Math.floor((GIVES_LAST + 10 - below - 4) / 10));
+    if (n > 0) {
+      // the foot stands under a rule of its own, so that it reads as the page's foot and not as a line strayed from
+      // the telling: bare, it hung under 80 empty units with nothing to say what held it there
+      const top = GIVES_LAST - (n - 1) * 10;
+      right.push({ x: 0, y: top - 4, w: PW, h: 1, paint: (g) => g.fill(0, 0, PW, 1, 'clay.sh') });
+      right.push(para(0, top, PW, st.gives, 'ink.faded', n));
+    }
   }
   return { left, right };
 }
 
-/** Tonight's held stones over the asks (A3), two at most, each wrapped under its word "Tonight", and the rows' top. */
-function tonightLines(v: JournalView): { lines: { text: string; y: number; first: boolean }[]; top: number } {
-  const tw = measure(v.words.tonight) + 4;
-  const lines: { text: string; y: number; first: boolean }[] = [];
-  let y = 14;
+/**
+ * Tonight's held stones over the asks (A3), two at most: "Tonight" on a line of its own and each stone under it from
+ * the margin, wrapped to two lines. Hung right of the word, a stone's second line stood under the first word of its
+ * place and read as a second column. Returns the lines and the rows' top.
+ */
+function tonightLines(v: JournalView): { lines: { text: string; y: number }[]; top: number } {
+  const lines: { text: string; y: number }[] = [];
+  let y = 24;
   for (const t of v.tonight.slice(0, 2)) {
-    for (const l of box(t, PW - tw, 2).lines) lines.push({ text: l.text, y: y + l.y, first: l.y === 0 });
+    for (const l of box(t, PW, 2).lines) lines.push({ text: l.text, y: y + l.y });
     y = lines[lines.length - 1].y + 10;
   }
   return { lines, top: v.tonight.length ? y + 4 : 14 };
 }
 
+/** The x of an ask's title, 2 right of its slot of 18, and the lines it takes: balanced when it needs three. */
+const ASK_X = 20;
+function askTitle(t: string): { text: string; y: number }[] {
+  const b = box(t, PW - ASK_X, 3).lines;
+  // three lines wrapped greedily left a short "under a" between two full ones
+  return b.length < 3 ? b : balanced(t, PW - ASK_X).slice(0, 3).map((l, i) => ({ text: l.text, y: i * 10 }));
+}
+
 /** An ask's row: its title on as many lines as it needs, three at most, and how it stands under it. */
-function askRowH(a: AskedRowView): number { return Math.min(3, wrap(a.title, PW - 22).length) * 10 + 10; }
+function askRowH(a: AskedRowView): number { return askTitle(a.title).length * 10 + 10; }
 
 /** Where each page of the asks begins: as many whole rows as stand above the page's foot. */
 function askBreaks(v: JournalView): number[] {
@@ -240,11 +257,12 @@ function askedPages(v: JournalView): { left: Node[]; right: Node[] } {
   const tl = tonightLines(v);
   let y = tl.top;
   if (v.tonight.length) {
-    const tw = measure(w.tonight) + 4, rule = tl.top - 3;
+    const rule = tl.top - 3;
     left.push({
       x: 0, y: 0, w: PW, h: tl.top,
       paint: (s) => {
-        for (const l of tl.lines) { if (l.first) s.text(w.tonight, 0, l.y, 'ink.faded'); s.text(l.text, tw, l.y, 'ink'); }
+        s.text(w.tonight, 0, 14, 'ink.faded');
+        for (const l of tl.lines) s.text(l.text, 0, l.y, 'ink');
         s.fill(0, rule, PW, 1, 'clay.sh');
       },
     });
@@ -257,7 +275,7 @@ function askedPages(v: JournalView): { left: Node[]; right: Node[] } {
   const end = br[page + 1] ?? v.asked.length;
   for (let i = br[page]; i < end; i++) {
     const a = v.asked[i], h = askRowH(a);
-    const title = box(a.title, PW - 22, 3).lines, state = cut(a.state.text, PW - 22);
+    const title = askTitle(a.title), state = cut(a.state.text, PW - ASK_X);
     left.push(pageRow({
       id: `jr.ask.${i}`, x: 0, y, w: PW, h, chosen: i === v.ask, onChoose: () => v.onChoose(i),
       paint: (g, live) => {
@@ -269,8 +287,8 @@ function askedPages(v: JournalView): { left: Node[]; right: Node[] } {
         else noteMark(g);
         if (a.met) g.map(CHECK, 11, 0);
         g.translate(0, -1);
-        for (const l of title) g.text(l.text, 21, 1 + l.y, 'ink');
-        g.text(state, 21, h - 9, a.state.c);
+        for (const l of title) g.text(l.text, ASK_X, 1 + l.y, 'ink');
+        g.text(state, ASK_X, h - 9, a.state.c);
       },
     }));
     y += h;
@@ -304,7 +322,7 @@ export function carryStrip(x: number, y: number, w: number, text: string, have: 
 }
 
 /** A block of a people's pages: its height, whether it must stand on the same page as the block after it, and its paint. */
-interface Flowed { h: number; keep?: boolean; node: (y: number) => Node }
+interface Flowed { h: number; keep?: boolean; under?: string; node: (y: number) => Node }
 
 /**
  * A people's pages (3.1), as many as its lines need, two to a spread: its name, what it holds to and where the crew
@@ -346,7 +364,7 @@ function standingFlow(v: JournalView, pi: number): Node[][] {
     const lines = box(o.text, PW - STEP_X, 2).lines;
     const c: Colour = o.state === 'later' || o.state === 'open' ? 'ink.faded' : 'ink';
     blocks.push({
-      h: lines.length * 10 + 3,
+      h: lines.length * 10 + 3, under: w.opens,
       node: (y) => ({
         x: 0, y, w: PW, h: lines.length * 10,
         paint: (g) => {
@@ -365,7 +383,7 @@ function standingFlow(v: JournalView, pi: number): Node[][] {
     // each deed a row of its own, hung from a dot in faded ink
     for (const d of deeds) {
       const t = text(d, 'ink', 2, STEP_X);
-      blocks.push({ h: t.h, node: (y) => ({ x: 0, y, w: PW, h: t.h, kids: [{ x: 2, y: 4, w: 3, h: 2, paint: (g) => g.fill(0, 0, 2, 2, 'ink.faded') }, { ...t.node(0) }] }) });
+      blocks.push({ h: t.h, under: head, node: (y) => ({ x: 0, y, w: PW, h: t.h, kids: [{ x: 2, y: 4, w: 3, h: 2, paint: (g) => g.fill(0, 0, 2, 2, 'ink.faded') }, { ...t.node(0) }] }) });
     }
   }
   const pages: Node[][] = [[pageHeading({ x: 0, y: 0, w: PW, text: cut(p.name, PW) })]];
@@ -378,6 +396,9 @@ function standingFlow(v: JournalView, pi: number): Node[][] {
       const left = pages.length % 2 === 0;
       pages.push(left ? [pageHeading({ x: 0, y: 0, w: PW, text: cut(p.name, PW) })] : []);
       y = left ? 14 : 0;
+      // a list run on over the spine or the leaf takes its heading again: under none, its rows read as a list of
+      // their own
+      if (b.under && !b.keep) { pages[pages.length - 1].push(pageHeading({ x: 0, y, w: PW, text: b.under })); y += 14; }
     }
     pages[pages.length - 1].push(b.node(y));
     y += b.h;
