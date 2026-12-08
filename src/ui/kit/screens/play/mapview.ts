@@ -145,7 +145,8 @@ const placeMark = (t: ChartThing): PixelMap | null => {
 function paintThing(s: Surface, t: ChartThing, u: number, w: number): void {
   const seat = SEATS[(Math.max(1, t.seat ?? 1) - 1) % SEATS.length];
   switch (t.kind) {
-    case 'me': s.draw(OWN_ARROW[(t.facing ?? 0) & 3], u - 3, w - 3, { tint: seat }); return;
+    // one's own wedge is salt whatever the seat: in the seat's green it was the Danger mark's shape and colour
+    case 'me': s.draw(OWN_ARROW[(t.facing ?? 0) & 3], u - 3, w - 3, { tint: 'salt' }); return;
     case 'friend': head(s, (Math.max(1, t.seat ?? 1) - 1) % HEADS.length + 1, u - 5, w - 5, t.fallen); return;
     case 'ping': s.draw(PING, u - 4, w - 6, { tint: seat }); return;
     case 'mark': s.draw(MARK_KINDS[t.icon ?? 0] ?? MARK_KINDS[0], u - 3, w - 3, { tint: t.seat ? seat : 'ember.lt' }); return;
