@@ -707,6 +707,9 @@ export function crew(o: { x: number; y: number; members: Member[] }): Node {
       head(s, m.seat, 1, y + 1, m.life <= 0);
       // the name gives the mark its room, so that the row keeps the crew's width
       const mark = !m.away && m.life > 0 && m.worst ? m.worst : null, name = cut(m.name, CREW_NAME_W - (mark ? STATE_MARK_W : 0));
+      // the name on a strip of the chat wash, as a name tag's: bare on a noon sky its salt lost its shadow and
+      // "WWWWWW…" read as broken strokes
+      s.wash(13, y, measure(name) + 3, 10, 'root.0', 3);
       s.text(name, 14, y, m.away ? 'root.4' : 'salt', true);
       if (mark) stateMark(s, mark, 14 + measure(name) + 3, y + 1);
       if (!m.away) paintLife(s, 14, y + 11, CREW_LIFE_W, m.life);
