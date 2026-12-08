@@ -55,7 +55,8 @@ function hash(a: number, b: number, c = 0): number {
 
 // The floor of the tree (5.20): boards of timber laid lengthwise, 6 tall with a joint of one unit, each 48 to 64
 // long so that a row has one butt joint every 56 or so, the joints of neighbouring rows set apart by a fixed hash. A
-// board is flat `timber.dk` with one grain line of `timber.pit` 8 to 17 long, the joint and the butt ends `timber.pit`.
+// board is flat `timber.dk`, the joint and the butt ends `timber.pit`: a grain line on each scattered dashes over the
+// floor, the noise refused on slab faces.
 // No board is lit along its top: a bright edge on every board made the floor as loud as the nodes on it. Boards 32 long
 // with two grain lines each read as a wall of dark red brick, and boards of `timber.pit` jointed in `root.0` lost the
 // dark of a locked node.
@@ -73,8 +74,6 @@ function planks(): string[] {
     let e = (r * 19 + (hash(r, 1, 5) % 8)) % PW;
     for (const len of LENGTHS[hash(r, 2, 5) % LENGTHS.length]) {
       for (let v = 0; v < BOARD - 1; v++) grid[y0 + v][e % PW] = 'timber.pit';
-      const gx = e + 6 + (hash(r, e, 9) % (len - 26)), gy = y0 + 1 + (hash(r, e, 13) % 4), gl = 8 + (hash(r, e, 17) % 10);
-      for (let d = 0; d < gl; d++) grid[gy][(gx + d) % PW] = 'timber.pit';
       e += len;
     }
   }

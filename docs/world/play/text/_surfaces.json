@@ -758,7 +758,7 @@
    "voice": "label",
    "limit": 60,
    "assign": "ui-books",
-   "entries": 92
+   "entries": 91
   },
   "ui.crew": {
    "about": "Words of the drawn map, chat and roster (docs/ui/WIRING.md 6.2, crew)",
@@ -1174,31 +1174,31 @@
   },
   {
    "file": "src/ui/kit/parts/tree.ts",
-   "line": 188,
+   "line": 200,
    "text": "'Press, or drag the field'",
    "why": "a pan arrow of the tree field, drawn only for a tree wider or taller than its field, which no tree of the game is"
   },
   {
    "file": "src/ui/kit/parts/tree.ts",
-   "line": 190,
+   "line": 202,
    "text": "'More above'",
    "why": "a pan arrow of the tree field, drawn only for a tree wider or taller than its field, which no tree of the game is"
   },
   {
    "file": "src/ui/kit/parts/tree.ts",
-   "line": 191,
+   "line": 203,
    "text": "'More below'",
    "why": "a pan arrow of the tree field, drawn only for a tree wider or taller than its field, which no tree of the game is"
   },
   {
    "file": "src/ui/kit/parts/tree.ts",
-   "line": 192,
+   "line": 204,
    "text": "'More to the left'",
    "why": "a pan arrow of the tree field, drawn only for a tree wider or taller than its field, which no tree of the game is"
   },
   {
    "file": "src/ui/kit/parts/tree.ts",
-   "line": 193,
+   "line": 205,
    "text": "'More to the right'",
    "why": "a pan arrow of the tree field, drawn only for a tree wider or taller than its field, which no tree of the game is"
   },
@@ -31613,20 +31613,6 @@
    "voice": "label",
    "limit": 60,
    "assign": "ui-books"
-  },
-  "ui.books:sk_gone": {
-   "surface": "ui.books",
-   "key": "sk_gone",
-   "needs": [],
-   "file": "src/ui/play/skills.ts",
-   "line": 40,
-   "now": "",
-   "voice": "label",
-   "limit": 60,
-   "assign": "ui-books",
-   "slots": [
-    "{n}"
-   ]
   },
   "ui.books:sk_kind.cut": {
    "surface": "ui.books",

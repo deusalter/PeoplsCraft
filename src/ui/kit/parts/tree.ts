@@ -6,7 +6,6 @@ import type { Colour } from '../palette';
 import type { Surface } from '../surface';
 import { type Force, type Host, lv, sunk } from './common';
 import { iconButton } from './button';
-import { ring } from './common';
 import { paintSelector } from './hud';
 import { LOCK } from './slot';
 
@@ -120,6 +119,17 @@ export function panTo(nodes: TreeNodeSpec[], w: number, h: number, id: string, l
   return px + py * 100000;
 }
 
+/** The corners of the selector (5.13) of n square at x, y, each arm 6 long: root.0 outside, salt inside. */
+function paintCorners(s: Surface, x: number, y: number, n: number): void {
+  const A = 6;
+  for (const [cx, sx] of [[x, 1], [x + n - 1, -1]] as const) for (const [cy, sy] of [[y, 1], [y + n - 1, -1]] as const) {
+    const hx = sx > 0 ? cx + 1 : cx - A + 1, vy = sy > 0 ? cy + 1 : cy - A + 1;
+    s.fill(hx, cy, A - 1, 1, 'root.0'); s.fill(cx, vy, 1, A - 1, 'root.0');
+    s.fill(sx > 0 ? cx + 1 : cx - A + 2, cy + sy, A - 2, 1, 'salt');
+    s.fill(cx + sx, sy > 0 ? cy + 2 : cy - A + 2, 1, A - 3, 'salt');
+  }
+}
+
 /**
  * A tree (5.20): a well whose floor is the board tile and pans by whole units under its frame, coming to rest on whole
  * steps of the lattice; nodes of 26 on a lattice of 40 in square, cut or spiked frames; links two wide drawn under
@@ -152,7 +162,9 @@ export function tree(o: TreeOpts): Node {
       if (n.ranks) paintRanks(s, n.shape, n.ranks[0], n.ranks[1], n.state === 'locked');
       if (n.state === 'locked') s.map(LOCK, NODE_LOCK[n.shape][0], NODE_LOCK[n.shape][1]);
       if (n.id === o.chosen || l.focus) paintSelector(s, -2, -2, 30);
-      else if (n.id === o.described || l.hover) ring(s, -1, -1, NODE + 2, NODE + 2, 'salt');
+      // The node under the pointer takes the selector's corners only: a full ring of salt a unit inside the chosen
+      // node's selector could not be told from it at scale 3, and the readout describes one while Take acts on the other.
+      else if (n.id === o.described || l.hover) paintCorners(s, -2, -2, 30);
     },
   }));
   const field: Node = {

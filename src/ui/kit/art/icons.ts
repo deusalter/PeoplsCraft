@@ -678,21 +678,22 @@ export const STATE_MARKS: Record<string, PixelMap> = {
 
 /** 16 by 16 marks for the skills an item cannot show: what the body does. */
 export const SKILL_MARKS: Record<string, PixelMap> = {
-  /** Stand fast: feet set wide on the ground, for a knock taken less. */
+  /** Stand fast: a body with its head, its arms out and its legs set wide on the ground, for a knock taken less. A pair
+   *  of bare legs meeting at the top read as the letter A. */
   stand: mark('skill.stand', [
-    '................',
     '......KKKK......',
     '.....KfTTtK.....',
+    '.....KTTTtK.....',
+    '......KKKK......',
+    '..KKKKfTTtKKKK..',
+    '.KfTTTfTTtTTTtK.',
+    '..KKKKfTTtKKKK..',
     '.....KfTTtK.....',
-    '....KfTKKTtK....',
+    '.....KUUUUK.....',
     '....KfTKKTtK....',
     '...KfTK..KTtK...',
-    '...KfTK..KTtK...',
-    '..KfTK....KTtK..',
     '..KfTK....KTtK..',
     '.KUUUK....KUUUK.',
-    'KUUUUK....KUUUUK',
-    'KKKKKK....KKKKKK',
     'GGGGGGGGGGGGGGGG',
     'HHHHHHHHJHHHHJHH',
     'KKKKKKKKKKKKKKKK',

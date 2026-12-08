@@ -96,4 +96,6 @@ export const SHOTS = [
     },
   },
   { name: 'skills', setup: skills, open: key('KeyJ') },
+  // the chosen node (Brace, chosen on open) against the one under the pointer, which the readout then describes
+  { name: 'skills-hover', setup: skills, open: async (page, ui) => { await key('KeyJ')(page); await ui.hover('m2'); await page.waitForTimeout(200); } },
 ];

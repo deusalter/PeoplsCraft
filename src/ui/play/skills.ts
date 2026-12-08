@@ -35,10 +35,10 @@ function stateOf(n: ModelNode, nodes: ModelNode[]): NodeState {
 function nodeView(m: SkillsModel, tree: SkillsModel['trees'][number], n: ModelNode): SkillNodeView {
   const state = stateOf(n, tree.nodes), shape = SHAPE[n.shape];
   const kind = tx('ui.books:sk_kind.' + n.shape);
-  // the third line says first why Take is not there, then what was let go, then what opens the node
+  // the third line says first why Take is not there, then what opens the node. What was let go is the one line over
+  // the buttons and the hollow pips on the node: said here as well, the readout said it twice.
   const cross = (why: string): { text: string; c: Colour } => ({ text: `{cross} ${why}`, c: 'blood.dk' });
-  const third = n.gone > 0 && m.mine ? { text: tx('ui.books:sk_gone', { n: n.gone }), c: 'ink.faded' as Colour }
-    : n.rank >= n.max ? { text: tx('ui.books:sk_full'), c: 'growth.dk' as Colour }
+  const third = n.rank >= n.max ? { text: tx('ui.books:sk_full'), c: 'growth.dk' as Colour }
     : state === 'locked' ? cross(n.row > 1 && tree.nodes.some((q) => q.row === n.row && q.id !== n.id && q.rank > 0) && n.row % 2 === 0 ? tx('skill.ui:fork_taken') : tx('ui.books:sk_opens', { n: ROW_NEED[n.row] }))
     : m.mine && n.why ? cross(n.why)
     : { text: n.row === 1 ? tx('ui.books:sk_first') : tx('ui.books:sk_opened', { n: ROW_NEED[n.row] }), c: 'ink.faded' as Colour };
