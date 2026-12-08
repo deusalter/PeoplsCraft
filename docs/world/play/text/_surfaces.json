@@ -19407,7 +19407,7 @@
    "key": "no_arrows",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 495,
+   "line": 496,
    "now": "  ·  no arrows",
    "voice": "label",
    "limit": 40,
@@ -28972,7 +28972,7 @@
    "key": "stack",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 495,
+   "line": 496,
    "now": "{item} x{n}",
    "voice": "label",
    "limit": 40,
@@ -28983,7 +28983,7 @@
    ],
    "note": "a name with how many: the head of a recipe tooltip when the recipe makes more than one, a row of the shop's buy-back list, and the arrows a held bow will fire next beside its name",
    "at": [
-    "src/ui/play/hud.ts:495",
+    "src/ui/play/hud.ts:496",
     "src/ui/play/stack.ts:141",
     "src/ui/play/stack.ts:164"
    ]
@@ -32247,7 +32247,7 @@
     "src/ui/play/books.ts:95",
     "src/ui/play/books.ts:241",
     "src/ui/play/containers.ts:138",
-    "src/ui/play/hud.ts:485",
+    "src/ui/play/hud.ts:486",
     "src/ui/play/making.ts:70",
     "src/ui/play/menus.ts:287"
    ]

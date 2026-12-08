@@ -468,6 +468,7 @@ export class PlayHud {
     for (const m of so.list()) {
       if (m.self) continue;
       const pv = g.ents.player(m.slot), state = so.state(m);
+      // no `worst`: a friend's states are not on the wire, so the crew row draws no state mark for them
       out.push({ seat: (m.slot % 8) + 1, name: m.name, life: state === 'fallen' ? 0 : pv ? pv.hp : 1, place: '', level: m.level ?? 0, bars: 3, away: state === 'away' || state === 'loading',
         metres: m.placed && m.dim === so.dim ? Math.round(Math.hypot(m.x - p.x, m.z - p.z)) : undefined });
     }
