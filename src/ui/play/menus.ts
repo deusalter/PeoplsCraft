@@ -136,6 +136,9 @@ function gfxSwitch(key: keyof GfxSettings, label: string, tip?: string): Row {
 
 /** The four tabs of the settings, as the game has them. A volume or a shake is a figure out of ten, and a scale of the
  *  picture a figure out of twenty: written in hundredths they were the web page's percentages (map fault 7). */
+/** The whole scales offered after Auto, largest first: from what the window holds down to 2, or 1 where only 1 fits. */
+const scaleSteps = (fit: number): number[] => { const top = Math.max(1, fit), low = Math.min(top, 2); return Array.from({ length: top - low + 1 }, (_, i) => top - i); };
+
 function settingRows(scales: () => number): { key: string; name: string; icon: string; rows: Row[] }[] {
   const tenths = (get: (s: Settings) => number, set: (s: Settings, v: number) => void, key: string, label: string): Row =>
     ({ kind: 'measure', key, label, min: 0, max: 10, step: 1, outOf: true, zero: tx('menu:off'), get: (s) => Math.round(get(s) * 10), set: (s, v) => set(s, v / 10) });
@@ -184,10 +187,12 @@ function settingRows(scales: () => number): { key: string; name: string; icon: s
     {
       key: 'interface', name: tx('ui.menus:tab.interface'), icon: 'mark:interface', rows: [
         {
-          // Auto, then each whole scale this window can hold
+          // Auto, then each whole scale this window can hold from the largest down, and none under 2 where 2 fits: the
+          // first step from Auto went to 1, a slab of letters 7 pixels tall with its way back 80 by 12 pixels.
           kind: 'choice', key: 'scale', label: tx('menu:ui_scale'),
-          values: () => [tx('menu:ui_auto'), ...Array.from({ length: Math.max(1, scales()) }, (_, i) => String(i + 1))],
-          at: (s) => Math.min(s.uiScale, Math.max(1, scales())), set: (s, at) => { s.uiScale = at; },
+          values: () => [tx('menu:ui_auto'), ...scaleSteps(scales()).map(String)],
+          at: (s) => { if (!s.uiScale) return 0; const st = scaleSteps(scales()); const i = st.findIndex((n) => n <= s.uiScale); return 1 + (i < 0 ? st.length - 1 : i); },
+          set: (s, at) => { s.uiScale = at ? scaleSteps(scales())[at - 1] : 0; },
         },
         { kind: 'switch', key: 'coords', label: tx('ui.menus:coords'), tip: tx('ui.menus:tip.coords'), get: (s) => s.coords, set: (s, v) => { s.coords = v; } },
       ],
