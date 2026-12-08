@@ -1859,7 +1859,7 @@
    "key": "first",
    "needs": [],
    "file": "src/sim/travel.ts",
-   "line": 162,
+   "line": 170,
    "now": "Click to look around · E for inventory · G for the guide",
    "voice": "label",
    "limit": 60,
@@ -23639,7 +23639,7 @@
    "assign": "system",
    "at": [
     "src/sim/travel.ts:88",
-    "src/sim/travel.ts:129"
+    "src/sim/travel.ts:137"
    ]
   },
   "realm:enter.2": {
@@ -23656,7 +23656,7 @@
    "assign": "system",
    "at": [
     "src/sim/travel.ts:88",
-    "src/sim/travel.ts:129"
+    "src/sim/travel.ts:137"
    ]
   },
   "realm:place.0": {
@@ -29242,7 +29242,7 @@
    "assign": "system",
    "at": [
     "src/sim/travel.ts:32",
-    "src/sim/travel.ts:145"
+    "src/sim/travel.ts:153"
    ]
   },
   "toast:bed_lost": {
@@ -29611,7 +29611,7 @@
    "key": "no_land",
    "needs": [],
    "file": "src/sim/travel.ts",
-   "line": 109,
+   "line": 115,
    "now": "No land within reach. Build outward from the gate.",
    "voice": "label",
    "limit": 90,
