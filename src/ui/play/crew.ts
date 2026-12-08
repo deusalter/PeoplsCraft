@@ -334,6 +334,8 @@ export function worldMarks(g: MarksGame, cam: THREE.Camera, L: Layout, dt: numbe
   // Tags and pips are laid out as one set after they are all known: nearest first, each later tag pushed down under
   // what it meets, a pip that meets a tag left out (Bram's tag drawn under another lost its life strip).
   const tags: { d: number; n: Node; pip: boolean }[] = [];
+  // friends' bodies on the screen, head to feet: a ping's distance keeps off them as off the tags ("21 m" across a body)
+  const bodies: { x: number; y: number; w: number; h: number }[] = [];
   for (const pv of g.ents.players) {
     if (!pv.active || pv.deadT >= 0.6) continue;
     const m = so.member(pv.slot);
@@ -349,6 +351,7 @@ export function worldMarks(g: MarksGame, cam: THREE.Camera, L: Layout, dt: numbe
     const name = tagText(m.name, pv.flags), seat = (pv.slot % 8) + 1;
     // Far off, the seat's pip alone, and the whole tag while the crosshair is on the body or the pip over it.
     const feet = dist > TAG_NEAR ? unitAt(cam, L, pv.x, pv.y, pv.z) : null;
+    if (feet && feet[1] > at[1]) { const hw = Math.max(2, Math.round((feet[1] - at[1]) / 6)); bodies.push({ x: at[0] - hw, y: at[1], w: 2 * hw + 1, h: feet[1] - at[1] }); }
     const aimed = !!feet && Math.abs(crossX - at[0]) <= 6 && crossY >= at[1] - 10 && crossY <= feet[1];
     if (dist > TAG_NEAR && !aimed) tags.push({ d: dist, pip: true, n: { ...tagPip({ cx: at[0], y: at[1] - 8, seat }), id: `tag.${pv.slot}`, read: { text: name } } });
     else tags.push({ d: dist, pip: false, n: { ...nameTag({ cx: at[0], y: at[1] - 16, name, seat, life: tagFill(pv.hp) }), id: `tag.${pv.slot}`, read: { text: name } } });
@@ -379,7 +382,7 @@ export function worldMarks(g: MarksGame, cam: THREE.Camera, L: Layout, dt: numbe
     const at = unitAt(cam, L, q.x, q.y + 0.6, q.z);
     if (!at) return;
     const d = Math.round(Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z));
-    out.push({ ...ping({ cx: at[0], y: at[1] - 17, seat: (q.slot % 8) + 1, metres: d, avoid: [cross, ...plates] }), id: `ping.${i}`, read: { text: `${q.name || tx('hud:ping.unnamed')} ${d}` } });
+    out.push({ ...ping({ cx: at[0], y: at[1] - 17, seat: (q.slot % 8) + 1, metres: d, avoid: [cross, ...plates, ...bodies] }), id: `ping.${i}`, read: { text: `${q.name || tx('hud:ping.unnamed')} ${d}` } });
   });
   for (const f of floats) {
     const at = unitAt(cam, L, f.x, f.y, f.z);
