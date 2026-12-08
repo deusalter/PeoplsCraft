@@ -152,7 +152,7 @@ What it obeys: every quiet variant is the shade step `f` (60 to 85% of it) broke
 | Tile | Groups | Variants a group | Rare |
 | --- | ---: | ---: | --- |
 | Natural tops that cover the ground (`grass_top`, `dirt`, `sand`, `snow`, `stone`, `gloomstone`, `mycel_top`, `skyturf_top`, `riftstone`) | 4 | 2 | 1 or 2, one cell in 10 to 16 |
-| Other natural rock and soil (`deepstone`, `gravel`, `clay`, `mud`, `skysoil`, `scoria`, `cobble`), the ores' host rock | 3 or 4 | 2 | 1, one cell in 8 to 14 (an ore's lode is its rare mark only where the ore is not the point of the block) |
+| Other natural rock and soil (`deepstone`, `gravel`, `clay`, `mud`, `skysoil`, `scoria`, `cobble`), the ores' host rock | 3 or 4 (`stone` and `deepstone` 6, R4.12) | 2 | 1, one cell in 8 to 14 (an ore's lode is its rare mark only where the ore is not the point of the block) |
 | Turf and snow sides, bark | 3 | 2 | 0 or 1 |
 | Leaves | 3 | 2 | 0 or 1 (a fruit, a seed cluster, the country's motif) |
 | Made things, boards, bricks, plants, stations | none | as section 4 | none |
@@ -311,6 +311,29 @@ A rare mark at 8 strides is a shape of 5 to 9 texels about two texels wide, as b
   toward green (the desert's and savanna's keep their hue); the meadow at noon is a mid green, not lime.
 - **Every icon keeps the outline.** The outline test covers all icons, not only gear: five trinkets and remains ran onto
   the tile's outer ring and the water drop had one open texel.
+
+### R4.12 What the second checker taught
+
+- **A field shows what its own place holds.** The shader reads a block's position modulo 1024, so the texshot field
+  (x 3968 to 4032, z 3930 to 4010) is x 896 to 960 to the noise. There `stone` with four groups fell 73% in group 0 and
+  `deepstone` 80%: from 34 blocks up the view held one patch, and no change of grain could show another. Common rock
+  now has **six groups of two**, so the same noise is cut in narrower bands and a 40-block view crosses several.
+- **Groups by how thick the lumps lie.** The groups of `stone`, `deepstone` and `mud` are told apart as `dirt`'s are:
+  by the share of small lumps (two to seven texels, never larger) of the step above and below the ground. `stone` runs
+  from 30% lit lumps (stone.face, a stone.lt chip at the lit corner of the larger) to 32% dark (stone.dk, stone.pit
+  on the shaded edge); `deepstone`, whose lit step may hold only 8%, from 7% iron.dk to 31% root.2. Larger soft areas
+  (R4.11) put one blob in every block and averaged out from above. Judge it by blurring the top40 picture: the
+  patches must be there when the speckle is gone.
+- **Mud is pools at the scale of a patch.** Four groups from ground drying to a crust (14% clay.dk flakes with a clay.sh
+  glint) to ground lying wet (34% straw.pit with a texel of the lees' umbra.pit at the lip of the larger pools); the
+  wet patches are the pools. Its rare mark, one in fourteen, is the swamp's bog pearl, on umbra.face with an
+  umbra.lt glint and umbra.pit shade: umbra.sh and umbra.dk are the mud's own lightness and could not be seen.
+- **A mark on a glowing tile needs the darkest step round it.** A spire drawn in the crystal's shade step was swallowed
+  by the glow of the blades and needles; outlined in the darkest step and widened to seven texels at its root it
+  reads at four strides on every turn. The hollows' triad on the lamp fungus is three umbra.dk spores two texels
+  square, as on the teal cap; on the glowing shroom's pale cap it is three texels of lumen.dk in the triad's figure.
+- **A tinted tile is judged tinted.** The jungle's water drop in `kapok_leaves` (rare) and `fern` is untinted
+  turf.hi over tinted leaves: invisible in an untinted render, plain under the jungle's foliage tint.
 
 ---
 
