@@ -5,9 +5,9 @@ import type { Colour } from './palette';
 import { type Layout, layout } from './scale';
 import { type IconSource, type Surface, BaseSurface, GridSurface } from './surface';
 import { TextEntry } from './textentry';
-import { paintTip, placeTip, tipBox } from './tooltip';
+import { type TipBox, paintTip, placeTip, placeTipBy, tipBox } from './tooltip';
 import {
-  type Cue, type DragEv, type FieldState, type Held, type KeyEv, type Layer, type Live, type Node, type PointerEv, type Ui,
+  type Cue, type DragEv, type FieldState, type Held, type KeyEv, type Layer, type Live, type Node, type PointerEv, type Tip, type Ui,
   LAYERS,
 } from './node';
 
@@ -413,11 +413,18 @@ export class Root implements Ui {
     return this.t - this.restSince < (tip.delay ?? 0) ? null : tip;
   }
 
+  /** Where the tip stands: against the hovered part when it asks for a place there, else by the pointer. */
+  private tipAt(tip: Tip, b: TipBox, w: number, h: number): { x: number; y: number } {
+    const p = this.hover;
+    const by = tip.place && p ? placeTipBy(b, tip.place, { x: p.ax, y: p.ay, w: p.n.w, h: p.n.h }, w, h, tip.rowEnd) : null;
+    return by ?? placeTip(b, this.px, this.py, w, h);
+  }
+
   /** The tooltip as it is drawn now, its lines wrapped and its plate placed, for the readout (WIRING 1.9). */
   tipNow(): { lines: string[]; x: number; y: number; w: number; h: number } | null {
     const tip = this.tipShown ? this.currentTip() : null;
     if (!tip) return null;
-    const b = tipBox(tip, this.shiftHeld), at = placeTip(b, this.px, this.py, Math.max(1, this.layout.w), Math.max(1, this.layout.h));
+    const b = tipBox(tip, this.shiftHeld), at = this.tipAt(tip, b, Math.max(1, this.layout.w), Math.max(1, this.layout.h));
     return { lines: b.lines.map((l) => l.text), x: at.x, y: at.y, w: b.w, h: b.h };
   }
 
@@ -437,7 +444,7 @@ export class Root implements Ui {
     this.tipShown = !!tip;
     if (tip) {
       const b = tipBox(tip, this.shiftHeld);
-      const at = placeTip(b, this.px, this.py, s.w, s.h);
+      const at = this.tipAt(tip, b, s.w, s.h);
       paintTip(s, tip, b, at.x, at.y);
     }
   }

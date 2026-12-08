@@ -103,7 +103,7 @@ export function book(o: BookOpts): Node {
     return {
       id: r.id, x: at, y: -rise, w: TAB_SIZE, h: rise, takes: true, focus: true,
       on: { down: () => o.onSection?.(i) },
-      tip: (live: Live) => (lv(live, f).hover ? { lines: [{ text: r.name, c: 'salt' }], delay: 0.4 } : null),
+      tip: (live: Live) => (lv(live, f).hover ? { lines: [{ text: r.name, c: 'salt' }], delay: 0.4, place: 'above', rowEnd: (o.sections.length - i) * TAB_PITCH - (TAB_PITCH - TAB_SIZE) } : null),
       paint: (s, live) => {
         const l = lv(live, f);
         const fill: Fill = (x, y, w, h, c) => s.fill(x - at, y + rise, w, h, c);

@@ -122,7 +122,7 @@ export function tabbedSlab(o: TabbedOpts): Node {
       takes: true, focus: !spec.off,
       on: spec.off ? undefined : { down: () => o.onTab?.(i) },
       tip: (live: Live) => (lv(live, force).hover
-        ? { lines: [{ text: spec.name, c: 'salt' }, ...(spec.off && spec.why ? [{ text: spec.why, c: 'root.4' as Colour }] : [])], delay: 0.4 }
+        ? { lines: [{ text: spec.name, c: 'salt' }, ...(spec.off && spec.why ? [{ text: spec.why, c: 'root.4' as Colour }] : [])], delay: 0.4, place: top ? 'above' as const : undefined, rowEnd: (o.tabs.length - i) * TAB_PITCH - (TAB_PITCH - TAB_SIZE) }
         : null),
       paint: (s, live) => {
         const l = lv(live, force);

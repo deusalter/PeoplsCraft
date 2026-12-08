@@ -99,6 +99,14 @@ export interface Tip {
   named?: boolean;
   /** Seconds of rest before it shows: 0 for a slot, 0.4 for a button, a tab or a label. */
   delay?: number;
+  /** Where it stands against the part it names rather than the pointer: `above` 2 over the part's top, from its left
+   *  (a tab's, so that it never lies over the next tabs of its row); `left` 2 left of the part (a slot of a station's
+   *  grid, so that it never lies over the result to the grid's right). Either falls back to the pointer's place where
+   *  the screen has no room for it. */
+  place?: 'above' | 'left';
+  /** For `above`: how far right of the part's left its row of tabs ends; with no room above, the tip stands 2 past
+   *  that end on the tabs' own top line, clear of every tab, before it falls back to the pointer. */
+  rowEnd?: number;
 }
 
 /** What a node shows, in words and figures, for the scripts that read the interface (docs/ui/WIRING.md 1.9). Set by

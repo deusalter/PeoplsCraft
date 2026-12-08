@@ -61,6 +61,20 @@ export function placeTip(b: TipBox, px: number, py: number, screenW: number, scr
   return { x, y };
 }
 
+/** Where a tip with a `place` stands against the part at `r`; null where the screen has no room there. */
+export function placeTipBy(b: TipBox, place: 'above' | 'left', r: { x: number; y: number; w: number; h: number }, screenW: number, screenH: number, rowEnd?: number): { x: number; y: number } | null {
+  if (place === 'above') {
+    const y = r.y - 2 - b.h;
+    if (y >= 2) return { x: Math.max(2, Math.min(screenW - 2 - b.w, r.x)), y };
+    if (rowEnd === undefined) return null;
+    const x = r.x + rowEnd + 2;
+    return x + b.w <= screenW - 2 ? { x, y: Math.max(2, r.y) } : null;
+  }
+  const x = r.x - 2 - b.w;
+  if (x < 2) return null;
+  return { x, y: Math.max(2, Math.min(screenH - 2 - b.h, r.y)) };
+}
+
 export function paintTip(s: Surface, tip: Tip, b: TipBox, x: number, y: number): void {
   const frame = tip.frame ?? 'root.4';
   s.nine(b.named ? NAMED_PLATE : FRAMED_PLATE, x, y, b.w, b.h, { tint: frame });
