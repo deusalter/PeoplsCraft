@@ -175,7 +175,12 @@ export const SHOTS = [
     // the first Tab in the pack: the main slab is walked before the body panel (DIRECTION 7, Focus)
     name: 'pack-tab',
     setup: body,
-    open: async (page) => { await page.keyboard.press('KeyE'); await page.waitForTimeout(300); await page.keyboard.press('Tab'); await page.waitForTimeout(200); },
+    open: async (page) => {
+      await page.keyboard.press('KeyE'); await page.waitForTimeout(300); await page.keyboard.press('Tab'); await page.waitForTimeout(200);
+      // the first Tab must land on a stop and show its frame: a shot that matched the plain pack passed unseen
+      const f = await ev(page, () => T.ui.focus());
+      if (!f.id || !f.shown) throw new Error(`pack-tab: Tab left no focus shown (${JSON.stringify(f)})`);
+    },
   },
   {
     // Esc in the search with text in it: the field is emptied and let go, and the pack stays open (DIRECTION 5.9)

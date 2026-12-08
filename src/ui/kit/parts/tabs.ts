@@ -79,13 +79,16 @@ export function otherTab(fill: Fill, tx: number, t: Tones, first: boolean): void
   if (first) fill(tx, 0, 1, 1, 'root.0');
 }
 
-/** The hover and the focus of a tab not chosen: its face lightens to `face`, a ring of salt inside its light edge. */
+/** The hover and the focus of a tab not chosen: its face lightens to `face`; focus is a ring of salt one unit of the
+ *  face inside its light edge. Against the light edge the ring was one light bevel 2 wide, and Tab seemed to do nothing. */
 export function otherTabState(fill: Fill, tx: number, t: Tones, hover: boolean, focus: boolean): void {
   if (hover) fill(tx + 2, -OTHER_RISE + 2, 20, OTHER_RISE - 2, t('face'));
   if (focus) {
-    fill(tx + 2, -OTHER_RISE + 2, 20, 1, 'salt');
-    fill(tx + 2, -OTHER_RISE + 2, 1, OTHER_RISE - 2, 'salt');
-    fill(tx + 21, -OTHER_RISE + 2, 1, OTHER_RISE - 2, 'salt');
+    const top = -OTHER_RISE + 3, h = OTHER_RISE - 4;
+    fill(tx + 3, top, 18, 1, 'salt');
+    fill(tx + 3, top + h - 1, 18, 1, 'salt');
+    fill(tx + 3, top, 1, h, 'salt');
+    fill(tx + 20, top, 1, h, 'salt');
   }
 }
 

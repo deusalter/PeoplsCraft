@@ -22,6 +22,8 @@ export interface UiReadout {
   buttons(): { id: string; label: string; disabled: boolean }[];
   hud(): { chat: string[]; roster: string[]; tags: string[]; toast: string[]; prompt: string | null; tracker: string | null };
   frame(): FrameModel;
+  /** The node with focus, and whether its frame is drawn (moved by a key). */
+  focus(): { id: string | null; shown: boolean };
 }
 
 /** What the game adds to the readout that the host cannot see: whether the page is in play, and chat's state. */
@@ -72,6 +74,7 @@ export function installReadout(host: PlayHost, game: ReadoutGame = { play: () =>
       const open = ro.open();
       return lines(nodes(open.window || open.menu || open.over.length ? ['window', 'menu', 'over'] : ['hud', 'over']));
     },
+    focus: () => ({ id: root.focused(), shown: root.focusShown() }),
     slots: (store) => nodes().filter((n) => n.read?.slot && (!store || n.read.slot.store === store)).map((n) => ({ id: n.id ?? '', ...n.read!.slot! })),
     field: (id) => { const f = nodes().find((n) => n.id === id)?.read?.field; return f ? { value: f.value, placeholder: f.placeholder } : null; },
     buttons: () => nodes().filter((n) => n.id && n.read?.label !== undefined && n.id.startsWith('btn:')).map((n) => ({ id: n.id!, label: n.read!.label!, disabled: !!n.read!.disabled })),

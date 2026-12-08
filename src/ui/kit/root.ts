@@ -328,6 +328,8 @@ export class Root implements Ui {
   setScroll(id: string, v: number): void { this.scrolls.set(id, v); this.invalidate(); }
   field(id: string): FieldState | undefined { return this.fields.get(id); }
   focused(): string | null { return this.focusId; }
+  /** Whether the focus frame is drawn: a key moved the focus there. */
+  focusShown(): boolean { return this.focusVisible && this.focusId !== null; }
 
   focusOn(id: string | null, byKey = false): void {
     this.focusId = id;
