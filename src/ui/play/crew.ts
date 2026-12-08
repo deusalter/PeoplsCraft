@@ -359,7 +359,18 @@ export function worldMarks(g: MarksGame, cam: THREE.Camera, L: Layout, dt: numbe
     const at = unitAt(cam, L, mv.x, mv.y + mv.h + 0.35, mv.z);
     if (at) tags.push({ d: Math.hypot(mv.x - cx, mv.y - cy, mv.z - cz), pip: false, n: { ...nameTag({ cx: at[0], y: at[1] - 6, name: mv.def.name }), id: `tag.npc.${mv.id}`, read: { text: mv.def.name } } });
   }
+  const pips = new Set(tags.filter((t) => t.pip).map((t) => t.n.id));
   out.push(...layTags(tags));
+  // A pip that meets a ping's mark stands over it, its height and 2 higher: on the ping's point the two read as one blob.
+  const marks = so.pings.map((q) => unitAt(cam, L, q.x, q.y + 0.6, q.z)).filter((a): a is [number, number] => !!a).map((a) => ({ x: a[0] - 4, y: a[1] - 17, w: 9, h: 6 }));
+  for (const n of out) {
+    if (!pips.has(n.id)) continue;
+    for (let k = 0; k < 4; k++) {
+      const m = marks.find((r) => n.x < r.x + r.w + 1 && r.x < n.x + n.w + 1 && n.y < r.y + r.h + 1 && r.y < n.y + n.h + 1);
+      if (!m) break;
+      n.y = m.y - n.h - 2;
+    }
+  }
   // the crosshair's square (hudParts draws it 9 by 9 at the stage's middle), which a ping's distance keeps clear of
   const cross = { x: L.stage.x + Math.floor(L.stage.w / 2) - 4, y: Math.floor(L.stage.h / 2) - 4, w: 9, h: 9 };
   // a ping's distance keeps clear of the crosshair and of the tags' plates

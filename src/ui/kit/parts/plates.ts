@@ -252,13 +252,14 @@ export interface TagOpts {
  * fill, blood under a lit row of blood.lt, root.2 where it is spent, a segment line of root.0 every 8 units. It fills
  * from the left by whole units.
  */
-export function paintLife(s: Surface, x: number, y: number, w: number, f: number): void {
+export function paintLife(s: Surface, x: number, y: number, w: number, f: number, segments?: number): void {
   const inner = w - 2;
   s.fill(x, y, w, 4, 'root.0');
   s.fill(x + 1, y + 1, inner, 2, 'root.2');
   const n = Math.round(Math.min(1, Math.max(0, f)) * inner);
   if (n) { s.fill(x + 1, y + 1, n, 1, 'blood.lt'); s.fill(x + 1, y + 2, n, 1, 'blood'); }
-  for (let k = 8; k < w - 1; k += 8) s.fill(x + k, y + 1, 1, 2, 'root.0');
+  if (segments) for (let k = 1; k < segments; k++) s.fill(x + Math.round((k * w) / segments), y + 1, 1, 2, 'root.0');
+  else for (let k = 8; k < w - 1; k += 8) s.fill(x + k, y + 1, 1, 2, 'root.0');
 }
 
 /** The width of the life strip beside a name: five segments. */
@@ -267,7 +268,7 @@ export const LIFE_W = 41;
 /** The widest a tag's name stands: a sixteen-letter handle ran 112 units across the middle of the view. */
 export const TAG_NAME_W = 64;
 
-/** A name tag (5.25): the name on a strip of the chat wash, a flag in the player's colour, their life strip as wide under it. */
+/** A name tag (5.25): the name on a strip of the chat wash, a flag in the player's colour, their life strip as wide under it in three segments. */
 export function nameTag(o: TagOpts): Node {
   const name = cut(o.name, TAG_NAME_W), w = measure(name) + 10;
   return {
@@ -276,7 +277,8 @@ export function nameTag(o: TagOpts): Node {
       s.wash(0, 0, w, 11, 'root.0', 3);
       if (o.seat) s.fill(1, 2, 2, 7, SEATS[o.seat - 1]);
       s.text(name, 5, 0, 'salt', true);
-      if (o.seat) paintLife(s, 0, 11, w, o.life ?? 1);
+      // three segments stretched to the tag, as on the crew's rows: one every 8 gave a long name more segments, read as more life
+      if (o.seat) paintLife(s, 0, 11, w, o.life ?? 1, 3);
     },
   };
 }
