@@ -174,14 +174,18 @@ const span = (a: Rect | null, b: Rect): Rect => {
   return { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y };
 };
 
-/** A pickup's line cut to `room`. The count held gives way first, then the name is cut in its middle with its last
- *  word kept ("+99 Mahak…Remains"): kept whole, the count left each name its first four letters, and "Mahakaddam
- *  Remains" and "Mahakantak Remains" both read "Maha…". */
+/** A pickup's line cut to `room`. The count held gives way first, then the name is cut at its end, never inside its
+ *  first word ("+99 Mahakaddam Re…"); only when the first word itself will not fit is it cut in its middle with its
+ *  last word kept. Cut in the middle by default, "Mahakaddam Remains" and "Mahakantak Remains" read "Mahakad…Remains"
+ *  and "Mahakan…Remains": the word that told them apart was the one cut. */
 function feedText(l: HudView['feed'][number], room: number): string {
   if (measure(l.text) <= room) return l.text;
   const base = l.short ?? l.text;
   if (measure(base) <= room) return base;
   if (l.name && base.includes(l.name)) {
+    const first = base.indexOf(l.name) + (l.name.indexOf(' ') > 0 ? l.name.indexOf(' ') : l.name.length);
+    const t = cut(base, room);
+    if (t.replace(/…$/, '').trimEnd().length >= first) return t;
     const rest = measure(base.replace(l.name, ''));
     for (let k = 0; k < 4; k++) {
       const t = base.replace(l.name, cutMiddle(l.name, room - rest - k));
