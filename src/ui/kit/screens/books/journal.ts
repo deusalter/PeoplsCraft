@@ -170,11 +170,15 @@ function guidePages(v: JournalView): { left: Node[]; right: Node[] } {
     rowY += h;
   });
   const st = ch.steps[v.step];
-  const right: Node[] = [pageHeading({ x: 0, y: 0, w: PW, text: cut(st.title, PW) })];
+  // A step's name wraps to a second row rather than be cut, and the telling goes down; above a count, whose place is
+  // fixed, it gives up a line for it.
+  const head = pageHeading({ x: 0, y: 0, w: PW, text: st.title, rows: 2 }), dy = head.h - 12;
+  const right: Node[] = [head];
   // The telling (G8), six lines at most, fewer above a count; the householders' words after it while there is room.
-  const tell = box(st.hint, PW, st.count ? 5 : 6);
-  right.push(para(0, 14, PW, st.hint, 'ink', st.count ? 5 : 6));
-  let y = 14 + tell.h + 4;
+  const most = st.count ? 5 - dy / 10 : 6;
+  const tell = box(st.hint, PW, most);
+  right.push(para(0, 14 + dy, PW, st.hint, 'ink', most));
+  let y = 14 + dy + tell.h + 4;
   const saidRoom = Math.floor(((st.count ? 63 : 77) - y - 10) / 10);
   if (st.said && saidRoom >= 1) {
     right.push(inkLine(0, y, PW, v.words.said, 'ink.faded'));

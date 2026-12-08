@@ -1,5 +1,6 @@
 import { PAGE_ARROW, PAGE_ARROW_LEFT } from '../art/book';
 import { centreX } from '../font/measure';
+import { box } from '../font/wrap';
 import type { Live, Node } from '../node';
 import { type Colour, SEATS } from '../palette';
 import type { Surface } from '../surface';
@@ -164,11 +165,14 @@ export function book(o: BookOpts): Node {
 /** How far a book's tabs stand above it: the chosen one's rise. */
 export const BOOK_TABS = CHOSEN_RISE;
 
-/** A heading on a page: plain ink with a rule of `clay.sh` one unit thick one unit under its cell. */
-export function pageHeading(o: { x: number; y: number; w: number; text: string }): Node {
+/** A heading on a page: plain ink with a rule of `clay.sh` one unit thick one unit under its cell. With `rows`, a
+ *  heading too long for one row wraps to that many rows 10 apart, the rule under the last, and the node is that much
+ *  taller: cut at one row, "Ready a room for a hou…" stood over a page with half its height empty. */
+export function pageHeading(o: { x: number; y: number; w: number; text: string; rows?: number }): Node {
+  const lines = box(o.text, o.w, o.rows ?? 1).lines, h = 12 + (lines.length - 1) * 10;
   return {
-    x: o.x, y: o.y, w: o.w, h: 12,
-    paint: (s) => { s.text(o.text, 0, 0, 'ink'); s.fill(0, 11, o.w, 1, 'clay.sh'); },
+    x: o.x, y: o.y, w: o.w, h,
+    paint: (s) => { lines.forEach((l, i) => s.text(l.text, 0, i * 10, 'ink')); s.fill(0, h - 1, o.w, 1, 'clay.sh'); },
   };
 }
 
