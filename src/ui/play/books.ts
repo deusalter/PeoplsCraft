@@ -19,6 +19,7 @@ import { journalModel } from '../models/journal';
 import { mainTree, skillsModel } from '../models/skills';
 import { TREE_ICON } from './skills';
 import { tonesOf } from './pack';
+import { sitsAgreed } from './shop';
 import type { PlayGame } from './game';
 import type { PlayWindow } from './host';
 
@@ -127,7 +128,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
   kept.member = clamp(kept.member, crew.length);
   return {
     section: kept.section, chapters, chapter: kept.chapter, step: kept.step,
-    tonight: m.tonight.slice(0, 2).map((t) => tx('ui.books:tonight_stone', { stone: t.stone, sitter: t.sitter })),
+    tonight: [...m.tonight, ...sitsAgreed(g.clock, m.tonight)].slice(0, 2).map((t) => tx('ui.books:tonight_stone', { stone: t.stone, sitter: t.sitter })),
     asked, ask: kept.ask, peoples, people: kept.people, crew, member: kept.member,
     words: {
       tabs: [tx('win:guide'), tx('ui.books:asked'), tx('ui.books:standing'), tx('ui.books:crew')],

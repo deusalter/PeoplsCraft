@@ -78,6 +78,20 @@ const TITLES: Record<string, (name: string) => string> = {
   'tab:asked': (name) => tx('ui.benches:title_asked', { name }), 'tab:sit': (name) => tx('ui.benches:title_sit', { name }),
 };
 
+/**
+ * The sits a keeper has said yes to, held by this client from the yes until the night they were asked for ends: the
+ * host's mirror carries a held stone only once its night has come (needs-sim.md, agreed sits), and the journal's Asked
+ * page said "Nobody asks yet." all evening after a keeper had agreed. `day` is the clock's whole day it was agreed on;
+ * the night of that day ends with it.
+ */
+export const agreedSits: { stone: string; sitter: string; day: number }[] = [];
+
+/** The sits agreed for tonight that the mirror does not hold yet, as the journal lists them. */
+export function sitsAgreed(clock: number, held: readonly { stone: string; sitter: string }[]): { stone: string; sitter: string }[] {
+  for (let i = agreedSits.length - 1; i >= 0; i--) if (agreedSits[i].day < Math.floor(clock)) agreedSits.splice(i, 1);
+  return agreedSits.filter((a) => !held.some((h) => h.stone === a.stone && h.sitter === a.sitter));
+}
+
 export function shopWindow(g: PlayGame, n: NpcDef, said?: string): PlayWindow {
   const hand = new GameHand(g, { shop: true });
   const npcI = NPCS.findIndex((q) => q.key === n.key);
@@ -87,7 +101,7 @@ export function shopWindow(g: PlayGame, n: NpcDef, said?: string): PlayWindow {
   const local = { n: 0 };
   let tabId = 'tab:buy';
   // the stone this keeper said yes to sitting at tonight, from their answer to `sit`
-  let sat = -1, asking = -1;
+  let sat = -1, asking = -1, askingName = '';
   const words = { ...packWords(), give: tx('ask.ui:give') };
   const trade = (op: InvOp): boolean => {
     const r = g.invc.send(op);
@@ -147,11 +161,12 @@ export function shopWindow(g: PlayGame, n: NpcDef, said?: string): PlayWindow {
     } else if (tabId === 'tab:sit') {
       legend = `{lmb} ${tx('ui.benches:sit_there')}`;
       empty = tx('ui.benches:no_stone');
-      rows = (m.sit ?? []).map((c) => ({
+      // nearest first: the first row is the one a keeper is most often asked to walk to, and the shortest way
+      rows = [...(m.sit ?? [])].sort((p, q) => p.distance - q.distance).map((c) => ({
         id: `row:sit.${c.n}`, icon: 'altar1', name: c.name, colour: 'salt' as const,
         right: c.n === sat ? { text: tx('ui.benches:sit_tonight'), c: 'growth.lt' as const } : { text: tx('ui.benches:metres', { n: c.distance }), c: 'root.4' as const },
         tip: (): Tip => ({ lines: [{ text: c.name, c: 'salt' }, { text: c.least, c: 'root.4' }], delay: 0.2 }),
-        press: () => { if (npcI < 0) return false; asking = c.n; g.session.send({ t: 'sit', npc: npcI, n: c.n, x: c.x, z: c.z }); g.audio.play('click', 0.5); return true; },
+        press: () => { if (npcI < 0) return false; asking = c.n; askingName = c.name; g.session.send({ t: 'sit', npc: npcI, n: c.n, x: c.x, z: c.z }); g.audio.play('click', 0.5); return true; },
       }));
     }
     let ask: AskPage | null = null;
@@ -184,6 +199,10 @@ export function shopWindow(g: PlayGame, n: NpcDef, said?: string): PlayWindow {
     const id = 'folk.sit:' + n.key + '.asked';
     if (asking < 0 || !hasText(id) || !txLines(id).includes(text)) return false;
     sat = asking; asking = -1; line.say(text); local.n++;
+    // a keeper sits at one stone a night: a second yes replaces the first
+    const day = Math.floor(g.clock), mine = agreedSits.findIndex((a) => a.sitter === n.name);
+    if (mine >= 0) agreedSits.splice(mine, 1);
+    agreedSits.push({ stone: askingName, sitter: n.name, day });
     return true;
   };
   // 1 to 4 pick a tab, as the pack's do, where no slot under the pointer took the key first
