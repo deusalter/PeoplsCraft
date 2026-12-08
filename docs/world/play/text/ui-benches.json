@@ -58,5 +58,6 @@
  "ui.benches:trade": "trade",
  "ui.benches:shift": "{shift}",
  "ui.benches:pays": "Pays {price}",
- "ui.benches:open_too": "{name} has this chest open too"
+ "ui.benches:open_too": "{name} has this chest open too",
+ "ui.benches:stash_none": "Nothing in the pack matches what the chest holds"
 }

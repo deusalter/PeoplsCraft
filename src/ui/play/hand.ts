@@ -174,10 +174,11 @@ export class GameHand implements HandPort {
   /** "Sort pack" (0) and "Sort chest" (1). */
   sort(w: 0 | 1): void { this.button({ o: 'sort', w }); }
 
-  /** A button that sends one op: "Take all", "Stash", "Sort". */
-  button(o: InvOp): void {
+  /** A button that sends one op: "Take all", "Stash", "Sort". `none` is said when it is refused with no word of its own. */
+  button(o: InvOp, none?: string): void {
     const r = this.op(o);
-    if (r.msg) this.g.toast(r.msg, TONE.refused);
+    const msg = r.msg ?? (r.ok ? undefined : none);
+    if (msg) this.g.toast(msg, TONE.refused);
     this.g.audio.play(r.ok ? 'click' : 'error', r.ok ? 0.5 : 0.4);
   }
 

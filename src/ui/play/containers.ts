@@ -81,7 +81,7 @@ export function chestWindow(g: PlayGame, chest: Slot[], at?: [number, number, nu
   return containerWindow(g, 'chest', hand, () => `${slotsSig(chest)}|${chestOthers(g, at).map((o) => o.seat).join(',')}`, (b, ui) => {
     const v: ChestView = {
       b, title: tx('win:chest'), words, others: chestOthers(g, at),
-      sortChest: () => hand.sort(1), takeAll: () => hand.button({ o: 'takeAll' }), stash: () => hand.button({ o: 'stash' }),
+      sortChest: () => hand.sort(1), takeAll: () => hand.button({ o: 'takeAll' }), stash: () => hand.button({ o: 'stash' }, tx('ui.benches:stash_none')),
       sortPack: () => hand.sort(0), outside: () => hand.dropHeld(),
     };
     return chestScreen(v, ui);

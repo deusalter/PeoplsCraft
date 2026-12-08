@@ -31,10 +31,11 @@ export interface ChestView {
 }
 
 /**
- * The side panel: two small buttons 46 by 14 on rows 4 apart, 4 in from its edges, so each says what it does in words.
- * Its top is the slab's top: hung 17 down it was fastened to nothing.
+ * The side panel: two small buttons on rows 4 apart, as wide as the longer label and 6 to either side of it, standing
+ * the slab's own 6 in from the panel's edges, so each says what it does in words. Its top is the slab's top: hung 17
+ * down it was fastened to nothing. Buttons 4 in stood on the frame's bevel, and 46 wide "Take all" filled its stone.
  */
-const PANEL_W = 54, PANEL_H = 4 + 14 + 4 + 14 + 4;
+const PANEL_M = 6, PANEL_H = PANEL_M + 14 + 4 + 14 + PANEL_M;
 
 /** The chest's slots: store `box`, as the host's open box holds them (docs/ui/WIRING.md 1.6). */
 export const CHEST_STORE = 'box';
@@ -42,6 +43,7 @@ export const CHEST_STORE = 'box';
 export function chestScreen(v: ChestView, ui: Ui): Node {
   const b = v.b, w = v.words;
   const sortW = measure(w.sortChest) + 10;
+  const bw = Math.max(measure(w.takeAll), measure(w.stash)) + 12, PANEL_W = PANEL_M + bw + PANEL_M;
   const win = place(ui, 176 + PANEL_W - 1, 172);
   const kids: Node[] = [
     small('btn:sort-chest', 168 - sortW, 3, sortW, w.sortChest, () => { b.ui.cue('press'); v.sortChest(); b.after(); }, 'timber'),
@@ -63,8 +65,8 @@ export function chestScreen(v: ChestView, ui: Ui): Node {
   const panel = slab({
     x: 175, y: 0, w: PANEL_W, h: PANEL_H, ramp: 'timber',
     kids: [
-      button({ id: 'btn:take-all', x: 4, y: 4, w: 46, h: 14, ramp: 'timber', label: w.takeAll, tip: says(w.takeAll, w.takeAllTip), onPress: () => { v.takeAll(); b.after(); } }),
-      button({ id: 'btn:stash', x: 4, y: 22, w: 46, h: 14, ramp: 'timber', label: w.stash, tip: says(w.stash, w.stashTip), onPress: () => { v.stash(); b.after(); } }),
+      button({ id: 'btn:take-all', x: PANEL_M, y: PANEL_M, w: bw, h: 14, ramp: 'timber', label: w.takeAll, tip: says(w.takeAll, w.takeAllTip), onPress: () => { v.takeAll(); b.after(); } }),
+      button({ id: 'btn:stash', x: PANEL_M, y: PANEL_M + 18, w: bw, h: 14, ramp: 'timber', label: w.stash, tip: says(w.stash, w.stashTip), onPress: () => { v.stash(); b.after(); } }),
     ],
   });
   // Where the two tops meet, each slab's left-out corner would leave a notch in one straight outline.
