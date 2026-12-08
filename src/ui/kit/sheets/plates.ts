@@ -24,7 +24,7 @@ export const platesSheet: Sheet = {
     const night = { n: 3, of: 8 };
     kids.push(compass({
       x: nightW(night), y: 0, heading: 20, place: 'Yavas', night,
-      marks: [{ kind: 'bed', deg: -30 }, { kind: 'guide', deg: 52 }, { kind: 'friend', seat: 3, deg: -62 }, { kind: 'friend', seat: 6, deg: -60 }, { kind: 'ping', seat: 5, deg: -60 }, { kind: 'fell', deg: 170 }],
+      marks: [{ kind: 'bed', deg: -30 }, { kind: 'guide', deg: -46 }, { kind: 'friend', seat: 3, deg: -62 }, { kind: 'friend', seat: 6, deg: -60 }, { kind: 'ping', seat: 5, deg: -60 }, { kind: 'fell', deg: 170 }],
     }));
     kids.push(readout({ cx: 91, y: 23, icon: 'ore', name: 'Iron Ore', line: 'Needs a stone pick', refusal: true }));
     kids.push(readout({ cx: 91, y: 51, icon: 'log', name: 'Oak Log', line: 'Any axe will do', able: true }));

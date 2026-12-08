@@ -129,17 +129,33 @@ export function compass(o: CompassOpts): Node {
       // Pings are drawn last, over the heads, and step clear of every head and count: drawn under them, a ping's
       // triangle ran half hidden under Bram's frame. Other marks may lie 3 under a head, as before.
       const pings: { left: number; seat: number }[] = [];
-      for (const m of marks) {
+      // the lesser marks' places: a mark stepping off a head or the plate's end steps past these too where it can, as
+      // landing on the Guide's mark a ping hid it, and a Guide's mark stepped off a fold lay under the bed. The marks at
+      // their own bearings are placed first, so that one stepped aside does not push them off theirs.
+      const lesser: number[] = [];
+      // over a head by more than 3 units (any unit for a ping), or over a fold's count at all, or past the plate's end
+      // a ping keeps a unit clear of a head, so that its triangle is not read as part of the frame
+      const overFor = (ping: boolean) => {
+        const mw = ping ? 9 : 7, room = ping ? 0 : 3, pad = ping ? 1 : 0;
+        return (x: number) => x < 2 || x + mw > COMPASS_W - 1 || heads.some((h) => Math.min(x + mw, h.x + h.w + pad) - Math.max(x, h.x - pad) > (h.more ? 0 : room));
+      };
+      const first = (m: CompassMark) => (m.kind === 'ping' ? 2 : overFor(false)(placeOf(m)) ? 1 : 0);
+      for (const m of [...marks].sort((a, b) => first(a) - first(b))) {
         if (m.kind === 'friend') continue;
         let left = placeOf(m);
-        // over a head by more than 3 units (any unit for a ping), or over a fold's count at all: a unit at a time
-        // aside, up to 12 (32 for a ping, past a fold and its count)
-        // a ping keeps a unit clear of a head, so that its triangle is not read as part of the frame
-        const ping = m.kind === 'ping', mw = ping ? 9 : 7, room = ping ? 0 : 3, pad = ping ? 1 : 0;
-        const over = (x: number) => (ping && (x < 2 || x + mw > COMPASS_W - 1)) || heads.some((h) => Math.min(x + mw, h.x + h.w + pad) - Math.max(x, h.x - pad) > (h.more ? 0 : room));
-        for (let k = 1; k <= (ping ? 32 : 12) && over(left); k++) left = over(left - k) ? (over(left + k) ? left : left + k) : left - k;
+        // a unit at a time aside, up to 32, past a fold and its count (48 for a ping, past those and the marks beside them)
+        const ping = m.kind === 'ping', mw = ping ? 9 : 7, over = overFor(ping);
+        const step = (o: (x: number) => boolean, x: number): number => {
+          for (let k = 1; k <= (ping ? 48 : 32) && o(x); k++) x = o(x - k) ? (o(x + k) ? x : x + k) : x - k;
+          return x;
+        };
+        if (over(left)) {
+          const clear = (x: number) => over(x) || lesser.some((l) => x < l + 8 && l < x + mw + 1);
+          const c = step(clear, left);
+          left = clear(c) ? step(over, left) : c;
+        } else left = step(over, left);
         if (m.kind === 'ping') pings.push({ left, seat: m.seat });
-        else s.map(COMPASS_MARKS[m.kind], left, 3);
+        else { s.map(COMPASS_MARKS[m.kind], left, 3); lesser.push(left); }
       }
       for (const h of heads) {
         s.map(HEADS[h.seat - 1], h.x, 1);
