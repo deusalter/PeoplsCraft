@@ -12,7 +12,7 @@ import { progressArrow } from '../../parts/gauges';
 import { plusButton } from '../../parts/button';
 import { strip } from '../../parts/hud';
 import { slab } from '../../parts/slab';
-import { tabbedSlab } from '../../parts/tabs';
+import { TAB_PITCH, tabbedSlab } from '../../parts/tabs';
 import { type Bench, cutLine, ink, inkRight, overWorld, place, small, stackGrid, stackSlot } from './common';
 import { FIGURE_SIZE, type Part, type Tones, figure, floor } from './figure';
 import { type MakingSource, type PanelState, RECIPE_W, recipeControls, recipePanel } from './making';
@@ -311,7 +311,7 @@ function wide(v: PackView, ui: Ui): Node {
 
 /**
  * Under 400 units of width: the main slab alone with four side tabs, Pack, Body, States and Making. Body and Making
- * replace its upper 92 units; States, which has nothing to do with the pack, takes the whole slab, so that at 640 the
+ * replace its upper 92 units; States, which has nothing to do with the pack, takes the whole slab (as tall as its rows), so that at 640 the
  * states can still be read in full somewhere other than the HUD's frames. In Making the two hands' grid, the arrow and
  * the result stand at the upper left in the wide slab's order, and the search and Can make beside them, over a well as
  * wide as the slab: with the grid at the right there was no room for the arrow between it and the result.
@@ -331,16 +331,21 @@ function narrow(v: PackView, ui: Ui): Node {
     );
   }
   const title = [w.pack, v.name, w.states, w.making][tab] ?? w.pack;
+  // The States tab is as tall as its rows and the slab's 6 under them, as the wide States panel is, never shorter than
+  // its column of tabs and 8: the window keeps its top, so the tabs do not move. At the full 182 one line, "No states
+  // are on you", stood over 150 units of bare clay.
+  const states = tab === 2 ? statesParts(v, 176, 182, 18) : null;
+  const h = states ? Math.min(182, Math.max(4 * TAB_PITCH + 9, ...states.map((n) => n.y + n.h + 6))) : 182;
   const main = tabbedSlab({
-    id: 'pack.narrow', x: 21, y: 0, w: 176, h: 182, ramp: 'clay', edge: 'left',
+    id: 'pack.narrow', x: 21, y: 0, w: 176, h, ramp: 'clay', edge: 'left',
     title, titleRoom: titleButtons(v, tab === 0).room,
     tabs: [{ id: 'tab:pack', icon: 'mark:pack', name: w.pack }, { id: 'tab:body', icon: 'mark:body', name: w.body },
       { id: 'tab:states', icon: 'mark:states', name: w.states }, { id: 'tab:making', icon: 'mark:patterns', name: w.making }],
     chosen: tab,
     onTab: (i) => v.onNarrowTab(i),
-    kids: tab === 2 ? statesParts(v, 176, 182, 18) : [...mainParts(v, tab === 0, tab === 0), ...upper],
+    kids: states ?? [...mainParts(v, tab === 0, tab === 0), ...upper],
   });
-  return overWorld(ui, win, [main], { outside: () => v.outside() });
+  return overWorld(ui, { ...win, h }, [main], { outside: () => v.outside() });
 }
 
 export function packScreen(v: PackView, ui: Ui): Node { return ui.layout.wide ? wide(v, ui) : narrow(v, ui); }
