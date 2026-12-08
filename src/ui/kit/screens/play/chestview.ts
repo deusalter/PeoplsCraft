@@ -47,19 +47,30 @@ export function chestScreen(v: ChestView, ui: Ui): Node {
   const b = v.b, w = v.words;
   const sortW = measure(w.sortChest) + 10;
   const bw = Math.max(measure(w.takeAll), measure(w.stash)) + 12, PANEL_W = PANEL_M + bw + PANEL_M;
-  const win = place(ui, 176 + PANEL_W - 1, 172);
+  const win = place(ui, 176 + PANEL_W - 1, 176);
   const kids: Node[] = [
-    small('btn:sort-chest', 168 - sortW, 3, sortW, w.sortChest, () => { b.ui.cue('press'); v.sortChest(); b.after(); }, 'timber'),
-    stackGrid(b, { store: CHEST_STORE, x: 8, y: 18, cols: 9, rows: 3, ramp: 'timber' }),
-    ...packRows(b, 'timber', 76, 88, w, () => { b.ui.cue('press'); v.sortPack(); b.after(); }),
+    // The header row: the button at 4, its label on the title's line at 6, and 4 clear under it to the slots at 22.
+    // At 3 over slots at 18 its top met the slab's light edge and its foot the first row of slots.
+    small('btn:sort-chest', 168 - sortW, 4, sortW, w.sortChest, () => { b.ui.cue('press'); v.sortChest(); b.after(); }, 'timber'),
+    stackGrid(b, { store: CHEST_STORE, x: 8, y: 22, cols: 9, rows: 3, ramp: 'timber' }),
+    ...packRows(b, 'timber', 80, 92, w, () => { b.ui.cue('press'); v.sortPack(); b.after(); }),
   ];
   // Another who has the chest open stands as their head in their seat's colour after the title, 4 clear, on the title's
   // row: what they take is gone from these slots between one look and the next, and nothing else says why.
+  // With bodies alike in the world a face alone did not say who: one other's name stands after their head, 2 clear,
+  // in faded ink where the row has room; with two or more the heads stand alone and each names itself in its tooltip.
   let hx = 8 + measure(v.title) + 4;
-  for (const o of v.others ?? []) {
-    if (hx + HEAD_SIZE > 168 - sortW - 4) break;
+  const others = v.others ?? [], room = 168 - sortW - 4;
+  for (const o of others) {
+    if (hx + HEAD_SIZE > room) break;
     const head = HEADS[o.seat - 1];
-    if (head) kids.push({ id: `chest.other.${o.seat}`, x: hx, y: 4, w: HEAD_SIZE, h: HEAD_SIZE, takes: true, paint: (s) => s.map(head, 0, 0), tip: () => ({ lines: [{ text: w.openToo(o.name), c: 'salt' }], delay: 0.4 }) });
+    const named = others.length === 1 && hx + HEAD_SIZE + 2 + measure(o.name) <= room;
+    const nw = named ? 2 + measure(o.name) : 0;
+    if (head) kids.push({
+      id: `chest.other.${o.seat}`, x: hx, y: 5, w: HEAD_SIZE + nw, h: HEAD_SIZE, takes: true, read: named ? { text: o.name } : undefined,
+      paint: (s) => { s.map(head, 0, 0); if (named) s.text(o.name, HEAD_SIZE + 2, 1, 'ink.faded'); },
+      tip: () => ({ lines: [{ text: w.openToo(o.name), c: 'salt' }], delay: 0.4 }),
+    });
     hx += HEAD_SIZE + 2;
   }
   // Take all and Stash stand on a small panel fastened to the slab's right side, beside the chest's own slots. Bare
@@ -79,7 +90,7 @@ export function chestScreen(v: ChestView, ui: Ui): Node {
   });
   // Where the two tops meet, each slab's left-out corner would leave a notch in one straight outline.
   const join: Node = { x: 175, y: 0, w: 1, h: 1, paint: (s) => s.fill(0, 0, 1, 1, 'root.0') };
-  return overWorld(ui, win, [slab({ x: 0, y: 0, w: 176, h: 172, ramp: 'timber', title: v.title, titleRoom: sortW + 4, kids }), panel, join], {
+  return overWorld(ui, win, [slab({ x: 0, y: 0, w: 176, h: 176, ramp: 'timber', title: v.title, titleRoom: sortW + 4, kids }), panel, join], {
     outside: () => { v.outside(); b.after(); },
   });
 }

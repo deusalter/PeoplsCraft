@@ -2418,7 +2418,7 @@ The pack is the main slab, 176 by 182, with one row of tabs standing 21 above it
 
 ### Chest
 
-Size 237 by 172 (with the English labels): the slab 176 by 172 and a panel 62 by 44 fastened to its right side, its top on the slab's top. Material: timber. Anchor: centre of the screen, the panel counted.
+Size 237 by 176 (with the English labels): the slab 176 by 176 and a panel 62 by 44 fastened to its right side, its top on the slab's top. Material: timber. Anchor: centre of the screen, the panel counted.
 
 ```
 #==========================================================#
@@ -2455,18 +2455,18 @@ Size 237 by 172 (with the English labels): the slab 176 by 172 and a panel 62 by
 
 | | Part | x | y | w | h | What |
 | --- | --- | ---: | ---: | ---: | ---: | --- |
-| C0 | slab | 0 | 0 | 176 | 172 | timber slab |
+| C0 | slab | 0 | 0 | 176 | 176 | timber slab |
 | C1 | text | 8 | 6 | 40 | 10 | "Chest", or "Supply Crate" |
-| C1a | heads | 4 after C1 | 4 | 10 each | 10 | each other player who has this chest open, as their small head in their seat's colour (5.25), 2 apart, never into the Sort button's room; tooltip "Wren has this chest open too". Without it, what a second opener took was gone from the slots between one look and the next and nothing said why. (The client is not yet told who else has a chest open: until it is, a head stands for each friend within 6 of the chest whose line of sight meets the box, which is what opening it takes, so that in play a second opener is not left unsaid.) |
+| C1a | heads | 4 after C1 | 5 | 10 each | 10 | each other player who has this chest open, as their small head in their seat's colour (5.25), 2 apart, never into the Sort button's room; when one alone has it open and the row has room, their name 2 after the head in `ink.faded` on the title's line, since with bodies alike in the world a face alone did not say who; tooltip "Wren has this chest open too". Without it, what a second opener took was gone from the slots between one look and the next and nothing said why. (The client is not yet told who else has a chest open: until it is, a head stands for each friend within 6 of the chest whose line of sight meets the box, which is what opening it takes, so that in play a second opener is not left unsaid.) |
 | P0 | panel | 175 | 0 | 62 | 44 | a timber panel fastened to the slab's right side, its top on the slab's top, sharing its outline column; as wide as its buttons and the slab's margin of 6 on either side, as tall as the two and 6 above and under. Hung 17 down, beside nothing in particular, it was fastened to neither the slab's top nor a row; buttons 4 in stood on its frame's bevel |
 | C2 | button | 181 | 6 | 50 | 14 | "Take all", a small timber button with its word on it, as wide as the longer of the two labels and 6 to either side (46 left "Take all" a unit to spare); its tooltip adds "Into the pack, then the hotbar". Two bare arrows did not say which one emptied the chest and which filled it |
 | C3 | button | 181 | 24 | 50 | 14 | "Stash", 4 under C2, as wide: moves out of the pack every kind the chest already holds, as its tooltip says; where nothing in the pack's rows matches, it is refused with the refusal cue and the line "Nothing in the pack matches what the chest holds", as a press that did nothing and said nothing read as a broken button. A refusal of C2 or C3 is written under C3 in blood.dk after the cross, wrapped to the buttons' width, the panel growing down 4 plus 10 a line to hold it; it stands until the next press or until the chest or the pack changes. As a toast it found no room clear of the slabs and was read only after the window closed. It is not "Store all": a chest that takes only what it already holds keeps the pack's tools out of it |
-| C4 | button | 107 | 3 | 61 | 14 | "Sort chest", the only button in the title row, its right edge 8 in. Two buttons both called "Sort", 70 apart, were told apart only by where they stood |
-| C5 | slots | 8 | 18 | 162 | 54 | the chest, nine by three |
-| C6 | text | 8 | 76 | 40 | 10 | "Pack" |
-| C7 | button | 112 | 72 | 56 | 14 | "Sort pack", its right edge 8 in; every station that shows the pack under its own slots names this button the same way |
-| C8 | slots | 8 | 88 | 162 | 54 | the pack, nine by three |
-| C9 | slots | 8 | 146 | 162 | 18 | the hotbar row, four units below the pack |
+| C4 | button | 107 | 4 | 61 | 14 | "Sort chest", the only button in the title row, its right edge 8 in, its label on the title's line and 4 clear over the slots (at 3 over slots at 18 its top met the slab's light edge and its foot the first row). Two buttons both called "Sort", 70 apart, were told apart only by where they stood |
+| C5 | slots | 8 | 22 | 162 | 54 | the chest, nine by three |
+| C6 | text | 8 | 80 | 40 | 10 | "Pack" |
+| C7 | button | 112 | 76 | 56 | 14 | "Sort pack", its right edge 8 in; every station that shows the pack under its own slots names this button the same way |
+| C8 | slots | 8 | 92 | 162 | 54 | the pack, nine by three |
+| C9 | slots | 8 | 150 | 162 | 18 | the hotbar row, four units below the pack |
 
 - **Shows.** Twenty-seven slots of the box over the pack. Two players may have one chest open; each sees the other's changes as they land.
 - **Clickable.** Slots and the four buttons. Shift and left click sends a stack across.
