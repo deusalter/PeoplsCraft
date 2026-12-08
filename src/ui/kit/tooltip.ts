@@ -71,8 +71,10 @@ export function placeTipBy(b: TipBox, place: 'above' | 'left', r: { x: number; y
     return x + b.w <= screenW - 2 ? { x, y: Math.max(2, r.y) } : null;
   }
   const x = r.x - 2 - b.w;
-  if (x < 2) return null;
-  return { x, y: Math.max(2, Math.min(screenH - 2 - b.h, r.y)) };
+  if (x >= 2) return { x, y: Math.max(2, Math.min(screenH - 2 - b.h, r.y)) };
+  // no room at the left (the narrow pack's grid stands at the slab's left): under the part, from its left
+  const y = r.y + r.h + 2;
+  return y + b.h <= screenH - 2 ? { x: Math.max(2, Math.min(screenW - 2 - b.w, r.x)), y } : null;
 }
 
 export function paintTip(s: Surface, tip: Tip, b: TipBox, x: number, y: number): void {

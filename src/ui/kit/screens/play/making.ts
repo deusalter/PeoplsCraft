@@ -139,8 +139,12 @@ function cellWell(o: PanelOpts, given: PatternCell[], ui: Ui): Node {
     };
   });
   const fit = rows <= visible;
-  // the places of the rule's short row stand as empty cells
-  if (can < list.length) for (let i = can; i < at(can); i++) kids.push({ x: (i % cols) * 18, y: (Math.floor(i / cols) - top) * 18, w: 18, h: 18, paint: (s) => paintCell(s, false, true) });
+  // Between the two a rule of clay.sh runs across the well on the first row of what cannot be made, and the places
+  // left in the short row above it are bare floor: standing as empty cells they read as things missing, not as a break.
+  if (can > 0 && can < list.length) {
+    const ry = (Math.floor(at(can) / cols) - top) * 18;
+    kids.push({ x: 0, y: ry, w: cols * 18, h: 1, paint: (s) => s.fill(0, 0, cols * 18, 1, 'clay.sh') });
+  }
   // A list shorter than the well leaves the rest of its page as empty cells, so the well reads as a page of a book
   // with places still to fill and not as a few icons on a black field.
   // With nothing left by the search or "Can make", the first row says so instead of standing as empty places.
@@ -190,16 +194,20 @@ function mouseHint(x: number, y: number, a: string, b: string): Node {
   return { x, y, w: measure(t), h: 10, read: { text: t }, paint: (s) => { s.text(t, 0, 0, 'ink.faded'); } };
 }
 
-/** The panel's controls from its top left: search, "Can make", the cells, and the line of what the mouse does. */
+/**
+ * The panel's controls from its top left: search, "Can make", the cells, and the line of what the mouse does. Beside
+ * the grid (the narrow pack's Making tab, `controlsX`) the field stands under the title row's Sort button, so it comes
+ * down to 19, 3 clear of the button's foot: at 16 the two touched.
+ */
 export function recipeControls(o: PanelOpts): Node[] {
   const { b, st, src } = o;
   const ui = b.ui;
   const out: Node[] = [
     field({
-      id: 'field:search', x: o.controlsX ?? 8, y: 16, w: o.compact ? 100 : o.searchW ?? o.wellW ?? 98, value: st.search, placeholder: src.words.search, limit: 24, host: o.ramp, clears: true, ui,
+      id: 'field:search', x: o.controlsX ?? 8, y: o.controlsX !== undefined ? 19 : 16, w: o.compact ? 100 : o.searchW ?? o.wellW ?? 98, value: st.search, placeholder: src.words.search, limit: 24, host: o.ramp, clears: true, ui,
       onText: (v) => { st.search = v; ui.setScroll(`${o.id}.cells`, 0); ui.invalidate(); },
     }),
-    checkbox({ id: 'field:can-make', x: o.compact ? 112 : o.controlsX ?? 8, y: o.compact ? 17 : 35, on: st.canMake, label: src.words.canMake, host: o.ramp, onToggle: (v) => { st.canMake = v; ui.setScroll(`${o.id}.cells`, 0); ui.invalidate(); } }),
+    checkbox({ id: 'field:can-make', x: o.compact ? 112 : o.controlsX ?? 8, y: o.compact ? 17 : o.controlsX !== undefined ? 38 : 35, on: st.canMake, label: src.words.canMake, host: o.ramp, onToggle: (v) => { st.canMake = v; ui.setScroll(`${o.id}.cells`, 0); ui.invalidate(); } }),
     cellWell(o, src.cells(st), ui),
   ];
   // how many of the patterns the search leaves the pack can make, right-aligned on the well's edge in the title's row:

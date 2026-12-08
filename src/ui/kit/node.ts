@@ -101,7 +101,7 @@ export interface Tip {
   delay?: number;
   /** Where it stands against the part it names rather than the pointer: `above` 2 over the part's top, from its left
    *  (a tab's, so that it never lies over the next tabs of its row); `left` 2 left of the part (a slot of a station's
-   *  grid, so that it never lies over the result to the grid's right). Either falls back to the pointer's place where
+   *  grid, so that it never lies over the result to the grid's right; under the part where the left has no room). Either falls back to the pointer's place where
    *  the screen has no room for it. */
   place?: 'above' | 'left';
   /** For `above`: how far right of the part's left its row of tabs ends; with no room above, the tip stands 2 past

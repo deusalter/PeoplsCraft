@@ -251,7 +251,7 @@ function mainParts(v: PackView, upper: boolean, pages = true): Node[] {
     out.push(
       stackGrid(b, { store: 'wear', x: 8, y: 16, cols: 1, rows: 3, ramp: 'clay', each: (i) => ({ silhouette: WEAR_SLOTS[i], showAccepts: true }) }),
       figureWell(v, 28, 16),
-      stackGrid(b, { store: g.store, x: 84, y: 25, cols: 2, rows: 2, ramp: 'clay', each: (i) => ({ missing: g.ghost[i] ?? undefined }) }),
+      stackGrid(b, { store: g.store, x: 84, y: 25, cols: 2, rows: 2, ramp: 'clay', each: (i) => ({ missing: g.ghost[i] ?? undefined, tipPlace: 'left' }) }),
       progressArrow({ x: 124, y: 37, f: g.matched ? 1 : 0, ramp: 'clay' }),
       resultSlot(v, 150, 34),
       stackGrid(b, { store: 'trinket', x: 8, y: 74, cols: 5, rows: 1, ramp: 'clay', each: () => ({ silhouette: 'trinket', showAccepts: true }) }),
@@ -324,7 +324,7 @@ function narrow(v: PackView, ui: Ui): Node {
   if (tab === 3) {
     const g = v.grid;
     upper.push(
-      stackGrid(v.b, { store: g.store, x: 8, y: 16, cols: 2, rows: 2, ramp: 'clay', each: (i) => ({ missing: g.ghost[i] ?? undefined }) }),
+      stackGrid(v.b, { store: g.store, x: 8, y: 16, cols: 2, rows: 2, ramp: 'clay', each: (i) => ({ missing: g.ghost[i] ?? undefined, tipPlace: 'left' }) }),
       progressArrow({ x: 48, y: 28, f: g.matched ? 1 : 0, ramp: 'clay' }),
       resultSlot(v, 74, 25),
       ...recipeControls({ b: v.b, st: v.making.st, src: v.making.src, id: 'pack.recipes', x: 0, y: 0, h: 92, ramp: 'clay', wellH: 38, hintY: 92, wellW: 160, controlsX: 98, searchW: 70 }),

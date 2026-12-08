@@ -82,7 +82,7 @@ function gridParts(v: StationView): Node[] {
   const b = v.b, g = v.grid;
   // A laid pattern's empty cells: the missing thing's silhouette in a frame of blood, while pieces lie on the grid.
   const out: Node[] = [
-    stackGrid(b, { store: g.store, x: 8, y: 17, cols: 3, rows: 3, ramp: v.ramp, each: (i) => ({ missing: g.ghost[i] ?? undefined, mark: v.why && g.ghost[i] ? 'wanting' : undefined }) }),
+    stackGrid(b, { store: g.store, x: 8, y: 17, cols: 3, rows: 3, ramp: v.ramp, each: (i) => ({ missing: g.ghost[i] ?? undefined, mark: v.why && g.ghost[i] ? 'wanting' : undefined, tipPlace: 'left' }) }),
     progressArrow({ x: 70, y: 34, f: g.matched ? 1 : 0, ramp: v.ramp, colour: v.arrow }),
     resultSlot(v, 100, 29),
   ];

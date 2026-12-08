@@ -140,6 +140,8 @@ export interface StackSlotOpts {
   noLock?: boolean;
   mark?: SlotMark;
   tip?: (live: Live) => Tip | null;
+  /** Where its tooltip stands against the slot (Tip.place): `left` on a station's grid, clear of the result. */
+  tipPlace?: Tip['place'];
 }
 
 /** A slot of a store, wired to the hand by the table of section 7. */
@@ -163,7 +165,10 @@ export function stackSlot(b: Bench<HandPort>, p: Place, o: StackSlotOpts): Node 
       }, live);
       if (!stack && o.silMap && o.ramp !== 'dark') s.draw(o.silMap, o.large ? 5 : 1, o.large ? 5 : 1, { flat: tone(o.ramp, live.hover ? 'sh' : 'dk') });
     },
-    tip: o.tip ?? (() => (stack ? h.tip(stack, o.hint ?? (o.locked !== undefined ? 'none' : 'slot'), o.extra, o.show === undefined && o.locked === undefined ? p : undefined) : null)),
+    tip: (live: Live) => {
+      const t = o.tip ? o.tip(live) : stack ? h.tip(stack, o.hint ?? (o.locked !== undefined ? 'none' : 'slot'), o.extra, o.show === undefined && o.locked === undefined ? p : undefined) : null;
+      return t && o.tipPlace ? { ...t, place: o.tipPlace } : t;
+    },
     on: {
       down: (e) => {
         if (o.press?.(e)) { b.after(); return; }
