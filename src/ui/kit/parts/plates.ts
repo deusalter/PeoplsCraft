@@ -522,6 +522,30 @@ export interface Member {
   self?: boolean;
   /** Holds a seat and is not on: listed last, the name grey, "away" in the distance column. */
   away?: boolean;
+  /** The worst bad state on them, a state key ("burn", "spore", ...): one mark after the name on the HUD's crew. */
+  worst?: string;
+}
+
+/**
+ * The marks of a friend's worst bad state, 7 by 7 after their name on the HUD's crew: a ring of blood round a floor of
+ * root.0 and, inside, the flame of burning, the spores, or for the rest a bar and a dot. A burning friend at half life
+ * looked the same as a friend at half life who was not.
+ */
+const STATE_MARKS: Record<string, string[]> = {
+  burn: ['..O..', '.OO..', '.OoO.', 'OoyoO', '.OyO.'],
+  spore: ['g..G.', '..g..', 'G...g', '.g.G.', '...g.'],
+  other: ['..L..', '..L..', '..L..', '.....', '..L..'],
+};
+const STATE_MARK_TONES: Record<string, Colour> = { O: 'ember', o: 'ember.lt', y: 'ember.hi', g: 'growth', G: 'growth.lt', L: 'blood.lt' };
+/** Bad states worst first: the one mark a crew row shows. */
+export const STATE_WORST = ['burn', 'spore', 'overdrive', 'draw', 'loose'];
+/** The width a state mark takes after a name: 2 clear, then the mark. */
+const STATE_MARK_W = 9;
+
+function stateMark(s: Surface, key: string, x: number, y: number): void {
+  s.fill(x, y, 7, 7, 'blood');
+  s.fill(x + 1, y + 1, 5, 5, 'root.0');
+  (STATE_MARKS[key] ?? STATE_MARKS.other).forEach((row, j) => { for (let i = 0; i < 5; i++) if (row[i] !== '.') s.fill(x + 1 + i, y + 1 + j, 1, 1, STATE_MARK_TONES[row[i]]); });
 }
 
 /** A skull of bone 7 by 7, lit from the top left: the face of a friend who has fallen, until they rise. */
@@ -651,7 +675,8 @@ export const CREW_W = 14 + CREW_NAME_W + 6;
 /**
  * The crew at the top left of the HUD (5.24): one row 15 tall to each friend who holds a seat, with no plate: the head
  * 10 by 10 inside an outline of root.0 that follows its cut corners, the name 2 right of it in salt with its shadow,
- * cut at 48, and their life a strip 25 by 4 under the name. One who is away is listed last, the name in root.4 and no
+ * cut at 48, and their life a strip 25 by 4 under the name. Their worst bad state is one mark 7 by 7, 3 after the name
+ * (cut 9 shorter to make room), ringed in blood; none with none, and none on one who has fallen. One who is away is listed last, the name in root.4 and no
  * strip. Folded to heads with no names, eight friends could be told apart only by a ring of colour 2 wide.
  */
 export function crew(o: { x: number; y: number; members: Member[] }): Node {
@@ -663,7 +688,10 @@ export function crew(o: { x: number; y: number; members: Member[] }): Node {
       s.fill(1, y, 10, 12, 'root.0');
       s.fill(0, y + 1, 12, 10, 'root.0');
       head(s, m.seat, 1, y + 1, m.life <= 0);
-      s.text(cut(m.name, CREW_NAME_W), 14, y, m.away ? 'root.4' : 'salt', true);
+      // the name gives the mark its room, so that the row keeps the crew's width
+      const mark = !m.away && m.life > 0 && m.worst ? m.worst : null, name = cut(m.name, CREW_NAME_W - (mark ? STATE_MARK_W : 0));
+      s.text(name, 14, y, m.away ? 'root.4' : 'salt', true);
+      if (mark) stateMark(s, mark, 14 + measure(name) + 3, y + 1);
       if (!m.away) paintLife(s, 14, y + 11, CREW_LIFE_W, m.life);
     }),
   };

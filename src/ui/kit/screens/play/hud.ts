@@ -35,7 +35,7 @@ export const PLAYERS: Member[] = CREW.filter((m) => m.online).map((m) => ({
 
 /** Everyone else who holds a seat, here or away: the HUD's crew lists them all, the away last and grey. */
 const FRIENDS: Member[] = CREW.filter((m) => m.seat !== 1).map((m) => ({
-  seat: m.seat, name: m.name, life: m.life, place: m.place, level: m.level, bars: m.bars, away: !m.online,
+  seat: m.seat, name: m.name, life: m.life, place: m.place, level: m.level, bars: m.bars, away: !m.online, worst: m.worst,
 }));
 
 export { SERVER };
