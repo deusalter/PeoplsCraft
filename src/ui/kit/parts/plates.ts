@@ -560,7 +560,7 @@ const SKULL_TONES: Record<string, Colour> = { W: 'salt', L: 'clay.lt', S: 'clay.
  * The head of a player (art/heads.ts), 10 by 10 with its frame. One who has fallen keeps the frame of their seat, and
  * their face gives way to the skull, so that a fall is told by a shape and not by an empty strip alone.
  */
-function head(s: Surface, seat: number, x: number, y: number, fallen = false): void {
+export function head(s: Surface, seat: number, x: number, y: number, fallen = false): void {
   s.map(HEADS[seat - 1], x, y);
   if (!fallen) return;
   s.fill(x + 1, y + 1, 8, 8, 'root.1');

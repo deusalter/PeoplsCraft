@@ -208,7 +208,11 @@ export function mapWindow(g: PlayGame, close: () => void): PlayWindow {
     if (m.bed && !m.nearEnds.some((n) => n.mine)) out.push({ kind: 'bed', x: m.bed.x, z: m.bed.z, name: tx('map.ui:bed'), mine: true });
     if (m.fall) out.push({ kind: 'fall', x: m.fall.x, z: m.fall.z, name: tx('map.ui:fall') });
     for (const p of m.pings) out.push({ kind: 'ping', x: p.x, z: p.z, name: '', seat: seatOf(p.seat) });
-    for (const f of m.friends) out.push({ kind: 'friend', x: f.x, z: f.z, name: f.name, seat: seatOf(f.seat) });
+    const crew = g.social.list();
+    for (const f of m.friends) {
+      const who = crew.find((c) => c.slot === f.seat);
+      out.push({ kind: 'friend', x: f.x, z: f.z, name: f.name, seat: seatOf(f.seat), fallen: !!who && g.social.state(who) === 'fallen' });
+    }
     if (m.me) out.push({ kind: 'me', x: m.me.x, z: m.me.z, name: self?.name ?? '', seat: seatOf(self?.slot ?? 0), facing: facing(m.me.yaw) });
     return out;
   }

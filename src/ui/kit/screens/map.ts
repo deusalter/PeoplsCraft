@@ -6,6 +6,7 @@ import type { Ui } from '../node';
 import { SEATS } from '../palette';
 import { type GroundSource, type GroundTone, KeptPicture, type StorePlanView, chartUnit, groundJob, storeJob } from '../parts/chart';
 import { CHUNK, type Place, countryAt, FELL, groundAt, ME, PINGS, PLACES, STORE, STORE_PLACES, WALK_RADIUS, WALKED } from '../sample/map';
+import { CREW } from '../sample/crew';
 import { go } from './books-common';
 import type { NamedScreen } from './index';
 import { CHART_H as CH, CHART_W as CW, type ChartThing, type MapRow, mapScreen } from './play/mapview';
@@ -48,7 +49,7 @@ const sampleWay = (p: Place): string => `${count(Math.round(Math.hypot(p.x - ME.
 function sampleThing(p: Place): ChartThing {
   switch (p.kind) {
     case 'bed': return { kind: 'bed', x: p.x, z: p.z, name: p.name, mine: true };
-    case 'friend': return { kind: 'friend', x: p.x, z: p.z, name: p.name, seat: p.seat };
+    case 'friend': return { kind: 'friend', x: p.x, z: p.z, name: p.name, seat: p.seat, fallen: CREW.find((c) => c.seat === p.seat)?.life === 0 };
     case 'self': return { kind: 'me', x: p.x, z: p.z, name: p.name, seat: p.seat, facing: ME.facing };
     case 'stair': return { kind: 'stair', x: p.x, z: p.z, name: p.name };
     case 'door': return { kind: 'door', x: p.x, z: p.z, name: 'A locked door: it wants a key' };

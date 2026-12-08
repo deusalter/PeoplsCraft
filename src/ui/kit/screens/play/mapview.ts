@@ -12,6 +12,7 @@ import type { KeyEv, Node, Screen, Tip } from '../../node';
 import { type Colour, SEATS } from '../../palette';
 import type { PixelMap } from '../../pixmap';
 import { button, iconButton } from '../../parts/button';
+import { head } from '../../parts/plates';
 import { BED_MARK, ELDER_GONE, type KeptPicture, MARK_KINDS, PLACE_MARKS, chartUnit, chartWorld } from '../../parts/chart';
 import { frameWell, type RowSpec, well } from '../../parts/well';
 import { tabbedSlab } from '../../parts/tabs';
@@ -47,6 +48,8 @@ export interface ChartThing {
   id?: number;
   /** One's own bed, in growth.lt. */
   mine?: boolean;
+  /** A friend who has fallen: the skull in their head's frame, as on the HUD's crew. */
+  fallen?: boolean;
 }
 
 export interface MapRow {
@@ -143,7 +146,7 @@ function paintThing(s: Surface, t: ChartThing, u: number, w: number): void {
   const seat = SEATS[(Math.max(1, t.seat ?? 1) - 1) % SEATS.length];
   switch (t.kind) {
     case 'me': s.draw(OWN_ARROW[(t.facing ?? 0) & 3], u - 3, w - 3, { tint: seat }); return;
-    case 'friend': s.map(HEADS[(Math.max(1, t.seat ?? 1) - 1) % HEADS.length], u - 5, w - 5); return;
+    case 'friend': head(s, (Math.max(1, t.seat ?? 1) - 1) % HEADS.length + 1, u - 5, w - 5, t.fallen); return;
     case 'ping': s.draw(PING, u - 4, w - 6, { tint: seat }); return;
     case 'mark': s.draw(MARK_KINDS[t.icon ?? 0] ?? MARK_KINDS[0], u - 3, w - 3, { tint: t.seat ? seat : 'ember.lt' }); return;
     case 'bed': s.draw(BED_MARK, u - 3, w - 3, { tint: t.mine ? 'growth.lt' : seat }); return;
@@ -190,7 +193,7 @@ function paintRow(s: Surface, r: MapRow, w: number, h: number): void {
   if (r.head) { s.text(cut(r.name, w - 6), 3, 0, 'root.4', true); return; }
   const t = r.thing;
   if (t) {
-    if (t.kind === 'friend' || t.kind === 'me') s.map(HEADS[(Math.max(1, t.seat ?? 1) - 1) % HEADS.length], 1, 0);
+    if (t.kind === 'friend' || t.kind === 'me') head(s, (Math.max(1, t.seat ?? 1) - 1) % HEADS.length + 1, 1, 0, t.fallen);
     else paintThing(s, t.kind === 'road' ? { ...t, here: false, count: undefined } : t, 6, 5);
   }
   const room = w - 14 - 2;
@@ -243,9 +246,12 @@ function fanned(v: MapView): Map<ChartThing, { u: number; w: number; at: [number
 }
 
 /** A line of single units from (x0, y0) to (x1, y1). */
-function line(s: Surface, x0: number, y0: number, x1: number, y1: number, c: Colour): void {
+function line(s: Surface, x0: number, y0: number, x1: number, y1: number, c: Colour, keep: (x: number, y: number) => boolean = () => true): void {
   const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
-  for (let k = 0; k <= n; k++) s.fill(Math.round(x0 + ((x1 - x0) * k) / Math.max(1, n)), Math.round(y0 + ((y1 - y0) * k) / Math.max(1, n)), 1, 1, c);
+  for (let k = 0; k <= n; k++) {
+    const x = Math.round(x0 + ((x1 - x0) * k) / Math.max(1, n)), y = Math.round(y0 + ((y1 - y0) * k) / Math.max(1, n));
+    if (keep(x, y)) s.fill(x, y, 1, 1, c);
+  }
 }
 
 /** A zoom button's tooltip. */
@@ -281,10 +287,14 @@ export const mapScreen: Screen<MapView> = (v, ui) => {
       s.clip(0, 0, CW, CH);
       for (const r of v.rings) { const [u, w] = unitOf(v, r.x, r.z); paintRing(s, u, w, Math.round(r.r / v.zoom)); }
       // the leader lines of fanned heads first, from the head's edge to a dot of the seat's colour where they stand
+      // They start outside a clear circle 6 round one's own arrow: met over it, the lines and dots made where one stands
+      // the hardest thing on the chart to read.
+      const self = [...fan].find(([t]) => t.kind === 'me')?.[1];
+      const clear = (x: number, y: number): boolean => !self || (x - self.u) ** 2 + (y - self.w) ** 2 > 36;
       for (const [t, f] of fan) {
         if (f.u === f.at[0] && f.w === f.at[1]) continue;
-        line(s, f.at[0], f.at[1], f.u, f.w, 'root.0');
-        if (t.kind === 'friend') { s.fill(f.at[0] - 1, f.at[1] - 1, 3, 3, 'root.0'); s.fill(f.at[0], f.at[1], 1, 1, SEATS[(Math.max(1, t.seat ?? 1) - 1) % SEATS.length]); }
+        line(s, f.at[0], f.at[1], f.u, f.w, 'root.0', clear);
+        if (t.kind === 'friend' && clear(f.at[0], f.at[1])) { s.fill(f.at[0] - 1, f.at[1] - 1, 3, 3, 'root.0'); s.fill(f.at[0], f.at[1], 1, 1, SEATS[(Math.max(1, t.seat ?? 1) - 1) % SEATS.length]); }
       }
       for (const t of drawn) {
         let [u, w] = spot(t);
