@@ -89,28 +89,6 @@ function paintBook(s: Surface): void {
   s.fill(GUTTER + 3, p, 3, dip, 'clay.face');
   // The pages' columns of the gutter stop at the leaves; the crease runs through them to the outline.
   GUTTER_TONES.forEach((c, i) => s.fill(GUTTER + i, p, 1, h - 2 * p - (c === 'root.0' ? 0 : leaves.length), c));
-  ribbon(s);
-}
-
-/**
- * The ribbon that keeps the place, 4 wide, from the top of the spine down the gutter to 14 under the block's top, its
- * tail cut in a notch: `blood` lit on its left in `blood.lt` and shaded on its right in `blood.dk`, outlined in root.0.
- * It lies in the fold, where no line of a page reaches; laid over the head of the right page it touched the first
- * word. One ribbon, always the same colour: it says the book lies open, and the tabs say at which section; five
- * ribbons in five colours were a second way to the sections, told apart by colour alone.
- */
-function ribbon(s: Surface): void {
-  const x = GUTTER - 1, end = BLOCK + 14;
-  s.fill(x - 1, 0, 6, end + 1, 'root.0');
-  s.fill(x, 1, 1, end - 1, 'blood.lt');
-  s.fill(x + 1, 1, 2, end - 1, 'blood');
-  s.fill(x + 3, 1, 1, end - 1, 'blood.dk');
-  // The notch: the tail's two middle units cut back by two, the outline following them; under it the gutter shows.
-  s.fill(x + 1, end - 2, 2, 1, 'root.0');
-  s.fill(x + 1, end - 1, 1, 2, 'clay.sh');
-  s.fill(x + 2, end - 1, 1, 2, 'root.0');
-  s.fill(x - 1, end, 1, 1, 'clay.face'); s.fill(x + 4, end, 1, 1, 'clay.face');
-  s.fill(x, end, 1, 1, 'root.0'); s.fill(x + 3, end, 1, 1, 'root.0');
 }
 
 /** The journal and the codex (5.19): a book of 298 by 186 opened to two pages, tabs on its top edge, page arrows below. */

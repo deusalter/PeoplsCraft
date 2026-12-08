@@ -403,9 +403,9 @@ function standingFlow(v: JournalView, pi: number): Node[][] {
       const left = pages.length % 2 === 0;
       pages.push(left ? [pageHeading({ x: 0, y: 0, w: PW, text: cut(p.name, PW) })] : []);
       y = left ? 14 : 0;
-      // a list run on over the spine or the leaf takes its heading again: under none, its rows read as a list of
-      // their own
-      if (b.under && !b.keep) { pages[pages.length - 1].push(pageHeading({ x: 0, y, w: PW, text: b.under })); y += 14; }
+      // a list run on over the leaf takes its heading again: under none, its rows read as a list of their own. Over
+      // the spine the heading still stands across the open spread, and written again it read as two lists.
+      if (b.under && !b.keep && left) { pages[pages.length - 1].push(pageHeading({ x: 0, y, w: PW, text: b.under })); y += 14; }
     }
     pages[pages.length - 1].push(b.node(y));
     y += b.h;
