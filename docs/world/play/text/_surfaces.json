@@ -354,7 +354,7 @@
    "voice": "label",
    "limit": 90,
    "assign": "system",
-   "entries": 62
+   "entries": 65
   },
   "bed": {
    "about": "Answer of a bed or a room when it is checked",
@@ -19228,7 +19228,7 @@
    "key": "compass.e",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 56,
+   "line": 59,
    "now": "E",
    "voice": "label",
    "limit": 3,
@@ -19240,7 +19240,7 @@
    "key": "compass.n",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 56,
+   "line": 59,
    "now": "N",
    "voice": "label",
    "limit": 3,
@@ -19252,7 +19252,7 @@
    "key": "compass.ne",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 56,
+   "line": 59,
    "now": "NE",
    "voice": "label",
    "limit": 3,
@@ -19264,7 +19264,7 @@
    "key": "compass.nw",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 56,
+   "line": 59,
    "now": "NW",
    "voice": "label",
    "limit": 3,
@@ -19276,7 +19276,7 @@
    "key": "compass.s",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 56,
+   "line": 59,
    "now": "S",
    "voice": "label",
    "limit": 3,
@@ -19288,7 +19288,7 @@
    "key": "compass.se",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 56,
+   "line": 59,
    "now": "SE",
    "voice": "label",
    "limit": 3,
@@ -19300,7 +19300,7 @@
    "key": "compass.sw",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 56,
+   "line": 59,
    "now": "SW",
    "voice": "label",
    "limit": 3,
@@ -19312,7 +19312,7 @@
    "key": "compass.w",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 56,
+   "line": 59,
    "now": "W",
    "voice": "label",
    "limit": 3,
@@ -19407,7 +19407,7 @@
    "key": "no_arrows",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 432,
+   "line": 495,
    "now": "  ·  no arrows",
    "voice": "label",
    "limit": 40,
@@ -19521,7 +19521,7 @@
    "key": "saved",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 307,
+   "line": 370,
    "now": "Saved",
    "voice": "label",
    "limit": 40,
@@ -23283,8 +23283,8 @@
    "assign": "system",
    "at": [
     "src/game.ts:512",
-    "src/ui/play/hud.ts:296",
-    "src/ui/play/hud.ts:384"
+    "src/ui/play/hud.ts:359",
+    "src/ui/play/hud.ts:447"
    ]
   },
   "prompt:talk": {
@@ -28972,7 +28972,7 @@
    "key": "stack",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 432,
+   "line": 495,
    "now": "{item} x{n}",
    "voice": "label",
    "limit": 40,
@@ -28983,7 +28983,7 @@
    ],
    "note": "a name with how many: the head of a recipe tooltip when the recipe makes more than one, a row of the shop's buy-back list, and the arrows a held bow will fire next beside its name",
    "at": [
-    "src/ui/play/hud.ts:432",
+    "src/ui/play/hud.ts:495",
     "src/ui/play/stack.ts:132",
     "src/ui/play/stack.ts:154"
    ]
@@ -29237,7 +29237,7 @@
    "key": "codex_more",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 157,
+   "line": 220,
    "now": "",
    "voice": "label",
    "limit": 90,
@@ -29253,7 +29253,7 @@
    "key": "codex_new",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 154,
+   "line": 93,
    "now": "",
    "voice": "label",
    "limit": 90,
@@ -29263,7 +29263,8 @@
    ],
    "note": "plan D: a step of the codex has opened; {subject} is the name of the subject",
    "at": [
-    "src/ui/play/hud.ts:154",
+    "src/ui/play/hud.ts:93",
+    "src/ui/play/hud.ts:217",
     "src/sim/codex.ts:99"
    ]
   },
@@ -29652,8 +29653,8 @@
    "surface": "toast",
    "key": "notch_down",
    "needs": [],
-   "file": "src/sim/standing.ts",
-   "line": 81,
+   "file": "src/ui/play/hud.ts",
+   "line": 116,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -29661,14 +29662,18 @@
    "slots": [
     "{people}",
     "{opens}"
+   ],
+   "at": [
+    "src/ui/play/hud.ts:116",
+    "src/sim/standing.ts:81"
    ]
   },
   "toast:notch_up": {
    "surface": "toast",
    "key": "notch_up",
    "needs": [],
-   "file": "src/sim/standing.ts",
-   "line": 81,
+   "file": "src/ui/play/hud.ts",
+   "line": 116,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -29676,6 +29681,10 @@
    "slots": [
     "{people}",
     "{opens}"
+   ],
+   "at": [
+    "src/ui/play/hud.ts:116",
+    "src/sim/standing.ts:81"
    ]
   },
   "toast:pack_full": {
@@ -29694,7 +29703,7 @@
    "key": "pickup",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 306,
+   "line": 369,
    "now": "+{n} {item}  ({total})",
    "voice": "label",
    "limit": 90,
@@ -29873,6 +29882,50 @@
    "limit": 90,
    "assign": "rpg-harm"
   },
+  "toast:standing_at": {
+   "surface": "toast",
+   "key": "standing_at",
+   "needs": [],
+   "file": "src/ui/play/hud.ts",
+   "line": 128,
+   "now": "",
+   "voice": "label",
+   "limit": 30,
+   "assign": "rpg-standing",
+   "slots": [
+    "{people}",
+    "{n}",
+    "{m}"
+   ]
+  },
+  "toast:standing_closed": {
+   "surface": "toast",
+   "key": "standing_closed",
+   "needs": [],
+   "file": "src/ui/play/hud.ts",
+   "line": 129,
+   "now": "",
+   "voice": "label",
+   "limit": 80,
+   "assign": "rpg-standing",
+   "slots": [
+    "{opens}"
+   ]
+  },
+  "toast:standing_open": {
+   "surface": "toast",
+   "key": "standing_open",
+   "needs": [],
+   "file": "src/ui/play/hud.ts",
+   "line": 129,
+   "now": "",
+   "voice": "label",
+   "limit": 80,
+   "assign": "rpg-standing",
+   "slots": [
+    "{opens}"
+   ]
+  },
   "toast:stone_warm": {
    "surface": "toast",
    "key": "stone_warm",
@@ -29912,7 +29965,11 @@
     "{title}",
     "{xp}"
    ],
-   "note": "the tick is not in the font"
+   "note": "the tick is not in the font",
+   "at": [
+    "src/ui/play/hud.ts:94",
+    "src/sim/quests.ts:39"
+   ]
   },
   "toast:use_at_altar": {
    "surface": "toast",
@@ -31951,7 +32008,7 @@
    "key": "coord_x",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 357,
+   "line": 420,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -31965,7 +32022,7 @@
    "key": "coord_y",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 357,
+   "line": 420,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -31979,7 +32036,7 @@
    "key": "coord_z",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 357,
+   "line": 420,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32007,7 +32064,7 @@
    "key": "fitted_can",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 397,
+   "line": 460,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32018,7 +32075,7 @@
    "key": "fitted_cannot",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 398,
+   "line": 461,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32073,7 +32130,7 @@
    "key": "loosen",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 397,
+   "line": 460,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32154,7 +32211,7 @@
     "src/ui/play/books.ts:95",
     "src/ui/play/books.ts:241",
     "src/ui/play/containers.ts:138",
-    "src/ui/play/hud.ts:422",
+    "src/ui/play/hud.ts:485",
     "src/ui/play/making.ts:70",
     "src/ui/play/menus.ts:287"
    ]
@@ -32219,7 +32276,7 @@
    "key": "pickup_short",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 306,
+   "line": 369,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32323,7 +32380,7 @@
    "key": "speak",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 388,
+   "line": 451,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32349,7 +32406,7 @@
    "key": "trade",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 388,
+   "line": 451,
    "now": "",
    "voice": "label",
    "limit": 48,

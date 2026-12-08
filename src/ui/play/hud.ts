@@ -8,6 +8,8 @@ import { joined, tx } from '../../core/text';
 import { BLOCKS } from '../../data/blocks';
 import { GREAT_REMAINS } from '../../data/harm';
 import { ITEMS, item, itemName, itemRarity } from '../../data/items';
+import { SUBJECT } from '../../data/codex';
+import { H_NOTCH, S_NOTCH } from '../../data/standing';
 import { eventLabel, eventProgress } from '../../client/invclient';
 import { Social, bearing } from '../../client/social';
 import { PF_DEAD, PF_LOADING, PF_SLEEP, SELF_DEAD, SELF_LOADING, SELF_SLEEPING } from '../../net/protocol';
@@ -50,7 +52,8 @@ export type Target = { block: number } | { mob: { id: number; def: { name: strin
 const HELD_S = 8;
 const TOAST_S = 4.2, FEED_S = 5.2, SAVED_S = 2.1, NAME_S = 1.6, SIGHT_S = 4, BANNER_S = 4.2;
 /** The width of a toast's words with no icon: the slab's 160 less 8 on the left and 6 on the right. */
-const TOAST_TEXT = 160 - 30 - 6 + 22;
+// every toast carries its icon, so its lines start at 30 (5.17)
+const TOAST_TEXT = 160 - 30 - 6;
 const V = new THREE.Vector3();
 /** The eight points of the compass, north first, as the text writes them. */
 const WINDS = ['hud:compass.n', 'hud:compass.ne', 'hud:compass.e', 'hud:compass.se', 'hud:compass.s', 'hud:compass.sw', 'hud:compass.w', 'hud:compass.nw'].map((id) => () => tx(id));
@@ -76,6 +79,55 @@ function toastLines(text: string): { title: string; line?: string } {
   while (n > 1 && CLINGS.has(words[n - 1].toLowerCase())) n--;
   n = Math.max(1, n);
   return { title: words.slice(0, n).join(' '), line: words.slice(n).join(' ') || undefined };
+}
+
+/** A toast's text up to its first slot: the words every toast of that line starts with. */
+const lead = (id: string, vars: Record<string, string>): string => tx(id, vars).split('\u0000')[0];
+
+/**
+ * The 16 icon of a toast (5.17), by what it tells: Known's book, the Guide's lamp, a lees jar for coin, the crew's heads
+ * for what another did, a red seal for what would not go; else the lamp. A bare line read as a notice from nowhere.
+ */
+function toastIcon(text: string, css: string | undefined): string {
+  const slot = '\u0000';
+  if (text.startsWith(lead('toast:codex_new', { subject: slot }))) return 'mark:codex';
+  if (text.startsWith(lead('toast:task_done', { title: slot, xp: slot }))) return 'mark:guide';
+  if (css === TONE.coin) return 'mark:coin';
+  if (css === TONE.refused) return 'mark:refused';
+  return 'mark:guide';
+}
+
+/**
+ * A notch of standing as the host says it, "Householders: Better weight." for each notch passed, read back into which
+ * people and which notch, so the toast can say where standing now stands and all it opens: "Householders: Asks." alone
+ * did not say that standing rose, nor what "Asks" meant.
+ */
+type Notch = { k: 'h' | 's'; n: number; up: boolean };
+let notchTexts: Map<string, Notch> | null = null;
+const PEOPLE_SUBJECT = { h: 'people:householders', s: 'people:sand' } as const;
+const peopleName = (k: 'h' | 's'): string => { const n = SUBJECT.get(PEOPLE_SUBJECT[k])?.name ?? ''; return n.charAt(0).toUpperCase() + n.slice(1); };
+const notchOpens = (k: 'h' | 's', i: number): string => tx('standing.' + 'notch:' + k + '.' + i);
+function notchOf(text: string): Notch | null {
+  if (!notchTexts) {
+    notchTexts = new Map();
+    for (const k of ['h', 's'] as const) {
+      const people = peopleName(k), m = (k === 'h' ? H_NOTCH : S_NOTCH).length;
+      for (let n = 1; n <= m; n++) for (const up of [true, false]) {
+        notchTexts.set(tx(up ? 'toast:notch_up' : 'toast:notch_down', { people, opens: notchOpens(k, n) }), { k, n, up });
+      }
+    }
+  }
+  return notchTexts.get(text) ?? null;
+}
+/** The two lines of a standing toast: "Householders: 2 of 4" over "Standing opens: better weight, asks". */
+function notchLines(q: Notch): { title: string; line: string } {
+  const m = (q.k === 'h' ? H_NOTCH : S_NOTCH).length, at = q.up ? q.n : q.n - 1;
+  const low = (t: string): string => t.charAt(0).toLowerCase() + t.slice(1);
+  const opens = Array.from({ length: at }, (_, i) => low(notchOpens(q.k, i + 1))).join(', ');
+  return {
+    title: tx('toast:standing_at', { people: peopleName(q.k), n: String(at), m: String(m) }),
+    line: q.up ? tx('toast:standing_open', { opens }) : tx('toast:standing_closed', { opens: low(notchOpens(q.k, q.n)) }),
+  };
 }
 
 export class PlayHud {
@@ -151,12 +203,23 @@ export class PlayHud {
     if (!text || this.host.window?.told?.(text)) return;
     const frame = toneOf(css);
     if (this.toasts.some((t) => t.key === text)) return;
+    // Notches of one people passed together, or one after another while the first still shows, are one toast that
+    // says where standing ends.
+    const q = notchOf(text);
+    if (q) {
+      const key = `standing:${q.k}`, w = this.toasts.find((t) => t.key === key);
+      const lines = { frame: toneOf(q.up ? TONE.gain : TONE.refused), icon: 'mark:standing', ...notchLines(q) };
+      if (w) Object.assign(w, lines);
+      else this.toasts.push({ key, t: 0, ...lines });
+      return;
+    }
+    const icon = toastIcon(text, css);
     const kp = tx('toast:codex_new', { subject: '' });
     if (text.startsWith(kp)) {
       const subject = text.slice(kp.length), w = this.toasts.find((t) => t.known && t.t === 0);
       if (w) { w.known!.push(subject); Object.assign(w, toastLines(tx('toast:codex_more', { subject: w.known![0], n: w.known!.length - 1 }))); return; }
-      this.toasts.push({ key: text, frame, t: 0, known: [subject], ...toastLines(text) });
-    } else this.toasts.push({ key: text, frame, t: 0, ...toastLines(text) });
+      this.toasts.push({ key: text, frame, icon, t: 0, known: [subject], ...toastLines(text) });
+    } else this.toasts.push({ key: text, frame, icon, t: 0, ...toastLines(text) });
     if (this.toasts.length > 6) {
       const k = this.toasts.findIndex((t) => t.known && t.t === 0);
       this.toasts.splice(k >= 0 ? k : this.toasts.findIndex((t) => t.t === 0), 1);

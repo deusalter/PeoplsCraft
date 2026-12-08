@@ -660,6 +660,9 @@ const UI_CREW_SLOTS = { cooling: ['{s}'], way: ['{n}', '{dir}'], at: ['{x}', '{z
   for (const k of ['fuel_taken', 'night_token', 'walk', 'walk_home', 'walk_refused']) e('fire.say', k, 'rpg-standing', { lines: [1, 2], limit: 100 });
   for (const b of bosses) e('eight.born', b.key, 'rpg-standing', { needs: ['mob:' + b.key, 'boss:' + b.n] });
   for (const k of ['notch_up', 'notch_down']) e('toast', k, 'rpg-standing', { limit: 60, slots: ['{people}', '{opens}'] });
+  // the drawn HUD's two lines for a notch passed (docs/ui/DIRECTION.md 5.17)
+  e('toast', 'standing_at', 'rpg-standing', { limit: 30, slots: ['{people}', '{n}', '{m}'] });
+  for (const k of ['standing_open', 'standing_closed']) e('toast', k, 'rpg-standing', { limit: 80, slots: ['{opens}'] });
   for (const k of ['fuel', 'night', 'walk']) e('fire.ui', k, 'rpg-standing');
   // 5.8 (part 6)
   for (const k of ASKS) {

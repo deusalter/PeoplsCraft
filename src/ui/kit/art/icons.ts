@@ -482,6 +482,25 @@ export const TAB_MARKS: Record<string, PixelMap> = {
     '.....KKKKKK.....',
     '................',
   ]),
+  /** A seal of red clay with a bar pressed across it, for a toast that says what would not go (5.17). */
+  refused: mark('refused', [
+    '................',
+    '.....KKKKKK.....',
+    '...KKrrrrrrKK...',
+    '..KrrRRRRRRRqK..',
+    '..KrRRRRRRRRqK..',
+    '.KrRRRRRRRRRRqK.',
+    '.KrKKKKKKKKKKqK.',
+    '.KRKWWWWWWWWKqK.',
+    '.KRKKKKKKKKKKqK.',
+    '.KRRRRRRRRRRqqK.',
+    '..KRRRRRRRRqqK..',
+    '..KRRRRRRRqqqK..',
+    '...KKqqqqqqKK...',
+    '.....KKKKKK.....',
+    '................',
+    '................',
+  ]),
 };
 
 /** 16 by 16 marks of the states that no thing gives (5.18): each drawn for its state, so that a frame in play can be told

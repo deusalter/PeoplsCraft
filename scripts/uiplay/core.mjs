@@ -94,6 +94,20 @@ export const SHOTS = [
     open: async () => {},
   },
   {
+    // two notches of standing passed at once, as the host says them, and a refusal: one standing toast and a seal
+    name: 'hud-toasts',
+    setup: async (page) => {
+      await body(page);
+      await ev(page, async () => {
+        const g = T.game;
+        g.hud.toasts.length = 0;
+        g.toast('Householders: Better weight.', '#b8f070'); g.toast('Householders: Asks.', '#b8f070'); g.toast('Your pack is full', '#ff9a8a');
+        await T.run(200);
+      });
+    },
+    open: async () => {},
+  },
+  {
     name: 'hud-fight',
     setup: async (page) => {
       await body(page);

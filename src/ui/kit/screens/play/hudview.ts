@@ -372,16 +372,15 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
   });
   out.push(pips({ x: L(cx + 10), y: H - 53, kind: 'arm', now: v.arm.now, max: v.arm.max, fromRight: true }));
   out.push(pips({ x: L(cx - 91), y: H - 42, kind: 'life', now: v.life.now, max: v.life.max, mending: !!v.life.mending, shake: !!v.life.shake }));
-  // The level stands over the practice strip, its figures ending level with the pips' feet and each ringed in root.0.
+  // The level stands at the practice strip's left end, its last column 3 clear of the strip and its figures centred on
+  // the strip's rows, in growth.lt with the shadow every line on the world has. Between the two pip rows, ringed in
+  // root.0, it was the one figure on the world drawn unlike the rest and stood a unit from the first bowl.
   // While the strip is empty no level is written: a lone 1 beside an empty strip read as a stray figure.
   if (v.level !== null && v.practice > 0) {
     const level = v.level, lw = measure(level);
     out.push({
-      id: 'level', x: L(cx - Math.floor(lw / 2)) - 1, y: H - 42, w: lw + 2, h: 10, read: { text: level },
-      paint: (s) => {
-        for (const [dx, dy] of [[0, 1], [2, 1], [1, 0], [1, 2]]) s.text(level, dx, dy, 'root.0');
-        s.text(level, 1, 1, 'growth.lt');
-      },
+      id: 'level', x: L(cx - 91) - 3 - lw, y: H - 33, w: lw + 1, h: 10, read: { text: level },
+      paint: (s) => { s.text(level, 0, 0, 'growth.lt', true); },
     });
   }
   out.push(pips({ x: L(cx + 10), y: H - 42, kind: 'hunger', now: v.hunger.now, max: v.hunger.max, fromRight: true }));
