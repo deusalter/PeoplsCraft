@@ -121,24 +121,31 @@ export function compass(o: CompassOpts): Node {
       // where each fold will stand, so that a mark drawn before it steps aside rather than lie under it
       const heads: { x: number; w: number; seat: number; more: string }[] = folds.map((f) => {
         const more = f.seats.length > 1 ? `+${f.seats.length - 1}` : '';
-        const w = 10 + (more ? 1 + measure(more, SMALL) : 0);
+        // the count 2 clear of its head: at 1 it stood against the next mark as much as its own head
+        const w = 10 + (more ? 2 + measure(more, SMALL) : 0);
         const at = Math.round(f.lefts.reduce((a, b) => a + b, 0) / f.lefts.length);
         return { x: aside(Math.max(2, Math.min(COMPASS_W - 1 - w, at)), w), w, seat: Math.min(...f.seats), more };
       });
+      // Pings are drawn last, over the heads, and step clear of every head and count: drawn under them, a ping's
+      // triangle ran half hidden under Bram's frame. Other marks may lie 3 under a head, as before.
+      const pings: { left: number; seat: number }[] = [];
       for (const m of marks) {
         if (m.kind === 'friend') continue;
         let left = placeOf(m);
-        // over a head by more than 3 units, or over a fold's count at all: a unit at a time aside, up to 12
-        const mw = m.kind === 'ping' ? 9 : 7;
-        const over = (x: number) => heads.some((h) => Math.min(x + mw, h.x + h.w) - Math.max(x, h.x) > (h.more ? 0 : 3));
-        for (let k = 1; k <= 12 && over(left); k++) left = over(left - k) ? (over(left + k) ? left : left + k) : left - k;
-        if (m.kind === 'ping') s.draw(PING, left, 3, { tint: SEATS[m.seat - 1] });
+        // over a head by more than 3 units (any unit for a ping), or over a fold's count at all: a unit at a time
+        // aside, up to 12 (32 for a ping, past a fold and its count)
+        // a ping keeps a unit clear of a head, so that its triangle is not read as part of the frame
+        const ping = m.kind === 'ping', mw = ping ? 9 : 7, room = ping ? 0 : 3, pad = ping ? 1 : 0;
+        const over = (x: number) => (ping && (x < 2 || x + mw > COMPASS_W - 1)) || heads.some((h) => Math.min(x + mw, h.x + h.w + pad) - Math.max(x, h.x - pad) > (h.more ? 0 : room));
+        for (let k = 1; k <= (ping ? 32 : 12) && over(left); k++) left = over(left - k) ? (over(left + k) ? left : left + k) : left - k;
+        if (m.kind === 'ping') pings.push({ left, seat: m.seat });
         else s.map(COMPASS_MARKS[m.kind], left, 3);
       }
       for (const h of heads) {
         s.map(HEADS[h.seat - 1], h.x, 1);
-        if (h.more) s.text(h.more, h.x + 11, 3, 'salt', false, SMALL);
+        if (h.more) s.text(h.more, h.x + 12, 3, 'salt', false, SMALL);
       }
+      for (const p of pings) s.draw(PING, p.left, 3, { tint: SEATS[p.seat - 1] });
       s.unclip();
       // The heading's two marks stand aside while a wind's letter stands on them: drawn over it, the N read as struck.
       if (!winds.some(([a, b]) => a - 1 <= mid + 1 && b + 1 >= mid)) {
