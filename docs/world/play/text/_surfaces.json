@@ -9919,7 +9919,7 @@
     "biome:beach"
    ],
    "file": "src/data/biomes.ts",
-   "line": 13,
+   "line": 15,
    "now": "",
    "voice": "sight",
    "limit": 70,
@@ -9933,7 +9933,7 @@
     "biome:bloomvale"
    ],
    "file": "src/data/biomes.ts",
-   "line": 17,
+   "line": 19,
    "now": "",
    "voice": "sight",
    "limit": 70,
@@ -9947,7 +9947,7 @@
     "biome:crags"
    ],
    "file": "src/data/biomes.ts",
-   "line": 24,
+   "line": 26,
    "now": "",
    "voice": "sight",
    "limit": 70,
@@ -9961,7 +9961,7 @@
     "biome:desert"
    ],
    "file": "src/data/biomes.ts",
-   "line": 20,
+   "line": 22,
    "now": "",
    "voice": "sight",
    "limit": 70,
@@ -9975,7 +9975,7 @@
     "biome:forest"
    ],
    "file": "src/data/biomes.ts",
-   "line": 15,
+   "line": 17,
    "now": "",
    "voice": "sight",
    "limit": 70,
@@ -9989,7 +9989,7 @@
     "biome:hollows"
    ],
    "file": "src/data/biomes.ts",
-   "line": 26,
+   "line": 28,
    "now": "",
    "voice": "sight",
    "limit": 70,
@@ -10003,7 +10003,7 @@
     "biome:hollows_crystal"
    ],
    "file": "src/data/biomes.ts",
-   "line": 27,
+   "line": 29,
    "now": "",
    "voice": "sight",
    "limit": 70,
@@ -10017,7 +10017,7 @@
     "biome:jungle"
    ],
    "file": "src/data/biomes.ts",
-   "line": 22,
+   "line": 24,
    "now": "",
    "voice": "sight",
    "limit": 70,
@@ -10031,7 +10031,7 @@
     "biome:ocean"
    ],
    "file": "src/data/biomes.ts",
-   "line": 12,
+   "line": 14,
    "now": "",
    "voice": "sight",
    "limit": 70,
@@ -10045,7 +10045,7 @@
     "biome:palewood"
    ],
    "file": "src/data/biomes.ts",
-   "line": 16,
+   "line": 18,
    "now": "",
    "voice": "sight",
    "limit": 70,
@@ -10059,7 +10059,7 @@
     "biome:peaks"
    ],
    "file": "src/data/biomes.ts",
-   "line": 25,
+   "line": 27,
    "now": "",
    "voice": "sight",
    "limit": 70,
@@ -10073,7 +10073,7 @@
     "biome:plains"
    ],
    "file": "src/data/biomes.ts",
-   "line": 14,
+   "line": 16,
    "now": "",
    "voice": "sight",
    "limit": 70,
@@ -10087,7 +10087,7 @@
     "biome:rift"
    ],
    "file": "src/data/biomes.ts",
-   "line": 28,
+   "line": 30,
    "now": "",
    "voice": "sight",
    "limit": 70,
@@ -10101,7 +10101,7 @@
     "biome:rift_shards"
    ],
    "file": "src/data/biomes.ts",
-   "line": 29,
+   "line": 31,
    "now": "",
    "voice": "sight",
    "limit": 70,
@@ -10115,7 +10115,7 @@
     "biome:savanna"
    ],
    "file": "src/data/biomes.ts",
-   "line": 21,
+   "line": 23,
    "now": "",
    "voice": "sight",
    "limit": 70,
@@ -10129,7 +10129,7 @@
     "biome:swamp"
    ],
    "file": "src/data/biomes.ts",
-   "line": 23,
+   "line": 25,
    "now": "",
    "voice": "sight",
    "limit": 70,
@@ -10143,7 +10143,7 @@
     "biome:taiga"
    ],
    "file": "src/data/biomes.ts",
-   "line": 18,
+   "line": 20,
    "now": "",
    "voice": "sight",
    "limit": 70,
@@ -10157,7 +10157,7 @@
     "biome:tundra"
    ],
    "file": "src/data/biomes.ts",
-   "line": 19,
+   "line": 21,
    "now": "",
    "voice": "sight",
    "limit": 70,
