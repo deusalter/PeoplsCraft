@@ -322,12 +322,9 @@ export class TitleScene {
         let cc: Colour;
         if (deep) cc = joint ? 'root.0' : dark ? 'root.1' : 'root.2';
         else cc = caveAbove ? 'stone.dk' : caveBelow || joint ? 'root.1' : dark ? 'root.2' : 'stone.pit';
-        const inner = u > 0 && u < B - 1 && v > 0 && v < B - 1;
-        if (!deep && kind < 0.075 && inner && clump(x, y, 41) < 0.3) cc = clump(x, y, 42) < 0.5 ? 'clay.dk' : 'clay.sh';
-        if (kind > 0.962 && inner && clump(x, y, 43) < 0.32) {
-          cc = 'cyan.dk';
-          if (hash(x, y, 44) < 0.12) this.glints.push([x, y]);
-        }
+        // No ore and no crystal is strewn in the faces: teal and tan flecks across the stone read as noise round the
+        // doors, as the speckle did.
+        void kind;
         this.px(x, y, C(cc));
       }
     }
@@ -380,15 +377,13 @@ export class TitleScene {
       let x = wx;
       const pts: [number, number][] = [];
       const yTop = gy + 1;
+      // The way runs from the root to the peopl's feet wholly behind the footing and the turf: below the footing its
+      // dotted thread and the opening it rose from read as lines left by mistake, so they are not drawn. What climbs
+      // it shows only where it comes up out of the footing's top, at the peopl's feet.
       for (let y = rootTop(x) + 3; y >= yTop; y--) {
         if (y < rootTop(x) - 2 && y > gy + 6 && hash(i, y, 62) < 0.1) x += hash(i, y, 63) < 0.5 ? -1 : 1;
         pts.push([x, y]);
-        if (behind(x, y)) continue;
-        if (y >= rootTop(x)) this.px(x, y, C('arm.dk'));
-        else if (y > gy + B && y % 2 === 0) this.px(x, y, C('arm.dk'));
       }
-      const ox = pts[0][0];
-      for (const [dx, dy] of [[-1, 1], [1, 1], [-1, 2], [0, 2], [1, 2], [0, 3]]) this.px(ox + dx, rootTop(ox) + dy, C('arm.dk'));
       this.ways.push({ pts, period: 7 + i * 2.3, phase: i * 3.1 });
     }
 
@@ -544,7 +539,7 @@ export class TitleScene {
       const k = Math.floor((p / 0.6) * (w.pts.length - 1));
       for (let tail = 0; tail < 5; tail++) {
         const pt = w.pts[k - tail];
-        if (pt && !this.behind(pt[0], pt[1])) this.put(pt[0], pt[1], C(tail === 0 ? 'salt' : tail === 1 ? 'arm.lt' : tail < 4 ? 'arm' : 'arm.dk'));
+        if (pt && pt[1] < this.plinth.y && !this.behind(pt[0], pt[1])) this.put(pt[0], pt[1], C(tail === 0 ? 'salt' : tail === 1 ? 'arm.lt' : tail < 4 ? 'arm' : 'arm.dk'));
       }
     }
 
