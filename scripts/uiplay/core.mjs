@@ -152,6 +152,18 @@ export const SHOTS = [
     open: async (page, ui) => { await page.keyboard.press('KeyE'); await page.waitForTimeout(300); if (!(await ui.winOpen())) throw new Error('the pack did not open'); },
   },
   {
+    // the narrow pack's Body tab (wide, the body panel stands beside the pack and this is the pack shot itself)
+    name: 'pack-body',
+    setup: body,
+    open: async (page, ui) => { await page.keyboard.press('KeyE'); await page.waitForTimeout(300); await ui.press('tab:body'); },
+  },
+  {
+    // the first Tab in the pack: the main slab is walked before the body panel (DIRECTION 7, Focus)
+    name: 'pack-tab',
+    setup: body,
+    open: async (page) => { await page.keyboard.press('KeyE'); await page.waitForTimeout(300); await page.keyboard.press('Tab'); await page.waitForTimeout(200); },
+  },
+  {
     // a chest Wren stands at and looks into while the player opens it: Wren's head after the title
     name: 'chest-two',
     setup: async (page) => {

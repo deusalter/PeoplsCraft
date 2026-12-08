@@ -85,23 +85,30 @@ export interface PackView {
 const BODY_W = 136, BODY_H = 166;
 
 /**
- * The body panel's own parts, from its top left, as the wide pack and the narrow Body tab both lay them. The level and
- * its practice strip share a row, the practice in figures under the strip's right end; the words are its tooltip.
- * Every figure of the panel ends on one column, F, and the "+" buttons stand 2 clear of it in the 12 to its right,
- * which are kept whether there are points or not, so the figures never move or hang mid-panel.
+ * The body panel's own parts, from its top left, as the wide pack and the narrow Body tab both lay them. The level, its
+ * practice strip and the practice in figures share one row, the figures in the small face ending on the panel's right
+ * column and the strip stopping 3 short of them (narrow, see below); the words are the strip's tooltip. Figures hung under the strip stood
+ * on the Strength row's "+" with no unit between them. Every figure of the panel ends on one column, F, and the "+"
+ * buttons stand in a column of their own, 4 clear of it, kept whether there are points or not, so the figures never
+ * move or hang mid-panel and a focused "+"'s outline never meets a digit.
  */
 function bodyParts(v: PackView, narrow: boolean): Node[] {
   const out: Node[] = [];
-  const R = narrow ? 96 : BODY_W - 8, F = R - 12;
+  const R = narrow ? 96 : BODY_W - 8, F = R - 15;
   // A handle too long for the panel is cut and given whole in the title's tooltip; the panel has no row to spare for
   // a second line above the level.
   const title = ink(8, 6, v.name, 'ink', R - 8);
   out.push(measure(v.name) > R - 8 ? { ...title, id: 'body.name', takes: true, tip: () => v.nameTip } : title);
   out.push(ink(8, 17, v.level));
   const sx = 8 + measure(v.level) + 6;
-  out.push({ ...strip({ x: sx, y: 17, w: R - sx, f: v.practice.f, tones: ['growth.lt', 'growth', 'growth.dk'], segments: Math.max(1, Math.round((R - sx) / 8)), thin: true }), id: 'body.practice', takes: true, tip: () => v.practice.tip });
   // The small face has no lower case, so the figures are joined by a slash and not by "of", which it would set in capitals.
-  out.push(inkRight(R, 23, v.practice.figures, 'ink.faded', SMALL));
+  const figs = v.practice.figures, fw = measure(figs, SMALL);
+  // Where that would leave the strip under 24 units (the narrow Body tab), strip and figures end on F instead, the
+  // figures under the strip's end, clear of the "+" column below them.
+  const beside = R - fw - 3 - sx >= 24;
+  const sw = beside ? R - fw - 3 - sx : F + 1 - sx;
+  out.push({ ...strip({ x: sx, y: 17, w: sw, f: v.practice.f, tones: ['growth.lt', 'growth', 'growth.dk'], segments: Math.max(1, Math.round(sw / 8)), thin: true }), id: 'body.practice', takes: true, tip: () => v.practice.tip });
+  out.push(beside ? inkRight(R, 17, figs, 'ink.faded', SMALL) : inkRight(F, 23, figs, 'ink.faded', SMALL));
   v.attrs.forEach((a, i) => {
     const y = 29 + i * 12;
     // The name is the hover target for what a point raises, so a word like "Arm" is never left unexplained.
@@ -112,7 +119,7 @@ function bodyParts(v: PackView, narrow: boolean): Node[] {
     } else out.push(inkRight(F, y + 1, a.value));
     if (a.plus) {
       const press = a.plus;
-      const plus = plusButton({ id: `btn:spend-${i}`, x: F + 3, y, size: 10, ramp: 'clay', onPress: press });
+      const plus = plusButton({ id: `btn:spend-${i}`, x: R - 10, y, size: 10, ramp: 'clay', onPress: press });
       plus.on = { ...plus.on, enter: () => v.setPreview(i), leave: () => { if (v.preview === i) v.setPreview(null); } };
       out.push(plus);
     }
@@ -126,10 +133,13 @@ function bodyParts(v: PackView, narrow: boolean): Node[] {
     const line = ink(8, 78, v.setBonus, 'arm.dk', R - 8);
     out.push({ ...line, id: 'body.set', takes: true, tip: () => v.setTip });
   }
+  // A total the body raises is written in ink, word and figure; one that stands at nothing ("+0%") is faded whole, so
+  // that what the attributes and the worn things give is read at a glance from what they do not.
   const total = (x: number, y: number, w: number, i: number, k: string, now: string, after: string, right: number): void => {
-    const label = ink(x, y, k, 'ink.faded', w - measure(after) - 4), tip = v.totalTips[i];
+    const none = /^\+?0(\.0+)?%?$/.test(after);
+    const label = ink(x, y, k, none ? 'ink.faded' : 'ink', w - measure(after) - 4), tip = v.totalTips[i];
     out.push(tip ? { ...label, id: `body.total.${i}`, takes: true, tip: () => tip } : label);
-    out.push(inkRight(right, y, after, after !== now ? 'growth.dk' : 'ink'));
+    out.push(inkRight(right, y, after, after !== now ? 'growth.dk' : none ? 'ink.faded' : 'ink'));
   };
   if (narrow) {
     v.totals.forEach(([k, now, after], i) => total(100, 16 + i * 10, 68, i, k, now, after, 168));
@@ -284,7 +294,14 @@ function wide(v: PackView, ui: Ui): Node {
   });
   const kids: Node[] = [];
   if (making) kids.push(recipePanel({ b: v.b, st: v.making.st, src: v.making.src, id: 'pack.recipes', x: left + 175, y: 0, h: BODY_H, ramp: 'clay', wellH: 96, hintY: 152 }));
-  else kids.push(slab({ x: 0, y: 0, w: BODY_W, h: BODY_H, ramp: 'clay', kids: v.tab === 1 ? statesParts(v) : bodyParts(v, false) }));
+  else {
+    // The States panel is as tall as its rows and the slab's 6 under them, never taller than the body panel: at the
+    // body's height two states left the panel's lower half bare.
+    const parts = v.tab === 1 ? statesParts(v) : bodyParts(v, false);
+    const h = v.tab === 1 ? Math.min(BODY_H, Math.max(48, ...parts.map((n) => n.y + n.h + 6))) : BODY_H;
+    // painted first, under the main slab's left outline, but walked by Tab after the main slab (DIRECTION 7, Focus)
+    kids.push({ ...slab({ x: 0, y: 0, w: BODY_W, h, ramp: 'clay', kids: parts }), walk: 1 });
+  }
   kids.push(main);
   return overWorld(ui, win, kids, { outside: () => v.outside() });
 }

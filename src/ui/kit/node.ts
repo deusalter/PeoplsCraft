@@ -123,6 +123,10 @@ export interface Node {
   takes?: boolean;
   /** A stop for Tab. */
   focus?: boolean;
+  /** Where this node's stops come in the Tab walk against the rest of the layer, low first (0 when unset; the nearest
+   *  node up the tree that sets it decides): a panel fastened at a slab's left is painted before the slab, under its
+   *  outline, yet walked after it. */
+  walk?: number;
   /** A drawn text field: the hidden input serves it while it has focus. */
   field?: FieldSpec;
   /** Something on it moves, so the root paints every frame while it is shown. */

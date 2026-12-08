@@ -681,6 +681,10 @@ export class Root implements Ui {
       const m = this.mounts.get(LAYERS[li]);
       if (!m) continue;
       const s = m.placed.filter((p) => (p.n.focus || p.n.field) && p.n.id);
+      const rank = (p: Placed | null): number => { for (; p; p = p.parent) if (p.n.walk !== undefined) return p.n.walk; return 0; };
+      const r = new Map(s.map((p) => [p, rank(p)]));
+      // sort is stable, so within one rank the tree's reading order stands
+      s.sort((a, b) => r.get(a)! - r.get(b)!);
       if (s.length || m.modal) return s;
     }
     return [];
