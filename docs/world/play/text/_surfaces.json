@@ -19407,7 +19407,7 @@
    "key": "no_arrows",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 497,
+   "line": 496,
    "now": "  ·  no arrows",
    "voice": "label",
    "limit": 40,
@@ -23284,7 +23284,7 @@
    "at": [
     "src/game.ts:512",
     "src/ui/play/hud.ts:360",
-    "src/ui/play/hud.ts:448"
+    "src/ui/play/hud.ts:447"
    ]
   },
   "prompt:talk": {
@@ -28972,7 +28972,7 @@
    "key": "stack",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 497,
+   "line": 496,
    "now": "{item} x{n}",
    "voice": "label",
    "limit": 40,
@@ -28983,7 +28983,7 @@
    ],
    "note": "a name with how many: the head of a recipe tooltip when the recipe makes more than one, a row of the shop's buy-back list, and the arrows a held bow will fire next beside its name",
    "at": [
-    "src/ui/play/hud.ts:497",
+    "src/ui/play/hud.ts:496",
     "src/ui/play/stack.ts:141",
     "src/ui/play/stack.ts:164"
    ]
@@ -32100,7 +32100,7 @@
    "key": "fitted_can",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 461,
+   "line": 460,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32111,7 +32111,7 @@
    "key": "fitted_cannot",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 462,
+   "line": 461,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32166,7 +32166,7 @@
    "key": "loosen",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 461,
+   "line": 460,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32247,7 +32247,7 @@
     "src/ui/play/books.ts:95",
     "src/ui/play/books.ts:241",
     "src/ui/play/containers.ts:144",
-    "src/ui/play/hud.ts:487",
+    "src/ui/play/hud.ts:486",
     "src/ui/play/making.ts:70",
     "src/ui/play/menus.ts:287"
    ]
@@ -32416,7 +32416,7 @@
    "key": "speak",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 452,
+   "line": 451,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32442,7 +32442,7 @@
    "key": "trade",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 452,
+   "line": 451,
    "now": "",
    "voice": "label",
    "limit": 48,

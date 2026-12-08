@@ -102,9 +102,9 @@ export interface BossOpts {
   event?: 'blood' | 'violet' | 'arm';
   /** An older animal's strip: whole like a great feeder's, in ember, so that the two bars of a fight are told apart. */
   elder?: boolean;
-  /** A held stone's four roads, right-aligned in the small face (docs/ui/WIRING.md 3.6): the wind and its count, the
-   *  road stood at in ember.lt, on a plate led by the road mark. The name is cut 4 short of the plate. */
-  roads?: { wind: string; n: number; here: boolean }[];
+  /** A held stone's roads, right-aligned on the name row (docs/ui/WIRING.md 3.6): the road mark and how many are still
+   *  to come by them all, in ember.lt while one stands at a road. The name is cut 4 short of the plate. */
+  roads?: { n: number; here: boolean };
   /** The strip's segments, 10 unless a count is told by them: a raid's packs, one segment to each. */
   segments?: number;
 }
@@ -118,21 +118,14 @@ export function bossBar(o: BossOpts): Node {
     x: o.x, y: o.y, w: BOSS_W, h: 22,
     paint: (s) => {
       if (o.roads) {
-        // The roads on a plate of their own at the right of the name row, led by the chart's road mark so that they
-        // are read as the stone's roads: each its wind in root.4 and its count in salt, the road stood at with both in
-        // ember.lt. Bare on the sky in grey, "N0 E1 S0 W2" read as a line of debug output and its greys were lost.
-        const ts = o.roads.map((r) => [r.wind, String(r.n)] as const);
-        const rw = ts.reduce((a, [w, n]) => a + measure(w, SMALL) + 1 + measure(n, SMALL), 0) + 4 * (ts.length - 1);
-        const pw = 2 + ROAD_MARK.w + 3 + rw + 3, px = BOSS_W - pw;
+        // The roads on a plate of their own at the right of the name row: the chart's road mark and one count, as the
+        // pickup feed sets a thing's icon and its number. "N0 E1 S0 W2", letters run into counts, read as a line of
+        // debug output; "3 to come by road" in words cut the stone's name to "Maruhar Alta…".
+        const t = String(o.roads.n), pw = 2 + ROAD_MARK.w + 3 + measure(t) + 3, px = BOSS_W - pw;
         s.text(cut(o.name, px - 4), 0, 0, 'salt', true);
         s.fill(px + 1, 0, pw - 2, 11, 'root.1'); s.fill(px, 1, pw, 9, 'root.1');
         s.map(ROAD_MARK, px + 2, 2);
-        let x = px + 2 + ROAD_MARK.w + 3;
-        o.roads.forEach((r, i) => {
-          const [w, n] = ts[i];
-          x += s.text(w, x, 3, r.here ? 'ember.lt' : 'root.4', false, SMALL) + 1;
-          x += s.text(n, x, 3, r.here ? 'ember.lt' : 'salt', false, SMALL) + 4;
-        });
+        s.text(t, px + 2 + ROAD_MARK.w + 3, 0, o.roads.here ? 'ember.lt' : 'salt', false);
       } else {
         const t = cut(o.name, BOSS_W);
         s.text(t, centreX(t, 0, BOSS_W), 0, 'salt', true);

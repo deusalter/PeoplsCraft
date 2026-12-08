@@ -435,8 +435,7 @@ export class PlayHud {
     if (ev.a) out.push({ name: eventLabel(ev), f: eventProgress(ev, g.clock), event: ev.a === 'moon' ? 'violet' : 'blood', segments: ev.a === 'raid' && ev.g >= 2 && ev.g <= 20 ? ev.g : undefined });
     for (const h of m.held) out.push({
       name: joined(h.stone, h.sitter), f: h.hand / 100, event: 'arm',
-      // a road's bearing is in degrees from north (src/ui/models/stones.ts)
-      roads: h.roads.map((r) => ({ wind: WINDS[Math.round((((r.bearing % 360) + 360) % 360) / 45) % 8](), n: r.pending, here: r.here })),
+      roads: { n: h.roads.reduce((a, r) => a + r.pending, 0), here: h.roads.some((r) => r.here) },
     });
     return out;
   }
