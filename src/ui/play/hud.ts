@@ -226,6 +226,13 @@ export class PlayHud {
     }
   }
 
+  /** The toasts in the order they show: those already showing keep their place, then what someone did or what was
+   *  refused, then the waiting "New in Known". */
+  private toastOrder(): Toast[] {
+    const rank = (t: Toast): number => t.t > 0 ? 0 : t.known ? 2 : 1;
+    return this.toasts.map((t, i) => ({ t, i })).sort((a, b) => rank(a.t) - rank(b.t) || a.i - b.i).map((x) => x.t);
+  }
+
   /** Pickups of the same thing in a row fold into one line that keeps counting. */
   pickup(key: string, n: number, name: string, _css: string, total: number): void {
     const last = this.feed[this.feed.length - 1];
@@ -267,13 +274,15 @@ export class PlayHud {
     this.roster.update(dt);
     this.syncFlags();
     // A toast's time runs only while it is drawn: under a fall's screen or with no room beside a fight it waits. A long
-    // queue goes by faster, so a toast is not still showing long after what it told of.
-    const most = this.toasts.length > 3 ? 2 : TOAST_S;
+    // queue lets its "New in Known" toasts go by faster; one that says what someone did or what was refused keeps its
+    // whole time (a friend's standing toast went in under 2 s, replaced by folded Known toasts).
+    const long = this.toasts.length > 3;
+    const lifeOf = (t: Toast): number => long && t.known ? 2 : TOAST_S;
     for (const t of this.toasts) { t.age = (t.age ?? 0) + dt; if (this.drawnToasts.has(t.key)) t.t += dt; }
     // A toast that has waited its whole life and more without being drawn has gone stale and is dropped, and so has one
     // cut off by a window after it began to show ("Guide: Gather wood, done" stood on after four windows); a "New in
     // Known" waits out a window as long as it stands, since Known is not told elsewhere at the moment.
-    this.toasts = this.toasts.filter((t) => t.t <= most && (!!t.known || (t.age ?? 0) <= (t.t > 0 ? most + HELD_S : HELD_S)));
+    this.toasts = this.toasts.filter((t) => t.t <= lifeOf(t) && (!!t.known || (t.age ?? 0) <= (t.t > 0 ? lifeOf(t) + HELD_S : HELD_S)));
     for (const f of this.feed) f.t += dt;
     while (this.feed.length && this.feed[0].t > FEED_S) this.feed.shift();
     // The band's time runs while it is drawn; held (a fight's bars leave it no room clear of the crosshair, a window,
@@ -365,7 +374,7 @@ export class PlayHud {
       states: this.states(),
       tracker: this.roster.shown ? null : this.tracker(),
       // under a window only what the window's own work said is shown over it; "New in Known" waits for the world
-      toasts: this.roster.shown || st.dead ? [] : (this.host.window ? this.toasts.filter((t) => !t.known) : this.toasts).slice(0, 2),
+      toasts: this.roster.shown || st.dead ? [] : (this.host.window ? this.toasts.filter((t) => !t.known) : this.toastOrder()).slice(0, 2),
       banner: this.banners[0] ? { frame: this.banners[0].frame, title: this.banners[0].title, line: this.banners[0].line || undefined, colour: lineOf(this.banners[0].frame) } : null,
       feed: this.feed.map((f) => ({ text: tx('toast:pickup', { n: f.n, item: f.name, total: f.total }), short: tx('ui.core:pickup_short', { n: f.n, item: f.name }), c: f.c, name: f.name })),
       saved: this.savedT > 0 ? tx('hud:saved') : null,
