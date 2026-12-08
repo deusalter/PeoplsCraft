@@ -143,24 +143,26 @@ export const MAP_SHORE: Colour = 'clay.lt';
  * outline, each a face of `root.1` with a lip of `root.2` along its top and left where the light falls, and a joint of
  * `root.0` along its bottom and right. It is darker than the ground tile of the menus, laid as rubble and not in
  * courses, so that the chart is never read as one of them; a flat field of root.1 left the plan floating in a void.
+ * Ten stones, several running over the tile's edges, and no joint crossing the whole tile: with six stones and three
+ * joints across it, repeated it read as coursed brickwork.
  */
 const ROCK_STONES = [
-  'AAAAAAABBBBBBBBB',
-  'AAAAAAABBBBBBBBB',
-  'AAAAAAABBBBBBBBB',
-  'AAAAAAABBBBBBBBB',
-  'AAAAAAABBBBBBBBB',
-  'CCCAAAABBBBBBBBB',
-  'CCCCCCCDDDDDDBBB',
-  'CCCCCCCDDDDDDDDD',
-  'CCCCCCCDDDDDDDDD',
-  'CCCCCCCDDDDDDDDD',
-  'CCCCCCCDDDDDDDDD',
-  'EEEEECCDDDDDDDDD',
-  'EEEEEEEEEEFFFFFF',
-  'EEEEEEEEEEFFFFFF',
-  'EEEEEEEEEEFFFFFF',
-  'EEEEEEEEEEFFFFFF',
+  'AAAABBBBBBCCCCCA',
+  'AAAABBBBBBCCCCCA',
+  'AAAABBBBBBCCCCCA',
+  'DDAABBBBBBCCCCCD',
+  'DDDDEEEBBBCCCCDD',
+  'DDDDEEEEEEFFFFDD',
+  'DDDDEEEEEEFFFFDD',
+  'DDDDEEEEEEFFFFDD',
+  'GGGDEEEEEEFFFFHH',
+  'GGGGGGIIIIFFFFHH',
+  'GGGGGGIIIIIIHHHH',
+  'GGGGGGIIIIIIHHHH',
+  'GGGGGGIIIIIIHHHH',
+  'AGGGGJJJIIIIHHHA',
+  'AAAAJJJJJJJCCCCA',
+  'AAAAJJJJJJJCCCCA',
 ];
 
 function rockRows(): string[] {
