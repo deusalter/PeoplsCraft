@@ -178,6 +178,18 @@ export const SHOTS = [
     open: async (page) => { await page.keyboard.press('KeyE'); await page.waitForTimeout(300); await page.keyboard.press('Tab'); await page.waitForTimeout(200); },
   },
   {
+    // Esc in the search with text in it: the field is emptied and let go, and the pack stays open (DIRECTION 5.9)
+    name: 'pack-search-esc',
+    setup: body,
+    open: async (page, ui) => {
+      await page.keyboard.press('KeyE'); await page.waitForTimeout(300);
+      await ui.press('tab:making');
+      await ui.type('field:search', 'pl');
+      await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+      if (!(await ui.winOpen())) throw new Error('Esc in the search closed the pack');
+    },
+  },
+  {
     // a chest Wren stands at and looks into while the player opens it: Wren's head after the title
     name: 'chest-two',
     setup: async (page) => {
