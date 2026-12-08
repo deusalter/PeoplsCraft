@@ -124,7 +124,8 @@ export function furnaceWindow(g: PlayGame, forge: BlockEnt): PlayWindow {
       const own = level > 1 && q.forge === level, can = has(q.in), secs = Math.round(q.time / (1 + (level - q.forge) * 0.6));
       return {
         id: [id, 'work', q.out, q.in].join('.'), icon: q.out, name: item(q.out).name, colour: GRADES[item(q.out).rarity].dark, disabled: !can,
-        ...(own ? { num: '{bed}', numColour: 'root.4' as const } : {}),
+        // the bed mark is a flame: in root.4 at 1x it was a grey mound; greyed with the row when the ore is not carried
+        ...(own ? { num: '{bed}', numColour: can ? 'ember.lt' as const : 'root.4' as const } : {}),
         tip: () => {
           const t = itemTip({ k: q.out, n: 1 }, ctx);
           return { ...t, lines: [

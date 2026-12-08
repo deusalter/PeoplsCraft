@@ -136,7 +136,7 @@ function build(ui: Ui, id: string): Node {
   const own = (w: Work) => f.forge > 1 && w.forge === f.forge;
   const rows: RowSpec[] = works.map((w) => ({
     id: `${id}.work.${w.out}`, icon: thing(w.out).icon, name: thing(w.out).name, colour: gradeColour(thing(w.out).grade), disabled: !held.has(w.from),
-    ...(own(w) ? { num: '{bed}', numColour: 'root.4' as Colour } : {}),
+    ...(own(w) ? { num: '{bed}', numColour: (held.has(w.from) ? 'ember.lt' : 'root.4') as Colour } : {}),
     tip: () => ({
       ...stackTip({ key: w.out, n: 1 }, 'none'),
       lines: [
