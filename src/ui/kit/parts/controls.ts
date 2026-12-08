@@ -21,6 +21,8 @@ export interface FieldOpts {
   /** Pins a look for the sheet: focused (with its caret), a selection, or refused. */
   show?: { focus?: boolean; select?: [number, number]; refused?: boolean };
   onText?: (v: string) => void;
+  /** A search, which Esc empties before it closes anything (FieldSpec.clears). */
+  clears?: boolean;
   ui: Ui;
 }
 
@@ -43,7 +45,7 @@ export function field(o: FieldOpts): Node {
   return {
     id: o.id, x: o.x, y: o.y, w, h,
     focus: true,
-    field: { value: o.value, limit: o.limit, allow: o.allow, password: o.password, textX: 4 },
+    field: { value: o.value, limit: o.limit, allow: o.allow, password: o.password, textX: 4, clears: o.clears },
     read: { field: { value: o.ui.field(o.id)?.value ?? o.value, placeholder: o.placeholder ?? '', password: !!o.password } },
     // A press focuses the field; building again marks it as moving, so that its caret blinks.
     on: { text: (st) => { o.onText?.(st.value); o.ui.wake(); }, down: () => o.ui.invalidate() },

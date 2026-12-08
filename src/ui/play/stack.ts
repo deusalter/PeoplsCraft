@@ -139,11 +139,12 @@ export function itemTip(s: Item, c: TipCtx, extra: TipLine[] = []): Tip {
   return { lines, frame: m.frame, named: m.named };
 }
 
-/** How many of a kind the pack and the grid hold together, for a pattern's needs. */
-function haveOf(inv: Inventory, want: string): number {
-  let have = inv.count(want);
-  for (const s of inv.craft) if (s && matches(want, s.k)) have += s.n;
-  return have;
+/** How many of a kind the pack and the grid hold, for a pattern's needs: the two are counted together for what can be
+ *  made and written apart, as "40 in the pack" with 8 of them on the grid was not true of the pack. */
+function haveOf(inv: Inventory, want: string): { pack: number; grid: number } {
+  let grid = 0;
+  for (const s of inv.craft) if (s && matches(want, s.k)) grid += s.n;
+  return { pack: inv.count(want), grid };
 }
 
 /** The tooltip of a pattern's cell: what it makes, where, what it needs against what the pack holds, how many can be
@@ -156,9 +157,10 @@ export function recipeTip(r: Recipe, inv: Inventory, stats: PlayerStats, flags: 
   ];
   let most = Infinity;
   for (const [want, n] of needs(r)) {
-    const have = haveOf(inv, want);
+    const h = haveOf(inv, want), have = h.pack + h.grid;
     const name = want[0] === '#' ? tx('tip:src.any_in', { tag: tagName(want.slice(1)) }) : item(want).name;
-    lines.push({ text: tx('tip:needs_n', { n, item: name, have }), c: have >= n ? 'growth.lt' : 'blood.lt' });
+    const text = h.grid ? tx('ui.benches:needs_grid', { n, item: name, pack: h.pack, grid: h.grid }) : tx('tip:needs_n', { n, item: name, have });
+    lines.push({ text, c: have >= n ? 'growth.lt' : 'blood.lt' });
     if (have < n) { const src = sourceOf(want); if (src) lines.push({ text: src, c: 'root.4' }); }
     most = Math.min(most, Math.floor(have / n));
   }

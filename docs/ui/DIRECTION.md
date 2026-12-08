@@ -1170,7 +1170,7 @@ Where rows of controls scroll on a slab and not in a well (settings), the track 
 
 ### 5.9 Text field
 
-A sunk dark field, 14 tall in a window and 20 tall in the form of a full-screen menu (16 where a slab holds one), with the edges of a well. The text's cell is at 4, 2 (4, 3 when 16 tall, 4, 5 when 20), `salt` with shadow. With focus it has a frame of `salt` inside its edges and a caret: one unit wide, 10 tall, `salt`, one unit after the last glyph, on for 0.5 s and off for 0.5 s. A selection is a fill of `arm.dk` behind the selected glyphs. The placeholder is `root.4` with no shadow. A refused key gives the field a frame of `blood` for 0.3 s. Text longer than the field scrolls so that the caret stays inside.
+A sunk dark field, 14 tall in a window and 20 tall in the form of a full-screen menu (16 where a slab holds one), with the edges of a well. The text's cell is at 4, 2 (4, 3 when 16 tall, 4, 5 when 20), `salt` with shadow. With focus it has a frame of `salt` inside its edges and a caret: one unit wide, 10 tall, `salt`, one unit after the last glyph, on for 0.5 s and off for 0.5 s. A selection is a fill of `arm.dk` behind the selected glyphs. The placeholder is `root.4` with no shadow. A refused key gives the field a frame of `blood` for 0.3 s. Text longer than the field scrolls so that the caret stays inside. Esc in a search field with text in it empties the field and lets it go, and the screen stays; an Esc with the field empty closes the screen as from anywhere. Esc that closed the workbench from its search left no key alone to leave the field. A field of a form (a world's name, an address) is never emptied by Esc.
 
 ```
      0         1         2         3         4         5         6         7         8         9         0  

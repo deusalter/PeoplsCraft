@@ -196,7 +196,7 @@ export function recipeControls(o: PanelOpts): Node[] {
   const ui = b.ui;
   const out: Node[] = [
     field({
-      id: 'field:search', x: o.controlsX ?? 8, y: 16, w: o.compact ? 100 : o.searchW ?? o.wellW ?? 98, value: st.search, placeholder: src.words.search, limit: 24, host: o.ramp, ui,
+      id: 'field:search', x: o.controlsX ?? 8, y: 16, w: o.compact ? 100 : o.searchW ?? o.wellW ?? 98, value: st.search, placeholder: src.words.search, limit: 24, host: o.ramp, clears: true, ui,
       onText: (v) => { st.search = v; ui.setScroll(`${o.id}.cells`, 0); ui.invalidate(); },
     }),
     checkbox({ id: 'field:can-make', x: o.compact ? 112 : o.controlsX ?? 8, y: o.compact ? 17 : 35, on: st.canMake, label: src.words.canMake, host: o.ramp, onToggle: (v) => { st.canMake = v; ui.setScroll(`${o.id}.cells`, 0); ui.invalidate(); } }),

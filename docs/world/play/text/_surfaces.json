@@ -751,7 +751,7 @@
    "voice": "label",
    "limit": 64,
    "assign": "ui-benches",
-   "entries": 61
+   "entries": 62
   },
   "ui.books": {
    "about": "Words of the drawn journal, Known and the skill tree (docs/ui/WIRING.md 6.2, lane books)",
@@ -28366,7 +28366,7 @@
     "station:hand"
    ],
    "file": "src/ui/play/stack.ts",
-   "line": 155,
+   "line": 156,
    "now": "Craft anywhere",
    "voice": "label",
    "limit": 70,
@@ -28586,7 +28586,7 @@
    "key": "made_at",
    "needs": [],
    "file": "src/ui/play/stack.ts",
-   "line": 155,
+   "line": 156,
    "now": "Made at: {station}",
    "voice": "label",
    "limit": 70,
@@ -28600,7 +28600,7 @@
    "key": "makes",
    "needs": [],
    "file": "src/ui/play/stack.ts",
-   "line": 165,
+   "line": 167,
    "now": "Makes up to {n}",
    "voice": "label",
    "limit": 70,
@@ -28629,7 +28629,7 @@
    "key": "needs_n",
    "needs": [],
    "file": "src/ui/play/stack.ts",
-   "line": 161,
+   "line": 162,
    "now": "{n} x {item} ({have})",
    "voice": "label",
    "limit": 70,
@@ -28841,7 +28841,7 @@
    ],
    "note": "a kind of ingredient inside a line, as the {item} of tip:src.smelt when a smelt takes any log; {tag} is filled from tag.name:<tag>",
    "at": [
-    "src/ui/play/stack.ts:160",
+    "src/ui/play/stack.ts:161",
     "src/data/sources.ts:20"
    ]
   },
@@ -28985,7 +28985,7 @@
    "at": [
     "src/ui/play/hud.ts:495",
     "src/ui/play/stack.ts:132",
-    "src/ui/play/stack.ts:154"
+    "src/ui/play/stack.ts:155"
    ]
   },
   "tip:take": {
@@ -30318,6 +30318,23 @@
    "voice": "label",
    "limit": 64,
    "assign": "ui-benches"
+  },
+  "ui.benches:needs_grid": {
+   "surface": "ui.benches",
+   "key": "needs_grid",
+   "needs": [],
+   "file": "src/ui/play/stack.ts",
+   "line": 162,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches",
+   "slots": [
+    "{n}",
+    "{item}",
+    "{pack}",
+    "{grid}"
+   ]
   },
   "ui.benches:no_fire": {
    "surface": "ui.benches",
@@ -33433,7 +33450,7 @@
    "key": "book.keys",
    "needs": [],
    "file": "src/ui/play/stack.ts",
-   "line": 168,
+   "line": 170,
    "now": "Click: lay out · Right-click: craft one · Shift-click: craft all",
    "voice": "label",
    "limit": 80,

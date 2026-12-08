@@ -631,8 +631,20 @@ export class Root implements Ui {
 
   private fieldKey(k: KeyEv): void {
     if (k.key === 'Enter' && this.offer(this.byId(this.focusId), k)) { this.dirty = true; return; }
-    // Esc closes the topmost screen even from a field (DIRECTION 7); it leaves the field first so the input lets go
-    if (k.key === 'Escape') this.focusOn(null);
+    // Esc closes the topmost screen even from a field (DIRECTION 7); it leaves the field first so the input lets go.
+    // A search with text in it is emptied and let go instead, and the screen stays: closing the bench from its search
+    // left no key alone to get out of the field.
+    if (k.key === 'Escape') {
+      const f = this.byId(this.focusId), st = this.focusId ? this.fields.get(this.focusId) : undefined;
+      if (f?.n.field?.clears && st?.value) {
+        st.value = ''; st.start = st.end = 0;
+        f.n.on?.text?.(st);
+        this.focusOn(null);
+        this.dirty = true;
+        return;
+      }
+      this.focusOn(null);
+    }
     this.useKey(k);
     this.dirty = true;
   }

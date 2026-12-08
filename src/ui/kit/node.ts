@@ -60,6 +60,8 @@ export interface FieldSpec {
   textX: number;
   /** How far the text is scrolled left, in units. */
   scroll?: number;
+  /** A search: Esc with text in it empties it and lets it go, and only an Esc with it empty closes the screen. */
+  clears?: boolean;
 }
 
 /** Return true from a handler to say the event was used and should go no further up the tree. */
