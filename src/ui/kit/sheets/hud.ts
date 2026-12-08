@@ -22,7 +22,7 @@ export const hudSheet: Sheet = {
     kids.push(pips({ x: 0, y: 56, kind: 'hunger', now: 3, max: 20, fromRight: true, shake: true, phase: 4 }));
     // Strips: the practice strip over the hotbar, a strip losing life with its trail.
     kids.push(salt(0, 70, 'Strips fill by whole units'));
-    kids.push(strip({ x: 0, y: 84, w: 182, f: 0.62, tones: ['growth.lt', 'growth', 'growth.dk'], segments: 18, thin: true }));
+    kids.push(strip({ x: 0, y: 84, w: 182, f: 0.62, tones: ['growth.lt', 'growth', 'growth.dk'], segments: 18, thin: true, onWorld: true }));
     kids.push(strip({ x: 0, y: 92, w: 182, f: 0.48, was: 0.6, tones: ['blood.lt', 'blood', 'blood.dk'], segments: 10 }));
     kids.push(strip({ x: 0, y: 102, w: 88, f: 0.75, tones: ['arm.lt', 'arm', 'arm.dk'], segments: 4 }));
     kids.push(strip({ x: 94, y: 102, w: 88, f: 0.3, tones: ['violet.lt', 'violet.lt', 'violet.dk'], segments: 4, thin: true }));

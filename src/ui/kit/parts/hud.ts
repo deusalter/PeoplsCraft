@@ -78,6 +78,11 @@ export interface StripOpts {
   onGround?: boolean;
   /** The segment lines over the unlit part: root.3 on a world event's strip, whose root.2 floor was lost on the night sky. */
   unlitLine?: Colour;
+  /**
+   * Standing bare on the world (the practice strip over the hotbar): the unlit part's top row is a lit rim of root.3
+   * inside the outline, as an empty pip's top left is, so the empty channel reads on night and on a boss's dark body.
+   */
+  onWorld?: boolean;
 }
 
 /**
@@ -100,6 +105,7 @@ export function paintStrip(s: Surface, o: StripOpts, x: number, y: number): void
   s.fill(x + w - 1, y + 1, 1, rows, 'root.0');
   s.fill(x + 1, y + 1, inner, rows, o.onGround ? 'root.1' : 'root.2');
   if (!o.thin && !o.onGround) s.fill(x + 1, y + 1, inner, 1, 'root.1');
+  if (o.onWorld) s.fill(x + 1, y + 1, inner, 1, 'root.3');
   const n = Math.round(Math.min(1, Math.max(0, o.f)) * inner);
   const was = o.was !== undefined ? Math.round(Math.min(1, Math.max(0, o.was)) * inner) : n;
   if (was > n) s.fill(x + 1 + n, y + 1, was - n, rows, 'ember.lt');

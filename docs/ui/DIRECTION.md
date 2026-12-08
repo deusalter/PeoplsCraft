@@ -1404,17 +1404,17 @@ A channel that counts whole things (a step's "2 of 3", the five notches of stand
 
 ### 5.15 Pips and strips of the HUD
 
-**Pips.** 9 by 9, ten to a row at a pitch of 8, so a row is 81 wide. Each is drawn 7 wide in columns 1 to 7 of its cell, so one clear column stands between neighbours and no two pips share an outline. Life is a drop in blood. Hunger is one bowl outline for every state, a bowl and never a cup: no stem, wider than it is deep. A rim 7 wide in `ember.lt`, a belly below it 7 wide in `ember` with `ember.dk` on its right two columns, then a foot ring 3 wide in `ember.dk` and a base of `root.0` 3 wide, so the underside rounds. Full, a heap of food 3 wide in `ember.hi` stands over the rim, its last unit `ember.lt`, its outline flat with the rim's so the full bowl has shoulders and never rounds into a ball. Empty is the same bowl with no heap, in `root.2` with a `root.3` rim and a `root.1` foot. Half is the full pip's left five columns, heap and all, beside the empty one's rest. (A goblet with a stem and a flared foot, tried first, read as a trophy full and an anvil empty; a deeper bowl read as a bucket. The bowl is 7 wide, not 9, so that a clear column still stands between neighbours.) The arm is a hand in arm blue: three fingers and a thumb inside the 7 columns, the fingertips in `arm.lt`, the last column in `arm.dk`. A pip is full, half (its left five columns lit) or empty (`root.2`). Each row below shows full, half, empty.
+**Pips.** 9 by 9, ten to a row at a pitch of 8, so a row is 81 wide. Each is drawn 7 wide in columns 1 to 7 of its cell, so one clear column stands between neighbours and no two pips share an outline. Life is a drop in blood. Hunger is one bowl outline for every state, a bowl and never a cup: no stem, wider than it is deep. A rim 7 wide in `ember.lt`, a belly below it 7 wide in `ember` with `ember.dk` on its right two columns, then a foot ring 3 wide in `ember.dk` and a base of `root.0` 3 wide, so the underside rounds. Full, a heap of food 3 wide in `ember.hi` stands over the rim, its last unit `ember.lt`, its outline flat with the rim's so the full bowl has shoulders and never rounds into a ball. Empty is the same bowl with no heap, in `root.2` with a `root.3` rim lit `root.4` at its left two units, a `root.3` unit under the rim's left end, and a `root.1` foot. An empty drop keeps the full drop's light down its top left inside the `root.0` outline: `root.4` at the tip and the unit under it, `root.3` below. Empty pips all of `root.2` and `root.0` vanished over night and over a boss's navy body, so a player could not count their maximum life while losing it. Half is the full pip's left five columns, heap and all, beside the empty one's rest. (A goblet with a stem and a flared foot, tried first, read as a trophy full and an anvil empty; a deeper bowl read as a bucket. The bowl is 7 wide, not 9, so that a clear column still stands between neighbours.) The arm is a hand in arm blue: three fingers and a thumb inside the 7 columns, the fingertips in `arm.lt`, the last column in `arm.dk`. A pip is full, half (its left five columns lit) or empty (`root.2`). Each row below shows full, half, empty.
 
 ```
      0         1         2        
      01234567890123456789012345678
   0  ....K.........K.........K....
-  1  ...KrK.......KrK.......KjK...
-  2  ..KrRRK.....KrRjK.....KjjjK..
-  3  ..KrRRK.....KrRjK.....KjjjK..
-  4  .KrRRRRK...KrRRjjK...KjjjjjK.
-  5  .KRRRRqK...KRRRjjK...KjjjjjK.
+  1  ...KrK.......KrK.......KgK...
+  2  ..KrRRK.....KrRjK.....KgjjK..
+  3  ..KrRRK.....KrRjK.....KhjjK..
+  4  .KrRRRRK...KrRRjjK...KhjjjjK.
+  5  .KRRRRqK...KRRRjjK...KhjjjjK.
   6  .KRRRRqK...KRRRjjK...KjjjjjK.
   7  ..KRqqK.....KRqjK.....KjjjK..
   8  ...KKK.......KKK.......KKK...
@@ -1423,8 +1423,8 @@ A channel that counts whole things (a step's "2 of 3", the five notches of stand
  11  .............................
  12  ...KKK.......KK..............
  13  .KKyyoKK...KKyyKKK...KKKKKKK.
- 14  .KoooooK...KooohhK...KhhhhhK.
- 15  .KOOOuuK...KOOOjjK...KjjjjjK.
+ 14  .KoooooK...KooohhK...KgghhhK.
+ 15  .KOOOuuK...KOOOjjK...KhjjjjK.
  16  ..KuuuK.....KuukK.....KkkkK..
  17  ...KKK.......KKK.......KKK...
  18  .............................
@@ -1439,13 +1439,13 @@ A channel that counts whole things (a step's "2 of 3", the five notches of stand
  27  ..KBBdK.....KBBjK.....KjjjK..
  28  ...KKK.......KKK.......KKK...
 ```
-`. nothing  b arm.lt  B arm  d arm.dk  h root.3  j root.2  k root.1  K root.0  o ember.lt  O ember  q blood.dk  r blood.lt  R blood  u ember.dk  y ember.hi`
+`. nothing  b arm.lt  B arm  d arm.dk  g root.4  h root.3  j root.2  k root.1  K root.0  o ember.lt  O ember  q blood.dk  r blood.lt  R blood  u ember.dk  y ember.hi`
 
 A pip is a tenth of the measure's maximum. With `v = 10 * now / max`, pip `i` (counted from 0 at the end the row fills from) is full when `v >= i + 0.75`, half when `v >= i + 0.25`, else empty; while `now` is above nothing the first pip is at least half. The life row fills from the left. The hunger and arm rows are right-aligned and fill from the right, drawn mirrored.
 
 Life at a quarter or less: each pip moves one unit up or down, changing every fourth frame. Life mending: one pip at a time stands one unit higher, the raised place moving along the row once a second. Hunger at 4 or less shakes the same way.
 
-**Thin strip**, 5 tall: outline, then 3 rows. Lit: the first row in the `lt` tone, the second in the mid tone, the third in the `dk` tone. Unlit: `root.2`. Segment lines of `root.0` one unit wide divide it evenly. It fills from the left by whole units. The practice strip over the hotbar is 182 wide with 18 segments, in growth.
+**Thin strip**, 5 tall: outline, then 3 rows. Lit: the first row in the `lt` tone, the second in the mid tone, the third in the `dk` tone. Unlit: `root.2`. Segment lines of `root.0` one unit wide divide it evenly. It fills from the left by whole units. The practice strip over the hotbar is 182 wide with 18 segments, in growth; standing bare on the world, its unlit part's first row is a rim of `root.3`, as the empty pips', so the channel does not vanish at night.
 
 ```
      0         1         2         3         4 

@@ -385,7 +385,7 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
     });
   }
   out.push(pips({ x: L(cx + 10), y: H - 42, kind: 'hunger', now: v.hunger.now, max: v.hunger.max, fromRight: true }));
-  out.push(strip({ x: L(cx - 91), y: H - 31, w: 182, f: v.practice, tones: ['growth.lt', 'growth', 'growth.dk'], segments: 18, thin: true }));
+  out.push(strip({ x: L(cx - 91), y: H - 31, w: 182, f: v.practice, tones: ['growth.lt', 'growth', 'growth.dk'], segments: 18, thin: true, onWorld: true }));
   out.push(hotbarNode);
 
   // Marks in the world stand under the HUD, and one whose plate meets a part of it is left out: a name tag behind a
