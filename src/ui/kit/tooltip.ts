@@ -36,7 +36,10 @@ export function placeTip(b: TipBox, px: number, py: number, screenW: number, scr
   if (x + b.w > screenW - 2) x = px - 6 - b.w;
   x = Math.max(2, x);
   let y = py - 4;
-  y = Math.min(y, screenH - 2 - b.h);
+  // A tip whose bottom would come within 4 of the screen's foot stands above the pointer, its bottom 6 over it: held
+  // inside from below, it ran down to the edge and lay over the slot pointed at. Where there is no room above either,
+  // it is held 2 inside from below.
+  if (y + b.h > screenH - 4) { const up = py - 6 - b.h; y = up >= 2 ? up : screenH - 2 - b.h; }
   y = Math.max(2, y);
   return { x, y };
 }
