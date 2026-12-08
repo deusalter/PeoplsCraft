@@ -2278,7 +2278,8 @@ tile('gloom_planks', {
 // Lamp fungus: a body of chambers under a tight membrane, the light made at a heart among them. Each chamber is one
 // pane of flat tone lit on the side toward the heart and a step down on the far side, the chambers falling off step
 // by step away from the heart to dull ones at the far side; the walls between them are the dark step and do not
-// glow. Spores have settled on a dull pane in the second variant. It turns.
+// glow. Spores have settled on the dull panes far from the heart in both: the hollows' triad (TEXTURES.md 6), three
+// spores two texels square in umbra.dk, so the figure can be found on a lamp as on the teal cap. It turns.
 tile('sporelamp', {
   kind: 'matte', rot: 'turn',
   pal: { h: { c: 'straw.hi', glow: 1 }, l: { c: 'straw.lt', glow: 0.8 }, f: { c: 'straw.face', glow: 0.5 }, s: { c: 'straw.sh', glow: 0.25 }, d: 'straw.dk', e: { c: 'ember.lt', glow: 1 }, x: 'umbra.dk' },
@@ -2296,10 +2297,10 @@ tile('sporelamp', {
         'sssflsslfslffsss',
         'llsddssffslfffss',
         'fflllddfssfffdss',
-        'ffflllsddsssfffs',
-        'sffffllsssfffffs',
-        'sfffffflsffffffs',
-        'fsfffffsffffffss',
+        'ffflllsdxxssfffs',
+        'sffffllsxxfffffs',
+        'sfffffxxsfxxfffs',
+        'fsffffxxffxxffss',
         'ffsfffsssffffsff',
       ],
       h: [
@@ -2314,20 +2315,20 @@ tile('sporelamp', {
         '3334533543544333',
         '5532233443544433',
         '4455522433444233',
-        '4445553223334443',
-        '3444455333444443',
-        '3444444534444443',
-        '4344444344444433',
+        '4445553255334443',
+        '3444455355444443',
+        '3444445534554443',
+        '4344445544554433',
         '4434443334444344',
       ],
     },
     {
       px: [
         'ssssssssfffffsss',
-        'sssffddfffffffff',
-        'ssfffsdsfffffffs',
-        'ssfffsfssllffffs',
-        'ssfffsffsdlllfsf',
+        'sssffdxxffffffff',
+        'ssfffsxxfffffffs',
+        'ssffxxfsxxlffffs',
+        'ssffxxffxxlllfsf',
         'sfffsffllsssssdf',
         'sfffsfllldllffdf',
         'ffffdfllldslfffs',
@@ -2342,10 +2343,10 @@ tile('sporelamp', {
       ],
       h: [
         '3333333344444333',
-        '3334422444444444',
-        '3344432344444443',
-        '3344434335544443',
-        '3344434432555434',
+        '3334425544444444',
+        '3344435544444443',
+        '3344554355544443',
+        '3344554455555434',
         '3444344553333324',
         '3444345552554424',
         '4444245552354443',
@@ -2362,8 +2363,9 @@ tile('sporelamp', {
   ],
 });
 
-// A glowing shroom of the hollow: a bell cap drooping at the rim, set with glowing spots, the gills a fringe of dark
-// and darker under the rim, on a tall pale stem with the torn skirt of a ring; two young ones at its foot, one with its
+// A glowing shroom of the hollow: a bell cap drooping at the rim, its glowing light along its upper left edge, its
+// spots gathered into the hollows' spore triad (TEXTURES.md 6) of the dark step on the pale cap, the gills a fringe of
+// dark and darker under the rim, on a tall pale stem with the torn skirt of a ring; two young ones at its foot, one with its
 // cap just opening. The caps glow; the gills and the stems do not.
 tile('glowshroom', {
   kind: 'matte', rot: 'mirror',
@@ -2372,13 +2374,13 @@ tile('glowshroom', {
     {
       px: [
         '................',
-        '.....cffc.......',
-        '....fflfff......',
-        '...fcffffcf.....',
-        '..fffffcffff....',
-        '..sffcfffffs....',
-        '.sffffffcfffs...',
-        '.sgsgsgsgsgs....',
+        '.....ccff.......',
+        '....cflfff......',
+        '...cfffgfff.....',
+        '..cfffgfgfff....',
+        '..sffffffffs....',
+        '.sfffffffffss...',
+        '.ssgsssssgss....',
         '......tw........',
         '.....twww.......',
         '......tw....cff.',
@@ -2392,11 +2394,11 @@ tile('glowshroom', {
         '2222222222222222',
         '2222254452222222',
         '2222445444222222',
-        '2224544445422222',
-        '2244444544442222',
+        '2224544345422222',
+        '2244443534442222',
         '2244454444442222',
         '2444444454444222',
-        '2434343434342222',
+        '2433343433342222',
         '2222224422222222',
         '2222244442222222',
         '2222224422225442',
