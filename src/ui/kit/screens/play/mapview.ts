@@ -334,7 +334,9 @@ export const mapScreen: Screen<MapView> = (v, ui) => {
     },
   };
   // A store's list holds the crew in it and no more: as tall as its rows, and what is known of the store under it.
-  const listH = store ? Math.min(LIST_H_STORE, Math.max(1, v.rows.length) * ROW + 2) : LIST_H;
+  // The living ground's list is as tall as its rows, three at least and eight at most, and the marks, the hint and
+  // Travel stand under it: held at eight rows, two rows of marks stood over 70 units of empty well.
+  const listH = store ? Math.min(LIST_H_STORE, Math.max(1, v.rows.length) * ROW + 2) : Math.min(LIST_H, Math.max(3, v.rows.length) * ROW + 8);
   const rows: RowSpec[] = v.rows.map((r) => ({
     id: r.id, name: r.name, disabled: r.head,
     body: (s, w, h, live) => { if (live.hover && r.thing) rowHot = r.thing; paintRow(s, r, w, h); },
@@ -360,24 +362,29 @@ export const mapScreen: Screen<MapView> = (v, ui) => {
       onChoose: (k) => { if (!v.rows[k]?.head) v.onChoose(k); },
     }),
   ];
+  // where Travel stands: under the marks' hint on the living ground; in a store 8 under what is known of it, as a
+  // store's Travel at the foot left 90 units of bare stone between the counts and the button
+  let travelY = 18 + listH + 38;
+  if (store) travelY = 18 + listH + 6;
   if (store && v.store?.length) {
     const lines = v.store.flatMap((t) => box(t, LIST_W).lines.map((l) => l.text));
     kids.push({ id: 'map.store', x: LIST_X, y: 18 + listH + 6, w: LIST_W, h: lines.length * 10, read: { text: v.store.join(' ') }, paint: (s) => lines.forEach((t, i) => s.text(t, 0, i * 10, 'ink')) });
+    travelY = 18 + listH + 6 + lines.length * 10 + 8;
   }
   if (v.kind !== null) {
     // W9: the eight kinds, the one a press on the chart sets drawn pressed; W10 under them
     MARK_KINDS.forEach((m, i) => kids.push(iconButton({
-      id: `btn:mark-${i}`, x: LIST_X + 15 * i, y: 118, size: 14, ramp: 'stone', mark: m, name: v.words.kinds[i] ?? '',
+      id: `btn:mark-${i}`, x: LIST_X + 15 * i, y: 18 + listH + 4, size: 14, ramp: 'stone', mark: m, name: v.words.kinds[i] ?? '',
       force: i === v.kind ? { down: true, hover: true } : undefined, onPress: () => v.onKind(i),
     })));
     const hint = `{lmb} ${v.words.mark}  {rmb} ${v.words.remove}`;
-    kids.push({ id: 'map.hint', x: LIST_X, y: 136, w: LIST_W, h: 10, read: { text: hint }, paint: (s) => s.text(cut(hint, LIST_W), 0, 0, 'ink.faded') });
+    kids.push({ id: 'map.hint', x: LIST_X, y: 18 + listH + 22, w: LIST_W, h: 10, read: { text: hint }, paint: (s) => s.text(cut(hint, LIST_W), 0, 0, 'ink.faded') });
   }
   kids.push(
-    button({ id: 'btn:travel', x: LIST_X, y: 152, w: LIST_W, h: 16, ramp: 'stone', label: cut(v.travel.label, LIST_W - 6), disabled: v.travel.disabled, onPress: () => v.onTravel() }),
+    button({ id: 'btn:travel', x: LIST_X, y: travelY, w: LIST_W, h: 16, ramp: 'stone', label: cut(v.travel.label, LIST_W - 6), disabled: v.travel.disabled, onPress: () => v.onTravel() }),
     {
       // W8: where Travel takes one, or why it cannot, then how far and which way on a line of its own
-      id: 'map.travel', x: LIST_X, y: 172, w: LIST_W, h: 30,
+      id: 'map.travel', x: LIST_X, y: travelY + 20, w: LIST_W, h: 30,
       read: { text: [v.travel.line, v.travel.way ?? ''].filter(Boolean).join(' ') },
       paint: (s) => {
         const said = v.travel.refused ? `{cross} ${v.travel.line}` : v.travel.line;
