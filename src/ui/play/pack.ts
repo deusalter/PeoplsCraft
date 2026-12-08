@@ -69,7 +69,7 @@ function totals(st: PlayerStats): [string, string][] {
   return [
     [tx('win:stats.defense'), String(Math.round(d.def * 10) / 10)],
     ...(['melee', 'ranged', 'magic', 'summon'] as const).map((s): [string, string] => [STYLE_INFO[s].label, pct(d[s] + d.dmg)]),
-    [tx('win:stats.critical'), `${Math.round(d.crit * 100)}%`],
+    [tx('win:stats.critical'), pct(d.crit)],
     [tx('win:stats.speed'), pct(d.speed)],
   ];
 }
