@@ -28,7 +28,7 @@ const PICK: Tip = {
 
 const NAMED: Tip = {
   frame: GRADES[6].frame, named: true,
-  lines: [{ text: 'Cairn Lamp', c: GRADES[6].dark }, { text: 'Old, a lamp', c: 'root.4' }],
+  lines: [{ text: 'Cairn Lamp', c: GRADES[6].dark }, { text: 'Old grade, lamp', c: 'root.4' }],
 };
 
 export const gaugesSheet: Sheet = {

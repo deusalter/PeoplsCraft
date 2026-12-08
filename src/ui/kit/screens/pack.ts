@@ -149,7 +149,7 @@ function view(st: PackState, b: Bench, ui: Ui): PackView {
     preview: st.preview, setPreview: (i) => { st.preview = i; ui.invalidate(); },
     totals: rows.map(([k, v], i) => [k, v, after[i][1]]),
     totalTips: rows.map((_, i) => (i === 4 ? { lines: [{ text: 'Totem', c: 'salt' }, { text: 'Up to 1 small feeder at once', c: 'root.4' }], delay: 0.2 } : null)),
-    setBonus: st.points > 0 ? null : '+1 defense, +4% speed', setTip: { lines: [{ text: 'Whole set worn', c: 'arm.lt' }, { text: '+1 defense, +4% speed', c: 'root.4' }], delay: 0.2 },
+    setBonus: st.points > 0 ? null : '+1 defence, +4% speed', setTip: { lines: [{ text: 'Whole set worn', c: 'arm.lt' }, { text: '+1 defence, +4% speed', c: 'root.4' }], delay: 0.2 },
     openGuide: () => ui.cue('press'), openKnown: () => ui.cue('press'),
     worn: { head: materialTones(wear[0]), body: materialTones(wear[1]), legs: materialTones(wear[2]) }, seat: 1,
     lees: `{lees} ${count(st.lees)}`,

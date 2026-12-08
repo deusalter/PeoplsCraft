@@ -138,7 +138,13 @@ function noted(m: TipModel, s: Item): TipLine[] {
 
 export function itemTip(s: Item, c: TipCtx, extra: TipLine[] = []): Tip {
   const m = tipModel(s, c.kind === 'none' ? 'buy' : 'slot', { armor: c.inv.armor, weaponNums: item(s.k).weapon ? weaponNums(c.inv, c.stats, s) : [0, 0], compare: '', after: '' });
-  const lines: TipLine[] = [{ text: s.n > 1 ? tx('tip:stack', { item: m.name, n: s.n }) : m.name, c: m.nameC }, ...noted(m, s), ...extra, ...compare(s, c)];
+  // The lines that compare stand after what it does and before its telling and its note (5.12): after the note and
+  // "(shift) the rest of the note", "Body: nothing worn" was read as part of the note.
+  const told = new Set(m.rows.filter((r) => r.cls === 'ds' || r.cls === 'src').map((r) => r.text));
+  const body = noted(m, s);
+  let at = body.findIndex((l, i) => i > 0 && (l.c === 'clay.sh' || told.has(l.text)));
+  if (at < 0) at = body.length;
+  const lines: TipLine[] = [{ text: s.n > 1 ? tx('tip:stack', { item: m.name, n: s.n }) : m.name, c: m.nameC }, ...body.slice(0, at), ...compare(s, c), ...body.slice(at), ...extra];
   if (c.shop && c.kind === 'inv') {
     const p = sellPrice(s.k, c.flags);
     lines.push({ text: s.n > 1 ? tx('ui.core:sells_stack', { price: price(p), total: price(p * s.n) }) : tx('ui.core:sells_for', { price: price(p) }), c: 'root.4' });

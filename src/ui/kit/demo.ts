@@ -257,7 +257,7 @@ const partsScreen: DemoScreen = {
       lines: [{ text: 'Keen Hīrak Pick', c: GRADES[2].dark }, { text: 'Deep grade, tool', c: 'root.4' as Colour }, { text: '+12% speed in stone', c: 'growth.lt' as Colour }, { text: '-1 reach', c: 'blood.lt' as Colour }],
     };
     const tb = tipBox(tipSample);
-    const named = { frame: GRADES[6].frame, named: true, lines: [{ text: 'Cairn Lamp', c: GRADES[6].dark }, { text: 'Old, a lamp', c: 'root.4' as Colour }] };
+    const named = { frame: GRADES[6].frame, named: true, lines: [{ text: 'Cairn Lamp', c: GRADES[6].dark }, { text: 'Old grade, lamp', c: 'root.4' as Colour }] };
     const nb = tipBox(named);
     const ramps: Ramp[] = ['clay', 'timber', 'stone'];
     const kids: Node[] = ramps.map((r, i) => slab(i * 122, 0, 120, 78, r, [

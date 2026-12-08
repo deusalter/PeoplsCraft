@@ -50,7 +50,7 @@ export interface TipInput { armor: readonly Slot[]; weaponNums: [dmg: number, dp
 export function tipModel(s: Item, ctx: 'slot' | 'buy' | 'recipe', o: TipInput): TipModel {
   const d = item(s.k), r = itemRarity(s);
   const material = !(d.weapon || d.tool || d.armor || d.acc || d.food || d.block !== undefined || d.use);
-  const kind = d.weapon && !d.tool ? tx('tip:kind.weapon', { style: STYLE_INFO[d.weapon.style].label }) : d.tool ? tx('tip:kind.tool') : d.armor ? tx('tip:kind.armour') : d.acc ? tx('tip:kind.trinket') : d.food ? tx('tip:kind.food') : d.block !== undefined ? tx('tip:kind.block') : d.use ? tx('tip:kind.usable') : tx('tip:kind.material');
+  const kind = d.weapon && !d.tool ? tx('tip:kind.weapon', { style: STYLE_INFO[d.weapon.style].label.toLowerCase() }) : d.tool ? tx('tip:kind.tool') : d.armor ? tx('tip:kind.armour') : d.acc ? tx('tip:kind.trinket') : d.food ? tx('tip:kind.food') : d.block !== undefined ? tx('tip:kind.block') : d.use ? tx('tip:kind.usable') : tx('tip:kind.material');
   const rows: TipRow[] = [], numbers: string[] = [], does: string[] = [];
   const ln = (text: string): void => { rows.push({ cls: 'ln', text }); numbers.push(text); };
   if (d.weapon) {

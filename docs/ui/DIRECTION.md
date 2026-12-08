@@ -32,8 +32,8 @@ Three rules follow and are used everywhere below.
 | `root.3` | `#454a5e` | `h` | light edge of a dark plate; dividers on dark; disabled text on dark |
 | `root.4` | `#8b92a8` | `g` | grey text on dark: the less important lines |
 | `salt` | `#f7f2e3` | `W` | white: text on dark and on the world; hottest edge of a clay slab; selector; the outline and wedge of a focused button; lit line of an earned link |
-| `clay.lt` | `#e3d7ba` | `L` | light edge of a clay slab; face of a page |
-| `clay.face` | `#c9b896` | `F` | face of a clay slab |
+| `clay.lt` | `#e3d7ba` | `L` | light edge of a clay slab; face of a page; frame of an Old tooltip |
+| `clay.face` | `#c9b896` | `F` | face of a clay slab; grade Old on dark |
 | `clay.sh` | `#a68d6e` | `S` | inner dark edge of a clay slab; slot floor in clay; rules on a page; an old thing's note in a tooltip |
 | `clay.dk` | `#7d6756` | `D` | silhouettes in an empty clay slot |
 | `clay.pit` | `#4f403c` | `Z` | dark edge of a clay slab and of its slots |
@@ -54,7 +54,7 @@ Three rules follow and are used everywhere below.
 | `blood.lt` | `#f2785c` | `r` | worse-than lines and refusals on dark; lit top of the life fill |
 | `blood` | `#c9372f` | `R` | life; boss strip; harm; refusal frame |
 | `blood.dk` | `#7c1c2b` | `q` | shade of the life fill; refusal text on a light face |
-| `ember.hi` | `#ffe08a` | `y` | label and outline of a hovered button; grade Old on dark; tip of a flame |
+| `ember.hi` | `#ffe08a` | `y` | label and outline of a hovered button; tip of a flame |
 | `ember.lt` | `#f7b54a` | `o` | hunger pip light; flame; trail on a draining strip |
 | `ember` | `#dd7a26` | `O` | hunger; heat; a working that is running |
 | `ember.dk` | `#8a3a1a` | `u` | shade of hunger and flame; grade Island on a light face |
@@ -97,9 +97,9 @@ Three rules follow and are used everywhere below.
 | 3 | Hollow | `violet.lt` #c39bff | 7.7 | `violet.dk` #5b34a6 | 4.3 | `violet.lt` |
 | 4 | Island | `dusk.lt` #ff9e57 | 8.4 | `ember.dk` #8a3a1a | 4.0 | `dusk.lt` |
 | 5 | Floor | `rose.lt` #ff6f9c | 6.5 | `rose.dk` #96164a | 4.3 | `rose.lt` |
-| 6 | Old | `ember.hi` #ffe08a | 13.3 | `gilt.dk` #6b4d08 | 4.0 | `ember.hi` |
+| 6 | Old | `clay.face` #c9b896 | 8.7 | `gilt.dk` #6b4d08 | 4.0 | `clay.lt` |
 
-Upper on dark is the mid green `growth`, not `growth.lt`: with the light green its name and a better-than line in the same tooltip said two things in one colour.
+Upper on dark is the mid green `growth`, not `growth.lt`: with the light green its name and a better-than line in the same tooltip said two things in one colour. Old on dark is the clay of an aged page, its frame `clay.lt` stepping to `clay.sh`: in `ember.hi` the Cairn's tips were a dark plate with a gold rim and a gold name, the panel this direction bans.
 
 **Meaning.** Colour is used for these meanings and no others.
 
@@ -1240,9 +1240,9 @@ A channel 14 tall, sunk into its host the way a slot is: `root.0` along its top 
 
 ### 5.12 Tooltip
 
-A dark plate with a frame in the colour of the thing's grade (`root.4` for Surface and for anything that is not an item), one unit deep inside the `root.0` outline. The frame is lit like every part: its top and left in the grade's colour, its right and bottom one step down in the same ramp (`root.4` to `root.3`, `growth.lt` to `growth`, `cyan.lt` to `cyan.dk`, `violet.lt` to `violet.dk`, `dusk.lt` to `ember`, `rose.lt` to `rose.dk`, `ember.hi` to `ember.lt`, `blood` to `blood.dk`). A frame one flat colour all round read as a hairline drawn round a box. The status frames (5.18) and every framed plate take the same step. The first cell is at 5, 3. Lines advance 10. After the first line 2 extra units. Width is the widest line plus 10; height is 10 to the line plus 7, plus the 2 when there is more than one line. Lines wrap at 180.
+A dark plate with a frame in the colour of the thing's grade (`root.4` for Surface and for anything that is not an item), one unit deep inside the `root.0` outline. The frame is lit like every part: its top and left in the grade's colour, its right and bottom one step down in the same ramp (`root.4` to `root.3`, `growth.lt` to `growth`, `cyan.lt` to `cyan.dk`, `violet.lt` to `violet.dk`, `dusk.lt` to `ember`, `rose.lt` to `rose.dk`, `clay.lt` to `clay.sh`, `blood` to `blood.dk`). A frame one flat colour all round read as a hairline drawn round a box. The status frames (5.18) and every framed plate take the same step. The first cell is at 5, 3. Lines advance 10. After the first line 2 extra units. Width is the widest line plus 10; height is 10 to the line plus 7, plus the 2 when there is more than one line. Lines wrap at 180; a line of clauses with no sentence's stop breaks after its last comma that fits ("2.6 attacks per second," over "239 damage per second"), as wrapped at the width it left "per second" alone on a row.
 
-Order of lines: the name in the grade's colour; the grade and kind in `root.4` ("Deep grade, tool": the word grade is written, since "Upper, tool" alone does not say what Upper is); what it does in `salt`, each stat once with any modifier already in it ("+4 defence" for Thick Iron Greaves, never "+2 defence" and then "+2 more defence"); lines that compare, `growth.lt` or `blood.lt`, which name the stat's change and what it is set against and do not repeat the stat ("+3 over Hide Trousers"); a set line in `arm.lt`; the telling of the thing in `root.4`; an old thing's note, set off by a rule of `root.3` one unit deep across the text's width with a gap of 3 under it, in `clay.sh`, its first line always and the rest while Shift is held, with "{shift} the rest of the note" in `root.4` while it is not (three lines of note in the telling's grey ran on from the telling and could not be found, and made the Heavy Harness's tip more than half the screen); last, what the mouse does here in `root.4` with the mouse symbols.
+Order of lines: the name in the grade's colour; the grade and kind in `root.4` ("Deep grade, tool": the word grade is written, since "Upper, tool" alone does not say what Upper is, and the kind is in lower case); what it does in `salt`, each stat once with any modifier already in it ("+4 defence" for Thick Iron Greaves, never "+2 defence" and then "+2 more defence"); lines that compare, `growth.lt` or `blood.lt`, which name the stat's change and what it is set against and do not repeat the stat ("+3 over Hide Trousers"), and "Body: nothing worn" where nothing is worn, always before the telling and the note (after the note and its Shift line it read as part of the note); a set line in `arm.lt`; the telling of the thing in `root.4`; an old thing's note, set off by a rule of `root.3` one unit deep across the text's width with a gap of 3 under it, in `clay.sh`, its first line always and the rest while Shift is held, with "{shift} the rest of the note" in `root.4` while it is not (three lines of note in the telling's grey ran on from the telling and could not be found, and made the Heavy Harness's tip more than half the screen); last, what the mouse does here in `root.4` with the mouse symbols.
 
 ```
      0         1         2         3         4         5         

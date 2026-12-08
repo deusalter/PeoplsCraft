@@ -29,7 +29,7 @@
  "ui.core:by_hand": "By hand",
  "ui.core:patterns": "Patterns",
  "ui.core:patterns_by_hand": "Patterns by hand",
- "ui.core:buff_def": "+{n} defense",
+ "ui.core:buff_def": "+{n} defence",
  "ui.core:buff_heal": "+{n}% healing",
  "ui.core:buff_speed": "+{n}% speed",
  "ui.core:buff_ends": "Ends when its time runs out",

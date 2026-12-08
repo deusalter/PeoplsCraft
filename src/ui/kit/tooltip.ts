@@ -14,6 +14,23 @@ export interface TipBox { lines: TipLine[]; w: number; h: number; named: boolean
 const RULE_H = 4;
 
 /**
+ * A line too wide for the tip breaks after its last comma that leaves the head fitting, so that a line of two clauses
+ * reads as two ("2.6 attacks per second," over "239 damage per second"); wrapped at the width, "per second" stood
+ * alone on its row. A number line such as "2.6" has no sentence's stop, so the test is a stop followed by a space or
+ * the end. With no such comma it wraps at the width.
+ */
+function tipWrap(text: string): string[] {
+  if (measure(text) <= TIP_WRAP) return [text];
+  // prose (a telling, a note) wraps at the width: broken at its commas it ran ragged
+  if (/[.!?](\s|$)/.test(text)) return wrap(text, TIP_WRAP).map((w) => w.text);
+  for (let c = text.lastIndexOf(', '); c > 0; c = text.lastIndexOf(', ', c - 1)) {
+    const head = text.slice(0, c + 1);
+    if (measure(head) <= TIP_WRAP) return [head, ...tipWrap(text.slice(c + 2))];
+  }
+  return wrap(text, TIP_WRAP).map((w) => w.text);
+}
+
+/**
  * Wraps a tip's lines and measures its plate: the widest line plus 10, 10 to the line plus 7, 2 more after the first,
  * 4 more for each rule. Lines kept for a held Shift are left out unless `shift`, and those for no Shift while it is held.
  */
@@ -21,7 +38,7 @@ export function tipBox(tip: Tip, shift = false): TipBox {
   const lines: TipLine[] = [];
   for (const l of tip.lines) {
     if (l.shift && (l.shift === 'held') !== shift) continue;
-    wrap(l.text, TIP_WRAP).forEach((w, i) => lines.push({ text: w.text, c: l.c, rule: i === 0 && l.rule }));
+    tipWrap(l.text).forEach((t, i) => lines.push({ text: t, c: l.c, rule: i === 0 && l.rule }));
   }
   const named = !!tip.named;
   const widest = lines.reduce((m, l) => Math.max(m, measure(l.text)), 0);
