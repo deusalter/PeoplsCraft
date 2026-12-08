@@ -74,6 +74,8 @@ export interface PackView {
   states: StateRowView[];
   /** Shown on the States tab with no state. */
   noStates: string;
+  /** Under the last row the panel has room for: how many more states stand, and that the HUD shows them all. */
+  moreStates: (n: number) => string;
   grid: { store: string; ghost: (string | null)[]; result: Stack | null; matched: boolean; resultTip(): Tip | null; take(shift: boolean): boolean };
   making: { src: MakingSource; st: PanelState };
   outside(): void;
@@ -197,7 +199,8 @@ function statesParts(v: PackView, w = BODY_W, foot = BODY_H, top = 24): Node[] {
     });
     y += h;
   }
-  if (shown < v.states.length) { const m = `+${v.states.length - shown}`; out.push(ink(8 + Math.floor((18 - measure(m)) / 2), y + 5, m, 'ink.faded')); }
+  // a bare "+2" said nothing of what was left out or where it could be read
+  if (shown < v.states.length) out.push(ink(8, y + 4, v.moreStates(v.states.length - shown), 'ink.faded', rw));
   return out;
 }
 

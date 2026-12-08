@@ -13,6 +13,7 @@
  "ui.core:practice": "Practice",
  "ui.core:practice_to": "{xp} of {need} to level {n}",
  "ui.core:no_states": "No states are on you",
+ "ui.core:states_more": "{n} more, all on the HUD",
  "ui.core:lay_out": "lay out",
  "ui.core:make": "make",
  "ui.core:not_read_here": "Its patterns are not read here",

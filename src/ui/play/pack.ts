@@ -129,7 +129,7 @@ export function packWindow(g: PlayGame, tab: PackTab, opens: PackOpens): PlayWin
       tab: tabI,
       onTab: (i) => { if (i === 3) { opens.skills(); return; } tabI = i; ui.cue('tab'); bump(ui); },
       narrowTab, onNarrowTab: (i) => { narrowTab = i; ui.cue('tab'); bump(ui); },
-      statesTitle: tx('ui.core:states'), noStates: tx('ui.core:no_states'),
+      statesTitle: tx('ui.core:states'), noStates: tx('ui.core:no_states'), moreStates: (n: number) => tx('ui.core:states_more', { n }),
       states: states.map((s) => ({
         id: `state:${s.key}`, icon: stateIcon(s.key, s.icon), name: s.name, does: s.does || (s.bad ? '' : buffDoes(s.key)) || (s.stacks !== null ? String(s.stacks) : ''),
         time: s.seconds !== null ? clockText(s.seconds) : '', good: !s.bad, low: s.seconds !== null && s.seconds <= 10,

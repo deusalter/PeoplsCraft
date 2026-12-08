@@ -155,7 +155,7 @@ function view(st: PackState, b: Bench, ui: Ui): PackView {
     lees: `{lees} ${count(st.lees)}`,
     tab: st.bodyTab, onTab: (i) => { if (i === 3) { goSkills(); return; } st.bodyTab = i; ui.cue('tab'); ui.invalidate(); },
     narrowTab: st.narrowTab, onNarrowTab: (i) => { st.narrowTab = i; ui.cue('tab'); ui.invalidate(); },
-    statesTitle: 'States', noStates: 'Nothing holds the body',
+    statesTitle: 'States', noStates: 'Nothing holds the body', moreStates: (n: number) => `${n} more, all on the HUD`,
     states: BODY_STATES.map((s, i) => ({
       id: `states.row.${i}`, icon: s.icon, name: s.name, does: s.does, time: clock(s.seconds), good: s.good, low: s.seconds <= 10,
       tip: { lines: [{ text: s.name, c: s.good ? 'growth.lt' : 'blood.lt' }, { text: s.ends, c: 'root.4' }], delay: 0 },
