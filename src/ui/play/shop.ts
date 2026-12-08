@@ -16,6 +16,7 @@ import type { TabSpec } from '../kit/parts/tabs';
 import { type FireView, fireScreen } from '../kit/screens/play/fireview';
 import { type AskPage, type ShopRow, type ShopView, shopScreen } from '../kit/screens/play/shopview';
 import { carryLine } from '../models/asks';
+import type { AskedRow } from '../models/asks';
 import { shopModel } from '../models/shop';
 import { fireAt } from '../models/standing';
 import { containerWindow, packWords } from './containers';
@@ -162,7 +163,8 @@ export function shopWindow(g: PlayGame, n: NpcDef, said?: string): PlayWindow {
         // the pay as a figure and the coin's mark, as every price in the shop: "Pays 60 {lees}"
         pay: a.line ?? payOf(g, n.key, a.pay), payFaded: !!a.line,
         give: m.give && npcI >= 0 ? () => { const r = g.invc.send({ o: 'give', a: npcI }); if (r.msg) g.toast(r.msg, TONE.refused); g.audio.play(r.ok ? 'coin' : 'error', 0.5); } : null,
-        giveWhy: !a.line && !m.give ? tx('ui.benches:ask_how') : null,
+        // what is still short, a line a kind: the reason Give cannot be pressed yet
+        giveWhy: !a.line && !m.give ? shortOf(a.carry) : null,
         how: a.where ? tx('ui.benches:ask_where', { x: a.where.x, z: a.where.z }) : null,
       };
     }
@@ -252,4 +254,10 @@ export function fireWindow(g: PlayGame, fire: NpcDef, said?: string): PlayWindow
     };
     return fireScreen(v, b.ui);
   });
+}
+
+/** "Bring 3 more Iron Ore" for each kind still short; the plain hint where no kind can be named (a trinket not carried). */
+function shortOf(carry: AskedRow['carry']): string[] {
+  const l = carry.filter((c) => c.have < c.need).map((c) => (c.item ? tx('ui.benches:ask_short', { n: c.need - c.have, name: c.item }) : tx('ui.benches:ask_how')));
+  return l.length ? l : [tx('ui.benches:ask_how')];
 }

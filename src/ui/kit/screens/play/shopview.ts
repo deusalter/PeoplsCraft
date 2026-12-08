@@ -127,9 +127,9 @@ export interface AskPage {
   pay: string; payFaded: boolean;
   /** "Give" while it can be pressed. */
   give: (() => void) | null;
-  /** While the ask stands and too little is carried, Give drawn disabled with this as its tooltip ("Bring what is
-   *  asked, then Give"); null once the ask is met or lapsed, when no Give is drawn. */
-  giveWhy: string | null;
+  /** While the ask stands and too little is carried, Give drawn disabled with what is still short as its tooltip, a
+   *  line a kind ("Bring 3 more Iron Ore"); null once the ask is met or lapsed, when no Give is drawn. */
+  giveWhy: string[] | null;
   /** Under it, where to go for what is asked; null when the ask says nothing of where. */
   how: string | null;
 }
@@ -201,7 +201,7 @@ function askParts(b: Bench, a: AskPage, words: ShopWords): Node[] {
     const give = a.give, why = a.giveWhy;
     out.push({
       ...button({ id: 'btn:give', x: 122, y, w: 46, h: 14, ramp: 'clay', label: words.give, disabled: !give, onPress: () => { if (give) { give(); b.after(); } } }),
-      ...(why && !give ? { tip: (): Tip => ({ lines: [{ text: why, c: 'salt' }], delay: 0.2 }) } : {}),
+      ...(why && !give ? { tip: (): Tip => ({ lines: why.map((text) => ({ text, c: 'salt' as const })), delay: 0.2 }) } : {}),
     });
   }
   y += 14 + 8;
