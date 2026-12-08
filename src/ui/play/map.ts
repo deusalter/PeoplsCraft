@@ -53,6 +53,8 @@ const BUDGET_MS = 4;
 const LIST_ROWS = 8;
 
 const g8 = (k: string): GroundTone['marks'] => k as GroundTone['marks'];
+/** Strides from where Travel would take one within which one already stands there. */
+const AT_END = 6;
 /** Each realm's kinds of ground (src/data/map.ts GROUND_KINDS) in the chart's fixed palette (W2): face, lit, edge,
  *  how high it stands, the marks its plain face carries. */
 export const TONES: readonly (readonly GroundTone[])[] = [
@@ -252,6 +254,10 @@ export function mapWindow(g: PlayGame, close: () => void): PlayWindow {
     if (g.inv.count('recall_stone') <= 0) return { label, disabled: true, line: tx('ui.crew:no_stone'), refused: true, way: null };
     const bed = m.nearEnds.find((n) => n.mine) ?? m.bed;
     const here = !isStore() && realm() === 0 && g.dim === 0 && bed;
+    // Standing where the stone would take one, Travel is disabled and says so: pressed there, it closed the map, spent
+    // the stone's cooling and moved the player nowhere, with no word.
+    const to = bed ? [bed.x + 0.5, bed.z + 0.5] : [g.worldSpawn[0] + 0.5, g.worldSpawn[1] + 0.5];
+    if (g.dim === 0 && Math.hypot(g.player.x - to[0], g.player.z - to[1]) < AT_END) return { label, disabled: true, line: tx('ui.crew:recall_here'), refused: true, way: null };
     return { label, disabled: !t.can, line: tx(bed ? 'ui.crew:recall_bed' : 'ui.crew:recall_spawn'), refused: false, way: here && bed ? way(g.player.x, g.player.z, bed.x, bed.z) : null };
   }
 

@@ -98,6 +98,15 @@ export const SHOTS = [
     open: openMap,
   },
   {
+    // the chart drawn as close as it goes, its "+" disabled; Travel with no Recall Stone, disabled (5.6)
+    name: 'map-close',
+    setup: async (page) => { await base(page); await charted(page); },
+    open: async (page, ui) => {
+      await openMap(page, ui);
+      for (let i = 0; i < 6; i++) { await ui.press('btn:map-in'); await page.waitForTimeout(100); }
+    },
+  },
+  {
     name: 'map-store',
     setup: async (page) => {
       await base(page);

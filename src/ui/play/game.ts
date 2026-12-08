@@ -29,6 +29,8 @@ export interface PlayGame {
   readonly icons: Icons;
   readonly clock: number;
   readonly dim: number;
+  /** Where the world was first come into, x and z: where Travel takes one with no bed. */
+  readonly worldSpawn: readonly [number, number];
   readonly event: EventWire;
   readonly seed: number;
   readonly gen: number;

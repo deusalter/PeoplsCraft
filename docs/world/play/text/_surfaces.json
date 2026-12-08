@@ -765,7 +765,7 @@
    "voice": "label",
    "limit": 48,
    "assign": "ui-crew",
-   "entries": 28
+   "entries": 29
   },
   "ui.menus": {
    "about": "Words of the drawn title, world list, join, pause, settings, controls and fall (docs/ui/WIRING.md 6.2, lane D)",
@@ -21627,14 +21627,14 @@
    "key": "bed",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 205,
+   "line": 207,
    "now": "",
    "voice": "label",
    "limit": 40,
    "assign": "rpg-map",
    "at": [
-    "src/ui/play/map.ts:205",
-    "src/ui/play/map.ts:206"
+    "src/ui/play/map.ts:207",
+    "src/ui/play/map.ts:208"
    ]
   },
   "map.ui:cooling": {
@@ -21660,7 +21660,7 @@
    "key": "fall",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 207,
+   "line": 209,
    "now": "",
    "voice": "label",
    "limit": 40,
@@ -21682,15 +21682,15 @@
    "key": "killed",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 201,
+   "line": 203,
    "now": "",
    "voice": "label",
    "limit": 40,
    "assign": "rpg-map",
    "at": [
-    "src/ui/play/map.ts:201",
-    "src/ui/play/map.ts:226",
-    "src/ui/play/map.ts:227"
+    "src/ui/play/map.ts:203",
+    "src/ui/play/map.ts:228",
+    "src/ui/play/map.ts:229"
    ]
   },
   "map.ui:known_none": {
@@ -21734,7 +21734,7 @@
    "key": "near_end",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 205,
+   "line": 207,
    "now": "",
    "voice": "label",
    "limit": 40,
@@ -21787,7 +21787,7 @@
    "key": "travel",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 251,
+   "line": 253,
    "now": "",
    "voice": "label",
    "limit": 40,
@@ -23503,7 +23503,7 @@
    "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar",
    "at": [
     "src/ui/play/crew.ts:202",
-    "src/ui/play/map.ts:83",
+    "src/ui/play/map.ts:85",
     "src/ui/questView.ts:43"
    ]
   },
@@ -23520,7 +23520,7 @@
    "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar",
    "at": [
     "src/ui/play/crew.ts:202",
-    "src/ui/play/map.ts:83",
+    "src/ui/play/map.ts:85",
     "src/ui/questView.ts:43"
    ]
   },
@@ -23537,7 +23537,7 @@
    "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar",
    "at": [
     "src/ui/play/crew.ts:202",
-    "src/ui/play/map.ts:83",
+    "src/ui/play/map.ts:85",
     "src/ui/questView.ts:43"
    ]
   },
@@ -23554,7 +23554,7 @@
    "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar",
    "at": [
     "src/ui/play/crew.ts:202",
-    "src/ui/play/map.ts:83",
+    "src/ui/play/map.ts:85",
     "src/ui/questView.ts:43"
    ]
   },
@@ -23571,7 +23571,7 @@
    "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar",
    "at": [
     "src/ui/play/crew.ts:202",
-    "src/ui/play/map.ts:83",
+    "src/ui/play/map.ts:85",
     "src/ui/questView.ts:43"
    ]
   },
@@ -23588,7 +23588,7 @@
    "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar",
    "at": [
     "src/ui/play/crew.ts:202",
-    "src/ui/play/map.ts:83",
+    "src/ui/play/map.ts:85",
     "src/ui/questView.ts:43"
    ]
   },
@@ -23605,7 +23605,7 @@
    "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar",
    "at": [
     "src/ui/play/crew.ts:202",
-    "src/ui/play/map.ts:83",
+    "src/ui/play/map.ts:85",
     "src/ui/questView.ts:43"
    ]
   },
@@ -23622,7 +23622,7 @@
    "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar",
    "at": [
     "src/ui/play/crew.ts:202",
-    "src/ui/play/map.ts:83",
+    "src/ui/play/map.ts:85",
     "src/ui/questView.ts:43"
    ]
   },
@@ -32445,7 +32445,7 @@
    "key": "at",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 270,
+   "line": 276,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32461,7 +32461,7 @@
    "key": "at_unwalked",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 268,
+   "line": 274,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32476,7 +32476,7 @@
    "key": "closer",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 321,
+   "line": 327,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32487,7 +32487,7 @@
    "key": "closest",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 321,
+   "line": 327,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32498,7 +32498,7 @@
    "key": "cooling",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 251,
+   "line": 253,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32512,7 +32512,7 @@
    "key": "farther",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 321,
+   "line": 327,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32523,7 +32523,7 @@
    "key": "farthest",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 321,
+   "line": 327,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32534,7 +32534,7 @@
    "key": "held_row",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 232,
+   "line": 234,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32548,7 +32548,7 @@
    "key": "mark",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 322,
+   "line": 328,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32559,7 +32559,7 @@
    "key": "more_places",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 242,
+   "line": 244,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32573,7 +32573,7 @@
    "key": "no_stone",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32584,7 +32584,7 @@
    "key": "point_at",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 321,
+   "line": 327,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32595,7 +32595,7 @@
    "key": "reach",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 267,
+   "line": 273,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32609,7 +32609,18 @@
    "key": "recall_bed",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 255,
+   "line": 261,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-crew"
+  },
+  "ui.crew:recall_here": {
+   "surface": "ui.crew",
+   "key": "recall_here",
+   "needs": [],
+   "file": "src/ui/play/map.ts",
+   "line": 260,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32620,7 +32631,7 @@
    "key": "recall_spawn",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 255,
+   "line": 261,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32631,7 +32642,7 @@
    "key": "remove",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 322,
+   "line": 328,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32642,7 +32653,7 @@
    "key": "road",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 203,
+   "line": 205,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32656,7 +32667,7 @@
    "key": "room",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 262,
+   "line": 268,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32667,7 +32678,7 @@
    "key": "room_none",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 262,
+   "line": 268,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32678,7 +32689,7 @@
    "key": "room_shut",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 262,
+   "line": 268,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32689,7 +32700,7 @@
    "key": "rooms_entered",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 317,
+   "line": 323,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32703,7 +32714,7 @@
    "key": "rooms_shut",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 318,
+   "line": 324,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32772,7 +32783,7 @@
    "key": "way",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 87,
+   "line": 89,
    "now": "",
    "voice": "label",
    "limit": 48,

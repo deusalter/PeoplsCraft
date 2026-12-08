@@ -14,6 +14,7 @@
  "ui.crew:cooling": "Cooling, {s}",
  "ui.crew:recall_bed": "Recall Stone to your bed",
  "ui.crew:recall_spawn": "Recall Stone to where you came in",
+ "ui.crew:recall_here": "You stand where the stone would take you",
  "ui.crew:no_stone": "No Recall Stone in the pack",
  "ui.crew:way": "{n} m {dir}",
  "ui.crew:at": "X {x} Z {z}, {country}",
