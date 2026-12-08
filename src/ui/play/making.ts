@@ -68,7 +68,10 @@ export function makingSource(g: PlayGame, station: string, w: number, ms: Making
   const at = (st: PanelState): string => stations[Math.min(st.tab, stations.length - 1)];
   return {
     words: { search: tx('win:search'), canMake: tx('win:can_make'), layOut: tx('ui.core:lay_out'), make: tx('ui.core:make'), noneMatch: tx('win:none_match'), of: (n, of) => tx('ui.core:of', { n, of }) },
-    tabs: stations.length === 1 ? [] : ORDER.map((s) => ({ id: `tab:${s}`, icon: TAB_ICON[s], name: STATION_NAMES[s], off: !stations.includes(s), why: tx('ui.core:not_read_here') })),
+    // A station's screen always draws the five tabs, those not read here flat with the lock (T1 to T5), so that a tab
+    // never moves and a new arrival sees where other patterns will be read; the pack's panel has none until another
+    // station's patterns may be read from it (R0).
+    tabs: station === 'hand' && stations.length === 1 ? [] : ORDER.map((s) => ({ id: `tab:${s}`, icon: TAB_ICON[s], name: STATION_NAMES[s], off: !stations.includes(s), why: tx('ui.core:not_read_here') })),
     chosen: (st) => ORDER.indexOf(at(st)),
     choose: (st, i) => { const j = stations.indexOf(ORDER[i]); if (j < 0) return false; st.tab = j; return true; },
     // R1: the pack's panel lists what two hands make; a station's slab already names it, so its own list is "Patterns",

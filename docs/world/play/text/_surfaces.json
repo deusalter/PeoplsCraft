@@ -29471,7 +29471,7 @@
    "key": "made_at",
    "needs": [],
    "file": "src/ui/play/making.ts",
-   "line": 98,
+   "line": 101,
    "now": "Made at the {station}",
    "voice": "label",
    "limit": 90,
@@ -29485,7 +29485,7 @@
    "key": "made_n",
    "needs": [],
    "file": "src/ui/play/making.ts",
-   "line": 103,
+   "line": 106,
    "now": "Made {n} {item}",
    "voice": "label",
    "limit": 90,
@@ -32056,7 +32056,7 @@
    "key": "by_hand",
    "needs": [],
    "file": "src/ui/play/making.ts",
-   "line": 78,
+   "line": 81,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32233,7 +32233,7 @@
    "key": "not_read_here",
    "needs": [],
    "file": "src/ui/play/making.ts",
-   "line": 71,
+   "line": 74,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32302,7 +32302,7 @@
    "assign": "ui-core",
    "at": [
     "src/ui/play/containers.ts:193",
-    "src/ui/play/making.ts:78"
+    "src/ui/play/making.ts:81"
    ]
   },
   "ui.core:patterns_by_hand": {
@@ -32310,7 +32310,7 @@
    "key": "patterns_by_hand",
    "needs": [],
    "file": "src/ui/play/making.ts",
-   "line": 79,
+   "line": 82,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32321,7 +32321,7 @@
    "key": "patterns_of",
    "needs": [],
    "file": "src/ui/play/making.ts",
-   "line": 79,
+   "line": 82,
    "now": "",
    "voice": "label",
    "limit": 48,
