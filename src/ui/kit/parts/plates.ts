@@ -548,6 +548,9 @@ export interface Member {
   level: number;
   /** Strides away; left out for oneself and for a friend in another place. */
   metres?: number;
+  /** Which way they stand from here when `metres` is given: 0 east, then a step of 45 degrees clockwise on the map
+   *  (1 south-east, 2 south ... 7 north-east). Drawn as an arrow before the metres. */
+  way?: number;
   /** Bars of connection, 0 to 3. */
   bars: number;
   /** The one who plays: "here" in the distance column. */
@@ -675,10 +678,35 @@ export function roster(o: { cx: number; y: number; server: string; members: Memb
         else if (m.metres !== undefined) { far = W.metres(m.metres); c = 'salt'; }
         else far = W.elsewhere;
         s.text(far, rightX(far, DIST_R), y, c, true);
+        // Which way stands with how far, as an arrow on the map's north before the metres: the wind written under
+        // Where beside one's own realm's name mixed two kinds of fact in one column.
+        if (c === 'salt' && m.way !== undefined) paintWay(s, rightX(far, DIST_R) - 10, y + 1, m.way);
         if (!grey) paintBars(s, PING_X, y + 1, m.bars);
       });
     },
   };
+}
+
+// An arrow 7 by 7 pointing east and one pointing south-east; the other six are these turned by quarters.
+const WAY_E = ['...X...', '....X..', '.....X.', 'XXXXXXX', '.....X.', '....X..', '...X...'];
+const WAY_SE = ['X......', '.X.....', '..X...X', '...X..X', '....X.X', '.....XX', '..XXXXX'];
+
+/** The way to a friend, `way` eighths of a turn clockwise from east, in salt with its shadow. */
+function paintWay(s: Surface, x: number, y: number, way: number): void {
+  const w = ((way % 8) + 8) % 8, rows = w % 2 ? WAY_SE : WAY_E, turns = Math.floor(w / 2);
+  for (let r = 0; r < 7; r++) for (let c = 0; c < 7; c++) {
+    if (rows[r][c] !== 'X') continue;
+    // a quarter turn clockwise on a screen whose y runs down takes (c, r) to (6 - r, c)
+    let px = c, py = r;
+    for (let t = 0; t < turns; t++) [px, py] = [6 - py, px];
+    s.fill(x + px + 1, y + py + 1, 1, 1, 'root.0');
+  }
+  for (let r = 0; r < 7; r++) for (let c = 0; c < 7; c++) {
+    if (rows[r][c] !== 'X') continue;
+    let px = c, py = r;
+    for (let t = 0; t < turns; t++) [px, py] = [6 - py, px];
+    s.fill(x + px, y + py, 1, 1, 'salt');
+  }
 }
 
 /**
