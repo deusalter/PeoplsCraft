@@ -289,6 +289,29 @@ A rare mark at 8 strides is a shape of 5 to 9 texels about two texels wide, as b
 - **A path has no ruts.** It turns, and lies every way in the world; it is packed earth a step paler than the soil with
   loose crumbs on it and a boot print for its mark.
 
+### R4.11 What the checker's fields taught
+
+- **A patch must be big enough in tone to see.** With the step beside the ground held to about 8% in every group (R4.8),
+  the groups of `stone` spanned 1.6 of L*, `deepstone` 0.9 and `dirt` 2.4, and from 34 blocks up the ground was one
+  even speckle. The 8% of section 10.2 binds only the lightest and darkest steps a variant holds: the steps one either
+  side of the ground may cover much more, so long as the far step is a texel or two inside them. `stone` and
+  `deepstone` now take the step under the ground from 2% in group 0 to 28% in group 3, in two to five soft ellipses of
+  8 to 24 texels that wrap across the edge, with the far step on the shaded margin of the largest (never at a lump's
+  heart, where it read as an eye) and the lit chips as ells and squares of three or four (dashes of two read as
+  confetti at noon); `dirt` its dry crumbs from 22% to 3%. The groups now span 5 to 6 of L* and the patches show from
+  above, as the grass's 4.5 did.
+- **Strata are not rows.** Beds laid at the same rows in every variant of a group still ruled a cliff at every block
+  row inside a patch. `sandstone`'s side is round grain with its bedding a band where the darker grain crowds, at its own
+  height in every variant, and it no longer mirrors.
+- **Pools, not branches.** Damp ground drawn as branching patches, turned, wove `mud` like cloth from above; round soft
+  pools in four groups read as wet ground.
+- **A triad must be found.** Three dark texels on a pale scale could not be picked out on the teal cap; three glowing
+  spores two texels square on its dark skin can, at night and in the hollow.
+- **Noon grass.** The living countries' grass kept 68% of its tint's chroma and 90% of its lightness and turned 8 degrees
+  toward green (the desert's and savanna's keep their hue); the meadow at noon is a mid green, not lime.
+- **Every icon keeps the outline.** The outline test covers all icons, not only gear: five trinkets and remains ran onto
+  the tile's outer ring and the water drop had one open texel.
+
 ---
 
 ## 0. What is wrong now
