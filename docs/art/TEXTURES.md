@@ -944,7 +944,7 @@ The broken looks are eaten from beneath, in clean bites (nothing on this ground 
 | `mycel_top` | umbra, lumen.lt | m | 4 | T | spore triad |
 | `gloom_stem` | gloom (hi to sh), iron.lt | m | 3 | M | spore triad |
 | `gloom_stem_top` | gloom | m | 2 | T | spore triad |
-| `gloomcap_teal` | lumen, gloom (glow spots) | m | 2 | T | spore triad |
+| `gloomcap_teal` | lumen, gloom, lumen.lt (glow spots and triad) | m | 2 | T | spore triad |
 | `gloomcap_violet` | umbra, eclipse.lt (glow specks), lumen.lt (triad) | m | 3 groups of 2 + 2 rare | T | spore triad |
 | `gloom_planks` | gloom | m | 2 | N | spore triad |
 | `umbrite_ore` | gloom, umbra | m t | 3 | T | — |
