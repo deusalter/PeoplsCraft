@@ -379,8 +379,9 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
   // The level stands at the practice strip's left end, its last column 3 clear of the strip and its figures centred on
   // the strip's rows, in growth.lt with the shadow every line on the world has. Between the two pip rows, ringed in
   // root.0, it was the one figure on the world drawn unlike the rest and stood a unit from the first bowl.
-  // While the strip is empty no level is written: a lone 1 beside an empty strip read as a stray figure.
-  if (v.level !== null && v.practice > 0) {
+  // While the strip is empty at level 1 no level is written: a lone 1 beside an empty strip read as a stray figure. Past
+  // level 1 it is always written: just after a level was gained, a level 12 showed nowhere on the HUD.
+  if (v.level !== null && (v.practice > 0 || v.level !== '1')) {
     const level = v.level, lw = measure(level);
     out.push({
       id: 'level', x: L(cx - 91) - 3 - lw, y: H - 33, w: lw + 1, h: 10, read: { text: level },
