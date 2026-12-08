@@ -148,15 +148,15 @@ test('rust takes a trinket of grade 2 and refuses one of grade 1, and one the ti
   const a = stand(sim, 'a', 40, 44);
   force(sim, 'tinker', 'rust');
   shop(sim, a, 'tinker');
-  a.inv.add({ k: 'strider_boots', n: 1 });
-  assert.equal(invOp(sim, a, 1, { o: 'give', a: npcIdx('tinker') }).ok, false, 'grade 1 refused');
+  a.inv.add({ k: 'iron_bracer', n: 1 });
+  assert.equal(invOp(sim, a, 1, { o: 'give', a: npcIdx('tinker') }).ok, false, 'grade 1, not of her stock, refused');
   a.inv.add({ k: 'lucky_coin', n: 1 }); a.inv.add({ k: 'cloud_bottle', n: 1 });
   assert.equal(invOp(sim, a, 2, { o: 'give', a: npcIdx('tinker') }).ok, false, 'grade 2 of her own stock refused');
   assert.deepEqual(shopAsk(asksMirror(sim), a.inv, 'tinker').give, false, 'the window offers no Give for her own stock');
   a.inv.add({ k: 'briar_bracer', n: 1 });
   assert.equal(shopAsk(asksMirror(sim), a.inv, 'tinker').ask!.carry[0].item, 'Thorned Guard', 'the window names the piece taken');
   assert.equal(invOp(sim, a, 3, { o: 'give', a: npcIdx('tinker') }).ok, true, 'grade 2 from elsewhere taken');
-  assert.equal(a.inv.count('briar_bracer'), 0); assert.equal(a.inv.count('strider_boots'), 1);
+  assert.equal(a.inv.count('briar_bracer'), 0); assert.equal(a.inv.count('iron_bracer'), 1);
   assert.equal(a.inv.count('lucky_coin'), 1); assert.equal(a.inv.count('cloud_bottle'), 1);
   for (const k of ['ask.title:rust', 'ask.said:rust', 'ask.met:rust']) assert.doesNotMatch(tx(k), /store/i, `${k} names no store the game does not check`);
 });

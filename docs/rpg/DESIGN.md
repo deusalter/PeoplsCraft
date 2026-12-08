@@ -124,7 +124,7 @@ Each file is under `docs/world/play/text/`; the count is the sum of the surfaces
 
 | File | Part | Lines | Voices |
 | --- | --- | --- | --- |
-| `rpg-harm.json` | 1, 2 | 81 | label, note, sight |
+| `rpg-harm.json` | 1, 2 | 80 | label, note, sight |
 | `rpg-skills.json` | 3 | 99 | label |
 | `rpg-gear.json` | 4 | 55 (31 for rework and settling, 23 for the old things, 1 for the tooltip of 2.11) | label, note |
 | `rpg-standing.json` | 5 | 95 | label, born, sand |
@@ -134,7 +134,7 @@ Each file is under `docs/world/play/text/`; the count is the sum of the surfaces
 | `rpg-map.json` | 9 | 21 | label |
 | `rpg-turn.json` | 10 | 10 | born, sight, note |
 | `rpg-stones.json` | 10 | 51 | born, label, sight, note |
-| All | | 524 | |
+| All | | 523 | |
 
 How the files reach play, all written by part 1 so that no two later parts edit the same lines: part 1 creates the nine files other than `rpg-harm.json` as `{}`, but for the `item.desc` lines of the ten items it adds with no source (the nine older animals' remains in `rpg-elders.json`, the Spent Charge in `rpg-stones.json`), since every item has its line; an entry of these files that the source does not read yet is `planned`, and `textlint.mjs` and the text tests do not count it missing until a part's code reads it; adds one `import` line for each of the ten to `src/core/text.ts` and puts all ten into its `TEXT` table (`Object.assign`), beside the six files of step 4; adds the ten names to `ASSIGN` in `docs/world/play/surfaces.mjs` and to `ASSIGNMENTS` in `docs/world/play/textlint.mjs`; and writes in `surfaces.mjs` every surface of every Text heading of this design (its `about`, voice, limit and file) and every entry those headings list, with each codex subject of 0.9. A later part then writes only lines into its own file and runs `node docs/world/play/surfaces.mjs` to regenerate `_surfaces.json`. Where one surface has entries in two files (`item.desc`, `block.desc`, `toast`, `codex.seen`, `folk.*`), the file is given per entry, not per surface.
 
@@ -1898,7 +1898,7 @@ Alone, a player holds the woodland stone with one householder and Vanahar Remain
 | Growth | At each dark night after `boss:n`: if no great feeder `n` was killed in the 8 days before (`day - killed >= 8`), `g` rises by 1 (at most 4); a kind with no record yet (a world saved before growth) counts from its first dark night | A round of the moon; 4.10: the animal grows if nobody kills it. Holding its stones does not stop it: a held stone turns lesser things and kills nothing |
 | Reset | A kill of great feeder `n` sets `g` to 0 | Hunting keeps the host broken |
 | Its stones ask for more | While `g > 0`, a stone of kind `n` takes only a charge `k >= min(8, n + g)` (The charge, above): at `g = 2` the woodland stone needs Kankāl's remains, not Vanahar's | 2.4: the strongest grew past the kills in store, and a charge made from a lesser kill did not turn it; this is how the first comers' stones went dark. The crew's stock of that kind's remains no longer holds that kind's stones until it kills again |
-| Its ground closes | Within the reach of every altar of kind `n`, natural spawning (and the road packs of a stone held there) of host `n`'s kinds and of every host of lower rank has its weight multiplied by `1 - 0.2 g` (at `g = 4`, a fifth) | 4.10: packs fall in behind it and its ground closes to lesser things; a crew that stops hunting a kind gets that kind's old quiet back in time and loses its lees: the feeders that do not come up pay no coin |
+| Its ground closes | Within the reach of every altar of kind `n`, natural spawning (and the road packs of a stone held there) of host `n`'s kinds and of every host of lower rank has its weight multiplied by `1 - 0.2 g` (at `g = 4`, a fifth); natural spawning draws over the weights before the quiet, so the share the quiet takes comes up as nothing, not as another kind, and such a kind comes up a fifth as often at `g = 4`; a road pack keeps its count, so there the quiet changes only which kinds fill it | 4.10: packs fall in behind it and its ground closes to lesser things; a crew that stops hunting a kind gets that kind's old quiet back in time and loses its lees: the feeders that do not come up pay no coin |
 | A grown animal | Baited while `g > 0`: life x`(1 + 0.25 g)`, harm x`(1 + 0.1 g)`, experience x`(1 + 0.25 g)`; its drops as at `g = 0` | Harder, and no richer: 4.10 says neglect loses lees, so a grown animal pays no more remains for the extra fight |
 | Shown | The bar shows `g` as up to four marks beside the name; the codex subject `ground:grown` (step `seen`, 0.9) opens the first time any kind grows; the sit list (11.9) shows each stone's least charge | No adjective is put on the name of one of the eight (L.8) |
 
