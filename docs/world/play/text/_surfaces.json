@@ -19324,7 +19324,7 @@
    "key": "dist.m",
    "needs": [],
    "file": "src/ui/play/crew.ts",
-   "line": 208,
+   "line": 243,
    "now": "{n} m",
    "voice": "label",
    "limit": 16,
@@ -19392,7 +19392,7 @@
    "key": "level",
    "needs": [],
    "file": "src/ui/play/crew.ts",
-   "line": 247,
+   "line": 282,
    "now": "Lv {n}",
    "voice": "label",
    "limit": 40,
@@ -19418,7 +19418,7 @@
    "key": "ping.unnamed",
    "needs": [],
    "file": "src/ui/play/crew.ts",
-   "line": 336,
+   "line": 371,
    "now": "Ping",
    "voice": "label",
    "limit": 16,
@@ -19430,7 +19430,7 @@
    "key": "roster.alone",
    "needs": [],
    "file": "src/ui/play/crew.ts",
-   "line": 208,
+   "line": 243,
    "now": "Only you are here",
    "voice": "label",
    "limit": 40,
@@ -19442,7 +19442,7 @@
    "key": "roster.count",
    "needs": [],
    "file": "src/ui/play/crew.ts",
-   "line": 208,
+   "line": 243,
    "now": "{n} here",
    "voice": "label",
    "limit": 40,
@@ -19476,7 +19476,7 @@
    "assign": "system",
    "note": "after the place of a player whose connection is gone and not yet given up, in the list of players and on the name tag; in the list the loader joins the place and this word with a comma and a space",
    "at": [
-    "src/ui/play/crew.ts:207",
+    "src/ui/play/crew.ts:242",
     "src/client/social.ts:49"
    ]
   },
@@ -19509,7 +19509,7 @@
    "key": "roster.you",
    "needs": [],
    "file": "src/ui/play/crew.ts",
-   "line": 207,
+   "line": 242,
    "now": "you",
    "voice": "label",
    "limit": 16,
@@ -23502,7 +23502,7 @@
    "assign": "system",
    "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar",
    "at": [
-    "src/ui/play/crew.ts:202",
+    "src/ui/play/crew.ts:237",
     "src/ui/play/map.ts:85",
     "src/ui/questView.ts:43"
    ]
@@ -23519,7 +23519,7 @@
    "assign": "system",
    "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar",
    "at": [
-    "src/ui/play/crew.ts:202",
+    "src/ui/play/crew.ts:237",
     "src/ui/play/map.ts:85",
     "src/ui/questView.ts:43"
    ]
@@ -23536,7 +23536,7 @@
    "assign": "system",
    "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar",
    "at": [
-    "src/ui/play/crew.ts:202",
+    "src/ui/play/crew.ts:237",
     "src/ui/play/map.ts:85",
     "src/ui/questView.ts:43"
    ]
@@ -23553,7 +23553,7 @@
    "assign": "system",
    "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar",
    "at": [
-    "src/ui/play/crew.ts:202",
+    "src/ui/play/crew.ts:237",
     "src/ui/play/map.ts:85",
     "src/ui/questView.ts:43"
    ]
@@ -23570,7 +23570,7 @@
    "assign": "system",
    "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar",
    "at": [
-    "src/ui/play/crew.ts:202",
+    "src/ui/play/crew.ts:237",
     "src/ui/play/map.ts:85",
     "src/ui/questView.ts:43"
    ]
@@ -23587,7 +23587,7 @@
    "assign": "system",
    "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar",
    "at": [
-    "src/ui/play/crew.ts:202",
+    "src/ui/play/crew.ts:237",
     "src/ui/play/map.ts:85",
     "src/ui/questView.ts:43"
    ]
@@ -23604,7 +23604,7 @@
    "assign": "system",
    "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar",
    "at": [
-    "src/ui/play/crew.ts:202",
+    "src/ui/play/crew.ts:237",
     "src/ui/play/map.ts:85",
     "src/ui/questView.ts:43"
    ]
@@ -23621,7 +23621,7 @@
    "assign": "system",
    "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar",
    "at": [
-    "src/ui/play/crew.ts:202",
+    "src/ui/play/crew.ts:237",
     "src/ui/play/map.ts:85",
     "src/ui/questView.ts:43"
    ]
@@ -32747,7 +32747,7 @@
    "key": "roster_elsewhere",
    "needs": [],
    "file": "src/ui/play/crew.ts",
-   "line": 207,
+   "line": 242,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32758,7 +32758,7 @@
    "key": "roster_far",
    "needs": [],
    "file": "src/ui/play/crew.ts",
-   "line": 206,
+   "line": 241,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32769,7 +32769,7 @@
    "key": "roster_level",
    "needs": [],
    "file": "src/ui/play/crew.ts",
-   "line": 206,
+   "line": 241,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32780,7 +32780,7 @@
    "key": "roster_lost",
    "needs": [],
    "file": "src/ui/play/crew.ts",
-   "line": 207,
+   "line": 242,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32791,7 +32791,7 @@
    "key": "roster_where",
    "needs": [],
    "file": "src/ui/play/crew.ts",
-   "line": 206,
+   "line": 241,
    "now": "",
    "voice": "label",
    "limit": 48,

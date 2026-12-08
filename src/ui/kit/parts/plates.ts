@@ -349,6 +349,8 @@ export interface ChatOpts {
   most?: number;
   /** Open: rows scrolled back from the newest with the wheel. */
   back?: number;
+  /** Over a window: the strip is opaque `root.1`, as a slab's rows showed through the wash between the words. */
+  solid?: boolean;
 }
 
 /** Closed, one line shows at most this many rows, its last cut with `…`, so that one long line leaves room for others. */
@@ -486,7 +488,7 @@ export function chat(o: ChatOpts): Node {
     x: o.x, y: o.bottom - h, w: at + 3, h, kids,
     paint: (s) => {
       // One strip the column's width under every line, so that chat reads as one plate and not as highlighted text.
-      if (h) s.wash(0, 0, washW, h, 'root.0', 3);
+      if (h) { if (o.solid) s.fill(0, 0, washW, h, 'root.1'); else s.wash(0, 0, washW, h, 'root.0', 3); }
       rows.forEach((r, i) => { paintRuns(s, r.runs, r.indent + 1, i * 10); });
       // where the history runs past the rows shown: a track one unit wide down the wash's right edge, its thumb the rows
       if (track) {

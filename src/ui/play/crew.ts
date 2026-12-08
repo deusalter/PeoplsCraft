@@ -75,6 +75,9 @@ class ChatOpen implements ChatEntry {
 
   /** Rows wheeled back from the newest. */
   private back = 0;
+  /** Sent over a window: the lines after line `from` stand over it until `until` (performance.now) or the window closes,
+   *  since the HUD that shows them with chat closed is not drawn under a window. */
+  private after: { from: number; until: number } | null = null;
 
   constructor(private host: PlayHost, private so: Social, private opened: () => void, private closed: () => void) {
     window.addEventListener('keydown', (e) => this.key(e), true);
@@ -89,7 +92,7 @@ class ChatOpen implements ChatEntry {
 
   open(prefix = ''): void {
     if (this.isOpen) return;
-    this.isOpen = true; this.walk = -1; this.back = 0;
+    this.isOpen = true; this.walk = -1; this.back = 0; this.after = null;
     const start = prefix || this.kept;
     this.kept = '';
     this.host.over('chat', { name: 'chat', build: (ui) => this.build(ui, start), rev: () => `${this.built}|${this.so.chatRev}` });
@@ -115,7 +118,21 @@ class ChatOpen implements ChatEntry {
     this.closed();
   }
 
-  update(_dt: number): void { /* the over layer rebuilds on chatRev; nothing is timed while open */ }
+  update(_dt: number): void {
+    // open, the over layer rebuilds on chatRev; the lines kept after a send over a window leave with it, or in 8 s
+    if (this.after && !this.isOpen && (!this.host.window || performance.now() > this.after.until)) { this.after = null; this.host.over('chat', null); }
+  }
+
+  /** Chat's column over a window: on the side of the window with more room, 4 clear of its slabs, so it never covers a
+   *  slot or a row (open over the pack it ran to x 234 across the pack's first column, over the body's rows); with less
+   *  than 96 on either side it keeps its own column, opaque, over what it must. Its left edge and width. */
+  private column(ui: Ui): { x: number; w: number } {
+    const st = ui.layout.stage, W = chatWrap(st.w) + 3, r = this.host.windowRect();
+    if (!r) return { x: st.x + 4, w: W };
+    const left = r.x - st.x - 8, right = st.x + st.w - (r.x + r.w) - 8;
+    if (Math.max(left, right) < 96) return { x: st.x + 4, w: W };
+    return left >= right ? { x: st.x + 4, w: Math.min(W, left) } : { x: r.x + r.w + 4, w: Math.min(W, right) };
+  }
 
   private value(): string { return this.host.root.field(ENTRY)?.value ?? ''; }
 
@@ -131,8 +148,10 @@ class ChatOpen implements ChatEntry {
     if (e.key === 'Enter') {
       const t = this.value();
       if (t.trim()) { this.sent.push(t); if (this.sent.length > SENT_MAX) this.sent.shift(); }
+      const from = this.so.lines.length ? this.so.lines[this.so.lines.length - 1].n : -1;
       this.close();
       this.so.submit(t);
+      if (t.trim() && this.host.window && !t.startsWith('/')) this.keepOver(from);
     } else if (e.key === 'Escape') {
       // Esc throws the line away: a '/' left in it would send the next line as a command
       this.close();
@@ -147,10 +166,26 @@ class ChatOpen implements ChatEntry {
     e.stopImmediatePropagation();
   }
 
+  /** After a send over a window: what came since `from` (the line sent, once the host echoes it, and any answer) stands
+   *  where the newest closed line stands, opaque, in the column clear of the slabs. */
+  private keepOver(from: number): void {
+    this.after = { from, until: performance.now() + 8000 };
+    const so = this.so;
+    this.host.over('chat', {
+      name: 'chat',
+      build: (ui) => {
+        const st = ui.layout.stage, c = this.column(ui);
+        const lines = chat({ x: 0, bottom: chatBottom(st.w, st.h), lines: so.lines.filter((l) => l.n > (this.after?.from ?? Infinity)).map((l) => lineOf(so, l)), wrap: c.w - 3, solid: true });
+        return { id: 'chat', x: c.x, y: 0, w: c.w, h: chatBottom(st.w, st.h), takes: false, kids: [lines] };
+      },
+      rev: () => `${so.chatRev}`,
+    });
+  }
+
   private build(ui: Ui, start: string): Node {
     const st = ui.layout.stage, so = this.so;
-    const wrapAt = chatWrap(st.w), entryBottom = chatBottom(st.w, st.h), W = wrapAt + 3;
-    const lines = chat({ x: 0, bottom: entryBottom - 14 - 2, lines: so.lines.map((l) => lineOf(so, l)), open: true, wrap: wrapAt, back: this.back });
+    const c = this.column(ui), entryBottom = chatBottom(st.w, st.h), W = c.w, wrapAt = W - 3;
+    const lines = chat({ x: 0, bottom: entryBottom - 14 - 2, lines: so.lines.map((l) => lineOf(so, l)), open: true, wrap: wrapAt, back: this.back, solid: !!this.host.windowRect() });
     const value = (): string => ui.field(ENTRY)?.value ?? start;
     let typedAt = ui.t;
     const entry: Node = {
@@ -177,7 +212,7 @@ class ChatOpen implements ChatEntry {
       },
       on: { text: (f) => { if (entry.read?.field) entry.read.field.value = f.value; typedAt = ui.t; ui.wake(); } },
     };
-    return { id: 'chat', x: st.x + 4, y: 0, w: W, h: entryBottom, takes: false, kids: [lines, entry] };
+    return { id: 'chat', x: c.x, y: 0, w: W, h: entryBottom, takes: false, kids: [lines, entry] };
   }
 }
 
