@@ -267,13 +267,21 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
   // toast shows; toasts come in under the step at the stage's right edge.
   const tx = R(TOAST_W);
   const statusY = lowY;
-  const shownStates = v.states.length > STATUS_MOST ? v.states.slice(0, STATUS_MOST - 1) : v.states;
+  // Past five states a second row of five stands 2 under the first before any fold: with nine states, four frames and
+  // a "+5" hid five, timed ones among them, until the pack was opened.
+  const rows = v.states.length > STATUS_MOST ? 2 : 1, room = rows * STATUS_MOST;
+  const shownStates = v.states.length > room ? v.states.slice(0, room - 1) : v.states;
   const frames = shownStates.map((s): Parameters<typeof statusFrame>[0] => ({ ...s, x: 0, y: statusY }));
   // the fold takes the harm outline while any state it holds is bad, so that a harm is never hidden under a good frame
-  if (v.states.length > STATUS_MOST) frames.push({ x: 0, y: statusY, icon: '', good: v.states.slice(STATUS_MOST - 1).every((s) => s.good), seconds: null, more: v.states.length - STATUS_MOST + 1 });
+  if (v.states.length > room) frames.push({ x: 0, y: statusY, icon: '', good: v.states.slice(room - 1).every((s) => s.good), seconds: null, more: v.states.length - room + 1 });
   const n = frames.length;
-  frames.forEach((f, i) => out.push(statusFrame({ ...f, x: R(4 + 18 + (n - 1 - i) * STATUS_PITCH) })));
-  const stepY = n ? statusY + STATUS_H + 2 : statusY;
+  const rowDy = STATUS_H + 2;
+  frames.forEach((f, k) => {
+    const r = Math.floor(k / STATUS_MOST), i = k % STATUS_MOST, inRow = Math.min(STATUS_MOST, n - r * STATUS_MOST);
+    out.push(statusFrame({ ...f, x: R(4 + 18 + (inRow - 1 - i) * STATUS_PITCH), y: statusY + r * rowDy }));
+  });
+  const statusBottom = statusY + (n ? Math.ceil(n / STATUS_MOST) * rowDy : 0);
+  const stepY = statusBottom;
   let step: Node | null = v.tracker ? tracker(R(4), stepY, v.tracker.step, v.tracker.have) : null;
   // On a narrow stage the step's row is the bars' row: while bars stand there the step waits, as the bar is the fight's.
   if (step && centre && meets(step, centre, 2)) step = null;
@@ -319,7 +327,7 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
   const fight = v.bars.some((b) => !b.event);
   if (v.toasts.length && !(fight && !v.covered)) {
     const reach = tx < L(cx) + READOUT_W / 2 + 4;
-    const topY = Math.max(statusY + STATUS_H + 2 + 2 * 10 + 2 + 4, reach ? lookY0 + READOUT_H + 4 : 0);
+    const topY = Math.max(statusY + (n > STATUS_MOST ? 2 : 1) * (STATUS_H + 2) + 2 * 10 + 2 + 4, reach ? lookY0 + READOUT_H + 4 : 0);
     const crossY = Math.floor(H / 2) - 4;
     // what a toast may not cover: the centre column, the crosshair, the name in hand, the pickups
     const keep: Rect[] = [...(centre ? [centre] : []), { x: L(cx - 4), y: crossY, w: 9, h: 9 }, { x: L(cx - 91), y: H - 66, w: 182, h: 10 }];
