@@ -47,7 +47,10 @@ export function routeKey(e: KeyboardEvent, host: PlayHost, g: KeyGame): boolean 
       case 'KeyE': if (m === 'map' || m === 'guide' || m === 'codex') return false; w.close('key'); return true;
       case 'KeyG': w.toggleGuide(); return true;
       case 'KeyK': w.toggleCodex(); return true;
-      case 'KeyJ': if (m !== 'skills') return false; w.close('key'); return true;
+      // J and M from any other window go there, as G and K do: the window open is covered as the pack's own buttons
+      // cover it. Only the books passed them on before, so a key that worked from the books did nothing from the pack.
+      case 'KeyJ': if (m === 'skills') w.close('key'); else w.show('skills'); return true;
+      case 'KeyM': if (m === 'map') w.close('key'); else w.show('map'); return true;
     }
     return false;
   }
