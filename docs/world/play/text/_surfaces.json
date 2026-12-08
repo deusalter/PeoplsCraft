@@ -744,7 +744,7 @@
    "voice": "label",
    "limit": 48,
    "assign": "ui-core",
-   "entries": 39
+   "entries": 38
   },
   "ui.benches": {
    "about": "Words of the drawn chest, furnaces, stations, benches, shop and fire (docs/ui/WIRING.md 6.2)",
@@ -19395,7 +19395,7 @@
    "key": "no_arrows",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 505,
+   "line": 506,
    "now": "  ·  no arrows",
    "voice": "label",
    "limit": 40,
@@ -28984,7 +28984,7 @@
    "key": "stack",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 505,
+   "line": 506,
    "now": "{item} x{n}",
    "voice": "label",
    "limit": 40,
@@ -28995,7 +28995,7 @@
    ],
    "note": "a name with how many: the head of a recipe tooltip when the recipe makes more than one, a row of the shop's buy-back list, and the arrows a held bow will fire next beside its name",
    "at": [
-    "src/ui/play/hud.ts:505",
+    "src/ui/play/hud.ts:506",
     "src/ui/play/stack.ts:147",
     "src/ui/play/stack.ts:170"
    ]
@@ -32123,7 +32123,7 @@
    "key": "fitted_can",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 469,
+   "line": 470,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32134,7 +32134,7 @@
    "key": "fitted_cannot",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 470,
+   "line": 471,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32183,17 +32183,6 @@
     "src/ui/play/books.ts:109",
     "src/ui/play/pack.ts:102"
    ]
-  },
-  "ui.core:loosen": {
-   "surface": "ui.core",
-   "key": "loosen",
-   "needs": [],
-   "file": "src/ui/play/hud.ts",
-   "line": 469,
-   "now": "",
-   "voice": "label",
-   "limit": 48,
-   "assign": "ui-core"
   },
   "ui.core:make": {
    "surface": "ui.core",
@@ -32270,7 +32259,7 @@
     "src/ui/play/books.ts:95",
     "src/ui/play/books.ts:241",
     "src/ui/play/containers.ts:145",
-    "src/ui/play/hud.ts:495",
+    "src/ui/play/hud.ts:496",
     "src/ui/play/making.ts:70",
     "src/ui/play/menus.ts:287"
    ]

@@ -466,7 +466,8 @@ export class PlayHud {
     if (b.use === 'fitted') {
       const held = g.inv.held(), k = held?.k;
       const can = !!k && (GREAT_REMAINS.includes(k) || !!item(k).tags?.includes('elder'));
-      return can ? { icon, name: b.name, line: tx('ui.core:fitted_can'), able: true, use: tx('ui.core:loosen'), key: '{rmb}' }
+      // With remains in hand the press is the whole message: a bare "will do" beside the cap said nothing of what.
+      return can ? { icon, name: b.name, use: tx('ui.core:fitted_can'), key: '{rmb}' }
         : { icon, name: b.name, line: tx('ui.core:fitted_cannot'), refusal: true };
     }
     return { icon, name: b.name, line: said, refusal: !!said, use, key: '{rmb}' };

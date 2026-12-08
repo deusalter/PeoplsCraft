@@ -484,7 +484,7 @@ The holding is a working that runs, but `ember` is the boss and event strips' ow
 
 | Hand holds | Second row |
 | --- | --- |
-| an older animal's raw remains or great remains | "{check} Will do", as a block's "Iron pick will do", and the prompt (H13) at the row's right: the use mark and "loosen"; the thing in hand is named over the hotbar |
+| an older animal's raw remains or great remains | no line of its own: the prompt (H13) takes the row, the use mark and "loosen the stone"; the thing in hand is named over the hotbar. A bare "{check} Will do" beside the cap said nothing of what would happen, and with the remains named it was cut |
 | anything else | "{cross} Needs remains" in `blood.lt`, as a block's "Needs a stone pick"; no prompt (the block can still be dug, slowly, as any block) |
 
 The lines first written here, "Your Mahatam Remains loosen it" and "Loosened by older animals' remains", were 173 and more units wide on a plate that holds 103 beside its slot (52 beside the cap): the readout showed "Your V…" and "Loosened by olde…".

@@ -526,6 +526,25 @@ export const CONDITION_MARKS: Record<string, PixelMap> = {
     '....KKuuuuuKK...',
     '......KKKKK.....',
   ]),
+  /** Spore in a wound: three puffs of spores in growth rising off a cut, for spores that grow while they are carried. */
+  spore: mark('state.spore', [
+    '................',
+    '...KKKK.........',
+    '..KnnnNK..KKK...',
+    '.KnnNNNmK.KnNK.n',
+    '.KnNNNNmK.KNmK..',
+    '.KNNNNmmK..KK...',
+    '..KNmmmK.n...n..',
+    '...KKKK.........',
+    '.n...KKK..n.....',
+    '....KnNNK.......',
+    '..n.KNNmK.......',
+    '.....KKK........',
+    '..KKKKKKK.......',
+    '..KrRRRqK.......',
+    '...KKKKK........',
+    '................',
+  ]),
   /** Drawing: four pairs of eyes in the dark round the bearer, for feeders drawn to great remains. */
   draw: mark('state.draw', [
     '................',
