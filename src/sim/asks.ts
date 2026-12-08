@@ -2,11 +2,11 @@
 // each townsperson; things to bring leave one pack by the op `give`, everything else is met by the act itself on the host.
 import {
   ALTAR2_DAYS, ASKS, BOUNTY_ELDERS, ELDER_R, FIXED_COUNT, FLOOR_R, FUEL_N, FUEL_R, GROUND_ALTARS, LAPSED, MET, NEST_R, OPEN,
-  RUST_GRADE, SAND_R, STOCK_ALONE, STOCK_FOOD, STOCK_MAX, STOCK_MIN, STOCK_TORCH, TOLD, type AskTemplate, askXp, elderCoins,
+  rustTakes, SAND_R, STOCK_ALONE, STOCK_FOOD, STOCK_MAX, STOCK_MIN, STOCK_TORCH, TOLD, type AskTemplate, askXp, elderCoins,
   grownCoins, grownCount,
 } from '../data/asks';
 import { B } from '../data/blocks';
-import { item, itemRarity, TIERS } from '../data/items';
+import { item, TIERS } from '../data/items';
 import { MOBS, type MobDef } from '../data/mobs';
 import { NPCS } from '../data/npcs';
 import { SMELTS } from '../data/recipes';
@@ -18,7 +18,7 @@ import { dungeonRooms, locate, regionsNear, structAt, structRow, villageHouses }
 import { INV_SIZE } from './inventory';
 import type { InvOp, OpCtx, OpResult, OpState } from './invops';
 import { seenFires } from './known';
-import { toMail } from './loot';
+import { owe, toMail } from './loot';
 import { active, gainXp, type SimPlayer } from './player';
 import type { Ask } from './rpgstate';
 import type { Sim } from './sim';
@@ -52,9 +52,9 @@ export function bringList(t: AskTemplate, n: number, it: string): [string, numbe
   if (t.id === 'ore') return [[it, n]];
   return (t.bring ?? []).map(([k]) => [k, n]);
 }
-/** The first trinket of grade 2 or more in the pack, which `rust` takes. */
+/** The first trinket in the pack that `rust` takes. */
 export function rustSlot(s: OpState): number {
-  for (let i = 0; i < INV_SIZE; i++) { const it = s.inv.slots[i]; if (it && item(it.k).acc && itemRarity(it) >= RUST_GRADE) return i; }
+  for (let i = 0; i < INV_SIZE; i++) { const it = s.inv.slots[i]; if (it && rustTakes(it)) return i; }
   return -1;
 }
 const no = (): OpResult => ({ ok: false, snd: 'error' });
@@ -249,20 +249,22 @@ function changed(sim: Sim): void {
 const nameOf = (npc: string): string => NPCS.find((n) => n.key === npc)?.name ?? npc;
 /** An ask met: the asker's line to the one paid, word to everyone, standing to the crew and the step's experience to
  *  every online player. `coins`: the coins or tokens are put in the pack here (a `give` has already paid them). */
-function pay(sim: Sim, a: Ask, p: SimPlayer, coins: boolean): void {
+/** `p`: the player paid, or the record id of one not in memory, whose pay goes into `shared.owed`. */
+function pay(sim: Sim, a: Ask, p: SimPlayer | string, coins: boolean): void {
   const t = tpl(a);
   if (coins) payCoins(sim, a, p);
   a.st = MET;
   sim.sink.emit({ all: true }, ['t', tx('toast:ask_met', { name: nameOf(a.a) }), '#b8f070']);
-  sim.sink.emit({ p: p.slot }, ['t', nameOf(a.a) + ': ' + tx('ask.met:' + t.id), '#d8c8a0']);
+  if (typeof p !== 'string') sim.sink.emit({ p: p.slot }, ['t', nameOf(a.a) + ': ' + tx('ask.met:' + t.id), '#d8c8a0']);
   askMove(sim, t.standing[0] === 'h' ? t.standing[1] : 0, t.standing[0] === 's' ? t.standing[1] : 0);
   const xp = askXp(sim.difficulty());
   for (const q of sim.players.values()) if (q.online) gainXp(sim, q, xp);
   changed(sim);
   sim.deps.requestSave();
 }
-function payCoins(sim: Sim, a: Ask, p: SimPlayer): void {
+function payCoins(sim: Sim, a: Ask, p: SimPlayer | string): void {
   if (!a.c) return;
+  if (typeof p === 'string') { if (tpl(a).tokens) owe(sim.shared, p, 0, 0, [{ k: 'ash_token', n: a.c }]); else owe(sim.shared, p, 0, a.c, []); return; }
   if (tpl(a).tokens) { const left = p.inv.add({ k: 'ash_token', n: a.c }); if (left) toMail(p, { k: 'ash_token', n: left }); }
   else { p.inv.coins += a.c; sim.sink.emit({ p: p.slot }, ['t', tx('toast:coins', { n: a.c }), '#f2c14e']); }
   p.inv.touch(); p.invDirty = true;
@@ -314,7 +316,7 @@ export function initAsks(sim: Sim): void {
       break;
     }
   });
-  hub.on('paid', (p: SimPlayer, d: MobDef) => {
+  hub.on('paid', (p: SimPlayer | string, d: MobDef) => {
     if (!d.elder) return;
     for (const a of list(sim)) {
       if (tpl(a).id !== 'elder' || a.item !== d.key || (a.st !== OPEN && a.st !== MET)) continue;
@@ -324,6 +326,10 @@ export function initAsks(sim: Sim): void {
       if (a.st === OPEN) pay(sim, a, p, true);
       else { payCoins(sim, a, p); sim.rpgRev++; }
     }
+  });
+  // killed with nobody paid (a fire's walkers, fire): met, and the next player who talks to Desik is paid, as for `nest`
+  hub.on('elderKilled', (site: string, key: string) => {
+    for (const a of openOf(sim, 'elder')) if (a.item === key && siteAt(sim, key, a.x, a.z) === site) told(sim, a);
   });
 }
 

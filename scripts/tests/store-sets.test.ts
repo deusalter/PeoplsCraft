@@ -3,11 +3,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { B } from '../../src/data/blocks';
-import { breakBlock } from '../../src/sim/actions';
+import { breakBlock, onUse } from '../../src/sim/actions';
 import { nestEvery, nestQuiet, storesTick } from '../../src/sim/stores';
 import type { BlockEnt } from '../../src/sim/voxels';
 import { Climate } from '../../src/world/gen/climate';
-import { type StorePlan, storePlan } from '../../src/world/gen/stores';
+import { STORE_MARK, type StorePlan, storePlan } from '../../src/world/gen/stores';
 import { rig, worldRecord } from './storelib';
 
 /** The first store of `kind` found near the zero region of a seed. */
@@ -100,4 +100,22 @@ test('the last nest of a store broken pays each player inside 40 + 30d', () => {
   });
   assert.equal(a.stats.xp - xa >= 100 || a.stats.level > 1, true, `paid ${a.stats.xp - xa}`);
   assert.equal(b.stats.xp, xb, 'a player outside the rooms is not paid');
+});
+
+test('a Quarry Store, whose rooms lie 45 to 59 strides from its origin: its last nest pays, its chest marks it opened', () => {
+  const { seed, plan } = find('quarry_store');
+  const r = rig(worldRecord(seed)), key = `quarry_store@${plan.rx},${plan.rz}`;
+  r.sim.addFlag('boss:1');
+  for (const [x, y, z, mob] of plan.nests) { r.store.setBlock(x, y, z, B.brood_nest); r.store.setEnt(x, y, z, 'nest', { mob, t: 0 }); }
+  const q1 = plan.rooms[1], a = r.join('a', q1.x + 1.5, q1.y, q1.z + 1.5);
+  storesTick(r.sim);
+  const x0 = a.stats.xp, l0 = a.stats.level;
+  for (const [x, y, z] of plan.nests) breakBlock(r.sim, a, x, y, z, B.brood_nest);
+  assert.ok(a.stats.xp > x0 || a.stats.level > l0, 'paid for the quiet');
+  assert.ok(r.toasts(a).some((t) => /quiet/i.test(t)), 'and told');
+  const [cx, cy, cz, table] = plan.chests[0];
+  r.store.setBlock(cx, cy, cz, B.chest);
+  r.store.setEnt(cx, cy, cz, 'chest', { loot: STORE_MARK + table, s: null });
+  onUse(r.sim, a, { t: 'use', seq: 1, x: cx, y: cy, z: cz, id: B.chest });
+  assert.equal(r.sim.shared.stores?.[key]?.o, 1, 'opened once');
 });

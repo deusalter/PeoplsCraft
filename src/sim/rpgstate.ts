@@ -10,9 +10,10 @@ import type { Sim } from './sim';
 /** One open ask (5.4). */
 /** `st`: 0 open, 1 met, 2 lapsed, 3 met with nobody paid yet (src/data/asks.ts). */
 export interface Ask { a: string; t: number; n: number; c: number; st: number; dim: number; x: number; y: number; z: number; item?: string; day: number; by?: string[]; got?: number }
-/** A sitter seated tonight, and a stone held tonight (11.4). */
+/** A sitter seated tonight, and a stone held tonight (11.4). `pack`: the last pack index added to the counts; `out`: the draw
+ *  bodies standing, by road. */
 export interface Sit { npc: string; n: number; x: number; y: number; z: number }
-export interface Held { n: number; x: number; y: number; z: number; k: number; H: number; npc: string; roads: number[]; pending: number[]; start: number; kills: Record<string, number> }
+export interface Held { n: number; x: number; y: number; z: number; k: number; H: number; npc: string; roads: number[]; pending: number[]; start: number; kills: Record<string, number>; pack?: number; out?: number[] }
 export interface RpgShared {
   standing?: { h: number; s: number; hc: number };
   fireFuel?: { day: number; n: number; s: number; dealt: boolean };
@@ -63,4 +64,4 @@ export function rpgWelcome(sim: Sim): RpgWelcome {
   };
 }
 /** Owed pay of a player who earned it away (contract 1.1 rule 3): the shape `shared.owed` holds. */
-export type Owed = { xp: number; coins: number; items: Item[] };
+export type Owed = { xp: number; coins: number; items: Item[]; sb?: number };

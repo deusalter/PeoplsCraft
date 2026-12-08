@@ -1,7 +1,7 @@
 // The named old things (docs/rpg/DESIGN.md 4.2, 4.10).
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { MS_DOWN, MS_LOOSE, msIndex } from '../../src/data/states';
+import { MS_DOWN, MS_LOOSE, MS_PIN, msIndex } from '../../src/data/states';
 import { MOBS } from '../../src/data/mobs';
 import { mulberry32 } from '../../src/core/noise';
 import { rollModifier } from '../../src/data/items';
@@ -13,6 +13,7 @@ import { oldPlanted } from '../../src/sim/old';
 import { apply } from '../../src/sim/states';
 import { knockBody, PlayerBody, WALK } from '../../src/sim/body';
 import { crew, kill, put } from './codexlib';
+import { ranks } from './skillslib';
 
 function wear(p: ReturnType<typeof crew>['a'], helm: string | null, body: string | null, legs: string | null): void {
   p.inv.armor[0] = helm ? { k: helm, n: 1 } : null; p.inv.armor[1] = body ? { k: body, n: 1 } : null; p.inv.armor[2] = legs ? { k: legs, n: 1 } : null;
@@ -70,6 +71,21 @@ test('the Stone Staff: arm 3, loosening twice as long, a tenth slower held', () 
   apply(r.realm, m, MS_LOOSE, 2, { by: bare });
   assert.ok(m.stT[msIndex(MS_LOOSE)] >= 3.9, 'a longer loosening is not cut short');
 });
+test('the Stone Staff\'s doubling goes with its throw, not with what is held when the throw lands', () => {
+  for (const [k, want] of [['stone_staff', 4], ['iron_staff', 2]] as const) {
+    const r = crew(), a = r.a, top = r.store.top, m = put(r, 'stonegnawer', 20.5, top, 0.5);
+    a.inv.slots[0] = { k, n: 1 }; a.inv.slots[1] = { k: k === 'stone_staff' ? 'iron_pickaxe' : 'stone_staff', n: 1 };
+    a.inv.sel = 0; a.inv.touch(); a.stats.recompute(a.inv); a.stats.mana = 50;
+    a.body.teleport(0.5, top, 0.5);
+    assert.equal(fire(r.sim, a, 0.5, top + 1.6, 0.5, 1, 0, 0), 1);
+    // the thrower switches before the throw arrives
+    a.inv.sel = 1; a.inv.touch(); a.stats.recompute(a.inv);
+    m.y = top + 1.6 - m.h / 2; m.hp = m.maxHp = 1000;
+    for (let i = 0; i < 120 && !(m.st & MS_LOOSE); i++) { m.x = 20.5; m.z = 0.5; r.realm.proj.tick(1 / 60); }
+    assert.ok(m.st & MS_LOOSE, k + ' loosens it');
+    assert.ok(Math.abs(m.stT[msIndex(MS_LOOSE)] - want) < 0.05, `${k}: loosened ${m.stT[msIndex(MS_LOOSE)]} s, not ${want}`);
+  }
+});
 test('the Wire Net downs two crag_bats 1.5 apart for 4 s and lies there to be picked up', () => {
   const r = crew(), a = r.a, top = r.store.top;
   const b1 = put(r, 'crag_bat', 0.5, top + 1.2, 4.5), b2 = put(r, 'crag_bat', 2, top + 1.2, 4.5);
@@ -82,6 +98,22 @@ test('the Wire Net downs two crag_bats 1.5 apart for 4 s and lies there to be pi
   assert.ok(b1.st & MS_DOWN, 'the first'); assert.ok(b2.st & MS_DOWN, 'the second');
   assert.equal(b1.stT[msIndex(MS_DOWN)], 4);
   assert.ok(r.realm.drops.list.some((d) => d.active && d.it.k === 'flier_net'));
+});
+test('the Wire Net harms nobody it strikes, and an archer\'s ranks do not fire from it', () => {
+  const r = crew(), a = r.a, top = r.store.top, m = put(r, 'frost_stalker', 0.5, top, 4.5);
+  ranks(a, { r5: 3, r6b: 1 });
+  a.inv.slots[0] = { k: 'flier_net', n: 1 }; a.inv.sel = 0; a.inv.touch();
+  a.body.yaw = Math.PI; a.body.pitch = 0; a.useCredit = 10;
+  m.y = top + 1.6 - m.h / 2; const hp = m.hp;
+  r.ev.length = 0;
+  onItem(r.sim, a, { t: 'item', seq: 1, slot: 0 });
+  for (let i = 0; i < 60 && r.realm.proj.alive; i++) { m.x = 0.5; m.z = 4.5; r.realm.proj.tick(1 / 60); }
+  assert.equal(r.realm.proj.alive, 0, 'the net came down');
+  assert.ok(r.realm.drops.list.some((d) => d.active && d.it.k === 'flier_net' && Math.abs(d.z - 4.5) < 1.5), 'where it struck the stalker');
+  assert.equal(m.hp, hp, 'no harm');
+  assert.equal(m.hitBy.size, 0, 'no share of the kill');
+  assert.equal(m.st & MS_PIN, 0, 'not pinned');
+  assert.ok(!r.ev.some(([, e]) => e[0] === 'sp'), 'not marked');
 });
 test('the Sealed Jar opened in the open brings 6 + 2n feeders within 28; old things take no setting', () => {
   const r = crew({ clock: 0.6 }), a = r.a;

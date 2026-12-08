@@ -27,9 +27,11 @@ export function sandHeld(realm: Realm, x: number, z: number): boolean {
 }
 export const SAND_KIND = 'cinder_wisp';
 
-/** A rule's weight at (x, z): an event's rules thrice, and a grown animal's ground quieter (docs/rpg/DESIGN.md 11.2). */
+/** A rule's weight anywhere: an event's rules thrice. */
+const baseWeight = (s: SpawnRule): number => s.weight * (s.event ? 3 : 1);
+/** A rule's weight at (x, z): its base weight, less on a grown animal's quiet ground (docs/rpg/DESIGN.md 11.2). */
 function weightOf(realm: Realm, x: number, z: number, d: MobDef, s: SpawnRule): number {
-  const w = s.weight * (s.event ? 3 : 1);
+  const w = baseWeight(s);
   if (!d.hostile) return w;
   const q = quietMul(realm, x, z, creatureHarm(d.key).host);
   return q === 1 ? w : w * q;
@@ -96,7 +98,8 @@ export function trySpawn(realm: Realm, pl: SimPlayer): void {
       if (d.hostile ? hostile >= hCap || allH >= REALM_HOSTILE : (d.ai === 'fish' ? fish >= FISH_CAP : passive >= pCap) || allP >= REALM_PASSIVE) continue;
       // a held great stone lets nothing it turns come up inside its reach (11.2)
       if (d.hostile && turnedBy(realm, x, z) >= Math.max(1, creatureHarm(d.key).host) && !creatureHarm(d.key).air) continue;
-      rules.push([d, s]); total += weightOf(realm, x, z, d, s);
+      // the draw is over the weights before the quiet, so what the quiet takes off comes up as nothing, not as another kind
+      rules.push([d, s]); total += baseWeight(s);
     }
   }
   if (!rules.length) return;

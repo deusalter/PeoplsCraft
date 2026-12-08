@@ -3,16 +3,28 @@
 // its host and the lower, the animal is harder and pays more; a kill sets it back to 0 and deals its great remains out.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { BIOME } from '../../src/data/biomes';
+import { creatureHarm } from '../../src/data/harm';
 import { BOSSES } from '../../src/data/mobs';
 import { REACH } from '../../src/data/stones';
 import { bossSummoned } from '../../src/sim/boss';
+import { trySpawn } from '../../src/sim/spawn';
 import { altarNear, duskPack, grownXp, growthOf, least, quietMul } from '../../src/sim/stones';
 import type { SimPlayer } from '../../src/sim/player';
 import { GROUND, stoneRig } from './stoneslib';
 
-const dusk = (r: ReturnType<typeof stoneRig>, day: number): void => { r.sim.shared.clock = day + 0.5; duskPack(r.sim); };
+const dusk = (r: ReturnType<typeof stoneRig>, day: number, held: number[] = []): void => {
+  r.sim.shared.clock = day + 0.5;
+  if (held.length) {
+    r.sim.shared.night = { day, uns: false, overrun: [], held: held.map((n) => {
+      const [x, y, z] = altarNear(r.sim, n, 0, 0)!;
+      return { n, x, y, z, k: 0, H: 0, npc: 'smith', roads: [], pending: [], start: day + 0.45, kills: {} };
+    }) };
+  }
+  duskPack(r.sim);
+};
 
-test('growth at the dark night\'s dusk: a step for each kind left 8 days, a world from before counts from its first dark night, to 4', () => {
+test('growth at the dark night\'s dusk: a step for each kind left 8 days, also on a night its stone is held, a world from before counts from its first dark night, to 4', () => {
   const r = stoneRig({ flags: ['boss:1', 'boss:2', 'boss:3'] });
   r.join('a', 0.5);
   r.sim.shared.stones = { 1: { g: 0, held: 0, killed: 0 }, 3: { g: 4, held: 0, killed: 0 } };
@@ -22,15 +34,15 @@ test('growth at the dark night\'s dusk: a step for each kind left 8 days, a worl
   assert.equal(growthOf(r.sim, 1), 0, 'killed 7 days before the dark night: not yet');
   assert.deepEqual(r.sim.shared.stones![2], { g: 0, held: 0, killed: 7 }, 'a kind with no record counts from this dark night');
   assert.equal(r.sim.codex.has('ground:grown', 'seen'), false);
-  dusk(r, 15);
+  dusk(r, 15, [2]);
   assert.equal(growthOf(r.sim, 1), 1, 'left 15 days: a step');
-  assert.equal(growthOf(r.sim, 2), 1, 'left 8 days since its count began: a step');
+  assert.equal(growthOf(r.sim, 2), 1, 'left 8 days since its count began: a step, its stone held that night');
   assert.equal(growthOf(r.sim, 3), 4, 'never past 4');
   assert.equal(r.sim.codex.has('ground:grown', 'seen'), true, 'the codex opens on the first step');
   r.sim.shared.stones![1].killed = 20;
-  dusk(r, 23);
+  dusk(r, 23, [2]);
   assert.equal(growthOf(r.sim, 1), 1, 'killed 3 days before: no step');
-  assert.equal(growthOf(r.sim, 2), 2);
+  assert.equal(growthOf(r.sim, 2), 2, 'held again, and a step again');
   assert.equal(growthOf(r.sim, 4), 0, 'a kind not killed never grows');
 });
 
@@ -49,6 +61,48 @@ test('the least charge, and the quiet near a grown kind\'s altar', () => {
   const px = x + 0.5 + REACH[3] + 30, o = altarNear(r.sim, 3, px, z + 0.5)!;
   assert.ok(Math.hypot(o[0] + 0.5 - px, o[2] - z) > REACH[3], 'no other altar of the kind reaches there');
   assert.equal(quietMul(realm, px, z + 0.5, 3), 1, 'not past the reach');
+});
+
+/** Hostile creatures come up in 6,000 attempts, one a tick at night, around a player at (x, z) on ground of `bio`, with
+ *  kind 2 grown `g` steps: by kind, each removed as it is counted so no cap fills. */
+function spawned(bio: string, g: number, x: number, z: number): Record<string, number> {
+  const r = stoneRig({ flags: ['boss:1', 'boss:2'], clock: 0.75 });
+  r.ground.biome = BIOME[bio];
+  r.sim.shared.stones = { 2: { g, held: 0, killed: 0 } };
+  const a = r.join('a', x, z), realm = r.sim.realms[0], n: Record<string, number> = {};
+  realm.mobs.hostileCap = 8;
+  for (let t = 0; t < 6000; t++) {
+    trySpawn(realm, a);
+    for (const m of realm.mobs.list) if (m.active) { if (m.def.hostile) n[m.def.key] = (n[m.def.key] ?? 0) + 1; realm.mobs.remove(m); }
+  }
+  return n;
+}
+
+test('within an altar2\'s reach at g 4 the sand host\'s and woodland kinds come up a fifth as often, a higher host as usual; outside it all as usual', () => {
+  const r = stoneRig({ flags: ['boss:1', 'boss:2'] }), [x, , z] = altarNear(r.sim, 2, 0, 0)!;
+  const ax = x + 0.5, az = z + 0.5, ox = ax - 1200, oz = az + 560;
+  r.sim.shared.stones = { 2: { g: 4, held: 0, killed: 0 } };
+  // every point an attempt can land on (22 to 52 strides out) is inside the reach at the altar and outside it far off
+  for (let i = 0; i < 64; i++) {
+    const a = (i / 64) * 2 * Math.PI;
+    for (const d of [22, 52]) {
+      assert.ok(Math.abs(quietMul(r.sim.realms[0], ax + Math.cos(a) * d, az + Math.sin(a) * d, 2) - 0.2) < 1e-9);
+      assert.equal(quietMul(r.sim.realms[0], ox + Math.cos(a) * d, oz + Math.sin(a) * d, 2), 1);
+    }
+  }
+  for (const [bio, low] of [['desert', ['cinder_wisp']], ['forest', ['gelcap', 'thornling']]] as const) {
+    const was = spawned(bio, 0, ax, az), now = spawned(bio, 4, ax, az);
+    for (const k of low) {
+      assert.equal(creatureHarm(k).host <= 2, true);
+      assert.ok(was[k] > 300, `${bio}: ${k} comes up ungrown (${was[k]})`);
+      const f = (now[k] ?? 0) / was[k];
+      assert.ok(f > 0.15 && f < 0.25, `${bio}: ${k} a fifth as often (${now[k]} of ${was[k]})`);
+    }
+    const f = now.gloomshade / was.gloomshade;
+    assert.equal(creatureHarm('gloomshade').host, 3);
+    assert.ok(f > 0.9 && f < 1.1, `${bio}: a host 3 kind as usual, the quiet's share not given to it (${now.gloomshade} of ${was.gloomshade})`);
+    assert.deepEqual(spawned(bio, 4, ox, oz), spawned(bio, 0, ox, oz), `${bio}: outside the reach, the same creatures from the same draws`);
+  }
 });
 
 /** What player `id` holds of `k`: in the pack and lying as its own drop. */

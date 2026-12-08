@@ -34,7 +34,6 @@ import { BURST } from './sim/fx';
 import type { Inventory } from './sim/inventory';
 import { rayHitMobs } from './sim/mobhit';
 import { npcOf } from './sim/npcs';
-import * as rules from './sim/rules';
 import { SHOT } from './sim/rules';
 import type { PlayerStats } from './sim/stats';
 import { oldGait, oldPlanted } from './sim/old';
@@ -155,6 +154,7 @@ export class Game {
   get spawn(): [number, number, number] | null { return this.invc.bed; }
   /** Recall stone cooldown in seconds; the HUD shades the stone's slot with it. */
   get recallT(): number { return this.invc.recallT; }
+  get feeder(): boolean { return this.invc.feeder; }
   /** Last death as [dimension, x, y, z], shown on the compass until the player walks back to it. */
   get deathAt(): [number, number, number, number] | null { return this.invc.deathAt; }
   /** What the open shop bought from the player and still offers back, oldest first. */
@@ -341,7 +341,7 @@ export class Game {
     st.dead = this.invc.dead = true; st.hp = 0;
     if (c === '') { this.menu.death(tx('fall:cause.none'), 0); return; }
     this.audio.play('death'); this.win.close(true);
-    const line = c === 'fall' ? tx('fall:cause.fall') : c === 'lava' ? tx('fall:cause.lava') : c === 'void' ? tx('fall:cause.void') : c === 'hunger' ? tx('fall:cause.hunger') : c === 'burning' || c === 'spore' || c === 'arm' ? tx('fall:cause.' + c) : c === SHOT ? tx('fall:cause.shot') : tx('fall:cause.slain', { name: c });
+    const line = c === 'fall' ? tx('fall:cause.fall') : c === 'lava' ? tx('fall:cause.lava') : c === 'void' ? tx('fall:cause.void') : c === 'hunger' ? tx('fall:cause.hunger') : c === 'burning' || c === 'arm' ? tx('fall:cause.' + c) : c === SHOT ? tx('fall:cause.shot') : tx('fall:cause.slain', { name: c });
     this.menu.death(line, m.lost, tx('fall:at', { x: m.at[1], y: m.at[2], z: m.at[3] }));
   }
   private onSaved(m: S2COf<'saved'>): void {
@@ -507,7 +507,7 @@ export class Game {
       const u = BLOCKS[h.id].use;
       if (u && u.startsWith('altar')) { const n = +u.slice(5), held = inv.held(); prompt = this.ents.boss() ? null : held && item(held.k).use === SUMMON_USE[n] ? (n === 7 && !isNight(this.clock) ? tx('prompt:night_only') : ALTAR_OFFER[n]) : ALTAR_NEED[n]; }
       else if (u) prompt = u === 'bed' ? tx('prompt:bed') : u === 'guestbed' ? tx('prompt:room') : u === 'berries' ? tx('prompt:berries') : u === 'nest' || u === 'burn' || u === 'fitted' ? null : tx('prompt:open');
-      else if (!rules.canHarvest(h.id, inv) && BLOCKS[h.id].hard >= 0) { const tier = TIERS[Math.max(0, BLOCKS[h.id].power - 1)].name; prompt = tx('prompt:needs_pick', { a: article(tier), tier }); }
+      else if (!this.blocks.harvests(h.id) && BLOCKS[h.id].hard >= 0) { const tier = TIERS[Math.max(0, BLOCKS[h.id].power - 1)].name; prompt = tx('prompt:needs_pick', { a: article(tier), tier }); }
     }
     this.hud.setPrompt(this.win.open || this.menu.open ? null : !inp.locked && !inp.uiMode ? tx('prompt:take_control') : prompt);
   }

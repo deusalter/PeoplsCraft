@@ -60,6 +60,8 @@ export const FORGES = ['emberforge', 'voidkiln', 'prism_crucible', 'eclipse_forg
 /** What the walkers will not go near (6.4): a forge of remains, a bench, a guest bed; they wait outside `door` strides. */
 export const SHUNNED = [...FORGES, 'guest_bed', 'guest_bed_held'] as const;
 
+/** Which line of `fire.say:walk_refused` names each cause a walk is refused for (6.4). */
+export const WALK_REFUSED = { feeder: 0, staff: 1 } as const;
 /** The walkers of sand notch 4 (6.4). */
 export const WALK = {
   /** They keep between these strides of the player. */

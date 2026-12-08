@@ -208,7 +208,7 @@ export function fireWindow(g: PlayGame, fire: NpcDef, said?: string): PlayWindow
     g.audio.play(r.ok ? 'coin' : 'error', 0.5);
     return r.ok;
   };
-  const atNow = () => { const held = g.inv.held(); return fireAt(g.clock, g.player.x, g.player.z, held ? held.k : null, g.ents.mobs); };
+  const atNow = () => { const held = g.inv.held(); return fireAt(g.clock, g.player.x, g.player.z, held ? held.k : null, g.feeder, g.ents.mobs); };
   return containerWindow(g, 'fire', hand, () => {
     const f = shopModel(g.rpg, g.inv, g.flags, 'fire', atNow()).fire;
     return `${g.flags.size}|${f ? `${f.fuel?.have}|${f.night}|${f.walk}|${f.why}|${f.walkId}` : ''}`;

@@ -9,6 +9,7 @@ import type { Proj } from '../../src/sim/projectiles';
 import { item } from '../../src/data/items';
 import { breakTime } from '../../src/sim/rules';
 import { projBlock, projHit } from '../../src/sim/skills';
+import { toRecord } from '../../src/sim/player';
 import { crew, put } from './codexlib';
 import { ranks } from './skillslib';
 
@@ -29,6 +30,19 @@ test('Overdrive: at an empty arm a throw costs 4 life, and every fifth overdrive
   for (let i = 0; i < 5; i++) { a.stats.mana = 0; assert.equal(fire(r.sim, a, a.body.x, a.body.y + 1.6, a.body.z, 1, 0, 0), 1, `throw ${i + 1}`); }
   assert.equal(a.stats.hp, 80);
   assert.equal(a.stats.od, 1);
+});
+test('Overdrive\'s count of throws is kept through a save and a rejoin', () => {
+  const r = crew(); let a = r.a;
+  ranks(a, { c4: 1 });
+  a.inv.slots[0] = { k: 'iron_staff', n: 1 }; a.inv.sel = 0; a.inv.touch(); a.stats.recompute(a.inv); a.stats.hp = 100;
+  for (let i = 0; i < 4; i++) { a.stats.mana = 0; assert.equal(fire(r.sim, a, a.body.x, a.body.y + 1.6, a.body.z, 1, 0, 0), 1); }
+  assert.equal(a.stats.od, 0);
+  const rec = JSON.parse(JSON.stringify(toRecord(a, 0)));
+  r.sim.leave(a, 'bye'); r.sim.players.delete('a');
+  a = r.sim.join('a', 'A', rec, false); a.loading = false; a.arriving = -1; a.clientReady = true;
+  a.stats.mana = 0;
+  assert.equal(fire(r.sim, a, a.body.x, a.body.y + 1.6, a.body.z, 1, 0, 0), 1);
+  assert.equal(a.stats.od, 1, 'the fifth throw, after the rejoin');
 });
 test('Loosen stone thirds the break time of dressed stone for 10 s, on the host and in the client\'s mirror', () => {
   const r = crew(), a = r.a, b = r.b, top = r.store.top;

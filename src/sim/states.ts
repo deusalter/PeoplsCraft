@@ -17,8 +17,6 @@ import { active, onDeath, type SimPlayer } from './player';
 import type { Realm } from './realm';
 import type { Sim } from './sim';
 
-/** Creature states reach the connections within this of the creature (`MOB_R_OUT`). */
-export const MS_R = 88;
 /** Seconds of each player state a hit leaves (2.2.3). */
 export const BURN_S = 3, LOOSE_S = 3;
 /** Creature loosening, base seconds (2.3; `c2` adds to it in part 3). */
@@ -51,12 +49,14 @@ export interface ApplyOpts {
   flat?: number;
   /** The eight and older animals take the whole time, not half (`c6b`). */
   whole?: boolean;
+  /** The loosening multiplier of the throw that did it (`Proj.loose`); without it, what `by` holds now. */
+  loose?: number;
 }
 
 /** Put state `bit` on creature `m` for `secs` seconds (the longer of what it has and this). False when it cannot take it. */
 export function apply(realm: Realm, m: Mob, bit: number, secs: number, o: ApplyOpts = {}): boolean {
   if (!m.active || !canTake(m, bit) || secs <= 0) return false;
-  if (bit === MS_LOOSE && o.by) secs *= oldLoose(o.by);
+  if (bit === MS_LOOSE && o.by) secs *= o.loose ?? oldLoose(o.by);
   if (great(m) && (bit === MS_LOOSE || bit === MS_DOWN || bit === MS_GRIP) && !o.whole) secs *= 0.5;
   const i = msIndex(bit);
   m.stT[i] = Math.max(m.stT[i], secs);
@@ -80,7 +80,9 @@ function setMask(realm: Realm, m: Mob, mask: number): void {
   if (mask === m.st) return;
   if (!m.st && mask) realm.mobs.stateList.push(m);
   m.st = mask;
-  realm.sim.sink.emit({ dim: realm.dim, x: m.x, y: m.y, z: m.z, r: MS_R }, ['ms', m.id, mask]);
+  // the host's interest sends it to every connection that has the creature in view, which for one of the eight or an older
+  // animal reaches out to BOSS_R (2.7)
+  realm.sim.sink.emit({ dim: realm.dim }, ['ms', m.id, mask]);
 }
 
 /** One step of the creatures with a state: timers, burning, and water putting fire out. */
@@ -192,9 +194,9 @@ export const TORCH_COST = 6;
 /** The spore chance the cheat `harmtest spore <chance>` sets for every carrier, for the scenario `harm` and tests; -1 is none. */
 const sporeOverride = new WeakMap<Sim, number>();
 
-/** A blow of creature `from` harmed player `p` (`hurtPlayer`): spore, at the creature's `spore` chance. */
-export function sporeHit(sim: Sim, p: SimPlayer, from: Mob): void {
-  const base = creatureHarm(from.def.key).spore ?? 0;
+/** A blow or a shot of the creature of kind `key` harmed player `p`: spore, at the creature's `spore` chance. */
+export function sporeHit(sim: Sim, p: SimPlayer, key: string): void {
+  const base = creatureHarm(key).spore ?? 0;
   if (!base) return;
   const o = sporeOverride.get(sim), chance = o !== undefined && o >= 0 ? o : base;
   if (sim.rnd() >= chance) return;
@@ -253,6 +255,12 @@ export function sleptStates(sim: Sim, p: SimPlayer): void {
 /** Whether item `k` is one of the great remains the drawing state names. */
 const GREAT = new Set(GREAT_REMAINS);
 const RAW = (k: string): boolean => !GREAT.has(k) && (item(k).tags ?? []).includes('remains');
+/** Of the items in `list`: 2 when great remains are among them, 1 when raw remains are. */
+function remainsHeld(list: readonly ({ k: string } | null)[]): number {
+  let n = 0;
+  for (const it of list) if (it) n |= GREAT.has(it.k) ? 2 : RAW(it.k) ? 1 : 0;
+  return n;
+}
 /** Whether spore wanes now (-1: daylight on the living ground at the head), grows (1: darkness, light under 7 with sky
  *  light counted only by day) or neither (0). */
 function sporeMode(sim: Sim, p: SimPlayer): number {
@@ -260,11 +268,12 @@ function sporeMode(sim: Sim, p: SimPlayer): number {
   const day = dayAmount(sim.shared.clock, p.dim), sky = realm.light.sky(x, y, z), lit = Math.max(realm.light.block(x, y, z), day > 0.5 ? sky : 0);
   return p.dim === 0 && sky >= 12 && day > 0.5 ? -1 : lit < 7 ? 1 : 0;
 }
-/** Once a second: drawing and carrying from the pack, and spore's growth, loss and bite. */
+/** Once a second: drawing and carrying from the pack (with the cursor and the craft grid), and spore's growth, loss and bite. */
 function playerSecond(sim: Sim, p: SimPlayer): void {
   const st = p.stats;
-  let draw = 0, carry = 0;
-  for (const it of p.inv.slots) if (it) { if (GREAT.has(it.k)) draw = 1; else if (RAW(it.k)) carry = 1; }
+  // the cursor and the craft grid are the player's too, so remains moved there out of the pack still draw and carry
+  const inv = p.inv, held = remainsHeld(inv.slots) | remainsHeld(inv.craft) | (inv.cursor ? remainsHeld([inv.cursor]) : 0);
+  const draw = held & 2 ? 1 : 0, carry = held & 1;
   if (draw !== st.draw) { if (draw && active(p)) sim.sink.emit({ p: p.slot }, ['t', tx('toast:draw_on'), '#e0a060']); st.draw = draw; p.statsDirty = true; }
   if (carry !== st.carry) { st.carry = carry; p.statsDirty = true; }
   if (!st.spore || st.dead || !active(p)) return;

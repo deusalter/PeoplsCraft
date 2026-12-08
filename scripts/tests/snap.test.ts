@@ -17,7 +17,7 @@ import { MOB_LIST, PROJECTILES } from '../../src/data/mobs';
 import { snapOrigin } from '../../src/net/codec';
 import { SnapService } from '../../src/net/hostsnap';
 import { BOSS_KINDS, EXTRAPOLATE, GHOST_SECONDS, INTERP_LOCAL, INTERP_MAX, INTERP_MIN, MF_GROUND, MF_TP, PF_AWAY, PF_DIG, PF_HURT, PF_LOADING, PF_SWING_MASK,
-  PF_SWING_SHIFT, PF_TP, type S2C, SELF_LOADING, SNAP_EVERY, SWEEP_EVERY, rpgEmpty } from '../../src/net/protocol';
+  PF_SWING_SHIFT, PF_TP, type S2C, SELF_FEEDER, SELF_LOADING, SNAP_EVERY, SWEEP_EVERY, rpgEmpty } from '../../src/net/protocol';
 import { decodeSnapshot, encodeSnapshot, type SnapMob } from '../../src/net/snapshot';
 import type { Conn, Transport } from '../../src/net/transport';
 import type { ItemModels } from '../../src/render/itemModel';
@@ -177,6 +177,16 @@ test('the snapshot\'s player records: flags others see, who is left out, and the
   h.flush();
   const s = decodeSnapshot(A.cl.bins.at(-1)!)!;
   assert.equal(s.ackMove, 4321); assert.equal(s.flags & SELF_LOADING, SELF_LOADING);
+  assert.equal(s.flags & SELF_FEEDER, 0, 'no small feeder of his own out');
+  const w = sim.realms[0].mobs.spawn('m_wisp', 400, 70, 400)!;
+  w.owner = A.p.id;
+  const crew = sim.realms[0].mobs.spawn('m_wisp', 1, 70, 1)!;
+  crew.owner = b.id;
+  h.until(SNAP_EVERY, A); h.flush();
+  assert.equal(decodeSnapshot(A.cl.bins.at(-1)!)!.flags & SELF_FEEDER, SELF_FEEDER, 'his own small feeder out, however far');
+  sim.realms[0].mobs.remove(w);
+  h.until(SNAP_EVERY, A); h.flush();
+  assert.equal(decodeSnapshot(A.cl.bins.at(-1)!)!.flags & SELF_FEEDER, 0, 'a crewmate\'s beside him is not his');
   assert.deepEqual(s.players.map((q) => q.slot), [b.slot], 'a player still to find his footing and a lingering one are not shown');
   const f = s.players[0].flags;
   assert.equal(f & PF_AWAY, PF_AWAY, 'a stalled player is shown away');

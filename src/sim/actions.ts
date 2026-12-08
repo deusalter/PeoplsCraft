@@ -23,7 +23,7 @@ import { folkOccasion } from '../data/npcs';
 import { type SimPlayer, active, recall, useBed } from './player';
 import { benchEnt, benchPlaced, benchRenew, benchTier, settle, settleClock } from './bench';
 import { chestHeld, fittedUse, storeChest } from './stores';
-import { burnLees, fireNight, fireTalk } from './standing';
+import { burnLees, fireNight, fireTalk, fireTell } from './standing';
 import { armMul, drank, torchWound } from './states';
 import { turnLine } from './turn';
 import { altarUse, baitRefused } from './stones';
@@ -284,7 +284,7 @@ export function breakBlock(sim: Sim, p: SimPlayer, x: number, y: number, z: numb
   const got: string[] = [];
   if (harvest) for (const [k, c, lo, hi] of b.drops) if (rnd() < c) { got.push(k); w.drops.spawn(x + 0.5, y + 0.4, z + 0.5, { k, n: lo + Math.floor(rnd() * (hi - lo + 1)) + (k.endsWith('_ore') ? oreExtra(sim, p, id) : 0) }, undefined, undefined, undefined, 0.25); }
   sim.codex.broke(p, x, y, z, id, got);
-  sim.hub.emit('broke', p, id, x, y, z);
+  sim.hub.emit('broke', p, id, x, y, z, got);
   return true;
 }
 
@@ -447,9 +447,10 @@ export function fire(sim: Sim, p: SimPlayer, ox: number, oy: number, oz: number,
     sim.sink.emit(others, ['s', 'magic', 1, 1, ox, oy, oz]);
   } else {
     const mine = w.mobs.list.filter((m) => m.active && m.def.ai === 'minion' && m.owner === p.id);
-    if (mine.length >= st.d.minions) w.mobs.remove(mine.sort((q, r) => q.id - r.id)[0]);
+    if (mine.length >= st.d.minions) mine.sort((q, r) => q.id - r.id).splice(0, 1).forEach((q) => w.mobs.remove(q));
     const m = w.mobs.spawn(wpn.minion!, b.x + dx, b.y + 1.5, b.z + dz);
-    if (m) { m.minionDmg = wpn.dmg; m.owner = p.id; minionFormed(p, m, !mine.length); sim.codex.formed(m); sim.sink.emit({ p: p.slot }, ['s', 'summon', 1, 1]); w.burst(BURST.puff, m.x, m.y + 0.3, m.z, 14, m.def.parts[0].c); }
+    // one fed well at a time: the new one is fed when none still out is, so a summon at the cap keeps it
+    if (m) { m.minionDmg = wpn.dmg; m.owner = p.id; minionFormed(p, m, !mine.some((q) => q.fed)); sim.codex.formed(m); sim.sink.emit({ p: p.slot }, ['s', 'summon', 1, 1]); w.burst(BURST.puff, m.x, m.y + 0.3, m.z, 14, m.def.parts[0].c); }
   }
   p.swingSeq++;
   return 1;
@@ -612,6 +613,7 @@ export function onTalk(sim: Sim, p: SimPlayer, m: C2SOf<'talk'>): boolean {
     if (!fireTalk(sim, p, mob)) return false;
     mob.talk = TALK_HOLD;
     setWindow(sim, p, { mode: 'shop', npc: 'fire', mob: mob.id, sold: [] }); announce(sim, p, { t: 'open', mode: 'shop', npc: 'fire' });
+    fireTell(sim, mob);
     return true;
   }
   if (!npcOf(mob.def.key)) return false;

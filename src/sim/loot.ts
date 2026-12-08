@@ -24,10 +24,12 @@ export function toMail(p: SimPlayer, it: Item): void {
   while (n > 0 && p.mail.length < MAIL_MAX) { const t = Math.min(n, st); p.mail.push(it.m ? { k: it.k, n: t, m: it.m } : { k: it.k, n: t }); n -= t; }
   p.unsaved = true;
 }
-/** A credit for an id that is not in memory: paid by `join` (3.3), saved with the world record that caused it. */
-export function owe(s: SharedState, id: string, xp: number, coins: number, items: Item[]): void {
+/** A credit for an id that is not in memory: paid by `join` (3.3), saved with the world record that caused it. `sb`: bits
+ *  of the eight paid for (docs/rpg/DESIGN.md 1.4), set on the player at the join. */
+export function owe(s: SharedState, id: string, xp: number, coins: number, items: Item[], sb = 0): void {
   const o = s.owed[id] ?? (s.owed[id] = { xp: 0, coins: 0, items: [] });
   o.xp += xp; o.coins += coins;
+  if (sb) o.sb = (o.sb ?? 0) | sb;
   for (const it of items) o.items.push(it.m ? { k: it.k, n: it.n, m: it.m } : { k: it.k, n: it.n });
 }
 /** Experience for a player in memory: with the level-up message when it is online, silently when it is not. */
@@ -68,7 +70,8 @@ function share(realm: Realm, m: Mob, id: string, burned: boolean, dealt: boolean
       if (rnd() > chance && !forcedDrop(sim, k)) continue;
       items.push({ k, n: a + Math.floor(rnd() * (b - a + 1)), m: rollModifier(k, rnd, d.boss ? 0.7 : 0.4) });
     }
-    owe(sim.shared, id, Math.round(xp), Math.max(0, c), items);
+    owe(sim.shared, id, Math.round(xp), Math.max(0, c), items, d.boss ? 1 << (d.boss.n - 1) : 0);
+    sim.hub.emit('paid', id, d);
     return;
   }
   payXp(sim, q, xp);

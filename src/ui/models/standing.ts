@@ -3,7 +3,7 @@ import type { RpgMirror } from '../../client/rpg';
 import { tx, txLines } from '../../core/text';
 import { SUBJECT } from '../../data/codex';
 import { item } from '../../data/items';
-import { FUEL_PER_TOKEN, H_NOTCH, S_NOTCH } from '../../data/standing';
+import { FUEL_PER_TOKEN, H_NOTCH, S_NOTCH, WALK_REFUSED } from '../../data/standing';
 import type { Inventory } from '../../sim/inventory';
 
 export interface PeopleView {
@@ -38,7 +38,7 @@ export interface FireShop {
   labels: { fuel: string; night: string; walk: string }; walkId: number | null;
 }
 /** What the client sees round a fire's window that the mirrors do not hold: the clock, the nearest of the fire's
- *  bodies, and whether a small feeder is out near the player or a staff is in hand. */
+ *  bodies, whether a small feeder of the player's own is out (the host's `SELF_FEEDER`), and whether a staff is in hand. */
 export interface FireAt { clock: number; walkId: number | null; feeder: boolean; staff: boolean }
 
 export function fireShop(_m: RpgMirror, inv: Inventory, flags: ReadonlySet<string>, npc: string, at?: FireAt): FireShop | null {
@@ -46,23 +46,24 @@ export function fireShop(_m: RpgMirror, inv: Inventory, flags: ReadonlySet<strin
   let have = 0;
   for (const s of inv.slots) if (s && item(s.k).fuel) have += s.n;
   const t = at ? at.clock % 1 : 0.25, trade = flags.has('notch:s.2');
-  const refused = !!at && (at.feeder || at.staff);
+  // the host tests the feeder first (`walkRefusal`), so the window names the same cause
+  const why = !at ? null : at.feeder ? 'feeder' : at.staff ? 'staff' : null, refused = why !== null;
   return {
     fuel: trade ? { have, per: FUEL_PER_TOKEN } : null,
     night: trade && t >= 0.5 && t < 0.98 && inv.count('ash_token') >= 1,
     walk: flags.has('notch:s.4') && t >= 0.02 && t < 0.5 && !refused && !!at?.walkId,
-    why: flags.has('notch:s.4') && refused ? tx('fire.say:walk_refused') : null,
+    why: flags.has('notch:s.4') && why ? txLines('fire.say:walk_refused')[WALK_REFUSED[why]] ?? null : null,
     labels: { fuel: tx('fire.ui:fuel'), night: tx('fire.ui:night'), walk: tx('fire.ui:walk') },
     walkId: at?.walkId ?? null,
   };
 }
-/** The client's `FireAt` from what it draws: the player's place and held item, and the creatures in view. */
-export function fireAt(clock: number, px: number, pz: number, held: string | null, mobs: readonly { active: boolean; id: number; x: number; z: number; def: { key: string; ai: string } }[]): FireAt {
-  let walkId: number | null = null, bd = 5, feeder = false;
+/** The client's `FireAt` from what it draws: the player's place and held item, whether the host says a small feeder of
+ *  the player's own is out (a creature in view does not say whose it is), and the creatures in view. */
+export function fireAt(clock: number, px: number, pz: number, held: string | null, feeder: boolean, mobs: readonly { active: boolean; id: number; x: number; z: number; def: { key: string; ai: string } }[]): FireAt {
+  let walkId: number | null = null, bd = 5;
   for (const m of mobs) {
     if (!m.active) continue;
     const d = Math.hypot(m.x - px, m.z - pz);
-    if (m.def.ai === 'minion' && d < 8) feeder = true;
     if (m.def.key === 'ashen_raider' && d < bd) { bd = d; walkId = m.id; }
   }
   return { clock, walkId, feeder, staff: !!held && item(held).weapon?.style === 'magic' };

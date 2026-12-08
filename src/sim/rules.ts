@@ -5,7 +5,7 @@ import { tx } from '../core/text';
 import { BLOCKS, T_DAMAGE, T_LIQUID, T_SOLID } from '../data/blocks';
 import { Item, ITEMS, item, matches, rollModifier } from '../data/items';
 import { LOOT } from '../data/loot';
-import type { NpcDef } from '../data/npcs';
+import { NPCS, type NpcDef } from '../data/npcs';
 import { SMELTS } from '../data/recipes';
 import type { Climate } from '../world/gen/climate';
 import { SPRINT, WALK } from './body';
@@ -102,8 +102,15 @@ export function itemValue(k: string): number {
   return Math.round(base * (d.weapon || d.armor || d.acc ? 3 : 1));
 }
 const NO_FLAGS: ReadonlySet<string> = new Set();
-/** What a townsperson pays for one; `flags` carry the householders' notch (docs/rpg/DESIGN.md 6.3). */
-export const sellPrice = (k: string, flags: ReadonlySet<string> = NO_FLAGS): number => notchPrice(Math.max(1, Math.floor(itemValue(k) * 0.3)), 'coins', flags, 'sell');
+/** Everything a townsperson sells for coins. */
+const SOLD = new Set(NPCS.flatMap((n) => n.goods.filter((g) => (g[2] ?? 'coins') === 'coins').map((g) => g[0])));
+/** What a townsperson pays for one; `flags` carry the householders' notch (docs/rpg/DESIGN.md 6.3). Held a coin under
+ *  the least any townsperson asks for it, so a good bought and sold back costs coins and its purchase is lees weighed in. */
+export function sellPrice(k: string, flags: ReadonlySet<string> = NO_FLAGS): number {
+  let v = notchPrice(Math.max(1, Math.floor(itemValue(k) * 0.3)), 'coins', flags, 'sell');
+  if (SOLD.has(k)) for (const n of NPCS) for (const g of goods(n, flags)) if (g[0] === k && g[2] === 'coins') v = Math.min(v, g[1] - 1);
+  return Math.max(1, v);
+}
 /** What a townsperson sells right now, as [item, price, currency]. A row's flag may name several, joined by `+`, all of
  *  which must be set (docs/rpg/DESIGN.md 6.3). */
 export function goods(n: NpcDef, flags: ReadonlySet<string>): [string, number, string][] {

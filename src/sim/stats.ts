@@ -40,6 +40,8 @@ export class PlayerStats {
   sporeAcc = 0; sporeMode = 0; carry = 0;
   /** Skill ranks (1.4): active ranks and ranks let go, forty digits each, and the bits of the eight paid for. */
   sk = SK_NONE; sl = SK_NONE; sb = 0;
+  /** Arrows loosed with Pitch since the last coal (`r6a`), and throws paid in life since the last step of overdrive (`c4`). */
+  pc = 0; dc = 0;
   /** Seconds since the last throw of a staff (`c5`: the arm comes back faster after this long), counted in `tick`; not saved. */
   lastThrowT = 0;
   /** What the old things worn or held do to the body (docs/rpg/DESIGN.md 4.2), set by `oldSet` in `recompute`. */
@@ -136,7 +138,7 @@ export class PlayerStats {
     if (this.sk !== SK_NONE) o.sk = this.sk;
     if (this.sl !== SK_NONE) o.sl = this.sl;
     if (this.sb) o.sb = this.sb;
-    if (this.spore || this.od) o.ps = { sp: this.spore, spT: this.sporeT, od: this.od };
+    if (this.spore || this.od || this.pc || this.dc) o.ps = { sp: this.spore, spT: this.sporeT, od: this.od, ...(this.pc ? { pc: this.pc } : {}), ...(this.dc ? { dc: this.dc } : {}) };
     return o;
   }
   load(d: any): void {
@@ -146,6 +148,7 @@ export class PlayerStats {
     const digits = (v: unknown): string => (typeof v === 'string' && /^[0-3]{40}$/.test(v) ? v : SK_NONE);
     this.sk = digits(d.sk); this.sl = digits(d.sl); this.sb = Number.isInteger(d.sb) ? d.sb & 255 : 0;
     this.spore = d.ps?.sp ?? 0; this.sporeT = d.ps?.spT ?? 0; this.od = d.ps?.od ?? 0;
+    this.pc = Number.isInteger(d.ps?.pc) ? Math.min(7, Math.max(0, d.ps.pc)) : 0; this.dc = Number.isInteger(d.ps?.dc) ? Math.min(4, Math.max(0, d.ps.dc)) : 0;
     this.burnT = 0; this.burnAcc = 0; this.looseT = 0; this.draw = 0; this.sporeAcc = 0; this.sporeMode = 0; this.carry = 0;
   }
 }

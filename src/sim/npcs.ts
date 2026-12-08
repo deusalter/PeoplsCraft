@@ -29,7 +29,7 @@ export class NpcSim {
     const sim = this.sim, mobs = sim.realms[0].mobs, i = this.homes.findIndex((h) => h.x === x && h.y === y && h.z === z);
     if (i < 0) return;
     const h = this.homes[i];
-    if (h.npc) { this.held(h, false); const d = NPCS.find((n) => n.key === h.npc)!; sim.sink.emit({ all: true }, ['t', tx('toast:folk_leaves', { name: d.name }), '#ff9a8a']); sim.sink.emit({ all: true }, ['t', tx('folk.leave:' + d.key), '#d8c8a0']); for (const m of mobs.list) if (m.active && m.def.key === d.mob) mobs.remove(m); sim.delFlag('npc:' + h.npc); }
+    if (h.npc) { sim.hub.emit('bedLost', h.npc); this.held(h, false); const d = NPCS.find((n) => n.key === h.npc)!; sim.sink.emit({ all: true }, ['t', tx('toast:folk_leaves', { name: d.name }), '#ff9a8a']); sim.sink.emit({ all: true }, ['t', tx('folk.leave:' + d.key), '#d8c8a0']); for (const m of mobs.list) if (m.active && m.def.key === d.mob) mobs.remove(m); sim.delFlag('npc:' + h.npc); }
     this.homes.splice(i, 1); this.sync();
   }
   /** A bed whose townsperson lives there carries the pot and the slab (plan C row 17); the block swaps back when they go. */

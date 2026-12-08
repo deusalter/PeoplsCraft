@@ -10,10 +10,10 @@ export interface NpcDef {
 export const NPCS: NpcDef[] = [
   { key: 'wayfinder', mob: 'n_wayfinder', name: 'Desik', need: {}, why: tx('folk.why:wayfinder'),
     lines: txLines('folk.housed:wayfinder'),
-    goods: [['torch', 2], ['bedroll', 20], ['recall_stone', 180], ['arrow', 1], ['oak_planks', 1], ['salve', 14], ['lantern', 10, 'coins', 'notch:h.1'], ['recall_stone', 120, 'coins', 'notch:h.3']] },
+    goods: [['torch', 2], ['bedroll', 20], ['recall_stone', 180], ['arrow', 2], ['oak_planks', 2], ['salve', 14], ['lantern', 10, 'coins', 'notch:h.1'], ['recall_stone', 120, 'coins', 'notch:h.3']] },
   { key: 'provisioner', mob: 'n_provisioner', name: 'Vāhak', need: { coins: 40 }, why: tx('folk.why:provisioner'),
     lines: txLines('folk.housed:provisioner'),
-    goods: [['cooked_meat', 8], ['apple', 3], ['stew', 12], ['arrow', 1], ['fiber', 2], ['hide', 6], ['feather', 4], ['coal', 4], ['skyfruit', 60, 'coins', 'dim:2'], ['glow_broth', 40, 'coins', 'dim:1+notch:h.1'], ['skyfruit', 40, 'coins', 'dim:2+notch:h.3']] },
+    goods: [['cooked_meat', 8], ['apple', 3], ['stew', 12], ['arrow', 2], ['fiber', 2], ['hide', 6], ['feather', 4], ['coal', 4], ['skyfruit', 60, 'coins', 'dim:2'], ['glow_broth', 40, 'coins', 'dim:1+notch:h.1'], ['skyfruit', 40, 'coins', 'dim:2+notch:h.3']] },
   { key: 'smith', mob: 'n_smith', name: 'Kammār', need: { flag: 'craft:anvil' }, why: tx('folk.why:smith'),
     lines: txLines('folk.housed:smith'),
     goods: [['iron_bar', 14], ['coal', 4], ['barbed_arrow', 3], ['iron_bracer', 90], ['gold_bar', 40], ['lantern', 12], ['cinder_bar', 70, 'coins', 'boss:2'], ['umbrite_bar', 140, 'coins', 'boss:4'], ['ember_arrow', 6, 'coins', 'boss:2'], ['lumenite', 50, 'coins', 'notch:h.1'], ['ember_arrow', 4, 'coins', 'boss:2+notch:h.3']] },
@@ -42,7 +42,8 @@ export function folkTradeLine(who: string, trade: 'bought' | 'sold' | 'short'): 
 
 /** What a townsperson says when trade opens (text/README.md, the `folk` surfaces): the first trade of the crew with them
  *  (`folk.meet`), then once each the first trade after the first kill of each of the eight that has a line
- *  (`folk.stage:<who>.<n>`), and the Deserter's line on the burrower once `boss:2` is set; otherwise what the hour
+ *  (`folk.stage:<who>.<n>`), the Deserter's line on the burrower once `boss:2` is set, and from householder notch 3 what
+ *  each of the eight killed let loose (`folk.loose:<who>.<n>`); otherwise what the hour
  *  holds (`folkHour`); otherwise `null`, an ordinary line. `told` is the crew's flag the host sets as the line is said,
  *  so that the line is said once for the crew. Only the host chooses a line said once, and it sends the player that
  *  line with the open shop: a client's flags lag the host's by up to a step. */
@@ -51,6 +52,8 @@ export function folkOccasion(who: string, flags: ReadonlySet<string>, event: str
   if (!flags.has(t('meet')) && hasText('folk.meet:' + who)) return { id: 'folk.meet:' + who, told: t('meet') };
   for (let n = 1; n <= 8; n++) if (flags.has('boss:' + n) && !flags.has(t(String(n))) && hasText('folk.stage:' + who + '.' + n)) return { id: 'folk.stage:' + who + '.' + n, told: t(String(n)) };
   if (who === 'deserter' && flags.has('boss:2') && !flags.has(t('burrower'))) return { id: 'folk.extra:deserter.burrower', told: t('burrower') };
+  // householder notch 3 (docs/rpg/DESIGN.md 6.2): what each killing let loose, once for the crew for each of the eight killed
+  if (flags.has('notch:h.3')) for (let n = 1; n <= 8; n++) if (flags.has('boss:' + n) && !flags.has(t('loose' + n)) && hasText('folk.loose:' + who + '.' + n)) return { id: 'folk.loose:' + who + '.' + n, told: t('loose' + n) };
   const h = folkHour(who, event, night);
   return h ? { id: h } : null;
 }

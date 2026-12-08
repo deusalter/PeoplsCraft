@@ -65,3 +65,35 @@ test('the sitter\'s armour; a sitter killed is gone: bed empty, hold over, h -15
   assert.equal(mourned(r.sim, 'smith'), false, 'eight days on, a smith may move in again');
   assert.equal(mourned(r.sim, 'tinker'), false, 'another trade never was');
 });
+
+test('after a sitter is killed no townsperson of that trade moves into the empty bed for 8 days, then one does', () => {
+  const { r, a } = sitRig([1], { flags: ['boss:3', 'craft:anvil'], npcs: ['smith', 'wayfinder', 'apothecary', 'beastcaller'] });
+  assert.equal(charge(r, a, 1, 'heartroot'), true);
+  r.to(0.5199); r.second(); quiet(r);
+  r.to(0.53); r.second();
+  a.modes.god = true;
+  const s = sitterBody(r.sim, 'smith')!, realm = r.sim.realms[0], h = r.sim.shared.homes[0], day = Math.floor(r.sim.shared.clock);
+  // the room of the smith's bed: plank walls and roof round 3 x 3 x 3 of air, a door and a torch
+  for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) for (let dy = 0; dy <= 3; dy++) {
+    if (!dx && !dz && !dy) continue;
+    const wall = Math.abs(dx) === 2 || Math.abs(dz) === 2 || dy === 3;
+    r.ground.setBlock(h.x + dx, h.y + dy, h.z + dz, wall ? B.oak_planks : 0);
+  }
+  r.ground.setBlock(h.x + 2, h.y, h.z, B.door_z); r.ground.setBlock(h.x + 2, h.y + 1, h.z, B.door_z);
+  r.ground.setBlock(h.x - 1, h.y, h.z - 1, B.torch);
+  const moon = realm.mobs.spawn('moonspawn', s.x + 2, s.y + 0.05, s.z)!;
+  s.hp = 1;
+  sitterTouched(realm, moon, s);
+  assert.equal(h.npc, null, 'the bed stands empty');
+  assert.equal(r.sim.npcs.check(h.x, h.y, h.z), null, 'and its room is a home');
+  const housed = (): string[] => r.sim.shared.homes.map((q) => q.npc).filter((k): k is string => !!k).sort();
+  for (const t of [1.3, 4.3, 7.3]) {
+    r.sim.shared.clock = day + t; r.run(360);
+    assert.equal(h.npc, null, `${t - 0.3} days on, the bed is still empty`);
+    assert.equal(r.sim.flags.has('npc:smith'), false);
+  }
+  assert.deepEqual(housed(), ['apothecary', 'beastcaller', 'wayfinder'], 'the other trades keep their beds');
+  r.sim.shared.clock = day + 8.3; r.run(360);
+  assert.equal(h.npc, 'smith', 'eight days on, a smith moves in');
+  assert.equal(r.sim.flags.has('npc:smith'), true);
+});

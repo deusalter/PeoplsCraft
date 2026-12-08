@@ -3,7 +3,8 @@
 // once is said once for the crew: the host sets its flag when trade opens, and the next trade, by anyone, says the next.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { hasText, tx } from '../../src/core/text';
+import { hasText, textIds, tx } from '../../src/core/text';
+import { MOB_LIST } from '../../src/data/mobs';
 import { NPCS, folkHour, folkOccasion } from '../../src/data/npcs';
 import { talk } from '../../src/sim/actions';
 import { crew, put, toasts } from './codexlib';
@@ -99,4 +100,65 @@ test('a townsperson whose bed is broken says the leaving line to the crew as the
   assert.ok(t.indexOf(tx('folk.leave:smith')) > t.indexOf(tx('toast:folk_leaves', { name: NPCS.find((n) => n.key === 'smith')!.name })), 'after the toast that she leaves');
   assert.ok(!r.sim.flags.has('npc:smith'));
   for (const n of NPCS) assert.ok(hasText('folk.leave:' + n.key) && hasText('folk.idle:' + n.key), n.key);
+});
+
+test('householder notch 3: each townsperson tells once what each killing let loose, and the eight killed open their born step', () => {
+  assert.equal(id('smith', ['told:smith.meet', 'boss:1', 'told:smith.1', 'boss:5', 'told:smith.5']), null, 'nothing loose before the notch');
+  const f = ['told:smith.meet', 'boss:1', 'told:smith.1', 'boss:5', 'told:smith.5', 'notch:h.3'];
+  assert.equal(id('smith', f), 'folk.loose:smith.1');
+  assert.equal(id('smith', [...f, 'told:smith.loose1']), 'folk.loose:smith.5');
+  assert.equal(id('smith', [...f, 'told:smith.loose1', 'told:smith.loose5']), null);
+  assert.equal(id('deserter', ['told:deserter.meet', 'boss:2', 'told:deserter.burrower', 'notch:h.3']), null, 'the Deserter has none');
+  for (const n of NPCS) if (n.key !== 'deserter') for (let k = 1; k <= 8; k++) assert.ok(hasText(`folk.loose:${n.key}.${k}`), `folk.loose:${n.key}.${k}`);
+
+  const r = crew({ flags: ['started', 'boss:1', 'boss:4', 'npc:wayfinder'] });
+  r.sim.codex.tick();
+  assert.ok(!r.sim.flags.has('cx:b_colossus.born'), 'no born step before the notch');
+  r.sim.addFlag('notch:h.3');
+  r.sim.codex.tick();
+  assert.ok(r.sim.flags.has('cx:b_colossus.born') && r.sim.flags.has('cx:b_sporemother.born'), 'the born step of each one killed');
+  assert.ok(!r.sim.flags.has('cx:b_maw.born'), 'not of one alive');
+  const m = put(r, 'n_wayfinder', 2.5, r.store.top, 2.5);
+  for (let i = 0; i < 5; i++) talk(r.sim, r.a, m.id);
+  assert.ok(r.sim.flags.has('told:wayfinder.loose1') && r.sim.flags.has('told:wayfinder.loose4'), 'said at the counter');
+});
+
+test('what boss:4 and boss:6 let loose is told as the game has it: their kinds come up near a gate on this side, and none says they stay away', () => {
+  const ids = [...NPCS.filter((n) => n.key !== 'deserter').flatMap((n) => [`folk.loose:${n.key}.4`, `folk.loose:${n.key}.6`]), 'eight.born:b_sporemother', 'eight.born:b_luminarch'];
+  for (const k of ids) assert.doesNotMatch(tx(k), /nothing new|no new kind|stay far off|went quiet|thinner/, k);
+  for (const k of ['eight.born:b_sporemother', 'eight.born:b_luminarch']) assert.match(tx(k), /gate/, k);
+});
+
+const told = (): string[] => textIds().filter((k) => /^(folk\.[a-z]+:|eight\.born:)/.test(k));
+
+test('no householder says they went Under: none of them has seen it', () => {
+  for (const k of told()) assert.doesNotMatch(tx(k), /\b(I|we) (\w+ ){0,2}(walked|went|go|gone|been)( down)? Under\b/i, k);
+  // what Guhamat's death let loose is its host coming up by a gate, not its host going hungry below
+  for (const n of NPCS) if (hasText(`folk.loose:${n.key}.4`)) assert.doesNotMatch(tx(`folk.loose:${n.key}.4`), /nothing to eat|hungry|nothing grew/, n.key);
+});
+
+test('the smith tells of Antar after Guhamāt as her counter has it: she sells the bars from boss:4', () => {
+  const smith = NPCS.find((n) => n.key === 'smith')!;
+  assert.ok(smith.goods.some(([k, , , f]) => k === 'umbrite_bar' && f === 'boss:4'), 'Antar Bar on sale from boss:4');
+  assert.doesNotMatch(tx('folk.loose:smith.4'), /nobody has found|no more|none of that metal/, 'folk.loose:smith.4');
+  assert.match(tx('folk.loose:smith.4'), /Antar/);
+});
+
+test('what a march takes is told as the game has it: what draws comes out of a chest, the chest and the worked pieces stay', () => {
+  const ids = [...NPCS.map((n) => `folk.loose:${n.key}.2`).filter(hasText), 'eight.born:b_maw'];
+  for (const k of ids) assert.doesNotMatch(tx(k), /worked piece[^.]*burn|burn[^.]*worked piece|carry off chests|what (is|was) in (a|the) chests?/, k);
+});
+
+test('the hardening after each kill is told as the game has it: hostile kinds only, a step at a time, and nothing else changes', () => {
+  for (const k of told()) assert.doesNotMatch(tx(k), /\bevery (animal|beast|kind)\b|\bthe (animals|beasts)\b[^.]*\b(harder|longer|more)\b|two blows where|hide comes off thicker|feed a small one longer|charm does less/i, k);
+});
+
+test('what boss:5 let loose is told as the game has it: Jatu out over open ground at night, aimed as any feeder aims', () => {
+  for (const k of told()) assert.doesNotMatch(tx(k), /shines?\b[^.]*\bbelt|drying racks?|birds off/i, k);
+});
+
+test('the dark night is told as the game has it: the moon\'s kinds come up beside the usual night packs, which are not kept off', () => {
+  // the moon raises its own rules threefold (spawn.ts weightOf) and holds none of the others back
+  assert.ok(MOB_LIST.some((d) => d.hostile && d.spawn?.some((s) => s.where === 'surface' && s.time === 'night' && !s.event && !s.flag)), 'a night pack with no event');
+  for (const k of told()) assert.doesNotMatch(tx(k), /(every|all the) other (pack|kind)s? (stayed|kept) (off|away)|nothing else came/i, k);
 });

@@ -363,7 +363,8 @@ export class MobSim {
             if (m.atkCd <= 0 && !(m.st & (MS_DOWN | MS_GRIP)) && dist < want * 1.3 && this.canSee(m, pl)) {
               m.atkCd = d.rate ?? 2; m.atk = 0.3;
               const ox = m.x, oy = m.y + m.h * 0.8, oz = m.z, tl = Math.hypot(dx, dy + p.h * 0.6 - m.h * 0.8, dz) || 1;
-              realm.proj.fire(d.proj!, ox, oy, oz, dx / tl, (dy + p.h * 0.6 - m.h * 0.8) / tl + 0.03, dz / tl, d.dmg * m.dmgMul, null);
+              const pr = realm.proj.fire(d.proj!, ox, oy, oz, dx / tl, (dy + p.h * 0.6 - m.h * 0.8) / tl + 0.03, dz / tl, d.dmg * m.dmgMul, null);
+              if (pr) pr.of = d.key;
               realm.sound('shoot', 0.6, d.voice ?? 1, m.x, m.y, m.z);
             }
           }
@@ -379,7 +380,8 @@ export class MobSim {
             if (ranged && m.atkCd <= 0 && !(m.st & (MS_DOWN | MS_GRIP)) && dist < (d.range ?? 9) * 1.4 && this.canSee(m, pl)) {
               m.atkCd = d.rate ?? 2;
               const tl = Math.hypot(dx, dy + p.h * 0.5 - m.h * 0.5, dz) || 1;
-              realm.proj.fire(d.proj!, m.x, m.y + m.h * 0.5, m.z, dx / tl, (dy + p.h * 0.5 - m.h * 0.5) / tl, dz / tl, d.dmg * m.dmgMul, null);
+              const pr = realm.proj.fire(d.proj!, m.x, m.y + m.h * 0.5, m.z, dx / tl, (dy + p.h * 0.5 - m.h * 0.5) / tl, dz / tl, d.dmg * m.dmgMul, null);
+              if (pr) pr.of = d.key;
               realm.sound('shoot', 0.5, (d.voice ?? 1) * 1.2, m.x, m.y, m.z);
             }
           } else if (m.hang && m.home) {

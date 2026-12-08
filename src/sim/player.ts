@@ -157,7 +157,7 @@ export function hurtPlayer(sim: Sim, p: SimPlayer, dmg: number, fx: number, fz: 
   p.hurtTick = sim.tick; wake(p);
   if (from || cause === SHOT) p.fightT = sim.tick;
   if (kind === 'fire') applyPlayer(sim, p, 'burn', BURN_S); else if (kind === 'loose') applyPlayer(sim, p, 'loose', LOOSE_S);
-  if (from) sporeHit(sim, p, from);
+  if (from) sporeHit(sim, p, from.def.key);
   // the knock carries the body farther than its own legs would: the movement check allows for it
   if (knock > 0) p.speedBudget += 2;
   sim.sink.send(p.slot, { t: 'hurt', dmg: took, fx, fz, knock, cause, k: harmIndex(kind) });
@@ -262,11 +262,17 @@ export function useBed(sim: Sim, p: SimPlayer, x: number, y: number, z: number):
   p.bed = [x, y, z]; p.statsDirty = true;
   if (!sim.isNight()) { tell(tx('toast:bed_set'), '#b8f070'); return; }
   if (sim.realms[0].mobs.nearestHostile(b.x, b.y, b.z, 14) || sim.events.active) { tell(tx('toast:no_rest'), '#ff9a8a'); return; }
+  if (heldTonight(sim)) { tell(tx('toast:no_rest_held'), '#ff9a8a'); return; }
   p.sleeping = true; p.sleepAt = [b.x, b.y, b.z];
   sim.codex.rested(sim.realms[0].getBlock(x, y, z));
   nightCheck(sim);
 }
 
+/** Whether a stone is held tonight (11.2): its night is the crew's work, so sleep never jumps it. */
+function heldTonight(sim: Sim): boolean {
+  const n = sim.shared.night;
+  return !!n && n.day === Math.floor(sim.shared.clock) && !!n.held?.length;
+}
 /** A player slept the night through: the clock passed first light while they slept, or the night was jumped with them
  *  asleep (docs/rpg/DESIGN.md 2.3 overdrive, 1.4 let-go points). Whether the bed was their own is for each to judge. */
 function slept(sim: Sim, p: SimPlayer): void { sleptStates(sim, p); dawnPoints(sim, p); }
@@ -291,6 +297,7 @@ function nightCheck(sim: Sim): void {
     return;
   }
   restTold.delete(sim);
+  if (heldTonight(sim)) return;
   sim.shared.clock = Math.floor(sim.shared.clock) + 1.02;
   for (const q of all) { slept(sim, q); wake(q); q.stats.buffs.set('dawn', 180); q.stats.recompute(q.inv); }
   sim.sink.emit({ dim: 0 }, ['n', tx('banner:morning'), tx('banner.sub:morning'), '#ffe9a8']);

@@ -113,15 +113,26 @@ export function planAt(kind: StoreKind, o: Cell, rx: number, rz: number, seed: n
     plan.elder = [ex, q.y + 3, ez];
   } else if (kind === 'quarry_store') {
     if (!cl) return null;
-    const { d, p } = quarryAxes(x, z, cl), y = o[1];
+    const { d, p } = quarryAxes(x, z, cl), top = o[1];
     const at = (a: number, b: number): [number, number] => [x + a * d[0] + b * p[0], z + a * d[1] + b * p[1]];
+    const ground = (a: number, b: number): number => { const [cx, cz] = at(a, b); return cl.heightAt(cx, cz); };
     const box = (a0: number, a1: number, b0: number, b1: number): [number, number, number, number] => {
       const [ux, uz] = at(a0, b0), [vx, vz] = at(a1, b1);
       return [Math.min(ux, vx), Math.min(uz, vz), Math.max(ux, vx), Math.max(uz, vz)];
     };
-    // the cut runs from the back face's middle cell into the rock, then the two rooms lie beyond it
-    const [c0, c1, c2, c3] = box(7, 40, -1, 1);
-    plan.halls.push({ x0: c0, z0: c1, x1: c2, z1: c3, y0: y + 1, y1: y + 3 });
+    // the rooms lie low enough that the rock stands to their roofs' shell; the cut steps down to them a stride at a time
+    let under = Infinity;
+    for (let a = 40; a <= 64; a++) for (let b = -5; b <= 5; b++) under = Math.min(under, ground(a, b));
+    const y = Math.min(top, under - 6);
+    if (top - y > QUARRY_DROP) return null;
+    const floor = (a: number): number => Math.max(y + 1, top + 1 - Math.max(0, a - 7));
+    // the cut runs from the back face's middle cell into the rock, then the two rooms lie beyond it; a stride that steps
+    // down is a stride taller, so the step above leaves the head room it had
+    for (let a = 7; a <= 40; a++) {
+      const [c0, c1, c2, c3] = box(a, a, -1, 1), y0 = floor(a), y1 = floor(a - 1) + 2;
+      for (let b = -2; b <= 2; b++) if (ground(a, b) < y1 + 1) return null;
+      plan.halls.push({ x0: c0, z0: c1, x1: c2, z1: c3, y0, y1 });
+    }
     for (const [a, fit] of [[45, false], [59, true]] as const) { const [cx, cz] = at(a, 0); plan.rooms.push(room(cx, y + 1, cz, fit)); }
     plan.halls.push(hall(plan.rooms[0], plan.rooms[1], y + 1, y + 3));
     // three housings left unfinished in room 0, each a 3 x 3 x 2 of half-dressed stone with one dressed face
@@ -157,6 +168,9 @@ export function planAt(kind: StoreKind, o: Cell, rx: number, rz: number, seed: n
   return plan;
 }
 
+/** How far below the quarry's floor a Quarry Store's rooms may lie: the 32 strides of its cut step down one each. */
+export const QUARRY_DROP = 32;
+
 /** Inside a room or a passage of the plan: air in the build. */
 function inside(plan: StorePlan, x: number, y: number, z: number): boolean {
   for (const q of plan.rooms) if (x >= q.x && x < q.x + q.w && z >= q.z && z < q.z + q.d && y >= q.y && y < q.y + q.h) return true;
@@ -185,7 +199,8 @@ export function buildStore(w: ChunkWriter, plan: StorePlan): void {
   for (const q of plan.rooms) each(q.x - 1, q.y - 1, q.z - 1, q.x + q.w, q.y + q.h, q.z + q.d, wall);
   for (const h of plan.halls) each(h.x0 - 1, (h.floor ? h.y0 : h.y0) - 1, h.z0 - 1, h.x1 + 1, h.y1 + 1, h.z1 + 1, wall);
   for (const [cx, cy, cz] of plan.cut) each(cx - 1, cy - 1, cz - 1, cx + 1, cy + 1, cz + 1, (x, y, z) => { if (!inside(plan, x, y, z) && !plan.cut.some((c) => c[0] === x && c[1] === y && c[2] === z)) w.set(x, y, z, cutShell); });
-  const air = (x: number, y: number, z: number): void => { if (inside(plan, x, y, z) && !inFitted(plan, x, y, z)) w.set(x, y, z, 0); };
+  // a passage stops at a fitted room's shell; the room's own inside is cleared like any other
+  const air = (x: number, y: number, z: number): void => { if (inside(plan, x, y, z) && (roomAt(plan, x, y, z) >= 0 || !inFitted(plan, x, y, z))) w.set(x, y, z, 0); };
   for (const q of plan.rooms) each(q.x, q.y, q.z, q.x + q.w - 1, q.y + q.h - 1, q.z + q.d - 1, air);
   for (const h of plan.halls) each(h.x0, h.y0, h.z0, h.x1, h.y1, h.z1, air);
   for (const [cx, cy, cz] of plan.cut) each(cx, cy, cz, cx, cy, cz, (x, y, z) => w.set(x, y, z, 0));

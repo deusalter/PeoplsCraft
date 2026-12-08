@@ -57,6 +57,8 @@ export class BlockClient implements DigHost, EditHost {
   reach(): number { return rules.reach(this.d.me.stats, this.d.me.modes); }
   /** `x`, `y`, `z`: the cell, so a block a throw loosened breaks as fast here as on the host (docs/rpg/DESIGN.md 2.7). */
   breakTime(id: number, x?: number, y?: number, z?: number): number { const m = this.d.me; return rules.breakTime(id, m.inv, m.stats, m.modes, this.d.body, x !== undefined && !!this.d.loose?.(x, y!, z!)); }
+  /** Does the held item take the block's drops, with the player's ranks (Hard edge), as the host asks? */
+  harvests(id: number): boolean { const m = this.d.me; return rules.canHarvest(id, m.inv, m.stats); }
   onDigTick(x: number, y: number, z: number, id: number, nx: number, ny: number, nz: number): void { this.d.view.digTick(x, y, z, id, nx, ny, nz); }
   onDig(on: boolean, x: number, y: number, z: number): void { this.d.session.act({ t: 'dig', on, x, y, z }); }
   /** Auto-tool: when mining starts with a tool (or nothing) in hand, select the best hotbar tool for the block. */

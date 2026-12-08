@@ -10,7 +10,7 @@ import { clock } from '../kit/font/measure';
 import type { KeyEv } from '../kit/node';
 import { type GroundSource, type GroundTone, KeptPicture, type StorePlanView, chartUnit, groundJob, storeJob } from '../kit/parts/chart';
 import { CHART_H, CHART_W, type ChartThing, type MapRow, type MapView, type PlaceGlyph, mapScreen } from '../kit/screens/play/mapview';
-import type { MapModel } from '../models/map';
+import { type MapModel, placesPending } from '../models/map';
 import type { PlayGame } from './game';
 import { type PlayWindow, makeHost } from './host';
 
@@ -344,7 +344,8 @@ export function mapWindow(g: PlayGame, close: () => void): PlayWindow {
       return mapScreen(view, u);
     },
     rev: () => {
-      if (now() - modelAt > MODEL_MS) refresh();
+      // places left unworked by the last model (placesPending) are worked on every frame until done
+      if (now() - modelAt > MODEL_MS || placesPending()) refresh();
       work();
       const blink = m.pings.length ? Math.floor(now() / 300) & 1 : 0;
       return `${pic.rev}|${stamp}|${blink}|${builtRev}`;

@@ -28,6 +28,8 @@ export interface PlayGame {
   readonly player: Player;
   readonly icons: Icons;
   readonly clock: number;
+  /** Whether the host says a small feeder of the player's own is out: a fire refuses its walk then. */
+  readonly feeder: boolean;
   readonly dim: number;
   /** Where the world was first come into, x and z: where Travel takes one with no bed. */
   readonly worldSpawn: readonly [number, number];

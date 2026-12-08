@@ -33,8 +33,10 @@ export interface StructType {
    *  it, without the part that looks at the row's own origins in other regions. */
   fits?(x: number, z: number, cl: Climate | null, seed: number, gen: number, base: boolean): boolean;
   /** Where the crew comes on it: the event of `cx:site:<key>.seen` fires within `dist` strides of `point` (the origin when
-   *  absent; null where the build has not set what its sight names), in worlds of generator version `since` or later. */
-  sight?: { dist: number; since?: number; point?(o: Vec3, cl: Climate | null, seed: number, gen: number): Vec3 | null };
+   *  absent; null where the build has not set what its sight names), in worlds of generator version `since` or later.
+   *  `near`: the farthest `point` lies from the origin in x and in z, so that a region whose drawn place is farther off is
+   *  passed over without the rest of its test; a row with a point and no `near` has every region within reach tested. */
+  sight?: { dist: number; since?: number; near?: number; point?(o: Vec3, cl: Climate | null, seed: number, gen: number): Vec3 | null };
   build(w: ChunkWriter, x: number, y: number, z: number, r: Rnd, cl: Climate | null, seed: number, gen: number): void;
 }
 
@@ -407,6 +409,8 @@ export const STRUCTS: StructType[] = [
         if (o && near(o, x, z, 2 * 72 + 2)) return false;
       }
       if (!cl) return true;
+      // the rock holds the cut and the rooms: a store that would hang out of the ground is not made
+      if (!planAt('quarry_store', q, rx, rz, seed, cl, gen)) return false;
       const { d } = quarryAxes(x, z, cl), line: [number, number][] = [];
       for (let a = 7; a <= 64; a += 4) line.push([x + a * d[0], z + a * d[1]]);
       for (const u of STRUCTS) {
@@ -692,7 +696,13 @@ export function sightRows(dim: number, gen: number): StructType[] {
 export function sightNear(t: StructType, x: number, y: number, z: number, seed: number, cl: Climate | null, gen: number, slack = 0): { o: Vec3; rx: number; rz: number } | null {
   const s = t.sight!, d = s.dist + slack;
   let hit: { o: Vec3; rx: number; rz: number } | null = null;
+  const far = s.point ? s.near : 0;
   regionsNear(t, x, z, (t.long ? t.reach! : t.radius) + d, (rx, rz) => {
+    if (far !== undefined) {
+      // the full test of a site draws its neighbours and may walk a line: a place out of range needs none of it
+      const q = place(t, rx, rz, seed, cl, gen);
+      if (!q || Math.abs(q[0] + 0.5 - x) > far + d || Math.abs(q[2] + 0.5 - z) > far + d) return false;
+    }
     const o = structAt(t, rx, rz, seed, cl, gen), p = o && (s.point ? s.point(o, cl, seed, gen) : o);
     if (!o || !p || (p[0] + 0.5 - x) ** 2 + (p[1] + 0.5 - y) ** 2 + (p[2] + 0.5 - z) ** 2 > d * d) return false;
     hit = { o, rx, rz };

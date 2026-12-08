@@ -1,10 +1,11 @@
 // Older animals: the elder job and its target rule (docs/rpg/DESIGN.md 8).
 import { DIMS } from '../data/dims';
 import { MOB_LIST, type MobDef } from '../data/mobs';
+import { MS_DOWN, MS_GRIP } from '../data/states';
 import { type ElderSite, elderSites } from '../world/gen/elders';
-import { type AttackRunner, type ElderState, runAttack } from './boss';
+import { type AttackRunner, type ElderState, floorNear, runAttack } from './boss';
 import { dayAmount } from './clock';
-import type { Mob } from './mobs';
+import { HURT_LOCK, type Mob } from './mobs';
 import { active, type SimPlayer } from './player';
 import type { Realm } from './realm';
 import type { Sim } from './sim';
@@ -40,6 +41,8 @@ interface Body {
   sunk: boolean; farAt: number; woke: boolean;
   /** Ticks to the next grinding sound (Store Silahādak). */
   grind: number;
+  /** The pack that roosts with it, each body with the place it hangs at while the older animal holds. */
+  pack: [Mob, number, number, number][];
 }
 
 export function newElderState(): ElderState {
@@ -79,7 +82,8 @@ export class ElderSim {
       for (const q of realm.players) if (Math.hypot(q.body.x - m.x, q.body.y - m.y, q.body.z - m.z) <= GONE_R) { near = true; break; }
       if (near) b.nearAt = tick;
       const e = m.def.elder!;
-      if ((tick - b.nearAt) / 60 >= GONE_S || (e.hours === 'night' && !sim.isNight())) { realm.mobs.remove(m); this.bodies.delete(site); continue; }
+      // one caught under the open sky at first light stays for the sun to take (step); one under cover goes back down
+      if ((tick - b.nearAt) / 60 >= GONE_S || (e.hours === 'night' && !sim.isNight() && !this.underSky(realm, m))) { realm.mobs.remove(m); this.bodies.delete(site); continue; }
       this.second(realm, m, b);
     }
     for (const realm of sim.realms) {
@@ -98,6 +102,9 @@ export class ElderSim {
       if (d && d.elder!.sort === 2 && today(sim) - k[site] >= RETURN_DAYS) { delete k[site]; del.push(site); }
     }
     if (del.length) { sim.rpgRev++; sim.sink.broadcast({ t: 'elders', l: [], del }); sim.deps.requestSave(); }
+  }
+  private underSky(realm: Realm, m: Mob): boolean {
+    return !!DIMS[realm.dim].hasSky && realm.light.sky(Math.floor(m.x), Math.floor(m.y + 1), Math.floor(m.z)) >= 14;
   }
   private realmOf(m: Mob): Realm | null {
     for (const r of this.sim.realms) if (r.mobs.list.includes(m)) return r;
@@ -166,8 +173,9 @@ export class ElderSim {
     m.noclip = false;
     const e = d.elder!;
     this.of.set(m, { site, x: sx + 0.5, y: sy + 0.05, z: sz + 0.5, nearAt: sim.tick, hp0, dm0, lowAt: -1, chooseAt: -1e9, hist: [{}, {}, {}, {}], last: new Map(), added: [],
-      sunk: e.attacks.some((a) => a.t === 'rise'), farAt: sim.tick, woke: d.key !== 'elder_bat' && d.key !== 'elder_shard', grind: 0 });
+      sunk: e.attacks.some((a) => a.t === 'rise'), farAt: sim.tick, woke: d.key !== 'elder_bat' && d.key !== 'elder_shard', grind: 0, pack: [] });
     this.bodies.set(site, m);
+    if (e.adds?.roost) for (const q of this.adds(realm, m, e.adds.mob, e.adds.roost)) this.of.get(m)!.pack.push([q, q.x, q.y, q.z]);
     return m;
   }
   /** 8.2 More players, the harm of the last 4 s, the adds that stand with it. */
@@ -203,14 +211,15 @@ export class ElderSim {
     m.hp = frac * m.maxHp;
     m.dmgMul = b.dm0 * (1 + 0.1 * (n - 1));
   }
-  adds(realm: Realm, m: Mob, key: string, n: number): void {
-    const rnd = this.sim.rnd;
-    if (realm.mobs.count((q) => q.def.key === key && q.of === m.id) >= 7) return;
+  adds(realm: Realm, m: Mob, key: string, n: number): Mob[] {
+    const rnd = this.sim.rnd, out: Mob[] = [];
+    if (realm.mobs.count((q) => q.def.key === key && q.of === m.id) >= 7) return out;
     for (let i = 0; i < n; i++) {
       const an = rnd() * 6.283, sx = m.x + Math.cos(an) * (m.hw + 2), sz = m.z + Math.sin(an) * (m.hw + 2);
       const s = realm.mobs.spawn(key, sx, m.y + 0.5, sz);
-      if (s) { s.of = m.id; s.dmgMul = m.dmgMul / (1 + 0.1 * (m.es!.n - 1)); s.tp = m.tp; }
+      if (s) { s.of = m.id; s.dmgMul = m.dmgMul / (1 + 0.1 * (m.es!.n - 1)); s.tp = m.tp; out.push(s); }
     }
+    return out;
   }
   /** An older animal died with a kill: its site goes into `shared.elders` with the day (8.2 Return). */
   killedAt(m: Mob): void {
@@ -221,6 +230,7 @@ export class ElderSim {
     this.killed[site] = day;
     sim.rpgRev++;
     sim.sink.broadcast({ t: 'elders', l: [[site, day]] });
+    sim.hub.emit('elderKilled', site, m.def.key);
     sim.deps.requestSave();
   }
 
@@ -231,35 +241,53 @@ export class ElderSim {
     if (!b || !es || !e) return null;
     const pl = m.tp, fly = m.def.ai === 'flyer';
     // the sun takes a quarter of a shade's life a second in full daylight (8.2)
-    if (e.hours === 'night' && (sim.tick + m.id) % 15 === 0) m.burn = DIMS[realm.dim].hasSky && dayAmount(sim.shared.clock, realm.dim) > 0.75 && realm.light.sky(Math.floor(m.x), Math.floor(m.y + 1), Math.floor(m.z)) >= 14;
+    if (e.hours === 'night' && (sim.tick + m.id) % 15 === 0) m.burn = dayAmount(sim.shared.clock, realm.dim) > 0.75 && this.underSky(realm, m);
     if (e.hours === 'night' && m.burn) {
       m.hp -= dt * m.maxHp * 0.25; m.hurt = 0.1;
       if (m.hp <= 0) { realm.mobs.remove(m); this.bodies.delete(b.site); return [0, 0]; }
     }
-    const hold = (): [number, number] => { m.x = b.x; m.y = b.y; m.z = b.z; m.vx = m.vy = m.vz = 0; return [0, 0]; };
-    // Mahakaddam: lies sunk until a body comes within 4, sinks again after 6 s with none within 8
+    const hold = (): [number, number] => {
+      m.x = b.x; m.y = b.y; m.z = b.z; m.vx = m.vy = m.vz = 0;
+      for (const [q, x, y, z] of b.pack) if (q.active) { q.x = x; q.y = y; q.z = z; q.vx = q.vy = q.vz = 0; q.tp = null; }
+      return [0, 0];
+    };
+    // a blow from beyond its reach rises or wakes it all the same, on the striker or the player nearest the blow
+    const struck = m.hurt > 0 ? this.striker(realm, m) : null;
+    // Mahakaddam: lies sunk until a body comes within 4, sinks again after 6 s with none within 8 and no blow
     if (b.sunk) {
-      const q = this.nearest(realm, m, 4);
+      const q = this.nearest(realm, m, 4) ?? struck;
       if (!q) return hold();
       b.sunk = false; b.farAt = sim.tick; m.tp = q;
       const rise = e.attacks.find((a) => a.t === 'rise')!;
       es.atk = rise; es.t = 0; es.step = 0; es.kind = 'rise';
       realm.sound('slam', 0.8, 0.5, m.x, m.y, m.z);
     } else if (e.attacks.some((a) => a.t === 'rise') && !es.atk) {
-      if (this.nearest(realm, m, 8)) b.farAt = sim.tick;
+      if (this.nearest(realm, m, 8) || m.hurt > 0) b.farAt = sim.tick;
       else if (sim.tick - b.farAt >= 360) { b.sunk = true; b.x = m.x; b.y = m.y; b.z = m.z; return hold(); }
     }
     // Mahajat hangs under its roost until a player passes within 16 below; Spire Sakal stands as a spire until one comes within 8
     if (!b.woke) {
-      const r = m.def.key === 'elder_bat' ? 16 : 8, q = this.nearest(realm, m, r);
-      if (!q || (m.def.key === 'elder_bat' && q.body.y > m.y)) return hold();
+      const r = m.def.key === 'elder_bat' ? 16 : 8, n = this.nearest(realm, m, r);
+      const q = n && !(m.def.key === 'elder_bat' && n.body.y > m.y) ? n : struck ?? this.packStruck(realm, b);
+      if (!q) return hold();
       b.woke = true; m.tp = q;
+      for (const [a] of b.pack) if (a.active) { a.tp = q; a.tpT = HURT_LOCK; }
+      b.pack.length = 0;
     }
     // Store Silahādak: its grinding carries through rock (7.3)
     if (m.def.key === 'elder_gnawer' && --b.grind <= 0) { b.grind = 180; realm.sound('growl', 0.9, 0.4, m.x, m.y, m.z); }
     // adds at fractions of life
     const frac = m.hp / m.maxHp, add = e.adds;
     if (add?.at) for (const at of add.at) if (frac <= at && !b.added.includes(at)) { b.added.push(at); this.adds(realm, m, add.mob, add.n); realm.sound('summon', 1, 0.8, m.x, m.y, m.z); }
+    // 2.3: gripped or downed it breaks off its attack and starts none; the step of its kind holds it still or lets it fall
+    if (m.st & (MS_GRIP | MS_DOWN)) {
+      if (es.atk) {
+        if (m.noclip) { m.noclip = false; m.y = floorNear(realm, m.x, m.z, m.y); m.tpn++; }
+        es.atk = null; es.wind = 0; es.cd = e.cd[0] + sim.rnd() * (e.cd[1] - e.cd[0]);
+      }
+      es.pose -= es.pose * Math.min(1, dt * 6);
+      return [0, 0];
+    }
     if (!pl) {
       es.atk = null;
       // Rim Vihanga circles 20 strides out from its spot when it is after nobody
@@ -285,6 +313,18 @@ export class ElderSim {
       return null;
     }
     return e.hours === 'rootedDay' && !sim.isNight() ? [0, 0] : null;
+  }
+  /** The player whose blow is the latest of the last second, else the nearest player within STRIKER_R (a blow of a fire's
+   *  walker or of fire counts for nobody). */
+  private striker(realm: Realm, m: Mob): SimPlayer | null {
+    let best: SimPlayer | null = null, bt = this.sim.tick - 60;
+    for (const q of realm.targets()) { const t = m.hitAt.get(q.id); if (t !== undefined && t >= bt) { bt = t; best = q; } }
+    return best ?? this.nearest(realm, m, STRIKER_R);
+  }
+  /** A blow on one of its roosting pack wakes it as a blow on itself does. */
+  private packStruck(realm: Realm, b: Body): SimPlayer | null {
+    for (const [q] of b.pack) if (q.active && q.hurt > 0) return this.striker(realm, q);
+    return null;
   }
   private nearest(realm: Realm, m: Mob, r: number): SimPlayer | null {
     let best: SimPlayer | null = null, bd = r;

@@ -4,7 +4,7 @@
 // container, and what `stats` and the snapshot header say of the player.
 import { tx } from '../core/text';
 import { InvSync, type ViewBox, type Win } from '../net/invsync';
-import { type EventWire, SELF_DEAD, SELF_LOADING, SELF_SLEEPING, type S2COf } from '../net/protocol';
+import { type EventWire, SELF_DEAD, SELF_FEEDER, SELF_LOADING, SELF_SLEEPING, type S2COf } from '../net/protocol';
 import { decodeHead } from '../net/snapshot';
 import { Inventory } from '../sim/inventory';
 import type { InvOp, OpResult } from '../sim/invops';
@@ -23,6 +23,8 @@ export class InvClient implements InvChannel {
   bed: [number, number, number] | null = null;
   deathAt: [number, number, number, number] | null = null;
   recallT = 0; sleeping = false;
+  /** A small feeder of this player's own is out (`SELF_FEEDER`). */
+  feeder = false;
   // what the snapshot header says
   dead = false; loading = true;
   /** The host opened a chest, forge or shop: show `box`. The `st` that filled it came first. */
@@ -45,7 +47,7 @@ export class InvClient implements InvChannel {
     session.on('welcome', () => {
       // every mirror starts again; the first `st` and `stats` follow at once
       this.sync.reset(); this.modes = { ...NO_MODES }; this.bed = null; this.deathAt = null; this.recallT = 0; this.sleeping = false;
-      this.dead = false; this.loading = true;
+      this.feeder = false; this.dead = false; this.loading = true;
     });
     session.on('st', (m) => this.sync.onSt(m));
     session.on('rej', (m) => this.sync.onRej(m.seq));
@@ -58,6 +60,7 @@ export class InvClient implements InvChannel {
       st.hp = h.hp; st.mana = h.mana; st.hunger = h.hunger;
       this.dead = st.dead = (h.flags & SELF_DEAD) !== 0;
       this.loading = (h.flags & SELF_LOADING) !== 0; this.sleeping = (h.flags & SELF_SLEEPING) !== 0;
+      this.feeder = (h.flags & SELF_FEEDER) !== 0;
     });
   }
 

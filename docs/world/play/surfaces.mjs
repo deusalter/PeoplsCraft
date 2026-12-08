@@ -636,7 +636,7 @@ const UI_CREW_SLOTS = { cooling: ['{s}'], way: ['{n}', '{dir}'], at: ['{x}', '{z
   for (const k of ['draw', 'spore', 'overdrive', 'burn', 'loose', 'carry']) { e('state.name', k, 'rpg-harm'); e('state.does', k, 'rpg-harm', k === 'spore' || k === 'overdrive' ? { slots: ['{n}'] } : {}); e('state.ends', k, 'rpg-harm'); }
   for (const k of ['loose', 'burn', 'down', 'pin', 'grip', 'turned']) e('state.name', 'm_' + k, 'rpg-harm');
   for (const k of BEASTS) e('beast.matter', k, 'rpg-harm', { needs: ['mob:' + k] });
-  for (const k of ['spore', 'burning', 'arm']) e('fall', 'cause.' + k, 'rpg-harm');
+  for (const k of ['burning', 'arm']) e('fall', 'cause.' + k, 'rpg-harm');
   for (const k of ['spore_first', 'draw_on', 'burned_kill', 'rpg_later']) e('toast', k, 'rpg-harm');
   for (const k of ['harm_kind', 'yields', 'turns']) e('tip', k, 'rpg-harm', k === 'harm_kind' ? { slots: ['{kind}'] } : {});
   // 1.9 (part 3)
@@ -694,10 +694,11 @@ const UI_CREW_SLOTS = { cooling: ['{s}'], way: ['{n}', '{dir}'], at: ['{x}', '{z
   e('banner', 'march_breaks', 'rpg-turn', { limit: 60 });
   // 11.8 (part 10)
   for (const w of TOWNSFOLK) for (const k of ['asked', 'dusk', 'held', 'dark']) e('folk.sit', `${w}.${k}`, 'rpg-stones', { needs: ['npc:' + w] });
-  for (const k of ['ask', 'choose', 'least', 'charge', 'too_weak', 'already_held', 'no_sitter', 'held_title', 'hand', 'roads', 'dark', 'held', 'spent']) e('stone.ui', k, 'rpg-stones', k === 'choose' ? { slots: ['{stone}', '{n}'] } : k === 'least' ? { slots: ['{item}'] } : {});
+  for (const k of ['ask', 'choose', 'least', 'charge', 'too_weak', 'already_held', 'no_sitter', 'held_title', 'hand', 'roads', 'road_here', 'dark', 'held', 'spent']) e('stone.ui', k, 'rpg-stones', k === 'choose' ? { slots: ['{stone}', '{n}'] } : k === 'least' ? { slots: ['{item}'] } : k === 'held_title' ? { slots: ['{stone}'] } : k === 'hand' ? { slots: ['{sitter}', '{hand}'] } : k === 'roads' ? { slots: ['{n}'] } : k === 'road_here' ? { slots: ['{dir}'] } : {});
   for (const k of ['held_dawn', 'stone_dark', 'dusk_pack']) e('banner', k, 'rpg-stones', { limit: 60 });
   e('item.desc', 'spent_charge', 'rpg-stones', { limit: 90 });
   for (const k of ['sitter_lost', 'night_paid']) e('toast', k, 'rpg-stones', { limit: 60, slots: [k === 'sitter_lost' ? '{name}' : '{n}'] });
+  e('toast', 'no_rest_held', 'rpg-stones', { limit: 90 });
   // the codex steps of 0.9, by the file of the part that writes them
   const CX = { 'ground:rework': 'rpg-gear', 'ground:settle': 'rpg-gear', 'old:hunter_harness': 'rpg-gear', 'old:long_pike': 'rpg-gear', 'old:stone_staff': 'rpg-gear',
     'old:flier_net': 'rpg-gear', 'old:lees_jar': 'rpg-gear', 'site:sea_store': 'rpg-stores', 'site:mud_store': 'rpg-stores', 'site:quarry_store': 'rpg-stores',

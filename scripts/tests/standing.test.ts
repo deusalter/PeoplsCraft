@@ -7,7 +7,10 @@ import { GEN, SEA } from '../../src/core/constants';
 import { B } from '../../src/data/blocks';
 import { NPCS } from '../../src/data/npcs';
 import { MOVE, type StandingKey } from '../../src/data/standing';
-import { dropItem, invOp } from '../../src/sim/actions';
+import { breakBlock, dropItem, invOp, onTalk } from '../../src/sim/actions';
+import { peopleLine } from '../../src/client/peopletext';
+import { txLines } from '../../src/core/text';
+import { placeGate } from '../../src/sim/gates';
 import type { ChunkSource } from '../../src/sim/chunksource';
 import type { Fx, Sink } from '../../src/sim/fx';
 import type { RealmStore } from '../../src/sim/realm';
@@ -79,9 +82,9 @@ test('each rise and fall from its event, on two players\' acts', () => {
   assert.deepEqual(moved(sim, () => sim.hub.emit('bait', a, 1)), [0, 0], 'a bait at another stone moves nothing');
   assert.deepEqual(moved(sim, () => sim.hub.emit('broke', b, B.voidkiln, 0, 0, 0)), [0, 15], 'breaking a voidkiln');
   assert.deepEqual(moved(sim, () => sim.hub.emit('broke', b, B.brood_nest, 0, 0, 0)), [0, 5], 'a nest');
-  assert.deepEqual(moved(sim, () => sim.hub.emit('broke', a, B.guest_bed_held, 0, 0, 0)), [-80, 0], 'a bed broken under a householder');
+  assert.deepEqual(moved(sim, () => sim.hub.emit('bedLost', 'smith')), [-80, 0], 'a bed broken under a householder');
   assert.deepEqual(moved(sim, () => sim.hub.emit('broke', a, B.guest_bed, 0, 0, 0)), [0, 0], 'an empty guest bed moves nothing');
-  assert.deepEqual(moved(sim, () => sim.hub.emit('gateShut', a)), [0, 15], 'a gate shut');
+  assert.deepEqual(moved(sim, () => sim.hub.emit('gateShut', a, 1)), [0, 15], 'a gate shut');
   assert.deepEqual(moved(sim, () => sim.hub.emit('eventEnd', 'raid', true)), [30, 0], 'a raid beaten off');
   assert.deepEqual(moved(sim, () => sim.hub.emit('eventEnd', 'ashen', true)), [0, -40], 'a march broken');
   assert.deepEqual(moved(sim, () => sim.hub.emit('eventEnd', 'ashen', false)), [0, 10], 'a march not broken');
@@ -110,6 +113,24 @@ test('every key of MOVE moves exactly the numbers of its row in 6.2', () => {
   };
   assert.deepEqual(Object.keys(MOVE).sort(), Object.keys(ROWS).sort());
   for (const [k, [h, s]] of Object.entries(ROWS)) assert.deepEqual([MOVE[k as StandingKey].h ?? 0, MOVE[k as StandingKey].s ?? 0], [h, s], k);
+});
+
+test('the Standing tab\'s falls name every fall of MOVE, for each people', () => {
+  // a few words of the page's line for each key that lowers a people
+  const SAYS: Partial<Record<StandingKey, string>> = {
+    housed: 'moving into a guest bed', stoneHeld: 'great stone held', bedBroken: 'guest bed broken', overrun: "feeder at a householder's bed",
+    remainsByWall: 'Great remains in a chest', burnedKill: 'kill burned', leesBurned: 'coins burned', fireDeal: 'traded at a fire',
+    unsupplied: 'night unsupplied', stoneDark: 'gone dark', spentLeft: 'spent charge', sitterLost: 'sitter killed',
+    altar2Bait: 'bait laid', marchBroken: 'march broken', fireStruck: 'blow on one of the people',
+  };
+  for (const p of ['h', 's'] as const) {
+    const page = txLines('standing.fall:' + p).join('\n');
+    for (const [k, m] of Object.entries(MOVE) as [StandingKey, (typeof MOVE)[StandingKey]][]) {
+      if ((m[p] ?? 0) >= 0) continue;
+      assert.ok(SAYS[k], `${k} lowers ${p} and has words to look for`);
+      assert.ok(page.includes(SAYS[k]!), `standing.fall:${p} names ${k}`);
+    }
+  }
 });
 
 test('fuel left at a fire: a point for every 4 items, 20 a day for the crew, the day\'s first fuel a dealing', () => {
@@ -217,4 +238,92 @@ test('the marches pass the crew\'s houses by more often than not at sand notch 1
   assert.equal(marchMul(sim), 1);
   sim.addFlag('notch:s.1');
   assert.equal(marchMul(sim), 0.4);
+});
+
+test('no good a townsperson sells is taken back for as much as it is asked, at any notch, so buying and selling back costs coins', () => {
+  const open = ['boss:1', 'boss:2', 'boss:3', 'boss:4', 'dim:1', 'dim:2'];
+  for (let n = 0; n <= 4; n++) {
+    const f = new Set(open);
+    for (let i = 1; i <= n; i++) f.add('notch:h.' + i);
+    for (const npc of NPCS) for (const [k, price, cur] of goods(npc, f)) {
+      if (cur === 'coins') assert.ok(sellPrice(k, f) < price, `${npc.key} asks ${price} for ${k} at notch ${n} and pays ${sellPrice(k, f)}`);
+    }
+  }
+});
+
+test('a forge of remains taken up with a pick gives up nothing, and one broken with no pick is lost and counted', () => {
+  const { sim } = rig(), a = stand(sim, 'a', 0.5, 0.5), w = sim.realms[0];
+  a.inv.slots[0] = { k: 'iron_pickaxe', n: 1 }; a.inv.sel = 0; a.inv.touch();
+  for (let i = 0; i < 3; i++) {
+    w.setBlock(3, SEA, 3, B.emberforge);
+    assert.deepEqual(moved(sim, () => breakBlock(sim, a, 3, SEA, 3, B.emberforge)), [0, 0], 'the forge drops whole: nothing given up');
+  }
+  a.inv.slots[0] = null; a.inv.touch();
+  w.setBlock(3, SEA, 3, B.emberforge);
+  assert.deepEqual(moved(sim, () => breakBlock(sim, a, 3, SEA, 3, B.emberforge)), [0, 15], 'broken with no pick: it drops nothing');
+  w.setBlock(3, SEA, 3, B.bench2);
+  assert.deepEqual(moved(sim, () => breakBlock(sim, a, 3, SEA, 3, B.bench2)), [0, 15], 'a bench of remains gives back iron and planks, not its remains');
+});
+
+test('a bed broken under a householder costs the householders 80, and the Deserter\'s bed nothing', () => {
+  const { sim } = rig(0.3, ['npc:smith', 'npc:deserter'], [{ x: 3, y: SEA, z: 3, npc: 'smith' }, { x: -3, y: SEA, z: 3, npc: 'deserter' }]);
+  const a = stand(sim, 'a', 0.5, 0.5), w = sim.realms[0];
+  standingCheat(sim, ['standing', 'h', '1000']);
+  w.setBlock(3, SEA, 3, B.guest_bed_held); w.setBlock(-3, SEA, 3, B.guest_bed_held);
+  assert.deepEqual(moved(sim, () => breakBlock(sim, a, -3, SEA, 3, B.guest_bed_held)), [0, 0], 'the Deserter is no householder');
+  assert.deepEqual(moved(sim, () => breakBlock(sim, a, 3, SEA, 3, B.guest_bed_held)), [-80, 0], 'a householder\'s bed');
+});
+test('a gate shut counts once for each kind of gate, since its kit comes back', () => {
+  const { sim } = rig(), a = stand(sim, 'a', 0.5, 0.5);
+  const shut = (k: string): [number, number] => {
+    // the rest of the frame is taken down, as a player would, before the kit is placed again
+    for (let x = 5; x <= 8; x++) for (let y = SEA; y <= SEA + 4; y++) sim.realms[0].setBlock(x, y, 6, 0);
+    a.inv.slots[0] = { k, n: 1 }; a.inv.sel = 0; a.inv.touch();
+    assert.ok(placeGate(sim, a, 6, SEA, 6, true));
+    const frame = k === 'hollow_gate_kit' ? B.hollow_frame : B.rift_frame;
+    assert.equal(sim.realms[0].getBlock(5, SEA, 6), frame);
+    return moved(sim, () => breakBlock(sim, a, 5, SEA, 6, frame));
+  };
+  assert.deepEqual(shut('hollow_gate_kit'), [0, 15], 'the first Hollow Gate shut');
+  assert.deepEqual(shut('hollow_gate_kit'), [0, 0], 'the same kit placed and shut again');
+  assert.deepEqual(shut('rift_gate_kit'), [0, 15], 'the first Island Gate shut');
+  assert.deepEqual(shut('rift_gate_kit'), [0, 0]);
+});
+
+test('the sand step of the Sand Store opens at sand notch 3 and that of the sand people at 5, not when the Deserter moves in', () => {
+  const { sim } = rig(0.3, ['npc:deserter', 'cx:site:fire_ring.seen']);
+  sim.codex.tick();
+  assert.ok(!sim.flags.has('cx:people:sand.sand') && !sim.flags.has('cx:site:sand_store.sand'), 'not with the Deserter alone');
+  standingCheat(sim, ['standing', 's', '400']); sim.codex.tick();
+  assert.ok(sim.flags.has('cx:site:sand_store.sand'), 'where their stores lie, at 3');
+  assert.ok(!sim.flags.has('cx:people:sand.sand'));
+  standingCheat(sim, ['standing', 's', '1500']); sim.codex.tick();
+  assert.ok(sim.flags.has('cx:people:sand.sand'), 'their telling, at 5');
+});
+
+test('a fire\'s people answer a fuel trade and a night\'s token, and at sand notch 5 tell of the stones, each kind once in turn', () => {
+  const { sim, fire: [fx, , fz] } = rig();
+  const said: string[] = [], sink = sim.sink, emit = sink.emit.bind(sink);
+  sink.emit = (to, ev) => { if (ev[0] === 'sy') said.push(ev[2]); emit(to, ev); };
+  standingCheat(sim, ['standing', 's', '200']);
+  const a = stand(sim, 'a', fx + 6, fz);
+  run(sim, 60);
+  const body = sim.realms[0].mobs.list.find((m) => m.active && m.camp)!;
+  const near = (): void => { a.body.teleport(body.x + 1, body.y, body.z); };
+  near();
+  assert.ok(onTalk(sim, a, { t: 'talk', id: body.id }), 'the window opens');
+  assert.equal(said.filter((k) => k.startsWith('fire.tell:')).length, 0, 'no telling below notch 5');
+  a.inv.add({ k: 'coal', n: 16 });
+  assert.equal((near(), invOp)(sim, a, 1, { o: 'give', a: 8 }).ok, true);
+  assert.ok(said.includes('fire.say:fuel_taken'), 'the fuel taken is answered');
+  sim.shared.clock = 0.6; near();
+  assert.equal(invOp(sim, a, 2, { o: 'give', a: 9 }).ok, true);
+  assert.ok(said.includes('fire.say:night_token'), 'the token shown is answered');
+  for (const k of ['fire.say:fuel_taken', 'fire.say:night_token', 'fire.say:walk']) assert.ok(peopleLine(k, 0), `the client has a line for ${k}`);
+  standingCheat(sim, ['standing', 's', '1500']);
+  sim.shared.clock = 0.3;
+  for (let i = 0; i < 6; i++) { a.window = null; near(); onTalk(sim, a, { t: 'talk', id: body.id }); }
+  const told = said.filter((k) => k.startsWith('fire.tell:'));
+  assert.deepEqual(told, [1, 2, 3, 5, 7, 8].map((n) => 'fire.tell:altar' + n), 'each kind of stone once, in turn');
+  for (const k of told) assert.ok(peopleLine(k, 0), k);
 });

@@ -145,10 +145,17 @@ export function takenMul(sim: Sim, p: SimPlayer): number {
 export function knockMul(sim: Sim, p: SimPlayer): number { return R(p.stats, 'm6a') && nearWard(sim, p, 10) ? 0.5 : 1; }
 /** The tick of each player's last Shoulder (`m5`), once per 3 s. */
 const shoulderAt = new WeakMap<SimPlayer, number>();
+/** Where each player's stillness count started, and how far the body may stray from it and still stand still. */
+const stillAt = new WeakMap<SimPlayer, { x: number; z: number }>(), STILL_R = 0.05;
 /** `m5` and the stillness count, each step of an active player. */
 export function tickSkills(sim: Sim, p: SimPlayer, dt: number): void {
   const b = p.body;
-  if (Math.hypot(b.vx, b.vz) < 0.1) p.stillT += dt; else p.stillT = 0;
+  // stillness from the host's own positions: the body has not left a spot 0.05 across in the count (speed under 0.1
+  // for the half second), since the velocity a client states is not checked
+  let at = stillAt.get(p);
+  if (!at) stillAt.set(p, at = { x: b.x, z: b.z });
+  if (Math.hypot(b.x - at.x, b.z - at.z) < STILL_R) p.stillT += dt;
+  else { at.x = b.x; at.z = b.z; p.stillT = 0; }
   const m5 = R(p.stats, 'm5');
   if (!m5 || !b.sprinting || !active(p) || (shoulderAt.get(p) ?? -1e9) + 180 > sim.tick) return;
   const mobs = sim.realms[p.dim].mobs;
@@ -182,17 +189,14 @@ export function shotModsOf(st: PlayerStats, stillT: number, style: 'ranged' | 'm
 }
 /** `r4`: the arrow is not used. Draws only for a player with the rank. */
 export function keepAmmo(sim: Sim, p: SimPlayer): boolean { const r = R(p.stats, 'r4'); return r > 0 && sim.rnd() < 0.2 * r; }
-/** Arrows loosed with Pitch since the last coal (`r6a`: one coal every 8). */
-const pitched = new WeakMap<SimPlayer, number>();
 /** `r6a`: the burn a shot carries from coal in the pack (its `ammoDmg`), 0 for none. */
 export function pitch(_sim: Sim, p: SimPlayer, ammo: number): number {
   if (!R(p.stats, 'r6a') || p.inv.count('coal') <= 0) return 0;
-  const n = (pitched.get(p) ?? 0) + 1;
-  if (n >= 8) { p.inv.remove('coal', 1); p.inv.touch(); pitched.set(p, 0); } else pitched.set(p, n);
+  // counted on the stats, which are saved, so a rejoin does not start the count again
+  const n = p.stats.pc + 1;
+  if (n >= 8) { p.inv.remove('coal', 1); p.inv.touch(); p.stats.pc = 0; } else p.stats.pc = n;
   return Math.max(1, ammo);
 }
-/** Throws paid in life since the last step of overdrive (`c4`: every fifth). */
-const driven = new WeakMap<SimPlayer, number>();
 /** `c4`: a throw with the arm too spent. True when the throw is made all the same (life paid). */
 export function overdrive(sim: Sim, p: SimPlayer, _cost: number): boolean {
   const c4 = R(p.stats, 'c4'), st = p.stats;
@@ -203,8 +207,8 @@ export function overdrive(sim: Sim, p: SimPlayer, _cost: number): boolean {
     sim.sink.send(p.slot, { t: 'hurt', dmg: life, fx: p.body.x, fz: p.body.z, knock: 0, cause: 'arm', k: 0 });
     if (st.hp <= 0) { st.hp = 0; st.dead = true; onDeath(sim, p, 'arm'); return false; }
   }
-  const n = (driven.get(p) ?? 0) + 1;
-  if (n >= 5) { driven.set(p, 0); overdriveStep(sim, p); } else driven.set(p, n);
+  const n = st.dc + 1;
+  if (n >= 5) { st.dc = 0; overdriveStep(sim, p); } else st.dc = n;
   p.statsDirty = true;
   return true;
 }
@@ -250,11 +254,11 @@ export function projHit(realm: Realm, proj: Proj, m: Mob, by: SimPlayer | null):
     if (r5 && !flies && feeder(m) && t.pin <= sim.tick) { if (applyState(realm, m, MS_PIN, 0.4 * r5, { by })) t.pin = sim.tick + 240; }
     if (R(st, 'r6b') && m.active) sim.sink.emit({ dim: realm.dim, x: m.x, y: m.y, z: m.z, r: 64 }, ['sp', m.id, 8]);
   } else if (proj.style === 'magic' && proj.harm === 'loose') {
-    const secs = MOB_LOOSE_S + 1.5 * R(st, 'c2'), whole = R(st, 'c6b') > 0;
-    applyState(realm, m, MS_LOOSE, secs, { by, whole });
+    const secs = MOB_LOOSE_S + 1.5 * R(st, 'c2'), whole = R(st, 'c6b') > 0, loose = proj.loose;
+    applyState(realm, m, MS_LOOSE, secs, { by, whole, loose });
     if (R(st, 'c3b')) for (let i = 0; i < realm.mobs.hi; i++) {
       const q = realm.mobs.list[i];
-      if (q !== m && q.active && Math.hypot(q.x - m.x, q.y - m.y, q.z - m.z) <= 3) applyState(realm, q, MS_LOOSE, secs, { by, whole });
+      if (q !== m && q.active && Math.hypot(q.x - m.x, q.y - m.y, q.z - m.z) <= 3) applyState(realm, q, MS_LOOSE, secs, { by, whole, loose });
     }
   }
 }
@@ -357,7 +361,8 @@ export function minionStruck(realm: Realm, owner: SimPlayer, m: Mob, t: Mob): vo
   }
   if (!R(owner.stats, 't6a')) return;
   const w = timesOf(t);
-  w.mouths = w.mouths.filter((x) => x[1] > tick - 60);
+  // a mouth counts once however often it bites; the fed-well one (t3b) counts as two
+  w.mouths = w.mouths.filter((x) => x[1] > tick - 60 && Math.abs(x[0]) !== m.id);
   w.mouths.push([m.id, tick]);
   if (m.fed && R(owner.stats, 't3b')) w.mouths.push([-m.id, tick]);
   if (w.mouths.length >= 2 && w.grip <= tick && applyState(realm, t, MS_GRIP, 0.8, { by: owner })) { w.grip = tick + 360; w.mouths.length = 0; }
@@ -405,7 +410,7 @@ function breakNest(realm: Realm, owner: SimPlayer, x: number, y: number, z: numb
   sim.codex.broke(owner, x, y, z, id, []);
   sim.hub.emit('broke', owner, id, x, y, z);
 }
-/** `t3b`, `t5`: a small feeder just formed; the bearer's first is fed well, and with Draw off it has life of its own. */
+/** `t3b`, `t5`: a small feeder just formed; with none of the bearer's fed well (`first`) it is, and with Draw off it has life of its own. */
 export function minionFormed(owner: SimPlayer, m: Mob, first: boolean): void {
   if (first && R(owner.stats, 't3b')) { m.fed = 1; m.scale = 1.5; }
   if (R(owner.stats, 't5')) { m.maxHp = Math.max(1, Math.round(owner.stats.maxHp * 0.2)); m.hp = m.maxHp; }

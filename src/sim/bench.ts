@@ -141,7 +141,7 @@ export function settle(sim: Sim, p: SimPlayer, realm: Realm, x: number, y: numbe
   for (let i = 0; i < CHEST_SLOTS; i++) {
     const day = ls[i], it = s[i];
     if (day === null || day === undefined || !settles(it)) continue;
-    const rounds = Math.min(SETTLE_MAX, Math.floor((today - day) / SETTLE_ROUND));
+    const passed = Math.floor((today - day) / SETTLE_ROUND), rounds = Math.min(SETTLE_MAX, passed);
     if (rounds <= 0) continue;
     const kind = gearKind(it.k)!;
     for (let r = 0; r < rounds; r++) {
@@ -154,7 +154,8 @@ export function settle(sim: Sim, p: SimPlayer, realm: Realm, x: number, y: numbe
       if (to) it.m = to; else delete it.m;
       moved = true;
     }
-    ls[i] = day + rounds * SETTLE_ROUND; touched = true;
+    // every whole round passed is spent, so rounds past the cap are lost rather than kept for the next opening
+    ls[i] = day + passed * SETTLE_ROUND; touched = true;
   }
   if (touched) realm.touchEnt(ent);
   if (moved) {

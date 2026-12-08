@@ -18,6 +18,9 @@ import { active, type SimPlayer } from './player';
 import type { Realm } from './realm';
 import type { Sim } from './sim';
 
+/** The subjects whose `sand` step is opened by a sand notch: their stores at notch 3, their telling of the stones at 5. */
+const SAND_NOTCH: Record<string, string> = { 'site:sand_store': 'notch:s.3', 'people:sand': 'notch:s.5' };
+
 /** Feeders that come in packs or attack: their habit opens at 12 kills. The two that come only beside the eight: 3. */
 const PACK = new Set(['gloomshade', 'thornling', 'gelcap', 'cave_skitter', 'stonegnawer', 'sporeling', 'moonspawn']);
 const BESIDE_EIGHT = new Set(['sproutling', 'dune_mite']);
@@ -140,6 +143,8 @@ export class CodexSim {
       // the stone's first kill is the evidence of its floor's read
       this.evidence('site:arena' + n);
       if (f.has('npc:wayfinder')) this.open(k, 'said');
+      // householder notch 3: what householders saw that killing let loose (docs/rpg/DESIGN.md 0.9, 6.2)
+      if (f.has('notch:h.3')) this.open(k, 'born');
       if ((this.kills[k] ?? 0) >= 3) this.open(k, 'habit');
       // a world saved before the day of a kill was kept holds the kill with no day: its eight nights count from now
       if (n >= 4 && ![...f].some((x) => x.startsWith('bossday:' + n + ':'))) sim.addFlag('bossday:' + n + ':' + Math.floor(s.clock));
@@ -154,8 +159,10 @@ export class CodexSim {
     for (const sub of SUBJECTS) {
       if (sub.list !== 'codex' || !this.has(sub.key, 'seen')) continue;
       if (sub.steps.includes('born') && !this.has(sub.key, 'born') && this.housed(BORN[sub.key] ?? 'any')) this.open(sub.key, 'born');
-      if (sub.steps.includes('sand') && f.has('npc:deserter')) this.open(sub.key, 'sand');
+      if (sub.steps.includes('sand') && !SAND_NOTCH[sub.key] && f.has('npc:deserter')) this.open(sub.key, 'sand');
     }
+    // the two sand steps the fire people tell at a notch, not the Deserter (docs/rpg/DESIGN.md 0.9, 6.2)
+    for (const k in SAND_NOTCH) if (f.has(SAND_NOTCH[k])) this.open(k, 'sand');
     this.entered.clear();
     for (const p of sim.players.values()) if (p.online && active(p)) this.player(p);
     for (const k of this.met) if (this.has(k, 'seen')) { this.open(k, 'read'); this.met.delete(k); }

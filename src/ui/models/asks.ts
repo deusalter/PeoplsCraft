@@ -1,9 +1,9 @@
 // The journal's Asked list and the ask of a shop (docs/rpg/DESIGN.md 5.9), from the `asks` mirror and the player's own pack.
 import type { RpgMirror } from '../../client/rpg';
 import { tx } from '../../core/text';
-import { ASKS, LAPSED, MET, OPEN, RUST_GRADE, TOLD } from '../../data/asks';
+import { ASKS, LAPSED, MET, OPEN, TOLD, rustTakes } from '../../data/asks';
 import { B, BLOCKS } from '../../data/blocks';
-import { item, itemRarity } from '../../data/items';
+import { item } from '../../data/items';
 import { MOBS } from '../../data/mobs';
 import { NPCS } from '../../data/npcs';
 import type { AskWire } from '../../net/protocol';
@@ -38,7 +38,7 @@ function carryOf(w: AskWire, inv: Inventory): AskedRow['carry'] {
   const t = ASKS[w[1]];
   if (t.kind !== 'bring') return [];
   if (t.id === 'rust') {
-    const it = inv.slots.find((s) => s && item(s.k).acc && itemRarity(s) >= RUST_GRADE);
+    const it = inv.slots.find((s) => s && rustTakes(s));
     return [{ item: it ? item(it.k).name : '', have: it ? 1 : 0, need: 1 }];
   }
   const keys = t.id === 'ore' ? [w[6]] : (t.bring ?? []).map(([k]) => k);

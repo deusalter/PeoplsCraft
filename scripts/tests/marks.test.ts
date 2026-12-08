@@ -76,3 +76,25 @@ test('every field of mark and unmark is checked', () => {
   assert.ok(ok({ t: 'travel' }));
   assert.equal(ok({ t: 'travel', x: 1, z: 1 }), false, 'travel names no place');
 });
+
+test('a setter who leaves, and a newcomer given the seat they had: every mirror is told again, and none names the newcomer', () => {
+  const r = crew(), l = heard(r);
+  r.a.online = true; r.b.online = true;
+  r.sim.handle(r.a, { t: 'mark', d: 0, x: 120, z: -40, i: 2 });
+  const seat = r.a.slot;
+  r.sim.leave(r.a, 'bye');
+  r.sim.step();
+  assert.deepEqual(lastMarks(l), [[1, 0, 120, -40, 2, 0]], 'told that the setter is not online');
+  const c = r.sim.join('c', 'c', null, false);
+  c.online = true;
+  assert.equal(c.slot, seat, 'the newcomer has the seat the setter had');
+  r.sim.step();
+  assert.deepEqual(lastMarks(l), [[1, 0, 120, -40, 2, 0]], 'still nobody\'s');
+  const n = l.filter((m) => m.t === 'marks').length;
+  r.sim.step();
+  assert.equal(l.filter((m) => m.t === 'marks').length, n, 'nothing again while nothing changes');
+  r.sim.resume(r.a);
+  r.sim.step();
+  assert.deepEqual(lastMarks(l), [[1, 0, 120, -40, 2, r.a.slot]], 'the setter back, at the seat they have now');
+  assert.notEqual(r.a.slot, seat);
+});
