@@ -44,7 +44,8 @@ export function routeKey(e: KeyboardEvent, host: PlayHost, g: KeyGame): boolean 
     const m = w.mode;
     switch (e.code) {
       case 'Escape': w.close('esc'); return true;
-      case 'KeyE': if (m === 'map' || m === 'guide' || m === 'codex') return false; w.close('key'); return true;
+      // E closes whatever window is open, as it did in the old game; the skill tree steps jobs with E in its own keys.
+      case 'KeyE': w.close('key'); return true;
       case 'KeyG': w.toggleGuide(); return true;
       case 'KeyK': w.toggleCodex(); return true;
       // J and M from any other window go there, as G and K do: the window open is covered as the pack's own buttons
