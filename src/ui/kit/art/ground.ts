@@ -3,28 +3,43 @@ import { pixmap } from '../pixmap';
 
 // The ground tile (5.21): a wall of dressed stone sunk to about a quarter of its light, so that it recedes behind the
 // buttons and the white words on it. Faces `root.2` with a lip of `stone.pit` along their top row and left column,
-// joints `root.0` one unit wide. The tile is 32 by 32: four courses of blocks 8 tall, two blocks to a course, faces 13,
-// 15 and 17 long so that no joint stands over the one two courses down. Two blocks are a tone darker (`root.1` faces),
-// one has a chip knocked off its bottom right corner and one a crack of three units, so that the wall reads as laid
-// stone and not as one block printed over and over. The brightest unit is still darker than any button's face.
+// joints `root.0` one unit wide. The tile is 160 by 64: eight courses of blocks 8 tall, blocks 12 to 20 long with the
+// joint, each length, each course's start and each block's mark (a face a tone darker, a chip off its bottom right
+// corner, a crack down from its lip at a place of its own) set by a hash of the block. A tile of 32 with two blocks to
+// a course repeated its one crack on the same brick every 32 units, a wallpaper the eye found at 1920. The brightest
+// unit is still darker than any button's face.
 
-const W = 32, H = 32, BH = 8;
+const W = 160, H = 64, BH = 8;
 
 type Mark = 'plain' | 'dark' | 'chip' | 'crack';
-/** Each course: where its first block starts, and its two blocks as [length with the joint, mark]. */
-const COURSES: [start: number, blocks: [number, Mark][]][] = [
-  [0, [[14, 'dark'], [18, 'plain']]],
-  [7, [[16, 'plain'], [16, 'chip']]],
-  [1, [[18, 'plain'], [14, 'dark']]],
-  [11, [[16, 'plain'], [16, 'crack']]],
-];
+
+/** Each course: where its first block starts, and its blocks as [length with the joint, mark, the crack's column]. */
+function courses(): [number, [number, Mark, number][]][] {
+  const out: [number, [number, Mark, number][]][] = [];
+  for (let c = 0; c < H / BH; c++) {
+    const blocks: [number, Mark, number][] = [];
+    let left = W, b = 0;
+    while (left > 0) {
+      let len = 12 + (hash(c, b, 3) % 9);
+      // the last two blocks share what is left, so that no block is shorter than 12 or longer than 20
+      if (left - len < 12) len = left <= 20 ? left : Math.ceil(left / 2);
+      const m = hash(c, b, 7) % 20;
+      const mark: Mark = m < 4 ? 'dark' : m < 6 ? 'chip' : m < 8 ? 'crack' : 'plain';
+      blocks.push([len, mark, 3 + (hash(c, b, 11) % Math.max(1, len - 7))]);
+      left -= len; b++;
+    }
+    // each course set along from the last by most of a block, so that no joint stands over the one below it
+    out.push([(c * 9 + (hash(c, 0, 5) % 5)) % W, blocks]);
+  }
+  return out;
+}
 
 function build(): string[] {
   const g: string[][] = Array.from({ length: H }, () => Array<string>(W).fill('j'));
   const at = (x: number, y: number, c: string) => { g[y][((x % W) + W) % W] = c; };
-  COURSES.forEach(([start, blocks], ci) => {
+  courses().forEach(([start, blocks], ci) => {
     let x0 = start;
-    for (const [len, mark] of blocks) {
+    for (const [len, mark, cx] of blocks) {
       for (let v = 0; v < BH; v++) for (let u = 0; u < len; u++) {
         const y = ci * BH + v;
         at(x0 + u, y, v === BH - 1 || u === len - 1 ? 'K' : v === 0 || u === 0 ? 'z' : mark === 'dark' ? 'k' : 'j');
@@ -32,7 +47,7 @@ function build(): string[] {
       const y0 = ci * BH;
       if (mark === 'chip') for (let v = 5; v <= 6; v++) for (let u = len - 3; u <= len - 2; u++) at(x0 + u, y0 + v, 'k');
       // The crack runs down from the lip, so it reads as split from the edge and not as a speck on the face.
-      if (mark === 'crack') { at(x0 + 5, y0 + 1, 'K'); at(x0 + 5, y0 + 2, 'K'); at(x0 + 6, y0 + 3, 'K'); }
+      if (mark === 'crack') { at(x0 + cx, y0 + 1, 'K'); at(x0 + cx, y0 + 2, 'K'); at(x0 + cx + 1, y0 + 3, 'K'); }
       x0 += len;
     }
   });

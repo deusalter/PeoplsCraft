@@ -1797,43 +1797,17 @@ A node with more than one rank shows them as cells 3 by 3, one unit apart, in a 
 
 ### 5.21 Ground tile
 
-32 by 32: a wall of dressed stone sunk to about a quarter of its light, as the tradition darkens the block behind a menu, so that it recedes behind the buttons and the words on it. Blocks are 8 tall in four courses of two, their faces 13, 15 and 17 long (14, 16 and 18 with the joint) and each course set along from the last so that no joint stands over the joint below it. A block's face is `root.2` with a lip of `stone.pit` along its top row and left column; the joint is `root.0`, one unit, along its bottom row and right column. Two blocks of the eight have faces a tone darker, `root.1`; one has a chip 2 by 2 of `root.1` knocked off the bottom right corner of its face; one has a crack of three units of `root.0` running down from its lip. Nothing else marks a block: no single specks, which at this size read as noise. Every block alike, repeated every 16, read as a printed wallpaper and not as a wall that was laid. The brightest unit of the wall is darker than any button's face. It fills the screen behind the title, the world list, new world, join and loading, and it is the floor of a store's map. The tree has a floor of its own (5.20). Under a list on a full-screen menu it shows above and below the well. Text on it is text on dark: `salt` with its shadow, and no strip under it. The whole tile:
-
+160 by 64: a wall of dressed stone sunk to about a quarter of its light, as the tradition darkens the block behind a menu, so that it recedes behind the buttons and the words on it. Blocks are 8 tall in eight courses, 12 to 20 long with the joint, each length and each course's start set by a hash so that no joint stands over the joint below it. A block's face is `root.2` with a lip of `stone.pit` along its top row and left column; the joint is `root.0`, one unit, along its bottom row and right column. By a hash of each block, one in five has a face a tone darker, `root.1`; one in ten a chip 2 by 2 of `root.1` knocked off the bottom right corner of its face; one in ten a crack of three units of `root.0` running down from its lip at a column of its own. A tile of 32 with two blocks to a course repeated its one crack on the same brick every 32 units, a wallpaper the eye picked out at 1920. Nothing else marks a block: no single specks, which at this size read as noise. Every block alike, repeated every 16, read as a printed wallpaper and not as a wall that was laid. The brightest unit of the wall is darker than any button's face. It fills the screen behind the title, the world list, new world, join and loading, and it is the floor of a store's map. The tree has a floor of its own (5.20). Under a list on a full-screen menu it shows above and below the well. Text on it is text on dark: `salt` with its shadow, and no strip under it. The tile is made in code (`kit/art/ground.ts`); its first block, the lip and joint every block has:
 ```
-     0         1         2         3 
-     01234567890123456789012345678901
-  0  zzzzzzzzzzzzzKzzzzzzzzzzzzzzzzzK
-  1  zkkkkkkkkkkkkKzjjjjjjjjjjjjjjjjK
-  2  zkkkkkkkkkkkkKzjjjjjjjjjjjjjjjjK
-  3  zkkkkkkkkkkkkKzjjjjjjjjjjjjjjjjK
-  4  zkkkkkkkkkkkkKzjjjjjjjjjjjjjjjjK
-  5  zkkkkkkkkkkkkKzjjjjjjjjjjjjjjjjK
-  6  zkkkkkkkkkkkkKzjjjjjjjjjjjjjjjjK
-  7  KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK
-  8  zzzzzzKzzzzzzzzzzzzzzzKzzzzzzzzz
-  9  jjjjjjKzjjjjjjjjjjjjjjKzjjjjjjjj
- 10  jjjjjjKzjjjjjjjjjjjjjjKzjjjjjjjj
- 11  jjjjjjKzjjjjjjjjjjjjjjKzjjjjjjjj
- 12  jjjjjjKzjjjjjjjjjjjjjjKzjjjjjjjj
- 13  jjjjkkKzjjjjjjjjjjjjjjKzjjjjjjjj
- 14  jjjjkkKzjjjjjjjjjjjjjjKzjjjjjjjj
- 15  KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK
- 16  KzzzzzzzzzzzzzzzzzKzzzzzzzzzzzzz
- 17  KzjjjjjjjjjjjjjjjjKzkkkkkkkkkkkk
- 18  KzjjjjjjjjjjjjjjjjKzkkkkkkkkkkkk
- 19  KzjjjjjjjjjjjjjjjjKzkkkkkkkkkkkk
- 20  KzjjjjjjjjjjjjjjjjKzkkkkkkkkkkkk
- 21  KzjjjjjjjjjjjjjjjjKzkkkkkkkkkkkk
- 22  KzjjjjjjjjjjjjjjjjKzkkkkkkkkkkkk
- 23  KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK
- 24  zzzzzzzzzzKzzzzzzzzzzzzzzzKzzzzz
- 25  KjjjjjjjjjKzjjjjjjjjjjjjjjKzjjjj
- 26  KjjjjjjjjjKzjjjjjjjjjjjjjjKzjjjj
- 27  jKjjjjjjjjKzjjjjjjjjjjjjjjKzjjjj
- 28  jjjjjjjjjjKzjjjjjjjjjjjjjjKzjjjj
- 29  jjjjjjjjjjKzjjjjjjjjjjjjjjKzjjjj
- 30  jjjjjjjjjjKzjjjjjjjjjjjjjjKzjjjj
- 31  KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+     0123456789012345
+  0  zzzzzzzzzzzzzzzK
+  1  zjjjjjjjjjjjjjjK
+  2  zjjjjjjjjjjjjjjK
+  3  zjjjjjjjjjjjjjjK
+  4  zjjjjjjjjjjjjjjK
+  5  zjjjjjjjjjjjjjjK
+  6  zjjjjjjjjjjjjjjK
+  7  KKKKKKKKKKKKKKKK
 ```
 `j root.2  k root.1  K root.0  z stone.pit`
 
