@@ -93,9 +93,11 @@ function draw(parts: readonly Part[], n = 16, force?: 'front'): IconImage | null
   const quads: Quad[] = bs.map((b) => ({ pts: hull(b.corners.map(at)), depth: b.corners.reduce((a, v) => a + toward(v), 0) / 8, c: b.c }));
   const xs = quads.flatMap((q) => q.pts.map((p) => p[0])), ys = quads.flatMap((q) => q.pts.map((p) => p[1]));
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-  // n - 2 units inside the outline, the shape's longer side filling them, standing on the icon's foot
-  const room = n - 2, k = room / Math.max(x1 - x0, y1 - y0, 1e-6);
-  const ox = 1 + (room - (x1 - x0) * k) / 2, oy = 1 + (room - (y1 - y0) * k);
+  // A whole creature keeps a unit of clear floor round its outline, n - 4 inside it, the longer side filling them and
+  // standing on the foot: filling n - 2, a fish's points and a cube's edges met the cell's frame and were cut by it. A
+  // head, drawn into a corner of its own, fills n - 2.
+  const m = force ? 1 : 2, room = n - 2 * m, k = room / Math.max(x1 - x0, y1 - y0, 1e-6);
+  const ox = m + (room - (x1 - x0) * k) / 2, oy = m + (room - (y1 - y0) * k);
   const near = Math.max(...quads.map((q) => q.depth)), far = Math.min(...quads.map((q) => q.depth));
   quads.sort((a, b) => a.depth - b.depth);
   const rgba = new Uint8ClampedArray(16 * 16 * 4);
