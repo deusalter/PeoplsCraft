@@ -28366,7 +28366,7 @@
     "station:hand"
    ],
    "file": "src/ui/play/stack.ts",
-   "line": 156,
+   "line": 165,
    "now": "Craft anywhere",
    "voice": "label",
    "limit": 70,
@@ -28586,7 +28586,7 @@
    "key": "made_at",
    "needs": [],
    "file": "src/ui/play/stack.ts",
-   "line": 156,
+   "line": 165,
    "now": "Made at: {station}",
    "voice": "label",
    "limit": 70,
@@ -28600,7 +28600,7 @@
    "key": "makes",
    "needs": [],
    "file": "src/ui/play/stack.ts",
-   "line": 167,
+   "line": 176,
    "now": "Makes up to {n}",
    "voice": "label",
    "limit": 70,
@@ -28629,7 +28629,7 @@
    "key": "needs_n",
    "needs": [],
    "file": "src/ui/play/stack.ts",
-   "line": 162,
+   "line": 171,
    "now": "{n} x {item} ({have})",
    "voice": "label",
    "limit": 70,
@@ -28841,7 +28841,7 @@
    ],
    "note": "a kind of ingredient inside a line, as the {item} of tip:src.smelt when a smelt takes any log; {tag} is filled from tag.name:<tag>",
    "at": [
-    "src/ui/play/stack.ts:161",
+    "src/ui/play/stack.ts:170",
     "src/data/sources.ts:20"
    ]
   },
@@ -28984,8 +28984,8 @@
    "note": "a name with how many: the head of a recipe tooltip when the recipe makes more than one, a row of the shop's buy-back list, and the arrows a held bow will fire next beside its name",
    "at": [
     "src/ui/play/hud.ts:495",
-    "src/ui/play/stack.ts:132",
-    "src/ui/play/stack.ts:155"
+    "src/ui/play/stack.ts:141",
+    "src/ui/play/stack.ts:164"
    ]
   },
   "tip:take": {
@@ -30343,7 +30343,7 @@
    "key": "needs_grid",
    "needs": [],
    "file": "src/ui/play/stack.ts",
-   "line": 162,
+   "line": 171,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -32221,7 +32221,7 @@
    "key": "note_more",
    "needs": [],
    "file": "src/ui/play/stack.ts",
-   "line": 126,
+   "line": 135,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32365,7 +32365,7 @@
    "key": "sells_for",
    "needs": [],
    "file": "src/ui/play/stack.ts",
-   "line": 135,
+   "line": 144,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32379,7 +32379,7 @@
    "key": "sells_stack",
    "needs": [],
    "file": "src/ui/play/stack.ts",
-   "line": 135,
+   "line": 144,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -33480,7 +33480,7 @@
    "key": "book.keys",
    "needs": [],
    "file": "src/ui/play/stack.ts",
-   "line": 170,
+   "line": 179,
    "now": "Click: lay out · Right-click: craft one · Shift-click: craft all",
    "voice": "label",
    "limit": 80,
