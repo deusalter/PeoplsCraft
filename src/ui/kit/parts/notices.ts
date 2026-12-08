@@ -54,9 +54,15 @@ export function toastTitle(frame: Colour): Colour {
 /** A toast with one line and no icon: the title's row and the slab's edges, so no empty row stands under it. */
 export const TOAST_LOW = 20;
 
-/** A toast's height: 20 with one line and no icon, 32 with two lines or an icon, 42 when its second line wraps. */
+/** A toast of one line with its icon: the icon's 16 with 4 above and under it on the face, the title beside it. */
+export const TOAST_ONE = 24;
+
+/**
+ * A toast's height: 20 with one line and no icon, 24 with one line and its icon, 32 with two lines, 42 when its
+ * second line wraps. At 32 for one line every notice was a slab a quarter of the right column tall.
+ */
 export function toastHeight(o: Pick<ToastOpts, 'line' | 'icon'>): number {
-  if (!o.line && !o.icon) return TOAST_LOW;
+  if (!o.line) return o.icon ? TOAST_ONE : TOAST_LOW;
   return o.line && box(o.line, textW(o), 2).lines.length > 1 ? TOAST_H + 10 : TOAST_H;
 }
 
@@ -81,7 +87,7 @@ export function toast(o: ToastOpts): Node {
       s.fill(1, 1, w - 3, 1, 'salt'); s.fill(1, 2, 1, h - 4, 'salt');
       s.fill(2, h - 3, w - 3, 1, 'clay.sh'); s.fill(w - 3, 2, 1, h - 4, 'clay.sh');
       s.fill(1, h - 2, w - 2, 1, 'clay.pit'); s.fill(w - 2, 1, 1, h - 2, 'clay.pit');
-      if (o.icon) s.icon(o.icon, 8, 8);
+      if (o.icon) s.icon(o.icon, 8, h === TOAST_ONE ? 4 : 8);
       const x = o.icon ? 30 : 8, tw = textW(o);
       // a slab of one line holds its title in the middle of its face: 6 down, as the edge below is 3 deep
       s.text(cut(o.title, tw), x, h === TOAST_LOW ? 6 : 7, toastTitle(o.frame));
@@ -190,6 +196,9 @@ export const blinkOn = (t: number): boolean => t < 3 || Math.floor(t * 2) % 2 ==
  * A status frame (5.18): a dark plate 18 by 18 framed in growth for a help, or in blood with its frame's corners cut
  * for a harm, the time left under it in the small face, blinking in blood.lt for the last ten seconds.
  */
+/** The mark of a state with no time left to count, 7 by 4: a loop closed on itself. */
+const LOOP = ['.##.##.', '#..#..#', '#..#..#', '.##.##.'];
+
 /** A status frame with the plate of its time: the frame 18, 2 clear, the plate 7. */
 export const STATUS_H = 27;
 
@@ -208,7 +217,14 @@ export function statusFrame(o: StatusOpts): Node {
         s.fill(14 - w, 9, w + 2, 7, 'root.1');
         s.text(n, 15 - w, 10, 'salt', false, SMALL);
       }
-      if (o.seconds === null) return;
+      // A state with no end of its own (held while a thing is carried, or counted in stacks) has a loop on the plate
+      // where the time stands: a frame with no plate under it, alone among frames with their times, said nothing.
+      if (o.seconds === null) {
+        s.fill(2, 20, 14, 7, 'root.1');
+        s.fill(1, 21, 16, 5, 'root.1');
+        LOOP.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') s.fill(5 + i, 21 + j, 1, 1, 'salt'); });
+        return;
+      }
       if (last && !blinkOn(live.t)) return;
       // The time on a plate of its own, 16 by 7 with its corners left out, a unit in from either side of the frame so
       // that it hangs centred under it, 2 under the frame; no shadow. Bare on the world with a shadow, the shadow

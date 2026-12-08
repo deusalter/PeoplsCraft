@@ -71,14 +71,20 @@ const CLINGS = new Set(['the', 'a', 'an', 'of', 'in', 'to', 'and', 'at', 'on']);
  */
 function toastLines(text: string): { title: string; line?: string } {
   if (measure(text) <= TOAST_TEXT) return { title: text };
-  const c = text.indexOf(': ');
-  if (c > 0 && measure(text.slice(0, c + 1)) <= TOAST_TEXT) return { title: text.slice(0, c + 1), line: text.slice(c + 2) };
   const words = text.split(' ');
   let n = 0;
   while (n < words.length && measure(words.slice(0, n + 1).join(' ')) <= TOAST_TEXT) n++;
   while (n > 1 && CLINGS.has(words[n - 1].toLowerCase())) n--;
   n = Math.max(1, n);
-  return { title: words.slice(0, n).join(' '), line: words.slice(n).join(' ') || undefined };
+  const wrapped = { title: words.slice(0, n).join(' '), line: words.slice(n).join(' ') || undefined };
+  const c = text.indexOf(': ');
+  if (c > 0 && measure(text.slice(0, c + 1)) <= TOAST_TEXT) {
+    // Broken after the colon unless that leaves the rest on two lines where wrapping keeps it to one: "Guide:" over
+    // "Gather wood, done. +21 practice" on two more lines made a slab 42 tall for one short notice.
+    const rest = text.slice(c + 2);
+    if (measure(rest) <= TOAST_TEXT || !wrapped.line || measure(wrapped.line) > TOAST_TEXT) return { title: text.slice(0, c + 1), line: rest };
+  }
+  return wrapped;
 }
 
 /** A toast's text up to its first slot: the words every toast of that line starts with. */
