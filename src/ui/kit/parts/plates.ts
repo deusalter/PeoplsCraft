@@ -462,13 +462,18 @@ export function chat(o: ChatOpts): Node {
     const flat = all.flatMap(({ l, r }) => r.map((row, i) => ({ l, row, i })));
     const back = Math.max(0, Math.min(o.back ?? 0, flat.length - most));
     const win = flat.slice(Math.max(0, flat.length - most - back), flat.length - back);
+    // The top row always begins with its speaker: a line's tail at the top ("under the north ridge past…") read as a
+    // line with no one saying it. Its rows above the speaker's are left out and the window is a row or two short.
+    while (win.length && win[0].i > 0 && win.some((w) => w.i === 0)) win.shift();
     for (const w of win) { rows.push(w.row); if (shown.length && shown[shown.length - 1].l === w.l) shown[shown.length - 1].n++; else shown.push({ l: w.l, n: 1 }); }
     if (flat.length > most) track = { from: flat.length - most - back, of: flat.length };
   } else {
     // Whole lines only: a wrapped line's indented rows never show without the row that names its speaker; and a line
-    // shows 3 rows at most, so that one long line does not push every other out.
+    // shows 3 rows at most, so that one long line does not push every other out; 2 when the crew list stands above
+    // and leaves fewer than eight rows, where one line of 3 left room for two lines in all.
+    const cap = most < 8 ? CHAT_LINE_ROWS - 1 : CHAT_LINE_ROWS;
     for (let i = o.lines.length - 1; i >= 0; i--) {
-      const r = capRows(chatRows(o.lines[i], at), CHAT_LINE_ROWS, at);
+      const r = capRows(chatRows(o.lines[i], at), cap, at);
       if (rows.length + r.length > most) break;
       rows.unshift(...r);
       shown.unshift({ l: o.lines[i], n: r.length });
