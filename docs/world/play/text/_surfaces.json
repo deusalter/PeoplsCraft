@@ -751,7 +751,7 @@
    "voice": "label",
    "limit": 64,
    "assign": "ui-benches",
-   "entries": 60
+   "entries": 61
   },
   "ui.books": {
    "about": "Words of the drawn journal, Known and the skill tree (docs/ui/WIRING.md 6.2, lane books)",
@@ -30592,6 +30592,17 @@
    "needs": [],
    "file": "src/ui/play/containers.ts",
    "line": 32,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches"
+  },
+  "ui.benches:stash_none": {
+   "surface": "ui.benches",
+   "key": "stash_none",
+   "needs": [],
+   "file": "src/ui/play/containers.ts",
+   "line": 84,
    "now": "",
    "voice": "label",
    "limit": 64,
