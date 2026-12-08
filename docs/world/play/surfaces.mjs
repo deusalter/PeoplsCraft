@@ -603,7 +603,7 @@ const UI_BOOKS = {
 };
 /** Lane crew's words of step 6 (ui-crew.json), and the slots of those that take any. */
 const UI_CREW = ['roster_where', 'roster_level', 'roster_far', 'roster_lost', 'roster_elsewhere',
-  'point_at', 'farther', 'farthest', 'closer', 'closest', 'mark', 'remove', 'cooling', 'recall_bed', 'recall_spawn', 'recall_here', 'no_stone', 'way', 'at', 'at_unwalked',
+  'point_at', 'ground_unvisited', 'farther', 'farthest', 'closer', 'closest', 'mark', 'remove', 'cooling', 'recall_bed', 'recall_spawn', 'recall_here', 'no_stone', 'way', 'at', 'at_unwalked',
   'more_places', 'room', 'room_shut', 'room_none', 'road', 'held_row', 'reach', 'rooms_entered', 'rooms_shut'];
 const UI_CREW_SLOTS = { cooling: ['{s}'], way: ['{n}', '{dir}'], at: ['{x}', '{z}', '{country}'], at_unwalked: ['{x}', '{z}'], more_places: ['{n}'], road: ['{n}'], held_row: ['{n}'], reach: ['{stone}'], rooms_entered: ['{n}'], rooms_shut: ['{n}'] };
 {

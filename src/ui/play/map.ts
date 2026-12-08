@@ -316,10 +316,15 @@ export function mapWindow(g: PlayGame, close: () => void): PlayWindow {
       const z = zoom(), c = centre();
       const realmTitle = realm() >= 0 ? DIMS[realm()].name : '';
       const country = realm() === 0 && m.me ? BIOMES[g.climate.biomeAt(m.me.x, m.me.z)]?.name : '';
+      // The three grounds always stand first in their order, one no one of the crew has been to flat with the reason
+      // under its name (T1): with only the Living Ground's tab drawn, the chart did not say there were others.
+      const shownTabs: { key: 0 | 1 | 2 | string | null; icon: string; name: string }[] = [];
+      for (const d of [0, 1, 2] as const) shownTabs.push({ key: m.tabs.some((t) => t.key === d) ? d : null, icon: TAB_ICONS[d], name: DIMS[d].name });
+      for (const t of m.tabs) if (typeof t.key !== 'number') shownTabs.push({ key: t.key, icon: 'stone_bricks', name: t.name });
       const view: MapView = {
         title: isStore() ? m.tabs.find((t) => t.key === m.tab)?.name ?? '' : country ? `${realmTitle}, ${country}` : realmTitle,
-        tabs: m.tabs.map((t) => ({ id: `tab:map.${String(t.key)}`, icon: typeof t.key === 'number' ? TAB_ICONS[t.key] : 'stone_bricks', name: t.name })),
-        tab: Math.max(0, m.tabs.findIndex((t) => t.key === m.tab)),
+        tabs: shownTabs.map((t, i) => t.key === null ? { id: `tab:map.${i}`, icon: t.icon, name: t.name, off: true, why: tx('ui.crew:ground_unvisited') } : { id: `tab:map.${String(t.key)}`, icon: t.icon, name: t.name }),
+        tab: Math.max(0, shownTabs.findIndex((t) => t.key === m.tab)),
         zoom: z, zooms: zooms(), centre: c, picture: pic, things: list, rings: m.held.map((h) => ({ x: h.x, z: h.z, r: h.r })),
         blink: (Math.floor(now() / 300) & 1) === 0,
         grab, rows: rs, chosen, kind: isStore() ? null : kind, travel: travel(), under,
@@ -331,7 +336,7 @@ export function mapWindow(g: PlayGame, close: () => void): PlayWindow {
           pointAt: !isStore() && m.me && realm() === g.dim ? under(Math.round(m.me.x), Math.round(m.me.z), null) : tx('ui.crew:point_at'), farther: tx('ui.crew:farther'), farthest: tx('ui.crew:farthest'), closer: tx('ui.crew:closer'), closest: tx('ui.crew:closest'),
           mark: tx('ui.crew:mark'), remove: tx('ui.crew:remove'), kinds: ['point', 'house', 'danger', 'store', 'stone', 'gate', 'ore', 'path'].map((k) => tx(`mark.name:${k}`)),
         },
-        onTab: (i) => { const t = m.tabs[i]; if (t) setTab(t.key); },
+        onTab: (i) => { const t = shownTabs[i]; if (t && t.key !== null) setTab(t.key); },
         onPan: (x, zz) => { pan = { x: Math.round(x), z: Math.round(zz) }; u.invalidate(); },
         onZoom: zoomBy,
         onChoose: (k) => choose(rs[k]),

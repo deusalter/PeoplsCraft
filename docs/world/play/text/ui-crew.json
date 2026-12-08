@@ -6,6 +6,7 @@
  "ui.crew:roster_elsewhere": "other place",
  "ui.crew:point_at": "Point at the chart",
  "ui.crew:farther": "Farther",
+ "ui.crew:ground_unvisited": "No one of the crew has been there",
  "ui.crew:farthest": "Farthest",
  "ui.crew:closer": "Closer",
  "ui.crew:closest": "Closest",
