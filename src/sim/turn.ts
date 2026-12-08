@@ -7,7 +7,7 @@ import { item } from '../data/items';
 import type { MobDef } from '../data/mobs';
 import { NPCS } from '../data/npcs';
 import { tx } from '../core/text';
-import type { BlockHit } from './actions';
+import { type BlockHit, breakNatural } from './actions';
 import { BURST } from './fx';
 import { DARK_MOON_DAY } from './clock';
 import type { Mob } from './mobs';
@@ -256,7 +256,7 @@ function marchAct(realm: Realm, g: MarchGoal): void {
   }
   const id = realm.getBlock(x, y, z), b = BLOCKS[id];
   if (b.door) for (const dy of [-1, 1]) if (realm.getBlock(x, y + dy, z) === id) realm.setBlock(x, y + dy, z, 0);
-  realm.setBlock(x, y, z, 0);
+  breakNatural(realm, x, y, z);
   if (isFrame(id)) darken(realm, x, y, z, id === B.hollow_frame ? B.hollow_portal : B.rift_portal);
   sim.sink.emit({ dim: 0, x, y, z, r: 64 }, ['p', BURST.block, x, y, z, id, 0]);
   realm.sound('break_' + b.sound, 0.9, 0.8, x + 0.5, y + 0.5, z + 0.5);

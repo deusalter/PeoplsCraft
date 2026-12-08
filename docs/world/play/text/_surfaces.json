@@ -846,7 +846,7 @@
   },
   {
    "file": "src/sim/actions.ts",
-   "line": 355,
+   "line": 367,
    "text": "'summoning item'",
    "why": "fallback when no item has use summon<n>; every altar has a bait in src/data/items.ts, so eight.line:altar_waits always names one"
   },
@@ -10625,7 +10625,7 @@
    "key": "altar_waits",
    "needs": [],
    "file": "src/sim/actions.ts",
-   "line": 355,
+   "line": 367,
    "now": "The altar waits for {a} {item}.",
    "voice": "sight",
    "limit": 60,
@@ -10684,7 +10684,7 @@
     "boss:7"
    ],
    "file": "src/sim/actions.ts",
-   "line": 356,
+   "line": 368,
    "now": "Kuranga comes up only at night.",
    "voice": "sight",
    "limit": 60,
@@ -29383,13 +29383,13 @@
    "key": "folk_ground",
    "needs": [],
    "file": "src/sim/actions.ts",
-   "line": 519,
+   "line": 531,
    "now": "Townsfolk settle only on the living ground.",
    "voice": "label",
    "limit": 90,
    "assign": "system",
    "at": [
-    "src/sim/actions.ts:519",
+    "src/sim/actions.ts:531",
     "src/sim/npcs.ts:136"
    ]
   },
@@ -30026,7 +30026,7 @@
     "event:moon"
    ],
    "file": "src/sim/actions.ts",
-   "line": 608,
+   "line": 620,
    "now": "",
    "voice": "born",
    "limit": 110,
@@ -30043,7 +30043,7 @@
     "mob:n_walker"
    ],
    "file": "src/sim/actions.ts",
-   "line": 608,
+   "line": 620,
    "now": "",
    "voice": "born",
    "limit": 110,
@@ -30061,7 +30061,7 @@
     "event:raid"
    ],
    "file": "src/sim/actions.ts",
-   "line": 608,
+   "line": 620,
    "now": "",
    "voice": "born",
    "limit": 110,

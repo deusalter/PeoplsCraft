@@ -250,10 +250,22 @@ function rollLoot(sim: Sim, p: SimPlayer, table: string): Item[] {
   return items;
 }
 
-/** Break a block as the world would (no tool check): pops plants, torches and the like. */
+/** What a chest, forge or bench at this cell holds goes on the ground and its entity goes: a block the world itself
+ *  breaks or builds over takes no stack with it. A loot roll nobody opened yet is rolled here, its coins with nobody to
+ *  pay. */
+export function spillEnt(realm: Realm, x: number, y: number, z: number): void {
+  const e = realm.getEnt(x, y, z);
+  if (!e) return;
+  realm.closeViewers(x, y, z);
+  const s: Slot[] = Array.isArray(e.data?.s) ? e.data.s : e.data?.loot ? rules.rollLoot(e.data.loot, realm.sim.rnd).items : [];
+  for (const it of s) if (it) realm.drops.spawn(x + 0.5, y + 0.5, z + 0.5, it);
+  realm.removeEnt(x, y, z);
+}
+/** Break a block as the world would (no tool check): pops plants, torches and the like, and spills what it held. */
 export function breakNatural(realm: Realm, x: number, y: number, z: number): void {
   const id = realm.getBlock(x, y, z), rnd = realm.sim.rnd;
   if (!id) return;
+  spillEnt(realm, x, y, z);
   realm.setBlock(x, y, z, 0);
   for (const [k, c, a, b] of BLOCKS[id].drops) if (rnd() < c) realm.drops.spawn(x + 0.5, y + 0.3, z + 0.5, { k, n: a + Math.floor(rnd() * (b - a + 1)) });
 }
