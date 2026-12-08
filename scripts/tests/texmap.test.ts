@@ -208,8 +208,8 @@ test('tone groups and rare variants are laid out as the chunk shader reads them 
 
 // The gear icons by the slot they fill (TEXTURES.md 9.6 and Round 4 rule 4): within a slot every tier is its own
 // drawing, so no two masks share more than 85% of their texels (shared over either, at the best shift of up to one
-// texel each way); and every gear icon keeps section 8's outline: no fill texel beside an empty one or the tile's edge,
-// and nothing on the tile's outer ring.
+// texel each way); and every icon, gear or not, keeps section 8's outline: no fill texel beside an empty one or the
+// tile's edge, and nothing on the tile's outer ring.
 const TIERS = ['iron', 'lumenite', 'cinder', 'umbrite', 'noctrium', 'aether', 'prism', 'eclipse'];
 const TOOL_TIERS = ['wood', 'stone', ...TIERS];
 const GEAR_SLOTS: Record<string, string[]> = {
@@ -253,7 +253,7 @@ function maskShared(a: Uint8Array, b: Uint8Array): number {
   return best;
 }
 
-test('no two gear icons of one slot share a mask, and every gear icon is closed in root.0 inside the ring', (t) => {
+test('no two gear icons of one slot share a mask, and every icon is closed in root.0 inside the ring', (t) => {
   const same: string[] = [], open: string[] = [];
   let pairs = 0;
   for (const [slot, keys] of Object.entries(GEAR_SLOTS)) {
@@ -265,7 +265,7 @@ test('no two gear icons of one slot share a mask, and every gear icon is closed 
     }
   }
   const gear = [...new Set(Object.values(GEAR_SLOTS).flat())].filter((k) => ICONS.has(k));
-  for (const key of gear) {
+  for (const key of ICONS.keys()) {
     const d = ICONS.get(key)!, at = (x: number, y: number) => (x < 0 || y < 0 || x > 15 || y > 15 ? '.' : d.px[y][x]);
     const rootKey = Object.entries(d.pal).find(([, n]) => n === 'root.0')?.[0];
     let fill = 0, ring = 0;
@@ -277,7 +277,7 @@ test('no two gear icons of one slot share a mask, and every gear icon is closed 
     }
     if (fill || ring) open.push(`${key}: ${fill} fill texels beside empty ones, ${ring} texels on the ring`);
   }
-  t.diagnostic(`${gear.length} gear icons in ${Object.keys(GEAR_SLOTS).length} slots, ${pairs} pairs compared`);
+  t.diagnostic(`${gear.length} gear icons in ${Object.keys(GEAR_SLOTS).length} slots, ${pairs} pairs compared, ${ICONS.size} outlines`);
   assert.deepEqual(same, [], 'masks shared within a slot');
   assert.deepEqual(open, [], 'broken outlines');
 });
