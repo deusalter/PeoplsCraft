@@ -70,7 +70,9 @@ export function benchScreen(v: BenchView, ui: Ui): Node {
   const main: Node[] = [
     // One row read left to right: the piece, the remains built into the bench, the bars, joined by cut lines, then the
     // arrow and what comes out. The fire stands under the piece, as under a furnace's ore.
-    stackSlot(b, { store: 'piece', i: 0 }, { x: PIECE, y: ROW, ramp: 'stone', silhouette: 'rework', showAccepts: true }),
+    // After a working the piece is drawn once, whole in the large slot it came out to; here it stands as its outline,
+    // and a press on either takes it. Whole in both, two swords stood where there was one.
+    stackSlot(b, { store: 'piece', i: 0 }, { x: PIECE, y: ROW, ramp: 'stone', silhouette: 'rework', showAccepts: true, ...(v.came ? { show: null, missing: v.came.key } : {}) }),
     cutLine(PIECE + 18, ROW + 8, 8, 'stone'),
     stackSlot(b, { store: 'remains', i: 0 }, { x: REMAINS, y: ROW, ramp: 'stone', locked: { key: v.remains, n: 1 }, tip: () => v.remainsTip() }),
     cutLine(REMAINS + 18, ROW + 8, 8, 'stone'),
@@ -86,7 +88,10 @@ export function benchScreen(v: BenchView, ui: Ui): Node {
     // What comes out: before a working the piece's silhouette; after one the piece whole as the working left it, in its
     // grade, so that a working is seen to have done something. Drawn flat both times, a working changed only "12 left".
     v.came
-      ? stackSlot(b, { store: 'out', i: 0 }, { x: OUT, y: ROW - 4, ramp: 'stone', large: true, show: v.came, hint: 'none', press: () => true })
+      ? stackSlot(b, { store: 'out', i: 0 }, {
+        x: OUT, y: ROW - 4, ramp: 'stone', large: true, show: v.came, hint: 'none',
+        press: (e) => { if (e.button === 0) b.hand.left({ store: 'piece', i: 0 }, e.shift, e.double); else b.hand.right({ store: 'piece', i: 0 }); b.ui.cue('take'); return true; },
+      })
       : stackSlot(b, { store: 'out', i: 0 }, { x: OUT, y: ROW - 4, ramp: 'stone', large: true, show: null, missing: v.preview?.key, tip: () => v.previewTip(), press: () => true }),
     // the label with the buttons' padding of 6 a side, 4 clear under the large slot: 40 wide, "Work it" filled it edge to edge
     button({ id: 'btn:work', x: 168 - (measure(w.work) + 12), y: ROW + 26, w: measure(w.work) + 12, h: 14, ramp: 'stone', label: w.work, disabled: !v.can, onPress: () => { v.work(); b.after(); } }),

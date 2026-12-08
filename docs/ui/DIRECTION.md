@@ -3079,7 +3079,7 @@ Size 176 by 199. The chain stands on the margin of 8 under the title, as the Joi
 | Q7 | slots | 8 | 65 | 18 | 18 | fuel |
 | Q8 | arrow | 99 | 30 | 22 | 15 | progress arrow, on the row it reads from |
 | Q16 | slots | 101 | 48 | 18 | 18 | the quench, under the arrow, a drop silhouette (5.5); it may be left empty. Its tooltip names it and says what working without it does. With no silhouette and no label it read as a slot left over |
-| Q9 | bigslot | 142 | 24 | 26 | 26 | the piece as it comes out |
+| Q9 | bigslot | 142 | 24 | 26 | 26 | the piece as it comes out: its silhouette before a working; after one the piece whole as the working left it, pressed as the piece slot is pressed to take it, while the piece slot shows only its outline. Whole in both slots, one sword was drawn twice and the large one could not be taken |
 | Q10 | button | 123 | 54 | 45 | 14 | "Work it" with the buttons' padding of 6 a side (at 40 its label filled it edge to edge), 4 under the result and 4 clear of the quench, the two right-aligned in one column ending on the margin at 168; disabled until piece, bar and fuel are in. Wider and right-aligned with the result, its left edge stood under nothing |
 | Q15 | text | 34 | 72 | | 20 | what a working takes and gives, under the remains, so that it is weighed before "Work it" is pressed: "Costs 1 Iron Bar, 1 Coal" (the bar the piece's metal asks for, the fuel laid in) in ink, and 10 under it "Rolls a new modifier" in ink.faded |
 | Q11 | text | 8 | 106 | 40 | 10 | "Pack" |
