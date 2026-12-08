@@ -18,9 +18,9 @@ export interface Chapter { title: string; steps: Step[] }
 
 export const CHAPTERS: Chapter[] = [
   { title: 'Empty Hands', steps: [
-    { key: 'wood', title: 'Gather wood', hint: 'Hold left-click on a tree trunk to break it. Collect 4 logs.', need: 4 },
+    { key: 'wood', title: 'Gather wood', hint: 'Hold {lmb} on a tree trunk until it breaks. Any tree gives logs, and four are needed.', need: 4 },
     { key: 'bench', title: 'Make a workbench', hint: 'Press E. Turn a log into planks, then arrange four planks in a square.' },
-    { key: 'woodpick', title: 'Craft a wooden pick', hint: 'Place the workbench and right-click it. Three planks over two sticks. The recipe book fills the grid for you.' },
+    { key: 'woodpick', title: 'Craft a wooden pick', hint: 'Place the workbench and open it with {rmb}. Three planks over two sticks. The recipe book fills the grid for you.' },
     { key: 'stonepick', title: 'Upgrade to stone', hint: 'Dig down to stone, then craft a stone pick at the workbench.' },
     { key: 'torch', title: 'Light the dark', hint: 'Coal over a stick makes torches. Coal shows as black flecks in stone. Shades walk at night.' },
     { key: 'furnace', title: 'Build a furnace', hint: 'Eight rubble in a ring at the workbench.' },
