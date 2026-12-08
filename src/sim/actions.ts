@@ -356,10 +356,11 @@ export function trySummon(sim: Sim, p: SimPlayer, n: number, x: number, y: numbe
   if (n === 7 && !sim.isNight()) { tell(sim, p, tx('eight.line:night_only'), '#ffd9a0'); return; }
   if (p.dim === 0 && sim.events.active) sim.events.end(false);
   const offering = it.k;
-  p.inv.consumeHeld();
-  sim.hub.emit('bait', p, n);
+  // a full creature pool refuses the animal, and then the offering stays in the hand
   const m = w.mobs.spawn(boss.key, x + 0.5, y + (boss.boss!.move === 'walk' ? 1.2 : 5), z + 6.5);
   if (!m) return;
+  p.inv.consumeHeld();
+  sim.hub.emit('bait', p, n);
   m.boss!.altar = [x, y, z];
   bossSummoned(w, m, p, offering);
   if (boss.key === 'b_regent') for (const q of w.players) { const h = q.inv.held(); if (active(q) && h?.k === 'storm_plume' && Math.hypot(q.body.x - x - 0.5, q.body.y - y - 1.2, q.body.z - z - 0.5) <= 16 && inSight(w, q, x + 0.5, y + 1.2, z + 0.5)) { sim.codex.eightOnce('b_regent'); break; } }
