@@ -19406,7 +19406,7 @@
    "key": "ping.unnamed",
    "needs": [],
    "file": "src/ui/play/crew.ts",
-   "line": 385,
+   "line": 390,
    "now": "Ping",
    "voice": "label",
    "limit": 16,

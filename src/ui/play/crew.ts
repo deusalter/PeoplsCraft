@@ -366,14 +366,19 @@ export function worldMarks(g: MarksGame, cam: THREE.Camera, L: Layout, dt: numbe
   out.push(...layTags(tags));
   // A pip that meets a ping's mark stands over it, its height and 2 higher: on the ping's point the two read as one blob.
   const marks = so.pings.map((q) => unitAt(cam, L, q.x, q.y + 0.6, q.z)).filter((a): a is [number, number] => !!a).map((a) => ({ x: a[0] - 4, y: a[1] - 17, w: 9, h: 6 }));
+  // Moved up, it is left out if it then meets a tag, as layTags leaves out a pip meeting one: lifted off the ping it
+  // sat on the life strip of the tag above.
+  const hits = (n: Box, r: Box): boolean => n.x < r.x + r.w + 1 && r.x < n.x + n.w + 1 && n.y < r.y + r.h + 1 && r.y < n.y + n.h + 1;
+  const lifted = new Set<Node>();
   for (const n of out) {
     if (!pips.has(n.id)) continue;
     for (let k = 0; k < 4; k++) {
-      const m = marks.find((r) => n.x < r.x + r.w + 1 && r.x < n.x + n.w + 1 && n.y < r.y + r.h + 1 && r.y < n.y + n.h + 1);
+      const m = marks.find((r) => hits(n, r));
       if (!m) break;
-      n.y = m.y - n.h - 2;
+      n.y = m.y - n.h - 2; lifted.add(n);
     }
   }
+  for (const n of lifted) if (out.some((t) => t !== n && !pips.has(t.id) && hits(n, t))) out.splice(out.indexOf(n), 1);
   // the crosshair's square (hudParts draws it 9 by 9 at the stage's middle), which a ping's distance keeps clear of
   const cross = { x: L.stage.x + Math.floor(L.stage.w / 2) - 4, y: Math.floor(L.stage.h / 2) - 4, w: 9, h: 9 };
   // a ping's distance keeps clear of the crosshair and of the tags' plates
