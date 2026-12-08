@@ -98,6 +98,21 @@ export const SHOTS = [
     open: openMap,
   },
   {
+    // Travel ready: the player walked 150 east of where the stone takes them, a Recall Stone in the pack. Pressing
+    // it (scripts in pad) carries them back; the shot is the map with Travel live.
+    name: 'map-travel',
+    setup: async (page) => {
+      await base(page);
+      await charted(page);
+      await ev(page, async () => {
+        const p = T.game.player, x = Math.floor(p.x) + 150, z = Math.floor(p.z);
+        await T.cmd(`tp ${x + 0.5} ${T.floor(x, 200, z) + 1.01} ${z + 0.5}`);
+        await T.run(1500);
+      });
+    },
+    open: openMap,
+  },
+  {
     // the chart drawn as close as it goes, its "+" disabled; Travel with no Recall Stone, disabled (5.6)
     name: 'map-close',
     setup: async (page) => { await base(page); await charted(page); },
