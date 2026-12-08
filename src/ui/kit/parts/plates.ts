@@ -568,7 +568,8 @@ const SKULL_TONES: Record<string, Colour> = { W: 'salt', L: 'clay.lt', S: 'clay.
 export function head(s: Surface, seat: number, x: number, y: number, fallen = false): void {
   s.map(HEADS[seat - 1], x, y);
   if (!fallen) return;
-  s.fill(x + 1, y + 1, 8, 8, 'root.1');
+  // on blood.dk, not root.1: bone on the dark read at 1x as one more pale face beside the living
+  s.fill(x + 1, y + 1, 8, 8, 'blood.dk');
   SKULL.forEach((row, j) => { for (let i = 0; i < 7; i++) if (row[i] !== '.') s.fill(x + 1 + i, y + 1 + j, 1, 1, SKULL_TONES[row[i]]); });
 }
 
