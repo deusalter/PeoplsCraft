@@ -104,7 +104,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
     const level = self ? g.stats.level : q.level;
     const worn = self ? [...g.inv.armor, g.inv.acc[0], g.inv.acc[1]].map((s) => s?.k ?? null) : q.armor.map((k) => k || null);
     return {
-      seat: (q.slot % 8) + 1, name: q.name, self, online, right: online ? String(level) : tx('ui.books:away'),
+      seat: (q.slot % 8) + 1, name: q.name, self, online, fallen: online && g.social.state(q) === 'fallen', right: online ? String(level) : tx('ui.books:away'),
       lines: [
         { text: main ? tx('ui.books:level_job', { n: level, job: tx('skill.tree:' + main) }) : tx('ui.core:level', { n: level }), c: 'ink' as Colour },
         online ? { text: tx('realm:compass.in', { place: midLine(realmName(self ? g.dim : q.dim)) }), c: 'ink' as Colour } : { text: tx('ui.books:not_here'), c: 'ink.faded' as Colour },

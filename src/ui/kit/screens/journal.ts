@@ -57,7 +57,7 @@ function sample(name: string, title: string, section: JournalSection, present = 
       },
       tonight: ['Nihān stone, Sukhā'], asked: ASKED, ask: st.ask, peoples: PEOPLE, people: st.people,
       crew: CREW.map((m) => ({
-        seat: m.seat, name: m.name, self: m.seat === 1, online: m.online, right: m.online ? String(m.level) : 'away',
+        seat: m.seat, name: m.name, self: m.seat === 1, online: m.online, fallen: m.online && m.life === 0, right: m.online ? String(m.level) : 'away',
         lines: [{ text: `Level ${m.level}, ${m.job}`, c: 'ink' }, { text: m.online ? `In ${m.place}` : 'Not here now', c: m.online ? 'ink' : 'ink.faded' }],
         where: m.seat !== 1 && m.online && m.at ? `${count(Math.round(Math.hypot(m.at[0], m.at[1])))} m from you` : null,
         worn: m.worn,

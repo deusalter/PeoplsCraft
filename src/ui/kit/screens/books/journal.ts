@@ -1,6 +1,7 @@
 // The journal (section 6, Journal; docs/ui/WIRING.md 3.1, 3.2): one book shared by the crew, with tabs for the Guide,
 // what is asked, standing and the crew. The view carries every word; the screen only lays it out. There is no Take or
 // Leave: the game has no op for either, and an ask is met by giving at the asker's window (map fault 2).
+import { head as paintHead } from '../../parts/plates';
 import { AWAY_HEADS, HEADS, HEAD_SIZE } from '../../art/heads';
 import type { SilhouetteName } from '../../art/silhouettes';
 import { measure } from '../../font/measure';
@@ -57,6 +58,8 @@ export interface PeopleSpreadView {
 }
 export interface CrewPageView {
   seat: number; name: string; self: boolean; online: boolean;
+  /** Fallen and not yet risen: the skull in their head's frame, as on the HUD's crew and the map. */
+  fallen?: boolean;
   /** The level column: their level, or "away". */
   right: string;
   /** Beside the head on their page: level and job, where they are, how far. */
@@ -440,7 +443,7 @@ function crewPages(v: JournalView): { left: Node[]; right: Node[] } {
       id: `jr.member.${i}`, x: 0, y: 14 + i * 12, w: PW, h: 12, chosen: i === v.member, onChoose: () => v.onChoose(i),
       paint: (g) => {
         if (m.self) g.text('{step}', 1, 1, 'ink');
-        g.map(head, CREW_HEAD_X, 1);
+        if (m.fallen) paintHead(g, m.seat, CREW_HEAD_X, 1, true); else g.map(head, CREW_HEAD_X, 1);
         g.text(m.right, PW - 2 - measure(m.right), 1, m.online ? 'ink' : 'ink.faded');
         g.text(name, CREW_NAME_X, 1, m.online ? 'ink' : 'ink.faded');
       },
@@ -463,7 +466,7 @@ function crewPages(v: JournalView): { left: Node[]; right: Node[] } {
   const head = (m.online ? HEADS : AWAY_HEADS)[(m.seat - 1) % 8];
   const right: Node[] = [
     pageHeading({ x: 0, y: 0, w: PW, text: cut(m.name, PW) }),
-    { x: 0, y: 14, w: HEAD_SIZE, h: HEAD_SIZE, paint: (g) => g.map(head, 0, 0) },
+    { x: 0, y: 14, w: HEAD_SIZE, h: HEAD_SIZE, paint: (g) => { if (m.fallen) paintHead(g, m.seat, 0, 0, true); else g.map(head, 0, 0); } },
     ...m.lines.slice(0, 2).map((l, k) => inkLine(14, 14 + k * 10, PW - 14, l.text, l.c)),
   ];
   // the groups 4 apart: with no "how far" line (oneself) Worn comes up into its row, where a band of 14 stood bare
