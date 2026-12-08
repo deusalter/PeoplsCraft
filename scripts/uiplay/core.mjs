@@ -141,6 +141,21 @@ export const SHOTS = [
     open: async () => {},
   },
   {
+    name: 'hud-fight-held',
+    setup: async (page) => {
+      await body(page);
+      // a great feeder up while a great stone is held: the held strip folds into a chip right of the compass
+      await ev(page, async () => {
+        await T.cmd('god'); await T.cmd('boss 1');
+        const g = T.game, p = g.player, { REACH } = await import('/src/data/stones.ts');
+        const n = 2, r = REACH[n] ?? 24, x = Math.floor(p.x), z = Math.floor(p.z - r);
+        g.rpg.held = [[n, x, z, 3, 62, 2, 0, 0, 1, 0, 2]]; g.rpg.rev.held++;
+        await T.run(1500);
+      });
+    },
+    open: async () => {},
+  },
+  {
     name: 'hud-fitted',
     setup: async (page) => { await body(page); await fitted(page); },
     open: async () => {},

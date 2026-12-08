@@ -1,5 +1,5 @@
 import { ROAD_MARK } from '../art/marks';
-import { FRAMED_PLATE, HARM_PLATE } from '../art/slab';
+import { FRAMED_PLATE, HARM_PLATE, PLATE } from '../art/slab';
 import { SMALL } from '../font/face';
 import { centreX, clock, measure } from '../font/measure';
 import { box, cut, wrap } from '../font/wrap';
@@ -139,6 +139,36 @@ export function bossBar(o: BossOpts): Node {
         const x = 1 + Math.round(m * (BOSS_W - 2));
         s.fill(x, 14, 1, h - 2, 'salt');
       }
+    },
+  };
+}
+
+/** The held strip's hand in a chip: 20 wide, as long as two of a bar's segments. */
+const CHIP_STRIP = 20;
+
+/** The width of a held stone's chip (5.18) with `n` still to come by its roads. */
+export function heldChipWidth(n: number): number {
+  return 3 + CHIP_STRIP + 3 + ROAD_MARK.w + 3 + measure(String(n)) + 3;
+}
+
+/**
+ * A held stone's strip folded beside the compass while a great feeder's or an older animal's bar stands (5.18): a
+ * plate 12 tall as the compass's, the sitter's hand as a thin strip in arm, then the road mark and its count. Its
+ * name is left to the column it gave up: in a fight the compass, two bars and the held strip filled a third of the
+ * stage's height.
+ */
+export function heldChip(o: { x: number; y: number; f: number; roads: { n: number; here: boolean } }): Node {
+  const t = String(o.roads.n), w = heldChipWidth(o.roads.n);
+  return {
+    x: o.x, y: o.y, w, h: 12,
+    paint: (s) => {
+      s.nine(PLATE, 0, 0, w, 12);
+      // laid over the compass's last column: that column is outline from top to foot, as the night's compartment's
+      s.fill(0, 0, 1, 12, 'root.0');
+      paintStrip(s, { x: 0, y: 0, w: CHIP_STRIP, f: o.f, tones: ['arm.lt', 'arm', 'arm.dk'], segments: 2, thin: true, unlitLine: 'root.3' }, 3, 3);
+      const mx = 3 + CHIP_STRIP + 3;
+      s.map(ROAD_MARK, mx, 2);
+      s.text(t, mx + ROAD_MARK.w + 3, 1, o.roads.here ? 'ember.lt' : 'salt', false);
     },
   };
 }

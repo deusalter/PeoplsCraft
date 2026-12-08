@@ -8,7 +8,7 @@ import type { Node, Ui } from '../../node';
 import type { Colour } from '../../palette';
 import { CARRIED_MARKS } from '../../art/hud';
 import { type HitLook, crosshair, hotbar, pips, strip } from '../../parts/hud';
-import { type BossOpts, STATUS_H, TOAST_GAP, TOAST_W, banner, bannerHeight, bannerWidth, bossBar, statusFrame, toast, toastHeight } from '../../parts/notices';
+import { type BossOpts, STATUS_H, TOAST_GAP, TOAST_W, banner, bannerHeight, bannerWidth, bossBar, heldChip, statusFrame, toast, toastHeight } from '../../parts/notices';
 import { CHAT_WRAP, CREW_ROW, type ChatLine, type CompassMark, type Member, READOUT_H, READOUT_W, type ReadoutOpts, chat, compass, crew, readout } from '../../parts/plates';
 
 /** The first boss bar: 4 under the compass's plate, which ends at y 13. */
@@ -230,19 +230,39 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
   // name and made six readouts in the column.
   const place = v.bars.length ? undefined : v.compass.place;
   out.push(compass({ x: L(cx - 91), y: 2, heading: v.compass.heading, marks: v.compass.marks, night: v.compass.night ?? undefined, place, winds: v.compass.winds }));
+  // In a fight a held stone's strip folds into a chip right of the compass, sharing its outline column, when every chip
+  // fits there clear of the status frames' row; else it keeps its place in the column.
+  const lowY = narrow ? 26 : 4;
+  const chips: Node[] = [];
+  let colBars = v.bars;
+  if (v.bars.some((b) => !b.event)) {
+    const held = v.bars.filter((b) => b.event === 'arm' && b.roads);
+    const nStates = Math.min(STATUS_MOST, v.states.length);
+    const statusRect: Rect | null = nStates ? { x: R(4 + 18 + (nStates - 1) * STATUS_PITCH), y: lowY, w: 18 + (nStates - 1) * STATUS_PITCH, h: STATUS_H } : null;
+    let x = L(cx + 91) - 1;
+    for (const b of held) {
+      const c = { ...heldChip({ x, y: 2, f: b.f, roads: b.roads! }), id: `held.${chips.length}`, read: { text: b.name } };
+      chips.push(c);
+      x += c.w - 1;
+    }
+    if (held.length && x + 1 <= R(4) && !(statusRect && chips.some((c) => meets(c, statusRect, 2)))) {
+      out.push(...chips);
+      colBars = v.bars.filter((b) => !held.includes(b));
+    } else chips.length = 0;
+  }
   // What stands in the centre column under the compass's line, which the toast must keep 4 clear of.
   let centre: Rect | null = null;
   // the readout's place with the place line on, which the toast's slot keeps to whether or not the line shows
   const lookY0 = READOUT_Y + (v.compass.place ? 9 : 0);
   let lookY = READOUT_Y + (place ? 9 : 0);
-  if (v.bars.length) {
-    const y0 = BOSS_Y, bars = v.bars.slice(0, BARS_MOST);
+  if (colBars.length) {
+    const y0 = BOSS_Y, bars = colBars.slice(0, BARS_MOST);
     bars.forEach((b, i) => out.push({ ...bossBar({ ...b, x: L(cx - 91), y: y0 + i * BOSS_PITCH }), id: `boss.${i}`, read: { text: b.name } }));
     centre = { x: L(cx - 91), y: y0, w: 182, h: (bars.length - 1) * BOSS_PITCH + 18 };
     lookY = centre.y + centre.h + 4;
   }
   // A creature already named on a bar is not named again by the readout under it: Mahatam was shown twice.
-  const named = v.look && v.bars.slice(0, BARS_MOST).some((b) => b.name === v.look!.name || b.name.startsWith(`${v.look!.name}, `));
+  const named = v.look && colBars.slice(0, BARS_MOST).some((b) => b.name === v.look!.name || b.name.startsWith(`${v.look!.name}, `));
   if (v.look && !named) {
     const r = { ...readout({ ...v.look, cx: L(cx), y: lookY }), id: 'look' };
     out.push(r);
@@ -252,7 +272,6 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
     out.push({ ...washedLine(L(cx) - Math.floor(w / 2), lookY, t, 'salt'), id: 'prompt' });
   }
 
-  const lowY = narrow ? 26 : 4;
   const showCrew = !!v.crew?.length && !v.entry;
   if (showCrew) out.push({ ...crew({ x: L(4), y: lowY, members: v.crew! }), id: 'crew' });
 
@@ -283,6 +302,8 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
   const statusBottom = statusY + (n ? Math.ceil(n / STATUS_MOST) * rowDy : 0);
   const stepY = statusBottom;
   let step: Node | null = v.tracker ? tracker(R(4), stepY, v.tracker.step, v.tracker.have) : null;
+  // a held stone's chip in the step's row: the step stands 2 under the chips
+  if (step && chips.some((c) => meets(step!, c, 2))) step = tracker(R(4), 2 + 12 + 2, v.tracker!.step, v.tracker!.have);
   // On a narrow stage the step's row is the bars' row: while bars stand there the step waits, as the bar is the fight's.
   if (step && centre && meets(step, centre, 2)) step = null;
   if (step) out.push(step);
