@@ -4,6 +4,7 @@
 import type { Node, Tip, Ui } from '../../node';
 import { HEADS, HEAD_SIZE } from '../../art/heads';
 import { measure } from '../../font/measure';
+import { wrap } from '../../font/wrap';
 import { button } from '../../parts/button';
 import { slab } from '../../parts/slab';
 import { type Bench, type PackWords, overWorld, packRows, place, small, stackGrid } from './common';
@@ -23,6 +24,8 @@ export interface ChestView {
   /** The others who have this chest open now, by seat (1 to 8); none drawn when empty. */
   others?: { seat: number; name: string }[];
   words: ChestWords;
+  /** Why the last press of Take all or Stash did nothing, written under them; none when it went through. */
+  refused?: string | null;
   sortChest(): void;
   takeAll(): void;
   stash(): void;
@@ -62,9 +65,14 @@ export function chestScreen(v: ChestView, ui: Ui): Node {
   // Take all and Stash stand on a small panel fastened to the slab's right side, beside the chest's own slots. Bare
   // arrows on them did not say which way each one moved things.
   const says = (name: string, line: string) => (): Tip => ({ lines: [{ text: name, c: 'salt' }, { text: line, c: 'root.4' }], delay: 0.4 });
+  // A refusal stands under the buttons it answers, wrapped to their width, the panel growing down to hold it: as a
+  // toast it found no room clear of the window and was read only after the window closed.
+  const said = v.refused ? wrap('{cross} ' + v.refused, bw) : [];
+  const saidH = said.length ? 4 + said.length * 10 : 0;
   const panel = slab({
-    x: 175, y: 0, w: PANEL_W, h: PANEL_H, ramp: 'timber',
+    x: 175, y: 0, w: PANEL_W, h: PANEL_H + saidH, ramp: 'timber',
     kids: [
+      ...said.map((l, i): Node => ({ id: i === 0 ? 'chest.refused' : undefined, x: PANEL_M, y: PANEL_M + 36 + i * 10, w: bw, h: 10, read: { text: l.text }, paint: (s) => { s.text(l.text, 0, 0, 'blood.dk'); } })),
       button({ id: 'btn:take-all', x: PANEL_M, y: PANEL_M, w: bw, h: 14, ramp: 'timber', label: w.takeAll, tip: says(w.takeAll, w.takeAllTip), onPress: () => { v.takeAll(); b.after(); } }),
       button({ id: 'btn:stash', x: PANEL_M, y: PANEL_M + 18, w: bw, h: 14, ramp: 'timber', label: w.stash, tip: says(w.stash, w.stashTip), onPress: () => { v.stash(); b.after(); } }),
     ],

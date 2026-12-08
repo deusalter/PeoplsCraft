@@ -78,10 +78,16 @@ export function chestWindow(g: PlayGame, chest: Slot[], at?: [number, number, nu
   const hand = new GameHand(g, { box: { slots: chest, places: { box: { at: 0, kind: 'chest' } } } });
   const words = { ...packWords(), sortChest: tx('ui.benches:sort_chest'), takeAll: tx('win:take_all'), takeAllTip: tx('win:chest.take_tip'), stash: tx('win:stash'), stashTip: tx('win:chest.stack_tip'),
     openToo: (name: string) => tx('ui.benches:open_too', { name }) };
-  return containerWindow(g, 'chest', hand, () => `${slotsSig(chest)}|${chestOthers(g, at).map((o) => o.seat).join(',')}`, (b, ui) => {
+  // A refusal of Take all or Stash is written on their panel: a toast had no room clear of the window and waited
+  // until the window closed. It stands until the next press or until the chest or the pack changes.
+  let said: { text: string; at: string } | null = null;
+  const stores = (): string => `${slotsSig(chest)}|${slotsSig(g.inv.slots)}`;
+  const say = (msg: string | null): void => { said = msg ? { text: msg, at: stores() } : null; };
+  const refused = (): string | null => (said && said.at === stores() ? said.text : null);
+  return containerWindow(g, 'chest', hand, () => `${slotsSig(chest)}|${chestOthers(g, at).map((o) => o.seat).join(',')}|${refused() ?? ''}`, (b, ui) => {
     const v: ChestView = {
-      b, title: tx('win:chest'), words, others: chestOthers(g, at),
-      sortChest: () => hand.sort(1), takeAll: () => hand.button({ o: 'takeAll' }), stash: () => hand.button({ o: 'stash' }, tx('ui.benches:stash_none')),
+      b, title: tx('win:chest'), words, others: chestOthers(g, at), refused: refused(),
+      sortChest: () => hand.sort(1), takeAll: () => hand.button({ o: 'takeAll' }, undefined, say), stash: () => hand.button({ o: 'stash' }, tx('ui.benches:stash_none'), say),
       sortPack: () => hand.sort(0), outside: () => hand.dropHeld(),
     };
     return chestScreen(v, ui);

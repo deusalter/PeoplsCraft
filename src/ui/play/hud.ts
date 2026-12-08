@@ -270,9 +270,10 @@ export class PlayHud {
     // queue goes by faster, so a toast is not still showing long after what it told of.
     const most = this.toasts.length > 3 ? 2 : TOAST_S;
     for (const t of this.toasts) { t.age = (t.age ?? 0) + dt; if (this.drawnToasts.has(t.key)) t.t += dt; }
-    // A toast that has waited its whole life and more without being drawn has gone stale and is dropped; a "New in
+    // A toast that has waited its whole life and more without being drawn has gone stale and is dropped, and so has one
+    // cut off by a window after it began to show ("Guide: Gather wood, done" stood on after four windows); a "New in
     // Known" waits out a window as long as it stands, since Known is not told elsewhere at the moment.
-    this.toasts = this.toasts.filter((t) => t.t <= most && (t.t > 0 || !!t.known || (t.age ?? 0) <= HELD_S));
+    this.toasts = this.toasts.filter((t) => t.t <= most && (!!t.known || (t.age ?? 0) <= (t.t > 0 ? most + HELD_S : HELD_S)));
     for (const f of this.feed) f.t += dt;
     while (this.feed.length && this.feed[0].t > FEED_S) this.feed.shift();
     // The band's time runs while it is drawn; held (a fight's bars leave it no room clear of the crosshair, a window,
