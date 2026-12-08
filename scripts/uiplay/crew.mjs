@@ -178,4 +178,19 @@ export const SHOTS = [
     },
     open: async (page) => { await page.keyboard.down('Tab'); await page.waitForTimeout(400); },
   },
+  {
+    // eight seats full, two handles of sixteen of the widest letters, so the plate is at its tallest and widest
+    name: 'roster-full',
+    setup: async (page) => {
+      await base(page);
+      const names = ['Ada', 'Bram', 'Cyd', 'Eli', 'MMMMMMMMMMMMMMMM', 'WWWWWWWWWWWWWWWW', 'Fen'];
+      for (let i = 0; i < names.length; i++) await friend(page, names[i], `c${i}`);
+      await ev(page, async () => {
+        const p = T.game.player;
+        window.FRIENDS.forEach((B, i) => { B.x = p.x + 6 + i * 9; B.z = p.z - 20 + i * 7; });
+        await T.run(600);
+      });
+    },
+    open: async (page) => { await page.keyboard.down('Tab'); await page.waitForTimeout(400); },
+  },
 ];

@@ -599,16 +599,20 @@ export function head(s: Surface, seat: number, x: number, y: number, fallen = fa
   SKULL.forEach((row, j) => { for (let i = 0; i < 7; i++) if (row[i] !== '.') s.fill(x + 1 + i, y + 1 + j, 1, 1, SKULL_TONES[row[i]]); });
 }
 
-/** The pitch of the roster's rows, and where the first stands: under the header, its rule and the columns' names. */
-const ROSTER_ROW = 16, ROSTER_TOP = 28;
+/**
+ * The pitch of the roster's two-line rows, and where the first stands: under the header, its rule and the columns'
+ * names. 15, as the crew's rows: the name's cell 10, one clear, the strip 4, its ring's foot on the next row's first
+ * line, which no letter of a handle inks. At 16 eight rows took the plate's foot to 188, onto the HUD's defence row.
+ */
+const ROSTER_ROW = 15, ROSTER_TOP = 28;
 /** A row of one line, the life in a gauge column beside the name: the head 10, one clear unit above and under it. */
 const ROSTER_ROW_FLAT = 12;
 /** The roster's life gauge in its own column: three segments, as the crew's on the HUD. */
 const ROSTER_GAUGE_W = 25;
 
 /**
- * The roster (5.24), held open with Tab: a plain dark plate 304 wide, a header, the columns' names in grey,
- * then a row 16 tall for every seat, the away last.
+ * The roster (5.24), held open with Tab: a plain dark plate 315 wide, a header, the columns' names in grey,
+ * then a row for every seat, the away last.
  */
 /** The roster's words, from the game's text or the mock's sample: the columns' names and the distance column's words. */
 export interface RosterWords { where: string; level: string; far: string; away: string; here: string; lost: string; elsewhere: string; of(n: number, seats: number): string; metres(n: number): string }
@@ -616,25 +620,38 @@ export interface RosterWords { where: string; level: string; far: string; away: 
 /** The roster's name column: sixteen of the widest letter of the text face. */
 const ROSTER_NAME_W = 127;
 
+/** Whether every handle leaves room for the rows of one line (below). */
+function rosterFlat(members: { name: string }[]): boolean {
+  return Math.max(0, ...members.map((m) => measure(cut(m.name, ROSTER_NAME_W)))) <= ROSTER_NAME_W - ROSTER_GAUGE_W - 5;
+}
+
+/** Where the roster's row `i` stands on its plate and how tall the rows are, for the rects the game reads them by. */
+export function rosterRow(members: { name: string }[], i: number): { y: number; h: number } {
+  const h = rosterFlat(members) ? ROSTER_ROW_FLAT : ROSTER_ROW;
+  return { y: ROSTER_TOP + i * h, h };
+}
+
 export function roster(o: { cx: number; y: number; server: string; members: Member[]; seats?: number; words: RosterWords }): Node {
   const W = o.words;
   // Columns 5 apart: name 127, sixteen of the widest letter, so that the one screen for reading whole handles cuts
-  // none; place 64 ("Living Ground"); level to 230; distance to 291 (wide enough for "other place"); then the
-  // connection's cell of 9 by 7. The plate is 312 wide and fits the narrow stage of 320.
-  const NAME = 18, LEVEL_R = NAME + ROSTER_NAME_W + 5 + 64 + 5 + 11, DIST_R = LEVEL_R + 5 + 56, PING_X = DIST_R + 6;
+  // none, then 8 to the place, as 5 is hardly more than the face's word space and "WWWW Living Ground" read as one
+  // run; place 64 ("Living Ground"); level to 233; distance to 294 (wide enough for "other place"); then the
+  // connection's cell of 9 by 7. The plate is 315 wide and fits the narrow stage of 320.
+  const NAME = 18, NAME_GAP = 8, LEVEL_R = NAME + ROSTER_NAME_W + NAME_GAP + 64 + 5 + 11, DIST_R = LEVEL_R + 5 + 56, PING_X = DIST_R + 6;
   const members = [...o.members.filter((m) => !m.away), ...o.members.filter((m) => m.away)];
   const here = members.filter((m) => !m.away).length;
   // Where the longest handle leaves room, each row is one line: the name's column as wide as the longest name, then
   // the life as a gauge of three segments in a column of its own, then the place with all the width that is left.
   // The strip under each name made rows 16 tall for one line of data, with 70 units bare between the names and the
   // place cut short. Only a handle longer than the free room keeps the strip under the name and the 127 column.
+  const flat = rosterFlat(members);
   const longest = Math.max(0, ...members.map((m) => measure(cut(m.name, ROSTER_NAME_W))));
-  const flat = longest <= ROSTER_NAME_W - ROSTER_GAUGE_W - 5;
   const nameW = flat ? longest : ROSTER_NAME_W;
-  const GAUGE = NAME + nameW + 5, PLACE = flat ? GAUGE + ROSTER_GAUGE_W + 5 : NAME + ROSTER_NAME_W + 5;
+  const GAUGE = NAME + nameW + 5, PLACE = flat ? GAUGE + ROSTER_GAUGE_W + 5 : NAME + ROSTER_NAME_W + NAME_GAP;
   const placeW = LEVEL_R - 11 - 5 - PLACE;
   const row = flat ? ROSTER_ROW_FLAT : ROSTER_ROW;
-  const w = PING_X + 9 + 6, h = ROSTER_TOP + members.length * row + 2;
+  // a unit clear under the last row's ring, which stands on the row's last line in the rows of two lines
+  const w = PING_X + 9 + 6, h = ROSTER_TOP + members.length * row + (flat ? 2 : 3);
   return {
     x: o.cx - Math.floor(w / 2), y: o.y, w, h,
     paint: (s) => {
@@ -661,7 +678,8 @@ export function roster(o: { cx: number; y: number; server: string; members: Memb
         if (!grey) {
           const [gx, gy, gw] = flat ? [GAUGE, y + 3, ROSTER_GAUGE_W] : [NAME, y + 11, LIFE_W];
           s.fill(gx - 1, gy - 1, gw + 2, 6, 'root.3');
-          paintLife(s, gx, gy, gw, m.life);
+          // three segments however wide, as the crew's and the tags': five here for the same life read as more of it
+          paintLife(s, gx, gy, gw, m.life, 3);
         }
         // The column is bare names, as "Yavas" is: "a Sealed Store" and "The Living Ground" are written without their
         // article. An empty place (a friend in one's own realm) leaves the cell empty.

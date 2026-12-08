@@ -11,7 +11,7 @@ import { TEXT } from '../kit/font/face';
 import { centreX, measure } from '../kit/font/measure';
 import type { Node, Ui } from '../kit/node';
 import { type Colour, SEATS } from '../kit/palette';
-import { type ChatLine, type Member, type RosterWords, chat, chatDepth, nameTag, ping, roster, tagPip } from '../kit/parts/plates';
+import { type ChatLine, type Member, type RosterWords, chat, chatDepth, nameTag, ping, roster, rosterRow, tagPip } from '../kit/parts/plates';
 import type { Layout } from '../kit/scale';
 import { chatBottom, chatWrap } from '../kit/screens/play/hudview';
 import type { PlayHost } from './host';
@@ -281,7 +281,7 @@ class Roster implements RosterMount {
     rows.sort((a, b) => Number(!!a.m.away) - Number(!!b.m.away));
     const plate = roster({ words: rosterWords(), cx: st.x + Math.floor(st.w / 2), y: st.y + 30, server: this.r.server() || realmName(so.dim), members: rows.map((r) => r.m) });
     plate.id = 'roster';
-    plate.kids = rows.map((r, i) => ({ id: `roster.${i}`, x: 0, y: 28 + i * 16, w: plate.w, h: 16, read: { text: r.text } }));
+    plate.kids = rows.map((r, i) => ({ id: `roster.${i}`, x: 0, ...rosterRow(rows.map((q) => q.m), i), w: plate.w, read: { text: r.text } }));
     return { x: 0, y: 0, w: ui.w, h: ui.h, takes: false, kids: [plate] };
   }
 }
