@@ -48,6 +48,7 @@ import stores from '../scenarios/stores';
 import map from '../scenarios/map';
 import turn2 from '../scenarios/turn2';
 import loop, { loop1 } from '../scenarios/loop';
+import whole from '../scenarios/whole';
 import type { Phase, Quantiles } from '../../src/sim/phases';
 import type { Stream } from '../../src/net/transport';
 import type { Bot } from './bot';
@@ -144,7 +145,7 @@ export interface Ctx {
 }
 type Scenario = (ctx: Ctx) => Promise<void>;
 const SCENARIOS: Record<string, Scenario> = { basic, abuse, crew, boss, bossstay, rejoin, stall, lateloot, projjoin, sameblock, chest2, chestbreak, embed, travel2, gatecut, bed, sleep, latejoin, restart, soak, bigbuild, codex, turn, sites, harm,
-  trees, rework, old, standing, asks, elders, stores, map, turn2, loop, loop1 };
+  trees, rework, old, standing, asks, elders, stores, map, turn2, loop, loop1, whole };
 
 const root = resolve('.'), out = resolve('out/scenario'), pad = resolve('.claude/mp-work/pad/scenarios');
 
