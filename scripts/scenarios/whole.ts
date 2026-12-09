@@ -476,6 +476,7 @@ class Play {
       let hops = 0;
       const ox = q.body.x, oz = q.body.z;
       while (this.count(q, k) < n && performance.now() - t0 < 360000) {
+        if (q.invc.dead || q.invc.stats.dead) { await this.upkeep(q); if (q.dim !== src.dim) await this.toRealm(q, src.dim); }
         await this.kit(q);
         // what lies open first: a cell whose top is open air needs no digging down
         let cs = this.scan(q, ids, 200, src.how !== 'tree', 140).filter((c) => !tried.has(c.join()));
@@ -1395,6 +1396,14 @@ class Play {
   async harmBurn(): Promise<void> {
     await this.part('harm:state', async () => {
       const { a } = this;
+      // find open water before catching fire so any seed has a pool within reach
+      let w = this.scan(a, new Set([B.water]), 140).find((c) => passable(a.vox.getBlock(c[0], c[1] + 1, c[2])));
+      for (let hop = 1; !w && hop <= 6; hop++) {
+        await this.go(a, this.base[0] + Math.round(Math.cos(hop * 1.1) * hop * 90), 120, this.base[2] + Math.round(Math.sin(hop * 1.1) * hop * 90), 10).catch(() => {});
+        w = this.scan(a, new Set([B.water]), 140).find((c) => passable(a.vox.getBlock(c[0], c[1] + 1, c[2])));
+      }
+      if (!w) return this.step('harm:state', false, 'no water found to put out a burn');
+      await this.go(a, w[0] + 6, w[1] + 2, w[2], 8).catch(() => {});
       await a.cmd('god off'); await a.cmd('heal');
       let burning = false;
       for (let t = 0; t < 4 && !burning; t++) {
@@ -1406,9 +1415,6 @@ class Play {
       }
       await a.cmd('god on');
       if (!burning) return this.step('harm:state', false, 'no ember set the bot burning');
-      // the nearest water the bot holds, and into it
-      const w = this.scan(a, new Set([B.water]), 50).find((c) => passable(a.vox.getBlock(c[0], c[1] + 1, c[2])));
-      if (!w) return this.step('harm:state', false, 'burning, and no water near to put it out');
       const t0 = performance.now();
       await this.tpTo(a, w[0] + 0.5, w[1] + 0.1, w[2] + 0.5);
       await a.until(() => !a.ps.some((s) => s[0] === 'burn'), 4000, 'out').catch(() => {});
