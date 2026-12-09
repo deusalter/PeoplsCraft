@@ -277,7 +277,7 @@ class Play {
     }
     if (k === '#planks' && !this.proved.has(k)) throw new Error('no planks made yet');
     if (this.count(q, k) >= n) return;
-    if (!this.proved.has(k)) await this.gather(q, k, Math.min(n, 2));
+    if (!this.proved.has(k)) await this.gather(q, k, this.count(q, k) + Math.min(n - this.count(q, k), 2));
     if (this.count(q, k) < n) await this.grant(q, k, n);
   }
 
