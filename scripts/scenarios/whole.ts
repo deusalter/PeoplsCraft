@@ -666,15 +666,19 @@ class Play {
     const loops = who.map(async (q) => {
       const job = this.jobs[this.crew.indexOf(q)] ?? 'melee';
       const style = job === 'ranged' ? 'ranged' : job === 'magic' ? 'magic' : 'melee';
-      const held = await this.bestWeapon(q, style);
-      const w = held ? item(held).weapon : undefined;
+      const hasArrow = (): boolean => q.invc.inv.slots.some((s) => !!s && !!item(s.k).tags?.includes('arrow'));
+      const rangedW = style !== 'melee' ? await this.bestWeapon(q, style) : null;
+      const meleeW = await this.bestWeapon(q, 'melee');
+      const rw = rangedW ? item(rangedW).weapon : undefined;
       let n = 0;
       while (performance.now() < end) {
         if (q.invc.dead || q.invc.stats.dead) { await this.upkeep(q); if (q.dim !== d) return; }
         const m = (await this.ctx.mobs(d)).find((x) => x.id === id);
         if (!m) return;
         const def = MOB_LIST.find((x) => x.key === m.key)!;
-        if (w && w.style !== 'melee' && (w.style !== 'ranged' || q.count('arrow') > 0) && n++ % 6 !== 5) {
+        const canShoot = !!rw && rw.style !== 'melee' && (rw.style !== 'ranged' || hasArrow()) && (rw.style !== 'magic' || q.invc.stats.mana >= (rw.mana ?? 1));
+        if (canShoot && n++ % 6 !== 5) {
+          if (rangedW && q.invc.inv.slots[q.invc.inv.sel]?.k !== rangedW) await this.hold(q, rangedW);
           // a shooter keeps off at 8 strides, on the ground, and shoots
           const away = Math.hypot(q.body.x - m.x, q.body.z - m.z);
           if (away > 14 || away < 4 || Math.abs(q.body.y - m.y) > 10) {
@@ -683,15 +687,15 @@ class Play {
           }
           const sm = q.mobs.find((x) => x.id === id);
           if (sm) {
-            const v = w.projSpeed ?? 34, g = w.style === 'ranged' ? PROJECTILES.arrow.gravity : 0;
+            const v = rw.projSpeed ?? 34, g = rw.style === 'ranged' ? PROJECTILES.arrow.gravity : 0;
             const dir = aim(q, sm.x, sm.y + def.h * 0.5, sm.z, v, g);
             q.look(Math.atan2(-dir[0], -dir[2]), Math.atan2(dir[1], Math.hypot(dir[0], dir[2])));
             q.fire(dir);
           }
-          await q.wait(Math.max(300, 1000 / (w.rate ?? 1.5)));
+          await q.wait(Math.max(300, 1000 / (rw.rate ?? 1.5)));
           continue;
         }
-        if (held && q.invc.inv.slots[q.invc.inv.sel]?.k !== held && w?.style === 'melee') await this.hold(q, held);
+        if (meleeW && q.invc.inv.slots[q.invc.inv.sel]?.k !== meleeW) await this.hold(q, meleeW);
         // one of the eight withdraws when nobody stands within its leash of its altar (7.9): never past it
         let tx2 = m.x + 1.2, tz2 = m.z;
         if (this.altar && Math.hypot(tx2 - this.altar[0], tz2 - this.altar[2]) > 70) { const k2 = 70 / Math.hypot(tx2 - this.altar[0], tz2 - this.altar[2]); tx2 = this.altar[0] + (tx2 - this.altar[0]) * k2; tz2 = this.altar[2] + (tz2 - this.altar[2]) * k2; }
