@@ -521,7 +521,9 @@ export class Root implements Ui {
     c.addEventListener('pointerdown', (e) => this.onDown(e));
     window.addEventListener('pointermove', (e) => this.onMove(e));
     window.addEventListener('pointerup', (e) => this.onUp(e));
-    c.addEventListener('pointerleave', () => { this.pointerShown = false; this.hoverAt(-9999, -9999, false); this.paintPointer(); });
+    // the place is forgotten with the pointer: a screen built again after it left (a pickup, a toast) would otherwise
+    // light the unit it last stood over
+    c.addEventListener('pointerleave', () => { this.pointerShown = false; this.px = this.py = -1; this.hoverAt(-9999, -9999, false); this.paintPointer(); });
     c.addEventListener('wheel', (e) => this.onWheel(e), { passive: false });
     if (this.opts.keys !== 'host') window.addEventListener('keydown', (e) => this.onKey(e));
     const shift = (e: KeyboardEvent | FocusEvent) => {
