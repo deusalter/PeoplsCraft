@@ -25,8 +25,9 @@ export class FxPlay {
 
   tick(dt: number): void { if (this.popT > 0) this.popT -= dt; }
 
-  /** Play the `fx` of a connection, in the order the host sent them; the entity codes are left to the entity store. */
-  connect(s: Session): void { s.on('fx', (m) => { for (const ev of m.l) if (!ENTITY_FX.has(ev[0])) this.play(ev); }); }
+  /** Play the `fx` of a connection, in the order the host sent them; the entity codes are left to the entity store.
+   *  Skip transient fx that arrived while the tab was hidden so returning does not blast queued sounds and toasts. */
+  connect(s: Session): void { s.on('fx', (m) => { if (s.stale) return; for (const ev of m.l) if (!ENTITY_FX.has(ev[0])) this.play(ev); }); }
 
   play(ev: Fx): void {
     const g = this.g;

@@ -10,12 +10,12 @@ import { STEP } from './clock';
 import { boxFree, liquidAt, newRayHit, raycast } from './physics';
 import { flightAllowed, knockLifts, onDeath, STALL_AFTER, type SimPlayer } from './player';
 import { harmIndex } from '../data/harm';
-import { bodyFree, freeSpot, maxSpeed } from './rules';
+import { bodyFree, freeSpot, maxSpeed, speedCap } from './rules';
 import type { Sim } from './sim';
 import { sendTp } from './travel';
 
 /** Ticks a base of the rise rule lasts, and the ticks after a blow in which a rise or a knock is allowed for. */
-const RISE_TICKS = 60, HURT_TICKS = 60;
+const RISE_TICKS = 60, HURT_TICKS = 60, KNOCK_RISE = 2;
 /** How long a body may stay inside a block before the sim moves it (ticks), and how far it may wander inside meanwhile. */
 const EMBED_TICKS = 180, EMBED_R = 3;
 
@@ -47,16 +47,18 @@ export function handleMove(sim: Sim, p: SimPlayer, buf: DataView | ArrayBuffer):
   const { x, y, z } = m;
   if (![x, y, z, m.vx, m.vy, m.vz, m.yaw, m.pitch].every(Number.isFinite) || y < BODY_Y_MIN || y > BODY_Y_MAX || Math.abs(x) > XZ_MAX || Math.abs(z) > XZ_MAX) return fail('bad');
   // 3. speed: the budget earned since the stored position, capped, never cutting what a knock put above the cap
-  const canFly = flightAllowed(p), flying = canFly && (m.flags & MV_FLY) !== 0, ms = maxSpeed(st, canFly), cap = ms * 1.875;
+  const canFly = flightAllowed(p), flying = canFly && (m.flags & MV_FLY) !== 0, ms = maxSpeed(st, canFly), cap = speedCap(st, canFly);
   if (p.speedBudget < cap) p.speedBudget = Math.min(cap, p.speedBudget + ms * 1.25 * (tick - p.moveOkTick) * STEP);
   p.moveOkTick = tick;
   const dist = Math.hypot(x - b.x, z - b.z);
   if (dist > p.speedBudget) return fail('speed');
   const inWater = liquidAt(realm, x, y + 0.4, z) === 1, inLava = liquidAt(realm, x, y + 0.3, z) === 2, liquid = inWater || inLava;
+  // a knock lifts the body by less than half a block: a fresh blow gives that much more, and takes no base of its own, so
+  // blows kept up (a cactus, a long fight) never let the body climb faster than a second's limit
   const hurt = tick - p.hurtTick <= HURT_TICKS && knockLifts(p);
-  const free = flying || liquid || hurt;
+  const free = flying || liquid;
   // the move that takes a new base because the old one has run out is held to the old one like any other
-  if (!free && y - p.riseY > JUMP_V * Math.sqrt(1 + st.d.jump) + 2) return fail('rise');
+  if (!free && y - p.riseY > JUMP_V * Math.sqrt(1 + st.d.jump) + 2 + (hurt ? KNOCK_RISE : 0)) return fail('rise');
   const newBase = free || y <= p.riseY || tick - p.riseTick > RISE_TICKS;
   // 4. space, where the host holds the blocks; a move into a chunk it does not hold is taken as it comes
   let freeThere = false;

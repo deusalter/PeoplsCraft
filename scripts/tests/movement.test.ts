@@ -183,7 +183,33 @@ test('the 2 blocks of a knock survive the cap', () => {
   assert.equal(r.move(0.5 + cap + 1.9, GROUND, 0.5), 'ok', 'the refill did not clip the knock back to the cap');
 });
 
-test('a rise is judged from its base, and the base moves on a lower y, after 60 ticks, in liquid, in flight and after a hurt', () => {
+test('knocks do not stack past the cap: blows kept up for minutes buy no teleport', () => {
+  const r = rig(), p = r.p, ms = maxSpeed(p.stats, false), cap = ms * 1.875;
+  r.wait(600); assert.equal(r.move(0.5, GROUND, 0.5), 'ok');
+  // a cactus beside the body: a blow every 0.6 s for 5 minutes, health kept up as regen or salves would
+  for (let i = 0; i < 500; i++) { p.stats.hurtT = 0; p.stats.hp = p.stats.maxHp; hurtPlayer(r.sim, p, 3, 1.5, 0.5, 'Cactus', null, 3); r.wait(36); }
+  assert.ok(p.speedBudget <= cap + 2 + 1e-9, `budget ${p.speedBudget} against the cap ${cap}`);
+  assert.equal(r.move(900.5, GROUND, 0.5, 0), 'speed');
+  // the knock's own 2 blocks are still there
+  assert.equal(r.move(0.5 + cap + 1.9, GROUND, 0.5), 'ok');
+});
+
+test('a hurt lifts the rise limit by a knock\'s height, not without bound, and takes no new base', () => {
+  const r = rig(), p = r.p;
+  r.wait(600); assert.equal(r.move(0.5, GROUND, 0.5), 'ok');
+  p.stats.hurtT = 0; hurtPlayer(r.sim, p, 3, 1.5, 0.5, 'Cactus', null, 3);
+  r.wait(1); assert.equal(r.move(0.5, GROUND + 300, 0.5, 0), 'rise', 'one move straight up while the blow is fresh');
+  // blows kept up: each move climbs a little, and the climb is still measured from the base before them
+  let y = GROUND, last = 'ok';
+  for (let i = 0; i < 20 && last === 'ok'; i++) {
+    p.stats.hurtT = 0; p.stats.hp = p.stats.maxHp; hurtPlayer(r.sim, p, 3, 1.5, 0.5, 'Cactus', null, 3);
+    r.wait(1); y += 1; last = r.move(0.5, y, 0.5, 0);
+  }
+  assert.equal(last, 'rise');
+  assert.ok(p.body.y - GROUND <= LIMIT + 2 + 1e-9, `climbed ${p.body.y - GROUND}`);
+});
+
+test('a rise is judged from its base, and the base moves on a lower y, after 60 ticks, in liquid and in flight, and a hurt lifts the limit by a knock', () => {
   // from its base: two rises within a second add up
   {
     const r = rig();
@@ -228,10 +254,12 @@ test('a rise is judged from its base, and the base moves on a lower y, after 60 
     const r = rig(), p = r.p;
     r.wait(20);
     hurtPlayer(r.sim, p, 4, -3, 0.5, 'test');
-    r.wait(3); assert.equal(r.move(0.5, GROUND + LIMIT + 2, 0.5, 0), 'ok');
-    // once the second is over, the base taken then holds again
-    r.wait(61); assert.equal(r.move(0.5, GROUND + LIMIT + 2.5, 0.5, 0), 'ok');
-    r.wait(3); assert.equal(r.move(0.5, GROUND + 2 * LIMIT + 3, 0.5, 0), 'rise');
+    r.wait(3); assert.equal(r.move(0.5, GROUND + LIMIT + 1.9, 0.5, 0), 'ok', 'a knock\'s 2 blocks more');
+    // the hurt move took no base: once the second is over, the old base holds the body to the plain limit
+    assert.equal(p.riseY, GROUND);
+    r.wait(61); assert.equal(r.move(0.5, GROUND + LIMIT + 2.5, 0.5, 0), 'rise');
+    r.wait(3); assert.equal(r.move(0.5, GROUND + LIMIT - 0.2, 0.5, 0), 'ok', 'falling back takes a new base');
+    assert.equal(p.riseY, GROUND + LIMIT - 0.2);
   }
 });
 

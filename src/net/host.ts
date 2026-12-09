@@ -154,6 +154,9 @@ export class SimHost {
     };
     c.onBinary = (b) => { if (!l.closed) l.inbox.push(b); };
     c.onClose = () => this.gone(l);
+    // the listener stays open until the last save is written, and no step will read this one's hello: the retry
+    // code now, or the hello timer would end it later with a final 'proto'
+    if (this.stopped) { this.kick(l, 'shutdown', tx('error:stopping')); return; }
     if (!c.local) this.env.setTimer(() => { if (!l.hello && !l.closed) this.kick(l, 'proto', tx('error:proto.no_hello')); }, HELLO_WITHIN * 1000);
   }
   private control(l: Link, raw: unknown): void {
@@ -164,6 +167,7 @@ export class SimHost {
     else if (m.t === 'save') {
       // "save now" means with everything this client has said so far, whether or not a step has come to take it
       this.take(l);
+      if (m.quit) this.sim.holdOwned();
       // the commit under way was taken before this was said: its `saved` would tell the page it is kept
       if (this.saving) this.notYet.add(l);
       void this.save();

@@ -223,9 +223,21 @@ export async function takeBackup(dir: string, stamp: string, io: DiskIO = nodeIO
     throw ioError(e, 'back up');
   }
 }
-/** Delete all but the newest `keep` backups; returns the names deleted. */
-export async function rotateBackups(dir: string, keep: number): Promise<string[]> {
-  const old = (await listBackups(dir)).slice(Math.max(0, keep));
+/** Backups taken closer together than this are one moment of the world twice: a restart's first-commit copy of the
+ *  shutdown backup before it, or the runs of a crash loop seconds apart. */
+export const BACKUP_CLOSE_MS = 10 * 60_000;
+const msOf = (s: string): number => Date.UTC(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8), +s.slice(9, 11), +s.slice(11, 13), +s.slice(13, 15));
+/** Bring the backups down to `keep`; returns the names deleted. While some backup other than the newest was taken within
+ *  `close` of the one before it, the oldest such goes, so a burst of restarts or a crash loop uses up its own backups and
+ *  leaves the history from before it; otherwise the oldest backup goes. */
+export async function rotateBackups(dir: string, keep: number, close = BACKUP_CLOSE_MS): Promise<string[]> {
+  const l = (await listBackups(dir)).reverse(), t = l.map(msOf), old: string[] = [];
+  while (l.length > Math.max(1, keep)) {
+    let i = 1;
+    while (i < l.length - 1 && t[i] - t[i - 1] >= close) i++;
+    if (i >= l.length - 1) i = 0;
+    old.push(l[i]); l.splice(i, 1); t.splice(i, 1);
+  }
   for (const s of old) {
     // renamed out of the list first: a crash in the middle of the delete must not leave half a backup under its name
     const gone = join(dir, 'backups', '.tmp-old-' + s);

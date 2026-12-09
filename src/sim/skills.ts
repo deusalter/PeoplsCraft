@@ -10,6 +10,7 @@ import { breakNatural } from './actions';
 import type { InvOp, OpCtx, OpResult, OpState } from './invops';
 import type { Inventory } from './inventory';
 import type { Mob } from './mobs';
+import { perCreature } from './percreature';
 import { active, onDeath, type SimPlayer } from './player';
 import type { Proj } from './projectiles';
 import type { Realm } from './realm';
@@ -105,7 +106,7 @@ export function skillMult(p: SimPlayer, m: Mob): number {
   return k;
 }
 /** The tick before which Break the blow does not end an older animal's wind-up again (`m3b`: once per 6 s each). */
-const brokeAt = new WeakMap<Mob, number>();
+const brokeAt = perCreature(new WeakMap<Mob, number>());
 /** `m3b`: before a melee blow lands, a feeder about to strike has its stroke reset; an older animal winding up an attack
  *  loses it (the attack is dropped, so its runner starts the next from nothing), once per 6 s for each. */
 export function meleeBlow(sim: Sim, p: SimPlayer, m: Mob): void {
@@ -241,7 +242,7 @@ export function breakMul(id: number, inv: Inventory, st: PlayerStats, loose: boo
 /** `k6a`: tool power the player's ranks add for `canHarvest`. */
 export function harvestUp(id: number, inv: Inventory, st: PlayerStats | null): number { return st && R(st, 'k6a') && oneShort(id, inv) ? 1 : 0; }
 /** Per creature: the tick before which Wing shot, Pin and In the jaws do not take it again. */
-const again = new WeakMap<Mob, { down: number; pin: number; grip: number; mouths: [number, number][] }>();
+const again = perCreature(new WeakMap<Mob, { down: number; pin: number; grip: number; mouths: [number, number][] }>());
 const timesOf = (m: Mob): { down: number; pin: number; grip: number; mouths: [number, number][] } => { let t = again.get(m); if (!t) again.set(m, (t = { down: -1e9, pin: -1e9, grip: -1e9, mouths: [] })); return t; };
 /** `r2`, `r5`, `r6b`, `c2`, `c3b`, `c6b`: a player's shot hit creature `m`. */
 export function projHit(realm: Realm, proj: Proj, m: Mob, by: SimPlayer | null): void {
@@ -297,21 +298,21 @@ export function dawnPoints(sim: Sim, p: SimPlayer): void {
   sim.sink.emit({ p: p.slot }, ['t', tx('toast:practice_back', { n }), '#b8f070']);
 }
 /** Per feeder: the small feeder it goes for and until when, and the tick it may be drawn off again (`t5`). */
-const bait = new WeakMap<Mob, { t: Mob; until: number; next: number }>();
+const bait = perCreature(new WeakMap<Mob, { t: Mob; id: number; until: number; next: number }>());
 const ownerOf = (realm: Realm, t: Mob): SimPlayer | null => (t.owner ? realm.sim.players.get(t.owner) ?? null : null);
 /** `t5`: the small feeder creature `m` goes for now (within 4 strides, 1.5 s, once per creature per 8 s), or null. Called
  *  on each target pass of `MobSim.aim`; the result is kept in `Mob.tm`. */
 export function minionBait(realm: Realm, m: Mob): Mob | null {
   if (!feeder(m)) return null;
   const tick = realm.sim.tick, b = bait.get(m);
-  if (b && b.until > tick && b.t.active) return b.t;
+  if (b && b.until > tick && b.t.active && b.t.id === b.id) return b.t;
   if (b && b.next > tick) return null;
   for (let i = 0; i < realm.mobs.hi; i++) {
     const t = realm.mobs.list[i];
     if (!t.active || t.def.ai !== 'minion' || Math.hypot(t.x - m.x, t.y - m.y, t.z - m.z) > 4) continue;
     const o = ownerOf(realm, t), r = o ? R(o.stats, 't5') : 0;
     if (!r) continue;
-    bait.set(m, { t, until: tick + Math.round(1.5 * r * 60), next: tick + 480 });
+    bait.set(m, { t, id: t.id, until: tick + Math.round(1.5 * r * 60), next: tick + 480 });
     return t;
   }
   return null;
@@ -343,7 +344,7 @@ export function forgeMul(realm: Realm, x: number, y: number, z: number): number 
 /** `t2`: how far small feeders go from the bearer for feeders. */
 export function minionRange(owner: SimPlayer): number { return 18 + 4 * R(owner.stats, 't2'); }
 /** Kills each small feeder fed on, with its age (seconds) at each (`t1`). */
-const fedOn = new WeakMap<Mob, number[]>();
+const fedOn = perCreature(new WeakMap<Mob, number[]>());
 const FED_S = 10;
 /** `t1`, `t3b`: the multiplier of a small feeder's blow. */
 export function minionMult(owner: SimPlayer, m: Mob): number {
@@ -368,8 +369,8 @@ export function minionStruck(realm: Realm, owner: SimPlayer, m: Mob, t: Mob): vo
   if (w.mouths.length >= 2 && w.grip <= tick && applyState(realm, t, MS_GRIP, 0.8, { by: owner })) { w.grip = tick + 360; w.mouths.length = 0; }
 }
 /** Per small feeder: the nest it works at and how long it has been against it, and when it last looked for one (`t4`). */
-const nestAt = new WeakMap<Mob, { x: number; y: number; z: number; t: number }>();
-const nestLook = new WeakMap<Mob, number>();
+const nestAt = perCreature(new WeakMap<Mob, { x: number; y: number; z: number; t: number }>());
+const nestLook = perCreature(new WeakMap<Mob, number>());
 /** `t4`: a small feeder with nothing to strike goes to a brood nest within reach and breaks it; true when it went. */
 export function minionIdle(realm: Realm, owner: SimPlayer, m: Mob, dt: number): boolean {
   const t4 = R(owner.stats, 't4');

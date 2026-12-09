@@ -778,13 +778,13 @@
  "never_shown": [
   {
    "file": "src/game.ts",
-   "line": 696,
+   "line": 698,
    "text": "chunks  ${c.meshed} meshed",
    "why": "the F3 overlay (game.ts debugLines: chunks, draw, cpu, pos, world, ents, view, with facing words such as \"north (-z)\"): a developer readout of counts, timings and positions, not game text"
   },
   {
    "file": "src/game.ts",
-   "line": 693,
+   "line": 695,
    "text": "'north (-z)', 'west (-x)', 'south (+z)', 'east (+x)'",
    "why": "the facing words of the F3 overlay's pos line: part of the same developer readout"
   },
@@ -832,13 +832,13 @@
   },
   {
    "file": "src/net/host.ts",
-   "line": 470,
+   "line": 474,
    "text": "'no steps yet'",
    "why": "the reply of the tickstats command before the first step: a developer readout of step times, given only where commands are on, like simhash"
   },
   {
    "file": "src/net/host.ts",
-   "line": 474,
+   "line": 478,
    "text": "return `steps ${n}  p50 ${q(0.5)}",
    "why": "the reply of the tickstats command, the step times and the save time: a developer readout, given only where commands are on, like simhash"
   },
@@ -874,7 +874,7 @@
   },
   {
    "file": "src/sim/actions.ts",
-   "line": 355,
+   "line": 367,
    "text": "'summoning item'",
    "why": "fallback when no item has use summon<n>; every altar has a bait in src/data/items.ts, so eight.line:altar_waits always names one"
   },
@@ -898,37 +898,37 @@
   },
   {
    "file": "src/game.ts",
-   "line": 697,
+   "line": 699,
    "text": "draw    ${info.render.calls} calls",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 698,
+   "line": 700,
    "text": "cpu     chunks ${this.prof.world",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 699,
+   "line": 701,
    "text": "pos     ${p.x.toFixed(2)}",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 700,
+   "line": 702,
    "text": "world   ${DIMS[this.dim].name}",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 701,
+   "line": 703,
    "text": "ents    ${this.ents.mobCount} creatures",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 702,
+   "line": 704,
    "text": "view    ${w.renderDist} chunks",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
@@ -946,7 +946,7 @@
   },
   {
    "file": "src/net/host.ts",
-   "line": 473,
+   "line": 477,
    "text": "' ms (p99/max)' : '\\nphase timers started'",
    "why": "the second line of the tickstats reply, the times of each phase of a step: part of the same developer readout"
   },
@@ -1132,13 +1132,13 @@
   },
   {
    "file": "src/sim/standing.ts",
-   "line": 342,
+   "line": 344,
    "text": "'standing h|s <n>'",
    "why": "a developer command's usage line"
   },
   {
    "file": "src/sim/standing.ts",
-   "line": 345,
+   "line": 347,
    "text": "return `standing h ${s.h} s ${s.s}`",
    "why": "the reply of the standing command, the two numbers: a developer readout"
   },
@@ -1924,7 +1924,7 @@
     "event:ashen"
    ],
    "file": "src/sim/events.ts",
-   "line": 40,
+   "line": 50,
    "now": "Beat them off before dusk",
    "voice": "sight",
    "limit": 60,
@@ -1935,7 +1935,7 @@
    "key": "event.won",
    "needs": [],
    "file": "src/sim/events.ts",
-   "line": 55,
+   "line": 65,
    "now": "+{n} coins",
    "voice": "sight",
    "limit": 60,
@@ -1949,7 +1949,7 @@
    "key": "first",
    "needs": [],
    "file": "src/sim/travel.ts",
-   "line": 162,
+   "line": 170,
    "now": "Click to look around · E for inventory · G for the guide",
    "voice": "label",
    "limit": 60,
@@ -1974,7 +1974,7 @@
     "event:moon"
    ],
    "file": "src/sim/events.ts",
-   "line": 41,
+   "line": 51,
    "now": "The moon is dark tonight",
    "voice": "sight",
    "limit": 60,
@@ -1998,7 +1998,7 @@
     "event:raid"
    ],
    "file": "src/sim/events.ts",
-   "line": 39,
+   "line": 49,
    "now": "Hold until dawn or break them",
    "voice": "sight",
    "limit": 60,
@@ -2011,7 +2011,7 @@
     "event:ashen"
    ],
    "file": "src/sim/events.ts",
-   "line": 59,
+   "line": 69,
    "now": "The march turns for home",
    "voice": "sight",
    "limit": 40,
@@ -2024,7 +2024,7 @@
     "event:ashen"
    ],
    "file": "src/sim/events.ts",
-   "line": 40,
+   "line": 50,
    "now": "A march from the sand country",
    "voice": "sight",
    "limit": 40,
@@ -2037,7 +2037,7 @@
     "event:ashen"
    ],
    "file": "src/sim/events.ts",
-   "line": 55,
+   "line": 65,
    "now": "The march is beaten off",
    "voice": "sight",
    "limit": 40,
@@ -2048,7 +2048,7 @@
    "key": "dusk_pack",
    "needs": [],
    "file": "src/sim/stones.ts",
-   "line": 257,
+   "line": 258,
    "now": "",
    "voice": "sight",
    "limit": 60,
@@ -2070,7 +2070,7 @@
    "key": "held_dawn",
    "needs": [],
    "file": "src/sim/stones.ts",
-   "line": 454,
+   "line": 459,
    "now": "",
    "voice": "sight",
    "limit": 60,
@@ -2095,7 +2095,7 @@
    "key": "march_breaks",
    "needs": [],
    "file": "src/sim/turn.ts",
-   "line": 254,
+   "line": 255,
    "now": "",
    "voice": "sight",
    "limit": 60,
@@ -2108,7 +2108,7 @@
     "event:moon"
    ],
    "file": "src/sim/events.ts",
-   "line": 50,
+   "line": 60,
    "now": "The moon sets",
    "voice": "sight",
    "limit": 40,
@@ -2121,7 +2121,7 @@
     "event:moon"
    ],
    "file": "src/sim/events.ts",
-   "line": 41,
+   "line": 51,
    "now": "Amāvassa",
    "voice": "sight",
    "limit": 40,
@@ -2160,7 +2160,7 @@
     "event:raid"
    ],
    "file": "src/sim/events.ts",
-   "line": 59,
+   "line": 69,
    "now": "Dawn scatters the raid",
    "voice": "sight",
    "limit": 40,
@@ -2173,7 +2173,7 @@
     "event:raid"
    ],
    "file": "src/sim/events.ts",
-   "line": 39,
+   "line": 49,
    "now": "A raid gathers in the dark",
    "voice": "sight",
    "limit": 40,
@@ -2186,7 +2186,7 @@
     "event:raid"
    ],
    "file": "src/sim/events.ts",
-   "line": 55,
+   "line": 65,
    "now": "The raid is broken",
    "voice": "sight",
    "limit": 40,
@@ -2197,7 +2197,7 @@
    "key": "stone_dark",
    "needs": [],
    "file": "src/sim/stones.ts",
-   "line": 437,
+   "line": 442,
    "now": "",
    "voice": "sight",
    "limit": 60,
@@ -10715,7 +10715,7 @@
    "key": "altar_waits",
    "needs": [],
    "file": "src/sim/actions.ts",
-   "line": 355,
+   "line": 367,
    "now": "The altar waits for {a} {item}.",
    "voice": "sight",
    "limit": 60,
@@ -10774,7 +10774,7 @@
     "boss:7"
    ],
    "file": "src/sim/actions.ts",
-   "line": 356,
+   "line": 368,
    "now": "Kuranga comes up only at night.",
    "voice": "sight",
    "limit": 60,
@@ -11600,7 +11600,7 @@
    "key": "character",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 257,
+   "line": 261,
    "now": "Your character could not be read.",
    "voice": "label",
    "limit": 100,
@@ -11611,7 +11611,7 @@
    "key": "chunk_rate",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 342,
+   "line": 346,
    "now": "Too many chunk requests.",
    "voice": "label",
    "limit": 100,
@@ -11622,13 +11622,13 @@
    "key": "closed",
    "needs": [],
    "file": "src/game.ts",
-   "line": 266,
+   "line": 268,
    "now": "The connection was closed.",
    "voice": "label",
    "limit": 100,
    "assign": "system",
    "at": [
-    "src/game.ts:266",
+    "src/game.ts:268",
     "src/ui/play/menus.ts:307"
    ]
   },
@@ -11652,14 +11652,14 @@
    "key": "full",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 239,
+   "line": 243,
    "now": "The world is full.",
    "voice": "label",
    "limit": 100,
    "assign": "system",
    "at": [
-    "src/net/host.ts:239",
-    "src/net/host.ts:248"
+    "src/net/host.ts:243",
+    "src/net/host.ts:252"
    ]
   },
   "error:host_message": {
@@ -11667,7 +11667,7 @@
    "key": "host_message",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 365,
+   "line": 369,
    "now": "The host could not handle a message.",
    "voice": "label",
    "limit": 100,
@@ -11678,7 +11678,7 @@
    "key": "idle",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 406,
+   "line": 410,
    "now": "No movement for 30 seconds.",
    "voice": "label",
    "limit": 100,
@@ -11689,7 +11689,7 @@
    "key": "load_timeout",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 407,
+   "line": 411,
    "now": "The world did not finish loading in 2 minutes.",
    "voice": "label",
    "limit": 100,
@@ -11701,7 +11701,7 @@
    "key": "name_form",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 225,
+   "line": 229,
    "now": "A name is 1 to 16 letters, digits, spaces, _ or -.",
    "voice": "label",
    "limit": 100,
@@ -11710,7 +11710,7 @@
    "at": [
     "src/ui/play/menus.ts:600",
     "src/ui/play/menus.ts:709",
-    "src/net/host.ts:225"
+    "src/net/host.ts:229"
    ]
   },
   "error:name_taken": {
@@ -11718,14 +11718,14 @@
    "key": "name_taken",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 226,
+   "line": 230,
    "now": "That name belongs to someone else here.",
    "voice": "label",
    "limit": 100,
    "assign": "system",
    "at": [
     "src/ui/play/menus.ts:599",
-    "src/net/host.ts:226"
+    "src/net/host.ts:230"
    ]
   },
   "error:newer.banner": {
@@ -11778,7 +11778,7 @@
    "key": "no_save",
    "needs": [],
    "file": "src/game.ts",
-   "line": 317,
+   "line": 319,
    "now": "Saving is unavailable",
    "voice": "label",
    "limit": 100,
@@ -11789,14 +11789,14 @@
    "key": "old_page",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 210,
+   "line": 214,
    "now": "This page is older than the game it reached. Reload to update.",
    "voice": "label",
    "limit": 100,
    "assign": "system",
    "at": [
-    "src/net/host.ts:210",
-    "src/net/host.ts:211"
+    "src/net/host.ts:214",
+    "src/net/host.ts:215"
    ]
   },
   "error:password": {
@@ -11804,14 +11804,14 @@
    "key": "password",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 217,
+   "line": 221,
    "now": "Wrong password.",
    "voice": "label",
    "limit": 100,
    "assign": "system",
    "at": [
     "src/ui/play/menus.ts:597",
-    "src/net/host.ts:217"
+    "src/net/host.ts:221"
    ]
   },
   "error:password_wait": {
@@ -11819,14 +11819,14 @@
    "key": "password_wait",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 214,
+   "line": 218,
    "now": "Too many wrong passwords. Wait a minute.",
    "voice": "label",
    "limit": 100,
    "assign": "system",
    "at": [
     "src/ui/play/menus.ts:598",
-    "src/net/host.ts:214"
+    "src/net/host.ts:218"
    ]
   },
   "error:proto.bad_token": {
@@ -11834,7 +11834,7 @@
    "key": "proto.bad_token",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 224,
+   "line": 228,
    "now": "bad token",
    "voice": "label",
    "limit": 100,
@@ -11846,15 +11846,15 @@
    "key": "proto.hello_first",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 316,
+   "line": 320,
    "now": "hello first",
    "voice": "label",
    "limit": 100,
    "assign": "system",
    "note": "the host closes the connection with it; the page shows it on the loading screen",
    "at": [
-    "src/net/host.ts:316",
-    "src/net/host.ts:327"
+    "src/net/host.ts:320",
+    "src/net/host.ts:331"
    ]
   },
   "error:proto.malformed": {
@@ -11862,15 +11862,15 @@
    "key": "proto.malformed",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 161,
+   "line": 164,
    "now": "malformed message",
    "voice": "label",
    "limit": 100,
    "assign": "system",
    "note": "the host closes the connection with it; the page shows it on the loading screen",
    "at": [
-    "src/net/host.ts:161",
-    "src/net/host.ts:323"
+    "src/net/host.ts:164",
+    "src/net/host.ts:327"
    ]
   },
   "error:proto.no_hello": {
@@ -11878,7 +11878,7 @@
    "key": "proto.no_hello",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 157,
+   "line": 160,
    "now": "no hello",
    "voice": "label",
    "limit": 100,
@@ -11890,7 +11890,7 @@
    "key": "proto.not_move",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 317,
+   "line": 321,
    "now": "not a movement message",
    "voice": "label",
    "limit": 100,
@@ -11902,7 +11902,7 @@
    "key": "proto.second_hello",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 324,
+   "line": 328,
    "now": "a second hello",
    "voice": "label",
    "limit": 100,
@@ -11914,7 +11914,7 @@
    "key": "proto.sequence",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 329,
+   "line": 333,
    "now": "sequence out of order",
    "voice": "label",
    "limit": 100,
@@ -11926,7 +11926,7 @@
    "key": "rate",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 288,
+   "line": 292,
    "now": "Too many messages.",
    "voice": "label",
    "limit": 100,
@@ -11949,14 +11949,14 @@
    "key": "replaced",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 234,
+   "line": 238,
    "now": "Joined from somewhere else.",
    "voice": "label",
    "limit": 100,
    "assign": "system",
    "at": [
-    "src/net/host.ts:234",
-    "src/net/host.ts:242"
+    "src/net/host.ts:238",
+    "src/net/host.ts:246"
    ]
   },
   "error:save_failed": {
@@ -11964,7 +11964,7 @@
    "key": "save_failed",
    "needs": [],
    "file": "src/game.ts",
-   "line": 350,
+   "line": 352,
    "now": "Save failed. Your progress may not be kept.",
    "voice": "label",
    "limit": 100,
@@ -11987,7 +11987,7 @@
    "key": "slow",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 382,
+   "line": 386,
    "now": "The connection cannot keep up.",
    "voice": "label",
    "limit": 100,
@@ -12062,11 +12062,15 @@
    "key": "stopping",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 542,
+   "line": 159,
    "now": "The host is stopping.",
    "voice": "label",
    "limit": 100,
-   "assign": "system"
+   "assign": "system",
+   "at": [
+    "src/net/host.ts:159",
+    "src/net/host.ts:546"
+   ]
   },
   "error:tab_holds": {
    "surface": "error",
@@ -12118,7 +12122,7 @@
    "key": "at",
    "needs": [],
    "file": "src/game.ts",
-   "line": 345,
+   "line": 347,
    "now": "  ·  at {x}, {y}, {z}",
    "voice": "label",
    "limit": 60,
@@ -12158,7 +12162,7 @@
    "key": "cause.fall",
    "needs": [],
    "file": "src/game.ts",
-   "line": 344,
+   "line": 346,
    "now": "The ground was farther than it looked",
    "voice": "sight",
    "limit": 60,
@@ -12169,7 +12173,7 @@
    "key": "cause.hunger",
    "needs": [],
    "file": "src/game.ts",
-   "line": 344,
+   "line": 346,
    "now": "Starved",
    "voice": "sight",
    "limit": 60,
@@ -12180,7 +12184,7 @@
    "key": "cause.lava",
    "needs": [],
    "file": "src/game.ts",
-   "line": 344,
+   "line": 346,
    "now": "Lava does not negotiate",
    "voice": "sight",
    "limit": 60,
@@ -12191,7 +12195,7 @@
    "key": "cause.none",
    "needs": [],
    "file": "src/game.ts",
-   "line": 342,
+   "line": 344,
    "now": "You did not get back up",
    "voice": "sight",
    "limit": 60,
@@ -12203,7 +12207,7 @@
    "key": "cause.shot",
    "needs": [],
    "file": "src/game.ts",
-   "line": 344,
+   "line": 346,
    "now": "Slain by a projectile",
    "voice": "sight",
    "limit": 60,
@@ -12215,7 +12219,7 @@
    "key": "cause.slain",
    "needs": [],
    "file": "src/game.ts",
-   "line": 344,
+   "line": 346,
    "now": "Slain by {name}",
    "voice": "sight",
    "limit": 60,
@@ -12229,7 +12233,7 @@
    "key": "cause.void",
    "needs": [],
    "file": "src/game.ts",
-   "line": 344,
+   "line": 346,
    "now": "There was nothing under you",
    "voice": "sight",
    "limit": 60,
@@ -12987,7 +12991,7 @@
    "key": "wayfinder",
    "needs": [],
    "file": "src/sim/turn.ts",
-   "line": 137,
+   "line": 138,
    "now": "",
    "voice": "born",
    "limit": 120,
@@ -22559,7 +22563,7 @@
     "src/main.ts:97",
     "src/sim/migrate.ts:46",
     "src/sim/migrate.ts:56",
-    "src/net/host.ts:221"
+    "src/net/host.ts:225"
    ]
   },
   "menu:preset": {
@@ -23160,7 +23164,7 @@
    "key": "bed",
    "needs": [],
    "file": "src/game.ts",
-   "line": 510,
+   "line": 512,
    "now": "Right-click: rest / set spawn",
    "voice": "label",
    "limit": 48,
@@ -23171,7 +23175,7 @@
    "key": "berries",
    "needs": [],
    "file": "src/game.ts",
-   "line": 510,
+   "line": 512,
    "now": "Right-click: pick berries",
    "voice": "label",
    "limit": 48,
@@ -23197,7 +23201,7 @@
    "key": "needs_pick",
    "needs": [],
    "file": "src/game.ts",
-   "line": 511,
+   "line": 513,
    "now": "Needs {a} {tier} pick or better",
    "voice": "label",
    "limit": 48,
@@ -23214,7 +23218,7 @@
     "boss:7"
    ],
    "file": "src/game.ts",
-   "line": 509,
+   "line": 511,
    "now": "Answers only at night",
    "voice": "label",
    "limit": 48,
@@ -23239,7 +23243,7 @@
    "key": "open",
    "needs": [],
    "file": "src/game.ts",
-   "line": 510,
+   "line": 512,
    "now": "Right-click: open",
    "voice": "label",
    "limit": 48,
@@ -23261,7 +23265,7 @@
    "key": "room",
    "needs": [],
    "file": "src/game.ts",
-   "line": 510,
+   "line": 512,
    "now": "Right-click: check this room",
    "voice": "label",
    "limit": 48,
@@ -23272,13 +23276,13 @@
    "key": "take_control",
    "needs": [],
    "file": "src/game.ts",
-   "line": 513,
+   "line": 515,
    "now": "Click to take control",
    "voice": "label",
    "limit": 48,
    "assign": "system",
    "at": [
-    "src/game.ts:513",
+    "src/game.ts:515",
     "src/ui/play/hud.ts:385",
     "src/ui/play/hud.ts:472"
    ]
@@ -23290,7 +23294,7 @@
     "mob:n_walker"
    ],
    "file": "src/game.ts",
-   "line": 500,
+   "line": 502,
    "now": "Right-click: speak to {name}",
    "voice": "label",
    "limit": 48,
@@ -23305,7 +23309,7 @@
    "key": "trade",
    "needs": [],
    "file": "src/game.ts",
-   "line": 500,
+   "line": 502,
    "now": "Right-click: trade with {name}",
    "voice": "label",
    "limit": 48,
@@ -23628,7 +23632,7 @@
    "assign": "system",
    "at": [
     "src/sim/travel.ts:88",
-    "src/sim/travel.ts:129"
+    "src/sim/travel.ts:137"
    ]
   },
   "realm:enter.2": {
@@ -23645,7 +23649,7 @@
    "assign": "system",
    "at": [
     "src/sim/travel.ts:88",
-    "src/sim/travel.ts:129"
+    "src/sim/travel.ts:137"
    ]
   },
   "realm:place.0": {
@@ -23720,7 +23724,7 @@
    "assign": "system",
    "at": [
     "src/game.ts:116",
-    "src/game.ts:299"
+    "src/game.ts:301"
    ]
   },
   "realm:returning": {
@@ -25499,7 +25503,7 @@
    "key": "deeper_first",
    "needs": [],
    "file": "src/sim/skills.ts",
-   "line": 64,
+   "line": 65,
    "now": "",
    "voice": "label",
    "limit": 40,
@@ -25517,7 +25521,7 @@
    "assign": "rpg-skills",
    "at": [
     "src/ui/play/skills.ts:42",
-    "src/sim/skills.ts:54"
+    "src/sim/skills.ts:55"
    ]
   },
   "skill.ui:full": {
@@ -25525,16 +25529,16 @@
    "key": "full",
    "needs": [],
    "file": "src/sim/skills.ts",
-   "line": 51,
+   "line": 52,
    "now": "",
    "voice": "label",
    "limit": 40,
    "assign": "rpg-skills",
    "at": [
-    "src/sim/skills.ts:51",
     "src/sim/skills.ts:52",
-    "src/sim/skills.ts:61",
-    "src/sim/skills.ts:80"
+    "src/sim/skills.ts:53",
+    "src/sim/skills.ts:62",
+    "src/sim/skills.ts:81"
    ]
   },
   "skill.ui:keep": {
@@ -25575,7 +25579,7 @@
    "key": "needs_row",
    "needs": [],
    "file": "src/sim/skills.ts",
-   "line": 53,
+   "line": 54,
    "now": "",
    "voice": "label",
    "limit": 40,
@@ -25586,7 +25590,7 @@
    "key": "no_points",
    "needs": [],
    "file": "src/sim/skills.ts",
-   "line": 55,
+   "line": 56,
    "now": "",
    "voice": "label",
    "limit": 40,
@@ -25631,7 +25635,7 @@
    "key": "too_many",
    "needs": [],
    "file": "src/sim/skills.ts",
-   "line": 62,
+   "line": 63,
    "now": "",
    "voice": "label",
    "limit": 40,
@@ -26417,7 +26421,7 @@
    "key": "already_held",
    "needs": [],
    "file": "src/sim/stones.ts",
-   "line": 155,
+   "line": 156,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -26440,7 +26444,7 @@
    "key": "charge",
    "needs": [],
    "file": "src/sim/stones.ts",
-   "line": 139,
+   "line": 140,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -26467,7 +26471,7 @@
    "key": "dark",
    "needs": [],
    "file": "src/sim/stones.ts",
-   "line": 437,
+   "line": 442,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -26493,14 +26497,14 @@
    "key": "held",
    "needs": [],
    "file": "src/sim/stones.ts",
-   "line": 159,
+   "line": 160,
    "now": "",
    "voice": "label",
    "limit": 48,
    "assign": "rpg-stones",
    "at": [
-    "src/sim/stones.ts:159",
-    "src/sim/stones.ts:164"
+    "src/sim/stones.ts:160",
+    "src/sim/stones.ts:165"
    ]
   },
   "stone.ui:held_title": {
@@ -26536,7 +26540,7 @@
    "key": "no_sitter",
    "needs": [],
    "file": "src/sim/stones.ts",
-   "line": 152,
+   "line": 153,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -26575,7 +26579,7 @@
    "key": "spent",
    "needs": [],
    "file": "src/sim/stones.ts",
-   "line": 147,
+   "line": 148,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -26586,7 +26590,7 @@
    "key": "too_weak",
    "needs": [],
    "file": "src/sim/stones.ts",
-   "line": 153,
+   "line": 154,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -29185,7 +29189,7 @@
    "assign": "system",
    "at": [
     "src/sim/travel.ts:32",
-    "src/sim/travel.ts:145"
+    "src/sim/travel.ts:153"
    ]
   },
   "toast:bed_lost": {
@@ -29277,7 +29281,7 @@
    "at": [
     "src/ui/play/hud.ts:99",
     "src/ui/play/hud.ts:223",
-    "src/sim/codex.ts:102"
+    "src/sim/codex.ts:104"
    ]
   },
   "toast:coins": {
@@ -29347,13 +29351,13 @@
    "key": "folk_ground",
    "needs": [],
    "file": "src/sim/actions.ts",
-   "line": 518,
+   "line": 539,
    "now": "Townsfolk settle only on the living ground.",
    "voice": "label",
    "limit": 90,
    "assign": "system",
    "at": [
-    "src/sim/actions.ts:518",
+    "src/sim/actions.ts:539",
     "src/sim/npcs.ts:136"
    ]
   },
@@ -29500,7 +29504,7 @@
    "key": "needs_forge",
    "needs": [],
    "file": "src/sim/rules.ts",
-   "line": 88,
+   "line": 90,
    "now": "Needs a {forge}",
    "voice": "label",
    "limit": 90,
@@ -29515,7 +29519,7 @@
    "key": "needs_hotter",
    "needs": [],
    "file": "src/sim/rules.ts",
-   "line": 88,
+   "line": 90,
    "now": "Needs a hotter forge",
    "voice": "label",
    "limit": 90,
@@ -29527,7 +29531,7 @@
    "key": "night_paid",
    "needs": [],
    "file": "src/sim/stones.ts",
-   "line": 452,
+   "line": 457,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -29563,7 +29567,7 @@
    "key": "no_burn",
    "needs": [],
    "file": "src/sim/rules.ts",
-   "line": 83,
+   "line": 85,
    "now": "That does not burn",
    "voice": "label",
    "limit": 90,
@@ -29575,7 +29579,7 @@
    "key": "no_land",
    "needs": [],
    "file": "src/sim/travel.ts",
-   "line": 109,
+   "line": 115,
    "now": "No land within reach. Build outward from the gate.",
    "voice": "label",
    "limit": 90,
@@ -29630,7 +29634,7 @@
    "key": "no_smelt",
    "needs": [],
    "file": "src/sim/rules.ts",
-   "line": 86,
+   "line": 88,
    "now": "That cannot be smelted",
    "voice": "label",
    "limit": 90,
@@ -29688,7 +29692,7 @@
    ],
    "at": [
     "src/ui/play/hud.ts:122",
-    "src/sim/standing.ts:81"
+    "src/sim/standing.ts:82"
    ]
   },
   "toast:notch_up": {
@@ -29707,7 +29711,7 @@
    ],
    "at": [
     "src/ui/play/hud.ts:122",
-    "src/sim/standing.ts:81"
+    "src/sim/standing.ts:82"
    ]
   },
   "toast:pack_full": {
@@ -29742,7 +29746,7 @@
    "key": "practice_back",
    "needs": [],
    "file": "src/sim/skills.ts",
-   "line": 297,
+   "line": 298,
    "now": "",
    "voice": "label",
    "limit": 90,
@@ -29767,7 +29771,7 @@
    "key": "restarted",
    "needs": [],
    "file": "src/game.ts",
-   "line": 287,
+   "line": 289,
    "now": "Server restarted",
    "voice": "label",
    "limit": 90,
@@ -29868,7 +29872,7 @@
    "key": "sitter_lost",
    "needs": [],
    "file": "src/sim/stones.ts",
-   "line": 228,
+   "line": 229,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -30017,7 +30021,7 @@
    "assign": "system",
    "at": [
     "src/sim/invops.ts:267",
-    "src/sim/rules.ts:82"
+    "src/sim/rules.ts:84"
    ]
   },
   "ui.benches:ask_how": {
@@ -33453,7 +33457,7 @@
     "event:moon"
    ],
    "file": "src/sim/actions.ts",
-   "line": 607,
+   "line": 629,
    "now": "",
    "voice": "born",
    "limit": 110,
@@ -33470,7 +33474,7 @@
     "mob:n_walker"
    ],
    "file": "src/sim/actions.ts",
-   "line": 607,
+   "line": 629,
    "now": "",
    "voice": "born",
    "limit": 110,
@@ -33488,7 +33492,7 @@
     "event:raid"
    ],
    "file": "src/sim/actions.ts",
-   "line": 607,
+   "line": 629,
    "now": "",
    "voice": "born",
    "limit": 110,

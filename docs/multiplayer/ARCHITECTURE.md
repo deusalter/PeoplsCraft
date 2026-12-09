@@ -691,7 +691,7 @@ What the movement check keeps of a body between two moves (4.5), and where each 
 
 | Field | Holds | Set by |
 | --- | --- | --- |
-| `speedBudget` | blocks the body may still cover | the refill and the cost of each move (step 3); `hurtPlayer` adds 2 on a knock. Never reset: it cannot pass its cap |
+| `speedBudget` | blocks the body may still cover | the refill and the cost of each move (step 3); `hurtPlayer` adds 2 on a knock, but never above the cap plus 2, however many blows land. Never reset: it cannot pass its cap plus one knock |
 | `moveOkTick` | the tick the stored position dates from; the refill is counted from it | every accepted move; `sendTp` |
 | `riseY`, `riseTick` | the height a rise is measured from, and the tick that base was taken at (`-1e9` in a new player: the first move takes one) | the moves of step 3; `sendTp` (the body's `y`, this tick) |
 | `fallPeak` | the highest `y` since the body last stood | step 7; `sendTp` (the body's `y`) |
@@ -1169,7 +1169,7 @@ only one received on the current socket (another tab took over) is final.
 
 Error codes (`error {t: 'error', code, msg}`; the client stops retrying on all but the last three):
 `proto`, `version`, `data`, `password`, `name_taken`, `name_invalid`, `full`, `replaced`, `kicked`,
-`rate`, `shutdown` (server is stopping: keep retrying), `slow` (output queue over 4 MB: retry),
+`rate`, `shutdown` (server is stopping: keep retrying; a socket that dials in while the last save runs is told it at once), `slow` (output queue over 4 MB: retry),
 `idle` (no movement message for 30 s, 7.9: retry; a hidden tab retries when it is shown again).
 
 ### 4.3 JSON messages
@@ -1205,7 +1205,7 @@ Client to host
 | `bye` | none | quit to title | `sim.leave(p, 'bye')` (parked at once, 7.9), `host.requestSave()`, close. The record leaves memory when that full commit has resolved |
 | `step` | `n` | manual clock only, local transports only | run `n` steps, then send `stepped` |
 | `pause` | `on` | solo: pause menu, tab hidden, window blur with a window open | real clock stops or resumes; `on: true` also calls `host.requestSave()`; ignored on `ws` |
-| `save` | none | solo: pause menu, tab hidden, before unload | `host.save()` now (no debounce), then `saved` |
+| `save` | `quit?` (`true`) | solo: pause menu, tab hidden, before unload; `quit` from quit to title | with `quit`, `Sim.holdOwned()` first (the host is never stopped: the page reloads); `host.save()` now (no debounce), then `saved` |
 
 Host to client
 
@@ -1381,12 +1381,14 @@ body that has cleared a cell on the client has cleared it on the host.
    player who may not fly it reads as not set.
    Horizontal distance moved is taken from the budget; a move the budget cannot pay is a failure.
    Vertical: a rise of more than `JUMP_V * sqrt(1 + d.jump) + 2` blocks within any 1 s window is a
-   failure unless flying, in liquid, or within 1 s of a `hurt`. Falling is not limited.
+   failure unless flying or in liquid; within 1 s of a `hurt` the limit is 2 blocks more (a knock lifts the body under
+   half a block). Falling is not limited.
    The window is kept as a base, not as a history: `p.riseY` is the height the rise is measured from and
-   `p.riseTick` the tick that base was taken at. A move that is not flying, in liquid or within 1 s of a
-   `hurt` fails when `y - p.riseY` is more than the limit, whatever the age of the base. An accepted move
-   takes a new base, its own `y` at this tick, when `y <= p.riseY`, when more than 60 ticks have passed
-   since `p.riseTick`, or when it is flying, in liquid or within 1 s of a `hurt`.
+   `p.riseTick` the tick that base was taken at. A move that is not flying or in liquid fails when `y - p.riseY`
+   is more than the limit, whatever the age of the base. An accepted move takes a new base, its own `y` at this
+   tick, when `y <= p.riseY`, when more than 60 ticks have passed since `p.riseTick`, or when it is flying or in
+   liquid. A hurt takes no base: blows kept up (a cactus, a long fight) would otherwise let the body climb without
+   bound, every move measured from the one before.
    A move that fails, here or in step 4, changes no base; `sendTp` takes one (3.3).
 4. Space. If the destination chunk is a ready sim chunk: `boxFree(realm, x - hw + 0.05, y + 0.05, z - hw + 0.05, x + hw - 0.05, y + h - 0.05, z + hw - 0.05)`
    must hold, and a `raycast` (solid only) from the previous body centre to the new one must not hit.
@@ -2279,7 +2281,11 @@ failing commit is served from memory and can never read the older file.
 
 Backups: before the first commit after start, then every `--backup-interval` seconds (default 1,800)
 if anything was committed since the last one. Copy to `backups/.tmp-<stamp>/`, rename to
-`backups/<stamp>/`, then delete all but the newest `--backup-keep` (default 12). Never during a commit.
+`backups/<stamp>/`, then bring the count down to `--backup-keep` (default 12): while some backup other than the
+newest was taken within 10 minutes of the one before it, the oldest such goes, else the oldest backup goes. Steady
+half-hour backups rotate oldest first; a restart's first-commit copy of the shutdown backup, or a crash loop under
+`Restart=on-failure` (two backups every few seconds), uses up its own backups and leaves the history from before it
+(a loop longer than 10 minutes costs one older backup per 10 minutes). Never during a commit.
 
 Failure cases
 
@@ -4195,6 +4201,13 @@ ran, and the last save held the drops in no record: after a kill in the seconds 
 experience, the coins and the `boss:n` flag but none of the items. `stop()` now calls `Sim.holdOwned()` after the kicks and
 before the last save: every owned drop of every realm goes to its owner's `mail`, or to `shared.owed` for an owner not in
 memory, as a suspension does. `host.test` stops a host with two players' owned drops and one for an absent id lying about.
+Knocks stacked without limit: each blow added 2 blocks to the speed budget and the refill never clipped it, so five
+minutes against a cactus banked a thousand blocks that one move could spend; and every move within 1 s of a blow was
+free of the rise limit and took a new base, so the same cactus let a body go 300 blocks straight up. A knock now tops
+the budget up to its cap plus 2 at most, and a hurt raises the rise limit by 2 blocks without taking a base
+(`movement.test`).
+A solo quit to title never stops its host (the page saves, then reloads), so it lost them the same way; its `save` now
+carries `quit: true` and the host calls `holdOwned()` before that save. `host.test` quits and reopens a solo world.
 (d) Whether a boss's blow or shot made its victim a participant was read from `hurtTick === tick`, which a hurt earlier
 in the same step (a creature's touch, lava, a damaging block) also sets. A bystander in i-frames whom the slam or a shot
 then struck for nothing joined `parts`, became a valid target and was paid at the kill. `hurtPlayer` now returns the damage

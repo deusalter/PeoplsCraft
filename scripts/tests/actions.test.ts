@@ -13,7 +13,7 @@ import { BURST, type Fx, type Scope, type Sink } from '../../src/sim/fx';
 import { mobDist } from '../../src/sim/mobhit';
 import type { SimPlayer } from '../../src/sim/player';
 import type { RealmStore } from '../../src/sim/realm';
-import { attackRate, breakTime, breakTimeMin } from '../../src/sim/rules';
+import { attackRate, bodyFree, breakTime, breakTimeMin } from '../../src/sim/rules';
 import { Sim } from '../../src/sim/sim';
 import { arrive } from '../../src/sim/travel';
 import type { ChunkSource } from '../../src/sim/chunksource';
@@ -251,6 +251,24 @@ test('a door stands on solid ground with room for both halves, and a refusal sen
   assert.equal(p.inv.count('door'), 1);
 });
 
+test('a door is refused where another body or a creature stands, as a block is', () => {
+  const r = rig(), { sim, p, q, store } = r;
+  hold(p, 'door', 2);
+  q.body.teleport(3.5, GROUND, 0.5);
+  assert.ok(bodyFree(store, q.body.x, q.body.y, q.body.z, q.body.hw, q.body.h), 'q has room before');
+  assert.equal(onEdit(sim, p, { t: 'edit', seq: r.seq(), k: 2, x: 3, y: GROUND, z: 0, id: B.door_x }), false, 'not inside another player');
+  assert.ok(bodyFree(store, q.body.x, q.body.y, q.body.z, q.body.hw, q.body.h), 'q still has room');
+  // a body under the upper half only blocks it too
+  q.body.teleport(3.5, GROUND + 1.2, 0.5);
+  assert.equal(onEdit(sim, p, { t: 'edit', seq: r.seq(), k: 2, x: 3, y: GROUND, z: 0, id: B.door_x }), false, 'not into a body over the foot');
+  const m = sim.realms[0].mobs.spawn('gloomshade', 2.5, GROUND, 0.5)!;
+  assert.equal(onEdit(sim, p, { t: 'edit', seq: r.seq(), k: 2, x: 2, y: GROUND, z: 0, id: B.door_z }), false, 'not inside a creature');
+  assert.equal(store.getBlock(2, GROUND, 0), 0);
+  m.active = false;
+  assert.equal(onEdit(sim, p, { t: 'edit', seq: r.seq(), k: 2, x: 2, y: GROUND, z: 0, id: B.door_z }), true, 'the cell once clear');
+  assert.equal(p.inv.count('door'), 1);
+});
+
 // ---- use, talk, item ----------------------------------------------------------------------------------
 
 test('use opens a station on the host and makes the player its viewer; a wrong block, a far one or nothing to do is refused', () => {
@@ -478,6 +496,35 @@ test('a player comes into play with the credits of one who stood idle: the first
   take(p);
   assert.equal(onAtk(sim, p, { t: 'atk', id: m.id, d: [1, 0, 0] }), true, 'a swing after a takeover');
   assert.equal(onItem(sim, p, { t: 'item', seq: p.ackSeq + 1, slot: 3 }), 2, 'a meal after a takeover');
+});
+
+/** Every slot of the realm's pool in flight, as under a boss barrage with archers about. */
+function fillPool(r: Rig): void { const pj = r.sim.realms[0].proj; for (const pr of pj.list) pr.active = true; pj.hi = pj.list.length; }
+const eye = (p: SimPlayer): [number, number, number] => [p.body.x, p.body.y + p.body.eye, p.body.z];
+
+test('a shot into a full projectile pool spends no arrow and no action credit', () => {
+  const r = rig(), { sim, p } = r;
+  hold(p, BOW); p.inv.slots[5] = { k: 'arrow', n: 3 }; p.inv.touch(); p.rtt = 0;
+  fillPool(r); r.run(5);
+  const credit = p.actCredit, refused = sim.refused.fire;
+  const res = onFire(sim, p, { t: 'fire', seq: r.seq(), o: eye(p), d: [0, 0, 1] });
+  assert.equal(p.inv.count('arrow'), 3, `no projectile flew, yet the arrow is gone (fire returned ${res})`);
+  assert.notEqual(res, 1);
+  assert.equal(p.actCredit, credit);
+  assert.equal(sim.refused.fire, refused + 1);
+  // a slot freed: the same shot flies and takes its arrow
+  sim.realms[0].proj.list[17].active = false;
+  assert.equal(onFire(sim, p, { t: 'fire', seq: r.seq(), o: eye(p), d: [0, 0, 1] }), 1);
+  assert.equal(p.inv.count('arrow'), 2);
+});
+
+test('a working into a full projectile pool spends no arm', () => {
+  const r = rig(), { sim, p } = r;
+  hold(p, STAFF); p.rtt = 0; p.stats.mana = p.stats.maxMana;
+  fillPool(r); r.run(5);
+  const mana = p.stats.mana, hp = p.stats.hp;
+  assert.notEqual(onFire(sim, p, { t: 'fire', seq: r.seq(), o: eye(p), d: [0, 0, 1] }), 1);
+  assert.equal(p.stats.mana, mana); assert.equal(p.stats.hp, hp);
 });
 
 // ---- the state that follows ------------------------------------------------------------------------------

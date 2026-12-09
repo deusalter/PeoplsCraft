@@ -325,6 +325,19 @@ export class World {
     if (this.last === c) this.last = null;
   }
 
+  /** The GL context was lost and has come back: three makes every buffer again from its attribute's array, and a chunk
+   *  mesh lets go of its arrays once uploaded (they are most of the client's memory). So every chunk mesh is dropped
+   *  before the next frame draws it, and each chunk is meshed again, nearest first. */
+  gpuRestored(): void {
+    for (const c of this.chunks.values()) {
+      if (!c.meshes[0] && !c.meshes[1] && !c.meshes[2]) continue;
+      this.disposeMeshes(c);
+      c.dirty = true;
+    }
+    this.warm.length = 0; this.scan = 0;
+    this.pump();
+  }
+
   /** Drop everything (another dimension, another world). Nothing is unsubscribed: the host drops a connection's
    *  subscriptions itself when its player changes realm or joins again. */
   clear(): void {

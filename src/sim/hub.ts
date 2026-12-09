@@ -25,6 +25,8 @@ export type HubEvent =
   | 'bait'
   /** Items dropped near a point: (player, item). */
   | 'dropped'
+  /** Fuel a fire took in from a player's throw (`fuelDropped`, 6.2): (player, count). */
+  | 'fueled'
   /** `use` with an empty hand on a block that takes it (an altar, a `brood_nest`): (player, use, x, y, z). */
   | 'bareUse'
   /** A store chest opened by anyone for the first time (docs/rpg/DESIGN.md 9.5, the asks' `stores.opened`): (player, x, y, z). */

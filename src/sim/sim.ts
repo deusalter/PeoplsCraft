@@ -55,7 +55,7 @@ export interface SharedState extends RpgShared {
   flags: string[];
   /** Index into QUESTS. */
   quest: number;
-  events: { a: 'raid' | 'moon' | 'ashen' | null; k: number; g: number; l: number };
+  events: { a: 'raid' | 'moon' | 'ashen' | null; k: number; g: number; l: number; n?: number };
   homes: { x: number; y: number; z: number; npc: string | null }[];
   worldSpawn: [number, number];
   /** Gates raised by an arrival: the kind, the realm, and the cell and direction buildGate was given (gates.ts gateHas). */

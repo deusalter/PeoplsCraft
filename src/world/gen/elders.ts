@@ -123,10 +123,8 @@ export function elderSites(kind: string, dim: number, x: number, z: number, r: n
       case 'mudStore':
         rowSites('mud_store', x, z, r, seed, cl, gen, (_o, rx, rz) => {
           const plan = storePlan('mud_store', rx, rz, seed, cl, gen);
-          if (!plan || !plan.rooms.length) return;
-          let low = plan.rooms[0];
-          for (const q of plan.rooms) if (q.y < low.y) low = q;
-          put(low.x, low.y, low.z, rx, rz, 's');
+          if (!plan?.elder) return;
+          put(plan.elder[0], plan.elder[1], plan.elder[2], rx, rz, 's');
         });
         break;
     }

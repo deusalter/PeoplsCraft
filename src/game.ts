@@ -236,6 +236,8 @@ export class Game {
     });
     // a click on the world resumes after a refused re-lock (Input requests the lock on the same click)
     canvas.addEventListener('mousedown', () => { this.audio.unlock(); if (this.paused && this.ready && !this.menu.open && !this.stats.dead) { this.paused = false; this.hud.setPrompt(null); } });
+    // three's own listener, added when the renderer was made, has already set up the new context when this runs
+    canvas.addEventListener('webglcontextrestored', () => this.world.gpuRestored());
     window.addEventListener('resize', () => this.gfx.resize());
     window.addEventListener('beforeunload', (e) => {
       void this.save();
@@ -400,15 +402,15 @@ export class Game {
   }
   /** Ask the host to save now. Settles when it says how that went, or after 5 s without a word from it. A server saves
    *  on its own and takes no `save` from a socket (4.3): settled at once. */
-  save(): Promise<void> {
+  save(quit = false): Promise<void> {
     if (!this.everReady || !this.session.local) return Promise.resolve();
-    return new Promise((res) => { this.saveWaiters.push(res); setTimeout(res, 5000); this.session.send({ t: 'save' }); });
+    return new Promise((res) => { this.saveWaiters.push(res); setTimeout(res, 5000); this.session.send(quit ? { t: 'save', quit } : { t: 'save' }); });
   }
   /** Back to the title. Solo saves first; on a server `bye` parks the player at once and has the server save (4.3), and
    *  the transport, which the host closes, does not dial again. Then the page is loaded afresh. */
   async quit(): Promise<void> {
     const s = this.session;
-    if (s.local) await this.save();
+    if (s.local) await this.save(true);
     else {
       const t = s.transport, end = performance.now() + 2000;
       s.send({ t: 'bye' });

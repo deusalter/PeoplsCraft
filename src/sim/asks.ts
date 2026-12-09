@@ -307,11 +307,11 @@ export function initAsks(sim: Sim): void {
     if (n !== 2) return;
     for (const a of openOf(sim, 'altar2')) { a.day = day(sim); changed(sim); }
   });
-  hub.on('dropped', (p: SimPlayer, it: { k: string; n: number }) => {
-    if (p.dim !== 0 || !item(it.k).fuel) return;
+  // what the fire took in, not what was thrown: a throw that folds into an older stack is never burned
+  hub.on('fueled', (p: SimPlayer, n: number) => {
     for (const a of openOf(sim, 'fuel')) {
       if (d2(p.body.x, p.body.z, a.x + 0.5, a.z + 0.5) > FUEL_R * FUEL_R) continue;
-      a.got = (a.got ?? 0) + it.n;
+      a.got = (a.got ?? 0) + n;
       if (a.got >= a.n) pay(sim, a, p, true); else changed(sim);
       break;
     }

@@ -561,6 +561,34 @@ test('a clean stop keeps the owned drops still on the ground: each goes into its
   assert.deepEqual(r.storage.world!.state.owed['gone-for-good']?.items, [{ k: 'stick', n: 1 }], 'an owner not in memory is owed it');
 });
 
+test('a solo quit to title keeps the owned drops still on the ground: its `save` with `quit` mails them before the save', async () => {
+  const r = await rig(true), c = client(r.host);
+  c.hello(); await enter(r, c);
+  const sim = r.host.sim, p = sim.players.get('local')!, realm = sim.realms[0];
+  realm.drops.spawn(p.body.x + 9, p.body.y + 1, p.body.z, { k: 'gold_bar', n: 2 }, 0, 0, 0, 0.3, p.id);
+  await run(r, 2, c);
+  assert.equal(realm.drops.list.filter((d) => d.active && d.it.k === 'gold_bar').length, 1, 'live before the quit');
+  // Game.quit() on a local transport: the save, then the page is reloaded and the host never stopped
+  c.s.send({ t: 'save', quit: true });
+  for (let i = 0; i < 50 && !c.of('saved').length; i++) { await run(r, 1, c); await new Promise((ok) => setTimeout(ok, 5)); }
+  assert.ok(c.of('saved').at(-1)?.ok, 'saved');
+  assert.deepEqual(r.storage.players.get('local')!.mail, [{ k: 'gold_bar', n: 2 }]);
+  const r2 = await rig(true, r.storage), c2 = client(r2.host);
+  c2.hello(); await enter(r2, c2); await run(r2, 3, c2);
+  const p2 = r2.host.sim.players.get('local')!;
+  assert.equal(p2.inv.count('gold_bar') + p2.mail.filter((it) => it.k === 'gold_bar').reduce((a, it) => a + it.n, 0), 2, 'the gold is back on reopening');
+});
+
+test('a plain `save` leaves the owned drops on the ground', async () => {
+  const r = await rig(true), c = client(r.host);
+  c.hello(); await enter(r, c);
+  const sim = r.host.sim, p = sim.players.get('local')!, realm = sim.realms[0];
+  realm.drops.spawn(p.body.x + 9, p.body.y + 1, p.body.z, { k: 'gold_bar', n: 2 }, 0, 0, 0, 0.3, p.id);
+  c.s.send({ t: 'save' });
+  for (let i = 0; i < 50 && !c.of('saved').length; i++) { await run(r, 1, c); await new Promise((ok) => setTimeout(ok, 5)); }
+  assert.equal(realm.drops.list.filter((d) => d.active && d.it.k === 'gold_bar').length, 1);
+});
+
 test('the phase timers cost a step nothing until `meter()`; then each phase of 6.6 is charged with its own share', async () => {
   let calls = 0;
   const r = await rig(false, new MemStorage(), 4, () => ++calls), c = client(r.host, { local: false });

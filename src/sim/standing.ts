@@ -18,6 +18,7 @@ import type { InvOp, OpCtx, OpResult, OpState } from './invops';
 import { active, type SimPlayer } from './player';
 import type { Sim } from './sim';
 import type { Mob } from './mobs';
+import { perCreature } from './percreature';
 import type { Realm } from './realm';
 
 type St = { h: number; s: number; hc: number };
@@ -183,6 +184,7 @@ function fuelDropped(sim: Sim, p: SimPlayer, it: { k: string; n: number }): void
   let n = 0;
   for (const d of drops) if (d.active && d.it.k === it.k && d.age < 1 && Math.hypot(d.x - p.body.x, d.z - p.body.z) < 3) { n += d.it.n; d.age = 1e9; }
   if (!n) return;
+  sim.hub.emit('fueled', p, n);
   const f = fuelDay(sim);
   if (!f.dealt) { f.dealt = true; move(sim, 'fireDeal'); }
   f.n += n;
@@ -383,10 +385,10 @@ function sayAt(sim: Sim, m: Mob, kind: string, n?: number): void {
   sim.sink.emit({ dim: 0, x: m.x, y: m.y, z: m.z, r: 40 }, ['sy', m.id, 'fire.say:' + kind, n ?? Math.floor(sim.rnd() * 8)]);
 }
 /** Where each walker is bound this second, and the nest it is breaking (by its cell) with the seconds spent. */
-const walkGoal = new WeakMap<Mob, { tx: number; tz: number; nest: string | null; t: number; foe: number; cd: number; held: number; best: number }>();
+const walkGoal = perCreature(new WeakMap<Mob, { tx: number; tz: number; nest: string | null; t: number; foe: number; cd: number; held: number; best: number }>());
 
 /** Walkers on their way back to the fire after a walk, with the seconds held and the nearest they have come. */
-const homing = new Map<Mob, { held: number; best: number }>();
+const homing = perCreature(new Map<Mob, { held: number; best: number }>());
 /** The walk ends: the bodies go back to their fire, each to a place within `WALK.home` of it. */
 function walkEnd(sim: Sim, camp: Camp, say: boolean): void {
   const w = camp.walk;

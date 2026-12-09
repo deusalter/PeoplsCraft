@@ -227,8 +227,9 @@ export type C2S =
   | { t: 'step'; n: number }
   /** Local transports: stop or resume the clock. */
   | { t: 'pause'; on: boolean }
-  /** Local transports: save now. */
-  | { t: 'save' };
+  /** Local transports: save now. `quit`: the page is leaving for the title and the host will not be stopped, so the owned
+   *  drops still on the ground go into their owners' mail first, as a clean stop does. */
+  | { t: 'save'; quit?: true };
 
 /** The messages that carry `seq`: one counter per connection, starting at 1 after each hello. */
 export type Sequenced = Extract<C2S, { seq: number }>;

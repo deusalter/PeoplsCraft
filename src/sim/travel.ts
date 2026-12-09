@@ -3,7 +3,7 @@ import { SEA } from '../core/constants';
 import { PLACES, tx } from '../core/text';
 import { B, BLOCKS, T_LIQUID, T_OPAQUE, T_SOLID } from '../data/blocks';
 import { DIMS } from '../data/dims';
-import { endDig, endWindow, fillCredits } from './actions';
+import { endDig, endWindow, fillCredits, spillEnt } from './actions';
 import { buildGate, cellClear, gateClear, gateIntact, gateStand, gatesNear, portalNear } from './gates';
 import { checkPosition } from './movement';
 import { mailDrops, type SimPlayer } from './player';
@@ -90,12 +90,18 @@ export function land(sim: Sim, p: SimPlayer): void {
       return;
     }
   }
-  // the gate and the sill it would write must not close over anybody (9)
+  // a chest, forge or bench is never built over while another site will do; one that must be is spilled first
+  const held = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number): boolean => {
+    for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (w.getEnt(x, y, z)) return true;
+    return false;
+  };
+  const clear = (x: number, y: number, z: number): void => { spillEnt(w, x, y, z); w.setBlock(x, y, z, 0); };
+  // the gate and the sill it would write must not close over anybody (9), nor over what the crew keeps
   const room = (x: number, y: number, z: number): boolean => {
     if (kind <= 0) return true;
     if (!gateClear(w, { x, y: y - 1, z, alongX: true }, p)) return false;
     for (let a = -1; a <= 2; a++) if (!cellClear(w, x + a, y - 1, z + 1, p)) return false;
-    return true;
+    return !held(x - 1, x + 2, y - 1, y + 4, z - 1, z + 1);
   };
   let best: [number, number, number] | null = null;
   // the arrival waits for 48 loaded blocks each way; the gate and its apron need 2 of them
@@ -113,13 +119,15 @@ export function land(sim: Sim, p: SimPlayer): void {
     for (let i = 0; i < 8; i++, fx = x0 + 6 * i) {
       let ok = room(fx, fy, z0);
       for (let dz = -2; dz <= 2 && ok; dz++) for (let dx = -2; dx <= 3 && ok; dx++) ok = cellClear(w, fx + dx, fy - 1, z0 + dz, p);
-      if (ok) break;
+      if (ok && !held(fx - 2, fx + 3, fy - 1, fy + 4, z0 - 2, z0 + 2)) break;
     }
     best = [fx, fy, z0];
-    for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 3; dx++) { w.setBlock(fx + dx, fy - 1, z0 + dz, kind === 2 ? B.riftstone : B.gloomstone); for (let k = 0; k < 5; k++) w.setBlock(fx + dx, fy + k, z0 + dz, 0); }
+    for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 3; dx++) { spillEnt(w, fx + dx, fy - 1, z0 + dz); w.setBlock(fx + dx, fy - 1, z0 + dz, kind === 2 ? B.riftstone : B.gloomstone); for (let k = 0; k < 5; k++) clear(fx + dx, fy + k, z0 + dz); }
   }
   if (kind > 0) {
-    for (let a = -1; a <= 2; a++) for (let k = 0; k < 5; k++) for (let dz = -1; dz <= 1; dz++) if (dz !== 0 || k > 0) { const id = w.getBlock(best[0] + a, best[1] + k, best[2] + dz); if (id && dz !== 0) w.setBlock(best[0] + a, best[1] + k, best[2] + dz, 0); }
+    for (let a = -1; a <= 2; a++) for (let k = 0; k < 5; k++) for (let dz = -1; dz <= 1; dz++) if (dz !== 0 || k > 0) { const id = w.getBlock(best[0] + a, best[1] + k, best[2] + dz); if (id && dz !== 0) clear(best[0] + a, best[1] + k, best[2] + dz); }
+    for (let a = -1; a <= 2; a++) for (let k = -1; k <= 4; k++) spillEnt(w, best[0] + a, best[1] + k, best[2]);
+    for (let a = -1; a <= 2; a++) spillEnt(w, best[0] + a, best[1] - 1, best[2] + 1);
     buildGate(w, kind, best[0], best[1] - 1, best[2], true);
     for (let a = -1; a <= 2; a++) w.setBlock(best[0] + a, best[1] - 1, best[2] + 1, kind === 1 ? B.gloomstone : B.riftstone);
     // after the last write: a change to one of its cells takes it out of the registry again

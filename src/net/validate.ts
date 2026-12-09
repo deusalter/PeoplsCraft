@@ -101,7 +101,7 @@ const CHECKS = new Map<string, (m: Rec) => boolean>([
   ['bye', (m) => fields(m, 1)],
   ['step', (m) => fields(m, 2) && int(m.n, 1, STEP_MAX)],
   ['pause', (m) => fields(m, 2) && bool(m.on)],
-  ['save', (m) => fields(m, 1)],
+  ['save', (m) => fields(m, 1, 'quit') && (m.quit === undefined || m.quit === true)],
 ]);
 
 /** The message itself when it is a well-formed C2S, else null. */

@@ -250,10 +250,22 @@ function rollLoot(sim: Sim, p: SimPlayer, table: string): Item[] {
   return items;
 }
 
-/** Break a block as the world would (no tool check): pops plants, torches and the like. */
+/** What a chest, forge or bench at this cell holds goes on the ground and its entity goes: a block the world itself
+ *  breaks or builds over takes no stack with it. A loot roll nobody opened yet is rolled here, its coins with nobody to
+ *  pay. */
+export function spillEnt(realm: Realm, x: number, y: number, z: number): void {
+  const e = realm.getEnt(x, y, z);
+  if (!e) return;
+  realm.closeViewers(x, y, z);
+  const s: Slot[] = Array.isArray(e.data?.s) ? e.data.s : e.data?.loot ? rules.rollLoot(e.data.loot, realm.sim.rnd).items : [];
+  for (const it of s) if (it) realm.drops.spawn(x + 0.5, y + 0.5, z + 0.5, it);
+  realm.removeEnt(x, y, z);
+}
+/** Break a block as the world would (no tool check): pops plants, torches and the like, and spills what it held. */
 export function breakNatural(realm: Realm, x: number, y: number, z: number): void {
   const id = realm.getBlock(x, y, z), rnd = realm.sim.rnd;
   if (!id) return;
+  spillEnt(realm, x, y, z);
   realm.setBlock(x, y, z, 0);
   for (const [k, c, a, b] of BLOCKS[id].drops) if (rnd() < c) realm.drops.spawn(x + 0.5, y + 0.3, z + 0.5, { k, n: a + Math.floor(rnd() * (b - a + 1)) });
 }
@@ -356,10 +368,11 @@ export function trySummon(sim: Sim, p: SimPlayer, n: number, x: number, y: numbe
   if (n === 7 && !sim.isNight()) { tell(sim, p, tx('eight.line:night_only'), '#ffd9a0'); return; }
   if (p.dim === 0 && sim.events.active) sim.events.end(false);
   const offering = it.k;
-  p.inv.consumeHeld();
-  sim.hub.emit('bait', p, n);
+  // a full creature pool refuses the animal, and then the offering stays in the hand
   const m = w.mobs.spawn(boss.key, x + 0.5, y + (boss.boss!.move === 'walk' ? 1.2 : 5), z + 6.5);
   if (!m) return;
+  p.inv.consumeHeld();
+  sim.hub.emit('bait', p, n);
   m.boss!.altar = [x, y, z];
   bossSummoned(w, m, p, offering);
   if (boss.key === 'b_regent') for (const q of w.players) { const h = q.inv.held(); if (active(q) && h?.k === 'storm_plume' && Math.hypot(q.body.x - x - 0.5, q.body.y - y - 1.2, q.body.z - z - 0.5) <= 16 && inSight(w, q, x + 0.5, y + 1.2, z + 0.5)) { sim.codex.eightOnce('b_regent'); break; } }
@@ -419,10 +432,12 @@ export function attack(sim: Sim, p: SimPlayer, mobId: number, dx: number, dz: nu
 }
 
 /** Use the held bow, staff or totem from the eye at (ox, oy, oz) along (dx, dy, dz).
- *  0: not a weapon that fires, 1: done, 2: no arrows, 3: not enough mana. */
+ *  0: not a weapon that fires, 1: done, 2: no arrows, 3: not enough mana, 4: the realm's projectile pool is full. */
 export function fire(sim: Sim, p: SimPlayer, ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, cseq = 0, lead = 0): number {
   const w = sim.realms[p.dim], inv = p.inv, st = p.stats, b = p.body, it = inv.held(), wpn = it ? item(it.k).weapon : undefined, style = wpn?.style ?? 'melee';
   if (!wpn || style === 'melee' || st.dead) { sim.refused.fire++; return 0; }
+  // checked before anything is paid: a shot the pool cannot hold would spend its arrow or arm on nothing
+  if (style !== 'summon' && w.proj.full) return 4;
   const crit = sim.rnd() < st.d.crit, others = { dim: p.dim, x: b.x, y: b.y, z: b.z, r: 40, not: p.slot };
   if (style === 'ranged') {
     const slot = inv.findTagged('arrow');
@@ -497,6 +512,16 @@ const SIDES: readonly (readonly [number, number, number])[] = [[1, 0, 0], [-1, 0
 const overlaps = (o: SimPlayer['body'], s: number, x: number, y: number, z: number): boolean =>
   x + 1 > o.x - o.hw + s && x < o.x + o.hw - s && y + 1 > o.y + s && y < o.y + o.h - s && z + 1 > o.z - o.hw + s && z < o.z + o.hw - s;
 
+/** Is a body of the realm (the placer's own box drawn in by BODY_SHRINK, every other by 0.1) or a creature other than
+ *  a minion in the block cell? */
+function occupied(w: Realm, p: SimPlayer, x: number, y: number, z: number): boolean {
+  for (const q of w.players) if (overlaps(q.body, q === p ? rules.BODY_SHRINK : 0.1, x, y, z)) return true;
+  for (let i = 0; i < w.mobs.hi; i++) {
+    const m = w.mobs.list[i];
+    if (m.active && m.def.ai !== 'minion' && x + 1 > m.x - m.hw && x < m.x + m.hw && y + 1 > m.y && y < m.y + m.h && z + 1 > m.z - m.hw && z < m.z + m.hw) return true;
+  }
+  return false;
+}
 /** Put the held block into the cell a client named (4.7): the held item makes it; the cell takes it and touches something
  *  that holds it up; no body of the realm is in the way, whatever that player's state (the placer's own box drawn in by
  *  BODY_SHRINK, every other by 0.1); and today's rules for support and for creatures. */
@@ -507,12 +532,8 @@ export function placeCell(sim: Sim, p: SimPlayer, x: number, y: number, z: numbe
   if (!T_REPLACE[cur]) return false;
   // without this a refused placement and an accepted one on top of it would leave a block hanging in the air
   if (cur === 0 || T_LIQUID[cur]) { let held = false; for (const [dx, dy, dz] of SIDES) if (!T_REPLACE[w.getBlock(x + dx, y + dy, z + dz)]) { held = true; break; } if (!held) return false; }
-  if (b.solid) for (const q of w.players) if (overlaps(q.body, q === p ? rules.BODY_SHRINK : 0.1, x, y, z)) return false;
   if (b.support && !(T_SOLID[w.getBlock(x, y - 1, z)] && T_OPAQUE[w.getBlock(x, y - 1, z)])) return false;
-  if (b.solid) for (let i = 0; i < w.mobs.hi; i++) {
-    const m = w.mobs.list[i];
-    if (m.active && m.def.ai !== 'minion' && x + 1 > m.x - m.hw && x < m.x + m.hw && y + 1 > m.y && y < m.y + m.h && z + 1 > m.z - m.hw && z < m.z + m.hw) return false;
-  }
+  if (b.solid && occupied(w, p, x, y, z)) return false;
   if (!w.setBlock(x, y, z, id)) return false;
   if (!p.modes.creative) p.inv.consumeHeld();
   if (b.use === 'guestbed') { if (p.dim === 0) sim.npcs.addBed(x, y, z); else tell(sim, p, tx('toast:folk_ground'), '#ff9a8a'); }
@@ -528,6 +549,7 @@ export function placeDoorCell(sim: Sim, p: SimPlayer, x: number, y: number, z: n
   const w = sim.realms[p.dim], h = p.inv.held();
   if (!h || item(h.k).use !== 'door' || (id !== B.door_x && id !== B.door_z) || y < 1 || y + 1 > BUILD_MAX) return false;
   if (!T_REPLACE[w.getBlock(x, y, z)] || !T_REPLACE[w.getBlock(x, y + 1, z)] || !T_SOLID[w.getBlock(x, y - 1, z)]) return false;
+  if (occupied(w, p, x, y, z) || occupied(w, p, x, y + 1, z)) return false;
   w.setBlock(x, y, z, id); w.setBlock(x, y + 1, z, id);
   p.inv.consumeHeld(); sim.addFlag('place:door');
   sim.sink.emit({ dim: p.dim, x, y, z, r: 40, not: p.slot }, ['s', 'door', 1, 1, x + 0.5, y + 0.5, z + 0.5]);
