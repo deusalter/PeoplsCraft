@@ -236,12 +236,14 @@ class Play {
       const v = d.tool ? d.tool.power * 100 + d.tool.speed : d.weapon ? d.weapon.dmg : d.armor ? (d.stats?.def ?? 0) : 0;
       if (kind && (!best.has(kind) || best.get(kind)![1] < v)) best.set(kind, [x.k, v]);
     }
+    let meatKept = false;
     const keep = (k: string): boolean => {
       const d = item(k);
+      if (k === 'cooked_meat') { if (meatKept) return false; meatKept = true; return true; }
       if (k.endsWith('_ore') || this.protect.has(k) || [...this.protect].some((p) => p[0] === '#' && d.tags?.includes(p.slice(1)))) return true;
       if ([...best.values()].some((b) => b[0] === k)) return true;
       if (d.use?.startsWith('summon') || d.use === 'gate1' || d.use === 'gate2' || d.use === 'recall' || d.tags?.includes('old') || d.tags?.includes('elder') || d.tags?.includes('arrow')) return true;
-      return ['heartroot', 'scorched_core', 'warden_sigil', 'queen_spore', 'storm_plume', 'prism_heart', 'eclipse_ember', 'cairn_heart', 'moon_sliver', 'cooked_meat', 'spent_charge', 'lees_jar', 'mana_crystal'].includes(k);
+      return ['heartroot', 'scorched_core', 'warden_sigil', 'queen_spore', 'storm_plume', 'prism_heart', 'eclipse_ember', 'cairn_heart', 'moon_sliver', 'spent_charge', 'lees_jar', 'mana_crystal'].includes(k);
     };
     for (let i = sl.length - 1; i >= 9 && free() < want; i--) { const x = sl[i]; if (x && !keep(x.k)) await q.op({ o: 'dropSlot', v: [0, i], all: true, e: x.k }); }
   }
@@ -1648,6 +1650,7 @@ class Play {
         await q.until(() => q.invc.window?.mode === 'shop', 3000, 'shop').catch(() => {});
         for (let i = 0; i < 20 && q.invc.inv.coins >= 60; i++) { const c = q.invc.inv.coins; if (!(await q.op({ o: 'buy', k: 'cooked_meat', bulk: true }))) break; spent += c - q.invc.inv.coins; }
         await this.close(q);
+        await this.tidy(q, 10);
       }
       // the night, held: dusk, through it, first light
       await this.hour(a, 0.49); await a.wait(1200); await this.hour(a, 0.53); await a.wait(1200);
@@ -1697,8 +1700,8 @@ class Play {
     await this.hour(a, 0.53);
     const t0 = performance.now(), paid0 = this.said.map((l) => l.length);
     const PAID = tx('toast:night_paid', { n: 350 });
-    // each to a road (alone, between two), bringing down what comes up there, until first light
-    const road = (i: number): [number, number] => { const h = a.rpg.held[0], ang = (((h?.[6] ?? 0) + 90 * i) * Math.PI) / 180, r = REACH[1] - 50; return [st.x + 0.5 + Math.sin(ang) * r, st.z + 0.5 + Math.cos(ang) * r]; };
+    // each to a road edge (alone, sweeping all four), bringing down packs outside the reach and any creature near the sitter until first light
+    const roadAt = (i: number, r: number): [number, number] => { const h = a.rpg.held[0], ang = (((h?.[6] ?? 0) + 90 * i) * Math.PI) / 180; return [st.x + 0.5 + Math.sin(ang) * r, st.z + 0.5 + Math.cos(ang) * r]; };
     let H = 100, k = 0;
     for (;;) {
       sh = await ctx.shared();
@@ -1706,10 +1709,12 @@ class Play {
       if (t >= 0.98 || t < 0.4 || !sh.night?.held?.length) break;
       H = sh.night.held[0].H;
       await Promise.all(crew.map(async (q, i) => {
-        const [x, z] = road(this.solo ? k % 2 : i);
+        const ri = this.solo ? k % 4 : i;
+        const [x, z] = roadAt(ri, REACH[1] - 12), [ex, ez] = roadAt(ri, REACH[1]);
         if (Math.hypot(q.body.x - x, q.body.z - z) > 20) await this.go(q, Math.round(x), 120, Math.round(z), 10).catch(() => {});
-        const near = (await ctx.mobs(0)).filter((m) => MOB_LIST.find((d) => d.key === m.key)?.hostile && Math.hypot(m.x - q.body.x, m.z - q.body.z) < 40);
-        for (const m of near.slice(0, 3)) await this.fight([q], m.id, 15000, 0);
+        const near = (await ctx.mobs(0)).filter((m) => MOB_LIST.find((d) => d.key === m.key)?.hostile && (Math.hypot(m.x - ex, m.z - ez) < 55 || Math.hypot(m.x - st.x, m.z - st.z) < 32))
+          .sort((p, r) => Math.hypot(p.x - st.x, p.z - st.z) - Math.hypot(r.x - st.x, r.z - st.z));
+        for (const m of near.slice(0, 4)) await this.fight([q], m.id, 15000, 0);
       }));
       k++;
       await a.wait(1000);
