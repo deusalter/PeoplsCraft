@@ -11,6 +11,7 @@ import { type BlockHit, breakNatural } from './actions';
 import { BURST } from './fx';
 import { DARK_MOON_DAY } from './clock';
 import type { Mob } from './mobs';
+import { perCreature } from './percreature';
 import { active, type SimPlayer } from './player';
 import type { Realm } from './realm';
 import type { Sim } from './sim';
@@ -194,8 +195,8 @@ export function homeHolds(d: MobDef): boolean { return !(d.key === 'rift_ray' &&
 // ---- marches go for what draws (7.2) ----
 
 interface MarchGoal { x: number; y: number; z: number; id: number; at: number; dwell: number }
-const goals = new WeakMap<Mob, MarchGoal>();
-const nextAct = new WeakMap<Mob, number>();
+const goals = perCreature(new WeakMap<Mob, MarchGoal>());
+const nextAct = perCreature(new WeakMap<Mob, number>());
 /** The march's candidates near the beds, made once a second for the realm. */
 const listOf = new WeakMap<Realm, { tick: number; l: [number, number, number, number][] }>();
 /** The march whose first raided chest was told (`banner:march_breaks`), by its start day. */

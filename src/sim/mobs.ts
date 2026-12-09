@@ -22,6 +22,7 @@ import { minionBait, minionFormed, minionIdle, minionMult, minionRange, minionSt
 import { turnedGoal } from './turned';
 import { marchTarget } from './turn';
 import { sitterTarget, sitterTouched } from './stones';
+import { forgetCreature } from './percreature';
 
 export class Mob implements Body {
   active = false; def!: MobDef; id = 0;
@@ -124,6 +125,7 @@ export class MobSim {
     if (i >= l.length) return null;
     const m = l[i], d = mobDef(key);
     if (i >= this.hi) this.hi = i + 1;
+    if (m.def) forgetCreature(this.realm.sim, m);
     Object.assign(m, new Mob());
     m.active = true; m.def = d; m.id = this.newId();
     m.x = x; m.y = y; m.z = z; m.hw = d.hw; m.h = d.h; m.hp = m.maxHp = d.hp;

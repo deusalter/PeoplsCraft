@@ -20,6 +20,7 @@ import type { Realm } from './realm';
 import type { Held, Sit } from './rpgstate';
 import { standSpot } from './rules';
 import type { Sim } from './sim';
+import { onReuse, perCreature } from './percreature';
 import { eventOn, night, turnDusk } from './turn';
 
 const DAY_S = 1200, NIGHT_FROM = 0.52, FIRST_LIGHT = 0.98;
@@ -296,7 +297,7 @@ export function quietMul(realm: Realm, x: number, z: number, host: number): numb
   return mul;
 }
 /** The growth a kill of one of the eight was made at, kept for its experience after the kill sets it to 0. */
-const killedAt = new WeakMap<Mob, number>();
+const killedAt = perCreature(new WeakMap<Mob, number>());
 /** The experience multiplier of a kill of one of the eight grown `g` steps (11.2: x(1 + 0.25 g)), 1 for any other. */
 export function grownXp(m: Mob): number {
   const b = m.def.boss;
@@ -389,6 +390,20 @@ function raise(realm: Realm, h: Held, i: number, count: number): number {
   }
   return made;
 }
+/** Draw body `m` of `h` is gone: it leaves the count out, and a kill goes to the striker who did it the most harm. */
+function drawGone(sim: Sim, h: Held, run: HeldRun, m: Mob): void {
+  const i = run.draw.get(m)!;
+  run.draw.delete(m);
+  if (h.out) h.out[i] = Math.max(0, h.out[i] - 1);
+  if (m.hp > 0) return;
+  let best = '', bd = 0;
+  for (const [id, v] of m.hitBy) if (v > bd) { bd = v; best = id; }
+  if (best) { h.kills[best] = (h.kills[best] ?? 0) + 1; sim.rpgRev++; }
+}
+// a draw body's object can be handed to a new creature before the next second looks at it
+onReuse((sim, m) => {
+  for (const h of sim.shared.night?.held ?? []) { const run = runs.get(h); if (run?.draw.has(m)) drawGone(sim, h, run, m); }
+});
 /** What the hand loses in one second of the night at a stone of kind `n`, with `press` pressing and `near` creatures at the
  *  sitter (11.2 The hand). */
 export const handDrop = (n: number, press: number, near: number): number => HAND.base + HAND.perN * n + HAND.perPress * press + HAND.perNear * near;
@@ -397,17 +412,7 @@ const within = (realm: Realm, x: number, z: number, r: number): SimPlayer[] => r
 /** One second of a held stone's night: roads, packs, pending, pressing and the hand. False when it went dark. */
 function heldSecond(sim: Sim, h: Held): boolean {
   const realm = sim.realms[0], run = runOf(h), R = REACH[h.n], cx = h.x + 0.5, cz = h.z + 0.5;
-  // the draw killed: each kill to the striker who did it the most harm
-  for (const [m] of run.draw) {
-    if (m.active) continue;
-    const i = run.draw.get(m)!;
-    run.draw.delete(m);
-    if (h.out) h.out[i] = Math.max(0, h.out[i] - 1);
-    if (m.hp > 0) continue;
-    let best = '', bd = 0;
-    for (const [id, v] of m.hitBy) if (v > bd) { bd = v; best = id; }
-    if (best) { h.kills[best] = (h.kills[best] ?? 0) + 1; sim.rpgRev++; }
-  }
+  for (const [m] of run.draw) if (!m.active) drawGone(sim, h, run, m);
   const t = hour(sim);
   if (t < NIGHT_FROM || t >= FIRST_LIGHT) return true;
   const here = within(realm, cx, cz, R), p = Math.max(1, here.length), roads = Math.min(4, 1 + p), size = 1 + Math.floor((p - 1) / 2);

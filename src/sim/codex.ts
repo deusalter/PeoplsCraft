@@ -13,6 +13,7 @@ import { NPCS } from '../data/npcs';
 import { tx } from '../core/text';
 import { STRUCTS, dungeonRooms, houseAt, locate, panClean, regionsNear, sightNear, structAt, summitColumn, treeFloorRise, villageHouses } from '../world/gen/structures';
 import type { Mob } from './mobs';
+import { perCreature } from './percreature';
 import { newRayHit, raycast } from './physics';
 import { active, type SimPlayer } from './player';
 import type { Realm } from './realm';
@@ -53,6 +54,8 @@ const COUNTRY_T = 10;
 const SIGHT_R = 16;
 const BAITS = new Set([...ITEMS.values()].filter((d) => d.use?.startsWith('summon')).map((d) => d.key));
 const ray = newRayHit();
+/** The block light each gloomshade last stood in. */
+const lit = perCreature(new WeakMap<Mob, number>());
 /** The stacks an old chest's roll made, while they lie in the chest's slots, by the site of the chest (D.4). Host only. */
 export const OLD = new WeakMap<object, string>();
 
@@ -81,7 +84,6 @@ export class CodexSim {
   /** The day of the clock at the last tick. */
   private day: number;
   /** The block light at the feet of each gloomshade at the last step. */
-  private lit = new WeakMap<Mob, number>();
   /** A second player has come into the world since the last tick. */
   private two = false;
 
@@ -276,8 +278,8 @@ export class CodexSim {
       for (let i = 0; i < mobs.hi; i++) {
         const m = mobs.list[i];
         if (!m.active || m.def.key !== 'gloomshade') continue;
-        const l = realm.light.block(Math.floor(m.x), Math.floor(m.y), Math.floor(m.z)), was = this.lit.get(m);
-        this.lit.set(m, l);
+        const l = realm.light.block(Math.floor(m.x), Math.floor(m.y), Math.floor(m.z)), was = lit.get(m);
+        lit.set(m, l);
         if (was !== 0 || l < 1) continue;
         for (const p of realm.players) if (active(p) && near(p, m.x, m.y, m.z, SIGHT_R) && inSight(realm, p, m.x, m.y + m.h * 0.5, m.z)) { this.evidence('ground:light'); return; }
       }

@@ -3,6 +3,7 @@
 import { creatureHarm } from '../data/harm';
 import { MS_TURNED } from '../data/states';
 import type { Mob } from './mobs';
+import { perCreature } from './percreature';
 import type { Realm } from './realm';
 import { canTake, end, apply } from './states';
 import { heldWards } from './stones';
@@ -15,7 +16,7 @@ const EDGE_IN = 2, EDGE_OUT = 6, LOOK = 8;
 interface Ward { x: number; z: number; r: number; c: number }
 const wardsOf = new WeakMap<Realm, { tick: number; l: Ward[] }>();
 /** Which ward each creature is turned by, while it is near one. */
-const by = new WeakMap<Mob, Ward>();
+const by = perCreature(new WeakMap<Mob, Ward>());
 
 /** The wards held now in `realm`: occupied guest beds (night, not unsupplied), seated householders, held great stones. */
 export function wards(realm: Realm): Ward[] {
