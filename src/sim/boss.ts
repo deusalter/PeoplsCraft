@@ -397,17 +397,17 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
     const P = spec.phases[ph];
     if (!first) {
       if (P.say) sim.sink.emit({ dim: realm.dim }, ['t', P.say, '#ffb86a']);
-      realm.sound('roar', 1, m.def.voice ?? 0.3, m.x, m.y, m.z); sim.sink.emit({ dim: realm.dim }, ['k', 0.5]);
+      realm.sound('roar', 1, m.def.voice ?? 0.3, m.x, m.y, m.z); sim.sink.emit({ dim: realm.dim }, ['k', 0.75]);
       realm.burst(BURST.bossPhase, m.x, m.y + m.h * 0.5, m.z, defIndex(m.def));
       // an interrupted teleport or charge must not leave the boss shrunk or gaping
       m.scale = 1; m.open = 0; b.openT = 0;
-      b.atk = P.enter ?? null; b.t = 0; b.step = 0; b.cd = 1.2;
+      b.atk = P.enter ?? null; b.t = 0; b.step = 0; b.cd = 0.55;
     }
   }
   const P = spec.phases[b.phase], speed = P.speed;
   m.yaw = Math.atan2(dx, dz);
   // every attack holds a pose; a slam lets go of it at the impact so the arms stay down
-  b.pose += ((b.atk && !(b.atk.t === 'slam' && b.step === 2) ? 1 : 0) - b.pose) * Math.min(1, dt * 6);
+  b.pose += ((b.atk && !(b.atk.t === 'slam' && b.step >= 2) ? 1 : 0) - b.pose) * Math.min(1, dt * 6);
   b.strike = Math.max(0, b.strike - dt * 2.5);
   b.aim += ((b.atk && (b.atk.t === 'beam' || b.atk.t === 'volley') ? 1 : 0) - b.aim) * Math.min(1, dt * 6);
   b.rage += (b.phase / Math.max(1, spec.phases.length - 1) - b.rage) * Math.min(1, dt * 1.5);
@@ -482,23 +482,35 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
     b.t += dt;
     switch (a.t) {
       case 'charge': {
-        if (b.t < a.windup) { wn = b.t / a.windup; telegraph(); aim(); vx = -b.ax * 2; vz = -b.az * 2; if (b.step === 0) { b.step = 1; realm.sound('growl', 1, 0.5, m.x, m.y, m.z); if (m.def.key === 'b_colossus' && postBetween(m, pl)) sim.codex.eightOnce('b_colossus'); } }
-        else if (b.t < a.windup + a.dur) {
-          if (b.step < 2) { b.step = 2; b.strike = 1; }
+        const dashes = a.dashes ?? 1, dash = b.step > 0 ? Math.floor((b.step - 1) / 2) : 0, wu = dash === 0 ? a.windup : 0.28;
+        if (b.t < wu) {
+          wn = b.t / wu; telegraph(); aim(); vx = -b.ax * (dash === 0 ? 2 : 2.5); vz = -b.az * (dash === 0 ? 2 : 2.5);
+          if (b.step === 0) {
+            b.step = 1; realm.sound('growl', 1, 0.5, m.x, m.y, m.z);
+            if (m.def.key === 'b_colossus' && postBetween(m, pl)) sim.codex.eightOnce('b_colossus');
+          }
+        } else if (b.t < wu + a.dur) {
+          const want = dash * 2 + 2;
+          if (b.step < want) { b.step = want; b.strike = 1; if (dash > 0) sim.sink.emit({ dim: realm.dim }, ['k', 0.22]); }
           vx = b.ax * a.speed; vz = b.az * a.speed; vy = spec.move === 'walk' ? 0 : b.ay * a.speed;
           m.yaw = Math.atan2(vx, vz); b.openT = 1;
           for (const q of TG) { if (!m.active) break; const qx = q.body.x - m.x, qy = q.body.y + 0.9 - (m.y + m.h * 0.5), qz = q.body.z - m.z; if (Math.abs(qx) < m.hw + 0.7 && Math.abs(qz) < m.hw + 0.7 && Math.abs(qy) < m.h * 0.5 + 1.2) strike(realm, m, q, a.dmg * dmgMul, 9); }
           b.fxm |= FXM.chargeDust;
+        } else if (dash + 1 < dashes) {
+          b.step = (dash + 1) * 2 + 1; b.t = 0; b.openT = 0; aim(); telegraph();
+          vx = -b.ax * 2.5; vz = -b.az * 2.5;
+          realm.sound('growl', 1, 0.55 + (dash + 1) * 0.1, m.x, m.y, m.z);
         } else { b.openT = 0; end(); }
         break;
       }
       case 'slam': {
+        const waves = a.waves ?? 1;
         if (b.t < a.windup) { wn = b.t / a.windup; telegraph(); vy = spec.move === 'walk' ? 0 : 7; if (b.step === 0 && spec.move === 'walk') { b.step = 1; m.vy = 13; } if (spec.move !== 'walk') b.step = 1; }
         else if (b.step === 1) {
           vy = -22;
           const gy = groundY(w, m.x, m.z, m.y + 2);
           if ((spec.move === 'walk' && m.onGround) || (spec.move !== 'walk' && m.y <= gy + 0.3) || b.t > a.windup + 1.6) {
-            b.step = 2; b.strike = 1; realm.sound('slam', 1, 1, m.x, m.y, m.z);
+            b.step = 2; b.strike = 1; b.ax = gy; b.ay = b.t; realm.sound('slam', 1, 1, m.x, m.y, m.z);
             realm.burst(BURST.slamRing, m.x, gy + 0.2, m.z, a.radius);
             // each player once, at the impact
             for (const q of TG) {
@@ -509,7 +521,24 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
             }
             if (a.ring && m.active) for (let i = 0; i < a.ring[1]; i++) { const an = (i / a.ring[1]) * 6.283; shoot(realm, m, a.ring[0], m.x, gy + 0.9, m.z, Math.cos(an), 0, Math.sin(an), a.dmg * 0.7 * dmgMul); }
           }
-        } else if (b.t > a.windup + 0.5 && b.step === 2) end();
+        } else if (b.step >= 2) {
+          const done = b.step - 1;
+          if (done < waves && b.t >= b.ay + done * 0.25) {
+            const gy = b.ax, r = a.radius + done * 2.5;
+            b.step++; b.strike = 1; realm.sound('slam', 0.9, 1.15 + done * 0.1, m.x, gy, m.z);
+            realm.burst(BURST.slamRing, m.x, gy + 0.2, m.z, r);
+            for (const q of TG) {
+              if (!m.active) break;
+              const qb = q.body, qd = flat(qb.x, qb.z, m.x, m.z);
+              sim.sink.emit({ p: q.slot }, ['k', Math.max(0.25, 0.85 - qd * 0.04)]);
+              if (qd < r && Math.abs(qb.y - gy) < 2.6 && qb.onGround) strike(realm, m, q, a.dmg * 0.85 * dmgMul, 9);
+            }
+            if (a.ring && m.active) {
+              const off = (done % 2) * (Math.PI / a.ring[1]);
+              for (let i = 0; i < a.ring[1]; i++) { const an = (i / a.ring[1]) * 6.283 + off; shoot(realm, m, a.ring[0], m.x, gy + 0.9, m.z, Math.cos(an), 0, Math.sin(an), a.dmg * 0.7 * dmgMul); }
+            }
+          } else if (done >= waves && b.t > b.ay + (waves - 1) * 0.25 + 0.35) end();
+        }
         break;
       }
       case 'volley': {
@@ -526,10 +555,18 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
         if (b.t < 0.6) { wn = b.t / 0.6; telegraph(); }
         else if (b.t < 0.6 + a.dur) {
           wn = 0.6; if (b.step === 0) b.strike = 1;
+          const sp = 13 + b.rage * 4;
           const n = Math.floor((b.t - 0.6) / 0.13);
           while (b.step <= n) {
             const base = b.step * 0.13 * a.spin;
-            for (let i = 0; i < a.arms; i++) { const an = base + (i / a.arms) * 6.283; shoot(realm, m, a.proj, cx, flatY, cz, Math.sin(an), flatDy, Math.cos(an), a.dmg * dmgMul, 9); }
+            for (let i = 0; i < a.arms; i++) {
+              const an = base + (i / a.arms) * 6.283;
+              shoot(realm, m, a.proj, cx, flatY, cz, Math.sin(an), flatDy, Math.cos(an), a.dmg * dmgMul, sp);
+              if (a.counter) {
+                const an2 = -base + Math.PI / a.arms + (i / a.arms) * 6.283;
+                shoot(realm, m, a.proj, cx, flatY, cz, Math.sin(an2), flatDy, Math.cos(an2), a.dmg * dmgMul, sp);
+              }
+            }
             if (b.step % 3 === 0) realm.sound('shoot', 0.4, 1.4, m.x, m.y, m.z);
             b.step++;
           }
@@ -551,8 +588,15 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
         break;
       }
       case 'ring': {
+        const waves = a.waves ?? 1, gap = 0.24, sp = 14 + b.rage * 4;
         if (b.t < 0.55) { wn = b.t / 0.55; telegraph(); }
-        else { b.strike = 1; realm.sound('shoot', 1, 0.5, m.x, m.y, m.z); for (let i = 0; i < a.n; i++) { const an = (i / a.n) * 6.283 + b.orbit; shoot(realm, m, a.proj, cx, flatY, cz, Math.sin(an), flatDy, Math.cos(an), a.dmg * dmgMul, 11); } end(); }
+        else if (b.step < waves && b.t >= 0.55 + b.step * gap) {
+          if (b.step === 0) b.ax = b.orbit;
+          const off = (b.step % 2) * (Math.PI / a.n);
+          b.step++; b.strike = 1; realm.sound('shoot', 1, 0.5 + (b.step - 1) * 0.1, m.x, m.y, m.z);
+          for (let i = 0; i < a.n; i++) { const an = (i / a.n) * 6.283 + b.ax + off; shoot(realm, m, a.proj, cx, flatY, cz, Math.sin(an), flatDy, Math.cos(an), a.dmg * dmgMul, sp); }
+          if (b.step >= waves) end();
+        } else if (b.step < waves) { wn = 0.6; telegraph(); }
         break;
       }
       case 'summon': {
@@ -610,36 +654,47 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
       }
       case 'beam': {
         if (b.t < a.windup) {
-          wn = b.t / a.windup; b.ax = dx / cd3; b.ay = cdy / cd3; b.az = dz / cd3;
+          wn = b.t / a.windup;
+          if (b.t <= dt * 1.5 || wn < 0.85) { b.ax = dx / cd3; b.ay = cdy / cd3; b.az = dz / cd3; }
           b.fxm |= FXM.sight;
         } else if (b.t < a.windup + a.dur) {
-          wn = 1; if (b.step === 0) b.strike = 1;
+          wn = 1; if (b.step === 0) { b.strike = 1; realm.sound('magic', 0.85, 0.45, m.x, m.y, m.z); sim.sink.emit({ dim: realm.dim }, ['k', 0.32]); }
           // the beam swings toward the player at a limited rate, so strafing beats it
-          const k = Math.min(1, dt * 1.1), tx = dx / cd3, ty = cdy / cd3, tz = dz / cd3;
+          const k = Math.min(1, dt * 1.45), tx = dx / cd3, ty = cdy / cd3, tz = dz / cd3;
           b.ax += (tx - b.ax) * k; b.ay += (ty - b.ay) * k; b.az += (tz - b.az) * k;
           const l = Math.hypot(b.ax, b.ay, b.az) || 1; b.ax /= l; b.ay /= l; b.az /= l;
           const n = Math.floor((b.t - a.windup) / 0.045);
-          while (b.step <= n) { shoot(realm, m, a.proj, cx, cy, cz, b.ax, b.ay, b.az, a.dmg * dmgMul, 42, 'loose'); b.step++; }
-          if (rnd() < dt * 8) realm.sound('magic', 0.5, 0.5, m.x, m.y, m.z);
+          while (b.step <= n) {
+            shoot(realm, m, a.proj, cx, cy, cz, b.ax, b.ay, b.az, a.dmg * dmgMul, 44, 'loose');
+            if (b.step > 0 && b.step % 6 === 0) sim.sink.emit({ dim: realm.dim }, ['k', 0.14]);
+            b.step++;
+          }
+          if (rnd() < dt * 9) realm.sound('magic', 0.55, 0.5, m.x, m.y, m.z);
         } else end();
         break;
       }
       case 'burrow': {
         const gy = groundY(w, m.x, m.z, p.y + 10);
-        if (b.t < 0.7) { wn = b.t / 0.7; vy = -14; b.openT = 0; }
-        else if (b.t < 1.9) {
+        if (b.t < 0.55) { wn = b.t / 0.55; vy = -17; b.openT = 0; }
+        else if (b.t < 1.55) {
           // travel under the player; the dust trail on the surface is the warning
           const ex = p.x - m.x, ez = p.z - m.z, el = Math.hypot(ex, ez) || 1;
-          vx = (ex / el) * Math.min(18, el * 6); vz = (ez / el) * Math.min(18, el * 6); vy = (gy - 7 - m.y) * 5;
+          vx = (ex / el) * Math.min(22, el * 7); vz = (ez / el) * Math.min(22, el * 7); vy = (gy - 7 - m.y) * 5;
           b.fxm |= FXM.burrowDust;
-          if (b.step === 0 && b.t > 1.5) { b.step = 1; realm.sound('growl', 1, 0.4, m.x, gy, m.z); sim.sink.emit({ p: pl.slot }, ['k', 0.25]); }
-        } else if (b.t < 2.7) {
-          vy = b.t < 2.3 ? 26 : -6; b.openT = 1; m.yaw += dt * 3;
+          if (b.step === 0 && b.t > 1.2) { b.step = 1; realm.sound('growl', 1, 0.4, m.x, gy, m.z); sim.sink.emit({ p: pl.slot }, ['k', 0.25]); }
+        } else if (b.t < 2.35) {
+          vy = b.t < 1.95 ? 30 : -7; b.openT = 1; m.yaw += dt * 3.5;
           if (b.step === 1 && m.y > gy - 1) {
-            b.step = 2; b.strike = 1; realm.sound('slam', 1, 1.2, m.x, gy, m.z); sim.sink.emit({ p: pl.slot }, ['k', 0.5]);
+            b.step = 2; b.strike = 1; realm.sound('slam', 1, 1.2, m.x, gy, m.z); sim.sink.emit({ p: pl.slot }, ['k', 0.58]);
             if (m.def.key === 'b_maw' && sim.codex.broughtUp(realm, m, 'dune_mite')) sim.codex.eightOnce('b_maw');
             realm.burst(BURST.eruption, m.x, gy + 0.3, m.z);
-            if (a.ring) for (let i = 0; i < a.ring[1]; i++) { const an = (i / a.ring[1]) * 6.283; shoot(realm, m, a.ring[0], m.x, gy + 1, m.z, Math.cos(an), 0.15, Math.sin(an), a.dmg * 0.6 * dmgMul); }
+            if (a.ring) {
+              for (let i = 0; i < a.ring[1]; i++) { const an = (i / a.ring[1]) * 6.283; shoot(realm, m, a.ring[0], m.x, gy + 1, m.z, Math.cos(an), 0.15, Math.sin(an), a.dmg * 0.6 * dmgMul); }
+              if (b.rage > 0.3) {
+                const off = Math.PI / a.ring[1];
+                for (let i = 0; i < a.ring[1]; i++) { const an = (i / a.ring[1]) * 6.283 + off; shoot(realm, m, a.ring[0], m.x, gy + 1.3, m.z, Math.cos(an), 0.38, Math.sin(an), a.dmg * 0.6 * dmgMul, 19); }
+              }
+            }
           }
           for (const q of TG) if (m.active && Math.abs(q.body.x - m.x) < 1.9 && Math.abs(q.body.z - m.z) < 1.9 && Math.abs(q.body.y - m.y) < 3.2) strike(realm, m, q, a.dmg * dmgMul, 10);
         } else { b.openT = 0.3; end(); }
@@ -699,7 +754,7 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
     pt = Math.atan2(m.vy, hv + 2) * 0.85;
     let yr = m.yaw - b.lyaw; yr -= Math.round(yr / 6.2832) * 6.2832;
     rl = Math.max(-0.7, Math.min(0.7, (-yr / dt) * 0.35));
-  } else if (spec.move === 'hover' && a && a.t === 'charge') pt = b.t < a.windup ? 0.15 : -0.3;
+  } else if (spec.move === 'hover' && a && a.t === 'charge') pt = b.step % 2 === 1 ? 0.15 : -0.3;
   b.lyaw = m.yaw;
   b.pitch += (pt - b.pitch) * Math.min(1, dt * 8); b.roll += (rl - b.roll) * Math.min(1, dt * 4);
   if (b.strike === 1 && spec.castSound && a && a.t !== 'volley' && a.t !== 'charge' && time - b.sndT > 1.2) { b.sndT = time; realm.sound(spec.castSound, 0.4, 1, m.x, m.y, m.z); }
