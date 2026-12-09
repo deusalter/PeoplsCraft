@@ -76,6 +76,7 @@ const SOURCES: Record<string, Source> = {
   eclipsium_ore: { blocks: ['eclipsium_ore'], how: 'top', dim: 0 },
   sandstone: { blocks: ['sandstone'], how: 'top', dim: 0 },
   sand: { blocks: ['sand'], how: 'top', dim: 0 },
+  flint: { blocks: ['gravel'], how: 'top', dim: 0 },
   deepstone: { blocks: ['deepstone'], how: 'top', dim: 0 },
   nightglass: { blocks: ['nightglass'], how: 'top', dim: 0 },
   umbrite_ore: { blocks: ['umbrite_ore'], how: 'top', dim: 1 },
@@ -161,9 +162,11 @@ class Play {
     }
   }
   async guideStep(key: string, detail = ''): Promise<boolean> {
-    const ok = await this.guide(key);
+    const ok = await this.guide(key, this.from ? 1000 : 15000);
     const q = QUESTS.find((x) => x.key === key)!;
-    return this.step(`guide:${key}`, ok, `${q.title}${detail ? ' (' + detail + ')' : ''}`);
+    const r = await this.step(`guide:${key}`, ok, `${q.title}${detail ? ' (' + detail + ')' : ''}`);
+    // a development run that skipped the start has the Guide behind it: it goes on regardless
+    return r || !!this.from;
   }
 
   // ---- inventory -----------------------------------------------------------------------------------------------
@@ -475,18 +478,28 @@ class Play {
   }
   /** Opens the station `st` the crew has, near enough to work at. */
   async openStation(q: Bot, st: string): Promise<void> {
-    const at = this.stations.get(st);
+    let at = this.stations.get(st);
     if (!at) throw new Error(`no ${st} placed yet`);
+    // a workbench is cheap: one far off is not walked back to, another is made and set down here
+    if (st === 'workbench' && q.dim === 0 && Math.hypot(at[0] - q.body.x, at[2] - q.body.z) > 30) {
+      await this.need(q, '#planks', 4);
+      await this.make(q, 'workbench', 1, false);
+      at = await this.put(q, 'workbench');
+      this.stations.set('workbench', at);
+    }
     if (dist3(at, q.body.x, q.body.y + EYE, q.body.z) > 5) await this.go(q, at[0], at[1], at[2] + 2, 3);
     if (q.invc.window?.mode === 'station' && q.invc.window.station === st) return;
     // a station's window shows on the client at once, as the game's right-click does, under the use's own seq
-    const seq = q.invc.nextSeq();
-    q.invc.openStation(seq, st);
-    q.lookAt(at[0] + 0.5, at[1] + 0.5, at[2] + 0.5);
-    q.session.act({ t: 'use', seq, x: at[0], y: at[1], z: at[2], id: q.vox.getBlock(at[0], at[1], at[2]) });
-    await q.settle().catch(() => {});
-    await q.until(() => q.invc.window?.mode === 'station' && q.invc.window.station === st, 4000, `the ${st}`).catch(() => {});
-    if (!(q.invc.window?.mode === 'station' && q.invc.window.station === st)) throw new Error(`${q.name} could not open the ${st} (${JSON.stringify(q.invc.window)})`);
+    for (let t = 0; t < 3 && !(q.invc.window?.mode === 'station' && q.invc.window.station === st); t++) {
+      if (t) { await this.close(q); await this.go(q, at[0], at[1], at[2] + 2, 3).catch(() => {}); await q.wait(500); }
+      const seq = q.invc.nextSeq();
+      q.invc.openStation(seq, st);
+      q.lookAt(at[0] + 0.5, at[1] + 0.5, at[2] + 0.5);
+      q.session.act({ t: 'use', seq, x: at[0], y: at[1], z: at[2], id: q.vox.getBlock(at[0], at[1], at[2]) });
+      await q.settle().catch(() => {});
+      await q.until(() => q.invc.window?.mode === 'station' && q.invc.window.station === st, 3000, `the ${st}`).catch(() => {});
+    }
+    if (!(q.invc.window?.mode === 'station' && q.invc.window.station === st)) throw new Error(`${q.name} could not open the ${st} at ${at.join(' ')} from ${q.body.x.toFixed(1)} ${q.body.y.toFixed(1)} ${q.body.z.toFixed(1)}, block ${BLOCKS[q.vox.getBlock(...at)].key} (${this.said[this.crew.indexOf(q)].slice(-2).join(' / ')})`);
   }
   async close(q: Bot): Promise<void> { if (q.invc.window) { await q.op({ o: 'close' }); await q.until(() => !q.invc.window, 2000, 'closed').catch(() => {}); } }
   /** Makes `times` batches of `out` at its station, gathering or giving the materials first when `fetch`. */
@@ -494,6 +507,8 @@ class Play {
     const r0 = RECIPES.find((x) => x.out === out);
     if (!r0) throw new Error('no recipe for ' + out);
     await this.tidy(q);
+    // to the station first: a workbench set down there takes its own planks before the recipe's are counted
+    if (r0.station !== 'hand') await this.openStation(q, r0.station);
     if (fetch) for (const [k, c] of this.needs(out)) await this.need(q, k, c * times);
     if (r0.station === 'hand') await this.close(q); else await this.openStation(q, r0.station);
     const before = this.count(q, out);
@@ -828,6 +843,8 @@ class Play {
     if (at) for (const q of crew) { await this.go(q, at[0], at[1], at[2], 4).catch(() => {}); await this.pickup(q, 10); }
     await sleep(1500);
     const loot = def.drops.filter((d) => d[1] >= 1).map((d) => d[0]);
+    // what the kill paid is had by play from here on
+    for (const k of loot) if (crew.some((q) => q.count(k) > 0)) this.proved.add(k);
     const got = crew.map((q) => `${q.name} ${loot.filter((k) => q.count(k)).join('+') || 'nothing'} +${q.invc.inv.coins - coins0[crew.indexOf(q)]}c, ${q.floaters.length - fl0[crew.indexOf(q)]} numbers`);
     const d1 = (await ctx.shared()).standing.h;
     if (n === 7) await a.cmd('time 1.2');
@@ -888,7 +905,7 @@ class Play {
 
   /** A row of `n` rooms, each a guest bed, a torch and a door in walls of rubble, built block by block from the porch. */
   async house(q: Bot, n: number): Promise<Cell[]> {
-    const v = q.vox, W = 4 * n + 1, [bx, , bz] = this.base;
+    const v = q.vox, W = 4 * n + 1, bx = Math.floor(q.body.x), bz = Math.floor(q.body.z);
     const logs = new Set(BLOCKS.filter((b) => b.key.endsWith('_log') || b.key.endsWith('_leaves') || b.key === 'gloom_stem').map((b) => b.id));
     let best: { x0: number; z0: number; G: number; cost: number } | null = null;
     // each column's top ground once: the highest solid or liquid cell, and whether a tree stands there
@@ -905,18 +922,18 @@ class Play {
     };
     for (let dx = -28; dx <= 12; dx += 2) for (let dz = -20; dz <= 20; dz += 2) {
       const x0 = bx + dx, z0 = bz + dz;
-      if (x0 <= bx + 3 && x0 + W >= bx - 3 && z0 - 1 <= bz + 3 && z0 + 4 >= bz - 3) continue;
+      if ([...this.stations.values()].some((c) => c[0] >= x0 - 2 && c[0] <= x0 + W + 1 && c[2] >= z0 - 3 && c[2] <= z0 + 5)) continue;
       let lo = 999, hi = -1, bad = false;
       for (let x = x0; x <= x0 + W - 1 && !bad; x++) for (let z = z0 - 1; z <= z0 + 3 && !bad; z++) {
         const t = colTop(x, z);
         if (!t || t[1]) { bad = true; break; }
         lo = Math.min(lo, t[0]); hi = Math.max(hi, t[0]);
       }
-      if (bad || hi - lo > 5) continue;
+      if (bad || hi - lo > 7) continue;
       const cost = (hi - lo) * 10 + Math.hypot(dx, dz) / 4;
       if (!best || cost < best.cost) best = { x0, z0, G: hi, cost };
     }
-    if (!best) throw new Error('no ground for a house near the base');
+    if (!best) throw new Error(`no ground for a house near ${bx} ${bz}`);
     const { x0, z0, G } = best;
     this.log(`the house: ${n} rooms from ${x0} ${G} ${z0}`);
     const cells: Cell[] = [], doors: Cell[] = [], beds: Cell[] = [], torches: Cell[] = [];
@@ -937,10 +954,13 @@ class Play {
     const inside: Cell[] = [];
     for (let k = 0; k < n; k++) for (let x = x0 + 4 * k + 1; x <= x0 + 4 * k + 3; x++) for (const y of [G + 1, G + 2]) for (const z of [z0 + 1, z0 + 2]) inside.push([x, y, z]);
     for (const x of doors) inside.push(x, [x[0], x[1] + 1, x[2]]);
-    const standAt = async (x: number): Promise<void> => {
+    // from the porch in front; on later passes from behind the house and from the roof, for what the porch cannot reach
+    const standAt = async (x: number, side = 0): Promise<void> => {
       const c = Math.min(Math.max(x, x0), x0 + W - 1);
-      await this.tpTo(q, c + 0.5, G + 1.02, z0 - 0.5);
-      await q.until(() => q.body.onGround, 2000, 'on the porch').catch(() => {});
+      if (side === 0) await this.tpTo(q, c + 0.5, G + 1.02, z0 - 0.5);
+      else if (side === 1) { const st = this.standNear(q, c, G + 1, z0 + 5, 2, 4); await this.tpTo(q, c + 0.5, (st ? st[1] : G + 4) + 0.02, (st ? st[2] : z0 + 5) + 0.5); }
+      else await this.tpTo(q, c + 0.5, G + 4.02, z0 + 1.5);
+      await q.until(() => q.body.onGround, 2000, 'standing').catch(() => {});
     };
     const solidOpaque = (c: Cell): boolean => T_SOLID[v.getBlock(...c)] === 1 && T_OPAQUE[v.getBlock(...c)] === 1;
     const placeAll = async (list: Cell[], k: string): Promise<number> => {
@@ -949,13 +969,15 @@ class Play {
         for (let sx = x0; sx < x0 + W + 3; sx += 4) {
           const here = left.filter((c) => Math.abs(c[0] - sx) <= 3);
           if (!here.length) continue;
-          await standAt(sx);
+          await standAt(sx, pass < 2 ? 0 : pass < 4 ? 1 : 2);
           for (const c of here) {
-            if (T_SOLID[v.getBlock(...c)] && !T_OPAQUE[v.getBlock(...c)]) await this.dig(q, c).catch(() => false);
+            // a wall cell grown over (leaves) is cleared first; a bed or door just set is never taken up again
+            if (k === 'cobble' && T_SOLID[v.getBlock(...c)] && !T_OPAQUE[v.getBlock(...c)] && !BLOCKS[v.getBlock(...c)].door && !BLOCKS[v.getBlock(...c)].use) await this.dig(q, c).catch(() => false);
             if (dist3(c, q.body.x, q.body.y + EYE, q.body.z) > 4.8) continue;
             if (k === 'door') { q.lookAt(c[0] + 0.5, c[1] + 0.5, c[2] + 0.5); const hit = { hit: true, x: c[0], y: c[1] - 1, z: c[2], nx: 0, ny: 1, nz: 0, id: v.getBlock(c[0], c[1] - 1, c[2]), dist: 1 }; const held = await this.hold(q, 'door'); const put = q.blocks.placeDoor(hit); await q.settle().catch(() => {}); if (!BLOCKS[v.getBlock(...c)].door) this.log(`door at ${c.join(' ')}: held ${held} (${q.count('door')}), sent ${put}, cell ${BLOCKS[v.getBlock(...c)].key}, over ${BLOCKS[v.getBlock(c[0], c[1] + 1, c[2])].key}, under ${BLOCKS[v.getBlock(c[0], c[1] - 1, c[2])].key}`); continue; }
-            await this.hot(q, k);
-            q.put(c[0], c[1], c[2], k);
+            const hk = await this.hot(q, k);
+            const sent = q.put(c[0], c[1], c[2], k);
+            if (k !== 'cobble' && !sent) this.log(`put ${k} at ${c.join(' ')}: hot ${hk} slot ${q.hotbar(k)} sent ${sent}; cell ${BLOCKS[v.getBlock(...c)].key} under ${BLOCKS[v.getBlock(c[0], c[1] - 1, c[2])].key}; me ${q.body.x.toFixed(1)} ${q.body.y.toFixed(1)} ${q.body.z.toFixed(1)}`);
           }
           await q.settle(8000).catch(() => {});
         }
@@ -972,8 +994,11 @@ class Play {
       for (const [list, key] of [[beds, 'guest_bed'], [torches, 'torch'], [doors, 'door']] as const) {
         const c = list[k], done = (): boolean => (key === 'door' ? BLOCKS[v.getBlock(...c)].door : v.getBlock(...c) === item(key).block);
         if (done()) continue;
-        if (this.count(q, key) < 1) await this.make(q, key).catch((e: Error) => this.log(`${key}: ${e.message}`));
+        const c0 = this.count(q, key);
+        if (c0 < 1) await this.make(q, key).then((m) => this.log(`made ${m} ${key}`)).catch((e: Error) => this.log(`${key}: ${e.message}`));
+        const c1 = this.count(q, key);
         await this.close(q);
+        if (k === 0) this.log(`${key}: ${c0} then ${c1} then ${this.count(q, key)} after closing`);
         const m = await placeAll([c], key);
         if (m) { if (key === 'guest_bed') missB++; else if (key === 'torch') missT++; else missD++; this.log(`room ${k}: ${key} not placed; pack ${q.invc.inv.slots.map((x) => (x ? x.k + ' ' + x.n : '-')).join(', ')}`); }
       }
@@ -1002,8 +1027,12 @@ class Play {
     if (!(await this.part('guide:house', async () => {
       const s0 = (await this.ctx.shared()).standing;
       await this.need(a, 'hide', 3);
-      await this.home(a);
-      this.houses = await this.house(a, 7);
+      // on ground near the base, or a little way off where the base's ground is broken
+      for (const [dx, dz] of [[0, 0], [40, 0], [-40, 0], [0, 40], [0, -40], [60, 60], [-60, -60]]) {
+        await this.go(a, this.base[0] + dx, this.base[1], this.base[2] + dz, 8).catch(() => {});
+        try { this.houses = await this.house(a, 7); break; } catch (e) { this.log((e as Error).message); }
+      }
+      if (!this.houses.length) throw new Error('no ground for a house anywhere near');
       await this.go(a, this.houses[0][0], this.houses[0][1], this.houses[0][2] - 3, 3);
       await a.until(() => a.flags.has('npc:wayfinder'), 30000, 'Desik').catch(() => {});
       await a.wait(1500);
@@ -1041,6 +1070,11 @@ class Play {
     }))) return false;
     if (!(await this.part('guide:lumenite', async () => { await this.need(a, 'lumenite', 3); this.proved.add('lumenite'); return this.guideStep('lumenite'); }))) return false;
     if (!(await this.part('guide:lumpick', async () => { await this.make(a, 'lumenite_pickaxe'); await this.arm('lumenite'); return this.guideStep('lumpick'); }))) return false;
+    await this.part('runeloom', async () => {
+      await this.home(a); await this.make(a, 'runeloom'); this.stations.set('runeloom', await this.put(a, 'runeloom'));
+      await this.arm('lumenite');
+      return this.step('runeloom', true, `the Line Frame made of a geode's crystal and placed at ${this.stations.get('runeloom')!.join(' ')}`);
+    });
     await this.part('harm:matter', async () => this.harmMatter());
     if (!(await this.part('guide:lure', async () => {
       await this.need(a, 'sandstone', 2);
@@ -1180,7 +1214,7 @@ class Play {
       if (a.count('moon_sliver') >= 3) this.proved.add('moon_sliver');
       return this.guideStep('slivers', `${a.count('moon_sliver')} slivers`);
     }))) return false;
-    await this.part('runeloom', async () => {
+    await this.part('runeloom:late', async () => {
       if (this.stations.has('runeloom')) return true;
       await this.home(a); await this.make(a, 'runeloom'); this.stations.set('runeloom', await this.put(a, 'runeloom'));
       return this.step('runeloom', true, `the Line Frame placed at ${this.stations.get('runeloom')!.join(' ')}`);
