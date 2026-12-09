@@ -72,7 +72,7 @@ const hex = (r, g, b) => '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '
  * The pixel-grid check. Every unit of the grid must be one flat colour; a unit the kit drew in a palette colour
  * must be exactly that colour; elsewhere only the world under a wash and the game's pictures may be off the palette.
  */
-export function check(img, model, { limit = 12 } = {}) {
+export function check(img, model, { limit = 12, live = false } = {}) {
   const { s, ox, oy, w, h, cells, exempt } = model;
   const pal = model.palette ?? null;
   const faults = [];
@@ -85,6 +85,8 @@ export function check(img, model, { limit = 12 } = {}) {
     const k = v * w + u;
     // The world behind the interface is whatever the game renders; only what the kit draws is held to the grid.
     if (exempt[k] === 'w') continue;
+    // In the real game the world under a wash is the game's picture, not flat: only the kit's own units are held.
+    if (live && exempt[k] === 'b') continue;
     const [r, g, b] = at(x0, y0);
     let flat = true, other = null;
     for (let j = 0; j < s && flat; j++) for (let i = 0; i < s; i++) {

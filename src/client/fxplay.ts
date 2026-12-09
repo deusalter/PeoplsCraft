@@ -7,12 +7,12 @@ import { MOB_LIST } from '../data/mobs';
 import type { Player } from '../player/player';
 import type { Particles } from '../render/batches';
 import { BURST, type Fx } from '../sim/fx';
-import type { Hud } from '../ui/hud';
+import type { PlayHud } from '../ui/play/hud';
 import type { World } from '../world/world';
 import { peopleLine } from './peopletext';
 import type { Session } from './session';
 
-export interface FxHost { audio: GameAudio; particles: Particles; hud: Hud; player: Player; world: World; ents: { mob(id: number): { x: number; y: number; z: number; h: number } | null } }
+export interface FxHost { audio: GameAudio; particles: Particles; hud: PlayHud; player: Player; world: World; ents: { mob(id: number): { x: number; y: number; z: number; h: number } | null } }
 
 /** The codes the entity store plays itself: projectiles, drops, creature removals, boss marks. */
 export const ENTITY_FX: ReadonlySet<string> = new Set(['ps', 'pe', 'da', 'dn', 'dd', 'md', 'mk']);

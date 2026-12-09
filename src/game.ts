@@ -1,7 +1,7 @@
 // Game: the client. Owns the view, the input, the HUD and the audio, runs the local player's body, and
 // talks to the simulation through its session and nothing else: what it shows of the world, the player
 // and the creatures are mirrors that the host's messages fill.
-import { gameName, tx } from './core/text';
+import { tx } from './core/text';
 import * as THREE from 'three';
 import { GameAudio } from './audio/audio';
 import { DAY_LENGTH } from './core/constants';
@@ -38,13 +38,17 @@ import { SHOT } from './sim/rules';
 import type { PlayerStats } from './sim/stats';
 import { oldGait, oldPlanted } from './sim/old';
 import { RpgMirror } from './client/rpg';
-import { openMap } from './ui/mapView';
 import { type MapModel, mapModel } from './ui/models/map';
-import { DebugOverlay } from './ui/debug';
-import { Hud, el } from './ui/hud';
-import { GameMenu, Settings, noSaveText } from './ui/menus';
+import { PlayHud } from './ui/play/hud';
 import { QuestView } from './ui/questView';
-import { Windows } from './ui/windows';
+import { makeHost, type PlayHost } from './ui/play/host';
+import { installKeys } from './ui/play/keys';
+import { type DebugOverlay, type GameMenu, type LoadingView, type Settings, createGameMenu, debugPlate, loadingMenu, noSaveText } from './ui/play/menus';
+import { TONE } from './ui/play/tones';
+import { iconSource } from './ui/play/icons';
+import { installReadout } from './ui/play/readout';
+import { PlayWindows } from './ui/play/registry';
+import type { Social } from './client/social';
 import { Climate } from './world/gen/climate';
 import type { WorkerPool } from './world/pool';
 import { standsAt } from './world/gen/structures';
@@ -80,8 +84,6 @@ for (const it of ITEMS.values()) if (it.use?.startsWith('summon')) {
   SUMMON_USE[n] = it.use; ALTAR_OFFER[n] = tx('prompt:offer', { item: it.name }); ALTAR_NEED[n] = tx('prompt:needs_bait', { a: article(it.name), item: it.name });
 }
 
-/** The loading box: the name of the game over a bar and a line of what is happening. */
-const loadingBox = (): string => `<h1>${gameName()}</h1><div class="bar"><i></i></div><div class="msg"></div>`;
 
 export class Game {
   readonly gfx: Gfx; readonly pool: WorkerPool; readonly world: World; readonly input: Input;
@@ -91,7 +93,9 @@ export class Game {
   readonly ents: EntityStore;
   /** The mirrors of step 5 state (docs/rpg/DESIGN.md 0.7). */
   readonly rpg = new RpgMirror();
-  readonly icons: Icons; readonly models: ItemModels; readonly hud: Hud; readonly win: Windows; readonly menu: GameMenu;
+  readonly icons: Icons; readonly models: ItemModels; readonly hud: PlayHud; readonly win: PlayWindows; readonly menu: GameMenu;
+  /** The kit's root and what is mounted on it (docs/ui/WIRING.md 1). */
+  readonly host: PlayHost;
   readonly quests: QuestView;
   time = 0; ready = false; paused = false;
   prof = { world: 0, tick: 0, render: 0 };
@@ -109,7 +113,7 @@ export class Game {
   /** When a script last ran a frame, and the timer that looks, once it has stopped, whether a hidden tab should stand still. */
   private drivenAt = -Infinity; private driveT: ReturnType<typeof setTimeout> | null = null;
   private env: Env = { time: 0, dim: 0, fogTint: [1, 1, 1], haze: 0, cave: 0, underwater: false, moonTint: null, moonPhase: 0, darkness: 0 };
-  private loading: HTMLElement | null = null; private loadMsg = tx('realm:raising');
+  private loading: LoadingView; private loadMsg = tx('realm:raising');
   private swing = 0; private equip = 0; private handKey = '?'; private hand: THREE.Mesh; private handLight = new THREE.Vector4(1, 0, 0, 0);
   private armGeo: THREE.BufferGeometry;
   private swayX = 0; private swayY = 0; private fallY = 0; private lastYaw = 0; private lastPitch = 0;   // held-item inertia
@@ -117,7 +121,7 @@ export class Game {
   private portalT = 0; private portalArmed = true; private portalA = 0; private portalGold = false;
   private v = new THREE.Vector3();
   private hudOn = true;
-  private npcPromptT = 0; private npcPrompt: string | null = null;
+  private npcPromptT = 0; private npcPrompt: string | null = null; private npcMob: MobView | null = null;
   /** Date.now() of the last successful save (0 = not yet). */
   lastSave = 0; private saveFailT = -1e9; private noSaveWarned = false;
   private saveWaiters: (() => void)[] = [];
@@ -155,9 +159,14 @@ export class Game {
   get deathAt(): [number, number, number, number] | null { return this.invc.deathAt; }
   /** What the open shop bought from the player and still offers back, oldest first. */
   get sold(): readonly { id: number; it: Item; price: number }[] { return this.invc.sold; }
+  /** Who else is here, what was said, where they pointed. */
+  get social(): Social { return this.hud.social; }
+  /** The townsperson, or a fire, that a shop window opens for. */
+  npc(key: string): NpcDef | undefined { return key === 'fire' ? FIRE_SHOP : NPCS.find((q) => q.key === key); }
 
-  constructor(canvas: HTMLCanvasElement, readonly ui: HTMLElement, readonly cfg: GameConfig) {
+  constructor(canvas: HTMLCanvasElement, readonly cfg: GameConfig) {
     const s = this.session = cfg.session;
+    const g = this;
     this.gfx = new Gfx(canvas);
     this.icons = new Icons(this.gfx.atlas); this.models = new ItemModels(this.gfx.atlas, this.icons);
     this.pool = cfg.pool;
@@ -175,8 +184,21 @@ export class Game {
     this.ents = new EntityStore(this, this.models); this.ents.connect(s);
     this.rpg.connect(s); this.ents.onGone = (id) => this.rpg.forget(id);
     this.gfx.scene.add(this.ents.mobRender.shadows.mesh, this.ents.dropRender.group, this.ents.playerRender.group);
-    this.hud = new Hud(ui, this); this.win = new Windows(ui, this); this.win.channel = this.invc; this.menu = new GameMenu(ui, this);
-    this.debug = new DebugOverlay(ui);
+    // the route of every key goes in ahead of Input's own listener
+    this.host = makeHost({ small: tx('ui.core:small'), icons: iconSource(this.icons, this.gfx.atlas) });
+    if (cfg.det) this.host.root.clock = () => this.time;
+    this.host.onCue = (c) => { if (c === 'refuse') this.audio.play('error', 0.4); else if (c === 'press' || c === 'tab' || c === 'page') this.audio.play('click', c === 'press' ? 0.5 : 0.4); };
+    this.hud = new PlayHud(this, this.host); this.win = new PlayWindows(this.host, this); this.menu = createGameMenu(this);
+    installKeys(this.host, {
+      get ready() { return g.ready; }, get menu() { return g.menu; }, get stats() { return g.stats; }, get input() { return g.input; }, get win() { return g.win; },
+      chatOpen: () => this.hud.chat.isOpen, openChat: (p) => this.hud.chat.open(p), roster: (on) => this.hud.roster.show(on), ping: () => this.hud.ping(),
+      toggleHud: () => { this.hudOn = !this.hudOn; this.hud.setVisible(this.hudOn); }, toggleDebug: () => this.debug.toggle(),
+    });
+    // a window up frees the pointer; the last one down asks for it back. A refused lock leaves the game running unlocked,
+    // and the tick says "Click to take control" until a press on the world takes it
+    installReadout(this.host, { play: () => this.ready, chat: () => this.hud.chat.isOpen, title: () => false });
+    this.host.onModal((on) => { this.input.uiMode = on; if (on) this.input.unlock(); else void this.input.lock(); });
+    this.debug = debugPlate();
     this.quests = new QuestView(this);
     this.fx = new FxPlay(this); this.fx.connect(s);
     this.blocks = new BlockClient({
@@ -197,10 +219,9 @@ export class Game {
     this.hand.onBeforeRender = (_r, _s, _c, _g, m) => { (m as THREE.ShaderMaterial).uniforms.uObj.value.copy(this.handLight); (m as THREE.ShaderMaterial).uniformsNeedUpdate = true; };
     this.gfx.handScene.add(this.hand);
 
-    this.loading = el('div', '#loading', ui);
-    this.loading.innerHTML = loadingBox();
+    this.loading = loadingMenu();
+    this.loading.show(this.loadMsg);
 
-    this.input.onKey = (code, e) => this.onKey(code, e);
     this.input.onLockChange = (locked) => {
       if (locked) { this.audio.unlock(); if (this.paused && !this.menu.open) { this.paused = false; this.hud.setPrompt(null); } }
       else if (!this.input.uiMode && this.ready && !this.stats.dead) this.menu.pause();
@@ -246,7 +267,7 @@ export class Game {
     this.invc.onOpen = (m, box) => {
       const n = m.mode === 'shop' ? (m.npc === 'fire' ? FIRE_SHOP : NPCS.find((q) => q.key === m.npc)) : undefined;
       if (m.mode === 'forge' && box?.kind === 'forge') { this.audio.play('click'); this.win.show('forge', { forge: box }); }
-      else if (m.mode === 'chest' && box?.kind === 'chest') { this.audio.play('chest'); this.win.show('chest', { chest: box.s }); }
+      else if (m.mode === 'chest' && box?.kind === 'chest') { this.audio.play('chest'); this.win.show('chest', { chest: box.s, at: [box.x, box.y, box.z] }); }
       else if (m.mode === 'bench' && box?.kind === 'bench') { this.audio.play('click'); this.win.show('bench', { bench: box }); }
       else if (n) { this.audio.play('click'); this.win.show('shop', { shop: n, said: m.said }); }
       // nothing to show for it: the host must not go on holding a window this client never opened
@@ -293,9 +314,8 @@ export class Game {
     if (m.load) { this.ready = false; p.frozen = true; this.readySent = -1; this.showLoading(m.msg ?? this.loadMsg); return; }
     if (this.ready) return;
     p.frozen = false; this.ready = true; this.everReady = true; this.moveT = MOVE_EVERY;
-    if (cfg.canSave === false && !this.noSaveWarned) { this.noSaveWarned = true; this.hud.showBanner(tx('error:no_save'), noSaveText(cfg.noSave).banner, '#ff9a8a'); }
-    const l = this.loading; this.loading = null;
-    if (l) { const rm = (): void => l.remove(); l.classList.add('out'); l.addEventListener('transitionend', rm, { once: true }); setTimeout(rm, 700); }
+    if (cfg.canSave === false && !this.noSaveWarned) { this.noSaveWarned = true; this.hud.showBanner(tx('error:no_save'), noSaveText(cfg.noSave).banner, TONE.refused); }
+    this.loading.hide();
   }
   /** What the map is drawn from (docs/rpg/DESIGN.md 10.9). */
   mapInput(tab: 0 | 1 | 2 | string = this.dim as 0 | 1 | 2, scale: 8 | 4 | 2 = 4): MapModel {
@@ -326,7 +346,7 @@ export class Game {
   }
   private onSaved(m: S2COf<'saved'>): void {
     if (m.ok) { this.lastSave = Date.now(); if (this.cfg.canSave !== false) this.hud.saved(); }
-    else if (performance.now() - this.saveFailT > 60000) { this.saveFailT = performance.now(); this.toast(tx('error:save_failed'), '#ff9a8a'); }
+    else if (performance.now() - this.saveFailT > 60000) { this.saveFailT = performance.now(); this.toast(tx('error:save_failed'), TONE.refused); }
     const w = this.saveWaiters;
     this.saveWaiters = [];
     for (const f of w) f();
@@ -410,31 +430,8 @@ export class Game {
   // ---- loading ---------------------------------------------------------------------
   private showLoading(msg: string): void {
     this.loadMsg = msg;
-    if (!this.loading) { this.loading = el('div', '#loading', this.ui); this.loading.innerHTML = loadingBox(); }
+    this.loading.show(msg);
   }
-  // ---- input ----------------------------------------------------------------------------------
-  private onKey(code: string, e: KeyboardEvent): boolean {
-    if (!this.ready || this.menu.dead) return false;
-    if (code === 'Escape') { if (this.win.open) this.win.close(); else if (this.menu.open) this.menu.escape(); else this.menu.pause(); return true; }
-    if (this.menu.open) return false;
-    if (this.win.open && this.win.key(code, e)) return true;
-    if (code === 'KeyE') { if (this.win.open) this.win.close(); else this.win.show('inv'); return true; }
-    // docs/rpg/DESIGN.md 10.1: M opens the map
-    if (code === 'KeyM' && !this.win.open) {
-      return openMap(this.ui, {
-        model: (tab, scale) => this.mapInput(tab, scale),
-        mark: (d, x, z, i) => this.session.send({ t: 'mark', d, x, z, i }), unmark: (id) => this.session.send({ t: 'unmark', id }),
-        travel: () => this.session.send({ t: 'travel' }),
-        opened: () => { this.input.uiMode = true; this.input.unlock(); }, closed: () => { this.input.uiMode = false; void this.input.lock(); },
-      });
-    }
-    if (code === 'KeyG') { this.win.toggleGuide(); return true; }
-    if (code === 'KeyK') { this.win.toggleCodex(); return true; }
-    if (code === 'F3') { this.debug.toggle(); return true; }
-    if (code === 'F1') { this.hudOn = !this.hudOn; this.hud.setVisible(this.hudOn); return true; }
-    return false;
-  }
-
   // ---- the fixed step ----------------------------------------------------------------------------------
   /** The client's half of a tick: keys, the body, what the hands do, and the movement message that tells the host of it. */
   private tick(dt: number): void {
@@ -494,8 +491,9 @@ export class Game {
     if (--this.npcPromptT <= 0) {
       this.npcPromptT = 6;
       const d = p.dir(this.v), r = rayHitMobs(this.ents.mobs, p.x, p.y + p.eye, p.z, d.x, d.y, d.z, h.hit ? Math.min(4, h.dist) : 4, 0.15, IS_NPC);
-      this.npcPrompt = null;
+      this.npcPrompt = null; this.npcMob = null;
       if (r && (npcOf(r.m.def.key) || r.m.def.key === 'n_walker')) {
+        this.npcMob = r.m;
         let t = TRADE_PROMPT.get(r.m.def.key);
         // a householder on the road does not trade: it is spoken to
         if (!t) { t = npcOf(r.m.def.key) ? tx('prompt:trade', { name: r.m.def.name }) : tx('prompt:talk', { name: r.m.def.name }); TRADE_PROMPT.set(r.m.def.key, t); }
@@ -503,6 +501,8 @@ export class Game {
       }
     }
     if (this.npcPrompt) prompt = this.npcPrompt;
+    this.hud.setTarget(this.npcMob ? { mob: this.npcMob } : h.hit && h.dist < this.blocks.reach() ? { block: h.id } : null);
+    if (this.npcPrompt) { /* the townsperson's prompt stands */ }
     else if (h.hit && h.dist < this.blocks.reach()) {
       const u = BLOCKS[h.id].use;
       if (u && u.startsWith('altar')) { const n = +u.slice(5), held = inv.held(); prompt = this.ents.boss() ? null : held && item(held.k).use === SUMMON_USE[n] ? (n === 7 && !isNight(this.clock) ? tx('prompt:night_only') : ALTAR_OFFER[n]) : ALTAR_NEED[n]; }
@@ -624,8 +624,8 @@ export class Game {
     this.updateHand(dt);
     this.gfx.flash = 0;
     this.gfx.render(this.ready && !this.stats.dead && this.hudOn);
-    if (this.win.open) this.win.refresh();
     this.hud.update(dt);
+    this.host.frame();
     this.audio.update();
     const t3 = performance.now(), pr = this.prof;
     if (this.ready && !this.still && !document.hidden && this.world.uploadsThisFrame === 0) this.gfx.tune(dt * 1000, t3 - t0);
@@ -638,7 +638,8 @@ export class Game {
   /** Behind the loading screen: when the place is meshed, tell the host; it lands the player and answers with the `tp` that puts it in play. */
   private checkReady(): void {
     const p = this.player, w = this.world, c = w.counts();
-    if (this.loading) { (this.loading.querySelector('i') as HTMLElement).style.width = Math.min(100, (c.meshed / 49) * 100) + '%'; (this.loading.querySelector('.msg') as HTMLElement).textContent = this.loadMsg; }
+    // three stages, so that a long stall reads as one slow stage: the host's answer, the ground meshed, the landing
+    this.loading.progress(c.meshed / 49, this.loadMsg, [!this.joined ? 1 : this.readySent === this.tpId ? 3 : 2, 3]);
     if (!this.joined || this.readySent === this.tpId || !w.areaMeshed(p.x, p.z, 3) || (this.cfg.det && c.waiting > 0)) return;
     this.readySent = this.tpId;
     this.session.send({ t: 'ready', tp: this.tpId });

@@ -30,6 +30,16 @@ export const COMPASS_MARKS = {
     'KyyyyyK',
     'KKKKKKK',
   ], 'mark.guide'),
+  /** An ask (docs/ui/WIRING.md 3.12): a folded note in arm.lt, where to go, on dark. */
+  ask: coded([
+    'KKKKKK.',
+    'KbbbbKK',
+    'KbKKbbK',
+    'KbbbbbK',
+    'KbKKKbK',
+    'KbbbbbK',
+    'KKKKKKK',
+  ], 'mark.ask'),
   friend: pixmap({ rows: [
     '.KKKKK.',
     'KcccccK',
@@ -76,3 +86,14 @@ export const NIGHT_MARK = coded([
   '.WWgg..',
   '..WWWW.',
 ], 'mark.night');
+
+/** A road held at a great stone on the chart (docs/ui/WIRING.md 3.12), 7 by 7, a post in ember. */
+export const ROAD_MARK = coded([
+  'KKKKKKK',
+  'KyyyyoK',
+  'KyoooOK',
+  'KyoooOK',
+  'KyoooOK',
+  'KoOOOOK',
+  'KKKKKKK',
+], 'mark.road');

@@ -39,18 +39,19 @@ export interface SlotOpts {
 }
 
 /**
- * The stack count (5.4): its last column on `right` and its lowest row on `bottom`. In a slot that is one in from the
- * floor's last column and row, so that its shadow ends on the floor and the light edge stays whole round it: with the
- * shadow on the edge, the counts of two neighbours ran together and a count read as hanging under its slot. Two digits
- * are the text face; three no longer fit in it and take the small face, as does a count of a thousand or more, written
- * in thousands ("1k", "12k") so that it is never more than three glyphs. 1 is not written.
+ * The stack count (5.4): its last column on `right` and its lowest row on `bottom`. In a slot that is two in from the
+ * floor's last column and row, so that its shadow ends a unit inside the floor and a unit of floor stands between it
+ * and the light edge: with the shadow on the edge, the counts of two neighbours ran together and a count read as
+ * hanging under its slot, and with the shadow on the floor's last unit "99" and "10" still ran onto the edge. Every count
+ * is the small face: two digits of the text face with their shadow were 12 by 8 over the icon's lower half, and a
+ * potion or a gem showed only a coloured scrap above "99". A count of a thousand or more is written in thousands ("1k",
+ * "12k") so that it is never more than three glyphs. 1 is not written.
  */
 export function paintCount(s: Surface, n: number, right: number, bottom: number, c: Colour = 'salt'): void {
   if (n <= 1) return;
   const whole = Math.trunc(n);
   const t = whole >= 1000 ? `${Math.min(999, Math.floor(whole / 1000))}k` : String(whole);
-  if (t.length < 3 && whole < 1000) s.text(t, rightX(t, right), bottom - 7, c, true);
-  else s.text(t, rightX(t, right, SMALL), bottom - 4, c, true, SMALL);
+  s.text(t, rightX(t, right, SMALL), bottom - 4, c, true, SMALL);
 }
 
 /**
@@ -83,7 +84,7 @@ const CROSS = coded([
   'KrkkkrK',
   '.KKKKK.',
 ], 'slot.refused');
-const CHECK = coded([
+export const CHECK = coded([
   '.KKKKK.',
   'KkkkknK',
   'KkkknkK',
@@ -116,13 +117,18 @@ export function paintSlot(s: Surface, o: Omit<SlotOpts, 'x' | 'y'>, live: Live):
   else if (live.hover) s.fill(1, 1, f, f, dark ? 'root.3' : tone(ramp, 'lt'));
   const framed = (!!o.mark && o.mark !== 'locked') || live.focus;
   if (o.mark && o.mark !== 'locked') ring(s, 1, 1, f, f, FRAME[o.mark]);
-  else if (live.focus) ring(s, 1, 1, f, f, 'salt');
+  // Focus is two deep, salt over root.0, so it reads on the dark top and left edges and on the light bottom and right
+  // alike: a salt frame alone joined the slot's own salt edge and showed as a light line on two sides only.
+  else if (live.focus) { ring(s, 1, 1, f, f, 'salt'); ring(s, 2, 2, f - 2, f - 2, 'root.0'); }
   const at = o.large ? 5 : 1;
   const sil: Colour = dark ? (live.hover ? 'root.4' : 'root.3') : tone(ramp, live.hover ? 'sh' : 'dk');
-  if (o.stack) {
+  // A thing built in and locked is its silhouette in faded ink under the lock: in full colour it read as a thing lying
+  // in the slot that could be taken. One that is a part of the work (no lock) is drawn whole.
+  if (o.stack && o.mark === 'locked' && !o.noLock) s.icon(o.stack.icon, at, at, 'flat', dark ? 'root.4' : 'ink.faded');
+  else if (o.stack) {
     s.icon(o.stack.icon, at, at);
     // Inside a frame the count steps in once more, so that its shadow ends inside the frame and never runs through it.
-    paintCount(s, o.stack.n, size - (framed ? 4 : 3), size - (framed ? 4 : 3));
+    paintCount(s, o.stack.n, size - (framed ? 5 : 4), size - (framed ? 5 : 4));
   } else if (o.missing) s.icon(o.missing, at, at, 'flat', sil);
   else if (o.silhouette) s.draw(SILHOUETTES[o.silhouette], at, at, { flat: sil });
   if (o.mark === 'refused') s.map(CROSS, size - 8, 1);

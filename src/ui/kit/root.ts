@@ -5,9 +5,9 @@ import type { Colour } from './palette';
 import { type Layout, layout } from './scale';
 import { type IconSource, type Surface, BaseSurface, GridSurface } from './surface';
 import { TextEntry } from './textentry';
-import { paintTip, placeTip, tipBox } from './tooltip';
+import { type TipBox, paintTip, placeTip, placeTipBy, tipBox } from './tooltip';
 import {
-  type Cue, type DragEv, type FieldState, type Held, type KeyEv, type Layer, type Live, type Node, type PointerEv, type Ui,
+  type Cue, type DragEv, type FieldState, type Held, type KeyEv, type Layer, type Live, type Node, type PointerEv, type Tip, type Ui,
   LAYERS,
 } from './node';
 
@@ -21,6 +21,12 @@ export interface RootOptions {
   /** Keys the interface did not use, for the game's bindings. */
   onKey?(e: KeyboardEvent): void;
   onCue?(c: Cue): void;
+  /** 'host': the root adds no key listener of its own and the page's host offers keys through `useKey`. */
+  keys?: 'own' | 'host';
+  /** 'modal': the canvas takes the pointer only while a modal layer is up, so that presses reach the world beneath. */
+  pointer?: 'all' | 'modal';
+  /** The words the root itself draws, as the page's text gives them. */
+  words?: { small: string };
 }
 
 export interface MountOptions {
@@ -35,7 +41,7 @@ export interface MountOptions {
   outside?: (e: PointerEv) => void;
 }
 
-interface Rect { x: number; y: number; w: number; h: number }
+export interface Rect { x: number; y: number; w: number; h: number }
 interface Placed { n: Node; ax: number; ay: number; clip: Rect | null; parent: Placed | null }
 interface Mount extends MountOptions { tree: Node | null; placed: Placed[]; lastRev: unknown; stale: boolean }
 
@@ -94,7 +100,11 @@ export class Root implements Ui {
   private fields = new Map<string, FieldState>();
   private restSince = 0;
   private tipShown = false;
+  /** Shift is held: a tip shows the lines it keeps for it. */
+  private shiftHeld = false;
   private wheelRest = 0;
+  private modalWas = false;
+  private modalCbs: ((on: boolean) => void)[] = [];
 
   constructor(private opts: RootOptions = {}) {
     const host = opts.host ?? document.body;
@@ -120,7 +130,10 @@ export class Root implements Ui {
 
   get w(): number { return this.layout.w; }
   get h(): number { return this.layout.h; }
-  get t(): number { return (performance.now() - this.t0) / 1000; }
+  /** Seconds as the interface counts them; a game stepped only by its script (`&det`) gives its own time here, so that
+   *  what blinks or waits is drawn the same in the frame a script reads and in the picture it takes. */
+  clock: (() => number) | null = null;
+  get t(): number { return this.clock ? this.clock() : (performance.now() - this.t0) / 1000; }
 
   // ---- size
 
@@ -164,6 +177,14 @@ export class Root implements Ui {
 
   private prepare(s: BaseSurface): void { s.setIcons(this.icons); s.strict = this.strict; }
 
+  setIcons(src: IconSource): void {
+    this.icons = src;
+    if (this.surface) this.prepare(this.surface);
+    if (this.psurface) this.prepare(this.psurface);
+    this.heldDrawn = null;
+    this.invalidate();
+  }
+
   setScale(choice: 'auto' | number): void {
     this.choice = choice;
     const { W, H } = this.layout;
@@ -176,13 +197,44 @@ export class Root implements Ui {
   mount(layer: Layer, m: MountOptions): void {
     this.mounts.set(layer, { ...m, tree: null, placed: [], lastRev: undefined, stale: true });
     this.dirty = true;
+    this.modalChanged();
   }
 
   unmount(layer: Layer): void {
-    this.mounts.delete(layer);
+    if (!this.mounts.delete(layer)) return;
     this.hover = null;
     this.pressed = null;
     this.dirty = true;
+    this.modalChanged();
+  }
+
+  /** A modal layer is mounted. */
+  get modal(): boolean {
+    for (const m of this.mounts.values()) if (m.modal) return true;
+    return false;
+  }
+
+  /** Called with true when the first modal layer goes up and false when the last comes down. */
+  onModal(cb: (on: boolean) => void): void { this.modalCbs.push(cb); }
+
+  private modalChanged(): void {
+    const on = this.modal;
+    if (this.opts.pointer === 'modal') {
+      this.canvas.style.pointerEvents = on ? 'auto' : 'none';
+      if (!on) { this.pointerShown = false; this.hover = null; this.paintPointer(); }
+    }
+    if (on === this.modalWas) return;
+    this.modalWas = on;
+    if (!on && this.focusId) this.focusOn(null);
+    for (const cb of this.modalCbs) cb(on);
+  }
+
+  /** The tree a layer was last built into, each node with its place on the virtual screen, in paint order. */
+  tree(layer: Layer): { n: Node; x: number; y: number; clip: Rect | null; parent: number }[] {
+    const m = this.mounts.get(layer);
+    if (!m) return [];
+    const idx = new Map<Placed, number>();
+    return m.placed.map((p, i) => { idx.set(p, i); return { n: p.n, x: p.ax, y: p.ay, clip: p.clip, parent: p.parent ? idx.get(p.parent) ?? -1 : -1 }; });
   }
 
   invalidate(layer?: Layer): void {
@@ -211,6 +263,21 @@ export class Root implements Ui {
       for (const k of n.kids ?? []) walk(k, p.ax, p.ay, kc, p);
     };
     walk(m.tree, 0, 0, null, null);
+  }
+
+  /**
+   * What a layer covers as last placed: the union of its nodes that do not span the whole screen (a window's dim
+   * does), or null while it has none placed.
+   */
+  bounds(layer: Layer): Rect | null {
+    const m = this.mounts.get(layer);
+    if (!m) return null;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const p of m.placed) {
+      if (p.n.w >= this.w && p.n.h >= this.h) continue;
+      x0 = Math.min(x0, p.ax); y0 = Math.min(y0, p.ay); x1 = Math.max(x1, p.ax + p.n.w); y1 = Math.max(y1, p.ay + p.n.h);
+    }
+    return x1 > x0 ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : null;
   }
 
   private allPlaced(): Placed[] {
@@ -248,7 +315,7 @@ export class Root implements Ui {
     const n = p.n;
     const isFocus = !!n.id && n.id === this.focusId;
     return {
-      hover: this.same(this.hover, p),
+      hover: this.same(this.hover, p) && !this.keyLed(),
       down: !!this.pressed && this.same(this.pressed.p, p) && (!this.pressed.dragging || this.same(this.hover, p)),
       focus: isFocus && this.focusVisible,
       t: this.t,
@@ -261,6 +328,8 @@ export class Root implements Ui {
   setScroll(id: string, v: number): void { this.scrolls.set(id, v); this.invalidate(); }
   field(id: string): FieldState | undefined { return this.fields.get(id); }
   focused(): string | null { return this.focusId; }
+  /** Whether the focus frame is drawn: a key moved the focus there. */
+  focusShown(): boolean { return this.focusVisible && this.focusId !== null; }
 
   focusOn(id: string | null, byKey = false): void {
     this.focusId = id;
@@ -328,19 +397,42 @@ export class Root implements Ui {
     return this.byId(p.n.id);
   }
 
+  /**
+   * A key has moved the focus frame and the pointer has not moved since: the unit under the pointer loses its hover
+   * light and its tip, so that two slots are never lit at once. A field holding the caret does not count.
+   */
+  private keyLed(): boolean {
+    return this.focusVisible && !!this.focusId && !this.byId(this.focusId)?.n.field;
+  }
+
   private currentTip() {
-    if (this.held || !this.hover || !this.pointerShown) return null;
+    if (this.held || !this.hover || !this.pointerShown || this.keyLed()) return null;
     const p = this.hover;
     const tip = p.n.tip?.(this.live(p));
     if (!tip) return null;
     return this.t - this.restSince < (tip.delay ?? 0) ? null : tip;
   }
 
+  /** Where the tip stands: against the hovered part when it asks for a place there, else by the pointer. */
+  private tipAt(tip: Tip, b: TipBox, w: number, h: number): { x: number; y: number } {
+    const p = this.hover;
+    const by = tip.place && p ? placeTipBy(b, tip.place, { x: p.ax, y: p.ay, w: p.n.w, h: p.n.h }, w, h, tip.rowEnd) : null;
+    return by ?? placeTip(b, this.px, this.py, w, h);
+  }
+
+  /** The tooltip as it is drawn now, its lines wrapped and its plate placed, for the readout (WIRING 1.9). */
+  tipNow(): { lines: string[]; x: number; y: number; w: number; h: number } | null {
+    const tip = this.tipShown ? this.currentTip() : null;
+    if (!tip) return null;
+    const b = tipBox(tip, this.shiftHeld), at = this.tipAt(tip, b, Math.max(1, this.layout.w), Math.max(1, this.layout.h));
+    return { lines: b.lines.map((l) => l.text), x: at.x, y: at.y, w: b.w, h: b.h };
+  }
+
   /** Paints the whole interface onto a surface: the layers in order, then the tooltip. */
   paintTo(s: BaseSurface): void {
     if (s instanceof CanvasSurface) s.clear();
     if (!this.layout.s) {
-      const msg = 'The window is too small';
+      const msg = this.opts.words?.small ?? '';
       s.text(msg, Math.floor((s.w - measure(msg)) / 2), Math.floor((s.h - 10) / 2), 'salt', true);
       return;
     }
@@ -351,8 +443,8 @@ export class Root implements Ui {
     const tip = this.currentTip();
     this.tipShown = !!tip;
     if (tip) {
-      const b = tipBox(tip);
-      const at = placeTip(b, this.px, this.py, s.w, s.h);
+      const b = tipBox(tip, this.shiftHeld);
+      const at = this.tipAt(tip, b, s.w, s.h);
       paintTip(s, tip, b, at.x, at.y);
     }
   }
@@ -413,9 +505,13 @@ export class Root implements Ui {
       h?.n.on?.enter?.();
       this.restSince = this.t;
       this.dirty = true;
-    } else if (h && fromMove) {
-      if (this.tipShown) this.dirty = true;
-      else this.restSince = this.t;
+    } else {
+      // the same unit built again (its stack moved by a Shift-press): its tip is read from the new build, not the old
+      if (h && h.n !== this.hover?.n) { this.hover = h; this.dirty = true; }
+      if (h && fromMove) {
+        if (this.tipShown) this.dirty = true;
+        else this.restSince = this.t;
+      }
     }
   }
 
@@ -425,12 +521,23 @@ export class Root implements Ui {
     c.addEventListener('pointerdown', (e) => this.onDown(e));
     window.addEventListener('pointermove', (e) => this.onMove(e));
     window.addEventListener('pointerup', (e) => this.onUp(e));
-    c.addEventListener('pointerleave', () => { this.pointerShown = false; this.hoverAt(-9999, -9999, false); this.paintPointer(); });
+    // the place is forgotten with the pointer: a screen built again after it left (a pickup, a toast) would otherwise
+    // light the unit it last stood over
+    c.addEventListener('pointerleave', () => { this.pointerShown = false; this.px = this.py = -1; this.hoverAt(-9999, -9999, false); this.paintPointer(); });
     c.addEventListener('wheel', (e) => this.onWheel(e), { passive: false });
-    window.addEventListener('keydown', (e) => this.onKey(e));
+    if (this.opts.keys !== 'host') window.addEventListener('keydown', (e) => this.onKey(e));
+    const shift = (e: KeyboardEvent | FocusEvent) => {
+      const on = 'shiftKey' in e ? e.shiftKey : false;
+      if (on !== this.shiftHeld) { this.shiftHeld = on; if (this.tipShown) this.dirty = true; }
+    };
+    window.addEventListener('keydown', shift);
+    window.addEventListener('keyup', shift);
+    window.addEventListener('blur', shift);
+    if (this.opts.pointer === 'modal') this.canvas.style.pointerEvents = 'none';
   }
 
   private onMove(e: PointerEvent): void {
+    if (this.opts.pointer === 'modal' && !this.modalWas) return;
     const [x, y] = this.unitAt(e.clientX, e.clientY);
     this.pointerShown = true;
     if (this.focusVisible) { this.focusVisible = false; this.dirty = true; }
@@ -479,6 +586,7 @@ export class Root implements Ui {
   }
 
   private onUp(e: PointerEvent): void {
+    if (this.opts.pointer === 'modal' && !this.modalWas) { this.pressed = null; return; }
     const pr = this.pressed;
     if (!pr || pr.button !== e.button) return;
     const [x, y] = this.unitAt(e.clientX, e.clientY);
@@ -534,9 +642,30 @@ export class Root implements Ui {
 
   private fieldKey(k: KeyEv): void {
     if (k.key === 'Enter' && this.offer(this.byId(this.focusId), k)) { this.dirty = true; return; }
-    if (k.key === 'Escape') { this.focusOn(null); this.dirty = true; return; }
+    // Esc closes the topmost screen even from a field (DIRECTION 7); it leaves the field first so the input lets go.
+    // A search with text in it is emptied and let go instead, and the screen stays: closing the bench from its search
+    // left no key alone to get out of the field.
+    if (k.key === 'Escape') {
+      const f = this.byId(this.focusId), st = this.focusId ? this.fields.get(this.focusId) : undefined;
+      if (f?.n.field?.clears && st?.value) {
+        st.value = ''; st.start = st.end = 0;
+        f.n.on?.text?.(st);
+        this.focusOn(null);
+        this.dirty = true;
+        return;
+      }
+      this.focusOn(null);
+    }
     this.useKey(k);
     this.dirty = true;
+  }
+
+  /** A key the page's host offers (with `keys: 'host'`); true when the interface used it. */
+  offerKey(e: KeyboardEvent): boolean {
+    if (!this.useKey(this.keyEv(e))) return false;
+    e.preventDefault();
+    this.dirty = true;
+    return true;
   }
 
   private useKey(k: KeyEv): boolean {
@@ -544,8 +673,12 @@ export class Root implements Ui {
     // Focus given on open is not drawn; the first Tab or arrow shows where it stands instead of moving it on.
     if (f && !this.focusVisible && !f.n.field && (k.key === 'Tab' || k.key.startsWith('Arrow'))) { this.focusVisible = true; return true; }
     if (k.key === 'Tab') { this.walkFocus(k.shift ? -1 : 1); return true; }
+    // A press gives its node focus without showing it; then the node under the pointer is the one the player means
+    // (1 to 9 and Q over a slot act on that slot, DIRECTION table 7). Typing and focus walked by key come first.
+    const hoverFirst = !!this.hover && this.pointerShown && !(f && (f.n.field || this.focusVisible));
+    if (hoverFirst && !this.same(this.hover, f) && this.offer(this.hover, k)) return true;
     if (this.offer(f, k)) return true;
-    if (this.hover && !this.same(this.hover, f) && this.offer(this.hover, k)) return true;
+    if (!hoverFirst && this.hover && !this.same(this.hover, f) && this.offer(this.hover, k)) return true;
     if ((k.key === 'Enter' || k.key === ' ') && f && !f.n.field) { this.pressNode(f); return true; }
     const dir: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
     if (dir[k.key] && f) { this.moveFocus(...dir[k.key]); return true; }
@@ -571,6 +704,10 @@ export class Root implements Ui {
       const m = this.mounts.get(LAYERS[li]);
       if (!m) continue;
       const s = m.placed.filter((p) => (p.n.focus || p.n.field) && p.n.id);
+      const rank = (p: Placed | null): number => { for (; p; p = p.parent) if (p.n.walk !== undefined) return p.n.walk; return 0; };
+      const r = new Map(s.map((p) => [p, rank(p)]));
+      // sort is stable, so within one rank the tree's reading order stands
+      s.sort((a, b) => r.get(a)! - r.get(b)!);
       if (s.length || m.modal) return s;
     }
     return [];

@@ -135,6 +135,9 @@
  "codex.sand:site:sand_store": "Our stores lie under the sand within a long walk of our fires. A march empties them and burns what is in them before anything comes for it.",
  "toast:notch_up": "{people}: {opens}.",
  "toast:notch_down": "{people}: {opens} no longer.",
+ "toast:standing_at": "{people}: {n} of {m}",
+ "toast:standing_open": "Standing opens: {opens}",
+ "toast:standing_closed": "Standing no longer opens: {opens}",
  "fire.ui:fuel": "Fuel for tokens, 16 for 1",
  "fire.ui:night": "A night inside the light, 1 token",
  "fire.ui:walk": "Walk with me"

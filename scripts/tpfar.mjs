@@ -5,14 +5,16 @@
 // a crossing to the Hollows and back, and while the game is paused.
 //
 //   npm run smoke -- tpfar             passes when every jump's p99 is at most 10 ms (R10's line)
+import { titleUi } from './titleui.mjs';
+
 export const query = '';
 const JUMPS = 3, FAR = 4000, P99_MAX = 10;
 
 export async function run({ page, log }) {
-  await page.click('button:has-text("Begin"), button:has-text("New world")');
-  await page.fill('input[placeholder^="Seed"]', 'tpfar');
-  await page.click('button:has-text("Create world")');
-  await page.waitForFunction(() => window.T, null, { timeout: 60000 });
+  const title = titleUi(page);
+  await title.home();
+  await title.newWorld(undefined, 'tpfar');
+  await title.inGame();
   const { res: jumps, crossings, pause } = await page.evaluate(async ([n, far]) => {
     if (!(await T.loaded())) throw new Error('the world did not load');
     T.grab(true);

@@ -7,9 +7,31 @@ import { widthOf } from './font/measure';
 export interface IconImage { readonly w: 16; readonly h: 16; readonly rgba: Uint8ClampedArray }
 export type Icon = PixelMap | IconImage;
 export type IconSource = (key: string) => Icon | null;
-export type Look = 'full' | 'flat';
+/** `dull`: the picture in three greys by its own light and shade, so that a thing not to be had keeps its marks and
+ *  edges (a plank's grain, an ore's flecks) and is told from the next; one flat tone made every block the same hexagon. */
+export type Look = 'full' | 'flat' | 'dull';
 
 export function isImage(i: Icon): i is IconImage { return 'rgba' in i; }
+
+/** The greys of a `dull` picture, darkest first. */
+const DULL: readonly Colour[] = ['root.3', 'grit.dk', 'root.4'];
+const dullCache = new WeakMap<IconImage, Int16Array>();
+/** A picture's cells as palette indices in the three greys of `dull`, split by thirds of its own range of light. */
+export function dullCells(img: IconImage): Int16Array {
+  let out = dullCache.get(img);
+  if (out) return out;
+  out = new Int16Array(256).fill(NONE);
+  const lum = (k: number) => 0.299 * img.rgba[k * 4] + 0.587 * img.rgba[k * 4 + 1] + 0.114 * img.rgba[k * 4 + 2];
+  let lo = 255, hi = 0;
+  for (let k = 0; k < 256; k++) if (img.rgba[k * 4 + 3] >= 128) { const l = lum(k); lo = Math.min(lo, l); hi = Math.max(hi, l); }
+  const span = Math.max(1, hi - lo);
+  for (let k = 0; k < 256; k++) {
+    if (img.rgba[k * 4 + 3] < 128) continue;
+    out[k] = ci(DULL[Math.min(2, Math.floor(((lum(k) - lo) / span) * 3))]);
+  }
+  dullCache.set(img, out);
+  return out;
+}
 
 export interface Surface {
   /** The virtual screen in units. */
@@ -164,7 +186,7 @@ export abstract class BaseSurface implements Surface {
     whole(x, y);
     const ic = this.icons(key);
     if (!ic) return;
-    if (!isImage(ic)) { this.draw(ic, x, y, look === 'flat' ? { flat } : {}); return; }
+    if (!isImage(ic)) { this.draw(ic, x, y, look === 'flat' || look === 'dull' ? { flat: look === 'dull' ? 'root.4' : flat } : {}); return; }
     const dx = x + this.tx, dy = y + this.ty;
     const r = this.cut(dx, dy, 16, 16);
     if (r) this.blitImage(ic, look, flat, r.x - dx, r.y - dy, r.w, r.h, r.x, r.y);
@@ -250,10 +272,10 @@ export class GridSurface extends BaseSurface {
   }
 
   protected blitImage(img: IconImage, look: Look, flat: Colour, sx: number, sy: number, sw: number, sh: number, dx: number, dy: number): void {
-    const f = ci(flat);
+    const f = ci(flat), dull = look === 'dull' ? dullCells(img) : null;
     for (let j = 0; j < sh; j++) for (let i = 0; i < sw; i++) {
       if (img.rgba[((sy + j) * 16 + sx + i) * 4 + 3] < 128) continue;
-      this.cells[(dy + j) * this.w + dx + i] = look === 'flat' ? f : IMAGE;
+      this.cells[(dy + j) * this.w + dx + i] = dull ? dull[(sy + j) * 16 + sx + i] : look === 'flat' ? f : IMAGE;
     }
   }
 

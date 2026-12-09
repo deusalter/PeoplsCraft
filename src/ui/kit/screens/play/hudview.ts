@@ -1,0 +1,440 @@
+// The HUD of section 6 as a pure screen of a view, laid out on the stage: each part keeps its distance from the stage's
+// edge, its top or bottom, or its centre line, as the wireframe's third it stands in says. The HUD takes no pointer.
+// The mock (play/hud.ts) fills the view from the sample crew; the game from its mirrors (src/ui/play/hud.ts).
+import { TEXT } from '../../font/face';
+import { measure, rightX } from '../../font/measure';
+import { box, cut } from '../../font/wrap';
+import type { Node, Ui } from '../../node';
+import type { Colour } from '../../palette';
+import { CARRIED_MARKS } from '../../art/hud';
+import { type HitLook, crosshair, hotbar, pips, strip } from '../../parts/hud';
+import { type BossOpts, STATUS_H, TOAST_GAP, TOAST_W, banner, bannerHeight, bannerWidth, bossBar, heldChip, statusFrame, toast, toastHeight } from '../../parts/notices';
+import { CHAT_WRAP, CREW_ROW, type ChatLine, type CompassMark, type Member, READOUT_H, READOUT_W, type ReadoutOpts, chat, compass, crew, readout } from '../../parts/plates';
+
+/** The first boss bar: 4 under the compass's plate, which ends at y 13. */
+const BOSS_Y = 18;
+/** Each further bar or event strip stands 22 under the one above it, so 2 clear stand over the next name's letters. */
+const BOSS_PITCH = 22;
+/** The most bars under the compass: with a fourth the readout under them reached the crosshair. */
+const BARS_MOST = 3;
+/** The pickups' column (H9) on a narrow stage: 108 wide, ending 4 from the stage's right edge, above the pips. On a
+ *  wider one it runs to 4 right of the hotbar's column, 128 at most. Either way "+3 Oak Log, 15 held" stands whole. */
+const FEED_W = 108, FEED_W_MOST = 128;
+/** The readout of what is looked at: 6 under the compass's plate, or 4 under the last boss strip while one is up. */
+const READOUT_Y = 20;
+/** From one status frame to the next: the frame of 18 and 4 clear. */
+const STATUS_PITCH = 22;
+/** The most status frames; with more, the last says how many are not shown. */
+const STATUS_MOST = 5;
+/** The height of the Guide's present step on the HUD: one line on a strip of the chat wash. */
+export const TRACKER_H = 12;
+
+export interface StateFrame { icon: string; good: boolean; seconds: number | null; stacks?: number }
+export interface ToastView { frame: Colour; icon?: string; title: string; line?: string; slide?: number }
+
+export interface HudView {
+  hidden: boolean;
+  /** A window stands over the HUD: nothing of it is drawn but the washes and the toasts (DIRECTION, the HUD). */
+  covered?: boolean;
+  /** What the window covers, as last placed: toasts stand only clear of it, and wait while there is no room. */
+  cover?: { x: number; y: number; w: number; h: number } | null;
+  /** The screen at a fall stands over the HUD: no crosshair under its lines (DIRECTION, the screen at a fall). */
+  fallen?: boolean;
+  compass: { heading: number; marks: CompassMark[]; night: { n: number; of: number } | null; place?: string; winds?: string[] };
+  /** The column under the compass: a great feeder, an older animal, the world event, held great stones. */
+  bars: Omit<BossOpts, 'x' | 'y'>[];
+  look: Omit<ReadoutOpts, 'cx' | 'y'> | null;
+  /** A line in the readout's place when nothing is looked at: "Click to take control". */
+  prompt: string | null;
+  /** The site's line, or an older animal's first: under the readout for a while. */
+  sight: string | null;
+  crew: Member[] | null;
+  states: StateFrame[];
+  tracker: { step: string; have: string } | null;
+  /** The toasts to show, the first oldest: two at most, as room allows. */
+  toasts: ToastView[];
+  banner: { frame: Colour; title: string; line?: string; colour?: Colour } | null;
+  /** Pickups, newest last; `name` is the thing's name inside `text`, the part cut when the line is too wide. */
+  /** A pickup: `text` with the count held, `short` without it, given up first when the name would be cut. */
+  feed: { text: string; c: Colour; name?: string; short?: string }[];
+  saved: string | null;
+  chat: ChatLine[] | null;
+  /** The chat entry is open along the bottom: the crew list and the prompt make way. */
+  entry: boolean;
+  hit: HitLook;
+  held: { text: string; c: Colour } | null;
+  defence: string; lees: string;
+  life: { now: number; max: number; mending?: boolean; shake?: boolean };
+  hunger: { now: number; max: number };
+  arm: { now: number; max: number };
+  /** The level over the practice strip; null while the strip is empty. */
+  level: string | null;
+  practice: number;
+  hotbar: { cells: ({ icon: string; n: number } | null)[]; chosen: number; cooling: (number | undefined)[]; keys?: (string | null)[] };
+  /** Washes over the whole stage, in quarters: a blow taken (blood), standing in a gate (violet or ember). */
+  wash: { blow: 0 | 1 | 2; gate: 0 | 1 | 2 | 3; gold: boolean };
+  /** Marks in the world, already placed on the screen: name tags, pings, floating numbers. */
+  marks: Node[];
+}
+
+function rightLine(right: number, y: number, text: string, c: Colour, face = TEXT): Node {
+  return { x: rightX(text, right, face), y, w: measure(text, face) + 1, h: face.height + 1, read: { text }, paint: (s) => { s.text(text, 0, 0, c, true, face); } };
+}
+
+/**
+ * A line on a strip of the chat wash 10 tall reaching 2 past its words on each side (the shadow counted), at `x`: the
+ * held thing's name and each pickup. In its grade's colour bare on the world, a green name vanished into noon grass
+ * and only its shadow read, as a smudge.
+ */
+export function washedLine(x: number, y: number, text: string, c: Colour, id?: string): Node {
+  const w = measure(text) + 1 + 4;
+  return { id, x, y, w, h: 10, read: { text }, paint: (s) => { s.wash(0, 0, w, 10, 'root.0', 3); s.text(text, 2, 0, c, true); } };
+}
+
+/** The widest the Guide's step stands: its column over the status frames, 323 to 423 on a stage 427 wide. */
+export const TRACKER_W = 100;
+
+/**
+ * The Guide's present step (H8), right-aligned at `right` and at most TRACKER_W wide: the step mark, the step in salt and
+ * the count in `root.4`, on one strip of the chat wash a unit wider than the text all round, with no frame, as chat
+ * has. A step longer than the column wraps to a second row, cut there with `…`; the count ends the last row. As one
+ * line "Ready a room for a householder" ran 168 wide, over the compass's right end and the boss strip under it.
+ */
+export function tracker(right: number, y: number, step: string, have: string): Node {
+  const c = have ? `  ${have}` : '';
+  const one = `{step} ${step}`;
+  const room = TRACKER_W - 2, indent = measure('{step} ');
+  let rows: string[];
+  if (measure(one) + measure(c) <= room) rows = [one];
+  else {
+    const b = box(one, room - indent, 2);
+    rows = b.lines.map((l) => l.text);
+    // the count ends the last row: when it does not fit there the row is cut to make room
+    if (c && measure(rows[rows.length - 1]) + measure(c) > room) {
+      if (rows.length < 2) rows.push('');
+      else rows[1] = cut(rows[1], room - indent - measure(c));
+    }
+  }
+  const last = rows.length - 1;
+  const w = Math.max(...rows.map((r, i) => (i ? indent : 0) + measure(r) + (i === last ? measure(c) : 0))) + 1;
+  const h = rows.length * 10 + 2;
+  return {
+    id: 'tracker', x: right - w - 1, y, w: w + 2, h, read: { text: have ? `${step} ${have}` : step },
+    paint: (s) => {
+      s.wash(0, 0, w + 2, h, 'root.0', 3);
+      rows.forEach((r, i) => {
+        // a wrapped row stands under the step's words, clear of the mark
+        const x0 = i ? 1 + indent : 1, x = x0 + s.text(r, x0, 1 + i * 10, 'salt', true);
+        if (i === last && c) s.text(c, x, 1 + i * 10, 'root.4', true);
+      });
+    },
+  };
+}
+
+/**
+ * A line wrapped to `most` and centred on `cx`, each row on its own strip of the chat wash 10 tall reaching 2 past its
+ * words on each side: a site's line or an older animal's first, in the band under the readout.
+ */
+function washedBlock(cx: number, y: number, text: string, most: number, id: string): Node {
+  const rows = box(text, most - 5, 3).lines.map((l) => l.text);
+  const ws = rows.map((r) => measure(r) + 5), w = Math.max(...ws);
+  const x = cx - Math.floor(w / 2);
+  return {
+    id, x, y, w, h: rows.length * 10, read: { text },
+    paint: (s) => rows.forEach((r, i) => {
+      const dx = Math.floor((w - ws[i]) / 2);
+      s.wash(dx, i * 10, ws[i], 10, 'root.0', 3);
+      s.text(r, dx + 2, i * 10, 'salt', true);
+    }),
+  };
+}
+
+/**
+ * Where chat wraps on a stage: the setting's width less 3 (237 at Middle), and always clear of the prompt centred
+ * under the crosshair.
+ */
+export function chatWrap(stageW: number, width = CHAT_WRAP + 3): number { return Math.min(width - 3, Math.floor(stageW / 2) - 64); }
+
+/**
+ * The bottom of the newest chat line. When chat with its wash ends 4 left of the hotbar's column, it comes down to 48
+ * above the stage's bottom, level with the top of the hotbar's measures; when it reaches over that column it stands
+ * 68 above, clear of the name of the thing in hand.
+ */
+export function chatBottom(stageW: number, stageH: number, width?: number): number {
+  // 4 clear of the hotbar's column: at 1 the chat's wash seemed to run into the pips and the hotbar.
+  const clear = 4 + chatWrap(stageW, width) + 3 <= Math.floor(stageW / 2) - 91 - 4;
+  return stageH - (clear ? 48 : 68);
+}
+
+type Rect = { x: number; y: number; w: number; h: number };
+const meets = (a: Rect, b: Rect, gap = 0): boolean => a.x < b.x + b.w + gap && b.x < a.x + a.w + gap && a.y < b.y + b.h + gap && b.y < a.y + a.h + gap;
+const span = (a: Rect | null, b: Rect): Rect => {
+  if (!a) return { x: b.x, y: b.y, w: b.w, h: b.h };
+  const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y);
+  return { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y };
+};
+
+/** A pickup's line cut to `room`. The count held gives way first, then the name is cut at its end, never inside its
+ *  first word ("+99 Mahakaddam Re…"); only when the first word itself will not fit is it cut in its middle with its
+ *  last word kept. Cut in the middle by default, "Mahakaddam Remains" and "Mahakantak Remains" read "Mahakad…Remains"
+ *  and "Mahakan…Remains": the word that told them apart was the one cut. */
+function feedText(l: HudView['feed'][number], room: number): string {
+  if (measure(l.text) <= room) return l.text;
+  const base = l.short ?? l.text;
+  if (measure(base) <= room) return base;
+  if (l.name && base.includes(l.name)) {
+    const first = base.indexOf(l.name) + (l.name.indexOf(' ') > 0 ? l.name.indexOf(' ') : l.name.length);
+    const t = cut(base, room);
+    if (t.replace(/…$/, '').trimEnd().length >= first) return t;
+    const rest = measure(base.replace(l.name, ''));
+    for (let k = 0; k < 4; k++) {
+      const t = base.replace(l.name, cutMiddle(l.name, room - rest - k));
+      if (measure(t) <= room) return t;
+    }
+  }
+  return cut(base, room);
+}
+
+/** A name cut before its last word, which is kept whole: "Mahak…Remains". With one word, or no room for the last, cut at the end. */
+export function cutMiddle(name: string, room: number): string {
+  if (measure(name) <= room) return name;
+  const sp = name.lastIndexOf(' ');
+  if (sp > 0) {
+    const last = name.slice(sp + 1);
+    for (let k = sp; k >= 3; k--) {
+      const t = `${name.slice(0, k).trimEnd()}…${last}`;
+      if (measure(t) <= room) return t;
+    }
+  }
+  return cut(name, room);
+}
+
+export function hudParts(ui: Ui, v: HudView): Node[] {
+  const st = ui.layout.stage;
+  const W = st.w, H = st.h, cx = Math.floor(W / 2);
+  const narrow = W < 400;
+  const L = (x: number) => st.x + x;
+  const R = (fromRight: number) => st.x + W - fromRight;
+  const under: Node[] = [];
+  if (v.wash.gate) under.push({ x: 0, y: 0, w: ui.w, h: ui.h, paint: (s) => s.wash(0, 0, ui.w, ui.h, v.wash.gold ? 'ember' : 'violet.dk', v.wash.gate as 1 | 2 | 3) });
+  if (v.wash.blow) {
+    // a blow taken: the stage's edge washed in blood for a moment, six units in, never a glow
+    const e = 6, q = v.wash.blow as 1 | 2;
+    under.push({ x: 0, y: 0, w: ui.w, h: ui.h, paint: (s) => { s.wash(0, 0, ui.w, e, 'blood', q); s.wash(0, ui.h - e, ui.w, e, 'blood', q); s.wash(0, e, e, ui.h - 2 * e, 'blood', q); s.wash(ui.w - e, e, e, ui.h - 2 * e, 'blood', q); } });
+  }
+  if (v.hidden) return [...under, ...v.marks];
+  const hotbarNode = { ...hotbar({ x: L(cx - 91), y: H - 24, chosen: v.hotbar.chosen, cells: v.hotbar.cells, cooling: v.hotbar.cooling, keys: v.hotbar.keys }), id: 'hotbar' };
+  const out: Node[] = [];
+
+  // While bars stand under the compass its place line is left out: in a fight the coordinates stood over the first
+  // name and made six readouts in the column.
+  const place = v.bars.length ? undefined : v.compass.place;
+  out.push(compass({ x: L(cx - 91), y: 2, heading: v.compass.heading, marks: v.compass.marks, night: v.compass.night ?? undefined, place, winds: v.compass.winds }));
+  // In a fight a held stone's strip folds into a chip right of the compass, sharing its outline column, when every chip
+  // fits there clear of the status frames' row; else it keeps its place in the column.
+  const lowY = narrow ? 26 : 4;
+  const chips: Node[] = [];
+  let colBars = v.bars;
+  if (v.bars.some((b) => !b.event)) {
+    const held = v.bars.filter((b) => b.event === 'arm' && b.roads);
+    const nStates = Math.min(STATUS_MOST, v.states.length);
+    const statusRect: Rect | null = nStates ? { x: R(4 + 18 + (nStates - 1) * STATUS_PITCH), y: lowY, w: 18 + (nStates - 1) * STATUS_PITCH, h: STATUS_H } : null;
+    let x = L(cx + 91) - 1;
+    for (const b of held) {
+      const c = { ...heldChip({ x, y: 2, f: b.f, roads: b.roads! }), id: `held.${chips.length}`, read: { text: b.name } };
+      chips.push(c);
+      x += c.w - 1;
+    }
+    if (held.length && x + 1 <= R(4) && !(statusRect && chips.some((c) => meets(c, statusRect, 2)))) {
+      out.push(...chips);
+      colBars = v.bars.filter((b) => !held.includes(b));
+    } else chips.length = 0;
+  }
+  // What stands in the centre column under the compass's line, which the toast must keep 4 clear of.
+  let centre: Rect | null = null;
+  // the readout's place with the place line on, which the toast's slot keeps to whether or not the line shows
+  const lookY0 = READOUT_Y + (v.compass.place ? 9 : 0);
+  let lookY = READOUT_Y + (place ? 9 : 0);
+  if (colBars.length) {
+    const y0 = BOSS_Y, bars = colBars.slice(0, BARS_MOST);
+    bars.forEach((b, i) => out.push({ ...bossBar({ ...b, x: L(cx - 91), y: y0 + i * BOSS_PITCH }), id: `boss.${i}`, read: { text: b.name } }));
+    centre = { x: L(cx - 91), y: y0, w: 182, h: (bars.length - 1) * BOSS_PITCH + 18 };
+    lookY = centre.y + centre.h + 4;
+  }
+  // A creature already named on a bar is not named again by the readout under it: Mahatam was shown twice.
+  const named = v.look && colBars.slice(0, BARS_MOST).some((b) => b.name === v.look!.name || b.name.startsWith(`${v.look!.name}, `));
+  if (v.look && !named) {
+    const r = { ...readout({ ...v.look, cx: L(cx), y: lookY }), id: 'look' };
+    out.push(r);
+    centre = span(centre, r);
+  } else if (v.prompt && !v.entry) {
+    const t = v.prompt, w = measure(t) + 5;
+    out.push({ ...washedLine(L(cx) - Math.floor(w / 2), lookY, t, 'salt'), id: 'prompt' });
+  }
+
+  const showCrew = !!v.crew?.length && !v.entry;
+  if (showCrew) out.push({ ...crew({ x: L(4), y: lowY, members: v.crew! }), id: 'crew' });
+
+  // Chat is laid out before the band under the readout, which keeps clear of its column.
+  let chatNode: Node | null = null;
+  if (v.chat?.length) {
+    const top = showCrew ? lowY + v.crew!.length * CREW_ROW + 1 : 4;
+    chatNode = { ...chat({ x: L(4), bottom: chatBottom(W, H), lines: v.chat, wrap: chatWrap(W), most: Math.floor((chatBottom(W, H) - top) / 10) }), id: 'chat' };
+  }
+
+  // The status frames keep the top right corner and the Guide's step stands 2 under their times, whether or not a
+  // toast shows; toasts come in under the step at the stage's right edge.
+  const tx = R(TOAST_W);
+  const statusY = lowY;
+  // Past five states a second row of five stands 2 under the first before any fold: with nine states, four frames and
+  // a "+5" hid five, timed ones among them, until the pack was opened.
+  const rows = v.states.length > STATUS_MOST ? 2 : 1, room = rows * STATUS_MOST;
+  const shownStates = v.states.length > room ? v.states.slice(0, room - 1) : v.states;
+  const frames = shownStates.map((s): Parameters<typeof statusFrame>[0] => ({ ...s, x: 0, y: statusY }));
+  // the fold takes the harm outline while any state it holds is bad, so that a harm is never hidden under a good frame
+  if (v.states.length > room) frames.push({ x: 0, y: statusY, icon: '', good: v.states.slice(room - 1).every((s) => s.good), seconds: null, more: v.states.length - room + 1 });
+  const n = frames.length;
+  const rowDy = STATUS_H + 2;
+  frames.forEach((f, k) => {
+    const r = Math.floor(k / STATUS_MOST), i = k % STATUS_MOST, inRow = Math.min(STATUS_MOST, n - r * STATUS_MOST);
+    out.push(statusFrame({ ...f, x: R(4 + 18 + (inRow - 1 - i) * STATUS_PITCH), y: statusY + r * rowDy }));
+  });
+  const statusBottom = statusY + (n ? Math.ceil(n / STATUS_MOST) * rowDy : 0);
+  const stepY = statusBottom;
+  let step: Node | null = v.tracker ? tracker(R(4), stepY, v.tracker.step, v.tracker.have) : null;
+  // a held stone's chip in the step's row: the step stands 2 under the chips
+  if (step && chips.some((c) => meets(step!, c, 2))) step = tracker(R(4), 2 + 12 + 2, v.tracker!.step, v.tracker!.have);
+  // On a narrow stage the step's row is the bars' row: while bars stand there the step waits, as the bar is the fight's.
+  if (step && centre && meets(step, centre, 2)) step = null;
+  if (step) out.push(step);
+
+  // The band under the readout: the banner, or else a site's line, one at a time. It is centred in the hotbar's
+  // column, clear of chat's, and stands 4 under the readout's place whether or not the readout shows, so it does not
+  // jump as the look moves; where that would reach the crosshair it stands under the crosshair instead.
+  // Open chat stands on the layer over the HUD, its wash over its whole column: a tag or the banner behind it showed
+  // through.
+  const openChat: Rect | null = v.entry ? { x: L(4), y: 0, w: chatWrap(W) + 3, h: chatBottom(W, H) } : null;
+  const chatR = openChat ? openChat.x + openChat.w : chatNode ? chatNode.x + chatNode.w : -Infinity;
+  const bandL = Math.max(L(cx - 91), chatR + 4), bandR = L(cx + 91);
+  const bandW = bandR - bandL, bandCx = bandL + Math.floor(bandW / 2);
+  let band: Node | null = null;
+  if (v.banner) {
+    const o = { ...v.banner, most: bandW }, w = bannerWidth(o);
+    band = { ...banner({ ...o, x: bandCx - Math.floor(w / 2), y: 0 }), id: 'banner', read: { text: v.banner.title } };
+  } else if (v.sight) band = washedBlock(bandCx, 0, v.sight, bandW, 'sight');
+  if (band) {
+    const crossTop = Math.floor(H / 2) - 4;
+    band.y = Math.max(st.y + 56, (centre ? centre.y + centre.h : 0) + 4, lookY + READOUT_H + 4);
+    if (step && meets(band, step, 4)) band.y = step.y + step.h + 4;
+    // While bars stand the band keeps out of the 60 units round the crosshair, where the feeder comes up: with no
+    // room for it between the bars and that square it waits (the HUD holds its time), as a region's plate under the
+    // crosshair covered the Mahatam's ground in a fight.
+    if (v.bars.length && band.y + band.h > crossTop + 4 - 30) band = null;
+    else if (band.y + band.h > crossTop - 2) band.y = crossTop + 9 + 4;
+    if (band) {
+      out.push(band);
+      centre = span(centre, band);
+    }
+  }
+
+  // Toasts have one slot under the step, fixed: 2 under the status frames' times and the step's two rows, and 4 under
+  // the readout's place where the toast's column reaches it, whether or not those show. Where the bars, the readout or
+  // the band under it reach into that slot (a fight), they come in over the pickups instead, and with no room there
+  // either they wait. A second stands 2 under the first when it fits.
+  // While a great feeder's or an older animal's bar stands, toasts wait, their time not running, unless a window is
+  // open: in a fight the bars and the readout pushed the toast down to the crosshair's height, over the animal's body
+  // and the friends' tags.
+  const placed: Node[] = [];
+  const fight = v.bars.some((b) => !b.event);
+  if (v.toasts.length && !(fight && !v.covered)) {
+    const reach = tx < L(cx) + READOUT_W / 2 + 4;
+    const topY = Math.max(statusY + (n > STATUS_MOST ? 2 : 1) * (STATUS_H + 2) + 2 * 10 + 2 + 4, reach ? lookY0 + READOUT_H + 4 : 0);
+    const crossY = Math.floor(H / 2) - 4;
+    // what a toast may not cover: the centre column, the crosshair, the name in hand, the pickups
+    const keep: Rect[] = [...(centre ? [centre] : []), { x: L(cx - 4), y: crossY, w: 9, h: 9 }, { x: L(cx - 91), y: H - 66, w: 182, h: 10 }];
+    const feedTop = (narrow ? 150 : H - 54) - 4;
+    const fits = (r: Rect) => r.y + r.h <= feedTop && !keep.some((k) => meets(r, k, 2));
+    const first = v.toasts[0], h0 = toastHeight(first);
+    // Under a window a toast stands only where it meets nothing of the window: at the right edge, else at the left,
+    // in the slot's row. Over the window it hid a price column or a page's lines; with no room beside the window it
+    // waits, its time not running, and comes when the window closes.
+    const cover = v.covered ? v.cover ?? null : null;
+    const clear = (r: Rect) => !!cover && !meets(r, cover, 2);
+    let x = tx;
+    if (v.covered) {
+      const at = [tx, L(4)].find((xx) => clear({ x: xx, y: topY, w: TOAST_W, h: h0 }));
+      x = at ?? -1;
+    }
+    let y: number | null = null;
+    if (v.covered) y = x >= 0 ? topY : null;
+    else if (fits({ x: tx, y: topY, w: TOAST_W, h: h0 })) y = topY;
+    else if (fits({ x: tx, y: feedTop - 4 - h0, w: TOAST_W, h: h0 })) y = feedTop - 4 - h0;
+    if (y !== null) {
+      placed.push({ ...toast({ x, y, ...first }), id: 'toast.0', read: { text: first.line ? `${first.title} ${first.line}` : first.title } });
+      const second = v.toasts[1];
+      if (second && y === topY) {
+        const r = { x, y: y + h0 + TOAST_GAP, w: TOAST_W, h: toastHeight(second) };
+        if (v.covered ? clear(r) : fits(r)) placed.push({ ...toast({ x, y: r.y, ...second }), id: 'toast.1', read: { text: second.line ? `${second.title} ${second.line}` : second.title } });
+      }
+    }
+  }
+
+  // Pickups keep their column, ending 4 from the stage's edge, and never reach into the hotbar's: a long name is cut
+  // before its count.
+  const feed = v.feed.slice(narrow ? -3 : -4);
+  const feedR = R(4), feedL = narrow ? feedR - FEED_W : Math.max(feedR - FEED_W_MOST, L(cx + 91) + 4);
+  const y0 = (narrow ? 150 : H - 54) - Math.max(0, feed.length - (narrow ? 3 : 4)) * 10;
+  feed.forEach((l, i) => { const t = feedText(l, feedR - feedL - 5); out.push(washedLine(feedR - measure(t) - 5, y0 + i * 10, t, l.c, `feed.${i}`)); });
+  if (v.saved) out.push({ ...rightLine(R(4), H - 12, v.saved, 'salt', TEXT), id: 'saved' });
+
+  if (chatNode) out.push(chatNode);
+
+  const cross = v.fallen ? null : crosshair({ x: L(cx - 4), y: Math.floor(H / 2) - 4, hit: v.hit });
+  if (cross) out.push(cross);
+  if (v.held) out.push(washedLine(L(cx - Math.floor(measure(v.held.text) / 2)) - 2, H - 66, v.held.text, v.held.c, 'held'));
+  // Each figure stands 2 right of its mark, its digits centred on the mark's 9 rows.
+  const leesX = 9 + 2 + measure(v.defence) + 8;
+  out.push({
+    id: 'carried', x: L(cx - 91), y: H - 53, w: leesX + 11 + measure(v.lees) + 1, h: 10, read: { text: `${v.defence} ${v.lees}` },
+    paint: (s) => {
+      s.map(CARRIED_MARKS.defence, 0, 0);
+      s.text(v.defence, 11, 0, 'salt', true);
+      s.map(CARRIED_MARKS.lees, leesX, 0);
+      s.text(v.lees, leesX + 11, 0, 'salt', true);
+    },
+  });
+  out.push(pips({ x: L(cx + 10), y: H - 53, kind: 'arm', now: v.arm.now, max: v.arm.max, fromRight: true }));
+  out.push(pips({ x: L(cx - 91), y: H - 42, kind: 'life', now: v.life.now, max: v.life.max, mending: !!v.life.mending, shake: !!v.life.shake }));
+  // The level stands at the practice strip's left end, its last column 3 clear of the strip and its figures centred on
+  // the strip's rows, in growth.lt with the shadow every line on the world has. Between the two pip rows, ringed in
+  // root.0, it was the one figure on the world drawn unlike the rest and stood a unit from the first bowl.
+  // While the strip is empty at level 1 no level is written: a lone 1 beside an empty strip read as a stray figure. Past
+  // level 1 it is always written: just after a level was gained, a level 12 showed nowhere on the HUD.
+  if (v.level !== null && (v.practice > 0 || v.level !== '1')) {
+    const level = v.level, lw = measure(level);
+    out.push({
+      id: 'level', x: L(cx - 91) - 3 - lw, y: H - 33, w: lw + 1, h: 10, read: { text: level },
+      paint: (s) => { s.text(level, 0, 0, 'growth.lt', true); },
+    });
+  }
+  out.push(pips({ x: L(cx + 10), y: H - 42, kind: 'hunger', now: v.hunger.now, max: v.hunger.max, fromRight: true }));
+  out.push(strip({ x: L(cx - 91), y: H - 31, w: 182, f: v.practice, tones: ['growth.lt', 'growth', 'growth.dk'], segments: 18, thin: true, onWorld: true }));
+  out.push(hotbarNode);
+
+  // Marks in the world stand under the HUD, and one whose plate meets a part of it is left out: a name tag behind a
+  // bare strip's name mixed its letters with the strip's ("Cyaruhar Altar"). The crosshair is the one part a mark may
+  // stand under: a ping set where one looks, or the tag of the friend one looks at, stands at it, and was left out
+  // whole; a ping's distance keeps clear of it on its own (5.25).
+  // A toast stands over the marks and leaves out one it meets too: the lower half of a tag's letters showed under it.
+  const marks = v.marks.filter((m) => !out.some((p) => p !== cross && meets(m, p)) && !placed.some((t) => meets(m, t)) && !(openChat && meets(m, openChat)));
+  // Under a window the HUD is left out, the hotbar with it, and the toasts stand over the window: cut by the slab's
+  // edge, the compass, the look plate, the pips and the hotbar showed half a word or half a row round every window.
+  // Every window carries the pack's hotbar row of its own.
+  if (v.covered) return [...under, ...placed];
+  return [...under, ...marks, ...out, ...placed];
+}
+
+/** The HUD as a screen: the world clear, nothing dimmed, nothing taking the pointer. */
+export function hudScreen(v: HudView, ui: Ui, over: Node[] = []): Node {
+  return { id: 'hud', x: 0, y: 0, w: ui.w, h: ui.h, takes: false, kids: [...hudParts(ui, v), ...over] };
+}

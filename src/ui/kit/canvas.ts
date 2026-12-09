@@ -1,7 +1,7 @@
 // The only file that touches a 2D context. Every draw is a fillRect or a drawImage at whole device pixels.
 import { type Colour, HEX, RGB, ci } from './palette';
 import { type PixelMap, type Variant, toRGBA, variantKey } from './pixmap';
-import { type IconImage, type Look, BaseSurface } from './surface';
+import { type IconImage, type Look, BaseSurface, dullCells } from './surface';
 
 export type Ctx = CanvasRenderingContext2D;
 
@@ -71,9 +71,11 @@ export class Atlas {
       const at = this.place(16, 16);
       const px = new Uint8ClampedArray(16 * 16 * 4);
       const [fr, fg, fb] = RGB[ci(flat)];
+      const dull = look === 'dull' ? dullCells(img) : null;
       for (let i = 0; i < 256; i++) {
         if (img.rgba[i * 4 + 3] < 128) continue;
-        if (look === 'flat') { px[i * 4] = fr; px[i * 4 + 1] = fg; px[i * 4 + 2] = fb; }
+        if (dull) { const [r, g, b] = RGB[dull[i]]; px[i * 4] = r; px[i * 4 + 1] = g; px[i * 4 + 2] = b; }
+        else if (look === 'flat') { px[i * 4] = fr; px[i * 4 + 1] = fg; px[i * 4 + 2] = fb; }
         else { px[i * 4] = img.rgba[i * 4]; px[i * 4 + 1] = img.rgba[i * 4 + 1]; px[i * 4 + 2] = img.rgba[i * 4 + 2]; }
         px[i * 4 + 3] = 255;
       }
@@ -108,7 +110,12 @@ export class CanvasSurface extends BaseSurface {
     const { s } = this;
     const [r, g, b] = RGB[c];
     this.ctx.fillStyle = `rgba(${r},${g},${b},${quarters / 4})`;
-    this.ctx.fillRect(this.ox + x * s, this.oy + y * s, w * s, h * s);
+    // A wash that reaches the grid's edge runs on to the canvas's: the stage is a whole number of units, and at 1280
+    // by 720 (scale 3, 426 units, ox 1) the dim behind a window left a column of undimmed world at each side.
+    const cw = this.ctx.canvas.width, ch = this.ctx.canvas.height;
+    const x0 = x <= 0 ? 0 : this.ox + x * s, y0 = y <= 0 ? 0 : this.oy + y * s;
+    const x1 = x + w >= this.w ? cw : this.ox + (x + w) * s, y1 = y + h >= this.h ? ch : this.oy + (y + h) * s;
+    this.ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
   }
 
   protected blit(m: PixelMap, v: Variant, sx: number, sy: number, sw: number, sh: number, dx: number, dy: number, dw: number, dh: number): void {

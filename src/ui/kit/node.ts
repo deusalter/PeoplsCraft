@@ -60,6 +60,8 @@ export interface FieldSpec {
   textX: number;
   /** How far the text is scrolled left, in units. */
   scroll?: number;
+  /** A search: Esc with text in it empties it and lets it go, and only an Esc with it empty closes the screen. */
+  clears?: boolean;
 }
 
 /** Return true from a handler to say the event was used and should go no further up the tree. */
@@ -81,7 +83,13 @@ export interface Handlers {
   move(e: PointerEv): void;
 }
 
-export interface TipLine { text: string; c: Colour }
+export interface TipLine {
+  text: string; c: Colour;
+  /** A rule of one unit and a gap of 3 stand above the line, setting off what follows (an old thing's note). */
+  rule?: boolean;
+  /** Shown only while Shift is held ('held'), or only while it is not ('up'). */
+  shift?: 'held' | 'up';
+}
 
 export interface Tip {
   lines: TipLine[];
@@ -91,6 +99,25 @@ export interface Tip {
   named?: boolean;
   /** Seconds of rest before it shows: 0 for a slot, 0.4 for a button, a tab or a label. */
   delay?: number;
+  /** Where it stands against the part it names rather than the pointer: `above` 2 over the part's top, from its left
+   *  (a tab's, so that it never lies over the next tabs of its row); `left` 2 left of the part (a slot of a station's
+   *  grid, so that it never lies over the result to the grid's right; under the part where the left has no room). Either falls back to the pointer's place where
+   *  the screen has no room for it. */
+  place?: 'above' | 'left';
+  /** For `above`: how far right of the part's left its row of tabs ends; with no room above, the tip stands 2 past
+   *  that end on the tabs' own top line, clear of every tab, before it falls back to the pointer. */
+  rowEnd?: number;
+}
+
+/** What a node shows, in words and figures, for the scripts that read the interface (docs/ui/WIRING.md 1.9). Set by
+ *  the parts, never by a screen. */
+export interface Read {
+  text?: string;
+  label?: string;
+  slot?: { store: string; i: number; key: string | null; n: number };
+  field?: { value: string; placeholder: string; password: boolean };
+  on?: boolean;
+  disabled?: boolean;
 }
 
 export interface Node {
@@ -106,12 +133,17 @@ export interface Node {
   takes?: boolean;
   /** A stop for Tab. */
   focus?: boolean;
+  /** Where this node's stops come in the Tab walk against the rest of the layer, low first (0 when unset; the nearest
+   *  node up the tree that sets it decides): a panel fastened at a slab's left is painted before the slab, under its
+   *  outline, yet walked after it. */
+  walk?: number;
   /** A drawn text field: the hidden input serves it while it has focus. */
   field?: FieldSpec;
   /** Something on it moves, so the root paints every frame while it is shown. */
   anim?: boolean;
   tip?(live: Live): Tip | null;
   on?: Partial<Handlers>;
+  read?: Read;
 }
 
 /** Something that follows the pointer, drawn on the pointer's own canvas with the pointer's hot spot at x, y. */

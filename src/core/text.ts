@@ -17,12 +17,19 @@ import rpgStores from '../../docs/world/play/text/rpg-stores.json';
 import rpgMap from '../../docs/world/play/text/rpg-map.json';
 import rpgTurn from '../../docs/world/play/text/rpg-turn.json';
 import rpgStones from '../../docs/world/play/text/rpg-stones.json';
+import uiCore from '../../docs/world/play/text/ui-core.json';
+import uiBenches from '../../docs/world/play/text/ui-benches.json';
+import uiBooks from '../../docs/world/play/text/ui-books.json';
+import uiCrew from '../../docs/world/play/text/ui-crew.json';
+import uiMenus from '../../docs/world/play/text/ui-menus.json';
 import { GAME_TITLE } from './constants';
 
 type Value = string | string[];
-// the six files of step 4, then the ten of step 5 (docs/rpg/DESIGN.md 0.8), one for each part
+// the six files of step 4, the ten of step 5 (docs/rpg/DESIGN.md 0.8), one for each part, and the five of step 6, one for
+// each builder of the drawn interface (docs/ui/WIRING.md 1.8)
 const TEXT: Record<string, Value> = Object.assign({}, itemsA, itemsB, creatures, people, sites, system,
-  rpgHarm, rpgSkills, rpgGear, rpgStanding, rpgAsks, rpgElders, rpgStores, rpgMap, rpgTurn, rpgStones) as Record<string, Value>;
+  rpgHarm, rpgSkills, rpgGear, rpgStanding, rpgAsks, rpgElders, rpgStores, rpgMap, rpgTurn, rpgStones,
+  uiCore, uiBenches, uiBooks, uiCrew, uiMenus) as Record<string, Value>;
 
 export type Slots = Record<string, string | number>;
 

@@ -76,6 +76,13 @@ export interface StripOpts {
    * empty part is not lost in the faces of the blocks round it.
    */
   onGround?: boolean;
+  /** The segment lines over the unlit part: root.3 on a world event's strip, whose root.2 floor was lost on the night sky. */
+  unlitLine?: Colour;
+  /**
+   * Standing bare on the world (the practice strip over the hotbar): the unlit part's top row is a lit rim of root.3
+   * inside the outline, as an empty pip's top left is, so the empty channel reads on night and on a boss's dark body.
+   */
+  onWorld?: boolean;
 }
 
 /**
@@ -98,6 +105,7 @@ export function paintStrip(s: Surface, o: StripOpts, x: number, y: number): void
   s.fill(x + w - 1, y + 1, 1, rows, 'root.0');
   s.fill(x + 1, y + 1, inner, rows, o.onGround ? 'root.1' : 'root.2');
   if (!o.thin && !o.onGround) s.fill(x + 1, y + 1, inner, 1, 'root.1');
+  if (o.onWorld) s.fill(x + 1, y + 1, inner, 1, 'root.3');
   const n = Math.round(Math.min(1, Math.max(0, o.f)) * inner);
   const was = o.was !== undefined ? Math.round(Math.min(1, Math.max(0, o.was)) * inner) : n;
   if (was > n) s.fill(x + 1 + n, y + 1, was - n, rows, 'ember.lt');
@@ -110,7 +118,7 @@ export function paintStrip(s: Surface, o: StripOpts, x: number, y: number): void
   const pitch = (inner + 1) / o.segments;
   for (let k = 1; k < o.segments; k++) {
     const at = Number.isInteger(pitch) ? k * pitch : 1 + Math.round((k * inner) / o.segments) - 1;
-    s.fill(x + at, y + 1, 1, rows, o.onGround && at > n ? 'root.2' : 'root.0');
+    s.fill(x + at, y + 1, 1, rows, at > n ? (o.unlitLine ?? (o.onGround ? 'root.2' : 'root.0')) : 'root.0');
   }
 }
 
@@ -120,6 +128,8 @@ export interface HotbarOpts {
   chosen: number;
   /** For a cell that is cooling, the share of its time still to run. */
   cooling?: (number | undefined)[];
+  /** The things' keys, for the readout's slots (WIRING 1.9); a cell's icon is not always its key. */
+  keys?: (string | null)[];
 }
 
 /**
@@ -130,8 +140,13 @@ export interface HotbarOpts {
  * x -1 + 20i, y -1 lies over the chosen cell.
  */
 export function hotbar(o: HotbarOpts): Node {
+  // each cell as a node the readout reads as the slot `hotbar.<i>`; the HUD takes no pointer, so they take none
+  const kids: Node[] = o.cells.slice(0, 9).map((st, i) => ({
+    id: `hotbar.${i}`, x: 1 + 20 * i, y: 1, w: i === 8 ? 20 : 19, h: 20, takes: false,
+    read: { slot: { store: 'hotbar', i, key: st ? o.keys?.[i] ?? null : null, n: st ? st.n : 0 } },
+  }));
   return {
-    x: o.x, y: o.y, w: 182, h: 22,
+    x: o.x, y: o.y, w: 182, h: 22, kids,
     paint: (s) => {
       s.fill(1, 0, 180, 1, 'root.0');
       s.fill(1, 21, 180, 1, 'root.0');

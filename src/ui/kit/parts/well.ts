@@ -35,7 +35,9 @@ export function paintRow(s: Surface, r: RowSpec, w: number, live: Live, chosen: 
   const off = r.disabled;
   // A row shorter than 18 (the map's 16) holds its icon from its top and its text a little higher.
   const short = h < ROW_H, ty = short ? Math.floor((h - 9) / 2) : 4;
-  if (r.icon) s.icon(r.icon, 1, short ? 0 : 1, off ? 'flat' : 'full', 'root.4');
+  // A row that cannot be taken draws its icon in the three greys of an unaffordable pattern (5.4): flat in root.4,
+  // stone and clay bricks were the same pale hexagon.
+  if (r.icon) s.icon(r.icon, 1, short ? 0 : 1, off ? 'dull' : 'full', 'root.4');
   let right = w - 3;
   if (r.num !== undefined) {
     const t = typeof r.num === 'number' ? count(r.num) : r.num;
@@ -57,7 +59,8 @@ export function paintPrice(s: Surface, figure: string, mark: string, right: numb
   const all = `${figure} ${mark}`;
   const x = rightX(all, right);
   s.text(figure, x, y, can ? 'salt' : 'blood.lt', true);
-  s.text(mark, x + measure(all) - measure(mark), y, can ? 'salt' : 'root.4', true);
+  // the mark takes the figure's refusal red: in root.4 beside a red 90 it read as a second, unrelated mark
+  s.text(mark, x + measure(all) - measure(mark), y, can ? 'salt' : 'blood.lt', true);
 }
 
 export interface WellOpts {
@@ -96,7 +99,7 @@ export function well(o: WellOpts): Node {
   const top = Math.min(maxTop, Math.max(0, o.ui.scroll(o.id)));
   const setTop = (v: number) => { o.ui.setScroll(o.id, Math.min(maxTop, Math.max(0, v))); o.ui.invalidate(); };
   const kids: Node[] = o.rows.map((r, i): Node => ({
-    id: r.id, x: 1, y: 1 + (i - top) * RH, w: rowW, h: RH,
+    id: r.id, x: 1, y: 1 + (i - top) * RH, w: rowW, h: RH, read: { text: r.name, disabled: r.disabled },
     takes: true, focus: !r.disabled,
     paint: (s, live) => paintRow(s, r, rowW, lv(live, r.force), i === o.chosen, RH),
     tip: r.tip,

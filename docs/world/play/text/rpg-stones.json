@@ -29,7 +29,7 @@
  "folk.sit:beastcaller.held": "It was lit until first light, peopl. Nothing it turned came in all night.",
  "folk.sit:beastcaller.dark": "My hand is spent, peopl. I am getting up and going home.",
  "stone.ui:ask": "Sit at a great stone tonight",
- "stone.ui:choose": "{stone}, {n} strides",
+ "stone.ui:choose": "{stone}, {n} m",
  "stone.ui:least": "Takes {item} or stronger",
  "stone.ui:charge": "Lay great remains on the stone.",
  "stone.ui:too_weak": "These remains are too weak for this stone.",

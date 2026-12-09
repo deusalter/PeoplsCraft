@@ -1,5 +1,6 @@
 import { PAGE_ARROW, PAGE_ARROW_LEFT } from '../art/book';
 import { centreX } from '../font/measure';
+import { box } from '../font/wrap';
 import type { Live, Node } from '../node';
 import { type Colour, SEATS } from '../palette';
 import type { Surface } from '../surface';
@@ -88,28 +89,6 @@ function paintBook(s: Surface): void {
   s.fill(GUTTER + 3, p, 3, dip, 'clay.face');
   // The pages' columns of the gutter stop at the leaves; the crease runs through them to the outline.
   GUTTER_TONES.forEach((c, i) => s.fill(GUTTER + i, p, 1, h - 2 * p - (c === 'root.0' ? 0 : leaves.length), c));
-  ribbon(s);
-}
-
-/**
- * The ribbon that keeps the place, 4 wide, from the top of the spine down the gutter to 14 under the block's top, its
- * tail cut in a notch: `blood` lit on its left in `blood.lt` and shaded on its right in `blood.dk`, outlined in root.0.
- * It lies in the fold, where no line of a page reaches; laid over the head of the right page it touched the first
- * word. One ribbon, always the same colour: it says the book lies open, and the tabs say at which section; five
- * ribbons in five colours were a second way to the sections, told apart by colour alone.
- */
-function ribbon(s: Surface): void {
-  const x = GUTTER - 1, end = BLOCK + 14;
-  s.fill(x - 1, 0, 6, end + 1, 'root.0');
-  s.fill(x, 1, 1, end - 1, 'blood.lt');
-  s.fill(x + 1, 1, 2, end - 1, 'blood');
-  s.fill(x + 3, 1, 1, end - 1, 'blood.dk');
-  // The notch: the tail's two middle units cut back by two, the outline following them; under it the gutter shows.
-  s.fill(x + 1, end - 2, 2, 1, 'root.0');
-  s.fill(x + 1, end - 1, 1, 2, 'clay.sh');
-  s.fill(x + 2, end - 1, 1, 2, 'root.0');
-  s.fill(x - 1, end, 1, 1, 'clay.face'); s.fill(x + 4, end, 1, 1, 'clay.face');
-  s.fill(x, end, 1, 1, 'root.0'); s.fill(x + 3, end, 1, 1, 'root.0');
 }
 
 /** The journal and the codex (5.19): a book of 298 by 186 opened to two pages, tabs on its top edge, page arrows below. */
@@ -124,7 +103,7 @@ export function book(o: BookOpts): Node {
     return {
       id: r.id, x: at, y: -rise, w: TAB_SIZE, h: rise, takes: true, focus: true,
       on: { down: () => o.onSection?.(i) },
-      tip: (live: Live) => (lv(live, f).hover ? { lines: [{ text: r.name, c: 'salt' }], delay: 0.4 } : null),
+      tip: (live: Live) => (lv(live, f).hover ? { lines: [{ text: r.name, c: 'salt' }], delay: 0.4, place: 'above', rowEnd: (o.sections.length - i) * TAB_PITCH - (TAB_PITCH - TAB_SIZE) } : null),
       paint: (s, live) => {
         const l = lv(live, f);
         const fill: Fill = (x, y, w, h, c) => s.fill(x - at, y + rise, w, h, c);
@@ -137,9 +116,10 @@ export function book(o: BookOpts): Node {
   o.sections.forEach((_, i) => { if (i !== o.chosen) kids.push(tab(i)); });
   if (o.chosen >= 0 && o.chosen < o.sections.length) kids.push(tab(o.chosen));
   const arrow = (id: string, x: number, map: typeof PAGE_ARROW, act: () => void, force?: Force): Node => ({
-    id, x, y: 164, w: 16, h: 7, takes: true, focus: true,
+    id, x: x - 1, y: 163, w: 18, h: 9, takes: true, focus: true,
     on: { click: act },
-    paint: (s, live) => { const l = lv(live, force); s.draw(map, 0, 0, { flat: l.hover || l.focus ? 'blood.dk' : 'ink' }); },
+    // Hovered, the page lifts behind the arrow in salt as under a hovered row; in blood.dk it took the refusal's tone.
+    paint: (s, live) => { const l = lv(live, force); if (l.hover || l.focus) s.fill(0, 0, 18, 9, 'salt'); s.draw(map, 1, 1, { flat: 'ink' }); },
   });
   if (o.prev) kids.push(arrow(`${o.id}.prev`, 15, PAGE_ARROW_LEFT, o.prev, o.force?.prev));
   if (o.next) kids.push(arrow(`${o.id}.next`, BOOK_W - 31, PAGE_ARROW, o.next, o.force?.next));
@@ -163,11 +143,14 @@ export function book(o: BookOpts): Node {
 /** How far a book's tabs stand above it: the chosen one's rise. */
 export const BOOK_TABS = CHOSEN_RISE;
 
-/** A heading on a page: plain ink with a rule of `clay.sh` one unit thick one unit under its cell. */
-export function pageHeading(o: { x: number; y: number; w: number; text: string }): Node {
+/** A heading on a page: plain ink with a rule of `clay.sh` one unit thick one unit under its cell. With `rows`, a
+ *  heading too long for one row wraps to that many rows 10 apart, the rule under the last, and the node is that much
+ *  taller: cut at one row, "Ready a room for a hou…" stood over a page with half its height empty. */
+export function pageHeading(o: { x: number; y: number; w: number; text: string; rows?: number }): Node {
+  const lines = box(o.text, o.w, o.rows ?? 1).lines, h = 12 + (lines.length - 1) * 10;
   return {
-    x: o.x, y: o.y, w: o.w, h: 12,
-    paint: (s) => { s.text(o.text, 0, 0, 'ink'); s.fill(0, 11, o.w, 1, 'clay.sh'); },
+    x: o.x, y: o.y, w: o.w, h,
+    paint: (s) => { lines.forEach((l, i) => s.text(l.text, 0, i * 10, 'ink')); s.fill(0, h - 1, o.w, 1, 'clay.sh'); },
   };
 }
 

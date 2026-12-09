@@ -12,18 +12,23 @@ export interface SlabOpts {
   title?: string;
   /** Units at the right of the title row kept for small buttons, so that the title is cut before them. */
   titleRoom?: number;
+  /** A picture 10 by 10 at the top left of an icon (a keeper's head) leading the title at 8, 5; the title then at 21. */
+  titleIcon?: string;
   kids?: Node[];
 }
 
 /** A window slab (5.1) of clay, timber or stone, with its title (5.3); every face is flat. */
 export function slab(o: SlabOpts): Node {
   const { w, h, ramp } = o;
-  const title = o.title ? cut(o.title, w - 16 - (o.titleRoom ?? 0)) : '';
+  const tx0 = o.titleIcon ? 21 : 8;
+  const title = o.title ? cut(o.title, w - 8 - tx0 - (o.titleRoom ?? 0)) : '';
   const node: Node = {
     id: o.id, x: o.x, y: o.y, w, h,
+    read: title ? { text: title } : undefined,
     paint: (s) => {
       s.nine(SLAB, 0, 0, w, h, ramp);
-      if (title) s.text(title, 8, 6, 'ink');
+      if (o.titleIcon) s.icon(o.titleIcon, 8, 5);
+      if (title) s.text(title, tx0, 6, 'ink');
     },
     kids: o.kids,
   };

@@ -39,7 +39,11 @@ const fail = (msg) => { problems.push(msg); };
 const PREV = (() => { try { return JSON.parse(fs.readFileSync(OUT, 'utf8')).entries ?? {}; } catch { return {}; } })();
 
 const cache = new Map();
+// Files the game no longer has whose literals this list still names: the old web window's shell, deleted at step 6
+// (docs/ui/WIRING.md 4.1). An entry of one is placed only where the source writes its id, and stops the script where none does.
+const GONE = new Set(['src/ui/web/shell.ts']);
 function src(rel) {
+  if (GONE.has(rel)) return '';
   if (!cache.has(rel)) {
     const p = path.join(ROOT, rel);
     if (!fs.existsSync(p)) { fail(`missing source file ${rel}`); cache.set(rel, ''); }
@@ -360,6 +364,17 @@ const SURFACES = {
   'folk.draw':    { about: 'The wayfinder, when what draws stands near the beds (7.5)', voice: 'born', limit: 120, assign: 'rpg-turn' },
   'folk.sit':     { about: 'Townsperson who sits at a great stone; key is <who>.<asked|dusk|held|dark> (11.8)', voice: 'born', limit: 120, assign: 'rpg-stones' },
   'stone.ui':     { about: 'Words of the sit list, the charge and the held-stone strip (11.8)', voice: 'label', limit: 48, assign: 'rpg-stones' },
+  // ---- step 6 (docs/ui/WIRING.md 1.8): the words of the drawn interface, one file to each builder. A lane adds its own
+  // surface here, in its own block, and its entries in its block below ----
+  'ui.core':      { about: 'Words of the drawn pack, HUD and tooltips (docs/ui/WIRING.md 6.1)', voice: 'label', limit: 48, assign: 'ui-core' },
+  // -- lane benches (ui-benches): surfaces here
+  'ui.benches':   { about: 'Words of the drawn chest, furnaces, stations, benches, shop and fire (docs/ui/WIRING.md 6.2)', voice: 'label', limit: 64, assign: 'ui-benches' },
+  // -- lane books (ui-books): surfaces here
+  'ui.books':     { about: 'Words of the drawn journal, Known and the skill tree (docs/ui/WIRING.md 6.2, lane books)', voice: 'label', limit: 60, assign: 'ui-books' },
+  // -- lane crew (ui-crew): surfaces here
+  'ui.crew':      { about: 'Words of the drawn map, chat and roster (docs/ui/WIRING.md 6.2, crew)', voice: 'label', limit: 48, assign: 'ui-crew' },
+  // -- lane menus (ui-menus): surfaces here
+  'ui.menus':     { about: 'Words of the drawn title, world list, join, pause, settings, controls and fall (docs/ui/WIRING.md 6.2, lane D)', voice: 'label', limit: 60, assign: 'ui-menus' },
 };
 /** The file each step 5 entry is written in where its surface is shared with step 4 or another part (0.8). */
 const RPG_ASSIGN = new Map();
@@ -516,10 +531,10 @@ for (const n of npcs) {
   for (let s = from; s <= 8; s++) add('folk.stage', `${n.key}.${s}`, { needs: [...needs, 'boss:' + s], voice, planned: true });
   for (const sit of ['night', 'dark', 'attack', 'idle', 'buy', 'sell', 'short', 'leave']) add('folk.' + sit, n.key, { needs, voice, planned: true });
 }
-add('folk.extra', 'wayfinder.moon_tonight', { needs: ['npc:wayfinder', 'event:moon'], file: 'src/ui/windows.ts', ...find('src/ui/windows.ts', 'Amāvassa is tonight. The Chandasāvak carry the slivers.') });
-add('folk.extra', 'wayfinder.moon_in', { needs: ['npc:wayfinder', 'event:moon'], file: 'src/ui/windows.ts', ...find('src/ui/windows.ts', 'Amāvassa is in ${moon} night', 'Amāvassa is in {n} night(s).'), note: 'two forms are needed: one night, and {n} nights' });
+add('folk.extra', 'wayfinder.moon_tonight', { needs: ['npc:wayfinder', 'event:moon'], file: 'src/ui/play/shop.ts', ...find('src/ui/play/shop.ts', 'Amāvassa is tonight. The Chandasāvak carry the slivers.') });
+add('folk.extra', 'wayfinder.moon_in', { needs: ['npc:wayfinder', 'event:moon'], file: 'src/ui/play/shop.ts', ...find('src/ui/play/shop.ts', 'Amāvassa is in ${moon} night', 'Amāvassa is in {n} night(s).'), note: 'two forms are needed: one night, and {n} nights' });
 add('folk.extra', 'wayfinder.moon_in_one', { needs: ['npc:wayfinder', 'event:moon'], planned: true, note: 'the form for one night' });
-add('folk.extra', 'wayfinder.next', { needs: ['npc:wayfinder'], file: 'src/ui/windows.ts', ...find('src/ui/windows.ts', "'Next: '", 'Next: {said}'), limit: 20, note: 'what comes before the telling of the next task; {said} is the task.said line, and the text may be {said} alone' });
+add('folk.extra', 'wayfinder.next', { needs: ['npc:wayfinder'], file: 'src/ui/play/shop.ts', ...find('src/ui/play/shop.ts', "'Next: '", 'Next: {said}'), limit: 20, note: 'what comes before the telling of the next task; {said} is the task.said line, and the text may be {said} alone' });
 add('folk.extra', 'deserter.burrower', { needs: ['npc:deserter', 'boss:2'], voice: 'sand', planned: true, note: 'said once: what was in the body of the burrower when the crew boiled it down (4.4)' });
 add('walker.say', 'dusk', { planned: true, lines: [4, 6], needs: ['mob:n_walker'] });
 add('walker.say', 'dark', { planned: true, lines: [1, 2], needs: ['mob:n_walker', 'event:moon'] });
@@ -565,6 +580,32 @@ for (const [key, steps] of CODEX) {
   for (const st of steps) add('codex.' + st, key, { needs, planned: true });
 }
 // ---- step 5: every entry of the Text headings of docs/rpg/DESIGN.md, in the file of its part (0.8) ----
+/** The core's words of step 6 (ui-core.json), and the slots of those that take any. */
+const UI_CORE = ['small', 'sell_again', 'sells_for', 'sells_stack', 'pack', 'body', 'states', 'making', 'skills', 'lees', 'level', 'practice', 'practice_to',
+  'no_states', 'states_more', 'lay_out', 'make', 'not_read_here', 'patterns_of', 'fitted_can', 'fitted_cannot', 'trade', 'speak', 'of',
+  'feeders', 'whole_set', 'by_hand', 'patterns', 'patterns_by_hand', 'buff_def', 'buff_heal', 'buff_speed', 'buff_ends', 'coord_x', 'coord_y', 'coord_z', 'note_more', 'pickup_short'];
+const UI_CORE_SLOTS = { feeders: ['{n}'], states_more: ['{n}'], buff_def: ['{n}'], buff_heal: ['{n}'], buff_speed: ['{n}'], sells_for: ['{price}'], sells_stack: ['{price}', '{total}'], level: ['{n}'], practice_to: ['{xp}', '{need}', '{n}'], patterns_of: ['{station}'], of: ['{n}', '{of}'], coord_x: ['{n}'], coord_y: ['{n}'], coord_z: ['{n}'], pickup_short: ['{n}', '{item}'] };
+/** The benches lane's words of step 6 (ui-benches.json), and the slots of those that take any. */
+const UI_BENCHES = ['sort_pack', 'sort_chest', 'works', 'from', 'secs', 'only_bed', 'no_ore', 'needs_fuel', 'built_in', 'hollow', 'hollow_tip',
+  'bed_lit', 'bed_cold', 'bed_heats', 'fuel_for', 'no_fire', 'fuel_below',
+  'station_patterns', 'nothing_joins', 'pieces_short', 'n_short', 'one_short', 'ready_to_join', 'no_join', 'second_short', 'lay_two', 'left',
+  'buy', 'sell', 'asked', 'sit', 'title_buy', 'title_sell', 'title_asked', 'title_sit', 'price_each', 'price_lot', 'price_short', 'none_sold', 'no_stone', 'metres', 'ask_where', 'ask_how', 'ask_short', 'coin_of', 'fuel_carried', 'fuel_short', 'by_night', 'by_day', 'no_walker', 'nothing_yet', 'buy_one', 'buy_ten', 'buy_back', 'pack_sells', 'sit_there', 'sit_tonight', 'trade', 'shift', 'pays', 'open_too', 'stash_none', 'needs_grid'];
+const UI_BENCHES_SLOTS = { from: ['{item}'], secs: ['{n}'], only_bed: ['{item}'], no_ore: ['{item}'], bed_lit: ['{n}'], fuel_for: ['{time}'],
+  station_patterns: ['{station}'], pieces_short: ['{n}'], n_short: ['{n}', '{item}'], one_short: ['{item}'], ready_to_join: ['{item}'], left: ['{n}'],
+  title_buy: ['{name}'], title_sell: ['{name}'], title_asked: ['{name}'], title_sit: ['{name}'], price_each: ['{price}'], price_lot: ['{price}'], price_short: ['{price}', '{have}'], metres: ['{n}'], ask_where: ['{x}', '{z}'], ask_short: ['{n}', '{name}'], coin_of: ['{name}'], fuel_carried: ['{n}'], fuel_short: ['{n}'], pays: ['{price}'], open_too: ['{name}'], needs_grid: ['{n}', '{item}', '{pack}', '{grid}'] };
+/** Lane books' words of step 6 (ui-books.json), each with the slots it takes. */
+const UI_BOOKS = {
+  'sk_kind.square': [], 'sk_kind.cut': [], 'sk_kind.spike': [], 'sk_tip.square': ['{tree}'], 'sk_tip.cut': ['{tree}'], 'sk_tip.spike': ['{tree}'],
+  sk_full: [], sk_opens: ['{n}'], sk_first: [], sk_opened: ['{n}'], sk_rank: ['{kind}', '{n}', '{of}'], sk_rank_tip: ['{n}', '{of}'],
+  sk_tab: ['{name}', '{n}'], sk_tab_you: ['{name}', '{n}'], sk_to_spend: ['{n}'], sk_back: ['{n}'], sk_read_only: ['{name}'],
+  m_away: ['{n}', '{direction}'], where_named: ['{place}', '{way}'], gives: ['{n}'], 'for': ['{name}'], pays: ['{pay}'], give_at: ['{name}'], paid_at: ['{name}'], away: [], level_job: ['{n}', '{job}'], not_here: [], tonight_stone: ['{stone}', '{sitter}'], asked: [], standing: [], crew: [], open: ['{n}'], tonight: [], raised: [], lowered: [], opens: [], level: [], worn: [], worn_none: [], skills: [], tree_ranks: ['{tree}', '{n}'], tree_ranks_1: ['{tree}'],
+  'more_1': [], 'more_n': ['{n}'], 'not_met': [], 'not_found': [], 'more_above': [], 'more_below': [], 'found': [], 'sort': [], 'sort_1': [], 'sort_2': [], 'killed': [], 'day': ['{n}'], 'back_1': [], 'back_n': ['{n}'], 'drops': [], 'remains_tip': [], 'site.ruinNest': [], 'site.swampMud': [], 'site.mudStore': [], 'site.storeRoom': [], 'site.vault': [], 'site.columnTop': [], 'site.oldStand': [], 'site.roost': [], 'site.raySpot': [], 'site.stump': [], 'cx_sec.creatures': [], 'cx_sec.matter': [], 'cx_sec.places': [], 'cx_sec.peoples': [], 'cx_sec.old': [], 'cx_sp.creatures': [], 'cx_sp.eight': [], 'cx_sp.elders': [], 'cx_sp.matter': [], 'cx_sp.places': [], 'cx_sp.sites': [], 'cx_sp.ground': [], 'cx_sp.peoples': [], 'cx_sp.old': [], 'cx_bl.creatures': [], 'cx_bl.eight': [], 'cx_bl.elders': [], 'cx_bl.matter': [], 'cx_bl.places': [], 'cx_bl.sites': [], 'cx_bl.ground': [], 'cx_bl.peoples': [], 'cx_bl.old': [],
+};
+/** Lane crew's words of step 6 (ui-crew.json), and the slots of those that take any. */
+const UI_CREW = ['roster_where', 'roster_level', 'roster_far', 'roster_lost', 'roster_elsewhere',
+  'point_at', 'ground_unvisited', 'farther', 'farthest', 'closer', 'closest', 'mark', 'remove', 'cooling', 'recall_bed', 'recall_spawn', 'recall_here', 'no_stone', 'way', 'at', 'at_unwalked',
+  'more_places', 'room', 'room_shut', 'room_none', 'road', 'held_row', 'reach', 'rooms_entered', 'rooms_shut'];
+const UI_CREW_SLOTS = { cooling: ['{s}'], way: ['{n}', '{dir}'], at: ['{x}', '{z}', '{country}'], at_unwalked: ['{x}', '{z}'], more_places: ['{n}'], road: ['{n}'], held_row: ['{n}'], reach: ['{stone}'], rooms_entered: ['{n}'], rooms_shut: ['{n}'] };
 {
   const TOWNSFOLK = ['wayfinder', 'provisioner', 'smith', 'apothecary', 'tinker', 'runescribe', 'beastcaller'];
   const ELDERS = ['elder_shade', 'elder_lurker', 'elder_gnawer', 'elder_knight', 'elder_stalker', 'elder_thorn', 'elder_bat', 'elder_ray', 'elder_shard'];
@@ -575,6 +616,20 @@ for (const [key, steps] of CODEX) {
   const DESERTER_ASKS = new Set(['sandstore', 'altar2', 'fuel']);
   const R = [];   // [surface, key, file, options]
   const e = (surface, key, file, o = {}) => R.push([surface, key, file, o]);
+  // step 6, the core (docs/ui/WIRING.md 6.1)
+  for (const k of UI_CORE) e('ui.core', k, 'ui-core', UI_CORE_SLOTS[k] ? { slots: UI_CORE_SLOTS[k] } : {});
+  // -- lane benches: entries here
+  for (const k of UI_BENCHES) e('ui.benches', k, 'ui-benches', UI_BENCHES_SLOTS[k] ? { slots: UI_BENCHES_SLOTS[k] } : {});
+  // -- lane books: entries here
+  for (const [k, slots] of Object.entries(UI_BOOKS)) e('ui.books', k, 'ui-books', slots.length ? { slots } : {});
+  // -- lane crew: entries here
+  for (const k of UI_CREW) e('ui.crew', k, 'ui-crew', UI_CREW_SLOTS[k] ? { slots: UI_CREW_SLOTS[k] } : {});
+  // -- lane menus: entries here
+  {
+    const UI_MENUS = ['worlds', 'play', 'no_world', 'no_world_how', 'delete_ask', 'undone', 'world_line', 'seed', 'type_name', 'try_in', 'try_again', 'resume', 'crew', 'leave', 'leave_server', 'retry', 'leave_unsaved', 'place', 'here', 'alone', 'done', 'preset_own', 'tab.interface', 'tip.resolution', 'tip.adaptive', 'tip.filtering', 'tip.msaa', 'tip.fxaa', 'tip.bloom', 'tip.tonemap', 'mouse.left', 'mouse.right', 'mouse.middle', 'shed', 'lie', 'fell_at', 'address_empty', 'address_bad', 'name_form', 'wait_minute', 'try_n', 'coords', 'tip.coords', 'seed_ground', 'host', 'host_run', 'host_command', 'host_at', 'host_address', 'host_note'];
+    const UI_MENUS_SLOTS = { 'delete_ask': ['{name}'], 'world_line': ['{n}', '{date}', '{seed}'], 'try_in': ['{n}'], 'try_n': ['{n}'], 'place': ['{name}', '{address}'], 'here': ['{n}'], 'shed': ['{n}'], 'lie': ['{x}', '{z}'], 'fell_at': ['{x}', '{z}'] };
+    for (const k of UI_MENUS) e('ui.menus', k, 'ui-menus', UI_MENUS_SLOTS[k] ? { slots: UI_MENUS_SLOTS[k] } : {});
+  }
   // 2.10 (parts 1 and 2)
   for (const k of ['edge', 'weight', 'fire', 'loose', 'fall', 'sun']) e('harm.name', k, 'rpg-harm');
   for (const k of ['growth', 'jelly', 'fungus', 'shade', 'hide', 'stone', 'crystal', 'coal', 'grit', 'lees', 'pale', 'flesh']) e('matter.name', k, 'rpg-harm');
@@ -605,6 +660,9 @@ for (const [key, steps] of CODEX) {
   for (const k of ['fuel_taken', 'night_token', 'walk', 'walk_home', 'walk_refused']) e('fire.say', k, 'rpg-standing', { lines: [1, 2], limit: 100 });
   for (const b of bosses) e('eight.born', b.key, 'rpg-standing', { needs: ['mob:' + b.key, 'boss:' + b.n] });
   for (const k of ['notch_up', 'notch_down']) e('toast', k, 'rpg-standing', { limit: 60, slots: ['{people}', '{opens}'] });
+  // the drawn HUD's two lines for a notch passed (docs/ui/DIRECTION.md 5.17)
+  e('toast', 'standing_at', 'rpg-standing', { limit: 30, slots: ['{people}', '{n}', '{m}'] });
+  for (const k of ['standing_open', 'standing_closed']) e('toast', k, 'rpg-standing', { limit: 80, slots: ['{opens}'] });
   for (const k of ['fuel', 'night', 'walk']) e('fire.ui', k, 'rpg-standing');
   // 5.8 (part 6)
   for (const k of ASKS) {
@@ -685,18 +743,20 @@ function find(file, needle, now, alsoIn = [], alsoAt = []) {
 }
 /** Whether the literal of L() is gone from its file or from one of the other places it lists. */
 function missingOf(file, needle, o) {
+  if (GONE.has(file)) return { missing: `${file} is gone and nothing writes the entry's id` };
   if (!formIn(src(file), needle)) return { missing: `${file}: the text "${needle}" is no longer there` };
-  for (const [f, n] of [...(o.alsoIn ?? []).map((f) => [f, needle]), ...(o.alsoAt ?? [])]) if (!formIn(src(f), n)) return { missing: `${f}: the text "${n}" is no longer there` };
+  for (const [f, n] of [...(o.alsoIn ?? []).map((f) => [f, needle]), ...(o.alsoAt ?? [])]) if (!GONE.has(f) && !formIn(src(f), n)) return { missing: `${f}: the text "${n}" is no longer there` };
   return {};
 }
 /** One literal sentence: surface, key, file, the text to look for, and what to record as the present text when it differs. */
 function L(surface, key, file, needle, o = {}) {
+  if (GONE.has(file)) { add(surface, key, { file, line: null, now: o.now, missing: `${surface}:${key}: ${file} is gone and nothing writes the id`, needs: o.needs, voice: o.voice, limit: o.limit, lines: o.lines, note: o.note, empty: o.empty, slots: o.slots }); return; }
   add(surface, key, { file, ...find(file, needle, o.now, o.alsoIn, o.alsoAt), missing: undefined, ...missingOf(file, needle, o), needs: o.needs, voice: o.voice, limit: o.limit, lines: o.lines, note: o.note, empty: o.empty, slots: o.slots });
 }
 const G = 'src/game.ts', ACT = 'src/sim/actions.ts', EV = 'src/sim/events.ts', TRV = 'src/sim/travel.ts', NPC = 'src/sim/npcs.ts', PLY = 'src/sim/player.ts',
-  GATE = 'src/sim/gates.ts', OPS = 'src/sim/invops.ts', CMB = 'src/client/combat.ts', WIN = 'src/ui/windows.ts', MENU = 'src/ui/menus.ts', HUD = 'src/ui/hud.ts',
+  GATE = 'src/sim/gates.ts', OPS = 'src/sim/invops.ts', CMB = 'src/client/combat.ts', WIN = 'src/ui/web/shell.ts', MENU = 'src/ui/play/menus.ts', HUD = 'src/ui/play/hud.ts',
   QV = 'src/ui/questView.ts', HOST = 'src/net/host.ts', MAIN = 'src/main.ts', IDB = 'src/storage/idb.ts', CH = 'src/sim/cheats.ts', INVC = 'src/client/invclient.ts',
-  SRC = 'src/data/sources.ts', RULES = 'src/sim/rules.ts', SIM = 'src/sim/sim.ts', WORKER = 'src/net/worker-client.ts', ROSTER = 'src/ui/roster.ts', SOC = 'src/client/social.ts';
+  SRC = 'src/data/sources.ts', RULES = 'src/sim/rules.ts', SIM = 'src/sim/sim.ts', WORKER = 'src/net/worker-client.ts', ROSTER = 'src/ui/play/crew.ts', SOC = 'src/client/social.ts';
 
 // ---- the three attacks ----
 L('banner', 'raid.start', EV, 'A raid gathers in the dark', { needs: ['event:raid'] });
@@ -711,7 +771,7 @@ L('banner', 'ashen.won', EV, 'The march is beaten off', { needs: ['event:ashen']
 L('banner.sub', 'event.won', EV, '`+${coins} coins`', { now: '+{n} coins' });
 L('banner', 'raid.lost', EV, 'Dawn scatters the raid', { needs: ['event:raid'] });
 L('banner', 'ashen.lost', EV, 'The march turns for home', { needs: ['event:ashen'] });
-L('hud', 'event.raid', INVC, 'Night raid  ${ev.k} / ${ev.g}', { now: 'Night raid  {k} / {g}', needs: ['event:raid'], note: 'plan D.2: {k} counts feeders only; a sand-country fighter killed in a raid adds nothing to it' });
+L('hud', 'event.raid', INVC, 'Night raid', { now: 'Night raid', needs: ['event:raid'], note: 'the name over the raid strip, whose segments count the packs (plan D.2: only feeders count; a sand-country fighter killed in a raid adds nothing)' });
 L('hud', 'event.ashen', INVC, 'Sand March  ${ev.k} / ${ev.g}', { now: 'Sand March  {k} / {g}', slots: [], needs: ['event:ashen'],
   note: 'plan D.2: the line shows no count, since the count is of sand-country people killed (rule 12); it is the name of the march alone' });
 L('hud', 'event.moon', INVC, "case 'moon': return 'Amāvassa'", { now: 'Amāvassa', needs: ['event:moon'] });
@@ -763,7 +823,6 @@ L('toast', 'full_health', CMB, 'Already at full health');
 L('toast', 'salve_wait', CMB, 'Salves need ${Math.ceil(st.salveCd)}s more', { now: 'Salves need {n}s more' });
 L('toast', 'made_at', WIN, "'Made at the '", { now: 'Made at the {station}' });
 L('toast', 'made_n', WIN, 'Made ${q.n} ${item(r.out).name}', { now: 'Made {n} {item}' });
-L('toast', 'sell_again', WIN, "'Shift-click again to sell '", { now: 'Shift-click again to sell {item}' });
 L('toast', 'sold', OPS, 'Sold ${itemName(t)}', { now: 'Sold {item} x{n} for {coins} coins', slots: ['{item}', '{n}', '{coins}'], voice: 'label', limit: 90,
   note: 'a stack sold at a shop. Today the code writes the count after the name with " x" and writes no count for one, the join tip:needs_n also has; the line puts {n} where the count is read, and for one the code fills {n} {item} with the name alone' });
 L('toast', 'pickup', HUD, '+${n} ${name}  (${total})', { now: '+{n} {item}  ({total})' });
@@ -772,6 +831,7 @@ L('toast', 'no_smelt', RULES, 'That cannot be smelted', { note: 'a refusal shown
 L('toast', 'needs_forge', RULES, "'Needs a '", { now: 'Needs a {forge}', note: '{forge} is the name of the furnace that works the ore' });
 L('toast', 'needs_hotter', RULES, 'hotter forge', { now: 'Needs a hotter forge', note: 'the same refusal when no furnace of the table works the ore' });
 add('toast', 'codex_new', { planned: true, slots: ['{subject}'], note: 'plan D: a step of the codex has opened; {subject} is the name of the subject' });
+add('toast', 'codex_more', { planned: true, slots: ['{subject}', '{n}'], note: 'the HUD folds the "New in Known" toasts that come together into one: {subject} is the first subject, {n} how many more opened with it (src/ui/play/hud.ts)' });
 L('toast', 'resting.one', PLY, '${who} resting (${sleepers.length}/${all.length})', { now: '{name} is resting ({n}/{m})', slots: ['{name}', '{n}', '{m}'], alsoAt: [[PLY, "sleepers[0] + ' is'"]],
   note: 'tickSleep, to everyone on the living ground, when one player is in a bed and not all are; {n} is how many are in a bed and {m} how many the night waits for. The loader writes the whole line through this entry or toast:resting.many' });
 L('toast', 'resting.many', PLY, '${who} resting (${sleepers.length}/${all.length})', { now: '{names} and {name} are resting ({n}/{m})', slots: ['{names}', '{name}', '{n}', '{m}'], alsoAt: [[PLY, "' and ' + sleepers.at(-1) + ' are'"]],
@@ -789,7 +849,6 @@ L('bed', 'all_housed', NPC, 'Everyone has a home.');
 // ---- a fall ----
 L('fall', 'title', MENU, "'You fell'", { now: 'You fell' });
 L('fall', 'rise', MENU, 'Rise again');
-L('fall', 'lost', MENU, ' · ${lost} coins lost', { now: ' · {n} coins lost' });
 L('fall', 'cause.fall', G, 'The ground was farther than it looked');
 L('fall', 'cause.lava', G, 'Lava does not negotiate');
 L('fall', 'cause.void', G, 'There was nothing under you');
@@ -830,16 +889,11 @@ L('prompt', 'take_control', G, 'Click to take control');
 L('prompt', 'resume', MENU, 'Click to resume');
 // ---- HUD ----
 L('hud', 'no_arrows', HUD, '  ·  no arrows', { now: '  ·  no arrows' });
-L('hud', 'hungry', HUD, 'HUNGRY ${foodI} / 20', { now: 'HUNGRY {n} / 20' });
 L('hud', 'saved', HUD, "'Saved'", { now: 'Saved' });
-L('hud', 'coins', HUD, '${inv.coins} coins', { now: '{n} coins', alsoAt: [[WIN, "inv.coins + ' coins'"]], note: 'the coins on the HUD, and the same words at the head of the inventory window' });
 L('hud', 'level', HUD, 'Lv ${st.level}', { now: 'Lv {n}', alsoAt: [[ROSTER, 'Lv ${m.level}']], note: 'the level on the HUD, and the level of each player in the list held open by Tab (src/ui/roster.ts)' });
 L('hud', 'dodged', PLY, "'Dodged'", { now: 'Dodged', note: 'a word that floats up over a player when a blow does no harm' });
-L('hud', 'coords', HUD, 'X ${x}  Y ${y}  Z ${z}  ·  ${Math.floor(min / 60)}', { now: 'X {x}  Y {y}  Z {z}  ·  {h}:{mm}', voice: 'label',
-  note: 'the line of position and time of day under the compass; {h} is the hour and {mm} the minutes in two digits. The font has no middle dot: the code writes the line as the text gives it' });
 L('hud', 'dist.m', HUD, "' m'", { now: '{n} m', limit: 16, alsoAt: [[ROSTER, 'me.z))} m`'], [HUD, '${d} m`']],
   note: 'the distance under the compass marker, below 1000, the distance to another player in the list held open by Tab (src/ui/roster.ts), and the distance on a ping marker in the world (src/ui/hud.ts); {n} is a whole number' });
-L('hud', 'dist.km', HUD, "' km'", { now: '{n} km', limit: 24, note: 'the distance under the compass marker from 1000 on; {n} is the distance in thousands, with one decimal' });
 // the name tag over another player, and the label of a ping
 L('hud', 'tag.state', HUD, '${name} · ${STATE_WORD[st]}', { now: '{name} · {state}', limit: 40,
   note: 'the name tag over another player who is away, in a bed, fallen or still loading; {state} is filled from hud:roster.state.away, .asleep, .fallen and .loading by key, as in the list of players, and the bare key is never written' });
@@ -849,12 +903,6 @@ L('hud', 'ping.unnamed', HUD, "q.name || 'Ping'", { now: 'Ping', limit: 16,
 for (const [k, now] of [['n', 'N'], ['ne', 'NE'], ['e', 'E'], ['se', 'SE'], ['s', 'S'], ['sw', 'SW'], ['w', 'W'], ['nw', 'NW']])
   L('hud', 'compass.' + k, HUD, "['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']", { now, limit: 3, note: 'a point of the compass strip at the top of the screen; one to three letters' });
 {
-  // the words of the buff line under each active state: STAT_WORDS in the HUD, joined by buffLine() after a number
-  const t = src(HUD), a = /const STAT_WORDS[^{]*\{([^}]*)\}/.exec(t);
-  if (!a) fail(`${HUD}: STAT_WORDS was not found`);
-  else for (const m of a[1].matchAll(/(\w+): '([^']+)'/g)) add('hud', 'buff.' + m[1], { file: HUD, line: lineAt(t, a.index + a[0].indexOf(a[1]) + m.index), now: shown(m[2]), limit: 24,
-    note: 'the word after a number in the line under an active state on the HUD, as "+6 defense"; the same thing as the bonus of the same key in a tooltip (stat:*), in as few words' });
-  if (![...entries.keys()].some((k) => k.startsWith('hud:buff.'))) fail(`${HUD}: no words were read from STAT_WORDS`);
 }
 // the list of players, shown while Tab is held
 L('hud', 'roster.alone', ROSTER, 'Only you are here', { note: 'the head of the list of players when no one else is on the server' });
@@ -864,48 +912,19 @@ for (const [k, now] of [['away', 'away'], ['asleep', 'asleep'], ['fallen', 'fall
   L('hud', 'roster.state.' + k, SOC, "away: 'away', asleep: 'asleep', fallen: 'fallen', loading: 'arriving'", { now, limit: 16,
     note: { away: 'after the place of a player whose connection is gone and not yet given up', asleep: 'after the place of a player in a bed', fallen: 'after the place of a player who has fallen and not yet risen', loading: 'after the place of a player whose ground is still loading' }[k] + ', in the list of players and on the name tag; in the list the loader joins the place and this word with a comma and a space' });
 // ---- windows ----
-for (const [k, text] of [['equipment', 'Equipment'], ['book', 'Recipe book'], ['guide', 'Guide'], ['can_make', 'Can make'], ['none_match', 'Nothing here matches'], ['chest', 'Chest'], ['smelting', 'Smelting'],
-  ['inventory', 'Inventory'], ['buy_back', 'Buy back'], ['for_sale', 'For sale'], ['buy', 'Buy'], ['take_all', 'Take all'], ['back_crafting', 'Back to crafting']]) L('win', k, WIN, `'${text}'`, { now: text, limit: 24 });
-{
-  // the recipe book's category chips: BOOK_CATS in the inventory window, in order
-  const t = src(WIN), a = /const BOOK_CATS = \[(.*?)\];/.exec(t), keys = ['all', 'tools', 'weapons', 'armour', 'trinkets', 'blocks', 'other'];
-  if (!a) fail(`${WIN}: BOOK_CATS was not found`);
-  else {
-    const cats = lits(a[1]);
-    if (cats.length !== keys.length) fail(`${WIN}: BOOK_CATS has ${cats.length} categories; this script names ${keys.length}`);
-    cats.forEach((c, i) => add('win', 'cat.' + (keys[i] ?? i), { file: WIN, line: lineAt(t, a.index), now: shown(c), limit: 12, note: 'a category chip of the recipe book' }));
-  }
-}
+for (const [k, text] of [['guide', 'Guide'], ['can_make', 'Can make'], ['none_match', 'Nothing here matches'], ['chest', 'Chest'],
+  ['take_all', 'Take all']]) L('win', k, WIN, `'${text}'`, { now: text, limit: 24 });
 // the labels under the armour slots; the same three words fill {slot} of tip:slot_empty
 for (const [k, now] of [['head', 'Head'], ['body', 'Body'], ['legs', 'Legs']]) L('win', 'slot.' + k, WIN, "['Head', 'Body', 'Legs']", { now, limit: 10, note: 'the label under an armour slot, and the word put into {slot} of tip:slot_empty' });
-L('win', 'slot.trinket', WIN, "'acc', 'Trinket'", { now: 'Trinket', limit: 10, note: 'the label under each of the five trinket slots' });
-L('win', 'crafting', WIN, "'Crafting'", { now: 'Crafting', limit: 24, note: 'the title of the middle column when no station is open; with a station open the title is the station\'s name' });
 L('win', 'search', WIN, "placeholder = 'Search'", { now: 'Search', limit: 14 });
-L('win', 'book.here', WIN, 'What you can make here', { limit: 60 });
-L('win', 'book.browse', WIN, "'Browse what the '", { now: 'Browse what the {station} makes', limit: 60 });
 L('win', 'book.keys', WIN, 'Click: lay out · Right-click: craft one · Shift-click: craft all', { limit: 80 });
 L('win', 'chest.take_tip', WIN, 'Move everything into your pack', { limit: 60 });
 L('win', 'chest.stack_tip', WIN, 'Move stacks the chest already holds out of your backpack (not the hotbar)', { limit: 90 });
-L('win', 'chest.sort_tip', WIN, 'Merge stacks and sort the chest', { limit: 60 });
-L('win', 'pack.sort_tip', WIN, 'Merge stacks and sort the backpack (the hotbar stays as it is)', { limit: 80 });
-L('win', 'forge.heat', WIN, 'Heat: fuel left in the fire', { limit: 50 });
-L('win', 'forge.smelts', WIN, "'Smelts: '", { now: 'Smelts: {list}', limit: 16 });
-L('win', 'shop.hint', WIN, 'Shift-click an item in your pack to sell the stack. Sold items can be bought back until you leave. Shift-click Buy for up to 10.');
-L('win', 'shop.coins', WIN, 'Your coins: <b>${inv.coins}</b>', { now: 'Your coins: {n}', limit: 30 });
-L('win', 'shop.price_coins', WIN, "cur === 'coins' ? 'c' : 'tokens'", { now: '{n} c', limit: 16, note: 'the price on a row of a shop that is paid in coins; {n} is the price' });
-L('win', 'shop.price_tokens', WIN, "cur === 'coins' ? 'c' : 'tokens'", { now: '{n} tokens', limit: 16, note: 'the price on a row of a shop that is paid in tokens; {n} is the price' });
-L('win', 'pack.keys', WIN, 'Shift-click: move · Right-click: half · Double-click: gather · 1-9: to hotbar · Q: drop', { limit: 100 });
-L('win', 'back_to', WIN, "'Back to '", { now: 'Back to {window}', limit: 30 });
-L('win', 'stats.level', WIN, 'Level ${st.level} · ${st.xp}/${st.xpNeeded()} xp', { now: 'Level {n} · {xp}/{need} xp', limit: 40 });
-for (const [k, text] of [['defense', 'Defense'], ['critical', 'Critical'], ['speed', 'Speed'], ['minions', 'Minions']]) L('win', 'stats.' + k, WIN, `>${text}<`, { now: text, limit: 16 });
-L('win', 'stats.attributes', WIN, '>Attributes$', { now: 'Attributes', limit: 16 });
-L('win', 'stats.to_spend', WIN, '${st.points} to spend', { now: '{n} to spend', limit: 20, note: 'follows win:stats.attributes in the same heading while points are unspent; today the code joins the two with a middle dot, and the loader joins them with a comma and a space' });
-L('win', 'shop.tokens', WIN, '${esc(item(tok).name)}: <b>${inv.count(tok)}</b>', { now: '{item}: {n}', slots: ['{item}', '{n}'], limit: 40,
-  note: 'follows the name of a townsperson who sells for tokens, in the shop heading: the token and how many the pack holds. Today the code joins it with a middle dot; the loader joins it with a comma and a space' });
+for (const [k, text] of [['defense', 'Defense'], ['critical', 'Critical'], ['speed', 'Speed']]) L('win', 'stats.' + k, WIN, `>${text}<`, { now: text, limit: 16 });
+L('win', 'stats.to_spend', WIN, '${st.points} to spend', { now: '{n} to spend', limit: 20, note: 'how many attribute points are unspent' });
 // buttons and slot labels written once each in the windows
 L('win', 'stash', WIN, "'Stash'", { limit: 10, note: 'the chest button whose tooltip is win:chest.stack_tip' });
-L('win', 'sort', WIN, "'Sort'", { limit: 10, note: 'the button in the chest and in the pack whose tooltips are win:chest.sort_tip and win:pack.sort_tip' });
-L('win', 'slot.ore', WIN, "'Ore'", { limit: 10, note: 'the label under the furnace slot that takes what is smelted' });
+L('win', 'sort', WIN, "'Sort'", { limit: 10, note: 'the button in the chest and in the pack' });
 L('win', 'slot.fuel', WIN, "'Fuel'", { limit: 10, note: 'the label under the furnace slot that takes fuel' });
 L('win', 'forge', WIN, "'Forge'", { limit: 24, note: 'the title of the furnace window when the block under it has no name; with a name the title is that name' });
 // plan D: the codex window. Its title is a name and comes from names.json; these are its headings and its empty state.
@@ -925,7 +944,7 @@ for (const [k, needle, now] of [
   ['uses_arm', 'Uses ${wpn.mana} mana', 'Uses {n} mana'], ['uses_arrows', 'Uses arrows', null], ['mining', 'Mining power ${d.tool.power} · speed ${d.tool.speed}', 'Mining power {power} · speed {speed}'],
   ['arrow_damage', '+${d.ammoDmg} arrow damage', '+{n} arrow damage'], ['set', 'Set (${n}/3): ${b.text}', 'Set ({n}/3): {bonus}'], ['food', 'Restores ${d.food} hunger', 'Restores {n} hunger'],
   ['heal', 'Restores ${d.heal} health', 'Restores {n} health'], ['arm', 'Restores ${d.restoreMana} mana', 'Restores {n} mana'], ['fuel', 'Fuel: burns ${d.fuel}s', 'Fuel: burns {n}s'],
-  ['light', 'Gives off light', null], ['sells_for', 'Sells for ${sellPrice(s.k)} coins', 'Sells for {n} coins'], ['craft_anywhere', 'Craft anywhere', null], ['made_at', "'Made at: '", 'Made at: {station}'],
+  ['light', 'Gives off light', null], ['craft_anywhere', 'Craft anywhere', null], ['made_at', "'Made at: '", 'Made at: {station}'],
   ['makes', 'Makes up to ${most * r.n}', 'Makes up to {n}'],
 ]) L('tip', k, WIN, needle, { now: now ?? needle, needs: k === 'craft_anywhere' ? ['station:hand'] : undefined, alsoAt: SHIFT_TIPS.has(k) ? [[WIN, "'Shift-click: '"]] : undefined,
   note: k === 'damage' ? '{style} is the way of fighting in lower case; for a totem the code adds " per hit"' : k === 'slot_empty' ? '{slot} is the text of win:slot.head, win:slot.body or win:slot.legs'
@@ -935,16 +954,14 @@ for (const [k, needle, now] of [['kind', '${RARITY[r].name} · ${kind}', '{grade
 for (const [k, needle, now] of [['kind.weapon', "' weapon'", '{style} weapon'], ['kind.tool', "'Tool'", 'Tool'], ['kind.armour', "d.armor ? 'Armour'", 'Armour'], ['kind.trinket', "d.acc ? 'Trinket'", 'Trinket'],
   ['kind.food', "'Food'", 'Food'], ['kind.block', "'Block'", 'Block'], ['kind.usable', "'Usable'", 'Usable'], ['kind.material', "'Material'", 'Material']])
   L('tip', k, WIN, needle, { now, limit: 24, note: k === 'kind.weapon' ? 'the kind of a weapon; {style} is the way of fighting' : 'the kind of a thing, put into {kind} of tip:kind' });
-L('tip', 'sells_each', WIN, 'for the stack)', { now: 'each ({total} for the stack)', note: 'follows tip:sells_for, with a space, when the stack holds more than one' });
 L('tip', 'stack', WIN, "' x'", { now: '{item} x{n}', slots: ['{item}', '{n}'], limit: 40, note: 'a name with how many: the head of a recipe tooltip when the recipe makes more than one, a row of the shop\'s buy-back list, and the arrows a held bow will fire next beside its name' });
-L('tip', 'need_more', WIN, 'Need ${cost - have} more', { now: 'Need {n} more', slots: ['{n}'], voice: 'label', limit: 70, note: 'the shop tooltip when the pack holds too little to pay; the code adds it after the price line' });
 L('tip', 'needs_n', WIN, '${n} × ${esc(name)}', { now: '{n} x {item} ({have})', note: 'one ingredient of a recipe and how many the pack holds; the multiplication sign is not in the font' });
 // where a thing comes from (src/data/sources.ts), under the description of a material and under a missing ingredient. Two are joined in code.
 for (const [k, needle, now, note] of [['src.smelt', "'Smelt '", 'Smelt {item}', '{item} is what goes into the furnace'], ['src.hand', 'Craft by hand', null, null],
   ['src.station', "'Craft at the '", 'Craft at the {station}', null], ['src.mine', "'Mine '", 'Mine {block}', '{block} is the block that drops it'],
   ['src.dropped', "'Dropped by '", 'Dropped by {name}', '{name} is a creature'], ['src.dropped_great', "(mb.boss ? 'the ' : '')", 'Dropped by the {name}', '{name} is one of the eight'],
   ['src.sold', "'Sold by the '", 'Sold by the {name}', '{name} is a townsperson'], ['src.chests', 'Found in chests', null, null], ['src.world', 'Found in the world', null, null],
-  ['src.any', "'Any '", 'Any {tag}', '{tag} is a kind of ingredient, filled from tag.name:<tag>; the same words head an ingredient line of the recipe tooltip of src/ui/windows.ts, also listed in at']])
+  ['src.any', "'Any '", 'Any {tag}', '{tag} is a kind of ingredient, filled from tag.name:<tag>; the same words head an ingredient line of the recipe tooltip of src/ui/play/stack.ts, also listed in at']])
   L('tip', k, SRC, needle, { now: now ?? needle, note: note ?? undefined, alsoIn: k === 'src.any' ? [WIN] : undefined });
 L('tip', 'src.any_in', SRC, "'any '", { now: 'any {tag}', limit: 30, note: 'a kind of ingredient inside a line, as the {item} of tip:src.smelt when a smelt takes any log; {tag} is filled from tag.name:<tag>' });
 {
@@ -977,23 +994,21 @@ L('menu', 'game_name', G, '<h1>PEOPLS CRAFT</h1>', { now: 'PEOPLS CRAFT', voice:
 // A word the menus write both as a button and as the heading of the screen it opens is one literal, and so one entry.
 const MENU_NOTE = {
   paused: 'the heading of the pause screen', controls: 'the button that opens the list of controls, and the heading of that list', settings: 'the button that opens the settings, and the heading over them',
-  new_world: 'the button that makes a world when the list has some, and the heading of the screen that makes one', effects: 'a tab of the settings', 'tab.picture': 'a tab of the settings',
+  new_world: 'the button that makes a world when the list has some, and the heading of the screen that makes one', 'tab.picture': 'a tab of the settings',
   'tab.sound': 'a tab of the settings', 'tab.play': 'a tab of the settings', preset: 'the row of the three preset buttons, on the Picture tab of the settings',
 };
-for (const [k, text] of [['paused', 'Paused'], ['controls', 'Controls'], ['settings', 'Settings'], ['resume', 'Resume'], ['back', 'Back'],
-  ['quit', 'Save and quit to title'], ['saving', 'Saving...'], ['saved', 'Progress saved'], ['save_late', 'Could not save just now'], ['new_world', 'New world'], ['begin', 'Begin'], ['delete', 'Delete'],
-  ['sure', 'Sure?'], ['other_tab', 'Open in another tab'], ['create', 'Create world'], ['name_field', 'World name'], ['name_default', 'New World'], ['seed_field', 'Seed (leave blank for a random one)'],
-  ['on', 'On'], ['off', 'Off'], ['preset', 'Preset'], ['effects', 'Effects'], ['tab.picture', 'Picture'], ['tab.sound', 'Sound'], ['tab.play', 'Play'],
+for (const [k, text] of [['paused', 'Paused'], ['controls', 'Controls'], ['settings', 'Settings'], ['back', 'Back'],
+  ['saving', 'Saving...'], ['saved', 'Progress saved'], ['save_late', 'Could not save just now'], ['new_world', 'New world'], ['delete', 'Delete'],
+  ['other_tab', 'Open in another tab'], ['create', 'Create world'], ['name_field', 'World name'], ['name_default', 'New World'], ['seed_field', 'Seed (leave blank for a random one)'],
+  ['off', 'Off'], ['preset', 'Preset'], ['tab.picture', 'Picture'], ['tab.sound', 'Sound'], ['tab.play', 'Play'],
   ['render_distance', 'Render distance'], ['fov', 'Field of view'], ['resolution', 'Resolution scale'], ['filtering', 'Texture filtering'], ['adaptive', 'Adaptive resolution'], ['bloom', 'Bloom'],
   ['shadows', 'Sun shadows'], ['tonemap', 'Tone mapping'], ['vignette', 'Vignette'], ['msaa', 'Anti-aliasing (MSAA)'], ['fxaa', 'Edge smoothing (FXAA)'], ['clouds', 'Clouds'], ['sway', 'Swaying foliage and waves'],
   ['adapt', 'Eye adaptation'], ['ui_scale', 'UI scale'], ['sensitivity', 'Mouse sensitivity'], ['sfx', 'Effects volume'], ['music', 'Music volume'], ['bob', 'View bobbing'], ['shake', 'Screen shake'],
   ['auto_jump', 'Auto-jump up single blocks'], ['auto_tool', 'Switch tools automatically'], ['fly_toggle', 'Double-tap Space to fly (creative)'], ['raw_mouse', 'Raw mouse input']]) L('menu', k, MENU, `'${text}'`, { now: text, limit: 40, note: MENU_NOTE[k] });
 for (const p of ['low', 'medium', 'high']) L('menu', 'preset.' + p, MENU, "['low', 'medium', 'high']", { now: p, limit: 12, note: 'a button of the graphics preset, under menu:preset' });
 L('menu', 'unit.chunks', MENU, "' chunks'", { now: '{n} chunks', limit: 20, note: 'the value of the menu:render_distance slider; {n} is the distance in chunks' });
-L('menu', 'unit.percent', MENU, "'%'", { now: '{n}%', limit: 12, note: 'the value of a slider given in hundredths: resolution scale, UI scale, the two volumes and screen shake' });
 L('menu', 'unit.times', MENU, "'x'", { now: '{n}x', limit: 12, note: 'the value of the menu:filtering slider when it is on; {n} is 2, 4, 8 or 16. At 0 the slider shows menu:off' });
 L('menu', 'ui_auto', MENU, "'Auto'", { now: 'Auto', limit: 20, note: 'the value of the menu:ui_scale slider at its leftmost stop: the size is chosen from the window' });
-L('menu', 'world.line', MENU, 'seed ${w.seedText} · ${new Date(w.played).toLocaleDateString()} · level ${w.level}', { now: 'seed {seed} · {date} · level {n}', limit: 60 });
 L('menu', 'quick_world', MAIN, 'Quick world', { limit: 28 });
 L('menu', 'player_default', MAIN, "'Player'", { now: 'Player', limit: 16, alsoIn: ['src/net/host.ts', 'src/sim/migrate.ts'],
   note: 'the name of the player of a world played alone, and of a world from before names; other players see it over the head and in the list. 1 to 16 letters, digits, spaces, _ or -' });
@@ -1003,11 +1018,12 @@ for (const [k, needle, now, note] of [
   ['join.server', 'Join a server', null, 'the title-screen button on any other page'],
   ['join.head', 'Join a world', null, 'the heading of the join screen and of a join under way'],
   ['join.players', '${here.name} · ${here.players} of ${here.max} playing', '{name} · {n} of {max} playing', 'the line on the join screen of a server\'s own page'],
-  ['join.address', 'Address (host:port)', null, 'the empty address field'], ['join.name', 'Your name', null, 'the empty name field'],
+  ['join.address', 'Address (host:port)', null, 'the label over the address field'], ['join.name', 'Your name', null, 'the empty name field'],
+  ['join.address_hint', 'host:port, as 192.168.1.20:8080', null, 'the placeholder in the empty address field: the form an address takes, with an example'],
   ['join.password', "here ? 'Password'", 'Password', 'the empty password field on a server that has one'],
   ['join.password_maybe', 'Password (if the server has one)', null, 'the empty password field when the server is not known yet'],
   ['join.go', "col, 'Join')", 'Join', 'the button that joins'], ['join.connecting', 'Connecting...', null, 'shown while a join is under way'],
-  ['join.cancel', 'Cancel', null, 'gives up a join under way'], ['server_keeps', 'The server keeps this world', null, 'the pause screen on a server, in place of the saving line'],
+  ['join.cancel', 'Cancel', null, 'gives up a join under way'],
 ]) L('menu', k, MENU, needle, { now: now ?? needle, limit: 48, note: k === 'join.connecting' ? note + ', on the join screen and on the reconnect path of src/main.ts' : note, alsoAt: k === 'join.connecting' ? [[MAIN, 'Connecting...']] : undefined });
 L('menu', 'back_title', MAIN, 'Back to the title', { limit: 28, note: 'the button over the game when a server has closed the connection for good' });
 {
@@ -1064,11 +1080,9 @@ L('cmd', 'off', SIM, 'Commands are off on this server.', { note: 'the answer to 
 // Each stays in the source and is checked to be there, so the list follows the source. None is a surface: the loader leaves them as they are.
 const CH5 = 'src/sim/standing.ts';
 const NEVER_SHOWN_TEXT = [
-  ['src/ui/hud.ts', "'lmark ' + k.kind", 'the class of a Listen at the rock edge mark, by its kind (docs/rpg/DESIGN.md 1.6 k3a); the mark drawn is a sign, not a word'],
-  ['src/ui/tipView.ts', ' style="${r.style}"', 'markup of the tooltip: an attribute of a line, never a word shown'],
   ['src/game.ts', 'chunks  ${c.meshed} meshed', 'the F3 overlay (game.ts debugLines: chunks, draw, cpu, pos, world, ents, view, with facing words such as "north (-z)"): a developer readout of counts, timings and positions, not game text'],
   ['src/game.ts', "'north (-z)', 'west (-x)', 'south (+z)', 'east (+x)'", 'the facing words of the F3 overlay\'s pos line: part of the same developer readout'],
-  ['src/ui/debug.ts', '${this.fps.toFixed(0)} fps', 'the frame-time line at the head of the F3 overlay: a developer readout'],
+  ['src/ui/play/menus.ts', '${this.fps.toFixed(0)} fps', 'the frame-time line at the head of the F3 overlay: a developer readout'],
   [CH, 'give <item> [count] [setting]', 'the usage line of a developer command, given only to someone typing commands where they are on; its words are argument names'],
   [CH, 'tp <x> <y> <z>', 'a developer command\'s usage line'],
   [CH, 'fill x0 y0 z0 x1 y1 z1 <block>', 'a developer command\'s usage line'],
@@ -1102,17 +1116,23 @@ const NEVER_SHOWN_TEXT = [
   ...[['font/face.ts', '${face} face: a group has'], ['font/face.ts', '${face} face: ${names.length} names'], ['font/face.ts', '${face} face: glyph ${ch} is missing row'], ['font/face.ts', '${face} face: glyph ${ch} is not'],
     ['font/face.ts', '${face} face: glyph ${ch} is drawn twice'], ['font/face.ts', 'text face: glyph ${ch} is drawn twice'], ['palette.ts', 'palette: names or codes are not unique'], ['palette.ts', 'palette: no colour'],
     ['pixmap.ts', 'pixmap ${name}: no rows'], ['pixmap.ts', 'pixmap ${name}: bad key character'], ['pixmap.ts', 'is neither a colour, a role nor tint'], ['pixmap.ts', 'pixmap ${name}: row ${y} is'],
-    ['pixmap.ts', 'pixmap ${name}: character'], ['pixmap.ts', 'pixmap ${name}: slice'], ['pixmap.ts', 'is not a palette code'], ['pixmap.ts', 'nine: map ${m.name} has no slice'], ['pixmap.ts', 'nine: ${m.name} cannot be']]
+    ['pixmap.ts', 'pixmap ${name}: character'], ['pixmap.ts', 'pixmap ${name}: slice'], ['pixmap.ts', 'is not a palette code'], ['pixmap.ts', 'nine: map ${m.name} has no slice'], ['pixmap.ts', 'nine: ${m.name} cannot be'],
+    ['canvas.ts', 'canvas: no 2D context'], ['canvas.ts', 'atlas: ${w} by ${h} is larger than a page'], ['surface.ts', 'surface: ${n} is not a whole unit'], ['root.ts', ': ${v} is not a whole unit']]
     .map(([f, n]) => ['src/ui/kit/' + f, n, 'an assertion on the kit\'s drawn letters, colours and pictures, thrown as they are read: it fails only in a broken build and reaches a developer\'s console']),
   ['src/ui/kit/pixmap.ts', '${m.id}|flat|${v.flat}', 'the key under which a picture painted in one colour is kept, never drawn'],
-  ['src/ui/pixelfont.ts', "PIXEL_FAMILY = 'Peopls Text'", 'the family name of the font built at load, which the stylesheet asks for; it is written into the font file and never drawn'],
-  ['src/ui/pixelfont.ts', "[2, 'Regular'], [3, PIXEL_FAMILY + ' Regular']", 'the style and the names written into the name table of the font built at load: read by the browser, never drawn'],
-  ['src/ui/pixelfont.ts', "['OS/2', os2]", 'the tags of the tables of the font built at load, never drawn'],
+  ['src/ui/kit/canvas.ts', 'img${id}|${look}|', 'the key under which an icon is kept in the atlas, never drawn'],
+  ['src/ui/kit/art/slot.ts', "'KKk'", 'a row of the three by three picture of a dark slot, in the interface\'s colour codes'],
+  ['src/ui/kit/art/slot.ts', "'Kjh'", 'a row of the three by three picture of a dark slot, in the interface\'s colour codes'],
   ['src/data/skills.ts', "'no skill node '", 'an assertion thrown for a node id no table holds: it fails only in a broken build and reaches a developer\'s console'],
   [CH5, "'standing h|s <n>'", 'a developer command\'s usage line'],
   [CH5, 'return `standing h ${s.h} s ${s.s}`', 'the reply of the standing command, the two numbers: a developer readout'],
   ...["['glow_broth', 40, 'coins', 'dim:1+notch:h.1']", "['skyfruit', 40, 'coins', 'dim:2+notch:h.3']", "['ember_arrow', 4, 'coins', 'boss:2+notch:h.3']", "['greater_salve', 45, 'coins', 'boss:3+notch:h.3']", "['greater_tonic', 45, 'coins', 'boss:3+notch:h.3']"]
     .map((n) => ['src/data/npcs.ts', n, 'the flags a goods row needs, joined by + (docs/rpg/DESIGN.md 6.3): keys, never drawn']),
+  // lane books: the tree field's pan arrows show only where nodes lie past an edge; the game's trees are four columns of
+  // two (docs/ui/WIRING.md 3.10), 146 by 56, and stand whole in the field at 320 wide and at 260, so only the kit page's
+  // seven-column mock ever draws them
+  ...["'Press, or drag the field'", "'More above'", "'More below'", "'More to the left'", "'More to the right'"]
+    .map((n) => ['src/ui/kit/parts/tree.ts', n, 'a pan arrow of the tree field, drawn only for a tree wider or taller than its field, which no tree of the game is']),
   [SOC, "?? 'Elsewhere'", 'the fallback of realmName for a place number DIMS lacks; DIMS has the three places 0 to 2 and a player is only ever in one of them, so the fallback is never reached'],
 ];
 const neverShown = NEVER_SHOWN_TEXT.map(([file, needle, why]) => {
@@ -1158,7 +1178,8 @@ if (problems.length) {
 // ====================================================================================================
 // Output
 // ====================================================================================================
-const ASSIGN = ['items-a', 'items-b', 'creatures', 'people', 'system', 'sites', 'rpg-harm', 'rpg-skills', 'rpg-gear', 'rpg-standing', 'rpg-asks', 'rpg-elders', 'rpg-stores', 'rpg-map', 'rpg-turn', 'rpg-stones'];
+const ASSIGN = ['items-a', 'items-b', 'creatures', 'people', 'system', 'sites', 'rpg-harm', 'rpg-skills', 'rpg-gear', 'rpg-standing', 'rpg-asks', 'rpg-elders', 'rpg-stores', 'rpg-map', 'rpg-turn', 'rpg-stones',
+  'ui-core', 'ui-benches', 'ui-books', 'ui-crew', 'ui-menus'];
 const counts = {};
 for (const e of entries.values()) { const c = (counts[e.surface] ??= { entries: 0, lines: 0 }); c.entries++; c.lines += e.lines ? e.lines[0] : 1; }
 const out = {

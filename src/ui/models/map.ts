@@ -4,9 +4,11 @@ import type { RpgMirror } from '../../client/rpg';
 import type { Member, Ping } from '../../client/social';
 import { tx } from '../../core/text';
 import { SUBJECT, cxFlag } from '../../data/codex';
+import { B, BLOCKS } from '../../data/blocks';
 import { DIMS } from '../../data/dims';
 import { CELL, REGION, groundKind } from '../../data/map';
 import { MOB_LIST } from '../../data/mobs';
+import { REACH, ROAD_NEAR } from '../../data/stones';
 import type { PlayerView } from '../../render/playerView';
 import type { Inventory } from '../../sim/inventory';
 import type { Climate } from '../../world/gen/climate';
@@ -38,6 +40,11 @@ export interface MapModel {
   bed: { x: number; z: number } | null; fall: { x: number; z: number } | null;
   nearEnds: { seat: number; name: string; x: number; z: number; mine: boolean }[];
   travel: { can: boolean; cooling: number; why: string | null };
+  /** The held great stones of the realm shown (11.9): the altar, its reach, and its four roads' points with what each
+   *  has pending; `here` a road with the player within ROAD_NEAR of its point. */
+  held: { x: number; z: number; r: number; roads: { x: number; z: number; pending: number; here: boolean }[]; name: string }[];
+  /** A store's tab: every room of its plan, entered or not, and the passages between rooms entered, for the chart. */
+  plan: { rooms: { x: number; z: number; w: number; d: number; entered: boolean; fitted: boolean }[]; halls: { x: number; z: number; w: number; d: number }[] } | null;
 }
 type Place = MapModel['places'][number];
 
@@ -193,10 +200,15 @@ export function mapModel(v: MapInput): MapModel {
     if (q) friends.push({ seat: m.slot, name: m.name, x: q.x, z: q.z, exact: true });
     else if (m.placed && m.dim === d) friends.push({ seat: m.slot, name: m.name, x: m.x, z: m.z, exact: false });
   }
-  let store: MapModel['store'] = null;
+  let store: MapModel['store'] = null, planned: MapModel['plan'] = null;
   if (isStore) {
     const plan = planOf(v, tab), mask = r.stores.find(([k]) => k === tab)?.[1] ?? 0;
-    store = { rooms: (plan?.rooms ?? []).map((q, i) => ({ x: q.x, z: q.z, w: q.w, d: q.d, entered: (mask & (1 << i)) !== 0, fitted: q.fitted })).filter((q) => q.entered) };
+    const all = (plan?.rooms ?? []).map((q, i) => ({ x: q.x, z: q.z, w: q.w, d: q.d, entered: (mask & (1 << i)) !== 0, fitted: q.fitted }));
+    store = { rooms: all.filter((q) => q.entered) };
+    const inRoom = (x: number, z: number): boolean => all.some((q) => q.entered && x >= q.x - 1 && x <= q.x + q.w && z >= q.z - 1 && z <= q.z + q.d);
+    // a passage is drawn once a room at either end of it has been entered
+    const halls = (plan?.halls ?? []).filter((h) => inRoom(h.x0, h.z0) || inRoom(h.x1, h.z1)).map((h) => ({ x: h.x0, z: h.z0, w: h.x1 - h.x0 + 1, d: h.z1 - h.z0 + 1 }));
+    planned = { rooms: all, halls };
   }
   const centre = isStore && store?.rooms.length
     ? { x: store.rooms.reduce((a, q) => a + q.x + q.w / 2, 0) / store.rooms.length, z: store.rooms.reduce((a, q) => a + q.z + q.d / 2, 0) / store.rooms.length }
@@ -223,7 +235,20 @@ export function mapModel(v: MapInput): MapModel {
     fall: v.fall && v.fall[0] === d ? { x: v.fall[1], z: v.fall[3] } : null,
     nearEnds: d === 0 ? nearEndsOf(v) : [],
     travel,
+    held: d === 0 && !isStore ? heldOf(v) : [],
+    plan: planned,
   };
+}
+/** Each held stone's reach and roads (11.9), as the HUD's strip works them out. */
+function heldOf(v: MapInput): MapModel['held'] {
+  return v.rpg.held.map((h) => {
+    const [n, x, z, , , , b0] = h, r = REACH[n] ?? 0;
+    const roads = [0, 1, 2, 3].map((i) => {
+      const a = (((b0 + 90 * i) % 360) * Math.PI) / 180, rx = x + 0.5 + Math.sin(a) * r, rz = z + 0.5 + Math.cos(a) * r;
+      return { x: rx, z: rz, pending: h[7 + i], here: v.me.dim === 0 && Math.hypot(rx - v.me.x, rz - v.me.z) <= ROAD_NEAR };
+    });
+    return { x: x + 0.5, z: z + 0.5, r, roads, name: BLOCKS[B['altar' + n]]?.name ?? '' };
+  });
 }
 /** Every crew member's near end from the roster; one's own from one's own stats, which a lone player's roster is not sent. */
 function nearEndsOf(v: MapInput): MapModel['nearEnds'] {

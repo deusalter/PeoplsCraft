@@ -2,7 +2,6 @@
 // when bare, and over them each piece that is worn in its material's tones, so the picture changes as armour changes.
 // Every limb is lit from the top left: its left column in the lit tone, its right column in the shade, a root.0 split
 // between the legs, and the whole outlined in root.0. Under the feet lies a course of the ground tile with a shadow on it.
-import { GROUND } from '../../art/ground';
 import { seatFace } from '../../art/heads';
 import type { Node } from '../../node';
 import { type Colour, CODE, COLOURS } from '../../palette';
@@ -98,7 +97,22 @@ export function figure(x: number, y: number, sz: 'small' | 'large', tones: Recor
 
 /** The ground the figure stands on, across a well's inner width: one course of the ground tile, a shadow 10 wide under the feet at `cx`. */
 export function floor(x: number, y: number, w: number, h: number, cx: number): Node {
-  return { x, y, w, h, paint: (s) => { s.tile(GROUND, 0, 0, w, h, 3, 0); s.fill(cx - x - 5, 0, 10, 1, 'root.1'); } };
+  // Boards of the timber ramp laid across the well, lit along their top edge, a seam of timber.pit between rows and
+  // butt joints moved along each row: a floor in the room the pack is opened in. The ground tile's dark course on a
+  // dark well read as a grey stand in a black box.
+  return {
+    x, y, w, h,
+    paint: (s) => {
+      s.fill(0, 0, w, h, 'timber.face');
+      s.fill(0, 0, w, 1, 'timber.lt');
+      for (let r = 0; r * 4 < h; r++) {
+        const ry = r * 4;
+        if (r) { s.fill(0, ry, w, 1, 'timber.sh'); s.fill(0, ry + 1, w, 1, 'timber.lt'); }
+        for (let jx = ((r * 13) % 17) + 3; jx < w; jx += 17) s.fill(jx, ry + 1, 1, 3, 'timber.sh');
+      }
+      s.fill(cx - x - 5, 0, 10, 1, 'timber.dk');
+    },
+  };
 }
 
 export const FIGURE_SIZE = { small: size(PLANS.small), large: size(PLANS.large) };

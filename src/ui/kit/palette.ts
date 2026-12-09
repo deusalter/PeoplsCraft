@@ -103,7 +103,9 @@ export const GRADES: readonly { name: string; dark: Colour; light: Colour; frame
   { name: 'Hollow', dark: 'violet.lt', light: 'violet.dk', frame: 'violet.lt' },
   { name: 'Island', dark: 'dusk.lt', light: 'ember.dk', frame: 'dusk.lt' },
   { name: 'Floor', dark: 'rose.lt', light: 'rose.dk', frame: 'rose.lt' },
-  { name: 'Old', dark: 'ember.hi', light: 'gilt.dk', frame: 'ember.hi' },
+  // Old is clay on dark, an aged parchment: in ember.hi its name and frame on the dark plate were a dark panel with a
+  // gold accent.
+  { name: 'Old', dark: 'clay.face', light: 'gilt.dk', frame: 'clay.lt' },
 ];
 
 /**
@@ -113,7 +115,7 @@ export const GRADES: readonly { name: string; dark: Colour; light: Colour; frame
 export const SHADE: Partial<Record<Colour, Colour>> = {
   'root.4': 'root.3', 'growth.lt': 'growth', 'growth': 'growth.dk', 'cyan.lt': 'cyan.dk', 'violet.lt': 'violet.dk',
   'dusk.lt': 'ember', 'rose.lt': 'rose.dk', 'ember.hi': 'ember.lt', 'ember.lt': 'ember', 'blood.lt': 'blood', 'blood': 'blood.dk',
-  'arm.lt': 'arm', 'arm': 'arm.dk', 'salt': 'clay.lt',
+  'arm.lt': 'arm', 'arm': 'arm.dk', 'salt': 'clay.lt', 'clay.lt': 'clay.sh',
 };
 
 /** The colour of each of the eight seats, 1 to 8 (index 0 is seat 1). */

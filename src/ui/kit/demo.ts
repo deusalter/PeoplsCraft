@@ -14,7 +14,7 @@ import { type IconImage, WORLD, BLEND, IMAGE } from './surface';
 import { paintTip, tipBox } from './tooltip';
 import { centred } from './scale';
 import { ITEMS } from './mock/icons';
-import { TAB_MARKS } from './art/icons';
+import { CONDITION_MARKS, TAB_MARKS } from './art/icons';
 import { SHEETS } from './sheets';
 import { SAMPLE_ICONS, SCREEN_FILES } from './screens';
 import { well } from './parts/well';
@@ -257,7 +257,7 @@ const partsScreen: DemoScreen = {
       lines: [{ text: 'Keen Hīrak Pick', c: GRADES[2].dark }, { text: 'Deep grade, tool', c: 'root.4' as Colour }, { text: '+12% speed in stone', c: 'growth.lt' as Colour }, { text: '-1 reach', c: 'blood.lt' as Colour }],
     };
     const tb = tipBox(tipSample);
-    const named = { frame: GRADES[6].frame, named: true, lines: [{ text: 'Cairn Lamp', c: GRADES[6].dark }, { text: 'Old, a lamp', c: 'root.4' as Colour }] };
+    const named = { frame: GRADES[6].frame, named: true, lines: [{ text: 'Cairn Lamp', c: GRADES[6].dark }, { text: 'Old grade, lamp', c: 'root.4' as Colour }] };
     const nb = tipBox(named);
     const ramps: Ramp[] = ['clay', 'timber', 'stone'];
     const kids: Node[] = ramps.map((r, i) => slab(i * 122, 0, 120, 78, r, [
@@ -363,10 +363,10 @@ const world = document.getElementById('world');
 if (world) world.style.display = screen.world && !strict ? 'block' : 'none';
 document.body.style.background = strict ? HEX[COLOURS.indexOf('stone.pit')] : '#000';
 
-const ui = new Root({
+const ui = new Root({ words: { small: "The window is too small" },
   strict,
   scale: scaleParam ? Math.max(1, Math.floor(Number(scaleParam)) || 1) : 'auto',
-  icons: (k) => ITEMS[k] ?? TAB_MARKS[k] ?? SAMPLE_ICONS[k] ?? ICONS[k] ?? null,
+  icons: (k) => ITEMS[k] ?? TAB_MARKS[k.replace(/^mark:/, '')] ?? CONDITION_MARKS[k.replace(/^mark:/, '')] ?? SAMPLE_ICONS[k] ?? ICONS[k] ?? null,
 });
 const errors: string[] = [];
 window.addEventListener('error', (e) => errors.push(String(e.message)));

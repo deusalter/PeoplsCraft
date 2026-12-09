@@ -1,153 +1,82 @@
-// Making by pattern, as the pack, the Workbench, the Anvil, the Line Frame and the Joining Bench share it: the grid
-// and its result, and the recipe panel fastened to the right with its tabs, search, "Can make", kind and cells.
-import type { Node, PointerEv, TipLine, Ui } from '../../node';
+// Making by pattern, as the pack, the Workbench, the Anvil, the Line Frame and the Joining Bench share it: the recipe
+// panel fastened to the right with its tabs, search, "Can make" and cells. What the cells are, what a press on one does
+// and every word come from a `MakingSource`: the game's recipes, or the mock's sample (making-mock.ts).
+import type { Node, PointerEv, Tip, Ui } from '../../node';
 import type { Ramp } from '../../palette';
-import { coded } from '../../pixmap';
 import { measure } from '../../font/measure';
+import { box } from '../../font/wrap';
 import { checkbox, field } from '../../parts/controls';
-import { LOCK, paintMakes } from '../../parts/slot';
+import { paintMakes } from '../../parts/slot';
 import { slab } from '../../parts/slab';
 import { tabbedSlab } from '../../parts/tabs';
 import { TRACK_W, paintThumb } from '../../parts/well';
 import { ring, sunk } from '../../parts/common';
 import type { Surface } from '../../surface';
-import { PATTERNS, type Pattern, fits, layout, matchGrid, needs } from '../../sample/play-patterns';
-import { type Stack, stackTip, thing } from '../../sample/play-items';
-import { type Bench, ink, stackSlot } from './common';
-import type { Hand } from './hand';
-
-export type Station = Pattern['station'];
-
-export const STATION_NAME: Record<Station, string> = {
-  hand: 'By hand', workbench: 'Workbench', anvil: 'Anvil', runeloom: 'Line Frame', tinker: 'Joining Bench',
-};
-export const STATION_ICON: Record<Station, string> = {
-  hand: 'hand', workbench: 'workbench', anvil: 'anvil', runeloom: 'runeloom', tinker: 'tinker_bench',
-};
-/** The one order of the tabs on every making screen, so that each station's tab keeps its place from screen to screen. */
-const ORDER: Station[] = ['hand', 'workbench', 'anvil', 'runeloom', 'tinker'];
-/** "Made at the Anvil": where a pattern read through another station's tab is made. */
-const MADE_AT: Record<Station, string> = {
-  hand: 'Made by hand', workbench: 'Made at the Workbench', anvil: 'Made at the Anvil', runeloom: 'Made at the Line Frame', tinker: 'Made at the Joining Bench',
-};
+import { type Bench, inkRight } from './common';
 
 /** What the recipe panel remembers between builds. */
 export interface PanelState { search: string; canMake: boolean; tab: number }
 
-export const CARRIED = ['pack', 'bar'];
-
-/** The key a wanted kind stands for when a thing of it must be named: any planks are oak planks. */
-function concrete(want: string): string { return want === '#planks' ? 'oak_planks' : want === '#log' ? 'oak_log' : want; }
-
-export function haveFor(h: Hand, want: string, stores = CARRIED): number { return h.have((k) => fits(want, k), stores); }
-
-export function canMake(h: Hand, p: Pattern, stores = CARRIED): boolean {
-  return needs(p).every(([w, n]) => haveFor(h, w, stores) >= n);
+/** One pattern's cell. */
+export interface PatternCell {
+  id: string;
+  icon: string;
+  /** How many one making gives. */
+  n: number;
+  /** The pack can afford it, or the grid already holds it. */
+  makeable: boolean;
+  /** The grid holds this pattern now. */
+  laid: boolean;
+  tip(): Tip | null;
+  /** A press on the cell: left lays it out, right or Shift makes. False when it was refused. */
+  press(e: PointerEv): boolean;
 }
 
-/** Makes one straight into the pack (a right press on a cell); false when the pack cannot afford it. */
-export function makeOne(h: Hand, p: Pattern): boolean {
-  if (!canMake(h, p)) return false;
-  for (const [w, n] of needs(p)) h.spend((k) => fits(w, k), n, CARRIED);
-  const left = h.into({ key: p.out, n: p.n }, CARRIED);
-  if (left) h.dropped.push({ key: p.out, n: left });
-  return true;
+export interface PanelTab { id: string; icon: string; name: string; off?: boolean; why?: string }
+
+export interface MakingWords {
+  search: string; canMake: string; layOut: string; make: string;
+  /** "3 of 25": how many the pack can make of those listed, right of "Can make". */
+  of?: (n: number, all: number) => string;
+  /** Said in the well's first row when the search or "Can make" leaves no pattern. */
+  noneMatch?: string;
 }
 
-// ---- the grid and its result
-
-export interface Grid {
-  /** The store of the grid's slots, `w` by `w`. */
-  store: string;
-  w: number;
-  /** Kinds laid out that the pack could not fill, drawn as silhouettes. */
-  ghost: (string | null)[];
-  among: Pattern[];
+/** What a recipe panel lists and does, from the game or the sample. */
+export interface MakingSource {
+  /** The cells of the tab chosen, after the search and "Can make". */
+  cells(st: PanelState): PatternCell[];
+  /** The tab row; none, or one tab, means the panel has no row of its own. */
+  tabs: PanelTab[];
+  /** Which of `tabs` stands chosen for the panel's state. */
+  chosen(st: PanelState): number;
+  /** A press on tab i: false when its patterns are not read here. */
+  choose(st: PanelState, i: number): boolean;
+  title(st: PanelState): string;
+  words: MakingWords;
 }
-
-export function gridMatch(h: Hand, g: Grid): Pattern | null {
-  return matchGrid(h.stores[g.store].map((s) => s?.key ?? null), g.w, g.among);
-}
-
-/** Lays a pattern on the grid: what is there goes back to the pack, then each cell takes one of its kind from the pack. */
-export function layOut(h: Hand, g: Grid, p: Pattern): void {
-  const st = h.stores[g.store];
-  st.forEach((s, i) => { if (s) { const left = h.into(s, CARRIED); if (left) h.dropped.push({ ...s, n: left }); st[i] = null; } });
-  const want = layout(p, g.w);
-  g.ghost = want.map(() => null);
-  want.forEach((w, i) => {
-    if (!w) return;
-    let got: string | null = null;
-    h.spend((k) => { if (!got && fits(w, k)) { got = k; return true; } return false; }, 1, CARRIED);
-    if (got) st[i] = { key: got, n: 1 }; else g.ghost[i] = concrete(w);
-  });
-}
-
-/** Takes what the grid makes: into the hand, or with shift as many as it can make into the pack. */
-export function takeResult(h: Hand, g: Grid, shift: boolean): boolean {
-  let made = false;
-  for (let guard = 0; guard < 99; guard++) {
-    const p = gridMatch(h, g);
-    if (!p) break;
-    const out: Stack = { key: p.out, n: p.n };
-    if (shift) {
-      if (h.into({ ...out }, CARRIED, undefined) !== 0) break;
-      h.into(out, CARRIED);
-    } else {
-      if (h.held && (h.held.key !== out.key || h.held.n + out.n > thing(out.key).stack)) break;
-      if (h.held) h.held.n += out.n; else h.held = out;
-    }
-    const st = h.stores[g.store];
-    st.forEach((s, i) => { if (s) { s.n -= 1; if (!s.n) st[i] = null; } });
-    made = true;
-    if (!shift) break;
-  }
-  return made;
-}
-
-/** The result slot: shows what the grid makes; a press takes it. */
-export function resultSlot(b: Bench, g: Grid, x: number, y: number, ramp: Ramp, large: boolean): Node {
-  const p = gridMatch(b.hand, g);
-  const out: Stack | null = p ? { key: p.out, n: p.n } : null;
-  return stackSlot(b, { store: `${g.store}.out`, i: 0 }, {
-    x, y, ramp, large, show: out,
-    tip: () => (out ? stackTip(out, '{lmb} take   Shift {lmb} take all') : null),
-    press: (e: PointerEv) => { if (e.button === 0 && !takeResult(b.hand, g, e.shift)) b.refuse(`${g.store}.out.0`); return true; },
-  });
-}
-
-// ---- the recipe panel
 
 export interface PanelOpts {
   b: Bench;
   st: PanelState;
   x: number; y: number; h: number;
   ramp: Ramp;
-  /** The stations whose patterns may be read here; the first is the one in use. */
-  stations: Station[];
   /** The well's height: five by 6 cells in the pack, five by 5 at a station. */
   wellH: number;
   hintY: number;
-  /** The grid patterns are laid on; a pattern that does not fit it cannot be laid. */
-  grid: Grid | null;
   id: string;
+  src: MakingSource;
   /** Under 400 units: "Can make" beside the kind button and the well under them, as wide as the slab allows. */
   compact?: boolean;
   wellW?: number;
+  /** Where the search and Can make stand when they are not at the panel's left, and the search's width there. */
+  controlsX?: number;
+  searchW?: number;
 }
 
 const PANEL_W = 116;
 /** The recipe panel's width, for screens that fasten it. */
 export const RECIPE_W = PANEL_W;
-
-function patternTip(h: Hand, p: Pattern, here: boolean, station: Station): ReturnType<typeof stackTip> {
-  const extra: TipLine[] = needs(p).map(([w, n]) => ({
-    text: `${n} ${thing(concrete(w)).name}`,
-    c: haveFor(h, w) >= n ? 'growth.lt' : 'blood.lt',
-  }));
-  if (!here) extra.push({ text: MADE_AT[station], c: 'blood.lt' });
-  return stackTip({ key: p.out, n: p.n }, here ? '{lmb} lay out   {rmb} make' : 'none', extra);
-}
 
 /**
  * A cell of the pattern list, sunk in the dark well like a slot on a dark plate: `root.0` along its top and left,
@@ -166,46 +95,43 @@ function paintCell(s: Surface, hover: boolean, empty = false, chosen = false): v
 }
 
 /** The cells of the patterns in a dark well, five to a row, moving by whole rows, with a track when they do not fit. */
-function cellWell(o: PanelOpts, list: Pattern[], station: Station, here: boolean, ui: Ui): Node {
+function cellWell(o: PanelOpts, given: PatternCell[], ui: Ui): Node {
+  const list = [...given.filter((p) => p.makeable), ...given.filter((p) => !p.makeable)];
   const { b } = o;
   const w = o.wellW ?? 98, h = o.wellH, fh = h - 2;
   const cols = Math.floor((w - 2 - TRACK_W) / 18);
-  const rows = Math.ceil(list.length / cols), visible = Math.floor(fh / 18);
+  // what the pack can make first, then from the next row those it cannot: the row left short between them is the rule
+  // between the two, so a lock on every cell no longer has to say which is which
+  const can = list.filter((p) => p.makeable).length;
+  const at = (i: number): number => (i < can || can % cols === 0 ? i : i + cols - (can % cols));
+  const places = list.length ? at(list.length - 1) + 1 : 0;
+  const rows = Math.ceil(places / cols), visible = Math.floor(fh / 18);
   const sid = `${o.id}.cells`;
   const maxTop = Math.max(0, rows - visible);
   const top = Math.min(maxTop, Math.max(0, ui.scroll(sid)));
   const setTop = (v: number) => ui.setScroll(sid, Math.min(maxTop, Math.max(0, v)));
   // The pattern the grid now holds is chosen: a lighter floor in a root.4 frame, since a salt frame means the keys.
-  const laid = here && o.grid ? gridMatch(b.hand, o.grid) : null;
   const kids: Node[] = list.map((p, i): Node => {
-    const r = Math.floor(i / cols) - top, c = i % cols;
-    const id = `${o.id}.cell.${p.out}`;
-    // The pattern the grid holds can be made by taking the result, whatever the pack holds besides: it never wears the
-    // lock while the chain beside it stands ready.
-    const makeable = canMake(b.hand, p) || p === laid;
-    const fitsGrid = !o.grid || layout(p, o.grid.w).filter((x) => x).length === needs(p).reduce((a, [, n]) => a + n, 0);
+    const r = Math.floor(at(i) / cols) - top, c = at(i) % cols;
+    const id = p.id;
     return {
       id, x: c * 18, y: r * 18, w: 18, h: 18, takes: true, focus: true,
       anim: b.refused(id),
       paint: (s, live) => {
-        paintCell(s, live.hover, false, p === laid);
-        if (p === laid && !live.focus) ring(s, 1, 1, 16, 16, 'root.4');
+        paintCell(s, live.hover, false, p.laid);
+        if (p.laid && !live.focus) ring(s, 1, 1, 16, 16, 'root.4');
         if (b.refused(id)) ring(s, 1, 1, 16, 16, 'blood');
         else if (live.focus) ring(s, 1, 1, 16, 16, 'salt');
-        // A pattern the pack cannot afford is flat in root.4 with the lock where its count would stand: under a half
-        // wash its icon differed from a makeable one only a little in brightness on the dark floor.
-        if (makeable) { s.icon(thing(p.out).icon, 1, 1); paintMakes(s, p.n); }
-        else { s.icon(thing(p.out).icon, 1, 1, 'flat', 'root.4'); s.map(LOCK, 10, 10); }
+        // A pattern the pack cannot afford is its icon in three greys, after the rule: under a half wash it differed from
+        // a makeable one only a little in brightness, flat in one grey every block was the same hexagon, and a lock on
+        // each of twenty cells made the well a field of locks in which stone bricks, plates and tools were one grey.
+        if (p.makeable) { s.icon(p.icon, 1, 1); paintMakes(s, p.n); }
+        else s.icon(p.icon, 1, 1, 'dull');
       },
-      tip: () => patternTip(b.hand, p, here && fitsGrid, station),
+      tip: () => p.tip(),
       on: {
         down: (e) => {
-          if (!here || !fitsGrid) { b.refuse(id); return; }
-          if (e.button === 2 || (e.button === 0 && e.shift)) {
-            let k = 0;
-            do { if (!makeOne(b.hand, p)) break; k++; } while (e.shift && k < 64);
-            if (!k) b.refuse(id);
-          } else if (e.button === 0 && o.grid) layOut(b.hand, o.grid, p);
+          if (!p.press(e)) b.refuse(id);
           b.after();
         },
         wheel: (e) => { setTop(top + e.notches); return true; },
@@ -213,10 +139,25 @@ function cellWell(o: PanelOpts, list: Pattern[], station: Station, here: boolean
     };
   });
   const fit = rows <= visible;
+  // Between the two a rule of clay.sh runs across the well on the first row of what cannot be made, and the places
+  // left in the short row above it are bare floor: standing as empty cells they read as things missing, not as a break.
+  if (can > 0 && can < list.length) {
+    const ry = (Math.floor(at(can) / cols) - top) * 18;
+    kids.push({ x: 0, y: ry, w: cols * 18, h: 1, paint: (s) => s.fill(0, 0, cols * 18, 1, 'clay.sh') });
+  }
   // A list shorter than the well leaves the rest of its page as empty cells, so the well reads as a page of a book
   // with places still to fill and not as a few icons on a black field.
+  // With nothing left by the search or "Can make", the first row says so instead of standing as empty places.
+  let noneRows = 0;
+  const none = !list.length && !!o.src.words.noneMatch && (o.st.search.trim() !== '' || o.st.canMake);
+  if (none) {
+    // two rows of the well at most, so that the line is never cut short of what it says
+    const t = o.src.words.noneMatch!, tw = cols * 18 - 6, bx = box(t, tw, 2), rowsUsed = bx.lines.length > 1 ? 2 : 1;
+    kids.push({ x: 3, y: rowsUsed === 1 ? 4 : 6, w: tw, h: bx.h, read: { text: t }, paint: (s) => { for (const l of bx.lines) s.text(l.text, 0, l.y, 'root.4'); } });
+    noneRows = rowsUsed;
+  }
   if (fit) {
-    for (let i = list.length; i < visible * cols; i++) {
+    for (let i = Math.max(places, noneRows * cols); i < visible * cols; i++) {
       kids.push({ x: (i % cols) * 18, y: Math.floor(i / cols) * 18, w: 18, h: 18, paint: (s) => paintCell(s, false, true) });
     }
   }
@@ -244,82 +185,57 @@ function cellWell(o: PanelOpts, list: Pattern[], station: Station, here: boolean
 }
 
 /**
- * The mouse of the panel's foot, 9 by 11 in the host slab's ramp, the button it speaks of filled in ember. The text
- * face's 7 wide {lmb} and {rmb} in faded ink did not show which button was which.
+ * "{lmb} lay out  {rmb} make" in faded ink, the face's mouse marks as the shop's and every window's legend writes them.
+ * A mouse 9 by 11 in the slab's ramp with its button in ember read as a pictogram key beside the cells, and the face's
+ * marks are 9 wide now, their hollow 2 by 2, so the two buttons are told apart.
  */
-const MOUSE = (left: boolean) => coded([
-  '.KKKKKKK.',
-  left ? 'KoOOK122K' : 'K122KoOOK',
-  left ? 'KOOOK224K' : 'K224KOOOK',
-  left ? 'KOOuK244K' : 'K244KOOuK',
-  'KKKKKKKKK',
-  'K1222224K',
-  'K2222224K',
-  'K2222224K',
-  'K2222244K',
-  '.K44444K.',
-  '..KKKKK..',
-], `mouse.${left ? 'left' : 'right'}`);
-const MOUSE_L = MOUSE(true), MOUSE_R = MOUSE(false);
-
-/** "lay out" beside the left button and "make" beside the right, in faded ink. */
-function mouseHint(x: number, y: number, ramp: Ramp): Node {
-  const a = 'lay out', b = 'make';
-  const bx = 9 + 3 + measure(a) + 6;
-  return {
-    x, y: y - 1, w: bx + 9 + 3 + measure(b), h: 11,
-    paint: (s) => {
-      s.map(MOUSE_L, 0, 0, ramp); s.text(a, 12, 1, 'ink.faded');
-      s.map(MOUSE_R, bx, 0, ramp); s.text(b, bx + 12, 1, 'ink.faded');
-    },
-  };
+function mouseHint(x: number, y: number, a: string, b: string): Node {
+  const t = `{lmb} ${a}  {rmb} ${b}`;
+  return { x, y, w: measure(t), h: 10, read: { text: t }, paint: (s) => { s.text(t, 0, 0, 'ink.faded'); } };
 }
 
-/** The panel's controls from its top left: search, "Can make", the cells, and the line of what the mouse does. */
+/**
+ * The panel's controls from its top left: search, "Can make", the cells, and the line of what the mouse does. Beside
+ * the grid (the narrow pack's Making tab, `controlsX`) the field stands under the title row's Sort button, so it comes
+ * down to 19, 3 clear of the button's foot: at 16 the two touched.
+ */
 export function recipeControls(o: PanelOpts): Node[] {
-  const { b, st } = o;
+  const { b, st, src } = o;
   const ui = b.ui;
-  const station = o.stations[Math.min(st.tab, o.stations.length - 1)];
-  const here = st.tab === 0;
-  const q = st.search.trim().toLowerCase();
-  const list = PATTERNS.filter((p) => p.station === station
-    && (!q || thing(p.out).name.toLowerCase().includes(q))
-    && (!st.canMake || canMake(b.hand, p) || (here && !!o.grid && gridMatch(b.hand, o.grid) === p)));
   const out: Node[] = [
     field({
-      id: `${o.id}.search`, x: 8, y: 16, w: o.compact ? 100 : o.wellW ?? 98, value: st.search, placeholder: 'Search', limit: 24, host: o.ramp, ui,
+      id: 'field:search', x: o.controlsX ?? 8, y: o.controlsX !== undefined ? 19 : 16, w: o.compact ? 100 : o.searchW ?? o.wellW ?? 98, value: st.search, placeholder: src.words.search, limit: 24, host: o.ramp, clears: true, ui,
       onText: (v) => { st.search = v; ui.setScroll(`${o.id}.cells`, 0); ui.invalidate(); },
     }),
-    checkbox({ id: `${o.id}.can`, x: o.compact ? 112 : 8, y: o.compact ? 17 : 35, on: st.canMake, label: 'Can make', host: o.ramp, onToggle: (v) => { st.canMake = v; ui.setScroll(`${o.id}.cells`, 0); ui.invalidate(); } }),
-    cellWell(o, list, station, here, ui),
+    checkbox({ id: 'field:can-make', x: o.compact ? 112 : o.controlsX ?? 8, y: o.compact ? 17 : o.controlsX !== undefined ? 38 : 35, on: st.canMake, label: src.words.canMake, host: o.ramp, onToggle: (v) => { st.canMake = v; ui.setScroll(`${o.id}.cells`, 0); ui.invalidate(); } }),
+    cellWell(o, src.cells(st), ui),
   ];
-  if (o.hintY + 10 <= o.h) out.push(mouseHint(8, o.hintY, o.ramp));
+  // how many of the patterns the search leaves the pack can make, right-aligned on the well's edge in the title's row:
+  // said once here, where a lock on every cell said it twenty times; beside "Can make" it ran into the label
+  // (where search and "Can make" share a row with other parts there is no room, and the cells' order says it alone)
+  if (src.words.of && !o.compact && o.controlsX === undefined) {
+    const all = st.canMake ? src.cells({ ...st, canMake: false }) : src.cells(st);
+    out.push(inkRight(8 + (o.wellW ?? 98), 6, src.words.of(all.filter((p) => p.makeable).length, all.length), 'ink.faded'));
+  }
+  if (o.hintY + 10 <= o.h) out.push(mouseHint(8, o.hintY, src.words.layOut, src.words.make));
   return out;
 }
 
 /** The recipe panel (section 6): fastened to the right of its main slab, with a tab for each station whose patterns may be read. */
 export function recipePanel(o: PanelOpts): Node {
-  const { b, st } = o;
+  const { b, st, src } = o;
   const ui = b.ui;
-  const tab = Math.min(st.tab, o.stations.length - 1);
-  const station = o.stations[tab];
-  // The main slab already names the station, so the panel says what it lists: this station's patterns, or, through
-  // another tab, whose patterns they are.
-  const title = tab === 0 ? 'Patterns' : station === 'hand' ? 'Patterns by hand' : `${STATION_NAME[station]} patterns`;
+  const title = src.title(st);
   // With one station there is nothing to choose between, and the panel carries no tab row of its own.
-  if (o.stations.length === 1) return slab({ x: o.x, y: o.y, w: PANEL_W, h: o.h, ramp: o.ramp, title, kids: recipeControls(o) });
+  if (src.tabs.length <= 1) return slab({ x: o.x, y: o.y, w: PANEL_W, h: o.h, ramp: o.ramp, title, kids: recipeControls(o) });
   // All five stations stand in one order on every screen; one whose patterns cannot be read here is drawn flat.
   return tabbedSlab({
     id: o.id, x: o.x, y: o.y, w: PANEL_W, h: o.h, ramp: o.ramp, title, edge: 'top',
-    tabs: ORDER.map((s) => ({
-      id: `${o.id}.tab.${s}`, icon: STATION_ICON[s], name: STATION_NAME[s],
-      off: !o.stations.includes(s), why: 'Its patterns are not read here',
-    })),
-    chosen: ORDER.indexOf(station),
+    tabs: src.tabs,
+    chosen: src.chosen(st),
     onTab: (i) => {
-      const j = o.stations.indexOf(ORDER[i]);
-      if (j < 0) return;
-      st.tab = j; ui.setScroll(`${o.id}.cells`, 0); ui.cue('tab'); ui.invalidate();
+      if (!src.choose(st, i)) return;
+      ui.setScroll(`${o.id}.cells`, 0); ui.cue('tab'); ui.invalidate();
     },
     kids: recipeControls(o),
   });

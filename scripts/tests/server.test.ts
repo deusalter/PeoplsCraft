@@ -238,11 +238,43 @@ async function chrome(): Promise<{ ctx: BrowserContext; page: Page; errors: stri
   page.on('console', (m) => { if (m.type() === 'error' && !/favicon|status of 404|^WebSocket connection to .* failed/.test(m.text() + (m.location().url ?? ''))) errors.push(m.text()); });
   return { ctx, page, errors, close: async () => { await ctx.close(); rmSync(profile, { recursive: true, force: true }); } };
 }
-// the title menu is `#menu.solid`; the game's own pause menu is a hidden `#menu`
+// The page is drawn on one canvas: what it shows and where is read from the interface's readout `T.ui`
+// (src/ui/play/readout.ts, docs/ui/WIRING.md 1.9), and it is pressed with real input at the places that gives.
+interface Readout {
+  open(): { menu: string | null; over: string[]; title: boolean; play: boolean };
+  rect(id: string): { x: number; y: number; w: number; h: number } | null;
+  text(id?: string): string[];
+  field(id: string): { value: string } | null;
+}
+declare global { interface Window { T?: { ui?: Readout } } }
 const inPlay = (page: Page, ms = 60000): Promise<unknown> =>
-  page.waitForFunction(() => !!document.getElementById('hud') && !document.querySelector('#menu.solid'), null, { timeout: ms });
+  page.waitForFunction(() => !!window.T?.ui?.open().play && !window.T.ui.open().title, null, { timeout: ms });
+/** Every line the page shows: the open screen (or the HUD) and the loading screen and the line of a lost connection. */
+const shown = (): string => { const u = window.T?.ui; return u ? [...u.text(), ...u.text('loading'), ...u.text('lost')].join('\n') : ''; };
 const said = (page: Page, text: string, ms = 20000): Promise<unknown> =>
-  page.waitForFunction((t) => document.body.innerText.includes(t), text, { timeout: ms });
+  page.waitForFunction(([t, f]) => (new Function('return ' + f)() as () => string)().includes(t), [text, shown.toString()] as const, { timeout: ms });
+const saysNow = (page: Page, text: string): Promise<boolean> => page.evaluate(([t, f]) => (new Function('return ' + f)() as () => string)().includes(t), [text, shown.toString()] as const);
+/** Waits for a node of the drawn interface and presses it at its centre. */
+async function press(page: Page, id: string, ms = 20000): Promise<void> {
+  await page.waitForFunction((i) => !!window.T?.ui?.rect(i), id, { timeout: ms });
+  const r = (await page.evaluate((i) => window.T!.ui!.rect(i), id))!;
+  await page.mouse.click(r.x + r.w / 2, r.y + r.h / 2);
+}
+/** Types into a drawn field: a press on it, what it held taken away, then the keys. */
+async function fill(page: Page, id: string, text: string): Promise<void> {
+  await press(page, id);
+  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A');
+  await page.keyboard.press('Backspace');
+  await page.keyboard.type(text);
+  await page.waitForTimeout(60);
+}
+/** What a drawn field holds, once the screen has been built since. */
+async function value(page: Page, id: string): Promise<string | null> {
+  await page.waitForFunction((i) => !!window.T?.ui?.rect(i), id, { timeout: 20000 });
+  await page.waitForTimeout(60);
+  return page.evaluate((i) => window.T!.ui!.field(i)?.value ?? null, id);
+}
+const has = (page: Page, id: string): Promise<boolean> => page.evaluate((i) => !!window.T?.ui?.rect(i), id);
 
 test('a page the server served offers to join it, refuses a wrong password on the join screen, and plays with the right one through a restart', { timeout: 240 * S }, async () => {
   const b = await chrome();
@@ -250,16 +282,17 @@ test('a page the server served offers to join it, refuses a wrong password on th
     const { page } = b, lan = `http://${LAN}:${new URL(base).port}`;
     await page.goto(lan + '/', { waitUntil: 'load' });
     assert.equal(await page.evaluate(() => isSecureContext), false, 'plain http from a LAN host');
-    await page.getByRole('button', { name: 'Join Peopls Craft' }).click();
+    await said(page, 'Join Peopls Craft');
+    await press(page, 'btn:join');
     await said(page, tx('menu:join.players', { name: 'Peopls Craft', n: 0, max: 8 }));
-    assert.equal(await page.locator('#menu input[placeholder="Address (host:port)"]').count(), 0, 'the address is the page\'s own');
-    await page.locator('#menu input[placeholder="Your name"]').fill('Hal');
-    await page.locator('#menu input[type=password]').fill('not-it');
-    await page.getByRole('button', { name: 'Join', exact: true }).click();
+    assert.equal(await has(page, 'field:address'), false, 'the address is the page\'s own');
+    await fill(page, 'field:name', 'Hal');
+    await fill(page, 'field:password', 'not-it');
+    await press(page, 'btn:join');
     await said(page, 'Wrong password.');
-    assert.equal(await page.locator('#menu input[placeholder="Your name"]').inputValue(), 'Hal', 'the join screen again, with the name kept');
-    await page.locator('#menu input[type=password]').fill(PASSWORD);
-    await page.locator('#menu input[type=password]').press('Enter');
+    assert.equal(await value(page, 'field:name'), 'Hal', 'the join screen again, with the name kept');
+    await fill(page, 'field:password', PASSWORD);
+    await page.keyboard.press('Enter');
     await inPlay(page);
     const kept = await page.evaluate(() => ({ token: localStorage.getItem('peopls.token'), name: localStorage.getItem('peopls.name') }));
     assert.match(kept.token ?? '', /^[0-9a-f]{32}$/);
@@ -270,14 +303,14 @@ test('a page the server served offers to join it, refuses a wrong password on th
     await halt();
     await said(page, tx('error:reconnecting'));
     await serve(port);
-    await page.waitForFunction((t) => !document.body.innerText.includes(t), tx('error:reconnecting'), { timeout: 30000 });
+    await page.waitForFunction(() => !window.T?.ui?.text('lost').length, null, { timeout: 30000 });
     assert.match(logs.join(''), /Hal joined/, 'joined the new boot by itself');
-    assert.equal(await page.locator('#menu.solid').count(), 0, 'still in play, not sent back to the title');
+    assert.equal(await page.evaluate(() => window.T!.ui!.open().title), false, 'still in play, not sent back to the title');
 
     // the same browser loads the page again: the same token, the name offered
     await page.goto(lan + '/', { waitUntil: 'load' });
-    await page.getByRole('button', { name: 'Join Peopls Craft' }).click();
-    assert.equal(await page.locator('#menu input[placeholder="Your name"]').inputValue(), 'Hal');
+    await press(page, 'btn:join');
+    assert.equal(await value(page, 'field:name'), 'Hal');
     assert.equal(await page.evaluate(() => localStorage.getItem('peopls.token')), kept.token);
     assert.deepEqual(b.errors, []);
   } finally { await b.close(); }
@@ -288,24 +321,22 @@ test('`?server=` opens the join screen with an address field, and `&name=` joins
   try {
     const { page } = b;
     await page.goto(base + '/?server=', { waitUntil: 'load' });
-    const addr = page.locator('#menu input[placeholder="Address (host:port)"]');
-    await addr.waitFor();
-    await page.locator('#menu input[placeholder="Your name"]').fill('Ivy');
-    await page.getByRole('button', { name: 'Join', exact: true }).click();
-    await said(page, tx('error:no_address'));
-    await addr.fill('ftp://x');
-    await page.getByRole('button', { name: 'Join', exact: true }).click();
-    await said(page, tx('error:address'));
+    await fill(page, 'field:name', 'Ivy');
+    // Join stands disabled while the address would not do, and the line under the address says why
+    await said(page, tx('ui.menus:address_empty'));
+    await fill(page, 'field:address', 'ftp://x');
+    await said(page, tx('ui.menus:address_bad'));
+    assert.equal(await page.evaluate(() => window.T!.ui!.open().menu), 'title');
     // nobody listens there: the screen says it keeps trying, and Cancel gives up
     const shut = createServer();
     await new Promise<void>((ok) => shut.listen(0, '127.0.0.1', ok));
     const nobody = `127.0.0.1:${(shut.address() as AddressInfo).port}`;
     await new Promise((ok) => shut.close(ok));
-    await addr.fill(nobody);
-    await page.getByRole('button', { name: 'Join', exact: true }).click();
+    await fill(page, 'field:address', nobody);
+    await press(page, 'btn:join');
     await said(page, tx('error:unreachable'));
-    await page.getByRole('button', { name: 'Cancel' }).click();
-    await addr.waitFor();
+    await press(page, 'btn:cancel');
+    await page.waitForFunction(() => !!window.T?.ui?.rect('field:address'), null, { timeout: 20000 });
     assert.equal(await page.evaluate(() => localStorage.getItem('peopls.server')), nobody);
 
     const host = new URL(base).host;
@@ -322,17 +353,17 @@ test('a game whose reconnect is refused for good takes down the reconnecting ban
     const { page } = b;
     await page.goto(`${base}/?server=${new URL(base).host}&name=Rue&password=${PASSWORD}`, { waitUntil: 'load' });
     await inPlay(page);
-    await page.waitForFunction(() => !document.getElementById('loading'), null, { timeout: 60000 });
+    await page.waitForFunction(() => !window.T?.ui?.open().over.includes('loading'), null, { timeout: 60000 });
     await halt();
     await said(page, tx('error:reconnecting'));
     // the server comes back asking another password: the retry is answered `password`, which is final
     await serve(port, 'another-one');
-    await page.waitForFunction(() => document.querySelector('#loading .msg')?.textContent === 'Wrong password.', null, { timeout: 30000 });
+    await page.waitForFunction(() => window.T?.ui?.text('loading').join(' ') === 'Wrong password.', null, { timeout: 30000 });
     await page.waitForTimeout(1000);
-    assert.equal(await page.evaluate((t) => document.body.innerText.includes(t), tx('error:reconnecting')), false, 'no banner says it is still reconnecting');
-    await page.getByRole('button', { name: 'Back to the title' }).click();
+    assert.equal(await saysNow(page, tx('error:reconnecting')), false, 'no line says it is still reconnecting');
+    await press(page, 'btn:back');
     await said(page, 'Wrong password.');
-    await page.locator('#menu input[placeholder="Your name"]').waitFor({ timeout: 20000 });
+    await page.waitForFunction(() => !!window.T?.ui?.rect('field:name'), null, { timeout: 20000 });
     assert.deepEqual(b.errors, []);
   } finally { await b.close(); await halt(); await serve(port); }
 });
@@ -348,12 +379,12 @@ test('on a server the pause menu keeps the player in the world, asks no save of 
     const { page } = b;
     page.on('dialog', (d) => { dialogs.push(d.type()); void d.accept(); });
     await page.goto(base + '/', { waitUntil: 'load' });
-    await page.getByRole('button', { name: 'Join Peopls Craft' }).click();
-    await page.locator('#menu input[placeholder="Your name"]').fill('Pia');
-    await page.locator('#menu input[type=password]').fill(PASSWORD);
-    await page.locator('#menu input[type=password]').press('Enter');
+    await press(page, 'btn:join');
+    await fill(page, 'field:name', 'Pia');
+    await fill(page, 'field:password', PASSWORD);
+    await page.keyboard.press('Enter');
     await inPlay(page);
-    await page.waitForFunction(() => !document.getElementById('loading'), null, { timeout: 60000 });
+    await page.waitForFunction(() => !window.T?.ui?.open().over.includes('loading'), null, { timeout: 60000 });
     const slot = (o.got.filter((m) => m.t === 'pl').flatMap((m) => (m as S2C & { t: 'pl' }).add ?? []).find((q) => q.name === 'Pia'))?.slot;
     assert.ok(slot, 'the other player was told of Pia');
     const parks = (): number => o.got.filter((m) => m.t === 'pl' && !!(m as S2C & { t: 'pl' }).del?.includes(slot)).length;
@@ -364,7 +395,7 @@ test('on a server the pause menu keeps the player in the world, asks no save of 
     const paused = Date.now();
     await said(page, 'Paused');
     await new Promise((ok) => setTimeout(ok, 6500));
-    const line = await page.locator('#menu .saved').innerText();
+    const line = (await page.evaluate(() => window.T!.ui!.text('pause.saved'))).join(' ');
     if (/Saving|Could not save/.test(line)) problems.push(`the pause screen waits on a save the server never answers: "${line}"`);
     await new Promise((ok) => setTimeout(ok, Math.max(0, paused + 34 * S - Date.now())));
     if (parks()) problems.push('the paused player was parked for idling');
@@ -373,8 +404,8 @@ test('on a server the pause menu keeps the player in the world, asks no save of 
     // the game's own handler runs first: what it asked of the browser is in the event when this one sees it
     await page.evaluate(() => addEventListener('beforeunload', (e) => sessionStorage.setItem('asked', String(e.defaultPrevented))));
     const quit = Date.now(), before = parks();
-    await page.getByRole('button', { name: 'Save and quit to title' }).click();
-    await page.getByRole('button', { name: 'Join Peopls Craft' }).waitFor({ timeout: 20000 });
+    await press(page, 'btn:leave');
+    await page.waitForFunction(() => window.T?.ui?.open().title && !!window.T.ui.rect('btn:join'), null, { timeout: 20000 });
     const took = Date.now() - quit;
     if (took > 3000) problems.push(`quitting to the title took ${took} ms`);
     if (dialogs.length || await page.evaluate(() => sessionStorage.getItem('asked')) !== 'false') problems.push('leaving asked to stay for changes that may not be saved');

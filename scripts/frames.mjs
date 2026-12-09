@@ -7,6 +7,7 @@
 //                                 nothing drives it the world and the client both stand still with W held; while the
 //                                 harness drives it (`T.run`, `T.cmd`) both move, and the host keeps the client's body
 //                                 where the client has it.
+import { titleUi } from './titleui.mjs';
 import { driver } from './golden/golden.mjs';
 
 export const query = '';
@@ -40,7 +41,7 @@ export async function run({ page, origin, log, extra }) {
   const res = {};
   for (const [name, q] of [['thread', ''], ['worker', '&worker']]) {
     await page.goto(`${origin}/?quick=frames&fresh${q}${extra}`, { waitUntil: 'load' });
-    await page.waitForFunction(() => window.T, null, { timeout: 60000 });
+    await page.waitForFunction(() => window.T?.game, null, { timeout: 60000 });
     const r = await page.evaluate(async ([src, n]) => {
       if (!(await T.loaded())) throw new Error('the world did not load');
       T.grab(true);
@@ -51,10 +52,9 @@ export async function run({ page, origin, log, extra }) {
   }
 
   await page.goto(`${origin}/${extra ? '?' + extra.slice(1) : ''}`, { waitUntil: 'load' });
-  await page.click('button:has-text("Begin"), button:has-text("New world")');
-  await page.fill('input[placeholder="World name"]', 'Frames');
-  await page.fill('input[placeholder^="Seed"]', 'frames');
-  await page.click('button:has-text("Create world")');
+  const title = titleUi(page);
+  await title.home();
+  await title.newWorld('Frames', 'frames');
   const d = driver(page, log);
   await d.boot(); await d.grab();
   if ((await d.ev(() => T.game.session.transport.kind)) !== 'worker') throw new Error('a world from the title menu is not on the worker transport');

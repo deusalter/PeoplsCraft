@@ -30,13 +30,17 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+/** The marks of the text face that a line may hold by name, as `{lmb} lay out`. */
+const FACE_MARKS = new Set(['{lmb}', '{rmb}', '{mmb}', '{shift}']);
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const TEXT = path.join(HERE, 'text');
 const NAMES = path.join(HERE, '..', 'names.json');
 const ASSIGNMENTS = ['items-a', 'items-b', 'creatures', 'people', 'system', 'sites',
   // step 5 (docs/rpg/DESIGN.md 0.8): one file for each part's lines
-  'rpg-harm', 'rpg-skills', 'rpg-gear', 'rpg-standing', 'rpg-asks', 'rpg-elders', 'rpg-stores', 'rpg-map', 'rpg-turn', 'rpg-stones'];
+  'rpg-harm', 'rpg-skills', 'rpg-gear', 'rpg-standing', 'rpg-asks', 'rpg-elders', 'rpg-stores', 'rpg-map', 'rpg-turn', 'rpg-stones',
+  // step 6 (docs/ui/WIRING.md 1.8): the drawn interface's words, one file to each builder
+  'ui-core', 'ui-benches', 'ui-books', 'ui-crew', 'ui-menus'];
 /** An entry of step 5 that the source does not read yet waits for the part that builds it: it is not missing. */
 const waits = (e) => e.planned && e.assign.startsWith('rpg-');
 
@@ -198,7 +202,9 @@ export function lint(surfaces, names, files, only = null) {
       if (s !== s.trim()) bad(file, key, 'spaces', 'a space at the start or the end');
       if (/ {2,}/.test(s)) bad(file, key, 'spaces', 'two spaces together');
       // slots
-      const have = s.match(/\{[^{}]*\}/g) ?? [], slots = e.slots ?? [];
+      // the face's marks written by name (src/ui/kit/font/text.ts): a hint writes the mouse and Shift as the marks every
+      // window draws, never as words, and they are letters of the line, not slots the code fills
+      const have = (s.match(/\{[^{}]*\}/g) ?? []).filter((h) => !FACE_MARKS.has(h)), slots = e.slots ?? [];
       for (const sl of slots) { const c = have.filter((h) => h === sl).length; if (c !== 1) bad(file, key, 'slots', `${sl} must be in the text once; it is there ${c} times`); }
       for (const h of new Set(have)) if (!slots.includes(h)) bad(file, key, 'slots', `${h} is no slot of this entry${slots.length ? ` (its slots: ${slots.join(' ')})` : ''}`);
       if (/[{}]/.test(s.replace(/\{[^{}]*\}/g, ''))) bad(file, key, 'slots', 'a brace without its pair');
@@ -277,7 +283,7 @@ function selftest() {
     'items-a.json': { 'gear.desc:j': 'Flint on a shaft, fletched with grouse feather.' }, 'sites.json': { 'site.sight:i': 'Single dressed stones run out from the shore and stop.',
       'codex.read:n': 'Iron bars lay in the floor, so born hunters failed here, it seems.' },
     // the ten files of step 5, empty until their parts write in them
-    ...Object.fromEntries(ASSIGNMENTS.filter((a) => a.startsWith('rpg-')).map((a) => [a + '.json', {}])),
+    ...Object.fromEntries(ASSIGNMENTS.filter((a) => a.startsWith('rpg-') || a.startsWith('ui-')).map((a) => [a + '.json', {}])),
   };
   const run = (change) => {
     const f = JSON.parse(JSON.stringify(good)); const raw = new Map();

@@ -89,9 +89,9 @@ function paintSlabButton(s: Surface, w: number, h: number, label: string, live: 
   outline(s, 0, 0, w, h, !disabled && live.focus && !live.hover ? 'salt' : 'root.0');
   let drop = 0;
   if (disabled) {
-    // Flat, with no light row: on stone and timber a face of `dk`, a step under the slab's shade, so that it never
-    // stands in the face of a menu's enabled button (`stone.sh` under salt), which a disabled Travel was read as.
-    s.fill(1, 1, w - 2, h - 2, tone(ramp, ramp === 'clay' ? 'sh' : 'dk'));
+    // Flat, with no light row and no shade: the button's own face tone across, so that it reads as a stone not to be
+    // pressed. A face of `dk` read as a button held down, which on a small square "+" is just what pressed looks like.
+    s.fill(1, 1, w - 2, h - 2, tone(ramp, 'face'));
   } else if (pressed) {
     bevel(s, w, h, tone(ramp, 'dk'), tone(ramp, 'sh'), tone(ramp, 'sh'), tone(ramp, 'face'), null);
     drop = 1;
@@ -99,10 +99,9 @@ function paintSlabButton(s: Surface, w: number, h: number, label: string, live: 
     bevel(s, w, h, tone(ramp, 'hi'), null, tone(ramp, live.hover ? 'lt' : 'face'), tone(ramp, ramp === 'timber' ? 'pit' : 'dk'), null);
   }
   const t = cut(label, w - 4);
-  // Disabled on stone or timber the label is the slab's own face tone on the flat dark face, grey as the tradition
-  // writes a disabled label: faded ink on it could not be read, and salt made it an enabled menu button. On clay faded
-  // ink still reads.
-  const off: Colour = ramp === 'clay' ? 'ink.faded' : tone(ramp, 'face');
+  // Disabled the label is the ramp's `dk` on the flat face (2.9 to 1 on stone), greyed as the tradition writes a
+  // disabled label; on clay faded ink, which reads there.
+  const off: Colour = ramp === 'clay' ? 'ink.faded' : tone(ramp, 'dk');
   if (t) s.text(t, centreX(t, 0, w) + drop, Math.floor((h - 9) / 2) + drop, disabled ? off : warn ? 'blood.dk' : 'ink');
 }
 
@@ -148,6 +147,7 @@ export function button(o: ButtonOpts): Node {
     id: o.id, x: o.x, y: o.y, w: o.w, h,
     focus: !o.disabled,
     takes: true,
+    read: { label: o.label, disabled: !!o.disabled },
     paint: (s, live) => paintButton(s, o.w, h, o.label, lv(live, o.force), o.disabled, o.ramp, o.warn),
     tip: o.tip,
     on: o.disabled ? undefined : { click: () => o.onPress?.() },

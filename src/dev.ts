@@ -98,6 +98,7 @@ export function installDevTools(game: Game, where: { sim?: Sim; ask: (src: strin
       await T.run(60); game.paused = was; await T.run(300);
     },
   };
-  (window as any).T = T;
+  // the interface's readout may already stand on `T` (src/ui/play/readout.ts): the tools join it
+  (window as any).T = Object.assign((window as any).T ?? {}, T);
   (window as any).game = game;
 }

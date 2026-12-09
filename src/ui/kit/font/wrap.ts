@@ -32,31 +32,64 @@ function ellipsize(ts: readonly Token[], width: number, face: Face): string {
 
 export interface Line { text: string; /** The first line of a paragraph after the first, which stands 4 lower. */ para: boolean }
 
-/** Wraps text at spaces to `width`; a word longer than a line is broken at a glyph. `\n` starts a paragraph. */
+/**
+ * Wraps text at spaces to `width`; a word longer than a line is broken at a glyph. `\n` starts a paragraph. A paragraph
+ * that would end on a word alone is wrapped narrower, to as many lines, so that its last line holds two words: "pack"
+ * alone under "No Recall Stone in the" read as a fault.
+ */
 export function wrap(str: string, width: number, face: Face = TEXT): Line[] {
   const out: Line[] = [];
   str.split('\n').forEach((para, pi) => {
-    const words = para.split(' ').filter((w, i, a) => w !== '' || (i === 0 && a.length === 1));
-    let line: Token[] = [];
-    let first = true;
-    const push = () => { out.push({ text: joinSrc(line), para: first && pi > 0 }); first = false; line = []; };
-    const space = tokens(' ', face);
-    for (const word of words) {
-      let wt = tokens(word, face);
-      const joined = line.length ? [...line, ...space, ...wt] : wt;
-      if (widthOf(joined, face) <= width) { line = joined; continue; }
-      if (line.length) push();
-      while (widthOf(wt, face) > width) {
-        const n = Math.max(1, fitCount(wt, width, face));
-        line = wt.slice(0, n);
-        push();
-        wt = wt.slice(n);
+    let lines = wrapPara(para, width, face);
+    const lone = (ls: string[]): boolean => ls.length > 1 && !ls[ls.length - 1].includes(' ') && ls[ls.length - 2].includes(' ');
+    if (lone(lines)) {
+      for (let w = width - 1; w >= Math.ceil((width * 2) / 3); w--) {
+        const t = wrapPara(para, w, face);
+        if (t.length > lines.length) break;
+        if (!lone(t)) { lines = t; break; }
       }
-      line = wt;
     }
-    push();
+    lines.forEach((text, i) => out.push({ text, para: i === 0 && pi > 0 }));
   });
   return out;
+}
+
+function wrapPara(para: string, width: number, face: Face): string[] {
+  const out: string[] = [];
+  const words = para.split(' ').filter((w, i, a) => w !== '' || (i === 0 && a.length === 1));
+  let line: Token[] = [];
+  const push = () => { out.push(joinSrc(line)); line = []; };
+  const space = tokens(' ', face);
+  for (const word of words) {
+    let wt = tokens(word, face);
+    const joined = line.length ? [...line, ...space, ...wt] : wt;
+    if (widthOf(joined, face) <= width) { line = joined; continue; }
+    if (line.length) push();
+    while (widthOf(wt, face) > width) {
+      const n = Math.max(1, fitCount(wt, width, face));
+      line = wt.slice(0, n);
+      push();
+      wt = wt.slice(n);
+    }
+    line = wt;
+  }
+  push();
+  return out;
+}
+
+/**
+ * Wraps text to as few lines as `width` gives, each as near the same length as it can be: the narrowest width that
+ * keeps the line count. For a few centred lines, where "could take." alone under a full line read as a stray end.
+ */
+export function balanced(str: string, width: number, face: Face = TEXT): Line[] {
+  const n = wrap(str, width, face).length;
+  if (n < 2) return wrap(str, width, face);
+  let lo = Math.ceil(width / n), hi = width;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (wrap(str, mid, face).length <= n) hi = mid; else lo = mid + 1;
+  }
+  return wrap(str, hi, face);
 }
 
 export interface Box { lines: { text: string; y: number }[]; h: number }

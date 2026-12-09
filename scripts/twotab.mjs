@@ -13,6 +13,7 @@
 export const query = 'gallery=icons';
 
 /** Runs in a page with no game script: the database as the build before stage 2 made it, with one world never saved. */
+import { titleUi } from './titleui.mjs';
 async function holdV1() {
   const db = await new Promise((res, rej) => {
     const r = indexedDB.open('cairnlight', 1);
@@ -46,23 +47,30 @@ export async function run({ page, ctx, origin, log, extra, errors }) {
 
   p['old.version'] = await page.evaluate(holdV1);
   const b = await open();
-  await b.waitForFunction(() => /close it to continue/.test(document.querySelector('#loading .msg')?.textContent ?? ''), null, { timeout: 15000 });
-  p['blocked.says'] = await b.evaluate(() => document.querySelector('#loading .msg').textContent);
+  const said = () => (window.T?.ui?.text('loading') ?? []).join(' ');
+  await b.waitForFunction((f) => /Close it to go on/.test(new Function('return ' + f)()()), said.toString(), { timeout: 15000 });
+  p['blocked.says'] = await b.evaluate(said);
   await b.waitForTimeout(1500);
-  p['blocked.stillWaiting'] = await b.evaluate(() => !document.querySelector('#menu') && !!document.querySelector('#loading'));
+  p['blocked.stillWaiting'] = await b.evaluate(() => !window.T.ui.open().title && window.T.ui.text('loading').length > 0);
   lap('the game waits for the old tab');
   await page.close();
-  await b.waitForSelector('.world:has-text("Old world")', { timeout: 15000 });
+  const tb = titleUi(b);
+  await tb.home(15000);
+  await tb.press('btn:worlds');
+  await tb.row('Old world', 15000);
   p['upgraded.menuLists'] = true;
   p['upgraded.version'] = await b.evaluate(version);
   lap('the old tab closed: the menu lists the old world');
 
-  await b.click('.world:has-text("Old world")');
-  await b.waitForFunction(() => window.T, null, { timeout: 60000 });
+  await tb.play('Old world');
+  await tb.inGame();
   p['play.loaded'] = await b.evaluate(() => T.loaded());
   p['play.worker'] = await b.evaluate(() => T.game.session.transport.kind);
   const c = await open();
-  await c.waitForSelector('.world:has-text("Old world")', { timeout: 15000 });
+  const tc = titleUi(c);
+  await tc.home(15000);
+  await tc.press('btn:worlds');
+  await tc.row('Old world', 15000);
   p['second.lists'] = true;
   p['play.saved'] = await b.evaluate(async () => { T.grab(true); await T.cmd('give stick 3'); const was = T.game.lastSave; await T.game.save(); return T.game.lastSave > was; });
   await c.close();
@@ -74,15 +82,15 @@ export async function run({ page, ctx, origin, log, extra, errors }) {
   await d.close();
   lap('a newer build upgraded the database while the world was open');
   const e = await open();
-  await e.waitForSelector('#menu .warn', { timeout: 15000 });
-  p['newer.menu'] = await e.evaluate(() => document.querySelector('#menu .warn').textContent);
-  await e.click('button:has-text("Begin"), button:has-text("New world")');
-  await e.click('button:has-text("Create world")');
-  await e.waitForFunction(() => window.T, null, { timeout: 60000 });
+  const te = titleUi(e);
+  await te.ready('title.warn', 15000);
+  p['newer.menu'] = await e.evaluate(() => window.T.ui.text('title.warn').join(' '));
+  await te.newWorld();
+  await te.inGame();
   // the banner is shown as the world comes into play and then gives way to the world's name: every one shown is kept
   await e.evaluate(() => { const h = T.game.hud, show = h.showBanner.bind(h); window.banners = []; h.showBanner = (t, sub, c) => { window.banners.push([t, sub]); show(t, sub, c); }; });
   await e.evaluate(() => T.loaded());
-  p['newer.banner'] = await e.evaluate(() => (window.banners.find(([t]) => t === 'Saving is unavailable') ?? [null, null])[1]);
+  p['newer.banner'] = await e.evaluate(() => (window.banners.find(([, sub]) => /newer version/.test(sub ?? '')) ?? [null, null])[1]);
   p['newer.agree'] = /newer version/.test(p['newer.menu']) && /newer version/.test(p['newer.banner']);
   lap('a tab of this build says a newer version saved these worlds, in the menu and in the game');
   return p;
@@ -90,7 +98,7 @@ export async function run({ page, ctx, origin, log, extra, errors }) {
 
 export const expect = {
   'old.version': 1,
-  'blocked.says': 'Another tab holds this game open: close it to continue.',
+  'blocked.says': 'Another tab has this game open. Close it to go on.',
   'blocked.stillWaiting': true,
   'upgraded.menuLists': true, 'upgraded.version': 2,
   'play.loaded': true, 'play.worker': 'worker', 'second.lists': true, 'play.saved': true,

@@ -1,27 +1,9 @@
 // Sample settings: the four tabs of section 6, Settings, with plausible values. Each tab fills the ten rows the slab
 // shows; Sound and Interface carry rows the game has yet to wire (the mixer's channels, the HUD's parts).
 
-/** A switch is on or off; a measure has whole steps between two ends; a choice steps through its values. */
-export type Setting = (
-  | { kind: 'switch'; key: string; label: string; on: boolean }
-  | {
-    kind: 'measure'; key: string; label: string; min: number; max: number; step: number; value: number; unit?: string;
-    /** The word written at the bottom of the range, as "Off" for a volume. */
-    zero?: string;
-    /** Written as a figure out of its top, "9 of 10", so that a lone digit is not wondered at. */
-    outOf?: boolean;
-  }
-  | {
-    kind: 'choice'; key: string; label: string; values: string[]; at: number;
-    /** Shows what the choice does on the screen while its button is hovered or focused. */
-    peek?: 'chat';
-  }
-) & {
-  /** One plain line under the label's name in its tooltip, for a label that is a term of the trade. */
-  tip?: string;
-};
+import type { Setting, SettingsTab } from '../screens/menus/settings';
 
-export interface SettingsTab { key: string; name: string; icon: string; rows: Setting[] }
+export type { Setting, SettingsTab };
 
 export const SETTINGS: SettingsTab[] = [
   {

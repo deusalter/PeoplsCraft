@@ -16,7 +16,7 @@
  "toast:fitted_loose": "The stone gives.",
  "toast:fitted_sets": "The stone has set again.",
  "toast:share": "Your share: {items}.",
- "toast:lees_taken": "{n} coins of lees.",
+ "toast:lees_taken": "Took {n} lees.",
  "toast:jar_gone": "The jar is gone. Someone opened this first.",
  "toast:store_quiet": "The store is quiet. {n} experience.",
  "banner:flood": "The sea is coming in."

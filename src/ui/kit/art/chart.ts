@@ -54,14 +54,16 @@ export const GATE_MARK = coded([
   'KKKKKKK',
 ], 'chart.gate');
 
+// A wedge notched at its back, the way one faces at its point: drawn as a roof over a square foot it was the house
+// mark, and read as a place and not as oneself.
 const ARROW_UP = [
   '...K...',
   '..KcK..',
+  '..KcK..',
   '.KcccK.',
-  'KcccccK',
-  'KKcccKK',
   '.KcccK.',
-  '.KKKKK.',
+  'KccKccK',
+  'KKK.KKK',
 ];
 
 /** Turns rows a quarter clockwise; the art is redrawn, never the picture turned when it is drawn. */
@@ -101,7 +103,23 @@ const TUFT: Mark = [[0, 0, 'growth.dk'], [2, 0, 'growth.dk'], [1, 1, 'growth.dk'
 const HOOK: Mark = [[0, 0, 'growth.dk'], [1, 0, 'growth.dk'], [1, 1, 'growth.dk']];
 const BLADE: Mark = [[0, 0, 'growth.dk'], [0, 1, 'growth.dk']];
 
-export const MAP_TEXTURE: Partial<Record<MapKind, Texture>> = {
+/** A fir seen from above, 3 by 4, for cold ground. */
+const FIR: Mark = [[1, 0, 'growth.dk'], [0, 1, 'growth.dk'], [1, 1, 'growth.dk'], [2, 1, 'root.1'], [0, 2, 'growth.dk'], [1, 2, 'growth.dk'], [2, 2, 'root.1'], [1, 3, 'root.1']];
+/** A crack in rock: a step of stone.sh 3 long. */
+const CRACK: Mark = [[0, 0, 'stone.sh'], [1, 0, 'stone.sh'], [1, 1, 'stone.sh'], [2, 1, 'stone.sh']];
+const CRACK_UP: Mark = [[0, 1, 'stone.sh'], [1, 1, 'stone.sh'], [1, 0, 'stone.sh'], [2, 0, 'stone.sh']];
+
+/** Kinds of the realm that are not one of the mock's: cold ground (taiga, tundra). */
+export type MarkKind = MapKind | 'cold';
+
+export const MAP_TEXTURE: Partial<Record<MarkKind, Texture>> = {
+  // Cold ground: firs 3 by 4 in growth.dk with root.1 on their right and foot, half the points bare. Plain stone.lt read
+  // as a blank sheet beside the forest.
+  cold: { px: 7, py: 6, mark: FIR, jitter: 2, bare: 2 },
+  // Rock: a crack of stone.sh stepping down or up.
+  stone: { px: 9, py: 7, mark: CRACK, marks: [CRACK, CRACK_UP], jitter: 3, bare: 3 },
+  // Snow: a drift, a dash of stone.lt 2 long.
+  snow: { px: 9, py: 6, mark: [[0, 0, 'stone.lt'], [1, 0, 'stone.lt']], jitter: 2, bare: 3 },
   // A tuft 3 by 2, a hook 2 by 2 or a blade 1 by 2, in growth.dk, up to 3 off the point; a third of the points bare.
   grass: { px: 8, py: 6, mark: TUFT, marks: [TUFT, HOOK, BLADE], jitter: 3, bare: 3 },
   // A grain of darker sand.
@@ -125,24 +143,26 @@ export const MAP_SHORE: Colour = 'clay.lt';
  * outline, each a face of `root.1` with a lip of `root.2` along its top and left where the light falls, and a joint of
  * `root.0` along its bottom and right. It is darker than the ground tile of the menus, laid as rubble and not in
  * courses, so that the chart is never read as one of them; a flat field of root.1 left the plan floating in a void.
+ * Ten stones, several running over the tile's edges, and no joint crossing the whole tile: with six stones and three
+ * joints across it, repeated it read as coursed brickwork.
  */
 const ROCK_STONES = [
-  'AAAAAAABBBBBBBBB',
-  'AAAAAAABBBBBBBBB',
-  'AAAAAAABBBBBBBBB',
-  'AAAAAAABBBBBBBBB',
-  'AAAAAAABBBBBBBBB',
-  'CCCAAAABBBBBBBBB',
-  'CCCCCCCDDDDDDBBB',
-  'CCCCCCCDDDDDDDDD',
-  'CCCCCCCDDDDDDDDD',
-  'CCCCCCCDDDDDDDDD',
-  'CCCCCCCDDDDDDDDD',
-  'EEEEECCDDDDDDDDD',
-  'EEEEEEEEEEFFFFFF',
-  'EEEEEEEEEEFFFFFF',
-  'EEEEEEEEEEFFFFFF',
-  'EEEEEEEEEEFFFFFF',
+  'AAAABBBBBBCCCCCA',
+  'AAAABBBBBBCCCCCA',
+  'AAAABBBBBBCCCCCA',
+  'DDAABBBBBBCCCCCD',
+  'DDDDEEEBBBCCCCDD',
+  'DDDDEEEEEEFFFFDD',
+  'DDDDEEEEEEFFFFDD',
+  'DDDDEEEEEEFFFFDD',
+  'GGGDEEEEEEFFFFHH',
+  'GGGGGGIIIIFFFFHH',
+  'GGGGGGIIIIIIHHHH',
+  'GGGGGGIIIIIIHHHH',
+  'GGGGGGIIIIIIHHHH',
+  'AGGGGJJJIIIIHHHA',
+  'AAAAJJJJJJJCCCCA',
+  'AAAAJJJJJJJCCCCA',
 ];
 
 function rockRows(): string[] {

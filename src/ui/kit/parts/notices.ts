@@ -1,7 +1,8 @@
-import { FRAMED_PLATE, HARM_PLATE } from '../art/slab';
+import { ROAD_MARK } from '../art/marks';
+import { FRAMED_PLATE, HARM_PLATE, PLATE } from '../art/slab';
 import { SMALL } from '../font/face';
 import { centreX, clock, measure } from '../font/measure';
-import { box, cut } from '../font/wrap';
+import { box, cut, wrap } from '../font/wrap';
 import type { Node } from '../node';
 import { type Colour, GRADES } from '../palette';
 import { paintStrip } from './hud';
@@ -50,10 +51,23 @@ export function toastTitle(frame: Colour): Colour {
   }
 }
 
-/** A toast's height: 32, or 42 when its second line wraps onto a third. */
-export function toastHeight(o: Pick<ToastOpts, 'line'>): number {
-  return o.line && box(o.line, TOAST_TEXT, 2).lines.length > 1 ? TOAST_H + 10 : TOAST_H;
+/** A toast with one line and no icon: the title's row and the slab's edges, so no empty row stands under it. */
+export const TOAST_LOW = 20;
+
+/** A toast of one line with its icon: the icon's 16 with 4 above and under it on the face, the title beside it. */
+export const TOAST_ONE = 24;
+
+/**
+ * A toast's height: 20 with one line and no icon, 24 with one line and its icon, 32 with two lines, 42 when its
+ * second line wraps. At 32 for one line every notice was a slab a quarter of the right column tall.
+ */
+export function toastHeight(o: Pick<ToastOpts, 'line' | 'icon'>): number {
+  if (!o.line) return o.icon ? TOAST_ONE : TOAST_LOW;
+  return o.line && box(o.line, textW(o), 2).lines.length > 1 ? TOAST_H + 10 : TOAST_H;
 }
+
+/** Without an icon the words take its place: they start at 8 and run 22 further. */
+const textW = (o: Pick<ToastOpts, 'icon'>): number => TOAST_TEXT + (o.icon ? 0 : 22);
 
 /**
  * A toast (5.17): a small clay slab 160 wide handed in from the right, opaque, with the outline cut at its corners, a
@@ -73,9 +87,11 @@ export function toast(o: ToastOpts): Node {
       s.fill(1, 1, w - 3, 1, 'salt'); s.fill(1, 2, 1, h - 4, 'salt');
       s.fill(2, h - 3, w - 3, 1, 'clay.sh'); s.fill(w - 3, 2, 1, h - 4, 'clay.sh');
       s.fill(1, h - 2, w - 2, 1, 'clay.pit'); s.fill(w - 2, 1, 1, h - 2, 'clay.pit');
-      if (o.icon) s.icon(o.icon, 8, 8);
-      s.text(cut(o.title, TOAST_TEXT), 30, 7, toastTitle(o.frame));
-      if (o.line) for (const l of box(o.line, TOAST_TEXT, 2).lines) s.text(l.text, 30, 18 + l.y, 'ink');
+      if (o.icon) s.icon(o.icon, 8, h === TOAST_ONE ? 4 : 8);
+      const x = o.icon ? 30 : 8, tw = textW(o);
+      // a slab of one line holds its title in the middle of its face: 6 down, as the edge below is 3 deep
+      s.text(cut(o.title, tw), x, h === TOAST_LOW ? 6 : 7, toastTitle(o.frame));
+      if (o.line) for (const l of box(o.line, tw, 2).lines) s.text(l.text, x, 18 + l.y, 'ink');
     },
   };
 }
@@ -88,8 +104,15 @@ export interface BossOpts {
   marks?: number[];
   /** The part just lost, still lit in `ember.lt`. */
   was?: number;
-  /** A world event's strip of the time left: thin, in `blood` or `violet.lt`. */
-  event?: 'blood' | 'violet';
+  /** A world event's strip of the time left: thin, in `blood` or `violet.lt`; `arm` the hand on a held great stone. */
+  event?: 'blood' | 'violet' | 'arm';
+  /** An older animal's strip: whole like a great feeder's, in ember, so that the two bars of a fight are told apart. */
+  elder?: boolean;
+  /** A held stone's roads, right-aligned on the name row (docs/ui/WIRING.md 3.6): the road mark and how many are still
+   *  to come by them all, in ember.lt while one stands at a road. The name is cut 4 short of the plate. */
+  roads?: { n: number; here: boolean };
+  /** The strip's segments, 10 unless a count is told by them: a raid's packs, one segment to each. */
+  segments?: number;
 }
 
 const BOSS_W = 182;
@@ -100,10 +123,21 @@ export function bossBar(o: BossOpts): Node {
   return {
     x: o.x, y: o.y, w: BOSS_W, h: 22,
     paint: (s) => {
-      const t = cut(o.name, BOSS_W);
-      s.text(t, centreX(t, 0, BOSS_W), 0, 'salt', true);
-      const tones: [Colour, Colour, Colour] = o.event === 'violet' ? ['violet.lt', 'violet.lt', 'violet.dk'] : ['blood.lt', 'blood', 'blood.dk'];
-      paintStrip(s, { x: 0, y: 0, w: BOSS_W, f: o.f, was: o.was, tones, segments: 10, thin }, 0, 13);
+      if (o.roads) {
+        // The roads on a plate of their own at the right of the name row: the chart's road mark and one count, as the
+        // pickup feed sets a thing's icon and its number. "N0 E1 S0 W2", letters run into counts, read as a line of
+        // debug output; "3 to come by road" in words cut the stone's name to "Maruhar Alta…".
+        const t = String(o.roads.n), pw = 2 + ROAD_MARK.w + 3 + measure(t) + 3, px = BOSS_W - pw;
+        s.text(cut(o.name, px - 4), 0, 0, 'salt', true);
+        s.fill(px + 1, 0, pw - 2, 11, 'root.1'); s.fill(px, 1, pw, 9, 'root.1');
+        s.map(ROAD_MARK, px + 2, 2);
+        s.text(t, px + 2 + ROAD_MARK.w + 3, 0, o.roads.here ? 'ember.lt' : 'salt', false);
+      } else {
+        const t = cut(o.name, BOSS_W);
+        s.text(t, centreX(t, 0, BOSS_W), 0, 'salt', true);
+      }
+      const tones: [Colour, Colour, Colour] = o.event === 'violet' ? ['violet.lt', 'violet.lt', 'violet.dk'] : o.event === 'arm' ? ['arm.lt', 'arm', 'arm.dk'] : o.elder ? ['ember.lt', 'ember', 'ember.dk'] : ['blood.lt', 'blood', 'blood.dk'];
+      paintStrip(s, { x: 0, y: 0, w: BOSS_W, f: o.f, was: o.was, tones, segments: o.segments ?? 10, thin, unlitLine: o.event ? 'root.3' : undefined }, 0, 13);
       // Inside the strip only, over its lit or unlit rows: ticks standing 2 out above and below read as stray pixels and
       // reached into the next bar's name line.
       const h = thin ? 5 : 7;
@@ -115,7 +149,45 @@ export function bossBar(o: BossOpts): Node {
   };
 }
 
-export interface StatusOpts { x: number; y: number; icon: string; good: boolean; seconds: number }
+/** The held strip's hand in a chip: 20 wide, as long as two of a bar's segments. */
+const CHIP_STRIP = 20;
+
+/** The width of a held stone's chip (5.18) with `n` still to come by its roads. */
+export function heldChipWidth(n: number): number {
+  return 3 + CHIP_STRIP + 3 + ROAD_MARK.w + 3 + measure(String(n)) + 3;
+}
+
+/**
+ * A held stone's strip folded beside the compass while a great feeder's or an older animal's bar stands (5.18): a
+ * plate 12 tall as the compass's, the sitter's hand as a thin strip in arm, then the road mark and its count. Its
+ * name is left to the column it gave up: in a fight the compass, two bars and the held strip filled a third of the
+ * stage's height.
+ */
+export function heldChip(o: { x: number; y: number; f: number; roads: { n: number; here: boolean } }): Node {
+  const t = String(o.roads.n), w = heldChipWidth(o.roads.n);
+  return {
+    x: o.x, y: o.y, w, h: 12,
+    paint: (s) => {
+      s.nine(PLATE, 0, 0, w, 12);
+      // laid over the compass's last column: that column is outline from top to foot, as the night's compartment's
+      s.fill(0, 0, 1, 12, 'root.0');
+      paintStrip(s, { x: 0, y: 0, w: CHIP_STRIP, f: o.f, tones: ['arm.lt', 'arm', 'arm.dk'], segments: 2, thin: true, unlitLine: 'root.3' }, 3, 3);
+      const mx = 3 + CHIP_STRIP + 3;
+      s.map(ROAD_MARK, mx, 2);
+      s.text(t, mx + ROAD_MARK.w + 3, 1, o.roads.here ? 'ember.lt' : 'salt', false);
+    },
+  };
+}
+
+export interface StatusOpts {
+  x: number; y: number; icon: string; good: boolean;
+  /** The time left; null for a state counted in stacks or with no end. */
+  seconds: number | null;
+  /** A state counted in stacks: its count at the frame's bottom right, as a slot's. */
+  stacks?: number;
+  /** The fifth frame of more than five: "+3" in place of a state. */
+  more?: number;
+}
 
 /** Whether a timer in its last ten seconds is lit: on for half a second, off for half, held lit for the first three. */
 export const blinkOn = (t: number): boolean => t < 3 || Math.floor(t * 2) % 2 === 0;
@@ -124,16 +196,35 @@ export const blinkOn = (t: number): boolean => t < 3 || Math.floor(t * 2) % 2 ==
  * A status frame (5.18): a dark plate 18 by 18 framed in growth for a help, or in blood with its frame's corners cut
  * for a harm, the time left under it in the small face, blinking in blood.lt for the last ten seconds.
  */
+/** The mark of a state with no time left to count, 7 by 4: a loop closed on itself. */
+const LOOP = ['.##.##.', '#..#..#', '#..#..#', '.##.##.'];
+
 /** A status frame with the plate of its time: the frame 18, 2 clear, the plate 7. */
 export const STATUS_H = 27;
 
 export function statusFrame(o: StatusOpts): Node {
-  const last = o.seconds <= 10;
+  const last = o.seconds !== null && o.seconds <= 10 && !o.more;
   return {
     x: o.x, y: o.y, w: 18, h: STATUS_H, anim: last || undefined,
     paint: (s, live) => {
       s.nine(o.good ? FRAMED_PLATE : HARM_PLATE, 0, 0, 18, 18, { tint: o.good ? 'growth' : 'blood' });
+      if (o.more) { const m = `+${o.more}`; s.text(m, centreX(m, 0, 18, SMALL), 6, 'salt', false, SMALL); return; }
       s.icon(o.icon, 1, 1);
+      // the count in the small face on a badge of root.1 inside the plate's bottom right, clear of the frame: in the text
+      // face at the plate's edge it ran over the frame's right outline and past it
+      if (o.stacks !== undefined && o.stacks > 1) {
+        const n = String(o.stacks), w = measure(n, SMALL);
+        s.fill(14 - w, 9, w + 2, 7, 'root.1');
+        s.text(n, 15 - w, 10, 'salt', false, SMALL);
+      }
+      // A state with no end of its own (held while a thing is carried, or counted in stacks) has a loop on the plate
+      // where the time stands: a frame with no plate under it, alone among frames with their times, said nothing.
+      if (o.seconds === null) {
+        s.fill(2, 20, 14, 7, 'root.1');
+        s.fill(1, 21, 16, 5, 'root.1');
+        LOOP.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') s.fill(5 + i, 21 + j, 1, 1, 'salt'); });
+        return;
+      }
       if (last && !blinkOn(live.t)) return;
       // The time on a plate of its own, 16 by 7 with its corners left out, a unit in from either side of the frame so
       // that it hangs centred under it, 2 under the frame; no shadow. Bare on the world with a shadow, the shadow
@@ -147,23 +238,39 @@ export function statusFrame(o: StatusOpts): Node {
   };
 }
 
-export interface BannerOpts { x: number; y: number; frame: Colour; title: string; line?: string; /** The first line's colour when it means something other than the frame. */ colour?: Colour }
-
-export function bannerWidth(o: Pick<BannerOpts, 'title' | 'line'>): number {
-  return Math.max(measure(o.title), o.line ? measure(o.line) : 0) + 10;
+export interface BannerOpts {
+  x: number; y: number; frame: Colour; title: string; line?: string;
+  /** The first line's colour when it means something other than the frame. */
+  colour?: Colour;
+  /** The widest the banner may be: its second line wraps to rows 10 apart inside it. */
+  most?: number;
 }
+
+/** The banner's second line as rows within `most`. */
+function bannerRows(o: Pick<BannerOpts, 'line' | 'most'>): string[] {
+  if (!o.line) return [];
+  return o.most ? wrap(o.line, o.most - 10).map((l) => l.text) : [o.line];
+}
+
+export function bannerWidth(o: Pick<BannerOpts, 'title' | 'line' | 'most'>): number {
+  const w = Math.max(measure(o.title), ...bannerRows(o).map((r) => measure(r))) + 10;
+  return o.most ? Math.min(o.most, w) : w;
+}
+
+/** The banner's height: 24, and 10 more for each further row its second line wraps to. */
+export function bannerHeight(o: Pick<BannerOpts, 'line' | 'most'>): number { return 24 + Math.max(0, bannerRows(o).length - 1) * 10; }
 
 /** A banner (5.28): a framed dark plate 24 tall, as wide as its longer line plus 10; the first line in the frame's colour. */
 export function banner(o: BannerOpts): Node {
-  const w = bannerWidth(o);
+  const w = bannerWidth(o), h = bannerHeight(o), rows = bannerRows(o);
   return {
-    x: o.x, y: o.y, w, h: 24,
+    x: o.x, y: o.y, w, h,
     paint: (s) => {
-      s.nine(FRAMED_PLATE, 0, 0, w, 24, { tint: o.frame });
+      s.nine(FRAMED_PLATE, 0, 0, w, h, { tint: o.frame });
       // A descender's shadow would fall on the frame: the text is held inside it.
-      s.clip(2, 2, w - 4, 20);
-      s.text(o.title, 5, 2, o.colour ?? frameText(o.frame), true);
-      if (o.line) s.text(o.line, 5, 12, 'root.4', true);
+      s.clip(2, 2, w - 4, h - 4);
+      s.text(cut(o.title, w - 10), 5, 2, o.colour ?? frameText(o.frame), true);
+      rows.forEach((r, i) => s.text(r, 5, 12 + i * 10, 'root.4', true));
       s.unclip();
     },
   };
