@@ -137,8 +137,34 @@ class Play {
     this.log(`whole: ${ok} of ${this.rows.length} steps proved with ${this.crew.length} bot(s) in ${((performance.now() - this.t0) / 1000).toFixed(0)} s`);
     for (const r of this.rows) console.log(`ROW\t${r.ok ? 'proved' : 'NOT'}\t${r.name}\t${r.tick}\t${r.at.toFixed(0)}\t${r.detail.replace(/\s+/g, ' ').slice(0, 300)}`);
   }
+  /** A bot that fell is sent home and comes back to play; one that is hungry eats (a long road starves a bot that never does). */
+  async upkeep(q: Bot): Promise<void> {
+    if (q.invc.dead || q.invc.stats.dead) {
+      this.log(`${q.name} fell (${q.counts.deaths} deaths so far): sent home`);
+      q.respawn();
+      await q.until(() => !q.invc.dead && !q.invc.stats.dead && q.ready, 30000, 'back from death').catch(() => {});
+      await q.loaded().catch(() => {});
+    }
+    if (q.invc.stats.hunger >= 12 || q.invc.window) return;
+    if (!q.count('cooked_meat')) {
+      if (this.proved.has('cooked_meat')) await this.grant(q, 'cooked_meat', 8);
+      else if (q.dim === 0 && this.stations.has('forge1') && this.proved.has('raw_meat')) {
+        await this.need(q, 'raw_meat', 2);
+        if ((await this.smelt(q, 'forge1', 'raw_meat', 2)) > 0) { this.proved.add('cooked_meat'); await this.step('food', true, `${q.name}, hungry (${q.invc.stats.hunger.toFixed(0)}), roasts meat at the furnace`); }
+      } else return;
+    }
+    for (let i = 0; i < 4 && q.invc.stats.hunger < 17 && q.count('cooked_meat'); i++) {
+      if (!(await this.hold(q, 'cooked_meat'))) break;
+      const seq = q.invc.nextSeq();
+      q.invc.internal(seq, { o: '_slot', i: q.invc.inv.sel, n: 1 });
+      q.session.act({ t: 'item', seq, slot: q.invc.inv.sel });
+      await q.settle().catch(() => {});
+      await q.wait(700);
+    }
+  }
   /** Runs a part; a part that throws is a step not proved, and returns false. */
   async part(name: string, f: () => Promise<boolean | void>): Promise<boolean> {
+    for (const q of this.crew) await this.upkeep(q).catch((e: Error) => this.log(`upkeep: ${e.message}`));
     try {
       const r = await f();
       if (r === false) { if (!this.rows.some((q) => q.name === name)) await this.step(name, false, 'the part returned without proving it'); return false; }
@@ -628,6 +654,7 @@ class Play {
       const w = held ? item(held).weapon : undefined;
       let n = 0;
       while (performance.now() < end) {
+        if (q.invc.dead || q.invc.stats.dead) { await this.upkeep(q); if (q.dim !== d) return; }
         const m = (await this.ctx.mobs(d)).find((x) => x.id === id);
         if (!m) return;
         const def = MOB_LIST.find((x) => x.key === m.key)!;
@@ -649,9 +676,12 @@ class Play {
           continue;
         }
         if (held && q.invc.inv.slots[q.invc.inv.sel]?.k !== held && w?.style === 'melee') await this.hold(q, held);
-        const s = this.standNear(q, m.x + 1.2, m.y, m.z, 2, 4);
-        const at = s ? [s[0] + 0.5, s[1] + 0.02, s[2] + 0.5] : [m.x + 1.2, m.y + 0.1, m.z];
-        if (Math.hypot(q.body.x - m.x, q.body.y + EYE - (m.y + def.h / 2), q.body.z - m.z) > 2.8) await this.tpTo(q, at[0], at[1], at[2]).catch(() => {});
+        // one of the eight withdraws when nobody stands within its leash of its altar (7.9): never past it
+        let tx2 = m.x + 1.2, tz2 = m.z;
+        if (this.altar && Math.hypot(tx2 - this.altar[0], tz2 - this.altar[2]) > 70) { const k2 = 70 / Math.hypot(tx2 - this.altar[0], tz2 - this.altar[2]); tx2 = this.altar[0] + (tx2 - this.altar[0]) * k2; tz2 = this.altar[2] + (tz2 - this.altar[2]) * k2; }
+        const s = this.standNear(q, tx2, m.y, tz2, 2, 4);
+        // never set down in the air beside a flier: a fall hurts even a bot the host keeps from every other harm
+        if (s && Math.hypot(q.body.x - m.x, q.body.y + EYE - (m.y + def.h / 2), q.body.z - m.z) > 2.8) await this.tpTo(q, s[0] + 0.5, s[1] + 0.02, s[2] + 0.5).catch(() => {});
         if (q.mobs.some((x) => x.id === id)) q.attack(id);
         await q.wait(420);
       }
@@ -811,8 +841,17 @@ class Play {
   // ---- the eight ---------------------------------------------------------------------------------------------------
 
   readonly lastPos = new Map<number, Cell>();
+  /** The altar of the fight under way, whose leash a bot keeps inside. */
+  altar: Cell | null = null;
   /** One of the eight: the crew at its arena, the offering laid on the altar, the fight, the flag and each one's share. */
   async boss(n: number): Promise<boolean> {
+    for (let t = 1; ; t++) {
+      const r = await this.bossOnce(n, t);
+      if (r !== 'again' || t >= 3) return r === true;
+      this.log(`boss ${n}: try ${t + 1}`);
+    }
+  }
+  async bossOnce(n: number, tryN: number): Promise<boolean | 'again'> {
     const def = BOSSES[n - 1], dim = n === 4 ? 1 : n === 6 ? 2 : 0, { a, crew, ctx } = this;
     const offering = [...ITEMS.values()].find((i) => i.use === 'summon' + n)!.key;
     for (const q of crew) if (q.dim !== dim) throw new Error(`${q.name} is in realm ${q.dim}, not ${dim}`);
@@ -835,9 +874,28 @@ class Play {
     const t0 = performance.now(), id = m.id;
     const watch = setInterval(() => { void ctx.mobs(dim).then((l) => { const x = l.find((y) => y.id === id); if (x) this.lastPos.set(id, [x.x, x.y, x.z]); }).catch(() => {}); }, 700);
     let dead = false;
-    try { dead = await this.fight(crew, id, 25 * 60000, dim); } finally { clearInterval(watch); }
+    this.altar = alt;
+    try { dead = await this.fight(crew, id, 25 * 60000, dim); } finally { clearInterval(watch); this.altar = null; }
     const secs = (performance.now() - t0) / 1000;
-    if (!dead) return this.step(`boss:${n}`, false, `${def.name} still up after ${secs.toFixed(0)} s`);
+    const hostP = (await ctx.players()).map((p) => `${p.name} ${p.state} ${p.dead ? 'dead' : ''}`).join(', ');
+    if (!dead) return this.step(`boss:${n}`, false, `${def.name} still up after ${secs.toFixed(0)} s (${hostP})`);
+    await a.until(() => a.flags.has('boss:' + n), 10000, 'the flag').catch(() => {});
+    if (!a.flags.has('boss:' + n)) {
+      const why = `${def.name} left the fight after ${secs.toFixed(0)} s without dying: withdrawn (${this.said[0].slice(-3).join(' / ')}; ${hostP}; rej ${a.counts.rej}; deaths ${crew.map((q) => q.counts.deaths).join(' ')})`;
+      for (const q of crew) await this.upkeep(q);
+      // the offering comes back to the one who laid it when the fight is lost this way: the crew goes again
+      if (tryN < 3) {
+        this.log(why);
+        // a fall loses the offering (only a fight broken off by a link that drops gives it back): another is made at home
+        if (!a.count(offering)) {
+          for (const q of crew) if (q.dim !== 0) await this.cross(null, 0, dim === 1 ? 1 : 2).catch(() => false);
+          await this.home(a); await this.make(a, offering);
+        }
+        for (const q of crew) if (q.dim !== dim) await this.toRealm(q, dim);
+        return 'again';
+      }
+      return this.step(`boss:${n}`, false, why);
+    }
     await a.until(() => a.flags.has('boss:' + n), 10000, 'the flag').catch(() => {});
     const at = this.lastPos.get(id);
     if (at) for (const q of crew) { await this.go(q, at[0], at[1], at[2], 4).catch(() => {}); await this.pickup(q, 10); }
@@ -878,6 +936,16 @@ class Play {
     await q.until(() => q.vox.getBlock(foot![0], foot![1] + 1, foot![2]) === sheet, 5000, 'the gate').catch(() => {});
     if (q.vox.getBlock(foot[0], foot[1] + 1, foot[2]) !== sheet) throw new Error(`the gate did not rise at ${foot.join(' ')} (${this.said[this.crew.indexOf(q)].slice(-2).join(' / ')})`);
     return foot;
+  }
+  /** One bot back to realm `dim` after a fall sent it home: through the crew's gate. */
+  async toRealm(q: Bot, dim: number): Promise<void> {
+    if (q.dim === dim) return;
+    const foot = dim === 1 ? this.gate1 : this.gate2;
+    if (!foot) return;
+    await this.tpTo(q, foot[0] + 0.5, foot[1] + 0.02, foot[2] - 1.5).catch(() => {});
+    walkInto(q, foot[0] + 0.5, foot[2] + 0.5, 8000);
+    await q.until(() => q.dim === dim && q.ready, 45000, `${q.name} across`).catch(() => {});
+    await q.loaded().catch(() => {});
   }
   /** The crew walks into the gate whose foot is `foot` (on the living ground), or back through the gate it arrived by. */
   async cross(foot: Cell | null, to: 0 | 1 | 2, kind: 1 | 2): Promise<boolean> {
