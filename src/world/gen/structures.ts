@@ -9,7 +9,7 @@ import type { Climate } from './climate';
 import { COLUMN, CROSSING, DIRS, FIRE_RING, FOLD, LAMP_ROW, LONE_TREE, PAN, PRINTS, QUARRY, SHAFT, STUMP, TREE_FLOOR, quarryAxes } from './traces';
 import { stampTree } from './overworld';
 import { skyColumn, skyOf } from './sky';
-import { buildStore, planAt, regionOf, sealDungeon, storePlan, storeRoomAt } from './stores';
+import { buildStore, planAt, regionOf, sealDungeon, storePlan, storeRoomAt, type StorePlan } from './stores';
 import type { ChunkWriter } from './types';
 
 export { crossingLine, fireRing, foldRuns, iceAt, lampRowSeen, loneTree, panClean, printsLine, quarryAxes, shaftTop, spireColumn, summitColumn, treeFloorRise, DIRS, DIRS8 } from './traces';
@@ -386,14 +386,14 @@ export const STRUCTS: StructType[] = [
       if (!cl || cl.biomeAt(x, z) !== BIOME.ocean || cl.heightAt(x, z) > SEA - 8) return false;
       const plan = planAt('sea_store', [x, 0, z], regionOf('sea_store', x), regionOf('sea_store', z), seed, cl, gen);
       // the rock stands over every room: none breaks the bed but where it is opened
-      return !!plan && plan.rooms[0].y > 6 && plan.rooms.every((q) => { for (let dz = -1; dz <= q.d; dz += 2) for (let dx = -1; dx <= q.w; dx += 2) if (cl.heightAt(q.x + dx, q.z + dz) < q.y + q.h + 2) return false; return true; });
+      return !!plan && plan.rooms[0].y > 6 && plan.rooms.every((q) => { for (let dz = -1; dz <= q.d; dz += 2) for (let dx = -1; dx <= q.w; dx += 2) if (cl.heightAt(q.x + dx, q.z + dz) < q.y + q.h + 2) return false; return true; }) && dungeonClear(plan, 34, seed, cl, gen);
     },
     build(w, x, y, z, _r, cl, seed, gen) { storeBuild(w, 'sea_store', x, y, z, cl, seed, gen); } },
   { key: 'mud_store', dim: 0, cell: 12, chance: 0.5, radius: 30, salt: 263, y: 'under', since: 3, site: true,
     fits(x, z, cl, seed, gen) {
       if (!cl || cl.biomeAt(x, z) !== BIOME.swamp || cl.heightAt(x, z) <= SEA) return false;
       const plan = planAt('mud_store', [x, 0, z], regionOf('mud_store', x), regionOf('mud_store', z), seed, cl, gen);
-      return !!plan && plan.rooms[3].y > 6 && plan.rooms.every((q) => cl.heightAt(q.x + 4, q.z + 4) > q.y + q.h + 2);
+      return !!plan && plan.rooms[3].y > 6 && plan.rooms.every((q) => cl.heightAt(q.x + 4, q.z + 4) > q.y + q.h + 2) && dungeonClear(plan, 30, seed, cl, gen);
     },
     build(w, x, y, z, _r, cl, seed, gen) { storeBuild(w, 'mud_store', x, y, z, cl, seed, gen); } },
   { key: 'quarry_store', dim: 0, cell: 8, chance: 0.5, radius: 9, salt: 211, y: 'surface', since: 3, long: true, reach: 72,
@@ -410,7 +410,8 @@ export const STRUCTS: StructType[] = [
       }
       if (!cl) return true;
       // the rock holds the cut and the rooms: a store that would hang out of the ground is not made
-      if (!planAt('quarry_store', q, rx, rz, seed, cl, gen)) return false;
+      const plan = planAt('quarry_store', q, rx, rz, seed, cl, gen);
+      if (!plan || !dungeonClear(plan, 72, seed, cl, gen)) return false;
       const { d } = quarryAxes(x, z, cl), line: [number, number][] = [];
       for (let a = 7; a <= 64; a += 4) line.push([x + a * d[0], z + a * d[1]]);
       for (const u of STRUCTS) {
@@ -430,7 +431,7 @@ export const STRUCTS: StructType[] = [
       // at least 64 from a fire's ring, as the ring is drawn without the rule of sites apart
       if (regionsNear(FIRE_RING, x, z, 64, (fx, fz) => near(draw(FIRE_RING, fx, fz, seed, cl, gen, false), x, z, 64))) return false;
       const plan = planAt('sand_store', [x, 0, z], regionOf('sand_store', x), regionOf('sand_store', z), seed, cl, gen);
-      return !!plan && plan.rooms[0].y > 6;
+      return !!plan && plan.rooms[0].y > 6 && dungeonClear(plan, 28, seed, cl, gen);
     },
     build(w, x, y, z, _r, cl, seed, gen) { storeBuild(w, 'sand_store', x, y, z, cl, seed, gen); } },
   { key: 'air_store', dim: 2, cell: 20, chance: 0.5, radius: 14, salt: 283, y: 150, since: 3, site: true,
@@ -441,6 +442,29 @@ export const STRUCTS: StructType[] = [
     },
     build(w, x, y, z, _r, cl, seed, gen) { storeBuild(w, 'air_store', x, y, z, cl, seed, gen); } },
 ];
+/** Whether a store plan's rooms, passages and cuts clear every Sealed Store (`dungeon`) in 3D, including shells. */
+function dungeonClear(plan: StorePlan, reach: number, seed: number, cl: Climate, gen: number): boolean {
+  const dung = BY_KEY.get('dungeon')!;
+  const [x, , z] = plan.origin;
+  let boxes: [number, number, number, number, number, number][] | null = null;
+  return !regionsNear(dung, x, z, reach + dung.radius + 4, (rx, rz) => {
+    const dp = storePlan('dungeon', rx, rz, seed, cl, gen);
+    if (!dp) return false;
+    if (!boxes) {
+      boxes = [];
+      for (const r of plan.rooms) boxes.push([r.x - 1, r.y - 1, r.z - 1, r.x + r.w, r.y + r.h, r.z + r.d]);
+      for (const h of plan.halls) boxes.push([h.x0 - 1, h.y0 - 1, h.z0 - 1, h.x1 + 1, h.y1 + 1, h.z1 + 1]);
+      for (const [cx, cy, cz] of plan.cut) boxes.push([cx - 1, cy - 1, cz - 1, cx + 1, cy + 1, cz + 1]);
+    }
+    for (const r of dp.rooms)
+      for (const b of boxes)
+        if (b[0] <= r.x + r.w && b[3] >= r.x - 1 && b[1] <= r.y + r.h && b[4] >= r.y - 1 && b[2] <= r.z + r.d && b[5] >= r.z - 1) return true;
+    for (const h of dp.halls)
+      for (const b of boxes)
+        if (b[0] <= h.x1 + 1 && b[3] >= h.x0 - 1 && b[1] <= h.y1 + 1 && b[4] >= h.y0 - 1 && b[2] <= h.z1 + 1 && b[5] >= h.z0 - 1) return true;
+    return false;
+  });
+}
 /** Build a store of step 5 at its origin from its plan. */
 function storeBuild(w: ChunkWriter, kind: 'sea_store' | 'mud_store' | 'quarry_store' | 'sand_store' | 'air_store', x: number, y: number, z: number, cl: Climate | null, seed: number, gen: number): void {
   const plan = planAt(kind, [x, y, z], regionOf(kind, x), regionOf(kind, z), seed, cl, gen);
