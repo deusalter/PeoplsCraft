@@ -642,6 +642,7 @@ export function createTitle(host: PlayHost, o: TitleOptions): TitleApi {
   const go = (on: TitleOn): void => { if (st.on !== on) st.opening++; st.on = on; if (live) live.hidden = on !== 'home'; m.bump(); };
   const back = (): void => go('home');
   const refresh = async (): Promise<void> => {
+    st.elsewhere.clear();
     st.worlds = o.canSave ? await listWorlds().catch(() => []) : [];
     st.chosen = Math.min(st.chosen, Math.max(0, st.worlds.length - 1));
     m.bump();

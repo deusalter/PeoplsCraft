@@ -49,6 +49,7 @@ interface Tw {
     text(id?: string): string[];
     slots(store?: string): { id: string; store: string; i: number; key: string | null; n: number }[];
     field(id: string): { value: string } | null;
+    buttons(): { id: string; label: string; disabled: boolean }[];
     focus(): { id: string | null; shown: boolean };
   };
   loaded(): Promise<boolean>;
@@ -244,6 +245,49 @@ test('a world that cannot be played from the title says so while it is tried, an
     assert.doesNotMatch(await shown(), /Opening the world/, 'the wait is taken down under the refusal');
     await p.keyboard.press('Escape');
     await title();
+    assert.deepEqual(b.errors.filter((e) => !/404/.test(e)), []);
+  } finally { await b.close(); }
+});
+
+test('the "Open in another tab" mark clears on reopening Worlds after the other tab releases the lock', { timeout: 240 * S }, async () => {
+  const b = await page('');
+  const { page: p } = b;
+  try {
+    const title = (): Promise<unknown> => p.waitForFunction(() => typeof T !== 'undefined' && !!T.ui?.open().title && !!T.ui.rect('btn:worlds'), null, { timeout: 60 * S });
+    const click = async (id: string): Promise<void> => { const r = await rect(p, id); await p.mouse.click(r.x + r.w / 2, r.y + r.h / 2); await p.waitForTimeout(250); };
+    const delBtn = (): Promise<{ id: string; label: string; disabled: boolean } | undefined> => p.evaluate(() => T.ui.buttons().find((x) => x.id === 'btn:delete'));
+    await title();
+    await click('btn:worlds'); await click('btn:new-world'); await rect(p, 'field:world-name'); await click('btn:create');
+    const listed = (): Promise<number> => p.evaluate(async () => {
+      const at = ['', 'src', 'storage', 'idb.ts'].join('/');
+      return (await (await import(/* @vite-ignore */ at) as { listWorlds(): Promise<unknown[]> }).listWorlds()).length;
+    }).catch(() => 0);
+    for (let end = Date.now() + 120 * S; !(await listed()) && Date.now() < end;) await p.waitForTimeout(500);
+    await p.reload({ waitUntil: 'load' });
+    await title();
+    // Hold the world lock with a release handle
+    await p.evaluate(async () => {
+      const at = ['', 'src', 'storage', 'idb.ts'].join('/');
+      const { listWorlds } = await import(/* @vite-ignore */ at) as { listWorlds(): Promise<{ id: string }[]> };
+      const w = (await listWorlds())[0];
+      let release!: () => void;
+      const done = new Promise<void>((r) => { release = r; });
+      (window as unknown as { __releaseLock?: () => void }).__releaseLock = release;
+      await new Promise<void>((held) => { void navigator.locks.request('cairnlight:world:' + w.id, () => { held(); return done; }); });
+    });
+    await click('btn:worlds');
+    await click('btn:delete');
+    await click('btn:delete-world');
+    await p.waitForFunction(() => T.ui.buttons().find((x) => x.id === 'btn:delete')?.disabled === true, null, { timeout: 10 * S });
+    assert.match((await delBtn())?.label ?? '', /another tab/i, 'delete shows Open in another tab while locked');
+    // Release the lock as another tab closing would, then go Back and reopen Worlds
+    await p.evaluate(() => { (window as unknown as { __releaseLock?: () => void }).__releaseLock?.(); });
+    await click('btn:back');
+    await title();
+    await click('btn:worlds');
+    await rect(p, 'btn:delete');
+    const after = await delBtn();
+    assert.equal(after?.disabled, false, 'delete button is re-enabled after reopening Worlds once lock is released');
     assert.deepEqual(b.errors.filter((e) => !/404/.test(e)), []);
   } finally { await b.close(); }
 });
