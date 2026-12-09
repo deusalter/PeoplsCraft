@@ -134,7 +134,7 @@ export class EventSim {
   /** Up to `n` creatures of a wave 18 to 28 strides round (x, z), each hardened as a wave is (`1 + 0.7 d` life). `pick`
    *  names each one's kind once its place is found; `after` may stop the wave. `y0`: the level to come up near, in a
    *  realm with a roof, whose column tops are its bedrock. */
-  private spawnWave(realm: Realm, x0: number, z0: number, n: number, pick: () => string, after: (m: Mob) => boolean = () => false, y0: number | null = null): void {
+  private spawnWave(realm: Realm, x0: number, z0: number, n: number, pick: () => string, after: (m: Mob) => boolean = () => false, y0: number | null = null, event = true): void {
     const sim = this.sim, rnd = sim.rnd, w = realm, mobs = realm.mobs, diff = sim.difficulty();
     for (let i = 0; i < n; i++) {
       const a = rnd() * 6.283, r = 18 + rnd() * 10, x = Math.floor(x0 + Math.cos(a) * r), z = Math.floor(z0 + Math.sin(a) * r);
@@ -147,7 +147,7 @@ export class EventSim {
       const key = pick();
       const m = mobs.spawn(key, x + 0.5, y + 1.05, z + 0.5);
       if (m) {
-        m.event = true; m.dmgMul = 1 + diff * 0.45; m.hp = m.maxHp = Math.round(m.def.hp * (1 + diff * 0.7));
+        m.event = event; m.dmgMul = 1 + diff * 0.45; m.hp = m.maxHp = Math.round(m.def.hp * (1 + diff * 0.7));
         if (after(m)) break;
       }
     }
@@ -157,6 +157,6 @@ export class EventSim {
   wave(realm: Realm, x: number, y: number, z: number, kinds: readonly string[], count: number): void {
     if (!kinds.length || count <= 0) return;
     const rnd = this.sim.rnd;
-    this.spawnWave(realm, x, z, count, () => kinds[kinds.length === 1 ? 0 : Math.floor(rnd() * kinds.length)], undefined, DIMS[realm.dim].hasSky ? null : y);
+    this.spawnWave(realm, x, z, count, () => kinds[kinds.length === 1 ? 0 : Math.floor(rnd() * kinds.length)], undefined, DIMS[realm.dim].hasSky ? null : y, false);
   }
 }
