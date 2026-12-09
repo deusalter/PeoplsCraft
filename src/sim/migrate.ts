@@ -46,7 +46,7 @@ export function splitLegacyWorld(rec: LegacyWorld): { world: WorldRecord; player
     owner: LOCAL_ID, palettes, names: { [LOCAL_ID]: { name: tx('menu:player_default'), seen: rec.played } },
     state: {
       clock: d?.clock ?? 0.06, tick: d?.tick ?? 0, rnd: d?.rnd ?? ((rec.seed ^ 0x5bd1e995) | 0), flags: [...(d?.flags || [])], quest: d?.quests ?? 0,
-      events: { a: ev?.a ?? null, k: ev?.k ?? 0, g: ev?.g ?? 0, l: ev?.l ?? -10 }, homes: Array.isArray(d?.npcs) ? d.npcs.map((h: object) => ({ ...h })) : [],
+      events: { a: ev?.a ?? null, k: ev?.k ?? 0, g: ev?.g ?? 0, l: ev?.l ?? -10, ...(typeof ev?.n === 'number' ? { n: ev.n } : {}) }, homes: Array.isArray(d?.npcs) ? d.npcs.map((h: object) => ({ ...h })) : [],
       worldSpawn: Array.isArray(d?.worldSpawn) ? [d.worldSpawn[0], d.worldSpawn[1]] : findSpawn(new Climate(rec.seed)), gates: [], summons: [], owed: {},
     },
   };

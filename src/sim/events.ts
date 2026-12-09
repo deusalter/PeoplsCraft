@@ -1,6 +1,6 @@
 // World events: night raids, the recurring Hollow Moon, and Ashen Host invasions that scale
 // with how many bosses have fallen. They belong to the Overworld; their state is shared.events
-// (a: which is running, k: kills, g: goal, l: day of the last Ashen Host). More players make a bigger host (7.5).
+// (a: which is running, k: kills, g: goal, l: day of the last Ashen Host, n: players at start). More players make a bigger host (7.5).
 import { T_LIQUID, T_SOLID } from '../data/blocks';
 import { DIMS } from '../data/dims';
 import { tx } from '../core/text';
@@ -33,8 +33,10 @@ export class EventSim {
   constructor(private sim: Sim) {
     const ev = sim.shared.events, a = ev.a;
     if (a) sim.realms[0].mobs.pressure = a === 'moon' ? 0.8 : 1;
-    // not saved: the goal was made from it, so it is read back from the goal
-    if (a === 'raid' || a === 'ashen') this.n = Math.max(1, Math.round((ev.g / baseGoal(a, sim.difficulty()) - 1) / 0.5 + 1));
+    // older saves did not store `n`; fall back to reading it back from the goal
+    if (a === 'raid' || a === 'ashen') this.n = typeof ev.n === 'number' && ev.n >= 1
+      ? Math.round(ev.n)
+      : Math.max(1, Math.round((ev.g / baseGoal(a, sim.difficulty()) - 1) / 0.5 + 1));
   }
   get active(): 'raid' | 'moon' | 'ashen' | null { return this.sim.shared.events.a; }
 
@@ -42,6 +44,7 @@ export class EventSim {
     const sim = this.sim, ev = sim.shared.events, diff = sim.difficulty(), mobs = sim.realms[0].mobs, to = { dim: 0 };
     ev.a = kind; ev.k = 0; this.spawnT = 3;
     this.n = Math.max(1, online(sim.realms[0].players).length);
+    ev.n = this.n;
     const goal = (k: 'raid' | 'ashen'): number => Math.round(baseGoal(k, diff) * (1 + 0.5 * (this.n - 1)));
     if (kind === 'raid') { ev.g = goal('raid'); sim.sink.emit(to, ['n', tx('banner:raid.start'), tx('banner.sub:raid.start'), '#ff9a8a']); sim.sink.emit(to, ['s', 'horn', 1, 1]); mobs.pressure = 1; }
     else if (kind === 'ashen') { ev.g = goal('ashen'); sim.sink.emit(to, ['n', tx('banner:ashen.start'), tx('banner.sub:ashen.start'), '#ffb86a']); sim.sink.emit(to, ['s', 'horn', 1, 1]); mobs.pressure = 1; ev.l = Math.floor(sim.shared.clock); }
@@ -51,7 +54,7 @@ export class EventSim {
   end(won: boolean): void {
     const sim = this.sim, ev = sim.shared.events, kind = ev.a, realm = sim.realms[0], mobs = realm.mobs, to = { dim: 0 };
     if (!kind) return;
-    ev.a = null; mobs.pressure = 0;
+    ev.a = null; delete ev.n; mobs.pressure = 0;
     sim.codex.ended(kind);
     sim.hub.emit('eventEnd', kind, won);
     if (kind === 'moon') { sim.sink.emit(to, ['n', tx('banner:moon.end'), '', '#c8d0e8']); return; }

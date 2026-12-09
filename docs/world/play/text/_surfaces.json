@@ -1834,7 +1834,7 @@
     "event:ashen"
    ],
    "file": "src/sim/events.ts",
-   "line": 47,
+   "line": 50,
    "now": "Beat them off before dusk",
    "voice": "sight",
    "limit": 60,
@@ -1845,7 +1845,7 @@
    "key": "event.won",
    "needs": [],
    "file": "src/sim/events.ts",
-   "line": 62,
+   "line": 65,
    "now": "+{n} coins",
    "voice": "sight",
    "limit": 60,
@@ -1884,7 +1884,7 @@
     "event:moon"
    ],
    "file": "src/sim/events.ts",
-   "line": 48,
+   "line": 51,
    "now": "The moon is dark tonight",
    "voice": "sight",
    "limit": 60,
@@ -1908,7 +1908,7 @@
     "event:raid"
    ],
    "file": "src/sim/events.ts",
-   "line": 46,
+   "line": 49,
    "now": "Hold until dawn or break them",
    "voice": "sight",
    "limit": 60,
@@ -1921,7 +1921,7 @@
     "event:ashen"
    ],
    "file": "src/sim/events.ts",
-   "line": 66,
+   "line": 69,
    "now": "The march turns for home",
    "voice": "sight",
    "limit": 40,
@@ -1934,7 +1934,7 @@
     "event:ashen"
    ],
    "file": "src/sim/events.ts",
-   "line": 47,
+   "line": 50,
    "now": "A march from the sand country",
    "voice": "sight",
    "limit": 40,
@@ -1947,7 +1947,7 @@
     "event:ashen"
    ],
    "file": "src/sim/events.ts",
-   "line": 62,
+   "line": 65,
    "now": "The march is beaten off",
    "voice": "sight",
    "limit": 40,
@@ -2018,7 +2018,7 @@
     "event:moon"
    ],
    "file": "src/sim/events.ts",
-   "line": 57,
+   "line": 60,
    "now": "The moon sets",
    "voice": "sight",
    "limit": 40,
@@ -2031,7 +2031,7 @@
     "event:moon"
    ],
    "file": "src/sim/events.ts",
-   "line": 48,
+   "line": 51,
    "now": "Amāvassa",
    "voice": "sight",
    "limit": 40,
@@ -2070,7 +2070,7 @@
     "event:raid"
    ],
    "file": "src/sim/events.ts",
-   "line": 66,
+   "line": 69,
    "now": "Dawn scatters the raid",
    "voice": "sight",
    "limit": 40,
@@ -2083,7 +2083,7 @@
     "event:raid"
    ],
    "file": "src/sim/events.ts",
-   "line": 46,
+   "line": 49,
    "now": "A raid gathers in the dark",
    "voice": "sight",
    "limit": 40,
@@ -2096,7 +2096,7 @@
     "event:raid"
    ],
    "file": "src/sim/events.ts",
-   "line": 62,
+   "line": 65,
    "now": "The raid is broken",
    "voice": "sight",
    "limit": 40,
