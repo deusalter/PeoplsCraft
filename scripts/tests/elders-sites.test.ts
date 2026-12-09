@@ -5,8 +5,9 @@ import test from 'node:test';
 import { GEN, SEA } from '../../src/core/constants';
 import { BIOME } from '../../src/data/biomes';
 import { Climate } from '../../src/world/gen/climate';
-import { STAND_D, elderSites, oldStand, raySpot, swampMud } from '../../src/world/gen/elders';
+import { elderSites, oldStand, raySpot, STAND_D, swampMud } from '../../src/world/gen/elders';
 import { skyColumn } from '../../src/world/gen/sky';
+import { storePlan } from '../../src/world/gen/stores';
 import { structRow, summitColumn } from '../../src/world/gen/structures';
 import { SEEDS, originsOf } from './sitelib';
 
@@ -79,6 +80,25 @@ test('every Mahavak site stands on a column\'s top cell', () => {
     if (g.key(s[0], s[1] - 1, s[2]) !== 'cobble' || g.key(s[0], s[1], s[2]) !== 'air') f.add(at, `${g.key(s[0], s[1] - 1, s[2])} under, ${g.key(s[0], s[1], s[2])} at`);
   }
   f.check();
+});
+test('every Mud Store Mahakaddam site stands at plan.elder in open air atop room 3 mud', () => {
+  const f = new Faults(), t = structRow('mud_store')!;
+  let n = 0;
+  for (const { seed, rx, rz, o, g } of originsOf(t, 24, 8, 40, GEN)) {
+    const plan = storePlan('mud_store', rx, rz, seed, g.cl, GEN)!;
+    const at = `${seed} ${rx},${rz}`;
+    if (!plan?.elder) { f.add(at, 'no plan.elder'); continue; }
+    const s = elderSites('elder_lurker', 0, o[0], o[2], 64, seed, g.cl, GEN).find((q) => q[3] === `elder_lurker@0:${rx},${rz}s`);
+    if (!s) { f.add(at, 'no mudStore elder site'); continue; }
+    n++;
+    const [ex, ey, ez] = plan.elder;
+    if (s[0] !== ex || s[1] !== ey || s[2] !== ez) f.add(at, `site ${s[0]},${s[1]},${s[2]} !== plan.elder ${ex},${ey},${ez}`);
+    if (g.key(s[0], s[1] - 1, s[2]) !== 'mud' || g.key(s[0], s[1], s[2]) !== 'air' || g.key(s[0], s[1] + 1, s[2]) !== 'air') {
+      f.add(at, `blocks below/at/above = ${g.key(s[0], s[1] - 1, s[2])}/${g.key(s[0], s[1], s[2])}/${g.key(s[0], s[1] + 1, s[2])}`);
+    }
+  }
+  f.check();
+  assert.ok(n >= 20, `${n} mud stores`);
 });
 test('no oldest stand, deep mud or ray spot moves with the generator version', () => {
   for (const seed of EIGHT.slice(0, 3)) {
