@@ -934,15 +934,19 @@ class Play {
   /** Sets the gate kit `kit` on open ground near the base and returns the foot cell; the frame runs along x. */
   async setGate(q: Bot, kit: string): Promise<Cell> {
     const v = q.vox, [bx, , bz] = this.base;
+    const centers: [number, number][] = [[bx, bz]];
+    if (this.houses[0]) centers.push([this.houses[0][0], this.houses[0][2]]);
     let foot: Cell | null = null;
-    for (let r = 6; r < 30 && !foot; r += 2) for (let k = 0; k < 16 && !foot; k++) {
-      const x = Math.round(bx + Math.cos(k * Math.PI / 8) * r), z = Math.round(bz + Math.sin(k * Math.PI / 8) * r), y = this.top(q, x, z);
-      if (y < 0) continue;
-      let ok = true;
-      for (let s = -1; s <= 2 && ok; s++) { for (let h = 0; h <= 4 && ok; h++) ok = T_REPLACE[v.getBlock(x + s, y + h, z)] === 1 && !T_LIQUID[v.getBlock(x + s, y + h, z)]; ok &&= T_SOLID[v.getBlock(x + s, y - 1, z)] === 1; }
-      // a standing place in front, on the same ground, to walk in from
-      ok &&= T_SOLID[v.getBlock(x, y - 1, z - 1)] === 1 && passable(v.getBlock(x, y, z - 1)) && passable(v.getBlock(x, y + 1, z - 1)) && T_SOLID[v.getBlock(x + 1, y - 1, z - 1)] === 1;
-      if (ok && ![...this.stations.values()].some((c) => Math.abs(c[0] - x) < 4 && Math.abs(c[2] - z) < 3)) foot = [x, y, z];
+    for (const [cx, cz] of centers) {
+      for (let r = 6; r < 80 && !foot; r += 2) for (let k = 0; k < 32 && !foot; k++) {
+        const x = Math.round(cx + Math.cos(k * Math.PI / 16) * r), z = Math.round(cz + Math.sin(k * Math.PI / 16) * r), y = this.top(q, x, z);
+        if (y < 0) continue;
+        let ok = true;
+        for (let s = -1; s <= 2 && ok; s++) { for (let h = 0; h <= 4 && ok; h++) ok = T_REPLACE[v.getBlock(x + s, y + h, z)] === 1 && !T_LIQUID[v.getBlock(x + s, y + h, z)]; ok &&= T_SOLID[v.getBlock(x + s, y - 1, z)] === 1; }
+        // a standing place in front, on the same ground, to walk in from
+        ok &&= T_SOLID[v.getBlock(x, y - 1, z - 1)] === 1 && passable(v.getBlock(x, y, z - 1)) && passable(v.getBlock(x, y + 1, z - 1)) && T_SOLID[v.getBlock(x + 1, y - 1, z - 1)] === 1;
+        if (ok && ![...this.stations.values()].some((c) => Math.abs(c[0] - x) < 4 && Math.abs(c[2] - z) < 3)) foot = [x, y, z];
+      }
     }
     if (!foot) throw new Error('no open ground for a gate near the base');
     await this.tpTo(q, foot[0] + 0.5, foot[1] + 0.02, foot[2] - 2.5);
