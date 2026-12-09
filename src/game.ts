@@ -215,6 +215,8 @@ export class Game {
     });
     // a click on the world resumes after a refused re-lock (Input requests the lock on the same click)
     canvas.addEventListener('mousedown', () => { this.audio.unlock(); if (this.paused && this.ready && !this.menu.open && !this.stats.dead) { this.paused = false; this.hud.setPrompt(null); } });
+    // three's own listener, added when the renderer was made, has already set up the new context when this runs
+    canvas.addEventListener('webglcontextrestored', () => this.world.gpuRestored());
     window.addEventListener('resize', () => this.gfx.resize());
     window.addEventListener('beforeunload', (e) => {
       void this.save();
