@@ -304,3 +304,30 @@ test('titleWorld.ready() resolves when saved renderDist is below 5', { timeout: 
     assert.deepEqual(b.errors.filter((e) => !/404/.test(e)), []);
   } finally { await b.close(); }
 });
+
+test('opening or switching a window keeps the pointer visible without needing a mouse move', { timeout: 180 * S }, async () => {
+  const b = await inWorld('uikeys_ptr');
+  const { page: p } = b;
+  try {
+    const shown = (): Promise<boolean> => p.evaluate(() => document.getElementById('gui-pointer')?.style.display === 'block');
+    // Move mouse over the viewport before opening any window
+    await p.mouse.move(400, 300);
+    await p.evaluate(() => T.run(100));
+    // Open pack with E: pointer must appear immediately without moving the mouse again
+    await key(p, 'KeyE');
+    assert.equal((await p.evaluate(() => T.ui.open())).window, 'pack');
+    assert.equal(await shown(), true, 'pointer is visible immediately on opening Pack');
+    // Switch window to Journal with G without moving the mouse: pointer must stay visible
+    await key(p, 'KeyG');
+    assert.equal((await p.evaluate(() => T.ui.open())).window, 'journal');
+    assert.equal(await shown(), true, 'pointer stays visible immediately on switching from Pack to Journal');
+    // Close window with Escape: pointer hides in play
+    await key(p, 'Escape');
+    assert.equal((await p.evaluate(() => T.ui.open())).window, null);
+    assert.equal(await shown(), false, 'pointer hides when closing the window back to play');
+    // Re-open Pack without moving mouse: pointer reappears immediately
+    await key(p, 'KeyE');
+    assert.equal(await shown(), true, 'pointer reappears immediately on re-opening Pack');
+    assert.deepEqual(b.errors, []);
+  } finally { await b.close(); }
+});

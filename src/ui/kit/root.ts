@@ -223,7 +223,8 @@ export class Root implements Ui {
     const on = this.modal;
     if (this.opts.pointer === 'modal') {
       this.canvas.style.pointerEvents = on ? 'auto' : 'none';
-      if (!on) { this.pointerShown = false; this.hover = null; this.paintPointer(); }
+      if (on) { if (this.px >= 0) { this.pointerShown = true; this.paintPointer(); } }
+      else { this.pointerShown = false; this.hover = null; this.paintPointer(); }
     }
     if (on === this.modalWas) return;
     this.modalWas = on;
@@ -526,7 +527,10 @@ export class Root implements Ui {
     window.addEventListener('pointerup', (e) => this.onUp(e));
     // the place is forgotten with the pointer: a screen built again after it left (a pickup, a toast) would otherwise
     // light the unit it last stood over
-    c.addEventListener('pointerleave', () => { this.pointerShown = false; this.px = this.py = -1; this.hoverAt(-9999, -9999, false); this.paintPointer(); });
+    c.addEventListener('pointerleave', () => {
+      if (this.opts.pointer === 'modal' && !this.modalWas) return;
+      this.pointerShown = false; this.px = this.py = -1; this.hoverAt(-9999, -9999, false); this.paintPointer();
+    });
     c.addEventListener('wheel', (e) => this.onWheel(e), { passive: false });
     if (this.opts.keys !== 'host') window.addEventListener('keydown', (e) => this.onKey(e));
     const shift = (e: KeyboardEvent | FocusEvent) => {
@@ -540,8 +544,11 @@ export class Root implements Ui {
   }
 
   private onMove(e: PointerEvent): void {
-    if (this.opts.pointer === 'modal' && !this.modalWas) return;
     const [x, y] = this.unitAt(e.clientX, e.clientY);
+    if (this.opts.pointer === 'modal' && !this.modalWas) {
+      if (!document.pointerLockElement) { this.px = x; this.py = y; }
+      return;
+    }
     this.pointerShown = true;
     if (this.focusVisible) { this.focusVisible = false; this.dirty = true; }
     if (x === this.px && y === this.py) return;
