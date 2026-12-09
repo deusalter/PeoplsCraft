@@ -46,7 +46,7 @@ function whereOf(g: PlayGame, i: number): string | null {
 }
 
 /** Where the journal was shut, kept between openings as the book is one book. */
-const kept = { section: 'guide' as JournalSection, chapter: -1, step: -1, ask: 0, people: 0, member: 0, index: -1 };
+const kept = { section: 'guide' as JournalSection, chapter: -1, step: -1, ask: 0, people: 0, member: 0, memberSlot: null as number | null, index: -1 };
 
 export function journalView(g: PlayGame, bump: () => void): JournalView {
   const index = g.quests.index, m = journalModel(index, g.flags, g.rpg, g.inv);
@@ -99,7 +99,8 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
     };
   });
 
-  const crew: CrewPageView[] = g.social.list().map((q) => {
+  const members = g.social.list();
+  const crew: CrewPageView[] = members.map((q) => {
     const self = q.self, online = !q.lost && (q.flags < 0 || !(q.flags & PF_AWAY));
     const main = mainTree(self ? g.stats.sk : q.sk);
     const level = self ? g.stats.level : q.level;
@@ -125,7 +126,9 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
   kept.step = clamp(kept.step, chapters[kept.chapter].steps.length);
   kept.ask = clamp(kept.ask, asked.length);
   kept.people = clamp(kept.people, peoples.length);
-  kept.member = clamp(kept.member, crew.length);
+  const bySlot = kept.memberSlot !== null ? members.findIndex((q) => q.slot === kept.memberSlot) : -1;
+  kept.member = bySlot >= 0 ? bySlot : clamp(kept.member, crew.length);
+  kept.memberSlot = members[kept.member]?.slot ?? null;
   return {
     section: kept.section, chapters, chapter: kept.chapter, step: kept.step,
     tonight: [...m.tonight, ...sitsAgreed(g.clock, m.tonight)].slice(0, 2).map((t) => tx('ui.books:tonight_stone', { stone: t.stone, sitter: t.sitter })),
@@ -143,7 +146,9 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
       bump();
     },
     onChoose: (i) => {
-      if (kept.section === 'guide') kept.step = i; else if (kept.section === 'asked') kept.ask = i; else if (kept.section === 'crew') kept.member = i;
+      if (kept.section === 'guide') kept.step = i;
+      else if (kept.section === 'asked') kept.ask = i;
+      else if (kept.section === 'crew') { kept.member = i; kept.memberSlot = members[i]?.slot ?? null; }
       bump();
     },
   };
