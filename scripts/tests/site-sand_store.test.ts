@@ -17,7 +17,17 @@ test('sand_store: under level desert, 64 from any fire\'s ring, four rooms full 
       const o = structAt(RING, rx, rz, q.seed, g.cl, 3);
       if (o) ok(Math.hypot(o[0] - x, o[2] - z) >= 64, `a fire's ring ${Math.round(Math.hypot(o[0] - x, o[2] - z))} away`);
     }
-    plan.rooms.forEach((r, i) => ok(g.get(r.x + 1, r.y + 2, r.z + 6) === B.sand && g.get(r.x + 1, r.y + 3, r.z + 6) === 0, `room ${i} is sand to height 3`));
+    plan.rooms.forEach((r, i) => {
+      ok(g.get(r.x + 1, r.y + 2, r.z + 6) === B.sand && g.get(r.x + 1, r.y + 3, r.z + 6) === 0, `room ${i} is sand to height 3`);
+      let out = 0;
+      for (let rz = r.z - 1; rz <= r.z + r.d; rz++) for (let rx = r.x - 1; rx <= r.x + r.w; rx++) if (g.cl.heightAt(rx, rz) < r.y + r.h + 2) out++;
+      ok(out === 0, `room ${i} protrudes or breaks surface over ${out} columns`);
+    });
+    plan.halls.forEach((hl, i) => {
+      let out = 0;
+      for (let rz = hl.z0 - 1; rz <= hl.z1 + 1; rz++) for (let rx = hl.x0 - 1; rx <= hl.x1 + 1; rx++) if (g.cl.heightAt(rx, rz) < hl.y1 + 2) out++;
+      ok(out === 0, `hall ${i} protrudes or breaks surface over ${out} columns`);
+    });
     const r0 = plan.rooms[0];
     ok(g.get(r0.x + 4, r0.y - 4, r0.z + 4) === 0 && g.get(r0.x + 4, r0.y - 5, r0.z + 4) === B.deepstone, 'the hole goes down 4 into deep rock');
   });

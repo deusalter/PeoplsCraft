@@ -431,7 +431,10 @@ export const STRUCTS: StructType[] = [
       // at least 64 from a fire's ring, as the ring is drawn without the rule of sites apart
       if (regionsNear(FIRE_RING, x, z, 64, (fx, fz) => near(draw(FIRE_RING, fx, fz, seed, cl, gen, false), x, z, 64))) return false;
       const plan = planAt('sand_store', [x, 0, z], regionOf('sand_store', x), regionOf('sand_store', z), seed, cl, gen);
-      return !!plan && plan.rooms[0].y > 6 && dungeonClear(plan, 28, seed, cl, gen);
+      return !!plan && plan.rooms[0].y > 6
+        && plan.rooms.every((q) => { for (let dz = -1; dz <= q.d; dz++) for (let dx = -1; dx <= q.w; dx++) if (cl.heightAt(q.x + dx, q.z + dz) < q.y + q.h + 2) return false; return true; })
+        && plan.halls.every((hl) => { for (let hz = hl.z0 - 1; hz <= hl.z1 + 1; hz++) for (let hx = hl.x0 - 1; hx <= hl.x1 + 1; hx++) if (cl.heightAt(hx, hz) < hl.y1 + 2) return false; return true; })
+        && dungeonClear(plan, 28, seed, cl, gen);
     },
     build(w, x, y, z, _r, cl, seed, gen) { storeBuild(w, 'sand_store', x, y, z, cl, seed, gen); } },
   { key: 'air_store', dim: 2, cell: 20, chance: 0.5, radius: 14, salt: 283, y: 150, since: 3, site: true,
