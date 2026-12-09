@@ -33,7 +33,7 @@ export function oldUse(sim: Sim, p: SimPlayer, it: Item): boolean {
     for (const q of realm.players) if (active(q) && Math.hypot(q.body.x - b.x, q.body.z - b.z) <= 32) n++;
     const kinds = nightKinds(realm, Math.floor(b.x), Math.floor(b.z));
     take();
-    sim.events.wave(realm, b.x, b.z, kinds, 6 + 2 * n);
+    sim.events.wave(realm, b.x, b.y, b.z, kinds, 6 + 2 * n);
     return true;
   }
   return false;

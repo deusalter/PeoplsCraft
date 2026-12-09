@@ -2,6 +2,7 @@
 // with how many bosses have fallen. They belong to the Overworld; their state is shared.events
 // (a: which is running, k: kills, g: goal, l: day of the last Ashen Host). More players make a bigger host (7.5).
 import { T_LIQUID, T_SOLID } from '../data/blocks';
+import { DIMS } from '../data/dims';
 import { tx } from '../core/text';
 import { dropItem } from './actions';
 import { DARK_MOON_DAY } from './clock';
@@ -17,6 +18,12 @@ import { marchMul } from './standing';
 
 /** The goal of a raid or a march for one player. */
 const baseGoal = (kind: 'raid' | 'ashen', diff: number): number => (kind === 'raid' ? 10 + diff * 3 : 18 + diff * 6);
+/** The solid cell nearest level `y0` in column (x, z), within 12, with two open cells over it to stand in; 0 for none. */
+function floorNear(w: Realm, x: number, y0: number, z: number): number {
+  const open = (y: number): boolean => !T_SOLID[w.getBlock(x, y, z)];
+  for (let d = 0; d <= 12; d++) for (const y of d ? [y0 - 1 + d, y0 - 1 - d] : [y0 - 1]) if (y > 1 && T_SOLID[w.getBlock(x, y, z)] && open(y + 1) && open(y + 2)) return y;
+  return 0;
+}
 const online = (l: readonly SimPlayer[]): SimPlayer[] => l.filter((p) => p.online);
 
 export class EventSim {
@@ -125,13 +132,17 @@ export class EventSim {
     });
   }
   /** Up to `n` creatures of a wave 18 to 28 strides round (x, z), each hardened as a wave is (`1 + 0.7 d` life). `pick`
-   *  names each one's kind once its place is found; `after` may stop the wave. */
-  private spawnWave(realm: Realm, x0: number, z0: number, n: number, pick: () => string, after: (m: Mob) => boolean = () => false): void {
+   *  names each one's kind once its place is found; `after` may stop the wave. `y0`: the level to come up near, in a
+   *  realm with a roof, whose column tops are its bedrock. */
+  private spawnWave(realm: Realm, x0: number, z0: number, n: number, pick: () => string, after: (m: Mob) => boolean = () => false, y0: number | null = null): void {
     const sim = this.sim, rnd = sim.rnd, w = realm, mobs = realm.mobs, diff = sim.difficulty();
     for (let i = 0; i < n; i++) {
       const a = rnd() * 6.283, r = 18 + rnd() * 10, x = Math.floor(x0 + Math.cos(a) * r), z = Math.floor(z0 + Math.sin(a) * r);
-      let y = w.topY(x, z);
-      while (y > 1 && !T_SOLID[w.getBlock(x, y, z)]) y--;
+      let y: number;
+      if (y0 === null) {
+        y = w.topY(x, z);
+        while (y > 1 && !T_SOLID[w.getBlock(x, y, z)]) y--;
+      } else y = floorNear(w, x, Math.floor(y0), z);
       if (y < 2 || T_LIQUID[w.getBlock(x, y + 1, z)] || sandHeld(realm, x, z)) continue;
       const key = pick();
       const m = mobs.spawn(key, x + 0.5, y + 1.05, z + 0.5);
@@ -143,9 +154,9 @@ export class EventSim {
   }
   /** A one-off wave of `count` creatures of `kinds` round (x, z) (docs/rpg/DESIGN.md 4.5, 11.2): the opened Sealed Jar, a
    *  held stone's road. Not counted toward a running event. */
-  wave(realm: Realm, x: number, z: number, kinds: readonly string[], count: number): void {
+  wave(realm: Realm, x: number, y: number, z: number, kinds: readonly string[], count: number): void {
     if (!kinds.length || count <= 0) return;
     const rnd = this.sim.rnd;
-    this.spawnWave(realm, x, z, count, () => kinds[kinds.length === 1 ? 0 : Math.floor(rnd() * kinds.length)]);
+    this.spawnWave(realm, x, z, count, () => kinds[kinds.length === 1 ? 0 : Math.floor(rnd() * kinds.length)], undefined, DIMS[realm.dim].hasSky ? null : y);
   }
 }

@@ -833,7 +833,7 @@ None new: each is an item key, carried by `{k, n}`, saved and sent as every item
 
 ### 4.5 Wire
 
-- `use: 'net'` and `use: 'jar'` go through the existing `item` message (`onItem`, `src/sim/actions.ts`): the host checks the item is held, the player is active and alive, and the use credit (`USE_COST`); the net becomes a projectile thrown along the player's look as the host holds it (`p.body` yaw and pitch), from the eye (fx `ps` as any); the jar spends itself and starts a one-off wave through `EventSim.wave(realm, x, z, kinds, count)` (a helper split out of `EventSim.tick`).
+- `use: 'net'` and `use: 'jar'` go through the existing `item` message (`onItem`, `src/sim/actions.ts`): the host checks the item is held, the player is active and alive, and the use credit (`USE_COST`); the net becomes a projectile thrown along the player's look as the host holds it (`p.body` yaw and pitch), from the eye (fx `ps` as any); the jar spends itself and starts a one-off wave through `EventSim.wave(realm, x, y, z, kinds, count)` (a helper split out of `EventSim.tick`); in the Hollow, whose column tops are its bedrock roof, each of the pack comes up on the floor nearest the opener's level in its column (within 12), not from the top down.
 - Nothing else: drops, loot and stats as for any item.
 - What a raw client could try: a `net` or `jar` use with nothing held: refused by `onItem` as any use is.
 
