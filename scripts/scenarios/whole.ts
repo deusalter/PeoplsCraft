@@ -992,9 +992,10 @@ class Play {
         along = g.alongX;
         sx = g.x + (along ? (i % 2) : 0) + 0.5; sz = g.z + (along ? 0 : (i % 2)) + 0.5; sy = g.y + 1;
       }
-      // in front of the sheet: on the living ground the side the bot set it from, elsewhere the gate's own sill (gateStand)
-      const [fx, fz] = from === 0 ? [sx, sz - 1.5] : along ? [sx, sz + 1] : [sx + 1, sz];
-      const st = this.standNear(q, fx, sy, fz, 1, 2);
+      // in front of the sheet: on the living ground the side the bot set it from, elsewhere the gate's own sill (gateStand);
+      // keep strictly out of the portal column (r=0) so tickPortal arms p.portalArmed before walking in
+      const [fx, fz] = from === 0 ? [sx, sz - 1] : along ? [sx, sz + 1] : [sx + 1, sz];
+      const st = this.standNear(q, fx, from === 0 ? foot![1] : sy, fz, 0, 2);
       await this.tpTo(q, st ? st[0] + 0.5 : fx, (st ? st[1] : sy) + 0.02, st ? st[2] + 0.5 : fz).catch(() => {});
       await q.wait(300);
       walkInto(q, sx, sz, 8000);
