@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
 import { RpgMirror } from '../../src/client/rpg';
-import { BOSSES } from '../../src/data/mobs';
+import { BOSSES, MOBS } from '../../src/data/mobs';
 import { Inventory } from '../../src/sim/inventory';
 import { PlayerStats } from '../../src/sim/stats';
 import type { Node, Ui } from '../../src/ui/kit/node';
@@ -128,4 +128,27 @@ test('grown boss bar draws growth marks beside the name and updates rev when sto
   const bar3 = findNode(build(), 'boss.0');
   assert.ok(bar3);
   assert.equal(countNameRowMarks(paintBar(bar3)), 3, 'boss grown 3 steps shows 3 growth marks beside name');
+});
+
+test('elder bar presence and HP changes update HUD rev within the same second', () => {
+  const eDef = [...MOBS.values()].find((m) => m.elder)!;
+  const elder = { id: 101, x: 50, y: 64, z: 0, hp: 500, maxHp: 500, def: { key: eDef.key, name: eDef.name } };
+  const { hud, rev } = fakeHud({ elders: [elder] });
+  hud.update(0.05);
+  const rFar = rev();
+  // Elder moves into AFTER_R (24 m) within the same whole second
+  elder.x = 10;
+  hud.update(0.05);
+  const rNear = rev();
+  assert.notEqual(rNear, rFar, 'HUD rev updates immediately when elder bar appears');
+  // Elder takes damage within the same whole second
+  elder.hp = 250;
+  hud.update(0.05);
+  const rHurt = rev();
+  assert.notEqual(rHurt, rNear, 'HUD rev updates immediately when elder HP changes');
+  // Elder leaves range within the same whole second
+  elder.x = 50;
+  hud.update(0.05);
+  const rGone = rev();
+  assert.notEqual(rGone, rHurt, 'HUD rev updates immediately when elder bar disappears');
 });
