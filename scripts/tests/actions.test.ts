@@ -13,7 +13,7 @@ import { BURST, type Fx, type Scope, type Sink } from '../../src/sim/fx';
 import { mobDist } from '../../src/sim/mobhit';
 import type { SimPlayer } from '../../src/sim/player';
 import type { RealmStore } from '../../src/sim/realm';
-import { attackRate, breakTime, breakTimeMin } from '../../src/sim/rules';
+import { attackRate, bodyFree, breakTime, breakTimeMin } from '../../src/sim/rules';
 import { Sim } from '../../src/sim/sim';
 import { arrive } from '../../src/sim/travel';
 import type { ChunkSource } from '../../src/sim/chunksource';
@@ -248,6 +248,24 @@ test('a door stands on solid ground with room for both halves, and a refusal sen
   assert.equal(onEdit(sim, p, { t: 'edit', seq: r.seq(), k: 2, x: 2, y: GROUND, z: 0, id: B.door_z }), false);
   assert.deepEqual((r.of('rej')[0] as S2COf<'rej'>).cells, [2, GROUND, 0, 0, 2, GROUND + 1, 0, B.cobble]);
   assert.equal(onEdit(sim, p, { t: 'edit', seq: r.seq(), k: 2, x: 3, y: GROUND, z: 0, id: B.door_x_open }), false, 'only a shut door is placed');
+  assert.equal(p.inv.count('door'), 1);
+});
+
+test('a door is refused where another body or a creature stands, as a block is', () => {
+  const r = rig(), { sim, p, q, store } = r;
+  hold(p, 'door', 2);
+  q.body.teleport(3.5, GROUND, 0.5);
+  assert.ok(bodyFree(store, q.body.x, q.body.y, q.body.z, q.body.hw, q.body.h), 'q has room before');
+  assert.equal(onEdit(sim, p, { t: 'edit', seq: r.seq(), k: 2, x: 3, y: GROUND, z: 0, id: B.door_x }), false, 'not inside another player');
+  assert.ok(bodyFree(store, q.body.x, q.body.y, q.body.z, q.body.hw, q.body.h), 'q still has room');
+  // a body under the upper half only blocks it too
+  q.body.teleport(3.5, GROUND + 1.2, 0.5);
+  assert.equal(onEdit(sim, p, { t: 'edit', seq: r.seq(), k: 2, x: 3, y: GROUND, z: 0, id: B.door_x }), false, 'not into a body over the foot');
+  const m = sim.realms[0].mobs.spawn('gloomshade', 2.5, GROUND, 0.5)!;
+  assert.equal(onEdit(sim, p, { t: 'edit', seq: r.seq(), k: 2, x: 2, y: GROUND, z: 0, id: B.door_z }), false, 'not inside a creature');
+  assert.equal(store.getBlock(2, GROUND, 0), 0);
+  m.active = false;
+  assert.equal(onEdit(sim, p, { t: 'edit', seq: r.seq(), k: 2, x: 2, y: GROUND, z: 0, id: B.door_z }), true, 'the cell once clear');
   assert.equal(p.inv.count('door'), 1);
 });
 

@@ -510,6 +510,16 @@ const SIDES: readonly (readonly [number, number, number])[] = [[1, 0, 0], [-1, 0
 const overlaps = (o: SimPlayer['body'], s: number, x: number, y: number, z: number): boolean =>
   x + 1 > o.x - o.hw + s && x < o.x + o.hw - s && y + 1 > o.y + s && y < o.y + o.h - s && z + 1 > o.z - o.hw + s && z < o.z + o.hw - s;
 
+/** Is a body of the realm (the placer's own box drawn in by BODY_SHRINK, every other by 0.1) or a creature other than
+ *  a minion in the block cell? */
+function occupied(w: Realm, p: SimPlayer, x: number, y: number, z: number): boolean {
+  for (const q of w.players) if (overlaps(q.body, q === p ? rules.BODY_SHRINK : 0.1, x, y, z)) return true;
+  for (let i = 0; i < w.mobs.hi; i++) {
+    const m = w.mobs.list[i];
+    if (m.active && m.def.ai !== 'minion' && x + 1 > m.x - m.hw && x < m.x + m.hw && y + 1 > m.y && y < m.y + m.h && z + 1 > m.z - m.hw && z < m.z + m.hw) return true;
+  }
+  return false;
+}
 /** Put the held block into the cell a client named (4.7): the held item makes it; the cell takes it and touches something
  *  that holds it up; no body of the realm is in the way, whatever that player's state (the placer's own box drawn in by
  *  BODY_SHRINK, every other by 0.1); and today's rules for support and for creatures. */
@@ -520,12 +530,8 @@ export function placeCell(sim: Sim, p: SimPlayer, x: number, y: number, z: numbe
   if (!T_REPLACE[cur]) return false;
   // without this a refused placement and an accepted one on top of it would leave a block hanging in the air
   if (cur === 0 || T_LIQUID[cur]) { let held = false; for (const [dx, dy, dz] of SIDES) if (!T_REPLACE[w.getBlock(x + dx, y + dy, z + dz)]) { held = true; break; } if (!held) return false; }
-  if (b.solid) for (const q of w.players) if (overlaps(q.body, q === p ? rules.BODY_SHRINK : 0.1, x, y, z)) return false;
   if (b.support && !(T_SOLID[w.getBlock(x, y - 1, z)] && T_OPAQUE[w.getBlock(x, y - 1, z)])) return false;
-  if (b.solid) for (let i = 0; i < w.mobs.hi; i++) {
-    const m = w.mobs.list[i];
-    if (m.active && m.def.ai !== 'minion' && x + 1 > m.x - m.hw && x < m.x + m.hw && y + 1 > m.y && y < m.y + m.h && z + 1 > m.z - m.hw && z < m.z + m.hw) return false;
-  }
+  if (b.solid && occupied(w, p, x, y, z)) return false;
   if (!w.setBlock(x, y, z, id)) return false;
   if (!p.modes.creative) p.inv.consumeHeld();
   if (b.use === 'guestbed') { if (p.dim === 0) sim.npcs.addBed(x, y, z); else tell(sim, p, tx('toast:folk_ground'), '#ff9a8a'); }
@@ -541,6 +547,7 @@ export function placeDoorCell(sim: Sim, p: SimPlayer, x: number, y: number, z: n
   const w = sim.realms[p.dim], h = p.inv.held();
   if (!h || item(h.k).use !== 'door' || (id !== B.door_x && id !== B.door_z) || y < 1 || y + 1 > BUILD_MAX) return false;
   if (!T_REPLACE[w.getBlock(x, y, z)] || !T_REPLACE[w.getBlock(x, y + 1, z)] || !T_SOLID[w.getBlock(x, y - 1, z)]) return false;
+  if (occupied(w, p, x, y, z) || occupied(w, p, x, y + 1, z)) return false;
   w.setBlock(x, y, z, id); w.setBlock(x, y + 1, z, id);
   p.inv.consumeHeld(); sim.addFlag('place:door');
   sim.sink.emit({ dim: p.dim, x, y, z, r: 40, not: p.slot }, ['s', 'door', 1, 1, x + 0.5, y + 0.5, z + 0.5]);
