@@ -14,6 +14,7 @@
 // - `god on` while it fights and digs: a bot cannot dodge, so the run proves every kill can be made, not that it can be
 //   survived (taken off where a state of the body must land on it).
 // - `--from <step>` (development only, never in a recorded run) skips the steps before it with grants and flags, and says so.
+import { SEA } from '../../src/core/constants';
 import { tx } from '../../src/core/text';
 import { B, BLOCKS, T_LIQUID, T_OPAQUE, T_REPLACE, T_SOLID } from '../../src/data/blocks';
 import { FLOAT_TURNED, FLOAT_YIELDS } from '../../src/data/harm';
@@ -1075,10 +1076,18 @@ class Play {
     for (const x of doors) inside.push(x, [x[0], x[1] + 1, x[2]]);
     // from the porch in front; on later passes from behind the house and from the roof, for what the porch cannot reach
     const standAt = async (x: number, side = 0): Promise<void> => {
+      if (q.invc.dead || q.invc.stats.dead) await this.upkeep(q);
       const c = Math.min(Math.max(x, x0), x0 + W - 1);
-      if (side === 0) await this.tpTo(q, c + 0.5, G + 1.02, z0 - 0.5);
-      else if (side === 1) { const st = this.standNear(q, c, G + 1, z0 + 5, 2, 4); await this.tpTo(q, c + 0.5, (st ? st[1] : G + 4) + 0.02, (st ? st[2] : z0 + 5) + 0.5); }
-      else await this.tpTo(q, c + 0.5, G + 4.02, z0 + 1.5);
+      if (side === 0) {
+        const st = this.standNear(q, c, G + 1, z0 - 1, 1, 3);
+        await this.tpTo(q, (st ? st[0] : c) + 0.5, (st ? st[1] : G + 1) + 0.02, (st ? st[2] : z0 - 1) + 0.5);
+      } else if (side === 1) {
+        const st = this.standNear(q, c, G + 1, z0 + 5, 2, 4);
+        await this.tpTo(q, (st ? st[0] : c) + 0.5, (st ? st[1] : G + 4) + 0.02, (st ? st[2] : z0 + 5) + 0.5);
+      } else {
+        const st = this.standNear(q, c, G + 4, z0 + 1, 1, 3);
+        await this.tpTo(q, (st ? st[0] : c) + 0.5, (st ? st[1] : G + 4) + 0.02, (st ? st[2] : z0 + 1) + 0.5);
+      }
       await q.until(() => q.body.onGround, 2000, 'standing').catch(() => {});
     };
     const solidOpaque = (c: Cell): boolean => T_SOLID[v.getBlock(...c)] === 1 && T_OPAQUE[v.getBlock(...c)] === 1;
@@ -1582,7 +1591,15 @@ class Play {
     if (!a.count('stone')) await this.smelt(a, 'forge1', 'cobble', 1);
     await this.make(a, 'recall_stone');
     if (!this.bedAt) throw new Error('no bed');
-    await this.go(a, this.base[0] + 300, 120, this.base[2] + 40, 10);
+    let farAt = false;
+    for (let k = 0; k < 16 && !farAt; k++) {
+      const an = (k / 16) * 6.283;
+      const fx = Math.round(this.base[0] + Math.cos(an) * 305), fz = Math.round(this.base[2] + Math.sin(an) * 305);
+      const hy = this.cl.heightAt(fx, fz);
+      if (hy <= SEA + 1) continue;
+      farAt = await this.go(a, fx, hy + 2, fz, 14).then(() => true).catch(() => false);
+    }
+    if (!farAt) throw new Error(`${a.name}: no dry standing place 300 strides from base`);
     await a.wait(16000);
     const n0 = this.said[0].length;
     a.send({ t: 'travel' });
