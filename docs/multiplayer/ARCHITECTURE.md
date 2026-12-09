@@ -2279,7 +2279,11 @@ failing commit is served from memory and can never read the older file.
 
 Backups: before the first commit after start, then every `--backup-interval` seconds (default 1,800)
 if anything was committed since the last one. Copy to `backups/.tmp-<stamp>/`, rename to
-`backups/<stamp>/`, then delete all but the newest `--backup-keep` (default 12). Never during a commit.
+`backups/<stamp>/`, then bring the count down to `--backup-keep` (default 12): while some backup other than the
+newest was taken within 10 minutes of the one before it, the oldest such goes, else the oldest backup goes. Steady
+half-hour backups rotate oldest first; a restart's first-commit copy of the shutdown backup, or a crash loop under
+`Restart=on-failure` (two backups every few seconds), uses up its own backups and leaves the history from before it
+(a loop longer than 10 minutes costs one older backup per 10 minutes). Never during a commit.
 
 Failure cases
 

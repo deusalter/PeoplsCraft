@@ -54,7 +54,7 @@ play over the internet, forward the port on your router or put the server behind
 | `--cheats` | off | lets every player use the command line |
 | `--max-players`, `--view-max` | `8`, `12` | |
 | `--save-interval <s>` | `60` | how often what changed is written to disk |
-| `--backup-interval <s>`, `--backup-keep <n>` | `1800`, `12` | backups under `<dir>/backups/` |
+| `--backup-interval <s>`, `--backup-keep <n>` | `1800`, `12` | backups under `<dir>/backups/`; backups taken minutes apart (restarts, a crash loop) are thinned first, so older ones stay |
 | `--restore <stamp>` | | put a backup back, then run (below) |
 
 `--harness` is for the automated checks only: it answers questions about the world's insides on

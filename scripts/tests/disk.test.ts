@@ -646,7 +646,7 @@ function tests(): void {
     }
   });
 
-  test('backups: before the first commit, on the timer only after a commit, at shutdown, rotated to the newest few', async () => {
+  test('backups: before the first commit, on the timer only after a commit, at shutdown, rotated to the newest few when spread out', async () => {
     const dir = await fresh('rotate'), s = stateAt(0);
     let t = Date.UTC(2026, 10, 13, 8, 0, 0);
     const now = () => t;
@@ -661,25 +661,26 @@ function tests(): void {
     assert.deepEqual(await listBackups(dir), ['20261113-080001', '20261113-080000'], 'before the first commit after start');
     // two backups asked for within one second get names one second apart
     assert.equal(await st.backup(), '20261113-080002');
-    for (let i = 0; i < 3; i++) { t += 60_000; await st.commit(nextBatch(s)); await st.backup(); }
-    assert.deepEqual(await listBackups(dir), ['20261113-080301', '20261113-080201', '20261113-080101']);
+    // the three taken within seconds of each other go first (backup-crashloop.test.ts), then the oldest
+    for (let i = 0; i < 3; i++) { t += 15 * 60_000; await st.commit(nextBatch(s)); await st.backup(); }
+    assert.deepEqual(await listBackups(dir), ['20261113-084501', '20261113-083001', '20261113-081501']);
     await mkdir(join(dir, 'backups', 'pre-restore-20200101-000000'));
     await st.close();
-    assert.deepEqual(await listBackups(dir), ['20261113-080301', '20261113-080201', '20261113-080101'], 'nothing committed since the last: no shutdown backup');
+    assert.deepEqual(await listBackups(dir), ['20261113-084501', '20261113-083001', '20261113-081501'], 'nothing committed since the last: no shutdown backup');
     assert.ok(await exists(join(dir, 'backups', 'pre-restore-20200101-000000')));
     for (const b of await listBackups(dir)) assert.ok((await verifyBackup(join(dir, 'backups', b))) > 0);
 
     st = await opened(dir, { now, backupKeep: 3, backupInterval: 0.05 });
     t += 60_000;
     await st.commit(nextBatch(s));
-    assert.equal((await listBackups(dir))[0], '20261113-080401', 'before the first commit after start');
+    assert.equal((await listBackups(dir))[0], '20261113-084601', 'before the first commit after start');
     const newest = async () => (await listBackups(dir))[0];
     const changes = async (from: string): Promise<string> => {
       for (let i = 0; i < 250; i++) { const n = await newest(); if (n !== from) return n; await new Promise((r) => setTimeout(r, 20)); }
       return from;
     };
-    const first = await changes('20261113-080401');
-    assert.equal(first, '20261113-080402', 'the timer, after that commit');
+    const first = await changes('20261113-084601');
+    assert.equal(first, '20261113-084602', 'the timer, after that commit');
     assert.equal(await verifyBackup(join(dir, 'backups', first)), s.k);
     await new Promise((r) => setTimeout(r, 300));
     assert.equal(await newest(), first, 'nothing committed since: the timer makes none');
