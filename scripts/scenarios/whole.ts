@@ -475,14 +475,16 @@ class Play {
     if (src.mob) await this.hunt(q, src.mob, k, n, src.night);
     else {
       const ids = new Set(src.blocks!.map((b) => B[b])), tried = new Set<string>();
+      const gates = q.dim > 0 ? (await this.ctx.shared()).gates.filter((g) => g.dim === q.dim) : [];
+      const nearGate = (c: Cell): boolean => gates.some((g) => Math.abs(c[0] - g.x) <= 3 && Math.abs(c[2] - g.z) <= 3);
       let hops = 0;
       const ox = q.body.x, oz = q.body.z;
       while (this.count(q, k) < n && performance.now() - t0 < 360000) {
         if (q.invc.dead || q.invc.stats.dead) { await this.upkeep(q); if (q.dim !== src.dim) await this.toRealm(q, src.dim); }
         await this.kit(q);
-        // what lies open first: a cell whose top is open air needs no digging down
-        let cs = this.scan(q, ids, 200, src.how !== 'tree', 140).filter((c) => !tried.has(c.join()));
-        if (!cs.length && src.how === 'top') cs = this.scan(q, ids, 200, false, 140).filter((c) => !tried.has(c.join()));
+        // what lies open first: a cell whose top is open air needs no digging down; stay clear of arrival gates
+        let cs = this.scan(q, ids, 200, src.how !== 'tree', 140).filter((c) => !tried.has(c.join()) && !nearGate(c));
+        if (!cs.length && src.how === 'top') cs = this.scan(q, ids, 200, false, 140).filter((c) => !tried.has(c.join()) && !nearGate(c));
         if (!cs.length) {
           if (++hops > 14) break;
           const a = hops * 2.4, rr = 70 + 25 * hops;
