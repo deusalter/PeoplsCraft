@@ -24,7 +24,7 @@ import { QUESTS } from '../../src/data/quests';
 import { RECIPES, SMELTS } from '../../src/data/recipes';
 import { NODES, nodeIndex } from '../../src/data/skills';
 import { ASKS } from '../../src/data/asks';
-import { REACH } from '../../src/data/stones';
+import { CHARGE, CHARGE_ORDER, REACH } from '../../src/data/stones';
 import type { S2COf } from '../../src/net/protocol';
 import { DARK_MOON_DAY } from '../../src/sim/clock';
 import { playerIdOf } from '../../src/sim/identity';
@@ -241,7 +241,7 @@ class Play {
       if (k.endsWith('_ore') || this.protect.has(k) || [...this.protect].some((p) => p[0] === '#' && d.tags?.includes(p.slice(1)))) return true;
       if ([...best.values()].some((b) => b[0] === k)) return true;
       if (d.use?.startsWith('summon') || d.use === 'gate1' || d.use === 'gate2' || d.use === 'recall' || d.tags?.includes('old') || d.tags?.includes('elder') || d.tags?.includes('arrow')) return true;
-      return ['heartroot', 'scorched_core', 'warden_sigil', 'queen_spore', 'storm_plume', 'prism_heart', 'eclipse_ember', 'moon_sliver', 'cooked_meat', 'spent_charge', 'lees_jar', 'mana_crystal'].includes(k);
+      return ['heartroot', 'scorched_core', 'warden_sigil', 'queen_spore', 'storm_plume', 'prism_heart', 'eclipse_ember', 'cairn_heart', 'moon_sliver', 'cooked_meat', 'spent_charge', 'lees_jar', 'mana_crystal'].includes(k);
     };
     for (let i = sl.length - 1; i >= 9 && free() < want; i--) { const x = sl[i]; if (x && !keep(x.k)) await q.op({ o: 'dropSlot', v: [0, i], all: true, e: x.k }); }
   }
@@ -269,7 +269,7 @@ class Play {
   }
   /** Has `n` of `k`, gathering it the first time and giving the rest. */
   async need(q: Bot, k: string, n: number): Promise<void> {
-    if (this.count(q, k) >= n) return;
+    if (this.count(q, k) >= n) { if (n > 0 && SOURCES[k]) this.proved.add(k); return; }
     // a made thing (sticks, planks, weave) is made, from what it takes
     if (!SOURCES[k] && !this.proved.has(k) && k !== '#planks') {
       const r = RECIPES.find((x) => x.out === k);
@@ -521,15 +521,8 @@ class Play {
   }
   /** Opens the station `st` the crew has, near enough to work at. */
   async openStation(q: Bot, st: string): Promise<void> {
-    let at = this.stations.get(st);
+    const at = this.stations.get(st);
     if (!at) throw new Error(`no ${st} placed yet`);
-    // a workbench is cheap: one far off is not walked back to, another is made and set down here
-    if (st === 'workbench' && q.dim === 0 && Math.hypot(at[0] - q.body.x, at[2] - q.body.z) > 30) {
-      await this.need(q, '#planks', 4);
-      await this.make(q, 'workbench', 1, false);
-      at = await this.put(q, 'workbench');
-      this.stations.set('workbench', at);
-    }
     if (dist3(at, q.body.x, q.body.y + EYE, q.body.z) > 5) await this.go(q, at[0], at[1], at[2] + 2, 3);
     if (q.invc.window?.mode === 'station' && q.invc.window.station === st) return;
     // a station's window shows on the client at once, as the game's right-click does, under the use's own seq
@@ -1189,6 +1182,7 @@ class Play {
     await this.guideStep('boss2');
     await this.skills('after Maruhar');
     await this.part('rework', async () => this.rework());
+    await this.part('ask', async () => this.asks());
     if (!(await this.part('guide:emberforge', async () => {
       await this.need(a, 'deepstone', 8);
       await this.home(a); await this.make(a, 'emberforge');
@@ -1201,7 +1195,6 @@ class Play {
       await this.home(a); await this.make(a, 'warden_bell');
       return this.guideStep('bell');
     }))) return false;
-    await this.part('ask', async () => this.asks());
     if (!(await this.part('boss:3', async () => this.boss(3)))) return false;
     await this.guideStep('boss3');
     await this.skills('after Kankal');
@@ -1622,6 +1615,7 @@ class Play {
     let days = 0, met = 0, spent = 0;
     while ((await ctx.shared()).standing.h < want && days < 60 && performance.now() - t0 < 50 * 60000) {
       days++;
+      for (const q of this.crew) await this.upkeep(q).catch(() => {});
       met += (await this.meetAsks(1).catch((e: Error) => { this.log(e.message); return []; })).length;
       // what coins the crew has, spent at Vahak's
       for (const q of this.crew) {
@@ -1636,8 +1630,14 @@ class Play {
       }
       // the night, held: dusk, through it, first light
       await this.hour(a, 0.49); await a.wait(1200); await this.hour(a, 0.53); await a.wait(1200);
-      const ev = (await ctx.shared()).event.a;
-      if (ev) for (let i = 0; i < 30; i++) { const ms = (await ctx.mobs(0)).filter((m) => MOB_LIST.find((d) => d.key === m.key)?.hostile); if (!ms.length) break; await this.fight(this.crew, ms[0].id, 30000, 0); }
+      if ((await ctx.shared()).event.a) {
+        for (let i = 0; i < 30 && (await ctx.shared()).event.a; i++) {
+          const ms = (await ctx.mobs(0)).filter((m) => MOB_LIST.find((d) => d.key === m.key)?.hostile)
+            .sort((p, r) => Math.hypot(p.x - a.body.x, p.z - a.body.z) - Math.hypot(r.x - a.body.x, r.z - a.body.z));
+          if (!ms.length) break;
+          await this.fight(this.crew, ms[0].id, 30000, 0);
+        }
+      }
       await this.hour(a, 0.975); await a.wait(2500);
       this.log(`day ${days}: householders ${(await ctx.shared()).standing.h}`);
     }
@@ -1649,8 +1649,9 @@ class Play {
     const { a, crew, ctx } = this;
     if (!a.flags.has('notch:h.4')) return this.step('loop', false, `householder notch 4 not reached (${(await ctx.shared()).standing.h})`);
     const loc = locate('arena1', this.base[0], this.base[2], a.seed, this.cl, a.gen)!;
-    await this.need(a, 'heartroot', 0);
-    if (!a.count('heartroot')) return this.step('loop', false, 'no heartroot left to lay');
+    const grow = (await ctx.shared()).stones?.[1]?.g ?? 0, least = Math.min(8, 1 + grow);
+    const charge = CHARGE_ORDER.find((k) => CHARGE[k] >= least && a.count(k) > 0);
+    if (!charge) return this.step('loop', false, `no remains of charge >= ${least} (stone 1 growth ${grow}) left to lay`);
     await this.hour(a, 0.3);
     await this.go(a, this.houses[0][0], this.houses[0][1], this.houses[0][2] - 3, 3);
     const SM = MOB('n_smith');
@@ -1668,10 +1669,10 @@ class Play {
     for (const q of crew) await this.go(q, st.x + 3, st.y, st.z + 3, 4);
     await this.hour(a, 0.45);
     await a.wait(1500);
-    await this.hold(a, 'heartroot');
+    await this.hold(a, charge);
     for (let i = 0; i < 8 && !sh.night?.held?.length; i++) { await a.use(st.x, st.y, st.z).catch(() => {}); await a.wait(800); sh = await ctx.shared(); }
-    if (!sh.night?.held?.length) return this.step('loop', false, `the heartroot was not taken (${this.said[0].slice(-3).join(' / ')})`);
-    await this.step('loop:laid', true, `Kammar sits at the first altar ${st.x} ${st.y} ${st.z}; ${a.name} lays a heartroot: the stone is held`);
+    if (!sh.night?.held?.length) return this.step('loop', false, `the ${charge} was not taken (${this.said[0].slice(-3).join(' / ')})`);
+    await this.step('loop:laid', true, `Kammar sits at the first altar ${st.x} ${st.y} ${st.z}; ${a.name} lays ${charge} (charge ${CHARGE[charge]}, stone growth ${grow}): the stone is held`);
     await this.hour(a, 0.53);
     const t0 = performance.now(), paid0 = this.said.map((l) => l.length);
     const PAID = tx('toast:night_paid', { n: 350 });
