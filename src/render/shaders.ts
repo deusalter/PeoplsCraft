@@ -140,9 +140,10 @@ void main() {
   vInner = float((flags >> 9) & 1);
   vFol = (flags & 7) == 6 ? 2.0 : sway == 1 ? 1.0 : 0.0;
   // uv is chunk-local: x faces carry z in uv.x, y faces x and z, z faces x (uv.y of a side is height, already global).
-  // The origin is a multiple of 16, so adding it to floor(uv) is exact, unlike flooring the interpolated position
+  // The origin is a multiple of 16, so adding it to floor(uv) is exact, unlike flooring the interpolated position.
+  // Keep it unwrapped so toneVariant sees continuous world coordinates with no 1024-block seam.
   int nrm = flags & 7;
-  vec2 org = mod(modelMatrix[3].xz, 1024.0);
+  vec2 org = modelMatrix[3].xz;
   vCellOrg = nrm < 2 ? vec2(org.y, 0.0) : (nrm < 4 || nrm == 6) ? org : vec2(org.x, 0.0);
   // shadow lookup from the unswayed position (the depth pass does not sway), pushed off the surface by an offset
   // that grows with the shadow texel and the grazing angle; back faces of leaves are pushed towards the light
@@ -232,7 +233,7 @@ vec4 tileTex(vec2 uv, float layer) {
   vec2 cell = floor(uv), f = (uv - cell) * 16.0, gx = dFdx(uv), gy = dFdy(uv);
   if (vTile.z > 0.5 || vVary > 0.5) {
     float depth = floor(dot(vWorld - vNormal * 0.5, abs(vNormal)));
-    vec3 p = fract(vec3(cell + vCellOrg, depth) * vec3(0.1031, 0.1030, 0.0973));
+    vec3 p = fract(vec3(mod(cell + vCellOrg, 1024.0), mod(depth, 1024.0)) * vec3(0.1031, 0.1030, 0.0973));
     p += dot(p, p.yxz + 33.33);
     float h = fract((p.x + p.y) * p.z);
     if (vTile.z > 0.5) {

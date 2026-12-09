@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { BLOCKS, BROKEN_LOOK, EXTRA_TEXTURES, TEXTURE_NAMES } from '../../src/data/blocks';
 import { ITEM_LIST } from '../../src/data/items';
+import { CHUNK_FRAG, CHUNK_VERT } from '../../src/render/shaders';
 import { ICONS, TILES, decode, mapErrors } from '../../src/render/tex';
 import { GLOW_TILES as GLOW_OK } from '../../src/render/tex/glow';
 import { RESERVED, entry, rampOf } from '../../src/render/tex/ramps';
@@ -204,6 +205,26 @@ test('tone groups and rare variants are laid out as the chunk shader reads them 
     }
     for (const c of h) assert.ok(Math.abs(c / n - 0.25) < 0.04, `tone noise quarters on a ${face}: ${[...h].join(' ')}`);
   }
+  // CHUNK_VERT passes the unwrapped chunk origin in vCellOrg so toneVariant has no 1024-block seam (and top/side faces
+  // of the same block agree across x/z = 0 and 1024k), while tileTex keeps mod(..., 1024.0) for the per-block float hash
+  const orgMatch = /vec2\s+org\s*=\s*([^;]+);/.exec(CHUNK_VERT);
+  assert.ok(orgMatch, 'CHUNK_VERT defines org');
+  const modMatch = /mod\(\s*modelMatrix\[3\]\.xz\s*,\s*([0-9.]+)\s*\)/.exec(orgMatch[1]);
+  const wrap = modMatch ? Number(modMatch[1]) : 0;
+  const orgOf = (v: number): number => (wrap ? ((v % wrap) + wrap) % wrap : v);
+  const topRaw = (l: number, x: number, y: number, z: number): number => {
+    const cx = Math.floor(x / 16) * 16, cz = Math.floor(z / 16) * 16;
+    return toneRaw(l, (x - cx) + orgOf(cx), y, (z - cz) + orgOf(cz));
+  };
+  const sideXRaw = (l: number, x: number, y: number, z: number): number => {
+    const cz = Math.floor(z / 16) * 16;
+    return toneRaw(l, x, y, (z - cz) + orgOf(cz));
+  };
+  for (const bx of [-1, 0, 1023, 1024, 2048]) {
+    assert.equal(topRaw(17, bx, 64, 5), sideXRaw(17, bx, 64, 5), `top and side face agree on tone at x=${bx}`);
+    assert.equal(topRaw(17, bx, 64, 5), toneRaw(17, bx, 64, 5), `shader top matches continuous toneRaw at x=${bx}`);
+  }
+  assert.match(CHUNK_FRAG, /mod\(\s*cell\s*\+\s*vCellOrg\s*,\s*1024\.0\s*\)/, 'per-block hash wraps cell + vCellOrg mod 1024');
 });
 
 // The gear icons by the slot they fill (TEXTURES.md 9.6 and Round 4 rule 4): within a slot every tier is its own
