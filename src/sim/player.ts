@@ -16,7 +16,7 @@ import type { Realm } from './realm';
 import { PlayerStats } from './stats';
 import type { Sim } from './sim';
 import { goHome, sendTp } from './travel';
-import { SHOT } from './rules';
+import { SHOT, speedCap } from './rules';
 import type { PlayerRecord } from './storage';
 
 export const STALL_AFTER = 90, LINGER = 30;
@@ -158,8 +158,8 @@ export function hurtPlayer(sim: Sim, p: SimPlayer, dmg: number, fx: number, fz: 
   if (from || cause === SHOT) p.fightT = sim.tick;
   if (kind === 'fire') applyPlayer(sim, p, 'burn', BURN_S); else if (kind === 'loose') applyPlayer(sim, p, 'loose', LOOSE_S);
   if (from) sporeHit(sim, p, from.def.key);
-  // the knock carries the body farther than its own legs would: the movement check allows for it
-  if (knock > 0) p.speedBudget += 2;
+  // the knock carries the body farther than its own legs would: the movement check allows for it, once, not per blow
+  if (knock > 0) p.speedBudget = Math.max(p.speedBudget, Math.min(p.speedBudget + 2, speedCap(st, flightAllowed(p)) + 2));
   sim.sink.send(p.slot, { t: 'hurt', dmg: took, fx, fz, knock, cause, k: harmIndex(kind) });
   if (from && st.d.thorns > 0) sim.realms[p.dim].mobs.hurt(from, took * st.d.thorns + 1, fx - b.x, fz - b.z, 2, false, p, null, 'edge');
   if (st.dead) onDeath(sim, p, cause);

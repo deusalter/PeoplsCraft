@@ -46,6 +46,8 @@ export function attackRate(inv: Inventory, stats: PlayerStats): number {
   return (wpn?.rate ?? 2.2) * (1 + stats.d.atkSpeed) * rateMul(inv, stats);
 }
 /** Blocks per second a body can honestly cover on the level; `canFly`: flight is open to this player. */
+/** The most the movement check's speed budget refills to (4.5 step 3); a knock may put 2 blocks above it, no more. */
+export const speedCap = (stats: PlayerStats, canFly: boolean): number => maxSpeed(stats, canFly) * 1.875;
 export function maxSpeed(stats: PlayerStats, canFly: boolean): number {
   if (canFly) return 24;
   // docs/rpg/DESIGN.md 4.2: a piece that will not let its wearer sprint holds the body to a walk

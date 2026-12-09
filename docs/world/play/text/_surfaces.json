@@ -29536,7 +29536,7 @@
    "key": "needs_forge",
    "needs": [],
    "file": "src/sim/rules.ts",
-   "line": 88,
+   "line": 90,
    "now": "Needs a {forge}",
    "voice": "label",
    "limit": 90,
@@ -29551,7 +29551,7 @@
    "key": "needs_hotter",
    "needs": [],
    "file": "src/sim/rules.ts",
-   "line": 88,
+   "line": 90,
    "now": "Needs a hotter forge",
    "voice": "label",
    "limit": 90,
@@ -29599,7 +29599,7 @@
    "key": "no_burn",
    "needs": [],
    "file": "src/sim/rules.ts",
-   "line": 83,
+   "line": 85,
    "now": "That does not burn",
    "voice": "label",
    "limit": 90,
@@ -29666,7 +29666,7 @@
    "key": "no_smelt",
    "needs": [],
    "file": "src/sim/rules.ts",
-   "line": 86,
+   "line": 88,
    "now": "That cannot be smelted",
    "voice": "label",
    "limit": 90,
@@ -30015,7 +30015,7 @@
    "assign": "system",
    "at": [
     "src/sim/invops.ts:267",
-    "src/sim/rules.ts:82"
+    "src/sim/rules.ts:84"
    ]
   },
   "walker.say:dark": {
