@@ -228,10 +228,17 @@ const LAN = 'peopls-host.test';
 async function chrome(): Promise<{ ctx: BrowserContext; page: Page; errors: string[]; close(): Promise<void> }> {
   const profile = mkdtempSync(join(tmpdir(), 'pc-servertest-chrome-'));
   writeFileSync(join(profile, 'Local State'), JSON.stringify({ performance_tuning: { battery_saver_mode: { state: 0 } } }));
-  const ctx = await chromium.launchPersistentContext(profile, {
-    channel: 'chrome', headless: true, viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1,
-    args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--mute-audio', `--host-resolver-rules=MAP ${LAN} 127.0.0.1`],
-  });
+  const launchOpts = {
+    headless: true, viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1,
+    args: [...(process.platform === 'darwin' ? ['--use-angle=metal'] : []), '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--mute-audio', `--host-resolver-rules=MAP ${LAN} 127.0.0.1`],
+  };
+  let ctx: BrowserContext;
+  try {
+    ctx = await chromium.launchPersistentContext(profile, { channel: 'chrome', ...launchOpts });
+  } catch (err) {
+    if (process.platform !== 'win32') throw err;
+    ctx = await chromium.launchPersistentContext(profile, { channel: 'msedge', ...launchOpts });
+  }
   const page = ctx.pages()[0] ?? await ctx.newPage(), errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   // a socket refused while a test holds the server down is Chrome's report of what the test did, not the page's error

@@ -30,10 +30,17 @@ export async function launch({ query = '', base, width = w, height = h, headed =
   // holds every page to 30 frames a second, and a measurement taken then says nothing about the game.
   const profile = mkdtempSync(join(tmpdir(), 'pc-headless-'));
   writeFileSync(join(profile, 'Local State'), JSON.stringify({ performance_tuning: { battery_saver_mode: { state: 0 } } }));
-  const ctx = await chromium.launchPersistentContext(profile, {
-    channel: 'chrome', headless: !headed, viewport: { width, height }, deviceScaleFactor: 1,
-    args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required', '--mute-audio'],
-  });
+  const launchOpts = {
+    headless: !headed, viewport: { width, height }, deviceScaleFactor: 1,
+    args: [...(process.platform === 'darwin' ? ['--use-angle=metal'] : []), '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required', '--mute-audio'],
+  };
+  let ctx;
+  try {
+    ctx = await chromium.launchPersistentContext(profile, { channel: 'chrome', ...launchOpts });
+  } catch (err) {
+    if (process.platform !== 'win32') throw err;
+    ctx = await chromium.launchPersistentContext(profile, { channel: 'msedge', ...launchOpts });
+  }
   const page = ctx.pages()[0] ?? await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
