@@ -81,6 +81,8 @@ export interface JoinChoice { address: string; name: string; password?: string }
 export interface JoinMenu {
   /** The server that served this page, when one did: its address is the page's own and is not asked for. */
   here: ServerInfo | null;
+  /** Re-reads `/info` from the server that served this page, so a restart or password change is seen on opening Join. */
+  refresh?: () => Promise<ServerInfo | null>;
   /** An address to offer (the last one joined, or `?server=`). */
   address: string;
   /** Start joining. What it returns gives the attempt up. */
@@ -629,7 +631,7 @@ export function createTitle(host: PlayHost, o: TitleOptions): TitleApi {
   let live: TitleWorld | null = null;
   try { live = new TitleWorld(o.settings.gfx); } catch (e) { console.warn('the title could not draw the world', e); }
   const net = o.net;
-  const here = net?.here ?? null;
+  let here = net?.here ?? null;
   const st = {
     on: 'home' as TitleOn, opening: 0,
     worlds: [] as WorldSummary[], chosen: 0, asking: false, elsewhere: new Set<string>(),
@@ -832,9 +834,17 @@ export function createTitle(host: PlayHost, o: TitleOptions): TitleApi {
         go('status');
         return;
       }
+      if (answer?.field === 'password' && here && !here.password) here = { ...here, password: true };
       st.answer = answer;
       st.opening++;
       go('join');
+      if (here && net?.refresh) void net.refresh().then((fresh) => {
+        if (!open || !fresh) return;
+        const needPass = !here?.password && fresh.password;
+        here = fresh;
+        if (needPass) st.opening++;
+        m.bump();
+      });
     },
     // the strip's clock is the interface's, so a picture and the frame the grid check models agree
     status(text, cancel, retry) { st.wait = { text, cancel, door: '', retry: retry ? { ...retry, at: host.root.t } : undefined }; go('status'); },

@@ -790,7 +790,7 @@
   },
   {
    "file": "src/ui/play/menus.ts",
-   "line": 385,
+   "line": 387,
    "text": "${this.fps.toFixed(0)} fps",
    "why": "the frame-time line at the head of the F3 overlay: a developer readout"
   },
@@ -11559,7 +11559,7 @@
    "note": "the join screen, when the address cannot be read",
    "at": [
     "src/main.ts:117",
-    "src/ui/play/menus.ts:599"
+    "src/ui/play/menus.ts:601"
    ]
   },
   "error:blocked.banner": {
@@ -11629,7 +11629,7 @@
    "assign": "system",
    "at": [
     "src/game.ts:266",
-    "src/ui/play/menus.ts:305"
+    "src/ui/play/menus.ts:307"
    ]
   },
   "error:format_newer": {
@@ -11708,8 +11708,8 @@
    "assign": "system",
    "note": "the host answers with it, and on main the join screen writes the same sentence before it sends anything",
    "at": [
-    "src/ui/play/menus.ts:598",
-    "src/ui/play/menus.ts:707",
+    "src/ui/play/menus.ts:600",
+    "src/ui/play/menus.ts:709",
     "src/net/host.ts:225"
    ]
   },
@@ -11724,7 +11724,7 @@
    "limit": 100,
    "assign": "system",
    "at": [
-    "src/ui/play/menus.ts:597",
+    "src/ui/play/menus.ts:599",
     "src/net/host.ts:226"
    ]
   },
@@ -11766,7 +11766,7 @@
    "key": "no_address",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 600,
+   "line": 602,
    "now": "Which server? Type its address, for example 192.168.1.20:8080.",
    "voice": "label",
    "limit": 100,
@@ -11810,7 +11810,7 @@
    "limit": 100,
    "assign": "system",
    "at": [
-    "src/ui/play/menus.ts:595",
+    "src/ui/play/menus.ts:597",
     "src/net/host.ts:217"
    ]
   },
@@ -11825,7 +11825,7 @@
    "limit": 100,
    "assign": "system",
    "at": [
-    "src/ui/play/menus.ts:596",
+    "src/ui/play/menus.ts:598",
     "src/net/host.ts:214"
    ]
   },
@@ -11937,7 +11937,7 @@
    "key": "reconnecting",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 345,
+   "line": 347,
    "now": "Connection lost. Reconnecting...",
    "voice": "label",
    "limit": 100,
@@ -12053,7 +12053,7 @@
    "assign": "system",
    "note": "shown after error:world_open, before the browser's own words for the failure",
    "at": [
-    "src/ui/play/menus.ts:652",
+    "src/ui/play/menus.ts:654",
     "src/storage/idb.ts:149"
    ]
   },
@@ -12240,7 +12240,7 @@
    "key": "rise",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 492,
+   "line": 494,
    "now": "Rise again",
    "voice": "sight",
    "limit": 60,
@@ -12251,7 +12251,7 @@
    "key": "title",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 492,
+   "line": 494,
    "now": "You fell",
    "voice": "sight",
    "limit": 60,
@@ -21001,15 +21001,15 @@
    "key": "codex",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 240,
+   "line": 242,
    "now": "",
    "voice": "label",
    "limit": 28,
    "assign": "system",
    "note": "for key:press.codex",
    "at": [
-    "src/ui/play/menus.ts:240",
-    "src/ui/play/menus.ts:248"
+    "src/ui/play/menus.ts:242",
+    "src/ui/play/menus.ts:250"
    ]
   },
   "key:command_line": {
@@ -21017,15 +21017,15 @@
    "key": "command_line",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 240,
+   "line": 242,
    "now": "Command line",
    "voice": "label",
    "limit": 28,
    "assign": "system",
    "note": "for T",
    "at": [
-    "src/ui/play/menus.ts:240",
-    "src/ui/play/menus.ts:248"
+    "src/ui/play/menus.ts:242",
+    "src/ui/play/menus.ts:250"
    ]
   },
   "key:debug_overlay": {
@@ -21033,15 +21033,15 @@
    "key": "debug_overlay",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 241,
+   "line": 243,
    "now": "Debug overlay",
    "voice": "label",
    "limit": 28,
    "assign": "system",
    "note": "for F3",
    "at": [
-    "src/ui/play/menus.ts:241",
-    "src/ui/play/menus.ts:249"
+    "src/ui/play/menus.ts:243",
+    "src/ui/play/menus.ts:251"
    ]
   },
   "key:drop_item": {
@@ -21049,15 +21049,15 @@
    "key": "drop_item",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 239,
+   "line": 241,
    "now": "Drop item",
    "voice": "label",
    "limit": 28,
    "assign": "system",
    "note": "for Q",
    "at": [
-    "src/ui/play/menus.ts:239",
-    "src/ui/play/menus.ts:247"
+    "src/ui/play/menus.ts:241",
+    "src/ui/play/menus.ts:249"
    ]
   },
   "key:drop_stack": {
@@ -21065,15 +21065,15 @@
    "key": "drop_stack",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 239,
+   "line": 241,
    "now": "Drop stack",
    "voice": "label",
    "limit": 28,
    "assign": "system",
    "note": "for Ctrl+Q",
    "at": [
-    "src/ui/play/menus.ts:239",
-    "src/ui/play/menus.ts:247"
+    "src/ui/play/menus.ts:241",
+    "src/ui/play/menus.ts:249"
    ]
   },
   "key:guide": {
@@ -21081,15 +21081,15 @@
    "key": "guide",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 240,
+   "line": 242,
    "now": "Guide",
    "voice": "label",
    "limit": 28,
    "assign": "system",
    "note": "for G",
    "at": [
-    "src/ui/play/menus.ts:240",
-    "src/ui/play/menus.ts:248"
+    "src/ui/play/menus.ts:242",
+    "src/ui/play/menus.ts:250"
    ]
   },
   "key:hide_hud": {
@@ -21097,15 +21097,15 @@
    "key": "hide_hud",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 241,
+   "line": 243,
    "now": "Hide HUD",
    "voice": "label",
    "limit": 28,
    "assign": "system",
    "note": "for F1",
    "at": [
-    "src/ui/play/menus.ts:241",
-    "src/ui/play/menus.ts:249"
+    "src/ui/play/menus.ts:243",
+    "src/ui/play/menus.ts:251"
    ]
   },
   "key:hotbar": {
@@ -21113,16 +21113,16 @@
    "key": "hotbar",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 239,
+   "line": 241,
    "now": "Hotbar",
    "voice": "label",
    "limit": 28,
    "assign": "system",
    "note": "for 1-9, wheel",
    "at": [
-    "src/ui/play/menus.ts:239",
-    "src/ui/play/menus.ts:247",
-    "src/ui/play/menus.ts:255"
+    "src/ui/play/menus.ts:241",
+    "src/ui/play/menus.ts:249",
+    "src/ui/play/menus.ts:257"
    ]
   },
   "key:inventory_and_crafting": {
@@ -21130,15 +21130,15 @@
    "key": "inventory_and_crafting",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 240,
+   "line": 242,
    "now": "Inventory and crafting",
    "voice": "label",
    "limit": 28,
    "assign": "system",
    "note": "for E",
    "at": [
-    "src/ui/play/menus.ts:240",
-    "src/ui/play/menus.ts:248"
+    "src/ui/play/menus.ts:242",
+    "src/ui/play/menus.ts:250"
    ]
   },
   "key:jump_swim_up": {
@@ -21146,15 +21146,15 @@
    "key": "jump_swim_up",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 238,
+   "line": 240,
    "now": "Jump / swim up",
    "voice": "label",
    "limit": 28,
    "assign": "system",
    "note": "for Space",
    "at": [
-    "src/ui/play/menus.ts:238",
-    "src/ui/play/menus.ts:245"
+    "src/ui/play/menus.ts:240",
+    "src/ui/play/menus.ts:247"
    ]
   },
   "key:map": {
@@ -21162,15 +21162,15 @@
    "key": "map",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 240,
+   "line": 242,
    "now": "",
    "voice": "label",
    "limit": 28,
    "assign": "system",
    "note": "for key:press.map",
    "at": [
-    "src/ui/play/menus.ts:240",
-    "src/ui/play/menus.ts:248"
+    "src/ui/play/menus.ts:242",
+    "src/ui/play/menus.ts:250"
    ]
   },
   "key:mine_attack": {
@@ -21178,15 +21178,15 @@
    "key": "mine_attack",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 238,
+   "line": 240,
    "now": "Mine / attack",
    "voice": "label",
    "limit": 28,
    "assign": "system",
    "note": "for Left mouse",
    "at": [
-    "src/ui/play/menus.ts:238",
-    "src/ui/play/menus.ts:246"
+    "src/ui/play/menus.ts:240",
+    "src/ui/play/menus.ts:248"
    ]
   },
   "key:move": {
@@ -21194,15 +21194,15 @@
    "key": "move",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 238,
+   "line": 240,
    "now": "Move",
    "voice": "label",
    "limit": 28,
    "assign": "system",
    "note": "for W A S D",
    "at": [
-    "src/ui/play/menus.ts:238",
-    "src/ui/play/menus.ts:245"
+    "src/ui/play/menus.ts:240",
+    "src/ui/play/menus.ts:247"
    ]
   },
   "key:pause": {
@@ -21210,16 +21210,16 @@
    "key": "pause",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 241,
+   "line": 243,
    "now": "Pause",
    "voice": "label",
    "limit": 28,
    "assign": "system",
    "note": "for Esc",
    "at": [
-    "src/ui/play/menus.ts:241",
-    "src/ui/play/menus.ts:249",
-    "src/ui/play/menus.ts:255"
+    "src/ui/play/menus.ts:243",
+    "src/ui/play/menus.ts:251",
+    "src/ui/play/menus.ts:257"
    ]
   },
   "key:pick_block": {
@@ -21227,15 +21227,15 @@
    "key": "pick_block",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 238,
+   "line": 240,
    "now": "Pick block",
    "voice": "label",
    "limit": 28,
    "assign": "system",
    "note": "for Middle mouse",
    "at": [
-    "src/ui/play/menus.ts:238",
-    "src/ui/play/menus.ts:246"
+    "src/ui/play/menus.ts:240",
+    "src/ui/play/menus.ts:248"
    ]
   },
   "key:ping": {
@@ -21243,15 +21243,15 @@
    "key": "ping",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 241,
+   "line": 243,
    "now": "",
    "voice": "label",
    "limit": 28,
    "assign": "system",
    "note": "for key:press.ping",
    "at": [
-    "src/ui/play/menus.ts:241",
-    "src/ui/play/menus.ts:249"
+    "src/ui/play/menus.ts:243",
+    "src/ui/play/menus.ts:251"
    ]
   },
   "key:press.codex": {
@@ -21259,7 +21259,7 @@
    "key": "press.codex",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 240,
+   "line": 242,
    "now": "",
    "voice": "label",
    "limit": 28,
@@ -21271,7 +21271,7 @@
    "key": "press.command_line",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 240,
+   "line": 242,
    "now": "T",
    "voice": "label",
    "limit": 28,
@@ -21283,7 +21283,7 @@
    "key": "press.debug_overlay",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 241,
+   "line": 243,
    "now": "F3",
    "voice": "label",
    "limit": 28,
@@ -21295,7 +21295,7 @@
    "key": "press.drop_item",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 239,
+   "line": 241,
    "now": "Q",
    "voice": "label",
    "limit": 28,
@@ -21307,7 +21307,7 @@
    "key": "press.drop_stack",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 239,
+   "line": 241,
    "now": "Ctrl+Q",
    "voice": "label",
    "limit": 28,
@@ -21319,7 +21319,7 @@
    "key": "press.guide",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 240,
+   "line": 242,
    "now": "G",
    "voice": "label",
    "limit": 28,
@@ -21331,7 +21331,7 @@
    "key": "press.hide_hud",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 241,
+   "line": 243,
    "now": "F1",
    "voice": "label",
    "limit": 28,
@@ -21343,7 +21343,7 @@
    "key": "press.hotbar",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 239,
+   "line": 241,
    "now": "1-9, wheel",
    "voice": "label",
    "limit": 28,
@@ -21355,7 +21355,7 @@
    "key": "press.inventory_and_crafting",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 240,
+   "line": 242,
    "now": "E",
    "voice": "label",
    "limit": 28,
@@ -21367,7 +21367,7 @@
    "key": "press.jump_swim_up",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 238,
+   "line": 240,
    "now": "Space",
    "voice": "label",
    "limit": 28,
@@ -21379,7 +21379,7 @@
    "key": "press.map",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 240,
+   "line": 242,
    "now": "",
    "voice": "label",
    "limit": 28,
@@ -21391,7 +21391,7 @@
    "key": "press.mine_attack",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 238,
+   "line": 240,
    "now": "Left mouse",
    "voice": "label",
    "limit": 28,
@@ -21403,7 +21403,7 @@
    "key": "press.move",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 238,
+   "line": 240,
    "now": "W A S D",
    "voice": "label",
    "limit": 28,
@@ -21415,7 +21415,7 @@
    "key": "press.pause",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 241,
+   "line": 243,
    "now": "Esc",
    "voice": "label",
    "limit": 28,
@@ -21427,7 +21427,7 @@
    "key": "press.pick_block",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 238,
+   "line": 240,
    "now": "Middle mouse",
    "voice": "label",
    "limit": 28,
@@ -21439,7 +21439,7 @@
    "key": "press.ping",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 241,
+   "line": 243,
    "now": "",
    "voice": "label",
    "limit": 28,
@@ -21451,7 +21451,7 @@
    "key": "press.roster",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 241,
+   "line": 243,
    "now": "",
    "voice": "label",
    "limit": 28,
@@ -21463,7 +21463,7 @@
    "key": "press.skills",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 240,
+   "line": 242,
    "now": "",
    "voice": "label",
    "limit": 28,
@@ -21475,7 +21475,7 @@
    "key": "press.sneak",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 238,
+   "line": 240,
    "now": "Shift",
    "voice": "label",
    "limit": 28,
@@ -21487,7 +21487,7 @@
    "key": "press.sprint",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 238,
+   "line": 240,
    "now": "R, Ctrl or double-tap W",
    "voice": "label",
    "limit": 28,
@@ -21499,7 +21499,7 @@
    "key": "press.use_best_salve",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 239,
+   "line": 241,
    "now": "H",
    "voice": "label",
    "limit": 28,
@@ -21511,7 +21511,7 @@
    "key": "press.use_place",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 238,
+   "line": 240,
    "now": "Right mouse",
    "voice": "label",
    "limit": 28,
@@ -21523,15 +21523,15 @@
    "key": "roster",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 241,
+   "line": 243,
    "now": "",
    "voice": "label",
    "limit": 28,
    "assign": "system",
    "note": "for key:press.roster",
    "at": [
-    "src/ui/play/menus.ts:241",
-    "src/ui/play/menus.ts:249"
+    "src/ui/play/menus.ts:243",
+    "src/ui/play/menus.ts:251"
    ]
   },
   "key:skills": {
@@ -21539,15 +21539,15 @@
    "key": "skills",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 240,
+   "line": 242,
    "now": "",
    "voice": "label",
    "limit": 28,
    "assign": "system",
    "note": "for key:press.skills",
    "at": [
-    "src/ui/play/menus.ts:240",
-    "src/ui/play/menus.ts:248"
+    "src/ui/play/menus.ts:242",
+    "src/ui/play/menus.ts:250"
    ]
   },
   "key:sneak": {
@@ -21555,15 +21555,15 @@
    "key": "sneak",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 238,
+   "line": 240,
    "now": "Sneak",
    "voice": "label",
    "limit": 28,
    "assign": "system",
    "note": "for Shift",
    "at": [
-    "src/ui/play/menus.ts:238",
-    "src/ui/play/menus.ts:245"
+    "src/ui/play/menus.ts:240",
+    "src/ui/play/menus.ts:247"
    ]
   },
   "key:sprint": {
@@ -21571,15 +21571,15 @@
    "key": "sprint",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 238,
+   "line": 240,
    "now": "Sprint",
    "voice": "label",
    "limit": 28,
    "assign": "system",
    "note": "for R, Ctrl or double-tap W",
    "at": [
-    "src/ui/play/menus.ts:238",
-    "src/ui/play/menus.ts:245"
+    "src/ui/play/menus.ts:240",
+    "src/ui/play/menus.ts:247"
    ]
   },
   "key:use_best_salve": {
@@ -21587,15 +21587,15 @@
    "key": "use_best_salve",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 239,
+   "line": 241,
    "now": "Use best salve",
    "voice": "label",
    "limit": 28,
    "assign": "system",
    "note": "for H",
    "at": [
-    "src/ui/play/menus.ts:239",
-    "src/ui/play/menus.ts:247"
+    "src/ui/play/menus.ts:241",
+    "src/ui/play/menus.ts:249"
    ]
   },
   "key:use_place": {
@@ -21603,15 +21603,15 @@
    "key": "use_place",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 238,
+   "line": 240,
    "now": "Use / place",
    "voice": "label",
    "limit": 28,
    "assign": "system",
    "note": "for Right mouse",
    "at": [
-    "src/ui/play/menus.ts:238",
-    "src/ui/play/menus.ts:246"
+    "src/ui/play/menus.ts:240",
+    "src/ui/play/menus.ts:248"
    ]
   },
   "map.ui:bed": {
@@ -22066,7 +22066,7 @@
    "key": "adapt",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 166,
+   "line": 168,
    "now": "Eye adaptation",
    "voice": "label",
    "limit": 40,
@@ -22077,7 +22077,7 @@
    "key": "adaptive",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 158,
+   "line": 160,
    "now": "Adaptive resolution",
    "voice": "label",
    "limit": 40,
@@ -22088,7 +22088,7 @@
    "key": "auto_jump",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 176,
+   "line": 178,
    "now": "Auto-jump up single blocks",
    "voice": "label",
    "limit": 40,
@@ -22099,7 +22099,7 @@
    "key": "auto_tool",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 177,
+   "line": 179,
    "now": "Switch tools automatically",
    "voice": "label",
    "limit": 40,
@@ -22110,17 +22110,17 @@
    "key": "back",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 722,
+   "line": 724,
    "now": "Back",
    "voice": "label",
    "limit": 40,
    "assign": "system",
    "at": [
-    "src/ui/play/menus.ts:722",
-    "src/ui/play/menus.ts:736",
-    "src/ui/play/menus.ts:747",
-    "src/ui/play/menus.ts:763",
-    "src/ui/play/menus.ts:831"
+    "src/ui/play/menus.ts:724",
+    "src/ui/play/menus.ts:738",
+    "src/ui/play/menus.ts:749",
+    "src/ui/play/menus.ts:765",
+    "src/ui/play/menus.ts:833"
    ]
   },
   "menu:back_title": {
@@ -22128,15 +22128,15 @@
    "key": "back_title",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 353,
+   "line": 355,
    "now": "Back to the title",
    "voice": "label",
    "limit": 28,
    "assign": "system",
    "note": "the button over the game when a server has closed the connection for good",
    "at": [
-    "src/ui/play/menus.ts:353",
-    "src/ui/play/menus.ts:868"
+    "src/ui/play/menus.ts:355",
+    "src/ui/play/menus.ts:878"
    ]
   },
   "menu:bloom": {
@@ -22144,7 +22144,7 @@
    "key": "bloom",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 165,
+   "line": 167,
    "now": "Bloom",
    "voice": "label",
    "limit": 40,
@@ -22155,7 +22155,7 @@
    "key": "bob",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 174,
+   "line": 176,
    "now": "View bobbing",
    "voice": "label",
    "limit": 40,
@@ -22166,7 +22166,7 @@
    "key": "clouds",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 167,
+   "line": 169,
    "now": "Clouds",
    "voice": "label",
    "limit": 40,
@@ -22177,16 +22177,16 @@
    "key": "controls",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 256,
+   "line": 258,
    "now": "Controls",
    "voice": "label",
    "limit": 40,
    "assign": "system",
    "note": "the button that opens the list of controls, and the heading of that list",
    "at": [
-    "src/ui/play/menus.ts:256",
-    "src/ui/play/menus.ts:509",
-    "src/ui/play/menus.ts:806"
+    "src/ui/play/menus.ts:258",
+    "src/ui/play/menus.ts:511",
+    "src/ui/play/menus.ts:808"
    ]
   },
   "menu:create": {
@@ -22194,7 +22194,7 @@
    "key": "create",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 736,
+   "line": 738,
    "now": "Create world",
    "voice": "label",
    "limit": 40,
@@ -22205,14 +22205,14 @@
    "key": "delete",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 721,
+   "line": 723,
    "now": "Delete",
    "voice": "label",
    "limit": 40,
    "assign": "system",
    "at": [
-    "src/ui/play/menus.ts:721",
-    "src/ui/play/menus.ts:723"
+    "src/ui/play/menus.ts:723",
+    "src/ui/play/menus.ts:725"
    ]
   },
   "menu:filtering": {
@@ -22220,7 +22220,7 @@
    "key": "filtering",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 160,
+   "line": 162,
    "now": "Texture filtering",
    "voice": "label",
    "limit": 40,
@@ -22231,7 +22231,7 @@
    "key": "fly_toggle",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 178,
+   "line": 180,
    "now": "Double-tap Space to fly (creative)",
    "voice": "label",
    "limit": 40,
@@ -22242,7 +22242,7 @@
    "key": "fov",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 156,
+   "line": 158,
    "now": "Field of view",
    "voice": "label",
    "limit": 40,
@@ -22253,7 +22253,7 @@
    "key": "fxaa",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 164,
+   "line": 166,
    "now": "Edge smoothing (FXAA)",
    "voice": "label",
    "limit": 40,
@@ -22283,7 +22283,7 @@
    "key": "join.address",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 762,
+   "line": 764,
    "now": "Address (host:port)",
    "voice": "label",
    "limit": 48,
@@ -22295,7 +22295,7 @@
    "key": "join.address_hint",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 762,
+   "line": 764,
    "now": "host:port, as 192.168.1.20:8080",
    "voice": "label",
    "limit": 48,
@@ -22307,15 +22307,15 @@
    "key": "join.cancel",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 723,
+   "line": 725,
    "now": "Cancel",
    "voice": "label",
    "limit": 48,
    "assign": "system",
    "note": "gives up a join under way",
    "at": [
-    "src/ui/play/menus.ts:723",
-    "src/ui/play/menus.ts:793"
+    "src/ui/play/menus.ts:725",
+    "src/ui/play/menus.ts:795"
    ]
   },
   "menu:join.connecting": {
@@ -22323,7 +22323,7 @@
    "key": "join.connecting",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 711,
+   "line": 713,
    "now": "Connecting...",
    "voice": "label",
    "limit": 48,
@@ -22331,7 +22331,7 @@
    "note": "shown while a join is under way, on the join screen and on the reconnect path of src/main.ts",
    "at": [
     "src/main.ts:157",
-    "src/ui/play/menus.ts:711"
+    "src/ui/play/menus.ts:713"
    ]
   },
   "menu:join.go": {
@@ -22339,7 +22339,7 @@
    "key": "join.go",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 763,
+   "line": 765,
    "now": "Join",
    "voice": "label",
    "limit": 48,
@@ -22351,7 +22351,7 @@
    "key": "join.head",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 762,
+   "line": 764,
    "now": "Join a world",
    "voice": "label",
    "limit": 48,
@@ -22363,7 +22363,7 @@
    "key": "join.here",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 806,
+   "line": 808,
    "now": "Join {name}",
    "voice": "label",
    "limit": 48,
@@ -22378,7 +22378,7 @@
    "key": "join.name",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 762,
+   "line": 764,
    "now": "Your name",
    "voice": "label",
    "limit": 48,
@@ -22390,7 +22390,7 @@
    "key": "join.password",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 763,
+   "line": 765,
    "now": "Password",
    "voice": "label",
    "limit": 48,
@@ -22402,7 +22402,7 @@
    "key": "join.password_maybe",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 763,
+   "line": 765,
    "now": "Password (if the server has one)",
    "voice": "label",
    "limit": 48,
@@ -22414,7 +22414,7 @@
    "key": "join.players",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 759,
+   "line": 761,
    "now": "{name} · {n} of {max} playing",
    "voice": "label",
    "limit": 48,
@@ -22431,15 +22431,15 @@
    "key": "join.server",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 747,
+   "line": 749,
    "now": "Join a server",
    "voice": "label",
    "limit": 48,
    "assign": "system",
    "note": "the title-screen button on any other page",
    "at": [
-    "src/ui/play/menus.ts:747",
-    "src/ui/play/menus.ts:806"
+    "src/ui/play/menus.ts:749",
+    "src/ui/play/menus.ts:808"
    ]
   },
   "menu:msaa": {
@@ -22447,7 +22447,7 @@
    "key": "msaa",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 164,
+   "line": 166,
    "now": "Anti-aliasing (MSAA)",
    "voice": "label",
    "limit": 40,
@@ -22458,7 +22458,7 @@
    "key": "music",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 184,
+   "line": 186,
    "now": "Music volume",
    "voice": "label",
    "limit": 40,
@@ -22469,14 +22469,14 @@
    "key": "name_default",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 636,
+   "line": 638,
    "now": "New World",
    "voice": "label",
    "limit": 40,
    "assign": "system",
    "at": [
-    "src/ui/play/menus.ts:636",
-    "src/ui/play/menus.ts:662"
+    "src/ui/play/menus.ts:638",
+    "src/ui/play/menus.ts:664"
    ]
   },
   "menu:name_field": {
@@ -22484,7 +22484,7 @@
    "key": "name_field",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 736,
+   "line": 738,
    "now": "World name",
    "voice": "label",
    "limit": 40,
@@ -22495,15 +22495,15 @@
    "key": "new_world",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 721,
+   "line": 723,
    "now": "New world",
    "voice": "label",
    "limit": 40,
    "assign": "system",
    "note": "the button that makes a world when the list has some, and the heading of the screen that makes one",
    "at": [
-    "src/ui/play/menus.ts:721",
-    "src/ui/play/menus.ts:736"
+    "src/ui/play/menus.ts:723",
+    "src/ui/play/menus.ts:738"
    ]
   },
   "menu:off": {
@@ -22511,14 +22511,14 @@
    "key": "off",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 144,
+   "line": 146,
    "now": "Off",
    "voice": "label",
    "limit": 40,
    "assign": "system",
    "at": [
-    "src/ui/play/menus.ts:144",
-    "src/ui/play/menus.ts:161"
+    "src/ui/play/menus.ts:146",
+    "src/ui/play/menus.ts:163"
    ]
   },
   "menu:other_tab": {
@@ -22526,7 +22526,7 @@
    "key": "other_tab",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 721,
+   "line": 723,
    "now": "Open in another tab",
    "voice": "label",
    "limit": 40,
@@ -22537,7 +22537,7 @@
    "key": "paused",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 509,
+   "line": 511,
    "now": "Paused",
    "voice": "label",
    "limit": 40,
@@ -22567,7 +22567,7 @@
    "key": "preset",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 149,
+   "line": 151,
    "now": "Preset",
    "voice": "label",
    "limit": 40,
@@ -22579,7 +22579,7 @@
    "key": "preset.high",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 150,
+   "line": 152,
    "now": "high",
    "voice": "label",
    "limit": 12,
@@ -22591,7 +22591,7 @@
    "key": "preset.low",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 150,
+   "line": 152,
    "now": "low",
    "voice": "label",
    "limit": 12,
@@ -22603,7 +22603,7 @@
    "key": "preset.medium",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 150,
+   "line": 152,
    "now": "medium",
    "voice": "label",
    "limit": 12,
@@ -22626,7 +22626,7 @@
    "key": "raw_mouse",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 173,
+   "line": 175,
    "now": "Raw mouse input",
    "voice": "label",
    "limit": 40,
@@ -22637,7 +22637,7 @@
    "key": "render_distance",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 155,
+   "line": 157,
    "now": "Render distance",
    "voice": "label",
    "limit": 40,
@@ -22648,7 +22648,7 @@
    "key": "resolution",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 157,
+   "line": 159,
    "now": "Resolution scale",
    "voice": "label",
    "limit": 40,
@@ -22659,7 +22659,7 @@
    "key": "save_late",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 480,
+   "line": 482,
    "now": "Could not save just now",
    "voice": "label",
    "limit": 40,
@@ -22670,7 +22670,7 @@
    "key": "saved",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 480,
+   "line": 482,
    "now": "Progress saved",
    "voice": "label",
    "limit": 40,
@@ -22681,7 +22681,7 @@
    "key": "saving",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 475,
+   "line": 477,
    "now": "Saving...",
    "voice": "label",
    "limit": 40,
@@ -22692,7 +22692,7 @@
    "key": "seed_field",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 736,
+   "line": 738,
    "now": "Seed (leave blank for a random one)",
    "voice": "label",
    "limit": 40,
@@ -22703,7 +22703,7 @@
    "key": "sensitivity",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 172,
+   "line": 174,
    "now": "Mouse sensitivity",
    "voice": "label",
    "limit": 40,
@@ -22714,15 +22714,15 @@
    "key": "settings",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 509,
+   "line": 511,
    "now": "Settings",
    "voice": "label",
    "limit": 40,
    "assign": "system",
    "note": "the button that opens the settings, and the heading over them",
    "at": [
-    "src/ui/play/menus.ts:509",
-    "src/ui/play/menus.ts:806"
+    "src/ui/play/menus.ts:511",
+    "src/ui/play/menus.ts:808"
    ]
   },
   "menu:sfx": {
@@ -22730,7 +22730,7 @@
    "key": "sfx",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 183,
+   "line": 185,
    "now": "Effects volume",
    "voice": "label",
    "limit": 40,
@@ -22741,7 +22741,7 @@
    "key": "shadows",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 165,
+   "line": 167,
    "now": "Sun shadows",
    "voice": "label",
    "limit": 40,
@@ -22752,7 +22752,7 @@
    "key": "shake",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 175,
+   "line": 177,
    "now": "Screen shake",
    "voice": "label",
    "limit": 40,
@@ -22763,7 +22763,7 @@
    "key": "sway",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 167,
+   "line": 169,
    "now": "Swaying foliage and waves",
    "voice": "label",
    "limit": 40,
@@ -22774,7 +22774,7 @@
    "key": "tab.picture",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 147,
+   "line": 149,
    "now": "Picture",
    "voice": "label",
    "limit": 40,
@@ -22786,7 +22786,7 @@
    "key": "tab.play",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 171,
+   "line": 173,
    "now": "Play",
    "voice": "label",
    "limit": 40,
@@ -22798,7 +22798,7 @@
    "key": "tab.sound",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 182,
+   "line": 184,
    "now": "Sound",
    "voice": "label",
    "limit": 40,
@@ -22810,7 +22810,7 @@
    "key": "tonemap",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 166,
+   "line": 168,
    "now": "Tone mapping",
    "voice": "label",
    "limit": 40,
@@ -22821,7 +22821,7 @@
    "key": "ui_auto",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 193,
+   "line": 195,
    "now": "Auto",
    "voice": "label",
    "limit": 20,
@@ -22833,7 +22833,7 @@
    "key": "ui_scale",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 192,
+   "line": 194,
    "now": "UI scale",
    "voice": "label",
    "limit": 40,
@@ -22844,7 +22844,7 @@
    "key": "unit.chunks",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 155,
+   "line": 157,
    "now": "{n} chunks",
    "voice": "label",
    "limit": 20,
@@ -22859,7 +22859,7 @@
    "key": "unit.times",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 161,
+   "line": 163,
    "now": "{n}x",
    "voice": "label",
    "limit": 12,
@@ -22874,7 +22874,7 @@
    "key": "vignette",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 167,
+   "line": 169,
    "now": "Vignette",
    "voice": "label",
    "limit": 40,
@@ -23250,7 +23250,7 @@
    "key": "resume",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 549,
+   "line": 551,
    "now": "Click to resume",
    "voice": "label",
    "limit": 48,
@@ -32247,7 +32247,7 @@
     "src/ui/play/containers.ts:145",
     "src/ui/play/hud.ts:512",
     "src/ui/play/making.ts:70",
-    "src/ui/play/menus.ts:292"
+    "src/ui/play/menus.ts:294"
    ]
   },
   "ui.core:pack": {
@@ -32840,14 +32840,14 @@
    "key": "address_bad",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 599,
+   "line": 601,
    "now": "",
    "voice": "label",
    "limit": 60,
    "assign": "ui-menus",
    "at": [
-    "src/ui/play/menus.ts:599",
-    "src/ui/play/menus.ts:757"
+    "src/ui/play/menus.ts:601",
+    "src/ui/play/menus.ts:759"
    ]
   },
   "ui.menus:address_empty": {
@@ -32855,14 +32855,14 @@
    "key": "address_empty",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 600,
+   "line": 602,
    "now": "",
    "voice": "label",
    "limit": 60,
    "assign": "ui-menus",
    "at": [
-    "src/ui/play/menus.ts:600",
-    "src/ui/play/menus.ts:756"
+    "src/ui/play/menus.ts:602",
+    "src/ui/play/menus.ts:758"
    ]
   },
   "ui.menus:alone": {
@@ -32870,7 +32870,7 @@
    "key": "alone",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 513,
+   "line": 515,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -32881,7 +32881,7 @@
    "key": "coords",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 197,
+   "line": 199,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -32892,7 +32892,7 @@
    "key": "crew",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 509,
+   "line": 511,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -32903,7 +32903,7 @@
    "key": "delete_ask",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 722,
+   "line": 724,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -32917,14 +32917,14 @@
    "key": "done",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 219,
+   "line": 221,
    "now": "",
    "voice": "label",
    "limit": 60,
    "assign": "ui-menus",
    "at": [
-    "src/ui/play/menus.ts:219",
-    "src/ui/play/menus.ts:256"
+    "src/ui/play/menus.ts:221",
+    "src/ui/play/menus.ts:258"
    ]
   },
   "ui.menus:fell_at": {
@@ -32932,7 +32932,7 @@
    "key": "fell_at",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 495,
+   "line": 497,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -32947,7 +32947,7 @@
    "key": "here",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 514,
+   "line": 516,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -32961,14 +32961,14 @@
    "key": "host",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 746,
+   "line": 748,
    "now": "",
    "voice": "label",
    "limit": 60,
    "assign": "ui-menus",
    "at": [
-    "src/ui/play/menus.ts:746",
-    "src/ui/play/menus.ts:806"
+    "src/ui/play/menus.ts:748",
+    "src/ui/play/menus.ts:808"
    ]
   },
   "ui.menus:host_address": {
@@ -32976,7 +32976,7 @@
    "key": "host_address",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 747,
+   "line": 749,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -32987,7 +32987,7 @@
    "key": "host_at",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 746,
+   "line": 748,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -32998,7 +32998,7 @@
    "key": "host_command",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 746,
+   "line": 748,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33009,7 +33009,7 @@
    "key": "host_note",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 747,
+   "line": 749,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33020,7 +33020,7 @@
    "key": "host_run",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 746,
+   "line": 748,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33031,14 +33031,14 @@
    "key": "leave",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 492,
+   "line": 494,
    "now": "",
    "voice": "label",
    "limit": 60,
    "assign": "ui-menus",
    "at": [
-    "src/ui/play/menus.ts:492",
-    "src/ui/play/menus.ts:510"
+    "src/ui/play/menus.ts:494",
+    "src/ui/play/menus.ts:512"
    ]
   },
   "ui.menus:leave_server": {
@@ -33046,14 +33046,14 @@
    "key": "leave_server",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 492,
+   "line": 494,
    "now": "",
    "voice": "label",
    "limit": 60,
    "assign": "ui-menus",
    "at": [
-    "src/ui/play/menus.ts:492",
-    "src/ui/play/menus.ts:510"
+    "src/ui/play/menus.ts:494",
+    "src/ui/play/menus.ts:512"
    ]
   },
   "ui.menus:leave_unsaved": {
@@ -33061,7 +33061,7 @@
    "key": "leave_unsaved",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 510,
+   "line": 512,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33072,7 +33072,7 @@
    "key": "lie",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 495,
+   "line": 497,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33087,7 +33087,7 @@
    "key": "mouse.left",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 256,
+   "line": 258,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33098,7 +33098,7 @@
    "key": "mouse.middle",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 256,
+   "line": 258,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33109,7 +33109,7 @@
    "key": "mouse.right",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 256,
+   "line": 258,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33120,7 +33120,7 @@
    "key": "name_form",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 598,
+   "line": 600,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33131,7 +33131,7 @@
    "key": "no_world",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 722,
+   "line": 724,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33142,7 +33142,7 @@
    "key": "no_world_how",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 722,
+   "line": 724,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33153,7 +33153,7 @@
    "key": "place",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 514,
+   "line": 516,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33168,7 +33168,7 @@
    "key": "play",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 721,
+   "line": 723,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33179,7 +33179,7 @@
    "key": "preset_own",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 150,
+   "line": 152,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33190,7 +33190,7 @@
    "key": "resume",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 509,
+   "line": 511,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33201,7 +33201,7 @@
    "key": "retry",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 510,
+   "line": 512,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33212,7 +33212,7 @@
    "key": "seed",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 736,
+   "line": 738,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33223,7 +33223,7 @@
    "key": "seed_ground",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 674,
+   "line": 676,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33234,7 +33234,7 @@
    "key": "shed",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 494,
+   "line": 496,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33248,7 +33248,7 @@
    "key": "tab.interface",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 188,
+   "line": 190,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33259,7 +33259,7 @@
    "key": "tip.adaptive",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 158,
+   "line": 160,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33270,7 +33270,7 @@
    "key": "tip.bloom",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 165,
+   "line": 167,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33281,7 +33281,7 @@
    "key": "tip.coords",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 197,
+   "line": 199,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33292,7 +33292,7 @@
    "key": "tip.filtering",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 160,
+   "line": 162,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33303,7 +33303,7 @@
    "key": "tip.fxaa",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 164,
+   "line": 166,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33314,7 +33314,7 @@
    "key": "tip.msaa",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 164,
+   "line": 166,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33325,7 +33325,7 @@
    "key": "tip.resolution",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 157,
+   "line": 159,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33336,7 +33336,7 @@
    "key": "tip.tonemap",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 166,
+   "line": 168,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33347,7 +33347,7 @@
    "key": "try_again",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 764,
+   "line": 766,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33358,7 +33358,7 @@
    "key": "try_in",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 764,
+   "line": 766,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33372,7 +33372,7 @@
    "key": "try_n",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 791,
+   "line": 793,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33386,7 +33386,7 @@
    "key": "type_name",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 758,
+   "line": 760,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33397,7 +33397,7 @@
    "key": "undone",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 723,
+   "line": 725,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33408,7 +33408,7 @@
    "key": "wait_minute",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 596,
+   "line": 598,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33419,7 +33419,7 @@
    "key": "world_line",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 610,
+   "line": 612,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33435,14 +33435,14 @@
    "key": "worlds",
    "needs": [],
    "file": "src/ui/play/menus.ts",
-   "line": 721,
+   "line": 723,
    "now": "",
    "voice": "label",
    "limit": 60,
    "assign": "ui-menus",
    "at": [
-    "src/ui/play/menus.ts:721",
-    "src/ui/play/menus.ts:806"
+    "src/ui/play/menus.ts:723",
+    "src/ui/play/menus.ts:808"
    ]
   },
   "walker.say:dark": {

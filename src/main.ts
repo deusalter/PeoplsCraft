@@ -153,7 +153,7 @@ async function boot(): Promise<void> {
   };
   const autoName = forced !== null ? q.get('name') : null;
   const menu = title = createTitle(host, { settings, onPlay: (w) => void play(w, false), canSave, unsaved: noSaveText(noSave?.code).menu,
-    net: { here, address: forced ?? '', onJoin: join, open: forced !== null }, build: BUILD });
+    net: { here, refresh: here ? serverHere : undefined, address: forced ?? '', onJoin: join, open: forced !== null }, build: BUILD });
   if (autoName) { const stop = join({ address: forced!, name: autoName, password: q.get('password') ?? undefined }); menu.status(tx('menu:join.connecting'), () => { stop(); menu.join(); }); }
 }
 
