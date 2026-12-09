@@ -331,3 +331,32 @@ test('opening or switching a window keeps the pointer visible without needing a 
     assert.deepEqual(b.errors, []);
   } finally { await b.close(); }
 });
+
+test('falling while a window is open does not request pointer lock over the fall screen', { timeout: 180 * S }, async () => {
+  const b = await inWorld('uikeys_fall');
+  const { page: p } = b;
+  try {
+    await key(p, 'KeyE');
+    assert.equal((await p.evaluate(() => T.ui.open())).window, 'pack');
+    await p.evaluate(() => {
+      const inp = (T.game as unknown as { input: { lock(): Promise<boolean>; uiMode: boolean } }).input;
+      const orig = inp.lock.bind(inp);
+      (window as unknown as { __lockCalls: number }).__lockCalls = 0;
+      inp.lock = () => { (window as unknown as { __lockCalls: number }).__lockCalls++; return orig(); };
+    });
+    await p.evaluate(async () => {
+      const pl = (T.game as unknown as { player: { x: number; z: number } }).player;
+      await T.cmd(`tp ${Math.floor(pl.x) + 0.5} -20 ${Math.floor(pl.z) + 0.5}`);
+      await T.until(() => !!T.ui.rect('btn:rise'), 15000);
+    });
+    const res = await p.evaluate(() => ({
+      lockCalls: (window as unknown as { __lockCalls: number }).__lockCalls,
+      win: T.ui.open().window,
+      uiMode: (T.game as unknown as { input: { uiMode: boolean } }).input.uiMode,
+    }));
+    assert.equal(res.lockCalls, 0, 'pointer lock must not be requested when falling with a window open');
+    assert.equal(res.win, null, 'open window is closed on fall');
+    assert.equal(res.uiMode, true, 'uiMode stays true on the fall screen');
+    assert.deepEqual(b.errors, []);
+  } finally { await b.close(); }
+});
