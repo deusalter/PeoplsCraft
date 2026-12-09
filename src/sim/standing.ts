@@ -183,6 +183,7 @@ function fuelDropped(sim: Sim, p: SimPlayer, it: { k: string; n: number }): void
   let n = 0;
   for (const d of drops) if (d.active && d.it.k === it.k && d.age < 1 && Math.hypot(d.x - p.body.x, d.z - p.body.z) < 3) { n += d.it.n; d.age = 1e9; }
   if (!n) return;
+  sim.hub.emit('fueled', p, n);
   const f = fuelDay(sim);
   if (!f.dealt) { f.dealt = true; move(sim, 'fireDeal'); }
   f.n += n;

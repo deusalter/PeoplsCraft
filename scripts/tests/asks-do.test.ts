@@ -158,3 +158,42 @@ test('fuel: 24 coal dropped by two players within 16 of a seen fire meets it; an
   assert.equal(q.inv.count('ash_token') - t0, 2, 'the one whose fuel made the count is paid 2 Mūda');
   assert.ok((sim.shared.standing?.s ?? 0) - s0 >= 30, 's +30 for the ask');
 });
+
+test('fuel: the ask counts only what the fire took in; a throw that folds into a stack burned that step is burned too', () => {
+  const r = rig(0.3, ['npc:deserter'], [H('deserter')]), sim = r.sim;
+  const sp = sim.climate.spawn, o = locate('fire_ring', sp[0], sp[1], sim.seed, sim.climate, sim.gen)!;
+  sim.known.mark(0, o[0], o[2]);
+  const a = force(sim, 'deserter', 'fuel');
+  const p = stand(sim, 'a', o[0] + 5, o[2]);
+  run(sim, 2);
+  p.inv.add({ k: 'coal', n: 24 });
+  const coal0 = p.inv.count('coal');
+  // two drop ops between the same two steps: the second lands where the first was burned
+  p.inv.remove('coal', 1); dropItem(sim, p, { k: 'coal', n: 1 });
+  p.inv.remove('coal', 23); dropItem(sim, p, { k: 'coal', n: 23 });
+  const f = sim.shared.fireFuel!;
+  assert.equal(f.n + f.s * 4, 24, 'the fire took in all 24');
+  assert.equal(a.st, MET);
+  run(sim, 40);
+  assert.equal(sim.realms[0].drops.list.filter((q) => q.active && q.it.k === 'coal').length, 0, 'no coal lies on the ground');
+  assert.equal(p.inv.count('coal'), coal0 - 24);
+});
+
+test('fuel: a throw that folds into an older stack the fire never took in is not counted', () => {
+  const r = rig(0.3, ['npc:deserter'], [H('deserter')]), sim = r.sim;
+  const sp = sim.climate.spawn, o = locate('fire_ring', sp[0], sp[1], sim.seed, sim.climate, sim.gen)!;
+  sim.known.mark(0, o[0], o[2]);
+  const a = force(sim, 'deserter', 'fuel');
+  const p = stand(sim, 'a', o[0] + 5, o[2]);
+  run(sim, 2);
+  dropItem(sim, p, { k: 'coal', n: 1 });
+  assert.equal(a.got, 1);
+  // as if that coal had lain there unburned for a while (thrown before the fire was seen, say)
+  const d = sim.realms[0].drops.list.find((q) => q.active && q.it.k === 'coal')!;
+  d.age = 5;
+  const f = sim.shared.fireFuel!, took = f.n + f.s * 4;
+  dropItem(sim, p, { k: 'coal', n: 23 });
+  assert.equal(d.it.n, 24, 'it folded in');
+  assert.equal(f.n + f.s * 4, took, 'the fire took nothing in');
+  assert.equal(a.st, OPEN); assert.equal(a.got, 1, 'and the ask counted nothing');
+});

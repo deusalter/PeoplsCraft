@@ -9,6 +9,9 @@ import { Body, moveBody } from './physics';
 import { warnFull, type SimPlayer } from './player';
 import type { Realm } from './realm';
 
+/** Seconds a drop lies before it is cleared. */
+const DROP_LIFE = 300;
+
 export class Drop implements Body {
   active = false; id = 0;
   /** Record id of the only player who may take it, or null when anyone may. */
@@ -60,11 +63,11 @@ export class DropSim {
   spawn(x: number, y: number, z: number, it: Item, vx = (this.realm.sim.rnd() - 0.5) * 2.4, vy = 3 + this.realm.sim.rnd() * 1.5, vz = (this.realm.sim.rnd() - 0.5) * 2.4, delay = 0.35, owner: string | null = null, src: string | null = null, old: string | null = null): void {
     if (it.n <= 0) return;
     const realm = this.realm, sim = realm.sim;
-    // fold into an identical stack lying nearby
+    // fold into an identical stack lying nearby, never one past its life (burned at a fire, say) that the next tick clears
     const list = this.list;
     if (!it.m) for (let i = 0; i < this.hi; i++) {
       const o = list[i];
-      if (o.active && o.owner === owner && o.src === src && o.old === old && o.it.k === it.k && !o.it.m && Math.abs(o.x - x) < 1.2 && Math.abs(o.y - y) < 1.2 && Math.abs(o.z - z) < 1.2 && o.it.n + it.n <= item(it.k).stack) {
+      if (o.active && o.age <= DROP_LIFE && o.owner === owner && o.src === src && o.old === old && o.it.k === it.k && !o.it.m && Math.abs(o.x - x) < 1.2 && Math.abs(o.y - y) < 1.2 && Math.abs(o.z - z) < 1.2 && o.it.n + it.n <= item(it.k).stack) {
         o.it.n += it.n; o.age = Math.min(o.age, 2);
         sim.sink.emit({ dim: realm.dim }, ['dn', o.id, o.it.n]);
         return;
@@ -98,7 +101,7 @@ export class DropSim {
       const d = list[i];
       if (!d.active) continue;
       d.age += dt;
-      if (d.age > 300 || d.y < -20) { this.gone(d, 0); continue; }
+      if (d.age > DROP_LIFE || d.y < -20) { this.gone(d, 0); continue; }
       if (d.owner) { const o = sim.players.get(d.owner); if (!o || o.parked) { this.post(d); this.gone(d, 0); continue; } }
       if (d.delay > 0) d.delay -= dt;
       // an owned drop answers to its owner alone, however many others stand closer; any other goes to the first player in
