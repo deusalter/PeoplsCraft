@@ -1169,7 +1169,7 @@ only one received on the current socket (another tab took over) is final.
 
 Error codes (`error {t: 'error', code, msg}`; the client stops retrying on all but the last three):
 `proto`, `version`, `data`, `password`, `name_taken`, `name_invalid`, `full`, `replaced`, `kicked`,
-`rate`, `shutdown` (server is stopping: keep retrying), `slow` (output queue over 4 MB: retry),
+`rate`, `shutdown` (server is stopping: keep retrying; a socket that dials in while the last save runs is told it at once), `slow` (output queue over 4 MB: retry),
 `idle` (no movement message for 30 s, 7.9: retry; a hidden tab retries when it is shown again).
 
 ### 4.3 JSON messages
