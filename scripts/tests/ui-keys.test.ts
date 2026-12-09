@@ -23,10 +23,16 @@ after(async () => { await vite?.close(); });
 async function page(query: string): Promise<{ page: Page; errors: string[]; close(): Promise<void> }> {
   const profile = mkdtempSync(join(tmpdir(), 'pc-uikeys-'));
   writeFileSync(join(profile, 'Local State'), JSON.stringify({ performance_tuning: { battery_saver_mode: { state: 0 } } }));
-  const ctx: BrowserContext = await chromium.launchPersistentContext(profile, {
-    channel: 'chrome', headless: true, viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1,
-    args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--mute-audio'],
-  });
+  const opts = {
+    headless: true, viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1,
+    args: [...(process.platform === 'darwin' ? ['--use-angle=metal'] : []), '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--mute-audio'],
+  };
+  let ctx: BrowserContext;
+  try { ctx = await chromium.launchPersistentContext(profile, { channel: 'chrome', ...opts }); }
+  catch (e) {
+    if (process.platform !== 'win32') throw e;
+    ctx = await chromium.launchPersistentContext(profile, { channel: 'msedge', ...opts });
+  }
   const p = ctx.pages()[0] ?? await ctx.newPage(), errors: string[] = [];
   p.on('pageerror', (e) => errors.push(String(e)));
   await p.goto(`${origin}/${query ? '?' + query : ''}`, { waitUntil: 'load' });
