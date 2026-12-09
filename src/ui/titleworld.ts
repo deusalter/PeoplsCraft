@@ -37,6 +37,7 @@ export class TitleWorld {
   private readonly climate: Climate;
   private readonly sx: number;
   private readonly sz: number;
+  private readonly readyR: number;
   private readonly t0 = performance.now();
   private eyeY = NaN;
   private raf = 0;
@@ -52,7 +53,8 @@ export class TitleWorld {
     const game = document.getElementById('game');
     document.body.insertBefore(c, game ?? document.body.firstChild);
     this.gfx = new Gfx(c);
-    const view = Math.min(VIEW, Math.round(gfxSettings.renderDist));
+    const view = Math.max(1, Math.min(VIEW, Math.round(gfxSettings.renderDist)));
+    this.readyR = Math.max(1, view - 2);
     this.gfx.applySettings({ ...gfxSettings, renderDist: view, autoScale: false });
     const seed = SEED;
     this.climate = new Climate(seed);
@@ -79,7 +81,7 @@ export class TitleWorld {
   }
 
   /** The ground round the eye is drawn: what a script waits for before it photographs the title. */
-  ready(): boolean { return !Number.isNaN(this.eyeY) && this.world.areaMeshed(this.sx, this.sz, VIEW - 2) && this.world.counts().waiting === 0; }
+  ready(): boolean { return !Number.isNaN(this.eyeY) && this.world.areaMeshed(this.sx, this.sz, this.readyR) && this.world.counts().waiting === 0; }
 
   private resize = (): void => { this.gfx.resize(); };
 

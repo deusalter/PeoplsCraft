@@ -102,6 +102,8 @@ export interface BossOpts {
   f: number;
   /** Where the animal changes, as fractions of its life: a line of salt across the inside of the strip. */
   marks?: number[];
+  /** How many steps the stone has grown (0 to 4): small ember marks beside the name (DESIGN 11.2). */
+  growth?: number;
   /** The part just lost, still lit in `ember.lt`. */
   was?: number;
   /** A world event's strip of the time left: thin, in `blood` or `violet.lt`; `arm` the hand on a held great stone. */
@@ -133,8 +135,19 @@ export function bossBar(o: BossOpts): Node {
         s.map(ROAD_MARK, px + 2, 2);
         s.text(t, px + 2 + ROAD_MARK.w + 3, 0, o.roads.here ? 'ember.lt' : 'salt', false);
       } else {
-        const t = cut(o.name, BOSS_W);
-        s.text(t, centreX(t, 0, BOSS_W), 0, 'salt', true);
+        const g = Math.max(0, Math.min(4, Math.floor(o.growth ?? 0)));
+        const gw = g ? 4 + g * 5 + (g - 1) : 0;
+        const t = cut(o.name, BOSS_W - gw);
+        const tw = measure(t), x0 = Math.floor((BOSS_W - (tw + gw)) / 2);
+        s.text(t, x0, 0, 'salt', true);
+        for (let i = 0; i < g; i++) {
+          const mx = x0 + tw + 4 + i * 6;
+          s.fill(mx, 2, 5, 5, 'root.0');
+          s.fill(mx + 1, 3, 3, 3, 'ember.lt');
+          s.fill(mx + 1, 3, 2, 1, 'ember.hi');
+          s.fill(mx + 3, 4, 1, 2, 'ember');
+          s.fill(mx + 2, 5, 1, 1, 'ember');
+        }
       }
       const tones: [Colour, Colour, Colour] = o.event === 'violet' ? ['violet.lt', 'violet.lt', 'violet.dk'] : o.event === 'arm' ? ['arm.lt', 'arm', 'arm.dk'] : o.elder ? ['ember.lt', 'ember', 'ember.dk'] : ['blood.lt', 'blood', 'blood.dk'];
       paintStrip(s, { x: 0, y: 0, w: BOSS_W, f: o.f, was: o.was, tones, segments: o.segments ?? 10, thin, unlitLine: o.event ? 'root.3' : undefined }, 0, 13);

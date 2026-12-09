@@ -50,7 +50,7 @@ export type Target = { block: number } | { mob: { id: number; def: { name: strin
 
 /** A toast held this long without being drawn is stale ("Sold 14 Bone" after a fall, minutes after the shop) and is dropped. */
 const HELD_S = 8;
-const TOAST_S = 4.2, FEED_S = 5.2, SAVED_S = 2.1, NAME_S = 1.6, SIGHT_S = 4, BANNER_S = 4.2;
+const TOAST_S = 4.2, FEED_S = 5.2, SAVED_S = 2.1, NAME_S = 1.6, SIGHT_S = 4, BANNER_S = 4.2, ELDER_SAID_S = 60;
 /** The width of a toast's words with no icon: the slab's 160 less 8 on the left and 6 on the right. */
 // every toast carries its icon, so its lines start at 30 (5.17)
 const TOAST_TEXT = 160 - 30 - 6;
@@ -151,7 +151,7 @@ export class PlayHud {
   private banners: { title: string; line: string; frame: Colour; t: number }[] = [];
   private floats: Floater[] = [];
   private savedT = 0; private hitT = 0; private crit = false; private blowT = 0; private blowSide: { a: number; t: number } | null = null; private gate = { a: 0, gold: false };
-  private sightText: string | null = null; private sightT = 0; private elderSaid: string | null = null;
+  private sightText: string | null = null; private sightT = 0; private elderSaid: string | null = null; private elderSaidAt = new Map<string, number>();
   private prompt: string | null = null; private target: Target = null;
   private nameT = 0; private heldSig = ''; private sel = -1;
   private seen = new Map<number, number>();
@@ -316,7 +316,17 @@ export class PlayHud {
     if (this.blowSide && (this.blowSide.t -= dt) <= 0) this.blowSide = null;
     this.marks = this.visible ? worldMarks(g as never, g.gfx.camera, stage, dt, this.floats, m.listen, m.spots, this.blowSide?.a ?? null) : [];
     this.marksSig = this.marks.map((n) => `${n.x},${n.y},${n.read?.text ?? ''}`).join('|');
-    if (m.elderUp !== this.elderSaid) { this.elderSaid = m.elderUp; if (m.elderUp) this.sight(m.elderUp); }
+    if (m.elderUp !== this.elderSaid) {
+      if (this.elderSaid) this.elderSaidAt.set(this.elderSaid, this.now);
+      this.elderSaid = m.elderUp;
+      if (m.elderUp) {
+        const last = this.elderSaidAt.get(m.elderUp);
+        if (last === undefined || this.now - last >= ELDER_SAID_S) {
+          this.elderSaidAt.set(m.elderUp, this.now);
+          this.sight(m.elderUp);
+        }
+      }
+    }
     this.model = m;
     this.view = null;
   }
@@ -343,13 +353,13 @@ export class PlayHud {
 
   /** Cheap and honest: everything the HUD shows, in the units it is drawn in (WIRING 1.3). */
   private rev(): string {
-    const g = this.g, st = g.stats, inv = g.inv, p = g.player, b = g.ents.boss();
+    const g = this.g, st = g.stats, inv = g.inv, p = g.player, b = g.ents.boss(), eb = this.model?.elderBar;
     const half = (n: number, max: number) => Math.round((n / Math.max(1, max)) * 20);
     return [
       inv.rev, inv.sel, half(st.hp, st.maxHp), half(st.hunger, 20), half(st.mana, st.maxMana), st.level, Math.floor((st.xp / st.xpNeeded()) * 18), Math.round(st.d.def ?? 0), inv.coins,
-      Math.round(st.salveCd * 2), Math.round(g.recallT), b ? Math.round((b.hp / b.maxHp) * 180) : -1, g.event.a ?? '', g.event.k,
+      Math.round(st.salveCd * 2), Math.round(g.recallT), b ? Math.round((b.hp / b.maxHp) * 180) : -1, eb ? `${eb.name}:${Math.round((eb.life / Math.max(1, eb.most)) * 180)}` : '', g.event.a ?? '', g.event.k,
       Math.round(deg(p.yaw) * 84 / 69), Math.floor(g.clock * 24 * 60), this.toasts.map((t) => t.key + t.title).join('/'), this.feed.map((f) => f.n).join(','), this.banners[0]?.title ?? '',
-      this.social.rosterRev, this.social.chatRev, g.rpg.rev.held, g.rpg.rev.asks, g.rpg.rev.ps, g.rpg.rev.elders, g.quests.tracker().key, g.quests.tracker().have,
+      this.social.rosterRev, this.social.chatRev, g.rpg.rev.held, g.rpg.rev.asks, g.rpg.rev.ps, g.rpg.rev.elders, g.rpg.rev.stones, g.quests.tracker().key, g.quests.tracker().have,
       this.nameT > 0, this.savedT > 0, this.hitT > 0, this.crit, Math.ceil(this.blowT / 0.15), Math.ceil(this.gate.a * 3), this.gate.gold, this.sightText ?? '', this.prompt ?? '',
       this.targetSig(), st.dead, this.visible, !!this.host.window, JSON.stringify(this.host.windowRect()), this.chat.isOpen, this.roster.shown, this.marksSig, Math.floor(this.now), this.seen.size,
     ].join('|');
@@ -441,7 +451,7 @@ export class PlayHud {
     const b = g.ents.boss();
     if (b && b.def.boss) {
       const marks = b.def.boss.phases.filter((ph) => ph.below > 0 && ph.below < 1).map((ph) => ph.below);
-      out.push({ name: b.def.boss.title ? `${b.def.name}, ${b.def.boss.title}` : b.def.name, f: b.hp / Math.max(1, b.maxHp), marks });
+      out.push({ name: b.def.boss.title ? `${b.def.name}, ${b.def.boss.title}` : b.def.name, f: b.hp / Math.max(1, b.maxHp), marks, growth: m.bossMarks || undefined });
     }
     const e = m.elderBar;
     if (e) out.push({ name: e.name, f: e.most > 0 ? e.life / e.most : 0, elder: true });

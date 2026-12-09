@@ -6,21 +6,23 @@ export interface ElderBar { name: string; life: number; most: number; seat: null
 /** The bar shows for an older animal within BAR_R; it counts as after the crew within AFTER_R, or struck within STRUCK_S. */
 export const BAR_R = 32, AFTER_R = 24, STRUCK_S = 20;
 
-/** When each older animal in view last lost life, by creature id, and the life it had: the client sees blows only as life falling. */
-const struck = new Map<number, { hp: number; at: number }>();
+/** When each older animal in view last lost life, by creature id, and whether its bar is already up (hysteresis up to BAR_R). */
+const struck = new Map<number, { hp: number; at: number; shown: boolean }>();
 
-/** The older animal whose bar shows: the nearest within BAR_R that is after a crew member (within its reach of the player)
- *  or was struck in the last 20 s. */
+/** The older animal whose bar shows: the nearest within BAR_R that is after a crew member (within AFTER_R, or already
+ *  shown within BAR_R) or was struck in the last 20 s. */
 export function elderShown(elders: readonly MobView[], px: number, pz: number, now = 0): MobView | null {
   let best: MobView | null = null, bd = BAR_R;
   for (const m of elders) {
-    const s = struck.get(m.id);
-    if (!s || m.hp < s.hp) struck.set(m.id, { hp: m.hp, at: s ? now : -1e9 });
+    let s = struck.get(m.id);
+    if (!s) { s = { hp: m.hp, at: -1e9, shown: false }; struck.set(m.id, s); }
+    else if (m.hp < s.hp) { s.hp = m.hp; s.at = now; }
     else s.hp = m.hp;
     const d = Math.hypot(m.x - px, m.z - pz);
-    if (d > bd) continue;
-    const hit = now - (struck.get(m.id)!.at) <= STRUCK_S * 1000;
-    if (d <= AFTER_R || hit) { bd = d; best = m; }
+    const hit = now - s.at <= STRUCK_S * 1000;
+    const up = d <= BAR_R && (d <= AFTER_R || hit || s.shown);
+    s.shown = up;
+    if (up && d <= bd) { bd = d; best = m; }
   }
   if (struck.size > 64) for (const id of struck.keys()) if (!elders.some((m) => m.id === id)) struck.delete(id);
   return best;

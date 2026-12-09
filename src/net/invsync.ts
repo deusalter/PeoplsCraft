@@ -175,6 +175,10 @@ export class InvSync {
     if (i < 0) return;
     this.pending.splice(i, 1);
     this.rebuild();
+    // Ops sent while the predicted station stood open still ran on the host with no window to close: tidy any stack
+    // left on the cursor or crafting grid back into the pack.
+    const inv = this.view.inv;
+    if (!this.view.window && (inv.cursor || inv.craft.some(Boolean))) this.send({ o: 'close' });
   }
   /** A new connection: numbering from 1, nothing pending, nothing known of the host's state. */
   reset(): void {

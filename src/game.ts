@@ -197,7 +197,7 @@ export class Game {
     // a window up frees the pointer; the last one down asks for it back. A refused lock leaves the game running unlocked,
     // and the tick says "Click to take control" until a press on the world takes it
     installReadout(this.host, { play: () => this.ready, chat: () => this.hud.chat.isOpen, title: () => false });
-    this.host.onModal((on) => { this.input.uiMode = on; if (on) this.input.unlock(); else void this.input.lock(); });
+    this.host.onModal((on) => { this.input.uiMode = on; if (on) this.input.unlock(); else if (!this.stats.dead && !this.menu.open) void this.input.lock(); });
     this.debug = debugPlate();
     this.quests = new QuestView(this);
     this.fx = new FxPlay(this); this.fx.connect(s);
@@ -232,7 +232,7 @@ export class Game {
       const con = this.hud.chat.isOpen || performance.now() - this.hud.chat.closedAt < 250;
       if (!this.win.open && !con) return;
       if (con) this.hud.chat.close();
-      this.win.close(true); this.menu.pause();
+      this.menu.pause(); this.win.close(true);
     });
     // a click on the world resumes after a refused re-lock (Input requests the lock on the same click)
     canvas.addEventListener('mousedown', () => { this.audio.unlock(); if (this.paused && this.ready && !this.menu.open && !this.stats.dead) { this.paused = false; this.hud.setPrompt(null); } });
@@ -339,10 +339,11 @@ export class Game {
     const c = m.cause, st = this.stats;
     // the snapshot that says so too may be a few ticks behind this message
     st.dead = this.invc.dead = true; st.hp = 0;
-    if (c === '') { this.menu.death(tx('fall:cause.none'), 0); return; }
-    this.audio.play('death'); this.win.close(true);
+    if (c === '') { this.menu.death(tx('fall:cause.none'), 0); this.win.close(true); return; }
+    this.audio.play('death');
     const line = c === 'fall' ? tx('fall:cause.fall') : c === 'lava' ? tx('fall:cause.lava') : c === 'void' ? tx('fall:cause.void') : c === 'hunger' ? tx('fall:cause.hunger') : c === 'burning' || c === 'arm' ? tx('fall:cause.' + c) : c === SHOT ? tx('fall:cause.shot') : tx('fall:cause.slain', { name: c });
     this.menu.death(line, m.lost, tx('fall:at', { x: m.at[1], y: m.at[2], z: m.at[3] }));
+    this.win.close(true);
   }
   private onSaved(m: S2COf<'saved'>): void {
     if (m.ok) { this.lastSave = Date.now(); if (this.cfg.canSave !== false) this.hud.saved(); }

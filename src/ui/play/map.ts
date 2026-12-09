@@ -12,7 +12,7 @@ import { type GroundSource, type GroundTone, KeptPicture, type StorePlanView, ch
 import { CHART_H, CHART_W, type ChartThing, type MapRow, type MapView, type PlaceGlyph, mapScreen } from '../kit/screens/play/mapview';
 import { type MapModel, placesPending } from '../models/map';
 import type { PlayGame } from './game';
-import { type PlayWindow, makeHost } from './host';
+import { type PlayWindow, makeHost, sendClosed } from './host';
 
 /** Strides to the unit on the living ground and the other realms (DIRECTION, World map). At 1 a known part of a cell
  *  (8 strides) is 8 units square: coarse, but the ground of a crew's first evening is a patch of 60 strides, which at 4
@@ -44,7 +44,7 @@ function storeCentre(m: MapModel): { x: number; z: number } | null {
   return { x: (x0 + x1) / 2, z: (z0 + z1) / 2 };
 }
 /** The interface's clock in milliseconds: the page's, or the game's own time in a world stepped by its script. */
-const now = (): number => makeHost().root.t * 1000;
+const now = (): number => (typeof document === 'undefined' ? performance.now() : makeHost().root.t * 1000);
 /** The model is asked again this often while the map is open: friends move, pings come and go. */
 const MODEL_MS = 250;
 /** Of each frame, at most this many milliseconds go to working out the chart's ground (map 5, fault 8). */
@@ -131,22 +131,60 @@ export function mapWindow(g: PlayGame, close: () => void): PlayWindow {
     const d = realm(), c = m.centre, reach = (CHART_W / 2) * ZOOMS[0];
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
     const take = (x: number, z: number): void => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); };
-    const cells: [number, number][] = [];
-    for (let cz = Math.floor((c.z - reach) / CELL); cz <= Math.floor((c.z + reach) / CELL); cz++)
-      for (let cx = Math.floor((c.x - reach) / CELL); cx <= Math.floor((c.x + reach) / CELL); cx++)
-        if (g.rpg.known.has(d, cx, cz)) cells.push([cx, cz]);
+    const cx0 = Math.floor((c.x - reach) / CELL), cx1 = Math.floor((c.x + reach) / CELL);
+    const cz0 = Math.floor((c.z - reach) / CELL), cz1 = Math.floor((c.z + reach) / CELL);
+    const gw = cx1 - cx0 + 1, gh = cz1 - cz0 + 1;
+    // 0: unknown, 1: known, 2: joined to the crew
+    const grid = new Uint8Array(gw * gh);
+    let anyKnown = false;
+    for (let cz = cz0; cz <= cz1; cz++) {
+      const row = (cz - cz0) * gw;
+      for (let cx = cx0; cx <= cx1; cx++) if (g.rpg.known.has(d, cx, cz)) { grid[row + (cx - cx0)] = 1; anyKnown = true; }
+    }
     const crew: [number, number][] = [];
     if (m.me && realm() === g.dim) crew.push([m.me.x, m.me.z]);
     for (const f of m.friends) if (Math.abs(f.x - c.x) <= reach && Math.abs(f.z - c.z) <= reach) crew.push([f.x, f.z]);
-    const near = (a: [number, number], b: [number, number]): boolean => Math.abs(a[0] - b[0]) <= 3 && Math.abs(a[1] - b[1]) <= 3;
-    const seeds = cells.filter((q) => crew.some(([x, z]) => near(q, [Math.floor(x / CELL), Math.floor(z / CELL)])));
-    let taken = cells;
-    if (seeds.length) {
-      const joined = new Set(seeds), todo = [...seeds];
-      while (todo.length) { const q = todo.pop()!; for (const r of cells) if (!joined.has(r) && near(q, r)) { joined.add(r); todo.push(r); } }
-      taken = cells.filter((q) => joined.has(q));
+    if (anyKnown) {
+      const todo: number[] = [];
+      for (const [x, z] of crew) {
+        const px = Math.floor(x / CELL) - cx0, pz = Math.floor(z / CELL) - cz0;
+        const xA = Math.max(0, px - 3), xB = Math.min(gw - 1, px + 3);
+        const zA = Math.max(0, pz - 3), zB = Math.min(gh - 1, pz + 3);
+        for (let lz = zA; lz <= zB; lz++) {
+          const row = lz * gw;
+          for (let lx = xA; lx <= xB; lx++) {
+            const k = row + lx;
+            if (grid[k] === 1) { grid[k] = 2; todo.push(k); }
+          }
+        }
+      }
+      if (todo.length) {
+        let head = 0;
+        while (head < todo.length) {
+          const k = todo[head++];
+          const lx = k % gw, lz = (k - lx) / gw;
+          const cx = cx0 + lx, cz = cz0 + lz;
+          take(cx * CELL, cz * CELL); take((cx + 1) * CELL, (cz + 1) * CELL);
+          const xA = Math.max(0, lx - 3), xB = Math.min(gw - 1, lx + 3);
+          const zA = Math.max(0, lz - 3), zB = Math.min(gh - 1, lz + 3);
+          for (let nz = zA; nz <= zB; nz++) {
+            const row = nz * gw;
+            for (let nx = xA; nx <= xB; nx++) {
+              const nk = row + nx;
+              if (grid[nk] === 1) { grid[nk] = 2; todo.push(nk); }
+            }
+          }
+        }
+      } else {
+        for (let lz = 0; lz < gh; lz++) {
+          const row = lz * gw, cz = cz0 + lz;
+          for (let lx = 0; lx < gw; lx++) if (grid[row + lx] === 1) {
+            const cx = cx0 + lx;
+            take(cx * CELL, cz * CELL); take((cx + 1) * CELL, (cz + 1) * CELL);
+          }
+        }
+      }
     }
-    for (const [cx, cz] of taken) { take(cx * CELL, cz * CELL); take((cx + 1) * CELL, (cz + 1) * CELL); }
     for (const [x, z] of crew) take(x, z);
     if (x0 > x1) return;
     const half = Math.max(x1 - x0, z1 - z0) / 2, room = CHART_W / 2 - 4;
@@ -211,7 +249,7 @@ export function mapWindow(g: PlayGame, close: () => void): PlayWindow {
     const crew = g.social.list();
     for (const f of m.friends) {
       const who = crew.find((c) => c.slot === f.seat);
-      out.push({ kind: 'friend', x: f.x, z: f.z, name: f.name, seat: seatOf(f.seat), fallen: !!who && g.social.state(who) === 'fallen' });
+      out.push({ kind: 'friend', x: f.x, z: f.z, name: f.name, seat: seatOf(f.seat), id: f.seat, fallen: !!who && g.social.state(who) === 'fallen' });
     }
     if (m.me) out.push({ kind: 'me', x: m.me.x, z: m.me.z, name: self?.name ?? '', seat: seatOf(self?.slot ?? 0), facing: facing(m.me.yaw) });
     return out;
@@ -223,7 +261,7 @@ export function mapWindow(g: PlayGame, close: () => void): PlayWindow {
   function rows(list: ChartThing[]): MapRow[] {
     const crew = list.filter((t) => (t.kind === 'me' || t.kind === 'friend') && (!isStore() || inPlan(t.x, t.z)))
       .sort((a, b) => Number(b.kind === 'me') - Number(a.kind === 'me'));
-    const crewRows: MapRow[] = crew.map((t) => ({ id: `row:map.${t.kind === 'me' ? 'self' : 'friend.' + t.seat}`, name: t.name, colour: undefined, thing: t, at: { x: t.x, z: t.z } }));
+    const crewRows: MapRow[] = crew.map((t) => ({ id: `row:map.${t.kind === 'me' ? 'self' : 'friend.' + (t.id ?? t.seat)}`, name: t.name, colour: undefined, thing: t, at: { x: t.x, z: t.z } }));
     if (isStore()) return crewRows;
     // places: beds first, then where one fell, then gates and the rest, as the chart draws them
     const order: Record<string, number> = { bed: 0, fall: 1, place: 2 };
@@ -357,5 +395,6 @@ export function mapWindow(g: PlayGame, close: () => void): PlayWindow {
     },
     key: keyed,
     opened: () => { builtRev++; },
+    closed: sendClosed((op) => g.invc.send(op)),
   };
 }

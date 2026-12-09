@@ -24,7 +24,7 @@ const root = resolve('.'), out = resolve('out/servertest'), PASSWORD = 'lantern'
 const OUTSIDE = 'outside.txt';
 let server: ChildProcess, base = '', data = '';
 const logs: string[] = [];
-const START = (port: string, password = PASSWORD): string[] => [join(out, 'server', 'main.js'), '--data', join(data, 'world'), '--port', port, '--host', '127.0.0.1', '--password', password, '--max-players', '8'];
+const START = (port: string, password: string | null = PASSWORD): string[] => [join(out, 'server', 'main.js'), '--data', join(data, 'world'), '--port', port, '--host', '127.0.0.1', ...(password ? ['--password', password] : []), '--max-players', '8'];
 
 function build(): void {
   const vite = join(root, 'node_modules', 'vite', 'bin', 'vite.js');
@@ -42,7 +42,7 @@ before(async () => {
   base = await serve('0');
 });
 /** Start the built server; resolves with its origin once it listens. */
-function serve(port: string, password?: string): Promise<string> {
+function serve(port: string, password?: string | null): Promise<string> {
   logs.length = 0;
   server = spawn(process.execPath, START(port, password), { cwd: out, stdio: ['ignore', 'pipe', 'pipe'] });
   return new Promise<string>((ok, no) => {
@@ -228,10 +228,16 @@ const LAN = 'peopls-host.test';
 async function chrome(): Promise<{ ctx: BrowserContext; page: Page; errors: string[]; close(): Promise<void> }> {
   const profile = mkdtempSync(join(tmpdir(), 'pc-servertest-chrome-'));
   writeFileSync(join(profile, 'Local State'), JSON.stringify({ performance_tuning: { battery_saver_mode: { state: 0 } } }));
-  const ctx = await chromium.launchPersistentContext(profile, {
-    channel: 'chrome', headless: true, viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1,
-    args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--mute-audio', `--host-resolver-rules=MAP ${LAN} 127.0.0.1`],
-  });
+  const opts = {
+    headless: true, viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1,
+    args: [...(process.platform === 'darwin' ? ['--use-angle=metal'] : []), '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--mute-audio', `--host-resolver-rules=MAP ${LAN} 127.0.0.1`],
+  };
+  let ctx: BrowserContext;
+  try { ctx = await chromium.launchPersistentContext(profile, { channel: 'chrome', ...opts }); }
+  catch (e) {
+    if (process.platform !== 'win32') throw e;
+    ctx = await chromium.launchPersistentContext(profile, { channel: 'msedge', ...opts });
+  }
   const page = ctx.pages()[0] ?? await ctx.newPage(), errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   // a socket refused while a test holds the server down is Chrome's report of what the test did, not the page's error
@@ -314,6 +320,29 @@ test('a page the server served offers to join it, refuses a wrong password on th
     assert.equal(await page.evaluate(() => localStorage.getItem('peopls.token')), kept.token);
     assert.deepEqual(b.errors, []);
   } finally { await b.close(); }
+});
+
+test('opening the join screen from the title refreshes /info so a server restarted with a password asks for one', { timeout: 180 * S }, async () => {
+  const b = await chrome(), port = new URL(base).port;
+  try {
+    const { page } = b;
+    await halt();
+    await serve(port, null);
+    assert.equal(((await (await fetch(base + '/info')).json()) as { password: boolean }).password, false, 'server starts without a password');
+    await page.goto(base + '/', { waitUntil: 'load' });
+    await said(page, 'Join Peopls Craft');
+    // server restarts with a password while the client sits on the title
+    await halt();
+    await serve(port, PASSWORD);
+    assert.equal(((await (await fetch(base + '/info')).json()) as { password: boolean }).password, true, 'restarted server requires a password');
+    await press(page, 'btn:join');
+    await page.waitForFunction(() => !!window.T?.ui?.rect('field:password'), null, { timeout: 5000 });
+    await fill(page, 'field:name', 'Ned');
+    await fill(page, 'field:password', PASSWORD);
+    await page.keyboard.press('Enter');
+    await inPlay(page);
+    assert.deepEqual(b.errors, []);
+  } finally { await b.close(); await halt(); await serve(port); }
 });
 
 test('`?server=` opens the join screen with an address field, and `&name=` joins at once', { timeout: 180 * S }, async () => {

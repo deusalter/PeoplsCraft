@@ -81,6 +81,8 @@ export interface JoinChoice { address: string; name: string; password?: string }
 export interface JoinMenu {
   /** The server that served this page, when one did: its address is the page's own and is not asked for. */
   here: ServerInfo | null;
+  /** Re-reads `/info` from the server that served this page, so a restart or password change is seen on opening Join. */
+  refresh?: () => Promise<ServerInfo | null>;
   /** An address to offer (the last one joined, or `?server=`). */
   address: string;
   /** Start joining. What it returns gives the attempt up. */
@@ -610,19 +612,26 @@ function worldLine(w: WorldSummary): string {
   return tx('ui.menus:world_line', { n: w.level, date, seed: w.seedText });
 }
 
-/** Puts the page's keys through the root while the title is up: the game's own route is not there yet. */
+/** Puts the page's keys through the root while the title is up: the game's own route is not there yet. A key typed into
+ *  a field is the field's, as in play (keys.ts): the kit's input hands Enter, Tab and Esc to the root itself, and an
+ *  arrow taken here moved the focus instead of the caret, and the letters typed after were not drawn. */
 function titleKeys(host: PlayHost): () => void {
-  const down = (e: KeyboardEvent): void => { if (host.key(e)) { e.preventDefault(); e.stopImmediatePropagation(); } };
+  const down = (e: KeyboardEvent): void => {
+    const t = e.target as HTMLElement | null;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+    if (host.key(e)) { e.preventDefault(); e.stopImmediatePropagation(); }
+  };
   window.addEventListener('keydown', down, true);
   return () => window.removeEventListener('keydown', down, true);
 }
 
 export function createTitle(host: PlayHost, o: TitleOptions): TitleApi {
+  titled = true;
   // the live world behind the doors; a page that cannot draw it (no WebGL) keeps the ground tile
   let live: TitleWorld | null = null;
   try { live = new TitleWorld(o.settings.gfx); } catch (e) { console.warn('the title could not draw the world', e); }
   const net = o.net;
-  const here = net?.here ?? null;
+  let here = net?.here ?? null;
   const st = {
     on: 'home' as TitleOn, opening: 0,
     worlds: [] as WorldSummary[], chosen: 0, asking: false, elsewhere: new Set<string>(),
@@ -635,11 +644,14 @@ export function createTitle(host: PlayHost, o: TitleOptions): TitleApi {
   const go = (on: TitleOn): void => { if (st.on !== on) st.opening++; st.on = on; if (live) live.hidden = on !== 'home'; m.bump(); };
   const back = (): void => go('home');
   const refresh = async (): Promise<void> => {
+    st.elsewhere.clear();
     st.worlds = o.canSave ? await listWorlds().catch(() => []) : [];
     st.chosen = Math.min(st.chosen, Math.max(0, st.worlds.length - 1));
     m.bump();
   };
-  const play = (w: WorldChoice): void => { api.close(); o.onPlay(w); };
+  // The world is claimed and opened after the title is down (main.ts), which can take two seconds when another tab holds
+  // it: the game's own loading screen says so meanwhile, and the game takes it over or a refusal takes it down.
+  const play = (w: WorldChoice): void => { api.close(); loadingMenu().show(tx('error:step.open')); o.onPlay(w); };
   // A blank seed is drawn once, so that the ground shown beside the form is the ground made.
   let drawn = String(Math.floor(Math.random() * 1e9));
   const seedOf = (): { n: number; seedText: string } => {
@@ -822,9 +834,17 @@ export function createTitle(host: PlayHost, o: TitleOptions): TitleApi {
         go('status');
         return;
       }
+      if (answer?.field === 'password' && here && !here.password) here = { ...here, password: true };
       st.answer = answer;
       st.opening++;
       go('join');
+      if (here && net?.refresh) void net.refresh().then((fresh) => {
+        if (!open || !fresh) return;
+        const needPass = !here?.password && fresh.password;
+        here = fresh;
+        if (needPass) st.opening++;
+        m.bump();
+      });
     },
     // the strip's clock is the interface's, so a picture and the frame the grid check models agree
     status(text, cancel, retry) { st.wait = { text, cancel, door: '', retry: retry ? { ...retry, at: host.root.t } : undefined }; go('status'); },
@@ -845,9 +865,19 @@ export function createTitle(host: PlayHost, o: TitleOptions): TitleApi {
   return api;
 }
 
-/** A wait or a refusal before any title or world is up: the storage held by another tab, a world that would not open. */
+/** A title was put up on this page: what is said after it has the way back to it. */
+let titled = false;
+
+/** A wait or a refusal before any title or world is up: the storage held by another tab, a world that would not open.
+ *  After a title (a world open in another tab, or one that would not open) it has "Back to the title", and Esc does
+ *  the same: the title is gone by then, and without a door only a reload got out. The way back is a fresh page, as
+ *  from a server lost for good, since the title is made once by main.ts. */
 export function sayMenu(host: PlayHost, text: string): { close(): void } {
-  const m = new Mounted('title', (ui) => loadingScreen({ doing: () => text }, ui));
+  host.over('loading', null);
+  const back = titled ? () => location.reload() : undefined;
+  const door = back ? { id: 'btn:back', label: tx('menu:back_title'), onPress: back } : undefined;
+  const m = new Mounted('title', (ui) => loadingScreen({ doing: () => text, door, onGiveUp: back }, ui), undefined, back);
+  const unkey = back ? titleKeys(host) : () => {};
   host.menu(m.menu());
-  return { close: () => { if (host.menuOpen?.name === 'title') host.menu(null); } };
+  return { close: () => { unkey(); if (host.menuOpen?.name === 'title') host.menu(null); } };
 }

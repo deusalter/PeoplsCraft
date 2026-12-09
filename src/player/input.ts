@@ -65,6 +65,7 @@ export class Input {
     el.addEventListener('contextmenu', (e) => e.preventDefault());
     document.addEventListener('pointerlockchange', () => {
       this.locked = document.pointerLockElement === el;
+      if (this.locked && this.uiMode) { this.unlock(); return; }
       if (!this.locked) { this.keys.clear(); this.buttons.fill(false); this.rawOn = false; }
       else {
         this.skipMove = true;   // browsers can deliver one huge delta as the lock engages

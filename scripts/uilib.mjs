@@ -28,10 +28,16 @@ export async function start() {
   mkdirSync(PAD, { recursive: true });
   const profile = mkdtempSync(join(PAD, 'chrome-'));
   writeFileSync(join(profile, 'Local State'), JSON.stringify({ performance_tuning: { battery_saver_mode: { state: 0 } } }));
-  const ctx = await chromium.launchPersistentContext(profile, {
-    channel: 'chrome', headless: true, viewport: { width: 960, height: 540 }, deviceScaleFactor: 1,
-    args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--force-color-profile=srgb', '--mute-audio'],
-  });
+  const opts = {
+    headless: true, viewport: { width: 960, height: 540 }, deviceScaleFactor: 1,
+    args: [...(process.platform === 'darwin' ? ['--use-angle=metal'] : []), '--enable-gpu', '--ignore-gpu-blocklist', '--force-color-profile=srgb', '--mute-audio'],
+  };
+  let ctx;
+  try { ctx = await chromium.launchPersistentContext(profile, { channel: 'chrome', ...opts }); }
+  catch (e) {
+    if (process.platform !== 'win32') throw e;
+    ctx = await chromium.launchPersistentContext(profile, { channel: 'msedge', ...opts });
+  }
   return {
     origin, ctx,
     async close() { await ctx.close(); rmSync(profile, { recursive: true, force: true }); await server.close(); },

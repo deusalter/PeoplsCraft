@@ -428,6 +428,26 @@ test('a station refused by the host is taken down here', () => {
   same(r, 'at the station');
 });
 
+test('a refused station use tidies a stack picked up before the refusal back into the pack', () => {
+  const r = rig(), { sync } = r, v = sync.view;
+  r.p.inv.slots[0] = { k: 'oak_log', n: 5 };
+  r.p.inv.touch(); r.p.invDirty = true;
+  r.serve(); r.deliver();
+  const seq = sync.nextSeq();
+  sync.openStation(seq, 'workbench');
+  r.up.push({ t: 'use', seq, x: BENCH[0], y: BENCH[1], z: BENCH[2], id: B.anvil });
+  // Player picks up oak_log onto cursor while the predicted station window is open, before rej arrives
+  assert.equal(sync.send({ o: 'click', v: [0, 0], r: false, e: 'oak_log' }).ok, true);
+  assert.equal(v.inv.cursor?.k, 'oak_log');
+  r.flush();
+  assert.equal(r.ended, 1, 'refused station ended');
+  assert.equal(v.window, null, 'no window open');
+  assert.equal(v.inv.cursor, null, 'client cursor is tidied back to the pack');
+  assert.equal(r.p.inv.cursor, null, 'host cursor is tidied back to the pack');
+  assert.equal(v.inv.count('oak_log'), 5, 'oak_log is back in client pack');
+  same(r, 'after refused station with held stack');
+});
+
 test('reconcile writes into the arrays the windows hold: pack, equipment, grid, chest, forge and the shop\'s list', () => {
   const r = rig(), { sync, p, q, store } = r, v = sync.view, inv = v.inv;
   const arrays = [inv.slots, inv.armor, inv.acc, inv.craft];
