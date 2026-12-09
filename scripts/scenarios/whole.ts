@@ -236,13 +236,14 @@ class Play {
       const v = d.tool ? d.tool.power * 100 + d.tool.speed : d.weapon ? d.weapon.dmg : d.armor ? (d.stats?.def ?? 0) : 0;
       if (kind && (!best.has(kind) || best.get(kind)![1] < v)) best.set(kind, [x.k, v]);
     }
-    let meatKept = false;
+    let meatKept = false, arrowKept = false;
     const keep = (k: string): boolean => {
       const d = item(k);
       if (k === 'cooked_meat') { if (meatKept) return false; meatKept = true; return true; }
+      if (d.tags?.includes('arrow')) { if (arrowKept) return false; arrowKept = true; return true; }
       if (k.endsWith('_ore') || this.protect.has(k) || [...this.protect].some((p) => p[0] === '#' && d.tags?.includes(p.slice(1)))) return true;
       if ([...best.values()].some((b) => b[0] === k)) return true;
-      if (d.use?.startsWith('summon') || d.use === 'gate1' || d.use === 'gate2' || d.use === 'recall' || d.tags?.includes('old') || d.tags?.includes('elder') || d.tags?.includes('arrow')) return true;
+      if (d.use?.startsWith('summon') || d.use === 'gate1' || d.use === 'gate2' || d.use === 'recall' || d.tags?.includes('old') || d.tags?.includes('elder')) return true;
       return ['heartroot', 'scorched_core', 'warden_sigil', 'queen_spore', 'storm_plume', 'prism_heart', 'eclipse_ember', 'cairn_heart', 'moon_sliver', 'spent_charge', 'lees_jar', 'mana_crystal'].includes(k);
     };
     for (let i = sl.length - 1; i >= 9 && free() < want; i--) { const x = sl[i]; if (x && !keep(x.k)) await q.op({ o: 'dropSlot', v: [0, i], all: true, e: x.k }); }
@@ -1462,6 +1463,10 @@ class Play {
   /** Notch 2 with the householders, a dawn, and the asks of townsfolk met where they can be (5.2). */
   async asks(): Promise<boolean> {
     const { a, ctx } = this;
+    if (!a.flags.has('notch:h.2') && this.houses.length) {
+      await this.go(a, this.houses[0][0], this.houses[0][1], this.houses[0][2] - 3, 3).catch(() => {});
+      await a.until(() => a.flags.has('notch:h.2'), 20000, 'notch 2').catch(() => {});
+    }
     const s = await ctx.shared();
     if (!a.flags.has('notch:h.2')) return this.step('ask', false, `householder standing ${s.standing.h} is short of notch 2 (300); housed ${[...a.flags].filter((f) => f.startsWith('npc:')).join(' ')}`);
     const met = await this.meetAsks(1);
@@ -1717,6 +1722,14 @@ class Play {
       const t = sh.clock % 1;
       if (t >= 0.98 || t < 0.4 || !sh.night?.held?.length) break;
       H = sh.night.held[0].H;
+      if (t >= 0.955) {
+        // step inside the stone's reach before first light so every defender is paid
+        await Promise.all(crew.map(async (q, i) => {
+          if (Math.hypot(q.body.x - st.x, q.body.z - st.z) > REACH[1] - 20) await this.go(q, st.x + 3 + i, st.y, st.z + 3, 4).catch(() => {});
+        }));
+        await a.wait(1000);
+        continue;
+      }
       await Promise.all(crew.map(async (q, i) => {
         const ri = this.solo ? k % 4 : i;
         const [x, z] = roadAt(ri, REACH[1] - 12), [ex, ez] = roadAt(ri, REACH[1]);
