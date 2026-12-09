@@ -291,3 +291,16 @@ test('the "Open in another tab" mark clears on reopening Worlds after the other 
     assert.deepEqual(b.errors.filter((e) => !/404/.test(e)), []);
   } finally { await b.close(); }
 });
+
+test('titleWorld.ready() resolves when saved renderDist is below 5', { timeout: 60 * S }, async () => {
+  const b = await page('');
+  const { page: p } = b;
+  try {
+    await p.evaluate(() => {
+      localStorage.setItem('cairnlight.settings', JSON.stringify({ gfx: { renderDist: 4 } }));
+    });
+    await p.reload({ waitUntil: 'load' });
+    await p.waitForFunction(() => (window as unknown as { T?: { titleWorld?: { ready(): boolean } } }).T?.titleWorld?.ready() === true, null, { timeout: 10 * S });
+    assert.deepEqual(b.errors.filter((e) => !/404/.test(e)), []);
+  } finally { await b.close(); }
+});
