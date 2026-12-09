@@ -44,7 +44,7 @@ function storeCentre(m: MapModel): { x: number; z: number } | null {
   return { x: (x0 + x1) / 2, z: (z0 + z1) / 2 };
 }
 /** The interface's clock in milliseconds: the page's, or the game's own time in a world stepped by its script. */
-const now = (): number => makeHost().root.t * 1000;
+const now = (): number => (typeof document === 'undefined' ? performance.now() : makeHost().root.t * 1000);
 /** The model is asked again this often while the map is open: friends move, pings come and go. */
 const MODEL_MS = 250;
 /** Of each frame, at most this many milliseconds go to working out the chart's ground (map 5, fault 8). */
@@ -211,7 +211,7 @@ export function mapWindow(g: PlayGame, close: () => void): PlayWindow {
     const crew = g.social.list();
     for (const f of m.friends) {
       const who = crew.find((c) => c.slot === f.seat);
-      out.push({ kind: 'friend', x: f.x, z: f.z, name: f.name, seat: seatOf(f.seat), fallen: !!who && g.social.state(who) === 'fallen' });
+      out.push({ kind: 'friend', x: f.x, z: f.z, name: f.name, seat: seatOf(f.seat), id: f.seat, fallen: !!who && g.social.state(who) === 'fallen' });
     }
     if (m.me) out.push({ kind: 'me', x: m.me.x, z: m.me.z, name: self?.name ?? '', seat: seatOf(self?.slot ?? 0), facing: facing(m.me.yaw) });
     return out;
@@ -223,7 +223,7 @@ export function mapWindow(g: PlayGame, close: () => void): PlayWindow {
   function rows(list: ChartThing[]): MapRow[] {
     const crew = list.filter((t) => (t.kind === 'me' || t.kind === 'friend') && (!isStore() || inPlan(t.x, t.z)))
       .sort((a, b) => Number(b.kind === 'me') - Number(a.kind === 'me'));
-    const crewRows: MapRow[] = crew.map((t) => ({ id: `row:map.${t.kind === 'me' ? 'self' : 'friend.' + t.seat}`, name: t.name, colour: undefined, thing: t, at: { x: t.x, z: t.z } }));
+    const crewRows: MapRow[] = crew.map((t) => ({ id: `row:map.${t.kind === 'me' ? 'self' : 'friend.' + (t.id ?? t.seat)}`, name: t.name, colour: undefined, thing: t, at: { x: t.x, z: t.z } }));
     if (isStore()) return crewRows;
     // places: beds first, then where one fell, then gates and the rest, as the chart draws them
     const order: Record<string, number> = { bed: 0, fall: 1, place: 2 };

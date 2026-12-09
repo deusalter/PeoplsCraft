@@ -37,8 +37,8 @@ export interface SkillsWords { take: string; keep: string; letgo: string }
 export interface SkillsView {
   trees: SkillTreeView[];
   tree: number;
-  /** The crew's side tabs: their head and the tab's tooltip; the first is oneself. */
-  crew: { seat: number; name: string }[];
+  /** The crew's side tabs: their head and the tab's tooltip; the first is oneself. `slot` is the unique player slot, `seat` its 1..8 palette colour. */
+  crew: { slot?: number; seat: number; name: string }[];
   /** Whose tree is open: an index into `crew`. Another's tree is read, not changed. */
   whose: number;
   /** K2: the points to spend on one's own tree, or whose it is. */
@@ -145,7 +145,7 @@ export const skillsScreen: Screen<SkillsView> = (v, ui) => {
     // no tooltip over a node: the readout beside the field already says its name and all the rest, word for word
     ranks: n.max > 1 || n.gone ? [n.rank, n.max] as [number, number] : undefined,
   }));
-  const panId = ['sk', 'field', tr.key, v.crew[v.whose]?.seat ?? 0, 'pan'].join('.');
+  const panId = ['sk', 'field', tr.key, v.crew[v.whose]?.slot ?? v.crew[v.whose]?.seat ?? 0, 'pan'].join('.');
   if (!panned.has(panId)) {
     panned.add(panId);
     const earned = tr.nodes.filter((n) => n.rank > 0);
@@ -216,7 +216,7 @@ export const skillsScreen: Screen<SkillsView> = (v, ui) => {
   });
   const side = tabbedSlab({
     id: 'sk.crew', x: at.x, y: at.y, w: W, h: H, ramp: 'stone', edge: 'left',
-    tabs: v.crew.map((m) => ({ id: `sk.who.${m.seat}`, icon: `head:${m.seat}`, name: m.name })),
+    tabs: v.crew.map((m) => ({ id: `sk.who.${m.slot ?? m.seat}`, icon: `head:${m.seat}`, name: m.name })),
     chosen: v.whose, onTab: (i) => { ui.cue('tab'); v.onWhose(i); },
   });
   // The slab is drawn once: the side tabs stand 14 down so as to clear the first top tab, the chosen ones over the slab.
