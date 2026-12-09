@@ -595,10 +595,13 @@ class Play {
     if (!at) throw new Error(`no ${st}`);
     if (dist3(at, q.body.x, q.body.y + EYE, q.body.z) > 5) await this.go(q, at[0], at[1], at[2] + 2, 3);
     await this.close(q);
-    await this.need(q, 'coal', 2);
+    const hadOre = this.protect.has(ore), hadCoal = this.protect.has('coal');
+    this.protect.add(ore); this.protect.add('coal');
+    try { await this.need(q, 'coal', 2); } finally { if (!hadOre) this.protect.delete(ore); if (!hadCoal) this.protect.delete('coal'); }
     const before = this.count(q, out);
     await q.use(at[0], at[1], at[2]);
     await q.until(() => q.invc.box?.kind === 'forge', 4000, 'the forge window');
+    for (const j of [0, 1, 2]) { const s = q.invc.box && q.invc.box.kind === 'forge' ? q.invc.box.data.s[j] : null; if (s) await q.op({ o: 'quick', v: [4, j], e: s.k }); }
     const lay = async (k: string, j: number, half = false): Promise<boolean> => {
       const i = q.invc.inv.slots.findIndex((s) => s?.k === k);
       if (i < 0) return false;
