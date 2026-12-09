@@ -243,6 +243,7 @@ async function main(): Promise<number> {
   const exit = (rc: number): void => { clearInterval(watch); process.exit(rc); };
   process.on('SIGINT', () => void shutdown('SIGINT', 0).then(exit));
   process.on('SIGTERM', () => void shutdown('SIGTERM', 0).then(exit));
+  process.on('message', (m) => { if (m === 'shutdown') void shutdown('shutdown', 0).then(exit); });
   process.on('uncaughtException', (e) => { env.log('error', 'uncaught: ' + (e.stack ?? e.message)); void shutdown('an uncaught exception', 2).then(exit); });
   process.on('unhandledRejection', (e) => { env.log('error', 'unhandled rejection: ' + (e instanceof Error ? e.stack ?? e.message : String(e))); void shutdown('an unhandled rejection', 2).then(exit); });
   return -1;

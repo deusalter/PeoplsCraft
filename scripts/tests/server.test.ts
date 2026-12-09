@@ -44,7 +44,8 @@ before(async () => {
 /** Start the built server; resolves with its origin once it listens. */
 function serve(port: string, password?: string | null): Promise<string> {
   logs.length = 0;
-  server = spawn(process.execPath, START(port, password), { cwd: out, stdio: ['ignore', 'pipe', 'pipe'] });
+  const stdio: ('ignore' | 'pipe' | 'ipc')[] = process.platform === 'win32' ? ['ignore', 'pipe', 'pipe', 'ipc'] : ['ignore', 'pipe', 'pipe'];
+  server = spawn(process.execPath, START(port, password), { cwd: out, stdio });
   return new Promise<string>((ok, no) => {
     const t = setTimeout(() => no(new Error('the server did not say where it listens:\n' + logs.join(''))), 20000);
     const read = (b: Buffer): void => {
@@ -59,7 +60,8 @@ function serve(port: string, password?: string | null): Promise<string> {
 async function halt(): Promise<void> {
   if (!server || server.exitCode !== null) return;
   const gone = new Promise((ok) => server.once('exit', ok));
-  server.kill('SIGTERM');
+  if (process.platform === 'win32' && server.connected) server.send('shutdown');
+  else server.kill('SIGTERM');
   await Promise.race([gone, new Promise((ok) => setTimeout(ok, 5000))]);
   if (server.exitCode === null) server.kill('SIGKILL');
 }
@@ -493,14 +495,16 @@ test('a socket that sends more than 2,000 frames in a second is closed with `rat
   assert.ok(c.at - t0 < 2 * S, `closed after ${c.at - t0} ms`);
 });
 
-/** A preload for the built server: SIGUSR2 makes it throw, or reject a promise, outside every handler of its own. */
+/** A preload for the built server: SIGUSR2 (or IPC 'fault' on Windows) makes it throw, or reject a promise, outside every handler of its own. */
 const FAULT = 'data:text/javascript,' + encodeURIComponent(
-  "process.on('SIGUSR2', () => { if (process.env.PC_FAULT === 'reject') Promise.reject(new Error('planted rejection')); else setTimeout(() => { throw new Error('planted exception'); }); });");
+  "const trip = () => { if (process.env.PC_FAULT === 'reject') Promise.reject(new Error('planted rejection')); else setTimeout(() => { throw new Error('planted exception'); }); };" +
+  "if (process.platform === 'win32') process.on('message', (m) => { if (m === 'fault') trip(); }); else process.on('SIGUSR2', trip);");
 for (const [mode, why] of [['throw', 'an uncaught exception'], ['reject', 'an unhandled rejection']] as const) {
   test(`${why} takes the shutdown path: the players are told \`shutdown\`, and the process exits with code 2`, { timeout: 60 * S }, async () => {
     const dir = mkdtempSync(join(tmpdir(), 'pc-fault-'));
+    const stdio: ('ignore' | 'pipe' | 'ipc')[] = process.platform === 'win32' ? ['ignore', 'pipe', 'pipe', 'ipc'] : ['ignore', 'pipe', 'pipe'];
     const p = spawn(process.execPath, ['--import', FAULT, join(out, 'server', 'main.js'), '--data', join(dir, 'world'), '--port', '0', '--host', '127.0.0.1'],
-      { cwd: out, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, PC_FAULT: mode } });
+      { cwd: out, stdio, env: { ...process.env, PC_FAULT: mode } });
     let said = '';
     const exited = new Promise<number | null>((ok) => p.on('exit', (c) => ok(c)));
     try {
@@ -512,7 +516,8 @@ for (const [mode, why] of [['throw', 'an uncaught exception'], ['reject', 'an un
       await a.opened;
       a.ws.send(hello('Mo', token('3')));
       await a.next('welcome');
-      p.kill('SIGUSR2');
+      if (process.platform === 'win32') p.send('fault');
+      else p.kill('SIGUSR2');
       const rc = await within(exited, 15 * S, 'the server did not exit:\n' + said);
       assert.equal(rc, 2, said);
       assert.equal(errorOf(a), 'shutdown', 'told before the socket closed; got ' + a.got.map((m) => m.t).join(' '));
@@ -558,7 +563,7 @@ test('a wrong password is refused with `password`, and after five wrong ones in 
   assert.match((b.got.find((m) => m.t === 'error') as { msg: string }).msg, /Too many/);
 });
 
-test('`npm start` builds when the build is missing or older than a source, and otherwise runs the server it has', { timeout: 240 * S }, async () => {
+test('`npm start` builds when the build is missing or older than a source, and otherwise runs the server it has', { timeout: 240 * S, skip: process.platform === 'win32' && 'package.json start script uses POSIX shell commands' }, async () => {
   // The start script as package.json has it, in a folder of its own whose `build` copies this file's build and counts.
   const dir = mkdtempSync(join(tmpdir(), 'pc-start-')), pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
   pkg.scripts = { start: pkg.scripts.start, build: `echo x >> builds && mkdir -p dist && cp -R ${JSON.stringify(join(out, 'client'))} ${JSON.stringify(join(out, 'server'))} dist/` };

@@ -240,7 +240,7 @@ function tests(): void {
     assert.equal(st.regionCount, 6, 'two chests share a region');
     await st.close();
     assert.equal(await verify(dir), 5);
-    const files = (await readdir(join(dir, 'chunks'), { recursive: true })).map(String).sort();
+    const files = (await readdir(join(dir, 'chunks'), { recursive: true })).map((n) => String(n).replaceAll('\\', '/')).sort();
     assert.deepEqual(files, ['0', '0/r.-2.-1.bin', '0/r.0.0.bin', '0/r.0.2.bin', '0/r.1.0.bin', '1', '1/r.0.0.bin', '2', '2/r.-4.0.bin']);
 
     const again = await opened(dir);
@@ -289,7 +289,9 @@ function tests(): void {
       const k = await verify(dir);
       assert.ok(k >= last, `a reload never goes back (${last} then ${k})`);
       if (process.env.DISK_DEBUG) console.log(`# round ${rounds} ${point || 'outside'} ${last} -> ${k} ${end.sig ?? end.code}`);
-      if (point && end.sig === 'SIGKILL') {
+      // on Windows, a child that calls process.kill(process.pid, 'SIGKILL') exits with code 1 and no signalCode
+      const killed = end.sig === 'SIGKILL' || (process.platform === 'win32' && end.code === 1);
+      if (point && killed) {
         // the journal is the line: killed before it the commit is not there, from it on it is finished at start
         assert.equal(k, point === 'tmp' ? at - 1 : at, `killed at ${point} of commit ${at}`);
         hit.set(point, (hit.get(point) ?? 0) + 1);

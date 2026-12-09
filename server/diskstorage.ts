@@ -1,11 +1,11 @@
 // The server's Storage (8.1): one folder, JSON for the world and each player, region files for chunk edits,
 // a journal that makes each commit whole, rolling backups, and what to do with every file that does not read.
-import { copyFile, mkdir, readFile, readdir, rename, unlink } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, readdir, unlink } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { type Batch, type ChunkRecord, type PlayerRecord, type Storage, StorageError, type WorldRecord } from '../src/sim/storage';
 import {
   type DiskIO, RESTORE_MARK, dropBackupTemps, errCode, exists, ioError, listBackups, newestGoodBackup, nodeIO, parsePlayer, parseWorld,
-  playerFromBackup, regionFromBackup, releaseLock, restoreBackup, rotateBackups, stampOf, syncDir, takeBackup, takeLock,
+  playerFromBackup, regionFromBackup, releaseLock, renameFile, restoreBackup, rotateBackups, stampOf, syncDir, takeBackup, takeLock,
 } from './backup';
 import { FormatError, decodeRegion, encodeRegion, localKey, parseRegionName, regionName, regionOf } from './region';
 
@@ -169,7 +169,7 @@ export class DiskStorage implements Storage {
     const dirs = new Set<string>();
     try {
       for (const n of names) {
-        if (await exists(this.path(n + '.tmp'))) { await rename(this.path(n + '.tmp'), this.path(n)); dirs.add(dirname(this.path(n))); }
+        if (await exists(this.path(n + '.tmp'))) { await renameFile(this.path(n + '.tmp'), this.path(n)); dirs.add(dirname(this.path(n))); }
       }
       for (const d of dirs) await syncDir(d);
       await unlink(jp);
@@ -237,13 +237,13 @@ export class DiskStorage implements Storage {
       await copyFile(this.path(name), this.path(bad)).catch(() => { kept = false; });
       try {
         await this.io.write(this.path(name + '.tmp'), JSON.stringify(copy.rec));
-        await rename(this.path(name + '.tmp'), this.path(name));
+        await renameFile(this.path(name + '.tmp'), this.path(name));
         await syncDir(this.path('players'));
       } catch (e) {
         await unlink(this.path(name + '.tmp')).catch(() => {});
         this.log('warn', `player ${id}: the backup copy could not be written back (${(e as Error).message}); it is used from memory, and the unreadable file stays in place to be repaired again`);
       }
-    } else await rename(this.path(name), this.path(bad)).catch(() => { kept = false; });
+    } else await renameFile(this.path(name), this.path(bad)).catch(() => { kept = false; });
     const text = copy
       ? `Your saved character could not be read. It was put back as it was in the backup of ${copy.stamp}.`
       : 'Your saved character could not be read, and no backup holds it. You start afresh.';
@@ -314,13 +314,13 @@ export class DiskStorage implements Storage {
       await copyFile(this.path(name), this.path(bad)).catch(() => { kept = false; });
       try {
         await this.io.write(this.path(name + '.tmp'), copy.bytes);
-        await rename(this.path(name + '.tmp'), this.path(name));
+        await renameFile(this.path(name + '.tmp'), this.path(name));
         await syncDir(dirname(this.path(name)));
       } catch (e) {
         await unlink(this.path(name + '.tmp')).catch(() => {});
         this.log('warn', `region ${k}: the backup copy could not be written back (${(e as Error).message}); it is used from memory, and the unreadable file stays in place to be repaired again`);
       }
-    } else await rename(this.path(name), this.path(bad)).catch(() => { kept = false; });
+    } else await renameFile(this.path(name), this.path(bad)).catch(() => { kept = false; });
     const where = dim === 0 ? 'the Overworld' : `realm ${dim}`;
     const text = copy
       ? `Part of ${where} near ${rx * 512}, ${rz * 512} could not be read. It was put back as it was in the backup of ${copy.stamp}.`
@@ -384,7 +384,7 @@ export class DiskStorage implements Storage {
       for (const d of dirs) await mkdir(d, { recursive: true });
       await Promise.all(files.map(async (f) => { await this.io.write(this.path(f.name + '.tmp'), f.data); this.hook('tmp'); }));
       await this.io.write(this.path('commit.json.tmp'), JSON.stringify({ names: files.map((f) => f.name) }));
-      await rename(this.path('commit.json.tmp'), this.path('commit.json'));
+      await renameFile(this.path('commit.json.tmp'), this.path('commit.json'));
       await syncDir(this.dir);
     } catch (e) {
       await Promise.all(files.map((f) => unlink(this.path(f.name + '.tmp')).catch(() => {})));
@@ -395,7 +395,7 @@ export class DiskStorage implements Storage {
     this.hook('journal');
     // steps 3 and 4: the save is durable now; a failure here is finished from the journal, at the next commit or start
     try {
-      for (const f of files) { await rename(this.path(f.name + '.tmp'), this.path(f.name)); this.hook('rename'); }
+      for (const f of files) { await renameFile(this.path(f.name + '.tmp'), this.path(f.name)); this.hook('rename'); }
       for (const d of dirs) await syncDir(d);
       this.hook('renamed');
       await unlink(this.path('commit.json'));

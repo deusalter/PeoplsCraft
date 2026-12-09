@@ -30,6 +30,17 @@ export async function syncDir(path: string): Promise<void> {
 }
 
 export const errCode = (e: unknown): string => (e as NodeJS.ErrnoException)?.code ?? '';
+/** On Windows, replacing a file just written or released by a killed process can briefly return EPERM/EACCES/EBUSY. */
+export async function renameFile(from: string, to: string): Promise<void> {
+  if (process.platform !== 'win32') return rename(from, to);
+  for (let i = 0; ; i++) {
+    try { return await rename(from, to); } catch (e) {
+      const c = errCode(e);
+      if (i >= 6 || (c !== 'EPERM' && c !== 'EACCES' && c !== 'EBUSY')) throw e;
+      await new Promise((ok) => setTimeout(ok, 10 << i));
+    }
+  }
+}
 export function ioError(e: unknown, what: string): StorageError {
   if (e instanceof StorageError) return e;
   const code = errCode(e);
@@ -104,7 +115,7 @@ export async function takeLock(dir: string): Promise<void> {
         if (!chain.includes((await readFile(p, 'utf8').catch(() => '')))) break;
         // a file of its own, not a second name of the claim: a lock edited in place must not edit the claim
         await write();
-        await rename(fresh, p);
+        await renameFile(fresh, p);
         held.set(p, mine);
         await dropOldClaims(p);
         return;
@@ -216,7 +227,7 @@ export async function takeBackup(dir: string, stamp: string, io: DiskIO = nodeIO
     await mkdir(root, { recursive: true });
     await rm(tmp, { recursive: true, force: true });
     await copyWorld(dir, tmp, io);
-    await rename(tmp, join(root, stamp));
+    await renameFile(tmp, join(root, stamp));
     await syncDir(root);
   } catch (e) {
     await rm(tmp, { recursive: true, force: true }).catch(() => {});
@@ -241,7 +252,7 @@ export async function rotateBackups(dir: string, keep: number, close = BACKUP_CL
   for (const s of old) {
     // renamed out of the list first: a crash in the middle of the delete must not leave half a backup under its name
     const gone = join(dir, 'backups', '.tmp-old-' + s);
-    await rename(join(dir, 'backups', s), gone);
+    await renameFile(join(dir, 'backups', s), gone);
     await rm(gone, { recursive: true, force: true });
   }
   return old;
@@ -291,7 +302,7 @@ export async function restoreBackup(dir: string, stamp: string, opt: { io?: Disk
       for (let n = 2; await exists(join(dir, 'backups', pre)); n++) pre = `pre-restore-${stampOf(now())}-${n}`;
       mark = { stamp, pre };
       await io.write(markPath + '.tmp', JSON.stringify(mark));
-      await rename(markPath + '.tmp', markPath);
+      await renameFile(markPath + '.tmp', markPath);
       await syncDir(dir);
     }
     const preDir = join(dir, 'backups', mark.pre);
@@ -300,10 +311,10 @@ export async function restoreBackup(dir: string, stamp: string, opt: { io?: Disk
     for (const n of STAGED) if (!(await exists(join(stage, n)))) placing = true;
     if (!placing) {
       await mkdir(preDir, { recursive: true });
-      for (const n of CURRENT) if ((await exists(join(dir, n))) && !(await exists(join(preDir, n)))) await rename(join(dir, n), join(preDir, n));
+      for (const n of CURRENT) if ((await exists(join(dir, n))) && !(await exists(join(preDir, n)))) await renameFile(join(dir, n), join(preDir, n));
       await syncDir(preDir);
     }
-    for (const n of STAGED) if (await exists(join(stage, n))) await rename(join(stage, n), join(dir, n));
+    for (const n of STAGED) if (await exists(join(stage, n))) await renameFile(join(stage, n), join(dir, n));
     await syncDir(dir);
     await rm(stage, { recursive: true, force: true });
     await unlink(markPath);
