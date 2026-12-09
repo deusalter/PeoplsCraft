@@ -542,14 +542,16 @@ class Play {
   async make(q: Bot, out: string, times = 1, fetch = true): Promise<number> {
     const r0 = RECIPES.find((x) => x.out === out);
     if (!r0) throw new Error('no recipe for ' + out);
-    await this.tidy(q);
-    // to the station first: a workbench set down there takes its own planks before the recipe's are counted
-    if (r0.station !== 'hand') await this.openStation(q, r0.station);
-    if (fetch) {
-      const prev = [...this.protect];
-      for (const [k] of this.needs(out)) this.protect.add(k);
-      try { for (let pass = 0; pass < 2; pass++) for (const [k, c] of this.needs(out)) await this.need(q, k, c * times); } finally { this.protect.clear(); for (const k of prev) this.protect.add(k); }
-    }
+    const prev = [...this.protect];
+    for (const [k] of this.needs(out)) this.protect.add(k);
+    try {
+      await this.tidy(q);
+      // to the station first: a workbench set down there takes its own planks before the recipe's are counted
+      if (r0.station !== 'hand') await this.openStation(q, r0.station);
+      if (fetch) {
+        for (let pass = 0; pass < 2; pass++) for (const [k, c] of this.needs(out)) await this.need(q, k, c * times);
+      }
+    } finally { this.protect.clear(); for (const k of prev) this.protect.add(k); }
     // fetching may have made something by hand on the way, which shuts the station's window
     if (r0.station !== 'hand') await this.openStation(q, r0.station);
     if (r0.station === 'hand') await this.close(q); else await this.openStation(q, r0.station);
