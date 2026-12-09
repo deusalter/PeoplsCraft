@@ -1676,7 +1676,7 @@ class Play {
     let days = 0, met = 0, spent = 0;
     while ((await ctx.shared()).standing.h < want && days < 60 && performance.now() - t0 < 50 * 60000) {
       days++;
-      for (const q of this.crew) await this.upkeep(q).catch(() => {});
+      for (const q of this.crew) { await this.upkeep(q).catch(() => {}); await this.tidy(q, 8); }
       met += (await this.meetAsks(1).catch((e: Error) => { this.log(e.message); return []; })).length;
       // what coins the crew has, spent at Vahak's
       for (const q of this.crew) {
