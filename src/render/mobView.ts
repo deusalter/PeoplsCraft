@@ -184,9 +184,37 @@ export class MobRender {
       const c = this.corpses[i], t = t0 + dt;
       this.corpseT[i] = t;
       if (c.boss) {
-        const k0 = t0 / dur, k = t / dur;
-        if (k < 0.6) { this.debris(c, 3, 3, 0.8, 0.18, 1, -2); if (Math.floor(t / 0.3) !== Math.floor(t0 / 0.3)) this.g.player.shake(0.15); }
-        else if (k0 < 0.6) { this.g.audio.play('slam', 1, 0.8, [c.x, c.y, c.z]); this.g.player.shake(0.6); this.debris(c, 60, 14, 1.4, 0.26, 0.8, 8); }
+        const k0 = t0 / dur, k = t / dur, fx = BOSS_FX[c.def.key];
+        const c0 = fx ? fx[0] : 0xffd27a, c1 = fx ? fx[1] : 0xffffff, s = c.scale, cy = c.y + c.h * 0.55 * s;
+        if (k < 0.6) {
+          const prog = k / 0.6;
+          this.debris(c, prog > 0.65 ? 3 : 2, 3 + prog * 3.5, 0.85, 0.18 + prog * 0.06, 1, -2);
+          if (Math.floor(t / 0.055) !== Math.floor(t0 / 0.055)) {
+            const cnt = 2 + Math.floor(prog * 2.5), base = t * 9.5 + c.id;
+            for (let j = 0; j < cnt; j++) {
+              const ang = base + j * (6.2832 / cnt) + (Math.random() - 0.5) * 0.22;
+              const el = (Math.random() - 0.35) * 1.1, ce = Math.cos(el), sp = 4.5 + prog * 7.5 + Math.random() * 2;
+              const col = j === 0 && prog > 0.5 ? 0xffffff : (j % 2 ? c1 : c0);
+              this.g.particles.spawn(c.x, cy, c.z, Math.cos(ang) * ce * sp, Math.sin(el) * sp + 1.2, Math.sin(ang) * ce * sp, 0.42 + prog * 0.28, 0.16 + prog * 0.11, col, 1, -1.6);
+            }
+          }
+          if (Math.floor(t / 0.24) !== Math.floor(t0 / 0.24)) this.g.player.shake(0.14 + prog * 0.24);
+        } else if (k0 < 0.6) {
+          this.g.audio.play('slam', 1, 0.8, [c.x, c.y, c.z]);
+          this.g.player.shake(0.85);
+          this.debris(c, 90, 16, 1.55, 0.28, 0.85, 8);
+          // equatorial shatter shockwave ring
+          for (let j = 0; j < 16; j++) {
+            const ang = (j / 16) * 6.2832, sp = 9.5 + (j % 2) * 3.2;
+            this.g.particles.spawn(c.x, cy, c.z, Math.cos(ang) * sp, 0.6 + (Math.random() - 0.5) * 1.4, Math.sin(ang) * sp, 0.72, 0.26, j % 2 ? c1 : c0, 1, 1.4);
+          }
+          // rising bright victory motes
+          for (let j = 0; j < 28; j++) {
+            const ang = Math.random() * 6.2832, rad = Math.random() * Math.max(1.2, c.hw * 1.9 * s);
+            const col = j % 3 === 0 ? 0xfff6d2 : (j % 3 === 1 ? c0 : c1);
+            this.g.particles.spawn(c.x + Math.cos(ang) * rad, c.y + Math.random() * c.h * s, c.z + Math.sin(ang) * rad, Math.cos(ang) * (1.2 + Math.random() * 2.2), 2.4 + Math.random() * 3.8, Math.sin(ang) * (1.2 + Math.random() * 2.2), 1.85 + Math.random() * 0.95, 0.18 + Math.random() * 0.1, col, 1, -2.2);
+          }
+        }
       } else if (t >= dur) this.debris(c, 16 * Math.min(4, c.def.hw * 3), 5, 0.7, 0.14, c.def.glow ? 0.6 : 0, 12);
     }
   }
@@ -242,7 +270,7 @@ export class MobRender {
     if (ci >= 0) {
       const dur = this.corpseDur[ci], t = Math.min(dur, this.corpseT[ci] + (g.paused ? 0 : alpha / 60)), k = t / dur;
       if (b) {
-        if (k < 0.6) { shake = Math.sin(t * 70) * 0.08; flash = (Math.sin(t * 30) * 0.5 + 0.5) * k; emul = 1 + 4 * k; glowAdd = k * 0.3; }
+        if (k < 0.6) { shake = Math.sin(t * 70) * (0.06 + 0.08 * (k / 0.6)); flash = (Math.sin(t * 30) * 0.5 + 0.5) * k; emul = 1 + 4.5 * k; glowAdd = k * 0.35; }
         else { u = (k - 0.6) / 0.4; flash = 0; emul = 2; glowAdd = 0.12 * (1 - u); }
       } else {
         flash = 1 - k; s *= 1 - Math.max(0, k - 0.7) / 0.3;
@@ -309,6 +337,13 @@ export class MobRender {
         }
       }
     }
+    // pre-release power surge shudder & ambient glow right before windup release
+    const windSurge = ci < 0 && b && bWind > 0.78 ? bWind - 0.78 : 0;
+    if (windSurge > 0) {
+      const sk = windSurge / 0.22;
+      shake += Math.sin(time * 75) * 0.045 * windSurge;
+      glowAdd += sk * sk * 0.14;
+    }
     const totPitch = (b ? bPitch + mPitch : mPitch) + cFlinch * (b ? 0.07 : 0.2);
     const totRoll = b ? bRoll : mRoll;
     if (!topple && (totPitch || totRoll)) {
@@ -344,13 +379,29 @@ export class MobRender {
       cFocus = d.key === 'b_luminarch' ? Math.min(1, Math.max(cAim * 0.92, bWind * 0.95)) * (1 - bStrike * 0.65) : cAim;
       cP = BOSS_POSE[d.key]?.[b.kind] ?? POSE[b.kind] ?? POSE0;
       cJaw = Math.max(cOpen, bWind * 0.7, bStrike); cBob = 0;
-      // the whole body flares as an attack gathers, and pulses hotter in later phases
-      emul *= 1 + bWind * 1.2 + bStrike * (d.key === 'b_sovereign' ? 0.95 : 0.55) + cRear * 0.35 + b.rage * (0.42 + 0.1 * Math.sin(time * 5 + m.id));
-      // throttled boss aura & telegraph particles (capped at ~18 Hz, 1-3 motes at a time)
+      // the whole body flares as an attack gathers, surges brightly right before release, and pulses hotter in later phases
+      const surgeEm = windSurge > 0 ? (windSurge / 0.22) * (windSurge / 0.22) * 1.45 : 0;
+      emul *= 1 + bWind * 1.2 + surgeEm + bStrike * (d.key === 'b_sovereign' ? 0.95 : 0.55) + cRear * 0.35 + b.rage * (0.42 + 0.1 * Math.sin(time * 5 + m.id));
+      // throttled boss aura, charge trails & telegraph particles (capped at ~18 Hz)
       if (this.emitFx && ci < 0) {
         const fx = BOSS_FX[d.key];
         if (fx) {
           const cy = y + (spec?.cast ?? m.h * 0.55) * s, rad = Math.max(1.3, m.hw * 1.55 * s);
+          const charging = b.kind === 'charge' && cOpen > 0.45;
+          if (charging) {
+            const vdx = m.x - m.px, vdy = m.y - m.py, vdz = m.z - m.pz, vl = Math.hypot(vdx, vdy, vdz);
+            const dx = vl > 0.005 ? vdx / vl : Math.sin(yaw), dy = vl > 0.005 ? vdy / vl : 0, dz = vl > 0.005 ? vdz / vl : Math.cos(yaw);
+            const hl = Math.hypot(dx, dz) || 1, rx = -dz / hl, rz = dx / hl, wSpread = Math.max(0.7, m.hw * 1.15 * s);
+            for (let i = 0; i < 3; i++) {
+              const lat = (i - 1) * wSpread * (0.75 + Math.random() * 0.3), back = m.hw * 0.72 * s + Math.random() * 0.45;
+              const px = x - dx * back + rx * lat, py = y + m.h * (i === 1 ? 0.58 : 0.4 + (Math.random() - 0.5) * 0.18) * s, pz = z - dz * back + rz * lat;
+              const tsp = 3.4 + Math.random() * 2.4;
+              g.particles.spawn(px, py, pz, -dx * tsp + rx * lat * 0.45, -dy * tsp * 0.6 + fx[3] * 0.45 + (Math.random() - 0.3) * 0.7, -dz * tsp + rz * lat * 0.45, 0.36 + Math.random() * 0.14, i === 1 ? 0.22 : 0.17, i === 1 ? fx[1] : fx[0], 1, fx[2] * 0.18);
+            }
+            const walk = spec?.move === 'walk', dLat = (Math.random() - 0.5) * wSpread * 1.4;
+            const dsp = 2.4 + Math.random() * 2.0;
+            g.particles.spawn(x - dx * m.hw * 0.55 * s + rx * dLat, y + (walk ? 0.18 : m.h * 0.22 * s) + Math.random() * 0.35, z - dz * m.hw * 0.55 * s + rz * dLat, -dx * dsp + (Math.random() - 0.5) * 1.2, (walk ? 1.5 : -dy * 1.5) + Math.random() * 1.1, -dz * dsp + (Math.random() - 0.5) * 1.2, 0.42, 0.14, Math.random() < 0.55 ? fx[0] : 0xfff4d6, 0.85, walk ? 5.5 : fx[2] * 0.35);
+          }
           if (bWind > 0.35) {
             const cnt = bWind > 0.72 ? 2 : 1, baseAng = time * 7.2 + m.id;
             for (let i = 0; i < cnt; i++) {
@@ -361,13 +412,13 @@ export class MobRender {
               const pull = 1.9 + bWind * 0.9, swirl = 1.65;
               g.particles.spawn(px, py, pz, -ox * pull - oz * swirl, (cy - py) * 1.5 + fx[3] * 0.35, -oz * pull + ox * swirl, 0.42, 0.14 + bWind * 0.07, i ? fx[1] : fx[0], 1, fx[2] * 0.2);
             }
-          } else if (bStrike > 0.68) {
-            const cnt = bStrike > 0.85 ? 3 : 2, baseAng = time * 11 + m.id;
-            for (let i = 0; i < cnt; i++) {
-              const ang = baseAng + i * (6.2832 / cnt) + (Math.random() - 0.5) * 0.25, sp = 3.6 + bStrike * 2.4 + Math.random() * 1.2;
-              g.particles.spawn(x, cy, z, Math.cos(ang) * sp, (Math.random() - 0.25) * 2.2 + fx[3], Math.sin(ang) * sp, 0.48, 0.17 + bStrike * 0.05, i % 2 ? fx[1] : fx[0], 1, fx[2] * 0.45);
+          } else if (bStrike > 0.72) {
+            const baseAng = time * 12 + m.id, sp = 5.4 + bStrike * 3.0, ringR = Math.max(0.65, m.hw * 0.65 * s);
+            for (let i = 0; i < 4; i++) {
+              const ang = baseAng + i * 1.5708, ca = Math.cos(ang), sa = Math.sin(ang);
+              g.particles.spawn(x + ca * ringR, cy, z + sa * ringR, ca * sp, (i % 2 ? 0.55 : -0.15) + fx[3] * 0.55, sa * sp, 0.44, 0.19 + bStrike * 0.06, i % 2 ? fx[1] : fx[0], 1, fx[2] * 0.35);
             }
-          } else if (b.rage > 0.35 && Math.random() < 0.38) {
+          } else if (!charging && b.rage > 0.35 && Math.random() < 0.38) {
             const ang = Math.random() * 6.2832, r = rad * (0.45 + Math.random() * 0.65);
             g.particles.spawn(x + Math.cos(ang) * r, y + Math.random() * m.h * 0.8 * s, z + Math.sin(ang) * r, -Math.sin(ang) * 0.7, fx[3] * 1.05, Math.cos(ang) * 0.7, 0.72, 0.13, Math.random() < 0.55 ? fx[0] : fx[1], 0.9, fx[2] * 0.28);
           }

@@ -19,6 +19,16 @@ export const ENTITY_FX: ReadonlySet<string> = new Set(['ps', 'pe', 'da', 'dn', '
 
 export const tintOf = (id: number): number => { const t = BLOCKS[id].tint; return t === 1 ? 0x86c653 : t === 2 ? 0x6fb445 : t === 3 ? 0x3a84dc : 0xffffff; };
 
+const TAU = Math.PI * 2;
+const ROCK_COLS = [0x7c7266, 0x9c8e7a, 0x5c544a] as const;
+const MAGMA_COLS = [0xff6a1a, 0xffd04a, 0xff3810] as const;
+const SAND_DEBRIS = [0xe4d39a, 0xcfae62, 0x8c7248] as const;
+
+const bossAccent = (parts: readonly { c: number; em?: number }[]): number => {
+  for (const p of parts) if (p.em && p.em > 0.3) return p.c;
+  return 0xffe89a;
+};
+
 export class FxPlay {
   private popT = 0;
   constructor(private g: FxHost) {}
@@ -57,14 +67,110 @@ export class FxPlay {
         for (let i = 0; i < 18; i++) ps.spawn(x + R(), y + R(), z + R(), (R() - 0.5) * 3.4, R() * 4, (R() - 0.5) * 3.4, 0.5 + R() * 0.4, 0.13, tint, glow, 16, layer, true, Math.max((l >> 4) / 15, 0.2), (l & 15) / 15);
         break;
       }
-      case BURST.mobHit: { const col = MOB_LIST[a].parts[0].c; for (let i = 0; i < 6; i++) ps.spawn(x, y, z, (R() - 0.5) * 4, R() * 4, (R() - 0.5) * 4, 0.4, 0.1, col, 0, 12); break; }
+      case BURST.mobHit: {
+        const parts = MOB_LIST[a].parts, pl = this.g.player;
+        const dx = x - pl.x, dz = z - pl.z, dl = Math.hypot(dx, dz) || 1;
+        const nx = dx / dl, nz = dz / dl;
+        for (let i = 0; i < 10; i++) {
+          const spark = i < 4;
+          const sp = (spark ? 3.8 : 2.6) + R() * 4.2;
+          const vx = nx * sp + (R() - 0.5) * 4.8;
+          const vy = (spark ? 2.2 : 1.4) + R() * 4.0;
+          const vz = nz * sp + (R() - 0.5) * 4.8;
+          const col = spark ? (i < 2 ? 0xfff6d0 : 0xffd27a) : parts[(R() * parts.length) | 0].c;
+          ps.spawn(x + (R() - 0.5) * 0.25, y + (R() - 0.5) * 0.25, z + (R() - 0.5) * 0.25, vx, vy, vz, spark ? 0.26 + R() * 0.12 : 0.36 + R() * 0.12, spark ? 0.10 + R() * 0.04 : 0.12, col, spark ? 1 : 0.45, spark ? 7 : 12);
+        }
+        break;
+      }
       case BURST.puff: for (let i = 0; i < a; i++) ps.spawn(x, y, z, (R() - 0.5) * 3, R() * 3, (R() - 0.5) * 3, 0.6, 0.12, c, 1, 0); break;
       case BURST.summoned: for (let j = 0; j < 8; j++) ps.spawn(x + (R() - 0.5) * 0.8, y, z + (R() - 0.5) * 0.8, (R() - 0.5) * 1.5, 2 + R() * 2, (R() - 0.5) * 1.5, 0.6, 0.14, a, 1, 2); break;
-      case BURST.bossSummon: { const col = MOB_LIST[a].parts[0].c; for (let i = 0; i < 60; i++) ps.spawn(x, y, z, (R() - 0.5) * 10, R() * 12, (R() - 0.5) * 10, 1.2, 0.2, col, 1, 5); break; }
-      case BURST.bossDeath: { const parts = MOB_LIST[a].parts; for (let i = 0; i < 120; i++) ps.spawn(x, y, z, (R() - 0.5) * 16, R() * 14, (R() - 0.5) * 16, 1.6, 0.24, parts[(R() * parts.length) | 0].c, 1, 6); break; }
-      case BURST.bossPhase: { const parts = MOB_LIST[a].parts; for (let i = 0; i < 40; i++) ps.spawn(x, y, z, (R() - 0.5) * 12, R() * 8, (R() - 0.5) * 12, 1, 0.2, parts[(R() * parts.length) | 0].c, 0.8, 4); break; }
-      case BURST.slamRing: for (let i = 0; i < 48; i++) { const an = (i / 48) * 6.283; ps.spawn(x + Math.cos(an) * 1.5, y, z + Math.sin(an) * 1.5, Math.cos(an) * a * 1.6, 1.5, Math.sin(an) * a * 1.6, 0.6, 0.22, 0xd8c8a8, 0.3, 4); } break;
-      case BURST.eruption: for (let i = 0; i < 40; i++) ps.spawn(x, y, z, (R() - 0.5) * 12, 4 + R() * 8, (R() - 0.5) * 12, 0.9, 0.22, 0xe4d39a, 0, 14, -1, true); break;
+      case BURST.bossSummon: {
+        const parts = MOB_LIST[a].parts, col = parts[0].c, accent = bossAccent(parts);
+        // expanding summon shockwave ring
+        for (let i = 0; i < 36; i++) {
+          const an = (i / 36) * TAU, sp = 10 + R() * 2.5;
+          ps.spawn(x + Math.cos(an) * 1.1, y, z + Math.sin(an) * 1.1, Math.cos(an) * sp, 0.8 + R() * 1.2, Math.sin(an) * sp, 0.8 + R() * 0.2, 0.24, (i & 1) ? accent : col, 1, 1.5);
+        }
+        // soaring skyward light sparks
+        for (let i = 0; i < 24; i++) {
+          const an = R() * TAU, r = 0.4 + R() * 2.0;
+          ps.spawn(x + Math.cos(an) * r, y + R() * 1.5, z + Math.sin(an) * r, (R() - 0.5) * 2.2, 7.5 + R() * 11, (R() - 0.5) * 2.2, 1.1 + R() * 0.45, 0.18 + R() * 0.08, (i & 1) ? 0xffffff : accent, 1, -1.2);
+        }
+        // radial boss-colored burst
+        for (let i = 0; i < 36; i++) ps.spawn(x, y + 0.4, z, (R() - 0.5) * 12, 2 + R() * 10, (R() - 0.5) * 12, 1.1 + R() * 0.35, 0.2, parts[(R() * parts.length) | 0].c, 1, 4.5);
+        break;
+      }
+      case BURST.bossDeath: {
+        const parts = MOB_LIST[a].parts, accent = bossAccent(parts);
+        // double expanding death shockwave rings
+        for (let i = 0; i < 24; i++) {
+          const an = (i / 24) * TAU;
+          ps.spawn(x + Math.cos(an) * 1.2, y, z + Math.sin(an) * 1.2, Math.cos(an) * 17, 1.2, Math.sin(an) * 17, 0.9, 0.28, (i & 1) ? 0xffffff : 0xffe89a, 1, 1);
+          const an2 = an + Math.PI / 24;
+          ps.spawn(x + Math.cos(an2) * 1.6, y, z + Math.sin(an2) * 1.6, Math.cos(an2) * 11.5, 2.0, Math.sin(an2) * 11.5, 1.15, 0.26, accent, 1, 2);
+        }
+        // soaring victory light sparks
+        for (let i = 0; i < 36; i++) {
+          const an = R() * TAU, r = 0.5 + R() * 2.6;
+          ps.spawn(x + Math.cos(an) * r, y + (R() - 0.3) * 2, z + Math.sin(an) * r, (R() - 0.5) * 3.5, 8.5 + R() * 15, (R() - 0.5) * 3.5, 1.5 + R() * 0.6, 0.22 + R() * 0.1, (i & 1) ? 0xfff8d6 : accent, 1, -0.8);
+        }
+        // massive boss-shatter radial sparks
+        for (let i = 0; i < 76; i++) ps.spawn(x, y, z, (R() - 0.5) * 18, 1.5 + R() * 14, (R() - 0.5) * 18, 1.35 + R() * 0.65, 0.22 + R() * 0.1, parts[(R() * parts.length) | 0].c, 1, 6);
+        break;
+      }
+      case BURST.bossPhase: {
+        const parts = MOB_LIST[a].parts, accent = bossAccent(parts);
+        // 48-particle 360 deg high-speed expanding shockwave ring
+        for (let i = 0; i < 48; i++) {
+          const an = (i / 48) * TAU, sp = 14.5 + R() * 2.5;
+          ps.spawn(x + Math.cos(an) * 1.2, y, z + Math.sin(an) * 1.2, Math.cos(an) * sp, (R() - 0.5) * 1.4, Math.sin(an) * sp, 0.78 + R() * 0.18, 0.26, (i % 3 === 0) ? 0xfff6d4 : (i % 3 === 1 ? accent : parts[(R() * parts.length) | 0].c), 1, 0.5);
+        }
+        // 28 soaring vertical sky-pillar light motes
+        for (let i = 0; i < 28; i++) {
+          const an = R() * TAU, r = 0.35 + R() * 2.2;
+          ps.spawn(x + Math.cos(an) * r, y - 0.8 + R() * 2.4, z + Math.sin(an) * r, Math.cos(an) * 1.2, 9.5 + R() * 13, Math.sin(an) * 1.2, 1.15 + R() * 0.45, 0.22 + R() * 0.1, (i & 1) ? 0xffffff : accent, 1, -1.5);
+        }
+        // 40 vibrant boss-colored radial sparks
+        for (let i = 0; i < 40; i++) {
+          const an = R() * TAU, u = R() * 2 - 1, s = Math.sqrt(Math.max(0, 1 - u * u)), sp = 8 + R() * 10;
+          ps.spawn(x, y, z, Math.cos(an) * s * sp, u * sp * 0.8 + 2.5, Math.sin(an) * s * sp, 0.9 + R() * 0.4, 0.2 + R() * 0.08, parts[(R() * parts.length) | 0].c, 1, 4);
+        }
+        break;
+      }
+      case BURST.slamRing: {
+        // fast glowing gold/amber inner shockwave
+        for (let i = 0; i < 32; i++) {
+          const an = (i / 32) * TAU, sp = a * (2.15 + R() * 0.25);
+          ps.spawn(x + Math.cos(an) * 1.0, y + 0.1, z + Math.sin(an) * 1.0, Math.cos(an) * sp, 0.9 + R() * 0.7, Math.sin(an) * sp, 0.48 + R() * 0.1, 0.24, (i & 1) ? 0xffe06a : 0xff9a2e, 1, 1.5);
+        }
+        // heavy outer stone-dust wave
+        for (let i = 0; i < 40; i++) {
+          const an = (i / 40) * TAU, sp = a * (1.45 + R() * 0.25);
+          ps.spawn(x + Math.cos(an) * 1.6, y, z + Math.sin(an) * 1.6, Math.cos(an) * sp, 1.6 + R() * 1.4, Math.sin(an) * sp, 0.68 + R() * 0.18, 0.26, (i & 1) ? 0xd8c8a8 : 0xb4a488, 0.18, 5);
+        }
+        // 18 flying ground-chunk boulders erupting upward
+        for (let i = 0; i < 18; i++) {
+          const an = R() * TAU, r = 0.5 + R() * a * 0.42, sp = 2.2 + R() * 5.2;
+          ps.spawn(x + Math.cos(an) * r, y + 0.2, z + Math.sin(an) * r, Math.cos(an) * sp, 5.5 + R() * 6.5, Math.sin(an) * sp, 0.85 + R() * 0.35, 0.28 + R() * 0.14, ROCK_COLS[i % ROCK_COLS.length], 0, 18, -1, true);
+        }
+        break;
+      }
+      case BURST.eruption: {
+        // 28 blazing orange/gold lava sparks
+        for (let i = 0; i < 28; i++) {
+          const an = R() * TAU, sp = 1.2 + R() * 4.2;
+          ps.spawn(x + (R() - 0.5) * 1.2, y + 0.1, z + (R() - 0.5) * 1.2, Math.cos(an) * sp, 7.5 + R() * 10.5, Math.sin(an) * sp, 0.8 + R() * 0.4, 0.22 + R() * 0.1, MAGMA_COLS[i % MAGMA_COLS.length], 1, 11);
+        }
+        // 20 bright lingering embers
+        for (let i = 0; i < 20; i++) {
+          ps.spawn(x + (R() - 0.5) * 1.8, y + 0.3, z + (R() - 0.5) * 1.8, (R() - 0.5) * 12, 4 + R() * 6.5, (R() - 0.5) * 12, 1.05 + R() * 0.5, 0.14 + R() * 0.06, (i & 1) ? 0xffb83a : 0xfff0a0, 1, 2.2);
+        }
+        // 24 tumbling sandstone debris chunks
+        for (let i = 0; i < 24; i++) {
+          ps.spawn(x + (R() - 0.5) * 1.4, y + 0.2, z + (R() - 0.5) * 1.4, (R() - 0.5) * 13, 5.5 + R() * 8.5, (R() - 0.5) * 13, 0.9 + R() * 0.4, 0.24 + R() * 0.12, SAND_DEBRIS[i % SAND_DEBRIS.length], 0, 16, -1, true);
+        }
+        break;
+      }
       case BURST.teleport: for (let i = 0; i < 24; i++) ps.spawn(x, y + R() * a, z, (R() - 0.5) * 6, (R() - 0.5) * 6, (R() - 0.5) * 6, 0.5, 0.16, 0xffffff, 1, 0); break;
       case BURST.footfall: for (let i = 0; i < 8; i++) ps.spawn(x + (R() - 0.5) * 1.2, y, z + (R() - 0.5) * 1.2, (R() - 0.5) * 3, 0.8 + R() * 1.6, (R() - 0.5) * 3, 0.6, 0.18, 0xb8ac94, 0, 5); break;
       case BURST.forgeSmoke: ps.spawn(x + 0.5 + (R() - 0.5) * 0.4, y + 1.05, z + 0.5 + (R() - 0.5) * 0.4, 0, 0.8, 0, 1.2, 0.1, 0x8a8a92, 0, -0.4); break;
