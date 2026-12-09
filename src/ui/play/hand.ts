@@ -34,6 +34,7 @@ export function slotRef(p: Place, box?: BoxPlaces): SlotRef | null {
 }
 
 const SALE_AGAIN_S = 2.5;
+const stackSig = (s: NonNullable<Slot>): string => `${s.k}:${s.m ?? ''}:${s.n}`;
 
 export class GameHand implements HandPort {
   onRefuse: ((p: Place) => void) | null = null;
@@ -41,8 +42,8 @@ export class GameHand implements HandPort {
   private took: Place | null = null;
   /** The slots a right drag has dealt one into, so that coming back over one deals nothing more. */
   private dealt = new Set<string>();
-  /** A precious thing Shift-pressed once at a shop: the slot and when. */
-  private sale: { id: string; t: number } | null = null;
+  /** A precious thing Shift-pressed once at a shop: the slot, its stack signature, and when. */
+  private sale: { id: string; sig: string; t: number } | null = null;
 
   constructor(private g: PlayGame, private o: HandOpts = {}) {}
 
@@ -126,9 +127,9 @@ export class GameHand implements HandPort {
     const g = this.g, id = `${p.store}.${p.i}`;
     if (this.o.shop && ref[0] === 0) {
       const d = item(s.k), precious = itemRarity(s) >= 4 || !!d.use?.startsWith('summon') || d.use === 'recall';
-      const now = performance.now() / 1000;
-      if (precious && !(this.sale && this.sale.id === id && now - this.sale.t < SALE_AGAIN_S)) {
-        this.sale = { id, t: now };
+      const now = performance.now() / 1000, sig = stackSig(s);
+      if (precious && !(this.sale && this.sale.id === id && this.sale.sig === sig && now - this.sale.t < SALE_AGAIN_S)) {
+        this.sale = { id, sig, t: now };
         g.audio.play('click', 0.4);
         this.onRefuse?.(p);
         return;
@@ -148,7 +149,8 @@ export class GameHand implements HandPort {
 
   /** A precious thing waits for its second Shift on this slot. */
   saleAsked(p: Place): boolean {
-    return !!this.sale && this.sale.id === `${p.store}.${p.i}` && performance.now() / 1000 - this.sale.t < SALE_AGAIN_S;
+    const s = this.raw(p);
+    return !!s && !!this.sale && this.sale.id === `${p.store}.${p.i}` && this.sale.sig === stackSig(s) && performance.now() / 1000 - this.sale.t < SALE_AGAIN_S;
   }
 
   swapWithBar(p: Place, cell: number): void {
