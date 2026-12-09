@@ -64,6 +64,8 @@ export class ProjSim {
   constructor(private realm: Realm, cap = 600) { for (let i = 0; i < cap; i++) this.list.push(new Proj()); }
   /** Withdraw every projectile. */
   clear(): void { for (const p of this.list) if (p.active) this.end(p, 0); }
+  /** No slot left for another shot: what `fire` would answer with null. */
+  get full(): boolean { if (this.hi < this.list.length) return false; for (let i = 0; i < this.hi; i++) if (!this.list[i].active) return false; return true; }
   get alive(): number { let n = 0; for (const p of this.list) if (p.active) n++; return n; }
   byId(id: number): Proj | null { for (let i = 0; i < this.hi; i++) { const p = this.list[i]; if (p.active && p.id === id) return p; } return null; }
 

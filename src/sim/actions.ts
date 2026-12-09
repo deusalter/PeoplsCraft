@@ -432,10 +432,12 @@ export function attack(sim: Sim, p: SimPlayer, mobId: number, dx: number, dz: nu
 }
 
 /** Use the held bow, staff or totem from the eye at (ox, oy, oz) along (dx, dy, dz).
- *  0: not a weapon that fires, 1: done, 2: no arrows, 3: not enough mana. */
+ *  0: not a weapon that fires, 1: done, 2: no arrows, 3: not enough mana, 4: the realm's projectile pool is full. */
 export function fire(sim: Sim, p: SimPlayer, ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, cseq = 0, lead = 0): number {
   const w = sim.realms[p.dim], inv = p.inv, st = p.stats, b = p.body, it = inv.held(), wpn = it ? item(it.k).weapon : undefined, style = wpn?.style ?? 'melee';
   if (!wpn || style === 'melee' || st.dead) { sim.refused.fire++; return 0; }
+  // checked before anything is paid: a shot the pool cannot hold would spend its arrow or arm on nothing
+  if (style !== 'summon' && w.proj.full) return 4;
   const crit = sim.rnd() < st.d.crit, others = { dim: p.dim, x: b.x, y: b.y, z: b.z, r: 40, not: p.slot };
   if (style === 'ranged') {
     const slot = inv.findTagged('arrow');
