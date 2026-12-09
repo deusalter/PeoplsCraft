@@ -193,8 +193,9 @@ class Play {
     const ok = await this.guide(key, this.from ? 1000 : 15000);
     const q = QUESTS.find((x) => x.key === key)!;
     const r = await this.step(`guide:${key}`, ok, `${q.title}${detail ? ' (' + detail + ')' : ''}`);
-    // a development run that skipped the start has the Guide behind it: it goes on regardless
-    return r || !!this.from;
+    // the road goes on when the Guide lags: the step is recorded as not proved, and what the world holds decides the rest
+    void r;
+    return true;
   }
 
   // ---- inventory -----------------------------------------------------------------------------------------------
@@ -275,10 +276,6 @@ class Play {
       if (r) { await this.make(q, k, Math.ceil((n - this.count(q, k)) / r.n)); return; }
     }
     if (k === '#planks' && !this.proved.has(k)) throw new Error('no planks made yet');
-    if (k === '#planks' && this.count(q, '#log') > 0 && this.count(q, k) < n) {
-      const log = this.firstOf(q, '#log')!;
-      await this.make(q, log.replace('_log', '_planks'), Math.min(this.count(q, '#log'), Math.ceil((n - this.count(q, k)) / 4)), false);
-    }
     if (this.count(q, k) >= n) return;
     if (!this.proved.has(k)) await this.gather(q, k, Math.min(n, 2));
     if (this.count(q, k) < n) await this.grant(q, k, n);
@@ -560,6 +557,8 @@ class Play {
       for (const [k] of this.needs(out)) this.protect.add(k);
       try { for (let pass = 0; pass < 2; pass++) for (const [k, c] of this.needs(out)) await this.need(q, k, c * times); } finally { this.protect.clear(); for (const k of prev) this.protect.add(k); }
     }
+    // fetching may have made something by hand on the way, which shuts the station's window
+    if (r0.station !== 'hand') await this.openStation(q, r0.station);
     if (r0.station === 'hand') await this.close(q); else await this.openStation(q, r0.station);
     const before = this.count(q, out);
     for (let t = 0; t < times; t++) {
@@ -1189,7 +1188,7 @@ class Play {
       this.stations.set('forge2', await this.put(a, 'emberforge'));
       return this.guideStep('emberforge');
     }))) return false;
-    if (!(await this.part('guide:cinder', async () => { await this.bars(a, 'cindrite_ore', 'forge2', 5); await this.arm('cinder'); return this.guideStep('cinder'); }))) return false;
+    if (!(await this.part('guide:cinder', async () => { await this.bars(a, 'cindrite_ore', 'forge2', 5); const g = await this.guideStep('cinder'); await this.arm('cinder'); return g; }))) return false;
     if (!(await this.part('guide:bell', async () => {
       await this.need(a, 'shade_essence', 2); await this.need(a, 'bone', 2);
       await this.home(a); await this.make(a, 'warden_bell');
@@ -1233,8 +1232,9 @@ class Play {
       await this.need(a, 'moth_dust', 1);
       if (!(await this.cross(null, 0, 1))) throw new Error('could not come back from the hollow');
       await this.bars(a, 'umbrite_ore', 'forge2', 5);
+      const g = await this.guideStep('umbrite');
       await this.arm('umbrite');
-      return this.guideStep('umbrite');
+      return g;
     }))) return false;
     if (!(await this.part('guide:censer', async () => { await this.home(a); await this.make(a, 'spore_censer'); return this.guideStep('censer'); }))) return false;
     if (!(await this.part('boss:4', async () => {
@@ -1247,7 +1247,7 @@ class Play {
     if (!(await this.cross(null, 0, 1))) return false;
     await this.skills('after Guhamat');
     if (!(await this.part('guide:voidkiln', async () => { await this.home(a); await this.make(a, 'voidkiln'); this.stations.set('forge3', await this.put(a, 'voidkiln')); return this.guideStep('voidkiln'); }))) return false;
-    if (!(await this.part('guide:noctrium', async () => { await this.bars(a, 'noctrium_ore', 'forge3', 6); await this.arm('noctrium'); return this.guideStep('noctrium'); }))) return false;
+    if (!(await this.part('guide:noctrium', async () => { await this.bars(a, 'noctrium_ore', 'forge3', 6); const g = await this.guideStep('noctrium'); await this.arm('noctrium'); return g; }))) return false;
     return true;
   }
 
@@ -1276,8 +1276,9 @@ class Play {
       await this.need(a, 'aetherium_ore', 2); await this.need(a, 'riftstone', 8); await this.need(a, 'shard', 5);
       if (!(await this.cross(null, 0, 2))) throw new Error('could not come back from the islands');
       await this.bars(a, 'aetherium_ore', 'forge3', 5);
+      const g = await this.guideStep('aether');
       await this.arm('aether');
-      return this.guideStep('aether');
+      return g;
     }))) return false;
     if (!(await this.part('guide:lens', async () => {
       if (!this.proved.has('glass')) { await this.need(a, 'sand', 2); await this.smelt(a, 'forge1', 'sand', 1); this.proved.add('glass'); }
@@ -1301,7 +1302,7 @@ class Play {
   async chapter6(): Promise<boolean> {
     const { a } = this;
     if (!(await this.part('guide:crucible', async () => { await this.home(a); await this.make(a, 'prism_crucible'); this.stations.set('forge4', await this.put(a, 'prism_crucible')); return this.guideStep('crucible'); }))) return false;
-    if (!(await this.part('guide:prism', async () => { await this.bars(a, 'prismite_ore', 'forge4', 5); await this.arm('prism'); return this.guideStep('prism'); }))) return false;
+    if (!(await this.part('guide:prism', async () => { await this.bars(a, 'prismite_ore', 'forge4', 5); const g = await this.guideStep('prism'); await this.arm('prism'); return g; }))) return false;
     if (!(await this.part('guide:slivers', async () => {
       while (a.count('moon_sliver') < 3 && this.darkTries < 4) await this.darkNight();
       if (a.count('moon_sliver') >= 3) this.proved.add('moon_sliver');
