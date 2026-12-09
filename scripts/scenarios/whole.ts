@@ -1379,11 +1379,16 @@ class Play {
     const p = this.standNear(a, a.body.x + 3, a.body.y, a.body.z, 4, 3)!;
     await a.cmd('freeze on');
     await a.cmd(`spawnat stonegnawer ${p[0] + 0.5} ${p[1]} ${p[2] + 0.5}`);
-    const id = await this.nearestMob(a, 'stonegnawer', 5000);
+    let id = await this.nearestMob(a, 'stonegnawer', 5000);
     if (id < 0) throw new Error('no gnawer');
     const strike = async (k: string): Promise<{ text: string; color: string } | null> => {
       await this.hold(a, k);
-      const m = (await this.ctx.mobs(a.dim)).find((x) => x.id === id);
+      let m = (await this.ctx.mobs(a.dim)).find((x) => x.id === id);
+      if (!m) {
+        await a.cmd(`spawnat stonegnawer ${p[0] + 0.5} ${p[1]} ${p[2] + 0.5}`);
+        id = await this.nearestMob(a, 'stonegnawer', 5000);
+        m = (await this.ctx.mobs(a.dim)).find((x) => x.id === id);
+      }
       if (!m) return null;
       await this.tpTo(a, m.x + 1.3, m.y + 0.02, m.z);
       const f0 = a.floaters.length;
