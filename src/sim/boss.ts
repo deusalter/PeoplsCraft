@@ -656,8 +656,33 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
     m.vx += (vx - m.vx) * k; m.vz += (vz - m.vz) * k; m.vy = Math.max(m.vy - 34 * dt, -40);
     if (m.hitH && m.onGround) m.vy = 11;
     moveBody(w, m, (m.vx + m.kbx) * dt, m.vy * dt, (m.vz + m.kbz) * dt);
-    m.stuck = m.hitH ? m.stuck + dt : 0;
-    if (m.stuck > 2.5) { m.stuck = 0; m.x = p.x + (rnd() - 0.5) * 12; m.z = p.z + (rnd() - 0.5) * 12; m.y = groundY(w, m.x, m.z, p.y + 10) + 0.2; px = m.x; pz = m.z; m.ry = m.yaw; m.tpn++; realm.sound('teleport', 0.6, 0.6, m.x, m.y, m.z); }
+    const wet = T_LIQUID[w.getBlock(Math.floor(m.x), Math.floor(m.y + 1), Math.floor(m.z))] === 1;
+    m.stuck = m.hitH || wet || Math.abs(p.y - m.y) > 10 ? m.stuck + dt : 0;
+    if (m.stuck > 2.5) {
+      m.stuck = 0;
+      const an0 = rnd() * 6.283, r0 = 3 + rnd() * 4;
+      let tx = p.x + Math.cos(an0) * r0, tz = p.z + Math.sin(an0) * r0;
+      let ok = walkSpot(w, tx, tz, p.y, m.h);
+      for (const r of [r0, 4, 8]) {
+        for (let k = 0; k < 16 && ok === null; k++) {
+          if (r === r0 && k === 0) continue;
+          const an = an0 + (k / 16) * 6.283, cx2 = p.x + Math.cos(an) * r, cz2 = p.z + Math.sin(an) * r;
+          const g = walkSpot(w, cx2, cz2, p.y, m.h);
+          if (g !== null) { tx = cx2; tz = cz2; ok = g; }
+        }
+      }
+      if (ok === null) {
+        for (const [fx, fz] of [[p.x, p.z], [b.altar[0] + 0.5, b.altar[2] + 0.5]] as const) {
+          const g = walkSpot(w, fx, fz, p.y, m.h);
+          if (g !== null) { tx = fx; tz = fz; ok = g; break; }
+        }
+      }
+      if (ok !== null) {
+        m.x = tx; m.z = tz; m.y = ok + 0.2; m.vy = 0;
+        px = m.x; pz = m.z; m.ry = m.yaw; m.tpn++;
+        realm.sound('teleport', 0.6, 0.6, m.x, m.y, m.z);
+      }
+    }
   } else {
     const k = Math.min(1, dt * 6);
     m.vx += (vx - m.vx) * k; m.vy += (vy - m.vy) * k; m.vz += (vz - m.vz) * k;

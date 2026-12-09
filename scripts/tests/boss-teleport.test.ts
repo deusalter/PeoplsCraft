@@ -124,3 +124,51 @@ test('b_hart teleport avoids low overhangs shorter than its height when open dry
     assert.ok(roofY(rig.store, rig.m.x, rig.m.z, gy) - gy >= rig.m.h, `jump ${i} wedged under low roof at (${rig.m.x.toFixed(1)}, ${rig.m.y.toFixed(1)})`);
   }
 });
+
+test('walking boss unstuck jump lands on dry ground instead of deep ocean', () => {
+  // Dry land at y = 98 only for x >= -1 and z >= -1; everywhere else is ocean (seabed at y = 80, water 80..96).
+  const rig = makeRig((x, y, z) => {
+    if (x >= -1 && z >= -1) return y < 98 ? B.stone : 0;
+    if (y < 80) return B.stone;
+    if (y <= 96) return B.water;
+    return 0;
+  });
+  // Put a wall at x = 3 (cells [3..4]) between boss (at x = 5.3, hw = 1.25 -> left edge 4.05) and player (at x = 0.5).
+  const orig = rig.store.blockAt;
+  rig.store.blockAt = (x, y, z) => (x === 3 && y >= 98 && y <= 106 && Math.abs(z) <= 6 ? B.stone : orig(x, y, z));
+  for (let i = 0; i < 20; i++) {
+    rig.m.x = 5.3; rig.m.y = 98; rig.m.z = 0.5;
+    rig.m.vx = -8; rig.m.stuck = 2.6;
+    rig.m.boss!.atk = null;
+    rig.m.boss!.cd = 10;
+    const tpn0 = rig.m.tpn;
+    bossTick(rig.realm, rig.m, 0.05);
+    assert.ok(rig.m.tpn > tpn0, `unstuck ${i} should have triggered a jump`);
+    const bx = Math.floor(rig.m.x), by = Math.floor(rig.m.y), bz = Math.floor(rig.m.z);
+    assert.ok(rig.m.y >= 90, `unstuck ${i} dropped boss to y=${rig.m.y}`);
+    assert.equal(T_LIQUID[rig.store.getBlock(bx, by, bz)], 0, `unstuck ${i} landed in liquid at (${bx},${by},${bz})`);
+    assert.equal(T_SOLID[rig.store.getBlock(bx, by - 1, bz)], 1, `unstuck ${i} lacks solid footing at (${bx},${by},${bz})`);
+  }
+});
+
+test('walking boss trapped at the bottom of deep water directly below player recovers to dry ground', () => {
+  // Dry shore at x >= 0, y = 98; deep ocean for x < 0 (seabed at y = 55, water 56..96).
+  const rig = makeRig((x, y) => {
+    if (x >= 0) return y < 98 ? B.stone : 0;
+    if (y < 56) return B.stone;
+    if (y <= 96) return B.water;
+    return 0;
+  });
+  // Boss fell/charged into deep water at (-2, 56, 0.5) while player stands on the shore at (0.5, 98, 0.5).
+  rig.m.x = -2.5; rig.m.y = 56; rig.m.z = 0.5;
+  rig.m.boss!.atk = null;
+  rig.m.boss!.cd = 10;
+  for (let i = 0; i < 80; i++) {
+    rig.m.boss!.cd = 10;
+    bossTick(rig.realm, rig.m, 0.05);
+  }
+  const bx = Math.floor(rig.m.x), by = Math.floor(rig.m.y), bz = Math.floor(rig.m.z);
+  assert.ok(rig.m.y >= 90, `submerged boss remained trapped at y=${rig.m.y}`);
+  assert.equal(T_LIQUID[rig.store.getBlock(bx, by, bz)], 0, `recovered boss landed in liquid at (${bx},${by},${bz})`);
+  assert.equal(T_SOLID[rig.store.getBlock(bx, by - 1, bz)], 1, `recovered boss lacks solid footing`);
+});
