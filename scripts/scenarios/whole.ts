@@ -237,7 +237,7 @@ class Play {
     }
     const keep = (k: string): boolean => {
       const d = item(k);
-      if (this.protect.has(k) || [...this.protect].some((p) => p[0] === '#' && d.tags?.includes(p.slice(1)))) return true;
+      if (k.endsWith('_ore') || this.protect.has(k) || [...this.protect].some((p) => p[0] === '#' && d.tags?.includes(p.slice(1)))) return true;
       if ([...best.values()].some((b) => b[0] === k)) return true;
       if (d.use?.startsWith('summon') || d.use === 'gate1' || d.use === 'gate2' || d.use === 'recall' || d.tags?.includes('old') || d.tags?.includes('elder') || d.tags?.includes('arrow')) return true;
       return ['heartroot', 'scorched_core', 'warden_sigil', 'queen_spore', 'storm_plume', 'prism_heart', 'eclipse_ember', 'moon_sliver', 'cooked_meat', 'spent_charge', 'lees_jar', 'mana_crystal'].includes(k);
@@ -331,6 +331,11 @@ class Play {
     await this.tpTo(q, s[0] + 0.5, s[1] + 0.02, s[2] + 0.5);
     await q.until(() => q.body.onGround, 4000, 'on the ground').catch(() => {});
     return s;
+  }
+  /** What the bot and the host think of the bot: for a refusal that has no other reason. */
+  async diag(q: Bot): Promise<string> {
+    const h = (await this.ctx.players().catch(() => [])).find((p) => p.name === q.name);
+    return `ready ${q.ready} tp ${q.tpId} dim ${q.dim} rej ${q.counts.rej} corrections ${q.counts.corrections} deaths ${q.counts.deaths}; host ${h?.state} dead ${h?.dead} at ${h?.x.toFixed(1)} ${h?.y.toFixed(1)} ${h?.z.toFixed(1)} sleeping ${h?.sleeping}`;
   }
   /** Brings the clock on to hour `h` of today, or of tomorrow when today is past it: the clock never runs back. */
   async hour(q: Bot, h: number): Promise<void> {
@@ -460,6 +465,10 @@ class Play {
     if (!src) throw new Error(`no source written for ${k}`);
     if (q.dim !== src.dim) throw new Error(`${k} is had in realm ${src.dim}; ${q.name} is in ${q.dim}`);
     const before = this.count(q, k), t0 = performance.now();
+    this.protect.add(k);
+    try { await this.gatherIn(q, k, n, src, before, t0); } finally { this.protect.delete(k); }
+  }
+  private async gatherIn(q: Bot, k: string, n: number, src: Source, before: number, t0: number): Promise<void> {
     if (src.blocks && src.how === 'top') {
       const b = BLOCK_BY(src.blocks[0]), best = Math.max(0, ...q.invc.inv.slots.map((x) => { const t = x ? item(x.k).tool : undefined; return t && t.kind === b.tool ? t.power : 0; }));
       if (b.tool === 'pick' && best < b.power) throw new Error(`${q.name} has no pick that can dig ${b.key} (power ${b.power}, best ${best})`);
@@ -536,7 +545,7 @@ class Play {
       await q.settle().catch(() => {});
       await q.until(() => q.invc.window?.mode === 'station' && q.invc.window.station === st, 3000, `the ${st}`).catch(() => {});
     }
-    if (!(q.invc.window?.mode === 'station' && q.invc.window.station === st)) throw new Error(`${q.name} could not open the ${st} at ${at.join(' ')} from ${q.body.x.toFixed(1)} ${q.body.y.toFixed(1)} ${q.body.z.toFixed(1)}, block ${BLOCKS[q.vox.getBlock(...at)].key} (${this.said[this.crew.indexOf(q)].slice(-2).join(' / ')})`);
+    if (!(q.invc.window?.mode === 'station' && q.invc.window.station === st)) throw new Error(`${q.name} could not open the ${st} at ${at.join(' ')} from ${q.body.x.toFixed(1)} ${q.body.y.toFixed(1)} ${q.body.z.toFixed(1)}, block ${BLOCKS[q.vox.getBlock(...at)].key} (${this.said[this.crew.indexOf(q)].slice(-2).join(' / ')}; ${await this.diag(q)})`);
   }
   async close(q: Bot): Promise<void> { if (q.invc.window) { await q.op({ o: 'close' }); await q.until(() => !q.invc.window, 2000, 'closed').catch(() => {}); } }
   /** Makes `times` batches of `out` at its station, gathering or giving the materials first when `fetch`. */
@@ -1083,7 +1092,7 @@ class Play {
         await this.close(q);
         if (k === 0) this.log(`${key}: ${c0} then ${c1} then ${this.count(q, key)} after closing`);
         const m = await placeAll([c], key);
-        if (m) { if (key === 'guest_bed') missB++; else if (key === 'torch') missT++; else missD++; this.log(`room ${k}: ${key} not placed; pack ${q.invc.inv.slots.map((x) => (x ? x.k + ' ' + x.n : '-')).join(', ')}`); }
+        if (m) { if (key === 'guest_bed') missB++; else if (key === 'torch') missT++; else missD++; this.log(`room ${k}: ${key} not placed; ${await this.diag(q)}; pack ${q.invc.inv.slots.map((x) => (x ? x.k + ' ' + x.n : '-')).join(', ')}`); }
       }
     }
     if (missB + missT + missD) this.log(`${missB} beds, ${missT} torches, ${missD} doors not placed`);
@@ -1471,7 +1480,12 @@ class Play {
     await a.cmd('caps 14 0');
     let deep: HostMob[] = [];
     const t0 = performance.now();
-    for (let i = 0; i < 240 && !deep.length; i++) { await a.wait(500); deep = (await ctx.mobs(0)).filter((m) => m.key === 'moonspawn' || m.key === 'lunar_howler'); }
+    // the whole dark night if need be: the deep kind comes up where the night's spawning puts it
+    for (let i = 0; i < 1200 && !deep.length; i++) {
+      await a.wait(500);
+      deep = (await ctx.mobs(0)).filter((m) => m.key === 'moonspawn' || m.key === 'lunar_howler');
+      if (i % 20 === 19) { const c = (await ctx.shared()).clock % 1; if (c > 0.97 || c < 0.5) break; }
+    }
     const s = await ctx.shared();
     const ok = deep.length > 0;
     let killed = 0;
