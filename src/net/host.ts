@@ -164,6 +164,7 @@ export class SimHost {
     else if (m.t === 'save') {
       // "save now" means with everything this client has said so far, whether or not a step has come to take it
       this.take(l);
+      if (m.quit) this.sim.holdOwned();
       // the commit under way was taken before this was said: its `saved` would tell the page it is kept
       if (this.saving) this.notYet.add(l);
       void this.save();

@@ -804,13 +804,13 @@
   },
   {
    "file": "src/net/host.ts",
-   "line": 470,
+   "line": 471,
    "text": "'no steps yet'",
    "why": "the reply of the tickstats command before the first step: a developer readout of step times, given only where commands are on, like simhash"
   },
   {
    "file": "src/net/host.ts",
-   "line": 474,
+   "line": 475,
    "text": "return `steps ${n}  p50 ${q(0.5)}",
    "why": "the reply of the tickstats command, the step times and the save time: a developer readout, given only where commands are on, like simhash"
   },
@@ -918,7 +918,7 @@
   },
   {
    "file": "src/net/host.ts",
-   "line": 473,
+   "line": 474,
    "text": "' ms (p99/max)' : '\\nphase timers started'",
    "why": "the second line of the tickstats reply, the times of each phase of a step: part of the same developer readout"
   },
@@ -11506,7 +11506,7 @@
    "key": "character",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 257,
+   "line": 258,
    "now": "Your character could not be read.",
    "voice": "label",
    "limit": 100,
@@ -11517,7 +11517,7 @@
    "key": "chunk_rate",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 342,
+   "line": 343,
    "now": "Too many chunk requests.",
    "voice": "label",
    "limit": 100,
@@ -11554,14 +11554,14 @@
    "key": "full",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 239,
+   "line": 240,
    "now": "The world is full.",
    "voice": "label",
    "limit": 100,
    "assign": "system",
    "at": [
-    "src/net/host.ts:239",
-    "src/net/host.ts:248"
+    "src/net/host.ts:240",
+    "src/net/host.ts:249"
    ]
   },
   "error:host_message": {
@@ -11569,7 +11569,7 @@
    "key": "host_message",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 365,
+   "line": 366,
    "now": "The host could not handle a message.",
    "voice": "label",
    "limit": 100,
@@ -11580,7 +11580,7 @@
    "key": "idle",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 406,
+   "line": 407,
    "now": "No movement for 30 seconds.",
    "voice": "label",
    "limit": 100,
@@ -11591,7 +11591,7 @@
    "key": "load_timeout",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 407,
+   "line": 408,
    "now": "The world did not finish loading in 2 minutes.",
    "voice": "label",
    "limit": 100,
@@ -11603,7 +11603,7 @@
    "key": "name_form",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 225,
+   "line": 226,
    "now": "A name is 1 to 16 letters, digits, spaces, _ or -.",
    "voice": "label",
    "limit": 100,
@@ -11611,7 +11611,7 @@
    "note": "the host answers with it, and on main the join screen writes the same sentence before it sends anything",
    "at": [
     "src/ui/menus.ts:279",
-    "src/net/host.ts:225"
+    "src/net/host.ts:226"
    ]
   },
   "error:name_taken": {
@@ -11619,7 +11619,7 @@
    "key": "name_taken",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 226,
+   "line": 227,
    "now": "That name belongs to someone else here.",
    "voice": "label",
    "limit": 100,
@@ -11686,14 +11686,14 @@
    "key": "old_page",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 210,
+   "line": 211,
    "now": "This page is older than the game it reached. Reload to update.",
    "voice": "label",
    "limit": 100,
    "assign": "system",
    "at": [
-    "src/net/host.ts:210",
-    "src/net/host.ts:211"
+    "src/net/host.ts:211",
+    "src/net/host.ts:212"
    ]
   },
   "error:password": {
@@ -11701,7 +11701,7 @@
    "key": "password",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 217,
+   "line": 218,
    "now": "Wrong password.",
    "voice": "label",
    "limit": 100,
@@ -11712,7 +11712,7 @@
    "key": "password_wait",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 214,
+   "line": 215,
    "now": "Too many wrong passwords. Wait a minute.",
    "voice": "label",
    "limit": 100,
@@ -11723,7 +11723,7 @@
    "key": "proto.bad_token",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 224,
+   "line": 225,
    "now": "bad token",
    "voice": "label",
    "limit": 100,
@@ -11735,15 +11735,15 @@
    "key": "proto.hello_first",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 316,
+   "line": 317,
    "now": "hello first",
    "voice": "label",
    "limit": 100,
    "assign": "system",
    "note": "the host closes the connection with it; the page shows it on the loading screen",
    "at": [
-    "src/net/host.ts:316",
-    "src/net/host.ts:327"
+    "src/net/host.ts:317",
+    "src/net/host.ts:328"
    ]
   },
   "error:proto.malformed": {
@@ -11759,7 +11759,7 @@
    "note": "the host closes the connection with it; the page shows it on the loading screen",
    "at": [
     "src/net/host.ts:161",
-    "src/net/host.ts:323"
+    "src/net/host.ts:324"
    ]
   },
   "error:proto.no_hello": {
@@ -11779,7 +11779,7 @@
    "key": "proto.not_move",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 317,
+   "line": 318,
    "now": "not a movement message",
    "voice": "label",
    "limit": 100,
@@ -11791,7 +11791,7 @@
    "key": "proto.second_hello",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 324,
+   "line": 325,
    "now": "a second hello",
    "voice": "label",
    "limit": 100,
@@ -11803,7 +11803,7 @@
    "key": "proto.sequence",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 329,
+   "line": 330,
    "now": "sequence out of order",
    "voice": "label",
    "limit": 100,
@@ -11815,7 +11815,7 @@
    "key": "rate",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 288,
+   "line": 289,
    "now": "Too many messages.",
    "voice": "label",
    "limit": 100,
@@ -11838,14 +11838,14 @@
    "key": "replaced",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 234,
+   "line": 235,
    "now": "Joined from somewhere else.",
    "voice": "label",
    "limit": 100,
    "assign": "system",
    "at": [
-    "src/net/host.ts:234",
-    "src/net/host.ts:242"
+    "src/net/host.ts:235",
+    "src/net/host.ts:243"
    ]
   },
   "error:save_failed": {
@@ -11876,7 +11876,7 @@
    "key": "slow",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 382,
+   "line": 383,
    "now": "The connection cannot keep up.",
    "voice": "label",
    "limit": 100,
@@ -11947,7 +11947,7 @@
    "key": "stopping",
    "needs": [],
    "file": "src/net/host.ts",
-   "line": 542,
+   "line": 543,
    "now": "The host is stopping.",
    "voice": "label",
    "limit": 100,
@@ -22530,7 +22530,7 @@
     "src/main.ts:102",
     "src/sim/migrate.ts:46",
     "src/sim/migrate.ts:56",
-    "src/net/host.ts:221"
+    "src/net/host.ts:222"
    ]
   },
   "menu:preset": {

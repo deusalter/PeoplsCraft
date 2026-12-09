@@ -1205,7 +1205,7 @@ Client to host
 | `bye` | none | quit to title | `sim.leave(p, 'bye')` (parked at once, 7.9), `host.requestSave()`, close. The record leaves memory when that full commit has resolved |
 | `step` | `n` | manual clock only, local transports only | run `n` steps, then send `stepped` |
 | `pause` | `on` | solo: pause menu, tab hidden, window blur with a window open | real clock stops or resumes; `on: true` also calls `host.requestSave()`; ignored on `ws` |
-| `save` | none | solo: pause menu, tab hidden, before unload | `host.save()` now (no debounce), then `saved` |
+| `save` | `quit?` (`true`) | solo: pause menu, tab hidden, before unload; `quit` from quit to title | with `quit`, `Sim.holdOwned()` first (the host is never stopped: the page reloads); `host.save()` now (no debounce), then `saved` |
 
 Host to client
 
@@ -4199,6 +4199,8 @@ ran, and the last save held the drops in no record: after a kill in the seconds 
 experience, the coins and the `boss:n` flag but none of the items. `stop()` now calls `Sim.holdOwned()` after the kicks and
 before the last save: every owned drop of every realm goes to its owner's `mail`, or to `shared.owed` for an owner not in
 memory, as a suspension does. `host.test` stops a host with two players' owned drops and one for an absent id lying about.
+A solo quit to title never stops its host (the page saves, then reloads), so it lost them the same way; its `save` now
+carries `quit: true` and the host calls `holdOwned()` before that save. `host.test` quits and reopens a solo world.
 (d) Whether a boss's blow or shot made its victim a participant was read from `hurtTick === tick`, which a hurt earlier
 in the same step (a creature's touch, lava, a damaging block) also sets. A bystander in i-frames whom the slam or a shot
 then struck for nothing joined `parts`, became a valid target and was paid at the kill. `hurtPlayer` now returns the damage
