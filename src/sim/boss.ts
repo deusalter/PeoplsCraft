@@ -1,6 +1,6 @@
 // Boss brain. Interprets the phase scripts in data/mobs.ts: picks attacks from the current
 // phase, telegraphs them, and runs each attack primitive as a small timed state machine.
-import { T_SOLID } from '../data/blocks';
+import { T_LIQUID, T_SOLID } from '../data/blocks';
 import { MS_DOWN } from '../data/states';
 import { tx } from '../core/text';
 import type { Attack } from '../data/mobs';
@@ -344,6 +344,15 @@ export function roofY(w: VoxelRead, x: number, z: number, gy: number): number {
   for (let i = 1; i <= 18; i++) if (T_SOLID[w.getBlock(bx, y0 + i, bz)]) return y0 + i;
   return gy + 99;
 }
+/** Dry, solid footing with headroom `h` near height `py`, or null over water, pits, or low overhangs. */
+function walkSpot(w: VoxelRead, x: number, z: number, py: number, h: number): number | null {
+  const gy = floorNear(w, x, z, py), bx = Math.floor(x), by = Math.floor(gy), bz = Math.floor(z);
+  if (Math.abs(gy - py) > 8) return null;
+  if (!T_SOLID[w.getBlock(bx, by - 1, bz)] || T_SOLID[w.getBlock(bx, by, bz)]) return null;
+  if (T_LIQUID[w.getBlock(bx, by, bz)] || T_LIQUID[w.getBlock(bx, by + 1, bz)]) return null;
+  if (roofY(w, x, z, gy) - gy < h + 0.2) return null;
+  return gy;
+}
 /** Wind-up length of the attacks that do not carry their own. */
 const WIND: Record<string, number> = { volley: 0.5, spiral: 0.6, ring: 0.55, summon: 0.7, rain: 0.85, teleport: 0.45, burrow: 0.7 };
 
@@ -563,12 +572,36 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
         if (b.t < 0.45) { wn = b.t / 0.45; telegraph(); m.scale = Math.max(0.2, 1 - b.t * 1.8); }
         else if (b.step === 0) {
           b.step = 1; realm.sound('teleport', 0.9, 1, m.x, m.y, m.z);
-          const an = rnd() * 6.283, r = 7 + rnd() * 4;
-          m.x = p.x + Math.cos(an) * r; m.z = p.z + Math.sin(an) * r;
+          const an0 = rnd() * 6.283, r0 = 7 + rnd() * 4;
           // like the hover target, a jump stays over the arena floor and under its roof
-          const ax = b.altar[0] + 0.5, az = b.altar[2] + 0.5, ar = Math.hypot(m.x - ax, m.z - az);
-          if (ar > 11 && Math.hypot(p.x - ax, p.z - az) < 22) { m.x = ax + ((m.x - ax) / ar) * 11; m.z = az + ((m.z - az) / ar) * 11; }
-          const gy = floorNear(w, m.x, m.z, p.y);
+          const ax = b.altar[0] + 0.5, az = b.altar[2] + 0.5, nearAltar = Math.hypot(p.x - ax, p.z - az) < 22;
+          const clamp = (x: number, z: number): [number, number] => {
+            const ar = Math.hypot(x - ax, z - az);
+            return ar > 11 && nearAltar ? [ax + ((x - ax) / ar) * 11, az + ((z - az) / ar) * 11] : [x, z];
+          };
+          let [tx, tz] = clamp(p.x + Math.cos(an0) * r0, p.z + Math.sin(an0) * r0);
+          let gy = floorNear(w, tx, tz, p.y);
+          if (spec.move === 'walk') {
+            let ok = walkSpot(w, tx, tz, p.y, m.h);
+            for (const r of [r0, 4]) {
+              for (let k = 0; k < 16 && ok === null; k++) {
+                if (r === r0 && k === 0) continue;
+                const an = an0 + (k / 16) * 6.283;
+                const [cx2, cz2] = clamp(p.x + Math.cos(an) * r, p.z + Math.sin(an) * r);
+                const g = walkSpot(w, cx2, cz2, p.y, m.h);
+                if (g !== null) { tx = cx2; tz = cz2; ok = g; }
+              }
+            }
+            if (ok === null) {
+              for (const [fx, fz] of [[m.x, m.z], [p.x, p.z], [ax, az]] as const) {
+                const g = walkSpot(w, fx, fz, p.y, m.h);
+                if (g !== null) { tx = fx; tz = fz; ok = g; break; }
+              }
+            }
+            if (ok !== null) gy = ok;
+            else { tx = m.x; tz = m.z; gy = m.y - 0.1; }
+          }
+          m.x = tx; m.z = tz;
           m.y = gy + (spec.move === 'walk' ? 0.1 : Math.max(0.4, Math.min(2.5, roofY(w, m.x, m.z, gy) - 0.3 - m.h - gy)));
           px = m.x; pz = m.z; m.yaw = Math.atan2(p.x - m.x, p.z - m.z); m.ry = m.yaw; m.tpn++;
           realm.burst(BURST.teleport, m.x, m.y, m.z, m.h);
