@@ -45,7 +45,7 @@ void main() {
 }`;
 const BOX_FRAG = /* glsl */ `
 precision highp float; precision highp sampler2DShadow;
-uniform sampler2DShadow uShadowMap; uniform float uShadowOn; uniform float uShadowTexel;
+uniform sampler2DShadow uShadowMap; uniform float uShadowOn; uniform float uShadowTexel; uniform float uTime;
 in vec3 vCol; in vec3 vN; in vec3 vWorld; in vec3 vLocal; in vec3 vSh; in float vEm;
 flat in vec4 vFx; flat in vec3 vSize; flat in vec3 vNl;
 ${LIGHT_GLSL}
@@ -68,8 +68,15 @@ void main() {
   vec3 d = min(vLocal, 1.0 - vLocal) * size;
   float e = an.x > 0.5 ? min(d.y, d.z) : an.y > 0.5 ? min(d.x, d.z) : min(d.x, d.y);
   float n = hash3(q), glow = vEm;
-  // one darker texel round every face keeps same-coloured boxes apart (not on slivers or glowing parts)
-  float k = (0.86 + 0.22 * n) * mix(0.9, 1.06, vLocal.y) * ((e < 1.0 && min(fs.x, fs.y) >= 3.0 && vEm < 0.5) ? 0.84 : 1.0);
+  vec3 extraEm = vec3(0.0);
+  // one darker texel round every face keeps same-coloured boxes apart, paired with a crisp inner bevel on non-emissive boxes
+  float edgeDark = (e < 1.0 && min(fs.x, fs.y) >= 3.0 && vEm < 0.5) ? 0.82 : 1.0;
+  float topY = (1.0 - vLocal.y) * size.y, botY = vLocal.y * size.y;
+  float innerBevel = (min(fs.x, fs.y) >= 4.0 && vEm < 0.5)
+    ? (an.y > 0.5 ? (vNl.y > 0.0 ? (e >= 1.0 && e < 2.0 ? 1.07 : 1.0) : 0.94)
+      : (e >= 1.0 && topY >= 1.0 && topY < 2.0 ? 1.08 : (e >= 1.0 && botY >= 1.0 && botY < 2.0 ? 0.93 : 1.0)))
+    : 1.0;
+  float k = (0.86 + 0.22 * n) * mix(0.89, 1.07, vLocal.y) * edgeDark * innerBevel;
   int pt = int(vFx.w + 0.5);
   if (pt == 1) k *= mod(uv.y, 4.0) < 1.0 ? 0.8 : 1.0;
   else if (pt == 2) k *= hash3(floor(q / 3.0) + 7.0) > 0.7 ? 0.74 : 1.0;
@@ -78,14 +85,76 @@ void main() {
   else if (pt == 5) { float row = floor(uv.y / 3.0), cu = mod(uv.x + 2.0 * mod(row, 2.0), 4.0), cv = mod(uv.y, 3.0); k *= cv < 1.0 ? 0.76 : (cu < 1.0 ? 0.9 : (cv >= 2.0 ? 1.07 : 1.0)); }
   else if (pt == 6) k *= (e >= 1.0 && e < 2.0 && min(fs.x, fs.y) >= 5.0) ? 0.72 : 1.03;
   else if (pt == 7) k *= 0.8 + 0.28 * hash3(vec3(uv.x, floor(uv.y / 4.0 + hash3(vec3(uv.x, 5.0, q.z + q.x)) * 2.0), 11.0 + dot(an, vec3(1.0, 2.0, 3.0))));
+  else if (pt == 8) {
+    // crystal: faceted diagonal planes with specular facet ridges and subtle inner edge glow when emissive
+    float fid = dot(an, vec3(1.0, 2.0, 3.0));
+    float d1 = (uv.x + uv.y * 1.5) / 4.0, d2 = (uv.x - uv.y * 0.75) / 5.0;
+    float fh = hash3(vec3(floor(d1), floor(d2), fid + 17.0));
+    float ridge = min(1.0, step(0.82, fract(d1)) + step(0.86, fract(d2)));
+    k *= (0.84 + 0.30 * fh) + ridge * 0.22;
+    if (vEm > 0.0) glow += (ridge * 0.65 + (e < 2.0 ? 0.45 : 0.0)) * 0.15;
+  } else if (pt == 9) {
+    // ember: dark charred basalt plates split by jagged Voronoi-like glowing fissures
+    vec2 cp = uv / 5.0, ci = floor(cp), cf = fract(cp);
+    float d1 = 9.0, d2 = 9.0, fid = dot(an, vec3(3.0, 5.0, 7.0));
+    for (int oy = -1; oy <= 1; oy++) {
+      for (int ox = -1; ox <= 1; ox++) {
+        vec2 o = vec2(float(ox), float(oy));
+        vec2 r = vec2(hash3(vec3(ci + o, fid + 19.0)), hash3(vec3(ci + o, fid + 41.0)));
+        vec2 diff = o + r - cf;
+        float dist = dot(diff, diff);
+        if (dist < d1) { d2 = d1; d1 = dist; } else if (dist < d2) { d2 = dist; }
+      }
+    }
+    float crack = 1.0 - smoothstep(0.05, 0.20, sqrt(d2) - sqrt(d1));
+    float pulse = 0.76 + 0.24 * sin(uTime * 3.0 + hash3(vec3(ci, 53.0)) * 6.2832);
+    k *= mix(0.68 + 0.16 * n, 1.32, crack);
+    glow += crack * 0.7 * pulse;
+    extraEm += vec3(1.0, 0.36, 0.07) * (crack * 1.4 * pulse);
+  } else if (pt == 10) {
+    // runes: architectural carved glyph bands with recessed dividers and bright inlay lines
+    float row = floor(uv.y / 5.0), col = floor(uv.x / 4.0);
+    float by = mod(uv.y, 5.0), bx = mod(uv.x, 4.0);
+    float fid = dot(an, vec3(1.0, 2.0, 3.0));
+    float gh = hash3(vec3(col, row, fid + 29.0)), gh2 = hash3(vec3(col, row, fid + 61.0));
+    bool barH = (by >= 2.0 && by < 3.0) && (bx >= 1.0 && bx < 3.0) && (gh > 0.35);
+    bool barV = (bx >= 1.0 && bx < 2.0) && (by >= 1.0 && by < 4.0) && (gh2 > 0.35);
+    bool capT = (by >= 1.0 && by < 2.0) && (bx >= 1.0 && bx < 3.0) && (gh > 0.65);
+    bool capB = (by >= 3.0 && by < 4.0) && (bx >= 1.0 && bx < 3.0) && (gh2 > 0.65);
+    if (by < 1.0) k *= 0.78;
+    else if (barH || barV || capT || capB) { k *= 1.24; if (vEm > 0.0) glow += 0.24; }
+    else if (bx < 1.0) k *= 0.90;
+  } else if (pt == 11) {
+    // plumes: overlapping staggered chevron feather barb rows
+    float row = floor(uv.y / 4.0);
+    float sx = mod(uv.x + 3.0 * mod(row, 2.0), 6.0);
+    float sy = mod(uv.y, 4.0);
+    float chev = mod(sy + floor(abs(sx - 2.5)), 4.0);
+    float quill = (sx >= 2.0 && sx < 3.0) ? 1.06 : 1.0;
+    k *= (chev < 1.0 ? 0.76 : (chev >= 3.0 ? 1.10 : 0.96)) * quill;
+  } else if (pt == 12) {
+    // chitin: curved ribbed carapace segments with glossy ridge highlight and dark suture groove
+    float ax = (uv.x / max(fs.x, 1.0)) - 0.5;
+    float seg = mod(uv.y + ax * ax * 2.6, 4.0);
+    k *= seg < 1.0 ? 0.70 : (seg < 2.0 ? 1.18 : (seg < 3.0 ? 1.02 : 0.90));
+  }
   vec3 base = vCol * k;
   vec3 albedo = base * base;
   vec3 N = normalize(vN);
+  vec3 V = normalize(cameraPosition - vWorld);
   float sun = smoothstep(0.5, 0.98, vFx.x) > 0.0 ? sunShadow() : 1.0;
-  vec3 col = lit(albedo, N, vFx.x, vFx.y, sun) + albedo * (glow * 3.2 * uEmGain);
-  // rim light from whatever is lighting the creature, so silhouettes read against dark terrain
-  float rim = pow(1.0 - max(dot(N, normalize(cameraPosition - vWorld)), 0.0), 3.0);
-  col += albedo * (uSkyLight * curve(vFx.x) + curve(vFx.y) * vec3(1.75, 1.5, 1.2) + uAmbient) * rim * 0.6;
+  vec3 col = lit(albedo, N, vFx.x, vFx.y, sun) + albedo * (glow * 3.2 * uEmGain) + extraEm * uEmGain;
+  // subtle directional specular glint on crystalline, chitinous, and plated surfaces
+  float gloss = pt == 8 ? 0.26 : (pt == 12 ? 0.20 : (pt == 6 ? 0.10 : 0.0));
+  if (gloss > 0.0) {
+    float sp = pow(max(dot(N, normalize(uLightDir + V)), 0.0), pt == 8 ? 24.0 : 14.0) * smoothstep(0.4, 0.95, vFx.x) * sun;
+    col += (uLightColor * 0.8 + uSkyLight * 0.25) * sp * gloss;
+  }
+  // richer silhouette rim highlight combining ambient/block fill and directional sun catch
+  float rim = pow(1.0 - max(dot(N, V), 0.0), 2.7);
+  float sunRim = smoothstep(-0.2, 0.85, dot(N, uLightDir)) * smoothstep(0.45, 0.98, vFx.x) * sun;
+  vec3 rimFill = (uSkyLight * curve(vFx.x) + curve(vFx.y) * vec3(1.75, 1.5, 1.2) + uAmbient) * 0.72 + uLightColor * sunRim * 0.42;
+  col += (albedo + vec3(0.025)) * rimFill * rim;
   float f = vFx.z * vFx.z;
   col = mix(col, vec3(2.2, 0.5, 0.35) * (0.5 + 0.5 * k), f * 0.7) + vec3(1.6, 1.3, 1.0) * f * rim;
   gl_FragColor = vec4(fogged(col, vWorld), 1.0);
@@ -99,13 +168,13 @@ export class BoxBatch {
   private aCol: THREE.InstancedBufferAttribute; private aFx: THREE.InstancedBufferAttribute; private aSize: THREE.InstancedBufferAttribute;
   private depthMat = new THREE.ShaderMaterial({ vertexShader: BOX_DEPTH_VERT, fragmentShader: BOX_DEPTH_FRAG, colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 4 });
   count = 0;
-  constructor(readonly cap = 8192) {
+  constructor(readonly cap = 16384) {
     const geo = new THREE.BoxGeometry(1, 1, 1);
     this.col = new Float32Array(cap * 4); this.fx = new Float32Array(cap * 4); this.size = new Float32Array(cap * 3);
     this.aCol = new THREE.InstancedBufferAttribute(this.col, 4); this.aFx = new THREE.InstancedBufferAttribute(this.fx, 4); this.aSize = new THREE.InstancedBufferAttribute(this.size, 3);
     this.aCol.setUsage(THREE.DynamicDrawUsage); this.aFx.setUsage(THREE.DynamicDrawUsage); this.aSize.setUsage(THREE.DynamicDrawUsage);
     geo.setAttribute('aCol', this.aCol); geo.setAttribute('aFx', this.aFx); geo.setAttribute('aSize', this.aSize);
-    const mat = new THREE.ShaderMaterial({ vertexShader: BOX_VERT, fragmentShader: BOX_FRAG, uniforms: { ...worldUniforms(), uShadowMap: U.uShadowMap, uShadowMatrix: U.uShadowMatrix, uShadowOn: U.uShadowOn, uShadowTexel: U.uShadowTexel } });
+    const mat = new THREE.ShaderMaterial({ vertexShader: BOX_VERT, fragmentShader: BOX_FRAG, uniforms: { ...worldUniforms(), uShadowMap: U.uShadowMap, uShadowMatrix: U.uShadowMatrix, uShadowOn: U.uShadowOn, uShadowTexel: U.uShadowTexel, uTime: U.uTime } });
     this.mesh = new THREE.InstancedMesh(geo, mat, cap);
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.mesh.frustumCulled = false; this.mesh.count = 0;
