@@ -111,7 +111,9 @@ function latticeHash(gx: number, gy: number, seed: number): number {
   return (h ^ (h >>> 16)) >>> 0;
 }
 
-const PARCHMENT = ci('clay.face'), RULE = ci('root.0');
+const FOG = ci('root.1'), FOG_GRID = ci('root.2'), RULE = ci('root.0');
+/** Pitch of the subtle surveyor's crosshatch marks in unexplored fog, in chart units. */
+const FOG_PITCH = 12;
 
 /**
  * The job that draws the ground of a chart w by h units centred on (cx, cz) at `zoom` strides to the unit (W2): the kinds
@@ -158,7 +160,7 @@ function drawGround(cells: Int8Array, w: number, h: number, tones: readonly Grou
   const plain = new Uint8Array(nw * nh);
   for (let r = 0; r < nh; r++) for (let u = 0; u < nw; u++) {
     const k = at(u, r);
-    let c = PARCHMENT;
+    let c = FOG;
     if (k >= 0) {
       const t = tones[k], nb = [at(u, r - 1), at(u - 1, r), at(u, r + 1), at(u + 1, r)];
       if (t.water && nb.some(land)) c = ci(t.lit);
@@ -201,7 +203,19 @@ function drawGround(cells: Int8Array, w: number, h: number, tones: readonly Grou
       }
     }
   });
-  // surf where water meets land, and the rule round the parchment where it meets the known
+  // subtle world-anchored surveyor's crosshairs across unexplored fog so explored terrain stands out cleanly
+  const dot = (x: number, y: number): void => {
+    if (x >= 0 && y >= 0 && x < w && y < h && cells[y * w + x] === FOG) cells[y * w + x] = FOG_GRID;
+  };
+  const gx0 = Math.floor(ox / FOG_PITCH) * FOG_PITCH, gy0 = Math.floor(oy / FOG_PITCH) * FOG_PITCH;
+  for (let wy = gy0; wy <= oy + h + FOG_PITCH; wy += FOG_PITCH) {
+    const y = wy - oy;
+    for (let wx = gx0; wx <= ox + w + FOG_PITCH; wx += FOG_PITCH) {
+      const x = wx - ox;
+      dot(x, y); dot(x - 1, y); dot(x + 1, y); dot(x, y - 1); dot(x, y + 1);
+    }
+  }
+  // surf where water meets land, and the rule round the fog where it meets the known
   const shore = ci(MAP_SHORE);
   for (let r = 0; r < nh; r++) for (let u = 0; u < nw; u++) {
     const k = at(u, r), x = px(u), y = py(r);

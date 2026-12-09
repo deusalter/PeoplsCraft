@@ -22,7 +22,7 @@ import { type EventWire, MOVE_EVERY, type S2COf } from './net/protocol';
 import { Input } from './player/input';
 import { Interact } from './player/interact';
 import { Player, STRIDE } from './player/player';
-import { buildArm } from './player/viewmodel';
+import { GRIP_POINT, buildArm, buildGripArm } from './player/viewmodel';
 import { BoxBatch, Particles, makeItemMaterial } from './render/batches';
 import { Env, Gfx } from './render/gfx';
 import { Icons } from './render/icons';
@@ -114,8 +114,8 @@ export class Game {
   private drivenAt = -Infinity; private driveT: ReturnType<typeof setTimeout> | null = null;
   private env: Env = { time: 0, dim: 0, fogTint: [1, 1, 1], haze: 0, cave: 0, underwater: false, moonTint: null, moonPhase: 0, darkness: 0 };
   private loading: LoadingView; private loadMsg = tx('realm:raising');
-  private swing = 0; private equip = 0; private handKey = '?'; private hand: THREE.Mesh; private handLight = new THREE.Vector4(1, 0, 0, 0);
-  private armGeo: THREE.BufferGeometry;
+  private swing = 0; private equip = 0; private handKey = '?'; private handGroup = new THREE.Group(); private handLight = new THREE.Vector4(1, 0, 0, 0);
+  private armGeo: THREE.BufferGeometry; private gripGeo: THREE.BufferGeometry; private armMesh: THREE.Mesh; private itemMesh: THREE.Mesh;
   private swayX = 0; private swayY = 0; private fallY = 0; private lastYaw = 0; private lastPitch = 0;   // held-item inertia
   private stepN = 0; private wasWet = false; private wasUnder = false; private wasLava = false; private splashCd = 0;
   private portalT = 0; private portalArmed = true; private portalA = 0; private portalGold = false;
@@ -211,13 +211,13 @@ export class Game {
       burst: (x, y, z, id) => { this.fx.burst(BURST.block, x, y, z, id, 0); this.audio.play('break_' + BLOCKS[id].sound, 0.9); },
     }, s, this.invc, this.blocks, this.ents);
 
-    // held-item view model
+    // held-item view model: arm stays visible while holding tools, blocks, and items in its grip
     const mat = makeItemMaterial(true); mat.side = THREE.DoubleSide;
     mat.uniforms.uLightDir = { value: this.gfx.handLightDir };   // the hand is drawn in view space
-    this.armGeo = buildArm();
-    this.hand = new THREE.Mesh(this.armGeo, mat);
-    this.hand.onBeforeRender = (_r, _s, _c, _g, m) => { (m as THREE.ShaderMaterial).uniforms.uObj.value.copy(this.handLight); (m as THREE.ShaderMaterial).uniformsNeedUpdate = true; };
-    this.gfx.handScene.add(this.hand);
+    this.armGeo = buildArm(); this.gripGeo = buildGripArm();
+    this.armMesh = new THREE.Mesh(this.armGeo, mat); this.armMesh.scale.setScalar(0.5); this.armMesh.frustumCulled = false;
+    this.armMesh.onBeforeRender = (_r, _s, _c, _g, m) => { (m as THREE.ShaderMaterial).uniforms.uObj.value.set(this.handLight.x, this.handLight.y, this.handLight.z, 0); (m as THREE.ShaderMaterial).uniformsNeedUpdate = true; };
+    this.itemMesh = new THREE.Mesh(this.armGeo, mat); this.itemMesh.visible = false; this.itemMesh.frustumCulled = false; this.itemMesh.onBeforeRender = (_r, _s, _c, _g, m) => { (m as THREE.ShaderMaterial).uniforms.uObj.value.copy(this.handLight); (m as THREE.ShaderMaterial).uniformsNeedUpdate = true; }; this.handGroup.add(this.armMesh, this.itemMesh); this.gfx.handScene.add(this.handGroup);
 
     this.loading = loadingMenu();
     this.loading.show(this.loadMsg);
@@ -664,17 +664,69 @@ export class Game {
     this.audio.setMood(!this.ready ? 'none' : boss ? 'boss' : this.dim === 1 ? 'hollows' : this.dim === 2 ? 'rift' : e.cave > 0.5 ? 'cave' : isNight(this.clock) ? 'night' : 'day');
   }
 
+  /** Mount the held item inside handGroup so its local grip point lands dead-centre inside the fist's grip channel. */
+  private mountHeldItem(gx: number, gy: number, gz: number, rx: number, ry: number, rz: number, scale: number): void {
+    const it = this.itemMesh;
+    it.rotation.set(rx, ry, rz);
+    it.scale.setScalar(scale);
+    this.v.set(gx * scale, gy * scale, gz * scale).applyEuler(it.rotation);
+    it.position.set(GRIP_POINT[0] * 0.5 - this.v.x, GRIP_POINT[1] * 0.5 - this.v.y, GRIP_POINT[2] * 0.5 - this.v.z);
+  }
+
   private updateHand(dt: number): void {
-    const inv = this.inv, h = inv.held(), key = h ? h.k : '', p = this.player, hand = this.hand;
-    if (key !== this.handKey) { this.handKey = key; this.equip = 1; hand.geometry = key ? this.models.get(key) : this.armGeo; }
+    const inv = this.inv, h = inv.held(), key = h ? h.k : '', p = this.player, grp = this.handGroup;
+    const cube = key ? this.models.isCube(key) : false, d = key ? item(key) : null;
+    const bow = d?.weapon?.style === 'ranged', totem = d?.weapon?.style === 'summon';
+    const tool = !!d && !bow && !totem && (!!d.tool || !!d.weapon);
+    const upright = !cube && !bow && !tool && (totem || (d?.block !== undefined));
+    if (key !== this.handKey) {
+      this.handKey = key; this.equip = 1;
+      if (!key) {
+        this.armMesh.geometry = this.armGeo;
+        this.itemMesh.visible = false;
+      } else {
+        this.armMesh.geometry = this.gripGeo;
+        this.itemMesh.geometry = this.models.get(key);
+        this.itemMesh.visible = true;
+        if (cube) {
+          this.itemMesh.position.set(-0.055, 0.035, -0.195);
+          this.itemMesh.rotation.set(0.18, 0.55, 0.14);
+          this.itemMesh.scale.setScalar(0.21);
+        } else if (bow) {
+          this.mountHeldItem(0.16, 0.14, 0, -Math.PI / 2 - 0.35, 0.12, 0.92, 0.52);
+        } else if (tool) {
+          const shovel = d?.tool?.kind === 'shovel', blade = !!d?.weapon && !d?.tool;
+          this.mountHeldItem(shovel ? 0 : -0.22, -0.22, 0, Math.PI / 2 - (blade ? 0.34 : 0.12), 0.06, shovel ? 2.15 : 2.84, blade ? 0.42 : 0.38);
+        } else if (upright) {
+          this.mountHeldItem(0, -0.26, 0, Math.PI / 2, 0.06, 1.72, 0.34);
+        } else {
+          this.mountHeldItem(0, -0.18, 0, Math.PI / 2 - 0.45, 0.12, 1.66, 0.28);
+        }
+      }
+    }
     this.equip = Math.max(0, this.equip - dt * 5); this.swing = Math.max(0, this.swing - dt * 4.2);
     // bob on the camera's own stride phase (advanced per frame), so hand and view stay in step at any refresh rate
     const s = Math.sin((1 - this.swing) * Math.PI) * (this.swing > 0 ? 1 : 0), bob = p.stride, sb = Math.sin(p.bobPhase);
     const bx = Math.cos(p.bobPhase) * 0.02 * bob, by = -sb * sb * 0.025 * bob;
-    const cube = key ? this.models.isCube(key) : false, d = key ? item(key) : null, tool = !!d && (!!d.tool || !!d.weapon);
-    if (!key) { hand.scale.set(0.5, 0.5, 0.5); hand.position.set(0.42 + bx, -0.36 + by - this.equip * 0.4 - s * 0.08, -0.62 - s * 0.2); hand.rotation.set(0.42 - s * 0.9, -0.25 + s * 0.4, 0.1); }
-    else if (cube) { hand.scale.setScalar(0.15); hand.position.set(0.36 + bx - s * 0.1, -0.24 + by - this.equip * 0.4 - s * 0.1, -0.6 - s * 0.14); hand.rotation.set(0.14 - s * 0.7, 0.72, 0.04); }
-    else { hand.scale.setScalar(tool ? 0.27 : 0.2); hand.position.set(0.36 + bx - s * 0.16, -0.2 + by - this.equip * 0.4 - s * 0.14, -0.6 - s * 0.12); hand.rotation.set(-s * 1.25 + (tool ? 0 : 0.1), -1.25 + s * 0.3, tool ? 0.28 - s * 0.5 : 0); }
+    if (!key) {
+      grp.position.set(0.42 + bx - s * 0.08, -0.35 + by - this.equip * 0.42 - s * 0.04, -0.58 - s * 0.16);
+      grp.rotation.set(0.36 - s * 0.82, 0.24 + s * 0.38, -0.12 - s * 0.16);
+    } else if (cube) {
+      grp.position.set(0.43 + bx - s * 0.1, -0.33 + by - this.equip * 0.42 - s * 0.05, -0.58 - s * 0.1);
+      grp.rotation.set(0.26 - s * 0.68, 0.26 + s * 0.26, -0.28 - s * 0.16);
+    } else if (bow) {
+      grp.position.set(0.37 + bx - s * 0.06, -0.19 + by - this.equip * 0.42 - s * 0.03, -0.6 - s * 0.04);
+      grp.rotation.set(0.14 - s * 0.22, 0.26 + s * 0.12, -1.55 - s * 0.06);
+    } else if (tool) {
+      grp.position.set(0.44 + bx - s * 0.12, -0.32 + by - this.equip * 0.42 - s * 0.06, -0.56 - s * 0.08);
+      grp.rotation.set(0.22 - s * 0.94, 0.26 + s * 0.3, -1.16 - s * 0.22);
+    } else if (upright) {
+      grp.position.set(0.43 + bx - s * 0.1, -0.32 + by - this.equip * 0.42 - s * 0.06, -0.56 - s * 0.08);
+      grp.rotation.set(0.2 - s * 0.72, 0.26 + s * 0.28, -1.16 - s * 0.16);
+    } else {
+      grp.position.set(0.43 + bx - s * 0.1, -0.32 + by - this.equip * 0.42 - s * 0.06, -0.56 - s * 0.08);
+      grp.rotation.set(0.22 - s * 0.7, 0.26 + s * 0.28, -1.04 - s * 0.16);
+    }
     // inertia: the hand trails quick turns, sinks as you rise, floats as you fall and takes part of the landing dip
     if (dt > 0) {
       const k = Math.min(1, dt * 10);
@@ -683,8 +735,8 @@ export class Game {
       this.fallY += ((p.onGround || p.flying || p.inWater ? 0 : clamp(-p.vy * 0.006, -0.05, 0.06)) - this.fallY) * Math.min(1, dt * 8);
     }
     this.lastYaw = p.yaw; this.lastPitch = p.pitch;
-    hand.position.x += this.swayX; hand.position.y += this.fallY - this.swayY - p.dip * 0.6;
-    hand.rotation.y -= this.swayX * 1.2; hand.rotation.x -= this.swayY * 0.8;
+    grp.position.x += this.swayX; grp.position.y += this.fallY - this.swayY - p.dip * 0.6;
+    grp.rotation.y -= this.swayX * 1.2; grp.rotation.x -= this.swayY * 0.8;
     const l = this.world.getLight(Math.floor(p.x), Math.floor(p.y + p.eye), Math.floor(p.z));
     this.handLight.set((l >> 4) / 15, Math.max((l & 15) / 15, d?.block !== undefined && BLOCKS[d.block].light ? 0.9 : 0), 0, d?.block !== undefined && BLOCKS[d.block].emissive > 100 ? 0.5 : 0);
   }

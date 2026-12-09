@@ -2,7 +2,7 @@
 // store the crew stands in, the chart in a well that pans and zooms by whole steps, the known places and the crew in a
 // list, the eight kinds of mark, and Travel to one's own near end. The chart's ground is a kept picture the feeder works
 // out a strip at a time (parts/chart.ts); this screen lays it down and draws the marks over it.
-import { ALTAR_MARK, GATE_MARK, MOUTH_MARK, OWN_ARROW } from '../../art/chart';
+import { ALTAR_MARK, CENTER_MARK, GATE_MARK, MOUTH_MARK, OWN_ARROW } from '../../art/chart';
 import { HEADS } from '../../art/heads';
 import { COMPASS_MARKS, PING, ROAD_MARK } from '../../art/marks';
 import { SMALL } from '../../font/face';
@@ -59,6 +59,10 @@ export interface MapRow {
   colour?: Colour;
   /** After the name in root.4: "Killed". */
   note?: string;
+  /** Compact distance readout right-aligned in SMALL root.4, e.g. "48m". */
+  dist?: string;
+  /** Section category for the subtle left rail. */
+  group?: 'place' | 'crew' | 'mark';
   /** The glyph or head the chart draws for it. */
   thing?: ChartThing;
   /** Where choosing it centres the chart; null for a row on another chart. */
@@ -77,6 +81,8 @@ export interface MapWords {
   mark: string; remove: string;
   /** The eight kinds of mark, for their buttons' tooltips. */
   kinds: readonly string[];
+  /** Tooltip label for the recenter button. */
+  center?: string;
 }
 
 export interface MapView {
@@ -110,6 +116,7 @@ export interface MapView {
   onTab(i: number): void;
   onPan(x: number, z: number): void;
   onZoom(d: number): void;
+  onCenter?(): void;
   onChoose(row: number): void;
   onKind(k: number): void;
   onMark(x: number, z: number): void;
@@ -121,12 +128,14 @@ export interface MapView {
 // The chart is 168 square so that the list beside it is 120 wide and a handle of sixteen is not cut.
 export const MAP_W = 312, MAP_H = 212, CHART_W = 168, CHART_H = 168;
 const W = MAP_W, H = MAP_H, CW = CHART_W, CH = CHART_H, LIST_X = 184, LIST_W = 120;
-/** The zoom buttons, 16 square, the last ending at the chart well's right edge. */
-const ZB = 16, ZOOM_Y = 191, ZOOM_IN_X = 8 + CW + 2 - ZB, ZOOM_OUT_X = ZOOM_IN_X - ZB - 2;
-/** List rows 11 tall: eight show over the kinds of mark (W6, 96 tall), eleven in a store's tab, which has no marks. */
-const ROW = 11, LIST_H = 96, LIST_H_STORE = 130;
+/** The zoom and recenter buttons, 16 square, the last ending at the chart well's right edge. */
+const ZB = 16, ZOOM_Y = 191, ZOOM_IN_X = 8 + CW + 2 - ZB, ZOOM_OUT_X = ZOOM_IN_X - ZB - 2, CENTER_X = ZOOM_OUT_X - ZB - 2;
+/** List rows 11 tall: eight show over the kinds of mark (90 tall), eleven in a store's tab, which has no marks. */
+const ROW = 11, LIST_H = 90, LIST_H_STORE = 130;
 /** A press nearer than this many units to a thing is on it. */
-const NEAR = 5, NEAR_MARK = 6;
+const NEAR = 6, NEAR_MARK = 6;
+/** Clean round distances in strides (meters) used to pick the chart scale bar length. */
+const SCALE_STEPS = [1, 2, 4, 8, 16, 32, 64, 128, 256] as const;
 
 const unitOf = (v: MapView, x: number, z: number): [number, number] => chartUnit(CW, CH, v.zoom, v.centre.x, v.centre.z, x, z);
 
@@ -188,21 +197,84 @@ function paintRing(s: Surface, u: number, w: number, r: number): void {
   }
 }
 
-/** A row of the list, in its 11: the glyph or head the chart draws at 3, 2 or 1, 0; the name's cell at 14, 0; a note
- *  after it in root.4; the last place's rule of root.3 on its bottom row. */
+/** Accent colour for a chart thing's hover tag and directory rail. */
+function thingAccent(t: ChartThing): Colour {
+  const seat = SEATS[(Math.max(1, t.seat ?? 1) - 1) % SEATS.length];
+  switch (t.kind) {
+    case 'me': return 'salt';
+    case 'friend': return seat;
+    case 'bed': return t.mine ? 'growth.lt' : seat;
+    case 'mark': return t.seat ? seat : 'ember.lt';
+    case 'fall': return 'blood.lt';
+    case 'road': return 'ember.lt';
+    case 'place':
+      if (t.glyph === 'elder') return t.grey ? 'root.4' : 'blood.lt';
+      if (t.glyph === 'altar') return 'ember.hi';
+      if (t.glyph === 'gate') return 'violet.lt';
+      if (t.glyph === 'village') return 'ember.lt';
+      return 'stone.hi';
+    default: return 'ember.lt';
+  }
+}
+
+/** North compass badge in the top-left corner of the chart well. */
+function paintCompass(s: Surface): void {
+  const x = 4, y = 4, w = 13, h = 17;
+  s.fill(x, y, w, h, 'root.0');
+  s.fill(x + 1, y + 1, w - 2, h - 2, 'root.1');
+  // crisp upward chevron arrow
+  s.fill(x + 6, y + 2, 1, 1, 'ember.hi');
+  s.fill(x + 5, y + 3, 2, 1, 'ember.lt'); s.fill(x + 7, y + 3, 1, 1, 'ember');
+  s.fill(x + 4, y + 4, 3, 1, 'ember.lt'); s.fill(x + 7, y + 4, 2, 1, 'ember');
+  s.fill(x + 5, y + 5, 1, 1, 'ember.lt'); s.fill(x + 7, y + 5, 1, 1, 'ember');
+  s.text('N', x + 4, y + 6, 'salt', true);
+}
+
+/** Dynamic cartographic scale bar in the bottom-left corner of the chart well, matching `zoom`. */
+function paintScaleBar(s: Surface, zoom: number): void {
+  let meters: number = SCALE_STEPS[0];
+  for (const m of SCALE_STEPS) if (Math.round(m / zoom) <= 32) meters = m;
+  const barW = Math.max(10, Math.round(meters / zoom));
+  const label = `${meters}m`;
+  const lw = measure(label, SMALL);
+  const pw = Math.max(barW, lw) + 6, ph = 13;
+  const x = 4, y = CH - ph - 3;
+  s.fill(x, y, pw, ph, 'root.0');
+  s.fill(x + 1, y + 1, pw - 2, ph - 2, 'root.1');
+  s.text(label, x + Math.floor((pw - lw) / 2), y + 2, 'salt', false, SMALL);
+  const bx = x + Math.floor((pw - barW) / 2), by = y + 8, half = Math.floor(barW / 2);
+  s.fill(bx, by, 1, 3, 'salt');
+  s.fill(bx + barW - 1, by, 1, 3, 'salt');
+  s.fill(bx + 1, by + 1, Math.max(1, half - 1), 2, 'salt');
+  s.fill(bx + half, by + 1, Math.max(1, barW - half - 1), 2, 'ember.lt');
+}
+
+/** A row of the list, in its 11: subtle left category rail, glyph/head, name, optional note, right-aligned distance,
+ *  and crisp section divider when `rule` is set. */
 function paintRow(s: Surface, r: MapRow, w: number, h: number): void {
   if (r.head) { s.text(cut(r.name, w - 6), 3, 0, 'root.4', true); return; }
   const t = r.thing;
-  if (t) {
-    if (t.kind === 'friend' || t.kind === 'me') head(s, (Math.max(1, t.seat ?? 1) - 1) % HEADS.length + 1, 1, 0, t.fallen);
-    else paintThing(s, t.kind === 'road' ? { ...t, here: false, count: undefined } : t, 6, 5);
+  if (r.group) {
+    const rail: Colour = r.group === 'place' ? 'ember' : t ? thingAccent(t) : 'root.3';
+    s.fill(0, 1, 1, h - (r.rule ? 3 : 2), rail);
   }
-  const room = w - 14 - 2;
+  if (t) {
+    if (t.kind === 'friend' || t.kind === 'me') head(s, (Math.max(1, t.seat ?? 1) - 1) % HEADS.length + 1, 2, 0, t.fallen);
+    else paintThing(s, t.kind === 'road' ? { ...t, here: false, count: undefined } : t, 7, 5);
+  }
+  let right = w - 2;
+  if (r.dist) {
+    const dw = measure(r.dist, SMALL);
+    const dx = right - dw;
+    s.text(r.dist, dx, 3, 'root.4', true, SMALL);
+    right = dx - 4;
+  }
+  const room = Math.max(12, right - 14);
   const note = r.note ? ` ${r.note}` : '';
   const name = cut(r.name, Math.max(12, room - (note ? measure(note) : 0)));
   const end = s.text(name, 14, 0, r.more ? 'root.4' : r.colour ?? 'salt', true);
   if (note) s.text(note, 14 + end, 0, 'root.4', true);
-  if (r.rule) s.fill(0, h - 1, w, 1, 'root.3');
+  if (r.rule) s.fill(0, h - 1, w, 1, 'root.4');
 }
 
 /** Heads nearer than this many units on the chart are fanned out round where they stand. */
@@ -304,6 +376,8 @@ export const mapScreen: Screen<MapView> = (v, ui) => {
         else if (u < -8 || w < -8 || u > CW + 8 || w > CH + 8) continue;
         paintThing(s, t, u, w);
       }
+      paintCompass(s);
+      paintScaleBar(s, v.zoom);
       s.unclip();
     },
     on: {
@@ -336,25 +410,30 @@ export const mapScreen: Screen<MapView> = (v, ui) => {
   // A store's list holds the crew in it and no more: as tall as its rows, and what is known of the store under it.
   // The living ground's list is as tall as its rows, three at least and eight at most, and the marks, the hint and
   // Travel stand under it: held at eight rows, two rows of marks stood over 70 units of empty well.
-  const listH = store ? Math.min(LIST_H_STORE, Math.max(1, v.rows.length) * ROW + 2) : Math.min(LIST_H, Math.max(3, v.rows.length) * ROW + 8);
+  const listH = store ? Math.min(LIST_H_STORE, Math.max(1, v.rows.length) * ROW + 2) : Math.min(LIST_H, Math.max(3, v.rows.length) * ROW + 2);
   const rows: RowSpec[] = v.rows.map((r) => ({
     id: r.id, name: r.name, disabled: r.head,
     body: (s, w, h, live) => { if (live.hover && r.thing) rowHot = r.thing; paintRow(s, r, w, h); },
   }));
+  const underW = (v.onCenter ? CENTER_X : ZOOM_OUT_X) - 12;
   const under: Node = {
     // W3: what is under the pointer, never the slab's title again
-    id: 'map.under', x: 8, y: 194, w: ZOOM_OUT_X - 12, h: 10,
+    id: 'map.under', x: 8, y: 194, w: underW, h: 10,
     read: { text: v.words.pointAt },
     paint: (s) => {
       const t = hover.on ? hover.text : v.words.pointAt;
       // the line changes with the pointer and not with a build: what it reads follows what it paints
       if (under.read) under.read.text = t;
-      s.text(cut(t, ZOOM_OUT_X - 12), 0, 0, hover.on ? 'ink' : 'ink.faded');
+      s.text(cut(t, underW), 0, 0, hover.on ? 'ink' : 'ink.faded');
     },
   };
   const kids: Node[] = [
     frameWell({ x: 8, y: 18, w: CW + 2, h: CH + 2, host: 'stone', kids: [chart] }),
     under,
+    ...(v.onCenter ? [iconButton({
+      id: 'btn:map-center', x: CENTER_X, y: ZOOM_Y, size: ZB, ramp: 'stone', mark: CENTER_MARK,
+      name: v.words.center ?? '', says: 'C', onPress: () => v.onCenter?.(),
+    })] : []),
     button({ id: 'btn:map-out', x: ZOOM_OUT_X, y: ZOOM_Y, w: ZB, h: ZB, ramp: 'stone', label: '-', disabled: v.zoom === v.zooms[0], onPress: () => v.onZoom(-1), tip: zoomTip(v.zoom === v.zooms[0] ? v.words.farthest : v.words.farther) }),
     button({ id: 'btn:map-in', x: ZOOM_IN_X, y: ZOOM_Y, w: ZB, h: ZB, ramp: 'stone', label: '+', disabled: v.zoom === v.zooms[v.zooms.length - 1], onPress: () => v.onZoom(1), tip: zoomTip(v.zoom === v.zooms[v.zooms.length - 1] ? v.words.closest : v.words.closer) }),
     well({
@@ -364,7 +443,7 @@ export const mapScreen: Screen<MapView> = (v, ui) => {
   ];
   // where Travel stands: under the marks' hint on the living ground; in a store 8 under what is known of it, as a
   // store's Travel at the foot left 90 units of bare stone between the counts and the button
-  let travelY = 18 + listH + 38;
+  let travelY = 18 + listH + 45;
   if (store) travelY = 18 + listH + 6;
   if (store && v.store?.length) {
     const lines = v.store.flatMap((t) => box(t, LIST_W).lines.map((l) => l.text));
@@ -372,19 +451,41 @@ export const mapScreen: Screen<MapView> = (v, ui) => {
     travelY = 18 + listH + 6 + lines.length * 10 + 8;
   }
   if (v.kind !== null) {
+    const kindY = 18 + listH + 3, btnY = kindY + 13;
+    const activeName = v.words.kinds[v.kind] ?? '';
+    const activeMark = MARK_KINDS[v.kind] ?? MARK_KINDS[0];
+    // active marker readout plate above the 8 marker kind buttons
+    kids.push({
+      id: 'map.kind', x: LIST_X, y: kindY, w: LIST_W, h: 11,
+      read: { text: activeName },
+      paint: (s) => {
+        s.fill(0, 0, LIST_W, 11, 'root.0');
+        s.fill(1, 1, LIST_W - 2, 9, 'root.1');
+        s.draw(activeMark, 3, 2, { tint: 'ember.lt' });
+        const keys = '1-8', kw = measure(keys, SMALL);
+        s.text(keys, LIST_W - 3 - kw, 3, 'root.4', false, SMALL);
+        s.text(cut(activeName, LIST_W - 18 - kw), 13, 1, 'ember.hi', true);
+      },
+    });
+    // subtle connector bar linking the active marker button to its name plate
+    const actX = LIST_X + 15 * v.kind;
+    kids.push({
+      x: actX + 2, y: kindY + 11, w: 10, h: 2,
+      paint: (s) => { s.fill(0, 0, 10, 2, 'root.0'); s.fill(1, 0, 8, 2, 'ember.lt'); },
+    });
     // W9: the eight kinds, the one a press on the chart sets drawn pressed; W10 under them
     MARK_KINDS.forEach((m, i) => kids.push(iconButton({
-      id: `btn:mark-${i}`, x: LIST_X + 15 * i, y: 18 + listH + 4, size: 14, ramp: 'stone', mark: m, name: v.words.kinds[i] ?? '',
+      id: `btn:mark-${i}`, x: LIST_X + 15 * i, y: btnY, size: 14, ramp: 'stone', mark: m, name: v.words.kinds[i] ?? '',
       force: i === v.kind ? { down: true, hover: true } : undefined, onPress: () => v.onKind(i),
     })));
     const hint = `{lmb} ${v.words.mark}  {rmb} ${v.words.remove}`;
-    kids.push({ id: 'map.hint', x: LIST_X, y: 18 + listH + 22, w: LIST_W, h: 10, read: { text: hint }, paint: (s) => s.text(cut(hint, LIST_W), 0, 0, 'ink.faded') });
+    kids.push({ id: 'map.hint', x: LIST_X, y: btnY + 16, w: LIST_W, h: 10, read: { text: hint }, paint: (s) => s.text(cut(hint, LIST_W), 0, 0, 'ink') });
   }
   kids.push(
     button({ id: 'btn:travel', x: LIST_X, y: travelY, w: LIST_W, h: 16, ramp: 'stone', label: cut(v.travel.label, LIST_W - 6), disabled: v.travel.disabled, onPress: () => v.onTravel() }),
     {
       // W8: where Travel takes one, or why it cannot, then how far and which way on a line of its own
-      id: 'map.travel', x: LIST_X, y: travelY + 20, w: LIST_W, h: 30,
+      id: 'map.travel', x: LIST_X, y: travelY + 19, w: LIST_W, h: 30,
       read: { text: [v.travel.line, v.travel.way ?? ''].filter(Boolean).join(' ') },
       paint: (s) => {
         const said = v.travel.refused ? `{cross} ${v.travel.line}` : v.travel.line;
@@ -394,35 +495,37 @@ export const mapScreen: Screen<MapView> = (v, ui) => {
       },
     },
     {
-      // the name tag (5.25) of the friend under the pointer, over their head, drawn last so neither the chart's edge
-      // nor the list cuts it; a row of the list under the pointer shows where its thing stands with a frame of salt
-      // round it on the chart, and a friend's or one's own row the tag with the whole handle the list may have cut
+      // floating name pill and salt selection frame for any hovered chart thing or directory row, drawn last so neither
+      // the chart's edge nor the list cuts it
       x: 0, y: 0, w: W, h: H,
       paint: (s) => {
         const hot = rowHot;
         rowHot = null;
-        if (hot) {
-          const [u, w] = spot(hot);
-          if (u >= 0 && w >= 0 && u < CW && w < CH) {
-            const r = hot.kind === 'friend' ? 6 : 5;
-            s.clip(9, 19, CW, CH);
-            for (const [x, y, ww, hh] of [[u - r - 1, w - r - 1, 2 * r + 3, 1], [u - r - 1, w + r + 1, 2 * r + 3, 1], [u - r - 1, w - r, 1, 2 * r + 1], [u + r + 1, w - r, 1, 2 * r + 1]] as const) {
-              s.fill(9 + x - 1, 19 + y - 1, ww + 2, hh + 2, 'root.0');
-            }
-            for (const [x, y, ww, hh] of [[u - r - 1, w - r - 1, 2 * r + 3, 1], [u - r - 1, w + r + 1, 2 * r + 3, 1], [u - r - 1, w - r, 1, 2 * r + 1], [u + r + 1, w - r, 1, 2 * r + 1]] as const) {
-              s.fill(9 + x, 19 + y, ww, hh, 'salt');
-            }
-            s.unclip();
+        const f = hover.thing ?? hot;
+        if (!f) return;
+        let [u, w] = spot(f);
+        if (f.kind === 'me') { u = Math.max(3, Math.min(CW - 4, u)); w = Math.max(3, Math.min(CH - 4, w)); }
+        const r = f.kind === 'friend' ? 6 : 5;
+        if (u >= 0 && w >= 0 && u < CW && w < CH) {
+          s.clip(9, 19, CW, CH);
+          for (const [x, y, ww, hh] of [[u - r - 1, w - r - 1, 2 * r + 3, 1], [u - r - 1, w + r + 1, 2 * r + 3, 1], [u - r - 1, w - r, 1, 2 * r + 1], [u + r + 1, w - r, 1, 2 * r + 1]] as const) {
+            s.fill(9 + x - 1, 19 + y - 1, ww + 2, hh + 2, 'root.0');
           }
+          for (const [x, y, ww, hh] of [[u - r - 1, w - r - 1, 2 * r + 3, 1], [u - r - 1, w + r + 1, 2 * r + 3, 1], [u - r - 1, w - r, 1, 2 * r + 1], [u + r + 1, w - r, 1, 2 * r + 1]] as const) {
+            s.fill(9 + x, 19 + y, ww, hh, 'salt');
+          }
+          s.unclip();
         }
-        const f = hover.thing ?? (hot && (hot.kind === 'friend' || hot.kind === 'me') ? hot : null);
-        if (!f || (f.kind !== 'friend' && f.kind !== 'me') || !f.name) return;
-        const [u, w] = spot(f);
-        const tw = measure(f.name) + 10;
-        const tx = Math.max(0, Math.min(W - tw, 9 + u - Math.floor(tw / 2))), ty = 19 + w - 5 - 13;
+        if (!f.name || u < -8 || w < -8 || u > CW + 8 || w > CH + 8) return;
+        const label = cut(f.name, CW);
+        const tw = measure(label) + 10;
+        const tx = Math.max(2, Math.min(W - tw - 2, 9 + u - Math.floor(tw / 2)));
+        const above = 19 + w - r - 15;
+        const ty = above >= 4 ? above : 19 + w + r + 4;
+        s.fill(tx - 1, ty - 1, tw + 2, 13, 'root.0');
         s.fill(tx, ty, tw, 11, 'root.1');
-        s.fill(tx + 1, ty + 2, 2, 7, SEATS[(Math.max(1, f.seat ?? 1) - 1) % SEATS.length]);
-        s.text(f.name, tx + 5, ty, 'salt', true);
+        s.fill(tx + 2, ty + 2, 2, 7, thingAccent(f));
+        s.text(label, tx + 6, ty, 'salt', true);
       },
     },
   );
@@ -441,6 +544,7 @@ export const mapScreen: Screen<MapView> = (v, ui) => {
         if (e.key === 'Escape' || e.code === 'KeyM') { v.onClose(); return true; }
         if (e.key === '+' || e.key === '=') { v.onZoom(1); return true; }
         if (e.key === '-') { v.onZoom(-1); return true; }
+        if ((e.code === 'KeyC' || e.code === 'Space') && v.onCenter) { v.onCenter(); return true; }
         // 1 to 8 pick a kind of mark (WIRING 3.9); with no marks, 1 to 3 pick a tab
         const n = Number(e.key);
         if (n >= 1 && n <= 8 && v.kind !== null && !e.ctrl) { v.onKind(n - 1); return true; }

@@ -44,10 +44,100 @@ const POSE: Record<string, readonly number[]> = {
   summon: [-0.9, -0.9, 0.8, 1.0, -0.5, -0.1, 0.1, 0, -0.2, -0.1],
   charge: [0.75, 0.75, 0.3, 0.5, 0, -0.2, 0, 0.35, 0.35, 0.85],
   teleport: [-0.5, -0.5, -0.3, 1.7, 0, 0, 0, 0, 0.3, 0.2],
+  burrow: [0.6, 0.6, 0.45, 0.7, 0.5, -0.25, 0.45, 0.4, 0.35, 0.45],
+  rise: [-2.6, -2.6, 0.5, 0.4, 2.4, -0.38, 0.55, 0, -0.4, -0.3],
+};
+/** Per-boss tailored choreography overrides keyed by MobDef.key, falling back to POSE. */
+const BOSS_POSE: Record<string, Record<string, readonly number[]>> = {
+  b_colossus: {
+    slam: [-3.15, -3.15, 0.38, 0.22, 2.75, -0.42, 0.65, 0, -0.35, -0.28],
+    charge: [1.05, 1.05, 0.45, 0.75, 0, -0.28, 0.12, 0.48, 0.42, 0.55],
+    rain: [-3.1, -1.4, 0.55, 0.2, 1.8, -0.32, 0.32, 0, -0.48, -0.32],
+    summon: [-1.15, -1.15, 1.15, 1.15, -0.45, -0.18, 0.24, 0, 0.22, 0.15],
+  },
+  b_maw: {
+    burrow: [0.7, 0.7, 0.5, 0.6, 0.4, -0.28, 0.5, 0.45, 0.55, 0.6],
+    volley: [-1.2, -1.2, 0.35, 0.4, 0.3, -0.36, 0.28, 0, -0.42, -0.35],
+    summon: [-1.0, -1.0, 0.9, 0.8, -0.4, -0.45, 0.2, 0, -0.5, -0.35],
+    charge: [0.85, 0.85, 0.35, 0.5, 0, -0.2, 0.1, 0.38, 0.25, 0.3],
+  },
+  b_warden: {
+    volley: [-2.05, -0.65, 0.22, 0.85, -0.35, -0.14, 0.2, 0, 0.18, 0.1],
+    ring: [-0.55, -0.55, 1.55, 0.25, 0, -0.22, 0.22, 0, -0.25, -0.12],
+    spiral: [-1.65, -0.65, 1.35, 0.45, 0, -0.1, 0.08, 0, -0.15, -0.05],
+    rain: [-3.1, -3.1, 0.55, 0.1, 1.5, -0.22, 0.24, 0, -0.45, -0.3],
+    teleport: [-0.85, -0.85, -0.48, 1.85, 0, 0.08, 0, 0, 0.45, 0.25],
+    summon: [-1.35, -1.35, 1.05, 0.95, -0.65, -0.16, 0.16, 0, -0.28, -0.15],
+  },
+  b_sporemother: {
+    rain: [-2.85, -2.85, 0.75, 0.25, 1.55, -0.26, 0.34, 0, -0.35, -0.22],
+    ring: [-0.2, -0.2, 1.65, 0.15, 0, -0.22, 0.25, 0, -0.2, -0.1],
+    spiral: [-1.35, -0.85, 1.35, 0.55, 0, -0.12, 0.08, 0, -0.12, 0],
+    summon: [-1.05, -1.05, 0.95, 1.25, -0.7, -0.16, 0.2, 0, -0.24, -0.12],
+    charge: [1.15, 1.15, 0.55, 0.35, 0, -0.24, 0.12, 0.46, 0.32, 0.4],
+    slam: [-3.0, -3.0, 0.5, 0.35, 2.65, -0.35, 0.6, 0, -0.35, -0.25],
+  },
+  b_regent: {
+    charge: [0.9, 0.9, 0.2, 0.4, 0, -0.18, 0.25, 0.45, 0.65, 0.95],
+    volley: [-1.4, -1.4, 0.45, 0.4, -0.25, -0.22, 0.24, 0, -0.28, -0.42],
+    rain: [-2.8, -2.8, 0.7, 0.2, 1.2, -0.3, 0.22, 0, -0.48, -0.58],
+    ring: [-0.4, -0.4, 1.55, 0.2, 0, -0.34, 0.32, 0, -0.35, -0.25],
+    spiral: [-1.1, -1.1, 1.25, 0.3, 0, -0.12, 0.1, 0, -0.15, 0.25],
+  },
+  b_luminarch: {
+    beam: [-1.65, -1.65, -0.35, 0.05, 0, -0.16, 0.14, 0, 0.18, 0.14],
+    volley: [-1.6, -0.5, 0.25, 0.4, -0.35, -0.14, 0.22, 0, -0.1, 0],
+    spiral: [-1.1, -1.1, 1.45, 0.2, 0, -0.1, 0.08, 0, -0.18, 0],
+    ring: [-0.25, -0.25, 1.65, 0.1, 0, -0.16, 0.18, 0, -0.25, 0],
+    rain: [-3.1, -3.1, 0.55, 0.05, 1.2, -0.25, 0.25, 0, -0.45, -0.3],
+    teleport: [-0.65, -0.65, -0.45, 1.85, 0, 0, 0, 0, 0.35, 0.25],
+    summon: [-1.0, -1.0, 1.1, 0.8, -0.55, -0.16, 0.18, 0, -0.28, -0.15],
+  },
+  b_hart: {
+    charge: [0.85, 0.85, 0.3, 0.4, 0, -0.22, 0.18, 0.38, 0.52, 1.18],
+    slam: [-2.8, -2.8, 0.35, 0.3, 2.3, -0.42, 0.55, 0, -0.55, -0.68],
+    volley: [-1.4, -0.6, 0.2, 0.5, -0.2, -0.18, 0.22, 0, -0.25, -0.38],
+    ring: [-0.35, -0.35, 1.35, 0.25, 0, -0.2, 0.18, 0, -0.35, -0.45],
+    rain: [-2.9, -2.9, 0.45, 0.2, 1.3, -0.28, 0.2, 0, -0.52, -0.62],
+    spiral: [-1.0, -1.0, 1.15, 0.3, 0, -0.12, 0.08, 0, -0.18, -0.22],
+    teleport: [-0.5, -0.5, -0.25, 1.6, 0, 0.18, 0, 0, 0.38, 0.45],
+    summon: [-0.95, -0.95, 0.85, 0.9, -0.4, -0.24, 0.16, 0, -0.48, -0.52],
+  },
+  b_sovereign: {
+    slam: [-3.2, -3.2, 0.35, 0.2, 2.85, -0.38, 0.62, 0, -0.35, -0.25],
+    volley: [-1.85, -0.55, 0.28, 0.55, -0.35, -0.15, 0.22, 0, -0.08, 0],
+    ring: [-0.2, -0.2, 1.65, 0.15, 0, -0.16, 0.18, 0, -0.22, -0.1],
+    spiral: [-1.45, -0.75, 1.35, 0.35, 0, -0.1, 0.08, 0, -0.14, 0],
+    beam: [-1.65, -1.65, -0.32, 0.08, 0, -0.14, 0.16, 0, 0.12, 0.1],
+    rain: [-3.15, -3.15, 0.6, 0.1, 1.5, -0.24, 0.26, 0, -0.42, -0.28],
+    charge: [1.15, 1.15, 0.45, 0.35, 0, -0.25, 0.15, 0.45, 0.35, 0.55],
+    teleport: [-0.75, -0.75, -0.5, 1.85, 0, 0.06, 0, 0, 0.35, 0.2],
+    summon: [-1.25, -1.25, 1.15, 0.95, -0.65, -0.18, 0.2, 0, -0.28, -0.15],
+  },
+};
+/** Boss-themed ambient & telegraph particle accents: [primaryColor, accentColor, gravity, riseSpeed]. */
+const BOSS_FX: Record<string, readonly [number, number, number, number]> = {
+  b_colossus: [0x7dff5a, 0x47852f, -1.2, 0.8],
+  b_maw: [0xff8a2a, 0xe4d39a, 2.5, 0.6],
+  b_warden: [0x6ab8f6, 0xd0e6ff, -1.6, 1.0],
+  b_sporemother: [0x8af0d8, 0xe0b4ff, -0.8, 0.7],
+  b_regent: [0xfff0a0, 0x8aa2e0, -1.8, 1.2],
+  b_luminarch: [0xf4f0ff, 0xf070e0, -1.0, 1.0],
+  b_hart: [0xfff0d0, 0xd86af6, -1.4, 0.9],
+  b_sovereign: [0xffd27a, 0xffffff, -1.5, 1.1],
 };
 const POSE0: readonly number[] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+/** Snappy melee curve: brief anticipation wind-back -> explosive strike -> damped settle. */
+function atkCurve(rem: number): number {
+  if (rem <= 0) return 0;
+  const t = 1 - Math.min(1, rem / 0.3);
+  if (t < 0.22) return -0.28 * Math.sin((t / 0.22) * 1.5708);
+  if (t < 0.42) { const p = (t - 0.22) / 0.2; return -0.28 + 1.43 * (1 - (1 - p) * (1 - p)); }
+  const e = 1 - (t - 0.42) / 0.58;
+  return 1.15 * e * e * (3 - 2 * e);
+}
 // pose of the creature being drawn, set once by draw() and read by boxes() for every box list of that creature
-let cAmp = 0, cMv = 0, cAtk = 0, cPose = 0, cLook = 0, cWind = 0, cStrike = 0, cRage = 0, cAim = 0, cJaw = 0, cOpen = 0, cSpin = 0, cGal = 0, cFq = 16, cFa = 0.75, cBob = 0, cSky = 1, cBlk = 0, cFlash = 0, cEmul = 1, cGlow = 0, cPhz = 0;
+let cAmp = 0, cMv = 0, cAtk = 0, cPose = 0, cLook = 0, cWind = 0, cStrike = 0, cRage = 0, cAim = 0, cJaw = 0, cOpen = 0, cSpin = 0, cGal = 0, cFlinch = 0, cFq = 16, cFa = 0.75, cBob = 0, cSky = 1, cBlk = 0, cFlash = 0, cEmul = 1, cGlow = 0, cPhz = 0;
 let cP: readonly number[] = POSE0;
 /** World matrix of every box's joint in the model being drawn, so `par` children can ride on it. */
 const joints: THREE.Matrix4[] = [];
@@ -110,7 +200,10 @@ export class MobRender {
   }
 
   // ---- rendering ----
+  private fxClock = 0; private emitFx = false;
   render(batch: BoxBatch, list: readonly MobView[], alpha: number, time: number): void {
+    this.emitFx = !this.g.paused && (time - this.fxClock >= 0.055 || time < this.fxClock);
+    if (this.emitFx) this.fxClock = time;
     this.shadows.begin();
     for (const m of list) if (m.active) this.draw(batch, m, alpha, time, -1);
     for (let i = 0; i < CORPSES; i++) if (this.corpseT[i] < this.corpseDur[i]) this.draw(batch, this.corpses[i], alpha, this.corpseTime[i], i);
@@ -124,14 +217,17 @@ export class MobRender {
     const x = m.px + (m.x - m.px) * alpha, y = m.py + (m.y - m.py) * alpha, z = m.pz + (m.z - m.pz) * alpha;
     // a spawner may set yaw directly before the first tick (dev showcase, scripted spawns)
     if (m.age === 0) m.ry = m.pry = m.yaw;
-    const yaw = m.pry + (m.ry - m.pry) * alpha;
+    let yaw = m.pry + (m.ry - m.pry) * alpha;
     // boss body language is blended between ticks like position; a corpse shares its boss state, which is never ticked again
     const al = ci >= 0 ? 1 : alpha;
     let bWind = 0, bStrike = 0, bPitch = 0, bRoll = 0;
     if (b) { bWind = b.pwind + (b.wind - b.pwind) * al; bStrike = b.pstrike + (b.strike - b.pstrike) * al; bPitch = b.ppitch + (b.pitch - b.ppitch) * al; bRoll = b.proll + (b.roll - b.proll) * al; }
     cOpen = m.popen + (m.open - m.popen) * al;
     const sky = m.ls < 0 ? 1 : m.ls, blk = m.ls < 0 ? 0 : m.lb;
-    let flash = Math.min(1, Math.max(0, m.hurt / 0.22)), s = m.scale, emul = 1, glowAdd = 0, fall = 0, topple = 0, shake = 0, u = 0;
+    const hurtK = Math.min(1, Math.max(0, m.hurt / 0.22));
+    // damped spring flinch on hit: immediate recoil followed by a subtle forward settle
+    cFlinch = ci < 0 && hurtK > 0 ? Math.cos((1 - hurtK) * 3.927) * hurtK * hurtK : 0;
+    let flash = hurtK, s = m.scale, emul = 1, glowAdd = 0, fall = 0, topple = 0, shake = 0, u = 0;
     // spawn: creatures scale up from their feet in 0.2 s, bosses grow in over 1.4 s (while paused, e.g. the dev showcase, at full size)
     if (ci < 0 && !g.paused) {
       const age = m.age + alpha / 60;
@@ -156,19 +252,41 @@ export class MobRender {
       fall += m.sunk * (m.h - 0.45) * s;
     }
     const amp = Math.min(1, m.moving / 2.5) * 0.7;
-    // stretch and squash: bosses rise into a wind-up and flatten at the strike, and a gallop bounds
-    let q = 1, lift = 0;
+    // stretch and squash: bosses rise into a wind-up and flatten at the strike, hoppers coil/stretch, and hits compress briefly
+    let q = 1 - cFlinch * (b ? 0.045 : 0.12), lift = 0, mPitch = 0, mRoll = 0;
     cGal = 0;
     if (b && spec) {
-      q = 1 + bWind * 0.07 - bStrike * 0.13 + (spec.move === 'hover' ? Math.min(0.12, Math.abs(m.vy) * 0.005) : 0);
-      if (spec.gallop) { cGal = Math.max(0, Math.min(1, (m.moving - 11) / 5)); lift = cGal * Math.abs(Math.sin(m.anim * 0.6 + 1.1)) * 0.3; }
+      q *= 1 + bWind * 0.075 - bStrike * 0.135 + (spec.move === 'hover' ? Math.min(0.12, Math.abs(m.vy) * 0.005) : 0);
+      if (spec.move === 'hover' && ci < 0) lift += b.rage * 0.14 + Math.sin(time * (1.8 + b.rage * 1.6) + m.id) * (0.04 + b.rage * 0.05);
+      if (spec.gallop) { cGal = Math.max(0, Math.min(1, (m.moving - 11) / 5)); lift += cGal * Math.abs(Math.sin(m.anim * 0.6 + 1.1)) * 0.3; }
+    } else if (ci < 0) {
+      if (d.ai === 'flyer') {
+        let dy = m.ry - m.pry; dy -= Math.round(dy / 6.2832) * 6.2832;
+        mPitch = Math.max(-0.42, Math.min(0.42, m.vy * 0.08 - Math.min(0.18, m.moving * 0.035)));
+        mRoll = Math.max(-0.4, Math.min(0.4, -dy * 3.2 + Math.sin(time * 2.2 + m.id) * 0.06));
+        lift += Math.sin(time * 3.1 + m.id) * 0.055;
+      } else if (d.ai === 'fish') {
+        const sf = 5.5 + Math.min(6, m.moving * 2.2), sa = 0.08 + Math.min(0.14, m.moving * 0.05);
+        yaw += Math.sin(time * sf + m.id) * sa;
+        mPitch = Math.max(-0.38, Math.min(0.38, m.vy * 0.14));
+        mRoll = Math.sin(time * sf + m.id - 0.8) * sa * 0.7;
+      } else if (d.ai === 'hopper') {
+        if (!m.onGround) {
+          q *= 1 + Math.min(0.26, Math.abs(m.vy) * 0.042);
+          mPitch = Math.max(-0.32, Math.min(0.32, m.vy * 0.055));
+        } else {
+          q *= Math.max(0.7, 1 - m.sq * 0.25 - Math.sin(time * 5 + m.id) * 0.035 * Math.min(1, m.moving));
+        }
+      }
     }
-    if (b && (bPitch || bRoll)) {
-      // nose up or down and bank, turning about the middle of the body
-      const c = m.noclip ? m.h * 0.5 * s : 0;
-      eulB.set(-bPitch, yaw, bRoll); mBase.makeRotationFromEuler(eulB);
+    const totPitch = (b ? bPitch : mPitch) + cFlinch * (b ? 0.07 : 0.2);
+    const totRoll = b ? bRoll : mRoll;
+    if (!topple && (totPitch || totRoll)) {
+      // nose up or down and bank; airborne/aquatic bodies pivot about their centre, grounded bodies about their feet
+      const c = m.noclip || d.ai === 'flyer' || d.ai === 'fish' ? m.h * 0.5 * s : 0;
+      eulB.set(-totPitch, yaw, totRoll); mBase.makeRotationFromEuler(eulB);
       const e = mBase.elements;
-      mBase.setPosition(x + shake - c * e[4], y - fall + c - c * e[5], z - c * e[6]);
+      mBase.setPosition(x + shake - c * e[4], y - fall + lift * s + c - c * e[5], z - c * e[6]);
     } else {
       mBase.makeRotationY(yaw);
       if (topple) {
@@ -177,26 +295,59 @@ export class MobRender {
       }
       mBase.setPosition(x + shake, y - fall + lift * s, z);
     }
-    if (s !== 1 || q !== 1) { const w = s / Math.sqrt(q); mBase.scale(vS.set(w, s * q, w)); }
+    if (s !== 1 || q !== 1) { const w = s / Math.sqrt(Math.max(0.25, q)); mBase.scale(vS.set(w, s * q, w)); }
     this.shatter = u; this.scx = x; this.scy = y + m.h * 0.5 * s; this.scz = z;
-    cAmp = amp; cMv = Math.min(0.35, m.moving * 0.05); cAtk = m.atk > 0 ? Math.sin((m.atk / 0.3) * Math.PI) : 0;
+    cAmp = amp; cMv = Math.min(0.35, m.moving * 0.05); cAtk = atkCurve(m.atk);
     cSky = sky; cBlk = blk; cFlash = flash; cGlow = glowAdd; cFq = 16 / (1 + m.hw); cFa = 0.75 / (1 + m.hw * 0.4);
     if (b) {
-      cPose = b.ppose + (b.pose - b.ppose) * al; cWind = bWind; cStrike = bStrike; cRage = b.rage; cAim = b.paim + (b.aim - b.paim) * al; cSpin = b.pspin + (b.spin - b.pspin) * al; cPhz = Math.max(0, b.phase); cP = POSE[b.kind] ?? POSE0;
+      cPose = b.ppose + (b.pose - b.ppose) * al; cWind = bWind; cStrike = bStrike; cRage = b.rage; cAim = b.paim + (b.aim - b.paim) * al; cSpin = b.pspin + (b.spin - b.pspin) * al; cPhz = Math.max(0, b.phase);
+      cP = BOSS_POSE[d.key]?.[b.kind] ?? POSE[b.kind] ?? POSE0;
       cJaw = Math.max(cOpen, bWind * 0.7, bStrike); cBob = 0;
-      // the whole body flares as an attack gathers, and burns hotter in later phases
-      emul *= 1 + bWind * 1.2 + bStrike * 0.5 + b.rage * 0.4;
+      // the whole body flares as an attack gathers, and pulses hotter in later phases
+      emul *= 1 + bWind * 1.2 + bStrike * 0.5 + b.rage * (0.42 + 0.1 * Math.sin(time * 5 + m.id));
+      // throttled boss aura & telegraph particles (capped at ~18 Hz, 1-2 motes at a time)
+      if (this.emitFx && ci < 0) {
+        const fx = BOSS_FX[d.key];
+        if (fx) {
+          const cy = y + m.h * 0.55 * s, rad = Math.max(1.2, m.hw * 1.45 * s);
+          if (bWind > 0.5) {
+            const cnt = bWind > 0.8 ? 2 : 1;
+            for (let i = 0; i < cnt; i++) {
+              const ang = Math.random() * 6.2832, r = rad * (0.9 + Math.random() * 0.7), dy = (Math.random() - 0.5) * m.h * 0.7 * s;
+              const px = x + Math.cos(ang) * r, py = cy + dy, pz = z + Math.sin(ang) * r;
+              g.particles.spawn(px, py, pz, (x - px) * 1.6, (cy - py) * 1.4 + fx[3] * 0.4, (z - pz) * 1.6, 0.45, 0.14 + bWind * 0.06, i ? fx[1] : fx[0], 0.95, fx[2] * 0.25);
+            }
+          } else if (bStrike > 0.72) {
+            for (let i = 0; i < 2; i++) {
+              const ang = Math.random() * 6.2832, sp = 2.8 + Math.random() * 2.6;
+              g.particles.spawn(x, cy, z, Math.cos(ang) * sp, (Math.random() - 0.2) * 2.4 + fx[3], Math.sin(ang) * sp, 0.5, 0.16, i ? fx[1] : fx[0], 1, fx[2] * 0.5);
+            }
+          } else if (b.rage > 0.35 && Math.random() < 0.35) {
+            const ang = Math.random() * 6.2832, r = rad * (0.4 + Math.random() * 0.7);
+            g.particles.spawn(x + Math.cos(ang) * r, y + Math.random() * m.h * 0.8 * s, z + Math.sin(ang) * r, (Math.random() - 0.5) * 0.6, fx[3], (Math.random() - 0.5) * 0.6, 0.75, 0.12, Math.random() < 0.6 ? fx[0] : fx[1], 0.85, fx[2] * 0.3);
+          }
+        }
+      }
     } else {
       cPose = 0; cWind = 0; cStrike = 0; cRage = 0; cAim = 0; cSpin = time * 2.2; cPhz = 0; cP = POSE0; cJaw = cOpen;
       // walkers dip a little with every step
       cBob = d.ai === 'minion' || d.ai === 'flyer' || d.ai === 'fish' || d.ai === 'hopper' ? 0 : -Math.abs(Math.sin(m.anim)) * amp * 0.07 * Math.min(1, m.h);
     }
     cEmul = emul;
-    // grazing animals and townsfolk glance at a nearby player while their bodies keep wandering
+    // grazing animals and townsfolk glance at a nearby player; hostiles subtly track within 10 blocks
     cLook = 0;
-    if (ci < 0 && m.flee <= 0 && (d.ai === 'npc' || d.ai === 'passive')) {
-      const dx = g.player.x - x, dz = g.player.z - z, dist = Math.hypot(dx, dz);
-      if (dist < 7) { let a = Math.atan2(dx, dz) - yaw; a -= Math.round(a / 6.2832) * 6.2832; cLook = Math.max(-0.8, Math.min(0.8, a)) * Math.min(1, (7 - dist) / 3); }
+    if (ci < 0 && m.flee <= 0) {
+      if (d.ai === 'npc' || d.ai === 'passive') {
+        const dx = g.player.x - x, dz = g.player.z - z, dist = Math.hypot(dx, dz);
+        if (dist < 7) { let a = Math.atan2(dx, dz) - yaw; a -= Math.round(a / 6.2832) * 6.2832; cLook = Math.max(-0.8, Math.min(0.8, a)) * Math.min(1, (7 - dist) / 3); }
+      } else if (d.hostile) {
+        const dx = g.player.x - x, dz = g.player.z - z, dist = Math.hypot(dx, dz);
+        if (dist < 10) {
+          let a = Math.atan2(dx, dz) - yaw; a -= Math.round(a / 6.2832) * 6.2832;
+          const wt = b ? 0.55 * (1 - cPose * 0.6) : 0.75;
+          cLook = Math.max(-0.65, Math.min(0.65, a)) * Math.min(1, (10 - dist) / 3) * wt;
+        }
+      }
     }
     this.boxes(batch, m, parts, time, 0, 0);
     const sg = b ? b.segs : null, pg = b ? b.psegs : null, sp = spec ? spec.seg : undefined;
@@ -241,15 +392,122 @@ export class MobRender {
         case 'armB': rx = (m.noclip ? -Math.sin(ph * 1.3) * 0.08 + cMv : Math.sin(m.anim + ap) * amp * 0.8) + (P[1] + P[4] * cStrike) * cPose; rz = P[2] * cPose; break;
         case 'foreA': case 'foreB': rx = -(0.15 + P[3] * cPose * (1 - 0.7 * cStrike) + cAtk * 0.5); break;
         case 'body': rx = P[5] * cWind + P[6] * cStrike + P[7] * open + Math.sin(time * 1.2 + id) * 0.015; rz = Math.sin(m.anim) * amp * 0.06; break;
-        case 'head': rx = Math.sin(time * 1.3 + id + ap) * 0.06 - cAtk * 0.3 + P[8] * cPose - cStrike * 0.18; ry = cLook; break;
+        case 'head': rx = Math.sin(time * 1.3 + id + ap) * 0.06 - cAtk * 0.3 + P[8] * cPose - cStrike * 0.18 - cFlinch * 0.22; ry = cLook; break;
         case 'neck': rx = Math.sin(time * 1.1 + id + ap) * 0.04 + P[9] * cPose; ry = cLook * 0.5; break;
+        case 'neck2': rx = Math.sin(time * 1.25 + id + ap - 0.6) * 0.055 + P[9] * 0.65 * cPose - cWind * 0.28 + cStrike * 0.42 + open * 0.22 - cAtk * 0.22; ry = cLook * 0.45; break;
+        case 'breath': {
+          const mv = Math.min(1, m.moving * 0.25), bf = 2.2 + cRage * 2.4 + mv * 1.4, ba = 1 + cRage * 0.8 + mv * 0.45;
+          const bw = Math.sin(time * bf + id + ap), kk = part.k ?? 1;
+          oy += bw * 0.025 * ba; rx = bw * 0.022 * ba;
+          ps = 1 + bw * 0.024 * ba * kk; sy = 1 + bw * 0.018 * ba * kk;
+          break;
+        }
         case 'tail': ry = Math.sin(time * 4 + id + ap) * 0.45; break;
+        case 'tail2': {
+          const tf = 4 + Math.min(2.5, m.moving * 0.35) + cRage * 1.5;
+          ry = Math.sin(time * tf + id + ap - 1.15) * (0.68 + cMv * 0.6 + cStrike * 0.35);
+          rx = Math.sin(time * (tf * 0.5) + id + ap - 0.7) * 0.16 - cWind * 0.12 + cStrike * 0.2;
+          break;
+        }
+        case 'earA': {
+          const idle = Math.max(0, 1 - m.moving * 0.5 - Math.max(0, cAtk) - cPose);
+          const tw = Math.pow(Math.max(0, Math.sin(time * 2.1 + id * 1.7 + ap)), 12) * 0.32 * idle;
+          const sw = Math.min(0.65, m.moving * 0.12 + Math.max(0, cAtk) * 0.45 + cWind * 0.35 + cStrike * 0.45 + open * 0.4 + Math.max(0, cFlinch) * 0.5);
+          rx = -sw; rz = tw + sw * 0.35;
+          break;
+        }
+        case 'earB': {
+          const idle = Math.max(0, 1 - m.moving * 0.5 - Math.max(0, cAtk) - cPose);
+          const tw = Math.pow(Math.max(0, Math.sin(time * 2.1 + id * 1.7 + ap + 1.3)), 12) * 0.32 * idle;
+          const sw = Math.min(0.65, m.moving * 0.12 + Math.max(0, cAtk) * 0.45 + cWind * 0.35 + cStrike * 0.45 + open * 0.4 + Math.max(0, cFlinch) * 0.5);
+          rx = -sw; rz = -(tw + sw * 0.35);
+          break;
+        }
+        case 'footA': {
+          rx = -Math.max(0, -Math.cos(m.anim + ap)) * amp * 0.65 + Math.max(0, Math.sin(m.anim + ap - 0.5)) * amp * 0.35;
+          if (cGal) {
+            const gpar = par >= 0 && rig ? rig[par] : -1, fz = gpar >= 0 ? parts[gpar].p[2] : par >= 0 ? parts[par].p[2] : pp[2];
+            const gp = m.anim * 0.6 + (fz > 0 ? 0.3 : 2.5) + ap;
+            rx += (-Math.max(0, -Math.cos(gp)) * 0.6 + Math.max(0, Math.sin(gp - 0.5)) * 0.35 - rx) * cGal;
+          }
+          break;
+        }
+        case 'footB': {
+          rx = -Math.max(0, Math.cos(m.anim + ap)) * amp * 0.65 + Math.max(0, -Math.sin(m.anim + ap - 0.5)) * amp * 0.35;
+          if (cGal) {
+            const gpar = par >= 0 && rig ? rig[par] : -1, fz = gpar >= 0 ? parts[gpar].p[2] : par >= 0 ? parts[par].p[2] : pp[2];
+            const gp = m.anim * 0.6 + (fz > 0 ? 0 : 2.2) + ap;
+            rx += (-Math.max(0, -Math.cos(gp)) * 0.6 + Math.max(0, Math.sin(gp - 0.5)) * 0.35 - rx) * cGal;
+          }
+          break;
+        }
+        case 'crawlerA': {
+          const ca = m.anim * 1.45 + ap;
+          ry = Math.sin(ca) * amp * 0.55;
+          rz = -Math.max(0, Math.cos(ca)) * amp * 0.55 - Math.sin(ph * 2.0) * 0.035;
+          break;
+        }
+        case 'crawlerB': {
+          const ca = m.anim * 1.45 + ap;
+          ry = Math.sin(ca) * amp * 0.55;
+          rz = Math.max(0, -Math.cos(ca)) * amp * 0.55 + Math.sin(ph * 2.0) * 0.035;
+          break;
+        }
+        case 'finA': {
+          const ff = 4.2 + Math.min(8, m.moving * 2.8), fa = 0.22 + Math.min(0.45, m.moving * 0.14);
+          rz = Math.sin(time * ff + id + ap) * fa; ry = Math.cos(time * ff + id + ap) * fa * 0.65;
+          break;
+        }
+        case 'finB': {
+          const ff = 4.2 + Math.min(8, m.moving * 2.8), fa = 0.22 + Math.min(0.45, m.moving * 0.14);
+          rz = -Math.sin(time * ff + id + ap) * fa; ry = -Math.cos(time * ff + id + ap) * fa * 0.65;
+          break;
+        }
+        case 'tendril': {
+          const tw = 2.4 + cRage * 2.2 + cWind * 1.8, ta = 0.22 + cWind * 0.35 + cStrike * 0.55 + cRage * 0.25;
+          rx = Math.sin(time * tw + id + ap) * ta + cStrike * 0.32 - cWind * 0.18;
+          rz = Math.cos(time * (tw * 0.83) + id + ap + 0.7) * ta * 0.85;
+          break;
+        }
+        case 'tendril2': {
+          const tw = 2.4 + cRage * 2.2 + cWind * 1.8, ta = 0.22 + cWind * 0.35 + cStrike * 0.55 + cRage * 0.25;
+          rx = Math.sin(time * tw + id + ap - 1.1) * (ta * 1.45) + cStrike * 0.45 - cWind * 0.22;
+          rz = Math.cos(time * (tw * 0.83) + id + ap - 0.4) * (ta * 1.25);
+          break;
+        }
         case 'cape': rx = 0.12 + Math.min(1, m.moving / 3) * 0.55 + Math.sin(time * 2.5 + id + ap) * 0.05; break;
         // wings beat slower and shallower the bigger the creature, and fold up and back in a dive
         case 'wingA': rz = Math.sin(time * cFq + id + ap) * cFa * (1 - 0.8 * open) - 0.5 * open; ry = -0.55 * open; break;
         case 'wingB': rz = -Math.sin(time * cFq + id + ap) * cFa * (1 - 0.8 * open) + 0.5 * open; ry = 0.55 * open; break;
         case 'wingA2': rz = Math.sin(time * cFq + id + ap - 1) * cFa * 0.8 * (1 - 0.8 * open) + 0.12 + 1.1 * open; break;
         case 'wingB2': rz = -Math.sin(time * cFq + id + ap - 1) * cFa * 0.8 * (1 - 0.8 * open) - 0.12 - 1.1 * open; break;
+        case 'wingA3': rz = Math.sin(time * cFq + id + ap - 2.0) * cFa * 0.65 * (1 - 0.85 * open) + 0.08 + 0.85 * open; ry = -0.35 * open; break;
+        case 'wingB3': rz = -Math.sin(time * cFq + id + ap - 2.0) * cFa * 0.65 * (1 - 0.85 * open) - 0.08 - 0.85 * open; ry = 0.35 * open; break;
+        case 'orbitX': rx = cSpin + ap; rz = Math.sin(cSpin * 0.5 + ap) * 0.25 * (1 - cAim); os = 1 - 0.45 * cAim; break;
+        case 'orbitY': ry = cSpin + ap; rx = Math.sin(cSpin * 0.4 + ap) * 0.2 * (1 - cAim); os = 1 - 0.45 * cAim; break;
+        case 'orbitZ': rz = cSpin + ap; ry = Math.cos(cSpin * 0.5 + ap) * 0.25 * (1 - cAim); os = 1 - 0.45 * cAim; break;
+        case 'bloom': {
+          const bl = cWind * 0.42 + cStrike * 0.55 + cRage * 0.28 + Math.sin(ph * 2.2) * 0.04, o = part.o;
+          os = 1 + bl * 0.55 * (part.k ?? 1);
+          if (o) {
+            const ol = Math.hypot(o[0], o[2]);
+            if (ol > 0.01) { rx = (o[2] / ol) * bl * 0.55; rz = -(o[0] / ol) * bl * 0.55; } else rx = bl * 0.45;
+          } else rx = bl * 0.45;
+          break;
+        }
+        case 'recoil': {
+          const imp = cAtk * 0.55 + cStrike * 0.75 - cWind * 0.32;
+          oz = imp * 0.32; rx = -imp * 0.22;
+          break;
+        }
+        case 'shudder': {
+          const sh = 0.008 + cWind * 0.085 + cRage * 0.032 + Math.max(0, cFlinch) * 0.06;
+          ox = Math.sin(time * 47 + id * 3.1 + ap) * sh;
+          oy += Math.cos(time * 53 + id * 2.3 + ap) * sh * 0.75;
+          oz = Math.sin(time * 41 + id * 4.7 + ap) * sh;
+          rz = Math.sin(time * 37 + id + ap) * sh * 1.4;
+          break;
+        }
         case 'claw': rx = 1.25 - open * 1.9; break;
         case 'bob': oy += Math.sin(time * 2.2 + id + ap) * 0.12; break;
         case 'drift': oy += Math.sin(ph * 1.1) * 0.18; ox = Math.sin(ph * 0.7 + 1.3) * 0.12; oz = Math.cos(ph * 0.6) * 0.12; break;

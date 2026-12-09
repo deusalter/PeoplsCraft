@@ -17,12 +17,12 @@ export const MAP_TONES: Record<MapKind, readonly [face: Colour, edge: Colour]> =
   stone: ['stone.face', 'stone.sh'],
   snow: ['salt', 'stone.lt'],
   settlement: ['timber.sh', 'timber.pit'],
-  unknown: ['clay.face', 'clay.sh'],
+  unknown: ['root.1', 'root.0'],
 };
 
 /** The lit tone of each kind, for a cell of it whose neighbour above or to the left stands lower: the light falls on it. */
 export const MAP_LIT: Record<MapKind, Colour> = {
-  water: 'arm', sand: 'salt', grass: 'growth.lt', forest: 'growth', stone: 'stone.lt', snow: 'salt', settlement: 'timber.face', unknown: 'clay.face',
+  water: 'arm', sand: 'salt', grass: 'growth.lt', forest: 'growth', stone: 'stone.lt', snow: 'salt', settlement: 'timber.face', unknown: 'root.1',
 };
 
 /** Water beside land: the shallows, a band one cell wide along every shore. */
@@ -78,6 +78,20 @@ for (let i = 1; i < 4; i++) turns.push(quarter(turns[i - 1]));
 /** One's own arrow facing north, east, south and west. */
 export const OWN_ARROW: PixelMap[] = turns.map((rows, i) => pixmap({ rows, key: { K: 'root.0', c: 'tint' } }, `chart.arrow.${i}`));
 
+/** A crosshair mark for the recenter button, drawn in ink to match the stone zoom buttons. */
+export const CENTER_MARK = coded([
+  '.........',
+  '....I....',
+  '..IIIII..',
+  '.I..I..I.',
+  '.I.....I.',
+  'III.I.III',
+  '.I.....I.',
+  '.I..I..I.',
+  '..IIIII..',
+  '....I....',
+], 'chart.center');
+
 /** The mouth, where arrivals come up: a ring of dressed stone round the dark. */
 export const MOUTH_MARK = coded([
   '.KKKKK.',
@@ -104,7 +118,23 @@ const HOOK: Mark = [[0, 0, 'growth.dk'], [1, 0, 'growth.dk'], [1, 1, 'growth.dk'
 const BLADE: Mark = [[0, 0, 'growth.dk'], [0, 1, 'growth.dk']];
 
 /** A fir seen from above, 3 by 4, for cold ground. */
-const FIR: Mark = [[1, 0, 'growth.dk'], [0, 1, 'growth.dk'], [1, 1, 'growth.dk'], [2, 1, 'root.1'], [0, 2, 'growth.dk'], [1, 2, 'growth.dk'], [2, 2, 'root.1'], [1, 3, 'root.1']];
+const FIR: Mark = [
+  [1, 0, 'growth'],
+  [0, 1, 'growth.dk'], [1, 1, 'growth'], [2, 1, 'growth.dk'],
+  [0, 2, 'growth.dk'], [1, 2, 'growth.dk'], [2, 2, 'root.1'],
+  [1, 3, 'root.1'],
+];
+/** Canopy crowns seen from above, in two sizes so narrower woods still carry foliage. */
+const CROWN_BIG: Mark = [
+  [1, 0, 'growth.lt'], [2, 0, 'growth'],
+  [0, 1, 'growth.lt'], [1, 1, 'growth'], [2, 1, 'growth'], [3, 1, 'root.1'],
+  [1, 2, 'growth'], [2, 2, 'root.1'],
+];
+const CROWN_SMALL: Mark = [
+  [1, 0, 'growth.lt'],
+  [0, 1, 'growth'], [1, 1, 'growth'], [2, 1, 'root.1'],
+  [1, 2, 'root.1'],
+];
 /** A crack in rock: a step of stone.sh 3 long. */
 const CRACK: Mark = [[0, 0, 'stone.sh'], [1, 0, 'stone.sh'], [1, 1, 'stone.sh'], [2, 1, 'stone.sh']];
 const CRACK_UP: Mark = [[0, 1, 'stone.sh'], [1, 1, 'stone.sh'], [1, 0, 'stone.sh'], [2, 0, 'stone.sh']];
@@ -124,13 +154,8 @@ export const MAP_TEXTURE: Partial<Record<MarkKind, Texture>> = {
   grass: { px: 8, py: 6, mark: TUFT, marks: [TUFT, HOOK, BLADE], jitter: 3, bare: 3 },
   // A grain of darker sand.
   sand: { px: 6, py: 6, mark: [[0, 0, 'clay.sh']] },
-  // A crown 5 by 4 seen from above: growth, its top left unit lit, its foot and right side in the shade of root.1.
-  forest: { px: 7, py: 7, mark: [
-    [1, 0, 'growth.lt'], [2, 0, 'growth'], [3, 0, 'growth'],
-    [0, 1, 'growth.lt'], [1, 1, 'growth'], [2, 1, 'growth'], [3, 1, 'growth'], [4, 1, 'growth'],
-    [0, 2, 'growth'], [1, 2, 'growth'], [2, 2, 'growth'], [3, 2, 'growth'], [4, 2, 'root.1'],
-    [1, 3, 'root.1'], [2, 3, 'root.1'], [3, 3, 'root.1'],
-  ] },
+  // Layered canopy crowns seen from above, sunlit on the top left and shaded in root.1.
+  forest: { px: 6, py: 5, mark: CROWN_BIG, marks: [CROWN_BIG, CROWN_SMALL], jitter: 1 },
   // A ripple: a dash of arm.lt 3 long.
   water: { px: 8, py: 6, mark: [[0, 0, 'arm.lt'], [1, 0, 'arm.lt'], [2, 0, 'arm.lt']] },
 };

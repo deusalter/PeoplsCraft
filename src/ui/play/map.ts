@@ -63,7 +63,7 @@ export const TONES: readonly (readonly GroundTone[])[] = [
     { face: 'timber.hi', lit: 'salt', edge: 'timber.face', height: 1, marks: g8('sand') },
     { face: 'growth', lit: 'growth.lt', edge: 'growth.dk', height: 2, marks: g8('grass') },
     { face: 'growth.dk', lit: 'growth', edge: 'root.1', height: 3, marks: g8('forest') },
-    { face: 'stone.lt', lit: 'salt', edge: 'stone.face', height: 4, marks: g8('cold') },
+    { face: 'stone.lt', lit: 'stone.hi', edge: 'stone.sh', height: 4, marks: g8('cold') },
     { face: 'stone.face', lit: 'stone.lt', edge: 'stone.sh', height: 5, marks: g8('stone') },
     { face: 'clay.dk', lit: 'clay.sh', edge: 'clay.pit', height: 2 },
     { face: 'salt', lit: 'salt', edge: 'stone.lt', height: 6, marks: g8('snow') },
@@ -259,33 +259,42 @@ export function mapWindow(g: PlayGame, close: () => void): PlayWindow {
   const inPlan = (x: number, z: number): boolean => !!m.plan?.rooms.some((r) => r.entered && x >= r.x - 2 && x <= r.x + r.w + 2 && z >= r.z - 2 && z <= r.z + r.d + 2);
 
   function rows(list: ChartThing[]): MapRow[] {
+    const distOf = (x: number, z: number): string | undefined => {
+      if (!m.me || (!isStore() && realm() !== g.dim)) return undefined;
+      return `${Math.round(Math.hypot(x - m.me.x, z - m.me.z))}m`;
+    };
     const crew = list.filter((t) => (t.kind === 'me' || t.kind === 'friend') && (!isStore() || inPlan(t.x, t.z)))
       .sort((a, b) => Number(b.kind === 'me') - Number(a.kind === 'me'));
-    const crewRows: MapRow[] = crew.map((t) => ({ id: `row:map.${t.kind === 'me' ? 'self' : 'friend.' + (t.id ?? t.seat)}`, name: t.name, colour: undefined, thing: t, at: { x: t.x, z: t.z } }));
+    const crewRows: MapRow[] = crew.map((t) => ({
+      id: `row:map.${t.kind === 'me' ? 'self' : 'friend.' + (t.id ?? t.seat)}`, name: t.name, colour: undefined,
+      dist: t.kind === 'me' ? undefined : distOf(t.x, t.z), group: 'crew', thing: t, at: { x: t.x, z: t.z },
+    }));
     if (isStore()) return crewRows;
     // places: beds first, then where one fell, then gates and the rest, as the chart draws them
     const order: Record<string, number> = { bed: 0, fall: 1, place: 2 };
     const places = list.filter((t) => t.kind in order).sort((a, b) => order[a.kind] - order[b.kind] || Number(b.mine ?? 0) - Number(a.mine ?? 0));
     const placeRows: MapRow[] = places.map((t, i) => ({
       id: `row:map.${t.kind}.${i}`, name: t.kind === 'place' && t.grey ? t.name.replace(` ${tx('map.ui:killed')}`, '') : t.name,
-      note: t.grey ? tx('map.ui:killed') : undefined, thing: t, at: { x: t.x, z: t.z },
+      note: t.grey ? tx('map.ui:killed') : undefined, dist: distOf(t.x, t.z), group: 'place', thing: t, at: { x: t.x, z: t.z },
     }));
     // each held stone heads the places, with the road's mark, saying how many are still to come by its roads: the
     // numbers on the chart's road marks had nothing that said what they counted
     const heldRows: MapRow[] = m.held.map((h, i) => ({
       id: `row:map.held.${i}`, name: tx('ui.crew:held_row', { n: h.roads.reduce((a, r) => a + r.pending, 0) }),
-      thing: { kind: 'road', x: h.x, z: h.z, name: h.name }, at: { x: h.x, z: h.z },
+      dist: distOf(h.x, h.z), group: 'place', thing: { kind: 'road', x: h.x, z: h.z, name: h.name }, at: { x: h.x, z: h.z },
     }));
     placeRows.unshift(...heldRows);
     // the marks set on this chart, after the crew, each with the mark the chart draws, so that one can be found again
-    const markRows: MapRow[] = list.filter((t) => t.kind === 'mark').map((t) => ({ id: `row:map.mark.${t.id}`, name: t.name, thing: t, at: { x: t.x, z: t.z } }));
+    const markRows: MapRow[] = list.filter((t) => t.kind === 'mark').map((t) => ({
+      id: `row:map.mark.${t.id}`, name: t.name, dist: distOf(t.x, t.z), group: 'mark', thing: t, at: { x: t.x, z: t.z },
+    }));
     const room = Math.max(1, LIST_ROWS - crewRows.length - markRows.length);
     let shown = placeRows;
     if (!allPlaces && placeRows.length > room) {
       shown = placeRows.slice(0, room - 1);
-      shown.push({ id: 'row:map.more', name: tx('ui.crew:more_places', { n: placeRows.length - shown.length }), more: true });
+      shown.push({ id: 'row:map.more', name: tx('ui.crew:more_places', { n: placeRows.length - shown.length }), group: 'place', more: true });
     }
-    if (shown.length && crewRows.length) shown[shown.length - 1] = { ...shown[shown.length - 1], rule: true };
+    if (shown.length && (crewRows.length || markRows.length)) shown[shown.length - 1] = { ...shown[shown.length - 1], rule: true };
     if (markRows.length && crewRows.length) crewRows[crewRows.length - 1] = { ...crewRows[crewRows.length - 1], rule: true };
     return [...shown, ...crewRows, ...markRows];
   }
@@ -331,10 +340,20 @@ export function mapWindow(g: PlayGame, close: () => void): PlayWindow {
     if (n === zoomI[k]) return;
     zoomI[k] = n; refresh(); ui?.invalidate();
   };
+  const recenter = (): void => {
+    if (m.me && (isStore() || realm() === g.dim)) {
+      pan = { x: Math.round(m.me.x), z: Math.round(m.me.z) };
+      chosenId = 'row:map.self';
+    } else {
+      pan = null; home = null; fit();
+    }
+    ui?.invalidate();
+  };
   const keyed = (e: KeyEv): boolean => {
     if (e.code === 'KeyM') { close(); return true; }
     if (e.key === '+' || e.key === '=') { zoomBy(1); return true; }
     if (e.key === '-') { zoomBy(-1); return true; }
+    if (e.code === 'KeyC' || e.code === 'Space') { recenter(); return true; }
     const n = Number(e.key);
     if (n >= 1 && n <= 8 && !isStore()) { kind = n - 1; ui?.invalidate(); return true; }
     const d: Record<string, [number, number]> = { ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, -16], ArrowDown: [0, 16] };
@@ -373,10 +392,12 @@ export function mapWindow(g: PlayGame, close: () => void): PlayWindow {
         words: {
           pointAt: !isStore() && m.me && realm() === g.dim ? under(Math.round(m.me.x), Math.round(m.me.z), null) : tx('ui.crew:point_at'), farther: tx('ui.crew:farther'), farthest: tx('ui.crew:farthest'), closer: tx('ui.crew:closer'), closest: tx('ui.crew:closest'),
           mark: tx('ui.crew:mark'), remove: tx('ui.crew:remove'), kinds: ['point', 'house', 'danger', 'store', 'stone', 'gate', 'ore', 'path'].map((k) => tx(`mark.name:${k}`)),
+          center: g.social.list().find((f) => f.self)?.name || tx('ui.crew:roster_where'),
         },
         onTab: (i) => { const t = shownTabs[i]; if (t && t.key !== null) setTab(t.key); },
         onPan: (x, zz) => { pan = { x: Math.round(x), z: Math.round(zz) }; u.invalidate(); },
         onZoom: zoomBy,
+        onCenter: recenter,
         onChoose: (k) => choose(rs[k]),
         onKind: (k) => { kind = k; u.invalidate(); },
         onMark: (x, zz) => { const d = realm(); if (d >= 0) g.session.send({ t: 'mark', d, x, z: zz, i: kind }); },
