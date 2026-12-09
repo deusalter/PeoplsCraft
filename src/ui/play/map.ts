@@ -131,22 +131,60 @@ export function mapWindow(g: PlayGame, close: () => void): PlayWindow {
     const d = realm(), c = m.centre, reach = (CHART_W / 2) * ZOOMS[0];
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
     const take = (x: number, z: number): void => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); };
-    const cells: [number, number][] = [];
-    for (let cz = Math.floor((c.z - reach) / CELL); cz <= Math.floor((c.z + reach) / CELL); cz++)
-      for (let cx = Math.floor((c.x - reach) / CELL); cx <= Math.floor((c.x + reach) / CELL); cx++)
-        if (g.rpg.known.has(d, cx, cz)) cells.push([cx, cz]);
+    const cx0 = Math.floor((c.x - reach) / CELL), cx1 = Math.floor((c.x + reach) / CELL);
+    const cz0 = Math.floor((c.z - reach) / CELL), cz1 = Math.floor((c.z + reach) / CELL);
+    const gw = cx1 - cx0 + 1, gh = cz1 - cz0 + 1;
+    // 0: unknown, 1: known, 2: joined to the crew
+    const grid = new Uint8Array(gw * gh);
+    let anyKnown = false;
+    for (let cz = cz0; cz <= cz1; cz++) {
+      const row = (cz - cz0) * gw;
+      for (let cx = cx0; cx <= cx1; cx++) if (g.rpg.known.has(d, cx, cz)) { grid[row + (cx - cx0)] = 1; anyKnown = true; }
+    }
     const crew: [number, number][] = [];
     if (m.me && realm() === g.dim) crew.push([m.me.x, m.me.z]);
     for (const f of m.friends) if (Math.abs(f.x - c.x) <= reach && Math.abs(f.z - c.z) <= reach) crew.push([f.x, f.z]);
-    const near = (a: [number, number], b: [number, number]): boolean => Math.abs(a[0] - b[0]) <= 3 && Math.abs(a[1] - b[1]) <= 3;
-    const seeds = cells.filter((q) => crew.some(([x, z]) => near(q, [Math.floor(x / CELL), Math.floor(z / CELL)])));
-    let taken = cells;
-    if (seeds.length) {
-      const joined = new Set(seeds), todo = [...seeds];
-      while (todo.length) { const q = todo.pop()!; for (const r of cells) if (!joined.has(r) && near(q, r)) { joined.add(r); todo.push(r); } }
-      taken = cells.filter((q) => joined.has(q));
+    if (anyKnown) {
+      const todo: number[] = [];
+      for (const [x, z] of crew) {
+        const px = Math.floor(x / CELL) - cx0, pz = Math.floor(z / CELL) - cz0;
+        const xA = Math.max(0, px - 3), xB = Math.min(gw - 1, px + 3);
+        const zA = Math.max(0, pz - 3), zB = Math.min(gh - 1, pz + 3);
+        for (let lz = zA; lz <= zB; lz++) {
+          const row = lz * gw;
+          for (let lx = xA; lx <= xB; lx++) {
+            const k = row + lx;
+            if (grid[k] === 1) { grid[k] = 2; todo.push(k); }
+          }
+        }
+      }
+      if (todo.length) {
+        let head = 0;
+        while (head < todo.length) {
+          const k = todo[head++];
+          const lx = k % gw, lz = (k - lx) / gw;
+          const cx = cx0 + lx, cz = cz0 + lz;
+          take(cx * CELL, cz * CELL); take((cx + 1) * CELL, (cz + 1) * CELL);
+          const xA = Math.max(0, lx - 3), xB = Math.min(gw - 1, lx + 3);
+          const zA = Math.max(0, lz - 3), zB = Math.min(gh - 1, lz + 3);
+          for (let nz = zA; nz <= zB; nz++) {
+            const row = nz * gw;
+            for (let nx = xA; nx <= xB; nx++) {
+              const nk = row + nx;
+              if (grid[nk] === 1) { grid[nk] = 2; todo.push(nk); }
+            }
+          }
+        }
+      } else {
+        for (let lz = 0; lz < gh; lz++) {
+          const row = lz * gw, cz = cz0 + lz;
+          for (let lx = 0; lx < gw; lx++) if (grid[row + lx] === 1) {
+            const cx = cx0 + lx;
+            take(cx * CELL, cz * CELL); take((cx + 1) * CELL, (cz + 1) * CELL);
+          }
+        }
+      }
     }
-    for (const [cx, cz] of taken) { take(cx * CELL, cz * CELL); take((cx + 1) * CELL, (cz + 1) * CELL); }
     for (const [x, z] of crew) take(x, z);
     if (x0 > x1) return;
     const half = Math.max(x1 - x0, z1 - z0) / 2, room = CHART_W / 2 - 4;
