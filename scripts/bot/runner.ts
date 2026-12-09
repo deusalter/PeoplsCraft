@@ -159,7 +159,7 @@ interface Server { proc: ChildProcess | null; base: string; logs: string[] }
 function startServer(data: string, extra: string[], port = 0): Promise<Server> {
   const logs: string[] = [];
   const proc = spawn(process.execPath, [join(out, 'server', 'main.js'), '--data', data, '--port', String(port), '--host', '127.0.0.1', '--harness', '--cheats', '--max-players', '32', ...extra],
-    { cwd: out, stdio: ['ignore', 'pipe', 'pipe'] });
+    { cwd: out, stdio: process.platform === 'win32' ? ['ignore', 'pipe', 'pipe', 'ipc'] : ['ignore', 'pipe', 'pipe'] });
   return new Promise((ok, no) => {
     const t = setTimeout(() => no(new Error('the server did not say where it listens:\n' + logs.join(''))), 30000);
     const read = (b: Buffer): void => {
@@ -176,7 +176,8 @@ async function stopServer(s: Server): Promise<number | null> {
   if (!proc) return 0;
   if (proc.exitCode !== null) return proc.exitCode;
   const gone = new Promise<number | null>((ok) => proc.once('exit', (c) => ok(c)));
-  proc.kill('SIGTERM');
+  if (process.platform === 'win32' && proc.connected) proc.send('shutdown');
+  else proc.kill('SIGTERM');
   const code = await Promise.race([gone, new Promise<'late'>((ok) => setTimeout(() => ok('late'), 15000))]);
   if (code === 'late') { proc.kill('SIGKILL'); await gone; return null; }
   return code;
