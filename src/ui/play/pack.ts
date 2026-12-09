@@ -14,7 +14,7 @@ import { type PackView, packScreen } from '../kit/screens/play/packview';
 import { statesModel } from '../models/states';
 import type { PlayGame } from './game';
 import { GameHand } from './hand';
-import type { PlayWindow } from './host';
+import { type PlayWindow, sendClosed } from './host';
 import { gridView, makingSource, makingState } from './making';
 
 export type PackTab = 'body' | 'states' | 'making' | null;
@@ -157,7 +157,7 @@ export function packWindow(g: PlayGame, tab: PackTab, opens: PackOpens): PlayWin
     },
     // a state's time is shown in whole seconds, so the pack is built again once a second while one runs
     rev: () => `${g.inv.rev}|${g.stats.points}|${g.stats.level}|${g.stats.xp}|${g.rpg.rev.ps}|${g.stats.buffs.size ? Math.floor(performance.now() / 1000) : 0}|${local}|${g.flags.size}`,
-    closed: (why, next) => { if (why === 'esc' || why === 'key') g.invc.send({ o: 'close' }); else if (why === 'cover') g.invc.send({ o: 'tidy', cover: !!next?.page }); },
+    closed: sendClosed((op) => g.invc.send(op)),
     outside: () => hand.dropHeld(),
   };
 }

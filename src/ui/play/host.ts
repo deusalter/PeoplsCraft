@@ -27,6 +27,17 @@ export interface PlayWindow {
   page?: true;
 }
 
+/** What a window sends the host as it comes down (WIRING 1.4): `close` when it is shut, or when it gives way to a window
+ *  that is not a page, since nothing but a page is ever left for the window under it; `tidy` while a page lies over
+ *  it. A page giving way sends `tidy`, as the window it was opened from may be the one that comes back. A chest given
+ *  way to the map once stayed open on the host, and the pack opened after it moved a Shift-pressed stack into it. */
+export function sendClosed(send: (op: { o: 'close' } | { o: 'tidy'; cover: boolean }) => unknown, page = false): NonNullable<PlayWindow['closed']> {
+  return (why, next) => {
+    if (why === 'esc' || why === 'key' || (why === 'cover' && !page && !next?.page)) send({ o: 'close' });
+    else if (why === 'cover') send({ o: 'tidy', cover: !!next?.page });
+  };
+}
+
 export interface PlayMenu {
   name: string;
   build(ui: Ui): Node;

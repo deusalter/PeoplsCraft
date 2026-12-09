@@ -9,7 +9,7 @@ import type { Colour } from '../kit/palette';
 import { type SkillNodeView, type SkillTreeView, type SkillsView, skillsScreen } from '../kit/screens/books/skills';
 import { type SkillsModel, skillsModel } from '../models/skills';
 import type { PlayGame } from './game';
-import type { PlayWindow } from './host';
+import { type PlayWindow, sendClosed } from './host';
 
 /** The thing each tree's tab and each node is drawn with: an item of the world that does the work it names. */
 export const TREE_ICON: Record<TreeKey, string> = { melee: 'iron_sword', ranged: 'wood_bow', magic: 'stone_staff', summon: 'iron_totem', cut: 'iron_pickaxe' };
@@ -112,7 +112,7 @@ export function skillsWindow(g: PlayGame): PlayWindow {
     name: 'skills',
     build: (ui: Ui): Node => skillsScreen(view(ui), ui),
     rev: () => `${g.inv.rev}|${g.stats.sk}|${g.stats.sl}|${g.stats.level}|${g.social.rosterRev}|${local}`,
-    closed: (why, next) => { if (why === 'esc' || why === 'key') g.invc.send({ o: 'close' }); else if (why === 'cover') g.invc.send({ o: 'tidy', cover: !!next?.page }); },
+    closed: sendClosed((op) => g.invc.send(op)),
   };
   return w;
 }

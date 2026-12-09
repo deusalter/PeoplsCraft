@@ -25,7 +25,7 @@ import { GameHand } from './hand';
 import { gridView, makingSource, makingState } from './making';
 import { itemTip } from './stack';
 import { TONE } from './tones';
-import type { PlayWindow } from './host';
+import { type PlayWindow, sendClosed } from './host';
 import type { BlockEnt } from '../../sim/voxels';
 
 /** The words of the pack block under every container. */
@@ -47,7 +47,7 @@ export function containerWindow(g: PlayGame, name: string, hand: GameHand, sig: 
       return view(bench, ui);
     },
     rev: () => `${g.inv.rev}|${sig()}|${local.n}`,
-    closed: (why, next) => { if (why === 'esc' || why === 'key') g.invc.send({ o: 'close' }); else if (why === 'cover') g.invc.send({ o: 'tidy', cover: !!next?.page }); },
+    closed: sendClosed((op) => g.invc.send(op)),
     outside: () => hand.dropHeld(),
   };
 }

@@ -126,3 +126,51 @@ test('a press leaves no hidden focus that takes Enter, Space, or 1 to 9 and Q aw
     assert.deepEqual(b.errors, []);
   } finally { await b.close(); }
 });
+
+test('a chest given way to the map is let go on the host, so the pack opened after moves nothing into it', { timeout: 180 * S }, async () => {
+  const b = await inWorld('uikeys2');
+  const { page: p } = b;
+  try {
+    const at = await p.evaluate(async () => {
+      await T.cmd('god'); await T.cmd('time day'); await T.cmd('caps 0 0'); await T.cmd('clearmobs'); await T.cmd('give iron_ore 5'); await T.run(300);
+      const pl = (T.game as unknown as { player: { x: number; y: number; z: number } }).player;
+      const x = Math.floor(pl.x), z = Math.floor(pl.z), y = Math.floor(pl.y);
+      await T.cmd(`fill ${x - 3} ${y - 1} ${z - 4} ${x + 3} ${y - 1} ${z + 2} stone`);
+      await T.cmd(`fill ${x - 3} ${y} ${z - 4} ${x + 3} ${y + 3} ${z + 2} air`);
+      await T.cmd(`tp ${x + 0.5} ${y + 0.01} ${z + 0.5}`);
+      await T.cmd(`fill ${x} ${y} ${z - 2} ${x} ${y} ${z - 2} chest`);
+      await T.run(300);
+      return [x, y, z - 2];
+    });
+    // the chest by a right press on it, as a player opens it
+    await p.evaluate(async ([x, y, z]) => {
+      const t = T as unknown as { game: { player: { x: number; y: number; z: number; eye: number; yaw: number; pitch: number } }; grab(on: boolean): void; click(b: number, down: boolean): void };
+      const pl = t.game.player, dx = x + 0.5 - pl.x, dy = y + 0.5 - (pl.y + pl.eye), dz = z + 0.5 - pl.z;
+      pl.yaw = Math.atan2(-dx, -dz); pl.pitch = Math.atan2(dy, Math.hypot(dx, dz));
+      t.grab(true); await T.run(100); t.click(2, true); await T.run(60); t.click(2, false);
+      await T.until(() => T.ui.open().window !== null, 5000); await T.run(300);
+    }, at);
+    assert.equal((await p.evaluate(() => T.ui.open())).window, 'chest');
+    const ore = (): Promise<number> => p.evaluate(() => T.ui.slots('pack').concat(T.ui.slots('bar')).filter((s) => s.key === 'iron_ore').reduce((a, s) => a + s.n, 0));
+    const hostWin = (): Promise<unknown> => p.evaluate(() => JSON.parse(JSON.stringify(T.game.invc.window ?? null)));
+    // a page laid over the chest and left again gives the chest back, still open on the host
+    await key(p, 'KeyG');
+    assert.equal((await p.evaluate(() => T.ui.open())).window, 'journal');
+    await key(p, 'KeyG');
+    assert.equal((await p.evaluate(() => T.ui.open())).window, 'chest');
+    assert.equal((await hostWin() as { mode?: string } | null)?.mode, 'chest', 'the chest is still open on the host after the journal');
+    await key(p, 'KeyM');
+    assert.equal((await p.evaluate(() => T.ui.open())).window, 'map');
+    assert.equal(await hostWin(), null, 'the chest is let go on the host when the map takes its place');
+    await key(p, 'Escape');
+    assert.equal((await p.evaluate(() => T.ui.open())).window, null);
+    assert.equal(await hostWin(), null, 'the host holds no window once the map is closed');
+    await key(p, 'KeyE');
+    assert.equal((await p.evaluate(() => T.ui.open())).window, 'pack');
+    assert.equal(await ore(), 5);
+    const id = await p.evaluate(() => T.ui.slots('pack').concat(T.ui.slots('bar')).find((s) => s.key === 'iron_ore')!.id);
+    await press(p, id, { shift: true });
+    assert.equal(await ore(), 5, 'a Shift press in the pack keeps the ore in the pack');
+    assert.deepEqual(b.errors, []);
+  } finally { await b.close(); }
+});

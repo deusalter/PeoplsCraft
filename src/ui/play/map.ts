@@ -12,7 +12,7 @@ import { type GroundSource, type GroundTone, KeptPicture, type StorePlanView, ch
 import { CHART_H, CHART_W, type ChartThing, type MapRow, type MapView, type PlaceGlyph, mapScreen } from '../kit/screens/play/mapview';
 import { type MapModel, placesPending } from '../models/map';
 import type { PlayGame } from './game';
-import { type PlayWindow, makeHost } from './host';
+import { type PlayWindow, makeHost, sendClosed } from './host';
 
 /** Strides to the unit on the living ground and the other realms (DIRECTION, World map). At 1 a known part of a cell
  *  (8 strides) is 8 units square: coarse, but the ground of a crew's first evening is a patch of 60 strides, which at 4
@@ -357,5 +357,6 @@ export function mapWindow(g: PlayGame, close: () => void): PlayWindow {
     },
     key: keyed,
     opened: () => { builtRev++; },
+    closed: sendClosed((op) => g.invc.send(op)),
   };
 }

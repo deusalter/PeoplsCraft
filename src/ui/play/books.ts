@@ -21,7 +21,7 @@ import { TREE_ICON } from './skills';
 import { tonesOf } from './pack';
 import { sitsAgreed } from './shop';
 import type { PlayGame } from './game';
-import type { PlayWindow } from './host';
+import { type PlayWindow, sendClosed } from './host';
 
 const DIRS = ['e', 'se', 's', 'sw', 'w', 'nw', 'n', 'ne'];
 /** "212 m east": how far and which way from the player, in the words the Guide's tracker uses for a way. */
@@ -159,7 +159,7 @@ export function journalWindow(g: PlayGame): PlayWindow {
     name: 'journal', page: true,
     build: (ui: Ui): Node => journalScreen(journalView(g, () => { local++; ui.invalidate(); }), ui),
     // distances are read to 4 m, so a walk with the book open redraws it now and then and not every frame
-    closed: (why, next) => { if (why === 'esc' || why === 'key') g.invc.send({ o: 'close' }); else if (why === 'cover') g.invc.send({ o: 'tidy', cover: !!next?.page }); },
+    closed: sendClosed((op) => g.invc.send(op), true),
     rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${g.inv.rev}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
   };
 }
@@ -263,7 +263,7 @@ export function knownWindow(g: PlayGame): PlayWindow {
   return {
     name: 'known', page: true,
     build: (ui: Ui): Node => knownScreen(knownView(g, () => { local++; ui.invalidate(); }), ui),
-    closed: (why, next) => { if (why === 'esc' || why === 'key') g.invc.send({ o: 'close' }); else if (why === 'cover') g.invc.send({ o: 'tidy', cover: !!next?.page }); },
+    closed: sendClosed((op) => g.invc.send(op), true),
     // the day matters to an older animal's "back in" line
     rev: () => `${g.flags.size}|${g.rpg.rev.elders}|${Math.floor(g.clock)}|${local}`,
   };
