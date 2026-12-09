@@ -975,21 +975,28 @@ class Play {
     const from = this.crew[0].dim;
     await Promise.all(this.crew.map(async (q, i) => {
       if (q.dim === to) return;
-      let sx: number, sz: number, sy: number;
+      let sx: number, sz: number, sy: number, along = true;
       if (from === 0) { sx = foot![0] + (i % 2) + 0.5; sz = foot![2] + 0.5; sy = foot![1]; }
       else {
+        // the gate a crossing raised: its sill is the cell in front of its sheet
         const g = (await this.ctx.shared()).gates.filter((x) => x.dim === from && x.kind === kind).sort((p, r) => Math.hypot(p.x - q.body.x, p.z - q.body.z) - Math.hypot(r.x - q.body.x, r.z - q.body.z))[0];
         if (!g) throw new Error(`no gate of kind ${kind} in realm ${from}`);
-        sx = g.x + (g.alongX ? (i % 2) : 0) + 0.5; sz = g.z + (g.alongX ? 0 : (i % 2)) + 0.5; sy = g.y;
+        along = g.alongX;
+        sx = g.x + (along ? (i % 2) : 0) + 0.5; sz = g.z + (along ? 0 : (i % 2)) + 0.5; sy = g.y + 1;
       }
-      await this.tpTo(q, sx, sy + 0.02, sz - 1.5).catch(() => {});
+      // in front of the sheet: on the living ground the side the bot set it from, elsewhere the gate's own sill (gateStand)
+      const [fx, fz] = from === 0 ? [sx, sz - 1.5] : along ? [sx, sz + 1] : [sx + 1, sz];
+      const st = this.standNear(q, fx, sy, fz, 1, 2);
+      await this.tpTo(q, st ? st[0] + 0.5 : fx, (st ? st[1] : sy) + 0.02, st ? st[2] + 0.5 : fz).catch(() => {});
       await q.wait(300);
       walkInto(q, sx, sz, 8000);
       await q.until(() => q.dim === to && q.ready, 45000, `${q.name} across`).catch(() => {});
       if (q.dim !== to) { await this.tpTo(q, sx, sy + 0.02, sz).catch(() => {}); await q.until(() => q.dim === to && q.ready, 45000, `${q.name} across`).catch(() => {}); }
       await q.loaded().catch(() => {});
     }));
-    return this.crew.every((q) => q.dim === to);
+    const ok = this.crew.every((q) => q.dim === to);
+    if (!ok) await this.step(`cross:${from}-${to}`, false, `not every bot crossed: ${this.crew.map((q) => `${q.name} in ${q.dim} at ${q.body.x.toFixed(1)} ${q.body.y.toFixed(1)} ${q.body.z.toFixed(1)}`).join(', ')}`);
+    return ok;
   }
 
   // ---- the house -----------------------------------------------------------------------------------------------------
@@ -1363,10 +1370,15 @@ class Play {
       await a.until(() => a.floaters.slice(f0).some((f) => /^\d+$/.test(f.text)), 4000, 'a number').catch(() => {});
       return a.floaters.slice(f0).find((f) => /^\d+$/.test(f.text)) ?? null;
     };
-    const s = await strike(sword!);
-    await a.wait(700);
+    // a crit is drawn in its own colour and hides the kind's: such a blow is struck again
+    const CRIT = '#ffd34a', clean = async (w: string): Promise<{ text: string; color: string } | null> => {
+      let f: { text: string; color: string } | null = null;
+      for (let t = 0; t < 5 && (!f || f.color === CRIT); t++) { f = await strike(w); await a.wait(700); }
+      return f;
+    };
+    const s = await clean(sword!);
     const pk = [...a.invc.inv.slots].filter((x) => x && item(x.k).tool?.kind === 'pick').sort((x, y) => item(y!.k).tool!.power - item(x!.k).tool!.power)[0]!.k;
-    const k = await strike(pk);
+    const k = await clean(pk);
     await a.cmd('freeze off');
     await this.fight([a], id, 20000);
     await this.bestWeapon(a);
