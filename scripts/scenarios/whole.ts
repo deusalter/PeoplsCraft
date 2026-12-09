@@ -607,7 +607,7 @@ class Play {
     await this.close(q);
     const hadOre = this.protect.has(ore), hadCoal = this.protect.has('coal');
     this.protect.add(ore); this.protect.add('coal');
-    try { await this.need(q, 'coal', 2); } finally { if (!hadOre) this.protect.delete(ore); if (!hadCoal) this.protect.delete('coal'); }
+    try { await this.tidy(q, 4); await this.need(q, 'coal', 2); } finally { if (!hadOre) this.protect.delete(ore); if (!hadCoal) this.protect.delete('coal'); }
     const before = this.count(q, out);
     await q.use(at[0], at[1], at[2]);
     await q.until(() => q.invc.box?.kind === 'forge', 4000, 'the forge window');
@@ -1539,6 +1539,7 @@ class Play {
   /** Mahatam at a ruin with a nest, at night (8.2): brought down, its remains paid to each striker. */
   async elder(): Promise<boolean> {
     const { a, crew, ctx } = this;
+    for (const q of crew) await this.tidy(q, 6);
     let site: [number, number, number, string] | null = null;
     for (let r = 256; r <= 4096 && !site; r *= 2) site = elderSites('elder_shade', 0, a.body.x, a.body.z, r, a.seed, this.cl, a.gen).sort((p, q) => Math.hypot(p[0] - a.body.x, p[2] - a.body.z) - Math.hypot(q[0] - a.body.x, q[2] - a.body.z))[0] ?? null;
     if (!site) return this.step('elder', false, 'no ruin with a nest from the seed');
@@ -1581,6 +1582,7 @@ class Play {
    *  taken, and a second store's wall dug through by the cutter (1.2 k6b). */
   async stores(): Promise<boolean> {
     const { a, crew, ctx } = this;
+    for (const q of crew) await this.tidy(q, 8);
     const ws = (await ctx.shared()).spawn, found: StorePlan[] = [];
     for (let ring = 0; ring <= 8 && found.length < 30; ring++) for (let rz = -ring; rz <= ring; rz++) for (let rx = -ring; rx <= ring; rx++) {
       if (Math.max(Math.abs(rx), Math.abs(rz)) !== ring) continue;
