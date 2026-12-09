@@ -1096,7 +1096,7 @@
   },
   {
    "file": "src/ui/kit/root.ts",
-   "line": 253,
+   "line": 255,
    "text": ": ${v} is not a whole unit",
    "why": "an assertion on the kit's drawn letters, colours and pictures, thrown as they are read: it fails only in a broken build and reaches a developer's console"
   },

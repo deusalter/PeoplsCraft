@@ -96,6 +96,8 @@ export class Root implements Ui {
   private passed: Placed | null = null;
   private focusId: string | null = null;
   private focusVisible = false;
+  /** The focus was put where a press landed, not by a key or a screen's opening. */
+  private focusByPress = false;
   private scrolls = new Map<string, number>();
   private fields = new Map<string, FieldState>();
   private restSince = 0;
@@ -334,6 +336,7 @@ export class Root implements Ui {
   focusOn(id: string | null, byKey = false): void {
     this.focusId = id;
     this.focusVisible = byKey && id !== null;
+    this.focusByPress = false;
     const p = this.byId(id);
     if (p?.n.field && p.n.id) this.attachField(p);
     else this.entry.detach();
@@ -578,7 +581,7 @@ export class Root implements Ui {
     this.lastPress = { id: key, button: e.button, t: this.t };
     this.pressed = { p, button: e.button, x, y, dragging: false };
     this.passed = p;
-    if ((p.n.focus || p.n.field) && p.n.id) this.focusOn(p.n.id, false);
+    if ((p.n.focus || p.n.field) && p.n.id) { this.focusOn(p.n.id, false); this.focusByPress = true; }
     else if (this.focusId) this.focusOn(null);
     if (p.n.field) this.entry.pressAt(x - p.ax - p.n.field.textX + (p.n.field.scroll ?? 0), e.shiftKey);
     p.n.on?.down?.(this.ev(p, x, y, e.button, e, double));
@@ -673,7 +676,14 @@ export class Root implements Ui {
     // Focus given on open is not drawn; the first Tab or arrow shows where it stands instead of moving it on.
     if (f && !this.focusVisible && !f.n.field && (k.key === 'Tab' || k.key.startsWith('Arrow'))) { this.focusVisible = true; return true; }
     if (k.key === 'Tab') { this.walkFocus(k.shift ? -1 : 1); return true; }
-    // A press gives its node focus without showing it; then the node under the pointer is the one the player means
+    // A press's focus is not drawn, so it is nothing the keys aim at: Enter or Space pressed the "+" again, and 1 to 9
+    // or Q with the pointer on the world went to the slot last pressed. The pointer's part and the screen hear them.
+    if (f && this.focusByPress && !this.focusVisible && !f.n.field) {
+      if (this.hover && this.pointerShown && this.offer(this.hover, k)) return true;
+      if (this.offer(f.parent, k)) return true;
+      return this.escape(k);
+    }
+    // Under the focus a screen gives on opening, not drawn, the node under the pointer is the one the player means
     // (1 to 9 and Q over a slot act on that slot, DIRECTION table 7). Typing and focus walked by key come first.
     const hoverFirst = !!this.hover && this.pointerShown && !(f && (f.n.field || this.focusVisible));
     if (hoverFirst && !this.same(this.hover, f) && this.offer(this.hover, k)) return true;
@@ -682,11 +692,15 @@ export class Root implements Ui {
     if ((k.key === 'Enter' || k.key === ' ') && f && !f.n.field) { this.pressNode(f); return true; }
     const dir: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
     if (dir[k.key] && f) { this.moveFocus(...dir[k.key]); return true; }
-    if (k.key === 'Escape') {
-      for (let li = LAYERS.length - 1; li >= 0; li--) {
-        const m = this.mounts.get(LAYERS[li]);
-        if (m?.close) { m.close(); return true; }
-      }
+    return this.escape(k);
+  }
+
+  /** Esc closes the topmost screen that can be closed. */
+  private escape(k: KeyEv): boolean {
+    if (k.key !== 'Escape') return false;
+    for (let li = LAYERS.length - 1; li >= 0; li--) {
+      const m = this.mounts.get(LAYERS[li]);
+      if (m?.close) { m.close(); return true; }
     }
     return false;
   }
