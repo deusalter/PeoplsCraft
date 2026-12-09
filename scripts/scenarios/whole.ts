@@ -974,10 +974,11 @@ class Play {
   /** The crew walks into the gate whose foot is `foot` (on the living ground), or back through the gate it arrived by. */
   async cross(foot: Cell | null, to: 0 | 1 | 2, kind: 1 | 2): Promise<boolean> {
     const from = this.crew[0].dim;
+    for (const q of this.crew) await this.close(q);
     await Promise.all(this.crew.map(async (q, i) => {
       if (q.dim === to) return;
       let sx: number, sz: number, sy: number, along = true;
-      if (from === 0) { sx = foot![0] + (i % 2) + 0.5; sz = foot![2] + 0.5; sy = foot![1]; }
+      if (from === 0) { sx = foot![0] + (i % 2) + 0.5; sz = foot![2] + 0.5; sy = foot![1] + 1; }
       else {
         // the gate a crossing raised: its sill is the cell in front of its sheet
         const g = (await this.ctx.shared()).gates.filter((x) => x.dim === from && x.kind === kind).sort((p, r) => Math.hypot(p.x - q.body.x, p.z - q.body.z) - Math.hypot(r.x - q.body.x, r.z - q.body.z))[0];
