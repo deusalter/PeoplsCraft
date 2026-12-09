@@ -970,7 +970,7 @@
   },
   {
    "file": "src/data/mobs.ts",
-   "line": 748,
+   "line": 289,
    "text": "'unknown mob: '",
    "why": "thrown when code names a creature key the table lacks: a fault of the build that the tests stop, never a state of play"
   },
@@ -2210,7 +2210,7 @@
     "mob:aether_wisp"
    ],
    "file": "src/data/mobs.ts",
-   "line": 281,
+   "line": 148,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2223,7 +2223,7 @@
     "mob:ashen_hexer"
    ],
    "file": "src/data/mobs.ts",
-   "line": 287,
+   "line": 154,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2236,7 +2236,7 @@
     "mob:ashen_raider"
    ],
    "file": "src/data/mobs.ts",
-   "line": 285,
+   "line": 152,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2249,7 +2249,7 @@
     "mob:bog_lurker"
    ],
    "file": "src/data/mobs.ts",
-   "line": 239,
+   "line": 106,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2262,7 +2262,7 @@
     "mob:burrowhog"
    ],
    "file": "src/data/mobs.ts",
-   "line": 220,
+   "line": 87,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2275,7 +2275,7 @@
     "mob:cave_skitter"
    ],
    "file": "src/data/mobs.ts",
-   "line": 251,
+   "line": 118,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2288,7 +2288,7 @@
     "mob:cinder_wisp"
    ],
    "file": "src/data/mobs.ts",
-   "line": 245,
+   "line": 112,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2301,7 +2301,7 @@
     "mob:crag_bat"
    ],
    "file": "src/data/mobs.ts",
-   "line": 254,
+   "line": 121,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2314,7 +2314,7 @@
     "mob:dune_mite"
    ],
    "file": "src/data/mobs.ts",
-   "line": 300,
+   "line": 167,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2327,7 +2327,7 @@
     "mob:dune_skipper"
    ],
    "file": "src/data/mobs.ts",
-   "line": 223,
+   "line": 90,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2340,7 +2340,7 @@
     "mob:frost_stalker"
    ],
    "file": "src/data/mobs.ts",
-   "line": 242,
+   "line": 109,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2353,7 +2353,7 @@
     "mob:gelcap"
    ],
    "file": "src/data/mobs.ts",
-   "line": 236,
+   "line": 103,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2366,7 +2366,7 @@
     "mob:glimmerfin"
    ],
    "file": "src/data/mobs.ts",
-   "line": 226,
+   "line": 93,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2379,7 +2379,7 @@
     "mob:gloomshade"
    ],
    "file": "src/data/mobs.ts",
-   "line": 230,
+   "line": 97,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2392,7 +2392,7 @@
     "mob:glowmaw"
    ],
    "file": "src/data/mobs.ts",
-   "line": 270,
+   "line": 137,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2405,7 +2405,7 @@
     "mob:gobblet"
    ],
    "file": "src/data/mobs.ts",
-   "line": 215,
+   "line": 84,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2418,7 +2418,7 @@
     "mob:lunar_howler"
    ],
    "file": "src/data/mobs.ts",
-   "line": 294,
+   "line": 161,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2431,7 +2431,7 @@
     "mob:m_brazier"
    ],
    "file": "src/data/mobs.ts",
-   "line": 310,
+   "line": 177,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2444,7 +2444,7 @@
     "mob:m_cairn"
    ],
    "file": "src/data/mobs.ts",
-   "line": 316,
+   "line": 183,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2457,7 +2457,7 @@
     "mob:m_moon"
    ],
    "file": "src/data/mobs.ts",
-   "line": 315,
+   "line": 182,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2470,7 +2470,7 @@
     "mob:m_mycelid"
    ],
    "file": "src/data/mobs.ts",
-   "line": 312,
+   "line": 179,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2483,7 +2483,7 @@
     "mob:m_shade"
    ],
    "file": "src/data/mobs.ts",
-   "line": 311,
+   "line": 178,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2496,7 +2496,7 @@
     "mob:m_shardling"
    ],
    "file": "src/data/mobs.ts",
-   "line": 314,
+   "line": 181,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2509,7 +2509,7 @@
     "mob:m_thornling"
    ],
    "file": "src/data/mobs.ts",
-   "line": 308,
+   "line": 175,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2522,7 +2522,7 @@
     "mob:m_wisp"
    ],
    "file": "src/data/mobs.ts",
-   "line": 309,
+   "line": 176,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2535,7 +2535,7 @@
     "mob:m_zephyr"
    ],
    "file": "src/data/mobs.ts",
-   "line": 313,
+   "line": 180,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2548,7 +2548,7 @@
     "mob:moonspawn"
    ],
    "file": "src/data/mobs.ts",
-   "line": 291,
+   "line": 158,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2561,7 +2561,7 @@
     "mob:mycelid_knight"
    ],
    "file": "src/data/mobs.ts",
-   "line": 265,
+   "line": 132,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2574,7 +2574,7 @@
     "mob:rift_ray"
    ],
    "file": "src/data/mobs.ts",
-   "line": 275,
+   "line": 142,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2587,7 +2587,7 @@
     "mob:rustbound"
    ],
    "file": "src/data/mobs.ts",
-   "line": 257,
+   "line": 124,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2600,7 +2600,7 @@
     "mob:shardling"
    ],
    "file": "src/data/mobs.ts",
-   "line": 278,
+   "line": 145,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2613,7 +2613,7 @@
     "mob:siege_brute"
    ],
    "file": "src/data/mobs.ts",
-   "line": 289,
+   "line": 156,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2626,7 +2626,7 @@
     "mob:sporeling"
    ],
    "file": "src/data/mobs.ts",
-   "line": 262,
+   "line": 129,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2639,7 +2639,7 @@
     "mob:sproutling"
    ],
    "file": "src/data/mobs.ts",
-   "line": 298,
+   "line": 165,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2652,7 +2652,7 @@
     "mob:stonegnawer"
    ],
    "file": "src/data/mobs.ts",
-   "line": 248,
+   "line": 115,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2665,7 +2665,7 @@
     "mob:thornling"
    ],
    "file": "src/data/mobs.ts",
-   "line": 233,
+   "line": 100,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2678,7 +2678,7 @@
     "mob:umbral_moth"
    ],
    "file": "src/data/mobs.ts",
-   "line": 268,
+   "line": 135,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2691,7 +2691,7 @@
     "mob:woolback"
    ],
    "file": "src/data/mobs.ts",
-   "line": 212,
+   "line": 81,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2704,7 +2704,7 @@
     "mob:aether_wisp"
    ],
    "file": "src/data/mobs.ts",
-   "line": 281,
+   "line": 148,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2717,7 +2717,7 @@
     "mob:ashen_hexer"
    ],
    "file": "src/data/mobs.ts",
-   "line": 287,
+   "line": 154,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2730,7 +2730,7 @@
     "mob:ashen_raider"
    ],
    "file": "src/data/mobs.ts",
-   "line": 285,
+   "line": 152,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2743,7 +2743,7 @@
     "mob:bog_lurker"
    ],
    "file": "src/data/mobs.ts",
-   "line": 239,
+   "line": 106,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2756,7 +2756,7 @@
     "mob:burrowhog"
    ],
    "file": "src/data/mobs.ts",
-   "line": 220,
+   "line": 87,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2769,7 +2769,7 @@
     "mob:cave_skitter"
    ],
    "file": "src/data/mobs.ts",
-   "line": 251,
+   "line": 118,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2782,7 +2782,7 @@
     "mob:cinder_wisp"
    ],
    "file": "src/data/mobs.ts",
-   "line": 245,
+   "line": 112,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2795,7 +2795,7 @@
     "mob:crag_bat"
    ],
    "file": "src/data/mobs.ts",
-   "line": 254,
+   "line": 121,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2808,7 +2808,7 @@
     "mob:dune_mite"
    ],
    "file": "src/data/mobs.ts",
-   "line": 300,
+   "line": 167,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2821,7 +2821,7 @@
     "mob:dune_skipper"
    ],
    "file": "src/data/mobs.ts",
-   "line": 223,
+   "line": 90,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2960,7 +2960,7 @@
     "mob:frost_stalker"
    ],
    "file": "src/data/mobs.ts",
-   "line": 242,
+   "line": 109,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2973,7 +2973,7 @@
     "mob:gelcap"
    ],
    "file": "src/data/mobs.ts",
-   "line": 236,
+   "line": 103,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2986,7 +2986,7 @@
     "mob:glimmerfin"
    ],
    "file": "src/data/mobs.ts",
-   "line": 226,
+   "line": 93,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -2999,7 +2999,7 @@
     "mob:gloomshade"
    ],
    "file": "src/data/mobs.ts",
-   "line": 230,
+   "line": 97,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -3012,7 +3012,7 @@
     "mob:glowmaw"
    ],
    "file": "src/data/mobs.ts",
-   "line": 270,
+   "line": 137,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -3025,7 +3025,7 @@
     "mob:gobblet"
    ],
    "file": "src/data/mobs.ts",
-   "line": 215,
+   "line": 84,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -3038,7 +3038,7 @@
     "mob:lunar_howler"
    ],
    "file": "src/data/mobs.ts",
-   "line": 294,
+   "line": 161,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -3051,7 +3051,7 @@
     "mob:m_brazier"
    ],
    "file": "src/data/mobs.ts",
-   "line": 310,
+   "line": 177,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -3064,7 +3064,7 @@
     "mob:m_cairn"
    ],
    "file": "src/data/mobs.ts",
-   "line": 316,
+   "line": 183,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -3077,7 +3077,7 @@
     "mob:m_moon"
    ],
    "file": "src/data/mobs.ts",
-   "line": 315,
+   "line": 182,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -3090,7 +3090,7 @@
     "mob:m_mycelid"
    ],
    "file": "src/data/mobs.ts",
-   "line": 312,
+   "line": 179,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -3103,7 +3103,7 @@
     "mob:m_shade"
    ],
    "file": "src/data/mobs.ts",
-   "line": 311,
+   "line": 178,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -3116,7 +3116,7 @@
     "mob:m_shardling"
    ],
    "file": "src/data/mobs.ts",
-   "line": 314,
+   "line": 181,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -3129,7 +3129,7 @@
     "mob:m_thornling"
    ],
    "file": "src/data/mobs.ts",
-   "line": 308,
+   "line": 175,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -3142,7 +3142,7 @@
     "mob:m_wisp"
    ],
    "file": "src/data/mobs.ts",
-   "line": 309,
+   "line": 176,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -3155,7 +3155,7 @@
     "mob:m_zephyr"
    ],
    "file": "src/data/mobs.ts",
-   "line": 313,
+   "line": 180,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -3168,7 +3168,7 @@
     "mob:moonspawn"
    ],
    "file": "src/data/mobs.ts",
-   "line": 291,
+   "line": 158,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -3181,7 +3181,7 @@
     "mob:mycelid_knight"
    ],
    "file": "src/data/mobs.ts",
-   "line": 265,
+   "line": 132,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -3194,7 +3194,7 @@
     "mob:rift_ray"
    ],
    "file": "src/data/mobs.ts",
-   "line": 275,
+   "line": 142,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -3207,7 +3207,7 @@
     "mob:rustbound"
    ],
    "file": "src/data/mobs.ts",
-   "line": 257,
+   "line": 124,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -3220,7 +3220,7 @@
     "mob:shardling"
    ],
    "file": "src/data/mobs.ts",
-   "line": 278,
+   "line": 145,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -3233,7 +3233,7 @@
     "mob:siege_brute"
    ],
    "file": "src/data/mobs.ts",
-   "line": 289,
+   "line": 156,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -3246,7 +3246,7 @@
     "mob:sporeling"
    ],
    "file": "src/data/mobs.ts",
-   "line": 262,
+   "line": 129,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -3259,7 +3259,7 @@
     "mob:sproutling"
    ],
    "file": "src/data/mobs.ts",
-   "line": 298,
+   "line": 165,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -3272,7 +3272,7 @@
     "mob:stonegnawer"
    ],
    "file": "src/data/mobs.ts",
-   "line": 248,
+   "line": 115,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -3285,7 +3285,7 @@
     "mob:thornling"
    ],
    "file": "src/data/mobs.ts",
-   "line": 233,
+   "line": 100,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -3298,7 +3298,7 @@
     "mob:umbral_moth"
    ],
    "file": "src/data/mobs.ts",
-   "line": 268,
+   "line": 135,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -3311,7 +3311,7 @@
     "mob:woolback"
    ],
    "file": "src/data/mobs.ts",
-   "line": 212,
+   "line": 81,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -3730,7 +3730,7 @@
     "mob:aether_wisp"
    ],
    "file": "src/data/mobs.ts",
-   "line": 281,
+   "line": 148,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -3743,7 +3743,7 @@
     "mob:ashen_hexer"
    ],
    "file": "src/data/mobs.ts",
-   "line": 287,
+   "line": 154,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -3756,7 +3756,7 @@
     "mob:ashen_raider"
    ],
    "file": "src/data/mobs.ts",
-   "line": 285,
+   "line": 152,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -3769,7 +3769,7 @@
     "mob:bog_lurker"
    ],
    "file": "src/data/mobs.ts",
-   "line": 239,
+   "line": 106,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -3782,7 +3782,7 @@
     "mob:burrowhog"
    ],
    "file": "src/data/mobs.ts",
-   "line": 220,
+   "line": 87,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -3795,7 +3795,7 @@
     "mob:cave_skitter"
    ],
    "file": "src/data/mobs.ts",
-   "line": 251,
+   "line": 118,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -3808,7 +3808,7 @@
     "mob:cinder_wisp"
    ],
    "file": "src/data/mobs.ts",
-   "line": 245,
+   "line": 112,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -3821,7 +3821,7 @@
     "mob:crag_bat"
    ],
    "file": "src/data/mobs.ts",
-   "line": 254,
+   "line": 121,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -3834,7 +3834,7 @@
     "mob:dune_mite"
    ],
    "file": "src/data/mobs.ts",
-   "line": 300,
+   "line": 167,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -3847,7 +3847,7 @@
     "mob:dune_skipper"
    ],
    "file": "src/data/mobs.ts",
-   "line": 223,
+   "line": 90,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -3860,7 +3860,7 @@
     "mob:frost_stalker"
    ],
    "file": "src/data/mobs.ts",
-   "line": 242,
+   "line": 109,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -3873,7 +3873,7 @@
     "mob:gelcap"
    ],
    "file": "src/data/mobs.ts",
-   "line": 236,
+   "line": 103,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -3886,7 +3886,7 @@
     "mob:glimmerfin"
    ],
    "file": "src/data/mobs.ts",
-   "line": 226,
+   "line": 93,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -3899,7 +3899,7 @@
     "mob:gloomshade"
    ],
    "file": "src/data/mobs.ts",
-   "line": 230,
+   "line": 97,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -3912,7 +3912,7 @@
     "mob:glowmaw"
    ],
    "file": "src/data/mobs.ts",
-   "line": 270,
+   "line": 137,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -3925,7 +3925,7 @@
     "mob:gobblet"
    ],
    "file": "src/data/mobs.ts",
-   "line": 215,
+   "line": 84,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -3938,7 +3938,7 @@
     "mob:lunar_howler"
    ],
    "file": "src/data/mobs.ts",
-   "line": 294,
+   "line": 161,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -3951,7 +3951,7 @@
     "mob:m_brazier"
    ],
    "file": "src/data/mobs.ts",
-   "line": 310,
+   "line": 177,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -3964,7 +3964,7 @@
     "mob:m_cairn"
    ],
    "file": "src/data/mobs.ts",
-   "line": 316,
+   "line": 183,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -3977,7 +3977,7 @@
     "mob:m_moon"
    ],
    "file": "src/data/mobs.ts",
-   "line": 315,
+   "line": 182,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -3990,7 +3990,7 @@
     "mob:m_mycelid"
    ],
    "file": "src/data/mobs.ts",
-   "line": 312,
+   "line": 179,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -4003,7 +4003,7 @@
     "mob:m_shade"
    ],
    "file": "src/data/mobs.ts",
-   "line": 311,
+   "line": 178,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -4016,7 +4016,7 @@
     "mob:m_shardling"
    ],
    "file": "src/data/mobs.ts",
-   "line": 314,
+   "line": 181,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -4029,7 +4029,7 @@
     "mob:m_thornling"
    ],
    "file": "src/data/mobs.ts",
-   "line": 308,
+   "line": 175,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -4042,7 +4042,7 @@
     "mob:m_wisp"
    ],
    "file": "src/data/mobs.ts",
-   "line": 309,
+   "line": 176,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -4055,7 +4055,7 @@
     "mob:m_zephyr"
    ],
    "file": "src/data/mobs.ts",
-   "line": 313,
+   "line": 180,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -4068,7 +4068,7 @@
     "mob:moonspawn"
    ],
    "file": "src/data/mobs.ts",
-   "line": 291,
+   "line": 158,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -4081,7 +4081,7 @@
     "mob:mycelid_knight"
    ],
    "file": "src/data/mobs.ts",
-   "line": 265,
+   "line": 132,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -4094,7 +4094,7 @@
     "mob:rift_ray"
    ],
    "file": "src/data/mobs.ts",
-   "line": 275,
+   "line": 142,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -4107,7 +4107,7 @@
     "mob:rustbound"
    ],
    "file": "src/data/mobs.ts",
-   "line": 257,
+   "line": 124,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -4120,7 +4120,7 @@
     "mob:shardling"
    ],
    "file": "src/data/mobs.ts",
-   "line": 278,
+   "line": 145,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -4133,7 +4133,7 @@
     "mob:siege_brute"
    ],
    "file": "src/data/mobs.ts",
-   "line": 289,
+   "line": 156,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -4146,7 +4146,7 @@
     "mob:sporeling"
    ],
    "file": "src/data/mobs.ts",
-   "line": 262,
+   "line": 129,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -4159,7 +4159,7 @@
     "mob:sproutling"
    ],
    "file": "src/data/mobs.ts",
-   "line": 298,
+   "line": 165,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -4172,7 +4172,7 @@
     "mob:stonegnawer"
    ],
    "file": "src/data/mobs.ts",
-   "line": 248,
+   "line": 115,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -4185,7 +4185,7 @@
     "mob:thornling"
    ],
    "file": "src/data/mobs.ts",
-   "line": 233,
+   "line": 100,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -4198,7 +4198,7 @@
     "mob:umbral_moth"
    ],
    "file": "src/data/mobs.ts",
-   "line": 268,
+   "line": 135,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -4211,7 +4211,7 @@
     "mob:woolback"
    ],
    "file": "src/data/mobs.ts",
-   "line": 212,
+   "line": 81,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -4224,7 +4224,7 @@
     "mob:aether_wisp"
    ],
    "file": "src/data/mobs.ts",
-   "line": 281,
+   "line": 148,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -4237,7 +4237,7 @@
     "mob:ashen_hexer"
    ],
    "file": "src/data/mobs.ts",
-   "line": 287,
+   "line": 154,
    "now": "",
    "voice": "born",
    "limit": 200,
@@ -4250,7 +4250,7 @@
     "mob:ashen_raider"
    ],
    "file": "src/data/mobs.ts",
-   "line": 285,
+   "line": 152,
    "now": "",
    "voice": "born",
    "limit": 200,
@@ -4263,7 +4263,7 @@
     "mob:bog_lurker"
    ],
    "file": "src/data/mobs.ts",
-   "line": 239,
+   "line": 106,
    "now": "",
    "voice": "born",
    "limit": 200,
@@ -4276,7 +4276,7 @@
     "mob:burrowhog"
    ],
    "file": "src/data/mobs.ts",
-   "line": 220,
+   "line": 87,
    "now": "",
    "voice": "born",
    "limit": 200,
@@ -4289,7 +4289,7 @@
     "mob:cave_skitter"
    ],
    "file": "src/data/mobs.ts",
-   "line": 251,
+   "line": 118,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -4302,7 +4302,7 @@
     "mob:cinder_wisp"
    ],
    "file": "src/data/mobs.ts",
-   "line": 245,
+   "line": 112,
    "now": "",
    "voice": "born",
    "limit": 200,
@@ -4315,7 +4315,7 @@
     "mob:crag_bat"
    ],
    "file": "src/data/mobs.ts",
-   "line": 254,
+   "line": 121,
    "now": "",
    "voice": "born",
    "limit": 200,
@@ -4328,7 +4328,7 @@
     "mob:dune_mite"
    ],
    "file": "src/data/mobs.ts",
-   "line": 300,
+   "line": 167,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -4341,7 +4341,7 @@
     "mob:dune_skipper"
    ],
    "file": "src/data/mobs.ts",
-   "line": 223,
+   "line": 90,
    "now": "",
    "voice": "born",
    "limit": 200,
@@ -4480,7 +4480,7 @@
     "mob:frost_stalker"
    ],
    "file": "src/data/mobs.ts",
-   "line": 242,
+   "line": 109,
    "now": "",
    "voice": "born",
    "limit": 200,
@@ -4493,7 +4493,7 @@
     "mob:gelcap"
    ],
    "file": "src/data/mobs.ts",
-   "line": 236,
+   "line": 103,
    "now": "",
    "voice": "born",
    "limit": 200,
@@ -4506,7 +4506,7 @@
     "mob:glimmerfin"
    ],
    "file": "src/data/mobs.ts",
-   "line": 226,
+   "line": 93,
    "now": "",
    "voice": "born",
    "limit": 200,
@@ -4519,7 +4519,7 @@
     "mob:gloomshade"
    ],
    "file": "src/data/mobs.ts",
-   "line": 230,
+   "line": 97,
    "now": "",
    "voice": "born",
    "limit": 200,
@@ -4532,7 +4532,7 @@
     "mob:glowmaw"
    ],
    "file": "src/data/mobs.ts",
-   "line": 270,
+   "line": 137,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -4545,7 +4545,7 @@
     "mob:gobblet"
    ],
    "file": "src/data/mobs.ts",
-   "line": 215,
+   "line": 84,
    "now": "",
    "voice": "born",
    "limit": 200,
@@ -4558,7 +4558,7 @@
     "mob:lunar_howler"
    ],
    "file": "src/data/mobs.ts",
-   "line": 294,
+   "line": 161,
    "now": "",
    "voice": "born",
    "limit": 200,
@@ -4571,7 +4571,7 @@
     "mob:m_brazier"
    ],
    "file": "src/data/mobs.ts",
-   "line": 310,
+   "line": 177,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -4584,7 +4584,7 @@
     "mob:m_cairn"
    ],
    "file": "src/data/mobs.ts",
-   "line": 316,
+   "line": 183,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -4597,7 +4597,7 @@
     "mob:m_moon"
    ],
    "file": "src/data/mobs.ts",
-   "line": 315,
+   "line": 182,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -4610,7 +4610,7 @@
     "mob:m_mycelid"
    ],
    "file": "src/data/mobs.ts",
-   "line": 312,
+   "line": 179,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -4623,7 +4623,7 @@
     "mob:m_shade"
    ],
    "file": "src/data/mobs.ts",
-   "line": 311,
+   "line": 178,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -4636,7 +4636,7 @@
     "mob:m_shardling"
    ],
    "file": "src/data/mobs.ts",
-   "line": 314,
+   "line": 181,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -4649,7 +4649,7 @@
     "mob:m_thornling"
    ],
    "file": "src/data/mobs.ts",
-   "line": 308,
+   "line": 175,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -4662,7 +4662,7 @@
     "mob:m_wisp"
    ],
    "file": "src/data/mobs.ts",
-   "line": 309,
+   "line": 176,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -4675,7 +4675,7 @@
     "mob:m_zephyr"
    ],
    "file": "src/data/mobs.ts",
-   "line": 313,
+   "line": 180,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -4688,7 +4688,7 @@
     "mob:moonspawn"
    ],
    "file": "src/data/mobs.ts",
-   "line": 291,
+   "line": 158,
    "now": "",
    "voice": "born",
    "limit": 200,
@@ -4701,7 +4701,7 @@
     "mob:mycelid_knight"
    ],
    "file": "src/data/mobs.ts",
-   "line": 265,
+   "line": 132,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -4714,7 +4714,7 @@
     "mob:rift_ray"
    ],
    "file": "src/data/mobs.ts",
-   "line": 275,
+   "line": 142,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -4727,7 +4727,7 @@
     "mob:rustbound"
    ],
    "file": "src/data/mobs.ts",
-   "line": 257,
+   "line": 124,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -4740,7 +4740,7 @@
     "mob:shardling"
    ],
    "file": "src/data/mobs.ts",
-   "line": 278,
+   "line": 145,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -4753,7 +4753,7 @@
     "mob:siege_brute"
    ],
    "file": "src/data/mobs.ts",
-   "line": 289,
+   "line": 156,
    "now": "",
    "voice": "born",
    "limit": 200,
@@ -4766,7 +4766,7 @@
     "mob:sporeling"
    ],
    "file": "src/data/mobs.ts",
-   "line": 262,
+   "line": 129,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -4779,7 +4779,7 @@
     "mob:sproutling"
    ],
    "file": "src/data/mobs.ts",
-   "line": 298,
+   "line": 165,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -4792,7 +4792,7 @@
     "mob:stonegnawer"
    ],
    "file": "src/data/mobs.ts",
-   "line": 248,
+   "line": 115,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -4805,7 +4805,7 @@
     "mob:thornling"
    ],
    "file": "src/data/mobs.ts",
-   "line": 233,
+   "line": 100,
    "now": "",
    "voice": "born",
    "limit": 200,
@@ -4818,7 +4818,7 @@
     "mob:umbral_moth"
    ],
    "file": "src/data/mobs.ts",
-   "line": 268,
+   "line": 135,
    "now": "",
    "voice": "note",
    "limit": 200,
@@ -4831,7 +4831,7 @@
     "mob:woolback"
    ],
    "file": "src/data/mobs.ts",
-   "line": 212,
+   "line": 81,
    "now": "",
    "voice": "born",
    "limit": 200,
@@ -10382,7 +10382,7 @@
     "boss:1"
    ],
    "file": "src/data/mobs.ts",
-   "line": 649,
+   "line": 201,
    "now": "",
    "voice": "note",
    "limit": 220,
@@ -10396,7 +10396,7 @@
     "boss:7"
    ],
    "file": "src/data/mobs.ts",
-   "line": 687,
+   "line": 239,
    "now": "",
    "voice": "note",
    "limit": 220,
@@ -10410,7 +10410,7 @@
     "boss:6"
    ],
    "file": "src/data/mobs.ts",
-   "line": 680,
+   "line": 232,
    "now": "",
    "voice": "note",
    "limit": 220,
@@ -10424,7 +10424,7 @@
     "boss:2"
    ],
    "file": "src/data/mobs.ts",
-   "line": 655,
+   "line": 207,
    "now": "",
    "voice": "note",
    "limit": 220,
@@ -10438,7 +10438,7 @@
     "boss:5"
    ],
    "file": "src/data/mobs.ts",
-   "line": 674,
+   "line": 226,
    "now": "",
    "voice": "note",
    "limit": 220,
@@ -10452,7 +10452,7 @@
     "boss:8"
    ],
    "file": "src/data/mobs.ts",
-   "line": 694,
+   "line": 246,
    "now": "",
    "voice": "note",
    "limit": 220,
@@ -10466,7 +10466,7 @@
     "boss:4"
    ],
    "file": "src/data/mobs.ts",
-   "line": 668,
+   "line": 220,
    "now": "",
    "voice": "note",
    "limit": 220,
@@ -10480,7 +10480,7 @@
     "boss:3"
    ],
    "file": "src/data/mobs.ts",
-   "line": 661,
+   "line": 213,
    "now": "",
    "voice": "note",
    "limit": 220,
@@ -10494,7 +10494,7 @@
     "boss:1"
    ],
    "file": "src/data/mobs.ts",
-   "line": 649,
+   "line": 201,
    "now": "Roots come up through the paving.",
    "voice": "sight",
    "limit": 80,
@@ -10508,7 +10508,7 @@
     "boss:7"
    ],
    "file": "src/data/mobs.ts",
-   "line": 687,
+   "line": 239,
    "now": "Hoofbeats come up out of the dark.",
    "voice": "sight",
    "limit": 80,
@@ -10522,7 +10522,7 @@
     "boss:6"
    ],
    "file": "src/data/mobs.ts",
-   "line": 680,
+   "line": 232,
    "now": "Crystal gathers over the stone and turns.",
    "voice": "sight",
    "limit": 80,
@@ -10536,7 +10536,7 @@
     "boss:2"
    ],
    "file": "src/data/mobs.ts",
-   "line": 655,
+   "line": 207,
    "now": "The sand in the bowl begins to move.",
    "voice": "sight",
    "limit": 80,
@@ -10550,7 +10550,7 @@
     "boss:5"
    ],
    "file": "src/data/mobs.ts",
-   "line": 674,
+   "line": 226,
    "now": "Something large circles over the kite.",
    "voice": "sight",
    "limit": 80,
@@ -10564,7 +10564,7 @@
     "boss:8"
    ],
    "file": "src/data/mobs.ts",
-   "line": 694,
+   "line": 246,
    "now": "Stone moves inside the cairn.",
    "voice": "sight",
    "limit": 80,
@@ -10578,7 +10578,7 @@
     "boss:4"
    ],
    "file": "src/data/mobs.ts",
-   "line": 668,
+   "line": 220,
    "now": "The smoke reaches the roof, and the roof moves.",
    "voice": "sight",
    "limit": 80,
@@ -10592,7 +10592,7 @@
     "boss:3"
    ],
    "file": "src/data/mobs.ts",
-   "line": 661,
+   "line": 213,
    "now": "The bell is rung, and something pale comes up.",
    "voice": "sight",
    "limit": 80,
@@ -10606,7 +10606,7 @@
     "boss:1"
    ],
    "file": "src/data/mobs.ts",
-   "line": 649,
+   "line": 201,
    "now": "",
    "voice": "note",
    "limit": 220,
@@ -10620,7 +10620,7 @@
     "boss:7"
    ],
    "file": "src/data/mobs.ts",
-   "line": 687,
+   "line": 239,
    "now": "",
    "voice": "note",
    "limit": 220,
@@ -10634,7 +10634,7 @@
     "boss:6"
    ],
    "file": "src/data/mobs.ts",
-   "line": 680,
+   "line": 232,
    "now": "",
    "voice": "note",
    "limit": 220,
@@ -10648,7 +10648,7 @@
     "boss:2"
    ],
    "file": "src/data/mobs.ts",
-   "line": 655,
+   "line": 207,
    "now": "",
    "voice": "note",
    "limit": 220,
@@ -10662,7 +10662,7 @@
     "boss:5"
    ],
    "file": "src/data/mobs.ts",
-   "line": 674,
+   "line": 226,
    "now": "",
    "voice": "note",
    "limit": 220,
@@ -10676,7 +10676,7 @@
     "boss:8"
    ],
    "file": "src/data/mobs.ts",
-   "line": 694,
+   "line": 246,
    "now": "",
    "voice": "note",
    "limit": 220,
@@ -10690,7 +10690,7 @@
     "boss:4"
    ],
    "file": "src/data/mobs.ts",
-   "line": 668,
+   "line": 220,
    "now": "",
    "voice": "note",
    "limit": 220,
@@ -10704,7 +10704,7 @@
     "boss:3"
    ],
    "file": "src/data/mobs.ts",
-   "line": 661,
+   "line": 213,
    "now": "",
    "voice": "note",
    "limit": 220,
@@ -10802,7 +10802,7 @@
     "boss:1"
    ],
    "file": "src/data/mobs.ts",
-   "line": 649,
+   "line": 201,
    "now": "",
    "voice": "note",
    "limit": 220,
@@ -10816,7 +10816,7 @@
     "boss:7"
    ],
    "file": "src/data/mobs.ts",
-   "line": 687,
+   "line": 239,
    "now": "",
    "voice": "note",
    "limit": 220,
@@ -10830,7 +10830,7 @@
     "boss:6"
    ],
    "file": "src/data/mobs.ts",
-   "line": 680,
+   "line": 232,
    "now": "",
    "voice": "note",
    "limit": 220,
@@ -10844,7 +10844,7 @@
     "boss:2"
    ],
    "file": "src/data/mobs.ts",
-   "line": 655,
+   "line": 207,
    "now": "",
    "voice": "note",
    "limit": 220,
@@ -10858,7 +10858,7 @@
     "boss:5"
    ],
    "file": "src/data/mobs.ts",
-   "line": 674,
+   "line": 226,
    "now": "",
    "voice": "note",
    "limit": 220,
@@ -10872,7 +10872,7 @@
     "boss:8"
    ],
    "file": "src/data/mobs.ts",
-   "line": 694,
+   "line": 246,
    "now": "",
    "voice": "note",
    "limit": 220,
@@ -10886,7 +10886,7 @@
     "boss:4"
    ],
    "file": "src/data/mobs.ts",
-   "line": 668,
+   "line": 220,
    "now": "",
    "voice": "note",
    "limit": 220,
@@ -10900,7 +10900,7 @@
     "boss:3"
    ],
    "file": "src/data/mobs.ts",
-   "line": 661,
+   "line": 213,
    "now": "",
    "voice": "note",
    "limit": 220,
@@ -10914,7 +10914,7 @@
     "boss:1"
    ],
    "file": "src/data/mobs.ts",
-   "line": 649,
+   "line": 201,
    "now": "",
    "voice": "note",
    "limit": 220,
@@ -10928,7 +10928,7 @@
     "boss:7"
    ],
    "file": "src/data/mobs.ts",
-   "line": 687,
+   "line": 239,
    "now": "",
    "voice": "note",
    "limit": 220,
@@ -10942,7 +10942,7 @@
     "boss:6"
    ],
    "file": "src/data/mobs.ts",
-   "line": 680,
+   "line": 232,
    "now": "",
    "voice": "note",
    "limit": 220,
@@ -10956,7 +10956,7 @@
     "boss:2"
    ],
    "file": "src/data/mobs.ts",
-   "line": 655,
+   "line": 207,
    "now": "",
    "voice": "note",
    "limit": 220,
@@ -10970,7 +10970,7 @@
     "boss:5"
    ],
    "file": "src/data/mobs.ts",
-   "line": 674,
+   "line": 226,
    "now": "",
    "voice": "note",
    "limit": 220,
@@ -10984,7 +10984,7 @@
     "boss:8"
    ],
    "file": "src/data/mobs.ts",
-   "line": 694,
+   "line": 246,
    "now": "",
    "voice": "note",
    "limit": 220,
@@ -10998,7 +10998,7 @@
     "boss:4"
    ],
    "file": "src/data/mobs.ts",
-   "line": 668,
+   "line": 220,
    "now": "",
    "voice": "note",
    "limit": 220,
@@ -11012,7 +11012,7 @@
     "boss:3"
    ],
    "file": "src/data/mobs.ts",
-   "line": 661,
+   "line": 213,
    "now": "",
    "voice": "note",
    "limit": 220,
@@ -11026,7 +11026,7 @@
     "boss:1"
    ],
    "file": "src/data/mobs.ts",
-   "line": 651,
+   "line": 203,
    "now": "Its roots tear up out of the paving.",
    "voice": "sight",
    "limit": 80,
@@ -11040,7 +11040,7 @@
     "boss:7"
    ],
    "file": "src/data/mobs.ts",
-   "line": 689,
+   "line": 241,
    "now": "Its tines light up violet.",
    "voice": "sight",
    "limit": 80,
@@ -11054,7 +11054,7 @@
     "boss:7"
    ],
    "file": "src/data/mobs.ts",
-   "line": 691,
+   "line": 243,
    "now": "It charges, and is somewhere else.",
    "voice": "sight",
    "limit": 80,
@@ -11068,7 +11068,7 @@
     "boss:6"
    ],
    "file": "src/data/mobs.ts",
-   "line": 682,
+   "line": 234,
    "now": "The crystals round it begin to turn.",
    "voice": "sight",
    "limit": 80,
@@ -11082,7 +11082,7 @@
     "boss:6"
    ],
    "file": "src/data/mobs.ts",
-   "line": 683,
+   "line": 235,
    "now": "It stops holding its shape, and pieces come away.",
    "voice": "sight",
    "limit": 80,
@@ -11096,7 +11096,7 @@
     "boss:2"
    ],
    "file": "src/data/mobs.ts",
-   "line": 657,
+   "line": 209,
    "now": "It stays up and thrashes, shedding grit.",
    "voice": "sight",
    "limit": 80,
@@ -11110,7 +11110,7 @@
     "boss:5"
    ],
    "file": "src/data/mobs.ts",
-   "line": 676,
+   "line": 228,
    "now": "Pieces of it begin to fall on the floor.",
    "voice": "sight",
    "limit": 80,
@@ -11124,7 +11124,7 @@
     "boss:5"
    ],
    "file": "src/data/mobs.ts",
-   "line": 677,
+   "line": 229,
    "now": "It screams and stoops lower.",
    "voice": "sight",
    "limit": 80,
@@ -11138,7 +11138,7 @@
     "boss:8"
    ],
    "file": "src/data/mobs.ts",
-   "line": 696,
+   "line": 248,
    "now": "Stone grinds on stone. The stack parts, and its lit middle shows.",
    "voice": "sight",
    "limit": 80,
@@ -11152,7 +11152,7 @@
     "boss:8"
    ],
    "file": "src/data/mobs.ts",
-   "line": 697,
+   "line": 249,
    "now": "It is coming apart, and everything in it shows.",
    "voice": "sight",
    "limit": 80,
@@ -11166,7 +11166,7 @@
     "boss:4"
    ],
    "file": "src/data/mobs.ts",
-   "line": 670,
+   "line": 222,
    "now": "Its cap splits, and the inside glows.",
    "voice": "sight",
    "limit": 80,
@@ -11180,7 +11180,7 @@
     "boss:4"
    ],
    "file": "src/data/mobs.ts",
-   "line": 671,
+   "line": 223,
    "now": "Its growth tears from the roof, and it swings.",
    "voice": "sight",
    "limit": 80,
@@ -11194,7 +11194,7 @@
     "boss:3"
    ],
    "file": "src/data/mobs.ts",
-   "line": 663,
+   "line": 215,
    "now": "It turns, throwing pale matter in spirals.",
    "voice": "sight",
    "limit": 80,
@@ -11208,7 +11208,7 @@
     "boss:3"
    ],
    "file": "src/data/mobs.ts",
-   "line": 664,
+   "line": 216,
    "now": "It is coming apart, and the smaller ones come for it.",
    "voice": "sight",
    "limit": 80,
@@ -11222,7 +11222,7 @@
     "boss:1"
    ],
    "file": "src/data/mobs.ts",
-   "line": 649,
+   "line": 201,
    "now": "",
    "voice": "born",
    "limit": 160,
@@ -11236,7 +11236,7 @@
     "boss:7"
    ],
    "file": "src/data/mobs.ts",
-   "line": 687,
+   "line": 239,
    "now": "",
    "voice": "born",
    "limit": 160,
@@ -11250,7 +11250,7 @@
     "boss:6"
    ],
    "file": "src/data/mobs.ts",
-   "line": 680,
+   "line": 232,
    "now": "",
    "voice": "born",
    "limit": 160,
@@ -11264,7 +11264,7 @@
     "boss:2"
    ],
    "file": "src/data/mobs.ts",
-   "line": 655,
+   "line": 207,
    "now": "",
    "voice": "born",
    "limit": 160,
@@ -11278,7 +11278,7 @@
     "boss:5"
    ],
    "file": "src/data/mobs.ts",
-   "line": 674,
+   "line": 226,
    "now": "",
    "voice": "born",
    "limit": 160,
@@ -11292,7 +11292,7 @@
     "boss:8"
    ],
    "file": "src/data/mobs.ts",
-   "line": 694,
+   "line": 246,
    "now": "",
    "voice": "born",
    "limit": 160,
@@ -11306,7 +11306,7 @@
     "boss:4"
    ],
    "file": "src/data/mobs.ts",
-   "line": 668,
+   "line": 220,
    "now": "",
    "voice": "born",
    "limit": 160,
@@ -11320,7 +11320,7 @@
     "boss:3"
    ],
    "file": "src/data/mobs.ts",
-   "line": 661,
+   "line": 213,
    "now": "",
    "voice": "born",
    "limit": 160,
@@ -11334,7 +11334,7 @@
     "boss:1"
    ],
    "file": "src/data/mobs.ts",
-   "line": 649,
+   "line": 201,
    "now": "",
    "voice": "note",
    "limit": 220,
@@ -11348,7 +11348,7 @@
     "boss:7"
    ],
    "file": "src/data/mobs.ts",
-   "line": 687,
+   "line": 239,
    "now": "",
    "voice": "note",
    "limit": 220,
@@ -11362,7 +11362,7 @@
     "boss:6"
    ],
    "file": "src/data/mobs.ts",
-   "line": 680,
+   "line": 232,
    "now": "",
    "voice": "note",
    "limit": 220,
@@ -11376,7 +11376,7 @@
     "boss:2"
    ],
    "file": "src/data/mobs.ts",
-   "line": 655,
+   "line": 207,
    "now": "",
    "voice": "note",
    "limit": 220,
@@ -11390,7 +11390,7 @@
     "boss:5"
    ],
    "file": "src/data/mobs.ts",
-   "line": 674,
+   "line": 226,
    "now": "",
    "voice": "note",
    "limit": 220,
@@ -11404,7 +11404,7 @@
     "boss:8"
    ],
    "file": "src/data/mobs.ts",
-   "line": 694,
+   "line": 246,
    "now": "",
    "voice": "note",
    "limit": 220,
@@ -11418,7 +11418,7 @@
     "boss:4"
    ],
    "file": "src/data/mobs.ts",
-   "line": 668,
+   "line": 220,
    "now": "",
    "voice": "note",
    "limit": 220,
@@ -11432,7 +11432,7 @@
     "boss:3"
    ],
    "file": "src/data/mobs.ts",
-   "line": 661,
+   "line": 213,
    "now": "",
    "voice": "note",
    "limit": 220,
