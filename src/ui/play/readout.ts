@@ -76,7 +76,8 @@ export function installReadout(host: PlayHost, game: ReadoutGame = { play: () =>
     },
     focus: () => ({ id: root.focused(), shown: root.focusShown() }),
     slots: (store) => nodes().filter((n) => n.read?.slot && (!store || n.read.slot.store === store)).map((n) => ({ id: n.id ?? '', ...n.read!.slot! })),
-    field: (id) => { const f = nodes().find((n) => n.id === id)?.read?.field; return f ? { value: f.value, placeholder: f.placeholder } : null; },
+    // the text as painted: a screen is not built again for every letter, so the tree's copy can be a letter behind
+    field: (id) => { const f = nodes().find((n) => n.id === id)?.read?.field; return f ? { value: root.field(id)?.value ?? f.value, placeholder: f.placeholder } : null; },
     buttons: () => nodes().filter((n) => n.id && n.read?.label !== undefined && n.id.startsWith('btn:')).map((n) => ({ id: n.id!, label: n.read!.label!, disabled: !!n.read!.disabled })),
     hud: () => {
       const all = nodes(['hud', 'over']);

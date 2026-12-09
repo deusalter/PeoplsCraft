@@ -174,3 +174,70 @@ test('a chest given way to the map is let go on the host, so the pack opened aft
     assert.deepEqual(b.errors, []);
   } finally { await b.close(); }
 });
+
+test('the arrow keys in a field of the title move its caret, and what is typed after stands where the caret is', { timeout: 180 * S }, async () => {
+  const b = await page('');
+  const { page: p } = b;
+  try {
+    await p.waitForFunction(() => typeof T !== 'undefined' && !!T.ui?.open().title && !!T.ui.rect('btn:join'), null, { timeout: 60 * S });
+    await p.waitForTimeout(500);
+    const click = async (id: string): Promise<void> => { const r = await rect(p, id); await p.mouse.click(r.x + r.w / 2, r.y + r.h / 2); await p.waitForTimeout(250); };
+    const drawn = async (id: string): Promise<string | undefined> => { await p.waitForTimeout(150); return p.evaluate((i) => T.ui.field(i)?.value, id); };
+    await click('btn:join');
+    await click('field:name');
+    await p.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A');
+    await p.keyboard.press('Backspace');
+    await p.keyboard.type('abc');
+    await p.keyboard.press('ArrowLeft');
+    await p.keyboard.type('X');
+    assert.equal(await drawn('field:name'), 'abXc', 'Left moved the caret one back, and X went in before the c');
+    await p.keyboard.press('ArrowUp');
+    await p.keyboard.press('ArrowDown');
+    assert.equal(await p.evaluate(() => T.ui.focus().id), 'field:name', 'Up and Down in a field leave the focus in it');
+    await p.keyboard.press('Home');
+    await p.keyboard.press('ArrowRight');
+    await p.keyboard.type('Z');
+    assert.equal(await drawn('field:name'), 'aZbXc');
+    assert.deepEqual(b.errors, []);
+  } finally { await b.close(); }
+});
+
+test('a world that cannot be played from the title says so while it is tried, and its refusal has the way back to the title', { timeout: 240 * S }, async () => {
+  const b = await page('');
+  const { page: p } = b;
+  try {
+    const title = (): Promise<unknown> => p.waitForFunction(() => typeof T !== 'undefined' && !!T.ui?.open().title && !!T.ui.rect('btn:worlds'), null, { timeout: 60 * S });
+    const click = async (id: string): Promise<void> => { const r = await rect(p, id); await p.mouse.click(r.x + r.w / 2, r.y + r.h / 2); await p.waitForTimeout(250); };
+    const shown = (): Promise<string> => p.evaluate(() => [...T.ui.text(), ...T.ui.text('loading')].join('\n'));
+    // a world made and played once, so that the list holds it after a reload
+    await title();
+    await click('btn:worlds'); await click('btn:new-world'); await rect(p, 'field:world-name'); await click('btn:create');
+    // the world is listed once its first save is in
+    const listed = (): Promise<number> => p.evaluate(async () => {
+      const at = ['', 'src', 'storage', 'idb.ts'].join('/');
+      return (await (await import(/* @vite-ignore */ at) as { listWorlds(): Promise<unknown[]> }).listWorlds()).length;
+    }).catch(() => 0);
+    for (let end = Date.now() + 120 * S; !(await listed()) && Date.now() < end;) await p.waitForTimeout(500);
+    await p.reload({ waitUntil: 'load' });
+    await title();
+    // this page holds the world's lock as another tab playing it would
+    const id = await p.evaluate(async () => {
+      // a path made at run time: the bundler of this file would otherwise take the page's import for its own
+      const at = ['', 'src', 'storage', 'idb.ts'].join('/');
+      const { listWorlds } = await import(/* @vite-ignore */ at) as { listWorlds(): Promise<{ id: string }[]> };
+      const w = (await listWorlds())[0];
+      void navigator.locks.request('cairnlight:world:' + w.id, () => new Promise(() => {}));
+      return w.id;
+    });
+    assert.ok(id);
+    await click('btn:worlds');
+    await click('btn:play');
+    assert.match(await shown(), /Opening the world/, 'the screen says the world is being opened while the claim is tried');
+    await p.waitForFunction(() => [...T.ui.text(), ...T.ui.text('loading')].join(' ').includes('open in another tab'), null, { timeout: 20 * S });
+    assert.ok(await p.evaluate(() => !!T.ui.rect('btn:back')), 'the refusal has a door');
+    assert.doesNotMatch(await shown(), /Opening the world/, 'the wait is taken down under the refusal');
+    await p.keyboard.press('Escape');
+    await title();
+    assert.deepEqual(b.errors.filter((e) => !/404/.test(e)), []);
+  } finally { await b.close(); }
+});
