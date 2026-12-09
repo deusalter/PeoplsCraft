@@ -575,24 +575,29 @@ class Play {
   async put(q: Bot, k: string, near?: Cell): Promise<Cell> {
     await this.close(q);
     if (!(await this.hot(q, k))) throw new Error(`${q.name} has no ${k} to place`);
-    const v = q.vox, [cx, cy, cz] = near ?? [Math.floor(q.body.x), Math.round(q.body.y), Math.floor(q.body.z)];
-    const cand: Cell[] = [];
-    for (let dx = -3; dx <= 3; dx++) for (let dz = -3; dz <= 3; dz++) for (let dy = -1; dy <= 1; dy++) {
-      const x = cx + dx, y = cy + dy, z = cz + dz;
-      if (Math.abs(dx) <= 1 && Math.abs(dz) <= 1 && !near) continue;
-      if (!T_REPLACE[v.getBlock(x, y, z)] || T_LIQUID[v.getBlock(x, y, z)] || !T_SOLID[v.getBlock(x, y - 1, z)] || !T_OPAQUE[v.getBlock(x, y - 1, z)]) continue;
-      if (!passable(v.getBlock(x, y + 1, z))) continue;
-      if ([...this.stations.values()].some((s) => s[0] === x && s[2] === z)) continue;
-      if (dist3([x, y, z], q.body.x, q.body.y + EYE, q.body.z) > 4.2) continue;
-      cand.push([x, y, z]);
+    const v = q.vox, [cx0, cy0, cz0] = near ?? [Math.floor(q.body.x), Math.round(q.body.y), Math.floor(q.body.z)];
+    const shifts: [number, number][] = near ? [[0, 0]] : [[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4], [7, 0], [-7, 0], [0, 7], [0, -7]];
+    for (const [ox, oz] of shifts) {
+      if (ox || oz) await this.go(q, cx0 + ox, cy0, cz0 + oz, 4).catch(() => {});
+      const [cx, cy, cz] = near ?? [Math.floor(q.body.x), Math.round(q.body.y), Math.floor(q.body.z)];
+      const cand: Cell[] = [];
+      for (let dx = -3; dx <= 3; dx++) for (let dz = -3; dz <= 3; dz++) for (let dy = -1; dy <= 1; dy++) {
+        const x = cx + dx, y = cy + dy, z = cz + dz;
+        if (Math.abs(dx) <= 1 && Math.abs(dz) <= 1 && !near) continue;
+        if (!T_REPLACE[v.getBlock(x, y, z)] || T_LIQUID[v.getBlock(x, y, z)] || !T_SOLID[v.getBlock(x, y - 1, z)] || !T_OPAQUE[v.getBlock(x, y - 1, z)]) continue;
+        if (!passable(v.getBlock(x, y + 1, z))) continue;
+        if ([...this.stations.values()].some((s) => s[0] === x && s[2] === z)) continue;
+        if (dist3([x, y, z], q.body.x, q.body.y + EYE, q.body.z) > 4.2) continue;
+        cand.push([x, y, z]);
+      }
+      cand.sort((p, r) => Math.abs(p[1] - cy) - Math.abs(r[1] - cy) || Math.hypot(p[0] - cx, p[2] - cz) - Math.hypot(r[0] - cx, r[2] - cz));
+      for (const c of cand) {
+        if (!q.put(c[0], c[1], c[2], k)) continue;
+        await q.settle().catch(() => {});
+        if (q.vox.getBlock(c[0], c[1], c[2]) === item(k).block) return c;
+      }
     }
-    cand.sort((p, r) => Math.abs(p[1] - cy) - Math.abs(r[1] - cy) || Math.hypot(p[0] - cx, p[2] - cz) - Math.hypot(r[0] - cx, r[2] - cz));
-    for (const c of cand) {
-      if (!q.put(c[0], c[1], c[2], k)) continue;
-      await q.settle().catch(() => {});
-      if (q.vox.getBlock(c[0], c[1], c[2]) === item(k).block) return c;
-    }
-    throw new Error(`${q.name} found nowhere to place ${k} near ${cx} ${cy} ${cz}`);
+    throw new Error(`${q.name} found nowhere to place ${k} near ${cx0} ${cy0} ${cz0}`);
   }
   /** Smelts what it carries of `ore` at the forge `st`, with coal, and takes the bars out. */
   async smelt(q: Bot, st: string, ore: string, n: number): Promise<number> {
