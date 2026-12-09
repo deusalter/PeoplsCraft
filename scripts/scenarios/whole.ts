@@ -989,12 +989,12 @@ class Play {
   }
   /** The crew walks into the gate whose foot is `foot` (on the living ground), or back through the gate it arrived by. */
   async cross(foot: Cell | null, to: 0 | 1 | 2, kind: 1 | 2): Promise<boolean> {
-    const from = this.crew[0].dim;
     for (const q of this.crew) await this.close(q);
     await Promise.all(this.crew.map(async (q, i) => {
       if (q.dim === to) return;
+      const from = q.dim;
       let sx: number, sz: number, sy: number, along = true;
-      if (from === 0) { sx = foot![0] + (i % 2) + 0.5; sz = foot![2] + 0.5; sy = foot![1] + 1; }
+      if (from === 0 && foot) { sx = foot[0] + (i % 2) + 0.5; sz = foot[2] + 0.5; sy = foot[1] + 1; }
       else {
         // the gate a crossing raised: its sill is the cell in front of its sheet
         const g = (await this.ctx.shared()).gates.filter((x) => x.dim === from && x.kind === kind).sort((p, r) => Math.hypot(p.x - q.body.x, p.z - q.body.z) - Math.hypot(r.x - q.body.x, r.z - q.body.z))[0];
@@ -1004,8 +1004,8 @@ class Play {
       }
       // in front of the sheet: on the living ground the side the bot set it from, elsewhere the gate's own sill (gateStand);
       // keep strictly out of the portal column (r=0) so tickPortal arms p.portalArmed before walking in
-      const [fx, fz] = from === 0 ? [sx, sz - 1] : along ? [sx, sz + 1] : [sx + 1, sz];
-      const st = this.standNear(q, fx, from === 0 ? foot![1] : sy, fz, 0, 2);
+      const [fx, fz] = from === 0 && foot ? [sx, sz - 1] : along ? [sx, sz + 1] : [sx + 1, sz];
+      const st = this.standNear(q, fx, from === 0 && foot ? foot[1] : sy, fz, 0, 2);
       await this.tpTo(q, st ? st[0] + 0.5 : fx, (st ? st[1] : sy) + 0.02, st ? st[2] + 0.5 : fz).catch(() => {});
       await q.wait(300);
       walkInto(q, sx, sz, 8000);
@@ -1014,7 +1014,7 @@ class Play {
       await q.loaded().catch(() => {});
     }));
     const ok = this.crew.every((q) => q.dim === to);
-    if (!ok) await this.step(`cross:${from}-${to}`, false, `not every bot crossed: ${this.crew.map((q) => `${q.name} in ${q.dim} at ${q.body.x.toFixed(1)} ${q.body.y.toFixed(1)} ${q.body.z.toFixed(1)}`).join(', ')}`);
+    if (!ok) await this.step(`cross:${to}`, false, `not every bot crossed: ${this.crew.map((q) => `${q.name} in ${q.dim} at ${q.body.x.toFixed(1)} ${q.body.y.toFixed(1)} ${q.body.z.toFixed(1)}`).join(', ')}`);
     return ok;
   }
 
@@ -1022,6 +1022,8 @@ class Play {
 
   /** A row of `n` rooms, each a guest bed, a torch and a door in walls of rubble, built block by block from the porch. */
   async house(q: Bot, n: number): Promise<Cell[]> {
+    await this.close(q);
+    await this.upkeep(q);
     const v = q.vox, W = 4 * n + 1, bx = Math.floor(q.body.x), bz = Math.floor(q.body.z);
     const logs = new Set(BLOCKS.filter((b) => b.key.endsWith('_log') || b.key.endsWith('_leaves') || b.key === 'gloom_stem').map((b) => b.id));
     let best: { x0: number; z0: number; G: number; cost: number } | null = null;
