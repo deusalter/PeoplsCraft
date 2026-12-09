@@ -103,6 +103,8 @@ export default async function whole(ctx: Ctx): Promise<void> {
 class Play {
   readonly crew: Bot[]; readonly a: Bot; readonly solo: boolean; readonly jobs: string[];
   readonly proved = new Set<string>();
+  /** What the recipe being made takes: never let fall while it is gathered. */
+  readonly protect = new Set<string>();
   readonly rows: StepRow[] = [];
   readonly t0 = performance.now();
   /** Where the crew lives: the workbench and the furnaces stand round it, the house beside it. */
@@ -220,19 +222,27 @@ class Play {
     return q.invc.inv.slots[q.invc.inv.sel]?.k === k;
   }
   async bare(q: Bot): Promise<void> { let i = q.invc.inv.slots.slice(0, 9).findIndex((s) => !s); if (i < 0) i = 8; await q.op({ o: 'sel', i }); }
-  /** Lets fall what digging brought up when the pack runs short of room. */
-  async tidy(q: Bot): Promise<void> {
-    const sl = q.invc.inv.slots;
-    if (sl.filter((s) => !s).length >= 8) return;
-    for (let i = 9; i < sl.length; i++) { const s = sl[i]; if (s && JUNK.has(s.k)) await q.op({ o: 'dropSlot', v: [0, i], all: true, e: s.k }); }
-    // cobble and stone past two stacks, and rock of other realms past one
-    const keep: Record<string, number> = { cobble: 128, stone: 64, deepstone: 64, gloomstone: 64, riftstone: 64, sand: 32, sandstone: 32, nightglass: 64 };
-    const seen: Record<string, number> = {};
-    for (let i = 9; i < sl.length; i++) {
-      const s = sl[i]; if (!s || keep[s.k] === undefined) continue;
-      seen[s.k] = (seen[s.k] ?? 0) + s.n;
-      if (seen[s.k] > keep[s.k]) await q.op({ o: 'dropSlot', v: [0, i], all: true, e: s.k });
+  /** Lets fall what the pack can spare when it runs short of room: first what digging brings up, then whatever is
+   *  neither the road's keys and remains nor the best gear of its kind (a material given once can be given again). */
+  async tidy(q: Bot, want = 8): Promise<void> {
+    const sl = q.invc.inv.slots, free = (): number => sl.filter((x) => !x).length;
+    if (free() >= want) return;
+    for (let i = 9; i < sl.length && free() < want; i++) { const x = sl[i]; if (x && JUNK.has(x.k)) await q.op({ o: 'dropSlot', v: [0, i], all: true, e: x.k }); }
+    const best = new Map<string, [string, number]>();
+    for (const x of sl) {
+      if (!x) continue;
+      const d = item(x.k), kind = d.tool ? 'tool:' + d.tool.kind : d.weapon ? 'weapon:' + d.weapon.style : d.armor ? 'armor:' + d.armor.slot : '';
+      const v = d.tool ? d.tool.power * 100 + d.tool.speed : d.weapon ? d.weapon.dmg : d.armor ? (d.stats?.def ?? 0) : 0;
+      if (kind && (!best.has(kind) || best.get(kind)![1] < v)) best.set(kind, [x.k, v]);
     }
+    const keep = (k: string): boolean => {
+      const d = item(k);
+      if (this.protect.has(k) || [...this.protect].some((p) => p[0] === '#' && d.tags?.includes(p.slice(1)))) return true;
+      if ([...best.values()].some((b) => b[0] === k)) return true;
+      if (d.use?.startsWith('summon') || d.use === 'gate1' || d.use === 'gate2' || d.use === 'recall' || d.tags?.includes('old') || d.tags?.includes('elder') || d.tags?.includes('arrow')) return true;
+      return ['heartroot', 'scorched_core', 'warden_sigil', 'queen_spore', 'storm_plume', 'prism_heart', 'eclipse_ember', 'moon_sliver', 'cooked_meat', 'spent_charge', 'lees_jar', 'mana_crystal'].includes(k);
+    };
+    for (let i = sl.length - 1; i >= 9 && free() < want; i--) { const x = sl[i]; if (x && !keep(x.k)) await q.op({ o: 'dropSlot', v: [0, i], all: true, e: x.k }); }
   }
   /** The best tools of each kind into the hotbar's first slots, so that the hand the host judges a dig by is the best. */
   async kit(q: Bot): Promise<void> {
@@ -248,6 +258,7 @@ class Play {
     if (!this.proved.has(k)) throw new Error(`refusing to give ${k}: its gathering is not yet proved in this run`);
     const have = this.count(q, k);
     if (have >= n) return;
+    await this.tidy(q, 4);
     const key = k === '#log' ? 'oak_log' : k === '#planks' ? 'oak_planks' : k;
     for (let left = n - have; left > 0; left -= 64) {
       const r = await q.cmd(`give ${key} ${Math.min(64, left)}`);
@@ -535,7 +546,11 @@ class Play {
     await this.tidy(q);
     // to the station first: a workbench set down there takes its own planks before the recipe's are counted
     if (r0.station !== 'hand') await this.openStation(q, r0.station);
-    if (fetch) for (const [k, c] of this.needs(out)) await this.need(q, k, c * times);
+    if (fetch) {
+      const prev = [...this.protect];
+      for (const [k] of this.needs(out)) this.protect.add(k);
+      try { for (let pass = 0; pass < 2; pass++) for (const [k, c] of this.needs(out)) await this.need(q, k, c * times); } finally { this.protect.clear(); for (const k of prev) this.protect.add(k); }
+    }
     if (r0.station === 'hand') await this.close(q); else await this.openStation(q, r0.station);
     const before = this.count(q, out);
     for (let t = 0; t < times; t++) {
@@ -1123,7 +1138,8 @@ class Play {
     await this.part(`skills:${when}`, async () => {
       const got = await this.learn();
       const host = await this.ctx.players();
-      return this.step(`skills:${when}`, got.length > 0, `taken ${got.join(', ') || 'nothing'}; host ranks ${host.map((p) => p.name + ' ' + NODES.map((nd, i) => (p.sk[i] !== '0' ? nd.id + p.sk[i] : '')).filter(Boolean).join(' ')).join('; ')}`);
+      const full = this.crew.every((q, i) => PATHS[this.jobs[i]].every((id, j) => q.invc.stats.sk.charCodeAt(nodeIndex(id)) - 48 >= PATHS[this.jobs[i]].slice(0, j + 1).filter((x) => x === id).length));
+      return this.step(`skills:${when}`, got.length > 0 || full, `taken ${got.join(', ') || (full ? 'nothing: every path is whole' : 'nothing')}; host ranks ${host.map((p) => p.name + ' ' + NODES.map((nd, i) => (p.sk[i] !== '0' ? nd.id + p.sk[i] : '')).filter(Boolean).join(' ')).join('; ')}`);
     });
   }
 
@@ -1308,7 +1324,7 @@ class Play {
       await this.arm('eclipse');
       return this.guideStep('key');
     }))) return false;
-    await this.part('store', async () => this.stores());
+    await this.part('store:cut', async () => this.stores());
     await this.part('standing:notch4', async () => this.grindStanding(1420));
     if (!(await this.part('boss:8', async () => this.boss(8)))) return false;
     await this.guideStep('boss8');
@@ -1445,8 +1461,12 @@ class Play {
     this.darkTries++;
     const d = Math.floor((await ctx.shared()).clock), on = ((DARK_MOON_DAY - d) % 8 + 8) % 8 || 8;
     // out on open ground, away from the houses' wards
-    const far = this.standNear(a, this.base[0] + 70, this.base[1], this.base[2], 10, 30) ? [this.base[0] + 70, this.base[2]] : [this.base[0] - 70, this.base[2]];
-    for (const q of crew) await this.go(q, far[0] + crew.indexOf(q), 120, far[1], 10);
+    let spot: Cell | null = null;
+    for (const [dx, dz] of [[70, 0], [-70, 0], [0, 70], [0, -70], [100, 100], [-100, -100], [50, -90]]) {
+      try { spot = await this.go(a, this.base[0] + dx, this.base[1], this.base[2] + dz, 12); break; } catch { /* water or no ground there */ }
+    }
+    if (!spot) throw new Error('no open ground away from the houses');
+    for (const q of crew) if (q !== a) await this.go(q, spot[0] + crew.indexOf(q), spot[1], spot[2], 6);
     await a.cmd(`time ${on + 0.55}`);
     await a.cmd('caps 14 0');
     let deep: HostMob[] = [];
@@ -1538,7 +1558,7 @@ class Play {
     await a.use(wx, wy, wz);
     await a.until(() => a.vox.getBlock(wx, wy, wz) === B.loose_stone, 5000, 'loose').catch(() => {});
     const loose = a.vox.getBlock(wx, wy, wz) === B.loose_stone;
-    if (loose) { await a.mine(wx, wy, wz); await a.mine(wx, wy + 1, wz).catch(() => {}); }
+    if (loose) { await this.dig(a, [wx, wy, wz]); await this.dig(a, [wx, wy + 1, wz]).catch(() => false); }
     await this.step('store:open', fitted && loose && a.vox.getBlock(wx, wy, wz) === 0, `the passage of the Sealed Store at ${jar.origin.join(' ')} stops at fitted stone; ${a.name} alone loosens it with Mahatam's remains and breaks through`);
     const [cx, cy, cz] = jar.chests.find((c) => c[3] === 'sealed_jar')!;
     const filled = (q: Bot): number => q.invc.inv.slots.reduce((t, s) => t + (s ? s.n : 0), 0);
@@ -1562,7 +1582,7 @@ class Play {
     await this.kit(cutter);
     const t0 = performance.now();
     let cut = false;
-    try { await cutter.mine(o.wall[0], o.wall[1], o.wall[2]); await cutter.mine(o.wall[0], o.wall[1] + 1, o.wall[2]); cut = cutter.vox.getBlock(...o.wall) === 0; } catch (e) { this.log((e as Error).message); }
+    try { await this.dig(cutter, o.wall); await this.dig(cutter, [o.wall[0], o.wall[1] + 1, o.wall[2]]); cut = cutter.vox.getBlock(...o.wall) === 0; } catch (e) { this.log((e as Error).message); }
     const secs = (performance.now() - t0) / 1000;
     const sh = await ctx.shared();
     return this.step('store:cut', cut && has === 1, `${cutter.name}, a cutter with Through dressed stone (k6b rank ${has}), digs through the second store's fitted wall at ${o.wall.join(' ')} in ${secs.toFixed(1)} s; stores opened on the host: ${Object.values(sh.stores ?? {}).filter((v) => v.o === 1).length}`);
@@ -1571,6 +1591,7 @@ class Play {
   async grindStanding(want: number): Promise<boolean> {
     const { a, ctx } = this, t0 = performance.now();
     const s0 = (await ctx.shared()).standing.h;
+    if (!this.houses.length) return this.step('standing:notch4', false, 'no townsfolk housed to ask anything');
     let days = 0, met = 0, spent = 0;
     while ((await ctx.shared()).standing.h < want && days < 60 && performance.now() - t0 < 50 * 60000) {
       days++;
