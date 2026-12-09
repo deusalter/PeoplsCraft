@@ -5,15 +5,17 @@ import { button } from '../../parts/button';
 import { titleMark } from '../../parts/keycap';
 import { groundMenu, line, menuOrigin } from '../../parts/menu';
 import { firstFocus } from '../books-common';
-import { centreX } from '../../font/measure';
+import { centreX, measure } from '../../font/measure';
+import { plate } from '../../parts/slab';
 import { wrap } from '../../font/wrap';
 
 export interface TitleWords { worlds: string; join: string; settings: string; controls: string; /** Join's pair, beside it on its row. */ host?: string }
 
-/** A picture the title stands over, filling the screen, and where it wants the mark and the doors. */
+/** What the title stands over in the game, filling the screen, and where it wants the mark and the doors. With no
+ *  paint it is the live world, drawn under the kit's canvas, and the screen leaves it bare. */
 export interface TitleBehind {
   /** Paints the whole screen, in units from its top left. */
-  paint(s: Parameters<NonNullable<Node['paint']>>[0], ui: Ui, t: number): void;
+  paint?(s: Parameters<NonNullable<Node['paint']>>[0], ui: Ui, t: number): void;
   /** The mark's top and the first door's top, in the units of the menus' block of 240. */
   markY: number;
   doorsY: number;
@@ -48,21 +50,24 @@ export const titleScreen: Screen<TitleView> = (v, ui) => {
   const kids: Node[] = [titleMark({ cx: 213, y: markY }), ...doors.flatMap(([id, label, on], i) => (host && id === 'btn:join'
     ? [button({ id, x: 113, y: doorsY + i * 24, w: 98, label, onPress: on }), button({ id: 'btn:host', x: 215, y: doorsY + i * 24, w: 98, label: host.label, onPress: host.on })]
     : [button({ id, x: 113, y: doorsY + i * 24, w: 200, label, onPress: on })]))];
-  // Over the bare tile the warning stands between the mark and the doors (A2); over the picture that place is the
-  // house's roof, so it stands under the last door, on the stone.
+  // Over the bare tile the warning stands between the mark and the doors (A2). Over the world it stands under the last
+  // door on a plain dark plate (5.2), as everything held up against the world does: in blood over grass and sand it
+  // could not be read.
   if (v.unsaved) {
     if (!v.behind) kids.push({ ...line({ x: 113, y: 78, w: 200, text: v.unsaved, c: 'blood.lt', shadow: true, centre: true }), id: 'title.warn' });
     else {
       // Under the doors there is room for the whole sentence (why nothing will be saved runs to a sentence or two): it
-      // is wrapped as wide as the screen allows up to 300, centred on the column, and kept on the screen.
-      const { dx, dy } = menuOrigin(ui), w = Math.min(300, ui.w - 8);
-      const rows = wrap(v.unsaved, w).slice(0, 3).map((l) => l.text);
-      const y = Math.min(doorsY + 4 * 24 + 2, ui.h - dy - rows.length * 10 - 2);
+      // is wrapped as wide as the screen allows up to 300, the plate as wide as its longest row, centred on the column
+      // and kept on the screen. The rows stand 4, 3 inside the plate, as a tooltip's do.
+      const { dx, dy } = menuOrigin(ui), most = Math.min(300, ui.w - 17);
+      const rows = wrap(v.unsaved, most).slice(0, 3).map((l) => l.text);
+      const tw = Math.max(...rows.map((r) => measure(r))), w = tw + 9, h = rows.length * 10 + 5;
+      const y = Math.min(doorsY + 4 * 24 + 2, ui.h - dy - h - 2);
       const x = Math.floor((ui.w - w) / 2) - dx;
-      kids.push({
-        id: 'title.warn', x, y, w: w + 1, h: rows.length * 10 + 1, read: { text: v.unsaved },
-        paint: (s) => rows.forEach((r, i) => s.text(r, centreX(r, 0, w), i * 10, 'blood.lt', true)),
-      });
+      kids.push(plate({
+        id: 'title.warn', x, y, w, h,
+        kids: [{ x: 4, y: 3, w: tw + 1, h: rows.length * 10, read: { text: v.unsaved }, paint: (s) => rows.forEach((r, i) => s.text(r, centreX(r, 0, tw), i * 10, 'blood.lt', true)) }],
+      }));
     }
   }
   const keys = {
@@ -75,9 +80,10 @@ export const titleScreen: Screen<TitleView> = (v, ui) => {
   let root: Node;
   if (v.behind) {
     const b = v.behind, { dx, dy } = menuOrigin(ui);
+    const paint = b.paint;
     root = {
-      id: 'title', x: 0, y: 0, w: ui.w, h: ui.h, anim: true,
-      paint: (s, live) => b.paint(s, ui, live.t),
+      id: 'title', x: 0, y: 0, w: ui.w, h: ui.h,
+      ...(paint ? { anim: true, paint: (s, live) => paint(s, ui, live.t) } : {}),
       kids: kids.map((k) => ({ ...k, x: k.x + dx, y: k.y + dy })),
       on: keys,
     };

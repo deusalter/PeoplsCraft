@@ -32,7 +32,11 @@ async function settled(page) {
 }
 
 export const SHOTS = [
-  { name: 'title', query: '', setup: async () => {}, open: async (page) => { await page.waitForTimeout(300); } },
+  {
+    name: 'title', query: '', setup: async () => {},
+    // the world behind the doors is generated and meshed first
+    open: async (page) => { await page.waitForFunction(() => window.T?.titleWorld?.ready(), null, { timeout: 60000 }); await page.waitForTimeout(300); },
+  },
   {
     name: 'worlds', query: '',
     setup: async (page) => { await twoWorlds(page); await reload(page); },

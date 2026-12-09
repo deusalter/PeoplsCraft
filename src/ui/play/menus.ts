@@ -33,7 +33,7 @@ import { pauseScreen } from '../kit/screens/menus/pause';
 import { type Setting, type SettingsTab, settingsScreen } from '../kit/screens/menus/settings';
 import { titleScreen } from '../kit/screens/menus/title';
 import { type WorldRow, worldsScreen } from '../kit/screens/menus/worlds';
-import { TitleScene } from '../titlescene';
+import { TitleWorld } from '../titleworld';
 import type { PlayHost, PlayMenu } from './host';
 import { makeHost } from './host';
 import { since } from '../kit/screens/play/common';
@@ -618,7 +618,9 @@ function titleKeys(host: PlayHost): () => void {
 }
 
 export function createTitle(host: PlayHost, o: TitleOptions): TitleApi {
-  const scene = new TitleScene();
+  // the live world behind the doors; a page that cannot draw it (no WebGL) keeps the ground tile
+  let live: TitleWorld | null = null;
+  try { live = new TitleWorld(o.settings.gfx); } catch (e) { console.warn('the title could not draw the world', e); }
   const net = o.net;
   const here = net?.here ?? null;
   const st = {
@@ -630,7 +632,7 @@ export function createTitle(host: PlayHost, o: TitleOptions): TitleApi {
   };
   let open = true;
   const unkey = titleKeys(host);
-  const go = (on: TitleOn): void => { if (st.on !== on) st.opening++; st.on = on; m.bump(); };
+  const go = (on: TitleOn): void => { if (st.on !== on) st.opening++; st.on = on; if (live) live.hidden = on !== 'home'; m.bump(); };
   const back = (): void => go('home');
   const refresh = async (): Promise<void> => {
     st.worlds = o.canSave ? await listWorlds().catch(() => []) : [];
@@ -698,13 +700,8 @@ export function createTitle(host: PlayHost, o: TitleOptions): TitleApi {
     const stop = net.onJoin({ address: a, name: n, password: st.password || undefined });
     api.status(tx('menu:join.connecting'), () => { stop(); api.join(); });
   };
-  const behind = (ui: Ui) => {
-    // the turf of the cut-away ground a little above the middle, the doors in the earth under it, the mark in the sky
-    const groundY = Math.round(ui.h * 0.42), markY = Math.max(8, Math.round(ui.h * 0.065)), dy = Math.floor((ui.h - 240) / 2);
-    // in a browser a script drives, the picture stands at one moment, as every moving part does there, so that a
-    // photograph is the frame the grid check paints
-    return { paint: (s: Parameters<NonNullable<Node['paint']>>[0], u: Ui, t: number) => scene.paint(s, u.w, u.h, groundY, markY, STILL ? 2.4 : t), markY: markY - dy, doorsY: groundY + 14 - dy };
-  };
+  // over the world the mark and the doors keep the table's places (A1, A3)
+  const behind = live ? { markY: 30, doorsY: 96 } : undefined;
   const build = (ui: Ui): Node => {
     switch (st.on) {
       case 'worlds': {
@@ -797,7 +794,7 @@ export function createTitle(host: PlayHost, o: TitleOptions): TitleApi {
         return titleScreen({
           // on a page a server served, the world is already hosted: Join has its row alone
           words: { worlds: tx('ui.menus:worlds'), join: here ? tx('menu:join.here', { name: here.name }) : tx('menu:join.server'), settings: tx('menu:settings'), controls: tx('menu:controls'), host: here ? undefined : tx('ui.menus:host') },
-          build: o.build, unsaved: o.canSave ? undefined : o.unsaved, behind: behind(ui),
+          build: o.build, unsaved: o.canSave ? undefined : o.unsaved, behind,
           onWorlds: () => { void refresh().then(() => go('worlds')); },
           onJoin: () => api.join(),
           onHost: here ? undefined : () => go('host'),
@@ -836,10 +833,15 @@ export function createTitle(host: PlayHost, o: TitleOptions): TitleApi {
       if (!open) return;
       open = false;
       unkey();
+      live?.dispose();
+      live = null;
       host.menu(null);
     },
   };
   if (net?.open) api.join();
+  // a script photographs the title once the world behind it is drawn
+  const page = window as unknown as { T?: Record<string, unknown> };
+  (page.T ??= {}).titleWorld = { ready: () => live?.ready() ?? true };
   return api;
 }
 
