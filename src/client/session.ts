@@ -28,6 +28,8 @@ export function moveFlags(b: { onGround: boolean; sprinting: boolean; sneaking: 
     | (b.headInWater ? MV_HEAD_WATER : 0) | (b.inLava ? MV_LAVA : 0) | (jumped ? MV_JUMPED : 0) | (usingItem ? MV_USING : 0) | (uiOpen ? MV_UI : 0);
 }
 
+const doc = (globalThis as { document?: { hidden: boolean } }).document;
+
 export class Session {
   /** Where the body is now. Set by whoever owns the body; without it no movement is sent. */
   mover: (() => MoveState) | null = null;
@@ -43,6 +45,8 @@ export class Session {
   private last: MoveState | null = null;
   /** Milliseconds, monotonic: what the round trip is timed with. The entity store reads the echo against the same clock. */
   clock: () => number = () => performance.now();
+  /** Whether the page is hidden; while hidden, incoming snapshots coalesce and transient fx are marked stale. */
+  hidden: () => boolean = doc ? () => doc.hidden : () => false;
   /** The last round trip measured, in ms (0 before the first echo). */
   rtt = 0;
   /** The host has accepted the hello of this connection. */
@@ -51,14 +55,31 @@ export class Session {
   error: S2COf<'error'> | null = null;
   private rttAt = -1e9;
   private lastSeq = 0; private savedSeq = 0;
+  private hiddenSnap = -1;
+  private staleMsgs = new WeakSet<S2C>();
+  private curStale = false;
 
   constructor(readonly transport: Transport) {
-    transport.onMessage = (m) => { this.inbox.push(m); };
-    transport.onBinary = (b) => { this.inbox.push(b); };
+    transport.onMessage = (m) => {
+      if (m.t === 'welcome' || m.t === 'tp') this.hiddenSnap = -1;
+      if (this.hidden()) this.staleMsgs.add(m);
+      this.inbox.push(m);
+    };
+    transport.onBinary = (b) => {
+      if (this.hidden() && b.byteLength && new Uint8Array(b, 0, 1)[0] === MSG_SNAPSHOT) {
+        if (this.hiddenSnap >= this.at) { this.inbox.splice(this.hiddenSnap, 1); this.counts.in++; }
+        this.inbox.push(b);
+        this.hiddenSnap = this.inbox.length - 1;
+        return;
+      }
+      this.inbox.push(b);
+    };
   }
 
   /** True on the worker and in-thread transports: one player, no latency to hide. */
   get local(): boolean { return this.transport.kind !== 'ws'; }
+  /** True while pumping a message that arrived while the page was hidden, or while hidden now. */
+  get stale(): boolean { return this.curStale || this.hidden(); }
 
   /** Call `fn` for every message of this type, in the order of registration among several handlers. */
   on<T extends S2C['t']>(type: T, fn: (m: S2COf<T>) => void): void {
@@ -78,9 +99,11 @@ export class Session {
         const m = this.inbox[this.at++];
         this.counts.in++;
         if (m instanceof ArrayBuffer) {
+          this.curStale = false;
           if (m.byteLength && new Uint8Array(m, 0, 1)[0] === MSG_SNAPSHOT) for (const fn of this.snapHandlers) fn(m);
           continue;
         }
+        this.curStale = this.staleMsgs.has(m);
         // a welcome starts the connection's counters again before anyone acts on it
         if (m.t === 'welcome') { this.reset(); this.welcomed = true; this.lastSeq = this.savedSeq = 0; this.rttAt = -1e9; }
         else if (m.t === 'rtt') this.rtt = Math.max(0, Math.min(600000, this.clock() - m.c));
@@ -90,7 +113,8 @@ export class Session {
         if (l) for (const fn of l) fn(m as never);
       }
     } finally {
-      this.inbox.splice(0, this.at); this.at = 0; this.pumping = false;
+      if (this.hiddenSnap >= 0) this.hiddenSnap = this.hiddenSnap >= this.at ? this.hiddenSnap - this.at : -1;
+      this.inbox.splice(0, this.at); this.at = 0; this.curStale = false; this.pumping = false;
     }
   }
   /** Messages waiting for the next pump. */

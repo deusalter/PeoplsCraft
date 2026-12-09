@@ -3,9 +3,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { InvChannel } from '../../src/client/api';
+import { FxPlay, type FxHost } from '../../src/client/fxplay';
 import { type MoveState, Session, moveFlags } from '../../src/client/session';
 import { MV_GROUND, MV_JUMPED, MV_SNEAK, MV_UI, type C2S, type S2C, rpgEmpty } from '../../src/net/protocol';
-import { decodeMove, encodeSnapshot } from '../../src/net/snapshot';
+import { decodeMove, decodeSnapshot, encodeSnapshot } from '../../src/net/snapshot';
 import type { Transport } from '../../src/net/transport';
 
 class Wire implements Transport {
@@ -109,4 +110,67 @@ test('moveFlags', () => {
   assert.equal(moveFlags(b, false, false, false), MV_GROUND | MV_SNEAK);
   assert.equal(moveFlags(b, true, false, true), MV_GROUND | MV_SNEAK | MV_JUMPED | MV_UI);
   assert.equal(moveFlags({ onGround: true, sprinting: true, sneaking: true, flying: true, inWater: true, headInWater: true, inLava: true }, true, true, true), 0x3ff);
+});
+
+test('returning from a hidden tab coalesces stale snapshots and drops queued transient fx while keeping state messages', () => {
+  const w = new Wire(), s = new Session(w);
+  let hidden = true;
+  s.hidden = () => hidden;
+  const sounds: string[] = [], toasts: string[] = [], banners: string[] = [], shakes: number[] = [], pickups: string[] = [], entityFx: string[] = [];
+  const host = {
+    audio: { play: (name: string) => sounds.push(name) },
+    particles: { spawn: () => {} },
+    hud: {
+      toast: (msg: string) => toasts.push(msg),
+      showBanner: (title: string) => banners.push(title),
+      floater: () => {},
+      hitMark: () => {},
+      pickup: (k: string) => pickups.push(k),
+    },
+    player: { shake: (amt: number) => shakes.push(amt) },
+    world: { getLight: () => 0 },
+    ents: { mob: () => null },
+  } as unknown as FxHost;
+  const fx = new FxPlay(host);
+  fx.connect(s);
+
+  const snaps: number[] = [], chats: string[] = [], errors: string[] = [], invAcks: number[] = [];
+  s.onSnapshot((b) => snaps.push(decodeSnapshot(b)!.tick));
+  s.on('chat', (m) => chats.push(m.text));
+  s.on('error', (m) => errors.push(m.code));
+  s.on('st', (m) => invAcks.push(m.ack));
+  s.on('fx', (m) => { for (const ev of m.l) if (ev[0] === 'da' || ev[0] === 'md') entityFx.push(ev[0]); });
+
+  const snap = (tick: number) => encodeSnapshot({ flags: 0, tick, ackMove: 0, tp: 0, hunger: 20, ox: 0, oz: 0, hp: 10, mana: 0, players: [], mobs: [] });
+
+  // simulate 25 seconds in a hidden tab: dozens of snapshots and fx, plus state messages
+  for (let i = 1; i <= 30; i++) {
+    w.onBinary!(snap(i * 3));
+    w.onMessage!({ t: 'fx', l: [['s', 'hit', 1, 1], ['t', `toast ${i}`, ''], ['n', `banner ${i}`, '', '#fff'], ['k', 0.5], ['u', 'flint', 1, i]] });
+  }
+  w.onMessage!(chat('still delivered'));
+  w.onMessage!({ t: 'st', ack: 7 });
+  w.onMessage!({ t: 'fx', l: [['da', 1, 'flint', 1, '', 0, 64, 0, 0, 0, 0, 0], ['md', 5, 1]] });
+  w.onMessage!({ t: 'error', code: 'idle', msg: 'idle' });
+
+  // player returns to the tab, then one fresh snapshot and one fresh fx arrive
+  hidden = false;
+  w.onBinary!(snap(99));
+  w.onMessage!({ t: 'fx', l: [['s', 'pop', 1, 1], ['t', 'fresh toast', '']] });
+
+  s.pump();
+
+  // stale hidden snapshots coalesced to the latest hidden one (tick 90), plus the fresh visible one (tick 99)
+  assert.deepEqual(snaps, [90, 99], 'only latest hidden snapshot and fresh visible snapshot delivered');
+  // queued hidden sounds/toasts/banners/shakes/pickups did not blast; only the fresh visible ones played
+  assert.deepEqual(sounds, ['pop'], 'only fresh sound played');
+  assert.deepEqual(toasts, ['fresh toast'], 'only fresh toast shown');
+  assert.deepEqual(banners, [], 'stale banners skipped');
+  assert.deepEqual(shakes, [], 'stale camera shakes skipped');
+  assert.deepEqual(pickups, [], 'stale pickup lines skipped');
+  // state-bearing messages and entity fx were all preserved
+  assert.deepEqual(chats, ['still delivered']);
+  assert.deepEqual(invAcks, [7]);
+  assert.deepEqual(errors, ['idle']);
+  assert.deepEqual(entityFx, ['da', 'md']);
 });
