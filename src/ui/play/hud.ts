@@ -50,7 +50,7 @@ export type Target = { block: number } | { mob: { id: number; def: { name: strin
 
 /** A toast held this long without being drawn is stale ("Sold 14 Bone" after a fall, minutes after the shop) and is dropped. */
 const HELD_S = 8;
-const TOAST_S = 4.2, FEED_S = 5.2, SAVED_S = 2.1, NAME_S = 1.6, SIGHT_S = 4, BANNER_S = 4.2;
+const TOAST_S = 4.2, FEED_S = 5.2, SAVED_S = 2.1, NAME_S = 1.6, SIGHT_S = 4, BANNER_S = 4.2, ELDER_SAID_S = 60;
 /** The width of a toast's words with no icon: the slab's 160 less 8 on the left and 6 on the right. */
 // every toast carries its icon, so its lines start at 30 (5.17)
 const TOAST_TEXT = 160 - 30 - 6;
@@ -151,7 +151,7 @@ export class PlayHud {
   private banners: { title: string; line: string; frame: Colour; t: number }[] = [];
   private floats: Floater[] = [];
   private savedT = 0; private hitT = 0; private crit = false; private blowT = 0; private blowSide: { a: number; t: number } | null = null; private gate = { a: 0, gold: false };
-  private sightText: string | null = null; private sightT = 0; private elderSaid: string | null = null;
+  private sightText: string | null = null; private sightT = 0; private elderSaid: string | null = null; private elderSaidAt = new Map<string, number>();
   private prompt: string | null = null; private target: Target = null;
   private nameT = 0; private heldSig = ''; private sel = -1;
   private seen = new Map<number, number>();
@@ -316,7 +316,17 @@ export class PlayHud {
     if (this.blowSide && (this.blowSide.t -= dt) <= 0) this.blowSide = null;
     this.marks = this.visible ? worldMarks(g as never, g.gfx.camera, stage, dt, this.floats, m.listen, m.spots, this.blowSide?.a ?? null) : [];
     this.marksSig = this.marks.map((n) => `${n.x},${n.y},${n.read?.text ?? ''}`).join('|');
-    if (m.elderUp !== this.elderSaid) { this.elderSaid = m.elderUp; if (m.elderUp) this.sight(m.elderUp); }
+    if (m.elderUp !== this.elderSaid) {
+      if (this.elderSaid) this.elderSaidAt.set(this.elderSaid, this.now);
+      this.elderSaid = m.elderUp;
+      if (m.elderUp) {
+        const last = this.elderSaidAt.get(m.elderUp);
+        if (last === undefined || this.now - last >= ELDER_SAID_S) {
+          this.elderSaidAt.set(m.elderUp, this.now);
+          this.sight(m.elderUp);
+        }
+      }
+    }
     this.model = m;
     this.view = null;
   }

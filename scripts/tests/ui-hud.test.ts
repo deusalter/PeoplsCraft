@@ -152,3 +152,36 @@ test('elder bar presence and HP changes update HUD rev within the same second', 
   const rGone = rev();
   assert.notEqual(rGone, rHurt, 'HUD rev updates immediately when elder bar disappears');
 });
+
+test('elder.up line does not repeat when crossing the 24 m boundary or re-engaging right away', () => {
+  const eDef = [...MOBS.values()].find((m) => m.elder)!;
+  const elder = { id: 202, x: 23, y: 64, z: 0, hp: 500, maxHp: 500, def: { key: eDef.key, name: eDef.name } };
+  const { hud, build } = fakeHud({ elders: [elder] });
+  const hasSight = () => !!findNode(build(), 'sight');
+  const hasElderBar = () => !!findNode(build(), 'boss.0');
+
+  // First approach inside AFTER_R (24 m): sight line and bar both show
+  hud.update(0.05);
+  assert.equal(hasElderBar(), true, 'elder bar shows at 23 m');
+  assert.equal(hasSight(), true, 'elder.up sight line shows on first approach');
+
+  // Let sight line expire (SIGHT_S = 4 s) while staying in range
+  for (let i = 0; i < 10; i++) { build(); hud.update(0.5); }
+  assert.equal(hasSight(), false, 'sight line fades after SIGHT_S');
+
+  // Step just outside AFTER_R (25 m, still inside BAR_R = 32 m): hysteresis keeps bar up and does not re-trigger sight
+  elder.x = 25;
+  hud.update(0.05);
+  assert.equal(hasElderBar(), true, 'hysteresis keeps elder bar up at 25 m (< BAR_R)');
+  elder.x = 23;
+  hud.update(0.05);
+  assert.equal(hasSight(), false, 'crossing back over 24 m does not repeat elder.up');
+
+  // Retreat past BAR_R (35 m) so bar drops, then immediately re-enter at 23 m: cooldown prevents immediate repeat
+  elder.x = 35;
+  hud.update(0.05);
+  assert.equal(hasElderBar(), false, 'elder bar drops beyond BAR_R');
+  elder.x = 23;
+  hud.update(0.05);
+  assert.equal(hasSight(), false, 'immediate re-approach after dropping bar does not spam elder.up');
+});
