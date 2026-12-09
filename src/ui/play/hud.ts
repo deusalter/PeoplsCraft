@@ -349,7 +349,7 @@ export class PlayHud {
       inv.rev, inv.sel, half(st.hp, st.maxHp), half(st.hunger, 20), half(st.mana, st.maxMana), st.level, Math.floor((st.xp / st.xpNeeded()) * 18), Math.round(st.d.def ?? 0), inv.coins,
       Math.round(st.salveCd * 2), Math.round(g.recallT), b ? Math.round((b.hp / b.maxHp) * 180) : -1, g.event.a ?? '', g.event.k,
       Math.round(deg(p.yaw) * 84 / 69), Math.floor(g.clock * 24 * 60), this.toasts.map((t) => t.key + t.title).join('/'), this.feed.map((f) => f.n).join(','), this.banners[0]?.title ?? '',
-      this.social.rosterRev, this.social.chatRev, g.rpg.rev.held, g.rpg.rev.asks, g.rpg.rev.ps, g.rpg.rev.elders, g.quests.tracker().key, g.quests.tracker().have,
+      this.social.rosterRev, this.social.chatRev, g.rpg.rev.held, g.rpg.rev.asks, g.rpg.rev.ps, g.rpg.rev.elders, g.rpg.rev.stones, g.quests.tracker().key, g.quests.tracker().have,
       this.nameT > 0, this.savedT > 0, this.hitT > 0, this.crit, Math.ceil(this.blowT / 0.15), Math.ceil(this.gate.a * 3), this.gate.gold, this.sightText ?? '', this.prompt ?? '',
       this.targetSig(), st.dead, this.visible, !!this.host.window, JSON.stringify(this.host.windowRect()), this.chat.isOpen, this.roster.shown, this.marksSig, Math.floor(this.now), this.seen.size,
     ].join('|');
@@ -441,7 +441,7 @@ export class PlayHud {
     const b = g.ents.boss();
     if (b && b.def.boss) {
       const marks = b.def.boss.phases.filter((ph) => ph.below > 0 && ph.below < 1).map((ph) => ph.below);
-      out.push({ name: b.def.boss.title ? `${b.def.name}, ${b.def.boss.title}` : b.def.name, f: b.hp / Math.max(1, b.maxHp), marks });
+      out.push({ name: b.def.boss.title ? `${b.def.name}, ${b.def.boss.title}` : b.def.name, f: b.hp / Math.max(1, b.maxHp), marks, growth: m.bossMarks || undefined });
     }
     const e = m.elderBar;
     if (e) out.push({ name: e.name, f: e.most > 0 ? e.life / e.most : 0, elder: true });
