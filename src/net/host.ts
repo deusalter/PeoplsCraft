@@ -274,7 +274,8 @@ export class SimHost {
       t: 'welcome', proto: PROTO, boot: this.boot, you: { slot: p.slot, id: p.id }, world: { name: sim.world.name, seed: sim.seed, seedText: sim.world.seedText, gen: sim.gen },
       dim: p.dim, pos: [b.x, b.y, b.z, b.yaw, b.pitch], tp: p.tp, tick: sim.tick, clock: s.clock, flags: [...sim.flags], quest: s.quest,
       event: { a: s.events.a, k: s.events.k, g: s.events.g }, spawn: [s.worldSpawn[0], s.worldSpawn[1]],
-      cfg: { cheats: c.local || o.cheats, simRadius: SIM_RADIUS, viewMax: o.viewMax, maxPlayers: o.maxPlayers }, players, ...rpgWelcome(sim),
+      cfg: { cheats: c.local || o.cheats, simRadius: SIM_RADIUS, viewMax: o.viewMax, maxPlayers: o.maxPlayers }, players,
+      ...(s.pedestals?.length ? { pedestals: s.pedestals } : {}), ...rpgWelcome(sim),
     });
     sim.sink.send(p.slot, stOf(sim, p, true)!);
     sim.sink.send(p.slot, sim.statsNow(p));

@@ -28,7 +28,8 @@ import { burnLees, fireNight, fireTalk, fireTell } from './standing';
 import { armMul, drank, torchWound } from './states';
 import { turnLine } from './turn';
 import { altarUse, baitRefused } from './stones';
-import { pylonBroken, pylonPlaced, useBlink, usePylon, useWhetstone } from './arena';
+import { pedestalBroken, pylonBroken, pylonPlaced, useBlink, usePedestal, usePylon, useSeamBeacon, useWhetstone } from './arena';
+import { activeSetProc, evalAstralSiphon, evalBastionShock, evalGaleSurge, evalPackBlitz } from './setBonuses';
 import { oreExtra, placeReach } from './skills';
 import { keepAmmo, meleeAfter, meleeBlow, minionFormed, overdrive, pitch, shotMods, skillMult } from './skills';
 import { weaponHarm } from '../data/harm';
@@ -289,6 +290,7 @@ export function breakBlock(sim: Sim, p: SimPlayer, x: number, y: number, z: numb
   }
   if (b.use === 'guestbed' && p.dim === 0) sim.npcs.removeBed(x, y, z);
   if (id === B.town_pylon) pylonBroken(sim, p.dim, x, y, z);
+  if (id === B.relic_pedestal) pedestalBroken(sim, p.dim, x, y, z);
   if (b.door) { for (const dy of [-1, 1]) if (w.getBlock(x, y + dy, z) === id) w.setBlock(x, y + dy, z, 0); }
   w.setBlock(x, y, z, 0);
   if ((id === B.hollow_frame && p.dim !== 1) || (id === B.rift_frame && p.dim !== 2)) collapseGate(w, p, x, y, z, id === B.hollow_frame ? 1 : 2);
@@ -360,6 +362,8 @@ export function useBlock(sim: Sim, p: SimPlayer, hit: BlockHit, use: string): bo
   }
   if (use === 'whetstone') return useWhetstone(sim, p, x, y, z);
   if (use === 'pylon') return usePylon(sim, p, x, y, z);
+  if (use === 'pedestal') return usePedestal(sim, p, x, y, z);
+  if (use === 'seam_beacon') return useSeamBeacon(sim, p, x, y, z);
   if (use.startsWith('altar')) { if (!altarUse(sim, p, +use.slice(5), x, y, z)) trySummon(sim, p, +use.slice(5), x, y, z); return true; }
   return false;
 }
@@ -437,7 +441,28 @@ export function attack(sim: Sim, p: SimPlayer, mobId: number, dx: number, dz: nu
   const harm = weaponHarm(def), tool = def?.tool?.kind ?? null;
   mobs.hurt(m, dmg, dx, dz, knock, crit, p, null, harm, tool);
   if (st.lifesteal && !st.dead) { st.heal(Math.max(1, Math.min(6, Math.round(dmg * 0.06)))); p.statsDirty = true; }
-  if (finisher) realm.burst(BURST.puff, m.x, m.y + m.h * 0.6, m.z, 10, 0xffe27a);
+  if (finisher) {
+    realm.burst(BURST.puff, m.x, m.y + m.h * 0.6, m.z, 10, 0xffe27a);
+    realm.sound('slash_finisher', 0.85, 1.05, m.x, m.y + m.h * 0.6, m.z);
+    // Armor Set Active Proc: Melee Plate Bastion Shockwave on Beat-3 Finisher
+    if (sim.tick >= p.setProcCdTick) {
+      const sp = activeSetProc(st.sets);
+      if (sp?.kind === 'bastion_shock') {
+        const ev = evalBastionShock(sp, (wpn?.dmg ?? 12) * st.dmgMult('melee'), st.d.def, 'finisher');
+        p.setProcCdTick = sim.tick + Math.round(ev.cd * 60);
+        for (let i = 0; i < mobs.hi; i++) {
+          const q = mobs.list[i];
+          if (!q.active || q === m || !q.def.hostile) continue;
+          const qx = q.x - m.x, qz = q.z - m.z;
+          if (Math.hypot(qx, q.y - m.y, qz) <= ev.radius) mobs.hurt(q, ev.dmg, qx || 0.1, qz, ev.knock, false, p, null, 'weight');
+        }
+        st.buffs.set('fortify', Math.max(st.buffs.get('fortify') ?? 0, ev.fortifySec));
+        st.recompute(p.inv); p.statsDirty = true;
+        realm.burst(BURST.puff, m.x, m.y + m.h * 0.5, m.z, 20, 0xffc864);
+        realm.sound('set_proc', 0.8, 1.05, m.x, m.y + m.h * 0.5, m.z);
+      }
+    }
+  }
   if (m.active) meleeAfter(sim, p, m);
   const arch = archetypeOf(it?.k);
   if (arch) {
@@ -459,6 +484,32 @@ export function attack(sim: Sim, p: SimPlayer, mobId: number, dx: number, dz: nu
       if (arch.mark.heal) { st.heal(arch.mark.heal); p.statsDirty = true; }
       realm.burst(BURST.puff, m.x, m.y + m.h * 0.65, m.z, 12, arch.mark.color);
       realm.sound('whip', 0.85, 1.05, m.x, m.y + m.h * 0.6, m.z);
+      // Armor Set Active Proc: Summon Harness Pack Blitz on command whip strike
+      if (sim.tick >= p.setProcCdTick) {
+        const sp = activeSetProc(st.sets);
+        if (sp?.kind === 'pack_blitz') {
+          let count = 0;
+          for (let i = 0; i < mobs.hi; i++) {
+            const q = mobs.list[i];
+            if (q.active && q.def.ai === 'minion' && q.owner === p.id) count++;
+          }
+          const ev = evalPackBlitz(sp, count);
+          if (ev.trigger) {
+            p.setProcCdTick = sim.tick + Math.round(ev.cd * 60);
+            if (ev.healHp > 0) { st.heal(ev.healHp); p.statsDirty = true; }
+            for (let i = 0; i < mobs.hi; i++) {
+              const q = mobs.list[i];
+              if (!q.active || q.def.ai !== 'minion' || q.owner !== p.id) continue;
+              const ddx = m.x - q.x, ddz = m.z - q.z, dl = Math.hypot(ddx, ddz) || 1;
+              q.vx = (ddx / dl) * 7.5 * ev.speedMult;
+              q.vz = (ddz / dl) * 7.5 * ev.speedMult;
+              realm.burst(BURST.puff, q.x, q.y + 0.5, q.z, 8, 0x8ef8b0);
+            }
+            m.markBonus = Math.max(m.markBonus, ev.minionDmgMult - 1);
+            realm.sound('set_proc', 0.8, 1.25, m.x, m.y + m.h * 0.6, m.z);
+          }
+        }
+      }
     }
     // Signature melee wave (splinters, Seam-Breaker fissure orb, Solstice twin solar stars)
     if (arch.wave && !realm.proj.full) {
@@ -516,6 +567,23 @@ export function fire(sim: Sim, p: SimPlayer, ox: number, oy: number, oz: number,
       const [rx, ry, rz] = yawRot(dx, dy + (arch?.boomerang ? 0 : 0.02), dz, ang);
       w.proj.fire(kind, ox + rx * 0.4, oy - 0.12 + ry * 0.4, oz + rz * 0.4, rx, ry, rz, baseDmg * dMul, p, i === 0 ? cseq : 0, speed, 'ranged', wpn.knock, crit, lead, burn, grav, mod.life, pArch);
     }
+    // Armor Set Active Proc: Ranged Leather Gale Surge (haste + bonus volley arrow on crit/cadence)
+    p.setHitN++;
+    const spR = activeSetProc(st.sets);
+    if (spR?.kind === 'gale_surge' && sim.tick >= p.setProcCdTick) {
+      const ev = evalGaleSurge(spR, crit, p.setHitN);
+      if (ev.trigger) {
+        p.setProcCdTick = sim.tick + Math.round(ev.cd * 60);
+        st.buffs.set('haste', Math.max(st.buffs.get('haste') ?? 0, ev.buffSec));
+        st.recompute(inv); p.statsDirty = true;
+        if (ev.twinVolley && !w.proj.full) {
+          const [rx, ry, rz] = yawRot(dx, dy + 0.02, dz, 0.045);
+          w.proj.fire(kind, ox + rx * 0.4, oy - 0.1 + ry * 0.4, oz + rz * 0.4, rx, ry, rz, baseDmg * 0.65, p, 0, speed, 'ranged', wpn.knock * 0.5, crit, lead, burn, grav, mod.life, pArch);
+        }
+        w.burst(BURST.puff, b.x, b.y + 1.1, b.z, 10, 0x9cf0ff);
+        sim.sink.emit({ p: p.slot }, ['s', 'set_proc', 0.75, 1.3]);
+      }
+    }
     sim.sink.emit(others, ['s', 'bow', 1, arch?.boomerang ? 1.35 : 1, ox, oy, oz]);
     p.swingSeq++;
     return 1;
@@ -539,6 +607,22 @@ export function fire(sim: Sim, p: SimPlayer, ox: number, oy: number, oz: number,
     if (arch?.halo) {
       p.haloT = arch.halo.sec; p.haloDmg = baseDmg * arch.halo.dmgMul; p.haloColor = arch.halo.color; p.haloAcc = 0.35;
       w.burst(BURST.puff, b.x, b.y + 1.1, b.z, 18, arch.halo.color);
+    }
+    // Armor Set Active Proc: Magic Cloth Astral Siphon (Arm restore + bonus seeking star-bolt)
+    p.setCastN++;
+    const spM = activeSetProc(st.sets);
+    if (spM?.kind === 'astral_siphon' && sim.tick >= p.setProcCdTick) {
+      const ev = evalAstralSiphon(spM, wpn.dmg * st.dmgMult('magic'), p.setCastN);
+      if (ev.trigger) {
+        p.setProcCdTick = sim.tick + Math.round(ev.cd * 60);
+        st.mana = Math.min(st.maxMana, st.mana + ev.armRestore);
+        p.statsDirty = true;
+        if (!w.proj.full) {
+          w.proj.fire('bolt7', ox + dx * 0.5, oy + 0.15, oz + dz * 0.5, dx, dy + 0.12, dz, ev.seekDmg, p, 0, ev.seekBoltSpeed, 'magic', 2, false, 0, 0, 0, 1.4, { homing: 7.5 });
+        }
+        w.burst(BURST.puff, b.x, b.y + 1.25, b.z, 12, 0xd8a8ff);
+        sim.sink.emit({ p: p.slot }, ['s', 'set_proc', 0.75, 1.45]);
+      }
     }
     sim.sink.emit(others, ['s', 'magic', 1, 1, ox, oy, oz]);
   } else {

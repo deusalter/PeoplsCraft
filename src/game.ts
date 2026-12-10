@@ -29,6 +29,9 @@ import { GrappleView } from './render/grappleView';
 import { AfterimageView } from './render/afterimage';
 import { BeaconView } from './render/beaconView';
 import { HaloView } from './render/haloView';
+import { DomainShift } from './render/domainShift';
+import { SlashArcs } from './render/slashArc';
+import { PedestalView } from './render/pedestalView';
 import { UPDRAFT_COLOR } from './data/mobility';
 import { Icons } from './render/icons';
 import { ItemModels } from './render/itemModel';
@@ -95,6 +98,7 @@ export class Game {
   readonly player = new Player(); readonly interact: Interact; readonly debug: DebugOverlay; climate: Climate;
   readonly session: Session; readonly invc: InvClient; readonly blocks: BlockClient; readonly combat: Combat; readonly fx: FxPlay;
   readonly particles = new Particles(); readonly boxes = new BoxBatch(); readonly grappleView = new GrappleView(); readonly afterimages = new AfterimageView(); readonly beacons = new BeaconView(); readonly haloView = new HaloView(); readonly audio = new GameAudio();
+  readonly domainShift: DomainShift; readonly slashArcs: SlashArcs; readonly pedestals: PedestalView;
   readonly ents: EntityStore;
   /** The mirrors of step 5 state (docs/rpg/DESIGN.md 0.7). */
   readonly rpg = new RpgMirror();
@@ -174,6 +178,9 @@ export class Game {
     const g = this;
     this.gfx = new Gfx(canvas);
     this.icons = new Icons(this.gfx.atlas); this.models = new ItemModels(this.gfx.atlas, this.icons);
+    this.domainShift = new DomainShift(this.gfx.scene);
+    this.slashArcs = new SlashArcs(this.gfx.scene);
+    this.pedestals = new PedestalView(this.models);
     this.pool = cfg.pool;
     // seed and dimension come with the welcome; nothing is generated before it
     this.world = new World(this.pool, this.gfx.materials, 0, 0);
@@ -181,7 +188,7 @@ export class Game {
     this.world.vox.attach(s);
     this.invc = new InvClient(s, () => this.flags);
     this.invc.asks = () => this.rpg.asks;
-    this.gfx.scene.add(this.world.group, this.boxes.mesh, this.particles.mesh, this.grappleView.group, this.afterimages.group, this.beacons.group, this.haloView.group);
+    this.gfx.scene.add(this.world.group, this.boxes.mesh, this.particles.mesh, this.grappleView.group, this.afterimages.group, this.beacons.group, this.haloView.group, this.pedestals.group);
     this.gfx.shadowCasters = this.world.group;
     this.gfx.boxCaster = this.boxes;
     this.input = new Input(canvas);
@@ -205,7 +212,14 @@ export class Game {
     this.host.onModal((on) => { this.input.uiMode = on; if (on) this.input.unlock(); else if (!this.stats.dead && !this.menu.open) void this.input.lock(); });
     this.debug = debugPlate();
     this.quests = new QuestView(this);
-    this.fx = new FxPlay(this); this.fx.connect(s);
+    this.fx = new FxPlay({
+      audio: this.audio, particles: this.particles, hud: this.hud, player: this.player, world: this.world, ents: this.ents,
+      onDomain: (on, x, y, z, yaw, dur) => {
+        if (on) this.domainShift.trigger({ x, y, z }, yaw, `fx:${Math.round(this.time * 10)}`, this.audio, dur);
+        else this.domainShift.endDomain(this.audio);
+      },
+      onPedestal: (x, y, z, k) => { this.pedestals.set(this.dim, x, y, z, k); },
+    }); this.fx.connect(s);
     this.blocks = new BlockClient({
       vox: this.world.vox, session: s, inv: this.invc, bodies: this.ents, me: this.invc, body: this.player, autoTool: () => cfg.settings.autoTool, loose: (x, y, z) => this.rpg.isLoose(x, y, z),
       view: { burst: (x, y, z, id) => this.fx.burst(BURST.block, x, y, z, id, 0), play: (n, v, r) => this.audio.play(n, v, r), digTick: (x, y, z, id, nx, ny, nz) => this.digTick(x, y, z, id, nx, ny, nz) },
@@ -215,6 +229,7 @@ export class Game {
       player: this.player, interact: this.interact, ents: this.ents, audio: this.audio, win: this.win, toast: (t, c) => this.toast(t, c), swing: () => { this.swing = 1; }, states: () => this.rpg.ps,
       burst: (x, y, z, id) => { this.fx.burst(BURST.block, x, y, z, id, 0); this.audio.play('break_' + BLOCKS[id].sound, 0.9); },
       onHalo: (sec, color) => { this.haloView.activate(sec, color); },
+      onSlash: (step, color, scale) => { this.slashArcs.spawnSlash(this.player.ex, this.player.ey - 0.15, this.player.ez, this.player.yaw, this.player.pitch, step, color, scale); },
     }, s, this.invc, this.blocks, this.ents);
 
     // held-item view model: arm stays visible while holding tools, blocks, and items in its grip
@@ -296,6 +311,7 @@ export class Game {
     this.boot = m.boot; this.slot = m.you.slot;
     this.seed = m.world.seed; this.gen = m.world.gen; this.seedText = m.world.seedText; this.worldName = m.world.name;
     this.flags = new Set(m.flags); this.gfx.atlas.setBroken(this.flags.has(BROKEN_FLAG)); this.clock = m.clock; this.quest = m.quest; this.event = m.event; this.worldSpawn = m.spawn; this.dim = m.dim;
+    this.pedestals.setAll(m.pedestals ?? [], m.dim);
     if (this.win.open) this.win.ended();
     this.climate = new Climate(m.world.seed);
     this.world.seed = m.world.seed; this.world.gen = m.world.gen;
@@ -313,6 +329,8 @@ export class Game {
     if (m.dim !== this.dim) {
       this.win.close(); p.frozen = true;
       this.dim = m.dim;
+      this.pedestals.setDim(m.dim);
+      this.domainShift.endDomain();
       this.world.setDim(m.dim, DIMS[m.dim].hasSky); this.world.setView(cfg.settings.gfx.renderDist, DIMS[m.dim].fogScale);
       this.portalT = 0; this.portalArmed = false; this.portalA = 0; this.portalGold = false; this.hud.setPortal(0, false);
     }
@@ -522,6 +540,7 @@ export class Game {
     if (p.parried) {
       this.audio.play('swing', 0.65, 1.45);
       this.swing = 0.7;
+      this.slashArcs.spawnParryRing(p.x, p.y + 1.05, p.z);
     }
     if (p.mantled) {
       this.audio.play('step_stone', 0.75, 1.25);
@@ -702,11 +721,20 @@ export class Game {
     if (!this.still) this.world.pumpEdits();
     const a = this.still ? 1 : this.acc / STEP;
     p.applyCamera(this.gfx.camera, a, dt, this.cfg.settings.gfx.fov, this.time, this.cfg.settings.bob, this.cfg.settings.shake);
-    this.interact.aim(this.blocks.reach(), inp.locked && !this.stats.dead);
+    const activeBoss = this.ents.boss();
+    if (!this.still) {
+      this.domainShift.update(dt, this.time, { x: p.ex, y: p.ey, z: p.ez }, activeBoss ? { id: activeBoss.id, hp: activeBoss.hp, maxHp: activeBoss.maxHp, x: activeBoss.x, y: activeBoss.y, z: activeBoss.z } : null, this.audio);
+      this.slashArcs.update(dt);
+      this.pedestals.update(this.time);
+    }
+    const cine = this.domainShift.applyCamera(this.gfx.camera, { x: p.ex, y: p.ey, z: p.ez }, p.yaw, p.pitch, this.cfg.settings.gfx.fov);
+    this.interact.aim(this.blocks.reach(), inp.locked && !this.stats.dead && !cine);
     this.audio.lx = p.x; this.audio.ly = p.y + p.eye; this.audio.lz = p.z;
     this.updateEnv(dt);
     if (this.world.uploadsThisFrame > 0) this.gfx.shadowDirty = true;
     this.gfx.update(this.time, this.env, this.gfx.camera.position);
+    this.gfx.flash = 0;
+    this.gfx.applyDomainOverride(this.domainShift.getAtmosphere());
     this.world.setCull(this.gfx.camera.position.x, this.gfx.camera.position.z);
     if (!this.still) this.particles.update(dt, this.world);
     this.grappleView.update(dt, p.ex, p.ey - p.eye, p.ez, p.yaw, p.hook, p.grapple);
@@ -714,8 +742,7 @@ export class Game {
     this.boxes.begin(); this.ents.render(this.boxes, a, this.time); this.boxes.end();
     this.ents.renderDrops(a);
     this.updateHand(dt);
-    this.gfx.flash = 0;
-    this.gfx.render(this.ready && !this.stats.dead && this.hudOn);
+    this.gfx.render(this.ready && !this.stats.dead && this.hudOn && !cine);
     this.hud.update(dt);
     this.host.frame();
     this.audio.update();

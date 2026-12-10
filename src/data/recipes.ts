@@ -154,6 +154,8 @@ loose('ember_flail', 1, 'anvil', ['scorched_core', 1], ['cinder_bar', 5], ['iron
 loose('void_harpoon', 1, 'tinker', ['root_tether', 1], ['lumenite', 4], ['iron_bar', 5]);
 loose('vampire_fang', 1, 'tinker', ['seam_essence', 4], ['frost_fang', 4], ['heart_locket', 1]);
 loose('berserk_heart', 1, 'tinker', ['seam_essence', 6], ['scorched_core', 1], ['duelists_sigil', 1]);
+loose('relic_pedestal', 1, 'tinker', ['gilded_bricks', 2], ['gold_bar', 2], ['mana_crystal', 2]);
+loose('seam_beacon', 1, 'tinker', ['seam_essence', 6], ['gilded_bricks', 4], ['prism_crystal', 4]);
 
 // ---- tier gear ----
 const HELM = ['MMM', 'M M'], CHEST = ['M M', 'MMM', 'MMM'], LEGS = ['MMM', 'M M', 'M M'];

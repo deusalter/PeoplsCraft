@@ -743,6 +743,7 @@ uniform float uSat;
 uniform vec3 uTint;
 uniform float uFlash;
 uniform float uUnder;
+uniform float uLetterbox;
 uniform float uTime;
 vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -763,6 +764,10 @@ void main() {
   vec2 q = vUv - 0.5;
   c *= 1.0 - (uVignette + uUnder * 0.15) * smoothstep(0.35, 0.95, dot(q, q) * 2.2);
   c = mix(c, vec3(1.0, 0.15, 0.1), uFlash);
+  if (uLetterbox > 0.001) {
+    float edge = min(vUv.y, 1.0 - vUv.y);
+    c *= smoothstep(uLetterbox - 0.003, uLetterbox + 0.003, edge);
+  }
   // triangular dither: dark sky gradients span only a handful of 8-bit codes
   c += (hash(gl_FragCoord.xy) + hash(gl_FragCoord.xy + 31.7) - 1.0) / 255.0;
 #ifdef LUMA_OUT

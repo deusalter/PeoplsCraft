@@ -1,7 +1,7 @@
 // One player as the simulation holds it.
 import { BLOCKS, T_DAMAGE, T_LIQUID, T_SOLID } from '../data/blocks';
 import { tx } from '../core/text';
-import type { Item } from '../data/items';
+import { type Item, item } from '../data/items';
 import { type HarmKind, harmIndex } from '../data/harm';
 import { BURN_S, LOOSE_S, applyPlayer, healStops, looseDef, sleptStates, sporeHit, tickPlayerStates } from './states';
 import { oldPlanted } from './old';
@@ -15,6 +15,7 @@ import { Inventory } from './inventory';
 import type { Mob } from './mobs';
 import type { Realm } from './realm';
 import { PlayerStats } from './stats';
+import { activeSetProc, evalBastionShock } from './setBonuses';
 import type { Sim } from './sim';
 import { goHome, sendTp } from './travel';
 import { SHOT, speedCap } from './rules';
@@ -76,6 +77,8 @@ export interface SimPlayer {
   parryTick: number; parryCdTick: number;
   /** Rift-Step Prism blink cooldown tick, and Starlight Orbital Halo timer/damage/color. */
   blinkCdTick: number; haloT: number; haloDmg: number; haloColor: number; haloAcc: number;
+  /** Armor set active proc cooldown tick and deterministic ranged-hit / magic-cast counters. */
+  setProcCdTick: number; setHitN: number; setCastN: number;
   /** The client has a window of any kind open. */
   uiOpen: boolean;
   /** The client says it is eating, drinking or drawing a bow (move flag bit 8); other players see the pose. */
@@ -119,7 +122,7 @@ export function newPlayer(id: string, slot: number, name: string, local: boolean
     loading: true, clientReady: false, arriving: -1, pendingBed: false, retCheck: false, tp: 0, sleeping: false, sleepAt: null, embedded: null,
     recallT: 0, hazardT: 0, fullT: 0, portalT: 0, portalArmed: true, actCredit: 0, useCredit: 0, digCredit: 0, dig: null,
     fallPeak: 0, grounded: false, speedBudget: 0, moveSeq: 0, lastMoveTick: 0, moveOkTick: 0, riseY: 0, riseTick: -1e9, airJumps: 0,
-    wingFuel: 0, gliding: false, dashIframeTick: -1e9, dashCdTick: -1e9, slamCdTick: -1e9, launchTick: -1e9, comboStep: 0, comboTick: -1e9, parryTick: -1e9, parryCdTick: -1e9, blinkCdTick: -1e9, haloT: 0, haloDmg: 0, haloColor: 0x6ce8ff, haloAcc: 0, uiOpen: false, usingItem: false, swingSeq: 0, hurtTick: -1e9, rtt: 0,
+    wingFuel: 0, gliding: false, dashIframeTick: -1e9, dashCdTick: -1e9, slamCdTick: -1e9, launchTick: -1e9, comboStep: 0, comboTick: -1e9, parryTick: -1e9, parryCdTick: -1e9, blinkCdTick: -1e9, haloT: 0, haloDmg: 0, haloColor: 0x6ce8ff, haloAcc: 0, setProcCdTick: -1e9, setHitN: 0, setCastN: 0, uiOpen: false, usingItem: false, swingSeq: 0, hurtTick: -1e9, rtt: 0,
     ackSeq: 0, rngSeed: 0, invDirty: false, statsDirty: false, window: null, fresh: true, deadOnJoin: false, arriveMsg: '', stillT: 0, fightT: -1e9,
   };
 }
@@ -167,7 +170,7 @@ export function hurtPlayer(sim: Sim, p: SimPlayer, dmg: number, fx: number, fz: 
     const realm = sim.realms[p.dim];
     realm.floater(b.x, b.y + 2.1, b.z, tx('hud:dodged'), '#ffe27a', true);
     realm.burst(BURST.puff, b.x, b.y + 1.1, b.z, 18, 0xffe27a);
-    realm.sound('crit', 0.9, 1.35, b.x, b.y + 1.1, b.z);
+    realm.sound('parry_clang', 0.95, 1.1, b.x, b.y + 1.1, b.z);
     sim.sink.emit({ p: p.slot }, ['k', 0.26]);
     if (from && from.active) {
       realm.mobs.hurt(from, Math.max(12, dmg * 1.5), from.x - b.x || 0.1, from.z - b.z, 10, true, p, null, 'weight');
@@ -193,6 +196,26 @@ export function hurtPlayer(sim: Sim, p: SimPlayer, dmg: number, fx: number, fz: 
   if (knock > 0) p.speedBudget = Math.max(p.speedBudget, Math.min(p.speedBudget + 2, speedCap(st, flightAllowed(p)) + 2));
   sim.sink.send(p.slot, { t: 'hurt', dmg: took, fx, fz, knock, cause, k: harmIndex(kind) });
   if (from && st.d.thorns > 0) sim.realms[p.dim].mobs.hurt(from, took * st.d.thorns + 1, fx - b.x, fz - b.z, 2, false, p, null, 'edge');
+  // Armor Set Active Proc: Melee Plate Bastion Counter-Shock on taking a hostile blow
+  if (from && !st.dead && sim.tick >= p.setProcCdTick) {
+    const sp = activeSetProc(st.sets);
+    if (sp?.kind === 'bastion_shock') {
+      const h = p.inv.held(), wpn = h ? item(h.k).weapon : undefined;
+      const ev = evalBastionShock(sp, (wpn?.dmg ?? 16) * st.dmgMult('melee'), st.d.def, 'hurt');
+      p.setProcCdTick = sim.tick + Math.round(ev.cd * 60);
+      const realm = sim.realms[p.dim], mobs = realm.mobs;
+      for (let i = 0; i < mobs.hi; i++) {
+        const q = mobs.list[i];
+        if (!q.active || !q.def.hostile) continue;
+        const dx = q.x - b.x, dz = q.z - b.z;
+        if (Math.hypot(dx, q.y - b.y, dz) <= ev.radius) mobs.hurt(q, ev.dmg, dx || 0.1, dz, ev.knock, false, p, null, 'weight');
+      }
+      st.buffs.set('fortify', Math.max(st.buffs.get('fortify') ?? 0, ev.fortifySec));
+      st.recompute(p.inv); p.statsDirty = true;
+      realm.burst(BURST.puff, b.x, b.y + 0.9, b.z, 22, 0xffc864);
+      realm.sound('set_proc', 0.85, 0.95, b.x, b.y + 1, b.z);
+    }
+  }
   if (st.dead) onDeath(sim, p, cause);
   return took;
 }

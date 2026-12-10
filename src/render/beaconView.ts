@@ -14,7 +14,7 @@ const GEO_CRYSTAL = new THREE.BoxGeometry(0.28, 0.42, 0.28);
 
 interface BeaconSlot {
   active: boolean;
-  kind: 0 | 1 | 2 | 3; // 0 = pylon (full sky-beam), 1 = turret, 2 = resonance, 3 = hearth
+  kind: 0 | 1 | 2 | 3 | 4; // 0 = pylon (full sky-beam), 1 = turret, 2 = resonance, 3 = hearth, 4 = seam_beacon (crimson sky-beam)
   x: number;
   y: number;
   z: number;
@@ -32,6 +32,7 @@ const COLORS: readonly [number, number, number][] = [
   [0x6ab8f6, 0xf4cb3a, 0xdcf4ff], // ward_turret
   [0x4fe6e0, 0xc8a0ff, 0x9af6ff], // resonance_pylon
   [0xff7a2a, 0xffe06a, 0xffa84a], // hearth_brazier
+  [0xff4aa8, 0xa864ff, 0xffe6f8], // seam_beacon
 ];
 
 export class BeaconView {
@@ -64,7 +65,7 @@ export class BeaconView {
     this.scanT -= dt;
     if (this.scanT <= 0) {
       this.scanT = 0.65;
-      const pylonId = B.town_pylon, turretId = B.ward_turret, resId = B.resonance_pylon, hearthId = B.hearth_brazier;
+      const pylonId = B.town_pylon, turretId = B.ward_turret, resId = B.resonance_pylon, hearthId = B.hearth_brazier, seamId = B.seam_beacon;
       const bx = Math.floor(px), by = Math.floor(py), bz = Math.floor(pz);
       let n = 0;
       const y0 = Math.max(1, by - SCAN_Y), y1 = by + SCAN_Y;
@@ -72,15 +73,16 @@ export class BeaconView {
         for (let dz = -SCAN_R; dz <= SCAN_R && n < MAX_BEACONS; dz++) {
           for (let dx = -SCAN_R; dx <= SCAN_R && n < MAX_BEACONS; dx++) {
             const id = w.getBlock(bx + dx, y, bz + dz);
-            const kind: -1 | 0 | 1 | 2 | 3 = id === pylonId ? 0 : id === turretId ? 1 : id === resId ? 2 : id === hearthId ? 3 : -1;
+            const kind: -1 | 0 | 1 | 2 | 3 | 4 = id === pylonId ? 0 : id === turretId ? 1 : id === resId ? 2 : id === hearthId ? 3 : id === seamId ? 4 : -1;
             if (kind === -1) continue;
             const s = this.slots[n++];
             s.active = true; s.kind = kind;
             s.x = bx + dx + 0.5; s.y = y; s.z = bz + dz + 0.5;
             const [c0, c1, c2] = COLORS[kind];
             s.coreMat.color.setHex(c0); s.sheathMat.color.setHex(c1); s.crysMat.color.setHex(c2);
-            s.core.visible = kind === 0;
-            s.sheath.visible = kind === 0;
+            const tall = kind === 0 || kind === 4;
+            s.core.visible = tall;
+            s.sheath.visible = tall;
             s.group.position.set(s.x, s.y, s.z);
             s.group.visible = true;
           }
@@ -98,7 +100,7 @@ export class BeaconView {
       const ph = time * 2.4 + i * 1.1;
       s.crystal.position.y = (s.kind === 3 ? 1.18 : 1.48) + Math.sin(ph) * 0.14;
       s.crystal.rotation.set(0.55, ph * 1.15, 0.55);
-      if (s.kind === 0) {
+      if (s.kind === 0 || s.kind === 4) {
         s.core.rotation.y = time * 0.9;
         s.sheath.rotation.y = -time * 0.55;
         const pulse = 0.88 + 0.16 * Math.sin(time * 3.2 + i);

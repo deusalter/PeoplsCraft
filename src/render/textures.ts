@@ -737,6 +737,28 @@ PAINTERS.town_pylon_side = (t) => {
   t.rect(3, 2, 12, 3, 0xf4cb3a); t.rect(3, 12, 12, 13, 0xf4cb3a);
   t.rect(6, 4, 9, 11, 0x6ce8ff, 25); t.rect(7, 5, 8, 10, 0xffffff, 10);
 };
+PAINTERS.relic_pedestal_top = (t) => {
+  t.each((x, y) => (x < 3 || x > 12 || y < 3 || y > 12 ? 0xe0b64a : sh(0x4c4856, (x + y) & 1 ? 0.08 : -0.06)));
+  t.rect(5, 5, 10, 10, 0xffe69a, 35); t.rect(6, 6, 9, 9, 0xfff8de, 18);
+};
+PAINTERS.relic_pedestal_side = (t) => {
+  t.each((x, y) => sh(0x54505e, y < 3 || y > 12 ? -0.18 : (x === 4 || x === 11 ? 0.14 : 0)));
+  t.rect(2, 2, 13, 3, 0xe0b64a); t.rect(2, 12, 13, 13, 0xe0b64a);
+  t.rect(6, 5, 9, 10, 0x383440); t.rect(7, 6, 8, 9, 0xffe69a, 32);
+};
+PAINTERS.seam_beacon_top = (t) => {
+  t.each((x, y) => {
+    const d = Math.hypot(x - 7.5, y - 7.5);
+    if (Math.abs(x - y) <= 1 && d < 6) return 0xff5ce0;
+    return d < 5.2 ? 0xd8dce8 : 0x1b1526;
+  });
+  for (let i = 3; i <= 12; i++) { t.alpha(i, i, 12); if (i < 12) t.alpha(i + 1, i, 28); }
+};
+PAINTERS.seam_beacon_side = (t) => {
+  t.each((x, y) => sh(0x1f192c, (x === 3 || x === 12) ? 0.16 : y === 2 || y === 13 ? -0.18 : 0));
+  t.rect(3, 2, 12, 3, 0xc8a4ff); t.rect(3, 12, 12, 13, 0x7a4ea8);
+  t.rect(6, 4, 9, 11, 0xdf3a98, 22); t.rect(7, 4, 8, 11, 0xffb8f0, 8);
+};
 
 /** Tiles the shader blends by their own alpha: their map's texels keep full coverage. */
 const SEE_THROUGH = new Set(['ice', 'hollow_portal', 'rift_portal', 'water']);

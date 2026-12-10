@@ -249,7 +249,9 @@ export type S2C =
   | { t: 'welcome'; proto: number; boot: number; you: { slot: number; id: string }; world: { name: string; seed: number; seedText: string; gen: number };
       dim: number; pos: [x: number, y: number, z: number, yaw: number, pitch: number]; tp: number; tick: number; clock: number;
       flags: string[]; quest: number; event: EventWire; spawn: [number, number];
-      cfg: { cheats: boolean; simRadius: number; viewMax: number; maxPlayers: number }; players: PlayerInfo[] } & RpgWelcome
+      cfg: { cheats: boolean; simRadius: number; viewMax: number; maxPlayers: number }; players: PlayerInfo[];
+      /** Mounted Relic Pedestals across realms for 3D floating trophy rendering. */
+      pedestals?: [dim: number, x: number, y: number, z: number, item: string][] } & RpgWelcome
   /** Sent before the host closes the connection. */
   | { t: 'error'; code: ErrorCode; msg: string }
   /** Inventory and container state: `ack` is the last `seq` processed. Whatever it carries replaces the client's copy.

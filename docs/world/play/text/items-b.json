@@ -249,6 +249,8 @@
  "block.desc:ward_turret": "A householder ward post. Throws crystal bolts on its own at any feeder within eighteen strides.",
  "block.desc:ash_mine": "A sand-country ember plate. Breaks open in fire when a feeder crosses it, setting the pack burning.",
  "block.desc:town_pylon": "A gold-banded Hīrak pillar. Two or more set on the same ground carry a traveller straight between them.",
+ "block.desc:relic_pedestal": "A gilded stone stand. Holds a single weapon, wing, or trophy turning above the slab in open sight.",
+ "block.desc:seam_beacon": "A cleft obsidian pillar bound in Seam Essence. Calling it turns the sky dark for three hard waves.",
  "rarity.desc:0": "Surface matter and green work: timber, rubble, hide, fibre.",
  "rarity.desc:1": "Fire wins this matter from the upper rock: iron, and what is made of it.",
  "rarity.desc:2": "Hīrak and Jalit come from the deep rock of the living ground.",

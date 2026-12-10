@@ -78,6 +78,7 @@ export class Gfx {
   sunElev = 1;
   readonly lightDir = new THREE.Vector3(0, 1, 0);
   flash = 0;
+  letterbox = 0;
   exposure = 1;
   /** Set when a chunk mesh changes so the next frame redraws the shadow map instead of reusing it. */
   shadowDirty = true;
@@ -151,7 +152,7 @@ export class Gfx {
     this.mBright = fs(S.BRIGHT_FRAG, { tSrc: { value: null }, uThreshold: { value: 1.0 } });
     this.mDown = fs(S.DOWN_FRAG, { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() } });
     this.mUp = fs(S.UP_FRAG, { tSrc: { value: null }, tAdd: { value: null }, uTexel: { value: new THREE.Vector2() } });
-    this.mFinal = fs(S.FINAL_FRAG, { tScene: { value: null }, tBloom: { value: this.black }, uBloom: { value: 0 }, uExposure: { value: 1 }, uVignette: { value: 0.35 }, uTonemap: { value: 1 }, uSat: { value: 1.1 }, uTint: v3(1, 1, 1), uFlash: { value: 0 }, uUnder: { value: 0 }, uTime: U.uTime });
+    this.mFinal = fs(S.FINAL_FRAG, { tScene: { value: null }, tBloom: { value: this.black }, uBloom: { value: 0 }, uExposure: { value: 1 }, uVignette: { value: 0.35 }, uTonemap: { value: 1 }, uSat: { value: 1.1 }, uTint: v3(1, 1, 1), uFlash: { value: 0 }, uUnder: { value: 0 }, uLetterbox: { value: 0 }, uTime: U.uTime });
     // with FXAA on, the same pass writes luma into alpha of an 8-bit target and the FXAA pass draws to the screen
     this.mFinalLuma = fs(S.FINAL_FRAG, this.mFinal.uniforms); this.mFinalLuma.defines = { LUMA_OUT: 1 };
     this.mFxaa = fs(S.FXAA_FRAG, { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() } });
@@ -349,6 +350,28 @@ export class Gfx {
     // shadows reach full strength before direct light is worth a tenth, so a low sun never shines through hills
     U.uShadowOn.value = this.settings.shadows && dim.hasSky ? smoothstep(0, 0.04, Math.abs(elev)) : 0;
   }
+  /** Blend a real-time Domain-Shift atmosphere (e.g. Sundered Moon dimension) smoothly over the world sky & post chain. */
+  applyDomainOverride(d: { intensity: number; letterbox: number; flash: number; bloomBoost: number; zenith: [number, number, number]; horizon: [number, number, number]; skyLight: [number, number, number]; lightColor: [number, number, number]; aurora: [number, number, number]; tint: [number, number, number]; vignetteBoost: number }): void {
+    this.letterbox = d.letterbox;
+    if (d.flash > 0) this.flash = Math.max(this.flash, d.flash);
+    const k = clamp(d.intensity, 0, 1);
+    if (k <= 0.001) return;
+    U.uZenith.value.lerp(this.tmpV(d.zenith[0], d.zenith[1], d.zenith[2]), k);
+    U.uHorizon.value.lerp(this.tmpV(d.horizon[0], d.horizon[1], d.horizon[2]), k);
+    U.uSkyLight.value.lerp(this.tmpV(d.skyLight[0], d.skyLight[1], d.skyLight[2]), k);
+    U.uLightColor.value.lerp(this.tmpV(d.lightColor[0], d.lightColor[1], d.lightColor[2]), k);
+    const su = this.skyMat.uniforms;
+    su.uAurora.value.lerp(this.tmpV(d.aurora[0], d.aurora[1], d.aurora[2]), k);
+    su.uStars.value = Math.max(su.uStars.value as number, k);
+    su.uSunDisc.value.multiplyScalar(1 - k);
+    su.uMoonColor.value.multiplyScalar(1 - k);
+    this.clouds.visible = this.clouds.visible && k < 0.72;
+    this.bloomAmt += d.bloomBoost * k;
+    const fu = this.mFinal.uniforms;
+    fu.uTint.value.lerp(this.tmpV(d.tint[0], d.tint[1], d.tint[2]), k * 0.7);
+    const baseVig = this.settings.vignette ? 0.35 : 0;
+    fu.uVignette.value = baseVig + d.vignetteBoost * k;
+  }
   private tv = new THREE.Vector3();
   private tmpV(x: number, y: number, z: number): THREE.Vector3 { return this.tv.set(x, y, z); }
 
@@ -419,7 +442,7 @@ export class Gfx {
       }
       f.tBloom.value = this.ups[0].texture; f.uBloom.value = this.bloomAmt;
     } else { f.tBloom.value = this.black; f.uBloom.value = 0; }
-    f.tScene.value = this.rt.texture; f.uFlash.value = this.flash; f.uExposure.value = this.exposure;
+    f.tScene.value = this.rt.texture; f.uFlash.value = this.flash; f.uExposure.value = this.exposure; f.uLetterbox.value = this.letterbox;
     if (this.ldr) {
       this.pass(this.mFinalLuma, this.ldr);
       this.mFxaa.uniforms.tSrc.value = this.ldr.texture;

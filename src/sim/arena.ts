@@ -215,7 +215,7 @@ export function useBlink(sim: Sim, p: SimPlayer): boolean {
   p.fallPeak = ty;
   sendTp(sim, p, false);
   realm.burst(BURST.puff, tx, ty + 1.0, tz, 24, 0x5ab8ff);
-  realm.sound('teleport', 0.9, 1.3, tx, ty + 1.0, tz);
+  realm.sound('blink_snap', 0.9, 1.15, tx, ty + 1.0, tz);
   return true;
 }
 
@@ -241,4 +241,139 @@ export function haloTick(sim: Sim, dt: number): void {
     }
     if (struck) realm.sound('swing', 0.55, 1.5, b.x, b.y + 1.0, b.z);
   }
+}
+
+// ---- 3D Relic Display Pedestals (`relic_pedestal`) ----
+
+/** Right-click a Relic Pedestal to mount, swap, or retrieve a floating 3D showcase weapon/wing/trophy. */
+export function usePedestal(sim: Sim, p: SimPlayer, x: number, y: number, z: number): boolean {
+  const list = (sim.shared.pedestals ??= []);
+  const idx = list.findIndex((q) => q[0] === p.dim && q[1] === x && q[2] === y && q[3] === z);
+  const existing = idx >= 0 ? list[idx][4] : '';
+  const held = p.inv.held();
+  if (!held && !existing) return false;
+  let nextKey = '';
+  if (held) {
+    nextKey = held.k;
+    p.inv.consumeHeld();
+    if (existing) {
+      const rem = p.inv.add({ k: existing, n: 1 });
+      if (rem) sim.realms[p.dim].drops.spawn(x + 0.5, y + 1.1, z + 0.5, { k: existing, n: rem });
+    }
+  } else if (existing) {
+    const rem = p.inv.add({ k: existing, n: 1 });
+    if (rem) sim.realms[p.dim].drops.spawn(x + 0.5, y + 1.1, z + 0.5, { k: existing, n: rem });
+  }
+  if (nextKey) {
+    if (idx >= 0) list[idx][4] = nextKey;
+    else list.push([p.dim, x, y, z, nextKey]);
+  } else if (idx >= 0) {
+    list.splice(idx, 1);
+  }
+  const realm = sim.realms[p.dim];
+  sim.sink.emit({ dim: p.dim }, ['pd', x, y, z, nextKey]);
+  realm.burst(BURST.puff, x + 0.5, y + 1.15, z + 0.5, 14, nextKey ? 0xffe27a : 0xc8d8f0);
+  realm.sound('bell', 0.55, nextKey ? 1.45 : 1.1, x + 0.5, y + 1.0, z + 0.5);
+  p.invDirty = true;
+  return true;
+}
+
+/** Breaking a Relic Pedestal spills its mounted showcase relic and clears the client display. */
+export function pedestalBroken(sim: Sim, dim: number, x: number, y: number, z: number): void {
+  const list = sim.shared.pedestals;
+  if (!list) return;
+  const idx = list.findIndex((q) => q[0] === dim && q[1] === x && q[2] === y && q[3] === z);
+  if (idx < 0) return;
+  const [, , , , k] = list[idx];
+  list.splice(idx, 1);
+  if (k) sim.realms[dim].drops.spawn(x + 0.5, y + 0.9, z + 0.5, { k, n: 1 });
+  sim.sink.emit({ dim }, ['pd', x, y, z, '']);
+}
+
+// ---- Hardmode Cleft-Moon Obelisk (`seam_beacon`) 3-Wave Sundered-Moon Gauntlet ----
+
+const BREACH_WAVES: readonly (readonly string[])[] = [
+  ['mycelid_knight', 'umbral_moth', 'glowmaw', 'mycelid_knight', 'umbral_moth'],
+  ['moonspawn', 'lunar_howler', 'aether_wisp', 'moonspawn', 'lunar_howler', 'aether_wisp'],
+  ['shardling', 'moonspawn', 'rift_ray', 'lunar_howler', 'shardling', 'moonspawn', 'aether_wisp'],
+];
+const BREACH_RELICS = ['blink_shard', 'halo_scepter', 'seeker_harp', 'splitter_glaive', 'ember_flail', 'void_harpoon', 'vampire_fang', 'berserk_heart'] as const;
+
+export interface SeamBreach {
+  dim: number;
+  x: number;
+  y: number;
+  z: number;
+  wave: number;
+  mobIds: number[];
+  timer: number;
+  spawnDelay: number;
+  yaw: number;
+}
+
+function spawnBreachWave(sim: Sim, br: SeamBreach): void {
+  const realm = sim.realms[br.dim], mobs = realm.mobs;
+  const pack = BREACH_WAVES[br.wave] ?? BREACH_WAVES[0];
+  br.mobIds.length = 0;
+  for (let i = 0; i < pack.length; i++) {
+    const a = (i / pack.length) * Math.PI * 2 + br.wave * 0.7;
+    const r = 9.5 + (i & 1) * 3.5;
+    const sx = br.x + 0.5 + Math.cos(a) * r, sz = br.z + 0.5 + Math.sin(a) * r;
+    const fy = realm.ready(Math.floor(sx), Math.floor(sz)) ? standSpot(realm, Math.floor(sx), br.y + 1, Math.floor(sz))[1] : br.y + 1;
+    const m = mobs.spawn(pack[i], sx, fy + 0.5, sz);
+    if (m) {
+      br.mobIds.push(m.id);
+      realm.burst(BURST.puff, sx, fy + 1.0, sz, 10, 0xff5ce0);
+    }
+  }
+  sim.sink.emit({ dim: br.dim }, ['s', 'horn', 0.9, 0.85 + br.wave * 0.12]);
+  realm.burst(BURST.puff, br.x + 0.5, br.y + 1.6, br.z + 0.5, 28, 0xd86aff);
+}
+
+/** Right-click a Cleft-Moon Obelisk (`seam_beacon`) to trigger the Split-Moon Cutscene and 3-wave Hardmode gauntlet. */
+export function useSeamBeacon(sim: Sim, p: SimPlayer, x: number, y: number, z: number): boolean {
+  if (sim.breach) return false;
+  const br: SeamBreach = { dim: p.dim, x, y, z, wave: 0, mobIds: [], timer: 240, spawnDelay: 3.4, yaw: p.body.yaw };
+  sim.breach = br;
+  // Broadcast Split-Moon Domain-Shift Cutscene to everyone in the realm
+  sim.sink.emit({ dim: p.dim }, ['dm', 1, x + 0.5, y + 1.2, z + 0.5, p.body.yaw, 240]);
+  sim.realms[p.dim].burst(BURST.puff, x + 0.5, y + 1.4, z + 0.5, 36, 0xff5ce0);
+  return true;
+}
+
+/** Advance active Cleft-Moon Obelisk wave gauntlet; spawns escalating waves and showers mythic rewards on clear. */
+export function breachTick(sim: Sim, dt: number): void {
+  const br = sim.breach;
+  if (!br) return;
+  const realm = sim.realms[br.dim];
+  br.timer -= dt;
+  if (br.timer <= 0 || !realm.players.length) {
+    sim.breach = null;
+    sim.sink.emit({ dim: br.dim }, ['dm', 0, br.x + 0.5, br.y + 1, br.z + 0.5, br.yaw]);
+    return;
+  }
+  if (br.spawnDelay > 0) {
+    br.spawnDelay -= dt;
+    if (br.spawnDelay <= 0) spawnBreachWave(sim, br);
+    return;
+  }
+  let alive = 0;
+  for (const id of br.mobIds) if (realm.mobs.byId(id)) alive++;
+  if (alive > 0) return;
+  br.wave++;
+  if (br.wave < BREACH_WAVES.length) {
+    br.spawnDelay = 2.0;
+    realm.sound('bell', 0.8, 1.15, br.x + 0.5, br.y + 1.2, br.z + 0.5);
+    return;
+  }
+  // Victory! Dissolve the Sundered Moon Domain and shower Seam Essence + a guaranteed Mythic Deep-Vault Relic!
+  sim.breach = null;
+  sim.sink.emit({ dim: br.dim }, ['dm', 0, br.x + 0.5, br.y + 1, br.z + 0.5, br.yaw]);
+  const cx = br.x + 0.5, cy = br.y + 1.5, cz = br.z + 0.5;
+  const ess = 3 + Math.floor(sim.rnd() * 3);
+  realm.drops.spawn(cx, cy, cz, { k: 'seam_essence', n: ess });
+  const relic = BREACH_RELICS[Math.floor(sim.rnd() * BREACH_RELICS.length)];
+  realm.drops.spawn(cx + 0.6, cy + 0.2, cz - 0.4, { k: relic, n: 1 });
+  realm.burst(BURST.puff, cx, cy, cz, 48, 0xffe27a);
+  sim.sink.emit({ dim: br.dim }, ['s', 'levelup', 1, 1]);
 }

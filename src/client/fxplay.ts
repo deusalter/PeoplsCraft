@@ -12,7 +12,7 @@ import type { World } from '../world/world';
 import { peopleLine } from './peopletext';
 import type { Session } from './session';
 
-export interface FxHost { audio: GameAudio; particles: Particles; hud: PlayHud; player: Player; world: World; ents: { mob(id: number): { x: number; y: number; z: number; h: number } | null } }
+export interface FxHost { audio: GameAudio; particles: Particles; hud: PlayHud; player: Player; world: World; ents: { mob(id: number): { x: number; y: number; z: number; h: number } | null }; onDomain?(on: boolean, x: number, y: number, z: number, yaw: number, dur?: number): void; onPedestal?(x: number, y: number, z: number, itemKey: string): void }
 
 /** The codes the entity store plays itself: projectiles, drops, creature removals, boss marks. */
 export const ENTITY_FX: ReadonlySet<string> = new Set(['ps', 'pe', 'da', 'dn', 'dd', 'md', 'mk']);
@@ -56,6 +56,8 @@ export class FxPlay {
         if (this.popT <= 0) { g.audio.play('pop', 0.7, 0.9 + Math.random() * 0.3); this.popT = 0.06; }
         break;
       }
+      case 'dm': g.onDomain?.(ev[1] !== 0, ev[2], ev[3], ev[4], ev[5], ev[6]); break;
+      case 'pd': g.onPedestal?.(ev[1], ev[2], ev[3], ev[4]); break;
     }
   }
 

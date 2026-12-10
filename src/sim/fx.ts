@@ -46,7 +46,11 @@ export type Fx =
   /** A block loosened (`c6a`): its cell and seconds until it sets again. */
   | ['lb', number, number, number, number]
   /** A creature marked by a Spotter's hit (`r6b`): its id and seconds. */
-  | ['sp', number, number];
+  | ['sp', number, number]
+  /** Domain-Shift cutscene trigger or dissolve: on (1 start, 0 end), origin x/y/z, facing yaw, optional max active seconds. */
+  | ['dm', number, number, number, number, number, number?]
+  /** Relic Pedestal showcase update: cell x/y/z and mounted item key ('' to clear). */
+  | ['pd', number, number, number, string];
 
 /** Who an event is for. The host resolves it against its connections.
  *  `ps`, `pe`, `da`, `dn` and `dd` are not culled by the scope's reach: of the connections a scope names, the host tells

@@ -228,6 +228,9 @@ const INIT: BlockInit[] = [
   { key: 'ward_turret', name: 'Ward Sentinel', tex: ['ward_turret_top', 'stone_bricks', 'ward_turret_side'], shape: 'box', box: [3, 0, 3, 13, 16, 13], light: [6, 12, 15], emissive: 210, hard: 3, tool: 'pick', sound: 'crystal' },
   { key: 'ash_mine', name: 'Ash Fire-Trap', tex: ['ash_mine_top', 'deepstone', 'ash_mine_side'], shape: 'box', box: [2, 0, 2, 14, 3, 14], light: [14, 6, 2], emissive: 165, hard: 0.8, tool: 'pick', sound: 'metal' },
   { key: 'town_pylon', name: 'Waystone Pylon', tex: ['town_pylon_top', 'stone_bricks', 'town_pylon_side'], shape: 'box', box: [3, 0, 3, 13, 16, 13], use: 'pylon', light: [12, 14, 15], emissive: 220, hard: 3, tool: 'pick', sound: 'crystal' },
+  // 3D trophy pedestal & Hardmode Sundered-Moon wave gauntlet obelisk (Phase 14)
+  { key: 'relic_pedestal', name: 'Relic Pedestal', tex: ['relic_pedestal_top', 'gilded_bricks', 'relic_pedestal_side'], shape: 'box', box: [2, 0, 2, 14, 12, 14], use: 'pedestal', light: [12, 11, 7], emissive: 140, hard: 2.5, tool: 'pick', sound: 'stone' },
+  { key: 'seam_beacon', name: 'Cleft-Moon Obelisk', tex: ['seam_beacon_top', 'deepstone', 'seam_beacon_side'], shape: 'box', box: [3, 0, 3, 13, 16, 13], use: 'seam_beacon', light: [14, 5, 15], emissive: 225, hard: 4, tool: 'pick', sound: 'crystal' },
 ];
 
 /** The second look of the eighth stone and its base once `boss:8` is set (plan F.2): a texture layer and the tile it is

@@ -33,7 +33,7 @@ import { initStanding, standingTick, walkMsg } from './standing';
 import { askTalk, asksTick, initAsks } from './asks';
 import { sitMsg, stonesTick } from './stones';
 import { storesTick } from './stores';
-import { arenaTick, haloTick, mineTick } from './arena';
+import { type SeamBreach, arenaTick, breachTick, haloTick, mineTick } from './arena';
 
 export interface SimDeps {
   sink: Sink;
@@ -72,6 +72,8 @@ export interface SharedState extends RpgShared {
   moonRan?: boolean;
   /** Placed Waystone Pylons (`town_pylon`) for same-realm fast-travel circuits. */
   pylons?: [dim: number, x: number, y: number, z: number][];
+  /** Mounted 3D Relic Pedestals (`relic_pedestal`) holding showcase items. */
+  pedestals?: [dim: number, x: number, y: number, z: number, item: string][];
 }
 
 /** Milliseconds of generation one step may spend under a real clock when the chunk source generates in this thread. */
@@ -117,6 +119,8 @@ export class Sim {
   /** The living ground's climate, for whatever the host works out from the seed (where a site stands). */
   readonly climate: Climate;
   readonly realms: [Realm, Realm, Realm];
+  /** Active Cleft-Moon Obelisk 3-wave Hardmode gauntlet, if running. */
+  breach: SeamBreach | null = null;
   /** Every player in memory by record id. Never two SimPlayers for one id. */
   readonly players = new Map<string, SimPlayer>();
   readonly shared: SharedState;
@@ -352,7 +356,7 @@ export class Sim {
     // step 5's once-a-second jobs, each on its own tick (docs/rpg/DESIGN.md 0.5)
     if (this.tick % 60 === 5) statesSweep(this);
     if (this.tick % 60 === 10) arenaTick(this);
-    if (this.tick % 6 === 3) { mineTick(this); haloTick(this, dt * 6); }
+    if (this.tick % 6 === 3) { mineTick(this); haloTick(this, dt * 6); breachTick(this, dt * 6); }
     this.elders.prefetch();
     if (this.tick % 60 === 20) this.elders.tick();
     if (this.tick % 60 === 25) { standingTick(this); asksTick(this); }
@@ -422,7 +426,7 @@ export class Sim {
   exportShared(): SharedState {
     const s = this.shared;
     return { ...s, flags: [...this.flags], events: { ...s.events }, homes: s.homes.map((h) => ({ ...h })), worldSpawn: [s.worldSpawn[0], s.worldSpawn[1]],
-      gates: s.gates.map((g) => ({ ...g })), summons: s.summons.map((q) => ({ ...q })), owed: plain(s.owed), ...(s.kills ? { kills: { ...s.kills } } : {}), ...(s.march ? { march: [...s.march] } : {}), ...exportRpg(s) };
+      gates: s.gates.map((g) => ({ ...g })), summons: s.summons.map((q) => ({ ...q })), owed: plain(s.owed), ...(s.kills ? { kills: { ...s.kills } } : {}), ...(s.march ? { march: [...s.march] } : {}), ...(s.pylons ? { pylons: s.pylons.map((q) => [...q] as [number, number, number, number]) } : {}), ...(s.pedestals ? { pedestals: s.pedestals.map((q) => [...q] as [number, number, number, number, string]) } : {}), ...exportRpg(s) };
   }
   /** Every record that may have changed, as copies taken at this instant: the world, every player in memory, and the edit
    *  maps touched since the last call (`all`: every edit map in memory). `now` is the wall time the records are stamped with. */

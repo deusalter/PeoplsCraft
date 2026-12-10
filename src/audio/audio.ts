@@ -165,6 +165,31 @@ export class GameAudio {
       case 'grapple_release': this.tone(540 * p, 0.1, 0.14 * v, 'triangle', 1.5); break;
       case 'whip': this.burst(3400 * p, 1.4, 0.09, 0.42 * v, 'highpass', 0.45); this.tone(420 * p, 0.08, 0.18 * v, 'sawtooth', 2.4); break;
       case 'ricochet': this.tone(1760 * p, 0.14, 0.2 * v, 'sine', 1.5); this.tone(2640 * p, 0.1, 0.12 * v, 'triangle', 1.2, 0.02); break;
+      // kinetic combat & Sundered Moon domain-shift cutscene audio
+      case 'parry_clang': this.tone(1480 * p, 0.28, 0.28 * v, 'triangle', 1.08); this.tone(2220 * p, 0.22, 0.18 * v, 'sine', 1.15, 0.01); this.burst(4200, 1.8, 0.09, 0.24 * v, 'highpass'); break;
+      case 'blink_snap': this.tone(1900 * p, 0.16, 0.18 * v, 'sine', 0.22); this.tone(420 * p, 0.2, 0.16 * v, 'triangle', 3.4, 0.03); break;
+      case 'slash_finisher': this.burst(1500 * p, 0.8, 0.24, 0.36 * v, 'bandpass', 0.25); this.tone(330 * p, 0.22, 0.2 * v, 'sawtooth', 0.45); this.tone(990 * p, 0.32, 0.12 * v, 'sine', 1.25, 0.04); break;
+      case 'set_proc': this.tone(587 * p, 0.18, 0.16 * v, 'triangle', 1.35); this.tone(880 * p, 0.26, 0.14 * v, 'sine', 1.2, 0.05); break;
+      case 'moon_charge':
+        this.tone(55, 2.2, 0.36 * v, 'sine', 1.65, 0, 0.7);
+        this.tone(110, 2.1, 0.22 * v, 'triangle', 1.5, 0.08, 0.6);
+        this.burst(380, 1.2, 2.0, 0.22 * v, 'bandpass', 4.2, 0.1);
+        [293.66, 440, 659.25].forEach((f, i) => this.tone(f, 1.9, 0.09 * v, 'sine', 1.03, 0.3 + i * 0.22, 0.35));
+        break;
+      case 'moon_cleave':
+        // razor horizon slash -> brief hit-stop breath -> colossal sub-bass drop & cathedral chime
+        this.burst(4200, 1.1, 0.18, 0.48 * v, 'highpass', 0.12);
+        this.tone(2400, 0.16, 0.28 * v, 'sawtooth', 0.11);
+        this.tone(64, 1.45, 0.62 * v, 'sine', 0.36, 0.06, 0.01);
+        this.tone(96, 1.15, 0.36 * v, 'triangle', 0.42, 0.06, 0.01);
+        this.burst(260, 0.55, 1.3, 0.56 * v, 'lowpass', 0.22, 0.06);
+        [1, 2.0, 2.76, 4.18].forEach((m, i) => this.tone(146.83 * m, 2.8 - i * 0.4, 0.16 * v / (i + 1), 'sine', 0.99, 0.09 + i * 0.03));
+        break;
+      case 'domain_shatter':
+        for (let i = 0; i < 6; i++) this.tone((2400 - i * 240) * p, 0.45, 0.1 * v, 'sine', 0.72, i * 0.06);
+        this.burst(3200, 0.9, 0.55, 0.22 * v, 'highpass', 0.35);
+        this.tone(120, 0.7, 0.22 * v, 'sine', 0.4, 0.05);
+        break;
     }
   }
 

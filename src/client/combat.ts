@@ -36,6 +36,8 @@ export interface CombatView {
   burst(x: number, y: number, z: number, id: number): void;
   /** Optional local Orbital Halo visual activation (`halo_scepter`). */
   onHalo?(sec: number, color: number): void;
+  /** Optional 3D kinetic melee slash arc visual callback. */
+  onSlash?(comboStep: number, color: number, scale: number): void;
 }
 
 /** A creature as the hands see it: what the ray tests, and the id a blow or a word names (a MobView is one). */
@@ -47,7 +49,7 @@ const IS_FIRE = (m: HandMob): boolean => m.def.key === 'ashen_raider' || m.def.k
 const BARE = new Set(['burn', 'nest']);
 const NOT_FRIEND = (m: HandMob): boolean => m.def.ai !== 'minion' && m.def.ai !== 'npc';
 /** Uses the host acts on; any other right-click on a block goes on to the held item, as today. */
-const ACTS = (use: string): boolean => !!STATIONS[use] || use.startsWith('forge') || use.startsWith('bench') || use.startsWith('altar') || use === 'chest' || use === 'crate' || use === 'bed' || use === 'guestbed' || use === 'door' || use === 'berries' || use === 'whetstone' || use === 'pylon';
+const ACTS = (use: string): boolean => !!STATIONS[use] || use.startsWith('forge') || use.startsWith('bench') || use.startsWith('altar') || use === 'chest' || use === 'crate' || use === 'bed' || use === 'guestbed' || use === 'door' || use === 'berries' || use === 'whetstone' || use === 'pylon' || use === 'pedestal' || use === 'seam_beacon';
 /** A fitted stone is used with an older animal's remains or great remains in hand (docs/rpg/DESIGN.md 9.2); with
  *  anything else the right-click places or uses the item as it would on any block. */
 const KEY_IN_HAND = (k: string | undefined): boolean => !!k && (GREAT_REMAINS.includes(k) || !!item(k).tags?.includes('elder'));
@@ -58,6 +60,8 @@ export class Combat implements ActHost {
   private warnT = 0; private d = new THREE.Vector3();
   /** The last right-click placed a block. */
   private placed = false;
+  /** Client-side melee combo cadence mirror for 3D glowing slash arc beats (1, 2, 3 finisher). */
+  private comboStep = 0; private comboT = 0;
 
   constructor(private v: CombatView, private session: Session, private inv: InvClient, private edit: EditHost, private ghosts: Ghosts) {}
 
@@ -65,6 +69,7 @@ export class Combat implements ActHost {
     if (this.atkCd > 0) this.atkCd -= dt;
     if (this.useCd > 0) this.useCd -= dt;
     if (this.warnT > 0) this.warnT -= dt;
+    if (this.comboT > 0) { this.comboT -= dt; if (this.comboT <= 0) this.comboStep = 0; }
   }
 
   primary(pressed: boolean, held: boolean): boolean {
@@ -103,12 +108,29 @@ export class Combat implements ActHost {
     if (r && (!h.hit || r.t <= h.dist + 0.2)) {
       if (this.atkCd <= 0) {
         this.atkCd = 1 / rate; this.v.swing();
-        this.v.audio.play(archetypeOf(it?.k)?.mark ? 'whip' : 'swing', 0.65);
+        this.comboStep = this.comboT > 0 ? (this.comboStep % 3) + 1 : 1;
+        this.comboT = 1.4;
+        const arch = archetypeOf(it?.k);
+        const arcColor = arch?.mark?.color ?? (this.comboStep >= 3 ? 0xffe27a : wpn && item(it!.k).rarity >= 4 ? 0xd088ff : 0x9cf0ff);
+        if (wpn) this.v.onSlash?.(this.comboStep, arcColor, arch?.cleaveR ? 1.28 : 1.0);
+        this.v.audio.play(arch?.mark ? 'whip' : 'swing', 0.65);
         this.session.act({ t: 'atk', id: r.m.id, d: [dir.x, dir.y, dir.z] });
       }
       return true;
     }
-    if (pressed && this.atkCd <= 0) { this.v.swing(); this.atkCd = 0.25; if (!h.hit) this.v.audio.play('swing', 0.4); }
+    if (pressed && this.atkCd <= 0) {
+      this.v.swing(); this.atkCd = 0.25;
+      if (!h.hit) {
+        this.v.audio.play('swing', 0.4);
+        if (wpn) {
+          this.comboStep = this.comboT > 0 ? (this.comboStep % 3) + 1 : 1;
+          this.comboT = 1.4;
+          const arch = archetypeOf(it?.k);
+          const arcColor = arch?.mark?.color ?? (this.comboStep >= 3 ? 0xffe27a : item(it!.k).rarity >= 4 ? 0xd088ff : 0x9cf0ff);
+          this.v.onSlash?.(this.comboStep, arcColor, arch?.cleaveR ? 1.25 : 0.95);
+        }
+      }
+    }
     return false;
   }
 
