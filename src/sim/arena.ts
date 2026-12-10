@@ -6,8 +6,10 @@ import { S_NOTCH, hNotch } from '../data/standing';
 import { MS_BURN } from '../data/states';
 import { BURST } from './fx';
 import { active, type SimPlayer } from './player';
+import { standSpot } from './rules';
 import type { Sim } from './sim';
 import { apply as applyState } from './states';
+import { sendTp } from './travel';
 
 /** Horizontal and vertical radius of arena structure auras & turret scans (blocks). */
 export const ARENA_R = 11, ARENA_Y_DOWN = 4, ARENA_Y_UP = 5;
@@ -140,5 +142,47 @@ export function useWhetstone(sim: Sim, p: SimPlayer, x: number, y: number, z: nu
   const realm = sim.realms[p.dim];
   realm.burst(BURST.puff, x + 0.5, y + 0.95, z + 0.5, 14, 0xffd27a);
   realm.sound('dig_metal', 0.9, 1.15, x + 0.5, y + 0.8, z + 0.5);
+  return true;
+}
+
+/** Register a newly placed Waystone Pylon (`town_pylon`) in the world's fast-travel circuit. */
+export function pylonPlaced(sim: Sim, dim: number, x: number, y: number, z: number): void {
+  const list = (sim.shared.pylons ??= []);
+  if (!list.some((q) => q[0] === dim && q[1] === x && q[2] === y && q[3] === z)) list.push([dim, x, y, z]);
+}
+
+/** Remove a broken Waystone Pylon (`town_pylon`) from the world's fast-travel circuit. */
+export function pylonBroken(sim: Sim, dim: number, x: number, y: number, z: number): void {
+  const list = sim.shared.pylons;
+  if (!list) return;
+  const i = list.findIndex((q) => q[0] === dim && q[1] === x && q[2] === y && q[3] === z);
+  if (i >= 0) list.splice(i, 1);
+}
+
+/** Right-click a Waystone Pylon (`town_pylon`) to fast-travel to the next linked pylon in the same realm. */
+export function usePylon(sim: Sim, p: SimPlayer, x: number, y: number, z: number): boolean {
+  const realm = sim.realms[p.dim], pylonId = B.town_pylon;
+  pylonPlaced(sim, p.dim, x, y, z);
+  const all = sim.shared.pylons!;
+  // Prune any loaded pylon entries that were removed or replaced
+  for (let i = all.length - 1; i >= 0; i--) {
+    const [d, px, py, pz] = all[i];
+    if (d === p.dim && realm.ready(px, pz) && realm.getBlock(px, py, pz) !== pylonId) all.splice(i, 1);
+  }
+  const here = all.filter((q) => q[0] === p.dim);
+  if (here.length < 2) {
+    realm.burst(BURST.puff, x + 0.5, y + 1.2, z + 0.5, 12, 0x6ce8ff);
+    realm.sound('bell', 0.65, 1.35, x + 0.5, y + 1.0, z + 0.5);
+    return true;
+  }
+  const idx = here.findIndex((q) => q[1] === x && q[2] === y && q[3] === z);
+  const [, tx, ty, tz] = here[(idx + 1) % here.length];
+  realm.burst(BURST.puff, p.body.x, p.body.y + 1.0, p.body.z, 20, 0x6ce8ff);
+  const ready = realm.ready(tx, tz);
+  const spot = ready ? standSpot(realm, tx, ty + 1, tz) : [tx + 0.5, ty + 1.1, tz + 0.5] as [number, number, number];
+  p.body.teleport(spot[0], spot[1], spot[2]);
+  sendTp(sim, p, !ready);
+  realm.burst(BURST.puff, spot[0], spot[1] + 1.0, spot[2], 24, 0xf4cb3a);
+  realm.sound('teleport', 0.9, 1.05, spot[0], spot[1] + 1.0, spot[2]);
   return true;
 }

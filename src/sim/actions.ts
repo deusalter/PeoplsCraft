@@ -28,7 +28,7 @@ import { burnLees, fireNight, fireTalk, fireTell } from './standing';
 import { armMul, drank, torchWound } from './states';
 import { turnLine } from './turn';
 import { altarUse, baitRefused } from './stones';
-import { useWhetstone } from './arena';
+import { pylonBroken, pylonPlaced, usePylon, useWhetstone } from './arena';
 import { oreExtra, placeReach } from './skills';
 import { keepAmmo, meleeAfter, meleeBlow, minionFormed, overdrive, pitch, shotMods, skillMult } from './skills';
 import { weaponHarm } from '../data/harm';
@@ -288,6 +288,7 @@ export function breakBlock(sim: Sim, p: SimPlayer, x: number, y: number, z: numb
     w.removeEnt(x, y, z);
   }
   if (b.use === 'guestbed' && p.dim === 0) sim.npcs.removeBed(x, y, z);
+  if (id === B.town_pylon) pylonBroken(sim, p.dim, x, y, z);
   if (b.door) { for (const dy of [-1, 1]) if (w.getBlock(x, y + dy, z) === id) w.setBlock(x, y + dy, z, 0); }
   w.setBlock(x, y, z, 0);
   if ((id === B.hollow_frame && p.dim !== 1) || (id === B.rift_frame && p.dim !== 2)) collapseGate(w, p, x, y, z, id === B.hollow_frame ? 1 : 2);
@@ -358,6 +359,7 @@ export function useBlock(sim: Sim, p: SimPlayer, hit: BlockHit, use: string): bo
     return true;
   }
   if (use === 'whetstone') return useWhetstone(sim, p, x, y, z);
+  if (use === 'pylon') return usePylon(sim, p, x, y, z);
   if (use.startsWith('altar')) { if (!altarUse(sim, p, +use.slice(5), x, y, z)) trySummon(sim, p, +use.slice(5), x, y, z); return true; }
   return false;
 }
@@ -423,12 +425,18 @@ export function attack(sim: Sim, p: SimPlayer, mobId: number, dx: number, dz: nu
   const realm = sim.realms[p.dim], mobs = realm.mobs, m = mobs.byId(mobId), st = p.stats, it = p.inv.held(), wpn = it ? item(it.k).weapon : undefined;
   if (!m || st.dead) { sim.refused.atk++; return false; }
   p.swingSeq++;
+  // 3-hit melee combo cadence: consecutive strikes within 1.4s (84 ticks) build to a 1.25x finisher on beat 3
+  const step = sim.tick - p.comboTick <= 84 ? ((p.comboStep + 1) % 3) as 0 | 1 | 2 : 0;
+  p.comboStep = step; p.comboTick = sim.tick;
+  const finisher = step === 2 && !!wpn;
   const crit = sim.rnd() < st.d.crit;
   const def = it ? item(it.k) : null;
-  const dmg = (wpn?.dmg ?? 2) * st.dmgMult('melee') * (crit ? 2 : 1) * (0.92 + sim.rnd() * 0.16) * skillMult(p, m);
+  const dmg = (wpn?.dmg ?? 2) * st.dmgMult('melee') * (crit ? 2 : 1) * (finisher ? 1.25 : 1) * (0.92 + sim.rnd() * 0.16) * skillMult(p, m);
+  const knock = (wpn?.knock ?? 3) * (finisher ? 1.35 : 1);
   meleeBlow(sim, p, m);
   const harm = weaponHarm(def), tool = def?.tool?.kind ?? null;
-  mobs.hurt(m, dmg, dx, dz, wpn?.knock ?? 3, crit, p, null, harm, tool);
+  mobs.hurt(m, dmg, dx, dz, knock, crit, p, null, harm, tool);
+  if (finisher) realm.burst(BURST.puff, m.x, m.y + m.h * 0.6, m.z, 10, 0xffe27a);
   if (m.active) meleeAfter(sim, p, m);
   const arch = archetypeOf(it?.k);
   if (arch) {
@@ -604,6 +612,7 @@ export function placeCell(sim: Sim, p: SimPlayer, x: number, y: number, z: numbe
   if (!p.modes.creative) p.inv.consumeHeld();
   if (b.use === 'guestbed') { if (p.dim === 0) sim.npcs.addBed(x, y, z); else tell(sim, p, tx('toast:folk_ground'), '#ff9a8a'); }
   if (b.use?.startsWith('bench')) benchPlaced(w, x, y, z, b.key);
+  if (id === B.town_pylon) pylonPlaced(sim, p.dim, x, y, z);
   sim.addFlag('place:' + b.key);
   sim.fires.placed(p, x, z, id);
   sim.codex.placed(p, x, y, z, id);

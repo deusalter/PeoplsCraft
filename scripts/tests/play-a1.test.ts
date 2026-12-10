@@ -245,7 +245,7 @@ test('A.2: the eight blocks and two items stand in the tables as the plan gives 
   // then the held state of the guest bed (plan C row 17), added after them
   // step 5's benches come after them (docs/rpg/DESIGN.md 3.3), followed by arena-craft & faction blocks, so no earlier id moves
   const STEP5 = ['bench2', 'bench3', 'bench4', 'bench5', 'sealed_bench', 'fitted_stone', 'loose_stone'];
-  const ARENA = ['hearth_brazier', 'resonance_pylon', 'whetstone_post', 'updraft_pad', 'ward_turret', 'ash_mine'];
+  const ARENA = ['hearth_brazier', 'resonance_pylon', 'whetstone_post', 'updraft_pad', 'ward_turret', 'ash_mine', 'town_pylon'];
   const tail = STEP5.length + ARENA.length;
   assert.deepEqual(all.slice(-9 - tail, -tail), ['salt_crust', 'snow_prints', 'ash_glass', 'great_fire', 'charred_planks', 'rough_block', 'ward_core', 'cairn_base', 'guest_bed_held'], 'at the end of the table, so no old id moves');
   assert.deepEqual(all.slice(-tail, -ARENA.length), STEP5, 'step 5 blocks stay right after step 4');

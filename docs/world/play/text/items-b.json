@@ -242,6 +242,7 @@
  "block.desc:updraft_pad": "A spring-vented spore plate. Stepping over it throws a body skyward and refreshes wings in the air.",
  "block.desc:ward_turret": "A householder ward post. Throws crystal bolts on its own at any feeder within eighteen strides.",
  "block.desc:ash_mine": "A sand-country ember plate. Breaks open in fire when a feeder crosses it, setting the pack burning.",
+ "block.desc:town_pylon": "A gold-banded Hīrak pillar. Two or more set on the same ground carry a traveller straight between them.",
  "rarity.desc:0": "Surface matter and green work: timber, rubble, hide, fibre.",
  "rarity.desc:1": "Fire wins this matter from the upper rock: iron, and what is made of it.",
  "rarity.desc:2": "Hīrak and Jalit come from the deep rock of the living ground.",

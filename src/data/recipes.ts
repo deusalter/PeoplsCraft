@@ -137,6 +137,7 @@ loose('house_ward_charm', 1, 'tinker', ['wardens_aegis', 1], ['soul_reliquary', 
 loose('ash_pyre_charm', 1, 'tinker', ['maw_fang', 1], ['ash_token', 4], ['cinder_bar', 4]);
 loose('ward_aegis_blade', 1, 'tinker', ['lumenite_sword', 1], ['warden_sigil', 1], ['gold_bar', 4]);
 loose('ash_cinder_bow', 1, 'tinker', ['cinder_bow', 1], ['scorched_core', 1], ['ash_token', 4]);
+loose('town_pylon', 1, 'tinker', ['lumenite_block', 1], ['gold_bar', 4], ['mana_crystal', 4], ['stone_bricks', 4]);
 
 // ---- tier gear ----
 const HELM = ['MMM', 'M M'], CHEST = ['M M', 'MMM', 'MMM'], LEGS = ['MMM', 'M M', 'M M'];

@@ -154,7 +154,9 @@ export interface PlayerInfo { slot: number; name: string; dim: number; held: str
   /** Active skill ranks, forty digits (docs/rpg/DESIGN.md 1.5); the near end, the bedroll last laid a hand on (10.4). */
   sk: string; bed: Vec3 | null;
   /** Equipped wing artifact key (for 3rd-person animated back wings), omitted when none. */
-  wings?: string }
+  wings?: string;
+  /** Equipped apex orbiting trinket key (`sovereign_light`, `prism_core`, `house_ward_charm`, `ash_pyre_charm`). */
+  trinket?: string }
 /** The step 5 state a client mirrors (docs/rpg/DESIGN.md 0.7), as `welcome` carries it and each message renews it. */
 export type AskWire = [a: number, t: number, st: number, dim: number, x: number, z: number, item: string, need: number, coins: number];
 export type KnownWire = [Record<string, string>, Record<string, string>, Record<string, string>];

@@ -728,6 +728,15 @@ PAINTERS.ash_mine_side = (t) => {
   t.each((_x, y) => (y < 6 ? 0x4e3c36 : 0x2e221e));
   for (let x = 4; x <= 11; x += 3) t.rect(x, 7, x + 1, 10, 0xff7a2a, 30);
 };
+PAINTERS.town_pylon_top = (t) => {
+  t.each((x, y) => (x < 3 || x > 12 || y < 3 || y > 12 ? 0xf4cb3a : 0x6ce8ff));
+  t.rect(5, 5, 10, 10, 0xc8f6ff, 20); t.rect(7, 7, 8, 8, 0xffffff, 8);
+};
+PAINTERS.town_pylon_side = (t) => {
+  t.each((x, y) => sh(0x5a6070, (x === 3 || x === 12) ? 0.2 : y === 2 || y === 13 ? -0.2 : 0));
+  t.rect(3, 2, 12, 3, 0xf4cb3a); t.rect(3, 12, 12, 13, 0xf4cb3a);
+  t.rect(6, 4, 9, 11, 0x6ce8ff, 25); t.rect(7, 5, 8, 10, 0xffffff, 10);
+};
 
 /** Tiles the shader blends by their own alpha: their map's texels keep full coverage. */
 const SEE_THROUGH = new Set(['ice', 'hollow_portal', 'rift_portal', 'water']);

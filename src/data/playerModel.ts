@@ -86,3 +86,20 @@ export function wingParts(w: WingSpec): Part[] {
   }
   return out;
 }
+
+const TRINKET_COLORS: Record<string, [number, number]> = {
+  sovereign_light: [0xffd27a, 0xffffff],
+  prism_core: [0xf6a0f0, 0x5ab8ff],
+  house_ward_charm: [0x6ab8f6, 0xf4cb3a],
+  ash_pyre_charm: [0xff7a2a, 0xffe06a],
+};
+
+/** Twin orbiting 3D glowing crystals rendered around a player wearing an apex boss or faction trinket. */
+export function trinketParts(key: string): Part[] {
+  const cols = TRINKET_COLORS[key];
+  if (!cols) return [];
+  return [
+    { s: [2.2 * U, 3.2 * U, 2.2 * U], p: [0, 9.5 * U, 0], o: [11.5 * U, 0, 0], r: [0.6, 0.4, 0.6], c: cols[0], e: 0.95, t: 8, a: 'orbA', par: 'body' },
+    { s: [1.9 * U, 2.8 * U, 1.9 * U], p: [0, 9.5 * U, 0], o: [-11.5 * U, 0, 0], r: [-0.6, 0.4, 0.6], c: cols[1], e: 1.0, t: 8, a: 'orbB', par: 'body' },
+  ];
+}

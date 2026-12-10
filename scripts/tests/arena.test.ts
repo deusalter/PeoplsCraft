@@ -9,7 +9,8 @@ import { RECIPES } from '../../src/data/recipes';
 import { MV_LAUNCH } from '../../src/net/protocol';
 import { encodeMove } from '../../src/net/snapshot';
 import { useBlock } from '../../src/sim/actions';
-import { arenaTick, mineTick } from '../../src/sim/arena';
+import { arenaTick, mineTick, pylonPlaced, usePylon } from '../../src/sim/arena';
+import { playerInfo } from '../../src/sim/sim';
 import { MS_BURN } from '../../src/data/states';
 import { type InputState, PlayerBody } from '../../src/sim/body';
 import { STEP } from '../../src/sim/clock';
@@ -175,4 +176,26 @@ test('Faction masterwork relics exist as craftable accessories with asymmetric H
   assert.ok(RECIPES.some((r) => r.out === 'ash_pyre_charm'));
   assert.ok(RECIPES.some((r) => r.out === 'ward_turret'));
   assert.ok(RECIPES.some((r) => r.out === 'ash_mine'));
+});
+
+test('Waystone Pylons cycle fast-travel between linked pylons and PlayerInfo broadcasts orbiting apex trinkets', () => {
+  const blocks = new Map<string, number>();
+  blocks.set('1,11,0', B.town_pylon);
+  blocks.set('60,11,0', B.town_pylon);
+  const { sim, p } = setupSim(blocks);
+  pylonPlaced(sim, 0, 1, 11, 0);
+  pylonPlaced(sim, 0, 60, 11, 0);
+
+  // Use first pylon -> teleports cleanly to second pylon at x=60
+  assert.equal(usePylon(sim, p, 1, 11, 0), true);
+  assert.ok(Math.abs(p.body.x - 60.5) < 2, `should warp to second pylon (x=${p.body.x.toFixed(1)})`);
+
+  // Use second pylon -> cycles back to first pylon at x=1
+  assert.equal(usePylon(sim, p, 60, 11, 0), true);
+  assert.ok(Math.abs(p.body.x - 1.5) < 2, `should warp back to first pylon (x=${p.body.x.toFixed(1)})`);
+
+  // Orbiting apex trinket broadcast
+  p.inv.acc[0] = { k: 'sovereign_light', n: 1 };
+  p.stats.recompute(p.inv);
+  assert.equal(playerInfo(p).trinket, 'sovereign_light');
 });

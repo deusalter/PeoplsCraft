@@ -70,6 +70,8 @@ export interface SharedState extends RpgShared {
    *  Saved, so that an attack a restart ends at its first step still opens what it would have; never sent. */
   march?: string[];
   moonRan?: boolean;
+  /** Placed Waystone Pylons (`town_pylon`) for same-realm fast-travel circuits. */
+  pylons?: [dim: number, x: number, y: number, z: number][];
 }
 
 /** Milliseconds of generation one step may spend under a real clock when the chunk source generates in this thread. */
@@ -77,11 +79,16 @@ const GEN_BUDGET_MS = 2;
 const STATS_EVERY = 60 / STATS_PER_SEC;
 const plain = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
+/** Apex trinkets rendered as orbiting 3D crystals around the player in priority order. */
+const ORBIT_TRINKETS = ['sovereign_light', 'prism_core', 'house_ward_charm', 'ash_pyre_charm'] as const;
+
 /** One player as the roster shows it. */
 export function playerInfo(p: SimPlayer): PlayerInfo {
   const a = p.inv.armor;
   const w = p.stats.wing?.key;
-  return { slot: p.slot, name: p.name, dim: p.dim, held: p.inv.held()?.k ?? '', armor: [a[0]?.k ?? '', a[1]?.k ?? '', a[2]?.k ?? ''], level: p.stats.level, sk: p.stats.sk, bed: p.bed, ...(w ? { wings: w } : {}) };
+  let tr: string | undefined;
+  for (const k of ORBIT_TRINKETS) if (p.inv.acc.some((s) => s?.k === k)) { tr = k; break; }
+  return { slot: p.slot, name: p.name, dim: p.dim, held: p.inv.held()?.k ?? '', armor: [a[0]?.k ?? '', a[1]?.k ?? '', a[2]?.k ?? ''], level: p.stats.level, sk: p.stats.sk, bed: p.bed, ...(w ? { wings: w } : {}), ...(tr ? { trinket: tr } : {}) };
 }
 /** What `stats` tells a player of itself. */
 function statsOf(sim: Sim, p: SimPlayer): S2COf<'stats'> {

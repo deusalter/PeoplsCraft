@@ -58,7 +58,7 @@
    "voice": "note",
    "limit": 120,
    "assign": "items-b",
-   "entries": 138
+   "entries": 139
   },
   "rarity.desc": {
    "about": "Tooltip line for a grade: what it is a fact about (6.10)",
@@ -874,7 +874,7 @@
   },
   {
    "file": "src/sim/actions.ts",
-   "line": 370,
+   "line": 372,
    "text": "'summoning item'",
    "why": "fallback when no item has use summon<n>; every altar has a bait in src/data/items.ts, so eight.line:altar_waits always names one"
   },
@@ -952,13 +952,13 @@
   },
   {
    "file": "src/data/blocks.ts",
-   "line": 263,
+   "line": 264,
    "text": "'block table exceeds Uint8 range'",
    "why": "an assertion on the block table, thrown as the module loads: it fails only in a broken build, which the tests stop, and reaches a developer's console"
   },
   {
    "file": "src/data/blocks.ts",
-   "line": 270,
+   "line": 271,
    "text": "'unknown block: '",
    "why": "thrown when code names a block key the table lacks: a fault of the build that the tests stop, never a state of play"
   },
@@ -1961,7 +1961,7 @@
    "key": "level",
    "needs": [],
    "file": "src/sim/player.ts",
-   "line": 144,
+   "line": 146,
    "now": "+2 attribute points · press E to spend",
    "voice": "label",
    "limit": 60,
@@ -1985,7 +1985,7 @@
    "key": "morning",
    "needs": [],
    "file": "src/sim/player.ts",
-   "line": 312,
+   "line": 314,
    "now": "You wake rested",
    "voice": "sight",
    "limit": 60,
@@ -2081,7 +2081,7 @@
    "key": "level",
    "needs": [],
    "file": "src/sim/player.ts",
-   "line": 144,
+   "line": 146,
    "now": "Level {n}",
    "voice": "label",
    "limit": 40,
@@ -2133,7 +2133,7 @@
    "key": "morning",
    "needs": [],
    "file": "src/sim/player.ts",
-   "line": 312,
+   "line": 314,
    "now": "Morning",
    "voice": "sight",
    "limit": 40,
@@ -6758,6 +6758,20 @@
    "limit": 120,
    "assign": "items-b"
   },
+  "block.desc:town_pylon": {
+   "surface": "block.desc",
+   "key": "town_pylon",
+   "needs": [
+    "block:town_pylon",
+    "item:town_pylon"
+   ],
+   "file": "src/data/blocks.ts",
+   "line": 230,
+   "now": "",
+   "voice": "note",
+   "limit": 120,
+   "assign": "items-b"
+  },
   "block.desc:umbrite_ore": {
    "surface": "block.desc",
    "key": "umbrite_ore",
@@ -7141,7 +7155,7 @@
    "key": "off",
    "needs": [],
    "file": "src/sim/sim.ts",
-   "line": 270,
+   "line": 277,
    "now": "Commands are off on this server.",
    "voice": "label",
    "limit": 110,
@@ -10799,7 +10813,7 @@
    "key": "altar_waits",
    "needs": [],
    "file": "src/sim/actions.ts",
-   "line": 370,
+   "line": 372,
    "now": "The altar waits for {a} {item}.",
    "voice": "sight",
    "limit": 60,
@@ -10858,7 +10872,7 @@
     "boss:7"
    ],
    "file": "src/sim/actions.ts",
-   "line": 371,
+   "line": 373,
    "now": "Kuranga comes up only at night.",
    "voice": "sight",
    "limit": 60,
@@ -19601,15 +19615,15 @@
    "key": "dodged",
    "needs": [],
    "file": "src/sim/player.ts",
-   "line": 157,
+   "line": 159,
    "now": "Dodged",
    "voice": "label",
    "limit": 40,
    "assign": "system",
    "note": "a word that floats up over a player when a blow does no harm",
    "at": [
-    "src/sim/player.ts:157",
-    "src/sim/player.ts:165"
+    "src/sim/player.ts:159",
+    "src/sim/player.ts:167"
    ]
   },
   "hud:event.ashen": {
@@ -29665,7 +29679,7 @@
    "key": "bed_lost",
    "needs": [],
    "file": "src/sim/player.ts",
-   "line": 323,
+   "line": 325,
    "now": "Your bedroll is gone.",
    "voice": "label",
    "limit": 90,
@@ -29677,7 +29691,7 @@
    "key": "bed_place",
    "needs": [],
    "file": "src/sim/player.ts",
-   "line": 270,
+   "line": 272,
    "now": "A bedroll marks your place only on the living ground.",
    "voice": "label",
    "limit": 90,
@@ -29688,7 +29702,7 @@
    "key": "bed_set",
    "needs": [],
    "file": "src/sim/player.ts",
-   "line": 272,
+   "line": 274,
    "now": "Spawn point set.",
    "voice": "label",
    "limit": 90,
@@ -29819,13 +29833,13 @@
    "key": "folk_ground",
    "needs": [],
    "file": "src/sim/actions.ts",
-   "line": 605,
+   "line": 613,
    "now": "Townsfolk settle only on the living ground.",
    "voice": "label",
    "limit": 90,
    "assign": "system",
    "at": [
-    "src/sim/actions.ts:605",
+    "src/sim/actions.ts:613",
     "src/sim/npcs.ts:136"
    ]
   },
@@ -29918,7 +29932,7 @@
    "key": "last_footing",
    "needs": [],
    "file": "src/sim/player.ts",
-   "line": 234,
+   "line": 236,
    "now": "You are back on the last footing.",
    "voice": "sight",
    "limit": 90,
@@ -30058,7 +30072,7 @@
    "key": "no_rest",
    "needs": [],
    "file": "src/sim/player.ts",
-   "line": 273,
+   "line": 275,
    "now": "You cannot rest with enemies near.",
    "voice": "label",
    "limit": 90,
@@ -30069,7 +30083,7 @@
    "key": "no_rest_held",
    "needs": [],
    "file": "src/sim/player.ts",
-   "line": 274,
+   "line": 276,
    "now": "",
    "voice": "label",
    "limit": 90,
@@ -30187,7 +30201,7 @@
    "key": "pack_full",
    "needs": [],
    "file": "src/sim/player.ts",
-   "line": 135,
+   "line": 137,
    "now": "Inventory full",
    "voice": "label",
    "limit": 90,
@@ -30250,7 +30264,7 @@
    "key": "resting.many",
    "needs": [],
    "file": "src/sim/player.ts",
-   "line": 304,
+   "line": 306,
    "now": "{names} and {name} are resting ({n}/{m})",
    "voice": "label",
    "limit": 90,
@@ -30268,7 +30282,7 @@
    "key": "resting.one",
    "needs": [],
    "file": "src/sim/player.ts",
-   "line": 304,
+   "line": 306,
    "now": "{name} is resting ({n}/{m})",
    "voice": "label",
    "limit": 90,
@@ -33929,7 +33943,7 @@
     "event:moon"
    ],
    "file": "src/sim/actions.ts",
-   "line": 695,
+   "line": 704,
    "now": "",
    "voice": "born",
    "limit": 110,
@@ -33946,7 +33960,7 @@
     "mob:n_walker"
    ],
    "file": "src/sim/actions.ts",
-   "line": 695,
+   "line": 704,
    "now": "",
    "voice": "born",
    "limit": 110,
@@ -33964,7 +33978,7 @@
     "event:raid"
    ],
    "file": "src/sim/actions.ts",
-   "line": 695,
+   "line": 704,
    "now": "",
    "voice": "born",
    "limit": 110,

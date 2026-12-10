@@ -230,3 +230,28 @@ test('Meteor Dive-Slam plunges with wings and passes server validation to deal r
   assert.equal(res, 'ok');
   assert.ok(foe.hp < hp0, 'validated Meteor Dive-Slam must deal shockwave damage to nearby hostiles');
 });
+
+test('3-hit melee combo cadence advances comboStep and deals 1.25x finisher damage on beat 3', () => {
+  const { sim, p, realm } = setupSim();
+  p.inv.slots[0] = { k: 'iron_sword', n: 1 };
+  p.inv.sel = 0; p.stats.recompute(p.inv);
+  p.stats.d.crit = 0; // disable random crits for clean comparison
+  const dummy = realm.mobs.spawn('stonegnawer', 0.5, 11, -2.5)!;
+  dummy.hp = dummy.maxHp = 500;
+
+  const hp0 = dummy.hp;
+  attack(sim, p, dummy.id, 0, -1);
+  assert.equal(p.comboStep, 0);
+  const d1 = hp0 - dummy.hp;
+
+  sim.tick += 20;
+  attack(sim, p, dummy.id, 0, -1);
+  assert.equal(p.comboStep, 1);
+
+  sim.tick += 20;
+  const hp2 = dummy.hp;
+  attack(sim, p, dummy.id, 0, -1);
+  assert.equal(p.comboStep, 2);
+  const d3 = hp2 - dummy.hp;
+  assert.ok(d3 > d1 * 1.05, `beat 3 finisher (${d3}) should out-damage beat 1 (${d1})`);
+});
