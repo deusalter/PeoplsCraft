@@ -73,8 +73,8 @@ export interface HudView {
   hotbar: { cells: ({ icon: string; n: number } | null)[]; chosen: number; cooling: (number | undefined)[]; keys?: (string | null)[] };
   /** Washes over the whole stage, in quarters: a blow taken (blood), standing in a gate (violet or ember). */
   wash: { blow: 0 | 1 | 2; gate: 0 | 1 | 2 | 3; gold: boolean };
-  /** Active mobility & resonance gauges under the crosshair: wing flight, dash recharge, and Weapon Resonance Ultimate charge (0..1). */
-  mobility?: { wing: number | null; dash: number | null; res?: number | null } | null;
+  /** Active mobility, resonance & skill gauges under the crosshair: wing flight, dash recharge, Resonance Ult (0..1), and Active Skill readiness (0..1). */
+  mobility?: { wing: number | null; dash: number | null; res?: number | null; skill?: number | null } | null;
   /** Marks in the world, already placed on the screen: name tags, pings, floating numbers. */
   marks: Node[];
 }
@@ -406,6 +406,11 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
     if (v.mobility.res !== undefined && v.mobility.res !== null) {
       const ready = v.mobility.res >= 0.999;
       out.push(strip({ x: L(cx - 26), y: my, w: 52, f: v.mobility.res, tones: ready ? ['ember.hi', 'ember.lt', 'ember'] : ['violet.lt', 'violet.lt', 'violet.dk'], segments: 5, thin: true, onWorld: true }));
+      my += 6;
+    }
+    if (v.mobility.skill !== undefined && v.mobility.skill !== null) {
+      const ready = v.mobility.skill >= 0.999;
+      out.push(strip({ x: L(cx - 22), y: my, w: 44, f: v.mobility.skill, tones: ready ? ['growth.lt', 'growth', 'growth.dk'] : ['arm.lt', 'arm', 'arm.dk'], segments: 4, thin: true, onWorld: true }));
     }
   }
   if (v.held) out.push(washedLine(L(cx - Math.floor(measure(v.held.text) / 2)) - 2, H - 66, v.held.text, v.held.c, 'held'));

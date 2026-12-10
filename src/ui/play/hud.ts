@@ -8,6 +8,7 @@ import { joined, tx } from '../../core/text';
 import { BLOCKS } from '../../data/blocks';
 import { GREAT_REMAINS } from '../../data/harm';
 import { ITEMS, item, itemName, itemRarity } from '../../data/items';
+import { activeSkillOf } from '../../data/activeSkills';
 import { SUBJECT } from '../../data/codex';
 import { H_NOTCH, S_NOTCH } from '../../data/standing';
 import { eventLabel, eventProgress } from '../../client/invclient';
@@ -43,6 +44,8 @@ export interface HudGame extends PlayGame {
   readonly player: PlayGame['player'];
   readonly paused: boolean;
   readonly resCharge?: number;
+  readonly activeSkill?: string;
+  readonly activeSkillCd?: number;
   readonly cfg: { readonly settings: { readonly coords: boolean } };
 }
 
@@ -521,7 +524,9 @@ export class PlayHud {
     const dash = p.dash && p.dashCd > 0.02 ? Math.max(0, Math.min(1, 1 - p.dashCd / p.dash.cd)) : null;
     const rc = this.g.resCharge ?? 0;
     const res = rc > 0 ? Math.max(0, Math.min(1, rc / 100)) : null;
-    return wing !== null || dash !== null || res !== null ? { wing, dash, res } : null;
+    const skDef = this.g.activeSkill ? activeSkillOf(this.g.activeSkill) : undefined;
+    const skill = skDef ? Math.max(0, Math.min(1, 1 - (this.g.activeSkillCd ?? 0) / Math.max(0.1, skDef.cd))) : null;
+    return wing !== null || dash !== null || res !== null || skill !== null ? { wing, dash, res, skill } : null;
   }
 
   private held(): { text: string; c: Colour } | null {

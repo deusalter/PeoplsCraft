@@ -285,6 +285,26 @@ add('void_harpoon', 'Abyssal Harpoon', { t: 'crossbow', a: 0x4fe6e0, b: 0x2a3a5a
 add('eclipse_cleaver', 'Cleft-Moon Greatsword', { t: 'greatsword', a: 0xff5ce0, b: 0x1b1526, c: 0xfff0d0 }, { stack: 1, rarity: 6, tier: 10, weapon: { style: 'melee', dmg: 118, rate: 2.2, knock: 9.5, reach: 5.4 } });
 add('starfall_blade', 'Starfall Comet-Blade', { t: 'greatsword', a: 0x6ce8ff, b: 0xffe27a, c: 0xffffff }, { stack: 1, rarity: 5, tier: 8, weapon: { style: 'melee', dmg: 68, rate: 2.35, knock: 6.5, reach: 4.8 } });
 add('comet_bow', 'Astral Comet Bow', { t: 'greatbow', a: 0x6ce8ff, b: 0xffd27a, c: 0xffffff }, { stack: 1, rarity: 5, tier: 8, weapon: { style: 'ranged', dmg: 56, rate: 1.85, knock: 4, proj: 'aetherbolt', ammo: true, projSpeed: 54 } });
+// 6 new sculpted 3D hero weapon families with bespoke RMB Heavy Arts
+add('ashen_katana', 'Ashen Katana', { t: 'katana', a: 0xff7a2a, b: 0x2a1a18, c: 0xffe06a }, { stack: 1, rarity: 3, tier: 4, weapon: { style: 'melee', dmg: 32, rate: 2.7, knock: 4, reach: 4.3 } });
+add('veil_odachi', 'Veil Odachi', { t: 'odachi', a: 0xd86af6, b: 0x1b1526, c: 0xff5ce0 }, { stack: 1, rarity: 5, tier: 8, weapon: { style: 'melee', dmg: 74, rate: 2.15, knock: 6.5, reach: 5.4 } });
+add('hollow_scythe', 'Hollow Scythe', { t: 'scythe', a: 0x4ae6b8, b: 0x2f4a44, c: 0xb6ff8a }, { stack: 1, rarity: 4, tier: 6, weapon: { style: 'melee', dmg: 46, rate: 1.9, knock: 5, reach: 5.0 } });
+add('seam_reaper', 'Seam Reaper', { t: 'scythe', a: 0x5ab8ff, b: 0x2a1a40, c: 0xf6a0f0 }, { stack: 1, rarity: 5, tier: 9, weapon: { style: 'melee', dmg: 86, rate: 2.05, knock: 6, reach: 5.5 } });
+add('thorn_fangs', 'Thorn Fangs', { t: 'fangs', a: 0x6ae05a, b: 0x5a3a1a, c: 0xb8ff98 }, { stack: 1, rarity: 2, tier: 3, weapon: { style: 'melee', dmg: 22, rate: 3.1, knock: 3, reach: 3.6 } });
+add('eclipse_fangs', 'Eclipse Fangs', { t: 'fangs', a: 0xc07bff, b: 0x1e1830, c: 0xffb45a }, { stack: 1, rarity: 5, tier: 9, weapon: { style: 'melee', dmg: 68, rate: 3.3, knock: 4, reach: 3.9 } });
+add('spore_grimoire', 'Spore Folio', { t: 'grimoire', a: 0x4ae6b8, b: 0x6a3f9a, c: 0xb8fff0 }, { stack: 1, rarity: 3, tier: 5, weapon: { style: 'magic', dmg: 36, rate: 2.3, knock: 2, reach: 4.0, proj: 'sporebomb', mana: 11, projSpeed: 28 } });
+add('astral_codex', 'Astral Star-Folio', { t: 'grimoire', a: 0x6ce8ff, b: 0x2a3a6a, c: 0xffe27a }, { stack: 1, rarity: 5, tier: 8, weapon: { style: 'magic', dmg: 72, rate: 2.2, knock: 3, reach: 4.0, proj: 'aetherbolt', mana: 16, projSpeed: 36 } });
+add('prism_raillance', 'Prism Rail-Lance', { t: 'raillance', a: 0xf6a0f0, b: 0x5ab8ff, c: 0xffffff }, { stack: 1, rarity: 5, tier: 8, weapon: { style: 'ranged', dmg: 68, rate: 1.55, knock: 5, reach: 4.5, proj: 'prismray', ammo: false, projSpeed: 64 } });
+add('solstice_lance', 'Solstice Lance', { t: 'lance', a: 0xffd27a, b: 0xff7a2a, c: 0xffffff }, { stack: 1, rarity: 6, tier: 10, weapon: { style: 'melee', dmg: 96, rate: 1.85, knock: 8.5, reach: 5.6 } });
+// 8 discoverable weapon-independent Active Skill Scrolls
+add('scroll_root_snare', 'Root-Snare Scroll', { t: 'scroll', a: 0x52e078, b: 0x6a4a2a, c: 0xb8ff98 }, { stack: 1, rarity: 2, use: 'skill_scroll' });
+add('scroll_sand_step', 'Sand-Step Scroll', { t: 'scroll', a: 0xf2c056, b: 0x8a5f34, c: 0xfff0b0 }, { stack: 1, rarity: 3, use: 'skill_scroll' });
+add('scroll_spore_nova', 'Spore-Nova Scroll', { t: 'scroll', a: 0x38f0d4, b: 0x4a346a, c: 0xb8fff0 }, { stack: 1, rarity: 4, use: 'skill_scroll' });
+add('scroll_prism_clone', 'Prism-Clone Scroll', { t: 'scroll', a: 0x78e8ff, b: 0x5a4a9a, c: 0xffffff }, { stack: 1, rarity: 4, use: 'skill_scroll' });
+add('scroll_tempest_spear', 'Tempest-Spear Scroll', { t: 'scroll', a: 0x68c4ff, b: 0x2a4a7a, c: 0xfff8b8 }, { stack: 1, rarity: 4, use: 'skill_scroll' });
+add('scroll_astral_well', 'Astral-Well Scroll', { t: 'scroll', a: 0x9c7cff, b: 0x241a4a, c: 0x6ce8ff }, { stack: 1, rarity: 5, use: 'skill_scroll' });
+add('scroll_lunar_rift', 'Lunar-Rift Scroll', { t: 'scroll', a: 0xe85aff, b: 0x1b1526, c: 0xff5ce0 }, { stack: 1, rarity: 6, use: 'skill_scroll' });
+add('scroll_solar_aegis', 'Solar-Aegis Scroll', { t: 'scroll', a: 0xffaa38, b: 0x6a2e18, c: 0xffe27a }, { stack: 1, rarity: 5, use: 'skill_scroll' });
 // found at the foot of a shaft (docs/world/play/plan.md A.2)
 add('cutter_saw', 'Steel Saw', { t: 'saw', a: 0xc8ccd4, b: 0x6a4a2a }, {
   stack: 1, rarity: 2, tool: { kind: 'axe', speed: 30, power: 1 }, weapon: { style: 'melee', dmg: 5, rate: 1.8, knock: 3 } });

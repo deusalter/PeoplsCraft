@@ -169,6 +169,17 @@ loose('spore_sprite_echo', 1, 'runeloom', ['spore_sac', 4], ['umbrite_bar', 3], 
 loose('storm_owl_echo', 1, 'runeloom', ['storm_plume', 1], ['aether_bar', 4], ['feather', 6]);
 loose('prism_seraph_echo', 1, 'runeloom', ['prism_heart', 1], ['prism_bar', 4], ['star_shard', 2]);
 loose('cleft_moon_echo', 1, 'tinker', ['seam_essence', 6], ['eclipse_bar', 4], ['moon_sliver', 4], ['star_shard', 2]);
+// ---- 6 New Sculpted 3D Hero Weapon Families ----
+loose('thorn_fangs', 1, 'anvil', ['heartroot', 1], ['iron_bar', 4], ['fiber', 4]);
+loose('ashen_katana', 1, 'anvil', ['scorched_core', 1], ['cinder_bar', 5], ['gold_bar', 2]);
+loose('spore_grimoire', 1, 'runeloom', ['spore_sac', 5], ['umbrite_bar', 4], ['moth_dust', 4]);
+loose('hollow_scythe', 1, 'anvil', ['spore_crown', 1], ['umbrite_bar', 6], ['bone', 4]);
+loose('veil_odachi', 1, 'tinker', ['ashen_katana', 1], ['seam_essence', 5], ['noctrium_bar', 6]);
+loose('astral_codex', 1, 'runeloom', ['spore_grimoire', 1], ['star_shard', 4], ['aether_bar', 5]);
+loose('prism_raillance', 1, 'tinker', ['prism_heart', 1], ['prism_bar', 6], ['mana_crystal', 6]);
+loose('seam_reaper', 1, 'tinker', ['hollow_scythe', 1], ['seam_essence', 6], ['eclipse_bar', 6]);
+loose('eclipse_fangs', 1, 'tinker', ['thorn_fangs', 1], ['eclipse_shard', 1], ['eclipse_bar', 6]);
+loose('solstice_lance', 1, 'tinker', ['prism_raillance', 1], ['cairn_seal', 1], ['seam_essence', 6]);
 
 // ---- tier gear ----
 const HELM = ['MMM', 'M M'], CHEST = ['M M', 'MMM', 'MMM'], LEGS = ['MMM', 'M M', 'M M'];

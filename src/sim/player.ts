@@ -17,6 +17,7 @@ import type { Realm } from './realm';
 import { PlayerStats } from './stats';
 import { activeSetProc, evalBastionShock } from './setBonuses';
 import { gainResonance } from './ultimates';
+import { consumeSolarAegis, exportActiveSkills } from './activeSkills';
 import type { Sim } from './sim';
 import { goHome, sendTp } from './travel';
 import { SHOT, speedCap } from './rules';
@@ -138,6 +139,7 @@ export function toRecord(p: SimPlayer, seen: number): PlayerRecord {
     inv: p.inv.serialize(), stats: p.stats.serialize(), bed: p.bed, deathAt: p.deathAt, portalReturn: p.portalReturn,
     safe: [p.safe[0], p.safe[1], p.safe[2]], arriving: p.arriving, pendingBed: p.pendingBed, recallT: p.recallT,
     modes: { ...p.modes }, mail: p.mail.map((it) => ({ ...it })), ...(p.retCheck ? { retCheck: true as const } : {}),
+    activeSkills: exportActiveSkills(p),
   };
 }
 
@@ -182,6 +184,10 @@ export function hurtPlayer(sim: Sim, p: SimPlayer, dmg: number, fx: number, fz: 
     if (from && from.active) {
       realm.mobs.hurt(from, Math.max(12, dmg * 1.5), from.x - b.x || 0.1, from.z - b.z, 10, true, p, null, 'weight');
     }
+    return 0;
+  }
+  // Solar Crucible Aegis active skill ward auto-negates & reflects the next hostile blow
+  if (kind !== 'fall' && kind !== 'sun' && consumeSolarAegis(sim, p, from ?? undefined)) {
     return 0;
   }
   // Server-verified active dash i-frames dodge combat blows cleanly

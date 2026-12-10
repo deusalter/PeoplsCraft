@@ -41,6 +41,8 @@ import { echoTick, playerEcho } from './echoes';
 import { bestMountIn } from '../data/mounts';
 import { type ZiplinePost } from './zipline';
 import { BURST } from './fx';
+import { tickHeavyArts, triggerHeavyArt } from './heavyArts';
+import { castActiveSkill, cycleActiveSkill, getSkillState, importActiveSkills, tickActiveSkills } from './activeSkills';
 
 export interface SimDeps {
   sink: Sink;
@@ -219,6 +221,7 @@ export class Sim {
       // a record taken mid-arrival (death screen quit, a crossing cut short) finishes landing after the reload
       p.arriving = rec.arriving as -1 | 0 | 1 | 2; p.pendingBed = rec.pendingBed; p.retCheck = rec.retCheck === true; p.recallT = rec.recallT;
       p.modes = { ...rec.modes }; p.mail = rec.mail;
+      if (rec.activeSkills) importActiveSkills(p, rec.activeSkills);
     } else {
       body.teleport(ws[0] + 0.5, SEA + 60, ws[1] + 0.5);
       p.arriving = 0;
@@ -309,6 +312,23 @@ export class Sim {
         } else p.mountKey = null;
         break;
       }
+      case 'heavy': {
+        triggerHeavyArt(this, p, m.d[0], m.d[1], m.d[2]);
+        break;
+      }
+      case 'art': {
+        castActiveSkill(this, p, m.d[0], m.d[1], m.d[2]);
+        const sk = getSkillState(p);
+        this.sink.emit({ p: p.slot }, ['sks', sk.equipped, sk.learned.length, sk.cd]);
+        break;
+      }
+      case 'artCycle': {
+        cycleActiveSkill(p, m.dir);
+        const sk = getSkillState(p);
+        this.sink.emit({ p: p.slot }, ['sks', sk.equipped, sk.learned.length, sk.cd]);
+        if (sk.equipped) this.sink.emit({ p: p.slot }, ['s', 'click', 0.65, 1.15]);
+        break;
+      }
       case 'item': onItem(this, p, m); break;
       case 'atk': onAtk(this, p, m); break;
       case 'fire': onFire(this, p, m); break;
@@ -393,6 +413,8 @@ export class Sim {
     if (this.tick % 60 === 10) arenaTick(this);
     if (this.moonsword) this.moonsword = tickMoonsword(this, this.moonsword, dt);
     if (this.ults.length) tickUltimates(this, this.ults, dt);
+    tickHeavyArts(this, dt);
+    tickActiveSkills(this, dt);
     if (this.starfall) this.starfall = tickStarfall(this, this.starfall, dt);
     else if (this.tick % 60 === 48) this.starfall = maybeAutoStarfall(this, this.starfall);
     if (this.tick % 6 === 3) { mineTick(this); haloTick(this, dt * 6); breachTick(this, dt * 6); echoTick(this, dt * 6); }

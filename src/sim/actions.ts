@@ -31,6 +31,7 @@ import { altarUse, baitRefused } from './stones';
 import { pedestalBroken, pylonBroken, pylonPlaced, useBlink, usePedestal, usePylon, useSeamBeacon, useWhetstone } from './arena';
 import { activeSetProc, evalAstralSiphon, evalBastionShock, evalGaleSurge, evalPackBlitz } from './setBonuses';
 import { gainResonance } from './ultimates';
+import { getSkillState, learnActiveSkill } from './activeSkills';
 import { ZIPLINE_SPEED, startZiplineRide, ziplineBroken, ziplinePlaced } from './zipline';
 import { oreExtra, placeReach } from './skills';
 import { keepAmmo, meleeAfter, meleeBlow, minionFormed, overdrive, pitch, shotMods, skillMult } from './skills';
@@ -852,6 +853,16 @@ export function onItem(sim: Sim, p: SimPlayer, m: C2SOf<'item'>): number {
   }
   if (d.use === 'recall') return recall(sim, p) ? 2 : 0;
   if (d.use === 'blink') { if (m.slot !== p.inv.sel || p.useCredit < USE_COST || !useBlink(sim, p)) return 0; p.useCredit -= USE_COST; return 2; }
+  if (d.use === 'skill_scroll') {
+    if (p.useCredit < USE_COST) return 0;
+    const res = learnActiveSkill(sim, p, it!.k);
+    if (!res.ok) return 0;
+    p.useCredit -= USE_COST;
+    if (!res.already) { it!.n--; if (it!.n <= 0) p.inv.slots[m.slot] = null; p.inv.touch(); }
+    const sk = getSkillState(p);
+    sim.sink.emit({ p: p.slot }, ['sks', sk.equipped, sk.learned.length, sk.cd]);
+    return 2;
+  }
   // docs/rpg/DESIGN.md 4.5: the Wire Net and the Sealed Jar, within the use credit
   if (d.use === 'net' || d.use === 'jar') { if (m.slot !== p.inv.sel || p.useCredit < USE_COST || !oldUse(sim, p, it!)) return 0; p.useCredit -= USE_COST; return 2; }
   // docs/rpg/DESIGN.md 2.3: a lit torch held to the wound while sneaking burns spore out

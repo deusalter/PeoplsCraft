@@ -15,6 +15,7 @@ import { standingCheat } from './standing';
 import { startMoonsword } from './moonsword';
 import { startStarfall } from './starfall';
 import { ULT_MAX } from './ultimates';
+import { cycleActiveSkill, equipActiveSkill, getSkillState, learnAllActiveSkills } from './activeSkills';
 import { harmTest } from './states';
 
 let climate: Climate | null = null, climateSeed = NaN;
@@ -90,11 +91,32 @@ export function cheat(sim: Sim, p: SimPlayer, cmd: string): string {
         mythic: [['eclipse_cleaver', 1], ['blink_shard', 1], ['halo_scepter', 1], ['seeker_harp', 1], ['splitter_glaive', 1], ['ember_flail', 1], ['void_harpoon', 1], ['vampire_fang', 1], ['berserk_heart', 1], ['seam_elixir', 5], ['seam_beacon', 1], ['relic_pedestal', 2]],
         mounts: [['ash_hound_whistle', 1], ['cloud_strider_bridle', 1], ['astral_hoverboard', 1], ['starfall_blade', 1], ['comet_bow', 1], ['star_shard', 12], ['prism_arrow', 99]],
         echoes: [['wisp_lantern_echo', 1], ['spore_sprite_echo', 1], ['storm_owl_echo', 1], ['prism_seraph_echo', 1], ['cleft_moon_echo', 1], ['zipline_post', 8]],
+        weapons: [['eclipse_cleaver', 1], ['veil_odachi', 1], ['seam_reaper', 1], ['eclipse_fangs', 1], ['astral_codex', 1], ['prism_raillance', 1], ['solstice_lance', 1], ['ashen_katana', 1], ['hollow_scythe', 1], ['thorn_fangs', 1], ['spore_grimoire', 1]],
+        skills: [['scroll_root_snare', 1], ['scroll_sand_step', 1], ['scroll_spore_nova', 1], ['scroll_prism_clone', 1], ['scroll_tempest_spear', 1], ['scroll_astral_well', 1], ['scroll_lunar_rift', 1], ['scroll_solar_aegis', 1]],
       };
       const pick = packs[a[1]] ? a[1] : 'mobility';
       for (const [k, n] of packs[pick]) if (ITEMS.has(k)) p.inv.add({ k, n });
+      if (pick === 'skills') {
+        learnAllActiveSkills(p);
+        const sk = getSkillState(p);
+        sim.sink.emit({ p: p.slot }, ['sks', sk.equipped, sk.learned.length, sk.cd]);
+      }
       p.stats.recompute(p.inv);
       return tx('cmd:gear', { name: pick });
+    }
+    case 'skill': {
+      const sub = a[1];
+      if (!sub || sub === 'all') {
+        learnAllActiveSkills(p);
+      } else if (sub === 'next' || sub === 'cycle') {
+        cycleActiveSkill(p, 1);
+      } else {
+        learnAllActiveSkills(p);
+        equipActiveSkill(p, sub);
+      }
+      const sk = getSkillState(p);
+      sim.sink.emit({ p: p.slot }, ['sks', sk.equipped, sk.learned.length, sk.cd]);
+      return 'skill ' + (sk.equipped || 'none');
     }
     case 'moon':
     case 'cutscene': {

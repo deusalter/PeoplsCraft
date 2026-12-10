@@ -34,6 +34,7 @@ import { MoonswordView } from './render/moonswordView';
 import { MountView } from './render/mountView';
 import { EchoView } from './render/echoView';
 import { ZiplineView } from './render/ziplineView';
+import { ArtVfxView } from './render/artView';
 import { StarfallView } from './render/starfallView';
 import { UltView, type UltKind } from './render/ultView';
 import { SlashArcs } from './render/slashArc';
@@ -107,8 +108,9 @@ export class Game {
   readonly player = new Player(); readonly interact: Interact; readonly debug: DebugOverlay; climate: Climate;
   readonly session: Session; readonly invc: InvClient; readonly blocks: BlockClient; readonly combat: Combat; readonly fx: FxPlay;
   readonly particles = new Particles(); readonly boxes = new BoxBatch(); readonly grappleView = new GrappleView(); readonly afterimages = new AfterimageView(); readonly beacons = new BeaconView(); readonly haloView = new HaloView(); readonly audio = new GameAudio();
-  readonly domainShift: DomainShift; readonly moonswordView: MoonswordView; readonly ultView: UltView; readonly mountView: MountView; readonly echoView: EchoView; readonly ziplineView: ZiplineView; readonly starfallView: StarfallView; readonly slashArcs: SlashArcs; readonly pedestals: PedestalView;
+  readonly domainShift: DomainShift; readonly moonswordView: MoonswordView; readonly ultView: UltView; readonly mountView: MountView; readonly echoView: EchoView; readonly ziplineView: ZiplineView; readonly starfallView: StarfallView; readonly slashArcs: SlashArcs; readonly pedestals: PedestalView; readonly artView: ArtVfxView;
   resCharge = 0;
+  activeSkill = ''; activeSkillCount = 0; activeSkillCd = 0;
   private ziplinePosts: ZiplinePost[] = [];
   private zipRide: ZiplineRide | null = null;
   readonly ents: EntityStore;
@@ -198,6 +200,7 @@ export class Game {
     this.ziplineView = new ZiplineView(this.gfx.scene);
     this.starfallView = new StarfallView(this.gfx.scene);
     this.slashArcs = new SlashArcs(this.gfx.scene);
+    this.artView = new ArtVfxView(this.gfx.scene);
     this.pedestals = new PedestalView(this.models);
     this.pool = cfg.pool;
     // seed and dimension come with the welcome; nothing is generated before it
@@ -252,6 +255,15 @@ export class Game {
       onZiplineRide: (ax, ay, az, bx, by, bz) => {
         const len = Math.hypot(bx - ax, by - ay, bz - az);
         this.zipRide = { dim: this.dim, ax, ay, az, bx, by, bz, t: 0, len };
+      },
+      onHeavyArt: (kind, x, y, z, dx, dy, dz, color, scale) => {
+        this.artView.spawnHeavy(kind, x, y, z, dx, dy, dz, color, scale);
+      },
+      onActiveSkill: (skillKey, x, y, z, dx, dy, dz, color) => {
+        this.artView.spawnSkill(skillKey, x, y, z, dx, dy, dz, color);
+      },
+      onSkillSync: (equipped, count, cd) => {
+        this.activeSkill = equipped; this.activeSkillCount = count; this.activeSkillCd = cd;
       },
     }); this.fx.connect(s);
     this.blocks = new BlockClient({
@@ -515,6 +527,14 @@ export class Game {
     if (inp.hit('KeyR') && inp.locked && !st.dead && (this.resCharge >= 100 || invc.modes.creative)) {
       const d = p.dir(this.v);
       s.send({ t: 'ult', d: [d.x, d.y, d.z] });
+    }
+    if (this.activeSkillCd > 0) this.activeSkillCd = Math.max(0, this.activeSkillCd - dt);
+    if (inp.hit('KeyB') && inp.locked && !st.dead && this.activeSkill) {
+      const d = p.dir(this.v);
+      s.send({ t: 'art', d: [d.x, d.y, d.z] });
+    }
+    if (inp.hit('KeyN') && inp.locked && !st.dead && this.activeSkillCount > 1) {
+      s.send({ t: 'artCycle', dir: 1 });
     }
     if (inp.hit('KeyZ') && inp.locked && !st.dead) {
       if (p.mount) {
@@ -824,6 +844,7 @@ export class Game {
         this.particles.spawn(p.x + (Math.random() - 0.5) * 0.5, p.y + 0.18, p.z + (Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 1.2, 0.5 + Math.random() * 1.1, (Math.random() - 0.5) * 1.2, 0.32, 0.11, p.mount.wakeColor, 0.9, 2);
       }
       this.slashArcs.update(dt);
+      this.artView.update(dt);
       this.pedestals.update(this.time);
     }
     const cine = this.domainShift.applyCamera(this.gfx.camera, { x: p.ex, y: p.ey, z: p.ez }, p.yaw, p.pitch, this.cfg.settings.gfx.fov);
@@ -958,7 +979,9 @@ export class Game {
     grp.position.x += this.swayX; grp.position.y += this.fallY - this.swayY - p.dip * 0.6;
     grp.rotation.y -= this.swayX * 1.2; grp.rotation.x -= this.swayY * 0.8;
     const l = this.world.getLight(Math.floor(p.x), Math.floor(p.y + p.eye), Math.floor(p.z));
-    this.handLight.set((l >> 4) / 15, Math.max((l & 15) / 15, d?.block !== undefined && BLOCKS[d.block].light ? 0.9 : 0), 0, d?.block !== undefined && BLOCKS[d.block].emissive > 100 ? 0.5 : 0);
+    const glow = key ? this.models.glowColor(key) : null;
+    const em = glow ? Math.min(0.85, glow.strength * 0.48) : d?.block !== undefined && BLOCKS[d.block].emissive > 100 ? 0.5 : 0;
+    this.handLight.set((l >> 4) / 15, Math.max((l & 15) / 15, glow ? 0.85 : d?.block !== undefined && BLOCKS[d.block].light ? 0.9 : 0), 0, em);
   }
 
   private debugLines(): string[] {

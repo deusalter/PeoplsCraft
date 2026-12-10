@@ -190,6 +190,12 @@ export class Combat implements ActHost {
       this.useCd = USE_COST; this.v.swing();
       return true;
     }
+    if (d.use === 'skill_scroll') {
+      const seq = c.nextSeq();
+      this.session.act({ t: 'item', seq, slot: inv.sel });
+      this.useCd = USE_COST; this.v.swing();
+      return true;
+    }
     // docs/rpg/DESIGN.md 4.5: the host throws the Wire Net along the look it holds, or opens the Sealed Jar; either is spent
     if (d.use === 'net' || d.use === 'jar') {
       const seq = c.nextSeq();
@@ -202,6 +208,11 @@ export class Combat implements ActHost {
       const r = this.consume(inv.sel);
       if (r === 2) this.v.swing();
       return r !== 0;
+    }
+    if (d.weapon) {
+      this.session.send({ t: 'heavy', d: [dir.x, dir.y, dir.z] });
+      this.useCd = 0.35; this.v.swing();
+      return true;
     }
     return false;
   }

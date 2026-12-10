@@ -182,6 +182,9 @@ export function tickStarfall(sim: Sim, st: StarfallState | null, dt: number): St
       const essCount = 1 + Math.floor(sim.rnd() * 2);
       realm.drops.spawn(wx - 0.35, my + 1.35, wz + 0.3, { k: 'seam_essence', n: essCount });
     }
+    if (ITEMS.has('scroll_astral_well') && sim.rnd() < 0.45) {
+      realm.drops.spawn(wx + 0.1, my + 1.4, wz + 0.35, { k: 'scroll_astral_well', n: 1 });
+    }
 
     // Spawn 2 Aether Wisp (`aether_wisp`) guardians orbiting the crashed meteorite
     const guardianOffsets: readonly [number, number][] = [

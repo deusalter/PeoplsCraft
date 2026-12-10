@@ -37,6 +37,8 @@ export interface PlayerRecord {
   retCheck?: true;   // sent to a portalReturn spot not yet verified (9); absent otherwise
   modes: { creative: boolean; hidden: boolean; god: boolean; fly: boolean };
   mail: Item[];
+  /** Learned & equipped weapon-independent Active Skills (optional for backwards compatibility). */
+  activeSkills?: { learned: string[]; equipped: string };
 }
 /** The generator version of a world record. */
 export const genOf = (w: WorldRecord): number => w.gen ?? 1;

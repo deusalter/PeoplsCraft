@@ -177,6 +177,41 @@ const D: Record<string, Draw> = {
     }
     t.put(10, 1, c ?? 0xffffff); t.put(14, 5, c ?? sh(a, 0.4)); t.put(6, 5, sh(a, -0.2));
   },
+  katana: (t, a, b, _r, c) => {
+    for (let i = 0; i < 10; i++) { const x = 4 + i, y = 10 - i + (i > 6 ? 1 : 0); t.put(x, y, c ?? sh(a, 0.5)); t.put(x, y + 1, a); }
+    t.put(14, 2, c ?? 0xffffff); t.line(3, 10, 6, 13, c ?? sh(b, 0.3)); t.line(2, 13, 4, 11, b); t.put(1, 14, b);
+  },
+  odachi: (t, a, b, _r, c) => {
+    for (let i = 0; i < 12; i++) { const x = 3 + i, y = 11 - i + (i > 8 ? 1 : 0); t.put(x, y, c ?? 0xffffff); t.put(x, y + 1, a); t.put(x + 1, y + 1, sh(b, 0.15)); }
+    t.line(2, 10, 6, 14, c ?? a); t.put(2, 13, b); t.put(1, 14, c ?? b);
+  },
+  scythe: (t, a, b, _r, c) => {
+    thick(t, 2, 14, 11, 5, b);
+    t.line(11, 4, 7, 2, a); t.line(7, 2, 3, 4, a); t.line(11, 5, 7, 3, c ?? sh(a, 0.5)); t.line(7, 3, 4, 5, c ?? sh(a, 0.5)); t.put(3, 5, c ?? 0xffffff);
+  },
+  fangs: (t, a, b, _r, c) => {
+    for (let i = 0; i < 6; i++) { t.put(3 + i, 8 - i, c ?? sh(a, 0.5)); t.put(4 + i, 8 - i, a); t.put(7 + i, 12 - i, c ?? sh(a, 0.5)); t.put(8 + i, 12 - i, a); }
+    t.line(2, 9, 4, 11, b); t.line(6, 13, 8, 14, b);
+  },
+  grimoire: (t, a, b, _r, c) => {
+    fillRows(t, 3, [[3, 12], [2, 13], [2, 13], [2, 13], [2, 13], [2, 13], [2, 13], [2, 13], [3, 12]], b);
+    t.rect(4, 4, 11, 10, a); t.line(7, 4, 7, 10, sh(b, -0.25)); t.line(8, 4, 8, 10, sh(b, -0.25));
+    t.put(5, 6, c ?? 0xffffff); t.put(10, 6, c ?? 0xffffff); t.put(5, 8, c ?? 0xffffff); t.put(10, 8, c ?? 0xffffff);
+  },
+  raillance: (t, a, b, _r, c) => {
+    t.line(2, 13, 12, 3, b); t.line(3, 14, 13, 4, b);
+    for (let i = 0; i < 8; i++) t.put(5 + i, 11 - i, i % 2 === 0 ? (c ?? 0xffffff) : a);
+    t.line(2, 10, 6, 14, a); t.put(13, 2, c ?? 0xffffff); t.put(14, 2, a);
+  },
+  lance: (t, a, b, _r, c) => {
+    for (let i = 0; i < 11; i++) { t.put(3 + i, 12 - i, a); t.put(3 + i, 11 - i, c ?? sh(a, 0.5)); if (i < 6) t.put(4 + i, 12 - i, b); }
+    t.line(2, 9, 7, 14, b); t.put(14, 1, c ?? 0xffffff); t.put(13, 2, c ?? 0xffffff);
+  },
+  scroll: (t, a, b, _r, c) => {
+    t.rect(3, 3, 12, 4, b); t.rect(3, 11, 12, 12, b);
+    t.rect(4, 5, 11, 10, 0xeadcb8); t.rect(5, 5, 10, 10, 0xf6ebd0);
+    t.line(6, 7, 9, 7, a); t.line(6, 9, 9, 9, a); t.put(7, 8, c ?? 0xffffff); t.put(8, 8, a);
+  },
   staff: (t, a, b, _r, c) => { thick(t, 3, 13, 10, 6, b); disc(t, 11.5, 4, 2.4, a); t.put(11, 3, 0xffffff); t.put(9, 6, c ?? sh(b, 0.4)); t.put(10, 7, c ?? sh(b, 0.4)); t.put(13, 6, sh(a, -0.4)); },
   totem: (t, a, b, _r, c) => { t.rect(6, 5, 9, 14, b); for (let y = 5; y < 15; y++) { t.put(6, y, sh(b, 0.25)); t.put(9, y, sh(b, -0.3)); } t.rect(4, 6, 5, 7, b); t.rect(10, 6, 11, 7, b); disc(t, 7.5, 3, 2, a); t.put(7, 8, c ?? a); t.put(8, 8, c ?? a); t.rect(7, 11, 8, 11, sh(b, -0.5)); },
   helm: (t, a, b, _r, c) => { fillRows(t, 3, [[6, 9], [4, 11], [3, 12], [3, 12], [3, 12], [3, 12], [3, 12], [3, 5]], a); t.rect(10, 10, 12, 10, a); t.rect(5, 7, 10, 8, 0x1a1a22); t.rect(3, 6, 12, 6, b); t.put(5, 4, c ?? sh(a, 0.6)); t.put(6, 3, c ?? sh(a, 0.6)); },

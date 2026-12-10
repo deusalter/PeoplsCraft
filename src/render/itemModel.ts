@@ -5,6 +5,7 @@ import { BLOCKS, TEXTURE_NAMES } from '../data/blocks';
 import { item } from '../data/items';
 import type { Atlas } from './atlas';
 import { slabHeight, type Icons } from './icons';
+import { buildSculptedWeapon, hasSculptedWeapon, weaponGlow } from './weaponModels';
 
 const TINT = [0xffffff, 0x86c653, 0x6fb445, 0x3a84dc];
 
@@ -89,9 +90,20 @@ export class ItemModels {
   /** True if the item renders as a full cube (affects how it is held and scaled). */
   isCube(key: string): boolean { const d = item(key); return d.block !== undefined && slabHeight(d.block) > 0; }
 
+  /** True if the item uses a multi-part 3D sculpted weapon model. */
+  isSculpted(key: string): boolean { return hasSculptedWeapon(key); }
+
+  /** Accent glow color & strength for a sculpted 3D weapon, or null for standard items. */
+  glowColor(key: string): { color: number; strength: number } | null { return weaponGlow(key); }
+
   get(key: string): THREE.BufferGeometry {
     let g = this.cache.get(key);
     if (g) return g;
+    const sculpted = buildSculptedWeapon(key);
+    if (sculpted) {
+      this.cache.set(key, sculpted);
+      return sculpted;
+    }
     const d = item(key), b = new Builder();
     if (d.block !== undefined) {
       const blk = BLOCKS[d.block], tint = TINT[blk.tint], opaque = blk.mat === 'opaque';

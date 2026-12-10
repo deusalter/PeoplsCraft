@@ -234,8 +234,14 @@ export type C2S =
   | { t: 'travel' }
   /** Unleash a charged Weapon Resonance Ultimate (`KeyR`) along look vector `d`. */
   | { t: 'ult'; d: Vec3 }
-  /** Toggle riding the best equipped/carried mount artifact (`KeyM`). */
+  /** Toggle riding the best equipped/carried mount artifact (`KeyZ`). */
   | { t: 'mount'; on: boolean }
+  /** Unleash held weapon's Signature Heavy Attack (RMB) along look vector `d`. */
+  | { t: 'heavy'; d: Vec3 }
+  /** Cast equipped weapon-independent Active Skill (`KeyB`) along look vector `d`. */
+  | { t: 'art'; d: Vec3 }
+  /** Cycle through learned Active Skills (`KeyN`). */
+  | { t: 'artCycle'; dir: number }
   | { t: 'bye' }
   /** Manual clock, local transports: run `n` steps. */
   | { t: 'step'; n: number }

@@ -171,7 +171,7 @@ const modifiers = [], rarities = [];
     else {
       const o = a.list[3] ?? '', d = new RegExp(`desc: ${STR}`).exec(o);
       desc = d ? lit(d[1]) : '';
-      cls = /weapon:/.test(o) ? 'weapon' : /armor:/.test(o) ? 'armour' : /ammoDmg:/.test(o) ? 'ammo' : /use: '(net|jar)'/.test(o) ? 'food' : /use: '(door|gate\d)'/.test(o) ? 'placed' : /food:|heal:|restoreMana:|buff:|use: 'recall'/.test(o) ? 'food' : '';
+      cls = /weapon:/.test(o) ? 'weapon' : /armor:/.test(o) ? 'armour' : /ammoDmg:/.test(o) ? 'ammo' : /use: '(net|jar|skill_scroll)'/.test(o) ? 'food' : /use: '(door|gate\d)'/.test(o) ? 'placed' : /food:|heal:|restoreMana:|buff:|use: 'recall'/.test(o) ? 'food' : '';
       if (!cls) { fail(`${F_ITEMS}:${line}: item '${key}' is of no class this script knows (tool, weapon, armour, ammunition, material, food, trinket, bait, placed)`); continue; }
     }
     items.push({ key, name, desc, line, cls });

@@ -62,7 +62,13 @@ export type Fx =
   /** Sky-Cable Zipline Post placed (1) or broken (0): on, x, y, z. */
   | ['zl', number, number, number, number]
   /** Trigger local Sky-Cable Zipline ride from A(ax,ay,az) to B(bx,by,bz). */
-  | ['zr', number, number, number, number, number, number];
+  | ['zr', number, number, number, number, number, number]
+  /** Signature Heavy Weapon Attack 3D HDR VFX: kind, x, y, z, dx, dy, dz, colorHex, scale. */
+  | ['hart', string, number, number, number, number, number, number, number, number]
+  /** Discoverable Active Skill 3D HDR VFX: skillKey, x, y, z, dx, dy, dz, colorHex. */
+  | ['art', string, number, number, number, number, number, number, number]
+  /** Local player Active Skill HUD sync: equippedSkillKey, learnedCount, cdSeconds. */
+  | ['sks', string, number, number];
 
 /** Who an event is for. The host resolves it against its connections.
  *  `ps`, `pe`, `da`, `dn` and `dd` are not culled by the scope's reach: of the connections a scope names, the host tells
