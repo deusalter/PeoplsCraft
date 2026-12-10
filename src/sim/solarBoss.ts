@@ -165,7 +165,7 @@ function tickHazards(sim: Sim, realm: Realm, st: SolarBossState, m: Mob, dt: num
       realm.burst(BURST.slamRing, h.x, h.y + 0.25, h.z, Math.round(h.radius), 0);
       realm.burst(BURST.puff, h.x, h.y + 0.9, h.z, 34, 0xff6a18);
       realm.burst(BURST.puff, h.x, h.y + 1.5, h.z, 22, 0xffe07a);
-      realm.sound('slam', 0.96, 0.72, h.x, h.y + 0.4, h.z);
+      realm.sound('solar_shatter', 0.94, 0.9, h.x, h.y + 0.4, h.z);
       sim.sink.emit({ dim: st.dim }, ['k', 0.36]);
       for (const q of realm.targets()) {
         const qd = Math.hypot(q.body.x - h.x, q.body.z - h.z);
@@ -190,7 +190,7 @@ function tickHazards(sim: Sim, realm: Realm, st: SolarBossState, m: Mob, dt: num
       realm.burst(BURST.puff, h.x, h.y + 1.2, h.z, 28, 0xffd26a);
       realm.burst(BURST.puff, h.x, h.y + 3.8, h.z, 26, 0xff5a16);
       realm.burst(BURST.slamRing, h.x, h.y + 0.2, h.z, Math.round(h.radius), 0);
-      realm.sound('slam', 0.98, 0.88, h.x, h.y + 1.2, h.z);
+      realm.sound('solar_slam', 0.95, 0.96, h.x, h.y + 1.2, h.z);
       sim.sink.emit({ dim: st.dim }, ['k', 0.34]);
       for (const q of realm.targets()) {
         const qd = Math.hypot(q.body.x - h.x, q.body.z - h.z);
@@ -511,6 +511,7 @@ export function tickSolarBoss(sim: Sim, st: SolarBossState | null, dt: number): 
               st.atkStep = 1;
               realm.burst(BURST.puff, m.x, m.y + 2.0, m.z, 18, 0xffe07a);
               realm.sound('bell', 0.82, 0.92, m.x, m.y + 1.6, m.z);
+              realm.sound('boss_telegraph', 0.9, 0.95, m.x, m.y + 1.6, m.z);
             }
           } else {
             if (st.atkStep < 2) {
@@ -548,7 +549,7 @@ export function tickSolarBoss(sim: Sim, st: SolarBossState | null, dt: number): 
               sim.sink.emit({ dim: st.dim }, ['mk', m.id, ...marks]);
               realm.burst(BURST.slamRing, m.x, m.y + 0.25, m.z, 6, 0);
               realm.burst(BURST.puff, m.x, m.y + 1.5, m.z, 28, 0xff7a22);
-              realm.sound('slash_finisher', 0.98, isP2 ? 0.88 : 0.78, m.x, m.y + 1.2, m.z);
+              realm.sound('solar_slam', 0.98, isP2 ? 1.05 : 0.95, m.x, m.y + 1.2, m.z);
               sim.sink.emit({ dim: st.dim }, ['k', 0.34]);
             }
 
@@ -609,6 +610,7 @@ export function tickSolarBoss(sim: Sim, st: SolarBossState | null, dt: number): 
               st.atkStep = 2;
               sim.sink.emit({ dim: st.dim }, ['mk', m.id, st.aimX, st.aimZ, 0.2]);
               realm.sound('bell', 0.92, 1.15, st.aimX, st.aimY + 0.5, st.aimZ);
+              realm.sound('boss_telegraph', 0.95, 1.0, st.aimX, st.aimY + 0.5, st.aimZ);
             }
           } else {
             // Plunge toward aim spot and unleash 2 sequential expanding fire-shockwave rings
@@ -634,7 +636,7 @@ export function tickSolarBoss(sim: Sim, st: SolarBossState | null, dt: number): 
               realm.burst(BURST.slamRing, ix, iy + 0.2, iz, Math.round(INNER_RING_RADIUS), 0);
               realm.burst(BURST.puff, ix, iy + 1.2, iz, 38, 0xff7a1e);
               realm.burst(BURST.puff, ix, iy + 2.2, iz, 24, 0xffe48a);
-              realm.sound('slam', 1.0, 0.68, ix, iy + 0.5, iz);
+              realm.sound('solar_slam', 1.0, 0.86, ix, iy + 0.5, iz);
               sim.sink.emit({ dim: st.dim }, ['k', 0.5]);
 
               for (const q of realm.targets()) {
@@ -732,7 +734,7 @@ export function tickSolarBoss(sim: Sim, st: SolarBossState | null, dt: number): 
 
             realm.burst(BURST.slamRing, m.x, m.y + 0.25, m.z, 6, 0);
             realm.burst(BURST.puff, m.x, m.y + 1.4, m.z, 30, 0xff8822);
-            realm.sound('slam', 0.95, 0.82, m.x, m.y + 1.0, m.z);
+            realm.sound('solar_slam', 0.95, 0.92, m.x, m.y + 1.0, m.z);
             sim.sink.emit({ dim: st.dim }, ['k', 0.34]);
           }
 
@@ -758,6 +760,7 @@ export function tickSolarBoss(sim: Sim, st: SolarBossState | null, dt: number): 
             st.atkStep = 1;
             realm.burst(BURST.puff, m.x, m.y + 3.0, m.z, 26, 0xffe48a);
             realm.sound('bell', 0.95, 1.05, m.x, m.y + 2.4, m.z);
+            realm.sound('boss_telegraph', 0.95, 1.05, m.x, m.y + 2.4, m.z);
           }
 
           // Queue 4 telegraphed magma pillar strikes on channel completion (0.65s)
@@ -786,7 +789,7 @@ export function tickSolarBoss(sim: Sim, st: SolarBossState | null, dt: number): 
             }
             sim.sink.emit({ dim: st.dim }, ['mk', m.id, ...marks]);
             realm.burst(BURST.slamRing, m.x, m.y + 0.25, m.z, 10, 0);
-            realm.sound('slam', 1.0, 0.72, m.x, m.y + 1.2, m.z);
+            realm.sound('solar_shatter', 1.0, 0.92, m.x, m.y + 1.2, m.z);
             sim.sink.emit({ dim: st.dim }, ['k', 0.46]);
           }
 

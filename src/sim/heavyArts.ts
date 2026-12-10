@@ -1192,7 +1192,8 @@ export function triggerHeavyArt(
   }
 
   emitHeavyVfx(sim, p.dim, art.kind, vfxX, vfxY, vfxZ, nx, ny, nz, art.color, art.scale);
-  realm.sound(art.sound, 0.9, 1.0, vfxX, vfxY, vfxZ);
+  realm.sound(art.sound, 0.85, 1.0, vfxX, vfxY, vfxZ);
+  realm.sound('heavy_art_release', 0.82, 1.0, vfxX, vfxY, vfxZ);
   sim.sink.emit({ p: p.slot }, ['k', Math.min(0.32, 0.14 * art.scale)]);
 
   return { ok: true, kind: art.kind, cd: heavyCdOf(p) };

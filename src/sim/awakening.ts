@@ -358,9 +358,11 @@ export function tickAwakening(sim: Sim, p: SimPlayer): string[] {
     if (realm) {
       realm.burst(BURST.puff, b.x, b.y + 1.2, b.z, 26, m.color);
       realm.burst(BURST.puff, b.x, b.y + 0.6, b.z, 16, 0xfff2c6);
-      realm.sound('quest', 0.9, 1.12, b.x, b.y + 1, b.z);
+      realm.sound('quest', 0.35, 1.12, b.x, b.y + 1, b.z);
+      realm.sound('awakening_milestone', 0.9, 1.0, b.x, b.y + 1, b.z);
     }
-    sim.sink.emit({ p: p.slot }, ['s', 'quest', 0.9, 1.1]);
+    sim.sink.emit({ p: p.slot }, ['s', 'quest', 0.35, 1.1]);
+    sim.sink.emit({ p: p.slot }, ['s', 'awakening_milestone', 0.9, 1.0]);
 
     const titleId = 'awakening.title:' + m.key;
     if (hasText(titleId)) {
@@ -380,7 +382,8 @@ export function tickAwakening(sim: Sim, p: SimPlayer): string[] {
         realm.burst(BURST.puff, b.x, b.y + 1.6, b.z, 36, actDef.color);
         realm.burst(BURST.puff, b.x, b.y + 0.8, b.z, 24, 0xfff4d0);
       }
-      sim.sink.emit({ p: p.slot }, ['s', 'levelup', 0.95, 1.05]);
+      sim.sink.emit({ p: p.slot }, ['s', 'levelup', 0.35, 1.05]);
+      sim.sink.emit({ p: p.slot }, ['s', 'awakening_act', 0.95, 1.0]);
     }
     p.unsaved = true;
     p.statsDirty = true;

@@ -1,0 +1,668 @@
+// Complete Layered Procedural WebAudio SFX Library.
+// Synthesizes crisp, multi-layered combat, elemental, skill, domain-boss, and progression audio
+// from filtered noise transients, pitched body oscillators, FM metallic overtones, and sub-bass drops.
+
+export const SFX_KEYS = [
+  // Weapon family swings & heavy arts
+  'swing_blade',
+  'swing_heavy',
+  'swing_spear',
+  'swing_scythe',
+  'swing_whip',
+  'swing_staff',
+  'swing_bow',
+  'heavy_art_charge',
+  'heavy_art_release',
+  // 4 Elements & 6 Elemental Reactions
+  'el_ember',
+  'el_storm',
+  'el_rift',
+  'el_frost',
+  'rx_eclipse',
+  'rx_gravity_arc',
+  'rx_overload',
+  'rx_shatter',
+  'rx_superconduct',
+  'rx_crystal_collapse',
+  // Quick-Swap Concerto Intro
+  'concerto_ready',
+  'concerto_intro',
+  // Active Skill signatures
+  'skill_cast',
+  'skill_snare',
+  'skill_nova',
+  'skill_clone',
+  'skill_spear',
+  'skill_well',
+  'skill_rift',
+  'skill_aegis',
+  'skill_gale',
+  'skill_bulwark',
+  'skill_frost',
+  'skill_tidal',
+  'skill_meteor',
+  'skill_beam',
+  'skill_chorus',
+  'skill_eclipse',
+  // Bespoke Domain Bosses & Progression
+  'tempest_charge',
+  'tempest_throw',
+  'tempest_strike',
+  'solar_charge',
+  'solar_slam',
+  'solar_shatter',
+  'boss_telegraph',
+  'awakening_milestone',
+  'awakening_act',
+  'landmark_discover',
+  // Upgraded core combat SFX
+  'parry_clang',
+  'slash_finisher',
+  'crit',
+] as const;
+
+export type SfxKey = (typeof SFX_KEYS)[number];
+
+const MIN_GAIN = 0.0001;
+const MIN_FREQ = 20;
+
+const clampFreq = (hz: number): number => Math.max(MIN_FREQ, Math.min(20000, hz));
+const clampGain = (g: number): number => Math.max(MIN_GAIN, g);
+
+interface SynthKit {
+  tone(
+    freq: number,
+    dur: number,
+    vol: number,
+    type?: OscillatorType,
+    endMult?: number,
+    delay?: number,
+    attack?: number,
+  ): void;
+  noise(
+    freq: number,
+    q: number,
+    dur: number,
+    vol: number,
+    type?: BiquadFilterType,
+    endMult?: number,
+    delay?: number,
+    attack?: number,
+  ): void;
+  fm(
+    carrierHz: number,
+    modHz: number,
+    modDepth: number,
+    dur: number,
+    vol: number,
+    delay?: number,
+    endMult?: number,
+    attack?: number,
+  ): void;
+  sub(
+    startHz: number,
+    endHz: number,
+    dur: number,
+    vol: number,
+    delay?: number,
+  ): void;
+  bell(
+    rootHz: number,
+    dur: number,
+    vol: number,
+    delay?: number,
+    ratios?: readonly number[],
+  ): void;
+}
+
+function makeKit(ctx: AudioContext, dest: AudioNode, noiseBuf: AudioBuffer): SynthKit {
+  const now = ctx.currentTime;
+
+  const tone: SynthKit['tone'] = (
+    freq,
+    dur,
+    vol,
+    type = 'sine',
+    endMult = 1,
+    delay = 0,
+    attack = 0.004,
+  ) => {
+    const t = now + delay;
+    const f0 = clampFreq(freq);
+    const o = ctx.createOscillator();
+    o.type = type;
+    o.frequency.setValueAtTime(f0, t);
+    if (endMult !== 1) {
+      o.frequency.exponentialRampToValueAtTime(clampFreq(f0 * endMult), t + Math.max(0.01, dur));
+    }
+    const g = ctx.createGain();
+    const atk = Math.min(attack, dur * 0.45);
+    g.gain.setValueAtTime(MIN_GAIN, t);
+    g.gain.linearRampToValueAtTime(clampGain(vol), t + Math.max(0.002, atk));
+    g.gain.exponentialRampToValueAtTime(MIN_GAIN, t + Math.max(0.012, dur));
+    o.connect(g);
+    g.connect(dest);
+    o.start(t);
+    o.stop(t + dur + 0.025);
+  };
+
+  const noise: SynthKit['noise'] = (
+    freq,
+    q,
+    dur,
+    vol,
+    type = 'bandpass',
+    endMult = 1,
+    delay = 0,
+    attack = 0.004,
+  ) => {
+    const t = now + delay;
+    const f0 = clampFreq(freq);
+    const s = ctx.createBufferSource();
+    s.buffer = noiseBuf;
+    s.loop = true;
+    const f = ctx.createBiquadFilter();
+    f.type = type;
+    f.frequency.setValueAtTime(f0, t);
+    f.Q.value = q;
+    if (endMult !== 1) {
+      f.frequency.exponentialRampToValueAtTime(clampFreq(f0 * endMult), t + Math.max(0.01, dur));
+    }
+    const g = ctx.createGain();
+    const atk = Math.min(attack, dur * 0.45);
+    g.gain.setValueAtTime(MIN_GAIN, t);
+    g.gain.linearRampToValueAtTime(clampGain(vol), t + Math.max(0.002, atk));
+    g.gain.exponentialRampToValueAtTime(MIN_GAIN, t + Math.max(0.012, dur));
+    s.connect(f);
+    f.connect(g);
+    g.connect(dest);
+    s.start(t, (Math.abs(Math.sin(t * 17.3 + freq)) * 0.85));
+    s.stop(t + dur + 0.025);
+  };
+
+  const fm: SynthKit['fm'] = (
+    carrierHz,
+    modHz,
+    modDepth,
+    dur,
+    vol,
+    delay = 0,
+    endMult = 1,
+    attack = 0.003,
+  ) => {
+    const t = now + delay;
+    const c0 = clampFreq(carrierHz);
+    const m0 = clampFreq(modHz);
+    const car = ctx.createOscillator();
+    car.type = 'sine';
+    car.frequency.setValueAtTime(c0, t);
+    if (endMult !== 1) {
+      car.frequency.exponentialRampToValueAtTime(clampFreq(c0 * endMult), t + Math.max(0.01, dur));
+    }
+    const mod = ctx.createOscillator();
+    mod.type = 'sine';
+    mod.frequency.setValueAtTime(m0, t);
+    const mg = ctx.createGain();
+    mg.gain.setValueAtTime(Math.max(1, modDepth), t);
+    mg.gain.exponentialRampToValueAtTime(1, t + Math.max(0.012, dur * 0.75));
+    mod.connect(mg);
+    mg.connect(car.frequency);
+
+    const g = ctx.createGain();
+    const atk = Math.min(attack, dur * 0.4);
+    g.gain.setValueAtTime(MIN_GAIN, t);
+    g.gain.linearRampToValueAtTime(clampGain(vol), t + Math.max(0.002, atk));
+    g.gain.exponentialRampToValueAtTime(MIN_GAIN, t + Math.max(0.012, dur));
+
+    car.connect(g);
+    g.connect(dest);
+    mod.start(t);
+    car.start(t);
+    mod.stop(t + dur + 0.025);
+    car.stop(t + dur + 0.025);
+  };
+
+  const sub: SynthKit['sub'] = (startHz, endHz, dur, vol, delay = 0) => {
+    const ratio = clampFreq(endHz) / clampFreq(startHz);
+    tone(startHz, dur, vol, 'sine', ratio, delay, 0.005);
+  };
+
+  const bell: SynthKit['bell'] = (
+    rootHz,
+    dur,
+    vol,
+    delay = 0,
+    ratios = [1, 2.0, 2.76, 4.18],
+  ) => {
+    for (let i = 0; i < ratios.length; i++) {
+      const m = ratios[i];
+      const partDur = Math.max(0.08, dur * Math.pow(0.76, i));
+      const partVol = vol / (1 + i * 0.95);
+      tone(rootHz * m, partDur, partVol, 'sine', 0.995, delay + i * 0.008, 0.004);
+    }
+  };
+
+  return { tone, noise, fm, sub, bell };
+}
+
+/**
+ * Play a rich layered procedural SFX from the bank.
+ * Returns `true` if `name` was handled, or `false` so `GameAudio` falls back to its built-in switch.
+ */
+export function playRichSfx(
+  ctx: AudioContext,
+  dest: AudioNode,
+  noise: AudioBuffer,
+  name: string,
+  vol: number,
+  pitch: number,
+): boolean {
+  const v = Math.max(0.001, vol);
+  const p = Math.max(0.25, Math.min(4, pitch));
+  const k = makeKit(ctx, dest, noise);
+
+  switch (name) {
+    // ------------------------------------------------------------------
+    // Weapon family swings & heavy arts
+    // ------------------------------------------------------------------
+    case 'swing_blade':
+      k.noise(2600 * p, 1.4, 0.13, 0.28 * v, 'bandpass', 0.28);
+      k.noise(5200 * p, 1.0, 0.07, 0.18 * v, 'highpass', 0.5);
+      k.fm(980 * p, 2450 * p, 420, 0.11, 0.12 * v, 0.005, 0.62);
+      return true;
+
+    case 'swing_heavy':
+      k.noise(680 * p, 0.9, 0.26, 0.38 * v, 'bandpass', 0.32, 0, 0.018);
+      k.noise(240 * p, 0.7, 0.24, 0.34 * v, 'lowpass', 0.45, 0.01);
+      k.sub(118 * p, 46 * p, 0.22, 0.28 * v, 0.015);
+      k.fm(310 * p, 740 * p, 210, 0.18, 0.11 * v, 0.02, 0.65);
+      return true;
+
+    case 'swing_spear':
+      k.noise(3400 * p, 2.2, 0.11, 0.26 * v, 'bandpass', 0.22);
+      k.tone(1520 * p, 0.09, 0.16 * v, 'triangle', 0.32);
+      k.fm(2100 * p, 4180 * p, 520, 0.08, 0.1 * v, 0.008, 0.75);
+      return true;
+
+    case 'swing_scythe':
+      k.noise(1450 * p, 1.5, 0.24, 0.3 * v, 'bandpass', 0.24, 0, 0.012);
+      k.noise(3900 * p, 1.2, 0.16, 0.18 * v, 'highpass', 0.35, 0.02);
+      k.fm(620 * p, 1710 * p, 460, 0.22, 0.15 * v, 0.01, 0.55);
+      k.sub(130 * p, 64 * p, 0.18, 0.18 * v, 0.02);
+      return true;
+
+    case 'swing_whip':
+      k.noise(4600 * p, 1.6, 0.09, 0.42 * v, 'highpass', 0.38, 0.025);
+      k.noise(1800 * p, 1.2, 0.08, 0.24 * v, 'bandpass', 2.1, 0);
+      k.tone(440 * p, 0.09, 0.2 * v, 'sawtooth', 2.8, 0.01);
+      k.fm(1850 * p, 3900 * p, 680, 0.07, 0.14 * v, 0.028, 0.5);
+      return true;
+
+    case 'swing_staff':
+      k.noise(1800 * p, 1.8, 0.19, 0.18 * v, 'bandpass', 1.65, 0, 0.012);
+      k.tone(520 * p, 0.22, 0.14 * v, 'sine', 1.55);
+      k.bell(880 * p, 0.34, 0.11 * v, 0.015, [1, 2.0, 3.0]);
+      return true;
+
+    case 'swing_bow':
+      k.tone(255 * p, 0.15, 0.24 * v, 'triangle', 0.48);
+      k.tone(510 * p, 0.1, 0.1 * v, 'sine', 0.72, 0.005);
+      k.noise(3200 * p, 1.3, 0.09, 0.18 * v, 'highpass', 0.45, 0.01);
+      return true;
+
+    case 'heavy_art_charge':
+      k.sub(72 * p, 132 * p, 0.42, 0.24 * v, 0);
+      k.noise(640 * p, 1.8, 0.38, 0.2 * v, 'bandpass', 3.4, 0, 0.08);
+      k.tone(330 * p, 0.4, 0.12 * v, 'triangle', 1.5, 0.02, 0.09);
+      k.bell(660 * p, 0.46, 0.11 * v, 0.08, [1, 1.5, 2.0]);
+      return true;
+
+    case 'heavy_art_release':
+      k.sub(112 * p, 42 * p, 0.32, 0.44 * v, 0);
+      k.noise(2400 * p, 1.0, 0.2, 0.38 * v, 'bandpass', 0.22, 0);
+      k.noise(4800 * p, 1.1, 0.12, 0.26 * v, 'highpass', 0.35, 0.005);
+      k.fm(880 * p, 2240 * p, 620, 0.26, 0.18 * v, 0.01, 0.58);
+      k.tone(1320 * p, 0.28, 0.12 * v, 'sine', 1.25, 0.02);
+      return true;
+
+    // ------------------------------------------------------------------
+    // 4 Elements & 6 Elemental Reactions
+    // ------------------------------------------------------------------
+    case 'el_ember':
+      k.noise(620 * p, 0.9, 0.26, 0.36 * v, 'lowpass', 0.42);
+      k.noise(3400 * p, 1.4, 0.18, 0.22 * v, 'highpass', 0.7, 0.02);
+      k.sub(110 * p, 52 * p, 0.2, 0.28 * v);
+      k.tone(390 * p, 0.18, 0.14 * v, 'sawtooth', 1.45, 0.01);
+      return true;
+
+    case 'el_storm':
+      k.noise(4200 * p, 1.5, 0.14, 0.34 * v, 'highpass', 0.45);
+      k.fm(1420 * p, 3180 * p, 1400, 0.16, 0.22 * v, 0, 0.48);
+      k.fm(2180 * p, 4650 * p, 1100, 0.12, 0.16 * v, 0.04, 0.65);
+      k.sub(120 * p, 56 * p, 0.15, 0.22 * v);
+      return true;
+
+    case 'el_rift':
+      k.noise(980 * p, 2.2, 0.3, 0.24 * v, 'bandpass', 0.28, 0, 0.02);
+      k.tone(160 * p, 0.28, 0.22 * v, 'triangle', 2.4, 0, 0.025);
+      k.fm(740 * p, 1110 * p, 540, 0.32, 0.16 * v, 0.02, 0.45);
+      k.sub(88 * p, 44 * p, 0.28, 0.26 * v, 0.03);
+      return true;
+
+    case 'el_frost':
+      k.noise(5400 * p, 1.2, 0.16, 0.22 * v, 'highpass', 0.65);
+      k.bell(1320 * p, 0.44, 0.18 * v, 0, [1, 2.32, 3.85, 5.42]);
+      k.fm(2480 * p, 5200 * p, 380, 0.22, 0.12 * v, 0.02, 0.92);
+      return true;
+
+    case 'rx_eclipse':
+      // Void-implosion suction -> colossal sub-drop -> haunting eclipse cathedral chime
+      k.noise(420 * p, 1.6, 0.12, 0.28 * v, 'bandpass', 4.6, 0, 0.02);
+      k.tone(240 * p, 0.13, 0.18 * v, 'triangle', 2.6, 0, 0.02);
+      k.sub(86 * p, 30 * p, 0.92, 0.6 * v, 0.08);
+      k.noise(340 * p, 0.7, 0.65, 0.46 * v, 'lowpass', 0.25, 0.08);
+      k.fm(660 * p, 1820 * p, 780, 0.68, 0.22 * v, 0.09, 0.62);
+      k.bell(293.66 * p, 1.2, 0.22 * v, 0.1, [1, 1.5, 2.76, 4.18]);
+      return true;
+
+    case 'rx_gravity_arc':
+      // Spatial vortex pull -> rapid electric chain snaps
+      k.tone(110 * p, 0.2, 0.3 * v, 'sine', 2.4, 0, 0.03);
+      k.noise(700 * p, 2.4, 0.22, 0.26 * v, 'bandpass', 0.25, 0, 0.02);
+      k.sub(92 * p, 40 * p, 0.42, 0.42 * v, 0.06);
+      for (let i = 0; i < 4; i++) {
+        const d = 0.05 + i * 0.055;
+        k.fm((1580 + i * 260) * p, (3400 + i * 420) * p, 1650, 0.11, 0.2 * v, d, 0.55);
+        k.noise((3800 + i * 500) * p, 1.6, 0.07, 0.22 * v, 'highpass', 0.5, d);
+      }
+      return true;
+
+    case 'rx_overload':
+      // Molten plasma detonation + searing overtone ring
+      k.sub(104 * p, 34 * p, 0.68, 0.62 * v, 0);
+      k.noise(420 * p, 0.65, 0.62, 0.56 * v, 'lowpass', 0.22, 0);
+      k.noise(2900 * p, 1.1, 0.26, 0.36 * v, 'bandpass', 0.35, 0.01);
+      k.tone(220 * p, 0.34, 0.24 * v, 'sawtooth', 0.32, 0);
+      k.fm(1180 * p, 2940 * p, 1200, 0.38, 0.2 * v, 0.02, 0.45);
+      return true;
+
+    case 'rx_shatter':
+      // Crystalline glass shatter + thermal crack + heavy brittle punch
+      k.sub(124 * p, 44 * p, 0.34, 0.48 * v, 0);
+      k.noise(5600 * p, 1.0, 0.22, 0.4 * v, 'highpass', 0.42, 0);
+      k.noise(1600 * p, 1.2, 0.18, 0.32 * v, 'bandpass', 0.3, 0.01);
+      for (let i = 0; i < 6; i++) {
+        const hz = (1520 + i * 430) * p;
+        k.fm(hz, hz * 2.41, 640, 0.24, 0.14 * v, i * 0.022, 0.88);
+      }
+      return true;
+
+    case 'rx_superconduct':
+      // High-voltage frost arc
+      k.bell(1480 * p, 0.52, 0.2 * v, 0, [1, 2.38, 4.12]);
+      k.sub(100 * p, 48 * p, 0.32, 0.34 * v, 0.02);
+      for (let i = 0; i < 3; i++) {
+        const d = 0.02 + i * 0.06;
+        k.fm((1860 + i * 380) * p, (4200 + i * 600) * p, 1500, 0.14, 0.19 * v, d, 0.62);
+        k.noise(4800 * p, 1.5, 0.08, 0.22 * v, 'highpass', 0.55, d);
+      }
+      return true;
+
+    case 'rx_crystal_collapse':
+      // Converging prism resonance -> 4 splinter pings
+      k.tone(520 * p, 0.18, 0.2 * v, 'sine', 1.8, 0, 0.015);
+      k.sub(88 * p, 38 * p, 0.46, 0.4 * v, 0.04);
+      k.noise(3800 * p, 1.4, 0.26, 0.28 * v, 'highpass', 0.38, 0.04);
+      [1318.5, 1760, 2093, 2637].forEach((f, i) => {
+        k.fm(f * p, f * 2.15 * p, 480, 0.36, 0.15 * v, 0.04 + i * 0.036, 0.94);
+      });
+      return true;
+
+    // ------------------------------------------------------------------
+    // Quick-Swap Concerto Intro
+    // ------------------------------------------------------------------
+    case 'concerto_ready':
+      [587.33, 880, 1174.66, 1479.98].forEach((f, i) => {
+        k.bell(f * p, 0.55, 0.14 * v, i * 0.042, [1, 2.0, 3.01]);
+      });
+      k.noise(4800 * p, 1.2, 0.16, 0.09 * v, 'highpass', 0.8, 0.04);
+      return true;
+
+    case 'concerto_intro':
+      // Cinematic time-slice whoosh + steel/crystal impact chord
+      k.noise(3600 * p, 1.1, 0.2, 0.42 * v, 'bandpass', 0.18, 0);
+      k.tone(1980 * p, 0.14, 0.22 * v, 'sawtooth', 0.16, 0);
+      k.sub(96 * p, 38 * p, 0.48, 0.48 * v, 0.04);
+      k.fm(1174.66 * p, 2936 * p, 720, 0.42, 0.2 * v, 0.045, 0.98);
+      k.bell(587.33 * p, 0.85, 0.18 * v, 0.05, [1, 1.5, 2.0, 3.0]);
+      return true;
+
+    // ------------------------------------------------------------------
+    // Active Skill signatures
+    // ------------------------------------------------------------------
+    case 'skill_cast':
+      k.noise(2100 * p, 1.5, 0.18, 0.24 * v, 'bandpass', 1.8);
+      k.tone(440 * p, 0.22, 0.16 * v, 'triangle', 1.6);
+      k.bell(880 * p, 0.42, 0.14 * v, 0.02, [1, 2.0, 3.0]);
+      return true;
+
+    case 'skill_snare':
+      k.sub(92 * p, 42 * p, 0.36, 0.42 * v);
+      k.noise(460 * p, 0.9, 0.32, 0.38 * v, 'lowpass', 0.35);
+      k.noise(2800 * p, 1.8, 0.15, 0.26 * v, 'bandpass', 1.9, 0.03);
+      k.tone(240 * p, 0.2, 0.18 * v, 'sawtooth', 0.55, 0.02);
+      return true;
+
+    case 'skill_nova':
+      k.sub(110 * p, 58 * p, 0.34, 0.3 * v);
+      k.noise(1400 * p, 1.2, 0.34, 0.24 * v, 'bandpass', 2.2, 0, 0.02);
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        k.tone(f * p, 0.48, 0.12 * v, 'sine', 1.04, 0.02 + i * 0.04, 0.015);
+      });
+      return true;
+
+    case 'skill_clone':
+      k.noise(4400 * p, 1.4, 0.22, 0.24 * v, 'highpass', 0.45);
+      k.tone(1680 * p, 0.24, 0.18 * v, 'sine', 0.26);
+      k.bell(1046.5 * p, 0.62, 0.16 * v, 0.03, [1, 2.25, 3.76]);
+      return true;
+
+    case 'skill_spear':
+      k.sub(108 * p, 40 * p, 0.42, 0.46 * v, 0.02);
+      k.noise(4600 * p, 1.3, 0.24, 0.38 * v, 'highpass', 0.32);
+      k.fm(1640 * p, 3820 * p, 1600, 0.28, 0.24 * v, 0, 0.42);
+      k.fm(2340 * p, 4900 * p, 1200, 0.18, 0.16 * v, 0.07, 0.58);
+      return true;
+
+    case 'skill_well':
+      k.sub(74 * p, 36 * p, 0.72, 0.44 * v, 0);
+      k.tone(185 * p, 0.62, 0.18 * v, 'triangle', 0.48, 0.02, 0.08);
+      k.noise(560 * p, 2.2, 0.58, 0.26 * v, 'bandpass', 0.34, 0.02, 0.06);
+      k.bell(440 * p, 0.75, 0.13 * v, 0.08, [1, 1.498, 2.76]);
+      return true;
+
+    case 'skill_rift':
+      k.noise(3400 * p, 1.2, 0.18, 0.34 * v, 'highpass', 0.22);
+      k.tone(1920 * p, 0.16, 0.2 * v, 'sawtooth', 0.18);
+      k.tone(360 * p, 0.24, 0.18 * v, 'triangle', 2.8, 0.03);
+      k.fm(880 * p, 2120 * p, 680, 0.34, 0.17 * v, 0.05, 0.72);
+      return true;
+
+    case 'skill_aegis':
+      k.sub(96 * p, 46 * p, 0.45, 0.42 * v);
+      k.noise(780 * p, 0.9, 0.36, 0.34 * v, 'lowpass', 0.4);
+      k.bell(392 * p, 0.95, 0.22 * v, 0.01, [1, 2.0, 2.76, 4.18]);
+      k.fm(784 * p, 1960 * p, 520, 0.42, 0.16 * v, 0.02, 0.96);
+      return true;
+
+    case 'skill_gale':
+      k.noise(920 * p, 1.4, 0.36, 0.36 * v, 'bandpass', 3.4, 0, 0.02);
+      k.noise(3400 * p, 1.0, 0.24, 0.22 * v, 'highpass', 1.4, 0.05);
+      k.tone(260 * p, 0.3, 0.2 * v, 'sine', 2.4, 0.01);
+      k.bell(1046.5 * p, 0.42, 0.11 * v, 0.06, [1, 1.5, 2.0]);
+      return true;
+
+    case 'skill_bulwark':
+      k.sub(82 * p, 30 * p, 0.54, 0.56 * v);
+      k.noise(280 * p, 0.7, 0.46, 0.5 * v, 'lowpass', 0.28);
+      k.tone(148 * p, 0.32, 0.26 * v, 'square', 0.48, 0.01);
+      k.fm(320 * p, 780 * p, 340, 0.36, 0.18 * v, 0.02, 0.72);
+      return true;
+
+    case 'skill_frost':
+      k.sub(106 * p, 48 * p, 0.32, 0.34 * v);
+      k.noise(5200 * p, 1.1, 0.28, 0.32 * v, 'highpass', 0.42);
+      k.bell(1174.66 * p, 0.72, 0.2 * v, 0.01, [1, 2.34, 3.88, 5.42]);
+      k.fm(2349 * p, 5100 * p, 520, 0.3, 0.14 * v, 0.04, 0.9);
+      return true;
+
+    case 'skill_tidal':
+      k.noise(540 * p, 0.8, 0.48, 0.42 * v, 'bandpass', 2.6, 0, 0.04);
+      k.noise(2400 * p, 0.7, 0.38, 0.24 * v, 'highpass', 0.55, 0.08);
+      k.sub(110 * p, 52 * p, 0.38, 0.34 * v, 0.03);
+      k.tone(587.33 * p, 0.34, 0.12 * v, 'sine', 1.35, 0.08);
+      return true;
+
+    case 'skill_meteor':
+      k.tone(1420 * p, 0.38, 0.18 * v, 'sine', 0.24, 0);
+      k.noise(1800 * p, 1.2, 0.38, 0.28 * v, 'bandpass', 0.28, 0);
+      k.sub(74 * p, 28 * p, 0.72, 0.6 * v, 0.06);
+      k.noise(280 * p, 0.65, 0.62, 0.52 * v, 'lowpass', 0.24, 0.06);
+      return true;
+
+    case 'skill_beam':
+      k.tone(420 * p, 0.14, 0.18 * v, 'sine', 2.8, 0);
+      k.fm(1560 * p, 3120 * p, 920, 0.46, 0.24 * v, 0.04, 0.85);
+      k.noise(4200 * p, 1.5, 0.38, 0.28 * v, 'highpass', 0.52, 0.04);
+      k.bell(2093 * p, 0.55, 0.14 * v, 0.06, [1, 1.5, 2.5]);
+      return true;
+
+    case 'skill_chorus':
+      [587.33, 739.99, 880, 1174.66, 1479.98].forEach((f, i) => {
+        k.bell(f * p, 0.68, 0.13 * v, i * 0.05, [1, 2.0, 3.0]);
+      });
+      k.noise(4600 * p, 1.0, 0.28, 0.12 * v, 'highpass', 0.75, 0.02);
+      return true;
+
+    case 'skill_eclipse':
+      k.sub(70 * p, 30 * p, 0.78, 0.54 * v);
+      k.noise(340 * p, 0.8, 0.58, 0.4 * v, 'lowpass', 0.3);
+      k.noise(3600 * p, 1.2, 0.22, 0.3 * v, 'highpass', 0.22, 0.02);
+      k.bell(220 * p, 1.2, 0.2 * v, 0.04, [1, 1.5, 2.76, 4.18]);
+      return true;
+
+    // ------------------------------------------------------------------
+    // Bespoke Domain Bosses & Progression
+    // ------------------------------------------------------------------
+    case 'tempest_charge':
+      k.sub(58 * p, 108 * p, 1.9, 0.38 * v, 0);
+      k.noise(320 * p, 1.1, 1.8, 0.28 * v, 'bandpass', 5.2, 0.05, 0.35);
+      k.fm(340 * p, 820 * p, 640, 1.6, 0.16 * v, 0.18, 2.1, 0.4);
+      for (let i = 0; i < 4; i++) {
+        k.fm((1200 + i * 340) * p, (2800 + i * 520) * p, 1300, 0.18, 0.14 * v, 0.35 + i * 0.32, 1.2);
+      }
+      return true;
+
+    case 'tempest_throw':
+      k.noise(2400 * p, 1.2, 0.36, 0.42 * v, 'bandpass', 0.24);
+      k.noise(5200 * p, 1.1, 0.22, 0.32 * v, 'highpass', 0.35, 0.02);
+      k.fm(1880 * p, 4120 * p, 1450, 0.32, 0.24 * v, 0.01, 0.32);
+      k.sub(116 * p, 48 * p, 0.3, 0.38 * v, 0.02);
+      return true;
+
+    case 'tempest_strike':
+      // Blinding lightning clap -> colossal sub-drop -> storm-glass shockwave bell
+      k.noise(5400 * p, 0.9, 0.2, 0.56 * v, 'highpass', 0.14);
+      k.fm(2420 * p, 5400 * p, 2200, 0.24, 0.32 * v, 0, 0.18);
+      k.sub(72 * p, 26 * p, 1.35, 0.64 * v, 0.05);
+      k.noise(240 * p, 0.55, 1.25, 0.58 * v, 'lowpass', 0.2, 0.05);
+      k.bell(164.81 * p, 2.2, 0.22 * v, 0.08, [1, 2.0, 2.76, 4.18]);
+      return true;
+
+    case 'solar_charge':
+      k.sub(48 * p, 86 * p, 2.0, 0.44 * v, 0);
+      k.tone(96 * p, 1.9, 0.24 * v, 'sawtooth', 1.48, 0.06, 0.5);
+      k.noise(260 * p, 0.9, 1.85, 0.3 * v, 'bandpass', 3.4, 0.1, 0.45);
+      [220, 329.63, 440].forEach((f, i) => {
+        k.bell(f * p, 1.7, 0.11 * v, 0.28 + i * 0.24, [1, 2.0, 2.76]);
+      });
+      return true;
+
+    case 'solar_slam':
+      k.sub(76 * p, 26 * p, 0.78, 0.62 * v);
+      k.noise(260 * p, 0.6, 0.7, 0.56 * v, 'lowpass', 0.24);
+      k.fm(540 * p, 1480 * p, 960, 0.48, 0.24 * v, 0.01, 0.68);
+      k.bell(146.83 * p, 1.1, 0.2 * v, 0.02, [1, 2.0, 2.76, 4.18]);
+      return true;
+
+    case 'solar_shatter':
+      // Celestial anvil crack -> seismic eruption -> 5-shard molten glass/brass cascade
+      k.noise(4400 * p, 1.0, 0.22, 0.52 * v, 'highpass', 0.15);
+      k.fm(1860 * p, 4620 * p, 1800, 0.26, 0.3 * v, 0, 0.22);
+      k.sub(62 * p, 24 * p, 1.5, 0.66 * v, 0.05);
+      k.noise(220 * p, 0.55, 1.4, 0.6 * v, 'lowpass', 0.2, 0.05);
+      [196, 293.66, 392, 587.33, 880].forEach((f, i) => {
+        k.bell(f * p, 2.0 - i * 0.22, 0.16 * v / (1 + i * 0.25), 0.08 + i * 0.055, [1, 2.32, 3.85]);
+      });
+      return true;
+
+    case 'boss_telegraph':
+      // Crisp parry/dodge warning glint
+      k.fm(1960 * p, 4920 * p, 560, 0.18, 0.24 * v, 0, 1.06);
+      k.bell(2637 * p, 0.36, 0.18 * v, 0.012, [1, 2.0]);
+      k.fm(2349 * p, 5800 * p, 480, 0.22, 0.2 * v, 0.075, 1.08);
+      k.noise(6200 * p, 1.6, 0.08, 0.14 * v, 'highpass', 0.8, 0);
+      return true;
+
+    case 'awakening_milestone':
+      [392, 587.33, 783.99, 1174.66].forEach((f, i) => {
+        k.bell(f * p, 1.15, 0.14 * v, i * 0.085, [1, 2.0, 3.0]);
+      });
+      k.tone(196 * p, 0.9, 0.12 * v, 'triangle', 1.0, 0.04, 0.06);
+      return true;
+
+    case 'awakening_act':
+      k.sub(110 * p, 110 * p, 1.6, 0.24 * v, 0);
+      [293.66, 440, 587.33, 739.99, 880, 1174.66].forEach((f, i) => {
+        k.bell(f * p, 1.9, 0.15 * v, i * 0.095, [1, 2.0, 2.76]);
+      });
+      k.tone(440 * p, 1.5, 0.12 * v, 'triangle', 1.0, 0.16, 0.18);
+      k.noise(3800 * p, 1.1, 0.45, 0.1 * v, 'highpass', 0.65, 0.12, 0.08);
+      return true;
+
+    case 'landmark_discover':
+      [329.63, 493.88, 659.25].forEach((f, i) => {
+        k.bell(f * p, 1.4, 0.13 * v, i * 0.11, [1, 2.0, 3.0]);
+      });
+      k.tone(164.81 * p, 1.2, 0.1 * v, 'sine', 1.0, 0.04, 0.14);
+      return true;
+
+    // ------------------------------------------------------------------
+    // Upgraded core combat SFX
+    // ------------------------------------------------------------------
+    case 'parry_clang':
+      k.sub(148 * p, 64 * p, 0.14, 0.34 * v);
+      k.noise(5200 * p, 1.8, 0.08, 0.3 * v, 'highpass', 0.55);
+      k.fm(1560 * p, 3920 * p, 920, 0.34, 0.3 * v, 0, 1.04);
+      k.bell(2349 * p, 0.48, 0.22 * v, 0.008, [1, 2.12, 3.45]);
+      return true;
+
+    case 'slash_finisher':
+      k.sub(116 * p, 44 * p, 0.24, 0.36 * v, 0.01);
+      k.noise(2100 * p, 0.9, 0.22, 0.38 * v, 'bandpass', 0.22);
+      k.noise(4800 * p, 1.2, 0.12, 0.26 * v, 'highpass', 0.4, 0.006);
+      k.tone(330 * p, 0.2, 0.2 * v, 'sawtooth', 0.44);
+      k.fm(1046 * p, 2616 * p, 580, 0.28, 0.18 * v, 0.025, 1.18);
+      return true;
+
+    case 'crit':
+      k.sub(140 * p, 56 * p, 0.16, 0.42 * v);
+      k.noise(2600 * p, 1.1, 0.1, 0.42 * v, 'bandpass', 0.35);
+      k.fm(1046 * p, 2616 * p, 640, 0.18, 0.24 * v, 0, 1.32);
+      k.bell(1568 * p, 0.26, 0.18 * v, 0.032, [1, 1.5, 2.0]);
+      return true;
+
+    default:
+      return false;
+  }
+}

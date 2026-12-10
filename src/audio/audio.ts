@@ -1,8 +1,47 @@
+import { OstPlayer, type OstTrackId } from './ostPlayer';
+import { playRichSfx } from './sfxBank';
+
 // Fully synthesized audio. Effects are short recipes of filtered noise and oscillators.
-// Music is deliberately quiet and sparse: soft felt-piano notes and slow pads through a long
-// reverb, irregular rhythm, and long silences between pieces. Boss fights swap the piano for a
-// low drone, a slow heartbeat and dissonant swells. Nothing here keeps a steady melodic pulse.
-type Mood = 'day' | 'night' | 'cave' | 'hollows' | 'rift' | 'boss' | 'menu' | 'none';
+// Music pairs a composed procedural OST (overworld, realms, and bespoke Phase 1/2 boss themes)
+// with quiet ambient felt-piano & pads for night and caves.
+export type Mood =
+  | 'day'
+  | 'night'
+  | 'cave'
+  | 'hollows'
+  | 'rift'
+  | 'boss'
+  | 'boss_moonsword_p1'
+  | 'boss_moonsword_p2'
+  | 'boss_tempest_p1'
+  | 'boss_tempest_p2'
+  | 'boss_solar_p1'
+  | 'boss_solar_p2'
+  | 'menu'
+  | 'none';
+
+function trackForMood(m: Mood): OstTrackId | null {
+  switch (m) {
+    case 'boss_moonsword_p1': return 'boss_moonsword_p1';
+    case 'boss_moonsword_p2': return 'boss_moonsword_p2';
+    case 'boss_tempest_p1': return 'boss_tempest_p1';
+    case 'boss_tempest_p2': return 'boss_tempest_p2';
+    case 'boss_solar_p1': return 'boss_solar_p1';
+    case 'boss_solar_p2': return 'boss_solar_p2';
+    case 'boss': return 'boss_generic';
+    case 'hollows': return 'hollow';
+    case 'rift': return 'islands';
+    case 'day':
+    case 'menu':
+      return 'overworld';
+    default:
+      return null;
+  }
+}
+
+function isBossMood(m: Mood): boolean {
+  return m === 'boss' || m.startsWith('boss_');
+}
 
 interface MoodDef {
   root: number;            // tonic in Hz
@@ -23,7 +62,14 @@ const MOODS: Record<Mood, MoodDef | null> = {
   cave: { root: 110, scale: [0, 2, 3, 7, 8], chords: [[0, 7], [-4, 3], [0, 7, 14]], beat: 2.1, density: 0.13, oct: 2, pad: 0.05, keys: 0.085, bright: 380, piece: [50, 90], gap: [70, 160], voice: 'piano' },
   hollows: { root: 98, scale: [0, 1, 5, 7, 8], chords: [[0, 7, 13], [-2, 5, 12], [0, 7, 17]], beat: 1.9, density: 0.16, oct: 2, pad: 0.06, keys: 0.08, bright: 440, piece: [60, 100], gap: [50, 120], voice: 'bell' },
   rift: { root: 196, scale: [0, 2, 4, 6, 7, 9, 11], chords: [[0, 7, 14, 18], [2, 9, 18], [-5, 2, 11], [0, 7, 16]], beat: 1.3, density: 0.3, oct: 1, pad: 0.04, keys: 0.075, bright: 1500, piece: [70, 120], gap: [45, 100], voice: 'bell' },
-  boss: null, none: null,
+  boss: null,
+  boss_moonsword_p1: null,
+  boss_moonsword_p2: null,
+  boss_tempest_p1: null,
+  boss_tempest_p2: null,
+  boss_solar_p1: null,
+  boss_solar_p2: null,
+  none: null,
 };
 const STEPS = [-2, -1, -1, -1, 1, 1, 1, 2, 0, 3, -3];
 const WAITS = [0.5, 1, 1, 1.5, 2, 2, 3, 4];
@@ -33,6 +79,7 @@ export class GameAudio {
   private master!: GainNode; private sfx!: GainNode; private music!: GainNode; private noise!: AudioBuffer;
   sfxVol = 0.8; musicVol = 0.45;
   private reverb!: ConvolverNode;
+  private ost: OstPlayer | null = null;
   private mood: Mood = 'none'; private cur: Mood = 'none'; private playing = false; private pieceEnd = 0; private restEnd = 0; private nextChord = 0; private nextSlot = 0;
   private chord = 0; private deg = 6; private nextBeat = 0; private beatN = 0; private nextSwell = 0;
   /** Listener position, for distance attenuation of world sounds. */
@@ -63,6 +110,8 @@ export class GameAudio {
       this.noise = c.createBuffer(1, c.sampleRate, c.sampleRate);
       const d = this.noise.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      this.ost = new OstPlayer(c, this.music, this.noise);
+      this.ost.setTrack(trackForMood(this.mood));
       this.setVolumes(this.sfxVol, this.musicVol);
     } catch { this.ctx = null; }
   }
@@ -100,6 +149,7 @@ export class GameAudio {
       vol *= 1 / (1 + d * d * 0.02);
     }
     const p = pitch * (0.94 + Math.random() * 0.12), v = vol;
+    if (playRichSfx(this.ctx, this.sfx, this.noise, name, v, p)) return;
     switch (name) {
       // materials: dig = light tap, break = fuller crunch, step = soft
       case 'dig_stone': this.burst(1900 * p, 2.5, 0.07, 0.35 * v); this.tone(190 * p, 0.05, 0.12 * v, 'square', 0.6); break;
@@ -280,23 +330,34 @@ export class GameAudio {
     if (m === this.mood) return;
     const was = this.mood;
     this.mood = m;
-    // stepping in and out of a cave, or dusk falling, must not cut a piece short: the piece that
-    // is playing finishes in its own mood and the next one picks up the new surroundings
-    const soft = (x: Mood): boolean => x === 'day' || x === 'night' || x === 'cave';
-    if (soft(was) && soft(m)) return;
+    const track = trackForMood(m);
+    this.ost?.setTrack(track);
+    // stepping in and out of a cave, or dusk falling, must not cut an ambient night/cave piece short
+    const softAmbient = (x: Mood): boolean => x === 'night' || x === 'cave';
+    if (softAmbient(was) && softAmbient(m)) return;
     this.playing = false;
     const now = this.ctx ? this.ctx.currentTime : 0;
-    // let the world breathe before anything starts, except a boss, which arrives at once
-    this.restEnd = now + (m === 'boss' ? 0.3 : was === 'boss' ? 12 : was === 'none' ? 8 : 18 + Math.random() * 25);
+    // let the world breathe before ambient starts, except bosses, which arrive at once
+    this.restEnd = now + (isBossMood(m) ? 0.3 : isBossMood(was) ? 12 : was === 'none' ? 8 : 12 + Math.random() * 18);
     this.nextBeat = now + 0.4; this.beatN = 0; this.nextSwell = now + 2;
   }
 
   /** Call every frame. Schedules a little ahead on the audio clock. */
   update(): void {
     const c = this.ctx;
-    if (!c || this.musicVol <= 0 || this.mood === 'none') return;
+    if (!c || this.musicVol <= 0 || this.mood === 'none') {
+      this.ost?.setTrack(null);
+      return;
+    }
     const now = c.currentTime;
-    if (this.mood === 'boss') { this.bossMusic(now); return; }
+    const track = trackForMood(this.mood);
+    if (track && this.ost) {
+      if (this.ost.currentTrack !== track) this.ost.setTrack(track);
+      this.ost.update(now);
+      return;
+    }
+    this.ost?.setTrack(null);
+    if (isBossMood(this.mood)) { this.bossMusic(now); return; }
     if (!this.playing) {
       if (now < this.restEnd) return;
       this.cur = this.mood;

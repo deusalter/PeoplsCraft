@@ -98,6 +98,33 @@ const STAR_CHORUS_PULSE_S = 0.6;
 const ECLIPSE_DOMAIN_S = 3.5;
 const ECLIPSE_DOMAIN_PULSE_S = 0.5;
 
+const SKILL_SFX: Readonly<Record<string, string>> = {
+  root_snare: 'skill_snare',
+  sand_step: 'skill_gale',
+  spore_nova: 'skill_nova',
+  prism_clone: 'skill_clone',
+  tempest_spear: 'skill_spear',
+  astral_well: 'skill_well',
+  lunar_rift: 'skill_rift',
+  solar_aegis: 'skill_aegis',
+  gale_vault: 'skill_gale',
+  stone_bulwark: 'skill_bulwark',
+  ember_brand: 'skill_aegis',
+  briar_whip: 'skill_snare',
+  frost_ring: 'skill_frost',
+  quicksand_sink: 'skill_well',
+  tidal_surge: 'skill_tidal',
+  bog_miasma: 'skill_tidal',
+  iron_meteor: 'skill_meteor',
+  shadow_swap: 'skill_rift',
+  gloom_chains: 'skill_rift',
+  moth_swarm: 'skill_chorus',
+  prism_beam: 'skill_beam',
+  sky_breaker: 'skill_spear',
+  star_chorus: 'skill_chorus',
+  eclipse_domain: 'skill_eclipse',
+};
+
 const ray = newRayHit();
 
 function pendingList(sim: Sim): PendingSkill[] {
@@ -1355,6 +1382,7 @@ export function castActiveSkill(
     { dim: p.dim, x: ax, y: ay, z: az, r: BURST_R },
     ['art', skill.key, ax, ay, az, adx, ady, adz, skill.color] as unknown as Fx,
   );
+  realm.sound(SKILL_SFX[skill.key] ?? 'skill_cast', 0.9, 1.0, ax, ay + 1, az);
   sim.sink.emit({ p: p.slot }, ['k', kick]);
   return { ok: true, skill, cd: st.cd };
 }
@@ -1487,7 +1515,7 @@ export function tickActiveSkills(sim: Sim, dt: number): void {
       }
       realm.burst(BURST.puff, u.x, u.y + 0.4, u.z, 24, u.color);
       realm.burst(BURST.puff, u.x, u.y + 1.0, u.z, 26, u.color);
-      realm.sound('crit', 1, 1.2, u.x, u.y + 1, u.z);
+      realm.sound('skill_clone', 1, 1.15, u.x, u.y + 1, u.z);
       if (owner && owner.dim === u.dim) sim.sink.emit({ p: u.ownerSlot }, ['k', 0.3]);
       list.splice(i, 1);
       continue;
@@ -1552,7 +1580,7 @@ export function tickActiveSkills(sim: Sim, dt: number): void {
       }
       realm.burst(BURST.slamRing, u.x, u.y, u.z, 9, u.color);
       realm.burst(BURST.puff, u.x, u.y, u.z, 28, 0xffffff);
-      realm.sound('slam', 1, 0.65, u.x, u.y, u.z);
+      realm.sound('skill_well', 1, 0.82, u.x, u.y, u.z);
       if (owner && owner.dim === u.dim) sim.sink.emit({ p: u.ownerSlot }, ['k', 0.38]);
       list.splice(i, 1);
       continue;
@@ -1582,7 +1610,7 @@ export function tickActiveSkills(sim: Sim, dt: number): void {
         }
       }
       const mid = rifts[1];
-      realm.sound('slash_finisher', 1, 1.05, mid[0], mid[1], mid[2]);
+      realm.sound('skill_rift', 1, 1.05, mid[0], mid[1], mid[2]);
       if (owner && owner.dim === u.dim) sim.sink.emit({ p: u.ownerSlot }, ['k', 0.34]);
       list.splice(i, 1);
       continue;
@@ -1700,7 +1728,7 @@ export function tickActiveSkills(sim: Sim, dt: number): void {
       }
       realm.burst(BURST.slamRing, u.x, u.y + 0.35, u.z, u.dist, u.color);
       realm.burst(BURST.puff, u.x, u.y + 0.8, u.z, 28, u.color);
-      realm.sound('slam', 1, 0.62, u.x, u.y + 0.6, u.z);
+      realm.sound('skill_meteor', 1, 0.88, u.x, u.y + 0.6, u.z);
       if (owner && owner.dim === u.dim) sim.sink.emit({ p: u.ownerSlot }, ['k', 0.38]);
       list.splice(i, 1);
       continue;
@@ -1775,7 +1803,7 @@ export function tickActiveSkills(sim: Sim, dt: number): void {
       }
       realm.burst(BURST.slamRing, u.x, u.y + 0.35, u.z, u.dist, u.color);
       realm.burst(BURST.puff, u.x, u.y + 1.0, u.z, 30, 0xffffff);
-      realm.sound('slam', 1, 0.7, u.x, u.y + 0.8, u.z);
+      realm.sound('skill_spear', 1, 0.85, u.x, u.y + 0.8, u.z);
       if (owner && owner.dim === u.dim) sim.sink.emit({ p: u.ownerSlot }, ['k', 0.4]);
       list.splice(i, 1);
       continue;
@@ -1857,7 +1885,7 @@ export function tickActiveSkills(sim: Sim, dt: number): void {
         }
         realm.burst(BURST.puff, u.x, u.y + 0.35, u.z, 24, u.color);
         realm.burst(BURST.puff, u.x, u.y + 0.9, u.z, 18, u.color);
-        realm.sound('slash_finisher', 0.85, 1.0, u.x, u.y + 1, u.z);
+        realm.sound('skill_eclipse', 0.85, 1.0, u.x, u.y + 1, u.z);
       }
     }
     u.timer -= dt;

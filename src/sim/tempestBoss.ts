@@ -183,7 +183,7 @@ function tickHazards(sim: Sim, realm: Realm, st: TempestBossState, m: Mob, dt: n
       realm.burst(BURST.puff, h.x, h.y + 1.0, h.z, 20, 0x6ce8ff);
       realm.burst(BURST.puff, h.x, h.y + 1.6, h.z, 12, 0xfff0a0);
       realm.burst(BURST.slamRing, h.x, h.y + 0.2, h.z, Math.round(h.radius), 0);
-      realm.sound('crit', 0.85, 1.35, h.x, h.y + 1.0, h.z);
+      realm.sound('tempest_strike', 0.88, 1.25, h.x, h.y + 1.0, h.z);
       for (const q of realm.targets()) {
         const qd = Math.hypot(q.body.x - h.x, q.body.z - h.z);
         if (qd < h.radius && Math.abs(q.body.y - h.y) < 3.0) {
@@ -195,7 +195,7 @@ function tickHazards(sim: Sim, realm: Realm, st: TempestBossState, m: Mob, dt: n
       realm.burst(BURST.puff, h.x, h.y + 1.2, h.z, 28, 0xfff0a0);
       realm.burst(BURST.puff, h.x, h.y + 3.8, h.z, 24, 0x68d4ff);
       realm.burst(BURST.slamRing, h.x, h.y + 0.2, h.z, Math.round(h.radius), 0);
-      realm.sound('slam', 0.95, 1.15, h.x, h.y + 1.0, h.z);
+      realm.sound('tempest_strike', 0.95, 1.05, h.x, h.y + 1.0, h.z);
       sim.sink.emit({ dim: st.dim }, ['k', 0.3]);
       for (const q of realm.targets()) {
         const qd = Math.hypot(q.body.x - h.x, q.body.z - h.z);
@@ -480,6 +480,7 @@ export function tickTempestBoss(sim: Sim, st: TempestBossState | null, dt: numbe
               st.atkStep = 1;
               realm.burst(BURST.puff, m.x, m.y + 1.6, m.z, 16, 0xfff0a0);
               realm.sound('bell', 0.75, 1.4, m.x, m.y + 1.4, m.z);
+              realm.sound('boss_telegraph', 0.9, 1.15, m.x, m.y + 1.4, m.z);
             }
           } else {
             if (st.atkStep < 2) {
@@ -553,7 +554,7 @@ export function tickTempestBoss(sim: Sim, st: TempestBossState | null, dt: numbe
             realm.burst(BURST.slamRing, m.x, m.y + 0.3, m.z, 5, 0);
             realm.burst(BURST.puff, m.x, m.y + 1.5, m.z, 24, 0xfff0a0);
             realm.sound('slash_finisher', 0.95, isP2 ? 1.2 : 1.0, m.x, m.y + 1.2, m.z);
-            realm.sound('magic', 0.85, 1.35, m.x, m.y + 1.2, m.z);
+            realm.sound('tempest_throw', 0.9, isP2 ? 1.15 : 1.0, m.x, m.y + 1.2, m.z);
           } else if (isP2 && st.atkTimer >= 0.56 && st.atkStep === 1) {
             st.atkStep = 2;
             fireLightningSpread(realm, m, target, 3, 0.22, 40, 34);
@@ -608,6 +609,7 @@ export function tickTempestBoss(sim: Sim, st: TempestBossState | null, dt: numbe
               st.atkStep = 2;
               sim.sink.emit({ dim: st.dim }, ['mk', m.id, st.aimX, st.aimZ, 0.22]);
               realm.sound('bell', 0.9, 1.35, st.aimX, st.aimY + 0.5, st.aimZ);
+              realm.sound('boss_telegraph', 0.95, 1.1, st.aimX, st.aimY + 0.5, st.aimZ);
             }
           } else {
             if (st.atkStep < 3) {
@@ -628,7 +630,8 @@ export function tickTempestBoss(sim: Sim, st: TempestBossState | null, dt: numbe
               realm.burst(BURST.slamRing, st.aimX, impactY + 0.2, st.aimZ, VAULT_RING_RADIUS, 0);
               realm.burst(BURST.puff, st.aimX, impactY + 1.2, st.aimZ, 38, 0xfff0a0);
               realm.burst(BURST.puff, st.aimX, impactY + 2.8, st.aimZ, 26, 0x68d4ff);
-              realm.sound('slam', 1.0, 0.78, st.aimX, impactY + 0.4, st.aimZ);
+              realm.sound('tempest_throw', 0.88, 1.05, m.x, oy, m.z);
+              realm.sound('tempest_strike', 1.0, 0.92, st.aimX, impactY + 0.4, st.aimZ);
               sim.sink.emit({ dim: st.dim }, ['k', 0.45]);
 
               for (const q of realm.targets()) {
@@ -699,6 +702,7 @@ export function tickTempestBoss(sim: Sim, st: TempestBossState | null, dt: numbe
             st.atkStep = 2;
             realm.burst(BURST.puff, m.x, m.y + 2.2, m.z, 22, 0xfff0a0);
             realm.sound('bell', 0.9, 1.25, m.x, m.y + 1.8, m.z);
+            realm.sound('boss_telegraph', 0.95, 1.2, m.x, m.y + 1.8, m.z);
           }
 
           if (st.atkTimer >= JUDGEMENT_CHANNEL && st.atkStep < 3) {

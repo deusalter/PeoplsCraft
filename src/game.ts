@@ -3,7 +3,7 @@
 // and the creatures are mirrors that the host's messages fill.
 import { tx } from './core/text';
 import * as THREE from 'three';
-import { GameAudio } from './audio/audio';
+import { GameAudio, type Mood } from './audio/audio';
 import { DAY_LENGTH } from './core/constants';
 import { clamp } from './core/noise';
 import { B, BLOCKS, BROKEN_FLAG, T_LAYER } from './data/blocks';
@@ -29,7 +29,7 @@ import { GrappleView } from './render/grappleView';
 import { AfterimageView } from './render/afterimage';
 import { BeaconView } from './render/beaconView';
 import { HaloView } from './render/haloView';
-import { DomainShift } from './render/domainShift';
+import { DomainShift, type DomainAudio } from './render/domainShift';
 import { MoonswordView } from './render/moonswordView';
 import { TempestView } from './render/tempestView';
 import { SolarView } from './render/solarView';
@@ -115,7 +115,7 @@ export class Game {
   resCharge = 0; concerto = 0;
   activeSkill = ''; activeSkillCount = 0; activeSkillCd = 0;
   awakening: { act: number; done: number; total: number; next: string } | null = null;
-  private hiddenBossIds = new Set<number>();
+  private hiddenBossIds = new Set<number>(); private mswPhase = 1; private tmpPhase = 1; private solPhase = 1;
   private hudHiddenByCine = false;
   private dmFlashT = 0;
   private dmFlashCol = 0xffffff;
@@ -249,15 +249,15 @@ export class Game {
       gfx: this.gfx,
       onDomain: (domainId, x, y, z, yaw, dur) => {
         if (domainId > 0) {
-          this.domainShift.trigger({ x, y, z }, yaw, 'd' + domainId + '_' + Math.round(this.time * 10), this.audio, dur, domainId === 3 ? 3 : domainId === 2 ? 2 : 1);
+          this.domainShift.trigger({ x, y, z }, yaw, 'd' + domainId + '_' + Math.round(this.time * 10), this.domAudio(), dur, domainId === 3 ? 3 : domainId === 2 ? 2 : 1);
           this.dmFlashT = 0.55;
           this.dmFlashCol = domainId === 3 ? 0xffbf33 : domainId === 2 ? 0x55e8ff : 0xdd55cc;
-        } else this.domainShift.endDomain(this.audio);
+        } else this.domainShift.endDomain(this.domAudio());
       },
       onPedestal: (x, y, z, k) => { this.pedestals.set(this.dim, x, y, z, k); },
-      onMoonsword: (mobId, phase, atkState, x, y, z, yaw, hp, maxHp) => { this.moonswordView.sync(mobId > 0, mobId, phase, atkState, x, y, z, yaw, hp, maxHp); },
-      onTempest: (mobId, phase, atkState, x, y, z, yaw, hp, maxHp) => { this.tempestView.sync(mobId > 0, mobId, phase, atkState, x, y, z, yaw, hp, maxHp); },
-      onSolar: (mobId, phase, atkState, x, y, z, yaw, hp, maxHp) => { this.solarView.sync(mobId > 0, mobId, phase, atkState, x, y, z, yaw, hp, maxHp); },
+      onMoonsword: (mobId, phase, atkState, x, y, z, yaw, hp, maxHp) => { this.mswPhase = mobId > 0 ? phase : 1; this.moonswordView.sync(mobId > 0, mobId, phase, atkState, x, y, z, yaw, hp, maxHp); },
+      onTempest: (mobId, phase, atkState, x, y, z, yaw, hp, maxHp) => { this.tmpPhase = mobId > 0 ? phase : 1; this.tempestView.sync(mobId > 0, mobId, phase, atkState, x, y, z, yaw, hp, maxHp); },
+      onSolar: (mobId, phase, atkState, x, y, z, yaw, hp, maxHp) => { this.solPhase = mobId > 0 ? phase : 1; this.solarView.sync(mobId > 0, mobId, phase, atkState, x, y, z, yaw, hp, maxHp); },
       onUlt: (kind, x, y, z, dx, dz, color, slot) => {
         const k = Math.max(0, Math.min(3, kind)) as UltKind;
         this.ultView.trigger(k, x, y, z, dx, dz, color, slot === undefined ? true : slot === this.slot);
@@ -391,7 +391,7 @@ export class Game {
     this.ziplinePosts = (m.ziplines ?? []).map((q) => [...q] as ZiplinePost);
     this.ziplineView.setPosts(this.ziplinePosts, m.dim);
     this.zipRide = null;
-    this.moonswordView.sync(false, 0, 1, 0, 0, 0, 0, 0, 0, 0);
+    this.mswPhase = this.tmpPhase = this.solPhase = 1; this.moonswordView.sync(false, 0, 1, 0, 0, 0, 0, 0, 0, 0);
     this.tempestView.sync(false, 0, 1, 0, 0, 0, 0, 0, 0, 0);
     this.solarView.sync(false, 0, 1, 0, 0, 0, 0, 0, 0, 0);
     this.awakening = null;
@@ -417,7 +417,7 @@ export class Game {
       this.ziplineView.setPosts(this.ziplinePosts, m.dim);
       this.zipRide = null;
       this.domainShift.endDomain();
-      this.moonswordView.sync(false, 0, 1, 0, 0, 0, 0, 0, 0, 0);
+      this.mswPhase = this.tmpPhase = this.solPhase = 1; this.moonswordView.sync(false, 0, 1, 0, 0, 0, 0, 0, 0, 0);
       this.tempestView.sync(false, 0, 1, 0, 0, 0, 0, 0, 0, 0);
       this.solarView.sync(false, 0, 1, 0, 0, 0, 0, 0, 0, 0);
       this.resCharge = 0; p.mount = null;
@@ -501,7 +501,7 @@ export class Game {
    *  test is run again here, with room for the steps between its check and this message. */
   private cameOn(key: string): void {
     const p = this.player, line = siteSight(key);
-    if (line && standsAt(key, this.dim, p.x, p.y, p.z, this.seed, this.climate, this.gen, 8, (x, y, z) => this.world.getBlock(x, y, z))) this.hud.sight(line);
+    if (line && standsAt(key, this.dim, p.x, p.y, p.z, this.seed, this.climate, this.gen, 8, (x, y, z) => this.world.getBlock(x, y, z))) { this.hud.sight(line); this.audio.play('landmark_discover', 0.85, 1); }
   }
   respawn(): void { this.session.send({ t: 'respawn' }); }
   /** A solo host on its own clock stands still while the game is paused or the tab is hidden, as a world stepped by this
@@ -866,7 +866,7 @@ export class Game {
     p.applyCamera(this.gfx.camera, a, dt, this.cfg.settings.gfx.fov, this.time, this.cfg.settings.bob, this.cfg.settings.shake);
     const activeBoss = this.ents.boss();
     if (!this.still) {
-      this.domainShift.update(dt, this.time, { x: p.ex, y: p.ey, z: p.ez }, activeBoss ? { id: activeBoss.id, key: activeBoss.def.key, hp: activeBoss.hp, maxHp: activeBoss.maxHp, x: activeBoss.x, y: activeBoss.y, z: activeBoss.z } : null, this.audio);
+      this.domainShift.update(dt, this.time, { x: p.ex, y: p.ey, z: p.ez }, activeBoss ? { id: activeBoss.id, key: activeBoss.def.key, hp: activeBoss.hp, maxHp: activeBoss.maxHp, x: activeBoss.x, y: activeBoss.y, z: activeBoss.z } : null, this.domAudio());
       const msMob = this.moonswordView.active ? this.ents.mob(this.moonswordView.mobId) : null;
       this.moonswordView.update(dt, this.time, msMob ? { x: msMob.x, y: msMob.y, z: msMob.z, yaw: msMob.yaw } : null);
       const tmpMob = this.tempestView.active ? this.ents.mob(this.tempestView.mobId) : null;
@@ -963,7 +963,7 @@ export class Game {
     e.underwater = p.headInWater; e.time = this.clock % 1; e.dim = this.dim;
     e.moonPhase = moonPhase(this.clock); e.moonTint = moonTint(this.event);
     const boss = this.ents.boss();
-    this.audio.setMood(!this.ready ? 'none' : (boss || this.moonswordView.active || this.tempestView.active || this.solarView.active) ? 'boss' : this.dim === 1 ? 'hollows' : this.dim === 2 ? 'rift' : e.cave > 0.5 ? 'cave' : isNight(this.clock) ? 'night' : 'day');
+    this.audio.setMood(this.computeMood(boss, e.cave));
   }
 
   /** Mount the held item inside handGroup so its local grip point lands dead-centre inside the fist's grip channel. */
@@ -1107,5 +1107,37 @@ export class Game {
       `ents    ${this.ents.mobCount} creatures   ${this.ents.projCount} projectiles   ${this.ents.dropCount} drops   ${this.particles.alive} particles   boxes ${this.boxes.count}`,
       `view    ${w.renderDist} chunks   seed ${this.seedText}   ${p.onGround ? 'ground' : p.inWater ? 'water' : 'air'}${p.flying ? ' fly' : ''}${this.event.a ? '   event ' + this.event.a : ''}`,
     ];
+  }
+
+  private domAudio(): DomainAudio {
+    return {
+      play: (name: string, vol?: number, pitch?: number): void => {
+        const id = this.domainShift.domainId;
+        if (name === 'moon_charge') {
+          this.audio.play(id === 3 ? 'solar_charge' : id === 2 ? 'tempest_charge' : 'moon_charge', vol, pitch);
+        } else if (name === 'moon_cleave') {
+          this.audio.play(id === 3 ? 'solar_shatter' : id === 2 ? 'tempest_strike' : 'moon_cleave', vol, pitch);
+        } else {
+          this.audio.play(name, vol, pitch);
+        }
+      },
+    };
+  }
+
+  private computeMood(boss: MobView | null, cave: number): Mood {
+    if (!this.ready) return 'none';
+    const domActive = this.domainShift.phase === 'cutscene' || this.domainShift.phase === 'active';
+    const domId = domActive ? this.domainShift.domainId : 0;
+    if (this.moonswordView.active) return (this.mswPhase >= 2 || domId === 1) ? 'boss_moonsword_p2' : 'boss_moonsword_p1';
+    if (this.tempestView.active) return (this.tmpPhase >= 2 || domId === 2) ? 'boss_tempest_p2' : 'boss_tempest_p1';
+    if (this.solarView.active) return (this.solPhase >= 2 || domId === 3) ? 'boss_solar_p2' : 'boss_solar_p1';
+    if (domId === 1) return 'boss_moonsword_p2';
+    if (domId === 2) return 'boss_tempest_p2';
+    if (domId === 3) return 'boss_solar_p2';
+    if (boss) return 'boss';
+    if (this.dim === 1) return 'hollows';
+    if (this.dim === 2) return 'rift';
+    if (cave > 0.5) return 'cave';
+    return isNight(this.clock) ? 'night' : 'day';
   }
 }

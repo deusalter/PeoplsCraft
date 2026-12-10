@@ -54,6 +54,18 @@ const ACTS = (use: string): boolean => !!STATIONS[use] || use.startsWith('forge'
  *  anything else the right-click places or uses the item as it would on any block. */
 const KEY_IN_HAND = (k: string | undefined): boolean => !!k && (GREAT_REMAINS.includes(k) || !!item(k).tags?.includes('elder'));
 
+function swingSoundOf(itemKey: string | undefined, hasMark: boolean, hasCleave: boolean): string {
+  if (!itemKey) return 'swing';
+  const d = item(itemKey);
+  if (!d?.weapon) return 'swing';
+  const t = d.icon?.t ?? '';
+  if (hasMark || t === 'whip' || itemKey.includes('lash')) return 'swing_whip';
+  if (t === 'scythe' || itemKey.includes('scythe') || itemKey.includes('reaper')) return 'swing_scythe';
+  if (t === 'lance' || t === 'pike' || t === 'halberd' || t === 'raillance' || itemKey.includes('lance') || itemKey.includes('halberd') || itemKey.includes('pike')) return 'swing_spear';
+  if (hasCleave || t === 'hammer' || t === 'greatsword' || itemKey.includes('breaker') || itemKey.includes('cleaver') || itemKey.includes('flail')) return 'swing_heavy';
+  return 'swing_blade';
+}
+
 export class Combat implements ActHost {
   /** The client's own cadence: swings and uses are made at the rate they always were; the host judges them by its credits. */
   atkCd = 0; useCd = 0;
@@ -100,7 +112,7 @@ export class Combat implements ActHost {
       this.session.act({ t: 'fire', seq, o: [ex, ey, ez], d: [dir.x, dir.y, dir.z] });
       this.v.swing();
       if (arch?.halo) this.v.onHalo?.(arch.halo.sec, arch.halo.color);
-      if (style === 'ranged') this.v.audio.play('bow', 1, arch?.boomerang ? 1.35 : 1); else if (style === 'magic') this.v.audio.play('magic'); else this.atkCd = 0.6;
+      if (style === 'ranged') this.v.audio.play('swing_bow', 1, arch?.boomerang ? 1.35 : 1); else if (style === 'magic') this.v.audio.play('swing_staff'); else this.atkCd = 0.6;
       return true;
     }
     const reach = (wpn?.reach ?? 3.3) + st.d.reach * 0.5, h = this.v.interact.hit;
@@ -113,7 +125,7 @@ export class Combat implements ActHost {
         const arch = archetypeOf(it?.k);
         const arcColor = it?.k === 'eclipse_cleaver' ? (this.comboStep >= 3 ? 0xff4aa8 : 0xe07aff) : arch?.mark?.color ?? (this.comboStep >= 3 ? 0xffe27a : wpn && item(it!.k).rarity >= 4 ? 0xd088ff : 0x9cf0ff);
         if (wpn) this.v.onSlash?.(this.comboStep, arcColor, it?.k === 'eclipse_cleaver' ? 1.48 : arch?.cleaveR ? 1.28 : 1.0);
-        this.v.audio.play(arch?.mark ? 'whip' : 'swing', 0.65);
+        this.v.audio.play(swingSoundOf(it?.k, !!arch?.mark, !!arch?.cleaveR), 0.72);
         this.session.act({ t: 'atk', id: r.m.id, d: [dir.x, dir.y, dir.z] });
       }
       return true;
@@ -121,11 +133,11 @@ export class Combat implements ActHost {
     if (pressed && this.atkCd <= 0) {
       this.v.swing(); this.atkCd = 0.25;
       if (!h.hit) {
-        this.v.audio.play('swing', 0.4);
+        const arch = archetypeOf(it?.k);
+        this.v.audio.play(swingSoundOf(it?.k, !!arch?.mark, !!arch?.cleaveR), 0.45);
         if (wpn) {
           this.comboStep = this.comboT > 0 ? (this.comboStep % 3) + 1 : 1;
           this.comboT = 1.4;
-          const arch = archetypeOf(it?.k);
           const arcColor = it?.k === 'eclipse_cleaver' ? (this.comboStep >= 3 ? 0xff4aa8 : 0xe07aff) : arch?.mark?.color ?? (this.comboStep >= 3 ? 0xffe27a : item(it!.k).rarity >= 4 ? 0xd088ff : 0x9cf0ff);
           this.v.onSlash?.(this.comboStep, arcColor, it?.k === 'eclipse_cleaver' ? 1.45 : arch?.cleaveR ? 1.25 : 0.95);
         }

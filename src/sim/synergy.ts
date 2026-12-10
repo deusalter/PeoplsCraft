@@ -90,6 +90,22 @@ interface SimClock {
   sec: number;
 }
 
+const REACTION_SFX: Readonly<Record<ReactionKind, string>> = {
+  eclipse_detonation: 'rx_eclipse',
+  gravity_arc: 'rx_gravity_arc',
+  overload_nova: 'rx_overload',
+  thermal_shatter: 'rx_shatter',
+  superconduct: 'rx_superconduct',
+  crystal_collapse: 'rx_crystal_collapse',
+};
+
+const ELEMENT_SFX: Readonly<Record<ElementKind, string>> = {
+  ember: 'el_ember',
+  storm: 'el_storm',
+  rift: 'el_rift',
+  frost: 'el_frost',
+};
+
 const mobMarks = perCreature(new WeakMap<Mob, MobElementMark>());
 const playerConcerto = new WeakMap<SimPlayer, ConcertoState>();
 const simClocks = new WeakMap<Sim, SimClock>();
@@ -485,6 +501,7 @@ export function applyElementalMark(
   if (!activeEl || activeEl === el) {
     mobMarks.set(mob, { el, until: now + MARK_DURATION_S, cdUntil: prev?.cdUntil ?? 0 });
     realm.burst(BURST.puff, mob.x, mob.y + mob.h * 0.65, mob.z, 6, ELEMENT_COLORS[el]);
+    if (!activeEl) realm.sound(ELEMENT_SFX[el], 0.42, 1.0, mob.x, mob.y + mob.h * 0.5, mob.z);
     return null;
   }
 
@@ -516,10 +533,10 @@ export function applyElementalMark(
   sim.sink.emit({ p: p.slot }, ['res', p.resCharge]);
   if (rg.justReady) sim.sink.emit({ p: p.slot }, ['s', 'ult_ready', 0.9, 1]);
 
-  // Broadcast reaction VFX + sound + crisp hit shake
+  // Broadcast reaction VFX + bespoke reaction SFX + crisp hit shake
   const msg: ReactionVfxMsg = ['rxn', rxn.kind, rx, ry, rz, rxn.color];
   sim.sink.emit({ dim: p.dim, x: rx, y: ry, z: rz, r: BURST_R }, msg as unknown as Fx);
-  realm.sound(rxn.sound, 0.95, rxn.pitch, rx, ry, rz);
+  realm.sound(REACTION_SFX[rxn.kind], 0.95, rxn.pitch, rx, ry, rz);
   sim.sink.emit({ p: p.slot }, ['k', 0.28]);
 
   return rxn.kind;
@@ -557,7 +574,8 @@ export function gainConcerto(sim: Sim, p: SimPlayer, amount: number): number {
   st.charge = next;
   syncConcertoHud(sim, p, st, false);
   if (prev < CONCERTO_MAX && next >= CONCERTO_MAX) {
-    sim.sink.emit({ p: p.slot }, ['s', 'set_proc', 0.85, 1.35]);
+    sim.sink.emit({ p: p.slot }, ['s', 'set_proc', 0.3, 1.35]);
+    sim.sink.emit({ p: p.slot }, ['s', 'concerto_ready', 0.9, 1.0]);
   }
   return next;
 }
@@ -779,7 +797,8 @@ export function onWeaponSwap(
   sim.sink.emit({ dim: p.dim, x: vfxX, y: vfxY, z: vfxZ, r: BURST_R }, introMsg as unknown as Fx);
   realm.burst(BURST.puff, vfxX, b.y + 0.5, vfxZ, 24, color);
   realm.burst(BURST.puff, vfxX, vfxY + 0.4, vfxZ, 20, color);
-  realm.sound(def.sound, 0.95, def.pitch, vfxX, vfxY, vfxZ);
+  realm.sound('concerto_intro', 0.95, 1.0, vfxX, vfxY, vfxZ);
+  realm.sound(def.sound, 0.68, def.pitch, vfxX, vfxY, vfxZ);
   sim.sink.emit({ p: p.slot }, ['k', 0.24]);
 
   return { fired: true, style, element: el, reaction: firstReaction };
