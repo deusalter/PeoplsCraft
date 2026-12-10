@@ -28,8 +28,8 @@ export interface BossState {
    *  rage: eased phase fraction. pitch, roll: body attitude. spin: integrated angle of orbiting pieces. openT: the jaw
    *  target `m.open` eases toward. foot, sndT: last footfall side, and when a footfall or cast sound last played. */
   kind: string; wind: number; strike: number; aim: number; rage: number; pitch: number; roll: number; lyaw: number; spin: number; openT: number; foot: number; sndT: number;
-  /** The continuous particle emitters that ran this tick (FXM bits). The view draws them; the sim only says which. */
-  fxm: number;
+  /** The continuous particle emitters that ran this tick (FXM bits), plus arena-wide floor hazard timer & tick cooldown. */
+  fxm: number; burnT: number; burnTick: number;
   /** Record ids of the fight's participants (7.9). A parked participant stays one, for its share of the loot. */
   parts: Set<string>;
   /** Tick of each player's last blow on the boss, by record id: `n` counts these beside distance. */
@@ -48,12 +48,12 @@ export interface BossState {
   init: boolean;
   ended: boolean;
 }
-export const FXM = { telegraph: 1, sight: 2, chargeDust: 4, weaveDust: 8, burrowDust: 16 } as const;
+export const FXM = { telegraph: 1, sight: 2, chargeDust: 4, weaveDust: 8, burrowDust: 16, floorHazard: 32 } as const;
 
 export function newBossState(m: Mob, rnd: () => number): BossState {
   const seg = m.def.boss!.segments ?? 0, spin = rnd() * 6.283;
   return { phase: -1, cd: 2.2, atk: null, t: 0, step: 0, last: -1, ax: 0, ay: 0, az: 1, lx: m.x, lz: m.z, auxT: 0, altar: [m.x, m.y, m.z], pose: 0, segs: seg ? new Float32Array(seg * 3).fill(0) : null, orbit: rnd() * 6.283, marks: [],
-    kind: '', wind: 0, strike: 0, aim: 0, rage: 0, pitch: 0, roll: 0, lyaw: m.yaw, spin, openT: 0, foot: 1, sndT: 0, fxm: 0,
+    kind: '', wind: 0, strike: 0, aim: 0, rage: 0, pitch: 0, roll: 0, lyaw: m.yaw, spin, openT: 0, foot: 1, sndT: 0, fxm: 0, burnT: 0, burnTick: 0,
     parts: new Set(), hitAt: new Map(), n: 1, lowAt: -1, scaleT: 0, holdT: 0, waitT: 0, lost: false, waitFor: new Set(), by: null, item: null, init: false, ended: false };
 }
 
@@ -71,9 +71,9 @@ export function bossSummoned(realm: Realm, m: Mob, p: SimPlayer, item: string): 
   for (const q of realm.players) if (active(q) && flat(q.body.x, q.body.z, a[0], a[2]) <= SUMMON_R) b.parts.add(q.id);
   sim.shared.summons.push({ n: m.def.boss!.n, item, by: p.id, dim: realm.dim, altar: [a[0], a[1], a[2]] });
   sim.deps.requestSave();
-  sim.codex.bossUp(m);
+  if (!m.def.boss!.optional) sim.codex.bossUp(m);
   // a grown animal is harder from its first step (docs/rpg/DESIGN.md 11.2), not only once a second player comes
-  if (grown(m.def.boss!.n)) setN(m, b.n);
+  if (!m.def.boss!.optional && grown(m.def.boss!.n)) setN(m, b.n);
 }
 /** A player left while connected (`bye`): it is no longer part of any fight. */
 export function partLeft(sim: Sim, p: SimPlayer): void {
@@ -168,7 +168,7 @@ function setN(m: Mob, n: number): void {
   const b = m.boss!, frac = m.hp / m.maxHp;
   b.n = n;
   // a grown animal is harder and no richer (docs/rpg/DESIGN.md 11.2)
-  const g = grown(m.def.boss!.n);
+  const g = m.def.boss!.optional ? 0 : grown(m.def.boss!.n);
   m.maxHp = Math.round(m.def.hp * (1 + 0.6 * (n - 1)) * (1 + 0.25 * g));
   m.hp = frac * m.maxHp;
   m.dmgMul = 1.4 * (1 + 0.1 * (n - 1)) * (1 + 0.1 * g);
@@ -284,7 +284,7 @@ export function runAttack(realm: Realm, m: Mob, a: Attack, s: AttackRunner): voi
 function withdraw(realm: Realm, m: Mob, dawn = false): void {
   const sim = realm.sim;
   sim.sink.emit({ dim: realm.dim }, ['t', tx(dawn ? 'eight.line:dawn_down' : 'eight.line:withdraws', { name: m.def.name }), '']); sim.sink.emit({ dim: realm.dim }, ['s', 'teleport', 0.8, 1]);
-  sim.codex.bossGone(realm, m);
+  if (!m.def.boss!.optional) sim.codex.bossGone(realm, m);
   for (const q of realm.mobs.list) if (q.active && (q.def.key === 'sproutling' || q.def.key === 'dune_mite')) realm.mobs.remove(q);
   endFight(realm, m, 'withdrew');
   realm.mobs.remove(m, 2); onBossGone(realm, m, false);
@@ -292,7 +292,7 @@ function withdraw(realm: Realm, m: Mob, dawn = false): void {
 /** No valid target: the boss stands where it is, waits for participants who are away or loading, and in the end withdraws. */
 function hold(realm: Realm, m: Mob, dt: number): void {
   const b = m.boss!, sim = realm.sim, spec = m.def.boss!;
-  b.holdT += dt; b.fxm = 0;
+  b.holdT += dt; b.fxm = 0; b.burnT = 0; b.burnTick = 0;
   if (b.atk) { b.atk = null; m.scale = 1; m.open = 0; b.openT = 0; b.cd = 1.2; }
   const k = Math.min(1, dt * 6);
   b.pose -= b.pose * k; b.aim -= b.aim * k; b.wind -= b.wind * Math.min(1, dt * 14); b.strike = Math.max(0, b.strike - dt * 2.5);
@@ -314,7 +314,7 @@ function hold(realm: Realm, m: Mob, dt: number): void {
  *  to the floor below it, neither flying, hovering nor shooting. */
 function downed(realm: Realm, m: Mob, dt: number): void {
   const b = m.boss!, spec = m.def.boss!, P = spec.phases[Math.max(0, b.phase)];
-  b.fxm = 0;
+  b.fxm = 0; b.burnT = 0; b.burnTick = 0;
   if (b.atk) { b.atk = null; m.scale = 1; b.openT = 0; b.cd = (P.cd[0] + realm.sim.rnd() * (P.cd[1] - P.cd[0])) / (1 + 0.08 * (b.n - 1)); }
   b.marks.length = 0;
   const k = Math.min(1, dt * 6);
@@ -403,6 +403,10 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
       // an interrupted teleport or charge must not leave the boss shrunk or gaping
       m.scale = 1; m.open = 0; b.openT = 0;
       b.atk = P.enter ?? null; b.t = 0; b.step = 0; b.cd = 0.55;
+      if ((m.def.key === 'b_abyssal' || m.def.key === 'b_arbiter') && ph >= 1) {
+        if (b.burnT <= 0) b.burnTick = 0.45;
+        b.burnT = Math.max(b.burnT, 4.5);
+      }
     }
   }
   const P = spec.phases[b.phase], speed = P.speed;
@@ -424,6 +428,30 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
       if (top - gy >= 2) shoot(realm, m, RAIN_PROJ[b.marks[i + 3]] ?? 'wardenorb', mx, Math.min(gy + 16, top - 0.6), mz, 0, -1, 0, b.marks[i + 4] * dmgMul, 26);
       b.marks.splice(i, 5); i -= 5;
     }
+  }
+
+  // arena-wide lethal floor hazard: players soaring above gy + 2.3 on wings or grapple avoid it cleanly
+  if (b.burnT > 0) {
+    b.burnT = Math.max(0, b.burnT - dt);
+    b.fxm |= FXM.floorHazard;
+    b.burnTick -= dt;
+    if (b.burnTick <= 0) {
+      b.burnTick = 0.55;
+      const burnDmg = (m.def.key === 'b_arbiter' ? 32 : 24) * dmgMul;
+      const burnKind: HarmKind = m.def.key === 'b_arbiter' ? 'fire' : 'loose';
+      for (const q of TG) {
+        if (!m.active) break;
+        const qb = q.body;
+        if (flat(qb.x, qb.z, m.x, m.z) <= 24 || flat(qb.x, qb.z, b.altar[0], b.altar[2]) <= 24) {
+          const gy = floorNear(w, qb.x, qb.z, qb.y);
+          if (qb.y <= gy + 2.3) {
+            strike(realm, m, q, burnDmg, 2, burnKind);
+            sim.sink.emit({ p: q.slot }, ['k', 0.22]);
+          }
+        }
+      }
+    }
+    if (!m.active) return;
   }
 
   // ---- movement between attacks ----
@@ -509,10 +537,12 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
     switch (a.t) {
       case 'charge': {
         const dashes = a.dashes ?? 1, dash = b.step > 0 ? Math.floor((b.step - 1) / 2) : 0, wu = dash === 0 ? a.windup : 0.28;
-        const isHart = m.def.key === 'b_hart', isRegent = m.def.key === 'b_regent', isBlitz = isHart || isRegent;
+        const isHart = m.def.key === 'b_hart', isAbyssal = m.def.key === 'b_abyssal', isScytheDash = isHart || isAbyssal;
+        const isRegent = m.def.key === 'b_regent', isHarrier = m.def.key === 'b_harrier', isFlyDive = isRegent || isHarrier;
+        const isBlitz = isScytheDash || isFlyDive;
         const dashSpd = isRegent ? Math.max(36, a.speed) : a.speed;
         const fLen = Math.hypot(b.ax, b.az) || 1;
-        const passed = isBlitz && b.step === dash * 2 + 2 && b.t >= wu + (isRegent ? 0.45 : 0.38)
+        const passed = isBlitz && b.step === dash * 2 + 2 && b.t >= wu + (isFlyDive ? 0.45 : 0.38)
           && ((m.x - b.lx) * (b.ax / fLen) + (m.z - b.lz) * (b.az / fLen)) >= 0;
         if (b.t < wu) {
           wn = b.t / wu; telegraph();
@@ -521,7 +551,12 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
             b.ax = nx; b.ay = 0; b.az = nz;
             b.lx = p.x + nx * 9.5; b.lz = p.z + nz * 9.5;
             vx = -nx * (dash === 0 ? 2.5 : 3); vz = -nz * (dash === 0 ? 2.5 : 3);
-          } else if (isRegent) {
+          } else if (isAbyssal) {
+            aim();
+            const nx = dx / (dist || 1), nz = dz / (dist || 1);
+            b.lx = p.x + nx * 9.5; b.lz = p.z + nz * 9.5;
+            vx = -nx * (dash === 0 ? 2.5 : 3); vz = -nz * (dash === 0 ? 2.5 : 3);
+          } else if (isFlyDive) {
             aim();
             const nx = dx / (dist || 1), nz = dz / (dist || 1);
             b.lx = p.x + nx * 10; b.lz = p.z + nz * 10;
@@ -537,10 +572,10 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
           const want = dash * 2 + 2;
           if (b.step < want) {
             b.step = want; b.strike = 1; b.auxT = 0;
-            if (isBlitz) { m.vx = b.ax * dashSpd; m.vz = b.az * dashSpd; if (isRegent) m.vy = b.ay * dashSpd; }
+            if (isBlitz) { m.vx = b.ax * dashSpd; m.vz = b.az * dashSpd; if (isFlyDive || isAbyssal) m.vy = b.ay * dashSpd; }
             if (dash > 0 || isBlitz) sim.sink.emit({ dim: realm.dim }, ['k', isBlitz ? 0.28 : 0.22]);
           }
-          if (isRegent) {
+          if (isFlyDive) {
             const gy = groundY(w, m.x, m.z, p.y + 10);
             if (m.y < gy + 2.2) {
               const hl = Math.hypot(b.ax, b.az) || 1;
@@ -551,21 +586,24 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
             vx = b.ax * dashSpd; vz = b.az * dashSpd; vy = spec.move === 'walk' ? 0 : b.ay * dashSpd;
           }
           m.yaw = Math.atan2(vx, vz); b.openT = 1;
-          if (isHart) {
+          if (isScytheDash) {
             b.auxT += dt;
             if (b.auxT >= 0.16) {
               b.auxT -= 0.16;
-              const pxL = -b.az + b.ax * 0.22, pzL = b.ax + b.az * 0.22, plL = Math.hypot(pxL, pzL) || 1;
-              const pxR = b.az + b.ax * 0.22, pzR = -b.ax + b.az * 0.22, plR = Math.hypot(pxR, pzR) || 1;
-              shoot(realm, m, 'moonblade', m.x, m.y + 1.5, m.z, pxL / plL, 0, pzL / plL, a.dmg * 0.62 * dmgMul, 19);
-              shoot(realm, m, 'moonblade', m.x, m.y + 1.5, m.z, pxR / plR, 0, pzR / plR, a.dmg * 0.62 * dmgMul, 19);
+              const hax = b.ax / fLen, haz = b.az / fLen;
+              const pxL = -haz + hax * 0.22, pzL = hax + haz * 0.22, plL = Math.hypot(pxL, pzL) || 1;
+              const pxR = haz + hax * 0.22, pzR = -hax + haz * 0.22, plR = Math.hypot(pxR, pzR) || 1;
+              const sy = isAbyssal ? flatY : m.y + 1.5;
+              shoot(realm, m, 'moonblade', m.x, sy, m.z, pxL / plL, 0, pzL / plL, a.dmg * 0.62 * dmgMul, 19);
+              shoot(realm, m, 'moonblade', m.x, sy, m.z, pxR / plR, 0, pzR / plR, a.dmg * 0.62 * dmgMul, 19);
               realm.sound('shoot', 0.45, 1.35, m.x, m.y, m.z);
             }
-          } else if (isRegent) {
+          } else if (isFlyDive) {
             b.auxT += dt;
             if (b.auxT >= 0.14) {
               b.auxT -= 0.14;
-              const pi = RAIN_PROJ.indexOf('lightning');
+              const wakeProj = isHarrier && b.phase < 2 ? 'sandball' : 'lightning';
+              const pi = RAIN_PROJ.indexOf(wakeProj);
               b.marks.push(m.x, m.z, 0.72, pi, a.dmg * 0.78);
               sim.sink.emit({ dim: realm.dim }, ['mk', m.id, m.x, m.z, 0.72]);
             }
@@ -575,7 +613,7 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
         } else if (dash + 1 < dashes) {
           b.step = (dash + 1) * 2 + 1; b.t = 0; b.openT = 0; aim(); telegraph();
           vx = -b.ax * 2.5; vz = -b.az * 2.5;
-          if (isRegent) vy = 10;
+          if (isFlyDive) vy = 10;
           realm.sound('growl', 1, 0.55 + (dash + 1) * 0.1, m.x, m.y, m.z);
         } else { b.openT = 0; end(); }
         break;
@@ -632,6 +670,10 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
               if (qd < a.radius && Math.abs(qb.y - gy) < 2.6 && qb.onGround) strike(realm, m, q, a.dmg * dmgMul, 10);
             }
             if (a.ring && m.active) for (let i = 0; i < a.ring[1]; i++) { const an = (i / a.ring[1]) * 6.283; shoot(realm, m, a.ring[0], m.x, gy + 0.9, m.z, Math.cos(an), 0, Math.sin(an), a.dmg * 0.7 * dmgMul); }
+            if (a.floorBurn && m.active) {
+              if (b.burnT <= 0) b.burnTick = 0.45;
+              b.burnT = Math.max(b.burnT, a.floorBurn);
+            }
           }
         } else if (b.step >= 2) {
           const done = b.step - 1;
@@ -695,7 +737,10 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
         }
         telegraph();
         // arms go up while the marks gather and come down as the first strike lands
-        if (b.t < WIND.rain) wn = b.t / WIND.rain; else if (b.step === 1) { b.step = 2; b.strike = 1; }
+        if (b.t < WIND.rain) wn = b.t / WIND.rain; else if (b.step === 1) {
+          b.step = 2; b.strike = 1;
+          if (a.floorBurn) { if (b.burnT <= 0) b.burnTick = 0.45; b.burnT = Math.max(b.burnT, a.floorBurn); }
+        }
         if (b.t > 0.9 + a.n * 0.07) end();
         break;
       }
@@ -776,7 +821,7 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
           }
         } else {
           m.scale = Math.min(1, m.scale + dt * 4);
-          if (m.scale >= 1) { end(); if (m.def.key === 'b_warden' || m.def.key === 'b_hart') b.cd = 0.15; }
+          if (m.scale >= 1) { end(); if (m.def.key === 'b_warden' || m.def.key === 'b_hart' || m.def.key === 'b_abyssal') b.cd = 0.15; }
         }
         break;
       }
@@ -794,7 +839,7 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
             if (b.t <= dt * 1.5 || wn < 0.75) {
               const tilt = Math.max(-0.55, Math.min(-0.12, cdy / Math.max(dist, 8)));
               const horiz = Math.sqrt(Math.max(0.05, 1 - tilt * tilt));
-              const ang0 = Math.atan2(dx, dz) + (beams === 4 ? Math.PI * 0.25 : 0);
+              const ang0 = Math.atan2(dx, dz) + (beams >= 4 ? Math.PI / beams : 0);
               b.ax = Math.sin(ang0) * horiz; b.ay = tilt; b.az = Math.cos(ang0) * horiz;
             }
           } else if (b.t <= dt * 1.5 || wn < 0.85) { b.ax = dx / cd3; b.ay = cdy / cd3; b.az = dz / cd3; }
@@ -803,12 +848,13 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
           wn = 1; if (b.step === 0) { b.strike = 1; realm.sound('magic', 0.85, 0.45, m.x, m.y, m.z); sim.sink.emit({ dim: realm.dim }, ['k', beams > 1 ? 0.38 : 0.32]); }
           if (beams > 1) {
             const spinDir = b.phase % 2 === 1 ? 1 : -1;
-            const ang = Math.atan2(b.ax, b.az) + dt * (0.75 + b.rage * 0.45) * spinDir;
+            const spinRate = beams >= 6 ? 0.62 + b.rage * 0.36 : 0.75 + b.rage * 0.45;
+            const ang = Math.atan2(b.ax, b.az) + dt * spinRate * spinDir;
             const targetTilt = Math.max(-0.55, Math.min(-0.1, cdy / Math.max(dist, 9)));
             const ay = b.ay + (targetTilt - b.ay) * Math.min(1, dt * 2.5);
             const horiz = Math.sqrt(Math.max(0.05, 1 - ay * ay));
             b.ax = Math.sin(ang) * horiz; b.ay = ay; b.az = Math.cos(ang) * horiz;
-            const stepGap = beams >= 4 ? 0.085 : 0.065;
+            const stepGap = beams >= 6 ? 0.1 : beams >= 4 ? 0.085 : 0.065;
             const n = Math.floor((b.t - a.windup) / stepGap);
             while (b.step <= n) {
               const baseAng = Math.atan2(b.ax, b.az), h = Math.hypot(b.ax, b.az) || 1;

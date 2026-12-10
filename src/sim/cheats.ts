@@ -2,7 +2,7 @@
 import { B } from '../data/blocks';
 import { tx } from '../core/text';
 import { ITEMS, MOD_BY_KEY, TIERS } from '../data/items';
-import { BOSSES, MOBS } from '../data/mobs';
+import { ALL_BOSSES, MOBS } from '../data/mobs';
 import { Climate } from '../world/gen/climate';
 import { locate, structDim } from '../world/gen/structures';
 import { BODY_Y_MAX, BODY_Y_MIN, XZ_MAX } from '../net/protocol';
@@ -73,7 +73,7 @@ export function cheat(sim: Sim, p: SimPlayer, cmd: string): string {
     case 'kill': for (const r of sim.realms) for (const m of r.mobs.list) if (m.active && m.def.hostile) r.mobs.hurt(m, 1e6, 0, 0, 0, false, r === realm ? p : null); return tx('cmd:cleared');
     case 'spawn': if (!MOBS.has(a[1])) return tx('cmd:unknown_creature', { key: a[1] }); return mobs.spawn(a[1], b.x + 3, b.y + 1, b.z) ? tx('cmd:spawned') : tx('cmd:failed');
     // an overworld event and an overworld boss fight never run together: their creatures are both marked event
-    case 'boss': { const d = BOSSES[(num(a[1], 1, BOSSES.length, true) ?? 1) - 1]; if (p.dim === 0 && sim.events.active) sim.events.end(false); const m = mobs.spawn(d.key, b.x, b.y + 3, b.z + 8); if (m) m.boss!.altar = [b.x, b.y, b.z]; return d.name; }
+    case 'boss': { const d = findBoss(a[1]); if (p.dim === 0 && sim.events.active) sim.events.end(false); const m = mobs.spawn(d.key, b.x, b.y + 3, b.z + 8); if (m) m.boss!.altar = [b.x, b.y, b.z]; return d.name; }
     case 'flag': if (!a[1]) return 'flag <name>'; sim.addFlag(a[1]); return tx('cmd:flag');
     case 'event': if (a[1] !== 'raid' && a[1] !== 'moon' && a[1] !== 'ashen') return 'event raid|moon|ashen'; if (sim.realms[0].mobs.boss()) return 'not during a boss fight in the Overworld'; sim.events.start(a[1]); return tx('cmd:event');
     case 'dim': travel(sim, p, (num(a[1], 0, sim.realms.length - 1, true) ?? 0) as 0 | 1 | 2); return tx('cmd:travelling');
@@ -123,4 +123,15 @@ export function cheat(sim: Sim, p: SimPlayer, cmd: string): string {
     case 'standing': return standingCheat(sim, a);
     default: return tx('cmd:help');
   }
+}
+
+function findBoss(arg: string | undefined): (typeof ALL_BOSSES)[number] {
+  const idx = num(arg, 1, ALL_BOSSES.length, true);
+  if (idx !== null) return ALL_BOSSES[idx - 1];
+  const q = arg?.toLowerCase();
+  if (q) {
+    const hit = ALL_BOSSES.find((x) => x.key.toLowerCase() === q || x.key.toLowerCase().includes(q) || x.name.toLowerCase().includes(q));
+    if (hit) return hit;
+  }
+  return ALL_BOSSES[0];
 }

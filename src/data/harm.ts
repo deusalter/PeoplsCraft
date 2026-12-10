@@ -49,6 +49,8 @@ export const CREATURE_HARM: Record<string, CreatureHarm> = {
   b_colossus: C('growth', 'weight', 1), b_maw: C('stone', 'weight', 2), b_warden: C('shade', 'loose', 3, { fixed: true }),
   b_sporemother: C('fungus', 'weight', 4, { spore: 1 }), b_regent: C('pale', 'weight', 5), b_luminarch: C('crystal', 'weight', 6),
   b_hart: C('lees', 'weight', 7), b_sovereign: C('stone', 'weight', 8),
+  b_harrier: C('pale', 'edge', 5, { air: true }), b_seraph: C('crystal', 'loose', 6, { air: true }),
+  b_abyssal: C('lees', 'loose', 7, { air: true }), b_arbiter: C('stone', 'fire', 8, { air: true }),
   elder_shade: C('shade', 'loose', 3), elder_lurker: C('growth', 'weight', 1), elder_gnawer: C('stone', 'edge', 8, { plate: true }),
   elder_knight: C('fungus', 'edge', 4, { spore: 1, plate: true }), elder_stalker: C('hide', 'edge', 1), elder_thorn: C('growth', 'edge', 1),
   elder_bat: C('hide', 'edge', 5), elder_ray: C('pale', 'edge', 5, { air: true }), elder_shard: C('crystal', 'weight', 6),

@@ -8975,6 +8975,46 @@
    "namer": "nobody",
    "meaning": "states of the body",
    "why": "The pack's tab of the states of a body (docs/rpg/DESIGN.md 2.11): plain words."
+  },
+  {
+   "kind": "creature",
+   "key": "b_harrier",
+   "old": "(none; optional wing side-boss)",
+   "name": "Vāyuha",
+   "tongue": "plain",
+   "namer": "arrivals",
+   "meaning": "four-winged desert wind-harrier",
+   "why": "Optional desert aerial side-boss for the Dune Harrier Wings track."
+  },
+  {
+   "kind": "creature",
+   "key": "b_seraph",
+   "old": "(none; optional wing side-boss)",
+   "name": "Marīci",
+   "tongue": "plain",
+   "namer": "arrivals",
+   "meaning": "six-winged crystalline skyrift seraph",
+   "why": "Optional Skyrift aerial side-boss for the Prismglass Wings track."
+  },
+  {
+   "kind": "creature",
+   "key": "b_abyssal",
+   "old": "(none; post-game superboss)",
+   "name": "Kālarātri",
+   "tongue": "plain",
+   "namer": "arrivals",
+   "meaning": "void-eclipse arachnid-wraith",
+   "why": "Post-Nihān endgame superboss demanding aerial wing mobility."
+  },
+  {
+   "kind": "creature",
+   "key": "b_arbiter",
+   "old": "(none; post-game superboss)",
+   "name": "Sūryānt",
+   "tongue": "plain",
+   "namer": "arrivals",
+   "meaning": "six-winged solar cairn arbiter",
+   "why": "Apex post-Nihān endgame superboss for the Solar Cairn Wings track."
   }
  ]
 }

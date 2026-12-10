@@ -2,10 +2,10 @@
 // script built from reusable attack primitives, so a new boss is data only.
 import { tx } from '../core/text';
 import type { Drop } from './blocks';
-import { colossus } from './models/boss-colossus';
-import { hart } from './models/boss-hart';
-import { luminarch } from './models/boss-luminarch';
-import { maw, mawSeg } from './models/boss-maw';
+import { colossus } from './models/boss-colossus'; import { harrier } from './models/boss-harrier';
+import { hart } from './models/boss-hart'; import { seraph } from './models/boss-seraph';
+import { luminarch } from './models/boss-luminarch'; import { abyssal } from './models/boss-abyssal';
+import { maw, mawSeg } from './models/boss-maw'; import { arbiter } from './models/boss-arbiter';
 import { regent } from './models/boss-regent';
 import { sovereign } from './models/boss-sovereign';
 import { sporemother } from './models/boss-sporemother';
@@ -23,10 +23,10 @@ export interface SpawnRule { dim: number; biomes?: string[]; where: 'surface' | 
 
 export type Attack =
   | { t: 'charge'; speed: number; dmg: number; windup: number; dur: number; dashes?: number }
-  | { t: 'slam'; radius: number; dmg: number; windup: number; ring?: [proj: string, n: number]; waves?: number; leap?: boolean }
+  | { t: 'slam'; radius: number; dmg: number; windup: number; ring?: [proj: string, n: number]; waves?: number; leap?: boolean; floorBurn?: number }
   | { t: 'volley'; proj: string; n: number; spread: number; dmg: number; bursts?: number; gap?: number }
   | { t: 'spiral'; proj: string; arms: number; dur: number; dmg: number; spin: number; counter?: boolean }
-  | { t: 'rain'; proj: string; n: number; radius: number; dmg: number }
+  | { t: 'rain'; proj: string; n: number; radius: number; dmg: number; floorBurn?: number }
   | { t: 'ring'; proj: string; n: number; dmg: number; waves?: number }
   | { t: 'summon'; mob: string; n: number }
   | { t: 'teleport'; ringAfter?: [proj: string, n: number] }
@@ -42,7 +42,7 @@ export interface Phase { below: number; speed: number; cd: [number, number]; att
  *  `head` is a second hit volume for a head carried outside the hw / h box: [distance ahead of the centre, bottom and top above the
  *  feet, half-width]. It only takes hits; movement and contact damage keep to the main box. */
 export interface BossSpec {
-  n: number; move: 'walk' | 'hover' | 'burrow' | 'fly'; phases: Phase[]; title: string; intro: string; segments?: number;
+  n: number; optional?: boolean; move: 'walk' | 'hover' | 'burrow' | 'fly'; phases: Phase[]; title: string; intro: string; segments?: number;
   seg?: Part[]; cast?: number; spin?: [number, number]; stomp?: number; gallop?: boolean; castSound?: string;
   head?: [fwd: number, y0: number, y1: number, r: number];
 }
@@ -285,8 +285,105 @@ M.push(
 );
 export const MOBS = new Map<string, MobDef>(M.map((m) => [m.key, m]));
 export const MOB_LIST = M;
-export const BOSSES = M.filter((m) => m.boss).sort((a, b) => a.boss!.n - b.boss!.n);
+export const BOSSES = M.filter((m) => m.boss && !m.boss.optional).sort((a, b) => a.boss!.n - b.boss!.n);
 export const mob = (key: string): MobDef => { const d = MOBS.get(key); if (!d) throw new Error('unknown mob: ' + key); return d; };
+
+// optional side-bosses & endgame superbosses: separate from the eight story great feeders
+const sideBoss = (key: string, name: string, hp: number, dmg: number, def: number, hw: number, h: number, xp: number, parts: Part[], drops: Drop[], spec: Omit<BossSpec, 'optional' | 'intro'>): MobDef =>
+  ({ key, name, hp, dmg, def, speed: spec.phases[0].speed, xp, coins: [hp / 12, hp / 8], hw, h, ai: 'boss', hostile: true, parts, drops, aggro: 90, knockRes: 1, boss: { ...spec, optional: true, intro: '' }, voice: 0.25, glow: true });
+const SIDE: MobDef[] = [
+  sideBoss('b_harrier', 'Vāyuha', 2200, 32, 14, 1.5, 3.0, 950, harrier, [['scorched_core', 1, 4, 6], ['gold_bar', 1, 6, 10], ['feather', 1, 8, 14], ['greater_salve', 1, 2, 4]], {
+    n: 9, move: 'fly', cast: 2.5, title: '', phases: [
+      { below: 1, speed: 10, cd: [1.0, 1.6], attacks: [
+        { t: 'charge', speed: 26, dmg: 32, windup: 0.55, dur: 1.05, dashes: 2 },
+        { t: 'volley', proj: 'sandball', n: 7, spread: 0.6, dmg: 24, bursts: 2, gap: 0.26 },
+        { t: 'ring', proj: 'lightning', n: 14, dmg: 25, waves: 2 },
+      ] },
+      { below: 0.6, speed: 12, cd: [0.7, 1.15], attacks: [
+        { t: 'charge', speed: 31, dmg: 36, windup: 0.45, dur: 0.95, dashes: 3 },
+        { t: 'ring', proj: 'sandball', n: 16, dmg: 26, waves: 2 },
+        { t: 'spiral', proj: 'sandball', arms: 4, dur: 2.8, dmg: 26, spin: 2.1, counter: true },
+        { t: 'rain', proj: 'sandball', n: 14, radius: 11, dmg: 30 },
+      ] },
+      { below: 0.28, speed: 13.5, cd: [0.45, 0.8], attacks: [
+        { t: 'charge', speed: 36, dmg: 40, windup: 0.38, dur: 0.88, dashes: 4 },
+        { t: 'ring', proj: 'lightning', n: 16, dmg: 28, waves: 3 },
+        { t: 'spiral', proj: 'lightning', arms: 5, dur: 2.8, dmg: 28, spin: -2.4, counter: true },
+        { t: 'rain', proj: 'lightning', n: 18, radius: 12, dmg: 34 },
+      ] },
+    ] }),
+  sideBoss('b_seraph', 'Marīci', 5800, 48, 20, 1.6, 5.6, 3200, seraph, [['prism_heart', 1, 4, 6], ['aether_bar', 1, 8, 12], ['feather', 1, 10, 16], ['greater_salve', 1, 3, 5]], {
+    n: 10, move: 'hover', cast: 3.2, spin: [0.8, 2.2], title: '', phases: [
+      { below: 1, speed: 6, cd: [0.95, 1.5], attacks: [
+        { t: 'beam', proj: 'prismray', dmg: 42, windup: 0.72, dur: 2.0, beams: 2 },
+        { t: 'ring', proj: 'prismray', n: 16, dmg: 36, waves: 2 },
+        { t: 'volley', proj: 'prismray', n: 5, spread: 0.48, dmg: 38, bursts: 3, gap: 0.22 },
+        { t: 'teleport', ringAfter: ['prismray', 12] },
+      ] },
+      { below: 0.6, speed: 7.5, cd: [0.65, 1.05], attacks: [
+        { t: 'beam', proj: 'prismray', dmg: 46, windup: 0.6, dur: 2.3, beams: 4 },
+        { t: 'spiral', proj: 'prismray', arms: 5, dur: 3.0, dmg: 38, spin: 2.0, counter: true },
+        { t: 'slam', radius: 8, dmg: 48, windup: 0.62, leap: true, waves: 2, ring: ['prismray', 16] },
+        { t: 'teleport', ringAfter: ['prismray', 16] },
+      ] },
+      { below: 0.28, speed: 9, cd: [0.4, 0.75], attacks: [
+        { t: 'beam', proj: 'prismray', dmg: 50, windup: 0.48, dur: 2.6, beams: 4 },
+        { t: 'ring', proj: 'prismray', n: 22, dmg: 40, waves: 3 },
+        { t: 'spiral', proj: 'prismray', arms: 6, dur: 2.9, dmg: 40, spin: -2.4, counter: true },
+        { t: 'rain', proj: 'prismray', n: 20, radius: 12, dmg: 44 },
+      ] },
+    ] }),
+  sideBoss('b_abyssal', 'Kālarātri', 16500, 82, 34, 2.0, 6.4, 12000, abyssal, [['eclipse_ember', 1, 8, 12], ['eclipse_bar', 1, 8, 14], ['moon_sliver', 1, 6, 10], ['greater_salve', 1, 4, 6]], {
+    n: 11, move: 'hover', cast: 3.6, spin: [1.0, 2.0], title: '', phases: [
+      { below: 1, speed: 6.5, cd: [0.85, 1.35], attacks: [
+        { t: 'slam', radius: 9, dmg: 76, windup: 0.65, leap: true, waves: 2, floorBurn: 4.5, ring: ['moonblade', 16] },
+        { t: 'beam', proj: 'moonblade', dmg: 70, windup: 0.65, dur: 2.1, beams: 2 },
+        { t: 'charge', speed: 30, dmg: 78, windup: 0.48, dur: 0.95, dashes: 2 },
+        { t: 'teleport', ringAfter: ['moonblade', 14] },
+      ] },
+      { below: 0.65, speed: 8, cd: [0.6, 1.0], attacks: [
+        { t: 'beam', proj: 'moonblade', dmg: 74, windup: 0.55, dur: 2.4, beams: 4 },
+        { t: 'charge', speed: 34, dmg: 82, windup: 0.42, dur: 0.9, dashes: 3 },
+        { t: 'spiral', proj: 'moonblade', arms: 5, dur: 3.0, dmg: 64, spin: 2.1, counter: true },
+        { t: 'slam', radius: 9.5, dmg: 80, windup: 0.58, leap: true, waves: 2, floorBurn: 5.5, ring: ['moonblade', 20] },
+      ] },
+      { below: 0.30, speed: 9.5, cd: [0.38, 0.7], attacks: [
+        { t: 'beam', proj: 'moonblade', dmg: 78, windup: 0.46, dur: 2.8, beams: 4 },
+        { t: 'charge', speed: 38, dmg: 86, windup: 0.36, dur: 0.85, dashes: 3 },
+        { t: 'ring', proj: 'moonblade', n: 24, dmg: 66, waves: 3 },
+        { t: 'spiral', proj: 'moonblade', arms: 6, dur: 2.9, dmg: 66, spin: -2.5, counter: true },
+        { t: 'rain', proj: 'moonblade', n: 24, radius: 13, dmg: 72 },
+        { t: 'slam', radius: 10, dmg: 86, windup: 0.52, leap: true, waves: 2, floorBurn: 6.5, ring: ['moonblade', 24] },
+      ] },
+    ] }),
+  sideBoss('b_arbiter', 'Sūryānt', 24000, 96, 38, 2.2, 7.8, 20000, arbiter, [['cairn_heart', 1, 2, 3], ['eclipse_bar', 1, 12, 18], ['prism_bar', 1, 8, 14], ['greater_salve', 1, 5, 8]], {
+    n: 12, move: 'hover', cast: 4.5, spin: [1.1, 2.4], title: '', phases: [
+      { below: 1, speed: 6.2, cd: [0.8, 1.3], attacks: [
+        { t: 'slam', radius: 10, dmg: 88, windup: 0.65, leap: true, waves: 2, floorBurn: 4.5, ring: ['cairnstar', 18] },
+        { t: 'beam', proj: 'cairnstar', dmg: 80, windup: 0.64, dur: 2.1, beams: 2 },
+        { t: 'ring', proj: 'cairnstar', n: 20, dmg: 72, waves: 2 },
+        { t: 'volley', proj: 'cairnstar', n: 7, spread: 0.55, dmg: 74, bursts: 3, gap: 0.22 },
+      ] },
+      { below: 0.66, speed: 7.8, cd: [0.55, 0.95], attacks: [
+        { t: 'beam', proj: 'cairnstar', dmg: 86, windup: 0.54, dur: 2.5, beams: 4 },
+        { t: 'spiral', proj: 'cairnstar', arms: 6, dur: 3.1, dmg: 74, spin: 2.0, counter: true },
+        { t: 'slam', radius: 10.5, dmg: 92, windup: 0.58, leap: true, waves: 2, floorBurn: 5.5, ring: ['cairnstar', 22] },
+        { t: 'charge', speed: 30, dmg: 92, windup: 0.45, dur: 0.95, dashes: 2 },
+        { t: 'rain', proj: 'cairnstar', n: 22, radius: 13, dmg: 82 },
+      ] },
+      { below: 0.33, speed: 9.2, cd: [0.35, 0.65], attacks: [
+        { t: 'beam', proj: 'cairnstar', dmg: 92, windup: 0.46, dur: 3.0, beams: 6 },
+        { t: 'charge', speed: 36, dmg: 98, windup: 0.36, dur: 0.88, dashes: 3 },
+        { t: 'spiral', proj: 'cairnstar', arms: 7, dur: 3.0, dmg: 76, spin: -2.4, counter: true },
+        { t: 'ring', proj: 'cairnstar', n: 26, dmg: 78, waves: 3 },
+        { t: 'rain', proj: 'cairnstar', n: 28, radius: 14, dmg: 86 },
+        { t: 'slam', radius: 11, dmg: 98, windup: 0.52, leap: true, waves: 2, floorBurn: 6.5, ring: ['cairnstar', 26] },
+      ] },
+    ] }),
+];
+for (const sb of SIDE) { M.push(sb); MOBS.set(sb.key, sb); }
+export const SIDE_BOSSES = M.filter((m) => m.boss?.optional).sort((a, b) => a.boss!.n - b.boss!.n);
+export const ALL_BOSSES = M.filter((m) => m.boss).sort((a, b) => a.boss!.n - b.boss!.n);
 
 // ---- projectiles ------------------------------------------------------------------------------
 export interface ProjDef { color: number; size: number; speed: number; gravity: number; life: number; glow: number; trail?: number; pierce?: boolean }
