@@ -28,7 +28,10 @@ import { type BossVfxApi, tintOf } from './fxplay';
 import type { Session } from './session';
 
 /** Colour of the motes that gather round a boss while it winds up, by attack kind. */
-const TELEGRAPH: Record<string, number> = { charge: 0xff5a3a, slam: 0xffb03a, volley: 0x9ad0ff, spiral: 0xd0a0ff, rain: 0xff5a3a, ring: 0xffe06a, summon: 0x9aff6a, teleport: 0xffffff, beam: 0xff6af0 };
+const TELEGRAPH: Record<string, number> = {
+  charge: 0xff5a3a, slam: 0xffb03a, volley: 0x9ad0ff, spiral: 0xd0a0ff, rain: 0xff5a3a, ring: 0xffe06a, summon: 0x9aff6a, teleport: 0xffffff, beam: 0xff6af0,
+  vortex: 0xffc84a, lanceWall: 0x6af4ff, crossGrid: 0xffe06a, gravityWell: 0xd82a7a, voidRifts: 0xd82a7a, judgementPillars: 0xffd24a, solarOrbital: 0xffe478,
+};
 
 const BOSS_PROJS: ReadonlySet<ProjDef> = new Set([
   PROJECTILES.rootspike, PROJECTILES.sandball, PROJECTILES.wardenorb, PROJECTILES.sporebomb,
@@ -204,6 +207,7 @@ export class EntityStore implements Bodies, Ghosts {
   private marks: { id: number; x: number; z: number; t: number; t0: number; fresh: boolean }[] = [];
   private beamRingT = 0;
   private diveBoltT = 0;
+  private lanceRingT = 0;
 
   constructor(private g: EntityHost, models: ItemModels) {
     this.mobRender = new MobRender(g); this.dropRender = new DropRender(models); this.playerRender = new PlayerRender(models);
@@ -229,6 +233,7 @@ export class EntityStore implements Bodies, Ghosts {
     const g = this.g, w = g.world, ps = g.particles, R = Math.random;
     if (this.beamRingT > 0) this.beamRingT -= dt;
     if (this.diveBoltT > 0) this.diveBoltT -= dt;
+    if (this.lanceRingT > 0) this.lanceRingT -= dt;
     this.mobRender.tickCorpses(dt);
     for (const v of this.mobs) {
       if (!v.active) continue;
@@ -239,6 +244,130 @@ export class EntityStore implements Bodies, Ghosts {
         const f = b.fxm, cx = v.px, cz = v.pz;
         if (f & FXM.weaveDust) { const gy = groundY(w, cx, cz, g.player.y + 10); if (R() < dt * 14) ps.spawn(cx, gy + 0.1, cz, (R() - 0.5) * 3, 2 + R() * 2, (R() - 0.5) * 3, 0.6, 0.16, 0xe4d39a, 0, 10); }
         if (f & FXM.telegraph && R() < dt * 40) { const an = R() * 6.283, r = v.hw + 1.5; ps.spawn(cx + Math.cos(an) * r, v.py + R() * v.h, cz + Math.sin(an) * r, -Math.cos(an) * 3, 0.5, -Math.sin(an) * 3, 0.4, 0.14, TELEGRAPH[b.kind] ?? 0xffffff, 1, 0); }
+        // 3D charge dash-corridor telegraph runway (hugs floor for grounded bosses, aims true 3D dive vector for flyers/hoverers)
+        if (b.kind === 'charge' && b.wind > 0.05 && b.pose > 0.25 && v.open < 0.45) {
+          const spec = d.boss;
+          let dx = b.ax, dy = b.ay, dz = b.az;
+          if (Math.hypot(dx, dy, dz) < 0.05) { dx = Math.sin(v.ry); dy = 0; dz = Math.cos(v.ry); }
+          const laneLen = spec?.move === 'fly' ? 32 : 24;
+          const laneW = Math.max(2.4, v.hw * 2.1);
+          const laneCol = BOSS_BOLT_COL[d.key] ?? 0xff5a3a;
+          if (spec?.move === 'walk') {
+            if (Math.hypot(dx, dz) < 0.05) { dx = Math.sin(v.ry); dz = Math.cos(v.ry); }
+            const gy = floorNear(w, v.x, v.z, v.y);
+            g.gfx.bossVfx?.dashLane?.(v.x, gy, v.z, dx, 0, dz, laneLen, laneW, laneCol, b.wind);
+          } else {
+            g.gfx.bossVfx?.dashLane?.(v.x, v.y + v.h * 0.45, v.z, dx, dy, dz, laneLen, laneW, laneCol, b.wind);
+          }
+        }
+        // 3D slam landing-zone reticle with expanding inner fill-disc synced to impact windup
+        if (b.kind === 'slam' && b.wind > 0.05 && b.pose > 0.25) {
+          const lx = v.x + b.ax * 24, lz = v.z + b.az * 24;
+          const rad = b.ay > 0.05 ? b.ay * 16 : Math.max(6, v.hw * 4);
+          const gy = floorNear(w, lx, lz, g.player.y);
+          g.gfx.bossVfx?.slamZone?.(lx, gy, lz, rad, BOSS_BOLT_COL[d.key] ?? 0xffb03a, b.wind);
+        }
+        // Sandstorm cyclone vortex funnel + inward-swirling sand/wind embers
+        if (b.kind === 'vortex' && b.pose > 0.2) {
+          const gy = floorNear(w, v.x, v.z, g.player.y);
+          const vRad = Math.max(10, b.ay * 24);
+          const vCol = BOSS_BOLT_COL[d.key] ?? 0xffb84a;
+          g.gfx.bossVfx?.vortex?.(v.x, gy, v.z, vRad, vCol, Math.max(b.wind, 0.35));
+          if ((ps.alive ?? 0) < 2500) {
+            const cnt = (ps.alive ?? 0) < 1800 ? 4 : 2;
+            for (let i = 0; i < cnt; i++) {
+              if (R() > dt * 52) continue;
+              const an = R() * TAU;
+              const rr = vRad * (0.35 + R() * 0.65);
+              const ex = v.x + Math.cos(an) * rr, ez = v.z + Math.sin(an) * rr;
+              const ey = gy + 0.3 + R() * 6.5;
+              const swirl = 9.5 + R() * 5.5, pull = 4.2 + R() * 3.0;
+              const vx = -Math.sin(an) * swirl - Math.cos(an) * pull;
+              const vz = Math.cos(an) * swirl - Math.sin(an) * pull;
+              const glow = R() < 0.45 ? 1 : 0.25;
+              ps.spawn(ex, ey, ez, vx, 3.2 + R() * 5.2, vz, 0.55 + R() * 0.35, 0.16 + R() * 0.10, glow > 0.5 ? vCol : 0xe4c686, glow, -1.2);
+            }
+          }
+        }
+        // Abyssal gravitational singularity black hole + high-speed inward-sucking violet gravity streaks
+        if (b.kind === 'gravityWell' && b.pose > 0.2 && b.wind > 0.05) {
+          const coreY = v.y + v.h * 0.5;
+          g.gfx.bossVfx?.singularity?.(v.x, coreY, v.z, 2.2 + b.wind * 1.4, 0xd82a7a, b.wind);
+          if ((ps.alive ?? 0) < 2500) {
+            const streaks = (ps.alive ?? 0) < 1800 ? 4 : 2;
+            for (let i = 0; i < streaks; i++) {
+              if (R() > dt * 56) continue;
+              const an = R() * TAU, el = (R() - 0.32) * 1.15, ce = Math.cos(el);
+              const r = 12.0 + R() * 3.2;
+              const ox = Math.cos(an) * ce * r, oy = Math.sin(el) * r * 0.65, oz = Math.sin(an) * ce * r;
+              const len = Math.hypot(ox, oy, oz) || 1;
+              const spd = 24 + b.wind * 16;
+              const col = R() < 0.22 ? 0xffe4ff : R() < 0.6 ? 0xd82a7a : 0x8c2cff;
+              ps.spawn(v.x + ox, coreY + oy, v.z + oz, (-ox / len) * spd, (-oy / len) * spd, (-oz / len) * spd, 0.38 + R() * 0.14, 0.15 + R() * 0.08, col, 1, 0);
+            }
+          }
+        }
+        // Void Rifts: jagged 3D dimensional tear slash-plane anchored on the player along slash yaw
+        if (b.kind === 'voidRifts' && b.pose > 0.2 && b.wind > 0.05) {
+          const yaw = Math.atan2(b.ax, b.az);
+          const rgy = floorNear(w, g.player.x, g.player.z, g.player.y);
+          g.gfx.bossVfx?.rift?.(g.player.x, rgy, g.player.z, yaw, 14, 0xd82a7a, b.wind);
+          if ((ps.alive ?? 0) < 2500 && R() < dt * 42) {
+            const sOff = (R() - 0.5) * 13 * (0.25 + b.wind * 0.75);
+            const sx = g.player.x + Math.sin(yaw) * sOff, sz = g.player.z + Math.cos(yaw) * sOff;
+            ps.spawn(sx, rgy + 1.4 + R() * 1.8, sz, (R() - 0.5) * 3.5, (R() - 0.5) * 3.0, (R() - 0.5) * 3.5, 0.26 + R() * 0.14, 0.12 + R() * 0.06, R() < 0.4 ? 0xffe0ff : 0xd82a7a, 1, 0);
+          }
+        }
+        // Lance Wall: shimmering cyan/gold floating lance-spawn sparkles in an overhead crescent arc around the player + subtle ring
+        if (b.kind === 'lanceWall' && b.wind > 0.05 && b.pose > 0.2) {
+          const lCol = BOSS_BOLT_COL[d.key] ?? 0x6af4ff;
+          if (this.lanceRingT <= 0) {
+            this.lanceRingT = 0.38;
+            g.gfx.bossVfx?.ring?.(g.player.x, g.player.y + 4.2, g.player.z, 7.5 + b.wind * 2.5, lCol, 0.36);
+          }
+          if ((ps.alive ?? 0) < 2500) {
+            const baseYaw = Math.atan2(v.x - g.player.x, v.z - g.player.z);
+            const sparks = (ps.alive ?? 0) < 1800 ? 3 : 2;
+            for (let i = 0; i < sparks; i++) {
+              if (R() > dt * 48) continue;
+              const arc = baseYaw + (R() - 0.5) * 2.35;
+              const r = 5.5 + R() * 3.2;
+              const sx = g.player.x + Math.sin(arc) * r, sy = g.player.y + 3.4 + R() * 2.4, sz = g.player.z + Math.cos(arc) * r;
+              const col = R() < 0.35 ? 0xffe680 : R() < 0.75 ? lCol : 0xffffff;
+              ps.spawn(sx, sy, sz, (R() - 0.5) * 1.4, -0.6 + R() * 1.8, (R() - 0.5) * 1.4, 0.34 + R() * 0.18, 0.14 + R() * 0.07, col, 1, -0.6);
+            }
+          }
+        }
+        // Cross Grid: crisp geometric lattice focus sparks around the casting boss
+        if (b.kind === 'crossGrid' && b.wind > 0.05 && b.pose > 0.2 && (ps.alive ?? 0) < 2500 && R() < dt * 36) {
+          const gCol = BOSS_BOLT_COL[d.key] ?? 0x6af4ff;
+          const axis = (R() * 4) | 0, dist = 2.0 + R() * 5.0;
+          const gx = cx + (axis === 0 ? dist : axis === 1 ? -dist : 0);
+          const gz = cz + (axis === 2 ? dist : axis === 3 ? -dist : 0);
+          ps.spawn(gx, v.py + v.h * 0.55 + (R() - 0.5) * 1.2, gz, (cx - gx) * 0.8, 0.6 + R() * 1.2, (cz - gz) * 0.8, 0.32, 0.13, R() < 0.4 ? 0xfff4c0 : gCol, 1, 0);
+        }
+        // Judgement Pillars & Solar Orbital: blazing solar flare sparks from Sūryānt's raised arms & solar halo
+        if ((b.kind === 'judgementPillars' || b.kind === 'solarOrbital') && b.pose > 0.2 && (ps.alive ?? 0) < 2500) {
+          const rx = Math.cos(v.ry), rz = -Math.sin(v.ry);
+          const armSpan = Math.max(1.2, v.hw * 1.15 * v.scale);
+          const armY = v.py + v.h * 0.88 * v.scale;
+          const haloY = v.py + v.h * 1.14 * v.scale;
+          const sparks = (ps.alive ?? 0) < 1800 ? 4 : 2;
+          for (let i = 0; i < sparks; i++) {
+            if (R() > dt * 54) continue;
+            const col = R() < 0.32 ? 0xfffbe0 : R() < 0.72 ? 0xffc83c : 0xff7a18;
+            if (i < 2) {
+              const side = i === 0 ? 1 : -1;
+              const px = cx + rx * armSpan * side + (R() - 0.5) * 0.5;
+              const pz = cz + rz * armSpan * side + (R() - 0.5) * 0.5;
+              ps.spawn(px, armY + (R() - 0.5) * 0.5, pz, rx * side * (1.8 + R() * 2.4) + (R() - 0.5) * 1.8, 3.8 + R() * 6.5, rz * side * (1.8 + R() * 2.4) + (R() - 0.5) * 1.8, 0.42 + R() * 0.22, 0.16 + R() * 0.08, col, 1, -2.0);
+            } else {
+              const an = R() * TAU, hr = Math.max(1.3, v.hw * 1.35 * v.scale);
+              const px = cx + Math.cos(an) * hr, pz = cz + Math.sin(an) * hr;
+              ps.spawn(px, haloY + (R() - 0.5) * 0.4, pz, Math.cos(an) * (2.6 + R() * 3.4), 2.5 + R() * 5.2, Math.sin(an) * (2.6 + R() * 3.4), 0.48 + R() * 0.24, 0.17 + R() * 0.08, col, 1, -1.6);
+            }
+          }
+        }
         if (f & FXM.chargeDust && R() < dt * 40) ps.spawn(cx, v.py + 0.2, cz, (R() - 0.5) * 4, 2, (R() - 0.5) * 4, 0.5, 0.18, 0xc8c0b0, 0, 8);
         // Jīmūt & Vāyuha supersonic dive: periodic sky-to-ground 3D lightning / golden sand-lightning bolts cracking behind their wake
         if ((d.key === 'b_regent' || d.key === 'b_harrier') && b.kind === 'charge' && v.open > 0.55 && this.diveBoltT <= 0) {
@@ -717,7 +846,7 @@ export class EntityStore implements Bodies, Ghosts {
   /** Everything forgotten: a new connection, or another realm. */
   private clearNet(): void {
     const net = this.net;
-    this.marks.length = 0; this.beamRingT = 0; this.diveBoltT = 0; this.mobRender.clearCorpses();
+    this.marks.length = 0; this.beamRingT = 0; this.diveBoltT = 0; this.lanceRingT = 0; this.mobRender.clearCorpses();
     for (const v of this.mobs) v.active = false;
     for (const v of this.players) v.active = false;
     for (const v of this.projs) v.active = false;

@@ -18,6 +18,11 @@ export interface BossVfxApi {
   bolt(x: number, y: number, z: number, color: number, height?: number, width?: number, dur?: number): void;
   fissures(x: number, y: number, z: number, color: number, accent: number, lines?: number, length?: number): void;
   hazard?(x: number, y: number, z: number, radius: number, color: number, accent: number): void;
+  dashLane?(x: number, y: number, z: number, dx: number, dy: number, dz: number, length: number, width: number, color: number, progress: number): void;
+  slamZone?(x: number, y: number, z: number, radius: number, color: number, progress: number): void;
+  vortex?(x: number, y: number, z: number, radius: number, color: number, progress: number): void;
+  singularity?(x: number, y: number, z: number, radius: number, color: number, progress: number): void;
+  rift?(x: number, y: number, z: number, yaw: number, length: number, color: number, progress: number): void;
 }
 
 export interface FxHost {

@@ -1,6 +1,9 @@
 // Arena-scale procedural 3D VFX for boss encounters: expanding translucent shockwave domes,
 // ground-hugging energy rings, sky-to-ground jagged lightning / judgement pillars, sequential
-// erupting ground-fissure spikes, and sustained 3D arena floor-hazard discs. Fully pre-pooled with zero per-frame allocations.
+// erupting ground-fissure spikes, sustained 3D arena floor-hazard discs, 3D attack telegraphs
+// (charge dash-corridor runways & filling slam landing-zone reticles), and bespoke superboss
+// 3D meshes (spinning sandstorm cyclone vortex, gravitational singularity black hole, and
+// jagged dimensional rift slash-planes). Fully pre-pooled with zero per-frame allocations.
 import * as THREE from 'three';
 
 const DOME_POOL = 10;
@@ -8,6 +11,9 @@ const RING_POOL = 16;
 const BOLT_POOL = 18;
 const BOLT_SEGS = 4;
 const FISSURE_POOL = 32;
+const LANE_POOL = 4;
+const SLAM_POOL = 4;
+const RIFT_POOL = 4;
 
 const WHITE = new THREE.Color(0xffffff);
 const TMP_COL = new THREE.Color();
@@ -95,6 +101,269 @@ void main() {
 }
 `;
 
+const LANE_VERT = /* glsl */ `
+out vec2 vUv;
+void main() {
+  vUv = vec2(position.x + 0.5, position.z + 0.5);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+const LANE_FRAG = /* glsl */ `
+precision highp float;
+in vec2 vUv;
+uniform vec3 uColor;
+uniform vec3 uHot;
+uniform float uOpacity;
+uniform float uProgress;
+uniform float uTime;
+uniform float uScroll;
+uniform float uAspect;
+void main() {
+  float ax = abs(vUv.x - 0.5) * 2.0;
+  float y = vUv.y;
+  // Soft feathered fade at origin and sleek taper at far tip
+  float startFade = smoothstep(0.0, 0.055, y);
+  float tipFade = 1.0 - smoothstep(0.78, 1.0, y);
+  float env = startFade * tipFade;
+
+  // Blazing outer side-rails marking the exact lethal width of the dash
+  float rail = smoothstep(0.83, 0.93, ax) * (1.0 - smoothstep(0.975, 1.0, ax));
+  float railCore = smoothstep(0.89, 0.94, ax) * (1.0 - smoothstep(0.96, 0.995, ax));
+  float railPulse = 0.78 + 0.22 * sin(y * uAspect * 7.0 - uScroll * 5.2);
+
+  // Forward-marching V-shaped danger chevrons racing from origin toward tip
+  float cCoord = fract((y * uAspect * 0.62 + ax * 0.50) - uScroll * 0.62);
+  float chev = smoothstep(0.56, 0.83, cCoord) * (1.0 - smoothstep(0.85, 0.96, cCoord));
+  chev *= (1.0 - smoothstep(0.75, 0.89, ax));
+
+  // Filling core energy wave + leading charge-front bar + lock-on flash (> 0.75)
+  float fillMask = 1.0 - smoothstep(uProgress - 0.10, uProgress + 0.04, y);
+  float front = exp(-pow((y - uProgress) * 14.0, 2.0)) * (1.0 - smoothstep(0.84, 0.94, ax));
+  float lockAmt = smoothstep(0.74, 0.98, uProgress);
+  float flash = 0.5 + 0.5 * sin(uTime * 36.0);
+
+  float inside = 1.0 - smoothstep(0.84, 0.96, ax);
+  float baseGlow = (0.14 + 0.18 * uProgress + 0.24 * fillMask * uProgress) * inside;
+  float energy = (baseGlow + chev * (0.72 + 0.46 * uProgress) + rail * (0.98 + 0.36 * uProgress) * railPulse + front * 0.52) * env;
+  float hot = clamp(railCore * 0.94 + chev * (0.38 + 0.48 * uProgress) + front * 0.65 + lockAmt * (0.38 + 0.48 * flash), 0.0, 1.0);
+  vec3 col = mix(uColor, uHot, hot);
+  float a = clamp(energy * uOpacity * (1.0 + lockAmt * 0.34 * flash), 0.0, 1.0);
+  if (a < 0.004) discard;
+  gl_FragColor = vec4(col * a, a);
+}
+`;
+
+const SLAM_VERT = /* glsl */ `
+out vec2 vPos;
+void main() {
+  vPos = position.xz;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+const SLAM_FRAG = /* glsl */ `
+precision highp float;
+in vec2 vPos;
+uniform vec3 uColor;
+uniform vec3 uHot;
+uniform float uOpacity;
+uniform float uProgress;
+uniform float uTime;
+void main() {
+  float r = length(vPos);
+  if (r > 1.0) discard;
+  float ang = atan(vPos.y, vPos.x);
+  float rotAng = ang - uTime * 1.15;
+
+  // Crisp outer danger boundary ring at r = 1.0
+  float outerRing = smoothstep(0.88, 0.96, r) * (1.0 - smoothstep(0.985, 1.0, r));
+  float outerCore = smoothstep(0.92, 0.965, r) * (1.0 - smoothstep(0.98, 1.0, r));
+
+  // Expanding inner fill-disc whose radius matches clamp(uProgress, 0.05, 1.0) with razor-bright leading shock-edge
+  float fillR = clamp(uProgress, 0.05, 1.0);
+  float inFill = 1.0 - smoothstep(fillR - 0.025, fillR + 0.008, r);
+  float fillGrad = inFill * (0.18 + 0.36 * pow(clamp(r / fillR, 0.0, 1.0), 1.8));
+  float leadEdge = exp(-pow((r - fillR) * 26.0, 2.0));
+
+  // Subtle rotating crosshair spokes, 8 perimeter target ticks & center bullseye
+  float cross4 = pow(abs(cos(rotAng * 2.0)), 32.0);
+  float crosshair = cross4 * smoothstep(0.14, 0.24, r) * (1.0 - smoothstep(0.91, 0.97, r)) * 0.34;
+  float ticks8 = pow(abs(cos(rotAng * 4.0)), 44.0) * smoothstep(0.76, 0.82, r) * (1.0 - smoothstep(0.93, 0.97, r));
+  float centerDot = smoothstep(0.085, 0.02, r) * 0.48;
+
+  // Bright white-gold warning pulse when impact is imminent (uProgress > 0.80)
+  float warn = smoothstep(0.80, 0.98, uProgress);
+  float pulse = 0.5 + 0.5 * sin(uTime * 38.0);
+
+  float softEdge = 1.0 - smoothstep(0.975, 1.0, r);
+  float energy = (0.09 + fillGrad + leadEdge * 1.18 + outerRing * 0.95 + crosshair + ticks8 * 0.65 + centerDot) * softEdge;
+  float hot = clamp(leadEdge * 0.95 + outerCore * 0.84 + ticks8 * 0.50 + centerDot * 0.52 + warn * (0.42 + 0.50 * pulse), 0.0, 1.0);
+  vec3 col = mix(uColor, uHot, hot);
+  float a = clamp(energy * uOpacity * (1.0 + warn * 0.36 * pulse), 0.0, 1.0);
+  if (a < 0.004) discard;
+  gl_FragColor = vec4(col * a, a);
+}
+`;
+
+const VORTEX_VERT = /* glsl */ `
+out vec2 vUv;
+out vec3 vLocal;
+out vec3 vWorldN;
+out vec3 vViewDir;
+void main() {
+  vUv = uv;
+  vLocal = position;
+  vec4 wp = modelMatrix * vec4(position, 1.0);
+  vWorldN = normalize(mat3(modelMatrix) * normal);
+  vViewDir = normalize(cameraPosition - wp.xyz);
+  gl_Position = projectionMatrix * viewMatrix * wp;
+}
+`;
+
+const VORTEX_FRAG = /* glsl */ `
+precision highp float;
+in vec2 vUv;
+in vec3 vLocal;
+in vec3 vWorldN;
+in vec3 vViewDir;
+uniform vec3 uColor;
+uniform vec3 uHot;
+uniform float uOpacity;
+uniform float uProgress;
+uniform float uTime;
+void main() {
+  float y = clamp(vUv.y, 0.0, 1.0);
+  float ang = atan(vLocal.z, vLocal.x);
+  float ndv = abs(dot(normalize(vWorldN), normalize(vViewDir)));
+  float fresnel = pow(1.0 - ndv, 1.9);
+
+  // Rapidly spiraling diagonal sand/wind bands racing upward along the funnel wall
+  float speed = 1.0 + uProgress * 0.9;
+  float s1 = pow(0.5 + 0.5 * sin(ang * 5.0 - y * 18.0 - uTime * 11.5 * speed), 2.4);
+  float s2 = pow(0.5 + 0.5 * sin(ang * 10.0 - y * 31.0 - uTime * 17.0 * speed + 1.4), 3.0);
+  float grit = 0.5 + 0.5 * sin(ang * 19.0 - y * 44.0 - uTime * 23.0 * speed);
+
+  // Feathered vertical envelope + bright ground-scour contact rim
+  float botFade = smoothstep(0.0, 0.10, y);
+  float topFade = 1.0 - smoothstep(0.72, 1.0, y);
+  float env = botFade * topFade;
+  float baseScour = smoothstep(0.24, 0.0, y) * botFade * 0.9;
+
+  float bands = 0.16 + 0.54 * s1 + 0.42 * s2 + 0.14 * grit;
+  float shell = (bands * (0.45 + 0.95 * fresnel) + baseScour + fresnel * 0.68) * env;
+  float hot = clamp(s2 * 0.72 + fresnel * 0.58 + baseScour * 0.65, 0.0, 1.0);
+  vec3 col = mix(uColor, uHot, hot);
+  float a = clamp(shell * uOpacity, 0.0, 1.0);
+  if (a < 0.004) discard;
+  gl_FragColor = vec4(col * a, a);
+}
+`;
+
+const SINGULARITY_VERT = /* glsl */ `
+out vec3 vLocal;
+out vec3 vWorldN;
+out vec3 vViewDir;
+void main() {
+  vLocal = position;
+  vec4 wp = modelMatrix * vec4(position, 1.0);
+  vWorldN = normalize(mat3(modelMatrix) * normal);
+  vViewDir = normalize(cameraPosition - wp.xyz);
+  gl_Position = projectionMatrix * viewMatrix * wp;
+}
+`;
+
+const SINGULARITY_FRAG = /* glsl */ `
+precision highp float;
+in vec3 vLocal;
+in vec3 vWorldN;
+in vec3 vViewDir;
+uniform vec3 uColor;
+uniform vec3 uAccent;
+uniform float uOpacity;
+uniform float uProgress;
+uniform float uTime;
+void main() {
+  float ndv = abs(dot(normalize(vWorldN), normalize(vViewDir)));
+  // Blazing photon-sphere gravitational lensing Fresnel rim
+  float rim = pow(1.0 - ndv, 2.35);
+  float razorRim = pow(1.0 - ndv, 5.2);
+  float ang = atan(vLocal.z, vLocal.x);
+  float spinRate = 5.5 + uProgress * 12.0;
+  float warp = 0.5 + 0.5 * sin(ang * 5.0 + vLocal.y * 7.5 - uTime * spinRate);
+  float shear = 0.5 + 0.5 * cos(ang * 9.0 - vLocal.y * 11.0 + uTime * (spinRate * 1.35));
+
+  // Violent critical surge right before gravity-reversal detonation
+  float crit = smoothstep(0.76, 1.0, uProgress);
+  float strobe = 0.5 + 0.5 * sin(uTime * 46.0);
+
+  float energy = rim * (0.62 + 0.52 * warp + 0.34 * shear) + razorRim * (1.25 + 0.65 * crit * strobe);
+  float hot = clamp(razorRim * 0.95 + warp * 0.35 + crit * (0.35 + 0.45 * strobe), 0.0, 1.0);
+  vec3 col = mix(uColor, uAccent, hot);
+  float a = clamp(energy * uOpacity, 0.0, 1.0);
+  if (a < 0.004) discard;
+  gl_FragColor = vec4(col * a, a);
+}
+`;
+
+const RIFT_VERT = /* glsl */ `
+out vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+const RIFT_FRAG = /* glsl */ `
+precision highp float;
+in vec2 vUv;
+uniform vec3 uColor;
+uniform vec3 uHot;
+uniform float uOpacity;
+uniform float uProgress;
+uniform float uTime;
+uniform float uSeed;
+void main() {
+  float x = vUv.x;
+  float y = vUv.y;
+  float cx = abs(x - 0.5) * 2.0;
+
+  // Dimensional tear splits open rapidly from center outward along uProgress
+  float openSpan = clamp(0.16 + uProgress * 0.88, 0.16, 1.0);
+  float lenMask = 1.0 - smoothstep(openSpan * 0.72, openSpan, cx);
+  if (lenMask < 0.002) discard;
+
+  // Multi-harmonic jagged spatial fracture spine + secondary branch
+  float jag = 0.5
+    + 0.11 * sin(x * 15.0 + uSeed)
+    + 0.065 * sin(x * 33.0 - uSeed * 1.9 + uTime * 3.6)
+    + 0.032 * sin(x * 67.0 + uSeed * 3.1 - uTime * 11.0);
+  float fork = jag + 0.14 * sin(x * 21.0 + uSeed * 2.3) * (0.4 + 0.6 * cx);
+
+  float dMain = abs(y - jag);
+  float dFork = abs(y - fork);
+
+  float taper = pow(max(0.0, 1.0 - cx / max(openSpan, 0.001)), 0.55);
+  float crit = smoothstep(0.70, 1.0, uProgress);
+  float pulse = 0.5 + 0.5 * sin(uTime * (22.0 + 28.0 * crit) + uSeed);
+  float halfW = (0.022 + 0.065 * uProgress + 0.045 * crit * pulse) * (0.35 + 0.65 * taper);
+
+  float core = exp(-pow(dMain / max(0.006, halfW * 0.34), 2.0));
+  float body = exp(-pow(dMain / max(0.014, halfW * 1.15), 2.0));
+  float aura = exp(-pow(dMain / max(0.045, halfW * 3.1), 1.6)) * 0.62;
+  float branch = exp(-pow(dFork / max(0.009, halfW * 0.42), 2.0)) * 0.48 * smoothstep(0.25, 0.9, uProgress);
+  float crackle = 0.78 + 0.22 * sin(x * 52.0 - uTime * 24.0 + uSeed);
+
+  float edgeY = smoothstep(0.0, 0.08, y) * (1.0 - smoothstep(0.92, 1.0, y));
+  float energy = (core * 1.45 + body * 0.95 + aura + branch) * crackle * lenMask * edgeY;
+  float hot = clamp(core * 0.95 + branch * 0.45 + crit * (0.35 + 0.45 * pulse), 0.0, 1.0);
+  vec3 col = mix(uColor, uHot, hot);
+  float a = clamp(energy * uOpacity * (1.0 + crit * 0.42 * pulse), 0.0, 1.0);
+  if (a < 0.004) discard;
+  gl_FragColor = vec4(col * a, a);
+}
+`;
+
 interface DomeSlot {
   group: THREE.Group;
   shell: THREE.Mesh;
@@ -164,6 +433,95 @@ interface HazardSlot {
   curRadius: number;
 }
 
+interface DashLaneSlot {
+  mesh: THREE.Mesh;
+  mat: THREE.ShaderMaterial;
+  active: boolean;
+  sustain: number;
+  fade: number;
+  alpha: number;
+  progress: number;
+  scroll: number;
+  ox: number;
+  oy: number;
+  oz: number;
+}
+
+interface SlamZoneSlot {
+  group: THREE.Group;
+  disc: THREE.Mesh;
+  discMat: THREE.ShaderMaterial;
+  ring: THREE.Mesh;
+  ringMat: THREE.MeshBasicMaterial;
+  active: boolean;
+  sustain: number;
+  fade: number;
+  alpha: number;
+  progress: number;
+  radius: number;
+  curRadius: number;
+  tx: number;
+  ty: number;
+  tz: number;
+}
+
+interface VortexSlot {
+  group: THREE.Group;
+  funnel: THREE.Mesh;
+  funnelMat: THREE.ShaderMaterial;
+  ringLow: THREE.Mesh;
+  ringLowMat: THREE.MeshBasicMaterial;
+  ringHigh: THREE.Mesh;
+  ringHighMat: THREE.MeshBasicMaterial;
+  active: boolean;
+  sustain: number;
+  fade: number;
+  alpha: number;
+  progress: number;
+  radius: number;
+  curRadius: number;
+}
+
+interface SingularitySlot {
+  group: THREE.Group;
+  coreGroup: THREE.Group;
+  core: THREE.Mesh;
+  coreMat: THREE.MeshBasicMaterial;
+  halo: THREE.Mesh;
+  haloMat: THREE.ShaderMaterial;
+  diskPivot1: THREE.Group;
+  disk1: THREE.Mesh;
+  disk1Mat: THREE.MeshBasicMaterial;
+  diskPivot2: THREE.Group;
+  disk2: THREE.Mesh;
+  disk2Mat: THREE.MeshBasicMaterial;
+  active: boolean;
+  sustain: number;
+  fade: number;
+  alpha: number;
+  progress: number;
+  radius: number;
+  curRadius: number;
+  spin1: number;
+  spin2: number;
+}
+
+interface RiftSlot {
+  mesh: THREE.Mesh;
+  mat: THREE.ShaderMaterial;
+  active: boolean;
+  sustain: number;
+  fade: number;
+  alpha: number;
+  progress: number;
+  yaw: number;
+  length: number;
+  tx: number;
+  ty: number;
+  tz: number;
+  seed: number;
+}
+
 /** Deterministic cheap hash in [-1, 1] for lightning segment jitter without allocations. */
 function jitter(seed: number, idx: number, step: number): number {
   const v = Math.sin(seed * 12.9898 + idx * 78.233 + step * 37.719) * 43758.5453;
@@ -183,12 +541,26 @@ export class BossVfx {
   private spikeInnerGeo: THREE.ConeGeometry;
   private hazardDiscGeo: THREE.CircleGeometry;
   private hazardRingGeo: THREE.TorusGeometry;
+  private laneGeo: THREE.PlaneGeometry;
+  private slamDiscGeo: THREE.CircleGeometry;
+  private slamRingGeo: THREE.TorusGeometry;
+  private vortexConeGeo: THREE.CylinderGeometry;
+  private vortexRingGeo: THREE.TorusGeometry;
+  private singularityCoreGeo: THREE.SphereGeometry;
+  private singularityHaloGeo: THREE.SphereGeometry;
+  private singularityRingGeo: THREE.TorusGeometry;
+  private riftGeo: THREE.PlaneGeometry;
 
   private domes: DomeSlot[] = [];
   private rings: RingSlot[] = [];
   private bolts: BoltSlot[] = [];
   private fissuresPool: FissureSlot[] = [];
   private hazardSlot: HazardSlot;
+  private lanes: DashLaneSlot[] = [];
+  private slams: SlamZoneSlot[] = [];
+  private vortexSlot: VortexSlot;
+  private singularitySlot: SingularitySlot;
+  private rifts: RiftSlot[] = [];
 
   constructor() {
     this.group.renderOrder = 8;
@@ -212,6 +584,23 @@ export class BossVfx {
     this.hazardDiscGeo = new THREE.CircleGeometry(1, 36);
     this.hazardDiscGeo.rotateX(-Math.PI / 2);
     this.hazardRingGeo = new THREE.TorusGeometry(1, 0.12, 8, 36);
+
+    this.laneGeo = new THREE.PlaneGeometry(1, 1);
+    this.laneGeo.rotateX(-Math.PI / 2);
+    this.slamDiscGeo = new THREE.CircleGeometry(1, 36);
+    this.slamDiscGeo.rotateX(-Math.PI / 2);
+    this.slamRingGeo = new THREE.TorusGeometry(1, 0.10, 8, 36);
+
+    this.vortexConeGeo = new THREE.CylinderGeometry(1, 0.22, 1, 24, 1, true);
+    this.vortexConeGeo.translate(0, 0.5, 0);
+    this.vortexRingGeo = new THREE.TorusGeometry(1, 0.085, 8, 32);
+
+    this.singularityCoreGeo = new THREE.SphereGeometry(1, 20, 16);
+    this.singularityHaloGeo = new THREE.SphereGeometry(1.18, 20, 16);
+    this.singularityRingGeo = new THREE.TorusGeometry(1.75, 0.09, 8, 32);
+
+    this.riftGeo = new THREE.PlaneGeometry(1, 1);
+    this.riftGeo.rotateY(Math.PI / 2);
 
     // 1. Domes pool (10)
     for (let i = 0; i < DOME_POOL; i++) {
@@ -412,6 +801,248 @@ export class BossVfx {
       group: hGroup, disc: hDisc, discMat: hDiscMat, ring: hRing, ringMat: hRingMat,
       active: false, sustain: 0, fade: 0, alpha: 0, radius: 22, curRadius: 22,
     };
+
+    // 6. Charge dash-corridor telegraph runways pool (4)
+    for (let i = 0; i < LANE_POOL; i++) {
+      const mat = new THREE.ShaderMaterial({
+        vertexShader: LANE_VERT,
+        fragmentShader: LANE_FRAG,
+        side: THREE.DoubleSide,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        toneMapped: false,
+        uniforms: {
+          uColor: { value: new THREE.Color(0xff5a3a) },
+          uHot: { value: new THREE.Color(0xfff6d8) },
+          uOpacity: { value: 0 },
+          uProgress: { value: 0 },
+          uTime: { value: 0 },
+          uScroll: { value: 0 },
+          uAspect: { value: 6 },
+        },
+      });
+      const mesh = new THREE.Mesh(this.laneGeo, mat);
+      mesh.rotation.order = 'YXZ';
+      mesh.visible = false;
+      mesh.frustumCulled = false;
+      mesh.renderOrder = 8;
+      this.group.add(mesh);
+      this.lanes.push({
+        mesh, mat, active: false, sustain: 0, fade: 0, alpha: 0, progress: 0, scroll: 0, ox: 0, oy: 0, oz: 0,
+      });
+    }
+
+    // 7. Slam landing-zone reticle pool (4)
+    for (let i = 0; i < SLAM_POOL; i++) {
+      const group = new THREE.Group();
+      group.visible = false;
+      const discMat = new THREE.ShaderMaterial({
+        vertexShader: SLAM_VERT,
+        fragmentShader: SLAM_FRAG,
+        side: THREE.DoubleSide,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        toneMapped: false,
+        uniforms: {
+          uColor: { value: new THREE.Color(0xffb03a) },
+          uHot: { value: new THREE.Color(0xfff4c0) },
+          uOpacity: { value: 0 },
+          uProgress: { value: 0 },
+          uTime: { value: 0 },
+        },
+      });
+      const disc = new THREE.Mesh(this.slamDiscGeo, discMat);
+      disc.frustumCulled = false;
+      disc.renderOrder = 8;
+
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        toneMapped: false,
+      });
+      const ring = new THREE.Mesh(this.slamRingGeo, ringMat);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = 0.03;
+      ring.frustumCulled = false;
+      ring.renderOrder = 8;
+
+      group.add(disc, ring);
+      this.group.add(group);
+      this.slams.push({
+        group, disc, discMat, ring, ringMat,
+        active: false, sustain: 0, fade: 0, alpha: 0, progress: 0, radius: 8, curRadius: 8, tx: 0, ty: 0, tz: 0,
+      });
+    }
+
+    // 8. Spinning sandstorm cyclone vortex funnel + 2 stacked spinning dust-vortex rings (single pooled slot)
+    const vGroup = new THREE.Group();
+    vGroup.visible = false;
+    const vFunnelMat = new THREE.ShaderMaterial({
+      vertexShader: VORTEX_VERT,
+      fragmentShader: VORTEX_FRAG,
+      side: THREE.DoubleSide,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      toneMapped: false,
+      uniforms: {
+        uColor: { value: new THREE.Color(0xffb84a) },
+        uHot: { value: new THREE.Color(0xfff4c8) },
+        uOpacity: { value: 0 },
+        uProgress: { value: 0 },
+        uTime: { value: 0 },
+      },
+    });
+    const vFunnel = new THREE.Mesh(this.vortexConeGeo, vFunnelMat);
+    vFunnel.frustumCulled = false;
+    vFunnel.renderOrder = 8;
+
+    const vRingLowMat = new THREE.MeshBasicMaterial({
+      color: 0xffc84a,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      toneMapped: false,
+    });
+    const vRingLow = new THREE.Mesh(this.vortexRingGeo, vRingLowMat);
+    vRingLow.rotation.x = Math.PI / 2;
+    vRingLow.position.y = 0.45;
+    vRingLow.frustumCulled = false;
+    vRingLow.renderOrder = 8;
+
+    const vRingHighMat = new THREE.MeshBasicMaterial({
+      color: 0xffe8a0,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      toneMapped: false,
+    });
+    const vRingHigh = new THREE.Mesh(this.vortexRingGeo, vRingHighMat);
+    vRingHigh.rotation.x = Math.PI / 2;
+    vRingHigh.position.y = 7.5;
+    vRingHigh.frustumCulled = false;
+    vRingHigh.renderOrder = 8;
+
+    vGroup.add(vFunnel, vRingLow, vRingHigh);
+    this.group.add(vGroup);
+    this.vortexSlot = {
+      group: vGroup, funnel: vFunnel, funnelMat: vFunnelMat,
+      ringLow: vRingLow, ringLowMat: vRingLowMat, ringHigh: vRingHigh, ringHighMat: vRingHighMat,
+      active: false, sustain: 0, fade: 0, alpha: 0, progress: 0, radius: 14, curRadius: 14,
+    };
+
+    // 9. Gravitational singularity black hole + Fresnel halo + 2 counter-tilted accretion disks (single pooled slot)
+    const sGroup = new THREE.Group();
+    sGroup.visible = false;
+    const sCoreGroup = new THREE.Group();
+
+    const sCoreMat = new THREE.MeshBasicMaterial({
+      color: 0x020105,
+      transparent: false,
+      depthWrite: true,
+      blending: THREE.NormalBlending,
+      toneMapped: false,
+    });
+    const sCore = new THREE.Mesh(this.singularityCoreGeo, sCoreMat);
+    sCore.frustumCulled = false;
+    sCore.renderOrder = 7;
+
+    const sHaloMat = new THREE.ShaderMaterial({
+      vertexShader: SINGULARITY_VERT,
+      fragmentShader: SINGULARITY_FRAG,
+      side: THREE.DoubleSide,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      toneMapped: false,
+      uniforms: {
+        uColor: { value: new THREE.Color(0xd82a7a) },
+        uAccent: { value: new THREE.Color(0x9a3aff) },
+        uOpacity: { value: 0 },
+        uProgress: { value: 0 },
+        uTime: { value: 0 },
+      },
+    });
+    const sHalo = new THREE.Mesh(this.singularityHaloGeo, sHaloMat);
+    sHalo.frustumCulled = false;
+    sHalo.renderOrder = 9;
+
+    const sDiskPivot1 = new THREE.Group();
+    sDiskPivot1.rotation.set(Math.PI * 0.42, 0, 0.28);
+    const sDisk1Mat = new THREE.MeshBasicMaterial({
+      color: 0xd82a7a,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      toneMapped: false,
+    });
+    const sDisk1 = new THREE.Mesh(this.singularityRingGeo, sDisk1Mat);
+    sDisk1.frustumCulled = false;
+    sDisk1.renderOrder = 9;
+    sDiskPivot1.add(sDisk1);
+
+    const sDiskPivot2 = new THREE.Group();
+    sDiskPivot2.rotation.set(Math.PI * 0.58, 0.45, -0.34);
+    const sDisk2Mat = new THREE.MeshBasicMaterial({
+      color: 0x9a3aff,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      toneMapped: false,
+    });
+    const sDisk2 = new THREE.Mesh(this.singularityRingGeo, sDisk2Mat);
+    sDisk2.frustumCulled = false;
+    sDisk2.renderOrder = 9;
+    sDiskPivot2.add(sDisk2);
+
+    sCoreGroup.add(sCore, sHalo, sDiskPivot1, sDiskPivot2);
+    sGroup.add(sCoreGroup);
+    this.group.add(sGroup);
+    this.singularitySlot = {
+      group: sGroup, coreGroup: sCoreGroup, core: sCore, coreMat: sCoreMat, halo: sHalo, haloMat: sHaloMat,
+      diskPivot1: sDiskPivot1, disk1: sDisk1, disk1Mat: sDisk1Mat,
+      diskPivot2: sDiskPivot2, disk2: sDisk2, disk2Mat: sDisk2Mat,
+      active: false, sustain: 0, fade: 0, alpha: 0, progress: 0, radius: 2.6, curRadius: 2.6, spin1: 0, spin2: 0,
+    };
+
+    // 10. Jagged 3D dimensional tear slash-planes pool (4)
+    for (let i = 0; i < RIFT_POOL; i++) {
+      const mat = new THREE.ShaderMaterial({
+        vertexShader: RIFT_VERT,
+        fragmentShader: RIFT_FRAG,
+        side: THREE.DoubleSide,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        toneMapped: false,
+        uniforms: {
+          uColor: { value: new THREE.Color(0xd82a7a) },
+          uHot: { value: new THREE.Color(0xfff0ff) },
+          uOpacity: { value: 0 },
+          uProgress: { value: 0 },
+          uTime: { value: 0 },
+          uSeed: { value: i * 1.73 + 0.5 },
+        },
+      });
+      const mesh = new THREE.Mesh(this.riftGeo, mat);
+      mesh.visible = false;
+      mesh.frustumCulled = false;
+      mesh.renderOrder = 9;
+      this.group.add(mesh);
+      this.rifts.push({
+        mesh, mat, active: false, sustain: 0, fade: 0, alpha: 0, progress: 0,
+        yaw: 0, length: 14, tx: 0, ty: 0, tz: 0, seed: i * 1.73 + 0.5,
+      });
+    }
   }
 
   private allocDome(): DomeSlot {
@@ -590,6 +1221,207 @@ export class BossVfx {
     h.ringMat.color.setHex(accent).lerp(TMP_COL.setHex(color), 0.3).multiplyScalar(2.85);
   }
 
+  private matchLane(x: number, y: number, z: number): DashLaneSlot {
+    let best: DashLaneSlot | null = null;
+    let bestD2 = 64;
+    for (let i = 0; i < this.lanes.length; i++) {
+      const s = this.lanes[i];
+      if (!s.active || s.sustain <= 0) continue;
+      const dx = s.ox - x, dy = s.oy - y, dz = s.oz - z;
+      const d2 = dx * dx + dy * dy + dz * dz;
+      if (d2 < bestD2) { bestD2 = d2; best = s; }
+    }
+    if (best) return best;
+    for (let i = 0; i < this.lanes.length; i++) if (!this.lanes[i].active) return this.lanes[i];
+    let steal = this.lanes[0];
+    for (let i = 1; i < this.lanes.length; i++) if (this.lanes[i].sustain + this.lanes[i].fade < steal.sustain + steal.fade) steal = this.lanes[i];
+    return steal;
+  }
+
+  private matchSlam(x: number, z: number): SlamZoneSlot {
+    let best: SlamZoneSlot | null = null;
+    let bestD2 = 64;
+    for (let i = 0; i < this.slams.length; i++) {
+      const s = this.slams[i];
+      if (!s.active || s.sustain <= 0) continue;
+      const dx = s.tx - x, dz = s.tz - z;
+      const d2 = dx * dx + dz * dz;
+      if (d2 < bestD2) { bestD2 = d2; best = s; }
+    }
+    if (best) return best;
+    for (let i = 0; i < this.slams.length; i++) if (!this.slams[i].active) return this.slams[i];
+    let steal = this.slams[0];
+    for (let i = 1; i < this.slams.length; i++) if (this.slams[i].sustain + this.slams[i].fade < steal.sustain + steal.fade) steal = this.slams[i];
+    return steal;
+  }
+
+  /** Sustained 3D charge dash-corridor telegraph runway with forward-marching chevrons, outer side-rails & lock-on flash. */
+  dashLane(x: number, y: number, z: number, dx: number, dy: number, dz: number, length: number, width: number, color: number, progress: number): void {
+    const s = this.matchLane(x, y, z);
+    const len = Math.max(2, length);
+    const w = Math.max(0.8, width);
+    const dl = Math.hypot(dx, dy, dz);
+    const nx = dl > 1e-4 ? dx / dl : 0;
+    const ny = dl > 1e-4 ? dy / dl : 0;
+    const nz = dl > 1e-4 ? dz / dl : 1;
+    const horiz = Math.hypot(nx, nz);
+    const yaw = horiz > 1e-4 ? Math.atan2(nx, nz) : 0;
+    const pitched = Math.abs(ny) >= 0.04;
+    const pitch = pitched ? -Math.atan2(ny, horiz) : 0;
+    const baseY = pitched ? y : y + 0.16;
+    const p = Math.max(0, Math.min(1, progress));
+
+    if (!s.active) {
+      s.active = true;
+      s.alpha = 0.18;
+      s.scroll = 0;
+      s.mesh.visible = true;
+    }
+    s.sustain = 0.14;
+    s.fade = 0.18;
+    s.progress = p;
+    s.ox = x;
+    s.oy = y;
+    s.oz = z;
+
+    s.mesh.position.set(x + nx * len * 0.5, baseY + ny * len * 0.5, z + nz * len * 0.5);
+    s.mesh.rotation.set(pitch, yaw, 0, 'YXZ');
+    s.mesh.scale.set(w, 1, len);
+
+    (s.mat.uniforms.uColor.value as THREE.Color).setHex(color).multiplyScalar(2.4);
+    (s.mat.uniforms.uHot.value as THREE.Color).copy(WHITE).lerp(TMP_COL.setHex(color), 0.16).multiplyScalar(3.4);
+    s.mat.uniforms.uAspect.value = len / w;
+    s.mat.uniforms.uProgress.value = p;
+  }
+
+  /** Sustained 3D slam landing-zone reticle: outer danger boundary ring + expanding inner fill-disc synced to impact. */
+  slamZone(x: number, y: number, z: number, radius: number, color: number, progress: number): void {
+    const s = this.matchSlam(x, z);
+    const rad = Math.max(1.5, radius);
+    const p = Math.max(0, Math.min(1, progress));
+    const warn = Math.max(0, Math.min(1, (p - 0.8) / 0.2));
+
+    if (!s.active) {
+      s.active = true;
+      s.alpha = 0.18;
+      s.curRadius = rad;
+      s.group.visible = true;
+    }
+    s.sustain = 0.14;
+    s.fade = 0.15;
+    s.progress = p;
+    s.radius = rad;
+    s.tx = x;
+    s.ty = y;
+    s.tz = z;
+
+    s.group.position.set(x, y + 0.16, z);
+    (s.discMat.uniforms.uColor.value as THREE.Color).setHex(color).multiplyScalar(2.35);
+    (s.discMat.uniforms.uHot.value as THREE.Color).setHex(0xfff4c0).lerp(TMP_COL.setHex(color), 0.15 * (1 - warn)).multiplyScalar(3.3);
+    s.discMat.uniforms.uProgress.value = p;
+    s.ringMat.color.setHex(color).lerp(TMP_COL.setHex(0xfff4c0), 0.32 + warn * 0.58).multiplyScalar(2.9);
+  }
+
+  /** Sustained 3D spinning sandstorm cyclone funnel + 2 stacked spinning dust-vortex rings (0.16s sustain, 0.3s fade). */
+  vortex(x: number, y: number, z: number, radius: number, color: number, progress: number): void {
+    const v = this.vortexSlot;
+    const rad = Math.max(4, radius);
+    const p = Math.max(0, Math.min(1, progress));
+    if (!v.active) {
+      v.active = true;
+      v.alpha = 0.14;
+      v.curRadius = Math.max(4, rad * 0.45);
+      v.group.visible = true;
+    }
+    v.sustain = 0.16;
+    v.fade = 0.3;
+    v.progress = p;
+    v.radius = rad;
+    v.group.position.set(x, y + 0.08, z);
+
+    (v.funnelMat.uniforms.uColor.value as THREE.Color).setHex(color).multiplyScalar(2.25);
+    (v.funnelMat.uniforms.uHot.value as THREE.Color).setHex(0xfff4c8).lerp(TMP_COL.setHex(color), 0.18).multiplyScalar(3.2);
+    v.funnelMat.uniforms.uProgress.value = p;
+    v.ringLowMat.color.setHex(color).lerp(WHITE, 0.22).multiplyScalar(2.7);
+    v.ringHighMat.color.setHex(0xfff0b8).lerp(TMP_COL.setHex(color), 0.42).multiplyScalar(2.5);
+  }
+
+  /** Sustained 3D gravitational singularity: pitch-black event horizon, Fresnel accretion halo & 2 counter-tilted disks. */
+  singularity(x: number, y: number, z: number, radius: number, color: number, progress: number): void {
+    const s = this.singularitySlot;
+    const rad = Math.max(0.8, radius);
+    const p = Math.max(0, Math.min(1, progress));
+    if (!s.active) {
+      s.active = true;
+      s.alpha = 0.2;
+      s.curRadius = rad;
+      s.spin1 = 0;
+      s.spin2 = 0;
+      s.group.visible = true;
+    }
+    s.sustain = 0.16;
+    s.fade = 0.15;
+    s.progress = p;
+    s.radius = rad;
+    s.group.position.set(x, y, z);
+
+    const crit = Math.max(0, Math.min(1, (p - 0.78) / 0.22));
+    (s.haloMat.uniforms.uColor.value as THREE.Color).setHex(color).multiplyScalar(2.8);
+    (s.haloMat.uniforms.uAccent.value as THREE.Color).setHex(0x9a3aff).lerp(WHITE, 0.25 + crit * 0.65).multiplyScalar(3.6);
+    s.haloMat.uniforms.uProgress.value = p;
+    s.disk1Mat.color.setHex(color).lerp(WHITE, 0.18 + crit * 0.48).multiplyScalar(3.1);
+    s.disk2Mat.color.setHex(0x8e38ff).lerp(WHITE, 0.22 + crit * 0.52).multiplyScalar(3.2);
+  }
+
+  private matchRift(x: number, z: number, yaw: number): RiftSlot {
+    let best: RiftSlot | null = null;
+    let bestD2 = 25;
+    for (let i = 0; i < this.rifts.length; i++) {
+      const s = this.rifts[i];
+      if (!s.active || s.sustain <= 0) continue;
+      if (Math.abs(Math.sin(s.yaw - yaw)) > 0.28) continue;
+      const dx = s.tx - x, dz = s.tz - z;
+      const d2 = dx * dx + dz * dz;
+      if (d2 < bestD2) { bestD2 = d2; best = s; }
+    }
+    if (best) return best;
+    for (let i = 0; i < this.rifts.length; i++) if (!this.rifts[i].active) return this.rifts[i];
+    let steal = this.rifts[0];
+    for (let i = 1; i < this.rifts.length; i++) if (this.rifts[i].sustain + this.rifts[i].fade < steal.sustain + steal.fade) steal = this.rifts[i];
+    return steal;
+  }
+
+  /** Sustained 3D jagged vertical dimensional tear slash-plane splitting open along progress. */
+  rift(x: number, y: number, z: number, yaw: number, length: number, color: number, progress: number): void {
+    const s = this.matchRift(x, z, yaw);
+    const len = Math.max(3, length);
+    const p = Math.max(0, Math.min(1, progress));
+    if (!s.active) {
+      s.active = true;
+      s.alpha = 0.24;
+      s.seed = Math.random() * 100;
+      s.mat.uniforms.uSeed.value = s.seed;
+      s.mesh.visible = true;
+    }
+    s.sustain = 0.15;
+    s.fade = 0.18;
+    s.progress = p;
+    s.yaw = yaw;
+    s.length = len;
+    s.tx = x;
+    s.ty = y;
+    s.tz = z;
+
+    s.mesh.position.set(x, y + 2.2, z);
+    s.mesh.rotation.set(0, yaw, 0);
+    s.mesh.scale.set(1, 4.4, len);
+
+    const crit = Math.max(0, Math.min(1, (p - 0.72) / 0.28));
+    (s.mat.uniforms.uColor.value as THREE.Color).setHex(color).multiplyScalar(2.75);
+    (s.mat.uniforms.uHot.value as THREE.Color).setHex(0xffd8ff).lerp(WHITE, 0.35 + crit * 0.65).multiplyScalar(3.8);
+    s.mat.uniforms.uProgress.value = p;
+  }
+
   /** Advance all active 3D VFX animations (called once per frame). */
   update(dt: number, time: number): void {
     if (dt <= 0) return;
@@ -751,6 +1583,192 @@ export class BossVfx {
         h.ringMat.opacity = 0.92 * effAlpha * pulse;
       }
     }
+
+    // 6. Charge dash-corridor runways (0.14s sustain, 0.18s crisp fade-out)
+    for (let i = 0; i < this.lanes.length; i++) {
+      const s = this.lanes[i];
+      if (!s.active) continue;
+      let effAlpha = s.alpha;
+      if (s.sustain > 0) {
+        s.sustain = Math.max(0, s.sustain - dt);
+        s.fade = 0.18;
+        s.alpha = Math.min(1, s.alpha + dt * 9.0);
+        effAlpha = s.alpha;
+      } else {
+        s.fade -= dt;
+        if (s.fade <= 0) {
+          s.active = false;
+          s.alpha = 0;
+          s.mesh.visible = false;
+          continue;
+        }
+        const fk = s.fade / 0.18;
+        effAlpha = s.alpha * fk * fk;
+      }
+      s.scroll += dt * (3.2 + s.progress * 5.8);
+      s.mat.uniforms.uTime.value = time;
+      s.mat.uniforms.uScroll.value = s.scroll;
+      s.mat.uniforms.uProgress.value = s.progress;
+      s.mat.uniforms.uOpacity.value = 0.90 * effAlpha;
+    }
+
+    // 7. Slam landing-zone reticles (0.14s sustain, 0.15s crisp fade-out into impact explosion)
+    for (let i = 0; i < this.slams.length; i++) {
+      const s = this.slams[i];
+      if (!s.active) continue;
+      let effAlpha = s.alpha;
+      if (s.sustain > 0) {
+        s.sustain = Math.max(0, s.sustain - dt);
+        s.fade = 0.15;
+        s.alpha = Math.min(1, s.alpha + dt * 9.0);
+        s.curRadius += (s.radius - s.curRadius) * Math.min(1, dt * 14);
+        effAlpha = s.alpha;
+      } else {
+        s.fade -= dt;
+        if (s.fade <= 0) {
+          s.active = false;
+          s.alpha = 0;
+          s.group.visible = false;
+          continue;
+        }
+        const fk = s.fade / 0.15;
+        effAlpha = s.alpha * fk * fk;
+      }
+      const warn = Math.max(0, Math.min(1, (s.progress - 0.8) / 0.2));
+      const pulse = 0.5 + 0.5 * Math.sin(time * 38);
+      s.disc.scale.set(s.curRadius, 1, s.curRadius);
+      s.discMat.uniforms.uTime.value = time;
+      s.discMat.uniforms.uProgress.value = s.progress;
+      s.discMat.uniforms.uOpacity.value = 0.88 * effAlpha;
+      s.ring.scale.set(s.curRadius, s.curRadius, (0.75 + 0.45 * s.progress + 0.35 * warn * pulse) * (0.45 + 0.55 * effAlpha));
+      s.ring.rotation.z = time * (0.65 + s.progress * 1.1);
+      s.ringMat.opacity = Math.min(1, (0.86 + 0.14 * pulse) * effAlpha);
+    }
+
+    // 8. Spinning sandstorm cyclone vortex (0.16s sustain, 0.3s smooth fade)
+    const v = this.vortexSlot;
+    if (v.active) {
+      let effAlpha = v.alpha;
+      if (v.sustain > 0) {
+        v.sustain = Math.max(0, v.sustain - dt);
+        v.fade = 0.3;
+        v.alpha = Math.min(1, v.alpha + dt * 7.5);
+        v.curRadius += (v.radius - v.curRadius) * Math.min(1, dt * 8.5);
+        effAlpha = v.alpha;
+      } else {
+        v.fade -= dt;
+        if (v.fade <= 0) {
+          v.active = false;
+          v.alpha = 0;
+          v.group.visible = false;
+        } else {
+          const fk = v.fade / 0.3;
+          effAlpha = v.alpha * fk * fk;
+        }
+      }
+      if (v.active) {
+        const funnelR = v.curRadius * 0.62;
+        const funnelH = Math.min(26, Math.max(14, v.curRadius * 1.12));
+        const pulse = 0.90 + 0.10 * Math.sin(time * 9.5);
+        v.funnel.scale.set(funnelR, funnelH, funnelR);
+        v.funnel.rotation.y = time * (3.6 + v.progress * 3.2);
+        v.funnelMat.uniforms.uTime.value = time;
+        v.funnelMat.uniforms.uProgress.value = v.progress;
+        v.funnelMat.uniforms.uOpacity.value = 0.84 * effAlpha * pulse;
+
+        const rLow = v.curRadius * (0.46 + 0.04 * Math.sin(time * 7.5));
+        v.ringLow.position.y = 0.45 + 0.22 * Math.sin(time * 5.2);
+        v.ringLow.scale.set(rLow, rLow, (1.4 + 0.4 * v.progress) * (0.5 + 0.5 * effAlpha));
+        v.ringLow.rotation.set(Math.PI / 2 + Math.sin(time * 3.4) * 0.07, Math.cos(time * 2.9) * 0.07, time * (5.2 + v.progress * 4.5));
+        v.ringLowMat.opacity = 0.78 * effAlpha * pulse;
+
+        const rHigh = v.curRadius * (0.72 + 0.05 * Math.cos(time * 6.4));
+        v.ringHigh.position.y = funnelH * 0.46 + 0.6 * Math.cos(time * 4.1);
+        v.ringHigh.scale.set(rHigh, rHigh, (1.15 + 0.35 * v.progress) * (0.5 + 0.5 * effAlpha));
+        v.ringHigh.rotation.set(Math.PI / 2 + Math.cos(time * 2.7) * 0.12, Math.sin(time * 3.1) * 0.12, -time * (6.4 + v.progress * 5.2));
+        v.ringHighMat.opacity = 0.68 * effAlpha * pulse;
+      }
+    }
+
+    // 9. Gravitational singularity black hole (0.16s sustain, rapid 0.15s implosion collapse)
+    const sg = this.singularitySlot;
+    if (sg.active) {
+      let effAlpha = sg.alpha;
+      let collapseK = 1;
+      if (sg.sustain > 0) {
+        sg.sustain = Math.max(0, sg.sustain - dt);
+        sg.fade = 0.15;
+        sg.alpha = Math.min(1, sg.alpha + dt * 9.5);
+        sg.curRadius += (sg.radius - sg.curRadius) * Math.min(1, dt * 11);
+        effAlpha = sg.alpha;
+      } else {
+        sg.fade -= dt;
+        if (sg.fade <= 0) {
+          sg.active = false;
+          sg.alpha = 0;
+          sg.group.visible = false;
+        } else {
+          const fk = sg.fade / 0.15;
+          effAlpha = sg.alpha * fk * fk;
+          collapseK = fk * fk;
+        }
+      }
+      if (sg.active) {
+        const p = sg.progress;
+        const scale = Math.max(0.02, sg.curRadius * (0.6 + 0.4 * p) * collapseK);
+        const tremble = p > 0.8 ? ((p - 0.8) / 0.2) * 0.24 * scale : 0;
+        sg.coreGroup.position.set(
+          tremble ? Math.sin(time * 83) * tremble : 0,
+          tremble ? Math.cos(time * 97) * tremble : 0,
+          tremble ? Math.sin(time * 71 + 1.3) * tremble : 0,
+        );
+        sg.coreGroup.scale.setScalar(scale);
+
+        sg.halo.rotation.y = time * (2.6 + p * 6.0);
+        sg.haloMat.uniforms.uTime.value = time;
+        sg.haloMat.uniforms.uProgress.value = p;
+        sg.haloMat.uniforms.uOpacity.value = 0.94 * effAlpha;
+
+        // Accretion toruses accelerate wildly as progress nears 1.0
+        sg.spin1 += dt * (4.2 + p * p * 22.0);
+        sg.spin2 -= dt * (5.4 + p * p * 26.0);
+        sg.diskPivot1.rotation.y += dt * (0.9 + p * 2.6);
+        sg.diskPivot2.rotation.y -= dt * (1.1 + p * 3.0);
+        sg.disk1.rotation.z = sg.spin1;
+        sg.disk2.rotation.z = sg.spin2;
+        const diskScale = 1.0 + 0.08 * Math.sin(time * (12 + p * 26));
+        sg.disk1.scale.set(diskScale, diskScale, 1.0 + p * 0.65);
+        sg.disk2.scale.set(diskScale * 0.94, diskScale * 0.94, 1.0 + p * 0.65);
+        sg.disk1Mat.opacity = 0.92 * effAlpha;
+        sg.disk2Mat.opacity = 0.88 * effAlpha;
+      }
+    }
+
+    // 10. Jagged 3D dimensional rift slash-planes (0.15s sustain, 0.18s crisp fade-out)
+    for (let i = 0; i < this.rifts.length; i++) {
+      const s = this.rifts[i];
+      if (!s.active) continue;
+      let effAlpha = s.alpha;
+      if (s.sustain > 0) {
+        s.sustain = Math.max(0, s.sustain - dt);
+        s.fade = 0.18;
+        s.alpha = Math.min(1, s.alpha + dt * 9.5);
+        effAlpha = s.alpha;
+      } else {
+        s.fade -= dt;
+        if (s.fade <= 0) {
+          s.active = false;
+          s.alpha = 0;
+          s.mesh.visible = false;
+          continue;
+        }
+        const fk = s.fade / 0.18;
+        effAlpha = s.alpha * fk * fk;
+      }
+      s.mat.uniforms.uTime.value = time;
+      s.mat.uniforms.uProgress.value = s.progress;
+      s.mat.uniforms.uOpacity.value = 0.96 * effAlpha;
+    }
   }
 
   clear(): void {
@@ -763,6 +1781,28 @@ export class BossVfx {
     this.hazardSlot.fade = 0;
     this.hazardSlot.alpha = 0;
     this.hazardSlot.group.visible = false;
+    for (let i = 0; i < this.lanes.length; i++) {
+      const s = this.lanes[i];
+      s.active = false; s.sustain = 0; s.fade = 0; s.alpha = 0; s.mesh.visible = false;
+    }
+    for (let i = 0; i < this.slams.length; i++) {
+      const s = this.slams[i];
+      s.active = false; s.sustain = 0; s.fade = 0; s.alpha = 0; s.group.visible = false;
+    }
+    this.vortexSlot.active = false;
+    this.vortexSlot.sustain = 0;
+    this.vortexSlot.fade = 0;
+    this.vortexSlot.alpha = 0;
+    this.vortexSlot.group.visible = false;
+    this.singularitySlot.active = false;
+    this.singularitySlot.sustain = 0;
+    this.singularitySlot.fade = 0;
+    this.singularitySlot.alpha = 0;
+    this.singularitySlot.group.visible = false;
+    for (let i = 0; i < this.rifts.length; i++) {
+      const s = this.rifts[i];
+      s.active = false; s.sustain = 0; s.fade = 0; s.alpha = 0; s.mesh.visible = false;
+    }
   }
 
   dispose(): void {
@@ -777,12 +1817,31 @@ export class BossVfx {
     this.spikeInnerGeo.dispose();
     this.hazardDiscGeo.dispose();
     this.hazardRingGeo.dispose();
+    this.laneGeo.dispose();
+    this.slamDiscGeo.dispose();
+    this.slamRingGeo.dispose();
+    this.vortexConeGeo.dispose();
+    this.vortexRingGeo.dispose();
+    this.singularityCoreGeo.dispose();
+    this.singularityHaloGeo.dispose();
+    this.singularityRingGeo.dispose();
+    this.riftGeo.dispose();
     for (const s of this.domes) { s.shellMat.dispose(); s.ringMat.dispose(); }
     for (const s of this.rings) s.mat.dispose();
     for (const s of this.bolts) { s.coreMat.dispose(); s.sheathMat.dispose(); s.discMat.dispose(); }
     for (const s of this.fissuresPool) { s.outerMat.dispose(); s.innerMat.dispose(); }
     this.hazardSlot.discMat.dispose();
     this.hazardSlot.ringMat.dispose();
+    for (const s of this.lanes) s.mat.dispose();
+    for (const s of this.slams) { s.discMat.dispose(); s.ringMat.dispose(); }
+    this.vortexSlot.funnelMat.dispose();
+    this.vortexSlot.ringLowMat.dispose();
+    this.vortexSlot.ringHighMat.dispose();
+    this.singularitySlot.coreMat.dispose();
+    this.singularitySlot.haloMat.dispose();
+    this.singularitySlot.disk1Mat.dispose();
+    this.singularitySlot.disk2Mat.dispose();
+    for (const s of this.rifts) s.mat.dispose();
     this.group.clear();
   }
 }
