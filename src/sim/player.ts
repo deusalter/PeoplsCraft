@@ -18,6 +18,7 @@ import { PlayerStats } from './stats';
 import { activeSetProc, evalBastionShock, evalCrucibleNova, evalDuelistBlink } from './setBonuses';
 import { gainResonance } from './ultimates';
 import { consumeSolarAegis, exportActiveSkills } from './activeSkills';
+import { exportAwakening } from './awakening';
 import type { Sim } from './sim';
 import { goHome, sendTp } from './travel';
 import { SHOT, speedCap } from './rules';
@@ -140,6 +141,7 @@ export function toRecord(p: SimPlayer, seen: number): PlayerRecord {
     safe: [p.safe[0], p.safe[1], p.safe[2]], arriving: p.arriving, pendingBed: p.pendingBed, recallT: p.recallT,
     modes: { ...p.modes }, mail: p.mail.map((it) => ({ ...it })), ...(p.retCheck ? { retCheck: true as const } : {}),
     activeSkills: exportActiveSkills(p),
+    awakening: exportAwakening(p),
   };
 }
 

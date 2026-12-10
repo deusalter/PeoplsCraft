@@ -306,6 +306,8 @@ const SURFACES = {
   'task.title':   { about: 'Journal task title', voice: 'label', limit: 34, assign: 'system' },
   'task.how':     { about: 'Journal task: how it is done and what completes it', voice: 'label', limit: 160, assign: 'system' },
   'task.said':    { about: 'Journal task from the first room on: the householders\' telling of it, what to do and what it opens', voice: 'born', limit: 130, assign: 'system' },
+  'awakening.act':   { about: 'Awakening progression act label on the HUD tracker', voice: 'label', limit: 24, assign: 'system' },
+  'awakening.title': { about: 'Awakening milestone title shown on the HUD tracker and completion toast', voice: 'label', limit: 34, assign: 'system' },
   'banner':       { about: 'Banner title in the middle of the screen', voice: 'sight', limit: 40, assign: 'system' },
   'banner.sub':   { about: 'Small line under a banner title', voice: 'sight', limit: 60, assign: 'system' },
   'toast':        { about: 'Toast at the lower left', voice: 'label', limit: 90, assign: 'system' },
@@ -890,6 +892,30 @@ L('prompt', 'resume', MENU, 'Click to resume');
 // ---- HUD ----
 L('hud', 'no_arrows', HUD, '  ·  no arrows', { now: '  ·  no arrows' });
 L('hud', 'saved', HUD, "'Saved'", { now: 'Saved' });
+for (const [k, now] of [['act1', 'Act I'], ['act2', 'Act II'], ['act3', 'Act III'], ['act4', 'Act IV']])
+  add('awakening.act', k, { file: 'src/ui/play/hud.ts', now, note: '4-Act Awakening progression act label shown on the HUD tracker' });
+for (const [k, now] of [
+  ['act1_hearth', 'Kindle a workbench or hearth'],
+  ['act1_first_scroll', 'Learn a combat art scroll'],
+  ['act1_hero_weapon', 'Forge a signature blade or arm'],
+  ['act1_vanahar', 'Bring down Vanahar'],
+  ['act1_maruhar', 'Bring down Maruhar'],
+  ['act2_the_turn', 'Break the seal: slay Kankāl'],
+  ['act2_hollow_gate', 'Cross into the Hollow'],
+  ['act2_echo_bond', 'Bind a living Echo companion'],
+  ['act2_skill_arsenal', 'Learn five combat arts'],
+  ['act2_guhamat', 'Bring down Guhamāt'],
+  ['act3_islands', 'Ascend to the Islands'],
+  ['act3_playstyle_armor', 'Don a 3-piece hero armour set'],
+  ['act3_synergy_master', 'Trigger three cross-weapon bursts'],
+  ['act3_jimut_ratan', 'Bring down Jīmūt and Ratan'],
+  ['act3_starfall', 'Claim a Starfall shard'],
+  ['act4_kuranga_nihan', 'Bring down Kuranga and Nihān'],
+  ['act4_grand_arsenal', 'Learn twelve combat arts'],
+  ['act4_cleft_moon', 'Best Khanda-Candra'],
+  ['act4_tempest_eye', 'Best Vajra-Jīmūt'],
+  ['act4_solar_crucible', 'Best Sūrya-Kund'],
+]) add('awakening.title', k, { file: 'src/sim/awakening.ts', now, note: 'Awakening milestone title shown in HUD tracker and completion toast' });
 L('hud', 'level', HUD, 'Lv ${st.level}', { now: 'Lv {n}', alsoAt: [[ROSTER, 'Lv ${m.level}']], note: 'the level on the HUD, and the level of each player in the list held open by Tab (src/ui/roster.ts)' });
 L('hud', 'dodged', PLY, "'Dodged'", { now: 'Dodged', note: 'a word that floats up over a player when a blow does no harm' });
 L('hud', 'dist.m', HUD, "' m'", { now: '{n} m', limit: 16, alsoAt: [[ROSTER, 'me.z))} m`'], [HUD, '${d} m`']],

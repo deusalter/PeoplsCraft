@@ -34,6 +34,7 @@ import { gainResonance } from './ultimates';
 import { getSkillState, learnActiveSkill } from './activeSkills';
 import { elementOfWeapon } from '../data/synergy';
 import { applyElementalMark, gainConcerto, onWeaponSwap } from './synergy';
+import { awakeningBonusesOf } from './awakening';
 import { ZIPLINE_SPEED, startZiplineRide, ziplineBroken, ziplinePlaced } from './zipline';
 import { oreExtra, placeReach } from './skills';
 import { keepAmmo, meleeAfter, meleeBlow, minionFormed, overdrive, pitch, shotMods, skillMult } from './skills';
@@ -538,7 +539,7 @@ export function attack(sim: Sim, p: SimPlayer, mobId: number, dx: number, dz: nu
         const off = n > 1 ? ((i / (n - 1)) - 0.5) * wv.spread : 0;
         const ay = baseYaw + off, cp = Math.cos(b.pitch);
         const vx = Math.sin(ay) * cp, vy = ly * 0.65, vz = Math.cos(ay) * cp;
-        realm.proj.fire(wv.proj, b.x + vx * 0.6, b.y + 0.85, b.z + vz * 0.6, vx, vy, vz, dmg * wv.dmgMul, p, 0, wv.speed, 'melee', (wpn?.knock ?? 3) * 0.6, crit, 0, 0, 0.3, 1, wv.loose || wv.pierce ? { looseSec: wv.loose, pierce: wv.pierce } : undefined);
+        realm.proj.fire(wv.proj, b.x + vx * 0.6, b.y + 0.85, b.z + vz * 0.6, vx, vy, vz, dmg * wv.dmgMul, p, 0, wv.speed, 'melee', (wpn?.knock ?? 3) * 0.6, crit, 0, 0, 0.3, 1, { looseSec: wv.loose, pierce: wv.pierce, el: it ? elementOfWeapon(it.k) : null });
       }
     }
   }
@@ -546,7 +547,8 @@ export function attack(sim: Sim, p: SimPlayer, mobId: number, dx: number, dz: nu
   const el = it ? elementOfWeapon(it.k) : null;
   if (el && m.active) applyElementalMark(sim, p, m, el, dmg);
   gainConcerto(sim, p, finisher ? 22 : 14);
-  const rg = gainResonance(p.resCharge, finisher ? 20 : 12);
+  const resMul = 1 + awakeningBonusesOf(p).resRate;
+  const rg = gainResonance(p.resCharge, (finisher ? 20 : 12) * resMul);
   p.resCharge = rg.next;
   sim.sink.emit({ p: p.slot }, ['res', p.resCharge]);
   if (rg.justReady) sim.sink.emit({ p: p.slot }, ['s', 'ult_ready', 0.9, 1]);
@@ -570,7 +572,8 @@ export function fire(sim: Sim, p: SimPlayer, ox: number, oy: number, oz: number,
   if (style !== 'summon' && w.proj.full) return 4;
   const crit = sim.rnd() < st.d.crit, others = { dim: p.dim, x: b.x, y: b.y, z: b.z, r: 40, not: p.slot };
   const arch = archetypeOf(it?.k);
-  const pArch = arch ? { bounces: arch.bounces, bounceMul: arch.bounceMul, bounceBoom: arch.bounceBoom, retT: arch.boomerang, homing: arch.homing, split: arch.split, yank: arch.yank, vortex: arch.vortex, chain: arch.chain } : undefined;
+  const wpnEl = it ? elementOfWeapon(it.k) : null;
+  const pArch = arch || wpnEl ? { bounces: arch?.bounces, bounceMul: arch?.bounceMul, bounceBoom: arch?.bounceBoom, retT: arch?.boomerang, homing: arch?.homing, split: arch?.split, yank: arch?.yank, vortex: arch?.vortex, chain: arch?.chain, el: wpnEl } : undefined;
   if (style === 'ranged') {
     let extra = 0, burn = 0;
     const mod = shotMods(p, 'ranged');
@@ -611,7 +614,7 @@ export function fire(sim: Sim, p: SimPlayer, ox: number, oy: number, oz: number,
       }
     }
     sim.sink.emit(others, ['s', 'bow', 1, arch?.boomerang ? 1.35 : 1, ox, oy, oz]);
-    const rg = gainResonance(p.resCharge, 10);
+    const rg = gainResonance(p.resCharge, 10 * (1 + awakeningBonusesOf(p).resRate));
     p.resCharge = rg.next;
     sim.sink.emit({ p: p.slot }, ['res', p.resCharge]);
     if (rg.justReady) sim.sink.emit({ p: p.slot }, ['s', 'ult_ready', 0.9, 1]);
@@ -663,7 +666,7 @@ export function fire(sim: Sim, p: SimPlayer, ox: number, oy: number, oz: number,
     if (m) { m.minionDmg = wpn.dmg; m.owner = p.id; minionFormed(p, m, !mine.some((q) => q.fed)); sim.codex.formed(m); sim.sink.emit({ p: p.slot }, ['s', 'summon', 1, 1]); w.burst(BURST.puff, m.x, m.y + 0.3, m.z, 14, m.def.parts[0].c); }
   }
   p.swingSeq++;
-  const rgM = gainResonance(p.resCharge, 10);
+  const rgM = gainResonance(p.resCharge, 10 * (1 + awakeningBonusesOf(p).resRate));
   p.resCharge = rgM.next;
   sim.sink.emit({ p: p.slot }, ['res', p.resCharge]);
   if (rgM.justReady) sim.sink.emit({ p: p.slot }, ['s', 'ult_ready', 0.9, 1]);

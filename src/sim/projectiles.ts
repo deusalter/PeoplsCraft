@@ -4,8 +4,10 @@
 import type { Style } from '../data/items';
 import type { WeaponArchetype } from '../data/archetypes';
 import { type HarmKind, projHarm } from '../data/harm';
+import type { ElementKind } from '../data/synergy';
 import { MS_BURN, MS_LOOSE } from '../data/states';
 import { BURN_S, MOB_LOOSE_S, apply as applyState, sporeHit } from './states';
+import { applyElementalMark } from './synergy';
 import { projBlock, projHit } from './skills';
 import { oldLoose, oldProjEnd } from './old';
 import { PROJECTILES, ProjDef } from '../data/mobs';
@@ -22,6 +24,28 @@ import type { Realm } from './realm';
 /** Projectile kinds in table order: the number a kind travels as. */
 export const PROJ_KEYS: readonly string[] = Object.keys(PROJECTILES);
 const KIND = new Map<ProjDef, number>(PROJ_KEYS.map((k, i) => [PROJECTILES[k], i]));
+
+/** Infer fallback elemental affinity from projectile kind when not explicitly provided by weapon. */
+function elementOfProj(kind: string): ElementKind | null {
+  switch (kind) {
+    case 'ember':
+    case 'sandball':
+    case 'cairnstar':
+      return 'ember';
+    case 'lightning':
+    case 'aetherbolt':
+      return 'storm';
+    case 'moonblade':
+    case 'voidbolt':
+    case 'bolt7':
+      return 'rift';
+    case 'prismray':
+    case 'sporebomb':
+      return 'frost';
+    default:
+      return null;
+  }
+}
 
 export class Proj {
   active = false; id = 0; def!: ProjDef; x = 0; y = 0; z = 0; vx = 0; vy = 0; vz = 0; life = 0; dmg = 0; player = false; style: Style = 'ranged';
@@ -54,6 +78,8 @@ export class Proj {
   yank: WeaponArchetype['yank'] | null = null;
   looseSec = 0;
   pierce = false;
+  /** Elemental affinity carried by this projectile for cross-weapon Elemental Reactions. */
+  el: ElementKind | null = null;
 }
 const hit = newRayHit();
 
@@ -170,7 +196,7 @@ export class ProjSim {
    *  of the player's `fire` message. `lead`: seconds the shot is flown at once, with full hit testing, before anyone is
    *  told of it: the time the shooter's message spent on its way. `grav` and `lifeMul`: the share of its kind's gravity and
    *  life it flies with (`r1`, `c3a`), set before the lead flight and the `ps`. Null when the pool is full. */
-  fire(kind: string, x: number, y: number, z: number, dx: number, dy: number, dz: number, dmg: number, by: SimPlayer | null, cseq = 0, speed?: number, style: Style = 'ranged', knock = 3, crit = false, lead = 0, burn = 0, grav = 1, lifeMul = 1, arch?: { bounces?: number; bounceMul?: number; bounceBoom?: WeaponArchetype['bounceBoom']; retT?: number; homing?: number; split?: WeaponArchetype['split']; yank?: WeaponArchetype['yank']; vortex?: WeaponArchetype['vortex']; chain?: WeaponArchetype['chain']; looseSec?: number; pierce?: boolean }): Proj | null {
+  fire(kind: string, x: number, y: number, z: number, dx: number, dy: number, dz: number, dmg: number, by: SimPlayer | null, cseq = 0, speed?: number, style: Style = 'ranged', knock = 3, crit = false, lead = 0, burn = 0, grav = 1, lifeMul = 1, arch?: { bounces?: number; bounceMul?: number; bounceBoom?: WeaponArchetype['bounceBoom']; retT?: number; homing?: number; split?: WeaponArchetype['split']; yank?: WeaponArchetype['yank']; vortex?: WeaponArchetype['vortex']; chain?: WeaponArchetype['chain']; looseSec?: number; pierce?: boolean; el?: ElementKind | null }): Proj | null {
     const list = this.list, realm = this.realm, sink = realm.sim.sink;
     let i = 0;
     while (i < this.hi && list[i].active) i++;
@@ -190,6 +216,7 @@ export class ProjSim {
     p.homing = arch?.homing ?? 0; p.homeSync = 0;
     p.split = arch?.split ?? null; p.yank = arch?.yank ?? null;
     p.vortex = arch?.vortex ?? null; p.chain = arch?.chain ?? null; p.looseSec = arch?.looseSec ?? 0; p.pierce = !!arch?.pierce;
+    p.el = arch && arch.el !== undefined ? arch.el : elementOfProj(p.key);
     let how = -1;
     for (let t = lead; t > 1e-6 && how < 0; t -= STEP) how = this.step(p, Math.min(STEP, t));
     // the shooter is told which of their shots this is; everyone else learns of it by interest
@@ -264,6 +291,7 @@ export class ProjSim {
             realm.burst(BURST.puff, r.m.x, r.m.y + r.m.h * 0.5, r.m.z, 10, 0x4fe6e0);
           }
           projHit(realm, p, r.m, by);
+          if (by && p.el && r.m.active && r.m.def.hostile) applyElementalMark(sim, by, r.m, p.el, p.dmg);
         }
         // Blood-Thorn Ring passive lifesteal on projectile hits
         if (by && by.stats.lifesteal && !by.stats.dead) {

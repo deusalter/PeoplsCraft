@@ -235,18 +235,23 @@ void main() {
   float endCap = uWrap > 0.5 ? 1.0 : smoothstep(0.0, 0.06, lenTaper);
   float mask = bodyMask * noiseErode * endCap;
 
-  // Deep pitch-black / dark-indigo inner core bordered by razor-sharp controlled neon rim
-  float coreBand = 1.0 - smoothstep(0.28, 0.56, edgeWarp);
-  float rimBand = smoothstep(0.32, 0.62, edgeWarp) * (1.0 - smoothstep(0.76, 1.0, edgeWarp));
-  float crackle = pow(max(streak, 0.0001), 4.0) * smoothstep(0.16, 0.68, edgeWarp) * n;
+  // Deep pitch-black / dark-obsidian inner core bordered by razor-sharp saturated rim fire (zero pastel donuts)
+  float coreInner = uWrap > 0.5 ? 0.44 : 0.32;
+  float coreOuter = uWrap > 0.5 ? 0.68 : 0.58;
+  float coreBand = 1.0 - smoothstep(coreInner, coreOuter, edgeWarp);
+  float rimIn = uWrap > 0.5 ? 0.58 : 0.38;
+  float rimMid = uWrap > 0.5 ? 0.76 : 0.64;
+  float rimBand = smoothstep(rimIn, rimMid, edgeWarp) * (1.0 - smoothstep(0.84, 0.99, edgeWarp));
+  float crackle = pow(max(streak, 0.0001), 4.5) * smoothstep(rimIn * 0.85, 0.78, edgeWarp) * n;
 
-  vec3 neonRim = uEdgeColor * (1.35 + uFlash * 0.2);
-  vec3 edgeCol = mix(neonRim, max(neonRim, vec3(1.26, 1.22, 1.3)), uFlash * 0.4);
-  vec3 col = mix(edgeCol, uCoreColor, coreBand * (1.0 - uFlash * 0.24));
-  col += uEdgeColor * (rimBand * 0.36 + crackle * 0.58);
-  col = min(col, vec3(1.62));
+  vec3 neonRim = uEdgeColor * (1.42 + uFlash * 0.22);
+  vec3 edgeCol = neonRim * (1.0 + rimBand * 0.18);
+  vec3 deepCore = uCoreColor * (uWrap > 0.5 ? 0.55 : 0.72);
+  vec3 col = mix(edgeCol, deepCore, coreBand * (1.0 - uFlash * 0.12));
+  col += uEdgeColor * (rimBand * 0.44 + crackle * 0.62);
+  col = min(col, vec3(1.58));
 
-  float alpha = clamp(mask * (0.88 + rimBand * 0.12), 0.0, 1.0) * clamp(uOpacity, 0.0, 1.0);
+  float alpha = clamp(mask * (0.90 + rimBand * 0.10), 0.0, 1.0) * clamp(uOpacity, 0.0, 1.0);
   if (alpha < 0.01) discard;
   gl_FragColor = vec4(col, alpha);
 }
@@ -295,53 +300,57 @@ void main() {
   if (r > 1.0) discard;
   float a = atan(p.y, p.x);
 
-  // Dark translucent shadowed ground tint (alpha ~0.35) so glowing filigree pops with zero glare
-  float groundShadow = (1.0 - smoothstep(0.68, 0.99, r)) * 0.35;
+  // Crisp dark-obsidian negative space (low fill alpha, zero milky pink/white wash)
+  float groundShadow = (1.0 - smoothstep(0.56, 0.98, r)) * 0.22;
+  float outerInkHalo = (1.0 - smoothstep(0.015, 0.055, abs(r - 0.94))) * 0.34
+                     + (1.0 - smoothstep(0.012, 0.042, abs(r - 0.58))) * 0.24;
 
-  // Crisp procedural concentric rings
-  float rOuter1 = 1.0 - smoothstep(0.008, 0.024, abs(r - 0.94));
-  float rOuter2 = 1.0 - smoothstep(0.006, 0.018, abs(r - 0.84));
-  float rMid = 1.0 - smoothstep(0.006, 0.018, abs(r - 0.58));
-  float rInner = 1.0 - smoothstep(0.005, 0.016, abs(r - 0.28));
+  // Razor-sharp procedural concentric rune rings
+  float rOuter1 = 1.0 - smoothstep(0.004, 0.013, abs(r - 0.94));
+  float rOuter2 = 1.0 - smoothstep(0.003, 0.011, abs(r - 0.85));
+  float rMid = 1.0 - smoothstep(0.004, 0.012, abs(r - 0.58));
+  float rInner = 1.0 - smoothstep(0.003, 0.010, abs(r - 0.28));
 
-  // Rotating tick-marks & astrolabe notches
-  float ticksOuter = smoothstep(0.76, 0.92, cos((a + uTime * 0.75) * 24.0)) *
-                     step(0.845, r) * step(r, 0.935);
-  float ticksMid = smoothstep(0.82, 0.95, cos((a - uTime * 1.15) * 12.0)) *
-                   step(0.585, r) * step(r, 0.665);
+  // Sharp rotating tick-marks & astrolabe notches
+  float ticksOuter = smoothstep(0.84, 0.96, cos((a + uTime * 0.75) * 24.0)) *
+                     step(0.855, r) * step(r, 0.935);
+  float ticksMid = smoothstep(0.88, 0.97, cos((a - uTime * 1.15) * 12.0)) *
+                   step(0.588, r) * step(r, 0.660);
 
-  // Rotating hex & 6-point star filigree lines
+  // Sharp rotating hex & 6-point star filigree lines
   vec2 pr1 = rot2(uTime * 0.55) * p;
   vec2 pr2 = rot2(-uTime * 0.55) * p;
-  float hexLine = (1.0 - smoothstep(0.008, 0.024, abs(hexDist(pr1) - 0.72))) * step(r, 0.84);
-  float tri1 = 1.0 - smoothstep(0.012, 0.032, abs(triDist(pr1 * 1.38)));
-  float tri2 = 1.0 - smoothstep(0.012, 0.032, abs(triDist(vec2(pr2.x, -pr2.y) * 1.38)));
+  float hexLine = (1.0 - smoothstep(0.004, 0.014, abs(hexDist(pr1) - 0.72))) * step(r, 0.84);
+  float tri1 = 1.0 - smoothstep(0.006, 0.018, abs(triDist(pr1 * 1.38)));
+  float tri2 = 1.0 - smoothstep(0.006, 0.018, abs(triDist(vec2(pr2.x, -pr2.y) * 1.38)));
   float starFiligree = max(tri1, tri2) * step(r, 0.82);
 
-  // Radial crack / ley-line spokes
-  float spokeAngle = a + sin(r * 18.0 + uTime * 2.0) * 0.055 * smoothstep(0.15, 0.85, r);
-  float spokes = pow(max(0.0001, cos(spokeAngle * 6.0)), 36.0) *
-                 smoothstep(0.16, 0.3, r) * (1.0 - smoothstep(0.82, 0.94, r));
+  // Crisp radial crack / ley-line spokes
+  float spokeAngle = a + sin(r * 18.0 + uTime * 2.0) * 0.045 * smoothstep(0.15, 0.85, r);
+  float spokes = pow(max(0.0001, cos(spokeAngle * 6.0)), 48.0) *
+                 smoothstep(0.16, 0.30, r) * (1.0 - smoothstep(0.82, 0.94, r));
 
   float filigree = uStyle < 0.5
-    ? max(starFiligree * 0.9, hexLine * 0.55)
-    : (uStyle < 1.5 ? max(hexLine, starFiligree * 0.7) : max(spokes * 1.25, hexLine * 0.6));
+    ? max(starFiligree * 0.95, hexLine * 0.65)
+    : (uStyle < 1.5 ? max(hexLine, starFiligree * 0.75) : max(spokes * 1.25, hexLine * 0.65));
 
   float lineMask = clamp(
-    rOuter1 * 1.1 + rOuter2 * 0.85 + rMid * 0.8 + rInner * 0.75 +
-    ticksOuter * 0.85 + ticksMid * 0.75 + filigree + spokes * 0.65,
+    rOuter1 * 1.15 + rOuter2 * 0.9 + rMid * 0.85 + rInner * 0.8 +
+    ticksOuter * 0.9 + ticksMid * 0.8 + filigree + spokes * 0.7,
     0.0, 1.0
   );
 
-  // Subtle outward scanning pulse ring
-  float scan = 1.0 - smoothstep(0.0, 0.06, abs(r - fract(uTime * 0.5)));
-  lineMask = clamp(lineMask + scan * 0.14 * (1.0 - smoothstep(0.78, 0.95, r)), 0.0, 1.0);
+  // Razor-thin outward scanning pulse ring
+  float scan = 1.0 - smoothstep(0.0, 0.022, abs(r - fract(uTime * 0.5)));
+  lineMask = clamp(lineMask + scan * 0.16 * (1.0 - smoothstep(0.78, 0.95, r)), 0.0, 1.0);
 
+  float sharpLine = smoothstep(0.18, 0.76, lineMask);
   float endFade = 1.0 - smoothstep(0.82, 1.0, clamp(uProgress, 0.0, 1.0));
-  vec3 col = mix(uCoreColor, uRingColor * 1.32, lineMask);
-  col = min(col, vec3(1.5));
+  vec3 obsidianVoid = uCoreColor * 0.38;
+  vec3 col = mix(obsidianVoid, uRingColor * 1.44, sharpLine);
+  col = min(col, vec3(1.52));
 
-  float alpha = clamp(groundShadow + lineMask * 0.84, 0.0, 0.94) *
+  float alpha = clamp(groundShadow + outerInkHalo + sharpLine * 0.92, 0.0, 0.95) *
                 clamp(uOpacity, 0.0, 1.0) * (0.2 + 0.8 * endFade);
   if (alpha < 0.01) discard;
   gl_FragColor = vec4(col, alpha);
@@ -5317,15 +5326,16 @@ export class ArtVfxView {
     this.setQuatFromNegZ(this.tmpQuat, dir);
     root.quaternion.copy(this.tmpQuat);
 
-    const magenta = this.rgb(lerp(cr, 0.98, 0.55), lerp(cg, 0.24, 0.55), lerp(cb, 0.92, 0.55));
-    const cyan = this.rgb(0.22, 0.94, 1.0);
+    const magenta = this.rgb(lerp(cr, 0.95, 0.58), lerp(cg, 0.14, 0.58), lerp(cb, 0.86, 0.58));
+    const cyan = this.rgb(0.18, 0.92, 1.0);
+    const prismInk = this.darkCore(0.10, 0.015, 0.16, 0.02);
 
-    const coreMat = this.trackBeam(mats, this.rgb(0.95, 0.85, 1.0), magenta, { additive: true });
-    const sheathMat = this.trackBeam(mats, magenta, this.darkBody(0.45, 0.1, 0.55, 0.32));
-    const forkMatL = this.trackBeam(mats, cyan, this.darkBody(0.08, 0.35, 0.55, 0.3));
-    const forkMatR = this.trackBeam(mats, magenta, this.darkBody(0.5, 0.1, 0.45, 0.3));
-    const ringMat = this.trackSlash(mats, magenta, this.darkCore(0.4, 0.1, 0.5), { wrap: true });
-    const starMat = this.trackCrystal(mats, this.darkBody(0.35, 0.15, 0.52, 0.25), cyan);
+    const coreMat = this.trackBeam(mats, this.rgb(0.84, 0.62, 1.0), magenta, { additive: true });
+    const sheathMat = this.trackBeam(mats, magenta, this.darkBody(0.24, 0.04, 0.34, 0.18));
+    const forkMatL = this.trackBeam(mats, cyan, this.darkBody(0.05, 0.24, 0.40, 0.20));
+    const forkMatR = this.trackBeam(mats, magenta, this.darkBody(0.32, 0.04, 0.30, 0.20));
+    const ringMat = this.trackSlash(mats, magenta, prismInk, { wrap: true });
+    const starMat = this.trackCrystal(mats, this.darkBody(0.22, 0.08, 0.38, 0.18), cyan);
 
     const coreBeam = new THREE.Mesh(this.geos.beamCylZ, coreMat);
     coreBeam.name = 'prismBeamCore';
@@ -5347,7 +5357,7 @@ export class ArtVfxView {
     const shockRings: THREE.Mesh[] = [];
     const dists = [2.6, 7.2, 12.2, 17.2, 21.8];
     for (let i = 0; i < dists.length; i++) {
-      const r = new THREE.Mesh(i % 2 === 0 ? this.geos.hexTorus : this.geos.unitTorus, ringMat);
+      const r = new THREE.Mesh(i % 2 === 0 ? this.geos.hexTorus : this.geos.thinTorus, ringMat);
       r.name = `prismShockRing${i}`;
       r.position.set(0, 0, -dists[i] * sc);
       root.add(r);
@@ -5399,7 +5409,8 @@ export class ArtVfxView {
           const rease = 1 - Math.exp(-ru * 8.5);
           const sr = shockRings[i];
           sr.visible = ru > 0;
-          sr.scale.setScalar(sc * lerp(0.4, 3.4 + i * 0.22, rease));
+          const rSc = sc * lerp(0.4, 3.3 + i * 0.22, rease);
+          sr.scale.set(rSc, rSc, rSc * 0.36);
           sr.rotation.z = age * (i % 2 === 0 ? 6.0 : -6.0);
         }
       },
@@ -5637,16 +5648,17 @@ export class ArtVfxView {
     const dur = 3.5;
     const domainRadius = 9.0 * sc;
 
-    const crimsonRim = this.rgb(lerp(cr, 0.96, 0.55), lerp(cg, 0.18, 0.55), lerp(cb, 0.52, 0.55));
-    const violetRim = this.rgb(0.76, 0.22, 1.0);
-    const eclipseInk = this.darkCore(0.38, 0.05, 0.25, 0.06);
+    const crimsonRim = this.rgb(lerp(cr, 0.96, 0.62), lerp(cg, 0.10, 0.62), lerp(cb, 0.36, 0.62));
+    const violetRim = this.rgb(0.68, 0.14, 1.0);
+    const eclipseInk = this.darkCore(0.10, 0.015, 0.14, 0.02);
 
     const floorRuneMat = this.trackRune(mats, crimsonRim, eclipseInk, { style: 0 });
     const rimMat = this.trackSlash(mats, crimsonRim, eclipseInk, { wrap: true });
+    const innerRimMat = this.trackSlash(mats, violetRim, eclipseInk, { wrap: true });
     const glyphMat = this.trackSlash(mats, violetRim, eclipseInk);
-    const wallMat = this.trackBeam(mats, violetRim, this.darkBody(0.32, 0.05, 0.28, 0.2), { shellMode: true });
+    const wallMat = this.trackBeam(mats, violetRim, this.darkBody(0.12, 0.02, 0.16, 0.10), { shellMode: true });
 
-    // Huge 9-block shadowed eclipse rune circle + crimson-violet moon glyph
+    // Huge 9-block crisp dark-obsidian eclipse rune circle + sharp crimson/violet concentric rings
     const floorRing = new THREE.Group();
     floorRing.name = 'eclipseFloorRing';
     floorRing.position.y = 0.14 * sc;
@@ -5655,10 +5667,10 @@ export class ArtVfxView {
     floorRune.name = 'eclipseRuneField';
     floorRune.rotation.x = -Math.PI * 0.5;
 
-    const outerRim = new THREE.Mesh(this.geos.thickTorus, rimMat);
+    const outerRim = new THREE.Mesh(this.geos.hexTorus, rimMat);
     outerRim.rotation.x = Math.PI * 0.5;
 
-    const innerRim = new THREE.Mesh(this.geos.thinTorus, rimMat);
+    const innerRim = new THREE.Mesh(this.geos.thinTorus, innerRimMat);
     innerRim.rotation.x = Math.PI * 0.5;
     innerRim.scale.setScalar(0.72);
 
@@ -5688,7 +5700,7 @@ export class ArtVfxView {
     const period = 0.58;
     for (let k = 0; k < 8; k++) {
       const outerMat = this.trackSlash(mats, crimsonRim, eclipseInk, { opacity: 0 });
-      const coreMat = this.trackSlash(mats, this.rgb(1.0, 0.45, 0.78), eclipseInk, { opacity: 0 });
+      const coreMat = this.trackSlash(mats, this.rgb(1.0, 0.18, 0.56), eclipseInk, { opacity: 0 });
       const sg = new THREE.Group();
       sg.name = `eclipseSlash${k}`;
       sg.visible = false;
@@ -5726,11 +5738,13 @@ export class ArtVfxView {
 
         const endErode = smoothstep(0.82, 1.0, u);
         rimMat.uniforms.uProgress.value = endErode;
+        innerRimMat.uniforms.uProgress.value = endErode;
         glyphMat.uniforms.uProgress.value = endErode;
         this.setOpacity(floorRuneMat, alpha * 0.94);
         this.setOpacity(rimMat, alpha * 0.92);
+        this.setOpacity(innerRimMat, alpha * 0.90);
         this.setOpacity(glyphMat, alpha * 0.9);
-        this.setOpacity(wallMat, alpha * 0.36);
+        this.setOpacity(wallMat, alpha * 0.16);
 
         const slashesActive = age >= 0.12 && age <= dur - 0.16;
         for (let k = 0; k < slashes.length; k++) {
@@ -5914,14 +5928,14 @@ export class ArtVfxView {
     const isBeam = style.includes('beam') || style.includes('blink') || style.includes('dash') || style.includes('rail');
 
     const edge = this.rgb(cr, cg, cb);
-    const brightEdge = this.rgb(lerp(cr, 1, 0.35), lerp(cg, 1, 0.35), lerp(cb, 1, 0.35));
-    const inkCore = this.darkCore(cr, cg, cb, 0.06);
+    const brightEdge = this.rgb(lerp(cr, 1, 0.14), lerp(cg, 1, 0.14), lerp(cb, 1, 0.14));
+    const inkCore = this.darkCore(cr, cg, cb, 0.025);
 
     const runeMat = this.trackRune(mats, edge, inkCore, { style: isPlunge ? 2 : 0 });
     const slashMat = this.trackSlash(mats, edge, inkCore);
     const ringMat = this.trackSlash(mats, brightEdge, inkCore, { wrap: true });
-    const beamMat = this.trackBeam(mats, edge, this.darkBody(cr, cg, cb, 0.28));
-    const shardMat = this.trackCrystal(mats, this.darkBody(cr, cg, cb, 0.24), brightEdge);
+    const beamMat = this.trackBeam(mats, edge, this.darkBody(cr, cg, cb, 0.22));
+    const shardMat = this.trackCrystal(mats, this.darkBody(cr, cg, cb, 0.20), brightEdge);
 
     // Arrival rune seal beneath character
     const groundRune = new THREE.Mesh(this.geos.unitDisc, runeMat);
@@ -5952,12 +5966,20 @@ export class ArtVfxView {
     }
     root.add(flashBeam);
 
-    // Arrival shockwave torus
-    const shockRing = new THREE.Mesh(this.geos.thickTorus, ringMat);
+    // Razor-sharp dark-ink-cored impact shockwave ring (zero puffy plastic donut)
+    const shockRing = new THREE.Mesh(this.geos.thinTorus, ringMat);
     shockRing.name = 'introShockRing';
     shockRing.rotation.x = Math.PI * 0.5;
     shockRing.position.y = 0.22;
     root.add(shockRing);
+
+    const shockInner = isPlunge ? new THREE.Mesh(this.geos.hexTorus, ringMat) : null;
+    if (shockInner) {
+      shockInner.name = 'introShockInner';
+      shockInner.rotation.x = Math.PI * 0.5;
+      shockInner.position.y = 0.18;
+      root.add(shockInner);
+    }
 
     // 4 faceted prism crystals bursting outward on entry
     const crystals: THREE.Mesh[] = [];
@@ -5992,8 +6014,14 @@ export class ArtVfxView {
           flashBeam.scale.set(rad, rad, isBeam ? 8.5 * ease : 4.5 * ease);
         }
 
-        shockRing.scale.setScalar(lerp(0.5, 4.4, ease));
+        const shockR = lerp(0.5, 4.4, ease);
+        shockRing.scale.set(shockR, shockR, shockR * 0.36);
         shockRing.rotation.z -= dt * 4.5;
+        if (shockInner) {
+          const innerR = lerp(0.35, 3.0, ease);
+          shockInner.scale.set(innerR, innerR, innerR * 0.34);
+          shockInner.rotation.z += dt * 6.2;
+        }
 
         for (let k = 0; k < crystals.length; k++) {
           const ang = (k * Math.PI) / 2 + age * 4.5;

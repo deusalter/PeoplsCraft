@@ -17,6 +17,7 @@ import {
   reactionFor,
 } from '../data/synergy';
 import { STEP } from './clock';
+import { awakeningBonusesOf, recordSynergyProc } from './awakening';
 import { BURST, BURST_R, type Fx } from './fx';
 import type { Mob } from './mobs';
 import { perCreature } from './percreature';
@@ -324,7 +325,7 @@ function executeReaction(
         mobs.hurt(m, power * mul, kx, kz, m === mob ? 6 : 3, m === mob, p, null, 'loose');
         if (m.active) applyState(realm, m, MS_LOOSE, MOB_LOOSE_S * 2.5, { by: p });
       }
-      realm.burst(BURST.slamRing, cx, mob.y + 0.35, cz, rxn.radius, rxn.color);
+      realm.burst(BURST.puff, cx, mob.y + 0.35, cz, 22, rxn.color);
       realm.burst(BURST.puff, cx, cy, cz, 26, rxn.color);
       break;
     }
@@ -348,7 +349,7 @@ function executeReaction(
         mobs.hurt(m, power * rxn.dmgMul * tap, kx, kz, 3, idx === 0, p, null, 'loose');
         realm.burst(BURST.puff, m.x, m.y + m.h * 0.5, m.z, 12, rxn.color);
       }
-      realm.burst(BURST.slamRing, cx, mob.y + 0.35, cz, rxn.radius, rxn.color);
+      realm.burst(BURST.puff, cx, mob.y + 0.35, cz, 22, rxn.color);
       break;
     }
 
@@ -372,7 +373,7 @@ function executeReaction(
           applyState(realm, m, MS_BURN, BURN_S + 1.5, { by: p, flat: burnFlat });
         }
       }
-      realm.burst(BURST.slamRing, cx, mob.y + 0.35, cz, rxn.radius, rxn.color);
+      realm.burst(BURST.puff, cx, mob.y + 0.35, cz, 22, rxn.color);
       realm.burst(BURST.puff, cx, cy, cz, 26, rxn.color);
       break;
     }
@@ -391,7 +392,7 @@ function executeReaction(
         const kz = primary ? cz - p.body.z : rz;
         mobs.hurt(m, power * (primary ? rxn.dmgMul : 0.85), kx, kz, primary ? 10 : 8, true, p, null, 'weight');
       }
-      realm.burst(BURST.slamRing, cx, mob.y + 0.35, cz, rxn.radius, rxn.color);
+      realm.burst(BURST.puff, cx, mob.y + 0.35, cz, 22, rxn.color);
       realm.burst(BURST.puff, cx, cy, cz, 24, rxn.color);
       break;
     }
@@ -411,7 +412,7 @@ function executeReaction(
         }
         realm.burst(BURST.puff, m.x, m.y + m.h * 0.5, m.z, 12, rxn.color);
       }
-      realm.burst(BURST.slamRing, cx, mob.y + 0.35, cz, rxn.radius, rxn.color);
+      realm.burst(BURST.puff, cx, mob.y + 0.35, cz, 22, rxn.color);
       break;
     }
 
@@ -446,7 +447,7 @@ function executeReaction(
         );
         if (proj) proj.hit.add(mob.id);
       }
-      realm.burst(BURST.slamRing, cx, mob.y + 0.35, cz, rxn.radius, rxn.color);
+      realm.burst(BURST.puff, cx, mob.y + 0.35, cz, 20, rxn.color);
       realm.burst(BURST.puff, cx, cy, cz, 22, rxn.color);
       break;
     }
@@ -504,10 +505,12 @@ export function applyElementalMark(
   const rz = mob.z;
 
   executeReaction(sim, realm, p, mob, rxn, baseDmg);
+  recordSynergyProc(p, 'reaction');
 
-  // Reward Concerto Swap (+14) and Resonance Ult (+10)
+  // Reward Concerto Swap (+14) and Resonance Ult (+10), scaled by Awakening rate bonuses
   gainConcerto(sim, p, REACTION_CONCERTO_GAIN);
-  const rg = gainResonance(p.resCharge, REACTION_RESONANCE_GAIN);
+  const resBonus = 1 + awakeningBonusesOf(p).resRate;
+  const rg = gainResonance(p.resCharge, REACTION_RESONANCE_GAIN * resBonus);
   p.resCharge = rg.next;
   p.statsDirty = true;
   sim.sink.emit({ p: p.slot }, ['res', p.resCharge]);
@@ -549,7 +552,8 @@ export function gainConcerto(sim: Sim, p: SimPlayer, amount: number): number {
   const st = getConcerto(p);
   seedHeldWeapon(p, st);
   const prev = st.charge;
-  const next = Math.max(0, Math.min(CONCERTO_MAX, prev + amount));
+  const scaled = amount > 0 ? amount * (1 + awakeningBonusesOf(p).concertoRate) : amount;
+  const next = Math.max(0, Math.min(CONCERTO_MAX, prev + scaled));
   st.charge = next;
   syncConcertoHud(sim, p, st, false);
   if (prev < CONCERTO_MAX && next >= CONCERTO_MAX) {
@@ -600,6 +604,7 @@ export function onWeaponSwap(
   st.charge = 0;
   st.cd = INTRO_CD_S;
   st.lastWeapon = newWeaponKey;
+  recordSynergyProc(p, 'intro');
   syncConcertoHud(sim, p, st, true);
 
   p.stats.mana = Math.min(p.stats.maxMana, p.stats.mana + INTRO_MANA_RESTORE);
@@ -772,7 +777,7 @@ export function onWeaponSwap(
   // Broadcast Intro Strike 3D VFX + bursts + sound + hit shake
   const introMsg: IntroVfxMsg = ['intro', style, vfxX, vfxY, vfxZ, nx, ny, nz, color];
   sim.sink.emit({ dim: p.dim, x: vfxX, y: vfxY, z: vfxZ, r: BURST_R }, introMsg as unknown as Fx);
-  realm.burst(BURST.slamRing, vfxX, b.y + 0.35, vfxZ, def.radius, color);
+  realm.burst(BURST.puff, vfxX, b.y + 0.5, vfxZ, 24, color);
   realm.burst(BURST.puff, vfxX, vfxY + 0.4, vfxZ, 20, color);
   realm.sound(def.sound, 0.95, def.pitch, vfxX, vfxY, vfxZ);
   sim.sink.emit({ p: p.slot }, ['k', 0.24]);

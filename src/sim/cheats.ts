@@ -1,23 +1,29 @@
 // Developer commands: the cheat console, and what the test harness needs to set a scene.
+import { BUILD_MAX } from '../core/constants';
 import { B } from '../data/blocks';
 import { tx } from '../core/text';
+import { AWAKENING_MILESTONES } from '../data/awakening';
 import { ITEMS, MOD_BY_KEY, TIERS } from '../data/items';
 import { BOSSES, MOBS } from '../data/mobs';
 import { Climate } from '../world/gen/climate';
+import { LANDMARK_KINDS, type LandmarkKind, buildLandmark } from '../world/gen/landmarks';
 import { locate, structDim } from '../world/gen/structures';
 import { BODY_Y_MAX, BODY_Y_MIN, XZ_MAX } from '../net/protocol';
 import { hashBlocks } from './genjob';
 import { type SimPlayer, toRecord } from './player';
+import { standSpot } from './rules';
 import type { Sim } from './sim';
 import { sendTp, travel } from './travel';
 import { dropTest } from './old';
 import { standingCheat } from './standing';
 import { startMoonsword } from './moonsword';
 import { startTempestBoss } from './tempestBoss';
+import { startSolarBoss, triggerSolarCutscene } from './solarBoss';
 import { startStarfall } from './starfall';
 import { ULT_MAX } from './ultimates';
 import { CONCERTO_MAX, setConcerto } from './synergy';
 import { cycleActiveSkill, equipActiveSkill, getSkillState, learnAllActiveSkills } from './activeSkills';
+import { awakeningBonusesOf, getAwakeningState, nextMilestoneFor, tickAwakening } from './awakening';
 import { harmTest } from './states';
 
 let climate: Climate | null = null, climateSeed = NaN;
@@ -141,6 +147,57 @@ export function cheat(sim: Sim, p: SimPlayer, cmd: string): string {
       const dur = num(a[1], 6, 300) ?? 45;
       sim.sink.emit({ dim: p.dim }, ['dm', off ? 0 : 2, b.x, b.y + 1, b.z, b.yaw, dur]);
       return 'tempest ' + (!off);
+    }
+    case 'solarboss': {
+      if (!sim.solar) sim.solar = startSolarBoss(sim, p, Math.floor(b.x), Math.floor(b.y), Math.floor(b.z));
+      return 'solarboss ' + (!!sim.solar);
+    }
+    case 'solarcutscene': {
+      const off = a[1] === 'off' || a[1] === 'end';
+      if (off) {
+        sim.sink.emit({ dim: p.dim }, ['dm', 0, b.x, b.y + 1, b.z, b.yaw, 0]);
+        return 'solar ' + false;
+      }
+      sim.solar = triggerSolarCutscene(sim, p);
+      return 'solar ' + (!!sim.solar);
+    }
+    case 'landmark': {
+      const kind = a[1] as LandmarkKind | undefined;
+      if (!kind || !(LANDMARK_KINDS as readonly string[]).includes(kind)) {
+        return LANDMARK_KINDS.join(' ');
+      }
+      const ox = Math.floor(b.x - Math.sin(b.yaw) * 14);
+      const oz = Math.floor(b.z - Math.cos(b.yaw) * 14);
+      const oy = realm.ready(ox, oz)
+        ? Math.floor(standSpot(realm, ox, Math.floor(b.y + 8), oz)[1])
+        : Math.floor(b.y);
+      buildLandmark(
+        kind,
+        (lx, ly, lz, id) => {
+          if (ly >= 1 && ly <= BUILD_MAX && realm.ready(lx, lz)) realm.setBlock(lx, ly, lz, id);
+        },
+        (cx, cy, cz, table) => {
+          if (cy >= 1 && cy <= BUILD_MAX && realm.ready(cx, cz)) {
+            realm.setBlock(cx, cy, cz, B.chest);
+            realm.setEnt(cx, cy, cz, 'chest', { s: null, loot: table });
+          }
+        },
+        ox,
+        oy,
+        oz,
+      );
+      return `${kind} ${ox} ${oy} ${oz}`;
+    }
+    case 'awakening': {
+      const newly = tickAwakening(sim, p);
+      if (newly.length > 0) {
+        p.stats.awakening = awakeningBonusesOf(p);
+        p.stats.recompute(p.inv);
+      }
+      const aw = getAwakeningState(p);
+      const nxt = nextMilestoneFor(sim, p)?.key ?? 'done';
+      sim.sink.emit({ p: p.slot }, ['awk', aw.act, aw.completed.length, AWAKENING_MILESTONES.length, nxt === 'done' ? '' : nxt]);
+      return ['act', aw.act, aw.completed.length + '/' + AWAKENING_MILESTONES.length, nxt].join(' ');
     }
     case 'concerto': {
       setConcerto(sim, p, CONCERTO_MAX);

@@ -742,6 +742,7 @@ uniform float uTonemap;
 uniform float uSat;
 uniform vec3 uTint;
 uniform float uFlash;
+uniform vec3 uFlashColor;
 uniform float uUnder;
 uniform float uLetterbox;
 uniform float uTime;
@@ -763,7 +764,7 @@ void main() {
   c = mix(vec3(l), c, uSat);
   vec2 q = vUv - 0.5;
   c *= 1.0 - (uVignette + uUnder * 0.15) * smoothstep(0.35, 0.95, dot(q, q) * 2.2);
-  c = mix(c, vec3(1.0, 0.15, 0.1), uFlash);
+  c = mix(c, uFlashColor, uFlash);
   if (uLetterbox > 0.001) {
     float edge = min(vUv.y, 1.0 - vUv.y);
     c *= smoothstep(uLetterbox - 0.003, uLetterbox + 0.003, edge);

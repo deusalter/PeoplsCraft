@@ -36,16 +36,19 @@ import { storesTick } from './stores';
 import { type SeamBreach, arenaTick, breachTick, haloTick, mineTick } from './arena';
 import { type MoonswordState, tickMoonsword } from './moonsword';
 import { type TempestBossState, tickTempestBoss } from './tempestBoss';
+import { type SolarBossState, tickSolarBoss } from './solarBoss';
 import { type PendingUlt, castUltimate, tickUltimates } from './ultimates';
 import { type StarfallState, maybeAutoStarfall, tickStarfall } from './starfall';
 import { echoTick, playerEcho } from './echoes';
 import { bestMountIn } from '../data/mounts';
+import { AWAKENING_MILESTONES } from '../data/awakening';
 import { type ZiplinePost } from './zipline';
 import { BURST } from './fx';
 import { tickHeavyArts, triggerHeavyArt } from './heavyArts';
 import { castActiveSkill, cycleActiveSkill, getSkillState, importActiveSkills, tickActiveSkills } from './activeSkills';
 import { activeSetProc, evalCrucibleNova, evalSkydancerAir } from './setBonuses';
 import { gainConcerto, tickSynergy } from './synergy';
+import { awakeningBonusesOf, getAwakeningState, importAwakening, nextMilestoneFor, tickAwakening } from './awakening';
 
 export interface SimDeps {
   sink: Sink;
@@ -125,7 +128,7 @@ function statsKey(m: S2COf<'stats'>): string {
 }
 
 /** What a player was last told, and what its inventory looked like then. */
-interface Told { rev: number; pts: number; attr: number; stats: string; statsAt: number; info: string }
+interface Told { rev: number; pts: number; attr: number; stats: string; statsAt: number; info: string; awk: string }
 
 export class Sim {
   readonly seed: number;
@@ -140,6 +143,8 @@ export class Sim {
   moonsword: MoonswordState | null = null;
   /** Active Tempest-Spear Sovereign boss encounter, if running. */
   tempest: TempestBossState | null = null;
+  /** Active Sūrya-Kund Solar Crucible boss encounter, if running. */
+  solar: SolarBossState | null = null;
   /** Active delayed Weapon Resonance Ultimate pulses. */
   ults: PendingUlt[] = [];
   /** Active nighttime Starfall Meteor Shower event, if running. */
@@ -227,6 +232,7 @@ export class Sim {
       p.arriving = rec.arriving as -1 | 0 | 1 | 2; p.pendingBed = rec.pendingBed; p.retCheck = rec.retCheck === true; p.recallT = rec.recallT;
       p.modes = { ...rec.modes }; p.mail = rec.mail;
       if (rec.activeSkills) importActiveSkills(p, rec.activeSkills);
+      if (rec.awakening) importAwakening(p, rec.awakening);
     } else {
       body.teleport(ws[0] + 0.5, SEA + 60, ws[1] + 0.5);
       p.arriving = 0;
@@ -239,6 +245,7 @@ export class Sim {
       if (owed.sb) p.stats.sb |= owed.sb & 255;
       delete this.shared.owed[id];
     }
+    p.stats.awakening = awakeningBonusesOf(p);
     p.stats.recompute(p.inv);
     p.lastMoveTick = this.tick;
     this.world.names[id] = { name, seen: this.world.names[id]?.seen ?? 0 };
@@ -439,6 +446,17 @@ export class Sim {
     if (this.tick % 60 === 10) arenaTick(this);
     if (this.moonsword) this.moonsword = tickMoonsword(this, this.moonsword, dt);
     if (this.tempest) this.tempest = tickTempestBoss(this, this.tempest, dt);
+    if (this.solar) this.solar = tickSolarBoss(this, this.solar, dt);
+    if (this.tick % 30 === 12) {
+      for (const p of this.players.values()) {
+        if (!active(p)) continue;
+        const newly = tickAwakening(this, p);
+        if (newly.length > 0) {
+          p.stats.awakening = awakeningBonusesOf(p);
+          p.stats.recompute(p.inv);
+        }
+      }
+    }
     if (this.ults.length) tickUltimates(this, this.ults, dt);
     tickHeavyArts(this, dt);
     tickActiveSkills(this, dt);
@@ -468,7 +486,7 @@ export class Sim {
       if (!p.online) continue;
       online++;
       let t = this.told.get(p);
-      if (!t) this.told.set(p, (t = { rev: -1, pts: -1, attr: -1, stats: '', statsAt: -1e9, info: '' }));
+      if (!t) this.told.set(p, (t = { rev: -1, pts: -1, attr: -1, stats: '', statsAt: -1e9, info: '', awk: '' }));
       const st = p.stats, a = st.attr, attr = a.str + a.agi * 101 + a.vit * 10201 + a.arc * 1030301;
       // a pickup, a kill's coins, a level gained: the inventory changed without a message of the player's
       if (p.inv.rev !== t.rev || st.points !== t.pts || attr !== t.attr) { t.rev = p.inv.rev; t.pts = st.points; t.attr = attr; p.invDirty = true; }
@@ -478,6 +496,15 @@ export class Sim {
         const m = statsOf(this, p), k = statsKey(m);
         if (k !== t.stats && (p.statsDirty || tick - t.statsAt >= STATS_EVERY)) { t.stats = k; t.statsAt = tick; sink.send(p.slot, m); }
         p.statsDirty = false;
+      }
+      if (tick % 30 === 12 || t.awk === '') {
+        const awkSt = getAwakeningState(p);
+        const nxt = nextMilestoneFor(this, p)?.key ?? '';
+        const ak = `${awkSt.act}|${awkSt.completed.length}|${nxt}`;
+        if (ak !== t.awk) {
+          t.awk = ak;
+          sink.emit({ p: p.slot }, ['awk', awkSt.act, awkSt.completed.length, AWAKENING_MILESTONES.length, nxt]);
+        }
       }
     }
     if (online > 1) {
@@ -506,8 +533,8 @@ export class Sim {
   /** The first `stats` of a connection: whatever was told before does not count. */
   statsNow(p: SimPlayer): S2COf<'stats'> {
     const m = statsOf(this, p), t = this.told.get(p);
-    if (t) { t.stats = statsKey(m); t.statsAt = this.tick; t.info = ''; }
-    else this.told.set(p, { rev: -1, pts: -1, attr: -1, stats: statsKey(m), statsAt: this.tick, info: '' });
+    if (t) { t.stats = statsKey(m); t.statsAt = this.tick; t.info = ''; t.awk = ''; }
+    else this.told.set(p, { rev: -1, pts: -1, attr: -1, stats: statsKey(m), statsAt: this.tick, info: '', awk: '' });
     return m;
   }
 

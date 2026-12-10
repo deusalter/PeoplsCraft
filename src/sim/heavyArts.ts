@@ -11,6 +11,8 @@ import {
 } from '../data/heavyArts';
 import { ITEMS, type Style } from '../data/items';
 import { MS_BURN, MS_LOOSE, MS_PIN } from '../data/states';
+import { type ElementKind, elementOfWeapon } from '../data/synergy';
+import { awakeningBonusesOf } from './awakening';
 import { BURST, type Fx } from './fx';
 import type { Mob } from './mobs';
 import { newRayHit, raycast } from './physics';
@@ -19,6 +21,7 @@ import type { Realm } from './realm';
 import { bodyFree } from './rules';
 import type { Sim } from './sim';
 import { BURN_S, MOB_LOOSE_S, apply as applyState } from './states';
+import { applyElementalMark } from './synergy';
 import { sendTp } from './travel';
 import { gainResonance } from './ultimates';
 
@@ -70,6 +73,7 @@ export interface PendingHeavy {
   rifts?: [number, number, number][];
   bolts?: PendingBloomBolt[];
   mobIds?: number[];
+  el?: ElementKind | null;
 }
 
 const heavyCd = new WeakMap<SimPlayer, number>();
@@ -354,7 +358,7 @@ function launchPlayer(sim: Sim, p: SimPlayer, vx: number, vy: number, vz: number
   p.speedBudget = Math.max(p.speedBudget, Math.hypot(vx, vz) + 6);
 }
 
-/** Deal damage cleanly through `realm.mobs.hurt` with optional lifesteal. */
+/** Deal damage cleanly through `realm.mobs.hurt` with optional lifesteal and elemental mark/reaction hook. */
 function strikeMob(
   realm: Realm,
   p: SimPlayer | null,
@@ -366,9 +370,14 @@ function strikeMob(
   crit: boolean,
   harm: HarmKind = 'edge',
   via: Mob | null = null,
+  el?: ElementKind | null,
 ): void {
   if (!m.active) return;
   realm.mobs.hurt(m, raw, kx, kz, knock, crit, p, via, harm);
+  if (p && m.active && m.def.hostile) {
+    const markEl = el !== undefined ? el : (p.inv.held()?.k ? elementOfWeapon(p.inv.held()!.k) : null);
+    if (markEl) applyElementalMark(realm.sim, p, m, markEl, raw);
+  }
   if (p && p.stats.lifesteal && !p.stats.dead) {
     p.stats.heal(Math.max(1, Math.min(6, Math.round(raw * 0.05))));
     p.statsDirty = true;
@@ -405,11 +414,13 @@ export function triggerHeavyArt(
   if (!p.modes.creative) st.mana = Math.max(0, st.mana - art.mana);
   setHeavyCd(p, art.cd);
   p.swingSeq++;
-  const rg = gainResonance(p.resCharge, art.resGain);
+  const rg = gainResonance(p.resCharge, art.resGain * (1 + awakeningBonusesOf(p).resRate));
   p.resCharge = rg.next;
   p.statsDirty = true;
   sim.sink.emit({ p: p.slot }, ['res', p.resCharge]);
   if (rg.justReady) sim.sink.emit({ p: p.slot }, ['s', 'ult_ready', 0.9, 1]);
+  const artEl = elementOfWeapon(it.k);
+  const scheduleHeavy = (entry: PendingHeavy): void => pushPending(sim, { ...entry, el: artEl });
 
   const realm = sim.realms[p.dim];
   const mobs = realm.mobs;
@@ -448,7 +459,7 @@ export function triggerHeavyArt(
       realm.burst(BURST.puff, d.fx, d.fy + 0.9, d.fz, 16, art.color);
       vfxX = mx; vfxY = my + 1.0; vfxZ = mz;
 
-      pushPending(sim, {
+      scheduleHeavy({
         dim: p.dim, ownerId: p.id, ownerSlot: p.slot, kind: 'ember_draw',
         x: mx, y: my, z: mz, dx: hx, dy: 0, dz: hz,
         dmg: baseDmg * 1.65, color: art.color, scale: art.scale,
@@ -485,7 +496,7 @@ export function triggerHeavyArt(
       for (const [rx, ry, rz] of rifts) realm.burst(BURST.puff, rx, ry, rz, 10, art.color);
       vfxX = mx; vfxY = my + 1.0; vfxZ = mz;
 
-      pushPending(sim, {
+      scheduleHeavy({
         dim: p.dim, ownerId: p.id, ownerSlot: p.slot, kind: 'dim_sheath',
         x: mx, y: my, z: mz, dx: hx, dy: 0, dz: hz,
         dmg: baseDmg * 1.35, color: art.color, scale: art.scale,
@@ -654,7 +665,7 @@ export function triggerHeavyArt(
         }
       }
       if (bolts.length > 0) {
-        pushPending(sim, {
+        scheduleHeavy({
           dim: p.dim, ownerId: p.id, ownerSlot: p.slot, kind: 'bloom_ring',
           x: ox, y: oy, z: oz, dx: nx, dy: ny, dz: nz,
           dmg: baseDmg * 0.55, color: art.color, scale: art.scale,
@@ -677,7 +688,7 @@ export function triggerHeavyArt(
       vfxX = tx; vfxY = ty + 10; vfxZ = tz;
 
       const interval = 1.0 / 6;
-      pushPending(sim, {
+      scheduleHeavy({
         dim: p.dim, ownerId: p.id, ownerSlot: p.slot, kind: 'constellation',
         x: tx, y: ty, z: tz, dx: hx, dy: -1, dz: hz,
         dmg: baseDmg * 0.72, color: art.color, scale: art.scale,
@@ -794,7 +805,7 @@ export function triggerHeavyArt(
       realm.burst(BURST.puff, mx, sy, mz, 18, art.color);
       vfxX = mx; vfxY = sy; vfxZ = mz;
 
-      pushPending(sim, {
+      scheduleHeavy({
         dim: p.dim, ownerId: p.id, ownerSlot: p.slot, kind: 'crescent_sunder',
         x: mx, y: sy, z: mz, dx: hx, dy: 0, dz: hz,
         dmg: baseDmg * 0.95, color: art.color, scale: art.scale,
@@ -971,7 +982,7 @@ export function triggerHeavyArt(
       vfxX = tx; vfxY = ty + 0.5; vfxZ = tz;
 
       const interval = 0.6 / 7;
-      pushPending(sim, {
+      scheduleHeavy({
         dim: p.dim, ownerId: p.id, ownerSlot: p.slot, kind: 'arrow_rain',
         x: tx, y: ty, z: tz, dx: 0, dy: -1, dz: 0,
         dmg: baseDmg * 0.48, color: art.color, scale: art.scale,
@@ -990,7 +1001,7 @@ export function triggerHeavyArt(
       vfxX = tx; vfxY = ty + 0.6; vfxZ = tz;
 
       const interval = 0.7 / 3;
-      pushPending(sim, {
+      scheduleHeavy({
         dim: p.dim, ownerId: p.id, ownerSlot: p.slot, kind: 'comet_barrage',
         x: tx, y: ty, z: tz, dx: 0, dy: -1, dz: 0,
         dmg: baseDmg * 1.15, color: art.color, scale: art.scale,
@@ -1117,7 +1128,7 @@ export function triggerHeavyArt(
       realm.burst(BURST.puff, ax, ay, az, 16, art.color);
       vfxX = ax; vfxY = ay; vfxZ = az;
 
-      pushPending(sim, {
+      scheduleHeavy({
         dim: p.dim, ownerId: p.id, ownerSlot: p.slot, kind: 'shrapnel_spiral',
         x: ax, y: ay, z: az, dx: hx, dy: 0, dz: hz,
         dmg: baseDmg * 0.85, color: art.color, scale: art.scale,
@@ -1202,10 +1213,10 @@ function runHeavyPulse(sim: Sim, realm: Realm, u: PendingHeavy, owner: SimPlayer
       const wasPassed = !!u.mobIds && u.mobIds.includes(m.id);
       if (!inPath && !wasPassed) continue;
       hitSet.add(m.id);
-      strikeMob(realm, owner, m, u.dmg, u.dx, u.dz, 6, true, 'fire');
+      strikeMob(realm, owner, m, u.dmg, u.dx, u.dz, 6, true, 'fire', null, u.el);
       realm.burst(BURST.puff, m.x, m.y + m.h * 0.6, m.z, 12, u.color);
     }
-    realm.burst(BURST.slamRing, u.x, u.y + 0.4, u.z, 4.2, u.color);
+    realm.burst(BURST.puff, u.x, u.y + 0.4, u.z, 22, u.color);
     realm.sound('slash_finisher', 0.95, 1.15, u.x, u.y + 0.9, u.z);
     if (hitSet.size > 0 && owner && owner.dim === u.dim) sim.sink.emit({ p: u.ownerSlot }, ['k', 0.24]);
     return;
@@ -1220,9 +1231,9 @@ function runHeavyPulse(sim: Sim, realm: Realm, u: PendingHeavy, owner: SimPlayer
         const d = Math.hypot(m.x - rx, m.y + m.h * 0.5 - ry, m.z - rz);
         if (d > 3.5) continue;
         pullMobToward(realm, m, rx, ry, rz, 2.0, 9.5);
-        strikeMob(realm, owner, m, u.dmg, rx - m.x || 0.1, rz - m.z, 2, true, 'edge');
+        strikeMob(realm, owner, m, u.dmg, rx - m.x || 0.1, rz - m.z, 2, true, 'edge', null, u.el);
       }
-      realm.burst(BURST.slamRing, rx, ry - 0.5, rz, 3.4, u.color);
+      realm.burst(BURST.puff, rx, ry - 0.5, rz, 18, u.color);
       realm.burst(BURST.puff, rx, ry, rz, 14, 0xff5ce0);
     }
     realm.sound('slash_finisher', 1.0, 0.88, u.x, u.y + 0.9, u.z);
@@ -1234,13 +1245,13 @@ function runHeavyPulse(sim: Sim, realm: Realm, u: PendingHeavy, owner: SimPlayer
     const [ox, oz] = CONSTELLATION_OFFSETS[idx % CONSTELLATION_OFFSETS.length];
     const sx = u.x + ox, sz = u.z + oz, sy = u.y;
     if (!realm.proj.full) {
-      realm.proj.fire('prismray', sx, sy + 12, sz, 0, -1, 0, u.dmg * 0.6, owner, 0, 44, 'magic', 2, false, 0, 0, 0, 0.55, { pierce: true });
+      realm.proj.fire('prismray', sx, sy + 12, sz, 0, -1, 0, u.dmg * 0.6, owner, 0, 44, 'magic', 2, false, 0, 0, 0, 0.55, { pierce: true, el: u.el });
     }
     for (let i = 0; i < mobs.hi; i++) {
       const m = mobs.list[i];
       if (!m.active || !m.def.hostile) continue;
       if (Math.hypot(m.x - sx, m.y - sy, m.z - sz) > 4.2) continue;
-      strikeMob(realm, owner, m, u.dmg, m.x - sx || 0.1, m.z - sz, 2, idx === u.totalPulses - 1, 'edge');
+      strikeMob(realm, owner, m, u.dmg, m.x - sx || 0.1, m.z - sz, 2, idx === u.totalPulses - 1, 'edge', null, u.el);
     }
     realm.burst(BURST.puff, sx, sy + 0.5, sz, 12, u.color);
     realm.sound('magic', 0.65, 1.3 + idx * 0.06, sx, sy + 1, sz);
@@ -1253,10 +1264,10 @@ function runHeavyPulse(sim: Sim, realm: Realm, u: PendingHeavy, owner: SimPlayer
       const m = mobs.list[i];
       if (!m.active || !m.def.hostile) continue;
       if (!inCorridor(m.x, m.y + m.h * 0.5, m.z, u.x, u.y, u.z, u.dx, u.dz, halfLen, 2.5, 4.5)) continue;
-      strikeMob(realm, owner, m, u.dmg, u.dx, u.dz, 4, true, 'loose');
+      strikeMob(realm, owner, m, u.dmg, u.dx, u.dz, 4, true, 'loose', null, u.el);
       if (m.active) applyState(realm, m, MS_LOOSE, MOB_LOOSE_S * 1.5, { by: owner });
     }
-    realm.burst(BURST.slamRing, u.x, u.y - 0.5, u.z, 5, u.color);
+    realm.burst(BURST.puff, u.x, u.y - 0.5, u.z, 22, u.color);
     realm.burst(BURST.puff, u.x + u.dx * 4, u.y, u.z + u.dz * 4, 12, u.color);
     realm.sound('slash_finisher', 0.85, 0.85, u.x, u.y, u.z);
     return;
@@ -1266,13 +1277,13 @@ function runHeavyPulse(sim: Sim, realm: Realm, u: PendingHeavy, owner: SimPlayer
     const [ox, oz] = ARROW_RAIN_OFFSETS[idx % ARROW_RAIN_OFFSETS.length];
     const sx = u.x + ox, sz = u.z + oz, sy = u.y;
     if (!realm.proj.full) {
-      realm.proj.fire('arrow', sx, sy + 15, sz, 0, -1, 0, u.dmg, owner, 0, 42, 'ranged', 2, false, 0, 0, 0.2, 0.7, { pierce: true });
+      realm.proj.fire('arrow', sx, sy + 15, sz, 0, -1, 0, u.dmg, owner, 0, 42, 'ranged', 2, false, 0, 0, 0.2, 0.7, { pierce: true, el: u.el });
     }
     for (let i = 0; i < mobs.hi; i++) {
       const m = mobs.list[i];
       if (!m.active || !m.def.hostile) continue;
       if (Math.hypot(m.x - sx, m.y - sy, m.z - sz) > 4.5) continue;
-      strikeMob(realm, owner, m, u.dmg, m.x - sx || 0.1, m.z - sz, 1.5, false, 'edge');
+      strikeMob(realm, owner, m, u.dmg, m.x - sx || 0.1, m.z - sz, 1.5, false, 'edge', null, u.el);
     }
     realm.burst(BURST.puff, sx, sy + 0.4, sz, 8, u.color);
     realm.sound('bow', 0.55, 1.25 + idx * 0.04, sx, sy + 1, sz);
@@ -1283,14 +1294,14 @@ function runHeavyPulse(sim: Sim, realm: Realm, u: PendingHeavy, owner: SimPlayer
     const [ox, oz] = COMET_OFFSETS[idx % COMET_OFFSETS.length];
     const sx = u.x + ox, sz = u.z + oz, sy = u.y;
     if (!realm.proj.full) {
-      realm.proj.fire('cairnstar', sx, sy + 16, sz, 0, -1, 0, u.dmg * 0.7, owner, 0, 36, 'ranged', 4, true, 0, 8, 0, 0.8, { pierce: true });
+      realm.proj.fire('cairnstar', sx, sy + 16, sz, 0, -1, 0, u.dmg * 0.7, owner, 0, 36, 'ranged', 4, true, 0, 8, 0, 0.8, { pierce: true, el: u.el });
     }
     for (let i = 0; i < mobs.hi; i++) {
       const m = mobs.list[i];
       if (!m.active || !m.def.hostile) continue;
       const rx = m.x - sx, rz = m.z - sz;
       if (Math.hypot(rx, m.y - sy, rz) > 5.0) continue;
-      strikeMob(realm, owner, m, u.dmg, rx || 0.1, rz, 6, true, 'fire');
+      strikeMob(realm, owner, m, u.dmg, rx || 0.1, rz, 6, true, 'fire', null, u.el);
       if (m.active) applyState(realm, m, MS_BURN, BURN_S, { by: owner, flat: Math.max(8, u.dmg * 0.25) });
     }
     realm.burst(BURST.slamRing, sx, sy + 0.3, sz, 5.0, u.color);
@@ -1305,14 +1316,14 @@ function runHeavyPulse(sim: Sim, realm: Realm, u: PendingHeavy, owner: SimPlayer
       if (realm.proj.full) break;
       const ang = phase + (k / 6) * Math.PI * 2;
       const rdx = Math.cos(ang), rdz = Math.sin(ang);
-      realm.proj.fire('prismray', u.x + rdx * 0.5, u.y, u.z + rdz * 0.5, rdx, 0.04, rdz, u.dmg * 0.6, owner, 0, 30, 'ranged', 2, false, 0, 0, 0.05, 0.55);
+      realm.proj.fire('prismray', u.x + rdx * 0.5, u.y, u.z + rdz * 0.5, rdx, 0.04, rdz, u.dmg * 0.6, owner, 0, 30, 'ranged', 2, false, 0, 0, 0.05, 0.55, { el: u.el });
     }
     for (let i = 0; i < mobs.hi; i++) {
       const m = mobs.list[i];
       if (!m.active || !m.def.hostile) continue;
       const rx = m.x - u.x, rz = m.z - u.z;
       if (Math.hypot(rx, m.y + m.h * 0.5 - u.y, rz) > 4.5) continue;
-      strikeMob(realm, owner, m, u.dmg, rx || 0.1, rz, 3, idx === u.totalPulses - 1, 'edge');
+      strikeMob(realm, owner, m, u.dmg, rx || 0.1, rz, 3, idx === u.totalPulses - 1, 'edge', null, u.el);
     }
     realm.burst(BURST.puff, u.x, u.y, u.z, 14, u.color);
     realm.sound('whip', 0.75, 1.2 + idx * 0.1, u.x, u.y, u.z);
@@ -1358,7 +1369,7 @@ function tickBloomBolts(sim: Sim, realm: Realm, u: PendingHeavy, owner: SimPlaye
       if (bolt.targetId) {
         const target = realm.mobs.byId(bolt.targetId);
         if (target && target.active) {
-          strikeMob(realm, owner, target, u.dmg, target.x - u.x || 0.1, target.z - u.z, 2, false, 'edge');
+          strikeMob(realm, owner, target, u.dmg, target.x - u.x || 0.1, target.z - u.z, 2, false, 'edge', null, u.el);
           realm.burst(BURST.puff, target.x, target.y + target.h * 0.6, target.z, 8, u.color);
           if (owner && !owner.stats.dead) {
             const healAmt = Math.max(4, Math.round(owner.stats.maxHp * 0.05));

@@ -209,6 +209,7 @@ function tickHazards(sim: Sim, realm: Realm, st: TempestBossState, m: Mob, dt: n
 
 function concludeTempestVictory(sim: Sim, st: TempestBossState): null {
   const realm = sim.realms[st.dim];
+  sim.addFlag('domain:tempest');
   if (st.phase === 2) {
     sim.sink.emit({ dim: st.dim }, ['dm', 0, st.originX, st.originY, st.originZ, 0]);
   }

@@ -1274,23 +1274,23 @@ function buildSplitterGlaive(): THREE.BufferGeometry {
 
 function buildTempestHalberd(): THREE.BufferGeometry {
   const b = new WeaponBuilder(-0.22, -0.22, 0, Math.PI / 4);
-  const INDIGO = 0x1b2848, SILVER = 0xc8dcff, CYAN = 0x58e4ff, GOLD = 0xffe26a, WHITE = 0xf4fcff;
-  // Storm-steel polearm shaft with twin lightning bands
+  const INDIGO = 0x111a30, SILVER = 0x8fa6c8, CYAN = 0x38d8ff, GOLD = 0xf0c248, ICE_CYAN = 0x9aefff;
+  // Storm-obsidian polearm shaft with metallic collars & controlled cyan lightning bands (<= 1.65 HDR)
   b.addBox(0.24, 0, 0, 1.24, 0.048, 0.052, INDIGO);
-  for (let i = 0; i < 5; i++) b.addBox(-0.26 + i * 0.22, 0, 0, 0.036, 0.066, 0.066, i % 2 === 0 ? SILVER : CYAN, i % 2 === 0 ? 1 : 1.75);
+  for (let i = 0; i < 5; i++) b.addBox(-0.26 + i * 0.22, 0, 0, 0.036, 0.066, 0.066, i % 2 === 0 ? SILVER : CYAN, i % 2 === 0 ? 1 : 1.45);
   b.addTaperedBlade(-0.38, 0, 0, -0.5, 0, 0, 0.058, 0, 0.058, 0, SILVER);
   // Floating twin-axis Vajra storm-coil ring + central levitating storm crystal
-  b.addRing(0.76, 0, 0, 0.135, 0.018, 10, 0.35, 0.25, 0, CYAN, 2.0, GOLD, 1.8);
-  b.addCrystal(0.76, 0, 0, 0, 0, 0, 0.062, 0.062, 0.072, WHITE, 2.25);
-  // Twin forked lightning halberd prongs sweeping forward & outward
+  b.addRing(0.76, 0, 0, 0.135, 0.018, 10, 0.35, 0.25, 0, CYAN, 1.52, GOLD, 1.42);
+  b.addCrystal(0.76, 0, 0, 0, 0, 0, 0.062, 0.062, 0.072, ICE_CYAN, 1.60);
+  // Twin forked lightning halberd prongs sweeping forward & outward with crisp dark metal & cyan runes
   for (const sgn of [-1, 1] as const) {
     b.addRotatedBox(0.84, 0.11 * sgn, 0, 0.24, 0.07, 0.038, 0, 0, -0.32 * sgn, SILVER);
-    b.addTaperedBlade(0.88, 0.14 * sgn, 0, 1.32, 0.065 * sgn, 0, 0.068, 0, 0.044, 0, INDIGO, 1, CYAN, 2.2);
-    b.addRod(0.82, 0.08 * sgn, 0, 1.24, 0.055 * sgn, 0, 0.015, 0.012, GOLD, 2.15);
-    b.addTaperedBlade(0.72, 0.18 * sgn, 0, 0.56, 0.28 * sgn, 0, 0.052, 0, 0.036, 0, CYAN, 1.95);
+    b.addTaperedBlade(0.88, 0.14 * sgn, 0, 1.32, 0.065 * sgn, 0, 0.068, 0, 0.044, 0, INDIGO, 1, CYAN, 1.58);
+    b.addRod(0.82, 0.08 * sgn, 0, 1.24, 0.055 * sgn, 0, 0.015, 0.012, GOLD, 1.48);
+    b.addTaperedBlade(0.72, 0.18 * sgn, 0, 0.56, 0.28 * sgn, 0, 0.052, 0, 0.036, 0, CYAN, 1.45);
   }
-  // Central crackling plasma spear needle between the twin prongs
-  b.addTaperedBlade(0.82, 0, 0, 1.42, 0, 0, 0.042, 0, 0.042, 0, WHITE, 2.35);
+  // Central crackling plasma spear needle between the twin prongs (capped <= 1.65)
+  b.addTaperedBlade(0.82, 0, 0, 1.42, 0, 0, 0.042, 0, 0.042, 0, ICE_CYAN, 1.62);
   return b.build();
 }
 
@@ -1321,7 +1321,7 @@ const REGISTRY: Record<string, SculptedWeaponEntry> = {
   halo_scepter:     { glow: { color: 0x6ce8ff, strength: 1.0  }, build: buildHaloScepter },
   void_harpoon:     { glow: { color: 0xb85cff, strength: 0.95 }, build: buildVoidHarpoon },
   splitter_glaive:  { glow: { color: 0x4cf0ff, strength: 0.95 }, build: buildSplitterGlaive },
-  tempest_halberd:  { glow: { color: 0x68d4ff, strength: 1.0  }, build: buildTempestHalberd },
+  tempest_halberd:  { glow: { color: 0x38d8ff, strength: 0.85 }, build: buildTempestHalberd },
 };
 
 export const SCULPTED_WEAPON_KEYS: readonly string[] = Object.freeze(Object.keys(REGISTRY));

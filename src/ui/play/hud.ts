@@ -4,7 +4,7 @@
 // lines, the crosshair, the held thing's name, the washes of a blow and a gate, and the marks in the world. The game
 // calls the same facade the web HUD had; the HUD is built again only when what it shows has changed (`rev`).
 import * as THREE from 'three';
-import { joined, tx } from '../../core/text';
+import { hasText, joined, tx } from '../../core/text';
 import { BLOCKS } from '../../data/blocks';
 import { GREAT_REMAINS } from '../../data/harm';
 import { ITEMS, item, itemName, itemRarity } from '../../data/items';
@@ -47,6 +47,7 @@ export interface HudGame extends PlayGame {
   readonly concerto?: number;
   readonly activeSkill?: string;
   readonly activeSkillCd?: number;
+  readonly awakening?: { readonly act: number; readonly done: number; readonly total: number; readonly next: string } | null;
   readonly cfg: { readonly settings: { readonly coords: boolean } };
 }
 
@@ -364,7 +365,7 @@ export class PlayHud {
       inv.rev, inv.sel, half(st.hp, st.maxHp), half(st.hunger, 20), half(st.mana, st.maxMana), st.level, Math.floor((st.xp / st.xpNeeded()) * 18), Math.round(st.d.def ?? 0), inv.coins,
       Math.round(st.salveCd * 2), Math.round(g.recallT), b ? Math.round((b.hp / b.maxHp) * 180) : -1, eb ? `${eb.name}:${Math.round((eb.life / Math.max(1, eb.most)) * 180)}` : '', g.event.a ?? '', g.event.k,
       Math.round(deg(p.yaw) * 84 / 69), Math.floor(g.clock * 24 * 60), this.toasts.map((t) => t.key + t.title).join('/'), this.feed.map((f) => f.n).join(','), this.banners[0]?.title ?? '',
-      this.social.rosterRev, this.social.chatRev, g.rpg.rev.held, g.rpg.rev.asks, g.rpg.rev.ps, g.rpg.rev.elders, g.rpg.rev.stones, g.quests.tracker().key, g.quests.tracker().have,
+      this.social.rosterRev, this.social.chatRev, g.rpg.rev.held, g.rpg.rev.asks, g.rpg.rev.ps, g.rpg.rev.elders, g.rpg.rev.stones, g.quests.tracker().key, g.quests.tracker().have, g.awakening ? `${g.awakening.act}:${g.awakening.done}:${g.awakening.next}` : '',
       this.nameT > 0, this.savedT > 0, this.hitT > 0, this.crit, Math.ceil(this.blowT / 0.15), Math.ceil(this.gate.a * 3), this.gate.gold, this.sightText ?? '', this.prompt ?? '',
       this.targetSig(), st.dead, this.visible, !!this.host.window, JSON.stringify(this.host.windowRect()), this.chat.isOpen, this.roster.shown, this.marksSig, Math.floor(this.now), this.seen.size,
       p.wing ? Math.round((p.wingFuel / Math.max(0.1, p.wing.time)) * 20) : -1, p.dash && p.dashCd > 0 ? Math.round((1 - p.dashCd / p.dash.cd) * 16) : -1, p.gliding, Math.round((g.resCharge ?? 0) / 5),
@@ -514,6 +515,15 @@ export class PlayHud {
   }
 
   private tracker(): { step: string; have: string } | null {
+    const aw = this.g.awakening;
+    if (aw && aw.next) {
+      const actId = 'awakening.act:act' + aw.act;
+      const titleId = 'awakening.title:' + aw.next;
+      if (hasText(titleId)) {
+        const prefix = hasText(actId) ? tx(actId) + ': ' : '';
+        return { step: prefix + tx(titleId), have: tx('ui.core:of', { n: aw.done, of: aw.total }) };
+      }
+    }
     const q = this.g.quests.tracker();
     if (!q.title) return null;
     return { step: q.title, have: q.need > 0 ? tx('ui.core:of', { n: q.have, of: q.need }) : '' };

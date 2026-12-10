@@ -78,6 +78,7 @@ export class Gfx {
   sunElev = 1;
   readonly lightDir = new THREE.Vector3(0, 1, 0);
   flash = 0;
+  readonly flashColor = new THREE.Vector3(1.0, 0.15, 0.1);
   letterbox = 0;
   exposure = 1;
   /** Set when a chunk mesh changes so the next frame redraws the shadow map instead of reusing it. */
@@ -152,7 +153,7 @@ export class Gfx {
     this.mBright = fs(S.BRIGHT_FRAG, { tSrc: { value: null }, uThreshold: { value: 1.0 } });
     this.mDown = fs(S.DOWN_FRAG, { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() } });
     this.mUp = fs(S.UP_FRAG, { tSrc: { value: null }, tAdd: { value: null }, uTexel: { value: new THREE.Vector2() } });
-    this.mFinal = fs(S.FINAL_FRAG, { tScene: { value: null }, tBloom: { value: this.black }, uBloom: { value: 0 }, uExposure: { value: 1 }, uVignette: { value: 0.35 }, uTonemap: { value: 1 }, uSat: { value: 1.1 }, uTint: v3(1, 1, 1), uFlash: { value: 0 }, uUnder: { value: 0 }, uLetterbox: { value: 0 }, uTime: U.uTime });
+    this.mFinal = fs(S.FINAL_FRAG, { tScene: { value: null }, tBloom: { value: this.black }, uBloom: { value: 0 }, uExposure: { value: 1 }, uVignette: { value: 0.35 }, uTonemap: { value: 1 }, uSat: { value: 1.1 }, uTint: v3(1, 1, 1), uFlash: { value: 0 }, uFlashColor: v3(1.0, 0.15, 0.1), uUnder: { value: 0 }, uLetterbox: { value: 0 }, uTime: U.uTime });
     // with FXAA on, the same pass writes luma into alpha of an 8-bit target and the FXAA pass draws to the screen
     this.mFinalLuma = fs(S.FINAL_FRAG, this.mFinal.uniforms); this.mFinalLuma.defines = { LUMA_OUT: 1 };
     this.mFxaa = fs(S.FXAA_FRAG, { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() } });
@@ -350,10 +351,28 @@ export class Gfx {
     // shadows reach full strength before direct light is worth a tenth, so a low sun never shines through hills
     U.uShadowOn.value = this.settings.shadows && dim.hasSky ? smoothstep(0, 0.04, Math.abs(elev)) : 0;
   }
+  /** Trigger a screen flash with an optional thematic RGB hex color (defaults to crimson hurt-flash red). */
+  setFlash(amount: number, colorHex?: number): void {
+    if (amount <= 0) return;
+    this.flash = Math.max(this.flash, amount);
+    if (colorHex !== undefined) {
+      this.flashColor.set(
+        ((colorHex >> 16) & 255) / 255,
+        ((colorHex >> 8) & 255) / 255,
+        (colorHex & 255) / 255,
+      );
+    } else {
+      this.flashColor.set(1.0, 0.15, 0.1);
+    }
+  }
+
   /** Blend a real-time Domain-Shift atmosphere (e.g. Sundered Moon dimension) smoothly over the world sky & post chain. */
-  applyDomainOverride(d: { intensity: number; letterbox: number; flash: number; bloomBoost: number; zenith: [number, number, number]; horizon: [number, number, number]; skyLight: [number, number, number]; lightColor: [number, number, number]; aurora: [number, number, number]; tint: [number, number, number]; vignetteBoost: number }): void {
+  applyDomainOverride(d: { intensity: number; letterbox: number; flash: number; flashColor?: [number, number, number]; bloomBoost: number; zenith: [number, number, number]; horizon: [number, number, number]; skyLight: [number, number, number]; lightColor: [number, number, number]; aurora: [number, number, number]; tint: [number, number, number]; vignetteBoost: number }): void {
     this.letterbox = d.letterbox;
-    if (d.flash > 0) this.flash = Math.max(this.flash, d.flash);
+    if (d.flash > 0) {
+      this.flash = Math.max(this.flash, d.flash);
+      if (d.flashColor) this.flashColor.set(d.flashColor[0], d.flashColor[1], d.flashColor[2]);
+    }
     const k = clamp(d.intensity, 0, 1);
     if (k <= 0.001) return;
     U.uZenith.value.lerp(this.tmpV(d.zenith[0], d.zenith[1], d.zenith[2]), k);
@@ -442,7 +461,8 @@ export class Gfx {
       }
       f.tBloom.value = this.ups[0].texture; f.uBloom.value = this.bloomAmt;
     } else { f.tBloom.value = this.black; f.uBloom.value = 0; }
-    f.tScene.value = this.rt.texture; f.uFlash.value = this.flash; f.uExposure.value = this.exposure; f.uLetterbox.value = this.letterbox;
+    if (this.flash <= 0.001) this.flashColor.set(1.0, 0.15, 0.1);
+    f.tScene.value = this.rt.texture; f.uFlash.value = this.flash; (f.uFlashColor.value as THREE.Vector3).copy(this.flashColor); f.uExposure.value = this.exposure; f.uLetterbox.value = this.letterbox;
     if (this.ldr) {
       this.pass(this.mFinalLuma, this.ldr);
       this.mFxaa.uniforms.tSrc.value = this.ldr.texture;

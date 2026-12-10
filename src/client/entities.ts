@@ -760,8 +760,8 @@ export class EntityStore implements Bodies, Ghosts {
     }
   }
 
-  render(batch: BoxBatch, alpha: number, time: number): void {
-    this.mobRender.render(batch, this.mobs, alpha, time);
+  render(batch: BoxBatch, alpha: number, time: number, hiddenIds?: ReadonlySet<number>): void {
+    this.mobRender.render(batch, this.mobs, alpha, time, hiddenIds);
     this.playerRender.render(batch, this.players, alpha, time, this.info, this.g.world, this.mobRender.shadows, this.g.gfx.dayAmt);
     this.mobRender.shadows.end();
     renderProjs(batch, this.projs, this.g.world, alpha, time);

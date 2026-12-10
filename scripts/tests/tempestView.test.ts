@@ -90,7 +90,7 @@ test('TempestView activates on sync, animates all 6 atkState stances (0..5) & Ph
     `atkState 5 storm-eye channeling (y=${stateY[5].toFixed(2)}) must levitate above hover (y=${stateY[0].toFixed(2)})`,
   );
 
-  // Verify Phase-2 cyan-gold electric HDR overdrive
+  // Verify Phase-2 cyan-gold electric HDR overdrive (rich emissive clamped <= 2.15 so bloom stays crisp)
   view.sync(true, 99, 2, 4, 14, 64, -10, 0.7, 200, 800);
   for (let i = 0; i < 12; i++) {
     time += 0.05;
@@ -98,14 +98,18 @@ test('TempestView activates on sync, animates all 6 atkState stances (0..5) & Ph
   }
   let foundCyanOverdrive = false;
   let foundGoldCore = false;
+  let maxEmissive = 0;
   view.group.traverse((obj) => {
     if (obj instanceof THREE.Mesh && obj.material instanceof THREE.MeshBasicMaterial && obj.material.toneMapped === false) {
-      if (obj.material.color.b > 5.5 && obj.material.color.g > 4.5) foundCyanOverdrive = true;
-      if (obj.material.color.r > 5.0 && obj.material.color.g > 4.0 && obj.material.color.r > obj.material.color.b) foundGoldCore = true;
+      const c = obj.material.color;
+      maxEmissive = Math.max(maxEmissive, c.r, c.g, c.b);
+      if (c.b > 1.5 && c.g > 1.2 && c.b > c.r) foundCyanOverdrive = true;
+      if (c.r > 1.5 && c.g > 1.1 && c.r > c.b) foundGoldCore = true;
     }
   });
   assert.equal(foundCyanOverdrive, true, 'Phase 2 must drive cyan-white visor/prong HDR materials into high intensity');
   assert.equal(foundGoldCore, true, 'Phase 2 must drive golden vajra spear core/halo materials into high intensity');
+  assert.ok(maxEmissive <= 2.2, `Phase 2 HDR emissives must stay clamped <= 2.2 to prevent bloom white-out (got ${maxEmissive.toFixed(2)})`);
 
   // Explicit hide() cleanly deactivates and hides the rig
   view.hide();

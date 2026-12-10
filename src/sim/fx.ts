@@ -71,12 +71,16 @@ export type Fx =
   | ['sks', string, number, number]
   /** Tempest Sovereign 3D boss sync: mobId (0 hides), phase, atkState, x, y, z, yaw, hp, maxHp. */
   | ['tmp', number, number, number, number, number, number, number, number, number]
+  /** Sūrya-Kund Solar Crucible 3D boss sync: mobId (0 hides), phase, atkState, x, y, z, yaw, hp, maxHp. */
+  | ['sol', number, number, number, number, number, number, number, number, number]
   /** Cross-Weapon Elemental Reaction 3D shader VFX: reactionKind, x, y, z, colorHex. */
   | ['rxn', string, number, number, number, number]
   /** WuWa Quick-Swap Intro Strike 3D shader VFX: style, x, y, z, dx, dy, dz, colorHex. */
   | ['intro', string, number, number, number, number, number, number, number]
   /** Local player Concerto Swap Gauge sync (0..100). */
-  | ['cnc', number];
+  | ['cnc', number]
+  /** Local player 4-Act Awakening Guide sync: act (1..4), completedCount, totalCount, nextMilestoneKey ('' if all done). */
+  | ['awk', number, number, number, string];
 
 /** Who an event is for. The host resolves it against its connections.
  *  `ps`, `pe`, `da`, `dn` and `dd` are not culled by the scope's reach: of the connections a scope names, the host tells

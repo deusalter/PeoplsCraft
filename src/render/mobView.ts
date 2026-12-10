@@ -232,14 +232,14 @@ export class MobRender {
   private fxClock = 0; private emitFx = false;
   /** Smoothly integrated per-boss visual angular acceleration for seals & orbital rings (purely visual). */
   private spinAcc = new Map<number, number>(); private lastTime = 0; private frameDt = 0;
-  render(batch: BoxBatch, list: readonly MobView[], alpha: number, time: number): void {
+  render(batch: BoxBatch, list: readonly MobView[], alpha: number, time: number, hiddenIds?: ReadonlySet<number>): void {
     this.frameDt = !this.g.paused && this.lastTime > 0 && time > this.lastTime ? Math.min(0.05, time - this.lastTime) : 0;
     this.lastTime = time;
     if (this.spinAcc.size > 16) this.spinAcc.clear();
     this.emitFx = !this.g.paused && (time - this.fxClock >= 0.055 || time < this.fxClock);
     if (this.emitFx) this.fxClock = time;
     this.shadows.begin();
-    for (const m of list) if (m.active) this.draw(batch, m, alpha, time, -1);
+    for (const m of list) if (m.active && (!hiddenIds || !hiddenIds.has(m.id))) this.draw(batch, m, alpha, time, -1);
     for (let i = 0; i < CORPSES; i++) if (this.corpseT[i] < this.corpseDur[i]) this.draw(batch, this.corpses[i], alpha, this.corpseTime[i], i);
     this.shadows.end();
   }

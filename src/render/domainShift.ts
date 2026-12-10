@@ -1,15 +1,19 @@
-// Sundered Moon (domainId = 1) & Tempest Eye (domainId = 2) Dimension Cutscene & Persistent Domain Skybox:
+// Sundered Moon (domainId = 1), Tempest Eye (domainId = 2) & Solar Crucible (domainId = 3)
+// Dimension Cutscene & Persistent Domain Skybox:
 // Domain 1: Splits a colossal 3D moon across the sky with a WuWa-inspired horizon cleave,
 //   shifting the world into a crimson-violet eclipse domain with orbiting astrolabe rings,
 //   an astral rift tear, 18 rising obsidian monoliths, and 72 rising astral embers.
 // Domain 2: Giant Tempest Sovereign hurls a 28-unit blazing lightning halberd straight into the clouds,
 //   ripping open a persistent overhead Tempest Eye Vortex with 8 crackling sky-to-ground lightning pillars
 //   and 16 orbiting storm-glass monolith shards.
+// Domain 3: Giant Crucible Titan hoists a 28-unit molten warhammer and SMASHES STRAIGHT INTO THE SUN,
+//   cracking it into 5 drifting blazing solar fragments around a dark volcanic eclipse-core with an
+//   intense golden corona ring, 6 towering molten obsidian forge-chains, and 14 rising ember monoliths.
 import * as THREE from 'three';
 import { clamp, hash01, lerp, smoothstep } from '../core/noise';
 
 export type DomainPhase = 'idle' | 'cutscene' | 'active' | 'dissolving';
-export type DomainId = 1 | 2;
+export type DomainId = 1 | 2 | 3;
 
 export interface DomainAudio {
   play(name: string, vol?: number, pitch?: number): void;
@@ -29,6 +33,7 @@ export interface DomainAtmosphere {
   intensity: number;
   letterbox: number;
   flash: number;
+  flashColor?: [number, number, number];
   bloomBoost: number;
   zenith: [number, number, number];
   horizon: [number, number, number];
@@ -66,18 +71,70 @@ const DEBRIS_COUNT = 10;
 
 // Domain 2: Tempest Eye constants (5.2s skyward halberd throw cutscene + persistent storm vortex)
 const TEMPEST_CUTSCENE_DUR = 5.2;
-const TEMPEST_RISE_END = 1.35;
-const TEMPEST_GLINT_START = 1.55;
-const TEMPEST_GLINT_END = 2.16;
-const TEMPEST_THROW_START = 1.88;
+const TEMPEST_RISE_END = 1.25;
+const TEMPEST_GLINT_START = 1.38;
+const TEMPEST_GLINT_END = 1.92;
+const TEMPEST_THROW_START = 1.65;
 const TEMPEST_IMPACT = 2.20;
-const TEMPEST_THROW_END = 2.28;
+const TEMPEST_THROW_END = 2.26;
 const TEMPEST_SIL_FADE_END = 3.55;
 const TEMPEST_SOVEREIGN_DIST = 92;
 const TEMPEST_SOVEREIGN_ELEV = (24 * Math.PI) / 180;
 const TEMPEST_VORTEX_Y = 128;
 const TEMPEST_PILLAR_COUNT = 8;
 const TEMPEST_SHARD_COUNT = 16;
+
+// Domain 3: Solar Crucible — Shattered Sun constants (5.4s Titan warhammer sun-shatter + 5 solar fragments)
+const SOLAR_CUTSCENE_DUR = 5.4;
+const SOLAR_RISE_END = 1.35;
+const SOLAR_GLINT_START = 1.60;
+const SOLAR_GLINT_END = 2.22;
+const SOLAR_SMASH_START = 1.95;
+const SOLAR_IMPACT = 2.25;
+const SOLAR_SMASH_END = 2.48;
+const SOLAR_SIL_FADE_END = 3.72;
+const SOLAR_SUN_DIST = 205;
+const SOLAR_SUN_R = 38;
+const SOLAR_SUN_ELEV = (34 * Math.PI) / 180;
+const SOLAR_TITAN_DIST = 92;
+const SOLAR_TITAN_ELEV = (26 * Math.PI) / 180;
+const SOLAR_FRAGMENT_COUNT = 5;
+const SOLAR_CHAIN_COUNT = 6;
+const SOLAR_MONOLITH_COUNT = 14;
+
+interface SolarFragmentSpec {
+  group: THREE.Group;
+  angle: number;
+  driftDist: number;
+  driftZ: number;
+  spinX: number;
+  spinY: number;
+  spinZ: number;
+  bobAmp: number;
+  phase: number;
+}
+
+interface SolarChainSpec {
+  group: THREE.Group;
+  angle: number;
+  radius: number;
+  swayAmp: number;
+  swayFreq: number;
+  phase: number;
+  dropDelay: number;
+}
+
+interface SolarMonolithSpec {
+  group: THREE.Group;
+  cap: THREE.Mesh;
+  angle: number;
+  radius: number;
+  yOffset: number;
+  riseSpeed: number;
+  orbitSpeed: number;
+  spinSpeed: number;
+  phase: number;
+}
 
 interface TempestVortexRingSpec {
   mesh: THREE.Mesh;
@@ -563,43 +620,111 @@ function buildJaggedBoltGeo(height: number, width: number, amp: number, segs: nu
   return geo;
 }
 
-/** Churning dark storm-cloud funnel ring with sculpted ridges and electric-cyan eyewall rim lighting. */
+/**
+ * Jagged, volumetric-looking faceted storm-cloud wedges arranged in a churning broken eyewall spiral
+ * (replaces smooth donut tori with angular dark thunderhead banks & subtle cyan eyewall underlighting).
+ */
 function buildVortexCloudRingGeo(radius: number, tube: number, innerRimGlow: number, seed: number): THREE.BufferGeometry {
-  const geo = new THREE.TorusGeometry(radius, tube, 10, 36);
-  geo.rotateX(Math.PI * 0.5);
-  const pos = geo.attributes.position as THREE.BufferAttribute;
-  const count = pos.count;
-  const col = new Float32Array(count * 3);
+  const wedges = Math.max(14, Math.min(26, Math.round(radius / 4.2)));
+  const pos: number[] = [];
+  const col: number[] = [];
 
-  for (let i = 0; i < count; i++) {
-    let x = pos.getX(i);
-    let y = pos.getY(i);
-    let z = pos.getZ(i);
-    const r = Math.hypot(x, z) || 1;
-    const ang = Math.atan2(z, x);
+  const pushTri = (
+    ax: number, ay: number, az: number,
+    bx: number, by: number, bz: number,
+    cx: number, cy: number, cz: number,
+    r: number, g: number, b: number,
+  ): void => {
+    pos.push(ax, ay, az, bx, by, bz, cx, cy, cz);
+    col.push(r, g, b, r, g, b, r, g, b);
+  };
 
-    const billow = Math.sin(ang * 7 + seed) * 0.16 + Math.cos(ang * 11 - seed * 1.4) * 0.10;
-    const rMul = 1 + billow * 0.14;
-    x *= rMul;
-    z *= rMul;
-    y = y * 0.58 + Math.sin(ang * 5 + seed * 0.7) * tube * 0.24;
-    pos.setXYZ(i, x, y, z);
+  const pushQuad = (
+    a: readonly [number, number, number],
+    b: readonly [number, number, number],
+    c: readonly [number, number, number],
+    d: readonly [number, number, number],
+    r: number, g: number, bl: number,
+  ): void => {
+    pushTri(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], r, g, bl);
+    pushTri(a[0], a[1], a[2], c[0], c[1], c[2], d[0], d[1], d[2], r, g, bl);
+  };
 
-    const innerFactor = clamp((radius - r + tube * 0.8) / (tube * 1.8), 0, 1);
-    const underLit = clamp((-y / Math.max(1, tube)) * 0.5 + 0.5, 0, 1);
-    const glow = innerFactor * underLit * innerRimGlow;
-    const baseShade = 0.65 + 0.35 * (0.5 + 0.5 * billow);
-    col[i * 3] = 0.032 * baseShade + glow * 0.14;
-    col[i * 3 + 1] = 0.056 * baseShade + glow * 0.44;
-    col[i * 3 + 2] = 0.135 * baseShade + glow * 0.68;
+  for (let i = 0; i < wedges; i++) {
+    const aCenter = (i / wedges) * Math.PI * 2 + (hash01(i, 1, seed, 5) - 0.5) * 0.14;
+    const span = ((Math.PI * 2) / wedges) * (0.68 + hash01(i, 2, seed, 9) * 0.42);
+    const a0 = aCenter - span * 0.52;
+    const a1 = aCenter + span * 0.52;
+    const aMid = aCenter + (hash01(i, 3, seed, 13) - 0.5) * span * 0.25;
+
+    const rJitter = (hash01(i, 4, seed, 17) - 0.5) * tube * 0.65;
+    const rIn0 = Math.max(12, radius - tube * (0.85 + hash01(i, 5, seed, 21) * 0.35) + rJitter);
+    const rIn1 = Math.max(12, radius - tube * (0.72 + hash01(i, 6, seed, 25) * 0.40) + rJitter);
+    const rOut0 = radius + tube * (0.78 + hash01(i, 7, seed, 29) * 0.52) + rJitter;
+    const rOut1 = radius + tube * (0.68 + hash01(i, 8, seed, 33) * 0.56) + rJitter;
+    const rRidge = lerp(rIn0, rOut0, 0.42);
+
+    const yBase = (hash01(i, 9, seed, 37) - 0.5) * tube * 0.48;
+    const hLow = tube * (0.42 + hash01(i, 10, seed, 41) * 0.34);
+    const hHigh = tube * (0.65 + hash01(i, 11, seed, 45) * 0.48);
+
+    const pt = (ang: number, rad: number, y: number): [number, number, number] => [
+      Math.cos(ang) * rad,
+      y,
+      Math.sin(ang) * rad,
+    ];
+
+    // Angular thunderhead wedge with low hanging inner shelf, jagged ridge keel, and dark anvil back
+    const inBot0 = pt(a0, rIn0, yBase - hLow * 0.72);
+    const inBot1 = pt(a1, rIn1, yBase - hLow * 0.62);
+    const inTop0 = pt(a0, rIn0 * 1.04, yBase + hHigh * 0.35);
+    const inTop1 = pt(a1, rIn1 * 1.04, yBase + hHigh * 0.45);
+    const outBot0 = pt(a0, rOut0, yBase - hLow * 0.25);
+    const outBot1 = pt(a1, rOut1, yBase - hLow * 0.32);
+    const outTop0 = pt(a0, rOut0 * 1.06, yBase + hHigh * 0.82);
+    const outTop1 = pt(a1, rOut1 * 1.06, yBase + hHigh * 0.74);
+    const keelMid = pt(aMid, rRidge, yBase - hLow * 1.08);
+    const crownMid = pt(aMid, rRidge * 1.05, yBase + hHigh * 1.05);
+
+    const shade = 0.72 + hash01(i, 12, seed, 49) * 0.38;
+    // Inner eyewall face catches sharp electric-cyan stormlight against dark charcoal thunderheads
+    const rimR = 0.014 * shade + innerRimGlow * 0.055;
+    const rimG = 0.026 * shade + innerRimGlow * 0.24;
+    const rimB = 0.058 * shade + innerRimGlow * 0.42;
+
+    // Dark thunderhead underside facets (visible looking up from the arena)
+    const underR = 0.011 * shade + innerRimGlow * 0.024;
+    const underG = 0.019 * shade + innerRimGlow * 0.11;
+    const underB = 0.044 * shade + innerRimGlow * 0.21;
+
+    // Deep slate-charcoal shadowed flanks & anvil caps
+    const darkR = 0.009 * shade;
+    const darkG = 0.015 * shade;
+    const darkB = 0.036 * shade;
+
+    // Inner storm cliff wall (glowing cyan rim)
+    pushQuad(inBot0, inBot1, inTop1, inTop0, rimR, rimG, rimB);
+    // Faceted volumetric under-keel triangles (jagged cloud belly)
+    pushTri(inBot0[0], inBot0[1], inBot0[2], keelMid[0], keelMid[1], keelMid[2], inBot1[0], inBot1[1], inBot1[2], rimR * 0.86, rimG * 0.86, rimB * 0.90);
+    pushTri(inBot0[0], inBot0[1], inBot0[2], outBot0[0], outBot0[1], outBot0[2], keelMid[0], keelMid[1], keelMid[2], underR, underG, underB);
+    pushTri(inBot1[0], inBot1[1], inBot1[2], keelMid[0], keelMid[1], keelMid[2], outBot1[0], outBot1[1], outBot1[2], underR * 0.85, underG * 0.88, underB * 0.92);
+    pushTri(outBot0[0], outBot0[1], outBot0[2], outBot1[0], outBot1[1], outBot1[2], keelMid[0], keelMid[1], keelMid[2], darkR * 1.15, darkG * 1.15, darkB * 1.2);
+    // Outer wall & jagged upper anvil crown
+    pushQuad(outBot1, outBot0, outTop0, outTop1, darkR, darkG, darkB);
+    pushTri(inTop0[0], inTop0[1], inTop0[2], inTop1[0], inTop1[1], inTop1[2], crownMid[0], crownMid[1], crownMid[2], underR * 0.9, underG * 0.95, underB * 1.05);
+    pushTri(outTop0[0], outTop0[1], outTop0[2], crownMid[0], crownMid[1], crownMid[2], outTop1[0], outTop1[1], outTop1[2], darkR * 0.85, darkG * 0.9, darkB * 0.95);
+    // Jagged end caps so gaps between cloud banks read as thick volumetric slabs
+    pushQuad(inBot0, inTop0, outTop0, outBot0, darkR * 1.1, darkG * 1.15, darkB * 1.25);
+    pushQuad(outBot1, outTop1, inTop1, inBot1, darkR * 1.25, darkG * 1.35, darkB * 1.45);
   }
 
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  pos.needsUpdate = true;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   return geo;
 }
 
-/** Tattered storm-indigo sovereign cloak mantle for the giant Tempest Eye cutscene silhouette. */
+/** Tattered obsidian-navy sovereign cloak mantle for the giant Tempest Eye cutscene silhouette. */
 function buildTempestMantleGeo(topW: number, botW: number, height: number): THREE.BufferGeometry {
   const segsX = 8;
   const segsY = 6;
@@ -620,10 +745,10 @@ function buildTempestMantleGeo(topW: number, botW: number, height: number): THRE
       const i = iy * (segsX + 1) + ix;
       pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
 
-      const rim = Math.pow(Math.abs(sx), 2.0) * 0.55 + Math.pow(v, 1.8) * 0.65;
-      col[i * 3] = 0.035 + rim * 0.14;
-      col[i * 3 + 1] = 0.065 + rim * 0.42;
-      col[i * 3 + 2] = 0.155 + rim * 0.58;
+      const rim = Math.pow(Math.abs(sx), 3.0) * 0.36 + Math.pow(v, 2.5) * 0.42;
+      col[i * 3] = 0.012 + rim * 0.07;
+      col[i * 3 + 1] = 0.018 + rim * 0.28;
+      col[i * 3 + 2] = 0.044 + rim * 0.46;
     }
   }
 
@@ -641,6 +766,40 @@ function buildTempestMantleGeo(topW: number, botW: number, height: number): THRE
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geo.setIndex(idx);
+  return geo;
+}
+
+/** Sculpted jagged solar fragment shard with scorched obsidian outer crust and rich molten-gold fractured core. */
+function buildSolarFragmentGeo(radius: number, seed: number): THREE.BufferGeometry {
+  const geo = new THREE.IcosahedronGeometry(radius, 1);
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  const count = pos.count;
+  const col = new Float32Array(count * 3);
+
+  for (let i = 0; i < count; i++) {
+    let x = pos.getX(i);
+    let y = pos.getY(i);
+    let z = pos.getZ(i);
+    const len = Math.hypot(x, y, z) || 1;
+    const nx = x / len, ny = y / len, nz = z / len;
+    const jag = 0.72 + hash01(i, 1, seed, 13) * 0.52;
+    x *= jag * 1.15;
+    y *= jag * 0.92;
+    z *= jag * 0.54;
+    pos.setXYZ(i, x, y, z);
+
+    // Crisp volcanic dark-vs-gold contrast: scorched obsidian-crimson outer crust -> glowing molten gold core (<= 2.2)
+    const rim = clamp(Math.abs(nx) * 0.55 + Math.abs(ny) * 0.55, 0, 1);
+    const heat = 1 - smoothstep(0.28, 0.88, rim);
+    const front = smoothstep(-0.35, 0.75, nz);
+    const shade = 0.58 + 0.42 * front;
+    col[i * 3] = lerp(0.14, 2.12, heat) * shade;
+    col[i * 3 + 1] = lerp(0.032, 1.16, heat) * shade;
+    col[i * 3 + 2] = lerp(0.014, 0.22, heat) * shade;
+  }
+
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  pos.needsUpdate = true;
   return geo;
 }
 
@@ -730,6 +889,53 @@ export class DomainShift {
   private readonly tFractureMat: THREE.MeshBasicMaterial;
   private readonly tShardGlassMat: THREE.MeshBasicMaterial;
   private readonly tShardCoreMat: THREE.MeshBasicMaterial;
+
+  // Domain 3: Solar Crucible — Shattered Sun scene graph
+  private readonly solarRoot = new THREE.Group();
+  private readonly solarPivot = new THREE.Group();
+  private readonly solarSunGroup = new THREE.Group();
+  private readonly solarWholeSun: THREE.Mesh;
+  private readonly solarEclipseCore: THREE.Mesh;
+  private readonly solarCoronaRing: THREE.Mesh;
+  private readonly solarCoronaHalo: THREE.Mesh;
+  private readonly solarFragments: SolarFragmentSpec[] = [];
+  private readonly solarShockA: THREE.Mesh;
+  private readonly solarShockB: THREE.Mesh;
+  private readonly solarCrackGroup = new THREE.Group();
+  private readonly solarCutsceneRoot = new THREE.Group();
+  private readonly solarTitanGroup = new THREE.Group();
+  private readonly solarTitanRingL = new THREE.Group();
+  private readonly solarTitanRingR = new THREE.Group();
+  private readonly solarHammerPivot = new THREE.Group();
+  private readonly solarHammerGroup = new THREE.Group();
+  private readonly solarHammerCoreRing: THREE.Mesh;
+  private readonly solarGlintGroup = new THREE.Group();
+  private readonly solarChainRoot = new THREE.Group();
+  private readonly solarChains: SolarChainSpec[] = [];
+  private readonly solarMonolithRoot = new THREE.Group();
+  private readonly solarMonoliths: SolarMonolithSpec[] = [];
+
+  // Domain 3 animated materials
+  private readonly sWholeSunMat: THREE.MeshBasicMaterial;
+  private readonly sEclipseCoreMat: THREE.MeshBasicMaterial;
+  private readonly sCoronaRingMat: THREE.MeshBasicMaterial;
+  private readonly sCoronaHaloMat: THREE.MeshBasicMaterial;
+  private readonly sFragmentMat: THREE.MeshBasicMaterial;
+  private readonly sShockAMat: THREE.MeshBasicMaterial;
+  private readonly sShockBMat: THREE.MeshBasicMaterial;
+  private readonly sCrackMat: THREE.MeshBasicMaterial;
+  private readonly sTitanArmorMat: THREE.MeshBasicMaterial;
+  private readonly sTitanGoldMat: THREE.MeshBasicMaterial;
+  private readonly sTitanVisorMat: THREE.MeshBasicMaterial;
+  private readonly sTitanMagmaMat: THREE.MeshBasicMaterial;
+  private readonly sHammerShaftMat: THREE.MeshBasicMaterial;
+  private readonly sHammerHeadMat: THREE.MeshBasicMaterial;
+  private readonly sHammerMagmaMat: THREE.MeshBasicMaterial;
+  private readonly sGlintMat: THREE.MeshBasicMaterial;
+  private readonly sChainDarkMat: THREE.MeshBasicMaterial;
+  private readonly sChainMagmaMat: THREE.MeshBasicMaterial;
+  private readonly sMonolithMat: THREE.MeshBasicMaterial;
+  private readonly sMonolithEmberMat: THREE.MeshBasicMaterial;
 
   private _domainId: DomainId = 1;
 
@@ -1190,46 +1396,46 @@ export class DomainShift {
     // DOMAIN 2: TEMPEST EYE (Sovereign + 28-unit Halberd + Overhead Storm Vortex
     //           + 8 Sky-to-Ground Lightning Pillars + 16 Orbiting Storm-Glass Shards)
     // =========================================================================
-    this.tCloakMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0.94, side: THREE.DoubleSide }));
-    this.tArmorMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.96 }));
-    this.tArmorMat.color.setRGB(0.10, 0.14, 0.28);
+    this.tCloakMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0.96, side: THREE.DoubleSide }));
+    this.tArmorMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.98 }));
+    this.tArmorMat.color.setRGB(0.024, 0.036, 0.078);
     this.tCrownMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.98 }));
-    this.tCrownMat.color.setRGB(0.84, 0.92, 1.04);
+    this.tCrownMat.color.setRGB(0.42, 0.52, 0.68);
     this.tVisorMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1 }));
-    this.tVisorMat.color.setRGB(1.8, 5.2, 6.6);
-    this.tHaloMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    this.tHaloMat.color.setRGB(0.85, 3.6, 5.8);
+    this.tVisorMat.color.setRGB(0.55, 1.72, 2.12);
+    this.tHaloMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.88, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    this.tHaloMat.color.setRGB(0.28, 1.42, 1.98);
 
     this.tHalberdBodyMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 1, side: THREE.DoubleSide }));
     this.tHalberdEdgeMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    this.tHalberdEdgeMat.color.setRGB(1.4, 4.4, 6.2);
+    this.tHalberdEdgeMat.color.setRGB(0.40, 1.50, 2.02);
     this.tHalberdGoldMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1 }));
-    this.tHalberdGoldMat.color.setRGB(1.15, 0.94, 0.42);
+    this.tHalberdGoldMat.color.setRGB(0.76, 0.58, 0.20);
     this.tHalberdShaftMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1 }));
-    this.tHalberdShaftMat.color.setRGB(0.08, 0.12, 0.24);
+    this.tHalberdShaftMat.color.setRGB(0.024, 0.038, 0.082);
     this.tHalberdCoreMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false }));
-    this.tHalberdCoreMat.color.setRGB(4.8, 4.0, 1.6);
+    this.tHalberdCoreMat.color.setRGB(1.88, 1.48, 0.46);
     this.tGlintMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    this.tGlintMat.color.setRGB(2.4, 5.8, 6.8);
+    this.tGlintMat.color.setRGB(0.62, 1.78, 2.15);
 
-    this.tCloudMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0.92, side: THREE.DoubleSide }));
-    this.tEyeCoreMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    this.tEyeCoreMat.color.setRGB(1.4, 3.6, 5.2);
-    this.tEyeRimMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    this.tEyeRimMat.color.setRGB(3.8, 3.1, 1.15);
-    this.tVortexArcMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    this.tVortexArcMat.color.setRGB(1.6, 4.6, 6.2);
+    this.tCloudMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0.96, side: THREE.DoubleSide }));
+    this.tEyeCoreMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.88, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    this.tEyeCoreMat.color.setRGB(0.22, 0.82, 1.28);
+    this.tEyeRimMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    this.tEyeRimMat.color.setRGB(1.58, 1.32, 0.48);
+    this.tVortexArcMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0.90, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    this.tVortexArcMat.color.setRGB(0.48, 1.60, 2.05);
     this.tShockAMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    this.tShockAMat.color.setRGB(1.8, 5.0, 6.4);
+    this.tShockAMat.color.setRGB(0.55, 1.68, 2.10);
     this.tShockBMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    this.tShockBMat.color.setRGB(4.2, 3.4, 1.3);
+    this.tShockBMat.color.setRGB(1.62, 1.32, 0.46);
     this.tFractureMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    this.tFractureMat.color.setRGB(2.2, 5.4, 6.8);
+    this.tFractureMat.color.setRGB(0.62, 1.76, 2.15);
 
-    this.tShardGlassMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.88 }));
-    this.tShardGlassMat.color.setRGB(0.06, 0.14, 0.26);
-    this.tShardCoreMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending, depthWrite: false }));
-    this.tShardCoreMat.color.setRGB(1.2, 3.4, 4.8);
+    this.tShardGlassMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.92 }));
+    this.tShardGlassMat.color.setRGB(0.022, 0.046, 0.095);
+    this.tShardCoreMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false }));
+    this.tShardCoreMat.color.setRGB(0.36, 1.36, 1.88);
 
     // ---- 2A. Giant 3D Tempest Sovereign Silhouette + 28-unit Blazing Lightning Halberd ----
     this.tempestCutsceneRoot.position.set(
@@ -1443,17 +1649,17 @@ export class DomainShift {
       const coreMat = trackMat(new THREE.MeshBasicMaterial({
         vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
       }));
-      coreMat.color.setRGB(2.6, 5.2, 6.4);
+      coreMat.color.setRGB(0.66, 1.78, 2.15);
 
       const sheathMat = trackMat(new THREE.MeshBasicMaterial({
         vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
       }));
-      sheathMat.color.setRGB(0.65, 2.4, 4.4);
+      sheathMat.color.setRGB(0.18, 0.86, 1.56);
 
       const ringMat = trackMat(new THREE.MeshBasicMaterial({
         toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
       }));
-      ringMat.color.setRGB(1.4, 3.8, 5.4);
+      ringMat.color.setRGB(0.42, 1.42, 1.96);
 
       const coreGeo = trackGeo(buildJaggedBoltGeo(height, 1.35, 5.4, 14, 503 + i * 29));
       const sheathGeo = trackGeo(buildJaggedBoltGeo(height, 4.2, 6.6, 12, 541 + i * 31));
@@ -1526,11 +1732,398 @@ export class DomainShift {
     this.tempestRoot.visible = false;
     this.root.add(this.tempestRoot);
 
+    // =========================================================================
+    // DOMAIN 3: SOLAR CRUCIBLE — SHATTERED SUN (Crucible Titan + 28-unit Molten Warhammer
+    //           + 5 Drifting Solar Fragments around Volcanic Eclipse-Core & Golden Corona
+    //           + 6 Towering Molten Obsidian Forge-Chains + 14 Rising Ember Monoliths)
+    // =========================================================================
+    this.sWholeSunMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1 }));
+    this.sWholeSunMat.color.setRGB(2.15, 1.24, 0.26);
+
+    this.sEclipseCoreMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.98 }));
+    this.sEclipseCoreMat.color.setRGB(0.016, 0.006, 0.006);
+
+    this.sCoronaRingMat = trackMat(new THREE.MeshBasicMaterial({
+      toneMapped: false, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+    }));
+    this.sCoronaRingMat.color.setRGB(2.15, 1.12, 0.20);
+
+    this.sCoronaHaloMat = trackMat(new THREE.MeshBasicMaterial({
+      toneMapped: false, transparent: true, opacity: 0.54, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+    }));
+    this.sCoronaHaloMat.color.setRGB(1.24, 0.38, 0.06);
+
+    this.sFragmentMat = trackMat(new THREE.MeshBasicMaterial({
+      vertexColors: true, toneMapped: false, transparent: true, opacity: 1, side: THREE.DoubleSide,
+    }));
+
+    this.sShockAMat = trackMat(new THREE.MeshBasicMaterial({
+      toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+    }));
+    this.sShockAMat.color.setRGB(2.20, 1.16, 0.22);
+
+    this.sShockBMat = trackMat(new THREE.MeshBasicMaterial({
+      toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+    }));
+    this.sShockBMat.color.setRGB(1.82, 0.54, 0.09);
+
+    this.sCrackMat = trackMat(new THREE.MeshBasicMaterial({
+      vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+    }));
+    this.sCrackMat.color.setRGB(2.22, 1.32, 0.28);
+
+    this.sTitanArmorMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.98 }));
+    this.sTitanArmorMat.color.setRGB(0.032, 0.020, 0.022);
+
+    this.sTitanGoldMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.98 }));
+    this.sTitanGoldMat.color.setRGB(0.86, 0.58, 0.18);
+
+    this.sTitanVisorMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1 }));
+    this.sTitanVisorMat.color.setRGB(2.05, 1.52, 0.48);
+
+    this.sTitanMagmaMat = trackMat(new THREE.MeshBasicMaterial({
+      toneMapped: false, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+    }));
+    this.sTitanMagmaMat.color.setRGB(1.92, 0.70, 0.12);
+
+    this.sHammerShaftMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1 }));
+    this.sHammerShaftMat.color.setRGB(0.036, 0.022, 0.024);
+
+    this.sHammerHeadMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1 }));
+    this.sHammerHeadMat.color.setRGB(0.044, 0.026, 0.028);
+
+    this.sHammerMagmaMat = trackMat(new THREE.MeshBasicMaterial({
+      toneMapped: false, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    this.sHammerMagmaMat.color.setRGB(2.05, 0.78, 0.14);
+
+    this.sGlintMat = trackMat(new THREE.MeshBasicMaterial({
+      vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+    }));
+    this.sGlintMat.color.setRGB(2.20, 1.50, 0.42);
+
+    this.sChainDarkMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.96 }));
+    this.sChainDarkMat.color.setRGB(0.030, 0.018, 0.020);
+
+    this.sChainMagmaMat = trackMat(new THREE.MeshBasicMaterial({
+      toneMapped: false, transparent: true, opacity: 0.90, blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    this.sChainMagmaMat.color.setRGB(1.82, 0.56, 0.09);
+
+    this.sMonolithMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.96 }));
+    this.sMonolithMat.color.setRGB(0.026, 0.016, 0.018);
+
+    this.sMonolithEmberMat = trackMat(new THREE.MeshBasicMaterial({
+      toneMapped: false, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    this.sMonolithEmberMat.color.setRGB(1.88, 0.64, 0.10);
+
+    // ---- 3A. Overhead Shattered Sun: Whole Sun -> 5 Drifting Solar Fragments + Dark Volcanic Eclipse-Core + Golden Corona ----
+    this.solarSunGroup.position.set(
+      0,
+      Math.sin(SOLAR_SUN_ELEV) * SOLAR_SUN_DIST,
+      -Math.cos(SOLAR_SUN_ELEV) * SOLAR_SUN_DIST,
+    );
+    this.solarSunGroup.rotation.set(SOLAR_SUN_ELEV, 0, 0, 'XYZ');
+
+    const wholeSunGeo = trackGeo(new THREE.SphereGeometry(SOLAR_SUN_R, 24, 18));
+    this.solarWholeSun = new THREE.Mesh(wholeSunGeo, this.sWholeSunMat);
+    this.solarSunGroup.add(this.solarWholeSun);
+
+    const eclipseCoreGeo = trackGeo(new THREE.SphereGeometry(SOLAR_SUN_R * 0.72, 22, 16));
+    this.solarEclipseCore = new THREE.Mesh(eclipseCoreGeo, this.sEclipseCoreMat);
+    this.solarEclipseCore.visible = false;
+    this.solarSunGroup.add(this.solarEclipseCore);
+
+    const coronaRingGeo = trackGeo(new THREE.TorusGeometry(SOLAR_SUN_R * 0.92, 3.2, 10, 56));
+    this.solarCoronaRing = new THREE.Mesh(coronaRingGeo, this.sCoronaRingMat);
+    this.solarSunGroup.add(this.solarCoronaRing);
+
+    const coronaHaloGeo = trackGeo(new THREE.RingGeometry(SOLAR_SUN_R * 0.98, SOLAR_SUN_R * 2.35, 48));
+    this.solarCoronaHalo = new THREE.Mesh(coronaHaloGeo, this.sCoronaHaloMat);
+    this.solarCoronaHalo.position.z = -18;
+    this.solarSunGroup.add(this.solarCoronaHalo);
+
+    // 5 Drifting Blazing Solar Fragments cracking radially outward around the eclipse-core
+    for (let i = 0; i < SOLAR_FRAGMENT_COUNT; i++) {
+      const fg = new THREE.Group();
+      const angle = (i / SOLAR_FRAGMENT_COUNT) * Math.PI * 2 + 0.32;
+      const fragR = 14.5 + hash01(i, 1, 701, 5) * 6.5;
+      const fragGeo = trackGeo(buildSolarFragmentGeo(fragR, 719 + i * 29));
+      const shard = new THREE.Mesh(fragGeo, this.sFragmentMat);
+      fg.add(shard);
+      // Glowing ember tail rib attached to each fragment
+      const tailGeo = trackGeo(new THREE.OctahedronGeometry(fragR * 0.42, 0));
+      const tail = new THREE.Mesh(tailGeo, this.sCoronaRingMat);
+      tail.position.set(-Math.cos(angle) * fragR * 0.55, -Math.sin(angle) * fragR * 0.55, -2.5);
+      fg.add(tail);
+      fg.visible = false;
+      this.solarSunGroup.add(fg);
+
+      this.solarFragments.push({
+        group: fg,
+        angle,
+        driftDist: SOLAR_SUN_R * (1.28 + hash01(i, 2, 727, 7) * 0.48),
+        driftZ: (hash01(i, 3, 733, 11) - 0.5) * 24,
+        spinX: (i % 2 === 0 ? 1 : -1) * (0.28 + hash01(i, 4, 739, 13) * 0.25),
+        spinY: (i % 2 === 0 ? -1 : 1) * (0.34 + hash01(i, 5, 743, 17) * 0.28),
+        spinZ: (hash01(i, 6, 751, 19) - 0.5) * 0.45,
+        bobAmp: 2.2 + hash01(i, 7, 757, 23) * 2.4,
+        phase: hash01(i, 8, 761, 29) * Math.PI * 2,
+      });
+    }
+
+    // Impact golden-amber shockwave rings & 5-way solar shatter crack rays
+    const sShockAGeo = trackGeo(new THREE.RingGeometry(0.84, 1.0, 56));
+    const sShockBGeo = trackGeo(new THREE.RingGeometry(0.88, 1.0, 56));
+    this.solarShockA = new THREE.Mesh(sShockAGeo, this.sShockAMat);
+    this.solarShockA.position.z = 16;
+    this.solarShockA.visible = false;
+    this.solarShockB = new THREE.Mesh(sShockBGeo, this.sShockBMat);
+    this.solarShockB.position.z = 12;
+    this.solarShockB.rotation.set(0.28, -0.22, 0);
+    this.solarShockB.visible = false;
+
+    for (let i = 0; i < SOLAR_FRAGMENT_COUNT; i++) {
+      const a = (i / SOLAR_FRAGMENT_COUNT) * Math.PI * 2 + 0.32;
+      const crackGeo = trackGeo(buildJaggedBoltGeo(118, 3.2, 6.4, 12, 809 + i * 23));
+      const ray = new THREE.Mesh(crackGeo, this.sCrackMat);
+      ray.position.set(Math.cos(a) * 46, Math.sin(a) * 46, 14);
+      ray.rotation.z = a - Math.PI * 0.5;
+      this.solarCrackGroup.add(ray);
+    }
+    this.solarCrackGroup.visible = false;
+    this.solarSunGroup.add(this.solarShockA, this.solarShockB, this.solarCrackGroup);
+
+    // ---- 3B. Giant 3D Crucible Titan Silhouette + 28-unit Molten Warhammer ----
+    this.solarCutsceneRoot.position.set(
+      0,
+      Math.sin(SOLAR_TITAN_ELEV) * SOLAR_TITAN_DIST,
+      -Math.cos(SOLAR_TITAN_ELEV) * SOLAR_TITAN_DIST,
+    );
+    this.solarCutsceneRoot.rotation.set(SOLAR_TITAN_ELEV * 0.72, 0, 0, 'XYZ');
+
+    const sTorsoGeo = trackGeo(new THREE.BoxGeometry(12.2, 13.5, 6.2));
+    const sFurnaceGeo = trackGeo(new THREE.OctahedronGeometry(3.2, 1));
+    const sHelmGeo = trackGeo(new THREE.BoxGeometry(5.6, 6.4, 5.8));
+    const sVisorHGeo = trackGeo(new THREE.BoxGeometry(4.2, 0.78, 0.55));
+    const sVisorVGeo = trackGeo(new THREE.BoxGeometry(0.84, 3.4, 0.55));
+    const sPauldronGeo = trackGeo(new THREE.BoxGeometry(8.2, 5.2, 6.8));
+    const sSpikeGeo = trackGeo(new THREE.ConeGeometry(0.95, 5.8, 5));
+    const sChainRingGeo = trackGeo(new THREE.TorusGeometry(9.2, 0.52, 6, 28));
+
+    const sTorso = new THREE.Mesh(sTorsoGeo, this.sTitanArmorMat);
+    sTorso.position.set(0, 3.6, 0);
+    const sFurnace = new THREE.Mesh(sFurnaceGeo, this.sTitanMagmaMat);
+    sFurnace.position.set(0, 5.0, 3.5);
+    const sHelm = new THREE.Mesh(sHelmGeo, this.sTitanArmorMat);
+    sHelm.position.set(0, 13.0, 0.4);
+    const sVisorH = new THREE.Mesh(sVisorHGeo, this.sTitanVisorMat);
+    sVisorH.position.set(0, 13.6, 3.4);
+    const sVisorV = new THREE.Mesh(sVisorVGeo, this.sTitanVisorMat);
+    sVisorV.position.set(0, 12.1, 3.4);
+
+    const sPaulL = new THREE.Mesh(sPauldronGeo, this.sTitanArmorMat);
+    sPaulL.position.set(-8.8, 8.6, 0.3);
+    sPaulL.rotation.z = 0.22;
+    const sPaulR = new THREE.Mesh(sPauldronGeo, this.sTitanArmorMat);
+    sPaulR.position.set(8.8, 8.6, 0.3);
+    sPaulR.rotation.z = -0.22;
+
+    const sCrownCenter = new THREE.Mesh(sSpikeGeo, this.sTitanGoldMat);
+    sCrownCenter.position.set(0, 18.2, 1.0);
+    const sCrownL = new THREE.Mesh(sSpikeGeo, this.sTitanGoldMat);
+    sCrownL.scale.setScalar(0.8);
+    sCrownL.position.set(-2.6, 17.4, 0.8);
+    sCrownL.rotation.z = 0.32;
+    const sCrownR = new THREE.Mesh(sSpikeGeo, this.sTitanGoldMat);
+    sCrownR.scale.setScalar(0.8);
+    sCrownR.position.set(2.6, 17.4, 0.8);
+    sCrownR.rotation.z = -0.32;
+
+    const sSpL = new THREE.Mesh(sSpikeGeo, this.sTitanGoldMat);
+    sSpL.position.set(-12.6, 11.4, 0.3);
+    sSpL.rotation.z = 0.65;
+    const sSpR = new THREE.Mesh(sSpikeGeo, this.sTitanGoldMat);
+    sSpR.position.set(12.6, 11.4, 0.3);
+    sSpR.rotation.z = -0.65;
+
+    this.solarTitanRingL.add(new THREE.Mesh(sChainRingGeo, this.sTitanMagmaMat));
+    this.solarTitanRingL.position.set(-9.4, 10.6, -5.2);
+    this.solarTitanRingR.add(new THREE.Mesh(sChainRingGeo, this.sTitanMagmaMat));
+    this.solarTitanRingR.position.set(9.4, 10.6, -5.2);
+
+    this.solarTitanGroup.add(
+      sTorso, sFurnace, sHelm, sVisorH, sVisorV, sPaulL, sPaulR,
+      sCrownCenter, sCrownL, sCrownR, sSpL, sSpR,
+      this.solarTitanRingL, this.solarTitanRingR,
+    );
+    this.solarTitanGroup.position.set(0, -10.5, -7.5);
+
+    // Colossal 28-unit Molten Crucible Warhammer (`solarHammerGroup`)
+    // Pommel (-6.5..-4.5) + shaft (-4.5..+14.5) + twin anvil head (+14.5..+19.5) + top spike (+19.5..+21.5) = 28.0 units!
+    const sShaftGeo = trackGeo(new THREE.CylinderGeometry(0.56, 0.66, 19.0, 8));
+    const sPommelGeo = trackGeo(new THREE.ConeGeometry(1.0, 2.0, 5));
+    const sBandGeo = trackGeo(new THREE.TorusGeometry(0.76, 0.16, 6, 14));
+    const sHeadGeo = trackGeo(new THREE.BoxGeometry(10.8, 5.2, 4.6));
+    const sHeadTrimGeo = trackGeo(new THREE.BoxGeometry(1.2, 5.6, 5.0));
+    const sHeadFaceGeo = trackGeo(new THREE.BoxGeometry(0.5, 4.2, 3.8));
+    const sHeadVeinGeo = trackGeo(new THREE.BoxGeometry(9.2, 0.9, 4.9));
+    const sCoreRingGeo = trackGeo(new THREE.TorusGeometry(3.2, 0.34, 8, 28));
+    const sTopPikeGeo = trackGeo(new THREE.ConeGeometry(1.25, 2.4, 4));
+
+    const sShaft = new THREE.Mesh(sShaftGeo, this.sHammerShaftMat);
+    sShaft.position.set(0, 5.0, 0);
+    this.solarHammerGroup.add(sShaft);
+
+    for (let i = 0; i < 4; i++) {
+      const band = new THREE.Mesh(sBandGeo, this.sTitanGoldMat);
+      band.position.set(0, -2.5 + i * 4.4, 0);
+      band.rotation.x = Math.PI * 0.5;
+      this.solarHammerGroup.add(band);
+    }
+
+    const sPommel = new THREE.Mesh(sPommelGeo, this.sTitanGoldMat);
+    sPommel.position.set(0, -5.5, 0);
+    sPommel.rotation.x = Math.PI;
+
+    const sHead = new THREE.Mesh(sHeadGeo, this.sHammerHeadMat);
+    sHead.position.set(0, 17.0, 0);
+    const sTrimL = new THREE.Mesh(sHeadTrimGeo, this.sTitanGoldMat);
+    sTrimL.position.set(-3.4, 17.0, 0);
+    const sTrimR = new THREE.Mesh(sHeadTrimGeo, this.sTitanGoldMat);
+    sTrimR.position.set(3.4, 17.0, 0);
+    const sFaceL = new THREE.Mesh(sHeadFaceGeo, this.sHammerMagmaMat);
+    sFaceL.position.set(-5.55, 17.0, 0);
+    const sFaceR = new THREE.Mesh(sHeadFaceGeo, this.sHammerMagmaMat);
+    sFaceR.position.set(5.55, 17.0, 0);
+    const sVein = new THREE.Mesh(sHeadVeinGeo, this.sHammerMagmaMat);
+    sVein.position.set(0, 17.0, 0);
+
+    this.solarHammerCoreRing = new THREE.Mesh(sCoreRingGeo, this.sHammerMagmaMat);
+    this.solarHammerCoreRing.position.set(0, 17.0, 0);
+
+    const sTopPike = new THREE.Mesh(sTopPikeGeo, this.sTitanGoldMat);
+    sTopPike.position.set(0, 20.6, 0);
+
+    const sGlintH = new THREE.Mesh(trackGeo(buildDiamondBeamGeo(30, 2.6)), this.sGlintMat);
+    const sGlintV = new THREE.Mesh(trackGeo(buildDiamondBeamGeo(25, 2.2)), this.sGlintMat);
+    sGlintV.rotation.z = Math.PI * 0.5;
+    const sGlintCore = new THREE.Mesh(trackGeo(new THREE.OctahedronGeometry(1.9, 0)), this.sGlintMat);
+    this.solarGlintGroup.add(sGlintH, sGlintV, sGlintCore);
+    this.solarGlintGroup.position.set(0, 17.0, 2.8);
+    this.solarGlintGroup.visible = false;
+
+    this.solarHammerGroup.add(
+      sPommel, sHead, sTrimL, sTrimR, sFaceL, sFaceR, sVein,
+      this.solarHammerCoreRing, sTopPike, this.solarGlintGroup,
+    );
+    this.solarHammerPivot.position.set(5.2, -5.0, 3.0);
+    this.solarHammerPivot.add(this.solarHammerGroup);
+
+    this.solarCutsceneRoot.add(this.solarTitanGroup, this.solarHammerPivot);
+    this.solarCutsceneRoot.visible = false;
+
+    this.solarPivot.add(this.solarSunGroup, this.solarCutsceneRoot);
+    this.solarRoot.add(this.solarPivot);
+
+    // ---- 3C. 6 Towering Molten Obsidian Forge-Chains Descending from the Sky around Arena Perimeter ----
+    const chainLinkOuterGeo = trackGeo(new THREE.TorusGeometry(3.4, 0.95, 6, 14));
+    const chainLinkCoreGeo = trackGeo(new THREE.TorusGeometry(3.4, 0.36, 5, 14));
+    const chainAnchorGeo = trackGeo(new THREE.OctahedronGeometry(5.2, 0));
+
+    for (let i = 0; i < SOLAR_CHAIN_COUNT; i++) {
+      const g = new THREE.Group();
+      const angle = (i / SOLAR_CHAIN_COUNT) * Math.PI * 2 + (hash01(i, 1, 821, 5) - 0.5) * 0.16;
+      const radius = 82 + hash01(i, 2, 823, 7) * 26;
+      const linkCount = 24;
+      const spacing = 7.4;
+
+      for (let k = 0; k < linkCount; k++) {
+        const y = -28 + k * spacing;
+        const link = new THREE.Mesh(chainLinkOuterGeo, this.sChainDarkMat);
+        link.position.y = y;
+        link.scale.set(0.85, 1.35, 0.85);
+        link.rotation.y = (k % 2) * (Math.PI * 0.5);
+        g.add(link);
+
+        if (k % 3 === 0) {
+          const glow = new THREE.Mesh(chainLinkCoreGeo, this.sChainMagmaMat);
+          glow.position.y = y;
+          glow.scale.set(0.88, 1.38, 0.88);
+          glow.rotation.y = (k % 2) * (Math.PI * 0.5);
+          g.add(glow);
+        }
+      }
+
+      const anchor = new THREE.Mesh(chainAnchorGeo, this.sChainMagmaMat);
+      anchor.position.y = -28;
+      g.add(anchor);
+      g.position.set(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
+      this.solarChainRoot.add(g);
+
+      this.solarChains.push({
+        group: g,
+        angle,
+        radius,
+        swayAmp: 0.03 + hash01(i, 3, 827, 11) * 0.03,
+        swayFreq: 0.45 + hash01(i, 4, 829, 13) * 0.35,
+        phase: hash01(i, 5, 839, 17) * Math.PI * 2,
+        dropDelay: hash01(i, 6, 853, 19) * 0.5,
+      });
+    }
+    this.solarRoot.add(this.solarChainRoot);
+
+    // ---- 3D. 14 Floating Glowing Ember Monoliths Slowly Drifting Upward ----
+    const sMonoPillarGeo = trackGeo(new THREE.CylinderGeometry(2.0, 3.6, 1, 6));
+    const sMonoBandGeo = trackGeo(new THREE.CylinderGeometry(3.0, 3.2, 1.4, 6));
+    const sMonoCapGeo = trackGeo(new THREE.OctahedronGeometry(2.7, 0));
+
+    for (let i = 0; i < SOLAR_MONOLITH_COUNT; i++) {
+      const g = new THREE.Group();
+      const angle = (i / SOLAR_MONOLITH_COUNT) * Math.PI * 2 + (hash01(i, 1, 907, 3) - 0.5) * 0.18;
+      const radius = 98 + hash01(i, 2, 911, 5) * 52;
+      const height = 18 + hash01(i, 3, 919, 7) * 22;
+
+      const body = new THREE.Mesh(sMonoPillarGeo, this.sMonolithMat);
+      body.scale.set(1, height, 1);
+      g.add(body);
+
+      const bandLow = new THREE.Mesh(sMonoBandGeo, this.sMonolithEmberMat);
+      bandLow.position.y = -height * 0.16;
+      const bandHigh = new THREE.Mesh(sMonoBandGeo, this.sMonolithEmberMat);
+      bandHigh.scale.set(0.84, 0.85, 0.84);
+      bandHigh.position.y = height * 0.22;
+      g.add(bandLow, bandHigh);
+
+      const cap = new THREE.Mesh(sMonoCapGeo, this.sMonolithEmberMat);
+      cap.position.y = height * 0.5 + 3.8;
+      g.add(cap);
+
+      g.rotation.z = (hash01(i, 4, 929, 11) - 0.5) * 0.16;
+      this.solarMonolithRoot.add(g);
+
+      this.solarMonoliths.push({
+        group: g,
+        cap,
+        angle,
+        radius,
+        yOffset: hash01(i, 5, 937, 13) * 96,
+        riseSpeed: 2.2 + hash01(i, 6, 941, 17) * 2.6,
+        orbitSpeed: (i % 2 === 0 ? 1 : -1) * (0.010 + hash01(i, 7, 947, 19) * 0.012),
+        spinSpeed: (i % 2 === 0 ? 1 : -1) * (0.28 + hash01(i, 8, 953, 23) * 0.35),
+        phase: hash01(i, 9, 967, 29) * Math.PI * 2,
+      });
+    }
+    this.solarRoot.add(this.solarMonolithRoot);
+    this.solarRoot.visible = false;
+    this.root.add(this.solarRoot);
+
     this.root.traverse((obj) => { obj.frustumCulled = false; });
     this.scene.add(this.root);
   }
 
-  /** Active bespoke domain ID: 1 = Sundered Moon, 2 = Tempest Eye. */
+  /** Active bespoke domain ID: 1 = Sundered Moon, 2 = Tempest Eye, 3 = Solar Crucible. */
   get domainId(): DomainId {
     return this._domainId;
   }
@@ -1566,19 +2159,23 @@ export class DomainShift {
     this.origin.x = origin.x;
     this.origin.y = origin.y;
     this.origin.z = origin.z;
-    this.facingYaw = facingYaw;
+    // Boss callers emit faceYaw = atan2(boss.x - player.x, boss.z - player.z) where (sin, cos) points player -> boss.
+    // Three.js camera & domain skybox pivots treat local -Z as forward (-sin(yaw), -cos(yaw)), so add PI to align.
+    this.facingYaw = facingYaw + Math.PI;
     this.sourceId = sourceId;
     this.maxActiveSec = maxActiveSec ?? null;
     if (typeof sourceId === 'number') this.triggeredIds.add(sourceId);
 
     const isTempest = domainId === 2;
-    this.moonPivot.visible = !isTempest;
-    this.monolithRoot.visible = !isTempest;
-    this.emberMesh.visible = !isTempest;
+    const isSolar = domainId === 3;
+    this.moonPivot.visible = domainId === 1;
+    this.monolithRoot.visible = domainId === 1;
+    this.emberMesh.visible = domainId === 1;
     this.tempestRoot.visible = isTempest;
+    this.solarRoot.visible = isSolar;
 
     this.root.visible = true;
-    audio?.play('moon_charge', 0.95, isTempest ? 1.15 : 1);
+    audio?.play('moon_charge', 0.95, isTempest ? 1.15 : isSolar ? 0.85 : 1);
     return true;
   }
 
@@ -1613,7 +2210,7 @@ export class DomainShift {
       activeBoss.hp / activeBoss.maxHp <= AUTO_BOSS_HP_RATIO &&
       !this.triggeredIds.has(activeBoss.id)
     ) {
-      const yaw = Math.atan2(-(activeBoss.x - camPos.x), -(activeBoss.z - camPos.z));
+      const yaw = Math.atan2(activeBoss.x - camPos.x, activeBoss.z - camPos.z);
       this.trigger({ x: activeBoss.x, y: activeBoss.y, z: activeBoss.z }, yaw, activeBoss.id, audio);
     }
 
@@ -1631,7 +2228,8 @@ export class DomainShift {
       this.cutsceneT += step;
       const t = this.cutsceneT;
       const isTempest = this._domainId === 2;
-      const cutsceneDur = isTempest ? TEMPEST_CUTSCENE_DUR : CUTSCENE_DUR;
+      const isSolar = this._domainId === 3;
+      const cutsceneDur = isTempest ? TEMPEST_CUTSCENE_DUR : isSolar ? SOLAR_CUTSCENE_DUR : CUTSCENE_DUR;
 
       if (isTempest) {
         if (!this.cleavePlayed && t >= TEMPEST_IMPACT) {
@@ -1674,6 +2272,47 @@ export class DomainShift {
         if (t < 0.52) this.letterbox = 0.115 * smoothstep(0, 0.52, t);
         else if (t <= 4.38) this.letterbox = 0.115;
         else this.letterbox = 0.115 * (1 - smoothstep(4.38, TEMPEST_CUTSCENE_DUR, t));
+      } else if (isSolar) {
+        if (!this.cleavePlayed && t >= SOLAR_IMPACT) {
+          this.cleavePlayed = true;
+          audio?.play('moon_cleave', 1.0, 0.78);
+        }
+
+        // Giant Crucible Warhammer overhead smash into the sun (0..1 across 1.95s -> 2.48s)
+        if (t < SOLAR_SMASH_START) {
+          this._swordProgress = 0;
+        } else if (t < SOLAR_SMASH_END) {
+          const su = clamp((t - SOLAR_SMASH_START) / (SOLAR_SMASH_END - SOLAR_SMASH_START), 0, 1);
+          this._swordProgress = 1 - Math.pow(1 - su, 3.2);
+        } else {
+          this._swordProgress = 1;
+        }
+
+        const preForge = smoothstep(0, 1.55, t) * 0.55 + smoothstep(1.55, SOLAR_IMPACT, t) * 0.17;
+        const postForge = smoothstep(SOLAR_IMPACT, 3.35, t) * 0.28;
+        this.intensity = clamp(preForge + postForge, 0, 1);
+
+        // Sun cracks into 5 drifting blazing solar fragments after impact (~2.25s -> 4.45s)
+        if (t >= SOLAR_IMPACT) {
+          const u = clamp((t - SOLAR_IMPACT) / 2.20, 0, 1);
+          this.splitAmt = 1 - Math.pow(1 - u, 3);
+        } else {
+          this.splitAmt = 0;
+        }
+
+        // Golden-amber solar fracture flash spike on impact (~2.25s)
+        if (t >= SOLAR_SMASH_START && t < SOLAR_IMPACT) {
+          this.flash = smoothstep(SOLAR_SMASH_START, SOLAR_IMPACT, t) * 0.34;
+        } else if (t >= SOLAR_IMPACT && t < 3.05) {
+          this.flash = Math.exp(-(t - SOLAR_IMPACT) * 5.8);
+        } else {
+          this.flash = 0;
+        }
+
+        // Smooth cinema letterbox bars (0..0.115 across 5.4s)
+        if (t < 0.55) this.letterbox = 0.115 * smoothstep(0, 0.55, t);
+        else if (t <= 4.55) this.letterbox = 0.115;
+        else this.letterbox = 0.115 * (1 - smoothstep(4.55, SOLAR_CUTSCENE_DUR, t));
       } else {
         if (!this.cleavePlayed && t >= CLEAVE_IMPACT) {
           this.cleavePlayed = true;
@@ -1764,8 +2403,238 @@ export class DomainShift {
 
     if (this._domainId === 2) {
       this.updateTempestVisuals(time, camPos);
+    } else if (this._domainId === 3) {
+      this.updateSolarVisuals(time, camPos);
     } else {
       this.updateVisuals(time, camPos);
+    }
+  }
+
+  private updateSolarVisuals(time: number, camPos: { x: number; y: number; z: number }): void {
+    this.root.visible = true;
+    this.root.position.set(camPos.x, camPos.y, camPos.z);
+    this.moonPivot.visible = false;
+    this.monolithRoot.visible = false;
+    this.emberMesh.visible = false;
+    this.tempestRoot.visible = false;
+    this.solarRoot.visible = true;
+    this.solarPivot.rotation.y = this.facingYaw;
+
+    const visAlpha = this.phase === 'cutscene'
+      ? smoothstep(0, 0.85, this.cutsceneT)
+      : this.phase === 'dissolving'
+        ? this.intensity
+        : 1;
+    const dissolveP = this.phase === 'dissolving' ? clamp(this.dissolveT / DISSOLVE_DUR, 0, 1) : 0;
+
+    // 1. Overhead Sun -> Cracks into 5 Drifting Blazing Solar Fragments around Dark Volcanic Eclipse-Core + Golden Corona
+    const split = this.splitAmt;
+    const sunScale = this.phase === 'cutscene'
+      ? lerp(0.62, 1.0, smoothstep(0, 1.4, this.cutsceneT)) + this.flash * 0.06
+      : lerp(1.0, 0.72, dissolveP);
+    this.solarSunGroup.scale.setScalar(sunScale);
+
+    const shattered = split > 0.01;
+    this.solarWholeSun.visible = !shattered && visAlpha > 0.01;
+    this.sWholeSunMat.opacity = visAlpha;
+    if (this.solarWholeSun.visible) {
+      const prePulse = 1 + Math.sin(time * 3.8) * 0.04 + this.flash * 0.25;
+      this.solarWholeSun.scale.setScalar(prePulse);
+    }
+
+    this.solarEclipseCore.visible = shattered && visAlpha > 0.01;
+    this.sEclipseCoreMat.opacity = visAlpha * smoothstep(0, 0.16, split);
+
+    // Intense Golden Corona Ring + Volcanic Halo
+    this.solarCoronaRing.rotation.z = time * 0.55;
+    const coronaPulse = 0.96 + Math.sin(time * 3.2) * 0.05 + this.flash * 0.24;
+    this.solarCoronaRing.scale.setScalar(coronaPulse);
+    this.sCoronaRingMat.opacity = visAlpha * (0.72 + 0.26 * Math.min(1, split + this.flash));
+
+    this.solarCoronaHalo.rotation.z = -time * 0.14;
+    this.solarCoronaHalo.scale.setScalar(1.0 + Math.sin(time * 1.9) * 0.04 + this.flash * 0.28);
+    this.sCoronaHaloMat.opacity = visAlpha * (0.28 + 0.34 * this.intensity + this.flash * 0.35);
+
+    // 5 Drifting Blazing Solar Fragments
+    this.sFragmentMat.opacity = visAlpha * smoothstep(0.0, 0.18, split);
+    for (let i = 0; i < this.solarFragments.length; i++) {
+      const f = this.solarFragments[i];
+      f.group.visible = shattered && visAlpha > 0.01;
+      if (f.group.visible) {
+        const spread = split * (1 + dissolveP * 0.85);
+        const orbitAng = f.angle + time * 0.09;
+        const r = f.driftDist * spread;
+        const bob = Math.sin(time * 0.85 + f.phase) * f.bobAmp * split;
+        f.group.position.set(
+          Math.cos(orbitAng) * r,
+          Math.sin(orbitAng) * r + bob,
+          f.driftZ * spread + Math.cos(time * 0.6 + f.phase) * 2.2,
+        );
+        f.group.rotation.set(time * f.spinX + f.phase, time * f.spinY, time * f.spinZ);
+      }
+    }
+
+    // Golden-amber impact shockwave rings & 5-way solar shatter crack burst (2.25s -> 3.90s)
+    const showImpact = this.phase === 'cutscene' && this.cutsceneT >= SOLAR_IMPACT && this.cutsceneT <= 3.95;
+    if (showImpact) {
+      const dtImp = this.cutsceneT - SOLAR_IMPACT;
+      const uA = clamp(dtImp / 1.25, 0, 1);
+      const eA = 1 - Math.pow(1 - uA, 3);
+      this.solarShockA.visible = uA < 1;
+      this.solarShockA.scale.setScalar(lerp(16, 260, eA));
+      this.sShockAMat.opacity = Math.pow(1 - uA, 1.65) * 0.94;
+
+      const uB = clamp(dtImp / 1.65, 0, 1);
+      const eB = 1 - Math.pow(1 - uB, 2.5);
+      this.solarShockB.visible = uB < 1;
+      this.solarShockB.scale.setScalar(lerp(10, 305, eB));
+      this.solarShockB.rotation.z = time * 0.7;
+      this.sShockBMat.opacity = Math.pow(1 - uB, 1.55) * 0.74;
+
+      const uC = clamp(dtImp / 0.90, 0, 1);
+      this.solarCrackGroup.visible = uC < 1;
+      this.solarCrackGroup.scale.setScalar(lerp(0.42, 1.4, 1 - Math.pow(1 - uC, 2.4)));
+      this.sCrackMat.opacity = Math.pow(1 - uC, 1.45) * 0.95;
+    } else {
+      this.solarShockA.visible = false;
+      this.solarShockB.visible = false;
+      this.solarCrackGroup.visible = false;
+    }
+
+    // 2. Giant Crucible Titan Silhouette + 28-unit Molten Warhammer smashing into the sun (0.0s -> 3.72s)
+    const showCutscene = this.phase === 'cutscene' && this.cutsceneT < SOLAR_SIL_FADE_END;
+    this.solarCutsceneRoot.visible = showCutscene;
+    if (showCutscene) {
+      const t = this.cutsceneT;
+      let silAlpha = 1;
+      let silRise = 0;
+      let hammerAlpha = 1;
+      let hammerX = 5.2;
+      let hammerY = -5.0;
+      let hammerZ = 3.0;
+      let hammerXRot = 0;
+      let hammerZRot = -0.18;
+      let energyBoost = 1;
+
+      if (t < SOLAR_RISE_END) {
+        // 0.00s - 1.35s: Crucible Titan rises against scorching obsidian sky gripping the 28-unit warhammer
+        const rise = smoothstep(0, SOLAR_RISE_END, t);
+        const eased = 1 - Math.pow(1 - rise, 2.3);
+        silAlpha = smoothstep(0, 0.72, t);
+        silRise = lerp(-26, 0, eased);
+        hammerAlpha = silAlpha;
+        hammerY = lerp(-28, -4.5, eased);
+        hammerZRot = lerp(-0.34, -0.10, eased);
+        energyBoost = lerp(0.7, 1.3, rise);
+      } else if (t < SOLAR_SMASH_START) {
+        // 1.35s - 1.95s: Hoists blazing 28-unit warhammer high overhead aiming straight at the sun
+        const hoist = smoothstep(SOLAR_RISE_END, SOLAR_SMASH_START, t);
+        hammerX = lerp(5.2, 0.0, hoist);
+        hammerY = lerp(-4.5, 11.5, hoist);
+        hammerZ = lerp(3.0, 1.2, hoist);
+        hammerXRot = lerp(0, -0.58, hoist);
+        hammerZRot = lerp(-0.10, 0.0, hoist);
+        energyBoost = lerp(1.3, 2.25, hoist);
+      } else if (t < SOLAR_SMASH_END) {
+        // 1.95s - 2.48s: SMASHES STRAIGHT INTO THE SUN!
+        const sw = this._swordProgress;
+        hammerX = 0;
+        hammerY = lerp(11.5, 22.0, sw);
+        hammerZ = lerp(1.2, -52.0, Math.pow(sw, 1.4));
+        hammerXRot = lerp(-0.58, 1.42, sw);
+        hammerZRot = 0;
+        energyBoost = 2.35 + Math.sin(sw * Math.PI) * 1.15;
+        hammerAlpha = 1 - smoothstep(0.78, 1.0, sw);
+      } else {
+        // 2.48s - 3.72s: Sun shattered; Titan silhouette dissolves into volcanic embers
+        hammerAlpha = 0;
+        const fadeP = smoothstep(2.52, SOLAR_SIL_FADE_END, t);
+        silAlpha = 1 - fadeP;
+        silRise = fadeP * 9.0;
+        energyBoost = lerp(1.8, 0.45, fadeP);
+      }
+
+      this.solarTitanGroup.visible = silAlpha > 0.01;
+      if (this.solarTitanGroup.visible) {
+        this.solarTitanGroup.position.set(0, -10.5 + silRise, -7.5);
+        this.solarTitanRingL.rotation.z = time * (2.0 + energyBoost * 1.6);
+        this.solarTitanRingR.rotation.z = -time * (2.2 + energyBoost * 1.6);
+        this.sTitanArmorMat.opacity = silAlpha * 0.96;
+        this.sTitanGoldMat.opacity = silAlpha * 0.98;
+        this.sTitanVisorMat.opacity = silAlpha;
+        const visorK = 0.85 + clamp(energyBoost - 1.0, 0, 1.8) * 0.14;
+        this.sTitanVisorMat.color.setRGB(
+          clamp(2.05 * visorK, 0, 2.25),
+          clamp(1.52 * visorK, 0, 1.85),
+          clamp(0.48 * visorK, 0, 0.68),
+        );
+        this.sTitanMagmaMat.opacity = silAlpha * 0.92;
+      }
+
+      this.solarHammerPivot.visible = hammerAlpha > 0.01;
+      if (this.solarHammerPivot.visible) {
+        this.solarHammerPivot.position.set(hammerX, hammerY, hammerZ);
+        this.solarHammerGroup.rotation.set(hammerXRot, 0, hammerZRot);
+        this.solarHammerCoreRing.rotation.z = time * (3.2 + energyBoost * 2.4);
+        this.sHammerShaftMat.opacity = hammerAlpha;
+        this.sHammerHeadMat.opacity = hammerAlpha;
+        this.sHammerMagmaMat.opacity = hammerAlpha;
+        const magmaK = 0.85 + clamp(energyBoost - 1.0, 0, 2.0) * 0.15;
+        this.sHammerMagmaMat.color.setRGB(
+          clamp(2.05 * magmaK, 0, 2.25),
+          clamp(0.78 * magmaK, 0, 1.05),
+          clamp(0.14 * magmaK, 0, 0.24),
+        );
+
+        const showGlint = t >= SOLAR_GLINT_START && t <= SOLAR_GLINT_END;
+        this.solarGlintGroup.visible = showGlint;
+        if (showGlint) {
+          const gu = clamp((t - SOLAR_GLINT_START) / (SOLAR_GLINT_END - SOLAR_GLINT_START), 0, 1);
+          const peak = 0.65;
+          const env = gu < peak ? Math.pow(smoothstep(0, peak, gu), 0.7) : Math.pow(1 - (gu - peak) / (1 - peak), 1.4);
+          this.solarGlintGroup.scale.setScalar(0.38 + env * 1.5);
+          this.solarGlintGroup.rotation.z = gu * 0.65;
+          this.sGlintMat.opacity = clamp(env * 1.1, 0, 1);
+        }
+      }
+    }
+
+    // 3. 6 Towering Molten Obsidian Forge-Chains Descending from the Sky around Arena Perimeter
+    const chainMaster = visAlpha * smoothstep(0.06, 0.52, split);
+    this.solarChainRoot.visible = chainMaster > 0.01;
+    if (this.solarChainRoot.visible) {
+      this.sChainDarkMat.opacity = chainMaster * 0.94;
+      this.sChainMagmaMat.opacity = chainMaster * (0.74 + 0.24 * Math.sin(time * 3.4));
+      for (let i = 0; i < this.solarChains.length; i++) {
+        const ch = this.solarChains[i];
+        let drop = 1;
+        if (this.phase === 'cutscene') {
+          drop = smoothstep(1.85 + ch.dropDelay, 4.15 + ch.dropDelay, this.cutsceneT);
+        } else if (this.phase === 'dissolving') {
+          drop = 1 - smoothstep(0, 1, dissolveP);
+        }
+        const yOff = lerp(128, 0, drop);
+        ch.group.position.set(Math.cos(ch.angle) * ch.radius, yOff, Math.sin(ch.angle) * ch.radius);
+        ch.group.rotation.z = Math.sin(time * ch.swayFreq + ch.phase) * ch.swayAmp;
+        ch.group.rotation.x = Math.cos(time * ch.swayFreq * 0.8 + ch.phase) * ch.swayAmp;
+      }
+    }
+
+    // 4. 14 Floating Glowing Ember Monoliths Slowly Drifting Upward
+    const monoAlpha = visAlpha * smoothstep(0.08, 0.65, this.intensity);
+    this.solarMonolithRoot.visible = monoAlpha > 0.01;
+    this.sMonolithMat.opacity = monoAlpha * 0.94;
+    this.sMonolithEmberMat.opacity = monoAlpha * (0.74 + 0.24 * Math.sin(time * 2.8));
+    if (this.solarMonolithRoot.visible) {
+      for (let i = 0; i < this.solarMonoliths.length; i++) {
+        const m = this.solarMonoliths[i];
+        const a = m.angle + time * m.orbitSpeed;
+        // Continuous slow upward drift looping smoothly from -36 to +60
+        const y = ((m.yOffset + time * m.riseSpeed) % 96) - 36 - dissolveP * 32;
+        m.group.position.set(Math.cos(a) * m.radius, y, Math.sin(a) * m.radius);
+        m.group.rotation.y = time * m.spinSpeed + m.phase;
+        m.cap.rotation.y = -time * 1.5 + m.phase;
+      }
     }
   }
 
@@ -1776,6 +2645,7 @@ export class DomainShift {
     this.monolithRoot.visible = false;
     this.emberMesh.visible = false;
     this.tempestRoot.visible = true;
+    this.solarRoot.visible = false;
     this.tempestPivot.rotation.y = this.facingYaw;
 
     const visAlpha = this.phase === 'cutscene'
@@ -1819,23 +2689,23 @@ export class DomainShift {
         halberdXRot = lerp(0, -0.22, coil);
         energyBoost = lerp(1.25, 2.1, coil);
       } else if (t < TEMPEST_THROW_END) {
-        // 1.88s - 2.28s: HURLS the 28-unit lightning halberd straight upward into the clouds!
+        // 1.65s - 2.26s (~0.55s pre-impact): HURLS the 28-unit lightning halberd cleanly skyward into the clouds!
         const u = this._swordProgress;
-        const launch = Math.pow(u, 1.55);
+        const launch = Math.pow(u, 1.22);
         halberdX = lerp(6.2, 0.0, u);
-        halberdY = lerp(-10.5, 118.0, launch);
-        halberdZ = lerp(2.5, 36.0, launch);
+        halberdY = lerp(-9.5, 96.0, launch);
+        halberdZ = lerp(2.5, 28.0, launch);
         halberdZRot = lerp(-0.34, 0.0, u);
-        halberdXRot = lerp(-0.22, 0.16, u);
-        energyBoost = 2.2 + Math.sin(u * Math.PI) * 1.1;
-        halberdAlpha = 1 - smoothstep(0.76, 1.0, u);
+        halberdXRot = lerp(-0.22, 0.14, u);
+        energyBoost = 1.6 + Math.sin(u * Math.PI) * 0.55;
+        halberdAlpha = 1 - smoothstep(0.88, 1.0, u);
       } else {
-        // 2.28s - 3.55s: Halberd has pierced the clouds; Sovereign dissolves into storm mist
+        // 2.26s - 3.55s: Halberd has pierced the clouds; Sovereign dissolves into storm mist
         halberdAlpha = 0;
         const fadeP = smoothstep(2.35, TEMPEST_SIL_FADE_END, t);
         silAlpha = 1 - fadeP;
         silRise = fadeP * 8.5;
-        energyBoost = lerp(1.6, 0.4, fadeP);
+        energyBoost = lerp(1.5, 0.4, fadeP);
       }
 
       this.tempestSovereignGroup.visible = silAlpha > 0.01;
@@ -1843,12 +2713,17 @@ export class DomainShift {
         this.tempestSovereignGroup.position.set(0, -9.0 + silRise, -7.0);
         this.tempestSovereignGroup.rotation.z = t >= TEMPEST_RISE_END && t < TEMPEST_THROW_START ? -0.10 : 0;
         this.tempestSovereignHalo.rotation.z = time * (2.4 + energyBoost * 1.6);
-        this.tCloakMat.opacity = silAlpha * 0.94;
-        this.tArmorMat.opacity = silAlpha * 0.96;
+        this.tCloakMat.opacity = silAlpha * 0.96;
+        this.tArmorMat.opacity = silAlpha * 0.98;
         this.tCrownMat.opacity = silAlpha * 0.98;
         this.tVisorMat.opacity = silAlpha;
-        this.tVisorMat.color.setRGB(1.8 * energyBoost, 5.2 * energyBoost, 6.6 * energyBoost);
-        this.tHaloMat.opacity = silAlpha * 0.92;
+        const visorK = 0.85 + clamp(energyBoost - 1.0, 0, 1.5) * 0.16;
+        this.tVisorMat.color.setRGB(
+          clamp(0.55 * visorK, 0, 0.80),
+          clamp(1.72 * visorK, 0, 1.98),
+          clamp(2.08 * visorK, 0, 2.20),
+        );
+        this.tHaloMat.opacity = silAlpha * 0.88;
       }
 
       this.tempestHalberdPivot.visible = halberdAlpha > 0.01;
@@ -1860,9 +2735,18 @@ export class DomainShift {
         this.tHalberdGoldMat.opacity = halberdAlpha;
         this.tHalberdShaftMat.opacity = halberdAlpha;
         this.tHalberdEdgeMat.opacity = halberdAlpha;
-        this.tHalberdEdgeMat.color.setRGB(1.4 * energyBoost, 4.4 * energyBoost, 6.2 * energyBoost);
+        const edgeK = 0.86 + clamp(energyBoost - 1.0, 0, 1.5) * 0.16;
+        this.tHalberdEdgeMat.color.setRGB(
+          clamp(0.40 * edgeK, 0, 0.65),
+          clamp(1.50 * edgeK, 0, 1.88),
+          clamp(1.98 * edgeK, 0, 2.15),
+        );
         this.tHalberdCoreMat.opacity = halberdAlpha;
-        this.tHalberdCoreMat.color.setRGB(4.8 * energyBoost, 4.0 * energyBoost, 1.6 * energyBoost);
+        this.tHalberdCoreMat.color.setRGB(
+          clamp(1.88 * edgeK, 0, 2.15),
+          clamp(1.48 * edgeK, 0, 1.78),
+          clamp(0.46 * edgeK, 0, 0.68),
+        );
 
         const showGlint = t >= TEMPEST_GLINT_START && t <= TEMPEST_GLINT_END;
         this.tempestGlintGroup.visible = showGlint;
@@ -1986,6 +2870,10 @@ export class DomainShift {
   private updateVisuals(time: number, camPos: { x: number; y: number; z: number }): void {
     this.root.visible = true;
     this.root.position.set(camPos.x, camPos.y, camPos.z);
+    this.moonPivot.visible = true;
+    this.monolithRoot.visible = true;
+    this.tempestRoot.visible = false;
+    this.solarRoot.visible = false;
     this.moonPivot.rotation.y = this.facingYaw;
 
     const visAlpha = this.phase === 'cutscene'
@@ -2252,7 +3140,7 @@ export class DomainShift {
     }
   }
 
-  /** Overrides the camera during the cutscene (5.4s Sundered Moon or 5.2s Tempest Eye). Returns true while overriding. */
+  /** Overrides the camera during the cutscene (5.4s Sundered Moon, 5.2s Tempest Eye, or 5.4s Solar Crucible). Returns true while overriding. */
   applyCamera(
     cam: THREE.PerspectiveCamera,
     basePos: { x: number; y: number; z: number },
@@ -2260,9 +3148,70 @@ export class DomainShift {
     basePitch: number,
     baseFov: number,
   ): boolean {
-    const cutsceneDur = this._domainId === 2 ? TEMPEST_CUTSCENE_DUR : CUTSCENE_DUR;
+    const cutsceneDur = this._domainId === 2 ? TEMPEST_CUTSCENE_DUR : this._domainId === 3 ? SOLAR_CUTSCENE_DUR : CUTSCENE_DUR;
     if (this.phase !== 'cutscene' || this.cutsceneT >= cutsceneDur) return false;
     const t = this.cutsceneT;
+
+    if (this._domainId === 3) {
+      // Solar Crucible 5.4s choreography: pulls back & tilts skyward watching the Titan smash the sun into 5 fragments
+      const inBlend = smoothstep(0, 1.30, t);
+      const outBlend = smoothstep(3.45, 5.35, t);
+      const weight = inBlend * (1 - outBlend);
+
+      const fx = -Math.sin(this.facingYaw);
+      const fz = -Math.cos(this.facingYaw);
+      const rx = Math.cos(this.facingYaw);
+      const rz = -Math.sin(this.facingYaw);
+
+      const pullback = 5.0 + smoothstep(SOLAR_IMPACT, 2.95, t) * 4.0;
+      const sweepSide = Math.sin(t * 0.82) * 2.2;
+      const lowDip = -0.40 + smoothstep(SOLAR_IMPACT, 3.3, t) * 0.55;
+
+      const cineX = basePos.x - fx * pullback + rx * sweepSide;
+      const cineY = basePos.y + lowDip;
+      const cineZ = basePos.z - fz * pullback + rz * sweepSide;
+
+      const orbitYaw = this.facingYaw + Math.sin(t * 0.82) * 0.08;
+      const targetPitch = lerp(0.44, 0.56, smoothstep(1.0, SOLAR_IMPACT, t));
+
+      let cineFov = baseFov;
+      if (t < SOLAR_IMPACT) {
+        cineFov = baseFov - 11 * smoothstep(1.45, 2.20, t);
+      } else if (t < 2.90) {
+        const punch = smoothstep(SOLAR_IMPACT, 2.34, t);
+        const settle = smoothstep(2.40, 2.90, t);
+        cineFov = lerp(baseFov - 11, baseFov + 15, punch) - settle * 6;
+      } else {
+        cineFov = lerp(baseFov + 9, baseFov, smoothstep(2.90, 5.15, t));
+      }
+
+      let shakePitch = 0;
+      let shakeYaw = 0;
+      let shakeRoll = 0;
+      if (t >= SOLAR_IMPACT && t < 3.15) {
+        const dtImpact = t - SOLAR_IMPACT;
+        const env = Math.exp(-dtImpact * 5.8);
+        shakePitch = env * 0.062 * Math.sin(dtImpact * 56);
+        shakeYaw = env * 0.050 * Math.cos(dtImpact * 47);
+        shakeRoll = env * 0.074 * Math.sin(dtImpact * 42 + 0.6);
+      }
+
+      const px = lerp(basePos.x, cineX, weight);
+      const py = lerp(basePos.y, cineY, weight);
+      const pz = lerp(basePos.z, cineZ, weight);
+      const yaw = lerpAngle(baseYaw, orbitYaw, weight) + shakeYaw;
+      const pitch = lerp(basePitch, targetPitch, weight) + shakePitch;
+      const roll = (-0.048 * Math.sin(t * 0.82) * weight) + shakeRoll;
+      const fov = lerp(baseFov, cineFov, Math.max(weight, smoothstep(1.45, 2.35, t) * (1 - outBlend)));
+
+      cam.position.set(px, py, pz);
+      cam.rotation.set(pitch, yaw, roll, 'YXZ');
+      if (Math.abs(cam.fov - fov) > 0.01) {
+        cam.fov = fov;
+        cam.updateProjectionMatrix();
+      }
+      return true;
+    }
 
     if (this._domainId === 2) {
       // Tempest Eye 5.2s choreography: dramatic pullback & skyward tilt tracking the hurled halberd into the overhead vortex
@@ -2395,12 +3344,31 @@ export class DomainShift {
   }
 
   getAtmosphere(): DomainAtmosphere {
+    if (this._domainId === 3) {
+      // Solar Crucible: deep volcanic obsidian-crimson zenith, molten amber-gold horizon, warm ember skyLight, controlled bloom (0.40)
+      return {
+        intensity: this.intensity,
+        letterbox: this.letterbox,
+        flash: this.flash,
+        flashColor: [1.0, 0.72, 0.22],
+        bloomBoost: this.intensity * 0.40 + this.flash * 0.24,
+        zenith: [0.08, 0.018, 0.012],
+        horizon: [0.34, 0.12, 0.03],
+        skyLight: [0.28, 0.14, 0.06],
+        lightColor: [0.72, 0.36, 0.12],
+        aurora: [0.82, 0.32, 0.08],
+        tint: [1.08, 0.94, 0.86],
+        vignetteBoost: this.intensity * 0.24 + (this.phase === 'cutscene' ? 0.14 : 0),
+      };
+    }
+
     if (this._domainId === 2) {
       // Tempest Eye: stormy midnight-indigo zenith, electric slate-cyan horizon, moody fog, rich contrast & controlled bloom (0.38)
       return {
         intensity: this.intensity,
         letterbox: this.letterbox,
         flash: this.flash,
+        flashColor: [0.38, 0.86, 1.0],
         bloomBoost: this.intensity * 0.38 + this.flash * 0.22,
         zenith: [0.015, 0.028, 0.085],
         horizon: [0.055, 0.14, 0.24],
@@ -2416,6 +3384,7 @@ export class DomainShift {
       intensity: this.intensity,
       letterbox: this.letterbox,
       flash: this.flash,
+      flashColor: [0.92, 0.26, 0.70],
       bloomBoost: this.intensity * 0.28 + this.flash * 0.35,
       zenith: [0.025, 0.008, 0.065],
       horizon: [0.22, 0.045, 0.14],

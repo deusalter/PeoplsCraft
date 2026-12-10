@@ -10,6 +10,7 @@ import { COLUMN, CROSSING, DIRS, FIRE_RING, FOLD, LAMP_ROW, LONE_TREE, PAN, PRIN
 import { stampTree } from './overworld';
 import { skyColumn, skyOf } from './sky';
 import { buildStore, planAt, regionOf, sealDungeon, storePlan, storeRoomAt, type StorePlan } from './stores';
+import { placeLandmarksInChunk } from './landmarks';
 import type { ChunkWriter } from './types';
 
 export { crossingLine, fireRing, foldRuns, iceAt, lampRowSeen, loneTree, panClean, printsLine, quarryAxes, shaftTop, spireColumn, summitColumn, treeFloorRise, DIRS, DIRS8 } from './traces';
@@ -623,6 +624,17 @@ export function structAt(t: StructType, rx: number, rz: number, seed: number, cl
   return has(t, gen) ? draw(t, rx, rz, seed, cl, gen, true) : null;
 }
 
+/** Whether a biome landmark at (x, z) with `radius` in `dim` would come too close to any existing site, village, ruin, arena, or store. */
+export function isLandmarkBlocked(x: number, z: number, radius: number, dim: number, seed: number, cl: Climate | null, gen: number): boolean {
+  for (const u of STRUCTS) {
+    if (u.dim !== dim || u.walks || !has(u, gen)) continue;
+    const reach = u.long ? u.reach! : u.radius;
+    const d = OLD_NEAR(u.key) ? Math.max(OLD_CLEAR, radius + reach + 6) : radius + reach + 6;
+    if (regionsNear(u, x, z, d, (ux, uz) => near(structAt(u, ux, uz, seed, cl, gen), x, z, d))) return true;
+  }
+  return false;
+}
+
 export function stampStructures(w: ChunkWriter, dim: number, cx: number, cz: number, seed: number, cl: Climate | null, gen: number): void {
   const x0 = cx * 16, z0 = cz * 16;
   for (const t of STRUCTS) {
@@ -642,6 +654,7 @@ export function stampStructures(w: ChunkWriter, dim: number, cx: number, cz: num
       t.build(w, o[0], o[1], o[2], mulberry32(hashInt(rx + dx, t.salt, rz + dz, seed)), cl, seed, gen);
     }
   }
+  placeLandmarksInChunk(w, dim, cx, cz, seed, cl, gen, (x, z, r, d) => isLandmarkBlocked(x, z, r, d, seed, cl, gen));
 }
 
 /** Nearest structure of a type to (x, z), searching outward ring by ring. */

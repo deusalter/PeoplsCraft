@@ -12,7 +12,7 @@ import type { World } from '../world/world';
 import { peopleLine } from './peopletext';
 import type { Session } from './session';
 
-export interface FxHost { audio: GameAudio; particles: Particles; hud: PlayHud; player: Player; world: World; ents: { mob(id: number): { x: number; y: number; z: number; h: number } | null }; onDomain?(domainId: number, x: number, y: number, z: number, yaw: number, dur?: number): void; onPedestal?(x: number, y: number, z: number, itemKey: string): void; onMoonsword?(mobId: number, phase: number, atkState: number, x: number, y: number, z: number, yaw: number, hp: number, maxHp: number): void; onTempest?(mobId: number, phase: number, atkState: number, x: number, y: number, z: number, yaw: number, hp: number, maxHp: number): void; onUlt?(kind: number, x: number, y: number, z: number, dx: number, dz: number, color: number, slot?: number): void; onRes?(charge: number): void; onStarfall?(kind: number, x: number, y: number, z: number, big: boolean): void; onZiplinePost?(on: boolean, x: number, y: number, z: number): void; onZiplineRide?(ax: number, ay: number, az: number, bx: number, by: number, bz: number): void; onHeavyArt?(kind: string, x: number, y: number, z: number, dx: number, dy: number, dz: number, color: number, scale: number): void; onActiveSkill?(skillKey: string, x: number, y: number, z: number, dx: number, dy: number, dz: number, color: number): void; onSkillSync?(equipped: string, count: number, cd: number): void; onReaction?(kind: string, x: number, y: number, z: number, color: number): void; onIntro?(style: string, x: number, y: number, z: number, dx: number, dy: number, dz: number, color: number): void; onConcerto?(charge: number): void }
+export interface FxHost { audio: GameAudio; particles: Particles; hud: PlayHud; player: Player; world: World; ents: { mob(id: number): { x: number; y: number; z: number; h: number } | null }; gfx?: { flash: number; setFlash?: (amount: number, colorHex?: number) => void }; onDomain?(domainId: number, x: number, y: number, z: number, yaw: number, dur?: number): void; onPedestal?(x: number, y: number, z: number, itemKey: string): void; onMoonsword?(mobId: number, phase: number, atkState: number, x: number, y: number, z: number, yaw: number, hp: number, maxHp: number): void; onTempest?(mobId: number, phase: number, atkState: number, x: number, y: number, z: number, yaw: number, hp: number, maxHp: number): void; onSolar?(mobId: number, phase: number, atkState: number, x: number, y: number, z: number, yaw: number, hp: number, maxHp: number): void; onUlt?(kind: number, x: number, y: number, z: number, dx: number, dz: number, color: number, slot?: number): void; onRes?(charge: number): void; onStarfall?(kind: number, x: number, y: number, z: number, big: boolean): void; onZiplinePost?(on: boolean, x: number, y: number, z: number): void; onZiplineRide?(ax: number, ay: number, az: number, bx: number, by: number, bz: number): void; onHeavyArt?(kind: string, x: number, y: number, z: number, dx: number, dy: number, dz: number, color: number, scale: number): void; onActiveSkill?(skillKey: string, x: number, y: number, z: number, dx: number, dy: number, dz: number, color: number): void; onSkillSync?(equipped: string, count: number, cd: number): void; onReaction?(kind: string, x: number, y: number, z: number, color: number): void; onIntro?(style: string, x: number, y: number, z: number, dx: number, dy: number, dz: number, color: number): void; onConcerto?(charge: number): void; onAwakening?(act: number, done: number, total: number, next: string): void }
 
 /** The codes the entity store plays itself: projectiles, drops, creature removals, boss marks. */
 export const ENTITY_FX: ReadonlySet<string> = new Set(['ps', 'pe', 'da', 'dn', 'dd', 'md', 'mk']);
@@ -56,10 +56,19 @@ export class FxPlay {
         if (this.popT <= 0) { g.audio.play('pop', 0.7, 0.9 + Math.random() * 0.3); this.popT = 0.06; }
         break;
       }
-      case 'dm': g.onDomain?.(ev[1], ev[2], ev[3], ev[4], ev[5], ev[6]); break;
+      case 'dm': {
+        g.onDomain?.(ev[1], ev[2], ev[3], ev[4], ev[5], ev[6]);
+        if (ev[1] > 0 && g.gfx) {
+          const col = ev[1] === 3 ? 0xffbf33 : ev[1] === 2 ? 0x55e8ff : 0xdd55cc;
+          if (g.gfx.setFlash) g.gfx.setFlash(0.55, col);
+          else g.gfx.flash = Math.max(g.gfx.flash, 0.55);
+        }
+        break;
+      }
       case 'pd': g.onPedestal?.(ev[1], ev[2], ev[3], ev[4]); break;
       case 'msw': g.onMoonsword?.(ev[1], ev[2], ev[3], ev[4], ev[5], ev[6], ev[7], ev[8], ev[9]); break;
       case 'tmp': g.onTempest?.(ev[1], ev[2], ev[3], ev[4], ev[5], ev[6], ev[7], ev[8], ev[9]); break;
+      case 'sol': g.onSolar?.(ev[1], ev[2], ev[3], ev[4], ev[5], ev[6], ev[7], ev[8], ev[9]); break;
       case 'ult': g.onUlt?.(ev[1], ev[2], ev[3], ev[4], ev[5], ev[6], ev[7], ev[8]); break;
       case 'res': g.onRes?.(ev[1]); break;
       case 'sf': g.onStarfall?.(ev[1], ev[2], ev[3], ev[4], ev[5] !== 0); break;
@@ -71,6 +80,7 @@ export class FxPlay {
       case 'rxn': g.onReaction?.(ev[1], ev[2], ev[3], ev[4], ev[5]); break;
       case 'intro': g.onIntro?.(ev[1], ev[2], ev[3], ev[4], ev[5], ev[6], ev[7], ev[8]); break;
       case 'cnc': g.onConcerto?.(ev[1]); break;
+      case 'awk': g.onAwakening?.(ev[1], ev[2], ev[3], ev[4]); break;
     }
   }
 
@@ -153,20 +163,31 @@ export class FxPlay {
         break;
       }
       case BURST.slamRing: {
+        const pl = this.g.player;
+        const camDist = Math.hypot(x - pl.ex, y - pl.ey, z - pl.ez);
+        const nearCam = camDist < 3.2;
         // fast glowing gold/amber inner shockwave
         for (let i = 0; i < 32; i++) {
           const an = (i / 32) * TAU, sp = a * (2.15 + R() * 0.25);
-          ps.spawn(x + Math.cos(an) * 1.0, y + 0.1, z + Math.sin(an) * 1.0, Math.cos(an) * sp, 0.9 + R() * 0.7, Math.sin(an) * sp, 0.48 + R() * 0.1, 0.24, (i & 1) ? 0xffe06a : 0xff9a2e, 1, 1.5);
+          ps.spawn(x + Math.cos(an) * 1.0, y + 0.1, z + Math.sin(an) * 1.0, Math.cos(an) * sp, 0.9 + R() * 0.7, Math.sin(an) * sp, 0.48 + R() * 0.1, nearCam ? 0.15 : 0.24, (i & 1) ? 0xffe06a : 0xff9a2e, 1, 1.5);
         }
         // heavy outer stone-dust wave
         for (let i = 0; i < 40; i++) {
           const an = (i / 40) * TAU, sp = a * (1.45 + R() * 0.25);
-          ps.spawn(x + Math.cos(an) * 1.6, y, z + Math.sin(an) * 1.6, Math.cos(an) * sp, 1.6 + R() * 1.4, Math.sin(an) * sp, 0.68 + R() * 0.18, 0.26, (i & 1) ? 0xd8c8a8 : 0xb4a488, 0.18, 5);
+          ps.spawn(x + Math.cos(an) * 1.6, y, z + Math.sin(an) * 1.6, Math.cos(an) * sp, 1.6 + R() * 1.4, Math.sin(an) * sp, 0.68 + R() * 0.18, nearCam ? 0.14 : 0.26, (i & 1) ? 0xd8c8a8 : 0xb4a488, nearCam ? 0.65 : 0.18, 5);
         }
-        // 18 flying ground-chunk boulders erupting upward
-        for (let i = 0; i < 18; i++) {
-          const an = R() * TAU, r = 0.5 + R() * a * 0.42, sp = 2.2 + R() * 5.2;
-          ps.spawn(x + Math.cos(an) * r, y + 0.2, z + Math.sin(an) * r, Math.cos(an) * sp, 5.5 + R() * 6.5, Math.sin(an) * sp, 0.85 + R() * 0.35, 0.28 + R() * 0.14, ROCK_COLS[i % ROCK_COLS.length], 0, 18, -1, true);
+        // near camera: spawn clean glowing sparks instead of opaque dark-brown rock cubes flying into the lens
+        if (nearCam) {
+          for (let i = 0; i < 18; i++) {
+            const an = R() * TAU, r = 0.6 + R() * a * 0.42, sp = 2.6 + R() * 5.0;
+            ps.spawn(x + Math.cos(an) * r, y + 0.15, z + Math.sin(an) * r, Math.cos(an) * sp, 3.2 + R() * 4.5, Math.sin(an) * sp, 0.55 + R() * 0.25, 0.10 + R() * 0.05, (i & 1) ? 0xfff0b8 : 0xffb84a, 1, 6);
+          }
+        } else {
+          // 18 flying ground-chunk boulders erupting upward
+          for (let i = 0; i < 18; i++) {
+            const an = R() * TAU, r = 0.5 + R() * a * 0.42, sp = 2.2 + R() * 5.2;
+            ps.spawn(x + Math.cos(an) * r, y + 0.2, z + Math.sin(an) * r, Math.cos(an) * sp, 5.5 + R() * 6.5, Math.sin(an) * sp, 0.85 + R() * 0.35, 0.28 + R() * 0.14, ROCK_COLS[i % ROCK_COLS.length], 0, 18, -1, true);
+          }
         }
         break;
       }

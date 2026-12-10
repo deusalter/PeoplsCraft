@@ -57,6 +57,8 @@ export class PlayerStats {
   grapple: GrappleSpec | null = null;
   /** Mythic relic passives: Blood-Thorn Ring lifesteal and Frenzy Heart-Stone low-HP overdrive. */
   lifesteal = false; frenzy = false; private frenzyOn = false;
+  /** Permanent 4-Act Awakening milestone stat bonuses synced by Sim / Awakening progression. */
+  awakening: { hp: number; dmg: number; resRate: number; concertoRate: number; crit: number; atkSpeed: number } = { hp: 0, dmg: 0, resRate: 0, concertoRate: 0, crit: 0, atkSpeed: 0 };
   private regenT = 0; private starveT = 0; private gearRev = -1; private gearSel = -1;
 
   xpNeeded(): number { return Math.floor(30 + this.level * 22 + this.level * this.level * 4); }
@@ -100,6 +102,11 @@ export class PlayerStats {
     d.def += a.vit * 0.25; d.magic += a.arc * 0.02; d.summon += a.arc * 0.02;
     d.minions += 1;
     skillStats(this, d);
+    const aw = this.awakening;
+    if (aw.hp) d.hp += aw.hp;
+    if (aw.dmg) d.dmg += aw.dmg;
+    if (aw.crit) d.crit += aw.crit;
+    if (aw.atkSpeed) d.atkSpeed += aw.atkSpeed;
     this.maxHp = Math.round(100 + (this.level - 1) * 4 + a.vit * 6 + d.hp);
     this.maxMana = Math.round(40 + a.arc * 6 + d.mana);
     if (this.hp > this.maxHp) this.hp = this.maxHp;

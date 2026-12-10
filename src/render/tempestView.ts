@@ -14,11 +14,15 @@ function lerpAngle(a: number, b: number, k: number): number {
   return a + angleDiff(a, b) * k;
 }
 
+function setClampedRGB(c: THREE.Color, r: number, g: number, b: number, maxVal = 2.1): void {
+  c.setRGB(clamp(r, 0, maxVal), clamp(g, 0, maxVal), clamp(b, 0, maxVal));
+}
+
 /** Bakes directional + cool storm-rim vertex shading onto a geometry (scene uses custom shaders without Three.js lights). */
 function bakeStormShadedGeo(
   geo: THREE.BufferGeometry,
   base: readonly [number, number, number],
-  rim: readonly [number, number, number] = [0.16, 0.44, 0.70],
+  rim: readonly [number, number, number] = [0.07, 0.22, 0.40],
 ): THREE.BufferGeometry {
   if (!geo.attributes.normal) geo.computeVertexNormals();
   const nrm = geo.attributes.normal as THREE.BufferAttribute;
@@ -64,16 +68,16 @@ function buildVajraProngGeo(sideZ: -1 | 1, length: number, spread: number, width
     const base = i * ringVerts;
     // 0: inner lightning channel face
     pos[base * 3] = 0; pos[base * 3 + 1] = y; pos[base * 3 + 2] = innerZ;
-    col[base * 3] = 0.24; col[base * 3 + 1] = 0.62; col[base * 3 + 2] = 0.92;
-    // 1: right brushed-silver bevel (+X)
+    col[base * 3] = 0.10; col[base * 3 + 1] = 0.36; col[base * 3 + 2] = 0.64;
+    // 1: right brushed-gunmetal bevel (+X)
     pos[(base + 1) * 3] = th; pos[(base + 1) * 3 + 1] = y; pos[(base + 1) * 3 + 2] = midZ;
-    col[(base + 1) * 3] = 0.58 + u * 0.22; col[(base + 1) * 3 + 1] = 0.68 + u * 0.20; col[(base + 1) * 3 + 2] = 0.84 + u * 0.14;
-    // 2: outer storm-indigo/cyan cutting edge
+    col[(base + 1) * 3] = 0.26 + u * 0.14; col[(base + 1) * 3 + 1] = 0.34 + u * 0.14; col[(base + 1) * 3 + 2] = 0.48 + u * 0.12;
+    // 2: outer storm-obsidian/cyan cutting edge
     pos[(base + 2) * 3] = 0; pos[(base + 2) * 3 + 1] = y; pos[(base + 2) * 3 + 2] = outerZ;
-    col[(base + 2) * 3] = 0.16 + u * 0.34; col[(base + 2) * 3 + 1] = 0.54 + u * 0.32; col[(base + 2) * 3 + 2] = 0.88 + u * 0.12;
-    // 3: left shadowed bevel (-X)
+    col[(base + 2) * 3] = 0.08 + u * 0.18; col[(base + 2) * 3 + 1] = 0.34 + u * 0.24; col[(base + 2) * 3 + 2] = 0.62 + u * 0.20;
+    // 3: left shadowed obsidian bevel (-X)
     pos[(base + 3) * 3] = -th; pos[(base + 3) * 3 + 1] = y; pos[(base + 3) * 3 + 2] = midZ;
-    col[(base + 3) * 3] = 0.28 + u * 0.16; col[(base + 3) * 3 + 1] = 0.38 + u * 0.18; col[(base + 3) * 3 + 2] = 0.58 + u * 0.16;
+    col[(base + 3) * 3] = 0.10 + u * 0.08; col[(base + 3) * 3 + 1] = 0.15 + u * 0.10; col[(base + 3) * 3 + 2] = 0.28 + u * 0.12;
 
     if (i < segs) {
       const next = (i + 1) * ringVerts;
@@ -179,10 +183,10 @@ function buildStormCloakGeo(topW: number, botW: number, height: number, tattered
       const i = iy * (segsX + 1) + ix;
       pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
 
-      const edgeTrim = Math.pow(Math.abs(sx), 2.2) * 0.55 + (tattered ? Math.pow(v, 2.0) * 0.72 : 0);
-      col[i * 3] = 0.055 + edgeTrim * 0.14;
-      col[i * 3 + 1] = 0.085 + edgeTrim * 0.44;
-      col[i * 3 + 2] = 0.21 + edgeTrim * 0.56;
+      const edgeTrim = Math.pow(Math.abs(sx), 3.0) * 0.45 + (tattered ? Math.pow(v, 2.6) * 0.62 : 0);
+      col[i * 3] = 0.014 + edgeTrim * 0.08;
+      col[i * 3 + 1] = 0.024 + edgeTrim * 0.34;
+      col[i * 3 + 2] = 0.058 + edgeTrim * 0.54;
     }
   }
 
@@ -282,58 +286,59 @@ export class TempestView {
     const trackGeo = <T extends THREE.BufferGeometry>(g: T): T => { this.geometries.push(g); return g; };
     const trackMat = <T extends THREE.Material>(m: T): T => { this.materials.push(m); return m; };
 
-    const STORM_INDIGO: readonly [number, number, number] = [0.085, 0.115, 0.25];
-    const STORM_DARK: readonly [number, number, number] = [0.048, 0.068, 0.165];
-    const SILVER: readonly [number, number, number] = [0.76, 0.85, 0.96];
-    const SILVER_RIM: readonly [number, number, number] = [0.34, 0.66, 0.92];
-    const VAJRA_GOLD: readonly [number, number, number] = [0.94, 0.78, 0.34];
-    const GOLD_RIM: readonly [number, number, number] = [0.46, 0.36, 0.16];
+    // Deep obsidian-navy & storm-slate armor plates (0x0c1324 - 0x17243b visual tone) for razor contrast vs electric cyan
+    const STORM_INDIGO: readonly [number, number, number] = [0.032, 0.052, 0.112];
+    const STORM_DARK: readonly [number, number, number] = [0.014, 0.024, 0.058];
+    const SILVER: readonly [number, number, number] = [0.36, 0.44, 0.56];
+    const SILVER_RIM: readonly [number, number, number] = [0.14, 0.34, 0.54];
+    const VAJRA_GOLD: readonly [number, number, number] = [0.68, 0.50, 0.16];
+    const GOLD_RIM: readonly [number, number, number] = [0.28, 0.19, 0.06];
 
     const shadedMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
     const prongCoreMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
     const cloakMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
 
-    // HDR emissive materials (`toneMapped: false`)
+    // Controlled HDR emissive materials (`toneMapped: false`, strictly clamped <= 2.1 to prevent white-out bloom)
     this.visorMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false }));
-    this.visorMat.color.setRGB(1.6, 4.6, 6.2);
+    setClampedRGB(this.visorMat.color, 0.45, 1.55, 1.98, 2.1);
 
     this.chestCoreMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false }));
-    this.chestCoreMat.color.setRGB(0.72, 3.6, 5.4);
+    setClampedRGB(this.chestCoreMat.color, 0.24, 1.38, 1.88, 2.05);
 
     this.coilGlowMat = trackMat(new THREE.MeshBasicMaterial({
-      toneMapped: false, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false,
+      toneMapped: false, transparent: true, opacity: 0.88, blending: THREE.AdditiveBlending, depthWrite: false,
     }));
-    this.coilGlowMat.color.setRGB(0.95, 3.4, 5.2);
+    setClampedRGB(this.coilGlowMat.color, 0.26, 1.32, 1.82, 2.0);
 
     this.haloSegMat = trackMat(new THREE.MeshBasicMaterial({
-      toneMapped: false, transparent: true, opacity: 0.94, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      toneMapped: false, transparent: true, opacity: 0.88, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
     }));
-    this.haloSegMat.color.setRGB(0.68, 3.2, 5.4);
+    setClampedRGB(this.haloSegMat.color, 0.22, 1.28, 1.84, 2.0);
 
     this.haloGoldMat = trackMat(new THREE.MeshBasicMaterial({
-      toneMapped: false, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      toneMapped: false, transparent: true, opacity: 0.86, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
     }));
-    this.haloGoldMat.color.setRGB(3.8, 3.0, 1.05);
+    setClampedRGB(this.haloGoldMat.color, 1.65, 1.20, 0.32, 2.1);
 
     this.prongEdgeMat = trackMat(new THREE.MeshBasicMaterial({
-      vertexColors: true, toneMapped: false, transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
-    }));
-    this.prongEdgeMat.color.setRGB(1.15, 3.8, 5.8);
-
-    this.spearCoreMat = trackMat(new THREE.MeshBasicMaterial({
-      toneMapped: false, transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending, depthWrite: false,
-    }));
-    this.spearCoreMat.color.setRGB(4.4, 3.6, 1.45);
-
-    this.crackleMat = trackMat(new THREE.MeshBasicMaterial({
       vertexColors: true, toneMapped: false, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
     }));
-    this.crackleMat.color.setRGB(1.8, 4.4, 5.6);
+    setClampedRGB(this.prongEdgeMat.color, 0.30, 1.40, 1.88, 2.0);
+
+    this.spearCoreMat = trackMat(new THREE.MeshBasicMaterial({
+      toneMapped: false, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    setClampedRGB(this.spearCoreMat.color, 1.68, 1.28, 0.40, 2.1);
+
+    this.crackleMat = trackMat(new THREE.MeshBasicMaterial({
+      vertexColors: true, toneMapped: false, transparent: true, opacity: 0.88, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+    }));
+    setClampedRGB(this.crackleMat.color, 0.42, 1.44, 1.88, 2.0);
 
     this.glintMat = trackMat(new THREE.MeshBasicMaterial({
       vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
     }));
-    this.glintMat.color.setRGB(2.4, 5.4, 6.4);
+    setClampedRGB(this.glintMat.color, 0.62, 1.72, 2.05, 2.1);
 
     // ---- 1. Storm-Plated Legs with Brushed-Silver Greaves & Ankle Spurs (y = 0..1.30) ----
     const thighGeo = trackGeo(bakeStormShadedGeo(new THREE.BoxGeometry(0.30, 0.66, 0.34), STORM_INDIGO));
@@ -975,32 +980,51 @@ export class TempestView {
       arc.scale.set(flicker, 1.0, flicker);
     }
 
-    // Phase-1 electric cyan-silver -> Phase-2 Tempest Eye hyper-charged cyan-gold HDR overdrive
-    this.prongEdgeMat.color.setRGB(
-      lerp(1.15, 3.2, p2) * energyBoost,
-      lerp(3.8, 5.2, p2) * energyBoost,
-      lerp(5.8, 6.4, p2) * energyBoost,
+    // Phase-1 electric cyan-silver -> Phase-2 Tempest Eye crisp cyan-gold HDR (strictly clamped <= 2.1, cyan trim <= 2.0)
+    const boostK = 0.88 + clamp(energyBoost - 1.0, 0, 1.2) * 0.22;
+    setClampedRGB(
+      this.prongEdgeMat.color,
+      lerp(0.28, 0.56, p2) * boostK,
+      lerp(1.36, 1.70, p2) * boostK,
+      lerp(1.78, 1.98, p2) * boostK,
+      2.0,
     );
-    this.spearCoreMat.color.setRGB(
-      lerp(4.4, 6.0, p2) * energyBoost,
-      lerp(3.6, 5.1, p2) * energyBoost,
-      lerp(1.45, 2.8, p2) * energyBoost,
+    setClampedRGB(
+      this.spearCoreMat.color,
+      lerp(1.60, 1.98, p2) * boostK,
+      lerp(1.22, 1.56, p2) * boostK,
+      lerp(0.38, 0.56, p2) * boostK,
+      2.1,
     );
-    this.crackleMat.color.setRGB(
-      lerp(1.6, 3.6, p2) * energyBoost,
-      lerp(4.2, 5.4, p2) * energyBoost,
-      lerp(5.6, 6.2, p2) * energyBoost,
+    setClampedRGB(
+      this.crackleMat.color,
+      lerp(0.38, 0.64, p2) * boostK,
+      lerp(1.40, 1.72, p2) * boostK,
+      lerp(1.78, 1.98, p2) * boostK,
+      2.0,
     );
 
-    this.haloSegMat.color.setRGB(lerp(0.68, 2.4, p2), lerp(3.2, 4.8, p2), lerp(5.4, 6.4, p2));
-    this.haloGoldMat.color.setRGB(lerp(3.8, 5.6, p2), lerp(3.0, 4.4, p2), lerp(1.05, 2.0, p2));
-    this.coilGlowMat.color.setRGB(lerp(0.95, 2.6, p2), lerp(3.4, 4.8, p2), lerp(5.2, 6.2, p2));
+    setClampedRGB(this.haloSegMat.color, lerp(0.22, 0.48, p2), lerp(1.28, 1.62, p2), lerp(1.78, 1.98, p2), 2.0);
+    setClampedRGB(this.haloGoldMat.color, lerp(1.58, 2.02, p2), lerp(1.16, 1.50, p2), lerp(0.30, 0.44, p2), 2.1);
+    setClampedRGB(this.coilGlowMat.color, lerp(0.26, 0.52, p2), lerp(1.32, 1.62, p2), lerp(1.76, 1.96, p2), 2.0);
 
-    const corePulse = 1 + Math.sin(time * (4.2 + p2 * 3.6)) * 0.18 + p2 * 0.42;
-    this.chestCoreMat.color.setRGB(lerp(0.72, 2.4, p2) * corePulse, lerp(3.6, 4.8, p2) * corePulse, lerp(5.4, 6.0, p2) * corePulse);
+    const corePulse = 0.92 + Math.sin(time * (4.2 + p2 * 3.6)) * 0.10 + p2 * 0.14;
+    setClampedRGB(
+      this.chestCoreMat.color,
+      lerp(0.24, 0.50, p2) * corePulse,
+      lerp(1.36, 1.66, p2) * corePulse,
+      lerp(1.78, 1.98, p2) * corePulse,
+      2.05,
+    );
 
-    const visorPulse = 1 + p2 * 0.45 + (showGlint ? 0.30 : 0);
-    this.visorMat.color.setRGB(lerp(1.6, 3.0, p2) * visorPulse, lerp(4.6, 5.4, p2) * visorPulse, 6.2 * visorPulse);
+    const visorPulse = 0.94 + p2 * 0.12 + (showGlint ? 0.08 : 0);
+    setClampedRGB(
+      this.visorMat.color,
+      lerp(0.45, 0.72, p2) * visorPulse,
+      lerp(1.52, 1.78, p2) * visorPulse,
+      1.92 * visorPulse,
+      2.1,
+    );
 
     // 4-point HDR storm glint flare
     this.halberdGlint.visible = showGlint;

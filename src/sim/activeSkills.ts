@@ -3,6 +3,7 @@
 // (Prism Clone shatter, Astral Gravity Well pull + implosion, Lunar Rift delayed slashes) live
 // in a Sim-keyed WeakMap ticked by `tickActiveSkills`.
 import { tx } from '../core/text';
+import type { HarmKind } from '../data/harm';
 import { ITEMS } from '../data/items';
 import {
   ACTIVE_SKILLS,
@@ -11,6 +12,7 @@ import {
   activeSkillOf,
 } from '../data/activeSkills';
 import { MS_BURN, MS_LOOSE, MS_PIN } from '../data/states';
+import { elementOfSkill } from '../data/synergy';
 import { STEP } from './clock';
 import { BURST, BURST_R, type Fx } from './fx';
 import type { Mob } from './mobs';
@@ -20,6 +22,7 @@ import type { Realm } from './realm';
 import { bodyFree } from './rules';
 import type { Sim } from './sim';
 import { MOB_LOOSE_S, apply as applyState, armMul } from './states';
+import { applyElementalMark } from './synergy';
 import { sendTp } from './travel';
 import { gainResonance } from './ultimates';
 
@@ -405,6 +408,28 @@ function aimPoint(
   };
 }
 
+/** Deal active-skill damage and apply/detonate the skill's elemental affinity mark on hostile mobs. */
+function hurtSkillMob(
+  sim: Sim,
+  realm: Realm,
+  p: SimPlayer | null,
+  m: Mob,
+  dmg: number,
+  kx: number,
+  kz: number,
+  knock: number,
+  crit: boolean,
+  harm: HarmKind,
+  skillKey: string,
+): void {
+  if (!m.active) return;
+  realm.mobs.hurt(m, dmg, kx, kz, knock, crit, p, null, harm);
+  if (p && m.active && m.def.hostile) {
+    const el = elementOfSkill(skillKey);
+    if (el) applyElementalMark(sim, p, m, el, dmg);
+  }
+}
+
 /** Cast the player's currently equipped Active Skill along `(dx, dy, dz)`. */
 export function castActiveSkill(
   sim: Sim,
@@ -458,7 +483,7 @@ export function castActiveSkill(
       const ry = m.y + m.h * 0.5 - (b.y + 0.8);
       const rz = m.z - b.z;
       if (Math.hypot(rx, rz) > 7.0 || Math.abs(ry) > 4.5) continue;
-      mobs.hurt(m, power * 1.15, rx || 0.1, rz, 4, false, p, null, 'weight');
+      hurtSkillMob(sim, realm, p, m, power * 1.15, rx || 0.1, rz, 4, false, 'weight', skill.key);
       if (m.active) {
         if (!m.boss) {
           m.vy = Math.max(m.vy, 6.2);
@@ -468,7 +493,7 @@ export function castActiveSkill(
         applyState(realm, m, MS_PIN, 2.2, { by: p });
       }
     }
-    realm.burst(BURST.slamRing, b.x, b.y + 0.3, b.z, 7, skill.color);
+    realm.burst(BURST.puff, b.x, b.y + 0.3, b.z, 22, skill.color);
     realm.burst(BURST.puff, b.x, b.y + 0.8, b.z, 20, skill.color);
     realm.sound('slam', 0.9, 0.85, b.x, b.y + 0.5, b.z);
     kick = 0.3;
@@ -485,11 +510,11 @@ export function castActiveSkill(
       const ry = m.y + m.h * 0.5 - (fy + 0.8);
       const rz = m.z - fz;
       if (Math.hypot(rx, ry, rz) > 5.5) continue;
-      mobs.hurt(m, power * 1.25, rx || hx, rz || hz, 7, false, p, null, 'weight');
+      hurtSkillMob(sim, realm, p, m, power * 1.25, rx || hx, rz || hz, 7, false, 'weight', skill.key);
       if (m.active) applyState(realm, m, MS_LOOSE, MOB_LOOSE_S * 1.5, { by: p });
     }
     realm.burst(BURST.puff, sx, sy + 0.8, sz, 16, skill.color);
-    realm.burst(BURST.slamRing, fx, fy + 0.35, fz, 5.5, skill.color);
+    realm.burst(BURST.puff, fx, fy + 0.35, fz, 22, skill.color);
     realm.burst(BURST.puff, fx, fy + 0.8, fz, 20, skill.color);
     realm.sound('slam', 0.85, 1.15, fx, fy + 0.8, fz);
     ax = fx;
@@ -505,14 +530,14 @@ export function castActiveSkill(
       const ry = m.y + m.h * 0.5 - (b.y + 0.9);
       const rz = m.z - b.z;
       if (Math.hypot(rx, ry, rz) > 8.5) continue;
-      mobs.hurt(m, power * 1.1, rx || 0.1, rz, 5, false, p, null, 'loose');
+      hurtSkillMob(sim, realm, p, m, power * 1.1, rx || 0.1, rz, 5, false, 'loose', skill.key);
       if (m.active) applyState(realm, m, MS_LOOSE, MOB_LOOSE_S * 2, { by: p });
       hits++;
     }
     const healAmt = Math.min(36, 18 + hits * 4);
     p.stats.heal(healAmt);
     p.statsDirty = true;
-    realm.burst(BURST.slamRing, b.x, b.y + 0.4, b.z, 8.5, skill.color);
+    realm.burst(BURST.puff, b.x, b.y + 0.4, b.z, 24, skill.color);
     realm.burst(BURST.puff, b.x, b.y + 1.0, b.z, 24, skill.color);
     realm.floater(b.x, b.y + 2.1, b.z, '+' + healAmt, '#52f0c8', false);
     realm.sound('magic', 0.85, 0.9, b.x, b.y + 1, b.z);
@@ -566,7 +591,7 @@ export function castActiveSkill(
     }
     const struck = new Set<number>();
     if (first && first.active) {
-      mobs.hurt(first, power * 1.65, first.x - b.x || hx, first.z - b.z || hz, 6, true, p, null, 'loose');
+      hurtSkillMob(sim, realm, p, first, power * 1.65, first.x - b.x || hx, first.z - b.z || hz, 6, true, 'loose', skill.key);
       realm.burst(BURST.puff, first.x, first.y + first.h * 0.6, first.z, 14, skill.color);
       struck.add(first.id);
       let cx = first.x;
@@ -586,7 +611,7 @@ export function castActiveSkill(
         }
         if (!next) break;
         const mul = Math.max(0.75, 1.25 - jump * 0.12);
-        mobs.hurt(next, power * mul, next.x - cx || 0.1, next.z - cz, 3, false, p, null, 'loose');
+        hurtSkillMob(sim, realm, p, next, power * mul, next.x - cx || 0.1, next.z - cz, 3, false, 'loose', skill.key);
         realm.burst(BURST.puff, next.x, next.y + next.h * 0.5, next.z, 10, skill.color);
         struck.add(next.id);
         cx = next.x;
@@ -594,7 +619,7 @@ export function castActiveSkill(
         cz = next.z;
       }
     }
-    realm.burst(BURST.slamRing, tgt.x, tgt.y + 0.4, tgt.z, 4.5, skill.color);
+    realm.burst(BURST.puff, tgt.x, tgt.y + 0.4, tgt.z, 24, skill.color);
     realm.burst(BURST.puff, tgt.x, tgt.y + 10, tgt.z, 16, skill.color);
     realm.sound('crit', 0.95, 1.15, tgt.x, tgt.y + 1, tgt.z);
     ax = tgt.x;
@@ -673,14 +698,14 @@ export function castActiveSkill(
       const ry = m.y + m.h * 0.5 - (b.y + 0.9);
       const rz = m.z - b.z;
       if (Math.hypot(rx, ry, rz) > 6.5) continue;
-      mobs.hurt(m, power * 1.15, rx || 0.1, rz, 9, false, p, null, 'fire');
+      hurtSkillMob(sim, realm, p, m, power * 1.15, rx || 0.1, rz, 9, false, 'fire', skill.key);
       if (m.active) {
         applyState(realm, m, MS_BURN, 4.5, { by: p, flat: Math.round(power * 0.25) });
       }
     }
     st.aegisT = SOLAR_AEGIS_S;
     p.statsDirty = true;
-    realm.burst(BURST.slamRing, b.x, b.y + 0.4, b.z, 6.5, skill.color);
+    realm.burst(BURST.puff, b.x, b.y + 0.4, b.z, 22, skill.color);
     realm.burst(BURST.puff, b.x, b.y + 1.0, b.z, 24, skill.color);
     realm.sound('slam', 0.9, 1.05, b.x, b.y + 1, b.z);
     kick = 0.3;
@@ -695,7 +720,7 @@ export function castActiveSkill(
       const ry = m.y + m.h * 0.5 - (sy + 0.8);
       const rz = m.z - sz;
       if (Math.hypot(rx, ry, rz) > 5.5) continue;
-      mobs.hurt(m, power * 1.15, rx || hx, rz || hz, 10, false, p, null, 'weight');
+      hurtSkillMob(sim, realm, p, m, power * 1.15, rx || hx, rz || hz, 10, false, 'weight', skill.key);
       if (m.active && !m.boss) {
         const hd = Math.hypot(rx, rz) || 1;
         m.vx = (rx / hd) * 10;
@@ -726,7 +751,7 @@ export function castActiveSkill(
     p.launchTick = Math.max(p.launchTick, sim.tick + 60);
     p.wingFuel = p.stats.wing ? Math.max(p.wingFuel, p.stats.wing.time + 0.4) : Math.max(p.wingFuel, 2.5);
     b.wingFuel = p.stats.wing ? p.stats.wing.time : Math.max(b.wingFuel, 2.5);
-    realm.burst(BURST.slamRing, sx, sy + 0.3, sz, 5.5, skill.color);
+    realm.burst(BURST.puff, sx, sy + 0.3, sz, 22, skill.color);
     realm.burst(BURST.puff, sx, sy + 0.8, sz, 22, skill.color);
     realm.sound('slam', 0.85, 1.3, sx, sy + 1, sz);
     ax = sx;
@@ -744,7 +769,7 @@ export function castActiveSkill(
       const ry = m.y + m.h * 0.5 - (b.y + 0.8);
       const rz = m.z - b.z;
       if (Math.hypot(rx, ry, rz) > 6.0) continue;
-      mobs.hurt(m, power * 1.25, rx || hx, rz || hz, 11, false, p, null, 'weight');
+      hurtSkillMob(sim, realm, p, m, power * 1.25, rx || hx, rz || hz, 11, false, 'weight', skill.key);
       if (m.active && !m.boss) {
         m.vy = Math.max(m.vy, 4.2);
         m.onGround = false;
@@ -769,7 +794,7 @@ export function castActiveSkill(
     const tyPos = target ? target.y + target.h * 0.5 : tgt.y + 0.5;
     const tzPos = target ? target.z : tgt.z;
     if (target && target.active) {
-      mobs.hurt(target, power * 0.45, target.x - b.x || hx, target.z - b.z || hz, 1, false, p, null, 'fire');
+      hurtSkillMob(sim, realm, p, target, power * 0.45, target.x - b.x || hx, target.z - b.z || hz, 1, false, 'fire', skill.key);
       if (target.active) {
         applyState(realm, target, MS_BURN, 2.5, { by: p, flat: Math.round(power * 0.2) });
       }
@@ -824,12 +849,12 @@ export function castActiveSkill(
     for (const c of candidates) {
       const m = c.mob;
       if (m.boss) {
-        mobs.hurt(m, power * 1.25, b.x - m.x || -hx, b.z - m.z || -hz, 0, false, p, null, 'edge');
+        hurtSkillMob(sim, realm, p, m, power * 1.25, b.x - m.x || -hx, b.z - m.z || -hz, 0, false, 'edge', skill.key);
         continue;
       }
       if (yanked >= 3) break;
       yanked++;
-      mobs.hurt(m, power * 1.25, b.x - m.x || -hx, b.z - m.z || -hz, 0, false, p, null, 'edge');
+      hurtSkillMob(sim, realm, p, m, power * 1.25, b.x - m.x || -hx, b.z - m.z || -hz, 0, false, 'edge', skill.key);
       if (m.active) {
         const pd = Math.hypot(pullX - m.x, pullZ - m.z);
         stepMobToward(realm, m, pullX, pullZ, Math.min(pd, 12.0));
@@ -857,13 +882,13 @@ export function castActiveSkill(
       const ry = m.y + m.h * 0.5 - (b.y + 0.9);
       const rz = m.z - b.z;
       if (Math.hypot(rx, ry, rz) > 8.0) continue;
-      mobs.hurt(m, power * 1.2, rx || 0.1, rz, 5, false, p, null, 'loose');
+      hurtSkillMob(sim, realm, p, m, power * 1.2, rx || 0.1, rz, 5, false, 'loose', skill.key);
       if (m.active) {
         applyState(realm, m, MS_PIN, 2.5, { by: p });
         applyState(realm, m, MS_LOOSE, MOB_LOOSE_S * 2.5, { by: p });
       }
     }
-    realm.burst(BURST.slamRing, b.x, b.y + 0.4, b.z, 8.0, skill.color);
+    realm.burst(BURST.puff, b.x, b.y + 0.4, b.z, 26, skill.color);
     realm.burst(BURST.puff, b.x, b.y + 1.0, b.z, 24, skill.color);
     realm.sound('magic', 0.9, 1.3, b.x, b.y + 1, b.z);
     kick = 0.28;
@@ -909,7 +934,7 @@ export function castActiveSkill(
       if (proj < -1.0 || proj > 14.0) continue;
       const perp = Math.abs(rx * -hz + rz * hx);
       if (perp > 3.5) continue;
-      mobs.hurt(m, power * 1.35, hx, hz, 14, false, p, null, 'weight');
+      hurtSkillMob(sim, realm, p, m, power * 1.35, hx, hz, 14, false, 'weight', skill.key);
       if (m.active && !m.boss) {
         stepMobToward(realm, m, m.x + hx * 5.0, m.z + hz * 5.0, 5.0);
         m.vx = hx * 14;
@@ -953,7 +978,7 @@ export function castActiveSkill(
       color: skill.color,
       decoyId: 0,
     });
-    realm.burst(BURST.slamRing, cx, cy + 0.3, cz, 7.0, skill.color);
+    realm.burst(BURST.puff, cx, cy + 0.3, cz, 24, skill.color);
     realm.burst(BURST.puff, cx, cy + 0.9, cz, 22, skill.color);
     realm.sound('magic', 0.85, 0.78, cx, cy + 0.8, cz);
     ax = cx;
@@ -1013,7 +1038,7 @@ export function castActiveSkill(
         target.vx = 0;
         target.vz = 0;
       }
-      mobs.hurt(target, power * 1.15, px - mx || hx, pz - mz || hz, 3, false, p, null, 'loose');
+      hurtSkillMob(sim, realm, p, target, power * 1.15, px - mx || hx, pz - mz || hz, 3, false, 'loose', skill.key);
       if (target.active) {
         applyState(realm, target, MS_LOOSE, MOB_LOOSE_S * 3, { by: p });
       }
@@ -1055,7 +1080,7 @@ export function castActiveSkill(
       sumX += m.x;
       sumY += m.y;
       sumZ += m.z;
-      mobs.hurt(m, power * 1.0, m.x - b.x || 0.1, m.z - b.z, 2, false, p, null, 'loose');
+      hurtSkillMob(sim, realm, p, m, power * 1.0, m.x - b.x || 0.1, m.z - b.z, 2, false, 'loose', skill.key);
       if (m.active) applyState(realm, m, MS_PIN, 2.0, { by: p });
       realm.burst(BURST.puff, m.x, m.y + m.h * 0.5, m.z, 10, skill.color);
     }
@@ -1081,7 +1106,7 @@ export function castActiveSkill(
       decoyId: 0,
       targetIds: boundIds,
     });
-    realm.burst(BURST.slamRing, b.x, b.y + 0.4, b.z, 10.0, skill.color);
+    realm.burst(BURST.puff, b.x, b.y + 0.4, b.z, 26, skill.color);
     realm.sound('magic', 0.9, 0.9, b.x, b.y + 1, b.z);
     kick = 0.26;
   } else if (skill.key === 'moth_swarm') {
@@ -1166,7 +1191,7 @@ export function castActiveSkill(
     const baseAng = Math.atan2(hz, hx);
     for (const hit of pierced) {
       const m = hit.mob;
-      mobs.hurt(m, power * 1.55, nx, nz, 5, true, p, null, 'loose');
+      hurtSkillMob(sim, realm, p, m, power * 1.55, nx, nz, 5, true, 'loose', skill.key);
       if (m.active) applyState(realm, m, MS_LOOSE, MOB_LOOSE_S * 2, { by: p });
       for (const sign of [-1, 1]) {
         if (realm.proj.full) break;
@@ -1314,7 +1339,7 @@ export function castActiveSkill(
       color: skill.color,
       decoyId: 0,
     });
-    realm.burst(BURST.slamRing, tgt.x, tgt.y + 0.35, tgt.z, 9.0, skill.color);
+    realm.burst(BURST.puff, tgt.x, tgt.y + 0.35, tgt.z, 26, skill.color);
     realm.burst(BURST.puff, tgt.x, tgt.y + 1.0, tgt.z, 24, skill.color);
     realm.sound('magic', 0.95, 0.82, tgt.x, tgt.y + 1, tgt.z);
     ax = tgt.x;
@@ -1350,16 +1375,18 @@ export function consumeSolarAegis(sim: Sim, p: SimPlayer, attacker?: Mob): boole
   const counterDmg = skillPower(p, aegisDef) * 1.5;
 
   if (attacker && attacker.active) {
-    mobs.hurt(
+    hurtSkillMob(
+      sim,
+      realm,
+      p,
       attacker,
       counterDmg,
       attacker.x - b.x || 0.1,
       attacker.z - b.z,
       10,
       true,
-      p,
-      null,
       'fire',
+      'solar_aegis',
     );
     if (attacker.active) {
       applyState(realm, attacker, MS_BURN, 4.5, { by: p, flat: Math.round(counterDmg * 0.2) });
@@ -1373,13 +1400,13 @@ export function consumeSolarAegis(sim: Sim, p: SimPlayer, attacker?: Mob): boole
     const ry = m.y + m.h * 0.5 - (b.y + 0.9);
     const rz = m.z - b.z;
     if (Math.hypot(rx, ry, rz) > 5.5) continue;
-    mobs.hurt(m, counterDmg * 0.75, rx || 0.1, rz, 7, false, p, null, 'fire');
+    hurtSkillMob(sim, realm, p, m, counterDmg * 0.75, rx || 0.1, rz, 7, false, 'fire', 'solar_aegis');
     if (m.active) {
       applyState(realm, m, MS_BURN, 4.5, { by: p, flat: Math.round(counterDmg * 0.15) });
     }
   }
 
-  realm.burst(BURST.slamRing, b.x, b.y + 0.5, b.z, 5.5, aegisDef.color);
+  realm.burst(BURST.puff, b.x, b.y + 0.5, b.z, 22, aegisDef.color);
   realm.burst(BURST.puff, b.x, b.y + 1.0, b.z, 22, aegisDef.color);
   realm.floater(b.x, b.y + 2.1, b.z, tx('hud:dodged'), '#ffcf66', true);
   realm.sound('parry_clang', 1, 0.95, b.x, b.y + 1, b.z);
@@ -1455,10 +1482,10 @@ export function tickActiveSkills(sim: Sim, dt: number): void {
         const ry = m.y + m.h * 0.5 - (u.y + 0.9);
         const rz = m.z - u.z;
         if (Math.hypot(rx, ry, rz) > 8.0) continue;
-        mobs.hurt(m, u.power * 1.85, rx || 0.1, rz, 7, true, owner, null, 'loose');
+        hurtSkillMob(sim, realm, owner, m, u.power * 1.85, rx || 0.1, rz, 7, true, 'loose', u.kind);
         realm.burst(BURST.puff, m.x, m.y + m.h * 0.5, m.z, 10, u.color);
       }
-      realm.burst(BURST.slamRing, u.x, u.y + 0.4, u.z, 8, u.color);
+      realm.burst(BURST.puff, u.x, u.y + 0.4, u.z, 24, u.color);
       realm.burst(BURST.puff, u.x, u.y + 1.0, u.z, 26, u.color);
       realm.sound('crit', 1, 1.2, u.x, u.y + 1, u.z);
       if (owner && owner.dim === u.dim) sim.sink.emit({ p: u.ownerSlot }, ['k', 0.3]);
@@ -1500,7 +1527,7 @@ export function tickActiveSkills(sim: Sim, dt: number): void {
             if (!m.active || !m.def.hostile) continue;
             const d = Math.hypot(m.x - u.x, m.y + m.h * 0.5 - u.y, m.z - u.z);
             if (d > 9.0) continue;
-            mobs.hurt(m, u.power * 0.25, u.x - m.x || 0.1, u.z - m.z, 0, false, owner, null, 'loose');
+            hurtSkillMob(sim, realm, owner, m, u.power * 0.25, u.x - m.x || 0.1, u.z - m.z, 0, false, 'loose', u.kind);
           }
           realm.burst(BURST.puff, u.x, u.y, u.z, 14, u.color);
         }
@@ -1517,7 +1544,7 @@ export function tickActiveSkills(sim: Sim, dt: number): void {
         const oy = m.y + m.h * 0.5 - u.y;
         const oz = m.z - u.z;
         if (Math.hypot(ox, oy, oz) > 9.0) continue;
-        mobs.hurt(m, u.power * 2.4, ox || 0.1, oz, 9, true, owner, null, 'loose');
+        hurtSkillMob(sim, realm, owner, m, u.power * 2.4, ox || 0.1, oz, 9, true, 'loose', u.kind);
         if (m.active && !m.boss) {
           m.vy = Math.max(m.vy, 6.0);
           m.onGround = false;
@@ -1543,14 +1570,14 @@ export function tickActiveSkills(sim: Sim, dt: number): void {
       ]);
       const cleaved = new Set<number>();
       for (const [rx, ry, rz] of rifts) {
-        realm.burst(BURST.slamRing, rx, ry - 0.5, rz, 4, u.color);
+        realm.burst(BURST.puff, rx, ry - 0.5, rz, 18, u.color);
         realm.burst(BURST.puff, rx, ry, rz, 16, u.color);
         for (let j = 0; j < mobs.hi; j++) {
           const m = mobs.list[j];
           if (!m.active || !m.def.hostile || cleaved.has(m.id)) continue;
           if (Math.hypot(m.x - rx, m.y + m.h * 0.5 - ry, m.z - rz) > 4.0) continue;
           cleaved.add(m.id);
-          mobs.hurt(m, u.power * 2.35, u.dx, u.dz, 8, true, owner, null, 'edge');
+          hurtSkillMob(sim, realm, owner, m, u.power * 2.35, u.dx, u.dz, 8, true, 'edge', u.kind);
           if (m.active) applyState(realm, m, MS_LOOSE, MOB_LOOSE_S * 2, { by: owner });
         }
       }
@@ -1580,12 +1607,12 @@ export function tickActiveSkills(sim: Sim, dt: number): void {
         const ry = m.y + m.h * 0.5 - u.y;
         const rz = m.z - u.z;
         if (Math.hypot(rx, ry, rz) > u.dist) continue;
-        mobs.hurt(m, u.power * 1.9, rx || 0.1, rz, 8, true, owner, null, 'fire');
+        hurtSkillMob(sim, realm, owner, m, u.power * 1.9, rx || 0.1, rz, 8, true, 'fire', u.kind);
         if (m.active) {
           applyState(realm, m, MS_BURN, 4.5, { by: owner, flat: Math.round(u.power * 0.3) });
         }
       }
-      realm.burst(BURST.slamRing, u.x, u.y, u.z, u.dist, u.color);
+      realm.burst(BURST.puff, u.x, u.y, u.z, 24, u.color);
       realm.burst(BURST.puff, u.x, u.y, u.z, 26, u.color);
       realm.sound('slam', 1, 0.9, u.x, u.y, u.z);
       if (owner && owner.dim === u.dim) sim.sink.emit({ p: u.ownerSlot }, ['k', 0.32]);
@@ -1620,7 +1647,7 @@ export function tickActiveSkills(sim: Sim, dt: number): void {
             if (!m.active || !m.def.hostile) continue;
             const d = Math.hypot(m.x - u.x, m.y + m.h * 0.5 - (u.y + 0.5), m.z - u.z);
             if (d > u.dist) continue;
-            mobs.hurt(m, u.power * 0.45, u.x - m.x || 0.1, u.z - m.z, 0, false, owner, null, 'weight');
+            hurtSkillMob(sim, realm, owner, m, u.power * 0.45, u.x - m.x || 0.1, u.z - m.z, 0, false, 'weight', u.kind);
             if (m.active) applyState(realm, m, MS_PIN, 0.6, { by: owner });
           }
           realm.burst(BURST.slamRing, u.x, u.y + 0.25, u.z, u.dist, u.color);
@@ -1643,7 +1670,7 @@ export function tickActiveSkills(sim: Sim, dt: number): void {
             if (!m.active || !m.def.hostile) continue;
             const d = Math.hypot(m.x - u.x, m.y + m.h * 0.5 - (u.y + 0.8), m.z - u.z);
             if (d > u.dist) continue;
-            mobs.hurt(m, u.power * 0.4, m.x - u.x || 0.1, m.z - u.z, 0, false, owner, null, 'loose');
+            hurtSkillMob(sim, realm, owner, m, u.power * 0.4, m.x - u.x || 0.1, m.z - u.z, 0, false, 'loose', u.kind);
             if (m.active) applyState(realm, m, MS_LOOSE, MOB_LOOSE_S * 1.5, { by: owner });
           }
           realm.burst(BURST.puff, u.x, u.y + 0.9, u.z, 18, u.color);
@@ -1665,7 +1692,7 @@ export function tickActiveSkills(sim: Sim, dt: number): void {
         const ry = m.y + m.h * 0.5 - (u.y + 0.5);
         const rz = m.z - u.z;
         if (Math.hypot(rx, ry, rz) > u.dist) continue;
-        mobs.hurt(m, u.power * 2.35, rx || 0.1, rz, 12, true, owner, null, 'weight');
+        hurtSkillMob(sim, realm, owner, m, u.power * 2.35, rx || 0.1, rz, 12, true, 'weight', u.kind);
         if (m.active) {
           applyState(realm, m, MS_PIN, 1.5, { by: owner });
           applyState(realm, m, MS_LOOSE, MOB_LOOSE_S * 2, { by: owner });
@@ -1709,11 +1736,11 @@ export function tickActiveSkills(sim: Sim, dt: number): void {
           m.vy = Math.max(m.vy, 3.0);
           m.onGround = false;
         }
-        mobs.hurt(m, u.power * 1.45, dxC || 0.1, dzC, 2, true, owner, null, 'loose');
+        hurtSkillMob(sim, realm, owner, m, u.power * 1.45, dxC || 0.1, dzC, 2, true, 'loose', u.kind);
         if (m.active) applyState(realm, m, MS_LOOSE, MOB_LOOSE_S * 2, { by: owner });
         realm.burst(BURST.puff, m.x, m.y + m.h * 0.5, m.z, 12, u.color);
       }
-      realm.burst(BURST.slamRing, cx, cy + 0.4, cz, 4.5, u.color);
+      realm.burst(BURST.puff, cx, cy + 0.4, cz, 22, u.color);
       realm.sound('crit', 0.95, 1.05, cx, cy + 1, cz);
       if (owner && owner.dim === u.dim) sim.sink.emit({ p: u.ownerSlot }, ['k', 0.3]);
       list.splice(i, 1);
@@ -1739,7 +1766,7 @@ export function tickActiveSkills(sim: Sim, dt: number): void {
         const ry = m.y + m.h * 0.5 - (u.y + 0.5);
         const rz = m.z - u.z;
         if (Math.hypot(rx, ry, rz) > u.dist) continue;
-        mobs.hurt(m, u.power * 2.4, rx || 0.1, rz, 12, true, owner, null, 'weight');
+        hurtSkillMob(sim, realm, owner, m, u.power * 2.4, rx || 0.1, rz, 12, true, 'weight', u.kind);
         if (m.active && !m.boss) {
           m.vy = Math.max(m.vy, 7.0);
           m.onGround = false;
@@ -1797,7 +1824,7 @@ export function tickActiveSkills(sim: Sim, dt: number): void {
               );
               if (star) star.hit.add(target.id);
             }
-            mobs.hurt(target, u.power * 0.75, vx || 0.1, vz, 3, false, owner, null, 'loose');
+            hurtSkillMob(sim, realm, owner, target, u.power * 0.75, vx || 0.1, vz, 3, false, 'loose', u.kind);
             realm.burst(BURST.puff, target.x, target.y + target.h * 0.5, target.z, 10, u.color);
             realm.sound('crit', 0.7, 1.35, target.x, target.y + 1, target.z);
           }
@@ -1819,7 +1846,7 @@ export function tickActiveSkills(sim: Sim, dt: number): void {
           if (!m.active || !m.def.hostile) continue;
           const d = Math.hypot(m.x - u.x, m.y + m.h * 0.5 - (u.y + 0.8), m.z - u.z);
           if (d > u.dist) continue;
-          mobs.hurt(m, u.power * 0.65, m.x - u.x || 0.1, m.z - u.z, 2, false, owner, null, 'edge');
+          hurtSkillMob(sim, realm, owner, m, u.power * 0.65, m.x - u.x || 0.1, m.z - u.z, 2, false, 'edge', u.kind);
           if (m.active) applyState(realm, m, MS_LOOSE, MOB_LOOSE_S, { by: owner });
         }
         if (owner && !owner.stats.dead) {
@@ -1828,7 +1855,7 @@ export function tickActiveSkills(sim: Sim, dt: number): void {
           sim.sink.emit({ p: owner.slot }, ['res', owner.resCharge]);
           if (rg.justReady) sim.sink.emit({ p: owner.slot }, ['s', 'ult_ready', 0.9, 1]);
         }
-        realm.burst(BURST.slamRing, u.x, u.y + 0.35, u.z, u.dist, u.color);
+        realm.burst(BURST.puff, u.x, u.y + 0.35, u.z, 24, u.color);
         realm.burst(BURST.puff, u.x, u.y + 0.9, u.z, 18, u.color);
         realm.sound('slash_finisher', 0.85, 1.0, u.x, u.y + 1, u.z);
       }

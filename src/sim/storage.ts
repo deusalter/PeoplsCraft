@@ -39,6 +39,8 @@ export interface PlayerRecord {
   mail: Item[];
   /** Learned & equipped weapon-independent Active Skills (optional for backwards compatibility). */
   activeSkills?: { learned: string[]; equipped: string };
+  /** 4-Act Awakening Progression milestones & synergy counts (optional for backwards compatibility). */
+  awakening?: { completed: string[]; reactions: number; intros: number; act: 1 | 2 | 3 | 4 };
 }
 /** The generator version of a world record. */
 export const genOf = (w: WorldRecord): number => w.gen ?? 1;
