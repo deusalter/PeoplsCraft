@@ -229,6 +229,14 @@ export class GameAudio {
         this.burst(260, 0.6, 0.85, 0.48 * v, 'lowpass', 0.24);
         [1046, 1568].forEach((f, i) => this.tone(f, 0.9, 0.09 * v, 'sine', 0.98, 0.04 + i * 0.05));
         break;
+      case 'echo_pulse':
+        this.tone(1180 * p, 0.14, 0.12 * v, 'sine', 1.45);
+        this.tone(1770 * p, 0.12, 0.08 * v, 'triangle', 1.25, 0.02);
+        break;
+      case 'zipline_latch':
+        this.tone(720 * p, 0.12, 0.18 * v, 'square', 1.6);
+        this.burst(2600, 1.4, 0.22, 0.2 * v, 'bandpass', 1.5);
+        break;
     }
   }
 

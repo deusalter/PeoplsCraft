@@ -143,6 +143,10 @@ function concludeVictory(sim: Sim, st: MoonswordState): null {
   if (ITEMS.has(relic)) {
     realm.drops.spawn(lx - 0.55, ly + 0.2, lz - 0.35, { k: relic, n: 1 });
   }
+  // 35% bonus drop: Sundered-Moon Echo Companion
+  if (ITEMS.has('cleft_moon_echo') && sim.rnd() < 0.35) {
+    realm.drops.spawn(lx, ly + 0.4, lz + 0.5, { k: 'cleft_moon_echo', n: 1 });
+  }
 
   realm.burst(BURST.puff, lx, ly, lz, 52, 0xffe27a);
   realm.burst(BURST.slamRing, lx, Math.max(0.2, st.lastY + 0.2), lz, 8, 0);

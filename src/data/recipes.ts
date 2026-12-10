@@ -162,6 +162,13 @@ loose('cloud_strider_bridle', 1, 'tinker', ['storm_plume', 1], ['aether_bar', 4]
 loose('astral_hoverboard', 1, 'tinker', ['seam_essence', 6], ['star_shard', 4], ['prism_bar', 6]);
 loose('starfall_blade', 1, 'anvil', ['star_shard', 4], ['aether_bar', 6], ['gold_bar', 4]);
 loose('comet_bow', 1, 'runeloom', ['star_shard', 4], ['aether_bar', 5], ['feather', 6]);
+// ---- 3D Echo Companions & Sky-Cable Zipline Posts ----
+loose('zipline_post', 2, 'anvil', ['iron_bar', 4], ['gold_bar', 2], ['mana_crystal', 2]);
+loose('wisp_lantern_echo', 1, 'runeloom', ['torch', 4], ['gold_bar', 2], ['mana_crystal', 2]);
+loose('spore_sprite_echo', 1, 'runeloom', ['spore_sac', 4], ['umbrite_bar', 3], ['moth_dust', 3]);
+loose('storm_owl_echo', 1, 'runeloom', ['storm_plume', 1], ['aether_bar', 4], ['feather', 6]);
+loose('prism_seraph_echo', 1, 'runeloom', ['prism_heart', 1], ['prism_bar', 4], ['star_shard', 2]);
+loose('cleft_moon_echo', 1, 'tinker', ['seam_essence', 6], ['eclipse_bar', 4], ['moon_sliver', 4], ['star_shard', 2]);
 
 // ---- tier gear ----
 const HELM = ['MMM', 'M M'], CHEST = ['M M', 'MMM', 'MMM'], LEGS = ['MMM', 'M M', 'M M'];

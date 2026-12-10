@@ -49,7 +49,7 @@ const IS_FIRE = (m: HandMob): boolean => m.def.key === 'ashen_raider' || m.def.k
 const BARE = new Set(['burn', 'nest']);
 const NOT_FRIEND = (m: HandMob): boolean => m.def.ai !== 'minion' && m.def.ai !== 'npc';
 /** Uses the host acts on; any other right-click on a block goes on to the held item, as today. */
-const ACTS = (use: string): boolean => !!STATIONS[use] || use.startsWith('forge') || use.startsWith('bench') || use.startsWith('altar') || use === 'chest' || use === 'crate' || use === 'bed' || use === 'guestbed' || use === 'door' || use === 'berries' || use === 'whetstone' || use === 'pylon' || use === 'pedestal' || use === 'seam_beacon';
+const ACTS = (use: string): boolean => !!STATIONS[use] || use.startsWith('forge') || use.startsWith('bench') || use.startsWith('altar') || use === 'chest' || use === 'crate' || use === 'bed' || use === 'guestbed' || use === 'door' || use === 'berries' || use === 'whetstone' || use === 'pylon' || use === 'pedestal' || use === 'seam_beacon' || use === 'zipline';
 /** A fitted stone is used with an older animal's remains or great remains in hand (docs/rpg/DESIGN.md 9.2); with
  *  anything else the right-click places or uses the item as it would on any block. */
 const KEY_IN_HAND = (k: string | undefined): boolean => !!k && (GREAT_REMAINS.includes(k) || !!item(k).tags?.includes('elder'));

@@ -31,6 +31,7 @@ import { altarUse, baitRefused } from './stones';
 import { pedestalBroken, pylonBroken, pylonPlaced, useBlink, usePedestal, usePylon, useSeamBeacon, useWhetstone } from './arena';
 import { activeSetProc, evalAstralSiphon, evalBastionShock, evalGaleSurge, evalPackBlitz } from './setBonuses';
 import { gainResonance } from './ultimates';
+import { ZIPLINE_SPEED, startZiplineRide, ziplineBroken, ziplinePlaced } from './zipline';
 import { oreExtra, placeReach } from './skills';
 import { keepAmmo, meleeAfter, meleeBlow, minionFormed, overdrive, pitch, shotMods, skillMult } from './skills';
 import { weaponHarm } from '../data/harm';
@@ -292,6 +293,7 @@ export function breakBlock(sim: Sim, p: SimPlayer, x: number, y: number, z: numb
   if (b.use === 'guestbed' && p.dim === 0) sim.npcs.removeBed(x, y, z);
   if (id === B.town_pylon) pylonBroken(sim, p.dim, x, y, z);
   if (id === B.relic_pedestal) pedestalBroken(sim, p.dim, x, y, z);
+  if (id === B.zipline_post && sim.shared.ziplines && ziplineBroken(sim.shared.ziplines, p.dim, x, y, z)) sim.sink.emit({ dim: p.dim }, ['zl', 0, x, y, z]);
   if (b.door) { for (const dy of [-1, 1]) if (w.getBlock(x, y + dy, z) === id) w.setBlock(x, y + dy, z, 0); }
   w.setBlock(x, y, z, 0);
   if ((id === B.hollow_frame && p.dim !== 1) || (id === B.rift_frame && p.dim !== 2)) collapseGate(w, p, x, y, z, id === B.hollow_frame ? 1 : 2);
@@ -365,6 +367,19 @@ export function useBlock(sim: Sim, p: SimPlayer, hit: BlockHit, use: string): bo
   if (use === 'pylon') return usePylon(sim, p, x, y, z);
   if (use === 'pedestal') return usePedestal(sim, p, x, y, z);
   if (use === 'seam_beacon') return useSeamBeacon(sim, p, x, y, z);
+  if (use === 'zipline') {
+    const posts = (sim.shared.ziplines ??= []);
+    ziplinePlaced(posts, p.dim, x, y, z);
+    const ride = startZiplineRide(posts, p.dim, x, y, z, -Math.sin(p.body.yaw), -Math.cos(p.body.yaw));
+    if (!ride) return false;
+    p.zipEndTick = sim.tick + Math.ceil((ride.len / ZIPLINE_SPEED) * 60) + 45;
+    p.speedBudget = Math.max(p.speedBudget, ZIPLINE_SPEED * 1.5);
+    p.fallPeak = ride.by;
+    sim.sink.emit({ p: p.slot }, ['zr', ride.ax, ride.ay, ride.az, ride.bx, ride.by, ride.bz]);
+    w.burst(BURST.puff, x + 0.5, y + 1.35, z + 0.5, 14, 0x6ce8ff);
+    w.sound('zipline_latch', 0.85, 1, x + 0.5, y + 1.35, z + 0.5);
+    return true;
+  }
   if (use.startsWith('altar')) { if (!altarUse(sim, p, +use.slice(5), x, y, z)) trySummon(sim, p, +use.slice(5), x, y, z); return true; }
   return false;
 }
@@ -717,6 +732,9 @@ export function placeCell(sim: Sim, p: SimPlayer, x: number, y: number, z: numbe
   if (b.use === 'guestbed') { if (p.dim === 0) sim.npcs.addBed(x, y, z); else tell(sim, p, tx('toast:folk_ground'), '#ff9a8a'); }
   if (b.use?.startsWith('bench')) benchPlaced(w, x, y, z, b.key);
   if (id === B.town_pylon) pylonPlaced(sim, p.dim, x, y, z);
+  if (id === B.zipline_post) {
+    if (ziplinePlaced((sim.shared.ziplines ??= []), p.dim, x, y, z)) sim.sink.emit({ dim: p.dim }, ['zl', 1, x, y, z]);
+  }
   sim.addFlag('place:' + b.key);
   sim.fires.placed(p, x, z, id);
   sim.codex.placed(p, x, y, z, id);

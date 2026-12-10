@@ -160,7 +160,9 @@ export interface PlayerInfo { slot: number; name: string; dim: number; held: str
   /** Equipped flowing 3D cape key (`shadow_cloak`, `eclipse_veil`, `prism_blink`, `house_ward_charm`). */
   cape?: string;
   /** Currently ridden 3D mount artifact key, omitted when dismounted. */
-  mount?: string }
+  mount?: string;
+  /** Active floating 3D Echo Companion key, omitted when none. */
+  echo?: string }
 /** The step 5 state a client mirrors (docs/rpg/DESIGN.md 0.7), as `welcome` carries it and each message renews it. */
 export type AskWire = [a: number, t: number, st: number, dim: number, x: number, z: number, item: string, need: number, coins: number];
 export type KnownWire = [Record<string, string>, Record<string, string>, Record<string, string>];
@@ -257,7 +259,9 @@ export type S2C =
       flags: string[]; quest: number; event: EventWire; spawn: [number, number];
       cfg: { cheats: boolean; simRadius: number; viewMax: number; maxPlayers: number }; players: PlayerInfo[];
       /** Mounted Relic Pedestals across realms for 3D floating trophy rendering. */
-      pedestals?: [dim: number, x: number, y: number, z: number, item: string][] } & RpgWelcome
+      pedestals?: [dim: number, x: number, y: number, z: number, item: string][];
+      /** Placed Sky-Cable Zipline Posts across realms for 3D cable rendering. */
+      ziplines?: [dim: number, x: number, y: number, z: number][] } & RpgWelcome
   /** Sent before the host closes the connection. */
   | { t: 'error'; code: ErrorCode; msg: string }
   /** Inventory and container state: `ack` is the last `seq` processed. Whatever it carries replaces the client's copy.

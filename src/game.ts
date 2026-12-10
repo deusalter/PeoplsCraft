@@ -32,11 +32,15 @@ import { HaloView } from './render/haloView';
 import { DomainShift } from './render/domainShift';
 import { MoonswordView } from './render/moonswordView';
 import { MountView } from './render/mountView';
+import { EchoView } from './render/echoView';
+import { ZiplineView } from './render/ziplineView';
 import { StarfallView } from './render/starfallView';
 import { UltView, type UltKind } from './render/ultView';
 import { SlashArcs } from './render/slashArc';
 import { PedestalView } from './render/pedestalView';
 import { bestMountIn } from './data/mounts';
+import { bestEchoIn } from './data/echoes';
+import { type ZiplinePost, type ZiplineRide, stepZiplineRide, ziplineBroken, ziplinePlaced } from './sim/zipline';
 import { UPDRAFT_COLOR } from './data/mobility';
 import { Icons } from './render/icons';
 import { ItemModels } from './render/itemModel';
@@ -103,8 +107,10 @@ export class Game {
   readonly player = new Player(); readonly interact: Interact; readonly debug: DebugOverlay; climate: Climate;
   readonly session: Session; readonly invc: InvClient; readonly blocks: BlockClient; readonly combat: Combat; readonly fx: FxPlay;
   readonly particles = new Particles(); readonly boxes = new BoxBatch(); readonly grappleView = new GrappleView(); readonly afterimages = new AfterimageView(); readonly beacons = new BeaconView(); readonly haloView = new HaloView(); readonly audio = new GameAudio();
-  readonly domainShift: DomainShift; readonly moonswordView: MoonswordView; readonly ultView: UltView; readonly mountView: MountView; readonly starfallView: StarfallView; readonly slashArcs: SlashArcs; readonly pedestals: PedestalView;
+  readonly domainShift: DomainShift; readonly moonswordView: MoonswordView; readonly ultView: UltView; readonly mountView: MountView; readonly echoView: EchoView; readonly ziplineView: ZiplineView; readonly starfallView: StarfallView; readonly slashArcs: SlashArcs; readonly pedestals: PedestalView;
   resCharge = 0;
+  private ziplinePosts: ZiplinePost[] = [];
+  private zipRide: ZiplineRide | null = null;
   readonly ents: EntityStore;
   /** The mirrors of step 5 state (docs/rpg/DESIGN.md 0.7). */
   readonly rpg = new RpgMirror();
@@ -188,6 +194,8 @@ export class Game {
     this.moonswordView = new MoonswordView(this.gfx.scene);
     this.ultView = new UltView(this.gfx.scene);
     this.mountView = new MountView(this.gfx.scene);
+    this.echoView = new EchoView(this.gfx.scene);
+    this.ziplineView = new ZiplineView(this.gfx.scene);
     this.starfallView = new StarfallView(this.gfx.scene);
     this.slashArcs = new SlashArcs(this.gfx.scene);
     this.pedestals = new PedestalView(this.models);
@@ -236,6 +244,15 @@ export class Game {
       },
       onRes: (charge) => { this.resCharge = charge; },
       onStarfall: (kind, x, y, z, big) => { this.starfallView.onEvent(kind, x, y, z, big); },
+      onZiplinePost: (on, x, y, z) => {
+        if (on) ziplinePlaced(this.ziplinePosts, this.dim, x, y, z);
+        else ziplineBroken(this.ziplinePosts, this.dim, x, y, z);
+        this.ziplineView.setPosts(this.ziplinePosts, this.dim);
+      },
+      onZiplineRide: (ax, ay, az, bx, by, bz) => {
+        const len = Math.hypot(bx - ax, by - ay, bz - az);
+        this.zipRide = { dim: this.dim, ax, ay, az, bx, by, bz, t: 0, len };
+      },
     }); this.fx.connect(s);
     this.blocks = new BlockClient({
       vox: this.world.vox, session: s, inv: this.invc, bodies: this.ents, me: this.invc, body: this.player, autoTool: () => cfg.settings.autoTool, loose: (x, y, z) => this.rpg.isLoose(x, y, z),
@@ -329,6 +346,9 @@ export class Game {
     this.seed = m.world.seed; this.gen = m.world.gen; this.seedText = m.world.seedText; this.worldName = m.world.name;
     this.flags = new Set(m.flags); this.gfx.atlas.setBroken(this.flags.has(BROKEN_FLAG)); this.clock = m.clock; this.quest = m.quest; this.event = m.event; this.worldSpawn = m.spawn; this.dim = m.dim;
     this.pedestals.setAll(m.pedestals ?? [], m.dim);
+    this.ziplinePosts = (m.ziplines ?? []).map((q) => [...q] as ZiplinePost);
+    this.ziplineView.setPosts(this.ziplinePosts, m.dim);
+    this.zipRide = null;
     this.moonswordView.sync(false, 0, 1, 0, 0, 0, 0, 0, 0, 0);
     this.resCharge = 0; p.mount = null;
     if (this.win.open) this.win.ended();
@@ -349,6 +369,8 @@ export class Game {
       this.win.close(); p.frozen = true;
       this.dim = m.dim;
       this.pedestals.setDim(m.dim);
+      this.ziplineView.setPosts(this.ziplinePosts, m.dim);
+      this.zipRide = null;
       this.domainShift.endDomain();
       this.moonswordView.sync(false, 0, 1, 0, 0, 0, 0, 0, 0, 0);
     this.resCharge = 0; p.mount = null;
@@ -519,7 +541,24 @@ export class Game {
     p.wing = st.wing; p.dash = st.dash; p.grapple = st.grapple;
     p.autoJump = this.cfg.settings.autoJump; p.canFly = invc.modes.creative && this.cfg.settings.flyToggle;
     p.frozen = st.dead;
-    p.tick(dt, inp, w, this.time);
+    if (this.zipRide && !st.dead) {
+      if (inp.hit('Space')) {
+        // Space mid-zipline launches cleanly skyward into wing flight!
+        this.zipRide = null;
+        p.vy = 11.5; p.onGround = false; p.fallPeak = p.y;
+        this.audio.play('grapple_release', 0.7, 1.2);
+      } else {
+        const res = stepZiplineRide(this.zipRide, dt);
+        p.px = p.x; p.py = p.y; p.pz = p.z;
+        p.x = res.x; p.y = res.y; p.z = res.z;
+        p.vx = 0; p.vy = 0; p.vz = 0; p.fallPeak = res.y;
+        if (Math.random() < 0.45) this.particles.spawn(p.x, p.y + 1.1, p.z, (Math.random() - 0.5) * 1.6, 0.8, (Math.random() - 0.5) * 1.6, 0.28, 0.1, UPDRAFT_COLOR, 0.95, 2);
+        if (res.done) { this.zipRide = null; p.vy = 4.2; }
+      }
+    } else {
+      if (st.dead) this.zipRide = null;
+      p.tick(dt, inp, w, this.time);
+    }
     // on landing, liquid edge, dash burst, dive-slam, updraft launch, parry, or grapple latch/release the host hears at once; otherwise every MOVE_EVERY ticks
     const edge = p.landed > 0 || p.inWater !== this.wasWet || p.inLava !== this.wasLava || p.dashed || p.hooked || p.hookReleased || p.slammed > 0 || p.launched || p.parried;
     // Active mobility audio & particle wakes
@@ -771,6 +810,16 @@ export class Game {
       this.ultView.update(dt, this.time);
       this.starfallView.update(dt, this.time, { x: p.ex, y: p.ey, z: p.ez });
       this.mountView.update(dt, this.time, p.mount?.key ?? null, p.ex, p.ey - p.eye, p.ez, p.yaw, p.vx, p.vy, p.vz, p.onGround, true);
+      const echoKeys: string[] = [];
+      for (const sl of this.inv.acc) if (sl) echoKeys.push(sl.k);
+      let activeEcho = bestEchoIn(echoKeys);
+      if (!activeEcho) {
+        const hotKeys: string[] = [];
+        for (let i = 0; i < 9; i++) if (this.inv.slots[i]) hotKeys.push(this.inv.slots[i]!.k);
+        activeEcho = bestEchoIn(hotKeys);
+      }
+      this.echoView.update(dt, this.time, activeEcho?.key ?? null, p.ex, p.ey - p.eye, p.ez, p.yaw);
+      this.ziplineView.update(this.time);
       if (p.mount && p.hspeed > 4.5 && Math.random() < dt * 20) {
         this.particles.spawn(p.x + (Math.random() - 0.5) * 0.5, p.y + 0.18, p.z + (Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 1.2, 0.5 + Math.random() * 1.1, (Math.random() - 0.5) * 1.2, 0.32, 0.11, p.mount.wakeColor, 0.9, 2);
       }

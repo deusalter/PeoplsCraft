@@ -7,6 +7,7 @@ import { decodeMove } from '../net/snapshot';
 import { B, T_LIQH, T_LIQUID } from '../data/blocks';
 import { item } from '../data/items';
 import { mountOf } from '../data/mounts';
+import { ZIPLINE_SPEED } from './zipline';
 import { JUMP_V } from './body';
 import { STEP } from './clock';
 import { BURST } from './fx';
@@ -83,8 +84,9 @@ export function handleMove(sim: Sim, p: SimPlayer, buf: DataView | ArrayBuffer):
     }
   }
   const mount = mountOf(p.mountKey);
+  const zipping = tick <= p.zipEndTick;
   const baseMs = maxSpeed(st, canFly) * (mount ? mount.speedMul : 1);
-  const ms = hooking ? Math.max(baseMs, grapple.pullSpeed * 1.15) : dashing && tick <= p.dashIframeTick ? Math.max(baseMs, dash.speed * 1.1) : baseMs;
+  const ms = zipping ? Math.max(baseMs, ZIPLINE_SPEED * 1.15) : hooking ? Math.max(baseMs, grapple.pullSpeed * 1.15) : dashing && tick <= p.dashIframeTick ? Math.max(baseMs, dash.speed * 1.1) : baseMs;
   const cap = Math.max(speedCap(st, canFly), ms * 1.875);
   if (p.speedBudget < cap) p.speedBudget = Math.min(cap, p.speedBudget + ms * 1.25 * dtSec);
   p.moveOkTick = tick;
@@ -115,7 +117,7 @@ export function handleMove(sim: Sim, p: SimPlayer, buf: DataView | ArrayBuffer):
   const hookClimb = hooking && (y - b.y) <= grapple.pullSpeed * dtSec + 2.5;
   const padLaunch = tick <= p.launchTick && (y - b.y) <= 18 * dtSec + 2.5;
   const skim = !!mount?.skimLiquids && (liquid || liquidAt(realm, x, y - 0.25, z) > 0);
-  const free = flying || liquid || skim || wingClimb || hookClimb || padLaunch;
+  const free = flying || liquid || skim || zipping || wingClimb || hookClimb || padLaunch;
   // the move that takes a new base because the old one has run out is held to the old one like any other
   const jumpScale = Math.sqrt(1 + st.d.jump) * (mount ? Math.sqrt(mount.jumpMul) : 1);
   if (!free && y - p.riseY > JUMP_V * jumpScale + 2 + (hurt ? KNOCK_RISE : 0)) return fail('rise');
@@ -174,7 +176,7 @@ export function handleMove(sim: Sim, p: SimPlayer, buf: DataView | ArrayBuffer):
       realm.sound('slam', 0.9, 0.9 + wing.tier * 0.05, x, y, z);
       sim.sink.emit({ p: p.slot }, ['k', 0.42]);
     }
-    if (!wasGrounded && landed > 3.6 && !st.d.noFall && !mount?.noFallDmg && !p.modes.creative) {
+    if (!wasGrounded && landed > 3.6 && !st.d.noFall && !mount?.noFallDmg && !zipping && !p.modes.creative) {
       st.hurtT = 0;
       const took = st.damage((landed - 3) * 5.5, sim.rnd, true);
       if (took > 0) {

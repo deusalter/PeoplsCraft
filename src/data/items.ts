@@ -218,6 +218,12 @@ acc('blink_shard', 'Rift-Step Prism', 'gem', 0xf6a0f0, 0x5ab8ff, 6, { speed: 0.0
 acc('ash_hound_whistle', 'Cinder Hound Whistle', 'whistle', 0xff7a2a, 0x2e221e, 3, { speed: 0.06 });
 acc('cloud_strider_bridle', 'Sky-Strider Bridle', 'charm', 0x6ce8ff, 0xf4f0ff, 4, { speed: 0.08, noFall: 1 });
 acc('astral_hoverboard', 'Sundered Skiff', 'shield', 0xff5ce0, 0x6ce8ff, 6, { speed: 0.12, noFall: 1 });
+// living 3D Echo Companions (orbiting autonomous spirits)
+acc('wisp_lantern_echo', 'Hearth-Wisp Echo', 'amulet', 0xffd27a, 0xff7a2a, 2, { regen: 0.5 });
+acc('spore_sprite_echo', 'Hollow Spore-Sprite', 'charm', 0x4ae6b8, 0xc07bff, 3, { manaRegen: 1.5 });
+acc('storm_owl_echo', 'Tempest Owl Echo', 'feather', 0x6ce8ff, 0xfff0a0, 4, { crit: 0.12 });
+acc('prism_seraph_echo', 'Prism Seraph Echo', 'crown', 0xf6a0f0, 0x6ce8ff, 5, { def: 6, mana: 30 });
+acc('cleft_moon_echo', 'Sundered-Moon Echo', 'gem', 0xff5ce0, 0xfff0d0, 6, { dmg: 0.1, crit: 0.08 });
 
 // ---- generated gear ----
 const TOOL: [string, ToolKind, string, number][] = [['pickaxe', 'pick', 'Pick', 0.5], ['axe', 'axe', 'Axe', 0.75], ['shovel', 'shovel', 'Shovel', 0.4]];

@@ -58,7 +58,11 @@ export type Fx =
   /** Local player Resonance Ultimate charge sync (0..100). */
   | ['res', number]
   /** Starfall Meteor Shower event: kind (0 end, 1 start, 2 star streak, 3 meteorite crash), x, y, z, big (0|1). */
-  | ['sf', number, number, number, number, number];
+  | ['sf', number, number, number, number, number]
+  /** Sky-Cable Zipline Post placed (1) or broken (0): on, x, y, z. */
+  | ['zl', number, number, number, number]
+  /** Trigger local Sky-Cable Zipline ride from A(ax,ay,az) to B(bx,by,bz). */
+  | ['zr', number, number, number, number, number, number];
 
 /** Who an event is for. The host resolves it against its connections.
  *  `ps`, `pe`, `da`, `dn` and `dd` are not culled by the scope's reach: of the connections a scope names, the host tells

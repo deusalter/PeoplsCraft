@@ -37,7 +37,9 @@ import { type SeamBreach, arenaTick, breachTick, haloTick, mineTick } from './ar
 import { type MoonswordState, tickMoonsword } from './moonsword';
 import { type PendingUlt, castUltimate, tickUltimates } from './ultimates';
 import { type StarfallState, maybeAutoStarfall, tickStarfall } from './starfall';
+import { echoTick, playerEcho } from './echoes';
 import { bestMountIn } from '../data/mounts';
+import { type ZiplinePost } from './zipline';
 import { BURST } from './fx';
 
 export interface SimDeps {
@@ -79,6 +81,8 @@ export interface SharedState extends RpgShared {
   pylons?: [dim: number, x: number, y: number, z: number][];
   /** Mounted 3D Relic Pedestals (`relic_pedestal`) holding showcase items. */
   pedestals?: [dim: number, x: number, y: number, z: number, item: string][];
+  /** Placed Sky-Cable Zipline Posts (`zipline_post`) across realms. */
+  ziplines?: ZiplinePost[];
 }
 
 /** Milliseconds of generation one step may spend under a real clock when the chunk source generates in this thread. */
@@ -98,7 +102,8 @@ export function playerInfo(p: SimPlayer): PlayerInfo {
   let tr: string | undefined, cp: string | undefined;
   for (const k of ORBIT_TRINKETS) if (p.inv.acc.some((s) => s?.k === k)) { tr = k; break; }
   for (const k of CAPES) if (p.inv.acc.some((s) => s?.k === k)) { cp = k; break; }
-  return { slot: p.slot, name: p.name, dim: p.dim, held: p.inv.held()?.k ?? '', armor: [a[0]?.k ?? '', a[1]?.k ?? '', a[2]?.k ?? ''], level: p.stats.level, sk: p.stats.sk, bed: p.bed, ...(w ? { wings: w } : {}), ...(tr ? { trinket: tr } : {}), ...(cp ? { cape: cp } : {}), ...(p.mountKey ? { mount: p.mountKey } : {}) };
+  const ec = playerEcho(p)?.key;
+  return { slot: p.slot, name: p.name, dim: p.dim, held: p.inv.held()?.k ?? '', armor: [a[0]?.k ?? '', a[1]?.k ?? '', a[2]?.k ?? ''], level: p.stats.level, sk: p.stats.sk, bed: p.bed, ...(w ? { wings: w } : {}), ...(tr ? { trinket: tr } : {}), ...(cp ? { cape: cp } : {}), ...(p.mountKey ? { mount: p.mountKey } : {}), ...(ec ? { echo: ec } : {}) };
 }
 /** What `stats` tells a player of itself. */
 function statsOf(sim: Sim, p: SimPlayer): S2COf<'stats'> {
@@ -390,7 +395,7 @@ export class Sim {
     if (this.ults.length) tickUltimates(this, this.ults, dt);
     if (this.starfall) this.starfall = tickStarfall(this, this.starfall, dt);
     else if (this.tick % 60 === 48) this.starfall = maybeAutoStarfall(this, this.starfall);
-    if (this.tick % 6 === 3) { mineTick(this); haloTick(this, dt * 6); breachTick(this, dt * 6); }
+    if (this.tick % 6 === 3) { mineTick(this); haloTick(this, dt * 6); breachTick(this, dt * 6); echoTick(this, dt * 6); }
     this.elders.prefetch();
     if (this.tick % 60 === 20) this.elders.tick();
     if (this.tick % 60 === 25) { standingTick(this); asksTick(this); }
@@ -460,7 +465,7 @@ export class Sim {
   exportShared(): SharedState {
     const s = this.shared;
     return { ...s, flags: [...this.flags], events: { ...s.events }, homes: s.homes.map((h) => ({ ...h })), worldSpawn: [s.worldSpawn[0], s.worldSpawn[1]],
-      gates: s.gates.map((g) => ({ ...g })), summons: s.summons.map((q) => ({ ...q })), owed: plain(s.owed), ...(s.kills ? { kills: { ...s.kills } } : {}), ...(s.march ? { march: [...s.march] } : {}), ...(s.pylons ? { pylons: s.pylons.map((q) => [...q] as [number, number, number, number]) } : {}), ...(s.pedestals ? { pedestals: s.pedestals.map((q) => [...q] as [number, number, number, number, string]) } : {}), ...exportRpg(s) };
+      gates: s.gates.map((g) => ({ ...g })), summons: s.summons.map((q) => ({ ...q })), owed: plain(s.owed), ...(s.kills ? { kills: { ...s.kills } } : {}), ...(s.march ? { march: [...s.march] } : {}), ...(s.pylons ? { pylons: s.pylons.map((q) => [...q] as [number, number, number, number]) } : {}), ...(s.pedestals ? { pedestals: s.pedestals.map((q) => [...q] as [number, number, number, number, string]) } : {}), ...(s.ziplines ? { ziplines: s.ziplines.map((q) => [...q] as ZiplinePost) } : {}), ...exportRpg(s) };
   }
   /** Every record that may have changed, as copies taken at this instant: the world, every player in memory, and the edit
    *  maps touched since the last call (`all`: every edit map in memory). `now` is the wall time the records are stamped with. */

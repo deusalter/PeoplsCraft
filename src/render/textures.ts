@@ -759,6 +759,15 @@ PAINTERS.seam_beacon_side = (t) => {
   t.rect(3, 2, 12, 3, 0xc8a4ff); t.rect(3, 12, 12, 13, 0x7a4ea8);
   t.rect(6, 4, 9, 11, 0xdf3a98, 22); t.rect(7, 4, 8, 11, 0xffb8f0, 8);
 };
+PAINTERS.zipline_post_top = (t) => {
+  t.each((x, y) => (x < 4 || x > 11 || y < 4 || y > 11 ? 0x505868 : 0xf4cb3a));
+  t.rect(6, 6, 9, 9, 0x6ce8ff, 18); t.rect(7, 7, 8, 8, 0xffffff, 8);
+};
+PAINTERS.zipline_post_side = (t) => {
+  t.each((x, y) => sh(0x4a5262, x === 5 || x === 10 ? 0.18 : y === 2 || y === 13 ? -0.16 : 0));
+  t.rect(4, 2, 11, 3, 0xf4cb3a); t.rect(4, 12, 11, 13, 0xf4cb3a);
+  t.rect(6, 5, 9, 7, 0x6ce8ff, 22);
+};
 
 /** Tiles the shader blends by their own alpha: their map's texels keep full coverage. */
 const SEE_THROUGH = new Set(['ice', 'hollow_portal', 'rift_portal', 'water']);
