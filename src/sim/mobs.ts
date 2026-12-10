@@ -81,6 +81,8 @@ export class Mob implements Body {
   ts: Mob | null = null;
   /** A fish: the id the first of its group came up under, shared by the whole shoal, or 0 (plan D.3). Host only. */
   shoal = 0;
+  /** Summoner command whip mark: owner record id, seconds remaining, and bonus minion damage share. */
+  markBy: string | null = null; markT = 0; markBonus = 0;
 }
 
 export const POOL = 320;
@@ -294,6 +296,7 @@ export class MobSim {
       if (m.flee > 0) m.flee -= dt;
       if (m.talk > 0) m.talk -= dt;
       if (m.tpT > 0) m.tpT -= dt;
+      if (m.markT > 0) { m.markT -= dt; if (m.markT <= 0) { m.markBy = null; m.markBonus = 0; } }
       // a feeder drawn off by a small feeder (1.6 t5) or by a held stone's sitter (11.2) closes on it as on a player
       const g = m.tm ?? m.ts ?? p;
       const dx = g ? g.x - m.x : 0, dz = g ? g.z - m.z : 0, dy = g ? g.y - m.y : 0, dist = g ? Math.hypot(dx, dz) : Infinity, d3 = Math.hypot(dist, dy);
@@ -419,7 +422,13 @@ export class MobSim {
           if (!pl!.online || pl!.stalled) { m.vx = m.vy = m.vz = 0; m.moving = 0; continue; }
           const p = pl!.body;
           const reach = minionRange(pl!);
-          if (!m.target || !m.target.active || Math.hypot(m.target.x - p.x, m.target.z - p.z) > reach + 6) m.target = this.nearestHostile(p.x, p.y + 1, p.z, reach);
+          let marked: Mob | null = null;
+          for (let j = 0; j < this.hi; j++) {
+            const c = l[j];
+            if (c.active && c.def.hostile && c.markBy === pl!.id && c.markT > 0 && Math.hypot(c.x - p.x, c.z - p.z) <= reach + 10) { marked = c; break; }
+          }
+          if (marked) m.target = marked;
+          else if (!m.target || !m.target.active || Math.hypot(m.target.x - p.x, m.target.z - p.z) > reach + 6) m.target = this.nearestHostile(p.x, p.y + 1, p.z, reach);
           const t = m.target;
           if (!t && minionIdle(realm, pl!, m, dt)) { m.moving = Math.hypot(m.vx, m.vz); m.anim += dt * 8; continue; }
           let gx: number, gy: number, gz: number;
@@ -434,7 +443,8 @@ export class MobSim {
           if (t && el < t.hw + 0.9 && m.atkCd <= 0) {
             m.atkCd = 0.55; m.atk = 0.2;
             const crit = rnd() < pl!.stats.d.crit;
-            this.hurt(t, m.minionDmg * pl!.stats.dmgMult('summon') * (crit ? 2 : 1) * minionMult(pl!, m), ex, ez, 3, crit, pl, m);
+            const markMul = t.markBy === pl!.id && t.markT > 0 ? 1 + t.markBonus : 1;
+            this.hurt(t, m.minionDmg * pl!.stats.dmgMult('summon') * (crit ? 2 : 1) * minionMult(pl!, m) * markMul, ex, ez, 3, crit, pl, m);
             minionStruck(realm, pl!, m, t);
           }
           m.moving = Math.hypot(m.vx, m.vz); m.anim += dt * 8;

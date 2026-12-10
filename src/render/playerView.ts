@@ -179,23 +179,24 @@ export class PlayerRender {
       const part = parts[i], pp = part.p, par = rig ? rig[i] : -1;
       let rx = 0, ry = 0, rz = 0;
       switch (part.a) {
-        case 'legA': rx = Math.sin(P.walk) * P.amp + P.fly * 0.12; break;
-        case 'legB': rx = -Math.sin(P.walk) * P.amp + P.fly * 0.12; break;
-        case 'body': rx = crouch * 0.45; break;
-        case 'armA': rx = -Math.sin(P.walk) * P.amp * 0.9 - P.swingA * 1.9 - P.use * 1.25 + Math.sin(P.idle * 1.1) * 0.04 * (1 - P.away);
-          rz = -0.06 - P.swingB * 0.35 + Math.sin(P.idle * 0.9) * 0.03; ry = P.swingA * 0.25 + P.use * 0.3; break;
-        case 'armB': rx = Math.sin(P.walk) * P.amp * 0.9 + Math.sin(P.idle * 1.1 + 1) * 0.04 * (1 - P.away); rz = 0.06 - Math.sin(P.idle * 0.9) * 0.03; break;
-        case 'foreA': rx = -0.12 - P.swingA * 0.25 - P.use * 1.35; if (hand < 0) hand = i; break;
-        case 'foreB': rx = -0.12 - Math.max(0, Math.sin(P.walk)) * P.amp * 0.3; break;
-        case 'head': rx = P.headX; ry = P.headY; break;
+        case 'legA': rx = Math.sin(P.walk) * P.amp + P.fly * 0.14 + P.glide * 0.34; break;
+        case 'legB': rx = -Math.sin(P.walk) * P.amp + P.fly * 0.14 + P.glide * 0.24; break;
+        case 'body': rx = crouch * 0.45 + P.glide * 0.22 + P.amp * 0.12; ry = -P.swingA * 0.28 + P.swingB * 0.18; break;
+        case 'armA': rx = -Math.sin(P.walk) * P.amp * 0.9 - P.swingA * 1.95 - P.use * 1.25 + P.glide * 0.25 + Math.sin(P.idle * 1.1) * 0.04 * (1 - P.away);
+          rz = -0.06 - P.swingB * 0.38 - P.glide * 0.24 + Math.sin(P.idle * 0.9) * 0.03; ry = P.swingA * 0.32 + P.use * 0.3; break;
+        case 'armB': rx = Math.sin(P.walk) * P.amp * 0.9 + P.swingA * 0.35 + P.glide * 0.25 + Math.sin(P.idle * 1.1 + 1) * 0.04 * (1 - P.away);
+          rz = 0.06 + P.glide * 0.24 - Math.sin(P.idle * 0.9) * 0.03; break;
+        case 'foreA': rx = -0.12 - P.swingA * 0.32 - P.use * 1.35; if (hand < 0) hand = i; break;
+        case 'foreB': rx = -0.12 - Math.max(0, Math.sin(P.walk)) * P.amp * 0.3 - P.swingA * 0.2; break;
+        case 'head': rx = P.headX - P.glide * 0.18; ry = P.headY + P.swingA * 0.14; break;
         case 'wingL':
         case 'wingR': {
           const sgn = part.a === 'wingL' ? 1 : -1;
           const active = P.glide || P.fly;
-          const flap = active ? Math.sin(P.idle * 11.5) * 0.58 : Math.sin(P.idle * 1.8) * 0.05;
-          ry = sgn * (active ? -0.22 + flap * 0.65 : -0.82 + flap);
-          rz = sgn * (active ? 0.14 + flap * 0.55 : -0.14);
-          rx = active ? -0.18 : 0.08;
+          const flap = active ? Math.sin(P.idle * 12.2) * 0.62 : Math.sin(P.idle * 1.8) * 0.05;
+          ry = sgn * (active ? -0.18 + flap * 0.68 : -0.82 + flap);
+          rz = sgn * (active ? 0.18 + flap * 0.58 : -0.14);
+          rx = active ? -0.24 : 0.08;
           break;
         }
       }

@@ -10,7 +10,7 @@
 // sends a fresh `move` in front of the action when the body has changed since the last one, and the
 // hotbar selection that was still waiting. No DOM here: a bot uses this file as the browser does.
 import type { ActMsg, C2S, S2C, S2COf } from '../net/protocol';
-import { MSG_SNAPSHOT, MV_DASH, MV_FLY, MV_GLIDE, MV_GROUND, MV_HEAD_WATER, MV_HOOK, MV_JUMPED, MV_LAVA, MV_SNEAK, MV_SPRINT, MV_UI, MV_USING, MV_WATER, PROTO, RTT_EVERY, dataHash } from '../net/protocol';
+import { MSG_SNAPSHOT, MV_DASH, MV_FLY, MV_GLIDE, MV_GROUND, MV_HEAD_WATER, MV_HOOK, MV_JUMPED, MV_LAVA, MV_SLAM, MV_SNEAK, MV_SPRINT, MV_UI, MV_USING, MV_WATER, PROTO, RTT_EVERY, dataHash } from '../net/protocol';
 import { type Move, encodeMove } from '../net/snapshot';
 import type { Transport } from '../net/transport';
 import type { InvChannel } from './api';
@@ -22,11 +22,11 @@ export interface Hello { name: string; token: string; password?: string; view: n
 export type MoveState = Omit<Move, 'seq'>;
 
 /** The MV_ bits of a body. `jumped`: it left the ground by a jump since the last movement message. */
-export function moveFlags(b: { onGround: boolean; sprinting: boolean; sneaking: boolean; flying: boolean; inWater: boolean; headInWater: boolean; inLava: boolean; gliding?: number; dashT?: number; hook?: unknown },
+export function moveFlags(b: { onGround: boolean; sprinting: boolean; sneaking: boolean; flying: boolean; inWater: boolean; headInWater: boolean; inLava: boolean; gliding?: number; dashT?: number; hook?: unknown; slammed?: number },
   jumped: boolean, usingItem: boolean, uiOpen: boolean): number {
   return (b.onGround ? MV_GROUND : 0) | (b.sprinting ? MV_SPRINT : 0) | (b.sneaking ? MV_SNEAK : 0) | (b.flying ? MV_FLY : 0) | (b.inWater ? MV_WATER : 0)
     | (b.headInWater ? MV_HEAD_WATER : 0) | (b.inLava ? MV_LAVA : 0) | (jumped ? MV_JUMPED : 0) | (usingItem ? MV_USING : 0) | (uiOpen ? MV_UI : 0)
-    | (b.gliding ? MV_GLIDE : 0) | (b.dashT && b.dashT > 0 ? MV_DASH : 0) | (b.hook ? MV_HOOK : 0);
+    | (b.gliding ? MV_GLIDE : 0) | (b.dashT && b.dashT > 0 ? MV_DASH : 0) | (b.hook ? MV_HOOK : 0) | (b.slammed && b.slammed > 0 ? MV_SLAM : 0);
 }
 
 const doc = (globalThis as { document?: { hidden: boolean } }).document;

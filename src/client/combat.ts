@@ -8,6 +8,7 @@ import { BLOCKS } from '../data/blocks';
 import { GREAT_REMAINS } from '../data/harm';
 import { odMul } from '../data/states';
 import { item } from '../data/items';
+import { archetypeOf } from '../data/archetypes';
 import { STATIONS, USE_COST, placeSound } from '../sim/actions';
 import { type RayMob, rayHitMobs } from '../sim/mobhit';
 import { npcOf } from '../sim/npcs';
@@ -73,8 +74,9 @@ export class Combat implements ActHost {
     if (style !== 'melee' && wpn) {
       if (this.atkCd > 0) return true;
       this.atkCd = 1 / rate;
-      const arrow = style === 'ranged' ? inv.findTagged('arrow') : -1;
-      if (style === 'ranged' && arrow < 0) { this.warn(tx('toast:no_arrows'), '#ff9a8a', 1.5, true); return true; }
+      const needsArrow = style === 'ranged' && wpn.ammo !== false;
+      const arrow = needsArrow ? inv.findTagged('arrow') : -1;
+      if (needsArrow && arrow < 0) { this.warn(tx('toast:no_arrows'), '#ff9a8a', 1.5, true); return true; }
       const od = this.v.states().find((e) => e[0] === 'overdrive'), mod = shotModsOf(st, 0, style === 'ranged' ? 'ranged' : 'magic');
       const cost = (wpn.mana ?? 0) * (style === 'magic' ? mod.mana : 1) * odMul(od ? od[1] : 0);
       // Overdrive (c4) pays a throw the arm cannot in life, on the host
@@ -84,19 +86,21 @@ export class Combat implements ActHost {
       // shown at once; the snapshot header says what the host made of it
       if (st.mana >= cost) st.mana -= cost;
       // the stand-in leaves where the host's shot will: the same offsets, speed and fall as actions.fire
+      const arch = archetypeOf(it?.k);
       const speed = wpn.projSpeed === undefined ? undefined : wpn.projSpeed * mod.speed;
-      if (style === 'ranged') this.ghosts.ghost(seq, 'arrow', ex + dir.x * 0.4, ey - 0.12 + dir.y * 0.4, ez + dir.z * 0.4, dir.x, dir.y + 0.02, dir.z, speed, mod.grav);
+      if (style === 'ranged') this.ghosts.ghost(seq, wpn.proj ?? 'arrow', ex + dir.x * 0.4, ey - 0.12 + dir.y * 0.4, ez + dir.z * 0.4, dir.x, dir.y + (arch?.boomerang ? 0 : 0.02), dir.z, speed, arch?.boomerang ? 0 : mod.grav);
       else if (style === 'magic' && wpn.proj) this.ghosts.ghost(seq, wpn.proj, ex + dir.x * 0.5, ey - 0.15 + dir.y * 0.5, ez + dir.z * 0.5, dir.x, dir.y, dir.z, speed);
       this.session.act({ t: 'fire', seq, o: [ex, ey, ez], d: [dir.x, dir.y, dir.z] });
       this.v.swing();
-      if (style === 'ranged') this.v.audio.play('bow'); else if (style === 'magic') this.v.audio.play('magic'); else this.atkCd = 0.6;
+      if (style === 'ranged') this.v.audio.play('bow', 1, arch?.boomerang ? 1.35 : 1); else if (style === 'magic') this.v.audio.play('magic'); else this.atkCd = 0.6;
       return true;
     }
     const reach = (wpn?.reach ?? 3.3) + st.d.reach * 0.5, h = this.v.interact.hit;
     const r = rayHitMobs(this.v.ents.mobs, ex, ey, ez, dir.x, dir.y, dir.z, reach, 0.18, NOT_FRIEND);
     if (r && (!h.hit || r.t <= h.dist + 0.2)) {
       if (this.atkCd <= 0) {
-        this.atkCd = 1 / rate; this.v.swing(); this.v.audio.play('swing', 0.6);
+        this.atkCd = 1 / rate; this.v.swing();
+        this.v.audio.play(archetypeOf(it?.k)?.mark ? 'whip' : 'swing', 0.65);
         this.session.act({ t: 'atk', id: r.m.id, d: [dir.x, dir.y, dir.z] });
       }
       return true;

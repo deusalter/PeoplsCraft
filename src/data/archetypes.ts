@@ -1,0 +1,101 @@
+// Pure signature weapon archetype specs: melee cleave/waves, boomerangs, fan volleys, wall ricochets,
+// gravity vortex staves, chain-lightning focuses, and summoner command whips.
+// Shared cleanly by sim (actions, projectiles, mobs) and client (combat, VFX).
+
+export interface WeaponArchetype {
+  readonly key: string;
+  /** Melee AoE cleave around the struck target. */
+  readonly cleaveR?: number;
+  readonly cleaveMul?: number;
+  readonly cleaveMax?: number;
+  /** Melee strike also launches projectile wave(s) along the swing direction. */
+  readonly wave?: {
+    readonly proj: string;
+    readonly count: number;
+    readonly spread: number;
+    readonly dmgMul: number;
+    readonly speed: number;
+    readonly loose?: number;
+    readonly pierce?: boolean;
+  };
+  /** Ranged or magic multi-shot fan spread. */
+  readonly fan?: { readonly count: number; readonly spread: number; readonly dmgMul: number };
+  /** Solid-surface wall/floor/ceiling ricochet count + damage bonus per bounce. */
+  readonly bounces?: number;
+  readonly bounceMul?: number;
+  /** Returning boomerang outward flight seconds before snapping back to shooter. */
+  readonly boomerang?: number;
+  /** Gravity-well vortex pull and AoE burst on detonation. */
+  readonly vortex?: { readonly r: number; readonly pull: number; readonly dmgMul: number; readonly loose?: number; readonly color: number };
+  /** Chain-lightning jumps on impact to nearby unhit hostiles. */
+  readonly chain?: { readonly jumps: number; readonly r: number; readonly dmgMul: number };
+  /** Summoner command whip: marks target so owner's minions focus it for bonus damage. */
+  readonly mark?: { readonly sec: number; readonly bonus: number; readonly color: number };
+}
+
+export const ARCHETYPE_LIST: readonly WeaponArchetype[] = [
+  // ---- Melee Archetypes & Relic Fusions ----
+  {
+    key: 'woodland_cleaver',
+    cleaveR: 3.8, cleaveMul: 0.65, cleaveMax: 3,
+    wave: { proj: 'rootspike', count: 3, spread: 0.28, dmgMul: 0.35, speed: 24 },
+  },
+  {
+    key: 'seam_breaker',
+    cleaveR: 4.5, cleaveMul: 0.78, cleaveMax: 4,
+    wave: { proj: 'wardenorb', count: 1, spread: 0, dmgMul: 0.65, speed: 24, loose: 6, pierce: true },
+  },
+  {
+    key: 'solstice_halberd',
+    cleaveR: 5.2, cleaveMul: 0.85, cleaveMax: 5,
+    wave: { proj: 'cairnstar', count: 2, spread: 0.22, dmgMul: 0.55, speed: 30, loose: 5, pierce: true },
+  },
+  // ---- Returning Boomerang ----
+  {
+    key: 'sand_chakram',
+    boomerang: 0.55,
+  },
+  // ---- Ranged Archetypes & Relic Fusions ----
+  {
+    key: 'gale_greatbow',
+    fan: { count: 5, spread: 0.34, dmgMul: 0.55 },
+  },
+  {
+    key: 'prism_crossbow',
+    bounces: 3, bounceMul: 0.2,
+  },
+  {
+    key: 'lunar_longbow',
+    fan: { count: 3, spread: 0.2, dmgMul: 0.72 },
+  },
+  // ---- Crystal-Work / Magic Archetypes & Relic Fusions ----
+  {
+    key: 'spore_well_staff',
+    vortex: { r: 6.5, pull: 9.5, dmgMul: 0.6, loose: 5, color: 0x4ae6b8 },
+  },
+  {
+    key: 'tempest_arc_focus',
+    chain: { jumps: 3, r: 8.5, dmgMul: 0.7 },
+  },
+  {
+    key: 'prism_star_focus',
+    fan: { count: 3, spread: 0.24, dmgMul: 0.65 },
+    bounces: 1, bounceMul: 0.25,
+  },
+  // ---- Summoner Command Whips ----
+  {
+    key: 'thorn_lash',
+    cleaveR: 2.6, cleaveMul: 0.45, cleaveMax: 2,
+    mark: { sec: 6, bonus: 0.35, color: 0x6ae05a },
+  },
+  {
+    key: 'prism_lash',
+    cleaveR: 3.4, cleaveMul: 0.55, cleaveMax: 3,
+    wave: { proj: 'prismray', count: 1, spread: 0, dmgMul: 0.45, speed: 36 },
+    mark: { sec: 7, bonus: 0.55, color: 0xf6a0f0 },
+  },
+];
+
+const BY_KEY = new Map<string, WeaponArchetype>(ARCHETYPE_LIST.map((a) => [a.key, a]));
+
+export const archetypeOf = (key: string | undefined): WeaponArchetype | null => (key ? BY_KEY.get(key) ?? null : null);

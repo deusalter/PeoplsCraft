@@ -33,6 +33,8 @@ export class PlayerBody implements Body {
   private lastTapCode = ''; private lastTapAt = -1;
   /** Active grapple anchor world point, cooldown, and single-tick latch/release edges. */
   hook: [number, number, number] | null = null; hookCd = 0; hooked = false; hookReleased = false;
+  /** Meteor Dive-Slam state: true while plunging downward with wings, accumulated drop, and single-tick slam impact height. */
+  diving = false; diveH = 0; slammed = 0;
   /** False while worn gear will not let the body sprint (docs/rpg/DESIGN.md 4.2, `oldGait`): a sprint is read as a walk. */
   canSprint = true;
   frozen = false;
@@ -55,6 +57,7 @@ export class PlayerBody implements Body {
     this.vx = this.vy = this.vz = 0; this.fallPeak = y;
     this.hspeed = this.lastMoved = this.stall = this.coyote = this.jumpBuf = this.hop = this.landDip = this.dipV = 0;
     this.gliding = 0; this.dashT = 0; this.dashed = false; this.hook = null; this.hooked = false; this.hookReleased = false;
+    this.diving = false; this.diveH = 0; this.slammed = 0;
   }
 
   /** Attempt to fire or release the equipped grappling hook toward the current view direction. */
@@ -80,10 +83,10 @@ export class PlayerBody implements Body {
 
   tick(dt: number, input: InputState, w: VoxelRead, time: number): void {
     this.px = this.x; this.py = this.y; this.pz = this.z;
-    this.landed = 0; this.lastMoved = 0; this.dashed = false; this.hooked = false; this.hookReleased = false;
+    this.landed = 0; this.lastMoved = 0; this.dashed = false; this.hooked = false; this.hookReleased = false; this.slammed = 0;
     if (this.dashCd > 0) this.dashCd = Math.max(0, this.dashCd - dt);
     if (this.hookCd > 0) this.hookCd = Math.max(0, this.hookCd - dt);
-    if (this.frozen) { this.vx = this.vz = this.kbx = this.kbz = this.hspeed = 0; this.sprinting = false; this.gliding = 0; this.dashT = 0; this.hook = null; return; }
+    if (this.frozen) { this.vx = this.vz = this.kbx = this.kbz = this.hspeed = 0; this.sprinting = false; this.gliding = 0; this.dashT = 0; this.hook = null; this.diving = false; this.diveH = 0; return; }
     if (!w.ready(Math.floor(this.x), Math.floor(this.z))) { this.hspeed = 0; return; }
 
     const f = (input.down('KeyW') ? 1 : 0) - (input.down('KeyS') ? 1 : 0), s = (input.down('KeyD') ? 1 : 0) - (input.down('KeyA') ? 1 : 0);
@@ -123,13 +126,20 @@ export class PlayerBody implements Body {
       this.hspeed = Math.hypot(this.vx, this.vz);
       if (this.canFly && this.onGround && shift && !this.noclip) this.flying = false;   // descending onto the ground lands
       this.fallPeak = this.y; this.coyote = this.stall = this.hop = 0; this.wasFluid = false;
-      this.gliding = 0; this.dashT = 0; this.hook = null;
+      this.gliding = 0; this.dashT = 0; this.hook = null; this.diving = false; this.diveH = 0;
       return;
     }
 
     // ---- Grappling hook trigger (KeyF) & reel physics ----
     if (!this.grapple) this.hook = null;
-    if (input.hit('KeyF') && this.grapple) this.toggleGrapple(w);
+    if (input.hit('KeyF') && this.grapple) { this.diving = false; this.diveH = 0; this.toggleGrapple(w); }
+
+    // ---- Meteor Dive-Slam trigger (KeyX while airborne with equipped wings) ----
+    if (input.hit('KeyX') && this.wing && !this.onGround && !fluid && !this.hook && !this.diving) {
+      this.diving = true; this.diveH = 0; this.gliding = 0; this.dashT = 0;
+      this.vy = Math.min(this.vy, -24);
+    }
+    if (!this.wing || fluid) { this.diving = false; this.diveH = 0; }
 
     // ---- Active Dash trigger (KeyV / KeyC, or double-tap A / D) ----
     let dashHit = input.hit('KeyV') || input.hit('KeyC');
@@ -253,6 +263,9 @@ export class PlayerBody implements Body {
       } else if (tap && !this.onGround && this.jumpsLeft > 0 && this.vy < 6) {
         this.vy = JUMP_V * 0.92 * this.jumpMult; this.jumpsLeft--; this.fallPeak = this.y; this.jumpBuf = 0; this.jumps++;
         this.gliding = 0;
+      } else if (this.diving) {
+        this.gliding = 0;
+        this.vy = Math.max(this.vy - GRAVITY * 1.4 * dt, -34);
       } else if (wing && jump && !this.onGround && this.jumpCd <= 0 && (this.jumpsLeft <= 0 || this.vy < 1.5)) {
         // Powered wing flight while fuel lasts; automatic slow-fall glide once fuel is spent
         if (wing.hover && this.sneaking && this.wingFuel > 0) {
@@ -299,9 +312,15 @@ export class PlayerBody implements Body {
     this.hspeed = moved / dt;
     // only a sustained head-on stall ends a sprint; brushing a wall or hopping up a ledge does not
     if (this.hitH && !fluid && this.hspeed < speed * 0.35) { this.stall += dt; if (this.stall > 0.35) this.sprinting = false; } else this.stall = 0;
+    if (this.diving && this.py > this.y) this.diveH += this.py - this.y;
     if (this.y > this.fallPeak || fluid) this.fallPeak = this.y;
     if (this.onGround) {
-      if (!wasGround) { this.landed = Math.max(0.01, this.fallPeak - this.y); this.dipV = Math.min(6, this.landed * 1.6); }
+      if (!wasGround) {
+        this.landed = Math.max(0.01, this.fallPeak - this.y);
+        if (this.diving && this.diveH >= 2.2) { this.slammed = Math.min(24, this.diveH); this.dipV = 5.5; }
+        else this.dipV = Math.min(6, this.landed * 1.6);
+      }
+      this.diving = false; this.diveH = 0;
       this.fallPeak = this.y;
       this.jumpsLeft = this.extraJumps;
       if (wing) this.wingFuel = wing.time;

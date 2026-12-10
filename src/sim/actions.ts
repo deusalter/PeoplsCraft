@@ -7,6 +7,7 @@ import { B, BLOCKS, T_LIQUID, T_OPAQUE, T_REPLACE, T_SOLID } from '../data/block
 import { hashInt, mulberry32 } from '../core/noise';
 import type { Slot } from './inventory';
 import { ITEMS, type Item, article, item } from '../data/items';
+import { archetypeOf } from '../data/archetypes';
 import { BOSSES } from '../data/mobs';
 import { benchWire, chestWire, forgeWire, invWire, shopWire } from '../net/invsync';
 import { type BoxWire, type C2SOf, DIG_R, type S2COf } from '../net/protocol';
@@ -417,18 +418,58 @@ export function consume(sim: Sim, p: SimPlayer, slot: number): number {
 
 /** A melee blow on creature `mobId`, struck along (dx, dz). */
 export function attack(sim: Sim, p: SimPlayer, mobId: number, dx: number, dz: number): boolean {
-  const mobs = sim.realms[p.dim].mobs, m = mobs.byId(mobId), st = p.stats, it = p.inv.held(), wpn = it ? item(it.k).weapon : undefined;
+  const realm = sim.realms[p.dim], mobs = realm.mobs, m = mobs.byId(mobId), st = p.stats, it = p.inv.held(), wpn = it ? item(it.k).weapon : undefined;
   if (!m || st.dead) { sim.refused.atk++; return false; }
   p.swingSeq++;
   const crit = sim.rnd() < st.d.crit;
   const def = it ? item(it.k) : null;
   const dmg = (wpn?.dmg ?? 2) * st.dmgMult('melee') * (crit ? 2 : 1) * (0.92 + sim.rnd() * 0.16) * skillMult(p, m);
   meleeBlow(sim, p, m);
-  mobs.hurt(m, dmg, dx, dz, wpn?.knock ?? 3, crit, p, null, weaponHarm(def), def?.tool?.kind ?? null);
+  const harm = weaponHarm(def), tool = def?.tool?.kind ?? null;
+  mobs.hurt(m, dmg, dx, dz, wpn?.knock ?? 3, crit, p, null, harm, tool);
   if (m.active) meleeAfter(sim, p, m);
+  const arch = archetypeOf(it?.k);
+  if (arch) {
+    // Melee cleave: arcs around the struck target hitting nearby hostiles
+    if (arch.cleaveR && arch.cleaveMul && arch.cleaveMax) {
+      let extra = 0;
+      for (let i = 0; i < mobs.hi && extra < arch.cleaveMax; i++) {
+        const q = mobs.list[i];
+        if (!q.active || q === m || !q.def.hostile) continue;
+        if (Math.hypot(q.x - m.x, q.y - m.y, q.z - m.z) <= arch.cleaveR) {
+          mobs.hurt(q, dmg * arch.cleaveMul, dx, dz, (wpn?.knock ?? 3) * 0.7, crit, p, null, harm, tool);
+          extra++;
+        }
+      }
+    }
+    // Summoner command whip mark: focuses all active minions onto the struck foe with bonus damage
+    if (arch.mark && m.active && m.def.hostile) {
+      m.markBy = p.id; m.markT = arch.mark.sec; m.markBonus = arch.mark.bonus;
+      realm.burst(BURST.puff, m.x, m.y + m.h * 0.65, m.z, 12, arch.mark.color);
+      realm.sound('whip', 0.85, 1.05, m.x, m.y + m.h * 0.6, m.z);
+    }
+    // Signature melee wave (splinters, Seam-Breaker fissure orb, Solstice twin solar stars)
+    if (arch.wave && !realm.proj.full) {
+      const wv = arch.wave, b = p.body, [lx, ly, lz] = dirOf(p);
+      const baseYaw = Math.atan2(lx, lz), n = wv.count;
+      for (let i = 0; i < n; i++) {
+        const off = n > 1 ? ((i / (n - 1)) - 0.5) * wv.spread : 0;
+        const ay = baseYaw + off, cp = Math.cos(b.pitch);
+        const vx = Math.sin(ay) * cp, vy = ly * 0.65, vz = Math.cos(ay) * cp;
+        realm.proj.fire(wv.proj, b.x + vx * 0.6, b.y + 0.85, b.z + vz * 0.6, vx, vy, vz, dmg * wv.dmgMul, p, 0, wv.speed, 'melee', (wpn?.knock ?? 3) * 0.6, crit, 0, 0, 0.3, 1, wv.loose || wv.pierce ? { looseSec: wv.loose, pierce: wv.pierce } : undefined);
+      }
+    }
+  }
   sim.sink.emit({ p: p.slot }, ['h', crit]); sim.sink.emit({ p: p.slot }, ['k', crit ? 0.22 : 0.12]);
   st.exhaustion += 0.03;
   return true;
+}
+
+/** Rotate a unit direction vector around Y by `ang` radians for multi-shot fan spreads. */
+function yawRot(dx: number, dy: number, dz: number, ang: number): [number, number, number] {
+  if (ang === 0) return [dx, dy, dz];
+  const c = Math.cos(ang), s = Math.sin(ang);
+  return [dx * c + dz * s, dy, -dx * s + dz * c];
 }
 
 /** Use the held bow, staff or totem from the eye at (ox, oy, oz) along (dx, dy, dz).
@@ -439,15 +480,31 @@ export function fire(sim: Sim, p: SimPlayer, ox: number, oy: number, oz: number,
   // checked before anything is paid: a shot the pool cannot hold would spend its arrow or arm on nothing
   if (style !== 'summon' && w.proj.full) return 4;
   const crit = sim.rnd() < st.d.crit, others = { dim: p.dim, x: b.x, y: b.y, z: b.z, r: 40, not: p.slot };
+  const arch = archetypeOf(it?.k);
+  const pArch = arch ? { bounces: arch.bounces, bounceMul: arch.bounceMul, retT: arch.boomerang, vortex: arch.vortex, chain: arch.chain } : undefined;
   if (style === 'ranged') {
-    const slot = inv.findTagged('arrow');
-    if (slot < 0) return 2;
-    const a = inv.slots[slot]!, extra = item(a.k).ammoDmg ?? 0, mod = shotMods(p, 'ranged');
-    // a Jalit arrow burns what it strikes (6.7); Pitch sets any arrow burning with coal from the pack (1.2 r6a)
-    const burn = a.k === 'ember_arrow' ? extra : pitch(sim, p, extra);
-    if (!keepAmmo(sim, p)) { if (--a.n <= 0) inv.slots[slot] = null; inv.touch(); }
-    w.proj.fire('arrow', ox + dx * 0.4, oy - 0.12 + dy * 0.4, oz + dz * 0.4, dx, dy + 0.02, dz, (wpn.dmg + extra) * st.dmgMult('ranged') * (crit ? 2 : 1) * mod.dmg, p, cseq, wpn.projSpeed === undefined ? undefined : wpn.projSpeed * mod.speed, 'ranged', wpn.knock, crit, lead, burn, mod.grav, mod.life);
-    sim.sink.emit(others, ['s', 'bow', 1, 1, ox, oy, oz]);
+    let extra = 0, burn = 0;
+    const mod = shotMods(p, 'ranged');
+    if (wpn.ammo !== false) {
+      const slot = inv.findTagged('arrow');
+      if (slot < 0) return 2;
+      const a = inv.slots[slot]!;
+      extra = item(a.k).ammoDmg ?? 0;
+      // a Jalit arrow burns what it strikes (6.7); Pitch sets any arrow burning with coal from the pack (1.2 r6a)
+      burn = a.k === 'ember_arrow' ? extra : pitch(sim, p, extra);
+      if (!keepAmmo(sim, p)) { if (--a.n <= 0) inv.slots[slot] = null; inv.touch(); }
+    }
+    const kind = wpn.proj ?? 'arrow';
+    const baseDmg = (wpn.dmg + extra) * st.dmgMult('ranged') * (crit ? 2 : 1) * mod.dmg;
+    const speed = wpn.projSpeed === undefined ? undefined : wpn.projSpeed * mod.speed;
+    const grav = arch?.boomerang ? 0 : mod.grav;
+    const fan = arch?.fan, count = fan ? fan.count : 1, dMul = fan ? fan.dmgMul : 1;
+    for (let i = 0; i < count; i++) {
+      const ang = count > 1 ? ((i / (count - 1)) - 0.5) * fan!.spread : 0;
+      const [rx, ry, rz] = yawRot(dx, dy + (arch?.boomerang ? 0 : 0.02), dz, ang);
+      w.proj.fire(kind, ox + rx * 0.4, oy - 0.12 + ry * 0.4, oz + rz * 0.4, rx, ry, rz, baseDmg * dMul, p, i === 0 ? cseq : 0, speed, 'ranged', wpn.knock, crit, lead, burn, grav, mod.life, pArch);
+    }
+    sim.sink.emit(others, ['s', 'bow', 1, arch?.boomerang ? 1.35 : 1, ox, oy, oz]);
     p.swingSeq++;
     return 1;
   }
@@ -458,7 +515,14 @@ export function fire(sim: Sim, p: SimPlayer, ox: number, oy: number, oz: number,
   if (st.mana >= cost) st.mana -= cost;
   if (style === 'magic') {
     st.lastThrowT = 0;
-    w.proj.fire(wpn.proj!, ox + dx * 0.5, oy - 0.15 + dy * 0.5, oz + dz * 0.5, dx, dy, dz, wpn.dmg * st.dmgMult('magic') * (crit ? 2 : 1) * mod!.dmg, p, cseq, wpn.projSpeed === undefined ? undefined : wpn.projSpeed * mod!.speed, 'magic', wpn.knock, crit, lead, 0, mod!.grav, mod!.life);
+    const baseDmg = wpn.dmg * st.dmgMult('magic') * (crit ? 2 : 1) * mod!.dmg;
+    const speed = wpn.projSpeed === undefined ? undefined : wpn.projSpeed * mod!.speed;
+    const fan = arch?.fan, count = fan ? fan.count : 1, dMul = fan ? fan.dmgMul : 1;
+    for (let i = 0; i < count; i++) {
+      const ang = count > 1 ? ((i / (count - 1)) - 0.5) * fan!.spread : 0;
+      const [rx, ry, rz] = yawRot(dx, dy, dz, ang);
+      w.proj.fire(wpn.proj!, ox + rx * 0.5, oy - 0.15 + ry * 0.5, oz + rz * 0.5, rx, ry, rz, baseDmg * dMul, p, i === 0 ? cseq : 0, speed, 'magic', wpn.knock, crit, lead, 0, mod!.grav, mod!.life, pArch);
+    }
     sim.sink.emit(others, ['s', 'magic', 1, 1, ox, oy, oz]);
   } else {
     const mine = w.mobs.list.filter((m) => m.active && m.def.ai === 'minion' && m.owner === p.id);

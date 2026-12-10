@@ -234,6 +234,19 @@ add('cairn_edge', 'Cairn Sword', { t: 'sword', a: 0xffd27a, b: 0xffffff }, { sta
 add('cairn_bow', 'Cairn Bow', { t: 'bow', a: 0xffd27a, b: 0xffffff }, { stack: 1, rarity: 6, tier: 10, weapon: { style: 'ranged', dmg: 78, rate: 2, knock: 4, proj: 'arrow', ammo: true, projSpeed: 60 } });
 add('cairn_staff', 'Cairn Staff', { t: 'staff', a: 0xffd27a, b: 0xffffff }, { stack: 1, rarity: 6, tier: 10, weapon: { style: 'magic', dmg: 96, rate: 2.6, knock: 3, proj: 'bolt10', mana: 12, projSpeed: 34 } });
 add('cairn_totem', 'Cairn Lamp', { t: 'totem', a: 0xffd27a, b: 0xffffff }, { stack: 1, rarity: 6, tier: 10, weapon: { style: 'summon', dmg: 52, rate: 1, knock: 3, minion: 'm_cairn', mana: 20 } });
+// signature weapon archetypes & relic fusions
+add('woodland_cleaver', 'Woodland Cleaver', { t: 'greatsword', a: 0x6ae05a, b: 0x8a5f3c, c: 0xb8ff98 }, { stack: 1, rarity: 2, tier: 3, weapon: { style: 'melee', dmg: 18, rate: 1.75, knock: 6, reach: 4.2 } });
+add('seam_breaker', 'Seam-Breaker', { t: 'greatsword', a: 0x9a5af0, b: 0xff7a2a, c: 0x6ab8f6 }, { stack: 1, rarity: 4, tier: 6, weapon: { style: 'melee', dmg: 44, rate: 1.65, knock: 8, reach: 4.8 } });
+add('solstice_halberd', 'Solstice Halberd', { t: 'halberd', a: 0xffd27a, b: 0x7a3ad0, c: 0xffffff }, { stack: 1, rarity: 6, tier: 10, weapon: { style: 'melee', dmg: 88, rate: 1.85, knock: 9, reach: 5.2 } });
+add('sand_chakram', 'Dune Chakram', { t: 'chakram', a: 0xf6b83a, b: 0xff7a2a, c: 0xfff0b0 }, { stack: 1, rarity: 3, tier: 4, weapon: { style: 'ranged', dmg: 24, rate: 1.9, knock: 4, proj: 'moonblade', ammo: false, projSpeed: 28 } });
+add('gale_greatbow', 'Gale Greatbow', { t: 'greatbow', a: 0x9ab6ff, b: 0x1f9e8a, c: 0xffffff }, { stack: 1, rarity: 4, tier: 6, weapon: { style: 'ranged', dmg: 30, rate: 1.35, knock: 4, proj: 'arrow', ammo: true, projSpeed: 48 } });
+add('prism_crossbow', 'Prism Crossbow', { t: 'crossbow', a: 0xf6a0f0, b: 0x5ab8ff, c: 0xffffff }, { stack: 1, rarity: 5, tier: 8, weapon: { style: 'ranged', dmg: 52, rate: 1.7, knock: 4, proj: 'prismray', ammo: true, projSpeed: 50 } });
+add('lunar_longbow', 'Lunar Crescent Bow', { t: 'greatbow', a: 0xd86af6, b: 0x1e1830, c: 0xfff0d0 }, { stack: 1, rarity: 6, tier: 9, weapon: { style: 'ranged', dmg: 64, rate: 1.55, knock: 5, proj: 'moonblade', ammo: true, projSpeed: 54 } });
+add('spore_well_staff', 'Spore Vortex Staff', { t: 'focus', a: 0x4ae6b8, b: 0x6a3f9a, c: 0xb8fff0 }, { stack: 1, rarity: 4, tier: 6, weapon: { style: 'magic', dmg: 34, rate: 1.5, knock: 2, proj: 'sporebomb', mana: 14, projSpeed: 22 } });
+add('tempest_arc_focus', 'Tempest Arc Focus', { t: 'focus', a: 0x6a9cff, b: 0xfff8b8, c: 0xffffff }, { stack: 1, rarity: 4, tier: 7, weapon: { style: 'magic', dmg: 44, rate: 2.0, knock: 3, proj: 'lightning', mana: 13, projSpeed: 38 } });
+add('prism_star_focus', 'Cairn Star Focus', { t: 'focus', a: 0xffd27a, b: 0xf6a0f0, c: 0xffffff }, { stack: 1, rarity: 6, tier: 10, weapon: { style: 'magic', dmg: 74, rate: 2.0, knock: 4, proj: 'cairnstar', mana: 18, projSpeed: 34 } });
+add('thorn_lash', 'Thorn Lash', { t: 'whip', a: 0x6ae05a, b: 0x8a5f3c, c: 0x4fe6e0 }, { stack: 1, rarity: 2, tier: 3, weapon: { style: 'melee', dmg: 16, rate: 2.2, knock: 3, reach: 5.4 } });
+add('prism_lash', 'Prism Lash', { t: 'whip', a: 0xf6a0f0, b: 0xd86af6, c: 0xffffff }, { stack: 1, rarity: 5, tier: 9, weapon: { style: 'melee', dmg: 54, rate: 2.4, knock: 4, reach: 6.4 } });
 // found at the foot of a shaft (docs/world/play/plan.md A.2)
 add('cutter_saw', 'Steel Saw', { t: 'saw', a: 0xc8ccd4, b: 0x6a4a2a }, {
   stack: 1, rarity: 2, tool: { kind: 'axe', speed: 30, power: 1 }, weapon: { style: 'melee', dmg: 5, rate: 1.8, knock: 3 } });

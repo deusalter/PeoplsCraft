@@ -112,6 +112,19 @@ loose('grit_sash', 1, 'tinker', ['hide', 4], ['ember_dust', 4], ['gold_bar', 2])
 loose('eclipse_veil', 1, 'tinker', ['grit_sash', 1], ['shadow_cloak', 1], ['eclipse_bar', 3], ['moon_sliver', 4]);
 loose('root_tether', 1, 'tinker', ['heartroot', 1], ['fiber', 6], ['iron_bar', 3]);
 loose('prism_tether', 1, 'tinker', ['root_tether', 1], ['aether_bar', 4], ['shard', 4], ['weave', 3]);
+// ---- signature weapon archetypes & relic fusions ----
+loose('woodland_cleaver', 1, 'anvil', ['iron_sword', 1], ['heartroot', 1], ['thorn', 4]);
+loose('seam_breaker', 1, 'tinker', ['woodland_cleaver', 1], ['scorched_core', 1], ['warden_sigil', 1], ['umbrite_bar', 4]);
+loose('solstice_halberd', 1, 'tinker', ['seam_breaker', 1], ['cairn_heart', 1], ['eclipse_bar', 5]);
+loose('sand_chakram', 1, 'tinker', ['scorched_core', 1], ['cinder_bar', 4], ['gold_bar', 3]);
+loose('gale_greatbow', 1, 'tinker', ['noctrium_bow', 1], ['storm_plume', 1], ['feather', 6]);
+loose('prism_crossbow', 1, 'tinker', ['prism_bow', 1], ['prism_heart', 1], ['shard', 6]);
+loose('lunar_longbow', 1, 'tinker', ['gale_greatbow', 1], ['eclipse_ember', 1], ['eclipse_bar', 4], ['moon_sliver', 4]);
+loose('spore_well_staff', 1, 'runeloom', ['umbrite_staff', 1], ['queen_spore', 1], ['spore_sac', 4]);
+loose('tempest_arc_focus', 1, 'runeloom', ['aether_staff', 1], ['storm_plume', 1], ['rift_scale', 4]);
+loose('prism_star_focus', 1, 'tinker', ['tempest_arc_focus', 1], ['prism_heart', 1], ['cairn_heart', 1]);
+loose('thorn_lash', 1, 'tinker', ['heartroot', 1], ['fiber', 6], ['lumenite', 2], ['thorn', 3]);
+loose('prism_lash', 1, 'tinker', ['thorn_lash', 1], ['prism_heart', 1], ['eclipse_ember', 1], ['weave', 4]);
 
 // ---- tier gear ----
 const HELM = ['MMM', 'M M'], CHEST = ['M M', 'MMM', 'MMM'], LEGS = ['MMM', 'M M', 'M M'];

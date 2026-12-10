@@ -26,6 +26,7 @@ import { GRIP_POINT, buildArm, buildGripArm } from './player/viewmodel';
 import { BoxBatch, Particles, makeItemMaterial } from './render/batches';
 import { Env, Gfx } from './render/gfx';
 import { GrappleView } from './render/grappleView';
+import { AfterimageView } from './render/afterimage';
 import { Icons } from './render/icons';
 import { ItemModels } from './render/itemModel';
 import type { MobView } from './render/mobView';
@@ -90,7 +91,7 @@ export class Game {
   readonly gfx: Gfx; readonly pool: WorkerPool; readonly world: World; readonly input: Input;
   readonly player = new Player(); readonly interact: Interact; readonly debug: DebugOverlay; climate: Climate;
   readonly session: Session; readonly invc: InvClient; readonly blocks: BlockClient; readonly combat: Combat; readonly fx: FxPlay;
-  readonly particles = new Particles(); readonly boxes = new BoxBatch(); readonly grappleView = new GrappleView(); readonly audio = new GameAudio();
+  readonly particles = new Particles(); readonly boxes = new BoxBatch(); readonly grappleView = new GrappleView(); readonly afterimages = new AfterimageView(); readonly audio = new GameAudio();
   readonly ents: EntityStore;
   /** The mirrors of step 5 state (docs/rpg/DESIGN.md 0.7). */
   readonly rpg = new RpgMirror();
@@ -118,7 +119,7 @@ export class Game {
   private swing = 0; private equip = 0; private handKey = '?'; private handGroup = new THREE.Group(); private handLight = new THREE.Vector4(1, 0, 0, 0);
   private armGeo: THREE.BufferGeometry; private gripGeo: THREE.BufferGeometry; private armMesh: THREE.Mesh; private itemMesh: THREE.Mesh;
   private swayX = 0; private swayY = 0; private fallY = 0; private lastYaw = 0; private lastPitch = 0;   // held-item inertia
-  private stepN = 0; private flapN = 0; private wakeT = 0; private wasWet = false; private wasUnder = false; private wasLava = false; private splashCd = 0;
+  private stepN = 0; private flapN = 0; private wakeT = 0; private ghostT = 0; private wasWet = false; private wasUnder = false; private wasLava = false; private splashCd = 0;
   private portalT = 0; private portalArmed = true; private portalA = 0; private portalGold = false;
   private v = new THREE.Vector3();
   private hudOn = true;
@@ -177,7 +178,7 @@ export class Game {
     this.world.vox.attach(s);
     this.invc = new InvClient(s, () => this.flags);
     this.invc.asks = () => this.rpg.asks;
-    this.gfx.scene.add(this.world.group, this.boxes.mesh, this.particles.mesh, this.grappleView.group);
+    this.gfx.scene.add(this.world.group, this.boxes.mesh, this.particles.mesh, this.grappleView.group, this.afterimages.group);
     this.gfx.shadowCasters = this.world.group;
     this.gfx.boxCaster = this.boxes;
     this.input = new Input(canvas);
@@ -455,8 +456,8 @@ export class Game {
     p.autoJump = this.cfg.settings.autoJump; p.canFly = invc.modes.creative && this.cfg.settings.flyToggle;
     p.frozen = st.dead;
     p.tick(dt, inp, w, this.time);
-    // on landing, liquid edge, dash burst, or grapple latch/release the host hears at once; otherwise every MOVE_EVERY ticks
-    const edge = p.landed > 0 || p.inWater !== this.wasWet || p.inLava !== this.wasLava || p.dashed || p.hooked || p.hookReleased;
+    // on landing, liquid edge, dash burst, dive-slam, or grapple latch/release the host hears at once; otherwise every MOVE_EVERY ticks
+    const edge = p.landed > 0 || p.inWater !== this.wasWet || p.inLava !== this.wasLava || p.dashed || p.hooked || p.hookReleased || p.slammed > 0;
     // Active mobility audio & particle wakes
     if (p.flapN !== this.flapN) {
       this.flapN = p.flapN;
@@ -476,9 +477,33 @@ export class Game {
     if (p.dashed && p.dash) {
       this.audio.play('dash', 0.8, 0.95 + p.dash.tier * 0.12);
       p.shake(0.14);
+      this.afterimages.spawn(p.x, p.y, p.z, p.yaw, p.dash.color, !!p.wing, -p.dashDx * 1.2, 0.2, -p.dashDz * 1.2, 0.3);
       for (let i = 0; i < 14; i++) {
         this.particles.spawn(p.x + (Math.random() - 0.5) * 0.7, p.y + 0.3 + Math.random() * 1.3, p.z + (Math.random() - 0.5) * 0.7,
           -p.dashDx * (3 + Math.random() * 4), (Math.random() - 0.3) * 1.5, -p.dashDz * (3 + Math.random() * 4), 0.38, 0.14, p.dash.color, 0.85, 1);
+      }
+    }
+    if ((p.dashT > 0 && p.dash) || (p.diving && p.wing)) {
+      this.ghostT += dt;
+      if (this.ghostT >= 0.045) {
+        this.ghostT = 0;
+        const col = p.diving && p.wing ? p.wing.color : p.dash!.color;
+        this.afterimages.spawn(p.x, p.y, p.z, p.yaw, col, !!p.wing, 0, p.diving ? 1.5 : 0.15, 0, 0.24);
+        if (p.diving && p.wing) {
+          for (let i = 0; i < 4; i++) {
+            this.particles.spawn(p.x + (Math.random() - 0.5) * 0.8, p.y + 0.6 + Math.random() * 0.9, p.z + (Math.random() - 0.5) * 0.8,
+              (Math.random() - 0.5) * 2.2, 3.5 + Math.random() * 3, (Math.random() - 0.5) * 2.2, 0.32, 0.14, p.wing.wakeColor, 0.95, 2);
+          }
+        }
+      }
+    } else this.ghostT = 0;
+    if (p.slammed > 0 && p.wing) {
+      p.shake(0.36);
+      const rad = 2.6 + p.wing.tier * 0.35;
+      for (let i = 0; i < 28; i++) {
+        const ang = (i / 28) * Math.PI * 2;
+        this.particles.spawn(p.x + Math.cos(ang) * 0.6, p.y + 0.22, p.z + Math.sin(ang) * 0.6,
+          Math.cos(ang) * (rad * 2.2), 1.4 + Math.random() * 2.4, Math.sin(ang) * (rad * 2.2), 0.55, 0.16, p.wing.color, 0.9, 6);
       }
     }
     if (p.hooked && p.hook && p.grapple) {
@@ -657,6 +682,7 @@ export class Game {
     this.world.setCull(this.gfx.camera.position.x, this.gfx.camera.position.z);
     if (!this.still) this.particles.update(dt, this.world);
     this.grappleView.update(dt, p.ex, p.ey - p.eye, p.ez, p.yaw, p.hook, p.grapple);
+    if (!this.still) this.afterimages.update(dt);
     this.boxes.begin(); this.ents.render(this.boxes, a, this.time); this.boxes.end();
     this.ents.renderDrops(a);
     this.updateHand(dt);

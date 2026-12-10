@@ -163,6 +163,8 @@ export class GameAudio {
       case 'dash': this.burst(1600 * p, 0.8, 0.18, 0.36 * v, 'bandpass', 0.3); this.tone(180 * p, 0.16, 0.26 * v, 'triangle', 0.4); break;
       case 'grapple_fire': this.tone(920 * p, 0.12, 0.18 * v, 'square', 1.6); this.burst(2800, 1.5, 0.14, 0.22 * v, 'bandpass', 1.4); break;
       case 'grapple_release': this.tone(540 * p, 0.1, 0.14 * v, 'triangle', 1.5); break;
+      case 'whip': this.burst(3400 * p, 1.4, 0.09, 0.42 * v, 'highpass', 0.45); this.tone(420 * p, 0.08, 0.18 * v, 'sawtooth', 2.4); break;
+      case 'ricochet': this.tone(1760 * p, 0.14, 0.2 * v, 'sine', 1.5); this.tone(2640 * p, 0.1, 0.12 * v, 'triangle', 1.2, 0.02); break;
     }
   }
 

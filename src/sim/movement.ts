@@ -2,11 +2,13 @@
 // the last position it believes and corrects the client when a move could not have happened. The
 // stream is also how the host knows a client is alive (stall), and the check lets a body that a
 // block has come to overlap walk out of it instead of pulling it back in for ever.
-import { BODY_Y_MAX, BODY_Y_MIN, MV_DASH, MV_FLY, MV_GLIDE, MV_HOOK, MV_JUMPED, MV_SNEAK, MV_SPRINT, MV_UI, MV_USING, XZ_MAX } from '../net/protocol';
+import { BODY_Y_MAX, BODY_Y_MIN, MV_DASH, MV_FLY, MV_GLIDE, MV_HOOK, MV_JUMPED, MV_SLAM, MV_SNEAK, MV_SPRINT, MV_UI, MV_USING, XZ_MAX } from '../net/protocol';
 import { decodeMove } from '../net/snapshot';
 import { T_LIQH, T_LIQUID } from '../data/blocks';
+import { item } from '../data/items';
 import { JUMP_V } from './body';
 import { STEP } from './clock';
+import { BURST } from './fx';
 import { boxFree, liquidAt, newRayHit, raycast } from './physics';
 import { flightAllowed, knockLifts, onDeath, STALL_AFTER, type SimPlayer } from './player';
 import { harmIndex } from '../data/harm';
@@ -110,6 +112,26 @@ export function handleMove(sim: Sim, p: SimPlayer, buf: DataView | ArrayBuffer):
   else if (grounded) {
     const landed = p.fallPeak - y;
     p.fallPeak = y; p.airJumps = 0;
+    // Server-validated Meteor Dive-Slam (`MV_SLAM`): requires wings, airborne drop >= 2.2 blocks, and 1.8s cooldown
+    if (!wasGrounded && wing && !flying && (m.flags & MV_SLAM) !== 0 && landed >= 2.2 && tick >= p.slamCdTick) {
+      p.slamCdTick = tick + Math.round(1.8 / STEP);
+      const drop = Math.min(24, landed), rad = 4.5 + wing.tier * 0.45;
+      const held = p.inv.held(), wpn = held ? item(held.k).weapon : undefined;
+      const base = (10 + wing.tier * 5 + (wpn?.style === 'melee' ? wpn.dmg * 0.55 : 3)) * (0.75 + Math.min(18, drop) * 0.045) * st.dmgMult('melee');
+      const mobs = realm.mobs;
+      for (let i = 0; i < mobs.hi; i++) {
+        const q = mobs.list[i];
+        if (!q.active || !q.def.hostile) continue;
+        const qdx = q.x - x, qdz = q.z - z, d = Math.hypot(qdx, q.y - y, qdz);
+        if (d > rad) continue;
+        const falloff = 1 - (d / rad) * 0.4;
+        mobs.hurt(q, base * falloff, qdx || 0.1, qdz, 7, drop >= 10, p, null, 'weight');
+        if (q.active && !q.boss) { q.vy = Math.max(q.vy, 5.8); q.onGround = false; }
+      }
+      realm.burst(BURST.puff, x, y + 0.35, z, 24, wing.color);
+      realm.sound('slam', 0.9, 0.9 + wing.tier * 0.05, x, y, z);
+      sim.sink.emit({ p: p.slot }, ['k', 0.42]);
+    }
     if (!wasGrounded && landed > 3.6 && !st.d.noFall && !p.modes.creative) {
       st.hurtT = 0;
       const took = st.damage((landed - 3) * 5.5, sim.rnd, true);

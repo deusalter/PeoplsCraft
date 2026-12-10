@@ -2,6 +2,7 @@
 // A client is not sent their flight. It is told when one starts (`ps`) and when one ends (`pe`), and
 // flies it by itself in between with the same gravity.
 import type { Style } from '../data/items';
+import type { WeaponArchetype } from '../data/archetypes';
 import { type HarmKind, projHarm } from '../data/harm';
 import { MS_BURN, MS_LOOSE } from '../data/states';
 import { BURN_S, MOB_LOOSE_S, apply as applyState, sporeHit } from './states';
@@ -11,7 +12,7 @@ import { PROJECTILES, ProjDef } from '../data/mobs';
 import { ID_MAX } from '../net/protocol';
 import { SHOT } from './rules';
 import { STEP } from './clock';
-import type { Fx } from './fx';
+import { BURST, type Fx } from './fx';
 import { rayHitMobs } from './mobhit';
 import type { Mob } from './mobs';
 import { newRayHit, rayBox, raycast } from './physics';
@@ -43,6 +44,12 @@ export class Proj {
   of = '';
   /** The multiplier of the loosening it leaves, taken from what threw it (`loose2`, docs/rpg/DESIGN.md 4.2). */
   loose = 1;
+  /** Weapon archetype modifiers: wall ricochets, returning boomerang, gravity vortex, chain lightning, extra loosen. */
+  bounces = 0; bounceMul = 0; retT = 0; returning = false;
+  vortex: WeaponArchetype['vortex'] | null = null;
+  chain: WeaponArchetype['chain'] | null = null;
+  looseSec = 0;
+  pierce = false;
 }
 const hit = newRayHit();
 
@@ -70,14 +77,70 @@ export class ProjSim {
   byId(id: number): Proj | null { for (let i = 0; i < this.hi; i++) { const p = this.list[i]; if (p.active && p.id === id) return p; } return null; }
 
   /** A flight over: a player's shot is told to the old things first (the Wire Net, docs/rpg/DESIGN.md 4.2). */
-  private ended(p: Proj, how: number): void { if (p.player) oldProjEnd(this.realm, p, how); this.end(p, how); }
+  private ended(p: Proj, how: number): void {
+    if (p.player) {
+      if (p.vortex && how >= 1) this.detonateVortex(p);
+      oldProjEnd(this.realm, p, how);
+    }
+    this.end(p, how);
+  }
   private end(p: Proj, how: number): void { p.active = false; this.realm.sim.sink.emit({ dim: this.realm.dim }, ['pe', p.id, p.x, p.y, p.z, how]); }
+  /** Re-sync a mid-flight trajectory change (wall ricochet or boomerang return) so clients fly the new leg accurately. */
+  private reEmit(p: Proj): void {
+    const sink = this.realm.sim.sink;
+    sink.emit({ dim: this.realm.dim }, ['pe', p.id, p.x, p.y, p.z, 0]);
+    sink.emit({ dim: this.realm.dim }, psOf(p, false));
+  }
+  /** Gravity vortex pull + AoE burst (`spore_well_staff`). */
+  private detonateVortex(p: Proj): void {
+    const v = p.vortex!;
+    const realm = this.realm, sim = realm.sim, by = p.by ? sim.players.get(p.by) ?? null : null;
+    const list = realm.mobs.list;
+    for (let i = 0; i < realm.mobs.hi; i++) {
+      const m = list[i];
+      if (!m.active || !m.def.hostile) continue;
+      const dx = p.x - m.x, dy = p.y - (m.y + m.h * 0.5), dz = p.z - m.z, d = Math.hypot(dx, dy, dz);
+      if (d > v.r) continue;
+      const inv = d > 0.1 ? 1 / d : 0;
+      m.vx += dx * inv * v.pull; m.vz += dz * inv * v.pull;
+      if (m.onGround) { m.vy = Math.max(m.vy, 2.2); m.onGround = false; }
+      if (!p.hit.has(m.id)) {
+        realm.mobs.hurt(m, p.dmg * v.dmgMul, dx * inv, dz * inv, 1, p.crit, by, null, p.harm);
+        if (m.active && v.loose) applyState(realm, m, MS_LOOSE, v.loose, { by, loose: p.loose });
+      }
+    }
+    realm.burst(BURST.puff, p.x, p.y, p.z, 22, v.color);
+    realm.sound('magic', 0.85, 0.72, p.x, p.y, p.z);
+  }
+  /** Chain lightning hops to nearby unhit hostiles (`tempest_arc_focus`). */
+  private runChain(p: Proj, first: Mob, by: SimPlayer | null): void {
+    const ch = p.chain!;
+    const realm = this.realm, list = realm.mobs.list;
+    const hit = new Set<number>([first.id]);
+    let cur = first;
+    for (let hop = 0; hop < ch.jumps; hop++) {
+      let best: Mob | null = null, bd = ch.r;
+      for (let i = 0; i < realm.mobs.hi; i++) {
+        const m = list[i];
+        if (!m.active || !m.def.hostile || hit.has(m.id)) continue;
+        const d = Math.hypot(m.x - cur.x, m.y - cur.y, m.z - cur.z);
+        if (d < bd) { bd = d; best = m; }
+      }
+      if (!best) break;
+      hit.add(best.id);
+      const dx = best.x - cur.x, dz = best.z - cur.z;
+      realm.mobs.hurt(best, p.dmg * ch.dmgMul, dx, dz, 2, p.crit, by, null, p.harm);
+      realm.burst(BURST.puff, best.x, best.y + best.h * 0.5, best.z, 10, 0x9ab6ff);
+      cur = best;
+    }
+    if (hit.size > 1) realm.sound('magic', 0.7, 1.45, cur.x, cur.y, cur.z);
+  }
 
   /** `by`: the player who shot it, or null for a creature's shot (which only players can be hit by). `cseq`: the `seq`
    *  of the player's `fire` message. `lead`: seconds the shot is flown at once, with full hit testing, before anyone is
    *  told of it: the time the shooter's message spent on its way. `grav` and `lifeMul`: the share of its kind's gravity and
    *  life it flies with (`r1`, `c3a`), set before the lead flight and the `ps`. Null when the pool is full. */
-  fire(kind: string, x: number, y: number, z: number, dx: number, dy: number, dz: number, dmg: number, by: SimPlayer | null, cseq = 0, speed?: number, style: Style = 'ranged', knock = 3, crit = false, lead = 0, burn = 0, grav = 1, lifeMul = 1): Proj | null {
+  fire(kind: string, x: number, y: number, z: number, dx: number, dy: number, dz: number, dmg: number, by: SimPlayer | null, cseq = 0, speed?: number, style: Style = 'ranged', knock = 3, crit = false, lead = 0, burn = 0, grav = 1, lifeMul = 1, arch?: { bounces?: number; bounceMul?: number; retT?: number; vortex?: WeaponArchetype['vortex']; chain?: WeaponArchetype['chain']; looseSec?: number; pierce?: boolean }): Proj | null {
     const list = this.list, realm = this.realm, sink = realm.sim.sink;
     let i = 0;
     while (i < this.hi && list[i].active) i++;
@@ -92,6 +155,8 @@ export class ProjSim {
     p.active = true; p.id = id; p.def = d; p.x = x; p.y = y; p.z = z; p.vx = (dx / l) * sp; p.vy = (dy / l) * sp; p.vz = (dz / l) * sp;
     p.life = d.life * lifeMul; p.dmg = dmg; p.player = !!by; p.by = by ? by.id : null; p.cseq = cseq; p.style = style; p.knock = knock; p.crit = crit; p.hit.clear(); p.src = 0; p.of = '';
     p.key = PROJECTILES[kind] ? kind : 'arrow'; p.harm = projHarm(p.key); p.burn = burn; p.grav = grav; p.loose = by ? oldLoose(by) : 1;
+    p.bounces = arch?.bounces ?? 0; p.bounceMul = arch?.bounceMul ?? 0; p.retT = arch?.retT ?? 0; p.returning = false;
+    p.vortex = arch?.vortex ?? null; p.chain = arch?.chain ?? null; p.looseSec = arch?.looseSec ?? 0; p.pierce = !!arch?.pierce;
     let how = -1;
     for (let t = lead; t > 1e-6 && how < 0; t -= STEP) how = this.step(p, Math.min(STEP, t));
     // the shooter is told which of their shots this is; everyone else learns of it by interest
@@ -106,6 +171,25 @@ export class ProjSim {
     const realm = this.realm, sim = realm.sim;
     p.life -= dt;
     if (p.life <= 0) return 0;
+    // Returning boomerang arc (`sand_chakram`): flips velocity straight back toward shooter after `retT`
+    if (p.retT > 0) {
+      p.retT -= dt;
+      if (p.retT <= 0) {
+        p.returning = true; p.hit.clear();
+        const by = p.by ? sim.players.get(p.by) ?? null : null;
+        if (by) {
+          const sp = Math.max(20, Math.hypot(p.vx, p.vy, p.vz));
+          const tx = by.body.x - p.x, ty = by.body.y + 1.1 - p.y, tz = by.body.z - p.z;
+          const tl = Math.hypot(tx, ty, tz) || 1;
+          p.vx = (tx / tl) * sp; p.vy = (ty / tl) * sp; p.vz = (tz / tl) * sp;
+          p.grav = 0; p.life = Math.max(p.life, tl / sp + 0.25);
+          this.reEmit(p);
+        }
+      }
+    } else if (p.returning && p.by) {
+      const by = sim.players.get(p.by);
+      if (by && Math.hypot(by.body.x - p.x, by.body.y + 1.1 - p.y, by.body.z - p.z) < 1.2) return 0;
+    }
     p.vy -= p.def.gravity * p.grav * dt;
     const sx = p.vx * dt, sy = p.vy * dt, sz = p.vz * dt, len = Math.hypot(sx, sy, sz) || 1e-6, dx = sx / len, dy = sy / len, dz = sz / len;
     // terrain
@@ -121,12 +205,13 @@ export class ProjSim {
         const by = p.by ? sim.players.get(p.by) ?? null : null;
         realm.mobs.hurt(r.m, p.dmg, p.vx, p.vz, p.knock, p.crit, by, null, p.harm);
         if (r.m.active) {
-          if (p.harm === 'loose') applyState(realm, r.m, MS_LOOSE, MOB_LOOSE_S, { by, loose: p.loose });
+          if (p.harm === 'loose' || p.looseSec > 0) applyState(realm, r.m, MS_LOOSE, p.looseSec || MOB_LOOSE_S, { by, loose: p.loose });
           if (p.burn > 0) applyState(realm, r.m, MS_BURN, BURN_S, { by, flat: 0.5 * p.burn });
           projHit(realm, p, r.m, by);
         }
+        if (p.chain) this.runChain(p, r.m, by);
         if (by) sim.sink.emit({ p: by.slot }, ['h', p.crit]);
-        if (p.def.pierce && p.hit.size < 3) p.hit.add(r.m.id); else { stop = r.t; dead = true; how = 2; }
+        if ((p.def.pierce || p.pierce || p.returning || p.retT > 0) && p.hit.size < 4) p.hit.add(r.m.id); else { stop = r.t; dead = true; how = 2; }
       }
     } else {
       // every target of the realm; a player who is away, loading or dead is not in the way of a shot
@@ -142,6 +227,19 @@ export class ProjSim {
       }
     }
     p.x += dx * stop; p.y += dy * stop; p.z += dz * stop;
+    // Solid-surface wall/floor/ceiling ricochet (`prism_crossbow`, `prism_star_focus`): reflect velocity + boost damage
+    if (dead && how === 1 && p.bounces > 0 && hit.hit) {
+      p.bounces--;
+      p.dmg *= 1 + p.bounceMul;
+      p.hit.clear();
+      const dot = p.vx * hit.nx + p.vy * hit.ny + p.vz * hit.nz;
+      p.vx -= 2 * dot * hit.nx; p.vy -= 2 * dot * hit.ny; p.vz -= 2 * dot * hit.nz;
+      p.x += hit.nx * 0.08; p.y += hit.ny * 0.08; p.z += hit.nz * 0.08;
+      realm.burst(BURST.puff, p.x, p.y, p.z, 6, p.def.color);
+      realm.sound('ricochet', 0.75, 1.0 + (3 - p.bounces) * 0.12, p.x, p.y, p.z);
+      this.reEmit(p);
+      return -1;
+    }
     // docs/rpg/DESIGN.md 1.2 c6a: a throw that struck a block
     if (block && how === 1 && dead) projBlock(realm, p, block[0], block[1], block[2]);
     return dead ? how : -1;
