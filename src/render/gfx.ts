@@ -3,7 +3,112 @@ import * as THREE from 'three';
 import { clamp, hash01, lerp, smoothstep } from '../core/noise';
 import { DIMS } from '../data/dims';
 import { Atlas } from './atlas';
+import { BossVfx } from './bossVfx';
 import * as S from './shaders';
+
+interface BossAtmo {
+  zenith: readonly [number, number, number];
+  horizon: readonly [number, number, number];
+  skyLight: readonly [number, number, number];
+  aurora: readonly [number, number, number];
+  cloudLit: readonly [number, number, number];
+  cloudDark: readonly [number, number, number];
+  cover: number;
+  fogMult: number;
+  bloomAdd: number;
+  vigAdd: number;
+  starsMin: number;
+  tint: readonly [number, number, number];
+  storm?: boolean;
+  prismatic?: boolean;
+  iridescent?: boolean;
+  eclipse?: boolean;
+  supernova?: boolean;
+  spores?: boolean;
+  moonTint?: readonly [number, number, number];
+}
+
+const BOSS_ATMO: Record<string, BossAtmo> = {
+  // Vanahar: deep emerald forest twilight zenith, mossy jade horizon, golden-emerald aurora
+  b_colossus: {
+    zenith: [0.008, 0.048, 0.028], horizon: [0.08, 0.28, 0.14], skyLight: [0.16, 0.30, 0.18],
+    aurora: [0.34, 0.96, 0.36], cloudLit: [0.42, 0.68, 0.44], cloudDark: [0.06, 0.16, 0.10],
+    cover: 0.46, fogMult: 1.25, bloomAdd: 0.08, vigAdd: 0.10, starsMin: 0.35, tint: [0.96, 1.05, 0.94],
+  },
+  // Maruhar: scorching molten amber-crimson desert storm sky, fiery orange horizon haze, bronze clouds
+  b_maw: {
+    zenith: [0.16, 0.025, 0.012], horizon: [0.78, 0.24, 0.055], skyLight: [0.42, 0.22, 0.12],
+    aurora: [0.95, 0.32, 0.06], cloudLit: [0.78, 0.38, 0.14], cloudDark: [0.18, 0.07, 0.03],
+    cover: 0.44, fogMult: 1.45, bloomAdd: 0.12, vigAdd: 0.14, starsMin: 0.1, tint: [1.08, 0.95, 0.86],
+  },
+  // Kankal: eerie deep indigo-obsidian sky, spectral electric-cyan horizon & cathedral aurora
+  b_warden: {
+    zenith: [0.006, 0.010, 0.045], horizon: [0.05, 0.34, 0.56], skyLight: [0.14, 0.26, 0.38],
+    aurora: [0.18, 0.95, 1.35], cloudLit: [0.28, 0.62, 0.82], cloudDark: [0.03, 0.07, 0.15],
+    cover: 0.48, fogMult: 1.30, bloomAdd: 0.14, vigAdd: 0.16, starsMin: 0.7, tint: [0.92, 0.99, 1.08],
+  },
+  // Guhamat: abyssal deep violet zenith, bioluminescent teal-magenta horizon & pulsing spore aurora
+  b_sporemother: {
+    zenith: [0.032, 0.006, 0.058], horizon: [0.16, 0.34, 0.36], skyLight: [0.22, 0.28, 0.34],
+    aurora: [0.68, 0.92, 0.86], cloudLit: [0.46, 0.72, 0.68], cloudDark: [0.12, 0.04, 0.18],
+    cover: 0.44, fogMult: 1.35, bloomAdd: 0.16, vigAdd: 0.15, starsMin: 0.5, tint: [0.98, 1.03, 1.07],
+    spores: true,
+  },
+  // Jimut: roaring dark thunderhead storm sky (dense cloud deck + periodic sky lightning flashes)
+  b_regent: {
+    zenith: [0.012, 0.018, 0.036], horizon: [0.08, 0.13, 0.22], skyLight: [0.16, 0.20, 0.28],
+    aurora: [0.22, 0.48, 0.92], cloudLit: [0.20, 0.26, 0.36], cloudDark: [0.035, 0.048, 0.075],
+    cover: 0.34, fogMult: 1.38, bloomAdd: 0.14, vigAdd: 0.16, starsMin: 0.0, tint: [0.92, 0.97, 1.06],
+    storm: true,
+  },
+  // Ratan: blazing rainbow prismatic aurora sweeping across the night sky + elevated bloom
+  b_luminarch: {
+    zenith: [0.012, 0.010, 0.048], horizon: [0.22, 0.16, 0.38], skyLight: [0.26, 0.24, 0.38],
+    aurora: [0.85, 0.85, 0.95], cloudLit: [0.62, 0.54, 0.86], cloudDark: [0.09, 0.06, 0.18],
+    cover: 0.52, fogMult: 1.15, bloomAdd: 0.22, vigAdd: 0.10, starsMin: 0.95, tint: [1.03, 0.99, 1.06],
+    prismatic: true,
+  },
+  // Kuranga: deep blood-violet lunar eclipse sky, pale-violet moon tint, heightened vignette
+  b_hart: {
+    zenith: [0.022, 0.004, 0.038], horizon: [0.28, 0.045, 0.18], skyLight: [0.22, 0.11, 0.22],
+    aurora: [0.78, 0.14, 0.52], cloudLit: [0.48, 0.16, 0.36], cloudDark: [0.07, 0.02, 0.09],
+    cover: 0.48, fogMult: 1.35, bloomAdd: 0.16, vigAdd: 0.26, starsMin: 0.95, tint: [1.05, 0.91, 1.04],
+    moonTint: [1.55, 0.88, 1.75],
+  },
+  // Nihan: apocalyptic molten-gold & blinding white celestial cataclysm sky + elevated bloom
+  b_sovereign: {
+    zenith: [0.018, 0.016, 0.072], horizon: [1.05, 0.66, 0.18], skyLight: [0.46, 0.38, 0.24],
+    aurora: [1.45, 1.05, 0.34], cloudLit: [1.15, 0.86, 0.42], cloudDark: [0.14, 0.09, 0.18],
+    cover: 0.42, fogMult: 1.28, bloomAdd: 0.26, vigAdd: 0.18, starsMin: 0.85, tint: [1.06, 1.02, 0.94],
+  },
+  // Vayuha: blinding golden desert-cyclone sky, warm bronze zenith, sun-amber sandstorm horizon & gold wind-aurora streaks
+  b_harrier: {
+    zenith: [0.22, 0.11, 0.028], horizon: [1.08, 0.62, 0.14], skyLight: [0.54, 0.36, 0.16],
+    aurora: [1.48, 1.08, 0.28], cloudLit: [1.18, 0.78, 0.28], cloudDark: [0.26, 0.14, 0.04],
+    cover: 0.38, fogMult: 1.52, bloomAdd: 0.20, vigAdd: 0.14, starsMin: 0.05, tint: [1.10, 1.01, 0.84],
+  },
+  // Marici: transcendent stained-glass cathedral sky, deep sapphire-pearl zenith, iridescent cyan-rose-gold aurora & radiant bloom
+  b_seraph: {
+    zenith: [0.025, 0.055, 0.17], horizon: [0.46, 0.58, 0.88], skyLight: [0.36, 0.42, 0.58],
+    aurora: [0.95, 0.88, 1.25], cloudLit: [0.92, 0.84, 1.12], cloudDark: [0.14, 0.16, 0.34],
+    cover: 0.48, fogMult: 1.12, bloomAdd: 0.14, vigAdd: 0.12, starsMin: 0.92, tint: [1.02, 1.02, 1.06],
+    iridescent: true,
+  },
+  // Kalaratri: pitch-black cosmic void-eclipse sky, obsidian zenith, blood-crimson & dark-violet rift horizon, intense vignette
+  b_abyssal: {
+    zenith: [0.01, 0.005, 0.025], horizon: [0.34, 0.022, 0.14], skyLight: [0.16, 0.04, 0.12],
+    aurora: [1.28, 0.10, 0.56], cloudLit: [0.46, 0.06, 0.22], cloudDark: [0.02, 0.005, 0.035],
+    cover: 0.46, fogMult: 1.42, bloomAdd: 0.20, vigAdd: 0.34, starsMin: 1.0, tint: [1.06, 0.86, 1.02],
+    eclipse: true, moonTint: [1.85, 0.18, 0.42],
+  },
+  // Suryant: apocalyptic supernova celestial sky, royal-gold zenith splitting into blinding solar-amber & molten-white horizon
+  b_arbiter: {
+    zenith: [0.11, 0.06, 0.015], horizon: [0.96, 0.60, 0.20], skyLight: [0.50, 0.38, 0.20],
+    aurora: [1.32, 1.02, 0.42], cloudLit: [1.18, 0.88, 0.40], cloudDark: [0.22, 0.12, 0.03],
+    cover: 0.40, fogMult: 1.24, bloomAdd: 0.16, vigAdd: 0.22, starsMin: 0.82, tint: [1.06, 1.01, 0.90],
+    supernova: true,
+  },
+};
 
 const v3 = (x = 0, y = 0, z = 0) => ({ value: new THREE.Vector3(x, y, z) });
 const CLOUD_H = 8;   // thickness of the cloud layer in blocks
@@ -69,6 +174,7 @@ export class Gfx {
   readonly materials: THREE.ShaderMaterial[];
   readonly handScene = new THREE.Scene();
   readonly handCamera = new THREE.PerspectiveCamera(62, 1, 0.02, 10);
+  readonly bossVfx = new BossVfx();
   settings: GfxSettings = { ...PRESETS.medium };
   /** Geometry drawn into the shadow map (the world's chunk group). */
   shadowCasters: THREE.Object3D | null = null;
@@ -81,6 +187,11 @@ export class Gfx {
   readonly flashColor = new THREE.Vector3(1.0, 0.15, 0.1);
   letterbox = 0;
   exposure = 1;
+  /** Cinematic post-processing overrides (driven by CutsceneDirector; zero during normal play). */
+  cineBar = 0;
+  cineChroma = 0;
+  cineBloom = 0;
+  cineVig = 0;
   /** Set when a chunk mesh changes so the next frame redraws the shadow map instead of reusing it. */
   shadowDirty = true;
   /** Light direction in view space, for the held item (it is drawn with an identity camera). */
@@ -103,6 +214,11 @@ export class Gfx {
   private dyn = 1; private dynPrev = 1; private ema = 16.7; private slow = 0; private probe = 0; private before = 0; private tuneOff = false;
   private calm = 0; private upWait = 600; private probeUp = false; private sinceUp = 1e9;
   private black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
+  // boss-owned sky / atmosphere & transient impact post-fx state
+  private bossKey: string | null = null; private activeBossKey: string | null = null;
+  private bossBlend = 0; private bossRage = 0; private bossTargetRage = 0;
+  private bossFlash = 0; private bossChroma = 0; private bossBloom = 0; private bossVig = 0;
+  private stormBoltT = 0; private stormFlash = 0; private lastAtmoTime = -1;
 
   constructor(readonly canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
@@ -148,12 +264,14 @@ export class Gfx {
     this.clouds = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), this.cloudMat);
     this.clouds.scale.set(1900, CLOUD_H, 1900); this.clouds.frustumCulled = false; this.clouds.renderOrder = 10;
     this.scene.add(this.clouds);
+    this.bossVfx.group.renderOrder = 8;
+    this.scene.add(this.bossVfx.group);
 
     const fs = (frag: string, uniforms: Record<string, THREE.IUniform>) => new THREE.ShaderMaterial({ vertexShader: S.FS_VERT, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false });
     this.mBright = fs(S.BRIGHT_FRAG, { tSrc: { value: null }, uThreshold: { value: 1.0 } });
     this.mDown = fs(S.DOWN_FRAG, { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() } });
     this.mUp = fs(S.UP_FRAG, { tSrc: { value: null }, tAdd: { value: null }, uTexel: { value: new THREE.Vector2() } });
-    this.mFinal = fs(S.FINAL_FRAG, { tScene: { value: null }, tBloom: { value: this.black }, uBloom: { value: 0 }, uExposure: { value: 1 }, uVignette: { value: 0.35 }, uTonemap: { value: 1 }, uSat: { value: 1.1 }, uTint: v3(1, 1, 1), uFlash: { value: 0 }, uFlashColor: v3(1.0, 0.15, 0.1), uUnder: { value: 0 }, uLetterbox: { value: 0 }, uTime: U.uTime });
+    this.mFinal = fs(S.FINAL_FRAG, { tScene: { value: null }, tBloom: { value: this.black }, uBloom: { value: 0 }, uExposure: { value: 1 }, uVignette: { value: 0.35 }, uTonemap: { value: 1 }, uSat: { value: 1.1 }, uTint: v3(1, 1, 1), uFlash: { value: 0 }, uFlashColor: v3(1.0, 0.15, 0.1), uUnder: { value: 0 }, uLetterbox: { value: 0 }, uTime: U.uTime, uCineBar: { value: 0 }, uChroma: { value: 0 }, uCineVig: { value: 0 } });
     // with FXAA on, the same pass writes luma into alpha of an 8-bit target and the FXAA pass draws to the screen
     this.mFinalLuma = fs(S.FINAL_FRAG, this.mFinal.uniforms); this.mFinalLuma.defines = { LUMA_OUT: 1 };
     this.mFxaa = fs(S.FXAA_FRAG, { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() } });
@@ -269,11 +387,31 @@ export class Gfx {
     }
   }
 
+  /** Drive dynamic boss atmosphere takeover (null eases smoothly back to the realm's natural sky). */
+  setBossAtmo(key: string | null, rage: number): void {
+    const valid = key && key in BOSS_ATMO ? key : null;
+    if (valid) this.activeBossKey = valid;
+    this.bossKey = valid;
+    this.bossTargetRage = valid ? clamp(rage, 0, 1) : 0;
+  }
+
+  /** Trigger a transient screen flash and radial chromatic shockwave (additive with CutsceneDirector). */
+  pulseEffect(flash: number, chroma = 0): void {
+    if (flash > 0) this.bossFlash = Math.min(1, Math.max(this.bossFlash, flash));
+    if (chroma > 0) this.bossChroma = Math.min(1.2, Math.max(this.bossChroma, chroma));
+  }
+
   /** Update sky, light and fog uniforms for the frame. */
   update(time: number, env: Env, camPos: THREE.Vector3): void {
     U.uTime.value = time;
+    const atmoDt = this.lastAtmoTime < 0 ? 0 : clamp(time - this.lastAtmoTime, 0, 0.1);
+    this.lastAtmoTime = time;
     const dim = DIMS[env.dim];
-    if (env.dim !== this.dim) { this.dim = env.dim; this.exposure = 1; this.shadowDirty = true; }
+    if (env.dim !== this.dim) {
+      this.dim = env.dim; this.exposure = 1; this.shadowDirty = true;
+      this.bossBlend = 0; this.bossRage = 0; this.bossFlash = 0; this.bossChroma = 0; this.stormFlash = 0;
+      this.activeBossKey = this.bossKey;
+    }
     const t = dim.fixedTime ?? env.time;
     const a = t * Math.PI * 2;
     const sun = this.tmp.set(Math.cos(a), Math.sin(a), 0.32).normalize();
@@ -350,6 +488,101 @@ export class Gfx {
     U.uCover.value = 0.57 - 0.07 * Math.min(1, env.haze);   // hazy biomes sit under heavier skies
     // shadows reach full strength before direct light is worth a tenth, so a low sun never shines through hills
     U.uShadowOn.value = this.settings.shadows && dim.hasSky ? smoothstep(0, 0.04, Math.abs(elev)) : 0;
+
+    // Boss atmosphere & transient impact post-FX (completely bypassed when no boss is active and blend is 0)
+    if (this.bossFlash > 0) this.bossFlash = Math.max(0, this.bossFlash - atmoDt * 2.4);
+    if (this.bossChroma > 0) this.bossChroma = Math.max(0, this.bossChroma - atmoDt * 1.8);
+    if (this.bossKey) {
+      this.bossBlend = Math.min(1, this.bossBlend + atmoDt / 1.5);
+    } else if (this.bossBlend > 0) {
+      this.bossBlend = Math.max(0, this.bossBlend - atmoDt / 1.5);
+      if (this.bossBlend === 0) this.activeBossKey = null;
+    }
+    this.bossRage += (this.bossTargetRage - this.bossRage) * Math.min(1, atmoDt * 2.5);
+    this.bossBloom = 0;
+    this.bossVig = 0;
+
+    if (this.bossBlend > 0 && this.activeBossKey) {
+      const atmo = BOSS_ATMO[this.activeBossKey];
+      const w = this.bossBlend * (0.48 + 0.52 * this.bossRage);
+      Z.lerp(this.tmpV(atmo.zenith[0], atmo.zenith[1], atmo.zenith[2]), w);
+      H.lerp(this.tmpV(atmo.horizon[0], atmo.horizon[1], atmo.horizon[2]), w);
+      SL.lerp(this.tmpV(atmo.skyLight[0], atmo.skyLight[1], atmo.skyLight[2]), w);
+      U.uCloudLit.value.lerp(this.tmpV(atmo.cloudLit[0], atmo.cloudLit[1], atmo.cloudLit[2]), w);
+      U.uCloudDark.value.lerp(this.tmpV(atmo.cloudDark[0], atmo.cloudDark[1], atmo.cloudDark[2]), w);
+      U.uCover.value = lerp(U.uCover.value, atmo.cover, w);
+      U.uFogDensity.value *= lerp(1, atmo.fogMult, w);
+      su.uStars.value = Math.max(su.uStars.value, atmo.starsMin * w);
+      if (!dim.hasSky) {
+        U.uAmbient.value.lerp(this.tmpV(atmo.skyLight[0] * 0.22, atmo.skyLight[1] * 0.22, atmo.skyLight[2] * 0.22), w);
+      }
+
+      if (atmo.prismatic) {
+        // Ratan: sweeping rainbow prismatic aurora cycling cyan, magenta, and solar gold
+        const ph = time * 0.85;
+        const ar = 0.72 + 0.68 * Math.sin(ph);
+        const ag = 0.68 + 0.65 * Math.sin(ph + 2.094);
+        const ab = 0.78 + 0.68 * Math.sin(ph + 4.188);
+        su.uAurora.value.lerp(this.tmpV(ar, ag, ab), w);
+      } else if (atmo.iridescent) {
+        // Marici: luminous cyan-rose-gold stained-glass cathedral aurora cycling iridescent rainbow hues
+        const ph = time * 0.75;
+        const ar = 0.84 + 0.64 * Math.sin(ph + 0.45);
+        const ag = 0.78 + 0.58 * Math.sin(ph + 2.35);
+        const ab = 0.98 + 0.56 * Math.sin(ph + 4.25);
+        su.uAurora.value.lerp(this.tmpV(ar, ag, ab), w);
+        H.lerp(this.tmpV(lerp(0.42, 0.76, 0.5 + 0.5 * Math.sin(ph)), lerp(0.56, 0.68, 0.5 + 0.5 * Math.sin(ph + 2.1)), lerp(0.92, 0.74, 0.5 + 0.5 * Math.sin(ph + 4.2))), w * 0.42);
+      } else if (atmo.eclipse) {
+        // Kalaratri: pulsing blood-crimson & dark-violet cosmic void-eclipse aurora rifts
+        const ep = 0.5 + 0.5 * Math.sin(time * 2.05);
+        H.lerp(this.tmpV(lerp(0.24, 0.46, ep), lerp(0.015, 0.032, ep), lerp(0.22, 0.09, ep)), w * 0.65);
+        su.uAurora.value.lerp(this.tmpV(lerp(0.92, 1.58, ep), lerp(0.06, 0.16, ep), lerp(0.88, 0.34, ep)), w);
+      } else if (atmo.supernova) {
+        // Suryant: blazing golden-white supernova aurora surging with solar corona waves
+        const sp = 0.92 + 0.24 * Math.sin(time * 2.4);
+        su.uAurora.value.lerp(this.tmpV(atmo.aurora[0] * sp, atmo.aurora[1] * sp, atmo.aurora[2] * sp), w);
+      } else if (atmo.spores) {
+        // Guhamat: pulsing bioluminescent teal-magenta horizon & spore aurora
+        const sp = 0.5 + 0.5 * Math.sin(time * 1.6);
+        H.lerp(this.tmpV(lerp(0.14, 0.34, sp), lerp(0.36, 0.14, sp), lerp(0.36, 0.42, sp)), w * 0.65);
+        su.uAurora.value.lerp(this.tmpV(lerp(0.24, 0.96, sp), lerp(1.05, 0.34, sp), lerp(0.84, 0.98, sp)), w);
+      } else {
+        su.uAurora.value.lerp(this.tmpV(atmo.aurora[0], atmo.aurora[1], atmo.aurora[2]), w);
+      }
+
+      if (atmo.moonTint) {
+        // Kuranga: blazing pale blood-violet lunar eclipse moon
+        su.uMoonColor.value.lerp(this.tmpV(atmo.moonTint[0], atmo.moonTint[1], atmo.moonTint[2]), w);
+      }
+
+      if (atmo.storm) {
+        // Jimut: roaring dark thunderheads with periodic sky lightning flashes
+        this.stormBoltT -= atmoDt;
+        if (this.stormBoltT <= 0) {
+          this.stormBoltT = (1.5 + Math.random() * 2.5) * (1 - 0.42 * this.bossRage);
+          this.stormFlash = 0.75 + Math.random() * 0.45;
+        }
+        if (this.stormFlash > 0) {
+          this.stormFlash = Math.max(0, this.stormFlash - atmoDt * 5.0);
+          const lf = this.stormFlash * w;
+          Z.addScaledVector(this.tmpV(0.55, 0.78, 1.25), lf * 0.65);
+          H.addScaledVector(this.tmpV(0.65, 0.85, 1.35), lf * 0.55);
+          U.uCloudLit.value.addScaledVector(this.tmpV(0.85, 1.05, 1.55), lf);
+          U.uCloudDark.value.addScaledVector(this.tmpV(0.38, 0.52, 0.85), lf * 0.85);
+          SL.addScaledVector(this.tmpV(0.55, 0.72, 1.15), lf * 0.45);
+          LC.addScaledVector(this.tmpV(0.65, 0.85, 1.3), lf * 0.55);
+        }
+      } else {
+        this.stormFlash = 0;
+      }
+
+      fu.uTint.value.lerp(this.tmpV(fu.uTint.value.x * atmo.tint[0], fu.uTint.value.y * atmo.tint[1], fu.uTint.value.z * atmo.tint[2]), w);
+      this.bossBloom = atmo.bloomAdd * w;
+      this.bossVig = atmo.vigAdd * w;
+    } else {
+      this.stormFlash = 0;
+      this.stormBoltT = 0;
+    }
   }
   /** Trigger a screen flash with an optional thematic RGB hex color (defaults to crimson hurt-flash red). */
   setFlash(amount: number, colorHex?: number): void {
@@ -459,10 +692,11 @@ export class Gfx {
         this.pass(this.mUp, this.ups[i]);
         src = this.ups[i];
       }
-      f.tBloom.value = this.ups[0].texture; f.uBloom.value = this.bloomAmt;
+      f.tBloom.value = this.ups[0].texture; f.uBloom.value = this.bloomAmt + this.cineBloom * 0.42 + this.bossBloom + this.bossFlash * 0.22;
     } else { f.tBloom.value = this.black; f.uBloom.value = 0; }
     if (this.flash <= 0.001) this.flashColor.set(1.0, 0.15, 0.1);
-    f.tScene.value = this.rt.texture; f.uFlash.value = this.flash; (f.uFlashColor.value as THREE.Vector3).copy(this.flashColor); f.uExposure.value = this.exposure; f.uLetterbox.value = this.letterbox;
+    f.tScene.value = this.rt.texture; f.uFlash.value = clamp(this.flash + this.bossFlash, 0, 1); (f.uFlashColor.value as THREE.Vector3).copy(this.flashColor); f.uExposure.value = this.exposure; f.uLetterbox.value = this.letterbox;
+    f.uCineBar.value = this.cineBar; f.uChroma.value = this.cineChroma + this.bossChroma; f.uCineVig.value = this.cineVig + this.bossVig;
     if (this.ldr) {
       this.pass(this.mFinalLuma, this.ldr);
       this.mFxaa.uniforms.tSrc.value = this.ldr.texture;

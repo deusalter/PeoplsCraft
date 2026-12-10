@@ -20,15 +20,16 @@ import { grown } from './stones';
 export interface BossState {
   phase: number; cd: number; atk: Attack | null; t: number; step: number; last: number;
   ax: number; ay: number; az: number;      // attack direction / anchor
+  lx: number; lz: number; auxT: number;    // sim-only locked landing/overshoot target & mid-attack sub-timer
   altar: [number, number, number]; pose: number; segs: Float32Array | null; orbit: number;
-  marks: number[];                          // pending rain strikes: x, z, time, projectile, damage
+  marks: number[]; aux: number[];           // pending sky strikes (6-stride) & sim-only multi-point attack scratch buffer
   /** Body language read by the view. kind: type of the current or last attack. wind: 0..1 through its wind-up, held while a
    *  sustained attack is delivered. strike: 1 at each release, decaying. aim: 1 while an aimed attack (beam, volley) runs.
    *  rage: eased phase fraction. pitch, roll: body attitude. spin: integrated angle of orbiting pieces. openT: the jaw
    *  target `m.open` eases toward. foot, sndT: last footfall side, and when a footfall or cast sound last played. */
   kind: string; wind: number; strike: number; aim: number; rage: number; pitch: number; roll: number; lyaw: number; spin: number; openT: number; foot: number; sndT: number;
-  /** The continuous particle emitters that ran this tick (FXM bits). The view draws them; the sim only says which. */
-  fxm: number;
+  /** The continuous particle emitters that ran this tick (FXM bits), plus arena-wide floor hazard timer & tick cooldown. */
+  fxm: number; burnT: number; burnTick: number;
   /** Record ids of the fight's participants (7.9). A parked participant stays one, for its share of the loot. */
   parts: Set<string>;
   /** Tick of each player's last blow on the boss, by record id: `n` counts these beside distance. */
@@ -47,12 +48,12 @@ export interface BossState {
   init: boolean;
   ended: boolean;
 }
-export const FXM = { telegraph: 1, sight: 2, chargeDust: 4, weaveDust: 8, burrowDust: 16 } as const;
+export const FXM = { telegraph: 1, sight: 2, chargeDust: 4, weaveDust: 8, burrowDust: 16, floorHazard: 32 } as const;
 
 export function newBossState(m: Mob, rnd: () => number): BossState {
   const seg = m.def.boss!.segments ?? 0, spin = rnd() * 6.283;
-  return { phase: -1, cd: 2.2, atk: null, t: 0, step: 0, last: -1, ax: 0, ay: 0, az: 1, altar: [m.x, m.y, m.z], pose: 0, segs: seg ? new Float32Array(seg * 3).fill(0) : null, orbit: rnd() * 6.283, marks: [],
-    kind: '', wind: 0, strike: 0, aim: 0, rage: 0, pitch: 0, roll: 0, lyaw: m.yaw, spin, openT: 0, foot: 1, sndT: 0, fxm: 0,
+  return { phase: -1, cd: 2.2, atk: null, t: 0, step: 0, last: -1, ax: 0, ay: 0, az: 1, lx: m.x, lz: m.z, auxT: 0, altar: [m.x, m.y, m.z], pose: 0, segs: seg ? new Float32Array(seg * 3).fill(0) : null, orbit: rnd() * 6.283, marks: [], aux: [],
+    kind: '', wind: 0, strike: 0, aim: 0, rage: 0, pitch: 0, roll: 0, lyaw: m.yaw, spin, openT: 0, foot: 1, sndT: 0, fxm: 0, burnT: 0, burnTick: 0,
     parts: new Set(), hitAt: new Map(), n: 1, lowAt: -1, scaleT: 0, holdT: 0, waitT: 0, lost: false, waitFor: new Set(), by: null, item: null, init: false, ended: false };
 }
 
@@ -70,9 +71,9 @@ export function bossSummoned(realm: Realm, m: Mob, p: SimPlayer, item: string): 
   for (const q of realm.players) if (active(q) && flat(q.body.x, q.body.z, a[0], a[2]) <= SUMMON_R) b.parts.add(q.id);
   sim.shared.summons.push({ n: m.def.boss!.n, item, by: p.id, dim: realm.dim, altar: [a[0], a[1], a[2]] });
   sim.deps.requestSave();
-  sim.codex.bossUp(m);
+  if (!m.def.boss!.optional) sim.codex.bossUp(m);
   // a grown animal is harder from its first step (docs/rpg/DESIGN.md 11.2), not only once a second player comes
-  if (grown(m.def.boss!.n)) setN(m, b.n);
+  if (!m.def.boss!.optional && grown(m.def.boss!.n)) setN(m, b.n);
 }
 /** A player left while connected (`bye`): it is no longer part of any fight. */
 export function partLeft(sim: Sim, p: SimPlayer): void {
@@ -167,7 +168,7 @@ function setN(m: Mob, n: number): void {
   const b = m.boss!, frac = m.hp / m.maxHp;
   b.n = n;
   // a grown animal is harder and no richer (docs/rpg/DESIGN.md 11.2)
-  const g = grown(m.def.boss!.n);
+  const g = m.def.boss!.optional ? 0 : grown(m.def.boss!.n);
   m.maxHp = Math.round(m.def.hp * (1 + 0.6 * (n - 1)) * (1 + 0.25 * g));
   m.hp = frac * m.maxHp;
   m.dmgMul = 1.4 * (1 + 0.1 * (n - 1)) * (1 + 0.1 * g);
@@ -283,7 +284,7 @@ export function runAttack(realm: Realm, m: Mob, a: Attack, s: AttackRunner): voi
 function withdraw(realm: Realm, m: Mob, dawn = false): void {
   const sim = realm.sim;
   sim.sink.emit({ dim: realm.dim }, ['t', tx(dawn ? 'eight.line:dawn_down' : 'eight.line:withdraws', { name: m.def.name }), '']); sim.sink.emit({ dim: realm.dim }, ['s', 'teleport', 0.8, 1]);
-  sim.codex.bossGone(realm, m);
+  if (!m.def.boss!.optional) sim.codex.bossGone(realm, m);
   for (const q of realm.mobs.list) if (q.active && (q.def.key === 'sproutling' || q.def.key === 'dune_mite')) realm.mobs.remove(q);
   endFight(realm, m, 'withdrew');
   realm.mobs.remove(m, 2); onBossGone(realm, m, false);
@@ -291,12 +292,12 @@ function withdraw(realm: Realm, m: Mob, dawn = false): void {
 /** No valid target: the boss stands where it is, waits for participants who are away or loading, and in the end withdraws. */
 function hold(realm: Realm, m: Mob, dt: number): void {
   const b = m.boss!, sim = realm.sim, spec = m.def.boss!;
-  b.holdT += dt; b.fxm = 0;
+  b.holdT += dt; b.fxm = 0; b.burnT = 0; b.burnTick = 0;
   if (b.atk) { b.atk = null; m.scale = 1; m.open = 0; b.openT = 0; b.cd = 1.2; }
   const k = Math.min(1, dt * 6);
   b.pose -= b.pose * k; b.aim -= b.aim * k; b.wind -= b.wind * Math.min(1, dt * 14); b.strike = Math.max(0, b.strike - dt * 2.5);
   m.open += (b.openT - m.open) * Math.min(1, dt * 10);
-  b.marks.length = 0;
+  b.marks.length = 0; b.aux.length = 0;
   NOW.clear();
   for (const id of b.parts) { const q = sim.players.get(id); if (q && !q.parked && q.dim === realm.dim && (q.stalled || !q.online || q.loading)) NOW.add(id); }
   for (const id of b.waitFor) if (!NOW.has(id)) { const q = sim.players.get(id); if (!q || q.parked) b.lost = true; }
@@ -313,9 +314,9 @@ function hold(realm: Realm, m: Mob, dt: number): void {
  *  to the floor below it, neither flying, hovering nor shooting. */
 function downed(realm: Realm, m: Mob, dt: number): void {
   const b = m.boss!, spec = m.def.boss!, P = spec.phases[Math.max(0, b.phase)];
-  b.fxm = 0;
+  b.fxm = 0; b.burnT = 0; b.burnTick = 0;
   if (b.atk) { b.atk = null; m.scale = 1; b.openT = 0; b.cd = (P.cd[0] + realm.sim.rnd() * (P.cd[1] - P.cd[0])) / (1 + 0.08 * (b.n - 1)); }
-  b.marks.length = 0;
+  b.marks.length = 0; b.aux.length = 0;
   const k = Math.min(1, dt * 6);
   b.pose -= b.pose * k; b.aim -= b.aim * k; b.wind -= b.wind * Math.min(1, dt * 14); b.strike = Math.max(0, b.strike - dt * 2.5);
   m.open += (b.openT - m.open) * Math.min(1, dt * 10);
@@ -354,7 +355,12 @@ function walkSpot(w: VoxelRead, x: number, z: number, py: number, h: number): nu
   return gy;
 }
 /** Wind-up length of the attacks that do not carry their own. */
-const WIND: Record<string, number> = { volley: 0.5, spiral: 0.6, ring: 0.55, summon: 0.7, rain: 0.85, teleport: 0.45, burrow: 0.7 };
+const WIND: Record<string, number> = {
+  volley: 0.5, spiral: 0.6, ring: 0.55, summon: 0.7, rain: 0.85, teleport: 0.45, burrow: 0.7,
+  vortex: 0.65, lanceWall: 0.65, crossGrid: 0.55, gravityWell: 1.35, voidRifts: 0.45, judgementPillars: 0.55, solarOrbital: 0.55,
+};
+const MARK_HARM: readonly (HarmKind | undefined)[] = [undefined, 'edge', 'weight', 'fire', 'loose'];
+const HARM_EDGE = 1, HARM_FIRE = 3, HARM_LOOSE = 4;
 
 /** The fight is over, won or not: what the boss called up goes with it. */
 export function onBossGone(realm: Realm, _m: Mob, _won: boolean): void {
@@ -401,7 +407,11 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
       realm.burst(BURST.bossPhase, m.x, m.y + m.h * 0.5, m.z, defIndex(m.def));
       // an interrupted teleport or charge must not leave the boss shrunk or gaping
       m.scale = 1; m.open = 0; b.openT = 0;
-      b.atk = P.enter ?? null; b.t = 0; b.step = 0; b.cd = 0.55;
+      b.atk = P.enter ?? null; b.t = 0; b.step = 0; b.cd = 0.55; b.aux.length = 0;
+      if ((m.def.key === 'b_abyssal' || m.def.key === 'b_arbiter') && ph >= 1) {
+        if (b.burnT <= 0) b.burnTick = 0.45;
+        b.burnT = Math.max(b.burnT, 4.5);
+      }
     }
   }
   const P = spec.phases[b.phase], speed = P.speed;
@@ -409,35 +419,85 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
   // every attack holds a pose; a slam lets go of it at the impact so the arms stay down
   b.pose += ((b.atk && !(b.atk.t === 'slam' && b.step >= 2) ? 1 : 0) - b.pose) * Math.min(1, dt * 6);
   b.strike = Math.max(0, b.strike - dt * 2.5);
-  b.aim += ((b.atk && (b.atk.t === 'beam' || b.atk.t === 'volley') ? 1 : 0) - b.aim) * Math.min(1, dt * 6);
+  b.aim += ((b.atk && (b.atk.t === 'beam' || b.atk.t === 'volley' || b.atk.t === 'lanceWall' || b.atk.t === 'solarOrbital') ? 1 : 0) - b.aim) * Math.min(1, dt * 6);
   b.rage += (b.phase / Math.max(1, spec.phases.length - 1) - b.rage) * Math.min(1, dt * 1.5);
   b.spin += dt * (spec.spin ? spec.spin[0] + spec.spin[1] * b.rage : 1);
 
-  // pending rain strikes
-  for (let i = 0; i < b.marks.length; i += 5) {
+  // pending sky strikes (6-stride: x, z, time, projIdx, dmg, harmCode)
+  for (let i = 0; i < b.marks.length; i += 6) {
     b.marks[i + 2] -= dt;
     if (b.marks[i + 2] <= 0) {
       const mx = b.marks[i], mz = b.marks[i + 1], gy = floorNear(w, mx, mz, p.y);
       // strikes start under any roof, and are dropped where there is no room for one
       const top = roofY(w, mx, mz, gy);
-      if (top - gy >= 2) shoot(realm, m, RAIN_PROJ[b.marks[i + 3]] ?? 'wardenorb', mx, Math.min(gy + 16, top - 0.6), mz, 0, -1, 0, b.marks[i + 4] * dmgMul, 26);
-      b.marks.splice(i, 5); i -= 5;
+      if (top - gy >= 2) shoot(realm, m, RAIN_PROJ[b.marks[i + 3]] ?? 'wardenorb', mx, Math.min(gy + 16, top - 0.6), mz, 0, -1, 0, b.marks[i + 4] * dmgMul, 26, MARK_HARM[b.marks[i + 5]]);
+      b.marks.splice(i, 6); i -= 6;
     }
+  }
+
+  // arena-wide lethal floor hazard: players soaring above gy + 2.3 on wings or grapple avoid it cleanly
+  if (b.burnT > 0) {
+    b.burnT = Math.max(0, b.burnT - dt);
+    b.fxm |= FXM.floorHazard;
+    b.burnTick -= dt;
+    if (b.burnTick <= 0) {
+      b.burnTick = 0.55;
+      const burnDmg = (m.def.key === 'b_arbiter' ? 32 : 24) * dmgMul;
+      const burnKind: HarmKind = m.def.key === 'b_arbiter' ? 'fire' : 'loose';
+      for (const q of TG) {
+        if (!m.active) break;
+        const qb = q.body;
+        if (flat(qb.x, qb.z, m.x, m.z) <= 24 || flat(qb.x, qb.z, b.altar[0], b.altar[2]) <= 24) {
+          const gy = floorNear(w, qb.x, qb.z, qb.y);
+          if (qb.y <= gy + 2.3) {
+            strike(realm, m, q, burnDmg, 2, burnKind);
+            sim.sink.emit({ p: q.slot }, ['k', 0.22]);
+          }
+        }
+      }
+    }
+    if (!m.active) return;
   }
 
   // ---- movement between attacks ----
   let vx = 0, vy = 0, vz = 0;
-  const moving = !b.atk || b.atk.t === 'volley' || b.atk.t === 'spiral' || b.atk.t === 'rain' || b.atk.t === 'ring' || b.atk.t === 'summon';
+  const moving = !b.atk || b.atk.t === 'volley' || b.atk.t === 'spiral' || b.atk.t === 'rain' || b.atk.t === 'ring' || b.atk.t === 'summon'
+    || b.atk.t === 'lanceWall' || b.atk.t === 'crossGrid' || b.atk.t === 'voidRifts' || b.atk.t === 'solarOrbital';
   if (moving) {
-    b.orbit += dt * 0.5;
+    b.orbit += dt * (spec.move === 'hover' ? 0.65 * (1 + b.rage * 0.85) : 0.5);
     if (spec.move === 'walk') {
-      if (dist > m.hw + 1.2) { vx = (dx / dist) * speed; vz = (dz / dist) * speed; }
+      const nx = dx / (dist || 1), nz = dz / (dist || 1), sgn = (b.last & 1) ? -1 : 1;
+      const tx = -nz * sgn, tz = nx * sgn;
+      if (spec.gallop) {
+        // agile predator stalking at 11-14 blocks: circles across the player's sight and only dives during attacks
+        let radial = 0, tang = 1;
+        if (dist < 8.5) { radial = -0.55; tang = 0.84; }
+        else if (dist < 11) { radial = -0.24; tang = 0.97; }
+        else if (dist > 15) { radial = 0.82; tang = 0.57; }
+        else if (dist > 14) { radial = 0.35; tang = 0.94; }
+        vx = (nx * radial + tx * tang) * speed;
+        vz = (nz * radial + tz * tang) * speed;
+        if (!b.atk && Math.hypot(vx, vz) > 1.5) m.yaw = Math.atan2(vx, vz);
+      } else {
+        // heavy menacing stalker: maintains ~5.5-7.5 blocks brawling spacing with deliberate flanking sway
+        const sway = 0.3 + 0.14 * Math.sin(b.orbit * 1.4);
+        if (dist > m.hw + 3.4) {
+          const sx = nx + tx * sway, sz = nz + tz * sway, sl = Math.hypot(sx, sz) || 1;
+          vx = (sx / sl) * speed; vz = (sz / sl) * speed;
+        } else {
+          const back = dist < m.hw + 1.4 ? -0.25 : 0;
+          vx = (nx * back + tx * 0.45) * speed; vz = (nz * back + tz * 0.45) * speed;
+        }
+      }
     } else if (spec.move === 'hover') {
-      const want = 7 + m.hw, gy = floorNear(w, m.x, m.z, p.y), top = roofY(w, m.x, m.z, gy);
-      let tx = p.x - (dx / (dist || 1)) * want + Math.cos(b.orbit) * 3, tz = p.z - (dz / (dist || 1)) * want + Math.sin(b.orbit) * 3, ty = Math.max(gy + 2.2 + Math.sin(time * 1.4) * 0.6, p.y + 1);
+      const sweepR = 9.5 + Math.min(3.5, m.hw * 0.85 + b.rage * 1.6);
+      const gy = floorNear(w, m.x, m.z, p.y), top = roofY(w, m.x, m.z, gy);
+      const rainBoost = b.atk && b.atk.t === 'rain' ? 2.2 : 0;
+      let tx = p.x + Math.cos(b.orbit) * sweepR, tz = p.z + Math.sin(b.orbit) * sweepR;
+      let ty = Math.max(gy + 3.2 + b.rage * 2.2 + rainBoost + Math.sin(time * 1.6) * 0.7, p.y + 2.4 + b.rage * 1.4);
       // stay over the arena floor while the player is in it, and under a low roof keep the head out of the rock
       const ax = b.altar[0] + 0.5, az = b.altar[2] + 0.5, ar = Math.hypot(tx - ax, tz - az);
-      if (ar > 11 && Math.hypot(p.x - ax, p.z - az) < 22) { tx = ax + ((tx - ax) / ar) * 11; tz = az + ((tz - az) / ar) * 11; }
+      if (ar > 13 && Math.hypot(p.x - ax, p.z - az) < 22) { tx = ax + ((tx - ax) / ar) * 13; tz = az + ((tz - az) / ar) * 13; }
       if (ty + m.h > top - 0.3) ty = Math.max(gy + 0.4, top - 0.3 - m.h);
       const ex = tx - m.x, ey = ty - m.y, ez = tz - m.z, el = Math.hypot(ex, ey, ez) || 1, sp = Math.min(speed, el * 2);
       vx = (ex / el) * sp; vy = (ey / el) * sp; vz = (ez / el) * sp;
@@ -468,7 +528,7 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
   const a = b.atk;
   if (a) b.kind = a.t;
   let wn = 0;
-  const end = (): void => { b.atk = null; b.cd = (P.cd[0] + rnd() * (P.cd[1] - P.cd[0])) / (1 + 0.08 * (b.n - 1)); };
+  const end = (extraCd = 0): void => { b.atk = null; b.aux.length = 0; b.cd = (P.cd[0] + rnd() * (P.cd[1] - P.cd[0])) / (1 + 0.08 * (b.n - 1)) + extraCd; };
   const aim = (): void => { b.ax = dx / d3; b.ay = dy / d3; b.az = dz / d3; };
   const cx = m.x, cy = m.y + (spec.cast ?? m.h * 0.6), cz = m.z;
   // aimed shots are sighted from the point they leave (which may be a head or an eye well above the body's middle); flat
@@ -482,44 +542,178 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
     b.t += dt;
     switch (a.t) {
       case 'charge': {
-        const dashes = a.dashes ?? 1, dash = b.step > 0 ? Math.floor((b.step - 1) / 2) : 0, wu = dash === 0 ? a.windup : 0.28;
+        const dashes = a.dashes ?? 1, dash = b.step > 0 ? Math.floor((b.step - 1) / 2) : 0, wu = dash === 0 ? a.windup : 0.32;
+        const isHart = m.def.key === 'b_hart', isAbyssal = m.def.key === 'b_abyssal', isScytheDash = isHart || isAbyssal;
+        const isRegent = m.def.key === 'b_regent', isHarrier = m.def.key === 'b_harrier', isFlyDive = isRegent || isHarrier;
+        const isBlitz = isScytheDash || isFlyDive;
+        const dashSpd = isRegent ? Math.max(36, a.speed) : a.speed;
+        const fLen = Math.hypot(b.ax, b.az) || 1;
+        const passed = isBlitz && b.step === dash * 2 + 2 && b.t >= wu + (isFlyDive ? 0.45 : 0.38)
+          && ((m.x - b.lx) * (b.ax / fLen) + (m.z - b.lz) * (b.az / fLen)) >= 0;
         if (b.t < wu) {
-          wn = b.t / wu; telegraph(); aim(); vx = -b.ax * (dash === 0 ? 2 : 2.5); vz = -b.az * (dash === 0 ? 2 : 2.5);
+          wn = b.t / wu; telegraph();
+          // track aim through early windup, then lock the dash corridor solid over the final 28% (25% on chain dashes)
+          const track = b.t <= dt * 1.5 || wn < (dash === 0 ? 0.72 : 0.75);
+          if (isHart) {
+            if (track) {
+              const nx = dx / (dist || 1), nz = dz / (dist || 1);
+              b.ax = nx; b.ay = 0; b.az = nz;
+              b.lx = p.x + nx * 9.5; b.lz = p.z + nz * 9.5;
+            }
+            const hLen = Math.hypot(b.ax, b.az) || 1;
+            vx = -(b.ax / hLen) * (dash === 0 ? 2.5 : 3); vz = -(b.az / hLen) * (dash === 0 ? 2.5 : 3);
+          } else if (isAbyssal) {
+            if (track) {
+              aim();
+              const nx = dx / (dist || 1), nz = dz / (dist || 1);
+              b.lx = p.x + nx * 9.5; b.lz = p.z + nz * 9.5;
+            }
+            const hLen = Math.hypot(b.ax, b.az) || 1;
+            vx = -(b.ax / hLen) * (dash === 0 ? 2.5 : 3); vz = -(b.az / hLen) * (dash === 0 ? 2.5 : 3);
+          } else if (isFlyDive) {
+            if (track) {
+              aim();
+              const nx = dx / (dist || 1), nz = dz / (dist || 1);
+              b.lx = p.x + nx * 10; b.lz = p.z + nz * 10;
+            }
+            const hLen = Math.hypot(b.ax, b.az) || 1;
+            vx = -(b.ax / hLen) * 3.5; vz = -(b.az / hLen) * 3.5; vy = 10;
+          } else {
+            if (track) aim();
+            vx = -b.ax * (dash === 0 ? 2 : 2.5); vz = -b.az * (dash === 0 ? 2 : 2.5);
+          }
+          if (!track) m.yaw = Math.atan2(b.ax, b.az);
           if (b.step === 0) {
             b.step = 1; realm.sound('growl', 1, 0.5, m.x, m.y, m.z);
             if (m.def.key === 'b_colossus' && postBetween(m, pl)) sim.codex.eightOnce('b_colossus');
           }
-        } else if (b.t < wu + a.dur) {
+        } else if (b.t < wu + a.dur && !passed) {
           const want = dash * 2 + 2;
-          if (b.step < want) { b.step = want; b.strike = 1; if (dash > 0) sim.sink.emit({ dim: realm.dim }, ['k', 0.22]); }
-          vx = b.ax * a.speed; vz = b.az * a.speed; vy = spec.move === 'walk' ? 0 : b.ay * a.speed;
+          if (b.step < want) {
+            b.step = want; b.strike = 1; b.auxT = 0;
+            if (isBlitz) { m.vx = b.ax * dashSpd; m.vz = b.az * dashSpd; if (isFlyDive || isAbyssal) m.vy = b.ay * dashSpd; }
+            if (dash > 0 || isBlitz) sim.sink.emit({ dim: realm.dim }, ['k', isBlitz ? 0.28 : 0.22]);
+          }
+          if (isFlyDive) {
+            const gy = groundY(w, m.x, m.z, p.y + 10);
+            if (m.y < gy + 2.2) {
+              const hl = Math.hypot(b.ax, b.az) || 1;
+              vx = (b.ax / hl) * dashSpd; vz = (b.az / hl) * dashSpd;
+              vy = Math.max(0, (gy + 2.8 - m.y) * 8);
+            } else { vx = b.ax * dashSpd; vz = b.az * dashSpd; vy = b.ay * dashSpd; }
+          } else {
+            vx = b.ax * dashSpd; vz = b.az * dashSpd; vy = spec.move === 'walk' ? 0 : b.ay * dashSpd;
+          }
           m.yaw = Math.atan2(vx, vz); b.openT = 1;
+          if (isScytheDash) {
+            b.auxT += dt;
+            if (b.auxT >= 0.16) {
+              b.auxT -= 0.16;
+              const hax = b.ax / fLen, haz = b.az / fLen;
+              const pxL = -haz + hax * 0.22, pzL = hax + haz * 0.22, plL = Math.hypot(pxL, pzL) || 1;
+              const pxR = haz + hax * 0.22, pzR = -hax + haz * 0.22, plR = Math.hypot(pxR, pzR) || 1;
+              const sy = isAbyssal ? flatY : m.y + 1.5;
+              shoot(realm, m, 'moonblade', m.x, sy, m.z, pxL / plL, 0, pzL / plL, a.dmg * 0.62 * dmgMul, 19);
+              shoot(realm, m, 'moonblade', m.x, sy, m.z, pxR / plR, 0, pzR / plR, a.dmg * 0.62 * dmgMul, 19);
+              realm.sound('shoot', 0.45, 1.35, m.x, m.y, m.z);
+            }
+          } else if (isFlyDive) {
+            b.auxT += dt;
+            if (b.auxT >= 0.14) {
+              b.auxT -= 0.14;
+              const wakeProj = isHarrier && b.phase < 2 ? 'sandball' : 'lightning';
+              const pi = RAIN_PROJ.indexOf(wakeProj);
+              b.marks.push(m.x, m.z, 0.72, pi, a.dmg * 0.78, 0);
+              sim.sink.emit({ dim: realm.dim }, ['mk', m.id, m.x, m.z, 0.72]);
+            }
+          }
           for (const q of TG) { if (!m.active) break; const qx = q.body.x - m.x, qy = q.body.y + 0.9 - (m.y + m.h * 0.5), qz = q.body.z - m.z; if (Math.abs(qx) < m.hw + 0.7 && Math.abs(qz) < m.hw + 0.7 && Math.abs(qy) < m.h * 0.5 + 1.2) strike(realm, m, q, a.dmg * dmgMul, 9); }
           b.fxm |= FXM.chargeDust;
         } else if (dash + 1 < dashes) {
-          b.step = (dash + 1) * 2 + 1; b.t = 0; b.openT = 0; aim(); telegraph();
+          b.step = (dash + 1) * 2 + 1; b.t = 0; b.openT = 0;
+          if (isHart) {
+            const nx = dx / (dist || 1), nz = dz / (dist || 1);
+            b.ax = nx; b.ay = 0; b.az = nz; b.lx = p.x + nx * 9.5; b.lz = p.z + nz * 9.5;
+          } else {
+            aim();
+            if (isAbyssal || isFlyDive) { const nx = dx / (dist || 1), nz = dz / (dist || 1); b.lx = p.x + nx * (isFlyDive ? 10 : 9.5); b.lz = p.z + nz * (isFlyDive ? 10 : 9.5); }
+          }
+          telegraph();
           vx = -b.ax * 2.5; vz = -b.az * 2.5;
+          if (isFlyDive) vy = 10;
           realm.sound('growl', 1, 0.55 + (dash + 1) * 0.1, m.x, m.y, m.z);
-        } else { b.openT = 0; end(); }
+        } else { b.openT = 0; end(dashes >= 2 ? 0.28 : 0); }
         break;
       }
       case 'slam': {
-        const waves = a.waves ?? 1;
-        if (b.t < a.windup) { wn = b.t / a.windup; telegraph(); vy = spec.move === 'walk' ? 0 : 7; if (b.step === 0 && spec.move === 'walk') { b.step = 1; m.vy = 13; } if (spec.move !== 'walk') b.step = 1; }
-        else if (b.step === 1) {
-          vy = -22;
+        const waves = a.waves ?? 1, leap = !!a.leap;
+        if (b.t < a.windup) {
+          wn = b.t / a.windup; telegraph();
+          if (b.step === 0) {
+            b.step = 1;
+            if (leap) {
+              const dLeap = Math.min(dist, 16);
+              let lx = dist > 0.5 ? m.x + (dx / dist) * dLeap : p.x, lz = dist > 0.5 ? m.z + (dz / dist) * dLeap : p.z;
+              if (spec.move === 'walk' && walkSpot(w, lx, lz, p.y, m.h) === null) {
+                if (walkSpot(w, p.x, p.z, p.y, m.h) !== null) { lx = p.x; lz = p.z; } else { lx = m.x; lz = m.z; }
+              }
+              b.lx = lx; b.lz = lz;
+            }
+            if (spec.move === 'walk') {
+              realm.sound('growl', 0.9, 0.45, m.x, m.y, m.z);
+              m.vy = leap ? 20 : 13;
+            } else {
+              realm.sound('summon', 0.75, 1.35, m.x, m.y, m.z);
+            }
+          }
+          // pack true locked landing offset + impact radius into normalized [-1, 1] snapshot vector for 3D slamZone reticle
+          const lx = leap ? b.lx : m.x, lz = leap ? b.lz : m.z;
+          b.ax = Math.max(-1, Math.min(1, (lx - m.x) / 24));
+          b.az = Math.max(-1, Math.min(1, (lz - m.z) / 24));
+          b.ay = Math.max(0.15, Math.min(1, a.radius / 16));
+          if (leap) {
+            const gy = floorNear(w, m.x, m.z, p.y), top = roofY(w, m.x, m.z, gy);
+            const hasRoom = m.y + m.h + 1 < top;
+            if (spec.move === 'walk') {
+              if (b.t < a.windup * 0.55 && hasRoom) m.vy = Math.max(m.vy, 19);
+            } else {
+              vy = hasRoom ? 13 : 0;
+            }
+            const ex = b.lx - m.x, ez = b.lz - m.z, el = Math.hypot(ex, ez);
+            const rem = Math.max(0.12, a.windup - b.t);
+            if (el > 0.35) {
+              const hsp = Math.min(24, el / rem);
+              vx = (ex / el) * hsp; vz = (ez / el) * hsp;
+            }
+          } else {
+            vy = spec.move === 'walk' ? 0 : 7;
+          }
+        } else if (b.step === 1) {
+          const lx = leap ? b.lx : m.x, lz = leap ? b.lz : m.z;
+          b.ax = Math.max(-1, Math.min(1, (lx - m.x) / 24));
+          b.az = Math.max(-1, Math.min(1, (lz - m.z) / 24));
+          b.ay = Math.max(0.15, Math.min(1, a.radius / 16));
+          const dropVy = leap ? -34 : -22;
+          vy = dropVy;
+          if (leap) { m.vy = dropVy; m.vx *= 0.65; m.vz *= 0.65; }
           const gy = groundY(w, m.x, m.z, m.y + 2);
-          if ((spec.move === 'walk' && m.onGround) || (spec.move !== 'walk' && m.y <= gy + 0.3) || b.t > a.windup + 1.6) {
-            b.step = 2; b.strike = 1; b.ax = gy; b.ay = b.t; realm.sound('slam', 1, 1, m.x, m.y, m.z);
+          if ((spec.move === 'walk' && m.onGround) || (spec.move !== 'walk' && m.y + vy * dt <= gy + 0.35) || b.t > a.windup + 1.6) {
+            if (spec.move !== 'walk') { m.y = Math.max(gy + 0.1, Math.min(m.y, gy + 0.35)); m.vy = 0; vy = 0; }
+            else { m.vy = 0; }
+            b.step = 2; b.strike = 1; b.ax = gy; b.ay = b.t; realm.sound('slam', 1, leap ? 0.85 : 1, m.x, m.y, m.z);
             realm.burst(BURST.slamRing, m.x, gy + 0.2, m.z, a.radius);
             // each player once, at the impact
             for (const q of TG) {
               if (!m.active) break;
               const qb = q.body, qd = flat(qb.x, qb.z, m.x, m.z);
-              sim.sink.emit({ p: q.slot }, ['k', Math.max(0.2, 0.9 - qd * 0.05)]);
+              sim.sink.emit({ p: q.slot }, ['k', leap ? Math.max(0.25, 0.95 - qd * 0.04) : Math.max(0.2, 0.9 - qd * 0.05)]);
               if (qd < a.radius && Math.abs(qb.y - gy) < 2.6 && qb.onGround) strike(realm, m, q, a.dmg * dmgMul, 10);
             }
             if (a.ring && m.active) for (let i = 0; i < a.ring[1]; i++) { const an = (i / a.ring[1]) * 6.283; shoot(realm, m, a.ring[0], m.x, gy + 0.9, m.z, Math.cos(an), 0, Math.sin(an), a.dmg * 0.7 * dmgMul); }
+            if (a.floorBurn && m.active) {
+              if (b.burnT <= 0) b.burnTick = 0.45;
+              b.burnT = Math.max(b.burnT, a.floorBurn);
+            }
           }
         } else if (b.step >= 2) {
           const done = b.step - 1;
@@ -537,7 +731,7 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
               const off = (done % 2) * (Math.PI / a.ring[1]);
               for (let i = 0; i < a.ring[1]; i++) { const an = (i / a.ring[1]) * 6.283 + off; shoot(realm, m, a.ring[0], m.x, gy + 0.9, m.z, Math.cos(an), 0, Math.sin(an), a.dmg * 0.7 * dmgMul); }
             }
-          } else if (done >= waves && b.t > b.ay + (waves - 1) * 0.25 + 0.35) end();
+          } else if (done >= waves && b.t > b.ay + (waves - 1) * 0.25 + 0.35) end(a.floorBurn ? 0.28 : 0);
         }
         break;
       }
@@ -578,12 +772,15 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
           b.step = 1; realm.sound('summon', 0.8, 0.6, m.x, m.y, m.z);
           const pi = RAIN_PROJ.indexOf(a.proj);
           const mk: ['mk', number, ...number[]] = ['mk', m.id];
-          for (let i = 0; i < a.n; i++) { const an = rnd() * 6.283, r = i === 0 ? 0 : Math.sqrt(rnd()) * a.radius, mx = p.x + Math.cos(an) * r, mz = p.z + Math.sin(an) * r; b.marks.push(mx, mz, 0.85 + i * 0.07, pi, a.dmg); mk.push(mx, mz, 0.85 + i * 0.07); }
+          for (let i = 0; i < a.n; i++) { const an = rnd() * 6.283, r = i === 0 ? 0 : Math.sqrt(rnd()) * a.radius, mx = p.x + Math.cos(an) * r, mz = p.z + Math.sin(an) * r; b.marks.push(mx, mz, 0.85 + i * 0.07, pi, a.dmg, 0); mk.push(mx, mz, 0.85 + i * 0.07); }
           sim.sink.emit({ dim: realm.dim }, mk);
         }
         telegraph();
         // arms go up while the marks gather and come down as the first strike lands
-        if (b.t < WIND.rain) wn = b.t / WIND.rain; else if (b.step === 1) { b.step = 2; b.strike = 1; }
+        if (b.t < WIND.rain) wn = b.t / WIND.rain; else if (b.step === 1) {
+          b.step = 2; b.strike = 1;
+          if (a.floorBurn) { if (b.burnT <= 0) b.burnTick = 0.45; b.burnT = Math.max(b.burnT, a.floorBurn); }
+        }
         if (b.t > 0.9 + a.n * 0.07) end();
         break;
       }
@@ -646,31 +843,82 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
             else { tx = m.x; tz = m.z; gy = m.y - 0.1; }
           }
           m.x = tx; m.z = tz;
-          m.y = gy + (spec.move === 'walk' ? 0.1 : Math.max(0.4, Math.min(2.5, roofY(w, m.x, m.z, gy) - 0.3 - m.h - gy)));
+          m.y = gy + (spec.move === 'walk' ? 0.1 : Math.max(0.4, Math.min(3.4 + b.rage * 1.4, roofY(w, m.x, m.z, gy) - 0.3 - m.h - gy)));
           px = m.x; pz = m.z; m.yaw = Math.atan2(p.x - m.x, p.z - m.z); m.ry = m.yaw; m.tpn++;
           realm.burst(BURST.teleport, m.x, m.y, m.z, m.h);
-        } else { m.scale = Math.min(1, m.scale + dt * 4); if (m.scale >= 1) end(); }
+          const ringAfter = a.ringAfter ?? (m.def.key === 'b_warden' && b.phase >= 1 ? (['wardenorb', 10 + b.phase * 2] as const) : null);
+          if (ringAfter) {
+            b.strike = 1;
+            realm.sound('slam', 0.85, 1.15, m.x, gy, m.z);
+            realm.burst(BURST.slamRing, m.x, gy + 0.2, m.z, 6.5);
+            sim.sink.emit({ dim: realm.dim }, ['k', 0.35]);
+            const sp = 14 + b.rage * 4, ry = Math.max(m.y + 1, p.y + 0.9);
+            const rdy = spec.move === 'walk' ? 0 : Math.max(-0.6, Math.min(0, (p.y + 0.9 - ry) / Math.max(Math.hypot(p.x - m.x, p.z - m.z), 4)));
+            for (let i = 0; i < ringAfter[1]; i++) {
+              const an = (i / ringAfter[1]) * 6.283 + b.orbit;
+              shoot(realm, m, ringAfter[0], m.x, ry, m.z, Math.sin(an), rdy, Math.cos(an), m.def.dmg * 0.72 * dmgMul, sp);
+            }
+          }
+        } else {
+          m.scale = Math.min(1, m.scale + dt * 4);
+          if (m.scale >= 1) { end(); if (m.def.key === 'b_warden' || m.def.key === 'b_hart' || m.def.key === 'b_abyssal' || m.def.key === 'b_seraph') b.cd = 0.15; }
+        }
         break;
       }
       case 'beam': {
+        const beams = a.beams ?? 1;
+        if (spec.move === 'hover') {
+          const gy = floorNear(w, m.x, m.z, p.y), top = roofY(w, m.x, m.z, gy);
+          let ty = Math.max(gy + 4.4 + b.rage * 2.2, p.y + 3.4);
+          if (ty + m.h > top - 0.3) ty = Math.max(gy + 0.4, top - 0.3 - m.h);
+          vy = Math.max(-6, Math.min(8, (ty - m.y) * 2.5));
+        }
         if (b.t < a.windup) {
           wn = b.t / a.windup;
-          if (b.t <= dt * 1.5 || wn < 0.85) { b.ax = dx / cd3; b.ay = cdy / cd3; b.az = dz / cd3; }
+          if (beams > 1) {
+            if (b.t <= dt * 1.5 || wn < 0.75) {
+              const tilt = Math.max(-0.55, Math.min(-0.12, cdy / Math.max(dist, 8)));
+              const horiz = Math.sqrt(Math.max(0.05, 1 - tilt * tilt));
+              const ang0 = Math.atan2(dx, dz) + (beams >= 4 ? Math.PI / beams : 0);
+              b.ax = Math.sin(ang0) * horiz; b.ay = tilt; b.az = Math.cos(ang0) * horiz;
+            }
+          } else if (b.t <= dt * 1.5 || wn < 0.85) { b.ax = dx / cd3; b.ay = cdy / cd3; b.az = dz / cd3; }
           b.fxm |= FXM.sight;
         } else if (b.t < a.windup + a.dur) {
-          wn = 1; if (b.step === 0) { b.strike = 1; realm.sound('magic', 0.85, 0.45, m.x, m.y, m.z); sim.sink.emit({ dim: realm.dim }, ['k', 0.32]); }
-          // the beam swings toward the player at a limited rate, so strafing beats it
-          const k = Math.min(1, dt * 1.45), tx = dx / cd3, ty = cdy / cd3, tz = dz / cd3;
-          b.ax += (tx - b.ax) * k; b.ay += (ty - b.ay) * k; b.az += (tz - b.az) * k;
-          const l = Math.hypot(b.ax, b.ay, b.az) || 1; b.ax /= l; b.ay /= l; b.az /= l;
-          const n = Math.floor((b.t - a.windup) / 0.045);
-          while (b.step <= n) {
-            shoot(realm, m, a.proj, cx, cy, cz, b.ax, b.ay, b.az, a.dmg * dmgMul, 44, 'loose');
-            if (b.step > 0 && b.step % 6 === 0) sim.sink.emit({ dim: realm.dim }, ['k', 0.14]);
-            b.step++;
+          wn = 1; if (b.step === 0) { b.strike = 1; realm.sound('magic', 0.85, 0.45, m.x, m.y, m.z); sim.sink.emit({ dim: realm.dim }, ['k', beams > 1 ? 0.38 : 0.32]); }
+          if (beams > 1) {
+            const spinDir = b.phase % 2 === 1 ? 1 : -1;
+            const spinRate = beams >= 6 ? 0.62 + b.rage * 0.36 : 0.75 + b.rage * 0.45;
+            const ang = Math.atan2(b.ax, b.az) + dt * spinRate * spinDir;
+            const targetTilt = Math.max(-0.55, Math.min(-0.1, cdy / Math.max(dist, 9)));
+            const ay = b.ay + (targetTilt - b.ay) * Math.min(1, dt * 2.5);
+            const horiz = Math.sqrt(Math.max(0.05, 1 - ay * ay));
+            b.ax = Math.sin(ang) * horiz; b.ay = ay; b.az = Math.cos(ang) * horiz;
+            const stepGap = beams >= 6 ? 0.1 : beams >= 4 ? 0.085 : 0.065;
+            const n = Math.floor((b.t - a.windup) / stepGap);
+            while (b.step <= n) {
+              const baseAng = Math.atan2(b.ax, b.az), h = Math.hypot(b.ax, b.az) || 1;
+              for (let bi = 0; bi < beams; bi++) {
+                const ban = baseAng + (bi / beams) * 6.2831853;
+                shoot(realm, m, a.proj, cx, cy, cz, Math.sin(ban) * h, b.ay, Math.cos(ban) * h, a.dmg * dmgMul, 44, 'loose');
+              }
+              if (b.step > 0 && b.step % 6 === 0) sim.sink.emit({ dim: realm.dim }, ['k', 0.16]);
+              b.step++;
+            }
+          } else {
+            // the beam swings toward the player at a limited rate, so strafing beats it
+            const k = Math.min(1, dt * 1.45), tx = dx / cd3, ty = cdy / cd3, tz = dz / cd3;
+            b.ax += (tx - b.ax) * k; b.ay += (ty - b.ay) * k; b.az += (tz - b.az) * k;
+            const l = Math.hypot(b.ax, b.ay, b.az) || 1; b.ax /= l; b.ay /= l; b.az /= l;
+            const n = Math.floor((b.t - a.windup) / 0.045);
+            while (b.step <= n) {
+              shoot(realm, m, a.proj, cx, cy, cz, b.ax, b.ay, b.az, a.dmg * dmgMul, 44, 'loose');
+              if (b.step > 0 && b.step % 6 === 0) sim.sink.emit({ dim: realm.dim }, ['k', 0.14]);
+              b.step++;
+            }
           }
           if (rnd() < dt * 9) realm.sound('magic', 0.55, 0.5, m.x, m.y, m.z);
-        } else end();
+        } else end(0.28);
         break;
       }
       case 'burrow': {
@@ -681,11 +929,21 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
           const ex = p.x - m.x, ez = p.z - m.z, el = Math.hypot(ex, ez) || 1;
           vx = (ex / el) * Math.min(22, el * 7); vz = (ez / el) * Math.min(22, el * 7); vy = (gy - 7 - m.y) * 5;
           b.fxm |= FXM.burrowDust;
-          if (b.step === 0 && b.t > 1.2) { b.step = 1; realm.sound('growl', 1, 0.4, m.x, gy, m.z); sim.sink.emit({ p: pl.slot }, ['k', 0.25]); }
-        } else if (b.t < 2.35) {
-          vy = b.t < 1.95 ? 30 : -7; b.openT = 1; m.yaw += dt * 3.5;
+          if (b.step === 0 && b.t > 1.2) {
+            b.step = 1; b.auxT = 0;
+            if (el > 0.4) { b.ax = ex / el; b.az = ez / el; } else { b.ax = Math.cos(b.orbit); b.az = Math.sin(b.orbit); }
+            b.ay = 0;
+            realm.sound('growl', 1, 0.4, m.x, gy, m.z); sim.sink.emit({ p: pl.slot }, ['k', 0.25]);
+          }
+        } else if (b.t < 2.85) {
+          const arcHoriz = Math.hypot(b.ax, b.az) > 0.1;
+          const fx = arcHoriz ? b.ax : Math.cos(b.orbit), fz = arcHoriz ? b.az : Math.sin(b.orbit);
+          vx = fx * 14; vz = fz * 14;
+          vy = b.t < 2.25 ? 36 : -30;
+          b.openT = 1; m.yaw = Math.atan2(vx, vz);
           if (b.step === 1 && m.y > gy - 1) {
-            b.step = 2; b.strike = 1; realm.sound('slam', 1, 1.2, m.x, gy, m.z); sim.sink.emit({ p: pl.slot }, ['k', 0.58]);
+            b.step = 2; b.strike = 1; m.vy = Math.max(m.vy, 36);
+            realm.sound('slam', 1, 1.2, m.x, gy, m.z); sim.sink.emit({ p: pl.slot }, ['k', 0.58]);
             if (m.def.key === 'b_maw' && sim.codex.broughtUp(realm, m, 'dune_mite')) sim.codex.eightOnce('b_maw');
             realm.burst(BURST.eruption, m.x, gy + 0.3, m.z);
             if (a.ring) {
@@ -696,8 +954,368 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
               }
             }
           }
+          if (b.step >= 2 && m.y > gy + 5) {
+            b.auxT += dt;
+            if (b.auxT >= 0.15) {
+              b.auxT -= 0.15;
+              for (let k = 0; k < 2; k++) {
+                const rdx = p.x - m.x + (rnd() - 0.5) * 7, rdy = p.y + 0.8 - m.y, rdz = p.z - m.z + (rnd() - 0.5) * 7;
+                const rl = Math.hypot(rdx, rdy, rdz) || 1;
+                shoot(realm, m, 'sandball', m.x, m.y, m.z, rdx / rl, rdy / rl, rdz / rl, a.dmg * 0.55 * dmgMul, 19);
+              }
+              realm.sound('shoot', 0.5, 0.8, m.x, m.y, m.z);
+            }
+          }
+          if (b.step === 2 && b.t >= 2.25 && m.y <= gy + 0.8) {
+            b.step = 3;
+            realm.sound('slam', 0.9, 0.9, m.x, gy, m.z);
+            realm.burst(BURST.eruption, m.x, gy + 0.3, m.z);
+            sim.sink.emit({ p: pl.slot }, ['k', 0.4]);
+          }
           for (const q of TG) if (m.active && Math.abs(q.body.x - m.x) < 1.9 && Math.abs(q.body.z - m.z) < 1.9 && Math.abs(q.body.y - m.y) < 3.2) strike(realm, m, q, a.dmg * dmgMul, 10);
         } else { b.openT = 0.3; end(); }
+        break;
+      }
+      case 'vortex': {
+        const gy = floorNear(w, m.x, m.z, p.y);
+        b.ay = Math.min(1, a.radius / 24);
+        b.orbit += dt * (b.t < 0.65 ? 2.8 : 4.8);
+        b.ax = Math.cos(b.orbit * 2); b.az = Math.sin(b.orbit * 2);
+        if (b.t < 0.65) {
+          wn = b.t / 0.65; telegraph();
+          if (b.step === 0) {
+            b.step = 1; b.auxT = 0; b.lx = p.x; b.lz = p.z;
+            realm.sound('roar', 0.85, 1.35, m.x, m.y, m.z);
+          }
+          const tx = b.lx + Math.cos(b.orbit) * 3.2, tz = b.lz + Math.sin(b.orbit) * 3.2, ty = gy + 7.5;
+          const ex = tx - m.x, ey = ty - m.y, ez = tz - m.z, el = Math.hypot(ex, ey, ez) || 1, sp = Math.min(speed * 1.4, el * 3);
+          vx = (ex / el) * sp; vy = (ey / el) * sp; vz = (ez / el) * sp;
+          m.yaw = Math.atan2(vx, vz);
+        } else if (b.t < 0.65 + a.dur) {
+          wn = 1; b.fxm |= FXM.telegraph;
+          if (b.step === 1) {
+            b.step = 2; b.strike = 1;
+            realm.sound('thunder', 0.9, 1.25, m.x, m.y, m.z);
+            realm.burst(BURST.slamRing, m.x, gy + 0.3, m.z, a.radius * 0.6);
+            sim.sink.emit({ dim: realm.dim }, ['k', 0.42]);
+          }
+          // tight violent spiral flight above the cyclone eye
+          const tx = b.lx + Math.cos(b.orbit) * 2.2, tz = b.lz + Math.sin(b.orbit) * 2.2, ty = gy + 6.5 + Math.sin(b.t * 4) * 0.8;
+          const ex = tx - m.x, ey = ty - m.y, ez = tz - m.z, el = Math.hypot(ex, ey, ez) || 1, sp = Math.min(speed * 1.5, el * 4);
+          vx = (ex / el) * sp; vy = (ey / el) * sp; vz = (ez / el) * sp;
+          m.yaw = Math.atan2(vx, vz);
+          // real suction physics pulling players within a.radius into the spinning cyclone funnel
+          for (const q of TG) {
+            const qb = q.body, qdx = m.x - qb.x, qdz = m.z - qb.z, d = Math.hypot(qdx, qdz);
+            if (d > 0.6 && d < a.radius) {
+              const nx = qdx / d, nz = qdz / d;
+              const f = (1 - d / a.radius) * 0.65 + 0.35;
+              const pullF = a.pull * f * dt;
+              qb.kbx += (nx - nz * 0.28) * pullF;
+              qb.kbz += (nz + nx * 0.28) * pullF;
+              if (d < a.radius * 0.45 && qb.onGround && qb.vy < 3.5) qb.vy += 4.2 * dt;
+              q.speedBudget = Math.max(q.speedBudget, Math.min(q.speedBudget + pullF * 0.5, 16));
+            }
+          }
+          // curved swirling wind-blade bursts every 0.26s + eye-of-cyclone crush
+          b.auxT += dt;
+          if (b.auxT >= 0.26) {
+            b.auxT -= 0.26;
+            const nBlades = 4 + (b.phase >= 2 ? 2 : b.phase >= 1 ? 1 : 0);
+            const base = b.orbit * 2.2;
+            for (let i = 0; i < nBlades; i++) {
+              const an = base + (i / nBlades) * 6.2831853;
+              const sx = m.x + Math.cos(an) * 1.8, sz = m.z + Math.sin(an) * 1.8;
+              const fang = an + 0.52;
+              shoot(realm, m, a.proj, sx, flatY, sz, Math.cos(fang), flatDy * 0.7, Math.sin(fang), a.dmg * dmgMul, 18 + b.rage * 4);
+            }
+            realm.sound('shoot', 0.5, 1.35, m.x, m.y, m.z);
+            if ((b.step & 1) === 0) {
+              sim.sink.emit({ dim: realm.dim }, ['k', 0.14]);
+              for (const q of TG) {
+                if (!m.active) break;
+                if (flat(q.body.x, q.body.z, m.x, m.z) < 2.6) strike(realm, m, q, a.dmg * 0.75 * dmgMul, 4, 'weight');
+              }
+            }
+            b.step++;
+          }
+        } else end(0.2);
+        break;
+      }
+      case 'lanceWall': {
+        const waves = a.waves ?? 1, wave = Math.floor(b.step / 64), sub = b.step % 64;
+        if (sub === 0) {
+          // summon a.n floating prism-lance gates in a high-altitude crescent around the player
+          const tx = p.x, ty = p.y + 1.0, tz = p.z;
+          const baseAng = Math.atan2(m.z - p.z, m.x - p.x) + ((wave & 1) === 0 ? 0.55 : -0.55);
+          b.aux.length = 0;
+          const mk: ['mk', number, ...number[]] = ['mk', m.id];
+          for (let i = 0; i < a.n; i++) {
+            const u = a.n === 1 ? 0.5 : i / (a.n - 1);
+            const an = baseAng + (u - 0.5) * 2.3;
+            const rad = 11.5 + Math.sin(u * Math.PI) * 2.5;
+            const ox = tx + Math.cos(an) * rad, oz = tz + Math.sin(an) * rad;
+            const oy = p.y + 4.2 + Math.sin(u * Math.PI) * 2.8;
+            const ldx = tx - ox, ldy = ty - oy, ldz = tz - oz, ll = Math.hypot(ldx, ldy, ldz) || 1;
+            b.aux.push(ox, oy, oz, ldx / ll, ldy / ll, ldz / ll);
+            mk.push(ox, oz, 0.65 + i * 0.04);
+            realm.burst(BURST.puff, ox, oy, oz, 5, (i & 1) ? 0x5ef4ff : 0xff70d8);
+          }
+          sim.sink.emit({ dim: realm.dim }, mk);
+          realm.sound('magic', 0.88, 1.35 + wave * 0.16, m.x, m.y, m.z);
+          realm.sound('bell', 0.35, 1.85 + wave * 0.2, m.x, m.y, m.z);
+          b.ax = dx / d3; b.ay = dy / d3; b.az = dz / d3;
+          b.step = wave * 64 + 1;
+        }
+        if (b.t < 0.65) {
+          wn = b.t / 0.65; telegraph();
+        } else {
+          wn = 1;
+          const fired = Math.max(0, (b.step % 64) - 1);
+          const want = Math.min(a.n, Math.floor((b.t - 0.65) / 0.04) + 1);
+          for (let f = fired; f < want; f++) {
+            const o = f * 6;
+            if (o + 5 < b.aux.length) {
+              const ox = b.aux[o], oy = b.aux[o + 1], oz = b.aux[o + 2];
+              shoot(realm, m, a.proj, ox, oy, oz, b.aux[o + 3], b.aux[o + 4], b.aux[o + 5], a.dmg * dmgMul, 28);
+              realm.burst(BURST.puff, ox, oy, oz, 4, 0xffffff);
+              if (f === 0) { b.strike = 1; sim.sink.emit({ dim: realm.dim }, ['k', 0.22]); }
+              if ((f & 1) === 0) realm.sound('magic', 0.55, 1.5 + f * 0.04, ox, oy, oz);
+            }
+            b.step = wave * 64 + 1 + (f + 1);
+          }
+          if ((b.step % 64) - 1 >= a.n && b.t >= 0.65 + a.n * 0.04 + 0.24) {
+            if (wave + 1 < waves) { b.step = (wave + 1) * 64; b.t = 0; }
+            else end(0.18);
+          }
+        }
+        break;
+      }
+      case 'crossGrid': {
+        const waves = a.waves ?? 1, waveGap = 0.72, delay = 0.68;
+        telegraph();
+        wn = Math.min(1, b.t / 0.55);
+        if (b.step < waves && b.t >= 0.25 + b.step * waveGap) {
+          const wv = b.step, s = a.spacing, pi = RAIN_PROJ.indexOf(a.proj);
+          const mk: ['mk', number, ...number[]] = ['mk', m.id];
+          const addNode = (mx: number, mz: number): void => {
+            b.marks.push(mx, mz, delay, pi, a.dmg, HARM_LOOSE);
+            mk.push(mx, mz, delay);
+          };
+          if (wv === 2) {
+            // Wave 3 grand orthogonal cross-hatch (10 nodes) centered on player
+            for (const k of [-1.5, -0.5, 0.5, 1.5]) { addNode(p.x + k * s, p.z); addNode(p.x, p.z + k * s); }
+            addNode(p.x - s, p.z - s); addNode(p.x + s, p.z + s);
+          } else if ((wv & 1) === 0) {
+            // Crisp X-aligned laser rows with geometric checkerboard safe pockets (8 nodes)
+            for (const k of [-1.5, -0.5, 0.5, 1.5]) addNode(p.x + k * s, p.z);
+            for (const k of [-1, 1]) { addNode(p.x + k * s, p.z - s); addNode(p.x + k * s, p.z + s); }
+          } else {
+            // Rotated 90-deg Z-aligned laser columns with geometric checkerboard safe pockets (8 nodes)
+            for (const k of [-1.5, -0.5, 0.5, 1.5]) addNode(p.x, p.z + k * s);
+            for (const k of [-1, 1]) { addNode(p.x - s, p.z + k * s); addNode(p.x + s, p.z + k * s); }
+          }
+          sim.sink.emit({ dim: realm.dim }, mk);
+          b.ax = (wv & 1) === 0 ? 1 : 0; b.az = (wv & 1) === 0 ? 0 : 1; b.ay = Math.min(1, s / 8);
+          b.strike = 1;
+          realm.sound('magic', 0.85, 1.15 + wv * 0.22, m.x, m.y, m.z);
+          realm.sound('bell', 0.36, 1.6 + wv * 0.24, m.x, m.y, m.z);
+          sim.sink.emit({ dim: realm.dim }, ['k', 0.2]);
+          b.step++;
+        }
+        if (b.step >= waves && b.t >= 0.25 + (waves - 1) * waveGap + 0.85) end(0.15);
+        break;
+      }
+      case 'gravityWell': {
+        const gy = floorNear(w, m.x, m.z, p.y);
+        b.ay = Math.min(1, a.radius / 24);
+        vy = Math.max(-4, Math.min(4, (gy + 3.4 - m.y) * 2.5));
+        if (b.t < 1.35) {
+          wn = b.t / 1.35; telegraph();
+          b.ax = Math.cos(b.t * 6); b.az = Math.sin(b.t * 6);
+          if (b.step === 0) {
+            b.step = 1; b.auxT = 0;
+            realm.sound('portal', 1, 0.55, m.x, m.y, m.z);
+            realm.sound('roar', 0.85, 0.45, m.x, m.y, m.z);
+            sim.sink.emit({ dim: realm.dim }, ['k', 0.35]);
+          }
+          // violent black-hole suction pulling every player within a.radius inward
+          for (const q of TG) {
+            const qb = q.body, qdx = m.x - qb.x, qdz = m.z - qb.z, d = Math.hypot(qdx, qdz);
+            if (d > 0.75 && d < a.radius) {
+              const f = ((1 - d / a.radius) * 0.55 + 0.45) * (0.65 + 0.75 * wn);
+              const pullF = a.pull * f * dt;
+              qb.kbx += (qdx / d) * pullF;
+              qb.kbz += (qdz / d) * pullF;
+              q.speedBudget = Math.max(q.speedBudget, Math.min(q.speedBudget + pullF * 0.5, 18));
+            }
+          }
+          // orbiting violet moonblade rings spiraling inward toward the singularity
+          b.auxT += dt;
+          if (b.auxT >= 0.32) {
+            b.auxT -= 0.32;
+            const rRing = Math.min(a.radius * 0.72, 12.5), base = b.t * 3.1;
+            for (let i = 0; i < 6; i++) {
+              const an = base + (i / 6) * 6.2831853;
+              const sx = m.x + Math.cos(an) * rRing, sz = m.z + Math.sin(an) * rRing;
+              const inAng = an + Math.PI + 0.38;
+              shoot(realm, m, a.proj, sx, flatY, sz, Math.cos(inAng), 0, Math.sin(inAng), a.dmg * 0.55 * dmgMul, 15, 'loose');
+            }
+            realm.sound('magic', 0.65, 0.42 + wn * 0.35, m.x, m.y, m.z);
+          }
+        } else if (b.step === 1) {
+          // massive gravity-reversal detonation!
+          b.step = 2; b.strike = 1;
+          realm.sound('slam', 1, 0.5, m.x, m.y, m.z);
+          realm.sound('thunder', 0.9, 0.55, m.x, m.y, m.z);
+          realm.burst(BURST.slamRing, m.x, gy + 0.5, m.z, a.radius * 0.75);
+          sim.sink.emit({ dim: realm.dim }, ['k', 0.9]);
+          const killR = a.radius * 0.55;
+          for (const q of TG) {
+            if (!m.active) break;
+            const qb = q.body, qd = flat(qb.x, qb.z, m.x, m.z);
+            if (qd < killR && Math.abs(qb.y - m.y) < 8) {
+              strike(realm, m, q, a.dmg * dmgMul, 16, 'loose');
+              const nx = qd > 0.1 ? (qb.x - m.x) / qd : 1, nz = qd > 0.1 ? (qb.z - m.z) / qd : 0;
+              qb.kbx += nx * 16; qb.kbz += nz * 16;
+            }
+          }
+          if (m.active) {
+            const sp = 20 + b.rage * 4;
+            for (let i = 0; i < 20; i++) {
+              const an = (i / 20) * 6.2831853 + b.orbit;
+              const elev = (i & 1) ? 0.14 : flatDy;
+              shoot(realm, m, a.proj, m.x, flatY, m.z, Math.cos(an), elev, Math.sin(an), a.dmg * 0.72 * dmgMul, sp, 'loose');
+            }
+          }
+        } else if (b.t >= 1.85) end(0.32);
+        break;
+      }
+      case 'voidRifts': {
+        const riftGap = 0.42;
+        if (b.t < 0.35) { wn = b.t / 0.35; telegraph(); }
+        else {
+          if (b.step < a.count) { wn = 0.8; telegraph(); }
+          if (b.step < a.count && b.t >= 0.35 + b.step * riftGap) {
+            const r = b.step;
+            const baseAng = Math.atan2(dz, dx) + ((r & 1) ? 1.1 : -1.1) + (r - 1) * 0.38;
+            const sx = Math.cos(baseAng), sz = Math.sin(baseAng), pxN = -sz, pzN = sx;
+            b.ax = sx; b.ay = 0; b.az = sz; b.strike = 1;
+            realm.sound('growl', 0.9, 1.55 + r * 0.12, p.x, p.y, p.z);
+            realm.sound('magic', 0.72, 0.75 + r * 0.1, m.x, m.y, m.z);
+            const pi = RAIN_PROJ.indexOf(a.proj), delay = 0.56;
+            const mk: ['mk', number, ...number[]] = ['mk', m.id];
+            for (let k = 0; k < 4; k++) {
+              const off = -6 + k * 4;
+              const rx = p.x + sx * off, rz = p.z + sz * off;
+              b.marks.push(rx, rz, delay, pi, a.dmg, HARM_EDGE);
+              mk.push(rx, rz, delay);
+              const ry = Math.max(floorNear(w, rx, rz, p.y) + 1.0, p.y + 0.9);
+              shoot(realm, m, a.proj, rx, ry, rz, pxN, 0, pzN, a.dmg * 0.68 * dmgMul, 19 + b.rage * 3, 'edge');
+              shoot(realm, m, a.proj, rx, ry, rz, -pxN, 0, -pzN, a.dmg * 0.68 * dmgMul, 19 + b.rage * 3, 'edge');
+            }
+            sim.sink.emit({ dim: realm.dim }, mk);
+            sim.sink.emit({ dim: realm.dim }, ['k', 0.28]);
+            b.step++;
+          }
+          if (b.step >= a.count && b.t >= 0.35 + (a.count - 1) * riftGap + 0.65) end(0.2);
+        }
+        break;
+      }
+      case 'judgementPillars': {
+        const gy = floorNear(w, m.x, m.z, p.y);
+        vy = Math.max(-5, Math.min(6, (gy + 4.8 - m.y) * 2.5));
+        if (b.t < 0.55) {
+          wn = b.t / 0.55; telegraph();
+          if (b.step === 0) {
+            const nx = dist > 0.2 ? dx / dist : Math.sin(m.yaw), nz = dist > 0.2 ? dz / dist : Math.cos(m.yaw);
+            const startD = Math.max(3, dist - Math.floor(a.count * 0.55) * 4);
+            b.ax = nx; b.ay = 0; b.az = nz;
+            b.lx = m.x + nx * startD; b.lz = m.z + nz * startD;
+            realm.sound('horn', 0.9, 1.1, m.x, m.y, m.z);
+            b.step = 1;
+          }
+        } else {
+          const wave = b.step - 1;
+          if (wave < a.count) { wn = 0.9; telegraph(); }
+          if (wave < a.count && b.t >= 0.55 + wave * 0.24) {
+            const fwdX = b.ax, fwdZ = b.az, latX = -fwdZ, latZ = fwdX;
+            const rowX = b.lx + fwdX * (wave * 4), rowZ = b.lz + fwdZ * (wave * 4);
+            const gapIdx = Math.floor(rnd() * 4) + 1;
+            const pi = RAIN_PROJ.indexOf(a.proj), delay = 0.62;
+            const mk: ['mk', number, ...number[]] = ['mk', m.id];
+            for (let s = 0; s < 6; s++) {
+              if (s === gapIdx) continue;
+              const lat = (s - 2.5) * 3.2;
+              const mx = rowX + latX * lat, mz = rowZ + latZ * lat;
+              b.marks.push(mx, mz, delay, pi, a.dmg, HARM_FIRE);
+              mk.push(mx, mz, delay);
+            }
+            sim.sink.emit({ dim: realm.dim }, mk);
+            b.strike = 1;
+            realm.sound('slam', 0.68, 1.35 + wave * 0.08, rowX, p.y, rowZ);
+            sim.sink.emit({ dim: realm.dim }, ['k', 0.24]);
+            b.step++;
+          }
+          if (b.step > a.count && b.t >= 0.55 + (a.count - 1) * 0.24 + 0.72) end(0.24);
+        }
+        break;
+      }
+      case 'solarOrbital': {
+        if (b.t < 0.55) {
+          wn = b.t / 0.55; telegraph();
+          b.ax = dx / d3; b.ay = dy / d3; b.az = dz / d3;
+        } else {
+          if (b.step < a.count) { wn = 0.85; telegraph(); }
+          if (b.step < a.count && b.t >= 0.55 + b.step * 0.36) {
+            const idx = b.step, side = (idx - (a.count - 1) * 0.5) * 2.6;
+            const rx = -dz / (dist || 1), rz = dx / (dist || 1);
+            const ox = cx + rx * side, oy = cy + 2.2, oz = cz + rz * side;
+            const tdx = p.x - ox, tdy = p.y + 2.0 - oy, tdz = p.z - oz, tl = Math.hypot(tdx, tdy, tdz) || 1;
+            const base = Math.atan2(tdx, tdz), pitchY = tdy / tl, ch = Math.cos(Math.asin(Math.max(-0.9, Math.min(0.9, pitchY))));
+            for (let k = -1; k <= 1; k++) {
+              const an = base + k * 0.14;
+              shoot(realm, m, a.proj, ox, oy, oz, Math.sin(an) * ch, pitchY, Math.cos(an) * ch, a.dmg * 0.65 * dmgMul, 14, 'fire');
+            }
+            b.aux.push(ox, oy, oz, 0.9, a.dmg);
+            b.strike = 1;
+            realm.sound('summon', 0.85, 1.35 + idx * 0.1, ox, oy, oz);
+            realm.burst(BURST.puff, ox, oy, oz, 8, 0xffd27a);
+            b.step++;
+          }
+          // update slow-tracking solar flare cores and detonate in high-altitude airbursts at 0.9s
+          for (let i = 0; i < b.aux.length; i += 5) {
+            let sx = b.aux[i], sy = b.aux[i + 1], sz = b.aux[i + 2];
+            const tx = p.x - sx, ty = p.y + 2.2 - sy, tz = p.z - sz, tl = Math.hypot(tx, ty, tz) || 1;
+            const stepD = Math.min(tl, (9.5 + b.rage * 2.5) * dt);
+            sx += (tx / tl) * stepD; sy += (ty / tl) * stepD; sz += (tz / tl) * stepD;
+            b.aux[i] = sx; b.aux[i + 1] = sy; b.aux[i + 2] = sz;
+            b.aux[i + 3] -= dt;
+            if (i === 0) { const al = Math.hypot(sx - m.x, sy - m.y, sz - m.z) || 1; b.ax = (sx - m.x) / al; b.ay = (sy - m.y) / al; b.az = (sz - m.z) / al; }
+            if (rnd() < dt * 8) realm.burst(BURST.puff, sx, sy, sz, 3, 0xffb838);
+            if (b.aux[i + 3] <= 0) {
+              const bdmg = b.aux[i + 4];
+              realm.sound('slam', 0.9, 1.2, sx, sy, sz);
+              realm.burst(BURST.slamRing, sx, sy, sz, 7.5);
+              realm.burst(BURST.puff, sx, sy, sz, 10, 0xfff0a0);
+              sim.sink.emit({ dim: realm.dim }, ['k', 0.36]);
+              const sp = 18 + b.rage * 4;
+              for (let k = 0; k < 10; k++) {
+                const an = (k / 10) * 6.2831853 + b.orbit;
+                const elev = (k & 1) ? 0.22 : -0.18;
+                shoot(realm, m, a.proj, sx, sy, sz, Math.cos(an), elev, Math.sin(an), bdmg * 0.72 * dmgMul, sp, 'fire');
+              }
+              for (const q of TG) {
+                if (!m.active) break;
+                const qb = q.body;
+                if (Math.hypot(qb.x - sx, qb.y + 0.9 - sy, qb.z - sz) < 4.2) strike(realm, m, q, bdmg * dmgMul, 11, 'fire');
+              }
+              b.aux.splice(i, 5); i -= 5;
+              if (!m.active) break;
+            }
+          }
+          if (b.step >= a.count && b.aux.length === 0 && b.t >= 0.55 + (a.count - 1) * 0.36 + 1.05) end(0.24);
+        }
         break;
       }
     }
@@ -755,6 +1373,7 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
     let yr = m.yaw - b.lyaw; yr -= Math.round(yr / 6.2832) * 6.2832;
     rl = Math.max(-0.7, Math.min(0.7, (-yr / dt) * 0.35));
   } else if (spec.move === 'hover' && a && a.t === 'charge') pt = b.step % 2 === 1 ? 0.15 : -0.3;
+  else if (a && a.t === 'slam' && a.leap) pt = b.t < a.windup ? -0.25 : b.step === 1 ? 0.45 : 0;
   b.lyaw = m.yaw;
   b.pitch += (pt - b.pitch) * Math.min(1, dt * 8); b.roll += (rl - b.roll) * Math.min(1, dt * 4);
   if (b.strike === 1 && spec.castSound && a && a.t !== 'volley' && a.t !== 'charge' && time - b.sndT > 1.2) { b.sndT = time; realm.sound(spec.castSound, 0.4, 1, m.x, m.y, m.z); }

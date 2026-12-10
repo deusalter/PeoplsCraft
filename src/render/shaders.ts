@@ -746,13 +746,41 @@ uniform vec3 uFlashColor;
 uniform float uUnder;
 uniform float uLetterbox;
 uniform float uTime;
+uniform float uCineBar;
+uniform float uChroma;
+uniform float uCineVig;
 vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main() {
+  // Animated 2.39:1 widescreen letterbox bars during real-time cutscenes
+  if (uCineBar > 0.001) {
+    float edge = min(vUv.y, 1.0 - vUv.y);
+    if (edge < uCineBar) {
+      float rim = smoothstep(uCineBar - 0.003, uCineBar, edge) * 0.22;
+      gl_FragColor = vec4(vec3(rim * 0.85, rim * 0.78, rim * 0.68), 1.0);
+      return;
+    }
+  }
   // a slow refraction wobble while the camera is under water
   vec2 uv = vUv + uUnder * 0.0025 * vec2(sin(vUv.y * 40.0 + uTime * 2.0), cos(vUv.x * 36.0 + uTime * 1.7));
-  vec3 c = texture(tScene, uv).rgb;
-  c += texture(tBloom, uv).rgb * uBloom;
+  vec3 c;
+  if (uChroma > 0.001) {
+    // Radial chromatic aberration shockwave for boss roars, world fractures, and phase breaks
+    vec2 d = uv - 0.5;
+    float r2 = dot(d, d);
+    vec2 off = d * (uChroma * 0.028 * (0.4 + r2 * 2.4));
+    c.r = texture(tScene, clamp(uv + off, 0.001, 0.999)).r;
+    c.g = texture(tScene, uv).g;
+    c.b = texture(tScene, clamp(uv - off, 0.001, 0.999)).b;
+    c += vec3(
+      texture(tBloom, clamp(uv + off * 1.3, 0.001, 0.999)).r,
+      texture(tBloom, uv).g,
+      texture(tBloom, clamp(uv - off * 1.3, 0.001, 0.999)).b
+    ) * uBloom;
+  } else {
+    c = texture(tScene, uv).rgb;
+    c += texture(tBloom, uv).rgb * uBloom;
+  }
   c *= uExposure * uTint;
   if (uTonemap > 0.5) {
     // part per-channel curve, part luminance-only, so a saturated dusk horizon and emissives keep their hue
@@ -763,7 +791,7 @@ void main() {
   float l = dot(c, vec3(0.299, 0.587, 0.114));
   c = mix(vec3(l), c, uSat);
   vec2 q = vUv - 0.5;
-  c *= 1.0 - (uVignette + uUnder * 0.15) * smoothstep(0.35, 0.95, dot(q, q) * 2.2);
+  c *= 1.0 - (uVignette + uCineVig + uUnder * 0.15) * smoothstep(0.32, 0.95, dot(q, q) * 2.2);
   c = mix(c, uFlashColor, uFlash);
   if (uLetterbox > 0.001) {
     float edge = min(vUv.y, 1.0 - vUv.y);

@@ -12,7 +12,53 @@ import type { World } from '../world/world';
 import { peopleLine } from './peopletext';
 import type { Session } from './session';
 
-export interface FxHost { audio: GameAudio; particles: Particles; hud: PlayHud; player: Player; world: World; ents: { mob(id: number): { x: number; y: number; z: number; h: number } | null }; gfx?: { flash: number; setFlash?: (amount: number, colorHex?: number) => void }; onDomain?(domainId: number, x: number, y: number, z: number, yaw: number, dur?: number): void; onPedestal?(x: number, y: number, z: number, itemKey: string): void; onMoonsword?(mobId: number, phase: number, atkState: number, x: number, y: number, z: number, yaw: number, hp: number, maxHp: number): void; onTempest?(mobId: number, phase: number, atkState: number, x: number, y: number, z: number, yaw: number, hp: number, maxHp: number): void; onSolar?(mobId: number, phase: number, atkState: number, x: number, y: number, z: number, yaw: number, hp: number, maxHp: number): void; onUlt?(kind: number, x: number, y: number, z: number, dx: number, dz: number, color: number, slot?: number): void; onRes?(charge: number): void; onStarfall?(kind: number, x: number, y: number, z: number, big: boolean): void; onZiplinePost?(on: boolean, x: number, y: number, z: number): void; onZiplineRide?(ax: number, ay: number, az: number, bx: number, by: number, bz: number): void; onHeavyArt?(kind: string, x: number, y: number, z: number, dx: number, dy: number, dz: number, color: number, scale: number): void; onActiveSkill?(skillKey: string, x: number, y: number, z: number, dx: number, dy: number, dz: number, color: number): void; onSkillSync?(equipped: string, count: number, cd: number): void; onReaction?(kind: string, x: number, y: number, z: number, color: number): void; onIntro?(style: string, x: number, y: number, z: number, dx: number, dy: number, dz: number, color: number): void; onConcerto?(charge: number): void; onAwakening?(act: number, done: number, total: number, next: string): void }
+export interface BossVfxApi {
+  dome(x: number, y: number, z: number, maxRadius: number, color: number, dur?: number, coreColor?: number): void;
+  ring(x: number, y: number, z: number, maxRadius: number, color: number, dur?: number): void;
+  bolt(x: number, y: number, z: number, color: number, height?: number, width?: number, dur?: number): void;
+  fissures(x: number, y: number, z: number, color: number, accent: number, lines?: number, length?: number): void;
+  hazard?(x: number, y: number, z: number, radius: number, color: number, accent: number): void;
+  dashLane?(x: number, y: number, z: number, dx: number, dy: number, dz: number, length: number, width: number, color: number, progress: number): void;
+  slamZone?(x: number, y: number, z: number, radius: number, color: number, progress: number): void;
+  vortex?(x: number, y: number, z: number, radius: number, color: number, progress: number): void;
+  singularity?(x: number, y: number, z: number, radius: number, color: number, progress: number): void;
+  rift?(x: number, y: number, z: number, yaw: number, length: number, color: number, progress: number): void;
+}
+
+export interface FxHost {
+  audio: GameAudio; particles: Particles; hud: PlayHud; player: Player; world: World;
+  ents: {
+    mob(id: number): { x: number; y: number; z: number; h: number } | null;
+    boss?(): { def: { key: string } } | null;
+  };
+  gfx?: {
+    flash: number;
+    setFlash?: (amount: number, colorHex?: number) => void;
+    bossVfx?: BossVfxApi;
+    pulseEffect?(flash: number, chroma?: number): void;
+  };
+  onHit?(crit: boolean): void;
+  onBossSummon?(mobIdx: number, x: number, y: number, z: number): void;
+  onBossDeath?(mobIdx: number, x: number, y: number, z: number): void;
+  onBossPhase?(mobIdx: number, x: number, y: number, z: number): void;
+  onDomain?(domainId: number, x: number, y: number, z: number, yaw: number, dur?: number): void;
+  onPedestal?(x: number, y: number, z: number, itemKey: string): void;
+  onMoonsword?(mobId: number, phase: number, atkState: number, x: number, y: number, z: number, yaw: number, hp: number, maxHp: number): void;
+  onTempest?(mobId: number, phase: number, atkState: number, x: number, y: number, z: number, yaw: number, hp: number, maxHp: number): void;
+  onSolar?(mobId: number, phase: number, atkState: number, x: number, y: number, z: number, yaw: number, hp: number, maxHp: number): void;
+  onUlt?(kind: number, x: number, y: number, z: number, dx: number, dz: number, color: number, slot?: number): void;
+  onRes?(charge: number): void;
+  onStarfall?(kind: number, x: number, y: number, z: number, big: boolean): void;
+  onZiplinePost?(on: boolean, x: number, y: number, z: number): void;
+  onZiplineRide?(ax: number, ay: number, az: number, bx: number, by: number, bz: number): void;
+  onHeavyArt?(kind: string, x: number, y: number, z: number, dx: number, dy: number, dz: number, color: number, scale: number): void;
+  onActiveSkill?(skillKey: string, x: number, y: number, z: number, dx: number, dy: number, dz: number, color: number): void;
+  onSkillSync?(equipped: string, count: number, cd: number): void;
+  onReaction?(kind: string, x: number, y: number, z: number, color: number): void;
+  onIntro?(style: string, x: number, y: number, z: number, dx: number, dy: number, dz: number, color: number): void;
+  onConcerto?(charge: number): void;
+  onAwakening?(act: number, done: number, total: number, next: string): void;
+}
 
 /** The codes the entity store plays itself: projectiles, drops, creature removals, boss marks. */
 export const ENTITY_FX: ReadonlySet<string> = new Set(['ps', 'pe', 'da', 'dn', 'dd', 'md', 'mk']);
@@ -23,6 +69,22 @@ const TAU = Math.PI * 2;
 const ROCK_COLS = [0x7c7266, 0x9c8e7a, 0x5c544a] as const;
 const MAGMA_COLS = [0xff6a1a, 0xffd04a, 0xff3810] as const;
 const SAND_DEBRIS = [0xe4d39a, 0xcfae62, 0x8c7248] as const;
+
+/** Signature [primary, accent] energy colors per boss for 3D shockwave domes, rings, bolts & ground fissures. */
+const BOSS_VFX_COL: Record<string, readonly [number, number]> = {
+  b_colossus: [0x6ae05a, 0xffb84a],
+  b_maw: [0xff7a22, 0xe4d39a],
+  b_warden: [0x6ab8f6, 0xb8ecff],
+  b_sporemother: [0x4ae6b8, 0xc8ff8a],
+  b_regent: [0xfff0a0, 0x70c8ff],
+  b_luminarch: [0xf65af0, 0x5ef0ff],
+  b_hart: [0xd86af6, 0xff9ef6],
+  b_sovereign: [0xffd27a, 0xfff6c8],
+  b_harrier: [0xffb838, 0xffe89a],
+  b_seraph: [0x5ef4ff, 0xff70d8],
+  b_abyssal: [0xd82a6a, 0x7a1aff],
+  b_arbiter: [0xffa624, 0xfff8d0],
+};
 
 const bossAccent = (parts: readonly { c: number; em?: number }[]): number => {
   for (const p of parts) if (p.em && p.em > 0.3) return p.c;
@@ -49,7 +111,7 @@ export class FxPlay {
       case 't': if (ev[1]) g.hud.toast(ev[1], ev[2] || undefined); break;
       case 'n': g.hud.showBanner(ev[1], ev[2], ev[3]); break;
       case 'k': g.player.shake(ev[1]); break;
-      case 'h': g.hud.hitMark(ev[1]); break;
+      case 'h': g.hud.hitMark(ev[1]); g.onHit?.(!!ev[1]); break;
       case 'u': {
         const d = item(ev[1]);
         g.hud.pickup(ev[1], ev[2], d.name, RARITY[d.rarity].color, ev[3]);
@@ -85,7 +147,7 @@ export class FxPlay {
   }
 
   burst(kind: number, x: number, y: number, z: number, a: number, c: number): void {
-    const ps = this.g.particles, R = Math.random;
+    const ps = this.g.particles, gfx = this.g.gfx, vfx = gfx?.bossVfx, R = Math.random;
     switch (kind) {
       case BURST.block: {
         const l = this.g.world.getLight(x, y, z), layer = T_LAYER[a * 6], tint = tintOf(a), glow = BLOCKS[a].emissive > 150 ? 0.7 : 0;
@@ -110,7 +172,12 @@ export class FxPlay {
       case BURST.puff: for (let i = 0; i < a; i++) ps.spawn(x, y, z, (R() - 0.5) * 3, R() * 3, (R() - 0.5) * 3, 0.6, 0.12, c, 1, 0); break;
       case BURST.summoned: for (let j = 0; j < 8; j++) ps.spawn(x + (R() - 0.5) * 0.8, y, z + (R() - 0.5) * 0.8, (R() - 0.5) * 1.5, 2 + R() * 2, (R() - 0.5) * 1.5, 0.6, 0.14, a, 1, 2); break;
       case BURST.bossSummon: {
-        const parts = MOB_LIST[a].parts, col = parts[0].c, accent = bossAccent(parts);
+        const def = MOB_LIST[a], parts = def.parts, col = parts[0].c, accent = bossAccent(parts);
+        const [vfxCol, vfxAcc] = BOSS_VFX_COL[def.key] ?? [accent, col];
+        vfx?.dome(x, y - 0.5, z, 18, vfxCol, 0.85, 0xffffff);
+        vfx?.ring(x, y + 0.15, z, 22, vfxAcc, 0.92);
+        vfx?.bolt(x, y - 1, z, vfxCol, 40, 1.25, 0.68);
+        gfx?.pulseEffect?.(0.45, 0.48);
         // expanding summon shockwave ring
         for (let i = 0; i < 36; i++) {
           const an = (i / 36) * TAU, sp = 10 + R() * 2.5;
@@ -123,10 +190,17 @@ export class FxPlay {
         }
         // radial boss-colored burst
         for (let i = 0; i < 36; i++) ps.spawn(x, y + 0.4, z, (R() - 0.5) * 12, 2 + R() * 10, (R() - 0.5) * 12, 1.1 + R() * 0.35, 0.2, parts[(R() * parts.length) | 0].c, 1, 4.5);
+        this.g.onBossSummon?.(a, x, y, z);
         break;
       }
       case BURST.bossDeath: {
-        const parts = MOB_LIST[a].parts, accent = bossAccent(parts);
+        const def = MOB_LIST[a], parts = def.parts, accent = bossAccent(parts);
+        const [vfxCol, vfxAcc] = BOSS_VFX_COL[def.key] ?? [accent, 0xffe89a];
+        vfx?.dome(x, y - 1, z, 28, vfxCol, 1.15, 0xffffff);
+        vfx?.ring(x, y - 0.5, z, 32, 0xffe89a, 1.25);
+        vfx?.ring(x, y + 0.2, z, 22, vfxAcc, 0.95);
+        vfx?.bolt(x, y - 1.5, z, 0xfff4c0, 48, 1.6, 0.9);
+        gfx?.pulseEffect?.(0.75, 0.85);
         // double expanding death shockwave rings
         for (let i = 0; i < 24; i++) {
           const an = (i / 24) * TAU;
@@ -141,10 +215,17 @@ export class FxPlay {
         }
         // massive boss-shatter radial sparks
         for (let i = 0; i < 76; i++) ps.spawn(x, y, z, (R() - 0.5) * 18, 1.5 + R() * 14, (R() - 0.5) * 18, 1.35 + R() * 0.65, 0.22 + R() * 0.1, parts[(R() * parts.length) | 0].c, 1, 6);
+        this.g.onBossDeath?.(a, x, y, z);
         break;
       }
       case BURST.bossPhase: {
-        const parts = MOB_LIST[a].parts, accent = bossAccent(parts);
+        const def = MOB_LIST[a], parts = def.parts, accent = bossAccent(parts);
+        const [phaseCol, phaseAcc] = BOSS_VFX_COL[def.key] ?? [accent, 0xfff6d4];
+        vfx?.dome(x, y - 1.5, z, 22, phaseCol, 0.95, 0xffffff);
+        vfx?.ring(x, y - 1.2, z, 26, phaseCol, 1.05);
+        vfx?.ring(x, y - 0.6, z, 18, phaseAcc, 0.78);
+        vfx?.bolt(x, y - 2, z, phaseCol, 42, 1.35, 0.72);
+        gfx?.pulseEffect?.(0.55, 0.65);
         // 48-particle 360 deg high-speed expanding shockwave ring
         for (let i = 0; i < 48; i++) {
           const an = (i / 48) * TAU, sp = 14.5 + R() * 2.5;
@@ -160,12 +241,19 @@ export class FxPlay {
           const an = R() * TAU, u = R() * 2 - 1, s = Math.sqrt(Math.max(0, 1 - u * u)), sp = 8 + R() * 10;
           ps.spawn(x, y, z, Math.cos(an) * s * sp, u * sp * 0.8 + 2.5, Math.sin(an) * s * sp, 0.9 + R() * 0.4, 0.2 + R() * 0.08, parts[(R() * parts.length) | 0].c, 1, 4);
         }
+        this.g.onBossPhase?.(a, x, y, z);
         break;
       }
       case BURST.slamRing: {
         const pl = this.g.player;
         const camDist = Math.hypot(x - pl.ex, y - pl.ey, z - pl.ez);
         const nearCam = camDist < 3.2;
+        const bk = this.g.ents.boss?.()?.def.key;
+        const [slamCol, accentCol] = (bk && BOSS_VFX_COL[bk]) || [0xffb84a, 0x6ae05a];
+        vfx?.dome(x, y, z, Math.max(9, a * 1.45), slamCol, 0.58);
+        vfx?.ring(x, y + 0.15, z, Math.max(11, a * 1.7), slamCol, 0.65);
+        vfx?.fissures(x, y, z, slamCol, accentCol, 5, Math.max(10, a * 1.6));
+        gfx?.pulseEffect?.(0.18, 0.22);
         // fast glowing gold/amber inner shockwave
         for (let i = 0; i < 32; i++) {
           const an = (i / 32) * TAU, sp = a * (2.15 + R() * 0.25);
@@ -192,6 +280,10 @@ export class FxPlay {
         break;
       }
       case BURST.eruption: {
+        vfx?.dome(x, y, z, 13, 0xff7a22, 0.65, 0xfff0a0);
+        vfx?.ring(x, y + 0.2, z, 15, 0xffa838, 0.72);
+        vfx?.fissures(x, y, z, 0xff6a1a, 0xe4d39a, 6, 12);
+        gfx?.pulseEffect?.(0.24, 0.25);
         // 28 blazing orange/gold lava sparks
         for (let i = 0; i < 28; i++) {
           const an = R() * TAU, sp = 1.2 + R() * 4.2;
@@ -207,7 +299,14 @@ export class FxPlay {
         }
         break;
       }
-      case BURST.teleport: for (let i = 0; i < 24; i++) ps.spawn(x, y + R() * a, z, (R() - 0.5) * 6, (R() - 0.5) * 6, (R() - 0.5) * 6, 0.5, 0.16, 0xffffff, 1, 0); break;
+      case BURST.teleport: {
+        const bk = this.g.ents.boss?.()?.def.key;
+        const tpCol = (bk && BOSS_VFX_COL[bk]?.[0]) || 0xb8ecff;
+        vfx?.ring(x, y + 0.3, z, 6.5, tpCol, 0.42);
+        vfx?.bolt(x, y, z, tpCol, 18, 0.45, 0.28);
+        for (let i = 0; i < 24; i++) ps.spawn(x, y + R() * a, z, (R() - 0.5) * 6, (R() - 0.5) * 6, (R() - 0.5) * 6, 0.5, 0.16, 0xffffff, 1, 0);
+        break;
+      }
       case BURST.footfall: for (let i = 0; i < 8; i++) ps.spawn(x + (R() - 0.5) * 1.2, y, z + (R() - 0.5) * 1.2, (R() - 0.5) * 3, 0.8 + R() * 1.6, (R() - 0.5) * 3, 0.6, 0.18, 0xb8ac94, 0, 5); break;
       case BURST.forgeSmoke: ps.spawn(x + 0.5 + (R() - 0.5) * 0.4, y + 1.05, z + 0.5 + (R() - 0.5) * 0.4, 0, 0.8, 0, 1.2, 0.1, 0x8a8a92, 0, -0.4); break;
     }

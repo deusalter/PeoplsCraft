@@ -24,11 +24,14 @@ import { followSegs } from '../sim/mobhit';
 import { moveBody, newRayHit, raycast } from '../sim/physics';
 import { PROJ_KEYS } from '../sim/projectiles';
 import type { Bodies, Ghosts } from './api';
-import { tintOf } from './fxplay';
+import { type BossVfxApi, tintOf } from './fxplay';
 import type { Session } from './session';
 
 /** Colour of the motes that gather round a boss while it winds up, by attack kind. */
-const TELEGRAPH: Record<string, number> = { charge: 0xff5a3a, slam: 0xffb03a, volley: 0x9ad0ff, spiral: 0xd0a0ff, rain: 0xff5a3a, ring: 0xffe06a, summon: 0x9aff6a, teleport: 0xffffff, beam: 0xff6af0 };
+const TELEGRAPH: Record<string, number> = {
+  charge: 0xff5a3a, slam: 0xffb03a, volley: 0x9ad0ff, spiral: 0xd0a0ff, rain: 0xff5a3a, ring: 0xffe06a, summon: 0x9aff6a, teleport: 0xffffff, beam: 0xff6af0,
+  vortex: 0xffc84a, lanceWall: 0x6af4ff, crossGrid: 0xffe06a, gravityWell: 0xd82a7a, voidRifts: 0xd82a7a, judgementPillars: 0xffd24a, solarOrbital: 0xffe478,
+};
 
 const BOSS_PROJS: ReadonlySet<ProjDef> = new Set([
   PROJECTILES.rootspike, PROJECTILES.sandball, PROJECTILES.wardenorb, PROJECTILES.sporebomb,
@@ -40,9 +43,37 @@ const BRIGHT_PROJS: ReadonlySet<ProjDef> = new Set([
 
 /** Beam palette [outerEnergy, accentEnergy, sightline] by boss key. */
 const beamPalette = (key: string): readonly [number, number, number] =>
-  key === 'b_sovereign' ? [0xffc84a, 0xfff0a0, 0xffe06a]
-    : key === 'b_luminarch' ? [0xf65af0, 0x5ef0ff, 0xff5ad0]
-      : [0xff5a6a, 0xffb03a, 0xff4a6a];
+  key === 'b_arbiter' ? [0xffb82e, 0xfff8d6, 0xffe066]
+    : key === 'b_seraph' ? [0x5ef6ff, 0xff62d8, 0x8af8ff]
+      : key === 'b_abyssal' ? [0xe8245c, 0x8a28ff, 0xff3068]
+        : key === 'b_sovereign' ? [0xffc84a, 0xfff0a0, 0xffe06a]
+          : key === 'b_luminarch' ? [0xf65af0, 0x5ef0ff, 0xff5ad0]
+            : [0xff5a6a, 0xffb03a, 0xff4a6a];
+
+/** Beam count by boss phase and boss key:
+ *  - b_arbiter: Phase 0 = 2, Phase 1 = 4, Phase 2+ = 6 simultaneous rotating solar judgement beams (0..300 deg)
+ *  - b_seraph / b_abyssal: Phase 0 = 2, Phase 1+ = 4 rotating X-Beams
+ *  - b_luminarch / b_sovereign / default: Phase 0 = 1, Phase 1 = 2, Phase 2+ = 4 rotating X-Cross */
+const beamCount = (phase: number, key: string): number =>
+  key === 'b_arbiter' ? (phase >= 2 ? 6 : phase === 1 ? 4 : 2)
+    : key === 'b_seraph' || key === 'b_abyssal' ? (phase >= 1 ? 4 : 2)
+      : (phase >= 2 ? 4 : phase === 1 ? 2 : 1);
+
+/** Sky-to-ground lightning bolt / judgement pillar color by boss key. */
+const BOSS_BOLT_COL: Record<string, number> = {
+  b_regent: 0xfff0a0,
+  b_sovereign: 0xffd27a,
+  b_luminarch: 0xf680ff,
+  b_warden: 0x6ab8f6,
+  b_hart: 0xd86af6,
+  b_sporemother: 0x4ae6b8,
+  b_colossus: 0x6ae05a,
+  b_maw: 0xff8a2a,
+  b_harrier: 0xffc84a,
+  b_seraph: 0x6af4ff,
+  b_abyssal: 0xe02868,
+  b_arbiter: 0xffe478,
+};
 
 const vBeamPos = new THREE.Vector3(), vBeamDir = new THREE.Vector3(), vBeamScale = new THREE.Vector3();
 const vAxisZ = new THREE.Vector3(0, 0, 1), vAxisY = new THREE.Vector3(0, 1, 0);
@@ -50,7 +81,13 @@ const qBeam = new THREE.Quaternion(), qSpin = new THREE.Quaternion(), qPart = ne
 const eBeam = new THREE.Euler(), mBeam = new THREE.Matrix4();
 const beamRay = newRayHit();
 
-export interface EntityHost extends MobHost { dim: number }
+export interface EntityHost extends MobHost {
+  dim: number;
+  gfx: MobHost['gfx'] & {
+    bossVfx?: BossVfxApi;
+    pulseEffect?(flash: number, chroma?: number): void;
+  };
+}
 export { PlayerView };
 
 /** Blocks a walking body covers per footstep, as the local body's stride counts them. */
@@ -168,6 +205,9 @@ export class EntityStore implements Bodies, Ghosts {
   private net: Net | null = null;
   /** Places a boss has marked for a strike: owner id, x, z, seconds left, initial duration, and whether it arrived during this tick. */
   private marks: { id: number; x: number; z: number; t: number; t0: number; fresh: boolean }[] = [];
+  private beamRingT = 0;
+  private diveBoltT = 0;
+  private lanceRingT = 0;
 
   constructor(private g: EntityHost, models: ItemModels) {
     this.mobRender = new MobRender(g); this.dropRender = new DropRender(models); this.playerRender = new PlayerRender(models);
@@ -191,6 +231,9 @@ export class EntityStore implements Bodies, Ghosts {
   /** The view work of one tick: corpses, continuous emitters, mark flicker, trails, drop light. */
   private effects(dt: number): void {
     const g = this.g, w = g.world, ps = g.particles, R = Math.random;
+    if (this.beamRingT > 0) this.beamRingT -= dt;
+    if (this.diveBoltT > 0) this.diveBoltT -= dt;
+    if (this.lanceRingT > 0) this.lanceRingT -= dt;
     this.mobRender.tickCorpses(dt);
     for (const v of this.mobs) {
       if (!v.active) continue;
@@ -201,51 +244,230 @@ export class EntityStore implements Bodies, Ghosts {
         const f = b.fxm, cx = v.px, cz = v.pz;
         if (f & FXM.weaveDust) { const gy = groundY(w, cx, cz, g.player.y + 10); if (R() < dt * 14) ps.spawn(cx, gy + 0.1, cz, (R() - 0.5) * 3, 2 + R() * 2, (R() - 0.5) * 3, 0.6, 0.16, 0xe4d39a, 0, 10); }
         if (f & FXM.telegraph && R() < dt * 40) { const an = R() * 6.283, r = v.hw + 1.5; ps.spawn(cx + Math.cos(an) * r, v.py + R() * v.h, cz + Math.sin(an) * r, -Math.cos(an) * 3, 0.5, -Math.sin(an) * 3, 0.4, 0.14, TELEGRAPH[b.kind] ?? 0xffffff, 1, 0); }
+        // 3D charge dash-corridor telegraph runway (hugs floor for grounded bosses, aims true 3D dive vector for flyers/hoverers)
+        if (b.kind === 'charge' && b.wind > 0.05 && b.pose > 0.25 && v.open < 0.45) {
+          const spec = d.boss;
+          let dx = b.ax, dy = b.ay, dz = b.az;
+          if (Math.hypot(dx, dy, dz) < 0.05) { dx = Math.sin(v.ry); dy = 0; dz = Math.cos(v.ry); }
+          const laneLen = spec?.move === 'fly' ? 32 : 24;
+          const laneW = Math.max(2.4, v.hw * 2.1);
+          const laneCol = BOSS_BOLT_COL[d.key] ?? 0xff5a3a;
+          if (spec?.move === 'walk') {
+            if (Math.hypot(dx, dz) < 0.05) { dx = Math.sin(v.ry); dz = Math.cos(v.ry); }
+            const gy = floorNear(w, v.x, v.z, v.y);
+            g.gfx.bossVfx?.dashLane?.(v.x, gy, v.z, dx, 0, dz, laneLen, laneW, laneCol, b.wind);
+          } else {
+            g.gfx.bossVfx?.dashLane?.(v.x, v.y + v.h * 0.45, v.z, dx, dy, dz, laneLen, laneW, laneCol, b.wind);
+          }
+        }
+        // 3D slam landing-zone reticle with expanding inner fill-disc synced to impact windup
+        if (b.kind === 'slam' && b.wind > 0.05 && b.pose > 0.25) {
+          const lx = v.x + b.ax * 24, lz = v.z + b.az * 24;
+          const rad = b.ay > 0.05 ? b.ay * 16 : Math.max(6, v.hw * 4);
+          const gy = floorNear(w, lx, lz, g.player.y);
+          g.gfx.bossVfx?.slamZone?.(lx, gy, lz, rad, BOSS_BOLT_COL[d.key] ?? 0xffb03a, b.wind);
+        }
+        // Sandstorm cyclone vortex funnel + inward-swirling sand/wind embers
+        if (b.kind === 'vortex' && b.pose > 0.2) {
+          const gy = floorNear(w, v.x, v.z, g.player.y);
+          const vRad = Math.max(10, b.ay * 24);
+          const vCol = BOSS_BOLT_COL[d.key] ?? 0xffb84a;
+          g.gfx.bossVfx?.vortex?.(v.x, gy, v.z, vRad, vCol, Math.max(b.wind, 0.35));
+          if ((ps.alive ?? 0) < 2500) {
+            const cnt = (ps.alive ?? 0) < 1800 ? 4 : 2;
+            for (let i = 0; i < cnt; i++) {
+              if (R() > dt * 52) continue;
+              const an = R() * TAU;
+              const rr = vRad * (0.35 + R() * 0.65);
+              const ex = v.x + Math.cos(an) * rr, ez = v.z + Math.sin(an) * rr;
+              const ey = gy + 0.3 + R() * 6.5;
+              const swirl = 9.5 + R() * 5.5, pull = 4.2 + R() * 3.0;
+              const vx = -Math.sin(an) * swirl - Math.cos(an) * pull;
+              const vz = Math.cos(an) * swirl - Math.sin(an) * pull;
+              const glow = R() < 0.45 ? 1 : 0.25;
+              ps.spawn(ex, ey, ez, vx, 3.2 + R() * 5.2, vz, 0.55 + R() * 0.35, 0.16 + R() * 0.10, glow > 0.5 ? vCol : 0xe4c686, glow, -1.2);
+            }
+          }
+        }
+        // Abyssal gravitational singularity black hole + high-speed inward-sucking violet gravity streaks
+        if (b.kind === 'gravityWell' && b.pose > 0.2 && b.wind > 0.05) {
+          const coreY = v.y + v.h * 0.5;
+          g.gfx.bossVfx?.singularity?.(v.x, coreY, v.z, 2.2 + b.wind * 1.4, 0xd82a7a, b.wind);
+          if ((ps.alive ?? 0) < 2500) {
+            const streaks = (ps.alive ?? 0) < 1800 ? 4 : 2;
+            for (let i = 0; i < streaks; i++) {
+              if (R() > dt * 56) continue;
+              const an = R() * TAU, el = (R() - 0.32) * 1.15, ce = Math.cos(el);
+              const r = 12.0 + R() * 3.2;
+              const ox = Math.cos(an) * ce * r, oy = Math.sin(el) * r * 0.65, oz = Math.sin(an) * ce * r;
+              const len = Math.hypot(ox, oy, oz) || 1;
+              const spd = 24 + b.wind * 16;
+              const col = R() < 0.22 ? 0xffe4ff : R() < 0.6 ? 0xd82a7a : 0x8c2cff;
+              ps.spawn(v.x + ox, coreY + oy, v.z + oz, (-ox / len) * spd, (-oy / len) * spd, (-oz / len) * spd, 0.38 + R() * 0.14, 0.15 + R() * 0.08, col, 1, 0);
+            }
+          }
+        }
+        // Void Rifts: jagged 3D dimensional tear slash-plane anchored on the player along slash yaw
+        if (b.kind === 'voidRifts' && b.pose > 0.2 && b.wind > 0.05) {
+          const yaw = Math.atan2(b.ax, b.az);
+          const rgy = floorNear(w, g.player.x, g.player.z, g.player.y);
+          g.gfx.bossVfx?.rift?.(g.player.x, rgy, g.player.z, yaw, 14, 0xd82a7a, b.wind);
+          if ((ps.alive ?? 0) < 2500 && R() < dt * 42) {
+            const sOff = (R() - 0.5) * 13 * (0.25 + b.wind * 0.75);
+            const sx = g.player.x + Math.sin(yaw) * sOff, sz = g.player.z + Math.cos(yaw) * sOff;
+            ps.spawn(sx, rgy + 1.4 + R() * 1.8, sz, (R() - 0.5) * 3.5, (R() - 0.5) * 3.0, (R() - 0.5) * 3.5, 0.26 + R() * 0.14, 0.12 + R() * 0.06, R() < 0.4 ? 0xffe0ff : 0xd82a7a, 1, 0);
+          }
+        }
+        // Lance Wall: shimmering cyan/gold floating lance-spawn sparkles in an overhead crescent arc around the player + subtle ring
+        if (b.kind === 'lanceWall' && b.wind > 0.05 && b.pose > 0.2) {
+          const lCol = BOSS_BOLT_COL[d.key] ?? 0x6af4ff;
+          if (this.lanceRingT <= 0) {
+            this.lanceRingT = 0.38;
+            g.gfx.bossVfx?.ring?.(g.player.x, g.player.y + 4.2, g.player.z, 7.5 + b.wind * 2.5, lCol, 0.36);
+          }
+          if ((ps.alive ?? 0) < 2500) {
+            const baseYaw = Math.atan2(v.x - g.player.x, v.z - g.player.z);
+            const sparks = (ps.alive ?? 0) < 1800 ? 3 : 2;
+            for (let i = 0; i < sparks; i++) {
+              if (R() > dt * 48) continue;
+              const arc = baseYaw + (R() - 0.5) * 2.35;
+              const r = 5.5 + R() * 3.2;
+              const sx = g.player.x + Math.sin(arc) * r, sy = g.player.y + 3.4 + R() * 2.4, sz = g.player.z + Math.cos(arc) * r;
+              const col = R() < 0.35 ? 0xffe680 : R() < 0.75 ? lCol : 0xffffff;
+              ps.spawn(sx, sy, sz, (R() - 0.5) * 1.4, -0.6 + R() * 1.8, (R() - 0.5) * 1.4, 0.34 + R() * 0.18, 0.14 + R() * 0.07, col, 1, -0.6);
+            }
+          }
+        }
+        // Cross Grid: crisp geometric lattice focus sparks around the casting boss
+        if (b.kind === 'crossGrid' && b.wind > 0.05 && b.pose > 0.2 && (ps.alive ?? 0) < 2500 && R() < dt * 36) {
+          const gCol = BOSS_BOLT_COL[d.key] ?? 0x6af4ff;
+          const axis = (R() * 4) | 0, dist = 2.0 + R() * 5.0;
+          const gx = cx + (axis === 0 ? dist : axis === 1 ? -dist : 0);
+          const gz = cz + (axis === 2 ? dist : axis === 3 ? -dist : 0);
+          ps.spawn(gx, v.py + v.h * 0.55 + (R() - 0.5) * 1.2, gz, (cx - gx) * 0.8, 0.6 + R() * 1.2, (cz - gz) * 0.8, 0.32, 0.13, R() < 0.4 ? 0xfff4c0 : gCol, 1, 0);
+        }
+        // Judgement Pillars & Solar Orbital: blazing solar flare sparks from Sūryānt's raised arms & solar halo
+        if ((b.kind === 'judgementPillars' || b.kind === 'solarOrbital') && b.pose > 0.2 && (ps.alive ?? 0) < 2500) {
+          const rx = Math.cos(v.ry), rz = -Math.sin(v.ry);
+          const armSpan = Math.max(1.2, v.hw * 1.15 * v.scale);
+          const armY = v.py + v.h * 0.88 * v.scale;
+          const haloY = v.py + v.h * 1.14 * v.scale;
+          const sparks = (ps.alive ?? 0) < 1800 ? 4 : 2;
+          for (let i = 0; i < sparks; i++) {
+            if (R() > dt * 54) continue;
+            const col = R() < 0.32 ? 0xfffbe0 : R() < 0.72 ? 0xffc83c : 0xff7a18;
+            if (i < 2) {
+              const side = i === 0 ? 1 : -1;
+              const px = cx + rx * armSpan * side + (R() - 0.5) * 0.5;
+              const pz = cz + rz * armSpan * side + (R() - 0.5) * 0.5;
+              ps.spawn(px, armY + (R() - 0.5) * 0.5, pz, rx * side * (1.8 + R() * 2.4) + (R() - 0.5) * 1.8, 3.8 + R() * 6.5, rz * side * (1.8 + R() * 2.4) + (R() - 0.5) * 1.8, 0.42 + R() * 0.22, 0.16 + R() * 0.08, col, 1, -2.0);
+            } else {
+              const an = R() * TAU, hr = Math.max(1.3, v.hw * 1.35 * v.scale);
+              const px = cx + Math.cos(an) * hr, pz = cz + Math.sin(an) * hr;
+              ps.spawn(px, haloY + (R() - 0.5) * 0.4, pz, Math.cos(an) * (2.6 + R() * 3.4), 2.5 + R() * 5.2, Math.sin(an) * (2.6 + R() * 3.4), 0.48 + R() * 0.24, 0.17 + R() * 0.08, col, 1, -1.6);
+            }
+          }
+        }
         if (f & FXM.chargeDust && R() < dt * 40) ps.spawn(cx, v.py + 0.2, cz, (R() - 0.5) * 4, 2, (R() - 0.5) * 4, 0.5, 0.18, 0xc8c0b0, 0, 8);
+        // Jīmūt & Vāyuha supersonic dive: periodic sky-to-ground 3D lightning / golden sand-lightning bolts cracking behind their wake
+        if ((d.key === 'b_regent' || d.key === 'b_harrier') && b.kind === 'charge' && v.open > 0.55 && this.diveBoltT <= 0) {
+          this.diveBoltT = d.key === 'b_harrier' ? 0.18 : 0.22;
+          const wLen = Math.hypot(b.ax, b.az) || 1;
+          const wx = cx - (b.ax / wLen) * 1.4 + (R() - 0.5) * 1.2;
+          const wz = cz - (b.az / wLen) * 1.4 + (R() - 0.5) * 1.2;
+          const wgy = floorNear(w, wx, wz, g.player.y);
+          const wakeCol = BOSS_BOLT_COL[d.key] ?? 0xfff0a0;
+          g.gfx.bossVfx?.bolt(wx, wgy, wz, wakeCol, 30, 0.72, 0.36);
+          g.gfx.bossVfx?.ring(wx, wgy + 0.15, wz, 3.2, wakeCol, 0.32);
+        }
+        // Arena floor-hazard sync (FXM.floorHazard bit 32): sustained 22-block glowing floor-lava / void-rift disc + rising warning embers
+        if (f & 32) {
+          const gy = floorNear(w, v.x, v.z, g.player.y);
+          const hCol = d.key === 'b_abyssal' ? 0xd82a6a : 0xff8a1a;
+          const hAcc = d.key === 'b_abyssal' ? 0x7a1aff : 0xfff0a0;
+          g.gfx.bossVfx?.hazard?.(v.x, gy, v.z, 22, hCol, hAcc);
+          const alive = ps.alive ?? 0;
+          if (alive < 2500) {
+            const embers = alive < 1800 ? 4 : 2;
+            for (let i = 0; i < embers; i++) {
+              if (R() > dt * 50) continue;
+              const an = R() * TAU;
+              const rr = R() < 0.25 ? 20.5 + R() * 1.6 : Math.sqrt(R()) * 21.4;
+              const ex = v.x + Math.cos(an) * rr, ez = v.z + Math.sin(an) * rr;
+              const egy = floorNear(w, ex, ez, gy);
+              ps.spawn(ex, egy + 0.15, ez, (R() - 0.5) * 1.4, 2.8 + R() * 4.8, (R() - 0.5) * 1.4, 0.55 + R() * 0.4, 0.16 + R() * 0.1, R() < 0.36 ? hAcc : hCol, 1, -1.8);
+            }
+          }
+        }
         if (f & FXM.sight) {
           const cy = v.py + (d.boss.cast ?? v.h * 0.6);
           const [, , sightCol] = beamPalette(d.key);
-          for (let i = 1; i < 12; i++) if (R() < dt * 16) ps.spawn(cx + b.ax * i * 1.8, cy + b.ay * i * 1.8, cz + b.az * i * 1.8, 0, 0, 0, 0.22, 0.11, sightCol, 1, 0);
+          const count = beamCount(b.phase, d.key);
+          const dl = Math.hypot(b.ax, b.ay, b.az) || 1;
+          const bx = b.ax / dl, by = b.ay / dl, bz = b.az / dl;
+          const rate = count >= 6 ? 6 : count >= 4 ? 8 : count === 2 ? 12 : 16;
+          for (let bi = 0; bi < count; bi++) {
+            const ang = (bi / count) * TAU, ca = Math.cos(ang), sa = Math.sin(ang);
+            const dx = bx * ca - bz * sa, dz = bx * sa + bz * ca;
+            for (let i = 1; i < 12; i++) if (R() < dt * rate) ps.spawn(cx + dx * i * 1.8, cy + by * i * 1.8, cz + dz * i * 1.8, 0, 0, 0, 0.22, 0.11, sightCol, 1, 0);
+          }
           if (R() < dt * 45) {
             const an = R() * TAU, el = (R() - 0.5) * 2.2, r = 1.6 + R() * 1.0;
             ps.spawn(cx + Math.cos(an) * r, cy + el, cz + Math.sin(an) * r, -Math.cos(an) * 4.5, -el * 2.8, -Math.sin(an) * 4.5, 0.28, 0.13, sightCol, 1, 0);
           }
         }
-        // active 3D laser beam sizzling impact sparks & muzzle crackle
-        if (b.kind === 'beam' && b.wind >= 0.92 && b.pose > 0.4 && !(f & FXM.sight) && ps.alive < 2500) {
+        // active 3D laser beam sizzling impact sparks, muzzle crackle & periodic BossVfx energy ring
+        if (b.kind === 'beam' && b.wind >= 0.92 && b.pose > 0.4 && !(f & FXM.sight)) {
           const cy = v.py + (d.boss.cast ?? v.h * 0.6);
-          const dl = Math.hypot(b.ax, b.ay, b.az) || 1;
-          const dx = b.ax / dl, dy = b.ay / dl, dz = b.az / dl;
-          raycast(w, cx, cy, cz, dx, dy, dz, 38, beamRay, false, true);
-          const len = beamRay.hit ? beamRay.dist : 38;
-          const ex = cx + dx * len, ey = cy + dy * len, ez = cz + dz * len;
           const [outerCol, accentCol] = beamPalette(d.key);
-          const sparks = beamRay.hit ? 4 : 2;
-          for (let i = 0; i < sparks; i++) {
-            const col = i === 0 ? 0xffffff : i === 1 ? outerCol : accentCol;
-            ps.spawn(ex + (R() - 0.5) * 0.4, ey + (R() - 0.5) * 0.4, ez + (R() - 0.5) * 0.4,
-              -dx * (2 + R() * 4) + (R() - 0.5) * 7, 2.5 + R() * 6, -dz * (2 + R() * 4) + (R() - 0.5) * 7,
-              0.3 + R() * 0.22, 0.13 + R() * 0.06, col, 1, 10);
+          if (this.beamRingT <= 0) {
+            this.beamRingT = 0.35;
+            g.gfx.bossVfx?.ring(cx, cy, cz, 4.4 + b.phase * 1.1, outerCol, 0.38);
           }
-          if (R() < dt * 36) ps.spawn(cx + (R() - 0.5) * 0.6, cy + (R() - 0.5) * 0.6, cz + (R() - 0.5) * 0.6, dx * 6 + (R() - 0.5) * 3, dy * 6 + (R() - 0.5) * 3, dz * 6 + (R() - 0.5) * 3, 0.25, 0.14, outerCol, 1, 0);
+          if ((ps.alive ?? 0) < 2500) {
+            const count = beamCount(b.phase, d.key);
+            const dl = Math.hypot(b.ax, b.ay, b.az) || 1;
+            const bx = b.ax / dl, by = b.ay / dl, bz = b.az / dl;
+            for (let bi = 0; bi < count; bi++) {
+              const ang = (bi / count) * TAU, ca = Math.cos(ang), sa = Math.sin(ang);
+              const dx = bx * ca - bz * sa, dy = by, dz = bx * sa + bz * ca;
+              raycast(w, cx, cy, cz, dx, dy, dz, 38, beamRay, false, true);
+              const len = beamRay.hit ? beamRay.dist : 38;
+              const ex = cx + dx * len, ey = cy + dy * len, ez = cz + dz * len;
+              const sparks = beamRay.hit ? (count >= 4 ? 2 : 4) : (count >= 4 ? 1 : 2);
+              for (let i = 0; i < sparks; i++) {
+                const col = i === 0 ? 0xffffff : i === 1 ? outerCol : accentCol;
+                ps.spawn(ex + (R() - 0.5) * 0.4, ey + (R() - 0.5) * 0.4, ez + (R() - 0.5) * 0.4,
+                  -dx * (2 + R() * 4) + (R() - 0.5) * 7, 2.5 + R() * 6, -dz * (2 + R() * 4) + (R() - 0.5) * 7,
+                  0.3 + R() * 0.22, 0.13 + R() * 0.06, col, 1, 10);
+              }
+              if (R() < dt * (count >= 6 ? 12 : count >= 4 ? 16 : 36)) ps.spawn(cx + (R() - 0.5) * 0.6, cy + (R() - 0.5) * 0.6, cz + (R() - 0.5) * 0.6, dx * 6 + (R() - 0.5) * 3, dy * 6 + (R() - 0.5) * 3, dz * 6 + (R() - 0.5) * 3, 0.25, 0.14, outerCol, 1, 0);
+            }
+          }
         }
         if (f & FXM.burrowDust) { const gy = groundY(w, cx, cz, g.player.y + 10); if (R() < dt * 60) ps.spawn(cx + (R() - 0.5) * 2, gy + 0.1, cz + (R() - 0.5) * 2, 0, 3, 0, 0.5, 0.2, 0xe4d39a, 0, 9); }
       }
       // shades come apart in direct sun
       if ((d.key === 'gloomshade' || d.key === 'moonspawn') && v.hurt > 0 && g.gfx.dayAmt > 0.75 && DIMS[g.dim].hasSky && (w.getLight(Math.floor(v.x), Math.floor(v.y + 1), Math.floor(v.z)) >> 4) >= 14 && R() < dt * 20) ps.spawn(v.x, v.y + R() * v.h, v.z, 0, 1.5, 0, 0.6, 0.12, 0x5a4a8a, 0.3, -1);
     }
-    // marked ground flickers until its strike falls, intensifying as impact nears
+    // marked ground flickers until its strike falls, intensifying as impact nears and detonating a sky-to-ground 3D bolt
     for (let i = 0; i < this.marks.length; i++) {
       const k = this.marks[i];
       if (k.fresh) { k.fresh = false; continue; }
       k.t -= dt;
       const u = 1 - Math.max(0, Math.min(1, k.t / k.t0));
       const gy = floorNear(w, k.x, k.z, g.player.y);
-      if (ps.alive < 2500 && R() < dt * (26 + 44 * u)) {
-        const an = R() * TAU, rad = (0.3 + R() * 0.85) * (1 - 0.35 * u);
-        ps.spawn(k.x + Math.cos(an) * rad, gy + 0.12, k.z + Math.sin(an) * rad, 0, 3.2 + u * 5.5, 0, 0.36, 0.12 + 0.05 * u, u > 0.7 ? 0xffe870 : 0xff4a2a, 1, -1);
+      if ((ps.alive ?? 0) < 2500 && R() < dt * (26 + 44 * u)) {
+        ps.spawn(k.x + (R() - 0.5) * 1.2, gy + 0.12, k.z + (R() - 0.5) * 1.2, 0, 3.2 + u * 5.5, 0, 0.36, 0.12 + 0.05 * u, u > 0.7 ? 0xffe870 : 0xff4a2a, 1, -1);
       }
-      if (k.t <= 0) { this.marks.splice(i, 1); i--; }
+      if (k.t <= 0) {
+        const ownerKey = this.mob(k.id)?.def.key ?? this.boss()?.def.key;
+        const boltCol = (ownerKey && BOSS_BOLT_COL[ownerKey]) || 0xffe870;
+        g.gfx.bossVfx?.bolt(k.x, gy, k.z, boltCol, 34, 0.85, 0.45);
+        g.gfx.bossVfx?.ring(k.x, gy + 0.15, k.z, 3.8, boltCol, 0.38);
+        this.marks.splice(i, 1);
+        i--;
+      }
     }
     // projectile trails: richer glowing sparkles/ribbons for boss shots, capped cleanly for locked 60 fps
     for (const p of this.projs) {
@@ -253,7 +475,7 @@ export class EntityStore implements Bodies, Ghosts {
       const d = p.def, tr = d.trail;
       if (tr === undefined) continue;
       if (BOSS_PROJS.has(d)) {
-        const alive = ps.alive;
+        const alive = ps.alive ?? 0;
         if (alive >= 2500) continue;
         const rate = alive < 1800 ? 60 : 30;
         if (R() < dt * rate) {
@@ -588,7 +810,7 @@ export class EntityStore implements Bodies, Ghosts {
   private impact(v: ProjView, x: number, y: number, z: number): void {
     const ps = this.g.particles, R = Math.random, d = v.def;
     if (BOSS_PROJS.has(d)) {
-      const n = ps.alive < 2200 ? 9 : 5;
+      const n = (ps.alive ?? 0) < 2200 ? 9 : 5;
       for (let i = 0; i < n; i++) {
         const col = i < 2 ? 0xffffff : i < 5 ? d.color : (d.trail ?? d.color);
         ps.spawn(x, y, z, (R() - 0.5) * 6.5, 1.2 + R() * 4.5, (R() - 0.5) * 6.5, 0.36 + R() * 0.16, d.size * (0.42 + R() * 0.2), col, Math.max(0.85, d.glow), 10);
@@ -624,7 +846,7 @@ export class EntityStore implements Bodies, Ghosts {
   /** Everything forgotten: a new connection, or another realm. */
   private clearNet(): void {
     const net = this.net;
-    this.marks.length = 0; this.mobRender.clearCorpses();
+    this.marks.length = 0; this.beamRingT = 0; this.diveBoltT = 0; this.lanceRingT = 0; this.mobRender.clearCorpses();
     for (const v of this.mobs) v.active = false;
     for (const v of this.players) v.active = false;
     for (const v of this.projs) v.active = false;
@@ -632,7 +854,7 @@ export class EntityStore implements Bodies, Ghosts {
     if (net) { net.mobs.clear(); net.players.clear(); net.projs.clear(); net.drops.clear(); net.digs.clear(); }
   }
 
-  /** True continuous 3D laser beams: sharp flickering windup sightline + massive spinning firing beam with muzzle & impact flares. */
+  /** True continuous 3D laser beams: phase-scaled 1/2/4/6-way rotating windup sightlines + massive spinning firing beams with muzzle & impact flares. */
   private renderBeams(batch: BoxBatch, alpha: number, time: number): void {
     const w = this.g.world;
     for (const m of this.mobs) {
@@ -643,14 +865,9 @@ export class EntityStore implements Bodies, Ghosts {
       if (!sight && !firing) continue;
       const mx = m.px + (m.x - m.px) * alpha, my = m.py + (m.y - m.py) * alpha, mz = m.pz + (m.z - m.pz) * alpha;
       const ox = mx, oy = my + (m.def.boss.cast ?? m.h * 0.6), oz = mz;
-      vBeamDir.set(b.ax, b.ay, b.az);
-      if (vBeamDir.lengthSq() > 1e-8) vBeamDir.normalize(); else vBeamDir.set(0, 0, 1);
-      const dx = vBeamDir.x, dy = vBeamDir.y, dz = vBeamDir.z;
-      raycast(w, ox, oy, oz, dx, dy, dz, 38, beamRay, false, true);
-      const len = Math.max(0.5, beamRay.hit ? beamRay.dist : 38);
-      const midX = ox + dx * len * 0.5, midY = oy + dy * len * 0.5, midZ = oz + dz * len * 0.5;
-      const ex = ox + dx * len, ey = oy + dy * len, ez = oz + dz * len;
-      qBeam.setFromUnitVectors(vAxisZ, vBeamDir);
+      const bl = Math.hypot(b.ax, b.ay, b.az);
+      const bx = bl > 1e-4 ? b.ax / bl : 0, by = bl > 1e-4 ? b.ay / bl : 0, bz = bl > 1e-4 ? b.az / bl : 1;
+      const count = beamCount(b.phase, m.def.key);
       const [outerCol, accentCol, sightCol] = beamPalette(m.def.key);
 
       if (sight) {
@@ -658,10 +875,9 @@ export class EntityStore implements Bodies, Ghosts {
         const flick = 0.55 + 0.45 * Math.sin(time * 58 + m.id);
         const sw = (0.045 + 0.055 * wFrac) * (0.72 + 0.38 * flick);
         const lineCol = wFrac > 0.78 && flick > 0.6 ? 0xffffff : sightCol;
-        mBeam.compose(vBeamPos.set(midX, midY, midZ), qBeam, vBeamScale.set(sw, sw, len));
-        batch.add(mBeam, lineCol, 1, 1, 0, 1.3, 0, sw, sw, len);
-        // converging muzzle charge cube
-        const ms = 0.28 + 0.54 * wFrac + 0.08 * Math.sin(time * 36);
+        const hubScale = count >= 6 ? 1.42 : count >= 4 ? 1.28 : count === 2 ? 1.14 : 1;
+        // converging spinning core orb at the cast nexus
+        const ms = (0.28 + 0.54 * wFrac + 0.08 * Math.sin(time * 36)) * hubScale;
         qPart.setFromEuler(eBeam.set(time * 9, time * 12, time * 7));
         mBeam.compose(vBeamPos.set(ox, oy, oz), qPart, vBeamScale.set(ms, ms, ms));
         batch.add(mBeam, outerCol, 1, 1, 0, 1.15, 8, ms, ms, ms);
@@ -669,54 +885,86 @@ export class EntityStore implements Bodies, Ghosts {
         qPart.setFromEuler(eBeam.set(-time * 13, -time * 10, time * 9));
         mBeam.compose(vBeamPos.set(ox, oy, oz), qPart, vBeamScale.set(coreMs, coreMs, coreMs));
         batch.add(mBeam, 0xffffff, 1, 1, 0, 1.45, 0, coreMs, coreMs, coreMs);
+        // all 1 / 2 / 4 converging laser sightlines
+        for (let bi = 0; bi < count; bi++) {
+          const ang = (bi / count) * TAU, ca = Math.cos(ang), sa = Math.sin(ang);
+          const dx = bx * ca - bz * sa, dy = by, dz = bx * sa + bz * ca;
+          vBeamDir.set(dx, dy, dz);
+          raycast(w, ox, oy, oz, dx, dy, dz, 38, beamRay, false, true);
+          const len = Math.max(0.5, beamRay.hit ? beamRay.dist : 38);
+          const midX = ox + dx * len * 0.5, midY = oy + dy * len * 0.5, midZ = oz + dz * len * 0.5;
+          qBeam.setFromUnitVectors(vAxisZ, vBeamDir);
+          mBeam.compose(vBeamPos.set(midX, midY, midZ), qBeam, vBeamScale.set(sw, sw, len));
+          batch.add(mBeam, lineCol, 1, 1, 0, 1.3, 0, sw, sw, len);
+          if (wFrac > 0.35) {
+            const ex = ox + dx * len, ey = oy + dy * len, ez = oz + dz * len;
+            const tip = (0.14 + 0.18 * wFrac) * (0.75 + 0.35 * flick);
+            qPart.setFromEuler(eBeam.set(time * 14 + bi, time * 11, 0));
+            mBeam.compose(vBeamPos.set(ex, ey, ez), qPart, vBeamScale.set(tip, tip, tip));
+            batch.add(mBeam, lineCol, 1, 1, 0, 1.38, 0, tip, tip, tip);
+          }
+        }
         continue;
       }
 
-      // Active massive 3D laser beam
+      // Active massive 3D laser beam(s) — 1-way, 2-way opposite, 4-way X-Cross, or 6-way Solar Judgement!
       const coreW = 0.26 + 0.08 * Math.sin(time * 45);
       const outerW = 0.62 + 0.12 * Math.sin(time * 32 + 1.1);
       const spin = time * 14 + m.id;
-      // 1) Blazing white-hot inner core beam (rotated 45 deg off the outer fins so it shines brightly from all angles)
-      qSpin.setFromAxisAngle(vAxisZ, spin + Math.PI * 0.25);
-      qPart.copy(qBeam).multiply(qSpin);
-      mBeam.compose(vBeamPos.set(midX, midY, midZ), qPart, vBeamScale.set(coreW, coreW, len));
-      batch.add(mBeam, 0xffffff, 1, 1, 0, 1.5, 0, coreW, coreW, len);
-      // 2) Spinning, pulsing colored outer energy beam (crossed wide energy blades so core stays visible inside)
-      qSpin.setFromAxisAngle(vAxisZ, spin);
-      qPart.copy(qBeam).multiply(qSpin);
-      mBeam.compose(vBeamPos.set(midX, midY, midZ), qPart, vBeamScale.set(outerW, 0.12, len));
-      batch.add(mBeam, outerCol, 1, 1, 0, 1.25, 8, outerW, 0.12, len);
-      mBeam.compose(vBeamPos.set(midX, midY, midZ), qPart, vBeamScale.set(0.12, outerW, len));
-      batch.add(mBeam, accentCol, 1, 1, 0, 1.25, 8, 0.12, outerW, len);
-      // 3) High-speed surge collars zipping down the shaft from muzzle to impact
-      const segLen = Math.max(2, len);
-      for (let i = 0; i < 3; i++) {
-        const dist = (time * 30 + i * (segLen / 3)) % segLen;
-        const rx = ox + dx * dist, ry = oy + dy * dist, rz = oz + dz * dist;
-        const rw = outerW * 1.24;
-        qSpin.setFromAxisAngle(vAxisZ, -spin * 1.3 + i * 1.1);
-        qPart.copy(qBeam).multiply(qSpin);
-        mBeam.compose(vBeamPos.set(rx, ry, rz), qPart, vBeamScale.set(rw, 0.16, 0.34));
-        batch.add(mBeam, i === 0 ? 0xffffff : outerCol, 1, 1, 0, 1.38, 8, rw, 0.16, 0.34);
-      }
-      // 4) Blazing spinning muzzle flare cube at cast point
-      const mf = 0.72 + 0.18 * Math.sin(time * 42);
+      const hubMul = count >= 6 ? 1.38 : count >= 4 ? 1.24 : count === 2 ? 1.12 : 1;
+      // Central blazing spinning muzzle flare nexus at cast point
+      const mf = (0.72 + 0.18 * Math.sin(time * 42)) * hubMul;
       qPart.setFromEuler(eBeam.set(time * 16, time * 11, time * 9));
       mBeam.compose(vBeamPos.set(ox, oy, oz), qPart, vBeamScale.set(mf, mf, mf));
       batch.add(mBeam, 0xffffff, 1, 1, 0, 1.5, 0, mf, mf, mf);
-      const mfOut = 1.12 + 0.22 * Math.cos(time * 34);
+      const mfOut = (1.12 + 0.22 * Math.cos(time * 34)) * hubMul;
       qPart.setFromEuler(eBeam.set(-time * 12, time * 15, -time * 10));
       mBeam.compose(vBeamPos.set(ox, oy, oz), qPart, vBeamScale.set(mfOut, mfOut * 0.42, mfOut));
       batch.add(mBeam, outerCol, 1, 1, 0, 1.3, 8, mfOut, mfOut * 0.42, mfOut);
-      // 5) Glowing impact flare at raycast endpoint
-      const imp = 0.68 + 0.2 * Math.sin(time * 48);
-      qPart.setFromEuler(eBeam.set(time * 18, -time * 14, time * 11));
-      mBeam.compose(vBeamPos.set(ex, ey, ez), qPart, vBeamScale.set(imp, imp, imp));
-      batch.add(mBeam, 0xffffff, 1, 1, 0, 1.5, 0, imp, imp, imp);
-      const impOut = 1.14 + 0.24 * Math.sin(time * 35);
-      qPart.setFromEuler(eBeam.set(-time * 13, time * 17, time * 8));
-      mBeam.compose(vBeamPos.set(ex, ey, ez), qPart, vBeamScale.set(impOut, impOut * 0.45, impOut));
-      batch.add(mBeam, accentCol, 1, 1, 0, 1.32, 8, impOut, impOut * 0.45, impOut);
+
+      for (let bi = 0; bi < count; bi++) {
+        const ang = (bi / count) * TAU, ca = Math.cos(ang), sa = Math.sin(ang);
+        const dx = bx * ca - bz * sa, dy = by, dz = bx * sa + bz * ca;
+        vBeamDir.set(dx, dy, dz);
+        raycast(w, ox, oy, oz, dx, dy, dz, 38, beamRay, false, true);
+        const len = Math.max(0.5, beamRay.hit ? beamRay.dist : 38);
+        const midX = ox + dx * len * 0.5, midY = oy + dy * len * 0.5, midZ = oz + dz * len * 0.5;
+        const ex = ox + dx * len, ey = oy + dy * len, ez = oz + dz * len;
+        qBeam.setFromUnitVectors(vAxisZ, vBeamDir);
+        const bSpin = spin + bi * 0.785;
+        // 1) Blazing white-hot inner core beam (rotated 45 deg off the outer fins so it shines brightly from all angles)
+        qSpin.setFromAxisAngle(vAxisZ, bSpin + Math.PI * 0.25);
+        qPart.copy(qBeam).multiply(qSpin);
+        mBeam.compose(vBeamPos.set(midX, midY, midZ), qPart, vBeamScale.set(coreW, coreW, len));
+        batch.add(mBeam, 0xffffff, 1, 1, 0, 1.5, 0, coreW, coreW, len);
+        // 2) Spinning, pulsing colored outer energy beam (crossed wide energy blades so core stays visible inside)
+        qSpin.setFromAxisAngle(vAxisZ, bSpin);
+        qPart.copy(qBeam).multiply(qSpin);
+        mBeam.compose(vBeamPos.set(midX, midY, midZ), qPart, vBeamScale.set(outerW, 0.12, len));
+        batch.add(mBeam, outerCol, 1, 1, 0, 1.25, 8, outerW, 0.12, len);
+        mBeam.compose(vBeamPos.set(midX, midY, midZ), qPart, vBeamScale.set(0.12, outerW, len));
+        batch.add(mBeam, accentCol, 1, 1, 0, 1.25, 8, 0.12, outerW, len);
+        // 3) High-speed surge collars zipping down the shaft from muzzle to impact
+        const segLen = Math.max(2, len);
+        for (let i = 0; i < 3; i++) {
+          const dist = (time * 30 + (i + bi * 0.25) * (segLen / 3)) % segLen;
+          const rx = ox + dx * dist, ry = oy + dy * dist, rz = oz + dz * dist;
+          const rw = outerW * 1.24;
+          qSpin.setFromAxisAngle(vAxisZ, -bSpin * 1.3 + i * 1.1);
+          qPart.copy(qBeam).multiply(qSpin);
+          mBeam.compose(vBeamPos.set(rx, ry, rz), qPart, vBeamScale.set(rw, 0.16, 0.34));
+          batch.add(mBeam, i === 0 ? 0xffffff : outerCol, 1, 1, 0, 1.38, 8, rw, 0.16, 0.34);
+        }
+        // 4) Glowing impact flare at raycast endpoint
+        const imp = 0.68 + 0.2 * Math.sin(time * 48 + bi);
+        qPart.setFromEuler(eBeam.set(time * 18, -time * 14, time * 11 + bi));
+        mBeam.compose(vBeamPos.set(ex, ey, ez), qPart, vBeamScale.set(imp, imp, imp));
+        batch.add(mBeam, 0xffffff, 1, 1, 0, 1.5, 0, imp, imp, imp);
+        const impOut = 1.14 + 0.24 * Math.sin(time * 35 + bi);
+        qPart.setFromEuler(eBeam.set(-time * 13, time * 17, time * 8 + bi));
+        mBeam.compose(vBeamPos.set(ex, ey, ez), qPart, vBeamScale.set(impOut, impOut * 0.45, impOut));
+        batch.add(mBeam, accentCol, 1, 1, 0, 1.32, 8, impOut, impOut * 0.45, impOut);
+      }
     }
   }
 

@@ -287,6 +287,38 @@ export class GameAudio {
         this.tone(720 * p, 0.12, 0.18 * v, 'square', 1.6);
         this.burst(2600, 1.4, 0.22, 0.2 * v, 'bandpass', 1.5);
         break;
+      // ---- cinematic cutscene stingers (routed into hall reverb for massive theatrical depth) ----
+      case 'cine_rise':
+        this.burst(280 * p, 1.8, 1.6, 0.22 * v, 'bandpass', 6.5, 0, this.reverb);
+        this.tone(73.4 * p, 1.7, 0.24 * v, 'sawtooth', 1.5, 0, 0.9, this.reverb);
+        this.tone(110 * p, 1.6, 0.16 * v, 'triangle', 1.5, 0.1, 0.8, this.reverb);
+        break;
+      case 'cine_drop':
+        // Massive detuned sub-bass brass BRAAAM drop
+        this.tone(55 * p, 2.4, 0.42 * v, 'sawtooth', 0.88, 0, 0.04, this.reverb);
+        this.tone(55.4 * p, 2.4, 0.36 * v, 'sawtooth', 0.86, 0, 0.04, this.reverb);
+        this.tone(110 * p, 2.0, 0.22 * v, 'triangle', 0.9, 0.02, 0.06, this.reverb);
+        this.tone(41.2 * p, 2.2, 0.48 * v, 'sine', 0.72, 0, 0.02);
+        this.burst(260, 0.8, 0.7, 0.38 * v, 'lowpass', 0.25);
+        break;
+      case 'cine_impact':
+        this.tone(62 * p, 0.9, 0.52 * v, 'sine', 0.35, 0, 0.008);
+        this.burst(420, 0.9, 0.55, 0.42 * v, 'lowpass', 0.2);
+        [1, 2.41, 4.18].forEach((m, i) => this.tone(220 * p * m, 1.8 - i * 0.4, 0.16 * v / (i + 1), 'sine', 0.98, 0.01, 0.01, this.reverb));
+        break;
+      case 'cine_shimmer':
+        [0, 7, 12, 16, 19, 24].forEach((n, i) => {
+          const fr = 293.66 * p * Math.pow(2, n / 12);
+          this.tone(fr, 2.2, 0.09 * v, 'sine', 1.01, i * 0.07, 0.05, this.reverb);
+          this.tone(fr * 2, 1.4, 0.035 * v, 'triangle', 1, i * 0.07, 0.04, this.reverb);
+        });
+        break;
+      case 'cine_realm':
+        this.tone(98 * p, 3.2, 0.2 * v, 'sine', 1.02, 0, 0.9, this.reverb);
+        this.tone(146.83 * p, 3.0, 0.15 * v, 'triangle', 1, 0.15, 0.9, this.reverb);
+        this.tone(220 * p, 2.8, 0.12 * v, 'sine', 1, 0.35, 0.8, this.reverb);
+        this.burst(600, 1.4, 2.2, 0.14 * v, 'bandpass', 2.4, 0, this.reverb);
+        break;
     }
   }
 
