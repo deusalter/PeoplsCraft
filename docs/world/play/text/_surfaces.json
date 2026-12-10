@@ -808,25 +808,25 @@
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 93,
+   "line": 105,
    "text": "fill x0 y0 z0 x1 y1 z1 <block>",
    "why": "a developer command's usage line"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 115,
+   "line": 127,
    "text": "spawnat <creature> <x> <y> <z> [yaw]",
    "why": "a developer command's usage line"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 103,
+   "line": 115,
    "text": "hash cx0 cz0 cx1 cz1",
    "why": "a developer command's usage line"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 100,
+   "line": 112,
    "text": "simhash ${fnv(simState(sim)).toString(16)} tick ${sim.tick}",
    "why": "a hash of the simulation's state, for comparing two runs: a developer readout"
   },
@@ -844,7 +844,7 @@
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 108,
+   "line": 120,
    "text": "out.push(`${cx},${cz}:",
    "why": "the reply of the hash command, one hash of blocks for each chunk: a developer readout"
   },
@@ -868,7 +868,7 @@
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 90,
+   "line": 102,
    "text": "'freeze ' + on",
    "why": "a developer toggle answering with its own name and true or false"
   },
@@ -934,13 +934,13 @@
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 96,
+   "line": 108,
    "text": "fill x0 y0 z0 x1 y1 z1 <block>: at most ${FILL_MAX} blocks",
    "why": "a developer command's usage line, with the most it may fill"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 105,
+   "line": 117,
    "text": "hash cx0 cz0 cx1 cz1: at most ${HASH_MAX} chunks",
    "why": "a developer command's usage line, with the most it may hash"
   },
@@ -6978,7 +6978,7 @@
    "key": "caps",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 88,
+   "line": 100,
    "now": "caps set",
    "voice": "label",
    "limit": 110,
@@ -6996,7 +6996,7 @@
    "assign": "system",
    "at": [
     "src/sim/cheats.ts:73",
-    "src/sim/cheats.ts:89"
+    "src/sim/cheats.ts:101"
    ]
   },
   "cmd:event": {
@@ -7022,7 +7022,7 @@
    "assign": "system",
    "at": [
     "src/sim/cheats.ts:74",
-    "src/sim/cheats.ts:118"
+    "src/sim/cheats.ts:130"
    ]
   },
   "cmd:filled": {
@@ -7030,7 +7030,7 @@
    "key": "filled",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 98,
+   "line": 110,
    "now": "filled",
    "voice": "label",
    "limit": 110,
@@ -7086,7 +7086,11 @@
    "slots": [
     "{name}"
    ],
-   "note": "the answer of gear; {name} is the name of the hardness from names.json"
+   "note": "the answer of gear; {name} is the name of the hardness from names.json",
+   "at": [
+    "src/sim/cheats.ts:80",
+    "src/sim/cheats.ts:91"
+   ]
   },
   "cmd:healed": {
    "surface": "cmd",
@@ -7104,7 +7108,7 @@
    "key": "help",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 124,
+   "line": 136,
    "now": "commands: give time tp fly creative god heal level kill spawn boss flag event dim gear locate",
    "voice": "label",
    "limit": 110,
@@ -7126,7 +7130,7 @@
    "key": "located",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 84,
+   "line": 96,
    "now": "{key} at {x} {y} {z}",
    "voice": "label",
    "limit": 110,
@@ -7144,7 +7148,7 @@
    "key": "none_found",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 84,
+   "line": 96,
    "now": "none found",
    "voice": "label",
    "limit": 110,
@@ -7174,7 +7178,7 @@
    "assign": "system",
    "at": [
     "src/sim/cheats.ts:74",
-    "src/sim/cheats.ts:118"
+    "src/sim/cheats.ts:130"
    ]
   },
   "cmd:teleported": {
@@ -7225,7 +7229,7 @@
    ],
    "at": [
     "src/sim/cheats.ts:74",
-    "src/sim/cheats.ts:113"
+    "src/sim/cheats.ts:125"
    ]
   },
   "cmd:unknown_item": {

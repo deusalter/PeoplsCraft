@@ -78,6 +78,18 @@ export function cheat(sim: Sim, p: SimPlayer, cmd: string): string {
     case 'event': if (a[1] !== 'raid' && a[1] !== 'moon' && a[1] !== 'ashen') return 'event raid|moon|ashen'; if (sim.realms[0].mobs.boss()) return 'not during a boss fight in the Overworld'; sim.events.start(a[1]); return tx('cmd:event');
     case 'dim': travel(sim, p, (num(a[1], 0, sim.realms.length - 1, true) ?? 0) as 0 | 1 | 2); return tx('cmd:travelling');
     case 'gear': { const t = TIERS[num(a[1], 0, TIERS.length - 1, true) ?? 2]; for (const k of ['sword', 'pickaxe', 'axe', 'bow', 'staff', 'totem', 'melee_0', 'melee_1', 'melee_2']) if (ITEMS.has(`${t.key}_${k}`)) p.inv.add({ k: `${t.key}_${k}`, n: 1 }); p.inv.add({ k: 'arrow', n: 99 }); p.inv.add({ k: 'salve', n: 10 }); return tx('cmd:gear', { name: t.name }); }
+    case 'kit': {
+      const packs: Record<string, [string, number][]> = {
+        mobility: [['solar_cairn_wings', 1], ['prism_blink', 1], ['prism_tether', 1], ['sovereign_light', 1], ['stormplume_wings', 1], ['leaf_glider', 1]],
+        apex: [['world_breaker', 1], ['sky_weaver_bow', 1], ['nova_conduit', 1], ['sovereign_lash', 1], ['sand_chakram', 1], ['prism_arrow', 99], ['greater_tonic', 10]],
+        arena: [['hearth_brazier', 2], ['resonance_pylon', 2], ['whetstone_post', 1], ['updraft_pad', 6], ['ward_turret', 2], ['ash_mine', 6], ['town_pylon', 2]],
+        faction: [['house_ward_charm', 1], ['ash_pyre_charm', 1], ['ward_aegis_blade', 1], ['ash_cinder_bow', 1], ['ember_arrow', 99]],
+      };
+      const pick = packs[a[1]] ? a[1] : 'mobility';
+      for (const [k, n] of packs[pick]) if (ITEMS.has(k)) p.inv.add({ k, n });
+      p.stats.recompute(p.inv);
+      return tx('cmd:gear', { name: pick });
+    }
     case 'locate': {
       if (climateSeed !== sim.seed) { climate = new Climate(sim.seed); climateSeed = sim.seed; }
       const o = locate(a[1], b.x, b.z, sim.seed, structDim(a[1]) === 0 ? climate : null, sim.gen);
