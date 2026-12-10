@@ -271,6 +271,7 @@ add('seeker_harp', 'Tempest Seeker Harp', { t: 'greatbow', a: 0x6a9cff, b: 0xfff
 add('splitter_glaive', 'Shatter-Moon Glaive', { t: 'chakram', a: 0xc07bff, b: 0x5ab8ff, c: 0xffffff }, { stack: 1, rarity: 5, tier: 7, weapon: { style: 'ranged', dmg: 46, rate: 1.85, knock: 4, proj: 'moonblade', ammo: false, projSpeed: 32 } });
 add('ember_flail', 'Cinder-Chain Meteor', { t: 'chakram', a: 0xff7a2a, b: 0xffe06a, c: 0xffffff }, { stack: 1, rarity: 4, tier: 5, weapon: { style: 'ranged', dmg: 38, rate: 1.4, knock: 6, proj: 'sandball', ammo: false, projSpeed: 24 } });
 add('void_harpoon', 'Abyssal Harpoon', { t: 'crossbow', a: 0x4fe6e0, b: 0x2a3a5a, c: 0xffffff }, { stack: 1, rarity: 4, tier: 6, weapon: { style: 'ranged', dmg: 42, rate: 1.65, knock: 1, proj: 'prismray', ammo: false, projSpeed: 48 } });
+add('eclipse_cleaver', 'Cleft-Moon Greatsword', { t: 'greatsword', a: 0xff5ce0, b: 0x1b1526, c: 0xfff0d0 }, { stack: 1, rarity: 6, tier: 10, weapon: { style: 'melee', dmg: 118, rate: 2.2, knock: 9.5, reach: 5.4 } });
 // found at the foot of a shaft (docs/world/play/plan.md A.2)
 add('cutter_saw', 'Steel Saw', { t: 'saw', a: 0xc8ccd4, b: 0x6a4a2a }, {
   stack: 1, rarity: 2, tool: { kind: 'axe', speed: 30, power: 1 }, weapon: { style: 'melee', dmg: 5, rate: 1.8, knock: 3 } });

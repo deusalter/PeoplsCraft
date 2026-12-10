@@ -30,6 +30,7 @@ import { AfterimageView } from './render/afterimage';
 import { BeaconView } from './render/beaconView';
 import { HaloView } from './render/haloView';
 import { DomainShift } from './render/domainShift';
+import { MoonswordView } from './render/moonswordView';
 import { SlashArcs } from './render/slashArc';
 import { PedestalView } from './render/pedestalView';
 import { UPDRAFT_COLOR } from './data/mobility';
@@ -98,7 +99,7 @@ export class Game {
   readonly player = new Player(); readonly interact: Interact; readonly debug: DebugOverlay; climate: Climate;
   readonly session: Session; readonly invc: InvClient; readonly blocks: BlockClient; readonly combat: Combat; readonly fx: FxPlay;
   readonly particles = new Particles(); readonly boxes = new BoxBatch(); readonly grappleView = new GrappleView(); readonly afterimages = new AfterimageView(); readonly beacons = new BeaconView(); readonly haloView = new HaloView(); readonly audio = new GameAudio();
-  readonly domainShift: DomainShift; readonly slashArcs: SlashArcs; readonly pedestals: PedestalView;
+  readonly domainShift: DomainShift; readonly moonswordView: MoonswordView; readonly slashArcs: SlashArcs; readonly pedestals: PedestalView;
   readonly ents: EntityStore;
   /** The mirrors of step 5 state (docs/rpg/DESIGN.md 0.7). */
   readonly rpg = new RpgMirror();
@@ -179,6 +180,7 @@ export class Game {
     this.gfx = new Gfx(canvas);
     this.icons = new Icons(this.gfx.atlas); this.models = new ItemModels(this.gfx.atlas, this.icons);
     this.domainShift = new DomainShift(this.gfx.scene);
+    this.moonswordView = new MoonswordView(this.gfx.scene);
     this.slashArcs = new SlashArcs(this.gfx.scene);
     this.pedestals = new PedestalView(this.models);
     this.pool = cfg.pool;
@@ -219,6 +221,7 @@ export class Game {
         else this.domainShift.endDomain(this.audio);
       },
       onPedestal: (x, y, z, k) => { this.pedestals.set(this.dim, x, y, z, k); },
+      onMoonsword: (mobId, phase, atkState, x, y, z, yaw, hp, maxHp) => { this.moonswordView.sync(mobId > 0, mobId, phase, atkState, x, y, z, yaw, hp, maxHp); },
     }); this.fx.connect(s);
     this.blocks = new BlockClient({
       vox: this.world.vox, session: s, inv: this.invc, bodies: this.ents, me: this.invc, body: this.player, autoTool: () => cfg.settings.autoTool, loose: (x, y, z) => this.rpg.isLoose(x, y, z),
@@ -312,6 +315,7 @@ export class Game {
     this.seed = m.world.seed; this.gen = m.world.gen; this.seedText = m.world.seedText; this.worldName = m.world.name;
     this.flags = new Set(m.flags); this.gfx.atlas.setBroken(this.flags.has(BROKEN_FLAG)); this.clock = m.clock; this.quest = m.quest; this.event = m.event; this.worldSpawn = m.spawn; this.dim = m.dim;
     this.pedestals.setAll(m.pedestals ?? [], m.dim);
+    this.moonswordView.sync(false, 0, 1, 0, 0, 0, 0, 0, 0, 0);
     if (this.win.open) this.win.ended();
     this.climate = new Climate(m.world.seed);
     this.world.seed = m.world.seed; this.world.gen = m.world.gen;
@@ -331,6 +335,7 @@ export class Game {
       this.dim = m.dim;
       this.pedestals.setDim(m.dim);
       this.domainShift.endDomain();
+      this.moonswordView.sync(false, 0, 1, 0, 0, 0, 0, 0, 0, 0);
       this.world.setDim(m.dim, DIMS[m.dim].hasSky); this.world.setView(cfg.settings.gfx.renderDist, DIMS[m.dim].fogScale);
       this.portalT = 0; this.portalArmed = false; this.portalA = 0; this.portalGold = false; this.hud.setPortal(0, false);
     }
@@ -723,7 +728,9 @@ export class Game {
     p.applyCamera(this.gfx.camera, a, dt, this.cfg.settings.gfx.fov, this.time, this.cfg.settings.bob, this.cfg.settings.shake);
     const activeBoss = this.ents.boss();
     if (!this.still) {
-      this.domainShift.update(dt, this.time, { x: p.ex, y: p.ey, z: p.ez }, activeBoss ? { id: activeBoss.id, hp: activeBoss.hp, maxHp: activeBoss.maxHp, x: activeBoss.x, y: activeBoss.y, z: activeBoss.z } : null, this.audio);
+      this.domainShift.update(dt, this.time, { x: p.ex, y: p.ey, z: p.ez }, activeBoss ? { id: activeBoss.id, key: activeBoss.def.key, hp: activeBoss.hp, maxHp: activeBoss.maxHp, x: activeBoss.x, y: activeBoss.y, z: activeBoss.z } : null, this.audio);
+      const msMob = this.moonswordView.active ? this.ents.mob(this.moonswordView.mobId) : null;
+      this.moonswordView.update(dt, this.time, msMob ? { x: msMob.x, y: msMob.y, z: msMob.z, yaw: msMob.yaw } : null);
       this.slashArcs.update(dt);
       this.pedestals.update(this.time);
     }
@@ -777,7 +784,7 @@ export class Game {
     e.underwater = p.headInWater; e.time = this.clock % 1; e.dim = this.dim;
     e.moonPhase = moonPhase(this.clock); e.moonTint = moonTint(this.event);
     const boss = this.ents.boss();
-    this.audio.setMood(!this.ready ? 'none' : boss ? 'boss' : this.dim === 1 ? 'hollows' : this.dim === 2 ? 'rift' : e.cave > 0.5 ? 'cave' : isNight(this.clock) ? 'night' : 'day');
+    this.audio.setMood(!this.ready ? 'none' : (boss || this.moonswordView.active) ? 'boss' : this.dim === 1 ? 'hollows' : this.dim === 2 ? 'rift' : e.cave > 0.5 ? 'cave' : isNight(this.clock) ? 'night' : 'day');
   }
 
   /** Mount the held item inside handGroup so its local grip point lands dead-centre inside the fist's grip channel. */

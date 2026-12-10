@@ -50,7 +50,9 @@ export type Fx =
   /** Domain-Shift cutscene trigger or dissolve: on (1 start, 0 end), origin x/y/z, facing yaw, optional max active seconds. */
   | ['dm', number, number, number, number, number, number?]
   /** Relic Pedestal showcase update: cell x/y/z and mounted item key ('' to clear). */
-  | ['pd', number, number, number, string];
+  | ['pd', number, number, number, string]
+  /** Cleft-Moon Duelist 3D sword-boss sync: mobId (0 hides), phase, atkState, x, y, z, yaw, hp, maxHp. */
+  | ['msw', number, number, number, number, number, number, number, number, number];
 
 /** Who an event is for. The host resolves it against its connections.
  *  `ps`, `pe`, `da`, `dn` and `dd` are not culled by the scope's reach: of the connections a scope names, the host tells

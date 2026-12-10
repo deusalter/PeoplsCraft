@@ -13,6 +13,7 @@ export interface DomainAudio {
 
 export interface DomainBoss {
   id: number;
+  key: string;
   hp: number;
   maxHp: number;
   x: number;
@@ -38,13 +39,22 @@ const CUTSCENE_DUR = 5.4;
 const CLEAVE_START = 2.20;
 const CLEAVE_IMPACT = 2.25;
 const CLEAVE_END = 2.80;
+const SWORD_RISE_END = 1.60;
+const SWORD_GLINT_START = 1.85;
+const SWORD_GLINT_END = 2.24;
+const SWORD_CLEAVE_END = 2.65;
+const SWORD_HOLD_END = 3.05;
+const SWORD_FADE_END = 3.80;
 const DISSOLVE_DUR = 1.4;
+const AUTO_BOSS_KEY = 'b_moonsword';
 const AUTO_BOSS_MAX_HP = 180;
 const AUTO_BOSS_HP_RATIO = 0.55;
 
 const MOON_DIST = 210;
 const MOON_R = 42;
 const MOON_ELEV = (34 * Math.PI) / 180;
+const SWORD_DIST = 95;
+const SWORD_ELEV = (30 * Math.PI) / 180;
 const CLEAVE_TILT = 0.34;
 const MONOLITH_COUNT = 18;
 const EMBER_COUNT = 72;
@@ -218,6 +228,163 @@ function buildLunarShellGeo(side: -1 | 1, radius: number): THREE.BufferGeometry 
   return geo;
 }
 
+/** Sculpted 3D obsidian-indigo crescent greatsword blade with fuller bevel shading and curved belly. */
+function buildMoonCleaverBladeGeo(length: number, maxWidth: number, thickness: number): THREE.BufferGeometry {
+  const segs = 20;
+  // 4-point diamond cross section per station: spine (-x), front ridge (+z), cutting edge (+x), back ridge (-z)
+  const ringVerts = 4;
+  const pos = new Float32Array((segs + 1) * ringVerts * 3);
+  const col = new Float32Array((segs + 1) * ringVerts * 3);
+  const idx: number[] = [];
+
+  for (let i = 0; i <= segs; i++) {
+    const u = i / segs;
+    const y = u * length;
+    // Sweeping crescent curvature & flared moon-belly silhouette tapering to a needle point
+    const curveX = Math.sin(u * Math.PI * 0.92) * 2.15 - u * u * 1.4;
+    const widthProfile = u < 0.72
+      ? lerp(0.76, 1.15, Math.sin((u / 0.72) * Math.PI * 0.65))
+      : Math.pow(Math.max(0, 1 - (u - 0.72) / 0.28), 0.78) * 1.15;
+    const w = maxWidth * widthProfile;
+    const th = thickness * Math.pow(1 - u * 0.88, 0.65);
+
+    const spineX = curveX - w * 0.36;
+    const midX = curveX + w * 0.04;
+    const edgeX = curveX + w * 0.64;
+
+    const base = i * ringVerts;
+    // 0: dark obsidian spine
+    pos[base * 3] = spineX; pos[base * 3 + 1] = y; pos[base * 3 + 2] = 0;
+    col[base * 3] = 0.045; col[base * 3 + 1] = 0.035; col[base * 3 + 2] = 0.11;
+    // 1: front beveled fuller ridge
+    pos[(base + 1) * 3] = midX; pos[(base + 1) * 3 + 1] = y; pos[(base + 1) * 3 + 2] = th;
+    col[(base + 1) * 3] = 0.24 + u * 0.12; col[(base + 1) * 3 + 1] = 0.18 + u * 0.08; col[(base + 1) * 3 + 2] = 0.44 + u * 0.14;
+    // 2: razor cutting belly edge
+    pos[(base + 2) * 3] = edgeX; pos[(base + 2) * 3 + 1] = y; pos[(base + 2) * 3 + 2] = 0;
+    col[(base + 2) * 3] = 0.68; col[(base + 2) * 3 + 1] = 0.22; col[(base + 2) * 3 + 2] = 0.52;
+    // 3: back beveled fuller ridge
+    pos[(base + 3) * 3] = midX; pos[(base + 3) * 3 + 1] = y; pos[(base + 3) * 3 + 2] = -th;
+    col[(base + 3) * 3] = 0.12; col[(base + 3) * 3 + 1] = 0.09; col[(base + 3) * 3 + 2] = 0.26;
+
+    if (i < segs) {
+      const next = (i + 1) * ringVerts;
+      for (let k = 0; k < ringVerts; k++) {
+        const k2 = (k + 1) % ringVerts;
+        idx.push(base + k, base + k2, next + k, base + k2, next + k2, next + k);
+      }
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setIndex(idx);
+  return geo;
+}
+
+/** Blazing HDR razor-edge crescent strip hugging the curved cutting belly of the colossal greatsword. */
+function buildMoonCleaverEdgeGeo(length: number, maxWidth: number): THREE.BufferGeometry {
+  const segs = 20;
+  const pos = new Float32Array((segs + 1) * 2 * 3);
+  const col = new Float32Array((segs + 1) * 2 * 3);
+  const idx: number[] = [];
+
+  for (let i = 0; i <= segs; i++) {
+    const u = i / segs;
+    const y = u * length;
+    const curveX = Math.sin(u * Math.PI * 0.92) * 2.15 - u * u * 1.4;
+    const widthProfile = u < 0.72
+      ? lerp(0.76, 1.15, Math.sin((u / 0.72) * Math.PI * 0.65))
+      : Math.pow(Math.max(0, 1 - (u - 0.72) / 0.28), 0.78) * 1.15;
+    const w = maxWidth * widthProfile;
+    const edgeIn = curveX + w * 0.42;
+    const edgeOut = curveX + w * 0.78 + (1 - u) * 0.28;
+    const bright = 0.6 + 0.4 * Math.sin(u * Math.PI);
+
+    const i0 = i * 2, i1 = i0 + 1;
+    pos[i0 * 3] = edgeIn; pos[i0 * 3 + 1] = y; pos[i0 * 3 + 2] = 0.14;
+    pos[i1 * 3] = edgeOut; pos[i1 * 3 + 1] = y + (u > 0.92 ? 0.35 : 0); pos[i1 * 3 + 2] = 0.14;
+    col[i0 * 3] = 0.55 * bright; col[i0 * 3 + 1] = 0.35 * bright; col[i0 * 3 + 2] = 0.65 * bright;
+    col[i1 * 3] = 1.0 * bright; col[i1 * 3 + 1] = 0.96 * bright; col[i1 * 3 + 2] = 1.0 * bright;
+    if (i < segs) idx.push(i0, i1, i0 + 2, i1, i1 + 2, i0 + 2);
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setIndex(idx);
+  return geo;
+}
+
+/** Elongated glowing diamond flare beam for the 4-point HDR crossguard star-glint. */
+function buildDiamondBeamGeo(len: number, wid: number): THREE.BufferGeometry {
+  const hl = len * 0.5, hw = wid * 0.5;
+  const pos = new Float32Array([
+    0, 0, 0,
+    -hl, 0, 0,
+    0, hw, 0,
+    hl, 0, 0,
+    0, -hw, 0,
+  ]);
+  const col = new Float32Array([
+    1.0, 1.0, 1.0,
+    0.15, 0.06, 0.14,
+    0.65, 0.45, 0.62,
+    0.15, 0.06, 0.14,
+    0.65, 0.45, 0.62,
+  ]);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setIndex([0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 1]);
+  return geo;
+}
+
+/** Ethereal draped obsidian-violet cloak mantle for the looming swordsman silhouette. */
+function buildMantleCloakGeo(topW: number, botW: number, height: number): THREE.BufferGeometry {
+  const segsX = 8;
+  const segsY = 6;
+  const pos = new Float32Array((segsX + 1) * (segsY + 1) * 3);
+  const col = new Float32Array((segsX + 1) * (segsY + 1) * 3);
+  const idx: number[] = [];
+
+  for (let iy = 0; iy <= segsY; iy++) {
+    const v = iy / segsY; // 0 = shoulders, 1 = tattered hem
+    const w = lerp(topW, botW, Math.pow(v, 0.82));
+    for (let ix = 0; ix <= segsX; ix++) {
+      const u = ix / segsX;
+      const sx = (u - 0.5) * 2; // -1..1
+      const jag = v > 0.82 ? Math.abs(Math.sin(u * Math.PI * 5)) * 2.4 * ((v - 0.82) / 0.18) : 0;
+      const x = sx * w * 0.5;
+      const y = -v * height - jag;
+      const z = -Math.cos(sx * Math.PI * 0.5) * (1.2 + v * 2.2) + Math.sin(u * Math.PI * 6) * 0.45 * v;
+      const i = iy * (segsX + 1) + ix;
+      pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
+
+      const rim = Math.pow(Math.abs(sx), 2.1) * 0.55 + Math.pow(v, 1.8) * 0.55;
+      col[i * 3] = 0.045 + rim * 0.42;
+      col[i * 3 + 1] = 0.025 + rim * 0.08;
+      col[i * 3 + 2] = 0.11 + rim * 0.36;
+    }
+  }
+
+  for (let iy = 0; iy < segsY; iy++) {
+    for (let ix = 0; ix < segsX; ix++) {
+      const a = iy * (segsX + 1) + ix;
+      const b = a + 1;
+      const c = a + segsX + 1;
+      const d = c + 1;
+      idx.push(a, c, b, b, c, d);
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setIndex(idx);
+  return geo;
+}
+
 export class DomainShift {
   readonly root = new THREE.Group();
   phase: DomainPhase = 'idle';
@@ -244,6 +411,13 @@ export class DomainShift {
   private readonly cleaveTrail: THREE.Mesh;
   private readonly shockA: THREE.Mesh;
   private readonly shockB: THREE.Mesh;
+  private readonly cutsceneSwordRoot = new THREE.Group();
+  private readonly swordPivot = new THREE.Group();
+  private readonly swordGroup = new THREE.Group();
+  private readonly swordMoonRing: THREE.Mesh;
+  private readonly glintGroup = new THREE.Group();
+  private readonly swordSwingArc: THREE.Mesh;
+  private readonly mantleGroup = new THREE.Group();
   private readonly riftBeam: THREE.Mesh;
   private readonly riftCore: THREE.Mesh;
   private readonly auraHalo: THREE.Mesh;
@@ -264,6 +438,16 @@ export class DomainShift {
   private readonly cleaveTrailMat: THREE.MeshBasicMaterial;
   private readonly shockAMat: THREE.MeshBasicMaterial;
   private readonly shockBMat: THREE.MeshBasicMaterial;
+  private readonly swordBladeMat: THREE.MeshBasicMaterial;
+  private readonly swordEdgeMat: THREE.MeshBasicMaterial;
+  private readonly swordGoldMat: THREE.MeshBasicMaterial;
+  private readonly swordHiltMat: THREE.MeshBasicMaterial;
+  private readonly swordRingMat: THREE.MeshBasicMaterial;
+  private readonly swordGlintMat: THREE.MeshBasicMaterial;
+  private readonly swordArcMat: THREE.MeshBasicMaterial;
+  private readonly mantleCloakMat: THREE.MeshBasicMaterial;
+  private readonly mantleEyeMat: THREE.MeshBasicMaterial;
+  private readonly mantleCrownMat: THREE.MeshBasicMaterial;
   private readonly riftBeamMat: THREE.MeshBasicMaterial;
   private readonly riftCoreMat: THREE.MeshBasicMaterial;
   private readonly auraHaloMat: THREE.MeshBasicMaterial;
@@ -272,6 +456,7 @@ export class DomainShift {
   private readonly emberMat: THREE.MeshBasicMaterial;
   private readonly debrisMat: THREE.MeshBasicMaterial;
 
+  private _swordProgress = 0;
   private origin = { x: 0, y: 0, z: 0 };
   private facingYaw = 0;
   private cleavePlayed = false;
@@ -347,6 +532,26 @@ export class DomainShift {
 
     this.debrisMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1 }));
     this.debrisMat.color.setRGB(2.4, 0.38, 0.92);
+
+    // Colossal 3D Moon-Cleaver Greatsword + Glint + Swordsman Mantle Silhouette materials
+    this.swordBladeMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 1, side: THREE.DoubleSide }));
+    this.swordEdgeMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    this.swordEdgeMat.color.setRGB(4.8, 0.85, 1.5);
+    this.swordGoldMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1 }));
+    this.swordGoldMat.color.setRGB(1.15, 0.86, 0.38);
+    this.swordHiltMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1 }));
+    this.swordHiltMat.color.setRGB(0.11, 0.08, 0.19);
+    this.swordRingMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }));
+    this.swordRingMat.color.setRGB(4.2, 1.25, 2.25);
+    this.swordGlintMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    this.swordGlintMat.color.setRGB(6.5, 2.2, 3.0);
+    this.swordArcMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    this.swordArcMat.color.setRGB(5.2, 1.05, 2.05);
+    this.mantleCloakMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0.92, side: THREE.DoubleSide }));
+    this.mantleEyeMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1 }));
+    this.mantleEyeMat.color.setRGB(6.2, 0.55, 1.15);
+    this.mantleCrownMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.96 }));
+    this.mantleCrownMat.color.setRGB(0.95, 0.72, 0.34);
 
     // ---- 1. Colossal 3D Sculpted Split Moon ----
     this.moonGroup.position.set(0, Math.sin(MOON_ELEV) * MOON_DIST, -Math.cos(MOON_ELEV) * MOON_DIST);
@@ -491,7 +696,121 @@ export class DomainShift {
     this.cleaveGroup.add(this.cleaveTrail, this.cleaveBlade, this.shockA, this.shockB);
     this.cleaveGroup.visible = false;
 
-    this.moonPivot.add(this.moonGroup, this.cleaveGroup);
+    // ---- 2b. Colossal 3D Moon-Cleaver Greatsword + Glint + Cloaked Swordsman Silhouette ----
+    this.cutsceneSwordRoot.position.set(0, Math.sin(SWORD_ELEV) * SWORD_DIST, -Math.cos(SWORD_ELEV) * SWORD_DIST);
+    this.cutsceneSwordRoot.rotation.set(SWORD_ELEV, 0, 0, 'XYZ');
+
+    // Sculpted 26-unit Crescent Greatsword (`swordGroup`)
+    const moonBladeGeo = trackGeo(buildMoonCleaverBladeGeo(26, 3.6, 0.72));
+    const moonEdgeGeo = trackGeo(buildMoonCleaverEdgeGeo(26, 3.6));
+    const fullerRuneGeo = trackGeo(new THREE.BoxGeometry(0.32, 18.5, 0.22));
+    const guardWingGeo = trackGeo(new THREE.BoxGeometry(4.4, 1.05, 1.1));
+    const guardCoreGeo = trackGeo(new THREE.OctahedronGeometry(1.45, 0));
+    const moonRingGeo = trackGeo(new THREE.TorusGeometry(2.35, 0.24, 8, 32));
+    const hiltShaftGeo = trackGeo(new THREE.CylinderGeometry(0.54, 0.62, 6.2, 8));
+    const hiltBandGeo = trackGeo(new THREE.TorusGeometry(0.66, 0.12, 6, 16));
+    const pommelGeo = trackGeo(new THREE.OctahedronGeometry(1.18, 0));
+
+    this.swordGroup.add(new THREE.Mesh(moonBladeGeo, this.swordBladeMat));
+    this.swordGroup.add(new THREE.Mesh(moonEdgeGeo, this.swordEdgeMat));
+    const fullerRune = new THREE.Mesh(fullerRuneGeo, this.swordRingMat);
+    fullerRune.position.set(0.55, 11.2, 0.56);
+    this.swordGroup.add(fullerRune);
+
+    // Gilded eclipse crossguard with swept crescent wings & rotating glowing moon-ring
+    const guardL = new THREE.Mesh(guardWingGeo, this.swordGoldMat);
+    guardL.position.set(-2.35, 0.35, 0);
+    guardL.rotation.z = -0.34;
+    const guardR = new THREE.Mesh(guardWingGeo, this.swordGoldMat);
+    guardR.position.set(2.35, 0.35, 0);
+    guardR.rotation.z = 0.34;
+    const guardCore = new THREE.Mesh(guardCoreGeo, this.swordGoldMat);
+    guardCore.position.set(0, 0.1, 0);
+    this.swordMoonRing = new THREE.Mesh(moonRingGeo, this.swordRingMat);
+    this.swordMoonRing.position.set(0, 0.15, 0.15);
+    this.swordGroup.add(guardL, guardR, guardCore, this.swordMoonRing);
+
+    // Wrapped hilt + gilded wrap rings + heavy pommel
+    const hilt = new THREE.Mesh(hiltShaftGeo, this.swordHiltMat);
+    hilt.position.set(0, -3.2, 0);
+    this.swordGroup.add(hilt);
+    for (let i = 0; i < 4; i++) {
+      const band = new THREE.Mesh(hiltBandGeo, this.swordGoldMat);
+      band.position.set(0, -1.2 - i * 1.3, 0);
+      band.rotation.x = Math.PI * 0.5;
+      this.swordGroup.add(band);
+    }
+    const pommel = new THREE.Mesh(pommelGeo, this.swordGoldMat);
+    pommel.position.set(0, -6.7, 0);
+    this.swordGroup.add(pommel);
+
+    // 4-point HDR Crossguard Star-Glint Flare (`glintGroup`)
+    const glintHorizGeo = trackGeo(buildDiamondBeamGeo(26, 2.2));
+    const glintVertGeo = trackGeo(buildDiamondBeamGeo(22, 1.9));
+    const glintCoreGeo = trackGeo(new THREE.OctahedronGeometry(1.6, 0));
+    const glintH = new THREE.Mesh(glintHorizGeo, this.swordGlintMat);
+    const glintV = new THREE.Mesh(glintVertGeo, this.swordGlintMat);
+    glintV.rotation.z = Math.PI * 0.5;
+    const glintCore = new THREE.Mesh(glintCoreGeo, this.swordGlintMat);
+    this.glintGroup.add(glintH, glintV, glintCore);
+    this.glintGroup.position.set(0, 0.25, 1.35);
+    this.glintGroup.visible = false;
+    this.swordGroup.add(this.glintGroup);
+
+    // Sword swing afterimage arc ribbon
+    const swordArcGeo = trackGeo(buildCleaveBladeGeo(18, 28, Math.PI * 0.86, 24));
+    this.swordSwingArc = new THREE.Mesh(swordArcGeo, this.swordArcMat);
+    this.swordSwingArc.position.set(0, 4, 1.2);
+    this.swordSwingArc.rotation.z = -0.32;
+    this.swordSwingArc.visible = false;
+
+    this.swordPivot.position.set(0, -3.5, 2.5);
+    this.swordPivot.add(this.swordGroup);
+
+    // Looming dark astral Swordsman Mantle Silhouette behind the hilt
+    const cloakGeo = trackGeo(buildMantleCloakGeo(11.5, 20.5, 23.5));
+    const hoodGeo = trackGeo(new THREE.ConeGeometry(4.4, 7.6, 7));
+    const shoulderGeo = trackGeo(new THREE.BoxGeometry(5.8, 2.4, 3.2));
+    const eyeGeo = trackGeo(new THREE.BoxGeometry(1.45, 0.34, 0.3));
+    const hornGeo = trackGeo(new THREE.ConeGeometry(0.62, 5.4, 5));
+
+    const cloak = new THREE.Mesh(cloakGeo, this.mantleCloakMat);
+    cloak.position.set(0, 7.2, 0);
+    const hood = new THREE.Mesh(hoodGeo, this.mantleCloakMat);
+    hood.position.set(0, 10.6, 0.4);
+    const shL = new THREE.Mesh(shoulderGeo, this.mantleCloakMat);
+    shL.position.set(-5.8, 6.9, 0.4);
+    shL.rotation.z = 0.28;
+    const shR = new THREE.Mesh(shoulderGeo, this.mantleCloakMat);
+    shR.position.set(5.8, 6.9, 0.4);
+    shR.rotation.z = -0.28;
+
+    // Blazing twin crimson eyes inside the dark hood
+    const eyeL = new THREE.Mesh(eyeGeo, this.mantleEyeMat);
+    eyeL.position.set(-1.15, 9.5, 2.45);
+    eyeL.rotation.z = -0.18;
+    const eyeR = new THREE.Mesh(eyeGeo, this.mantleEyeMat);
+    eyeR.position.set(1.15, 9.5, 2.45);
+    eyeR.rotation.z = 0.18;
+
+    // Crescent horn crown above the silhouette
+    const hornL = new THREE.Mesh(hornGeo, this.mantleCrownMat);
+    hornL.position.set(-2.55, 13.6, 0.9);
+    hornL.rotation.z = 0.42;
+    const hornR = new THREE.Mesh(hornGeo, this.mantleCrownMat);
+    hornR.position.set(2.55, 13.6, 0.9);
+    hornR.rotation.z = -0.42;
+    const crownHalo = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(2.8, 0.18, 6, 28, Math.PI * 1.25)), this.swordRingMat);
+    crownHalo.position.set(0, 14.2, 0.5);
+    crownHalo.rotation.z = Math.PI * 0.875;
+
+    this.mantleGroup.add(cloak, hood, shL, shR, eyeL, eyeR, hornL, hornR, crownHalo);
+    this.mantleGroup.position.set(0, -8.5, -7.5);
+
+    this.cutsceneSwordRoot.add(this.mantleGroup, this.swordPivot, this.swordSwingArc);
+    this.cutsceneSwordRoot.visible = false;
+
+    this.moonPivot.add(this.moonGroup, this.cleaveGroup, this.cutsceneSwordRoot);
     this.root.add(this.moonPivot);
 
     // ---- 3b. 18 Floating Obsidian Domain Monoliths circling the horizon ----
@@ -565,6 +884,11 @@ export class DomainShift {
     this.scene.add(this.root);
   }
 
+  /** 0..1 cleave swing progress of the colossal Moon-Cleaver Greatsword during the cutscene. */
+  get swordProgress(): number {
+    return this._swordProgress;
+  }
+
   trigger(
     origin: { x: number; y: number; z: number },
     facingYaw: number,
@@ -581,6 +905,7 @@ export class DomainShift {
     this.dissolveT = 0;
     this.activeT = 0;
     this.cleavePlayed = false;
+    this._swordProgress = 0;
     this.intensity = 0;
     this.splitAmt = 0;
     this.letterbox = 0;
@@ -619,10 +944,11 @@ export class DomainShift {
     if (this.disposed) return;
     const step = Math.max(0, dt);
 
-    // Auto-trigger when a live boss drops to <= 55% HP
+    // Auto-trigger ONLY when the Cleft-Moon Duelist (`b_moonsword`) drops to <= 55% HP
     if (
       this.phase === 'idle' &&
       activeBoss &&
+      activeBoss.key === AUTO_BOSS_KEY &&
       activeBoss.hp > 0 &&
       activeBoss.maxHp >= AUTO_BOSS_MAX_HP &&
       activeBoss.hp / activeBoss.maxHp <= AUTO_BOSS_HP_RATIO &&
@@ -638,6 +964,7 @@ export class DomainShift {
       this.splitAmt = 0;
       this.letterbox = 0;
       this.flash = 0;
+      this._swordProgress = 0;
       return;
     }
 
@@ -648,6 +975,16 @@ export class DomainShift {
       if (!this.cleavePlayed && t >= CLEAVE_IMPACT) {
         this.cleavePlayed = true;
         audio?.play('moon_cleave', 1.0, 1);
+      }
+
+      // Colossal Moon-Cleaver swing progress (0..1 across 2.20s -> 2.65s)
+      if (t < CLEAVE_START) {
+        this._swordProgress = 0;
+      } else if (t < SWORD_CLEAVE_END) {
+        const su = clamp((t - CLEAVE_START) / (SWORD_CLEAVE_END - CLEAVE_START), 0, 1);
+        this._swordProgress = 1 - Math.pow(1 - su, 3.6);
+      } else {
+        this._swordProgress = 1;
       }
 
       // Smooth atmosphere ramp + dramatic snap at cleave impact
@@ -684,6 +1021,7 @@ export class DomainShift {
         this.splitAmt = 1;
         this.letterbox = 0;
         this.flash = 0;
+        this._swordProgress = 0;
         this.activeT = 0;
       }
     } else if (this.phase === 'active') {
@@ -692,6 +1030,7 @@ export class DomainShift {
       this.splitAmt = 1;
       this.letterbox = 0;
       this.flash = 0;
+      this._swordProgress = 0;
 
       if (typeof this.sourceId === 'number') {
         if (!activeBoss || activeBoss.id !== this.sourceId || activeBoss.hp <= 0) {
@@ -708,6 +1047,7 @@ export class DomainShift {
       this.splitAmt = this.dissolveStartSplit * remain;
       this.letterbox = 0;
       this.flash = 0;
+      this._swordProgress = 0;
       if (p >= 1) {
         this.phase = 'idle';
         this.intensity = 0;
@@ -848,6 +1188,104 @@ export class DomainShift {
       } else {
         this.shockA.visible = false;
         this.shockB.visible = false;
+      }
+    }
+
+    // Colossal 3D Moon-Cleaver Greatsword + Glint + Cloaked Swordsman Silhouette (0.0s -> 3.80s)
+    const showSword = this.phase === 'cutscene' && this.cutsceneT < SWORD_FADE_END;
+    this.cutsceneSwordRoot.visible = showSword;
+    if (showSword) {
+      const t = this.cutsceneT;
+      let swordAlpha = 1;
+      let swordScale = 1;
+      let zRot = 0;
+      let xOff = 0;
+      let yOff = 0;
+      let edgeBoost = 1;
+
+      if (t < SWORD_RISE_END) {
+        // 0.0s - 1.60s: Rises vertically out of astral mist in front of the full moon
+        const rise = smoothstep(0, SWORD_RISE_END, t);
+        const eased = 1 - Math.pow(1 - rise, 2.4);
+        swordAlpha = smoothstep(0, 0.78, t);
+        yOff = lerp(-24, 0, eased);
+        zRot = 0;
+        edgeBoost = lerp(0.55, 1.1, rise);
+      } else if (t < CLEAVE_START) {
+        // 1.60s - 2.20s: Coils back smoothly into dramatic high diagonal guard (-1.05 rad)
+        const coil = smoothstep(SWORD_RISE_END, CLEAVE_START, t);
+        zRot = lerp(0, -1.05, coil);
+        xOff = lerp(0, 4.2, coil);
+        yOff = lerp(0, 3.6, coil);
+        edgeBoost = lerp(1.1, 1.9, coil);
+      } else if (t < SWORD_CLEAVE_END) {
+        // 2.20s - 2.65s: THE MOON-CLEAVE! Blistering 165-deg diagonal arc (-1.05 -> +1.85 rad)
+        const sw = this._swordProgress;
+        zRot = lerp(-1.05, 1.85, sw);
+        xOff = lerp(4.2, -5.4, sw);
+        yOff = lerp(3.6, -2.6, sw);
+        edgeBoost = 1.9 + Math.sin(sw * Math.PI) * 0.95;
+      } else {
+        // 2.65s - 3.80s: Holds follow-through briefly, then smoothly dissolves into the astral rift
+        const fadeP = smoothstep(SWORD_HOLD_END, SWORD_FADE_END, t);
+        swordAlpha = 1 - fadeP;
+        swordScale = lerp(1.0, 0.56, fadeP);
+        zRot = 1.85 + fadeP * 0.16;
+        xOff = -5.4 - fadeP * 2.4;
+        yOff = -2.6 + fadeP * 7.8;
+        edgeBoost = lerp(1.45, 0.35, fadeP);
+      }
+
+      this.swordPivot.position.set(xOff, -3.5 + yOff, 2.5);
+      this.swordGroup.rotation.set(0, 0, zRot);
+      this.swordGroup.scale.setScalar(swordScale);
+      this.swordMoonRing.rotation.set(Math.sin(time * 2.2) * 0.2, Math.cos(time * 1.9) * 0.25, time * (2.6 + edgeBoost * 2.4));
+
+      // Blazing HDR white-crimson razor edge overdrive
+      this.swordBladeMat.opacity = swordAlpha;
+      this.swordGoldMat.opacity = swordAlpha;
+      this.swordHiltMat.opacity = swordAlpha;
+      this.swordRingMat.opacity = swordAlpha * 0.95;
+      this.swordEdgeMat.color.setRGB(4.8 * edgeBoost, 0.85 * edgeBoost, 1.5 * edgeBoost);
+      this.swordEdgeMat.opacity = swordAlpha;
+
+      // 4-point HDR Crossguard Star-Glint Flare (1.85s -> 2.24s)
+      const showGlint = t >= SWORD_GLINT_START && t <= SWORD_GLINT_END;
+      this.glintGroup.visible = showGlint;
+      if (showGlint) {
+        const gu = clamp((t - SWORD_GLINT_START) / (SWORD_GLINT_END - SWORD_GLINT_START), 0, 1);
+        const peak = 0.68;
+        const env = gu < peak ? Math.pow(smoothstep(0, peak, gu), 0.7) : Math.pow(1 - (gu - peak) / (1 - peak), 1.5);
+        this.glintGroup.scale.set(0.32 + env * 1.48, 0.32 + env * 1.48, 1);
+        this.glintGroup.rotation.z = -zRot + gu * 0.42;
+        this.swordGlintMat.opacity = clamp(env * 1.1, 0, 1);
+      }
+
+      // Kinetic sword-arc flash during the 165-deg cleave whip (2.20s -> 2.75s)
+      const showArc = t >= CLEAVE_START && t <= 2.75;
+      this.swordSwingArc.visible = showArc;
+      if (showArc) {
+        const au = clamp((t - CLEAVE_START) / (2.75 - CLEAVE_START), 0, 1);
+        const afade = au < 0.18 ? smoothstep(0, 0.18, au) : Math.pow(1 - (au - 0.18) / 0.82, 1.7);
+        this.swordSwingArc.rotation.z = lerp(-0.85, 0.62, this._swordProgress);
+        this.swordSwingArc.scale.setScalar(lerp(0.85, 1.25, au));
+        this.swordArcMat.opacity = afade * 0.9;
+      }
+
+      // Looming dark astral Swordsman Mantle Silhouette rising with the sword & dissolving post-cleave
+      const mantleRise = t < SWORD_RISE_END ? lerp(-22, 0, 1 - Math.pow(1 - smoothstep(0, SWORD_RISE_END, t), 2.2)) : 0;
+      const mantleDissolve = smoothstep(SWORD_CLEAVE_END, 3.65, t);
+      const mantleAlpha = swordAlpha * (1 - mantleDissolve);
+      this.mantleGroup.visible = mantleAlpha > 0.01;
+      if (this.mantleGroup.visible) {
+        this.mantleGroup.position.set(xOff * 0.35, -8.5 + mantleRise + mantleDissolve * 9.5, -7.5);
+        this.mantleGroup.rotation.z = zRot * 0.14;
+        this.mantleGroup.scale.setScalar(lerp(1.0, 1.18, mantleDissolve));
+        this.mantleCloakMat.opacity = mantleAlpha * 0.92;
+        this.mantleCrownMat.opacity = mantleAlpha * 0.96;
+        const eyeBoost = showGlint || (t >= CLEAVE_START && t < SWORD_CLEAVE_END) ? 1.5 : 1.0;
+        this.mantleEyeMat.color.setRGB(6.2 * eyeBoost, 0.55 * eyeBoost, 1.15 * eyeBoost);
+        this.mantleEyeMat.opacity = mantleAlpha;
       }
     }
 

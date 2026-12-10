@@ -6,7 +6,7 @@ import { B } from '../../src/data/blocks';
 import { item } from '../../src/data/items';
 import { RECIPES } from '../../src/data/recipes';
 import { attack, fire } from '../../src/sim/actions';
-import { breachTick, pedestalBroken, usePedestal, useSeamBeacon } from '../../src/sim/arena';
+import { pedestalBroken, usePedestal, useSeamBeacon } from '../../src/sim/arena';
 import { cheat } from '../../src/sim/cheats';
 import type { ChunkSource } from '../../src/sim/chunksource';
 import type { Fx, Sink } from '../../src/sim/fx';
@@ -87,32 +87,35 @@ test('Relic Pedestal mounts, swaps, retrieves, broadcasts pd fx, and spills moun
   assert.ok(fx.some((e) => e[0] === 'pd' && e[1] === 3 && e[4] === ''));
 });
 
-test('Cleft-Moon Obelisk triggers Split-Moon Domain-Shift, spawns 3 escalating waves, and rains Seam Essence + Mythic Relic on clear', () => {
+test('Cleft-Moon Obelisk summons the Cleft-Moon Duelist sword boss, shifts domain at 55% HP, and drops Cleft-Moon Greatsword on defeat', () => {
   const { sim, p, realm, fx } = setupSim();
   assert.equal(useSeamBeacon(sim, p, 5, 11, 5), true);
-  assert.ok(sim.breach, 'breach gauntlet active');
-  assert.ok(fx.some((e) => e[0] === 'dm' && e[1] === 1), 'broadcasts Split-Moon cutscene trigger');
+  assert.ok(sim.moonsword, 'Cleft-Moon Duelist encounter active');
+  assert.ok(fx.some((e) => e[0] === 'msw' && e[1] > 0), 'broadcasts 3D Moonsword boss sync');
+  assert.ok(!fx.some((e) => e[0] === 'dm' && e[1] === 1), 'Phase 1 does not split the moon yet');
 
-  // Clear all 3 waves
-  for (let w = 0; w < 3; w++) {
-    for (let i = 0; i < 45; i++) breachTick(sim, 0.1);
-    assert.ok(sim.breach!.mobIds.length >= 5, `wave ${w + 1} spawned hostiles`);
-    for (const id of [...sim.breach!.mobIds]) {
-      const m = realm.mobs.byId(id);
-      if (m) realm.mobs.remove(m);
-    }
-    breachTick(sim, 0.1);
-  }
-  assert.equal(sim.breach, null, 'gauntlet concluded cleanly after wave 3');
+  // Drop boss below 55% HP -> triggers Split-Moon cutscene & Domain Shift!
+  const boss = realm.mobs.byId(sim.moonsword!.mobId)!;
+  boss.hp = Math.floor(sim.moonsword!.maxHp * 0.5);
+  sim.step();
+  assert.equal(sim.moonsword!.phase, 2, 'entered Phase 2 Sundered Moon Domain');
+  assert.ok(fx.some((e) => e[0] === 'dm' && e[1] === 1), 'broadcasts Split-Moon sword-cleave cutscene at 55% HP');
+
+  // Finish boss after cutscene -> dissolves domain and drops eclipse_cleaver + seam_essence
+  sim.moonsword!.transitionT = 0;
+  realm.mobs.remove(boss);
+  sim.step();
+  assert.equal(sim.moonsword, null, 'encounter concluded cleanly');
   assert.ok(fx.some((e) => e[0] === 'dm' && e[1] === 0), 'broadcasts domain dissolve on victory');
   const drops = realm.drops.list.filter((d) => d.active).map((d) => d.it.k);
+  assert.ok(drops.includes('eclipse_cleaver'), 'drops obtainable Cleft-Moon Greatsword');
   assert.ok(drops.includes('seam_essence'), 'victory drops Seam Essence');
-  assert.ok(drops.length >= 2, 'victory also drops a guaranteed mythic deep-vault relic');
 
-  // /moon command also emits domain shift fx
+  // /moon and /moonsword commands emit domain/boss fx
   fx.length = 0;
   cheat(sim, p, 'moon 30');
   assert.ok(fx.some((e) => e[0] === 'dm' && e[1] === 1));
+  assert.equal(cheat(sim, p, 'moonsword'), 'moonsword true');
 });
 
 test('Armor Set Active Procs trigger in Sim across Melee, Ranged, Magic, and Summon sets', () => {

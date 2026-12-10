@@ -111,8 +111,8 @@ export class Combat implements ActHost {
         this.comboStep = this.comboT > 0 ? (this.comboStep % 3) + 1 : 1;
         this.comboT = 1.4;
         const arch = archetypeOf(it?.k);
-        const arcColor = arch?.mark?.color ?? (this.comboStep >= 3 ? 0xffe27a : wpn && item(it!.k).rarity >= 4 ? 0xd088ff : 0x9cf0ff);
-        if (wpn) this.v.onSlash?.(this.comboStep, arcColor, arch?.cleaveR ? 1.28 : 1.0);
+        const arcColor = it?.k === 'eclipse_cleaver' ? (this.comboStep >= 3 ? 0xff4aa8 : 0xe07aff) : arch?.mark?.color ?? (this.comboStep >= 3 ? 0xffe27a : wpn && item(it!.k).rarity >= 4 ? 0xd088ff : 0x9cf0ff);
+        if (wpn) this.v.onSlash?.(this.comboStep, arcColor, it?.k === 'eclipse_cleaver' ? 1.48 : arch?.cleaveR ? 1.28 : 1.0);
         this.v.audio.play(arch?.mark ? 'whip' : 'swing', 0.65);
         this.session.act({ t: 'atk', id: r.m.id, d: [dir.x, dir.y, dir.z] });
       }
@@ -126,8 +126,8 @@ export class Combat implements ActHost {
           this.comboStep = this.comboT > 0 ? (this.comboStep % 3) + 1 : 1;
           this.comboT = 1.4;
           const arch = archetypeOf(it?.k);
-          const arcColor = arch?.mark?.color ?? (this.comboStep >= 3 ? 0xffe27a : item(it!.k).rarity >= 4 ? 0xd088ff : 0x9cf0ff);
-          this.v.onSlash?.(this.comboStep, arcColor, arch?.cleaveR ? 1.25 : 0.95);
+          const arcColor = it?.k === 'eclipse_cleaver' ? (this.comboStep >= 3 ? 0xff4aa8 : 0xe07aff) : arch?.mark?.color ?? (this.comboStep >= 3 ? 0xffe27a : item(it!.k).rarity >= 4 ? 0xd088ff : 0x9cf0ff);
+          this.v.onSlash?.(this.comboStep, arcColor, it?.k === 'eclipse_cleaver' ? 1.45 : arch?.cleaveR ? 1.25 : 0.95);
         }
       }
     }

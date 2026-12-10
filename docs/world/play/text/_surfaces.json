@@ -37,7 +37,7 @@
    "voice": "note",
    "limit": 120,
    "assign": "items-a",
-   "entries": 201
+   "entries": 202
   },
   "mod.desc": {
    "about": "Tooltip line for a modifier on a piece: what it is a fact about (6.10)",
@@ -778,13 +778,13 @@
  "never_shown": [
   {
    "file": "src/game.ts",
-   "line": 866,
+   "line": 873,
    "text": "chunks  ${c.meshed} meshed",
    "why": "the F3 overlay (game.ts debugLines: chunks, draw, cpu, pos, world, ents, view, with facing words such as \"north (-z)\"): a developer readout of counts, timings and positions, not game text"
   },
   {
    "file": "src/game.ts",
-   "line": 863,
+   "line": 870,
    "text": "'north (-z)', 'west (-x)', 'south (+z)', 'east (+x)'",
    "why": "the facing words of the F3 overlay's pos line: part of the same developer readout"
   },
@@ -796,37 +796,37 @@
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 58,
+   "line": 59,
    "text": "give <item> [count] [setting]",
    "why": "the usage line of a developer command, given only to someone typing commands where they are on; its words are argument names"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 64,
+   "line": 65,
    "text": "tp <x> <y> <z>",
    "why": "a developer command's usage line"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 113,
+   "line": 118,
    "text": "fill x0 y0 z0 x1 y1 z1 <block>",
    "why": "a developer command's usage line"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 135,
+   "line": 140,
    "text": "spawnat <creature> <x> <y> <z> [yaw]",
    "why": "a developer command's usage line"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 123,
+   "line": 128,
    "text": "hash cx0 cz0 cx1 cz1",
    "why": "a developer command's usage line"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 120,
+   "line": 125,
    "text": "simhash ${fnv(simState(sim)).toString(16)} tick ${sim.tick}",
    "why": "a hash of the simulation's state, for comparing two runs: a developer readout"
   },
@@ -844,31 +844,31 @@
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 128,
+   "line": 133,
    "text": "out.push(`${cx},${cz}:",
    "why": "the reply of the hash command, one hash of blocks for each chunk: a developer readout"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 67,
+   "line": 68,
    "text": "'fly ' + b.flying",
    "why": "a developer toggle answering with its own name and true or false"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 68,
+   "line": 69,
    "text": "'creative ' + p.modes.creative",
    "why": "a developer toggle answering with its own name and true or false"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 69,
+   "line": 70,
    "text": "'god ' + p.modes.god",
    "why": "a developer toggle answering with its own name and true or false"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 110,
+   "line": 115,
    "text": "'freeze ' + on",
    "why": "a developer toggle answering with its own name and true or false"
   },
@@ -880,13 +880,13 @@
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 77,
+   "line": 78,
    "text": "'flag <name>'",
    "why": "a developer command's usage line"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 78,
+   "line": 79,
    "text": "'event raid|moon|ashen'",
    "why": "a developer command's usage line"
   },
@@ -898,49 +898,49 @@
   },
   {
    "file": "src/game.ts",
-   "line": 867,
+   "line": 874,
    "text": "draw    ${info.render.calls} calls",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 868,
+   "line": 875,
    "text": "cpu     chunks ${this.prof.world",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 869,
+   "line": 876,
    "text": "pos     ${p.x.toFixed(2)}",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 870,
+   "line": 877,
    "text": "world   ${DIMS[this.dim].name}",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 871,
+   "line": 878,
    "text": "ents    ${this.ents.mobCount} creatures",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 872,
+   "line": 879,
    "text": "view    ${w.renderDist} chunks",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 116,
+   "line": 121,
    "text": "fill x0 y0 z0 x1 y1 z1 <block>: at most ${FILL_MAX} blocks",
    "why": "a developer command's usage line, with the most it may fill"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 125,
+   "line": 130,
    "text": "hash cx0 cz0 cx1 cz1: at most ${HASH_MAX} chunks",
    "why": "a developer command's usage line, with the most it may hash"
   },
@@ -964,7 +964,7 @@
   },
   {
    "file": "src/data/items.ts",
-   "line": 305,
+   "line": 306,
    "text": "'unknown item: '",
    "why": "thrown when code names an item key the table lacks: a fault of the build that the tests stop, never a state of play"
   },
@@ -7006,7 +7006,7 @@
    "key": "caps",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 108,
+   "line": 113,
    "now": "caps set",
    "voice": "label",
    "limit": 110,
@@ -7017,14 +7017,14 @@
    "key": "cleared",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 73,
+   "line": 74,
    "now": "cleared",
    "voice": "label",
    "limit": 110,
    "assign": "system",
    "at": [
-    "src/sim/cheats.ts:73",
-    "src/sim/cheats.ts:109"
+    "src/sim/cheats.ts:74",
+    "src/sim/cheats.ts:114"
    ]
   },
   "cmd:event": {
@@ -7032,7 +7032,7 @@
    "key": "event",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 78,
+   "line": 79,
    "now": "event started",
    "voice": "label",
    "limit": 110,
@@ -7043,14 +7043,14 @@
    "key": "failed",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 74,
+   "line": 75,
    "now": "failed",
    "voice": "label",
    "limit": 110,
    "assign": "system",
    "at": [
-    "src/sim/cheats.ts:74",
-    "src/sim/cheats.ts:138"
+    "src/sim/cheats.ts:75",
+    "src/sim/cheats.ts:143"
    ]
   },
   "cmd:filled": {
@@ -7058,7 +7058,7 @@
    "key": "filled",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 118,
+   "line": 123,
    "now": "filled",
    "voice": "label",
    "limit": 110,
@@ -7069,7 +7069,7 @@
    "key": "flag",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 77,
+   "line": 78,
    "now": "flag set",
    "voice": "label",
    "limit": 110,
@@ -7080,7 +7080,7 @@
    "key": "full",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 59,
+   "line": 60,
    "now": "inventory full",
    "voice": "label",
    "limit": 110,
@@ -7091,7 +7091,7 @@
    "key": "gave",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 59,
+   "line": 60,
    "now": "gave {n} {key}",
    "voice": "label",
    "limit": 110,
@@ -7106,7 +7106,7 @@
    "key": "gear",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 80,
+   "line": 81,
    "now": "{name} kit",
    "voice": "label",
    "limit": 110,
@@ -7116,8 +7116,8 @@
    ],
    "note": "the answer of gear; {name} is the name of the hardness from names.json",
    "at": [
-    "src/sim/cheats.ts:80",
-    "src/sim/cheats.ts:92"
+    "src/sim/cheats.ts:81",
+    "src/sim/cheats.ts:93"
    ]
   },
   "cmd:healed": {
@@ -7125,7 +7125,7 @@
    "key": "healed",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 70,
+   "line": 71,
    "now": "healed",
    "voice": "label",
    "limit": 110,
@@ -7136,7 +7136,7 @@
    "key": "help",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 144,
+   "line": 149,
    "now": "commands: give time tp fly creative god heal level kill spawn boss flag event dim gear locate",
    "voice": "label",
    "limit": 110,
@@ -7147,7 +7147,7 @@
    "key": "level",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 71,
+   "line": 72,
    "now": "level set",
    "voice": "label",
    "limit": 110,
@@ -7158,7 +7158,7 @@
    "key": "located",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 104,
+   "line": 109,
    "now": "{key} at {x} {y} {z}",
    "voice": "label",
    "limit": 110,
@@ -7176,7 +7176,7 @@
    "key": "none_found",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 104,
+   "line": 109,
    "now": "none found",
    "voice": "label",
    "limit": 110,
@@ -7187,7 +7187,7 @@
    "key": "off",
    "needs": [],
    "file": "src/sim/sim.ts",
-   "line": 284,
+   "line": 287,
    "now": "Commands are off on this server.",
    "voice": "label",
    "limit": 110,
@@ -7199,14 +7199,14 @@
    "key": "spawned",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 74,
+   "line": 75,
    "now": "spawned",
    "voice": "label",
    "limit": 110,
    "assign": "system",
    "at": [
-    "src/sim/cheats.ts:74",
-    "src/sim/cheats.ts:138"
+    "src/sim/cheats.ts:75",
+    "src/sim/cheats.ts:143"
    ]
   },
   "cmd:teleported": {
@@ -7214,7 +7214,7 @@
    "key": "teleported",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 65,
+   "line": 66,
    "now": "teleported",
    "voice": "label",
    "limit": 110,
@@ -7225,7 +7225,7 @@
    "key": "time",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 61,
+   "line": 62,
    "now": "time set",
    "voice": "label",
    "limit": 110,
@@ -7236,7 +7236,7 @@
    "key": "travelling",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 79,
+   "line": 80,
    "now": "travelling",
    "voice": "label",
    "limit": 110,
@@ -7247,7 +7247,7 @@
    "key": "unknown_creature",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 74,
+   "line": 75,
    "now": "unknown creature {key}",
    "voice": "label",
    "limit": 110,
@@ -7256,8 +7256,8 @@
     "{key}"
    ],
    "at": [
-    "src/sim/cheats.ts:74",
-    "src/sim/cheats.ts:133"
+    "src/sim/cheats.ts:75",
+    "src/sim/cheats.ts:138"
    ]
   },
   "cmd:unknown_item": {
@@ -7265,7 +7265,7 @@
    "key": "unknown_item",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 54,
+   "line": 55,
    "now": "unknown item {key}",
    "voice": "label",
    "limit": 110,
@@ -11752,13 +11752,13 @@
    "key": "closed",
    "needs": [],
    "file": "src/game.ts",
-   "line": 289,
+   "line": 292,
    "now": "The connection was closed.",
    "voice": "label",
    "limit": 100,
    "assign": "system",
    "at": [
-    "src/game.ts:289",
+    "src/game.ts:292",
     "src/ui/play/menus.ts:307"
    ]
   },
@@ -11908,7 +11908,7 @@
    "key": "no_save",
    "needs": [],
    "file": "src/game.ts",
-   "line": 343,
+   "line": 348,
    "now": "Saving is unavailable",
    "voice": "label",
    "limit": 100,
@@ -12094,7 +12094,7 @@
    "key": "save_failed",
    "needs": [],
    "file": "src/game.ts",
-   "line": 376,
+   "line": 381,
    "now": "Save failed. Your progress may not be kept.",
    "voice": "label",
    "limit": 100,
@@ -12252,7 +12252,7 @@
    "key": "at",
    "needs": [],
    "file": "src/game.ts",
-   "line": 371,
+   "line": 376,
    "now": "  ·  at {x}, {y}, {z}",
    "voice": "label",
    "limit": 60,
@@ -12292,7 +12292,7 @@
    "key": "cause.fall",
    "needs": [],
    "file": "src/game.ts",
-   "line": 370,
+   "line": 375,
    "now": "The ground was farther than it looked",
    "voice": "sight",
    "limit": 60,
@@ -12303,7 +12303,7 @@
    "key": "cause.hunger",
    "needs": [],
    "file": "src/game.ts",
-   "line": 370,
+   "line": 375,
    "now": "Starved",
    "voice": "sight",
    "limit": 60,
@@ -12314,7 +12314,7 @@
    "key": "cause.lava",
    "needs": [],
    "file": "src/game.ts",
-   "line": 370,
+   "line": 375,
    "now": "Lava does not negotiate",
    "voice": "sight",
    "limit": 60,
@@ -12325,7 +12325,7 @@
    "key": "cause.none",
    "needs": [],
    "file": "src/game.ts",
-   "line": 368,
+   "line": 373,
    "now": "You did not get back up",
    "voice": "sight",
    "limit": 60,
@@ -12337,7 +12337,7 @@
    "key": "cause.shot",
    "needs": [],
    "file": "src/game.ts",
-   "line": 370,
+   "line": 375,
    "now": "Slain by a projectile",
    "voice": "sight",
    "limit": 60,
@@ -12349,7 +12349,7 @@
    "key": "cause.slain",
    "needs": [],
    "file": "src/game.ts",
-   "line": 370,
+   "line": 375,
    "now": "Slain by {name}",
    "voice": "sight",
    "limit": 60,
@@ -12363,7 +12363,7 @@
    "key": "cause.void",
    "needs": [],
    "file": "src/game.ts",
-   "line": 370,
+   "line": 375,
    "now": "There was nothing under you",
    "voice": "sight",
    "limit": 60,
@@ -17430,7 +17430,7 @@
     "item:cutter_saw"
    ],
    "file": "src/data/items.ts",
-   "line": 275,
+   "line": 276,
    "now": "A cutter's two-handled steel saw. It fells timber faster than any axe made here.",
    "voice": "note",
    "limit": 120,
@@ -17464,6 +17464,19 @@
    "limit": 120,
    "assign": "items-a",
    "note": "made by the generator; hardness eclipse"
+  },
+  "gear.desc:eclipse_cleaver": {
+   "surface": "gear.desc",
+   "key": "eclipse_cleaver",
+   "needs": [
+    "item:eclipse_cleaver"
+   ],
+   "file": "src/data/items.ts",
+   "line": 274,
+   "now": "",
+   "voice": "note",
+   "limit": 120,
+   "assign": "items-a"
   },
   "gear.desc:eclipse_magic_0": {
    "surface": "gear.desc",
@@ -17762,7 +17775,7 @@
     "item:hide_0"
    ],
    "file": "src/data/items.ts",
-   "line": 285,
+   "line": 286,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17775,7 +17788,7 @@
     "item:hide_1"
    ],
    "file": "src/data/items.ts",
-   "line": 285,
+   "line": 286,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17788,7 +17801,7 @@
     "item:hide_2"
    ],
    "file": "src/data/items.ts",
-   "line": 285,
+   "line": 286,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17801,7 +17814,7 @@
     "item:hunter_harness"
    ],
    "file": "src/data/items.ts",
-   "line": 278,
+   "line": 279,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -18080,7 +18093,7 @@
     "item:long_pike"
    ],
    "file": "src/data/items.ts",
-   "line": 279,
+   "line": 280,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -19129,7 +19142,7 @@
     "item:stone_staff"
    ],
    "file": "src/data/items.ts",
-   "line": 280,
+   "line": 281,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -20543,7 +20556,7 @@
     "item:flier_net"
    ],
    "file": "src/data/items.ts",
-   "line": 281,
+   "line": 282,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -20790,7 +20803,7 @@
     "item:lees_jar"
    ],
    "file": "src/data/items.ts",
-   "line": 282,
+   "line": 283,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -23559,7 +23572,7 @@
     "mod:arcane"
    ],
    "file": "src/data/items.ts",
-   "line": 342,
+   "line": 343,
    "now": "",
    "voice": "note",
    "limit": 90,
@@ -23572,7 +23585,7 @@
     "mod:blessed"
    ],
    "file": "src/data/items.ts",
-   "line": 338,
+   "line": 339,
    "now": "",
    "voice": "note",
    "limit": 90,
@@ -23585,7 +23598,7 @@
     "mod:brittle"
    ],
    "file": "src/data/items.ts",
-   "line": 346,
+   "line": 347,
    "now": "",
    "voice": "note",
    "limit": 90,
@@ -23598,7 +23611,7 @@
     "mod:dull"
    ],
    "file": "src/data/items.ts",
-   "line": 337,
+   "line": 338,
    "now": "",
    "voice": "note",
    "limit": 90,
@@ -23611,7 +23624,7 @@
     "mod:fleet"
    ],
    "file": "src/data/items.ts",
-   "line": 343,
+   "line": 344,
    "now": "",
    "voice": "note",
    "limit": 90,
@@ -23624,7 +23637,7 @@
     "mod:heavy"
    ],
    "file": "src/data/items.ts",
-   "line": 336,
+   "line": 337,
    "now": "",
    "voice": "note",
    "limit": 90,
@@ -23637,7 +23650,7 @@
     "mod:keen"
    ],
    "file": "src/data/items.ts",
-   "line": 333,
+   "line": 334,
    "now": "",
    "voice": "note",
    "limit": 90,
@@ -23650,7 +23663,7 @@
     "mod:lucky"
    ],
    "file": "src/data/items.ts",
-   "line": 344,
+   "line": 345,
    "now": "",
    "voice": "note",
    "limit": 90,
@@ -23663,7 +23676,7 @@
     "mod:menacing"
    ],
    "file": "src/data/items.ts",
-   "line": 345,
+   "line": 346,
    "now": "",
    "voice": "note",
    "limit": 90,
@@ -23676,7 +23689,7 @@
     "mod:radiant"
    ],
    "file": "src/data/items.ts",
-   "line": 347,
+   "line": 348,
    "now": "",
    "voice": "note",
    "limit": 90,
@@ -23689,7 +23702,7 @@
     "mod:savage"
    ],
    "file": "src/data/items.ts",
-   "line": 334,
+   "line": 335,
    "now": "",
    "voice": "note",
    "limit": 90,
@@ -23702,7 +23715,7 @@
     "mod:stalwart"
    ],
    "file": "src/data/items.ts",
-   "line": 340,
+   "line": 341,
    "now": "",
    "voice": "note",
    "limit": 90,
@@ -23715,7 +23728,7 @@
     "mod:swift"
    ],
    "file": "src/data/items.ts",
-   "line": 335,
+   "line": 336,
    "now": "",
    "voice": "note",
    "limit": 90,
@@ -23728,7 +23741,7 @@
     "mod:vital"
    ],
    "file": "src/data/items.ts",
-   "line": 341,
+   "line": 342,
    "now": "",
    "voice": "note",
    "limit": 90,
@@ -23741,7 +23754,7 @@
     "mod:warding"
    ],
    "file": "src/data/items.ts",
-   "line": 339,
+   "line": 340,
    "now": "",
    "voice": "note",
    "limit": 90,
@@ -23832,7 +23845,7 @@
    "key": "bed",
    "needs": [],
    "file": "src/game.ts",
-   "line": 618,
+   "line": 623,
    "now": "Right-click: rest / set spawn",
    "voice": "label",
    "limit": 48,
@@ -23843,7 +23856,7 @@
    "key": "berries",
    "needs": [],
    "file": "src/game.ts",
-   "line": 618,
+   "line": 623,
    "now": "Right-click: pick berries",
    "voice": "label",
    "limit": 48,
@@ -23854,7 +23867,7 @@
    "key": "needs_bait",
    "needs": [],
    "file": "src/game.ts",
-   "line": 92,
+   "line": 93,
    "now": "Needs {a} {item}",
    "voice": "label",
    "limit": 48,
@@ -23869,7 +23882,7 @@
    "key": "needs_pick",
    "needs": [],
    "file": "src/game.ts",
-   "line": 619,
+   "line": 624,
    "now": "Needs {a} {tier} pick or better",
    "voice": "label",
    "limit": 48,
@@ -23886,7 +23899,7 @@
     "boss:7"
    ],
    "file": "src/game.ts",
-   "line": 617,
+   "line": 622,
    "now": "Answers only at night",
    "voice": "label",
    "limit": 48,
@@ -23897,7 +23910,7 @@
    "key": "offer",
    "needs": [],
    "file": "src/game.ts",
-   "line": 92,
+   "line": 93,
    "now": "Right-click: offer the {item}",
    "voice": "label",
    "limit": 48,
@@ -23911,7 +23924,7 @@
    "key": "open",
    "needs": [],
    "file": "src/game.ts",
-   "line": 618,
+   "line": 623,
    "now": "Right-click: open",
    "voice": "label",
    "limit": 48,
@@ -23933,7 +23946,7 @@
    "key": "room",
    "needs": [],
    "file": "src/game.ts",
-   "line": 618,
+   "line": 623,
    "now": "Right-click: check this room",
    "voice": "label",
    "limit": 48,
@@ -23944,13 +23957,13 @@
    "key": "take_control",
    "needs": [],
    "file": "src/game.ts",
-   "line": 621,
+   "line": 626,
    "now": "Click to take control",
    "voice": "label",
    "limit": 48,
    "assign": "system",
    "at": [
-    "src/game.ts:621",
+    "src/game.ts:626",
     "src/ui/play/hud.ts:386",
     "src/ui/play/hud.ts:474"
    ]
@@ -23962,7 +23975,7 @@
     "mob:n_walker"
    ],
    "file": "src/game.ts",
-   "line": 608,
+   "line": 613,
    "now": "Right-click: speak to {name}",
    "voice": "label",
    "limit": 48,
@@ -23977,7 +23990,7 @@
    "key": "trade",
    "needs": [],
    "file": "src/game.ts",
-   "line": 608,
+   "line": 613,
    "now": "Right-click: trade with {name}",
    "voice": "label",
    "limit": 48,
@@ -24385,14 +24398,14 @@
    "key": "raising",
    "needs": [],
    "file": "src/game.ts",
-   "line": 125,
+   "line": 126,
    "now": "Raising the land",
    "voice": "sight",
    "limit": 60,
    "assign": "system",
    "at": [
-    "src/game.ts:125",
-    "src/game.ts:323"
+    "src/game.ts:126",
+    "src/game.ts:327"
    ]
   },
   "realm:returning": {
@@ -29442,7 +29455,7 @@
    "key": "set.hide",
    "needs": [],
    "file": "src/data/items.ts",
-   "line": 316,
+   "line": 317,
    "now": "+1 defense, +4% speed",
    "voice": "label",
    "limit": 70,
@@ -29453,7 +29466,7 @@
    "key": "set.magic",
    "needs": [],
    "file": "src/data/items.ts",
-   "line": 324,
+   "line": 325,
    "now": "+{pct}% crystal-work damage, +{n} mana",
    "voice": "label",
    "limit": 70,
@@ -29468,7 +29481,7 @@
    "key": "set.melee",
    "needs": [],
    "file": "src/data/items.ts",
-   "line": 322,
+   "line": 323,
    "now": "+{pct}% melee damage, +{n} defense",
    "voice": "label",
    "limit": 70,
@@ -29483,7 +29496,7 @@
    "key": "set.ranged",
    "needs": [],
    "file": "src/data/items.ts",
-   "line": 323,
+   "line": 324,
    "now": "+{pct}% ranged damage, +{crit}% critical chance",
    "voice": "label",
    "limit": 70,
@@ -29498,7 +29511,7 @@
    "key": "set.summon",
    "needs": [],
    "file": "src/data/items.ts",
-   "line": 325,
+   "line": 326,
    "now": "+{pct}% totem damage, +{n} minion(s)",
    "voice": "label",
    "limit": 70,
@@ -30495,7 +30508,7 @@
    "key": "restarted",
    "needs": [],
    "file": "src/game.ts",
-   "line": 310,
+   "line": 313,
    "now": "Server restarted",
    "voice": "label",
    "limit": 90,
@@ -33131,7 +33144,7 @@
    "key": "small",
    "needs": [],
    "file": "src/game.ts",
-   "line": 200,
+   "line": 202,
    "now": "",
    "voice": "label",
    "limit": 48,

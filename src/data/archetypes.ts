@@ -161,6 +161,11 @@ export const ARCHETYPE_LIST: readonly WeaponArchetype[] = [
     key: 'void_harpoon',
     yank: { speed: 16, loose: 5 },
   },
+  {
+    key: 'eclipse_cleaver',
+    cleaveR: 5.4, cleaveMul: 0.78, cleaveMax: 6,
+    wave: { proj: 'moonblade', count: 3, spread: 0.28, dmgMul: 0.62, speed: 26, loose: 5, pierce: true },
+  },
 ];
 
 const BY_KEY = new Map<string, WeaponArchetype>(ARCHETYPE_LIST.map((a) => [a.key, a]));

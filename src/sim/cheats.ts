@@ -12,6 +12,7 @@ import type { Sim } from './sim';
 import { sendTp, travel } from './travel';
 import { dropTest } from './old';
 import { standingCheat } from './standing';
+import { startMoonsword } from './moonsword';
 import { harmTest } from './states';
 
 let climate: Climate | null = null, climateSeed = NaN;
@@ -81,10 +82,10 @@ export function cheat(sim: Sim, p: SimPlayer, cmd: string): string {
     case 'kit': {
       const packs: Record<string, [string, number][]> = {
         mobility: [['solar_cairn_wings', 1], ['prism_blink', 1], ['prism_tether', 1], ['sovereign_light', 1], ['stormplume_wings', 1], ['leaf_glider', 1]],
-        apex: [['world_breaker', 1], ['sky_weaver_bow', 1], ['nova_conduit', 1], ['sovereign_lash', 1], ['sand_chakram', 1], ['prism_arrow', 99], ['greater_tonic', 10]],
+        apex: [['world_breaker', 1], ['eclipse_cleaver', 1], ['sky_weaver_bow', 1], ['nova_conduit', 1], ['sovereign_lash', 1], ['sand_chakram', 1], ['prism_arrow', 99], ['greater_tonic', 10]],
         arena: [['hearth_brazier', 2], ['resonance_pylon', 2], ['whetstone_post', 1], ['updraft_pad', 6], ['ward_turret', 2], ['ash_mine', 6], ['town_pylon', 2], ['relic_pedestal', 4], ['seam_beacon', 1]],
         faction: [['house_ward_charm', 1], ['ash_pyre_charm', 1], ['ward_aegis_blade', 1], ['ash_cinder_bow', 1], ['ember_arrow', 99]],
-        mythic: [['blink_shard', 1], ['halo_scepter', 1], ['seeker_harp', 1], ['splitter_glaive', 1], ['ember_flail', 1], ['void_harpoon', 1], ['vampire_fang', 1], ['berserk_heart', 1], ['seam_elixir', 5], ['seam_beacon', 1], ['relic_pedestal', 2]],
+        mythic: [['eclipse_cleaver', 1], ['blink_shard', 1], ['halo_scepter', 1], ['seeker_harp', 1], ['splitter_glaive', 1], ['ember_flail', 1], ['void_harpoon', 1], ['vampire_fang', 1], ['berserk_heart', 1], ['seam_elixir', 5], ['seam_beacon', 1], ['relic_pedestal', 2]],
       };
       const pick = packs[a[1]] ? a[1] : 'mobility';
       for (const [k, n] of packs[pick]) if (ITEMS.has(k)) p.inv.add({ k, n });
@@ -97,6 +98,10 @@ export function cheat(sim: Sim, p: SimPlayer, cmd: string): string {
       const dur = num(a[1], 6, 300) ?? 45;
       sim.sink.emit({ dim: p.dim }, ['dm', off ? 0 : 1, b.x, b.y + 1, b.z, b.yaw, dur]);
       return 'moon ' + (!off);
+    }
+    case 'moonsword': {
+      if (!sim.moonsword) sim.moonsword = startMoonsword(sim, p, Math.floor(b.x), Math.floor(b.y), Math.floor(b.z));
+      return 'moonsword ' + (!!sim.moonsword);
     }
     case 'locate': {
       if (climateSeed !== sim.seed) { climate = new Climate(sim.seed); climateSeed = sim.seed; }

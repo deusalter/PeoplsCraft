@@ -76,8 +76,8 @@ function setupSim(wallX?: number) {
   return { sim, p, realm: sim.realms[0], fx };
 }
 
-test('all 23 signature weapon archetypes exist as craftable weapons with recipes', () => {
-  assert.equal(ARCHETYPE_LIST.length, 23);
+test('all 24 signature weapon archetypes exist as craftable weapons with recipes', () => {
+  assert.equal(ARCHETYPE_LIST.length, 24);
   for (const a of ARCHETYPE_LIST) {
     const d = item(a.key);
     assert.ok(d.weapon, `${a.key} must be a weapon`);

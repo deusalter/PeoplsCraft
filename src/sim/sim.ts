@@ -34,6 +34,7 @@ import { askTalk, asksTick, initAsks } from './asks';
 import { sitMsg, stonesTick } from './stones';
 import { storesTick } from './stores';
 import { type SeamBreach, arenaTick, breachTick, haloTick, mineTick } from './arena';
+import { type MoonswordState, tickMoonsword } from './moonsword';
 
 export interface SimDeps {
   sink: Sink;
@@ -121,6 +122,8 @@ export class Sim {
   readonly realms: [Realm, Realm, Realm];
   /** Active Cleft-Moon Obelisk 3-wave Hardmode gauntlet, if running. */
   breach: SeamBreach | null = null;
+  /** Active Cleft-Moon Duelist sword-boss encounter, if running. */
+  moonsword: MoonswordState | null = null;
   /** Every player in memory by record id. Never two SimPlayers for one id. */
   readonly players = new Map<string, SimPlayer>();
   readonly shared: SharedState;
@@ -356,6 +359,7 @@ export class Sim {
     // step 5's once-a-second jobs, each on its own tick (docs/rpg/DESIGN.md 0.5)
     if (this.tick % 60 === 5) statesSweep(this);
     if (this.tick % 60 === 10) arenaTick(this);
+    if (this.moonsword) this.moonsword = tickMoonsword(this, this.moonsword, dt);
     if (this.tick % 6 === 3) { mineTick(this); haloTick(this, dt * 6); breachTick(this, dt * 6); }
     this.elders.prefetch();
     if (this.tick % 60 === 20) this.elders.tick();

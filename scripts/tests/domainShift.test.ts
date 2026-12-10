@@ -1,8 +1,10 @@
-// Unit tests for Sundered Moon Domain Shift cutscene/skybox state machine & 3D Kinetic Slash Arcs.
+// Unit tests for Sundered Moon Domain Shift cutscene/skybox state machine,
+// Colossal Moon-Cleaver Greatsword choreography, 3D Kinetic Slash Arcs, and live MoonswordView renderer.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { DomainShift, type DomainAudio, type DomainBoss } from '../../src/render/domainShift';
+import { MoonswordView } from '../../src/render/moonswordView';
 import { SlashArcs } from '../../src/render/slashArc';
 
 function mockAudio(): { audio: DomainAudio; played: string[] } {
@@ -17,7 +19,7 @@ function mockAudio(): { audio: DomainAudio; played: string[] } {
   };
 }
 
-test('DomainShift full lifecycle: idle -> cutscene -> cleave impact -> active -> dissolving -> idle', () => {
+test('DomainShift full lifecycle: idle -> cutscene -> sword draw/glint/cleave -> active -> dissolving -> idle', () => {
   const scene = new THREE.Scene();
   const domain = new DomainShift(scene);
   const { audio, played } = mockAudio();
@@ -25,6 +27,7 @@ test('DomainShift full lifecycle: idle -> cutscene -> cleave impact -> active ->
 
   assert.equal(domain.phase, 'idle');
   assert.equal(domain.intensity, 0);
+  assert.equal(domain.swordProgress, 0);
   assert.equal(domain.root.visible, false);
 
   // Trigger cutscene
@@ -34,7 +37,7 @@ test('DomainShift full lifecycle: idle -> cutscene -> cleave impact -> active ->
   assert.equal(domain.root.visible, true);
   assert.deepEqual(played, ['moon_charge']);
 
-  // Advance just before cleave impact (t = 2.0s)
+  // Advance to sword draw & glint window before cleave impact (t = 2.0s)
   let t = 0;
   for (let i = 0; i < 20; i++) {
     t += 0.1;
@@ -42,22 +45,25 @@ test('DomainShift full lifecycle: idle -> cutscene -> cleave impact -> active ->
   }
   assert.equal(domain.phase, 'cutscene');
   assert.equal(domain.splitAmt, 0);
+  assert.equal(domain.swordProgress, 0, 'swordProgress must stay 0 before cleave starts at 2.20s');
   assert.ok(domain.letterbox > 0.1, `letterbox should be active during cutscene (got ${domain.letterbox})`);
   assert.equal(played.filter((s) => s === 'moon_cleave').length, 0);
 
-  // Cross cleave impact (t = 2.25s -> 2.35s): hit-stop flash spikes & 'moon_cleave' fires once
+  // Cross cleave impact (t = 2.25s -> 2.40s): sword whips through cleave arc, flash spikes, & 'moon_cleave' fires once
   for (let i = 0; i < 4; i++) {
     t += 0.1;
     domain.update(0.1, t, camPos, null, audio);
   }
   assert.equal(played.filter((s) => s === 'moon_cleave').length, 1, 'moon_cleave must fire exactly once');
   assert.ok(domain.flash > 0, `cleave impact must trigger flash spike (got ${domain.flash})`);
+  assert.ok(domain.swordProgress > 0.5, `swordProgress must exceed 0.5 during moon-cleave (got ${domain.swordProgress})`);
 
-  // Advance further past cleave (t = 3.2s): splitAmt > 0.5 and moon_cleave still fired only once
+  // Advance further past cleave (t = 3.2s): sword follow-through complete, splitAmt > 0.5
   for (let i = 0; i < 8; i++) {
     t += 0.1;
     domain.update(0.1, t, camPos, null, audio);
   }
+  assert.ok(domain.swordProgress >= 0.99, `swordProgress must complete at 1.0 post-cleave (got ${domain.swordProgress})`);
   assert.ok(domain.splitAmt > 0.5, `splitAmt must grow past 0.5 after cleave (got ${domain.splitAmt})`);
   assert.equal(played.filter((s) => s === 'moon_cleave').length, 1);
 
@@ -69,6 +75,7 @@ test('DomainShift full lifecycle: idle -> cutscene -> cleave impact -> active ->
   assert.equal(domain.phase, 'active');
   assert.equal(domain.intensity, 1);
   assert.equal(domain.letterbox, 0);
+  assert.equal(domain.swordProgress, 0);
   assert.ok(domain.splitAmt >= 0.95, `splitAmt must reach >= 0.95 in active phase (got ${domain.splitAmt})`);
   assert.equal(played.filter((s) => s === 'moon_cleave').length, 1);
 
@@ -95,32 +102,55 @@ test('DomainShift full lifecycle: idle -> cutscene -> cleave impact -> active ->
   assert.equal(scene.children.includes(domain.root), false);
 });
 
-test('DomainShift auto-triggers on boss <= 55% HP, never re-triggers same boss, and auto-dissolves on boss death', () => {
+test('DomainShift NEVER auto-triggers on ordinary bosses; ONLY b_moonsword auto-triggers <= 55% HP and auto-dissolves on defeat', () => {
   const scene = new THREE.Scene();
   const domain = new DomainShift(scene);
   const { audio, played } = mockAudio();
   const camPos = { x: 0, y: 64, z: 0 };
 
-  // Low maxHp (< 180) mob never auto-triggers
-  const weakMob: DomainBoss = { id: 1, hp: 50, maxHp: 120, x: 0, y: 64, z: -20 };
-  domain.update(0.1, 0.1, camPos, weakMob, audio);
+  // Ordinary bosses MUST NEVER auto-trigger DomainShift even at 10% HP!
+  const otherBossKeys = [
+    'b_colossus',
+    'b_maw',
+    'b_warden',
+    'b_sporemother',
+    'b_regent',
+    'b_luminarch',
+    'b_hart',
+    'b_sovereign',
+  ];
+  let t = 0;
+  for (let i = 0; i < otherBossKeys.length; i++) {
+    const key = otherBossKeys[i];
+    const otherBoss: DomainBoss = { id: 10 + i, key, hp: 40, maxHp: 400, x: 15, y: 64, z: -20 };
+    t += 0.1;
+    domain.update(0.1, t, camPos, otherBoss, audio);
+    assert.equal(domain.phase, 'idle', `${key} at 10% HP must NEVER auto-trigger DomainShift`);
+  }
+  assert.equal(played.length, 0);
+
+  // Low maxHp (< 180) b_moonsword mob does not auto-trigger
+  const weakMob: DomainBoss = { id: 1, key: 'b_moonsword', hp: 50, maxHp: 120, x: 0, y: 64, z: -20 };
+  t += 0.1;
+  domain.update(0.1, t, camPos, weakMob, audio);
   assert.equal(domain.phase, 'idle');
 
-  // Real boss above 55% HP does not trigger yet
-  const boss: DomainBoss = { id: 42, hp: 200, maxHp: 300, x: 20, y: 64, z: -20 };
-  domain.update(0.1, 0.2, camPos, boss, audio);
+  // True b_moonsword above 55% HP does not trigger yet
+  const boss: DomainBoss = { id: 42, key: 'b_moonsword', hp: 200, maxHp: 300, x: 20, y: 64, z: -20 };
+  t += 0.1;
+  domain.update(0.1, t, camPos, boss, audio);
   assert.equal(domain.phase, 'idle');
 
-  // Boss drops to 55% HP -> auto-triggers immediately
+  // b_moonsword drops to 55% HP -> auto-triggers immediately
   boss.hp = 165;
-  domain.update(0.1, 0.3, camPos, boss, audio);
+  t += 0.1;
+  domain.update(0.1, t, camPos, boss, audio);
   assert.equal(domain.phase, 'cutscene');
   assert.equal(domain.sourceId, 42);
   assert.equal(domain.triggeredIds.has(42), true);
   assert.equal(played.includes('moon_charge'), true);
 
   // Finish cutscene while boss stays alive
-  let t = 0.3;
   for (let i = 0; i < 60; i++) {
     t += 0.1;
     domain.update(0.1, t, camPos, boss, audio);
@@ -157,7 +187,7 @@ test('DomainShift auto-triggers on boss <= 55% HP, never re-triggers same boss, 
   domain.dispose();
 });
 
-test('DomainShift applyCamera overrides FOV/pitch during cutscene and yields back once active', () => {
+test('DomainShift applyCamera cutscene choreography and SlashArcs beats 1/2/3 & parry rings', () => {
   const scene = new THREE.Scene();
   const domain = new DomainShift(scene);
   const cam = new THREE.PerspectiveCamera(75, 16 / 9, 0.08, 1400);
@@ -186,36 +216,27 @@ test('DomainShift applyCamera overrides FOV/pitch during cutscene and yields bac
   for (let i = 0; i < 35; i++) domain.update(0.1, 2.4 + i * 0.1, basePos, null);
   assert.equal(domain.phase, 'active');
   assert.equal(domain.applyCamera(cam, basePos, baseYaw, basePitch, baseFov), false);
-
   domain.dispose();
-});
 
-test('SlashArcs spawns combo beats 1/2/3 and parry rings, then cleans them up on expiry', () => {
-  const scene = new THREE.Scene();
+  // SlashArcs combo beats 1/2/3 + parry ring lifecycle
   const arcs = new SlashArcs(scene);
-
   assert.equal(arcs.activeCount(), 0);
 
-  // Spawn all 3 combo beats + a parry ring
   arcs.spawnSlash(0, 1.5, 0, 0, 0, 1, 0x88d8ff, 1.0);
   arcs.spawnSlash(0, 1.5, 0, 0.2, 0.1, 2, 0x88d8ff, 1.0);
   arcs.spawnSlash(0, 1.5, 0, -0.1, 0, 3, 0xffaa44, 1.0);
   arcs.spawnParryRing(0, 1.2, -1.5, 0xffd252);
   assert.equal(arcs.activeCount(), 4);
 
-  // Mid-animation (0.12s): all 4 still active
   arcs.update(0.12);
   assert.equal(arcs.activeCount(), 4);
 
-  // Past combo 1 & 2 duration (0.26s total): beats 1 & 2 expire, finisher & parry ring remain
   arcs.update(0.14);
   assert.equal(arcs.activeCount(), 2);
 
-  // Past finisher & parry ring duration (0.40s total): all slots cleanly hidden & inactive
   arcs.update(0.14);
   assert.equal(arcs.activeCount(), 0);
 
-  // Verify pool reuse works cleanly without throwing
   for (let i = 0; i < 20; i++) {
     arcs.spawnSlash(i, 1, 0, 0, 0, (i % 3) + 1, 0xffffff, 1.1);
   }
@@ -225,4 +246,74 @@ test('SlashArcs spawns combo beats 1/2/3 and parry rings, then cleans them up on
 
   arcs.dispose();
   assert.equal(scene.children.includes(arcs.group), false);
+});
+
+test('MoonswordView activates on sync, animates all atkState poses (0..5) & Phase-2 crimson overdrive, and hides cleanly', () => {
+  const scene = new THREE.Scene();
+  const view = new MoonswordView(scene);
+
+  assert.equal(view.active, false);
+  assert.equal(view.mobId, -1);
+  assert.equal(view.group.visible, false);
+  assert.equal(scene.children.includes(view.group), true);
+
+  // Activate in Phase 1 idle/stalk (atkState = 0)
+  view.sync(true, 77, 1, 0, 12, 64, -18, 0.5, 500, 500);
+  assert.equal(view.active, true);
+  assert.equal(view.mobId, 77);
+  assert.equal(view.group.visible, true);
+
+  let time = 0;
+  view.update(0.05, (time += 0.05), { x: 14, y: 64, z: -16, yaw: 0.7 });
+  assert.ok(view.group.position.x > 12, 'update must interpolate toward trackedPos');
+
+  // Exercise all attack states 0..5 in Phase 1 & Phase 2 without NaNs or exceptions
+  const rig = view.group.children[0] as THREE.Group;
+  const stateY: Record<number, number> = {};
+  for (let atk = 0; atk <= 5; atk++) {
+    const phase = atk >= 4 ? 2 : 1;
+    const hp = phase === 2 ? 210 : 420;
+    view.sync(true, 77, phase, atk, 14, 64, -16, 0.7, hp, 500);
+    for (let step = 0; step < 8; step++) {
+      time += 0.05;
+      view.update(0.05, time, { x: 14 + step * 0.2, y: 64, z: -16 - step * 0.2, yaw: 0.7 + atk * 0.1 });
+    }
+    stateY[atk] = rig.position.y;
+    assert.ok(Number.isFinite(rig.position.y), `atkState ${atk} rig.position.y must be finite`);
+    assert.ok(Number.isFinite(rig.rotation.y), `atkState ${atk} rig.rotation.y must be finite`);
+  }
+
+  // Verify Phase-2 domain-shift levitation (atkState 4) floats markedly higher than idle (atkState 0)
+  assert.ok(
+    stateY[4] > stateY[0] + 0.6,
+    `Phase-2 levitation (atkState 4, y=${stateY[4].toFixed(2)}) must rise clearly above idle (y=${stateY[0].toFixed(2)})`,
+  );
+
+  // Verify Phase-2 crimson overdrive shifts HDR materials to high red > blue intensity
+  view.sync(true, 77, 2, 4, 14, 64, -16, 0.7, 150, 500);
+  for (let i = 0; i < 12; i++) {
+    time += 0.05;
+    view.update(0.05, time);
+  }
+  let foundCrimsonOverdrive = false;
+  view.group.traverse((obj) => {
+    if (obj instanceof THREE.Mesh && obj.material instanceof THREE.MeshBasicMaterial && obj.material.toneMapped === false) {
+      if (obj.material.color.r > 4.5 && obj.material.color.r > obj.material.color.b * 1.8) {
+        foundCrimsonOverdrive = true;
+      }
+    }
+  });
+  assert.equal(foundCrimsonOverdrive, true, 'Phase 2 must drive HDR blade/halo materials into molten crimson overdrive');
+
+  // Deactivate on sync(false, ...)
+  view.sync(false, -1, 1, 0, 0, 0, 0, 0, 0, 1);
+  assert.equal(view.active, false);
+  assert.equal(view.mobId, -1);
+  assert.equal(view.group.visible, false);
+
+  view.update(0.05, (time += 0.05));
+  assert.equal(view.group.visible, false);
+
+  view.dispose();
+  assert.equal(scene.children.includes(view.group), false);
 });

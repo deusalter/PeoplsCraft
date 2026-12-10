@@ -10,6 +10,7 @@ import { newRayHit, raycast } from './physics';
 import { bodyFree, standSpot } from './rules';
 import type { Sim } from './sim';
 import { apply as applyState } from './states';
+import { startMoonsword } from './moonsword';
 import { sendTp } from './travel';
 
 const blinkRay = newRayHit();
@@ -330,14 +331,12 @@ function spawnBreachWave(sim: Sim, br: SeamBreach): void {
   realm.burst(BURST.puff, br.x + 0.5, br.y + 1.6, br.z + 0.5, 28, 0xd86aff);
 }
 
-/** Right-click a Cleft-Moon Obelisk (`seam_beacon`) to trigger the Split-Moon Cutscene and 3-wave Hardmode gauntlet. */
+/** Right-click a Cleft-Moon Obelisk (`seam_beacon`) to summon Khanda-Candra, the Cleft-Moon Duelist sword boss. */
 export function useSeamBeacon(sim: Sim, p: SimPlayer, x: number, y: number, z: number): boolean {
-  if (sim.breach) return false;
-  const br: SeamBreach = { dim: p.dim, x, y, z, wave: 0, mobIds: [], timer: 240, spawnDelay: 3.4, yaw: p.body.yaw };
-  sim.breach = br;
-  // Broadcast Split-Moon Domain-Shift Cutscene to everyone in the realm
-  sim.sink.emit({ dim: p.dim }, ['dm', 1, x + 0.5, y + 1.2, z + 0.5, p.body.yaw, 240]);
-  sim.realms[p.dim].burst(BURST.puff, x + 0.5, y + 1.4, z + 0.5, 36, 0xff5ce0);
+  if (sim.moonsword) return false;
+  const st = startMoonsword(sim, p, x, y, z);
+  if (!st) return false;
+  sim.moonsword = st;
   return true;
 }
 
