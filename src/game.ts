@@ -22,7 +22,7 @@ import { type EventWire, MOVE_EVERY, type S2COf } from './net/protocol';
 import { Input } from './player/input';
 import { Interact } from './player/interact';
 import { Player, STRIDE } from './player/player';
-import { GRIP_POINT, buildArm, buildGripArm, buildLeftArm } from './player/viewmodel';
+import { GRIP_POINT, buildArm, buildGripArm, buildLeftArm, buildSculptedGauntletGeo, buildSculptedGauntletTrimGeo } from './player/viewmodel';
 import { BoxBatch, Particles, makeItemMaterial } from './render/batches';
 import { CutsceneDirector } from './render/cutscene';
 import { Env, Gfx } from './render/gfx';
@@ -331,10 +331,10 @@ export class Game {
     this.leftArmMesh = new THREE.Mesh(this.leftArmGeo, mat); this.leftArmMesh.scale.setScalar(0.5); this.leftArmMesh.frustumCulled = false;
     this.leftArmMesh.onBeforeRender = (_r, _s, _c, _g, m) => { (m as THREE.ShaderMaterial).uniforms.uObj.value.set(this.handLight.x, this.handLight.y, this.handLight.z, 0); (m as THREE.ShaderMaterial).uniformsNeedUpdate = true; };
     this.itemMesh = new THREE.Mesh(this.armGeo, mat); this.itemMesh.visible = false; this.itemMesh.frustumCulled = false; this.itemMesh.onBeforeRender = (_r, _s, _c, _g, m) => { (m as THREE.ShaderMaterial).uniforms.uObj.value.copy(this.handLight); (m as THREE.ShaderMaterial).uniformsNeedUpdate = true; };
-    this.gauntletMesh = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.145, 0.24), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-    this.gauntletMesh.position.set(0, -0.01, 0.08); this.gauntletMesh.visible = false; this.gauntletMesh.frustumCulled = false;
-    this.gauntletTrimMesh = new THREE.Mesh(new THREE.BoxGeometry(0.156, 0.156, 0.045), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }));
-    this.gauntletTrimMesh.position.set(0, -0.01, -0.015); this.gauntletTrimMesh.visible = false; this.gauntletTrimMesh.frustumCulled = false;
+    this.gauntletMesh = new THREE.Mesh(buildSculptedGauntletGeo(), new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true }));
+    this.gauntletMesh.position.set(0, 0, 0.08); this.gauntletMesh.visible = false; this.gauntletMesh.frustumCulled = false;
+    this.gauntletTrimMesh = new THREE.Mesh(buildSculptedGauntletTrimGeo(), new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, toneMapped: false }));
+    this.gauntletTrimMesh.position.set(0, 0, -0.015); this.gauntletTrimMesh.visible = false; this.gauntletTrimMesh.frustumCulled = false;
     this.handGroup.add(this.armMesh, this.gauntletMesh, this.gauntletTrimMesh, this.itemMesh);
     this.leftHandGroup.add(this.leftArmMesh); this.leftHandGroup.visible = false;
     this.gfx.handScene.add(this.handGroup, this.leftHandGroup);
@@ -1101,7 +1101,8 @@ export class Game {
         } else if (isLance) {
           // Jousting / crystal rail-lance aimed cleanly forward along the right side toward the crosshair
           this.itemMesh.rotation.order = 'YXZ';
-          this.mountHeldItem(-0.22, -0.22, 0, -1.08, -Math.PI / 2 + 0.14, Math.PI / 4, 0.48);
+          const gx = key === 'void_harpoon' ? 0.16 : -0.22, gy = key === 'void_harpoon' ? 0.14 : -0.22;
+          this.mountHeldItem(gx, gy, 0, -1.08, -Math.PI / 2 + 0.14, Math.PI / 4, 0.48);
         } else if (bow) {
           this.itemMesh.rotation.order = 'XYZ';
           this.mountHeldItem(0.16, 0.14, 0, -Math.PI / 2 - 0.25, 0.12, 0.92, 0.52);
@@ -1129,8 +1130,44 @@ export class Game {
       yaw: p.yaw, pitch: p.pitch, vy: p.vy, onGround: p.onGround, flying: p.flying, inWater: p.inWater,
       sprinting: p.sprinting, sneaking: p.sneaking, stride: p.stride, bobPhase: p.bobPhase, dip: p.dip,
     }, this.handGroup, this.leftHandGroup, this.itemMesh);
+    // Keep sculpted 3D weapons, grimoires, and lances in their upright RPG stance (HandAnimator rolls
+    // handGroup sideways by ~-1.12..-1.52 rad for flat 2D extruded icons and rewrites itemMesh.rotation.z on staff casts).
     if (isGrimoire) {
+      this.handGroup.position.x -= 0.05;
       this.handGroup.position.y += Math.sin(this.time * 3.1) * 0.014;
+      this.handGroup.position.z -= 0.03;
+      this.handGroup.rotation.x -= 0.04;
+      this.handGroup.rotation.y -= 0.04;
+      this.handGroup.rotation.z += 1.06;
+      this.itemMesh.rotation.z = -Math.PI / 4;
+    } else if (isLance) {
+      if (d?.weapon?.style === 'ranged') {
+        this.handGroup.position.x += 0.09;
+        this.handGroup.position.y -= 0.1;
+        this.handGroup.position.z += 0.04;
+        this.handGroup.rotation.x -= 0.04;
+        this.handGroup.rotation.y -= 0.16;
+        this.handGroup.rotation.z += 1.4;
+      } else {
+        this.handGroup.position.x -= 0.02;
+        this.handGroup.position.y += 0.01;
+        this.handGroup.rotation.x -= 0.08;
+        this.handGroup.rotation.y -= 0.12;
+        this.handGroup.rotation.z += 1.0;
+      }
+    } else if (tool && sculpted) {
+      const style = d?.weapon?.style;
+      if (style === 'magic') {
+        this.handGroup.rotation.x -= 0.02;
+        this.handGroup.rotation.y -= 0.06;
+        this.handGroup.rotation.z += 0.98;
+        this.itemMesh.rotation.z = Math.PI / 4;
+      } else {
+        const isMelee = style === 'melee';
+        this.handGroup.rotation.x -= isMelee ? 0.02 : 0.06;
+        this.handGroup.rotation.y -= isMelee ? 0.08 : 0.1;
+        this.handGroup.rotation.z += isMelee ? 0.94 : 0.98;
+      }
     }
     const l = this.world.getLight(Math.floor(p.x), Math.floor(p.y + p.eye), Math.floor(p.z));
     const glow = key ? this.models.glowColor(key) : null;

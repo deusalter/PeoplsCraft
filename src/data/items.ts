@@ -100,6 +100,11 @@ mat('storm_plume', 'Jīmūt Remains', 'feather', 0x9ab6ff, 0xf4f8ff, 4);
 mat('prism_heart', 'Ratan Remains', 'gem', 0xf4f0ff, undefined, 5);
 mat('eclipse_ember', 'Kuranga Remains', 'dust', 0xd86af6, 0x2a0a3a, 5);
 mat('cairn_heart', 'Nihān Remains', 'gem', 0xffd27a, undefined, 6);
+// optional side-boss & endgame wing cores
+mat('harrier_pinion', 'Vāyuha Pinion', 'feather', 0xe6a842, 0xffd27a, 3);
+mat('seraph_vane', 'Marīci Vane', 'feather', 0xf6a0f0, 0x5ab8ff, 5);
+mat('abyssal_heart', 'Kālarātri Heart', 'orb', 0xe02868, 0x7a1aff, 6);
+mat('solar_pinion', 'Sūryānt Pinion', 'feather', 0xffc83c, 0xfff8d6, 6);
 // hardmode awakened essence (drops after boss:3 Kankāl is defeated)
 mat('seam_essence', 'Seam Essence', 'gem', 0x5ab8ff, 0xc07bff, 4);
 // found in old stores (docs/world/play/plan.md A.2)

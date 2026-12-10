@@ -11,6 +11,19 @@
 //   intense golden corona ring, 6 towering molten obsidian forge-chains, and 14 rising ember monoliths.
 import * as THREE from 'three';
 import { clamp, hash01, lerp, smoothstep } from '../core/noise';
+import {
+  applyBossPose,
+  buildClothSegmentGeo,
+  buildCurvedHornGeo,
+  buildCurvedPlateGeo,
+  buildLoftedArmorGeo,
+  createBossSkeleton,
+  createNeutralPose,
+  type BossPoseTarget,
+  type BossProportions,
+  type BossSkeleton,
+  type RGB,
+} from './bossRig';
 
 export type DomainPhase = 'idle' | 'cutscene' | 'active' | 'dissolving';
 export type DomainId = 1 | 2 | 3;
@@ -452,50 +465,225 @@ function buildDiamondBeamGeo(len: number, wid: number): THREE.BufferGeometry {
   return geo;
 }
 
-/** Ethereal draped obsidian-violet cloak mantle for the looming swordsman silhouette. */
-function buildMantleCloakGeo(topW: number, botW: number, height: number): THREE.BufferGeometry {
-  const segsX = 8;
-  const segsY = 6;
-  const pos = new Float32Array((segsX + 1) * (segsY + 1) * 3);
-  const col = new Float32Array((segsX + 1) * (segsY + 1) * 3);
-  const idx: number[] = [];
-
-  for (let iy = 0; iy <= segsY; iy++) {
-    const v = iy / segsY; // 0 = shoulders, 1 = tattered hem
-    const w = lerp(topW, botW, Math.pow(v, 0.82));
-    for (let ix = 0; ix <= segsX; ix++) {
-      const u = ix / segsX;
-      const sx = (u - 0.5) * 2; // -1..1
-      const jag = v > 0.82 ? Math.abs(Math.sin(u * Math.PI * 5)) * 2.4 * ((v - 0.82) / 0.18) : 0;
-      const x = sx * w * 0.5;
-      const y = -v * height - jag;
-      const z = -Math.cos(sx * Math.PI * 0.5) * (1.2 + v * 2.2) + Math.sin(u * Math.PI * 6) * 0.45 * v;
-      const i = iy * (segsX + 1) + ix;
-      pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
-
-      const rim = Math.pow(Math.abs(sx), 2.1) * 0.55 + Math.pow(v, 1.8) * 0.55;
-      col[i * 3] = 0.045 + rim * 0.42;
-      col[i * 3 + 1] = 0.025 + rim * 0.08;
-      col[i * 3 + 2] = 0.11 + rim * 0.36;
-    }
-  }
-
-  for (let iy = 0; iy < segsY; iy++) {
-    for (let ix = 0; ix < segsX; ix++) {
-      const a = iy * (segsX + 1) + ix;
-      const b = a + 1;
-      const c = a + segsX + 1;
-      const d = c + 1;
-      idx.push(a, c, b, b, c, d);
-    }
-  }
-
+/** Razor-sharp angled V-visor slit geometry for colossal cutscene helms (zero BoxGeometry). */
+function buildCutsceneVisorVGeo(halfSpan: number, height: number, tilt: number, zCurve: number): THREE.BufferGeometry {
+  const inner = halfSpan * 0.14;
+  const pos = new Float32Array([
+    // Left angled slit (+X)
+    inner, 0, zCurve,
+    halfSpan, tilt, -zCurve * 0.8,
+    halfSpan * 1.06, tilt - height * 0.9, -zCurve * 1.1,
+    inner, -height, zCurve * 0.85,
+    // Right angled slit (-X)
+    -inner, 0, zCurve,
+    -halfSpan, tilt, -zCurve * 0.8,
+    -halfSpan * 1.06, tilt - height * 0.9, -zCurve * 1.1,
+    -inner, -height, zCurve * 0.85,
+  ]);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  geo.setIndex(idx);
+  geo.setIndex([0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6]);
   return geo;
 }
+
+/** Faceted furnace T-visor cross geometry for the colossal Solar Crucible Titan helm (zero BoxGeometry). */
+function buildCutsceneVisorTGeo(w: number, hBar: number, vW: number, vH: number, zCurve: number): THREE.BufferGeometry {
+  const hw = w * 0.5;
+  const hh = hBar * 0.5;
+  const hvw = vW * 0.5;
+  const pos = new Float32Array([
+    // Left brow wing (+X)
+    0, hh, zCurve,
+    hw, hh * 1.15, -zCurve * 0.7,
+    hw * 0.94, -hh * 0.85, -zCurve * 0.7,
+    0, -hh, zCurve,
+    // Right brow wing (-X)
+    0, hh, zCurve,
+    -hw, hh * 1.15, -zCurve * 0.7,
+    -hw * 0.94, -hh * 0.85, -zCurve * 0.7,
+    0, -hh, zCurve,
+    // Vertical nose-guard furnace slit
+    -hvw, -hh * 0.4, zCurve * 0.9,
+    hvw, -hh * 0.4, zCurve * 0.9,
+    hvw * 0.72, -vH, zCurve * 0.5,
+    -hvw * 0.72, -vH, zCurve * 0.5,
+  ]);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setIndex([
+    0, 2, 1, 0, 3, 2,
+    4, 5, 6, 4, 6, 7,
+    8, 10, 9, 8, 11, 10,
+  ]);
+  return geo;
+}
+
+/** Sculpted pointed armored sabaton extending forward along +Z via lofted rings. */
+function buildCutsceneSabatonGeo(base: RGB, rim: RGB, bulk = 1): THREE.BufferGeometry {
+  const geo = buildLoftedArmorGeo(
+    [
+      { y: -0.14 * bulk, rx: 0.11 * bulk, rz: 0.095 * bulk, zOff: -0.01, backCrest: 0.04 * bulk },
+      { y: -0.02, rx: 0.138 * bulk, rz: 0.11 * bulk, zOff: 0.01 },
+      { y: 0.13 * bulk, rx: 0.132 * bulk, rz: 0.098 * bulk, zOff: 0.02, frontCrest: 0.032 * bulk },
+      { y: 0.27 * bulk, rx: 0.105 * bulk, rz: 0.072 * bulk, zOff: 0.03, frontCrest: 0.042 * bulk },
+      { y: 0.38 * bulk, rx: 0.034 * bulk, rz: 0.030 * bulk, zOff: 0.045 },
+    ],
+    8,
+    base,
+    rim,
+    { aoStrength: 0.28, metallicSpec: 0.28 },
+  );
+  geo.rotateX(Math.PI * 0.5);
+  geo.translate(0, -0.07 * bulk, 0.04 * bulk);
+  return geo;
+}
+
+/** Populates articulated sculpted upper/lower arms and legs on a colossal cutscene BossSkeleton. */
+function populateCutsceneLimbs(
+  skel: BossSkeleton,
+  trackGeo: <T extends THREE.BufferGeometry>(g: T) => T,
+  armorMat: THREE.Material,
+  trimMat: THREE.Material,
+  base: RGB,
+  dark: RGB,
+  trim: RGB,
+  rim: RGB,
+  trimRim: RGB,
+  bulk: number,
+): void {
+  const p = skel.props;
+  // Upper arm (tapered deltoid -> muscular bicep -> elbow joint)
+  const upperArmGeo = trackGeo(buildLoftedArmorGeo(
+    [
+      { y: -p.upperArmLen, rx: 0.115 * bulk, rz: 0.11 * bulk },
+      { y: -p.upperArmLen * 0.65, rx: 0.145 * bulk, rz: 0.135 * bulk, frontCrest: 0.025 * bulk },
+      { y: -p.upperArmLen * 0.28, rx: 0.175 * bulk, rz: 0.16 * bulk, sideFlare: 0.12 },
+      { y: 0.04, rx: 0.155 * bulk, rz: 0.145 * bulk },
+    ],
+    7,
+    dark,
+    rim,
+  ));
+  const elbowCopGeo = trackGeo(buildCurvedPlateGeo(0.24 * bulk, 0.22 * bulk, 0.08 * bulk, 0.035 * bulk, trim, trimRim, {
+    taperBot: 0.58, flareOut: 0.14, notchBot: 0.06,
+  }));
+  // Flared armored vambrace forearm + sculpted gauntlet fist
+  const forearmGeo = trackGeo(buildLoftedArmorGeo(
+    [
+      { y: -p.forearmLen - 0.10 * bulk, rx: 0.095 * bulk, rz: 0.10 * bulk, frontCrest: 0.035 * bulk },
+      { y: -p.forearmLen * 0.84, rx: 0.135 * bulk, rz: 0.128 * bulk, frontCrest: 0.045 * bulk, sideFlare: 0.14 },
+      { y: -p.forearmLen * 0.42, rx: 0.148 * bulk, rz: 0.138 * bulk, backCrest: 0.04 * bulk, sideFlare: 0.12 },
+      { y: 0.02, rx: 0.12 * bulk, rz: 0.115 * bulk },
+    ],
+    7,
+    base,
+    rim,
+    { metallicSpec: 0.28 },
+  ));
+
+  // Thigh (broad armored cuisse tapering into articulated knee)
+  const thighGeo = trackGeo(buildLoftedArmorGeo(
+    [
+      { y: -p.thighLen, rx: 0.145 * bulk, rz: 0.145 * bulk, frontCrest: 0.03 * bulk },
+      { y: -p.thighLen * 0.62, rx: 0.195 * bulk, rz: 0.19 * bulk, frontCrest: 0.055 * bulk, sideFlare: 0.10 },
+      { y: -p.thighLen * 0.22, rx: 0.225 * bulk, rz: 0.215 * bulk, frontCrest: 0.05 * bulk, sideFlare: 0.14 },
+      { y: 0.05, rx: 0.19 * bulk, rz: 0.18 * bulk },
+    ],
+    8,
+    dark,
+    rim,
+  ));
+  const kneeCopGeo = trackGeo(buildCurvedPlateGeo(0.28 * bulk, 0.26 * bulk, 0.11 * bulk, 0.04 * bulk, trim, trimRim, {
+    taperBot: 0.56, flareOut: 0.16, notchBot: 0.08,
+  }));
+  // Armored greave shin with sharp front keel ridge + calf swell
+  const shinGeo = trackGeo(buildLoftedArmorGeo(
+    [
+      { y: -p.shinLen, rx: 0.115 * bulk, rz: 0.115 * bulk, frontCrest: 0.03 * bulk },
+      { y: -p.shinLen * 0.68, rx: 0.155 * bulk, rz: 0.155 * bulk, zOff: -0.02, frontCrest: 0.065 * bulk, backCrest: 0.04 * bulk },
+      { y: -p.shinLen * 0.28, rx: 0.18 * bulk, rz: 0.175 * bulk, zOff: -0.025, frontCrest: 0.075 * bulk, sideFlare: 0.12 },
+      { y: 0.04, rx: 0.15 * bulk, rz: 0.145 * bulk, frontCrest: 0.04 * bulk },
+    ],
+    8,
+    base,
+    rim,
+    { metallicSpec: 0.30 },
+  ));
+  const sabatonGeo = trackGeo(buildCutsceneSabatonGeo(dark, rim, bulk));
+
+  for (const side of [1, -1] as const) {
+    const sh = side > 0 ? skel.shoulderL : skel.shoulderR;
+    const el = side > 0 ? skel.elbowL : skel.elbowR;
+    const hip = side > 0 ? skel.hipL : skel.hipR;
+    const knee = side > 0 ? skel.kneeL : skel.kneeR;
+    const ankle = side > 0 ? skel.ankleL : skel.ankleR;
+
+    sh.add(new THREE.Mesh(upperArmGeo, armorMat));
+    el.add(new THREE.Mesh(forearmGeo, armorMat));
+    const eCop = new THREE.Mesh(elbowCopGeo, trimMat);
+    eCop.position.set(0, 0.07 * bulk, -0.10 * bulk);
+    eCop.rotation.y = Math.PI;
+    el.add(eCop);
+
+    hip.add(new THREE.Mesh(thighGeo, armorMat));
+    knee.add(new THREE.Mesh(shinGeo, armorMat));
+    const kCop = new THREE.Mesh(kneeCopGeo, trimMat);
+    kCop.position.set(0, 0.11 * bulk, 0.12 * bulk);
+    knee.add(kCop);
+    ankle.add(new THREE.Mesh(sabatonGeo, armorMat));
+  }
+}
+
+const MOON_SIL_PROPS: BossProportions = {
+  pelvisY: 1.66,
+  hipX: 0.22,
+  thighLen: 0.72,
+  shinLen: 0.72,
+  spineLen: 0.36,
+  chestLen: 0.78,
+  shoulderX: 0.62,
+  shoulderY: 0.64,
+  upperArmLen: 0.56,
+  forearmLen: 0.54,
+  neckY: 0.78,
+  capeY: 0.72,
+  capeZ: -0.26,
+  capeSegLen: 0.76,
+};
+
+const TEMPEST_SIL_PROPS: BossProportions = {
+  pelvisY: 1.72,
+  hipX: 0.22,
+  thighLen: 0.74,
+  shinLen: 0.74,
+  spineLen: 0.38,
+  chestLen: 0.80,
+  shoulderX: 0.66,
+  shoulderY: 0.66,
+  upperArmLen: 0.58,
+  forearmLen: 0.56,
+  neckY: 0.80,
+  capeY: 0.74,
+  capeZ: -0.26,
+  capeSegLen: 0.80,
+};
+
+const SOLAR_SIL_PROPS: BossProportions = {
+  pelvisY: 1.66,
+  hipX: 0.28,
+  thighLen: 0.72,
+  shinLen: 0.70,
+  spineLen: 0.38,
+  chestLen: 0.90,
+  shoulderX: 0.80,
+  shoulderY: 0.72,
+  upperArmLen: 0.62,
+  forearmLen: 0.58,
+  neckY: 0.88,
+  capeY: 0.78,
+  capeZ: -0.32,
+  capeSegLen: 0.78,
+};
 
 /** Sculpted curved Vajra lightning halberd prong for the colossal 28-unit Tempest Eye cutscene weapon. */
 function buildTempestHalberdProngGeo(sideX: -1 | 1, length: number, spread: number, width: number, thickness: number): THREE.BufferGeometry {
@@ -724,51 +912,6 @@ function buildVortexCloudRingGeo(radius: number, tube: number, innerRimGlow: num
   return geo;
 }
 
-/** Tattered obsidian-navy sovereign cloak mantle for the giant Tempest Eye cutscene silhouette. */
-function buildTempestMantleGeo(topW: number, botW: number, height: number): THREE.BufferGeometry {
-  const segsX = 8;
-  const segsY = 6;
-  const pos = new Float32Array((segsX + 1) * (segsY + 1) * 3);
-  const col = new Float32Array((segsX + 1) * (segsY + 1) * 3);
-  const idx: number[] = [];
-
-  for (let iy = 0; iy <= segsY; iy++) {
-    const v = iy / segsY;
-    const w = lerp(topW, botW, Math.pow(v, 0.82));
-    for (let ix = 0; ix <= segsX; ix++) {
-      const u = ix / segsX;
-      const sx = (u - 0.5) * 2;
-      const tatter = v > 0.76 ? Math.abs(Math.sin(u * Math.PI * 5.5)) * 2.8 * ((v - 0.76) / 0.24) : 0;
-      const x = sx * w * 0.5;
-      const y = -v * height - tatter;
-      const z = -Math.cos(sx * Math.PI * 0.5) * (1.2 + v * 2.2) + Math.sin(u * Math.PI * 6) * 0.5 * v;
-      const i = iy * (segsX + 1) + ix;
-      pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
-
-      const rim = Math.pow(Math.abs(sx), 3.0) * 0.36 + Math.pow(v, 2.5) * 0.42;
-      col[i * 3] = 0.012 + rim * 0.07;
-      col[i * 3 + 1] = 0.018 + rim * 0.28;
-      col[i * 3 + 2] = 0.044 + rim * 0.46;
-    }
-  }
-
-  for (let iy = 0; iy < segsY; iy++) {
-    for (let ix = 0; ix < segsX; ix++) {
-      const a = iy * (segsX + 1) + ix;
-      const b = a + 1;
-      const c = a + segsX + 1;
-      const d = c + 1;
-      idx.push(a, c, b, b, c, d);
-    }
-  }
-
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  geo.setIndex(idx);
-  return geo;
-}
-
 /** Sculpted jagged solar fragment shard with scorched obsidian outer crust and rich molten-gold fractured core. */
 function buildSolarFragmentGeo(radius: number, seed: number): THREE.BufferGeometry {
   const geo = new THREE.IcosahedronGeometry(radius, 1);
@@ -836,6 +979,8 @@ export class DomainShift {
   private readonly glintGroup = new THREE.Group();
   private readonly swordSwingArc: THREE.Mesh;
   private readonly mantleGroup = new THREE.Group();
+  private readonly moonSkel: BossSkeleton;
+  private readonly moonPose: BossPoseTarget = createNeutralPose();
   private readonly riftBeam: THREE.Mesh;
   private readonly riftCore: THREE.Mesh;
   private readonly auraHalo: THREE.Mesh;
@@ -850,6 +995,8 @@ export class DomainShift {
   private readonly tempestPivot = new THREE.Group();
   private readonly tempestCutsceneRoot = new THREE.Group();
   private readonly tempestSovereignGroup = new THREE.Group();
+  private readonly tempestSkel: BossSkeleton;
+  private readonly tempestPose: BossPoseTarget = createNeutralPose();
   private readonly tempestSovereignHalo = new THREE.Group();
   private readonly tempestHalberdPivot = new THREE.Group();
   private readonly tempestHalberdGroup = new THREE.Group();
@@ -904,6 +1051,8 @@ export class DomainShift {
   private readonly solarCrackGroup = new THREE.Group();
   private readonly solarCutsceneRoot = new THREE.Group();
   private readonly solarTitanGroup = new THREE.Group();
+  private readonly solarSkel: BossSkeleton;
+  private readonly solarPose: BossPoseTarget = createNeutralPose();
   private readonly solarTitanRingL = new THREE.Group();
   private readonly solarTitanRingR = new THREE.Group();
   private readonly solarHammerPivot = new THREE.Group();
@@ -925,6 +1074,8 @@ export class DomainShift {
   private readonly sShockBMat: THREE.MeshBasicMaterial;
   private readonly sCrackMat: THREE.MeshBasicMaterial;
   private readonly sTitanArmorMat: THREE.MeshBasicMaterial;
+  private readonly sTitanTrimMat: THREE.MeshBasicMaterial;
+  private readonly sTitanCloakMat: THREE.MeshBasicMaterial;
   private readonly sTitanGoldMat: THREE.MeshBasicMaterial;
   private readonly sTitanVisorMat: THREE.MeshBasicMaterial;
   private readonly sTitanMagmaMat: THREE.MeshBasicMaterial;
@@ -958,6 +1109,7 @@ export class DomainShift {
   private readonly swordGlintMat: THREE.MeshBasicMaterial;
   private readonly swordArcMat: THREE.MeshBasicMaterial;
   private readonly mantleCloakMat: THREE.MeshBasicMaterial;
+  private readonly mantleArmorMat: THREE.MeshBasicMaterial;
   private readonly mantleEyeMat: THREE.MeshBasicMaterial;
   private readonly mantleCrownMat: THREE.MeshBasicMaterial;
   private readonly riftBeamMat: THREE.MeshBasicMaterial;
@@ -1060,10 +1212,10 @@ export class DomainShift {
     this.swordArcMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     this.swordArcMat.color.setRGB(5.2, 1.05, 2.05);
     this.mantleCloakMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0.92, side: THREE.DoubleSide }));
-    this.mantleEyeMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1 }));
+    this.mantleArmorMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0.96 }));
+    this.mantleEyeMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1, side: THREE.DoubleSide }));
     this.mantleEyeMat.color.setRGB(6.2, 0.55, 1.15);
-    this.mantleCrownMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.96 }));
-    this.mantleCrownMat.color.setRGB(0.95, 0.72, 0.34);
+    this.mantleCrownMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0.96 }));
 
     // ---- 1. Colossal 3D Sculpted Split Moon ----
     this.moonGroup.position.set(0, Math.sin(MOON_ELEV) * MOON_DIST, -Math.cos(MOON_ELEV) * MOON_DIST);
@@ -1279,45 +1431,165 @@ export class DomainShift {
     this.swordPivot.position.set(0, -3.5, 2.5);
     this.swordPivot.add(this.swordGroup);
 
-    // Looming dark astral Swordsman Mantle Silhouette behind the hilt
-    const cloakGeo = trackGeo(buildMantleCloakGeo(11.5, 20.5, 23.5));
-    const hoodGeo = trackGeo(new THREE.ConeGeometry(4.4, 7.6, 7));
-    const shoulderGeo = trackGeo(new THREE.BoxGeometry(5.8, 2.4, 3.2));
-    const eyeGeo = trackGeo(new THREE.BoxGeometry(1.45, 0.34, 0.3));
-    const hornGeo = trackGeo(new THREE.ConeGeometry(0.62, 5.4, 5));
+    // Colossal Sculpted Articulated Cleft-Moon Swordsman Silhouette (zero raw BoxGeometry!)
+    const mBase: RGB = [0.095, 0.072, 0.195];
+    const mDark: RGB = [0.052, 0.038, 0.118];
+    const mGold: RGB = [0.92, 0.70, 0.30];
+    const mRim: RGB = [0.52, 0.20, 0.64];
+    const mGoldRim: RGB = [0.64, 0.42, 0.18];
+    const mCloakBase: RGB = [0.048, 0.026, 0.115];
+    const mCloakTrim: RGB = [0.58, 0.14, 0.42];
 
-    const cloak = new THREE.Mesh(cloakGeo, this.mantleCloakMat);
-    cloak.position.set(0, 7.2, 0);
-    const hood = new THREE.Mesh(hoodGeo, this.mantleCloakMat);
-    hood.position.set(0, 10.6, 0.4);
-    const shL = new THREE.Mesh(shoulderGeo, this.mantleCloakMat);
-    shL.position.set(-5.8, 6.9, 0.4);
-    shL.rotation.z = 0.28;
-    const shR = new THREE.Mesh(shoulderGeo, this.mantleCloakMat);
-    shR.position.set(5.8, 6.9, 0.4);
-    shR.rotation.z = -0.28;
+    this.moonSkel = createBossSkeleton(MOON_SIL_PROPS);
+    const moonRigMount = new THREE.Group();
+    moonRigMount.position.set(0, -11.2, 0);
+    moonRigMount.scale.setScalar(6.8);
+    moonRigMount.add(this.moonSkel.rig);
 
-    // Blazing twin crimson eyes inside the dark hood
-    const eyeL = new THREE.Mesh(eyeGeo, this.mantleEyeMat);
-    eyeL.position.set(-1.15, 9.5, 2.45);
-    eyeL.rotation.z = -0.18;
-    const eyeR = new THREE.Mesh(eyeGeo, this.mantleEyeMat);
-    eyeR.position.set(1.15, 9.5, 2.45);
-    eyeR.rotation.z = 0.18;
+    // Sculpted pelvis, belt & articulated hip tassets
+    const mPelvisGeo = trackGeo(buildLoftedArmorGeo(
+      [
+        { y: -0.14, rx: 0.18, rz: 0.15, frontCrest: 0.05 },
+        { y: -0.04, rx: 0.28, rz: 0.22, frontCrest: 0.07, backCrest: 0.04 },
+        { y: 0.06, rx: 0.34, rz: 0.25, frontCrest: 0.07, sideFlare: 0.14 },
+        { y: 0.14, rx: 0.29, rz: 0.22, frontCrest: 0.04 },
+      ],
+      8, mDark, mRim,
+    ));
+    const mBeltGeo = trackGeo(buildLoftedArmorGeo(
+      [
+        { y: 0.02, rx: 0.36, rz: 0.27, frontCrest: 0.09, sideFlare: 0.12 },
+        { y: 0.08, rx: 0.37, rz: 0.28, frontCrest: 0.11, sideFlare: 0.14 },
+        { y: 0.14, rx: 0.33, rz: 0.24, frontCrest: 0.06 },
+      ],
+      8, mGold, mGoldRim, { metallicSpec: 0.36 },
+    ));
+    this.moonSkel.pelvis.add(
+      new THREE.Mesh(mPelvisGeo, this.mantleArmorMat),
+      new THREE.Mesh(mBeltGeo, this.mantleCrownMat),
+    );
 
-    // Crescent horn crown above the silhouette
-    const hornL = new THREE.Mesh(hornGeo, this.mantleCrownMat);
-    hornL.position.set(-2.55, 13.6, 0.9);
-    hornL.rotation.z = 0.42;
-    const hornR = new THREE.Mesh(hornGeo, this.mantleCrownMat);
-    hornR.position.set(2.55, 13.6, 0.9);
-    hornR.rotation.z = -0.42;
-    const crownHalo = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(2.8, 0.18, 6, 28, Math.PI * 1.25)), this.swordRingMat);
-    crownHalo.position.set(0, 14.2, 0.5);
+    const mTassetGeo = trackGeo(buildCurvedPlateGeo(0.44, 0.68, 0.14, 0.045, mBase, mRim, {
+      taperBot: 0.58, flareOut: 0.24, notchBot: 0.14,
+    }));
+    for (const sign of [1, -1] as const) {
+      const holder = new THREE.Group();
+      holder.rotation.y = sign * Math.PI * 0.5;
+      holder.add(new THREE.Mesh(mTassetGeo, this.mantleArmorMat));
+      (sign > 0 ? this.moonSkel.tassetL : this.moonSkel.tassetR).add(holder);
+    }
+    const mFrontTabardGeo = trackGeo(buildClothSegmentGeo(0.28, 0.36, 0.78, mCloakBase, mCloakTrim, {
+      tattered: true, pleatDepth: 0.032, hemGlow: true,
+    }));
+    const mFrontTabard = new THREE.Mesh(mFrontTabardGeo, this.mantleCloakMat);
+    mFrontTabard.position.set(0, -0.02, 0.05);
+    this.moonSkel.tassetFront.add(mFrontTabard);
+
+    // Narrow sculpted waist & V-tapered eclipse cuirass
+    const mWaistGeo = trackGeo(buildLoftedArmorGeo(
+      [
+        { y: -0.02, rx: 0.27, rz: 0.21, frontCrest: 0.04, backCrest: 0.03 },
+        { y: 0.12, rx: 0.24, rz: 0.19, frontCrest: 0.05, backCrest: 0.04 },
+        { y: 0.25, rx: 0.28, rz: 0.22, frontCrest: 0.06, backCrest: 0.05 },
+        { y: 0.38, rx: 0.34, rz: 0.24, frontCrest: 0.07, backCrest: 0.05 },
+      ],
+      8, mDark, mRim,
+    ));
+    this.moonSkel.spine.add(new THREE.Mesh(mWaistGeo, this.mantleArmorMat));
+
+    const mChestGeo = trackGeo(buildLoftedArmorGeo(
+      [
+        { y: -0.04, rx: 0.32, rz: 0.23, frontCrest: 0.06, backCrest: 0.05 },
+        { y: 0.18, rx: 0.42, rz: 0.28, zOff: 0.02, frontCrest: 0.11, backCrest: 0.07, sideFlare: 0.10 },
+        { y: 0.42, rx: 0.56, rz: 0.32, zOff: 0.04, frontCrest: 0.15, backCrest: 0.09, sideFlare: 0.18 },
+        { y: 0.62, rx: 0.60, rz: 0.30, zOff: 0.02, frontCrest: 0.12, backCrest: 0.08, sideFlare: 0.20 },
+        { y: 0.76, rx: 0.34, rz: 0.22, zOff: 0.0 },
+      ],
+      8, mBase, mRim, { aoStrength: 0.26, metallicSpec: 0.28 },
+    ));
+    const mGorgetGeo = trackGeo(buildCurvedPlateGeo(0.56, 0.28, 0.18, 0.045, mGold, mGoldRim, {
+      taperBot: 0.72, flareOut: 0.16, notchBot: 0.08,
+    }));
+    const mGorget = new THREE.Mesh(mGorgetGeo, this.mantleCrownMat);
+    mGorget.position.set(0, 0.78, 0.16);
+    mGorget.rotation.x = -0.22;
+    this.moonSkel.chest.add(new THREE.Mesh(mChestGeo, this.mantleArmorMat), mGorget);
+
+    // Swept dual-layered curved pauldrons (zero BoxGeometry!)
+    const mPaulUpperGeo = trackGeo(buildCurvedPlateGeo(0.58, 0.48, 0.22, 0.05, mBase, mRim, {
+      taperBot: 0.66, flareOut: 0.28, notchBot: 0.10,
+    }));
+    const mPaulTrimGeo = trackGeo(buildCurvedPlateGeo(0.62, 0.22, 0.24, 0.045, mGold, mGoldRim, {
+      taperBot: 0.84, flareOut: 0.22, notchBot: 0.06,
+    }));
+    const mPaulFinGeo = trackGeo(buildCurvedHornGeo(0.46, 0.065, 0.22, 0.08, -0.08, 6, 5, mGold, mGoldRim));
+    for (const sign of [1, -1] as const) {
+      const pGrp = sign > 0 ? this.moonSkel.pauldronL : this.moonSkel.pauldronR;
+      const shell = new THREE.Group();
+      shell.rotation.y = sign * Math.PI * 0.5;
+      shell.add(new THREE.Mesh(mPaulUpperGeo, this.mantleArmorMat));
+      const trim = new THREE.Mesh(mPaulTrimGeo, this.mantleCrownMat);
+      trim.position.set(0, 0.04, 0.02);
+      shell.add(trim);
+      pGrp.add(shell);
+      const fin = new THREE.Mesh(mPaulFinGeo, this.mantleCrownMat);
+      fin.position.set(sign * 0.18, 0.06, 0);
+      fin.scale.x = sign;
+      pGrp.add(fin);
+    }
+
+    // Sculpted pointed Gothic Greathelm + hooded cowl + blazing V-visor eyes + swept lunar horns + crown halo
+    const mHelmGeo = trackGeo(buildLoftedArmorGeo(
+      [
+        { y: -0.06, rx: 0.20, rz: 0.21, frontCrest: 0.05 },
+        { y: 0.12, rx: 0.26, rz: 0.28, zOff: 0.02, frontCrest: 0.12, backCrest: 0.06 },
+        { y: 0.30, rx: 0.28, rz: 0.30, zOff: 0.01, frontCrest: 0.13, backCrest: 0.09, sideFlare: 0.10 },
+        { y: 0.48, rx: 0.22, rz: 0.25, zOff: -0.02, frontCrest: 0.08, backCrest: 0.14 },
+        { y: 0.64, rx: 0.08, rz: 0.12, zOff: -0.08, backCrest: 0.12 },
+      ],
+      8, mBase, mRim, { aoStrength: 0.28, metallicSpec: 0.32 },
+    ));
+    const mEyeVisorGeo = trackGeo(buildCutsceneVisorVGeo(0.24, 0.058, 0.052, 0.05));
+    const mEyeVisor = new THREE.Mesh(mEyeVisorGeo, this.mantleEyeMat);
+    mEyeVisor.position.set(0, 0.24, 0.35);
+
+    const mHornGeo = trackGeo(buildCurvedHornGeo(0.84, 0.078, 0.34, 0.16, -0.14, 8, 6, mGold, mGoldRim));
+    const mHornL = new THREE.Mesh(mHornGeo, this.mantleCrownMat);
+    mHornL.position.set(0.20, 0.38, 0.04);
+    const mHornR = new THREE.Mesh(mHornGeo, this.mantleCrownMat);
+    mHornR.position.set(-0.20, 0.38, 0.04);
+    mHornR.scale.x = -1;
+
+    const crownHalo = new THREE.Mesh(
+      trackGeo(new THREE.TorusGeometry(0.42, 0.028, 6, 28, Math.PI * 1.25)),
+      this.swordRingMat,
+    );
+    crownHalo.position.set(0, 0.72, -0.04);
     crownHalo.rotation.z = Math.PI * 0.875;
+    this.moonSkel.head.add(new THREE.Mesh(mHelmGeo, this.mantleArmorMat), mEyeVisor, mHornL, mHornR, crownHalo);
 
-    this.mantleGroup.add(cloak, hood, shL, shR, eyeL, eyeR, hornL, hornR, crownHalo);
-    this.mantleGroup.position.set(0, -8.5, -7.5);
+    // 3-segment velocity-whipped tattered eclipse cloak
+    const mCape1Geo = trackGeo(buildClothSegmentGeo(1.24, 1.62, MOON_SIL_PROPS.capeSegLen, mCloakBase, mCloakTrim, {
+      tattered: false, pleatDepth: 0.06, hemGlow: false,
+    }));
+    const mCape2Geo = trackGeo(buildClothSegmentGeo(1.60, 2.08, MOON_SIL_PROPS.capeSegLen, mCloakBase, mCloakTrim, {
+      tattered: false, pleatDepth: 0.075, hemGlow: false,
+    }));
+    const mCape3Geo = trackGeo(buildClothSegmentGeo(2.04, 2.62, MOON_SIL_PROPS.capeSegLen * 1.15, mCloakBase, mCloakTrim, {
+      tattered: true, pleatDepth: 0.09, hemGlow: true,
+    }));
+    this.moonSkel.cape1.add(new THREE.Mesh(mCape1Geo, this.mantleCloakMat));
+    this.moonSkel.cape2.add(new THREE.Mesh(mCape2Geo, this.mantleCloakMat));
+    this.moonSkel.cape3.add(new THREE.Mesh(mCape3Geo, this.mantleCloakMat));
+
+    // Sculpted articulated arms & legs
+    populateCutsceneLimbs(
+      this.moonSkel, trackGeo, this.mantleArmorMat, this.mantleCrownMat,
+      mBase, mDark, mGold, mRim, mGoldRim, 1.0,
+    );
+
+    this.mantleGroup.add(moonRigMount);
+    this.mantleGroup.position.set(0, -8.5, -7.8);
 
     this.cutsceneSwordRoot.add(this.mantleGroup, this.swordPivot, this.swordSwingArc);
     this.cutsceneSwordRoot.visible = false;
@@ -1397,11 +1669,9 @@ export class DomainShift {
     //           + 8 Sky-to-Ground Lightning Pillars + 16 Orbiting Storm-Glass Shards)
     // =========================================================================
     this.tCloakMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0.96, side: THREE.DoubleSide }));
-    this.tArmorMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.98 }));
-    this.tArmorMat.color.setRGB(0.024, 0.036, 0.078);
-    this.tCrownMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.98 }));
-    this.tCrownMat.color.setRGB(0.42, 0.52, 0.68);
-    this.tVisorMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1 }));
+    this.tArmorMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0.98 }));
+    this.tCrownMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0.98 }));
+    this.tVisorMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1, side: THREE.DoubleSide }));
     this.tVisorMat.color.setRGB(0.55, 1.72, 2.12);
     this.tHaloMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.88, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     this.tHaloMat.color.setRGB(0.28, 1.42, 1.98);
@@ -1445,57 +1715,176 @@ export class DomainShift {
     );
     this.tempestCutsceneRoot.rotation.set(TEMPEST_SOVEREIGN_ELEV * 0.72, 0, 0, 'XYZ');
 
-    // Giant Tempest Sovereign Silhouette
-    const tCloakGeo = trackGeo(buildTempestMantleGeo(12.5, 22.0, 26.0));
-    const tTorsoGeo = trackGeo(new THREE.BoxGeometry(9.2, 11.5, 4.6));
-    const tHelmGeo = trackGeo(new THREE.BoxGeometry(4.6, 5.4, 4.8));
-    const tVisorGeo = trackGeo(new THREE.BoxGeometry(3.8, 0.72, 0.45));
-    const tShoulderGeo = trackGeo(new THREE.BoxGeometry(6.8, 3.0, 3.8));
-    const tCoilGeo = trackGeo(new THREE.TorusGeometry(1.85, 0.34, 6, 16));
-    const tHornGeo = trackGeo(new THREE.ConeGeometry(0.76, 6.4, 5));
-    const tHaloSegGeo = trackGeo(new THREE.TorusGeometry(12.5, 0.48, 6, 12, (Math.PI * 2) / 8 - 0.18));
+    // Giant Sculpted Articulated Storm-Valkyrie Sovereign Silhouette (zero raw BoxGeometry!)
+    const tBase: RGB = [0.055, 0.088, 0.175];
+    const tDark: RGB = [0.026, 0.042, 0.095];
+    const tSteel: RGB = [0.46, 0.58, 0.76];
+    const tRim: RGB = [0.16, 0.64, 0.96];
+    const tGoldRim: RGB = [0.68, 0.54, 0.24];
+    const tCloakBase: RGB = [0.018, 0.030, 0.072];
+    const tCloakTrim: RGB = [0.16, 0.72, 1.05];
 
-    const tCloak = new THREE.Mesh(tCloakGeo, this.tCloakMat);
-    tCloak.position.set(0, 8.2, -1.8);
-    const tTorso = new THREE.Mesh(tTorsoGeo, this.tArmorMat);
-    tTorso.position.set(0, 3.2, 0);
-    const tHelm = new THREE.Mesh(tHelmGeo, this.tArmorMat);
-    tHelm.position.set(0, 11.4, 0.5);
+    this.tempestSkel = createBossSkeleton(TEMPEST_SIL_PROPS);
+    const tempestRigMount = new THREE.Group();
+    tempestRigMount.position.set(0, -11.0, 0);
+    tempestRigMount.scale.setScalar(7.0);
+    tempestRigMount.add(this.tempestSkel.rig);
+
+    // Sculpted waist-pelvis & winged storm faulds
+    const tPelvisGeo = trackGeo(buildLoftedArmorGeo(
+      [
+        { y: -0.15, rx: 0.19, rz: 0.16, frontCrest: 0.05 },
+        { y: -0.04, rx: 0.29, rz: 0.23, frontCrest: 0.08, backCrest: 0.04 },
+        { y: 0.07, rx: 0.35, rz: 0.26, frontCrest: 0.08, sideFlare: 0.16 },
+        { y: 0.15, rx: 0.30, rz: 0.23, frontCrest: 0.05 },
+      ],
+      8, tDark, tRim,
+    ));
+    const tBeltGeo = trackGeo(buildLoftedArmorGeo(
+      [
+        { y: 0.02, rx: 0.37, rz: 0.28, frontCrest: 0.10, sideFlare: 0.14 },
+        { y: 0.09, rx: 0.38, rz: 0.29, frontCrest: 0.12, sideFlare: 0.16 },
+        { y: 0.15, rx: 0.34, rz: 0.25, frontCrest: 0.07 },
+      ],
+      8, tSteel, tGoldRim, { metallicSpec: 0.36 },
+    ));
+    this.tempestSkel.pelvis.add(
+      new THREE.Mesh(tPelvisGeo, this.tArmorMat),
+      new THREE.Mesh(tBeltGeo, this.tCrownMat),
+    );
+
+    const tTassetGeo = trackGeo(buildCurvedPlateGeo(0.46, 0.72, 0.15, 0.048, tBase, tRim, {
+      taperBot: 0.54, flareOut: 0.26, notchBot: 0.15,
+    }));
+    for (const sign of [1, -1] as const) {
+      const holder = new THREE.Group();
+      holder.rotation.y = sign * Math.PI * 0.5;
+      holder.add(new THREE.Mesh(tTassetGeo, this.tArmorMat));
+      (sign > 0 ? this.tempestSkel.tassetL : this.tempestSkel.tassetR).add(holder);
+    }
+    const tFrontTabardGeo = trackGeo(buildClothSegmentGeo(0.30, 0.40, 0.84, tCloakBase, tCloakTrim, {
+      tattered: true, pleatDepth: 0.036, hemGlow: true,
+    }));
+    const tFrontTabard = new THREE.Mesh(tFrontTabardGeo, this.tCloakMat);
+    tFrontTabard.position.set(0, -0.02, 0.05);
+    this.tempestSkel.tassetFront.add(tFrontTabard);
+
+    // Sculpted waist + broad Storm-Valkyrie cuirass + glowing chest inductor
+    const tWaistGeo = trackGeo(buildLoftedArmorGeo(
+      [
+        { y: -0.02, rx: 0.28, rz: 0.22, frontCrest: 0.05 },
+        { y: 0.13, rx: 0.25, rz: 0.20, frontCrest: 0.06, backCrest: 0.04 },
+        { y: 0.27, rx: 0.30, rz: 0.23, frontCrest: 0.08, backCrest: 0.05 },
+        { y: 0.40, rx: 0.36, rz: 0.26, frontCrest: 0.09, backCrest: 0.06 },
+      ],
+      8, tDark, tRim,
+    ));
+    this.tempestSkel.spine.add(new THREE.Mesh(tWaistGeo, this.tArmorMat));
+
+    const tChestGeo = trackGeo(buildLoftedArmorGeo(
+      [
+        { y: -0.04, rx: 0.34, rz: 0.25, frontCrest: 0.08, backCrest: 0.05 },
+        { y: 0.18, rx: 0.46, rz: 0.30, zOff: 0.02, frontCrest: 0.13, backCrest: 0.08, sideFlare: 0.12 },
+        { y: 0.44, rx: 0.60, rz: 0.34, zOff: 0.04, frontCrest: 0.16, backCrest: 0.10, sideFlare: 0.20 },
+        { y: 0.64, rx: 0.64, rz: 0.32, zOff: 0.02, frontCrest: 0.13, backCrest: 0.08, sideFlare: 0.22 },
+        { y: 0.78, rx: 0.36, rz: 0.24, zOff: 0.0 },
+      ],
+      8, tBase, tRim, { aoStrength: 0.26, metallicSpec: 0.32 },
+    ));
+    const tChestCore = new THREE.Mesh(trackGeo(new THREE.OctahedronGeometry(0.16, 0)), this.tVisorMat);
+    tChestCore.position.set(0, 0.46, 0.42);
+    tChestCore.scale.set(0.9, 1.45, 0.45);
+    this.tempestSkel.chest.add(new THREE.Mesh(tChestGeo, this.tArmorMat), tChestCore);
+
+    // Sweeping Valkyrie storm-wing shoulder vanes mounted on chest back
+    const tWingVaneGeo = trackGeo(buildCurvedPlateGeo(0.54, 1.28, 0.22, 0.042, tSteel, tRim, {
+      taperBot: 0.32, flareOut: 0.35, notchBot: 0.22,
+    }));
+    for (const sign of [1, -1] as const) {
+      const vane = new THREE.Mesh(tWingVaneGeo, this.tCrownMat);
+      vane.position.set(sign * 0.42, 0.78, -0.26);
+      vane.rotation.set(-0.34, sign * 0.48, sign * -2.28);
+      this.tempestSkel.chest.add(vane);
+    }
+
+    // Layered Storm-Valkyrie curved pauldrons + glowing Tesla inductor rings
+    const tPaulGeo = trackGeo(buildCurvedPlateGeo(0.68, 0.52, 0.24, 0.055, tBase, tRim, {
+      taperBot: 0.62, flareOut: 0.32, notchBot: 0.12,
+    }));
+    const tPaulTrimGeo = trackGeo(buildCurvedPlateGeo(0.72, 0.24, 0.26, 0.05, tSteel, tRim, {
+      taperBot: 0.82, flareOut: 0.24, notchBot: 0.06,
+    }));
+    const tCoilGeo = trackGeo(new THREE.TorusGeometry(0.26, 0.048, 6, 16));
+    for (const sign of [1, -1] as const) {
+      const pGrp = sign > 0 ? this.tempestSkel.pauldronL : this.tempestSkel.pauldronR;
+      const shell = new THREE.Group();
+      shell.rotation.y = sign * Math.PI * 0.5;
+      shell.add(new THREE.Mesh(tPaulGeo, this.tArmorMat));
+      const trim = new THREE.Mesh(tPaulTrimGeo, this.tCrownMat);
+      trim.position.set(0, 0.04, 0.02);
+      shell.add(trim);
+      pGrp.add(shell);
+      const coil = new THREE.Mesh(tCoilGeo, this.tHaloMat);
+      coil.position.set(sign * 0.34, 0.26, 0.02);
+      coil.rotation.set(Math.PI * 0.5, -sign * 0.36, 0);
+      pGrp.add(coil);
+    }
+
+    // Sculpted Valkyrie Storm Warhelm + angled cyan V-visor + curved lightning antler horns
+    const tHelmGeo = trackGeo(buildLoftedArmorGeo(
+      [
+        { y: -0.06, rx: 0.21, rz: 0.22, frontCrest: 0.06 },
+        { y: 0.12, rx: 0.27, rz: 0.29, zOff: 0.02, frontCrest: 0.13, backCrest: 0.06 },
+        { y: 0.32, rx: 0.29, rz: 0.31, zOff: 0.01, frontCrest: 0.14, backCrest: 0.10, sideFlare: 0.12 },
+        { y: 0.50, rx: 0.24, rz: 0.27, zOff: -0.02, frontCrest: 0.10, backCrest: 0.15 },
+        { y: 0.66, rx: 0.10, rz: 0.15, zOff: -0.06, frontCrest: 0.06, backCrest: 0.14 },
+      ],
+      8, tBase, tRim, { aoStrength: 0.24, metallicSpec: 0.34 },
+    ));
+    const tVisorGeo = trackGeo(buildCutsceneVisorVGeo(0.28, 0.068, 0.064, 0.055));
     const tVisor = new THREE.Mesh(tVisorGeo, this.tVisorMat);
-    tVisor.position.set(0, 11.5, 3.0);
+    tVisor.position.set(0, 0.24, 0.38);
 
-    const tShL = new THREE.Mesh(tShoulderGeo, this.tArmorMat);
-    tShL.position.set(-7.2, 7.8, 0.4);
-    tShL.rotation.z = 0.28;
-    const tShR = new THREE.Mesh(tShoulderGeo, this.tArmorMat);
-    tShR.position.set(7.2, 7.8, 0.4);
-    tShR.rotation.z = -0.28;
-
-    const tCoilL = new THREE.Mesh(tCoilGeo, this.tHaloMat);
-    tCoilL.position.set(-9.4, 10.2, 0.4);
-    tCoilL.rotation.set(Math.PI * 0.5, 0.34, 0);
-    const tCoilR = new THREE.Mesh(tCoilGeo, this.tHaloMat);
-    tCoilR.position.set(9.4, 10.2, 0.4);
-    tCoilR.rotation.set(Math.PI * 0.5, -0.34, 0);
-
+    const tHornGeo = trackGeo(buildCurvedHornGeo(0.98, 0.092, 0.44, 0.20, -0.14, 8, 6, tSteel, tRim));
     const tHornL = new THREE.Mesh(tHornGeo, this.tCrownMat);
-    tHornL.position.set(-2.9, 15.6, 0.8);
-    tHornL.rotation.z = 0.44;
+    tHornL.position.set(0.22, 0.38, 0.06);
     const tHornR = new THREE.Mesh(tHornGeo, this.tCrownMat);
-    tHornR.position.set(2.9, 15.6, 0.8);
-    tHornR.rotation.z = -0.44;
+    tHornR.position.set(-0.22, 0.38, 0.06);
+    tHornR.scale.x = -1;
+    this.tempestSkel.head.add(new THREE.Mesh(tHelmGeo, this.tArmorMat), tVisor, tHornL, tHornR);
 
+    // 8-segment rotating storm halo attached to backMount so it arches with the Valkyrie torso
+    const tHaloSegGeo = trackGeo(new THREE.TorusGeometry(1.78, 0.068, 6, 12, (Math.PI * 2) / 8 - 0.18));
     for (let i = 0; i < 8; i++) {
       const seg = new THREE.Mesh(tHaloSegGeo, this.tHaloMat);
       seg.rotation.z = (i / 8) * Math.PI * 2 + 0.09;
       this.tempestSovereignHalo.add(seg);
     }
-    this.tempestSovereignHalo.position.set(0, 8.8, -4.5);
+    this.tempestSovereignHalo.position.set(0, 0.16, -0.22);
+    this.tempestSkel.backMount.add(this.tempestSovereignHalo);
 
-    this.tempestSovereignGroup.add(
-      tCloak, tTorso, tHelm, tVisor, tShL, tShR, tCoilL, tCoilR, tHornL, tHornR, this.tempestSovereignHalo,
+    // 3-segment velocity-whipped tattered storm cape
+    const tCape1Geo = trackGeo(buildClothSegmentGeo(1.32, 1.72, TEMPEST_SIL_PROPS.capeSegLen, tCloakBase, tCloakTrim, {
+      tattered: false, pleatDepth: 0.065, hemGlow: false,
+    }));
+    const tCape2Geo = trackGeo(buildClothSegmentGeo(1.70, 2.22, TEMPEST_SIL_PROPS.capeSegLen, tCloakBase, tCloakTrim, {
+      tattered: false, pleatDepth: 0.08, hemGlow: false,
+    }));
+    const tCape3Geo = trackGeo(buildClothSegmentGeo(2.18, 2.86, TEMPEST_SIL_PROPS.capeSegLen * 1.18, tCloakBase, tCloakTrim, {
+      tattered: true, pleatDepth: 0.095, hemGlow: true,
+    }));
+    this.tempestSkel.cape1.add(new THREE.Mesh(tCape1Geo, this.tCloakMat));
+    this.tempestSkel.cape2.add(new THREE.Mesh(tCape2Geo, this.tCloakMat));
+    this.tempestSkel.cape3.add(new THREE.Mesh(tCape3Geo, this.tCloakMat));
+
+    // Articulated sculpted storm limbs
+    populateCutsceneLimbs(
+      this.tempestSkel, trackGeo, this.tArmorMat, this.tCrownMat,
+      tBase, tDark, tSteel, tRim, tGoldRim, 1.04,
     );
-    this.tempestSovereignGroup.position.set(0, -9.0, -7.0);
+
+    this.tempestSovereignGroup.add(tempestRigMount);
+    this.tempestSovereignGroup.position.set(0, -9.0, -7.2);
 
     // Colossal 28-unit Blazing Twin-Pronged Lightning Halberd (`tempestHalberdGroup`)
     // Butt spike (-6.5..-4.5) + shaft (-4.5..+11.5) + inductor (+11.5) + twin prongs & core (+11.5..+21.5) = 28.0 units!
@@ -1772,13 +2161,14 @@ export class DomainShift {
     }));
     this.sCrackMat.color.setRGB(2.22, 1.32, 0.28);
 
-    this.sTitanArmorMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.98 }));
-    this.sTitanArmorMat.color.setRGB(0.032, 0.020, 0.022);
+    this.sTitanArmorMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0.98 }));
+    this.sTitanTrimMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0.98 }));
+    this.sTitanCloakMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0.94, side: THREE.DoubleSide }));
 
     this.sTitanGoldMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.98 }));
     this.sTitanGoldMat.color.setRGB(0.86, 0.58, 0.18);
 
-    this.sTitanVisorMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1 }));
+    this.sTitanVisorMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1, side: THREE.DoubleSide }));
     this.sTitanVisorMat.color.setRGB(2.05, 1.52, 0.48);
 
     this.sTitanMagmaMat = trackMat(new THREE.MeshBasicMaterial({
@@ -1789,8 +2179,7 @@ export class DomainShift {
     this.sHammerShaftMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1 }));
     this.sHammerShaftMat.color.setRGB(0.036, 0.022, 0.024);
 
-    this.sHammerHeadMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1 }));
-    this.sHammerHeadMat.color.setRGB(0.044, 0.026, 0.028);
+    this.sHammerHeadMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 1 }));
 
     this.sHammerMagmaMat = trackMat(new THREE.MeshBasicMaterial({
       toneMapped: false, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false,
@@ -1903,72 +2292,200 @@ export class DomainShift {
     );
     this.solarCutsceneRoot.rotation.set(SOLAR_TITAN_ELEV * 0.72, 0, 0, 'XYZ');
 
-    const sTorsoGeo = trackGeo(new THREE.BoxGeometry(12.2, 13.5, 6.2));
-    const sFurnaceGeo = trackGeo(new THREE.OctahedronGeometry(3.2, 1));
-    const sHelmGeo = trackGeo(new THREE.BoxGeometry(5.6, 6.4, 5.8));
-    const sVisorHGeo = trackGeo(new THREE.BoxGeometry(4.2, 0.78, 0.55));
-    const sVisorVGeo = trackGeo(new THREE.BoxGeometry(0.84, 3.4, 0.55));
-    const sPauldronGeo = trackGeo(new THREE.BoxGeometry(8.2, 5.2, 6.8));
-    const sSpikeGeo = trackGeo(new THREE.ConeGeometry(0.95, 5.8, 5));
-    const sChainRingGeo = trackGeo(new THREE.TorusGeometry(9.2, 0.52, 6, 28));
+    // Colossal Sculpted Articulated Crucible Forge-Titan Silhouette (zero raw BoxGeometry!)
+    const sBase: RGB = [0.095, 0.046, 0.038];
+    const sDark: RGB = [0.048, 0.024, 0.022];
+    const sGold: RGB = [0.88, 0.56, 0.18];
+    const sRim: RGB = [0.82, 0.34, 0.08];
+    const sGoldRim: RGB = [0.96, 0.62, 0.16];
+    const sCloakBase: RGB = [0.042, 0.016, 0.014];
+    const sCloakTrim: RGB = [0.92, 0.36, 0.07];
 
-    const sTorso = new THREE.Mesh(sTorsoGeo, this.sTitanArmorMat);
-    sTorso.position.set(0, 3.6, 0);
-    const sFurnace = new THREE.Mesh(sFurnaceGeo, this.sTitanMagmaMat);
-    sFurnace.position.set(0, 5.0, 3.5);
-    const sHelm = new THREE.Mesh(sHelmGeo, this.sTitanArmorMat);
-    sHelm.position.set(0, 13.0, 0.4);
-    const sVisorH = new THREE.Mesh(sVisorHGeo, this.sTitanVisorMat);
-    sVisorH.position.set(0, 13.6, 3.4);
-    const sVisorV = new THREE.Mesh(sVisorVGeo, this.sTitanVisorMat);
-    sVisorV.position.set(0, 12.1, 3.4);
+    this.solarSkel = createBossSkeleton(SOLAR_SIL_PROPS);
+    const solarRigMount = new THREE.Group();
+    solarRigMount.position.set(0, -11.2, 0);
+    solarRigMount.scale.setScalar(7.4);
+    solarRigMount.add(this.solarSkel.rig);
 
-    const sPaulL = new THREE.Mesh(sPauldronGeo, this.sTitanArmorMat);
-    sPaulL.position.set(-8.8, 8.6, 0.3);
-    sPaulL.rotation.z = 0.22;
-    const sPaulR = new THREE.Mesh(sPauldronGeo, this.sTitanArmorMat);
-    sPaulR.position.set(8.8, 8.6, 0.3);
-    sPaulR.rotation.z = -0.22;
-
-    const sCrownCenter = new THREE.Mesh(sSpikeGeo, this.sTitanGoldMat);
-    sCrownCenter.position.set(0, 18.2, 1.0);
-    const sCrownL = new THREE.Mesh(sSpikeGeo, this.sTitanGoldMat);
-    sCrownL.scale.setScalar(0.8);
-    sCrownL.position.set(-2.6, 17.4, 0.8);
-    sCrownL.rotation.z = 0.32;
-    const sCrownR = new THREE.Mesh(sSpikeGeo, this.sTitanGoldMat);
-    sCrownR.scale.setScalar(0.8);
-    sCrownR.position.set(2.6, 17.4, 0.8);
-    sCrownR.rotation.z = -0.32;
-
-    const sSpL = new THREE.Mesh(sSpikeGeo, this.sTitanGoldMat);
-    sSpL.position.set(-12.6, 11.4, 0.3);
-    sSpL.rotation.z = 0.65;
-    const sSpR = new THREE.Mesh(sSpikeGeo, this.sTitanGoldMat);
-    sSpR.position.set(12.6, 11.4, 0.3);
-    sSpR.rotation.z = -0.65;
-
-    this.solarTitanRingL.add(new THREE.Mesh(sChainRingGeo, this.sTitanMagmaMat));
-    this.solarTitanRingL.position.set(-9.4, 10.6, -5.2);
-    this.solarTitanRingR.add(new THREE.Mesh(sChainRingGeo, this.sTitanMagmaMat));
-    this.solarTitanRingR.position.set(9.4, 10.6, -5.2);
-
-    this.solarTitanGroup.add(
-      sTorso, sFurnace, sHelm, sVisorH, sVisorV, sPaulL, sPaulR,
-      sCrownCenter, sCrownL, sCrownR, sSpL, sSpR,
-      this.solarTitanRingL, this.solarTitanRingR,
+    // Massive forge-plated pelvis, heavy belt & layered volcanic faulds
+    const sPelvisGeo = trackGeo(buildLoftedArmorGeo(
+      [
+        { y: -0.16, rx: 0.24, rz: 0.20, frontCrest: 0.06 },
+        { y: -0.04, rx: 0.38, rz: 0.30, frontCrest: 0.09, backCrest: 0.05 },
+        { y: 0.08, rx: 0.46, rz: 0.34, frontCrest: 0.10, sideFlare: 0.18 },
+        { y: 0.18, rx: 0.40, rz: 0.30, frontCrest: 0.06 },
+      ],
+      8, sDark, sRim,
+    ));
+    const sBeltGeo = trackGeo(buildLoftedArmorGeo(
+      [
+        { y: 0.02, rx: 0.48, rz: 0.36, frontCrest: 0.12, sideFlare: 0.16 },
+        { y: 0.10, rx: 0.50, rz: 0.38, frontCrest: 0.14, sideFlare: 0.18 },
+        { y: 0.18, rx: 0.44, rz: 0.33, frontCrest: 0.08 },
+      ],
+      8, sGold, sGoldRim, { metallicSpec: 0.38 },
+    ));
+    this.solarSkel.pelvis.add(
+      new THREE.Mesh(sPelvisGeo, this.sTitanArmorMat),
+      new THREE.Mesh(sBeltGeo, this.sTitanTrimMat),
     );
-    this.solarTitanGroup.position.set(0, -10.5, -7.5);
+
+    const sTassetGeo = trackGeo(buildCurvedPlateGeo(0.56, 0.74, 0.20, 0.065, sBase, sRim, {
+      taperBot: 0.68, flareOut: 0.26, notchBot: 0.12,
+    }));
+    for (const sign of [1, -1] as const) {
+      const holder = new THREE.Group();
+      holder.rotation.y = sign * Math.PI * 0.5;
+      holder.add(new THREE.Mesh(sTassetGeo, this.sTitanArmorMat));
+      (sign > 0 ? this.solarSkel.tassetL : this.solarSkel.tassetR).add(holder);
+    }
+    const sFrontFauldGeo = trackGeo(buildCurvedPlateGeo(0.46, 0.64, 0.14, 0.055, sGold, sGoldRim, {
+      taperBot: 0.62, flareOut: 0.16, notchBot: 0.12,
+    }));
+    this.solarSkel.tassetFront.add(new THREE.Mesh(sFrontFauldGeo, this.sTitanTrimMat));
+
+    // Hulking abdomen & barrel-chested volcanic forge cuirass + glowing chest furnace core
+    const sWaistGeo = trackGeo(buildLoftedArmorGeo(
+      [
+        { y: -0.02, rx: 0.38, rz: 0.30, frontCrest: 0.06, backCrest: 0.05 },
+        { y: 0.14, rx: 0.36, rz: 0.28, frontCrest: 0.08, backCrest: 0.06 },
+        { y: 0.28, rx: 0.42, rz: 0.32, frontCrest: 0.10, backCrest: 0.07 },
+        { y: 0.40, rx: 0.50, rz: 0.36, frontCrest: 0.12, backCrest: 0.08 },
+      ],
+      8, sDark, sRim,
+    ));
+    this.solarSkel.spine.add(new THREE.Mesh(sWaistGeo, this.sTitanArmorMat));
+
+    const sChestGeo = trackGeo(buildLoftedArmorGeo(
+      [
+        { y: -0.04, rx: 0.48, rz: 0.35, frontCrest: 0.10, backCrest: 0.08 },
+        { y: 0.22, rx: 0.64, rz: 0.42, zOff: 0.03, frontCrest: 0.16, backCrest: 0.10, sideFlare: 0.16 },
+        { y: 0.50, rx: 0.80, rz: 0.48, zOff: 0.05, frontCrest: 0.20, backCrest: 0.14, sideFlare: 0.22 },
+        { y: 0.72, rx: 0.82, rz: 0.44, zOff: 0.03, frontCrest: 0.15, backCrest: 0.12, sideFlare: 0.24 },
+        { y: 0.88, rx: 0.48, rz: 0.32, zOff: 0.0 },
+      ],
+      8, sBase, sRim, { aoStrength: 0.28, metallicSpec: 0.32 },
+    ));
+    const sFurnace = new THREE.Mesh(trackGeo(new THREE.OctahedronGeometry(0.32, 1)), this.sTitanMagmaMat);
+    sFurnace.position.set(0, 0.48, 0.54);
+    sFurnace.scale.set(1.05, 1.15, 0.55);
+    const sPecGeo = trackGeo(buildCurvedPlateGeo(0.46, 0.52, 0.14, 0.06, sGold, sGoldRim, {
+      taperBot: 0.66, flareOut: 0.12, notchBot: 0.08,
+    }));
+    const sPecL = new THREE.Mesh(sPecGeo, this.sTitanTrimMat);
+    sPecL.position.set(0.38, 0.72, 0.34);
+    sPecL.rotation.set(-0.08, 0.42, -0.16);
+    const sPecR = new THREE.Mesh(sPecGeo, this.sTitanTrimMat);
+    sPecR.position.set(-0.38, 0.72, 0.34);
+    sPecR.rotation.set(-0.08, -0.42, 0.16);
+    this.solarSkel.chest.add(new THREE.Mesh(sChestGeo, this.sTitanArmorMat), sFurnace, sPecL, sPecR);
+
+    // Colossal domed volcanic forge pauldrons + swept lava-gold horns
+    const sPaulGeo = trackGeo(buildCurvedPlateGeo(0.88, 0.68, 0.34, 0.08, sBase, sRim, {
+      taperBot: 0.68, flareOut: 0.30, notchBot: 0.14,
+    }));
+    const sPaulTrimGeo = trackGeo(buildCurvedPlateGeo(0.92, 0.28, 0.36, 0.075, sGold, sGoldRim, {
+      taperBot: 0.84, flareOut: 0.22, notchBot: 0.08,
+    }));
+    const sPaulSpikeGeo = trackGeo(buildCurvedHornGeo(0.76, 0.115, 0.36, 0.12, -0.08, 7, 6, sGold, sGoldRim));
+    for (const sign of [1, -1] as const) {
+      const pGrp = sign > 0 ? this.solarSkel.pauldronL : this.solarSkel.pauldronR;
+      const shell = new THREE.Group();
+      shell.rotation.y = sign * Math.PI * 0.5;
+      shell.add(new THREE.Mesh(sPaulGeo, this.sTitanArmorMat));
+      const trim = new THREE.Mesh(sPaulTrimGeo, this.sTitanTrimMat);
+      trim.position.set(0, 0.05, 0.02);
+      shell.add(trim);
+      pGrp.add(shell);
+      const spike = new THREE.Mesh(sPaulSpikeGeo, this.sTitanTrimMat);
+      spike.position.set(sign * 0.32, 0.14, 0.02);
+      spike.scale.x = sign;
+      pGrp.add(spike);
+    }
+
+    // Sculpted Horned Crucible Furnace Greathelm + faceted molten T-visor + 3 curved solar-crown horns
+    const sHelmGeo = trackGeo(buildLoftedArmorGeo(
+      [
+        { y: -0.08, rx: 0.28, rz: 0.28, frontCrest: 0.08 },
+        { y: 0.14, rx: 0.35, rz: 0.36, zOff: 0.02, frontCrest: 0.14, backCrest: 0.08 },
+        { y: 0.38, rx: 0.37, rz: 0.38, zOff: 0.01, frontCrest: 0.16, backCrest: 0.10, sideFlare: 0.14 },
+        { y: 0.58, rx: 0.30, rz: 0.32, zOff: -0.02, frontCrest: 0.12, backCrest: 0.14 },
+        { y: 0.72, rx: 0.16, rz: 0.20, zOff: -0.04, frontCrest: 0.08 },
+      ],
+      8, sBase, sRim, { aoStrength: 0.28, metallicSpec: 0.34 },
+    ));
+    const sVisorGeo = trackGeo(buildCutsceneVisorTGeo(0.54, 0.095, 0.11, 0.38, 0.06));
+    const sVisor = new THREE.Mesh(sVisorGeo, this.sTitanVisorMat);
+    sVisor.position.set(0, 0.36, 0.46);
+
+    const sCrownCenterGeo = trackGeo(buildCurvedHornGeo(0.76, 0.105, 0.0, 0.10, -0.14, 7, 5, sGold, sGoldRim));
+    const sCrownSideGeo = trackGeo(buildCurvedHornGeo(0.84, 0.098, 0.34, 0.16, -0.12, 7, 6, sGold, sGoldRim));
+    const sCrownCenter = new THREE.Mesh(sCrownCenterGeo, this.sTitanTrimMat);
+    sCrownCenter.position.set(0, 0.62, 0.12);
+    const sCrownL = new THREE.Mesh(sCrownSideGeo, this.sTitanTrimMat);
+    sCrownL.position.set(0.24, 0.50, 0.06);
+    const sCrownR = new THREE.Mesh(sCrownSideGeo, this.sTitanTrimMat);
+    sCrownR.position.set(-0.24, 0.50, 0.06);
+    sCrownR.scale.x = -1;
+    this.solarSkel.head.add(
+      new THREE.Mesh(sHelmGeo, this.sTitanArmorMat), sVisor, sCrownCenter, sCrownL, sCrownR,
+    );
+
+    // Twin spinning molten forge chain rings mounted to backMount
+    const sChainRingGeo = trackGeo(new THREE.TorusGeometry(1.24, 0.072, 6, 28));
+    this.solarTitanRingL.add(new THREE.Mesh(sChainRingGeo, this.sTitanMagmaMat));
+    this.solarTitanRingL.position.set(-1.18, 0.24, -0.26);
+    this.solarTitanRingR.add(new THREE.Mesh(sChainRingGeo, this.sTitanMagmaMat));
+    this.solarTitanRingR.position.set(1.18, 0.24, -0.26);
+    this.solarSkel.backMount.add(this.solarTitanRingL, this.solarTitanRingR);
+
+    // 3-segment scorched ember-trimmed volcanic cape
+    const sCape1Geo = trackGeo(buildClothSegmentGeo(1.52, 1.92, SOLAR_SIL_PROPS.capeSegLen, sCloakBase, sCloakTrim, {
+      tattered: false, pleatDepth: 0.07, hemGlow: false,
+    }));
+    const sCape2Geo = trackGeo(buildClothSegmentGeo(1.90, 2.38, SOLAR_SIL_PROPS.capeSegLen, sCloakBase, sCloakTrim, {
+      tattered: false, pleatDepth: 0.085, hemGlow: false,
+    }));
+    const sCape3Geo = trackGeo(buildClothSegmentGeo(2.34, 2.94, SOLAR_SIL_PROPS.capeSegLen * 1.12, sCloakBase, sCloakTrim, {
+      tattered: true, pleatDepth: 0.10, hemGlow: true,
+    }));
+    this.solarSkel.cape1.add(new THREE.Mesh(sCape1Geo, this.sTitanCloakMat));
+    this.solarSkel.cape2.add(new THREE.Mesh(sCape2Geo, this.sTitanCloakMat));
+    this.solarSkel.cape3.add(new THREE.Mesh(sCape3Geo, this.sTitanCloakMat));
+
+    // Heavy juggernaut sculpted articulated limbs
+    populateCutsceneLimbs(
+      this.solarSkel, trackGeo, this.sTitanArmorMat, this.sTitanTrimMat,
+      sBase, sDark, sGold, sRim, sGoldRim, 1.24,
+    );
+
+    this.solarTitanGroup.add(solarRigMount);
+    this.solarTitanGroup.position.set(0, -10.5, -7.8);
 
     // Colossal 28-unit Molten Crucible Warhammer (`solarHammerGroup`)
-    // Pommel (-6.5..-4.5) + shaft (-4.5..+14.5) + twin anvil head (+14.5..+19.5) + top spike (+19.5..+21.5) = 28.0 units!
+    // Pommel (-6.5..-4.5) + shaft (-4.5..+14.5) + beveled twin anvil head (+14.5..+19.5) + top spike (+19.5..+21.5) = 28.0 units!
     const sShaftGeo = trackGeo(new THREE.CylinderGeometry(0.56, 0.66, 19.0, 8));
     const sPommelGeo = trackGeo(new THREE.ConeGeometry(1.0, 2.0, 5));
     const sBandGeo = trackGeo(new THREE.TorusGeometry(0.76, 0.16, 6, 14));
-    const sHeadGeo = trackGeo(new THREE.BoxGeometry(10.8, 5.2, 4.6));
-    const sHeadTrimGeo = trackGeo(new THREE.BoxGeometry(1.2, 5.6, 5.0));
-    const sHeadFaceGeo = trackGeo(new THREE.BoxGeometry(0.5, 4.2, 3.8));
-    const sHeadVeinGeo = trackGeo(new THREE.BoxGeometry(9.2, 0.9, 4.9));
+    const sHeadGeo = trackGeo(buildLoftedArmorGeo(
+      [
+        { y: -5.5, rx: 2.35, rz: 2.05, frontCrest: 0.24, backCrest: 0.24 },
+        { y: -4.2, rx: 2.75, rz: 2.45, frontCrest: 0.35, backCrest: 0.35, sideFlare: 0.12 },
+        { y: -1.8, rx: 2.45, rz: 2.20, frontCrest: 0.22, backCrest: 0.22 },
+        { y: 0.0, rx: 2.65, rz: 2.38, frontCrest: 0.30, backCrest: 0.30, sideFlare: 0.14 },
+        { y: 1.8, rx: 2.45, rz: 2.20, frontCrest: 0.22, backCrest: 0.22 },
+        { y: 4.2, rx: 2.75, rz: 2.45, frontCrest: 0.35, backCrest: 0.35, sideFlare: 0.12 },
+        { y: 5.5, rx: 2.35, rz: 2.05, frontCrest: 0.24, backCrest: 0.24 },
+      ],
+      8, sBase, sRim, { aoStrength: 0.26, metallicSpec: 0.32 },
+    ));
+    sHeadGeo.rotateZ(Math.PI * 0.5);
+    const sHeadTrimGeo = trackGeo(new THREE.CylinderGeometry(2.95, 2.95, 1.15, 8));
+    sHeadTrimGeo.rotateZ(Math.PI * 0.5);
+    const sHeadFaceGeo = trackGeo(new THREE.CylinderGeometry(2.15, 2.45, 0.65, 8));
+    sHeadFaceGeo.rotateZ(Math.PI * 0.5);
+    const sHeadVeinGeo = trackGeo(new THREE.CylinderGeometry(0.58, 0.58, 9.6, 6));
+    sHeadVeinGeo.rotateZ(Math.PI * 0.5);
     const sCoreRingGeo = trackGeo(new THREE.TorusGeometry(3.2, 0.34, 8, 28));
     const sTopPikeGeo = trackGeo(new THREE.ConeGeometry(1.25, 2.4, 4));
 
@@ -1994,11 +2511,11 @@ export class DomainShift {
     const sTrimR = new THREE.Mesh(sHeadTrimGeo, this.sTitanGoldMat);
     sTrimR.position.set(3.4, 17.0, 0);
     const sFaceL = new THREE.Mesh(sHeadFaceGeo, this.sHammerMagmaMat);
-    sFaceL.position.set(-5.55, 17.0, 0);
+    sFaceL.position.set(-5.65, 17.0, 0);
     const sFaceR = new THREE.Mesh(sHeadFaceGeo, this.sHammerMagmaMat);
-    sFaceR.position.set(5.55, 17.0, 0);
+    sFaceR.position.set(5.65, 17.0, 0);
     const sVein = new THREE.Mesh(sHeadVeinGeo, this.sHammerMagmaMat);
-    sVein.position.set(0, 17.0, 0);
+    sVein.position.set(0, 17.0, 2.35);
 
     this.solarHammerCoreRing = new THREE.Mesh(sCoreRingGeo, this.sHammerMagmaMat);
     this.solarHammerCoreRing.position.set(0, 17.0, 0);
@@ -2556,10 +3073,12 @@ export class DomainShift {
 
       this.solarTitanGroup.visible = silAlpha > 0.01;
       if (this.solarTitanGroup.visible) {
-        this.solarTitanGroup.position.set(0, -10.5 + silRise, -7.5);
+        this.solarTitanGroup.position.set(0, -10.5 + silRise, -7.8);
         this.solarTitanRingL.rotation.z = time * (2.0 + energyBoost * 1.6);
         this.solarTitanRingR.rotation.z = -time * (2.2 + energyBoost * 1.6);
         this.sTitanArmorMat.opacity = silAlpha * 0.96;
+        this.sTitanTrimMat.opacity = silAlpha * 0.98;
+        this.sTitanCloakMat.opacity = silAlpha * 0.94;
         this.sTitanGoldMat.opacity = silAlpha * 0.98;
         this.sTitanVisorMat.opacity = silAlpha;
         const visorK = 0.85 + clamp(energyBoost - 1.0, 0, 1.8) * 0.14;
@@ -2569,6 +3088,92 @@ export class DomainShift {
           clamp(0.48 * visorK, 0, 0.68),
         );
         this.sTitanMagmaMat.opacity = silAlpha * 0.92;
+
+        // Articulated Crucible Forge-Titan choreography:
+        // Hunched emergence -> roaring arched overhead hoist -> cataclysmic hunched smash into the sun!
+        const p = this.solarPose;
+        const breath = Math.sin(time * 3.4) * 0.04;
+        p.rigY = 0; p.rigRx = 0; p.rigRy = 0; p.rigRz = 0;
+        p.pelvisRz = 0; p.spineRy = 0; p.spineRz = 0; p.chestRz = 0; p.headRz = 0;
+        p.shLRy = 0; p.shRRy = 0; p.elLRz = 0; p.elRRz = 0;
+        p.wrLRx = 0; p.wrLRy = 0; p.wrLRz = 0; p.wrRRx = 0; p.wrRRy = 0; p.wrRRz = 0;
+        p.weaponRx = 0; p.weaponRy = 0; p.weaponRz = 0; p.hipLRy = 0.16; p.hipRRy = -0.16;
+
+        if (t < SOLAR_RISE_END) {
+          const r = smoothstep(0, SOLAR_RISE_END, t);
+          p.pelvisDrop = lerp(-0.28, -0.22, r) + breath * 0.5;
+          p.pelvisRx = 0.14;
+          p.pelvisRy = lerp(0.18, 0.12, r);
+          p.spineRx = 0.24 + breath;
+          p.chestRx = 0.20;
+          p.chestRy = lerp(0.18, 0.14, r);
+          p.headRx = -0.14;
+          p.headRy = -0.18;
+          p.shLRx = lerp(-0.48, -0.62, r);
+          p.shLRz = 0.28;
+          p.elLRx = -0.98;
+          p.shRRx = lerp(-0.42, -0.54, r);
+          p.shRRz = -0.26;
+          p.elRRx = -1.04;
+          p.hipLRx = -0.36; p.hipLRz = 0.24; p.kneeLRx = 0.72; p.ankleLRx = -0.28;
+          p.hipRRx = -0.26; p.hipRRz = -0.24; p.kneeRRx = 0.64; p.ankleRRx = -0.28;
+          p.capeLift = 0.36; p.capeWaveAmp = 0.12;
+        } else if (t < SOLAR_SMASH_START) {
+          const h = smoothstep(SOLAR_RISE_END, SOLAR_SMASH_START, t);
+          p.pelvisDrop = lerp(-0.22, -0.12, h);
+          p.pelvisRx = lerp(0.14, -0.14, h);
+          p.pelvisRy = lerp(0.12, 0.0, h);
+          p.spineRx = lerp(0.24, -0.30, h);
+          p.chestRx = lerp(0.20, -0.24, h);
+          p.chestRy = lerp(0.14, 0.0, h);
+          p.headRx = lerp(-0.14, -0.52, h);
+          p.headRy = lerp(-0.18, 0.0, h);
+          p.shLRx = lerp(-0.62, -2.76, h);
+          p.shLRz = lerp(0.28, -0.18, h);
+          p.elLRx = lerp(-0.98, -0.78, h);
+          p.shRRx = lerp(-0.54, -2.76, h);
+          p.shRRz = lerp(-0.26, 0.18, h);
+          p.elRRx = lerp(-1.04, -0.78, h);
+          p.hipLRx = lerp(-0.36, -0.44, h); p.hipLRz = 0.28; p.kneeLRx = lerp(0.72, 0.84, h); p.ankleLRx = -0.32;
+          p.hipRRx = lerp(-0.26, -0.34, h); p.hipRRz = -0.28; p.kneeRRx = lerp(0.64, 0.74, h); p.ankleRRx = -0.30;
+          p.capeLift = lerp(0.36, 0.84, h); p.capeWaveAmp = 0.20;
+        } else if (t < SOLAR_SMASH_END) {
+          const sw = this._swordProgress;
+          const ov = sw + Math.sin(sw * Math.PI) * 0.10;
+          p.pelvisDrop = lerp(-0.12, -0.56, sw);
+          p.pelvisRx = lerp(-0.14, 0.34, ov);
+          p.pelvisRy = lerp(0.0, -0.16, sw);
+          p.spineRx = lerp(-0.30, 0.56, ov);
+          p.chestRx = lerp(-0.24, 0.46, ov);
+          p.chestRy = lerp(0.0, -0.20, sw);
+          p.headRx = lerp(-0.52, 0.24, sw);
+          p.headRy = lerp(0.0, 0.14, sw);
+          p.shLRx = lerp(-2.76, -0.76, ov);
+          p.shLRz = lerp(-0.18, 0.16, sw);
+          p.elLRx = lerp(-0.78, -0.48, sw);
+          p.shRRx = lerp(-2.76, -0.76, ov);
+          p.shRRz = lerp(0.18, -0.16, sw);
+          p.elRRx = lerp(-0.78, -0.48, sw);
+          p.hipLRx = lerp(-0.44, -0.82, sw); p.hipLRz = 0.30; p.kneeLRx = lerp(0.84, 1.24, sw); p.ankleLRx = -0.38;
+          p.hipRRx = lerp(-0.34, 0.12, sw); p.hipRRz = -0.30; p.kneeRRx = lerp(0.74, 0.86, sw); p.ankleRRx = -0.34;
+          p.capeLift = 1.26; p.capeWaveAmp = 0.28;
+        } else {
+          const f = smoothstep(SOLAR_SMASH_END, SOLAR_SIL_FADE_END, t);
+          p.pelvisDrop = lerp(-0.56, -0.40, f);
+          p.pelvisRx = lerp(0.34, 0.24, f);
+          p.pelvisRy = -0.16;
+          p.spineRx = lerp(0.56, 0.44, f);
+          p.chestRx = lerp(0.46, 0.34, f);
+          p.chestRy = -0.20;
+          p.headRx = lerp(0.24, 0.08, f);
+          p.headRy = 0.14;
+          p.shLRx = lerp(-0.76, -0.64, f); p.shLRz = 0.22; p.elLRx = -0.62;
+          p.shRRx = lerp(-0.76, -0.64, f); p.shRRz = -0.22; p.elRRx = -0.62;
+          p.hipLRx = -0.74; p.hipLRz = 0.28; p.kneeLRx = 1.12; p.ankleLRx = -0.34;
+          p.hipRRx = 0.08; p.hipRRz = -0.28; p.kneeRRx = 0.78; p.ankleRRx = -0.30;
+          p.capeLift = lerp(1.26, 0.85, f); p.capeWaveAmp = 0.22;
+        }
+        applyBossPose(this.solarSkel, p, 0, time, 0, 2.2);
       }
 
       this.solarHammerPivot.visible = hammerAlpha > 0.01;
@@ -2710,8 +3315,8 @@ export class DomainShift {
 
       this.tempestSovereignGroup.visible = silAlpha > 0.01;
       if (this.tempestSovereignGroup.visible) {
-        this.tempestSovereignGroup.position.set(0, -9.0 + silRise, -7.0);
-        this.tempestSovereignGroup.rotation.z = t >= TEMPEST_RISE_END && t < TEMPEST_THROW_START ? -0.10 : 0;
+        this.tempestSovereignGroup.position.set(0, -9.0 + silRise, -7.2);
+        this.tempestSovereignGroup.rotation.z = 0;
         this.tempestSovereignHalo.rotation.z = time * (2.4 + energyBoost * 1.6);
         this.tCloakMat.opacity = silAlpha * 0.96;
         this.tArmorMat.opacity = silAlpha * 0.98;
@@ -2724,6 +3329,64 @@ export class DomainShift {
           clamp(2.08 * visorK, 0, 2.20),
         );
         this.tHaloMat.opacity = silAlpha * 0.88;
+
+        // Articulated Storm-Valkyrie Sovereign choreography:
+        // Ascending hover -> arched Valkyrie javelin draw-back -> explosive skyward hurl into the clouds!
+        const p = this.tempestPose;
+        const hover = Math.sin(time * 3.8) * 0.05;
+        p.rigY = hover; p.rigRx = 0; p.rigRy = 0; p.rigRz = 0;
+        p.pelvisDrop = 0; p.elLRz = 0; p.elRRz = 0;
+        p.wrLRx = 0; p.wrLRy = 0; p.wrLRz = 0; p.wrRRx = 0; p.wrRRy = 0; p.wrRRz = 0;
+        p.weaponRx = 0; p.weaponRy = 0; p.weaponRz = 0;
+        p.hipLRy = 0.14; p.hipRRy = -0.14; p.headRz = 0;
+
+        if (t < TEMPEST_RISE_END) {
+          const r = smoothstep(0, TEMPEST_RISE_END, t);
+          p.pelvisRx = -0.06; p.pelvisRy = lerp(0.08, 0.14, r); p.pelvisRz = 0;
+          p.spineRx = -0.08; p.spineRy = 0.10; p.spineRz = 0;
+          p.chestRx = -0.06; p.chestRy = lerp(0.10, 0.16, r); p.chestRz = 0;
+          p.headRx = -0.14; p.headRy = -0.22;
+          p.shLRx = -0.82; p.shLRy = 0.12; p.shLRz = 0.38; p.elLRx = -1.08;
+          p.shRRx = -0.78; p.shRRy = -0.10; p.shRRz = -0.32; p.elRRx = -0.96;
+          p.hipLRx = -0.12; p.hipLRz = 0.16; p.kneeLRx = 0.52; p.ankleLRx = 0.35;
+          p.hipRRx = -0.74; p.hipRRz = -0.18; p.kneeRRx = 1.18; p.ankleRRx = 0.42;
+          p.capeLift = 0.65; p.capeWaveAmp = 0.18;
+        } else if (t < TEMPEST_THROW_START) {
+          const c = smoothstep(TEMPEST_RISE_END, TEMPEST_THROW_START, t);
+          p.pelvisRx = lerp(-0.06, -0.18, c); p.pelvisRy = lerp(0.14, 0.38, c); p.pelvisRz = lerp(0, -0.12, c);
+          p.spineRx = lerp(-0.08, -0.34, c); p.spineRy = lerp(0.10, 0.26, c); p.spineRz = lerp(0, -0.10, c);
+          p.chestRx = lerp(-0.06, -0.26, c); p.chestRy = lerp(0.16, 0.46, c); p.chestRz = lerp(0, -0.12, c);
+          p.headRx = lerp(-0.14, -0.44, c); p.headRy = lerp(-0.22, -0.62, c);
+          p.shLRx = lerp(-0.82, -0.38, c); p.shLRy = lerp(0.12, 0.35, c); p.shLRz = lerp(0.38, 1.08, c); p.elLRx = lerp(-1.08, -1.36, c);
+          p.shRRx = lerp(-0.78, -2.28, c); p.shRRy = lerp(-0.10, -0.22, c); p.shRRz = lerp(-0.32, -0.36, c); p.elRRx = lerp(-0.96, -0.46, c);
+          p.hipLRx = lerp(-0.12, 0.34, c); p.hipLRz = 0.18; p.kneeLRx = lerp(0.52, 0.68, c); p.ankleLRx = 0.42;
+          p.hipRRx = lerp(-0.74, -0.92, c); p.hipRRz = -0.20; p.kneeRRx = lerp(1.18, 1.38, c); p.ankleRRx = 0.46;
+          p.capeLift = lerp(0.65, 1.05, c); p.capeWaveAmp = 0.24;
+        } else if (t < TEMPEST_THROW_END) {
+          const u = this._swordProgress;
+          const ov = u + Math.sin(u * Math.PI) * 0.10;
+          p.pelvisRx = lerp(-0.18, 0.12, u); p.pelvisRy = lerp(0.38, -0.44, ov); p.pelvisRz = lerp(-0.12, 0.14, u);
+          p.spineRx = lerp(-0.34, 0.14, u); p.spineRy = lerp(0.26, -0.32, ov); p.spineRz = lerp(-0.10, 0.12, u);
+          p.chestRx = lerp(-0.26, -0.24, u); p.chestRy = lerp(0.46, -0.58, ov); p.chestRz = lerp(-0.12, 0.10, u);
+          p.headRx = lerp(-0.44, -0.52, u); p.headRy = lerp(-0.62, 0.42, u);
+          p.shLRx = lerp(-0.38, -2.92, ov); p.shLRy = lerp(0.35, -0.28, u); p.shLRz = lerp(1.08, 0.18, u); p.elLRx = lerp(-1.36, -0.32, u);
+          p.shRRx = lerp(-2.28, 0.48, ov); p.shRRy = -0.18; p.shRRz = lerp(-0.36, -0.58, u); p.elRRx = lerp(-0.46, -0.92, u);
+          p.hipLRx = lerp(0.34, -0.68, u); p.hipLRz = 0.20; p.kneeLRx = lerp(0.68, 1.16, u); p.ankleLRx = 0.40;
+          p.hipRRx = lerp(-0.92, 0.24, u); p.hipRRz = -0.18; p.kneeRRx = lerp(1.38, 0.58, u); p.ankleRRx = 0.36;
+          p.capeLift = 1.32; p.capeWaveAmp = 0.30;
+        } else {
+          const f = smoothstep(TEMPEST_THROW_END, TEMPEST_SIL_FADE_END, t);
+          p.pelvisRx = lerp(0.12, 0.04, f); p.pelvisRy = lerp(-0.44, -0.32, f); p.pelvisRz = 0.10;
+          p.spineRx = lerp(0.14, 0.06, f); p.spineRy = -0.24; p.spineRz = 0.08;
+          p.chestRx = -0.22; p.chestRy = lerp(-0.58, -0.42, f); p.chestRz = 0.08;
+          p.headRx = -0.46; p.headRy = 0.34;
+          p.shLRx = lerp(-2.92, -2.68, f); p.shLRy = -0.22; p.shLRz = 0.24; p.elLRx = -0.42;
+          p.shRRx = 0.38; p.shRRy = -0.16; p.shRRz = -0.52; p.elRRx = -0.88;
+          p.hipLRx = -0.62; p.hipLRz = 0.20; p.kneeLRx = 1.08; p.ankleLRx = 0.38;
+          p.hipRRx = 0.20; p.hipRRz = -0.18; p.kneeRRx = 0.54; p.ankleRRx = 0.34;
+          p.capeLift = lerp(1.32, 0.96, f); p.capeWaveAmp = 0.24;
+        }
+        applyBossPose(this.tempestSkel, p, 0, time, 0, 3.6);
       }
 
       this.tempestHalberdPivot.visible = halberdAlpha > 0.01;
@@ -3082,20 +3745,82 @@ export class DomainShift {
         this.swordArcMat.opacity = afade * 0.9;
       }
 
-      // Looming dark astral Swordsman Mantle Silhouette rising with the sword & dissolving post-cleave
+      // Colossal Articulated Cleft-Moon Duelist Silhouette:
+      // Coiled iaijutsu crouch -> explosive moon-splitting horizon slash -> low-lunge follow-through!
       const mantleRise = t < SWORD_RISE_END ? lerp(-22, 0, 1 - Math.pow(1 - smoothstep(0, SWORD_RISE_END, t), 2.2)) : 0;
       const mantleDissolve = smoothstep(SWORD_CLEAVE_END, 3.65, t);
       const mantleAlpha = swordAlpha * (1 - mantleDissolve);
       this.mantleGroup.visible = mantleAlpha > 0.01;
       if (this.mantleGroup.visible) {
-        this.mantleGroup.position.set(xOff * 0.35, -8.5 + mantleRise + mantleDissolve * 9.5, -7.5);
-        this.mantleGroup.rotation.z = zRot * 0.14;
+        this.mantleGroup.position.set(xOff * 0.35, -8.5 + mantleRise + mantleDissolve * 9.5, -7.8);
+        this.mantleGroup.rotation.z = 0;
         this.mantleGroup.scale.setScalar(lerp(1.0, 1.18, mantleDissolve));
         this.mantleCloakMat.opacity = mantleAlpha * 0.92;
+        this.mantleArmorMat.opacity = mantleAlpha * 0.96;
         this.mantleCrownMat.opacity = mantleAlpha * 0.96;
         const eyeBoost = showGlint || (t >= CLEAVE_START && t < SWORD_CLEAVE_END) ? 1.5 : 1.0;
         this.mantleEyeMat.color.setRGB(6.2 * eyeBoost, 0.55 * eyeBoost, 1.15 * eyeBoost);
         this.mantleEyeMat.opacity = mantleAlpha;
+
+        const p = this.moonPose;
+        const breath = Math.sin(time * 3.6) * 0.03;
+        p.rigY = 0; p.rigRx = 0; p.rigRy = 0; p.rigRz = 0;
+        p.pelvisRz = 0; p.elLRz = 0; p.elRRz = 0;
+        p.wrLRx = 0; p.wrLRy = 0; p.wrLRz = 0; p.wrRRx = 0; p.wrRRy = 0; p.wrRRz = 0;
+        p.weaponRx = 0; p.weaponRy = 0; p.weaponRz = 0;
+        p.hipLRy = 0.18; p.hipRRy = -0.18; p.headRz = 0;
+
+        if (t < SWORD_RISE_END) {
+          const r = smoothstep(0, SWORD_RISE_END, t);
+          p.pelvisDrop = lerp(-0.18, -0.24, r) + breath;
+          p.pelvisRx = 0.08; p.pelvisRy = lerp(0.10, 0.20, r);
+          p.spineRx = 0.14; p.spineRy = lerp(0.08, 0.14, r); p.spineRz = 0;
+          p.chestRx = 0.08; p.chestRy = lerp(0.10, 0.18, r); p.chestRz = 0;
+          p.headRx = -0.10; p.headRy = -0.35;
+          p.shLRx = -0.72; p.shLRy = 0.08; p.shLRz = 0.24; p.elLRx = -1.05;
+          p.shRRx = -0.68; p.shRRy = 0.14; p.shRRz = -0.22; p.elRRx = -1.02;
+          p.hipLRx = -0.38; p.hipLRz = 0.18; p.kneeLRx = 0.68; p.ankleLRx = -0.26;
+          p.hipRRx = 0.12; p.hipRRz = -0.18; p.kneeRRx = 0.54; p.ankleRRx = -0.30;
+          p.capeLift = 0.48; p.capeWaveAmp = 0.14;
+        } else if (t < CLEAVE_START) {
+          const c = smoothstep(SWORD_RISE_END, CLEAVE_START, t);
+          p.pelvisDrop = lerp(-0.24, -0.52, c);
+          p.pelvisRx = lerp(0.08, 0.22, c); p.pelvisRy = lerp(0.20, 0.42, c);
+          p.spineRx = lerp(0.14, 0.28, c); p.spineRy = lerp(0.14, 0.28, c); p.spineRz = lerp(0, -0.14, c);
+          p.chestRx = lerp(0.08, 0.18, c); p.chestRy = lerp(0.18, 0.44, c); p.chestRz = lerp(0, -0.16, c);
+          p.headRx = lerp(-0.10, -0.26, c); p.headRy = lerp(-0.35, -0.78, c);
+          p.shLRx = lerp(-0.72, -1.95, c); p.shLRy = lerp(0.08, 0.35, c); p.shLRz = lerp(0.24, 0.62, c); p.elLRx = lerp(-1.05, -1.28, c);
+          p.shRRx = lerp(-0.68, -1.55, c); p.shRRy = lerp(0.14, 0.68, c); p.shRRz = lerp(-0.22, 0.48, c); p.elRRx = lerp(-1.02, -1.35, c);
+          p.hipLRx = lerp(-0.38, -0.78, c); p.hipLRz = lerp(0.18, 0.28, c); p.kneeLRx = lerp(0.68, 1.24, c); p.ankleLRx = lerp(-0.26, -0.42, c);
+          p.hipRRx = lerp(0.12, -0.24, c); p.hipRRz = lerp(-0.18, -0.26, c); p.kneeRRx = lerp(0.54, 1.02, c); p.ankleRRx = lerp(-0.30, -0.45, c);
+          p.capeLift = lerp(0.48, 0.90, c); p.capeWaveAmp = 0.20;
+        } else if (t < SWORD_CLEAVE_END) {
+          const sw = this._swordProgress;
+          const ov = sw + Math.sin(sw * Math.PI) * 0.12;
+          p.pelvisDrop = lerp(-0.52, -0.34, sw);
+          p.pelvisRx = lerp(0.22, 0.26, sw); p.pelvisRy = lerp(0.42, -0.62, ov);
+          p.spineRx = lerp(0.28, 0.34, sw); p.spineRy = lerp(0.28, -0.38, ov); p.spineRz = lerp(-0.14, 0.20, sw);
+          p.chestRx = lerp(0.18, 0.22, sw); p.chestRy = lerp(0.44, -0.68, ov); p.chestRz = lerp(-0.16, 0.24, sw);
+          p.headRx = lerp(-0.26, -0.14, sw); p.headRy = lerp(-0.78, 0.82, sw);
+          p.shLRx = lerp(-1.95, -0.62, ov); p.shLRy = lerp(0.35, -0.85, ov); p.shLRz = lerp(0.62, -0.42, ov); p.elLRx = lerp(-1.28, -0.62, sw);
+          p.shRRx = lerp(-1.55, -0.38, ov); p.shRRy = lerp(0.68, -0.65, ov); p.shRRz = lerp(0.48, -0.92, ov); p.elRRx = lerp(-1.35, -0.74, sw);
+          p.hipLRx = lerp(-0.78, 0.26, sw); p.hipLRz = 0.28; p.kneeLRx = lerp(1.24, 0.56, sw); p.ankleLRx = -0.24;
+          p.hipRRx = lerp(-0.24, -0.72, sw); p.hipRRz = -0.28; p.kneeRRx = lerp(1.02, 1.08, sw); p.ankleRRx = -0.34;
+          p.capeLift = 1.18; p.capeWaveAmp = 0.28;
+        } else {
+          const f = smoothstep(SWORD_CLEAVE_END, SWORD_FADE_END, t);
+          p.pelvisDrop = lerp(-0.34, -0.24, f);
+          p.pelvisRx = lerp(0.26, 0.16, f); p.pelvisRy = lerp(-0.62, -0.48, f);
+          p.spineRx = lerp(0.34, 0.22, f); p.spineRy = lerp(-0.38, -0.28, f); p.spineRz = lerp(0.20, 0.14, f);
+          p.chestRx = lerp(0.22, 0.14, f); p.chestRy = lerp(-0.68, -0.52, f); p.chestRz = lerp(0.24, 0.16, f);
+          p.headRx = -0.14; p.headRy = lerp(0.82, 0.64, f);
+          p.shLRx = -0.62; p.shLRy = -0.76; p.shLRz = -0.34; p.elLRx = -0.68;
+          p.shRRx = -0.42; p.shRRy = -0.56; p.shRRz = -0.84; p.elRRx = -0.78;
+          p.hipLRx = 0.22; p.hipLRz = 0.26; p.kneeLRx = 0.54; p.ankleLRx = -0.22;
+          p.hipRRx = -0.66; p.hipRRz = -0.26; p.kneeRRx = 0.98; p.ankleRRx = -0.30;
+          p.capeLift = lerp(1.18, 0.86, f); p.capeWaveAmp = 0.22;
+        }
+        applyBossPose(this.moonSkel, p, 0, time, 0, 3.2);
       }
     }
 

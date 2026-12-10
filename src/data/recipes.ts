@@ -104,12 +104,16 @@ loose('soul_reliquary', 1, 'tinker', ['heart_locket', 1], ['mana_charm', 1]);
 // ---- active mobility artifacts: 6 wing tiers, dash sashes, grapple tethers ----
 loose('leaf_glider', 1, 'workbench', ['#log', 2], ['fiber', 4], ['feather', 4]);
 loose('dune_wings', 1, 'tinker', ['leaf_glider', 1], ['feather', 6], ['ember_dust', 4], ['gold_bar', 2]);
+loose('dune_wings', 1, 'tinker', ['harrier_pinion', 1], ['ember_dust', 4], ['gold_bar', 2]);
 loose('sporeveil_wings', 1, 'tinker', ['dune_wings', 1], ['spore_sac', 4], ['moth_dust', 4], ['umbrite_bar', 3]);
 loose('stormplume_wings', 1, 'tinker', ['sporeveil_wings', 1], ['storm_plume', 1], ['noctrium_bar', 4], ['feather', 6]);
 loose('prismglass_wings', 1, 'tinker', ['stormplume_wings', 1], ['prism_heart', 1], ['prism_bar', 4], ['shard', 6]);
+loose('prismglass_wings', 1, 'tinker', ['seraph_vane', 1], ['prism_bar', 4], ['shard', 4]);
 loose('solar_cairn_wings', 1, 'tinker', ['prismglass_wings', 1], ['cairn_heart', 1], ['eclipse_bar', 4], ['moon_sliver', 4]);
+loose('solar_cairn_wings', 1, 'tinker', ['solar_pinion', 1], ['eclipse_bar', 4], ['moon_sliver', 4]);
 loose('grit_sash', 1, 'tinker', ['hide', 4], ['ember_dust', 4], ['gold_bar', 2]);
 loose('eclipse_veil', 1, 'tinker', ['grit_sash', 1], ['shadow_cloak', 1], ['eclipse_bar', 3], ['moon_sliver', 4]);
+loose('eclipse_veil', 1, 'tinker', ['abyssal_heart', 1], ['eclipse_bar', 3], ['moon_sliver', 4]);
 loose('prism_blink', 1, 'tinker', ['eclipse_veil', 1], ['prism_heart', 1], ['prism_bar', 3]);
 loose('root_tether', 1, 'tinker', ['heartroot', 1], ['fiber', 6], ['iron_bar', 3]);
 loose('prism_tether', 1, 'tinker', ['root_tether', 1], ['aether_bar', 4], ['shard', 4], ['weave', 3]);
@@ -147,6 +151,7 @@ loose('sovereign_lash', 1, 'tinker', ['prism_lash', 1], ['cairn_heart', 1], ['so
 // ---- hardmode seam-forged mythic recipes (post-Kankāl seam_essence) ----
 loose('seam_elixir', 2, 'runeloom', ['seam_essence', 2], ['greater_salve', 1], ['glow_broth', 1]);
 loose('blink_shard', 1, 'tinker', ['recall_stone', 1], ['seam_essence', 6], ['prism_heart', 1]);
+loose('blink_shard', 1, 'tinker', ['abyssal_heart', 1], ['seam_essence', 4], ['prism_bar', 2]);
 loose('halo_scepter', 1, 'runeloom', ['seam_essence', 5], ['prism_bar', 4], ['gold_bar', 4]);
 loose('seeker_harp', 1, 'runeloom', ['seam_essence', 5], ['storm_plume', 1], ['aether_bar', 4]);
 loose('splitter_glaive', 1, 'tinker', ['sand_chakram', 1], ['seam_essence', 5], ['umbrite_bar', 4]);
@@ -157,6 +162,7 @@ loose('berserk_heart', 1, 'tinker', ['seam_essence', 6], ['scorched_core', 1], [
 loose('relic_pedestal', 1, 'tinker', ['gilded_bricks', 2], ['gold_bar', 2], ['mana_crystal', 2]);
 loose('seam_beacon', 1, 'tinker', ['seam_essence', 6], ['gilded_bricks', 4], ['prism_crystal', 4]);
 loose('eclipse_cleaver', 1, 'tinker', ['seam_essence', 8], ['eclipse_bar', 8], ['moon_sliver', 6], ['eclipse_shard', 1]);
+loose('eclipse_cleaver', 1, 'tinker', ['abyssal_heart', 1], ['eclipse_bar', 4], ['moon_sliver', 4]);
 loose('ash_hound_whistle', 1, 'tinker', ['scorched_core', 1], ['cinder_bar', 4], ['hide', 6]);
 loose('cloud_strider_bridle', 1, 'tinker', ['storm_plume', 1], ['aether_bar', 4], ['feather', 8]);
 loose('astral_hoverboard', 1, 'tinker', ['seam_essence', 6], ['star_shard', 4], ['prism_bar', 6]);
@@ -168,7 +174,9 @@ loose('wisp_lantern_echo', 1, 'runeloom', ['torch', 4], ['gold_bar', 2], ['mana_
 loose('spore_sprite_echo', 1, 'runeloom', ['spore_sac', 4], ['umbrite_bar', 3], ['moth_dust', 3]);
 loose('storm_owl_echo', 1, 'runeloom', ['storm_plume', 1], ['aether_bar', 4], ['feather', 6]);
 loose('prism_seraph_echo', 1, 'runeloom', ['prism_heart', 1], ['prism_bar', 4], ['star_shard', 2]);
+loose('prism_seraph_echo', 1, 'runeloom', ['seraph_vane', 1], ['prism_bar', 3], ['star_shard', 2]);
 loose('cleft_moon_echo', 1, 'tinker', ['seam_essence', 6], ['eclipse_bar', 4], ['moon_sliver', 4], ['star_shard', 2]);
+loose('cleft_moon_echo', 1, 'tinker', ['abyssal_heart', 1], ['eclipse_bar', 3], ['star_shard', 2]);
 // ---- 6 New Sculpted 3D Hero Weapon Families ----
 loose('thorn_fangs', 1, 'anvil', ['heartroot', 1], ['iron_bar', 4], ['fiber', 4]);
 loose('ashen_katana', 1, 'anvil', ['scorched_core', 1], ['cinder_bar', 5], ['gold_bar', 2]);

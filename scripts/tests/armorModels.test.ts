@@ -2,17 +2,21 @@
 // and `PlayerRender.model(...)` wiring (`src/render/playerView.ts`).
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import * as THREE from 'three';
 import { ITEMS, TIERS } from '../../src/data/items';
 import { MAX_PARTS, rigOf } from '../../src/data/mobs';
 import { PLAYER_PARTS } from '../../src/data/playerModel';
+import { PF_FLY, PF_GLIDE, PF_GROUND, PF_SPRINT, type PlayerInfo } from '../../src/net/protocol';
+import type { World } from '../../src/world/world';
 import {
   armorArchetypeOf,
   armorPartsFor,
   gauntletColorsOf,
   type ArmorArchetype,
 } from '../../src/render/armorModels';
+import type { BoxBatch } from '../../src/render/batches';
 import type { ItemModels } from '../../src/render/itemModel';
-import { PlayerRender } from '../../src/render/playerView';
+import { PlayerRender, PlayerView, SWING_T } from '../../src/render/playerView';
 
 const U = 1.8 / 32;
 const VALID_TAGS = new Set(['head', 'body', 'armA', 'armB', 'foreA', 'foreB', 'legA', 'legB']);
@@ -229,4 +233,104 @@ test('PlayerRender.model uses sculpted armorPartsFor and caches models per loado
   const skydancerWithWings = renderer.model(['skydancer_0', 'skydancer_1', 'skydancer_2'], 'solar_cairn_wings', 'sovereign_light', 'prism_blink');
   assert.ok(skydancerWithWings.length > crucible.length - expectedArmor.length + armorPartsFor(['skydancer_0', 'skydancer_1', 'skydancer_2']).length);
   assert.ok(skydancerWithWings.length <= MAX_PARTS, 'full hero armor + wings + trinket + cape stays within MAX_PARTS');
+});
+
+test('PlayerRender builds sculpted lofted anatomy and articulates pelvis, torso, elbows, and knees across poses', () => {
+  const dummyItems = { isCube: () => false, get: () => new THREE.BufferGeometry() } as unknown as ItemModels;
+  const dummyWorld = { getBlock: () => 0, getLight: () => 0xf0 } as unknown as World;
+  const renderer = new PlayerRender(dummyItems);
+  const fullInfo: PlayerInfo = {
+    slot: 1,
+    name: 'Hero',
+    dim: 0,
+    held: 'iron_sword',
+    armor: ['skydancer_0', 'skydancer_1', 'skydancer_2'],
+    level: 10,
+    sk: '',
+    bed: null,
+    wings: 'solar_cairn_wings',
+    trinket: 'sovereign_light',
+    cape: 'prism_blink',
+  };
+
+  const renderPose = (patch: Partial<PlayerView>, time = 1.2): { rig: THREE.Group; boxCount: number } => {
+    const v = Object.assign(new PlayerView(), {
+      active: true,
+      slot: 1,
+      x: 0,
+      y: 10,
+      z: 0,
+      px: 0,
+      py: 10,
+      pz: 0,
+      flags: PF_GROUND,
+      ...patch,
+    });
+    let boxCount = 0;
+    const batch = {
+      add(m: THREE.Matrix4) {
+        boxCount++;
+        for (const el of m.elements) assert.ok(Number.isFinite(el), 'finite matrix element');
+      },
+    } as unknown as BoxBatch;
+    renderer.render(batch, [v], 1, time, () => fullInfo, dummyWorld, null, 1);
+    const rig = renderer.group.children.find((c) => c.name === 'player_rig') as THREE.Group;
+    assert.ok(rig, 'sculpted player_rig group created in PlayerRender.group');
+    return { rig, boxCount };
+  };
+
+  const relAngle = (parent: THREE.Object3D, child: THREE.Object3D): number => {
+    const qP = new THREE.Quaternion().setFromRotationMatrix(parent.matrix);
+    const qC = new THREE.Quaternion().setFromRotationMatrix(child.matrix);
+    return qP.angleTo(qC);
+  };
+  const bone = (rig: THREE.Group, name: string): THREE.Mesh => {
+    const m = rig.children.find((c) => c.name === name) as THREE.Mesh;
+    assert.ok(m, `missing articulated bone '${name}'`);
+    return m;
+  };
+
+  // 1. Sculpted lofted geometry check + relaxed combat idle stance
+  const idle = renderPose({});
+  assert.ok(idle.boxCount > PLAYER_PARTS.length + 20, 'renders full armor + wings + trinket + cape alongside sculpted rig');
+  for (const name of ['pelvis', 'torso', 'head', 'armA', 'foreA', 'armB', 'foreB', 'legA', 'kneeA', 'legB', 'kneeB']) {
+    const mesh = bone(idle.rig, name);
+    const pos = mesh.geometry.attributes.position;
+    const col = mesh.geometry.attributes.color;
+    assert.ok(pos && pos.count > 72, `${name} uses sculpted multi-ring lofted geometry (got ${pos?.count} verts)`);
+    assert.ok(col && col.count === pos.count, `${name} has baked directional/rim vertex colors`);
+  }
+  const idleKneeA = relAngle(bone(idle.rig, 'legA'), bone(idle.rig, 'kneeA'));
+  const idleKneeB = relAngle(bone(idle.rig, 'legB'), bone(idle.rig, 'kneeB'));
+  const idleElbA = relAngle(bone(idle.rig, 'armA'), bone(idle.rig, 'foreA'));
+  assert.ok(idleKneeA > 0.1 && idleKneeB > 0.1, `idle stance bends knees (${idleKneeA.toFixed(2)}, ${idleKneeB.toFixed(2)})`);
+  assert.ok(idleElbA > 0.2, `idle stance bends weapon elbow (${idleElbA.toFixed(2)})`);
+  assert.equal(renderer.heldCount.shown, 1, 'held weapon stays mounted in right fist');
+
+  // 2. Running bends knees strongly on swing-through and leans torso forward
+  const run = renderPose({ moving: 6, anim: 2.7, flags: PF_GROUND | PF_SPRINT });
+  const runKneeA = relAngle(bone(run.rig, 'legA'), bone(run.rig, 'kneeA'));
+  const runTorsoLean = relAngle(bone(run.rig, 'pelvis'), bone(run.rig, 'torso'));
+  assert.ok(runKneeA > 0.7, `running flexes knee on swing-through (${runKneeA.toFixed(2)} rad)`);
+  assert.ok(runTorsoLean > 0.15, `running leans torso forward (${runTorsoLean.toFixed(2)} rad)`);
+
+  // 3. Gliding & flying arch forward with tucked knees
+  const glide = renderPose({ flags: PF_GLIDE, moving: 9 });
+  const glideKneeB = relAngle(bone(glide.rig, 'legB'), bone(glide.rig, 'kneeB'));
+  assert.ok(glideKneeB > 0.75, `gliding tucks lead knee cleanly (${glideKneeB.toFixed(2)} rad)`);
+
+  const fly = renderPose({ flags: PF_FLY, moving: 5 });
+  const flyKneeB = relAngle(bone(fly.rig, 'legB'), bone(fly.rig, 'kneeB'));
+  assert.ok(flyKneeB > 0.65, `flying/hovering tucks knee (${flyKneeB.toFixed(2)} rad)`);
+
+  // 4. Attacking coils on windup, snaps torso & elbow through strike
+  const wind = renderPose({ swing: SWING_T * 0.8 });
+  const windElb = relAngle(bone(wind.rig, 'armA'), bone(wind.rig, 'foreA'));
+  const windTorsoM = bone(wind.rig, 'torso').matrix.clone();
+  const snap = renderPose({ swing: SWING_T * 0.45 });
+  const snapTorsoM = bone(snap.rig, 'torso').matrix.clone();
+  const qW = new THREE.Quaternion().setFromRotationMatrix(windTorsoM);
+  const qS = new THREE.Quaternion().setFromRotationMatrix(snapTorsoM);
+  assert.ok(windElb > 0.55, `attack windup cocks weapon elbow (${windElb.toFixed(2)} rad)`);
+  assert.ok(qW.angleTo(qS) > 0.45, `attack snaps torso from windup into strike (${qW.angleTo(qS).toFixed(2)} rad)`);
 });
