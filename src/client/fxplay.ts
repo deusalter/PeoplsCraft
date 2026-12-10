@@ -17,6 +17,7 @@ export interface BossVfxApi {
   ring(x: number, y: number, z: number, maxRadius: number, color: number, dur?: number): void;
   bolt(x: number, y: number, z: number, color: number, height?: number, width?: number, dur?: number): void;
   fissures(x: number, y: number, z: number, color: number, accent: number, lines?: number, length?: number): void;
+  hazard?(x: number, y: number, z: number, radius: number, color: number, accent: number): void;
 }
 
 export interface FxHost {
@@ -55,6 +56,10 @@ const BOSS_VFX_COL: Record<string, readonly [number, number]> = {
   b_luminarch: [0xf65af0, 0x5ef0ff],
   b_hart: [0xd86af6, 0xff9ef6],
   b_sovereign: [0xffd27a, 0xfff6c8],
+  b_harrier: [0xffb838, 0xffe89a],
+  b_seraph: [0x5ef4ff, 0xff70d8],
+  b_abyssal: [0xd82a6a, 0x7a1aff],
+  b_arbiter: [0xffa624, 0xfff8d0],
 };
 
 const bossAccent = (parts: readonly { c: number; em?: number }[]): number => {

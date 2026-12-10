@@ -1,6 +1,6 @@
 // Arena-scale procedural 3D VFX for boss encounters: expanding translucent shockwave domes,
-// ground-hugging energy rings, sky-to-ground jagged lightning / judgement pillars, and sequential
-// erupting ground-fissure spikes. Fully pre-pooled with zero per-frame allocations.
+// ground-hugging energy rings, sky-to-ground jagged lightning / judgement pillars, sequential
+// erupting ground-fissure spikes, and sustained 3D arena floor-hazard discs. Fully pre-pooled with zero per-frame allocations.
 import * as THREE from 'three';
 
 const DOME_POOL = 10;
@@ -44,6 +44,53 @@ void main() {
   vec3 col = mix(uColor, uCore, clamp(fresnel * 0.72 + baseRim * 0.5, 0.0, 1.0));
   float a = clamp(shell * uOpacity, 0.0, 1.0);
   if (a < 0.005) discard;
+  gl_FragColor = vec4(col * a, a);
+}
+`;
+
+const HAZARD_VERT = /* glsl */ `
+out vec2 vPos;
+out vec3 vWorldN;
+out vec3 vViewDir;
+void main() {
+  vPos = position.xz;
+  vec4 wp = modelMatrix * vec4(position, 1.0);
+  vWorldN = normalize(mat3(modelMatrix) * normal);
+  vViewDir = normalize(cameraPosition - wp.xyz);
+  gl_Position = projectionMatrix * viewMatrix * wp;
+}
+`;
+
+const HAZARD_FRAG = /* glsl */ `
+precision highp float;
+in vec2 vPos;
+in vec3 vWorldN;
+in vec3 vViewDir;
+uniform vec3 uColor;
+uniform vec3 uAccent;
+uniform float uOpacity;
+uniform float uTime;
+void main() {
+  float r = length(vPos);
+  if (r > 1.0) discard;
+  float ang = atan(vPos.y, vPos.x);
+  float ndv = abs(dot(normalize(vWorldN), normalize(vViewDir)));
+  float fresnel = pow(1.0 - ndv, 1.75);
+  // Concentric burning shock-rings racing outward + secondary harmonic ripples
+  float rings = pow(0.5 + 0.5 * sin(r * 28.0 - uTime * 6.8), 2.4);
+  float wave2 = 0.5 + 0.5 * sin(r * 13.0 - uTime * 3.8 + sin(ang * 5.0 + uTime * 1.6) * 0.85);
+  // Procedural fiery magma / void-eclipse energy turbulence
+  float swirl = sin(vPos.x * 9.5 + sin(vPos.y * 7.5 + uTime * 2.2) * 1.4 - uTime * 2.6)
+              * cos(vPos.y * 9.5 - sin(vPos.x * 7.5 - uTime * 1.9) * 1.4 + uTime * 2.1);
+  float cells = clamp(smoothstep(-0.25, 0.85, swirl) * 0.65 + 0.35 * (0.5 + 0.5 * sin(ang * 8.0 + r * 14.0 - uTime * 4.4)), 0.0, 1.0);
+  float outerRim = smoothstep(0.80, 0.99, r) * (0.76 + 0.24 * sin(ang * 16.0 - uTime * 8.2));
+  float centerCore = smoothstep(0.32, 0.0, r) * (0.45 + 0.25 * sin(uTime * 6.0));
+  float softEdge = 1.0 - smoothstep(0.955, 1.0, r);
+  float energy = (0.20 + 0.42 * rings + 0.20 * wave2 + 0.28 * cells + 0.95 * outerRim + centerCore + 0.34 * fresnel) * softEdge;
+  float hot = clamp(rings * 0.55 + outerRim * 0.85 + cells * 0.32 + centerCore * 0.5 + fresnel * 0.25, 0.0, 1.0);
+  vec3 col = mix(uColor, uAccent, hot);
+  float a = clamp(energy * uOpacity, 0.0, 1.0);
+  if (a < 0.004) discard;
   gl_FragColor = vec4(col * a, a);
 }
 `;
@@ -103,6 +150,20 @@ interface FissureSlot {
   seed: number;
 }
 
+interface HazardSlot {
+  group: THREE.Group;
+  disc: THREE.Mesh;
+  discMat: THREE.ShaderMaterial;
+  ring: THREE.Mesh;
+  ringMat: THREE.MeshBasicMaterial;
+  active: boolean;
+  sustain: number;
+  fade: number;
+  alpha: number;
+  radius: number;
+  curRadius: number;
+}
+
 /** Deterministic cheap hash in [-1, 1] for lightning segment jitter without allocations. */
 function jitter(seed: number, idx: number, step: number): number {
   const v = Math.sin(seed * 12.9898 + idx * 78.233 + step * 37.719) * 43758.5453;
@@ -120,11 +181,14 @@ export class BossVfx {
   private boltDiscGeo: THREE.RingGeometry;
   private spikeOuterGeo: THREE.ConeGeometry;
   private spikeInnerGeo: THREE.ConeGeometry;
+  private hazardDiscGeo: THREE.CircleGeometry;
+  private hazardRingGeo: THREE.TorusGeometry;
 
   private domes: DomeSlot[] = [];
   private rings: RingSlot[] = [];
   private bolts: BoltSlot[] = [];
   private fissuresPool: FissureSlot[] = [];
+  private hazardSlot: HazardSlot;
 
   constructor() {
     this.group.renderOrder = 8;
@@ -144,6 +208,10 @@ export class BossVfx {
     this.spikeOuterGeo.translate(0, 1.3, 0);
     this.spikeInnerGeo = new THREE.ConeGeometry(0.32, 2.1, 5);
     this.spikeInnerGeo.translate(0, 1.05, 0);
+
+    this.hazardDiscGeo = new THREE.CircleGeometry(1, 36);
+    this.hazardDiscGeo.rotateX(-Math.PI / 2);
+    this.hazardRingGeo = new THREE.TorusGeometry(1, 0.12, 8, 36);
 
     // 1. Domes pool (10)
     for (let i = 0; i < DOME_POOL; i++) {
@@ -301,6 +369,49 @@ export class BossVfx {
         active: false, delay: 0, t: 0, dur: 0.9, baseY: 0, sx: 1, sy: 1, sz: 1, seed: 0,
       });
     }
+
+    // 5. Sustained 3D arena floor-hazard disc + perimeter warning ring (single pre-allocated pool slot)
+    const hGroup = new THREE.Group();
+    hGroup.visible = false;
+    const hDiscMat = new THREE.ShaderMaterial({
+      vertexShader: HAZARD_VERT,
+      fragmentShader: HAZARD_FRAG,
+      side: THREE.DoubleSide,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      toneMapped: false,
+      uniforms: {
+        uColor: { value: new THREE.Color(0xff8a1a) },
+        uAccent: { value: new THREE.Color(0xfff0a0) },
+        uOpacity: { value: 0 },
+        uTime: { value: 0 },
+      },
+    });
+    const hDisc = new THREE.Mesh(this.hazardDiscGeo, hDiscMat);
+    hDisc.frustumCulled = false;
+    hDisc.renderOrder = 8;
+
+    const hRingMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      toneMapped: false,
+    });
+    const hRing = new THREE.Mesh(this.hazardRingGeo, hRingMat);
+    hRing.rotation.x = Math.PI / 2;
+    hRing.position.y = 0.04;
+    hRing.frustumCulled = false;
+    hRing.renderOrder = 8;
+
+    hGroup.add(hDisc, hRing);
+    this.group.add(hGroup);
+    this.hazardSlot = {
+      group: hGroup, disc: hDisc, discMat: hDiscMat, ring: hRing, ringMat: hRingMat,
+      active: false, sustain: 0, fade: 0, alpha: 0, radius: 22, curRadius: 22,
+    };
   }
 
   private allocDome(): DomeSlot {
@@ -460,6 +571,25 @@ export class BossVfx {
     }
   }
 
+  /** Sustained 3D glowing arena floor-hazard energy disc + perimeter warning ring (refreshes a 0.28s sustain timer, fades out over 0.45s). */
+  hazard(x: number, y: number, z: number, radius: number, color: number, accent: number): void {
+    const h = this.hazardSlot;
+    const rad = Math.max(2, radius);
+    if (!h.active) {
+      h.active = true;
+      h.alpha = 0.08;
+      h.curRadius = Math.max(2.5, rad * 0.3);
+      h.group.visible = true;
+    }
+    h.sustain = 0.28;
+    h.fade = 0.45;
+    h.radius = rad;
+    h.group.position.set(x, y + 0.14, z);
+    (h.discMat.uniforms.uColor.value as THREE.Color).setHex(color).multiplyScalar(2.15);
+    (h.discMat.uniforms.uAccent.value as THREE.Color).setHex(accent).multiplyScalar(3.0);
+    h.ringMat.color.setHex(accent).lerp(TMP_COL.setHex(color), 0.3).multiplyScalar(2.85);
+  }
+
   /** Advance all active 3D VFX animations (called once per frame). */
   update(dt: number, time: number): void {
     if (dt <= 0) return;
@@ -589,6 +719,38 @@ export class BossVfx {
       s.outerMat.opacity = opacity;
       s.innerMat.opacity = opacity * 0.95;
     }
+
+    // 5. Floor-hazard energy disc (0.28s sustain, 0.45s smooth cooldown fade)
+    const h = this.hazardSlot;
+    if (h.active) {
+      let effAlpha = h.alpha;
+      if (h.sustain > 0) {
+        h.sustain = Math.max(0, h.sustain - dt);
+        h.fade = 0.45;
+        h.alpha = Math.min(1, h.alpha + dt * 4.8);
+        h.curRadius += (h.radius - h.curRadius) * Math.min(1, dt * 7.5);
+        effAlpha = h.alpha;
+      } else {
+        h.fade -= dt;
+        if (h.fade <= 0) {
+          h.active = false;
+          h.alpha = 0;
+          h.group.visible = false;
+        } else {
+          const fk = h.fade / 0.45;
+          effAlpha = h.alpha * fk * fk;
+        }
+      }
+      if (h.active) {
+        const pulse = 0.88 + 0.12 * Math.sin(time * 7.4);
+        h.disc.scale.set(h.curRadius, 1, h.curRadius);
+        h.discMat.uniforms.uTime.value = time;
+        h.discMat.uniforms.uOpacity.value = 0.78 * effAlpha * pulse;
+        h.ring.scale.set(h.curRadius, h.curRadius, (1.45 + 0.45 * Math.sin(time * 9.2)) * (0.45 + 0.55 * effAlpha));
+        h.ring.rotation.z = time * 0.42;
+        h.ringMat.opacity = 0.92 * effAlpha * pulse;
+      }
+    }
   }
 
   clear(): void {
@@ -596,6 +758,11 @@ export class BossVfx {
     for (let i = 0; i < this.rings.length; i++) { this.rings[i].active = false; this.rings[i].mesh.visible = false; }
     for (let i = 0; i < this.bolts.length; i++) { this.bolts[i].active = false; this.bolts[i].group.visible = false; }
     for (let i = 0; i < this.fissuresPool.length; i++) { this.fissuresPool[i].active = false; this.fissuresPool[i].group.visible = false; }
+    this.hazardSlot.active = false;
+    this.hazardSlot.sustain = 0;
+    this.hazardSlot.fade = 0;
+    this.hazardSlot.alpha = 0;
+    this.hazardSlot.group.visible = false;
   }
 
   dispose(): void {
@@ -608,10 +775,14 @@ export class BossVfx {
     this.boltDiscGeo.dispose();
     this.spikeOuterGeo.dispose();
     this.spikeInnerGeo.dispose();
+    this.hazardDiscGeo.dispose();
+    this.hazardRingGeo.dispose();
     for (const s of this.domes) { s.shellMat.dispose(); s.ringMat.dispose(); }
     for (const s of this.rings) s.mat.dispose();
     for (const s of this.bolts) { s.coreMat.dispose(); s.sheathMat.dispose(); s.discMat.dispose(); }
     for (const s of this.fissuresPool) { s.outerMat.dispose(); s.innerMat.dispose(); }
+    this.hazardSlot.discMat.dispose();
+    this.hazardSlot.ringMat.dispose();
     this.group.clear();
   }
 }

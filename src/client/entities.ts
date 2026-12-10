@@ -40,12 +40,21 @@ const BRIGHT_PROJS: ReadonlySet<ProjDef> = new Set([
 
 /** Beam palette [outerEnergy, accentEnergy, sightline] by boss key. */
 const beamPalette = (key: string): readonly [number, number, number] =>
-  key === 'b_sovereign' ? [0xffc84a, 0xfff0a0, 0xffe06a]
-    : key === 'b_luminarch' ? [0xf65af0, 0x5ef0ff, 0xff5ad0]
-      : [0xff5a6a, 0xffb03a, 0xff4a6a];
+  key === 'b_arbiter' ? [0xffb82e, 0xfff8d6, 0xffe066]
+    : key === 'b_seraph' ? [0x5ef6ff, 0xff62d8, 0x8af8ff]
+      : key === 'b_abyssal' ? [0xe8245c, 0x8a28ff, 0xff3068]
+        : key === 'b_sovereign' ? [0xffc84a, 0xfff0a0, 0xffe06a]
+          : key === 'b_luminarch' ? [0xf65af0, 0x5ef0ff, 0xff5ad0]
+            : [0xff5a6a, 0xffb03a, 0xff4a6a];
 
-/** Beam count by boss phase: Phase 0 = 1 beam, Phase 1 = 2 opposite beams, Phase 2+ = 4-way rotating X-Cross. */
-const beamCount = (phase: number): number => (phase >= 2 ? 4 : phase === 1 ? 2 : 1);
+/** Beam count by boss phase and boss key:
+ *  - b_arbiter: Phase 0 = 2, Phase 1 = 4, Phase 2+ = 6 simultaneous rotating solar judgement beams (0..300 deg)
+ *  - b_seraph / b_abyssal: Phase 0 = 2, Phase 1+ = 4 rotating X-Beams
+ *  - b_luminarch / b_sovereign / default: Phase 0 = 1, Phase 1 = 2, Phase 2+ = 4 rotating X-Cross */
+const beamCount = (phase: number, key: string): number =>
+  key === 'b_arbiter' ? (phase >= 2 ? 6 : phase === 1 ? 4 : 2)
+    : key === 'b_seraph' || key === 'b_abyssal' ? (phase >= 1 ? 4 : 2)
+      : (phase >= 2 ? 4 : phase === 1 ? 2 : 1);
 
 /** Sky-to-ground lightning bolt / judgement pillar color by boss key. */
 const BOSS_BOLT_COL: Record<string, number> = {
@@ -57,6 +66,10 @@ const BOSS_BOLT_COL: Record<string, number> = {
   b_sporemother: 0x4ae6b8,
   b_colossus: 0x6ae05a,
   b_maw: 0xff8a2a,
+  b_harrier: 0xffc84a,
+  b_seraph: 0x6af4ff,
+  b_abyssal: 0xe02868,
+  b_arbiter: 0xffe478,
 };
 
 const vBeamPos = new THREE.Vector3(), vBeamDir = new THREE.Vector3(), vBeamScale = new THREE.Vector3();
@@ -227,23 +240,43 @@ export class EntityStore implements Bodies, Ghosts {
         if (f & FXM.weaveDust) { const gy = groundY(w, cx, cz, g.player.y + 10); if (R() < dt * 14) ps.spawn(cx, gy + 0.1, cz, (R() - 0.5) * 3, 2 + R() * 2, (R() - 0.5) * 3, 0.6, 0.16, 0xe4d39a, 0, 10); }
         if (f & FXM.telegraph && R() < dt * 40) { const an = R() * 6.283, r = v.hw + 1.5; ps.spawn(cx + Math.cos(an) * r, v.py + R() * v.h, cz + Math.sin(an) * r, -Math.cos(an) * 3, 0.5, -Math.sin(an) * 3, 0.4, 0.14, TELEGRAPH[b.kind] ?? 0xffffff, 1, 0); }
         if (f & FXM.chargeDust && R() < dt * 40) ps.spawn(cx, v.py + 0.2, cz, (R() - 0.5) * 4, 2, (R() - 0.5) * 4, 0.5, 0.18, 0xc8c0b0, 0, 8);
-        // Jīmūt supersonic dive: periodic sky-to-ground 3D lightning bolts cracking behind its wake
-        if (d.key === 'b_regent' && b.kind === 'charge' && v.open > 0.55 && this.diveBoltT <= 0) {
-          this.diveBoltT = 0.22;
+        // Jīmūt & Vāyuha supersonic dive: periodic sky-to-ground 3D lightning / golden sand-lightning bolts cracking behind their wake
+        if ((d.key === 'b_regent' || d.key === 'b_harrier') && b.kind === 'charge' && v.open > 0.55 && this.diveBoltT <= 0) {
+          this.diveBoltT = d.key === 'b_harrier' ? 0.18 : 0.22;
           const wLen = Math.hypot(b.ax, b.az) || 1;
           const wx = cx - (b.ax / wLen) * 1.4 + (R() - 0.5) * 1.2;
           const wz = cz - (b.az / wLen) * 1.4 + (R() - 0.5) * 1.2;
           const wgy = floorNear(w, wx, wz, g.player.y);
-          g.gfx.bossVfx?.bolt(wx, wgy, wz, BOSS_BOLT_COL.b_regent, 30, 0.72, 0.36);
-          g.gfx.bossVfx?.ring(wx, wgy + 0.15, wz, 3.2, BOSS_BOLT_COL.b_regent, 0.32);
+          const wakeCol = BOSS_BOLT_COL[d.key] ?? 0xfff0a0;
+          g.gfx.bossVfx?.bolt(wx, wgy, wz, wakeCol, 30, 0.72, 0.36);
+          g.gfx.bossVfx?.ring(wx, wgy + 0.15, wz, 3.2, wakeCol, 0.32);
+        }
+        // Arena floor-hazard sync (FXM.floorHazard bit 32): sustained 22-block glowing floor-lava / void-rift disc + rising warning embers
+        if (f & 32) {
+          const gy = floorNear(w, v.x, v.z, g.player.y);
+          const hCol = d.key === 'b_abyssal' ? 0xd82a6a : 0xff8a1a;
+          const hAcc = d.key === 'b_abyssal' ? 0x7a1aff : 0xfff0a0;
+          g.gfx.bossVfx?.hazard?.(v.x, gy, v.z, 22, hCol, hAcc);
+          const alive = ps.alive ?? 0;
+          if (alive < 2500) {
+            const embers = alive < 1800 ? 4 : 2;
+            for (let i = 0; i < embers; i++) {
+              if (R() > dt * 50) continue;
+              const an = R() * TAU;
+              const rr = R() < 0.25 ? 20.5 + R() * 1.6 : Math.sqrt(R()) * 21.4;
+              const ex = v.x + Math.cos(an) * rr, ez = v.z + Math.sin(an) * rr;
+              const egy = floorNear(w, ex, ez, gy);
+              ps.spawn(ex, egy + 0.15, ez, (R() - 0.5) * 1.4, 2.8 + R() * 4.8, (R() - 0.5) * 1.4, 0.55 + R() * 0.4, 0.16 + R() * 0.1, R() < 0.36 ? hAcc : hCol, 1, -1.8);
+            }
+          }
         }
         if (f & FXM.sight) {
           const cy = v.py + (d.boss.cast ?? v.h * 0.6);
           const [, , sightCol] = beamPalette(d.key);
-          const count = beamCount(b.phase);
+          const count = beamCount(b.phase, d.key);
           const dl = Math.hypot(b.ax, b.ay, b.az) || 1;
           const bx = b.ax / dl, by = b.ay / dl, bz = b.az / dl;
-          const rate = count >= 4 ? 8 : count === 2 ? 12 : 16;
+          const rate = count >= 6 ? 6 : count >= 4 ? 8 : count === 2 ? 12 : 16;
           for (let bi = 0; bi < count; bi++) {
             const ang = (bi / count) * TAU, ca = Math.cos(ang), sa = Math.sin(ang);
             const dx = bx * ca - bz * sa, dz = bx * sa + bz * ca;
@@ -263,7 +296,7 @@ export class EntityStore implements Bodies, Ghosts {
             g.gfx.bossVfx?.ring(cx, cy, cz, 4.4 + b.phase * 1.1, outerCol, 0.38);
           }
           if ((ps.alive ?? 0) < 2500) {
-            const count = beamCount(b.phase);
+            const count = beamCount(b.phase, d.key);
             const dl = Math.hypot(b.ax, b.ay, b.az) || 1;
             const bx = b.ax / dl, by = b.ay / dl, bz = b.az / dl;
             for (let bi = 0; bi < count; bi++) {
@@ -279,7 +312,7 @@ export class EntityStore implements Bodies, Ghosts {
                   -dx * (2 + R() * 4) + (R() - 0.5) * 7, 2.5 + R() * 6, -dz * (2 + R() * 4) + (R() - 0.5) * 7,
                   0.3 + R() * 0.22, 0.13 + R() * 0.06, col, 1, 10);
               }
-              if (R() < dt * (count >= 4 ? 16 : 36)) ps.spawn(cx + (R() - 0.5) * 0.6, cy + (R() - 0.5) * 0.6, cz + (R() - 0.5) * 0.6, dx * 6 + (R() - 0.5) * 3, dy * 6 + (R() - 0.5) * 3, dz * 6 + (R() - 0.5) * 3, 0.25, 0.14, outerCol, 1, 0);
+              if (R() < dt * (count >= 6 ? 12 : count >= 4 ? 16 : 36)) ps.spawn(cx + (R() - 0.5) * 0.6, cy + (R() - 0.5) * 0.6, cz + (R() - 0.5) * 0.6, dx * 6 + (R() - 0.5) * 3, dy * 6 + (R() - 0.5) * 3, dz * 6 + (R() - 0.5) * 3, 0.25, 0.14, outerCol, 1, 0);
             }
           }
         }
@@ -692,7 +725,7 @@ export class EntityStore implements Bodies, Ghosts {
     if (net) { net.mobs.clear(); net.players.clear(); net.projs.clear(); net.drops.clear(); net.digs.clear(); }
   }
 
-  /** True continuous 3D laser beams: phase-scaled 1/2/4-way rotating X-Cross windup sightlines + massive spinning firing beams with muzzle & impact flares. */
+  /** True continuous 3D laser beams: phase-scaled 1/2/4/6-way rotating windup sightlines + massive spinning firing beams with muzzle & impact flares. */
   private renderBeams(batch: BoxBatch, alpha: number, time: number): void {
     const w = this.g.world;
     for (const m of this.mobs) {
@@ -705,7 +738,7 @@ export class EntityStore implements Bodies, Ghosts {
       const ox = mx, oy = my + (m.def.boss.cast ?? m.h * 0.6), oz = mz;
       const bl = Math.hypot(b.ax, b.ay, b.az);
       const bx = bl > 1e-4 ? b.ax / bl : 0, by = bl > 1e-4 ? b.ay / bl : 0, bz = bl > 1e-4 ? b.az / bl : 1;
-      const count = beamCount(b.phase);
+      const count = beamCount(b.phase, m.def.key);
       const [outerCol, accentCol, sightCol] = beamPalette(m.def.key);
 
       if (sight) {
@@ -713,7 +746,7 @@ export class EntityStore implements Bodies, Ghosts {
         const flick = 0.55 + 0.45 * Math.sin(time * 58 + m.id);
         const sw = (0.045 + 0.055 * wFrac) * (0.72 + 0.38 * flick);
         const lineCol = wFrac > 0.78 && flick > 0.6 ? 0xffffff : sightCol;
-        const hubScale = count >= 4 ? 1.28 : count === 2 ? 1.14 : 1;
+        const hubScale = count >= 6 ? 1.42 : count >= 4 ? 1.28 : count === 2 ? 1.14 : 1;
         // converging spinning core orb at the cast nexus
         const ms = (0.28 + 0.54 * wFrac + 0.08 * Math.sin(time * 36)) * hubScale;
         qPart.setFromEuler(eBeam.set(time * 9, time * 12, time * 7));
@@ -745,11 +778,11 @@ export class EntityStore implements Bodies, Ghosts {
         continue;
       }
 
-      // Active massive 3D laser beam(s) — 1-way, 2-way opposite, or 4-way rotating X-Cross!
+      // Active massive 3D laser beam(s) — 1-way, 2-way opposite, 4-way X-Cross, or 6-way Solar Judgement!
       const coreW = 0.26 + 0.08 * Math.sin(time * 45);
       const outerW = 0.62 + 0.12 * Math.sin(time * 32 + 1.1);
       const spin = time * 14 + m.id;
-      const hubMul = count >= 4 ? 1.24 : count === 2 ? 1.12 : 1;
+      const hubMul = count >= 6 ? 1.38 : count >= 4 ? 1.24 : count === 2 ? 1.12 : 1;
       // Central blazing spinning muzzle flare nexus at cast point
       const mf = (0.72 + 0.18 * Math.sin(time * 42)) * hubMul;
       qPart.setFromEuler(eBeam.set(time * 16, time * 11, time * 9));

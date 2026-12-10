@@ -21,6 +21,9 @@ interface BossAtmo {
   tint: readonly [number, number, number];
   storm?: boolean;
   prismatic?: boolean;
+  iridescent?: boolean;
+  eclipse?: boolean;
+  supernova?: boolean;
   spores?: boolean;
   moonTint?: readonly [number, number, number];
 }
@@ -77,6 +80,33 @@ const BOSS_ATMO: Record<string, BossAtmo> = {
     zenith: [0.018, 0.016, 0.072], horizon: [1.05, 0.66, 0.18], skyLight: [0.46, 0.38, 0.24],
     aurora: [1.45, 1.05, 0.34], cloudLit: [1.15, 0.86, 0.42], cloudDark: [0.14, 0.09, 0.18],
     cover: 0.42, fogMult: 1.28, bloomAdd: 0.26, vigAdd: 0.18, starsMin: 0.85, tint: [1.06, 1.02, 0.94],
+  },
+  // Vayuha: blinding golden desert-cyclone sky, warm bronze zenith, sun-amber sandstorm horizon & gold wind-aurora streaks
+  b_harrier: {
+    zenith: [0.22, 0.11, 0.028], horizon: [1.08, 0.62, 0.14], skyLight: [0.54, 0.36, 0.16],
+    aurora: [1.48, 1.08, 0.28], cloudLit: [1.18, 0.78, 0.28], cloudDark: [0.26, 0.14, 0.04],
+    cover: 0.38, fogMult: 1.52, bloomAdd: 0.20, vigAdd: 0.14, starsMin: 0.05, tint: [1.10, 1.01, 0.84],
+  },
+  // Marici: transcendent stained-glass cathedral sky, deep sapphire-pearl zenith, iridescent cyan-rose-gold aurora & radiant bloom
+  b_seraph: {
+    zenith: [0.025, 0.055, 0.17], horizon: [0.46, 0.58, 0.88], skyLight: [0.36, 0.42, 0.58],
+    aurora: [0.95, 0.88, 1.25], cloudLit: [0.92, 0.84, 1.12], cloudDark: [0.14, 0.16, 0.34],
+    cover: 0.48, fogMult: 1.12, bloomAdd: 0.14, vigAdd: 0.12, starsMin: 0.92, tint: [1.02, 1.02, 1.06],
+    iridescent: true,
+  },
+  // Kalaratri: pitch-black cosmic void-eclipse sky, obsidian zenith, blood-crimson & dark-violet rift horizon, intense vignette
+  b_abyssal: {
+    zenith: [0.01, 0.005, 0.025], horizon: [0.34, 0.022, 0.14], skyLight: [0.16, 0.04, 0.12],
+    aurora: [1.28, 0.10, 0.56], cloudLit: [0.46, 0.06, 0.22], cloudDark: [0.02, 0.005, 0.035],
+    cover: 0.46, fogMult: 1.42, bloomAdd: 0.20, vigAdd: 0.34, starsMin: 1.0, tint: [1.06, 0.86, 1.02],
+    eclipse: true, moonTint: [1.85, 0.18, 0.42],
+  },
+  // Suryant: apocalyptic supernova celestial sky, royal-gold zenith splitting into blinding solar-amber & molten-white horizon
+  b_arbiter: {
+    zenith: [0.11, 0.06, 0.015], horizon: [0.96, 0.60, 0.20], skyLight: [0.50, 0.38, 0.20],
+    aurora: [1.32, 1.02, 0.42], cloudLit: [1.18, 0.88, 0.40], cloudDark: [0.22, 0.12, 0.03],
+    cover: 0.40, fogMult: 1.24, bloomAdd: 0.16, vigAdd: 0.22, starsMin: 0.82, tint: [1.06, 1.01, 0.90],
+    supernova: true,
   },
 };
 
@@ -492,6 +522,23 @@ export class Gfx {
         const ag = 0.68 + 0.65 * Math.sin(ph + 2.094);
         const ab = 0.78 + 0.68 * Math.sin(ph + 4.188);
         su.uAurora.value.lerp(this.tmpV(ar, ag, ab), w);
+      } else if (atmo.iridescent) {
+        // Marici: luminous cyan-rose-gold stained-glass cathedral aurora cycling iridescent rainbow hues
+        const ph = time * 0.75;
+        const ar = 0.84 + 0.64 * Math.sin(ph + 0.45);
+        const ag = 0.78 + 0.58 * Math.sin(ph + 2.35);
+        const ab = 0.98 + 0.56 * Math.sin(ph + 4.25);
+        su.uAurora.value.lerp(this.tmpV(ar, ag, ab), w);
+        H.lerp(this.tmpV(lerp(0.42, 0.76, 0.5 + 0.5 * Math.sin(ph)), lerp(0.56, 0.68, 0.5 + 0.5 * Math.sin(ph + 2.1)), lerp(0.92, 0.74, 0.5 + 0.5 * Math.sin(ph + 4.2))), w * 0.42);
+      } else if (atmo.eclipse) {
+        // Kalaratri: pulsing blood-crimson & dark-violet cosmic void-eclipse aurora rifts
+        const ep = 0.5 + 0.5 * Math.sin(time * 2.05);
+        H.lerp(this.tmpV(lerp(0.24, 0.46, ep), lerp(0.015, 0.032, ep), lerp(0.22, 0.09, ep)), w * 0.65);
+        su.uAurora.value.lerp(this.tmpV(lerp(0.92, 1.58, ep), lerp(0.06, 0.16, ep), lerp(0.88, 0.34, ep)), w);
+      } else if (atmo.supernova) {
+        // Suryant: blazing golden-white supernova aurora surging with solar corona waves
+        const sp = 0.92 + 0.24 * Math.sin(time * 2.4);
+        su.uAurora.value.lerp(this.tmpV(atmo.aurora[0] * sp, atmo.aurora[1] * sp, atmo.aurora[2] * sp), w);
       } else if (atmo.spores) {
         // Guhamat: pulsing bioluminescent teal-magenta horizon & spore aurora
         const sp = 0.5 + 0.5 * Math.sin(time * 1.6);
