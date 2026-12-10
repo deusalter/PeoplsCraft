@@ -121,6 +121,100 @@ test('TempestView activates on sync, animates all 6 atkState stances (0..5) & Ph
 
   view.dispose();
   assert.equal(scene.children.includes(view.group), false);
+  assert.equal(scene.children.length, 0, 'dispose() must also remove WeaponTrailRibbon mesh from scene');
+});
+
+test('TempestView uses sculpted non-box geometry, true multi-joint knee/elbow articulation, and live WeaponTrailRibbon', () => {
+  const scene = new THREE.Scene();
+  const view = new TempestView(scene);
+
+  // Scene should hold boss group + world-space WeaponTrailRibbon mesh
+  assert.equal(scene.children.length, 2, 'scene should hold TempestView group and WeaponTrailRibbon mesh');
+  const trailMesh = scene.children.find((c) => c !== view.group) as THREE.Mesh;
+  assert.ok(trailMesh instanceof THREE.Mesh, 'WeaponTrailRibbon mesh must be attached to scene');
+  assert.equal(trailMesh.visible, false, 'WeaponTrailRibbon starts hidden');
+
+  // Verify zero BoxGeometry usage and finite vertex positions across all meshes
+  let boxCount = 0;
+  let totalVerts = 0;
+  view.group.traverse((obj) => {
+    if (obj instanceof THREE.Mesh) {
+      if (obj.geometry instanceof THREE.BoxGeometry) boxCount++;
+      const pos = obj.geometry.attributes.position as THREE.BufferAttribute;
+      assert.ok(pos && pos.count > 0, 'every mesh must have non-empty position attribute');
+      totalVerts += pos.count;
+      for (let i = 0; i < pos.count; i++) {
+        assert.ok(
+          Number.isFinite(pos.getX(i)) && Number.isFinite(pos.getY(i)) && Number.isFinite(pos.getZ(i)),
+          'every sculpted vertex must be finite',
+        );
+      }
+    }
+  });
+  assert.equal(boxCount, 0, 'TempestView must use zero raw BoxGeometry blocks');
+  assert.ok(totalVerts >= 3000, `TempestView should have high-detail sculpted vertices (got ${totalVerts})`);
+
+  // Verify full multi-joint skeletal hierarchy exists
+  const requiredJoints = [
+    'pelvis', 'spine', 'chest', 'neck', 'head',
+    'pauldronL', 'pauldronR',
+    'shoulderL', 'elbowL', 'wristL',
+    'shoulderR', 'elbowR', 'wristR', 'weaponMount',
+    'hipL', 'kneeL', 'ankleL',
+    'hipR', 'kneeR', 'ankleR',
+    'tassetL', 'tassetR', 'tassetFront',
+    'cape1', 'cape2', 'cape3',
+  ];
+  for (const name of requiredJoints) {
+    assert.ok(view.group.getObjectByName(name), `missing articulated joint "${name}"`);
+  }
+
+  const kneeL = view.group.getObjectByName('kneeL')!;
+  const kneeR = view.group.getObjectByName('kneeR')!;
+  const elbowL = view.group.getObjectByName('elbowL')!;
+  const elbowR = view.group.getObjectByName('elbowR')!;
+  const cape3 = view.group.getObjectByName('cape3')!;
+
+  // Settle into idle predatory crouched spear-guard (atkState = 0)
+  view.sync(true, 101, 1, 0, 0, 0, 0, 0, 6800, 6800);
+  let t = 0;
+  for (let i = 0; i < 20; i++) {
+    t += 0.05;
+    view.update(0.05, t);
+  }
+  assert.ok(kneeL.rotation.x > 0.30, `idle stance must visibly bend left knee (got ${kneeL.rotation.x.toFixed(3)})`);
+  assert.ok(kneeR.rotation.x > 0.22, `idle stance must visibly bend right knee (got ${kneeR.rotation.x.toFixed(3)})`);
+  assert.ok(elbowR.rotation.x < -0.60, `idle stance must bend weapon elbow in spear guard (got ${elbowR.rotation.x.toFixed(3)})`);
+  assert.ok(elbowL.rotation.x < -0.60, `idle stance must bend off-hand elbow (got ${elbowL.rotation.x.toFixed(3)})`);
+  assert.ok(cape3.rotation.x > 0.01, `3-segment storm cape must articulate dynamically (got ${cape3.rotation.x.toFixed(3)})`);
+
+  // Verify live WeaponTrailRibbon emits during spinning halberd sweep (atkState = 2)
+  view.sync(true, 101, 1, 2, 0, 0, 0, 0, 6800, 6800);
+  for (let i = 0; i < 8; i++) {
+    t += 0.04;
+    view.update(0.04, t);
+  }
+  assert.equal(trailMesh.visible, true, 'WeaponTrailRibbon must become visible during active halberd sweep');
+  assert.ok(trailMesh.geometry.drawRange.count > 0, 'WeaponTrailRibbon drawRange must be populated during active swing');
+
+  // Verify Phase-2 Ascension (atkState = 4) iconic asymmetric hovering pose (tucked left knee vs extended right leg)
+  view.sync(true, 101, 2, 4, 0, 0, 0, 0, 3000, 6800);
+  for (let i = 0; i < 20; i++) {
+    t += 0.05;
+    view.update(0.05, t);
+  }
+  assert.ok(
+    kneeL.rotation.x > 1.0 && kneeL.rotation.x > kneeR.rotation.x + 0.6,
+    `Phase-2 ascension must tuck left knee sharply high vs right leg (kneeL=${kneeL.rotation.x.toFixed(2)}, kneeR=${kneeR.rotation.x.toFixed(2)})`,
+  );
+
+  // Verify hide() clears trail ribbon and dispose() frees scene resources cleanly
+  view.hide();
+  assert.equal(trailMesh.visible, false, 'hide() must clear and hide WeaponTrailRibbon');
+  assert.equal(trailMesh.geometry.drawRange.count, 0, 'hide() must reset WeaponTrailRibbon drawRange to 0');
+
+  view.dispose();
+  assert.equal(scene.children.length, 0, 'dispose() must remove both TempestView group and WeaponTrailRibbon from scene');
 });
 
 test('DomainShift domainId = 2 (Tempest Eye) 5.2s cutscene, skyward throw, persistent vortex, camera, & atmosphere', () => {

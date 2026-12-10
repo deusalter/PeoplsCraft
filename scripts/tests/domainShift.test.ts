@@ -289,23 +289,67 @@ test('MoonswordView activates on sync, animates all atkState poses (0..5) & Phas
     `Phase-2 levitation (atkState 4, y=${stateY[4].toFixed(2)}) must rise clearly above idle (y=${stateY[0].toFixed(2)})`,
   );
 
-  // Verify Phase-2 crimson overdrive shifts HDR materials to high red > blue intensity
+  // Verify Phase-2 crimson overdrive shifts HDR materials to crimson (r > b * 2.0) while strictly clamped <= 2.2
   view.sync(true, 77, 2, 4, 14, 64, -16, 0.7, 150, 500);
   for (let i = 0; i < 12; i++) {
     time += 0.05;
     view.update(0.05, time);
   }
   let foundCrimsonOverdrive = false;
+  let maxEmissive = 0;
+  let boxGeoCount = 0;
+  let meshCount = 0;
   view.group.traverse((obj) => {
-    if (obj instanceof THREE.Mesh && obj.material instanceof THREE.MeshBasicMaterial && obj.material.toneMapped === false) {
-      if (obj.material.color.r > 4.5 && obj.material.color.r > obj.material.color.b * 1.8) {
-        foundCrimsonOverdrive = true;
+    if (obj instanceof THREE.Mesh) {
+      meshCount++;
+      if (obj.geometry instanceof THREE.BoxGeometry) boxGeoCount++;
+      if (obj.material instanceof THREE.MeshBasicMaterial && obj.material.toneMapped === false) {
+        const c = obj.material.color;
+        maxEmissive = Math.max(maxEmissive, c.r, c.g, c.b);
+        if (c.r > 1.8 && c.r > c.b * 2.0) {
+          foundCrimsonOverdrive = true;
+        }
       }
     }
   });
-  assert.equal(foundCrimsonOverdrive, true, 'Phase 2 must drive HDR blade/halo materials into molten crimson overdrive');
+  assert.equal(boxGeoCount, 0, 'MoonswordView must contain zero raw BoxGeometry box-man anatomy');
+  assert.ok(meshCount >= 40, `MoonswordView must have rich sculpted multi-piece geometry (got ${meshCount} meshes)`);
+  assert.equal(foundCrimsonOverdrive, true, 'Phase 2 must drive HDR blade/halo/visor materials into molten crimson overdrive');
+  assert.ok(maxEmissive <= 2.201, `Phase 2 HDR emissives must stay clamped <= 2.2 to prevent bloom white-out (got ${maxEmissive.toFixed(2)})`);
+
+  // Verify asymmetric Phase-2 levitation knee tuck (no stiff T-pose!)
+  assert.ok(view.skel.kneeL.rotation.x > 0.9, `Phase-2 levitation must tuck left knee sharply (got ${view.skel.kneeL.rotation.x.toFixed(2)})`);
+  assert.ok(view.skel.elbowR.rotation.x < -0.45, `Phase-2 levitation must bend sword elbow dramatically (got ${view.skel.elbowR.rotation.x.toFixed(2)})`);
+
+  // Verify coiled idle combat stance (bent knees + bent sword elbow)
+  view.sync(true, 77, 1, 0, 14, 64, -16, 0.7, 450, 500);
+  for (let i = 0; i < 14; i++) {
+    time += 0.05;
+    view.update(0.05, time, { x: 14, y: 64, z: -16, yaw: 0.7 });
+  }
+  assert.ok(view.skel.kneeL.rotation.x > 0.25, `Idle stance must bend left knee (got ${view.skel.kneeL.rotation.x.toFixed(2)})`);
+  assert.ok(view.skel.kneeR.rotation.x > 0.20, `Idle stance must bend right knee (got ${view.skel.kneeR.rotation.x.toFixed(2)})`);
+  assert.ok(view.skel.elbowR.rotation.x < -0.55, `Idle stance must bend sword elbow (got ${view.skel.elbowR.rotation.x.toFixed(2)})`);
+
+  // Verify live WeaponTrailRibbon emits during active spin/slash frames & clears on hide()
+  view.sync(true, 77, 2, 3, 14, 64, -16, 0.7, 200, 500);
+  for (let i = 0; i < 6; i++) {
+    time += 0.03;
+    view.update(0.03, time, { x: 14, y: 64, z: -16, yaw: 0.7 });
+  }
+  const trailMesh = scene.children.find((c) => c !== view.group && c instanceof THREE.Mesh) as THREE.Mesh | undefined;
+  assert.ok(trailMesh, 'WeaponTrailRibbon mesh must be added to scene');
+  assert.equal(trailMesh.visible, true, 'WeaponTrailRibbon must actively emit during cross-slash spin');
+
+  // Explicit hide() cleanly deactivates, hides rig, and clears trail ribbon
+  view.hide();
+  assert.equal(view.active, false);
+  assert.equal(view.mobId, -1);
+  assert.equal(view.group.visible, false);
+  assert.equal(trailMesh.visible, false, 'hide() must clear WeaponTrailRibbon');
 
   // Deactivate on sync(false, ...)
+  view.sync(true, 77, 1, 0, 14, 64, -16, 0.7, 450, 500);
   view.sync(false, -1, 1, 0, 0, 0, 0, 0, 0, 1);
   assert.equal(view.active, false);
   assert.equal(view.mobId, -1);
@@ -316,4 +360,5 @@ test('MoonswordView activates on sync, animates all atkState poses (0..5) & Phas
 
   view.dispose();
   assert.equal(scene.children.includes(view.group), false);
+  assert.equal(scene.children.includes(trailMesh), false, 'dispose() must remove WeaponTrailRibbon from scene');
 });
