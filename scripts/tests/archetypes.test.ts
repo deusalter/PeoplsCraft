@@ -76,8 +76,8 @@ function setupSim(wallX?: number) {
   return { sim, p, realm: sim.realms[0], fx };
 }
 
-test('all 14 signature weapon archetypes exist as craftable weapons with recipes', () => {
-  assert.equal(ARCHETYPE_LIST.length, 14);
+test('all 18 signature weapon archetypes exist as craftable weapons with recipes', () => {
+  assert.equal(ARCHETYPE_LIST.length, 18);
   for (const a of ARCHETYPE_LIST) {
     const d = item(a.key);
     assert.ok(d.weapon, `${a.key} must be a weapon`);
@@ -254,4 +254,35 @@ test('3-hit melee combo cadence advances comboStep and deals 1.25x finisher dama
   assert.equal(p.comboStep, 2);
   const d3 = hp2 - dummy.hp;
   assert.ok(d3 > d1 * 1.05, `beat 3 finisher (${d3}) should out-damage beat 1 (${d1})`);
+});
+
+test('Grand Endgame Apex Fusions fire multi-mechanic attacks (ricochet fan, vortex+chain nova, healing lash)', () => {
+  const { sim, p, realm } = setupSim(7);
+  // Sky-Weaver Greatbow: 5 wall-ricocheting prismray bolts from 1 arrow
+  p.inv.slots[0] = { k: 'sky_weaver_bow', n: 1 };
+  p.inv.slots[1] = { k: 'prism_arrow', n: 5 };
+  p.inv.sel = 0; p.stats.recompute(p.inv);
+  assert.equal(fire(sim, p, 1.5, 12.2, 0.5, 1, 0, 0), 1);
+  assert.equal(realm.proj.alive, 5, 'Sky-Weaver Greatbow must fire 5 prism bolts');
+  assert.ok(realm.proj.list.filter((q) => q.active).every((q) => q.bounces === 2), 'each bolt must have 2 wall ricochets');
+  realm.proj.clear();
+
+  // Astral Nova Conduit: vortex pull + chain lightning in one shot
+  p.inv.slots[0] = { k: 'nova_conduit', n: 1 };
+  p.inv.sel = 0; p.stats.recompute(p.inv);
+  const n1 = realm.mobs.spawn('stonegnawer', 0.5, 11, -5.0)!;
+  const n2 = realm.mobs.spawn('stonegnawer', 4.5, 11, -5.0)!;
+  n1.hp = n1.maxHp = 500; n2.hp = n2.maxHp = 500;
+  assert.equal(fire(sim, p, 0.5, 11.8, 0.5, 0, -0.04, -1), 1);
+  for (let i = 0; i < 20; i++) realm.proj.tick(STEP);
+  assert.ok(n2.hp < 500, 'Astral Nova Conduit must chain lightning and vortex-splash nearby foes');
+
+  // Sovereign Lash: marks target for +75% minion bonus, launches twin cairn stars, and heals bearer
+  p.inv.slots[0] = { k: 'sovereign_lash', n: 1 };
+  p.inv.sel = 0; p.stats.recompute(p.inv);
+  p.stats.hp = 60;
+  assert.equal(attack(sim, p, n1.id, 0, -1), true);
+  assert.equal(n1.markBonus, 0.75);
+  assert.ok(p.stats.hp > 60, 'Sovereign Lash must siphon heal on mark');
+  assert.ok(realm.proj.alive >= 2, 'Sovereign Lash must launch twin cairnstar waves');
 });

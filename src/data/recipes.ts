@@ -110,6 +110,7 @@ loose('prismglass_wings', 1, 'tinker', ['stormplume_wings', 1], ['prism_heart', 
 loose('solar_cairn_wings', 1, 'tinker', ['prismglass_wings', 1], ['cairn_heart', 1], ['eclipse_bar', 4], ['moon_sliver', 4]);
 loose('grit_sash', 1, 'tinker', ['hide', 4], ['ember_dust', 4], ['gold_bar', 2]);
 loose('eclipse_veil', 1, 'tinker', ['grit_sash', 1], ['shadow_cloak', 1], ['eclipse_bar', 3], ['moon_sliver', 4]);
+loose('prism_blink', 1, 'tinker', ['eclipse_veil', 1], ['prism_heart', 1], ['prism_bar', 3]);
 loose('root_tether', 1, 'tinker', ['heartroot', 1], ['fiber', 6], ['iron_bar', 3]);
 loose('prism_tether', 1, 'tinker', ['root_tether', 1], ['aether_bar', 4], ['shard', 4], ['weave', 3]);
 // ---- signature weapon archetypes & relic fusions ----
@@ -138,6 +139,11 @@ loose('ash_pyre_charm', 1, 'tinker', ['maw_fang', 1], ['ash_token', 4], ['cinder
 loose('ward_aegis_blade', 1, 'tinker', ['lumenite_sword', 1], ['warden_sigil', 1], ['gold_bar', 4]);
 loose('ash_cinder_bow', 1, 'tinker', ['cinder_bow', 1], ['scorched_core', 1], ['ash_token', 4]);
 loose('town_pylon', 1, 'tinker', ['lumenite_block', 1], ['gold_bar', 4], ['mana_crystal', 4], ['stone_bricks', 4]);
+// ---- grand endgame apex fusion weapons ----
+loose('world_breaker', 1, 'tinker', ['solstice_halberd', 1], ['ward_aegis_blade', 1], ['cairn_heart', 1], ['elder_knight_remains', 1]);
+loose('sky_weaver_bow', 1, 'tinker', ['lunar_longbow', 1], ['prism_crossbow', 1], ['ash_cinder_bow', 1], ['cairn_heart', 1]);
+loose('nova_conduit', 1, 'tinker', ['prism_star_focus', 1], ['spore_well_staff', 1], ['tempest_arc_focus', 1]);
+loose('sovereign_lash', 1, 'tinker', ['prism_lash', 1], ['cairn_heart', 1], ['sovereign_light', 1]);
 
 // ---- tier gear ----
 const HELM = ['MMM', 'M M'], CHEST = ['M M', 'MMM', 'MMM'], LEGS = ['MMM', 'M M', 'M M'];

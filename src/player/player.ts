@@ -24,7 +24,7 @@ export class Player extends PlayerBody {
     this.moveAmt += ((moving ? Math.min(1, this.hsVis / WALK) : 0) - this.moveAmt) * Math.min(1, dt * 9);
     // stride phase follows distance actually walked, interpolated like the position, so footfalls land on the dip
     this.bob = (this.walkDist - (1 - a) * this.lastMoved) * Math.PI / STRIDE;
-    this.eye += ((this.sneaking ? 1.42 : 1.62) - this.eye) * Math.min(1, dt * 14);
+    this.eye += ((this.slideT > 0 ? 1.1 : this.sneaking ? 1.42 : 1.62) - this.eye) * Math.min(1, dt * 16);
     // landing dip: a damped spring kicked by the impact, so the view sinks and recovers instead of popping down
     const h = Math.min(dt, 1 / 30);
     this.dipV += (-220 * this.landDip - 22 * this.dipV) * h; this.landDip += this.dipV * h;
@@ -43,8 +43,9 @@ export class Player extends PlayerBody {
       ry = sh * 0.04 * (this.shakeN(t2, 2) + 0.5 * this.shakeN(t2 * 2.1, 12));
       rr = sh * 0.05 * (this.shakeN(t3, 3) + 0.5 * this.shakeN(t3 * 2.1, 13));
     }
-    cam.rotation.set(this.pitch + rp, this.yaw + ry, cb * 0.006 * amt + rr, 'YXZ');
-    const target = baseFov * (this.sprinting && this.stall < 0.25 && !this.inWater ? 1.11 : 1) * (this.flying && this.sprinting ? 1.08 : 1) * (this.diving ? 1.18 : this.dashT > 0 ? 1.14 : this.hook ? 1.12 : this.gliding === 2 ? 1.06 : 1) * (this.headInWater ? 0.94 : 1);
+    const slideRoll = this.slideT > 0 ? 0.065 * Math.min(1, this.slideT / 0.25) : 0;
+    cam.rotation.set(this.pitch + rp, this.yaw + ry, cb * 0.006 * amt + rr + slideRoll, 'YXZ');
+    const target = baseFov * (this.sprinting && this.stall < 0.25 && !this.inWater ? 1.11 : 1) * (this.flying && this.sprinting ? 1.08 : 1) * (this.diving ? 1.18 : this.dashT > 0 ? 1.14 : this.hook ? 1.12 : this.slideT > 0 ? 1.09 : this.gliding === 2 ? 1.06 : 1) * (this.headInWater ? 0.94 : 1);
     this.fov += (target - this.fov) * Math.min(1, dt * 8);
     if (Math.abs(cam.fov - this.fov) > 0.01) { cam.fov = this.fov; cam.updateProjectionMatrix(); }
   }

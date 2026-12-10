@@ -26,6 +26,7 @@ export interface DashSpec {
   cd: number;            // cooldown (seconds)
   iframe: number;        // invulnerability window on dash start (seconds)
   color: number;         // dash streak particle colour
+  decoy?: boolean;       // leaves a 2.2s crystal decoy pulling hostile aggro
 }
 
 export interface GrappleSpec {
@@ -68,6 +69,7 @@ export const WING_LIST: readonly WingSpec[] = [
 export const DASH_LIST: readonly DashSpec[] = [
   { key: 'grit_sash', tier: 1, speed: 17, dur: 0.19, cd: 1.35, iframe: 0.22, color: 0xf6b83a },
   { key: 'eclipse_veil', tier: 2, speed: 22, dur: 0.22, cd: 0.9, iframe: 0.3, color: 0xc07bff },
+  { key: 'prism_blink', tier: 3, speed: 24, dur: 0.24, cd: 0.8, iframe: 0.35, color: 0xf6a0f0, decoy: true },
 ];
 
 export const GRAPPLE_LIST: readonly GrappleSpec[] = [

@@ -455,6 +455,7 @@ export function attack(sim: Sim, p: SimPlayer, mobId: number, dx: number, dz: nu
     // Summoner command whip mark: focuses all active minions onto the struck foe with bonus damage
     if (arch.mark && m.active && m.def.hostile) {
       m.markBy = p.id; m.markT = arch.mark.sec; m.markBonus = arch.mark.bonus;
+      if (arch.mark.heal) { st.heal(arch.mark.heal); p.statsDirty = true; }
       realm.burst(BURST.puff, m.x, m.y + m.h * 0.65, m.z, 12, arch.mark.color);
       realm.sound('whip', 0.85, 1.05, m.x, m.y + m.h * 0.6, m.z);
     }

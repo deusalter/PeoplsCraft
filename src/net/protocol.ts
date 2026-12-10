@@ -114,7 +114,7 @@ export const PF_GROUND = 1, PF_SPRINT = 2, PF_SNEAK = 4, PF_FLY = 8, PF_WATER = 
 export const MF_GROUND = 1, MF_HURT = 2, MF_ATK = 4, MF_FLEE = 8, MF_BOSS = 16, MF_TP = 32, MF_TALK = 64, MF_FRESH = 128;
 /** Movement message, flags (u16). */
 export const MV_GROUND = 1, MV_SPRINT = 2, MV_SNEAK = 4, MV_FLY = 8, MV_WATER = 16, MV_HEAD_WATER = 32, MV_LAVA = 64, MV_JUMPED = 128,
-  MV_USING = 0x100, MV_UI = 0x200, MV_GLIDE = 0x400, MV_DASH = 0x800, MV_HOOK = 0x1000, MV_SLAM = 0x2000, MV_LAUNCH = 0x4000;
+  MV_USING = 0x100, MV_UI = 0x200, MV_GLIDE = 0x400, MV_DASH = 0x800, MV_HOOK = 0x1000, MV_SLAM = 0x2000, MV_LAUNCH = 0x4000, MV_PARRY = 0x8000;
 /** `ps` flags. */
 export const PS_PLAYER = 1;
 /** A creature counts as fresh (it scales in) and a player as hurt (it flashes) for this long, in seconds. */

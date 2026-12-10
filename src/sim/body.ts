@@ -37,6 +37,12 @@ export class PlayerBody implements Body {
   diving = false; diveH = 0; slammed = 0;
   /** Updraft launch pad single-tick edge flag and re-trigger cooldown. */
   launched = false; launchCd = 0;
+  /** Innate ledge-mantle single-tick edge flag and cooldown. */
+  mantled = false; mantleCd = 0;
+  /** Downhill / sprint power-slide timer, cooldown, direction, and single-tick edge flag. */
+  slideT = 0; slideCd = 0; slideDx = 0; slideDz = 0; slid = false;
+  /** Timed melee parry stance timer, cooldown, and single-tick trigger edge (`KeyG`). */
+  parryT = 0; parryCd = 0; parried = false;
   /** False while worn gear will not let the body sprint (docs/rpg/DESIGN.md 4.2, `oldGait`): a sprint is read as a walk. */
   canSprint = true;
   frozen = false;
@@ -60,6 +66,8 @@ export class PlayerBody implements Body {
     this.hspeed = this.lastMoved = this.stall = this.coyote = this.jumpBuf = this.hop = this.landDip = this.dipV = 0;
     this.gliding = 0; this.dashT = 0; this.dashed = false; this.hook = null; this.hooked = false; this.hookReleased = false;
     this.diving = false; this.diveH = 0; this.slammed = 0; this.launched = false; this.launchCd = 0;
+    this.mantled = false; this.mantleCd = 0; this.slideT = 0; this.slideCd = 0; this.slid = false;
+    this.parryT = 0; this.parryCd = 0; this.parried = false;
   }
 
   /** Attempt to fire or release the equipped grappling hook toward the current view direction. */
@@ -85,11 +93,15 @@ export class PlayerBody implements Body {
 
   tick(dt: number, input: InputState, w: VoxelRead, time: number): void {
     this.px = this.x; this.py = this.y; this.pz = this.z;
-    this.landed = 0; this.lastMoved = 0; this.dashed = false; this.hooked = false; this.hookReleased = false; this.slammed = 0; this.launched = false;
+    this.landed = 0; this.lastMoved = 0; this.dashed = false; this.hooked = false; this.hookReleased = false; this.slammed = 0; this.launched = false; this.mantled = false; this.slid = false; this.parried = false;
     if (this.dashCd > 0) this.dashCd = Math.max(0, this.dashCd - dt);
     if (this.hookCd > 0) this.hookCd = Math.max(0, this.hookCd - dt);
     if (this.launchCd > 0) this.launchCd = Math.max(0, this.launchCd - dt);
-    if (this.frozen) { this.vx = this.vz = this.kbx = this.kbz = this.hspeed = 0; this.sprinting = false; this.gliding = 0; this.dashT = 0; this.hook = null; this.diving = false; this.diveH = 0; return; }
+    if (this.mantleCd > 0) this.mantleCd = Math.max(0, this.mantleCd - dt);
+    if (this.slideCd > 0) this.slideCd = Math.max(0, this.slideCd - dt);
+    if (this.parryT > 0) this.parryT = Math.max(0, this.parryT - dt);
+    if (this.parryCd > 0) this.parryCd = Math.max(0, this.parryCd - dt);
+    if (this.frozen) { this.vx = this.vz = this.kbx = this.kbz = this.hspeed = 0; this.sprinting = false; this.gliding = 0; this.dashT = 0; this.hook = null; this.diving = false; this.diveH = 0; this.slideT = 0; this.parryT = 0; return; }
     if (!w.ready(Math.floor(this.x), Math.floor(this.z))) { this.hspeed = 0; return; }
 
     const f = (input.down('KeyW') ? 1 : 0) - (input.down('KeyS') ? 1 : 0), s = (input.down('KeyD') ? 1 : 0) - (input.down('KeyA') ? 1 : 0);
@@ -110,10 +122,17 @@ export class PlayerBody implements Body {
     const fluid = this.inWater || this.inLava;
 
     // sprint: hold R or Ctrl, or double-tap W (R is the browser-safe one: Ctrl+W closes the tab)
+    const wasSprinting = this.sprinting;
     if (input.hit('KeyW')) { if (time - this.lastW < 0.28) this.sprinting = true; this.lastW = time; }
     if ((ctrl || input.down('KeyR')) && f > 0) this.sprinting = true;
-    this.sneaking = shift && !this.flying;
-    if (f <= 0 || this.sneaking || !this.canSprint) this.sprinting = false;
+    const shiftTap = input.hit('ShiftLeft') || input.hit('ShiftRight');
+    // Sprint Power-Slide: tap Shift while sprinting on ground to burst-slide low along terrain/slopes
+    if (shiftTap && wasSprinting && this.onGround && !fluid && !this.flying && !this.hook && this.hspeed > 4.6 && this.slideCd <= 0) {
+      this.slideDx = wl > 0 ? wx : -sy; this.slideDz = wl > 0 ? wz : -cy;
+      this.slideT = 0.48; this.slideCd = 0.85; this.slid = true;
+    }
+    this.sneaking = (shift || this.slideT > 0) && !this.flying;
+    if (f <= 0 || (shift && this.slideT <= 0) || !this.canSprint) this.sprinting = false;
 
     // double-tap Space takes off and lands when flight is allowed
     if (this.canFly && tap) {
@@ -136,6 +155,11 @@ export class PlayerBody implements Body {
     // ---- Grappling hook trigger (KeyF) & reel physics ----
     if (!this.grapple) this.hook = null;
     if (input.hit('KeyF') && this.grapple) { this.diving = false; this.diveH = 0; this.toggleGrapple(w); }
+
+    // ---- Timed Melee Parry stance (`KeyG`) ----
+    if (input.hit('KeyG') && this.parryCd <= 0 && !this.hook) {
+      this.parryT = 0.35; this.parryCd = 1.2; this.parried = true;
+    }
 
     // ---- Meteor Dive-Slam trigger (KeyX while airborne with equipped wings) ----
     if (input.hit('KeyX') && this.wing && !this.onGround && !fluid && !this.hook && !this.diving) {
@@ -198,8 +222,15 @@ export class PlayerBody implements Body {
     const k = Math.min(1, accel * dt);
     if (this.dashT > 0 && this.dash) {
       this.dashT = Math.max(0, this.dashT - dt);
+      this.slideT = 0;
       this.vx = this.dashDx * this.dash.speed; this.vz = this.dashDz * this.dash.speed;
+    } else if (this.slideT > 0 && !fluid) {
+      this.slideT = Math.max(0, this.slideT - dt);
+      const slideSp = 7.2 * this.moveMult * (0.68 + 0.32 * (this.slideT / 0.48));
+      this.vx = this.slideDx * slideSp; this.vz = this.slideDz * slideSp;
+      if (!this.onGround && this.vy < -2) this.slideT = Math.min(0.42, this.slideT + dt * 0.6); // preserve downhill slope slide
     } else {
+      this.slideT = 0;
       this.vx += (wx * speed - this.vx) * k; this.vz += (wz * speed - this.vz) * k;
     }
 
@@ -260,8 +291,11 @@ export class PlayerBody implements Body {
           && boxFree(w, this.x - hw, this.y + this.h, this.z - hw, this.x + hw, this.y + this.h + 1.2, this.z + hw);
       }
       if ((jump || auto || this.jumpBuf > 0) && this.coyote > 0 && this.jumpCd <= 0) {
+        const wasSliding = this.slideT > 0;
+        this.slideT = 0;
         this.vy = JUMP_V * this.jumpMult; this.jumpCd = 0.12; this.onGround = false; this.coyote = 0; this.jumpBuf = 0; this.jumps++;
-        if (this.sprinting && !auto) { this.vx += wx * 1.2; this.vz += wz * 1.2; }
+        if (wasSliding) { this.vx += this.slideDx * 1.4; this.vz += this.slideDz * 1.4; }
+        else if (this.sprinting && !auto) { this.vx += wx * 1.2; this.vz += wz * 1.2; }
         this.gliding = 0;
       } else if (tap && !this.onGround && this.jumpsLeft > 0 && this.vy < 6) {
         this.vy = JUMP_V * 0.92 * this.jumpMult; this.jumpsLeft--; this.fallPeak = this.y; this.jumpBuf = 0; this.jumps++;
@@ -292,12 +326,25 @@ export class PlayerBody implements Body {
         this.gliding = 0;
         if (this.dashT > 0) this.vy = Math.max(this.vy, -1.5);
       }
+      // Innate Ledge-Mantle / Vault: pushing into a 1..2 block lip while airborne + holding Space vaults smoothly over it
+      if (!this.onGround && !this.diving && !this.hook && this.mantleCd <= 0 && jump && wl > 0 && this.hitH && this.vy > -8 && this.vy < 4.5) {
+        const ax = this.x + wx * 0.5, az = this.z + wz * 0.5, hw = this.hw;
+        const lipY = Math.floor(this.y + 1.45) + 1;
+        if (lipY - this.y >= 0.45 && lipY - this.y <= 1.85
+          && !boxFree(w, ax - hw, lipY - 0.85, az - hw, ax + hw, lipY - 0.1, az + hw)
+          && boxFree(w, ax - hw, lipY + 0.01, az - hw, ax + hw, lipY + 0.01 + this.h, az + hw)
+          && boxFree(w, this.x - hw, this.y + this.h, this.z - hw, this.x + hw, lipY + this.h, this.z + hw)) {
+          this.vy = Math.max(this.vy, 7.6);
+          this.vx = wx * 3.8; this.vz = wz * 3.8;
+          this.mantled = true; this.mantleCd = 0.45; this.fallPeak = this.y; this.gliding = 0;
+        }
+      }
     }
     this.wasFluid = fluid;
 
     let dx = (this.vx + this.kbx) * dt, dz = (this.vz + this.kbz) * dt;
     const kd = Math.max(0, 1 - 6 * dt); this.kbx *= kd; this.kbz *= kd;
-    if (this.sneaking && this.onGround) {
+    if (this.sneaking && this.onGround && this.slideT <= 0) {
       // refuse to walk off ledges
       const st = 0.05, b = this, gx = dx, gz = dz;
       while (dx !== 0 && boxFree(w, b.x - b.hw + dx, b.y - 0.6, b.z - b.hw, b.x + b.hw + dx, b.y, b.z + b.hw)) dx = Math.abs(dx) <= st ? 0 : dx - Math.sign(dx) * st;

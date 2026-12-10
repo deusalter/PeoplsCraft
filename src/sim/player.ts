@@ -9,6 +9,7 @@ import { inFight } from './known';
 import { dawnPoints, knockMul, takenMul, tickSkills } from './skills';
 import { isNight } from './clock';
 import { endDig, endWindow } from './actions';
+import { BURST } from './fx';
 import { PlayerBody } from './body';
 import { Inventory } from './inventory';
 import type { Mob } from './mobs';
@@ -71,6 +72,8 @@ export interface SimPlayer {
   wingFuel: number; gliding: boolean; dashIframeTick: number; dashCdTick: number; slamCdTick: number; launchTick: number;
   /** 3-hit melee combo step (0 -> 1 -> 2 finisher) and tick of the last melee hit. */
   comboStep: 0 | 1 | 2; comboTick: number;
+  /** Server-validated timed parry window end tick and cooldown tick (`KeyG` / `MV_PARRY`). */
+  parryTick: number; parryCdTick: number;
   /** The client has a window of any kind open. */
   uiOpen: boolean;
   /** The client says it is eating, drinking or drawing a bow (move flag bit 8); other players see the pose. */
@@ -114,7 +117,7 @@ export function newPlayer(id: string, slot: number, name: string, local: boolean
     loading: true, clientReady: false, arriving: -1, pendingBed: false, retCheck: false, tp: 0, sleeping: false, sleepAt: null, embedded: null,
     recallT: 0, hazardT: 0, fullT: 0, portalT: 0, portalArmed: true, actCredit: 0, useCredit: 0, digCredit: 0, dig: null,
     fallPeak: 0, grounded: false, speedBudget: 0, moveSeq: 0, lastMoveTick: 0, moveOkTick: 0, riseY: 0, riseTick: -1e9, airJumps: 0,
-    wingFuel: 0, gliding: false, dashIframeTick: -1e9, dashCdTick: -1e9, slamCdTick: -1e9, launchTick: -1e9, comboStep: 0, comboTick: -1e9, uiOpen: false, usingItem: false, swingSeq: 0, hurtTick: -1e9, rtt: 0,
+    wingFuel: 0, gliding: false, dashIframeTick: -1e9, dashCdTick: -1e9, slamCdTick: -1e9, launchTick: -1e9, comboStep: 0, comboTick: -1e9, parryTick: -1e9, parryCdTick: -1e9, uiOpen: false, usingItem: false, swingSeq: 0, hurtTick: -1e9, rtt: 0,
     ackSeq: 0, rngSeed: 0, invDirty: false, statsDirty: false, window: null, fresh: true, deadOnJoin: false, arriveMsg: '', stillT: 0, fightT: -1e9,
   };
 }
@@ -154,6 +157,21 @@ export function gainXp(sim: Sim, p: SimPlayer, n: number): void {
 export function hurtPlayer(sim: Sim, p: SimPlayer, dmg: number, fx: number, fz: number, cause: string, from: Mob | null = null, knock = 6, kind: HarmKind = 'edge'): number {
   const b = p.body, st = p.stats;
   if (p.modes.god || p.modes.creative || st.dead || !active(p)) return 0;
+  // Server-verified timed melee parry negates the blow, restores Arm, and reflects 150% counter-damage + stagger
+  if (sim.tick <= p.parryTick && kind !== 'fall' && kind !== 'sun') {
+    p.parryTick = -1e9;
+    st.mana = Math.min(st.maxMana, st.mana + st.maxMana * 0.25);
+    p.statsDirty = true;
+    const realm = sim.realms[p.dim];
+    realm.floater(b.x, b.y + 2.1, b.z, tx('hud:dodged'), '#ffe27a', true);
+    realm.burst(BURST.puff, b.x, b.y + 1.1, b.z, 18, 0xffe27a);
+    realm.sound('crit', 0.9, 1.35, b.x, b.y + 1.1, b.z);
+    sim.sink.emit({ p: p.slot }, ['k', 0.26]);
+    if (from && from.active) {
+      realm.mobs.hurt(from, Math.max(12, dmg * 1.5), from.x - b.x || 0.1, from.z - b.z, 10, true, p, null, 'weight');
+    }
+    return 0;
+  }
   // Server-verified active dash i-frames dodge combat blows cleanly
   if (sim.tick <= p.dashIframeTick && kind !== 'fall' && kind !== 'sun') {
     sim.realms[p.dim].floater(b.x, b.y + 2, b.z, tx('hud:dodged'), '#9ad0ff', false);

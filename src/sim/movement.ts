@@ -2,7 +2,7 @@
 // the last position it believes and corrects the client when a move could not have happened. The
 // stream is also how the host knows a client is alive (stall), and the check lets a body that a
 // block has come to overlap walk out of it instead of pulling it back in for ever.
-import { BODY_Y_MAX, BODY_Y_MIN, MV_DASH, MV_FLY, MV_GLIDE, MV_HOOK, MV_JUMPED, MV_LAUNCH, MV_SLAM, MV_SNEAK, MV_SPRINT, MV_UI, MV_USING, XZ_MAX } from '../net/protocol';
+import { BODY_Y_MAX, BODY_Y_MIN, MV_DASH, MV_FLY, MV_GLIDE, MV_HOOK, MV_JUMPED, MV_LAUNCH, MV_PARRY, MV_SLAM, MV_SNEAK, MV_SPRINT, MV_UI, MV_USING, XZ_MAX } from '../net/protocol';
 import { decodeMove } from '../net/snapshot';
 import { B, T_LIQH, T_LIQUID } from '../data/blocks';
 import { item } from '../data/items';
@@ -60,6 +60,26 @@ export function handleMove(sim: Sim, p: SimPlayer, buf: DataView | ArrayBuffer):
     p.dashCdTick = tick + Math.max(1, Math.round((dash.cd * 0.8) / STEP));
     p.dashIframeTick = tick + Math.max(1, Math.round((dash.iframe + 0.08) / STEP));
     p.speedBudget = Math.max(p.speedBudget, dash.speed * dash.dur + 2.8);
+    // Prism-Blink decoy: spawn a shimmering 2.2s crystal decoy at departure point that pulls nearby hostile aggro
+    if (dash.decoy) {
+      const decoy = realm.mobs.spawn('m_shardling', b.x, b.y + 0.4, b.z);
+      if (decoy) {
+        decoy.owner = p.id; decoy.minionDmg = 0; decoy.decoyT = 2.2;
+        realm.burst(BURST.puff, b.x, b.y + 0.9, b.z, 18, dash.color);
+        for (let i = 0; i < realm.mobs.hi; i++) {
+          const q = realm.mobs.list[i];
+          if (q.active && q.def.hostile && !q.boss && Math.hypot(q.x - b.x, q.z - b.z) <= 14) q.tm = decoy;
+        }
+      }
+    }
+  }
+  // Server-verified timed melee parry window (`KeyG` / `MV_PARRY`)
+  if ((m.flags & MV_PARRY) !== 0 && tick >= p.parryCdTick) {
+    const held = p.inv.held(), wpn = held ? item(held.k).weapon : undefined;
+    if (!wpn || wpn.style === 'melee') {
+      p.parryTick = tick + 23;
+      p.parryCdTick = tick + 66;
+    }
   }
   const baseMs = maxSpeed(st, canFly);
   const ms = hooking ? Math.max(baseMs, grapple.pullSpeed * 1.15) : dashing && tick <= p.dashIframeTick ? Math.max(baseMs, dash.speed * 1.1) : baseMs;

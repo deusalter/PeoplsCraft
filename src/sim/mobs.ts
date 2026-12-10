@@ -83,6 +83,8 @@ export class Mob implements Body {
   shoal = 0;
   /** Summoner command whip mark: owner record id, seconds remaining, and bonus minion damage share. */
   markBy: string | null = null; markT = 0; markBonus = 0;
+  /** Prism-Blink crystal decoy remaining seconds (0 = normal creature). */
+  decoyT = 0;
 }
 
 export const POOL = 320;
@@ -297,6 +299,12 @@ export class MobSim {
       if (m.talk > 0) m.talk -= dt;
       if (m.tpT > 0) m.tpT -= dt;
       if (m.markT > 0) { m.markT -= dt; if (m.markT <= 0) { m.markBy = null; m.markBonus = 0; } }
+      if (m.decoyT > 0) {
+        m.decoyT -= dt;
+        if (m.decoyT <= 0) { realm.burst(BURST.puff, m.x, m.y + 0.5, m.z, 12, 0xf6a0f0); this.remove(m); continue; }
+        m.vx = m.vy = m.vz = 0; m.moving = 0; m.anim += dt * 6;
+        continue;
+      }
       // a feeder drawn off by a small feeder (1.6 t5) or by a held stone's sitter (11.2) closes on it as on a player
       const g = m.tm ?? m.ts ?? p;
       const dx = g ? g.x - m.x : 0, dz = g ? g.z - m.z : 0, dy = g ? g.y - m.y : 0, dist = g ? Math.hypot(dx, dz) : Infinity, d3 = Math.hypot(dist, dy);

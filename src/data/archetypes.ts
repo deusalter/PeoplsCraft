@@ -29,8 +29,8 @@ export interface WeaponArchetype {
   readonly vortex?: { readonly r: number; readonly pull: number; readonly dmgMul: number; readonly loose?: number; readonly color: number };
   /** Chain-lightning jumps on impact to nearby unhit hostiles. */
   readonly chain?: { readonly jumps: number; readonly r: number; readonly dmgMul: number };
-  /** Summoner command whip: marks target so owner's minions focus it for bonus damage. */
-  readonly mark?: { readonly sec: number; readonly bonus: number; readonly color: number };
+  /** Summoner command whip: marks target so owner's minions focus it for bonus damage (optional siphon heal). */
+  readonly mark?: { readonly sec: number; readonly bonus: number; readonly color: number; readonly heal?: number };
 }
 
 export const ARCHETYPE_LIST: readonly WeaponArchetype[] = [
@@ -104,6 +104,28 @@ export const ARCHETYPE_LIST: readonly WeaponArchetype[] = [
     key: 'ash_cinder_bow',
     fan: { count: 3, spread: 0.24, dmgMul: 0.65 },
     vortex: { r: 4.2, pull: 3.5, dmgMul: 0.45, color: 0xff7a2a },
+  },
+  // ---- Grand Endgame Apex Fusions (Era IV Multi-Biome Legendaries) ----
+  {
+    key: 'world_breaker',
+    cleaveR: 5.8, cleaveMul: 0.9, cleaveMax: 5,
+    wave: { proj: 'cairnstar', count: 3, spread: 0.32, dmgMul: 0.55, speed: 32, loose: 6, pierce: true },
+  },
+  {
+    key: 'sky_weaver_bow',
+    fan: { count: 5, spread: 0.32, dmgMul: 0.58 },
+    bounces: 2, bounceMul: 0.2,
+  },
+  {
+    key: 'nova_conduit',
+    vortex: { r: 7.0, pull: 10.5, dmgMul: 0.6, loose: 6, color: 0xffd27a },
+    chain: { jumps: 4, r: 9.0, dmgMul: 0.65 },
+  },
+  {
+    key: 'sovereign_lash',
+    cleaveR: 4.2, cleaveMul: 0.65, cleaveMax: 4,
+    wave: { proj: 'cairnstar', count: 2, spread: 0.2, dmgMul: 0.48, speed: 34, pierce: true },
+    mark: { sec: 8, bonus: 0.75, color: 0xffd27a, heal: 4 },
   },
 ];
 

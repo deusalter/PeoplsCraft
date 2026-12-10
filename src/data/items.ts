@@ -200,6 +200,7 @@ acc('prismglass_wings', 'Prismglass Wings', 'wings', 0xf6a0f0, 0x5ab8ff, 5, { no
 acc('solar_cairn_wings', 'Solar Cairn Wings', 'wings', 0xffd27a, 0xffffff, 6, { noFall: 1, speed: 0.22 });
 acc('grit_sash', 'Sand-Runner Sash', 'sash', 0xf6b83a, 0xa8703c, 2, { speed: 0.08 });
 acc('eclipse_veil', 'Eclipse Step Veil', 'sash', 0xc07bff, 0x2a1a40, 5, { speed: 0.14, dodge: 0.08 });
+acc('prism_blink', 'Prism-Blink Veil', 'sash', 0xf6a0f0, 0x5ab8ff, 5, { speed: 0.18, dodge: 0.12 });
 acc('root_tether', 'Root Tether', 'hook', 0x6ae05a, 0x8a5f3c, 2, { reach: 0.5 });
 acc('prism_tether', 'Prism Tether', 'hook', 0x5ab8ff, 0xf6a0f0, 4, { reach: 1.0 });
 // faction masterwork relics (Householders vs. Sand-Country)
@@ -252,6 +253,11 @@ add('thorn_lash', 'Thorn Lash', { t: 'whip', a: 0x6ae05a, b: 0x8a5f3c, c: 0x4fe6
 add('prism_lash', 'Prism Lash', { t: 'whip', a: 0xf6a0f0, b: 0xd86af6, c: 0xffffff }, { stack: 1, rarity: 5, tier: 9, weapon: { style: 'melee', dmg: 54, rate: 2.4, knock: 4, reach: 6.4 } });
 add('ward_aegis_blade', 'Wardkeeper Blade', { t: 'greatsword', a: 0x6ab8f6, b: 0xf4cb3a, c: 0xffffff }, { stack: 1, rarity: 4, tier: 6, weapon: { style: 'melee', dmg: 38, rate: 1.9, knock: 7, reach: 4.5 } });
 add('ash_cinder_bow', 'Ash-Pyre Bow', { t: 'greatbow', a: 0xff7a2a, b: 0x3a241c, c: 0xffe06a }, { stack: 1, rarity: 4, tier: 6, weapon: { style: 'ranged', dmg: 34, rate: 1.55, knock: 4, proj: 'ember', ammo: true, projSpeed: 42 } });
+// grand endgame apex fusion weapons
+add('world_breaker', 'World-Seam Cleaver', { t: 'greatsword', a: 0xffd27a, b: 0x6ab8f6, c: 0xffffff }, { stack: 1, rarity: 6, tier: 10, weapon: { style: 'melee', dmg: 108, rate: 1.95, knock: 10, reach: 5.8 } });
+add('sky_weaver_bow', 'Sky-Weaver Greatbow', { t: 'crossbow', a: 0xf6a0f0, b: 0xffd27a, c: 0xffffff }, { stack: 1, rarity: 6, tier: 10, weapon: { style: 'ranged', dmg: 76, rate: 1.75, knock: 5, proj: 'prismray', ammo: true, projSpeed: 58 } });
+add('nova_conduit', 'Astral Nova Conduit', { t: 'focus', a: 0xffd27a, b: 0x4ae6b8, c: 0xffffff }, { stack: 1, rarity: 6, tier: 10, weapon: { style: 'magic', dmg: 92, rate: 2.1, knock: 4, proj: 'cairnstar', mana: 20, projSpeed: 36 } });
+add('sovereign_lash', 'Sovereign Lash', { t: 'whip', a: 0xffd27a, b: 0xf6a0f0, c: 0xffffff }, { stack: 1, rarity: 6, tier: 10, weapon: { style: 'melee', dmg: 78, rate: 2.5, knock: 5, reach: 7.2 } });
 // found at the foot of a shaft (docs/world/play/plan.md A.2)
 add('cutter_saw', 'Steel Saw', { t: 'saw', a: 0xc8ccd4, b: 0x6a4a2a }, {
   stack: 1, rarity: 2, tool: { kind: 'axe', speed: 30, power: 1 }, weapon: { style: 'melee', dmg: 5, rate: 1.8, knock: 3 } });

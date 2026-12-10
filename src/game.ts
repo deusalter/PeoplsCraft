@@ -27,6 +27,7 @@ import { BoxBatch, Particles, makeItemMaterial } from './render/batches';
 import { Env, Gfx } from './render/gfx';
 import { GrappleView } from './render/grappleView';
 import { AfterimageView } from './render/afterimage';
+import { BeaconView } from './render/beaconView';
 import { UPDRAFT_COLOR } from './data/mobility';
 import { Icons } from './render/icons';
 import { ItemModels } from './render/itemModel';
@@ -92,7 +93,7 @@ export class Game {
   readonly gfx: Gfx; readonly pool: WorkerPool; readonly world: World; readonly input: Input;
   readonly player = new Player(); readonly interact: Interact; readonly debug: DebugOverlay; climate: Climate;
   readonly session: Session; readonly invc: InvClient; readonly blocks: BlockClient; readonly combat: Combat; readonly fx: FxPlay;
-  readonly particles = new Particles(); readonly boxes = new BoxBatch(); readonly grappleView = new GrappleView(); readonly afterimages = new AfterimageView(); readonly audio = new GameAudio();
+  readonly particles = new Particles(); readonly boxes = new BoxBatch(); readonly grappleView = new GrappleView(); readonly afterimages = new AfterimageView(); readonly beacons = new BeaconView(); readonly audio = new GameAudio();
   readonly ents: EntityStore;
   /** The mirrors of step 5 state (docs/rpg/DESIGN.md 0.7). */
   readonly rpg = new RpgMirror();
@@ -179,7 +180,7 @@ export class Game {
     this.world.vox.attach(s);
     this.invc = new InvClient(s, () => this.flags);
     this.invc.asks = () => this.rpg.asks;
-    this.gfx.scene.add(this.world.group, this.boxes.mesh, this.particles.mesh, this.grappleView.group, this.afterimages.group);
+    this.gfx.scene.add(this.world.group, this.boxes.mesh, this.particles.mesh, this.grappleView.group, this.afterimages.group, this.beacons.group);
     this.gfx.shadowCasters = this.world.group;
     this.gfx.boxCaster = this.boxes;
     this.input = new Input(canvas);
@@ -457,8 +458,8 @@ export class Game {
     p.autoJump = this.cfg.settings.autoJump; p.canFly = invc.modes.creative && this.cfg.settings.flyToggle;
     p.frozen = st.dead;
     p.tick(dt, inp, w, this.time);
-    // on landing, liquid edge, dash burst, dive-slam, updraft launch, or grapple latch/release the host hears at once; otherwise every MOVE_EVERY ticks
-    const edge = p.landed > 0 || p.inWater !== this.wasWet || p.inLava !== this.wasLava || p.dashed || p.hooked || p.hookReleased || p.slammed > 0 || p.launched;
+    // on landing, liquid edge, dash burst, dive-slam, updraft launch, parry, or grapple latch/release the host hears at once; otherwise every MOVE_EVERY ticks
+    const edge = p.landed > 0 || p.inWater !== this.wasWet || p.inLava !== this.wasLava || p.dashed || p.hooked || p.hookReleased || p.slammed > 0 || p.launched || p.parried;
     // Active mobility audio & particle wakes
     if (p.flapN !== this.flapN) {
       this.flapN = p.flapN;
@@ -514,6 +515,21 @@ export class Game {
         const ang = (i / 16) * Math.PI * 2;
         this.particles.spawn(p.x + Math.cos(ang) * 0.55, p.y + 0.2, p.z + Math.sin(ang) * 0.55,
           Math.cos(ang) * 1.4, 5.5 + Math.random() * 3.5, Math.sin(ang) * 1.4, 0.45, 0.14, UPDRAFT_COLOR, 0.9, 1);
+      }
+    }
+    if (p.parried) {
+      this.audio.play('swing', 0.65, 1.45);
+      this.swing = 0.7;
+    }
+    if (p.mantled) {
+      this.audio.play('step_stone', 0.75, 1.25);
+      p.shake(0.06);
+    }
+    if (p.slid) {
+      this.audio.play('dash', 0.5, 0.72);
+      for (let i = 0; i < 8; i++) {
+        this.particles.spawn(p.x + (Math.random() - 0.5) * 0.5, p.y + 0.12, p.z + (Math.random() - 0.5) * 0.5,
+          -p.slideDx * (2 + Math.random() * 2), 0.7 + Math.random() * 1.2, -p.slideDz * (2 + Math.random() * 2), 0.35, 0.11, UPDRAFT_COLOR, 0.2, 8);
       }
     }
     if (p.hooked && p.hook && p.grapple) {
@@ -692,7 +708,7 @@ export class Game {
     this.world.setCull(this.gfx.camera.position.x, this.gfx.camera.position.z);
     if (!this.still) this.particles.update(dt, this.world);
     this.grappleView.update(dt, p.ex, p.ey - p.eye, p.ez, p.yaw, p.hook, p.grapple);
-    if (!this.still) this.afterimages.update(dt);
+    if (!this.still) { this.afterimages.update(dt); this.beacons.update(dt, this.time, p.x, p.y, p.z, this.world); }
     this.boxes.begin(); this.ents.render(this.boxes, a, this.time); this.boxes.end();
     this.ents.renderDrops(a);
     this.updateHand(dt);

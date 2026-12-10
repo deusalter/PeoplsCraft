@@ -6,7 +6,7 @@ import { B } from '../../src/data/blocks';
 import { item } from '../../src/data/items';
 import { DASH_LIST, GRAPPLE_LIST, WING_LIST, dashOf, grappleOf, wingOf } from '../../src/data/mobility';
 import { RECIPES } from '../../src/data/recipes';
-import { MV_DASH, MV_GLIDE, MV_GROUND, MV_HOOK } from '../../src/net/protocol';
+import { MV_DASH, MV_GLIDE, MV_GROUND, MV_HOOK, MV_PARRY } from '../../src/net/protocol';
 import { encodeMove } from '../../src/net/snapshot';
 import { type InputState, PlayerBody } from '../../src/sim/body';
 import { STEP } from '../../src/sim/clock';
@@ -64,9 +64,9 @@ function makeInput(held: Set<string>, hits: Set<string> = new Set()): InputState
   };
 }
 
-test('all 6 wing tiers, 2 dash sashes, and 2 grapple hooks exist as craftable accessories', () => {
+test('all 6 wing tiers, 3 dash sashes, and 2 grapple hooks exist as craftable accessories', () => {
   assert.equal(WING_LIST.length, 6);
-  assert.equal(DASH_LIST.length, 2);
+  assert.equal(DASH_LIST.length, 3);
   assert.equal(GRAPPLE_LIST.length, 2);
   for (const w of WING_LIST) {
     assert.ok(item(w.key).acc, `${w.key} must be an accessory`);
@@ -209,4 +209,67 @@ test('server movement anti-cheat allows equipped wing climb & dash i-frames but 
   sim.tick += 3;
   const hookMv = encodeMove({ seq: 21, tp: p.tp, x: 3.1, y: y + 0.8, z: 0.5, vx: 18, vy: 10, vz: 0, yaw: 0, pitch: 0, flags: MV_HOOK });
   assert.equal(handleMove(sim, p, hookMv), 'ok');
+});
+
+test('innate ledge-mantle vaults 1..2 block ledges and sprint power-slide bursts low along the ground', () => {
+  // Ledge at z = -1 of height 2 blocks above floor y = 10 (y = 11, 12 solid, y = 13+ open)
+  const ledgeW: VoxelRead = {
+    ready: () => true, topY: () => 10, biomeAt: () => 0,
+    getBlock: (_x, y, z) => (y <= 10 || (z <= -1 && y <= 12) ? B.stone : 0),
+  };
+  const b = new PlayerBody();
+  b.teleport(0.5, 11.4, -0.5);
+  b.yaw = 0; // looking along -Z toward ledge
+  b.onGround = false; b.vy = 1.0; b.hitH = true;
+  const held = new Set<string>(['KeyW', 'Space']), hits = new Set<string>();
+  const inp = makeInput(held, hits);
+  b.tick(STEP, inp, ledgeW, 0.1);
+  assert.equal(b.mantled, true, 'pushing airborne into a 2-block lip with Space must mantle');
+  assert.ok(b.vy >= 7.0, `mantle must boost upward (vy=${b.vy.toFixed(1)})`);
+
+  // Sprint power-slide: sprint on flat floor then tap Shift
+  const flat = flatWorld(10);
+  const s = new PlayerBody();
+  s.teleport(0.5, 11, 0.5);
+  s.yaw = 0;
+  const sh = new Set<string>(['KeyW', 'KeyR']), st = new Set<string>();
+  const sinp = makeInput(sh, st);
+  for (let i = 0; i < 30; i++) s.tick(STEP, sinp, flat, i * STEP);
+  assert.equal(s.sprinting, true);
+  st.add('ShiftLeft'); sh.add('ShiftLeft');
+  s.tick(STEP, sinp, flat, 0.6);
+  assert.equal(s.slid, true, 'tapping Shift while sprinting must initiate power-slide');
+  assert.ok(s.slideT > 0.3 && Math.hypot(s.vx, s.vz) > 6.0, 'power-slide preserves burst momentum');
+});
+
+test('Prism-Blink spawns crystal decoy that pulls hostile aggro and Timed Melee Parry reflects 150% counter-damage', () => {
+  const store = flatStore(10);
+  const sink: Sink = { emit: (_to, _e: Fx) => {}, send: () => {}, broadcast: () => {} };
+  const sim = new Sim(worldRecord(), { cheats: true, maxPlayers: 8, solo: false, manual: true }, { sink, chunks: NO_SOURCE, edits: new EditMaps(new MemStorage(), []), store: () => store, log: () => {}, requestSave: () => {} });
+  const p = sim.join('a', 'Tester', null, false);
+  p.loading = false; p.clientReady = true; p.arriving = -1; p.grounded = true;
+  p.body.teleport(0.5, 11, 0.5);
+  sendTp(sim, p, false);
+  p.inv.acc[0] = { k: 'prism_blink', n: 1 };
+  p.inv.slots[0] = { k: 'iron_sword', n: 1 };
+  p.inv.sel = 0; p.stats.recompute(p.inv);
+  p.stats.mana = 10;
+
+  const realm = sim.realms[0];
+  const foe = realm.mobs.spawn('stonegnawer', 4.5, 11, 0.5)!;
+  foe.hp = foe.maxHp = 200;
+
+  // Dash with Prism-Blink -> spawns a 2.2s decoy and pulls foe.tm onto it
+  sim.tick += 6;
+  assert.equal(handleMove(sim, p, encodeMove({ seq: 1, tp: p.tp, x: 2.5, y: 11, z: 0.5, vx: 22, vy: 0, vz: 0, yaw: 0, pitch: 0, flags: MV_DASH | MV_GROUND })), 'ok');
+  assert.ok(foe.tm && foe.tm.decoyT > 0, 'Prism-Blink must spawn crystal decoy and pull nearby hostile aggro');
+
+  // Timed Melee Parry (MV_PARRY) negates incoming hit, reflects 150% counter-damage to attacker, and restores Arm
+  sim.tick += 30; // past dash i-frames
+  assert.equal(handleMove(sim, p, encodeMove({ seq: 2, tp: p.tp, x: 2.5, y: 11, z: 0.5, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, flags: MV_PARRY | MV_GROUND })), 'ok');
+  const manaBefore = p.stats.mana, foeHpBefore = foe.hp;
+  const took = hurtPlayer(sim, p, 40, foe.x, foe.z, foe.def.name, foe, 6, 'edge');
+  assert.equal(took, 0, 'timed parry must negate incoming blow');
+  assert.ok(foe.hp < foeHpBefore - 30, 'perfect parry must reflect heavy counter-damage onto attacker');
+  assert.ok(p.stats.mana > manaBefore, 'perfect parry must restore Arm');
 });
