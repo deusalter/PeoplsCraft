@@ -296,7 +296,7 @@ add('spore_grimoire', 'Spore Folio', { t: 'grimoire', a: 0x4ae6b8, b: 0x6a3f9a, 
 add('astral_codex', 'Astral Star-Folio', { t: 'grimoire', a: 0x6ce8ff, b: 0x2a3a6a, c: 0xffe27a }, { stack: 1, rarity: 5, tier: 8, weapon: { style: 'magic', dmg: 72, rate: 2.2, knock: 3, reach: 4.0, proj: 'aetherbolt', mana: 16, projSpeed: 36 } });
 add('prism_raillance', 'Prism Rail-Lance', { t: 'raillance', a: 0xf6a0f0, b: 0x5ab8ff, c: 0xffffff }, { stack: 1, rarity: 5, tier: 8, weapon: { style: 'ranged', dmg: 68, rate: 1.55, knock: 5, reach: 4.5, proj: 'prismray', ammo: false, projSpeed: 64 } });
 add('solstice_lance', 'Solstice Lance', { t: 'lance', a: 0xffd27a, b: 0xff7a2a, c: 0xffffff }, { stack: 1, rarity: 6, tier: 10, weapon: { style: 'melee', dmg: 96, rate: 1.85, knock: 8.5, reach: 5.6 } });
-// 8 discoverable weapon-independent Active Skill Scrolls
+// 24 discoverable weapon-independent Active Skill Scrolls
 add('scroll_root_snare', 'Root-Snare Scroll', { t: 'scroll', a: 0x52e078, b: 0x6a4a2a, c: 0xb8ff98 }, { stack: 1, rarity: 2, use: 'skill_scroll' });
 add('scroll_sand_step', 'Sand-Step Scroll', { t: 'scroll', a: 0xf2c056, b: 0x8a5f34, c: 0xfff0b0 }, { stack: 1, rarity: 3, use: 'skill_scroll' });
 add('scroll_spore_nova', 'Spore-Nova Scroll', { t: 'scroll', a: 0x38f0d4, b: 0x4a346a, c: 0xb8fff0 }, { stack: 1, rarity: 4, use: 'skill_scroll' });
@@ -305,6 +305,35 @@ add('scroll_tempest_spear', 'Tempest-Spear Scroll', { t: 'scroll', a: 0x68c4ff, 
 add('scroll_astral_well', 'Astral-Well Scroll', { t: 'scroll', a: 0x9c7cff, b: 0x241a4a, c: 0x6ce8ff }, { stack: 1, rarity: 5, use: 'skill_scroll' });
 add('scroll_lunar_rift', 'Lunar-Rift Scroll', { t: 'scroll', a: 0xe85aff, b: 0x1b1526, c: 0xff5ce0 }, { stack: 1, rarity: 6, use: 'skill_scroll' });
 add('scroll_solar_aegis', 'Solar-Aegis Scroll', { t: 'scroll', a: 0xffaa38, b: 0x6a2e18, c: 0xffe27a }, { stack: 1, rarity: 5, use: 'skill_scroll' });
+add('scroll_gale_vault', 'Gale-Vault Scroll', { t: 'scroll', a: 0x8ef0ff, b: 0x3a6a8a, c: 0xffffff }, { stack: 1, rarity: 1, use: 'skill_scroll' });
+add('scroll_stone_bulwark', 'Basalt-Wall Scroll', { t: 'scroll', a: 0xb8a688, b: 0x5a5042, c: 0xffe0a0 }, { stack: 1, rarity: 1, use: 'skill_scroll' });
+add('scroll_ember_brand', 'Ember-Brand Scroll', { t: 'scroll', a: 0xff6e28, b: 0x4a2214, c: 0xffe06a }, { stack: 1, rarity: 2, use: 'skill_scroll' });
+add('scroll_briar_whip', 'Briar-Whip Scroll', { t: 'scroll', a: 0x4ee064, b: 0x4a3820, c: 0xb8ff98 }, { stack: 1, rarity: 2, use: 'skill_scroll' });
+add('scroll_frost_ring', 'Rime-Nova Scroll', { t: 'scroll', a: 0x7ee4ff, b: 0x2a5878, c: 0xffffff }, { stack: 1, rarity: 2, use: 'skill_scroll' });
+add('scroll_quicksand_sink', 'Sinkhole Scroll', { t: 'scroll', a: 0xe6b44c, b: 0x7a5422, c: 0xfff0b0 }, { stack: 1, rarity: 3, use: 'skill_scroll' });
+add('scroll_tidal_surge', 'Tidal-Surge Scroll', { t: 'scroll', a: 0x34c8f0, b: 0x1e4a6a, c: 0xb8f4ff }, { stack: 1, rarity: 3, use: 'skill_scroll' });
+add('scroll_bog_miasma', 'Bog-Miasma Scroll', { t: 'scroll', a: 0x5cf278, b: 0x284a30, c: 0xc8ff88 }, { stack: 1, rarity: 3, use: 'skill_scroll' });
+add('scroll_iron_meteor', 'Anvil-Drop Scroll', { t: 'scroll', a: 0xd8c89c, b: 0x585c66, c: 0xffe27a }, { stack: 1, rarity: 3, use: 'skill_scroll' });
+add('scroll_shadow_swap', 'Shade-Swap Scroll', { t: 'scroll', a: 0xa65eff, b: 0x241838, c: 0xf0a8ff }, { stack: 1, rarity: 4, use: 'skill_scroll' });
+add('scroll_gloom_chains', 'Warden-Chain Scroll', { t: 'scroll', a: 0x8ac8ff, b: 0x2c3448, c: 0xffffff }, { stack: 1, rarity: 4, use: 'skill_scroll' });
+add('scroll_moth_swarm', 'Moth-Swarm Scroll', { t: 'scroll', a: 0x6efce0, b: 0x2c4a46, c: 0xffffff }, { stack: 1, rarity: 4, use: 'skill_scroll' });
+add('scroll_prism_beam', 'Prism-Beam Scroll', { t: 'scroll', a: 0xf688ff, b: 0x4a3878, c: 0xffffff }, { stack: 1, rarity: 5, use: 'skill_scroll' });
+add('scroll_sky_breaker', 'Sky-Breaker Scroll', { t: 'scroll', a: 0x68d4ff, b: 0x284268, c: 0xffe27a }, { stack: 1, rarity: 5, use: 'skill_scroll' });
+add('scroll_star_chorus', 'Star-Chorus Scroll', { t: 'scroll', a: 0xffe26a, b: 0x2a2c5a, c: 0xffffff }, { stack: 1, rarity: 6, use: 'skill_scroll' });
+add('scroll_eclipse_domain', 'Eclipse-Field Scroll', { t: 'scroll', a: 0xff4ca8, b: 0x1b1526, c: 0xd86af6 }, { stack: 1, rarity: 6, use: 'skill_scroll' });
+// 4 weapon-agnostic sculpted 3D Playstyle Hero Armor Sets
+add('skydancer_0', 'Skydancer Helm', { t: 'helm', a: 0x68d8ff, b: 0xf4d26a, c: 0xffffff }, { stack: 1, rarity: 4, tier: 6, armor: { slot: 0, set: 'skydancer' }, stats: { def: 8, speed: 0.08, jump: 0.12 } });
+add('skydancer_1', 'Skydancer Cuirass', { t: 'chest', a: 0x68d8ff, b: 0xf4d26a, c: 0xffffff }, { stack: 1, rarity: 4, tier: 6, armor: { slot: 1, set: 'skydancer' }, stats: { def: 12, dmg: 0.08, crit: 0.05 } });
+add('skydancer_2', 'Skydancer Greaves', { t: 'legs', a: 0x68d8ff, b: 0xf4d26a, c: 0xffffff }, { stack: 1, rarity: 4, tier: 6, armor: { slot: 2, set: 'skydancer' }, stats: { def: 10, speed: 0.1, dodge: 0.06 } });
+add('stormcaller_0', 'Storm-Caller Crown', { t: 'helm', a: 0x58a8ff, b: 0x222c4a, c: 0x9ef0ff }, { stack: 1, rarity: 5, tier: 7, armor: { slot: 0, set: 'stormcaller' }, stats: { def: 10, mana: 30, crit: 0.05 } });
+add('stormcaller_1', 'Storm-Caller Mantle', { t: 'chest', a: 0x58a8ff, b: 0x222c4a, c: 0x9ef0ff }, { stack: 1, rarity: 5, tier: 7, armor: { slot: 1, set: 'stormcaller' }, stats: { def: 14, dmg: 0.1, manaRegen: 2.5 } });
+add('stormcaller_2', 'Storm-Caller Greaves', { t: 'legs', a: 0x58a8ff, b: 0x222c4a, c: 0x9ef0ff }, { stack: 1, rarity: 5, tier: 7, armor: { slot: 2, set: 'stormcaller' }, stats: { def: 12, speed: 0.08, atkSpeed: 0.08 } });
+add('duelist_0', 'Eclipse Duelist Horns', { t: 'helm', a: 0xe84aff, b: 0x1b1526, c: 0xff5ca8 }, { stack: 1, rarity: 5, tier: 8, armor: { slot: 0, set: 'duelist' }, stats: { def: 11, crit: 0.08, atkSpeed: 0.08 } });
+add('duelist_1', 'Eclipse Duelist Coat', { t: 'chest', a: 0xe84aff, b: 0x1b1526, c: 0xff5ca8 }, { stack: 1, rarity: 5, tier: 8, armor: { slot: 1, set: 'duelist' }, stats: { def: 16, dmg: 0.14, dodge: 0.08 } });
+add('duelist_2', 'Eclipse Duelist Greaves', { t: 'legs', a: 0xe84aff, b: 0x1b1526, c: 0xff5ca8 }, { stack: 1, rarity: 5, tier: 8, armor: { slot: 2, set: 'duelist' }, stats: { def: 13, speed: 0.12, crit: 0.06 } });
+add('crucible_0', 'Solar Crucible Greathelm', { t: 'helm', a: 0xffaa38, b: 0x2a1c18, c: 0xfff0a0 }, { stack: 1, rarity: 6, tier: 9, armor: { slot: 0, set: 'crucible' }, stats: { def: 15, hp: 35, knockRes: 0.2 } });
+add('crucible_1', 'Solar Crucible Plate', { t: 'chest', a: 0xffaa38, b: 0x2a1c18, c: 0xfff0a0 }, { stack: 1, rarity: 6, tier: 9, armor: { slot: 1, set: 'crucible' }, stats: { def: 21, hp: 50, dmg: 0.12 } });
+add('crucible_2', 'Solar Crucible Sabatons', { t: 'legs', a: 0xffaa38, b: 0x2a1c18, c: 0xfff0a0 }, { stack: 1, rarity: 6, tier: 9, armor: { slot: 2, set: 'crucible' }, stats: { def: 17, hp: 30, regen: 1.5 } });
 // found at the foot of a shaft (docs/world/play/plan.md A.2)
 add('cutter_saw', 'Steel Saw', { t: 'saw', a: 0xc8ccd4, b: 0x6a4a2a }, {
   stack: 1, rarity: 2, tool: { kind: 'axe', speed: 30, power: 1 }, weapon: { style: 'melee', dmg: 5, rate: 1.8, knock: 3 } });
@@ -348,6 +377,10 @@ export const matches = (want: string, key: string): boolean => (want[0] === '#' 
 // ---- set bonuses ----
 export function setBonus(set: string): { stats: Stats; text: string } | null {
   if (set === 'hide') return { stats: { def: 1, speed: 0.04 }, text: tx('tip:set.hide') };
+  if (set === 'skydancer') return { stats: { speed: 0.12, jump: 0.18, crit: 0.08 }, text: tx('tip:set.skydancer') };
+  if (set === 'stormcaller') return { stats: { dmg: 0.1, mana: 40, manaRegen: 2 }, text: tx('tip:set.stormcaller') };
+  if (set === 'duelist') return { stats: { dmg: 0.12, crit: 0.1, speed: 0.1 }, text: tx('tip:set.duelist') };
+  if (set === 'crucible') return { stats: { def: 8, hp: 60, regen: 2 }, text: tx('tip:set.crucible') };
   const [tk, st] = set.split('_');
   const ti = TIERS.findIndex((t) => t.key === tk);
   if (ti < 0) return null;

@@ -32,6 +32,22 @@ export type ArtCategory =
   | 'bloom'
   | 'cinder'
   | 'beacon'
+  | 'gale_vault'
+  | 'stone_bulwark'
+  | 'ember_brand'
+  | 'briar_whip'
+  | 'frost_ring'
+  | 'quicksand_sink'
+  | 'tidal_surge'
+  | 'bog_miasma'
+  | 'iron_meteor'
+  | 'shadow_swap'
+  | 'gloom_chains'
+  | 'moth_swarm'
+  | 'prism_beam'
+  | 'sky_breaker'
+  | 'star_chorus'
+  | 'eclipse_domain'
   | 'fallback';
 
 export type ArtSource = 'heavy' | 'skill';
@@ -103,6 +119,39 @@ export function resolveArtCategory(rawKey: string): ArtCategory {
       return 'cinder';
     case 'pack_execute':
       return 'beacon';
+    // 16 Discoverable Active Skills
+    case 'gale_vault':
+      return 'gale_vault';
+    case 'stone_bulwark':
+      return 'stone_bulwark';
+    case 'ember_brand':
+      return 'ember_brand';
+    case 'briar_whip':
+      return 'briar_whip';
+    case 'frost_ring':
+      return 'frost_ring';
+    case 'quicksand_sink':
+      return 'quicksand_sink';
+    case 'tidal_surge':
+      return 'tidal_surge';
+    case 'bog_miasma':
+      return 'bog_miasma';
+    case 'iron_meteor':
+      return 'iron_meteor';
+    case 'shadow_swap':
+      return 'shadow_swap';
+    case 'gloom_chains':
+      return 'gloom_chains';
+    case 'moth_swarm':
+      return 'moth_swarm';
+    case 'prism_beam':
+      return 'prism_beam';
+    case 'sky_breaker':
+      return 'sky_breaker';
+    case 'star_chorus':
+      return 'star_chorus';
+    case 'eclipse_domain':
+      return 'eclipse_domain';
     default:
       return 'fallback';
   }
@@ -809,6 +858,343 @@ function buildHelixTetherGeo(length: number, radius: number, segs = 24): THREE.B
   return geo;
 }
 
+/** Rising helical wind-stream ribbon spiraling upward from `y = 0` to `y = height` for Gale Vault. */
+function buildSpiralWindRibbonGeo(radius: number, height: number, turns = 1.65, segs = 32): THREE.BufferGeometry {
+  const pos = new Float32Array((segs + 1) * 2 * 3);
+  const col = new Float32Array((segs + 1) * 2 * 3);
+  const idx: number[] = [];
+
+  for (let i = 0; i <= segs; i++) {
+    const u = i / segs;
+    const ang = u * Math.PI * 2 * turns;
+    const r = radius * lerp(0.68, 1.24, Math.pow(u, 0.85));
+    const y = u * height;
+    const hw = 0.28 * Math.pow(Math.sin(u * Math.PI), 0.65);
+    const ca = Math.cos(ang);
+    const sa = Math.sin(ang);
+
+    const i0 = i * 2;
+    const i1 = i0 + 1;
+    pos[i0 * 3] = ca * (r - hw * 0.45);
+    pos[i0 * 3 + 1] = y - hw;
+    pos[i0 * 3 + 2] = sa * (r - hw * 0.45);
+
+    pos[i1 * 3] = ca * (r + hw * 0.45);
+    pos[i1 * 3 + 1] = y + hw;
+    pos[i1 * 3 + 2] = sa * (r + hw * 0.45);
+
+    const bright = 0.32 + 0.68 * Math.sin(u * Math.PI);
+    col[i0 * 3] = bright * 0.72;
+    col[i0 * 3 + 1] = bright;
+    col[i0 * 3 + 2] = bright;
+    col[i1 * 3] = 1.0;
+    col[i1 * 3 + 1] = 1.0;
+    col[i1 * 3 + 2] = 1.0;
+
+    if (i < segs) idx.push(i0, i1, i0 + 2, i1, i1 + 2, i0 + 2);
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setIndex(idx);
+  return geo;
+}
+
+/** Faceted 3D 4-point diamond star-blade centered at origin for Ember Brand & Star Chorus. */
+function buildFourPointStarGeo(outerR: number, innerR: number, depth: number): THREE.BufferGeometry {
+  const pos: number[] = [];
+  const col: number[] = [];
+  const idx: number[] = [];
+  let vBase = 0;
+
+  const addStarFacet = (swapYZ: boolean): void => {
+    const b = vBase;
+    const pushV = (x: number, y: number, z: number, br: number): void => {
+      if (swapYZ) {
+        pos.push(z, y, x);
+      } else {
+        pos.push(x, y, z);
+      }
+      col.push(br, br, br);
+    };
+    pushV(0, 0, depth, 1.0);
+    pushV(0, 0, -depth, 1.0);
+    for (let k = 0; k < 8; k++) {
+      const a = (k * Math.PI) / 4;
+      const r = k % 2 === 0 ? outerR : innerR;
+      const br = k % 2 === 0 ? 0.88 : 0.62;
+      pushV(Math.cos(a) * r, Math.sin(a) * r, 0, br);
+    }
+    for (let k = 0; k < 8; k++) {
+      const p0 = b + 2 + k;
+      const p1 = b + 2 + ((k + 1) % 8);
+      idx.push(b, p0, p1);
+      idx.push(b + 1, p1, p0);
+    }
+    vBase += 10;
+  };
+
+  addStarFacet(false);
+  addStarFacet(true);
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setIndex(idx);
+  return geo;
+}
+
+/** Sweeping curling crescent tidal wave crest spanning `width` along X and bowing forward along -Z. */
+function buildTidalWaveGeo(width: number, height: number, depth: number, segs = 22): THREE.BufferGeometry {
+  const vertsPerCol = 4;
+  const pos = new Float32Array((segs + 1) * vertsPerCol * 3);
+  const col = new Float32Array((segs + 1) * vertsPerCol * 3);
+  const idx: number[] = [];
+
+  for (let i = 0; i <= segs; i++) {
+    const u = i / segs;
+    const s = (u - 0.5) * 2;
+    const env = Math.pow(Math.sin(u * Math.PI), 0.55);
+    const x = s * (width * 0.5);
+    const h = height * (0.18 + 0.82 * env);
+    const bowZ = -Math.cos(s * Math.PI * 0.5) * depth * 0.9 + s * s * depth * 0.35;
+
+    const b = i * vertsPerCol;
+    pos[b * 3] = x;
+    pos[b * 3 + 1] = 0.06;
+    pos[b * 3 + 2] = bowZ + depth * 0.95;
+    col[b * 3] = 0.16 * env;
+    col[b * 3 + 1] = 0.42 * env;
+    col[b * 3 + 2] = 0.72 * env;
+
+    pos[(b + 1) * 3] = x;
+    pos[(b + 1) * 3 + 1] = h * 0.58;
+    pos[(b + 1) * 3 + 2] = bowZ + depth * 0.2;
+    col[(b + 1) * 3] = 0.38 + 0.32 * env;
+    col[(b + 1) * 3 + 1] = 0.78 + 0.18 * env;
+    col[(b + 1) * 3 + 2] = 1.0;
+
+    pos[(b + 2) * 3] = x;
+    pos[(b + 2) * 3 + 1] = h;
+    pos[(b + 2) * 3 + 2] = bowZ - depth * 0.18;
+    col[(b + 2) * 3] = 0.82;
+    col[(b + 2) * 3 + 1] = 0.96;
+    col[(b + 2) * 3 + 2] = 1.0;
+
+    pos[(b + 3) * 3] = x;
+    pos[(b + 3) * 3 + 1] = h * 0.82;
+    pos[(b + 3) * 3 + 2] = bowZ - depth * 0.55;
+    col[(b + 3) * 3] = 1.0;
+    col[(b + 3) * 3 + 1] = 1.0;
+    col[(b + 3) * 3 + 2] = 1.0;
+
+    if (i < segs) {
+      const nb = (i + 1) * vertsPerCol;
+      for (let k = 0; k < vertsPerCol - 1; k++) {
+        idx.push(b + k, b + k + 1, nb + k, b + k + 1, nb + k + 1, nb + k);
+      }
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setIndex(idx);
+  return geo;
+}
+
+/** Faceted beveled hexagonal golden-iron monolith prism with sharp impact nose at `y = 0` for Iron Meteor. */
+function buildMonolithPrismGeo(radius: number, height: number): THREE.BufferGeometry {
+  const sides = 6;
+  const rings: ReadonlyArray<readonly [number, number, number]> = [
+    [0.0, 0.04, 1.0],
+    [height * 0.22, radius * 0.92, 0.94],
+    [height * 0.78, radius, 0.72],
+    [height, radius * 0.36, 0.96],
+  ];
+  const pos: number[] = [];
+  const col: number[] = [];
+  const idx: number[] = [];
+
+  for (let r = 0; r < rings.length; r++) {
+    const [y, rad, br] = rings[r];
+    for (let k = 0; k < sides; k++) {
+      const a = (k / sides) * Math.PI * 2 + (r === 2 ? 0.08 : 0);
+      const bevel = 1 + ((k & 1) ? 0.08 : -0.06);
+      pos.push(Math.cos(a) * rad * bevel, y, Math.sin(a) * rad * bevel);
+      col.push(br, br * 0.95, br * 0.85);
+    }
+  }
+
+  for (let r = 0; r < rings.length - 1; r++) {
+    const b = r * sides;
+    const nb = (r + 1) * sides;
+    for (let k = 0; k < sides; k++) {
+      const k2 = (k + 1) % sides;
+      idx.push(b + k, b + k2, nb + k, b + k2, nb + k2, nb + k);
+    }
+  }
+  const topCenter = rings.length * sides;
+  pos.push(0, height * 1.05, 0);
+  col.push(1.0, 1.0, 1.0);
+  const topBase = (rings.length - 1) * sides;
+  for (let k = 0; k < sides; k++) {
+    idx.push(topCenter, topBase + k, topBase + ((k + 1) % sides));
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setIndex(idx);
+  return geo;
+}
+
+/** Faceted 3D winged diamond moth facing local -Z for Moth Swarm. */
+function buildWingedMothGeo(wingSpan: number, bodyLen: number): THREE.BufferGeometry {
+  const hs = wingSpan * 0.5;
+  const hb = bodyLen * 0.5;
+  const pos: number[] = [
+    0, 0, -hb,
+    0, 0, hb,
+    0, 0.14, 0,
+    0, -0.1, 0,
+    -0.14, 0.02, -hb * 0.15,
+    0.14, 0.02, -hb * 0.15,
+    -hs, 0.28, -hb * 0.55,
+    -hs * 0.74, 0.1, hb * 0.18,
+    -hs * 0.52, 0.16, hb * 0.72,
+    hs, 0.28, -hb * 0.55,
+    hs * 0.74, 0.1, hb * 0.18,
+    hs * 0.52, 0.16, hb * 0.72,
+  ];
+  const col: number[] = [
+    1.0, 1.0, 1.0,
+    0.82, 0.96, 0.96,
+    1.0, 1.0, 1.0,
+    0.72, 0.92, 0.94,
+    0.96, 1.0, 1.0,
+    0.96, 1.0, 1.0,
+    0.66, 0.96, 0.94,
+    0.76, 0.98, 0.96,
+    0.58, 0.92, 0.92,
+    0.66, 0.96, 0.94,
+    0.76, 0.98, 0.96,
+    0.58, 0.92, 0.92,
+  ];
+  const idx: number[] = [
+    0, 2, 4, 0, 5, 2, 1, 4, 2, 1, 2, 5,
+    0, 4, 3, 0, 3, 5, 1, 3, 4, 1, 5, 3,
+    4, 0, 6, 4, 6, 7, 4, 7, 1, 7, 8, 1,
+    5, 9, 0, 5, 10, 9, 5, 1, 10, 10, 1, 11,
+  ];
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setIndex(idx);
+  return geo;
+}
+
+/** Taut notched glowing energy chain-link strip running from `z = 0` to `z = -1` for Gloom Chains. */
+function buildChainLinkStripGeo(radius: number, segs = 28): THREE.BufferGeometry {
+  const pos: number[] = [];
+  const col: number[] = [];
+  const idx: number[] = [];
+
+  for (let plane = 0; plane < 2; plane++) {
+    const vOff = plane * (segs + 1) * 2;
+    for (let i = 0; i <= segs; i++) {
+      const u = i / segs;
+      const z = -u;
+      const linkPhase = Math.abs(Math.sin(u * Math.PI * 10 + plane * Math.PI * 0.5));
+      const hw = radius * (0.28 + 0.72 * linkPhase);
+      const bright = 0.55 + 0.45 * linkPhase;
+
+      if (plane === 0) {
+        pos.push(-hw, 0, z, hw, 0, z);
+      } else {
+        pos.push(0, -hw, z, 0, hw, z);
+      }
+      col.push(bright, bright, 1.0, bright, bright, 1.0);
+
+      if (i < segs) {
+        const i0 = vOff + i * 2;
+        const i1 = i0 + 1;
+        idx.push(i0, i1, i0 + 2, i1, i1 + 2, i0 + 2);
+      }
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setIndex(idx);
+  return geo;
+}
+
+/** Arcane crimson-violet crescent moon-glyph sigil flat in XZ plane (unit radius 1.0) for Eclipse Domain. */
+function buildMoonGlyphGeo(segs = 32): THREE.BufferGeometry {
+  const pos: number[] = [];
+  const col: number[] = [];
+  const idx: number[] = [];
+  let vBase = 0;
+
+  const addBar = (x0: number, z0: number, x1: number, z1: number, w: number, br = 0.9): void => {
+    const dx = x1 - x0;
+    const dz = z1 - z0;
+    const len = Math.hypot(dx, dz) || 1;
+    const nx = (-dz / len) * (w * 0.5);
+    const nz = (dx / len) * (w * 0.5);
+    pos.push(
+      x0 + nx, 0, z0 + nz,
+      x0 - nx, 0, z0 - nz,
+      x1 + nx, 0, z1 + nz,
+      x1 - nx, 0, z1 - nz,
+    );
+    for (let k = 0; k < 4; k++) col.push(br, br * 0.72, br * 0.96);
+    idx.push(vBase, vBase + 1, vBase + 2, vBase + 1, vBase + 3, vBase + 2);
+    vBase += 4;
+  };
+
+  const moonSpan = (270 * Math.PI) / 180;
+  for (let i = 0; i <= segs; i++) {
+    const u = i / segs;
+    const a = (u - 0.5) * moonSpan;
+    const taper = Math.pow(Math.sin(u * Math.PI), 0.58);
+    const rOut = 0.72;
+    const rIn = lerp(0.71, 0.42, taper);
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    pos.push(ca * rIn, 0, sa * rIn, ca * rOut, 0, sa * rOut);
+    col.push(0.65 * taper, 0.35 * taper, 0.75 * taper, 1.0, 0.85, 1.0);
+    if (i < segs) {
+      const i0 = vBase + i * 2;
+      idx.push(i0, i0 + 1, i0 + 2, i0 + 1, i0 + 3, i0 + 2);
+    }
+  }
+  vBase += (segs + 1) * 2;
+
+  for (let k = 0; k < 8; k++) {
+    const a = (k / 8) * Math.PI * 2;
+    const r0 = k % 2 === 0 ? 0.74 : 0.82;
+    const r1 = 0.98;
+    addBar(Math.cos(a) * r0, Math.sin(a) * r0, Math.cos(a) * r1, Math.sin(a) * r1, k % 2 === 0 ? 0.042 : 0.026, 0.96);
+  }
+
+  for (let k = 0; k < 4; k++) {
+    const a0 = (k * Math.PI) / 2;
+    const a1 = ((k + 1) * Math.PI) / 2;
+    addBar(Math.cos(a0) * 0.46, Math.sin(a0) * 0.46, Math.cos(a1) * 0.46, Math.sin(a1) * 0.46, 0.024, 0.82);
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setIndex(idx);
+  return geo;
+}
+
 interface SharedGeos {
   all: THREE.BufferGeometry[];
   slashOuter: THREE.BufferGeometry;
@@ -844,6 +1230,16 @@ interface SharedGeos {
   hexBeaconY: THREE.BufferGeometry;
   lanceConeZ: THREE.BufferGeometry;
   octaShard: THREE.BufferGeometry;
+  windSpiral: THREE.BufferGeometry;
+  fourPointStar: THREE.BufferGeometry;
+  tidalWave: THREE.BufferGeometry;
+  monolithPrism: THREE.BufferGeometry;
+  wingedMoth: THREE.BufferGeometry;
+  chainStrip: THREE.BufferGeometry;
+  moonGlyph: THREE.BufferGeometry;
+  hexTorus: THREE.BufferGeometry;
+  hexRingDisc: THREE.BufferGeometry;
+  unitDisc: THREE.BufferGeometry;
 }
 
 function createSharedGeos(): SharedGeos {
@@ -911,6 +1307,16 @@ function createSharedGeos(): SharedGeos {
     hexBeaconY: track(hexBeaconY),
     lanceConeZ: track(lanceConeZ),
     octaShard: track(new THREE.OctahedronGeometry(0.32, 0)),
+    windSpiral: track(buildSpiralWindRibbonGeo(1.65, 4.4, 1.75, 32)),
+    fourPointStar: track(buildFourPointStarGeo(1.35, 0.34, 0.22)),
+    tidalWave: track(buildTidalWaveGeo(6.4, 3.1, 2.4, 22)),
+    monolithPrism: track(buildMonolithPrismGeo(1.15, 4.8)),
+    wingedMoth: track(buildWingedMothGeo(1.55, 0.92)),
+    chainStrip: track(buildChainLinkStripGeo(0.24, 28)),
+    moonGlyph: track(buildMoonGlyphGeo(32)),
+    hexTorus: track(new THREE.TorusGeometry(1, 0.068, 6, 6)),
+    hexRingDisc: track(new THREE.RingGeometry(0.76, 1.0, 6)),
+    unitDisc: track(new THREE.CircleGeometry(1, 24)),
   };
 }
 
@@ -1127,6 +1533,11 @@ export class ArtVfxView {
     const px = Number.isFinite(x) ? x : 0;
     const py = Number.isFinite(y) ? y : 0;
     const pz = Number.isFinite(z) ? z : 0;
+    const rawDirLen = Math.hypot(
+      Number.isFinite(dx) ? dx : 0,
+      Number.isFinite(dy) ? dy : 0,
+      Number.isFinite(dz) ? dz : 0,
+    );
     const dir = this.normalizeDir(dx, dy, dz);
     const dirX = dir.x;
     const dirY = dir.y;
@@ -1200,6 +1611,54 @@ export class ArtVfxView {
         break;
       case 'beacon':
         ({ dur, tick } = this.buildPackExecuteEffect(root, mats, yaw, sc, cr, cg, cb));
+        break;
+      case 'gale_vault':
+        ({ dur, tick } = this.buildGaleVaultEffect(root, mats, yaw, sc, cr, cg, cb));
+        break;
+      case 'stone_bulwark':
+        ({ dur, tick } = this.buildStoneBulwarkEffect(root, mats, yaw, sc, cr, cg, cb));
+        break;
+      case 'ember_brand':
+        ({ dur, tick } = this.buildEmberBrandEffect(root, mats, sc, cr, cg, cb));
+        break;
+      case 'briar_whip':
+        ({ dur, tick } = this.buildBriarWhipEffect(root, mats, dir, sc, cr, cg, cb));
+        break;
+      case 'frost_ring':
+        ({ dur, tick } = this.buildFrostRingEffect(root, mats, sc, cr, cg, cb));
+        break;
+      case 'quicksand_sink':
+        ({ dur, tick } = this.buildQuicksandSinkEffect(root, mats, sc, cr, cg, cb));
+        break;
+      case 'tidal_surge':
+        ({ dur, tick } = this.buildTidalSurgeEffect(root, mats, yaw, sc, cr, cg, cb));
+        break;
+      case 'bog_miasma':
+        ({ dur, tick } = this.buildBogMiasmaEffect(root, mats, sc, cr, cg, cb));
+        break;
+      case 'iron_meteor':
+        ({ dur, tick } = this.buildIronMeteorEffect(root, mats, sc, cr, cg, cb));
+        break;
+      case 'shadow_swap':
+        ({ dur, tick } = this.buildShadowSwapEffect(root, mats, dir, rawDirLen, yaw, sc, cr, cg, cb));
+        break;
+      case 'gloom_chains':
+        ({ dur, tick } = this.buildGloomChainsEffect(root, mats, sc, cr, cg, cb));
+        break;
+      case 'moth_swarm':
+        ({ dur, tick } = this.buildMothSwarmEffect(root, mats, yaw, sc, cr, cg, cb));
+        break;
+      case 'prism_beam':
+        ({ dur, tick } = this.buildPrismBeamEffect(root, mats, dir, sc, cr, cg, cb));
+        break;
+      case 'sky_breaker':
+        ({ dur, tick } = this.buildSkyBreakerEffect(root, mats, sc, cr, cg, cb));
+        break;
+      case 'star_chorus':
+        ({ dur, tick } = this.buildStarChorusEffect(root, mats, sc, cr, cg, cb));
+        break;
+      case 'eclipse_domain':
+        ({ dur, tick } = this.buildEclipseDomainEffect(root, mats, sc, cr, cg, cb));
         break;
       default:
         ({ dur, tick } = this.buildFallbackEffect(root, mats, yaw, sc, cr, cg, cb));
@@ -2923,6 +3382,1663 @@ export class ArtVfxView {
 
         beaconMat.opacity = alpha * 0.85;
         slashMat.opacity = alpha * 0.96;
+      },
+    };
+  }
+
+  // ============================================================================
+  // 10A. Gale Vault (`gale_vault`) — Rising twin cyan spiral wind-rings + upward crescent jet streams
+  // ============================================================================
+  private buildGaleVaultEffect(
+    root: THREE.Group,
+    mats: THREE.Material[],
+    yaw: number,
+    sc: number,
+    cr: number,
+    cg: number,
+    cb: number,
+  ): { dur: number; tick: (age: number, dt: number, u: number) => void } {
+    const dur = 0.95;
+    root.rotation.y = yaw;
+
+    const ringMat = this.makeHdrMat(mats, lerp(cr * 2.2, 1.4, 0.55), lerp(cg * 4.8, 5.8, 0.55), lerp(cb * 5.4, 6.6, 0.55));
+    const spiralMat = this.makeHdrMat(mats, 2.0, 5.6, 6.4, { vertexColors: true });
+    const jetMat = this.makeHdrMat(mats, 3.6, 6.2, 6.8, { vertexColors: true });
+
+    // Rising twin cyan spiral wind-rings
+    const spiralRing0 = new THREE.Mesh(this.geos.unitTorus, ringMat);
+    spiralRing0.name = 'galeSpiralRing0';
+    spiralRing0.rotation.set(Math.PI * 0.5 + 0.16, 0, 0);
+
+    const spiralRing1 = new THREE.Mesh(this.geos.thinTorus, ringMat);
+    spiralRing1.name = 'galeSpiralRing1';
+    spiralRing1.rotation.set(Math.PI * 0.5 - 0.18, 0.4, 0);
+
+    // Twin helical updraft wind ribbons
+    const spiralRib0 = new THREE.Mesh(this.geos.windSpiral, spiralMat);
+    spiralRib0.name = 'galeSpiralRibbon0';
+    const spiralRib1 = new THREE.Mesh(this.geos.windSpiral, spiralMat);
+    spiralRib1.name = 'galeSpiralRibbon1';
+    spiralRib1.rotation.y = Math.PI;
+
+    // Ground takeoff burst ring
+    const launchRing = new THREE.Mesh(this.geos.thickTorus, ringMat);
+    launchRing.name = 'galeLaunchRing';
+    launchRing.rotation.x = Math.PI * 0.5;
+    launchRing.position.y = 0.14 * sc;
+
+    root.add(spiralRing0, spiralRing1, spiralRib0, spiralRib1, launchRing);
+
+    // 3 upward crescent jet streams surging skyward around the caster
+    const jets: THREE.Group[] = [];
+    for (let k = 0; k < 3; k++) {
+      const jg = new THREE.Group();
+      jg.name = `galeJetCrescent${k}`;
+      const arc = new THREE.Mesh(this.geos.windCrescent, jetMat);
+      arc.rotation.set(Math.PI * 0.46, 0, Math.PI * 0.5);
+      jg.add(arc);
+      root.add(jg);
+      jets.push(jg);
+    }
+
+    return {
+      dur,
+      tick: (age, dt, u) => {
+        const ease = 1 - Math.exp(-u * 7.8);
+        const fade = smoothstep(0, 0.08, u) * Math.pow(1 - smoothstep(0.45, 1.0, u), 1.45);
+
+        // Twin wind-rings climb rapidly in a counter-rotating spiral
+        spiralRing0.position.y = sc * lerp(0.2, 4.4, ease);
+        spiralRing1.position.y = sc * lerp(0.65, 5.2, ease);
+        spiralRing0.scale.setScalar(sc * lerp(0.7, 3.3, ease));
+        spiralRing1.scale.setScalar(sc * lerp(0.45, 2.55, ease));
+        spiralRing0.rotation.z += dt * 11.5;
+        spiralRing1.rotation.z -= dt * 14.5;
+
+        spiralRib0.rotation.y += dt * 10.5;
+        spiralRib1.rotation.y -= dt * 12.0;
+        const ribScaleY = sc * lerp(0.35, 1.25, ease);
+        spiralRib0.scale.set(sc * lerp(0.75, 1.35, ease), ribScaleY, sc * lerp(0.75, 1.35, ease));
+        spiralRib1.scale.set(sc * lerp(0.65, 1.15, ease), ribScaleY * 1.1, sc * lerp(0.65, 1.15, ease));
+
+        launchRing.scale.setScalar(sc * lerp(0.6, 4.4, ease));
+
+        for (let k = 0; k < jets.length; k++) {
+          const ang = (k / 3) * Math.PI * 2 + age * 4.2;
+          const jRad = sc * lerp(0.75, 1.95, ease);
+          const jY = sc * lerp(0.25, 4.9 + k * 0.35, ease);
+          jets[k].position.set(Math.cos(ang) * jRad, jY, Math.sin(ang) * jRad);
+          jets[k].rotation.y = -ang + Math.PI * 0.5;
+          jets[k].scale.setScalar(sc * lerp(0.55, 1.28, ease));
+        }
+
+        ringMat.opacity = fade * 0.94;
+        spiralMat.opacity = fade * 0.9;
+        jetMat.opacity = fade * 0.96;
+      },
+    };
+  }
+
+  // ============================================================================
+  // 10B. Stone Bulwark (`stone_bulwark`) — Semicircular wall of 7 basalt spires + golden fortify ring
+  // ============================================================================
+  private buildStoneBulwarkEffect(
+    root: THREE.Group,
+    mats: THREE.Material[],
+    yaw: number,
+    sc: number,
+    cr: number,
+    cg: number,
+    cb: number,
+  ): { dur: number; tick: (age: number, dt: number, u: number) => void } {
+    const dur = 1.65;
+    root.rotation.y = yaw;
+
+    const spireMat = this.makeHdrMat(mats, lerp(cr * 3.4, 3.6, 0.5), lerp(cg * 2.8, 2.7, 0.5), lerp(cb * 2.0, 1.4, 0.5), {
+      vertexColors: true,
+    });
+    const goldRingMat = this.makeHdrMat(mats, 5.8, 4.5, 1.35);
+    const arcMat = this.makeHdrMat(mats, 4.6, 3.2, 1.1, { vertexColors: true });
+
+    // Semicircular wall of 7 jagged faceted basalt spires erupting in front of caster (-Z arc)
+    const spireCount = 7;
+    const spires: { mesh: THREE.Mesh; delay: number; maxH: number; maxW: number }[] = [];
+    const arcHalfSpan = (72 * Math.PI) / 180;
+    const wallRadius = 3.4 * sc;
+
+    for (let k = 0; k < spireCount; k++) {
+      const frac = k / (spireCount - 1); // 0..1
+      const a = (frac - 0.5) * 2 * arcHalfSpan; // -72deg .. +72deg around -Z
+      const distFromCenter = Math.abs(k - 3);
+      const sx = Math.sin(a) * wallRadius;
+      const sz = -Math.cos(a) * wallRadius;
+
+      const sp = new THREE.Mesh(this.geos.spire, spireMat);
+      sp.name = `bulwarkSpire${k}`;
+      sp.position.set(sx, 0, sz);
+      // Slight dramatic outward lean along radial wall normal
+      const lean = 0.14 + distFromCenter * 0.035;
+      sp.rotation.set(-Math.cos(a) * lean, -a, -Math.sin(a) * lean);
+      root.add(sp);
+      spires.push({
+        mesh: sp,
+        delay: distFromCenter * 0.035,
+        maxH: sc * (1.48 - distFromCenter * 0.14),
+        maxW: sc * (1.28 - distFromCenter * 0.07),
+      });
+    }
+
+    // Glowing semicircular bastion floor crest under the 7 spires
+    const wallCrest = new THREE.Mesh(this.geos.crescentOuter, arcMat);
+    wallCrest.name = 'bulwarkWallCrest';
+    wallCrest.position.y = 0.14 * sc;
+    wallCrest.scale.setScalar(1.65 * sc);
+    root.add(wallCrest);
+
+    // Golden fortify ring encircling the caster's bastion stance
+    const fortifyRing = new THREE.Mesh(this.geos.thickTorus, goldRingMat);
+    fortifyRing.name = 'bulwarkFortifyRing';
+    fortifyRing.rotation.x = Math.PI * 0.5;
+    fortifyRing.position.y = 0.22 * sc;
+
+    const fortifyInner = new THREE.Mesh(this.geos.thinTorus, goldRingMat);
+    fortifyInner.name = 'bulwarkFortifyInner';
+    fortifyInner.rotation.x = Math.PI * 0.5;
+    fortifyInner.position.y = 1.12 * sc;
+
+    root.add(fortifyRing, fortifyInner);
+
+    return {
+      dur,
+      tick: (age, dt, u) => {
+        const outFade = 1 - smoothstep(0.76, 1.0, u);
+        const pulse = 0.9 + 0.14 * Math.sin(age * 16);
+
+        spireMat.opacity = smoothstep(0, 0.06, u) * outFade * 0.95;
+        goldRingMat.color.setRGB(5.8 * pulse, 4.5 * pulse, 1.35 * pulse);
+        goldRingMat.opacity = smoothstep(0, 0.08, u) * outFade * 0.96;
+        arcMat.opacity = smoothstep(0, 0.1, u) * outFade * 0.82;
+
+        const ringEase = 1 - Math.exp(-u * 9.5);
+        fortifyRing.scale.setScalar(sc * lerp(0.8, 3.6, ringEase));
+        fortifyInner.scale.setScalar(sc * lerp(0.6, 2.25, ringEase));
+        fortifyRing.rotation.z += dt * 1.9;
+        fortifyInner.rotation.z -= dt * 3.1;
+
+        for (let k = 0; k < spires.length; k++) {
+          const sp = spires[k];
+          const su = clamp((u - sp.delay) / (1 - sp.delay), 0, 1);
+          const erupt = 1 - Math.exp(-su * 16);
+          const retract = smoothstep(0.78, 1.0, su);
+          const hScale = lerp(0.04, sp.maxH, erupt) * lerp(1.0, 0.18, retract);
+          sp.mesh.visible = su > 0;
+          sp.mesh.scale.set(sp.maxW, Math.max(0.04, hScale), sp.maxW);
+        }
+      },
+    };
+  }
+
+  // ============================================================================
+  // 10C. Ember Brand (`ember_brand`) — Hovering fiery diamond-star brand pulsing & detonating at ~2.0s
+  // ============================================================================
+  private buildEmberBrandEffect(
+    root: THREE.Group,
+    mats: THREE.Material[],
+    sc: number,
+    cr: number,
+    cg: number,
+    cb: number,
+  ): { dur: number; tick: (age: number, dt: number, u: number) => void } {
+    const detonateAt = 2.0;
+    const dur = 2.65;
+
+    const brandMat = this.makeHdrMat(mats, lerp(cr * 4.6, 5.8, 0.55), lerp(cg * 2.5, 2.4, 0.55), lerp(cb * 1.0, 0.55, 0.55), {
+      vertexColors: true,
+    });
+    const coreMat = this.makeHdrMat(mats, 6.4, 4.8, 1.9, { vertexColors: true });
+    const haloMat = this.makeHdrMat(mats, 5.6, 2.6, 0.7);
+    const shockMat = this.makeHdrMat(mats, 6.6, 3.6, 0.95);
+    const domeMat = this.makeHdrMat(mats, 5.8, 2.2, 0.65);
+
+    // Hovering blazing fiery diamond-star brand above the target zone
+    const brandGroup = new THREE.Group();
+    brandGroup.name = 'emberBrandStar';
+    brandGroup.position.set(0, 2.65 * sc, 0);
+
+    const starBody = new THREE.Mesh(this.geos.fourPointStar, brandMat);
+    const starGlint = new THREE.Mesh(this.geos.glintStar, coreMat);
+    starGlint.scale.setScalar(0.68);
+    const brandHalo = new THREE.Mesh(this.geos.thinTorus, haloMat);
+    brandHalo.name = 'emberBrandHalo';
+    brandHalo.scale.setScalar(1.65);
+    brandGroup.add(starBody, starGlint, brandHalo);
+    root.add(brandGroup);
+
+    // Target zone ground rune ring underneath the hovering brand
+    const groundSigil = new THREE.Mesh(this.geos.unitRingDisc, haloMat);
+    groundSigil.name = 'emberGroundSigil';
+    groundSigil.rotation.x = -Math.PI * 0.5;
+    groundSigil.position.y = 0.12 * sc;
+    root.add(groundSigil);
+
+    // Violent ember shockwave rings + fiery blast dome (detonate at ~2.0s)
+    const shockRing0 = new THREE.Mesh(this.geos.thickTorus, shockMat);
+    shockRing0.name = 'emberShockRing0';
+    shockRing0.rotation.x = Math.PI * 0.5;
+    shockRing0.position.y = 0.25 * sc;
+    shockRing0.visible = false;
+
+    const shockRing1 = new THREE.Mesh(this.geos.unitTorus, shockMat);
+    shockRing1.name = 'emberShockRing1';
+    shockRing1.rotation.x = Math.PI * 0.5;
+    shockRing1.position.y = 1.2 * sc;
+    shockRing1.visible = false;
+
+    const blastDome = new THREE.Mesh(this.geos.unitDome, domeMat);
+    blastDome.name = 'emberBlastDome';
+    blastDome.visible = false;
+
+    root.add(shockRing0, shockRing1, blastDome);
+
+    // 6 fiery ember sparks blasting radially on detonation
+    const sparks: THREE.Mesh[] = [];
+    for (let k = 0; k < 6; k++) {
+      const sp = new THREE.Mesh(this.geos.octaShard, coreMat);
+      sp.name = `emberSpark${k}`;
+      sp.visible = false;
+      root.add(sp);
+      sparks.push(sp);
+    }
+
+    return {
+      dur,
+      tick: (age, dt) => {
+        if (age < detonateAt) {
+          // Hovering & accelerating pulse buildup (~2.0s)
+          const p = clamp(age / detonateAt, 0, 1);
+          const pop = 1 - Math.exp(-age * 10);
+          const pulseFreq = 7.0 + p * 18.0;
+          const pulse = 1 + Math.sin(age * pulseFreq) * (0.12 + p * 0.18);
+          const heat = 1 + p * 0.55;
+
+          brandGroup.visible = true;
+          brandGroup.position.y = sc * (2.65 + Math.sin(age * 4.5) * 0.18 - p * 0.25);
+          brandGroup.scale.setScalar(sc * pop * (0.95 + p * 0.35) * pulse);
+          starBody.rotation.y += dt * (2.2 + p * 5.0);
+          starGlint.rotation.z -= dt * (3.4 + p * 6.5);
+          brandHalo.rotation.x += dt * 2.8;
+          brandHalo.rotation.y += dt * 3.5;
+
+          groundSigil.visible = true;
+          groundSigil.scale.setScalar(sc * lerp(1.2, 3.6, pop) * (0.92 + 0.08 * pulse));
+          groundSigil.rotation.z += dt * (1.8 + p * 3.5);
+
+          brandMat.color.setRGB(5.8 * heat, (2.4 + p * 1.4) * heat, (0.55 + p * 0.6) * heat);
+          brandMat.opacity = 0.95 * pop;
+          coreMat.opacity = pop;
+          haloMat.opacity = 0.85 * pop;
+
+          shockRing0.visible = false;
+          shockRing1.visible = false;
+          blastDome.visible = false;
+          for (let k = 0; k < sparks.length; k++) sparks[k].visible = false;
+        } else {
+          // Violent ember shockwave detonation!
+          const p = clamp((age - detonateAt) / (dur - detonateAt), 0, 1);
+          const ease = 1 - Math.exp(-p * 7.6);
+          const fade = Math.pow(1 - p, 1.55);
+          const flash = 1 + Math.exp(-p * 9.0) * 0.95;
+
+          // Brand violently expands & flashes white-gold before burning out
+          brandGroup.visible = p < 0.72;
+          const brandExpand = sc * lerp(1.6, 5.4, ease);
+          brandGroup.scale.setScalar(brandExpand);
+          starBody.rotation.y += dt * 12;
+          starGlint.rotation.z -= dt * 15;
+
+          brandMat.color.setRGB(6.8 * flash, 5.2 * flash, 2.4 * flash);
+          brandMat.opacity = Math.pow(1 - p, 1.9);
+          coreMat.opacity = fade;
+          haloMat.opacity = fade * 0.8;
+          groundSigil.visible = p < 0.5;
+          groundSigil.scale.setScalar(sc * lerp(3.6, 7.2, ease));
+
+          shockRing0.visible = true;
+          shockRing1.visible = true;
+          blastDome.visible = true;
+          shockRing0.scale.setScalar(sc * lerp(0.9, 7.8, ease));
+          shockRing1.scale.setScalar(sc * lerp(0.6, 6.2, ease));
+          shockRing0.rotation.z += dt * 4.5;
+          shockRing1.rotation.z -= dt * 5.2;
+          blastDome.scale.setScalar(sc * lerp(0.7, 5.2, ease));
+
+          shockMat.color.setRGB(6.6 * flash, 3.8 * flash, 1.1 * flash);
+          shockMat.opacity = fade * 0.96;
+          domeMat.opacity = Math.pow(1 - p, 1.8) * 0.56;
+
+          for (let k = 0; k < sparks.length; k++) {
+            const a = (k / sparks.length) * Math.PI * 2 + 0.3;
+            const r = sc * lerp(0.8, 6.6, ease);
+            const sp = sparks[k];
+            sp.visible = true;
+            sp.position.set(Math.cos(a) * r, sc * (1.8 + Math.sin(p * Math.PI) * 2.2), Math.sin(a) * r);
+            sp.rotation.set(age * 11 + k, age * 9, 0);
+            sp.scale.setScalar(sc * lerp(1.3, 0.3, p));
+          }
+        }
+      },
+    };
+  }
+
+  // ============================================================================
+  // 10D. Briar Whip (`briar_whip`) — Lashing emerald thorny tether beam + 3 snapping vine rings pulling back
+  // ============================================================================
+  private buildBriarWhipEffect(
+    root: THREE.Group,
+    mats: THREE.Material[],
+    dir: THREE.Vector3,
+    sc: number,
+    cr: number,
+    cg: number,
+    cb: number,
+  ): { dur: number; tick: (age: number, dt: number, u: number) => void } {
+    const dur = 0.95;
+    const maxLen = 13.5 * sc;
+    this.setQuatFromNegZ(this.tmpQuat, dir);
+    root.quaternion.copy(this.tmpQuat);
+
+    const beamMat = this.makeHdrMat(mats, lerp(cr * 1.4, 1.0, 0.55), lerp(cg * 4.8, 5.8, 0.55), lerp(cb * 2.0, 1.8, 0.55));
+    const thornMat = this.makeHdrMat(mats, 2.2, 6.2, 2.6, { vertexColors: true });
+    const ringMat = this.makeHdrMat(mats, 3.4, 6.4, 2.2);
+
+    // Lashing emerald core tether beam + thorny helical vine sheath
+    const whipBeam = new THREE.Mesh(this.geos.beamCylZ, beamMat);
+    whipBeam.name = 'briarWhipBeam';
+    const thornyHelix = new THREE.Mesh(this.geos.helixTether, thornMat);
+    thornyHelix.name = 'briarThornyHelix';
+
+    // Jagged thorny barb at the whip tip
+    const thornTip = new THREE.Mesh(this.geos.spire, thornMat);
+    thornTip.name = 'briarThornTip';
+    thornTip.rotation.x = -Math.PI * 0.5;
+    root.add(whipBeam, thornyHelix, thornTip);
+
+    // 3 snapping vine rings clasping out at target and pulling backward toward caster (z -> 0)
+    const vineRings: THREE.Mesh[] = [];
+    for (let i = 0; i < 3; i++) {
+      const vr = new THREE.Mesh(i === 0 ? this.geos.thickTorus : this.geos.unitTorus, ringMat);
+      vr.name = `briarVineRing${i}`;
+      root.add(vr);
+      vineRings.push(vr);
+    }
+
+    return {
+      dur,
+      tick: (age, dt, u) => {
+        // Lash forward rapidly (0..0.22), then violently yank backward toward caster (0.22..1.0)
+        const lashOut = smoothstep(0, 0.22, u);
+        const pullBack = smoothstep(0.24, 0.96, u);
+        const curLen = Math.max(0.4 * sc, maxLen * lashOut * lerp(1.0, 0.22, pullBack));
+        const crackWave = Math.sin(age * 46) * 0.28 * sc * (1 - pullBack);
+        const fade = smoothstep(0, 0.05, u) * Math.pow(1 - smoothstep(0.62, 1.0, u), 1.5);
+
+        const rad = sc * lerp(0.22, 0.08, u);
+        whipBeam.position.set(crackWave * 0.35, 0, 0);
+        whipBeam.scale.set(rad, rad, curLen);
+
+        thornyHelix.position.set(crackWave * 0.35, 0, 0);
+        thornyHelix.scale.set(sc * 0.95, sc * 0.95, curLen);
+        thornyHelix.rotation.z -= dt * 15.0;
+
+        thornTip.position.set(crackWave * 0.5, 0, -curLen);
+        thornTip.scale.set(sc * 0.72, sc * 0.55, sc * 0.72);
+        thornTip.rotation.z += dt * 12.0;
+
+        // 3 snapping vine rings pull backward along +Z (from far tip back toward caster at z = 0)
+        for (let i = 0; i < vineRings.length; i++) {
+          const ringStartFrac = 0.95 - i * 0.16;
+          const zDist = maxLen * lerp(ringStartFrac * lashOut, 0.08 + i * 0.05, pullBack);
+          const vr = vineRings[i];
+          vr.position.set(0, 0, -zDist);
+          // Snap tight in radius as they yank backward
+          const snapR = sc * lerp(1.65 - i * 0.18, 0.42, pullBack);
+          vr.scale.setScalar(snapR);
+          vr.rotation.z += dt * (i % 2 === 0 ? 11 : -13);
+        }
+
+        beamMat.opacity = fade;
+        thornMat.opacity = fade * 0.95;
+        ringMat.opacity = fade * 0.96;
+      },
+    };
+  }
+
+  // ============================================================================
+  // 10E. Frost Ring (`frost_ring`) — Expanding 8-block crystalline icicle spire ring + frozen floor hex-halo
+  // ============================================================================
+  private buildFrostRingEffect(
+    root: THREE.Group,
+    mats: THREE.Material[],
+    sc: number,
+    cr: number,
+    cg: number,
+    cb: number,
+  ): { dur: number; tick: (age: number, dt: number, u: number) => void } {
+    const dur = 1.45;
+    const maxRadius = 8.0 * sc;
+
+    const iceMat = this.makeHdrMat(mats, lerp(cr * 2.6, 2.2, 0.55), lerp(cg * 5.0, 5.6, 0.55), lerp(cb * 6.0, 6.8, 0.55), {
+      vertexColors: true,
+    });
+    const hexMat = this.makeHdrMat(mats, 3.6, 6.0, 6.8);
+    const frostRingMat = this.makeHdrMat(mats, 4.8, 6.2, 6.8);
+
+    // Frozen floor hex-halo expanding to 8 blocks
+    const hexHalo = new THREE.Group();
+    hexHalo.name = 'frostHexHalo';
+    hexHalo.position.y = 0.12 * sc;
+
+    const hexOuter = new THREE.Mesh(this.geos.hexTorus, hexMat);
+    hexOuter.rotation.x = Math.PI * 0.5;
+    const hexDisc = new THREE.Mesh(this.geos.hexRingDisc, hexMat);
+    hexDisc.rotation.x = -Math.PI * 0.5;
+    const hexInner = new THREE.Mesh(this.geos.hexTorus, frostRingMat);
+    hexInner.name = 'frostHexInner';
+    hexInner.rotation.x = Math.PI * 0.5;
+    hexInner.scale.setScalar(0.62);
+    const snowflake = new THREE.Mesh(this.geos.starPoly, frostRingMat);
+    snowflake.scale.setScalar(0.21);
+
+    hexHalo.add(hexOuter, hexDisc, hexInner, snowflake);
+    root.add(hexHalo);
+
+    // Outer circular shockwave rim tracing the 8-block frost frontier
+    const shockRim = new THREE.Mesh(this.geos.thinTorus, frostRingMat);
+    shockRim.name = 'frostShockRing';
+    shockRim.rotation.x = Math.PI * 0.5;
+    shockRim.position.y = 0.24 * sc;
+    root.add(shockRim);
+
+    // 12 crystalline cyan-white icicle spires marching outward in an 8-block ring
+    const spireCount = 12;
+    const spires: { mesh: THREE.Mesh; angle: number; heightK: number; widthK: number }[] = [];
+    for (let k = 0; k < spireCount; k++) {
+      const a = (k / spireCount) * Math.PI * 2;
+      const m = new THREE.Mesh(this.geos.spire, iceMat);
+      m.name = `frostIcicleSpire${k}`;
+      const tilt = 0.26;
+      m.rotation.set(Math.sin(a) * tilt, -a, -Math.cos(a) * tilt);
+      root.add(m);
+      spires.push({
+        mesh: m,
+        angle: a,
+        heightK: sc * (0.95 + (k % 3) * 0.26),
+        widthK: sc * (0.68 + (k % 2) * 0.16),
+      });
+    }
+
+    return {
+      dur,
+      tick: (_age, dt, u) => {
+        const exp = 1 - Math.exp(-u * 6.2);
+        const curR = lerp(0.8 * sc, maxRadius, exp);
+        const fade = smoothstep(0, 0.08, u) * Math.pow(1 - smoothstep(0.62, 1.0, u), 1.45);
+
+        hexHalo.scale.setScalar(curR);
+        hexHalo.rotation.y += dt * 0.75;
+        hexInner.rotation.z -= dt * 1.9;
+        shockRim.scale.setScalar(curR * 1.03);
+
+        const spireErupt = smoothstep(0.02, 0.2, u);
+        const spireSublime = 1 - smoothstep(0.68, 1.0, u);
+        for (let k = 0; k < spires.length; k++) {
+          const sp = spires[k];
+          sp.mesh.position.set(Math.cos(sp.angle) * curR, 0, Math.sin(sp.angle) * curR);
+          const h = Math.max(0.05, sp.heightK * spireErupt * lerp(0.2, 1.0, spireSublime));
+          sp.mesh.scale.set(sp.widthK, h, sp.widthK);
+        }
+
+        iceMat.opacity = fade * 0.96;
+        hexMat.opacity = fade * 0.88;
+        frostRingMat.opacity = fade * 0.94;
+      },
+    };
+  }
+
+  // ============================================================================
+  // 10F. Quicksand Sink (`quicksand_sink`) — 3.0s counter-rotating desert vortex funnel + rising grit rings
+  // ============================================================================
+  private buildQuicksandSinkEffect(
+    root: THREE.Group,
+    mats: THREE.Material[],
+    sc: number,
+    cr: number,
+    cg: number,
+    cb: number,
+  ): { dur: number; tick: (age: number, dt: number, u: number) => void } {
+    const dur = 3.0;
+
+    const outerMat = this.makeHdrMat(mats, lerp(cr * 3.8, 5.0, 0.55), lerp(cg * 2.9, 3.6, 0.55), lerp(cb * 1.1, 1.0, 0.55), {
+      vertexColors: true,
+    });
+    const innerMat = this.makeHdrMat(mats, 6.0, 4.6, 1.6, { vertexColors: true });
+    const gritRingMat = this.makeHdrMat(mats, 5.2, 3.8, 1.25);
+
+    // Counter-rotating swirling golden desert vortex funnels
+    const funnelOuter = new THREE.Mesh(this.geos.sandFunnel, outerMat);
+    funnelOuter.name = 'quicksandFunnelOuter';
+    const funnelInner = new THREE.Mesh(this.geos.sandFunnel, innerMat);
+    funnelInner.name = 'quicksandFunnelInner';
+
+    // Swirling golden sinkhole floor disc
+    const sinkDisc = new THREE.Mesh(this.geos.unitRingDisc, gritRingMat);
+    sinkDisc.name = 'quicksandSinkDisc';
+    sinkDisc.rotation.x = -Math.PI * 0.5;
+    sinkDisc.position.y = 0.1 * sc;
+
+    root.add(funnelOuter, funnelInner, sinkDisc);
+
+    // 4 continuously rising golden grit rings climbing up the vortex
+    const gritRings: THREE.Mesh[] = [];
+    for (let i = 0; i < 4; i++) {
+      const r = new THREE.Mesh(i % 2 === 0 ? this.geos.unitTorus : this.geos.thinTorus, gritRingMat);
+      r.name = `quicksandGritRing${i}`;
+      r.rotation.x = Math.PI * 0.5;
+      root.add(r);
+      gritRings.push(r);
+    }
+
+    // 8 swirling grit motes climbing the funnel wall
+    const gritMotes: THREE.Mesh[] = [];
+    for (let k = 0; k < 8; k++) {
+      const m = new THREE.Mesh(this.geos.octaShard, innerMat);
+      m.name = `quicksandGrit${k}`;
+      root.add(m);
+      gritMotes.push(m);
+    }
+
+    return {
+      dur,
+      tick: (age, dt, u) => {
+        const inA = smoothstep(0, 0.1, u);
+        const outA = 1 - smoothstep(0.84, 1.0, u);
+        const alpha = inA * outA;
+        const flare = lerp(0.5, 1.48, 1 - Math.exp(-age * 4.5));
+
+        funnelOuter.rotation.y += dt * 5.8;
+        funnelInner.rotation.y -= dt * 8.6;
+        funnelOuter.scale.set(sc * flare, sc * (0.72 + 0.16 * Math.sin(age * 4.2)), sc * flare);
+        funnelInner.scale.set(sc * flare * 0.62, sc * (0.85 + 0.14 * Math.cos(age * 5.1)), sc * flare * 0.62);
+
+        sinkDisc.scale.setScalar(sc * flare * 2.8);
+        sinkDisc.rotation.z -= dt * 3.8;
+
+        for (let i = 0; i < gritRings.length; i++) {
+          const cycle = (age * 0.85 + i * 0.25) % 1;
+          const r = gritRings[i];
+          r.position.y = sc * (0.14 + cycle * 3.8);
+          r.scale.setScalar(sc * lerp(1.15, 4.1, cycle) * inA);
+          r.rotation.z += dt * (i % 2 === 0 ? 5.2 : -6.4);
+        }
+
+        for (let k = 0; k < gritMotes.length; k++) {
+          const h = (age * 0.72 + k / gritMotes.length) % 1;
+          const ang = age * 7.2 + k * GOLDEN_ANGLE;
+          const rad = sc * lerp(0.9, 3.7, h);
+          gritMotes[k].position.set(Math.cos(ang) * rad, h * 3.9 * sc, Math.sin(ang) * rad);
+          gritMotes[k].rotation.set(age * 6 + k, age * 8, 0);
+          gritMotes[k].scale.setScalar(sc * 0.58 * Math.sin(h * Math.PI));
+        }
+
+        outerMat.opacity = alpha * 0.86;
+        innerMat.opacity = alpha * 0.92;
+        gritRingMat.opacity = alpha * 0.88;
+      },
+    };
+  }
+
+  // ============================================================================
+  // 10G. Tidal Surge (`tidal_surge`) — Rolling 14-block bioluminescent azure crescent wave + foam arcs
+  // ============================================================================
+  private buildTidalSurgeEffect(
+    root: THREE.Group,
+    mats: THREE.Material[],
+    yaw: number,
+    sc: number,
+    cr: number,
+    cg: number,
+    cb: number,
+  ): { dur: number; tick: (age: number, dt: number, u: number) => void } {
+    const dur = 1.25;
+    const travelBlocks = 14.0 * sc;
+    root.rotation.y = yaw;
+
+    const waveMat = this.makeHdrMat(mats, lerp(cr * 1.4, 0.85, 0.55), lerp(cg * 3.8, 3.9, 0.55), lerp(cb * 5.8, 6.4, 0.55), {
+      vertexColors: true,
+    });
+    const foamMat = this.makeHdrMat(mats, 3.2, 6.0, 6.8, { vertexColors: true });
+    const wakeMat = this.makeHdrMat(mats, 1.2, 4.8, 6.4, { vertexColors: true });
+
+    const waveGroup = new THREE.Group();
+    waveGroup.name = 'tidalWaveGroup';
+    root.add(waveGroup);
+
+    // Sculpted rolling curling azure crescent wave crest
+    const waveCrest = new THREE.Mesh(this.geos.tidalWave, waveMat);
+    waveCrest.name = 'tidalWaveCrest';
+    waveGroup.add(waveCrest);
+
+    // 3 bioluminescent foam crescent arcs tumbling along the rolling wave front
+    const foamArcs: THREE.Mesh[] = [];
+    const foamDefs: ReadonlyArray<readonly [number, number, number, number, number]> = [
+      [0, 2.55, -0.75, 0.42, 1.45],
+      [-1.95, 1.55, -0.25, 0.35, 1.05],
+      [1.95, 1.55, -0.25, 0.35, 1.05],
+    ];
+    for (let k = 0; k < 3; k++) {
+      const [fx, fy, fz, tiltX, fScale] = foamDefs[k];
+      const arc = new THREE.Mesh(k === 0 ? this.geos.crescentCore : this.geos.windCrescent, foamMat);
+      arc.name = `tidalFoamArc${k}`;
+      arc.position.set(fx, fy, fz);
+      arc.rotation.set(tiltX, 0, k === 1 ? 0.35 : k === 2 ? -0.35 : 0);
+      arc.scale.setScalar(fScale);
+      waveGroup.add(arc);
+      foamArcs.push(arc);
+    }
+
+    // Bioluminescent water-wake floor trail stretching behind the 14-block surge
+    const wakeRibbon = new THREE.Mesh(this.geos.fissureOuter, wakeMat);
+    wakeRibbon.name = 'tidalWakeRibbon';
+    wakeRibbon.position.y = 0.12 * sc;
+    root.add(wakeRibbon);
+
+    // 2 trailing surge spray rings
+    const sprayRing0 = new THREE.Mesh(this.geos.unitTorus, wakeMat);
+    sprayRing0.rotation.x = Math.PI * 0.5;
+    sprayRing0.position.set(0, 0.16 * sc, -3.5 * sc);
+    const sprayRing1 = new THREE.Mesh(this.geos.thinTorus, foamMat);
+    sprayRing1.rotation.x = Math.PI * 0.5;
+    sprayRing1.position.set(0, 0.16 * sc, -8.5 * sc);
+    root.add(sprayRing0, sprayRing1);
+
+    return {
+      dur,
+      tick: (age, dt, u) => {
+        const travelEase = 1 - Math.pow(1 - u, 1.65);
+        const dist = travelEase * travelBlocks;
+        const fade = smoothstep(0, 0.08, u) * Math.pow(1 - smoothstep(0.68, 1.0, u), 1.45);
+        const swell = lerp(0.55, 1.24, Math.sin(u * Math.PI * 0.85));
+
+        waveGroup.position.set(0, 0, -dist);
+        waveGroup.scale.set(sc * lerp(0.85, 1.22, travelEase), sc * swell, sc * lerp(0.85, 1.18, travelEase));
+        waveCrest.rotation.x = Math.sin(age * 7.5) * 0.1 + u * 0.22;
+
+        for (let k = 0; k < foamArcs.length; k++) {
+          foamArcs[k].rotation.x += dt * (k === 0 ? 2.6 : 3.4);
+        }
+
+        wakeRibbon.scale.set(sc * 2.35, 1, Math.max(0.3, dist));
+
+        const s0 = clamp((u - 0.12) / 0.88, 0, 1);
+        const s1 = clamp((u - 0.34) / 0.66, 0, 1);
+        sprayRing0.visible = s0 > 0;
+        sprayRing1.visible = s1 > 0;
+        sprayRing0.scale.setScalar(sc * lerp(0.6, 4.2, 1 - Math.exp(-s0 * 6.0)));
+        sprayRing1.scale.setScalar(sc * lerp(0.6, 4.6, 1 - Math.exp(-s1 * 6.0)));
+
+        waveMat.opacity = fade * 0.94;
+        foamMat.opacity = fade;
+        wakeMat.opacity = fade * 0.78;
+      },
+    };
+  }
+
+  // ============================================================================
+  // 10H. Bog Miasma (`bog_miasma`) — 4.0s expanding billowing emerald-toxic double dome + rising acid motes
+  // ============================================================================
+  private buildBogMiasmaEffect(
+    root: THREE.Group,
+    mats: THREE.Material[],
+    sc: number,
+    cr: number,
+    cg: number,
+    cb: number,
+  ): { dur: number; tick: (age: number, dt: number, u: number) => void } {
+    const dur = 4.0;
+
+    const outerDomeMat = this.makeHdrMat(mats, lerp(cr * 1.6, 1.15, 0.55), lerp(cg * 4.6, 5.2, 0.55), lerp(cb * 1.8, 1.35, 0.55));
+    const innerDomeMat = this.makeHdrMat(mats, 2.6, 6.0, 1.15);
+    const poolMat = this.makeHdrMat(mats, 1.8, 5.4, 1.3);
+    const moteMat = this.makeHdrMat(mats, 3.8, 6.6, 1.6);
+
+    // Billowing emerald-toxic double dome
+    const outerDome = new THREE.Mesh(this.geos.unitDome, outerDomeMat);
+    outerDome.name = 'bogMiasmaDomeOuter';
+    const innerDome = new THREE.Mesh(this.geos.unitDome, innerDomeMat);
+    innerDome.name = 'bogMiasmaDomeInner';
+
+    // Toxic mire floor pool & perimeter ring
+    const floorPool = new THREE.Mesh(this.geos.unitRingDisc, poolMat);
+    floorPool.name = 'bogFloorPool';
+    floorPool.rotation.x = -Math.PI * 0.5;
+    floorPool.position.y = 0.1 * sc;
+
+    const perimeterRing = new THREE.Mesh(this.geos.thickTorus, poolMat);
+    perimeterRing.name = 'bogPerimeterRing';
+    perimeterRing.rotation.x = Math.PI * 0.5;
+    perimeterRing.position.y = 0.16 * sc;
+
+    root.add(outerDome, innerDome, floorPool, perimeterRing);
+
+    // 14 rising toxic acid motes cycling continuously across the 4.0s bog cloud
+    const motes: { mesh: THREE.Mesh; ang: number; rad: number; speed: number; phase: number }[] = [];
+    for (let k = 0; k < 14; k++) {
+      const m = new THREE.Mesh(this.geos.octaShard, moteMat);
+      m.name = `bogAcidMote${k}`;
+      root.add(m);
+      motes.push({
+        mesh: m,
+        ang: k * GOLDEN_ANGLE,
+        rad: (0.65 + (((k * 41) % 100) / 100) * 4.1) * sc,
+        speed: 0.42 + (k % 4) * 0.11,
+        phase: k / 14,
+      });
+    }
+
+    return {
+      dur,
+      tick: (age, dt, u) => {
+        const expand = 1 - Math.exp(-age * 4.2);
+        const inA = smoothstep(0, 0.08, u);
+        const outA = 1 - smoothstep(0.84, 1.0, u);
+        const alpha = inA * outA;
+
+        // Organic toxic billowing breath
+        const billowOuter = 1 + Math.sin(age * 3.1) * 0.07;
+        const billowInner = 1 + Math.cos(age * 4.2) * 0.09;
+        const rOuter = sc * lerp(0.8, 5.5, expand) * billowOuter;
+        const rInner = sc * lerp(0.55, 4.1, expand) * billowInner;
+
+        outerDome.scale.set(rOuter, rOuter * (0.86 + 0.08 * Math.cos(age * 2.8)), rOuter);
+        innerDome.scale.set(rInner, rInner * (0.94 + 0.08 * Math.sin(age * 3.7)), rInner);
+        outerDome.rotation.y += dt * 0.55;
+        innerDome.rotation.y -= dt * 0.95;
+
+        floorPool.scale.setScalar(rOuter * 1.02);
+        floorPool.rotation.z += dt * 0.65;
+        perimeterRing.scale.setScalar(rOuter * 1.04);
+
+        outerDomeMat.opacity = alpha * 0.36;
+        innerDomeMat.opacity = alpha * 0.52;
+        poolMat.opacity = alpha * 0.72;
+        moteMat.opacity = alpha * 0.96;
+
+        for (let k = 0; k < motes.length; k++) {
+          const mt = motes[k];
+          const cyc = (age * mt.speed + mt.phase) % 1;
+          const a = mt.ang + age * 0.75;
+          const mr = mt.rad * expand;
+          const my = (0.2 + cyc * 4.4) * sc;
+          mt.mesh.position.set(Math.cos(a) * mr, my, Math.sin(a) * mr);
+          mt.mesh.rotation.set(age * 3.5 + k, age * 4.2, 0);
+          mt.mesh.scale.setScalar(sc * (0.4 + 0.45 * Math.sin(cyc * Math.PI)));
+        }
+      },
+    };
+  }
+
+  // ============================================================================
+  // 10I. Iron Meteor (`iron_meteor`) — High-altitude golden-iron monolith prism plunging into metallic shock-ring
+  // ============================================================================
+  private buildIronMeteorEffect(
+    root: THREE.Group,
+    mats: THREE.Material[],
+    sc: number,
+    cr: number,
+    cg: number,
+    cb: number,
+  ): { dur: number; tick: (age: number, dt: number, u: number) => void } {
+    const impactAt = 0.42;
+    const dur = 1.45;
+    const startH = 22.0 * sc;
+
+    const monolithMat = this.makeHdrMat(mats, lerp(cr * 4.0, 5.8, 0.55), lerp(cg * 3.2, 4.2, 0.55), lerp(cb * 1.4, 1.4, 0.55), {
+      vertexColors: true,
+    });
+    const trailMat = this.makeHdrMat(mats, 6.6, 5.4, 2.4, { vertexColors: true });
+    const shockMat = this.makeHdrMat(mats, 6.2, 4.6, 1.6);
+    const targetMat = this.makeHdrMat(mats, 5.4, 3.8, 1.1);
+
+    // High-altitude golden-iron monolith prism + blazing entry wake
+    const monolithGroup = new THREE.Group();
+    monolithGroup.name = 'ironMeteorMonolith';
+    const prism = new THREE.Mesh(this.geos.monolithPrism, monolithMat);
+    const entryTrail = new THREE.Mesh(this.geos.lanceOuter, trailMat);
+    entryTrail.position.y = 1.8;
+    entryTrail.scale.set(2.1, 1.4, 2.1);
+    monolithGroup.add(prism, entryTrail);
+    root.add(monolithGroup);
+
+    // Ground target lock ring visible during descent
+    const targetRing = new THREE.Mesh(this.geos.thinTorus, targetMat);
+    targetRing.name = 'ironMeteorTargetRing';
+    targetRing.rotation.x = Math.PI * 0.5;
+    targetRing.position.y = 0.14 * sc;
+    root.add(targetRing);
+
+    // Massive metallic impact shock-rings + crater flash dome
+    const shockRing = new THREE.Mesh(this.geos.thickTorus, shockMat);
+    shockRing.name = 'ironImpactShockRing';
+    shockRing.rotation.x = Math.PI * 0.5;
+    shockRing.position.y = 0.22 * sc;
+    shockRing.visible = false;
+
+    const outerShockRing = new THREE.Mesh(this.geos.unitTorus, targetMat);
+    outerShockRing.name = 'ironImpactOuterRing';
+    outerShockRing.rotation.x = Math.PI * 0.5;
+    outerShockRing.position.y = 0.42 * sc;
+    outerShockRing.visible = false;
+
+    const impactDome = new THREE.Mesh(this.geos.unitDome, trailMat);
+    impactDome.name = 'ironImpactFlash';
+    impactDome.visible = false;
+
+    root.add(shockRing, outerShockRing, impactDome);
+
+    // 8 metallic slag debris shards erupting radially on slam
+    const debris: { mesh: THREE.Mesh; vx: number; vy: number; vz: number }[] = [];
+    for (let k = 0; k < 8; k++) {
+      const m = new THREE.Mesh(this.geos.octaShard, monolithMat);
+      m.name = `ironDebris${k}`;
+      m.visible = false;
+      root.add(m);
+      const a = (k / 8) * Math.PI * 2 + 0.2;
+      const spd = (4.6 + (k % 3) * 1.4) * sc;
+      debris.push({
+        mesh: m,
+        vx: Math.cos(a) * spd,
+        vy: (3.2 + (k % 3) * 1.1) * sc,
+        vz: Math.sin(a) * spd,
+      });
+    }
+
+    return {
+      dur,
+      tick: (age, dt) => {
+        if (age < impactAt) {
+          const p = clamp(age / impactAt, 0, 1);
+          const fallY = lerp(startH, 0, Math.pow(p, 2.2));
+          monolithGroup.visible = true;
+          monolithGroup.position.set(0, fallY, 0);
+          monolithGroup.scale.setScalar(sc * lerp(0.85, 1.18, p));
+          monolithGroup.rotation.y += dt * 4.5;
+
+          entryTrail.visible = true;
+          targetRing.visible = true;
+          targetRing.scale.setScalar(sc * lerp(3.4, 1.25, p));
+          targetRing.rotation.z += dt * 5.0;
+
+          monolithMat.opacity = 0.96;
+          trailMat.opacity = 0.94;
+          targetMat.opacity = 0.88;
+
+          shockRing.visible = false;
+          outerShockRing.visible = false;
+          impactDome.visible = false;
+          for (let k = 0; k < debris.length; k++) debris[k].mesh.visible = false;
+        } else {
+          const p = clamp((age - impactAt) / (dur - impactAt), 0, 1);
+          const ease = 1 - Math.exp(-p * 6.8);
+          const fade = Math.pow(1 - p, 1.5);
+          const flash = 1 + Math.exp(-p * 10.0) * 1.1;
+
+          // Monolith embeds violently into the crater, glowing white-gold then cooling
+          monolithGroup.visible = true;
+          monolithGroup.position.set(0, -0.45 * sc, 0);
+          monolithGroup.scale.set(sc * (1.22 + 0.12 * Math.exp(-p * 12)), sc * lerp(1.18, 0.72, p), sc * (1.22 + 0.12 * Math.exp(-p * 12)));
+          entryTrail.visible = p < 0.22;
+          targetRing.visible = false;
+
+          monolithMat.color.setRGB(5.8 * flash, 4.4 * flash, 1.6 * flash);
+          monolithMat.opacity = Math.pow(1 - smoothstep(0.45, 1.0, p), 1.4);
+
+          shockRing.visible = true;
+          outerShockRing.visible = true;
+          impactDome.visible = p < 0.48;
+
+          shockRing.scale.setScalar(sc * lerp(0.9, 8.2, ease));
+          outerShockRing.scale.setScalar(sc * lerp(0.7, 6.4, 1 - Math.exp(-p * 5.2)));
+          impactDome.scale.setScalar(sc * lerp(0.8, 4.6, ease));
+
+          shockMat.color.setRGB(6.2 * flash, 4.6 * flash, 1.6 * flash);
+          shockMat.opacity = fade * 0.96;
+          targetMat.opacity = fade * 0.85;
+          trailMat.opacity = Math.pow(1 - p / 0.48, 1.8) * 0.72;
+
+          for (let k = 0; k < debris.length; k++) {
+            const db = debris[k];
+            db.mesh.visible = true;
+            db.mesh.position.set(db.vx * ease, Math.max(0.15, db.vy * ease - p * p * 3.4 * sc), db.vz * ease);
+            db.mesh.rotation.set(age * 9 + k, age * 11, age * 7);
+            db.mesh.scale.setScalar(sc * lerp(1.1, 0.3, p));
+          }
+        }
+      },
+    };
+  }
+
+  // ============================================================================
+  // 10J. Shadow Swap (`shadow_swap`) — Twin linked violet-black vertical portal rings + dark flash-beam
+  // ============================================================================
+  private buildShadowSwapEffect(
+    root: THREE.Group,
+    mats: THREE.Material[],
+    dir: THREE.Vector3,
+    rawDirLen: number,
+    yaw: number,
+    sc: number,
+    cr: number,
+    cg: number,
+    cb: number,
+  ): { dur: number; tick: (age: number, dt: number, u: number) => void } {
+    const dur = 1.05;
+    const swapDist = (rawDirLen > 1.5 ? clamp(rawDirLen, 3.0, 24.0) : 10.0) * sc;
+    const portalY = 1.35 * sc;
+
+    const rimMat = this.makeHdrMat(mats, lerp(cr * 3.4, 4.0, 0.55), lerp(cg * 1.2, 1.1, 0.55), lerp(cb * 5.6, 6.4, 0.55));
+    const brightRimMat = this.makeHdrMat(mats, 5.8, 2.8, 6.8);
+    const beamOuterMat = this.makeHdrMat(mats, 4.6, 1.4, 6.6);
+    // Pitch-black void interior material (NormalBlending + depthWrite for true black portal core)
+    const voidMat = new THREE.MeshBasicMaterial({
+      color: 0x000000,
+      toneMapped: false,
+      depthWrite: true,
+      side: THREE.DoubleSide,
+    });
+    mats.push(voidMat);
+
+    const makeVerticalPortal = (name: string, px: number, py: number, pz: number): {
+      group: THREE.Group;
+      outer: THREE.Mesh;
+      inner: THREE.Mesh;
+      voidDisc: THREE.Mesh;
+    } => {
+      const g = new THREE.Group();
+      g.name = name;
+      g.position.set(px, py, pz);
+      g.rotation.y = yaw;
+
+      const outer = new THREE.Mesh(this.geos.thickTorus, rimMat);
+      outer.scale.set(1.25, 1.75, 1.25);
+      const inner = new THREE.Mesh(this.geos.thinTorus, brightRimMat);
+      inner.scale.set(1.02, 1.48, 1.02);
+      const voidDisc = new THREE.Mesh(this.geos.unitDisc, voidMat);
+      voidDisc.name = `${name}Void`;
+      voidDisc.scale.set(1.06, 1.54, 1.0);
+
+      g.add(outer, inner, voidDisc);
+      root.add(g);
+      return { group: g, outer, inner, voidDisc };
+    };
+
+    // Twin linked violet-black vertical portal rings at origin and destination
+    const originPortal = makeVerticalPortal('shadowPortalOrigin', 0, portalY, 0);
+    const destPortal = makeVerticalPortal(
+      'shadowPortalDest',
+      dir.x * swapDist,
+      portalY + dir.y * swapDist,
+      dir.z * swapDist,
+    );
+
+    // Connecting dark-violet flash-beam bridging origin portal to destination portal
+    const flashBeam = new THREE.Group();
+    flashBeam.name = 'shadowFlashBeam';
+    flashBeam.position.set(0, portalY, 0);
+    this.setQuatFromNegZ(this.tmpQuat, dir);
+    flashBeam.quaternion.copy(this.tmpQuat);
+
+    const beamAura = new THREE.Mesh(this.geos.beamCylZ, beamOuterMat);
+    const beamSheath = new THREE.Mesh(this.geos.prismCylZ, brightRimMat);
+    const beamDarkCore = new THREE.Mesh(this.geos.beamCylZ, voidMat);
+    flashBeam.add(beamAura, beamSheath, beamDarkCore);
+    root.add(flashBeam);
+
+    return {
+      dur,
+      tick: (_age, dt, u) => {
+        const snapOpen = 1 - Math.exp(-u * 14.0);
+        const snapClose = 1 - smoothstep(0.68, 1.0, u);
+        const portalScale = sc * snapOpen * lerp(0.08, 1.0, snapClose);
+
+        originPortal.group.scale.setScalar(portalScale);
+        destPortal.group.scale.setScalar(portalScale);
+        originPortal.outer.rotation.z += dt * 4.5;
+        originPortal.inner.rotation.z -= dt * 7.2;
+        destPortal.outer.rotation.z -= dt * 4.5;
+        destPortal.inner.rotation.z += dt * 7.2;
+
+        // Intense dark flash-beam snaps instantaneously across the link, then collapses thin
+        const beamFade = Math.pow(1 - smoothstep(0.18, 0.85, u), 1.65);
+        const beamRad = sc * lerp(0.55, 0.05, smoothstep(0.12, 0.85, u));
+        flashBeam.visible = beamFade > 0.01;
+        beamAura.scale.set(beamRad * 1.45, beamRad * 1.45, swapDist);
+        beamSheath.scale.set(beamRad * 2.1, beamRad * 2.1, swapDist);
+        beamSheath.rotation.z += dt * 14.0;
+        beamDarkCore.scale.set(beamRad * 0.72, beamRad * 0.72, swapDist);
+
+        rimMat.opacity = snapClose * 0.96;
+        brightRimMat.opacity = snapClose;
+        beamOuterMat.opacity = beamFade * 0.94;
+      },
+    };
+  }
+
+  // ============================================================================
+  // 10K. Gloom Chains (`gloom_chains`) — Pale-blue hexagonal binding cage + 4 taut energy chains snapping inward
+  // ============================================================================
+  private buildGloomChainsEffect(
+    root: THREE.Group,
+    mats: THREE.Material[],
+    sc: number,
+    cr: number,
+    cg: number,
+    cb: number,
+  ): { dur: number; tick: (age: number, dt: number, u: number) => void } {
+    const dur = 1.55;
+
+    const cageMat = this.makeHdrMat(mats, lerp(cr * 2.4, 2.5, 0.55), lerp(cg * 4.4, 4.7, 0.55), lerp(cb * 5.8, 6.5, 0.55));
+    const wallMat = this.makeHdrMat(mats, 1.8, 3.8, 6.2);
+    const chainMat = this.makeHdrMat(mats, 4.4, 5.8, 6.8, { vertexColors: true });
+
+    // Glowing pale-blue hexagonal binding cage
+    const cageGroup = new THREE.Group();
+    cageGroup.name = 'gloomHexCage';
+    const hexLow = new THREE.Mesh(this.geos.hexTorus, cageMat);
+    hexLow.rotation.x = Math.PI * 0.5;
+    hexLow.position.y = 0.25 * sc;
+
+    const hexMid = new THREE.Mesh(this.geos.hexTorus, cageMat);
+    hexMid.rotation.x = Math.PI * 0.5;
+    hexMid.position.y = 1.35 * sc;
+
+    const hexHigh = new THREE.Mesh(this.geos.hexTorus, cageMat);
+    hexHigh.rotation.x = Math.PI * 0.5;
+    hexHigh.position.y = 2.45 * sc;
+
+    const hexWall = new THREE.Mesh(this.geos.hexBeaconY, wallMat);
+    hexWall.position.y = 0.2 * sc;
+    hexWall.scale.set(1.0, 2.3 * sc, 1.0);
+
+    cageGroup.add(hexLow, hexMid, hexHigh, hexWall);
+    root.add(cageGroup);
+
+    // 4 taut energy chains snapping violently inward from 4 diagonal quadrants
+    const chains: { group: THREE.Group; strip: THREE.Mesh; core: THREE.Mesh; hook: THREE.Mesh }[] = [];
+    for (let k = 0; k < 4; k++) {
+      const ang = (k * Math.PI) / 2 + Math.PI * 0.25;
+      const cgGroup = new THREE.Group();
+      cgGroup.name = `gloomChain${k}`;
+      cgGroup.position.set(0, 1.35 * sc, 0);
+      cgGroup.rotation.y = ang;
+
+      const strip = new THREE.Mesh(this.geos.chainStrip, chainMat);
+      const core = new THREE.Mesh(this.geos.beamCylZ, cageMat);
+      const hook = new THREE.Mesh(this.geos.octaShard, chainMat);
+      hook.name = `gloomChainHook${k}`;
+      cgGroup.add(strip, core, hook);
+      root.add(cgGroup);
+      chains.push({ group: cgGroup, strip, core, hook });
+    }
+
+    return {
+      dur,
+      tick: (age, dt, u) => {
+        const snap = 1 - Math.exp(-u * 13.0);
+        const fade = smoothstep(0, 0.06, u) * Math.pow(1 - smoothstep(0.72, 1.0, u), 1.5);
+        const pulse = 0.9 + 0.14 * Math.sin(age * 20);
+
+        // Hexagonal cage locks tight around target
+        const cageR = sc * lerp(3.2, 1.6, snap);
+        cageGroup.scale.set(cageR, 1, cageR);
+        hexLow.rotation.z += dt * 1.4;
+        hexMid.rotation.z -= dt * 2.1;
+        hexHigh.rotation.z += dt * 1.4;
+
+        // 4 taut energy chains snap inward violently (anchor hook zips from 5.8 -> 1.65)
+        const chainLen = sc * lerp(5.8, 1.65, snap);
+        for (let k = 0; k < chains.length; k++) {
+          const ch = chains[k];
+          ch.strip.scale.set(sc * 1.1, sc * 1.1, chainLen);
+          ch.strip.rotation.z += dt * (k % 2 === 0 ? 7.0 : -7.0);
+          ch.core.scale.set(sc * 0.08, sc * 0.08, chainLen);
+          ch.hook.position.set(0, 0, -chainLen);
+          ch.hook.scale.setScalar(sc * 0.95);
+          ch.hook.rotation.z += dt * 9.0;
+        }
+
+        cageMat.color.setRGB(2.5 * pulse, 4.7 * pulse, 6.5 * pulse);
+        cageMat.opacity = fade * 0.94;
+        wallMat.opacity = fade * 0.28;
+        chainMat.opacity = fade;
+      },
+    };
+  }
+
+  // ============================================================================
+  // 10L. Moth Swarm (`moth_swarm`) — Burst of 8 orbiting glowing teal-white winged diamond moths spiraling outward
+  // ============================================================================
+  private buildMothSwarmEffect(
+    root: THREE.Group,
+    mats: THREE.Material[],
+    yaw: number,
+    sc: number,
+    cr: number,
+    cg: number,
+    cb: number,
+  ): { dur: number; tick: (age: number, dt: number, u: number) => void } {
+    const dur = 1.65;
+    root.rotation.y = yaw;
+
+    const mothMat = this.makeHdrMat(mats, lerp(cr * 2.0, 2.2, 0.55), lerp(cg * 5.2, 6.2, 0.55), lerp(cb * 5.0, 5.8, 0.55), {
+      vertexColors: true,
+    });
+    const wakeMat = this.makeHdrMat(mats, 1.8, 5.4, 5.2, { vertexColors: true });
+    const ringMat = this.makeHdrMat(mats, 3.6, 6.4, 6.2);
+
+    // Burst release ring + spiral wake
+    const burstRing = new THREE.Mesh(this.geos.thinTorus, ringMat);
+    burstRing.name = 'mothSwarmCenterRing';
+    burstRing.rotation.x = Math.PI * 0.5;
+    burstRing.position.y = 1.2 * sc;
+
+    const spiralWake = new THREE.Mesh(this.geos.spiralHalo, wakeMat);
+    spiralWake.name = 'mothSpiralWake';
+    spiralWake.position.y = 1.25 * sc;
+    root.add(burstRing, spiralWake);
+
+    // 8 orbiting glowing teal-white winged diamond moths spiraling outward
+    const moths: { mesh: THREE.Mesh; baseAngle: number; yBias: number; flutterPhase: number }[] = [];
+    for (let k = 0; k < 8; k++) {
+      const m = new THREE.Mesh(this.geos.wingedMoth, mothMat);
+      m.name = `moth${k}`;
+      root.add(m);
+      moths.push({
+        mesh: m,
+        baseAngle: (k / 8) * Math.PI * 2,
+        yBias: (0.75 + (k % 4) * 0.42) * sc,
+        flutterPhase: k * 1.15,
+      });
+    }
+
+    return {
+      dur,
+      tick: (age, dt, u) => {
+        const expand = 1 - Math.exp(-u * 3.8);
+        const fade = smoothstep(0, 0.08, u) * Math.pow(1 - smoothstep(0.66, 1.0, u), 1.5);
+
+        burstRing.scale.setScalar(sc * lerp(0.5, 4.8, 1 - Math.exp(-u * 6.5)));
+        spiralWake.scale.setScalar(sc * lerp(0.4, 1.85, expand));
+        spiralWake.rotation.y += dt * 4.5;
+
+        const orbitR = sc * lerp(0.55, 5.8, expand);
+        for (let k = 0; k < moths.length; k++) {
+          const mt = moths[k];
+          const ang = mt.baseAngle + age * 4.2;
+          const bobY = mt.yBias + Math.sin(age * 6.5 + mt.flutterPhase) * 0.45 * sc + u * 1.35 * sc;
+          mt.mesh.position.set(Math.cos(ang) * orbitR, bobY, Math.sin(ang) * orbitR);
+          // Face tangent along outward orbit + rapid delicate wing-flutter roll
+          mt.mesh.rotation.set(
+            0.14 * Math.sin(age * 9 + mt.flutterPhase),
+            -ang,
+            Math.sin(age * 28 + mt.flutterPhase) * 0.34,
+          );
+          const wingBeat = 0.82 + 0.24 * Math.sin(age * 32 + mt.flutterPhase);
+          mt.mesh.scale.set(sc * wingBeat, sc * 0.92, sc * 0.95);
+        }
+
+        mothMat.opacity = fade * 0.98;
+        wakeMat.opacity = fade * 0.72;
+        ringMat.opacity = Math.pow(1 - u, 1.7) * 0.9;
+      },
+    };
+  }
+
+  // ============================================================================
+  // 10M. Prism Beam (`prism_beam`) — 24-block blinding magenta-cyan crystal rail laser + hex sheath + forked side beams
+  // ============================================================================
+  private buildPrismBeamEffect(
+    root: THREE.Group,
+    mats: THREE.Material[],
+    dir: THREE.Vector3,
+    sc: number,
+    cr: number,
+    cg: number,
+    cb: number,
+  ): { dur: number; tick: (age: number, dt: number, u: number) => void } {
+    const dur = 1.05;
+    const beamLen = 24.0 * sc;
+
+    this.setQuatFromNegZ(this.tmpQuat, dir);
+    root.quaternion.copy(this.tmpQuat);
+
+    const coreMat = this.makeHdrMat(mats, 6.4, 5.8, 6.8);
+    const sheathMat = this.makeHdrMat(mats, lerp(cr * 4.2, 5.0, 0.55), lerp(cg * 2.4, 2.2, 0.55), lerp(cb * 5.8, 6.6, 0.55));
+    const forkMatL = this.makeHdrMat(mats, 1.3, 5.8, 6.8);
+    const forkMatR = this.makeHdrMat(mats, 6.4, 1.5, 5.8);
+    const ringMat = this.makeHdrMat(mats, 5.4, 3.6, 6.6);
+    const starMat = this.makeHdrMat(mats, 6.6, 5.8, 6.8, { vertexColors: true });
+
+    // 24-block blinding cylindrical crystal rail laser + rotating hexagonal prism sheath
+    const coreBeam = new THREE.Mesh(this.geos.beamCylZ, coreMat);
+    coreBeam.name = 'prismBeamCore';
+    const hexSheath = new THREE.Mesh(this.geos.prismCylZ, sheathMat);
+    hexSheath.name = 'prismBeamHexSheath';
+    root.add(coreBeam, hexSheath);
+
+    // Twin forked cyan & magenta side beams splitting off at +-16 degrees
+    const forkL = new THREE.Mesh(this.geos.beamCylZ, forkMatL);
+    forkL.name = 'prismForkL';
+    forkL.position.set(0, 0, -2.0 * sc);
+    forkL.rotation.set(0.05, 0.28, 0);
+
+    const forkR = new THREE.Mesh(this.geos.beamCylZ, forkMatR);
+    forkR.name = 'prismForkR';
+    forkR.position.set(0, 0, -2.0 * sc);
+    forkR.rotation.set(-0.05, -0.28, 0);
+    root.add(forkL, forkR);
+
+    // 5 crystalline hexagonal/circular shock-rings spaced along the 24-block rail
+    const shockRings: THREE.Mesh[] = [];
+    const dists = [2.6, 7.2, 12.2, 17.2, 21.8];
+    for (let i = 0; i < dists.length; i++) {
+      const r = new THREE.Mesh(i % 2 === 0 ? this.geos.hexTorus : this.geos.unitTorus, ringMat);
+      r.name = `prismShockRing${i}`;
+      r.position.set(0, 0, -dists[i] * sc);
+      root.add(r);
+      shockRings.push(r);
+    }
+
+    const muzzleStar = new THREE.Mesh(this.geos.fourPointStar, starMat);
+    muzzleStar.name = 'prismMuzzleStar';
+    muzzleStar.position.set(0, 0, -0.5 * sc);
+    root.add(muzzleStar);
+
+    return {
+      dur,
+      tick: (age, dt, u) => {
+        const punch = 1 - Math.exp(-u * 20.0);
+        const fade = u < 0.14 ? 1 : Math.pow(1 - (u - 0.14) / 0.86, 1.7);
+        const flash = 1 + Math.exp(-u * 10.0) * 0.9;
+        const chroma = 0.5 + 0.5 * Math.sin(age * 26);
+
+        const coreRad = sc * lerp(0.46, 0.08, smoothstep(0.18, 1.0, u)) * (0.92 + 0.08 * Math.sin(age * 52));
+        const sheathRad = sc * lerp(1.08, 0.24, smoothstep(0.22, 1.0, u));
+        coreBeam.scale.set(coreRad, coreRad, beamLen * punch);
+        hexSheath.scale.set(sheathRad, sheathRad, beamLen * punch);
+        hexSheath.rotation.z += dt * 9.5;
+
+        const forkLen = beamLen * 0.74 * smoothstep(0.04, 0.22, u);
+        const forkRad = sc * lerp(0.28, 0.05, smoothstep(0.2, 1.0, u));
+        forkL.scale.set(forkRad, forkRad, Math.max(0.02, forkLen));
+        forkR.scale.set(forkRad, forkRad, Math.max(0.02, forkLen));
+
+        // Shimmer sheath between vibrant magenta & cyan HDR
+        sheathMat.color.setRGB(lerp(1.6, 5.8, chroma), lerp(5.4, 1.8, chroma), 6.6);
+        coreMat.color.setRGB(6.4 * flash, 5.8 * flash, 6.8 * flash);
+        coreMat.opacity = fade;
+        sheathMat.opacity = fade * 0.68;
+        forkMatL.opacity = fade * 0.84;
+        forkMatR.opacity = fade * 0.84;
+        ringMat.opacity = fade * 0.94;
+        starMat.opacity = Math.pow(1 - u, 1.9);
+
+        muzzleStar.rotation.z += dt * 11.0;
+        muzzleStar.scale.setScalar(sc * lerp(1.7, 0.3, u));
+
+        for (let i = 0; i < shockRings.length; i++) {
+          const delay = i * 0.045;
+          const ru = clamp((u - delay) / (1 - delay), 0, 1);
+          const rease = 1 - Math.exp(-ru * 8.5);
+          const sr = shockRings[i];
+          sr.visible = ru > 0;
+          sr.scale.setScalar(sc * lerp(0.4, 3.4 + i * 0.22, rease));
+          sr.rotation.z = age * (i % 2 === 0 ? 6.0 : -6.0);
+        }
+      },
+    };
+  }
+
+  // ============================================================================
+  // 10N. Sky Breaker (`sky_breaker`) — High-altitude descent trail + vertical thunderous slam pillar + double impact rings
+  // ============================================================================
+  private buildSkyBreakerEffect(
+    root: THREE.Group,
+    mats: THREE.Material[],
+    sc: number,
+    cr: number,
+    cg: number,
+    cb: number,
+  ): { dur: number; tick: (age: number, dt: number, u: number) => void } {
+    const slamAt = 0.24;
+    const dur = 1.35;
+    const skyH = 24.0 * sc;
+
+    const trailMat = this.makeHdrMat(mats, lerp(cr * 2.8, 2.6, 0.5), lerp(cg * 4.8, 5.2, 0.5), lerp(cb * 6.0, 6.8, 0.5), {
+      vertexColors: true,
+    });
+    const pillarCoreMat = this.makeHdrMat(mats, 6.2, 6.2, 6.8);
+    const pillarOuterMat = this.makeHdrMat(mats, 3.8, 5.2, 6.8);
+    const ringMatA = this.makeHdrMat(mats, 6.2, 4.8, 1.9);
+    const ringMatB = this.makeHdrMat(mats, 2.8, 5.6, 6.8);
+
+    // High-altitude glowing descent trail plunging straight down from sky
+    const descentTrail = new THREE.Group();
+    descentTrail.name = 'skyBreakerDescentTrail';
+    const dOuter = new THREE.Mesh(this.geos.lanceOuter, trailMat);
+    const dCore = new THREE.Mesh(this.geos.lanceCore, pillarCoreMat);
+    dOuter.scale.set(2.2, 1.8, 2.2);
+    dCore.scale.set(1.8, 1.7, 1.8);
+    descentTrail.add(dOuter, dCore);
+    root.add(descentTrail);
+
+    // Vertical thunderous slam pillar erupting at impact
+    const slamPillar = new THREE.Group();
+    slamPillar.name = 'skyBreakerPillar';
+    slamPillar.visible = false;
+    const coreCyl = new THREE.Mesh(this.geos.unitCylY, pillarCoreMat);
+    const hexSheath = new THREE.Mesh(this.geos.hexBeaconY, pillarOuterMat);
+    const bolt = new THREE.Mesh(this.geos.lightningBolt, trailMat);
+    slamPillar.add(coreCyl, hexSheath, bolt);
+    root.add(slamPillar);
+
+    // Double thunderous impact rings + ground slam glint
+    const impactRing0 = new THREE.Mesh(this.geos.thickTorus, ringMatA);
+    impactRing0.name = 'skyBreakerImpactRing0';
+    impactRing0.rotation.x = Math.PI * 0.5;
+    impactRing0.position.y = 0.22 * sc;
+    impactRing0.visible = false;
+
+    const impactRing1 = new THREE.Mesh(this.geos.unitTorus, ringMatB);
+    impactRing1.name = 'skyBreakerImpactRing1';
+    impactRing1.rotation.x = Math.PI * 0.5;
+    impactRing1.position.y = 0.42 * sc;
+    impactRing1.visible = false;
+
+    const slamStar = new THREE.Mesh(this.geos.glintStar, trailMat);
+    slamStar.name = 'skyBreakerSlamStar';
+    slamStar.position.y = 0.75 * sc;
+    slamStar.visible = false;
+
+    root.add(impactRing0, impactRing1, slamStar);
+
+    return {
+      dur,
+      tick: (age, dt) => {
+        if (age < slamAt) {
+          const p = clamp(age / slamAt, 0, 1);
+          descentTrail.visible = true;
+          descentTrail.position.set(0, lerp(skyH * 0.75, 0, p * p), 0);
+          descentTrail.scale.setScalar(sc);
+
+          slamPillar.visible = false;
+          impactRing0.visible = false;
+          impactRing1.visible = false;
+          slamStar.visible = false;
+
+          trailMat.opacity = 0.96;
+          pillarCoreMat.opacity = 1.0;
+        } else {
+          const p = clamp((age - slamAt) / (dur - slamAt), 0, 1);
+          const easeA = 1 - Math.exp(-p * 7.8);
+          const easeB = 1 - Math.exp(-p * 5.6);
+          const fade = Math.pow(1 - p, 1.5);
+          const flicker = 0.8 + 0.35 * Math.abs(Math.sin(age * 62));
+
+          descentTrail.visible = p < 0.25;
+          descentTrail.position.set(0, 0, 0);
+
+          slamPillar.visible = true;
+          const coreR = sc * lerp(0.95, 0.14, p) * flicker;
+          const sheathR = sc * lerp(2.1, 0.45, p);
+          coreCyl.scale.set(coreR, skyH, coreR);
+          hexSheath.scale.set(sheathR, skyH * 0.92, sheathR);
+          hexSheath.rotation.y += dt * 7.5;
+          bolt.scale.set(sc * 2.2, skyH * 0.95, sc * 2.2);
+          bolt.rotation.y -= dt * 18.0;
+
+          impactRing0.visible = true;
+          impactRing1.visible = true;
+          impactRing0.scale.setScalar(sc * lerp(0.8, 6.8, easeA));
+          impactRing1.scale.setScalar(sc * lerp(0.5, 8.8, easeB));
+          impactRing0.rotation.z += dt * 4.0;
+          impactRing1.rotation.z -= dt * 3.2;
+
+          slamStar.visible = p < 0.55;
+          slamStar.scale.setScalar(sc * lerp(2.6, 0.35, p / 0.55));
+          slamStar.rotation.y += dt * 10.0;
+
+          pillarCoreMat.color.setRGB(6.2 * flicker, 6.2 * flicker, 6.8 * flicker);
+          pillarCoreMat.opacity = fade;
+          pillarOuterMat.opacity = fade * 0.65;
+          trailMat.opacity = fade * 0.94;
+          ringMatA.opacity = fade * 0.98;
+          ringMatB.opacity = fade * 0.92;
+        }
+      },
+    };
+  }
+
+  // ============================================================================
+  // 10O. Star Chorus (`star_chorus`) — 5 orbiting glowing golden HDR 4-point star-blades for ~5.5s
+  // ============================================================================
+  private buildStarChorusEffect(
+    root: THREE.Group,
+    mats: THREE.Material[],
+    sc: number,
+    cr: number,
+    cg: number,
+    cb: number,
+  ): { dur: number; tick: (age: number, dt: number, u: number) => void } {
+    const dur = 5.5;
+
+    const starMat = this.makeHdrMat(mats, lerp(cr * 4.5, 6.0, 0.6), lerp(cg * 3.8, 4.8, 0.6), lerp(cb * 1.4, 1.5, 0.6), {
+      vertexColors: true,
+    });
+    const glintMat = this.makeHdrMat(mats, 6.8, 6.2, 3.4, { vertexColors: true });
+    const ringMat = this.makeHdrMat(mats, 5.2, 3.9, 1.2);
+
+    const orbitGroup = new THREE.Group();
+    orbitGroup.name = 'starChorusOrbit';
+    orbitGroup.position.set(0, 1.35 * sc, 0);
+    root.add(orbitGroup);
+
+    // Harmonic golden orbital rings
+    const orbitRing = new THREE.Mesh(this.geos.thinTorus, ringMat);
+    orbitRing.name = 'starChorusRing';
+    orbitRing.rotation.x = Math.PI * 0.5;
+
+    const tiltedCrest = new THREE.Mesh(this.geos.thinTorus, ringMat);
+    tiltedCrest.rotation.set(Math.PI * 0.5 + 0.24, 0, 0);
+    orbitGroup.add(orbitRing, tiltedCrest);
+
+    // 5 orbiting glowing golden HDR 4-point star-blades
+    const blades: { group: THREE.Group; blade: THREE.Mesh; glint: THREE.Mesh }[] = [];
+    for (let k = 0; k < 5; k++) {
+      const bg = new THREE.Group();
+      bg.name = `starChorusBlade${k}`;
+      const blade = new THREE.Mesh(this.geos.fourPointStar, starMat);
+      blade.scale.setScalar(0.68);
+      const glint = new THREE.Mesh(this.geos.glintStar, glintMat);
+      glint.scale.setScalar(0.42);
+      bg.add(blade, glint);
+      orbitGroup.add(bg);
+      blades.push({ group: bg, blade, glint });
+    }
+
+    return {
+      dur,
+      tick: (age, dt, u) => {
+        const inA = smoothstep(0, 0.06, u);
+        const outA = 1 - smoothstep(0.9, 1.0, u);
+        const alpha = inA * outA;
+        const orbitR = sc * lerp(0.8, 2.65, 1 - Math.exp(-age * 6.5));
+        const shimmer = 0.92 + 0.14 * Math.sin(age * 9.5);
+
+        orbitRing.scale.setScalar(orbitR);
+        tiltedCrest.scale.setScalar(orbitR * 0.82);
+        orbitRing.rotation.z += dt * 1.6;
+        tiltedCrest.rotation.z -= dt * 2.4;
+
+        for (let k = 0; k < blades.length; k++) {
+          const ang = age * 2.65 + (k * Math.PI * 2) / 5;
+          const bobY = Math.sin(age * 3.4 + k * 1.256) * 0.36 * sc;
+          const bl = blades[k];
+          bl.group.position.set(Math.cos(ang) * orbitR, bobY, Math.sin(ang) * orbitR);
+          bl.group.rotation.y = -ang + Math.PI * 0.5;
+          bl.group.scale.setScalar(sc * (0.9 + 0.12 * Math.sin(age * 7.2 + k)) * inA);
+          bl.blade.rotation.z += dt * 4.8;
+          bl.glint.rotation.z -= dt * 6.2;
+        }
+
+        starMat.color.setRGB(6.0 * shimmer, 4.8 * shimmer, 1.5 * shimmer);
+        starMat.opacity = alpha * 0.96;
+        glintMat.opacity = alpha;
+        ringMat.opacity = alpha * 0.72;
+      },
+    };
+  }
+
+  // ============================================================================
+  // 10P. Eclipse Domain (`eclipse_domain`) — 3.5s 9-block crimson-violet moon-glyph ring + periodic crisscrossing vertical slashes
+  // ============================================================================
+  private buildEclipseDomainEffect(
+    root: THREE.Group,
+    mats: THREE.Material[],
+    sc: number,
+    cr: number,
+    cg: number,
+    cb: number,
+  ): { dur: number; tick: (age: number, dt: number, u: number) => void } {
+    const dur = 3.5;
+    const domainRadius = 9.0 * sc;
+
+    const rimMat = this.makeHdrMat(mats, lerp(cr * 4.2, 5.6, 0.55), lerp(cg * 0.9, 0.85, 0.55), lerp(cb * 3.2, 3.0, 0.55));
+    const glyphMat = this.makeHdrMat(mats, 4.2, 0.9, 5.6, { vertexColors: true });
+    const wallMat = this.makeHdrMat(mats, 3.6, 0.65, 4.8);
+
+    // Huge 9-block crimson-violet moon-glyph floor ring
+    const floorRing = new THREE.Group();
+    floorRing.name = 'eclipseFloorRing';
+    floorRing.position.y = 0.14 * sc;
+
+    const outerRim = new THREE.Mesh(this.geos.thickTorus, rimMat);
+    outerRim.rotation.x = Math.PI * 0.5;
+
+    const innerRim = new THREE.Mesh(this.geos.thinTorus, glyphMat);
+    innerRim.rotation.x = Math.PI * 0.5;
+    innerRim.scale.setScalar(0.72);
+
+    const moonGlyph = new THREE.Mesh(this.geos.moonGlyph, glyphMat);
+    moonGlyph.name = 'eclipseMoonGlyph';
+
+    floorRing.add(outerRim, innerRim, moonGlyph);
+    root.add(floorRing);
+
+    // Translucent vertical perimeter boundary rim framing the 9-block arena
+    const domainWall = new THREE.Mesh(this.geos.unitCylY, wallMat);
+    domainWall.name = 'eclipseDomainWall';
+    domainWall.position.y = 0.1 * sc;
+    root.add(domainWall);
+
+    // 8 periodic crisscrossing vertical HDR slash planes firing repeatedly inside the 9-block ring
+    interface DomainSlash {
+      group: THREE.Group;
+      outerMat: THREE.MeshBasicMaterial;
+      coreMat: THREE.MeshBasicMaterial;
+      baseAngle: number;
+      radFrac: number;
+      tiltZ: number;
+      phase: number;
+    }
+    const slashes: DomainSlash[] = [];
+    const period = 0.58;
+    for (let k = 0; k < 8; k++) {
+      const outerMat = this.makeHdrMat(mats, 6.0, 1.1, 3.4, { vertexColors: true, opacity: 0 });
+      const coreMat = this.makeHdrMat(mats, 6.8, 4.4, 5.6, { vertexColors: true, opacity: 0 });
+      const sg = new THREE.Group();
+      sg.name = `eclipseSlash${k}`;
+      sg.visible = false;
+
+      const outer = new THREE.Mesh(this.geos.slashOuter, outerMat);
+      const core = new THREE.Mesh(this.geos.slashCore, coreMat);
+      core.position.z = 0.03;
+      sg.add(outer, core);
+      root.add(sg);
+
+      slashes.push({
+        group: sg,
+        outerMat,
+        coreMat,
+        baseAngle: k * GOLDEN_ANGLE,
+        radFrac: 0.2 + ((k * 31) % 100) / 100 * 0.52,
+        tiltZ: (k % 2 === 0 ? 1 : -1) * (1.18 + (k % 3) * 0.14),
+        phase: k * (period / 8),
+      });
+    }
+
+    return {
+      dur,
+      tick: (age, dt, u) => {
+        const pop = 1 - Math.exp(-age * 11.0);
+        const outA = 1 - smoothstep(0.88, 1.0, u);
+        const alpha = smoothstep(0, 0.06, u) * outA;
+        const pulse = 0.9 + 0.14 * Math.sin(age * 7.5);
+
+        const curR = domainRadius * pop;
+        floorRing.scale.setScalar(curR);
+        floorRing.rotation.y += dt * 0.42;
+        innerRim.rotation.z -= dt * 0.85;
+
+        domainWall.scale.set(curR, 2.2 * sc * pop, curR);
+
+        rimMat.color.setRGB(5.6 * pulse, 0.85 * pulse, 3.0 * pulse);
+        rimMat.opacity = alpha * 0.95;
+        glyphMat.opacity = alpha * 0.88;
+        wallMat.opacity = alpha * 0.22;
+
+        // Periodic crisscrossing vertical HDR slash planes firing inside the 9-block ring
+        const slashesActive = age >= 0.12 && age <= dur - 0.16;
+        for (let k = 0; k < slashes.length; k++) {
+          const sl = slashes[k];
+          const t = age - 0.12 + sl.phase;
+          if (!slashesActive || t < 0) {
+            sl.group.visible = false;
+            continue;
+          }
+          const cycleIdx = Math.floor(t / period);
+          const localU = (t % period) / period;
+          // Active slice window occupies first 60% of each cycle
+          if (localU > 0.6) {
+            sl.group.visible = false;
+            continue;
+          }
+          const su = localU / 0.6;
+          const flash = su < 0.22 ? 1.0 : Math.exp(-(su - 0.22) * 5.2);
+          const sFade = smoothstep(0, 0.08, su) * Math.pow(1 - su, 1.55) * outA;
+
+          const ang = sl.baseAngle + cycleIdx * 1.28;
+          const r = domainRadius * sl.radFrac;
+          sl.group.visible = true;
+          sl.group.position.set(Math.cos(ang) * r, 2.65 * sc, Math.sin(ang) * r);
+          sl.group.rotation.set(0.12 * (k % 2 === 0 ? 1 : -1), ang + cycleIdx * 0.7, sl.tiltZ);
+
+          const widenY = su < 0.25 ? lerp(0.35, 2.15, su / 0.25) : lerp(2.15, 0.12, (su - 0.25) / 0.75);
+          sl.group.scale.set(sc * lerp(0.4, 1.18, smoothstep(0, 0.2, su)), sc * widenY, sc);
+
+          sl.outerMat.color.setRGB(lerp(5.8, 6.8, flash), lerp(1.0, 3.8, flash), lerp(3.4, 5.6, flash));
+          sl.outerMat.opacity = sFade * 0.96;
+          sl.coreMat.opacity = sFade;
+        }
       },
     };
   }

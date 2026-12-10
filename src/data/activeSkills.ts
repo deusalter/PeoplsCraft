@@ -10,7 +10,23 @@ export type ActiveSkillKey =
   | 'tempest_spear'
   | 'astral_well'
   | 'lunar_rift'
-  | 'solar_aegis';
+  | 'solar_aegis'
+  | 'gale_vault'
+  | 'stone_bulwark'
+  | 'ember_brand'
+  | 'briar_whip'
+  | 'frost_ring'
+  | 'quicksand_sink'
+  | 'tidal_surge'
+  | 'bog_miasma'
+  | 'iron_meteor'
+  | 'shadow_swap'
+  | 'gloom_chains'
+  | 'moth_swarm'
+  | 'prism_beam'
+  | 'sky_breaker'
+  | 'star_chorus'
+  | 'eclipse_domain';
 
 export interface ActiveSkillDef {
   readonly key: ActiveSkillKey;
@@ -38,6 +54,38 @@ export const ACTIVE_SKILLS: readonly ActiveSkillDef[] = [
   { key: 'lunar_rift', scrollKey: 'scroll_lunar_rift', cd: 12, mana: 24, color: 0xe85aff, tier: 6 },
   /** Cairn / Ashen Vaults: molten shield burst + 6s ward that negates and reflects the next hostile blow. */
   { key: 'solar_aegis', scrollKey: 'scroll_solar_aegis', cd: 14, mana: 20, color: 0xffaa38, tier: 5 },
+  /** Uplands / Wind Shrines: launches caster 11 blocks skyward, resets fallPeak, refreshes wingFuel, and blasts foes underneath. */
+  { key: 'gale_vault', scrollKey: 'scroll_gale_vault', cd: 7, mana: 10, color: 0x8ef0ff, tier: 1 },
+  /** Crag Keeps / Stone Stores: slams an arc of stone spires knocking back foes within 6 blocks and granting 6s fortify. */
+  { key: 'stone_bulwark', scrollKey: 'scroll_stone_bulwark', cd: 11, mana: 14, color: 0xb8a688, tier: 1 },
+  /** Cinder Kilns / Ash Paths: brands the nearest aimed hostile up to 16 blocks for a 2.0s delayed 6-block fiery shockwave. */
+  { key: 'ember_brand', scrollKey: 'scroll_ember_brand', cd: 8, mana: 12, color: 0xff6e28, tier: 2 },
+  /** Overgrown Grottos / Old Stands: lashes a 15-block cone of vines forward, yanking up to 3 non-boss foes and pinning them. */
+  { key: 'briar_whip', scrollKey: 'scroll_briar_whip', cd: 8, mana: 12, color: 0x4ee064, tier: 2 },
+  /** Frost Barrens / Pale Peaks: erupts an 8-block crystalline rime nova applying 2.5s pin and loosen to every hostile in radius. */
+  { key: 'frost_ring', scrollKey: 'scroll_frost_ring', cd: 10, mana: 14, color: 0x7ee4ff, tier: 2 },
+  /** Shifting Dunes / Maruhar Basins: creates a 3.0s desert sinkhole 7 blocks ahead that pulls non-boss foes and ticks sand damage every 0.5s. */
+  { key: 'quicksand_sink', scrollKey: 'scroll_quicksand_sink', cd: 11, mana: 15, color: 0xe6b44c, tier: 3 },
+  /** Sunken Coasts / Biolume Shoals: unleashes a rolling 14-block wave pushing foes far back, extinguishing burn, and healing +14 HP. */
+  { key: 'tidal_surge', scrollKey: 'scroll_tidal_surge', cd: 9, mana: 14, color: 0x34c8f0, tier: 3 },
+  /** Mire Vaults / Fen Depths: drops a 4.0s lingering 7-block toxic cloud 6 blocks ahead pulsing loosen and damage every 0.5s. */
+  { key: 'bog_miasma', scrollKey: 'scroll_bog_miasma', cd: 12, mana: 16, color: 0x5cf278, tier: 3 },
+  /** Forges of the Old / Deep Mines: marks an aimed point up to 16 blocks and drops a gilded anvil monolith 0.4s later for heavy weight stagger. */
+  { key: 'iron_meteor', scrollKey: 'scroll_iron_meteor', cd: 10, mana: 16, color: 0xd8c89c, tier: 3 },
+  /** Gloom Sanctums / Shade Nests: swaps positions with the nearest aimed hostile up to 18 blocks, granting 0.6s i-frames and loosening it. */
+  { key: 'shadow_swap', scrollKey: 'scroll_shadow_swap', cd: 9, mana: 14, color: 0xa65eff, tier: 4 },
+  /** Pale Crypts / Umbral Halls: binds up to 4 hostiles within 10 blocks with immediate strike and pin, then snaps them together 1.2s later. */
+  { key: 'gloom_chains', scrollKey: 'scroll_gloom_chains', cd: 12, mana: 18, color: 0x8ac8ff, tier: 4 },
+  /** Hollow Canopies / Moth Roosts: releases 6 seeking hollow-moth bolts targeting nearby hostiles and restores +12 Arm on cast. */
+  { key: 'moth_swarm', scrollKey: 'scroll_moth_swarm', cd: 10, mana: 15, color: 0x6efce0, tier: 4 },
+  /** Ratan Spires / Crystal Vaults: channels a 24-block instant piercing crystal beam refracting 2 secondary bolts from every foe pierced. */
+  { key: 'prism_beam', scrollKey: 'scroll_prism_beam', cd: 10, mana: 20, color: 0xf688ff, tier: 5 },
+  /** Cloud Citadels / Rim Roosts: teleports caster 9 blocks above aimed foe with 0.7s i-frames and slams a 7.5-block crater 0.35s later. */
+  { key: 'sky_breaker', scrollKey: 'scroll_sky_breaker', cd: 12, mana: 20, color: 0x68d4ff, tier: 5 },
+  /** Astral Observatories / Starfall: summons a 6.0s orbiting star-blade chorus firing a piercing star strike every 0.6s within 11 blocks. */
+  { key: 'star_chorus', scrollKey: 'scroll_star_chorus', cd: 14, mana: 22, color: 0xffe26a, tier: 6 },
+  /** Eclipse Altars / Sovereign Sanctum: opens a 3.5s crimson-violet 9-block moon-cleave field slicing foes every 0.5s and granting +3 Resonance per pulse. */
+  { key: 'eclipse_domain', scrollKey: 'scroll_eclipse_domain', cd: 15, mana: 24, color: 0xff4ca8, tier: 6 },
 ];
 
 const BY_KEY = new Map<string, ActiveSkillDef>(ACTIVE_SKILLS.map((s) => [s.key, s]));

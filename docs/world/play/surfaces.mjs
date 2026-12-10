@@ -973,7 +973,11 @@ L('tip', 'src.any_in', SRC, "'any '", { now: 'any {tag}', limit: 30, note: 'a ki
 }
 {
   const t = src(F_ITEMS);
-  for (const [k, needle, now] of [['set.hide', '+1 defense, +4% speed', null], ['set.melee', '% melee damage, +${2 + ti} defense', '+{pct}% melee damage, +{n} defense'],
+  for (const [k, needle, now] of [['set.hide', '+1 defense, +4% speed', null], ['set.skydancer', "tx('tip:set.skydancer')", '+28% airborne power (+38% gliding), kills refill wings'],
+    ['set.stormcaller', "tx('tip:set.stormcaller')", 'Hovering storm halo arcs lightning at nearby feeders'],
+    ['set.duelist', "tx('tip:set.duelist')", 'Dash or parry unleashes a crimson slash wave + resonance'],
+    ['set.crucible', "tx('tip:set.crucible')", 'Heavy hits or blows taken erupt a healing molten nova'],
+    ['set.melee', '% melee damage, +${2 + ti} defense', '+{pct}% melee damage, +{n} defense'],
     ['set.ranged', '% ranged damage, +${Math.round((0.04 + ti * 0.005) * 100)}% critical chance', '+{pct}% ranged damage, +{crit}% critical chance'],
     ['set.magic', '% crystal-work damage, +${20 + ti * 10} mana', '+{pct}% crystal-work damage, +{n} mana'], ['set.summon', "% totem damage, +${ti >= 6 ? 2 : 1} minion", '+{pct}% totem damage, +{n} minion(s)']]) {
     const i = t.indexOf(needle);

@@ -4,14 +4,19 @@ import assert from 'node:assert/strict';
 import { ITEM_LIST, STYLES, TIERS } from '../../src/data/items';
 import { Inventory } from '../../src/sim/inventory';
 import {
+  HERO_ARMOR_SET_KEYS,
   type SetProcDef,
   type SetProcKind,
   activeSetProc,
   allSetProcs,
   evalAstralSiphon,
   evalBastionShock,
+  evalCrucibleNova,
+  evalDuelistBlink,
   evalGaleSurge,
   evalPackBlitz,
+  evalSkydancerAir,
+  evalStormcallerZap,
   setProcFor,
 } from '../../src/sim/setBonuses';
 import { PlayerStats } from '../../src/sim/stats';
@@ -42,10 +47,20 @@ test('every real armor set defined in src/data/items.ts resolves cleanly via set
       assert.ok((proc.armRestore ?? 0) > 0 && (proc.seekBoltMult ?? 0) > 0 && (proc.range ?? 0) > 0 && (proc.everyN ?? 0) >= 2);
     } else if (proc.kind === 'pack_blitz') {
       assert.ok((proc.blitzSec ?? 0) > 0 && (proc.minionDmgMult ?? 0) > 1 && (proc.healHp ?? 0) > 0);
+    } else if (proc.kind === 'skydancer_air') {
+      assert.ok((proc.airDmgMul ?? 0) > 1 && (proc.glideDmgMul ?? 0) > (proc.airDmgMul ?? 0) && (proc.wingRefillOnKill ?? 0) > 0);
+    } else if (proc.kind === 'duelist_blink') {
+      assert.ok((proc.radius ?? 0) > 0 && (proc.resBonus ?? 0) > 0 && (proc.color ?? 0) > 0);
+    } else if (proc.kind === 'stormcaller_zap') {
+      assert.ok((proc.radius ?? 0) > 0 && (proc.jumps ?? 0) >= 1 && (proc.interval ?? 0) > 0 && (proc.color ?? 0) > 0);
+    } else if (proc.kind === 'crucible_nova') {
+      assert.ok((proc.radius ?? 0) > 0 && (proc.burnSec ?? 0) > 0 && (proc.healHp ?? 0) > 0 && (proc.knock ?? 0) > 0 && (proc.color ?? 0) > 0);
     }
   }
 
-  assert.deepEqual([...seenKinds].sort(), ['astral_siphon', 'bastion_shock', 'gale_surge', 'pack_blitz']);
+  for (const coreKind of ['astral_siphon', 'bastion_shock', 'gale_surge', 'pack_blitz'] as const) {
+    assert.ok(seenKinds.has(coreKind), `missing core set proc kind '${coreKind}'`);
+  }
 
   // Registry integrity & null-safety
   const all = allSetProcs();
@@ -235,5 +250,135 @@ test('all four set proc evaluators are 100% deterministic across repeated invoca
     for (const tk of TIER_KEYS) {
       assert.ok(setProcFor(`${tk}_${st}`), `missing generated set proc for ${tk}_${st}`);
     }
+  }
+});
+
+test('HERO_ARMOR_SET_KEYS registers all four weapon-agnostic hero playstyle sets with expected tiers and kinds', () => {
+  assert.deepEqual(HERO_ARMOR_SET_KEYS, ['skydancer', 'duelist', 'stormcaller', 'crucible']);
+
+  const expected: Record<(typeof HERO_ARMOR_SET_KEYS)[number], { kind: SetProcKind; tier: number }> = {
+    skydancer: { kind: 'skydancer_air', tier: 6 },
+    stormcaller: { kind: 'stormcaller_zap', tier: 7 },
+    duelist: { kind: 'duelist_blink', tier: 8 },
+    crucible: { kind: 'crucible_nova', tier: 9 },
+  };
+
+  for (const key of HERO_ARMOR_SET_KEYS) {
+    const def = setProcFor(key);
+    assert.ok(def, `hero armor set '${key}' must resolve in setProcFor`);
+    assert.equal(def.set, key);
+    assert.equal(def.kind, expected[key].kind);
+    assert.equal(def.tier, expected[key].tier);
+    assert.equal(def.hero, true);
+    assert.ok(def.cd > 0, `hero armor set '${key}' must have positive cooldown`);
+    assert.equal(activeSetProc([key]), def);
+  }
+
+  // Tier precedence across mixed classic + hero sets
+  assert.equal(activeSetProc(['hide', 'skydancer'])?.set, 'skydancer');
+  assert.equal(activeSetProc(['skydancer', 'stormcaller', 'duelist', 'crucible'])?.set, 'crucible');
+
+  // Registry contains all 34 classic sets + 4 hero sets = 38 total, covering all 8 proc kinds
+  const all = allSetProcs();
+  assert.equal(all.length, 38);
+  const allKinds = new Set(all.map((d) => d.kind));
+  assert.deepEqual([...allKinds].sort(), [
+    'astral_siphon',
+    'bastion_shock',
+    'crucible_nova',
+    'duelist_blink',
+    'gale_surge',
+    'pack_blitz',
+    'skydancer_air',
+    'stormcaller_zap',
+  ]);
+});
+
+test('evalSkydancerAir boosts airborne & gliding all-weapon damage/crit and refills wing fuel on kill', () => {
+  const grounded = evalSkydancerAir(false, false);
+  const airborne = evalSkydancerAir(true, false);
+  const gliding = evalSkydancerAir(true, true);
+  const glidingOnly = evalSkydancerAir(false, true);
+
+  assert.deepEqual(grounded, { dmgMul: 1, critAdd: 0, wingRefillOnKill: 2.5 });
+  assert.deepEqual(airborne, { dmgMul: 1.28, critAdd: 0.1, wingRefillOnKill: 2.5 });
+  assert.deepEqual(gliding, { dmgMul: 1.38, critAdd: 0.15, wingRefillOnKill: 2.5 });
+  assert.deepEqual(glidingOnly, gliding);
+
+  assert.ok(gliding.dmgMul > airborne.dmgMul && airborne.dmgMul > grounded.dmgMul);
+  assert.ok(gliding.critAdd > airborne.critAdd && airborne.critAdd > grounded.critAdd);
+});
+
+test('evalDuelistBlink emits crimson phantom slash wave with +18 Resonance Ult charge and scales with baseDmg', () => {
+  const zero = evalDuelistBlink(0);
+  const neg = evalDuelistBlink(-25);
+  const nan = evalDuelistBlink(Number.NaN);
+  assert.deepEqual(neg, zero);
+  assert.deepEqual(nan, zero);
+  assert.ok(zero.waveDmg >= 1);
+  assert.equal(zero.radius, 6.5);
+  assert.equal(zero.resBonus, 18);
+  assert.ok(zero.cd > 0);
+  assert.equal(zero.color, 0xe84aff);
+
+  const low = evalDuelistBlink(20);
+  const mid = evalDuelistBlink(50);
+  const high = evalDuelistBlink(90);
+  assert.ok(high.waveDmg > mid.waveDmg && mid.waveDmg > low.waveDmg && low.waveDmg > zero.waveDmg);
+  assert.equal(mid.radius, 6.5);
+  assert.equal(mid.resBonus, 18);
+  assert.equal(mid.color, 0xe84aff);
+});
+
+test('evalStormcallerZap chains across 3 hostiles within 9 blocks every 1.6s and scales monotonically with level', () => {
+  const lvl1 = evalStormcallerZap(1);
+  assert.deepEqual(evalStormcallerZap(0), lvl1);
+  assert.deepEqual(evalStormcallerZap(-5), lvl1);
+  assert.deepEqual(evalStormcallerZap(Number.NaN), lvl1);
+
+  assert.equal(lvl1.radius, 9);
+  assert.equal(lvl1.jumps, 3);
+  assert.equal(lvl1.interval, 1.6);
+  assert.equal(lvl1.color, 0x68c4ff);
+  assert.ok(lvl1.dmg > 0);
+
+  let prev = lvl1;
+  for (const lvl of [2, 5, 10, 20, 30]) {
+    const cur = evalStormcallerZap(lvl);
+    assert.ok(cur.dmg > prev.dmg, `stormcaller dmg must scale at level ${lvl}`);
+    assert.equal(cur.radius, 9);
+    assert.equal(cur.jumps, 3);
+    assert.equal(cur.interval, 1.6);
+    assert.equal(cur.color, 0x68c4ff);
+    prev = cur;
+  }
+});
+
+test('evalCrucibleNova erupts 6.5-block blazing nova healing +8 HP and scaling with maxHp and def', () => {
+  const base = evalCrucibleNova(0, 0);
+  assert.deepEqual(evalCrucibleNova(-100, -20), base);
+  assert.deepEqual(evalCrucibleNova(Number.NaN, Number.NaN), base);
+  assert.equal(base.radius, 6.5);
+  assert.equal(base.heal, 8);
+  assert.ok(base.burnSec > 0 && base.knock > 0 && base.cd > 0 && base.dmg > 0);
+  assert.equal(base.color, 0xff9a38);
+
+  const hpScale = evalCrucibleNova(200, 0);
+  const defScale = evalCrucibleNova(200, 35);
+  const apex = evalCrucibleNova(320, 60);
+  assert.ok(hpScale.dmg > base.dmg, 'crucible nova dmg must scale with maxHp');
+  assert.ok(defScale.dmg > hpScale.dmg, 'crucible nova dmg must scale with def');
+  assert.ok(apex.dmg > defScale.dmg, 'crucible nova dmg must scale at endgame stats');
+  assert.equal(apex.radius, 6.5);
+  assert.equal(apex.heal, 8);
+  assert.equal(apex.color, 0xff9a38);
+});
+
+test('all four hero set proc evaluators are 100% deterministic across repeated invocations', () => {
+  for (let i = 0; i < 5; i++) {
+    assert.deepEqual(evalSkydancerAir(true, true), evalSkydancerAir(true, true));
+    assert.deepEqual(evalDuelistBlink(64), evalDuelistBlink(64));
+    assert.deepEqual(evalStormcallerZap(18), evalStormcallerZap(18));
+    assert.deepEqual(evalCrucibleNova(260, 48), evalCrucibleNova(260, 48));
   }
 });

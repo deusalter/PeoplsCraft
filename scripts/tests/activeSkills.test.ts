@@ -1,5 +1,5 @@
 // Discoverable Active Skills & Skill Scrolls: data integrity, learning/cycling/persistence,
-// cast validation, all 8 weapon-independent skills, delayed phenomena, and Solar Aegis reflection.
+// cast validation, all 24 weapon-independent skills, delayed phenomena, and Solar Aegis reflection.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
@@ -135,14 +135,15 @@ function hasArt(ev: [Scope, Fx][], key: string, color: number): boolean {
   });
 }
 
-test('ACTIVE_SKILLS table has 8 unique skills and clean lookups', () => {
-  assert.equal(ACTIVE_SKILLS.length, 8);
+test('ACTIVE_SKILLS table has 24 unique skills and clean lookups', () => {
+  assert.equal(ACTIVE_SKILLS.length, 24);
   const keys = new Set<string>();
   const scrolls = new Set<string>();
 
   for (const s of ACTIVE_SKILLS) {
     assert.ok(!keys.has(s.key), `duplicate key ${s.key}`);
     assert.ok(!scrolls.has(s.scrollKey), `duplicate scrollKey ${s.scrollKey}`);
+    assert.equal(s.scrollKey, 'scroll_' + s.key, `scrollKey mismatch for ${s.key}`);
     keys.add(s.key);
     scrolls.add(s.scrollKey);
     assert.ok(s.tier >= 1 && s.tier <= 6);
@@ -209,9 +210,9 @@ test('learning scrolls, equipping, cycling, learnAllActiveSkills, and export/imp
     aegisT: 0,
   });
 
-  // learnAllActiveSkills populates all 8
+  // learnAllActiveSkills populates all 24
   learnAllActiveSkills(r2.p);
-  assert.equal(getSkillState(r2.p).learned.length, 8);
+  assert.equal(getSkillState(r2.p).learned.length, 24);
 });
 
 test('castActiveSkill is weapon-independent and enforces cooldown, Arm cost, and creative bypass', () => {
@@ -479,4 +480,392 @@ test('solar_aegis erupts molten burn ring, grants 6s Aegis Ward, and reflects ne
   tickActiveSkills(sim, 6.1);
   assert.equal(getSkillState(p).aegisT, 0);
   assert.equal(consumeSolarAegis(sim, p, attacker), false);
+});
+
+test('gale_vault launches caster 11 blocks skyward, resets fallPeak & wingFuel, and blasts foes underneath', () => {
+  const { sim, p, ev, sent } = rig();
+  const realm = sim.realms[0];
+  learnActiveSkill(sim, p, 'scroll_gale_vault');
+
+  const under = realm.mobs.spawn('stonegnawer', 3.5, GROUND, 0.5)!;
+  under.hp = under.maxHp = 1000;
+  const far = realm.mobs.spawn('stonegnawer', 10.5, GROUND, 0.5)!;
+  far.hp = far.maxHp = 1000;
+
+  p.fallPeak = GROUND + 40;
+  p.wingFuel = 0;
+  ev.length = 0;
+  sent.length = 0;
+  const res = castActiveSkill(sim, p, 1, 0, 0);
+  assert.equal(res.ok, true);
+  assert.equal(p.body.y, GROUND + 11);
+  assert.equal(p.body.vy, 13.5);
+  assert.equal(p.fallPeak, GROUND + 11);
+  assert.ok(p.wingFuel > 0, 'gale_vault should refresh p.wingFuel');
+  assert.ok(sent.some(([, m]) => m.t === 'tp'));
+  assert.ok(under.hp < 1000, 'foe within 5.5 blocks underneath should be hit');
+  assert.ok(under.vx > 0, 'foe underneath should be knocked back');
+  assert.equal(far.hp, 1000, 'foe outside 5.5 blocks should be untouched');
+  assert.ok(hasArt(ev, 'gale_vault', 0x8ef0ff));
+});
+
+test('stone_bulwark slams foes within 6 blocks and grants 6s fortify buff', () => {
+  const { sim, p, ev } = rig();
+  const realm = sim.realms[0];
+  learnActiveSkill(sim, p, 'scroll_stone_bulwark');
+
+  const near = realm.mobs.spawn('stonegnawer', 4.5, GROUND, 0.5)!;
+  near.hp = near.maxHp = 1000;
+  const far = realm.mobs.spawn('stonegnawer', 9.5, GROUND, 0.5)!;
+  far.hp = far.maxHp = 1000;
+
+  ev.length = 0;
+  assert.equal(castActiveSkill(sim, p, 1, 0, 0).ok, true);
+  assert.ok(near.hp < 1000, 'foe within 6 blocks should be slammed');
+  assert.equal(far.hp, 1000, 'foe beyond 6 blocks should be untouched');
+  assert.equal(p.stats.buffs.get('fortify'), 6.0);
+  assert.ok(hasArt(ev, 'stone_bulwark', 0xb8a688));
+});
+
+test('ember_brand brands aimed hostile up to 16 blocks and detonates in 6-block burn shockwave after 2.0s', () => {
+  const { sim, p, ev } = rig();
+  const realm = sim.realms[0];
+  learnActiveSkill(sim, p, 'scroll_ember_brand');
+
+  const target = realm.mobs.spawn('bog_lurker', 12.5, GROUND, 0.5)!;
+  const splash = realm.mobs.spawn('bog_lurker', 16.5, GROUND, 0.5)!;
+  const safe = realm.mobs.spawn('bog_lurker', 22.5, GROUND, 0.5)!;
+  target.hp = target.maxHp = 2000;
+  splash.hp = splash.maxHp = 2000;
+  safe.hp = safe.maxHp = 2000;
+
+  ev.length = 0;
+  assert.equal(castActiveSkill(sim, p, 1, 0, 0).ok, true);
+  assert.ok(hasArt(ev, 'ember_brand', 0xff6e28));
+  const hpAfterBrand = target.hp;
+  assert.ok(hpAfterBrand < 2000, 'initial brand should mark target');
+  assert.equal(splash.hp, 2000, 'splash foe should not take detonation yet');
+
+  // Move target before detonation -> brand follows target
+  target.x = 13.0;
+  tickActiveSkills(sim, 1.5);
+  assert.equal(splash.hp, 2000, 'no detonation before 2.0s');
+
+  tickActiveSkills(sim, 0.55);
+  assert.ok(target.hp < hpAfterBrand, 'branded target should take delayed shockwave');
+  assert.ok(splash.hp < 2000, 'nearby hostile within 6 blocks should take burn shockwave');
+  assert.ok((splash.st & MS_BURN) !== 0, 'detonation should ignite hostiles');
+  assert.equal(safe.hp, 2000, 'hostile outside 6-block blast should be untouched');
+});
+
+test('briar_whip lashes 15-block cone, yanking up to 3 non-boss hostiles toward caster and applying MS_PIN', () => {
+  const { sim, p, ev } = rig();
+  const realm = sim.realms[0];
+  learnActiveSkill(sim, p, 'scroll_briar_whip');
+
+  const foes = [];
+  for (let i = 0; i < 4; i++) {
+    const m = realm.mobs.spawn('stonegnawer', 7.5 + i * 2.0, GROUND, 0.5)!;
+    m.hp = m.maxHp = 1000;
+    foes.push(m);
+  }
+  const behind = realm.mobs.spawn('stonegnawer', -6.5, GROUND, 0.5)!;
+  behind.hp = behind.maxHp = 1000;
+  const boss = realm.mobs.spawn('b_colossus', 8.5, GROUND, 0.5)!;
+  boss.hp = boss.maxHp = 5000;
+  const bossStartX = boss.x;
+
+  ev.length = 0;
+  assert.equal(castActiveSkill(sim, p, 1, 0, 0).ok, true);
+  assert.ok(hasArt(ev, 'briar_whip', 0x4ee064));
+
+  for (let i = 0; i < 3; i++) {
+    assert.ok(foes[i].x < 5.0, `foe ${i} should be yanked toward caster, got x=${foes[i].x}`);
+    assert.ok((foes[i].st & MS_PIN) !== 0, `foe ${i} should be pinned`);
+    assert.ok(foes[i].hp < 1000);
+  }
+  assert.equal(foes[3].x, 13.5, '4th non-boss should not be yanked past 3-target cap');
+  assert.equal(behind.hp, 1000, 'hostile behind caster should not be hit');
+  assert.equal(boss.x, bossStartX, 'boss should not be yanked');
+});
+
+test('frost_ring erupts 8-block crystalline rime nova applying 2.5s MS_PIN and MS_LOOSE', () => {
+  const { sim, p, ev } = rig();
+  const realm = sim.realms[0];
+  learnActiveSkill(sim, p, 'scroll_frost_ring');
+
+  const near = realm.mobs.spawn('stonegnawer', 7.0, GROUND, 0.5)!;
+  near.hp = near.maxHp = 1000;
+  const far = realm.mobs.spawn('stonegnawer', 11.0, GROUND, 0.5)!;
+  far.hp = far.maxHp = 1000;
+
+  ev.length = 0;
+  assert.equal(castActiveSkill(sim, p, 1, 0, 0).ok, true);
+  assert.ok(hasArt(ev, 'frost_ring', 0x7ee4ff));
+  assert.ok(near.hp < 1000);
+  assert.ok((near.st & MS_PIN) !== 0, 'frost_ring should apply MS_PIN');
+  assert.ok((near.st & MS_LOOSE) !== 0, 'frost_ring should apply MS_LOOSE');
+  assert.equal(far.hp, 1000);
+});
+
+test('quicksand_sink creates 3.0s sinkhole 7 blocks ahead pulling non-boss foes and pulsing sand damage every 0.5s', () => {
+  const { sim, p, ev } = rig();
+  const realm = sim.realms[0];
+  learnActiveSkill(sim, p, 'scroll_quicksand_sink');
+
+  const mob = realm.mobs.spawn('stonegnawer', 12.5, GROUND, 0.5)!;
+  mob.hp = mob.maxHp = 2000;
+  const boss = realm.mobs.spawn('b_colossus', 11.5, GROUND, 0.5)!;
+  boss.hp = boss.maxHp = 5000;
+  const bossStartX = boss.x;
+
+  ev.length = 0;
+  assert.equal(castActiveSkill(sim, p, 1, 0, 0).ok, true);
+  assert.ok(hasArt(ev, 'quicksand_sink', 0xe6b44c));
+
+  const centerX = 7.5;
+  const distBefore = Math.abs(mob.x - centerX);
+  for (let i = 0; i < 6; i++) tickActiveSkills(sim, 0.5);
+  assert.ok(Math.abs(mob.x - centerX) < distBefore - 1.5, 'sinkhole should drag non-boss inward');
+  assert.equal(boss.x, bossStartX, 'boss should not be pulled by sinkhole');
+  assert.ok(mob.hp < 2000 && boss.hp < 5000, 'sinkhole pulses should damage foes inside');
+
+  const hpAtEnd = mob.hp;
+  tickActiveSkills(sim, 1.0);
+  assert.equal(mob.hp, hpAtEnd, 'sinkhole should stop ticking after 3.0s');
+});
+
+test('tidal_surge pushes foes far back in 14-block wave, extinguishes player burn, and heals +14 HP', () => {
+  const { sim, p, ev } = rig();
+  const realm = sim.realms[0];
+  learnActiveSkill(sim, p, 'scroll_tidal_surge');
+
+  const foe = realm.mobs.spawn('stonegnawer', 8.5, GROUND, 0.5)!;
+  foe.hp = foe.maxHp = 1000;
+  const startX = foe.x;
+  p.stats.hp = 50;
+  p.stats.burnT = 4.0;
+
+  ev.length = 0;
+  assert.equal(castActiveSkill(sim, p, 1, 0, 0).ok, true);
+  assert.ok(hasArt(ev, 'tidal_surge', 0x34c8f0));
+  assert.ok(foe.hp < 1000, 'wave should damage hostile within 14-block corridor');
+  assert.ok(foe.x > startX + 3.0, `wave should push hostile far back (${startX} -> ${foe.x})`);
+  assert.equal(p.stats.burnT, 0, 'tidal_surge should extinguish player burn');
+  assert.equal(p.stats.hp, 64, 'tidal_surge should heal +14 HP');
+});
+
+test('bog_miasma drops 4.0s lingering 7-block toxic cloud 6 blocks ahead pulsing MS_LOOSE and damage every 0.5s', () => {
+  const { sim, p, ev } = rig();
+  const realm = sim.realms[0];
+  learnActiveSkill(sim, p, 'scroll_bog_miasma');
+
+  const mob = realm.mobs.spawn('stonegnawer', 9.5, GROUND, 0.5)!;
+  mob.hp = mob.maxHp = 2000;
+
+  ev.length = 0;
+  assert.equal(castActiveSkill(sim, p, 1, 0, 0).ok, true);
+  assert.ok(hasArt(ev, 'bog_miasma', 0x5cf278));
+  assert.equal(mob.hp, 2000, 'toxic cloud deals damage over time on pulses');
+
+  tickActiveSkills(sim, 0.5);
+  const hpAfterFirst = mob.hp;
+  assert.ok(hpAfterFirst < 2000);
+  assert.ok((mob.st & MS_LOOSE) !== 0, 'toxic cloud should apply MS_LOOSE');
+
+  for (let i = 0; i < 7; i++) tickActiveSkills(sim, 0.5);
+  assert.ok(mob.hp < hpAfterFirst, 'subsequent pulses should keep dealing damage');
+  const hpAfterEnd = mob.hp;
+  tickActiveSkills(sim, 1.0);
+  assert.equal(mob.hp, hpAfterEnd, 'cloud should expire after 4.0s');
+});
+
+test('iron_meteor marks aimed point up to 16 blocks and drops heavy weight monolith 0.4s later', () => {
+  const { sim, p, ev } = rig();
+  const realm = sim.realms[0];
+  learnActiveSkill(sim, p, 'scroll_iron_meteor');
+
+  const mob = realm.mobs.spawn('stonegnawer', 13.5, GROUND, 0.5)!;
+  mob.hp = mob.maxHp = 2000;
+
+  ev.length = 0;
+  assert.equal(castActiveSkill(sim, p, 1, 0, 0).ok, true);
+  assert.ok(hasArt(ev, 'iron_meteor', 0xd8c89c));
+  assert.equal(mob.hp, 2000, 'monolith should not impact before 0.4s');
+
+  tickActiveSkills(sim, 0.25);
+  assert.equal(mob.hp, 2000);
+
+  tickActiveSkills(sim, 0.2);
+  assert.ok(2000 - mob.hp > 80, 'iron_meteor should deal heavy weight impact damage');
+  assert.ok((mob.st & MS_PIN) !== 0 && (mob.st & MS_LOOSE) !== 0);
+});
+
+test('shadow_swap instantly swaps positions with aimed hostile up to 18 blocks, grants 0.6s i-frames, applies MS_LOOSE, and sends tp', () => {
+  const { sim, p, ev, sent } = rig();
+  const realm = sim.realms[0];
+  learnActiveSkill(sim, p, 'scroll_shadow_swap');
+
+  const foe = realm.mobs.spawn('stonegnawer', 14.5, GROUND, 0.5)!;
+  foe.hp = foe.maxHp = 2000;
+
+  sim.tick = 100;
+  ev.length = 0;
+  sent.length = 0;
+  assert.equal(castActiveSkill(sim, p, 1, 0, 0).ok, true);
+  assert.ok(hasArt(ev, 'shadow_swap', 0xa65eff));
+  assert.ok(Math.abs(p.body.x - 14.5) < 0.2, `player should swap to mob x=14.5, got ${p.body.x}`);
+  assert.ok(Math.abs(foe.x - 0.5) < 0.2, `mob should swap to player x=0.5, got ${foe.x}`);
+  assert.equal(p.dashIframeTick, 100 + Math.round(0.6 / STEP));
+  assert.ok((foe.st & MS_LOOSE) !== 0, 'swapped foe should take MS_LOOSE');
+  assert.ok(sent.some(([, m]) => m.t === 'tp'));
+});
+
+test('gloom_chains binds up to 4 hostiles within 10 blocks with immediate strike + MS_PIN and snaps them together at 1.2s', () => {
+  const { sim, p, ev } = rig();
+  const realm = sim.realms[0];
+  learnActiveSkill(sim, p, 'scroll_gloom_chains');
+
+  const coords: [number, number][] = [
+    [6.5, 0.5],
+    [-5.5, 0.5],
+    [0.5, 6.5],
+    [0.5, -5.5],
+    [9.0, 0.5], // 5th, farthest within 10 blocks -> not bound
+  ];
+  const mobs = coords.map(([x, z]) => {
+    const m = realm.mobs.spawn('stonegnawer', x, GROUND, z)!;
+    m.hp = m.maxHp = 2000;
+    return m;
+  });
+
+  ev.length = 0;
+  assert.equal(castActiveSkill(sim, p, 1, 0, 0).ok, true);
+  assert.ok(hasArt(ev, 'gloom_chains', 0x8ac8ff));
+  for (let i = 0; i < 4; i++) {
+    assert.ok(mobs[i].hp < 2000 && (mobs[i].st & MS_PIN) !== 0, `bound foe ${i} should be struck and pinned`);
+  }
+  assert.equal(mobs[4].hp, 2000, '5th foe should not be bound past 4-target cap');
+
+  const hpBeforeSnap = mobs[0].hp;
+  tickActiveSkills(sim, 1.0);
+  assert.equal(mobs[0].hp, hpBeforeSnap, 'no chain-snap before 1.2s');
+
+  tickActiveSkills(sim, 0.25);
+  assert.ok(mobs[0].hp < hpBeforeSnap, 'chain-snap should deal delayed burst');
+  const spreadAfter = Math.hypot(mobs[0].x - mobs[1].x, mobs[0].z - mobs[1].z);
+  assert.ok(spreadAfter < 3.0, `bound foes should be yanked together, got spread=${spreadAfter}`);
+});
+
+test('moth_swarm releases 6 homing aetherbolt projectiles and restores +12 Arm on cast', () => {
+  const { sim, p, ev } = rig();
+  const realm = sim.realms[0];
+  learnActiveSkill(sim, p, 'scroll_moth_swarm');
+
+  const foe = realm.mobs.spawn('bog_lurker', 10.5, GROUND, 0.5)!;
+  foe.hp = foe.maxHp = 2000;
+
+  p.stats.mana = 20;
+  ev.length = 0;
+  assert.equal(castActiveSkill(sim, p, 1, 0, 0).ok, true);
+  assert.ok(hasArt(ev, 'moth_swarm', 0x6efce0));
+  // 20 - 15 (cost) + 12 (restore) = 17
+  assert.equal(p.stats.mana, 17, 'moth_swarm should restore +12 Arm after cost');
+  assert.equal(realm.proj.alive, 6, 'moth_swarm should fire 6 seeking moth projectiles');
+  const activeProj = realm.proj.list.filter((pr) => pr.active);
+  assert.ok(activeProj.every((pr) => pr.key === 'aetherbolt' && pr.homing > 0));
+});
+
+test('prism_beam channels 24-block piercing crystal beam refracting 2 secondary bolts per enemy pierced', () => {
+  const { sim, p, ev } = rig();
+  const realm = sim.realms[0];
+  learnActiveSkill(sim, p, 'scroll_prism_beam');
+
+  const m1 = realm.mobs.spawn('stonegnawer', 6.5, GROUND, 0.5)!;
+  const m2 = realm.mobs.spawn('stonegnawer', 14.5, GROUND, 0.5)!;
+  const m3 = realm.mobs.spawn('stonegnawer', 21.5, GROUND, 0.5)!;
+  const out = realm.mobs.spawn('stonegnawer', 28.5, GROUND, 0.5)!;
+  for (const m of [m1, m2, m3, out]) m.hp = m.maxHp = 2000;
+
+  ev.length = 0;
+  assert.equal(castActiveSkill(sim, p, 1, 0, 0).ok, true);
+  assert.ok(hasArt(ev, 'prism_beam', 0xf688ff));
+  assert.ok(m1.hp < 2000 && m2.hp < 2000 && m3.hp < 2000, 'all 3 inline hostiles within 24 blocks should be pierced');
+  assert.equal(out.hp, 2000, 'hostile beyond 24 blocks should not be pierced');
+  assert.equal(realm.proj.alive, 6, '3 pierced enemies should refract 2 secondary bolts each = 6');
+});
+
+test('sky_breaker teleports 9 blocks above aimed foe with 0.7s i-frames and slams 7.5-block crater at 0.35s', () => {
+  const { sim, p, ev, sent } = rig();
+  const realm = sim.realms[0];
+  learnActiveSkill(sim, p, 'scroll_sky_breaker');
+
+  const foe = realm.mobs.spawn('stonegnawer', 10.5, GROUND, 0.5)!;
+  const near = realm.mobs.spawn('stonegnawer', 15.5, GROUND, 0.5)!;
+  foe.hp = foe.maxHp = 3000;
+  near.hp = near.maxHp = 3000;
+
+  sim.tick = 300;
+  ev.length = 0;
+  sent.length = 0;
+  assert.equal(castActiveSkill(sim, p, 1, 0, 0).ok, true);
+  assert.ok(hasArt(ev, 'sky_breaker', 0x68d4ff));
+  assert.equal(p.body.x, 10.5);
+  assert.equal(p.body.y, GROUND + 9);
+  assert.equal(p.dashIframeTick, 300 + Math.round(0.7 / STEP));
+  assert.ok(sent.some(([, m]) => m.t === 'tp'));
+  assert.equal(foe.hp, 3000, 'meteor slam should wait 0.35s');
+
+  tickActiveSkills(sim, 0.4);
+  assert.ok(foe.hp < 3000 && near.hp < 3000, '7.5-block meteor crater should blast foes');
+  assert.equal(p.body.y, GROUND, 'caster should land on slam');
+});
+
+test('star_chorus summons 6.0s orbiting star-blade chorus striking nearest hostile within 11 blocks every 0.6s', () => {
+  const { sim, p, ev } = rig();
+  const realm = sim.realms[0];
+  learnActiveSkill(sim, p, 'scroll_star_chorus');
+
+  const foe = realm.mobs.spawn('stonegnawer', 8.5, GROUND, 0.5)!;
+  foe.hp = foe.maxHp = 4000;
+
+  ev.length = 0;
+  assert.equal(castActiveSkill(sim, p, 1, 0, 0).ok, true);
+  assert.ok(hasArt(ev, 'star_chorus', 0xffe26a));
+  assert.equal(foe.hp, 4000);
+
+  tickActiveSkills(sim, 0.6);
+  const hpAfterOne = foe.hp;
+  assert.ok(hpAfterOne < 4000, 'first star strike should fire at 0.6s');
+  assert.equal(realm.proj.alive, 1, 'star strike should emit piercing star projectile');
+
+  for (let i = 0; i < 9; i++) tickActiveSkills(sim, 0.6);
+  assert.ok(foe.hp < hpAfterOne, 'remaining star strikes should keep hitting');
+  const hpAtEnd = foe.hp;
+  tickActiveSkills(sim, 1.2);
+  assert.equal(foe.hp, hpAtEnd, 'star_chorus should expire after 6.0s');
+});
+
+test('eclipse_domain opens 3.5s 9-block moon-cleave field slicing foes every 0.5s and granting +3 Resonance per pulse', () => {
+  const { sim, p, ev } = rig();
+  const realm = sim.realms[0];
+  learnActiveSkill(sim, p, 'scroll_eclipse_domain');
+
+  const foe = realm.mobs.spawn('stonegnawer', 8.5, GROUND, 0.5)!;
+  foe.hp = foe.maxHp = 5000;
+  p.resCharge = 10;
+
+  ev.length = 0;
+  assert.equal(castActiveSkill(sim, p, 1, 0, 0).ok, true);
+  assert.ok(hasArt(ev, 'eclipse_domain', 0xff4ca8));
+  assert.equal(p.resCharge, 10);
+
+  for (let i = 0; i < 7; i++) tickActiveSkills(sim, 0.5);
+  assert.ok(foe.hp < 5000, 'eclipse_domain pulses should slice hostiles inside 9-block radius');
+  assert.equal(p.resCharge, 31, '7 pulses over 3.5s should grant 7 * 3 = +21 Resonance (10 -> 31)');
+
+  const hpAtEnd = foe.hp;
+  tickActiveSkills(sim, 1.0);
+  assert.equal(foe.hp, hpAtEnd, 'eclipse_domain should end after 3.5s');
+  assert.equal(p.resCharge, 31, 'no more Resonance after domain ends');
 });

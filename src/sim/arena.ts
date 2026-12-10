@@ -6,6 +6,7 @@ import { S_NOTCH, hNotch } from '../data/standing';
 import { MS_BURN } from '../data/states';
 import { BURST } from './fx';
 import { active, type SimPlayer } from './player';
+import { activeSetProc, evalStormcallerZap } from './setBonuses';
 import { newRayHit, raycast } from './physics';
 import { bodyFree, standSpot } from './rules';
 import type { Sim } from './sim';
@@ -223,6 +224,28 @@ export function useBlink(sim: Sim, p: SimPlayer): boolean {
 /** Starlight Orbital Halo (`halo_scepter`): orbiting crystal blades shred nearby hostiles every 0.35s. */
 export function haloTick(sim: Sim, dt: number): void {
   for (const p of sim.players.values()) {
+    // Storm-Caller Hero Set: hovering storm halo passively chain-zaps nearby hostiles every 1.6s
+    if (active(p) && !p.stats.dead && sim.tick >= p.setProcCdTick) {
+      const sp = activeSetProc(p.stats.sets);
+      if (sp?.kind === 'stormcaller_zap') {
+        const ev = evalStormcallerZap(p.stats.level);
+        const realm = sim.realms[p.dim], mobs = realm.mobs, b = p.body;
+        let hits = 0;
+        for (let i = 0; i < mobs.hi && hits < ev.jumps; i++) {
+          const m = mobs.list[i];
+          if (!m.active || !m.def.hostile) continue;
+          const dx = m.x - b.x, dz = m.z - b.z;
+          if (Math.hypot(dx, m.y + m.h * 0.5 - (b.y + 1.0), dz) > ev.radius) continue;
+          mobs.hurt(m, ev.dmg, dx || 0.1, dz, 3, false, p, null, 'loose');
+          realm.burst(BURST.puff, m.x, m.y + m.h * 0.5, m.z, 8, ev.color);
+          hits++;
+        }
+        if (hits > 0) {
+          p.setProcCdTick = sim.tick + Math.round(ev.interval * 60);
+          realm.sound('magic', 0.65, 1.35, b.x, b.y + 1.2, b.z);
+        }
+      }
+    }
     if (p.haloT <= 0) continue;
     if (!active(p) || p.stats.dead) { p.haloT = 0; continue; }
     p.haloT = Math.max(0, p.haloT - dt);

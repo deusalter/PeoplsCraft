@@ -35,6 +35,7 @@ import { MountView } from './render/mountView';
 import { EchoView } from './render/echoView';
 import { ZiplineView } from './render/ziplineView';
 import { ArtVfxView } from './render/artView';
+import { gauntletColorsOf } from './render/armorModels';
 import { StarfallView } from './render/starfallView';
 import { UltView, type UltKind } from './render/ultView';
 import { SlashArcs } from './render/slashArc';
@@ -139,6 +140,7 @@ export class Game {
   private loading: LoadingView; private loadMsg = tx('realm:raising');
   private swing = 0; private equip = 0; private handKey = '?'; private handGroup = new THREE.Group(); private handLight = new THREE.Vector4(1, 0, 0, 0);
   private armGeo: THREE.BufferGeometry; private gripGeo: THREE.BufferGeometry; private armMesh: THREE.Mesh; private itemMesh: THREE.Mesh;
+  private gauntletMesh: THREE.Mesh; private gauntletTrimMesh: THREE.Mesh; private gauntletKey = '?';
   private swayX = 0; private swayY = 0; private fallY = 0; private lastYaw = 0; private lastPitch = 0;   // held-item inertia
   private stepN = 0; private flapN = 0; private wakeT = 0; private ghostT = 0; private wasWet = false; private wasUnder = false; private wasLava = false; private splashCd = 0;
   private portalT = 0; private portalArmed = true; private portalA = 0; private portalGold = false;
@@ -284,7 +286,12 @@ export class Game {
     this.armGeo = buildArm(); this.gripGeo = buildGripArm();
     this.armMesh = new THREE.Mesh(this.armGeo, mat); this.armMesh.scale.setScalar(0.5); this.armMesh.frustumCulled = false;
     this.armMesh.onBeforeRender = (_r, _s, _c, _g, m) => { (m as THREE.ShaderMaterial).uniforms.uObj.value.set(this.handLight.x, this.handLight.y, this.handLight.z, 0); (m as THREE.ShaderMaterial).uniformsNeedUpdate = true; };
-    this.itemMesh = new THREE.Mesh(this.armGeo, mat); this.itemMesh.visible = false; this.itemMesh.frustumCulled = false; this.itemMesh.onBeforeRender = (_r, _s, _c, _g, m) => { (m as THREE.ShaderMaterial).uniforms.uObj.value.copy(this.handLight); (m as THREE.ShaderMaterial).uniformsNeedUpdate = true; }; this.handGroup.add(this.armMesh, this.itemMesh); this.gfx.handScene.add(this.handGroup);
+    this.itemMesh = new THREE.Mesh(this.armGeo, mat); this.itemMesh.visible = false; this.itemMesh.frustumCulled = false; this.itemMesh.onBeforeRender = (_r, _s, _c, _g, m) => { (m as THREE.ShaderMaterial).uniforms.uObj.value.copy(this.handLight); (m as THREE.ShaderMaterial).uniformsNeedUpdate = true; };
+    this.gauntletMesh = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.145, 0.24), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    this.gauntletMesh.position.set(0, -0.01, 0.08); this.gauntletMesh.visible = false; this.gauntletMesh.frustumCulled = false;
+    this.gauntletTrimMesh = new THREE.Mesh(new THREE.BoxGeometry(0.156, 0.156, 0.045), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }));
+    this.gauntletTrimMesh.position.set(0, -0.01, -0.015); this.gauntletTrimMesh.visible = false; this.gauntletTrimMesh.frustumCulled = false;
+    this.handGroup.add(this.armMesh, this.gauntletMesh, this.gauntletTrimMesh, this.itemMesh); this.gfx.handScene.add(this.handGroup);
 
     this.loading = loadingMenu();
     this.loading.show(this.loadMsg);
@@ -917,30 +924,67 @@ export class Game {
   private updateHand(dt: number): void {
     const inv = this.inv, h = inv.held(), key = h ? h.k : '', p = this.player, grp = this.handGroup;
     const cube = key ? this.models.isCube(key) : false, d = key ? item(key) : null;
-    const bow = d?.weapon?.style === 'ranged', totem = d?.weapon?.style === 'summon';
-    const tool = !!d && !bow && !totem && (!!d.tool || !!d.weapon);
-    const upright = !cube && !bow && !tool && (totem || (d?.block !== undefined));
+    const sculpted = key ? this.models.isSculpted(key) : false;
+    const isGrimoire = key === 'spore_grimoire' || key === 'astral_codex';
+    const isLance = key === 'prism_raillance' || key === 'solstice_lance' || key === 'void_harpoon' || key === 'long_pike';
+    const bow = !isLance && d?.weapon?.style === 'ranged', totem = d?.weapon?.style === 'summon';
+    const tool = !!d && !bow && !totem && !isGrimoire && (!!d.tool || !!d.weapon);
+    const upright = !cube && !bow && !tool && !isGrimoire && (totem || (d?.block !== undefined));
+    // First-person sculpted armored gauntlet & HDR trim band reflecting equipped chest armor
+    const chestKey = inv.armor[1]?.k ?? '';
+    if (chestKey !== this.gauntletKey) {
+      this.gauntletKey = chestKey;
+      const gc = chestKey ? gauntletColorsOf(chestKey) : null;
+      this.gauntletMesh.visible = !!gc;
+      this.gauntletTrimMesh.visible = !!gc;
+      if (gc) {
+        (this.gauntletMesh.material as THREE.MeshBasicMaterial).color.setHex(gc.main);
+        const tm = this.gauntletTrimMesh.material as THREE.MeshBasicMaterial;
+        tm.color.setHex(gc.em > 0.4 ? gc.glow : gc.trim);
+        if (gc.em > 0.4) tm.color.multiplyScalar(1 + gc.em * 0.55);
+      }
+    }
     if (key !== this.handKey) {
       this.handKey = key; this.equip = 1;
       if (!key) {
         this.armMesh.geometry = this.armGeo;
         this.itemMesh.visible = false;
       } else {
-        this.armMesh.geometry = this.gripGeo;
+        this.armMesh.geometry = isGrimoire ? this.armGeo : this.gripGeo;
         this.itemMesh.geometry = this.models.get(key);
         this.itemMesh.visible = true;
         if (cube) {
           this.itemMesh.position.set(-0.055, 0.035, -0.195);
           this.itemMesh.rotation.set(0.18, 0.55, 0.14);
           this.itemMesh.scale.setScalar(0.21);
+        } else if (isGrimoire) {
+          // Open illuminated 3D grimoire levitating cleanly upright above the palm facing forward-inward
+          this.itemMesh.rotation.order = 'XYZ';
+          this.itemMesh.rotation.set(-0.32, -0.42, -Math.PI / 4);
+          this.itemMesh.scale.setScalar(0.42);
+          this.itemMesh.position.set(-0.04, 0.14, -0.22);
+        } else if (isLance) {
+          // Jousting / crystal rail-lance aimed cleanly forward along the right side toward the crosshair
+          this.itemMesh.rotation.order = 'YXZ';
+          this.mountHeldItem(-0.22, -0.22, 0, -1.08, -Math.PI / 2 + 0.14, Math.PI / 4, 0.48);
         } else if (bow) {
-          this.mountHeldItem(0.16, 0.14, 0, -Math.PI / 2 - 0.35, 0.12, 0.92, 0.52);
+          this.itemMesh.rotation.order = 'XYZ';
+          this.mountHeldItem(0.16, 0.14, 0, -Math.PI / 2 - 0.25, 0.12, 0.92, 0.52);
+        } else if (tool && sculpted) {
+          // Natural upright RPG first-person stance: blade/scythe/staff stands tall & tilted slightly forward-inward
+          this.itemMesh.rotation.order = 'YXZ';
+          const isScythe = key === 'hollow_scythe' || key === 'seam_reaper';
+          const isFangs = key === 'thorn_fangs' || key === 'eclipse_fangs';
+          this.mountHeldItem(-0.22, -0.22, 0, isFangs ? -0.48 : isScythe ? -0.24 : -0.34, -Math.PI / 2 + (isScythe ? 0.42 : 0.24), Math.PI / 4, isFangs ? 0.42 : 0.46);
         } else if (tool) {
+          this.itemMesh.rotation.order = 'XYZ';
           const shovel = d?.tool?.kind === 'shovel', blade = !!d?.weapon && !d?.tool;
           this.mountHeldItem(shovel ? 0 : -0.22, -0.22, 0, Math.PI / 2 - (blade ? 0.34 : 0.12), 0.06, shovel ? 2.15 : 2.84, blade ? 0.42 : 0.38);
         } else if (upright) {
+          this.itemMesh.rotation.order = 'XYZ';
           this.mountHeldItem(0, -0.26, 0, Math.PI / 2, 0.06, 1.72, 0.34);
         } else {
+          this.itemMesh.rotation.order = 'XYZ';
           this.mountHeldItem(0, -0.18, 0, Math.PI / 2 - 0.45, 0.12, 1.66, 0.28);
         }
       }
@@ -955,9 +999,20 @@ export class Game {
     } else if (cube) {
       grp.position.set(0.43 + bx - s * 0.1, -0.33 + by - this.equip * 0.42 - s * 0.05, -0.58 - s * 0.1);
       grp.rotation.set(0.26 - s * 0.68, 0.26 + s * 0.26, -0.28 - s * 0.16);
+    } else if (isGrimoire) {
+      const floatY = Math.sin(this.time * 3.1) * 0.016;
+      grp.position.set(0.39 + bx - s * 0.05, -0.29 + by + floatY - this.equip * 0.36 + s * 0.04, -0.58 - s * 0.08);
+      grp.rotation.set(0.14 - s * 0.24, 0.18 + s * 0.12, -0.1 + s * 0.08);
+    } else if (isLance) {
+      grp.position.set(0.43 + bx - s * 0.06, -0.3 + by - this.equip * 0.38 - s * 0.02, -0.54 - s * 0.22);
+      grp.rotation.set(0.1 - s * 0.18, 0.12 + s * 0.1, -0.12);
     } else if (bow) {
       grp.position.set(0.37 + bx - s * 0.06, -0.19 + by - this.equip * 0.42 - s * 0.03, -0.6 - s * 0.04);
       grp.rotation.set(0.14 - s * 0.22, 0.26 + s * 0.12, -1.55 - s * 0.06);
+    } else if (tool && sculpted) {
+      // Heroic upright first-person blade stance with crisp diagonal downward-left slash arc
+      grp.position.set(0.45 + bx - s * 0.18, -0.33 + by - this.equip * 0.4 - s * 0.08, -0.58 - s * 0.12);
+      grp.rotation.set(0.16 - s * 0.92, 0.16 + s * 0.52, -0.18 + s * 0.48);
     } else if (tool) {
       grp.position.set(0.44 + bx - s * 0.12, -0.32 + by - this.equip * 0.42 - s * 0.06, -0.56 - s * 0.08);
       grp.rotation.set(0.22 - s * 0.94, 0.26 + s * 0.3, -1.16 - s * 0.22);

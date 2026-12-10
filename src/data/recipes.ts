@@ -180,6 +180,19 @@ loose('prism_raillance', 1, 'tinker', ['prism_heart', 1], ['prism_bar', 6], ['ma
 loose('seam_reaper', 1, 'tinker', ['hollow_scythe', 1], ['seam_essence', 6], ['eclipse_bar', 6]);
 loose('eclipse_fangs', 1, 'tinker', ['thorn_fangs', 1], ['eclipse_shard', 1], ['eclipse_bar', 6]);
 loose('solstice_lance', 1, 'tinker', ['prism_raillance', 1], ['cairn_seal', 1], ['seam_essence', 6]);
+// ---- 4 Weapon-Agnostic Sculpted 3D Hero Armor Sets ----
+loose('skydancer_0', 1, 'anvil', ['storm_plume', 1], ['aether_bar', 5], ['feather', 6]);
+loose('skydancer_1', 1, 'anvil', ['storm_plume', 1], ['aether_bar', 7], ['gold_bar', 4]);
+loose('skydancer_2', 1, 'anvil', ['aether_bar', 6], ['feather', 6], ['gold_bar', 3]);
+loose('stormcaller_0', 1, 'runeloom', ['storm_plume', 1], ['prism_bar', 5], ['mana_crystal', 4]);
+loose('stormcaller_1', 1, 'runeloom', ['prism_heart', 1], ['prism_bar', 7], ['mana_crystal', 6]);
+loose('stormcaller_2', 1, 'runeloom', ['prism_bar', 6], ['aether_bar', 4], ['mana_crystal', 4]);
+loose('duelist_0', 1, 'tinker', ['seam_essence', 4], ['eclipse_bar', 5], ['moon_sliver', 4]);
+loose('duelist_1', 1, 'tinker', ['seam_essence', 6], ['eclipse_bar', 7], ['eclipse_shard', 1]);
+loose('duelist_2', 1, 'tinker', ['seam_essence', 4], ['eclipse_bar', 6], ['moon_sliver', 4]);
+loose('crucible_0', 1, 'tinker', ['seam_essence', 5], ['cinder_bar', 6], ['gold_bar', 5]);
+loose('crucible_1', 1, 'tinker', ['cairn_seal', 1], ['cinder_bar', 8], ['seam_essence', 6]);
+loose('crucible_2', 1, 'tinker', ['seam_essence', 5], ['cinder_bar', 6], ['eclipse_bar', 4]);
 
 // ---- tier gear ----
 const HELM = ['MMM', 'M M'], CHEST = ['M M', 'MMM', 'MMM'], LEGS = ['MMM', 'M M', 'M M'];

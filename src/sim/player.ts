@@ -15,7 +15,7 @@ import { Inventory } from './inventory';
 import type { Mob } from './mobs';
 import type { Realm } from './realm';
 import { PlayerStats } from './stats';
-import { activeSetProc, evalBastionShock } from './setBonuses';
+import { activeSetProc, evalBastionShock, evalCrucibleNova, evalDuelistBlink } from './setBonuses';
 import { gainResonance } from './ultimates';
 import { consumeSolarAegis, exportActiveSkills } from './activeSkills';
 import type { Sim } from './sim';
@@ -184,6 +184,25 @@ export function hurtPlayer(sim: Sim, p: SimPlayer, dmg: number, fx: number, fz: 
     if (from && from.active) {
       realm.mobs.hurt(from, Math.max(12, dmg * 1.5), from.x - b.x || 0.1, from.z - b.z, 10, true, p, null, 'weight');
     }
+    // Eclipse Duelist Hero Set: timed parry unleashes a crimson slash wave + bonus Resonance
+    const dp = activeSetProc(st.sets);
+    if (dp?.kind === 'duelist_blink' && sim.tick >= p.setProcCdTick) {
+      const h = p.inv.held(), wpn = h ? item(h.k).weapon : undefined;
+      const ev = evalDuelistBlink(wpn?.dmg ?? 30);
+      p.setProcCdTick = sim.tick + Math.round(ev.cd * 60);
+      const rg2 = gainResonance(p.resCharge, ev.resBonus);
+      p.resCharge = rg2.next;
+      sim.sink.emit({ p: p.slot }, ['res', p.resCharge]);
+      const mobs = realm.mobs;
+      for (let i = 0; i < mobs.hi; i++) {
+        const q = mobs.list[i];
+        if (!q.active || !q.def.hostile) continue;
+        const qx = q.x - b.x, qz = q.z - b.z;
+        if (Math.hypot(qx, q.y - b.y, qz) <= ev.radius) mobs.hurt(q, ev.waveDmg, qx || 0.1, qz, 6, true, p, null, 'edge');
+      }
+      realm.burst(BURST.puff, b.x, b.y + 1.0, b.z, 24, ev.color);
+      sim.sink.emit({ dim: p.dim, x: b.x, y: b.y + 1, z: b.z, r: 64 }, ['hart', 'dim_sheath', b.x, b.y + 1, b.z, -Math.sin(b.yaw), 0, -Math.cos(b.yaw), ev.color, 1.15]);
+    }
     return 0;
   }
   // Solar Crucible Aegis active skill ward auto-negates & reflects the next hostile blow
@@ -227,6 +246,21 @@ export function hurtPlayer(sim: Sim, p: SimPlayer, dmg: number, fx: number, fz: 
       st.recompute(p.inv); p.statsDirty = true;
       realm.burst(BURST.puff, b.x, b.y + 0.9, b.z, 22, 0xffc864);
       realm.sound('set_proc', 0.85, 0.95, b.x, b.y + 1, b.z);
+    } else if (sp?.kind === 'crucible_nova') {
+      const ev = evalCrucibleNova(st.maxHp, st.d.def);
+      p.setProcCdTick = sim.tick + Math.round(ev.cd * 60);
+      const realm = sim.realms[p.dim], mobs = realm.mobs;
+      for (let i = 0; i < mobs.hi; i++) {
+        const q = mobs.list[i];
+        if (!q.active || !q.def.hostile) continue;
+        const dx = q.x - b.x, dz = q.z - b.z;
+        if (Math.hypot(dx, q.y - b.y, dz) <= ev.radius) mobs.hurt(q, ev.dmg, dx || 0.1, dz, ev.knock, false, p, null, 'fire');
+      }
+      st.hp = Math.min(st.maxHp, st.hp + ev.heal);
+      p.statsDirty = true;
+      realm.burst(BURST.slamRing, b.x, b.y + 0.4, b.z, ev.radius, ev.color);
+      realm.sound('set_proc', 0.9, 0.85, b.x, b.y + 1, b.z);
+      sim.sink.emit({ dim: p.dim, x: b.x, y: b.y + 0.8, z: b.z, r: 64 }, ['art', 'solar_aegis', b.x, b.y + 0.8, b.z, 0, 1, 0, ev.color]);
     }
   }
   if (st.dead) onDeath(sim, p, cause);

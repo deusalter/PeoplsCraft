@@ -21,6 +21,7 @@ import { bodyFree } from './rules';
 import type { Sim } from './sim';
 import { MOB_LOOSE_S, apply as applyState, armMul } from './states';
 import { sendTp } from './travel';
+import { gainResonance } from './ultimates';
 
 export interface ActiveSkillState {
   learned: string[];
@@ -34,8 +35,21 @@ export interface SavedActiveSkills {
   equipped: string;
 }
 
+export type PendingSkillKind =
+  | 'prism_clone'
+  | 'astral_well'
+  | 'lunar_rift'
+  | 'ember_brand'
+  | 'quicksand_sink'
+  | 'bog_miasma'
+  | 'iron_meteor'
+  | 'gloom_chains'
+  | 'sky_breaker'
+  | 'star_chorus'
+  | 'eclipse_domain';
+
 export interface PendingSkill {
-  kind: 'prism_clone' | 'astral_well' | 'lunar_rift';
+  kind: PendingSkillKind;
   dim: number;
   ownerId: string;
   ownerSlot: number;
@@ -51,6 +65,8 @@ export interface PendingSkill {
   pulseAcc: number;
   color: number;
   decoyId: number;
+  targetId?: number;
+  targetIds?: number[];
 }
 
 const playerSkills = new WeakMap<SimPlayer, ActiveSkillState>();
@@ -59,11 +75,25 @@ const worldPending = new WeakMap<Sim, PendingSkill[]>();
 const TIER_POWER: readonly number[] = [0, 22, 30, 40, 54, 70, 88];
 const SAND_STEP_IFRAMES = Math.round(0.45 / STEP);
 const LUNAR_RIFT_IFRAMES = Math.round(0.5 / STEP);
+const SHADOW_SWAP_IFRAMES = Math.round(0.6 / STEP);
+const SKY_BREAKER_IFRAMES = Math.round(0.7 / STEP);
 const SOLAR_AEGIS_S = 6.0;
 const PRISM_SHATTER_S = 2.4;
 const ASTRAL_WELL_S = 2.2;
 const ASTRAL_PULSE_S = 0.45;
 const LUNAR_DETONATE_S = 0.45;
+const EMBER_BRAND_S = 2.0;
+const QUICKSAND_SINK_S = 3.0;
+const QUICKSAND_PULSE_S = 0.5;
+const BOG_MIASMA_S = 4.0;
+const BOG_MIASMA_PULSE_S = 0.5;
+const IRON_METEOR_S = 0.4;
+const GLOOM_CHAINS_S = 1.2;
+const SKY_BREAKER_S = 0.35;
+const STAR_CHORUS_S = 6.0;
+const STAR_CHORUS_PULSE_S = 0.6;
+const ECLIPSE_DOMAIN_S = 3.5;
+const ECLIPSE_DOMAIN_PULSE_S = 0.5;
 
 const ray = newRayHit();
 
@@ -252,6 +282,65 @@ function stepPlayer(
     sendTp(sim, p, false);
   }
   return [fx, fy, fz, moved];
+}
+
+/** Find a collision-free position near `(x, y, z)` using `bodyFree`, checking vertical lifts and small offsets. */
+function findSafePos(
+  realm: Realm,
+  x: number,
+  y: number,
+  z: number,
+  hw: number,
+  h: number,
+): [number, number, number] | null {
+  if (bodyFree(realm, x, y, z, hw, h)) return [x, y, z];
+  if (bodyFree(realm, x, y + 1, z, hw, h)) return [x, y + 1, z];
+  if (bodyFree(realm, x, y + 2, z, hw, h)) return [x, y + 2, z];
+  const offsets: readonly [number, number][] = [
+    [0.8, 0], [-0.8, 0], [0, 0.8], [0, -0.8],
+    [0.8, 0.8], [-0.8, 0.8], [0.8, -0.8], [-0.8, -0.8],
+  ];
+  for (const [ox, oz] of offsets) {
+    if (bodyFree(realm, x + ox, y, z + oz, hw, h)) return [x + ox, y, z + oz];
+    if (bodyFree(realm, x + ox, y + 1, z + oz, hw, h)) return [x + ox, y + 1, z + oz];
+  }
+  return null;
+}
+
+/** Safely slide a non-boss creature horizontally toward `(tx, tz)` up to `maxStep` blocks, respecting `bodyFree`. */
+function stepMobToward(realm: Realm, m: Mob, tx: number, tz: number, maxStep: number): void {
+  if (m.boss || maxStep <= 0) return;
+  const dx = tx - m.x;
+  const dz = tz - m.z;
+  const dist = Math.hypot(dx, dz);
+  if (dist < 1e-4) return;
+  const stepDist = Math.min(dist, maxStep);
+  const nx = dx / dist;
+  const nz = dz / dist;
+  const steps = Math.max(1, Math.ceil(stepDist * 2));
+  const sx = m.x;
+  const sz = m.z;
+  let fx = sx;
+  let fy = m.y;
+  let fz = sz;
+  for (let s = 1; s <= steps; s++) {
+    const d = (stepDist * s) / steps;
+    const cx = sx + nx * d;
+    const cz = sz + nz * d;
+    if (bodyFree(realm, cx, fy, cz, m.hw, m.h)) {
+      fx = cx;
+      fz = cz;
+    } else if (bodyFree(realm, cx, fy + 1, cz, m.hw, m.h)) {
+      fx = cx;
+      fy += 1;
+      fz = cz;
+    } else {
+      break;
+    }
+  }
+  m.x = fx;
+  m.y = fy;
+  m.z = fz;
 }
 
 /** Resolve aimed strike point up to `maxDist` blocks, snapping to the best hostile along the look ray. */
@@ -576,8 +665,7 @@ export function castActiveSkill(
     ay = sy;
     az = sz;
     kick = 0.28;
-  } else {
-    // solar_aegis
+  } else if (skill.key === 'solar_aegis') {
     for (let i = 0; i < mobs.hi; i++) {
       const m = mobs.list[i];
       if (!m.active || !m.def.hostile) continue;
@@ -595,6 +683,646 @@ export function castActiveSkill(
     realm.burst(BURST.slamRing, b.x, b.y + 0.4, b.z, 6.5, skill.color);
     realm.burst(BURST.puff, b.x, b.y + 1.0, b.z, 24, skill.color);
     realm.sound('slam', 0.9, 1.05, b.x, b.y + 1, b.z);
+    kick = 0.3;
+  } else if (skill.key === 'gale_vault') {
+    const sx = b.x;
+    const sy = b.y;
+    const sz = b.z;
+    for (let i = 0; i < mobs.hi; i++) {
+      const m = mobs.list[i];
+      if (!m.active || !m.def.hostile) continue;
+      const rx = m.x - sx;
+      const ry = m.y + m.h * 0.5 - (sy + 0.8);
+      const rz = m.z - sz;
+      if (Math.hypot(rx, ry, rz) > 5.5) continue;
+      mobs.hurt(m, power * 1.15, rx || hx, rz || hz, 10, false, p, null, 'weight');
+      if (m.active && !m.boss) {
+        const hd = Math.hypot(rx, rz) || 1;
+        m.vx = (rx / hd) * 10;
+        m.vz = (rz / hd) * 10;
+        m.vy = Math.max(m.vy, 4.0);
+        m.onGround = false;
+      }
+    }
+    let fy = sy;
+    const upSteps = 22;
+    for (let s = 1; s <= upSteps; s++) {
+      const cy = sy + (11 * s) / upSteps;
+      if (bodyFree(realm, sx, cy, sz, b.hw, b.h)) {
+        fy = cy;
+      } else {
+        break;
+      }
+    }
+    if (fy > sy + 0.05) {
+      b.teleport(sx, fy, sz);
+      sendTp(sim, p, false);
+    }
+    b.vy = 13.5;
+    b.onGround = false;
+    p.grounded = false;
+    p.fallPeak = b.y;
+    p.airJumps = 0;
+    p.launchTick = Math.max(p.launchTick, sim.tick + 60);
+    p.wingFuel = p.stats.wing ? Math.max(p.wingFuel, p.stats.wing.time + 0.4) : Math.max(p.wingFuel, 2.5);
+    b.wingFuel = p.stats.wing ? p.stats.wing.time : Math.max(b.wingFuel, 2.5);
+    realm.burst(BURST.slamRing, sx, sy + 0.3, sz, 5.5, skill.color);
+    realm.burst(BURST.puff, sx, sy + 0.8, sz, 22, skill.color);
+    realm.sound('slam', 0.85, 1.3, sx, sy + 1, sz);
+    ax = sx;
+    ay = sy;
+    az = sz;
+    adx = 0;
+    ady = 1;
+    adz = 0;
+    kick = 0.28;
+  } else if (skill.key === 'stone_bulwark') {
+    for (let i = 0; i < mobs.hi; i++) {
+      const m = mobs.list[i];
+      if (!m.active || !m.def.hostile) continue;
+      const rx = m.x - b.x;
+      const ry = m.y + m.h * 0.5 - (b.y + 0.8);
+      const rz = m.z - b.z;
+      if (Math.hypot(rx, ry, rz) > 6.0) continue;
+      mobs.hurt(m, power * 1.25, rx || hx, rz || hz, 11, false, p, null, 'weight');
+      if (m.active && !m.boss) {
+        m.vy = Math.max(m.vy, 4.2);
+        m.onGround = false;
+      }
+      if (m.active) applyState(realm, m, MS_LOOSE, MOB_LOOSE_S * 1.5, { by: p });
+    }
+    p.stats.buffs.set('fortify', Math.max(p.stats.buffs.get('fortify') ?? 0, 6.0));
+    p.stats.recompute(p.inv);
+    p.statsDirty = true;
+    realm.burst(BURST.slamRing, b.x, b.y + 0.35, b.z, 6.0, skill.color);
+    const baseAng = Math.atan2(hz, hx);
+    for (const off of [-0.65, 0, 0.65]) {
+      const a = baseAng + off;
+      realm.burst(BURST.puff, b.x + Math.cos(a) * 3.5, b.y + 0.9, b.z + Math.sin(a) * 3.5, 10, skill.color);
+    }
+    realm.sound('slam', 0.95, 0.75, b.x, b.y + 0.6, b.z);
+    kick = 0.32;
+  } else if (skill.key === 'ember_brand') {
+    const tgt = aimPoint(realm, p, nx, ny, nz, 16, true);
+    const target = tgt.mob ?? mobs.nearestHostile(tgt.x, tgt.y + 0.5, tgt.z, 5.0);
+    const txPos = target ? target.x : tgt.x;
+    const tyPos = target ? target.y + target.h * 0.5 : tgt.y + 0.5;
+    const tzPos = target ? target.z : tgt.z;
+    if (target && target.active) {
+      mobs.hurt(target, power * 0.45, target.x - b.x || hx, target.z - b.z || hz, 1, false, p, null, 'fire');
+      if (target.active) {
+        applyState(realm, target, MS_BURN, 2.5, { by: p, flat: Math.round(power * 0.2) });
+      }
+    }
+    pendingList(sim).push({
+      kind: 'ember_brand',
+      dim: p.dim,
+      ownerId: p.id,
+      ownerSlot: p.slot,
+      x: txPos,
+      y: tyPos,
+      z: tzPos,
+      dx: nx,
+      dy: ny,
+      dz: nz,
+      dist: 6.0,
+      power,
+      timer: EMBER_BRAND_S,
+      pulseAcc: 0,
+      color: skill.color,
+      decoyId: 0,
+      targetId: target?.id ?? 0,
+    });
+    realm.burst(BURST.puff, txPos, tyPos, tzPos, 18, skill.color);
+    realm.sound('magic', 0.85, 1.1, txPos, tyPos, tzPos);
+    ax = txPos;
+    ay = tyPos;
+    az = tzPos;
+    adx = nx;
+    ady = ny;
+    adz = nz;
+    kick = 0.22;
+  } else if (skill.key === 'briar_whip') {
+    const candidates: { mob: Mob; dist: number }[] = [];
+    for (let i = 0; i < mobs.hi; i++) {
+      const m = mobs.list[i];
+      if (!m.active || !m.def.hostile) continue;
+      const rx = m.x - b.x;
+      const ry = m.y + m.h * 0.5 - (b.y + 0.8);
+      const rz = m.z - b.z;
+      const hDist = Math.hypot(rx, rz);
+      const dist = Math.hypot(rx, ry, rz);
+      if (dist > 15.0 || Math.abs(ry) > 6.0) continue;
+      const dot = hDist > 1e-6 ? (rx * hx + rz * hz) / hDist : 1;
+      if (dot < 0.65) continue;
+      candidates.push({ mob: m, dist });
+    }
+    candidates.sort((a, c) => a.dist - c.dist || a.mob.id - c.mob.id);
+    let yanked = 0;
+    const pullX = b.x + hx * 1.8;
+    const pullZ = b.z + hz * 1.8;
+    for (const c of candidates) {
+      const m = c.mob;
+      if (m.boss) {
+        mobs.hurt(m, power * 1.25, b.x - m.x || -hx, b.z - m.z || -hz, 0, false, p, null, 'edge');
+        continue;
+      }
+      if (yanked >= 3) break;
+      yanked++;
+      mobs.hurt(m, power * 1.25, b.x - m.x || -hx, b.z - m.z || -hz, 0, false, p, null, 'edge');
+      if (m.active) {
+        const pd = Math.hypot(pullX - m.x, pullZ - m.z);
+        stepMobToward(realm, m, pullX, pullZ, Math.min(pd, 12.0));
+        const remX = pullX - m.x;
+        const remZ = pullZ - m.z;
+        const remD = Math.hypot(remX, remZ) || 1;
+        m.vx = (remX / remD) * 8;
+        m.vz = (remZ / remD) * 8;
+        m.vy = Math.max(m.vy, 3.2);
+        m.onGround = false;
+        applyState(realm, m, MS_PIN, 2.5, { by: p });
+        realm.burst(BURST.puff, m.x, m.y + m.h * 0.5, m.z, 12, skill.color);
+      }
+    }
+    for (const stepD of [4, 9, 14]) {
+      realm.burst(BURST.puff, b.x + hx * stepD, b.y + 0.9, b.z + hz * stepD, 8, skill.color);
+    }
+    realm.sound('slash_finisher', 0.9, 1.1, b.x + hx * 4, b.y + 1, b.z + hz * 4);
+    kick = 0.24;
+  } else if (skill.key === 'frost_ring') {
+    for (let i = 0; i < mobs.hi; i++) {
+      const m = mobs.list[i];
+      if (!m.active || !m.def.hostile) continue;
+      const rx = m.x - b.x;
+      const ry = m.y + m.h * 0.5 - (b.y + 0.9);
+      const rz = m.z - b.z;
+      if (Math.hypot(rx, ry, rz) > 8.0) continue;
+      mobs.hurt(m, power * 1.2, rx || 0.1, rz, 5, false, p, null, 'loose');
+      if (m.active) {
+        applyState(realm, m, MS_PIN, 2.5, { by: p });
+        applyState(realm, m, MS_LOOSE, MOB_LOOSE_S * 2.5, { by: p });
+      }
+    }
+    realm.burst(BURST.slamRing, b.x, b.y + 0.4, b.z, 8.0, skill.color);
+    realm.burst(BURST.puff, b.x, b.y + 1.0, b.z, 24, skill.color);
+    realm.sound('magic', 0.9, 1.3, b.x, b.y + 1, b.z);
+    kick = 0.28;
+  } else if (skill.key === 'quicksand_sink') {
+    const tgt = aimPoint(realm, p, hx, 0, hz, 7, false);
+    const sx = tgt.x;
+    const sy = b.y;
+    const sz = tgt.z;
+    pendingList(sim).push({
+      kind: 'quicksand_sink',
+      dim: p.dim,
+      ownerId: p.id,
+      ownerSlot: p.slot,
+      x: sx,
+      y: sy,
+      z: sz,
+      dx: hx,
+      dy: 0,
+      dz: hz,
+      dist: 7.5,
+      power,
+      timer: QUICKSAND_SINK_S,
+      pulseAcc: 0,
+      color: skill.color,
+      decoyId: 0,
+    });
+    realm.burst(BURST.slamRing, sx, sy + 0.25, sz, 7.5, skill.color);
+    realm.burst(BURST.puff, sx, sy + 0.6, sz, 20, skill.color);
+    realm.sound('slam', 0.85, 0.72, sx, sy + 0.5, sz);
+    ax = sx;
+    ay = sy;
+    az = sz;
+    kick = 0.24;
+  } else if (skill.key === 'tidal_surge') {
+    for (let i = 0; i < mobs.hi; i++) {
+      const m = mobs.list[i];
+      if (!m.active || !m.def.hostile) continue;
+      const rx = m.x - b.x;
+      const ry = m.y + m.h * 0.5 - (b.y + 0.9);
+      const rz = m.z - b.z;
+      if (Math.abs(ry) > 4.5) continue;
+      const proj = rx * hx + rz * hz;
+      if (proj < -1.0 || proj > 14.0) continue;
+      const perp = Math.abs(rx * -hz + rz * hx);
+      if (perp > 3.5) continue;
+      mobs.hurt(m, power * 1.35, hx, hz, 14, false, p, null, 'weight');
+      if (m.active && !m.boss) {
+        stepMobToward(realm, m, m.x + hx * 5.0, m.z + hz * 5.0, 5.0);
+        m.vx = hx * 14;
+        m.vz = hz * 14;
+        m.vy = Math.max(m.vy, 3.8);
+        m.onGround = false;
+      }
+    }
+    if (p.stats.burnT > 0) {
+      p.stats.burnT = 0;
+      p.stats.burnAcc = 0;
+    }
+    p.stats.heal(14);
+    p.statsDirty = true;
+    for (const stepD of [3, 7, 11, 14]) {
+      realm.burst(BURST.puff, b.x + hx * stepD, b.y + 0.8, b.z + hz * stepD, 12, skill.color);
+    }
+    realm.floater(b.x, b.y + 2.1, b.z, '+14', '#34c8f0', false);
+    realm.sound('slam', 0.9, 1.05, b.x + hx * 4, b.y + 1, b.z + hz * 4);
+    kick = 0.28;
+  } else if (skill.key === 'bog_miasma') {
+    const tgt = aimPoint(realm, p, hx, 0, hz, 6, false);
+    const cx = tgt.x;
+    const cy = b.y;
+    const cz = tgt.z;
+    pendingList(sim).push({
+      kind: 'bog_miasma',
+      dim: p.dim,
+      ownerId: p.id,
+      ownerSlot: p.slot,
+      x: cx,
+      y: cy,
+      z: cz,
+      dx: hx,
+      dy: 0,
+      dz: hz,
+      dist: 7.0,
+      power,
+      timer: BOG_MIASMA_S,
+      pulseAcc: 0,
+      color: skill.color,
+      decoyId: 0,
+    });
+    realm.burst(BURST.slamRing, cx, cy + 0.3, cz, 7.0, skill.color);
+    realm.burst(BURST.puff, cx, cy + 0.9, cz, 22, skill.color);
+    realm.sound('magic', 0.85, 0.78, cx, cy + 0.8, cz);
+    ax = cx;
+    ay = cy;
+    az = cz;
+    kick = 0.22;
+  } else if (skill.key === 'iron_meteor') {
+    const tgt = aimPoint(realm, p, nx, ny, nz, 16, true);
+    pendingList(sim).push({
+      kind: 'iron_meteor',
+      dim: p.dim,
+      ownerId: p.id,
+      ownerSlot: p.slot,
+      x: tgt.x,
+      y: tgt.y,
+      z: tgt.z,
+      dx: nx,
+      dy: ny,
+      dz: nz,
+      dist: 6.5,
+      power,
+      timer: IRON_METEOR_S,
+      pulseAcc: 0,
+      color: skill.color,
+      decoyId: 0,
+    });
+    realm.burst(BURST.puff, tgt.x, tgt.y + 0.4, tgt.z, 14, skill.color);
+    realm.burst(BURST.puff, tgt.x, tgt.y + 10, tgt.z, 16, skill.color);
+    realm.sound('magic', 0.85, 0.7, tgt.x, tgt.y + 2, tgt.z);
+    ax = tgt.x;
+    ay = tgt.y;
+    az = tgt.z;
+    adx = nx;
+    ady = ny;
+    adz = nz;
+    kick = 0.24;
+  } else if (skill.key === 'shadow_swap') {
+    const tgt = aimPoint(realm, p, nx, ny, nz, 18, true);
+    const target = tgt.mob ?? mobs.nearestHostile(b.x, b.y + 0.8, b.z, 18.0);
+    p.dashIframeTick = Math.max(p.dashIframeTick, sim.tick + SHADOW_SWAP_IFRAMES);
+    if (target && target.active) {
+      const px = b.x;
+      const py = b.y;
+      const pz = b.z;
+      const mx = target.x;
+      const my = target.y;
+      const mz = target.z;
+      const pDest = findSafePos(realm, mx, my, mz, b.hw, b.h) ?? [px, py, pz];
+      const mDest = findSafePos(realm, px, py, pz, target.hw, target.h);
+      b.teleport(pDest[0], pDest[1], pDest[2]);
+      p.fallPeak = pDest[1];
+      sendTp(sim, p, false);
+      if (mDest) {
+        target.x = mDest[0];
+        target.y = mDest[1];
+        target.z = mDest[2];
+        target.vx = 0;
+        target.vz = 0;
+      }
+      mobs.hurt(target, power * 1.15, px - mx || hx, pz - mz || hz, 3, false, p, null, 'loose');
+      if (target.active) {
+        applyState(realm, target, MS_LOOSE, MOB_LOOSE_S * 3, { by: p });
+      }
+      realm.burst(BURST.teleport, px, py + 0.8, pz, b.h, skill.color);
+      realm.burst(BURST.teleport, pDest[0], pDest[1] + 0.8, pDest[2], b.h, skill.color);
+      realm.sound('teleport', 0.9, 1.3, pDest[0], pDest[1] + 1, pDest[2]);
+      ax = pDest[0];
+      ay = pDest[1];
+      az = pDest[2];
+      adx = nx;
+      ady = ny;
+      adz = nz;
+    } else {
+      const [fx, fy, fz] = stepPlayer(sim, realm, p, hx, hz, 8);
+      realm.burst(BURST.teleport, fx, fy + 0.8, fz, b.h, skill.color);
+      realm.sound('teleport', 0.85, 1.3, fx, fy + 1, fz);
+      ax = fx;
+      ay = fy;
+      az = fz;
+    }
+    kick = 0.24;
+  } else if (skill.key === 'gloom_chains') {
+    const nearby: { mob: Mob; dist: number }[] = [];
+    for (let i = 0; i < mobs.hi; i++) {
+      const m = mobs.list[i];
+      if (!m.active || !m.def.hostile) continue;
+      const d = Math.hypot(m.x - b.x, m.y + m.h * 0.5 - (b.y + 0.8), m.z - b.z);
+      if (d <= 10.0) nearby.push({ mob: m, dist: d });
+    }
+    nearby.sort((a, c) => a.dist - c.dist || a.mob.id - c.mob.id);
+    const chosen = nearby.slice(0, 4);
+    const boundIds: number[] = [];
+    let sumX = 0;
+    let sumY = 0;
+    let sumZ = 0;
+    for (const c of chosen) {
+      const m = c.mob;
+      boundIds.push(m.id);
+      sumX += m.x;
+      sumY += m.y;
+      sumZ += m.z;
+      mobs.hurt(m, power * 1.0, m.x - b.x || 0.1, m.z - b.z, 2, false, p, null, 'loose');
+      if (m.active) applyState(realm, m, MS_PIN, 2.0, { by: p });
+      realm.burst(BURST.puff, m.x, m.y + m.h * 0.5, m.z, 10, skill.color);
+    }
+    const cx = boundIds.length > 0 ? sumX / boundIds.length : b.x + hx * 4;
+    const cy = boundIds.length > 0 ? sumY / boundIds.length : b.y;
+    const cz = boundIds.length > 0 ? sumZ / boundIds.length : b.z + hz * 4;
+    pendingList(sim).push({
+      kind: 'gloom_chains',
+      dim: p.dim,
+      ownerId: p.id,
+      ownerSlot: p.slot,
+      x: cx,
+      y: cy,
+      z: cz,
+      dx: hx,
+      dy: 0,
+      dz: hz,
+      dist: 10.0,
+      power,
+      timer: GLOOM_CHAINS_S,
+      pulseAcc: 0,
+      color: skill.color,
+      decoyId: 0,
+      targetIds: boundIds,
+    });
+    realm.burst(BURST.slamRing, b.x, b.y + 0.4, b.z, 10.0, skill.color);
+    realm.sound('magic', 0.9, 0.9, b.x, b.y + 1, b.z);
+    kick = 0.26;
+  } else if (skill.key === 'moth_swarm') {
+    p.stats.mana = Math.min(p.stats.maxMana, p.stats.mana + 12);
+    p.statsDirty = true;
+    const targets: Mob[] = [];
+    for (let i = 0; i < mobs.hi; i++) {
+      const m = mobs.list[i];
+      if (!m.active || !m.def.hostile) continue;
+      if (Math.hypot(m.x - b.x, m.y + m.h * 0.5 - (b.y + 1), m.z - b.z) <= 22.0) targets.push(m);
+    }
+    targets.sort((a, c) =>
+      Math.hypot(a.x - b.x, a.z - b.z) - Math.hypot(c.x - b.x, c.z - b.z) || a.id - c.id,
+    );
+    const baseAng = Math.atan2(hz, hx);
+    for (let k = 0; k < 6; k++) {
+      if (realm.proj.full) break;
+      const spread = (k - 2.5) * 0.26;
+      let vx = Math.cos(baseAng + spread);
+      let vy = Math.max(-0.2, Math.min(0.4, ny + ((k % 2) * 0.14 - 0.04)));
+      let vz = Math.sin(baseAng + spread);
+      if (targets.length > 0) {
+        const tm = targets[k % targets.length];
+        const dxT = tm.x - b.x;
+        const dyT = tm.y + tm.h * 0.5 - (b.y + 1.2);
+        const dzT = tm.z - b.z;
+        const tl = Math.hypot(dxT, dyT, dzT) || 1;
+        vx = (dxT / tl) * 0.75 + vx * 0.25;
+        vy = (dyT / tl) * 0.75 + vy * 0.25;
+        vz = (dzT / tl) * 0.75 + vz * 0.25;
+      }
+      realm.proj.fire(
+        'aetherbolt',
+        b.x + vx * 0.5,
+        b.y + 1.2 + (k % 2) * 0.25,
+        b.z + vz * 0.5,
+        vx,
+        vy,
+        vz,
+        power * 0.6,
+        p,
+        0,
+        22,
+        'magic',
+        3,
+        false,
+        0,
+        0,
+        0,
+        0.9,
+        { homing: 9, looseSec: MOB_LOOSE_S },
+      );
+    }
+    realm.burst(BURST.puff, b.x, b.y + 1.1, b.z, 22, skill.color);
+    realm.floater(b.x, b.y + 2.1, b.z, '+12', '#6efce0', false);
+    realm.sound('magic', 0.85, 1.25, b.x, b.y + 1, b.z);
+    adx = nx;
+    ady = ny;
+    adz = nz;
+    kick = 0.2;
+  } else if (skill.key === 'prism_beam') {
+    const ox = b.x;
+    const oy = b.y + b.eye;
+    const oz = b.z;
+    raycast(realm, ox, oy, oz, nx, ny, nz, 24, ray, false, true);
+    const beamLen = ray.hit ? Math.max(2, ray.dist) : 24;
+    const pierced: { mob: Mob; t: number }[] = [];
+    for (let i = 0; i < mobs.hi; i++) {
+      const m = mobs.list[i];
+      if (!m.active || !m.def.hostile) continue;
+      const mx = m.x - ox;
+      const my = m.y + m.h * 0.5 - oy;
+      const mz = m.z - oz;
+      const t = mx * nx + my * ny + mz * nz;
+      if (t < 0 || t > beamLen) continue;
+      const px = mx - nx * t;
+      const py = my - ny * t;
+      const pz = mz - nz * t;
+      if (Math.hypot(px, py, pz) <= m.hw + 1.0) pierced.push({ mob: m, t });
+    }
+    pierced.sort((a, c) => a.t - c.t || a.mob.id - c.mob.id);
+    const baseAng = Math.atan2(hz, hx);
+    for (const hit of pierced) {
+      const m = hit.mob;
+      mobs.hurt(m, power * 1.55, nx, nz, 5, true, p, null, 'loose');
+      if (m.active) applyState(realm, m, MS_LOOSE, MOB_LOOSE_S * 2, { by: p });
+      for (const sign of [-1, 1]) {
+        if (realm.proj.full) break;
+        const ang = baseAng + sign * 0.68;
+        const rx = Math.cos(ang);
+        const rz = Math.sin(ang);
+        const bolt = realm.proj.fire(
+          'prismray',
+          m.x + rx * 0.5,
+          m.y + m.h * 0.55,
+          m.z + rz * 0.5,
+          rx,
+          0.02,
+          rz,
+          power * 0.75,
+          p,
+          0,
+          28,
+          'magic',
+          3,
+          false,
+          0,
+          0,
+          0,
+          0.45,
+          { pierce: true },
+        );
+        if (bolt) bolt.hit.add(m.id);
+      }
+      realm.burst(BURST.puff, m.x, m.y + m.h * 0.5, m.z, 12, skill.color);
+    }
+    for (const d of [4, 10, 16, 22]) {
+      if (d > beamLen) break;
+      realm.burst(BURST.puff, ox + nx * d, oy + ny * d, oz + nz * d, 8, skill.color);
+    }
+    realm.sound('crit', 0.95, 1.3, ox + nx * 6, oy + ny * 6, oz + nz * 6);
+    ax = ox;
+    ay = oy;
+    az = oz;
+    adx = nx;
+    ady = ny;
+    adz = nz;
+    kick = 0.32;
+  } else if (skill.key === 'sky_breaker') {
+    const tgt = aimPoint(realm, p, nx, ny, nz, 18, true);
+    let baseX: number;
+    let baseY: number;
+    let baseZ: number;
+    if (tgt.mob) {
+      baseX = tgt.mob.x;
+      baseY = tgt.mob.y;
+      baseZ = tgt.mob.z;
+    } else {
+      const ahead = aimPoint(realm, p, hx, 0, hz, 8, false);
+      baseX = ahead.x;
+      baseY = b.y;
+      baseZ = ahead.z;
+    }
+    p.dashIframeTick = Math.max(p.dashIframeTick, sim.tick + SKY_BREAKER_IFRAMES);
+    const sx = b.x;
+    const sy = b.y;
+    const sz = b.z;
+    let highY = baseY;
+    for (let offY = 9; offY >= 1; offY--) {
+      if (bodyFree(realm, baseX, baseY + offY, baseZ, b.hw, b.h)) {
+        highY = baseY + offY;
+        break;
+      }
+    }
+    b.teleport(baseX, highY, baseZ);
+    sendTp(sim, p, false);
+    b.vy = -18;
+    b.onGround = false;
+    p.grounded = false;
+    p.fallPeak = baseY;
+    p.launchTick = Math.max(p.launchTick, sim.tick + 60);
+    pendingList(sim).push({
+      kind: 'sky_breaker',
+      dim: p.dim,
+      ownerId: p.id,
+      ownerSlot: p.slot,
+      x: baseX,
+      y: baseY,
+      z: baseZ,
+      dx: 0,
+      dy: -1,
+      dz: 0,
+      dist: 7.5,
+      power,
+      timer: SKY_BREAKER_S,
+      pulseAcc: 0,
+      color: skill.color,
+      decoyId: 0,
+    });
+    realm.burst(BURST.teleport, sx, sy + 0.8, sz, b.h, skill.color);
+    realm.burst(BURST.teleport, baseX, highY + 0.8, baseZ, b.h, skill.color);
+    realm.sound('teleport', 0.9, 1.15, baseX, highY, baseZ);
+    ax = baseX;
+    ay = baseY;
+    az = baseZ;
+    adx = 0;
+    ady = -1;
+    adz = 0;
+    kick = 0.28;
+  } else if (skill.key === 'star_chorus') {
+    pendingList(sim).push({
+      kind: 'star_chorus',
+      dim: p.dim,
+      ownerId: p.id,
+      ownerSlot: p.slot,
+      x: b.x,
+      y: b.y + 1.4,
+      z: b.z,
+      dx: hx,
+      dy: 0,
+      dz: hz,
+      dist: 11.0,
+      power,
+      timer: STAR_CHORUS_S,
+      pulseAcc: 0,
+      color: skill.color,
+      decoyId: 0,
+    });
+    realm.burst(BURST.puff, b.x, b.y + 1.4, b.z, 24, skill.color);
+    realm.sound('magic', 0.9, 1.3, b.x, b.y + 1.2, b.z);
+    kick = 0.22;
+  } else {
+    // eclipse_domain
+    const tgt = aimPoint(realm, p, nx, ny, nz, 12, true);
+    pendingList(sim).push({
+      kind: 'eclipse_domain',
+      dim: p.dim,
+      ownerId: p.id,
+      ownerSlot: p.slot,
+      x: tgt.x,
+      y: tgt.y,
+      z: tgt.z,
+      dx: nx,
+      dy: ny,
+      dz: nz,
+      dist: 9.0,
+      power,
+      timer: ECLIPSE_DOMAIN_S,
+      pulseAcc: 0,
+      color: skill.color,
+      decoyId: 0,
+    });
+    realm.burst(BURST.slamRing, tgt.x, tgt.y + 0.35, tgt.z, 9.0, skill.color);
+    realm.burst(BURST.puff, tgt.x, tgt.y + 1.0, tgt.z, 24, skill.color);
+    realm.sound('magic', 0.95, 0.82, tgt.x, tgt.y + 1, tgt.z);
+    ax = tgt.x;
+    ay = tgt.y;
+    az = tgt.z;
+    adx = nx;
+    ady = ny;
+    adz = nz;
     kick = 0.3;
   }
 
@@ -803,31 +1531,309 @@ export function tickActiveSkills(sim: Sim, dt: number): void {
       continue;
     }
 
-    // lunar_rift: 3 suspended crescent rifts detonate 0.45s after blink
-    u.timer -= dt;
-    if (u.timer > 1e-9) continue;
+    if (u.kind === 'lunar_rift') {
+      // lunar_rift: 3 suspended crescent rifts detonate 0.45s after blink
+      u.timer -= dt;
+      if (u.timer > 1e-9) continue;
 
-    const rifts: [number, number, number][] = [0.25, 0.55, 0.85].map((t) => [
-      u.x + u.dx * u.dist * t,
-      u.y + 1.0,
-      u.z + u.dz * u.dist * t,
-    ]);
-    const cleaved = new Set<number>();
-    for (const [rx, ry, rz] of rifts) {
-      realm.burst(BURST.slamRing, rx, ry - 0.5, rz, 4, u.color);
-      realm.burst(BURST.puff, rx, ry, rz, 16, u.color);
+      const rifts: [number, number, number][] = [0.25, 0.55, 0.85].map((t) => [
+        u.x + u.dx * u.dist * t,
+        u.y + 1.0,
+        u.z + u.dz * u.dist * t,
+      ]);
+      const cleaved = new Set<number>();
+      for (const [rx, ry, rz] of rifts) {
+        realm.burst(BURST.slamRing, rx, ry - 0.5, rz, 4, u.color);
+        realm.burst(BURST.puff, rx, ry, rz, 16, u.color);
+        for (let j = 0; j < mobs.hi; j++) {
+          const m = mobs.list[j];
+          if (!m.active || !m.def.hostile || cleaved.has(m.id)) continue;
+          if (Math.hypot(m.x - rx, m.y + m.h * 0.5 - ry, m.z - rz) > 4.0) continue;
+          cleaved.add(m.id);
+          mobs.hurt(m, u.power * 2.35, u.dx, u.dz, 8, true, owner, null, 'edge');
+          if (m.active) applyState(realm, m, MS_LOOSE, MOB_LOOSE_S * 2, { by: owner });
+        }
+      }
+      const mid = rifts[1];
+      realm.sound('slash_finisher', 1, 1.05, mid[0], mid[1], mid[2]);
+      if (owner && owner.dim === u.dim) sim.sink.emit({ p: u.ownerSlot }, ['k', 0.34]);
+      list.splice(i, 1);
+      continue;
+    }
+
+    if (u.kind === 'ember_brand') {
+      if (u.targetId && u.targetId > 0) {
+        const branded = mobs.byId(u.targetId);
+        if (branded && branded.active) {
+          u.x = branded.x;
+          u.y = branded.y + branded.h * 0.5;
+          u.z = branded.z;
+        }
+      }
+      u.timer -= dt;
+      if (u.timer > 1e-9) continue;
+
       for (let j = 0; j < mobs.hi; j++) {
         const m = mobs.list[j];
-        if (!m.active || !m.def.hostile || cleaved.has(m.id)) continue;
-        if (Math.hypot(m.x - rx, m.y + m.h * 0.5 - ry, m.z - rz) > 4.0) continue;
-        cleaved.add(m.id);
-        mobs.hurt(m, u.power * 2.35, u.dx, u.dz, 8, true, owner, null, 'edge');
+        if (!m.active || !m.def.hostile) continue;
+        const rx = m.x - u.x;
+        const ry = m.y + m.h * 0.5 - u.y;
+        const rz = m.z - u.z;
+        if (Math.hypot(rx, ry, rz) > u.dist) continue;
+        mobs.hurt(m, u.power * 1.9, rx || 0.1, rz, 8, true, owner, null, 'fire');
+        if (m.active) {
+          applyState(realm, m, MS_BURN, 4.5, { by: owner, flat: Math.round(u.power * 0.3) });
+        }
+      }
+      realm.burst(BURST.slamRing, u.x, u.y, u.z, u.dist, u.color);
+      realm.burst(BURST.puff, u.x, u.y, u.z, 26, u.color);
+      realm.sound('slam', 1, 0.9, u.x, u.y, u.z);
+      if (owner && owner.dim === u.dim) sim.sink.emit({ p: u.ownerSlot }, ['k', 0.32]);
+      list.splice(i, 1);
+      continue;
+    }
+
+    if (u.kind === 'quicksand_sink') {
+      const stepDt = Math.min(dt, Math.max(0, u.timer));
+      if (stepDt > 0) {
+        for (let j = 0; j < mobs.hi; j++) {
+          const m = mobs.list[j];
+          if (!m.active || !m.def.hostile || m.boss) continue;
+          const vx = u.x - m.x;
+          const vy = u.y + 0.5 - (m.y + m.h * 0.5);
+          const vz = u.z - m.z;
+          const d = Math.hypot(vx, vy, vz);
+          if (d > u.dist) continue;
+          const hd = Math.hypot(vx, vz);
+          if (hd > 0.6) {
+            stepMobToward(realm, m, u.x, u.z, Math.min(hd - 0.5, 4.5 * stepDt));
+            m.vx = (vx / hd) * 7;
+            m.vz = (vz / hd) * 7;
+          }
+          m.vy = Math.min(m.vy, 0);
+        }
+        u.pulseAcc += stepDt;
+        while (u.pulseAcc >= QUICKSAND_PULSE_S - 1e-9) {
+          u.pulseAcc = Math.max(0, u.pulseAcc - QUICKSAND_PULSE_S);
+          for (let j = 0; j < mobs.hi; j++) {
+            const m = mobs.list[j];
+            if (!m.active || !m.def.hostile) continue;
+            const d = Math.hypot(m.x - u.x, m.y + m.h * 0.5 - (u.y + 0.5), m.z - u.z);
+            if (d > u.dist) continue;
+            mobs.hurt(m, u.power * 0.45, u.x - m.x || 0.1, u.z - m.z, 0, false, owner, null, 'weight');
+            if (m.active) applyState(realm, m, MS_PIN, 0.6, { by: owner });
+          }
+          realm.burst(BURST.slamRing, u.x, u.y + 0.25, u.z, u.dist, u.color);
+          realm.burst(BURST.puff, u.x, u.y + 0.5, u.z, 14, u.color);
+        }
+      }
+      u.timer -= dt;
+      if (u.timer <= 1e-9) list.splice(i, 1);
+      continue;
+    }
+
+    if (u.kind === 'bog_miasma') {
+      const stepDt = Math.min(dt, Math.max(0, u.timer));
+      if (stepDt > 0) {
+        u.pulseAcc += stepDt;
+        while (u.pulseAcc >= BOG_MIASMA_PULSE_S - 1e-9) {
+          u.pulseAcc = Math.max(0, u.pulseAcc - BOG_MIASMA_PULSE_S);
+          for (let j = 0; j < mobs.hi; j++) {
+            const m = mobs.list[j];
+            if (!m.active || !m.def.hostile) continue;
+            const d = Math.hypot(m.x - u.x, m.y + m.h * 0.5 - (u.y + 0.8), m.z - u.z);
+            if (d > u.dist) continue;
+            mobs.hurt(m, u.power * 0.4, m.x - u.x || 0.1, m.z - u.z, 0, false, owner, null, 'loose');
+            if (m.active) applyState(realm, m, MS_LOOSE, MOB_LOOSE_S * 1.5, { by: owner });
+          }
+          realm.burst(BURST.puff, u.x, u.y + 0.9, u.z, 18, u.color);
+        }
+      }
+      u.timer -= dt;
+      if (u.timer <= 1e-9) list.splice(i, 1);
+      continue;
+    }
+
+    if (u.kind === 'iron_meteor') {
+      u.timer -= dt;
+      if (u.timer > 1e-9) continue;
+
+      for (let j = 0; j < mobs.hi; j++) {
+        const m = mobs.list[j];
+        if (!m.active || !m.def.hostile) continue;
+        const rx = m.x - u.x;
+        const ry = m.y + m.h * 0.5 - (u.y + 0.5);
+        const rz = m.z - u.z;
+        if (Math.hypot(rx, ry, rz) > u.dist) continue;
+        mobs.hurt(m, u.power * 2.35, rx || 0.1, rz, 12, true, owner, null, 'weight');
+        if (m.active) {
+          applyState(realm, m, MS_PIN, 1.5, { by: owner });
+          applyState(realm, m, MS_LOOSE, MOB_LOOSE_S * 2, { by: owner });
+        }
+      }
+      realm.burst(BURST.slamRing, u.x, u.y + 0.35, u.z, u.dist, u.color);
+      realm.burst(BURST.puff, u.x, u.y + 0.8, u.z, 28, u.color);
+      realm.sound('slam', 1, 0.62, u.x, u.y + 0.6, u.z);
+      if (owner && owner.dim === u.dim) sim.sink.emit({ p: u.ownerSlot }, ['k', 0.38]);
+      list.splice(i, 1);
+      continue;
+    }
+
+    if (u.kind === 'gloom_chains') {
+      u.timer -= dt;
+      if (u.timer > 1e-9) continue;
+
+      const bound: Mob[] = [];
+      let sumX = 0;
+      let sumY = 0;
+      let sumZ = 0;
+      for (const id of u.targetIds ?? []) {
+        const m = mobs.byId(id);
+        if (!m || !m.active) continue;
+        bound.push(m);
+        sumX += m.x;
+        sumY += m.y;
+        sumZ += m.z;
+      }
+      const cx = bound.length > 0 ? sumX / bound.length : u.x;
+      const cy = bound.length > 0 ? sumY / bound.length : u.y;
+      const cz = bound.length > 0 ? sumZ / bound.length : u.z;
+      for (const m of bound) {
+        const dxC = cx - m.x;
+        const dzC = cz - m.z;
+        const distC = Math.hypot(dxC, dzC);
+        if (!m.boss && distC > 0.6) {
+          stepMobToward(realm, m, cx, cz, Math.max(0, distC - 0.5));
+          m.vx = (dxC / distC) * 9;
+          m.vz = (dzC / distC) * 9;
+          m.vy = Math.max(m.vy, 3.0);
+          m.onGround = false;
+        }
+        mobs.hurt(m, u.power * 1.45, dxC || 0.1, dzC, 2, true, owner, null, 'loose');
+        if (m.active) applyState(realm, m, MS_LOOSE, MOB_LOOSE_S * 2, { by: owner });
+        realm.burst(BURST.puff, m.x, m.y + m.h * 0.5, m.z, 12, u.color);
+      }
+      realm.burst(BURST.slamRing, cx, cy + 0.4, cz, 4.5, u.color);
+      realm.sound('crit', 0.95, 1.05, cx, cy + 1, cz);
+      if (owner && owner.dim === u.dim) sim.sink.emit({ p: u.ownerSlot }, ['k', 0.3]);
+      list.splice(i, 1);
+      continue;
+    }
+
+    if (u.kind === 'sky_breaker') {
+      u.timer -= dt;
+      if (u.timer > 1e-9) continue;
+
+      if (owner && owner.dim === u.dim && !owner.stats.dead) {
+        const landPos = findSafePos(realm, u.x, u.y, u.z, owner.body.hw, owner.body.h);
+        if (landPos) {
+          owner.body.teleport(landPos[0], landPos[1], landPos[2]);
+          owner.fallPeak = landPos[1];
+          sendTp(sim, owner, false);
+        }
+      }
+      for (let j = 0; j < mobs.hi; j++) {
+        const m = mobs.list[j];
+        if (!m.active || !m.def.hostile) continue;
+        const rx = m.x - u.x;
+        const ry = m.y + m.h * 0.5 - (u.y + 0.5);
+        const rz = m.z - u.z;
+        if (Math.hypot(rx, ry, rz) > u.dist) continue;
+        mobs.hurt(m, u.power * 2.4, rx || 0.1, rz, 12, true, owner, null, 'weight');
+        if (m.active && !m.boss) {
+          m.vy = Math.max(m.vy, 7.0);
+          m.onGround = false;
+        }
         if (m.active) applyState(realm, m, MS_LOOSE, MOB_LOOSE_S * 2, { by: owner });
       }
+      realm.burst(BURST.slamRing, u.x, u.y + 0.35, u.z, u.dist, u.color);
+      realm.burst(BURST.puff, u.x, u.y + 1.0, u.z, 30, 0xffffff);
+      realm.sound('slam', 1, 0.7, u.x, u.y + 0.8, u.z);
+      if (owner && owner.dim === u.dim) sim.sink.emit({ p: u.ownerSlot }, ['k', 0.4]);
+      list.splice(i, 1);
+      continue;
     }
-    const mid = rifts[1];
-    realm.sound('slash_finisher', 1, 1.05, mid[0], mid[1], mid[2]);
-    if (owner && owner.dim === u.dim) sim.sink.emit({ p: u.ownerSlot }, ['k', 0.34]);
-    list.splice(i, 1);
+
+    if (u.kind === 'star_chorus') {
+      if (!owner || owner.stats.dead || owner.dim !== u.dim) {
+        list.splice(i, 1);
+        continue;
+      }
+      u.x = owner.body.x;
+      u.y = owner.body.y + 1.4;
+      u.z = owner.body.z;
+      const stepDt = Math.min(dt, Math.max(0, u.timer));
+      if (stepDt > 0) {
+        u.pulseAcc += stepDt;
+        while (u.pulseAcc >= STAR_CHORUS_PULSE_S - 1e-9) {
+          u.pulseAcc = Math.max(0, u.pulseAcc - STAR_CHORUS_PULSE_S);
+          const target = mobs.nearestHostile(owner.body.x, owner.body.y + 1.0, owner.body.z, u.dist);
+          if (target && target.active) {
+            const vx = target.x - u.x;
+            const vy = target.y + target.h * 0.5 - u.y;
+            const vz = target.z - u.z;
+            const vl = Math.hypot(vx, vy, vz) || 1;
+            if (!realm.proj.full) {
+              const star = realm.proj.fire(
+                'cairnstar',
+                u.x + (vx / vl) * 0.5,
+                u.y + (vy / vl) * 0.5,
+                u.z + (vz / vl) * 0.5,
+                vx / vl,
+                vy / vl,
+                vz / vl,
+                u.power * 0.75,
+                owner,
+                0,
+                32,
+                'magic',
+                3,
+                false,
+                0,
+                0,
+                0,
+                0.35,
+                { pierce: true },
+              );
+              if (star) star.hit.add(target.id);
+            }
+            mobs.hurt(target, u.power * 0.75, vx || 0.1, vz, 3, false, owner, null, 'loose');
+            realm.burst(BURST.puff, target.x, target.y + target.h * 0.5, target.z, 10, u.color);
+            realm.sound('crit', 0.7, 1.35, target.x, target.y + 1, target.z);
+          }
+        }
+      }
+      u.timer -= dt;
+      if (u.timer <= 1e-9) list.splice(i, 1);
+      continue;
+    }
+
+    // eclipse_domain: 3.5s crimson-violet 9-block moon-cleave field pulsing every 0.5s + +3 Resonance per pulse
+    const stepDt = Math.min(dt, Math.max(0, u.timer));
+    if (stepDt > 0) {
+      u.pulseAcc += stepDt;
+      while (u.pulseAcc >= ECLIPSE_DOMAIN_PULSE_S - 1e-9) {
+        u.pulseAcc = Math.max(0, u.pulseAcc - ECLIPSE_DOMAIN_PULSE_S);
+        for (let j = 0; j < mobs.hi; j++) {
+          const m = mobs.list[j];
+          if (!m.active || !m.def.hostile) continue;
+          const d = Math.hypot(m.x - u.x, m.y + m.h * 0.5 - (u.y + 0.8), m.z - u.z);
+          if (d > u.dist) continue;
+          mobs.hurt(m, u.power * 0.65, m.x - u.x || 0.1, m.z - u.z, 2, false, owner, null, 'edge');
+          if (m.active) applyState(realm, m, MS_LOOSE, MOB_LOOSE_S, { by: owner });
+        }
+        if (owner && !owner.stats.dead) {
+          const rg = gainResonance(owner.resCharge, 3);
+          owner.resCharge = rg.next;
+          sim.sink.emit({ p: owner.slot }, ['res', owner.resCharge]);
+          if (rg.justReady) sim.sink.emit({ p: owner.slot }, ['s', 'ult_ready', 0.9, 1]);
+        }
+        realm.burst(BURST.slamRing, u.x, u.y + 0.35, u.z, u.dist, u.color);
+        realm.burst(BURST.puff, u.x, u.y + 0.9, u.z, 18, u.color);
+        realm.sound('slash_finisher', 0.85, 1.0, u.x, u.y + 1, u.z);
+      }
+    }
+    u.timer -= dt;
+    if (u.timer <= 1e-9) list.splice(i, 1);
   }
 }

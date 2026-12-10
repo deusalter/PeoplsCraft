@@ -2,12 +2,13 @@
 // only drawing needs), its boxes through the creatures' batch, worn armour over them, and the held item in its fist.
 import * as THREE from 'three';
 import { T_BOX, T_LIQUID, T_OPAQUE, T_SOLID, texLayer } from '../data/blocks';
-import { TIERS, item } from '../data/items';
+import { item } from '../data/items';
 import { type Part, rigOf } from '../data/mobs';
-import { ARMOR_PARTS, HAND, PLAYER_PARTS, capeParts, trinketParts, wingParts } from '../data/playerModel';
+import { HAND, PLAYER_PARTS, capeParts, trinketParts, wingParts } from '../data/playerModel';
 import { wingOf } from '../data/mobility';
 import { PF_AWAY, PF_DIG, PF_FLY, PF_GLIDE, PF_SLEEP, PF_SNEAK, PF_USING, type PlayerInfo } from '../net/protocol';
 import type { World } from '../world/world';
+import { armorPartsFor } from './armorModels';
 import { type BoxBatch, type ShadowBatch, makeItemMaterial } from './batches';
 import { U } from './gfx';
 import type { ItemModels } from './itemModel';
@@ -51,14 +52,6 @@ const mBase = new THREE.Matrix4(), mPart = new THREE.Matrix4(), mRot = new THREE
 const eul = new THREE.Euler(), vS = new THREE.Vector3();
 /** Held-item meshes: one per player in view, eight at most (2.5). */
 const MAX_HELD = 8;
-const dark = (c: number, k: number): number => (((c >> 16) * k) << 16) | ((((c >> 8) & 255) * k) << 8) | ((c & 255) * k) | 0;
-
-/** The colour an armour piece is drawn in: its tier's, else its icon's. */
-function armorColor(key: string): number {
-  const d = item(key);
-  if (d.tier !== undefined && TIERS[d.tier]) return TIERS[d.tier].color;
-  return d.icon?.a ?? 0x8a8a8a;
-}
 
 /** The pose inputs of the body being drawn, set by draw() and read by the box pass. */
 const P = { walk: 0, amp: 0, swingA: 0, swingB: 0, use: 0, crouch: 0, headX: 0, headY: 0, idle: 0, fly: 0, glide: 0, away: 0 };
@@ -80,12 +73,7 @@ export class PlayerRender {
     const key = armor.join('|') + '|' + wings + '|' + trinket + '|' + cape;
     let m = this.models.get(key);
     if (m) return m;
-    m = [...PLAYER_PARTS];
-    for (let i = 0; i < 3; i++) {
-      if (!armor[i]) continue;
-      const c = armorColor(armor[i]), trim = dark(c, 0.62);
-      for (const q of ARMOR_PARTS[i]) m.push({ ...q, c: q.c === 0 ? c : trim });
-    }
+    m = [...PLAYER_PARTS, ...armorPartsFor(armor)];
     const ws = wings ? wingOf(wings) : null;
     if (ws) m.push(...wingParts(ws));
     if (trinket) m.push(...trinketParts(trinket));

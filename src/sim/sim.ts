@@ -43,6 +43,7 @@ import { type ZiplinePost } from './zipline';
 import { BURST } from './fx';
 import { tickHeavyArts, triggerHeavyArt } from './heavyArts';
 import { castActiveSkill, cycleActiveSkill, getSkillState, importActiveSkills, tickActiveSkills } from './activeSkills';
+import { activeSetProc, evalCrucibleNova, evalSkydancerAir } from './setBonuses';
 
 export interface SimDeps {
   sink: Sink;
@@ -313,7 +314,26 @@ export class Sim {
         break;
       }
       case 'heavy': {
-        triggerHeavyArt(this, p, m.d[0], m.d[1], m.d[2]);
+        const res = triggerHeavyArt(this, p, m.d[0], m.d[1], m.d[2]);
+        if (res.ok) {
+          const sp = activeSetProc(p.stats.sets);
+          if (sp?.kind === 'crucible_nova' && this.tick >= p.setProcCdTick) {
+            const ev = evalCrucibleNova(p.stats.maxHp, p.stats.d.def), b = p.body, realm = this.realms[p.dim], mobs = realm.mobs;
+            p.setProcCdTick = this.tick + Math.round(ev.cd * 60);
+            for (let i = 0; i < mobs.hi; i++) {
+              const q = mobs.list[i];
+              if (!q.active || !q.def.hostile) continue;
+              const dx = q.x - b.x, dz = q.z - b.z;
+              if (Math.hypot(dx, q.y - b.y, dz) <= ev.radius) mobs.hurt(q, ev.dmg, dx || 0.1, dz, ev.knock, false, p, null, 'fire');
+            }
+            p.stats.hp = Math.min(p.stats.maxHp, p.stats.hp + ev.heal);
+            p.statsDirty = true;
+            realm.burst(BURST.slamRing, b.x, b.y + 0.4, b.z, ev.radius, ev.color);
+          } else if (sp?.kind === 'skydancer_air' && !p.grounded) {
+            const ev = evalSkydancerAir(true, p.gliding);
+            p.wingFuel = Math.min((p.stats.wing?.time ?? 0) + 1.5, p.wingFuel + ev.wingRefillOnKill * 0.5);
+          }
+        }
         break;
       }
       case 'art': {

@@ -1,15 +1,28 @@
 // Pure deterministic Terraria-style Armor Set Active Proc Engine.
-// Maps every armor set defined in src/data/items.ts to one of four class-identity
-// active combat proc archetypes, with strictly monotonic tier scaling and zero side effects.
+// Maps every armor set defined in src/data/items.ts to class-identity or
+// weapon-agnostic playstyle active combat proc archetypes, with strictly
+// monotonic tier scaling and zero side effects.
 import { STYLES, TIERS, type Style } from '../data/items';
 
-export type SetProcKind = 'bastion_shock' | 'gale_surge' | 'astral_siphon' | 'pack_blitz';
+export type SetProcKind =
+  | 'bastion_shock'
+  | 'gale_surge'
+  | 'astral_siphon'
+  | 'pack_blitz'
+  | 'skydancer_air'
+  | 'duelist_blink'
+  | 'stormcaller_zap'
+  | 'crucible_nova';
+
+export const HERO_ARMOR_SET_KEYS = ['skydancer', 'duelist', 'stormcaller', 'crucible'] as const;
+export type HeroArmorSetKey = (typeof HERO_ARMOR_SET_KEYS)[number];
 
 export interface SetProcDef {
   readonly set: string;
   readonly kind: SetProcKind;
   readonly tier: number;
   readonly cd: number;
+  readonly hero?: boolean;
   // bastion_shock (Melee / Heavy Plate & Hunter)
   readonly finisherCd?: number;
   readonly radius?: number;
@@ -33,6 +46,17 @@ export interface SetProcDef {
   readonly minionDmgMult?: number;
   readonly speedMult?: number;
   readonly healHp?: number;
+  // weapon-agnostic hero playstyle sets
+  readonly airDmgMul?: number;
+  readonly glideDmgMul?: number;
+  readonly airCritAdd?: number;
+  readonly glideCritAdd?: number;
+  readonly wingRefillOnKill?: number;
+  readonly resBonus?: number;
+  readonly jumps?: number;
+  readonly interval?: number;
+  readonly burnSec?: number;
+  readonly color?: number;
 }
 
 export interface BastionShockResult {
@@ -69,6 +93,65 @@ export interface PackBlitzResult {
   healHp: number;
   cd: number;
 }
+
+export interface SkydancerAirResult {
+  dmgMul: number;
+  critAdd: number;
+  wingRefillOnKill: number;
+}
+
+export interface DuelistBlinkResult {
+  waveDmg: number;
+  radius: number;
+  resBonus: number;
+  cd: number;
+  color: number;
+}
+
+export interface StormcallerZapResult {
+  dmg: number;
+  radius: number;
+  jumps: number;
+  interval: number;
+  color: number;
+}
+
+export interface CrucibleNovaResult {
+  dmg: number;
+  radius: number;
+  burnSec: number;
+  heal: number;
+  knock: number;
+  cd: number;
+  color: number;
+}
+
+const SKYDANCER_AIR_DMG_MUL = 1.28;
+const SKYDANCER_GLIDE_DMG_MUL = 1.38;
+const SKYDANCER_AIR_CRIT_ADD = 0.1;
+const SKYDANCER_GLIDE_CRIT_ADD = 0.15;
+const SKYDANCER_WING_REFILL_ON_KILL = 2.5;
+const SKYDANCER_CD = 0.5;
+const SKYDANCER_COLOR = 0x8be9ff;
+
+const DUELIST_RADIUS = 6.5;
+const DUELIST_DMG_MULT = 1.15;
+const DUELIST_BASE_WAVE_DMG = 12;
+const DUELIST_RES_BONUS = 18;
+const DUELIST_CD = 1.5;
+const DUELIST_COLOR = 0xe84aff;
+
+const STORMCALLER_RADIUS = 9;
+const STORMCALLER_JUMPS = 3;
+const STORMCALLER_INTERVAL = 1.6;
+const STORMCALLER_COLOR = 0x68c4ff;
+
+const CRUCIBLE_RADIUS = 6.5;
+const CRUCIBLE_BURN_SEC = 4;
+const CRUCIBLE_HEAL = 8;
+const CRUCIBLE_KNOCK = 9.5;
+const CRUCIBLE_CD = 2.5;
+const CRUCIBLE_COLOR = 0xff9a38;
 
 const STYLE_KIND: Record<Style, SetProcKind> = {
   melee: 'bastion_shock',
@@ -129,6 +212,57 @@ function makeProcDef(set: string, kind: SetProcKind, tier: number): SetProcDef {
         speedMult: round2(1.2 + step * 0.05),
         healHp: Math.round(3 + step * 2),
       });
+    case 'skydancer_air':
+      return Object.freeze({
+        set,
+        kind,
+        tier,
+        cd: SKYDANCER_CD,
+        hero: true,
+        airDmgMul: SKYDANCER_AIR_DMG_MUL,
+        glideDmgMul: SKYDANCER_GLIDE_DMG_MUL,
+        airCritAdd: SKYDANCER_AIR_CRIT_ADD,
+        glideCritAdd: SKYDANCER_GLIDE_CRIT_ADD,
+        wingRefillOnKill: SKYDANCER_WING_REFILL_ON_KILL,
+        color: SKYDANCER_COLOR,
+      });
+    case 'duelist_blink':
+      return Object.freeze({
+        set,
+        kind,
+        tier,
+        cd: DUELIST_CD,
+        hero: true,
+        radius: DUELIST_RADIUS,
+        dmgMult: DUELIST_DMG_MULT,
+        resBonus: DUELIST_RES_BONUS,
+        color: DUELIST_COLOR,
+      });
+    case 'stormcaller_zap':
+      return Object.freeze({
+        set,
+        kind,
+        tier,
+        cd: STORMCALLER_INTERVAL,
+        hero: true,
+        radius: STORMCALLER_RADIUS,
+        jumps: STORMCALLER_JUMPS,
+        interval: STORMCALLER_INTERVAL,
+        color: STORMCALLER_COLOR,
+      });
+    case 'crucible_nova':
+      return Object.freeze({
+        set,
+        kind,
+        tier,
+        cd: CRUCIBLE_CD,
+        hero: true,
+        radius: CRUCIBLE_RADIUS,
+        burnSec: CRUCIBLE_BURN_SEC,
+        healHp: CRUCIBLE_HEAL,
+        knock: CRUCIBLE_KNOCK,
+        color: CRUCIBLE_COLOR,
+      });
   }
 }
 
@@ -146,6 +280,14 @@ TIERS.forEach((t, ti) => {
     PROC_LIST.push(makeProcDef(`${t.key}_${st}`, STYLE_KIND[st], ti));
   }
 });
+
+// Weapon-agnostic Playstyle Hero Armor Sets
+PROC_LIST.push(
+  makeProcDef('skydancer', 'skydancer_air', 6),
+  makeProcDef('stormcaller', 'stormcaller_zap', 7),
+  makeProcDef('duelist', 'duelist_blink', 8),
+  makeProcDef('crucible', 'crucible_nova', 9),
+);
 
 const FROZEN_PROCS: readonly SetProcDef[] = Object.freeze(PROC_LIST);
 const PROC_BY_SET = new Map<string, SetProcDef>(FROZEN_PROCS.map((d) => [d.set, d]));
@@ -268,5 +410,67 @@ export function evalPackBlitz(def: SetProcDef, minionCount: number): PackBlitzRe
     speedMult: round2((def.speedMult ?? 1.2) + extra * 0.04),
     healHp: Math.round((def.healHp ?? 3) + extra * 2),
     cd: def.cd,
+  };
+}
+
+/** Evaluate Skydancer (Tier 6) airborne/gliding all-weapon damage, crit bonus, and kill wing fuel refill. */
+export function evalSkydancerAir(airborne: boolean, gliding: boolean): SkydancerAirResult {
+  if (gliding) {
+    return {
+      dmgMul: SKYDANCER_GLIDE_DMG_MUL,
+      critAdd: SKYDANCER_GLIDE_CRIT_ADD,
+      wingRefillOnKill: SKYDANCER_WING_REFILL_ON_KILL,
+    };
+  }
+  if (airborne) {
+    return {
+      dmgMul: SKYDANCER_AIR_DMG_MUL,
+      critAdd: SKYDANCER_AIR_CRIT_ADD,
+      wingRefillOnKill: SKYDANCER_WING_REFILL_ON_KILL,
+    };
+  }
+  return {
+    dmgMul: 1,
+    critAdd: 0,
+    wingRefillOnKill: SKYDANCER_WING_REFILL_ON_KILL,
+  };
+}
+
+/** Evaluate Duelist (Tier 8) phantom slash wave and Resonance Ult charge on Dash or Timed Parry. */
+export function evalDuelistBlink(baseDmg: number): DuelistBlinkResult {
+  const dmg = Number.isFinite(baseDmg) ? Math.max(0, baseDmg) : 0;
+  return {
+    waveDmg: Math.max(DUELIST_BASE_WAVE_DMG, Math.round(dmg * DUELIST_DMG_MULT + DUELIST_BASE_WAVE_DMG)),
+    radius: DUELIST_RADIUS,
+    resBonus: DUELIST_RES_BONUS,
+    cd: DUELIST_CD,
+    color: DUELIST_COLOR,
+  };
+}
+
+/** Evaluate Stormcaller (Tier 7) passive orbiting chain-lightning zap scaled by player level. */
+export function evalStormcallerZap(level: number): StormcallerZapResult {
+  const lvl = Number.isFinite(level) ? Math.max(1, Math.floor(level)) : 1;
+  return {
+    dmg: Math.round(18 + lvl * 2.5),
+    radius: STORMCALLER_RADIUS,
+    jumps: STORMCALLER_JUMPS,
+    interval: STORMCALLER_INTERVAL,
+    color: STORMCALLER_COLOR,
+  };
+}
+
+/** Evaluate Crucible (Tier 9) molten nova eruption on taking a hit or unleashing a Signature Heavy Attack. */
+export function evalCrucibleNova(maxHp: number, def: number): CrucibleNovaResult {
+  const hp = Number.isFinite(maxHp) ? Math.max(0, maxHp) : 0;
+  const armor = Number.isFinite(def) ? Math.max(0, def) : 0;
+  return {
+    dmg: Math.max(1, Math.round(24 + hp * 0.18 + armor * 1.35)),
+    radius: CRUCIBLE_RADIUS,
+    burnSec: CRUCIBLE_BURN_SEC,
+    heal: CRUCIBLE_HEAL,
+    knock: CRUCIBLE_KNOCK,
+    cd: CRUCIBLE_CD,
+    color: CRUCIBLE_COLOR,
   };
 }
