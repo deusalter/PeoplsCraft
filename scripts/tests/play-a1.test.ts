@@ -243,10 +243,13 @@ test('A.2: the eight blocks and two items stand in the tables as the plan gives 
   assert.ok(RECIPES.some((q) => q.out === 'mana_crystal' && q.n === 8 && q.station === 'hand' && q.in?.length === 1 && q.in[0][0] === 'pot_crystal' && q.in[0][1] === 1));
   const all = BLOCKS.map((q) => q.key);
   // then the held state of the guest bed (plan C row 17), added after them
-  // step 5's benches come after them (docs/rpg/DESIGN.md 3.3), so no id of step 4 moves either
+  // step 5's benches come after them (docs/rpg/DESIGN.md 3.3), followed by arena-craft & faction blocks, so no earlier id moves
   const STEP5 = ['bench2', 'bench3', 'bench4', 'bench5', 'sealed_bench', 'fitted_stone', 'loose_stone'];
-  assert.deepEqual(all.slice(-9 - STEP5.length, -STEP5.length), ['salt_crust', 'snow_prints', 'ash_glass', 'great_fire', 'charred_planks', 'rough_block', 'ward_core', 'cairn_base', 'guest_bed_held'], 'at the end of the table, so no old id moves');
-  assert.deepEqual(all.slice(-STEP5.length), STEP5, 'only step 5\'s blocks after them');
+  const ARENA = ['hearth_brazier', 'resonance_pylon', 'whetstone_post', 'updraft_pad', 'ward_turret', 'ash_mine'];
+  const tail = STEP5.length + ARENA.length;
+  assert.deepEqual(all.slice(-9 - tail, -tail), ['salt_crust', 'snow_prints', 'ash_glass', 'great_fire', 'charred_planks', 'rough_block', 'ward_core', 'cairn_base', 'guest_bed_held'], 'at the end of the table, so no old id moves');
+  assert.deepEqual(all.slice(-tail, -ARENA.length), STEP5, 'step 5 blocks stay right after step 4');
+  assert.deepEqual(all.slice(-ARENA.length), ARENA, 'arena-craft and faction blocks appended at the very end');
 });
 
 test('A.2: a body standing in the fire is harmed as in molten rock at a quarter of the harm', () => {
