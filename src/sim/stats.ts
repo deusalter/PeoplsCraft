@@ -19,6 +19,9 @@ export const BUFFS: Record<string, { name: string; stats: Stats }> = {
   swift: { name: 'Quickened', stats: { speed: 0.2 } },
   fed: { name: 'Well Fed', stats: { regen: 0.5 } },
   dawn: { name: 'Rested', stats: { regen: 0.5, speed: 0.05 } },
+  hearth: { name: 'Hearth', stats: { regen: 1.2, def: 3 } },
+  resonance: { name: 'Resonance', stats: { manaRegen: 3.5, magic: 0.1, summon: 0.1 } },
+  honed: { name: 'Honed', stats: { melee: 0.12, ranged: 0.12, crit: 0.06 } },
 };
 
 /** Forty zeros: no rank in any node (docs/rpg/DESIGN.md 1.4). */

@@ -659,6 +659,52 @@ PAINTERS.loose_stone = fitted(0.22, -0.45);
 PAINTERS.cairn_base_broken = eaten('cairn_base', 4);
 PAINTERS.altar8_broken = eaten('altar8', 3);
 PAINTERS.altar8_top_broken = eaten('altar8_top', 2);
+// Diegetic 3D arena-craft structure textures
+PAINTERS.hearth_brazier_top = (t, r) => {
+  t.each((x, y) => {
+    const edge = x < 2 || x > 13 || y < 2 || y > 13;
+    if (edge) return sh(0x4a4d55, (x + y) % 3 === 0 ? -0.15 : 0.08);
+    const d = Math.hypot(x - 7.5, y - 7.5);
+    return d < 3.2 ? 0xffe06a : d < 5.4 ? (r() < 0.45 ? 0xff7a2a : 0xd84618) : 0x3b2a26;
+  });
+  for (let y = 3; y <= 12; y++) for (let x = 3; x <= 12; x++) if (Math.hypot(x - 7.5, y - 7.5) < 5.2) t.alpha(x, y, 40);
+};
+PAINTERS.hearth_brazier_side = (t) => {
+  t.each((x, y) => (y === 2 || y === 12 ? 0x3a3e46 : sh(0x5d6068, (x & 3) === 0 ? -0.18 : 0.05)));
+  for (let x = 4; x <= 11; x += 2) { t.rect(x, 4, x, 9, 0xff8a2a, 45); t.put(x, 6, 0xffe06a, 20); }
+};
+PAINTERS.resonance_pylon_top = (t) => {
+  t.each((x, y) => (x < 3 || x > 12 || y < 3 || y > 12 ? sh(0x525868, -0.1) : 0x4fe6e0));
+  t.rect(5, 5, 10, 10, 0x9af6ff, 25); t.rect(7, 7, 8, 8, 0xffffff, 10);
+};
+PAINTERS.resonance_pylon_side = (t) => {
+  t.each((x, y) => sh(0x505666, (x === 3 || x === 12) ? 0.16 : y % 5 === 0 ? -0.18 : 0));
+  t.rect(7, 2, 8, 13, 0x4fe6e0, 35); t.rect(7, 5, 8, 10, 0xc8a0ff, 20);
+};
+PAINTERS.whetstone_post_top = (t) => {
+  t.each((x, y) => (x >= 4 && x <= 11 ? sh(0x8e929c, (y & 1) ? 0.12 : -0.1) : sh(0x8c5e34, (x & 1) ? 0.08 : -0.12)));
+  t.rect(3, 6, 12, 9, 0x4a4e5a); t.rect(5, 3, 10, 12, 0x9ea2ac);
+  t.line(6, 3, 6, 12, 0xc8ccd4); t.line(9, 3, 9, 12, 0x6a6e78);
+};
+PAINTERS.whetstone_post_side = (t) => {
+  t.each((x, y) => (y < 6 ? sh(0x8e929c, (x & 1) ? 0.1 : -0.12) : sh(0x8c5e34, (y & 3) === 0 ? -0.18 : 0.05)));
+  t.rect(2, 6, 13, 8, 0x4a4e5a); t.rect(6, 2, 9, 5, 0xb8bcc4);
+};
+PAINTERS.updraft_pad_top = (t) => {
+  t.each((x, y) => {
+    const d = Math.hypot(x - 7.5, y - 7.5);
+    if (d < 2.5) return 0xb8fff0;
+    if (d < 5.0) return 0x4ae6b8;
+    if (d < 6.4) return 0x2a6a5e;
+    return sh(0x6e7682, (x + y) & 1 ? 0.08 : -0.1);
+  });
+  for (let y = 3; y <= 12; y++) for (let x = 3; x <= 12; x++) if (Math.hypot(x - 7.5, y - 7.5) < 5.0) t.alpha(x, y, 30);
+  for (const [bx, by] of [[2, 2], [13, 2], [2, 13], [13, 13]] as const) t.put(bx, by, 0xf4cb3a);
+};
+PAINTERS.updraft_pad_side = (t) => {
+  t.each((_x, y) => (y < 5 ? 0x7c8490 : 0x4c525e));
+  for (let x = 3; x <= 12; x += 3) t.rect(x, 6, x + 1, 11, 0x4ae6b8, 35);
+};
 
 /** Tiles the shader blends by their own alpha: their map's texels keep full coverage. */
 const SEE_THROUGH = new Set(['ice', 'hollow_portal', 'rift_portal', 'water']);

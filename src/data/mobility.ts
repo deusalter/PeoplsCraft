@@ -82,3 +82,5 @@ export const GRAPPLES = new Map<string, GrappleSpec>(GRAPPLE_LIST.map((g) => [g.
 export const wingOf = (key: string): WingSpec | null => WINGS.get(key) ?? null;
 export const dashOf = (key: string): DashSpec | null => DASHES.get(key) ?? null;
 export const grappleOf = (key: string): GrappleSpec | null => GRAPPLES.get(key) ?? null;
+/** Particle tint for Spore-Wind Launch Pad updraft bursts. */
+export const UPDRAFT_COLOR = 0x4ae6b8;

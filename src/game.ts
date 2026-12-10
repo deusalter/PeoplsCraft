@@ -27,6 +27,7 @@ import { BoxBatch, Particles, makeItemMaterial } from './render/batches';
 import { Env, Gfx } from './render/gfx';
 import { GrappleView } from './render/grappleView';
 import { AfterimageView } from './render/afterimage';
+import { UPDRAFT_COLOR } from './data/mobility';
 import { Icons } from './render/icons';
 import { ItemModels } from './render/itemModel';
 import type { MobView } from './render/mobView';
@@ -456,8 +457,8 @@ export class Game {
     p.autoJump = this.cfg.settings.autoJump; p.canFly = invc.modes.creative && this.cfg.settings.flyToggle;
     p.frozen = st.dead;
     p.tick(dt, inp, w, this.time);
-    // on landing, liquid edge, dash burst, dive-slam, or grapple latch/release the host hears at once; otherwise every MOVE_EVERY ticks
-    const edge = p.landed > 0 || p.inWater !== this.wasWet || p.inLava !== this.wasLava || p.dashed || p.hooked || p.hookReleased || p.slammed > 0;
+    // on landing, liquid edge, dash burst, dive-slam, updraft launch, or grapple latch/release the host hears at once; otherwise every MOVE_EVERY ticks
+    const edge = p.landed > 0 || p.inWater !== this.wasWet || p.inLava !== this.wasLava || p.dashed || p.hooked || p.hookReleased || p.slammed > 0 || p.launched;
     // Active mobility audio & particle wakes
     if (p.flapN !== this.flapN) {
       this.flapN = p.flapN;
@@ -504,6 +505,15 @@ export class Game {
         const ang = (i / 28) * Math.PI * 2;
         this.particles.spawn(p.x + Math.cos(ang) * 0.6, p.y + 0.22, p.z + Math.sin(ang) * 0.6,
           Math.cos(ang) * (rad * 2.2), 1.4 + Math.random() * 2.4, Math.sin(ang) * (rad * 2.2), 0.55, 0.16, p.wing.color, 0.9, 6);
+      }
+    }
+    if (p.launched) {
+      this.audio.play('wing_flap', 0.85, 1.45);
+      p.shake(0.12);
+      for (let i = 0; i < 16; i++) {
+        const ang = (i / 16) * Math.PI * 2;
+        this.particles.spawn(p.x + Math.cos(ang) * 0.55, p.y + 0.2, p.z + Math.sin(ang) * 0.55,
+          Math.cos(ang) * 1.4, 5.5 + Math.random() * 3.5, Math.sin(ang) * 1.4, 0.45, 0.14, UPDRAFT_COLOR, 0.9, 1);
       }
     }
     if (p.hooked && p.hook && p.grapple) {

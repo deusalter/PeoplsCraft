@@ -125,6 +125,11 @@ loose('tempest_arc_focus', 1, 'runeloom', ['aether_staff', 1], ['storm_plume', 1
 loose('prism_star_focus', 1, 'tinker', ['tempest_arc_focus', 1], ['prism_heart', 1], ['cairn_heart', 1]);
 loose('thorn_lash', 1, 'tinker', ['heartroot', 1], ['fiber', 6], ['lumenite', 2], ['thorn', 3]);
 loose('prism_lash', 1, 'tinker', ['thorn_lash', 1], ['prism_heart', 1], ['eclipse_ember', 1], ['weave', 4]);
+// ---- diegetic 3D arena-craft structures ----
+loose('hearth_brazier', 1, 'workbench', ['cobble', 4], ['coal', 2], ['iron_bar', 2]);
+loose('whetstone_post', 1, 'anvil', ['iron_bar', 4], ['flint', 4], ['#log', 2]);
+loose('resonance_pylon', 1, 'runeloom', ['mana_crystal', 3], ['lumenite', 2], ['stone_bricks', 4]);
+loose('updraft_pad', 2, 'tinker', ['spore_sac', 2], ['gel', 4], ['feather', 4], ['iron_bar', 2]);
 
 // ---- tier gear ----
 const HELM = ['MMM', 'M M'], CHEST = ['M M', 'MMM', 'MMM'], LEGS = ['MMM', 'M M', 'M M'];

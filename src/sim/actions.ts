@@ -28,6 +28,7 @@ import { burnLees, fireNight, fireTalk, fireTell } from './standing';
 import { armMul, drank, torchWound } from './states';
 import { turnLine } from './turn';
 import { altarUse, baitRefused } from './stones';
+import { useWhetstone } from './arena';
 import { oreExtra, placeReach } from './skills';
 import { keepAmmo, meleeAfter, meleeBlow, minionFormed, overdrive, pitch, shotMods, skillMult } from './skills';
 import { weaponHarm } from '../data/harm';
@@ -356,6 +357,7 @@ export function useBlock(sim: Sim, p: SimPlayer, hit: BlockHit, use: string): bo
     w.setBlock(x, y, z, B.berry_bush_empty); w.drops.spawn(x + 0.5, y + 0.6, z + 0.5, { k: 'berries', n: 1 + Math.floor(sim.rnd() * 3) }); sim.sink.emit(own, ['s', 'dig_leaf', 1, 1]);
     return true;
   }
+  if (use === 'whetstone') return useWhetstone(sim, p, x, y, z);
   if (use.startsWith('altar')) { if (!altarUse(sim, p, +use.slice(5), x, y, z)) trySummon(sim, p, +use.slice(5), x, y, z); return true; }
   return false;
 }

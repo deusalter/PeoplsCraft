@@ -1,7 +1,7 @@
 // The player's body: walking, sprinting, sneaking, swimming, jumping and flight against a voxel store.
 // No camera and no DOM, so the client, the simulation and bots all move the same way.
 import { clamp } from '../core/noise';
-import { T_LIQH, T_LIQUID } from '../data/blocks';
+import { B, T_LIQH, T_LIQUID } from '../data/blocks';
 import type { DashSpec, GrappleSpec, WingSpec } from '../data/mobility';
 import { Body, boxFree, liquidAt, moveBody, newRayHit, raycast } from './physics';
 import type { VoxelRead } from './voxels';
@@ -35,6 +35,8 @@ export class PlayerBody implements Body {
   hook: [number, number, number] | null = null; hookCd = 0; hooked = false; hookReleased = false;
   /** Meteor Dive-Slam state: true while plunging downward with wings, accumulated drop, and single-tick slam impact height. */
   diving = false; diveH = 0; slammed = 0;
+  /** Updraft launch pad single-tick edge flag and re-trigger cooldown. */
+  launched = false; launchCd = 0;
   /** False while worn gear will not let the body sprint (docs/rpg/DESIGN.md 4.2, `oldGait`): a sprint is read as a walk. */
   canSprint = true;
   frozen = false;
@@ -57,7 +59,7 @@ export class PlayerBody implements Body {
     this.vx = this.vy = this.vz = 0; this.fallPeak = y;
     this.hspeed = this.lastMoved = this.stall = this.coyote = this.jumpBuf = this.hop = this.landDip = this.dipV = 0;
     this.gliding = 0; this.dashT = 0; this.dashed = false; this.hook = null; this.hooked = false; this.hookReleased = false;
-    this.diving = false; this.diveH = 0; this.slammed = 0;
+    this.diving = false; this.diveH = 0; this.slammed = 0; this.launched = false; this.launchCd = 0;
   }
 
   /** Attempt to fire or release the equipped grappling hook toward the current view direction. */
@@ -83,9 +85,10 @@ export class PlayerBody implements Body {
 
   tick(dt: number, input: InputState, w: VoxelRead, time: number): void {
     this.px = this.x; this.py = this.y; this.pz = this.z;
-    this.landed = 0; this.lastMoved = 0; this.dashed = false; this.hooked = false; this.hookReleased = false; this.slammed = 0;
+    this.landed = 0; this.lastMoved = 0; this.dashed = false; this.hooked = false; this.hookReleased = false; this.slammed = 0; this.launched = false;
     if (this.dashCd > 0) this.dashCd = Math.max(0, this.dashCd - dt);
     if (this.hookCd > 0) this.hookCd = Math.max(0, this.hookCd - dt);
+    if (this.launchCd > 0) this.launchCd = Math.max(0, this.launchCd - dt);
     if (this.frozen) { this.vx = this.vz = this.kbx = this.kbz = this.hspeed = 0; this.sprinting = false; this.gliding = 0; this.dashT = 0; this.hook = null; this.diving = false; this.diveH = 0; return; }
     if (!w.ready(Math.floor(this.x), Math.floor(this.z))) { this.hspeed = 0; return; }
 
@@ -326,6 +329,19 @@ export class PlayerBody implements Body {
       if (wing) this.wingFuel = wing.time;
       this.gliding = 0;
       this.walkDist += moved; this.lastMoved = moved;
+    }
+    // Spore-Wind Launch Pad (`updraft_pad`): launches the player skyward and refreshes midair mobility
+    if (!this.sneaking && !fluid && !this.hook && this.launchCd <= 0 && (this.onGround || this.vy <= 2)) {
+      const ux = Math.floor(this.x), uy = Math.floor(this.y), uz = Math.floor(this.z);
+      const pad = B.updraft_pad;
+      if (w.getBlock(ux, uy, uz) === pad || w.getBlock(ux, Math.floor(this.y - 0.15), uz) === pad) {
+        this.vy = 16.5; this.onGround = false; this.coyote = 0;
+        this.diving = false; this.diveH = 0; this.gliding = 0;
+        this.launched = true; this.launchCd = 0.45;
+        this.jumpsLeft = this.extraJumps;
+        if (wing) this.wingFuel = wing.time;
+        this.fallPeak = this.y;
+      }
     }
   }
 }

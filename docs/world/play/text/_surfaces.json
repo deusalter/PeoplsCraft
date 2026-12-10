@@ -58,7 +58,7 @@
    "voice": "note",
    "limit": 120,
    "assign": "items-b",
-   "entries": 132
+   "entries": 136
   },
   "rarity.desc": {
    "about": "Tooltip line for a grade: what it is a fact about (6.10)",
@@ -438,7 +438,7 @@
    "voice": "note",
    "limit": 70,
    "assign": "system",
-   "entries": 4
+   "entries": 7
   },
   "menu": {
    "about": "Title screen, pause screen and settings",
@@ -778,13 +778,13 @@
  "never_shown": [
   {
    "file": "src/game.ts",
-   "line": 811,
+   "line": 821,
    "text": "chunks  ${c.meshed} meshed",
    "why": "the F3 overlay (game.ts debugLines: chunks, draw, cpu, pos, world, ents, view, with facing words such as \"north (-z)\"): a developer readout of counts, timings and positions, not game text"
   },
   {
    "file": "src/game.ts",
-   "line": 808,
+   "line": 818,
    "text": "'north (-z)', 'west (-x)', 'south (+z)', 'east (+x)'",
    "why": "the facing words of the F3 overlay's pos line: part of the same developer readout"
   },
@@ -874,7 +874,7 @@
   },
   {
    "file": "src/sim/actions.ts",
-   "line": 368,
+   "line": 370,
    "text": "'summoning item'",
    "why": "fallback when no item has use summon<n>; every altar has a bait in src/data/items.ts, so eight.line:altar_waits always names one"
   },
@@ -898,37 +898,37 @@
   },
   {
    "file": "src/game.ts",
-   "line": 812,
+   "line": 822,
    "text": "draw    ${info.render.calls} calls",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 813,
+   "line": 823,
    "text": "cpu     chunks ${this.prof.world",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 814,
+   "line": 824,
    "text": "pos     ${p.x.toFixed(2)}",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 815,
+   "line": 825,
    "text": "world   ${DIMS[this.dim].name}",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 816,
+   "line": 826,
    "text": "ents    ${this.ents.mobCount} creatures",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 817,
+   "line": 827,
    "text": "view    ${w.renderDist} chunks",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
@@ -952,13 +952,13 @@
   },
   {
    "file": "src/data/blocks.ts",
-   "line": 255,
+   "line": 260,
    "text": "'block table exceeds Uint8 range'",
    "why": "an assertion on the block table, thrown as the module loads: it fails only in a broken build, which the tests stop, and reaches a developer's console"
   },
   {
    "file": "src/data/blocks.ts",
-   "line": 262,
+   "line": 267,
    "text": "'unknown block: '",
    "why": "thrown when code names a block key the table lacks: a fault of the build that the tests stop, never a state of play"
   },
@@ -5801,6 +5801,20 @@
    "limit": 120,
    "assign": "items-b"
   },
+  "block.desc:hearth_brazier": {
+   "surface": "block.desc",
+   "key": "hearth_brazier",
+   "needs": [
+    "block:hearth_brazier",
+    "item:hearth_brazier"
+   ],
+   "file": "src/data/blocks.ts",
+   "line": 223,
+   "now": "",
+   "voice": "note",
+   "limit": 120,
+   "assign": "items-b"
+  },
   "block.desc:hollow_frame": {
    "surface": "block.desc",
    "key": "hollow_frame",
@@ -6306,6 +6320,20 @@
    "limit": 120,
    "assign": "items-b"
   },
+  "block.desc:resonance_pylon": {
+   "surface": "block.desc",
+   "key": "resonance_pylon",
+   "needs": [
+    "block:resonance_pylon",
+    "item:resonance_pylon"
+   ],
+   "file": "src/data/blocks.ts",
+   "line": 224,
+   "now": "",
+   "voice": "note",
+   "limit": 120,
+   "assign": "items-b"
+  },
   "block.desc:rift_frame": {
    "surface": "block.desc",
    "key": "rift_frame",
@@ -6730,6 +6758,20 @@
    "limit": 120,
    "assign": "items-b"
   },
+  "block.desc:updraft_pad": {
+   "surface": "block.desc",
+   "key": "updraft_pad",
+   "needs": [
+    "block:updraft_pad",
+    "item:updraft_pad"
+   ],
+   "file": "src/data/blocks.ts",
+   "line": 226,
+   "now": "",
+   "voice": "note",
+   "limit": 120,
+   "assign": "items-b"
+  },
   "block.desc:voidkiln": {
    "surface": "block.desc",
    "key": "voidkiln",
@@ -6789,6 +6831,20 @@
    ],
    "file": "src/data/blocks.ts",
    "line": 74,
+   "now": "",
+   "voice": "note",
+   "limit": 120,
+   "assign": "items-b"
+  },
+  "block.desc:whetstone_post": {
+   "surface": "block.desc",
+   "key": "whetstone_post",
+   "needs": [
+    "block:whetstone_post",
+    "item:whetstone_post"
+   ],
+   "file": "src/data/blocks.ts",
+   "line": 225,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -7057,7 +7113,7 @@
    "key": "off",
    "needs": [],
    "file": "src/sim/sim.ts",
-   "line": 269,
+   "line": 270,
    "now": "Commands are off on this server.",
    "voice": "label",
    "limit": 110,
@@ -10715,7 +10771,7 @@
    "key": "altar_waits",
    "needs": [],
    "file": "src/sim/actions.ts",
-   "line": 368,
+   "line": 370,
    "now": "The altar waits for {a} {item}.",
    "voice": "sight",
    "limit": 60,
@@ -10774,7 +10830,7 @@
     "boss:7"
    ],
    "file": "src/sim/actions.ts",
-   "line": 369,
+   "line": 371,
    "now": "Kuranga comes up only at night.",
    "voice": "sight",
    "limit": 60,
@@ -11622,13 +11678,13 @@
    "key": "closed",
    "needs": [],
    "file": "src/game.ts",
-   "line": 270,
+   "line": 271,
    "now": "The connection was closed.",
    "voice": "label",
    "limit": 100,
    "assign": "system",
    "at": [
-    "src/game.ts:270",
+    "src/game.ts:271",
     "src/ui/play/menus.ts:307"
    ]
   },
@@ -11778,7 +11834,7 @@
    "key": "no_save",
    "needs": [],
    "file": "src/game.ts",
-   "line": 321,
+   "line": 322,
    "now": "Saving is unavailable",
    "voice": "label",
    "limit": 100,
@@ -11964,7 +12020,7 @@
    "key": "save_failed",
    "needs": [],
    "file": "src/game.ts",
-   "line": 354,
+   "line": 355,
    "now": "Save failed. Your progress may not be kept.",
    "voice": "label",
    "limit": 100,
@@ -12122,7 +12178,7 @@
    "key": "at",
    "needs": [],
    "file": "src/game.ts",
-   "line": 349,
+   "line": 350,
    "now": "  ·  at {x}, {y}, {z}",
    "voice": "label",
    "limit": 60,
@@ -12162,7 +12218,7 @@
    "key": "cause.fall",
    "needs": [],
    "file": "src/game.ts",
-   "line": 348,
+   "line": 349,
    "now": "The ground was farther than it looked",
    "voice": "sight",
    "limit": 60,
@@ -12173,7 +12229,7 @@
    "key": "cause.hunger",
    "needs": [],
    "file": "src/game.ts",
-   "line": 348,
+   "line": 349,
    "now": "Starved",
    "voice": "sight",
    "limit": 60,
@@ -12184,7 +12240,7 @@
    "key": "cause.lava",
    "needs": [],
    "file": "src/game.ts",
-   "line": 348,
+   "line": 349,
    "now": "Lava does not negotiate",
    "voice": "sight",
    "limit": 60,
@@ -12195,7 +12251,7 @@
    "key": "cause.none",
    "needs": [],
    "file": "src/game.ts",
-   "line": 346,
+   "line": 347,
    "now": "You did not get back up",
    "voice": "sight",
    "limit": 60,
@@ -12207,7 +12263,7 @@
    "key": "cause.shot",
    "needs": [],
    "file": "src/game.ts",
-   "line": 348,
+   "line": 349,
    "now": "Slain by a projectile",
    "voice": "sight",
    "limit": 60,
@@ -12219,7 +12275,7 @@
    "key": "cause.slain",
    "needs": [],
    "file": "src/game.ts",
-   "line": 348,
+   "line": 349,
    "now": "Slain by {name}",
    "voice": "sight",
    "limit": 60,
@@ -12233,7 +12289,7 @@
    "key": "cause.void",
    "needs": [],
    "file": "src/game.ts",
-   "line": 348,
+   "line": 349,
    "now": "There was nothing under you",
    "voice": "sight",
    "limit": 60,
@@ -23454,7 +23510,7 @@
    "key": "bed",
    "needs": [],
    "file": "src/game.ts",
-   "line": 571,
+   "line": 581,
    "now": "Right-click: rest / set spawn",
    "voice": "label",
    "limit": 48,
@@ -23465,7 +23521,7 @@
    "key": "berries",
    "needs": [],
    "file": "src/game.ts",
-   "line": 571,
+   "line": 581,
    "now": "Right-click: pick berries",
    "voice": "label",
    "limit": 48,
@@ -23476,7 +23532,7 @@
    "key": "needs_bait",
    "needs": [],
    "file": "src/game.ts",
-   "line": 86,
+   "line": 87,
    "now": "Needs {a} {item}",
    "voice": "label",
    "limit": 48,
@@ -23491,7 +23547,7 @@
    "key": "needs_pick",
    "needs": [],
    "file": "src/game.ts",
-   "line": 572,
+   "line": 582,
    "now": "Needs {a} {tier} pick or better",
    "voice": "label",
    "limit": 48,
@@ -23508,7 +23564,7 @@
     "boss:7"
    ],
    "file": "src/game.ts",
-   "line": 570,
+   "line": 580,
    "now": "Answers only at night",
    "voice": "label",
    "limit": 48,
@@ -23519,7 +23575,7 @@
    "key": "offer",
    "needs": [],
    "file": "src/game.ts",
-   "line": 86,
+   "line": 87,
    "now": "Right-click: offer the {item}",
    "voice": "label",
    "limit": 48,
@@ -23533,7 +23589,7 @@
    "key": "open",
    "needs": [],
    "file": "src/game.ts",
-   "line": 571,
+   "line": 581,
    "now": "Right-click: open",
    "voice": "label",
    "limit": 48,
@@ -23555,7 +23611,7 @@
    "key": "room",
    "needs": [],
    "file": "src/game.ts",
-   "line": 571,
+   "line": 581,
    "now": "Right-click: check this room",
    "voice": "label",
    "limit": 48,
@@ -23566,13 +23622,13 @@
    "key": "take_control",
    "needs": [],
    "file": "src/game.ts",
-   "line": 574,
+   "line": 584,
    "now": "Click to take control",
    "voice": "label",
    "limit": 48,
    "assign": "system",
    "at": [
-    "src/game.ts:574",
+    "src/game.ts:584",
     "src/ui/play/hud.ts:386",
     "src/ui/play/hud.ts:474"
    ]
@@ -23584,7 +23640,7 @@
     "mob:n_walker"
    ],
    "file": "src/game.ts",
-   "line": 561,
+   "line": 571,
    "now": "Right-click: speak to {name}",
    "voice": "label",
    "limit": 48,
@@ -23599,7 +23655,7 @@
    "key": "trade",
    "needs": [],
    "file": "src/game.ts",
-   "line": 561,
+   "line": 571,
    "now": "Right-click: trade with {name}",
    "voice": "label",
    "limit": 48,
@@ -24007,14 +24063,14 @@
    "key": "raising",
    "needs": [],
    "file": "src/game.ts",
-   "line": 118,
+   "line": 119,
    "now": "Raising the land",
    "voice": "sight",
    "limit": 60,
    "assign": "system",
    "at": [
-    "src/game.ts:118",
-    "src/game.ts:303"
+    "src/game.ts:119",
+    "src/game.ts:304"
    ]
   },
   "realm:returning": {
@@ -26384,6 +26440,34 @@
    "assign": "system",
    "planned": true
   },
+  "state.desc:hearth": {
+   "surface": "state.desc",
+   "key": "hearth",
+   "needs": [
+    "buff:hearth"
+   ],
+   "file": "src/sim/stats.ts",
+   "line": 22,
+   "now": "",
+   "voice": "note",
+   "limit": 70,
+   "assign": "system",
+   "planned": true
+  },
+  "state.desc:honed": {
+   "surface": "state.desc",
+   "key": "honed",
+   "needs": [
+    "buff:honed"
+   ],
+   "file": "src/sim/stats.ts",
+   "line": 24,
+   "now": "",
+   "voice": "note",
+   "limit": 70,
+   "assign": "system",
+   "planned": true
+  },
   "state.desc:ironbark": {
    "surface": "state.desc",
    "key": "ironbark",
@@ -26392,6 +26476,20 @@
    ],
    "file": "src/sim/stats.ts",
    "line": 18,
+   "now": "",
+   "voice": "note",
+   "limit": 70,
+   "assign": "system",
+   "planned": true
+  },
+  "state.desc:resonance": {
+   "surface": "state.desc",
+   "key": "resonance",
+   "needs": [
+    "buff:resonance"
+   ],
+   "file": "src/sim/stats.ts",
+   "line": 23,
    "now": "",
    "voice": "note",
    "limit": 70,
@@ -29579,7 +29677,7 @@
    "key": "coins",
    "needs": [],
    "file": "src/sim/actions.ts",
-   "line": 250,
+   "line": 251,
    "now": "+{n} coins",
    "voice": "label",
    "limit": 90,
@@ -29588,7 +29686,7 @@
     "{n}"
    ],
    "at": [
-    "src/sim/actions.ts:250",
+    "src/sim/actions.ts:251",
     "src/sim/asks.ts:269"
    ]
   },
@@ -29641,13 +29739,13 @@
    "key": "folk_ground",
    "needs": [],
    "file": "src/sim/actions.ts",
-   "line": 603,
+   "line": 605,
    "now": "Townsfolk settle only on the living ground.",
    "voice": "label",
    "limit": 90,
    "assign": "system",
    "at": [
-    "src/sim/actions.ts:603",
+    "src/sim/actions.ts:605",
     "src/sim/npcs.ts:136"
    ]
   },
@@ -30061,7 +30159,7 @@
    "key": "restarted",
    "needs": [],
    "file": "src/game.ts",
-   "line": 291,
+   "line": 292,
    "now": "Server restarted",
    "voice": "label",
    "limit": 90,
@@ -32697,7 +32795,7 @@
    "key": "small",
    "needs": [],
    "file": "src/game.ts",
-   "line": 190,
+   "line": 191,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -33751,7 +33849,7 @@
     "event:moon"
    ],
    "file": "src/sim/actions.ts",
-   "line": 693,
+   "line": 695,
    "now": "",
    "voice": "born",
    "limit": 110,
@@ -33768,7 +33866,7 @@
     "mob:n_walker"
    ],
    "file": "src/sim/actions.ts",
-   "line": 693,
+   "line": 695,
    "now": "",
    "voice": "born",
    "limit": 110,
@@ -33786,7 +33884,7 @@
     "event:raid"
    ],
    "file": "src/sim/actions.ts",
-   "line": 693,
+   "line": 695,
    "now": "",
    "voice": "born",
    "limit": 110,

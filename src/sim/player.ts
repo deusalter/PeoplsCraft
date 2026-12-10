@@ -67,8 +67,8 @@ export interface SimPlayer {
   /** Jumps made in the air since the body last stood; each resets `fallPeak`, as the body's own does, up to the extra jumps the player has. */
   airJumps: number;
   /** Server-tracked active mobility anti-cheat state: remaining wing flight fuel (s), whether gliding (broadcast as PF_GLIDE),
-   *  and the ticks until dash i-frames, dash cooldown, and dive-slam cooldown expire. */
-  wingFuel: number; gliding: boolean; dashIframeTick: number; dashCdTick: number; slamCdTick: number;
+   *  and the ticks until dash i-frames, dash cooldown, dive-slam cooldown, and launch-pad arc expire. */
+  wingFuel: number; gliding: boolean; dashIframeTick: number; dashCdTick: number; slamCdTick: number; launchTick: number;
   /** The client has a window of any kind open. */
   uiOpen: boolean;
   /** The client says it is eating, drinking or drawing a bow (move flag bit 8); other players see the pose. */
@@ -112,7 +112,7 @@ export function newPlayer(id: string, slot: number, name: string, local: boolean
     loading: true, clientReady: false, arriving: -1, pendingBed: false, retCheck: false, tp: 0, sleeping: false, sleepAt: null, embedded: null,
     recallT: 0, hazardT: 0, fullT: 0, portalT: 0, portalArmed: true, actCredit: 0, useCredit: 0, digCredit: 0, dig: null,
     fallPeak: 0, grounded: false, speedBudget: 0, moveSeq: 0, lastMoveTick: 0, moveOkTick: 0, riseY: 0, riseTick: -1e9, airJumps: 0,
-    wingFuel: 0, gliding: false, dashIframeTick: -1e9, dashCdTick: -1e9, slamCdTick: -1e9, uiOpen: false, usingItem: false, swingSeq: 0, hurtTick: -1e9, rtt: 0,
+    wingFuel: 0, gliding: false, dashIframeTick: -1e9, dashCdTick: -1e9, slamCdTick: -1e9, launchTick: -1e9, uiOpen: false, usingItem: false, swingSeq: 0, hurtTick: -1e9, rtt: 0,
     ackSeq: 0, rngSeed: 0, invDirty: false, statsDirty: false, window: null, fresh: true, deadOnJoin: false, arriveMsg: '', stillT: 0, fightT: -1e9,
   };
 }

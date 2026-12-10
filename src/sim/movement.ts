@@ -2,9 +2,9 @@
 // the last position it believes and corrects the client when a move could not have happened. The
 // stream is also how the host knows a client is alive (stall), and the check lets a body that a
 // block has come to overlap walk out of it instead of pulling it back in for ever.
-import { BODY_Y_MAX, BODY_Y_MIN, MV_DASH, MV_FLY, MV_GLIDE, MV_HOOK, MV_JUMPED, MV_SLAM, MV_SNEAK, MV_SPRINT, MV_UI, MV_USING, XZ_MAX } from '../net/protocol';
+import { BODY_Y_MAX, BODY_Y_MIN, MV_DASH, MV_FLY, MV_GLIDE, MV_HOOK, MV_JUMPED, MV_LAUNCH, MV_SLAM, MV_SNEAK, MV_SPRINT, MV_UI, MV_USING, XZ_MAX } from '../net/protocol';
 import { decodeMove } from '../net/snapshot';
-import { T_LIQH, T_LIQUID } from '../data/blocks';
+import { B, T_LIQH, T_LIQUID } from '../data/blocks';
 import { item } from '../data/items';
 import { JUMP_V } from './body';
 import { STEP } from './clock';
@@ -71,10 +71,28 @@ export function handleMove(sim: Sim, p: SimPlayer, buf: DataView | ArrayBuffer):
   const inWater = liquidAt(realm, x, y + 0.4, z) === 1, inLava = liquidAt(realm, x, y + 0.3, z) === 2, liquid = inWater || inLava;
   // a knock lifts the body by less than half a block: a fresh blow gives that much more, and takes no base of its own, so
   // blows kept up (a cactus, a long fight) never let the body climb faster than a second's limit
+  // Server-verified launch pad (`updraft_pad`) grants an upward rise arc only when an actual pad is underfoot
+  if (!flying && (m.flags & MV_LAUNCH) !== 0) {
+    const pad = B.updraft_pad, px0 = Math.floor(b.x), py0 = Math.floor(b.y), pz0 = Math.floor(b.z);
+    let nearPad = false;
+    for (let dy = -2; dy <= 0 && !nearPad; dy++) {
+      for (let dz = -1; dz <= 1 && !nearPad; dz++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          if (realm.getBlock(px0 + dx, py0 + dy, pz0 + dz) === pad) { nearPad = true; break; }
+        }
+      }
+    }
+    if (nearPad) {
+      p.launchTick = tick + 45;
+      p.wingFuel = wing ? wing.time + 0.4 : 0;
+      p.airJumps = 0; p.fallPeak = y;
+    }
+  }
   const hurt = tick - p.hurtTick <= HURT_TICKS && knockLifts(p);
   const wingClimb = gliding && p.wingFuel > 0 && (y - b.y) <= wing.maxVy * dtSec + 2.2;
   const hookClimb = hooking && (y - b.y) <= grapple.pullSpeed * dtSec + 2.5;
-  const free = flying || liquid || wingClimb || hookClimb;
+  const padLaunch = tick <= p.launchTick && (y - b.y) <= 18 * dtSec + 2.5;
+  const free = flying || liquid || wingClimb || hookClimb || padLaunch;
   // the move that takes a new base because the old one has run out is held to the old one like any other
   if (!free && y - p.riseY > JUMP_V * Math.sqrt(1 + st.d.jump) + 2 + (hurt ? KNOCK_RISE : 0)) return fail('rise');
   const newBase = free || y <= p.riseY || tick - p.riseTick > RISE_TICKS;
