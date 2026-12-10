@@ -224,6 +224,9 @@ const INIT: BlockInit[] = [
   { key: 'resonance_pylon', name: 'Resonance Pylon', tex: ['resonance_pylon_top', 'stone_bricks', 'resonance_pylon_side'], shape: 'box', box: [3, 0, 3, 13, 16, 13], light: [5, 13, 15], emissive: 195, hard: 2.5, tool: 'pick', sound: 'crystal' },
   { key: 'whetstone_post', name: 'Whetstone Post', tex: ['whetstone_post_top', 'oak_planks', 'whetstone_post_side'], shape: 'box', box: [2, 0, 2, 14, 14, 14], use: 'whetstone', hard: 2, tool: 'axe', sound: 'wood' },
   { key: 'updraft_pad', name: 'Spore-Wind Pad', tex: ['updraft_pad_top', 'iron_block', 'updraft_pad_side'], shape: 'box', box: [1, 0, 1, 15, 4, 15], light: [6, 15, 12], emissive: 175, hard: 1.5, tool: 'pick', sound: 'metal' },
+  // faction defense structures (Phase 5: Householder Wardcraft vs. Sand-Country Ashcraft)
+  { key: 'ward_turret', name: 'Ward Sentinel', tex: ['ward_turret_top', 'stone_bricks', 'ward_turret_side'], shape: 'box', box: [3, 0, 3, 13, 16, 13], light: [6, 12, 15], emissive: 210, hard: 3, tool: 'pick', sound: 'crystal' },
+  { key: 'ash_mine', name: 'Ash Fire-Trap', tex: ['ash_mine_top', 'deepstone', 'ash_mine_side'], shape: 'box', box: [2, 0, 2, 14, 3, 14], light: [14, 6, 2], emissive: 165, hard: 0.8, tool: 'pick', sound: 'metal' },
 ];
 
 /** The second look of the eighth stone and its base once `boss:8` is set (plan F.2): a texture layer and the tile it is

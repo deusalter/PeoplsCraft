@@ -33,7 +33,7 @@ import { initStanding, standingTick, walkMsg } from './standing';
 import { askTalk, asksTick, initAsks } from './asks';
 import { sitMsg, stonesTick } from './stones';
 import { storesTick } from './stores';
-import { arenaTick } from './arena';
+import { arenaTick, mineTick } from './arena';
 
 export interface SimDeps {
   sink: Sink;
@@ -342,6 +342,7 @@ export class Sim {
     // step 5's once-a-second jobs, each on its own tick (docs/rpg/DESIGN.md 0.5)
     if (this.tick % 60 === 5) statesSweep(this);
     if (this.tick % 60 === 10) arenaTick(this);
+    if (this.tick % 6 === 3) mineTick(this);
     this.elders.prefetch();
     if (this.tick % 60 === 20) this.elders.tick();
     if (this.tick % 60 === 25) { standingTick(this); asksTick(this); }

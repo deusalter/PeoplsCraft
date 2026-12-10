@@ -9,7 +9,8 @@ import { RECIPES } from '../../src/data/recipes';
 import { MV_LAUNCH } from '../../src/net/protocol';
 import { encodeMove } from '../../src/net/snapshot';
 import { useBlock } from '../../src/sim/actions';
-import { arenaTick } from '../../src/sim/arena';
+import { arenaTick, mineTick } from '../../src/sim/arena';
+import { MS_BURN } from '../../src/data/states';
 import { type InputState, PlayerBody } from '../../src/sim/body';
 import { STEP } from '../../src/sim/clock';
 import type { ChunkSource } from '../../src/sim/chunksource';
@@ -134,4 +135,44 @@ test('Spore-Wind Launch Pad launches PlayerBody skyward, refills wing fuel, and 
     const mv = encodeMove({ seq: i + 1, tp: p.tp, x: 0.5, y, z: 0.5, vx: 0, vy: 16, vz: 0, yaw: 0, pitch: 0, flags: i === 1 ? MV_LAUNCH : 0 });
     assert.equal(handleMove(sim, p, mv), 'ok', `legitimate launch pad arc step ${i} must pass`);
   }
+});
+
+test('Householder Ward Sentinel auto-fires standing-scaled bolts and Sand-Country Ash Fire-Trap detonates & burns packs', () => {
+  const blocks = new Map<string, number>();
+  blocks.set('2,11,0', B.ward_turret);
+  const { sim, p } = setupSim(blocks);
+  const realm = sim.realms[0];
+  sim.flags.add('notch:h.1'); sim.flags.add('notch:h.2');
+
+  const foe = realm.mobs.spawn('stonegnawer', 8.5, 11, 0.5)!;
+  foe.hp = foe.maxHp = 200;
+  arenaTick(sim);
+  assert.equal(realm.proj.alive, 1, 'Ward Sentinel must fire a bolt at nearby hostile');
+  const bolt = realm.proj.list.find((q) => q.active)!;
+  assert.equal(bolt.dmg, 22 + 2 * 6, 'Ward Sentinel damage scales with Householder standing notch');
+  for (let i = 0; i < 20; i++) realm.proj.tick(STEP);
+  assert.ok(foe.hp < 200, 'Ward Sentinel bolt must strike the hostile');
+
+  // Sand-Country Ash Fire-Trap detonates when a hostile steps onto it, burning the pack and removing the trap
+  sim.flags.add('notch:s.1'); sim.flags.add('notch:s.2'); sim.flags.add('notch:s.3');
+  blocks.set('-4,11,0', B.ash_mine);
+  const walker = realm.mobs.spawn('thornling', -3.5, 11, 0.5)!;
+  const bystander = realm.mobs.spawn('thornling', -1.5, 11, 0.5)!;
+  walker.hp = walker.maxHp = 300; bystander.hp = bystander.maxHp = 300;
+  mineTick(sim);
+  assert.equal(blocks.get('-4,11,0'), 0, 'detonated ash_mine must be consumed');
+  assert.ok(walker.hp < 220 && bystander.hp < 250, 'Ash Fire-Trap blast must damage pack with standing scaling');
+  assert.ok((walker.st & MS_BURN) !== 0 && (bystander.st & MS_BURN) !== 0, 'Ash Fire-Trap must ignite blasted hostiles');
+});
+
+test('Faction masterwork relics exist as craftable accessories with asymmetric Householder vs Sand-Country stats', () => {
+  const ward = item('house_ward_charm');
+  const ash = item('ash_pyre_charm');
+  assert.ok(ward.acc && ash.acc);
+  assert.ok((ward.stats?.def ?? 0) >= 10 && (ward.stats?.regen ?? 0) >= 1);
+  assert.ok((ash.stats?.dmg ?? 0) >= 0.15 && (ash.stats?.def ?? 0) < 0);
+  assert.ok(RECIPES.some((r) => r.out === 'house_ward_charm'));
+  assert.ok(RECIPES.some((r) => r.out === 'ash_pyre_charm'));
+  assert.ok(RECIPES.some((r) => r.out === 'ward_turret'));
+  assert.ok(RECIPES.some((r) => r.out === 'ash_mine'));
 });

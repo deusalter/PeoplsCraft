@@ -1,20 +1,37 @@
-// Diegetic 3D arena-craft proximity auras (`hearth_brazier`, `resonance_pylon`) and
-// Whetstone Post (`whetstone_post`) edge-dressing interaction. Pure simulation module.
+// Diegetic 3D arena-craft proximity auras (`hearth_brazier`, `resonance_pylon`),
+// Whetstone Post (`whetstone_post`) edge-dressing, Householder Ward Sentinel Turrets (`ward_turret`),
+// and Sand-Country Ash Fire-Traps (`ash_mine`). Pure simulation module.
 import { B } from '../data/blocks';
+import { S_NOTCH, hNotch } from '../data/standing';
+import { MS_BURN } from '../data/states';
 import { BURST } from './fx';
 import { active, type SimPlayer } from './player';
 import type { Sim } from './sim';
+import { apply as applyState } from './states';
 
-/** Horizontal and vertical radius of arena structure auras (blocks). */
+/** Horizontal and vertical radius of arena structure auras & turret scans (blocks). */
 export const ARENA_R = 11, ARENA_Y_DOWN = 4, ARENA_Y_UP = 5;
+/** Ward Sentinel turret engagement range (blocks). */
+export const TURRET_R = 18;
+/** Ash Fire-Trap detonation blast radius (blocks). */
+export const MINE_R = 4.8;
 /** Seconds an aura buff lingers after leaving the structure's range. */
 const AURA_HOLD = 5;
 /** Seconds the Whetstone Post `honed` buff lasts. */
 export const HONED_S = 180;
 
-/** Once-per-second scan around each active player for nearby Hearth Braziers and Resonance Pylons. */
+/** Sand-Country standing notch currently held in flags (0..5). */
+function sNotch(flags: ReadonlySet<string>): number {
+  let n = 0;
+  for (let i = 1; i <= S_NOTCH.length; i++) if (flags.has('notch:s.' + i)) n = i;
+  return n;
+}
+
+/** Once-per-second scan around each active player for Hearth Braziers, Resonance Pylons, and Ward Sentinels. */
 export function arenaTick(sim: Sim): void {
-  const hearthId = B.hearth_brazier, pylonId = B.resonance_pylon;
+  const hearthId = B.hearth_brazier, pylonId = B.resonance_pylon, turretId = B.ward_turret;
+  const firedTurrets = new Set<string>();
+  const hBonus = hNotch(sim.flags) * 6;
   for (const p of sim.players.values()) {
     if (!active(p) || p.stats.dead) continue;
     const realm = sim.realms[p.dim];
@@ -22,13 +39,20 @@ export function arenaTick(sim: Sim): void {
     if (!realm.ready(bx, bz)) continue;
     let hasHearth = false, hasPylon = false;
     const y0 = Math.max(1, by - ARENA_Y_DOWN), y1 = by + ARENA_Y_UP;
-    for (let dy = y0; dy <= y1 && !(hasHearth && hasPylon); dy++) {
-      for (let dz = -ARENA_R; dz <= ARENA_R && !(hasHearth && hasPylon); dz++) {
+    for (let dy = y0; dy <= y1; dy++) {
+      for (let dz = -ARENA_R; dz <= ARENA_R; dz++) {
         for (let dx = -ARENA_R; dx <= ARENA_R; dx++) {
-          const id = realm.getBlock(bx + dx, dy, bz + dz);
+          const tx = bx + dx, tz = bz + dz;
+          const id = realm.getBlock(tx, dy, tz);
           if (id === hearthId) hasHearth = true;
           else if (id === pylonId) hasPylon = true;
-          if (hasHearth && hasPylon) break;
+          else if (id === turretId) {
+            const key = `${p.dim}:${tx},${dy},${tz}`;
+            if (!firedTurrets.has(key)) {
+              firedTurrets.add(key);
+              fireTurret(sim, p, tx, dy, tz, 22 + hBonus);
+            }
+          }
         }
       }
     }
@@ -44,6 +68,66 @@ export function arenaTick(sim: Sim): void {
     if (changed) {
       p.stats.recompute(p.inv);
       p.statsDirty = true;
+    }
+  }
+}
+
+/** Fire a Ward Sentinel crystal bolt from `(tx, ty, tz)` at the nearest hostile within TURRET_R blocks. */
+function fireTurret(sim: Sim, owner: SimPlayer, tx: number, ty: number, tz: number, dmg: number): void {
+  const realm = sim.realms[owner.dim];
+  if (realm.proj.full) return;
+  const ox = tx + 0.5, oy = ty + 1.15, oz = tz + 0.5;
+  const target = realm.mobs.nearestHostile(ox, oy, oz, TURRET_R);
+  if (!target) return;
+  const dx = target.x - ox, dy = target.y + target.h * 0.5 - oy, dz = target.z - oz;
+  const len = Math.hypot(dx, dy, dz) || 1;
+  realm.proj.fire('bolt6', ox, oy, oz, dx / len, dy / len, dz / len, dmg, owner, 0, 32, 'magic', 2.5, false, 0, 0, 0.2, 1);
+  realm.burst(BURST.puff, ox, oy, oz, 8, 0x6ab8f6);
+  realm.sound('magic', 0.65, 1.35, ox, oy, oz);
+}
+
+/** Fast check (10x/sec) for hostile creatures stepping onto Sand-Country Ash Fire-Traps (`ash_mine`). */
+export function mineTick(sim: Sim): void {
+  const mineId = B.ash_mine;
+  const sLvl = sNotch(sim.flags);
+  const blastDmg = 55 + sLvl * 10;
+  const burnFlat = 8 + sLvl * 2;
+  for (const realm of sim.realms) {
+    if (!realm.players.length) continue;
+    const mobs = realm.mobs;
+    for (let i = 0; i < mobs.hi; i++) {
+      const m = mobs.list[i];
+      if (!m.active || !m.def.hostile) continue;
+      const mx = Math.floor(m.x), my = Math.floor(m.y), mz = Math.floor(m.z);
+      if (!realm.ready(mx, mz)) continue;
+      let hitY = -1;
+      if (realm.getBlock(mx, my, mz) === mineId) hitY = my;
+      else if (realm.getBlock(mx, my - 1, mz) === mineId && m.y - my < 0.35) hitY = my - 1;
+      if (hitY < 0) continue;
+      // Detonate trap: remove block, deal radial fire damage + burning, launch non-bosses
+      realm.setBlock(mx, hitY, mz, 0);
+      const cx = mx + 0.5, cy = hitY + 0.25, cz = mz + 0.5;
+      // Credit the nearest active player in the realm for drops/XP
+      let by: SimPlayer | null = null, bd = Infinity;
+      for (const q of realm.players) {
+        if (!active(q)) continue;
+        const d = Math.hypot(q.body.x - cx, q.body.z - cz);
+        if (d < bd) { bd = d; by = q; }
+      }
+      for (let j = 0; j < mobs.hi; j++) {
+        const q = mobs.list[j];
+        if (!q.active || !q.def.hostile) continue;
+        const dx = q.x - cx, dz = q.z - cz, d = Math.hypot(dx, q.y - cy, dz);
+        if (d > MINE_R) continue;
+        const falloff = 1 - (d / MINE_R) * 0.35;
+        mobs.hurt(q, blastDmg * falloff, dx || 0.1, dz, 7.5, false, by, null, 'fire');
+        if (q.active) {
+          applyState(realm, q, MS_BURN, 4, { by, flat: burnFlat });
+          if (!q.boss) { q.vy = Math.max(q.vy, 6.2); q.onGround = false; }
+        }
+      }
+      realm.burst(BURST.puff, cx, cy + 0.3, cz, 26, 0xff7a2a);
+      realm.sound('slam', 0.9, 1.15, cx, cy, cz);
     }
   }
 }

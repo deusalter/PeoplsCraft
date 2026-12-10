@@ -202,6 +202,9 @@ acc('grit_sash', 'Sand-Runner Sash', 'sash', 0xf6b83a, 0xa8703c, 2, { speed: 0.0
 acc('eclipse_veil', 'Eclipse Step Veil', 'sash', 0xc07bff, 0x2a1a40, 5, { speed: 0.14, dodge: 0.08 });
 acc('root_tether', 'Root Tether', 'hook', 0x6ae05a, 0x8a5f3c, 2, { reach: 0.5 });
 acc('prism_tether', 'Prism Tether', 'hook', 0x5ab8ff, 0xf6a0f0, 4, { reach: 1.0 });
+// faction masterwork relics (Householders vs. Sand-Country)
+acc('house_ward_charm', 'Settled Ward Seal', 'shield', 0x6ab8f6, 0xf4cb3a, 4, { def: 10, hp: 35, regen: 1.2, knockRes: 0.5 });
+acc('ash_pyre_charm', 'Cinder-Glass Brand', 'sigil', 0xff7a2a, 0xffe06a, 4, { dmg: 0.16, crit: 0.1, atkSpeed: 0.12, def: -2 });
 
 // ---- generated gear ----
 const TOOL: [string, ToolKind, string, number][] = [['pickaxe', 'pick', 'Pick', 0.5], ['axe', 'axe', 'Axe', 0.75], ['shovel', 'shovel', 'Shovel', 0.4]];
@@ -247,6 +250,8 @@ add('tempest_arc_focus', 'Tempest Arc Focus', { t: 'focus', a: 0x6a9cff, b: 0xff
 add('prism_star_focus', 'Cairn Star Focus', { t: 'focus', a: 0xffd27a, b: 0xf6a0f0, c: 0xffffff }, { stack: 1, rarity: 6, tier: 10, weapon: { style: 'magic', dmg: 74, rate: 2.0, knock: 4, proj: 'cairnstar', mana: 18, projSpeed: 34 } });
 add('thorn_lash', 'Thorn Lash', { t: 'whip', a: 0x6ae05a, b: 0x8a5f3c, c: 0x4fe6e0 }, { stack: 1, rarity: 2, tier: 3, weapon: { style: 'melee', dmg: 16, rate: 2.2, knock: 3, reach: 5.4 } });
 add('prism_lash', 'Prism Lash', { t: 'whip', a: 0xf6a0f0, b: 0xd86af6, c: 0xffffff }, { stack: 1, rarity: 5, tier: 9, weapon: { style: 'melee', dmg: 54, rate: 2.4, knock: 4, reach: 6.4 } });
+add('ward_aegis_blade', 'Wardkeeper Blade', { t: 'greatsword', a: 0x6ab8f6, b: 0xf4cb3a, c: 0xffffff }, { stack: 1, rarity: 4, tier: 6, weapon: { style: 'melee', dmg: 38, rate: 1.9, knock: 7, reach: 4.5 } });
+add('ash_cinder_bow', 'Ash-Pyre Bow', { t: 'greatbow', a: 0xff7a2a, b: 0x3a241c, c: 0xffe06a }, { stack: 1, rarity: 4, tier: 6, weapon: { style: 'ranged', dmg: 34, rate: 1.55, knock: 4, proj: 'ember', ammo: true, projSpeed: 42 } });
 // found at the foot of a shaft (docs/world/play/plan.md A.2)
 add('cutter_saw', 'Steel Saw', { t: 'saw', a: 0xc8ccd4, b: 0x6a4a2a }, {
   stack: 1, rarity: 2, tool: { kind: 'axe', speed: 30, power: 1 }, weapon: { style: 'melee', dmg: 5, rate: 1.8, knock: 3 } });

@@ -705,6 +705,29 @@ PAINTERS.updraft_pad_side = (t) => {
   t.each((_x, y) => (y < 5 ? 0x7c8490 : 0x4c525e));
   for (let x = 3; x <= 12; x += 3) t.rect(x, 6, x + 1, 11, 0x4ae6b8, 35);
 };
+PAINTERS.ward_turret_top = (t) => {
+  t.each((x, y) => (x < 3 || x > 12 || y < 3 || y > 12 ? 0x4d5466 : 0x6ab8f6));
+  t.rect(5, 5, 10, 10, 0x9ad8ff, 25); t.rect(7, 7, 8, 8, 0xffffff, 10);
+  for (const [bx, by] of [[3, 3], [12, 3], [3, 12], [12, 12]] as const) t.put(bx, by, 0xf4cb3a);
+};
+PAINTERS.ward_turret_side = (t) => {
+  t.each((x, y) => sh(0x525868, (x === 3 || x === 12) ? 0.16 : y === 3 || y === 12 ? -0.2 : 0));
+  t.rect(3, 3, 12, 3, 0xf4cb3a);
+  t.rect(6, 5, 9, 11, 0x6ab8f6, 30); t.rect(7, 6, 8, 10, 0xdcf4ff, 15);
+};
+PAINTERS.ash_mine_top = (t) => {
+  t.each((x, y) => {
+    const d = Math.hypot(x - 7.5, y - 7.5);
+    if (d < 2.6) return 0xffe06a;
+    if (d < 5.0) return 0xff7a2a;
+    return sh(0x3a2a26, (x + y) & 1 ? 0.1 : -0.14);
+  });
+  for (let y = 3; y <= 12; y++) for (let x = 3; x <= 12; x++) if (Math.hypot(x - 7.5, y - 7.5) < 4.8) t.alpha(x, y, 25);
+};
+PAINTERS.ash_mine_side = (t) => {
+  t.each((_x, y) => (y < 6 ? 0x4e3c36 : 0x2e221e));
+  for (let x = 4; x <= 11; x += 3) t.rect(x, 7, x + 1, 10, 0xff7a2a, 30);
+};
 
 /** Tiles the shader blends by their own alpha: their map's texels keep full coverage. */
 const SEE_THROUGH = new Set(['ice', 'hollow_portal', 'rift_portal', 'water']);

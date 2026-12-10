@@ -130,6 +130,13 @@ loose('hearth_brazier', 1, 'workbench', ['cobble', 4], ['coal', 2], ['iron_bar',
 loose('whetstone_post', 1, 'anvil', ['iron_bar', 4], ['flint', 4], ['#log', 2]);
 loose('resonance_pylon', 1, 'runeloom', ['mana_crystal', 3], ['lumenite', 2], ['stone_bricks', 4]);
 loose('updraft_pad', 2, 'tinker', ['spore_sac', 2], ['gel', 4], ['feather', 4], ['iron_bar', 2]);
+// ---- faction defense structures & masterwork gear (Householders vs. Sand-Country) ----
+loose('ward_turret', 1, 'runeloom', ['lumenite', 4], ['stone_bricks', 4], ['warden_sigil', 1], ['mana_crystal', 3]);
+loose('ash_mine', 3, 'tinker', ['ash_token', 2], ['ember_dust', 4], ['cinder_bar', 2]);
+loose('house_ward_charm', 1, 'tinker', ['wardens_aegis', 1], ['soul_reliquary', 1], ['gold_bar', 4]);
+loose('ash_pyre_charm', 1, 'tinker', ['maw_fang', 1], ['ash_token', 4], ['cinder_bar', 4]);
+loose('ward_aegis_blade', 1, 'tinker', ['lumenite_sword', 1], ['warden_sigil', 1], ['gold_bar', 4]);
+loose('ash_cinder_bow', 1, 'tinker', ['cinder_bow', 1], ['scorched_core', 1], ['ash_token', 4]);
 
 // ---- tier gear ----
 const HELM = ['MMM', 'M M'], CHEST = ['M M', 'MMM', 'MMM'], LEGS = ['MMM', 'M M', 'M M'];

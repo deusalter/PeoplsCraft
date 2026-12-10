@@ -94,6 +94,17 @@ export const ARCHETYPE_LIST: readonly WeaponArchetype[] = [
     wave: { proj: 'prismray', count: 1, spread: 0, dmgMul: 0.45, speed: 36 },
     mark: { sec: 7, bonus: 0.55, color: 0xf6a0f0 },
   },
+  // ---- Faction Masterwork Weapons (Householders vs. Sand-Country) ----
+  {
+    key: 'ward_aegis_blade',
+    cleaveR: 4.2, cleaveMul: 0.72, cleaveMax: 4,
+    wave: { proj: 'wardenorb', count: 1, spread: 0, dmgMul: 0.55, speed: 24, loose: 5, pierce: true },
+  },
+  {
+    key: 'ash_cinder_bow',
+    fan: { count: 3, spread: 0.24, dmgMul: 0.65 },
+    vortex: { r: 4.2, pull: 3.5, dmgMul: 0.45, color: 0xff7a2a },
+  },
 ];
 
 const BY_KEY = new Map<string, WeaponArchetype>(ARCHETYPE_LIST.map((a) => [a.key, a]));
