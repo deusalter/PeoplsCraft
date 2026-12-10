@@ -100,6 +100,8 @@ mat('storm_plume', 'Jīmūt Remains', 'feather', 0x9ab6ff, 0xf4f8ff, 4);
 mat('prism_heart', 'Ratan Remains', 'gem', 0xf4f0ff, undefined, 5);
 mat('eclipse_ember', 'Kuranga Remains', 'dust', 0xd86af6, 0x2a0a3a, 5);
 mat('cairn_heart', 'Nihān Remains', 'gem', 0xffd27a, undefined, 6);
+// hardmode awakened essence (drops after boss:3 Kankāl is defeated)
+mat('seam_essence', 'Seam Essence', 'gem', 0x5ab8ff, 0xc07bff, 4);
 // found in old stores (docs/world/play/plan.md A.2)
 mat('pot_crystal', 'Crystal Jar', 'jar', 0x4f86f6, 0xa8623c, 2);
 // the raw remains of the nine older animals (docs/rpg/DESIGN.md 8.3), and what a held night leaves in a great stone (11.3);
@@ -135,6 +137,7 @@ add('greater_tonic', 'Greater Tonic', { t: 'flask', a: 0x9ac8ff }, { restoreMana
 add('ironbark', 'Bark Draught', { t: 'flask', a: 0x8a6a3a }, { buff: ['ironbark', 180], stack: 20, rarity: 1 });
 add('swiftroot', 'Flower Tea', { t: 'flask', a: 0x7fd66b }, { buff: ['swift', 180], stack: 20, rarity: 1 });
 add('recall_stone', 'Recall Stone', { t: 'rune', a: 0x6ab8f6, b: 0x8a8e96 }, { stack: 1, rarity: 2, use: 'recall' });
+add('seam_elixir', 'Seam Elixir', { t: 'flask', a: 0x5ab8ff, b: 0xc07bff }, { buff: ['awakened', 240], stack: 20, rarity: 4 });
 // ammo
 add('arrow', 'Arrow', { t: 'arrow', a: 0xb8b8c0, b: 0x9a6a3a }, { ammoDmg: 2, tags: ['arrow'] });
 add('barbed_arrow', 'Barbed Arrow', { t: 'arrow', a: 0xd4d6dc, b: 0x5a5a62 }, { ammoDmg: 5, rarity: 1, tags: ['arrow'] });
@@ -206,6 +209,10 @@ acc('prism_tether', 'Prism Tether', 'hook', 0x5ab8ff, 0xf6a0f0, 4, { reach: 1.0 
 // faction masterwork relics (Householders vs. Sand-Country)
 acc('house_ward_charm', 'Settled Ward Seal', 'shield', 0x6ab8f6, 0xf4cb3a, 4, { def: 10, hp: 35, regen: 1.2, knockRes: 0.5 });
 acc('ash_pyre_charm', 'Cinder-Glass Brand', 'sigil', 0xff7a2a, 0xffe06a, 4, { dmg: 0.16, crit: 0.1, atkSpeed: 0.12, def: -2 });
+// mythic chase accessories (lifesteal & low-HP frenzy overdrive)
+acc('vampire_fang', 'Blood-Thorn Ring', 'ring', 0xd8344a, 0x4a101c, 4, { crit: 0.08 });
+acc('berserk_heart', 'Frenzy Heart-Stone', 'gem', 0xff5f8a, 0xffd27a, 5, { atkSpeed: 0.1 });
+acc('blink_shard', 'Rift-Step Prism', 'gem', 0xf6a0f0, 0x5ab8ff, 6, { speed: 0.06 }); L[L.length - 1].use = 'blink';
 
 // ---- generated gear ----
 const TOOL: [string, ToolKind, string, number][] = [['pickaxe', 'pick', 'Pick', 0.5], ['axe', 'axe', 'Axe', 0.75], ['shovel', 'shovel', 'Shovel', 0.4]];
@@ -258,6 +265,12 @@ add('world_breaker', 'World-Seam Cleaver', { t: 'greatsword', a: 0xffd27a, b: 0x
 add('sky_weaver_bow', 'Sky-Weaver Greatbow', { t: 'crossbow', a: 0xf6a0f0, b: 0xffd27a, c: 0xffffff }, { stack: 1, rarity: 6, tier: 10, weapon: { style: 'ranged', dmg: 76, rate: 1.75, knock: 5, proj: 'prismray', ammo: true, projSpeed: 58 } });
 add('nova_conduit', 'Astral Nova Conduit', { t: 'focus', a: 0xffd27a, b: 0x4ae6b8, c: 0xffffff }, { stack: 1, rarity: 6, tier: 10, weapon: { style: 'magic', dmg: 92, rate: 2.1, knock: 4, proj: 'cairnstar', mana: 20, projSpeed: 36 } });
 add('sovereign_lash', 'Sovereign Lash', { t: 'whip', a: 0xffd27a, b: 0xf6a0f0, c: 0xffffff }, { stack: 1, rarity: 6, tier: 10, weapon: { style: 'melee', dmg: 78, rate: 2.5, knock: 5, reach: 7.2 } });
+// mythic deep-vault & hardmode chase weapons (Phase 11)
+add('halo_scepter', 'Starlight Halo Scepter', { t: 'focus', a: 0x6ce8ff, b: 0xf4cb3a, c: 0xffffff }, { stack: 1, rarity: 5, tier: 8, weapon: { style: 'magic', dmg: 52, rate: 1.6, knock: 3, proj: 'prismray', mana: 18, projSpeed: 38 } });
+add('seeker_harp', 'Tempest Seeker Harp', { t: 'greatbow', a: 0x6a9cff, b: 0xfff8b8, c: 0xffffff }, { stack: 1, rarity: 5, tier: 8, weapon: { style: 'magic', dmg: 48, rate: 2.1, knock: 2, proj: 'lightning', mana: 12, projSpeed: 32 } });
+add('splitter_glaive', 'Shatter-Moon Glaive', { t: 'chakram', a: 0xc07bff, b: 0x5ab8ff, c: 0xffffff }, { stack: 1, rarity: 5, tier: 7, weapon: { style: 'ranged', dmg: 46, rate: 1.85, knock: 4, proj: 'moonblade', ammo: false, projSpeed: 32 } });
+add('ember_flail', 'Cinder-Chain Meteor', { t: 'chakram', a: 0xff7a2a, b: 0xffe06a, c: 0xffffff }, { stack: 1, rarity: 4, tier: 5, weapon: { style: 'ranged', dmg: 38, rate: 1.4, knock: 6, proj: 'sandball', ammo: false, projSpeed: 24 } });
+add('void_harpoon', 'Abyssal Harpoon', { t: 'crossbow', a: 0x4fe6e0, b: 0x2a3a5a, c: 0xffffff }, { stack: 1, rarity: 4, tier: 6, weapon: { style: 'ranged', dmg: 42, rate: 1.65, knock: 1, proj: 'prismray', ammo: false, projSpeed: 48 } });
 // found at the foot of a shaft (docs/world/play/plan.md A.2)
 add('cutter_saw', 'Steel Saw', { t: 'saw', a: 0xc8ccd4, b: 0x6a4a2a }, {
   stack: 1, rarity: 2, tool: { kind: 'axe', speed: 30, power: 1 }, weapon: { style: 'melee', dmg: 5, rate: 1.8, knock: 3 } });

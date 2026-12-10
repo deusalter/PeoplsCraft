@@ -74,6 +74,8 @@ export interface SimPlayer {
   comboStep: 0 | 1 | 2; comboTick: number;
   /** Server-validated timed parry window end tick and cooldown tick (`KeyG` / `MV_PARRY`). */
   parryTick: number; parryCdTick: number;
+  /** Rift-Step Prism blink cooldown tick, and Starlight Orbital Halo timer/damage/color. */
+  blinkCdTick: number; haloT: number; haloDmg: number; haloColor: number; haloAcc: number;
   /** The client has a window of any kind open. */
   uiOpen: boolean;
   /** The client says it is eating, drinking or drawing a bow (move flag bit 8); other players see the pose. */
@@ -117,7 +119,7 @@ export function newPlayer(id: string, slot: number, name: string, local: boolean
     loading: true, clientReady: false, arriving: -1, pendingBed: false, retCheck: false, tp: 0, sleeping: false, sleepAt: null, embedded: null,
     recallT: 0, hazardT: 0, fullT: 0, portalT: 0, portalArmed: true, actCredit: 0, useCredit: 0, digCredit: 0, dig: null,
     fallPeak: 0, grounded: false, speedBudget: 0, moveSeq: 0, lastMoveTick: 0, moveOkTick: 0, riseY: 0, riseTick: -1e9, airJumps: 0,
-    wingFuel: 0, gliding: false, dashIframeTick: -1e9, dashCdTick: -1e9, slamCdTick: -1e9, launchTick: -1e9, comboStep: 0, comboTick: -1e9, parryTick: -1e9, parryCdTick: -1e9, uiOpen: false, usingItem: false, swingSeq: 0, hurtTick: -1e9, rtt: 0,
+    wingFuel: 0, gliding: false, dashIframeTick: -1e9, dashCdTick: -1e9, slamCdTick: -1e9, launchTick: -1e9, comboStep: 0, comboTick: -1e9, parryTick: -1e9, parryCdTick: -1e9, blinkCdTick: -1e9, haloT: 0, haloDmg: 0, haloColor: 0x6ce8ff, haloAcc: 0, uiOpen: false, usingItem: false, swingSeq: 0, hurtTick: -1e9, rtt: 0,
     ackSeq: 0, rngSeed: 0, invDirty: false, statsDirty: false, window: null, fresh: true, deadOnJoin: false, arriveMsg: '', stillT: 0, fightT: -1e9,
   };
 }

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { T_BOX, T_LIQUID, T_OPAQUE, T_SOLID, texLayer } from '../data/blocks';
 import { TIERS, item } from '../data/items';
 import { type Part, rigOf } from '../data/mobs';
-import { ARMOR_PARTS, HAND, PLAYER_PARTS, trinketParts, wingParts } from '../data/playerModel';
+import { ARMOR_PARTS, HAND, PLAYER_PARTS, capeParts, trinketParts, wingParts } from '../data/playerModel';
 import { wingOf } from '../data/mobility';
 import { PF_AWAY, PF_DIG, PF_FLY, PF_GLIDE, PF_SLEEP, PF_SNEAK, PF_USING, type PlayerInfo } from '../net/protocol';
 import type { World } from '../world/world';
@@ -75,9 +75,9 @@ export class PlayerRender {
 
   constructor(private items: ItemModels) { this.mat.side = THREE.DoubleSide; }
 
-  /** The box list of a body wearing `armor` (three item keys, '' for none), optional `wings`, and optional orbiting `trinket`. */
-  model(armor: readonly string[], wings = '', trinket = ''): Part[] {
-    const key = armor.join('|') + '|' + wings + '|' + trinket;
+  /** The box list of a body wearing `armor` (three item keys, '' for none), optional `wings`, `trinket`, and `cape`. */
+  model(armor: readonly string[], wings = '', trinket = '', cape = ''): Part[] {
+    const key = armor.join('|') + '|' + wings + '|' + trinket + '|' + cape;
     let m = this.models.get(key);
     if (m) return m;
     m = [...PLAYER_PARTS];
@@ -89,6 +89,7 @@ export class PlayerRender {
     const ws = wings ? wingOf(wings) : null;
     if (ws) m.push(...wingParts(ws));
     if (trinket) m.push(...trinketParts(trinket));
+    if (cape) m.push(...capeParts(cape));
     this.models.set(key, m);
     while (this.joints.length < m.length) this.joints.push(new THREE.Matrix4());
     return m;
@@ -109,7 +110,7 @@ export class PlayerRender {
     for (const v of list) {
       if (!v.active || (v.deadT >= DEAD_HIDE)) continue;
       const pi = info(v.slot);
-      this.draw(batch, v, alpha, time, pi ? pi.armor : EMPTY, pi ? pi.held : '', pi?.wings ?? '', pi?.trinket ?? '');
+      this.draw(batch, v, alpha, time, pi ? pi.armor : EMPTY, pi ? pi.held : '', pi?.wings ?? '', pi?.trinket ?? '', pi?.cape ?? '');
       if (shadows && v.deadT < 0 && !(v.flags & PF_FLY)) this.contact(w, shadows, v, alpha, dayAmt);
     }
     for (const h of this.held) if (!h.used && h.mesh.visible) h.mesh.visible = false;
@@ -145,7 +146,7 @@ export class PlayerRender {
   /** Held-item meshes made so far, and how many of them show. */
   get heldCount(): { made: number; shown: number } { let shown = 0; for (const h of this.held) if (h.mesh.visible) shown++; return { made: this.held.length, shown }; }
 
-  private draw(batch: BoxBatch, v: PlayerView, alpha: number, time: number, armor: readonly string[], held: string, wings = '', trinket = ''): void {
+  private draw(batch: BoxBatch, v: PlayerView, alpha: number, time: number, armor: readonly string[], held: string, wings = '', trinket = '', cape = ''): void {
     const x = v.px + (v.x - v.px) * alpha, y = v.py + (v.y - v.py) * alpha, z = v.pz + (v.z - v.pz) * alpha;
     const by = v.pby + wrap(v.by - v.pby) * alpha, look = v.pyaw + wrap(v.yaw - v.pyaw) * alpha, pitch = v.ppitch + (v.pitch - v.ppitch) * alpha;
     const crouch = v.pcrouch + (v.crouch - v.pcrouch) * alpha, lie = v.plie + (v.lie - v.plie) * alpha;
@@ -174,7 +175,7 @@ export class PlayerRender {
     P.headX = lie > 0 ? 0 : Math.max(-1.2, Math.min(1.2, -pitch)) - crouch * 0.45 + P.away * 0.55;
     P.headY = lie > 0 ? 0 : Math.max(-1.1, Math.min(1.1, wrap(look - by)));
     P.idle = time + v.slot * 1.7;
-    const parts = this.model(armor, wings, trinket), rig = rigOf(parts), J = this.joints;
+    const parts = this.model(armor, wings, trinket, cape), rig = rigOf(parts), J = this.joints;
     let hand = -1;
     for (let i = 0; i < parts.length; i++) {
       const part = parts[i], pp = part.p, par = rig ? rig[i] : -1;
@@ -204,6 +205,10 @@ export class PlayerRender {
           ry = P.idle * 2.1; rx = Math.sin(P.idle * 3.1) * 0.22; rz = 0.25; break;
         case 'orbB':
           ry = P.idle * 2.1 + Math.PI; rx = Math.cos(P.idle * 3.1) * 0.22; rz = -0.25; break;
+        case 'capeA':
+          rx = 0.14 + P.amp * 0.68 + P.glide * 0.58 + P.fly * 0.45 + Math.sin(P.idle * 3.2) * 0.06; break;
+        case 'capeB':
+          rx = 0.08 + P.amp * 0.35 + P.glide * 0.28 + Math.sin(P.idle * 4.6 - 0.9) * (0.09 + P.amp * 0.12); break;
       }
       mPart.makeTranslation(pp[0], pp[1], pp[2]);
       if (rx || ry || rz) { eul.set(rx, ry, rz, 'YXZ'); mRot.makeRotationFromEuler(eul); mPart.multiply(mRot); }

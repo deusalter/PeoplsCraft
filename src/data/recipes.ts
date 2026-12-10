@@ -144,6 +144,16 @@ loose('world_breaker', 1, 'tinker', ['solstice_halberd', 1], ['ward_aegis_blade'
 loose('sky_weaver_bow', 1, 'tinker', ['lunar_longbow', 1], ['prism_crossbow', 1], ['ash_cinder_bow', 1], ['cairn_heart', 1]);
 loose('nova_conduit', 1, 'tinker', ['prism_star_focus', 1], ['spore_well_staff', 1], ['tempest_arc_focus', 1]);
 loose('sovereign_lash', 1, 'tinker', ['prism_lash', 1], ['cairn_heart', 1], ['sovereign_light', 1]);
+// ---- hardmode seam-forged mythic recipes (post-Kankāl seam_essence) ----
+loose('seam_elixir', 2, 'runeloom', ['seam_essence', 2], ['greater_salve', 1], ['glow_broth', 1]);
+loose('blink_shard', 1, 'tinker', ['recall_stone', 1], ['seam_essence', 6], ['prism_heart', 1]);
+loose('halo_scepter', 1, 'runeloom', ['seam_essence', 5], ['prism_bar', 4], ['gold_bar', 4]);
+loose('seeker_harp', 1, 'runeloom', ['seam_essence', 5], ['storm_plume', 1], ['aether_bar', 4]);
+loose('splitter_glaive', 1, 'tinker', ['sand_chakram', 1], ['seam_essence', 5], ['umbrite_bar', 4]);
+loose('ember_flail', 1, 'anvil', ['scorched_core', 1], ['cinder_bar', 5], ['iron_bar', 4]);
+loose('void_harpoon', 1, 'tinker', ['root_tether', 1], ['lumenite', 4], ['iron_bar', 5]);
+loose('vampire_fang', 1, 'tinker', ['seam_essence', 4], ['frost_fang', 4], ['heart_locket', 1]);
+loose('berserk_heart', 1, 'tinker', ['seam_essence', 6], ['scorched_core', 1], ['duelists_sigil', 1]);
 
 // ---- tier gear ----
 const HELM = ['MMM', 'M M'], CHEST = ['M M', 'MMM', 'MMM'], LEGS = ['MMM', 'M M', 'M M'];

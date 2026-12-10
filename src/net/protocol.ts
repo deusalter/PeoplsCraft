@@ -156,7 +156,9 @@ export interface PlayerInfo { slot: number; name: string; dim: number; held: str
   /** Equipped wing artifact key (for 3rd-person animated back wings), omitted when none. */
   wings?: string;
   /** Equipped apex orbiting trinket key (`sovereign_light`, `prism_core`, `house_ward_charm`, `ash_pyre_charm`). */
-  trinket?: string }
+  trinket?: string;
+  /** Equipped flowing 3D cape key (`shadow_cloak`, `eclipse_veil`, `prism_blink`, `house_ward_charm`). */
+  cape?: string }
 /** The step 5 state a client mirrors (docs/rpg/DESIGN.md 0.7), as `welcome` carries it and each message renews it. */
 export type AskWire = [a: number, t: number, st: number, dim: number, x: number, z: number, item: string, need: number, coins: number];
 export type KnownWire = [Record<string, string>, Record<string, string>, Record<string, string>];

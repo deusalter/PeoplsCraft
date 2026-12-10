@@ -33,7 +33,7 @@ import { initStanding, standingTick, walkMsg } from './standing';
 import { askTalk, asksTick, initAsks } from './asks';
 import { sitMsg, stonesTick } from './stones';
 import { storesTick } from './stores';
-import { arenaTick, mineTick } from './arena';
+import { arenaTick, haloTick, mineTick } from './arena';
 
 export interface SimDeps {
   sink: Sink;
@@ -81,14 +81,17 @@ const plain = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
 /** Apex trinkets rendered as orbiting 3D crystals around the player in priority order. */
 const ORBIT_TRINKETS = ['sovereign_light', 'prism_core', 'house_ward_charm', 'ash_pyre_charm'] as const;
+/** Cloak/veil/ward accessories rendered as articulated flowing 3D capes on PlayerView. */
+const CAPES = ['prism_blink', 'eclipse_veil', 'house_ward_charm', 'shadow_cloak'] as const;
 
 /** One player as the roster shows it. */
 export function playerInfo(p: SimPlayer): PlayerInfo {
   const a = p.inv.armor;
   const w = p.stats.wing?.key;
-  let tr: string | undefined;
+  let tr: string | undefined, cp: string | undefined;
   for (const k of ORBIT_TRINKETS) if (p.inv.acc.some((s) => s?.k === k)) { tr = k; break; }
-  return { slot: p.slot, name: p.name, dim: p.dim, held: p.inv.held()?.k ?? '', armor: [a[0]?.k ?? '', a[1]?.k ?? '', a[2]?.k ?? ''], level: p.stats.level, sk: p.stats.sk, bed: p.bed, ...(w ? { wings: w } : {}), ...(tr ? { trinket: tr } : {}) };
+  for (const k of CAPES) if (p.inv.acc.some((s) => s?.k === k)) { cp = k; break; }
+  return { slot: p.slot, name: p.name, dim: p.dim, held: p.inv.held()?.k ?? '', armor: [a[0]?.k ?? '', a[1]?.k ?? '', a[2]?.k ?? ''], level: p.stats.level, sk: p.stats.sk, bed: p.bed, ...(w ? { wings: w } : {}), ...(tr ? { trinket: tr } : {}), ...(cp ? { cape: cp } : {}) };
 }
 /** What `stats` tells a player of itself. */
 function statsOf(sim: Sim, p: SimPlayer): S2COf<'stats'> {
@@ -349,7 +352,7 @@ export class Sim {
     // step 5's once-a-second jobs, each on its own tick (docs/rpg/DESIGN.md 0.5)
     if (this.tick % 60 === 5) statesSweep(this);
     if (this.tick % 60 === 10) arenaTick(this);
-    if (this.tick % 6 === 3) mineTick(this);
+    if (this.tick % 6 === 3) { mineTick(this); haloTick(this, dt * 6); }
     this.elders.prefetch();
     if (this.tick % 60 === 20) this.elders.tick();
     if (this.tick % 60 === 25) { standingTick(this); asksTick(this); }

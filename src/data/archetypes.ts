@@ -23,8 +23,18 @@ export interface WeaponArchetype {
   /** Solid-surface wall/floor/ceiling ricochet count + damage bonus per bounce. */
   readonly bounces?: number;
   readonly bounceMul?: number;
+  /** Explosive shockwave vortex triggered on EVERY bounce (`ember_flail`). */
+  readonly bounceBoom?: { readonly r: number; readonly dmgMul: number; readonly color: number; readonly burn?: number };
   /** Returning boomerang outward flight seconds before snapping back to shooter. */
   readonly boomerang?: number;
+  /** True 3D homing steering strength (rad/s) toward nearest hostile (`seeker_harp`). */
+  readonly homing?: number;
+  /** Radial shrapnel burst spawned whenever the projectile hits an enemy (`splitter_glaive`). */
+  readonly split?: { readonly proj: string; readonly count: number; readonly dmgMul: number; readonly speed: number };
+  /** Yanks non-boss hit enemies straight toward the shooter (`void_harpoon`). */
+  readonly yank?: { readonly speed: number; readonly loose?: number };
+  /** Activates an orbiting 3D blade halo around the caster for `sec` seconds (`halo_scepter`). */
+  readonly halo?: { readonly sec: number; readonly dmgMul: number; readonly color: number };
   /** Gravity-well vortex pull and AoE burst on detonation. */
   readonly vortex?: { readonly r: number; readonly pull: number; readonly dmgMul: number; readonly loose?: number; readonly color: number };
   /** Chain-lightning jumps on impact to nearby unhit hostiles. */
@@ -126,6 +136,30 @@ export const ARCHETYPE_LIST: readonly WeaponArchetype[] = [
     cleaveR: 4.2, cleaveMul: 0.65, cleaveMax: 4,
     wave: { proj: 'cairnstar', count: 2, spread: 0.2, dmgMul: 0.48, speed: 34, pierce: true },
     mark: { sec: 8, bonus: 0.75, color: 0xffd27a, heal: 4 },
+  },
+  // ---- Mythic Vault & Hardmode Chase Weapons (Phase 11) ----
+  {
+    key: 'halo_scepter',
+    halo: { sec: 8, dmgMul: 0.85, color: 0x6ce8ff },
+  },
+  {
+    key: 'seeker_harp',
+    fan: { count: 3, spread: 0.36, dmgMul: 0.65 },
+    homing: 14,
+  },
+  {
+    key: 'splitter_glaive',
+    boomerang: 0.62,
+    split: { proj: 'prismray', count: 4, dmgMul: 0.45, speed: 32 },
+  },
+  {
+    key: 'ember_flail',
+    bounces: 2, bounceMul: 0.25,
+    bounceBoom: { r: 4.6, dmgMul: 0.65, color: 0xff7a2a, burn: 10 },
+  },
+  {
+    key: 'void_harpoon',
+    yank: { speed: 16, loose: 5 },
   },
 ];
 

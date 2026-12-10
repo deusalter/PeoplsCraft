@@ -100,6 +100,23 @@ function share(realm: Realm, m: Mob, id: string, burned: boolean, dealt: boolean
     else if (d.boss) realm.drops.spawn(lx, ly, lz, it, (rnd() - 0.5) * 1.5, 3.5, (rnd() - 0.5) * 1.5, 0.3, id);
     else realm.drops.spawn(m.x, m.y + m.h * 0.5, m.z, it, undefined, undefined, undefined, 0.35, id, d.key);
   }
+  // Hardmode Awakening (`boss:3` Kankāl defeated): hostiles drop Seam Essence + rare mythic chase relics!
+  if (sim.flags.has('boss:3') && d.hostile && !d.boss && !d.elder && !burned) {
+    if (rnd() < 0.18 * luck) {
+      const ess: Item = { k: 'seam_essence', n: 1 };
+      if (!here) toMail(q, ess); else realm.drops.spawn(m.x, m.y + m.h * 0.5, m.z, ess, undefined, undefined, undefined, 0.35, id, d.key);
+    }
+    if (rnd() < 0.025 * luck) {
+      const pool = realm.dim === 2
+        ? ['blink_shard', 'seeker_harp', 'halo_scepter', 'berserk_heart']
+        : realm.dim === 1
+          ? ['halo_scepter', 'splitter_glaive', 'vampire_fang', 'berserk_heart']
+          : ['vampire_fang', 'splitter_glaive', 'ember_flail', 'void_harpoon'];
+      const pick = pool[Math.floor(rnd() * pool.length)];
+      const myth: Item = { k: pick, n: 1, m: rollModifier(pick, rnd, 0.65) };
+      if (!here) toMail(q, myth); else realm.drops.spawn(m.x, m.y + m.h * 0.5, m.z, myth, (rnd() - 0.5) * 1.2, 3.2, (rnd() - 0.5) * 1.2, 0.35, id, d.key);
+    }
+  }
   sim.hub.emit('paid', q, d);
 }
 

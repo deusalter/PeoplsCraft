@@ -6,10 +6,13 @@ import { S_NOTCH, hNotch } from '../data/standing';
 import { MS_BURN } from '../data/states';
 import { BURST } from './fx';
 import { active, type SimPlayer } from './player';
-import { standSpot } from './rules';
+import { newRayHit, raycast } from './physics';
+import { bodyFree, standSpot } from './rules';
 import type { Sim } from './sim';
 import { apply as applyState } from './states';
 import { sendTp } from './travel';
+
+const blinkRay = newRayHit();
 
 /** Horizontal and vertical radius of arena structure auras & turret scans (blocks). */
 export const ARENA_R = 11, ARENA_Y_DOWN = 4, ARENA_Y_UP = 5;
@@ -185,4 +188,57 @@ export function usePylon(sim: Sim, p: SimPlayer, x: number, y: number, z: number
   realm.burst(BURST.puff, spot[0], spot[1] + 1.0, spot[2], 24, 0xf4cb3a);
   realm.sound('teleport', 0.9, 1.05, spot[0], spot[1] + 1.0, spot[2]);
   return true;
+}
+
+/** Rift-Step Prism (`blink_shard`): instant phase-teleport up to 22 blocks along look ray with brief post-blink i-frames. */
+export function useBlink(sim: Sim, p: SimPlayer): boolean {
+  if (sim.tick < p.blinkCdTick) return false;
+  const b = p.body, realm = sim.realms[p.dim];
+  const cp = Math.cos(b.pitch), dx = -Math.sin(b.yaw) * cp, dy = Math.sin(b.pitch), dz = -Math.cos(b.yaw) * cp;
+  const ex = b.x, ey = b.y + b.eye, ez = b.z, maxD = 22;
+  raycast(realm, ex, ey, ez, dx, dy, dz, maxD, blinkRay, false, true);
+  const d = blinkRay.hit ? Math.max(0.5, blinkRay.dist - 0.75) : maxD;
+  let tx = ex + dx * d, ty = ey + dy * d - 0.8, tz = ez + dz * d;
+  if (!realm.ready(Math.floor(tx), Math.floor(tz))) return false;
+  // Nudge vertically up to +-2 blocks to find clean headroom at target
+  let ok = bodyFree(realm, tx, ty, tz, b.hw, b.h);
+  if (!ok) {
+    for (const off of [1, 2, -1, -2]) {
+      if (bodyFree(realm, tx, ty + off, tz, b.hw, b.h)) { ty += off; ok = true; break; }
+    }
+  }
+  if (!ok) return false;
+  p.blinkCdTick = sim.tick + 192; // 3.2s cooldown
+  p.dashIframeTick = Math.max(p.dashIframeTick, sim.tick + 30); // 0.5s post-blink i-frames
+  realm.burst(BURST.puff, b.x, b.y + 1.0, b.z, 20, 0xf6a0f0);
+  b.teleport(tx, ty, tz);
+  p.fallPeak = ty;
+  sendTp(sim, p, false);
+  realm.burst(BURST.puff, tx, ty + 1.0, tz, 24, 0x5ab8ff);
+  realm.sound('teleport', 0.9, 1.3, tx, ty + 1.0, tz);
+  return true;
+}
+
+/** Starlight Orbital Halo (`halo_scepter`): orbiting crystal blades shred nearby hostiles every 0.35s. */
+export function haloTick(sim: Sim, dt: number): void {
+  for (const p of sim.players.values()) {
+    if (p.haloT <= 0) continue;
+    if (!active(p) || p.stats.dead) { p.haloT = 0; continue; }
+    p.haloT = Math.max(0, p.haloT - dt);
+    p.haloAcc += dt;
+    if (p.haloAcc < 0.35) continue;
+    p.haloAcc -= 0.35;
+    const realm = sim.realms[p.dim], mobs = realm.mobs, b = p.body;
+    let struck = false;
+    for (let i = 0; i < mobs.hi; i++) {
+      const m = mobs.list[i];
+      if (!m.active || !m.def.hostile) continue;
+      const dx = m.x - b.x, dz = m.z - b.z, d = Math.hypot(dx, m.y + m.h * 0.5 - (b.y + 1.0), dz);
+      if (d > 3.6) continue;
+      mobs.hurt(m, p.haloDmg, dx || 0.1, dz, 3.5, false, p, null, 'loose');
+      realm.burst(BURST.puff, m.x, m.y + m.h * 0.5, m.z, 6, p.haloColor);
+      struck = true;
+    }
+    if (struck) realm.sound('swing', 0.55, 1.5, b.x, b.y + 1.0, b.z);
+  }
 }

@@ -28,7 +28,7 @@ import { burnLees, fireNight, fireTalk, fireTell } from './standing';
 import { armMul, drank, torchWound } from './states';
 import { turnLine } from './turn';
 import { altarUse, baitRefused } from './stones';
-import { pylonBroken, pylonPlaced, usePylon, useWhetstone } from './arena';
+import { pylonBroken, pylonPlaced, useBlink, usePylon, useWhetstone } from './arena';
 import { oreExtra, placeReach } from './skills';
 import { keepAmmo, meleeAfter, meleeBlow, minionFormed, overdrive, pitch, shotMods, skillMult } from './skills';
 import { weaponHarm } from '../data/harm';
@@ -436,6 +436,7 @@ export function attack(sim: Sim, p: SimPlayer, mobId: number, dx: number, dz: nu
   meleeBlow(sim, p, m);
   const harm = weaponHarm(def), tool = def?.tool?.kind ?? null;
   mobs.hurt(m, dmg, dx, dz, knock, crit, p, null, harm, tool);
+  if (st.lifesteal && !st.dead) { st.heal(Math.max(1, Math.min(6, Math.round(dmg * 0.06)))); p.statsDirty = true; }
   if (finisher) realm.burst(BURST.puff, m.x, m.y + m.h * 0.6, m.z, 10, 0xffe27a);
   if (m.active) meleeAfter(sim, p, m);
   const arch = archetypeOf(it?.k);
@@ -492,7 +493,7 @@ export function fire(sim: Sim, p: SimPlayer, ox: number, oy: number, oz: number,
   if (style !== 'summon' && w.proj.full) return 4;
   const crit = sim.rnd() < st.d.crit, others = { dim: p.dim, x: b.x, y: b.y, z: b.z, r: 40, not: p.slot };
   const arch = archetypeOf(it?.k);
-  const pArch = arch ? { bounces: arch.bounces, bounceMul: arch.bounceMul, retT: arch.boomerang, vortex: arch.vortex, chain: arch.chain } : undefined;
+  const pArch = arch ? { bounces: arch.bounces, bounceMul: arch.bounceMul, bounceBoom: arch.bounceBoom, retT: arch.boomerang, homing: arch.homing, split: arch.split, yank: arch.yank, vortex: arch.vortex, chain: arch.chain } : undefined;
   if (style === 'ranged') {
     let extra = 0, burn = 0;
     const mod = shotMods(p, 'ranged');
@@ -508,7 +509,7 @@ export function fire(sim: Sim, p: SimPlayer, ox: number, oy: number, oz: number,
     const kind = wpn.proj ?? 'arrow';
     const baseDmg = (wpn.dmg + extra) * st.dmgMult('ranged') * (crit ? 2 : 1) * mod.dmg;
     const speed = wpn.projSpeed === undefined ? undefined : wpn.projSpeed * mod.speed;
-    const grav = arch?.boomerang ? 0 : mod.grav;
+    const grav = arch?.boomerang || arch?.homing ? 0 : mod.grav;
     const fan = arch?.fan, count = fan ? fan.count : 1, dMul = fan ? fan.dmgMul : 1;
     for (let i = 0; i < count; i++) {
       const ang = count > 1 ? ((i / (count - 1)) - 0.5) * fan!.spread : 0;
@@ -532,7 +533,12 @@ export function fire(sim: Sim, p: SimPlayer, ox: number, oy: number, oz: number,
     for (let i = 0; i < count; i++) {
       const ang = count > 1 ? ((i / (count - 1)) - 0.5) * fan!.spread : 0;
       const [rx, ry, rz] = yawRot(dx, dy, dz, ang);
-      w.proj.fire(wpn.proj!, ox + rx * 0.5, oy - 0.15 + ry * 0.5, oz + rz * 0.5, rx, ry, rz, baseDmg * dMul, p, i === 0 ? cseq : 0, speed, 'magic', wpn.knock, crit, lead, 0, mod!.grav, mod!.life, pArch);
+      w.proj.fire(wpn.proj!, ox + rx * 0.5, oy - 0.15 + ry * 0.5, oz + rz * 0.5, rx, ry, rz, baseDmg * dMul, p, i === 0 ? cseq : 0, speed, 'magic', wpn.knock, crit, lead, 0, arch?.homing ? 0 : mod!.grav, mod!.life, pArch);
+    }
+    // Starlight Halo Scepter: activates an 8s orbiting 3D crystal blade halo around the caster
+    if (arch?.halo) {
+      p.haloT = arch.halo.sec; p.haloDmg = baseDmg * arch.halo.dmgMul; p.haloColor = arch.halo.color; p.haloAcc = 0.35;
+      w.burst(BURST.puff, b.x, b.y + 1.1, b.z, 18, arch.halo.color);
     }
     sim.sink.emit(others, ['s', 'magic', 1, 1, ox, oy, oz]);
   } else {
@@ -730,6 +736,7 @@ export function onItem(sim: Sim, p: SimPlayer, m: C2SOf<'item'>): number {
     return placeGate(sim, p, at[0], at[1], at[2], !!m.ax) ? 2 : 0;
   }
   if (d.use === 'recall') return recall(sim, p) ? 2 : 0;
+  if (d.use === 'blink') { if (m.slot !== p.inv.sel || p.useCredit < USE_COST || !useBlink(sim, p)) return 0; p.useCredit -= USE_COST; return 2; }
   // docs/rpg/DESIGN.md 4.5: the Wire Net and the Sealed Jar, within the use credit
   if (d.use === 'net' || d.use === 'jar') { if (m.slot !== p.inv.sel || p.useCredit < USE_COST || !oldUse(sim, p, it!)) return 0; p.useCredit -= USE_COST; return 2; }
   // docs/rpg/DESIGN.md 2.3: a lit torch held to the wound while sneaking burns spore out

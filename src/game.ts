@@ -28,6 +28,7 @@ import { Env, Gfx } from './render/gfx';
 import { GrappleView } from './render/grappleView';
 import { AfterimageView } from './render/afterimage';
 import { BeaconView } from './render/beaconView';
+import { HaloView } from './render/haloView';
 import { UPDRAFT_COLOR } from './data/mobility';
 import { Icons } from './render/icons';
 import { ItemModels } from './render/itemModel';
@@ -93,7 +94,7 @@ export class Game {
   readonly gfx: Gfx; readonly pool: WorkerPool; readonly world: World; readonly input: Input;
   readonly player = new Player(); readonly interact: Interact; readonly debug: DebugOverlay; climate: Climate;
   readonly session: Session; readonly invc: InvClient; readonly blocks: BlockClient; readonly combat: Combat; readonly fx: FxPlay;
-  readonly particles = new Particles(); readonly boxes = new BoxBatch(); readonly grappleView = new GrappleView(); readonly afterimages = new AfterimageView(); readonly beacons = new BeaconView(); readonly audio = new GameAudio();
+  readonly particles = new Particles(); readonly boxes = new BoxBatch(); readonly grappleView = new GrappleView(); readonly afterimages = new AfterimageView(); readonly beacons = new BeaconView(); readonly haloView = new HaloView(); readonly audio = new GameAudio();
   readonly ents: EntityStore;
   /** The mirrors of step 5 state (docs/rpg/DESIGN.md 0.7). */
   readonly rpg = new RpgMirror();
@@ -180,7 +181,7 @@ export class Game {
     this.world.vox.attach(s);
     this.invc = new InvClient(s, () => this.flags);
     this.invc.asks = () => this.rpg.asks;
-    this.gfx.scene.add(this.world.group, this.boxes.mesh, this.particles.mesh, this.grappleView.group, this.afterimages.group, this.beacons.group);
+    this.gfx.scene.add(this.world.group, this.boxes.mesh, this.particles.mesh, this.grappleView.group, this.afterimages.group, this.beacons.group, this.haloView.group);
     this.gfx.shadowCasters = this.world.group;
     this.gfx.boxCaster = this.boxes;
     this.input = new Input(canvas);
@@ -213,6 +214,7 @@ export class Game {
     this.combat = new Combat({
       player: this.player, interact: this.interact, ents: this.ents, audio: this.audio, win: this.win, toast: (t, c) => this.toast(t, c), swing: () => { this.swing = 1; }, states: () => this.rpg.ps,
       burst: (x, y, z, id) => { this.fx.burst(BURST.block, x, y, z, id, 0); this.audio.play('break_' + BLOCKS[id].sound, 0.9); },
+      onHalo: (sec, color) => { this.haloView.activate(sec, color); },
     }, s, this.invc, this.blocks, this.ents);
 
     // held-item view model: arm stays visible while holding tools, blocks, and items in its grip
@@ -708,7 +710,7 @@ export class Game {
     this.world.setCull(this.gfx.camera.position.x, this.gfx.camera.position.z);
     if (!this.still) this.particles.update(dt, this.world);
     this.grappleView.update(dt, p.ex, p.ey - p.eye, p.ez, p.yaw, p.hook, p.grapple);
-    if (!this.still) { this.afterimages.update(dt); this.beacons.update(dt, this.time, p.x, p.y, p.z, this.world); }
+    if (!this.still) { this.afterimages.update(dt); this.beacons.update(dt, this.time, p.x, p.y, p.z, this.world); this.haloView.update(dt, this.time, p.ex, p.ey - p.eye, p.ez); }
     this.boxes.begin(); this.ents.render(this.boxes, a, this.time); this.boxes.end();
     this.ents.renderDrops(a);
     this.updateHand(dt);

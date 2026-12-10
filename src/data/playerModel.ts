@@ -103,3 +103,20 @@ export function trinketParts(key: string): Part[] {
     { s: [1.9 * U, 2.8 * U, 1.9 * U], p: [0, 9.5 * U, 0], o: [-11.5 * U, 0, 0], r: [-0.6, 0.4, 0.6], c: cols[1], e: 1.0, t: 8, a: 'orbB', par: 'body' },
   ];
 }
+
+const CAPE_COLORS: Record<string, [number, number, number]> = {
+  shadow_cloak: [0x2a2040, 0x9a5af0, 0.25],
+  eclipse_veil: [0x241638, 0xc07bff, 0.55],
+  prism_blink: [0x5ab8ff, 0xf6a0f0, 0.85],
+  house_ward_charm: [0x3b6ca8, 0xf4cb3a, 0.35],
+};
+
+/** 2-segment articulated flowing 3D voxel cape mounted on the player's shoulders (`capeA` -> `capeB`). */
+export function capeParts(key: string): Part[] {
+  const cc = CAPE_COLORS[key];
+  if (!cc) return [];
+  return [
+    { s: [7.6 * U, 7.5 * U, 0.9 * U], p: [0, 11.4 * U, -2.3 * U], o: [0, -3.7 * U, -0.5 * U], c: cc[0], e: cc[2] * 0.5, t: 10, a: 'capeA', par: 'body' },
+    { s: [8.4 * U, 6.8 * U, 0.8 * U], p: [0, -7.2 * U, -0.4 * U], o: [0, -3.4 * U, -0.2 * U], c: cc[1], e: cc[2], t: 10, a: 'capeB', par: 'capeA' },
+  ];
+}

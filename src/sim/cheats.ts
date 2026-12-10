@@ -84,6 +84,7 @@ export function cheat(sim: Sim, p: SimPlayer, cmd: string): string {
         apex: [['world_breaker', 1], ['sky_weaver_bow', 1], ['nova_conduit', 1], ['sovereign_lash', 1], ['sand_chakram', 1], ['prism_arrow', 99], ['greater_tonic', 10]],
         arena: [['hearth_brazier', 2], ['resonance_pylon', 2], ['whetstone_post', 1], ['updraft_pad', 6], ['ward_turret', 2], ['ash_mine', 6], ['town_pylon', 2]],
         faction: [['house_ward_charm', 1], ['ash_pyre_charm', 1], ['ward_aegis_blade', 1], ['ash_cinder_bow', 1], ['ember_arrow', 99]],
+        mythic: [['blink_shard', 1], ['halo_scepter', 1], ['seeker_harp', 1], ['splitter_glaive', 1], ['ember_flail', 1], ['void_harpoon', 1], ['vampire_fang', 1], ['berserk_heart', 1], ['seam_elixir', 5]],
       };
       const pick = packs[a[1]] ? a[1] : 'mobility';
       for (const [k, n] of packs[pick]) if (ITEMS.has(k)) p.inv.add({ k, n });

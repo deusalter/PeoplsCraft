@@ -406,6 +406,7 @@
  "state.desc:hearth": "Warmth from a nearby brazier mends wounds and turns harder blows.",
  "state.desc:resonance": "A nearby pylon steadies the arm and strengthens crystal throws.",
  "state.desc:honed": "Edges dressed on stone bite deeper with blades and shafts.",
+ "state.desc:awakened": "Seam Essence steadies skin and quickens every blow and stride.",
  "menu:game_name": "{title}",
  "menu:new_world": "New world",
  "menu:quick_world": "Quick world",

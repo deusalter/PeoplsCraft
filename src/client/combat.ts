@@ -34,6 +34,8 @@ export interface CombatView {
   swing(): void;
   /** A crate this player just broke open: its burst and sound, which the host leaves to the client that broke it. */
   burst(x: number, y: number, z: number, id: number): void;
+  /** Optional local Orbital Halo visual activation (`halo_scepter`). */
+  onHalo?(sec: number, color: number): void;
 }
 
 /** A creature as the hands see it: what the ray tests, and the id a blow or a word names (a MobView is one). */
@@ -92,6 +94,7 @@ export class Combat implements ActHost {
       else if (style === 'magic' && wpn.proj) this.ghosts.ghost(seq, wpn.proj, ex + dir.x * 0.5, ey - 0.15 + dir.y * 0.5, ez + dir.z * 0.5, dir.x, dir.y, dir.z, speed);
       this.session.act({ t: 'fire', seq, o: [ex, ey, ez], d: [dir.x, dir.y, dir.z] });
       this.v.swing();
+      if (arch?.halo) this.v.onHalo?.(arch.halo.sec, arch.halo.color);
       if (style === 'ranged') this.v.audio.play('bow', 1, arch?.boomerang ? 1.35 : 1); else if (style === 'magic') this.v.audio.play('magic'); else this.atkCd = 0.6;
       return true;
     }
@@ -157,6 +160,12 @@ export class Combat implements ActHost {
     if (d.use === 'recall') {
       if (c.recallT > 0 || c.stats.dead) this.v.toast(tx('toast:stone_warm'), '#ff9a8a');
       else { const seq = c.nextSeq(); this.session.act({ t: 'item', seq, slot: inv.sel }); }
+      return true;
+    }
+    if (d.use === 'blink') {
+      const seq = c.nextSeq();
+      this.session.act({ t: 'item', seq, slot: inv.sel });
+      this.useCd = USE_COST; this.v.swing();
       return true;
     }
     // docs/rpg/DESIGN.md 4.5: the host throws the Wire Net along the look it holds, or opens the Sealed Jar; either is spent

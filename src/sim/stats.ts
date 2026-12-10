@@ -22,6 +22,7 @@ export const BUFFS: Record<string, { name: string; stats: Stats }> = {
   hearth: { name: 'Hearth', stats: { regen: 1.2, def: 3 } },
   resonance: { name: 'Resonance', stats: { manaRegen: 3.5, magic: 0.1, summon: 0.1 } },
   honed: { name: 'Honed', stats: { melee: 0.12, ranged: 0.12, crit: 0.06 } },
+  awakened: { name: 'Awakened', stats: { dmg: 0.15, atkSpeed: 0.12, speed: 0.12, def: 5 } },
 };
 
 /** Forty zeros: no rank in any node (docs/rpg/DESIGN.md 1.4). */
@@ -54,6 +55,8 @@ export class PlayerStats {
   wing: WingSpec | null = null;
   dash: DashSpec | null = null;
   grapple: GrappleSpec | null = null;
+  /** Mythic relic passives: Blood-Thorn Ring lifesteal and Frenzy Heart-Stone low-HP overdrive. */
+  lifesteal = false; frenzy = false; private frenzyOn = false;
   private regenT = 0; private starveT = 0; private gearRev = -1; private gearSel = -1;
 
   xpNeeded(): number { return Math.floor(30 + this.level * 22 + this.level * this.level * 4); }
@@ -88,6 +91,8 @@ export class PlayerStats {
       const gr = grappleOf(h.k); if (gr && (!bestGrapple || gr.tier > bestGrapple.tier)) bestGrapple = gr;
     }
     this.wing = bestWing; this.dash = bestDash; this.grapple = bestGrapple;
+    this.lifesteal = seen.has('vampire_fang');
+    this.frenzy = seen.has('berserk_heart');
     for (const k of this.buffs.keys()) add(BUFFS[k]?.stats);
     const a = this.attr;
     d.melee += a.str * 0.02; d.mining += a.str * 0.01;
@@ -99,6 +104,8 @@ export class PlayerStats {
     this.maxMana = Math.round(40 + a.arc * 6 + d.mana);
     if (this.hp > this.maxHp) this.hp = this.maxHp;
     if (this.mana > this.maxMana) this.mana = this.maxMana;
+    this.frenzyOn = this.frenzy && this.hp <= this.maxHp * 0.5;
+    if (this.frenzyOn) { d.dmg += 0.3; d.speed += 0.18; d.crit += 0.12; }
     this.gearRev = inv.rev; this.gearSel = inv.sel;
   }
   /** Recompute only if the inventory changed since the last call, or another slot is held: the held weapon's modifier counts. */
@@ -113,6 +120,7 @@ export class PlayerStats {
     if (this.salveCd > 0) this.salveCd -= dt;
     let changed = false;
     for (const [k, t] of this.buffs) { if (t - dt <= 0) { this.buffs.delete(k); changed = true; } else this.buffs.set(k, t - dt); }
+    if (this.frenzy && (this.hp <= this.maxHp * 0.5) !== this.frenzyOn) changed = true;
     if (changed) this.recompute(inv);
     this.lastThrowT += dt;
     this.mana = Math.min(this.maxMana, this.mana + (2.2 + this.attr.arc * 0.12 + this.d.manaRegen) * manaMul(this) * dt);
