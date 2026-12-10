@@ -29,8 +29,8 @@ export interface CombatView {
   toast(text: string, color?: string): void;
   /** The player's states as the last `stats` gave them (`stats.ps`). */
   states(): readonly (readonly [string, number, number])[];
-  /** Start the held item's swing. */
-  swing(): void;
+  /** Start the held item's swing (`attack`: true for combat strikes/casts, false for block place/consume). */
+  swing(attack?: boolean): void;
   /** A crate this player just broke open: its burst and sound, which the host leaves to the client that broke it. */
   burst(x: number, y: number, z: number, id: number): void;
 }
@@ -88,7 +88,7 @@ export class Combat implements ActHost {
       if (style === 'ranged') this.ghosts.ghost(seq, 'arrow', ex + dir.x * 0.4, ey - 0.12 + dir.y * 0.4, ez + dir.z * 0.4, dir.x, dir.y + 0.02, dir.z, speed, mod.grav);
       else if (style === 'magic' && wpn.proj) this.ghosts.ghost(seq, wpn.proj, ex + dir.x * 0.5, ey - 0.15 + dir.y * 0.5, ez + dir.z * 0.5, dir.x, dir.y, dir.z, speed);
       this.session.act({ t: 'fire', seq, o: [ex, ey, ez], d: [dir.x, dir.y, dir.z] });
-      this.v.swing();
+      this.v.swing(true);
       if (style === 'ranged') this.v.audio.play('bow'); else if (style === 'magic') this.v.audio.play('magic'); else this.atkCd = 0.6;
       return true;
     }
@@ -96,12 +96,12 @@ export class Combat implements ActHost {
     const r = rayHitMobs(this.v.ents.mobs, ex, ey, ez, dir.x, dir.y, dir.z, reach, 0.18, NOT_FRIEND);
     if (r && (!h.hit || r.t <= h.dist + 0.2)) {
       if (this.atkCd <= 0) {
-        this.atkCd = 1 / rate; this.v.swing(); this.v.audio.play('swing', 0.6);
+        this.atkCd = 1 / rate; this.v.swing(true); this.v.audio.play('swing', 0.6);
         this.session.act({ t: 'atk', id: r.m.id, d: [dir.x, dir.y, dir.z] });
       }
       return true;
     }
-    if (pressed && this.atkCd <= 0) { this.v.swing(); this.atkCd = 0.25; if (!h.hit) this.v.audio.play('swing', 0.4); }
+    if (pressed && this.atkCd <= 0) { this.v.swing(true); this.atkCd = 0.25; if (!h.hit) this.v.audio.play('swing', 0.4); }
     return false;
   }
 

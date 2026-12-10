@@ -100,3 +100,22 @@ export function buildArm(): THREE.BufferGeometry { return buildParts([...FOREARM
 
 /** First-person right arm with curled fingers and thumb sculpted to grip a held handle or cradle a block. */
 export function buildGripArm(): THREE.BufferGeometry { return buildParts([...FOREARM, ...GRIP_HAND]); }
+
+/** Mirror a list of boxes across X so the thumb sits on the inner (+x) side for a first-person left arm. */
+function mirrorX(parts: readonly Part[]): Part[] {
+  return parts.map(([x0, y0, z0, x1, y1, z1, c]) => [-x1, y0, z0, -x0, y1, z1, c]);
+}
+
+// Open bracing/channeling left hand (fingers gently splayed for bow support, crystal channeling, and two-handed brace).
+const OPEN_HAND: Part[] = [
+  [-0.11, -0.095, -0.292, 0.11, 0.105, -0.184, SKIN],         // palm & back of hand
+  ...KNUCKLES,
+  [-0.108, -0.015, -0.404, -0.06, 0.088, -0.292, SKIN],       // extended index finger
+  [-0.052, -0.01, -0.418, -0.004, 0.094, -0.292, SKIN],       // extended middle finger
+  [0.004, -0.02, -0.408, 0.052, 0.086, -0.292, SKIN_SH],      // slightly curled ring finger
+  [0.06, -0.035, -0.39, 0.106, 0.076, -0.292, SKIN_SH],       // curled pinky
+  [-0.16, -0.055, -0.34, -0.11, 0.04, -0.195, THUMB],         // thumb bracing inward
+];
+
+/** First-person left arm for dual-hand combat choreography (bow draw, crystal channeling, heavy melee brace). */
+export function buildLeftArm(): THREE.BufferGeometry { return buildParts(mirrorX([...FOREARM, ...OPEN_HAND])); }

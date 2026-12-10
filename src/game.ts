@@ -22,12 +22,16 @@ import { type EventWire, MOVE_EVERY, type S2COf } from './net/protocol';
 import { Input } from './player/input';
 import { Interact } from './player/interact';
 import { Player, STRIDE } from './player/player';
-import { GRIP_POINT, buildArm, buildGripArm } from './player/viewmodel';
+import { GRIP_POINT, buildArm, buildGripArm, buildLeftArm } from './player/viewmodel';
 import { BoxBatch, Particles, makeItemMaterial } from './render/batches';
+import { CutsceneDirector } from './render/cutscene';
 import { Env, Gfx } from './render/gfx';
+import { HandAnimator } from './render/handAnim';
 import { Icons } from './render/icons';
 import { ItemModels } from './render/itemModel';
 import type { MobView } from './render/mobView';
+import { SlashView } from './render/slashView';
+import { MOB_LIST } from './data/mobs';
 import { knockBody } from './sim/body';
 import { STEP, isNight, moonPhase } from './sim/clock';
 import { BURST } from './sim/fx';
@@ -89,8 +93,9 @@ export class Game {
   readonly gfx: Gfx; readonly pool: WorkerPool; readonly world: World; readonly input: Input;
   readonly player = new Player(); readonly interact: Interact; readonly debug: DebugOverlay; climate: Climate;
   readonly session: Session; readonly invc: InvClient; readonly blocks: BlockClient; readonly combat: Combat; readonly fx: FxPlay;
-  readonly particles = new Particles(); readonly boxes = new BoxBatch(); readonly audio = new GameAudio();
+  readonly particles = new Particles(); readonly boxes = new BoxBatch(); readonly slash = new SlashView(); readonly audio = new GameAudio();
   readonly ents: EntityStore;
+  readonly cutscene: CutsceneDirector;
   /** The mirrors of step 5 state (docs/rpg/DESIGN.md 0.7). */
   readonly rpg = new RpgMirror();
   readonly icons: Icons; readonly models: ItemModels; readonly hud: PlayHud; readonly win: PlayWindows; readonly menu: GameMenu;
@@ -114,9 +119,11 @@ export class Game {
   private drivenAt = -Infinity; private driveT: ReturnType<typeof setTimeout> | null = null;
   private env: Env = { time: 0, dim: 0, fogTint: [1, 1, 1], haze: 0, cave: 0, underwater: false, moonTint: null, moonPhase: 0, darkness: 0 };
   private loading: LoadingView; private loadMsg = tx('realm:raising');
-  private swing = 0; private equip = 0; private handKey = '?'; private handGroup = new THREE.Group(); private handLight = new THREE.Vector4(1, 0, 0, 0);
-  private armGeo: THREE.BufferGeometry; private gripGeo: THREE.BufferGeometry; private armMesh: THREE.Mesh; private itemMesh: THREE.Mesh;
-  private swayX = 0; private swayY = 0; private fallY = 0; private lastYaw = 0; private lastPitch = 0;   // held-item inertia
+  private handKey = '?'; private handGroup = new THREE.Group(); private leftHandGroup = new THREE.Group(); private handLight = new THREE.Vector4(1, 0, 0, 0);
+  private armGeo: THREE.BufferGeometry; private gripGeo: THREE.BufferGeometry; private leftArmGeo: THREE.BufferGeometry;
+  private armMesh: THREE.Mesh; private leftArmMesh: THREE.Mesh; private itemMesh: THREE.Mesh;
+  private handAnim = new HandAnimator();
+  private seenDims = new Set<number>([0]); private pendingRealmCine: number = 0;
   private stepN = 0; private wasWet = false; private wasUnder = false; private wasLava = false; private splashCd = 0;
   private portalT = 0; private portalArmed = true; private portalA = 0; private portalGold = false;
   private v = new THREE.Vector3();
@@ -176,7 +183,7 @@ export class Game {
     this.world.vox.attach(s);
     this.invc = new InvClient(s, () => this.flags);
     this.invc.asks = () => this.rpg.asks;
-    this.gfx.scene.add(this.world.group, this.boxes.mesh, this.particles.mesh);
+    this.gfx.scene.add(this.world.group, this.boxes.mesh, this.particles.mesh, this.slash.group);
     this.gfx.shadowCasters = this.world.group;
     this.gfx.boxCaster = this.boxes;
     this.input = new Input(canvas);
@@ -200,6 +207,14 @@ export class Game {
     this.host.onModal((on) => { this.input.uiMode = on; if (on) this.input.unlock(); else if (!this.stats.dead && !this.menu.open) void this.input.lock(); });
     this.debug = debugPlate();
     this.quests = new QuestView(this);
+    this.cutscene = new CutsceneDirector({
+      gfx: this.gfx, audio: this.audio, particles: this.particles, slash: this.slash,
+      banner: (title, sub, color) => this.hud.showBanner(title, sub, color),
+      bossPos: (bossKey) => {
+        const b = this.ents.boss();
+        return b && b.def.key === bossKey ? { x: b.x, y: b.y, z: b.z, h: b.h } : null;
+      },
+    });
     this.fx = new FxPlay(this); this.fx.connect(s);
     this.blocks = new BlockClient({
       vox: this.world.vox, session: s, inv: this.invc, bodies: this.ents, me: this.invc, body: this.player, autoTool: () => cfg.settings.autoTool, loose: (x, y, z) => this.rpg.isLoose(x, y, z),
@@ -207,17 +222,22 @@ export class Game {
     });
     this.blocks.attach(s);
     this.combat = new Combat({
-      player: this.player, interact: this.interact, ents: this.ents, audio: this.audio, win: this.win, toast: (t, c) => this.toast(t, c), swing: () => { this.swing = 1; }, states: () => this.rpg.ps,
+      player: this.player, interact: this.interact, ents: this.ents, audio: this.audio, win: this.win, toast: (t, c) => this.toast(t, c), swing: (attack = false) => this.onSwing(attack), states: () => this.rpg.ps,
       burst: (x, y, z, id) => { this.fx.burst(BURST.block, x, y, z, id, 0); this.audio.play('break_' + BLOCKS[id].sound, 0.9); },
     }, s, this.invc, this.blocks, this.ents);
 
-    // held-item view model: arm stays visible while holding tools, blocks, and items in its grip
+    // held-item dual-hand view model: both arms stay sculpted and share the held-item material and lighting
     const mat = makeItemMaterial(true); mat.side = THREE.DoubleSide;
     mat.uniforms.uLightDir = { value: this.gfx.handLightDir };   // the hand is drawn in view space
-    this.armGeo = buildArm(); this.gripGeo = buildGripArm();
+    this.armGeo = buildArm(); this.gripGeo = buildGripArm(); this.leftArmGeo = buildLeftArm();
     this.armMesh = new THREE.Mesh(this.armGeo, mat); this.armMesh.scale.setScalar(0.5); this.armMesh.frustumCulled = false;
     this.armMesh.onBeforeRender = (_r, _s, _c, _g, m) => { (m as THREE.ShaderMaterial).uniforms.uObj.value.set(this.handLight.x, this.handLight.y, this.handLight.z, 0); (m as THREE.ShaderMaterial).uniformsNeedUpdate = true; };
-    this.itemMesh = new THREE.Mesh(this.armGeo, mat); this.itemMesh.visible = false; this.itemMesh.frustumCulled = false; this.itemMesh.onBeforeRender = (_r, _s, _c, _g, m) => { (m as THREE.ShaderMaterial).uniforms.uObj.value.copy(this.handLight); (m as THREE.ShaderMaterial).uniformsNeedUpdate = true; }; this.handGroup.add(this.armMesh, this.itemMesh); this.gfx.handScene.add(this.handGroup);
+    this.leftArmMesh = new THREE.Mesh(this.leftArmGeo, mat); this.leftArmMesh.scale.setScalar(0.5); this.leftArmMesh.frustumCulled = false;
+    this.leftArmMesh.onBeforeRender = (_r, _s, _c, _g, m) => { (m as THREE.ShaderMaterial).uniforms.uObj.value.set(this.handLight.x, this.handLight.y, this.handLight.z, 0); (m as THREE.ShaderMaterial).uniformsNeedUpdate = true; };
+    this.itemMesh = new THREE.Mesh(this.armGeo, mat); this.itemMesh.visible = false; this.itemMesh.frustumCulled = false; this.itemMesh.onBeforeRender = (_r, _s, _c, _g, m) => { (m as THREE.ShaderMaterial).uniforms.uObj.value.copy(this.handLight); (m as THREE.ShaderMaterial).uniformsNeedUpdate = true; };
+    this.handGroup.add(this.armMesh, this.itemMesh);
+    this.leftHandGroup.add(this.leftArmMesh); this.leftHandGroup.visible = false;
+    this.gfx.handScene.add(this.handGroup, this.leftHandGroup);
 
     this.loading = loadingMenu();
     this.loading.show(this.loadMsg);
@@ -298,6 +318,8 @@ export class Game {
     p.teleport(m.pos[0], m.pos[1], m.pos[2]); p.yaw = m.pos[3]; p.pitch = m.pos[4];
     this.tpId = m.tp; this.readySent = -1; this.ready = false; this.joined = true;
     this.portalT = 0; this.portalArmed = false; this.portalA = 0; this.portalGold = false; this.hud.setPortal(0, false);
+    this.cutscene.stop(); this.slash.clear(); this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
+    this.seenDims.clear(); this.seenDims.add(m.dim); this.pendingRealmCine = 0;
     this.showLoading(tx('realm:raising'));
   }
   /** The host moved the player. A crossing swaps the world; `load` puts up the loading screen until the place is meshed. */
@@ -305,8 +327,9 @@ export class Game {
     const p = this.player, cfg = this.cfg;
     this.tpId = m.id;
     if (m.dim !== this.dim) {
-      this.win.close(); p.frozen = true;
+      this.win.close(); p.frozen = true; this.cutscene.stop(); this.slash.clear(); this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
       this.dim = m.dim;
+      if (m.dim > 0 && !this.seenDims.has(m.dim) && !this.cfg.det && !this.cfg.quick) { this.seenDims.add(m.dim); this.pendingRealmCine = m.dim; }
       this.world.setDim(m.dim, DIMS[m.dim].hasSky); this.world.setView(cfg.settings.gfx.renderDist, DIMS[m.dim].fogScale);
       this.portalT = 0; this.portalArmed = false; this.portalA = 0; this.portalGold = false; this.hud.setPortal(0, false);
     }
@@ -318,6 +341,11 @@ export class Game {
     p.frozen = false; this.ready = true; this.everReady = true; this.moveT = MOVE_EVERY;
     if (cfg.canSave === false && !this.noSaveWarned) { this.noSaveWarned = true; this.hud.showBanner(tx('error:no_save'), noSaveText(cfg.noSave).banner, TONE.refused); }
     this.loading.hide();
+    if (this.pendingRealmCine > 0) {
+      const id = this.pendingRealmCine === 1 ? 'dim1' : 'dim2';
+      this.pendingRealmCine = 0;
+      this.cutscene.play(id, p.x, p.y, p.z, p.x, p.y + p.eye, p.z, this.gfx.camera);
+    }
   }
   /** What the map is drawn from (docs/rpg/DESIGN.md 10.9). */
   mapInput(tab: 0 | 1 | 2 | string = this.dim as 0 | 1 | 2, scale: 8 | 4 | 2 = 4): MapModel {
@@ -338,6 +366,7 @@ export class Game {
     knockBody(p, m.fx, m.fz, m.knock, st.d.knockRes, oldPlanted(st));
   }
   private onDead(m: S2COf<'dead'>): void {
+    this.cutscene.stop();
     const c = m.cause, st = this.stats;
     // the snapshot that says so too may be a few ticks behind this message
     st.dead = this.invc.dead = true; st.hp = 0;
@@ -397,6 +426,9 @@ export class Game {
   }
   /** A command line for the host (the chat line, and the test harness). Settles with the host's reply. */
   cmd(text: string): Promise<string> {
+    const p = this.player, d = p.dir(this.v), live = this.ents.boss();
+    const local = this.cutscene.handleCommand(text, p.x, p.y + p.eye, p.z, d.x, d.z, this.gfx.camera, live ? { x: live.x, y: live.y, z: live.z, key: live.def.key } : null);
+    if (local !== null) return Promise.resolve(local);
     const id = ++this.cmdId;
     return new Promise((res) => { this.cmds.set(id, res); this.session.send({ t: 'cmd', id, text }); });
   }
@@ -421,10 +453,51 @@ export class Game {
     }
     location.reload();
   }
+  /** Trigger dual-hand swing choreography, 3D slash ribbons, and camera combat kick. */
+  private onSwing(attack: boolean): void {
+    const h = this.inv.held(), key = h ? h.k : '', d = key ? item(key) : null, cube = key ? this.models.isCube(key) : false;
+    const imp = this.handAnim.trigger(d, cube, attack);
+    this.player.impulse(imp.pitchKick, imp.yawKick, imp.rollKick, imp.fovKick);
+    if (imp.spawnSlash) {
+      const p = this.player;
+      this.slash.spawnSlash(p.x, p.y + p.eye, p.z, p.yaw, p.pitch, imp.beat, imp.colorA, imp.colorB, d?.weapon?.reach ? Math.min(1.4, d.weapon.reach / 3.4) : 1);
+    }
+  }
+  /** Micro-hitstop & crit shockwave when a strike lands (FxHost callback). */
+  onHit(crit: boolean): void {
+    this.handAnim.hitstop(crit ? 0.055 : 0.032);
+    if (crit) {
+      this.player.impulse(-0.025, 0, 0.028, 2.4);
+      const p = this.player, dir = p.dir(this.v);
+      this.slash.spawnRing(p.x + dir.x * 2.2, p.y + p.eye + dir.y * 2.2, p.z + dir.z * 2.2, 0xffe27a, 0xffffff, 0.25, 1.8, 0.28, p.pitch + Math.PI / 2, p.yaw);
+    }
+  }
+  /** Boss awakening cutscene (FxHost callback). */
+  onBossSummon(mobIdx: number, x: number, y: number, z: number): void {
+    if (this.cfg.det || this.cfg.quick || this.stats.dead) return;
+    const p = this.player;
+    this.cutscene.playBossByIndex(mobIdx, x, y, z, p.x, p.y + p.eye, p.z, this.gfx.camera);
+  }
+  /** Boss shatter finale pulse & The Turning fracture cutscene on boss:3 defeat (FxHost callback). */
+  onBossDeath(mobIdx: number, x: number, y: number, z: number): void {
+    if (this.cfg.det || this.cfg.quick) return;
+    this.cutscene.pulseFinale(x, y, z, mobIdx);
+    const def = MOB_LIST[mobIdx];
+    if (def?.key === 'b_warden' && !this.flags.has('boss:3') && !this.stats.dead) {
+      const p = this.player;
+      this.cutscene.play('fracture', x, y, z, p.x, p.y + p.eye, p.z, this.gfx.camera);
+    }
+  }
+  /** Boss phase transition shockwave ring (FxHost callback). */
+  onBossPhase(mobIdx: number, x: number, y: number, z: number): void {
+    const col = MOB_LIST[mobIdx]?.parts[0]?.c ?? 0xffe27a;
+    this.slash.spawnRing(x, y + 1.4, z, col, 0xffffff, 1.0, 14, 0.65);
+    this.player.shake(0.32);
+  }
   /** One tick of mining: the swing, the dig sound, three chips off the face. */
   private digTick(x: number, y: number, z: number, id: number, nx: number, ny: number, nz: number): void {
-    const b = BLOCKS[id], l = this.world.getLight(x + nx, y + ny, z + nz);
-    this.swing = 1;
+    const b = BLOCKS[id], l = this.world.getLight(x + nx, y + ny, z + nz), h = this.inv.held();
+    this.handAnim.trigger(h ? item(h.k) : null, false, false);
     this.audio.play('dig_' + b.sound, 0.7);
     for (let i = 0; i < 3; i++) this.particles.spawn(x + 0.5 + nx * 0.55 + (Math.random() - 0.5) * 0.5, y + 0.5 + ny * 0.55 + (Math.random() - 0.5) * 0.5, z + 0.5 + nz * 0.55 + (Math.random() - 0.5) * 0.5,
       nx * 1.5 + (Math.random() - 0.5) * 2, ny * 1.5 + Math.random() * 2, nz * 1.5 + (Math.random() - 0.5) * 2, 0.5, 0.12, tintOf(id), 0, 14, T_LAYER[id * 6], true, (l >> 4) / 15, (l & 15) / 15);
@@ -440,6 +513,7 @@ export class Game {
   private tick(dt: number): void {
     const p = this.player, inp = this.input, invc = this.invc, inv = invc.inv, st = invc.stats, w = this.world, s = this.session;
     if (!this.ready) return;
+    if (this.cutscene.active && (inp.hit('Space') || inp.hit('Escape'))) this.cutscene.skip();
     let sel = inv.sel;
     for (let i = 0; i < 9; i++) if (inp.hit(DIGITS[i])) sel = i;
     if (inp.wheel) sel = (((sel + inp.wheel) % 9) + 9) % 9;
@@ -615,18 +689,20 @@ export class Game {
     if (!this.still) this.world.pumpEdits();
     const a = this.still ? 1 : this.acc / STEP;
     p.applyCamera(this.gfx.camera, a, dt, this.cfg.settings.gfx.fov, this.time, this.cfg.settings.bob, this.cfg.settings.shake);
-    this.interact.aim(this.blocks.reach(), inp.locked && !this.stats.dead);
+    this.cutscene.update(dt, this.gfx.camera, this.time, this.cfg.settings.gfx.fov);
+    this.interact.aim(this.blocks.reach(), inp.locked && !this.stats.dead && !this.cutscene.active);
     this.audio.lx = p.x; this.audio.ly = p.y + p.eye; this.audio.lz = p.z;
     this.updateEnv(dt);
     if (this.world.uploadsThisFrame > 0) this.gfx.shadowDirty = true;
     this.gfx.update(this.time, this.env, this.gfx.camera.position);
     this.world.setCull(this.gfx.camera.position.x, this.gfx.camera.position.z);
-    if (!this.still) this.particles.update(dt, this.world);
+    if (!this.still) { this.particles.update(dt, this.world); this.slash.update(dt); }
+    this.gfx.bossVfx.update(this.paused ? 0 : dt, this.time);
     this.boxes.begin(); this.ents.render(this.boxes, a, this.time); this.boxes.end();
     this.ents.renderDrops(a);
     this.updateHand(dt);
     this.gfx.flash = 0;
-    this.gfx.render(this.ready && !this.stats.dead && this.hudOn);
+    this.gfx.render(this.ready && !this.stats.dead && this.hudOn && !this.cutscene.active);
     this.hud.update(dt);
     this.host.frame();
     this.audio.update();
@@ -661,6 +737,7 @@ export class Game {
     e.underwater = p.headInWater; e.time = this.clock % 1; e.dim = this.dim;
     e.moonPhase = moonPhase(this.clock); e.moonTint = moonTint(this.event);
     const boss = this.ents.boss();
+    this.gfx.setBossAtmo(boss ? boss.def.key : null, boss?.boss?.rage ?? 0);
     this.audio.setMood(!this.ready ? 'none' : boss ? 'boss' : this.dim === 1 ? 'hollows' : this.dim === 2 ? 'rift' : e.cave > 0.5 ? 'cave' : isNight(this.clock) ? 'night' : 'day');
   }
 
@@ -674,13 +751,13 @@ export class Game {
   }
 
   private updateHand(dt: number): void {
-    const inv = this.inv, h = inv.held(), key = h ? h.k : '', p = this.player, grp = this.handGroup;
+    const inv = this.inv, h = inv.held(), key = h ? h.k : '', p = this.player;
     const cube = key ? this.models.isCube(key) : false, d = key ? item(key) : null;
     const bow = d?.weapon?.style === 'ranged', totem = d?.weapon?.style === 'summon';
     const tool = !!d && !bow && !totem && (!!d.tool || !!d.weapon);
     const upright = !cube && !bow && !tool && (totem || (d?.block !== undefined));
     if (key !== this.handKey) {
-      this.handKey = key; this.equip = 1;
+      this.handKey = key;
       if (!key) {
         this.armMesh.geometry = this.armGeo;
         this.itemMesh.visible = false;
@@ -704,39 +781,11 @@ export class Game {
         }
       }
     }
-    this.equip = Math.max(0, this.equip - dt * 5); this.swing = Math.max(0, this.swing - dt * 4.2);
-    // bob on the camera's own stride phase (advanced per frame), so hand and view stay in step at any refresh rate
-    const s = Math.sin((1 - this.swing) * Math.PI) * (this.swing > 0 ? 1 : 0), bob = p.stride, sb = Math.sin(p.bobPhase);
-    const bx = Math.cos(p.bobPhase) * 0.02 * bob, by = -sb * sb * 0.025 * bob;
-    if (!key) {
-      grp.position.set(0.42 + bx - s * 0.08, -0.35 + by - this.equip * 0.42 - s * 0.04, -0.58 - s * 0.16);
-      grp.rotation.set(0.36 - s * 0.82, 0.24 + s * 0.38, -0.12 - s * 0.16);
-    } else if (cube) {
-      grp.position.set(0.43 + bx - s * 0.1, -0.33 + by - this.equip * 0.42 - s * 0.05, -0.58 - s * 0.1);
-      grp.rotation.set(0.26 - s * 0.68, 0.26 + s * 0.26, -0.28 - s * 0.16);
-    } else if (bow) {
-      grp.position.set(0.37 + bx - s * 0.06, -0.19 + by - this.equip * 0.42 - s * 0.03, -0.6 - s * 0.04);
-      grp.rotation.set(0.14 - s * 0.22, 0.26 + s * 0.12, -1.55 - s * 0.06);
-    } else if (tool) {
-      grp.position.set(0.44 + bx - s * 0.12, -0.32 + by - this.equip * 0.42 - s * 0.06, -0.56 - s * 0.08);
-      grp.rotation.set(0.22 - s * 0.94, 0.26 + s * 0.3, -1.16 - s * 0.22);
-    } else if (upright) {
-      grp.position.set(0.43 + bx - s * 0.1, -0.32 + by - this.equip * 0.42 - s * 0.06, -0.56 - s * 0.08);
-      grp.rotation.set(0.2 - s * 0.72, 0.26 + s * 0.28, -1.16 - s * 0.16);
-    } else {
-      grp.position.set(0.43 + bx - s * 0.1, -0.32 + by - this.equip * 0.42 - s * 0.06, -0.56 - s * 0.08);
-      grp.rotation.set(0.22 - s * 0.7, 0.26 + s * 0.28, -1.04 - s * 0.16);
-    }
-    // inertia: the hand trails quick turns, sinks as you rise, floats as you fall and takes part of the landing dip
-    if (dt > 0) {
-      const k = Math.min(1, dt * 10);
-      this.swayX += (clamp((p.yaw - this.lastYaw) / dt * 0.012, -0.06, 0.06) - this.swayX) * k;
-      this.swayY += (clamp((p.pitch - this.lastPitch) / dt * 0.012, -0.06, 0.06) - this.swayY) * k;
-      this.fallY += ((p.onGround || p.flying || p.inWater ? 0 : clamp(-p.vy * 0.006, -0.05, 0.06)) - this.fallY) * Math.min(1, dt * 8);
-    }
-    this.lastYaw = p.yaw; this.lastPitch = p.pitch;
-    grp.position.x += this.swayX; grp.position.y += this.fallY - this.swayY - p.dip * 0.6;
-    grp.rotation.y -= this.swayX * 1.2; grp.rotation.x -= this.swayY * 0.8;
+    this.handAnim.update({
+      dt, time: this.time, key, def: d, isCube: cube,
+      yaw: p.yaw, pitch: p.pitch, vy: p.vy, onGround: p.onGround, flying: p.flying, inWater: p.inWater,
+      sprinting: p.sprinting, sneaking: p.sneaking, stride: p.stride, bobPhase: p.bobPhase, dip: p.dip,
+    }, this.handGroup, this.leftHandGroup, this.itemMesh);
     const l = this.world.getLight(Math.floor(p.x), Math.floor(p.y + p.eye), Math.floor(p.z));
     this.handLight.set((l >> 4) / 15, Math.max((l & 15) / 15, d?.block !== undefined && BLOCKS[d.block].light ? 0.9 : 0), 0, d?.block !== undefined && BLOCKS[d.block].emissive > 100 ? 0.5 : 0);
   }
