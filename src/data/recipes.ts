@@ -101,6 +101,17 @@ loose('skyrunner_treads', 1, 'tinker', ['bounding_boots', 1], ['gale_emblem', 1]
 loose('briar_bracer', 1, 'tinker', ['iron_bracer', 1], ['thorn', 3]);
 loose('duelists_sigil', 1, 'tinker', ['warriors_band', 1], ['marksman_lens', 1]);
 loose('soul_reliquary', 1, 'tinker', ['heart_locket', 1], ['mana_charm', 1]);
+// ---- active mobility artifacts: 6 wing tiers, dash sashes, grapple tethers ----
+loose('leaf_glider', 1, 'workbench', ['#log', 2], ['fiber', 4], ['feather', 4]);
+loose('dune_wings', 1, 'tinker', ['leaf_glider', 1], ['feather', 6], ['ember_dust', 4], ['gold_bar', 2]);
+loose('sporeveil_wings', 1, 'tinker', ['dune_wings', 1], ['spore_sac', 4], ['moth_dust', 4], ['umbrite_bar', 3]);
+loose('stormplume_wings', 1, 'tinker', ['sporeveil_wings', 1], ['storm_plume', 1], ['noctrium_bar', 4], ['feather', 6]);
+loose('prismglass_wings', 1, 'tinker', ['stormplume_wings', 1], ['prism_heart', 1], ['prism_bar', 4], ['shard', 6]);
+loose('solar_cairn_wings', 1, 'tinker', ['prismglass_wings', 1], ['cairn_heart', 1], ['eclipse_bar', 4], ['moon_sliver', 4]);
+loose('grit_sash', 1, 'tinker', ['hide', 4], ['ember_dust', 4], ['gold_bar', 2]);
+loose('eclipse_veil', 1, 'tinker', ['grit_sash', 1], ['shadow_cloak', 1], ['eclipse_bar', 3], ['moon_sliver', 4]);
+loose('root_tether', 1, 'tinker', ['heartroot', 1], ['fiber', 6], ['iron_bar', 3]);
+loose('prism_tether', 1, 'tinker', ['root_tether', 1], ['aether_bar', 4], ['shard', 4], ['weave', 3]);
 
 // ---- tier gear ----
 const HELM = ['MMM', 'M M'], CHEST = ['M M', 'MMM', 'MMM'], LEGS = ['MMM', 'M M', 'M M'];

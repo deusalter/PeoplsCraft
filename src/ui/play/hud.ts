@@ -362,6 +362,7 @@ export class PlayHud {
       this.social.rosterRev, this.social.chatRev, g.rpg.rev.held, g.rpg.rev.asks, g.rpg.rev.ps, g.rpg.rev.elders, g.rpg.rev.stones, g.quests.tracker().key, g.quests.tracker().have,
       this.nameT > 0, this.savedT > 0, this.hitT > 0, this.crit, Math.ceil(this.blowT / 0.15), Math.ceil(this.gate.a * 3), this.gate.gold, this.sightText ?? '', this.prompt ?? '',
       this.targetSig(), st.dead, this.visible, !!this.host.window, JSON.stringify(this.host.windowRect()), this.chat.isOpen, this.roster.shown, this.marksSig, Math.floor(this.now), this.seen.size,
+      p.wing ? Math.round((p.wingFuel / Math.max(0.1, p.wing.time)) * 20) : -1, p.dash && p.dashCd > 0 ? Math.round((1 - p.dashCd / p.dash.cd) * 16) : -1, p.gliding,
     ].join('|');
   }
 
@@ -404,6 +405,7 @@ export class PlayHud {
       level: String(st.level), practice: st.xp / Math.max(1, st.xpNeeded()),
       hotbar: this.hotbar(),
       wash: { blow: this.blowT > 0.3 ? 2 : this.blowT > 0 ? 1 : 0, gate: Math.ceil(this.gate.a * 3) as 0 | 1 | 2 | 3, gold: this.gate.gold },
+      mobility: this.mobility(),
       marks: this.marks,
     };
     void ui;
@@ -510,6 +512,13 @@ export class PlayHud {
     const q = this.g.quests.tracker();
     if (!q.title) return null;
     return { step: q.title, have: q.need > 0 ? tx('ui.core:of', { n: q.have, of: q.need }) : '' };
+  }
+
+  private mobility(): HudView['mobility'] {
+    const p = this.g.player;
+    const wing = p.wing && (!p.onGround || p.wingFuel < p.wing.time - 0.02) ? Math.max(0, Math.min(1, p.wingFuel / p.wing.time)) : null;
+    const dash = p.dash && p.dashCd > 0.02 ? Math.max(0, Math.min(1, 1 - p.dashCd / p.dash.cd)) : null;
+    return wing !== null || dash !== null ? { wing, dash } : null;
   }
 
   private held(): { text: string; c: Colour } | null {

@@ -52,7 +52,8 @@ export function maxSpeed(stats: PlayerStats, canFly: boolean): number {
   if (canFly) return 24;
   // docs/rpg/DESIGN.md 4.2: a piece that will not let its wearer sprint holds the body to a walk
   const g = oldGait(stats);
-  return (g.sprint ? SPRINT : WALK) * g.mul * (1 + stats.d.speed) * Math.max(1, 1 + stats.d.swim) + 1.2;
+  const wingMul = stats.wing ? stats.wing.horizMul : 1;
+  return (g.sprint ? SPRINT : WALK) * g.mul * (1 + stats.d.speed) * Math.max(1, 1 + stats.d.swim) * wingMul + 1.2;
 }
 
 // ---- slots -----------------------------------------------------------------------------------

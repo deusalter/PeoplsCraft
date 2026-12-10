@@ -2,7 +2,7 @@
 // the last position it believes and corrects the client when a move could not have happened. The
 // stream is also how the host knows a client is alive (stall), and the check lets a body that a
 // block has come to overlap walk out of it instead of pulling it back in for ever.
-import { BODY_Y_MAX, BODY_Y_MIN, MV_FLY, MV_JUMPED, MV_SNEAK, MV_SPRINT, MV_UI, MV_USING, XZ_MAX } from '../net/protocol';
+import { BODY_Y_MAX, BODY_Y_MIN, MV_DASH, MV_FLY, MV_GLIDE, MV_HOOK, MV_JUMPED, MV_SNEAK, MV_SPRINT, MV_UI, MV_USING, XZ_MAX } from '../net/protocol';
 import { decodeMove } from '../net/snapshot';
 import { T_LIQH, T_LIQUID } from '../data/blocks';
 import { JUMP_V } from './body';
@@ -46,9 +46,23 @@ export function handleMove(sim: Sim, p: SimPlayer, buf: DataView | ArrayBuffer):
   // 2.
   const { x, y, z } = m;
   if (![x, y, z, m.vx, m.vy, m.vz, m.yaw, m.pitch].every(Number.isFinite) || y < BODY_Y_MIN || y > BODY_Y_MAX || Math.abs(x) > XZ_MAX || Math.abs(z) > XZ_MAX) return fail('bad');
-  // 3. speed: the budget earned since the stored position, capped, never cutting what a knock put above the cap
-  const canFly = flightAllowed(p), flying = canFly && (m.flags & MV_FLY) !== 0, ms = maxSpeed(st, canFly), cap = speedCap(st, canFly);
-  if (p.speedBudget < cap) p.speedBudget = Math.min(cap, p.speedBudget + ms * 1.25 * (tick - p.moveOkTick) * STEP);
+  // 3. speed: the budget earned since the stored position, capped, never cutting what a knock or active mobility artifact added
+  const canFly = flightAllowed(p), flying = canFly && (m.flags & MV_FLY) !== 0;
+  const dtTicks = Math.max(0, tick - p.moveOkTick), dtSec = dtTicks * STEP;
+  const wing = st.wing, dash = st.dash, grapple = st.grapple;
+  const gliding = !!wing && !flying && (m.flags & MV_GLIDE) !== 0;
+  const dashing = !!dash && !flying && (m.flags & MV_DASH) !== 0;
+  const hooking = !!grapple && !flying && (m.flags & MV_HOOK) !== 0;
+  // Server-verified dash burst grants its burst distance and i-frames once per cooldown window
+  if (dashing && tick >= p.dashCdTick) {
+    p.dashCdTick = tick + Math.max(1, Math.round((dash.cd * 0.8) / STEP));
+    p.dashIframeTick = tick + Math.max(1, Math.round((dash.iframe + 0.08) / STEP));
+    p.speedBudget = Math.max(p.speedBudget, dash.speed * dash.dur + 2.8);
+  }
+  const baseMs = maxSpeed(st, canFly);
+  const ms = hooking ? Math.max(baseMs, grapple.pullSpeed * 1.15) : dashing && tick <= p.dashIframeTick ? Math.max(baseMs, dash.speed * 1.1) : baseMs;
+  const cap = Math.max(speedCap(st, canFly), ms * 1.875);
+  if (p.speedBudget < cap) p.speedBudget = Math.min(cap, p.speedBudget + ms * 1.25 * dtSec);
   p.moveOkTick = tick;
   const dist = Math.hypot(x - b.x, z - b.z);
   if (dist > p.speedBudget) return fail('speed');
@@ -56,7 +70,9 @@ export function handleMove(sim: Sim, p: SimPlayer, buf: DataView | ArrayBuffer):
   // a knock lifts the body by less than half a block: a fresh blow gives that much more, and takes no base of its own, so
   // blows kept up (a cactus, a long fight) never let the body climb faster than a second's limit
   const hurt = tick - p.hurtTick <= HURT_TICKS && knockLifts(p);
-  const free = flying || liquid;
+  const wingClimb = gliding && p.wingFuel > 0 && (y - b.y) <= wing.maxVy * dtSec + 2.2;
+  const hookClimb = hooking && (y - b.y) <= grapple.pullSpeed * dtSec + 2.5;
+  const free = flying || liquid || wingClimb || hookClimb;
   // the move that takes a new base because the old one has run out is held to the old one like any other
   if (!free && y - p.riseY > JUMP_V * Math.sqrt(1 + st.d.jump) + 2 + (hurt ? KNOCK_RISE : 0)) return fail('rise');
   const newBase = free || y <= p.riseY || tick - p.riseTick > RISE_TICKS;
@@ -76,10 +92,13 @@ export function handleMove(sim: Sim, p: SimPlayer, buf: DataView | ArrayBuffer):
   b.px = b.x; b.py = b.y; b.pz = b.z;
   b.x = x; b.y = y; b.z = z; b.vx = m.vx; b.vy = m.vy; b.vz = m.vz; b.yaw = m.yaw; b.pitch = m.pitch;
   b.sprinting = (m.flags & MV_SPRINT) !== 0; b.sneaking = (m.flags & MV_SNEAK) !== 0; b.flying = flying;
+  p.gliding = gliding;
   p.usingItem = (m.flags & MV_USING) !== 0; p.uiOpen = (m.flags & MV_UI) !== 0;
   if (p.embedded && freeThere) p.embedded = null;
   const grounded = !boxFree(realm, x - b.hw, y - 0.08, z - b.hw, x + b.hw, y + b.h - 0.08, z + b.hw);
   p.grounded = b.onGround = grounded;
+  if (grounded || liquid || hooking) p.wingFuel = wing ? wing.time + 0.4 : 0;
+  else if (gliding && y > b.py - 0.05) p.wingFuel = Math.max(0, p.wingFuel - dtSec * (wing?.hover && b.sneaking ? 0.55 : 1));
   b.inWater = inWater; b.inLava = inLava;
   const hy = y + b.eye, hid = realm.getBlock(Math.floor(x), Math.floor(hy), Math.floor(z));
   b.headInWater = T_LIQUID[hid] === 1 && (hy - Math.floor(hy) < T_LIQH[hid] / 16 || liquidAt(realm, x, hy + 1, z) === 1);
@@ -87,7 +106,7 @@ export function handleMove(sim: Sim, p: SimPlayer, buf: DataView | ArrayBuffer):
   if (newBase) { p.riseY = y; p.riseTick = tick; }
   // 7. the fall, judged as the body judges it: from the highest point since it last stood, a jump in the air starting it again
   if ((m.flags & MV_JUMPED) !== 0 && !wasGrounded && p.airJumps < st.d.extraJump) { p.fallPeak = y; p.airJumps++; }
-  if (liquid || flying || p.embedded) { p.fallPeak = y; if (liquid || flying) p.airJumps = 0; }
+  if (liquid || flying || gliding || hooking || p.embedded) { p.fallPeak = y; if (liquid || flying || hooking) p.airJumps = 0; }
   else if (grounded) {
     const landed = p.fallPeak - y;
     p.fallPeak = y; p.airJumps = 0;

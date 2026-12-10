@@ -191,6 +191,17 @@ acc('tempest_feather', 'Jīmūt Feather', 'feather', 0x9ab6ff, 0xfff0a0, 4, { sp
 acc('prism_core', 'Ratan Crystal', 'gem', 0xf4f0ff, 0xf6a0f0, 5, { magic: 0.16, manaRegen: 4, mana: 40 });
 acc('eclipse_shard', 'Kuranga Tine', 'fang', 0xd86af6, 0x1e1830, 5, { dmg: 0.14, crit: 0.06 });
 acc('sovereign_light', 'Cairn Gem', 'crown', 0xffd27a, 0xffffff, 6, { dmg: 0.12, def: 8, hp: 40, mana: 40, speed: 0.1, regen: 1 });
+// active mobility artifacts: 6 wing tiers, 2 dash sashes, 2 grapple tethers
+acc('leaf_glider', 'Leaf Glider', 'wings', 0x62b84a, 0x9ae072, 1, { noFall: 1, speed: 0.04 });
+acc('dune_wings', 'Dune Harrier Wings', 'wings', 0xe6a842, 0xffd27a, 2, { noFall: 1, speed: 0.08 });
+acc('sporeveil_wings', 'Sporeveil Wings', 'wings', 0x4ae6b8, 0xc07bff, 3, { noFall: 1, speed: 0.1 });
+acc('stormplume_wings', 'Stormplume Wings', 'wings', 0x9ab6ff, 0xfff3a8, 4, { noFall: 1, speed: 0.14 });
+acc('prismglass_wings', 'Prismglass Wings', 'wings', 0xf6a0f0, 0x5ab8ff, 5, { noFall: 1, speed: 0.18 });
+acc('solar_cairn_wings', 'Solar Cairn Wings', 'wings', 0xffd27a, 0xffffff, 6, { noFall: 1, speed: 0.22 });
+acc('grit_sash', 'Sand-Runner Sash', 'sash', 0xf6b83a, 0xa8703c, 2, { speed: 0.08 });
+acc('eclipse_veil', 'Eclipse Step Veil', 'sash', 0xc07bff, 0x2a1a40, 5, { speed: 0.14, dodge: 0.08 });
+acc('root_tether', 'Root Tether', 'hook', 0x6ae05a, 0x8a5f3c, 2, { reach: 0.5 });
+acc('prism_tether', 'Prism Tether', 'hook', 0x5ab8ff, 0xf6a0f0, 4, { reach: 1.0 });
 
 // ---- generated gear ----
 const TOOL: [string, ToolKind, string, number][] = [['pickaxe', 'pick', 'Pick', 0.5], ['axe', 'axe', 'Axe', 0.75], ['shovel', 'shovel', 'Shovel', 0.4]];

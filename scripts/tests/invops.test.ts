@@ -564,7 +564,7 @@ test('20,000 random ops conserve items and coins', (t) => {
       assert.equal(dc, 0, say); made += n;
     } else if (name === 'quick' && w?.mode === 'shop' && (op as { v: SlotRef }).v[0] === 0) {
       assert.deepEqual(d, [[target!.k, -target!.n]], `${say}: a sale takes exactly the stack`);
-      assert.equal(dc, sellPrice(target!.k) * target!.n, say);
+      assert.equal(dc, sellPrice(target!.k, r.flags) * target!.n, say);
       assert.deepEqual(w.sold[w.sold.length - 1], { id: r.seq, it: target, price: dc }, say);
       assert.ok(w.sold.length <= 8, say); sold++;
     } else if (name === 'buy') {

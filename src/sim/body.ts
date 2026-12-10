@@ -2,8 +2,11 @@
 // No camera and no DOM, so the client, the simulation and bots all move the same way.
 import { clamp } from '../core/noise';
 import { T_LIQH, T_LIQUID } from '../data/blocks';
-import { Body, boxFree, liquidAt, moveBody } from './physics';
+import type { DashSpec, GrappleSpec, WingSpec } from '../data/mobility';
+import { Body, boxFree, liquidAt, moveBody, newRayHit, raycast } from './physics';
 import type { VoxelRead } from './voxels';
+
+const hookRay = newRayHit();
 
 export const WALK = 4.32, SPRINT = 5.75, SNEAK = 1.35, JUMP_V = 8.7, GRAVITY = 32;
 
@@ -19,6 +22,17 @@ export class PlayerBody implements Body {
   sprinting = false; sneaking = false; flying = false; noclip = false;
   inWater = false; headInWater = false; inLava = false;
   moveMult = 1; jumpMult = 1; extraJumps = 0; private jumpsLeft = 0;
+  /** Active mobility artifact specs pushed in from PlayerStats each tick. */
+  wing: WingSpec | null = null;
+  dash: DashSpec | null = null;
+  grapple: GrappleSpec | null = null;
+  /** Wing flight fuel left (seconds), 0 = none / 1 = slow-fall glide / 2 = active flapping, flap pulse counter. */
+  wingFuel = 0; gliding: 0 | 1 | 2 = 0; flapN = 0; private flapT = 0;
+  /** Active dash burst timer, cooldown, direction, and single-tick edge flag. */
+  dashT = 0; dashCd = 0; dashDx = 0; dashDz = 0; dashed = false;
+  private lastTapCode = ''; private lastTapAt = -1;
+  /** Active grapple anchor world point, cooldown, and single-tick latch/release edges. */
+  hook: [number, number, number] | null = null; hookCd = 0; hooked = false; hookReleased = false;
   /** False while worn gear will not let the body sprint (docs/rpg/DESIGN.md 4.2, `oldGait`): a sprint is read as a walk. */
   canSprint = true;
   frozen = false;
@@ -40,6 +54,24 @@ export class PlayerBody implements Body {
     this.x = this.px = this.ex = x; this.y = this.py = y; this.z = this.pz = this.ez = z; this.ey = y + this.eye;
     this.vx = this.vy = this.vz = 0; this.fallPeak = y;
     this.hspeed = this.lastMoved = this.stall = this.coyote = this.jumpBuf = this.hop = this.landDip = this.dipV = 0;
+    this.gliding = 0; this.dashT = 0; this.dashed = false; this.hook = null; this.hooked = false; this.hookReleased = false;
+  }
+
+  /** Attempt to fire or release the equipped grappling hook toward the current view direction. */
+  toggleGrapple(w: VoxelRead): boolean {
+    if (this.hook) { this.hook = null; this.hookReleased = true; return false; }
+    const gr = this.grapple;
+    if (!gr || this.hookCd > 0 || this.flying) return false;
+    const cp = Math.cos(this.pitch), dx = -Math.sin(this.yaw) * cp, dy = Math.sin(this.pitch), dz = -Math.cos(this.yaw) * cp;
+    raycast(w, this.x, this.y + this.eye, this.z, dx, dy, dz, gr.range, hookRay, false, true);
+    if (!hookRay.hit) return false;
+    const hx = this.x + dx * hookRay.dist, hy = this.y + this.eye + dy * hookRay.dist, hz = this.z + dz * hookRay.dist;
+    this.hook = [hx, hy, hz];
+    this.hookCd = gr.cd;
+    this.hooked = true;
+    this.dashT = 0;
+    if (this.wing) this.wingFuel = this.wing.time;
+    return true;
   }
 
   look(dx: number, dy: number, sens: number): void {
@@ -48,8 +80,10 @@ export class PlayerBody implements Body {
 
   tick(dt: number, input: InputState, w: VoxelRead, time: number): void {
     this.px = this.x; this.py = this.y; this.pz = this.z;
-    this.landed = 0; this.lastMoved = 0;
-    if (this.frozen) { this.vx = this.vz = this.kbx = this.kbz = this.hspeed = 0; this.sprinting = false; return; }
+    this.landed = 0; this.lastMoved = 0; this.dashed = false; this.hooked = false; this.hookReleased = false;
+    if (this.dashCd > 0) this.dashCd = Math.max(0, this.dashCd - dt);
+    if (this.hookCd > 0) this.hookCd = Math.max(0, this.hookCd - dt);
+    if (this.frozen) { this.vx = this.vz = this.kbx = this.kbz = this.hspeed = 0; this.sprinting = false; this.gliding = 0; this.dashT = 0; this.hook = null; return; }
     if (!w.ready(Math.floor(this.x), Math.floor(this.z))) { this.hspeed = 0; return; }
 
     const f = (input.down('KeyW') ? 1 : 0) - (input.down('KeyS') ? 1 : 0), s = (input.down('KeyD') ? 1 : 0) - (input.down('KeyA') ? 1 : 0);
@@ -89,19 +123,83 @@ export class PlayerBody implements Body {
       this.hspeed = Math.hypot(this.vx, this.vz);
       if (this.canFly && this.onGround && shift && !this.noclip) this.flying = false;   // descending onto the ground lands
       this.fallPeak = this.y; this.coyote = this.stall = this.hop = 0; this.wasFluid = false;
+      this.gliding = 0; this.dashT = 0; this.hook = null;
       return;
     }
 
-    const speed = (fluid ? (this.sprinting ? 3.1 : 2.3) : this.sneaking ? SNEAK : this.sprinting ? SPRINT : WALK) * this.moveMult;
+    // ---- Grappling hook trigger (KeyF) & reel physics ----
+    if (!this.grapple) this.hook = null;
+    if (input.hit('KeyF') && this.grapple) this.toggleGrapple(w);
+
+    // ---- Active Dash trigger (KeyV / KeyC, or double-tap A / D) ----
+    let dashHit = input.hit('KeyV') || input.hit('KeyC');
+    for (const code of ['KeyA', 'KeyD'] as const) {
+      if (input.hit(code)) {
+        if (this.lastTapCode === code && time - this.lastTapAt < 0.24) { dashHit = true; this.lastTapCode = ''; }
+        else { this.lastTapCode = code; this.lastTapAt = time; }
+      }
+    }
+    if (dashHit && this.dash && this.dashCd <= 0 && !this.sneaking && !fluid && !this.hook) {
+      const fx = wl > 0 ? wx : -sy, fz = wl > 0 ? wz : -cy;
+      this.dashDx = fx; this.dashDz = fz;
+      this.dashT = this.dash.dur; this.dashCd = this.dash.cd; this.dashed = true;
+      this.vx = fx * this.dash.speed; this.vz = fz * this.dash.speed;
+      if (!this.onGround) this.vy = Math.max(this.vy, 1.0);
+      this.fallPeak = this.y;
+    }
+
+    if (this.hook) {
+      this.gliding = 0;
+      const [hx, hy, hz] = this.hook;
+      const gdx = hx - this.x, gdy = hy - (this.y + 0.9), gdz = hz - this.z;
+      const dist = Math.hypot(gdx, gdy, gdz);
+      if (tap) {
+        // Space during grapple performs a crisp slingshot launch boost!
+        this.hook = null; this.hookReleased = true;
+        this.vy = Math.max(this.vy, JUMP_V * 1.12 * this.jumpMult);
+        this.jumpCd = 0.14; this.onGround = false; this.coyote = 0; this.jumpBuf = 0; this.jumps++;
+        this.fallPeak = this.y;
+      } else if (dist < 1.65 || dist > (this.grapple?.range ?? 24) + 6) {
+        this.hook = null; this.hookReleased = true;
+        this.vy = Math.max(this.vy, 3.2);
+        this.fallPeak = this.y;
+      } else {
+        const pull = this.grapple!.pullSpeed;
+        this.vx = (gdx / dist) * pull; this.vy = (gdy / dist) * pull; this.vz = (gdz / dist) * pull;
+        this.fallPeak = this.y;
+        const ox = this.x, oz = this.z;
+        moveBody(w, this, this.vx * dt, this.vy * dt, this.vz * dt);
+        this.hspeed = Math.hypot(this.x - ox, this.z - oz) / dt;
+        if (this.hitH && dist < 3.0) { this.hook = null; this.hookReleased = true; this.vy = Math.max(this.vy, 4.5); }
+        this.wasFluid = fluid;
+        return;
+      }
+    }
+
+    const wing = this.wing;
+    const speed = (fluid ? (this.sprinting ? 3.1 : 2.3) : this.sneaking ? SNEAK : this.sprinting ? SPRINT : WALK) * this.moveMult * (this.gliding > 0 && wing ? (this.gliding === 2 ? wing.horizMul : 1 + (wing.horizMul - 1) * 0.65) : 1);
     // air control is strong from a standstill (so a hop onto a ledge you are pressed against carries you over it)
     // and falls back to the old gentle rate at full speed, which leaves running jumps on their arc
-    const air = 3.2 + 7 * Math.max(0, 1 - Math.hypot(this.vx, this.vz) / Math.max(0.1, speed));
+    const air = (this.gliding > 0 ? 7.5 : 3.2) + 7 * Math.max(0, 1 - Math.hypot(this.vx, this.vz) / Math.max(0.1, speed));
     const accel = fluid ? 5 : this.onGround ? (wl > 0 ? 15 : 13) : wl > 0 ? air : 0.6;
     const k = Math.min(1, accel * dt);
-    this.vx += (wx * speed - this.vx) * k; this.vz += (wz * speed - this.vz) * k;
+    if (this.dashT > 0 && this.dash) {
+      this.dashT = Math.max(0, this.dashT - dt);
+      this.vx = this.dashDx * this.dash.speed; this.vz = this.dashDz * this.dash.speed;
+    } else {
+      this.vx += (wx * speed - this.vx) * k; this.vz += (wz * speed - this.vz) * k;
+    }
 
     if (this.jumpCd > 0) this.jumpCd -= dt;
-    if (this.onGround) this.jumpsLeft = this.extraJumps;
+    if (this.onGround || fluid) {
+      this.jumpsLeft = this.extraJumps;
+      this.wingFuel = wing ? wing.time : 0;
+      this.gliding = 0; this.flapT = 0;
+    } else if (!wing) {
+      this.wingFuel = 0; this.gliding = 0;
+    } else if (this.wingFuel > wing.time) {
+      this.wingFuel = wing.time;
+    }
     if (fluid) {
       this.coyote = 0;
       if (!this.wasFluid && this.vy < -6) this.vy *= 0.35;            // breaking the surface sheds most of a fall
@@ -151,8 +249,32 @@ export class PlayerBody implements Body {
       if ((jump || auto || this.jumpBuf > 0) && this.coyote > 0 && this.jumpCd <= 0) {
         this.vy = JUMP_V * this.jumpMult; this.jumpCd = 0.12; this.onGround = false; this.coyote = 0; this.jumpBuf = 0; this.jumps++;
         if (this.sprinting && !auto) { this.vx += wx * 1.2; this.vz += wz * 1.2; }
+        this.gliding = 0;
       } else if (tap && !this.onGround && this.jumpsLeft > 0 && this.vy < 6) {
         this.vy = JUMP_V * 0.92 * this.jumpMult; this.jumpsLeft--; this.fallPeak = this.y; this.jumpBuf = 0; this.jumps++;
+        this.gliding = 0;
+      } else if (wing && jump && !this.onGround && this.jumpCd <= 0 && (this.jumpsLeft <= 0 || this.vy < 1.5)) {
+        // Powered wing flight while fuel lasts; automatic slow-fall glide once fuel is spent
+        if (wing.hover && this.sneaking && this.wingFuel > 0) {
+          this.vy += (0 - this.vy) * Math.min(1, 14 * dt);
+          this.wingFuel = Math.max(0, this.wingFuel - dt * 0.55);
+          this.gliding = 2;
+        } else if (this.wingFuel > 0) {
+          this.vy = Math.min(wing.maxVy, this.vy + (GRAVITY + wing.ascent) * dt);
+          this.wingFuel = Math.max(0, this.wingFuel - dt);
+          this.gliding = 2;
+        } else {
+          this.vy = Math.max(this.vy, wing.glideVy);
+          this.gliding = 1;
+        }
+        this.fallPeak = this.y;
+        if (this.gliding === 2) {
+          this.flapT += dt;
+          if (this.flapT >= 0.28) { this.flapT -= 0.28; this.flapN++; }
+        }
+      } else {
+        this.gliding = 0;
+        if (this.dashT > 0) this.vy = Math.max(this.vy, -1.5);
       }
     }
     this.wasFluid = fluid;
@@ -181,6 +303,9 @@ export class PlayerBody implements Body {
     if (this.onGround) {
       if (!wasGround) { this.landed = Math.max(0.01, this.fallPeak - this.y); this.dipV = Math.min(6, this.landed * 1.6); }
       this.fallPeak = this.y;
+      this.jumpsLeft = this.extraJumps;
+      if (wing) this.wingFuel = wing.time;
+      this.gliding = 0;
       this.walkDist += moved; this.lastMoved = moved;
     }
   }

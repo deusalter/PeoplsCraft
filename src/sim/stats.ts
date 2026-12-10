@@ -1,5 +1,6 @@
 // Player vitals and the RPG layer: levels, stat points, and every bonus derived from gear.
 import { MOD_BY_KEY, StatKey, Stats, Style, item, setBonus } from '../data/items';
+import { type DashSpec, type GrappleSpec, type WingSpec, dashOf, grappleOf, wingOf } from '../data/mobility';
 import { tx } from '../core/text';
 import type { Inventory } from './inventory';
 import { oldSet } from './old';
@@ -46,6 +47,10 @@ export class PlayerStats {
   lastThrowT = 0;
   /** What the old things worn or held do to the body (docs/rpg/DESIGN.md 4.2), set by `oldSet` in `recompute`. */
   old = { sprint: true, mul: 1, planted: false, loose: 1 };
+  /** Highest-tier equipped active mobility artifacts (recomputed from `inv.acc` and held item). */
+  wing: WingSpec | null = null;
+  dash: DashSpec | null = null;
+  grapple: GrappleSpec | null = null;
   private regenT = 0; private starveT = 0; private gearRev = -1; private gearSel = -1;
 
   xpNeeded(): number { return Math.floor(30 + this.level * 22 + this.level * this.level * 4); }
@@ -65,9 +70,21 @@ export class PlayerStats {
     this.sets = [];
     for (const [set, n] of counts) if (n >= 3) { const b = setBonus(set); if (b) { add(b.stats); this.sets.push(set); } }
     const seen = new Set<string>();
-    for (const s of inv.acc) { if (!s || seen.has(s.k)) continue; seen.add(s.k); add(item(s.k).stats); if (s.m) add(MOD_BY_KEY.get(s.m)?.stats); }
+    let bestWing: WingSpec | null = null, bestDash: DashSpec | null = null, bestGrapple: GrappleSpec | null = null;
+    for (const s of inv.acc) {
+      if (!s || seen.has(s.k)) continue;
+      seen.add(s.k);
+      add(item(s.k).stats); if (s.m) add(MOD_BY_KEY.get(s.m)?.stats);
+      const w = wingOf(s.k); if (w && (!bestWing || w.tier > bestWing.tier)) bestWing = w;
+      const ds = dashOf(s.k); if (ds && (!bestDash || ds.tier > bestDash.tier)) bestDash = ds;
+      const gr = grappleOf(s.k); if (gr && (!bestGrapple || gr.tier > bestGrapple.tier)) bestGrapple = gr;
+    }
     const h = inv.held();
-    if (h && h.m && item(h.k).weapon) add(MOD_BY_KEY.get(h.m)?.stats);
+    if (h) {
+      if (h.m && item(h.k).weapon) add(MOD_BY_KEY.get(h.m)?.stats);
+      const gr = grappleOf(h.k); if (gr && (!bestGrapple || gr.tier > bestGrapple.tier)) bestGrapple = gr;
+    }
+    this.wing = bestWing; this.dash = bestDash; this.grapple = bestGrapple;
     for (const k of this.buffs.keys()) add(BUFFS[k]?.stats);
     const a = this.attr;
     d.melee += a.str * 0.02; d.mining += a.str * 0.01;

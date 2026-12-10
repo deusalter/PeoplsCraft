@@ -79,7 +79,8 @@ const plain = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 /** One player as the roster shows it. */
 export function playerInfo(p: SimPlayer): PlayerInfo {
   const a = p.inv.armor;
-  return { slot: p.slot, name: p.name, dim: p.dim, held: p.inv.held()?.k ?? '', armor: [a[0]?.k ?? '', a[1]?.k ?? '', a[2]?.k ?? ''], level: p.stats.level, sk: p.stats.sk, bed: p.bed };
+  const w = p.stats.wing?.key;
+  return { slot: p.slot, name: p.name, dim: p.dim, held: p.inv.held()?.k ?? '', armor: [a[0]?.k ?? '', a[1]?.k ?? '', a[2]?.k ?? ''], level: p.stats.level, sk: p.stats.sk, bed: p.bed, ...(w ? { wings: w } : {}) };
 }
 /** What `stats` tells a player of itself. */
 function statsOf(sim: Sim, p: SimPlayer): S2COf<'stats'> {

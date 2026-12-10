@@ -3,6 +3,7 @@
 // colours of the arm the first-person view draws, so the arm a player sees is the arm others see.
 // The head carries no face: the texture pass gives it one.
 import type { Part } from './mobs';
+import type { WingSpec } from './mobility';
 
 /** One grid unit: the body is 32 of them tall. */
 const U = 1.8 / 32;
@@ -65,3 +66,23 @@ export const ARMOR_PARTS: [Part[], Part[], Part[]] = [
     { s: [8.8 * U, 1.6 * U, 4.8 * U], p: [0, HIP, 0], o: [0, 0.4 * U, 0], c: 1, a: 'body' },
   ],
 ];
+
+/** Sculpted articulated 3D voxel wings mounted on the player's upper back (rendered on PlayerView). */
+export function wingParts(w: WingSpec): Part[] {
+  const sp = w.span, out: Part[] = [];
+  for (const side of [-1, 1] as const) {
+    const tag = side < 0 ? 'wingR' : 'wingL';
+    const px = side * 2.2 * U, py = 10.2 * U, pz = -2.2 * U;
+    // leading spar (bright trim edge)
+    out.push({ s: [11.5 * U * sp, 1.5 * U, 1.1 * U], p: [px, py, pz], o: [side * 5.6 * U * sp, 2.2 * U * sp, -0.5 * U], r: [0, 0, side * 0.24], c: w.trim, e: w.glow * 0.85, t: w.pattern, a: tag, par: 'body' });
+    // inner primary membrane
+    out.push({ s: [7.5 * U * sp, 7.2 * U * sp, 0.8 * U], p: [px, py, pz], o: [side * 4.4 * U * sp, -1.6 * U * sp, -0.9 * U], r: [0.06, 0, side * 0.14], c: w.color, e: w.glow * 0.5, t: w.pattern, a: tag, par: 'body' });
+    // sweeping outer pinion feather/pane
+    out.push({ s: [8.2 * U * sp, 5.4 * U * sp, 0.7 * U], p: [px, py, pz], o: [side * 10.6 * U * sp, 1.0 * U * sp, -1.2 * U], r: [0.08, 0, side * 0.34], c: w.color, e: w.glow * 0.65, t: w.pattern, a: tag, par: 'body' });
+    // lower trailing pinion
+    out.push({ s: [5.4 * U * sp, 4.8 * U * sp, 0.65 * U], p: [px, py, pz], o: [side * 7.8 * U * sp, -4.4 * U * sp, -1.0 * U], r: [0.05, 0, side * -0.18], c: w.trim, e: w.glow * 0.7, t: w.pattern, a: tag, par: 'body' });
+    // glowing tip accent
+    out.push({ s: [4.2 * U * sp, 2.2 * U * sp, 0.6 * U], p: [px, py, pz], o: [side * 14.8 * U * sp, 2.6 * U * sp, -1.3 * U], r: [0.1, 0, side * 0.44], c: w.trim, e: Math.min(1, w.glow * 1.1), t: w.pattern, a: tag, par: 'body' });
+  }
+  return out;
+}

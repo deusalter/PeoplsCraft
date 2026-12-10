@@ -78,6 +78,30 @@ const D: Record<string, Draw> = {
   cloak: (t, a, b) => { fillRows(t, 2, [[6, 9], [5, 10], [4, 11], [4, 11], [3, 12], [3, 12], [3, 12], [3, 12], [2, 13], [2, 13], [3, 5]], a); t.rect(9, 12, 12, 12, a); t.rect(6, 2, 9, 3, b); t.line(8, 4, 8, 11, sh(a, -0.35)); },
   shield: (t, a, b) => { fillRows(t, 2, [[3, 12], [3, 12], [3, 12], [3, 12], [3, 12], [4, 11], [4, 11], [5, 10], [6, 9], [7, 8]], b); fillRows(t, 4, [[5, 10], [5, 10], [5, 10], [6, 9], [7, 8]], a); t.put(6, 5, sh(a, 0.6)); },
   crown: (t, a, b) => { fillRows(t, 8, [[3, 12], [3, 12], [3, 12], [4, 11]], a); for (const x of [3, 7, 8, 12]) { t.put(x, 7, a); t.put(x, 6, a); } t.put(3, 5, b); t.put(12, 5, b); t.rect(7, 4, 8, 5, b); t.put(5, 10, b); t.put(10, 10, b); },
+  wings: (t, a, b) => {
+    // symmetrical spread voxel wings: bright leading edge (b), layered feathers/membranes (a)
+    const rows: [number, number][] = [[1, 5], [1, 6], [2, 6], [2, 7], [3, 7], [3, 6], [4, 6], [5, 6]];
+    rows.forEach(([x0, x1], i) => {
+      for (let x = x0; x <= x1; x++) {
+        const c = i === 0 || x === x0 ? b : sh(a, (x - x0) * 0.08 - i * 0.05);
+        t.put(x, 3 + i, c); t.put(15 - x, 3 + i, sh(c, -0.08));
+      }
+    });
+    t.rect(7, 6, 8, 9, sh(b, -0.25));
+  },
+  sash: (t, a, b) => {
+    fillRows(t, 4, [[3, 12], [3, 12], [4, 11]], a);
+    t.rect(6, 4, 9, 6, b); t.put(7, 5, 0xffffff);
+    t.line(5, 7, 3, 13, a); t.line(6, 7, 4, 13, sh(a, -0.25));
+    t.line(10, 7, 12, 13, a); t.line(9, 7, 11, 13, sh(a, -0.25));
+  },
+  hook: (t, a, b) => {
+    // coiled tether line with 3-prong grapple claw at upper-right
+    t.line(2, 13, 9, 6, a); t.line(3, 13, 9, 7, sh(a, -0.25));
+    t.line(9, 6, 13, 2, b); t.line(9, 6, 13, 6, b); t.line(9, 6, 9, 2, b);
+    t.put(13, 2, 0xffffff); t.put(13, 6, sh(b, 0.35)); t.put(9, 2, sh(b, 0.35));
+    disc(t, 3.5, 12.5, 1.5, b);
+  },
   pickaxe: (t, a, b, _r, c) => { handle(t, b); t.line(5, 3, 10, 3, c ?? sh(a, 0.3)); t.line(6, 4, 11, 4, a); t.line(11, 4, 12, 5, a); t.line(12, 5, 12, 10, sh(a, -0.2)); t.line(13, 6, 13, 10, sh(a, -0.35)); t.put(4, 4, a); t.put(12, 11, sh(a, -0.3)); },
   axe: (t, a, b, _r, c) => {
     handle(t, b); fillRows(t, 1, [[9, 11], [8, 12], [8, 13], [10, 13], [11, 13], [11, 13], [12, 13]], a, false);

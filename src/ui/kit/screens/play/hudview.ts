@@ -73,6 +73,8 @@ export interface HudView {
   hotbar: { cells: ({ icon: string; n: number } | null)[]; chosen: number; cooling: (number | undefined)[]; keys?: (string | null)[] };
   /** Washes over the whole stage, in quarters: a blow taken (blood), standing in a gate (violet or ember). */
   wash: { blow: 0 | 1 | 2; gate: 0 | 1 | 2 | 3; gold: boolean };
+  /** Active mobility gauges under the crosshair: wing flight fraction (0..1, null if full/unequipped) and dash recharge (0..1, null if ready/unequipped). */
+  mobility?: { wing: number | null; dash: number | null } | null;
   /** Marks in the world, already placed on the screen: name tags, pings, floating numbers. */
   marks: Node[];
 }
@@ -391,6 +393,16 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
 
   const cross = v.fallen ? null : crosshair({ x: L(cx - 4), y: Math.floor(H / 2) - 4, hit: v.hit });
   if (cross) out.push(cross);
+  if (!v.fallen && v.mobility) {
+    let my = Math.floor(H / 2) + 10;
+    if (v.mobility.wing !== null) {
+      out.push(strip({ x: L(cx - 28), y: my, w: 56, f: v.mobility.wing, tones: ['arm.lt', 'arm', 'arm.dk'], segments: 8, thin: true, onWorld: true }));
+      my += 6;
+    }
+    if (v.mobility.dash !== null) {
+      out.push(strip({ x: L(cx - 20), y: my, w: 40, f: v.mobility.dash, tones: ['ember.lt', 'ember', 'ember.dk'], segments: 4, thin: true, onWorld: true }));
+    }
+  }
   if (v.held) out.push(washedLine(L(cx - Math.floor(measure(v.held.text) / 2)) - 2, H - 66, v.held.text, v.held.c, 'held'));
   // Each figure stands 2 right of its mark, its digits centred on the mark's 9 rows.
   const leesX = 9 + 2 + measure(v.defence) + 8;

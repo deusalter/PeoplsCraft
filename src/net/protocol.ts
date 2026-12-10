@@ -109,12 +109,12 @@ export const SELF_DEAD = 1, SELF_LOADING = 2, SELF_SLEEPING = 4;
 export const SELF_FEEDER = 8;
 /** Snapshot player record, flags (u16). Bits 8 and 9 hold `swingSeq`. */
 export const PF_GROUND = 1, PF_SPRINT = 2, PF_SNEAK = 4, PF_FLY = 8, PF_WATER = 16, PF_DEAD = 32, PF_SLEEP = 64, PF_DIG = 128,
-  PF_SWING_SHIFT = 8, PF_SWING_MASK = 0x300, PF_HURT = 0x400, PF_LOADING = 0x800, PF_TP = 0x1000, PF_USING = 0x2000, PF_AWAY = 0x4000;
+  PF_SWING_SHIFT = 8, PF_SWING_MASK = 0x300, PF_HURT = 0x400, PF_LOADING = 0x800, PF_TP = 0x1000, PF_USING = 0x2000, PF_AWAY = 0x4000, PF_GLIDE = 0x8000;
 /** Snapshot creature record, flags (u8). */
 export const MF_GROUND = 1, MF_HURT = 2, MF_ATK = 4, MF_FLEE = 8, MF_BOSS = 16, MF_TP = 32, MF_TALK = 64, MF_FRESH = 128;
 /** Movement message, flags (u16). */
 export const MV_GROUND = 1, MV_SPRINT = 2, MV_SNEAK = 4, MV_FLY = 8, MV_WATER = 16, MV_HEAD_WATER = 32, MV_LAVA = 64, MV_JUMPED = 128,
-  MV_USING = 0x100, MV_UI = 0x200;
+  MV_USING = 0x100, MV_UI = 0x200, MV_GLIDE = 0x400, MV_DASH = 0x800, MV_HOOK = 0x1000;
 /** `ps` flags. */
 export const PS_PLAYER = 1;
 /** A creature counts as fresh (it scales in) and a player as hurt (it flashes) for this long, in seconds. */
@@ -152,7 +152,9 @@ export type BoxWire =
 /** One player as the roster shows it. `held` and the three `armor` entries are item keys, '' for none. */
 export interface PlayerInfo { slot: number; name: string; dim: number; held: string; armor: [string, string, string]; level: number;
   /** Active skill ranks, forty digits (docs/rpg/DESIGN.md 1.5); the near end, the bedroll last laid a hand on (10.4). */
-  sk: string; bed: Vec3 | null }
+  sk: string; bed: Vec3 | null;
+  /** Equipped wing artifact key (for 3rd-person animated back wings), omitted when none. */
+  wings?: string }
 /** The step 5 state a client mirrors (docs/rpg/DESIGN.md 0.7), as `welcome` carries it and each message renews it. */
 export type AskWire = [a: number, t: number, st: number, dim: number, x: number, z: number, item: string, need: number, coins: number];
 export type KnownWire = [Record<string, string>, Record<string, string>, Record<string, string>];

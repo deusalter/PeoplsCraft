@@ -4,8 +4,9 @@ import * as THREE from 'three';
 import { T_BOX, T_LIQUID, T_OPAQUE, T_SOLID, texLayer } from '../data/blocks';
 import { TIERS, item } from '../data/items';
 import { type Part, rigOf } from '../data/mobs';
-import { ARMOR_PARTS, HAND, PLAYER_PARTS } from '../data/playerModel';
-import { PF_AWAY, PF_DIG, PF_FLY, PF_SLEEP, PF_SNEAK, PF_USING, type PlayerInfo } from '../net/protocol';
+import { ARMOR_PARTS, HAND, PLAYER_PARTS, wingParts } from '../data/playerModel';
+import { wingOf } from '../data/mobility';
+import { PF_AWAY, PF_DIG, PF_FLY, PF_GLIDE, PF_SLEEP, PF_SNEAK, PF_USING, type PlayerInfo } from '../net/protocol';
 import type { World } from '../world/world';
 import { type BoxBatch, type ShadowBatch, makeItemMaterial } from './batches';
 import { U } from './gfx';
@@ -60,7 +61,7 @@ function armorColor(key: string): number {
 }
 
 /** The pose inputs of the body being drawn, set by draw() and read by the box pass. */
-const P = { walk: 0, amp: 0, swingA: 0, swingB: 0, use: 0, crouch: 0, headX: 0, headY: 0, idle: 0, fly: 0, away: 0 };
+const P = { walk: 0, amp: 0, swingA: 0, swingB: 0, use: 0, crouch: 0, headX: 0, headY: 0, idle: 0, fly: 0, glide: 0, away: 0 };
 
 export class PlayerRender {
   readonly group = new THREE.Group();
@@ -74,9 +75,9 @@ export class PlayerRender {
 
   constructor(private items: ItemModels) { this.mat.side = THREE.DoubleSide; }
 
-  /** The box list of a body wearing `armor` (three item keys, '' for none), built once per combination. */
-  model(armor: readonly string[]): Part[] {
-    const key = armor.join('|');
+  /** The box list of a body wearing `armor` (three item keys, '' for none) and optional `wings`, built once per combination. */
+  model(armor: readonly string[], wings = ''): Part[] {
+    const key = armor.join('|') + '|' + wings;
     let m = this.models.get(key);
     if (m) return m;
     m = [...PLAYER_PARTS];
@@ -85,6 +86,8 @@ export class PlayerRender {
       const c = armorColor(armor[i]), trim = dark(c, 0.62);
       for (const q of ARMOR_PARTS[i]) m.push({ ...q, c: q.c === 0 ? c : trim });
     }
+    const ws = wings ? wingOf(wings) : null;
+    if (ws) m.push(...wingParts(ws));
     this.models.set(key, m);
     while (this.joints.length < m.length) this.joints.push(new THREE.Matrix4());
     return m;
@@ -105,7 +108,7 @@ export class PlayerRender {
     for (const v of list) {
       if (!v.active || (v.deadT >= DEAD_HIDE)) continue;
       const pi = info(v.slot);
-      this.draw(batch, v, alpha, time, pi ? pi.armor : EMPTY, pi ? pi.held : '');
+      this.draw(batch, v, alpha, time, pi ? pi.armor : EMPTY, pi ? pi.held : '', pi?.wings ?? '');
       if (shadows && v.deadT < 0 && !(v.flags & PF_FLY)) this.contact(w, shadows, v, alpha, dayAmt);
     }
     for (const h of this.held) if (!h.used && h.mesh.visible) h.mesh.visible = false;
@@ -141,7 +144,7 @@ export class PlayerRender {
   /** Held-item meshes made so far, and how many of them show. */
   get heldCount(): { made: number; shown: number } { let shown = 0; for (const h of this.held) if (h.mesh.visible) shown++; return { made: this.held.length, shown }; }
 
-  private draw(batch: BoxBatch, v: PlayerView, alpha: number, time: number, armor: readonly string[], held: string): void {
+  private draw(batch: BoxBatch, v: PlayerView, alpha: number, time: number, armor: readonly string[], held: string, wings = ''): void {
     const x = v.px + (v.x - v.px) * alpha, y = v.py + (v.y - v.py) * alpha, z = v.pz + (v.z - v.pz) * alpha;
     const by = v.pby + wrap(v.by - v.pby) * alpha, look = v.pyaw + wrap(v.yaw - v.pyaw) * alpha, pitch = v.ppitch + (v.pitch - v.ppitch) * alpha;
     const crouch = v.pcrouch + (v.crouch - v.pcrouch) * alpha, lie = v.plie + (v.lie - v.plie) * alpha;
@@ -166,11 +169,11 @@ export class PlayerRender {
     P.swingB = sw >= 0 ? Math.sin(sw * Math.PI * 2) * 0.5 : 0;
     P.use = f & PF_USING ? 1 : 0;
     P.amp = lie > 0 || v.deadT >= 0 ? 0 : Math.min(0.8, v.moving * 0.14) * (f & PF_SNEAK ? 0.6 : 1);
-    P.walk = v.anim; P.crouch = crouch; P.fly = f & PF_FLY ? 1 : 0; P.away = f & PF_AWAY && !(f & PF_SLEEP) ? 1 : 0;
+    P.walk = v.anim; P.crouch = crouch; P.fly = f & PF_FLY ? 1 : 0; P.glide = f & PF_GLIDE ? 1 : 0; P.away = f & PF_AWAY && !(f & PF_SLEEP) ? 1 : 0;
     P.headX = lie > 0 ? 0 : Math.max(-1.2, Math.min(1.2, -pitch)) - crouch * 0.45 + P.away * 0.55;
     P.headY = lie > 0 ? 0 : Math.max(-1.1, Math.min(1.1, wrap(look - by)));
     P.idle = time + v.slot * 1.7;
-    const parts = this.model(armor), rig = rigOf(parts), J = this.joints;
+    const parts = this.model(armor, wings), rig = rigOf(parts), J = this.joints;
     let hand = -1;
     for (let i = 0; i < parts.length; i++) {
       const part = parts[i], pp = part.p, par = rig ? rig[i] : -1;
@@ -185,6 +188,16 @@ export class PlayerRender {
         case 'foreA': rx = -0.12 - P.swingA * 0.25 - P.use * 1.35; if (hand < 0) hand = i; break;
         case 'foreB': rx = -0.12 - Math.max(0, Math.sin(P.walk)) * P.amp * 0.3; break;
         case 'head': rx = P.headX; ry = P.headY; break;
+        case 'wingL':
+        case 'wingR': {
+          const sgn = part.a === 'wingL' ? 1 : -1;
+          const active = P.glide || P.fly;
+          const flap = active ? Math.sin(P.idle * 11.5) * 0.58 : Math.sin(P.idle * 1.8) * 0.05;
+          ry = sgn * (active ? -0.22 + flap * 0.65 : -0.82 + flap);
+          rz = sgn * (active ? 0.14 + flap * 0.55 : -0.14);
+          rx = active ? -0.18 : 0.08;
+          break;
+        }
       }
       mPart.makeTranslation(pp[0], pp[1], pp[2]);
       if (rx || ry || rz) { eul.set(rx, ry, rz, 'YXZ'); mRot.makeRotationFromEuler(eul); mPart.multiply(mRot); }

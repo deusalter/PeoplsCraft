@@ -66,6 +66,9 @@ export interface SimPlayer {
   riseY: number; riseTick: number;
   /** Jumps made in the air since the body last stood; each resets `fallPeak`, as the body's own does, up to the extra jumps the player has. */
   airJumps: number;
+  /** Server-tracked active mobility anti-cheat state: remaining wing flight fuel (s), whether gliding (broadcast as PF_GLIDE),
+   *  and the ticks until dash i-frames and dash cooldown expire. */
+  wingFuel: number; gliding: boolean; dashIframeTick: number; dashCdTick: number;
   /** The client has a window of any kind open. */
   uiOpen: boolean;
   /** The client says it is eating, drinking or drawing a bow (move flag bit 8); other players see the pose. */
@@ -108,7 +111,8 @@ export function newPlayer(id: string, slot: number, name: string, local: boolean
     bed: null, deathAt: null, portalReturn: {}, safe: [0, 0, 0], mail: [],
     loading: true, clientReady: false, arriving: -1, pendingBed: false, retCheck: false, tp: 0, sleeping: false, sleepAt: null, embedded: null,
     recallT: 0, hazardT: 0, fullT: 0, portalT: 0, portalArmed: true, actCredit: 0, useCredit: 0, digCredit: 0, dig: null,
-    fallPeak: 0, grounded: false, speedBudget: 0, moveSeq: 0, lastMoveTick: 0, moveOkTick: 0, riseY: 0, riseTick: -1e9, airJumps: 0, uiOpen: false, usingItem: false, swingSeq: 0, hurtTick: -1e9, rtt: 0,
+    fallPeak: 0, grounded: false, speedBudget: 0, moveSeq: 0, lastMoveTick: 0, moveOkTick: 0, riseY: 0, riseTick: -1e9, airJumps: 0,
+    wingFuel: 0, gliding: false, dashIframeTick: -1e9, dashCdTick: -1e9, uiOpen: false, usingItem: false, swingSeq: 0, hurtTick: -1e9, rtt: 0,
     ackSeq: 0, rngSeed: 0, invDirty: false, statsDirty: false, window: null, fresh: true, deadOnJoin: false, arriveMsg: '', stillT: 0, fightT: -1e9,
   };
 }
@@ -148,6 +152,11 @@ export function gainXp(sim: Sim, p: SimPlayer, n: number): void {
 export function hurtPlayer(sim: Sim, p: SimPlayer, dmg: number, fx: number, fz: number, cause: string, from: Mob | null = null, knock = 6, kind: HarmKind = 'edge'): number {
   const b = p.body, st = p.stats;
   if (p.modes.god || p.modes.creative || st.dead || !active(p)) return 0;
+  // Server-verified active dash i-frames dodge combat blows cleanly
+  if (sim.tick <= p.dashIframeTick && kind !== 'fall' && kind !== 'sun') {
+    sim.realms[p.dim].floater(b.x, b.y + 2, b.z, tx('hud:dodged'), '#9ad0ff', false);
+    return 0;
+  }
   const none = kind === 'fall' || kind === 'sun', half = kind === 'fire' || kind === 'loose';
   // docs/rpg/DESIGN.md 1.6: Brace and At the sitter cut the blow and its knock before armour
   const took = st.damage(dmg * takenMul(sim, p), sim.rnd, none, (half ? 0.5 : 1) * looseDef(p));

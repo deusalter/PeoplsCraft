@@ -44,7 +44,7 @@ export class Player extends PlayerBody {
       rr = sh * 0.05 * (this.shakeN(t3, 3) + 0.5 * this.shakeN(t3 * 2.1, 13));
     }
     cam.rotation.set(this.pitch + rp, this.yaw + ry, cb * 0.006 * amt + rr, 'YXZ');
-    const target = baseFov * (this.sprinting && this.stall < 0.25 && !this.inWater ? 1.11 : 1) * (this.flying && this.sprinting ? 1.08 : 1) * (this.headInWater ? 0.94 : 1);
+    const target = baseFov * (this.sprinting && this.stall < 0.25 && !this.inWater ? 1.11 : 1) * (this.flying && this.sprinting ? 1.08 : 1) * (this.dashT > 0 ? 1.14 : this.hook ? 1.12 : this.gliding === 2 ? 1.06 : 1) * (this.headInWater ? 0.94 : 1);
     this.fov += (target - this.fov) * Math.min(1, dt * 8);
     if (Math.abs(cam.fov - this.fov) > 0.01) { cam.fov = this.fov; cam.updateProjectionMatrix(); }
   }

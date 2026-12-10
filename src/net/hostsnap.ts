@@ -11,7 +11,7 @@ import { feederOut } from '../sim/standing';
 import { snapOrigin } from './codec';
 import { Interest } from './interest';
 import { BUF_SNAP, bossKind, FRESH_SECONDS, HURT_SECONDS, MF_ATK, MF_FLEE, MF_FRESH, MF_GROUND, MF_HURT, MF_TALK, MF_TP, PF_AWAY, PF_DEAD, PF_DIG, PF_FLY,
-  PF_GROUND, PF_HURT, PF_LOADING, PF_SLEEP, PF_SNEAK, PF_SPRINT, PF_SWING_SHIFT, PF_TP, PF_USING, PF_WATER, type S2C, SELF_DEAD, SELF_FEEDER, SELF_LOADING, SELF_SLEEPING,
+  PF_GLIDE, PF_GROUND, PF_HURT, PF_LOADING, PF_SLEEP, PF_SNEAK, PF_SPRINT, PF_SWING_SHIFT, PF_TP, PF_USING, PF_WATER, type S2C, SELF_DEAD, SELF_FEEDER, SELF_LOADING, SELF_SLEEPING,
   SNAP_EVERY, SWEEP_EVERY } from './protocol';
 import { SnapWriter } from './snapshot';
 import type { Conn } from './transport';
@@ -30,7 +30,7 @@ export function playerFlags(sim: Sim, q: SimPlayer): number {
   const b = q.body;
   return (b.onGround ? PF_GROUND : 0) | (b.sprinting ? PF_SPRINT : 0) | (b.sneaking ? PF_SNEAK : 0) | (b.flying ? PF_FLY : 0) | (b.inWater ? PF_WATER : 0)
     | (q.stats.dead ? PF_DEAD : 0) | (q.sleeping ? PF_SLEEP : 0) | (q.dig ? PF_DIG : 0) | ((q.swingSeq & 3) << PF_SWING_SHIFT)
-    | (sim.tick - q.hurtTick < HURT_TICKS ? PF_HURT : 0) | (q.loading ? PF_LOADING : 0) | (q.tp & 1 ? PF_TP : 0) | (q.usingItem ? PF_USING : 0) | (q.stalled ? PF_AWAY : 0);
+    | (sim.tick - q.hurtTick < HURT_TICKS ? PF_HURT : 0) | (q.loading ? PF_LOADING : 0) | (q.tp & 1 ? PF_TP : 0) | (q.usingItem ? PF_USING : 0) | (q.stalled ? PF_AWAY : 0) | (q.gliding ? PF_GLIDE : 0);
 }
 /** The MF_ bits of a creature, without MF_BOSS (the writer sets it with the extension). */
 export function mobFlags(m: Mob): number {

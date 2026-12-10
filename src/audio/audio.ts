@@ -158,6 +158,11 @@ export class GameAudio {
       case 'shoot': this.tone(520 * p, 0.14, 0.14 * v, 'square', 0.5); break;
       case 'horn': this.tone(147, 1.4, 0.3 * v, 'sawtooth', 1, 0, 0.2); this.tone(220, 1.4, 0.2 * v, 'sawtooth', 1, 0.15, 0.2); break;
       case 'bell': [1, 2.76, 5.4].forEach((m, i) => this.tone(196 * m, 2.2 - i * 0.5, 0.2 * v / (i + 1), 'sine')); break;
+      // active mobility artifacts: wings, dash, grapple
+      case 'wing_flap': this.burst(460 * p, 0.9, 0.22, 0.28 * v, 'lowpass', 0.45); this.tone(120 * p, 0.14, 0.12 * v, 'sine', 0.65); break;
+      case 'dash': this.burst(1600 * p, 0.8, 0.18, 0.36 * v, 'bandpass', 0.3); this.tone(180 * p, 0.16, 0.26 * v, 'triangle', 0.4); break;
+      case 'grapple_fire': this.tone(920 * p, 0.12, 0.18 * v, 'square', 1.6); this.burst(2800, 1.5, 0.14, 0.22 * v, 'bandpass', 1.4); break;
+      case 'grapple_release': this.tone(540 * p, 0.1, 0.14 * v, 'triangle', 1.5); break;
     }
   }
 
