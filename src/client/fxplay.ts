@@ -12,7 +12,7 @@ import type { World } from '../world/world';
 import { peopleLine } from './peopletext';
 import type { Session } from './session';
 
-export interface FxHost { audio: GameAudio; particles: Particles; hud: PlayHud; player: Player; world: World; ents: { mob(id: number): { x: number; y: number; z: number; h: number } | null }; onDomain?(on: boolean, x: number, y: number, z: number, yaw: number, dur?: number): void; onPedestal?(x: number, y: number, z: number, itemKey: string): void; onMoonsword?(mobId: number, phase: number, atkState: number, x: number, y: number, z: number, yaw: number, hp: number, maxHp: number): void }
+export interface FxHost { audio: GameAudio; particles: Particles; hud: PlayHud; player: Player; world: World; ents: { mob(id: number): { x: number; y: number; z: number; h: number } | null }; onDomain?(on: boolean, x: number, y: number, z: number, yaw: number, dur?: number): void; onPedestal?(x: number, y: number, z: number, itemKey: string): void; onMoonsword?(mobId: number, phase: number, atkState: number, x: number, y: number, z: number, yaw: number, hp: number, maxHp: number): void; onUlt?(kind: number, x: number, y: number, z: number, dx: number, dz: number, color: number, slot?: number): void; onRes?(charge: number): void; onStarfall?(kind: number, x: number, y: number, z: number, big: boolean): void }
 
 /** The codes the entity store plays itself: projectiles, drops, creature removals, boss marks. */
 export const ENTITY_FX: ReadonlySet<string> = new Set(['ps', 'pe', 'da', 'dn', 'dd', 'md', 'mk']);
@@ -59,6 +59,9 @@ export class FxPlay {
       case 'dm': g.onDomain?.(ev[1] !== 0, ev[2], ev[3], ev[4], ev[5], ev[6]); break;
       case 'pd': g.onPedestal?.(ev[1], ev[2], ev[3], ev[4]); break;
       case 'msw': g.onMoonsword?.(ev[1], ev[2], ev[3], ev[4], ev[5], ev[6], ev[7], ev[8], ev[9]); break;
+      case 'ult': g.onUlt?.(ev[1], ev[2], ev[3], ev[4], ev[5], ev[6], ev[7], ev[8]); break;
+      case 'res': g.onRes?.(ev[1]); break;
+      case 'sf': g.onStarfall?.(ev[1], ev[2], ev[3], ev[4], ev[5] !== 0); break;
     }
   }
 

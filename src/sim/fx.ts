@@ -52,7 +52,13 @@ export type Fx =
   /** Relic Pedestal showcase update: cell x/y/z and mounted item key ('' to clear). */
   | ['pd', number, number, number, string]
   /** Cleft-Moon Duelist 3D sword-boss sync: mobId (0 hides), phase, atkState, x, y, z, yaw, hp, maxHp. */
-  | ['msw', number, number, number, number, number, number, number, number, number];
+  | ['msw', number, number, number, number, number, number, number, number, number]
+  /** Weapon Resonance Ultimate VFX broadcast: kind (0..3), x, y, z, dirX, dirZ, colorHex, casterSlot. */
+  | ['ult', number, number, number, number, number, number, number, number?]
+  /** Local player Resonance Ultimate charge sync (0..100). */
+  | ['res', number]
+  /** Starfall Meteor Shower event: kind (0 end, 1 start, 2 star streak, 3 meteorite crash), x, y, z, big (0|1). */
+  | ['sf', number, number, number, number, number];
 
 /** Who an event is for. The host resolves it against its connections.
  *  `ps`, `pe`, `da`, `dn` and `dd` are not culled by the scope's reach: of the connections a scope names, the host tells

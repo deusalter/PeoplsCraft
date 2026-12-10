@@ -166,6 +166,16 @@ export const ARCHETYPE_LIST: readonly WeaponArchetype[] = [
     cleaveR: 5.4, cleaveMul: 0.78, cleaveMax: 6,
     wave: { proj: 'moonblade', count: 3, spread: 0.28, dmgMul: 0.62, speed: 26, loose: 5, pierce: true },
   },
+  {
+    key: 'starfall_blade',
+    cleaveR: 4.2, cleaveMul: 0.65, cleaveMax: 4,
+    wave: { proj: 'aetherbolt', count: 2, spread: 0.18, dmgMul: 0.58, speed: 34, pierce: true },
+  },
+  {
+    key: 'comet_bow',
+    fan: { count: 3, spread: 0.24, dmgMul: 0.62 },
+    homing: 12,
+  },
 ];
 
 const BY_KEY = new Map<string, WeaponArchetype>(ARCHETYPE_LIST.map((a) => [a.key, a]));

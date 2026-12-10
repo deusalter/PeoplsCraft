@@ -16,6 +16,7 @@ import type { Mob } from './mobs';
 import type { Realm } from './realm';
 import { PlayerStats } from './stats';
 import { activeSetProc, evalBastionShock } from './setBonuses';
+import { gainResonance } from './ultimates';
 import type { Sim } from './sim';
 import { goHome, sendTp } from './travel';
 import { SHOT, speedCap } from './rules';
@@ -79,6 +80,8 @@ export interface SimPlayer {
   blinkCdTick: number; haloT: number; haloDmg: number; haloColor: number; haloAcc: number;
   /** Armor set active proc cooldown tick and deterministic ranged-hit / magic-cast counters. */
   setProcCdTick: number; setHitN: number; setCastN: number;
+  /** Weapon Resonance Ultimate charge (0..100) and currently ridden 3D mount artifact key (null when dismounted). */
+  resCharge: number; mountKey: string | null;
   /** The client has a window of any kind open. */
   uiOpen: boolean;
   /** The client says it is eating, drinking or drawing a bow (move flag bit 8); other players see the pose. */
@@ -122,7 +125,7 @@ export function newPlayer(id: string, slot: number, name: string, local: boolean
     loading: true, clientReady: false, arriving: -1, pendingBed: false, retCheck: false, tp: 0, sleeping: false, sleepAt: null, embedded: null,
     recallT: 0, hazardT: 0, fullT: 0, portalT: 0, portalArmed: true, actCredit: 0, useCredit: 0, digCredit: 0, dig: null,
     fallPeak: 0, grounded: false, speedBudget: 0, moveSeq: 0, lastMoveTick: 0, moveOkTick: 0, riseY: 0, riseTick: -1e9, airJumps: 0,
-    wingFuel: 0, gliding: false, dashIframeTick: -1e9, dashCdTick: -1e9, slamCdTick: -1e9, launchTick: -1e9, comboStep: 0, comboTick: -1e9, parryTick: -1e9, parryCdTick: -1e9, blinkCdTick: -1e9, haloT: 0, haloDmg: 0, haloColor: 0x6ce8ff, haloAcc: 0, setProcCdTick: -1e9, setHitN: 0, setCastN: 0, uiOpen: false, usingItem: false, swingSeq: 0, hurtTick: -1e9, rtt: 0,
+    wingFuel: 0, gliding: false, dashIframeTick: -1e9, dashCdTick: -1e9, slamCdTick: -1e9, launchTick: -1e9, comboStep: 0, comboTick: -1e9, parryTick: -1e9, parryCdTick: -1e9, blinkCdTick: -1e9, haloT: 0, haloDmg: 0, haloColor: 0x6ce8ff, haloAcc: 0, setProcCdTick: -1e9, setHitN: 0, setCastN: 0, resCharge: 0, mountKey: null, uiOpen: false, usingItem: false, swingSeq: 0, hurtTick: -1e9, rtt: 0,
     ackSeq: 0, rngSeed: 0, invDirty: false, statsDirty: false, window: null, fresh: true, deadOnJoin: false, arriveMsg: '', stillT: 0, fightT: -1e9,
   };
 }
@@ -166,6 +169,10 @@ export function hurtPlayer(sim: Sim, p: SimPlayer, dmg: number, fx: number, fz: 
   if (sim.tick <= p.parryTick && kind !== 'fall' && kind !== 'sun') {
     p.parryTick = -1e9;
     st.mana = Math.min(st.maxMana, st.mana + st.maxMana * 0.25);
+    const rg = gainResonance(p.resCharge, 28);
+    p.resCharge = rg.next;
+    sim.sink.emit({ p: p.slot }, ['res', p.resCharge]);
+    if (rg.justReady) sim.sink.emit({ p: p.slot }, ['s', 'ult_ready', 0.9, 1]);
     p.statsDirty = true;
     const realm = sim.realms[p.dim];
     realm.floater(b.x, b.y + 2.1, b.z, tx('hud:dodged'), '#ffe27a', true);
@@ -223,6 +230,7 @@ export function hurtPlayer(sim: Sim, p: SimPlayer, dmg: number, fx: number, fz: 
 export const knockLifts = (p: SimPlayer): boolean => !oldPlanted(p.stats);
 
 export function onDeath(sim: Sim, p: SimPlayer, cause: string): void {
+  p.mountKey = null;
   const lost = Math.floor(p.inv.coins * 0.15), b = p.body, mobs = sim.realms[p.dim].mobs;
   p.deathAt = [p.dim, Math.floor(b.x), Math.floor(b.y), Math.floor(b.z)];
   p.inv.coins -= lost; p.inv.touch(); endWindow(sim, p); endDig(sim, p); wake(p);

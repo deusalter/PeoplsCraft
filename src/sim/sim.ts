@@ -35,6 +35,10 @@ import { sitMsg, stonesTick } from './stones';
 import { storesTick } from './stores';
 import { type SeamBreach, arenaTick, breachTick, haloTick, mineTick } from './arena';
 import { type MoonswordState, tickMoonsword } from './moonsword';
+import { type PendingUlt, castUltimate, tickUltimates } from './ultimates';
+import { type StarfallState, maybeAutoStarfall, tickStarfall } from './starfall';
+import { bestMountIn } from '../data/mounts';
+import { BURST } from './fx';
 
 export interface SimDeps {
   sink: Sink;
@@ -94,7 +98,7 @@ export function playerInfo(p: SimPlayer): PlayerInfo {
   let tr: string | undefined, cp: string | undefined;
   for (const k of ORBIT_TRINKETS) if (p.inv.acc.some((s) => s?.k === k)) { tr = k; break; }
   for (const k of CAPES) if (p.inv.acc.some((s) => s?.k === k)) { cp = k; break; }
-  return { slot: p.slot, name: p.name, dim: p.dim, held: p.inv.held()?.k ?? '', armor: [a[0]?.k ?? '', a[1]?.k ?? '', a[2]?.k ?? ''], level: p.stats.level, sk: p.stats.sk, bed: p.bed, ...(w ? { wings: w } : {}), ...(tr ? { trinket: tr } : {}), ...(cp ? { cape: cp } : {}) };
+  return { slot: p.slot, name: p.name, dim: p.dim, held: p.inv.held()?.k ?? '', armor: [a[0]?.k ?? '', a[1]?.k ?? '', a[2]?.k ?? ''], level: p.stats.level, sk: p.stats.sk, bed: p.bed, ...(w ? { wings: w } : {}), ...(tr ? { trinket: tr } : {}), ...(cp ? { cape: cp } : {}), ...(p.mountKey ? { mount: p.mountKey } : {}) };
 }
 /** What `stats` tells a player of itself. */
 function statsOf(sim: Sim, p: SimPlayer): S2COf<'stats'> {
@@ -124,6 +128,10 @@ export class Sim {
   breach: SeamBreach | null = null;
   /** Active Cleft-Moon Duelist sword-boss encounter, if running. */
   moonsword: MoonswordState | null = null;
+  /** Active delayed Weapon Resonance Ultimate pulses. */
+  ults: PendingUlt[] = [];
+  /** Active nighttime Starfall Meteor Shower event, if running. */
+  starfall: StarfallState | null = null;
   /** Every player in memory by record id. Never two SimPlayers for one id. */
   readonly players = new Map<string, SimPlayer>();
   readonly shared: SharedState;
@@ -277,6 +285,25 @@ export class Sim {
       case 'mark': markMsg(this, p, m); break;
       case 'unmark': unmarkMsg(this, p, m); break;
       case 'travel': travelMsg(this, p, m); break;
+      case 'ult': {
+        const u = castUltimate(this, p, m.d[0], m.d[1], m.d[2]);
+        if (u) this.ults.push(u);
+        break;
+      }
+      case 'mount': {
+        if (!m.on || p.stats.dead) { p.mountKey = null; break; }
+        const keys: string[] = [];
+        for (const s of p.inv.acc) if (s) keys.push(s.k);
+        for (const s of p.inv.slots) if (s) keys.push(s.k);
+        const best = bestMountIn(keys);
+        if (best) {
+          p.mountKey = best.key;
+          const b = p.body;
+          this.realms[p.dim].burst(BURST.puff, b.x, b.y + 0.5, b.z, 14, best.color);
+          this.realms[p.dim].sound('mount_summon', 0.85, 1, b.x, b.y + 0.5, b.z);
+        } else p.mountKey = null;
+        break;
+      }
       case 'item': onItem(this, p, m); break;
       case 'atk': onAtk(this, p, m); break;
       case 'fire': onFire(this, p, m); break;
@@ -360,6 +387,9 @@ export class Sim {
     if (this.tick % 60 === 5) statesSweep(this);
     if (this.tick % 60 === 10) arenaTick(this);
     if (this.moonsword) this.moonsword = tickMoonsword(this, this.moonsword, dt);
+    if (this.ults.length) tickUltimates(this, this.ults, dt);
+    if (this.starfall) this.starfall = tickStarfall(this, this.starfall, dt);
+    else if (this.tick % 60 === 48) this.starfall = maybeAutoStarfall(this, this.starfall);
     if (this.tick % 6 === 3) { mineTick(this); haloTick(this, dt * 6); breachTick(this, dt * 6); }
     this.elders.prefetch();
     if (this.tick % 60 === 20) this.elders.tick();

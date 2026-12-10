@@ -31,8 +31,12 @@ import { BeaconView } from './render/beaconView';
 import { HaloView } from './render/haloView';
 import { DomainShift } from './render/domainShift';
 import { MoonswordView } from './render/moonswordView';
+import { MountView } from './render/mountView';
+import { StarfallView } from './render/starfallView';
+import { UltView, type UltKind } from './render/ultView';
 import { SlashArcs } from './render/slashArc';
 import { PedestalView } from './render/pedestalView';
+import { bestMountIn } from './data/mounts';
 import { UPDRAFT_COLOR } from './data/mobility';
 import { Icons } from './render/icons';
 import { ItemModels } from './render/itemModel';
@@ -99,7 +103,8 @@ export class Game {
   readonly player = new Player(); readonly interact: Interact; readonly debug: DebugOverlay; climate: Climate;
   readonly session: Session; readonly invc: InvClient; readonly blocks: BlockClient; readonly combat: Combat; readonly fx: FxPlay;
   readonly particles = new Particles(); readonly boxes = new BoxBatch(); readonly grappleView = new GrappleView(); readonly afterimages = new AfterimageView(); readonly beacons = new BeaconView(); readonly haloView = new HaloView(); readonly audio = new GameAudio();
-  readonly domainShift: DomainShift; readonly moonswordView: MoonswordView; readonly slashArcs: SlashArcs; readonly pedestals: PedestalView;
+  readonly domainShift: DomainShift; readonly moonswordView: MoonswordView; readonly ultView: UltView; readonly mountView: MountView; readonly starfallView: StarfallView; readonly slashArcs: SlashArcs; readonly pedestals: PedestalView;
+  resCharge = 0;
   readonly ents: EntityStore;
   /** The mirrors of step 5 state (docs/rpg/DESIGN.md 0.7). */
   readonly rpg = new RpgMirror();
@@ -181,6 +186,9 @@ export class Game {
     this.icons = new Icons(this.gfx.atlas); this.models = new ItemModels(this.gfx.atlas, this.icons);
     this.domainShift = new DomainShift(this.gfx.scene);
     this.moonswordView = new MoonswordView(this.gfx.scene);
+    this.ultView = new UltView(this.gfx.scene);
+    this.mountView = new MountView(this.gfx.scene);
+    this.starfallView = new StarfallView(this.gfx.scene);
     this.slashArcs = new SlashArcs(this.gfx.scene);
     this.pedestals = new PedestalView(this.models);
     this.pool = cfg.pool;
@@ -222,6 +230,12 @@ export class Game {
       },
       onPedestal: (x, y, z, k) => { this.pedestals.set(this.dim, x, y, z, k); },
       onMoonsword: (mobId, phase, atkState, x, y, z, yaw, hp, maxHp) => { this.moonswordView.sync(mobId > 0, mobId, phase, atkState, x, y, z, yaw, hp, maxHp); },
+      onUlt: (kind, x, y, z, dx, dz, color, slot) => {
+        const k = Math.max(0, Math.min(3, kind)) as UltKind;
+        this.ultView.trigger(k, x, y, z, dx, dz, color, slot === undefined ? true : slot === this.slot);
+      },
+      onRes: (charge) => { this.resCharge = charge; },
+      onStarfall: (kind, x, y, z, big) => { this.starfallView.onEvent(kind, x, y, z, big); },
     }); this.fx.connect(s);
     this.blocks = new BlockClient({
       vox: this.world.vox, session: s, inv: this.invc, bodies: this.ents, me: this.invc, body: this.player, autoTool: () => cfg.settings.autoTool, loose: (x, y, z) => this.rpg.isLoose(x, y, z),
@@ -316,6 +330,7 @@ export class Game {
     this.flags = new Set(m.flags); this.gfx.atlas.setBroken(this.flags.has(BROKEN_FLAG)); this.clock = m.clock; this.quest = m.quest; this.event = m.event; this.worldSpawn = m.spawn; this.dim = m.dim;
     this.pedestals.setAll(m.pedestals ?? [], m.dim);
     this.moonswordView.sync(false, 0, 1, 0, 0, 0, 0, 0, 0, 0);
+    this.resCharge = 0; p.mount = null;
     if (this.win.open) this.win.ended();
     this.climate = new Climate(m.world.seed);
     this.world.seed = m.world.seed; this.world.gen = m.world.gen;
@@ -336,6 +351,7 @@ export class Game {
       this.pedestals.setDim(m.dim);
       this.domainShift.endDomain();
       this.moonswordView.sync(false, 0, 1, 0, 0, 0, 0, 0, 0, 0);
+    this.resCharge = 0; p.mount = null;
       this.world.setDim(m.dim, DIMS[m.dim].hasSky); this.world.setView(cfg.settings.gfx.renderDist, DIMS[m.dim].fogScale);
       this.portalT = 0; this.portalArmed = false; this.portalA = 0; this.portalGold = false; this.hud.setPortal(0, false);
     }
@@ -474,6 +490,27 @@ export class Game {
     if (inp.wheel) sel = (((sel + inp.wheel) % 9) + 9) % 9;
     if (sel !== inv.sel) invc.setSel(sel);
     if (inp.hit('KeyH') && inp.locked) this.combat.quickHeal();
+    if (inp.hit('KeyR') && inp.locked && !st.dead && (this.resCharge >= 100 || invc.modes.creative)) {
+      const d = p.dir(this.v);
+      s.send({ t: 'ult', d: [d.x, d.y, d.z] });
+    }
+    if (inp.hit('KeyZ') && inp.locked && !st.dead) {
+      if (p.mount) {
+        p.mount = null;
+        s.send({ t: 'mount', on: false });
+      } else {
+        const keys: string[] = [];
+        for (const sl of inv.acc) if (sl) keys.push(sl.k);
+        for (const sl of inv.slots) if (sl) keys.push(sl.k);
+        const best = bestMountIn(keys);
+        if (best) {
+          p.mount = best;
+          s.send({ t: 'mount', on: true });
+          this.audio.play('mount_summon', 0.85, 1);
+        }
+      }
+    }
+    if (st.dead && p.mount) p.mount = null;
     if (inp.hit('KeyQ')) invc.send({ o: 'dropHeld', all: inp.down('ControlLeft') || inp.down('ControlRight') });
     // the body and the hand read derived stats below: fold in what the keys above and the host's last word changed
     st.sync(inv);
@@ -731,10 +768,17 @@ export class Game {
       this.domainShift.update(dt, this.time, { x: p.ex, y: p.ey, z: p.ez }, activeBoss ? { id: activeBoss.id, key: activeBoss.def.key, hp: activeBoss.hp, maxHp: activeBoss.maxHp, x: activeBoss.x, y: activeBoss.y, z: activeBoss.z } : null, this.audio);
       const msMob = this.moonswordView.active ? this.ents.mob(this.moonswordView.mobId) : null;
       this.moonswordView.update(dt, this.time, msMob ? { x: msMob.x, y: msMob.y, z: msMob.z, yaw: msMob.yaw } : null);
+      this.ultView.update(dt, this.time);
+      this.starfallView.update(dt, this.time, { x: p.ex, y: p.ey, z: p.ez });
+      this.mountView.update(dt, this.time, p.mount?.key ?? null, p.ex, p.ey - p.eye, p.ez, p.yaw, p.vx, p.vy, p.vz, p.onGround, true);
+      if (p.mount && p.hspeed > 4.5 && Math.random() < dt * 20) {
+        this.particles.spawn(p.x + (Math.random() - 0.5) * 0.5, p.y + 0.18, p.z + (Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 1.2, 0.5 + Math.random() * 1.1, (Math.random() - 0.5) * 1.2, 0.32, 0.11, p.mount.wakeColor, 0.9, 2);
+      }
       this.slashArcs.update(dt);
       this.pedestals.update(this.time);
     }
     const cine = this.domainShift.applyCamera(this.gfx.camera, { x: p.ex, y: p.ey, z: p.ez }, p.yaw, p.pitch, this.cfg.settings.gfx.fov);
+    const ultFx = !cine ? this.ultView.applyCamera(this.gfx.camera, this.cfg.settings.gfx.fov) : null;
     this.interact.aim(this.blocks.reach(), inp.locked && !this.stats.dead && !cine);
     this.audio.lx = p.x; this.audio.ly = p.y + p.eye; this.audio.lz = p.z;
     this.updateEnv(dt);
@@ -742,6 +786,10 @@ export class Game {
     this.gfx.update(this.time, this.env, this.gfx.camera.position);
     this.gfx.flash = 0;
     this.gfx.applyDomainOverride(this.domainShift.getAtmosphere());
+    if (ultFx) {
+      if (ultFx.letterbox > this.gfx.letterbox) this.gfx.letterbox = ultFx.letterbox;
+      if (ultFx.flash > this.gfx.flash) this.gfx.flash = ultFx.flash;
+    }
     this.world.setCull(this.gfx.camera.position.x, this.gfx.camera.position.z);
     if (!this.still) this.particles.update(dt, this.world);
     this.grappleView.update(dt, p.ex, p.ey - p.eye, p.ez, p.yaw, p.hook, p.grapple);

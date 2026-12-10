@@ -6,6 +6,7 @@ import { BODY_Y_MAX, BODY_Y_MIN, MV_DASH, MV_FLY, MV_GLIDE, MV_HOOK, MV_JUMPED, 
 import { decodeMove } from '../net/snapshot';
 import { B, T_LIQH, T_LIQUID } from '../data/blocks';
 import { item } from '../data/items';
+import { mountOf } from '../data/mounts';
 import { JUMP_V } from './body';
 import { STEP } from './clock';
 import { BURST } from './fx';
@@ -81,7 +82,8 @@ export function handleMove(sim: Sim, p: SimPlayer, buf: DataView | ArrayBuffer):
       p.parryCdTick = tick + 66;
     }
   }
-  const baseMs = maxSpeed(st, canFly);
+  const mount = mountOf(p.mountKey);
+  const baseMs = maxSpeed(st, canFly) * (mount ? mount.speedMul : 1);
   const ms = hooking ? Math.max(baseMs, grapple.pullSpeed * 1.15) : dashing && tick <= p.dashIframeTick ? Math.max(baseMs, dash.speed * 1.1) : baseMs;
   const cap = Math.max(speedCap(st, canFly), ms * 1.875);
   if (p.speedBudget < cap) p.speedBudget = Math.min(cap, p.speedBudget + ms * 1.25 * dtSec);
@@ -112,9 +114,11 @@ export function handleMove(sim: Sim, p: SimPlayer, buf: DataView | ArrayBuffer):
   const wingClimb = gliding && p.wingFuel > 0 && (y - b.y) <= wing.maxVy * dtSec + 2.2;
   const hookClimb = hooking && (y - b.y) <= grapple.pullSpeed * dtSec + 2.5;
   const padLaunch = tick <= p.launchTick && (y - b.y) <= 18 * dtSec + 2.5;
-  const free = flying || liquid || wingClimb || hookClimb || padLaunch;
+  const skim = !!mount?.skimLiquids && (liquid || liquidAt(realm, x, y - 0.25, z) > 0);
+  const free = flying || liquid || skim || wingClimb || hookClimb || padLaunch;
   // the move that takes a new base because the old one has run out is held to the old one like any other
-  if (!free && y - p.riseY > JUMP_V * Math.sqrt(1 + st.d.jump) + 2 + (hurt ? KNOCK_RISE : 0)) return fail('rise');
+  const jumpScale = Math.sqrt(1 + st.d.jump) * (mount ? Math.sqrt(mount.jumpMul) : 1);
+  if (!free && y - p.riseY > JUMP_V * jumpScale + 2 + (hurt ? KNOCK_RISE : 0)) return fail('rise');
   const newBase = free || y <= p.riseY || tick - p.riseTick > RISE_TICKS;
   // 4. space, where the host holds the blocks; a move into a chunk it does not hold is taken as it comes
   let freeThere = false;
@@ -170,7 +174,7 @@ export function handleMove(sim: Sim, p: SimPlayer, buf: DataView | ArrayBuffer):
       realm.sound('slam', 0.9, 0.9 + wing.tier * 0.05, x, y, z);
       sim.sink.emit({ p: p.slot }, ['k', 0.42]);
     }
-    if (!wasGrounded && landed > 3.6 && !st.d.noFall && !p.modes.creative) {
+    if (!wasGrounded && landed > 3.6 && !st.d.noFall && !mount?.noFallDmg && !p.modes.creative) {
       st.hurtT = 0;
       const took = st.damage((landed - 3) * 5.5, sim.rnd, true);
       if (took > 0) {
@@ -180,6 +184,19 @@ export function handleMove(sim: Sim, p: SimPlayer, buf: DataView | ArrayBuffer):
       }
     }
   } else if (y > p.fallPeak) p.fallPeak = y;
+  // Mount trample: sprinting on a ridden mount bowls over nearby small non-boss hostiles
+  if (mount && mount.trampleDmg > 0 && (m.flags & MV_SPRINT) !== 0 && dist > 0.2) {
+    const mobs = realm.mobs;
+    for (let i = 0; i < mobs.hi; i++) {
+      const q = mobs.list[i];
+      if (!q.active || !q.def.hostile || q.boss || q.hurt > 0) continue;
+      const qx = q.x - x, qz = q.z - z;
+      if (Math.hypot(qx, q.y - y, qz) <= 1.65) {
+        mobs.hurt(q, mount.trampleDmg, qx || 0.1, qz, 7.5, false, p, null, 'weight');
+        realm.burst(BURST.puff, q.x, q.y + 0.5, q.z, 8, mount.wakeColor);
+      }
+    }
+  }
   // 8.
   if (grounded && !p.embedded) { p.safe[0] = x; p.safe[1] = y; p.safe[2] = z; }
   return 'ok';

@@ -158,7 +158,9 @@ export interface PlayerInfo { slot: number; name: string; dim: number; held: str
   /** Equipped apex orbiting trinket key (`sovereign_light`, `prism_core`, `house_ward_charm`, `ash_pyre_charm`). */
   trinket?: string;
   /** Equipped flowing 3D cape key (`shadow_cloak`, `eclipse_veil`, `prism_blink`, `house_ward_charm`). */
-  cape?: string }
+  cape?: string;
+  /** Currently ridden 3D mount artifact key, omitted when dismounted. */
+  mount?: string }
 /** The step 5 state a client mirrors (docs/rpg/DESIGN.md 0.7), as `welcome` carries it and each message renews it. */
 export type AskWire = [a: number, t: number, st: number, dim: number, x: number, z: number, item: string, need: number, coins: number];
 export type KnownWire = [Record<string, string>, Record<string, string>, Record<string, string>];
@@ -228,6 +230,10 @@ export type C2S =
   | { t: 'unmark'; id: number }
   /** Travel to the near end with a Recall Stone from the pack (10.5). */
   | { t: 'travel' }
+  /** Unleash a charged Weapon Resonance Ultimate (`KeyR`) along look vector `d`. */
+  | { t: 'ult'; d: Vec3 }
+  /** Toggle riding the best equipped/carried mount artifact (`KeyM`). */
+  | { t: 'mount'; on: boolean }
   | { t: 'bye' }
   /** Manual clock, local transports: run `n` steps. */
   | { t: 'step'; n: number }

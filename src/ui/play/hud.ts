@@ -42,6 +42,7 @@ export interface HudGame extends PlayGame {
   readonly world: PlayGame['world'] & Parameters<typeof pingAt>[0];
   readonly player: PlayGame['player'];
   readonly paused: boolean;
+  readonly resCharge?: number;
   readonly cfg: { readonly settings: { readonly coords: boolean } };
 }
 
@@ -362,7 +363,7 @@ export class PlayHud {
       this.social.rosterRev, this.social.chatRev, g.rpg.rev.held, g.rpg.rev.asks, g.rpg.rev.ps, g.rpg.rev.elders, g.rpg.rev.stones, g.quests.tracker().key, g.quests.tracker().have,
       this.nameT > 0, this.savedT > 0, this.hitT > 0, this.crit, Math.ceil(this.blowT / 0.15), Math.ceil(this.gate.a * 3), this.gate.gold, this.sightText ?? '', this.prompt ?? '',
       this.targetSig(), st.dead, this.visible, !!this.host.window, JSON.stringify(this.host.windowRect()), this.chat.isOpen, this.roster.shown, this.marksSig, Math.floor(this.now), this.seen.size,
-      p.wing ? Math.round((p.wingFuel / Math.max(0.1, p.wing.time)) * 20) : -1, p.dash && p.dashCd > 0 ? Math.round((1 - p.dashCd / p.dash.cd) * 16) : -1, p.gliding,
+      p.wing ? Math.round((p.wingFuel / Math.max(0.1, p.wing.time)) * 20) : -1, p.dash && p.dashCd > 0 ? Math.round((1 - p.dashCd / p.dash.cd) * 16) : -1, p.gliding, Math.round((g.resCharge ?? 0) / 5),
     ].join('|');
   }
 
@@ -518,7 +519,9 @@ export class PlayHud {
     const p = this.g.player;
     const wing = p.wing && (!p.onGround || p.wingFuel < p.wing.time - 0.02) ? Math.max(0, Math.min(1, p.wingFuel / p.wing.time)) : null;
     const dash = p.dash && p.dashCd > 0.02 ? Math.max(0, Math.min(1, 1 - p.dashCd / p.dash.cd)) : null;
-    return wing !== null || dash !== null ? { wing, dash } : null;
+    const rc = this.g.resCharge ?? 0;
+    const res = rc > 0 ? Math.max(0, Math.min(1, rc / 100)) : null;
+    return wing !== null || dash !== null || res !== null ? { wing, dash, res } : null;
   }
 
   private held(): { text: string; c: Colour } | null {

@@ -30,6 +30,7 @@ import { turnLine } from './turn';
 import { altarUse, baitRefused } from './stones';
 import { pedestalBroken, pylonBroken, pylonPlaced, useBlink, usePedestal, usePylon, useSeamBeacon, useWhetstone } from './arena';
 import { activeSetProc, evalAstralSiphon, evalBastionShock, evalGaleSurge, evalPackBlitz } from './setBonuses';
+import { gainResonance } from './ultimates';
 import { oreExtra, placeReach } from './skills';
 import { keepAmmo, meleeAfter, meleeBlow, minionFormed, overdrive, pitch, shotMods, skillMult } from './skills';
 import { weaponHarm } from '../data/harm';
@@ -524,6 +525,10 @@ export function attack(sim: Sim, p: SimPlayer, mobId: number, dx: number, dz: nu
     }
   }
   sim.sink.emit({ p: p.slot }, ['h', crit]); sim.sink.emit({ p: p.slot }, ['k', crit ? 0.22 : 0.12]);
+  const rg = gainResonance(p.resCharge, finisher ? 20 : 12);
+  p.resCharge = rg.next;
+  sim.sink.emit({ p: p.slot }, ['res', p.resCharge]);
+  if (rg.justReady) sim.sink.emit({ p: p.slot }, ['s', 'ult_ready', 0.9, 1]);
   st.exhaustion += 0.03;
   return true;
 }
@@ -585,6 +590,10 @@ export function fire(sim: Sim, p: SimPlayer, ox: number, oy: number, oz: number,
       }
     }
     sim.sink.emit(others, ['s', 'bow', 1, arch?.boomerang ? 1.35 : 1, ox, oy, oz]);
+    const rg = gainResonance(p.resCharge, 10);
+    p.resCharge = rg.next;
+    sim.sink.emit({ p: p.slot }, ['res', p.resCharge]);
+    if (rg.justReady) sim.sink.emit({ p: p.slot }, ['s', 'ult_ready', 0.9, 1]);
     p.swingSeq++;
     return 1;
   }
@@ -633,6 +642,10 @@ export function fire(sim: Sim, p: SimPlayer, ox: number, oy: number, oz: number,
     if (m) { m.minionDmg = wpn.dmg; m.owner = p.id; minionFormed(p, m, !mine.some((q) => q.fed)); sim.codex.formed(m); sim.sink.emit({ p: p.slot }, ['s', 'summon', 1, 1]); w.burst(BURST.puff, m.x, m.y + 0.3, m.z, 14, m.def.parts[0].c); }
   }
   p.swingSeq++;
+  const rgM = gainResonance(p.resCharge, 10);
+  p.resCharge = rgM.next;
+  sim.sink.emit({ p: p.slot }, ['res', p.resCharge]);
+  if (rgM.justReady) sim.sink.emit({ p: p.slot }, ['s', 'ult_ready', 0.9, 1]);
   return 1;
 }
 

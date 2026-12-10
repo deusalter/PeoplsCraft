@@ -98,6 +98,8 @@ const CHECKS = new Map<string, (m: Rec) => boolean>([
   ['mark', (m) => fields(m, 5) && int(m.d, 0, 2) && int(m.x, -XZ_MAX, XZ_MAX) && int(m.z, -XZ_MAX, XZ_MAX) && int(m.i, 0, 7)],
   ['unmark', (m) => fields(m, 2) && int(m.id, 1, 32)],
   ['travel', (m) => fields(m, 1)],
+  ['ult', (m) => fields(m, 2) && dir(m.d)],
+  ['mount', (m) => fields(m, 2) && bool(m.on)],
   ['bye', (m) => fields(m, 1)],
   ['step', (m) => fields(m, 2) && int(m.n, 1, STEP_MAX)],
   ['pause', (m) => fields(m, 2) && bool(m.on)],

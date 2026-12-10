@@ -104,6 +104,7 @@ mat('cairn_heart', 'Nihān Remains', 'gem', 0xffd27a, undefined, 6);
 mat('seam_essence', 'Seam Essence', 'gem', 0x5ab8ff, 0xc07bff, 4);
 // found in old stores (docs/world/play/plan.md A.2)
 mat('pot_crystal', 'Crystal Jar', 'jar', 0x4f86f6, 0xa8623c, 2);
+mat('star_shard', 'Fallen Star Shard', 'gem', 0x6ce8ff, 0xffe27a, 4);
 // the raw remains of the nine older animals (docs/rpg/DESIGN.md 8.3), and what a held night leaves in a great stone (11.3);
 // part 1 adds them with no source, so the benches and fitted stones can take them before the animals and stones come
 mat('elder_shade_remains', 'Mahatam Remains', 'orb', 0x3a2e5a, 0x120c20, 3);
@@ -213,6 +214,10 @@ acc('ash_pyre_charm', 'Cinder-Glass Brand', 'sigil', 0xff7a2a, 0xffe06a, 4, { dm
 acc('vampire_fang', 'Blood-Thorn Ring', 'ring', 0xd8344a, 0x4a101c, 4, { crit: 0.08 });
 acc('berserk_heart', 'Frenzy Heart-Stone', 'gem', 0xff5f8a, 0xffd27a, 5, { atkSpeed: 0.1 });
 acc('blink_shard', 'Rift-Step Prism', 'gem', 0xf6a0f0, 0x5ab8ff, 6, { speed: 0.06 }); L[L.length - 1].use = 'blink';
+// rideable 3D mount artifacts (`KeyM`)
+acc('ash_hound_whistle', 'Cinder Hound Whistle', 'whistle', 0xff7a2a, 0x2e221e, 3, { speed: 0.06 });
+acc('cloud_strider_bridle', 'Sky-Strider Bridle', 'charm', 0x6ce8ff, 0xf4f0ff, 4, { speed: 0.08, noFall: 1 });
+acc('astral_hoverboard', 'Sundered Skiff', 'shield', 0xff5ce0, 0x6ce8ff, 6, { speed: 0.12, noFall: 1 });
 
 // ---- generated gear ----
 const TOOL: [string, ToolKind, string, number][] = [['pickaxe', 'pick', 'Pick', 0.5], ['axe', 'axe', 'Axe', 0.75], ['shovel', 'shovel', 'Shovel', 0.4]];
@@ -272,6 +277,8 @@ add('splitter_glaive', 'Shatter-Moon Glaive', { t: 'chakram', a: 0xc07bff, b: 0x
 add('ember_flail', 'Cinder-Chain Meteor', { t: 'chakram', a: 0xff7a2a, b: 0xffe06a, c: 0xffffff }, { stack: 1, rarity: 4, tier: 5, weapon: { style: 'ranged', dmg: 38, rate: 1.4, knock: 6, proj: 'sandball', ammo: false, projSpeed: 24 } });
 add('void_harpoon', 'Abyssal Harpoon', { t: 'crossbow', a: 0x4fe6e0, b: 0x2a3a5a, c: 0xffffff }, { stack: 1, rarity: 4, tier: 6, weapon: { style: 'ranged', dmg: 42, rate: 1.65, knock: 1, proj: 'prismray', ammo: false, projSpeed: 48 } });
 add('eclipse_cleaver', 'Cleft-Moon Greatsword', { t: 'greatsword', a: 0xff5ce0, b: 0x1b1526, c: 0xfff0d0 }, { stack: 1, rarity: 6, tier: 10, weapon: { style: 'melee', dmg: 118, rate: 2.2, knock: 9.5, reach: 5.4 } });
+add('starfall_blade', 'Starfall Comet-Blade', { t: 'greatsword', a: 0x6ce8ff, b: 0xffe27a, c: 0xffffff }, { stack: 1, rarity: 5, tier: 8, weapon: { style: 'melee', dmg: 68, rate: 2.35, knock: 6.5, reach: 4.8 } });
+add('comet_bow', 'Astral Comet Bow', { t: 'greatbow', a: 0x6ce8ff, b: 0xffd27a, c: 0xffffff }, { stack: 1, rarity: 5, tier: 8, weapon: { style: 'ranged', dmg: 56, rate: 1.85, knock: 4, proj: 'aetherbolt', ammo: true, projSpeed: 54 } });
 // found at the foot of a shaft (docs/world/play/plan.md A.2)
 add('cutter_saw', 'Steel Saw', { t: 'saw', a: 0xc8ccd4, b: 0x6a4a2a }, {
   stack: 1, rarity: 2, tool: { kind: 'axe', speed: 30, power: 1 }, weapon: { style: 'melee', dmg: 5, rate: 1.8, knock: 3 } });

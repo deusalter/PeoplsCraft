@@ -190,6 +190,45 @@ export class GameAudio {
         this.burst(3200, 0.9, 0.55, 0.22 * v, 'highpass', 0.35);
         this.tone(120, 0.7, 0.22 * v, 'sine', 0.4, 0.05);
         break;
+      // Weapon Resonance Ultimates, Rideable Mounts, & Starfall Meteor Showers
+      case 'ult_ready':
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone(f, 0.45, 0.1 * v, 'sine', 1.02, i * 0.05));
+        break;
+      case 'ult_judgment':
+        this.burst(3800, 1.0, 0.2, 0.45 * v, 'highpass', 0.15);
+        this.tone(1800, 0.18, 0.24 * v, 'sawtooth', 0.16);
+        this.tone(82, 0.85, 0.5 * v, 'sine', 0.45, 0.38, 0.01);
+        this.burst(420, 0.7, 0.65, 0.48 * v, 'lowpass', 0.28, 0.38);
+        break;
+      case 'ult_starfall':
+        for (let i = 0; i < 5; i++) this.tone((1400 + i * 220) * p, 0.32, 0.12 * v, 'triangle', 0.42, i * 0.09);
+        this.burst(2800, 0.8, 0.5, 0.26 * v, 'bandpass', 0.5, 0.05);
+        break;
+      case 'ult_singularity':
+        this.tone(90, 0.72, 0.38 * v, 'sine', 0.45, 0, 0.12);
+        this.tone(240, 0.68, 0.2 * v, 'triangle', 2.4, 0, 0.18);
+        this.tone(58, 0.95, 0.55 * v, 'sine', 0.35, 0.7, 0.01);
+        this.burst(320, 0.6, 0.85, 0.52 * v, 'lowpass', 0.25, 0.7);
+        break;
+      case 'ult_stampede':
+        this.tone(196, 0.9, 0.32 * v, 'sawtooth', 1.25, 0, 0.1);
+        this.tone(293.66, 0.9, 0.24 * v, 'triangle', 1.25, 0.08, 0.1);
+        [587.33, 880].forEach((f, i) => this.tone(f, 0.8, 0.12 * v, 'sine', 1.05, 0.16 + i * 0.08));
+        break;
+      case 'mount_summon':
+        this.tone(360 * p, 0.18, 0.2 * v, 'triangle', 1.85);
+        this.tone(540 * p, 0.24, 0.16 * v, 'sine', 1.5, 0.06);
+        this.burst(1800, 1.2, 0.16, 0.18 * v, 'bandpass', 1.6);
+        break;
+      case 'meteor_whistle':
+        this.tone(1600 * p, 0.75, 0.16 * v, 'sine', 0.22);
+        this.burst(2200, 1.4, 0.7, 0.18 * v, 'bandpass', 0.28);
+        break;
+      case 'meteor_impact':
+        this.tone(68, 0.9, 0.52 * v, 'sine', 0.38);
+        this.burst(260, 0.6, 0.85, 0.48 * v, 'lowpass', 0.24);
+        [1046, 1568].forEach((f, i) => this.tone(f, 0.9, 0.09 * v, 'sine', 0.98, 0.04 + i * 0.05));
+        break;
     }
   }
 

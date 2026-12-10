@@ -3,6 +3,7 @@
 import { clamp } from '../core/noise';
 import { B, T_LIQH, T_LIQUID } from '../data/blocks';
 import type { DashSpec, GrappleSpec, WingSpec } from '../data/mobility';
+import type { MountDef } from '../data/mounts';
 import { Body, boxFree, liquidAt, moveBody, newRayHit, raycast } from './physics';
 import type { VoxelRead } from './voxels';
 
@@ -26,6 +27,8 @@ export class PlayerBody implements Body {
   wing: WingSpec | null = null;
   dash: DashSpec | null = null;
   grapple: GrappleSpec | null = null;
+  /** Currently ridden 3D mount artifact spec (`KeyM`), or null when on foot. */
+  mount: MountDef | null = null;
   /** Wing flight fuel left (seconds), 0 = none / 1 = slow-fall glide / 2 = active flapping, flap pulse counter. */
   wingFuel = 0; gliding: 0 | 1 | 2 = 0; flapN = 0; private flapT = 0;
   /** Active dash burst timer, cooldown, direction, and single-tick edge flag. */
@@ -213,18 +216,21 @@ export class PlayerBody implements Body {
       }
     }
 
-    const wing = this.wing;
-    const speed = (fluid ? (this.sprinting ? 3.1 : 2.3) : this.sneaking ? SNEAK : this.sprinting ? SPRINT : WALK) * this.moveMult * (this.gliding > 0 && wing ? (this.gliding === 2 ? wing.horizMul : 1 + (wing.horizMul - 1) * 0.65) : 1);
+    const wing = this.wing, mount = this.mount;
+    const skim = !!mount?.skimLiquids && (this.inWater || this.inLava || liquidAt(w, this.x, this.y - 0.15, this.z) > 0);
+    const effFluid = fluid && !skim;
+    const speed = (effFluid ? (this.sprinting ? 3.1 : 2.3) : this.sneaking ? SNEAK : this.sprinting ? SPRINT : WALK) * this.moveMult * (mount ? mount.speedMul : 1) * (this.gliding > 0 && wing ? (this.gliding === 2 ? wing.horizMul : 1 + (wing.horizMul - 1) * 0.65) : 1);
+    const mountJump = mount ? Math.sqrt(mount.jumpMul) : 1;
     // air control is strong from a standstill (so a hop onto a ledge you are pressed against carries you over it)
     // and falls back to the old gentle rate at full speed, which leaves running jumps on their arc
     const air = (this.gliding > 0 ? 7.5 : 3.2) + 7 * Math.max(0, 1 - Math.hypot(this.vx, this.vz) / Math.max(0.1, speed));
-    const accel = fluid ? 5 : this.onGround ? (wl > 0 ? 15 : 13) : wl > 0 ? air : 0.6;
+    const accel = effFluid ? 5 : this.onGround || skim ? (wl > 0 ? 15 : 13) : wl > 0 ? air : 0.6;
     const k = Math.min(1, accel * dt);
     if (this.dashT > 0 && this.dash) {
       this.dashT = Math.max(0, this.dashT - dt);
       this.slideT = 0;
       this.vx = this.dashDx * this.dash.speed; this.vz = this.dashDz * this.dash.speed;
-    } else if (this.slideT > 0 && !fluid) {
+    } else if (this.slideT > 0 && !effFluid) {
       this.slideT = Math.max(0, this.slideT - dt);
       const slideSp = 7.2 * this.moveMult * (0.68 + 0.32 * (this.slideT / 0.48));
       this.vx = this.slideDx * slideSp; this.vz = this.slideDz * slideSp;
@@ -235,8 +241,8 @@ export class PlayerBody implements Body {
     }
 
     if (this.jumpCd > 0) this.jumpCd -= dt;
-    if (this.onGround || fluid) {
-      this.jumpsLeft = this.extraJumps;
+    if (this.onGround || effFluid || skim) {
+      this.jumpsLeft = this.extraJumps + (mount ? mount.extraJumps : 0);
       this.wingFuel = wing ? wing.time : 0;
       this.gliding = 0; this.flapT = 0;
     } else if (!wing) {
@@ -244,7 +250,15 @@ export class PlayerBody implements Body {
     } else if (this.wingFuel > wing.time) {
       this.wingFuel = wing.time;
     }
-    if (fluid) {
+    if (skim) {
+      // Astral Hoverboard skims effortlessly across water and lava surfaces
+      this.coyote = 0.1; this.fallPeak = this.y;
+      if (this.vy < 0) this.vy = 0;
+      if (this.inWater || this.inLava) this.vy = Math.max(this.vy, 2.2);
+      if (jump && this.jumpCd <= 0) {
+        this.vy = JUMP_V * this.jumpMult * mountJump; this.jumpCd = 0.14; this.onGround = false; this.coyote = 0; this.jumpBuf = 0; this.jumps++;
+      }
+    } else if (effFluid) {
       this.coyote = 0;
       if (!this.wasFluid && this.vy < -6) this.vy *= 0.35;            // breaking the surface sheds most of a fall
       if (this.hop > 0) { this.hop -= dt; this.vy -= GRAVITY * dt; }  // committed hop out of the water: plain ballistics
@@ -283,7 +297,7 @@ export class PlayerBody implements Body {
       // coyote time: the ground still counts for a moment after walking off an edge
       this.coyote = this.onGround ? 0.1 : Math.max(0, this.coyote - dt);
       let auto = false;
-      if (this.autoJump && !jump && this.onGround && this.hitH && wl > 0 && !this.sneaking && this.jumpCd <= 0) {
+      if ((this.autoJump || !!mount) && !jump && this.onGround && this.hitH && wl > 0 && !this.sneaking && this.jumpCd <= 0) {
         // something at foot level ahead, room to stand one block up on it, and headroom above us
         const ax = this.x + wx * 0.45, az = this.z + wz * 0.45, hw = this.hw;
         auto = !boxFree(w, ax - hw, this.y + 0.05, az - hw, ax + hw, this.y + 1, az + hw)
@@ -293,12 +307,12 @@ export class PlayerBody implements Body {
       if ((jump || auto || this.jumpBuf > 0) && this.coyote > 0 && this.jumpCd <= 0) {
         const wasSliding = this.slideT > 0;
         this.slideT = 0;
-        this.vy = JUMP_V * this.jumpMult; this.jumpCd = 0.12; this.onGround = false; this.coyote = 0; this.jumpBuf = 0; this.jumps++;
+        this.vy = JUMP_V * this.jumpMult * mountJump; this.jumpCd = 0.12; this.onGround = false; this.coyote = 0; this.jumpBuf = 0; this.jumps++;
         if (wasSliding) { this.vx += this.slideDx * 1.4; this.vz += this.slideDz * 1.4; }
         else if (this.sprinting && !auto) { this.vx += wx * 1.2; this.vz += wz * 1.2; }
         this.gliding = 0;
       } else if (tap && !this.onGround && this.jumpsLeft > 0 && this.vy < 6) {
-        this.vy = JUMP_V * 0.92 * this.jumpMult; this.jumpsLeft--; this.fallPeak = this.y; this.jumpBuf = 0; this.jumps++;
+        this.vy = JUMP_V * 0.92 * this.jumpMult * mountJump; this.jumpsLeft--; this.fallPeak = this.y; this.jumpBuf = 0; this.jumps++;
         this.gliding = 0;
       } else if (this.diving) {
         this.gliding = 0;

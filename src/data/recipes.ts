@@ -157,6 +157,11 @@ loose('berserk_heart', 1, 'tinker', ['seam_essence', 6], ['scorched_core', 1], [
 loose('relic_pedestal', 1, 'tinker', ['gilded_bricks', 2], ['gold_bar', 2], ['mana_crystal', 2]);
 loose('seam_beacon', 1, 'tinker', ['seam_essence', 6], ['gilded_bricks', 4], ['prism_crystal', 4]);
 loose('eclipse_cleaver', 1, 'tinker', ['seam_essence', 8], ['eclipse_bar', 8], ['moon_sliver', 6], ['eclipse_shard', 1]);
+loose('ash_hound_whistle', 1, 'tinker', ['scorched_core', 1], ['cinder_bar', 4], ['hide', 6]);
+loose('cloud_strider_bridle', 1, 'tinker', ['storm_plume', 1], ['aether_bar', 4], ['feather', 8]);
+loose('astral_hoverboard', 1, 'tinker', ['seam_essence', 6], ['star_shard', 4], ['prism_bar', 6]);
+loose('starfall_blade', 1, 'anvil', ['star_shard', 4], ['aether_bar', 6], ['gold_bar', 4]);
+loose('comet_bow', 1, 'runeloom', ['star_shard', 4], ['aether_bar', 5], ['feather', 6]);
 
 // ---- tier gear ----
 const HELM = ['MMM', 'M M'], CHEST = ['M M', 'MMM', 'MMM'], LEGS = ['MMM', 'M M', 'M M'];
