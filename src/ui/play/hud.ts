@@ -44,6 +44,7 @@ export interface HudGame extends PlayGame {
   readonly player: PlayGame['player'];
   readonly paused: boolean;
   readonly resCharge?: number;
+  readonly concerto?: number;
   readonly activeSkill?: string;
   readonly activeSkillCd?: number;
   readonly cfg: { readonly settings: { readonly coords: boolean } };
@@ -526,7 +527,9 @@ export class PlayHud {
     const res = rc > 0 ? Math.max(0, Math.min(1, rc / 100)) : null;
     const skDef = this.g.activeSkill ? activeSkillOf(this.g.activeSkill) : undefined;
     const skill = skDef ? Math.max(0, Math.min(1, 1 - (this.g.activeSkillCd ?? 0) / Math.max(0.1, skDef.cd))) : null;
-    return wing !== null || dash !== null || res !== null || skill !== null ? { wing, dash, res, skill } : null;
+    const cc = this.g.concerto ?? 0;
+    const concerto = cc > 0 ? Math.max(0, Math.min(1, cc / 100)) : null;
+    return wing !== null || dash !== null || res !== null || skill !== null || concerto !== null ? { wing, dash, res, skill, concerto } : null;
   }
 
   private held(): { text: string; c: Colour } | null {

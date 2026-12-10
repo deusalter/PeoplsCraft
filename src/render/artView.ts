@@ -1,13 +1,12 @@
-// GPU-friendly 3D HDR Combat Arts & Signature Heavy Attack VFX Renderer:
-// Renders real animated multi-mesh 3D geometric spectacles in linear HDR bloom (`toneMapped: false`,
-// `AdditiveBlending`, `depthWrite: false`) for both Signature Heavy Weapon Attacks
-// (`['hart', kind, x, y, z, dx, dy, dz, color, scale]`) and Discoverable Active Skills
-// (`['art', skillKey, x, y, z, dx, dy, dz, color]`).
+// Stylized WuWa / Anime Dark-Core Shader VFX Renderer for Combat Arts, Heavy Attacks,
+// Elemental Reactions, and Quick-Swap Intro Skills.
+// Uses 4 lightweight custom GLSL ShaderMaterials (dark-core ink slash, procedural rune field,
+// faceted Fresnel crystal shards, and scrolling helical plasma beams) with zero washed-out
+// white glare, pre-allocated shared geometries, and automatic GPU material disposal.
 import * as THREE from 'three';
 import { clamp, lerp, smoothstep } from '../core/noise';
 
 const MAX_ACTIVE_EFFECTS = 48;
-const UP_AXIS = new THREE.Vector3(0, 1, 0);
 const FWD_NEG_Z = new THREE.Vector3(0, 0, -1);
 const X_AXIS = new THREE.Vector3(1, 0, 0);
 const GOLDEN_ANGLE = 2.399963229728653;
@@ -50,11 +49,13 @@ export type ArtCategory =
   | 'eclipse_domain'
   | 'fallback';
 
-export type ArtSource = 'heavy' | 'skill';
+export type ArtSource = 'heavy' | 'skill' | 'reaction' | 'intro';
+
+export type ArtShaderKind = 'dark_core_slash' | 'rune_field' | 'crystal_shard' | 'beam_plasma';
 
 interface ActiveArtEffect {
   kind: string;
-  category: ArtCategory;
+  category: ArtCategory | 'reaction' | 'intro';
   source: ArtSource;
   age: number;
   dur: number;
@@ -158,13 +159,504 @@ export function resolveArtCategory(rawKey: string): ArtCategory {
 }
 
 // ============================================================================
-// Procedural 3D HDR Geometry Builders (built once per ArtVfxView, shared across effects)
+// Custom WuWa / Anime Dark-Core GLSL ShaderMaterial Library
+// (GLSL ES 1.00 compatible with Three.js WebGL2 ShaderMaterial)
 // ============================================================================
 
-/** Tapered razor-thin arched slash plane spanning `length` along local X with vertex brightness falloff. */
+const DARK_CORE_SLASH_VERT = /* glsl */ `
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+const DARK_CORE_SLASH_FRAG = /* glsl */ `
+uniform vec3 uEdgeColor;
+uniform vec3 uCoreColor;
+uniform float uTime;
+uniform float uProgress;
+uniform float uOpacity;
+uniform float uFlash;
+uniform float uWrap;
+varying vec2 vUv;
+
+float hash21(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+
+float vnoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float a = hash21(i);
+  float b = hash21(i + vec2(1.0, 0.0));
+  float c = hash21(i + vec2(0.0, 1.0));
+  float d = hash21(i + vec2(1.0, 1.0));
+  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+float fbm(vec2 p) {
+  float v = 0.0;
+  float a = 0.52;
+  for (int i = 0; i < 3; i++) {
+    v += a * vnoise(p);
+    p = p * 2.07 + vec2(13.1, 7.7);
+    a *= 0.5;
+  }
+  return v;
+}
+
+void main() {
+  float dCenter = abs(vUv.y - 0.5) * 2.0;
+  float lenTaper = uWrap > 0.5 ? 1.0 : sin(clamp(vUv.x, 0.0, 1.0) * 3.14159265);
+  float tipMask = uWrap > 0.5 ? 1.0 : pow(max(lenTaper, 0.0001), 0.55);
+
+  // Seamless periodic angle sampling for closed rings vs directional flow for slashes
+  vec2 nUv = uWrap > 0.5
+    ? vec2(cos(vUv.x * 6.2831853) * 2.4 + uTime * 2.2, sin(vUv.x * 6.2831853) * 2.4 + vUv.y * 3.5)
+    : vec2(vUv.x * 6.5 - uTime * 3.4, vUv.y * 4.2 + uTime * 1.3);
+  float n = fbm(nUv);
+
+  float streakPhase = uWrap > 0.5
+    ? sin(vUv.x * 25.13274 - uTime * 11.0 + n * 4.5)
+    : sin(vUv.x * 24.0 - uTime * 14.0 + n * 5.0);
+  float streak = streakPhase * 0.5 + 0.5;
+
+  float widthShape = dCenter / max(tipMask, 0.08);
+  float edgeWarp = widthShape + (n - 0.5) * 0.32;
+
+  // Clean procedural ink erosion as uProgress advances 0 -> 1
+  float erodeCut = clamp(uProgress, 0.0, 1.0) * 0.9;
+  float bodyMask = 1.0 - smoothstep(0.68 - erodeCut * 0.46, 0.98 - erodeCut * 0.4, edgeWarp);
+  float noiseErode = smoothstep(erodeCut * 0.85 - 0.14, erodeCut * 0.85 + 0.22, n * 0.72 + (1.0 - dCenter) * 0.42);
+  float endCap = uWrap > 0.5 ? 1.0 : smoothstep(0.0, 0.06, lenTaper);
+  float mask = bodyMask * noiseErode * endCap;
+
+  // Deep pitch-black / dark-indigo inner core bordered by razor-sharp controlled neon rim
+  float coreBand = 1.0 - smoothstep(0.28, 0.56, edgeWarp);
+  float rimBand = smoothstep(0.32, 0.62, edgeWarp) * (1.0 - smoothstep(0.76, 1.0, edgeWarp));
+  float crackle = pow(max(streak, 0.0001), 4.0) * smoothstep(0.16, 0.68, edgeWarp) * n;
+
+  vec3 neonRim = uEdgeColor * (1.35 + uFlash * 0.2);
+  vec3 edgeCol = mix(neonRim, max(neonRim, vec3(1.26, 1.22, 1.3)), uFlash * 0.4);
+  vec3 col = mix(edgeCol, uCoreColor, coreBand * (1.0 - uFlash * 0.24));
+  col += uEdgeColor * (rimBand * 0.36 + crackle * 0.58);
+  col = min(col, vec3(1.62));
+
+  float alpha = clamp(mask * (0.88 + rimBand * 0.12), 0.0, 1.0) * clamp(uOpacity, 0.0, 1.0);
+  if (alpha < 0.01) discard;
+  gl_FragColor = vec4(col, alpha);
+}
+`;
+
+const RUNE_FIELD_VERT = /* glsl */ `
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+const RUNE_FIELD_FRAG = /* glsl */ `
+uniform vec3 uRingColor;
+uniform vec3 uCoreColor;
+uniform float uTime;
+uniform float uProgress;
+uniform float uOpacity;
+uniform float uStyle;
+varying vec2 vUv;
+
+float hexDist(vec2 p) {
+  p = abs(p);
+  return max(dot(p, normalize(vec2(1.0, 1.7320508))), p.x);
+}
+
+float triDist(vec2 p) {
+  float k = 1.7320508;
+  p.x = abs(p.x);
+  p.y += 0.3333333;
+  if (p.x + k * p.y > 0.0) p = vec2(p.x - k * p.y, -k * p.x - p.y) * 0.5;
+  p.x -= clamp(p.x, -1.0, 1.0);
+  return -length(p) * sign(p.y);
+}
+
+mat2 rot2(float a) {
+  float c = cos(a);
+  float s = sin(a);
+  return mat2(c, -s, s, c);
+}
+
+void main() {
+  vec2 p = (vUv - 0.5) * 2.0;
+  float r = length(p);
+  if (r > 1.0) discard;
+  float a = atan(p.y, p.x);
+
+  // Dark translucent shadowed ground tint (alpha ~0.35) so glowing filigree pops with zero glare
+  float groundShadow = (1.0 - smoothstep(0.68, 0.99, r)) * 0.35;
+
+  // Crisp procedural concentric rings
+  float rOuter1 = 1.0 - smoothstep(0.008, 0.024, abs(r - 0.94));
+  float rOuter2 = 1.0 - smoothstep(0.006, 0.018, abs(r - 0.84));
+  float rMid = 1.0 - smoothstep(0.006, 0.018, abs(r - 0.58));
+  float rInner = 1.0 - smoothstep(0.005, 0.016, abs(r - 0.28));
+
+  // Rotating tick-marks & astrolabe notches
+  float ticksOuter = smoothstep(0.76, 0.92, cos((a + uTime * 0.75) * 24.0)) *
+                     step(0.845, r) * step(r, 0.935);
+  float ticksMid = smoothstep(0.82, 0.95, cos((a - uTime * 1.15) * 12.0)) *
+                   step(0.585, r) * step(r, 0.665);
+
+  // Rotating hex & 6-point star filigree lines
+  vec2 pr1 = rot2(uTime * 0.55) * p;
+  vec2 pr2 = rot2(-uTime * 0.55) * p;
+  float hexLine = (1.0 - smoothstep(0.008, 0.024, abs(hexDist(pr1) - 0.72))) * step(r, 0.84);
+  float tri1 = 1.0 - smoothstep(0.012, 0.032, abs(triDist(pr1 * 1.38)));
+  float tri2 = 1.0 - smoothstep(0.012, 0.032, abs(triDist(vec2(pr2.x, -pr2.y) * 1.38)));
+  float starFiligree = max(tri1, tri2) * step(r, 0.82);
+
+  // Radial crack / ley-line spokes
+  float spokeAngle = a + sin(r * 18.0 + uTime * 2.0) * 0.055 * smoothstep(0.15, 0.85, r);
+  float spokes = pow(max(0.0001, cos(spokeAngle * 6.0)), 36.0) *
+                 smoothstep(0.16, 0.3, r) * (1.0 - smoothstep(0.82, 0.94, r));
+
+  float filigree = uStyle < 0.5
+    ? max(starFiligree * 0.9, hexLine * 0.55)
+    : (uStyle < 1.5 ? max(hexLine, starFiligree * 0.7) : max(spokes * 1.25, hexLine * 0.6));
+
+  float lineMask = clamp(
+    rOuter1 * 1.1 + rOuter2 * 0.85 + rMid * 0.8 + rInner * 0.75 +
+    ticksOuter * 0.85 + ticksMid * 0.75 + filigree + spokes * 0.65,
+    0.0, 1.0
+  );
+
+  // Subtle outward scanning pulse ring
+  float scan = 1.0 - smoothstep(0.0, 0.06, abs(r - fract(uTime * 0.5)));
+  lineMask = clamp(lineMask + scan * 0.14 * (1.0 - smoothstep(0.78, 0.95, r)), 0.0, 1.0);
+
+  float endFade = 1.0 - smoothstep(0.82, 1.0, clamp(uProgress, 0.0, 1.0));
+  vec3 col = mix(uCoreColor, uRingColor * 1.32, lineMask);
+  col = min(col, vec3(1.5));
+
+  float alpha = clamp(groundShadow + lineMask * 0.84, 0.0, 0.94) *
+                clamp(uOpacity, 0.0, 1.0) * (0.2 + 0.8 * endFade);
+  if (alpha < 0.01) discard;
+  gl_FragColor = vec4(col, alpha);
+}
+`;
+
+const CRYSTAL_SHARD_VERT = /* glsl */ `
+varying vec3 vNormal;
+varying vec3 vViewDir;
+varying vec3 vLocalPos;
+varying vec2 vUv;
+
+void main() {
+  vUv = uv;
+  vLocalPos = position;
+  vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+  vNormal = normalize(normalMatrix * normal);
+  vViewDir = normalize(-mvPos.xyz);
+  gl_Position = projectionMatrix * mvPos;
+}
+`;
+
+const CRYSTAL_SHARD_FRAG = /* glsl */ `
+uniform vec3 uBaseColor;
+uniform vec3 uRimColor;
+uniform float uTime;
+uniform float uProgress;
+uniform float uOpacity;
+varying vec3 vNormal;
+varying vec3 vViewDir;
+varying vec3 vLocalPos;
+varying vec2 vUv;
+
+void main() {
+  vec3 N = normalize(vNormal);
+  vec3 V = normalize(vViewDir);
+
+  // View-space Fresnel rim lighting
+  float ndv = clamp(abs(dot(N, V)), 0.0, 1.0);
+  float fresnel = pow(max(1.0 - ndv, 0.0001), 2.2);
+
+  // Crisp faceted 3D shading so solid crystal/stone/obsidian geometry reads clearly
+  vec3 keyDir = normalize(vec3(0.42, 0.82, 0.38));
+  float ndl = dot(N, keyDir);
+  float facetLit = mix(0.3, 0.94, smoothstep(-0.25, 0.65, ndl));
+  float spec = pow(max(dot(reflect(-keyDir, N), V), 0.0001), 14.0) * 0.32;
+
+  // Glowing geometric fracture seams etched across crystal facets
+  float sA = sin(vLocalPos.x * 7.2 + vLocalPos.y * 5.4 - vLocalPos.z * 6.1 + uTime * 1.8);
+  float sB = sin(vLocalPos.y * 8.8 - vLocalPos.x * 4.7 + vLocalPos.z * 5.5 - uTime * 1.3);
+  float seam = clamp(pow(max(1.0 - abs(sA), 0.0001), 14.0) + pow(max(1.0 - abs(sB), 0.0001), 16.0) * 0.68, 0.0, 1.0);
+
+  float tipGlow = smoothstep(0.55, 1.0, vUv.y) * 0.25;
+  vec3 bodyCol = uBaseColor * facetLit + uRimColor * spec;
+  vec3 rimGlow = uRimColor * (fresnel * 1.35 + seam * 1.12 + tipGlow * 0.6);
+  vec3 col = min(bodyCol + rimGlow, vec3(1.52));
+
+  // Subtle dissolve fade only near end of uProgress
+  float progFade = 1.0 - smoothstep(0.88, 1.0, clamp(uProgress, 0.0, 1.0)) * 0.35;
+  float alpha = clamp(uOpacity * progFade, 0.0, 1.0);
+  if (alpha < 0.01) discard;
+  gl_FragColor = vec4(col, alpha);
+}
+`;
+
+const BEAM_PLASMA_VERT = /* glsl */ `
+varying vec2 vUv;
+varying vec3 vNormal;
+varying vec3 vViewDir;
+
+void main() {
+  vUv = uv;
+  vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+  vNormal = normalize(normalMatrix * normal);
+  vViewDir = normalize(-mvPos.xyz);
+  gl_Position = projectionMatrix * mvPos;
+}
+`;
+
+const BEAM_PLASMA_FRAG = /* glsl */ `
+uniform vec3 uCoreColor;
+uniform vec3 uOuterColor;
+uniform float uTime;
+uniform float uProgress;
+uniform float uOpacity;
+uniform float uPeakCap;
+uniform float uAdditive;
+uniform float uShellMode;
+varying vec2 vUv;
+varying vec3 vNormal;
+varying vec3 vViewDir;
+
+void main() {
+  vec3 N = normalize(vNormal);
+  vec3 V = normalize(vViewDir);
+  float ndv = clamp(abs(dot(N, V)), 0.0, 1.0);
+
+  // Scrolling high-speed helical plasma streaks along UV.y
+  float ang = vUv.x * 6.2831853;
+  float h1 = sin(ang * 2.0 + vUv.y * 18.0 - uTime * 22.0);
+  float h2 = sin(ang * 3.0 - vUv.y * 14.0 - uTime * 16.0);
+  float h3 = sin(ang * 5.0 + vUv.y * 28.0 - uTime * 30.0);
+  float veinA = pow(max(0.0001, h1 * 0.5 + 0.5), 5.0);
+  float veinB = pow(max(0.0001, h2 * 0.5 + 0.5), 6.0);
+  float crackle = pow(max(0.0001, h3 * 0.5 + 0.5), 8.0) * 0.55;
+  float plasma = clamp(veinA * 0.85 + veinB * 0.65 + crackle, 0.0, 1.0);
+
+  float spine = pow(max(ndv, 0.0001), 2.1);
+  float rimSheath = pow(max(1.0 - ndv, 0.0001), 1.75);
+
+  float endFade = uShellMode > 0.5
+    ? 1.0
+    : smoothstep(0.0, 0.06, vUv.y) * (1.0 - smoothstep(0.93, 1.0, vUv.y));
+  float prog = clamp(uProgress, 0.0, 1.0);
+  float erode = smoothstep(prog * 0.9 - 0.16, prog * 0.9 + 0.24, plasma * 0.55 + spine * 0.65 + 0.22);
+
+  vec3 darkSheath = uOuterColor * 0.18;
+  vec3 brightSpine = uCoreColor * (uAdditive > 0.5 ? 1.12 : 1.32);
+  vec3 veinGlow = mix(uOuterColor, uCoreColor, 0.55) * (uAdditive > 0.5 ? 1.05 : 1.26);
+
+  vec3 col;
+  float alpha;
+  if (uShellMode > 0.5) {
+    // Stylized dark-tinted energy dome/funnel shell with Fresnel rim & swirling plasma veins
+    col = mix(darkSheath, veinGlow, clamp(rimSheath * 0.85 + plasma * 0.55, 0.0, 1.0));
+    col = min(col, vec3(uPeakCap));
+    alpha = clamp((0.2 + rimSheath * 0.62 + plasma * 0.34) * erode * uOpacity, 0.0, 0.88);
+  } else if (uAdditive > 0.5) {
+    // Thin additive inner energy filament strictly capped <= 1.15
+    col = (brightSpine * (0.45 + 0.55 * spine) + veinGlow * plasma * 0.45) * endFade;
+    col = min(col, vec3(uPeakCap));
+    alpha = clamp((0.35 * spine + 0.65 * plasma) * endFade * erode * uOpacity, 0.0, 0.9);
+  } else {
+    // Dark-cored anime energy lance with darkened outer sheath, crackling veins & crisp bright spine
+    col = mix(darkSheath, brightSpine, spine * 0.8);
+    col += veinGlow * (plasma * 0.78 + rimSheath * 0.35);
+    col = min(col, vec3(uPeakCap));
+    alpha = clamp((0.46 + 0.42 * spine + 0.36 * plasma + 0.22 * rimSheath) * endFade * erode * uOpacity, 0.0, 0.96);
+  }
+
+  if (alpha < 0.01) discard;
+  gl_FragColor = vec4(col, alpha);
+}
+`;
+
+function toNormalizedColor(color: THREE.ColorRepresentation, maxPeak = 1.0): THREE.Color {
+  const c = new THREE.Color(color);
+  const peak = Math.max(c.r, c.g, c.b);
+  if (peak > maxPeak && peak > 1e-4) {
+    c.multiplyScalar(maxPeak / peak);
+  }
+  return c;
+}
+
+function defaultDarkCore(edge: THREE.Color): THREE.Color {
+  return new THREE.Color(
+    0.025 + edge.r * 0.045,
+    0.018 + edge.g * 0.032,
+    0.055 + edge.b * 0.065,
+  );
+}
+
+/**
+ * 1. WuWa Dark-Core Ink Slash ShaderMaterial (`NormalBlending`, `depthWrite: false`, `DoubleSide`).
+ * Deep pitch-black / dark-indigo inner core bordered by a razor-sharp controlled neon rim (`edgeColor * 1.35`)
+ * with procedural FBM erosion as `uProgress` advances.
+ */
+export function makeDarkCoreSlashMat(
+  edgeColor: THREE.ColorRepresentation,
+  coreColor?: THREE.ColorRepresentation,
+  opts?: { wrap?: boolean; opacity?: number },
+): THREE.ShaderMaterial {
+  const edge = toNormalizedColor(edgeColor, 1.0);
+  const core = coreColor !== undefined ? toNormalizedColor(coreColor, 0.35) : defaultDarkCore(edge);
+  const mat = new THREE.ShaderMaterial({
+    vertexShader: DARK_CORE_SLASH_VERT,
+    fragmentShader: DARK_CORE_SLASH_FRAG,
+    uniforms: {
+      uEdgeColor: { value: edge },
+      uCoreColor: { value: core },
+      uTime: { value: 0 },
+      uProgress: { value: 0 },
+      uOpacity: { value: opts?.opacity ?? 1 },
+      uFlash: { value: 0 },
+      uWrap: { value: opts?.wrap ? 1 : 0 },
+    },
+    blending: THREE.NormalBlending,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+  });
+  mat.userData.shaderKind = 'dark_core_slash' satisfies ArtShaderKind;
+  return mat;
+}
+
+/**
+ * 2. Stylized Magic-Circle / Domain Floor Rune ShaderMaterial (`NormalBlending`, `depthWrite: false`, `DoubleSide`).
+ * Renders a dark translucent shadowed ground tint (`alpha ~0.35`) with crisp rotating concentric rings,
+ * tick-marks, hex/star filigree, and radial crack lines in `ringColor` — zero white pancake glare.
+ */
+export function makeRuneFieldMat(
+  ringColor: THREE.ColorRepresentation,
+  coreColor?: THREE.ColorRepresentation,
+  opts?: { style?: number; opacity?: number },
+): THREE.ShaderMaterial {
+  const ring = toNormalizedColor(ringColor, 1.0);
+  const core = coreColor !== undefined ? toNormalizedColor(coreColor, 0.25) : defaultDarkCore(ring);
+  const mat = new THREE.ShaderMaterial({
+    vertexShader: RUNE_FIELD_VERT,
+    fragmentShader: RUNE_FIELD_FRAG,
+    uniforms: {
+      uRingColor: { value: ring },
+      uCoreColor: { value: core },
+      uTime: { value: 0 },
+      uProgress: { value: 0 },
+      uOpacity: { value: opts?.opacity ?? 1 },
+      uStyle: { value: opts?.style ?? 0 },
+    },
+    blending: THREE.NormalBlending,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+  });
+  mat.userData.shaderKind = 'rune_field' satisfies ArtShaderKind;
+  return mat;
+}
+
+/**
+ * 3. Physical 3D Faceted Crystal / Obsidian / Ice / Basalt ShaderMaterial (`NormalBlending`, `depthWrite: true`).
+ * Uses view-space Fresnel rim lighting (`pow(1 - abs(dot(N, V)), 2.2)`) over rich dark shaded facets
+ * with crisp glowing neon edges & geometric fracture seams.
+ */
+export function makeCrystalShardMat(
+  baseColor: THREE.ColorRepresentation,
+  rimColor: THREE.ColorRepresentation,
+  opts?: { opacity?: number; doubleSide?: boolean },
+): THREE.ShaderMaterial {
+  const base = toNormalizedColor(baseColor, 0.42);
+  const rim = toNormalizedColor(rimColor, 1.0);
+  const mat = new THREE.ShaderMaterial({
+    vertexShader: CRYSTAL_SHARD_VERT,
+    fragmentShader: CRYSTAL_SHARD_FRAG,
+    uniforms: {
+      uBaseColor: { value: base },
+      uRimColor: { value: rim },
+      uTime: { value: 0 },
+      uProgress: { value: 0 },
+      uOpacity: { value: opts?.opacity ?? 1 },
+    },
+    blending: THREE.NormalBlending,
+    transparent: true,
+    depthWrite: true,
+    side: opts?.doubleSide ? THREE.DoubleSide : THREE.FrontSide,
+    toneMapped: false,
+  });
+  mat.userData.shaderKind = 'crystal_shard' satisfies ArtShaderKind;
+  return mat;
+}
+
+/**
+ * 4. Scrolling Helical Plasma Beam / Shell ShaderMaterial.
+ * Defaults to `NormalBlending` dark-cored anime energy lance (darkened outer sheath + crisp bright spine +
+ * crackling veins); optional `additive: true` for thin inner filaments strictly capped at `<= 1.15`.
+ */
+export function makeBeamPlasmaMat(
+  coreColor: THREE.ColorRepresentation,
+  outerColor?: THREE.ColorRepresentation,
+  opts?: { additive?: boolean; shellMode?: boolean; opacity?: number },
+): THREE.ShaderMaterial {
+  const additive = opts?.additive ?? false;
+  const shellMode = opts?.shellMode ?? false;
+  const core = toNormalizedColor(coreColor, additive ? 1.0 : 1.0);
+  const outer = outerColor !== undefined ? toNormalizedColor(outerColor, 1.0) : core.clone().multiplyScalar(0.75);
+  const peakCap = additive ? 1.15 : 1.38;
+  const mat = new THREE.ShaderMaterial({
+    vertexShader: BEAM_PLASMA_VERT,
+    fragmentShader: BEAM_PLASMA_FRAG,
+    uniforms: {
+      uCoreColor: { value: core },
+      uOuterColor: { value: outer },
+      uTime: { value: 0 },
+      uProgress: { value: 0 },
+      uOpacity: { value: opts?.opacity ?? 1 },
+      uPeakCap: { value: peakCap },
+      uAdditive: { value: additive ? 1 : 0 },
+      uShellMode: { value: shellMode ? 1 : 0 },
+    },
+    blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+  });
+  mat.userData.shaderKind = 'beam_plasma' satisfies ArtShaderKind;
+  return mat;
+}
+
+// ============================================================================
+// Procedural 3D Geometry Builders (with UVs & Normals for Custom Shaders)
+// ============================================================================
+
+/** Helper: converts a faceted 3D solid BufferGeometry to crisp flat-shaded normals. */
+function finalizeFacetedGeo(geo: THREE.BufferGeometry): THREE.BufferGeometry {
+  const flat = geo.index ? geo.toNonIndexed() : geo;
+  if (flat !== geo) geo.dispose();
+  flat.computeVertexNormals();
+  return flat;
+}
+
+/** Tapered razor-thin arched slash plane spanning `length` along local X with UVs (`u`: length, `v`: width). */
 function buildSlashRibbonGeo(length: number, width: number, archZ: number, segs = 16): THREE.BufferGeometry {
   const pos = new Float32Array((segs + 1) * 2 * 3);
-  const col = new Float32Array((segs + 1) * 2 * 3);
+  const uvs = new Float32Array((segs + 1) * 2 * 2);
   const idx: number[] = [];
 
   for (let i = 0; i <= segs; i++) {
@@ -180,30 +672,27 @@ function buildSlashRibbonGeo(length: number, width: number, archZ: number, segs 
     pos[i0 * 3] = x;
     pos[i0 * 3 + 1] = -hw;
     pos[i0 * 3 + 2] = z;
+    uvs[i0 * 2] = u;
+    uvs[i0 * 2 + 1] = 0;
 
     pos[i1 * 3] = x;
     pos[i1 * 3 + 1] = hw;
     pos[i1 * 3 + 2] = z;
-
-    const bright = 0.28 + 0.72 * env;
-    col[i0 * 3] = bright;
-    col[i0 * 3 + 1] = bright;
-    col[i0 * 3 + 2] = bright;
-    col[i1 * 3] = bright;
-    col[i1 * 3 + 1] = bright;
-    col[i1 * 3 + 2] = bright;
+    uvs[i1 * 2] = u;
+    uvs[i1 * 2 + 1] = 1;
 
     if (i < segs) idx.push(i0, i1, i0 + 2, i1, i1 + 2, i0 + 2);
   }
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
   geo.setIndex(idx);
+  geo.computeVertexNormals();
   return geo;
 }
 
-/** Curved 3D crescent scythe / blade ribbon in XZ plane around local -Z with blazing razor leading edge. */
+/** Curved 3D crescent scythe / blade ribbon in XZ plane around local -Z. */
 function buildCrescentArcGeo(
   arcSpan: number,
   innerR: number,
@@ -212,7 +701,7 @@ function buildCrescentArcGeo(
   segs = 28,
 ): THREE.BufferGeometry {
   const pos = new Float32Array((segs + 1) * 2 * 3);
-  const col = new Float32Array((segs + 1) * 2 * 3);
+  const uvs = new Float32Array((segs + 1) * 2 * 2);
   const idx: number[] = [];
 
   for (let i = 0; i <= segs; i++) {
@@ -230,78 +719,69 @@ function buildCrescentArcGeo(
     pos[i0 * 3] = sa * rIn;
     pos[i0 * 3 + 1] = -yCup * 0.35;
     pos[i0 * 3 + 2] = -ca * rIn;
+    uvs[i0 * 2] = u;
+    uvs[i0 * 2 + 1] = 0;
 
     pos[i1 * 3] = sa * rOut;
     pos[i1 * 3 + 1] = yCup;
     pos[i1 * 3 + 2] = -ca * rOut;
-
-    const wake = 0.24 + 0.76 * Math.pow(u, 0.75);
-    col[i0 * 3] = 0.42 * wake;
-    col[i0 * 3 + 1] = 0.38 * wake;
-    col[i0 * 3 + 2] = 0.52 * wake;
-    col[i1 * 3] = wake;
-    col[i1 * 3 + 1] = wake;
-    col[i1 * 3 + 2] = wake;
+    uvs[i1 * 2] = u;
+    uvs[i1 * 2 + 1] = 1;
 
     if (i < segs) idx.push(i0, i1, i0 + 2, i1, i1 + 2, i0 + 2);
   }
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
   geo.setIndex(idx);
+  geo.computeVertexNormals();
   return geo;
 }
 
 /** Colossal vertical curved cleft-moon blade wave sweeping forward along local -Z in the YZ plane. */
 function buildVerticalCrescentWaveGeo(height: number, depth: number, thickness: number, segs = 22): THREE.BufferGeometry {
-  // 3 vertices per cross-section: trailing inner edge, left/right flaring hull, razor leading nose (-Z)
   const vertsPerRing = 4;
   const pos = new Float32Array((segs + 1) * vertsPerRing * 3);
-  const col = new Float32Array((segs + 1) * vertsPerRing * 3);
+  const uvs = new Float32Array((segs + 1) * vertsPerRing * 2);
   const idx: number[] = [];
 
   for (let i = 0; i <= segs; i++) {
-    const u = i / segs; // 0 = bottom tip, 1 = top tip
-    const s = (u - 0.5) * 2; // -1..1
+    const u = i / segs;
+    const s = (u - 0.5) * 2;
     const sinEnv = Math.sin(u * Math.PI);
     const belly = Math.pow(sinEnv, 0.65);
     const y = s * (height * 0.5);
-    // Curved crescent bow protruding forward (-Z) at center, sweeping backward (+Z) at horns
     const leadZ = -Math.cos(s * Math.PI * 0.5) * depth * 0.65 + s * s * depth * 0.25;
     const trailZ = leadZ + depth * (0.28 + 0.72 * belly);
     const midZ = lerp(leadZ, trailZ, 0.34);
     const hx = thickness * 0.5 * Math.pow(sinEnv, 0.8);
 
     const b = i * vertsPerRing;
-    // 0: razor leading edge (-Z)
+    // 0: razor leading edge (-Z) -> neon rim
     pos[b * 3] = 0;
     pos[b * 3 + 1] = y;
     pos[b * 3 + 2] = leadZ;
-    col[b * 3] = 1.0;
-    col[b * 3 + 1] = 1.0;
-    col[b * 3 + 2] = 1.0;
-    // 1: right side flank (+X)
+    uvs[b * 2] = u;
+    uvs[b * 2 + 1] = 0.94;
+    // 1: right flank (+X) -> dark ink core
     pos[(b + 1) * 3] = hx;
     pos[(b + 1) * 3 + 1] = y;
     pos[(b + 1) * 3 + 2] = midZ;
-    col[(b + 1) * 3] = 0.78 * (0.35 + 0.65 * belly);
-    col[(b + 1) * 3 + 1] = 0.75 * (0.35 + 0.65 * belly);
-    col[(b + 1) * 3 + 2] = 0.92 * (0.35 + 0.65 * belly);
-    // 2: trailing wake edge (+Z)
+    uvs[(b + 1) * 2] = u;
+    uvs[(b + 1) * 2 + 1] = 0.5;
+    // 2: trailing wake edge (+Z) -> neon trailing rim
     pos[(b + 2) * 3] = 0;
     pos[(b + 2) * 3 + 1] = y;
     pos[(b + 2) * 3 + 2] = trailZ;
-    col[(b + 2) * 3] = 0.22 * belly;
-    col[(b + 2) * 3 + 1] = 0.18 * belly;
-    col[(b + 2) * 3 + 2] = 0.32 * belly;
-    // 3: left side flank (-X)
+    uvs[(b + 2) * 2] = u;
+    uvs[(b + 2) * 2 + 1] = 0.06;
+    // 3: left flank (-X) -> dark ink core
     pos[(b + 3) * 3] = -hx;
     pos[(b + 3) * 3 + 1] = y;
     pos[(b + 3) * 3 + 2] = midZ;
-    col[(b + 3) * 3] = 0.78 * (0.35 + 0.65 * belly);
-    col[(b + 3) * 3 + 1] = 0.75 * (0.35 + 0.65 * belly);
-    col[(b + 3) * 3 + 2] = 0.92 * (0.35 + 0.65 * belly);
+    uvs[(b + 3) * 2] = u;
+    uvs[(b + 3) * 2 + 1] = 0.5;
 
     if (i < segs) {
       const nb = (i + 1) * vertsPerRing;
@@ -314,15 +794,16 @@ function buildVerticalCrescentWaveGeo(height: number, depth: number, thickness: 
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
   geo.setIndex(idx);
+  geo.computeVertexNormals();
   return geo;
 }
 
-/** Elongated 3D 4-point cross-glint diamond star centered at origin (visible from any angle). */
+/** Elongated 3D 4-point cross-glint diamond star centered at origin. */
 function buildGlintStarGeo(len: number, wid: number): THREE.BufferGeometry {
   const pos: number[] = [];
-  const col: number[] = [];
+  const uvs: number[] = [];
   const idx: number[] = [];
   let vBase = 0;
 
@@ -345,12 +826,12 @@ function buildGlintStarGeo(len: number, wid: number): THREE.BufferGeometry {
       ax * hl, ay * hl, az * hl,
       -bx * hw, -by * hw, -bz * hw,
     );
-    col.push(
-      1.0, 1.0, 1.0,
-      0.16, 0.14, 0.2,
-      0.72, 0.72, 0.78,
-      0.16, 0.14, 0.2,
-      0.72, 0.72, 0.78,
+    uvs.push(
+      0.5, 0.5,
+      0.04, 0.5,
+      0.5, 0.96,
+      0.96, 0.5,
+      0.5, 0.04,
     );
     idx.push(
       vBase, vBase + 1, vBase + 2,
@@ -361,22 +842,22 @@ function buildGlintStarGeo(len: number, wid: number): THREE.BufferGeometry {
     vBase += 5;
   };
 
-  // Horizontal, vertical, and depth cross-glint blades so the star reads cleanly in 3D
   addDiamond(1, 0, 0, 0, 1, 0, len, wid);
   addDiamond(0, 1, 0, 1, 0, 0, len * 0.92, wid * 0.9);
   addDiamond(0, 0, 1, 0, 1, 0, len * 0.72, wid * 0.8);
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geo.setIndex(idx);
+  geo.computeVertexNormals();
   return geo;
 }
 
-/** Trailing additive spiral halo ribbon circling Y for Reaper Scythe Vortex & Shrapnel Spiral. */
+/** Trailing spiral halo ribbon circling Y for Reaper Scythe Vortex & Moth Swarm. */
 function buildSpiralHaloGeo(turns: number, innerR: number, outerR: number, segs = 36): THREE.BufferGeometry {
   const pos = new Float32Array((segs + 1) * 2 * 3);
-  const col = new Float32Array((segs + 1) * 2 * 3);
+  const uvs = new Float32Array((segs + 1) * 2 * 2);
   const idx: number[] = [];
 
   for (let i = 0; i <= segs; i++) {
@@ -393,32 +874,30 @@ function buildSpiralHaloGeo(turns: number, innerR: number, outerR: number, segs 
     pos[i0 * 3] = ca * Math.max(0.1, rCenter - halfW);
     pos[i0 * 3 + 1] = yOff - 0.05;
     pos[i0 * 3 + 2] = sa * Math.max(0.1, rCenter - halfW);
+    uvs[i0 * 2] = u;
+    uvs[i0 * 2 + 1] = 0;
 
     pos[i1 * 3] = ca * (rCenter + halfW);
     pos[i1 * 3 + 1] = yOff + 0.05;
     pos[i1 * 3 + 2] = sa * (rCenter + halfW);
-
-    const bright = Math.pow(Math.sin(u * Math.PI), 0.7) * (0.35 + 0.65 * u);
-    col[i0 * 3] = bright * 0.55;
-    col[i0 * 3 + 1] = bright * 0.55;
-    col[i0 * 3 + 2] = bright * 0.65;
-    col[i1 * 3] = bright;
-    col[i1 * 3 + 1] = bright;
-    col[i1 * 3 + 2] = bright;
+    uvs[i1 * 2] = u;
+    uvs[i1 * 2 + 1] = 1;
 
     if (i < segs) idx.push(i0, i1, i0 + 2, i1, i1 + 2, i0 + 2);
   }
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
   geo.setIndex(idx);
+  geo.computeVertexNormals();
   return geo;
 }
 
-/** 6-point glowing star-polygon (hexagram) sigil flat in the XZ plane for Constellation Sigil Array. */
+/** 6-point star-polygon (hexagram) sigil flat in the XZ plane for Constellation & Frost Halo. */
 function buildStarPolygonGeo(radius: number, thickness: number): THREE.BufferGeometry {
   const pos: number[] = [];
+  const uvs: number[] = [];
   const idx: number[] = [];
   let vBase = 0;
 
@@ -434,6 +913,7 @@ function buildStarPolygonGeo(radius: number, thickness: number): THREE.BufferGeo
       x1 + nx, 0, z1 + nz,
       x1 - nx, 0, z1 - nz,
     );
+    uvs.push(0.08, 0, 0.08, 1, 0.92, 0, 0.92, 1);
     idx.push(vBase, vBase + 1, vBase + 2, vBase + 1, vBase + 3, vBase + 2);
     vBase += 4;
   };
@@ -449,59 +929,60 @@ function buildStarPolygonGeo(radius: number, thickness: number): THREE.BufferGeo
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geo.setIndex(idx);
+  geo.computeVertexNormals();
   return geo;
 }
 
 /** Vertical tapered orbital beam / comet streak along +Y from impact tip `y = 0` to tail `y = length`. */
 function buildLanceStreakGeo(length: number, radius: number): THREE.BufferGeometry {
   const segs = 7;
-  const ringVerts = 5;
-  const pos = new Float32Array((segs + 1) * ringVerts * 3);
-  const col = new Float32Array((segs + 1) * ringVerts * 3);
+  const ringVerts = 6;
+  const stride = ringVerts + 1;
+  const pos = new Float32Array((segs + 1) * stride * 3);
+  const uvs = new Float32Array((segs + 1) * stride * 2);
   const idx: number[] = [];
 
   for (let i = 0; i <= segs; i++) {
-    const u = i / segs;
-    const y = u * length;
-    const r = u < 0.14
-      ? radius * (0.2 + (u / 0.14) * 1.1)
-      : radius * 1.3 * Math.pow(1 - (u - 0.14) / 0.86, 0.82);
-    const bright = u < 0.22 ? 1.0 : Math.pow(1 - (u - 0.22) / 0.78, 1.2);
+    const v = i / segs;
+    const y = v * length;
+    const r = v < 0.14
+      ? radius * (0.2 + (v / 0.14) * 1.1)
+      : radius * 1.3 * Math.pow(1 - (v - 0.14) / 0.86, 0.82);
 
-    const b = i * ringVerts;
-    for (let k = 0; k < ringVerts; k++) {
-      const a = (k / ringVerts) * Math.PI * 2;
+    const b = i * stride;
+    for (let k = 0; k <= ringVerts; k++) {
+      const u = k / ringVerts;
+      const a = u * Math.PI * 2;
       const vi = (b + k) * 3;
       pos[vi] = Math.cos(a) * r;
       pos[vi + 1] = y;
       pos[vi + 2] = Math.sin(a) * r;
-      col[vi] = bright;
-      col[vi + 1] = bright;
-      col[vi + 2] = bright;
+      uvs[(b + k) * 2] = u;
+      uvs[(b + k) * 2 + 1] = v;
     }
 
     if (i < segs) {
-      const nb = (i + 1) * ringVerts;
+      const nb = (i + 1) * stride;
       for (let k = 0; k < ringVerts; k++) {
-        const k2 = (k + 1) % ringVerts;
-        idx.push(b + k, b + k2, nb + k, b + k2, nb + k2, nb + k);
+        idx.push(b + k, b + k + 1, nb + k, b + k + 1, nb + k + 1, nb + k);
       }
     }
   }
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
   geo.setIndex(idx);
+  geo.computeVertexNormals();
   return geo;
 }
 
-/** Glowing jagged ground rift fissure ribbon extending from `z = 0` to `z = -1` (scalable in Z). */
+/** Jagged ground rift fissure ribbon extending from `z = 0` to `z = -1` (scalable in Z). */
 function buildGroundFissureGeo(width: number, segs = 16): THREE.BufferGeometry {
-  // 3 verts across width: left edge, blazing jagged centerline, right edge
   const pos = new Float32Array((segs + 1) * 3 * 3);
-  const col = new Float32Array((segs + 1) * 3 * 3);
+  const uvs = new Float32Array((segs + 1) * 3 * 2);
   const idx: number[] = [];
 
   for (let i = 0; i <= segs; i++) {
@@ -512,27 +993,23 @@ function buildGroundFissureGeo(width: number, segs = 16): THREE.BufferGeometry {
     const hw = width * 0.5 * (0.28 + 0.72 * env);
 
     const b = i * 3;
-    // 0: left outer fade
     pos[b * 3] = zig - hw;
     pos[b * 3 + 1] = 0;
     pos[b * 3 + 2] = z;
-    col[b * 3] = 0.22 * env;
-    col[b * 3 + 1] = 0.18 * env;
-    col[b * 3 + 2] = 0.26 * env;
-    // 1: blazing center rift
+    uvs[b * 2] = u;
+    uvs[b * 2 + 1] = 0;
+
     pos[(b + 1) * 3] = zig;
     pos[(b + 1) * 3 + 1] = 0.04;
     pos[(b + 1) * 3 + 2] = z;
-    col[(b + 1) * 3] = 1.0;
-    col[(b + 1) * 3 + 1] = 1.0;
-    col[(b + 1) * 3 + 2] = 1.0;
-    // 2: right outer fade
+    uvs[(b + 1) * 2] = u;
+    uvs[(b + 1) * 2 + 1] = 0.5;
+
     pos[(b + 2) * 3] = zig + hw;
     pos[(b + 2) * 3 + 1] = 0;
     pos[(b + 2) * 3 + 2] = z;
-    col[(b + 2) * 3] = 0.22 * env;
-    col[(b + 2) * 3 + 1] = 0.18 * env;
-    col[(b + 2) * 3 + 2] = 0.26 * env;
+    uvs[(b + 2) * 2] = u;
+    uvs[(b + 2) * 2 + 1] = 1;
 
     if (i < segs) {
       const nb = (i + 1) * 3;
@@ -543,17 +1020,18 @@ function buildGroundFissureGeo(width: number, segs = 16): THREE.BufferGeometry {
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
   geo.setIndex(idx);
+  geo.computeVertexNormals();
   return geo;
 }
 
-/** Faceted jagged 3D pyramid/thorn spire erupting upward from `y = 0` to `y = height`. */
+/** Faceted jagged 3D crystal / basalt / ice / thorn spire erupting upward from `y = 0` to `y = height`. */
 function buildJaggedSpireGeo(radius: number, height: number): THREE.BufferGeometry {
   const sides = 5;
-  const levels = 3; // base, mid-crag, razor tip
+  const levels = 3;
   const pos: number[] = [];
-  const col: number[] = [];
+  const uvs: number[] = [];
   const idx: number[] = [];
 
   for (let lv = 0; lv < levels; lv++) {
@@ -561,12 +1039,11 @@ function buildJaggedSpireGeo(radius: number, height: number): THREE.BufferGeomet
     const y = lv === 0 ? 0 : lv === 1 ? height * 0.48 : height;
     const r = lv === 0 ? radius : lv === 1 ? radius * 0.62 : 0.02;
     const skewX = lv === 1 ? radius * 0.16 : lv === 2 ? radius * 0.26 : 0;
-    const bright = lerp(0.32, 1.0, Math.pow(u, 0.75));
     for (let k = 0; k < sides; k++) {
       const a = (k / sides) * Math.PI * 2 + lv * 0.22;
       const jagged = 1 + ((k & 1) ? 0.18 : -0.12);
       pos.push(Math.cos(a) * r * jagged + skewX, y, Math.sin(a) * r * jagged);
-      col.push(bright, bright * (0.85 + 0.15 * u), bright);
+      uvs.push(k / sides, u);
     }
   }
 
@@ -581,15 +1058,15 @@ function buildJaggedSpireGeo(radius: number, height: number): THREE.BufferGeomet
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geo.setIndex(idx);
-  return geo;
+  return finalizeFacetedGeo(geo);
 }
 
-/** Blazing undulating 3D flame crown ribbon circling Y for Solar Whirlwind. */
+/** Undulating 3D flame crown ribbon circling Y for Solar Whirlwind. */
 function buildFlameRingGeo(radius: number, height: number, segs = 32): THREE.BufferGeometry {
   const pos = new Float32Array((segs + 1) * 2 * 3);
-  const col = new Float32Array((segs + 1) * 2 * 3);
+  const uvs = new Float32Array((segs + 1) * 2 * 2);
   const idx: number[] = [];
 
   for (let i = 0; i <= segs; i++) {
@@ -606,25 +1083,23 @@ function buildFlameRingGeo(radius: number, height: number, segs = 32): THREE.Buf
     pos[i0 * 3] = ca * rBot;
     pos[i0 * 3 + 1] = 0;
     pos[i0 * 3 + 2] = sa * rBot;
+    uvs[i0 * 2] = u;
+    uvs[i0 * 2 + 1] = 0;
 
     pos[i1 * 3] = ca * rTop;
     pos[i1 * 3 + 1] = height * tongue;
     pos[i1 * 3 + 2] = sa * rTop;
-
-    col[i0 * 3] = 1.0;
-    col[i0 * 3 + 1] = 0.92;
-    col[i0 * 3 + 2] = 0.65;
-    col[i1 * 3] = 0.55 * tongue;
-    col[i1 * 3 + 1] = 0.22 * tongue;
-    col[i1 * 3 + 2] = 0.08 * tongue;
+    uvs[i1 * 2] = u;
+    uvs[i1 * 2 + 1] = 1;
 
     if (i < segs) idx.push(i0, i1, i0 + 2, i1, i1 + 2, i0 + 2);
   }
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
   geo.setIndex(idx);
+  geo.computeVertexNormals();
   return geo;
 }
 
@@ -633,9 +1108,7 @@ function buildShieldPlateGeo(w: number, h: number, curve: number): THREE.BufferG
   const hw = w * 0.5;
   const hh = h * 0.5;
   const pos = new Float32Array([
-    // 0: center bulge
     0, 0, curve,
-    // 1..6: hexagonal perimeter
     0, hh, 0,
     hw, hh * 0.52, -curve * 0.5,
     hw * 0.85, -hh * 0.58, -curve * 0.4,
@@ -643,14 +1116,14 @@ function buildShieldPlateGeo(w: number, h: number, curve: number): THREE.BufferG
     -hw * 0.85, -hh * 0.58, -curve * 0.4,
     -hw, hh * 0.52, -curve * 0.5,
   ]);
-  const col = new Float32Array([
-    1.0, 0.98, 0.85,
-    0.88, 0.72, 0.42,
-    0.72, 0.55, 0.35,
-    0.65, 0.45, 0.3,
-    0.9, 0.68, 0.38,
-    0.65, 0.45, 0.3,
-    0.72, 0.55, 0.35,
+  const uvs = new Float32Array([
+    0.5, 0.5,
+    0.5, 1.0,
+    1.0, 0.76,
+    0.92, 0.21,
+    0.5, 0.0,
+    0.08, 0.21,
+    0.0, 0.76,
   ]);
   const idx = [
     0, 1, 2,
@@ -662,15 +1135,15 @@ function buildShieldPlateGeo(w: number, h: number, curve: number): THREE.BufferG
   ];
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
   geo.setIndex(idx);
-  return geo;
+  return finalizeFacetedGeo(geo);
 }
 
 /** Crystalline silhouette prism body (faceted torso + diamond head + twin crystal shoulders) for Prism Mirage Clone. */
 function buildPrismSilhouetteGeo(): THREE.BufferGeometry {
   const pos: number[] = [];
-  const col: number[] = [];
+  const uvs: number[] = [];
   const idx: number[] = [];
   let vBase = 0;
 
@@ -681,24 +1154,23 @@ function buildPrismSilhouetteGeo(): THREE.BufferGeometry {
     rx: number,
     ry: number,
     rz: number,
-    bright: number,
   ): void => {
     const b = vBase;
     pos.push(
-      cx, cy + ry, cz, // top
-      cx + rx, cy, cz, // +x
-      cx, cy, cz + rz, // +z
-      cx - rx, cy, cz, // -x
-      cx, cy, cz - rz, // -z
-      cx, cy - ry, cz, // bot
+      cx, cy + ry, cz,
+      cx + rx, cy, cz,
+      cx, cy, cz + rz,
+      cx - rx, cy, cz,
+      cx, cy, cz - rz,
+      cx, cy - ry, cz,
     );
-    col.push(
-      1.0, 1.0, 1.0,
-      bright, bright * 0.95, 1.0,
-      bright * 0.9, bright, 1.0,
-      bright, bright * 0.95, 1.0,
-      bright * 0.85, bright * 0.92, 1.0,
-      0.45 * bright, 0.5 * bright, 0.75 * bright,
+    uvs.push(
+      0.5, 1.0,
+      0.0, 0.5,
+      0.25, 0.5,
+      0.5, 0.5,
+      0.75, 0.5,
+      0.5, 0.0,
     );
     idx.push(
       b, b + 1, b + 2, b, b + 2, b + 3, b, b + 3, b + 4, b, b + 4, b + 1,
@@ -707,17 +1179,16 @@ function buildPrismSilhouetteGeo(): THREE.BufferGeometry {
     vBase += 6;
   };
 
-  // Faceted torso core, crystal head, twin angular wing-fins
-  addDiamondPrism(0, 1.02, 0, 0.34, 0.78, 0.24, 0.86);
-  addDiamondPrism(0, 1.98, 0, 0.2, 0.28, 0.2, 1.0);
-  addDiamondPrism(-0.46, 1.38, -0.06, 0.22, 0.56, 0.1, 0.78);
-  addDiamondPrism(0.46, 1.38, -0.06, 0.22, 0.56, 0.1, 0.78);
+  addDiamondPrism(0, 1.02, 0, 0.34, 0.78, 0.24);
+  addDiamondPrism(0, 1.98, 0, 0.2, 0.28, 0.2);
+  addDiamondPrism(-0.46, 1.38, -0.06, 0.22, 0.56, 0.1);
+  addDiamondPrism(0.46, 1.38, -0.06, 0.22, 0.56, 0.1);
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geo.setIndex(idx);
-  return geo;
+  return finalizeFacetedGeo(geo);
 }
 
 /** Twisting golden sand vortex funnel extending from `y = 0` to `y = height`. */
@@ -729,7 +1200,7 @@ function buildSandFunnelGeo(
   heightSegs = 8,
 ): THREE.BufferGeometry {
   const pos = new Float32Array((heightSegs + 1) * (radialSegs + 1) * 3);
-  const col = new Float32Array((heightSegs + 1) * (radialSegs + 1) * 3);
+  const uvs = new Float32Array((heightSegs + 1) * (radialSegs + 1) * 2);
   const idx: number[] = [];
 
   for (let iy = 0; iy <= heightSegs; iy++) {
@@ -737,22 +1208,18 @@ function buildSandFunnelGeo(
     const y = v * height;
     const rBase = lerp(botR, topR, Math.pow(v, 0.85));
     const twist = v * Math.PI * 1.8;
-    const fade = Math.sin(v * Math.PI);
 
     for (let ix = 0; ix <= radialSegs; ix++) {
       const u = ix / radialSegs;
       const a = u * Math.PI * 2 + twist;
       const ridge = 1 + 0.14 * Math.sin(u * Math.PI * 8 + v * 6);
       const r = rBase * ridge;
-      const vi = (iy * (radialSegs + 1) + ix) * 3;
-      pos[vi] = Math.cos(a) * r;
-      pos[vi + 1] = y;
-      pos[vi + 2] = Math.sin(a) * r;
-
-      const glow = (0.35 + 0.65 * fade) * (0.75 + 0.25 * Math.sin(u * Math.PI * 6));
-      col[vi] = glow;
-      col[vi + 1] = glow * 0.9;
-      col[vi + 2] = glow * 0.65;
+      const vertIdx = iy * (radialSegs + 1) + ix;
+      pos[vertIdx * 3] = Math.cos(a) * r;
+      pos[vertIdx * 3 + 1] = y;
+      pos[vertIdx * 3 + 2] = Math.sin(a) * r;
+      uvs[vertIdx * 2] = u;
+      uvs[vertIdx * 2 + 1] = v;
     }
   }
 
@@ -768,15 +1235,16 @@ function buildSandFunnelGeo(
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
   geo.setIndex(idx);
+  geo.computeVertexNormals();
   return geo;
 }
 
 /** Jagged helical lightning bolt sheath running from `y = 0` to `y = length`. */
 function buildLightningBoltGeo(length: number, radius: number, segs = 18): THREE.BufferGeometry {
   const pos = new Float32Array((segs + 1) * 2 * 3);
-  const col = new Float32Array((segs + 1) * 2 * 3);
+  const uvs = new Float32Array((segs + 1) * 2 * 2);
   const idx: number[] = [];
 
   for (let i = 0; i <= segs; i++) {
@@ -793,32 +1261,30 @@ function buildLightningBoltGeo(length: number, radius: number, segs = 18): THREE
     pos[i0 * 3] = cx - hw;
     pos[i0 * 3 + 1] = y;
     pos[i0 * 3 + 2] = cz;
+    uvs[i0 * 2] = 0;
+    uvs[i0 * 2 + 1] = u;
+
     pos[i1 * 3] = cx + hw;
     pos[i1 * 3 + 1] = y;
     pos[i1 * 3 + 2] = cz + hw * 0.4;
-
-    const bright = 0.55 + 0.45 * (1 - u * 0.4);
-    col[i0 * 3] = bright;
-    col[i0 * 3 + 1] = bright;
-    col[i0 * 3 + 2] = 1.0;
-    col[i1 * 3] = 1.0;
-    col[i1 * 3 + 1] = 1.0;
-    col[i1 * 3 + 2] = 1.0;
+    uvs[i1 * 2] = 1;
+    uvs[i1 * 2 + 1] = u;
 
     if (i < segs) idx.push(i0, i1, i0 + 2, i1, i1 + 2, i0 + 2);
   }
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
   geo.setIndex(idx);
+  geo.computeVertexNormals();
   return geo;
 }
 
-/** Helical tether ribbon extending from `z = 0` to `z = -length` for Abyssal Reel & Vine Vault. */
+/** Helical tether ribbon extending from `z = 0` to `z = -length` for Abyssal Reel, Vine Vault & Briar Whip. */
 function buildHelixTetherGeo(length: number, radius: number, segs = 24): THREE.BufferGeometry {
   const pos = new Float32Array((segs + 1) * 2 * 3);
-  const col = new Float32Array((segs + 1) * 2 * 3);
+  const uvs = new Float32Array((segs + 1) * 2 * 2);
   const idx: number[] = [];
 
   for (let i = 0; i <= segs; i++) {
@@ -835,33 +1301,30 @@ function buildHelixTetherGeo(length: number, radius: number, segs = 24): THREE.B
     pos[i0 * 3] = ca * (r * 0.45);
     pos[i0 * 3 + 1] = sa * (r * 0.45);
     pos[i0 * 3 + 2] = z;
+    uvs[i0 * 2] = 0;
+    uvs[i0 * 2 + 1] = u;
 
     pos[i1 * 3] = ca * (r * 1.15);
     pos[i1 * 3 + 1] = sa * (r * 1.15);
     pos[i1 * 3 + 2] = z;
-
-    const bright = 0.4 + 0.6 * env;
-    col[i0 * 3] = bright;
-    col[i0 * 3 + 1] = bright;
-    col[i0 * 3 + 2] = bright;
-    col[i1 * 3] = 1.0;
-    col[i1 * 3 + 1] = 1.0;
-    col[i1 * 3 + 2] = 1.0;
+    uvs[i1 * 2] = 1;
+    uvs[i1 * 2 + 1] = u;
 
     if (i < segs) idx.push(i0, i1, i0 + 2, i1, i1 + 2, i0 + 2);
   }
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
   geo.setIndex(idx);
+  geo.computeVertexNormals();
   return geo;
 }
 
 /** Rising helical wind-stream ribbon spiraling upward from `y = 0` to `y = height` for Gale Vault. */
 function buildSpiralWindRibbonGeo(radius: number, height: number, turns = 1.65, segs = 32): THREE.BufferGeometry {
   const pos = new Float32Array((segs + 1) * 2 * 3);
-  const col = new Float32Array((segs + 1) * 2 * 3);
+  const uvs = new Float32Array((segs + 1) * 2 * 2);
   const idx: number[] = [];
 
   for (let i = 0; i <= segs; i++) {
@@ -878,53 +1341,50 @@ function buildSpiralWindRibbonGeo(radius: number, height: number, turns = 1.65, 
     pos[i0 * 3] = ca * (r - hw * 0.45);
     pos[i0 * 3 + 1] = y - hw;
     pos[i0 * 3 + 2] = sa * (r - hw * 0.45);
+    uvs[i0 * 2] = u;
+    uvs[i0 * 2 + 1] = 0;
 
     pos[i1 * 3] = ca * (r + hw * 0.45);
     pos[i1 * 3 + 1] = y + hw;
     pos[i1 * 3 + 2] = sa * (r + hw * 0.45);
-
-    const bright = 0.32 + 0.68 * Math.sin(u * Math.PI);
-    col[i0 * 3] = bright * 0.72;
-    col[i0 * 3 + 1] = bright;
-    col[i0 * 3 + 2] = bright;
-    col[i1 * 3] = 1.0;
-    col[i1 * 3 + 1] = 1.0;
-    col[i1 * 3 + 2] = 1.0;
+    uvs[i1 * 2] = u;
+    uvs[i1 * 2 + 1] = 1;
 
     if (i < segs) idx.push(i0, i1, i0 + 2, i1, i1 + 2, i0 + 2);
   }
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
   geo.setIndex(idx);
+  geo.computeVertexNormals();
   return geo;
 }
 
-/** Faceted 3D 4-point diamond star-blade centered at origin for Ember Brand & Star Chorus. */
+/** Faceted 3D 4-point diamond star-blade centered at origin for Ember Brand, Prism Beam & Star Chorus. */
 function buildFourPointStarGeo(outerR: number, innerR: number, depth: number): THREE.BufferGeometry {
   const pos: number[] = [];
-  const col: number[] = [];
+  const uvs: number[] = [];
   const idx: number[] = [];
   let vBase = 0;
 
   const addStarFacet = (swapYZ: boolean): void => {
     const b = vBase;
-    const pushV = (x: number, y: number, z: number, br: number): void => {
+    const pushV = (x: number, y: number, z: number, u: number, v: number): void => {
       if (swapYZ) {
         pos.push(z, y, x);
       } else {
         pos.push(x, y, z);
       }
-      col.push(br, br, br);
+      uvs.push(u, v);
     };
-    pushV(0, 0, depth, 1.0);
-    pushV(0, 0, -depth, 1.0);
+    pushV(0, 0, depth, 0.5, 0.5);
+    pushV(0, 0, -depth, 0.5, 0.5);
     for (let k = 0; k < 8; k++) {
       const a = (k * Math.PI) / 4;
       const r = k % 2 === 0 ? outerR : innerR;
-      const br = k % 2 === 0 ? 0.88 : 0.62;
-      pushV(Math.cos(a) * r, Math.sin(a) * r, 0, br);
+      const tip = k % 2 === 0 ? 1.0 : 0.45;
+      pushV(Math.cos(a) * r, Math.sin(a) * r, 0, k / 8, tip);
     }
     for (let k = 0; k < 8; k++) {
       const p0 = b + 2 + k;
@@ -940,16 +1400,16 @@ function buildFourPointStarGeo(outerR: number, innerR: number, depth: number): T
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geo.setIndex(idx);
-  return geo;
+  return finalizeFacetedGeo(geo);
 }
 
 /** Sweeping curling crescent tidal wave crest spanning `width` along X and bowing forward along -Z. */
 function buildTidalWaveGeo(width: number, height: number, depth: number, segs = 22): THREE.BufferGeometry {
   const vertsPerCol = 4;
   const pos = new Float32Array((segs + 1) * vertsPerCol * 3);
-  const col = new Float32Array((segs + 1) * vertsPerCol * 3);
+  const uvs = new Float32Array((segs + 1) * vertsPerCol * 2);
   const idx: number[] = [];
 
   for (let i = 0; i <= segs; i++) {
@@ -964,30 +1424,26 @@ function buildTidalWaveGeo(width: number, height: number, depth: number, segs = 
     pos[b * 3] = x;
     pos[b * 3 + 1] = 0.06;
     pos[b * 3 + 2] = bowZ + depth * 0.95;
-    col[b * 3] = 0.16 * env;
-    col[b * 3 + 1] = 0.42 * env;
-    col[b * 3 + 2] = 0.72 * env;
+    uvs[b * 2] = u;
+    uvs[b * 2 + 1] = 0.05;
 
     pos[(b + 1) * 3] = x;
     pos[(b + 1) * 3 + 1] = h * 0.58;
     pos[(b + 1) * 3 + 2] = bowZ + depth * 0.2;
-    col[(b + 1) * 3] = 0.38 + 0.32 * env;
-    col[(b + 1) * 3 + 1] = 0.78 + 0.18 * env;
-    col[(b + 1) * 3 + 2] = 1.0;
+    uvs[(b + 1) * 2] = u;
+    uvs[(b + 1) * 2 + 1] = 0.45;
 
     pos[(b + 2) * 3] = x;
     pos[(b + 2) * 3 + 1] = h;
     pos[(b + 2) * 3 + 2] = bowZ - depth * 0.18;
-    col[(b + 2) * 3] = 0.82;
-    col[(b + 2) * 3 + 1] = 0.96;
-    col[(b + 2) * 3 + 2] = 1.0;
+    uvs[(b + 2) * 2] = u;
+    uvs[(b + 2) * 2 + 1] = 0.72;
 
     pos[(b + 3) * 3] = x;
     pos[(b + 3) * 3 + 1] = h * 0.82;
     pos[(b + 3) * 3 + 2] = bowZ - depth * 0.55;
-    col[(b + 3) * 3] = 1.0;
-    col[(b + 3) * 3 + 1] = 1.0;
-    col[(b + 3) * 3 + 2] = 1.0;
+    uvs[(b + 3) * 2] = u;
+    uvs[(b + 3) * 2 + 1] = 0.98;
 
     if (i < segs) {
       const nb = (i + 1) * vertsPerCol;
@@ -999,8 +1455,9 @@ function buildTidalWaveGeo(width: number, height: number, depth: number, segs = 
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
   geo.setIndex(idx);
+  geo.computeVertexNormals();
   return geo;
 }
 
@@ -1008,22 +1465,22 @@ function buildTidalWaveGeo(width: number, height: number, depth: number, segs = 
 function buildMonolithPrismGeo(radius: number, height: number): THREE.BufferGeometry {
   const sides = 6;
   const rings: ReadonlyArray<readonly [number, number, number]> = [
-    [0.0, 0.04, 1.0],
-    [height * 0.22, radius * 0.92, 0.94],
-    [height * 0.78, radius, 0.72],
-    [height, radius * 0.36, 0.96],
+    [0.0, 0.04, 0.0],
+    [height * 0.22, radius * 0.92, 0.25],
+    [height * 0.78, radius, 0.8],
+    [height, radius * 0.36, 1.0],
   ];
   const pos: number[] = [];
-  const col: number[] = [];
+  const uvs: number[] = [];
   const idx: number[] = [];
 
   for (let r = 0; r < rings.length; r++) {
-    const [y, rad, br] = rings[r];
+    const [y, rad, v] = rings[r];
     for (let k = 0; k < sides; k++) {
       const a = (k / sides) * Math.PI * 2 + (r === 2 ? 0.08 : 0);
       const bevel = 1 + ((k & 1) ? 0.08 : -0.06);
       pos.push(Math.cos(a) * rad * bevel, y, Math.sin(a) * rad * bevel);
-      col.push(br, br * 0.95, br * 0.85);
+      uvs.push(k / sides, v);
     }
   }
 
@@ -1037,7 +1494,7 @@ function buildMonolithPrismGeo(radius: number, height: number): THREE.BufferGeom
   }
   const topCenter = rings.length * sides;
   pos.push(0, height * 1.05, 0);
-  col.push(1.0, 1.0, 1.0);
+  uvs.push(0.5, 1.0);
   const topBase = (rings.length - 1) * sides;
   for (let k = 0; k < sides; k++) {
     idx.push(topCenter, topBase + k, topBase + ((k + 1) % sides));
@@ -1045,9 +1502,9 @@ function buildMonolithPrismGeo(radius: number, height: number): THREE.BufferGeom
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geo.setIndex(idx);
-  return geo;
+  return finalizeFacetedGeo(geo);
 }
 
 /** Faceted 3D winged diamond moth facing local -Z for Moth Swarm. */
@@ -1068,19 +1525,19 @@ function buildWingedMothGeo(wingSpan: number, bodyLen: number): THREE.BufferGeom
     hs * 0.74, 0.1, hb * 0.18,
     hs * 0.52, 0.16, hb * 0.72,
   ];
-  const col: number[] = [
-    1.0, 1.0, 1.0,
-    0.82, 0.96, 0.96,
-    1.0, 1.0, 1.0,
-    0.72, 0.92, 0.94,
-    0.96, 1.0, 1.0,
-    0.96, 1.0, 1.0,
-    0.66, 0.96, 0.94,
-    0.76, 0.98, 0.96,
-    0.58, 0.92, 0.92,
-    0.66, 0.96, 0.94,
-    0.76, 0.98, 0.96,
-    0.58, 0.92, 0.92,
+  const uvs: number[] = [
+    0.5, 1.0,
+    0.5, 0.0,
+    0.5, 0.6,
+    0.5, 0.4,
+    0.4, 0.6,
+    0.6, 0.6,
+    0.0, 0.95,
+    0.12, 0.45,
+    0.22, 0.15,
+    1.0, 0.95,
+    0.88, 0.45,
+    0.78, 0.15,
   ];
   const idx: number[] = [
     0, 2, 4, 0, 5, 2, 1, 4, 2, 1, 2, 5,
@@ -1091,15 +1548,15 @@ function buildWingedMothGeo(wingSpan: number, bodyLen: number): THREE.BufferGeom
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geo.setIndex(idx);
-  return geo;
+  return finalizeFacetedGeo(geo);
 }
 
-/** Taut notched glowing energy chain-link strip running from `z = 0` to `z = -1` for Gloom Chains. */
+/** Taut notched energy chain-link strip running from `z = 0` to `z = -1` for Gloom Chains. */
 function buildChainLinkStripGeo(radius: number, segs = 28): THREE.BufferGeometry {
   const pos: number[] = [];
-  const col: number[] = [];
+  const uvs: number[] = [];
   const idx: number[] = [];
 
   for (let plane = 0; plane < 2; plane++) {
@@ -1109,14 +1566,13 @@ function buildChainLinkStripGeo(radius: number, segs = 28): THREE.BufferGeometry
       const z = -u;
       const linkPhase = Math.abs(Math.sin(u * Math.PI * 10 + plane * Math.PI * 0.5));
       const hw = radius * (0.28 + 0.72 * linkPhase);
-      const bright = 0.55 + 0.45 * linkPhase;
 
       if (plane === 0) {
         pos.push(-hw, 0, z, hw, 0, z);
       } else {
         pos.push(0, -hw, z, 0, hw, z);
       }
-      col.push(bright, bright, 1.0, bright, bright, 1.0);
+      uvs.push(0, u, 1, u);
 
       if (i < segs) {
         const i0 = vOff + i * 2;
@@ -1128,19 +1584,20 @@ function buildChainLinkStripGeo(radius: number, segs = 28): THREE.BufferGeometry
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geo.setIndex(idx);
+  geo.computeVertexNormals();
   return geo;
 }
 
 /** Arcane crimson-violet crescent moon-glyph sigil flat in XZ plane (unit radius 1.0) for Eclipse Domain. */
 function buildMoonGlyphGeo(segs = 32): THREE.BufferGeometry {
   const pos: number[] = [];
-  const col: number[] = [];
+  const uvs: number[] = [];
   const idx: number[] = [];
   let vBase = 0;
 
-  const addBar = (x0: number, z0: number, x1: number, z1: number, w: number, br = 0.9): void => {
+  const addBar = (x0: number, z0: number, x1: number, z1: number, w: number): void => {
     const dx = x1 - x0;
     const dz = z1 - z0;
     const len = Math.hypot(dx, dz) || 1;
@@ -1152,7 +1609,7 @@ function buildMoonGlyphGeo(segs = 32): THREE.BufferGeometry {
       x1 + nx, 0, z1 + nz,
       x1 - nx, 0, z1 - nz,
     );
-    for (let k = 0; k < 4; k++) col.push(br, br * 0.72, br * 0.96);
+    uvs.push(0.1, 0, 0.1, 1, 0.9, 0, 0.9, 1);
     idx.push(vBase, vBase + 1, vBase + 2, vBase + 1, vBase + 3, vBase + 2);
     vBase += 4;
   };
@@ -1167,7 +1624,7 @@ function buildMoonGlyphGeo(segs = 32): THREE.BufferGeometry {
     const ca = Math.cos(a);
     const sa = Math.sin(a);
     pos.push(ca * rIn, 0, sa * rIn, ca * rOut, 0, sa * rOut);
-    col.push(0.65 * taper, 0.35 * taper, 0.75 * taper, 1.0, 0.85, 1.0);
+    uvs.push(u, 0, u, 1);
     if (i < segs) {
       const i0 = vBase + i * 2;
       idx.push(i0, i0 + 1, i0 + 2, i0 + 1, i0 + 3, i0 + 2);
@@ -1179,19 +1636,20 @@ function buildMoonGlyphGeo(segs = 32): THREE.BufferGeometry {
     const a = (k / 8) * Math.PI * 2;
     const r0 = k % 2 === 0 ? 0.74 : 0.82;
     const r1 = 0.98;
-    addBar(Math.cos(a) * r0, Math.sin(a) * r0, Math.cos(a) * r1, Math.sin(a) * r1, k % 2 === 0 ? 0.042 : 0.026, 0.96);
+    addBar(Math.cos(a) * r0, Math.sin(a) * r0, Math.cos(a) * r1, Math.sin(a) * r1, k % 2 === 0 ? 0.042 : 0.026);
   }
 
   for (let k = 0; k < 4; k++) {
     const a0 = (k * Math.PI) / 2;
     const a1 = ((k + 1) * Math.PI) / 2;
-    addBar(Math.cos(a0) * 0.46, Math.sin(a0) * 0.46, Math.cos(a1) * 0.46, Math.sin(a1) * 0.46, 0.024, 0.82);
+    addBar(Math.cos(a0) * 0.46, Math.sin(a0) * 0.46, Math.cos(a1) * 0.46, Math.sin(a1) * 0.46, 0.024);
   }
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geo.setIndex(idx);
+  geo.computeVertexNormals();
   return geo;
 }
 
@@ -1265,7 +1723,7 @@ function createSharedGeos(): SharedGeos {
   lanceConeZ.translate(0, 0, -0.5);
 
   // Vertical unit cylinder from y = 0 to y = 1
-  const unitCylY = new THREE.CylinderGeometry(1, 1, 1, 10, 1, true);
+  const unitCylY = new THREE.CylinderGeometry(1, 1, 1, 12, 1, true);
   unitCylY.translate(0, 0.5, 0);
 
   // Vertical hexagonal beacon column from y = 0 to y = 1
@@ -1274,14 +1732,14 @@ function createSharedGeos(): SharedGeos {
 
   return {
     all,
-    slashOuter: track(buildSlashRibbonGeo(7.6, 0.72, 0.34, 16)),
-    slashCore: track(buildSlashRibbonGeo(7.2, 0.24, 0.36, 16)),
+    slashOuter: track(buildSlashRibbonGeo(7.6, 0.82, 0.34, 16)),
+    slashCore: track(buildSlashRibbonGeo(7.2, 0.28, 0.36, 16)),
     crescentOuter: track(buildCrescentArcGeo((185 * Math.PI) / 180, 1.05, 2.35, 0.22, 28)),
     crescentCore: track(buildCrescentArcGeo((175 * Math.PI) / 180, 1.92, 2.4, 0.24, 24)),
     windCrescent: track(buildCrescentArcGeo((155 * Math.PI) / 180, 0.9, 2.15, 0.34, 20)),
     vertWaveOuter: track(buildVerticalCrescentWaveGeo(5.6, 2.35, 0.72, 22)),
     vertWaveCore: track(buildVerticalCrescentWaveGeo(5.2, 1.4, 0.28, 20)),
-    glintStar: track(buildGlintStarGeo(3.6, 0.34)),
+    glintStar: track(buildGlintStarGeo(3.6, 0.36)),
     spiralHalo: track(buildSpiralHaloGeo(1.75, 0.65, 2.95, 36)),
     starPoly: track(buildStarPolygonGeo(4.35, 0.16)),
     lanceOuter: track(buildLanceStreakGeo(8.2, 0.26)),
@@ -1316,14 +1774,14 @@ function createSharedGeos(): SharedGeos {
     moonGlyph: track(buildMoonGlyphGeo(32)),
     hexTorus: track(new THREE.TorusGeometry(1, 0.068, 6, 6)),
     hexRingDisc: track(new THREE.RingGeometry(0.76, 1.0, 6)),
-    unitDisc: track(new THREE.CircleGeometry(1, 24)),
+    unitDisc: track(new THREE.CircleGeometry(1, 36)),
   };
 }
 
 /**
- * Pooled-geometry, HDR-blooming 3D Combat Arts & Heavy Weapon Attacks VFX View.
- * Call `spawnHeavy` for Signature Heavy Attacks (`['hart', ...]`) and `spawnSkill`
- * for Discoverable Active Skills (`['art', ...]`), then tick `update(dt)` each frame.
+ * Pooled-geometry, WuWa / Anime Dark-Core Shader 3D VFX View.
+ * Call `spawnHeavy` for Signature Heavy Attacks, `spawnSkill` for Discoverable Active Skills,
+ * `spawnReaction` for Elemental Reactions, and `spawnIntro` for Quick-Swap Intro Skills.
  */
 export class ArtVfxView {
   readonly group = new THREE.Group();
@@ -1349,7 +1807,7 @@ export class ArtVfxView {
   }
 
   /**
-   * Spawns a 3D HDR VFX spectacle for a Signature Heavy Weapon Attack
+   * Spawns a stylized 3D VFX spectacle for a Signature Heavy Weapon Attack
    * (`['hart', kind, x, y, z, dx, dy, dz, color, scale]`).
    */
   spawnHeavy(
@@ -1367,7 +1825,7 @@ export class ArtVfxView {
   }
 
   /**
-   * Spawns a 3D HDR VFX spectacle for a Discoverable Active Skill
+   * Spawns a stylized 3D VFX spectacle for a Discoverable Active Skill
    * (`['art', skillKey, x, y, z, dx, dy, dz, color]`).
    */
   spawnSkill(
@@ -1383,7 +1841,68 @@ export class ArtVfxView {
     this.spawnInternal('skill', skillKey, x, y, z, dx, dy, dz, color, 1);
   }
 
-  /** Advances all active 3D VFX animations by `dt` seconds and disposes expired effects. */
+  /**
+   * Spawns an instant WuWa dark-core anime shatter / rune / X-slash VFX for an Elemental Reaction
+   * (e.g., `'shatter'`, `'melt'`, `'overload'`, `'superconduct'`, `'vaporize'`, `'swirl'`, `'havoc_rift'`).
+   */
+  spawnReaction(kind: string, x: number, y: number, z: number, color: number): void {
+    if (this.disposed) return;
+    this.evictIfFull();
+
+    const cleanKind = (kind || 'shatter').trim().toLowerCase();
+    const px = Number.isFinite(x) ? x : 0;
+    const py = Number.isFinite(y) ? y : 0;
+    const pz = Number.isFinite(z) ? z : 0;
+    const [cr, cg, cb] = this.extractRgb(color);
+
+    const root = new THREE.Group();
+    root.name = `reaction:${cleanKind}`;
+    root.userData = { kind: cleanKind, category: 'reaction', source: 'reaction' satisfies ArtSource };
+    root.position.set(px, py, pz);
+
+    const mats: THREE.Material[] = [];
+    const { dur, tick } = this.buildReactionEffect(root, mats, cleanKind, cr, cg, cb);
+
+    this.finalizeEffect(root, mats, cleanKind, 'reaction', 'reaction', dur, tick);
+  }
+
+  /**
+   * Spawns a stylized WuWa Quick-Swap Intro Skill entrance VFX oriented along `(dx, dy, dz)`
+   * (e.g., `'slash'`, `'plunge'`, `'blink'`, `'burst'`, `'beam'`, `'vortex'`).
+   */
+  spawnIntro(
+    style: string,
+    x: number,
+    y: number,
+    z: number,
+    dx: number,
+    dy: number,
+    dz: number,
+    color: number,
+  ): void {
+    if (this.disposed) return;
+    this.evictIfFull();
+
+    const cleanStyle = (style || 'slash').trim().toLowerCase();
+    const px = Number.isFinite(x) ? x : 0;
+    const py = Number.isFinite(y) ? y : 0;
+    const pz = Number.isFinite(z) ? z : 0;
+    const dir = this.normalizeDir(dx, dy, dz);
+    const yaw = this.yawFromDir(dir.x, dir.z);
+    const [cr, cg, cb] = this.extractRgb(color);
+
+    const root = new THREE.Group();
+    root.name = `intro:${cleanStyle}`;
+    root.userData = { kind: cleanStyle, category: 'intro', source: 'intro' satisfies ArtSource };
+    root.position.set(px, py, pz);
+
+    const mats: THREE.Material[] = [];
+    const { dur, tick } = this.buildIntroEffect(root, mats, cleanStyle, dir, yaw, cr, cg, cb);
+
+    this.finalizeEffect(root, mats, cleanStyle, 'intro', 'intro', dur, tick);
+  }
+
+  /** Advances all active 3D VFX animations by `dt` seconds, updates shader uniforms, and disposes expired effects. */
   update(dt: number): void {
     if (this.disposed) return;
     const step = Number.isFinite(dt) && dt > 0 ? dt : 0;
@@ -1396,6 +1915,7 @@ export class ArtVfxView {
         continue;
       }
       const u = clamp(fx.age / fx.dur, 0, 1);
+      this.syncShaderUniforms(fx.materials, fx.age, u);
       fx.update(fx.age, step, u);
     }
   }
@@ -1428,8 +1948,59 @@ export class ArtVfxView {
   }
 
   // ============================================================================
-  // Internal Spawn & Material Helpers
+  // Internal Spawn, Uniform Sync & Material Helpers
   // ============================================================================
+
+  private evictIfFull(): void {
+    if (this.effects.length < MAX_ACTIVE_EFFECTS) return;
+    let oldestIdx = 0;
+    let oldestAge = -1;
+    for (let i = 0; i < this.effects.length; i++) {
+      if (this.effects[i].age > oldestAge) {
+        oldestAge = this.effects[i].age;
+        oldestIdx = i;
+      }
+    }
+    this.destroyEffectAt(oldestIdx);
+  }
+
+  private syncShaderUniforms(mats: THREE.Material[], age: number, u: number): void {
+    for (let i = 0; i < mats.length; i++) {
+      const m = mats[i];
+      if (m instanceof THREE.ShaderMaterial) {
+        if (m.uniforms.uTime) m.uniforms.uTime.value = age;
+        if (m.uniforms.uProgress) m.uniforms.uProgress.value = u;
+      }
+    }
+  }
+
+  private finalizeEffect(
+    root: THREE.Group,
+    mats: THREE.Material[],
+    kind: string,
+    category: ArtCategory | 'reaction' | 'intro',
+    source: ArtSource,
+    dur: number,
+    tick: (age: number, dt: number, u: number) => void,
+  ): void {
+    root.traverse((obj) => {
+      obj.frustumCulled = false;
+    });
+    this.syncShaderUniforms(mats, 0, 0);
+    tick(0, 0, 0);
+
+    this.group.add(root);
+    this.effects.push({
+      kind,
+      category,
+      source,
+      age: 0,
+      dur,
+      root,
+      materials: mats,
+      update: tick,
+    });
+  }
 
   private destroyEffectAt(index: number): void {
     const fx = this.effects[index];
@@ -1447,11 +2018,16 @@ export class ArtVfxView {
 
   private extractRgb(colorHex: number): readonly [number, number, number] {
     this.tmpColor.setHex(Number.isFinite(colorHex) ? colorHex : 0x66ccff);
-    // Guarantee non-black luminance so HDR bloom always triggers cleanly
-    const r = Math.max(0.18, this.tmpColor.r);
-    const g = Math.max(0.18, this.tmpColor.g);
-    const b = Math.max(0.18, this.tmpColor.b);
-    return [r, g, b] as const;
+    const peak = Math.max(this.tmpColor.r, this.tmpColor.g, this.tmpColor.b);
+    if (peak < 0.2) {
+      return [0.42, 0.72, 1.0] as const;
+    }
+    const norm = 1.0 / peak;
+    return [
+      clamp(this.tmpColor.r * norm, 0.12, 1.0),
+      clamp(this.tmpColor.g * norm, 0.12, 1.0),
+      clamp(this.tmpColor.b * norm, 0.12, 1.0),
+    ] as const;
   }
 
   private normalizeDir(dx: number, dy: number, dz: number): THREE.Vector3 {
@@ -1479,29 +2055,76 @@ export class ArtVfxView {
     }
   }
 
-  private makeHdrMat(
+  private rgb(r: number, g: number, b: number): THREE.Color {
+    return new THREE.Color(clamp(r, 0, 1), clamp(g, 0, 1), clamp(b, 0, 1));
+  }
+
+  private darkCore(r: number, g: number, b: number, strength = 0.08): THREE.Color {
+    return new THREE.Color(
+      0.02 + clamp(r, 0, 1) * strength,
+      0.015 + clamp(g, 0, 1) * strength * 0.85,
+      0.045 + clamp(b, 0, 1) * strength * 1.15,
+    );
+  }
+
+  private darkBody(r: number, g: number, b: number, lift = 0.24): THREE.Color {
+    return new THREE.Color(
+      0.04 + clamp(r, 0, 1) * lift,
+      0.04 + clamp(g, 0, 1) * lift,
+      0.06 + clamp(b, 0, 1) * lift * 1.1,
+    );
+  }
+
+  private trackSlash(
     mats: THREE.Material[],
-    r: number,
-    g: number,
-    b: number,
-    opts?: { vertexColors?: boolean; doubleSide?: boolean; opacity?: number },
-  ): THREE.MeshBasicMaterial {
-    const mat = new THREE.MeshBasicMaterial({
-      vertexColors: opts?.vertexColors ?? false,
-      toneMapped: false,
-      transparent: true,
-      opacity: opts?.opacity ?? 1,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      side: opts?.doubleSide === false ? THREE.FrontSide : THREE.DoubleSide,
-    });
-    mat.color.setRGB(r, g, b);
-    mats.push(mat);
-    return mat;
+    edge: THREE.ColorRepresentation,
+    core?: THREE.ColorRepresentation,
+    opts?: { wrap?: boolean; opacity?: number },
+  ): THREE.ShaderMaterial {
+    const m = makeDarkCoreSlashMat(edge, core, opts);
+    mats.push(m);
+    return m;
+  }
+
+  private trackRune(
+    mats: THREE.Material[],
+    ring: THREE.ColorRepresentation,
+    core?: THREE.ColorRepresentation,
+    opts?: { style?: number; opacity?: number },
+  ): THREE.ShaderMaterial {
+    const m = makeRuneFieldMat(ring, core, opts);
+    mats.push(m);
+    return m;
+  }
+
+  private trackCrystal(
+    mats: THREE.Material[],
+    base: THREE.ColorRepresentation,
+    rim: THREE.ColorRepresentation,
+    opts?: { opacity?: number; doubleSide?: boolean },
+  ): THREE.ShaderMaterial {
+    const m = makeCrystalShardMat(base, rim, opts);
+    mats.push(m);
+    return m;
+  }
+
+  private trackBeam(
+    mats: THREE.Material[],
+    core: THREE.ColorRepresentation,
+    outer?: THREE.ColorRepresentation,
+    opts?: { additive?: boolean; shellMode?: boolean; opacity?: number },
+  ): THREE.ShaderMaterial {
+    const m = makeBeamPlasmaMat(core, outer, opts);
+    mats.push(m);
+    return m;
+  }
+
+  private setOpacity(mat: THREE.ShaderMaterial, opacity: number): void {
+    mat.uniforms.uOpacity.value = clamp(opacity, 0, 1);
   }
 
   private spawnInternal(
-    source: ArtSource,
+    source: 'heavy' | 'skill',
     rawKey: string,
     x: number,
     y: number,
@@ -1513,19 +2136,7 @@ export class ArtVfxView {
     scale: number,
   ): void {
     if (this.disposed) return;
-
-    // Cap concurrent GPU effects by evicting the oldest active effect
-    if (this.effects.length >= MAX_ACTIVE_EFFECTS) {
-      let oldestIdx = 0;
-      let oldestAge = -1;
-      for (let i = 0; i < this.effects.length; i++) {
-        if (this.effects[i].age > oldestAge) {
-          oldestAge = this.effects[i].age;
-          oldestIdx = i;
-        }
-      }
-      this.destroyEffectAt(oldestIdx);
-    }
+    this.evictIfFull();
 
     const kind = rawKey.trim().toLowerCase() || 'fallback';
     const category = resolveArtCategory(kind);
@@ -1665,27 +2276,11 @@ export class ArtVfxView {
         break;
     }
 
-    root.traverse((obj) => {
-      obj.frustumCulled = false;
-    });
-    // Run initial frame at age=0 so meshes start in their clean pose immediately
-    tick(0, 0, 0);
-
-    this.group.add(root);
-    this.effects.push({
-      kind,
-      category,
-      source,
-      age: 0,
-      dur,
-      root,
-      materials: mats,
-      update: tick,
-    });
+    this.finalizeEffect(root, mats, kind, category, source, dur, tick);
   }
 
   // ============================================================================
-  // 1. Dimension Sheath / Lunar Rift / Ember Draw
+  // 1. Dimension Sheath / Lunar Rift / Ember Draw — Dark-Core Anime Ink Slashes
   // ============================================================================
   private buildSheathEffect(
     root: THREE.Group,
@@ -1703,16 +2298,18 @@ export class ArtVfxView {
 
     const isEmber = kind === 'ember_draw';
     const isLunar = kind === 'lunar_rift';
-    const baseR = isEmber ? lerp(cr * 3.8, 4.8, 0.45) : isLunar ? lerp(cr * 3.4, 3.6, 0.35) : cr * 3.2 + 0.5;
-    const baseG = isEmber ? lerp(cg * 2.4, 2.2, 0.45) : isLunar ? lerp(cg * 2.6, 1.8, 0.35) : cg * 3.2 + 0.4;
-    const baseB = isEmber ? lerp(cb * 1.6, 0.9, 0.45) : isLunar ? lerp(cb * 4.2, 4.8, 0.35) : cb * 3.8 + 0.7;
+    const edge = isEmber
+      ? this.rgb(lerp(cr, 1.0, 0.55), lerp(cg, 0.42, 0.55), lerp(cb, 0.14, 0.55))
+      : isLunar
+        ? this.rgb(lerp(cr, 0.78, 0.45), lerp(cg, 0.36, 0.45), lerp(cb, 1.0, 0.45))
+        : this.rgb(cr, cg, cb);
+    const inkCore = this.darkCore(edge.r, edge.g, edge.b, 0.06);
 
-    const slashMat = this.makeHdrMat(mats, baseR, baseG, baseB, { vertexColors: true });
-    const coreMat = this.makeHdrMat(mats, 4.8, 4.6, 5.4, { vertexColors: true });
-    const glintMat = this.makeHdrMat(mats, 5.4, 4.8, 5.8, { vertexColors: true });
-    const ringMat = this.makeHdrMat(mats, baseR * 1.15, baseG * 1.15, baseB * 1.15);
+    const slashMat = this.trackSlash(mats, edge, inkCore);
+    const coreMat = this.trackSlash(mats, this.rgb(lerp(edge.r, 1, 0.45), lerp(edge.g, 1, 0.45), lerp(edge.b, 1, 0.45)), inkCore);
+    const glintMat = this.trackSlash(mats, edge, inkCore);
+    const ringMat = this.trackSlash(mats, edge, inkCore, { wrap: true });
 
-    // 3 angled, suspended razor-thin HDR crescent/slash planes along the forward dash corridor
     const slashes: THREE.Group[] = [];
     const slashDefs: ReadonlyArray<readonly [number, number, number, number, number, number]> = [
       [0, 1.25, -2.4, 0.2, -0.28, 0.62],
@@ -1733,13 +2330,11 @@ export class ArtVfxView {
       slashes.push(sg);
     }
 
-    // Bright 4-point cross-glint star suspended at the corridor focus
     const glint = new THREE.Mesh(this.geos.glintStar, glintMat);
     glint.name = 'sheathGlintStar';
     glint.position.set(0, 1.45 * sc, -5.2 * sc);
     root.add(glint);
 
-    // Twin violent detonation rings at the rift center
     const ringA = new THREE.Mesh(this.geos.unitTorus, ringMat);
     const ringB = new THREE.Mesh(this.geos.thinTorus, ringMat);
     ringA.position.set(0, 1.35 * sc, -5.2 * sc);
@@ -1754,14 +2349,14 @@ export class ArtVfxView {
       dur,
       tick: (age) => {
         if (age < detonateAt) {
-          // Hang & shimmer phase (~0.35s)
           const p = clamp(age / detonateAt, 0, 1);
           const snap = 1 - Math.exp(-p * 16);
-          const shimmer = 1 + Math.sin(age * 52) * 0.18 + p * 0.35;
-          slashMat.color.setRGB(baseR * shimmer, baseG * shimmer, baseB * shimmer);
-          coreMat.color.setRGB(4.6 * shimmer, 4.4 * shimmer, 5.2 * shimmer);
-          slashMat.opacity = 0.92;
-          coreMat.opacity = 1.0;
+          slashMat.uniforms.uProgress.value = p * 0.15;
+          coreMat.uniforms.uProgress.value = p * 0.15;
+          slashMat.uniforms.uFlash.value = p * 0.25;
+          coreMat.uniforms.uFlash.value = p * 0.3;
+          this.setOpacity(slashMat, 0.96);
+          this.setOpacity(coreMat, 0.95);
 
           for (let i = 0; i < slashes.length; i++) {
             const sg = slashes[i];
@@ -1773,37 +2368,34 @@ export class ArtVfxView {
           glint.visible = true;
           glint.rotation.z = age * 4.2;
           glint.rotation.y = age * 2.4;
-          const gs = sc * lerp(0.35, 1.45, Math.pow(p, 0.65)) * (1 + Math.sin(age * 45) * 0.12);
-          glint.scale.setScalar(gs);
-          glintMat.opacity = 0.95;
+          glint.scale.setScalar(sc * lerp(0.35, 1.45, Math.pow(p, 0.65)) * (1 + Math.sin(age * 45) * 0.12));
+          glintMat.uniforms.uProgress.value = 0.05;
+          this.setOpacity(glintMat, 0.95);
           ringA.visible = false;
           ringB.visible = false;
         } else {
-          // Violent flash-white detonation!
           const p = clamp((age - detonateAt) / (dur - detonateAt), 0, 1);
           const ease = 1 - Math.exp(-p * 7.4);
-          const flash = p < 0.16 ? 1.0 : Math.exp(-(p - 0.16) * 4.8);
-          const fade = Math.pow(1 - p, 1.75);
+          const flash = p < 0.18 ? 1.0 : Math.exp(-(p - 0.18) * 5.2);
+          const fade = Math.pow(1 - p, 1.65);
 
-          // Flash-white burst blending back into HDR tint
-          const wr = lerp(baseR * 1.25, 6.6, flash);
-          const wg = lerp(baseG * 1.25, 6.4, flash);
-          const wb = lerp(baseB * 1.25, 6.8, flash);
-          slashMat.color.setRGB(wr, wg, wb);
-          coreMat.color.setRGB(6.8 * (0.55 + 0.65 * flash), 6.5 * (0.55 + 0.65 * flash), 7.0 * (0.55 + 0.65 * flash));
-          slashMat.opacity = fade * 0.96;
-          coreMat.opacity = Math.pow(1 - p, 2.2);
+          slashMat.uniforms.uProgress.value = lerp(0.12, 1.0, p);
+          coreMat.uniforms.uProgress.value = lerp(0.1, 1.0, p);
+          slashMat.uniforms.uFlash.value = flash;
+          coreMat.uniforms.uFlash.value = flash;
+          this.setOpacity(slashMat, fade);
+          this.setOpacity(coreMat, Math.pow(1 - p, 2.0));
 
-          // Violently widen on detonation, then slice razor-thin
           const widenY = p < 0.22 ? lerp(0.55, 2.9, p / 0.22) : lerp(2.9, 0.08, (p - 0.22) / 0.78);
           for (let i = 0; i < slashes.length; i++) {
             slashes[i].scale.set(sc * (1.05 + ease * 0.55), sc * widenY, sc);
           }
 
-          glint.scale.setScalar(sc * lerp(2.4, 0.2, ease));
+          glint.scale.setScalar(sc * lerp(2.3, 0.2, ease));
           glint.rotation.z += 0.18;
-          glintMat.color.setRGB(6.5, 6.4, 6.8);
-          glintMat.opacity = Math.pow(1 - p, 2.4);
+          glintMat.uniforms.uFlash.value = flash;
+          glintMat.uniforms.uProgress.value = p;
+          this.setOpacity(glintMat, Math.pow(1 - p, 2.2));
 
           ringA.visible = true;
           ringB.visible = true;
@@ -1812,8 +2404,9 @@ export class ArtVfxView {
           ringB.scale.setScalar(rs * 0.86);
           ringA.rotation.z = p * 3.2;
           ringB.rotation.z = -p * 3.8;
-          ringMat.color.setRGB(wr * 0.95, wg * 0.95, wb * 0.95);
-          ringMat.opacity = fade * 0.92;
+          ringMat.uniforms.uFlash.value = flash;
+          ringMat.uniforms.uProgress.value = p;
+          this.setOpacity(ringMat, fade * 0.94);
         }
       },
     };
@@ -1839,17 +2432,19 @@ export class ArtVfxView {
     const isGuillotine = kind === 'soul_guillotine';
     const isShrapnel = kind === 'shrapnel_spiral';
 
-    const bladeMat = this.makeHdrMat(mats, cr * 3.2 + 0.4, cg * 3.0 + 0.3, cb * 3.4 + 0.4, { vertexColors: true });
-    const coreMat = this.makeHdrMat(mats, 5.2, 4.6, 5.6, { vertexColors: true });
-    const spiralMat = this.makeHdrMat(mats, cr * 2.5 + 0.3, cg * 2.5 + 0.3, cb * 2.9 + 0.4, { vertexColors: true });
-    const flareMat = this.makeHdrMat(mats, cr * 4.2 + 1.0, cg * 3.6 + 0.8, cb * 4.2 + 1.0);
+    const edge = this.rgb(cr, cg, cb);
+    const core = this.darkCore(cr, cg, cb, 0.07);
+    const bladeMat = this.trackSlash(mats, edge, core);
+    const coreMat = this.trackSlash(mats, this.rgb(lerp(cr, 1, 0.35), lerp(cg, 1, 0.35), lerp(cb, 1, 0.35)), core);
+    const spiralMat = this.trackSlash(mats, edge, core);
+    const shardMat = this.trackCrystal(mats, this.darkBody(cr, cg, cb, 0.2), edge);
+    const ringMat = this.trackSlash(mats, edge, core, { wrap: true });
 
     const carrier = new THREE.Group();
     carrier.name = 'scytheCarrier';
     carrier.position.set(0, 1.35 * sc, 0);
     root.add(carrier);
 
-    // Giant fast-spinning twin-crescent 3D scythe-blade ring
     const rotor = new THREE.Group();
     rotor.name = 'scytheRotor';
     rotor.rotation.set(isGuillotine ? 0.22 : 0.14, yaw, isGuillotine ? 0.16 : 0.08);
@@ -1857,32 +2452,30 @@ export class ArtVfxView {
       const bladeWrap = new THREE.Group();
       bladeWrap.rotation.y = k * Math.PI;
       const outer = new THREE.Mesh(this.geos.crescentOuter, bladeMat);
-      const core = new THREE.Mesh(this.geos.crescentCore, coreMat);
-      core.position.y = 0.03;
-      bladeWrap.add(outer, core);
+      const inner = new THREE.Mesh(this.geos.crescentCore, coreMat);
+      inner.position.y = 0.03;
+      bladeWrap.add(outer, inner);
       rotor.add(bladeWrap);
     }
 
-    // Trailing additive spiral halo + inner energy torus
     const spiral = new THREE.Mesh(this.geos.spiralHalo, spiralMat);
     spiral.name = 'scytheSpiralHalo';
-    const innerRing = new THREE.Mesh(this.geos.thinTorus, flareMat);
+    const innerRing = new THREE.Mesh(this.geos.thinTorus, ringMat);
     innerRing.rotation.x = Math.PI * 0.5;
     innerRing.scale.setScalar(1.35);
     rotor.add(spiral, innerRing);
     carrier.add(rotor);
 
-    // Orbiting shrapnel/spore shards or vertical guillotine execution blade
     const shards: THREE.Mesh[] = [];
     const shardCount = isShrapnel ? 8 : 6;
     for (let k = 0; k < shardCount; k++) {
-      const sh = new THREE.Mesh(this.geos.octaShard, flareMat);
-      sh.scale.set(0.7, 1.65, 0.7);
+      const sh = new THREE.Mesh(this.geos.octaShard, shardMat);
+      sh.scale.set(0.75, 1.7, 0.75);
       carrier.add(sh);
       shards.push(sh);
     }
 
-    const flareRing = new THREE.Mesh(this.geos.unitTorus, flareMat);
+    const flareRing = new THREE.Mesh(this.geos.unitTorus, ringMat);
     flareRing.rotation.x = Math.PI * 0.5;
     flareRing.visible = false;
     carrier.add(flareRing);
@@ -1892,18 +2485,15 @@ export class ArtVfxView {
     return {
       dur,
       tick: (age, dt, u) => {
-        // Boomerang travel curve: shoots forward to apex at u = 0.52, flares, then whips back
         const distK = u < 0.52
           ? Math.sin((u / 0.52) * Math.PI * 0.5)
           : Math.cos(((u - 0.52) / 0.48) * Math.PI * 0.5);
         const dist = distK * travelDist;
         carrier.position.set(dx * dist, 1.35 * sc + dy * dist * 0.5, dz * dist);
 
-        // Blistering rotor spin
         rotor.rotation.y += dt * (isGuillotine ? 20.0 : 25.0);
         spiral.rotation.y -= dt * 11.0;
 
-        // Apex execution / return flare around u = 0.48..0.78
         const flareAmt = smoothstep(0.42, 0.56, u) * (1 - smoothstep(0.62, 0.92, u));
         const inFade = smoothstep(0, 0.08, u);
         const outFade = 1 - smoothstep(0.76, 1.0, u);
@@ -1912,14 +2502,13 @@ export class ArtVfxView {
         const rotorScale = sc * (0.95 + 0.55 * flareAmt) * (0.85 + 0.25 * Math.sin(u * Math.PI));
         rotor.scale.setScalar(rotorScale);
 
-        const boost = 1 + flareAmt * 1.15;
-        bladeMat.color.setRGB((cr * 3.2 + 0.4) * boost, (cg * 3.0 + 0.3) * boost, (cb * 3.4 + 0.4) * boost);
-        coreMat.color.setRGB(5.2 * boost, 4.8 * boost, 5.6 * boost);
-        bladeMat.opacity = alpha * 0.94;
-        coreMat.opacity = alpha;
-        spiralMat.opacity = alpha * 0.82;
+        bladeMat.uniforms.uFlash.value = flareAmt * 0.75;
+        coreMat.uniforms.uFlash.value = flareAmt * 0.85;
+        this.setOpacity(bladeMat, alpha * 0.96);
+        this.setOpacity(coreMat, alpha);
+        this.setOpacity(spiralMat, alpha * 0.84);
+        this.setOpacity(shardMat, alpha);
 
-        // Orbiting spiral shards widen on flare
         const shardRad = sc * lerp(1.65, 3.65, flareAmt);
         for (let k = 0; k < shards.length; k++) {
           const ang = age * 9.5 + (k / shards.length) * Math.PI * 2;
@@ -1931,17 +2520,17 @@ export class ArtVfxView {
         if (flareAmt > 0.02) {
           flareRing.visible = true;
           flareRing.scale.setScalar(sc * lerp(1.2, 4.8, smoothstep(0.45, 0.85, u)));
-          flareMat.opacity = flareAmt * 0.95;
+          this.setOpacity(ringMat, flareAmt * 0.95);
         } else {
           flareRing.visible = false;
-          flareMat.opacity = alpha * 0.78;
+          this.setOpacity(ringMat, alpha * 0.78);
         }
       },
     };
   }
 
   // ============================================================================
-  // 3A. Prism Rail-Beam (`prism_rail`)
+  // 3A. Prism Rail-Beam (`prism_rail`, `pierce_shot`) — Scrolling Helical Plasma Lance
   // ============================================================================
   private buildPrismRailEffect(
     root: THREE.Group,
@@ -1955,25 +2544,23 @@ export class ArtVfxView {
     const dur = 0.95;
     const beamLen = 20 * sc;
 
-    // Orient root local -Z along full 3D aim direction
     this.setQuatFromNegZ(this.tmpQuat, dir);
     root.quaternion.copy(this.tmpQuat);
 
-    const coreMat = this.makeHdrMat(mats, 5.8, 5.9, 6.5);
-    const sheathMat = this.makeHdrMat(mats, cr * 3.1 + 0.5, cg * 3.1 + 0.5, cb * 3.8 + 0.8);
-    const ringMat = this.makeHdrMat(mats, cr * 4.0 + 0.8, cg * 4.2 + 0.8, cb * 4.8 + 1.0);
-    const sideMatL = this.makeHdrMat(mats, 1.5, 4.6, 5.8);
-    const sideMatR = this.makeHdrMat(mats, 5.2, 1.6, 5.4);
-    const glintMat = this.makeHdrMat(mats, 6.0, 5.8, 6.5, { vertexColors: true });
+    const edge = this.rgb(cr, cg, cb);
+    const coreMat = this.trackBeam(mats, this.rgb(0.85, 0.96, 1.0), edge, { additive: true });
+    const sheathMat = this.trackBeam(mats, edge, this.darkBody(cr, cg, cb, 0.35));
+    const ringMat = this.trackSlash(mats, edge, this.darkCore(cr, cg, cb), { wrap: true });
+    const sideMatL = this.trackBeam(mats, this.rgb(0.25, 0.88, 1.0), this.rgb(0.08, 0.3, 0.55));
+    const sideMatR = this.trackBeam(mats, this.rgb(0.96, 0.32, 0.92), this.rgb(0.35, 0.08, 0.45));
+    const glintMat = this.trackSlash(mats, edge, this.darkCore(cr, cg, cb));
 
-    // Blazing 20-block cylindrical HDR core beam + outer translucent prism sheath
     const coreBeam = new THREE.Mesh(this.geos.beamCylZ, coreMat);
     coreBeam.name = 'railCoreBeam';
     const sheathBeam = new THREE.Mesh(this.geos.prismCylZ, sheathMat);
     sheathBeam.name = 'railPrismSheath';
     root.add(coreBeam, sheathBeam);
 
-    // 4 expanding energy shock-rings along the 20-block beam axis
     const shockRings: THREE.Mesh[] = [];
     const ringDists = [2.4, 6.8, 11.8, 16.8];
     for (let i = 0; i < 4; i++) {
@@ -1984,7 +2571,6 @@ export class ArtVfxView {
       shockRings.push(r);
     }
 
-    // 2 angled refracted prismatic side-beams splitting off at +-14 degrees
     const sideL = new THREE.Mesh(this.geos.beamCylZ, sideMatL);
     sideL.name = 'railRefractBeamL';
     sideL.position.set(0, 0, -1.6 * sc);
@@ -1996,7 +2582,6 @@ export class ArtVfxView {
     sideR.rotation.set(-0.06, -0.24, 0);
     root.add(sideL, sideR);
 
-    // Muzzle prism glint star
     const muzzleStar = new THREE.Mesh(this.geos.glintStar, glintMat);
     muzzleStar.position.set(0, 0, -0.4 * sc);
     root.add(muzzleStar);
@@ -2006,26 +2591,24 @@ export class ArtVfxView {
       tick: (age, dt, u) => {
         const punch = 1 - Math.exp(-u * 18);
         const fade = u < 0.14 ? 1 : Math.pow(1 - (u - 0.14) / 0.86, 1.75);
-        const flash = 1 + Math.exp(-u * 10) * 0.9;
 
-        const coreRad = sc * lerp(0.42, 0.08, smoothstep(0.18, 1.0, u)) * (0.92 + 0.08 * Math.sin(age * 48));
-        const sheathRad = sc * lerp(0.95, 0.22, smoothstep(0.22, 1.0, u));
+        const coreRad = sc * lerp(0.24, 0.06, smoothstep(0.18, 1.0, u)) * (0.92 + 0.08 * Math.sin(age * 48));
+        const sheathRad = sc * lerp(0.88, 0.22, smoothstep(0.22, 1.0, u));
         coreBeam.scale.set(coreRad, coreRad, beamLen * punch);
         sheathBeam.scale.set(sheathRad, sheathRad, beamLen * punch);
         sheathBeam.rotation.z += dt * 7.5;
 
         const sideLen = beamLen * 0.72 * smoothstep(0.04, 0.24, u);
-        const sideRad = sc * lerp(0.24, 0.04, smoothstep(0.2, 1.0, u));
+        const sideRad = sc * lerp(0.22, 0.04, smoothstep(0.2, 1.0, u));
         sideL.scale.set(sideRad, sideRad, Math.max(0.01, sideLen));
         sideR.scale.set(sideRad, sideRad, Math.max(0.01, sideLen));
 
-        coreMat.color.setRGB(5.8 * flash, 5.9 * flash, 6.5 * flash);
-        coreMat.opacity = fade;
-        sheathMat.opacity = fade * 0.62;
-        sideMatL.opacity = fade * 0.78;
-        sideMatR.opacity = fade * 0.78;
-        ringMat.opacity = fade * 0.92;
-        glintMat.opacity = Math.pow(1 - u, 2.0);
+        this.setOpacity(coreMat, fade * 0.9);
+        this.setOpacity(sheathMat, fade * 0.92);
+        this.setOpacity(sideMatL, fade * 0.86);
+        this.setOpacity(sideMatR, fade * 0.86);
+        this.setOpacity(ringMat, fade * 0.92);
+        this.setOpacity(glintMat, Math.pow(1 - u, 1.9));
         muzzleStar.rotation.z += dt * 9.0;
         muzzleStar.scale.setScalar(sc * lerp(1.6, 0.25, u));
 
@@ -2043,7 +2626,7 @@ export class ArtVfxView {
   }
 
   // ============================================================================
-  // 3B. Tempest Rail-Spear (`tempest_spear`)
+  // 3B. Tempest Rail-Spear (`tempest_spear`) — Dark-Cored Lightning Lance + Rune Impact
   // ============================================================================
   private buildTempestSpearEffect(
     root: THREE.Group,
@@ -2056,29 +2639,30 @@ export class ArtVfxView {
     const dur = 1.05;
     const skyH = 24 * sc;
 
-    const coreMat = this.makeHdrMat(mats, 5.2, 6.0, 6.8);
-    const boltMat = this.makeHdrMat(mats, lerp(cr * 3.5, 1.8, 0.5), lerp(cg * 4.5, 4.8, 0.5), lerp(cb * 5.2, 6.4, 0.5), {
-      vertexColors: true,
-    });
-    const ringMat = this.makeHdrMat(mats, 2.2, 4.8, 6.2);
+    const stormEdge = this.rgb(lerp(cr, 0.35, 0.5), lerp(cg, 0.82, 0.5), lerp(cb, 1.0, 0.5));
+    const coreMat = this.trackBeam(mats, stormEdge, this.darkBody(0.15, 0.35, 0.75, 0.3));
+    const boltMat = this.trackBeam(mats, this.rgb(0.65, 0.95, 1.0), stormEdge, { additive: true });
+    const ringMat = this.trackSlash(mats, stormEdge, this.darkCore(0.2, 0.6, 1.0), { wrap: true });
+    const runeMat = this.trackRune(mats, stormEdge, this.darkCore(0.1, 0.35, 0.75), { style: 2 });
 
-    // Vertical sky-to-ground blazing lightning spear core
     const spearCore = new THREE.Mesh(this.geos.unitCylY, coreMat);
     spearCore.name = 'tempestSkySpear';
     root.add(spearCore);
 
-    // Outer helical jagged lightning bolts wrapping the spear
     const boltA = new THREE.Mesh(this.geos.lightningBolt, boltMat);
     const boltB = new THREE.Mesh(this.geos.lightningBolt, boltMat);
     boltB.rotation.y = Math.PI;
     root.add(boltA, boltB);
 
-    // Impact star glint at ground zero
-    const impactStar = new THREE.Mesh(this.geos.glintStar, boltMat);
+    const impactStar = new THREE.Mesh(this.geos.glintStar, this.trackSlash(mats, stormEdge, this.darkCore(0.15, 0.5, 1.0)));
     impactStar.position.y = 0.6 * sc;
     root.add(impactStar);
 
-    // 3 crackling ground storm shock-rings
+    const groundRune = new THREE.Mesh(this.geos.unitDisc, runeMat);
+    groundRune.rotation.x = -Math.PI * 0.5;
+    groundRune.position.y = 0.1 * sc;
+    root.add(groundRune);
+
     const stormRings: THREE.Mesh[] = [];
     for (let i = 0; i < 3; i++) {
       const r = new THREE.Mesh(i === 1 ? this.geos.thickTorus : this.geos.unitTorus, ringMat);
@@ -2092,13 +2676,12 @@ export class ArtVfxView {
     return {
       dur,
       tick: (age, dt, u) => {
-        // Sky-to-ground plunge finishes rapidly in first 16% of duration
         const plunge = smoothstep(0, 0.16, u);
         const impactU = clamp((u - 0.12) / 0.88, 0, 1);
-        const flicker = 0.72 + 0.48 * Math.abs(Math.sin(age * 68));
+        const flicker = 0.78 + 0.22 * Math.abs(Math.sin(age * 68));
         const fade = Math.pow(1 - impactU, 1.55);
 
-        const shaftRad = sc * lerp(0.58, 0.1, impactU) * (0.85 + 0.3 * flicker);
+        const shaftRad = sc * lerp(0.58, 0.12, impactU) * (0.9 + 0.18 * flicker);
         spearCore.position.y = lerp(skyH * 0.7, 0, plunge);
         spearCore.scale.set(shaftRad, skyH * lerp(0.45, 1.0, plunge), shaftRad);
 
@@ -2107,10 +2690,12 @@ export class ArtVfxView {
         boltA.rotation.y += dt * 16;
         boltB.rotation.y -= dt * 19;
 
-        coreMat.color.setRGB(5.2 * flicker, 6.0 * flicker, 6.8 * flicker);
-        coreMat.opacity = fade;
-        boltMat.opacity = fade * 0.94;
-        ringMat.opacity = Math.pow(1 - impactU, 1.4) * 0.95;
+        this.setOpacity(coreMat, fade * 0.96);
+        this.setOpacity(boltMat, fade * 0.88 * flicker);
+        this.setOpacity(ringMat, Math.pow(1 - impactU, 1.4) * 0.95);
+        this.setOpacity(runeMat, fade * 0.9);
+        groundRune.visible = u >= 0.08;
+        groundRune.scale.setScalar(sc * lerp(0.8, 5.4, 1 - Math.exp(-impactU * 7.0)));
 
         impactStar.visible = u >= 0.1;
         impactStar.scale.setScalar(sc * lerp(2.2, 0.3, impactU) * flicker);
@@ -2145,15 +2730,27 @@ export class ArtVfxView {
     const isArrows = kind === 'arrow_rain';
     const sigilHeight = 6.5 * sc;
 
-    const ringOuterMat = this.makeHdrMat(mats, cr * 3.4 + 0.5, cg * 3.6 + 0.6, cb * 4.6 + 0.8);
-    const ringInnerMat = this.makeHdrMat(mats, 4.8, 3.8, 1.5);
-    const beamOuterMat = this.makeHdrMat(mats, cr * 3.2 + 0.4, cg * 3.4 + 0.5, cb * 4.4 + 0.8, { vertexColors: true });
-    const beamCoreMat = this.makeHdrMat(mats, 5.2, 5.4, 6.2, { vertexColors: true });
+    const astralBlue = this.rgb(lerp(cr, 0.42, 0.45), lerp(cg, 0.72, 0.45), lerp(cb, 1.0, 0.45));
+    const goldEdge = this.rgb(1.0, 0.82, 0.34);
+    const darkInk = this.darkCore(astralBlue.r, astralBlue.g, astralBlue.b);
 
-    // Elevated rotating 3D glowing double-ring + star-polygon sigil hovering 6.5 blocks above target
+    const runeMat = this.trackRune(mats, goldEdge, darkInk, { style: 0 });
+    const groundRuneMat = this.trackRune(mats, astralBlue, darkInk, { style: 1 });
+    const ringOuterMat = this.trackSlash(mats, astralBlue, darkInk, { wrap: true });
+    const ringInnerMat = this.trackSlash(mats, goldEdge, darkInk, { wrap: true });
+    const starMat = this.trackSlash(mats, goldEdge, darkInk);
+    const gemMat = this.trackCrystal(mats, this.darkBody(0.35, 0.65, 1.0, 0.25), goldEdge);
+    const beamOuterMat = this.trackBeam(mats, astralBlue, this.darkBody(cr, cg, cb, 0.3));
+    const beamCoreMat = this.trackBeam(mats, goldEdge, astralBlue, { additive: true });
+
+    // Elevated rotating magic-circle sigil hovering 6.5 blocks above target
     const sigilGroup = new THREE.Group();
     sigilGroup.name = 'constellationSigil';
     sigilGroup.position.set(0, sigilHeight, 0);
+
+    const skyRuneDisc = new THREE.Mesh(this.geos.unitDisc, runeMat);
+    skyRuneDisc.rotation.x = -Math.PI * 0.5;
+    skyRuneDisc.scale.setScalar(4.6 * sc);
 
     const outerRing = new THREE.Mesh(this.geos.unitTorus, ringOuterMat);
     outerRing.rotation.x = Math.PI * 0.5;
@@ -2163,21 +2760,27 @@ export class ArtVfxView {
     innerRing.rotation.x = Math.PI * 0.5;
     innerRing.scale.setScalar(3.15 * sc);
 
-    const starPoly = new THREE.Mesh(this.geos.starPoly, ringInnerMat);
+    const starPoly = new THREE.Mesh(this.geos.starPoly, starMat);
     starPoly.scale.setScalar(sc);
 
-    const centerGem = new THREE.Mesh(this.geos.octaShard, beamCoreMat);
+    const centerGem = new THREE.Mesh(this.geos.octaShard, gemMat);
     centerGem.scale.setScalar(1.35 * sc);
 
-    sigilGroup.add(outerRing, innerRing, starPoly, centerGem);
+    sigilGroup.add(skyRuneDisc, outerRing, innerRing, starPoly, centerGem);
     root.add(sigilGroup);
 
-    // 6 blazing vertical HDR orbital beams / comet streaks dropping to ground with impact rings
+    // Subtle shadowed ground magic-circle marking the impact zone
+    const groundRune = new THREE.Mesh(this.geos.unitDisc, groundRuneMat);
+    groundRune.rotation.x = -Math.PI * 0.5;
+    groundRune.position.y = 0.1 * sc;
+    groundRune.scale.setScalar(4.4 * sc);
+    root.add(groundRune);
+
     const beamCount = 6;
     interface OrbitalDrop {
       beam: THREE.Group;
       impactRing: THREE.Mesh;
-      impactMat: THREE.MeshBasicMaterial;
+      impactMat: THREE.ShaderMaterial;
       ox: number;
       oz: number;
       delay: number;
@@ -2198,8 +2801,8 @@ export class ArtVfxView {
       const outer = new THREE.Mesh(this.geos.lanceOuter, beamOuterMat);
       const core = new THREE.Mesh(this.geos.lanceCore, beamCoreMat);
       if (isComet) {
-        const cometHead = new THREE.Mesh(this.geos.octaShard, beamCoreMat);
-        cometHead.scale.setScalar(1.3);
+        const cometHead = new THREE.Mesh(this.geos.octaShard, gemMat);
+        cometHead.scale.setScalar(1.35);
         bg.add(cometHead);
       }
       bg.add(outer, core);
@@ -2208,7 +2811,7 @@ export class ArtVfxView {
       }
       root.add(bg);
 
-      const impactMat = this.makeHdrMat(mats, cr * 3.8 + 0.8, cg * 3.8 + 0.8, cb * 4.6 + 0.9, { opacity: 0 });
+      const impactMat = this.trackSlash(mats, astralBlue, darkInk, { wrap: true, opacity: 0 });
       const impactRing = new THREE.Mesh(this.geos.unitTorus, impactMat);
       impactRing.rotation.x = Math.PI * 0.5;
       impactRing.position.set(ox, 0.14, oz);
@@ -2242,10 +2845,14 @@ export class ArtVfxView {
         centerGem.rotation.y -= dt * 3.8;
         centerGem.rotation.x += dt * 2.1;
 
-        ringOuterMat.opacity = sigilAlpha * 0.94;
-        ringInnerMat.opacity = sigilAlpha * 0.92;
-        beamOuterMat.opacity = sigilOut * 0.95;
-        beamCoreMat.opacity = sigilOut;
+        this.setOpacity(runeMat, sigilAlpha * 0.94);
+        this.setOpacity(groundRuneMat, sigilAlpha * 0.85);
+        this.setOpacity(ringOuterMat, sigilAlpha * 0.94);
+        this.setOpacity(ringInnerMat, sigilAlpha * 0.92);
+        this.setOpacity(starMat, sigilAlpha * 0.92);
+        this.setOpacity(gemMat, sigilAlpha);
+        this.setOpacity(beamOuterMat, sigilOut * 0.94);
+        this.setOpacity(beamCoreMat, sigilOut * 0.85);
 
         for (let k = 0; k < drops.length; k++) {
           const d = drops[k];
@@ -2277,10 +2884,11 @@ export class ArtVfxView {
             const iease = 1 - Math.exp(-iu * 6.8);
             d.impactRing.visible = true;
             d.impactRing.scale.setScalar(sc * lerp(0.35, isComet ? 3.2 : 2.35, iease));
-            d.impactMat.opacity = Math.pow(1 - iu, 1.55) * 0.94;
+            d.impactMat.uniforms.uProgress.value = iu;
+            this.setOpacity(d.impactMat, Math.pow(1 - iu, 1.55) * 0.94);
           } else {
             d.impactRing.visible = false;
-            d.impactMat.opacity = 0;
+            this.setOpacity(d.impactMat, 0);
           }
         }
       },
@@ -2288,7 +2896,7 @@ export class ArtVfxView {
   }
 
   // ============================================================================
-  // 5. Crescent Sundering (`crescent_sunder`)
+  // 5. Crescent Sundering (`crescent_sunder`) — Dark-Core Moon Wave + Chasm Rift
   // ============================================================================
   private buildCrescentSunderEffect(
     root: THREE.Group,
@@ -2303,12 +2911,13 @@ export class ArtVfxView {
     const travelBlocks = 16 * sc;
     root.rotation.y = yaw;
 
-    const waveMat = this.makeHdrMat(mats, cr * 3.5 + 0.5, cg * 3.1 + 0.4, cb * 4.0 + 0.7, { vertexColors: true });
-    const coreMat = this.makeHdrMat(mats, 5.6, 5.0, 6.2, { vertexColors: true });
-    const fissureMat = this.makeHdrMat(mats, cr * 3.8 + 0.6, cg * 2.8 + 0.4, cb * 4.2 + 0.7, { vertexColors: true });
-    const fissureCoreMat = this.makeHdrMat(mats, 6.0, 5.2, 6.4, { vertexColors: true });
+    const edge = this.rgb(cr, cg, cb);
+    const inkCore = this.darkCore(cr, cg, cb, 0.06);
+    const waveMat = this.trackSlash(mats, edge, inkCore);
+    const coreMat = this.trackSlash(mats, this.rgb(lerp(cr, 1, 0.4), lerp(cg, 1, 0.4), lerp(cb, 1, 0.4)), inkCore);
+    const fissureMat = this.trackSlash(mats, edge, inkCore);
+    const fissureCoreMat = this.trackSlash(mats, this.rgb(lerp(cr, 1, 0.5), lerp(cg, 0.8, 0.3), lerp(cb, 1, 0.5)), inkCore);
 
-    // Colossal vertical curved HDR cleft-moon wave traveling forward 16 blocks
     const waveGroup = new THREE.Group();
     waveGroup.name = 'crescentSunderWave';
     waveGroup.position.set(0, 2.55 * sc, 0);
@@ -2317,7 +2926,6 @@ export class ArtVfxView {
     const waveCore = new THREE.Mesh(this.geos.vertWaveCore, coreMat);
     waveCore.position.z = -0.18;
 
-    // Twin flanking energy wing arcs
     const wingL = new THREE.Mesh(this.geos.slashOuter, waveMat);
     wingL.position.set(-0.65, 0, 0.8);
     wingL.rotation.set(0, Math.PI * 0.5 - 0.22, Math.PI * 0.5);
@@ -2331,7 +2939,6 @@ export class ArtVfxView {
     waveGroup.add(waveOuter, waveCore, wingL, wingR);
     root.add(waveGroup);
 
-    // Glowing ground rift fissure ribbon pulsing underneath the carved path
     const fissureGroup = new THREE.Group();
     fissureGroup.name = 'crescentGroundRift';
     fissureGroup.position.set(0, 0.12, 0);
@@ -2352,21 +2959,20 @@ export class ArtVfxView {
         waveGroup.scale.set(sc * grow, sc * grow, sc * (0.9 + 0.35 * smoothstep(0, 0.3, u)));
 
         const waveFade = smoothstep(0, 0.08, u) * Math.pow(1 - smoothstep(0.68, 1.0, u), 1.4);
-        waveMat.opacity = waveFade * 0.96;
-        coreMat.opacity = waveFade;
+        this.setOpacity(waveMat, waveFade * 0.96);
+        this.setOpacity(coreMat, waveFade);
 
-        // Ground rift elongates behind the wave and pulses intensely
-        const pulse = 0.82 + 0.26 * Math.sin(age * 28);
-        fissureGroup.scale.set(sc * (0.85 + 0.3 * pulse), 1, Math.max(0.25, dist));
+        const pulse = 0.85 + 0.15 * Math.sin(age * 24);
+        fissureGroup.scale.set(sc * (0.85 + 0.25 * pulse), 1, Math.max(0.25, dist));
         const riftFade = smoothstep(0, 0.06, u) * Math.pow(1 - smoothstep(0.58, 1.0, u), 1.5);
-        fissureMat.opacity = riftFade * 0.9 * pulse;
-        fissureCoreMat.opacity = riftFade * pulse;
+        this.setOpacity(fissureMat, riftFade * 0.92);
+        this.setOpacity(fissureCoreMat, riftFade * pulse);
       },
     };
   }
 
   // ============================================================================
-  // 6. Tectonic Shatter / Briar Eruption / Root Snare
+  // 6. Tectonic Shatter / Briar Eruption / Root Snare — Faceted Spires + Ground Rune
   // ============================================================================
   private buildEruptionEffect(
     root: THREE.Group,
@@ -2383,11 +2989,15 @@ export class ArtVfxView {
     const isBriar = kind === 'briar_eruption';
     root.rotation.y = yaw;
 
-    const ringMat = this.makeHdrMat(mats, cr * 3.6 + 0.5, cg * 3.4 + 0.4, cb * 3.2 + 0.4);
-    const spireMat = this.makeHdrMat(mats, cr * 3.0 + 0.4, cg * 3.0 + 0.4, cb * 2.8 + 0.3, { vertexColors: true });
-    const discMat = this.makeHdrMat(mats, cr * 2.6 + 0.3, cg * 2.6 + 0.3, cb * 2.4 + 0.3);
+    const rim = isRoot || isBriar
+      ? this.rgb(lerp(cr, 0.28, 0.45), lerp(cg, 0.96, 0.45), lerp(cb, 0.45, 0.45))
+      : this.rgb(lerp(cr, 0.98, 0.4), lerp(cg, 0.68, 0.4), lerp(cb, 0.25, 0.4));
+    const darkInk = this.darkCore(rim.r, rim.g, rim.b);
 
-    // 3 expanding concentric HDR shockwave toruses
+    const ringMat = this.trackSlash(mats, rim, darkInk, { wrap: true });
+    const spireMat = this.trackCrystal(mats, this.darkBody(rim.r, rim.g, rim.b, 0.22), rim);
+    const discMat = this.trackRune(mats, rim, darkInk, { style: 2 });
+
     const rings: THREE.Mesh[] = [];
     for (let i = 0; i < 3; i++) {
       const r = new THREE.Mesh(i === 0 ? this.geos.thickTorus : this.geos.unitTorus, ringMat);
@@ -2398,13 +3008,11 @@ export class ArtVfxView {
       rings.push(r);
     }
 
-    // Glowing ground core ring
-    const groundDisc = new THREE.Mesh(this.geos.unitRingDisc, discMat);
+    const groundDisc = new THREE.Mesh(this.geos.unitDisc, discMat);
     groundDisc.rotation.x = -Math.PI * 0.5;
     groundDisc.position.y = 0.09;
     root.add(groundDisc);
 
-    // 8 rising jagged 3D pyramid/thorn spires erupting upward out of the ground
     const spireCount = 8;
     const spires: { mesh: THREE.Mesh; delay: number; maxH: number; maxW: number }[] = [];
     for (let k = 0; k < spireCount; k++) {
@@ -2413,7 +3021,6 @@ export class ArtVfxView {
       const m = new THREE.Mesh(this.geos.spire, spireMat);
       m.name = `eruptionSpire${k}`;
       m.position.set(Math.cos(a) * rad, 0, Math.sin(a) * rad);
-      // Root snare leans inward like a thorny cage; tectonic/briar erupt outward dramatically
       const tilt = isRoot ? -0.32 : isBriar ? 0.36 : 0.28;
       m.rotation.set(Math.sin(a) * tilt, -a, -Math.cos(a) * tilt);
       root.add(m);
@@ -2425,7 +3032,6 @@ export class ArtVfxView {
       });
     }
 
-    // Optional waist-level binding rune torus for root_snare
     let cageRing: THREE.Mesh | null = null;
     if (isRoot) {
       cageRing = new THREE.Mesh(this.geos.thinTorus, ringMat);
@@ -2438,12 +3044,12 @@ export class ArtVfxView {
       dur,
       tick: (_age, dt, u) => {
         const fade = Math.pow(1 - smoothstep(0.55, 1.0, u), 1.5);
-        ringMat.opacity = Math.pow(1 - u, 1.35) * 0.95;
-        spireMat.opacity = fade * 0.94;
-        discMat.opacity = Math.pow(1 - u, 1.6) * 0.72;
+        this.setOpacity(ringMat, Math.pow(1 - u, 1.35) * 0.95);
+        this.setOpacity(spireMat, fade * 0.96);
+        this.setOpacity(discMat, Math.pow(1 - u, 1.35) * 0.92);
 
-        groundDisc.scale.setScalar(sc * lerp(0.5, 4.4, 1 - Math.exp(-u * 6.5)));
-        groundDisc.rotation.z += dt * 1.8;
+        groundDisc.scale.setScalar(sc * lerp(0.8, 4.8, 1 - Math.exp(-u * 6.5)));
+        groundDisc.rotation.z += dt * 1.2;
 
         for (let i = 0; i < rings.length; i++) {
           const ru = clamp((u - i * 0.08) / (1 - i * 0.08), 0, 1);
@@ -2472,7 +3078,7 @@ export class ArtVfxView {
   }
 
   // ============================================================================
-  // 7A. Solar Whirlwind (`solar_whirl`)
+  // 7A. Solar Whirlwind (`solar_whirl`) — Dark-Core Flame Crowns & Crescent Slash
   // ============================================================================
   private buildSolarWhirlEffect(
     root: THREE.Group,
@@ -2483,11 +3089,13 @@ export class ArtVfxView {
     cb: number,
   ): { dur: number; tick: (age: number, dt: number, u: number) => void } {
     const dur = 1.05;
-    const flameMat = this.makeHdrMat(mats, lerp(cr * 4.2, 5.4, 0.5), lerp(cg * 2.8, 2.6, 0.5), lerp(cb * 1.4, 0.7, 0.5), {
-      vertexColors: true,
-    });
-    const coreRingMat = this.makeHdrMat(mats, 6.0, 4.2, 1.4);
-    const crescentMat = this.makeHdrMat(mats, 5.6, 2.8, 0.85, { vertexColors: true });
+    const solarEdge = this.rgb(lerp(cr, 1.0, 0.55), lerp(cg, 0.52, 0.55), lerp(cb, 0.12, 0.55));
+    const goldEdge = this.rgb(1.0, 0.78, 0.24);
+    const charCore = this.darkCore(0.45, 0.12, 0.05, 0.1);
+
+    const flameMat = this.trackSlash(mats, solarEdge, charCore, { wrap: true });
+    const coreRingMat = this.trackSlash(mats, goldEdge, charCore, { wrap: true });
+    const crescentMat = this.trackSlash(mats, solarEdge, charCore);
 
     const whirlGroup = new THREE.Group();
     whirlGroup.name = 'solarWhirlGroup';
@@ -2532,15 +3140,15 @@ export class ArtVfxView {
         ringB.scale.setScalar(1.95 + 0.2 * Math.cos(age * 26));
         outerArc.scale.setScalar(1.38);
 
-        flameMat.opacity = alpha * 0.94;
-        coreRingMat.opacity = alpha * 0.96;
-        crescentMat.opacity = alpha * 0.9;
+        this.setOpacity(flameMat, alpha * 0.94);
+        this.setOpacity(coreRingMat, alpha * 0.96);
+        this.setOpacity(crescentMat, alpha * 0.92);
       },
     };
   }
 
   // ============================================================================
-  // 7B. Meteor Joust (`meteor_joust`)
+  // 7B. Meteor Joust (`meteor_joust`, `guard_lunge`) — Dark-Cored Plasma Lance Cone
   // ============================================================================
   private buildMeteorJoustEffect(
     root: THREE.Group,
@@ -2555,23 +3163,26 @@ export class ArtVfxView {
     this.setQuatFromNegZ(this.tmpQuat, dir);
     root.quaternion.copy(this.tmpQuat);
 
-    const coneMat = this.makeHdrMat(mats, lerp(cr * 4.0, 5.4, 0.45), lerp(cg * 2.8, 2.5, 0.45), lerp(cb * 1.6, 0.8, 0.45));
-    const coreMat = this.makeHdrMat(mats, 6.2, 5.1, 2.2);
-    const ringMat = this.makeHdrMat(mats, 5.4, 3.2, 1.1);
+    const solar = this.rgb(lerp(cr, 1.0, 0.45), lerp(cg, 0.55, 0.45), lerp(cb, 0.16, 0.45));
+    const gold = this.rgb(1.0, 0.85, 0.36);
+    const charCore = this.darkCore(solar.r, solar.g, solar.b);
+
+    const coneMat = this.trackBeam(mats, solar, this.darkBody(0.8, 0.3, 0.1, 0.3));
+    const coreMat = this.trackBeam(mats, gold, solar, { additive: true });
+    const finMat = this.trackSlash(mats, gold, charCore);
+    const ringMat = this.trackSlash(mats, solar, charCore, { wrap: true });
 
     const lance = new THREE.Group();
     lance.name = 'meteorJoustLance';
     lance.position.set(0, 1.25 * sc, 0);
 
-    // Forward lance energy cone + white-hot inner spear needle
     const outerCone = new THREE.Mesh(this.geos.lanceConeZ, coneMat);
     outerCone.scale.set(1.45 * sc, 1.45 * sc, 5.8 * sc);
     const innerCone = new THREE.Mesh(this.geos.lanceConeZ, coreMat);
-    innerCone.scale.set(0.65 * sc, 0.65 * sc, 6.6 * sc);
+    innerCone.scale.set(0.55 * sc, 0.55 * sc, 6.6 * sc);
 
-    // 4 blazing aerodynamic lance fins
     for (let k = 0; k < 4; k++) {
-      const fin = new THREE.Mesh(this.geos.slashCore, coreMat);
+      const fin = new THREE.Mesh(this.geos.slashCore, finMat);
       fin.rotation.set(0, Math.PI * 0.5, (k * Math.PI) / 2);
       fin.position.set(0, 0, -2.2 * sc);
       fin.scale.set(0.62 * sc, 1.4 * sc, 0.62 * sc);
@@ -2580,7 +3191,6 @@ export class ArtVfxView {
     lance.add(outerCone, innerCone);
     root.add(lance);
 
-    // 3 trailing Mach shock-rings along the lunge path
     const machRings: THREE.Mesh[] = [];
     for (let i = 0; i < 3; i++) {
       const r = new THREE.Mesh(this.geos.unitTorus, ringMat);
@@ -2600,9 +3210,10 @@ export class ArtVfxView {
         lance.rotation.z += dt * 11.5;
         lance.scale.setScalar(lerp(0.8, 1.22, smoothstep(0, 0.25, u)));
 
-        coneMat.opacity = fade * 0.85;
-        coreMat.opacity = fade;
-        ringMat.opacity = fade * 0.94;
+        this.setOpacity(coneMat, fade * 0.92);
+        this.setOpacity(coreMat, fade * 0.85);
+        this.setOpacity(finMat, fade * 0.95);
+        this.setOpacity(ringMat, fade * 0.94);
 
         for (let i = 0; i < machRings.length; i++) {
           const ru = clamp((u - i * 0.1) / (1 - i * 0.1), 0, 1);
@@ -2616,7 +3227,7 @@ export class ArtVfxView {
   }
 
   // ============================================================================
-  // 7C. Solar Aegis (`solar_aegis`)
+  // 7C. Solar Aegis (`solar_aegis`) — Faceted Gilded Obsidian Shields + Rings
   // ============================================================================
   private buildSolarAegisEffect(
     root: THREE.Group,
@@ -2627,18 +3238,18 @@ export class ArtVfxView {
     cb: number,
   ): { dur: number; tick: (age: number, dt: number, u: number) => void } {
     const dur = 1.6;
-    const plateMat = this.makeHdrMat(mats, lerp(cr * 3.8, 5.2, 0.5), lerp(cg * 3.0, 3.2, 0.5), lerp(cb * 1.5, 0.85, 0.5), {
-      vertexColors: true,
-    });
-    const crestMat = this.makeHdrMat(mats, 6.0, 4.8, 1.9);
-    const haloMat = this.makeHdrMat(mats, 4.8, 3.1, 0.95);
+    const goldRim = this.rgb(lerp(cr, 1.0, 0.5), lerp(cg, 0.72, 0.5), lerp(cb, 0.2, 0.5));
+    const darkObsidian = this.darkBody(0.55, 0.36, 0.14, 0.24);
+
+    const plateMat = this.trackCrystal(mats, darkObsidian, goldRim, { doubleSide: true });
+    const crestMat = this.trackCrystal(mats, this.darkBody(0.75, 0.5, 0.2, 0.26), this.rgb(1.0, 0.88, 0.42));
+    const haloMat = this.trackSlash(mats, goldRim, this.darkCore(0.5, 0.3, 0.1), { wrap: true });
 
     const orbitGroup = new THREE.Group();
     orbitGroup.name = 'solarAegisOrbit';
     orbitGroup.position.set(0, 1.2 * sc, 0);
     root.add(orbitGroup);
 
-    // 4 orbiting molten shield plates around the caster
     const plates: THREE.Group[] = [];
     for (let k = 0; k < 4; k++) {
       const pg = new THREE.Group();
@@ -2680,9 +3291,9 @@ export class ArtVfxView {
         eqRing.rotation.z += dt * 2.5;
         crownRing.rotation.z -= dt * 3.8;
 
-        plateMat.opacity = alpha * 0.92;
-        crestMat.opacity = alpha;
-        haloMat.opacity = alpha * 0.86;
+        this.setOpacity(plateMat, alpha * 0.96);
+        this.setOpacity(crestMat, alpha);
+        this.setOpacity(haloMat, alpha * 0.88);
       },
     };
   }
@@ -2708,7 +3319,7 @@ export class ArtVfxView {
     coreCenter.position.set(0, 1.65 * sc, 0);
     root.add(coreCenter);
 
-    // Pitch-black void sphere (NormalBlending + depthWrite so it punches an unmistakable black hole!)
+    // True pitch-black singularity sphere
     const voidMat = new THREE.MeshBasicMaterial({
       color: 0x000000,
       toneMapped: false,
@@ -2719,16 +3330,20 @@ export class ArtVfxView {
     voidSphere.name = 'gravityVoidCore';
     coreCenter.add(voidSphere);
 
-    const discMat = this.makeHdrMat(mats, cr * 3.4 + 0.6, cg * 2.0 + 0.3, cb * 4.8 + 0.8);
-    const rimMat = this.makeHdrMat(mats, 5.4, 3.8, 5.8);
-    const collapseMat = this.makeHdrMat(mats, cr * 3.8 + 0.7, cg * 2.5 + 0.4, cb * 5.0 + 0.9);
-    const burstMat = this.makeHdrMat(mats, 6.2, 4.6, 6.4);
-    const shockMat = this.makeHdrMat(mats, cr * 4.5 + 1.0, cg * 3.2 + 0.6, cb * 5.5 + 1.2);
+    const voidEdge = this.rgb(lerp(cr, 0.65, 0.45), lerp(cg, 0.25, 0.45), lerp(cb, 1.0, 0.45));
+    const hotEdge = this.rgb(0.92, 0.55, 1.0);
+    const voidInk = this.darkCore(0.45, 0.12, 0.85, 0.06);
 
-    // Accretion disc + photon rim
+    const discMat = this.trackRune(mats, voidEdge, voidInk, { style: 0 });
+    const groundRuneMat = this.trackRune(mats, voidEdge, voidInk, { style: 0 });
+    const rimMat = this.trackSlash(mats, hotEdge, voidInk, { wrap: true });
+    const collapseMat = this.trackSlash(mats, voidEdge, voidInk, { wrap: true });
+    const burstMat = this.trackBeam(mats, hotEdge, voidEdge, { shellMode: true });
+    const shockMat = this.trackSlash(mats, hotEdge, voidInk, { wrap: true });
+
     const accretionGroup = new THREE.Group();
     accretionGroup.rotation.set(0.28, 0, 0.16);
-    const disc = new THREE.Mesh(this.geos.unitRingDisc, discMat);
+    const disc = new THREE.Mesh(this.geos.unitDisc, discMat);
     disc.rotation.x = Math.PI * 0.5;
     disc.scale.setScalar(3.4 * sc);
     const rim = new THREE.Mesh(this.geos.thickTorus, rimMat);
@@ -2737,7 +3352,13 @@ export class ArtVfxView {
     accretionGroup.add(disc, rim);
     coreCenter.add(accretionGroup);
 
-    // 3 tilted counter-rotating HDR accretion/collapse rings that pull inward
+    // Stylized shadowed gravity magic circle on ground beneath the singularity
+    const groundSeal = new THREE.Mesh(this.geos.unitDisc, groundRuneMat);
+    groundSeal.name = 'gravityGroundRune';
+    groundSeal.rotation.x = -Math.PI * 0.5;
+    groundSeal.position.y = 0.1 * sc;
+    root.add(groundSeal);
+
     const tilts: ReadonlyArray<readonly [number, number, number]> = [
       [Math.PI * 0.5, 0, 0],
       [Math.PI * 0.28, 0.55, 0.35],
@@ -2752,7 +3373,6 @@ export class ArtVfxView {
       rings.push(r);
     }
 
-    // Implosion supernova burst sphere + outward shockwave torus
     const burstSphere = new THREE.Mesh(this.geos.unitSphere, burstMat);
     const shockTorus = new THREE.Mesh(this.geos.thickTorus, shockMat);
     shockTorus.rotation.x = Math.PI * 0.5;
@@ -2774,11 +3394,20 @@ export class ArtVfxView {
           accretionGroup.visible = true;
           accretionGroup.rotation.y += dt * (4.6 + p * 8.5);
           accretionGroup.scale.setScalar(lerp(grow, 0.3, crush));
-          discMat.opacity = 0.85 * grow;
-          rimMat.opacity = 0.96 * grow;
-          collapseMat.opacity = 0.92 * (1 - crush * 0.45);
 
-          // Rings repeatedly & steadily pull inward into the singularity
+          groundSeal.visible = true;
+          groundSeal.scale.setScalar(sc * lerp(1.2, 4.8, grow) * lerp(1.0, 0.45, crush));
+          groundSeal.rotation.z -= dt * 1.4;
+
+          discMat.uniforms.uProgress.value = p * 0.4;
+          groundRuneMat.uniforms.uProgress.value = p * 0.4;
+          rimMat.uniforms.uProgress.value = p * 0.2;
+          collapseMat.uniforms.uProgress.value = p * 0.25;
+          this.setOpacity(discMat, 0.92 * grow);
+          this.setOpacity(groundRuneMat, 0.88 * grow);
+          this.setOpacity(rimMat, 0.96 * grow);
+          this.setOpacity(collapseMat, 0.92 * (1 - crush * 0.45));
+
           for (let k = 0; k < rings.length; k++) {
             const r = rings[k];
             r.visible = true;
@@ -2792,14 +3421,14 @@ export class ArtVfxView {
           burstSphere.visible = false;
           shockTorus.visible = false;
         } else {
-          // Violent flash-implode outward detonation!
           const p = clamp((age - pullDur) / (dur - pullDur), 0, 1);
           const ease = 1 - Math.exp(-p * 7.2);
           const fade = Math.pow(1 - p, 1.65);
-          const flash = 1 + Math.exp(-p * 9.0) * 1.1;
 
           voidSphere.visible = false;
           accretionGroup.visible = false;
+          groundSeal.visible = p < 0.45;
+          this.setOpacity(groundRuneMat, Math.pow(1 - p / 0.45, 1.5) * 0.75);
           for (let k = 0; k < rings.length; k++) rings[k].visible = false;
 
           burstSphere.visible = true;
@@ -2808,17 +3437,18 @@ export class ArtVfxView {
           shockTorus.scale.setScalar(sc * lerp(0.85, 7.6, ease));
           shockTorus.rotation.z += dt * 4.0;
 
-          burstMat.color.setRGB(6.2 * flash, 4.8 * flash, 6.5 * flash);
-          burstMat.opacity = Math.pow(1 - p, 2.0) * 0.92;
-          shockMat.color.setRGB((cr * 4.5 + 1.0) * flash, (cg * 3.4 + 0.7) * flash, (cb * 5.5 + 1.2) * flash);
-          shockMat.opacity = fade * 0.96;
+          burstMat.uniforms.uProgress.value = p;
+          shockMat.uniforms.uProgress.value = p;
+          shockMat.uniforms.uFlash.value = Math.exp(-p * 7.0);
+          this.setOpacity(burstMat, Math.pow(1 - p, 1.8) * 0.9);
+          this.setOpacity(shockMat, fade * 0.96);
         }
       },
     };
   }
 
   // ============================================================================
-  // 8B. Spore Nova (`spore_nova`)
+  // 8B. Spore Nova (`spore_nova`) — Stylized Bioluminescent Plasma Shell + Rune
   // ============================================================================
   private buildSporeNovaEffect(
     root: THREE.Group,
@@ -2829,20 +3459,26 @@ export class ArtVfxView {
     cb: number,
   ): { dur: number; tick: (age: number, dt: number, u: number) => void } {
     const dur = 1.45;
-    const domeMat = this.makeHdrMat(mats, lerp(cr * 2.2, 1.1, 0.45), lerp(cg * 3.8, 4.4, 0.45), lerp(cb * 3.0, 2.8, 0.45));
-    const innerDomeMat = this.makeHdrMat(mats, 2.2, 5.2, 3.8);
-    const moteMat = this.makeHdrMat(mats, 3.6, 6.0, 4.2);
+    const sporeGreen = this.rgb(lerp(cr, 0.25, 0.5), lerp(cg, 0.95, 0.5), lerp(cb, 0.68, 0.5));
+    const darkSpore = this.darkBody(0.08, 0.42, 0.28, 0.22);
 
-    // Expanding translucent bioluminescent dome + harmonic inner dome + ground ring
+    const domeMat = this.trackBeam(mats, sporeGreen, darkSpore, { shellMode: true });
+    const innerDomeMat = this.trackBeam(mats, this.rgb(0.45, 1.0, 0.78), sporeGreen, { shellMode: true });
+    const ringMat = this.trackSlash(mats, sporeGreen, this.darkCore(0.1, 0.5, 0.35), { wrap: true });
+    const runeMat = this.trackRune(mats, sporeGreen, this.darkCore(0.08, 0.4, 0.3), { style: 1 });
+    const moteMat = this.trackCrystal(mats, darkSpore, this.rgb(0.55, 1.0, 0.72));
+
     const outerDome = new THREE.Mesh(this.geos.unitDome, domeMat);
     outerDome.name = 'sporeNovaDome';
     const innerDome = new THREE.Mesh(this.geos.unitDome, innerDomeMat);
-    const groundRing = new THREE.Mesh(this.geos.unitTorus, innerDomeMat);
+    const groundRing = new THREE.Mesh(this.geos.unitTorus, ringMat);
     groundRing.rotation.x = Math.PI * 0.5;
     groundRing.position.y = 0.14;
-    root.add(outerDome, innerDome, groundRing);
+    const floorRune = new THREE.Mesh(this.geos.unitDisc, runeMat);
+    floorRune.rotation.x = -Math.PI * 0.5;
+    floorRune.position.y = 0.09;
+    root.add(outerDome, innerDome, groundRing, floorRune);
 
-    // 12 rising bioluminescent healing motes
     const motes: { mesh: THREE.Mesh; ang: number; rad: number; speed: number; phase: number }[] = [];
     for (let k = 0; k < 12; k++) {
       const m = new THREE.Mesh(this.geos.octaShard, moteMat);
@@ -2869,10 +3505,13 @@ export class ArtVfxView {
         outerDome.rotation.y += dt * 0.9;
         innerDome.rotation.y -= dt * 1.4;
         groundRing.scale.setScalar(r * 1.03);
+        floorRune.scale.setScalar(r * 1.0);
 
-        domeMat.opacity = fade * 0.44;
-        innerDomeMat.opacity = fade * 0.65;
-        moteMat.opacity = fade * 0.96;
+        this.setOpacity(domeMat, fade * 0.72);
+        this.setOpacity(innerDomeMat, fade * 0.65);
+        this.setOpacity(ringMat, fade * 0.94);
+        this.setOpacity(runeMat, fade * 0.88);
+        this.setOpacity(moteMat, fade * 0.96);
 
         for (let k = 0; k < motes.length; k++) {
           const mt = motes[k];
@@ -2903,11 +3542,12 @@ export class ArtVfxView {
     const shatterAt = 0.52;
     root.rotation.y = yaw;
 
-    const cloneMat = this.makeHdrMat(mats, cr * 3.4 + 0.6, cg * 3.6 + 0.7, cb * 4.6 + 0.9, { vertexColors: true });
-    const ringMat = this.makeHdrMat(mats, 3.2, 4.8, 6.0);
-    const shardMat = this.makeHdrMat(mats, cr * 4.2 + 0.8, cg * 4.4 + 0.9, cb * 5.2 + 1.0);
+    const prismRim = this.rgb(lerp(cr, 0.38, 0.45), lerp(cg, 0.92, 0.45), lerp(cb, 1.0, 0.45));
+    const cloneMat = this.trackCrystal(mats, this.darkBody(0.14, 0.35, 0.55, 0.24), prismRim);
+    const ringMat = this.trackSlash(mats, prismRim, this.darkCore(0.1, 0.4, 0.65), { wrap: true });
+    const runeMat = this.trackRune(mats, prismRim, this.darkCore(0.08, 0.32, 0.58), { style: 1 });
+    const shardMat = this.trackCrystal(mats, this.darkBody(0.22, 0.42, 0.62, 0.26), this.rgb(0.68, 0.98, 1.0));
 
-    // Glowing crystalline silhouette clone
     const silhouette = new THREE.Mesh(this.geos.prismClone, cloneMat);
     silhouette.name = 'prismSilhouetteClone';
     root.add(silhouette);
@@ -2915,9 +3555,11 @@ export class ArtVfxView {
     const baseRing = new THREE.Mesh(this.geos.thinTorus, ringMat);
     baseRing.rotation.x = Math.PI * 0.5;
     baseRing.position.y = 0.14;
-    root.add(baseRing);
+    const baseRune = new THREE.Mesh(this.geos.unitDisc, runeMat);
+    baseRune.rotation.x = -Math.PI * 0.5;
+    baseRune.position.y = 0.09;
+    root.add(baseRing, baseRune);
 
-    // 10 flying HDR prism shards that burst outward when the mirage shatters
     const shards: { mesh: THREE.Mesh; vx: number; vy: number; vz: number }[] = [];
     for (let k = 0; k < 10; k++) {
       const m = new THREE.Mesh(this.geos.octaShard, shardMat);
@@ -2939,15 +3581,18 @@ export class ArtVfxView {
       tick: (age, dt) => {
         if (age < shatterAt) {
           const p = clamp(age / shatterAt, 0, 1);
-          const pulse = 1 + Math.sin(age * 36) * 0.14 + p * 0.3;
           silhouette.visible = true;
           silhouette.scale.setScalar(sc * (0.94 + 0.12 * Math.sin(age * 24)));
           silhouette.position.y = Math.sin(age * 7) * 0.1 * sc;
-          cloneMat.color.setRGB((cr * 3.4 + 0.6) * pulse, (cg * 3.6 + 0.7) * pulse, (cb * 4.6 + 0.9) * pulse);
-          cloneMat.opacity = 0.92;
-          baseRing.scale.setScalar(sc * (1.2 + 0.25 * Math.sin(age * 16)));
+          cloneMat.uniforms.uProgress.value = p * 0.2;
+          this.setOpacity(cloneMat, 0.94);
+
+          const rr = sc * (1.2 + 0.25 * Math.sin(age * 16));
+          baseRing.scale.setScalar(rr);
+          baseRune.scale.setScalar(rr * 1.15);
           baseRing.rotation.z += dt * 3.2;
-          ringMat.opacity = 0.88;
+          this.setOpacity(ringMat, 0.9);
+          this.setOpacity(runeMat, 0.84);
         } else {
           const p = clamp((age - shatterAt) / (dur - shatterAt), 0, 1);
           const ease = 1 - Math.exp(-p * 6.2);
@@ -2956,12 +3601,17 @@ export class ArtVfxView {
           silhouette.visible = p < 0.12;
           if (silhouette.visible) {
             silhouette.scale.setScalar(sc * (1 + p * 5));
-            cloneMat.opacity = (1 - p / 0.12) * 0.95;
+            this.setOpacity(cloneMat, (1 - p / 0.12) * 0.95);
           }
 
-          baseRing.scale.setScalar(sc * lerp(1.3, 5.2, ease));
-          ringMat.opacity = fade * 0.95;
-          shardMat.opacity = fade;
+          const rr = sc * lerp(1.3, 5.2, ease);
+          baseRing.scale.setScalar(rr);
+          baseRune.scale.setScalar(rr * 0.9);
+          ringMat.uniforms.uProgress.value = p;
+          runeMat.uniforms.uProgress.value = p;
+          this.setOpacity(ringMat, fade * 0.95);
+          this.setOpacity(runeMat, fade * 0.8);
+          this.setOpacity(shardMat, fade);
 
           for (let k = 0; k < shards.length; k++) {
             const sh = shards[k];
@@ -2991,13 +3641,14 @@ export class ArtVfxView {
     cb: number,
   ): { dur: number; tick: (age: number, dt: number, u: number) => void } {
     const dur = 0.95;
-    const outerMat = this.makeHdrMat(mats, lerp(cr * 3.5, 4.6, 0.55), lerp(cg * 2.8, 3.3, 0.55), lerp(cb * 1.2, 1.1, 0.55), {
-      vertexColors: true,
-    });
-    const innerMat = this.makeHdrMat(mats, 5.4, 4.2, 1.6, { vertexColors: true });
-    const ringMat = this.makeHdrMat(mats, 4.8, 3.5, 1.2);
+    const sandGold = this.rgb(lerp(cr, 0.96, 0.55), lerp(cg, 0.74, 0.55), lerp(cb, 0.28, 0.55));
+    const darkOchre = this.darkBody(0.55, 0.36, 0.12, 0.25);
 
-    // Golden sand vortex funnel (dual counter-rotating twisting cones)
+    const outerMat = this.trackBeam(mats, sandGold, darkOchre, { shellMode: true });
+    const innerMat = this.trackBeam(mats, this.rgb(1.0, 0.86, 0.44), sandGold, { shellMode: true });
+    const ringMat = this.trackSlash(mats, sandGold, this.darkCore(0.5, 0.35, 0.1), { wrap: true });
+    const grainMat = this.trackCrystal(mats, darkOchre, sandGold);
+
     const funnelOuter = new THREE.Mesh(this.geos.sandFunnel, outerMat);
     funnelOuter.name = 'sandVortexOuter';
     const funnelInner = new THREE.Mesh(this.geos.sandFunnel, innerMat);
@@ -3011,7 +3662,7 @@ export class ArtVfxView {
 
     const grains: THREE.Mesh[] = [];
     for (let k = 0; k < 8; k++) {
-      const m = new THREE.Mesh(this.geos.octaShard, ringMat);
+      const m = new THREE.Mesh(this.geos.octaShard, grainMat);
       root.add(m);
       grains.push(m);
     }
@@ -3030,12 +3681,13 @@ export class ArtVfxView {
         funnelInner.scale.set(sc * flare * 0.62, sc * (0.85 + 0.45 * inA), sc * flare * 0.62);
 
         dustRing.scale.setScalar(sc * lerp(0.7, 3.8, 1 - Math.exp(-u * 6.0)));
-        outerMat.opacity = alpha * 0.88;
-        innerMat.opacity = alpha * 0.92;
-        ringMat.opacity = alpha * 0.9;
+        this.setOpacity(outerMat, alpha * 0.88);
+        this.setOpacity(innerMat, alpha * 0.86);
+        this.setOpacity(ringMat, alpha * 0.92);
+        this.setOpacity(grainMat, alpha);
 
         for (let k = 0; k < grains.length; k++) {
-          const h = ((u * 1.4 + k / grains.length) % 1);
+          const h = (u * 1.4 + k / grains.length) % 1;
           const ang = age * 10 + k * GOLDEN_ANGLE;
           const r = sc * lerp(0.6, 2.9, h);
           grains[k].position.set(Math.cos(ang) * r, h * 4.2 * sc, Math.sin(ang) * r);
@@ -3047,7 +3699,7 @@ export class ArtVfxView {
   }
 
   // ============================================================================
-  // 9C. Abyssal Reel / Vine Vault (`abyssal_reel`, `vine_vault`)
+  // 9C. Abyssal Reel / Vine Vault (`abyssal_reel`, `vine_vault`) — Helical Plasma Tether
   // ============================================================================
   private buildTetherLanceEffect(
     root: THREE.Group,
@@ -3066,20 +3718,22 @@ export class ArtVfxView {
     this.setQuatFromNegZ(this.tmpQuat, dir);
     root.quaternion.copy(this.tmpQuat);
 
-    const coreMat = this.makeHdrMat(mats, isVine ? 3.0 : 2.6, isVine ? 5.8 : 4.6, isVine ? 2.4 : 6.0);
-    const helixMat = this.makeHdrMat(mats, cr * 3.4 + 0.5, cg * 3.6 + 0.5, cb * 4.0 + 0.6, { vertexColors: true });
-    const ringMat = this.makeHdrMat(mats, 5.2, 5.4, 5.8);
+    const accent = isVine
+      ? this.rgb(0.32, 0.96, 0.42)
+      : this.rgb(lerp(cr, 0.32, 0.45), lerp(cg, 0.72, 0.45), lerp(cb, 1.0, 0.45));
+    const coreMat = this.trackBeam(mats, accent, this.darkBody(accent.r, accent.g, accent.b, 0.3));
+    const helixMat = this.trackBeam(mats, this.rgb(lerp(accent.r, 1, 0.3), lerp(accent.g, 1, 0.3), lerp(accent.b, 1, 0.3)), accent);
+    const ringMat = this.trackSlash(mats, accent, this.darkCore(accent.r, accent.g, accent.b), { wrap: true });
+    const starMat = this.trackSlash(mats, accent, this.darkCore(accent.r, accent.g, accent.b));
 
-    // Taut glowing tether lance beam + twisted helical energy sheath
     const cable = new THREE.Mesh(this.geos.beamCylZ, coreMat);
     cable.name = 'tetherCoreBeam';
     const helix = new THREE.Mesh(this.geos.helixTether, helixMat);
     helix.name = 'tetherHelix';
-    const anchorStar = new THREE.Mesh(this.geos.glintStar, helixMat);
+    const anchorStar = new THREE.Mesh(this.geos.glintStar, starMat);
     anchorStar.name = 'tetherAnchor';
     root.add(cable, helix, anchorStar);
 
-    // 3 pulsing rings zipping along the taut tether
     const zipRings: THREE.Mesh[] = [];
     for (let i = 0; i < 3; i++) {
       const r = new THREE.Mesh(this.geos.thinTorus, ringMat);
@@ -3105,15 +3759,16 @@ export class ArtVfxView {
 
         for (let i = 0; i < zipRings.length; i++) {
           const frac = (u * 2.2 + i / 3) % 1;
-          const zFrac = isVine ? frac : 1 - frac; // vine vaults forward, abyssal reels inward!
+          const zFrac = isVine ? frac : 1 - frac;
           const zr = zipRings[i];
           zr.position.set(0, 0, -zFrac * curLen);
           zr.scale.setScalar(sc * (0.45 + 0.65 * Math.sin(frac * Math.PI)));
         }
 
-        coreMat.opacity = fade;
-        helixMat.opacity = fade * 0.92;
-        ringMat.opacity = fade * 0.9;
+        this.setOpacity(coreMat, fade * 0.95);
+        this.setOpacity(helixMat, fade * 0.92);
+        this.setOpacity(ringMat, fade * 0.92);
+        this.setOpacity(starMat, fade * 0.94);
       },
     };
   }
@@ -3133,12 +3788,11 @@ export class ArtVfxView {
     const dur = 0.85;
     root.rotation.y = yaw;
 
-    const wingMat = this.makeHdrMat(mats, lerp(cr * 2.6, 1.6, 0.45), lerp(cg * 4.4, 5.2, 0.45), lerp(cb * 4.2, 4.8, 0.45), {
-      vertexColors: true,
-    });
-    const ringMat = this.makeHdrMat(mats, 2.8, 5.4, 5.2);
+    const windEdge = this.rgb(lerp(cr, 0.28, 0.5), lerp(cg, 0.96, 0.5), lerp(cb, 0.88, 0.5));
+    const windCore = this.darkCore(0.08, 0.35, 0.35);
+    const wingMat = this.trackSlash(mats, windEdge, windCore);
+    const ringMat = this.trackSlash(mats, windEdge, windCore, { wrap: true });
 
-    // Twin swept wind-crescent blast blades
     const crescentL = new THREE.Mesh(this.geos.windCrescent, wingMat);
     crescentL.name = 'tailwindCrescentL';
     crescentL.rotation.set(0.32, 0.55, 0.45);
@@ -3147,7 +3801,6 @@ export class ArtVfxView {
     crescentR.rotation.set(0.32, -0.55, -0.45);
     crescentR.scale.x = -1;
 
-    // 2 expanding updraft gale toruses rising vertically
     const ringLow = new THREE.Mesh(this.geos.unitTorus, ringMat);
     ringLow.rotation.x = Math.PI * 0.5;
     const ringHigh = new THREE.Mesh(this.geos.thinTorus, ringMat);
@@ -3175,14 +3828,14 @@ export class ArtVfxView {
         ringLow.rotation.z += dt * 7.0;
         ringHigh.rotation.z -= dt * 9.5;
 
-        wingMat.opacity = fade * 0.95;
-        ringMat.opacity = fade * 0.92;
+        this.setOpacity(wingMat, fade * 0.95);
+        this.setOpacity(ringMat, fade * 0.92);
       },
     };
   }
 
   // ============================================================================
-  // 9E. Bloom Ring (`bloom_ring`)
+  // 9E. Bloom Ring / Arcane Pulse (`bloom_ring`, `arcane_pulse`)
   // ============================================================================
   private buildBloomRingEffect(
     root: THREE.Group,
@@ -3193,18 +3846,24 @@ export class ArtVfxView {
     cb: number,
   ): { dur: number; tick: (age: number, dt: number, u: number) => void } {
     const dur = 1.2;
-    const petalMat = this.makeHdrMat(mats, cr * 3.8 + 0.6, cg * 3.6 + 0.5, cb * 3.6 + 0.6);
-    const domeMat = this.makeHdrMat(mats, cr * 2.4 + 0.4, cg * 3.4 + 0.6, cb * 2.8 + 0.5);
+    const edge = this.rgb(cr, cg, cb);
+    const ink = this.darkCore(cr, cg, cb);
 
-    const outerRing = new THREE.Mesh(this.geos.unitTorus, petalMat);
+    const ringMat = this.trackSlash(mats, edge, ink, { wrap: true });
+    const runeMat = this.trackRune(mats, edge, ink, { style: 0 });
+    const domeMat = this.trackBeam(mats, edge, this.darkBody(cr, cg, cb, 0.22), { shellMode: true });
+    const petalMat = this.trackCrystal(mats, this.darkBody(cr, cg, cb, 0.24), edge);
+
+    const outerRing = new THREE.Mesh(this.geos.unitTorus, ringMat);
     outerRing.rotation.x = Math.PI * 0.5;
     outerRing.position.y = 0.16;
 
-    const innerStar = new THREE.Mesh(this.geos.starPoly, petalMat);
-    innerStar.position.y = 0.2;
+    const floorRune = new THREE.Mesh(this.geos.unitDisc, runeMat);
+    floorRune.rotation.x = -Math.PI * 0.5;
+    floorRune.position.y = 0.1;
 
     const dome = new THREE.Mesh(this.geos.unitDome, domeMat);
-    root.add(outerRing, innerStar, dome);
+    root.add(outerRing, floorRune, dome);
 
     const petals: THREE.Mesh[] = [];
     for (let k = 0; k < 8; k++) {
@@ -3222,12 +3881,14 @@ export class ArtVfxView {
         const r = sc * lerp(0.5, 4.6, ease);
 
         outerRing.scale.setScalar(r);
-        innerStar.scale.setScalar(r * 0.22);
-        innerStar.rotation.y += dt * 2.4;
+        floorRune.scale.setScalar(r);
+        floorRune.rotation.z += dt * 1.4;
         dome.scale.setScalar(r * 0.85);
 
-        petalMat.opacity = fade * 0.94;
-        domeMat.opacity = fade * 0.36;
+        this.setOpacity(ringMat, fade * 0.94);
+        this.setOpacity(runeMat, fade * 0.9);
+        this.setOpacity(domeMat, fade * 0.65);
+        this.setOpacity(petalMat, fade * 0.96);
 
         for (let k = 0; k < petals.length; k++) {
           const a = (k / petals.length) * Math.PI * 2 + age * 1.6;
@@ -3253,8 +3914,9 @@ export class ArtVfxView {
     const dur = 1.02;
     root.rotation.y = yaw;
 
-    const coreMat = this.makeHdrMat(mats, lerp(cr * 4.5, 5.8, 0.5), lerp(cg * 2.8, 2.9, 0.5), lerp(cb * 1.4, 0.7, 0.5));
-    const ringMat = this.makeHdrMat(mats, 5.6, 2.2, 0.65);
+    const emberRim = this.rgb(lerp(cr, 1.0, 0.5), lerp(cg, 0.45, 0.5), lerp(cb, 0.12, 0.5));
+    const coreMat = this.trackCrystal(mats, this.darkBody(0.55, 0.16, 0.06, 0.22), emberRim);
+    const ringMat = this.trackSlash(mats, emberRim, this.darkCore(0.45, 0.12, 0.05), { wrap: true });
 
     interface Bomblet {
       orb: THREE.Mesh;
@@ -3287,8 +3949,8 @@ export class ArtVfxView {
     return {
       dur,
       tick: (age, _dt, u) => {
-        coreMat.opacity = Math.pow(1 - u, 1.35);
-        ringMat.opacity = Math.pow(1 - u, 1.45) * 0.95;
+        this.setOpacity(coreMat, Math.pow(1 - u, 1.35));
+        this.setOpacity(ringMat, Math.pow(1 - u, 1.45) * 0.95);
 
         for (let k = 0; k < bomblets.length; k++) {
           const b = bomblets[k];
@@ -3330,21 +3992,26 @@ export class ArtVfxView {
     const dur = 1.15;
     root.rotation.y = yaw;
 
-    const beaconMat = this.makeHdrMat(mats, lerp(cr * 3.8, 5.2, 0.55), lerp(cg * 3.6, 4.1, 0.55), lerp(cb * 1.6, 1.0, 0.55));
-    const slashMat = this.makeHdrMat(mats, 5.8, 4.6, 1.4, { vertexColors: true });
+    const goldEdge = this.rgb(lerp(cr, 1.0, 0.55), lerp(cg, 0.78, 0.55), lerp(cb, 0.22, 0.55));
+    const darkInk = this.darkCore(0.45, 0.32, 0.08);
+    const beaconMat = this.trackBeam(mats, goldEdge, this.darkBody(0.65, 0.45, 0.12, 0.3));
+    const ringMat = this.trackSlash(mats, goldEdge, darkInk, { wrap: true });
+    const runeMat = this.trackRune(mats, goldEdge, darkInk, { style: 0 });
+    const slashMat = this.trackSlash(mats, this.rgb(1.0, 0.82, 0.28), darkInk);
 
-    // Vibrant golden hexagonal command beacon sky-pillar
     const pillar = new THREE.Mesh(this.geos.hexBeaconY, beaconMat);
     pillar.name = 'packCommandBeacon';
-    const outerRing = new THREE.Mesh(this.geos.unitTorus, beaconMat);
+    const outerRing = new THREE.Mesh(this.geos.unitTorus, ringMat);
     outerRing.rotation.x = Math.PI * 0.5;
     outerRing.position.y = 0.16;
-    const innerRing = new THREE.Mesh(this.geos.thinTorus, beaconMat);
+    const innerRing = new THREE.Mesh(this.geos.thinTorus, ringMat);
     innerRing.rotation.x = Math.PI * 0.5;
     innerRing.position.y = 0.22;
-    root.add(pillar, outerRing, innerRing);
+    const floorRune = new THREE.Mesh(this.geos.unitDisc, runeMat);
+    floorRune.rotation.x = -Math.PI * 0.5;
+    floorRune.position.y = 0.1;
+    root.add(pillar, outerRing, innerRing, floorRune);
 
-    // 4 converging execution slash arcs snapping inward onto the marked target
     const slashes: THREE.Group[] = [];
     for (let k = 0; k < 4; k++) {
       const sg = new THREE.Group();
@@ -3366,7 +4033,9 @@ export class ArtVfxView {
         pillar.scale.set(rad, 12.5 * sc * inA, rad);
         pillar.rotation.y += dt * 3.5;
 
-        outerRing.scale.setScalar(sc * lerp(0.8, 4.2, 1 - Math.exp(-u * 6.5)));
+        const outR = sc * lerp(0.8, 4.2, 1 - Math.exp(-u * 6.5));
+        outerRing.scale.setScalar(outR);
+        floorRune.scale.setScalar(outR);
         innerRing.scale.setScalar(sc * lerp(3.4, 1.1, 1 - Math.exp(-u * 6.0)));
         outerRing.rotation.z += dt * 2.8;
         innerRing.rotation.z -= dt * 4.2;
@@ -3380,14 +4049,16 @@ export class ArtVfxView {
           slashes[k].scale.setScalar(sc * 0.55 * (1 - u * 0.3));
         }
 
-        beaconMat.opacity = alpha * 0.85;
-        slashMat.opacity = alpha * 0.96;
+        this.setOpacity(beaconMat, alpha * 0.88);
+        this.setOpacity(ringMat, alpha * 0.92);
+        this.setOpacity(runeMat, alpha * 0.86);
+        this.setOpacity(slashMat, alpha * 0.96);
       },
     };
   }
 
   // ============================================================================
-  // 10A. Gale Vault (`gale_vault`) — Rising twin cyan spiral wind-rings + upward crescent jet streams
+  // 10A. Gale Vault (`gale_vault`) — Dark-Core Rising Cyan Spiral Wind-Rings & Jets
   // ============================================================================
   private buildGaleVaultEffect(
     root: THREE.Group,
@@ -3401,11 +4072,12 @@ export class ArtVfxView {
     const dur = 0.95;
     root.rotation.y = yaw;
 
-    const ringMat = this.makeHdrMat(mats, lerp(cr * 2.2, 1.4, 0.55), lerp(cg * 4.8, 5.8, 0.55), lerp(cb * 5.4, 6.6, 0.55));
-    const spiralMat = this.makeHdrMat(mats, 2.0, 5.6, 6.4, { vertexColors: true });
-    const jetMat = this.makeHdrMat(mats, 3.6, 6.2, 6.8, { vertexColors: true });
+    const cyanEdge = this.rgb(lerp(cr, 0.25, 0.55), lerp(cg, 0.94, 0.55), lerp(cb, 1.0, 0.55));
+    const darkTeal = this.darkCore(0.06, 0.32, 0.42);
+    const ringMat = this.trackSlash(mats, cyanEdge, darkTeal, { wrap: true });
+    const spiralMat = this.trackSlash(mats, cyanEdge, darkTeal);
+    const jetMat = this.trackSlash(mats, this.rgb(0.55, 0.98, 1.0), darkTeal);
 
-    // Rising twin cyan spiral wind-rings
     const spiralRing0 = new THREE.Mesh(this.geos.unitTorus, ringMat);
     spiralRing0.name = 'galeSpiralRing0';
     spiralRing0.rotation.set(Math.PI * 0.5 + 0.16, 0, 0);
@@ -3414,14 +4086,12 @@ export class ArtVfxView {
     spiralRing1.name = 'galeSpiralRing1';
     spiralRing1.rotation.set(Math.PI * 0.5 - 0.18, 0.4, 0);
 
-    // Twin helical updraft wind ribbons
     const spiralRib0 = new THREE.Mesh(this.geos.windSpiral, spiralMat);
     spiralRib0.name = 'galeSpiralRibbon0';
     const spiralRib1 = new THREE.Mesh(this.geos.windSpiral, spiralMat);
     spiralRib1.name = 'galeSpiralRibbon1';
     spiralRib1.rotation.y = Math.PI;
 
-    // Ground takeoff burst ring
     const launchRing = new THREE.Mesh(this.geos.thickTorus, ringMat);
     launchRing.name = 'galeLaunchRing';
     launchRing.rotation.x = Math.PI * 0.5;
@@ -3429,7 +4099,6 @@ export class ArtVfxView {
 
     root.add(spiralRing0, spiralRing1, spiralRib0, spiralRib1, launchRing);
 
-    // 3 upward crescent jet streams surging skyward around the caster
     const jets: THREE.Group[] = [];
     for (let k = 0; k < 3; k++) {
       const jg = new THREE.Group();
@@ -3447,7 +4116,6 @@ export class ArtVfxView {
         const ease = 1 - Math.exp(-u * 7.8);
         const fade = smoothstep(0, 0.08, u) * Math.pow(1 - smoothstep(0.45, 1.0, u), 1.45);
 
-        // Twin wind-rings climb rapidly in a counter-rotating spiral
         spiralRing0.position.y = sc * lerp(0.2, 4.4, ease);
         spiralRing1.position.y = sc * lerp(0.65, 5.2, ease);
         spiralRing0.scale.setScalar(sc * lerp(0.7, 3.3, ease));
@@ -3472,15 +4140,15 @@ export class ArtVfxView {
           jets[k].scale.setScalar(sc * lerp(0.55, 1.28, ease));
         }
 
-        ringMat.opacity = fade * 0.94;
-        spiralMat.opacity = fade * 0.9;
-        jetMat.opacity = fade * 0.96;
+        this.setOpacity(ringMat, fade * 0.94);
+        this.setOpacity(spiralMat, fade * 0.92);
+        this.setOpacity(jetMat, fade * 0.96);
       },
     };
   }
 
   // ============================================================================
-  // 10B. Stone Bulwark (`stone_bulwark`) — Semicircular wall of 7 basalt spires + golden fortify ring
+  // 10B. Stone Bulwark (`stone_bulwark`) — 7 Faceted Basalt Spires + Golden Fortify Seal
   // ============================================================================
   private buildStoneBulwarkEffect(
     root: THREE.Group,
@@ -3494,21 +4162,23 @@ export class ArtVfxView {
     const dur = 1.65;
     root.rotation.y = yaw;
 
-    const spireMat = this.makeHdrMat(mats, lerp(cr * 3.4, 3.6, 0.5), lerp(cg * 2.8, 2.7, 0.5), lerp(cb * 2.0, 1.4, 0.5), {
-      vertexColors: true,
-    });
-    const goldRingMat = this.makeHdrMat(mats, 5.8, 4.5, 1.35);
-    const arcMat = this.makeHdrMat(mats, 4.6, 3.2, 1.1, { vertexColors: true });
+    const goldRim = this.rgb(lerp(cr, 1.0, 0.55), lerp(cg, 0.78, 0.55), lerp(cb, 0.24, 0.55));
+    const basaltBody = this.darkBody(0.32, 0.26, 0.2, 0.22);
+    const darkEarth = this.darkCore(0.35, 0.24, 0.1);
 
-    // Semicircular wall of 7 jagged faceted basalt spires erupting in front of caster (-Z arc)
+    const spireMat = this.trackCrystal(mats, basaltBody, goldRim);
+    const goldRingMat = this.trackSlash(mats, goldRim, darkEarth, { wrap: true });
+    const arcMat = this.trackSlash(mats, goldRim, darkEarth);
+    const runeMat = this.trackRune(mats, goldRim, darkEarth, { style: 2 });
+
     const spireCount = 7;
     const spires: { mesh: THREE.Mesh; delay: number; maxH: number; maxW: number }[] = [];
     const arcHalfSpan = (72 * Math.PI) / 180;
     const wallRadius = 3.4 * sc;
 
     for (let k = 0; k < spireCount; k++) {
-      const frac = k / (spireCount - 1); // 0..1
-      const a = (frac - 0.5) * 2 * arcHalfSpan; // -72deg .. +72deg around -Z
+      const frac = k / (spireCount - 1);
+      const a = (frac - 0.5) * 2 * arcHalfSpan;
       const distFromCenter = Math.abs(k - 3);
       const sx = Math.sin(a) * wallRadius;
       const sz = -Math.cos(a) * wallRadius;
@@ -3516,7 +4186,6 @@ export class ArtVfxView {
       const sp = new THREE.Mesh(this.geos.spire, spireMat);
       sp.name = `bulwarkSpire${k}`;
       sp.position.set(sx, 0, sz);
-      // Slight dramatic outward lean along radial wall normal
       const lean = 0.14 + distFromCenter * 0.035;
       sp.rotation.set(-Math.cos(a) * lean, -a, -Math.sin(a) * lean);
       root.add(sp);
@@ -3528,14 +4197,17 @@ export class ArtVfxView {
       });
     }
 
-    // Glowing semicircular bastion floor crest under the 7 spires
     const wallCrest = new THREE.Mesh(this.geos.crescentOuter, arcMat);
     wallCrest.name = 'bulwarkWallCrest';
     wallCrest.position.y = 0.14 * sc;
     wallCrest.scale.setScalar(1.65 * sc);
     root.add(wallCrest);
 
-    // Golden fortify ring encircling the caster's bastion stance
+    const fortifyRune = new THREE.Mesh(this.geos.unitDisc, runeMat);
+    fortifyRune.rotation.x = -Math.PI * 0.5;
+    fortifyRune.position.y = 0.09 * sc;
+    root.add(fortifyRune);
+
     const fortifyRing = new THREE.Mesh(this.geos.thickTorus, goldRingMat);
     fortifyRing.name = 'bulwarkFortifyRing';
     fortifyRing.rotation.x = Math.PI * 0.5;
@@ -3550,17 +4222,19 @@ export class ArtVfxView {
 
     return {
       dur,
-      tick: (age, dt, u) => {
+      tick: (_age, dt, u) => {
         const outFade = 1 - smoothstep(0.76, 1.0, u);
-        const pulse = 0.9 + 0.14 * Math.sin(age * 16);
+        const inA = smoothstep(0, 0.08, u);
 
-        spireMat.opacity = smoothstep(0, 0.06, u) * outFade * 0.95;
-        goldRingMat.color.setRGB(5.8 * pulse, 4.5 * pulse, 1.35 * pulse);
-        goldRingMat.opacity = smoothstep(0, 0.08, u) * outFade * 0.96;
-        arcMat.opacity = smoothstep(0, 0.1, u) * outFade * 0.82;
+        this.setOpacity(spireMat, smoothstep(0, 0.06, u) * outFade * 0.98);
+        this.setOpacity(goldRingMat, inA * outFade * 0.96);
+        this.setOpacity(arcMat, smoothstep(0, 0.1, u) * outFade * 0.88);
+        this.setOpacity(runeMat, inA * outFade * 0.86);
 
         const ringEase = 1 - Math.exp(-u * 9.5);
-        fortifyRing.scale.setScalar(sc * lerp(0.8, 3.6, ringEase));
+        const r = sc * lerp(0.8, 3.6, ringEase);
+        fortifyRing.scale.setScalar(r);
+        fortifyRune.scale.setScalar(r * 1.05);
         fortifyInner.scale.setScalar(sc * lerp(0.6, 2.25, ringEase));
         fortifyRing.rotation.z += dt * 1.9;
         fortifyInner.rotation.z -= dt * 3.1;
@@ -3579,7 +4253,7 @@ export class ArtVfxView {
   }
 
   // ============================================================================
-  // 10C. Ember Brand (`ember_brand`) — Hovering fiery diamond-star brand pulsing & detonating at ~2.0s
+  // 10C. Ember Brand (`ember_brand`) — Faceted Molten Brand + Rune + Shockwave
   // ============================================================================
   private buildEmberBrandEffect(
     root: THREE.Group,
@@ -3592,15 +4266,18 @@ export class ArtVfxView {
     const detonateAt = 2.0;
     const dur = 2.65;
 
-    const brandMat = this.makeHdrMat(mats, lerp(cr * 4.6, 5.8, 0.55), lerp(cg * 2.5, 2.4, 0.55), lerp(cb * 1.0, 0.55, 0.55), {
-      vertexColors: true,
-    });
-    const coreMat = this.makeHdrMat(mats, 6.4, 4.8, 1.9, { vertexColors: true });
-    const haloMat = this.makeHdrMat(mats, 5.6, 2.6, 0.7);
-    const shockMat = this.makeHdrMat(mats, 6.6, 3.6, 0.95);
-    const domeMat = this.makeHdrMat(mats, 5.8, 2.2, 0.65);
+    const emberRim = this.rgb(lerp(cr, 1.0, 0.55), lerp(cg, 0.42, 0.55), lerp(cb, 0.1, 0.55));
+    const goldRim = this.rgb(1.0, 0.78, 0.25);
+    const charCore = this.darkCore(0.45, 0.12, 0.04);
 
-    // Hovering blazing fiery diamond-star brand above the target zone
+    const brandMat = this.trackCrystal(mats, this.darkBody(0.55, 0.18, 0.06, 0.24), emberRim);
+    const coreMat = this.trackSlash(mats, goldRim, charCore);
+    const haloMat = this.trackSlash(mats, emberRim, charCore, { wrap: true });
+    const sigilMat = this.trackRune(mats, emberRim, charCore, { style: 0 });
+    const shockMat = this.trackSlash(mats, goldRim, charCore, { wrap: true });
+    const domeMat = this.trackBeam(mats, emberRim, this.darkBody(0.65, 0.18, 0.05, 0.28), { shellMode: true });
+    const sparkMat = this.trackCrystal(mats, this.darkBody(0.6, 0.24, 0.06, 0.25), goldRim);
+
     const brandGroup = new THREE.Group();
     brandGroup.name = 'emberBrandStar';
     brandGroup.position.set(0, 2.65 * sc, 0);
@@ -3614,14 +4291,12 @@ export class ArtVfxView {
     brandGroup.add(starBody, starGlint, brandHalo);
     root.add(brandGroup);
 
-    // Target zone ground rune ring underneath the hovering brand
-    const groundSigil = new THREE.Mesh(this.geos.unitRingDisc, haloMat);
+    const groundSigil = new THREE.Mesh(this.geos.unitDisc, sigilMat);
     groundSigil.name = 'emberGroundSigil';
     groundSigil.rotation.x = -Math.PI * 0.5;
     groundSigil.position.y = 0.12 * sc;
     root.add(groundSigil);
 
-    // Violent ember shockwave rings + fiery blast dome (detonate at ~2.0s)
     const shockRing0 = new THREE.Mesh(this.geos.thickTorus, shockMat);
     shockRing0.name = 'emberShockRing0';
     shockRing0.rotation.x = Math.PI * 0.5;
@@ -3640,10 +4315,9 @@ export class ArtVfxView {
 
     root.add(shockRing0, shockRing1, blastDome);
 
-    // 6 fiery ember sparks blasting radially on detonation
     const sparks: THREE.Mesh[] = [];
     for (let k = 0; k < 6; k++) {
-      const sp = new THREE.Mesh(this.geos.octaShard, coreMat);
+      const sp = new THREE.Mesh(this.geos.octaShard, sparkMat);
       sp.name = `emberSpark${k}`;
       sp.visible = false;
       root.add(sp);
@@ -3654,12 +4328,10 @@ export class ArtVfxView {
       dur,
       tick: (age, dt) => {
         if (age < detonateAt) {
-          // Hovering & accelerating pulse buildup (~2.0s)
           const p = clamp(age / detonateAt, 0, 1);
           const pop = 1 - Math.exp(-age * 10);
           const pulseFreq = 7.0 + p * 18.0;
           const pulse = 1 + Math.sin(age * pulseFreq) * (0.12 + p * 0.18);
-          const heat = 1 + p * 0.55;
 
           brandGroup.visible = true;
           brandGroup.position.y = sc * (2.65 + Math.sin(age * 4.5) * 0.18 - p * 0.25);
@@ -3670,38 +4342,45 @@ export class ArtVfxView {
           brandHalo.rotation.y += dt * 3.5;
 
           groundSigil.visible = true;
-          groundSigil.scale.setScalar(sc * lerp(1.2, 3.6, pop) * (0.92 + 0.08 * pulse));
+          groundSigil.scale.setScalar(sc * lerp(1.2, 3.8, pop) * (0.92 + 0.08 * pulse));
           groundSigil.rotation.z += dt * (1.8 + p * 3.5);
 
-          brandMat.color.setRGB(5.8 * heat, (2.4 + p * 1.4) * heat, (0.55 + p * 0.6) * heat);
-          brandMat.opacity = 0.95 * pop;
-          coreMat.opacity = pop;
-          haloMat.opacity = 0.85 * pop;
+          brandMat.uniforms.uProgress.value = p * 0.25;
+          coreMat.uniforms.uProgress.value = p * 0.2;
+          haloMat.uniforms.uProgress.value = p * 0.2;
+          sigilMat.uniforms.uProgress.value = p * 0.25;
+          this.setOpacity(brandMat, 0.96 * pop);
+          this.setOpacity(coreMat, pop * 0.95);
+          this.setOpacity(haloMat, 0.88 * pop);
+          this.setOpacity(sigilMat, 0.9 * pop);
 
           shockRing0.visible = false;
           shockRing1.visible = false;
           blastDome.visible = false;
           for (let k = 0; k < sparks.length; k++) sparks[k].visible = false;
         } else {
-          // Violent ember shockwave detonation!
           const p = clamp((age - detonateAt) / (dur - detonateAt), 0, 1);
           const ease = 1 - Math.exp(-p * 7.6);
           const fade = Math.pow(1 - p, 1.55);
-          const flash = 1 + Math.exp(-p * 9.0) * 0.95;
+          const flash = Math.exp(-p * 7.5);
 
-          // Brand violently expands & flashes white-gold before burning out
           brandGroup.visible = p < 0.72;
-          const brandExpand = sc * lerp(1.6, 5.4, ease);
-          brandGroup.scale.setScalar(brandExpand);
+          brandGroup.scale.setScalar(sc * lerp(1.6, 5.4, ease));
           starBody.rotation.y += dt * 12;
           starGlint.rotation.z -= dt * 15;
 
-          brandMat.color.setRGB(6.8 * flash, 5.2 * flash, 2.4 * flash);
-          brandMat.opacity = Math.pow(1 - p, 1.9);
-          coreMat.opacity = fade;
-          haloMat.opacity = fade * 0.8;
+          brandMat.uniforms.uProgress.value = p;
+          coreMat.uniforms.uProgress.value = p;
+          coreMat.uniforms.uFlash.value = flash;
+          haloMat.uniforms.uProgress.value = p;
+          this.setOpacity(brandMat, Math.pow(1 - p, 1.9));
+          this.setOpacity(coreMat, fade);
+          this.setOpacity(haloMat, fade * 0.82);
+
           groundSigil.visible = p < 0.5;
-          groundSigil.scale.setScalar(sc * lerp(3.6, 7.2, ease));
+          groundSigil.scale.setScalar(sc * lerp(3.8, 7.2, ease));
+          sigilMat.uniforms.uProgress.value = clamp(p * 2, 0, 1);
+          this.setOpacity(sigilMat, Math.pow(1 - p / 0.5, 1.4) * 0.85);
 
           shockRing0.visible = true;
           shockRing1.visible = true;
@@ -3712,9 +4391,12 @@ export class ArtVfxView {
           shockRing1.rotation.z -= dt * 5.2;
           blastDome.scale.setScalar(sc * lerp(0.7, 5.2, ease));
 
-          shockMat.color.setRGB(6.6 * flash, 3.8 * flash, 1.1 * flash);
-          shockMat.opacity = fade * 0.96;
-          domeMat.opacity = Math.pow(1 - p, 1.8) * 0.56;
+          shockMat.uniforms.uProgress.value = p;
+          shockMat.uniforms.uFlash.value = flash;
+          domeMat.uniforms.uProgress.value = p;
+          this.setOpacity(shockMat, fade * 0.96);
+          this.setOpacity(domeMat, Math.pow(1 - p, 1.75) * 0.78);
+          this.setOpacity(sparkMat, fade);
 
           for (let k = 0; k < sparks.length; k++) {
             const a = (k / sparks.length) * Math.PI * 2 + 0.3;
@@ -3731,7 +4413,7 @@ export class ArtVfxView {
   }
 
   // ============================================================================
-  // 10D. Briar Whip (`briar_whip`) — Lashing emerald thorny tether beam + 3 snapping vine rings pulling back
+  // 10D. Briar Whip (`briar_whip`) — Emerald Plasma Tether + Faceted Thorn Tip
   // ============================================================================
   private buildBriarWhipEffect(
     root: THREE.Group,
@@ -3747,23 +4429,23 @@ export class ArtVfxView {
     this.setQuatFromNegZ(this.tmpQuat, dir);
     root.quaternion.copy(this.tmpQuat);
 
-    const beamMat = this.makeHdrMat(mats, lerp(cr * 1.4, 1.0, 0.55), lerp(cg * 4.8, 5.8, 0.55), lerp(cb * 2.0, 1.8, 0.55));
-    const thornMat = this.makeHdrMat(mats, 2.2, 6.2, 2.6, { vertexColors: true });
-    const ringMat = this.makeHdrMat(mats, 3.4, 6.4, 2.2);
+    const emerald = this.rgb(lerp(cr, 0.18, 0.55), lerp(cg, 0.96, 0.55), lerp(cb, 0.38, 0.55));
+    const darkBriar = this.darkBody(0.08, 0.36, 0.14, 0.24);
+    const beamMat = this.trackBeam(mats, emerald, darkBriar);
+    const thornMat = this.trackBeam(mats, this.rgb(0.45, 1.0, 0.52), emerald);
+    const tipMat = this.trackCrystal(mats, darkBriar, emerald);
+    const ringMat = this.trackSlash(mats, emerald, this.darkCore(0.06, 0.35, 0.14), { wrap: true });
 
-    // Lashing emerald core tether beam + thorny helical vine sheath
     const whipBeam = new THREE.Mesh(this.geos.beamCylZ, beamMat);
     whipBeam.name = 'briarWhipBeam';
     const thornyHelix = new THREE.Mesh(this.geos.helixTether, thornMat);
     thornyHelix.name = 'briarThornyHelix';
 
-    // Jagged thorny barb at the whip tip
-    const thornTip = new THREE.Mesh(this.geos.spire, thornMat);
+    const thornTip = new THREE.Mesh(this.geos.spire, tipMat);
     thornTip.name = 'briarThornTip';
     thornTip.rotation.x = -Math.PI * 0.5;
     root.add(whipBeam, thornyHelix, thornTip);
 
-    // 3 snapping vine rings clasping out at target and pulling backward toward caster (z -> 0)
     const vineRings: THREE.Mesh[] = [];
     for (let i = 0; i < 3; i++) {
       const vr = new THREE.Mesh(i === 0 ? this.geos.thickTorus : this.geos.unitTorus, ringMat);
@@ -3775,7 +4457,6 @@ export class ArtVfxView {
     return {
       dur,
       tick: (age, dt, u) => {
-        // Lash forward rapidly (0..0.22), then violently yank backward toward caster (0.22..1.0)
         const lashOut = smoothstep(0, 0.22, u);
         const pullBack = smoothstep(0.24, 0.96, u);
         const curLen = Math.max(0.4 * sc, maxLen * lashOut * lerp(1.0, 0.22, pullBack));
@@ -3794,27 +4475,26 @@ export class ArtVfxView {
         thornTip.scale.set(sc * 0.72, sc * 0.55, sc * 0.72);
         thornTip.rotation.z += dt * 12.0;
 
-        // 3 snapping vine rings pull backward along +Z (from far tip back toward caster at z = 0)
         for (let i = 0; i < vineRings.length; i++) {
           const ringStartFrac = 0.95 - i * 0.16;
           const zDist = maxLen * lerp(ringStartFrac * lashOut, 0.08 + i * 0.05, pullBack);
           const vr = vineRings[i];
           vr.position.set(0, 0, -zDist);
-          // Snap tight in radius as they yank backward
           const snapR = sc * lerp(1.65 - i * 0.18, 0.42, pullBack);
           vr.scale.setScalar(snapR);
           vr.rotation.z += dt * (i % 2 === 0 ? 11 : -13);
         }
 
-        beamMat.opacity = fade;
-        thornMat.opacity = fade * 0.95;
-        ringMat.opacity = fade * 0.96;
+        this.setOpacity(beamMat, fade);
+        this.setOpacity(thornMat, fade * 0.95);
+        this.setOpacity(tipMat, fade);
+        this.setOpacity(ringMat, fade * 0.96);
       },
     };
   }
 
   // ============================================================================
-  // 10E. Frost Ring (`frost_ring`) — Expanding 8-block crystalline icicle spire ring + frozen floor hex-halo
+  // 10E. Frost Ring (`frost_ring`) — 12 Faceted Ice Spires + Procedural Hex Rune Floor
   // ============================================================================
   private buildFrostRingEffect(
     root: THREE.Group,
@@ -3827,39 +4507,41 @@ export class ArtVfxView {
     const dur = 1.45;
     const maxRadius = 8.0 * sc;
 
-    const iceMat = this.makeHdrMat(mats, lerp(cr * 2.6, 2.2, 0.55), lerp(cg * 5.0, 5.6, 0.55), lerp(cb * 6.0, 6.8, 0.55), {
-      vertexColors: true,
-    });
-    const hexMat = this.makeHdrMat(mats, 3.6, 6.0, 6.8);
-    const frostRingMat = this.makeHdrMat(mats, 4.8, 6.2, 6.8);
+    const frostRim = this.rgb(lerp(cr, 0.38, 0.55), lerp(cg, 0.88, 0.55), lerp(cb, 1.0, 0.55));
+    const iceBody = this.darkBody(0.14, 0.36, 0.58, 0.28);
+    const frostInk = this.darkCore(0.08, 0.28, 0.5);
 
-    // Frozen floor hex-halo expanding to 8 blocks
+    const iceMat = this.trackCrystal(mats, iceBody, frostRim);
+    const runeMat = this.trackRune(mats, frostRim, frostInk, { style: 1 });
+    const hexMat = this.trackSlash(mats, frostRim, frostInk, { wrap: true });
+    const starMat = this.trackSlash(mats, this.rgb(0.68, 0.96, 1.0), frostInk);
+
     const hexHalo = new THREE.Group();
     hexHalo.name = 'frostHexHalo';
     hexHalo.position.y = 0.12 * sc;
 
+    const frostRuneFloor = new THREE.Mesh(this.geos.unitDisc, runeMat);
+    frostRuneFloor.name = 'frostRuneFloor';
+    frostRuneFloor.rotation.x = -Math.PI * 0.5;
+
     const hexOuter = new THREE.Mesh(this.geos.hexTorus, hexMat);
     hexOuter.rotation.x = Math.PI * 0.5;
-    const hexDisc = new THREE.Mesh(this.geos.hexRingDisc, hexMat);
-    hexDisc.rotation.x = -Math.PI * 0.5;
-    const hexInner = new THREE.Mesh(this.geos.hexTorus, frostRingMat);
+    const hexInner = new THREE.Mesh(this.geos.hexTorus, hexMat);
     hexInner.name = 'frostHexInner';
     hexInner.rotation.x = Math.PI * 0.5;
     hexInner.scale.setScalar(0.62);
-    const snowflake = new THREE.Mesh(this.geos.starPoly, frostRingMat);
+    const snowflake = new THREE.Mesh(this.geos.starPoly, starMat);
     snowflake.scale.setScalar(0.21);
 
-    hexHalo.add(hexOuter, hexDisc, hexInner, snowflake);
+    hexHalo.add(frostRuneFloor, hexOuter, hexInner, snowflake);
     root.add(hexHalo);
 
-    // Outer circular shockwave rim tracing the 8-block frost frontier
-    const shockRim = new THREE.Mesh(this.geos.thinTorus, frostRingMat);
+    const shockRim = new THREE.Mesh(this.geos.thinTorus, hexMat);
     shockRim.name = 'frostShockRing';
     shockRim.rotation.x = Math.PI * 0.5;
     shockRim.position.y = 0.24 * sc;
     root.add(shockRim);
 
-    // 12 crystalline cyan-white icicle spires marching outward in an 8-block ring
     const spireCount = 12;
     const spires: { mesh: THREE.Mesh; angle: number; heightK: number; widthK: number }[] = [];
     for (let k = 0; k < spireCount; k++) {
@@ -3898,15 +4580,16 @@ export class ArtVfxView {
           sp.mesh.scale.set(sp.widthK, h, sp.widthK);
         }
 
-        iceMat.opacity = fade * 0.96;
-        hexMat.opacity = fade * 0.88;
-        frostRingMat.opacity = fade * 0.94;
+        this.setOpacity(iceMat, fade * 0.96);
+        this.setOpacity(runeMat, fade * 0.92);
+        this.setOpacity(hexMat, fade * 0.9);
+        this.setOpacity(starMat, fade * 0.92);
       },
     };
   }
 
   // ============================================================================
-  // 10F. Quicksand Sink (`quicksand_sink`) — 3.0s counter-rotating desert vortex funnel + rising grit rings
+  // 10F. Quicksand Sink (`quicksand_sink`) — 3.0s Desert Vortex + Rune Sinkhole
   // ============================================================================
   private buildQuicksandSinkEffect(
     root: THREE.Group,
@@ -3918,27 +4601,28 @@ export class ArtVfxView {
   ): { dur: number; tick: (age: number, dt: number, u: number) => void } {
     const dur = 3.0;
 
-    const outerMat = this.makeHdrMat(mats, lerp(cr * 3.8, 5.0, 0.55), lerp(cg * 2.9, 3.6, 0.55), lerp(cb * 1.1, 1.0, 0.55), {
-      vertexColors: true,
-    });
-    const innerMat = this.makeHdrMat(mats, 6.0, 4.6, 1.6, { vertexColors: true });
-    const gritRingMat = this.makeHdrMat(mats, 5.2, 3.8, 1.25);
+    const desertGold = this.rgb(lerp(cr, 0.96, 0.55), lerp(cg, 0.72, 0.55), lerp(cb, 0.24, 0.55));
+    const bronzeBody = this.darkBody(0.48, 0.32, 0.1, 0.24);
+    const darkSand = this.darkCore(0.42, 0.26, 0.08);
 
-    // Counter-rotating swirling golden desert vortex funnels
+    const outerMat = this.trackBeam(mats, desertGold, bronzeBody, { shellMode: true });
+    const innerMat = this.trackBeam(mats, this.rgb(1.0, 0.85, 0.42), desertGold, { shellMode: true });
+    const sinkRuneMat = this.trackRune(mats, desertGold, darkSand, { style: 2 });
+    const gritRingMat = this.trackSlash(mats, desertGold, darkSand, { wrap: true });
+    const gritMat = this.trackCrystal(mats, bronzeBody, desertGold);
+
     const funnelOuter = new THREE.Mesh(this.geos.sandFunnel, outerMat);
     funnelOuter.name = 'quicksandFunnelOuter';
     const funnelInner = new THREE.Mesh(this.geos.sandFunnel, innerMat);
     funnelInner.name = 'quicksandFunnelInner';
 
-    // Swirling golden sinkhole floor disc
-    const sinkDisc = new THREE.Mesh(this.geos.unitRingDisc, gritRingMat);
+    const sinkDisc = new THREE.Mesh(this.geos.unitDisc, sinkRuneMat);
     sinkDisc.name = 'quicksandSinkDisc';
     sinkDisc.rotation.x = -Math.PI * 0.5;
     sinkDisc.position.y = 0.1 * sc;
 
     root.add(funnelOuter, funnelInner, sinkDisc);
 
-    // 4 continuously rising golden grit rings climbing up the vortex
     const gritRings: THREE.Mesh[] = [];
     for (let i = 0; i < 4; i++) {
       const r = new THREE.Mesh(i % 2 === 0 ? this.geos.unitTorus : this.geos.thinTorus, gritRingMat);
@@ -3948,10 +4632,9 @@ export class ArtVfxView {
       gritRings.push(r);
     }
 
-    // 8 swirling grit motes climbing the funnel wall
     const gritMotes: THREE.Mesh[] = [];
     for (let k = 0; k < 8; k++) {
-      const m = new THREE.Mesh(this.geos.octaShard, innerMat);
+      const m = new THREE.Mesh(this.geos.octaShard, gritMat);
       m.name = `quicksandGrit${k}`;
       root.add(m);
       gritMotes.push(m);
@@ -3970,8 +4653,8 @@ export class ArtVfxView {
         funnelOuter.scale.set(sc * flare, sc * (0.72 + 0.16 * Math.sin(age * 4.2)), sc * flare);
         funnelInner.scale.set(sc * flare * 0.62, sc * (0.85 + 0.14 * Math.cos(age * 5.1)), sc * flare * 0.62);
 
-        sinkDisc.scale.setScalar(sc * flare * 2.8);
-        sinkDisc.rotation.z -= dt * 3.8;
+        sinkDisc.scale.setScalar(sc * flare * 2.9);
+        sinkDisc.rotation.z -= dt * 2.2;
 
         for (let i = 0; i < gritRings.length; i++) {
           const cycle = (age * 0.85 + i * 0.25) % 1;
@@ -3990,15 +4673,17 @@ export class ArtVfxView {
           gritMotes[k].scale.setScalar(sc * 0.58 * Math.sin(h * Math.PI));
         }
 
-        outerMat.opacity = alpha * 0.86;
-        innerMat.opacity = alpha * 0.92;
-        gritRingMat.opacity = alpha * 0.88;
+        this.setOpacity(outerMat, alpha * 0.86);
+        this.setOpacity(innerMat, alpha * 0.84);
+        this.setOpacity(sinkRuneMat, alpha * 0.92);
+        this.setOpacity(gritRingMat, alpha * 0.88);
+        this.setOpacity(gritMat, alpha);
       },
     };
   }
 
   // ============================================================================
-  // 10G. Tidal Surge (`tidal_surge`) — Rolling 14-block bioluminescent azure crescent wave + foam arcs
+  // 10G. Tidal Surge (`tidal_surge`) — Abyssal Dark-Core Rolling Wave + Foam Arcs
   // ============================================================================
   private buildTidalSurgeEffect(
     root: THREE.Group,
@@ -4013,22 +4698,23 @@ export class ArtVfxView {
     const travelBlocks = 14.0 * sc;
     root.rotation.y = yaw;
 
-    const waveMat = this.makeHdrMat(mats, lerp(cr * 1.4, 0.85, 0.55), lerp(cg * 3.8, 3.9, 0.55), lerp(cb * 5.8, 6.4, 0.55), {
-      vertexColors: true,
-    });
-    const foamMat = this.makeHdrMat(mats, 3.2, 6.0, 6.8, { vertexColors: true });
-    const wakeMat = this.makeHdrMat(mats, 1.2, 4.8, 6.4, { vertexColors: true });
+    const azure = this.rgb(lerp(cr, 0.16, 0.55), lerp(cg, 0.72, 0.55), lerp(cb, 1.0, 0.55));
+    const foamCyan = this.rgb(0.55, 0.96, 1.0);
+    const abyssCore = this.darkCore(0.04, 0.22, 0.48, 0.1);
+
+    const waveMat = this.trackSlash(mats, azure, abyssCore);
+    const foamMat = this.trackSlash(mats, foamCyan, abyssCore);
+    const wakeMat = this.trackSlash(mats, azure, abyssCore);
+    const ringMat = this.trackSlash(mats, foamCyan, abyssCore, { wrap: true });
 
     const waveGroup = new THREE.Group();
     waveGroup.name = 'tidalWaveGroup';
     root.add(waveGroup);
 
-    // Sculpted rolling curling azure crescent wave crest
     const waveCrest = new THREE.Mesh(this.geos.tidalWave, waveMat);
     waveCrest.name = 'tidalWaveCrest';
     waveGroup.add(waveCrest);
 
-    // 3 bioluminescent foam crescent arcs tumbling along the rolling wave front
     const foamArcs: THREE.Mesh[] = [];
     const foamDefs: ReadonlyArray<readonly [number, number, number, number, number]> = [
       [0, 2.55, -0.75, 0.42, 1.45],
@@ -4046,17 +4732,15 @@ export class ArtVfxView {
       foamArcs.push(arc);
     }
 
-    // Bioluminescent water-wake floor trail stretching behind the 14-block surge
     const wakeRibbon = new THREE.Mesh(this.geos.fissureOuter, wakeMat);
     wakeRibbon.name = 'tidalWakeRibbon';
     wakeRibbon.position.y = 0.12 * sc;
     root.add(wakeRibbon);
 
-    // 2 trailing surge spray rings
-    const sprayRing0 = new THREE.Mesh(this.geos.unitTorus, wakeMat);
+    const sprayRing0 = new THREE.Mesh(this.geos.unitTorus, ringMat);
     sprayRing0.rotation.x = Math.PI * 0.5;
     sprayRing0.position.set(0, 0.16 * sc, -3.5 * sc);
-    const sprayRing1 = new THREE.Mesh(this.geos.thinTorus, foamMat);
+    const sprayRing1 = new THREE.Mesh(this.geos.thinTorus, ringMat);
     sprayRing1.rotation.x = Math.PI * 0.5;
     sprayRing1.position.set(0, 0.16 * sc, -8.5 * sc);
     root.add(sprayRing0, sprayRing1);
@@ -4086,15 +4770,16 @@ export class ArtVfxView {
         sprayRing0.scale.setScalar(sc * lerp(0.6, 4.2, 1 - Math.exp(-s0 * 6.0)));
         sprayRing1.scale.setScalar(sc * lerp(0.6, 4.6, 1 - Math.exp(-s1 * 6.0)));
 
-        waveMat.opacity = fade * 0.94;
-        foamMat.opacity = fade;
-        wakeMat.opacity = fade * 0.78;
+        this.setOpacity(waveMat, fade * 0.94);
+        this.setOpacity(foamMat, fade);
+        this.setOpacity(wakeMat, fade * 0.84);
+        this.setOpacity(ringMat, fade * 0.88);
       },
     };
   }
 
   // ============================================================================
-  // 10H. Bog Miasma (`bog_miasma`) — 4.0s expanding billowing emerald-toxic double dome + rising acid motes
+  // 10H. Bog Miasma (`bog_miasma`) — 4.0s Dark Toxic Plasma Double Dome + Mire Rune
   // ============================================================================
   private buildBogMiasmaEffect(
     root: THREE.Group,
@@ -4106,31 +4791,34 @@ export class ArtVfxView {
   ): { dur: number; tick: (age: number, dt: number, u: number) => void } {
     const dur = 4.0;
 
-    const outerDomeMat = this.makeHdrMat(mats, lerp(cr * 1.6, 1.15, 0.55), lerp(cg * 4.6, 5.2, 0.55), lerp(cb * 1.8, 1.35, 0.55));
-    const innerDomeMat = this.makeHdrMat(mats, 2.6, 6.0, 1.15);
-    const poolMat = this.makeHdrMat(mats, 1.8, 5.4, 1.3);
-    const moteMat = this.makeHdrMat(mats, 3.8, 6.6, 1.6);
+    const toxicGreen = this.rgb(lerp(cr, 0.24, 0.55), lerp(cg, 0.95, 0.55), lerp(cb, 0.28, 0.55));
+    const acidLime = this.rgb(0.55, 1.0, 0.26);
+    const mireDark = this.darkBody(0.08, 0.32, 0.1, 0.22);
+    const mireCore = this.darkCore(0.06, 0.26, 0.08);
 
-    // Billowing emerald-toxic double dome
+    const outerDomeMat = this.trackBeam(mats, toxicGreen, mireDark, { shellMode: true });
+    const innerDomeMat = this.trackBeam(mats, acidLime, toxicGreen, { shellMode: true });
+    const poolMat = this.trackRune(mats, toxicGreen, mireCore, { style: 2 });
+    const ringMat = this.trackSlash(mats, toxicGreen, mireCore, { wrap: true });
+    const moteMat = this.trackCrystal(mats, mireDark, acidLime);
+
     const outerDome = new THREE.Mesh(this.geos.unitDome, outerDomeMat);
     outerDome.name = 'bogMiasmaDomeOuter';
     const innerDome = new THREE.Mesh(this.geos.unitDome, innerDomeMat);
     innerDome.name = 'bogMiasmaDomeInner';
 
-    // Toxic mire floor pool & perimeter ring
-    const floorPool = new THREE.Mesh(this.geos.unitRingDisc, poolMat);
+    const floorPool = new THREE.Mesh(this.geos.unitDisc, poolMat);
     floorPool.name = 'bogFloorPool';
     floorPool.rotation.x = -Math.PI * 0.5;
     floorPool.position.y = 0.1 * sc;
 
-    const perimeterRing = new THREE.Mesh(this.geos.thickTorus, poolMat);
+    const perimeterRing = new THREE.Mesh(this.geos.thickTorus, ringMat);
     perimeterRing.name = 'bogPerimeterRing';
     perimeterRing.rotation.x = Math.PI * 0.5;
     perimeterRing.position.y = 0.16 * sc;
 
     root.add(outerDome, innerDome, floorPool, perimeterRing);
 
-    // 14 rising toxic acid motes cycling continuously across the 4.0s bog cloud
     const motes: { mesh: THREE.Mesh; ang: number; rad: number; speed: number; phase: number }[] = [];
     for (let k = 0; k < 14; k++) {
       const m = new THREE.Mesh(this.geos.octaShard, moteMat);
@@ -4153,7 +4841,6 @@ export class ArtVfxView {
         const outA = 1 - smoothstep(0.84, 1.0, u);
         const alpha = inA * outA;
 
-        // Organic toxic billowing breath
         const billowOuter = 1 + Math.sin(age * 3.1) * 0.07;
         const billowInner = 1 + Math.cos(age * 4.2) * 0.09;
         const rOuter = sc * lerp(0.8, 5.5, expand) * billowOuter;
@@ -4168,10 +4855,11 @@ export class ArtVfxView {
         floorPool.rotation.z += dt * 0.65;
         perimeterRing.scale.setScalar(rOuter * 1.04);
 
-        outerDomeMat.opacity = alpha * 0.36;
-        innerDomeMat.opacity = alpha * 0.52;
-        poolMat.opacity = alpha * 0.72;
-        moteMat.opacity = alpha * 0.96;
+        this.setOpacity(outerDomeMat, alpha * 0.62);
+        this.setOpacity(innerDomeMat, alpha * 0.68);
+        this.setOpacity(poolMat, alpha * 0.92);
+        this.setOpacity(ringMat, alpha * 0.9);
+        this.setOpacity(moteMat, alpha * 0.96);
 
         for (let k = 0; k < motes.length; k++) {
           const mt = motes[k];
@@ -4188,7 +4876,7 @@ export class ArtVfxView {
   }
 
   // ============================================================================
-  // 10I. Iron Meteor (`iron_meteor`) — High-altitude golden-iron monolith prism plunging into metallic shock-ring
+  // 10I. Iron Meteor (`iron_meteor`) — Faceted Obsidian-Gold Monolith + Impact Seal
   // ============================================================================
   private buildIronMeteorEffect(
     root: THREE.Group,
@@ -4202,14 +4890,16 @@ export class ArtVfxView {
     const dur = 1.45;
     const startH = 22.0 * sc;
 
-    const monolithMat = this.makeHdrMat(mats, lerp(cr * 4.0, 5.8, 0.55), lerp(cg * 3.2, 4.2, 0.55), lerp(cb * 1.4, 1.4, 0.55), {
-      vertexColors: true,
-    });
-    const trailMat = this.makeHdrMat(mats, 6.6, 5.4, 2.4, { vertexColors: true });
-    const shockMat = this.makeHdrMat(mats, 6.2, 4.6, 1.6);
-    const targetMat = this.makeHdrMat(mats, 5.4, 3.8, 1.1);
+    const goldRim = this.rgb(lerp(cr, 1.0, 0.55), lerp(cg, 0.76, 0.55), lerp(cb, 0.24, 0.55));
+    const ironBody = this.darkBody(0.32, 0.24, 0.16, 0.22);
+    const slagCore = this.darkCore(0.45, 0.28, 0.08);
 
-    // High-altitude golden-iron monolith prism + blazing entry wake
+    const monolithMat = this.trackCrystal(mats, ironBody, goldRim);
+    const trailMat = this.trackBeam(mats, goldRim, this.darkBody(0.75, 0.42, 0.1, 0.3));
+    const shockMat = this.trackSlash(mats, goldRim, slagCore, { wrap: true });
+    const targetMat = this.trackRune(mats, goldRim, slagCore, { style: 2 });
+    const domeMat = this.trackBeam(mats, goldRim, ironBody, { shellMode: true });
+
     const monolithGroup = new THREE.Group();
     monolithGroup.name = 'ironMeteorMonolith';
     const prism = new THREE.Mesh(this.geos.monolithPrism, monolithMat);
@@ -4219,33 +4909,30 @@ export class ArtVfxView {
     monolithGroup.add(prism, entryTrail);
     root.add(monolithGroup);
 
-    // Ground target lock ring visible during descent
-    const targetRing = new THREE.Mesh(this.geos.thinTorus, targetMat);
+    const targetRing = new THREE.Mesh(this.geos.unitDisc, targetMat);
     targetRing.name = 'ironMeteorTargetRing';
-    targetRing.rotation.x = Math.PI * 0.5;
-    targetRing.position.y = 0.14 * sc;
+    targetRing.rotation.x = -Math.PI * 0.5;
+    targetRing.position.y = 0.12 * sc;
     root.add(targetRing);
 
-    // Massive metallic impact shock-rings + crater flash dome
     const shockRing = new THREE.Mesh(this.geos.thickTorus, shockMat);
     shockRing.name = 'ironImpactShockRing';
     shockRing.rotation.x = Math.PI * 0.5;
     shockRing.position.y = 0.22 * sc;
     shockRing.visible = false;
 
-    const outerShockRing = new THREE.Mesh(this.geos.unitTorus, targetMat);
+    const outerShockRing = new THREE.Mesh(this.geos.unitTorus, shockMat);
     outerShockRing.name = 'ironImpactOuterRing';
     outerShockRing.rotation.x = Math.PI * 0.5;
     outerShockRing.position.y = 0.42 * sc;
     outerShockRing.visible = false;
 
-    const impactDome = new THREE.Mesh(this.geos.unitDome, trailMat);
+    const impactDome = new THREE.Mesh(this.geos.unitDome, domeMat);
     impactDome.name = 'ironImpactFlash';
     impactDome.visible = false;
 
     root.add(shockRing, outerShockRing, impactDome);
 
-    // 8 metallic slag debris shards erupting radially on slam
     const debris: { mesh: THREE.Mesh; vx: number; vy: number; vz: number }[] = [];
     for (let k = 0; k < 8; k++) {
       const m = new THREE.Mesh(this.geos.octaShard, monolithMat);
@@ -4275,12 +4962,15 @@ export class ArtVfxView {
 
           entryTrail.visible = true;
           targetRing.visible = true;
-          targetRing.scale.setScalar(sc * lerp(3.4, 1.25, p));
-          targetRing.rotation.z += dt * 5.0;
+          targetRing.scale.setScalar(sc * lerp(3.6, 1.35, p));
+          targetRing.rotation.z += dt * 3.5;
 
-          monolithMat.opacity = 0.96;
-          trailMat.opacity = 0.94;
-          targetMat.opacity = 0.88;
+          monolithMat.uniforms.uProgress.value = p * 0.2;
+          trailMat.uniforms.uProgress.value = p * 0.3;
+          targetMat.uniforms.uProgress.value = p * 0.3;
+          this.setOpacity(monolithMat, 0.98);
+          this.setOpacity(trailMat, 0.92);
+          this.setOpacity(targetMat, 0.9);
 
           shockRing.visible = false;
           outerShockRing.visible = false;
@@ -4290,17 +4980,22 @@ export class ArtVfxView {
           const p = clamp((age - impactAt) / (dur - impactAt), 0, 1);
           const ease = 1 - Math.exp(-p * 6.8);
           const fade = Math.pow(1 - p, 1.5);
-          const flash = 1 + Math.exp(-p * 10.0) * 1.1;
+          const flash = Math.exp(-p * 8.0);
 
-          // Monolith embeds violently into the crater, glowing white-gold then cooling
           monolithGroup.visible = true;
           monolithGroup.position.set(0, -0.45 * sc, 0);
-          monolithGroup.scale.set(sc * (1.22 + 0.12 * Math.exp(-p * 12)), sc * lerp(1.18, 0.72, p), sc * (1.22 + 0.12 * Math.exp(-p * 12)));
+          monolithGroup.scale.set(
+            sc * (1.22 + 0.12 * Math.exp(-p * 12)),
+            sc * lerp(1.18, 0.72, p),
+            sc * (1.22 + 0.12 * Math.exp(-p * 12)),
+          );
           entryTrail.visible = p < 0.22;
-          targetRing.visible = false;
+          targetRing.visible = p < 0.55;
+          targetRing.scale.setScalar(sc * lerp(1.6, 6.2, ease));
+          this.setOpacity(targetMat, Math.pow(1 - p / 0.55, 1.5) * 0.85);
 
-          monolithMat.color.setRGB(5.8 * flash, 4.4 * flash, 1.6 * flash);
-          monolithMat.opacity = Math.pow(1 - smoothstep(0.45, 1.0, p), 1.4);
+          monolithMat.uniforms.uProgress.value = p;
+          this.setOpacity(monolithMat, Math.pow(1 - smoothstep(0.45, 1.0, p), 1.4));
 
           shockRing.visible = true;
           outerShockRing.visible = true;
@@ -4310,10 +5005,12 @@ export class ArtVfxView {
           outerShockRing.scale.setScalar(sc * lerp(0.7, 6.4, 1 - Math.exp(-p * 5.2)));
           impactDome.scale.setScalar(sc * lerp(0.8, 4.6, ease));
 
-          shockMat.color.setRGB(6.2 * flash, 4.6 * flash, 1.6 * flash);
-          shockMat.opacity = fade * 0.96;
-          targetMat.opacity = fade * 0.85;
-          trailMat.opacity = Math.pow(1 - p / 0.48, 1.8) * 0.72;
+          shockMat.uniforms.uProgress.value = p;
+          shockMat.uniforms.uFlash.value = flash;
+          domeMat.uniforms.uProgress.value = p;
+          this.setOpacity(shockMat, fade * 0.96);
+          this.setOpacity(domeMat, Math.pow(1 - p / 0.48, 1.6) * 0.78);
+          this.setOpacity(trailMat, Math.pow(1 - p / 0.25, 1.6) * 0.8);
 
           for (let k = 0; k < debris.length; k++) {
             const db = debris[k];
@@ -4328,7 +5025,7 @@ export class ArtVfxView {
   }
 
   // ============================================================================
-  // 10J. Shadow Swap (`shadow_swap`) — Twin linked violet-black vertical portal rings + dark flash-beam
+  // 10J. Shadow Swap (`shadow_swap`) — Twin Void Portals + Dark Violet Plasma Link
   // ============================================================================
   private buildShadowSwapEffect(
     root: THREE.Group,
@@ -4345,10 +5042,16 @@ export class ArtVfxView {
     const swapDist = (rawDirLen > 1.5 ? clamp(rawDirLen, 3.0, 24.0) : 10.0) * sc;
     const portalY = 1.35 * sc;
 
-    const rimMat = this.makeHdrMat(mats, lerp(cr * 3.4, 4.0, 0.55), lerp(cg * 1.2, 1.1, 0.55), lerp(cb * 5.6, 6.4, 0.55));
-    const brightRimMat = this.makeHdrMat(mats, 5.8, 2.8, 6.8);
-    const beamOuterMat = this.makeHdrMat(mats, 4.6, 1.4, 6.6);
-    // Pitch-black void interior material (NormalBlending + depthWrite for true black portal core)
+    const violetEdge = this.rgb(lerp(cr, 0.68, 0.55), lerp(cg, 0.22, 0.55), lerp(cb, 1.0, 0.55));
+    const brightEdge = this.rgb(0.92, 0.45, 1.0);
+    const voidInk = this.darkCore(0.35, 0.08, 0.75, 0.05);
+
+    const rimMat = this.trackSlash(mats, violetEdge, voidInk, { wrap: true });
+    const brightRimMat = this.trackSlash(mats, brightEdge, voidInk, { wrap: true });
+    const beamOuterMat = this.trackBeam(mats, violetEdge, this.darkBody(0.35, 0.08, 0.65, 0.24));
+    const beamSheathMat = this.trackBeam(mats, brightEdge, violetEdge);
+
+    // Pitch-black void interior disc (true black portal core)
     const voidMat = new THREE.MeshBasicMaterial({
       color: 0x000000,
       toneMapped: false,
@@ -4381,7 +5084,6 @@ export class ArtVfxView {
       return { group: g, outer, inner, voidDisc };
     };
 
-    // Twin linked violet-black vertical portal rings at origin and destination
     const originPortal = makeVerticalPortal('shadowPortalOrigin', 0, portalY, 0);
     const destPortal = makeVerticalPortal(
       'shadowPortalDest',
@@ -4390,7 +5092,6 @@ export class ArtVfxView {
       dir.z * swapDist,
     );
 
-    // Connecting dark-violet flash-beam bridging origin portal to destination portal
     const flashBeam = new THREE.Group();
     flashBeam.name = 'shadowFlashBeam';
     flashBeam.position.set(0, portalY, 0);
@@ -4398,7 +5099,7 @@ export class ArtVfxView {
     flashBeam.quaternion.copy(this.tmpQuat);
 
     const beamAura = new THREE.Mesh(this.geos.beamCylZ, beamOuterMat);
-    const beamSheath = new THREE.Mesh(this.geos.prismCylZ, brightRimMat);
+    const beamSheath = new THREE.Mesh(this.geos.prismCylZ, beamSheathMat);
     const beamDarkCore = new THREE.Mesh(this.geos.beamCylZ, voidMat);
     flashBeam.add(beamAura, beamSheath, beamDarkCore);
     root.add(flashBeam);
@@ -4417,7 +5118,6 @@ export class ArtVfxView {
         destPortal.outer.rotation.z -= dt * 4.5;
         destPortal.inner.rotation.z += dt * 7.2;
 
-        // Intense dark flash-beam snaps instantaneously across the link, then collapses thin
         const beamFade = Math.pow(1 - smoothstep(0.18, 0.85, u), 1.65);
         const beamRad = sc * lerp(0.55, 0.05, smoothstep(0.12, 0.85, u));
         flashBeam.visible = beamFade > 0.01;
@@ -4426,15 +5126,16 @@ export class ArtVfxView {
         beamSheath.rotation.z += dt * 14.0;
         beamDarkCore.scale.set(beamRad * 0.72, beamRad * 0.72, swapDist);
 
-        rimMat.opacity = snapClose * 0.96;
-        brightRimMat.opacity = snapClose;
-        beamOuterMat.opacity = beamFade * 0.94;
+        this.setOpacity(rimMat, snapClose * 0.96);
+        this.setOpacity(brightRimMat, snapClose);
+        this.setOpacity(beamOuterMat, beamFade * 0.94);
+        this.setOpacity(beamSheathMat, beamFade * 0.82);
       },
     };
   }
 
   // ============================================================================
-  // 10K. Gloom Chains (`gloom_chains`) — Pale-blue hexagonal binding cage + 4 taut energy chains snapping inward
+  // 10K. Gloom Chains (`gloom_chains`) — Hex Cage + 4 Snapping Plasma Chains
   // ============================================================================
   private buildGloomChainsEffect(
     root: THREE.Group,
@@ -4446,11 +5147,13 @@ export class ArtVfxView {
   ): { dur: number; tick: (age: number, dt: number, u: number) => void } {
     const dur = 1.55;
 
-    const cageMat = this.makeHdrMat(mats, lerp(cr * 2.4, 2.5, 0.55), lerp(cg * 4.4, 4.7, 0.55), lerp(cb * 5.8, 6.5, 0.55));
-    const wallMat = this.makeHdrMat(mats, 1.8, 3.8, 6.2);
-    const chainMat = this.makeHdrMat(mats, 4.4, 5.8, 6.8, { vertexColors: true });
+    const paleBlue = this.rgb(lerp(cr, 0.42, 0.55), lerp(cg, 0.76, 0.55), lerp(cb, 1.0, 0.55));
+    const darkGloom = this.darkCore(0.15, 0.35, 0.65);
+    const cageMat = this.trackSlash(mats, paleBlue, darkGloom, { wrap: true });
+    const wallMat = this.trackBeam(mats, paleBlue, this.darkBody(0.12, 0.28, 0.52, 0.24), { shellMode: true });
+    const chainMat = this.trackBeam(mats, this.rgb(0.68, 0.9, 1.0), paleBlue);
+    const hookMat = this.trackCrystal(mats, this.darkBody(0.16, 0.32, 0.55, 0.24), paleBlue);
 
-    // Glowing pale-blue hexagonal binding cage
     const cageGroup = new THREE.Group();
     cageGroup.name = 'gloomHexCage';
     const hexLow = new THREE.Mesh(this.geos.hexTorus, cageMat);
@@ -4472,7 +5175,6 @@ export class ArtVfxView {
     cageGroup.add(hexLow, hexMid, hexHigh, hexWall);
     root.add(cageGroup);
 
-    // 4 taut energy chains snapping violently inward from 4 diagonal quadrants
     const chains: { group: THREE.Group; strip: THREE.Mesh; core: THREE.Mesh; hook: THREE.Mesh }[] = [];
     for (let k = 0; k < 4; k++) {
       const ang = (k * Math.PI) / 2 + Math.PI * 0.25;
@@ -4482,8 +5184,8 @@ export class ArtVfxView {
       cgGroup.rotation.y = ang;
 
       const strip = new THREE.Mesh(this.geos.chainStrip, chainMat);
-      const core = new THREE.Mesh(this.geos.beamCylZ, cageMat);
-      const hook = new THREE.Mesh(this.geos.octaShard, chainMat);
+      const core = new THREE.Mesh(this.geos.beamCylZ, chainMat);
+      const hook = new THREE.Mesh(this.geos.octaShard, hookMat);
       hook.name = `gloomChainHook${k}`;
       cgGroup.add(strip, core, hook);
       root.add(cgGroup);
@@ -4492,19 +5194,16 @@ export class ArtVfxView {
 
     return {
       dur,
-      tick: (age, dt, u) => {
+      tick: (_age, dt, u) => {
         const snap = 1 - Math.exp(-u * 13.0);
         const fade = smoothstep(0, 0.06, u) * Math.pow(1 - smoothstep(0.72, 1.0, u), 1.5);
-        const pulse = 0.9 + 0.14 * Math.sin(age * 20);
 
-        // Hexagonal cage locks tight around target
         const cageR = sc * lerp(3.2, 1.6, snap);
         cageGroup.scale.set(cageR, 1, cageR);
         hexLow.rotation.z += dt * 1.4;
         hexMid.rotation.z -= dt * 2.1;
         hexHigh.rotation.z += dt * 1.4;
 
-        // 4 taut energy chains snap inward violently (anchor hook zips from 5.8 -> 1.65)
         const chainLen = sc * lerp(5.8, 1.65, snap);
         for (let k = 0; k < chains.length; k++) {
           const ch = chains[k];
@@ -4516,16 +5215,16 @@ export class ArtVfxView {
           ch.hook.rotation.z += dt * 9.0;
         }
 
-        cageMat.color.setRGB(2.5 * pulse, 4.7 * pulse, 6.5 * pulse);
-        cageMat.opacity = fade * 0.94;
-        wallMat.opacity = fade * 0.28;
-        chainMat.opacity = fade;
+        this.setOpacity(cageMat, fade * 0.94);
+        this.setOpacity(wallMat, fade * 0.45);
+        this.setOpacity(chainMat, fade * 0.96);
+        this.setOpacity(hookMat, fade);
       },
     };
   }
 
   // ============================================================================
-  // 10L. Moth Swarm (`moth_swarm`) — Burst of 8 orbiting glowing teal-white winged diamond moths spiraling outward
+  // 10L. Moth Swarm (`moth_swarm`) — 8 Faceted Iridescent Moths + Dark Spiral Wake
   // ============================================================================
   private buildMothSwarmEffect(
     root: THREE.Group,
@@ -4539,13 +5238,12 @@ export class ArtVfxView {
     const dur = 1.65;
     root.rotation.y = yaw;
 
-    const mothMat = this.makeHdrMat(mats, lerp(cr * 2.0, 2.2, 0.55), lerp(cg * 5.2, 6.2, 0.55), lerp(cb * 5.0, 5.8, 0.55), {
-      vertexColors: true,
-    });
-    const wakeMat = this.makeHdrMat(mats, 1.8, 5.4, 5.2, { vertexColors: true });
-    const ringMat = this.makeHdrMat(mats, 3.6, 6.4, 6.2);
+    const tealRim = this.rgb(lerp(cr, 0.28, 0.55), lerp(cg, 0.98, 0.55), lerp(cb, 0.9, 0.55));
+    const darkTeal = this.darkBody(0.08, 0.38, 0.36, 0.24);
+    const mothMat = this.trackCrystal(mats, darkTeal, tealRim, { doubleSide: true });
+    const wakeMat = this.trackSlash(mats, tealRim, this.darkCore(0.06, 0.35, 0.34));
+    const ringMat = this.trackSlash(mats, tealRim, this.darkCore(0.06, 0.35, 0.34), { wrap: true });
 
-    // Burst release ring + spiral wake
     const burstRing = new THREE.Mesh(this.geos.thinTorus, ringMat);
     burstRing.name = 'mothSwarmCenterRing';
     burstRing.rotation.x = Math.PI * 0.5;
@@ -4556,7 +5254,6 @@ export class ArtVfxView {
     spiralWake.position.y = 1.25 * sc;
     root.add(burstRing, spiralWake);
 
-    // 8 orbiting glowing teal-white winged diamond moths spiraling outward
     const moths: { mesh: THREE.Mesh; baseAngle: number; yBias: number; flutterPhase: number }[] = [];
     for (let k = 0; k < 8; k++) {
       const m = new THREE.Mesh(this.geos.wingedMoth, mothMat);
@@ -4586,7 +5283,6 @@ export class ArtVfxView {
           const ang = mt.baseAngle + age * 4.2;
           const bobY = mt.yBias + Math.sin(age * 6.5 + mt.flutterPhase) * 0.45 * sc + u * 1.35 * sc;
           mt.mesh.position.set(Math.cos(ang) * orbitR, bobY, Math.sin(ang) * orbitR);
-          // Face tangent along outward orbit + rapid delicate wing-flutter roll
           mt.mesh.rotation.set(
             0.14 * Math.sin(age * 9 + mt.flutterPhase),
             -ang,
@@ -4596,15 +5292,15 @@ export class ArtVfxView {
           mt.mesh.scale.set(sc * wingBeat, sc * 0.92, sc * 0.95);
         }
 
-        mothMat.opacity = fade * 0.98;
-        wakeMat.opacity = fade * 0.72;
-        ringMat.opacity = Math.pow(1 - u, 1.7) * 0.9;
+        this.setOpacity(mothMat, fade * 0.98);
+        this.setOpacity(wakeMat, fade * 0.8);
+        this.setOpacity(ringMat, Math.pow(1 - u, 1.7) * 0.92);
       },
     };
   }
 
   // ============================================================================
-  // 10M. Prism Beam (`prism_beam`) — 24-block blinding magenta-cyan crystal rail laser + hex sheath + forked side beams
+  // 10M. Prism Beam (`prism_beam`) — 24-Block Dark-Cored Helical Crystal Rail Laser
   // ============================================================================
   private buildPrismBeamEffect(
     root: THREE.Group,
@@ -4621,21 +5317,22 @@ export class ArtVfxView {
     this.setQuatFromNegZ(this.tmpQuat, dir);
     root.quaternion.copy(this.tmpQuat);
 
-    const coreMat = this.makeHdrMat(mats, 6.4, 5.8, 6.8);
-    const sheathMat = this.makeHdrMat(mats, lerp(cr * 4.2, 5.0, 0.55), lerp(cg * 2.4, 2.2, 0.55), lerp(cb * 5.8, 6.6, 0.55));
-    const forkMatL = this.makeHdrMat(mats, 1.3, 5.8, 6.8);
-    const forkMatR = this.makeHdrMat(mats, 6.4, 1.5, 5.8);
-    const ringMat = this.makeHdrMat(mats, 5.4, 3.6, 6.6);
-    const starMat = this.makeHdrMat(mats, 6.6, 5.8, 6.8, { vertexColors: true });
+    const magenta = this.rgb(lerp(cr, 0.98, 0.55), lerp(cg, 0.24, 0.55), lerp(cb, 0.92, 0.55));
+    const cyan = this.rgb(0.22, 0.94, 1.0);
 
-    // 24-block blinding cylindrical crystal rail laser + rotating hexagonal prism sheath
+    const coreMat = this.trackBeam(mats, this.rgb(0.95, 0.85, 1.0), magenta, { additive: true });
+    const sheathMat = this.trackBeam(mats, magenta, this.darkBody(0.45, 0.1, 0.55, 0.32));
+    const forkMatL = this.trackBeam(mats, cyan, this.darkBody(0.08, 0.35, 0.55, 0.3));
+    const forkMatR = this.trackBeam(mats, magenta, this.darkBody(0.5, 0.1, 0.45, 0.3));
+    const ringMat = this.trackSlash(mats, magenta, this.darkCore(0.4, 0.1, 0.5), { wrap: true });
+    const starMat = this.trackCrystal(mats, this.darkBody(0.35, 0.15, 0.52, 0.25), cyan);
+
     const coreBeam = new THREE.Mesh(this.geos.beamCylZ, coreMat);
     coreBeam.name = 'prismBeamCore';
     const hexSheath = new THREE.Mesh(this.geos.prismCylZ, sheathMat);
     hexSheath.name = 'prismBeamHexSheath';
     root.add(coreBeam, hexSheath);
 
-    // Twin forked cyan & magenta side beams splitting off at +-16 degrees
     const forkL = new THREE.Mesh(this.geos.beamCylZ, forkMatL);
     forkL.name = 'prismForkL';
     forkL.position.set(0, 0, -2.0 * sc);
@@ -4647,7 +5344,6 @@ export class ArtVfxView {
     forkR.rotation.set(-0.05, -0.28, 0);
     root.add(forkL, forkR);
 
-    // 5 crystalline hexagonal/circular shock-rings spaced along the 24-block rail
     const shockRings: THREE.Mesh[] = [];
     const dists = [2.6, 7.2, 12.2, 17.2, 21.8];
     for (let i = 0; i < dists.length; i++) {
@@ -4668,29 +5364,31 @@ export class ArtVfxView {
       tick: (age, dt, u) => {
         const punch = 1 - Math.exp(-u * 20.0);
         const fade = u < 0.14 ? 1 : Math.pow(1 - (u - 0.14) / 0.86, 1.7);
-        const flash = 1 + Math.exp(-u * 10.0) * 0.9;
-        const chroma = 0.5 + 0.5 * Math.sin(age * 26);
+        const chroma = 0.5 + 0.5 * Math.sin(age * 20);
 
-        const coreRad = sc * lerp(0.46, 0.08, smoothstep(0.18, 1.0, u)) * (0.92 + 0.08 * Math.sin(age * 52));
-        const sheathRad = sc * lerp(1.08, 0.24, smoothstep(0.22, 1.0, u));
+        const coreRad = sc * lerp(0.26, 0.06, smoothstep(0.18, 1.0, u)) * (0.92 + 0.08 * Math.sin(age * 52));
+        const sheathRad = sc * lerp(1.02, 0.24, smoothstep(0.22, 1.0, u));
         coreBeam.scale.set(coreRad, coreRad, beamLen * punch);
         hexSheath.scale.set(sheathRad, sheathRad, beamLen * punch);
         hexSheath.rotation.z += dt * 9.5;
 
         const forkLen = beamLen * 0.74 * smoothstep(0.04, 0.22, u);
-        const forkRad = sc * lerp(0.28, 0.05, smoothstep(0.2, 1.0, u));
+        const forkRad = sc * lerp(0.26, 0.05, smoothstep(0.2, 1.0, u));
         forkL.scale.set(forkRad, forkRad, Math.max(0.02, forkLen));
         forkR.scale.set(forkRad, forkRad, Math.max(0.02, forkLen));
 
-        // Shimmer sheath between vibrant magenta & cyan HDR
-        sheathMat.color.setRGB(lerp(1.6, 5.8, chroma), lerp(5.4, 1.8, chroma), 6.6);
-        coreMat.color.setRGB(6.4 * flash, 5.8 * flash, 6.8 * flash);
-        coreMat.opacity = fade;
-        sheathMat.opacity = fade * 0.68;
-        forkMatL.opacity = fade * 0.84;
-        forkMatR.opacity = fade * 0.84;
-        ringMat.opacity = fade * 0.94;
-        starMat.opacity = Math.pow(1 - u, 1.9);
+        // Smooth saturated magenta <-> cyan chroma shift (strictly normalized <= 1.0)
+        (sheathMat.uniforms.uCoreColor.value as THREE.Color).setRGB(
+          lerp(0.25, 0.96, chroma),
+          lerp(0.92, 0.26, chroma),
+          1.0,
+        );
+        this.setOpacity(coreMat, fade * 0.88);
+        this.setOpacity(sheathMat, fade * 0.92);
+        this.setOpacity(forkMatL, fade * 0.88);
+        this.setOpacity(forkMatR, fade * 0.88);
+        this.setOpacity(ringMat, fade * 0.94);
+        this.setOpacity(starMat, Math.pow(1 - u, 1.8));
 
         muzzleStar.rotation.z += dt * 11.0;
         muzzleStar.scale.setScalar(sc * lerp(1.7, 0.3, u));
@@ -4709,7 +5407,7 @@ export class ArtVfxView {
   }
 
   // ============================================================================
-  // 10N. Sky Breaker (`sky_breaker`) — High-altitude descent trail + vertical thunderous slam pillar + double impact rings
+  // 10N. Sky Breaker (`sky_breaker`) — Thunderous Plasma Slam Pillar + Rune Rings
   // ============================================================================
   private buildSkyBreakerEffect(
     root: THREE.Group,
@@ -4723,25 +5421,27 @@ export class ArtVfxView {
     const dur = 1.35;
     const skyH = 24.0 * sc;
 
-    const trailMat = this.makeHdrMat(mats, lerp(cr * 2.8, 2.6, 0.5), lerp(cg * 4.8, 5.2, 0.5), lerp(cb * 6.0, 6.8, 0.5), {
-      vertexColors: true,
-    });
-    const pillarCoreMat = this.makeHdrMat(mats, 6.2, 6.2, 6.8);
-    const pillarOuterMat = this.makeHdrMat(mats, 3.8, 5.2, 6.8);
-    const ringMatA = this.makeHdrMat(mats, 6.2, 4.8, 1.9);
-    const ringMatB = this.makeHdrMat(mats, 2.8, 5.6, 6.8);
+    const skyCyan = this.rgb(lerp(cr, 0.32, 0.5), lerp(cg, 0.82, 0.5), lerp(cb, 1.0, 0.5));
+    const thunderGold = this.rgb(1.0, 0.82, 0.32);
+    const stormInk = this.darkCore(0.12, 0.35, 0.65);
 
-    // High-altitude glowing descent trail plunging straight down from sky
+    const trailMat = this.trackBeam(mats, skyCyan, this.darkBody(0.12, 0.36, 0.68, 0.3));
+    const pillarCoreMat = this.trackBeam(mats, this.rgb(0.8, 0.96, 1.0), skyCyan, { additive: true });
+    const pillarOuterMat = this.trackBeam(mats, skyCyan, this.darkBody(0.14, 0.28, 0.62, 0.28));
+    const ringMatA = this.trackSlash(mats, thunderGold, stormInk, { wrap: true });
+    const ringMatB = this.trackSlash(mats, skyCyan, stormInk, { wrap: true });
+    const starMat = this.trackSlash(mats, skyCyan, stormInk);
+    const runeMat = this.trackRune(mats, skyCyan, stormInk, { style: 2 });
+
     const descentTrail = new THREE.Group();
     descentTrail.name = 'skyBreakerDescentTrail';
     const dOuter = new THREE.Mesh(this.geos.lanceOuter, trailMat);
     const dCore = new THREE.Mesh(this.geos.lanceCore, pillarCoreMat);
     dOuter.scale.set(2.2, 1.8, 2.2);
-    dCore.scale.set(1.8, 1.7, 1.8);
+    dCore.scale.set(1.5, 1.7, 1.5);
     descentTrail.add(dOuter, dCore);
     root.add(descentTrail);
 
-    // Vertical thunderous slam pillar erupting at impact
     const slamPillar = new THREE.Group();
     slamPillar.name = 'skyBreakerPillar';
     slamPillar.visible = false;
@@ -4751,7 +5451,6 @@ export class ArtVfxView {
     slamPillar.add(coreCyl, hexSheath, bolt);
     root.add(slamPillar);
 
-    // Double thunderous impact rings + ground slam glint
     const impactRing0 = new THREE.Mesh(this.geos.thickTorus, ringMatA);
     impactRing0.name = 'skyBreakerImpactRing0';
     impactRing0.rotation.x = Math.PI * 0.5;
@@ -4764,12 +5463,17 @@ export class ArtVfxView {
     impactRing1.position.y = 0.42 * sc;
     impactRing1.visible = false;
 
-    const slamStar = new THREE.Mesh(this.geos.glintStar, trailMat);
+    const slamRune = new THREE.Mesh(this.geos.unitDisc, runeMat);
+    slamRune.rotation.x = -Math.PI * 0.5;
+    slamRune.position.y = 0.1 * sc;
+    slamRune.visible = false;
+
+    const slamStar = new THREE.Mesh(this.geos.glintStar, starMat);
     slamStar.name = 'skyBreakerSlamStar';
     slamStar.position.y = 0.75 * sc;
     slamStar.visible = false;
 
-    root.add(impactRing0, impactRing1, slamStar);
+    root.add(impactRing0, impactRing1, slamRune, slamStar);
 
     return {
       dur,
@@ -4783,23 +5487,26 @@ export class ArtVfxView {
           slamPillar.visible = false;
           impactRing0.visible = false;
           impactRing1.visible = false;
+          slamRune.visible = false;
           slamStar.visible = false;
 
-          trailMat.opacity = 0.96;
-          pillarCoreMat.opacity = 1.0;
+          trailMat.uniforms.uProgress.value = p * 0.25;
+          pillarCoreMat.uniforms.uProgress.value = p * 0.25;
+          this.setOpacity(trailMat, 0.94);
+          this.setOpacity(pillarCoreMat, 0.88);
         } else {
           const p = clamp((age - slamAt) / (dur - slamAt), 0, 1);
           const easeA = 1 - Math.exp(-p * 7.8);
           const easeB = 1 - Math.exp(-p * 5.6);
           const fade = Math.pow(1 - p, 1.5);
-          const flicker = 0.8 + 0.35 * Math.abs(Math.sin(age * 62));
+          const flicker = 0.85 + 0.15 * Math.abs(Math.sin(age * 62));
 
           descentTrail.visible = p < 0.25;
           descentTrail.position.set(0, 0, 0);
 
           slamPillar.visible = true;
-          const coreR = sc * lerp(0.95, 0.14, p) * flicker;
-          const sheathR = sc * lerp(2.1, 0.45, p);
+          const coreR = sc * lerp(0.55, 0.1, p) * flicker;
+          const sheathR = sc * lerp(2.0, 0.45, p);
           coreCyl.scale.set(coreR, skyH, coreR);
           hexSheath.scale.set(sheathR, skyH * 0.92, sheathR);
           hexSheath.rotation.y += dt * 7.5;
@@ -4808,8 +5515,10 @@ export class ArtVfxView {
 
           impactRing0.visible = true;
           impactRing1.visible = true;
+          slamRune.visible = true;
           impactRing0.scale.setScalar(sc * lerp(0.8, 6.8, easeA));
           impactRing1.scale.setScalar(sc * lerp(0.5, 8.8, easeB));
+          slamRune.scale.setScalar(sc * lerp(1.0, 7.6, easeB));
           impactRing0.rotation.z += dt * 4.0;
           impactRing1.rotation.z -= dt * 3.2;
 
@@ -4817,19 +5526,25 @@ export class ArtVfxView {
           slamStar.scale.setScalar(sc * lerp(2.6, 0.35, p / 0.55));
           slamStar.rotation.y += dt * 10.0;
 
-          pillarCoreMat.color.setRGB(6.2 * flicker, 6.2 * flicker, 6.8 * flicker);
-          pillarCoreMat.opacity = fade;
-          pillarOuterMat.opacity = fade * 0.65;
-          trailMat.opacity = fade * 0.94;
-          ringMatA.opacity = fade * 0.98;
-          ringMatB.opacity = fade * 0.92;
+          pillarCoreMat.uniforms.uProgress.value = p;
+          pillarOuterMat.uniforms.uProgress.value = p;
+          ringMatA.uniforms.uProgress.value = p;
+          ringMatB.uniforms.uProgress.value = p;
+          runeMat.uniforms.uProgress.value = p;
+          this.setOpacity(pillarCoreMat, fade * 0.86 * flicker);
+          this.setOpacity(pillarOuterMat, fade * 0.92);
+          this.setOpacity(trailMat, fade * 0.9);
+          this.setOpacity(ringMatA, fade * 0.96);
+          this.setOpacity(ringMatB, fade * 0.92);
+          this.setOpacity(runeMat, fade * 0.9);
+          this.setOpacity(starMat, Math.pow(1 - p / 0.55, 1.5));
         }
       },
     };
   }
 
   // ============================================================================
-  // 10O. Star Chorus (`star_chorus`) — 5 orbiting glowing golden HDR 4-point star-blades for ~5.5s
+  // 10O. Star Chorus (`star_chorus`) — 5 Orbiting Faceted Golden Star-Blades (5.5s)
   // ============================================================================
   private buildStarChorusEffect(
     root: THREE.Group,
@@ -4841,18 +5556,17 @@ export class ArtVfxView {
   ): { dur: number; tick: (age: number, dt: number, u: number) => void } {
     const dur = 5.5;
 
-    const starMat = this.makeHdrMat(mats, lerp(cr * 4.5, 6.0, 0.6), lerp(cg * 3.8, 4.8, 0.6), lerp(cb * 1.4, 1.5, 0.6), {
-      vertexColors: true,
-    });
-    const glintMat = this.makeHdrMat(mats, 6.8, 6.2, 3.4, { vertexColors: true });
-    const ringMat = this.makeHdrMat(mats, 5.2, 3.9, 1.2);
+    const goldRim = this.rgb(lerp(cr, 1.0, 0.6), lerp(cg, 0.84, 0.6), lerp(cb, 0.28, 0.6));
+    const darkGold = this.darkBody(0.58, 0.42, 0.14, 0.26);
+    const starMat = this.trackCrystal(mats, darkGold, goldRim);
+    const glintMat = this.trackSlash(mats, this.rgb(1.0, 0.92, 0.55), this.darkCore(0.45, 0.35, 0.1));
+    const ringMat = this.trackSlash(mats, goldRim, this.darkCore(0.42, 0.3, 0.1), { wrap: true });
 
     const orbitGroup = new THREE.Group();
     orbitGroup.name = 'starChorusOrbit';
     orbitGroup.position.set(0, 1.35 * sc, 0);
     root.add(orbitGroup);
 
-    // Harmonic golden orbital rings
     const orbitRing = new THREE.Mesh(this.geos.thinTorus, ringMat);
     orbitRing.name = 'starChorusRing';
     orbitRing.rotation.x = Math.PI * 0.5;
@@ -4861,7 +5575,6 @@ export class ArtVfxView {
     tiltedCrest.rotation.set(Math.PI * 0.5 + 0.24, 0, 0);
     orbitGroup.add(orbitRing, tiltedCrest);
 
-    // 5 orbiting glowing golden HDR 4-point star-blades
     const blades: { group: THREE.Group; blade: THREE.Mesh; glint: THREE.Mesh }[] = [];
     for (let k = 0; k < 5; k++) {
       const bg = new THREE.Group();
@@ -4882,7 +5595,6 @@ export class ArtVfxView {
         const outA = 1 - smoothstep(0.9, 1.0, u);
         const alpha = inA * outA;
         const orbitR = sc * lerp(0.8, 2.65, 1 - Math.exp(-age * 6.5));
-        const shimmer = 0.92 + 0.14 * Math.sin(age * 9.5);
 
         orbitRing.scale.setScalar(orbitR);
         tiltedCrest.scale.setScalar(orbitR * 0.82);
@@ -4900,16 +5612,19 @@ export class ArtVfxView {
           bl.glint.rotation.z -= dt * 6.2;
         }
 
-        starMat.color.setRGB(6.0 * shimmer, 4.8 * shimmer, 1.5 * shimmer);
-        starMat.opacity = alpha * 0.96;
-        glintMat.opacity = alpha;
-        ringMat.opacity = alpha * 0.72;
+        // Keep sustained orbital rings crisp until final fadeout
+        const erodeU = smoothstep(0.85, 1.0, u);
+        glintMat.uniforms.uProgress.value = erodeU;
+        ringMat.uniforms.uProgress.value = erodeU;
+        this.setOpacity(starMat, alpha * 0.98);
+        this.setOpacity(glintMat, alpha * 0.95);
+        this.setOpacity(ringMat, alpha * 0.82);
       },
     };
   }
 
   // ============================================================================
-  // 10P. Eclipse Domain (`eclipse_domain`) — 3.5s 9-block crimson-violet moon-glyph ring + periodic crisscrossing vertical slashes
+  // 10P. Eclipse Domain (`eclipse_domain`) — 9-Block Arcane Floor Rune + Dark Ink Slashes
   // ============================================================================
   private buildEclipseDomainEffect(
     root: THREE.Group,
@@ -4922,39 +5637,48 @@ export class ArtVfxView {
     const dur = 3.5;
     const domainRadius = 9.0 * sc;
 
-    const rimMat = this.makeHdrMat(mats, lerp(cr * 4.2, 5.6, 0.55), lerp(cg * 0.9, 0.85, 0.55), lerp(cb * 3.2, 3.0, 0.55));
-    const glyphMat = this.makeHdrMat(mats, 4.2, 0.9, 5.6, { vertexColors: true });
-    const wallMat = this.makeHdrMat(mats, 3.6, 0.65, 4.8);
+    const crimsonRim = this.rgb(lerp(cr, 0.96, 0.55), lerp(cg, 0.18, 0.55), lerp(cb, 0.52, 0.55));
+    const violetRim = this.rgb(0.76, 0.22, 1.0);
+    const eclipseInk = this.darkCore(0.38, 0.05, 0.25, 0.06);
 
-    // Huge 9-block crimson-violet moon-glyph floor ring
+    const floorRuneMat = this.trackRune(mats, crimsonRim, eclipseInk, { style: 0 });
+    const rimMat = this.trackSlash(mats, crimsonRim, eclipseInk, { wrap: true });
+    const glyphMat = this.trackSlash(mats, violetRim, eclipseInk);
+    const wallMat = this.trackBeam(mats, violetRim, this.darkBody(0.32, 0.05, 0.28, 0.2), { shellMode: true });
+
+    // Huge 9-block shadowed eclipse rune circle + crimson-violet moon glyph
     const floorRing = new THREE.Group();
     floorRing.name = 'eclipseFloorRing';
     floorRing.position.y = 0.14 * sc;
 
+    const floorRune = new THREE.Mesh(this.geos.unitDisc, floorRuneMat);
+    floorRune.name = 'eclipseRuneField';
+    floorRune.rotation.x = -Math.PI * 0.5;
+
     const outerRim = new THREE.Mesh(this.geos.thickTorus, rimMat);
     outerRim.rotation.x = Math.PI * 0.5;
 
-    const innerRim = new THREE.Mesh(this.geos.thinTorus, glyphMat);
+    const innerRim = new THREE.Mesh(this.geos.thinTorus, rimMat);
     innerRim.rotation.x = Math.PI * 0.5;
     innerRim.scale.setScalar(0.72);
 
     const moonGlyph = new THREE.Mesh(this.geos.moonGlyph, glyphMat);
     moonGlyph.name = 'eclipseMoonGlyph';
+    moonGlyph.position.y = 0.02;
 
-    floorRing.add(outerRim, innerRim, moonGlyph);
+    floorRing.add(floorRune, outerRim, innerRim, moonGlyph);
     root.add(floorRing);
 
-    // Translucent vertical perimeter boundary rim framing the 9-block arena
     const domainWall = new THREE.Mesh(this.geos.unitCylY, wallMat);
     domainWall.name = 'eclipseDomainWall';
     domainWall.position.y = 0.1 * sc;
     root.add(domainWall);
 
-    // 8 periodic crisscrossing vertical HDR slash planes firing repeatedly inside the 9-block ring
+    // 8 periodic WuWa dark-core ink vertical slashes tearing through the domain
     interface DomainSlash {
       group: THREE.Group;
-      outerMat: THREE.MeshBasicMaterial;
-      coreMat: THREE.MeshBasicMaterial;
+      outerMat: THREE.ShaderMaterial;
+      coreMat: THREE.ShaderMaterial;
       baseAngle: number;
       radFrac: number;
       tiltZ: number;
@@ -4963,8 +5687,8 @@ export class ArtVfxView {
     const slashes: DomainSlash[] = [];
     const period = 0.58;
     for (let k = 0; k < 8; k++) {
-      const outerMat = this.makeHdrMat(mats, 6.0, 1.1, 3.4, { vertexColors: true, opacity: 0 });
-      const coreMat = this.makeHdrMat(mats, 6.8, 4.4, 5.6, { vertexColors: true, opacity: 0 });
+      const outerMat = this.trackSlash(mats, crimsonRim, eclipseInk, { opacity: 0 });
+      const coreMat = this.trackSlash(mats, this.rgb(1.0, 0.45, 0.78), eclipseInk, { opacity: 0 });
       const sg = new THREE.Group();
       sg.name = `eclipseSlash${k}`;
       sg.visible = false;
@@ -4992,7 +5716,6 @@ export class ArtVfxView {
         const pop = 1 - Math.exp(-age * 11.0);
         const outA = 1 - smoothstep(0.88, 1.0, u);
         const alpha = smoothstep(0, 0.06, u) * outA;
-        const pulse = 0.9 + 0.14 * Math.sin(age * 7.5);
 
         const curR = domainRadius * pop;
         floorRing.scale.setScalar(curR);
@@ -5001,12 +5724,14 @@ export class ArtVfxView {
 
         domainWall.scale.set(curR, 2.2 * sc * pop, curR);
 
-        rimMat.color.setRGB(5.6 * pulse, 0.85 * pulse, 3.0 * pulse);
-        rimMat.opacity = alpha * 0.95;
-        glyphMat.opacity = alpha * 0.88;
-        wallMat.opacity = alpha * 0.22;
+        const endErode = smoothstep(0.82, 1.0, u);
+        rimMat.uniforms.uProgress.value = endErode;
+        glyphMat.uniforms.uProgress.value = endErode;
+        this.setOpacity(floorRuneMat, alpha * 0.94);
+        this.setOpacity(rimMat, alpha * 0.92);
+        this.setOpacity(glyphMat, alpha * 0.9);
+        this.setOpacity(wallMat, alpha * 0.36);
 
-        // Periodic crisscrossing vertical HDR slash planes firing inside the 9-block ring
         const slashesActive = age >= 0.12 && age <= dur - 0.16;
         for (let k = 0; k < slashes.length; k++) {
           const sl = slashes[k];
@@ -5017,7 +5742,6 @@ export class ArtVfxView {
           }
           const cycleIdx = Math.floor(t / period);
           const localU = (t % period) / period;
-          // Active slice window occupies first 60% of each cycle
           if (localU > 0.6) {
             sl.group.visible = false;
             continue;
@@ -5035,16 +5759,263 @@ export class ArtVfxView {
           const widenY = su < 0.25 ? lerp(0.35, 2.15, su / 0.25) : lerp(2.15, 0.12, (su - 0.25) / 0.75);
           sl.group.scale.set(sc * lerp(0.4, 1.18, smoothstep(0, 0.2, su)), sc * widenY, sc);
 
-          sl.outerMat.color.setRGB(lerp(5.8, 6.8, flash), lerp(1.0, 3.8, flash), lerp(3.4, 5.6, flash));
-          sl.outerMat.opacity = sFade * 0.96;
-          sl.coreMat.opacity = sFade;
+          sl.outerMat.uniforms.uProgress.value = su;
+          sl.coreMat.uniforms.uProgress.value = su;
+          sl.outerMat.uniforms.uFlash.value = flash;
+          sl.coreMat.uniforms.uFlash.value = flash;
+          this.setOpacity(sl.outerMat, sFade * 0.96);
+          this.setOpacity(sl.coreMat, sFade);
         }
       },
     };
   }
 
   // ============================================================================
-  // 9H. Fallback Combat Art Spectacle (unknown keys still render rich multi-mesh HDR VFX)
+  // 11. Elemental Reaction VFX (`spawnReaction`) — Dark-Core Anime Shatter / X-Slash / Rune
+  // ============================================================================
+  private buildReactionEffect(
+    root: THREE.Group,
+    mats: THREE.Material[],
+    kind: string,
+    cr: number,
+    cg: number,
+    cb: number,
+  ): { dur: number; tick: (age: number, dt: number, u: number) => void } {
+    const dur = 0.85;
+    const isFrost = kind.includes('shatter') || kind.includes('freeze') || kind.includes('superconduct') || kind.includes('frost');
+    const isFlame = kind.includes('melt') || kind.includes('overload') || kind.includes('vapor') || kind.includes('burn');
+    const isSwirl = kind.includes('swirl') || kind.includes('gale') || kind.includes('electro');
+
+    const edge = isFrost
+      ? this.rgb(lerp(cr, 0.42, 0.45), lerp(cg, 0.92, 0.45), lerp(cb, 1.0, 0.45))
+      : isFlame
+        ? this.rgb(lerp(cr, 1.0, 0.45), lerp(cg, 0.48, 0.45), lerp(cb, 0.18, 0.45))
+        : this.rgb(cr, cg, cb);
+    const inkCore = this.darkCore(edge.r, edge.g, edge.b, 0.06);
+
+    const slashMat = this.trackSlash(mats, edge, inkCore);
+    const ringMat = this.trackSlash(mats, edge, inkCore, { wrap: true });
+    const runeMat = this.trackRune(mats, edge, inkCore, { style: isFrost ? 1 : isSwirl ? 0 : 2 });
+    const shardMat = this.trackCrystal(mats, this.darkBody(edge.r, edge.g, edge.b, 0.24), edge);
+
+    // Expanding procedural geometric burst glyph
+    const runeDisc = new THREE.Mesh(this.geos.unitDisc, runeMat);
+    runeDisc.name = 'reactionRuneRing';
+    runeDisc.rotation.x = -Math.PI * 0.5;
+    runeDisc.position.y = 0.12;
+    root.add(runeDisc);
+
+    // Crisscrossing WuWa dark-core X-slash burst
+    const slash0 = new THREE.Mesh(this.geos.slashOuter, slashMat);
+    slash0.name = 'reactionSlashCross0';
+    slash0.position.y = 1.1;
+    slash0.rotation.set(0.15, 0.4, 0.72);
+
+    const slash1 = new THREE.Mesh(this.geos.slashOuter, slashMat);
+    slash1.name = 'reactionSlashCross1';
+    slash1.position.y = 1.1;
+    slash1.rotation.set(-0.15, -0.4, -0.72);
+    root.add(slash0, slash1);
+
+    // Twin tilted shockwave rings
+    const ring0 = new THREE.Mesh(this.geos.thickTorus, ringMat);
+    ring0.name = 'reactionShockRing0';
+    ring0.position.y = 1.05;
+    ring0.rotation.set(Math.PI * 0.5 + 0.35, 0.2, 0);
+
+    const ring1 = new THREE.Mesh(this.geos.thinTorus, ringMat);
+    ring1.name = 'reactionShockRing1';
+    ring1.position.y = 1.05;
+    ring1.rotation.set(Math.PI * 0.5 - 0.35, -0.2, 0);
+    root.add(ring0, ring1);
+
+    // Sharp center glint star
+    const glint = new THREE.Mesh(this.geos.glintStar, slashMat);
+    glint.name = 'reactionGlint';
+    glint.position.y = 1.1;
+    root.add(glint);
+
+    // 6 flying faceted elemental crystal shatter shards
+    const shards: { mesh: THREE.Mesh; vx: number; vy: number; vz: number }[] = [];
+    for (let k = 0; k < 6; k++) {
+      const m = new THREE.Mesh(this.geos.octaShard, shardMat);
+      m.name = `reactionShard${k}`;
+      root.add(m);
+      const a = k * GOLDEN_ANGLE;
+      const spd = 2.8 + (k % 3) * 1.15;
+      shards.push({
+        mesh: m,
+        vx: Math.cos(a) * spd,
+        vy: 1.4 + (k % 3) * 0.65,
+        vz: Math.sin(a) * spd,
+      });
+    }
+
+    return {
+      dur,
+      tick: (age, dt, u) => {
+        const ease = 1 - Math.exp(-u * 8.2);
+        const fade = smoothstep(0, 0.06, u) * Math.pow(1 - u, 1.55);
+        const flash = Math.exp(-u * 9.0);
+
+        runeDisc.scale.setScalar(lerp(0.6, 4.2, ease));
+        runeDisc.rotation.z += dt * (isSwirl ? 4.2 : 1.6);
+
+        const slashWiden = u < 0.22 ? lerp(0.3, 1.45, u / 0.22) : lerp(1.45, 0.1, (u - 0.22) / 0.78);
+        slash0.scale.set(lerp(0.35, 0.88, ease), slashWiden, 1);
+        slash1.scale.set(lerp(0.35, 0.88, ease), slashWiden, 1);
+
+        ring0.scale.setScalar(lerp(0.45, 3.8, ease));
+        ring1.scale.setScalar(lerp(0.35, 3.1, ease));
+        ring0.rotation.z += dt * 4.5;
+        ring1.rotation.z -= dt * 5.2;
+
+        glint.scale.setScalar(lerp(1.55, 0.2, ease));
+        glint.rotation.z += dt * 8.5;
+
+        for (let k = 0; k < shards.length; k++) {
+          const sh = shards[k];
+          sh.mesh.position.set(
+            sh.vx * ease,
+            Math.max(0.12, 1.05 + sh.vy * ease - u * u * 1.9),
+            sh.vz * ease,
+          );
+          sh.mesh.rotation.set(age * 9 + k, age * 11, age * 7);
+          sh.mesh.scale.set(0.75 * (1 - u * 0.5), 1.4 * (1 - u * 0.5), 0.55 * (1 - u * 0.5));
+        }
+
+        slashMat.uniforms.uFlash.value = flash;
+        ringMat.uniforms.uFlash.value = flash * 0.8;
+        this.setOpacity(slashMat, fade * 0.96);
+        this.setOpacity(ringMat, fade * 0.92);
+        this.setOpacity(runeMat, fade * 0.9);
+        this.setOpacity(shardMat, fade);
+      },
+    };
+  }
+
+  // ============================================================================
+  // 12. Quick-Swap Intro Skill VFX (`spawnIntro`) — Dark-Core Anime Arrival Entry
+  // ============================================================================
+  private buildIntroEffect(
+    root: THREE.Group,
+    mats: THREE.Material[],
+    style: string,
+    dir: THREE.Vector3,
+    yaw: number,
+    cr: number,
+    cg: number,
+    cb: number,
+  ): { dur: number; tick: (age: number, dt: number, u: number) => void } {
+    const dur = 0.78;
+    root.rotation.y = yaw;
+
+    const isPlunge = style.includes('plunge') || style.includes('drop') || style.includes('slam');
+    const isBeam = style.includes('beam') || style.includes('blink') || style.includes('dash') || style.includes('rail');
+
+    const edge = this.rgb(cr, cg, cb);
+    const brightEdge = this.rgb(lerp(cr, 1, 0.35), lerp(cg, 1, 0.35), lerp(cb, 1, 0.35));
+    const inkCore = this.darkCore(cr, cg, cb, 0.06);
+
+    const runeMat = this.trackRune(mats, edge, inkCore, { style: isPlunge ? 2 : 0 });
+    const slashMat = this.trackSlash(mats, edge, inkCore);
+    const ringMat = this.trackSlash(mats, brightEdge, inkCore, { wrap: true });
+    const beamMat = this.trackBeam(mats, edge, this.darkBody(cr, cg, cb, 0.28));
+    const shardMat = this.trackCrystal(mats, this.darkBody(cr, cg, cb, 0.24), brightEdge);
+
+    // Arrival rune seal beneath character
+    const groundRune = new THREE.Mesh(this.geos.unitDisc, runeMat);
+    groundRune.name = 'introGroundRune';
+    groundRune.rotation.x = -Math.PI * 0.5;
+    groundRune.position.y = 0.12;
+    root.add(groundRune);
+
+    // Twin sweeping WuWa dark-core crescent arrival slashes
+    const arc0 = new THREE.Mesh(this.geos.crescentOuter, slashMat);
+    arc0.name = 'introSweepArc0';
+    arc0.position.set(0, 1.25, -0.4);
+    arc0.rotation.set(0.24, -0.4, 0.42);
+
+    const arc1 = new THREE.Mesh(this.geos.crescentCore, slashMat);
+    arc1.name = 'introSweepArc1';
+    arc1.position.set(0, 1.45, -0.4);
+    arc1.rotation.set(-0.22, 0.4, -0.46);
+    root.add(arc0, arc1);
+
+    // Vertical plunge pillar or forward arrival dash plasma streak
+    const flashBeam = new THREE.Mesh(isPlunge ? this.geos.unitCylY : this.geos.beamCylZ, beamMat);
+    flashBeam.name = 'introFlashBeam';
+    flashBeam.position.set(0, isPlunge ? 0 : 1.25, 0);
+    if (!isPlunge && isBeam) {
+      // Align beam slightly with pitch component while keeping root yaw
+      flashBeam.rotation.x = Math.asin(clamp(dir.y, -0.95, 0.95));
+    }
+    root.add(flashBeam);
+
+    // Arrival shockwave torus
+    const shockRing = new THREE.Mesh(this.geos.thickTorus, ringMat);
+    shockRing.name = 'introShockRing';
+    shockRing.rotation.x = Math.PI * 0.5;
+    shockRing.position.y = 0.22;
+    root.add(shockRing);
+
+    // 4 faceted prism crystals bursting outward on entry
+    const crystals: THREE.Mesh[] = [];
+    for (let k = 0; k < 4; k++) {
+      const m = new THREE.Mesh(this.geos.octaShard, shardMat);
+      m.name = `introCrystal${k}`;
+      root.add(m);
+      crystals.push(m);
+    }
+
+    return {
+      dur,
+      tick: (age, dt, u) => {
+        const ease = 1 - Math.exp(-u * 9.0);
+        const fade = smoothstep(0, 0.06, u) * Math.pow(1 - u, 1.5);
+        const flash = Math.exp(-u * 10.0);
+
+        groundRune.scale.setScalar(lerp(0.65, 3.8, ease));
+        groundRune.rotation.z += dt * 2.6;
+
+        arc0.rotation.y = lerp(-1.1, 1.25, ease);
+        arc1.rotation.y = lerp(1.1, -1.25, ease);
+        const arcSc = lerp(0.65, 1.35, ease);
+        arc0.scale.setScalar(arcSc);
+        arc1.scale.setScalar(arcSc * 0.92);
+
+        if (isPlunge) {
+          const rad = lerp(0.95, 0.14, u);
+          flashBeam.scale.set(rad, 9.5, rad);
+        } else {
+          const rad = lerp(0.45, 0.06, u);
+          flashBeam.scale.set(rad, rad, isBeam ? 8.5 * ease : 4.5 * ease);
+        }
+
+        shockRing.scale.setScalar(lerp(0.5, 4.4, ease));
+        shockRing.rotation.z -= dt * 4.5;
+
+        for (let k = 0; k < crystals.length; k++) {
+          const ang = (k * Math.PI) / 2 + age * 4.5;
+          const r = lerp(0.55, 3.1, ease);
+          crystals[k].position.set(Math.cos(ang) * r, 0.75 + Math.sin(u * Math.PI) * 1.4, Math.sin(ang) * r);
+          crystals[k].rotation.set(age * 8 + k, -ang, age * 6);
+          crystals[k].scale.setScalar(lerp(1.1, 0.35, u));
+        }
+
+        slashMat.uniforms.uFlash.value = flash;
+        ringMat.uniforms.uFlash.value = flash * 0.85;
+        this.setOpacity(runeMat, fade * 0.92);
+        this.setOpacity(slashMat, fade * 0.96);
+        this.setOpacity(ringMat, fade * 0.94);
+        this.setOpacity(beamMat, Math.pow(1 - u, 1.8) * 0.88);
+        this.setOpacity(shardMat, fade);
+      },
+    };
+  }
+
+  // ============================================================================
+  // 9H. Fallback Combat Art Spectacle (unknown keys still render dark-core shader VFX)
   // ============================================================================
   private buildFallbackEffect(
     root: THREE.Group,
@@ -5058,8 +6029,11 @@ export class ArtVfxView {
     const dur = 0.85;
     root.rotation.y = yaw;
 
-    const mainMat = this.makeHdrMat(mats, cr * 3.5 + 0.5, cg * 3.5 + 0.5, cb * 3.5 + 0.5, { vertexColors: true });
-    const ringMat = this.makeHdrMat(mats, cr * 4.2 + 0.8, cg * 4.2 + 0.8, cb * 4.2 + 0.8);
+    const edge = this.rgb(cr, cg, cb);
+    const ink = this.darkCore(cr, cg, cb);
+    const mainMat = this.trackSlash(mats, edge, ink);
+    const ringMat = this.trackSlash(mats, edge, ink, { wrap: true });
+    const runeMat = this.trackRune(mats, edge, ink, { style: 0 });
 
     const crescent = new THREE.Mesh(this.geos.crescentOuter, mainMat);
     crescent.position.y = 1.25 * sc;
@@ -5071,8 +6045,11 @@ export class ArtVfxView {
     const ringB = new THREE.Mesh(this.geos.thinTorus, ringMat);
     ringB.rotation.set(Math.PI * 0.35, 0.4, 0);
     ringB.position.y = 1.25 * sc;
+    const floorRune = new THREE.Mesh(this.geos.unitDisc, runeMat);
+    floorRune.rotation.x = -Math.PI * 0.5;
+    floorRune.position.y = 0.1;
 
-    root.add(crescent, star, ringA, ringB);
+    root.add(crescent, star, ringA, ringB, floorRune);
 
     return {
       dur,
@@ -5084,12 +6061,15 @@ export class ArtVfxView {
         crescent.scale.setScalar(sc * lerp(0.65, 1.45, ease));
         star.rotation.z += dt * 8;
         star.scale.setScalar(sc * lerp(1.3, 0.25, ease));
-        ringA.scale.setScalar(sc * lerp(0.45, 3.8, ease));
+        const r = sc * lerp(0.45, 3.8, ease);
+        ringA.scale.setScalar(r);
+        floorRune.scale.setScalar(r);
         ringB.scale.setScalar(sc * lerp(0.55, 2.9, ease));
         ringB.rotation.z -= dt * 5;
 
-        mainMat.opacity = fade * 0.95;
-        ringMat.opacity = fade * 0.9;
+        this.setOpacity(mainMat, fade * 0.95);
+        this.setOpacity(ringMat, fade * 0.92);
+        this.setOpacity(runeMat, fade * 0.88);
       },
     };
   }

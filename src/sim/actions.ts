@@ -32,6 +32,8 @@ import { pedestalBroken, pylonBroken, pylonPlaced, useBlink, usePedestal, usePyl
 import { activeSetProc, evalAstralSiphon, evalBastionShock, evalGaleSurge, evalPackBlitz } from './setBonuses';
 import { gainResonance } from './ultimates';
 import { getSkillState, learnActiveSkill } from './activeSkills';
+import { elementOfWeapon } from '../data/synergy';
+import { applyElementalMark, gainConcerto, onWeaponSwap } from './synergy';
 import { ZIPLINE_SPEED, startZiplineRide, ziplineBroken, ziplinePlaced } from './zipline';
 import { oreExtra, placeReach } from './skills';
 import { keepAmmo, meleeAfter, meleeBlow, minionFormed, overdrive, pitch, shotMods, skillMult } from './skills';
@@ -541,6 +543,9 @@ export function attack(sim: Sim, p: SimPlayer, mobId: number, dx: number, dz: nu
     }
   }
   sim.sink.emit({ p: p.slot }, ['h', crit]); sim.sink.emit({ p: p.slot }, ['k', crit ? 0.22 : 0.12]);
+  const el = it ? elementOfWeapon(it.k) : null;
+  if (el && m.active) applyElementalMark(sim, p, m, el, dmg);
+  gainConcerto(sim, p, finisher ? 22 : 14);
   const rg = gainResonance(p.resCharge, finisher ? 20 : 12);
   p.resCharge = rg.next;
   sim.sink.emit({ p: p.slot }, ['res', p.resCharge]);
@@ -906,5 +911,13 @@ export function onOp(sim: Sim, p: SimPlayer, m: C2SOf<'op'>): OpResult {
   const { t: _t, seq, ...op } = m;
   // the client lets its box go when this close is acknowledged, so a window opened again after it is news, whatever it holds
   if (op.o === 'close') { const s = SENT.get(p); if (s) s.box = 'closed'; }
-  return invOp(sim, p, seq, op as InvOp);
+  const res = invOp(sim, p, seq, op as InvOp);
+  if (op.o === 'sel' && live(p)) {
+    const held = p.inv.held();
+    if (held && item(held.k).weapon) {
+      const [dx, dy, dz] = dirOf(p);
+      onWeaponSwap(sim, p, held.k, dx, dy, dz);
+    }
+  }
+  return res;
 }

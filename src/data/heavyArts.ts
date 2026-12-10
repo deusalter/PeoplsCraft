@@ -372,6 +372,7 @@ export const HEAVY_ART_BY_ITEM: Readonly<Record<string, HeavyArtKind>> = {
   spore_well_staff: 'bloom_ring',
   seeker_harp: 'bloom_ring',
   tempest_arc_focus: 'prism_rail',
+  tempest_halberd: 'prism_rail',
   prism_star_focus: 'constellation',
   long_pike: 'meteor_joust',
 };

@@ -13,8 +13,10 @@ import { sendTp, travel } from './travel';
 import { dropTest } from './old';
 import { standingCheat } from './standing';
 import { startMoonsword } from './moonsword';
+import { startTempestBoss } from './tempestBoss';
 import { startStarfall } from './starfall';
 import { ULT_MAX } from './ultimates';
+import { CONCERTO_MAX, setConcerto } from './synergy';
 import { cycleActiveSkill, equipActiveSkill, getSkillState, learnAllActiveSkills } from './activeSkills';
 import { harmTest } from './states';
 
@@ -91,7 +93,7 @@ export function cheat(sim: Sim, p: SimPlayer, cmd: string): string {
         mythic: [['eclipse_cleaver', 1], ['blink_shard', 1], ['halo_scepter', 1], ['seeker_harp', 1], ['splitter_glaive', 1], ['ember_flail', 1], ['void_harpoon', 1], ['vampire_fang', 1], ['berserk_heart', 1], ['seam_elixir', 5], ['seam_beacon', 1], ['relic_pedestal', 2]],
         mounts: [['ash_hound_whistle', 1], ['cloud_strider_bridle', 1], ['astral_hoverboard', 1], ['starfall_blade', 1], ['comet_bow', 1], ['star_shard', 12], ['prism_arrow', 99]],
         echoes: [['wisp_lantern_echo', 1], ['spore_sprite_echo', 1], ['storm_owl_echo', 1], ['prism_seraph_echo', 1], ['cleft_moon_echo', 1], ['zipline_post', 8]],
-        weapons: [['eclipse_cleaver', 1], ['veil_odachi', 1], ['seam_reaper', 1], ['eclipse_fangs', 1], ['astral_codex', 1], ['prism_raillance', 1], ['solstice_lance', 1], ['ashen_katana', 1], ['hollow_scythe', 1], ['thorn_fangs', 1], ['spore_grimoire', 1]],
+        weapons: [['eclipse_cleaver', 1], ['tempest_halberd', 1], ['veil_odachi', 1], ['seam_reaper', 1], ['eclipse_fangs', 1], ['astral_codex', 1], ['prism_raillance', 1], ['solstice_lance', 1], ['ashen_katana', 1], ['hollow_scythe', 1], ['thorn_fangs', 1], ['spore_grimoire', 1]],
         armor: [['skydancer_0', 1], ['skydancer_1', 1], ['skydancer_2', 1], ['stormcaller_0', 1], ['stormcaller_1', 1], ['stormcaller_2', 1], ['duelist_0', 1], ['duelist_1', 1], ['duelist_2', 1], ['crucible_0', 1], ['crucible_1', 1], ['crucible_2', 1]],
         skills: [['scroll_root_snare', 1], ['scroll_sand_step', 1], ['scroll_spore_nova', 1], ['scroll_prism_clone', 1], ['scroll_tempest_spear', 1], ['scroll_astral_well', 1], ['scroll_lunar_rift', 1], ['scroll_solar_aegis', 1], ['scroll_gale_vault', 1], ['scroll_shadow_swap', 1], ['scroll_prism_beam', 1], ['scroll_sky_breaker', 1], ['scroll_star_chorus', 1], ['scroll_eclipse_domain', 1]],
       };
@@ -129,6 +131,20 @@ export function cheat(sim: Sim, p: SimPlayer, cmd: string): string {
     case 'moonsword': {
       if (!sim.moonsword) sim.moonsword = startMoonsword(sim, p, Math.floor(b.x), Math.floor(b.y), Math.floor(b.z));
       return 'moonsword ' + (!!sim.moonsword);
+    }
+    case 'tempestboss': {
+      if (!sim.tempest) sim.tempest = startTempestBoss(sim, p, Math.floor(b.x), Math.floor(b.y), Math.floor(b.z));
+      return 'tempestboss ' + (!!sim.tempest);
+    }
+    case 'tempestcutscene': {
+      const off = a[1] === 'off' || a[1] === 'end';
+      const dur = num(a[1], 6, 300) ?? 45;
+      sim.sink.emit({ dim: p.dim }, ['dm', off ? 0 : 2, b.x, b.y + 1, b.z, b.yaw, dur]);
+      return 'tempest ' + (!off);
+    }
+    case 'concerto': {
+      setConcerto(sim, p, CONCERTO_MAX);
+      return 'concerto ' + CONCERTO_MAX;
     }
     case 'ult': {
       p.resCharge = ULT_MAX;

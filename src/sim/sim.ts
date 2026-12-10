@@ -35,6 +35,7 @@ import { sitMsg, stonesTick } from './stones';
 import { storesTick } from './stores';
 import { type SeamBreach, arenaTick, breachTick, haloTick, mineTick } from './arena';
 import { type MoonswordState, tickMoonsword } from './moonsword';
+import { type TempestBossState, tickTempestBoss } from './tempestBoss';
 import { type PendingUlt, castUltimate, tickUltimates } from './ultimates';
 import { type StarfallState, maybeAutoStarfall, tickStarfall } from './starfall';
 import { echoTick, playerEcho } from './echoes';
@@ -44,6 +45,7 @@ import { BURST } from './fx';
 import { tickHeavyArts, triggerHeavyArt } from './heavyArts';
 import { castActiveSkill, cycleActiveSkill, getSkillState, importActiveSkills, tickActiveSkills } from './activeSkills';
 import { activeSetProc, evalCrucibleNova, evalSkydancerAir } from './setBonuses';
+import { gainConcerto, tickSynergy } from './synergy';
 
 export interface SimDeps {
   sink: Sink;
@@ -136,6 +138,8 @@ export class Sim {
   breach: SeamBreach | null = null;
   /** Active Cleft-Moon Duelist sword-boss encounter, if running. */
   moonsword: MoonswordState | null = null;
+  /** Active Tempest-Spear Sovereign boss encounter, if running. */
+  tempest: TempestBossState | null = null;
   /** Active delayed Weapon Resonance Ultimate pulses. */
   ults: PendingUlt[] = [];
   /** Active nighttime Starfall Meteor Shower event, if running. */
@@ -316,6 +320,7 @@ export class Sim {
       case 'heavy': {
         const res = triggerHeavyArt(this, p, m.d[0], m.d[1], m.d[2]);
         if (res.ok) {
+          gainConcerto(this, p, 22);
           const sp = activeSetProc(p.stats.sets);
           if (sp?.kind === 'crucible_nova' && this.tick >= p.setProcCdTick) {
             const ev = evalCrucibleNova(p.stats.maxHp, p.stats.d.def), b = p.body, realm = this.realms[p.dim], mobs = realm.mobs;
@@ -337,7 +342,8 @@ export class Sim {
         break;
       }
       case 'art': {
-        castActiveSkill(this, p, m.d[0], m.d[1], m.d[2]);
+        const ares = castActiveSkill(this, p, m.d[0], m.d[1], m.d[2]);
+        if (ares.ok) gainConcerto(this, p, 24);
         const sk = getSkillState(p);
         this.sink.emit({ p: p.slot }, ['sks', sk.equipped, sk.learned.length, sk.cd]);
         break;
@@ -432,9 +438,11 @@ export class Sim {
     if (this.tick % 60 === 5) statesSweep(this);
     if (this.tick % 60 === 10) arenaTick(this);
     if (this.moonsword) this.moonsword = tickMoonsword(this, this.moonsword, dt);
+    if (this.tempest) this.tempest = tickTempestBoss(this, this.tempest, dt);
     if (this.ults.length) tickUltimates(this, this.ults, dt);
     tickHeavyArts(this, dt);
     tickActiveSkills(this, dt);
+    tickSynergy(this, dt);
     if (this.starfall) this.starfall = tickStarfall(this, this.starfall, dt);
     else if (this.tick % 60 === 48) this.starfall = maybeAutoStarfall(this, this.starfall);
     if (this.tick % 6 === 3) { mineTick(this); haloTick(this, dt * 6); breachTick(this, dt * 6); echoTick(this, dt * 6); }

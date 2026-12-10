@@ -33,6 +33,7 @@ const EXPECTED_WEAPONS = [
   'halo_scepter',
   'void_harpoon',
   'splitter_glaive',
+  'tempest_halberd',
 ] as const;
 
 test('registry exposes all 19 signature hero weapons with valid glow metadata', () => {

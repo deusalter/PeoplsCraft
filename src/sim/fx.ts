@@ -68,7 +68,15 @@ export type Fx =
   /** Discoverable Active Skill 3D HDR VFX: skillKey, x, y, z, dx, dy, dz, colorHex. */
   | ['art', string, number, number, number, number, number, number, number]
   /** Local player Active Skill HUD sync: equippedSkillKey, learnedCount, cdSeconds. */
-  | ['sks', string, number, number];
+  | ['sks', string, number, number]
+  /** Tempest Sovereign 3D boss sync: mobId (0 hides), phase, atkState, x, y, z, yaw, hp, maxHp. */
+  | ['tmp', number, number, number, number, number, number, number, number, number]
+  /** Cross-Weapon Elemental Reaction 3D shader VFX: reactionKind, x, y, z, colorHex. */
+  | ['rxn', string, number, number, number, number]
+  /** WuWa Quick-Swap Intro Strike 3D shader VFX: style, x, y, z, dx, dy, dz, colorHex. */
+  | ['intro', string, number, number, number, number, number, number, number]
+  /** Local player Concerto Swap Gauge sync (0..100). */
+  | ['cnc', number];
 
 /** Who an event is for. The host resolves it against its connections.
  *  `ps`, `pe`, `da`, `dn` and `dd` are not culled by the scope's reach: of the connections a scope names, the host tells

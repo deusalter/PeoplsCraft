@@ -12,7 +12,7 @@ import type { World } from '../world/world';
 import { peopleLine } from './peopletext';
 import type { Session } from './session';
 
-export interface FxHost { audio: GameAudio; particles: Particles; hud: PlayHud; player: Player; world: World; ents: { mob(id: number): { x: number; y: number; z: number; h: number } | null }; onDomain?(on: boolean, x: number, y: number, z: number, yaw: number, dur?: number): void; onPedestal?(x: number, y: number, z: number, itemKey: string): void; onMoonsword?(mobId: number, phase: number, atkState: number, x: number, y: number, z: number, yaw: number, hp: number, maxHp: number): void; onUlt?(kind: number, x: number, y: number, z: number, dx: number, dz: number, color: number, slot?: number): void; onRes?(charge: number): void; onStarfall?(kind: number, x: number, y: number, z: number, big: boolean): void; onZiplinePost?(on: boolean, x: number, y: number, z: number): void; onZiplineRide?(ax: number, ay: number, az: number, bx: number, by: number, bz: number): void; onHeavyArt?(kind: string, x: number, y: number, z: number, dx: number, dy: number, dz: number, color: number, scale: number): void; onActiveSkill?(skillKey: string, x: number, y: number, z: number, dx: number, dy: number, dz: number, color: number): void; onSkillSync?(equipped: string, count: number, cd: number): void }
+export interface FxHost { audio: GameAudio; particles: Particles; hud: PlayHud; player: Player; world: World; ents: { mob(id: number): { x: number; y: number; z: number; h: number } | null }; onDomain?(domainId: number, x: number, y: number, z: number, yaw: number, dur?: number): void; onPedestal?(x: number, y: number, z: number, itemKey: string): void; onMoonsword?(mobId: number, phase: number, atkState: number, x: number, y: number, z: number, yaw: number, hp: number, maxHp: number): void; onTempest?(mobId: number, phase: number, atkState: number, x: number, y: number, z: number, yaw: number, hp: number, maxHp: number): void; onUlt?(kind: number, x: number, y: number, z: number, dx: number, dz: number, color: number, slot?: number): void; onRes?(charge: number): void; onStarfall?(kind: number, x: number, y: number, z: number, big: boolean): void; onZiplinePost?(on: boolean, x: number, y: number, z: number): void; onZiplineRide?(ax: number, ay: number, az: number, bx: number, by: number, bz: number): void; onHeavyArt?(kind: string, x: number, y: number, z: number, dx: number, dy: number, dz: number, color: number, scale: number): void; onActiveSkill?(skillKey: string, x: number, y: number, z: number, dx: number, dy: number, dz: number, color: number): void; onSkillSync?(equipped: string, count: number, cd: number): void; onReaction?(kind: string, x: number, y: number, z: number, color: number): void; onIntro?(style: string, x: number, y: number, z: number, dx: number, dy: number, dz: number, color: number): void; onConcerto?(charge: number): void }
 
 /** The codes the entity store plays itself: projectiles, drops, creature removals, boss marks. */
 export const ENTITY_FX: ReadonlySet<string> = new Set(['ps', 'pe', 'da', 'dn', 'dd', 'md', 'mk']);
@@ -56,9 +56,10 @@ export class FxPlay {
         if (this.popT <= 0) { g.audio.play('pop', 0.7, 0.9 + Math.random() * 0.3); this.popT = 0.06; }
         break;
       }
-      case 'dm': g.onDomain?.(ev[1] !== 0, ev[2], ev[3], ev[4], ev[5], ev[6]); break;
+      case 'dm': g.onDomain?.(ev[1], ev[2], ev[3], ev[4], ev[5], ev[6]); break;
       case 'pd': g.onPedestal?.(ev[1], ev[2], ev[3], ev[4]); break;
       case 'msw': g.onMoonsword?.(ev[1], ev[2], ev[3], ev[4], ev[5], ev[6], ev[7], ev[8], ev[9]); break;
+      case 'tmp': g.onTempest?.(ev[1], ev[2], ev[3], ev[4], ev[5], ev[6], ev[7], ev[8], ev[9]); break;
       case 'ult': g.onUlt?.(ev[1], ev[2], ev[3], ev[4], ev[5], ev[6], ev[7], ev[8]); break;
       case 'res': g.onRes?.(ev[1]); break;
       case 'sf': g.onStarfall?.(ev[1], ev[2], ev[3], ev[4], ev[5] !== 0); break;
@@ -67,6 +68,9 @@ export class FxPlay {
       case 'hart': g.onHeavyArt?.(ev[1], ev[2], ev[3], ev[4], ev[5], ev[6], ev[7], ev[8], ev[9]); break;
       case 'art': g.onActiveSkill?.(ev[1], ev[2], ev[3], ev[4], ev[5], ev[6], ev[7], ev[8]); break;
       case 'sks': g.onSkillSync?.(ev[1], ev[2], ev[3]); break;
+      case 'rxn': g.onReaction?.(ev[1], ev[2], ev[3], ev[4], ev[5]); break;
+      case 'intro': g.onIntro?.(ev[1], ev[2], ev[3], ev[4], ev[5], ev[6], ev[7], ev[8]); break;
+      case 'cnc': g.onConcerto?.(ev[1]); break;
     }
   }
 

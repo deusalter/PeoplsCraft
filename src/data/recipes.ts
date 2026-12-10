@@ -180,6 +180,7 @@ loose('prism_raillance', 1, 'tinker', ['prism_heart', 1], ['prism_bar', 6], ['ma
 loose('seam_reaper', 1, 'tinker', ['hollow_scythe', 1], ['seam_essence', 6], ['eclipse_bar', 6]);
 loose('eclipse_fangs', 1, 'tinker', ['thorn_fangs', 1], ['eclipse_shard', 1], ['eclipse_bar', 6]);
 loose('solstice_lance', 1, 'tinker', ['prism_raillance', 1], ['cairn_seal', 1], ['seam_essence', 6]);
+loose('tempest_halberd', 1, 'tinker', ['solstice_halberd', 1], ['storm_plume', 2], ['seam_essence', 6]);
 // ---- 4 Weapon-Agnostic Sculpted 3D Hero Armor Sets ----
 loose('skydancer_0', 1, 'anvil', ['storm_plume', 1], ['aether_bar', 5], ['feather', 6]);
 loose('skydancer_1', 1, 'anvil', ['storm_plume', 1], ['aether_bar', 7], ['gold_bar', 4]);

@@ -31,6 +31,7 @@ import { BeaconView } from './render/beaconView';
 import { HaloView } from './render/haloView';
 import { DomainShift } from './render/domainShift';
 import { MoonswordView } from './render/moonswordView';
+import { TempestView } from './render/tempestView';
 import { MountView } from './render/mountView';
 import { EchoView } from './render/echoView';
 import { ZiplineView } from './render/ziplineView';
@@ -109,8 +110,8 @@ export class Game {
   readonly player = new Player(); readonly interact: Interact; readonly debug: DebugOverlay; climate: Climate;
   readonly session: Session; readonly invc: InvClient; readonly blocks: BlockClient; readonly combat: Combat; readonly fx: FxPlay;
   readonly particles = new Particles(); readonly boxes = new BoxBatch(); readonly grappleView = new GrappleView(); readonly afterimages = new AfterimageView(); readonly beacons = new BeaconView(); readonly haloView = new HaloView(); readonly audio = new GameAudio();
-  readonly domainShift: DomainShift; readonly moonswordView: MoonswordView; readonly ultView: UltView; readonly mountView: MountView; readonly echoView: EchoView; readonly ziplineView: ZiplineView; readonly starfallView: StarfallView; readonly slashArcs: SlashArcs; readonly pedestals: PedestalView; readonly artView: ArtVfxView;
-  resCharge = 0;
+  readonly domainShift: DomainShift; readonly moonswordView: MoonswordView; readonly tempestView: TempestView; readonly ultView: UltView; readonly mountView: MountView; readonly echoView: EchoView; readonly ziplineView: ZiplineView; readonly starfallView: StarfallView; readonly slashArcs: SlashArcs; readonly pedestals: PedestalView; readonly artView: ArtVfxView;
+  resCharge = 0; concerto = 0;
   activeSkill = ''; activeSkillCount = 0; activeSkillCd = 0;
   private ziplinePosts: ZiplinePost[] = [];
   private zipRide: ZiplineRide | null = null;
@@ -196,6 +197,7 @@ export class Game {
     this.icons = new Icons(this.gfx.atlas); this.models = new ItemModels(this.gfx.atlas, this.icons);
     this.domainShift = new DomainShift(this.gfx.scene);
     this.moonswordView = new MoonswordView(this.gfx.scene);
+    this.tempestView = new TempestView(this.gfx.scene);
     this.ultView = new UltView(this.gfx.scene);
     this.mountView = new MountView(this.gfx.scene);
     this.echoView = new EchoView(this.gfx.scene);
@@ -237,12 +239,13 @@ export class Game {
     this.quests = new QuestView(this);
     this.fx = new FxPlay({
       audio: this.audio, particles: this.particles, hud: this.hud, player: this.player, world: this.world, ents: this.ents,
-      onDomain: (on, x, y, z, yaw, dur) => {
-        if (on) this.domainShift.trigger({ x, y, z }, yaw, `fx:${Math.round(this.time * 10)}`, this.audio, dur);
+      onDomain: (domainId, x, y, z, yaw, dur) => {
+        if (domainId > 0) this.domainShift.trigger({ x, y, z }, yaw, 'd' + domainId + '_' + Math.round(this.time * 10), this.audio, dur, domainId === 2 ? 2 : 1);
         else this.domainShift.endDomain(this.audio);
       },
       onPedestal: (x, y, z, k) => { this.pedestals.set(this.dim, x, y, z, k); },
       onMoonsword: (mobId, phase, atkState, x, y, z, yaw, hp, maxHp) => { this.moonswordView.sync(mobId > 0, mobId, phase, atkState, x, y, z, yaw, hp, maxHp); },
+      onTempest: (mobId, phase, atkState, x, y, z, yaw, hp, maxHp) => { this.tempestView.sync(mobId > 0, mobId, phase, atkState, x, y, z, yaw, hp, maxHp); },
       onUlt: (kind, x, y, z, dx, dz, color, slot) => {
         const k = Math.max(0, Math.min(3, kind)) as UltKind;
         this.ultView.trigger(k, x, y, z, dx, dz, color, slot === undefined ? true : slot === this.slot);
@@ -267,6 +270,13 @@ export class Game {
       onSkillSync: (equipped, count, cd) => {
         this.activeSkill = equipped; this.activeSkillCount = count; this.activeSkillCd = cd;
       },
+      onReaction: (kind, x, y, z, color) => {
+        this.artView.spawnReaction(kind, x, y, z, color);
+      },
+      onIntro: (style, x, y, z, dx, dy, dz, color) => {
+        this.artView.spawnIntro(style, x, y, z, dx, dy, dz, color);
+      },
+      onConcerto: (charge) => { this.concerto = charge; },
     }); this.fx.connect(s);
     this.blocks = new BlockClient({
       vox: this.world.vox, session: s, inv: this.invc, bodies: this.ents, me: this.invc, body: this.player, autoTool: () => cfg.settings.autoTool, loose: (x, y, z) => this.rpg.isLoose(x, y, z),
@@ -834,6 +844,8 @@ export class Game {
       this.domainShift.update(dt, this.time, { x: p.ex, y: p.ey, z: p.ez }, activeBoss ? { id: activeBoss.id, key: activeBoss.def.key, hp: activeBoss.hp, maxHp: activeBoss.maxHp, x: activeBoss.x, y: activeBoss.y, z: activeBoss.z } : null, this.audio);
       const msMob = this.moonswordView.active ? this.ents.mob(this.moonswordView.mobId) : null;
       this.moonswordView.update(dt, this.time, msMob ? { x: msMob.x, y: msMob.y, z: msMob.z, yaw: msMob.yaw } : null);
+      const tmpMob = this.tempestView.active ? this.ents.mob(this.tempestView.mobId) : null;
+      this.tempestView.update(dt, this.time, tmpMob ? { x: tmpMob.x, y: tmpMob.y, z: tmpMob.z, yaw: tmpMob.yaw } : null);
       this.ultView.update(dt, this.time);
       this.starfallView.update(dt, this.time, { x: p.ex, y: p.ey, z: p.ez });
       this.mountView.update(dt, this.time, p.mount?.key ?? null, p.ex, p.ey - p.eye, p.ez, p.yaw, p.vx, p.vy, p.vz, p.onGround, true);

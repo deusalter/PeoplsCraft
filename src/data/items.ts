@@ -296,6 +296,7 @@ add('spore_grimoire', 'Spore Folio', { t: 'grimoire', a: 0x4ae6b8, b: 0x6a3f9a, 
 add('astral_codex', 'Astral Star-Folio', { t: 'grimoire', a: 0x6ce8ff, b: 0x2a3a6a, c: 0xffe27a }, { stack: 1, rarity: 5, tier: 8, weapon: { style: 'magic', dmg: 72, rate: 2.2, knock: 3, reach: 4.0, proj: 'aetherbolt', mana: 16, projSpeed: 36 } });
 add('prism_raillance', 'Prism Rail-Lance', { t: 'raillance', a: 0xf6a0f0, b: 0x5ab8ff, c: 0xffffff }, { stack: 1, rarity: 5, tier: 8, weapon: { style: 'ranged', dmg: 68, rate: 1.55, knock: 5, reach: 4.5, proj: 'prismray', ammo: false, projSpeed: 64 } });
 add('solstice_lance', 'Solstice Lance', { t: 'lance', a: 0xffd27a, b: 0xff7a2a, c: 0xffffff }, { stack: 1, rarity: 6, tier: 10, weapon: { style: 'melee', dmg: 96, rate: 1.85, knock: 8.5, reach: 5.6 } });
+add('tempest_halberd', 'Vajra Storm-Halberd', { t: 'halberd', a: 0x68d4ff, b: 0x1e2b4a, c: 0xffe26a }, { stack: 1, rarity: 6, tier: 10, weapon: { style: 'melee', dmg: 112, rate: 2.0, knock: 8.5, reach: 5.5 } });
 // 24 discoverable weapon-independent Active Skill Scrolls
 add('scroll_root_snare', 'Root-Snare Scroll', { t: 'scroll', a: 0x52e078, b: 0x6a4a2a, c: 0xb8ff98 }, { stack: 1, rarity: 2, use: 'skill_scroll' });
 add('scroll_sand_step', 'Sand-Step Scroll', { t: 'scroll', a: 0xf2c056, b: 0x8a5f34, c: 0xfff0b0 }, { stack: 1, rarity: 3, use: 'skill_scroll' });
