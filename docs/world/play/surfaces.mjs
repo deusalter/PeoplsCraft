@@ -1188,6 +1188,19 @@ const UI_BOOKS = {
   'vs_sl_t.solar_radiant_draw': [], 'vs_sl_t.glacial_mirror_sever': [], 'vs_sl_t.tempest_gale_judgement': [], 'vs_sl_t.nightlord_void_sever': [],
   'vs_sl_w.solar_radiant_draw': [], 'vs_sl_w.glacial_mirror_sever': [], 'vs_sl_w.tempest_gale_judgement': [], 'vs_sl_w.nightlord_void_sever': [],
   'vs_sl_e.solar_radiant_draw': [], 'vs_sl_e.glacial_mirror_sever': [], 'vs_sl_e.tempest_gale_judgement': [], 'vs_sl_e.nightlord_void_sever': [],
+  ag_tab: [], ag_left_title: [], ag_right_title: [],
+  ag_bf_all: [], ag_bf_kindled: [], ag_bf_unlit: [],
+  ag_br_short: ['{n}'], ag_br_tally: ['{n}'],
+  ag_br_kind: [], ag_br_unlit: [], ag_br_sel: [], ag_br_pick: [], ag_br_rad: ['{m}'], ag_br_empty: [],
+  'ag_br_n.solar_hearth_brazier': [], 'ag_br_n.glacial_cairn_brazier': [], 'ag_br_n.tempest_arc_brazier': [], 'ag_br_n.nightlord_censer_brazier': [],
+  'ag_br_c.solar_hearth_brazier': [], 'ag_br_c.glacial_cairn_brazier': [], 'ag_br_c.tempest_arc_brazier': [], 'ag_br_c.nightlord_censer_brazier': [],
+  'ag_br_a.solar_hearth_brazier': [], 'ag_br_a.glacial_cairn_brazier': [], 'ag_br_a.tempest_arc_brazier': [], 'ag_br_a.nightlord_censer_brazier': [],
+  ag_ef_all: [], ag_ef_solar: [], ag_ef_frost: [], ag_ef_storm: [], ag_ef_void: [],
+  ag_dm_tally: ['{n}'], ag_dm_rad: ['{m}'], ag_dm_empty: [],
+  'ag_dm_n.solar_bastion_dome': [], 'ag_dm_n.glacial_prism_aegis': [], 'ag_dm_n.tempest_vortex_barrier': [], 'ag_dm_n.nightlord_eclipse_sanctum': [],
+  'ag_dm_t.solar_bastion_dome': [], 'ag_dm_t.glacial_prism_aegis': [], 'ag_dm_t.tempest_vortex_barrier': [], 'ag_dm_t.nightlord_eclipse_sanctum': [],
+  'ag_dm_s.solar_bastion_dome': [], 'ag_dm_s.glacial_prism_aegis': [], 'ag_dm_s.tempest_vortex_barrier': [], 'ag_dm_s.nightlord_eclipse_sanctum': [],
+  'ag_dm_e.solar_bastion_dome': [], 'ag_dm_e.glacial_prism_aegis': [], 'ag_dm_e.tempest_vortex_barrier': [], 'ag_dm_e.nightlord_eclipse_sanctum': [],
 };
 const UI_BOOKS_LONG = new Set(Object.keys(UI_BOOKS).filter((k) => k === 'awk_trigger_how' || /^(awk_h|rxn_desc|boss_u|bty_o|sk_desc|bst_sum|atl_s|ms_d|ms_h|enc_tr|enc_rw|enc_tp|lr_veil|lr_body)\./.test(k)));
 /** Lane crew's words of step 6 (ui-crew.json), and the slots of those that take any. */
