@@ -32,11 +32,13 @@ import {
   type JournalSection,
   type JournalView,
   type LoadoutSpreadView,
+  type LoreCodexView,
   type MilestonesSpreadView,
   type RecipeCodexView,
   type StandingMode,
   type TownBoardView,
   type TownRosterSpreadView,
+  LORE_LIST_VISIBLE,
   journalScreen,
 } from '../kit/screens/books/journal';
 import { ATLAS_LIST_VISIBLE } from '../kit/screens/books/atlas';
@@ -54,6 +56,7 @@ import { codexModel } from '../models/codex';
 import { type EncounterCategory, encounterGuideModel } from '../models/encounterGuide';
 import { journalModel } from '../models/journal';
 import { loadoutStatsModel } from '../models/loadoutStats';
+import { type LoreCategory, loreCodexModel } from '../models/loreCodex';
 import { type MilestoneGroup, milestonesModel } from '../models/milestones';
 import {
   RECIPE_CATEGORIES,
@@ -907,6 +910,7 @@ function buildMilestonesView(g: PlayGame, bump: () => void): MilestonesSpreadVie
       crewTab: tx('ui.books:bld_tab_crew'),
       buildTab: tx('ui.books:bld_tab'),
       milestonesTab: tx('ui.books:ms_tab'),
+      loreTab: tx('ui.books:lr_tab'),
       groupLabels: {
         all: tx('ui.books:ms_g.all'),
         explorer: tx('ui.books:ms_g.explorer'),
@@ -927,6 +931,10 @@ function buildMilestonesView(g: PlayGame, bump: () => void): MilestonesSpreadVie
       kept.crewMode = 'build';
       bump();
     },
+    onLoreMode: () => {
+      kept.crewMode = 'lore';
+      bump();
+    },
     onGroup: (grp) => {
       kept.msGroup = grp;
       kept.msRow = 0;
@@ -941,6 +949,98 @@ function buildMilestonesView(g: PlayGame, bump: () => void): MilestonesSpreadVie
     },
     onScroll: (d) => {
       kept.msScroll = Math.max(0, Math.min(maxScroll, kept.msScroll + d));
+      bump();
+    },
+  };
+}
+
+function buildLoreCodexView(g: PlayGame, bump: () => void): LoreCodexView {
+  const m = loreCodexModel({
+    flags: g.flags,
+    rpg: g.rpg,
+    inv: g.inv,
+    dim: g.dim,
+    playerLevel: g.stats.level,
+    activeCategory: kept.loreCat,
+  });
+  const len = m.entries.length;
+  kept.loreRow = len > 0 ? Math.max(0, Math.min(len - 1, kept.loreRow)) : 0;
+  const maxScroll = Math.max(0, len - LORE_LIST_VISIBLE);
+  kept.loreScroll = Math.max(0, Math.min(maxScroll, kept.loreScroll));
+
+  return {
+    activeCategory: m.activeCategory,
+    entries: m.entries.map((e) => ({
+      id: e.id,
+      category: e.category,
+      title: e.title,
+      veiledTitle: e.veiledTitle,
+      subtitle: e.subtitle,
+      discovered: e.discovered,
+      loreStepCount: e.loreStepCount,
+      loreStepTotal: e.loreStepTotal,
+      stepTag: e.discovered ? `${e.loreStepCount}/${e.loreStepTotal}` : '?',
+      bodyText: e.bodyText,
+      veiledHint: e.veiledHint,
+      footerTag: e.footerTag,
+    })),
+    rowIdx: kept.loreRow,
+    scroll: kept.loreScroll,
+    discoveryTally: tx('ui.books:lr_discovery_tally', { n: m.counts.discovered, of: m.counts.total }),
+    completionPct: m.completionPct,
+    masteryRank: m.ledger.masteryRank,
+    masteryRankLabel: m.ledger.masteryRankLabel,
+    masteryScorePct: m.ledger.masteryScorePct,
+    masteryScoreText: `${m.ledger.masteryScorePct}%`,
+    bossSummaryLine: tx('ui.books:lr_boss_sum', { s: m.ledger.storyBossesDefeated, d: m.ledger.domainBossesDefeated }),
+    worldSummaryLine: tx('ui.books:lr_world_sum', { h: m.ledger.townsfolkHoused, w: m.ledger.waystonesAttuned }),
+    gearSummaryLine: tx('ui.books:lr_gear_sum', { t: m.ledger.trialsCleared, m: m.ledger.highestTemper }),
+    ledgerRows: m.ledger.rows,
+    words: {
+      title: tx('ui.books:lr_tab'),
+      crewTab: tx('ui.books:bld_tab_crew'),
+      buildTab: tx('ui.books:bld_tab'),
+      milestonesTab: tx('ui.books:ms_tab'),
+      loreTab: tx('ui.books:lr_tab'),
+      catLabels: {
+        sites: tx('ui.books:lr_cat.sites'),
+        eight: tx('ui.books:lr_cat.eight'),
+        realms: tx('ui.books:lr_cat.realms'),
+        ledger: tx('ui.books:lr_cat.ledger'),
+      },
+      ledgerTitle: tx('ui.books:lr_ledger_title'),
+      discoveredTag: tx('ui.books:lr_discovered'),
+      veiledTag: tx('ui.books:lr_veiled'),
+      masteryHead: tx('ui.books:lr_mastery_head'),
+      stepsHead: tx('ui.books:lr_steps_head'),
+      emptyText: tx('ui.books:lr_empty'),
+    },
+    onCrewMode: () => {
+      kept.crewMode = 'crew';
+      bump();
+    },
+    onBuildMode: () => {
+      kept.crewMode = 'build';
+      bump();
+    },
+    onMilestonesMode: () => {
+      kept.crewMode = 'milestones';
+      bump();
+    },
+    onCategory: (cat) => {
+      kept.loreCat = cat;
+      kept.loreRow = 0;
+      kept.loreScroll = 0;
+      bump();
+    },
+    onRow: (i) => {
+      kept.loreRow = len > 0 ? Math.max(0, Math.min(len - 1, i)) : 0;
+      if (kept.loreRow < kept.loreScroll) kept.loreScroll = kept.loreRow;
+      else if (kept.loreRow >= kept.loreScroll + LORE_LIST_VISIBLE) kept.loreScroll = kept.loreRow - LORE_LIST_VISIBLE + 1;
+      bump();
+    },
+    onScroll: (d) => {
+      kept.loreScroll = Math.max(0, Math.min(maxScroll, kept.loreScroll + d));
       bump();
     },
   };
@@ -1168,6 +1268,7 @@ const kept = {
   atlGroup: 'all' as AtlasRealmGroup, atlRow: 0, atlScroll: 0,
   crewMode: 'crew' as CrewMode, bldRelic: 0, bldTrial: 0,
   msGroup: 'all' as MilestoneGroup, msRow: 0, msScroll: 0,
+  loreCat: 'sites' as LoreCategory, loreRow: 0, loreScroll: 0,
   rcpCat: 'weapons' as RecipeCategory, rcpOnlyReady: false, rcpRow: 0, rcpScroll: 0, rcpIng: -1,
   bstFilter: 'all' as BestiaryFilter, bstRow: 0, bstScroll: 0, bstDrop: 0, bstDropScroll: 0,
   encCat: 'all' as EncounterCategory, encRow: 0, encScroll: 0,
@@ -1209,6 +1310,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
   const atlas = buildAtlasView(g, bump);
   const loadout = buildLoadoutView(g, bump);
   const milestones = buildMilestonesView(g, bump);
+  const lore = buildLoreCodexView(g, bump);
 
   const asked: AskedRowView[] = m.asked.map((a) => {
     const told = a.line === tx('ask.ui:told');
@@ -1310,6 +1412,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
     onCrewMode: (mode) => { kept.crewMode = mode; bump(); },
     loadout,
     milestones,
+    lore,
     words: {
       tabs: [tx('win:guide'), tx('ui.books:awakening'), tx('ui.books:asked'), tx('ui.books:standing'), tx('ui.books:crew')],
       asked: tx('ui.books:asked'), open: open ? tx('ui.books:open', { n: open }) : null, none: NONE_YET(), tonight: tx('ui.books:tonight'),

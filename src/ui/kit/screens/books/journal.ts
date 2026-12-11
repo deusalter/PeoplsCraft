@@ -56,6 +56,12 @@ import {
   milestonesPages,
 } from './milestones';
 import {
+  LORE_CATEGORY_KEYS,
+  LORE_LIST_VISIBLE,
+  type LoreCodexView,
+  loreCodexPages,
+} from './lore';
+import {
   ATLAS_GROUP_KEYS,
   ATLAS_LIST_VISIBLE,
   type AtlasSpreadView,
@@ -73,12 +79,14 @@ export type { AwakeningCompendiumView } from './awakening';
 export type { BestiaryView } from './bestiary';
 export type { EncounterGuideView } from './encounters';
 export type { LoadoutSpreadView } from './loadout';
+export { LORE_CATEGORY_KEYS, LORE_LIST_VISIBLE, loreCodexPages } from './lore';
+export type { LoreCodexView } from './lore';
 export type { MilestonesSpreadView } from './milestones';
 export type { RecipeCodexView } from './recipes';
 export type { TownRosterSpreadView } from './town';
 export type GuideMode = 'tasks' | 'recipes' | 'bestiary' | 'encounters';
 export type StandingMode = 'standing' | 'town' | 'atlas';
-export type CrewMode = 'crew' | 'build' | 'milestones';
+export type CrewMode = 'crew' | 'build' | 'milestones' | 'lore';
 
 export type JournalSection = 'guide' | 'awakening' | 'asked' | 'standing' | 'crew';
 export const SECTIONS: JournalSection[] = ['guide', 'awakening', 'asked', 'standing', 'crew'];
@@ -206,11 +214,12 @@ export interface JournalView {
   townRoster?: TownRosterSpreadView;
   atlas?: AtlasSpreadView;
   crew: CrewPageView[]; member: number;
-  /** Crew sub-mode: crew roster, Hero Build, or Progression Milestones spread. */
+  /** Crew sub-mode: crew roster, Hero Build, Progression Milestones, or Lore Codex spread. */
   crewMode?: CrewMode;
   onCrewMode?(mode: CrewMode): void;
   loadout?: LoadoutSpreadView;
   milestones?: MilestonesSpreadView;
+  lore?: LoreCodexView;
   onSection(s: JournalSection): void;
   /** The Guide's chapter, the Awakening spread, or the people of the Standing spread. */
   onPage(i: number): void;
@@ -741,6 +750,7 @@ const WORN_SLOTS: SilhouetteName[] = ['head', 'body', 'legs', 'trinket', 'trinke
 function crewPages(v: JournalView): { left: Node[]; right: Node[] } {
   if (v.crewMode === 'build' && v.loadout) return loadoutPages(v.loadout);
   if (v.crewMode === 'milestones' && v.milestones) return milestonesPages(v.milestones);
+  if (v.crewMode === 'lore' && v.lore) return loreCodexPages(v.lore);
   const w = v.words;
   const col = Math.max(measure(w.level), measure(w.away));
   const hasBuild = Boolean(v.loadout && v.onCrewMode);
@@ -869,6 +879,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
   const inAtlas = sec === 'standing' && v.standingMode === 'atlas' && !!v.atlas;
   const inLoadout = sec === 'crew' && v.crewMode === 'build' && !!v.loadout;
   const inMilestones = sec === 'crew' && v.crewMode === 'milestones' && !!v.milestones;
+  const inLore = sec === 'crew' && v.crewMode === 'lore' && !!v.lore;
 
   const rows = inRecipes ? v.recipes!.items.length
     : inBestiary ? v.bestiary!.items.length
@@ -877,6 +888,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     : inAtlas ? v.atlas!.rows.length
     : inLoadout ? v.loadout!.trials.rows.length
     : inMilestones ? v.milestones!.rows.length
+    : inLore ? (v.lore!.activeCategory === 'ledger' ? 0 : v.lore!.entries.length)
     : sec === 'guide' ? v.chapters[v.chapter].steps.length
     : sec === 'awakening' ? (v.awakening ? awakeningRowCount(v.awakening, awkSpread) : 0)
     : sec === 'asked' ? entries.length
@@ -888,6 +900,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     : inAtlas ? v.atlas!.rowIdx
     : inLoadout ? v.loadout!.trials.selectedIdx
     : inMilestones ? v.milestones!.rowIdx
+    : inLore ? v.lore!.rowIdx
     : sec === 'guide' ? v.step
     : sec === 'awakening' ? awkRow
     : sec === 'asked' ? Math.max(0, selU)
@@ -950,6 +963,14 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     on: {
       key: (e: KeyEv) => {
         if (v.onClose && (e.key === 'Escape' || e.key === 'g' || e.key === 'G')) { v.onClose(); return true; }
+        if (inLore && e.key >= '1' && e.key <= '4') {
+          const cat = LORE_CATEGORY_KEYS[Number(e.key) - 1];
+          if (cat) {
+            ui.cue('page');
+            v.lore!.onCategory(cat);
+            return true;
+          }
+        }
         if (e.key >= '1' && e.key <= String(SECTIONS.length)) { v.onSection(SECTIONS[Number(e.key) - 1]); return true; }
         if (inRecipes && (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowRight' || e.key === 'PageDown')) {
           const dir = e.key === 'ArrowLeft' || e.key === 'PageUp' ? -1 : 1;
@@ -999,6 +1020,14 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
           v.milestones!.onGroup(next);
           return true;
         }
+        if (inLore && (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowRight' || e.key === 'PageDown')) {
+          const dir = e.key === 'ArrowLeft' || e.key === 'PageUp' ? -1 : 1;
+          const idx = Math.max(0, LORE_CATEGORY_KEYS.indexOf(v.lore!.activeCategory));
+          const next = LORE_CATEGORY_KEYS[(idx + dir + LORE_CATEGORY_KEYS.length) % LORE_CATEGORY_KEYS.length];
+          ui.cue('page');
+          v.lore!.onCategory(next);
+          return true;
+        }
         if ((e.key === 'ArrowLeft' || e.key === 'PageUp') && at > 0) { turn(at - 1); return true; }
         if ((e.key === 'ArrowRight' || e.key === 'PageDown') && at < spreads - 1) { turn(at + 1); return true; }
         const d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
@@ -1043,6 +1072,12 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
             v.milestones!.onRow(j);
             const focusIdx = Math.max(0, Math.min(MILESTONE_LIST_VISIBLE - 1, j - nextScroll));
             ui.focusOn(`ms.row.${focusIdx}`, true);
+          } else if (inLore) {
+            const curScroll = v.lore!.scroll;
+            const nextScroll = j < curScroll ? j : j >= curScroll + LORE_LIST_VISIBLE ? j - LORE_LIST_VISIBLE + 1 : curScroll;
+            v.lore!.onRow(j);
+            const focusIdx = Math.max(0, Math.min(LORE_LIST_VISIBLE - 1, j - nextScroll));
+            ui.focusOn(`lr.row.${focusIdx}`, true);
           } else if (sec === 'awakening') {
             v.onAwakeningRow?.(j);
             const focusIdx = awakeningIsScrolled(awkSpread) ? Math.max(0, Math.min(AWAKENING_LIST_VISIBLE - 1, j - awkScroll)) : j;
@@ -1055,6 +1090,13 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
           }
           return true;
         }
+      },
+      wheel: (ev) => {
+        if (inLore && v.lore!.activeCategory !== 'ledger' && v.lore!.entries.length > LORE_LIST_VISIBLE) {
+          v.lore!.onScroll(ev.notches > 0 ? 1 : -1);
+          return true;
+        }
+        return false;
       },
     },
   };
