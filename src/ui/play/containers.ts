@@ -19,6 +19,7 @@ import { type BenchTemperWeapon, type BenchTemperWords, type BenchView, benchScr
 import { Bench } from '../kit/screens/play/common';
 import { type JoiningParts, type StationView, stationScreen } from '../kit/screens/play/stationview';
 import { type BenchBox, reworkModel } from '../models/rework';
+import { temperCompareModel } from '../models/gearCompare';
 import { temperModel } from '../models/temper';
 import { BENCH_REMAINS } from '../../data/rework';
 import type { PlayGame } from './game';
@@ -256,39 +257,46 @@ export function benchWindow(g: PlayGame, bx: BenchBox): PlayWindow {
     const ctx = { inv: g.inv, stats: g.stats, flags: g.flags, kind: 'none' as const, i: 0 };
     const piece = m.piece;
     const tm = temperModel(g.inv, selectedSlot);
-    const weapons: BenchTemperWeapon[] = tm.weapons.map((wpn) => ({
-      slot: wpn.slot,
-      key: wpn.key,
-      icon: wpn.key,
-      name: wpn.name,
-      level: wpn.level,
-      tierLabel: wpn.tierLabel,
-      nextLevel: wpn.nextLevel,
-      nextTierLabel: wpn.nextTierLabel,
-      isMax: wpn.isMax,
-      canTemper: wpn.canTemper,
-      curDamagePct: wpn.curDamagePct,
-      nextDamagePct: wpn.nextDamagePct,
-      curCritPct: wpn.curCritPct,
-      nextCritPct: wpn.nextCritPct,
-      curResPct: wpn.curResPct,
-      nextResPct: wpn.nextResPct,
-      costs: wpn.costs.map((c) => ({
-        itemKey: c.itemKey,
-        icon: c.itemKey,
-        itemName: c.itemName,
-        need: c.need,
-        have: c.have,
-        ok: c.ok,
-      })),
-      capstoneName: wpn.capstone.name,
-      capstoneSummary: wpn.capstone.summary,
-      capstoneUnlocked: wpn.capstoneUnlocked,
-      tip: () => {
-        const st = g.inv.slots[wpn.slot];
-        return st ? itemTip(st, { ...ctx, kind: 'inv', i: wpn.slot }) : null;
-      },
-    }));
+    const weapons: BenchTemperWeapon[] = tm.weapons.map((wpn) => {
+      const stack = g.inv.slots[wpn.slot];
+      const cmp = stack ? temperCompareModel(stack, true) : null;
+      return {
+        slot: wpn.slot,
+        key: wpn.key,
+        icon: wpn.key,
+        name: wpn.name,
+        level: wpn.level,
+        tierLabel: wpn.tierLabel,
+        nextLevel: wpn.nextLevel,
+        nextTierLabel: wpn.nextTierLabel,
+        isMax: wpn.isMax,
+        canTemper: wpn.canTemper,
+        curDamagePct: wpn.curDamagePct,
+        nextDamagePct: wpn.nextDamagePct,
+        curCritPct: wpn.curCritPct,
+        nextCritPct: wpn.nextCritPct,
+        curResPct: wpn.curResPct,
+        nextResPct: wpn.nextResPct,
+        costs: wpn.costs.map((c) => ({
+          itemKey: c.itemKey,
+          icon: c.itemKey,
+          itemName: c.itemName,
+          need: c.need,
+          have: c.have,
+          ok: c.ok,
+        })),
+        capstoneName: wpn.capstone.name,
+        capstoneSummary: wpn.capstone.summary,
+        capstoneUnlocked: wpn.capstoneUnlocked,
+        compareVerdict: cmp?.verdictLabel,
+        compareTone: cmp?.verdictTone,
+        deltaChips: cmp ? cmp.deltas.map((r) => ({ label: r.label, formatted: r.formatted, sign: r.sign })) : undefined,
+        tip: () => {
+          const st = g.inv.slots[wpn.slot];
+          return st ? itemTip(st, { ...ctx, kind: 'inv', i: wpn.slot }) : null;
+        },
+      };
+    });
     const v: BenchView = {
       b, title: name || tx('rework.ui:title'), left: { short: tx('ui.benches:left', { n: m.left }), whole: tx('rework.ui:left', { n: m.left }) }, words,
       remains, remainsTip: () => itemTip({ k: remains, n: 1 }, ctx, [{ text: tx('ui.benches:built_in'), c: 'root.4' }]),

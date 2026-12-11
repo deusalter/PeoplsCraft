@@ -12,6 +12,7 @@ import { activeSkillOf } from '../../data/activeSkills';
 import { SUBJECT } from '../../data/codex';
 import { H_NOTCH, S_NOTCH } from '../../data/standing';
 import type { WeatherKind } from '../../data/weather';
+import { BOSS_TROPHIES } from '../../data/trophies';
 import { isWorldEventId } from '../../data/worldEvents';
 import { eventLabel, eventProgress } from '../../client/invclient';
 import { Social, bearing } from '../../client/social';
@@ -29,6 +30,7 @@ import { type CombatCalloutKind, type HudView, type StateFrame, type ToastView, 
 import { type DirectionalCompassPip, hudModel } from '../models/hud';
 import { getPinnedRecipeId, getPinnedRecipeRev, setPinnedRecipeId } from '../models/recipeCodex';
 import { statesModel } from '../models/states';
+import { isTrophyUnlocked } from '../models/trophyHall';
 import type { BossVictoryInput, TrialVictoryInput, VictoryCardInput } from '../models/victoryCard';
 import { type Floater, chatEntry, chatLines, floatTone, rosterMount, worldMarks } from './crew';
 import type { PlayGame } from './game';
@@ -396,6 +398,14 @@ export class PlayHud {
 
   private hudModel(): ReturnType<typeof hudModel> {
     const g = this.g, p = g.player, now = performance.now(), held = g.inv.held(), boss = g.ents.boss();
+    let trophyCount = 0;
+    if (g.flags) {
+      for (const def of BOSS_TROPHIES) if (isTrophyUnlocked(def, g.flags)) trophyCount++;
+    }
+    let relicCount = 0;
+    if (g.inv?.acc) {
+      for (const acc of g.inv.acc) if (acc) relicCount++;
+    }
     return hudModel({ rpg: g.rpg, buffs: g.stats.buffs, elders: g.ents.elder(), x: p.x, z: p.z, now, dim: g.dim, boss: boss ? boss.def.key : null,
       bossPos: boss ? { x: boss.x, z: boss.z, dim: g.dim } : null,
       worldEvent: g.eventSkyView,
@@ -408,6 +418,10 @@ export class PlayHud {
         : null,
       pinnedRecipeId: getPinnedRecipeId(),
       inv: g.inv,
+      trophyCount,
+      wingEquipped: !!p.wing,
+      mountActive: !!p.mount,
+      relicCount,
       listen: { now, mobs: g.ents.mobs, world: g.world as never, x: p.x, y: p.y, z: p.z, sneaking: p.sneaking, held: held ? held.k : null, stats: g.stats } });
   }
 
@@ -441,8 +455,12 @@ export class PlayHud {
     const vcSig = this.victory && this.victory.t > 0
       ? `${this.victory.input.kind}:${this.victory.input.kind === 'boss' ? this.victory.input.bossKey : this.victory.input.tierKey}:${Math.round((this.victory.t / Math.max(0.01, this.victory.max)) * 20)}`
       : '';
+    const bs = this.model?.buffStrip;
+    const bsSig = bs && bs.badges.length > 0
+      ? `${bs.badges.map((b) => `${b.id}:${Math.round(b.frac * 20)}:${b.flashing ? 1 : 0}`).join(',')}:${bs.overflow}:${bs.hasFlashing ? Math.floor(this.now * 4) : 0}`
+      : '';
     return [
-      inv.rev, inv.sel, getPinnedRecipeRev(), half(st.hp, st.maxHp), half(st.hunger, 20), half(st.mana, st.maxMana), st.level, Math.floor((st.xp / st.xpNeeded()) * 18), Math.round(st.d.def ?? 0), inv.coins,
+      inv.rev, inv.sel, getPinnedRecipeRev(), g.flags?.size ?? 0, !!p.mount, bsSig, half(st.hp, st.maxHp), half(st.hunger, 20), half(st.mana, st.maxMana), st.level, Math.floor((st.xp / st.xpNeeded()) * 18), Math.round(st.d.def ?? 0), inv.coins,
       Math.round(st.salveCd * 2), Math.round(g.recallT), b ? `${Math.round((b.hp / Math.max(1, b.maxHp)) * 180)}:${Math.round(this.bossWas * 180)}:${b.boss?.phase ?? 0}:${dv?.active ? dv.phase : 0}:${Math.round((b.boss?.rage ?? 0) * 10)}:${Math.round((rawBoss?.posture ?? this.bossPosture) * 60)}:${(rawBoss?.staggered ?? this.bossStaggerT > 0) ? 1 : 0}` : -1, eb ? `${eb.name}:${Math.round((eb.life / Math.max(1, eb.most)) * 180)}` : '', g.event.a ?? '', g.event.k, evSkySig, wxSig, cbSig, vcSig,
       Math.round(deg(p.yaw) * 84 / 69), Math.floor(g.clock * 24 * 60), this.toasts.map((t) => t.key + t.title).join('/'), this.feed.map((f) => f.n).join(','), this.banners[0]?.title ?? '',
       this.social.rosterRev, this.social.chatRev, g.rpg.rev.held, g.rpg.rev.asks, g.rpg.rev.ps, g.rpg.rev.elders, g.rpg.rev.stones, g.rpg.rev.pylons, g.rpg.rev.landmarks, g.rpg.rev.town,
@@ -505,6 +523,19 @@ export class PlayHud {
             })),
             readyLabel: tx('ui.core:pin_ready'),
             headerLabel: tx('ui.core:pin_head'),
+          }
+        : null,
+      buffStrip: !this.roster.shown && m.buffStrip.badges.length > 0
+        ? {
+            badges: m.buffStrip.badges.map((b) => ({
+              id: b.id,
+              tag: b.tag,
+              accent: b.accent,
+              frac: b.frac,
+              flashing: b.flashing,
+              timeText: b.timeText,
+            })),
+            overflow: m.buffStrip.overflow,
           }
         : null,
       look: st.dead ? null : this.look(),

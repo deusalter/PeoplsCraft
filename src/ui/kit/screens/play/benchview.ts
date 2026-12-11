@@ -66,6 +66,9 @@ export interface BenchTemperWeapon {
   capstoneName: string;
   capstoneSummary: string;
   capstoneUnlocked: boolean;
+  compareVerdict?: string;
+  compareTone?: Colour;
+  deltaChips?: readonly { readonly label: string; readonly formatted: string; readonly sign: 'up' | 'down' | 'same' }[];
   tip?(): Tip | null;
 }
 
@@ -131,6 +134,18 @@ const TIER_DARK: readonly Colour[] = ['root.4', 'salt', 'ember.lt', 'cyan.lt', '
 const clampTier = (lv: number): number => Math.max(0, Math.min(5, Math.trunc(lv)));
 const tierLight = (lv: number): Colour => TIER_LIGHT[clampTier(lv)];
 const tierDark = (lv: number): Colour => TIER_DARK[clampTier(lv)];
+
+/** Truncate text for SMALL font using pure ASCII `...` (SMALL has no Unicode ellipsis glyph). */
+function cutSmall(text: string, maxW: number): string {
+  const clean = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/=/g, '-').replace(/[^A-Za-z0-9 :.,\-+/%'()]/g, ' ').replace(/ {2,}/g, ' ').trim();
+  if (measure(clean, SMALL) <= maxW) return clean;
+  const dots = '...';
+  const dotsW = measure(dots, SMALL);
+  if (dotsW > maxW) return '';
+  let out = clean;
+  while (out.length > 0 && measure(out.trimEnd(), SMALL) + dotsW > maxW) out = out.slice(0, -1);
+  return out.trimEnd() + dots;
+}
 
 // The bench on the slab's margin of 8, as the Joining Bench is: the chain of piece, remains and bars on the margin's
 // row with the fire and fuel under its first slot, the arrow and the quench under it in the middle, and the result with
@@ -332,10 +347,48 @@ function temperBody(b: Bench, t: BenchTemperView, ui: Ui): Node[] {
     paint: (s) => { s.text(nextTxt, 0, 0, nextCol, false, SMALL); },
   });
 
+  // 3b. Optional compact stat-delta chip row strictly clear of pips/next above and stat rows below.
+  const deltaChips = sel.deltaChips ?? [];
+  const deltaDy = deltaChips.length > 0 ? 11 : 0;
+  if (deltaChips.length > 0) {
+    const verdictTxt = sel.compareVerdict ? cutSmall(sel.compareVerdict, 48) : '';
+    const chipSpecs = deltaChips.map((c) => ({
+      text: cutSmall(`${c.label} ${c.formatted}`, 56),
+      col: (c.sign === 'up' ? 'growth.dk' : c.sign === 'down' ? 'blood.dk' : 'ink.faded') as Colour,
+    }));
+    const readText = [sel.compareVerdict ?? '', ...deltaChips.map((c) => `${c.label} ${c.formatted}`)].filter(Boolean).join(' ');
+    out.push({
+      id: 'temper.deltas',
+      x: 8, y: 64, w: 160, h: 9,
+      read: { text: readText },
+      paint: (s) => {
+        let cx = 0;
+        if (verdictTxt) {
+          const vw = measure(verdictTxt, SMALL) + 4;
+          if (cx + vw <= 160) {
+            s.fill(cx, 0, vw, 9, 'stone.dk');
+            s.fill(cx + 1, 1, vw - 2, 7, 'stone.hi');
+            s.text(verdictTxt, cx + 2, 2, sel.compareTone ?? 'growth.dk', false, SMALL);
+            cx += vw + 2;
+          }
+        }
+        for (const ch of chipSpecs) {
+          if (!ch.text) continue;
+          const cw = measure(ch.text, SMALL) + 4;
+          if (cx + cw > 160) break;
+          s.fill(cx, 0, cw, 9, 'stone.dk');
+          s.fill(cx + 1, 1, cw - 2, 7, 'stone.lt');
+          s.text(ch.text, cx + 2, 2, ch.col, false, SMALL);
+          cx += cw + 2;
+        }
+      },
+    });
+  }
+
   // 4. Exact stat preview (Damage, Crit, Resonance) + +4/+5 Capstone badge.
-  out.push(statNode(8, 64, tw.dmg, sel.curDamagePct, sel.nextDamagePct, sel.isMax));
-  out.push(statNode(8, 64, tw.crit, sel.curCritPct, sel.nextCritPct, sel.isMax, 168));
-  out.push(statNode(8, 75, tw.res, sel.curResPct, sel.nextResPct, sel.isMax));
+  out.push(statNode(8, 64 + deltaDy, tw.dmg, sel.curDamagePct, sel.nextDamagePct, sel.isMax));
+  out.push(statNode(8, 64 + deltaDy, tw.crit, sel.curCritPct, sel.nextCritPct, sel.isMax, 168));
+  out.push(statNode(8, 75 + deltaDy, tw.res, sel.curResPct, sel.nextResPct, sel.isMax));
 
   if (sel.level >= 4 && sel.capstoneName) {
     const capLabel = cut(sel.capstoneUnlocked ? tw.capUnlocked(sel.capstoneName) : tw.capNext(sel.capstoneName), 86, SMALL);
@@ -344,7 +397,7 @@ function temperBody(b: Bench, t: BenchTemperView, ui: Ui): Node[] {
     const capLines = box(sel.capstoneSummary, 160, 4).lines;
     out.push({
       id: 'temper.capstone',
-      x: capX, y: 76, w: capW, h: 9,
+      x: capX, y: 76 + deltaDy, w: capW, h: 9,
       takes: true,
       read: { text: capLabel },
       paint: (s) => {
@@ -372,7 +425,7 @@ function temperBody(b: Bench, t: BenchTemperView, ui: Ui): Node[] {
       const cw = Math.max(18, measure(cnt, SMALL));
       out.push({
         id: `temper.cost.${i}`,
-        x: 8 + i * 26, y: 87, w: cw, h: 25,
+        x: 8 + i * 26, y: 87 + deltaDy, w: cw, h: 25,
         takes: true,
         read: { text: `${c.itemName} ${cnt}` },
         paint: (s, live: Live) => {
@@ -397,7 +450,7 @@ function temperBody(b: Bench, t: BenchTemperView, ui: Ui): Node[] {
     const fullLines = box(sel.capstoneSummary, 160, 4).lines;
     out.push(plate({
       id: 'temper.capstone-box',
-      x: 8, y: 87, w: plateW, h: 24,
+      x: 8, y: 87 + deltaDy, w: plateW, h: 24,
       frame: 'ember.hi',
       kids: [{
         x: 4, y: 2, w: plateW - 8, h: 20,
@@ -420,7 +473,7 @@ function temperBody(b: Bench, t: BenchTemperView, ui: Ui): Node[] {
 
   out.push(button({
     id: 'btn:temper',
-    x: 168 - btnW, y: 90, w: btnW, h: 16,
+    x: 168 - btnW, y: 90 + deltaDy, w: btnW, h: 16,
     ramp: 'stone',
     label: tw.temper,
     disabled: !sel.canTemper,
@@ -442,8 +495,12 @@ export function benchScreen(v: BenchView, ui: Ui): Node {
   const b = v.b, w = v.words;
   const hasTemper = !!v.temper;
   const mode = hasTemper && v.mode === 'temper' ? 'temper' : 'rework';
-  const packY = hasTemper ? PACK_Y_TEMPER : PACK_Y_BASE;
-  const slabH = hasTemper ? SLAB_H_TEMPER : SLAB_H_BASE;
+  const temperSel = mode === 'temper' && v.temper
+    ? (v.temper.weapons.find((q) => q.slot === v.temper!.selectedSlot) ?? v.temper.weapons[0] ?? null)
+    : null;
+  const deltaExtraH = temperSel?.deltaChips?.length ? 11 : 0;
+  const packY = (hasTemper ? PACK_Y_TEMPER : PACK_Y_BASE) + deltaExtraH;
+  const slabH = (hasTemper ? SLAB_H_TEMPER : SLAB_H_BASE) + deltaExtraH;
 
   // a line cut short says itself whole in its tooltip
   const line = (text: string, y: number, c: Colour): Node => {

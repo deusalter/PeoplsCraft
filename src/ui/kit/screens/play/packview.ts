@@ -55,6 +55,19 @@ export interface PackLoadoutView {
   weapon: LoadoutCellView;
 }
 
+export interface PackCompareChip {
+  readonly label: string;
+  readonly formatted: string;
+  readonly sign: 'up' | 'down' | 'same';
+}
+
+export interface PackCompareCard {
+  readonly name: string;
+  readonly verdict: string;
+  readonly verdictTone: Colour;
+  readonly chips: readonly PackCompareChip[];
+}
+
 export interface PackView {
   b: Bench;
   words: PackWords;
@@ -99,12 +112,30 @@ export interface PackView {
   sort(): void;
   /** Compact 4-cell playstyle loadout strip (Set, Wing, Echo, Weapon/Art) fastened below the main slab. */
   loadout?: PackLoadoutView;
+  /** Optional compact gear stat-delta comparison plate shown when inspecting/comparing gear. */
+  compareCard?: PackCompareCard | null;
 }
 
 /** The width and height of the body panel when wide: narrower and shorter than the main slab, fastened at its top left. */
 const BODY_W = 136, BODY_H = 166;
 /** Height of the loadout summary strip fastened below the main slab (overlapping its bottom 1px outline). */
 const LOADOUT_H = 30;
+/** Height of the compact gear stat-delta comparison plate. */
+const COMPARE_H = 22;
+
+/** Truncate text for SMALL font using pure ASCII `...` (SMALL has no Unicode ellipsis glyph). */
+function cutSmall(text: string, maxW: number): string {
+  const clean = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/=/g, '-').replace(/[^A-Za-z0-9 :.,\-+/%'()]/g, ' ').replace(/ {2,}/g, ' ').trim();
+  if (measure(clean, SMALL) <= maxW) return clean;
+  const dots = '...';
+  const dotsW = measure(dots, SMALL);
+  if (dotsW > maxW) return '';
+  let out = clean;
+  while (out.length > 0 && measure(out.trimEnd(), SMALL) + dotsW > maxW) out = out.slice(0, -1);
+  return out.trimEnd() + dots;
+}
+
+const isDarkInk = (c: Colour): boolean => c.endsWith('.dk') || c === 'ink' || c === 'ink.faded';
 
 /**
  * The body panel's own parts, from its top left, as the wide pack and the narrow Body tab both lay them. The level, its
@@ -320,6 +351,44 @@ function loadoutStrip(lo: PackLoadoutView, x: number, y: number): Node {
   return slab({ id: 'pack.loadout', x, y, w: 176, h: LOADOUT_H, ramp: 'clay', kids });
 }
 
+/** Compact non-overlapping gear stat-delta comparison plate rendered strictly clear of slots, tabs, and loadout strip. */
+function comparePlate(card: PackCompareCard, x: number, y: number, w: number, h = COMPARE_H): Node {
+  const verdictTxt = cutSmall(card.verdict, Math.max(24, Math.floor(w * 0.36)));
+  const vw = verdictTxt ? measure(verdictTxt, SMALL) + 4 : 0;
+  const vx = w - 4 - vw;
+  const nameTxt = cutSmall(card.name, Math.max(12, vx - 7));
+  const darkPill = !isDarkInk(card.verdictTone);
+  const chipSpecs = card.chips.map((c) => ({
+    text: cutSmall(`${c.label} ${c.formatted}`, 56),
+    col: (c.sign === 'up' ? 'growth.dk' : c.sign === 'down' ? 'blood.dk' : 'ink.faded') as Colour,
+  }));
+  const readText = [card.name, card.verdict, ...card.chips.map((c) => `${c.label} ${c.formatted}`)].filter(Boolean).join(' ');
+  const kids: Node[] = [{
+    x: 0, y: 0, w, h,
+    read: { text: readText },
+    paint: (s) => {
+      if (nameTxt) s.text(nameTxt, 4, 4, 'ink', false, SMALL);
+      if (verdictTxt) {
+        s.fill(vx, 3, vw, 7, darkPill ? 'root.0' : 'clay.dk');
+        s.fill(vx + 1, 4, vw - 2, 5, darkPill ? 'root.1' : 'clay.lt');
+        s.text(verdictTxt, vx + 2, 4, card.verdictTone, false, SMALL);
+      }
+      let cx = 4;
+      const maxX = w - 4;
+      for (const ch of chipSpecs) {
+        if (!ch.text) continue;
+        const cw = measure(ch.text, SMALL) + 4;
+        if (cx + cw > maxX) break;
+        s.fill(cx, 11, cw, 8, 'clay.dk');
+        s.fill(cx + 1, 12, cw - 2, 6, 'clay.lt');
+        s.text(ch.text, cx + 2, 13, ch.col, false, SMALL);
+        cx += cw + 2;
+      }
+    },
+  }];
+  return { ...slab({ id: 'pack.compare', x, y, w, h, ramp: 'clay', kids }), read: { text: readText } };
+}
+
 /**
  * Wide: the pack is the main slab, centred, with one row of tabs. The tab chosen fastens one panel to it: the body
  * panel or the states, narrower and shorter, at its top left; or the patterns that two hands can make at its right,
@@ -334,7 +403,9 @@ function wide(v: PackView, ui: Ui): Node {
   // the screen is too narrow for both, each panel moves the pack only the few units it must.
   const lo = 3 + BODY_W - 1, hi = ui.w - 3 - 176 - (RECIPE_W - 1);
   const mx = Math.min(Math.max(3 + left, Math.floor((lo + hi) / 2)), ui.w - 3 - 176 - right);
-  const totalH = v.loadout ? 181 + LOADOUT_H : 182;
+  const baseH = v.loadout ? 181 + LOADOUT_H : 182;
+  const compareBelow = !!v.compareCard && baseH + COMPARE_H + 27 <= ui.h;
+  const totalH = compareBelow ? baseH + COMPARE_H : baseH;
   const at = place(ui, 176, totalH, 21);
   const win = { x: mx - left, y: at.y, w: left + 176 + right, h: totalH };
   const w = v.words;
@@ -349,16 +420,22 @@ function wide(v: PackView, ui: Ui): Node {
     kids: mainParts(v, true),
   });
   const kids: Node[] = [];
+  let sideH = BODY_H;
   if (making) kids.push(recipePanel({ b: v.b, st: v.making.st, src: v.making.src, id: 'pack.recipes', x: left + 175, y: 0, h: BODY_H, ramp: 'clay', wellH: 96, hintY: 152 }));
   else {
     // The States panel is as tall as its rows and the slab's 6 under them, never taller than the body panel: at the
     // body's height two states left the panel's lower half bare.
     const parts = v.tab === 1 ? statesParts(v) : bodyParts(v, false);
-    const h = v.tab === 1 ? Math.min(BODY_H, Math.max(48, ...parts.map((n) => n.y + n.h + 6))) : BODY_H;
+    sideH = v.tab === 1 ? Math.min(BODY_H, Math.max(48, ...parts.map((n) => n.y + n.h + 6))) : BODY_H;
     // painted first, under the main slab's left outline, but walked by Tab after the main slab (DIRECTION 7, Focus)
-    kids.push({ ...slab({ x: 0, y: 0, w: BODY_W, h, ramp: 'clay', kids: parts }), walk: 1 });
+    kids.push({ ...slab({ x: 0, y: 0, w: BODY_W, h: sideH, ramp: 'clay', kids: parts }), walk: 1 });
   }
   if (v.loadout) kids.push(loadoutStrip(v.loadout, left, 181));
+  if (v.compareCard) {
+    if (compareBelow) kids.push(comparePlate(v.compareCard, left, baseH, 176, COMPARE_H));
+    else if (making) kids.push(comparePlate(v.compareCard, left + 177, BODY_H + 1, RECIPE_W - 2, COMPARE_H));
+    else kids.push(comparePlate(v.compareCard, 0, sideH + 1, BODY_W - 2, COMPARE_H));
+  }
   kids.push(main);
   return overWorld(ui, win, kids, { outside: () => v.outside() });
 }
@@ -373,7 +450,6 @@ function wide(v: PackView, ui: Ui): Node {
 function narrow(v: PackView, ui: Ui): Node {
   const tab = v.narrowTab, w = v.words;
   const showLoadout = !!v.loadout && tab !== 2;
-  const win = place(ui, 176 + 21, v.loadout ? 181 + LOADOUT_H : 182);
   const upper: Node[] = [];
   if (tab === 1) upper.push(...bodyParts(v, true).filter((n) => n.y < 92));
   if (tab === 3) {
@@ -400,9 +476,13 @@ function narrow(v: PackView, ui: Ui): Node {
     onTab: (i) => v.onNarrowTab(i),
     kids: states ?? [...mainParts(v, tab === 0, tab === 0), ...upper],
   });
-  const totalH = showLoadout ? h - 1 + LOADOUT_H : h;
+  const baseH = showLoadout ? h - 1 + LOADOUT_H : h;
+  const showCompare = !!v.compareCard && baseH + COMPARE_H + 6 <= ui.h;
+  const totalH = showCompare ? baseH + COMPARE_H : baseH;
+  const win = place(ui, 176 + 21, totalH);
   const kids: Node[] = [];
   if (showLoadout && v.loadout) kids.push(loadoutStrip(v.loadout, 21, h - 1));
+  if (showCompare && v.compareCard) kids.push(comparePlate(v.compareCard, 21, baseH, 176, COMPARE_H));
   kids.push(main);
   return overWorld(ui, { ...win, h: totalH }, kids, { outside: () => v.outside() });
 }

@@ -8,6 +8,7 @@ import { type WorldEventId, isWorldEventId, worldEventOf } from '../../data/worl
 import type { MobView } from '../../render/mobView';
 import type { Inventory } from '../../sim/inventory';
 import { type ElderBar, elderBar, elderUp } from './elders';
+import { type BuffStripInput, type BuffStripModel, buffStripModel } from './buffStrip';
 import { type StateRow, statesModel } from './states';
 import { askPips } from './asks';
 import { type PinnedCraftModel, pinnedCraftModel } from './recipeCodex';
@@ -339,7 +340,10 @@ export interface HudModel {
   victoryCard: VictoryCardModel | null;
   /** Active Pinned Craft Tracker state, or null. */
   pinnedCraft: PinnedCraftModel | null;
+  /** Active combat flasks, timed buffs, and passive aura badge strip. */
+  buffStrip: BuffStripModel;
 }
+export type { BuffStripInput, BuffStripModel };
 export interface HudInput { rpg: RpgMirror; buffs: ReadonlyMap<string, number>; elders: readonly MobView[]; x: number; z: number; now: number; listen: ListenView;
   /** The realm the player is in, and the creature key of the one of the eight whose bar shows, or null. */
   dim: number; boss: string | null;
@@ -362,7 +366,17 @@ export interface HudInput { rpg: RpgMirror; buffs: ReadonlyMap<string, number>; 
   /** Optional player inventory used to compute live pinned recipe ingredient counts. */
   inv?: Inventory | null;
   /** Optional precomputed pinned craft model override. */
-  pinnedCraft?: PinnedCraftModel | null }
+  pinnedCraft?: PinnedCraftModel | null;
+  /** Optional precomputed buff strip model override. */
+  buffStrip?: BuffStripModel;
+  /** Optional unique Boss Trophy count carried by the player for Sanctuary Aura badge. */
+  trophyCount?: number;
+  /** Optional wing equipped flag for mobility badge. */
+  wingEquipped?: boolean;
+  /** Optional active mount flag for mobility badge. */
+  mountActive?: boolean;
+  /** Optional equipped non-wing relic count for relic aura badge. */
+  relicCount?: number }
 export function hudModel(i: HudInput): HudModel {
   const spots: number[] = [];
   for (const [id, until] of i.rpg.spots) if (until > i.now) spots.push(id);
@@ -374,5 +388,6 @@ export function hudModel(i: HudInput): HudModel {
     weather: weatherHudModel(i.weather),
     combatCallout: combatCalloutModel(i.combatCallout),
     victoryCard: victoryCardModel(i.victoryCard),
-    pinnedCraft: i.pinnedCraft !== undefined ? i.pinnedCraft : pinnedCraftModel(i.inv, i.pinnedRecipeId) };
+    pinnedCraft: i.pinnedCraft !== undefined ? i.pinnedCraft : pinnedCraftModel(i.inv, i.pinnedRecipeId),
+    buffStrip: i.buffStrip ?? buffStripModel({ buffs: i.buffs, rpg: i.rpg, now: i.now, trophyCount: i.trophyCount, wingEquipped: i.wingEquipped, mountActive: i.mountActive, relicCount: i.relicCount }) };
 }

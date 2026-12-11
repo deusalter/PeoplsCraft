@@ -87,6 +87,20 @@ export interface PinnedCraftHud {
   readonly headerLabel: string;
 }
 
+export interface BuffStripBadgeHud {
+  readonly id: string;
+  readonly tag: string;
+  readonly accent: Colour;
+  readonly frac: number;
+  readonly flashing: boolean;
+  readonly timeText: string;
+}
+
+export interface BuffStripHud {
+  readonly badges: readonly BuffStripBadgeHud[];
+  readonly overflow: number;
+}
+
 export interface StateFrame { icon: string; good: boolean; seconds: number | null; stacks?: number; accent?: Colour; tag?: string }
 export interface ToastView { frame: Colour; icon?: string; title: string; line?: string; slide?: number }
 export interface HudBar extends Omit<BossOpts, 'x' | 'y'> {
@@ -128,6 +142,8 @@ export interface HudView {
   victoryCard?: VictoryCardHud | null;
   /** Pinned crafting goal tracker chip seated in the left HUD column. */
   pinnedCraft?: PinnedCraftHud | null;
+  /** Active combat buff / flask / aura badge strip seated in the left HUD column. */
+  buffStrip?: BuffStripHud | null;
   look: Omit<ReadoutOpts, 'cx' | 'y'> | null;
   /** A line in the readout's place when nothing is looked at: "Click to take control". */
   prompt: string | null;
@@ -672,6 +688,107 @@ export function pinnedCraftChip(
         s.text(ir.name, 4, ry, ir.enough ? 'stone.lt' : 'salt', false, SMALL);
         s.text(ir.cnt, w - 3 - ir.cntW, ry, ir.enough ? 'growth.lt' : 'blood.lt', false, SMALL);
       });
+    },
+  };
+}
+
+const clamp01 = (v: number): number => Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0));
+
+/**
+ * Compact active combat buff / flask / aura / mobility / charm badge strip seated in the left HUD lane.
+ * Uses 28x13 badges in up to 2 rows (2..4 columns depending on lane width) with a 2px bottom countdown bar
+ * and a pulsing blood.lt rim when a timed buff is expiring (< 5s).
+ */
+export function buffStripNode(
+  x: number,
+  y: number,
+  maxW: number,
+  strip: BuffStripHud,
+  t = 0,
+): Node | null {
+  if (!strip.badges.length && strip.overflow <= 0) return null;
+  const bw = 28;
+  const bh = 13;
+  const gap = 2;
+  const cols = Math.max(2, Math.floor((maxW + gap) / (bw + gap)));
+  const maxShown = cols * 2;
+  const baseOverflow = Math.max(0, Math.trunc(strip.overflow));
+  const needsOverflow = strip.badges.length > maxShown || baseOverflow > 0;
+  let shown: readonly BuffStripBadgeHud[];
+  let extra = 0;
+  if (needsOverflow) {
+    if (strip.badges.length >= maxShown) {
+      shown = strip.badges.slice(0, maxShown - 1);
+      extra = (strip.badges.length - (maxShown - 1)) + baseOverflow;
+    } else {
+      shown = strip.badges;
+      extra = baseOverflow;
+    }
+  } else {
+    shown = strip.badges;
+  }
+  const slotCount = shown.length + (extra > 0 ? 1 : 0);
+  if (slotCount <= 0) return null;
+  const usedCols = Math.min(cols, slotCount);
+  const rows = Math.ceil(slotCount / cols);
+  const w = usedCols * bw + Math.max(0, usedCols - 1) * gap;
+  const h = rows * bh + Math.max(0, rows - 1) * gap;
+  const overflowTag = extra > 0 ? `+${extra}` : '';
+  const hasFlashing = shown.some((b) => b.flashing);
+  const readText = [
+    ...shown.map((b) => (b.timeText ? `${b.tag} ${b.timeText}` : b.tag)),
+    ...(overflowTag ? [overflowTag] : []),
+  ].join(' ');
+
+  return {
+    id: 'buff-strip',
+    x,
+    y,
+    w,
+    h,
+    anim: hasFlashing || undefined,
+    read: { text: readText },
+    paint: (s, live) => {
+      const now = live.t > 0 ? live.t : t;
+      const flashOn = Math.floor(now * 4) % 2 === 0;
+      const barW = bw - 5;
+      shown.forEach((b, idx) => {
+        const col = idx % cols;
+        const row = Math.floor(idx / cols);
+        const bx = col * (bw + gap);
+        const by = row * (bh + gap);
+        const border: Colour = b.flashing && flashOn ? 'blood.lt' : 'root.0';
+        s.fill(bx, by, bw, 1, border);
+        s.fill(bx, by + bh - 1, bw, 1, border);
+        s.fill(bx, by + 1, 1, bh - 2, border);
+        s.fill(bx + bw - 1, by + 1, 1, bh - 2, border);
+        s.fill(bx + 1, by + 1, bw - 2, bh - 2, 'root.1');
+        s.fill(bx + 1, by + 1, 2, bh - 2, b.accent);
+
+        const tag = cutSmall(b.tag, 22);
+        if (tag) s.text(tag, bx + 4, by + 2, 'salt', false, SMALL);
+
+        s.fill(bx + 3, by + 10, barW, 2, 'root.2');
+        const fw = Math.round(barW * clamp01(b.frac));
+        if (fw > 0) s.fill(bx + 3, by + 10, fw, 2, b.flashing ? 'blood.lt' : b.accent);
+      });
+
+      if (extra > 0) {
+        const idx = shown.length;
+        const col = idx % cols;
+        const row = Math.floor(idx / cols);
+        const bx = col * (bw + gap);
+        const by = row * (bh + gap);
+        s.fill(bx, by, bw, 1, 'root.0');
+        s.fill(bx, by + bh - 1, bw, 1, 'root.0');
+        s.fill(bx, by + 1, 1, bh - 2, 'root.0');
+        s.fill(bx + bw - 1, by + 1, 1, bh - 2, 'root.0');
+        s.fill(bx + 1, by + 1, bw - 2, bh - 2, 'root.1');
+        s.fill(bx + 1, by + 1, 2, bh - 2, 'root.4');
+        const tag = cutSmall(overflowTag, 22);
+        s.text(tag, centreX(tag, bx + 3, bw - 4, SMALL), by + 3, 'salt', false, SMALL);
+        s.fill(bx + 3, by + 10, barW, 2, 'root.2');
+      }
     },
   };
 }
@@ -1329,13 +1446,40 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
     }
   }
 
+  // Active Combat Buff / Flask / Aura Strip seated cleanly in the left column below pinned craft / crew / weather.
+  let buffNode: Node | null = null;
+  if (v.buffStrip && (v.buffStrip.badges.length > 0 || v.buffStrip.overflow > 0) && !v.entry) {
+    const leftLaneW = Math.min(126, L(cx - 91) - L(4) - 2);
+    if (leftLaneW >= 58) {
+      const wxOverlapsLeftX = Boolean(
+        weatherNode && weatherNode.x < L(4) + leftLaneW + 2 && weatherNode.x + weatherNode.w > L(4) - 2,
+      );
+      const buffY = pinNode
+        ? pinNode.y + pinNode.h + 2
+        : Math.max(
+            lowY,
+            crewNode ? crewNode.y + crewNode.h + 4 : lowY,
+            wxOverlapsLeftX && weatherNode ? weatherNode.y + weatherNode.h + 2 : 0,
+          );
+      const cand = buffStripNode(L(4), buffY, leftLaneW, v.buffStrip, ui.t);
+      if (cand && buffY + cand.h <= H - 56) {
+        buffNode = cand;
+        out.push(buffNode);
+      }
+    }
+  }
+
   // Chat is laid out before the band under the readout, which keeps clear of its column.
   let chatNode: Node | null = null;
   if (v.chat?.length) {
     const wxBottom = weatherNode && weatherNode.x === L(4) ? weatherNode.y + weatherNode.h + 2 : 0;
     const pinBottom = pinNode ? pinNode.y + pinNode.h + 2 : 0;
-    const top = Math.max(showCrew ? lowY + v.crew!.length * CREW_ROW + 1 : 4, wxBottom, pinBottom);
-    chatNode = { ...chat({ x: L(4), bottom: chatBottom(W, H), lines: v.chat, wrap: chatWrap(W), most: Math.floor((chatBottom(W, H) - top) / 10) }), id: 'chat' };
+    const buffBottom = buffNode ? buffNode.y + buffNode.h + 2 : 0;
+    const top = Math.max(showCrew ? lowY + v.crew!.length * CREW_ROW + 1 : 4, wxBottom, pinBottom, buffBottom);
+    const maxRows = Math.floor((chatBottom(W, H) - top) / 10);
+    if (maxRows > 0) {
+      chatNode = { ...chat({ x: L(4), bottom: chatBottom(W, H), lines: v.chat, wrap: chatWrap(W), most: maxRows }), id: 'chat' };
+    }
   }
 
   // The status frames keep the top right corner and the Guide's step stands 2 under their times, whether or not a
