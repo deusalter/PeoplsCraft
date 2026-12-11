@@ -895,6 +895,21 @@ const UI_BOOKS = {
   'jk_sc.boss_frost_p1': [], 'jk_sc.boss_frost_p2': [],
   'jk_sc.boss_void_p1': [], 'jk_sc.boss_void_p2': [],
   'jk_sc.boss_harrier': [], 'jk_sc.boss_seraph': [], 'jk_sc.boss_abyssal': [], 'jk_sc.boss_arbiter': [],
+  bp_tab: [], bp_telemetry_title: [],
+  bp_save: [], bp_equip: [], bp_active: [], bp_clear: [], bp_reset: [],
+  bp_empty_slot: [], bp_empty_hint: [],
+  bp_gp: ['{n}'], bp_dps_label: [], bp_peak_label: [],
+  bp_parries: ['{n}'], bp_staggers: ['{n}'],
+  bp_mastery: ['{name}'], bp_no_mastery: [], bp_shares_head: [],
+  bp_set_badge: ['{n}'], bp_wing_badge: ['{n}'], bp_temper_badge: ['{n}'], bp_relics_count: ['{n}'],
+  'bp_arch.vanguard': [], 'bp_arch.skirmisher': [], 'bp_arch.arcanist': [], 'bp_arch.nightstalker': [],
+  'bp_role.vanguard': [], 'bp_role.skirmisher': [], 'bp_role.arcanist': [], 'bp_role.nightstalker': [],
+  'bp_ch.physical': [], 'bp_ch.ember': [], 'bp_ch.storm': [], 'bp_ch.frost_rift': [],
+  'bp_ch_s.physical': [], 'bp_ch_s.ember': [], 'bp_ch_s.storm': [], 'bp_ch_s.frost_rift': [],
+  bp_no_armor: [], bp_mixed_armor: [], bp_none: [], bp_no_relics: [],
+  bp_badge_empty: [], bp_badge_set: ['{n}'], bp_badge_max: ['{n}'], bp_badge_wing: ['{t}'],
+  bp_badge_echo: ['{t}'], bp_badge_temper: ['{n}'], bp_badge_relics: ['{n}'], bp_badge_ready: [],
+  bp_slot_empty: [], bp_slot_saved: [], bp_save_hint: [], bp_relic_count: ['{n}'], bp_no_extras: [],
 };
 const UI_BOOKS_LONG = new Set(Object.keys(UI_BOOKS).filter((k) => k === 'awk_trigger_how' || /^(awk_h|rxn_desc|boss_u|bty_o|sk_desc|bst_sum|atl_s|ms_d|ms_h|enc_tr|enc_rw|enc_tp|lr_veil|lr_body)\./.test(k)));
 /** Lane crew's words of step 6 (ui-crew.json), and the slots of those that take any. */

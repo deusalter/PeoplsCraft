@@ -42,6 +42,7 @@ export interface LoadoutSpreadWords {
   title: string;
   crewTab: string;
   buildTab: string;
+  presetsTab?: string;
   milestonesTab?: string;
   noWeapon: string;
   noArmor: string;
@@ -76,6 +77,7 @@ export interface LoadoutSpreadView {
   trials: { rows: LoadoutTrialRowView[]; tallyText: string; selectedIdx: number; onTrial(i: number): void };
   words: LoadoutSpreadWords;
   onCrewMode(): void;
+  onPresetsMode?(): void;
   onMilestonesMode?(): void;
 }
 
@@ -140,16 +142,23 @@ export function loadoutPages(v: LoadoutSpreadView): { left: Node[]; right: Node[
   const selRelic = selRelicIdx >= 0 ? relics[selRelicIdx] : null;
 
   // ---- Left Page (126 x 148): Hero Build Overview & Core Combat Stats ----
-  const left: Node[] = v.onMilestonesMode && w.milestonesTab
+  const left: Node[] = v.onMilestonesMode && w.milestonesTab && v.onPresetsMode && w.presetsTab
     ? [
-      smallPill('bld.mode.crew', 0, 0, 38, cutSmall(w.crewTab, 34), false, () => v.onCrewMode()),
-      smallPill('bld.mode.build', 40, 0, 40, cutSmall(w.buildTab, 36), true, () => {}),
-      smallPill('bld.mode.milestones', 82, 0, 44, cutSmall(w.milestonesTab, 40), false, () => v.onMilestonesMode?.()),
+      smallPill('bld.mode.crew', 0, 0, 26, cutSmall(w.crewTab, 22), false, () => v.onCrewMode()),
+      smallPill('bld.mode.build', 28, 0, 27, cutSmall(w.buildTab, 23), true, () => {}),
+      smallPill('bld.mode.presets', 57, 0, 34, cutSmall(w.presetsTab, 30), false, () => v.onPresetsMode?.()),
+      smallPill('bld.mode.milestones', 93, 0, 33, cutSmall(w.milestonesTab, 29), false, () => v.onMilestonesMode?.()),
     ]
-    : [
-      pageHeading({ x: 0, y: 0, w: 88, text: cut(w.title, 88) }),
-      smallPill('bld.mode.crew', 90, 0, 36, w.crewTab, false, () => v.onCrewMode()),
-    ];
+    : v.onMilestonesMode && w.milestonesTab
+      ? [
+        smallPill('bld.mode.crew', 0, 0, 38, cutSmall(w.crewTab, 34), false, () => v.onCrewMode()),
+        smallPill('bld.mode.build', 40, 0, 40, cutSmall(w.buildTab, 36), true, () => {}),
+        smallPill('bld.mode.milestones', 82, 0, 44, cutSmall(w.milestonesTab, 40), false, () => v.onMilestonesMode?.()),
+      ]
+      : [
+        pageHeading({ x: 0, y: 0, w: 88, text: cut(w.title, 88) }),
+        smallPill('bld.mode.crew', 90, 0, 36, w.crewTab, false, () => v.onCrewMode()),
+      ];
 
   // Weapon row (y = 14..32, h = 18)
   const wpn = v.weapon;

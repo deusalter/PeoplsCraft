@@ -50,6 +50,11 @@ import {
   loadoutPages,
 } from './loadout';
 import {
+  BUILD_ARCHETYPE_KEYS,
+  type BuildPresetsSpreadView,
+  buildPresetsPages,
+} from './builds';
+import {
   MILESTONE_GROUP_KEYS,
   MILESTONE_LIST_VISIBLE,
   type MilestonesSpreadView,
@@ -86,6 +91,8 @@ export type { BestiaryView } from './bestiary';
 export type { EncounterGuideView } from './encounters';
 export { JUKEBOX_LIST_VISIBLE, JUKEBOX_REALM_KEYS, jukeboxPhotoPages } from './jukebox';
 export type { JukeboxPhotoView } from './jukebox';
+export { BUILD_ARCHETYPE_KEYS, buildPresetsPages } from './builds';
+export type { BuildPresetsSpreadView } from './builds';
 export type { LoadoutSpreadView } from './loadout';
 export { LORE_CATEGORY_KEYS, LORE_LIST_VISIBLE, loreCodexPages } from './lore';
 export type { LoreCodexView } from './lore';
@@ -94,7 +101,7 @@ export type { RecipeCodexView } from './recipes';
 export type { TownRosterSpreadView } from './town';
 export type GuideMode = 'tasks' | 'recipes' | 'bestiary' | 'encounters';
 export type StandingMode = 'standing' | 'town' | 'atlas' | 'studio';
-export type CrewMode = 'crew' | 'build' | 'milestones' | 'lore';
+export type CrewMode = 'crew' | 'build' | 'presets' | 'milestones' | 'lore';
 
 export type JournalSection = 'guide' | 'awakening' | 'asked' | 'standing' | 'crew';
 export const SECTIONS: JournalSection[] = ['guide', 'awakening', 'asked', 'standing', 'crew'];
@@ -223,10 +230,11 @@ export interface JournalView {
   atlas?: AtlasSpreadView;
   jukebox?: JukeboxPhotoView;
   crew: CrewPageView[]; member: number;
-  /** Crew sub-mode: crew roster, Hero Build, Progression Milestones, or Lore Codex spread. */
+  /** Crew sub-mode: crew roster, Hero Build, Build Presets & Combat Telemetry, Progression Milestones, or Lore Codex spread. */
   crewMode?: CrewMode;
   onCrewMode?(mode: CrewMode): void;
   loadout?: LoadoutSpreadView;
+  buildPresets?: BuildPresetsSpreadView;
   milestones?: MilestonesSpreadView;
   lore?: LoreCodexView;
   onSection(s: JournalSection): void;
@@ -759,6 +767,7 @@ const WORN_SLOTS: SilhouetteName[] = ['head', 'body', 'legs', 'trinket', 'trinke
 
 function crewPages(v: JournalView): { left: Node[]; right: Node[] } {
   if (v.crewMode === 'build' && v.loadout) return loadoutPages(v.loadout);
+  if (v.crewMode === 'presets' && v.buildPresets) return buildPresetsPages(v.buildPresets);
   if (v.crewMode === 'milestones' && v.milestones) return milestonesPages(v.milestones);
   if (v.crewMode === 'lore' && v.lore) return loreCodexPages(v.lore);
   const w = v.words;
@@ -889,6 +898,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
   const inAtlas = sec === 'standing' && v.standingMode === 'atlas' && !!v.atlas;
   const inStudio = sec === 'standing' && v.standingMode === 'studio' && !!v.jukebox;
   const inLoadout = sec === 'crew' && v.crewMode === 'build' && !!v.loadout;
+  const inPresets = sec === 'crew' && v.crewMode === 'presets' && !!v.buildPresets;
   const inMilestones = sec === 'crew' && v.crewMode === 'milestones' && !!v.milestones;
   const inLore = sec === 'crew' && v.crewMode === 'lore' && !!v.lore;
 
@@ -899,6 +909,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     : inAtlas ? v.atlas!.rows.length
     : inStudio ? v.jukebox!.rows.length
     : inLoadout ? v.loadout!.trials.rows.length
+    : inPresets ? v.buildPresets!.slots.length
     : inMilestones ? v.milestones!.rows.length
     : inLore ? (v.lore!.activeCategory === 'ledger' ? 0 : v.lore!.entries.length)
     : sec === 'guide' ? v.chapters[v.chapter].steps.length
@@ -912,6 +923,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     : inAtlas ? v.atlas!.rowIdx
     : inStudio ? v.jukebox!.rowIdx
     : inLoadout ? v.loadout!.trials.selectedIdx
+    : inPresets ? Math.max(0, v.buildPresets!.slots.findIndex((s) => s.id === v.buildPresets!.selectedSlotId))
     : inMilestones ? v.milestones!.rowIdx
     : inLore ? v.lore!.rowIdx
     : sec === 'guide' ? v.step
@@ -976,6 +988,15 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     on: {
       key: (e: KeyEv) => {
         if (v.onClose && (e.key === 'Escape' || e.key === 'g' || e.key === 'G')) { v.onClose(); return true; }
+        if (inPresets && e.key >= '1' && e.key <= '4') {
+          const slotId = BUILD_ARCHETYPE_KEYS[Number(e.key) - 1];
+          if (slotId) {
+            ui.cue('page');
+            v.buildPresets!.onSelectSlot(slotId);
+            ui.focusOn(`bp.slot.${slotId}`, true);
+            return true;
+          }
+        }
         if (inLore && e.key >= '1' && e.key <= '4') {
           const cat = LORE_CATEGORY_KEYS[Number(e.key) - 1];
           if (cat) {
@@ -1101,6 +1122,12 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
           } else if (inLoadout) {
             v.loadout!.trials.onTrial(j);
             ui.focusOn(`bld.trial.${j}`, true);
+          } else if (inPresets) {
+            const slot = v.buildPresets!.slots[j];
+            if (slot) {
+              v.buildPresets!.onSelectSlot(slot.id);
+              ui.focusOn(`bp.slot.${slot.id}`, true);
+            }
           } else if (inMilestones) {
             const curScroll = v.milestones!.scroll;
             const nextScroll = j < curScroll ? j : j >= curScroll + MILESTONE_LIST_VISIBLE ? j - MILESTONE_LIST_VISIBLE + 1 : curScroll;
