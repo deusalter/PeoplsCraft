@@ -391,7 +391,10 @@ export class Game {
     this.gauntletTrimMesh = new THREE.Mesh(buildSculptedGauntletTrimGeo(), new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, toneMapped: false }));
     this.gauntletTrimMesh.position.set(0, 0, -0.015); this.gauntletTrimMesh.visible = false; this.gauntletTrimMesh.frustumCulled = false;
     this.handGroup.add(this.armMesh, this.gauntletMesh, this.gauntletTrimMesh, this.itemMesh, this.temperAura.group);
-    this.leftHandGroup.add(this.leftArmMesh, this.offhandView.group); this.leftHandGroup.visible = false;
+    this.leftHandGroup.add(this.leftArmMesh, this.offhandView.group);
+    this.leftHandGroup.position.set(-0.44, -0.36, -0.58);
+    this.leftHandGroup.rotation.set(0.28, -0.24, 0.18);
+    this.leftHandGroup.visible = false;
     this.gfx.handScene.add(this.handGroup, this.leftHandGroup);
 
     this.loading = loadingMenu();
@@ -1235,10 +1238,14 @@ export class Game {
         }
       }
     }
+    this.offhandView.setElement(this.activeSkill ? (elementOfSkill(this.activeSkill) ?? '') : '');
+    this.offhandView.setConcertoReady(this.concerto >= 100);
+    this.offhandView.update(dt, this.time);
     this.handAnim.update({
       dt, time: this.time, key, def: d, isCube: cube,
       yaw: p.yaw, pitch: p.pitch, vy: p.vy, onGround: p.onGround, flying: p.flying, inWater: p.inWater,
       sprinting: p.sprinting, sneaking: p.sneaking, stride: p.stride, bobPhase: p.bobPhase, dip: p.dip,
+      forceLeft: this.offhandView.isActive,
     }, this.handGroup, this.leftHandGroup, this.itemMesh);
     // Keep sculpted 3D weapons, grimoires, and lances in their upright RPG stance (HandAnimator rolls
     // handGroup sideways by ~-1.12..-1.52 rad for flat 2D extruded icons and rewrites itemMesh.rotation.z on staff casts).
@@ -1281,10 +1288,6 @@ export class Game {
     }
     this.temperAura.setLevel(h?.t ?? 0);
     this.temperAura.update(dt, this.time);
-    this.offhandView.setElement(this.activeSkill ? (elementOfSkill(this.activeSkill) ?? '') : '');
-    this.offhandView.setConcertoReady(this.concerto >= 100);
-    this.offhandView.update(dt, this.time);
-    if (this.offhandView.isActive) this.leftHandGroup.visible = true;
     const l = this.world.getLight(Math.floor(p.x), Math.floor(p.y + p.eye), Math.floor(p.z));
     const glow = key ? this.models.glowColor(key) : null;
     const em = glow ? Math.min(0.85, glow.strength * 0.48) : d?.block !== undefined && BLOCKS[d.block].emissive > 100 ? 0.5 : 0;

@@ -80,7 +80,7 @@ export function handleMove(sim: Sim, p: SimPlayer, buf: DataView | ArrayBuffer):
   if ((m.flags & MV_PARRY) !== 0 && tick >= p.parryCdTick) {
     const held = p.inv.held(), wpn = held ? item(held.k).weapon : undefined;
     if (!wpn || wpn.style === 'melee') {
-      p.parryTick = tick + 23;
+      p.parryTick = tick + 23 + st.flasks.parryWindowTicks;
       p.parryCdTick = tick + 66;
     }
   }
@@ -165,7 +165,7 @@ export function handleMove(sim: Sim, p: SimPlayer, buf: DataView | ArrayBuffer):
       } else {
         const drop = Math.min(24, landed), rad = 4.5 + wing.tier * 0.45;
         const held = p.inv.held(), wpn = held ? item(held.k).weapon : undefined;
-        const base = (10 + wing.tier * 5 + (wpn?.style === 'melee' ? wpn.dmg * 0.55 : 3)) * (0.75 + Math.min(18, drop) * 0.045) * st.dmgMult('melee');
+        const base = (10 + wing.tier * 5 + (wpn?.style === 'melee' ? wpn.dmg * 0.55 : 3)) * (0.75 + Math.min(18, drop) * 0.045) * st.dmgMult('melee') * st.flasks.airDmgMul;
         const mobs = realm.mobs;
         for (let i = 0; i < mobs.hi; i++) {
           const q = mobs.list[i];

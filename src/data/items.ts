@@ -144,6 +144,13 @@ add('ironbark', 'Bark Draught', { t: 'flask', a: 0x8a6a3a }, { buff: ['ironbark'
 add('swiftroot', 'Flower Tea', { t: 'flask', a: 0x7fd66b }, { buff: ['swift', 180], stack: 20, rarity: 1 });
 add('recall_stone', 'Recall Stone', { t: 'rune', a: 0x6ab8f6, b: 0x8a8e96 }, { stack: 1, rarity: 2, use: 'recall' });
 add('seam_elixir', 'Seam Elixir', { t: 'flask', a: 0x5ab8ff, b: 0xc07bff }, { buff: ['awakened', 240], stack: 20, rarity: 4 });
+// 6 craftable endgame boss-prep combat flasks
+add('flask_resonance', 'Resonance Draught', { t: 'flask', a: 0xc07bff, b: 0x6ce8ff }, { buff: ['flask_resonance', 180], stack: 20, rarity: 4 });
+add('flask_gale', 'Gale-Wing Tonic', { t: 'flask', a: 0x6ce8ff, b: 0xe6f8ff }, { buff: ['flask_gale', 180], stack: 20, rarity: 3 });
+add('flask_aegis', 'Aegis Ironflask', { t: 'flask', a: 0xffc85a, b: 0x9aa4b8 }, { buff: ['flask_aegis', 180], stack: 20, rarity: 4 });
+add('flask_crit', 'Crit-Edge Elixir', { t: 'flask', a: 0xff4c78, b: 0xffd27a }, { buff: ['flask_crit', 180], stack: 20, rarity: 4 });
+add('flask_starlight', 'Starlight Flask', { t: 'flask', a: 0x5ab8ff, b: 0xffe27a }, { buff: ['flask_starlight', 180], stack: 20, rarity: 5 });
+add('flask_voidward', 'Void-Ward Draught', { t: 'flask', a: 0x7a3ad0, b: 0xff5ce0 }, { buff: ['flask_voidward', 180], stack: 20, rarity: 5 });
 add('warband_horn', 'Warband Horn', { t: 'whistle', a: 0xff8a2a, b: 0xf4cb3a, c: 0xffe06a }, { stack: 1, rarity: 4, use: 'warband' });
 add('sentry_totem_rod', 'Sentry Totem Rod', { t: 'totem', a: 0x6ce8ff, b: 0x4fe6e0, c: 0xffe27a }, { stack: 1, rarity: 3, use: 'sentry' });
 // ammo

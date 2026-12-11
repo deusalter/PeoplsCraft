@@ -434,7 +434,7 @@ export function talk(sim: Sim, p: SimPlayer, mobId: number): boolean {
 export function consume(sim: Sim, p: SimPlayer, slot: number): number {
   const inv = p.inv, st = p.stats, b = p.body, it = inv.slots[slot], d = it ? item(it.k) : null;
   if (!it || !d) return 0;
-  const [dx, , dz] = dirOf(p), arm = st.mana;
+  const [dx, , dz] = dirOf(p), arm = st.mana, prevMaxHp = st.maxHp;
   if (d.heal && !d.food) { if (st.salveCd > 0) return 1; st.salveCd = 9; }
   else if (d.food && st.hunger >= 20 && !d.heal && !d.restoreMana) return 0;
   if (d.food) { st.hunger = Math.min(20, st.hunger + d.food); if (d.food >= 8) st.buffs.set('fed', 120); }
@@ -445,6 +445,7 @@ export function consume(sim: Sim, p: SimPlayer, slot: number): number {
   drank(sim, p, it.k, arm);
   if (--it.n <= 0) inv.slots[slot] = null;
   inv.touch(); st.recompute(inv);
+  if (d.buff && st.maxHp > prevMaxHp) st.hp = Math.min(st.maxHp, st.hp + (st.maxHp - prevMaxHp));
   sim.sink.emit({ dim: p.dim, x: b.x, y: b.y, z: b.z, r: 40, not: p.slot }, ['s', d.food ? 'eat' : 'drink', 1, 1, b.x, b.y + b.eye, b.z]);
   return 2;
 }
@@ -463,9 +464,10 @@ export function attack(sim: Sim, p: SimPlayer, mobId: number, dx: number, dz: nu
   const isEmberOrAerial = el === 'ember' || !p.grounded || p.gliding;
   const crit = sim.rnd() < st.d.crit + (wev?.critChanceBonus ?? 0);
   const def = it ? item(it.k) : null;
-  const critMul = crit ? 2 * (wev?.critDmgMult ?? 1) : 1;
+  const critMul = crit ? 2 * (wev?.critDmgMult ?? 1) * st.flasks.critDmgMul : 1;
   const emberAirMul = isEmberOrAerial && wev ? wev.emberDmgMult : 1;
-  const dmg = (wpn?.dmg ?? 2) * st.dmgMult('melee') * critMul * emberAirMul * (finisher ? 1.25 : 1) * (0.92 + sim.rnd() * 0.16) * skillMult(p, m);
+  const airFlaskMul = !p.grounded || p.gliding ? st.flasks.airDmgMul : 1;
+  const dmg = (wpn?.dmg ?? 2) * st.dmgMult('melee') * critMul * emberAirMul * airFlaskMul * (finisher ? 1.25 : 1) * (0.92 + sim.rnd() * 0.16) * skillMult(p, m);
   const knock = (wpn?.knock ?? 3) * (finisher ? 1.35 : 1);
   meleeBlow(sim, p, m);
   const harm = weaponHarm(def), tool = def?.tool?.kind ?? null;
@@ -557,7 +559,7 @@ export function attack(sim: Sim, p: SimPlayer, mobId: number, dx: number, dz: nu
   if (el && m.active) applyElementalMark(sim, p, m, el, dmg);
   if (wev && m.active) applyWorldEventHit(sim, p, m, dmg, crit, isEmberOrAerial);
   gainConcerto(sim, p, finisher ? 22 : 14);
-  const resMul = (1 + awakeningBonusesOf(p).resRate) * (wev?.resonanceGainMult ?? 1);
+  const resMul = (1 + awakeningBonusesOf(p).resRate) * (wev?.resonanceGainMult ?? 1) * st.flasks.resGainMul;
   const rg = gainResonance(p.resCharge, (finisher ? 20 : 12) * resMul);
   p.resCharge = rg.next;
   sim.sink.emit({ p: p.slot }, ['res', p.resCharge]);
@@ -584,7 +586,7 @@ export function fire(sim: Sim, p: SimPlayer, ox: number, oy: number, oz: number,
   const crit = sim.rnd() < st.d.crit + (wev?.critChanceBonus ?? 0), others = { dim: p.dim, x: b.x, y: b.y, z: b.z, r: 40, not: p.slot };
   const arch = archetypeOf(it?.k);
   const wpnEl = it ? elementOfWeapon(it.k) : null;
-  const wevShotMul = (crit ? (wev?.critDmgMult ?? 1) : 1) * ((wpnEl === 'ember' || !p.grounded || p.gliding) && wev ? wev.emberDmgMult : 1);
+  const wevShotMul = (crit ? (wev?.critDmgMult ?? 1) * st.flasks.critDmgMul : 1) * ((wpnEl === 'ember' || !p.grounded || p.gliding) && wev ? wev.emberDmgMult : 1) * (!p.grounded || p.gliding ? st.flasks.airDmgMul : 1);
   const pArch = arch || wpnEl ? { bounces: arch?.bounces, bounceMul: arch?.bounceMul, bounceBoom: arch?.bounceBoom, retT: arch?.boomerang, homing: arch?.homing, split: arch?.split, yank: arch?.yank, vortex: arch?.vortex, chain: arch?.chain, el: wpnEl } : undefined;
   if (style === 'ranged') {
     let extra = 0, burn = 0;
@@ -629,7 +631,7 @@ export function fire(sim: Sim, p: SimPlayer, ox: number, oy: number, oz: number,
       }
     }
     sim.sink.emit(others, ['s', 'bow', 1, arch?.boomerang ? 1.35 : 1, ox, oy, oz]);
-    const rg = gainResonance(p.resCharge, 10 * (1 + awakeningBonusesOf(p).resRate) * (wev?.resonanceGainMult ?? 1));
+    const rg = gainResonance(p.resCharge, 10 * (1 + awakeningBonusesOf(p).resRate) * (wev?.resonanceGainMult ?? 1) * st.flasks.resGainMul);
     p.resCharge = rg.next;
     sim.sink.emit({ p: p.slot }, ['res', p.resCharge]);
     if (rg.justReady) sim.sink.emit({ p: p.slot }, ['s', 'ult_ready', 0.9, 1]);
@@ -688,7 +690,7 @@ export function fire(sim: Sim, p: SimPlayer, ox: number, oy: number, oz: number,
     if (m) { m.minionDmg = wpn.dmg; m.owner = p.id; minionFormed(p, m, !mine.some((q) => q.fed)); sim.codex.formed(m); sim.sink.emit({ p: p.slot }, ['s', 'summon', 1, 1]); w.burst(BURST.puff, m.x, m.y + 0.3, m.z, 14, m.def.parts[0].c); }
   }
   p.swingSeq++;
-  const rgM = gainResonance(p.resCharge, 10 * (1 + awakeningBonusesOf(p).resRate) * (wev?.resonanceGainMult ?? 1));
+  const rgM = gainResonance(p.resCharge, 10 * (1 + awakeningBonusesOf(p).resRate) * (wev?.resonanceGainMult ?? 1) * st.flasks.resGainMul);
   p.resCharge = rgM.next;
   sim.sink.emit({ p: p.slot }, ['res', p.resCharge]);
   if (rgM.justReady) sim.sink.emit({ p: p.slot }, ['s', 'ult_ready', 0.9, 1]);

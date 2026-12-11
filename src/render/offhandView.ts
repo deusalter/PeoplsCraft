@@ -1106,8 +1106,8 @@ export class OffhandView {
 
         // Snap forward (-Z) and slightly inward (+X, +Y) while staying clear of the center crosshair
         this.parryPivot.position.set(
-          lerp(0.045, 0.132, thrust),
-          lerp(0.044, 0.086, thrust),
+          lerp(0.032, 0.072, thrust),
+          lerp(0.056, 0.092, thrust),
           lerp(-0.165, -0.295, thrust),
         );
         this.parryPivot.rotation.set(
@@ -1128,7 +1128,7 @@ export class OffhandView {
         // Expanding 6-pointed parry shock-halo pops during the first 62% of the flare
         const shockU = clamp(u / 0.62, 0, 1);
         const shockAlpha = shockU < 1 ? (1 - shockU) * (1 - shockU * 0.4) * (this.parryPerfectState ? 0.95 : 0.78) : 0;
-        const shockScale = lerp(0.72, this.parryPerfectState ? 1.88 : 1.52, easeOutExpo(shockU));
+        const shockScale = lerp(0.68, this.parryPerfectState ? 1.34 : 1.14, easeOutExpo(shockU));
         this.parryShockMesh.visible = shockAlpha > 0.015;
         this.parryShockMesh.scale.setScalar(shockScale);
         this.parryShockMesh.rotation.z = -spinZ * 0.8 + shockU * 0.65;
@@ -1168,7 +1168,7 @@ export class OffhandView {
 
       const breath = Math.sin(safeTime * 2.4) * 0.0045;
       const swayX = Math.cos(safeTime * 1.7) * 0.003;
-      this.passivePivot.position.set(0.018 + swayX, 0.042 + breath, -0.145 - parrySympathetic * 0.025);
+      this.passivePivot.position.set(0.018 + swayX, 0.082 + breath, -0.145 - parrySympathetic * 0.025);
       this.passivePivot.rotation.set(
         -0.22 + Math.sin(safeTime * 1.45) * 0.09,
         0.34 + Math.cos(safeTime * 1.2) * 0.08,
@@ -1235,7 +1235,7 @@ export class OffhandView {
 
       this.concertoPivot.position.set(
         0.018,
-        0.042 + Math.sin(safeTime * 2.4 + 0.6) * 0.005,
+        0.082 + Math.sin(safeTime * 2.4 + 0.6) * 0.005,
         -0.145 - parrySympathetic * 0.02,
       );
       this.concertoPivot.rotation.set(

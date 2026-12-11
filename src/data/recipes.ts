@@ -212,6 +212,13 @@ loose('blood_chalice', 1, 'tinker', ['vampire_fang', 1], ['heart_locket', 1], ['
 loose('storm_capacitor', 1, 'tinker', ['storm_plume', 1], ['aether_bar', 3], ['seam_essence', 3], ['mana_crystal', 2]);
 loose('frost_lens', 1, 'runeloom', ['frost_fang', 2], ['lumenite', 2], ['prism_bar', 2], ['glass', 1], ['mana_crystal', 2]);
 loose('seam_heart', 1, 'tinker', ['soul_reliquary', 1], ['seam_essence', 4], ['prism_heart', 1], ['eclipse_bar', 2]);
+// ---- 6 endgame boss-prep combat flasks (<= 9 grid cells each) ----
+loose('flask_resonance', 2, 'runeloom', ['greater_tonic', 1], ['moth_dust', 2], ['lumenite', 1], ['mana_crystal', 2]);
+loose('flask_gale', 2, 'workbench', ['swiftroot', 1], ['feather', 3], ['rift_scale', 1], ['moth_dust', 1]);
+loose('flask_aegis', 2, 'tinker', ['ironbark', 1], ['lumenite', 1], ['umbrite_bar', 1], ['chitin', 2]);
+loose('flask_crit', 2, 'runeloom', ['ember_dust', 2], ['frost_fang', 2], ['shard', 2], ['seam_essence', 1]);
+loose('flask_starlight', 2, 'runeloom', ['greater_tonic', 1], ['star_shard', 2], ['glow_broth', 1], ['aether_bar', 1]);
+loose('flask_voidward', 2, 'tinker', ['greater_salve', 1], ['seam_essence', 2], ['moon_sliver', 2], ['spore_sac', 1]);
 
 // ---- tier gear ----
 const HELM = ['MMM', 'M M'], CHEST = ['M M', 'MMM', 'MMM'], LEGS = ['MMM', 'M M', 'M M'];

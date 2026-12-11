@@ -18,7 +18,7 @@ const DESERTER_MAX_HDR = 1.15;
 const FADE_OUT_DIST = 22;
 const FADE_IN_DIST = 15;
 const NEAR_FOCUS_DIST = 4.5;
-const HEAD_OFFSET_Y = 2.32;
+const HEAD_OFFSET_Y = 2.42;
 
 export type EmoteIconKind =
   | 'compass'

@@ -24,6 +24,7 @@ export interface HandPoseInput {
   stride: number;
   bobPhase: number;
   dip: number;
+  forceLeft?: boolean;
 }
 
 export interface SwingImpulse {
@@ -333,11 +334,15 @@ export class HandAnimator {
           : kind === 'totem' ? 0.75
             : kind === 'bare' && this.swingT > 0 && this.activeBeat === 1 ? 1
               : kind === 'melee' && this.swingT > 0 && this.activeBeat === 2 ? 1
-                : 0;
-    this.leftShow += (wantLeft - this.leftShow) * Math.min(1, dt * (wantLeft > this.leftShow ? 14 : 8));
+                : inp.forceLeft ? 0.94
+                  : 0;
+    const leftSpeed = wantLeft > this.leftShow ? (inp.forceLeft ? 24 : 14) : 8;
+    this.leftShow += (wantLeft - this.leftShow) * Math.min(1, dt * leftSpeed);
 
     if (this.leftShow <= 0.015) {
       leftGrp.visible = false;
+      leftGrp.position.set(-0.44, -0.78, -0.58);
+      leftGrp.rotation.set(0.28, -0.24, 0.18);
     } else {
       leftGrp.visible = true;
       const hideOff = (1 - this.leftShow) * 0.42;

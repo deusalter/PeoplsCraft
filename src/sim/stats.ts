@@ -25,7 +25,46 @@ export const BUFFS: Record<string, { name: string; stats: Stats }> = {
   honed: { name: 'Honed', stats: { melee: 0.12, ranged: 0.12, crit: 0.06 } },
   awakened: { name: 'Awakened', stats: { dmg: 0.15, atkSpeed: 0.12, speed: 0.12, def: 5 } },
   town_aura: { name: 'Hearth Aura', stats: { regen: 0.4 } },
+  flask_resonance: { name: 'Resonant', stats: {} },
+  flask_gale: { name: 'Gale-Wing', stats: { speed: 0.08 } },
+  flask_aegis: { name: 'Iron-Aegis', stats: { def: 14, knockRes: 0.15 } },
+  flask_crit: { name: 'Crit-Edge', stats: { crit: 0.14 } },
+  flask_starlight: { name: 'Starlight', stats: { manaRegen: 3.0 } },
+  flask_voidward: { name: 'Void-Ward', stats: { hp: 25 } },
 };
+
+/** Derived combat multipliers from the 6 endgame boss-prep flasks, recomputed from `buffs`. */
+export interface FlaskBonuses {
+  resGainMul: number;
+  concertoGainMul: number;
+  artDmgMul: number;
+  wingGlideMul: number;
+  airDmgMul: number;
+  dashCdMul: number;
+  dmgTakenMul: number;
+  parryWindowTicks: number;
+  parryCounterMul: number;
+  critDmgMul: number;
+  skillCdRate: number;
+  staminaRegenMul: number;
+  bossVoidMitigation: number;
+}
+
+const defaultFlaskBonuses = (): FlaskBonuses => ({
+  resGainMul: 1,
+  concertoGainMul: 1,
+  artDmgMul: 1,
+  wingGlideMul: 1,
+  airDmgMul: 1,
+  dashCdMul: 1,
+  dmgTakenMul: 1,
+  parryWindowTicks: 0,
+  parryCounterMul: 1,
+  critDmgMul: 1,
+  skillCdRate: 1,
+  staminaRegenMul: 1,
+  bossVoidMitigation: 1,
+});
 
 /** Forty zeros: no rank in any node (docs/rpg/DESIGN.md 1.4). */
 export const SK_NONE = '0'.repeat(40);
@@ -63,6 +102,8 @@ export class PlayerStats {
   awakening: { hp: number; dmg: number; resRate: number; concertoRate: number; crit: number; atkSpeed: number } = { hp: 0, dmg: 0, resRate: 0, concertoRate: 0, crit: 0, atkSpeed: 0 };
   /** Living Town Aura bonuses when near housed townsfolk in the Overworld. */
   townAura: { rank: number; regen: number; stamina: number; craft: number } = { rank: 0, regen: 0, stamina: 0, craft: 0 };
+  /** Combat multipliers granted by active endgame boss-prep flasks. */
+  flasks: FlaskBonuses = defaultFlaskBonuses();
   private regenT = 0; private starveT = 0; private gearRev = -1; private gearSel = -1;
 
   xpNeeded(): number { return Math.floor(30 + this.level * 22 + this.level * this.level * 4); }
@@ -98,7 +139,38 @@ export class PlayerStats {
       if (mb.level > 0) { d.dmg += mb.damageMul; d.crit += mb.critBonus; }
       const gr = grappleOf(h.k); if (gr && (!bestGrapple || gr.tier > bestGrapple.tier)) bestGrapple = gr;
     }
-    this.wing = bestWing; this.dash = bestDash; this.grapple = bestGrapple;
+    const hasRes = this.buffs.has('flask_resonance');
+    const hasGale = this.buffs.has('flask_gale');
+    const hasAegis = this.buffs.has('flask_aegis');
+    const hasCrit = this.buffs.has('flask_crit');
+    const hasStar = this.buffs.has('flask_starlight');
+    const hasVoid = this.buffs.has('flask_voidward');
+    this.flasks = {
+      resGainMul: hasRes ? 1.3 : 1,
+      concertoGainMul: hasRes ? 1.3 : 1,
+      artDmgMul: hasRes ? 1.12 : 1,
+      wingGlideMul: hasGale ? 1.22 : 1,
+      airDmgMul: hasGale ? 1.18 : 1,
+      dashCdMul: hasGale ? 0.75 : 1,
+      dmgTakenMul: hasAegis ? 0.88 : 1,
+      parryWindowTicks: hasAegis ? 8 : 0,
+      parryCounterMul: hasAegis ? 1.35 : 1,
+      critDmgMul: hasCrit ? 1.25 : 1,
+      skillCdRate: hasStar ? 1.35 : 1,
+      staminaRegenMul: hasStar ? 1.35 : 1,
+      bossVoidMitigation: hasVoid ? 0.75 : 1,
+    };
+    this.wing = bestWing && hasGale
+      ? {
+          ...bestWing,
+          ascent: +(bestWing.ascent * 1.22).toFixed(3),
+          maxVy: +(bestWing.maxVy * 1.22).toFixed(3),
+          glideVy: +(bestWing.glideVy / 1.22).toFixed(3),
+          horizMul: +(bestWing.horizMul * 1.22).toFixed(3),
+        }
+      : bestWing;
+    this.dash = bestDash && hasGale ? { ...bestDash, cd: +(bestDash.cd * 0.75).toFixed(3) } : bestDash;
+    this.grapple = bestGrapple;
     this.lifesteal = seen.has('vampire_fang');
     this.frenzy = seen.has('berserk_heart');
     for (const k of this.buffs.keys()) add(BUFFS[k]?.stats);
@@ -140,9 +212,9 @@ export class PlayerStats {
     if (this.frenzy && (this.hp <= this.maxHp * 0.5) !== this.frenzyOn) changed = true;
     if (changed) this.recompute(inv);
     this.lastThrowT += dt;
-    this.mana = Math.min(this.maxMana, this.mana + (2.2 + this.attr.arc * 0.12 + this.d.manaRegen) * manaMul(this) * dt);
+    this.mana = Math.min(this.maxMana, this.mana + (2.2 + this.attr.arc * 0.12 + this.d.manaRegen) * manaMul(this) * this.flasks.staminaRegenMul * dt);
     // hunger: a slow baseline plus exhaustion from effort
-    const exhMul = 1 - Math.min(0.5, this.townAura.stamina);
+    const exhMul = (1 - Math.min(0.5, this.townAura.stamina)) / this.flasks.staminaRegenMul;
     this.exhaustion += dt * (sprinting ? 0.055 : 0.014) * exhMul;
     if (this.exhaustion >= 1) { this.exhaustion -= 1; this.hunger = Math.max(0, this.hunger - 1); }
     this.regenT += dt;

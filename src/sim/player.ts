@@ -162,6 +162,21 @@ export function gainXp(sim: Sim, p: SimPlayer, n: number): void {
   sim.sink.emit({ p: p.slot }, ['s', 'levelup', 1, 1]);
 }
 
+const VOID_RIFT_MOBS = new Set(['moonspawn', 'rift_ray', 'shardling', 'aether_wisp', 'elder_ray', 'elder_shard']);
+function isBossOrVoidRift(sim: Sim, p: SimPlayer, from: Mob | null, cause: string, kind: HarmKind): boolean {
+  if (p.dim === 2 || kind === 'loose' || cause === 'void') return true;
+  if (from) {
+    if (from.boss || from.def.boss || from.def.elder || VOID_RIFT_MOBS.has(from.def.key)) return true;
+    const id = from.id;
+    if (sim.voidBoss?.mobId === id || sim.solar?.mobId === id || sim.frostBoss?.mobId === id || sim.tempest?.mobId === id || sim.moonsword?.mobId === id) return true;
+    return false;
+  }
+  if (cause === SHOT) {
+    return !!(sim.realms[p.dim].mobs.boss() || sim.voidBoss?.dim === p.dim || sim.solar?.dim === p.dim || sim.frostBoss?.dim === p.dim || sim.tempest?.dim === p.dim || sim.moonsword?.dim === p.dim);
+  }
+  return false;
+}
+
 /** Damage from something at (fx, fz). `from` is the creature that dealt it, when thorns should answer. `kind`: the kind
  *  of harm (docs/rpg/DESIGN.md 2.2.3): fire and loosening count half the armour and leave the player burning or
  *  loosened 3 s; fall and sun count none. */
@@ -172,8 +187,8 @@ export function hurtPlayer(sim: Sim, p: SimPlayer, dmg: number, fx: number, fz: 
   // Server-verified timed melee parry negates the blow, restores Arm, and reflects 150% counter-damage + stagger
   if (sim.tick <= p.parryTick && kind !== 'fall' && kind !== 'sun') {
     p.parryTick = -1e9;
-    st.mana = Math.min(st.maxMana, st.mana + st.maxMana * 0.25);
-    const rg = gainResonance(p.resCharge, 28);
+    st.mana = Math.min(st.maxMana, st.mana + st.maxMana * 0.25 * st.flasks.parryCounterMul);
+    const rg = gainResonance(p.resCharge, 28 * st.flasks.resGainMul);
     p.resCharge = rg.next;
     sim.sink.emit({ p: p.slot }, ['res', p.resCharge]);
     if (rg.justReady) sim.sink.emit({ p: p.slot }, ['s', 'ult_ready', 0.9, 1]);
@@ -184,7 +199,7 @@ export function hurtPlayer(sim: Sim, p: SimPlayer, dmg: number, fx: number, fz: 
     realm.sound('parry_clang', 0.95, 1.1, b.x, b.y + 1.1, b.z);
     sim.sink.emit({ p: p.slot }, ['k', 0.26]);
     if (from && from.active) {
-      realm.mobs.hurt(from, Math.max(12, dmg * 1.5), from.x - b.x || 0.1, from.z - b.z, 10, true, p, null, 'weight');
+      realm.mobs.hurt(from, Math.max(12, dmg * 1.5 * st.flasks.parryCounterMul), from.x - b.x || 0.1, from.z - b.z, 10, true, p, null, 'weight');
     }
     // Eclipse Duelist Hero Set: timed parry unleashes a crimson slash wave + bonus Resonance
     const dp = activeSetProc(st.sets);
@@ -219,7 +234,9 @@ export function hurtPlayer(sim: Sim, p: SimPlayer, dmg: number, fx: number, fz: 
   const none = kind === 'fall' || kind === 'sun', half = kind === 'fire' || kind === 'loose';
   // docs/rpg/DESIGN.md 1.6: Brace and At the sitter cut the blow and its knock before armour
   const shroudMul = none ? 1 : auroraShroudDamageMul(p);
-  const took = st.damage(dmg * takenMul(sim, p) * shroudMul, sim.rnd, none, (half ? 0.5 : 1) * looseDef(p));
+  const aegisMul = none ? 1 : st.flasks.dmgTakenMul;
+  const voidMul = !none && isBossOrVoidRift(sim, p, from, cause, kind) ? st.flasks.bossVoidMitigation : 1;
+  const took = st.damage(dmg * takenMul(sim, p) * shroudMul * aegisMul * voidMul, sim.rnd, none, (half ? 0.5 : 1) * looseDef(p));
   knock *= knockMul(sim, p);
   if (took === 0) return 0;
   if (took < 0) { sim.realms[p.dim].floater(b.x, b.y + 2, b.z, tx('hud:dodged'), '#9ad0ff', false); return 0; }
@@ -327,7 +344,7 @@ export function tickPlayer(sim: Sim, p: SimPlayer, dt: number): void {
   }
   if (b.y < (p.dim === 2 ? 20 : -16) && !st.dead) {
     if (p.dim === 2 && !p.modes.creative) {
-      st.hurtT = 0; hit(st.damage(st.maxHp * 0.35, rnd, true), 'void', 'fall');
+      st.hurtT = 0; hit(st.damage(st.maxHp * 0.35 * st.flasks.bossVoidMitigation, rnd, true), 'void', 'fall');
       if (st.dead) onDeath(sim, p, 'void'); else { b.teleport(p.safe[0], p.safe[1] + 0.2, p.safe[2]); sendTp(sim, p, false); sim.sink.emit({ p: p.slot }, ['t', tx('toast:last_footing'), '#c8d0ff']); sim.codex.footing(); }
     } else { b.teleport(b.x, 220, b.z); sendTp(sim, p, false); }
   }

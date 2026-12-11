@@ -526,7 +526,7 @@ export function applyElementalMark(
 
   // Reward Concerto Swap (+14) and Resonance Ult (+10), scaled by Awakening rate bonuses
   gainConcerto(sim, p, REACTION_CONCERTO_GAIN);
-  const resBonus = 1 + awakeningBonusesOf(p).resRate;
+  const resBonus = (1 + awakeningBonusesOf(p).resRate) * p.stats.flasks.resGainMul;
   const rg = gainResonance(p.resCharge, REACTION_RESONANCE_GAIN * resBonus);
   p.resCharge = rg.next;
   p.statsDirty = true;
@@ -569,7 +569,7 @@ export function gainConcerto(sim: Sim, p: SimPlayer, amount: number): number {
   const st = getConcerto(p);
   seedHeldWeapon(p, st);
   const prev = st.charge;
-  const scaled = amount > 0 ? amount * (1 + awakeningBonusesOf(p).concertoRate) : amount;
+  const scaled = amount > 0 ? amount * (1 + awakeningBonusesOf(p).concertoRate) * p.stats.flasks.concertoGainMul : amount;
   const next = Math.max(0, Math.min(CONCERTO_MAX, prev + scaled));
   st.charge = next;
   syncConcertoHud(sim, p, st, false);

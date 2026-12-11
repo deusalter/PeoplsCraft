@@ -440,8 +440,8 @@ export class TemperAuraView {
     // (grip center sits at (0, -0.026, -0.1575); blade extends upward & slightly forward along -Z).
     // Compact radii keep the entire aura hugging the weapon silhouette, far clear of the crosshair.
     this.auraAnchor.name = 'temper_aura_anchor';
-    this.auraAnchor.position.set(0, 0.065, -0.192);
-    this.auraAnchor.rotation.set(-0.24, 0, 0);
+    this.auraAnchor.position.set(0.068, 0.068, -0.192);
+    this.auraAnchor.rotation.set(-0.22, 0.06, -0.28);
     this.auraAnchor.frustumCulled = false;
     this.group.add(this.auraAnchor);
 

@@ -283,7 +283,8 @@ function skillPower(p: SimPlayer, skill: ActiveSkillDef): number {
   const tierBase = TIER_POWER[skill.tier] ?? 24;
   const lvlMul = 1 + Math.min(0.6, Math.max(0, p.stats.level - 1) * 0.03);
   const dmgMul = Math.max(0.5, 1 + (p.stats.d.dmg ?? 0));
-  return tierBase * lvlMul * dmgMul;
+  const airMul = !p.grounded || p.gliding ? p.stats.flasks.airDmgMul : 1;
+  return tierBase * lvlMul * dmgMul * p.stats.flasks.artDmgMul * airMul;
 }
 
 /** Normalize look direction, falling back to player body yaw/pitch when zero-length. */
@@ -2099,7 +2100,7 @@ export function tickActiveSkills(sim: Sim, dt: number): void {
   for (const p of sim.players.values()) {
     const st = playerSkills.get(p);
     if (!st) continue;
-    if (st.cd > 0) st.cd = Math.max(0, st.cd - dt);
+    if (st.cd > 0) st.cd = Math.max(0, st.cd - dt * p.stats.flasks.skillCdRate);
     if (st.aegisT > 0) st.aegisT = Math.max(0, st.aegisT - dt);
     if (st.shroudT > 0) st.shroudT = Math.max(0, st.shroudT - dt);
     if (st.mirrorT > 0) st.mirrorT = Math.max(0, st.mirrorT - dt);
@@ -2531,7 +2532,7 @@ export function tickActiveSkills(sim: Sim, dt: number): void {
             if (m.active) applyState(realm, m, MS_LOOSE, MOB_LOOSE_S, { by: owner });
           }
           if (owner && !owner.stats.dead) {
-            const rg = gainResonance(owner.resCharge, 3);
+            const rg = gainResonance(owner.resCharge, 3 * owner.stats.flasks.resGainMul);
             owner.resCharge = rg.next;
             sim.sink.emit({ p: owner.slot }, ['res', owner.resCharge]);
             if (rg.justReady) sim.sink.emit({ p: owner.slot }, ['s', 'ult_ready', 0.9, 1]);
@@ -2788,7 +2789,7 @@ export function tickActiveSkills(sim: Sim, dt: number): void {
           }
           hurtSkillMob(sim, realm, owner, target, u.power * 0.85, vx || 0.1, vz, 3, true, 'edge', u.kind);
           if (target.active) applyState(realm, target, MS_LOOSE, MOB_LOOSE_S, { by: owner });
-          const rg = gainResonance(owner.resCharge, 4);
+          const rg = gainResonance(owner.resCharge, 4 * owner.stats.flasks.resGainMul);
           owner.resCharge = rg.next;
           sim.sink.emit({ p: owner.slot }, ['res', owner.resCharge]);
           if (rg.justReady) sim.sink.emit({ p: owner.slot }, ['s', 'ult_ready', 0.9, 1]);

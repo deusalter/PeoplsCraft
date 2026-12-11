@@ -414,7 +414,7 @@ export function triggerHeavyArt(
   if (!p.modes.creative) st.mana = Math.max(0, st.mana - art.mana);
   setHeavyCd(p, art.cd);
   p.swingSeq++;
-  const rg = gainResonance(p.resCharge, art.resGain * (1 + awakeningBonusesOf(p).resRate));
+  const rg = gainResonance(p.resCharge, art.resGain * (1 + awakeningBonusesOf(p).resRate) * st.flasks.resGainMul);
   p.resCharge = rg.next;
   p.statsDirty = true;
   sim.sink.emit({ p: p.slot }, ['res', p.resCharge]);
@@ -426,7 +426,8 @@ export function triggerHeavyArt(
   const mobs = realm.mobs;
   const b = p.body;
   const style: Style = wpn.style;
-  const baseDmg = Math.max(10, wpn.dmg * st.dmgMult(style));
+  const airMul = !p.grounded || p.gliding ? st.flasks.airDmgMul : 1;
+  const baseDmg = Math.max(10, wpn.dmg * st.dmgMult(style) * st.flasks.artDmgMul * airMul);
   const [nx, ny, nz, hx, hz] = normLook(p, dx, dy, dz);
 
   let vfxX = b.x, vfxY = b.y + 1.0, vfxZ = b.z;
