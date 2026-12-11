@@ -442,8 +442,8 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
     b.burnTick -= dt;
     if (b.burnTick <= 0) {
       b.burnTick = 0.55;
-      const burnDmg = (m.def.key === 'b_arbiter' ? 32 : 24) * dmgMul;
-      const burnKind: HarmKind = m.def.key === 'b_arbiter' ? 'fire' : 'loose';
+      const burnDmg = (m.def.key === 'b_arbiter' ? 32 : m.def.key === 'b_sovereign' ? 22 : 24) * dmgMul;
+      const burnKind: HarmKind = m.def.key === 'b_arbiter' || m.def.key === 'b_sovereign' ? 'fire' : 'loose';
       for (const q of TG) {
         if (!m.active) break;
         const qb = q.body;
@@ -545,6 +545,7 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
         const dashes = a.dashes ?? 1, dash = b.step > 0 ? Math.floor((b.step - 1) / 2) : 0, wu = dash === 0 ? a.windup : 0.32;
         const isHart = m.def.key === 'b_hart', isAbyssal = m.def.key === 'b_abyssal', isScytheDash = isHart || isAbyssal;
         const isRegent = m.def.key === 'b_regent', isHarrier = m.def.key === 'b_harrier', isFlyDive = isRegent || isHarrier;
+        const isBurrow = spec.move === 'burrow';
         const isBlitz = isScytheDash || isFlyDive;
         const dashSpd = isRegent ? Math.max(36, a.speed) : a.speed;
         const fLen = Math.hypot(b.ax, b.az) || 1;
@@ -578,6 +579,14 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
             }
             const hLen = Math.hypot(b.ax, b.az) || 1;
             vx = -(b.ax / hLen) * 3.5; vz = -(b.az / hLen) * 3.5; vy = 10;
+          } else if (isBurrow) {
+            if (track) {
+              const nx = dx / (dist || 1), nz = dz / (dist || 1);
+              b.ax = nx; b.ay = 0; b.az = nz;
+            }
+            const gy = groundY(w, m.x, m.z, p.y + 8);
+            vx = -b.ax * (dash === 0 ? 3 : 3.5); vz = -b.az * (dash === 0 ? 3 : 3.5); vy = (gy + 0.1 - m.y) * 6;
+            b.openT = 0.65; b.fxm |= FXM.weaveDust;
           } else {
             if (track) aim();
             vx = -b.ax * (dash === 0 ? 2 : 2.5); vz = -b.az * (dash === 0 ? 2 : 2.5);
@@ -601,6 +610,10 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
               vx = (b.ax / hl) * dashSpd; vz = (b.az / hl) * dashSpd;
               vy = Math.max(0, (gy + 2.8 - m.y) * 8);
             } else { vx = b.ax * dashSpd; vz = b.az * dashSpd; vy = b.ay * dashSpd; }
+          } else if (isBurrow) {
+            const gy = groundY(w, m.x, m.z, p.y + 8);
+            vx = b.ax * dashSpd; vz = b.az * dashSpd; vy = (gy + 0.1 - m.y) * 8;
+            b.fxm |= FXM.weaveDust;
           } else {
             vx = b.ax * dashSpd; vz = b.az * dashSpd; vy = spec.move === 'walk' ? 0 : b.ay * dashSpd;
           }
@@ -630,10 +643,11 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
           for (const q of TG) { if (!m.active) break; const qx = q.body.x - m.x, qy = q.body.y + 0.9 - (m.y + m.h * 0.5), qz = q.body.z - m.z; if (Math.abs(qx) < m.hw + 0.7 && Math.abs(qz) < m.hw + 0.7 && Math.abs(qy) < m.h * 0.5 + 1.2) strike(realm, m, q, a.dmg * dmgMul, 9); }
           b.fxm |= FXM.chargeDust;
         } else if (dash + 1 < dashes) {
-          b.step = (dash + 1) * 2 + 1; b.t = 0; b.openT = 0;
-          if (isHart) {
+          b.step = (dash + 1) * 2 + 1; b.t = 0; b.openT = isBurrow ? 0.65 : 0;
+          if (isHart || isBurrow) {
             const nx = dx / (dist || 1), nz = dz / (dist || 1);
-            b.ax = nx; b.ay = 0; b.az = nz; b.lx = p.x + nx * 9.5; b.lz = p.z + nz * 9.5;
+            b.ax = nx; b.ay = 0; b.az = nz;
+            if (isHart) { b.lx = p.x + nx * 9.5; b.lz = p.z + nz * 9.5; }
           } else {
             aim();
             if (isAbyssal || isFlyDive) { const nx = dx / (dist || 1), nz = dz / (dist || 1); b.lx = p.x + nx * (isFlyDive ? 10 : 9.5); b.lz = p.z + nz * (isFlyDive ? 10 : 9.5); }
@@ -641,8 +655,12 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
           telegraph();
           vx = -b.ax * 2.5; vz = -b.az * 2.5;
           if (isFlyDive) vy = 10;
+          else if (isBurrow) { vy = (groundY(w, m.x, m.z, p.y + 8) + 0.1 - m.y) * 6; b.fxm |= FXM.weaveDust; }
           realm.sound('growl', 1, 0.55 + (dash + 1) * 0.1, m.x, m.y, m.z);
-        } else { b.openT = 0; end(dashes >= 2 ? 0.28 : 0); }
+        } else {
+          b.openT = isBurrow ? 0.3 : 0;
+          end(m.def.key === 'b_colossus' ? (dashes >= 2 ? 0.35 : 0.22) : (dashes >= 2 ? 0.32 : 0.14));
+        }
         break;
       }
       case 'slam': {
@@ -731,7 +749,7 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
               const off = (done % 2) * (Math.PI / a.ring[1]);
               for (let i = 0; i < a.ring[1]; i++) { const an = (i / a.ring[1]) * 6.283 + off; shoot(realm, m, a.ring[0], m.x, gy + 0.9, m.z, Math.cos(an), 0, Math.sin(an), a.dmg * 0.7 * dmgMul); }
             }
-          } else if (done >= waves && b.t > b.ay + (waves - 1) * 0.25 + 0.35) end(a.floorBurn ? 0.28 : 0);
+          } else if (done >= waves && b.t > b.ay + (waves - 1) * 0.25 + 0.35) end(m.def.key === 'b_colossus' ? (waves >= 2 ? 0.35 : 0.22) : (a.floorBurn || waves >= 2 ? 0.32 : 0.14));
         }
         break;
       }
@@ -918,7 +936,7 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
             }
           }
           if (rnd() < dt * 9) realm.sound('magic', 0.55, 0.5, m.x, m.y, m.z);
-        } else end(0.28);
+        } else end(beams >= 4 ? 0.36 : 0.28);
         break;
       }
       case 'burrow': {
@@ -973,79 +991,92 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
             sim.sink.emit({ p: pl.slot }, ['k', 0.4]);
           }
           for (const q of TG) if (m.active && Math.abs(q.body.x - m.x) < 1.9 && Math.abs(q.body.z - m.z) < 1.9 && Math.abs(q.body.y - m.y) < 3.2) strike(realm, m, q, a.dmg * dmgMul, 10);
-        } else { b.openT = 0.3; end(); }
+        } else { b.openT = 0.3; end(a.ring ? 0.3 : 0.2); }
         break;
       }
       case 'vortex': {
-        const gy = floorNear(w, m.x, m.z, p.y);
+        const isBurrow = spec.move === 'burrow';
+        const gy = isBurrow ? groundY(w, m.x, m.z, p.y + 10) : floorNear(w, m.x, m.z, p.y);
         b.ay = Math.min(1, a.radius / 24);
-        b.orbit += dt * (b.t < 0.65 ? 2.8 : 4.8);
+        b.orbit += dt * (b.t < 0.65 ? 2.8 : isBurrow ? 5.4 : 4.8);
         b.ax = Math.cos(b.orbit * 2); b.az = Math.sin(b.orbit * 2);
         if (b.t < 0.65) {
           wn = b.t / 0.65; telegraph();
           if (b.step === 0) {
             b.step = 1; b.auxT = 0; b.lx = p.x; b.lz = p.z;
-            realm.sound('roar', 0.85, 1.35, m.x, m.y, m.z);
+            realm.sound(isBurrow ? 'growl' : 'roar', 0.85, isBurrow ? 0.45 : 1.35, m.x, m.y, m.z);
           }
-          const tx = b.lx + Math.cos(b.orbit) * 3.2, tz = b.lz + Math.sin(b.orbit) * 3.2, ty = gy + 7.5;
+          const r0 = isBurrow ? 4.5 : 3.2;
+          const tx = b.lx + Math.cos(b.orbit) * r0, tz = b.lz + Math.sin(b.orbit) * r0, ty = isBurrow ? gy - 0.5 : gy + 7.5;
           const ex = tx - m.x, ey = ty - m.y, ez = tz - m.z, el = Math.hypot(ex, ey, ez) || 1, sp = Math.min(speed * 1.4, el * 3);
-          vx = (ex / el) * sp; vy = (ey / el) * sp; vz = (ez / el) * sp;
+          vx = (ex / el) * sp; vy = isBurrow ? (ty - m.y) * 5 : (ey / el) * sp; vz = (ez / el) * sp;
           m.yaw = Math.atan2(vx, vz);
+          if (isBurrow) { b.openT = 0.7; b.fxm |= FXM.burrowDust | FXM.weaveDust; }
         } else if (b.t < 0.65 + a.dur) {
           wn = 1; b.fxm |= FXM.telegraph;
           if (b.step === 1) {
             b.step = 2; b.strike = 1;
-            realm.sound('thunder', 0.9, 1.25, m.x, m.y, m.z);
-            realm.burst(BURST.slamRing, m.x, gy + 0.3, m.z, a.radius * 0.6);
+            realm.sound(isBurrow ? 'slam' : 'thunder', 0.9, isBurrow ? 0.85 : 1.25, m.x, m.y, m.z);
+            realm.burst(BURST.slamRing, isBurrow ? b.lx : m.x, gy + 0.3, isBurrow ? b.lz : m.z, a.radius * 0.6);
+            if (isBurrow) realm.burst(BURST.eruption, b.lx, gy + 0.3, b.lz);
             sim.sink.emit({ dim: realm.dim }, ['k', 0.42]);
           }
-          // tight violent spiral flight above the cyclone eye
-          const tx = b.lx + Math.cos(b.orbit) * 2.2, tz = b.lz + Math.sin(b.orbit) * 2.2, ty = gy + 6.5 + Math.sin(b.t * 4) * 0.8;
+          // burrower churns half-submerged around a quicksand sinkhole; flyer spirals high above the cyclone eye
+          const rAct = isBurrow ? 4.0 : 2.2;
+          const tx = b.lx + Math.cos(b.orbit) * rAct, tz = b.lz + Math.sin(b.orbit) * rAct;
+          const ty = isBurrow ? gy - 0.5 + Math.sin(b.t * 5) * 0.35 : gy + 6.5 + Math.sin(b.t * 4) * 0.8;
           const ex = tx - m.x, ey = ty - m.y, ez = tz - m.z, el = Math.hypot(ex, ey, ez) || 1, sp = Math.min(speed * 1.5, el * 4);
-          vx = (ex / el) * sp; vy = (ey / el) * sp; vz = (ez / el) * sp;
+          vx = (ex / el) * sp; vy = isBurrow ? (ty - m.y) * 6 : (ey / el) * sp; vz = (ez / el) * sp;
           m.yaw = Math.atan2(vx, vz);
-          // real suction physics pulling players within a.radius into the spinning cyclone funnel
+          if (isBurrow) { b.openT = 0.85; b.fxm |= FXM.burrowDust | FXM.weaveDust; }
+          // real suction physics pulling players within a.radius into the spinning funnel/sinkhole
+          const pullX = isBurrow ? b.lx : m.x, pullZ = isBurrow ? b.lz : m.z;
           for (const q of TG) {
-            const qb = q.body, qdx = m.x - qb.x, qdz = m.z - qb.z, d = Math.hypot(qdx, qdz);
+            const qb = q.body, qdx = pullX - qb.x, qdz = pullZ - qb.z, d = Math.hypot(qdx, qdz);
             if (d > 0.6 && d < a.radius) {
               const nx = qdx / d, nz = qdz / d;
               const f = (1 - d / a.radius) * 0.65 + 0.35;
               const pullF = a.pull * f * dt;
               qb.kbx += (nx - nz * 0.28) * pullF;
               qb.kbz += (nz + nx * 0.28) * pullF;
-              if (d < a.radius * 0.45 && qb.onGround && qb.vy < 3.5) qb.vy += 4.2 * dt;
+              if (!isBurrow && d < a.radius * 0.45 && qb.onGround && qb.vy < 3.5) qb.vy += 4.2 * dt;
               q.speedBudget = Math.max(q.speedBudget, Math.min(q.speedBudget + pullF * 0.5, 16));
             }
           }
-          // curved swirling wind-blade bursts every 0.26s + eye-of-cyclone crush
+          // curved swirling projectile bursts every 0.26s + eye-of-vortex crush
           b.auxT += dt;
           if (b.auxT >= 0.26) {
             b.auxT -= 0.26;
-            const nBlades = 4 + (b.phase >= 2 ? 2 : b.phase >= 1 ? 1 : 0);
+            const nBlades = isBurrow ? 4 : 4 + (b.phase >= 2 ? 2 : b.phase >= 1 ? 1 : 0);
             const base = b.orbit * 2.2;
             for (let i = 0; i < nBlades; i++) {
               const an = base + (i / nBlades) * 6.2831853;
               const sx = m.x + Math.cos(an) * 1.8, sz = m.z + Math.sin(an) * 1.8;
               const fang = an + 0.52;
-              shoot(realm, m, a.proj, sx, flatY, sz, Math.cos(fang), flatDy * 0.7, Math.sin(fang), a.dmg * dmgMul, 18 + b.rage * 4);
+              if (isBurrow) {
+                shoot(realm, m, a.proj, sx, gy + 0.8, sz, Math.cos(fang), 0.32 + (i & 1) * 0.12, Math.sin(fang), a.dmg * dmgMul, 16 + b.rage * 3);
+              } else {
+                shoot(realm, m, a.proj, sx, flatY, sz, Math.cos(fang), flatDy * 0.7, Math.sin(fang), a.dmg * dmgMul, 18 + b.rage * 4);
+              }
             }
-            realm.sound('shoot', 0.5, 1.35, m.x, m.y, m.z);
+            realm.sound('shoot', 0.5, isBurrow ? 0.85 : 1.35, m.x, m.y, m.z);
             if ((b.step & 1) === 0) {
               sim.sink.emit({ dim: realm.dim }, ['k', 0.14]);
               for (const q of TG) {
                 if (!m.active) break;
-                if (flat(q.body.x, q.body.z, m.x, m.z) < 2.6) strike(realm, m, q, a.dmg * 0.75 * dmgMul, 4, 'weight');
+                if (flat(q.body.x, q.body.z, pullX, pullZ) < 2.6) strike(realm, m, q, a.dmg * 0.75 * dmgMul, 4, 'weight');
               }
             }
             b.step++;
           }
-        } else end(0.2);
+        } else { if (isBurrow) b.openT = 0.3; end(0.28); }
         break;
       }
       case 'lanceWall': {
+        const isWarden = m.def.key === 'b_warden';
         const waves = a.waves ?? 1, wave = Math.floor(b.step / 64), sub = b.step % 64;
         if (sub === 0) {
-          // summon a.n floating prism-lance gates in a high-altitude crescent around the player
+          // summon a.n floating lance gates in a high-altitude crescent around the player
           const tx = p.x, ty = p.y + 1.0, tz = p.z;
           const baseAng = Math.atan2(m.z - p.z, m.x - p.x) + ((wave & 1) === 0 ? 0.55 : -0.55);
           b.aux.length = 0;
@@ -1055,15 +1086,16 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
             const an = baseAng + (u - 0.5) * 2.3;
             const rad = 11.5 + Math.sin(u * Math.PI) * 2.5;
             const ox = tx + Math.cos(an) * rad, oz = tz + Math.sin(an) * rad;
-            const oy = p.y + 4.2 + Math.sin(u * Math.PI) * 2.8;
+            const ogy = floorNear(w, ox, oz, p.y), otop = roofY(w, ox, oz, ogy);
+            const oy = Math.min(p.y + 4.2 + Math.sin(u * Math.PI) * 2.8, Math.max(ogy + 1.4, otop - 0.8));
             const ldx = tx - ox, ldy = ty - oy, ldz = tz - oz, ll = Math.hypot(ldx, ldy, ldz) || 1;
             b.aux.push(ox, oy, oz, ldx / ll, ldy / ll, ldz / ll);
             mk.push(ox, oz, 0.65 + i * 0.04);
-            realm.burst(BURST.puff, ox, oy, oz, 5, (i & 1) ? 0x5ef4ff : 0xff70d8);
+            realm.burst(BURST.puff, ox, oy, oz, 5, isWarden ? ((i & 1) ? 0x6ab8f6 : 0xd0e6ff) : ((i & 1) ? 0x5ef4ff : 0xff70d8));
           }
           sim.sink.emit({ dim: realm.dim }, mk);
           realm.sound('magic', 0.88, 1.35 + wave * 0.16, m.x, m.y, m.z);
-          realm.sound('bell', 0.35, 1.85 + wave * 0.2, m.x, m.y, m.z);
+          realm.sound('bell', isWarden ? 0.92 : 0.35, isWarden ? 0.78 + wave * 0.14 : 1.85 + wave * 0.2, m.x, m.y, m.z);
           b.ax = dx / d3; b.ay = dy / d3; b.az = dz / d3;
           b.step = wave * 64 + 1;
         }
@@ -1077,21 +1109,26 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
             const o = f * 6;
             if (o + 5 < b.aux.length) {
               const ox = b.aux[o], oy = b.aux[o + 1], oz = b.aux[o + 2];
-              shoot(realm, m, a.proj, ox, oy, oz, b.aux[o + 3], b.aux[o + 4], b.aux[o + 5], a.dmg * dmgMul, 28);
+              shoot(realm, m, a.proj, ox, oy, oz, b.aux[o + 3], b.aux[o + 4], b.aux[o + 5], a.dmg * dmgMul, isWarden ? 24 : 28);
               realm.burst(BURST.puff, ox, oy, oz, 4, 0xffffff);
-              if (f === 0) { b.strike = 1; sim.sink.emit({ dim: realm.dim }, ['k', 0.22]); }
+              if (f === 0) {
+                b.strike = 1;
+                sim.sink.emit({ dim: realm.dim }, ['k', 0.22]);
+                if (isWarden) realm.sound('bell', 0.65, 1.05 + wave * 0.15, m.x, m.y, m.z);
+              }
               if ((f & 1) === 0) realm.sound('magic', 0.55, 1.5 + f * 0.04, ox, oy, oz);
             }
             b.step = wave * 64 + 1 + (f + 1);
           }
           if ((b.step % 64) - 1 >= a.n && b.t >= 0.65 + a.n * 0.04 + 0.24) {
             if (wave + 1 < waves) { b.step = (wave + 1) * 64; b.t = 0; }
-            else end(0.18);
+            else end(waves >= 2 ? 0.3 : 0.2);
           }
         }
         break;
       }
       case 'crossGrid': {
+        const isWarden = m.def.key === 'b_warden';
         const waves = a.waves ?? 1, waveGap = 0.72, delay = 0.68;
         telegraph();
         wn = Math.min(1, b.t / 0.55);
@@ -1119,112 +1156,121 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
           b.ax = (wv & 1) === 0 ? 1 : 0; b.az = (wv & 1) === 0 ? 0 : 1; b.ay = Math.min(1, s / 8);
           b.strike = 1;
           realm.sound('magic', 0.85, 1.15 + wv * 0.22, m.x, m.y, m.z);
-          realm.sound('bell', 0.36, 1.6 + wv * 0.24, m.x, m.y, m.z);
+          realm.sound('bell', isWarden ? 0.95 : 0.36, isWarden ? 0.72 + wv * 0.16 : 1.6 + wv * 0.24, m.x, m.y, m.z);
           sim.sink.emit({ dim: realm.dim }, ['k', 0.2]);
           b.step++;
         }
-        if (b.step >= waves && b.t >= 0.25 + (waves - 1) * waveGap + 0.85) end(0.15);
+        if (b.step >= waves && b.t >= 0.25 + (waves - 1) * waveGap + 0.85) end(waves >= 2 ? 0.28 : 0.18);
         break;
       }
       case 'gravityWell': {
-        const gy = floorNear(w, m.x, m.z, p.y);
+        const isSpore = m.def.key === 'b_sporemother';
+        const gy = floorNear(w, m.x, m.z, p.y), top = roofY(w, m.x, m.z, gy);
+        let ty = gy + 3.4;
+        if (ty + m.h > top - 0.3) ty = Math.max(gy + 0.4, top - 0.3 - m.h);
         b.ay = Math.min(1, a.radius / 24);
-        vy = Math.max(-4, Math.min(4, (gy + 3.4 - m.y) * 2.5));
+        vy = Math.max(-4, Math.min(4, (ty - m.y) * 2.5));
         if (b.t < 1.35) {
           wn = b.t / 1.35; telegraph();
           b.ax = Math.cos(b.t * 6); b.az = Math.sin(b.t * 6);
           if (b.step === 0) {
             b.step = 1; b.auxT = 0;
-            realm.sound('portal', 1, 0.55, m.x, m.y, m.z);
-            realm.sound('roar', 0.85, 0.45, m.x, m.y, m.z);
-            sim.sink.emit({ dim: realm.dim }, ['k', 0.35]);
+            realm.sound('portal', isSpore ? 0.8 : 1, isSpore ? 0.7 : 0.55, m.x, m.y, m.z);
+            realm.sound('roar', 0.85, isSpore ? 0.55 : 0.45, m.x, m.y, m.z);
+            sim.sink.emit({ dim: realm.dim }, ['k', isSpore ? 0.28 : 0.35]);
           }
-          // violent black-hole suction pulling every player within a.radius inward
+          // suction pulling every player within a.radius inward (fair mycelial inhalation for Guhamāt, black-hole pull for Kālarātri)
           for (const q of TG) {
             const qb = q.body, qdx = m.x - qb.x, qdz = m.z - qb.z, d = Math.hypot(qdx, qdz);
             if (d > 0.75 && d < a.radius) {
-              const f = ((1 - d / a.radius) * 0.55 + 0.45) * (0.65 + 0.75 * wn);
+              const f = isSpore
+                ? ((1 - d / a.radius) * 0.5 + 0.5) * (0.55 + 0.65 * wn)
+                : ((1 - d / a.radius) * 0.55 + 0.45) * (0.65 + 0.75 * wn);
               const pullF = a.pull * f * dt;
               qb.kbx += (qdx / d) * pullF;
               qb.kbz += (qdz / d) * pullF;
               q.speedBudget = Math.max(q.speedBudget, Math.min(q.speedBudget + pullF * 0.5, 18));
             }
           }
-          // orbiting violet moonblade rings spiraling inward toward the singularity
+          // inward spiraling projectile ring toward the core
+          const ringStep = isSpore ? 0.38 : 0.32;
           b.auxT += dt;
-          if (b.auxT >= 0.32) {
-            b.auxT -= 0.32;
-            const rRing = Math.min(a.radius * 0.72, 12.5), base = b.t * 3.1;
-            for (let i = 0; i < 6; i++) {
-              const an = base + (i / 6) * 6.2831853;
+          if (b.auxT >= ringStep) {
+            b.auxT -= ringStep;
+            const rRing = Math.min(a.radius * 0.72, 12.5), base = b.t * 3.1, count = isSpore ? 5 : 6;
+            for (let i = 0; i < count; i++) {
+              const an = base + (i / count) * 6.2831853;
               const sx = m.x + Math.cos(an) * rRing, sz = m.z + Math.sin(an) * rRing;
               const inAng = an + Math.PI + 0.38;
-              shoot(realm, m, a.proj, sx, flatY, sz, Math.cos(inAng), 0, Math.sin(inAng), a.dmg * 0.55 * dmgMul, 15, 'loose');
+              shoot(realm, m, a.proj, sx, flatY, sz, Math.cos(inAng), 0, Math.sin(inAng), a.dmg * (isSpore ? 0.5 : 0.55) * dmgMul, isSpore ? 13 : 15, 'loose');
             }
             realm.sound('magic', 0.65, 0.42 + wn * 0.35, m.x, m.y, m.z);
           }
         } else if (b.step === 1) {
-          // massive gravity-reversal detonation!
+          // gravity-reversal / spore-exhalation detonation
           b.step = 2; b.strike = 1;
-          realm.sound('slam', 1, 0.5, m.x, m.y, m.z);
-          realm.sound('thunder', 0.9, 0.55, m.x, m.y, m.z);
-          realm.burst(BURST.slamRing, m.x, gy + 0.5, m.z, a.radius * 0.75);
-          sim.sink.emit({ dim: realm.dim }, ['k', 0.9]);
-          const killR = a.radius * 0.55;
+          realm.sound('slam', 1, isSpore ? 0.75 : 0.5, m.x, m.y, m.z);
+          realm.sound('thunder', isSpore ? 0.6 : 0.9, isSpore ? 0.75 : 0.55, m.x, m.y, m.z);
+          realm.burst(BURST.slamRing, m.x, gy + 0.5, m.z, a.radius * (isSpore ? 0.65 : 0.75));
+          sim.sink.emit({ dim: realm.dim }, ['k', isSpore ? 0.65 : 0.9]);
+          const killR = a.radius * (isSpore ? 0.5 : 0.55), knock = isSpore ? 12 : 16;
           for (const q of TG) {
             if (!m.active) break;
             const qb = q.body, qd = flat(qb.x, qb.z, m.x, m.z);
             if (qd < killR && Math.abs(qb.y - m.y) < 8) {
-              strike(realm, m, q, a.dmg * dmgMul, 16, 'loose');
+              strike(realm, m, q, a.dmg * (isSpore ? 0.85 : 1) * dmgMul, knock, 'loose');
               const nx = qd > 0.1 ? (qb.x - m.x) / qd : 1, nz = qd > 0.1 ? (qb.z - m.z) / qd : 0;
-              qb.kbx += nx * 16; qb.kbz += nz * 16;
+              qb.kbx += nx * knock; qb.kbz += nz * knock;
             }
           }
           if (m.active) {
-            const sp = 20 + b.rage * 4;
-            for (let i = 0; i < 20; i++) {
-              const an = (i / 20) * 6.2831853 + b.orbit;
+            const sp = (isSpore ? 15 : 20) + b.rage * 4, outN = isSpore ? 14 : 20;
+            for (let i = 0; i < outN; i++) {
+              const an = (i / outN) * 6.2831853 + b.orbit;
               const elev = (i & 1) ? 0.14 : flatDy;
-              shoot(realm, m, a.proj, m.x, flatY, m.z, Math.cos(an), elev, Math.sin(an), a.dmg * 0.72 * dmgMul, sp, 'loose');
+              shoot(realm, m, a.proj, m.x, flatY, m.z, Math.cos(an), elev, Math.sin(an), a.dmg * (isSpore ? 0.62 : 0.72) * dmgMul, sp, 'loose');
             }
           }
-        } else if (b.t >= 1.85) end(0.32);
+        } else if (b.t >= 1.85) end(isSpore ? 0.38 : 0.32);
         break;
       }
       case 'voidRifts': {
-        const riftGap = 0.42;
-        if (b.t < 0.35) { wn = b.t / 0.35; telegraph(); }
+        const isHart = m.def.key === 'b_hart';
+        const windup = isHart ? 0.48 : 0.35, riftGap = isHart ? 0.48 : 0.42;
+        if (b.t < windup) { wn = b.t / windup; telegraph(); }
         else {
           if (b.step < a.count) { wn = 0.8; telegraph(); }
-          if (b.step < a.count && b.t >= 0.35 + b.step * riftGap) {
+          if (b.step < a.count && b.t >= windup + b.step * riftGap) {
             const r = b.step;
             const baseAng = Math.atan2(dz, dx) + ((r & 1) ? 1.1 : -1.1) + (r - 1) * 0.38;
             const sx = Math.cos(baseAng), sz = Math.sin(baseAng), pxN = -sz, pzN = sx;
             b.ax = sx; b.ay = 0; b.az = sz; b.strike = 1;
             realm.sound('growl', 0.9, 1.55 + r * 0.12, p.x, p.y, p.z);
             realm.sound('magic', 0.72, 0.75 + r * 0.1, m.x, m.y, m.z);
-            const pi = RAIN_PROJ.indexOf(a.proj), delay = 0.56;
+            const pi = RAIN_PROJ.indexOf(a.proj), delay = isHart ? 0.62 : 0.56, stepOff = isHart ? 4.4 : 4;
             const mk: ['mk', number, ...number[]] = ['mk', m.id];
             for (let k = 0; k < 4; k++) {
-              const off = -6 + k * 4;
+              const off = -1.5 * stepOff + k * stepOff;
               const rx = p.x + sx * off, rz = p.z + sz * off;
               b.marks.push(rx, rz, delay, pi, a.dmg, HARM_EDGE);
               mk.push(rx, rz, delay);
               const ry = Math.max(floorNear(w, rx, rz, p.y) + 1.0, p.y + 0.9);
-              shoot(realm, m, a.proj, rx, ry, rz, pxN, 0, pzN, a.dmg * 0.68 * dmgMul, 19 + b.rage * 3, 'edge');
-              shoot(realm, m, a.proj, rx, ry, rz, -pxN, 0, -pzN, a.dmg * 0.68 * dmgMul, 19 + b.rage * 3, 'edge');
+              shoot(realm, m, a.proj, rx, ry, rz, pxN, 0, pzN, a.dmg * (isHart ? 0.6 : 0.68) * dmgMul, (isHart ? 17 : 19) + b.rage * 3, 'edge');
+              shoot(realm, m, a.proj, rx, ry, rz, -pxN, 0, -pzN, a.dmg * (isHart ? 0.6 : 0.68) * dmgMul, (isHart ? 17 : 19) + b.rage * 3, 'edge');
             }
             sim.sink.emit({ dim: realm.dim }, mk);
             sim.sink.emit({ dim: realm.dim }, ['k', 0.28]);
             b.step++;
           }
-          if (b.step >= a.count && b.t >= 0.35 + (a.count - 1) * riftGap + 0.65) end(0.2);
+          if (b.step >= a.count && b.t >= windup + (a.count - 1) * riftGap + 0.65) end(isHart ? 0.3 : 0.2);
         }
         break;
       }
       case 'judgementPillars': {
-        const gy = floorNear(w, m.x, m.z, p.y);
-        vy = Math.max(-5, Math.min(6, (gy + 4.8 - m.y) * 2.5));
+        const gy = floorNear(w, m.x, m.z, p.y), top = roofY(w, m.x, m.z, gy);
+        let ty = gy + 4.8;
+        if (ty + m.h > top - 0.3) ty = Math.max(gy + 0.4, top - 0.3 - m.h);
+        vy = Math.max(-5, Math.min(6, (ty - m.y) * 2.5));
         if (b.t < 0.55) {
           wn = b.t / 0.55; telegraph();
           if (b.step === 0) {
@@ -1257,7 +1303,7 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
             sim.sink.emit({ dim: realm.dim }, ['k', 0.24]);
             b.step++;
           }
-          if (b.step > a.count && b.t >= 0.55 + (a.count - 1) * 0.24 + 0.72) end(0.24);
+          if (b.step > a.count && b.t >= 0.55 + (a.count - 1) * 0.24 + 0.72) end(a.count >= 4 ? 0.34 : 0.26);
         }
         break;
       }
@@ -1314,7 +1360,7 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
               if (!m.active) break;
             }
           }
-          if (b.step >= a.count && b.aux.length === 0 && b.t >= 0.55 + (a.count - 1) * 0.36 + 1.05) end(0.24);
+          if (b.step >= a.count && b.aux.length === 0 && b.t >= 0.55 + (a.count - 1) * 0.36 + 1.05) end(a.count >= 4 ? 0.34 : 0.26);
         }
         break;
       }

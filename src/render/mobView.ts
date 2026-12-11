@@ -64,69 +64,82 @@ const POSE: Record<string, readonly number[]> = {
 /** Per-boss tailored choreography overrides keyed by MobDef.key, falling back to POSE. */
 const BOSS_POSE: Record<string, Record<string, readonly number[]>> = {
   b_colossus: {
-    slam: [-3.38, -3.38, 0.48, 0.28, 3.25, -0.58, 0.88, 0, -0.48, -0.35, 0.42, -0.38],
-    charge: [1.25, 1.25, 0.55, 0.85, 0.25, -0.42, 0.22, 0.62, 0.52, 0.65, 0.28, -0.34],
-    rain: [-3.22, -1.45, 0.62, 0.22, 2.15, -0.42, 0.44, 0, -0.52, -0.36, 0.38, -0.24],
-    summon: [-1.25, -1.25, 1.25, 1.2, -0.55, -0.24, 0.3, 0, 0.26, 0.18, 0.22, -0.2],
+    slam: [-2.95, -2.55, 0.62, 0.44, 3.15, -0.52, 0.88, 0, -0.34, -0.24, 0.46, -0.38],
+    charge: [1.28, 1.28, 0.58, 0.88, 0.28, -0.44, 0.24, 0.68, 0.54, 0.68, 0.32, -0.38],
+    volley: [-2.25, -0.78, 0.34, 0.72, 1.45, -0.34, 0.42, 0, -0.22, -0.14, 0.56, -0.26],
+    rain: [-3.12, -1.55, 0.66, 0.26, 2.35, -0.44, 0.52, 0, -0.42, -0.3, 0.44, -0.28],
+    ring: [-0.42, -0.42, 1.62, 0.36, 1.15, -0.38, 0.48, 0, -0.36, -0.22, 0.34, -0.34],
+    summon: [-1.32, -1.32, 1.32, 1.24, -0.6, -0.28, 0.34, 0, 0.28, 0.2, 0.26, -0.24],
   },
   b_maw: {
-    burrow: [0.7, 0.7, 0.5, 0.6, 0.4, -0.28, 0.5, 0.45, 0.55, 0.6, 0.22, -0.3],
-    volley: [-1.2, -1.2, 0.35, 0.4, 0.3, -0.36, 0.28, 0, -0.42, -0.35, 0.34, 0.22],
-    summon: [-1.0, -1.0, 0.9, 0.8, -0.4, -0.45, 0.2, 0, -0.5, -0.35, 0.24, 0.3],
-    charge: [0.85, 0.85, 0.35, 0.5, 0, -0.2, 0.1, 0.38, 0.25, 0.3, 0.32, -0.2],
+    burrow: [0.75, 0.75, 0.55, 0.65, 0.45, -0.34, 0.58, 0.52, 0.6, 0.65, 0.28, -0.34],
+    charge: [0.9, 0.9, 0.4, 0.5, 0.15, -0.26, 0.22, 0.46, 0.3, 0.36, 0.4, -0.24],
+    vortex: [-0.5, -0.5, 1.6, 0.25, 0.4, -0.42, 0.34, 0.32, -0.52, -0.58, 0.56, 0.36],
+    volley: [-1.25, -1.25, 0.4, 0.42, 0.35, -0.42, 0.36, 0, -0.48, -0.4, 0.4, 0.26],
+    ring: [-0.3, -0.3, 1.5, 0.22, 0.3, -0.46, 0.42, 0, -0.52, -0.42, 0.36, 0.34],
+    summon: [-1.05, -1.05, 0.95, 0.85, -0.45, -0.48, 0.24, 0, -0.54, -0.4, 0.3, 0.34],
   },
   b_warden: {
-    volley: [-2.05, -0.65, 0.22, 0.85, -0.35, -0.14, 0.2, 0, 0.18, 0.1, 0.38, -0.1],
-    ring: [-0.55, -0.55, 1.55, 0.25, 0, -0.22, 0.22, 0, -0.25, -0.12, 0.2, 0.24],
-    spiral: [-1.65, -0.65, 1.35, 0.45, 0, -0.1, 0.08, 0, -0.15, -0.05, 0.42, 0.16],
-    rain: [-3.1, -3.1, 0.55, 0.1, 1.5, -0.22, 0.24, 0, -0.45, -0.3, 0.18, 0.32],
-    teleport: [-0.85, -0.85, -0.48, 1.85, 0, 0.08, 0, 0, 0.45, 0.25, 0.3, -0.18],
-    summon: [-1.35, -1.35, 1.05, 0.95, -0.65, -0.16, 0.16, 0, -0.28, -0.15, 0.22, 0.28],
+    volley: [-2.12, -0.62, 0.24, 0.88, -0.38, -0.18, 0.24, 0, 0.2, 0.12, 0.44, -0.1],
+    ring: [-0.52, -0.52, 1.65, 0.24, 0.15, -0.26, 0.26, 0, -0.28, -0.14, 0.24, 0.28],
+    spiral: [-1.72, -0.62, 1.42, 0.48, 0, -0.14, 0.12, 0, -0.18, -0.06, 0.46, 0.2],
+    rain: [-3.18, -3.18, 0.58, 0.1, 1.62, -0.26, 0.28, 0, -0.48, -0.32, 0.22, 0.36],
+    teleport: [-0.88, -0.88, -0.52, 1.9, 0, 0.12, 0, 0, 0.48, 0.28, 0.34, -0.22],
+    summon: [-1.4, -1.4, 1.12, 0.98, -0.68, -0.2, 0.2, 0, -0.32, -0.18, 0.26, 0.32],
+    crossGrid: [-0.24, -0.24, 1.92, 0.12, 0.48, -0.38, 0.36, 0, -0.44, -0.26, 0.26, 0.46],
+    lanceWall: [-2.18, -0.82, 0.78, 0.3, 1.12, -0.28, 0.36, 0, -0.24, -0.14, 0.48, 0.38],
   },
   b_sporemother: {
-    rain: [-2.85, -2.85, 0.75, 0.25, 1.55, -0.26, 0.34, 0, -0.35, -0.22, 0.24, -0.32],
-    ring: [-0.2, -0.2, 1.65, 0.15, 0, -0.22, 0.25, 0, -0.2, -0.1, 0.32, -0.28],
-    spiral: [-1.35, -0.85, 1.35, 0.55, 0, -0.12, 0.08, 0, -0.12, 0, 0.42, -0.14],
-    summon: [-1.05, -1.05, 0.95, 1.25, -0.7, -0.16, 0.2, 0, -0.24, -0.12, 0.2, -0.26],
-    charge: [1.15, 1.15, 0.55, 0.35, 0, -0.24, 0.12, 0.46, 0.32, 0.4, 0.26, -0.22],
-    slam: [-3.0, -3.0, 0.5, 0.35, 2.65, -0.35, 0.6, 0, -0.35, -0.25, 0.28, 0.36],
+    rain: [-2.9, -2.9, 0.78, 0.25, 1.62, -0.28, 0.36, 0, -0.38, -0.24, 0.26, -0.34],
+    ring: [-0.18, -0.18, 1.72, 0.15, 0.2, -0.24, 0.28, 0, -0.22, -0.12, 0.34, -0.3],
+    spiral: [-1.38, -0.82, 1.42, 0.55, 0, -0.14, 0.1, 0, -0.14, 0, 0.46, -0.16],
+    summon: [-1.08, -1.08, 1.0, 1.28, -0.72, -0.18, 0.22, 0, -0.26, -0.14, 0.24, -0.28],
+    charge: [1.2, 1.2, 0.58, 0.35, 0.15, -0.28, 0.16, 0.52, 0.34, 0.42, 0.28, -0.26],
+    slam: [-3.08, -3.08, 0.54, 0.35, 2.8, -0.38, 0.64, 0, -0.38, -0.26, 0.32, 0.4],
+    gravityWell: [-1.02, -1.02, -0.58, 1.54, 1.58, 0.4, -0.5, 0, 0.38, 0.26, 0.24, -0.54],
   },
   b_regent: {
-    charge: [0.9, 0.9, 0.2, 0.4, 0, -0.18, 0.25, 0.45, 0.65, 0.95, 0.12, -0.22],
-    volley: [-1.4, -1.4, 0.45, 0.4, -0.25, -0.22, 0.24, 0, -0.28, -0.42, 0.22, 0.22],
-    rain: [-2.8, -2.8, 0.7, 0.2, 1.2, -0.3, 0.22, 0, -0.48, -0.58, 0.18, 0.34],
-    ring: [-0.4, -0.4, 1.55, 0.2, 0, -0.34, 0.32, 0, -0.35, -0.25, 0.28, 0.24],
-    spiral: [-1.1, -1.1, 1.25, 0.3, 0, -0.12, 0.1, 0, -0.15, 0.25, 0.36, 0.16],
+    charge: [1.12, 1.12, 0.15, 0.32, 0.18, -0.26, 0.32, 0.58, 0.78, 1.12, 0.14, -0.28],
+    volley: [-1.58, -1.58, 0.54, 0.38, -0.34, -0.28, 0.3, 0, -0.34, -0.5, 0.26, 0.26],
+    rain: [-2.92, -2.92, 0.76, 0.18, 1.32, -0.34, 0.26, 0, -0.52, -0.62, 0.2, 0.38],
+    ring: [-0.35, -0.35, 1.66, 0.18, 0.18, -0.36, 0.34, 0, -0.38, -0.28, 0.3, 0.28],
+    spiral: [-1.22, -1.22, 1.36, 0.28, 0, -0.16, 0.14, 0, -0.2, 0.28, 0.42, 0.2],
+    vortex: [-0.48, -0.48, 1.76, 0.18, 0.42, -0.38, 0.34, 0.28, -0.52, -0.62, 0.48, 0.36],
   },
   b_luminarch: {
-    beam: [-1.65, -1.65, -0.35, 0.05, 0, -0.16, 0.14, 0, 0.18, 0.14, 0.1, 0.28],
-    volley: [-1.6, -0.5, 0.25, 0.4, -0.35, -0.14, 0.22, 0, -0.1, 0, 0.36, 0.14],
-    spiral: [-1.1, -1.1, 1.45, 0.2, 0, -0.1, 0.08, 0, -0.18, 0, 0.4, 0.18],
-    ring: [-0.25, -0.25, 1.65, 0.1, 0, -0.16, 0.18, 0, -0.25, 0, 0.18, 0.26],
-    rain: [-3.1, -3.1, 0.55, 0.05, 1.2, -0.25, 0.25, 0, -0.45, -0.3, 0.16, 0.34],
-    teleport: [-0.65, -0.65, -0.45, 1.85, 0, 0, 0, 0, 0.35, 0.25, 0.28, -0.18],
-    summon: [-1.0, -1.0, 1.1, 0.8, -0.55, -0.16, 0.18, 0, -0.28, -0.15, 0.22, 0.28],
+    beam: [-1.72, -1.72, -0.38, 0.05, 0, -0.2, 0.18, 0, 0.2, 0.16, 0.12, 0.34],
+    volley: [-1.68, -0.52, 0.28, 0.42, -0.38, -0.16, 0.24, 0, -0.12, 0, 0.38, 0.18],
+    spiral: [-1.18, -1.18, 1.54, 0.2, 0, -0.12, 0.1, 0, -0.2, 0, 0.44, 0.22],
+    ring: [-0.2, -0.2, 1.74, 0.1, 0.18, -0.2, 0.22, 0, -0.28, -0.12, 0.22, 0.32],
+    rain: [-3.16, -3.16, 0.62, 0.06, 1.32, -0.28, 0.28, 0, -0.48, -0.32, 0.18, 0.38],
+    teleport: [-0.7, -0.7, -0.54, 1.9, 0, 0.1, 0, 0, 0.4, 0.28, 0.32, -0.22],
+    summon: [-1.08, -1.08, 1.2, 0.84, -0.6, -0.18, 0.2, 0, -0.3, -0.16, 0.24, 0.32],
+    lanceWall: [-2.1, -0.9, 0.72, 0.28, 1.05, -0.24, 0.32, 0, -0.22, -0.12, 0.42, 0.38],
+    crossGrid: [-0.22, -0.22, 1.88, 0.1, 0.46, -0.34, 0.34, 0, -0.4, -0.22, 0.24, 0.46],
   },
   b_hart: {
-    charge: [0.85, 0.85, 0.3, 0.4, 0, -0.22, 0.18, 0.38, 0.58, 1.24, 0.2, -0.24],
-    slam: [-2.8, -2.8, 0.35, 0.3, 2.3, -0.42, 0.55, 0, -0.62, -0.78, 0.26, 0.2],
-    volley: [-1.4, -0.6, 0.2, 0.5, -0.2, -0.18, 0.22, 0, -0.25, -0.38, 0.32, -0.1],
-    ring: [-0.35, -0.35, 1.35, 0.25, 0, -0.2, 0.18, 0, -0.48, -0.62, 0.24, 0.18],
-    rain: [-2.9, -2.9, 0.45, 0.2, 1.3, -0.28, 0.2, 0, -0.62, -0.74, 0.18, 0.24],
-    spiral: [-1.0, -1.0, 1.15, 0.3, 0, -0.12, 0.08, 0, -0.18, -0.22, 0.3, 0.12],
-    teleport: [-0.5, -0.5, -0.25, 1.6, 0, 0.18, 0, 0, 0.38, 0.45, 0.26, -0.16],
-    summon: [-0.95, -0.95, 0.85, 0.9, -0.4, -0.24, 0.16, 0, -0.58, -0.66, 0.2, 0.18],
+    charge: [0.92, 0.92, 0.34, 0.42, 0.15, -0.26, 0.22, 0.46, 0.36, 0.58, 0.24, -0.28],
+    slam: [-2.92, -2.92, 0.4, 0.32, 2.55, -0.42, 0.58, 0, 0.32, 0.18, 0.3, 0.24],
+    volley: [-1.48, -0.62, 0.24, 0.5, -0.24, -0.22, 0.26, 0, 0.12, -0.14, 0.38, -0.12],
+    ring: [-0.35, -0.35, 1.42, 0.25, 0.18, -0.24, 0.22, 0, 0.24, 0.12, 0.28, 0.22],
+    rain: [-2.98, -2.98, 0.5, 0.2, 1.42, -0.32, 0.24, 0, 0.26, 0.1, 0.22, 0.28],
+    spiral: [-1.08, -1.08, 1.22, 0.3, 0, -0.14, 0.1, 0, 0.12, -0.1, 0.36, 0.14],
+    teleport: [-0.55, -0.55, -0.28, 1.65, 0, 0.2, 0, 0, 0.28, 0.24, 0.3, -0.2],
+    summon: [-1.0, -1.0, 0.9, 0.92, -0.45, -0.28, 0.18, 0, 0.22, 0.1, 0.24, 0.22],
+    voidRifts: [-2.42, -0.54, 0.52, 0.68, 2.45, -0.4, 0.54, 0, 0.28, 0.16, 0.58, 0.28],
   },
   b_sovereign: {
-    slam: [-3.2, -3.2, 0.35, 0.2, 2.85, -0.38, 0.62, 0, -0.35, -0.25, 0.44, 0.44],
-    volley: [-1.85, -0.55, 0.28, 0.55, -0.35, -0.15, 0.22, 0, -0.08, 0, 0.42, 0.14],
-    ring: [-0.2, -0.2, 1.65, 0.15, 0, -0.16, 0.18, 0, -0.22, -0.1, 0.24, 0.3],
-    spiral: [-1.45, -0.75, 1.35, 0.35, 0, -0.1, 0.08, 0, -0.14, 0, 0.42, 0.2],
-    beam: [-1.65, -1.65, -0.32, 0.08, 0, -0.14, 0.16, 0, 0.12, 0.1, 0.12, 0.36],
-    rain: [-3.15, -3.15, 0.6, 0.1, 1.5, -0.24, 0.26, 0, -0.42, -0.28, 0.22, 0.42],
-    charge: [1.15, 1.15, 0.45, 0.35, 0, -0.25, 0.15, 0.45, 0.35, 0.55, 0.3, -0.24],
-    teleport: [-0.75, -0.75, -0.5, 1.85, 0, 0.06, 0, 0, 0.35, 0.2, 0.32, -0.2],
-    summon: [-1.25, -1.25, 1.15, 0.95, -0.65, -0.18, 0.2, 0, -0.28, -0.15, 0.24, 0.38],
+    slam: [-3.38, -3.38, 0.44, 0.2, 3.25, -0.46, 0.74, 0, -0.42, -0.28, 0.46, 0.54],
+    volley: [-1.92, -0.58, 0.32, 0.56, -0.38, -0.18, 0.24, 0, -0.1, 0, 0.44, 0.18],
+    ring: [-0.18, -0.18, 1.76, 0.14, 0.2, -0.2, 0.22, 0, -0.26, -0.14, 0.26, 0.36],
+    spiral: [-1.52, -0.78, 1.44, 0.34, 0, -0.12, 0.1, 0, -0.16, 0, 0.46, 0.24],
+    beam: [-1.72, -1.72, -0.36, 0.06, 0, -0.2, 0.2, 0, 0.16, 0.12, 0.14, 0.42],
+    rain: [-3.22, -3.22, 0.66, 0.1, 1.62, -0.26, 0.28, 0, -0.46, -0.3, 0.24, 0.46],
+    charge: [1.24, 1.24, 0.52, 0.34, 0.2, -0.28, 0.2, 0.52, 0.38, 0.56, 0.34, -0.28],
+    teleport: [-0.8, -0.8, -0.54, 1.88, 0, 0.08, 0, 0, 0.38, 0.22, 0.34, -0.24],
+    summon: [-1.32, -1.32, 1.22, 0.96, -0.68, -0.2, 0.22, 0, -0.3, -0.16, 0.26, 0.42],
+    judgementPillars: [-3.26, -3.26, 0.72, 0.14, 2.68, -0.4, 0.5, 0, -0.48, -0.32, 0.28, 0.6],
+    solarOrbital: [-2.52, -1.12, 1.28, 0.26, 0.88, -0.28, 0.32, 0, -0.28, -0.16, 0.46, 0.48],
   },
   // Vāyuha (Desert Harrier): sweeping supersonic dive-bomb, wing-tuck lunge & banked cyclone vortex
   b_harrier: {
@@ -596,10 +609,12 @@ export class MobRender {
     const windC = b ? windCurve(bWind) : 0;
     const strikeC = b ? strikeCurve(bStrike) : 0;
     const strikeP = strikeC > 0 ? strikeC : 0;
-    const hasBody = d.key === 'b_colossus' || d.key === 'b_seraph' || d.key === 'b_abyssal';
+    const hasBody = d.key === 'b_colossus' || d.key === 'b_warden' || d.key === 'b_seraph' || d.key === 'b_abyssal';
     if (b && spec) {
       cP = BOSS_POSE[d.key]?.[b.kind] ?? POSE[b.kind] ?? POSE0;
-      const slashSide = (d.key === 'b_abyssal' && b.kind === 'voidRifts') || (d.key === 'b_seraph' && b.kind === 'lanceWall')
+      const slashSide = (d.key === 'b_abyssal' && b.kind === 'voidRifts')
+        || (d.key === 'b_hart' && b.kind === 'voidRifts')
+        || ((d.key === 'b_seraph' || d.key === 'b_warden' || d.key === 'b_luminarch') && b.kind === 'lanceWall')
         ? ((b.ax * Math.cos(yaw) - b.az * Math.sin(yaw)) >= 0 ? 1 : -1)
         : 1;
       cTwist = (cP[10] ?? 0) * slashSide;
@@ -610,8 +625,9 @@ export class MobRender {
         else if (b.kind === 'lanceWall' || b.kind === 'solarOrbital' || b.kind === 'rain' || b.kind === 'summon' || b.kind === 'slam') cWingSpread = windC * 0.72 + strikeP * 0.42;
         else if (b.kind === 'teleport') cWingSpread = -windC * 0.85 + strikeP * 0.55;
       } else if (cRaptor) {
-        if (b.kind === 'vortex' || b.kind === 'ring' || b.kind === 'rain') cWingSpread = windC * 0.85 + strikeP * 0.35;
-        else if (b.kind === 'volley') cWingSpread = windC * 0.62 + strikeP * 0.28;
+        if (b.kind === 'vortex') cWingSpread = windC * 0.94 + strikeP * 0.42;
+        else if (b.kind === 'ring' || b.kind === 'rain') cWingSpread = windC * 0.85 + strikeP * 0.36;
+        else if (b.kind === 'volley') cWingSpread = windC * 0.66 + strikeP * 0.3;
       }
       // vertical anticipation crouch (<0) or rearing ascent (>0) + explosive strike spring/impact
       if (cCrouch < 0) {
@@ -623,7 +639,11 @@ export class MobRender {
       }
       if (d.key === 'b_colossus') {
         const imp = strikeP * strikeP, reb = bStrike * (1 - bStrike) * (1 - bStrike);
-        q *= 1 - windC * 0.08 - imp * 0.18 + reb * 0.28;
+        q *= 1 - windC * 0.09 - imp * 0.19 + reb * 0.3;
+      } else if (d.key === 'b_sporemother' && b.kind === 'gravityWell') {
+        // deep jellyfish inhalation compression -> explosive radial detonation expansion
+        q *= 1 - windC * 0.16 + strikeP * 0.18;
+        mPitch += -windC * 0.18 + strikeC * 0.22;
       } else {
         q *= 1 + windC * 0.055 - strikeP * 0.115 + (spec.move === 'hover' ? Math.min(0.12, Math.abs(m.vy) * 0.005) : 0);
       }
@@ -632,21 +652,34 @@ export class MobRender {
         const breath = Math.sin(time * (2.0 + b.rage * 1.5) + m.id);
         q *= 1 + breath * (0.016 + b.rage * 0.01);
         if (spec.move === 'hover') {
-          lift += b.rage * 0.16 + Math.sin(time * (cSeraphic ? 1.65 + b.rage * 1.1 : 1.9 + b.rage * 1.6) + m.id) * (cSeraphic ? 0.12 + b.rage * 0.06 : 0.06 + b.rage * 0.05);
-          mRoll += -cTurn * (cSeraphic ? 0.18 : 0.24) + Math.sin(time * 1.15 + m.id) * 0.032;
+          const stately = cSeraphic || d.key === 'b_warden' || d.key === 'b_sovereign';
+          lift += b.rage * 0.16 + Math.sin(time * (stately ? 1.65 + b.rage * 1.1 : 1.9 + b.rage * 1.6) + m.id) * (stately ? 0.12 + b.rage * 0.06 : 0.06 + b.rage * 0.05);
+          mRoll += -cTurn * (stately ? 0.18 : 0.24) + Math.sin(time * 1.15 + m.id) * 0.032;
         }
       }
-      // majestic raptor body heave synchronized with power downstroke (damped during falcon dive)
+      // majestic raptor body heave synchronized with power downstroke (damped during falcon stoop dive)
       if (cRaptor && ci < 0) {
-        const rFreq = d.key === 'b_harrier' && b.kind === 'vortex' ? 7.2 : 5.2;
+        const har = d.key === 'b_harrier';
+        const rFreq = (har || d.key === 'b_regent') && b.kind === 'vortex' ? (har ? 7.2 : 6.8) : 5.2;
         const rp = time * rFreq + m.id - 0.45;
         lift += (Math.sin(rp) - 0.2 * Math.sin(2 * rp)) * (0.24 + b.rage * 0.07) * (1 - 0.82 * cOpen);
-        mRoll += -cTurn * (d.key === 'b_harrier' ? 0.42 : 0.3);
-        if (d.key === 'b_harrier' && b.kind === 'vortex') {
-          mRoll += (0.44 * windC + Math.sin(time * 4.8 + m.id) * 0.12) * (1 - cOpen * 0.5);
-          mPitch += 0.18 * windC - 0.12 * strikeC;
-        } else if (d.key === 'b_harrier' && b.kind === 'volley') {
-          mPitch += 0.24 * windC - 0.22 * strikeC;
+        mRoll += -cTurn * (har ? 0.42 : 0.36);
+        if ((har || d.key === 'b_regent') && b.kind === 'vortex') {
+          mRoll += ((har ? 0.44 : 0.4) * windC + Math.sin(time * (har ? 4.8 : 4.5) + m.id) * 0.12) * (1 - cOpen * 0.5);
+          mPitch += (har ? 0.18 : 0.2) * windC - (har ? 0.12 : 0.14) * strikeC;
+        } else if ((har || d.key === 'b_regent') && b.kind === 'volley') {
+          mPitch += (har ? 0.24 : 0.22) * windC - (har ? 0.22 : 0.2) * strikeC;
+        } else if (d.key === 'b_regent' && b.kind === 'charge') {
+          mPitch += -0.18 * cOpen + 0.16 * windC;
+        }
+      }
+      // Maruhar serpentine coil pitch & swirling cyclone bank during vortex/ring/burrow
+      if (d.key === 'b_maw' && ci < 0) {
+        if (b.kind === 'vortex') {
+          mRoll += (0.36 * windC + Math.sin(time * 5.2 + m.id) * 0.16) * (1 - cOpen * 0.4);
+          mPitch += 0.24 * windC - 0.18 * strikeC;
+        } else if (b.kind === 'ring' || b.kind === 'volley') {
+          mPitch += 0.26 * windC - 0.28 * strikeC;
         }
       }
       if (spec.gallop) {
@@ -654,13 +687,15 @@ export class MobRender {
         lift += cGal * Math.abs(Math.sin(m.anim * 0.6 + 1.1)) * 0.34;
         mPitch += Math.cos(m.anim * 0.6 + 0.8) * 0.13 * cGal;
       }
-      // Kuranga rearing stag pitch during windup of slam/ring/rain/summon, crashing down on strike
-      if (d.key === 'b_hart' && (b.kind === 'slam' || b.kind === 'ring' || b.kind === 'rain' || b.kind === 'summon')) {
+      // Kuranga rearing stag pitch during windup of slam/voidRifts/ring/rain/summon, crashing down on strike
+      if (d.key === 'b_hart' && (b.kind === 'slam' || b.kind === 'voidRifts' || b.kind === 'ring' || b.kind === 'rain' || b.kind === 'summon')) {
         cRear = windC; cRearStrike = strikeC;
-        const rearAng = cRear * 0.6 - cRearStrike * 0.18;
+        const rearScale = b.kind === 'voidRifts' ? 0.66 : b.kind === 'slam' ? 0.64 : 0.58;
+        const rearAng = cRear * rearScale - cRearStrike * (b.kind === 'voidRifts' ? 0.24 : 0.2);
         mPitch += rearAng;
         if (rearAng > 0) lift += 1.08 * Math.sin(rearAng);
-        q *= 1 - strikeP * strikeP * 0.11;
+        if (b.kind === 'voidRifts') mRoll += cTwist * (-0.16 * windC + 0.24 * strikeC);
+        q *= 1 - strikeP * strikeP * 0.12;
       }
       // Kālarātri predatory rearing pitch on slam/voidRifts & hunching singularity crouch on gravityWell
       if (d.key === 'b_abyssal') {
@@ -711,9 +746,10 @@ export class MobRender {
       shake += Math.sin(time * 75) * 0.045 * windSurge;
       glowAdd += sk * sk * 0.14;
     }
-    if (cFlinchZ !== 0) yaw += cFlinchZ * (b ? 0.06 : 0.16);
-    const totPitch = (b ? bPitch + mPitch : mPitch) + cFlinchX * (b ? 0.11 : 0.26);
-    const totRoll = (b ? bRoll + mRoll : mRoll) - cFlinchZ * (b ? 0.09 : 0.22);
+    const flRoot = b ? 1 - Math.max(bWind, bStrike) * 0.42 : 1;
+    if (cFlinchZ !== 0) yaw += cFlinchZ * flRoot * (b ? 0.065 : 0.16);
+    const totPitch = (b ? bPitch + mPitch : mPitch) + cFlinchX * flRoot * (b ? 0.12 : 0.26);
+    const totRoll = (b ? bRoll + mRoll : mRoll) - cFlinchZ * flRoot * (b ? 0.1 : 0.22);
     if (!topple && (totPitch || totRoll)) {
       // nose up or down and bank; airborne/aquatic bodies pivot about their centre, grounded bodies about their feet
       const c = m.noclip || d.ai === 'flyer' || d.ai === 'fish' ? m.h * 0.5 * s : 0;
@@ -735,12 +771,14 @@ export class MobRender {
     cFq = cSeraphic
       ? 3.2 + (b ? b.rage * 1.05 + bWind * 1.35 : 0)
       : cRaptor
-        ? (d.key === 'b_harrier' && b && b.kind === 'vortex' ? 7.2 : 5.2 + (b ? b.rage * 0.65 + bWind * 1.1 : 0))
+        ? ((d.key === 'b_harrier' || d.key === 'b_regent') && b && b.kind === 'vortex'
+            ? (d.key === 'b_harrier' ? 7.2 : 6.8)
+            : 5.2 + (b ? b.rage * 0.65 + bWind * 1.1 : 0))
         : 16 / (1 + m.hw);
     cFa = cSeraphic
       ? 0.42 + (b ? b.rage * 0.1 + bWind * 0.15 : 0)
       : cRaptor
-        ? 0.8 + (b ? b.rage * 0.12 + bWind * 0.2 : 0)
+        ? 0.48 + (b ? b.rage * 0.08 + bWind * 0.12 : 0)
         : 0.75 / (1 + m.hw * 0.4);
     if (b) {
       const rawPose = b.ppose + (b.pose - b.ppose) * al;
@@ -763,20 +801,26 @@ export class MobRender {
       // integrate smooth visual angular acceleration for seals & orbital rings during windup/strike/rage
       let acc = this.spinAcc.get(m.id) ?? 0;
       if (ci < 0 && this.frameDt > 0) {
-        const boost = d.key === 'b_warden' || d.key === 'b_abyssal' || d.key === 'b_arbiter'
+        const sigCast = (d.key === 'b_warden' && (b.kind === 'crossGrid' || b.kind === 'lanceWall'))
+          || (d.key === 'b_sovereign' && (b.kind === 'judgementPillars' || b.kind === 'solarOrbital' || b.kind === 'beam'))
+          || (d.key === 'b_luminarch' && (b.kind === 'crossGrid' || b.kind === 'lanceWall' || b.kind === 'beam'));
+        const highSpin = d.key === 'b_warden' || d.key === 'b_sovereign' || d.key === 'b_luminarch' || d.key === 'b_abyssal' || d.key === 'b_arbiter';
+        const boost = (highSpin
           ? (bWind * 5.2 + bStrike * 8.6 + b.rage * 2.4)
-          : (bWind * 3.6 + bStrike * 6.0 + b.rage * 1.5);
+          : (bWind * 3.6 + bStrike * 6.0 + b.rage * 1.5)) + (sigCast ? bWind * 2.8 + bStrike * 3.6 : 0);
         acc += this.frameDt * boost;
         this.spinAcc.set(m.id, acc);
       }
       cSpin = b.pspin + (b.spin - b.pspin) * al + acc;
-      cFocus = d.key === 'b_luminarch' || d.key === 'b_seraph' || (d.key === 'b_abyssal' && b.kind === 'gravityWell') || (d.key === 'b_arbiter' && (b.kind === 'beam' || b.kind === 'solarOrbital'))
+      cFocus = d.key === 'b_luminarch' || d.key === 'b_seraph'
+        || ((d.key === 'b_sporemother' || d.key === 'b_abyssal') && b.kind === 'gravityWell')
+        || ((d.key === 'b_arbiter' || d.key === 'b_sovereign') && (b.kind === 'beam' || b.kind === 'solarOrbital'))
         ? Math.min(1, Math.max(cAim * 0.92, bWind * 0.98)) * (1 - bStrike * 0.68)
         : cAim;
       cJaw = Math.max(cOpen, windC * 0.75, strikeP); cBob = 0;
-      // the whole body flares as an attack gathers, surges brightly right before release, and pulses hotter in later phases
-      const surgeEm = windSurge > 0 ? (windSurge / 0.22) * (windSurge / 0.22) * 1.45 : 0;
-      emul *= 1 + bWind * 1.2 + surgeEm + bStrike * (d.key === 'b_sovereign' || d.key === 'b_arbiter' ? 0.95 : 0.55) + cRear * 0.35 + b.rage * (0.42 + 0.1 * Math.sin(time * 5 + m.id));
+      // the whole body flares cleanly as an attack gathers, without washing sculpted armor silhouettes into whiteout bloom
+      const surgeEm = windSurge > 0 ? (windSurge / 0.22) * (windSurge / 0.22) * 0.55 : 0;
+      emul *= 1 + bWind * 0.35 + surgeEm + bStrike * (d.key === 'b_sovereign' || d.key === 'b_arbiter' ? 0.36 : 0.24) + cRear * 0.14 + b.rage * (0.16 + 0.06 * Math.sin(time * 5 + m.id));
       // throttled boss aura, charge trails & strike ring particles (capped at ~18 Hz; windup suction sparks run post-boxes on live limb tips)
       if (this.emitFx && ci < 0) {
         if (fx) {
@@ -858,16 +902,18 @@ export class MobRender {
     if (sg && pg && sp) {
       // body segments: each is the `seg` box list, tapering, turned toward the link ahead of it, with serpentine slither undulation
       const n = sg.length / 3, cyo = m.h * 0.5, ss = s < 1 ? s : 1;
-      const slBase = 1 + cRage * 0.65 + bWind * 0.55 + bStrike * 0.4;
+      const mawWhip = d.key === 'b_maw' && b && (b.kind === 'vortex' || b.kind === 'ring' || b.kind === 'charge') ? 0.52 * (bWind + bStrike + cOpen * 0.6) : 0;
+      const slBase = 1 + cRage * 0.65 + bWind * 0.58 + bStrike * 0.48 + mawWhip;
+      const wFreq = d.key === 'b_maw' && b && b.kind === 'vortex' ? 6.8 : 5.0;
       let lx = x, ly = y, lz = z;
       for (let i = 0; i < n; i++) {
         const o = i * 3, k = segK(i, n) * ss;
         if (sg[o] === 0 && sg[o + 1] === 0 && sg[o + 2] === 0) continue;
         const gx = pg[o] + (sg[o] - pg[o]) * al, gy = pg[o + 1] + (sg[o + 1] - pg[o + 1]) * al, gz = pg[o + 2] + (sg[o + 2] - pg[o + 2]) * al;
         const ex = lx - gx, ey = ly - gy, ez = lz - gz;
-        const segYaw = Math.atan2(ex, ez), wph = time * 5.0 - i * 0.45 + m.id;
+        const segYaw = Math.atan2(ex, ez), wph = time * wFreq - i * 0.46 + m.id;
         const slAmp = slBase * Math.min(1, 0.32 + i * 0.15);
-        const sRoll = Math.sin(wph) * 0.24 * slAmp, sYaw = Math.cos(wph) * 0.15 * slAmp, lat = Math.sin(wph) * 0.22 * slAmp * k;
+        const sRoll = Math.sin(wph) * 0.25 * slAmp, sYaw = Math.cos(wph) * 0.16 * slAmp, lat = Math.sin(wph) * 0.23 * slAmp * k;
         eulB.set(-Math.atan2(ey, Math.hypot(ex, ez)), segYaw + sYaw, sRoll); mBase.makeRotationFromEuler(eulB);
         mBase.setPosition(gx + Math.cos(segYaw) * lat + shake, gy + cyo * ss - fall, gz - Math.sin(segYaw) * lat); mBase.scale(vS.set(k, k, k));
         this.boxes(batch, m, sp, time, i * 0.7, parts.length + i * sp.length);
@@ -892,6 +938,11 @@ export class MobRender {
     const poseK = cPose * (0.34 + 0.66 * Math.min(1.06, Math.max(cWind, cStrikeP, open)));
     // grounded knee-flex coil during anticipation windup, melee pullback, or hit stagger
     const crouchFlex = Math.min(1, (cCrouch < 0 ? cWind * -cCrouch * 1.4 : 0) + Math.max(0, -cAtk) * 1.1 + Math.max(0, cFlinch) * 0.35);
+    // coiled athletic idle stance factor for bosses (fades out cleanly into stride, gallop, or attack poses)
+    const idleStance = b ? Math.max(0, 1 - amp * 1.6 - cPose * 1.15 - cGal) : 0;
+    // crisp hit-stagger recoil damped gently during active boss telegraphs so attacks always read clearly
+    const flW = b ? 1 - Math.max(cRawWind, cStrikeP) * 0.42 : 1;
+    const fl = cFlinch * flW, flX = cFlinchX * flW, flZ = cFlinchZ * flW;
     for (let i = 0; i < parts.length; i++) {
       const part = parts[i], ap = (part.ap ?? 0) + apAdd, ph = time + id + ap, pp = part.p, par = rig ? rig[i] : -1;
       let rx = 0, ry = 0, rz = 0, ox = 0, oy = par < 0 ? cBob : 0, oz = 0, sy = 1, ps = 1, pe = 1, os = 1, js = 1, jsy = 1;
@@ -899,11 +950,19 @@ export class MobRender {
         // legs trot in diagonal pairs; with `gallop` the fore pair and the hind pair each strike together; Kuranga rears & paws on casts
         case 'legA':
           rx = Math.sin(m.anim + ap) * amp - crouchFlex * 0.22;
+          if (idleStance > 0) {
+            if (cKey === 'b_colossus') rx += (-0.09 + Math.sin(time * 1.2 + id) * 0.015) * idleStance;
+            else if (cKey === 'b_hart') rx += ((pp[2] > 0 ? -0.05 : 0.04) + Math.sin(time * 1.35 + id) * 0.014) * idleStance;
+          }
           if (cGal) rx += (Math.sin(m.anim * 0.6 + (pp[2] > 0 ? 0.3 : 2.5) + ap) * 0.98 - rx) * cGal;
           if (cRear || cRearStrike) rx += pp[2] > 0 ? -cRear * (0.95 + Math.sin(time * 9 + id) * 0.36) + cRearStrike * 0.46 : cRear * 0.52;
           oy = 0; break;
         case 'legB':
           rx = -Math.sin(m.anim + ap) * amp - crouchFlex * 0.22;
+          if (idleStance > 0) {
+            if (cKey === 'b_colossus') rx += (0.04 - Math.sin(time * 1.2 + id) * 0.015) * idleStance;
+            else if (cKey === 'b_hart') rx += ((pp[2] > 0 ? 0.03 : -0.04) - Math.sin(time * 1.35 + id) * 0.014) * idleStance;
+          }
           if (cGal) rx += (Math.sin(m.anim * 0.6 + (pp[2] > 0 ? 0 : 2.2) + ap) * 0.98 - rx) * cGal;
           if (cRear || cRearStrike) rx += pp[2] > 0 ? -cRear * (0.95 + Math.sin(time * 9 + id + 2.6) * 0.36) + cRearStrike * 0.46 : cRear * 0.52;
           oy = 0; break;
@@ -911,6 +970,10 @@ export class MobRender {
         case 'shinA': {
           const fore = par >= 0 && parts[par].p[2] > 0;
           rx = Math.max(0, -Math.cos(m.anim + ap)) * amp * 1.3 + crouchFlex * 0.44;
+          if (idleStance > 0) {
+            if (cKey === 'b_colossus') rx += 0.17 * idleStance;
+            else if (cKey === 'b_hart') rx += (fore ? 0.08 : 0.06) * idleStance;
+          }
           if (cGal) rx += (Math.max(0, -Math.cos(m.anim * 0.6 + (fore ? 0.3 : 2.5) + ap)) * 1.25 - rx) * cGal;
           if (cRear) rx += fore ? cRear * (0.92 + Math.max(0, Math.cos(time * 9 + id)) * 0.45) : cRear * 0.24;
           break;
@@ -918,28 +981,53 @@ export class MobRender {
         case 'shinB': {
           const fore = par >= 0 && parts[par].p[2] > 0;
           rx = Math.max(0, Math.cos(m.anim + ap)) * amp * 1.3 + crouchFlex * 0.44;
+          if (idleStance > 0) {
+            if (cKey === 'b_colossus') rx += 0.09 * idleStance;
+            else if (cKey === 'b_hart') rx += (fore ? 0.06 : 0.08) * idleStance;
+          }
           if (cGal) rx += (Math.max(0, -Math.cos(m.anim * 0.6 + (fore ? 0 : 2.2) + ap)) * 1.25 - rx) * cGal;
           if (cRear) rx += fore ? cRear * (0.92 + Math.max(0, Math.cos(time * 9 + id + 2.6)) * 0.45) : cRear * 0.24;
           break;
         }
         // floating bosses drift organically; grounded mobs swing & coil with curved anticipation -> explosive strike overshoot
-        case 'armA':
-          rx = (m.noclip ? Math.sin(ph * 1.35) * 0.09 + cMv : -Math.sin(m.anim + ap) * amp * 0.8 + Math.sin(ph * 1.45) * 0.05) - cAtk * 1.75 + P[0] * poseK + P[4] * cStrike * cPose - cFlinchX * 0.22;
-          ry = cTwist * (-0.34 * cWind + 0.48 * cStrike) + cFlinchZ * 0.18;
-          rz = -P[2] * poseK + (cKey === 'b_colossus' || cKey === 'b_abyssal' || cKey === 'b_arbiter' ? cStrike * 0.32 : 0) - Math.max(0, cFlinch) * 0.24; break;
-        case 'armB':
-          rx = (m.noclip ? -Math.sin(ph * 1.35) * 0.09 + cMv : Math.sin(m.anim + ap) * amp * 0.8 - Math.sin(ph * 1.45) * 0.05) + P[1] * poseK + P[4] * cStrike * cPose - cFlinchX * 0.22;
-          ry = cTwist * (-0.34 * cWind + 0.48 * cStrike) + cFlinchZ * 0.18;
-          rz = P[2] * poseK - (cKey === 'b_colossus' || cKey === 'b_abyssal' || cKey === 'b_arbiter' ? cStrike * 0.32 : 0) + Math.max(0, cFlinch) * 0.24; break;
-        case 'foreA': case 'foreB':
-          rx = -(0.18 + P[3] * poseK * (1 - (cKey === 'b_colossus' || cKey === 'b_abyssal' || cKey === 'b_arbiter' ? 0.88 : 0.72) * cStrikeP) + cAtk * 0.56); break;
+        case 'armA': {
+          const heavySnap = cKey === 'b_colossus' || cKey === 'b_warden' || cKey === 'b_sovereign' || cKey === 'b_abyssal' || cKey === 'b_arbiter';
+          const idleRx = idleStance > 0 ? (cKey === 'b_colossus' ? -0.16 : cKey === 'b_warden' ? -0.14 : cKey === 'b_sovereign' ? -0.12 : 0) * idleStance : 0;
+          const idleRz = idleStance > 0 ? (cKey === 'b_colossus' ? -0.12 : cKey === 'b_warden' ? -0.14 : cKey === 'b_sovereign' ? -0.16 : 0) * idleStance : 0;
+          const wardenSpread = cKey === 'b_warden' && cKind === 'crossGrid' ? -0.16 * (cWind + cStrikeP * 0.5) : 0;
+          rx = (m.noclip ? Math.sin(ph * 1.35) * 0.09 + cMv : -Math.sin(m.anim + ap) * amp * 0.8 + Math.sin(ph * 1.45) * 0.05) + idleRx - cAtk * 1.75 + P[0] * poseK + P[4] * cStrike * cPose - flX * 0.26;
+          ry = cTwist * (-0.34 * cWind + 0.48 * cStrike) + flZ * 0.22;
+          rz = -P[2] * poseK + idleRz + wardenSpread + (heavySnap ? cStrike * 0.32 : 0) - Math.max(0, fl) * 0.28;
+          break;
+        }
+        case 'armB': {
+          const heavySnap = cKey === 'b_colossus' || cKey === 'b_warden' || cKey === 'b_sovereign' || cKey === 'b_abyssal' || cKey === 'b_arbiter';
+          const idleRx = idleStance > 0 ? (cKey === 'b_colossus' ? 0.08 : cKey === 'b_warden' ? -0.14 : cKey === 'b_sovereign' ? -0.12 : 0) * idleStance : 0;
+          const idleRz = idleStance > 0 ? (cKey === 'b_colossus' ? 0.14 : cKey === 'b_warden' ? 0.14 : cKey === 'b_sovereign' ? 0.16 : 0) * idleStance : 0;
+          const wardenSpread = cKey === 'b_warden' && cKind === 'crossGrid' ? 0.16 * (cWind + cStrikeP * 0.5) : 0;
+          rx = (m.noclip ? -Math.sin(ph * 1.35) * 0.09 + cMv : Math.sin(m.anim + ap) * amp * 0.8 - Math.sin(ph * 1.45) * 0.05) + idleRx + P[1] * poseK + P[4] * cStrike * cPose - flX * 0.26;
+          ry = cTwist * (-0.34 * cWind + 0.48 * cStrike) + flZ * 0.22;
+          rz = P[2] * poseK + idleRz + wardenSpread - (heavySnap ? cStrike * 0.32 : 0) + Math.max(0, fl) * 0.28;
+          break;
+        }
+        case 'foreA': case 'foreB': {
+          const heavySnap = cKey === 'b_colossus' || cKey === 'b_warden' || cKey === 'b_sovereign' || cKey === 'b_abyssal' || cKey === 'b_arbiter';
+          const idleBend = idleStance > 0 ? (cKey === 'b_colossus' ? 0.26 : cKey === 'b_warden' ? 0.28 : cKey === 'b_sovereign' ? 0.24 : 0) * idleStance : 0;
+          rx = -(0.18 + idleBend + P[3] * poseK * (1 - (heavySnap ? 0.88 : 0.72) * cStrikeP) + cAtk * 0.56 + Math.max(0, fl) * 0.18);
+          break;
+        }
         case 'body': {
           const bFreq = 1.7 + cRage * 1.3;
-          rx = P[5] * cWind + P[6] * cStrike + P[7] * open + Math.sin(time * bFreq + id) * (0.028 + cRage * 0.018) + cAtk * 0.22 - cFlinchX * (b ? 0.14 : 0.24);
-          rz = Math.sin(m.anim) * amp * (cKey === 'b_colossus' ? 0.12 : 0.065) + Math.cos(time * (bFreq * 0.55) + id) * 0.02 + cFlinchZ * (b ? 0.08 : 0.14);
-          ry = Math.sin(m.anim) * amp * (cKey === 'b_colossus' ? 0.15 : 0.06) + cTwist * (-cWind + 1.25 * cStrike) + cAtk * 0.44 + cFlinchZ * (b ? 0.14 : 0.24);
+          const colIdleRx = cKey === 'b_colossus' ? 0.06 * idleStance : 0;
+          const colIdleRy = cKey === 'b_colossus' ? (0.09 + Math.sin(time * 1.1 + id) * 0.04) * idleStance : 0;
+          rx = P[5] * cWind + P[6] * cStrike + P[7] * open + colIdleRx + Math.sin(time * bFreq + id) * (0.028 + cRage * 0.018) + cAtk * 0.22 - flX * (b ? 0.17 : 0.24);
+          rz = Math.sin(m.anim) * amp * (cKey === 'b_colossus' ? 0.12 : 0.065) + Math.cos(time * (bFreq * 0.55) + id) * (cKey === 'b_warden' ? 0.032 : 0.024) + flZ * (b ? 0.11 : 0.14);
+          ry = Math.sin(m.anim) * amp * (cKey === 'b_colossus' ? 0.15 : 0.06) + colIdleRy + cTwist * (-cWind + 1.25 * cStrike) + cAtk * 0.44 + flZ * (b ? 0.17 : 0.24);
           if (cKey === 'b_colossus') {
-            oy += cWind * 0.14 - cStrikeP * cStrikeP * 0.34;
+            oy += Math.sin(time * bFreq + id) * 0.03 * idleStance + cWind * 0.14 - cStrikeP * cStrikeP * 0.36;
+          } else if (cKey === 'b_warden') {
+            const crossRise = cKind === 'crossGrid' ? cWind * 0.26 - cStrike * 0.14 : 0;
+            oy += Math.sin(time * (bFreq * 0.85) + id) * 0.045 + cCrouch * (cWind * 0.16 - cStrike * 0.16) + crossRise;
           } else if (b) {
             oy += Math.sin(time * bFreq + id) * 0.025 + cCrouch * (cWind * 0.16 - cStrike * 0.18);
           } else {
@@ -947,27 +1035,40 @@ export class MobRender {
           }
           break;
         }
-        case 'head':
-          rx = Math.sin(time * (1.45 + cRage * 0.9) + id + ap) * 0.065 - cAtk * 0.34 + P[8] * poseK - cStrike * 0.22 - cFlinchX * (b ? 0.24 : 0.34) - (cGal ? Math.sin(m.anim * 0.6 + 0.5) * 0.12 * cGal : 0);
-          ry = cLook + cTurn * 0.22 + cTwist * (-0.2 * cWind + 0.28 * cStrike);
-          rz = cFlinchZ * (b ? 0.16 : 0.26) - cTurn * 0.08; break;
-        case 'neck':
-          rx = Math.sin(time * (1.25 + cRage * 0.8) + id + ap) * 0.05 + P[9] * poseK - cFlinchX * 0.16 + (cGal ? Math.sin(m.anim * 0.6 + 0.5) * 0.22 * cGal : 0) + (cKey === 'b_regent' || cKey === 'b_harrier' ? open * 0.34 : 0);
-          ry = cLook * 0.52 + cTurn * 0.18;
-          rz = cFlinchZ * 0.12; break;
-        case 'neck2':
-          rx = Math.sin(time * (1.4 + cRage * 0.8) + id + ap - 0.6) * 0.065 + P[9] * 0.68 * poseK - cWind * 0.32 + cStrike * 0.48 + open * 0.26 - cAtk * 0.26 - cFlinchX * 0.2 + (cGal ? Math.sin(m.anim * 0.6 + 0.1) * 0.16 * cGal : 0);
-          ry = cLook * 0.48 + cTurn * 0.22;
-          rz = cFlinchZ * 0.14; break;
+        case 'head': {
+          const idleHeadRx = idleStance > 0 ? (cKey === 'b_colossus' ? 0.05 : cKey === 'b_hart' ? 0.08 : 0) * idleStance : 0;
+          const idleHeadRy = idleStance > 0 ? (cKey === 'b_colossus' ? Math.sin(time * 0.85 + id) * 0.08 : cKey === 'b_hart' ? Math.sin(time * 0.9 + id) * 0.07 : 0) * idleStance : 0;
+          const antlerSweep = cKey === 'b_hart' && cKind === 'voidRifts' ? cTwist * (-0.36 * cWind + 0.54 * cStrike) : 0;
+          rx = Math.sin(time * (1.45 + cRage * 0.9) + id + ap) * 0.065 + idleHeadRx - cAtk * 0.34 + P[8] * poseK - cStrike * 0.22 - flX * (b ? 0.28 : 0.34) - (cGal ? Math.sin(m.anim * 0.6 + 0.5) * 0.12 * cGal : 0);
+          ry = cLook + idleHeadRy + cTurn * 0.22 + cTwist * (-0.2 * cWind + 0.28 * cStrike) + antlerSweep;
+          rz = flZ * (b ? 0.2 : 0.26) - cTurn * 0.08;
+          break;
+        }
+        case 'neck': {
+          const hartIdle = cKey === 'b_hart' ? -0.06 * idleStance : 0;
+          const antlerSweep = cKey === 'b_hart' && cKind === 'voidRifts' ? cTwist * (-0.22 * cWind + 0.34 * cStrike) : 0;
+          rx = Math.sin(time * (1.25 + cRage * 0.8) + id + ap) * 0.05 + hartIdle + P[9] * poseK - flX * 0.2 + (cGal ? Math.sin(m.anim * 0.6 + 0.5) * 0.22 * cGal : 0) + (cKey === 'b_regent' || cKey === 'b_harrier' ? open * 0.36 : 0);
+          ry = cLook * 0.52 + cTurn * 0.18 + antlerSweep + (cKey === 'b_hart' ? Math.sin(time * 0.9 + id) * 0.04 * idleStance : 0);
+          rz = flZ * 0.15;
+          break;
+        }
+        case 'neck2': {
+          const antlerSweep = cKey === 'b_hart' && cKind === 'voidRifts' ? cTwist * (-0.26 * cWind + 0.42 * cStrike) : 0;
+          rx = Math.sin(time * (1.4 + cRage * 0.8) + id + ap - 0.6) * 0.065 + P[9] * 0.68 * poseK - cWind * 0.32 + cStrike * 0.48 + open * 0.28 - cAtk * 0.26 - flX * 0.24 + (cGal ? Math.sin(m.anim * 0.6 + 0.1) * 0.16 * cGal : 0);
+          ry = cLook * 0.48 + cTurn * 0.22 + antlerSweep;
+          rz = flZ * 0.17;
+          break;
+        }
         case 'breath': {
           const mv = Math.min(1, m.moving * 0.25), bf = 2.2 + cRage * 2.4 + mv * 1.4, ba = 1 + cRage * 0.8 + mv * 0.45;
           const bw = Math.sin(time * bf + id + ap), kk = part.k ?? 1;
           if (cKey === 'b_sporemother') {
-            const sp = Math.sin(time * 2.2 + id) * (0.065 + cRage * 0.045) - cWind * 0.14 + cStrike * 0.22;
-            oy += -sp * 0.36; rx = bw * 0.028 * ba - cFlinchX * 0.12;
-            ps = 1 + sp; sy = 1 - sp * 0.85;
+            const gWell = cKind === 'gravityWell';
+            const sp = Math.sin(time * 2.2 + id) * (0.065 + cRage * 0.045) - cWind * (gWell ? 0.28 : 0.14) + cStrike * (gWell ? 0.38 : 0.22);
+            oy += -sp * (gWell ? 0.52 : 0.36); rx = bw * 0.028 * ba - flX * 0.15;
+            ps = Math.max(0.68, 1 + sp); sy = Math.max(0.7, 1 - sp * (gWell ? 0.92 : 0.85));
           } else {
-            oy += bw * 0.028 * ba; rx = bw * 0.025 * ba - cFlinchX * 0.1;
+            oy += bw * 0.028 * ba; rx = bw * 0.025 * ba - flX * 0.14;
             ps = 1 + bw * 0.026 * ba * kk; sy = 1 + bw * 0.02 * ba * kk;
           }
           break;
@@ -978,34 +1079,38 @@ export class MobRender {
           rx = Math.sin(time * (tf * 0.5) + id + ap) * 0.09 + cAtk * 0.18;
           if (cKey === 'b_regent' || cKey === 'b_harrier') {
             const har = cKey === 'b_harrier';
-            rx = -(har ? 0.88 : 0.78) * open - (har ? 0.76 : 0.68) * cStrike + 0.36 * cWind;
-            ps = 1 + open * 0.15 + cStrikeP * 0.2;
+            rx = -(har ? 0.88 : 0.84) * open - (har ? 0.76 : 0.72) * cStrike + 0.38 * cWind;
+            ps = 1 + open * 0.15 + cStrikeP * 0.22;
           }
           break;
         }
         case 'tail2': {
           const tf = 4 + Math.min(2.5, m.moving * 0.35) + cRage * 1.5;
           ry = Math.sin(time * tf + id + ap - 1.15) * (0.68 + cMv * 0.6 + cStrikeP * 0.38) - cTurn * 0.62 + cTwist * (-0.35 * cWind + 0.55 * cStrike);
-          rx = Math.sin(time * (tf * 0.5) + id + ap - 0.7) * 0.18 - cWind * 0.14 + cStrike * 0.24 - (cKey === 'b_regent' || cKey === 'b_harrier' ? open * 0.62 + cStrike * 0.5 : 0);
+          rx = Math.sin(time * (tf * 0.5) + id + ap - 0.7) * 0.18 - cWind * 0.14 + cStrike * 0.24 - (cKey === 'b_regent' || cKey === 'b_harrier' ? open * 0.65 + cStrike * 0.52 : 0);
           break;
         }
         case 'earA': {
           const idle = Math.max(0, 1 - m.moving * 0.5 - Math.max(0, cAtk) - cPose);
           const tw = Math.pow(Math.max(0, Math.sin(time * 2.1 + id * 1.7 + ap)), 12) * 0.32 * idle;
-          const sw = Math.min(0.65, m.moving * 0.12 + Math.max(0, cAtk) * 0.45 + cWind * 0.35 + cStrike * 0.45 + open * 0.4 + Math.max(0, cFlinch) * 0.5);
+          const sw = Math.min(0.65, m.moving * 0.12 + Math.max(0, cAtk) * 0.45 + cWind * 0.35 + cStrike * 0.45 + open * 0.4 + Math.max(0, fl) * 0.5);
           rx = -sw; rz = tw + sw * 0.35;
           break;
         }
         case 'earB': {
           const idle = Math.max(0, 1 - m.moving * 0.5 - Math.max(0, cAtk) - cPose);
           const tw = Math.pow(Math.max(0, Math.sin(time * 2.1 + id * 1.7 + ap + 1.3)), 12) * 0.32 * idle;
-          const sw = Math.min(0.65, m.moving * 0.12 + Math.max(0, cAtk) * 0.45 + cWind * 0.35 + cStrike * 0.45 + open * 0.4 + Math.max(0, cFlinch) * 0.5);
+          const sw = Math.min(0.65, m.moving * 0.12 + Math.max(0, cAtk) * 0.45 + cWind * 0.35 + cStrike * 0.45 + open * 0.4 + Math.max(0, fl) * 0.5);
           rx = -sw; rz = -(tw + sw * 0.35);
           break;
         }
         case 'footA': {
           const gpar = par >= 0 && rig ? rig[par] : -1, fz = gpar >= 0 ? parts[gpar].p[2] : par >= 0 ? parts[par].p[2] : pp[2];
           rx = -Math.max(0, -Math.cos(m.anim + ap)) * amp * 0.65 + Math.max(0, Math.sin(m.anim + ap - 0.5)) * amp * 0.35;
+          if (idleStance > 0) {
+            if (cKey === 'b_colossus') rx += -0.08 * idleStance;
+            else if (cKey === 'b_hart') rx += (fz > 0 ? -0.03 : -0.1) * idleStance;
+          }
           if (cGal) {
             const gp = m.anim * 0.6 + (fz > 0 ? 0.3 : 2.5) + ap;
             rx += (-Math.max(0, -Math.cos(gp)) * 0.6 + Math.max(0, Math.sin(gp - 0.5)) * 0.35 - rx) * cGal;
@@ -1016,6 +1121,10 @@ export class MobRender {
         case 'footB': {
           const gpar = par >= 0 && rig ? rig[par] : -1, fz = gpar >= 0 ? parts[gpar].p[2] : par >= 0 ? parts[par].p[2] : pp[2];
           rx = -Math.max(0, Math.cos(m.anim + ap)) * amp * 0.65 + Math.max(0, -Math.sin(m.anim + ap - 0.5)) * amp * 0.35;
+          if (idleStance > 0) {
+            if (cKey === 'b_colossus') rx += -0.13 * idleStance;
+            else if (cKey === 'b_hart') rx += (fz > 0 ? -0.09 : -0.04) * idleStance;
+          }
           if (cGal) {
             const gp = m.anim * 0.6 + (fz > 0 ? 0 : 2.2) + ap;
             rx += (-Math.max(0, -Math.cos(gp)) * 0.6 + Math.max(0, Math.sin(gp - 0.5)) * 0.35 - rx) * cGal;
@@ -1029,11 +1138,11 @@ export class MobRender {
             const rear = (cKind === 'slam' || cKind === 'voidRifts') ? cWind * 0.55 - cStrike * 0.48 : 0;
             const hunk = cKind === 'gravityWell' ? -cWind * 0.32 + cStrike * 0.42 : 0;
             ry = Math.sin(sp) * (0.14 + cMv * 0.6) - open * 0.42 + cTwist * (-0.22 * cWind + 0.3 * cStrike);
-            rz = Math.sin(sp * 0.85 + 0.6) * 0.12 - rear - hunk + open * 0.28 + cFlinch * 0.14;
+            rz = Math.sin(sp * 0.85 + 0.6) * 0.12 - rear - hunk + open * 0.28 + fl * 0.16;
           } else {
             const ca = m.anim * 1.45 + ap;
             ry = Math.sin(ca) * amp * 0.55;
-            rz = -Math.max(0, Math.cos(ca)) * amp * 0.55 - Math.sin(ph * 2.0) * 0.045 - Math.max(0, cFlinch) * 0.18;
+            rz = -Math.max(0, Math.cos(ca)) * amp * 0.55 - Math.sin(ph * 2.0) * 0.045 - Math.max(0, fl) * 0.18;
           }
           break;
         }
@@ -1043,11 +1152,11 @@ export class MobRender {
             const rear = (cKind === 'slam' || cKind === 'voidRifts') ? cWind * 0.55 - cStrike * 0.48 : 0;
             const hunk = cKind === 'gravityWell' ? -cWind * 0.32 + cStrike * 0.42 : 0;
             ry = Math.sin(sp) * (0.14 + cMv * 0.6) + open * 0.42 + cTwist * (-0.22 * cWind + 0.3 * cStrike);
-            rz = -Math.sin(sp * 0.85 + 0.6) * 0.12 + rear + hunk - open * 0.28 - cFlinch * 0.14;
+            rz = -Math.sin(sp * 0.85 + 0.6) * 0.12 + rear + hunk - open * 0.28 - fl * 0.16;
           } else {
             const ca = m.anim * 1.45 + ap;
             ry = Math.sin(ca) * amp * 0.55;
-            rz = Math.max(0, -Math.cos(ca)) * amp * 0.55 + Math.sin(ph * 2.0) * 0.045 + Math.max(0, cFlinch) * 0.18;
+            rz = Math.max(0, -Math.cos(ca)) * amp * 0.55 + Math.sin(ph * 2.0) * 0.045 + Math.max(0, fl) * 0.18;
           }
           break;
         }
@@ -1065,10 +1174,11 @@ export class MobRender {
           const tp = b ? cSpin * 2.1 + id + ap : time * 2.4 + id + ap;
           const ta = 0.22 + cWind * 0.35 + cStrikeP * 0.55 + cRage * 0.25;
           if (cKey === 'b_sporemother') {
+            const gWell = cKind === 'gravityWell';
             const rl = Math.hypot(pp[0], pp[2]);
-            const fl = Math.sin(time * 2.2 + id - 0.5) * 0.16 - cWind * 0.32 + cStrike * 0.92 + cRage * 0.2;
-            rx = Math.sin(tp) * (ta * 0.85) + (rl > 0.05 ? -(pp[2] / rl) * fl : fl);
-            rz = Math.cos(tp * 0.83 + 0.7) * (ta * 0.85) + (rl > 0.05 ? (pp[0] / rl) * fl : 0);
+            const flR = Math.sin(time * 2.2 + id - 0.5) * 0.16 - cWind * (gWell ? 0.62 : 0.32) + cStrike * (gWell ? 1.32 : 0.92) + cRage * 0.2;
+            rx = Math.sin(tp) * (ta * 0.85) + (rl > 0.05 ? -(pp[2] / rl) * flR : flR);
+            rz = Math.cos(tp * 0.83 + 0.7) * (ta * 0.85) + (rl > 0.05 ? (pp[0] / rl) * flR : 0);
           } else {
             rx = Math.sin(tp) * ta + cStrike * 0.36 - cWind * 0.22;
             rz = Math.cos(tp * 0.83 + 0.7) * ta * 0.85 - cTurn * 0.25;
@@ -1079,10 +1189,11 @@ export class MobRender {
           const tp = b ? cSpin * 2.1 + id + ap : time * 2.4 + id + ap;
           const ta = 0.22 + cWind * 0.35 + cStrikeP * 0.55 + cRage * 0.25;
           if (cKey === 'b_sporemother') {
+            const gWell = cKind === 'gravityWell';
             const pr = par >= 0 ? parts[par].p : pp, rl = Math.hypot(pr[0], pr[2]);
-            const fl = Math.sin(time * 2.2 + id - 1.2) * 0.22 - cWind * 0.26 + cStrike * 0.76 + cRage * 0.18;
-            rx = Math.sin(tp - 1.1) * (ta * 1.2) + (rl > 0.05 ? -(pr[2] / rl) * fl : fl);
-            rz = Math.cos(tp * 0.83 - 0.4) * (ta * 1.1) + (rl > 0.05 ? (pr[0] / rl) * fl : 0);
+            const flR = Math.sin(time * 2.2 + id - 1.2) * 0.22 - cWind * (gWell ? 0.5 : 0.26) + cStrike * (gWell ? 1.15 : 0.76) + cRage * 0.18;
+            rx = Math.sin(tp - 1.1) * (ta * 1.2) + (rl > 0.05 ? -(pr[2] / rl) * flR : flR);
+            rz = Math.cos(tp * 0.83 - 0.4) * (ta * 1.1) + (rl > 0.05 ? (pr[0] / rl) * flR : 0);
           } else {
             rx = Math.sin(tp - 1.1) * (ta * 1.45) + cStrike * 0.5 - cWind * 0.25;
             rz = Math.cos(tp * 0.83 - 0.4) * (ta * 1.25) - cTurn * 0.35;
@@ -1094,58 +1205,58 @@ export class MobRender {
           rz = -cTurn * 0.38 + Math.sin(time * 1.8 + id + ap) * 0.05; break;
         // wings: 6-winged seraphic gods unfurl in grand cathedral waves, sky raptors drive asymmetric power strokes & stoop dives, wild flyers beat organically
         case 'wingA': {
-          const p = time * cFq + id + ap, fl = Math.max(0, cFlinch) * 0.24;
+          const p = time * cFq + id + ap, wfl = Math.max(0, fl) * 0.26;
           if (cSeraphic) {
             const w = Math.sin(p) + 0.14 * Math.sin(2 * p);
-            rz = w * cFa * (1 - 0.65 * open) - 0.34 * cWingSpread + 0.26 * cStrike * (1 - open) - 0.28 * open - fl;
+            rz = w * cFa * (1 - 0.65 * open) - 0.34 * cWingSpread + 0.26 * cStrike * (1 - open) - 0.28 * open - wfl;
             ry = -0.1 * Math.cos(p) * (1 - open) - 0.42 * cWingSpread - 0.72 * open + cTurn * 0.14;
           } else {
             const w = cRaptor ? Math.sin(p) + 0.28 * Math.sin(2 * p) : Math.sin(p) + 0.18 * Math.sin(2 * p);
-            const tuck = cKey === 'b_harrier' ? 0.96 : 0.82;
-            rz = w * cFa * (1 - 0.88 * open) + (cRaptor ? -0.1 * (1 - open) - 0.24 * cWingSpread + 0.32 * cStrike * (1 - open) - 0.38 * open : -0.5 * open) - cTurn * 0.14 - fl;
-            ry = (cRaptor ? -0.12 * Math.cos(p) * (1 - open) - 0.28 * cWingSpread - tuck * open : -0.55 * open);
+            const tuck = cKey === 'b_harrier' ? 0.96 : cKey === 'b_regent' ? 0.92 : 0.82;
+            rz = w * cFa * (1 - 0.88 * open) + (cRaptor ? -0.08 * (1 - open) - 0.14 * cWingSpread + 0.24 * cStrike * (1 - open) - 0.38 * open : -0.5 * open) - cTurn * 0.14 - wfl;
+            ry = (cRaptor ? -0.1 * Math.cos(p) * (1 - open) - 0.24 * cWingSpread - tuck * open : -0.55 * open);
           }
           break;
         }
         case 'wingB': {
-          const p = time * cFq + id + ap, fl = Math.max(0, cFlinch) * 0.24;
+          const p = time * cFq + id + ap, wfl = Math.max(0, fl) * 0.26;
           if (cSeraphic) {
             const w = Math.sin(p) + 0.14 * Math.sin(2 * p);
-            rz = -(w * cFa * (1 - 0.65 * open) - 0.34 * cWingSpread + 0.26 * cStrike * (1 - open) - 0.28 * open - fl);
+            rz = -(w * cFa * (1 - 0.65 * open) - 0.34 * cWingSpread + 0.26 * cStrike * (1 - open) - 0.28 * open - wfl);
             ry = -(-0.1 * Math.cos(p) * (1 - open) - 0.42 * cWingSpread - 0.72 * open) + cTurn * 0.14;
           } else {
             const w = cRaptor ? Math.sin(p) + 0.28 * Math.sin(2 * p) : Math.sin(p) + 0.18 * Math.sin(2 * p);
-            const tuck = cKey === 'b_harrier' ? 0.96 : 0.82;
-            rz = -(w * cFa * (1 - 0.88 * open) + (cRaptor ? -0.1 * (1 - open) - 0.24 * cWingSpread + 0.32 * cStrike * (1 - open) - 0.38 * open : -0.5 * open) - fl) - cTurn * 0.14;
-            ry = -(cRaptor ? -0.12 * Math.cos(p) * (1 - open) - 0.28 * cWingSpread - tuck * open : -0.55 * open);
+            const tuck = cKey === 'b_harrier' ? 0.96 : cKey === 'b_regent' ? 0.92 : 0.82;
+            rz = -(w * cFa * (1 - 0.88 * open) + (cRaptor ? -0.08 * (1 - open) - 0.14 * cWingSpread + 0.24 * cStrike * (1 - open) - 0.38 * open : -0.5 * open) - wfl) - cTurn * 0.14;
+            ry = -(cRaptor ? -0.1 * Math.cos(p) * (1 - open) - 0.24 * cWingSpread - tuck * open : -0.55 * open);
           }
           break;
         }
         case 'wingA2': {
-          const p = time * cFq + id + ap - (cSeraphic ? 0.65 : cRaptor ? 0.75 : 1);
+          const p = time * cFq + id + ap - (cSeraphic ? 0.65 : cRaptor ? 0.75 : 1), wfl = Math.max(0, fl) * 0.16;
           if (cSeraphic) {
             const w = Math.sin(p) + 0.14 * Math.sin(2 * p);
-            rz = w * cFa * 0.75 * (1 - 0.65 * open) - 0.22 * cWingSpread + 0.18 * cStrike + 0.22 * open;
+            rz = w * cFa * 0.75 * (1 - 0.65 * open) - 0.22 * cWingSpread + 0.18 * cStrike + 0.22 * open - wfl;
             ry = -0.26 * cWingSpread - 0.56 * open;
           } else {
             const w = cRaptor ? Math.sin(p) + 0.28 * Math.sin(2 * p) : Math.sin(p) + 0.18 * Math.sin(2 * p);
-            const tuck = cKey === 'b_harrier' ? 0.74 : 0.62;
-            rz = w * cFa * (cRaptor ? 0.74 : 0.8) * (1 - 0.88 * open) + (cRaptor ? 0.1 * (1 - open) - 0.16 * cWingSpread + 0.28 * open : 0.12 + 0.28 * open);
-            ry = cRaptor ? -0.18 * cWingSpread - tuck * open : -0.45 * open;
+            const tuck = cKey === 'b_harrier' ? 0.74 : cKey === 'b_regent' ? 0.7 : 0.62;
+            rz = w * cFa * (cRaptor ? 0.55 : 0.8) * (1 - 0.88 * open) + (cRaptor ? 0.12 * (1 - open) + 0.08 * cWingSpread + 0.28 * open : 0.12 + 0.28 * open) - wfl;
+            ry = cRaptor ? -0.14 * cWingSpread - tuck * open : -0.45 * open;
           }
           break;
         }
         case 'wingB2': {
-          const p = time * cFq + id + ap - (cSeraphic ? 0.65 : cRaptor ? 0.75 : 1);
+          const p = time * cFq + id + ap - (cSeraphic ? 0.65 : cRaptor ? 0.75 : 1), wfl = Math.max(0, fl) * 0.16;
           if (cSeraphic) {
             const w = Math.sin(p) + 0.14 * Math.sin(2 * p);
-            rz = -(w * cFa * 0.75 * (1 - 0.65 * open) - 0.22 * cWingSpread + 0.18 * cStrike + 0.22 * open);
+            rz = -(w * cFa * 0.75 * (1 - 0.65 * open) - 0.22 * cWingSpread + 0.18 * cStrike + 0.22 * open - wfl);
             ry = 0.26 * cWingSpread + 0.56 * open;
           } else {
             const w = cRaptor ? Math.sin(p) + 0.28 * Math.sin(2 * p) : Math.sin(p) + 0.18 * Math.sin(2 * p);
-            const tuck = cKey === 'b_harrier' ? 0.74 : 0.62;
-            rz = -(w * cFa * (cRaptor ? 0.74 : 0.8) * (1 - 0.88 * open) + (cRaptor ? 0.1 * (1 - open) - 0.16 * cWingSpread + 0.28 * open : 0.12 + 0.28 * open));
-            ry = cRaptor ? 0.18 * cWingSpread + tuck * open : 0.45 * open;
+            const tuck = cKey === 'b_harrier' ? 0.74 : cKey === 'b_regent' ? 0.7 : 0.62;
+            rz = -(w * cFa * (cRaptor ? 0.55 : 0.8) * (1 - 0.88 * open) + (cRaptor ? 0.12 * (1 - open) + 0.08 * cWingSpread + 0.28 * open : 0.12 + 0.28 * open) - wfl);
+            ry = cRaptor ? 0.14 * cWingSpread + tuck * open : 0.45 * open;
           }
           break;
         }
@@ -1157,8 +1268,8 @@ export class MobRender {
             ry = -0.18 * cWingSpread - 0.34 * open;
           } else {
             const w = cRaptor ? Math.sin(p) + 0.28 * Math.sin(2 * p) : Math.sin(p) + 0.18 * Math.sin(2 * p);
-            rz = w * cFa * (cRaptor ? 0.6 : 0.65) * (1 - 0.88 * open) + (cRaptor ? -0.06 * (1 - open) - 0.12 * cWingSpread + 0.18 * open : 0.08 + 0.18 * open);
-            ry = cRaptor ? -0.12 * cWingSpread - (cKey === 'b_harrier' ? 0.32 : 0.22) * open : -0.35 * open;
+            rz = w * cFa * (cRaptor ? 0.42 : 0.65) * (1 - 0.88 * open) + (cRaptor ? 0.04 * (1 - open) + 0.06 * cWingSpread + 0.18 * open : 0.08 + 0.18 * open);
+            ry = cRaptor ? -0.1 * cWingSpread - (cKey === 'b_harrier' ? 0.32 : cKey === 'b_regent' ? 0.28 : 0.22) * open : -0.35 * open;
           }
           break;
         }
@@ -1170,27 +1281,27 @@ export class MobRender {
             ry = 0.18 * cWingSpread + 0.34 * open;
           } else {
             const w = cRaptor ? Math.sin(p) + 0.28 * Math.sin(2 * p) : Math.sin(p) + 0.18 * Math.sin(2 * p);
-            rz = -(w * cFa * (cRaptor ? 0.6 : 0.65) * (1 - 0.88 * open) + (cRaptor ? -0.06 * (1 - open) - 0.12 * cWingSpread + 0.18 * open : 0.08 + 0.18 * open));
-            ry = cRaptor ? 0.12 * cWingSpread + (cKey === 'b_harrier' ? 0.32 : 0.22) * open : 0.35 * open;
+            rz = -(w * cFa * (cRaptor ? 0.42 : 0.65) * (1 - 0.88 * open) + (cRaptor ? 0.04 * (1 - open) + 0.06 * cWingSpread + 0.18 * open : 0.08 + 0.18 * open));
+            ry = cRaptor ? 0.1 * cWingSpread + (cKey === 'b_harrier' ? 0.32 : cKey === 'b_regent' ? 0.28 : 0.22) * open : 0.35 * open;
           }
           break;
         }
         case 'orbitX': {
-          const foc = cKey === 'b_luminarch' || cKey === 'b_seraph' || cKey === 'b_abyssal' || cKey === 'b_arbiter';
+          const foc = cKey === 'b_luminarch' || cKey === 'b_seraph' || cKey === 'b_abyssal' || cKey === 'b_arbiter' || cKey === 'b_sovereign';
           const rs = foc ? 1 - 0.36 * cFocus + cStrikeP * cStrikeP * 0.4 : 1 - 0.42 * cAim;
           rx = cSpin + ap; rz = Math.sin(cSpin * 0.5 + ap) * 0.25 * (1 - cFocus);
           if (part.n) js = jsy = rs; else os = rs;
           break;
         }
         case 'orbitY': {
-          const foc = cKey === 'b_luminarch' || cKey === 'b_seraph' || cKey === 'b_abyssal' || cKey === 'b_arbiter';
-          const rs = foc ? 1 - 0.36 * cFocus + cStrikeP * cStrikeP * 0.4 : 1 - 0.42 * cAim;
+          const foc = cKey === 'b_luminarch' || cKey === 'b_seraph' || cKey === 'b_abyssal' || cKey === 'b_arbiter' || cKey === 'b_sovereign' || (cKey === 'b_sporemother' && cKind === 'gravityWell');
+          const rs = foc ? 1 - 0.36 * cFocus + cStrikeP * cStrikeP * 0.44 : 1 - 0.42 * cAim;
           ry = cSpin + ap; rx = Math.sin(cSpin * 0.4 + ap) * 0.2 * (1 - cFocus);
           if (part.n) js = jsy = rs; else os = rs;
           break;
         }
         case 'orbitZ': {
-          const foc = cKey === 'b_luminarch' || cKey === 'b_seraph' || cKey === 'b_abyssal' || cKey === 'b_arbiter';
+          const foc = cKey === 'b_luminarch' || cKey === 'b_seraph' || cKey === 'b_abyssal' || cKey === 'b_arbiter' || cKey === 'b_sovereign';
           const rs = foc ? 1 - 0.36 * cFocus + cStrikeP * cStrikeP * 0.4 : 1 - 0.42 * cAim;
           rz = cSpin + ap; ry = Math.cos(cSpin * 0.5 + ap) * 0.25 * (1 - cFocus);
           if (part.n) js = jsy = rs; else os = rs;
@@ -1198,15 +1309,18 @@ export class MobRender {
         }
         case 'bloom': {
           const o = part.o;
-          if (cKey === 'b_luminarch' || cKey === 'b_seraph' || (cKey === 'b_abyssal' && cKind === 'gravityWell')) {
-            const rec = cStrikeP * cStrikeP, bl = -cFocus * 0.55 + rec * 1.2 + cRage * 0.26 + Math.sin(ph * 2.2) * 0.04;
-            os = Math.max(0.55, 1 + bl * 0.55 * (part.k ?? 1));
+          const isLumCross = cKey === 'b_luminarch' && cKind === 'crossGrid';
+          const contractBloom = !isLumCross && (cKey === 'b_luminarch' || cKey === 'b_seraph' || ((cKey === 'b_sporemother' || cKey === 'b_abyssal') && cKind === 'gravityWell'));
+          if (contractBloom) {
+            const rec = cStrikeP * cStrikeP, spWell = cKey === 'b_sporemother' && cKind === 'gravityWell';
+            const bl = -cFocus * (spWell ? 0.68 : 0.55) + rec * (spWell ? 1.48 : 1.2) + cRage * 0.26 + Math.sin(ph * 2.2) * 0.04;
+            os = Math.max(0.52, 1 + bl * 0.55 * (part.k ?? 1));
             if (o) {
               const ol = Math.hypot(o[0], o[2]);
               if (ol > 0.01) { rx = (o[2] / ol) * bl * 0.52; rz = -(o[0] / ol) * bl * 0.52; } else rx = bl * 0.45;
             } else rx = bl * 0.45;
           } else {
-            const mul = cKey === 'b_sporemother' ? 1.55 : cKey === 'b_abyssal' || cKey === 'b_arbiter' ? 1.25 : 1;
+            const mul = cKey === 'b_sporemother' ? 1.55 : isLumCross ? 1.42 : (cKey === 'b_sovereign' || cKey === 'b_abyssal' || cKey === 'b_arbiter') ? 1.28 : 1;
             const bl = (cWind * 0.42 + cStrikeP * 0.72 + cRage * 0.28) * mul + Math.sin(ph * 2.2) * 0.05;
             os = 1 + bl * 0.55 * (part.k ?? 1);
             if (o) {
@@ -1222,19 +1336,20 @@ export class MobRender {
           break;
         }
         case 'shudder': {
-          const sh = 0.008 + cWind * 0.088 + cRage * 0.032 + Math.max(0, cFlinch) * 0.065;
+          const sh = 0.008 + cWind * 0.088 + cRage * 0.032 + Math.max(0, fl) * 0.065;
           ox = Math.sin(time * 47 + id * 3.1 + ap) * sh;
           oy += Math.cos(time * 53 + id * 2.3 + ap) * sh * 0.75;
           oz = Math.sin(time * 41 + id * 4.7 + ap) * sh;
           rz = Math.sin(time * 37 + id + ap) * sh * 1.4;
           break;
         }
-        case 'claw': rx = 1.25 - open * (cKey === 'b_harrier' ? 2.45 : 2.15) - cStrike * 0.62 + cWind * 0.28; break;
+        case 'claw': rx = 1.25 - open * (cKey === 'b_harrier' ? 2.45 : cKey === 'b_regent' ? 2.32 : 2.15) - cStrike * 0.62 + cWind * 0.28; break;
         case 'bob':
           if (cKey === 'b_sporemother') {
-            const jPump = Math.sin(time * 2.2 + id) * (0.065 + cRage * 0.045) - cWind * 0.16 + cStrike * 0.26;
-            js = 1 + jPump; jsy = 1 - jPump * 0.85;
-            oy += Math.sin(time * 2.2 + id - 0.6) * (0.18 + cRage * 0.08) + cWind * 0.46 - cStrike * 0.42;
+            const gWell = cKind === 'gravityWell';
+            const jPump = Math.sin(time * 2.2 + id) * (0.065 + cRage * 0.045) - cWind * (gWell ? 0.3 : 0.16) + cStrike * (gWell ? 0.42 : 0.26);
+            js = Math.max(0.68, 1 + jPump); jsy = Math.max(0.7, 1 - jPump * (gWell ? 0.92 : 0.85));
+            oy += Math.sin(time * 2.2 + id - 0.6) * (0.18 + cRage * 0.08) + (gWell ? -cWind * 0.54 + cStrike * 0.58 : cWind * 0.46 - cStrike * 0.42);
           } else {
             oy += Math.sin(time * 2.2 + id + ap) * 0.12;
           }
@@ -1251,13 +1366,25 @@ export class MobRender {
         case 'spinx': rx = time * 1.6 + ap; break;
         case 'spinz': rz = time * 1.6 + ap; break;
         case 'halo':
-          if (cKey === 'b_luminarch' || cKey === 'b_seraph' || cKey === 'b_arbiter') {
+          if (cKey === 'b_luminarch' || cKey === 'b_seraph' || cKey === 'b_arbiter' || cKey === 'b_sovereign') {
+            const rec = cStrikeP * cStrikeP;
+            const lumBarrel = cKey === 'b_luminarch' && (cKind === 'beam' || cKind === 'lanceWall');
+            const lumCross = cKey === 'b_luminarch' && cKind === 'crossGrid';
+            const mon = cKey === 'b_arbiter' || cKey === 'b_sovereign';
+            ry = cSpin + ap;
+            rx = lumCross
+              ? cWind * 0.25 - cStrikeP * 0.2
+              : Math.max(cAim, cWind * (lumBarrel ? 0.88 : mon ? 0.48 : 0.72)) * (mon ? 1.15 : 1.5708);
+            os = lumCross
+              ? 1 + cWind * 0.22 + rec * 0.34
+              : Math.max(0.36, 1 - (lumBarrel ? 0.64 : 0.56) * cFocus + rec * 0.44);
+            oz = lumCross ? 0 : cFocus * (lumBarrel ? 0.36 : 0.24) - rec * 0.44;
+            oy += Math.sin(time * 3 + id + ap) * 0.06;
+          } else if (cKey === 'b_sporemother' && cKind === 'gravityWell') {
             const rec = cStrikeP * cStrikeP;
             ry = cSpin + ap;
-            rx = Math.max(cAim, cWind * (cKey === 'b_arbiter' ? 0.45 : 0.72)) * (cKey === 'b_arbiter' ? 1.1 : 1.5708);
-            os = Math.max(0.38, 1 - 0.56 * cFocus + rec * 0.44);
-            oz = cFocus * 0.24 - rec * 0.44;
-            oy += Math.sin(time * 3 + id + ap) * 0.06;
+            os = Math.max(0.45, 1 - 0.52 * cFocus + rec * 0.52);
+            oy += Math.sin(time * 3 + id + ap) * 0.06 - cWind * 0.22 + rec * 0.32;
           } else {
             ry = cSpin + ap; rx = cAim * 1.5708; os = 1 - 0.55 * cAim; oy += Math.sin(time * 3 + id + ap) * 0.06;
           }
@@ -1265,27 +1392,38 @@ export class MobRender {
         case 'float': {
           const dir = (Math.round(pp[1]) & 1) ? 1 : -1;
           const invK = part.k ? 1 / part.k : 1;
-          const tierBoost = cKey === 'b_arbiter' ? 1 + cPhz * 0.16 : 1;
-          const slamComp = cKey === 'b_arbiter' && (cKind === 'slam' || cKind === 'judgementPillars') ? cStrikeP * 0.14 : 0;
-          const sep = (cRage * 0.13 + cWind * 0.26 - cStrikeP * cStrikeP * 0.08 - slamComp) * tierBoost;
+          const isMon = cKey === 'b_arbiter' || cKey === 'b_sovereign';
+          const isDecree = cKind === 'judgementPillars' || cKind === 'solarOrbital';
+          const tierBoost = isMon ? 1 + cPhz * 0.16 + (isDecree ? cWind * 0.28 : 0) : 1;
+          const slamComp = isMon && (cKind === 'slam' || cKind === 'judgementPillars') ? cStrikeP * (cKind === 'slam' ? 0.2 : 0.15) : 0;
+          const sep = (cRage * 0.13 + cWind * (isMon && isDecree ? 0.34 : 0.26) - cStrikeP * cStrikeP * 0.09 - slamComp) * tierBoost;
           oy += Math.sin(time * 1.35 + pp[1] * 1.6 + id) * 0.09 + pp[1] * sep * invK;
-          ry = dir * (Math.sin(time * 0.7 + pp[1] * 1.4 + id) * (0.14 + 0.22 * cRage) + cWind * (0.52 + 0.26 * cRage) - cStrike * 0.28) * tierBoost + cTwist * (-0.42 * cWind + 0.55 * cStrike);
-          pe = 1 + cStrikeP * (cKey === 'b_arbiter' ? 0.92 : 0.68);
+          ry = dir * (Math.sin(time * 0.7 + pp[1] * 1.4 + id) * (0.14 + 0.22 * cRage) + cWind * ((isMon && isDecree ? 0.74 : 0.52) + 0.26 * cRage) - cStrike * 0.3) * tierBoost + cTwist * (-0.42 * cWind + 0.55 * cStrike);
+          pe = 1 + cStrikeP * (isMon ? 0.92 : 0.68);
           break;
         }
-        case 'arch':
-          oy += Math.sin(time * 1.2 + id) * 0.08 + cWind * 0.24 - cStrikeP * cStrikeP * 0.18;
+        case 'arch': {
+          const lumCross = cKey === 'b_luminarch' && cKind === 'crossGrid';
+          const lumBarrel = cKey === 'b_luminarch' && (cKind === 'beam' || cKind === 'lanceWall');
+          oy += Math.sin(time * 1.2 + id) * 0.08 + cWind * (lumCross ? 0.36 : 0.24) - cStrikeP * cStrikeP * 0.18;
           ry = Math.sin(time * 0.55 + id) * (0.2 + cRage * 0.14) + cTwist * (-0.25 * cWind + 0.35 * cStrike);
-          os = 1 + 0.3 * cRage * cRage - (cKey === 'b_luminarch' || cKey === 'b_seraph' ? cFocus * 0.14 - cStrikeP * cStrikeP * 0.28 : 0);
+          os = lumCross
+            ? 1 + 0.3 * cRage * cRage + cWind * 0.26 + cStrikeP * cStrikeP * 0.32
+            : 1 + 0.3 * cRage * cRage - (cKey === 'b_luminarch' || cKey === 'b_seraph' ? cFocus * (lumBarrel ? 0.2 : 0.14) - cStrikeP * cStrikeP * 0.28 : 0);
           break;
-        case 'robe':
-          rx = -Math.min(0.32, m.moving * 0.055) + Math.sin(time * 1.5 + id) * 0.05 - cWind * 0.28 + cStrike * 0.38;
-          rz = Math.sin(time * 1.35 + id) * (0.065 + cRage * 0.05) + cWind * 0.22 + Math.sin(cStrikeP * 10.5 + id) * 0.34 * cStrikeP - cTurn * 0.32;
+        }
+        case 'robe': {
+          const wCast = cKey === 'b_warden' && (cKind === 'crossGrid' || cKind === 'lanceWall');
+          rx = -Math.min(0.32, m.moving * 0.055) + Math.sin(time * 1.5 + id) * 0.05 - cWind * (wCast ? 0.36 : 0.28) + cStrike * (wCast ? 0.46 : 0.38) + flX * 0.16;
+          rz = Math.sin(time * 1.35 + id) * (0.065 + cRage * 0.05) + cWind * (wCast ? 0.28 : 0.22) + (cKind === 'lanceWall' ? -cTwist * (cWind * 0.22 - cStrike * 0.28) : 0) + Math.sin(cStrikeP * 10.5 + id) * (wCast ? 0.42 : 0.34) * cStrikeP - cTurn * 0.32 - flZ * 0.16;
           break;
-        case 'clap':
-          rx = Math.sin(time * 2.4 + id) * (0.18 + cRage * 0.12) - cWind * 0.34 + Math.cos(cStrikeP * 11.5) * 0.66 * cStrikeP;
-          rz = Math.sin(time * 1.9 + id) * (0.14 + cRage * 0.1) - cWind * 0.4 - Math.sin(cStrikeP * 13.0 + id) * 0.72 * cStrikeP - cTurn * 0.25;
+        }
+        case 'clap': {
+          const wCast = cKey === 'b_warden' && (cKind === 'crossGrid' || cKind === 'lanceWall' || cKind === 'ring' || cKind === 'rain');
+          rx = Math.sin(time * 2.4 + id) * (0.18 + cRage * 0.12) - cWind * (wCast ? 0.48 : 0.34) + Math.cos(cStrikeP * 11.5) * (wCast ? 0.84 : 0.66) * cStrikeP + flX * 0.24;
+          rz = Math.sin(time * 1.9 + id) * (0.14 + cRage * 0.1) - cWind * (wCast ? 0.56 : 0.4) - Math.sin(cStrikeP * 13.0 + id) * (wCast ? 0.92 : 0.72) * cStrikeP - cTurn * 0.28 - flZ * 0.24;
           break;
+        }
         case 'seal': rz = cSpin + ap; break;
         case 'sway': {
           const col = cKey === 'b_colossus';
@@ -1297,20 +1435,24 @@ export class MobRender {
         case 'squash': sy = Math.max(0.6, 1 + Math.max(-0.25, Math.min(0.35, m.vy * 0.03)) + Math.sin(time * 3 + id + ap) * 0.035 - 0.3 * m.sq); break;
         case 'pulse': { const q = Math.sin(ph * 4) * 0.5 + 0.5; ps = 0.94 + q * 0.12; pe = 0.75 + q * 0.5; break; }
         case 'jawA': {
-          const j = cKey === 'b_maw' || cKey === 'b_abyssal' || cKey === 'b_harrier' ? Math.min(1.6, cJaw * 1.15 + cWind * 0.48 + cStrikeP * 0.58 + cRage * 0.15) : cJaw;
+          const mawFlare = cKey === 'b_maw' && (cKind === 'vortex' || cKind === 'ring' || cKind === 'burrow') ? 0.22 : 0;
+          const j = cKey === 'b_maw' || cKey === 'b_abyssal' || cKey === 'b_harrier' ? Math.min(1.75, cJaw * 1.18 + cWind * (0.5 + mawFlare) + cStrikeP * 0.62 + cRage * 0.15) : cJaw;
           rx = -(0.15 + j * 0.64 + cAtk * 0.52); break;
         }
         case 'jawB': {
-          const j = cKey === 'b_maw' || cKey === 'b_abyssal' || cKey === 'b_harrier' ? Math.min(1.6, cJaw * 1.15 + cWind * 0.48 + cStrikeP * 0.58 + cRage * 0.15) : cJaw;
+          const mawFlare = cKey === 'b_maw' && (cKind === 'vortex' || cKind === 'ring' || cKind === 'burrow') ? 0.22 : 0;
+          const j = cKey === 'b_maw' || cKey === 'b_abyssal' || cKey === 'b_harrier' ? Math.min(1.75, cJaw * 1.18 + cWind * (0.5 + mawFlare) + cStrikeP * 0.62 + cRage * 0.15) : cJaw;
           rx = 0.15 + j * 0.64 + cAtk * 0.52; break;
         }
         case 'mandA': {
-          const j = cKey === 'b_maw' || cKey === 'b_abyssal' ? Math.min(1.65, cJaw * 1.15 + cWind * 0.5 + cStrikeP * 0.62 + cRage * 0.16) : cJaw;
-          ry = -(0.12 + j * 0.76); if (cKey === 'b_maw' || cKey === 'b_abyssal') rz = (cWind + cStrikeP) * 0.18; break;
+          const mawFlare = cKey === 'b_maw' && (cKind === 'vortex' || cKind === 'ring' || cKind === 'burrow') ? 0.24 : 0;
+          const j = cKey === 'b_maw' || cKey === 'b_abyssal' ? Math.min(1.8, cJaw * 1.18 + cWind * (0.52 + mawFlare) + cStrikeP * 0.66 + cRage * 0.16) : cJaw;
+          ry = -(0.12 + j * 0.78); if (cKey === 'b_maw' || cKey === 'b_abyssal') rz = (cWind + cStrikeP) * (0.2 + mawFlare * 0.35); break;
         }
         case 'mandB': {
-          const j = cKey === 'b_maw' || cKey === 'b_abyssal' ? Math.min(1.65, cJaw * 1.15 + cWind * 0.5 + cStrikeP * 0.62 + cRage * 0.16) : cJaw;
-          ry = 0.12 + j * 0.76; if (cKey === 'b_maw' || cKey === 'b_abyssal') rz = -(cWind + cStrikeP) * 0.18; break;
+          const mawFlare = cKey === 'b_maw' && (cKind === 'vortex' || cKind === 'ring' || cKind === 'burrow') ? 0.24 : 0;
+          const j = cKey === 'b_maw' || cKey === 'b_abyssal' ? Math.min(1.8, cJaw * 1.18 + cWind * (0.52 + mawFlare) + cStrikeP * 0.66 + cRage * 0.16) : cJaw;
+          ry = 0.12 + j * 0.78; if (cKey === 'b_maw' || cKey === 'b_abyssal') rz = -(cWind + cStrikeP) * (0.2 + mawFlare * 0.35); break;
         }
       }
       const k = part.k;
@@ -1362,15 +1504,15 @@ export class MobRender {
           const tipU = (tm & TELE_TIP) && w > 0.55 ? (w - 0.55) / 0.45 : 0;
           const tip = tipU * tipU * 0.72;
           let pulse = 0;
-          if (tm & TELE_EMBER) pulse = Math.max(pulse, (band * 1.05 + rip * 0.38 * w + trail) * w);
-          if (tm & TELE_CRYSTAL) pulse = Math.max(pulse, (band * 0.95 + rip * 0.34 * w + trail) * w);
-          if (tm & TELE_LIMB) pulse = Math.max(pulse, (band * 0.85 + rip * 0.26 * w + trail * 0.8 + tip) * w);
-          else if (tm & TELE_RUNE) pulse = Math.max(pulse, (band * 0.52 + rip * 0.22 * w) * w);
-          em += Math.min(1.45, pulse);
+          if (tm & TELE_EMBER) pulse = Math.max(pulse, (band * 0.42 + rip * 0.16 * w + trail * 0.4) * w);
+          if (tm & TELE_CRYSTAL) pulse = Math.max(pulse, (band * 0.36 + rip * 0.14 * w + trail * 0.35) * w);
+          if (tm & TELE_LIMB) pulse = Math.max(pulse, (band * 0.34 + rip * 0.12 * w + trail * 0.3 + tip * 0.38) * w);
+          else if (tm & TELE_RUNE) pulse = Math.max(pulse, (band * 0.24 + rip * 0.1 * w) * w);
+          em += Math.min(0.48, pulse);
         }
       }
-      // keep live boss HDR emissive clamped cleanly <= 2.2 so silhouettes stay crisp and never white out
-      if (cLiveBoss && em > 2.2) em = 2.2;
+      // keep live boss HDR emissive tightly clamped <= 1.12 (<= 3.6 effective BoxBatch glow) so armor bevels stay crisp and never wash out
+      if (cLiveBoss && em > 1.12) em = 1.12;
       this.put(batch, i0 + i, part.c, cSky, cBlk, cFlash, em, part.t ?? 0, sz[0], sz[1], sz[2]);
     }
   }
