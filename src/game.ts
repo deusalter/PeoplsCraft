@@ -142,6 +142,11 @@ import {
   type WaybeaconInstance,
   type WaybeaconKind,
 } from './render/waybeaconsView';
+import {
+  SkyDocksView,
+  type SkyDockKind,
+  type SkyDockSlot,
+} from './render/skyDocksView';
 import { BossTrophyGallery, buildSanctuaryTrophyPlacements, collectOwnedTrophyIds } from './render/trophyView';
 import { RELIQUARY_KEYS, ReliquaryGalleryView, type ReliquaryEntry, type ReliquaryKey } from './render/relicPedestalView';
 import { TemperAuraView } from './render/temperAura';
@@ -191,6 +196,10 @@ import {
   BladeWaveVfxView,
   type BladeWaveKind,
 } from './render/bladeWaveVfx';
+import {
+  CelestialSummonVfxView,
+  type CelestialSummonKind,
+} from './render/celestialSummonVfx';
 import { FirstPersonOffhandView, type FirstPersonOffhandState } from './render/firstPersonOffhand';
 import { floorNear } from './sim/boss';
 import { elementOfSkill, elementOfWeapon } from './data/synergy';
@@ -772,6 +781,32 @@ const WAYBEACON_SPARK_COLOR: Readonly<Record<WaybeaconKind, number>> = {
   sky_citadel_orrery: 0xffe382,
   eclipse_omen_monolith: 0xd27cff,
 };
+type MutableSkyDockEntry = {
+  id: string;
+  kind: SkyDockKind;
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  scale: number;
+  active: boolean;
+  snapActive: boolean | undefined;
+};
+const SKY_DOCK_SYNC_INTERVAL = 0.4;
+const SKY_DOCK_MOVE_SQ = 16; // resync immediately on >= 4-block movement
+const SKY_DOCK_MAX_CANDIDATES = 1024;
+const SKY_DOCK_VISIBILITY_RADIUS = 110;
+const SKY_DOCK_SLOT_SPECS: readonly (readonly [string, SkyDockKind])[] = [
+  // Overworld (`dim === 0`, 3 slots): Sanctuary harbor/waterfront overlook, elevated Sanctuary bastion ridge, southern/western abyssal scar
+  ['ow_skydock_harbor_crane', 'harbor_gondola_crane'],
+  ['ow_skydock_bastion_ballista', 'siege_sun_ballista'],
+  ['ow_skydock_abyssal_winch', 'rift_anchor_winch'],
+  // The Hollow (`dim === 1`, 1 slot): Hollow sanctum chasm overlook (`sy >= 31`)
+  ['hollow_skydock_sanctum_winch', 'rift_anchor_winch'],
+  // Sky Islands (`dim === 2`, 2 slots): Sky Citadel landing quay + opposite Sky Bastion parapet (`sy >= 24`)
+  ['sky_skydock_citadel_skiff', 'sky_skiff_mooring'],
+  ['sky_skydock_bastion_ballista', 'siege_sun_ballista'],
+];
 type ArcTetherEndpointMode = 'fixed' | 'player' | 'mob';
 type TrackedArcTether = {
   readonly id: string;
@@ -1089,6 +1124,26 @@ export class Game {
   private bladeWaveComboIdx = 0;
   private lastHeroBladeWaveAt = -1e9;
   private lastBossBladeWaveAt = -1e9;
+  private celestialSummonVfx: CelestialSummonVfxView;
+  private readonly celestialSummonOrigin = new THREE.Vector3();
+  private readonly celestialSummonFwd = new THREE.Vector3();
+  private readonly celestialSummonOpts: {
+    scale: number;
+    duration: number;
+    colorHex: number | undefined;
+    initialProgress: number;
+  } = {
+    scale: 1.0,
+    duration: 3.8,
+    colorHex: undefined,
+    initialProgress: 0,
+  };
+  private readonly lastCelestialSummonAt: Record<CelestialSummonKind, number> = {
+    solar_phoenix_avatar: -1e9,
+    glacial_leviathan_coil: -1e9,
+    tempest_wyrm_spiral: -1e9,
+    nightlord_astral_hand: -1e9,
+  };
   private readonly handInfusionLocalMat = new THREE.Matrix4();
   private readonly handInfusionWorldMat = new THREE.Matrix4();
   private readonly handInfusionPos = new THREE.Vector3();
@@ -1491,6 +1546,26 @@ export class Game {
   private readonly wbCandSurf = new Uint16Array(WAYBEACON_MAX_CANDIDATES);
   private readonly wbCandSlope = new Uint8Array(WAYBEACON_MAX_CANDIDATES);
   private readonly wbCandFlat2 = new Uint8Array(WAYBEACON_MAX_CANDIDATES);
+  private skyDocksView: SkyDocksView;
+  private readonly skyDockEntryPool: MutableSkyDockEntry[] = SKY_DOCK_SLOT_SPECS.map(([id, kind]) => ({
+    id, kind, x: 0, y: 0, z: 0, yaw: 0, scale: 1, active: false, snapActive: undefined,
+  }));
+  private readonly skyDockEntries: MutableSkyDockEntry[] = [];
+  private readonly skyDockPlayerPos = new THREE.Vector3();
+  private skyDockSyncT = 0;
+  private skyDockLastX = NaN;
+  private skyDockLastZ = NaN;
+  private skyDockLastDim = -1;
+  private skyDockLastAnchorSig = -1;
+  private skyDockArrivalX = 0;
+  private skyDockArrivalY = 64;
+  private skyDockArrivalZ = 0;
+  private readonly sdCandX = new Int32Array(SKY_DOCK_MAX_CANDIDATES);
+  private readonly sdCandY = new Int32Array(SKY_DOCK_MAX_CANDIDATES);
+  private readonly sdCandZ = new Int32Array(SKY_DOCK_MAX_CANDIDATES);
+  private readonly sdCandSurf = new Uint16Array(SKY_DOCK_MAX_CANDIDATES);
+  private readonly sdCandSlope = new Uint8Array(SKY_DOCK_MAX_CANDIDATES);
+  private readonly sdCandFlat2 = new Uint8Array(SKY_DOCK_MAX_CANDIDATES);
   private readonly weatherAnchorPool: WaystoneAnchor[] = Array.from({ length: 24 }, () => ({ x: 0, y: 0, z: 0, kind: 'waystone' as const }));
   private readonly weatherAnchors: WaystoneAnchor[] = [];
   resCharge = 0; concerto = 0;
@@ -1662,13 +1737,15 @@ export class Game {
     this.spiritArsenalVfx.group.visible = false;
     this.bladeWaveVfxView = new BladeWaveVfxView(this.gfx.scene);
     this.bladeWaveVfxView.group.visible = false;
+    this.celestialSummonVfx = new CelestialSummonVfxView(this.gfx.scene);
+    this.celestialSummonVfx.group.visible = false;
     this.statusAuras = new StatusAuraVfxView(this.gfx.scene);
     this.photoPresetActive = this.lastPhotoState.preset !== 'dawn_crest';
     this.photoFovActive = this.lastPhotoState.fov !== 62;
     this.pedestals = new PedestalView(this.models);
     this.stationView = new StationView(this.gfx.scene);
     this.altarView = new AltarView(this.gfx.scene);
-    this.lootBeams = new LootBeamView(this.gfx.scene); this.chestView = new ChestView(this.gfx.scene); this.floraView = new FloraView(this.gfx.scene); this.landmarkPropsView = new LandmarkPropsView(this.gfx.scene); this.liquidVfxView = new LiquidVfxView(this.gfx.scene); this.oreVeinView = new OreVeinView(this.gfx.scene); this.ambientWorldView = new AmbientWorldView(this.gfx.scene); this.arenaPropsView = new ArenaPropsView(this.gfx.scene); this.townAccentsView = new TownAccentsView(this.gfx.scene); this.dungeonPropsView = new DungeonPropsView(this.gfx.scene); this.wayfarerStructures = new WayfarerStructuresView(this.gfx.scene); this.portalGateways = new PortalGatewaysView(this.gfx.scene); this.shrineMonuments = new ShrineMonumentsView(this.gfx.scene); this.ritualBanners = new RitualBannersView(this.gfx.scene); this.guardianStatues = new GuardianStatuesView(this.gfx.scene); this.awakeningOrbs = new AwakeningOrbsView(this.gfx.scene); this.townMarket = new TownMarketView(this.gfx.scene, { maxStalls: 8 }); this.biomeRuins = new BiomeRuinsView(this.gfx.scene, { maxRuins: 16 }); this.dungeonTraps = new DungeonTrapsView(this.gfx.scene, { maxTraps: 16 }); this.treasureChestsView = new TreasureChestsView({ maxChests: 16 }); this.gfx.scene.add(this.treasureChestsView.group); this.treasureChestsView.group.visible = false; this.campShrinesView = new CampShrinesView({ maxShrines: 16 }); this.gfx.scene.add(this.campShrinesView.group); this.campShrinesView.group.visible = false; this.guildWorkshopsView = new GuildWorkshopsView({ maxWorkshops: 8 }); this.gfx.scene.add(this.guildWorkshopsView.group); this.guildWorkshopsView.group.visible = false; this.trophyMonumentsView = new TrophyMonumentsView({ maxMonuments: 8 }); this.gfx.scene.add(this.trophyMonumentsView.group); this.trophyMonumentsView.group.visible = false; this.waybeaconsView = new WaybeaconsView({ maxBeacons: 8 }); this.gfx.scene.add(this.waybeaconsView.group); this.waybeaconsView.group.visible = false;
+    this.lootBeams = new LootBeamView(this.gfx.scene); this.chestView = new ChestView(this.gfx.scene); this.floraView = new FloraView(this.gfx.scene); this.landmarkPropsView = new LandmarkPropsView(this.gfx.scene); this.liquidVfxView = new LiquidVfxView(this.gfx.scene); this.oreVeinView = new OreVeinView(this.gfx.scene); this.ambientWorldView = new AmbientWorldView(this.gfx.scene); this.arenaPropsView = new ArenaPropsView(this.gfx.scene); this.townAccentsView = new TownAccentsView(this.gfx.scene); this.dungeonPropsView = new DungeonPropsView(this.gfx.scene); this.wayfarerStructures = new WayfarerStructuresView(this.gfx.scene); this.portalGateways = new PortalGatewaysView(this.gfx.scene); this.shrineMonuments = new ShrineMonumentsView(this.gfx.scene); this.ritualBanners = new RitualBannersView(this.gfx.scene); this.guardianStatues = new GuardianStatuesView(this.gfx.scene); this.awakeningOrbs = new AwakeningOrbsView(this.gfx.scene); this.townMarket = new TownMarketView(this.gfx.scene, { maxStalls: 8 }); this.biomeRuins = new BiomeRuinsView(this.gfx.scene, { maxRuins: 16 }); this.dungeonTraps = new DungeonTrapsView(this.gfx.scene, { maxTraps: 16 }); this.treasureChestsView = new TreasureChestsView({ maxChests: 16 }); this.gfx.scene.add(this.treasureChestsView.group); this.treasureChestsView.group.visible = false; this.campShrinesView = new CampShrinesView({ maxShrines: 16 }); this.gfx.scene.add(this.campShrinesView.group); this.campShrinesView.group.visible = false; this.guildWorkshopsView = new GuildWorkshopsView({ maxWorkshops: 8 }); this.gfx.scene.add(this.guildWorkshopsView.group); this.guildWorkshopsView.group.visible = false; this.trophyMonumentsView = new TrophyMonumentsView({ maxMonuments: 8 }); this.gfx.scene.add(this.trophyMonumentsView.group); this.trophyMonumentsView.group.visible = false; this.waybeaconsView = new WaybeaconsView({ maxBeacons: 8 }); this.gfx.scene.add(this.waybeaconsView.group); this.waybeaconsView.group.visible = false; this.skyDocksView = new SkyDocksView(this.gfx.scene, { maxSlots: 8 }); this.skyDocksView.group.visible = false;
     this.trophyGallery = new BossTrophyGallery(this.gfx.scene);
     this.reliquaryGallery = new ReliquaryGalleryView(this.gfx.scene);
     this.pool = cfg.pool;
@@ -1762,6 +1839,8 @@ export class Game {
           this.spawnSpellCircle(domCircle, x, y, z, 4.6, 4.8, yaw, 1.0);
           const domNova: DomainNovaKind = domainId === 3 ? 'solar_corona_nova' : domainId === 4 ? 'glacial_absolute_zero' : domainId === 2 ? 'tempest_maelstrom_surge' : 'nightlord_eclipse_domain';
           this.triggerDomainNova(domNova, x, y, z, 4.5, 4.6, yaw, this.dmFlashCol, false, 1.0);
+          const domSummon = this.resolveDomainCelestialSummonKind(domainId);
+          this.triggerCelestialSummon(domSummon, x, y, z, Math.sin(yaw), Math.cos(yaw), yaw, 1.35, 4.4, this.dmFlashCol, false, 1.2);
           const domWave: BladeWaveKind = domainId === 3 ? 'solar_dawn_wave' : domainId === 4 ? 'glacial_moonlight_arc' : domainId === 2 ? 'tempest_gale_crescent' : 'nightlord_destined_cleave';
           const p = this.player;
           this.triggerBossBladeWave(undefined, x, y, z, 3.0, yaw, p.ex, p.ey - 0.35, p.ez, {
@@ -1802,6 +1881,8 @@ export class Game {
         this.triggerOrbitalBeam(ultBeam, ultBx, isLocal ? this.player.y : y, ultBz, 2.2, 9.4, 3.3, ultYaw, color > 0 ? color : undefined, false, 0.4);
         const ultNova = this.resolveUltDomainNovaKind(k, castEl, isLocal);
         this.triggerDomainNova(ultNova, x, isLocal ? this.player.y : y, z, 3.3, 4.0, ultYaw, color > 0 ? color : undefined, false, 0.75);
+        const ultSummon = this.resolveUltCelestialSummonKind(k, castEl, isLocal);
+        this.triggerCelestialSummon(ultSummon, x, isLocal ? this.player.y : y, z, dx, dz, this.player.yaw + Math.PI, 1.12, 4.0, color > 0 ? color : undefined, false, 1.0);
         const ultInf = this.resolveCastElementInfusionKind(castEl);
         if (isLocal) this.grantWeaponInfusionBuff(ultInf, 14.0);
         this.triggerWorldWeaponInfusionBurst(ultInf, x + dx * 1.35, y + 0.65, z + dz * 1.35, ultYaw, 1.55, 0.14, 1.05, 1.0, color > 0 ? color : undefined);
@@ -1956,6 +2037,10 @@ export class Game {
           const sbz = sbHasDir ? z + dz * 2.0 : z;
           this.triggerOrbitalBeam(skillBeam, sbx, nearPlayer ? this.player.y : y, sbz, 1.75, 8.2, 2.8, skillYaw, skillCol, false, 0.55);
         }
+        const skillSummon = this.resolveApexSkillCelestialSummonKind(skillKey);
+        if (skillSummon) {
+          this.triggerCelestialSummon(skillSummon, x, nearPlayer ? this.player.y : y, z, dx, dz, skillYaw, 0.94, 3.5, skillCol, false, 1.6);
+        }
         const skillTetherKind = this.resolveSkillArcTetherKind(skillKey);
         if (skillTetherKind) {
           this.triggerHeroSkillArcTether(
@@ -2044,6 +2129,8 @@ export class Game {
         }
         const introWave = this.resolvePlayerBladeWaveKind(this.inv.held()?.k ?? '');
         const introGroundY = floorNear(this.world, x, z, y);
+        const introSummon = this.resolvePlayerCelestialSummonKind(this.inv.held()?.k ?? '');
+        this.triggerCelestialSummon(introSummon, x, introGroundY, z, dx, dz, this.player.yaw + Math.PI, 0.96, 3.4, color > 0 ? color : undefined, true, 1.6);
         this.triggerHeroBladeWave(introWave, x, Math.max(introGroundY + 1.18, y + 0.25), z, dx, dy, dz, {
           scale: 1.14,
           speed: 14.2,
@@ -2480,7 +2567,7 @@ export class Game {
     p.teleport(m.pos[0], m.pos[1], m.pos[2]); p.yaw = m.pos[3]; p.pitch = m.pos[4];
     this.tpId = m.tp; this.readySent = -1; this.ready = false; this.joined = true;
     this.portalT = 0; this.portalArmed = false; this.portalA = 0; this.portalGold = false; this.hud.setPortal(0, false);
-    this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.altarView.clear(); this.lootBeams.clear(); this.chestView.clear(); this.floraView.clear(); this.landmarkPropsView.clear(); this.liquidVfxView.clear(); this.oreVeinView.clear(); this.ambientWorldView.clear(); this.arenaPropsView.clear(); this.townAccentsView.clear(); this.dungeonPropsView.clear(); this.wayfarerStructures.clear(); this.wayfarerStructures.group.visible = false; this.resetWayfarerSync(m.dim === 2 ? m.pos[0] : 0, m.dim === 2 ? m.pos[2] : 0); this.portalGateways.clear(); this.portalGateways.group.visible = false; this.resetPortalGatewaySync(m.pos[0], m.pos[1], m.pos[2]); this.shrineMonuments.clear(); this.shrineMonuments.group.visible = false; this.resetShrineMonumentSync(m.dim === 2 ? m.pos[0] : 0, m.dim === 2 ? m.pos[2] : 0); this.ritualBanners.clear(); this.ritualBanners.group.visible = false; this.resetRitualBannerSync(m.pos[0], m.pos[1], m.pos[2]); this.guardianStatues.clear(); this.guardianStatues.group.visible = false; this.resetGuardianStatueSync(m.pos[0], m.pos[1], m.pos[2]); this.awakeningOrbs.clear(); this.awakeningOrbs.group.visible = false; this.awakeningOrbs.clearHeroPosition(); this.resetAwakeningOrbSync(m.pos[0], m.pos[1], m.pos[2]); this.townMarket.clear(); this.townMarket.group.visible = false; this.resetTownMarketSync(); this.biomeRuins.clear(); this.biomeRuins.group.visible = false; this.resetBiomeRuinSync(m.pos[0], m.pos[1], m.pos[2]); this.dungeonTraps.clear(); this.dungeonTraps.group.visible = false; this.resetDungeonTrapSync(m.pos[0], m.pos[1], m.pos[2]); this.treasureChestsView.clear(); this.treasureChestsView.group.visible = false; this.resetTreasureChestSync(m.pos[0], m.pos[1], m.pos[2]); this.campShrinesView.clear(); this.campShrinesView.group.visible = false; this.resetCampShrineSync(m.pos[0], m.pos[1], m.pos[2]); this.guildWorkshopsView.clear(); this.guildWorkshopsView.group.visible = false; this.resetGuildWorkshopSync(m.pos[0], m.pos[1], m.pos[2]); this.trophyMonumentsView.clear(); this.trophyMonumentsView.group.visible = false; this.resetTrophyMonumentSync(m.pos[0], m.pos[1], m.pos[2], true); this.waybeaconsView.clear(); this.waybeaconsView.group.visible = false; this.resetWaybeaconSync(m.pos[0], m.pos[1], m.pos[2], true); this.weaponInfusions.clear(); this.handWeaponInfusion.clear(); this.resetWeaponInfusions(); this.echoResonance.clear(); this.resetEchoResonanceState(); this.impactCraters.clear(); this.resetImpactCraterState(); this.orbitalBeamVfx.clear(); this.orbitalBeamVfx.group.visible = false; this.resetOrbitalBeamState(); this.domainNovaVfx.clear(); this.domainNovaVfx.group.visible = false; this.resetDomainNovaState(); this.guardianShieldVfx.clear(); this.guardianShieldVfx.group.visible = false; this.resetGuardianShieldState(); this.arcTetherVfx.clear(); this.arcTetherVfx.group.visible = false; this.resetArcTetherState(); this.spiritArsenalVfx.clear(); this.spiritArsenalVfx.group.visible = false; this.resetSpiritArsenalState(); this.bladeWaveVfxView.clear(); this.bladeWaveVfxView.group.visible = false; this.resetBladeWaveState(); this.openChestAt = null; this.skyShrineView.clear(); this.monolithView.clear(); this.weatherView.clear(); this.celestialView.clear(); this.bossHazardView.clear(); this.bossAscensionVfx.clear(); this.combatFinishers.clear(); this.mobilityVfx.clear(); this.pendingWarpRibbon = false; this.lastMobilityVfxAt.air_dash_ring = this.lastMobilityVfxAt.wing_launch_burst = this.lastMobilityVfxAt.dive_slam_crater = this.lastMobilityVfxAt.warp_blink_ribbon = -1e9; this.spellCircles.clear(); this.lastReactionKind = ''; this.lastReactionAt = -1e9; this.lastSkillCastKey = ''; this.lastSkillCastAt = -1e9; this.lastStaggerTelemetryAt = -1e9; resetCombatTelemetryState(); this.staggeredMobIds.clear(); this.seenStaggeredIds.clear(); this.batchHadRiposte = false; this.lastFinisherAt.parry_clash = this.lastFinisherAt.crit_cleave = this.lastFinisherAt.riposte_break = this.lastFinisherAt.void_execute = -1e9; this.statusAuras.clear(); this.playerAegisT = 0; this.playerFrostWardT = 0; this.domainBossPos.clear(); this.lastPlayerLevel = 0; this.lastMasteryBurstAt = -1e9; this.fpOffhand.clear(); this.deflectK = 0; this.mswAtk = this.tmpAtk = this.solAtk = this.frsAtk = this.vdbAtk = 0; this.lastBossAtkKind = ''; this.lastBossAtkWind = 0; this.lastBossHazardAt = -1e9; this.deathFx.clear(); this.combatVfx.clear(); this.castAuraView.clear(); this.castChargeT = 0; this.lastHitAt = -1e9; this.lastSlamAt = -1e9; this.wasInUpdraft = false; this.updraftSfxCd = 0; this.lastLightningCount = 0; this.lastLightningFlash = 0; this.thunderSfxCd = 0; this.lastLegendDropAt = -1e9; this.lastVictoryFanfareAt = -1e9; this.lastWaystoneWarpAt = -1e9; this.wingFlapCd = 0; this.wasGliding = 0; this.mountGallopCd = 0; this.lastEchoKey = null; this.echoInitSynced = false; this.wasEchoStriking = false; this.lastEchoSummonAt = -1e9; this.bossStartAt.clear(); this.bossKillCount.clear(); this.lastBossVictoryAt.clear(); this.trialActive = false; this.trialWave = 0; this.lastTrialHornAt = -1e9; this.trialStartAt = -1; this.lastTrialVictoryAt = -1e9; this.worldEventPos = null; this.batchHasLevelUp = false; this.batchTrialGrade = null; this.batchTrialSub = ''; this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
+    this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.altarView.clear(); this.lootBeams.clear(); this.chestView.clear(); this.floraView.clear(); this.landmarkPropsView.clear(); this.liquidVfxView.clear(); this.oreVeinView.clear(); this.ambientWorldView.clear(); this.arenaPropsView.clear(); this.townAccentsView.clear(); this.dungeonPropsView.clear(); this.wayfarerStructures.clear(); this.wayfarerStructures.group.visible = false; this.resetWayfarerSync(m.dim === 2 ? m.pos[0] : 0, m.dim === 2 ? m.pos[2] : 0); this.portalGateways.clear(); this.portalGateways.group.visible = false; this.resetPortalGatewaySync(m.pos[0], m.pos[1], m.pos[2]); this.shrineMonuments.clear(); this.shrineMonuments.group.visible = false; this.resetShrineMonumentSync(m.dim === 2 ? m.pos[0] : 0, m.dim === 2 ? m.pos[2] : 0); this.ritualBanners.clear(); this.ritualBanners.group.visible = false; this.resetRitualBannerSync(m.pos[0], m.pos[1], m.pos[2]); this.guardianStatues.clear(); this.guardianStatues.group.visible = false; this.resetGuardianStatueSync(m.pos[0], m.pos[1], m.pos[2]); this.awakeningOrbs.clear(); this.awakeningOrbs.group.visible = false; this.awakeningOrbs.clearHeroPosition(); this.resetAwakeningOrbSync(m.pos[0], m.pos[1], m.pos[2]); this.townMarket.clear(); this.townMarket.group.visible = false; this.resetTownMarketSync(); this.biomeRuins.clear(); this.biomeRuins.group.visible = false; this.resetBiomeRuinSync(m.pos[0], m.pos[1], m.pos[2]); this.dungeonTraps.clear(); this.dungeonTraps.group.visible = false; this.resetDungeonTrapSync(m.pos[0], m.pos[1], m.pos[2]); this.treasureChestsView.clear(); this.treasureChestsView.group.visible = false; this.resetTreasureChestSync(m.pos[0], m.pos[1], m.pos[2]); this.campShrinesView.clear(); this.campShrinesView.group.visible = false; this.resetCampShrineSync(m.pos[0], m.pos[1], m.pos[2]); this.guildWorkshopsView.clear(); this.guildWorkshopsView.group.visible = false; this.resetGuildWorkshopSync(m.pos[0], m.pos[1], m.pos[2]); this.trophyMonumentsView.clear(); this.trophyMonumentsView.group.visible = false; this.resetTrophyMonumentSync(m.pos[0], m.pos[1], m.pos[2], true); this.waybeaconsView.clear(); this.waybeaconsView.group.visible = false; this.resetWaybeaconSync(m.pos[0], m.pos[1], m.pos[2], true); this.skyDocksView.clear(); this.skyDocksView.group.visible = false; this.resetSkyDockSync(m.pos[0], m.pos[1], m.pos[2]); this.weaponInfusions.clear(); this.handWeaponInfusion.clear(); this.resetWeaponInfusions(); this.echoResonance.clear(); this.resetEchoResonanceState(); this.impactCraters.clear(); this.resetImpactCraterState(); this.orbitalBeamVfx.clear(); this.orbitalBeamVfx.group.visible = false; this.resetOrbitalBeamState(); this.domainNovaVfx.clear(); this.domainNovaVfx.group.visible = false; this.resetDomainNovaState(); this.guardianShieldVfx.clear(); this.guardianShieldVfx.group.visible = false; this.resetGuardianShieldState(); this.arcTetherVfx.clear(); this.arcTetherVfx.group.visible = false; this.resetArcTetherState(); this.spiritArsenalVfx.clear(); this.spiritArsenalVfx.group.visible = false; this.resetSpiritArsenalState(); this.bladeWaveVfxView.clear(); this.bladeWaveVfxView.group.visible = false; this.resetBladeWaveState(); this.celestialSummonVfx.clear(); this.celestialSummonVfx.group.visible = false; this.resetCelestialSummonState(); this.openChestAt = null; this.skyShrineView.clear(); this.monolithView.clear(); this.weatherView.clear(); this.celestialView.clear(); this.bossHazardView.clear(); this.bossAscensionVfx.clear(); this.combatFinishers.clear(); this.mobilityVfx.clear(); this.pendingWarpRibbon = false; this.lastMobilityVfxAt.air_dash_ring = this.lastMobilityVfxAt.wing_launch_burst = this.lastMobilityVfxAt.dive_slam_crater = this.lastMobilityVfxAt.warp_blink_ribbon = -1e9; this.spellCircles.clear(); this.lastReactionKind = ''; this.lastReactionAt = -1e9; this.lastSkillCastKey = ''; this.lastSkillCastAt = -1e9; this.lastStaggerTelemetryAt = -1e9; resetCombatTelemetryState(); this.staggeredMobIds.clear(); this.seenStaggeredIds.clear(); this.batchHadRiposte = false; this.lastFinisherAt.parry_clash = this.lastFinisherAt.crit_cleave = this.lastFinisherAt.riposte_break = this.lastFinisherAt.void_execute = -1e9; this.statusAuras.clear(); this.playerAegisT = 0; this.playerFrostWardT = 0; this.domainBossPos.clear(); this.lastPlayerLevel = 0; this.lastMasteryBurstAt = -1e9; this.fpOffhand.clear(); this.deflectK = 0; this.mswAtk = this.tmpAtk = this.solAtk = this.frsAtk = this.vdbAtk = 0; this.lastBossAtkKind = ''; this.lastBossAtkWind = 0; this.lastBossHazardAt = -1e9; this.deathFx.clear(); this.combatVfx.clear(); this.castAuraView.clear(); this.castChargeT = 0; this.lastHitAt = -1e9; this.lastSlamAt = -1e9; this.wasInUpdraft = false; this.updraftSfxCd = 0; this.lastLightningCount = 0; this.lastLightningFlash = 0; this.thunderSfxCd = 0; this.lastLegendDropAt = -1e9; this.lastVictoryFanfareAt = -1e9; this.lastWaystoneWarpAt = -1e9; this.wingFlapCd = 0; this.wasGliding = 0; this.mountGallopCd = 0; this.lastEchoKey = null; this.echoInitSynced = false; this.wasEchoStriking = false; this.lastEchoSummonAt = -1e9; this.bossStartAt.clear(); this.bossKillCount.clear(); this.lastBossVictoryAt.clear(); this.trialActive = false; this.trialWave = 0; this.lastTrialHornAt = -1e9; this.trialStartAt = -1; this.lastTrialVictoryAt = -1e9; this.worldEventPos = null; this.batchHasLevelUp = false; this.batchTrialGrade = null; this.batchTrialSub = ''; this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
     this.seenDims.clear(); this.seenDims.add(m.dim); this.pendingRealmCine = 0;
     this.showLoading(tx('realm:raising'));
   }
@@ -2492,7 +2579,7 @@ export class Game {
     const wasReady = this.everReady;
     this.tpId = m.id;
     if (m.dim !== this.dim) {
-      this.win.close(); p.frozen = true; this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.altarView.clear(); this.lootBeams.clear(); this.chestView.clear(); this.floraView.clear(); this.landmarkPropsView.clear(); this.liquidVfxView.clear(); this.oreVeinView.clear(); this.ambientWorldView.clear(); this.arenaPropsView.clear(); this.townAccentsView.clear(); this.dungeonPropsView.clear(); this.wayfarerStructures.clear(); this.wayfarerStructures.group.visible = false; this.resetWayfarerSync(m.dim === 2 ? m.x : 0, m.dim === 2 ? m.z : 0); this.portalGateways.clear(); this.portalGateways.group.visible = false; this.resetPortalGatewaySync(m.x, m.y, m.z); this.shrineMonuments.clear(); this.shrineMonuments.group.visible = false; this.resetShrineMonumentSync(m.dim === 2 ? m.x : 0, m.dim === 2 ? m.z : 0); this.ritualBanners.clear(); this.ritualBanners.group.visible = false; this.resetRitualBannerSync(m.x, m.y, m.z); this.guardianStatues.clear(); this.guardianStatues.group.visible = false; this.resetGuardianStatueSync(m.x, m.y, m.z); this.awakeningOrbs.clear(); this.awakeningOrbs.group.visible = false; this.awakeningOrbs.clearHeroPosition(); this.resetAwakeningOrbSync(m.x, m.y, m.z); this.townMarket.clear(); this.townMarket.group.visible = false; this.resetTownMarketSync(); this.biomeRuins.clear(); this.biomeRuins.group.visible = false; this.resetBiomeRuinSync(m.x, m.y, m.z); this.dungeonTraps.clear(); this.dungeonTraps.group.visible = false; this.resetDungeonTrapSync(m.x, m.y, m.z); this.treasureChestsView.clear(); this.treasureChestsView.group.visible = false; this.resetTreasureChestSync(m.x, m.y, m.z); this.campShrinesView.clear(); this.campShrinesView.group.visible = false; this.resetCampShrineSync(m.x, m.y, m.z); this.guildWorkshopsView.clear(); this.guildWorkshopsView.group.visible = false; this.resetGuildWorkshopSync(m.x, m.y, m.z); this.trophyMonumentsView.clear(); this.trophyMonumentsView.group.visible = false; this.resetTrophyMonumentSync(m.x, m.y, m.z, false); this.waybeaconsView.clear(); this.waybeaconsView.group.visible = false; this.resetWaybeaconSync(m.x, m.y, m.z, false); this.weaponInfusions.clear(); this.handWeaponInfusion.clear(); this.resetWeaponInfusions(); this.echoResonance.clear(); this.resetEchoResonanceState(); this.impactCraters.clear(); this.resetImpactCraterState(); this.orbitalBeamVfx.clear(); this.orbitalBeamVfx.group.visible = false; this.resetOrbitalBeamState(); this.domainNovaVfx.clear(); this.domainNovaVfx.group.visible = false; this.resetDomainNovaState(); this.guardianShieldVfx.clear(); this.guardianShieldVfx.group.visible = false; this.resetGuardianShieldState(); this.arcTetherVfx.clear(); this.arcTetherVfx.group.visible = false; this.resetArcTetherState(); this.spiritArsenalVfx.clear(); this.spiritArsenalVfx.group.visible = false; this.resetSpiritArsenalState(); this.bladeWaveVfxView.clear(); this.bladeWaveVfxView.group.visible = false; this.resetBladeWaveState(); this.openChestAt = null; this.skyShrineView.clear(); this.monolithView.clear(); this.weatherView.clear(); this.celestialView.clear(); this.bossHazardView.clear(); this.bossAscensionVfx.clear(); this.combatFinishers.clear(); this.mobilityVfx.clear(); this.pendingWarpRibbon = false; this.spellCircles.clear(); this.staggeredMobIds.clear(); this.seenStaggeredIds.clear(); this.batchHadRiposte = false; this.statusAuras.clear(); this.playerAegisT = 0; this.playerFrostWardT = 0; this.domainBossPos.clear(); this.fpOffhand.clear(); this.deflectK = 0; this.mswAtk = this.tmpAtk = this.solAtk = this.frsAtk = this.vdbAtk = 0; this.lastBossAtkKind = ''; this.lastBossAtkWind = 0; this.lastBossHazardAt = -1e9; this.deathFx.clear(); this.combatVfx.clear(); this.castAuraView.clear(); this.castChargeT = 0; this.lastHitAt = -1e9; this.lastSlamAt = -1e9; this.wasInUpdraft = false; this.updraftSfxCd = 0; this.lastLightningCount = 0; this.lastLightningFlash = 0; this.thunderSfxCd = 0; this.lastLegendDropAt = -1e9; this.wingFlapCd = 0; this.wasGliding = 0; this.mountGallopCd = 0; this.wasEchoStriking = false; this.bossStartAt.clear(); this.trialActive = false; this.trialWave = 0; this.lastTrialHornAt = -1e9; this.trialStartAt = -1; this.worldEventPos = null; this.batchHasLevelUp = false; this.batchTrialGrade = null; this.batchTrialSub = ''; this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
+      this.win.close(); p.frozen = true; this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.altarView.clear(); this.lootBeams.clear(); this.chestView.clear(); this.floraView.clear(); this.landmarkPropsView.clear(); this.liquidVfxView.clear(); this.oreVeinView.clear(); this.ambientWorldView.clear(); this.arenaPropsView.clear(); this.townAccentsView.clear(); this.dungeonPropsView.clear(); this.wayfarerStructures.clear(); this.wayfarerStructures.group.visible = false; this.resetWayfarerSync(m.dim === 2 ? m.x : 0, m.dim === 2 ? m.z : 0); this.portalGateways.clear(); this.portalGateways.group.visible = false; this.resetPortalGatewaySync(m.x, m.y, m.z); this.shrineMonuments.clear(); this.shrineMonuments.group.visible = false; this.resetShrineMonumentSync(m.dim === 2 ? m.x : 0, m.dim === 2 ? m.z : 0); this.ritualBanners.clear(); this.ritualBanners.group.visible = false; this.resetRitualBannerSync(m.x, m.y, m.z); this.guardianStatues.clear(); this.guardianStatues.group.visible = false; this.resetGuardianStatueSync(m.x, m.y, m.z); this.awakeningOrbs.clear(); this.awakeningOrbs.group.visible = false; this.awakeningOrbs.clearHeroPosition(); this.resetAwakeningOrbSync(m.x, m.y, m.z); this.townMarket.clear(); this.townMarket.group.visible = false; this.resetTownMarketSync(); this.biomeRuins.clear(); this.biomeRuins.group.visible = false; this.resetBiomeRuinSync(m.x, m.y, m.z); this.dungeonTraps.clear(); this.dungeonTraps.group.visible = false; this.resetDungeonTrapSync(m.x, m.y, m.z); this.treasureChestsView.clear(); this.treasureChestsView.group.visible = false; this.resetTreasureChestSync(m.x, m.y, m.z); this.campShrinesView.clear(); this.campShrinesView.group.visible = false; this.resetCampShrineSync(m.x, m.y, m.z); this.guildWorkshopsView.clear(); this.guildWorkshopsView.group.visible = false; this.resetGuildWorkshopSync(m.x, m.y, m.z); this.trophyMonumentsView.clear(); this.trophyMonumentsView.group.visible = false; this.resetTrophyMonumentSync(m.x, m.y, m.z, false); this.waybeaconsView.clear(); this.waybeaconsView.group.visible = false; this.resetWaybeaconSync(m.x, m.y, m.z, false); this.skyDocksView.clear(); this.skyDocksView.group.visible = false; this.resetSkyDockSync(m.x, m.y, m.z); this.weaponInfusions.clear(); this.handWeaponInfusion.clear(); this.resetWeaponInfusions(); this.echoResonance.clear(); this.resetEchoResonanceState(); this.impactCraters.clear(); this.resetImpactCraterState(); this.orbitalBeamVfx.clear(); this.orbitalBeamVfx.group.visible = false; this.resetOrbitalBeamState(); this.domainNovaVfx.clear(); this.domainNovaVfx.group.visible = false; this.resetDomainNovaState(); this.guardianShieldVfx.clear(); this.guardianShieldVfx.group.visible = false; this.resetGuardianShieldState(); this.arcTetherVfx.clear(); this.arcTetherVfx.group.visible = false; this.resetArcTetherState(); this.spiritArsenalVfx.clear(); this.spiritArsenalVfx.group.visible = false; this.resetSpiritArsenalState(); this.bladeWaveVfxView.clear(); this.bladeWaveVfxView.group.visible = false; this.resetBladeWaveState(); this.celestialSummonVfx.clear(); this.celestialSummonVfx.group.visible = false; this.resetCelestialSummonState(); this.openChestAt = null; this.skyShrineView.clear(); this.monolithView.clear(); this.weatherView.clear(); this.celestialView.clear(); this.bossHazardView.clear(); this.bossAscensionVfx.clear(); this.combatFinishers.clear(); this.mobilityVfx.clear(); this.pendingWarpRibbon = false; this.spellCircles.clear(); this.staggeredMobIds.clear(); this.seenStaggeredIds.clear(); this.batchHadRiposte = false; this.statusAuras.clear(); this.playerAegisT = 0; this.playerFrostWardT = 0; this.domainBossPos.clear(); this.fpOffhand.clear(); this.deflectK = 0; this.mswAtk = this.tmpAtk = this.solAtk = this.frsAtk = this.vdbAtk = 0; this.lastBossAtkKind = ''; this.lastBossAtkWind = 0; this.lastBossHazardAt = -1e9; this.deathFx.clear(); this.combatVfx.clear(); this.castAuraView.clear(); this.castChargeT = 0; this.lastHitAt = -1e9; this.lastSlamAt = -1e9; this.wasInUpdraft = false; this.updraftSfxCd = 0; this.lastLightningCount = 0; this.lastLightningFlash = 0; this.thunderSfxCd = 0; this.lastLegendDropAt = -1e9; this.wingFlapCd = 0; this.wasGliding = 0; this.mountGallopCd = 0; this.wasEchoStriking = false; this.bossStartAt.clear(); this.trialActive = false; this.trialWave = 0; this.lastTrialHornAt = -1e9; this.trialStartAt = -1; this.worldEventPos = null; this.batchHasLevelUp = false; this.batchTrialGrade = null; this.batchTrialSub = ''; this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
       this.dim = m.dim;
       this.pedestals.setDim(m.dim);
       this.trophyGallery.setDim(m.dim); this.reliquaryEntries.length = 0; this.reliquaryGallery.clear(); this.reliquaryGallery.group.visible = false; this.reliquaryMask = -1; if (m.dim === 0) { this.trophySyncT = 0; this.trophyInvRev = -1; this.trophyFlagsN = -1; this.trophyTownRev = -1; this.trophyProgressRev = -1; this.trophyPylonsRev = -1; }
@@ -2515,7 +2602,7 @@ export class Game {
     if (m.load) {
       this.domainNovaVfx.clear(); this.domainNovaVfx.group.visible = false; this.resetDomainNovaState();
       this.arcTetherVfx.clear(); this.arcTetherVfx.group.visible = false; this.resetArcTetherState();
-      this.spiritArsenalVfx.clear(); this.spiritArsenalVfx.group.visible = false; this.resetSpiritArsenalState(); this.bladeWaveVfxView.clear(); this.bladeWaveVfxView.group.visible = false; this.resetBladeWaveState();
+      this.spiritArsenalVfx.clear(); this.spiritArsenalVfx.group.visible = false; this.resetSpiritArsenalState(); this.bladeWaveVfxView.clear(); this.bladeWaveVfxView.group.visible = false; this.resetBladeWaveState(); this.celestialSummonVfx.clear(); this.celestialSummonVfx.group.visible = false; this.resetCelestialSummonState();
       if (this.everReady && this.time - this.lastWaystoneWarpAt >= 0.8) {
         this.lastWaystoneWarpAt = this.time;
         this.audio.play('waystone_warp', 0.88, 1.0);
@@ -2638,6 +2725,7 @@ export class Game {
     this.arcTetherVfx.dispose();
     this.spiritArsenalVfx.dispose();
     this.bladeWaveVfxView.dispose();
+    this.celestialSummonVfx.dispose();
     this.statusAuras.dispose();
     this.fpOffhand.dispose();
     this.weatherView.dispose();
@@ -2648,7 +2736,7 @@ export class Game {
     this.trialView.dispose();
     this.stationView.dispose();
     this.altarView.dispose();
-    this.lootBeams.dispose(); this.chestView.dispose(); this.floraView.dispose(); this.landmarkPropsView.dispose(); this.liquidVfxView.dispose(); this.oreVeinView.dispose(); this.ambientWorldView.dispose(); this.arenaPropsView.dispose(); this.townAccentsView.dispose(); this.dungeonPropsView.dispose(); this.wayfarerStructures.dispose(); this.portalGateways.dispose(); this.shrineMonuments.dispose(); this.ritualBanners.dispose(); this.guardianStatues.dispose(); this.awakeningOrbs.dispose(); this.townMarket.dispose(); this.biomeRuins.dispose(); this.dungeonTraps.dispose(); this.treasureChestsView.dispose(); this.campShrinesView.dispose(); this.guildWorkshopsView.dispose(); this.trophyMonumentsView.dispose(); this.waybeaconsView.dispose();
+    this.lootBeams.dispose(); this.chestView.dispose(); this.floraView.dispose(); this.landmarkPropsView.dispose(); this.liquidVfxView.dispose(); this.oreVeinView.dispose(); this.ambientWorldView.dispose(); this.arenaPropsView.dispose(); this.townAccentsView.dispose(); this.dungeonPropsView.dispose(); this.wayfarerStructures.dispose(); this.portalGateways.dispose(); this.shrineMonuments.dispose(); this.ritualBanners.dispose(); this.guardianStatues.dispose(); this.awakeningOrbs.dispose(); this.townMarket.dispose(); this.biomeRuins.dispose(); this.dungeonTraps.dispose(); this.treasureChestsView.dispose(); this.campShrinesView.dispose(); this.guildWorkshopsView.dispose(); this.trophyMonumentsView.dispose(); this.waybeaconsView.dispose(); this.skyDocksView.dispose();
     this.trophyGallery.dispose();
     this.reliquaryGallery.dispose();
     this.deathFx.dispose();
@@ -3145,6 +3233,7 @@ export class Game {
         this.triggerImpactCrater(this.resolveBossCraterKind(bossKey), x, gy, z, 3.5, bossYaw, 3.8, colorHex, true, 0.35);
         this.triggerOrbitalBeam(this.resolveBossOrbitalBeamKind(bossKey), x, gy, z, 2.6, 10.0, 3.6, bossYaw, colorHex, true, 0.25);
         this.triggerDomainNova(this.resolveBossDomainNovaKind(bossKey), x, gy, z, 4.6, 4.6, bossYaw, colorHex, true, 0.8);
+        this.triggerCelestialSummon(this.resolveBossCelestialSummonKind(bossKey), x, gy, z, this.player.x - x, this.player.z - z, bossYaw, 1.35, 4.4, colorHex, true, 1.2);
         this.grantBossWard(mobId, 4.5);
         this.triggerBossPhaseArcTethers(mobId, bossKey, x, gy, z, colorHex);
         this.triggerBossArsenalVolley(mobId, bossKey, x, gy, z, bossYaw, 10.0, this.player.ex, this.player.ey - 0.35, this.player.ez, 1.55);
@@ -3388,6 +3477,7 @@ export class Game {
     this.triggerImpactCrater(this.resolveBossCraterKind(bossDef?.key), x, gy, z, 3.4, phaseYaw, 3.8, col, true, 0.35);
     this.triggerOrbitalBeam(this.resolveBossOrbitalBeamKind(bossDef?.key), x, gy, z, 2.5, 9.8, 3.5, phaseYaw, col, true, 0.25);
     this.triggerDomainNova(this.resolveBossDomainNovaKind(bossDef?.key), x, gy, z, 4.4, 4.5, phaseYaw, col, true, 0.8);
+    this.triggerCelestialSummon(this.resolveBossCelestialSummonKind(bossDef?.key), x, gy, z, this.player.x - x, this.player.z - z, phaseYaw, 1.32, 4.3, col, true, 1.2);
     this.triggerBossPhaseArcTethers(phaseBoss?.id ?? 0, bossDef?.key, x, gy, z, col);
     if (phaseBoss) {
       this.triggerBossArsenalVolley(
@@ -4027,6 +4117,12 @@ export class Game {
       } else {
         this.bladeWaveVfxView.group.visible = false;
       }
+      if (this.celestialSummonVfx.getActiveCount() > 0) {
+        this.celestialSummonVfx.update(vdt, this.time);
+        this.celestialSummonVfx.group.visible = this.celestialSummonVfx.getActiveCount() > 0;
+      } else {
+        this.celestialSummonVfx.group.visible = false;
+      }
       this.updateWorldWeaponInfusions(vdt, p.x, p.y, p.z);
       this.syncBossHazards(activeBoss);
       this.bossHazardView.update(vdt, this.time);
@@ -4149,6 +4245,7 @@ export class Game {
       this.updateGuildWorkshops(vdt, p.x, p.y, p.z);
       this.updateTrophyMonuments(vdt, p.x, p.y, p.z);
       this.updateWaybeacons(vdt, p.x, p.y, p.z);
+      this.updateSkyDocks(vdt, p.x, p.y, p.z);
       const reliquaryVis = this.dim === 0 && this.isWorldPropPoolVisible(this.reliquaryEntries);
       this.reliquaryGallery.group.visible = reliquaryVis;
       if (reliquaryVis) this.reliquaryGallery.update(vdt, this.time, p.x, p.y, p.z);
@@ -12188,6 +12285,554 @@ export class Game {
     }
   }
 
+  // ---- SkyDocksView (Sculpted Sky-Ship Docks & Siege War-Engines) -------------------------------
+
+  private resetSkyDockSync(ax: number, ay: number, az: number): void {
+    this.skyDockEntries.length = 0;
+    this.skyDockSyncT = 0;
+    this.skyDockLastX = NaN;
+    this.skyDockLastZ = NaN;
+    this.skyDockLastDim = -1;
+    this.skyDockLastAnchorSig = -1;
+    this.skyDockArrivalX = ax;
+    this.skyDockArrivalY = ay;
+    this.skyDockArrivalZ = az;
+  }
+
+  private sampleSkyDockColumn(wx: number, wz: number): number {
+    const sy = this.sampleShrineMonumentColumn(wx, wz);
+    if (sy < 0 || this.hasAdjacentDoor(wx, sy, wz)) return -1;
+    const head5 = this.world.getBlock(wx, sy + 5, wz);
+    if (T_SOLID[head5] || T_LIQUID[head5]) return -1;
+    if (this.sampleShrineMonumentFootprint(wx, sy, wz, 1) < 0) return -1;
+    return sy;
+  }
+
+  private isNearSkyDock(wx: number, wz: number, minDistSq: number): boolean {
+    const list = this.skyDockEntries;
+    for (let i = 0; i < list.length; i++) {
+      const e = list[i];
+      const dx = wx + 0.5 - e.x;
+      const dz = wz + 0.5 - e.z;
+      if (dx * dx + dz * dz < minDistSq) return true;
+    }
+    return false;
+  }
+
+  private hasSkyDockDropoff(wx: number, sy: number, wz: number, dropMin: number): boolean {
+    const w = this.world;
+    const n0 = w.topY(wx + 4, wz);
+    if (n0 < 0 || sy - n0 >= dropMin) return true;
+    const n1 = w.topY(wx - 4, wz);
+    if (n1 < 0 || sy - n1 >= dropMin) return true;
+    const n2 = w.topY(wx, wz + 4);
+    if (n2 < 0 || sy - n2 >= dropMin) return true;
+    const n3 = w.topY(wx, wz - 4);
+    return n3 < 0 || sy - n3 >= dropMin;
+  }
+
+  private resolveSkyDockDropoffYaw(wx: number, sy: number, wz: number, fallbackYaw: number): number {
+    const w = this.world;
+    let bestDrop = 2;
+    let dirX = 0;
+    let dirZ = 0;
+    const d0 = sy - w.topY(wx + 5, wz);
+    if (d0 > bestDrop) { bestDrop = d0; dirX = 1; dirZ = 0; }
+    const d1 = sy - w.topY(wx - 5, wz);
+    if (d1 > bestDrop) { bestDrop = d1; dirX = -1; dirZ = 0; }
+    const d2 = sy - w.topY(wx, wz + 5);
+    if (d2 > bestDrop) { bestDrop = d2; dirX = 0; dirZ = 1; }
+    const d3 = sy - w.topY(wx, wz - 5);
+    if (d3 > bestDrop) { dirX = 0; dirZ = -1; }
+    if (dirX !== 0 || dirZ !== 0) return Math.atan2(dirX, dirZ);
+    return fallbackYaw;
+  }
+
+  private resolveCoastalWaterYaw(wx: number, sy: number, wz: number, fallbackYaw: number): number {
+    const w = this.world;
+    let sumX = 0;
+    let sumZ = 0;
+    for (let dz = -6; dz <= 6; dz += 3) {
+      for (let dx = -6; dx <= 6; dx += 3) {
+        if (dx === 0 && dz === 0) continue;
+        const ty = w.topY(wx + dx, wz + dz);
+        if (ty >= 2 && ty <= sy + 1 && w.getBlock(wx + dx, ty, wz + dz) === B.water) {
+          sumX += dx;
+          sumZ += dz;
+        }
+      }
+    }
+    if (sumX * sumX + sumZ * sumZ > 0.25) return Math.atan2(sumX, sumZ);
+    return fallbackYaw;
+  }
+
+  private pushSkyDockEntry(
+    slotIdx: number,
+    wx: number,
+    sy: number,
+    wz: number,
+    yaw: number,
+    scale = 1.0,
+  ): void {
+    const slot = this.skyDockEntryPool[slotIdx];
+    slot.x = wx + 0.5;
+    slot.y = sy + 1;
+    slot.z = wz + 0.5;
+    slot.yaw = yaw;
+    slot.scale = scale;
+    slot.active = false;
+    slot.snapActive = undefined;
+    this.skyDockEntries.push(slot);
+  }
+
+  /**
+   * Zero-allocation deterministic Sky-Ship Docks & Siege War-Engines placement, proximity
+   * activation (`10m` smooth ramp inside `SkyDocksView.update`) & distance culling (`110m`).
+   * Overworld (`dim === 0`, 3 slots): `harbor_gondola_crane` near Sanctuary harbor/waterfront,
+   * `siege_sun_ballista` on elevated Sanctuary bastion ridge, `rift_anchor_winch` overlooking
+   * the southern/western abyssal scar.
+   * The Hollow (`dim === 1`, 1 slot): `rift_anchor_winch` overlooking the Hollow sanctum chasm.
+   * Sky Islands (`dim === 2`, 2 slots): `sky_skiff_mooring` on the Sky Citadel landing quay,
+   * `siege_sun_ballista` on the opposite Sky Bastion parapet.
+   */
+  private updateSkyDocks(vdt: number, px: number, py: number, pz: number): void {
+    this.skyDockSyncT -= vdt;
+    const dx = px - this.skyDockLastX;
+    const dz = pz - this.skyDockLastZ;
+    const moved = !Number.isFinite(dx) || !Number.isFinite(dz) || dx * dx + dz * dz >= SKY_DOCK_MOVE_SQ;
+    const dimChanged = this.skyDockLastDim !== this.dim;
+    const anchorSig =
+      (this.wayfarerEntries.length & 7) |
+      ((this.portalGatewayEntries.length & 7) << 3) |
+      ((this.shrineMonumentEntries.length & 7) << 6) |
+      ((this.townMarketEntries.length & 7) << 9) |
+      ((this.biomeRuinEntries.length & 7) << 12) |
+      ((this.dungeonTrapEntries.length & 7) << 15) |
+      ((this.treasureChestEntries.length & 7) << 18) |
+      ((this.campShrineEntries.length & 7) << 21) |
+      ((this.guildWorkshopEntries.length & 7) << 24) |
+      ((this.trophyMonumentEntries.length & 7) << 27) ^
+      ((this.waybeaconEntries.length & 7) << 2);
+    const anchorsChanged = anchorSig !== this.skyDockLastAnchorSig;
+
+    this.skyDockPlayerPos.set(px, py, pz);
+
+    if (!dimChanged && !moved && !anchorsChanged && this.skyDockSyncT > 0) {
+      const vis = this.isWorldPropPoolVisible(this.skyDockEntries, SKY_DOCK_VISIBILITY_RADIUS);
+      this.skyDocksView.group.visible = vis;
+      if (vis) {
+        this.skyDocksView.update(vdt, this.time, this.skyDockPlayerPos);
+      }
+      return;
+    }
+
+    this.skyDockSyncT = SKY_DOCK_SYNC_INTERVAL;
+    this.skyDockLastX = px;
+    this.skyDockLastZ = pz;
+    this.skyDockLastDim = this.dim;
+    this.skyDockLastAnchorSig = anchorSig;
+
+    this.skyDockEntries.length = 0;
+    if (this.dim === 0) {
+      this.rebuildOverworldSkyDocks();
+    } else if (this.dim === 1) {
+      this.rebuildHollowSkyDocks();
+    } else if (this.dim === 2) {
+      this.rebuildSkySkyDocks(px, pz);
+    }
+
+    if (this.skyDockEntries.length > 0 || this.skyDocksView.activeCount() > 0) {
+      const entries: readonly SkyDockSlot[] = this.skyDockEntries;
+      this.skyDocksView.setSlots(entries);
+    }
+    const vis = this.isWorldPropPoolVisible(this.skyDockEntries, SKY_DOCK_VISIBILITY_RADIUS);
+    this.skyDocksView.group.visible = vis;
+    if (vis) {
+      this.skyDocksView.update(vdt, this.time, this.skyDockPlayerPos);
+    }
+  }
+
+  private rebuildOverworldSkyDocks(): void {
+    const w = this.world;
+    const hub = this.rpg.town.hub;
+    const hsx = Math.floor(hub ? hub[0] : this.worldSpawn[0]);
+    const hsz = Math.floor(hub ? hub[2] : this.worldSpawn[1]);
+    const sx = Math.floor(this.worldSpawn[0]);
+    const sz = Math.floor(this.worldSpawn[1]);
+    const spawnTop = w.topY(hsx, hsz);
+    const spawnY = spawnTop > 2 ? spawnTop : Math.floor(this.player.y);
+
+    // 0. Harbor Gondola Crane near Sanctuary harbor / waterfront overlook
+    let craneX = 0;
+    let craneY = -1;
+    let craneZ = 0;
+    let craneBest = -1e9;
+    for (let pass = 0; pass < 2 && craneY < 0; pass++) {
+      const minR = pass === 0 ? 16 : 12;
+      const maxR = pass === 0 ? 44 : 56;
+      const minR2 = minR * minR;
+      const maxR2 = maxR * maxR;
+      for (let dz = -maxR; dz <= maxR; dz += 2) {
+        for (let dx = -maxR; dx <= maxR; dx += 2) {
+          const d2 = dx * dx + dz * dz;
+          if (d2 < minR2 || d2 > maxR2) continue;
+          const wx = hsx + dx;
+          const wz = hsz + dz;
+          const wdx = wx - sx;
+          const wdz = wz - sz;
+          if (wdx * wdx + wdz * wdz < 11.5 * 11.5) continue;
+          if (this.isNearReliquary(wx, wz, 6.2 * 6.2)) continue;
+          if (this.isNearTownMarket(wx, wz, 7.2 * 7.2)) continue;
+          if (this.isNearGuildWorkshop(wx, wz, 7.2 * 7.2)) continue;
+          if (this.isNearWayfarerStructure(wx, wz, 7.0 * 7.0)) continue;
+          if (this.isNearPortalGateway(wx, wz, 7.5 * 7.5)) continue;
+          if (this.isNearShrineMonument(wx, wz, 7.0 * 7.0)) continue;
+          if (this.isNearGuardianStatue(wx, wz, 6.2 * 6.2)) continue;
+          if (this.isNearRitualBanner(wx, wz, 5.0 * 5.0)) continue;
+          if (this.isNearBiomeRuin(wx, wz, 7.2 * 7.2)) continue;
+          if (this.isNearDungeonTrap(wx, wz, 6.5 * 6.5)) continue;
+          if (this.isNearTreasureChest(wx, wz, 6.2 * 6.2)) continue;
+          if (this.isNearCampShrine(wx, wz, 6.8 * 6.8)) continue;
+          if (this.isNearTrophyMonument(wx, wz, 7.2 * 7.2)) continue;
+          if (this.isNearWaybeacon(wx, wz, 8.5 * 8.5)) continue;
+
+          const sy = this.sampleSkyDockColumn(wx, wz);
+          if (sy < 0) continue;
+          const slope = this.sampleShrineMonumentFootprint(wx, sy, wz, 1);
+          if (slope < 0) continue;
+          const flat2 = this.sampleShrineMonumentFootprint(wx, sy, wz, 2) >= 0;
+          const dist = Math.sqrt(d2);
+          const surf = w.getBlock(wx, sy, wz);
+          const coastal = this.isNearCoastalWater(wx, sy, wz);
+
+          let score = 34 - Math.abs(dist - 25.0) * 0.95;
+          if (coastal) score += 36;
+          score -= Math.abs(sy - spawnY) * 0.65;
+          if (dx >= 0 && dz >= 0) score += 6; // harbor waterfront bias
+          if (slope === 0) score += 16;
+          if (flat2) score += 14;
+          if (
+            surf === B.sand ||
+            surf === B.stone ||
+            surf === B.stone_bricks ||
+            surf === B.cobble ||
+            surf === B.grass
+          ) {
+            score += 8;
+          }
+          score += hash01(wx, sy, wz, this.seed ^ 9103) * 1.5;
+          if (score > craneBest) {
+            craneBest = score;
+            craneX = wx;
+            craneY = sy;
+            craneZ = wz;
+          }
+        }
+      }
+    }
+    if (craneY >= 0) {
+      const fallbackYaw = Math.atan2(craneX - hsx, craneZ - hsz);
+      const yaw = this.resolveCoastalWaterYaw(craneX, craneY, craneZ, fallbackYaw);
+      this.pushSkyDockEntry(0, craneX, craneY, craneZ, yaw, 1.0);
+    }
+
+    // Outer Overworld candidate pool for elevated Sanctuary bastion ballista & abyssal scar rift winch
+    const candX = this.sdCandX;
+    const candY = this.sdCandY;
+    const candZ = this.sdCandZ;
+    const candSurf = this.sdCandSurf;
+    const candSlope = this.sdCandSlope;
+    const candFlat2 = this.sdCandFlat2;
+    let nCand = 0;
+
+    for (let dz = -66; dz <= 66 && nCand < SKY_DOCK_MAX_CANDIDATES; dz += 3) {
+      for (let dx = -66; dx <= 66 && nCand < SKY_DOCK_MAX_CANDIDATES; dx += 3) {
+        const d2 = dx * dx + dz * dz;
+        if (d2 < 20 * 20 || d2 > 66 * 66) continue;
+        const wx = sx + dx;
+        const wz = sz + dz;
+        if (this.isNearReliquary(wx, wz, 6.5 * 6.5)) continue;
+        if (this.isNearTownMarket(wx, wz, 7.2 * 7.2)) continue;
+        if (this.isNearGuildWorkshop(wx, wz, 7.2 * 7.2)) continue;
+        if (this.isNearWayfarerStructure(wx, wz, 7.2 * 7.2)) continue;
+        if (this.isNearPortalGateway(wx, wz, 7.8 * 7.8)) continue;
+        if (this.isNearShrineMonument(wx, wz, 7.2 * 7.2)) continue;
+        if (this.isNearGuardianStatue(wx, wz, 6.5 * 6.5)) continue;
+        if (this.isNearRitualBanner(wx, wz, 5.2 * 5.2)) continue;
+        if (this.isNearBiomeRuin(wx, wz, 7.8 * 7.8)) continue;
+        if (this.isNearDungeonTrap(wx, wz, 6.8 * 6.8)) continue;
+        if (this.isNearTreasureChest(wx, wz, 6.5 * 6.5)) continue;
+        if (this.isNearCampShrine(wx, wz, 7.2 * 7.2)) continue;
+        if (this.isNearTrophyMonument(wx, wz, 7.8 * 7.8)) continue;
+        if (this.isNearWaybeacon(wx, wz, 9.0 * 9.0)) continue;
+        if (this.isNearSkyDock(wx, wz, 18.0 * 18.0)) continue;
+
+        const sy = this.sampleSkyDockColumn(wx, wz);
+        if (sy < 0) continue;
+        const slope = this.sampleShrineMonumentFootprint(wx, sy, wz, 1);
+        if (slope < 0) continue;
+
+        candX[nCand] = wx;
+        candY[nCand] = sy;
+        candZ[nCand] = wz;
+        candSurf[nCand] = w.getBlock(wx, sy, wz);
+        candSlope[nCand] = slope;
+        candFlat2[nCand] = this.sampleShrineMonumentFootprint(wx, sy, wz, 2) >= 0 ? 1 : 0;
+        nCand++;
+      }
+    }
+    if (nCand === 0) return;
+
+    const minSepSq = 20 * 20;
+    let pickBallista = -1;
+    let pickWinch = -1;
+
+    // 1. Siege Sun Ballista on elevated Sanctuary bastion ridge
+    let bestScore = -1e9;
+    for (let i = 0; i < nCand; i++) {
+      const wx = candX[i], sy = candY[i], wz = candZ[i];
+      const dist = Math.hypot(wx - hsx, wz - hsz);
+      const surf = candSurf[i];
+      let score = 34 - Math.abs(dist - 30.0) * 0.85;
+      score += clamp((sy - spawnY) * 2.4, -8, 28); // strongly prefer elevated bastion ridge
+      if (wz <= hsz) score += 10; // northern defensive ridge overlook bias
+      if (surf === B.stone || surf === B.stone_bricks || surf === B.cobble || surf === B.grass || surf === B.snowy_grass) {
+        score += 10;
+      }
+      if (candSlope[i] === 0) score += 14;
+      if (candFlat2[i] === 1) score += 14;
+      score += hash01(wx, sy, wz, this.seed ^ 9137) * 1.5;
+      if (score > bestScore) { bestScore = score; pickBallista = i; }
+    }
+    if (pickBallista >= 0) {
+      const wx = candX[pickBallista], wz = candZ[pickBallista];
+      // Aim outward from Sanctuary hub across the defensive frontier
+      this.pushSkyDockEntry(1, wx, candY[pickBallista], wz, Math.atan2(wx - hsx, wz - hsz), 1.0);
+    }
+
+    // 2. Rift Anchor Winch overlooking the southern/western abyssal scar
+    const voidAnchor =
+      this.findBiomeRuinByKind('void_spire_obelisk') ??
+      this.findPortalGatewayByKind('nightlord_void_rift');
+    bestScore = -1e9;
+    for (let i = 0; i < nCand; i++) {
+      const wx = candX[i], sy = candY[i], wz = candZ[i];
+      if (pickBallista >= 0 && (wx - candX[pickBallista]) ** 2 + (wz - candZ[pickBallista]) ** 2 < minSepSq) continue;
+      const dx = wx - sx, dz = wz - sz;
+      const dist = Math.hypot(dx, dz);
+      const surf = candSurf[i];
+      let score = 0;
+      if (voidAnchor) {
+        const adist = Math.hypot(wx + 0.5 - voidAnchor.x, wz + 0.5 - voidAnchor.z);
+        score += 38 - Math.abs(adist - 15.0) * 1.55;
+      } else {
+        score += (dx <= 0 && dz >= 0 ? 30 : dx <= 0 || dz >= 0 ? 15 : 2) - Math.abs(dist - 44.0) * 0.55;
+      }
+      if (dx <= 0 || dz >= 0) score += 10;
+      if (this.hasSkyDockDropoff(wx, sy, wz, 3)) score += 14;
+      if (surf === B.stone || surf === B.deepstone || surf === B.gloomstone || surf === B.scoria) score += 15;
+      if (candSlope[i] === 0) score += 14;
+      if (candFlat2[i] === 1) score += 12;
+      score += hash01(wx, sy, wz, this.seed ^ 9181) * 1.5;
+      if (score > bestScore) { bestScore = score; pickWinch = i; }
+    }
+    if (pickWinch >= 0) {
+      const wx = candX[pickWinch], sy = candY[pickWinch], wz = candZ[pickWinch];
+      const fallbackYaw = voidAnchor
+        ? Math.atan2(voidAnchor.x - (wx + 0.5), voidAnchor.z - (wz + 0.5))
+        : Math.atan2(wx - sx, wz - sz);
+      const yaw = this.resolveSkyDockDropoffYaw(wx, sy, wz, fallbackYaw);
+      this.pushSkyDockEntry(2, wx, sy, wz, yaw, 1.0);
+    }
+  }
+
+  private rebuildHollowSkyDocks(): void {
+    const w = this.world;
+    let ax = Math.floor(this.skyDockArrivalX);
+    let ay = Math.floor(this.skyDockArrivalY);
+    let az = Math.floor(this.skyDockArrivalZ);
+    const gates = this.rpg.gates;
+    for (let i = 0; i < gates.length; i++) {
+      const g = gates[i];
+      if (g[1] === 1) {
+        ax = Math.floor(g[2]);
+        ay = Math.floor(g[3]);
+        az = Math.floor(g[4]);
+        break;
+      }
+    }
+
+    const candX = this.sdCandX;
+    const candY = this.sdCandY;
+    const candZ = this.sdCandZ;
+    const candSurf = this.sdCandSurf;
+    const candFlat2 = this.sdCandFlat2;
+    let nCand = 0;
+
+    for (let dz = -38; dz <= 38 && nCand < SKY_DOCK_MAX_CANDIDATES; dz += 2) {
+      for (let dx = -38; dx <= 38 && nCand < SKY_DOCK_MAX_CANDIDATES; dx += 2) {
+        const d2 = dx * dx + dz * dz;
+        if (d2 < 12 * 12 || d2 > 38 * 38) continue;
+        const wx = ax + dx;
+        const wz = az + dz;
+        if (this.isNearPortalGateway(wx, wz, 7.2 * 7.2)) continue;
+        if (this.isNearGuardianStatue(wx, wz, 6.2 * 6.2)) continue;
+        if (this.isNearRitualBanner(wx, wz, 5.0 * 5.0)) continue;
+        if (this.isNearBiomeRuin(wx, wz, 7.2 * 7.2)) continue;
+        if (this.isNearDungeonTrap(wx, wz, 6.5 * 6.5)) continue;
+        if (this.isNearTreasureChest(wx, wz, 6.0 * 6.0)) continue;
+        if (this.isNearCampShrine(wx, wz, 6.8 * 6.8)) continue;
+        if (this.isNearGuildWorkshop(wx, wz, 7.2 * 7.2)) continue;
+        if (this.isNearTrophyMonument(wx, wz, 7.8 * 7.8)) continue;
+        if (this.isNearWaybeacon(wx, wz, 9.0 * 9.0)) continue;
+
+        const sy = this.sampleHollowGuardianStatueColumn(wx, wz, ay);
+        if (sy < 31) continue;
+
+        const head5 = w.getBlock(wx, sy + 5, wz);
+        const clear5 = !T_SOLID[head5] && !T_LIQUID[head5] ? 1 : 0;
+
+        candX[nCand] = wx;
+        candY[nCand] = sy;
+        candZ[nCand] = wz;
+        candSurf[nCand] = w.getBlock(wx, sy, wz);
+        candFlat2[nCand] = clear5;
+        nCand++;
+      }
+    }
+    if (nCand === 0) return;
+
+    // 3. Rift Anchor Winch overlooking the Hollow sanctum chasm (`sy >= 31`)
+    let pick = -1;
+    let bestScore = -1e9;
+    for (let i = 0; i < nCand; i++) {
+      const wx = candX[i], sy = candY[i], wz = candZ[i];
+      const dist = Math.hypot(wx - ax, wz - az);
+      const surf = candSurf[i];
+      let score = 34 - Math.abs(dist - 21.0) * 1.0 - Math.abs(sy - ay) * 1.45;
+      if (candFlat2[i] === 1) score += 20;
+      if (this.hasSkyDockDropoff(wx, sy, wz, 3)) score += 16; // chasm rim bias
+      if (surf === B.deepstone || surf === B.gloomstone || surf === B.scoria || surf === B.stone_bricks) score += 12;
+      score += hash01(wx, sy, wz, this.seed ^ 9221) * 1.5;
+      if (score > bestScore) { bestScore = score; pick = i; }
+    }
+    if (pick >= 0) {
+      const wx = candX[pick], sy = candY[pick], wz = candZ[pick];
+      const yaw = this.resolveSkyDockDropoffYaw(wx, sy, wz, Math.atan2(wx - ax, wz - az));
+      this.pushSkyDockEntry(3, wx, sy, wz, yaw, 1.02);
+    }
+  }
+
+  private rebuildSkySkyDocks(px: number, pz: number): void {
+    const w = this.world;
+    let ax = Math.floor(this.skyDockArrivalX);
+    let az = Math.floor(this.skyDockArrivalZ);
+    const gates = this.rpg.gates;
+    for (let i = 0; i < gates.length; i++) {
+      const g = gates[i];
+      if (g[1] === 2) {
+        ax = Math.floor(g[2]);
+        az = Math.floor(g[4]);
+        break;
+      }
+    }
+    const cx = Math.hypot(px - ax, pz - az) <= 96 ? ax : Math.round(px / 32) * 32;
+    const cz = Math.hypot(px - ax, pz - az) <= 96 ? az : Math.round(pz / 32) * 32;
+    const padExclSq = 13 * 13;
+
+    const candX = this.sdCandX;
+    const candY = this.sdCandY;
+    const candZ = this.sdCandZ;
+    const candSurf = this.sdCandSurf;
+    const candSlope = this.sdCandSlope;
+    const candFlat2 = this.sdCandFlat2;
+    let nCand = 0;
+
+    for (let dz = -48; dz <= 48 && nCand < SKY_DOCK_MAX_CANDIDATES; dz += 2) {
+      for (let dx = -48; dx <= 48 && nCand < SKY_DOCK_MAX_CANDIDATES; dx += 2) {
+        const d2 = dx * dx + dz * dz;
+        if (d2 < 14 * 14 || d2 > 48 * 48) continue;
+        const wx = cx + dx;
+        const wz = cz + dz;
+        const adx = wx - ax, adz = wz - az;
+        if (adx * adx + adz * adz < padExclSq || wx * wx + wz * wz < padExclSq) continue;
+        if (this.isNearWayfarerStructure(wx, wz, 7.2 * 7.2)) continue;
+        if (this.isNearPortalGateway(wx, wz, 7.8 * 7.8)) continue;
+        if (this.isNearShrineMonument(wx, wz, 7.2 * 7.2)) continue;
+        if (this.isNearGuardianStatue(wx, wz, 6.5 * 6.5)) continue;
+        if (this.isNearRitualBanner(wx, wz, 5.2 * 5.2)) continue;
+        if (this.isNearBiomeRuin(wx, wz, 7.5 * 7.5)) continue;
+        if (this.isNearDungeonTrap(wx, wz, 6.8 * 6.8)) continue;
+        if (this.isNearTreasureChest(wx, wz, 6.2 * 6.2)) continue;
+        if (this.isNearCampShrine(wx, wz, 7.0 * 7.0)) continue;
+        if (this.isNearGuildWorkshop(wx, wz, 7.2 * 7.2)) continue;
+        if (this.isNearTrophyMonument(wx, wz, 7.8 * 7.8)) continue;
+        if (this.isNearWaybeacon(wx, wz, 9.0 * 9.0)) continue;
+
+        const sy = this.sampleSkyDockColumn(wx, wz);
+        if (sy < 24) continue;
+        const slope = this.sampleShrineMonumentFootprint(wx, sy, wz, 1);
+        if (slope < 0) continue;
+
+        candX[nCand] = wx;
+        candY[nCand] = sy;
+        candZ[nCand] = wz;
+        candSurf[nCand] = w.getBlock(wx, sy, wz);
+        candSlope[nCand] = slope;
+        candFlat2[nCand] = this.sampleShrineMonumentFootprint(wx, sy, wz, 2) >= 0 ? 1 : 0;
+        nCand++;
+      }
+    }
+    if (nCand === 0) return;
+
+    const minSepSq = 18 * 18;
+    let pickSkiff = -1;
+    let pickBallista = -1;
+
+    // 4. Sky-Skiff Mooring on the Sky Citadel landing quay (`sy >= 24`)
+    let bestScore = -1e9;
+    for (let i = 0; i < nCand; i++) {
+      const wx = candX[i], sy = candY[i], wz = candZ[i];
+      const dist = Math.hypot(wx - cx, wz - cz);
+      const surf = candSurf[i];
+      let score = 34 - Math.abs(dist - 23.0) * 1.0;
+      if (this.hasSkyDockDropoff(wx, sy, wz, 4)) score += 18; // sky quay edge bias
+      if (surf === B.skyturf || surf === B.stone_bricks || surf === B.sandstone || surf === B.stone) score += 12;
+      if (candSlope[i] === 0) score += 16;
+      if (candFlat2[i] === 1) score += 16;
+      score += hash01(wx, sy, wz, this.seed ^ 9257) * 1.5;
+      if (score > bestScore) { bestScore = score; pickSkiff = i; }
+    }
+    if (pickSkiff >= 0) {
+      const wx = candX[pickSkiff], sy = candY[pickSkiff], wz = candZ[pickSkiff];
+      const yaw = this.resolveSkyDockDropoffYaw(wx, sy, wz, Math.atan2(wx - cx, wz - cz));
+      this.pushSkyDockEntry(4, wx, sy, wz, yaw, 1.04);
+    }
+
+    // 5. Siege Sun Ballista on the opposite Sky Bastion parapet (`sy >= 24`)
+    bestScore = -1e9;
+    for (let i = 0; i < nCand; i++) {
+      const wx = candX[i], sy = candY[i], wz = candZ[i];
+      if (pickSkiff >= 0 && (wx - candX[pickSkiff]) ** 2 + (wz - candZ[pickSkiff]) ** 2 < minSepSq) continue;
+      const dist = Math.hypot(wx - cx, wz - cz);
+      const surf = candSurf[i];
+      let score = 32 - Math.abs(dist - 30.0) * 0.85 + Math.min(14, (sy - 24) * 0.55);
+      if (pickSkiff >= 0) {
+        const dot = (wx - cx) * (candX[pickSkiff] - cx) + (wz - cz) * (candZ[pickSkiff] - cz);
+        if (dot < 0) score += 22; // opposite Sky Bastion parapet
+      }
+      if (surf === B.skyturf || surf === B.stone_bricks || surf === B.sandstone || surf === B.stone) score += 11;
+      if (candSlope[i] === 0) score += 14;
+      if (candFlat2[i] === 1) score += 12;
+      score += hash01(wx, sy, wz, this.seed ^ 9293) * 1.5;
+      if (score > bestScore) { bestScore = score; pickBallista = i; }
+    }
+    if (pickBallista >= 0) {
+      const wx = candX[pickBallista], wz = candZ[pickBallista];
+      this.pushSkyDockEntry(5, wx, candY[pickBallista], wz, Math.atan2(wx - cx, wz - cz), 1.02);
+    }
+  }
+
   // ---- GuardianShieldVfxView (Active Sculpted Elemental Player & Boss Ward Domes) -----------------
 
   private resetGuardianShieldState(): void {
@@ -13770,6 +14415,165 @@ export class Game {
 
     this.bladeWaveVfxView.group.visible = true;
     this.bladeWaveVfxView.spawnWave(kind, this.bladeWaveOrigin, this.bladeWaveDir, wOpts);
+  }
+
+  // ---- CelestialSummonVfxView (Limit-Break & Boss Climax Astral Summon Manifestations) ----------
+
+  private resetCelestialSummonState(): void {
+    this.lastCelestialSummonAt.solar_phoenix_avatar = -1e9;
+    this.lastCelestialSummonAt.glacial_leviathan_coil = -1e9;
+    this.lastCelestialSummonAt.tempest_wyrm_spiral = -1e9;
+    this.lastCelestialSummonAt.nightlord_astral_hand = -1e9;
+  }
+
+  private resolveInfusionCelestialSummonKind(inf: WeaponInfusionKind): CelestialSummonKind {
+    if (inf === 'frost_rime') return 'glacial_leviathan_coil';
+    if (inf === 'storm_arc') return 'tempest_wyrm_spiral';
+    if (inf === 'void_eclipse') return 'nightlord_astral_hand';
+    return 'solar_phoenix_avatar';
+  }
+
+  private resolvePlayerCelestialSummonKind(heldKey: string): CelestialSummonKind {
+    if (this.weaponInfusionBuffT > 0 && this.weaponInfusionBuffKind) {
+      return this.resolveInfusionCelestialSummonKind(this.weaponInfusionBuffKind);
+    }
+    if (heldKey) {
+      const wInf = this.resolveWeaponInfusionKind(heldKey);
+      if (wInf) return this.resolveInfusionCelestialSummonKind(wInf);
+      const wEl = elementOfWeapon(heldKey);
+      if (wEl === 'frost' || FROST_INFUSION_RE.test(heldKey) || MOONLIGHT_WAVE_RE.test(heldKey)) {
+        return 'glacial_leviathan_coil';
+      }
+      if (wEl === 'storm' || STORM_INFUSION_RE.test(heldKey)) return 'tempest_wyrm_spiral';
+      if (wEl === 'rift' || VOID_KEY_RE.test(heldKey)) return 'nightlord_astral_hand';
+      if (wEl === 'ember' || EMBER_INFUSION_RE.test(heldKey)) return 'solar_phoenix_avatar';
+    }
+    if (this.activeSkill) {
+      const sInf = this.resolveSkillInfusionKind(this.activeSkill);
+      if (sInf) return this.resolveInfusionCelestialSummonKind(sInf);
+    }
+    if (this.playerFrostWardT > 0) return 'glacial_leviathan_coil';
+    if (this.stats.buffs.has('flask_voidward')) return 'nightlord_astral_hand';
+    return 'solar_phoenix_avatar';
+  }
+
+  private resolveUltCelestialSummonKind(
+    kind: UltKind,
+    castEl: CastAuraElement,
+    isLocal: boolean,
+  ): CelestialSummonKind {
+    if (castEl === 'frost') return 'glacial_leviathan_coil';
+    if (castEl === 'lightning') return 'tempest_wyrm_spiral';
+    if (castEl === 'void') return 'nightlord_astral_hand';
+    if (castEl === 'solar') return 'solar_phoenix_avatar';
+    if (isLocal) {
+      const heldKey = this.inv.held()?.k ?? '';
+      const inf = this.resolveWeaponInfusionKind(heldKey)
+        ?? (this.activeSkill ? this.resolveSkillInfusionKind(this.activeSkill) : null);
+      if (inf) return this.resolveInfusionCelestialSummonKind(inf);
+    }
+    if (kind === 2) return 'nightlord_astral_hand';
+    if (kind === 3 || castEl === 'verdant') return 'tempest_wyrm_spiral';
+    return 'solar_phoenix_avatar';
+  }
+
+  private resolveApexSkillCelestialSummonKind(skillKey: string): CelestialSummonKind | null {
+    switch (skillKey) {
+      case 'solar_pillar':
+      case 'iron_meteor':
+      case 'volcanic_spire':
+      case 'crimson_blossom':
+        return 'solar_phoenix_avatar';
+      case 'glacial_lance':
+      case 'frost_ring':
+      case 'star_chorus':
+      case 'prism_beam':
+        return 'glacial_leviathan_coil';
+      case 'sky_breaker':
+      case 'tempest_spear':
+      case 'jade_tempest':
+      case 'comet_barrage':
+        return 'tempest_wyrm_spiral';
+      case 'eclipse_domain':
+      case 'abyssal_crown':
+      case 'void_rift_cut':
+      case 'gravity_well':
+      case 'astral_well':
+        return 'nightlord_astral_hand';
+      default:
+        return null;
+    }
+  }
+
+  private resolveDomainCelestialSummonKind(domainId: number): CelestialSummonKind {
+    if (domainId === 3) return 'solar_phoenix_avatar';
+    if (domainId === 4) return 'glacial_leviathan_coil';
+    if (domainId === 2) return 'tempest_wyrm_spiral';
+    return 'nightlord_astral_hand';
+  }
+
+  private resolveBossCelestialSummonKind(bossKey?: string): CelestialSummonKind {
+    switch (bossKey) {
+      case 'b_ignis':
+      case 'b_arbiter':
+      case 'b_sovereign':
+      case 'b_maw':
+      case 'b_colossus':
+        return 'solar_phoenix_avatar';
+      case 'b_glacies':
+      case 'b_warden':
+      case 'b_sporemother':
+        return 'glacial_leviathan_coil';
+      case 'b_tempest':
+      case 'b_harrier':
+      case 'b_seraph':
+      case 'b_regent':
+      case 'b_luminarch':
+        return 'tempest_wyrm_spiral';
+      case 'b_void':
+      case 'b_eclipse':
+      case 'b_abyssal':
+      case 'b_hart':
+        return 'nightlord_astral_hand';
+      default:
+        return 'solar_phoenix_avatar';
+    }
+  }
+
+  private triggerCelestialSummon(
+    kind: CelestialSummonKind,
+    x: number,
+    y: number,
+    z: number,
+    fwdX: number,
+    fwdZ: number,
+    fallbackYaw = 0,
+    scale = 1.0,
+    duration = 3.8,
+    colorHex?: number,
+    grounded = false,
+    cooldown = 1.2,
+  ): void {
+    if (!this.ready) return;
+    if (cooldown > 0 && this.time - this.lastCelestialSummonAt[kind] < cooldown) return;
+    this.lastCelestialSummonAt[kind] = this.time;
+
+    const gy = grounded ? y : floorNear(this.world, x, z, y);
+    this.celestialSummonOrigin.set(x, gy, z);
+    const opts = this.celestialSummonOpts;
+    opts.scale = clamp(scale, 0.55, 2.2);
+    opts.duration = clamp(duration, 1.8, 8.0);
+    opts.colorHex = colorHex !== undefined && colorHex > 0 ? colorHex : undefined;
+    opts.initialProgress = 0;
+
+    this.celestialSummonVfx.group.visible = true;
+    if (Number.isFinite(fwdX) && Number.isFinite(fwdZ) && fwdX * fwdX + fwdZ * fwdZ > 1e-4) {
+      this.celestialSummonFwd.set(fwdX, 0, fwdZ);
+      this.celestialSummonVfx.spawn(kind, this.celestialSummonOrigin, this.celestialSummonFwd, opts);
+    } else {
+      const safeYaw = Number.isFinite(fallbackYaw) ? fallbackYaw : 0;
+      this.celestialSummonVfx.spawn(kind, this.celestialSummonOrigin, safeYaw, opts);
+    }
   }
 
   private pushStatusAura(

@@ -1,6 +1,10 @@
-// Verification suite for Wave S2 + S3 procedural audio expansion:
+// Verification suite for Wave S2 + S3 + BL3 procedural audio expansion:
 // - 12 signature SFX cues (+ upgraded luminous major-9th `waystone_warp`)
-// - 2 new procedural OST tracks: `sky_citadel` (116 BPM Lydian) & `crucible_trial` (152 BPM gauntlet)
+// - 6 Limit-Break & Landmark SFX cues (`waybeacon_ignite`, `blade_wave_launch`,
+//   `celestial_summon_roar`, `domain_nova_shatter`, `sky_skiff_hum`, `siege_ballista_loose`)
+// - Wave S3 OST tracks: `sky_citadel` (116 BPM Lydian) & `crucible_trial` (152 BPM gauntlet)
+// - Wave BL3 OST tracks: `sky_citadel_harbor` (132 BPM A minor -> C major) &
+//   `celestial_limit_overture` (168 BPM D minor / Phrygian dominant symphonic-metal Limit-Break)
 // - Kāla-Nāsa / Nightlord Phase 2 (`boss_void_p2`) cathedral-bell + dark choir-pad ostinato polish
 // - Real offline PCM waveform verification (non-silent RMS, peak <= 0.96 OST / <= 0.98 SFX,
 //   zero DC offset, zero NaN/Inf, distinct durations, headroom balance & clean node teardown)
@@ -9,10 +13,21 @@ import test from 'node:test';
 import {
   ALL_SFX_KEYS,
   GameAudio,
+  LIMIT_BREAK_SFX_KEYS,
   SFX_KEYS,
   SIGNATURE_SFX_KEYS,
 } from '../../src/audio/audio';
-import { OST_TRACKS, OST_TRACK_IDS, midiToHz, type NoteEvent } from '../../src/audio/ostData';
+import {
+  ALL_OST_TRACKS,
+  ALL_OST_TRACK_IDS,
+  EXPANSION_OST_TRACKS,
+  EXPANSION_OST_TRACK_IDS,
+  OST_TRACKS,
+  OST_TRACK_IDS,
+  midiToHz,
+  type NoteEvent,
+  type OstTrackId,
+} from '../../src/audio/ostData';
 import { OstPlayer, computeTrackHeadroomGain } from '../../src/audio/ostPlayer';
 import { renderOstTrackPcm, renderSfxPcm } from '../../src/audio/pcmSynth';
 import { playRichSfx } from '../../src/audio/sfxBank';
@@ -291,14 +306,24 @@ const EXPANSION_6_SFX_CUES = [
   'victory_fanfare',
 ] as const;
 
-test('SIGNATURE_SFX_KEYS exposes all 12 signature cues while keeping core SFX_KEYS intact at 70', () => {
+const EXPECTED_LIMIT_BREAK_CUES = [
+  'waybeacon_ignite',
+  'blade_wave_launch',
+  'celestial_summon_roar',
+  'domain_nova_shatter',
+  'sky_skiff_hum',
+  'siege_ballista_loose',
+] as const;
+
+test('SIGNATURE_SFX_KEYS & LIMIT_BREAK_SFX_KEYS expose all 18 expansion cues while keeping core SFX_KEYS intact at 70', () => {
   assert.deepEqual([...SIGNATURE_SFX_KEYS], [...EXPECTED_SIGNATURE_CUES]);
+  assert.deepEqual([...LIMIT_BREAK_SFX_KEYS], [...EXPECTED_LIMIT_BREAK_CUES]);
   assert.equal(SFX_KEYS.length, 70, 'core SFX_KEYS length must remain 70 for backward compatibility');
-  assert.equal(ALL_SFX_KEYS.length, 82, 'ALL_SFX_KEYS must expose 70 core + 12 signature cues');
-  assert.equal(new Set(ALL_SFX_KEYS).size, 82, 'ALL_SFX_KEYS must contain strictly unique cue names');
+  assert.equal(ALL_SFX_KEYS.length, 88, 'ALL_SFX_KEYS must expose 70 core + 12 signature + 6 limit-break/landmark cues');
+  assert.equal(new Set(ALL_SFX_KEYS).size, 88, 'ALL_SFX_KEYS must contain strictly unique cue names');
   const allSet = new Set<string>(ALL_SFX_KEYS);
-  for (const cue of EXPANSION_6_SFX_CUES) {
-    assert.ok(allSet.has(cue), `ALL_SFX_KEYS must expose expanded signature cue '${cue}'`);
+  for (const cue of [...EXPANSION_6_SFX_CUES, ...EXPECTED_LIMIT_BREAK_CUES]) {
+    assert.ok(allSet.has(cue), `ALL_SFX_KEYS must expose expanded cue '${cue}'`);
   }
 });
 
@@ -714,6 +739,236 @@ test('All 22 OST tracks and all 70 core SFX_KEYS remain intact and headroom-safe
     for (const g of outputGains) {
       const peak = g.gain?.ops[1]?.val ?? 0;
       assert.ok(peak > 0 && peak <= 0.72, `core SFX '${key}' gain (${peak}) exceeds safe headroom`);
+    }
+  }
+});
+
+// ============================================================================
+// Wave BL3: DM-Dokuro OST Expansion & Limit-Break / Landmark SFX Verification
+// ============================================================================
+
+test('Wave BL3 OST tracks sky_citadel_harbor (132 BPM) & celestial_limit_overture (168 BPM) have valid multi-voice data and synthesize clean PCM via pcmSynth.ts', () => {
+  assert.deepEqual([...EXPANSION_OST_TRACK_IDS], ['sky_citadel_harbor', 'celestial_limit_overture']);
+  assert.equal(ALL_OST_TRACK_IDS.length, 24, 'ALL_OST_TRACK_IDS must expose 22 core + 2 expansion OST tracks');
+  assert.equal(new Set(ALL_OST_TRACK_IDS).size, 24, 'ALL_OST_TRACK_IDS must be strictly unique');
+
+  const harbor = EXPANSION_OST_TRACKS.sky_citadel_harbor;
+  const overture = EXPANSION_OST_TRACKS.celestial_limit_overture;
+  assert.ok(harbor && ALL_OST_TRACKS.sky_citadel_harbor === harbor, 'sky_citadel_harbor must exist in OST registries');
+  assert.ok(overture && ALL_OST_TRACKS.celestial_limit_overture === overture, 'celestial_limit_overture must exist in OST registries');
+
+  // Verify sky_citadel_harbor musical & instrumentation spec
+  assert.equal(harbor.id, 'sky_citadel_harbor');
+  assert.equal(harbor.bpm, 132, 'sky_citadel_harbor must run at ~132 BPM');
+  assert.equal(harbor.steps, 128);
+  assert.ok(harbor.energy > 0.45 && harbor.energy < 0.72, `sky_citadel_harbor energy (${harbor.energy}) should sit in heroic harbor range`);
+  const harborVoices = new Set(harbor.lanes.map((l) => l.voice));
+  assert.ok(harborVoices.has('harpsichord'), 'sky_citadel_harbor needs soaring baroque harpsichord');
+  assert.ok(harborVoices.has('lead'), 'sky_citadel_harbor needs warm heroic brass lead');
+  assert.ok(harborVoices.has('bell'), 'sky_citadel_harbor needs airy bell arpeggios');
+  assert.ok(harborVoices.has('warmBass'), 'sky_citadel_harbor needs buoyant harmonic bass');
+  assert.ok(harbor.lanes.length >= 7, 'sky_citadel_harbor must provide rich multi-voice orchestration');
+
+  // Verify celestial_limit_overture musical & instrumentation spec
+  assert.equal(overture.id, 'celestial_limit_overture');
+  assert.equal(overture.bpm, 168, 'celestial_limit_overture must run at 168 BPM');
+  assert.equal(overture.steps, 128);
+  assert.ok(overture.energy >= 0.95 && overture.energy <= 1.0, `celestial_limit_overture energy (${overture.energy}) must reflect apex climax`);
+  assert.ok(overture.energy > harbor.energy, 'celestial_limit_overture energy must exceed sky_citadel_harbor');
+  const overtureVoices = new Set(overture.lanes.map((l) => l.voice));
+  assert.ok(overtureVoices.has('metalBass') && overtureVoices.has('warmBass'), 'celestial_limit_overture needs pipe-organ pedal + metal bass');
+  assert.ok(overtureVoices.has('harpsichord'), 'celestial_limit_overture needs driving 16th-note baroque ostinato');
+  assert.ok(overtureVoices.has('lead') && overtureVoices.has('fluteLead'), 'celestial_limit_overture needs soaring lead + counterpoint');
+  assert.ok(overtureVoices.has('bellChoir') && overtureVoices.has('pad'), 'celestial_limit_overture needs choral harmonic swells');
+  assert.ok(overture.lanes.length >= 8, 'celestial_limit_overture must engage full 8-lane symphonic-metal arrangement');
+
+  // Validate per-note MIDI/Hz/dur/vel bounds, note density, drum density, and headroom gain sum on both tracks
+  for (const id of EXPANSION_OST_TRACK_IDS) {
+    const track = ALL_OST_TRACKS[id];
+    assert.equal(track.drums.steps.length, 128);
+    assert.ok(track.drums.gain > 0 && track.drums.gain <= 0.9);
+    const laneGainSum = track.lanes.reduce((acc, l) => acc + l.gain, 0);
+    assert.ok(laneGainSum > 0 && laneGainSum <= 3.8, `${id} total lane gain (${laneGainSum.toFixed(2)}) must stay headroom-safe`);
+
+    let noteCount = 0;
+    for (const lane of track.lanes) {
+      assert.equal(lane.steps.length, 128);
+      assert.ok(lane.gain > 0 && lane.gain <= 1.0);
+      assert.ok(lane.pan >= -1 && lane.pan <= 1);
+      for (const cell of lane.steps) {
+        if (!cell) continue;
+        const list: ReadonlyArray<NoteEvent> = Array.isArray(cell) ? cell : [cell as NoteEvent];
+        for (const ev of list) {
+          noteCount++;
+          assert.ok(ev.midi >= 24 && ev.midi <= 108, `${id}/${lane.voice} MIDI out of bounds (${ev.midi})`);
+          const hz = midiToHz(ev.midi);
+          assert.ok(Number.isFinite(hz) && hz >= 30 && hz <= 4500, `${id}/${lane.voice} Hz out of bounds (${hz})`);
+          assert.ok(ev.dur > 0 && ev.dur <= 32, `${id}/${lane.voice} invalid dur (${ev.dur})`);
+          assert.ok(ev.vel > 0 && ev.vel <= 1, `${id}/${lane.voice} invalid vel (${ev.vel})`);
+        }
+      }
+    }
+    assert.ok(noteCount >= 220, `${id} expected dense multi-voice composition (>=220 notes), got ${noteCount}`);
+
+    let drumCount = 0;
+    for (const hits of track.drums.steps) {
+      if (!hits) continue;
+      for (const h of hits) {
+        drumCount++;
+        assert.ok(h.vel > 0 && h.vel <= 1);
+      }
+    }
+    assert.ok(drumCount >= 48, `${id} expected active percussion (>=48 hits), got ${drumCount}`);
+
+    // Synthesize real offline PCM waveform through pcmSynth.ts and verify finite non-silent non-clipping audio
+    const pcm = renderOstTrackPcm(id as unknown as OstTrackId, { sampleRate: 22050, steps: 128 });
+    assert.equal(pcm.handled, true, `renderOstTrackPcm must render '${id}'`);
+    assert.ok(pcm.samples.length > 22050 * 8, `'${id}' full 128-step PCM should exceed 8 seconds`);
+    assert.ok(pcm.rms > 0.01 && pcm.rms >= 0.025, `'${id}' RMS (${pcm.rms.toFixed(4)}) must be cleanly non-silent (> 0.01)`);
+    assert.ok(pcm.peak > 0.1 && pcm.peak <= 1.0 && pcm.peak <= 0.96, `'${id}' peak (${pcm.peak.toFixed(4)}) must stay <= 0.96`);
+    assert.ok(pcm.rawPeak <= 0.96, `'${id}' pre-limiter rawPeak (${pcm.rawPeak.toFixed(4)}) must stay non-clipping <= 0.96`);
+    assert.ok(Math.abs(pcm.dcOffset) < 0.002, `'${id}' DC offset (${pcm.dcOffset.toFixed(6)}) must stay near zero`);
+    assert.equal(pcm.headroomGain, computeTrackHeadroomGain(track.lanes.length));
+    for (let i = 0; i < pcm.samples.length; i++) {
+      const s = pcm.samples[i];
+      assert.ok(Number.isFinite(s), `'${id}' sample[${i}] is non-finite (${s})`);
+      assert.ok(Math.abs(s) <= 1.0, `'${id}' sample[${i}] exceeds 1.0 (${s})`);
+    }
+  }
+
+  // Verify OstPlayer plays both expansion tracks cleanly with matched start/stop and bus teardown
+  const { ctx, rawCtx, dest, noise, stats } = createDeterministicMockAudioContext(0.05);
+  const player = new OstPlayer(ctx, dest, noise);
+  let clock = 0.05;
+  for (const id of EXPANSION_OST_TRACK_IDS) {
+    rawCtx.currentTime = clock;
+    player.setTrack(id);
+    assert.equal(player.currentTrack, id);
+    const oscBefore = stats.oscillators;
+    const stepSec = 60 / (ALL_OST_TRACKS[id].bpm * 4);
+    const ticks = Math.ceil((stepSec * 64) / 0.03);
+    for (let i = 0; i < ticks; i++) {
+      clock += 0.03;
+      rawCtx.currentTime = clock;
+      player.update(clock);
+    }
+    assert.ok(stats.oscillators - oscBefore >= 64, `${id} should schedule rich oscillators via OstPlayer`);
+  }
+  assert.equal(stats.oscStarts, stats.oscStops);
+  assert.equal(stats.bufferStarts, stats.bufferStops);
+  player.setTrack(null);
+  for (let i = 0; i < 20; i++) {
+    clock += 0.04;
+    rawCtx.currentTime = clock;
+    player.update(clock);
+  }
+  assert.ok(stats.disconnects >= 2, 'stopping expansion OST tracks must disconnect buses cleanly');
+});
+
+test('All 6 Wave BL3 Limit-Break & Landmark SFX synthesize valid non-silent PCM (zero NaN/Inf) and clean WebAudio graphs + GameAudio helpers', () => {
+  const durations: number[] = [];
+
+  for (const cue of EXPECTED_LIMIT_BREAK_CUES) {
+    // 1. Strict WebAudio graph & teardown check
+    const { ctx, dest, noise, nodes, fireAllOnEnded } = createDeterministicMockAudioContext(2.0);
+    assert.equal(playRichSfx(ctx, dest, noise, cue, 1.0, 1.0), true, `playRichSfx must handle '${cue}'`);
+
+    const sources = nodes.filter((n) => n.kind === 'osc' || n.kind === 'noise');
+    assert.ok(sources.length >= 6, `${cue} expected rich multi-layer synthesis (>=6 sources), got ${sources.length}`);
+    for (const src of sources) {
+      assert.ok(src.started !== undefined && Number.isFinite(src.started));
+      assert.ok(src.stopped !== undefined && Number.isFinite(src.stopped) && src.stopped > src.started);
+      const dur = src.stopped - src.started;
+      assert.ok(dur >= 0.05 && dur <= 3.0, `${cue} source duration ${dur}s out of expected SFX range`);
+      assert.ok(src.connectedTo.length > 0);
+    }
+
+    const outputGains = nodes.filter((n) => n.kind === 'gain' && n.connectedTo.includes(dest));
+    assert.ok(outputGains.length >= 5, `${cue} expected >=5 enveloped output layers`);
+    for (const gNode of outputGains) {
+      const ops = gNode.gain?.ops ?? [];
+      assert.ok(ops.length >= 3, `${cue} output gain must have set -> attack -> decay envelope`);
+      assert.equal(ops[0].op, 'set');
+      assert.ok(ops[0].val <= 0.001);
+      assert.equal(ops[1].op, 'lin');
+      assert.ok(ops[1].val > 0 && ops[1].val <= 0.55, `${cue} peak single-layer gain (${ops[1].val}) must stay headroom-safe`);
+      assert.ok(ops[1].time - ops[0].time >= 0.0019);
+      const tail = ops[ops.length - 1];
+      assert.equal(tail.op, 'exp');
+      assert.ok(tail.val <= 0.001);
+      assert.ok(tail.time > ops[1].time);
+    }
+
+    assert.ok(fireAllOnEnded() >= 5, `${cue} should register onended cleanup callbacks`);
+    for (const gNode of outputGains) {
+      assert.equal(gNode.disconnected, true, `${cue} output gain node must disconnect on cleanup`);
+    }
+
+    // 2. Extreme parameter resilience (NaN / Inf / out-of-range)
+    for (const [vol, pitch] of [[NaN, NaN], [Infinity, -Infinity], [0, 0.01], [-2, 18], [3.0, 4.0]] as const) {
+      const ex = createDeterministicMockAudioContext(0.5);
+      assert.equal(playRichSfx(ex.ctx, ex.dest, ex.noise, cue, vol, pitch), true);
+    }
+
+    // 3. Offline PCM synthesis verification via pcmSynth.ts
+    const pcm = renderSfxPcm(cue, { sampleRate: 22050, vol: 1.0, pitch: 1.0 });
+    assert.equal(pcm.handled, true, `renderSfxPcm must handle '${cue}'`);
+    assert.ok(pcm.samples.length > 2205, `'${cue}' PCM buffer too short (${pcm.samples.length} samples)`);
+    assert.ok(pcm.rms > 0.01 && pcm.rms >= 0.015, `'${cue}' RMS (${pcm.rms.toFixed(4)}) must be cleanly non-silent`);
+    assert.ok(pcm.peak > 0.05 && pcm.peak <= 0.98, `'${cue}' peak (${pcm.peak.toFixed(4)}) must stay <= 0.98`);
+    assert.ok(pcm.rawPeak <= 0.98, `'${cue}' pre-limiter rawPeak (${pcm.rawPeak.toFixed(4)}) must stay non-clipping <= 0.98`);
+    assert.ok(Math.abs(pcm.dcOffset) < 0.002, `'${cue}' DC offset (${pcm.dcOffset.toFixed(6)}) must stay near zero`);
+    for (let i = 0; i < pcm.samples.length; i++) {
+      const s = pcm.samples[i];
+      assert.ok(Number.isFinite(s), `'${cue}' sample[${i}] is non-finite (${s})`);
+      assert.ok(Math.abs(s) <= 0.980001, `'${cue}' sample[${i}] exceeds 0.98 clamp (${s})`);
+    }
+    durations.push(pcm.durationSec);
+  }
+
+  // Verify all 6 cues have meaningfully distinct durations
+  const sortedDurs = [...durations].sort((a, b) => a - b);
+  for (let i = 1; i < sortedDurs.length; i++) {
+    assert.ok(
+      sortedDurs[i] - sortedDurs[i - 1] >= 0.08,
+      `expected distinct durations across the 6 BL3 SFX cues, got ${sortedDurs.map((d) => d.toFixed(3)).join(', ')}`,
+    );
+  }
+
+  // 4. Verify GameAudio typed helper methods & new Mood routing
+  const prevWindow = (globalThis as Record<string, unknown>).window;
+  const mock = createDeterministicMockAudioContext(0.25);
+  (globalThis as Record<string, unknown>).window = {
+    AudioContext: function MockAudioContextCtor() {
+      return mock.ctx;
+    },
+  };
+  try {
+    const audio = new GameAudio();
+    audio.unlock();
+    const helpers: ReadonlyArray<() => void> = [
+      () => audio.playWaybeaconIgnite(0.9, 1.0),
+      () => audio.playBladeWaveLaunch(0.9, 1.0),
+      () => audio.playCelestialSummonRoar(0.9, 1.0),
+      () => audio.playDomainNovaShatter(0.9, 1.0),
+      () => audio.playSkySkiffHum(0.9, 1.0),
+      () => audio.playSiegeBallistaLoose(0.9, 1.0),
+    ];
+    for (const invoke of helpers) {
+      const before = mock.nodes.length;
+      invoke();
+      assert.ok(mock.nodes.length > before, 'GameAudio helper must schedule audio nodes');
+    }
+
+    audio.setMood('sky_citadel_harbor');
+    audio.update();
+    audio.setMood('celestial_limit_overture');
+    audio.update();
+  } finally {
+    if (prevWindow === undefined) {
+      delete (globalThis as Record<string, unknown>).window;
+    } else {
+      (globalThis as Record<string, unknown>).window = prevWindow;
     }
   }
 });

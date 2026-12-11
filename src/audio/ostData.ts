@@ -1,4 +1,5 @@
-// Pure TypeScript musical composition data for the 22-track DM Dokuro-inspired OST.
+// Pure TypeScript musical composition data for the 24-track DM Dokuro-inspired OST
+// (22 core tracks + 2 expansion suites: sky_citadel_harbor & celestial_limit_overture).
 // Zero WebAudio or DOM imports; shared by the live WebAudio sequencer and offline PCM/WAV renderer.
 
 export type OstTrackId =
@@ -24,6 +25,12 @@ export type OstTrackId =
   | 'boss_arbiter'
   | 'sky_citadel'
   | 'crucible_trial';
+
+export type ExpansionOstTrackId =
+  | 'sky_citadel_harbor'
+  | 'celestial_limit_overture';
+
+export type AnyOstTrackId = OstTrackId | ExpansionOstTrackId;
 
 export type SynthVoice =
   | 'harpsichord'
@@ -63,7 +70,7 @@ export interface DrumLane {
 }
 
 export interface OstTrack {
-  readonly id: OstTrackId;
+  readonly id: AnyOstTrackId;
   readonly bpm: number;
   readonly steps: number;
   readonly energy: number;
@@ -95,6 +102,16 @@ export const OST_TRACK_IDS: ReadonlyArray<OstTrackId> = [
   'boss_arbiter',
   'sky_citadel',
   'crucible_trial',
+];
+
+export const EXPANSION_OST_TRACK_IDS: ReadonlyArray<ExpansionOstTrackId> = [
+  'sky_citadel_harbor',
+  'celestial_limit_overture',
+];
+
+export const ALL_OST_TRACK_IDS: ReadonlyArray<AnyOstTrackId> = [
+  ...OST_TRACK_IDS,
+  ...EXPANSION_OST_TRACK_IDS,
 ];
 
 /** Convert MIDI note number (69 = A4 = 440Hz) to frequency in Hz. */
@@ -2405,6 +2422,257 @@ const TRACK_CRUCIBLE_TRIAL: OstTrack = {
   }),
 };
 
+// ============================================================================
+// 23. SKY_CITADEL_HARBOR — 132 BPM, A Minor -> C Major Modulation
+//     Soaring heroic baroque harpsichord + warm brass melody + airy bell
+//     arpeggios for Sky Citadel Harbor & Horizon Waybeacons
+// ============================================================================
+const SCH_CHORDS = [
+  // A section: Heroic baroque A minor (Am -> Fmaj7 -> G6 -> Em7 -> Fmaj7 -> Dm7 -> E7sus4 -> E7)
+  [m(A, 2), m(E, 3), m(A, 3), m(C, 4)],
+  [m(A, 2), m(E, 3), m(B, 3), m(C, 4)],
+  [m(F, 2), m(C, 3), m(E, 3), m(A, 3)],
+  [m(G, 2), m(D, 3), m(E, 3), m(B, 3)],
+  [m(E, 3), m(B, 3), m(D, 4), m(G, 4)],
+  [m(F, 2), m(C, 3), m(A, 3), m(E, 4)],
+  [m(D, 3), m(A, 3), m(C, 4), m(F, 4)],
+  [m(E, 2), m(B, 2), m(E, 3), m(Gs, 3)],
+  // B section: Radiant modulation into sunlit C major (Cmaj7 -> G/B -> Am9 -> Em7 -> Fmaj7 -> Gadd9 -> Dm9 -> E7)
+  [m(C, 3), m(G, 3), m(B, 3), m(E, 4)],
+  [m(B, 2), m(G, 3), m(D, 4), m(G, 4)],
+  [m(A, 2), m(E, 3), m(B, 3), m(C, 4)],
+  [m(E, 3), m(B, 3), m(E, 4), m(G, 4)],
+  [m(F, 2), m(C, 3), m(E, 3), m(A, 3)],
+  [m(G, 2), m(D, 3), m(A, 3), m(B, 3)],
+  [m(D, 3), m(A, 3), m(C, 4), m(E, 4)],
+  [m(E, 2), m(B, 2), m(D, 3), m(Gs, 3)],
+];
+const SCH_ROOTS = [
+  m(A, 1), m(A, 1), m(F, 1), m(G, 1), m(E, 2), m(F, 1), m(D, 2), m(E, 1),
+  m(C, 2), m(B, 1), m(A, 1), m(E, 2), m(F, 1), m(G, 1), m(D, 2), m(E, 1),
+];
+
+const TRACK_SKY_CITADEL_HARBOR: OstTrack = {
+  id: 'sky_citadel_harbor',
+  bpm: 132,
+  steps: STEPS,
+  energy: 0.56,
+  reverb: 0.54,
+  lanes: [
+    // Soaring baroque harpsichord 16th-note arpeggios bridging A minor -> C major
+    arpLane(
+      'harpsichord',
+      0.42,
+      -0.34,
+      SCH_CHORDS,
+      [0, 1, 2, 3, 4, 3, 2, 1],
+      [0, 2, 3, 4, 5, 4, 3, 2],
+      1,
+      0.76,
+      1,
+    ),
+    // Warm heroic brass lead carrying the Sky Citadel Harbor anthem
+    melodyLane('lead', 0.44, 0.14, [
+      // Bar 0-1 (A minor heroic call: Am -> Fmaj7 -> G6)
+      [0, m(E, 5), 4, 0.86], [4, m(C, 5), 2, 0.80], [6, m(D, 5), 2, 0.82], [8, m(E, 5), 4, 0.88], [12, m(A, 5), 4, 0.92],
+      [16, m(G, 5), 4, 0.88], [20, m(E, 5), 4, 0.84], [24, m(D, 5), 6, 0.86], [30, m(E, 5), 2, 0.80],
+      // Bar 2-3 (Em7 -> Fmaj7 -> Dm7 -> E7 baroque cadence)
+      [32, m(G, 5), 4, 0.88], [36, m(E, 5), 4, 0.84], [40, m(A, 5), 6, 0.92], [46, m(G, 5), 2, 0.82],
+      [48, m(F, 5), 4, 0.86], [52, m(E, 5), 2, 0.82], [54, m(D, 5), 2, 0.80], [56, m(E, 5), 4, 0.88], [60, m(Gs, 5), 4, 0.90],
+      // Bar 4-5 (Radiant C major harbor modulation: Cmaj7 -> G/B -> Am9 -> Em7)
+      [64, m(G, 5), 4, 0.92], [68, m(A, 5), 2, 0.88], [70, m(B, 5), 2, 0.92], [72, m(C, 6), 6, 0.96], [78, m(B, 5), 2, 0.86],
+      [80, m(A, 5), 4, 0.92], [84, m(G, 5), 4, 0.88], [88, m(E, 5), 6, 0.86], [94, m(G, 5), 2, 0.84],
+      // Bar 6-7 (Fmaj7 -> Gadd9 -> Dm9 -> E7 triumphant return to A minor)
+      [96, m(A, 5), 4, 0.94], [100, m(C, 6), 4, 0.96], [104, m(B, 5), 4, 0.94], [108, m(D, 6), 4, 0.96],
+      [112, m(C, 6), 4, 0.92], [116, m(A, 5), 4, 0.88], [120, m(B, 5), 4, 0.90], [124, m(Gs, 5), 4, 0.92],
+    ]),
+    // Airy lyrical wind/harbor counter-melody weaving responsive baroque phrases
+    melodyLane('fluteLead', 0.42, -0.10, [
+      [0, m(A, 4), 4, 0.72], [4, m(B, 4), 4, 0.74], [8, m(C, 5), 6, 0.80], [14, m(B, 4), 2, 0.72],
+      [16, m(A, 4), 4, 0.76], [20, m(C, 5), 4, 0.78], [24, m(B, 4), 6, 0.78], [30, m(G, 4), 2, 0.70],
+      [32, m(B, 4), 4, 0.76], [36, m(D, 5), 4, 0.80], [40, m(C, 5), 6, 0.82], [46, m(A, 4), 2, 0.74],
+      [48, m(D, 5), 4, 0.80], [52, m(C, 5), 4, 0.76], [56, m(B, 4), 8, 0.82],
+      // C major sunlit harmony counter-line
+      [64, m(E, 5), 4, 0.82], [68, m(G, 5), 4, 0.86], [72, m(G, 5), 6, 0.88], [78, m(D, 5), 2, 0.78],
+      [80, m(E, 5), 4, 0.84], [84, m(C, 5), 4, 0.80], [88, m(B, 4), 6, 0.80], [94, m(E, 5), 2, 0.76],
+      [96, m(F, 5), 4, 0.84], [100, m(A, 5), 4, 0.88], [104, m(G, 5), 4, 0.86], [108, m(B, 5), 4, 0.90],
+      [112, m(A, 5), 4, 0.86], [116, m(F, 5), 4, 0.82], [120, m(E, 5), 8, 0.84],
+    ]),
+    // Airy horizon waybeacon bell arpeggios glittering across the harbor sky
+    arpLane(
+      'bell',
+      0.34,
+      0.36,
+      SCH_CHORDS,
+      [0, null, 2, 3, null, 4, 2, null],
+      [0, 2, null, 4, 5, null, 3, 2],
+      2,
+      0.66,
+      1,
+    ),
+    // Regal brass/choral harmonic pillars anchoring the modulation
+    chordLane('bellChoir', 0.36, 0.22, SCH_CHORDS, [
+      [0, 8, 0.78],
+      [8, 8, 0.72],
+    ]),
+    // Warm sky-harbor string pad sustaining harmonic bloom
+    chordLane('pad', 0.30, -0.22, SCH_CHORDS, [[0, 16, 0.70]]),
+    // Buoyant baroque nautical bassline with crisp fifth & octave drive
+    bassLane(
+      'warmBass',
+      0.48,
+      0.0,
+      SCH_ROOTS,
+      [[0, 3, 0.80], null, null, [7, 2, 0.64], [12, 2, 0.72], null, [7, 2, 0.66], null],
+      [[0, 2, 0.84], null, [7, 2, 0.68], null, [12, 2, 0.76], null, [7, 1, 0.66], [12, 1, 0.72]],
+    ),
+  ],
+  drums: buildDrums(0.46, (_s, bar, i) => {
+    const out: DrumEvent[] = [];
+    if (i === 0 && (bar === 0 || bar === 4)) out.push({ hit: 'C', vel: 0.56 });
+    if (i === 0 || i === 6 || i === 10) out.push({ hit: 'K', vel: i === 0 ? 0.68 : 0.48 });
+    if (i === 4 || i === 12) out.push({ hit: 'S', vel: 0.44 });
+    if (i === 0 && (bar === 0 || bar === 4)) out.push({ hit: 'A', vel: 0.36 });
+    if (i % 2 === 0) out.push({ hit: i === 14 ? 'O' : 'H', vel: i % 4 === 0 ? 0.38 : 0.22 });
+    if ((bar === 3 || bar === 7) && i >= 13) out.push({ hit: i % 2 === 0 ? 'S' : 'K', vel: 0.50 });
+    return out;
+  }),
+};
+
+// ============================================================================
+// 24. CELESTIAL_LIMIT_OVERTURE — 168 BPM, D Minor / Phrygian Dominant
+//     High-intensity symphonic-metal Limit-Break / Apex Climax suite with
+//     pipe-organ pedal bass, driving 16th-note string ostinato, soaring
+//     lead counterpoint, and choral harmonic swells
+// ============================================================================
+const CLO_CHORDS = [
+  // A section: Furious D minor / Phrygian dominant (Dm -> Eb -> Gm -> A7b9 -> Bb -> C -> A7 -> Dm)
+  [m(D, 3), m(A, 3), m(D, 4), m(F, 4)],
+  [m(Eb, 3), m(Bb, 3), m(Eb, 4), m(G, 4)],
+  [m(G, 2), m(D, 3), m(G, 3), m(Bb, 3)],
+  [m(A, 2), m(E, 3), m(Bb, 3), m(Cs, 4)],
+  [m(Bb, 2), m(F, 3), m(Bb, 3), m(D, 4)],
+  [m(C, 3), m(G, 3), m(C, 4), m(E, 4)],
+  [m(A, 2), m(E, 3), m(G, 3), m(Cs, 4)],
+  [m(D, 3), m(A, 3), m(D, 4), m(F, 4)],
+  // B section: Apex Phrygian dominant Limit-Break surge (Dmaj/Phrygian -> Eb -> C#dim7 -> Dm -> Bb -> Gm -> Eb -> A7b9)
+  [m(D, 3), m(A, 3), m(D, 4), m(Fs, 4)],
+  [m(Eb, 3), m(Bb, 3), m(Eb, 4), m(G, 4)],
+  [m(Cs, 3), m(G, 3), m(Bb, 3), m(E, 4)],
+  [m(D, 3), m(A, 3), m(D, 4), m(F, 4)],
+  [m(Bb, 2), m(F, 3), m(Bb, 3), m(D, 4)],
+  [m(G, 2), m(D, 3), m(Bb, 3), m(D, 4)],
+  [m(Eb, 3), m(G, 3), m(Bb, 3), m(Eb, 4)],
+  [m(A, 2), m(E, 3), m(Bb, 3), m(Cs, 4)],
+];
+const CLO_ROOTS = [
+  m(D, 2), m(Eb, 2), m(G, 1), m(A, 1), m(Bb, 1), m(C, 2), m(A, 1), m(D, 2),
+  m(D, 2), m(Eb, 2), m(Cs, 2), m(D, 2), m(Bb, 1), m(G, 1), m(Eb, 2), m(A, 1),
+];
+
+const TRACK_CELESTIAL_LIMIT_OVERTURE: OstTrack = {
+  id: 'celestial_limit_overture',
+  bpm: 168,
+  steps: STEPS,
+  energy: 0.99,
+  reverb: 0.46,
+  lanes: [
+    // Relentless symphonic-metal galloping bass driving the Phrygian dominant root progression
+    bassLane(
+      'metalBass',
+      0.48,
+      0.0,
+      CLO_ROOTS,
+      [[0, 1, 0.94], [0, 1, 0.80], [0, 1, 0.86], [7, 1, 0.88], [0, 1, 0.92], [0, 1, 0.80], [12, 1, 0.90], [7, 1, 0.86]],
+      [[0, 1, 0.96], [0, 1, 0.84], [12, 1, 0.92], [0, 1, 0.84], [7, 1, 0.92], [0, 1, 0.84], [10, 1, 0.90], [12, 1, 0.94]],
+    ),
+    // Colossal cathedral pipe-organ sub-pedal bass sustaining monumental low-end weight
+    bassLane(
+      'warmBass',
+      0.34,
+      0.0,
+      CLO_ROOTS,
+      [[0, 8, 0.84], null, null, null, null, null, null, null],
+      [[0, 6, 0.88], null, null, null, null, null, [12, 2, 0.76], null],
+    ),
+    // Driving 16th-note baroque string/harpsichord ostinato
+    arpLane(
+      'harpsichord',
+      0.38,
+      -0.38,
+      CLO_CHORDS,
+      [0, 3, 2, 4, 1, 3, 4, 2],
+      [0, 2, 4, 3, 5, 4, 6, 3],
+      1,
+      0.86,
+      1,
+    ),
+    // Massive choral harmonic swells & cathedral pipe-organ chord hits
+    chordLane('bellChoir', 0.42, 0.30, CLO_CHORDS, [
+      [0, 8, 0.90],
+      [8, 8, 0.84],
+    ]),
+    // Dark symphonic choir/string pad swelling beneath the Limit-Break apex
+    chordLane('pad', 0.28, -0.24, CLO_CHORDS, [
+      [0, 8, 0.76],
+      [8, 8, 0.74],
+    ]),
+    // Blazing Limit-Break primary lead melody in D minor / Phrygian dominant
+    melodyLane('lead', 0.50, 0.08, [
+      // Bar 0-1 (Dm -> Eb -> Gm -> A7b9)
+      [0, m(D, 5), 2, 0.94], [2, m(F, 5), 2, 0.90], [4, m(A, 5), 4, 0.98], [8, m(Bb, 5), 4, 0.98], [12, m(G, 5), 2, 0.90], [14, m(Eb, 5), 2, 0.88],
+      [16, m(G, 5), 4, 0.94], [20, m(Bb, 5), 4, 0.96], [24, m(A, 5), 4, 0.96], [28, m(Cs, 6), 4, 1.0],
+      // Bar 2-3 (Bb -> C -> A7 -> Dm)
+      [32, m(D, 6), 4, 1.0], [36, m(Bb, 5), 4, 0.94], [40, m(C, 6), 4, 0.96], [44, m(G, 5), 4, 0.90],
+      [48, m(A, 5), 4, 0.94], [52, m(G, 5), 2, 0.90], [54, m(F, 5), 2, 0.90], [56, m(E, 5), 4, 0.92], [60, m(D, 5), 4, 0.94],
+      // Bar 4-5 (B section Phrygian dominant apex: D(F#) -> Eb -> C#dim7 -> Dm)
+      [64, m(D, 5), 2, 0.96], [66, m(Fs, 5), 2, 0.96], [68, m(A, 5), 4, 1.0], [72, m(Bb, 5), 4, 1.0], [76, m(G, 5), 2, 0.94], [78, m(Eb, 5), 2, 0.92],
+      [80, m(E, 5), 2, 0.94], [82, m(G, 5), 2, 0.94], [84, m(Bb, 5), 2, 0.96], [86, m(Cs, 6), 2, 0.98], [88, m(D, 6), 6, 1.0], [94, m(C, 6), 2, 0.92],
+      // Bar 6-7 (Bb -> Gm -> Eb -> A7b9 blistering ascending Phrygian dominant run)
+      [96, m(Bb, 5), 4, 0.98], [100, m(D, 6), 4, 1.0], [104, m(Bb, 5), 4, 0.96], [108, m(G, 5), 4, 0.94],
+      [112, m(Eb, 5), 2, 0.94], [114, m(G, 5), 2, 0.94], [116, m(Bb, 5), 2, 0.96], [118, m(Eb, 6), 2, 0.98],
+      [120, m(Cs, 6), 2, 0.98], [122, m(D, 6), 2, 0.98], [124, m(E, 6), 2, 1.0], [126, m(F, 6), 2, 1.0],
+    ]),
+    // Soaring baroque counterpoint answering & harmonizing the primary lead
+    melodyLane('fluteLead', 0.36, -0.26, [
+      // Bar 0-1 contrapuntal weave
+      [0, m(A, 5), 4, 0.84], [4, m(D, 6), 4, 0.88], [8, m(G, 5), 4, 0.86], [12, m(Bb, 5), 4, 0.88],
+      [16, m(D, 6), 4, 0.90], [20, m(G, 5), 4, 0.86], [24, m(E, 6), 4, 0.92], [28, m(A, 5), 4, 0.88],
+      // Bar 2-3 descending baroque answer
+      [32, m(F, 6), 4, 0.92], [36, m(D, 6), 4, 0.88], [40, m(E, 6), 4, 0.90], [44, m(C, 6), 4, 0.86],
+      [48, m(Cs, 6), 4, 0.90], [52, m(A, 5), 4, 0.86], [56, m(A, 5), 4, 0.86], [60, m(F, 5), 4, 0.84],
+      // Bar 4-5 Phrygian dominant soaring duet in 3rds/6ths
+      [64, m(A, 5), 4, 0.90], [68, m(D, 6), 4, 0.94], [72, m(Eb, 6), 4, 0.96], [76, m(Bb, 5), 4, 0.90],
+      [80, m(G, 5), 4, 0.90], [84, m(E, 6), 4, 0.94], [88, m(F, 6), 4, 0.96], [92, m(D, 6), 4, 0.90],
+      // Bar 6-7 climax harmonic counter-ascent
+      [96, m(D, 6), 4, 0.94], [100, m(F, 6), 4, 0.96], [104, m(D, 6), 4, 0.94], [108, m(Bb, 5), 4, 0.90],
+      [112, m(G, 5), 4, 0.92], [116, m(Bb, 5), 4, 0.94], [120, m(A, 5), 4, 0.94], [124, m(Cs, 6), 4, 0.96],
+    ]),
+    // Celestial cathedral chimes tolling the apex Limit-Break harmonic pillars
+    melodyLane('bell', 0.30, 0.36, [
+      [0, m(D, 6), 6, 0.84], [8, m(Eb, 6), 6, 0.84], [16, m(G, 6), 6, 0.86], [24, m(A, 5), 6, 0.86],
+      [32, m(Bb, 5), 6, 0.86], [40, m(C, 6), 6, 0.86], [48, m(Cs, 6), 6, 0.88], [56, m(D, 6), 6, 0.88],
+      [64, m(Fs, 6), 6, 0.90], [72, m(G, 6), 6, 0.88], [80, m(E, 6), 6, 0.88], [88, m(F, 6), 6, 0.90],
+      [96, m(D, 6), 6, 0.90], [104, m(Bb, 5), 6, 0.88], [112, m(Eb, 6), 6, 0.90], [120, m(A, 6), 8, 0.92],
+    ]),
+  ],
+  drums: buildDrums(0.68, (_s, bar, i) => {
+    const out: DrumEvent[] = [];
+    if (i === 0 && bar % 2 === 0) out.push({ hit: 'C', vel: 0.92 });
+    // Symphonic-metal double-kick barrage
+    if (bar >= 4 || i % 2 === 0 || i === 1 || i === 9 || i === 15) {
+      out.push({ hit: 'K', vel: i % 4 === 0 ? 0.96 : 0.80 });
+    }
+    if (i === 4 || i === 12) out.push({ hit: 'S', vel: 0.94 });
+    if (i === 0 && (bar === 0 || bar === 4 || bar === 6)) out.push({ hit: 'A', vel: 0.64 });
+    if (i % 2 === 0) out.push({ hit: i === 6 || i === 14 ? 'O' : 'H', vel: 0.56 });
+    if ((bar === 3 || bar === 7) && i >= 10) {
+      out.push({ hit: i % 2 === 0 ? 'S' : 'K', vel: 0.94 });
+    }
+    return out;
+  }),
+};
+
 export const OST_TRACKS: Record<OstTrackId, OstTrack> = {
   overworld: TRACK_OVERWORLD,
   hollow: TRACK_HOLLOW,
@@ -2429,3 +2697,21 @@ export const OST_TRACKS: Record<OstTrackId, OstTrack> = {
   sky_citadel: TRACK_SKY_CITADEL,
   crucible_trial: TRACK_CRUCIBLE_TRIAL,
 };
+
+export const EXPANSION_OST_TRACKS: Record<ExpansionOstTrackId, OstTrack> = {
+  sky_citadel_harbor: TRACK_SKY_CITADEL_HARBOR,
+  celestial_limit_overture: TRACK_CELESTIAL_LIMIT_OVERTURE,
+};
+
+export const ALL_OST_TRACKS: Record<AnyOstTrackId, OstTrack> = {
+  ...OST_TRACKS,
+  ...EXPANSION_OST_TRACKS,
+};
+
+// Expose expansion tracks as non-enumerable lookups on OST_TRACKS so offline PCM
+// rendering (`pcmSynth.renderOstTrackPcm`) resolves them directly without altering
+// `Object.keys(OST_TRACKS)` (which remains the 22-track core catalog).
+Object.defineProperties(OST_TRACKS, {
+  sky_citadel_harbor: { value: TRACK_SKY_CITADEL_HARBOR, enumerable: false },
+  celestial_limit_overture: { value: TRACK_CELESTIAL_LIMIT_OVERTURE, enumerable: false },
+});

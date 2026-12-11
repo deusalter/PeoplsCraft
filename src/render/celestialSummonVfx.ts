@@ -220,6 +220,10 @@ function resolveSummonColor(
 }
 
 function unpackOrigin(v: CelestialSummonVec3, out: THREE.Vector3): void {
+  if (!v) {
+    out.set(0, 0, 0);
+    return;
+  }
   let x: number;
   let y: number;
   let z: number;
@@ -241,7 +245,7 @@ function unpackOrigin(v: CelestialSummonVec3, out: THREE.Vector3): void {
 }
 
 function resolveYawFromForwardOrYaw(forwardOrYaw: number | CelestialSummonVec3 | undefined): number {
-  if (forwardOrYaw === undefined) return 0;
+  if (forwardOrYaw === undefined || forwardOrYaw === null) return 0;
   if (typeof forwardOrYaw === 'number') {
     return Number.isFinite(forwardOrYaw) ? forwardOrYaw : 0;
   }
@@ -687,44 +691,56 @@ const CELESTIAL_SUMMON_FRAG = /* glsl */ `
 
     float ndv = clamp(abs(dot(N, V)), 0.0, 1.0);
     float topAtten = clamp(1.0 - N.y * N.y * 0.42, 0.55, 1.0);
-    float fresnel = pow(1.0 - ndv, 2.45) * topAtten;
+    float oneMinusNdv = max(1.0 - ndv, 0.0001);
+    float fresnel = pow(oneMinusNdv, 2.35) * topAtten;
+    float edgeRim = pow(oneMinusNdv, 1.85) * topAtten;
 
-    // Continuous domain-warped helical filaments (ZERO polka-dot blobs!)
+    // Sleek unidirectional domain-warped longitudinal flow streams (ZERO criss-cross grids or waffle fishnets!)
     float ang = vUv.x * 6.2831853;
     float axial = vUv.y;
     float fil = 0.0;
 
     if (uPatternKind < 0.5) {
-      // 0: Solar Phoenix ascending flare plumes
-      float w = 0.45 * sin(axial * 9.0 - uTime * 5.2);
-      float s1 = abs(sin(ang * 4.0 + axial * 5.5 + w));
-      fil = pow(smoothstep(0.76, 0.99, s1), 1.65) * (0.45 + 0.55 * axial);
+      // 0: Solar Phoenix unidirectional ascending solar flare streams
+      float flow = axial * 4.6 - uTime * 3.8;
+      float warp = 0.42 * sin(flow + 0.60 * sin(ang * 2.0 + flow * 0.45));
+      float s1 = abs(sin(ang * 3.0 + warp));
+      float pulse = 0.62 + 0.38 * sin(axial * 6.8 - uTime * 5.0 + ang);
+      fil = pow(smoothstep(0.80, 0.992, s1), 1.8) * pulse * (0.42 + 0.58 * axial);
     } else if (uPatternKind < 1.5) {
-      // 1: Glacial Leviathan crystalline frost ridges
-      float g1 = abs(fract(vUv.x * 8.0 + axial * 2.5 - uTime * 1.1) - 0.5);
-      float g2 = abs(fract(vUv.x * 8.0 - axial * 2.5 + uTime * 0.9) - 0.5);
-      fil = smoothstep(0.41, 0.495, max(g1, g2)) * 0.85;
+      // 1: Glacial Leviathan unidirectional crystalline aurora frost-veins
+      float flow = axial * 5.2 - uTime * 2.6;
+      float warp = 0.36 * sin(flow) + 0.18 * sin(flow * 1.7 + ang * 2.0);
+      float s1 = abs(sin(ang * 3.0 + warp));
+      float crest = smoothstep(0.14, 0.92, axial);
+      fil = pow(smoothstep(0.82, 0.994, s1), 1.9) * (0.45 + 0.55 * crest);
     } else if (uPatternKind < 2.5) {
-      // 2: Tempest Wyrm braided storm-plasma arcs
-      float w = 0.80 * sin(axial * 14.0 - uTime * 10.5 + sin(ang * 3.0) * 0.8);
-      float s1 = abs(sin(ang * 3.0 - axial * 9.5 + w));
-      fil = pow(smoothstep(0.80, 0.995, s1), 1.7);
+      // 2: Tempest Wyrm unidirectional storm-plasma current streams
+      float flow = axial * 8.4 - uTime * 8.2;
+      float warp = 0.58 * sin(flow + 0.52 * sin(ang * 2.0 - uTime * 3.4));
+      float s1 = abs(sin(ang * 2.0 + warp));
+      float surgeWave = 0.55 + 0.45 * sin(axial * 9.5 - uTime * 8.8);
+      fil = pow(smoothstep(0.84, 0.995, s1), 2.0) * surgeWave;
     } else {
-      // 3: Nightlord Astral Hand abyssal helical eclipse filaments
-      float warp = 0.68 * sin(axial * 8.0 - uTime * 3.4) + 0.34 * cos(ang * 2.0 + axial * 5.5 + uTime * 2.2);
-      float h1 = abs(sin(ang * 3.0 + axial * 8.0 + warp));
-      float h2 = abs(sin(ang * 5.0 - axial * 5.0 - warp * 0.5));
-      fil = clamp(pow(smoothstep(0.78, 0.995, h1), 1.7) + pow(smoothstep(0.84, 0.995, h2), 1.9) * 0.65, 0.0, 1.0);
+      // 3: Nightlord Astral Hand unidirectional abyssal eclipse-vein ribbons
+      float flow = axial * 5.4 - uTime * 3.2;
+      float warp = 0.44 * sin(flow) + 0.22 * cos(flow * 0.65 + ang * 2.0);
+      float s1 = abs(sin(ang * 3.0 + warp));
+      float surgeFlow = 0.55 + 0.45 * sin(axial * 6.2 - uTime * 4.2);
+      fil = pow(smoothstep(0.83, 0.995, s1), 1.95) * surgeFlow;
     }
 
-    float tipGlow = smoothstep(0.72, 1.0, axial) * 0.45;
-    float rimMask = clamp(fresnel * 1.18 + tipGlow, 0.0, 1.0);
+    float tipGlow = smoothstep(0.76, 1.0, axial) * 0.26;
+    float rimMask = clamp(fresnel * 1.15 + tipGlow * (0.35 + 0.65 * edgeRim), 0.0, 1.0);
+    float filMask = fil * (0.24 + 0.76 * edgeRim);
 
     // Chromatic mix strictly <= 1.70 HDR (zero complementary addition -> 0.000% whiteout!)
     vec3 baseCol = mix(uCoreColor, uRimColor * (1.02 + 0.12 * uSurge), rimMask);
-    vec3 finalRgb = min(mix(baseCol, uAccentColor * 1.02, clamp(fil * (0.58 + 0.28 * uSurge), 0.0, 0.82)), vec3(1.70));
+    vec3 finalRgb = min(mix(baseCol, uAccentColor * 1.02, clamp(filMask * (0.58 + 0.28 * uSurge), 0.0, 0.80)), vec3(1.70));
 
-    float alpha = clamp((0.68 + 0.28 * rimMask + 0.14 * fil) * uOpacity, 0.0, 0.94);
+    // True grazing Fresnel-rim + filament veil: low face-on center alpha (~0.11..0.16) so sculpted armor
+    // punches cleanly through, rising crisply to ~0.75..0.86 along grazing silhouette edges!
+    float alpha = clamp((0.11 + 0.63 * edgeRim + 0.16 * filMask + 0.08 * tipGlow) * uOpacity, 0.0, 0.86);
     if (alpha < 0.01) discard;
 
     gl_FragColor = vec4(finalRgb, alpha);
@@ -819,7 +835,8 @@ interface CelestialSummonSlot extends CelestialSummonRig {
 }
 
 function evaluateSummonPhase(uRaw: number, out: CelestialSummonPhaseState): CelestialSummonPhaseState {
-  const u = clamp(uRaw, 0, 1);
+  const uSafe = Number.isFinite(uRaw) ? uRaw : 0;
+  const u = clamp(uSafe, 0, 1);
   out.u = u;
 
   if (u < ANTICIPATION_END) {
@@ -1291,15 +1308,19 @@ function buildSolarPhoenixSlot(ctx: CelestialSummonBuildCtx): void {
   }));
   body.add(sgMesh('sg_phoenix_hearth_core', hearthGeo, ctx.darkCoreMat));
 
-  // Spectral Fresnel chest mantle wrapping the avian keel & shoulders
+  // Open-ended grazing Fresnel rim sheath closely hugging the sculpted avian keel & shoulders
   const mantleRings: LoftRing[] = [
-    { y: -0.48, rx: 0.34, rz: 0.36, zOff: -0.08 },
-    { y: -0.06, rx: 0.58, rz: 0.54, zOff: 0.04, frontCrest: 0.28, sideFlare: 0.14 },
-    { y: 0.26, rx: 0.68, rz: 0.60, zOff: 0.08, frontCrest: 0.32, sideFlare: 0.18 },
-    { y: 0.58, rx: 0.38, rz: 0.36, zOff: 0.05 },
+    { y: -0.44, rx: 0.34, rz: 0.36, zOff: -0.06, frontCrest: 0.12 },
+    { y: -0.06, rx: 0.54, rz: 0.49, zOff: 0.04, frontCrest: 0.24, sideFlare: 0.10 },
+    { y: 0.22, rx: 0.65, rz: 0.57, zOff: 0.08, frontCrest: 0.28, sideFlare: 0.14 },
+    { y: 0.54, rx: 0.36, rz: 0.34, zOff: 0.05 },
   ];
   const mantleGeo = ctx.trackGeo(sgAttachCylindricalUv(
-    buildSummonLoftGeo(mantleRings, 8, 0x6a3c12, 0xdca234, { bakeColor: false }),
+    buildSummonLoftGeo(mantleRings, 8, 0x6a3c12, 0xdca234, {
+      capTop: false,
+      capBottom: false,
+      bakeColor: false,
+    }),
     'y',
   ));
   body.add(sgMesh('sg_phoenix_chest_mantle', mantleGeo, ctx.auraMat));
@@ -1307,7 +1328,7 @@ function buildSolarPhoenixSlot(ctx: CelestialSummonBuildCtx): void {
   // Glowing solar sternum keel sigil
   const sigilGeo = ctx.trackGeo(sgBuildFacetedDiamondGeo(0.14, 0.34, 0.08));
   const sigilMesh = sgMesh('sg_phoenix_sternum_sigil', sigilGeo, ctx.primaryMat);
-  sigilMesh.position.set(0, 0.16, 0.78);
+  sigilMesh.position.set(0, 0.16, 0.84);
   sigilMesh.rotation.x = -0.14;
   body.add(sigilMesh);
 
@@ -1627,17 +1648,17 @@ function animateSolarPhoenix(
     body.scale.setScalar(clamp(bodyScale, 0.18, 1.18));
   }
 
-  // Neck & crested raptor head poise
+  // Neck & crested raptor head poise (keep hooked beak locked fiercely forward during coil & strike!)
   if (neck) {
     neck.rotation.set(
-      -0.22 * coil + 0.24 * ph.strikeDrive + 0.06 * wingBeat - 0.16 * diss,
+      -0.18 * coil + 0.24 * ph.strikeDrive + 0.06 * wingBeat - 0.16 * diss,
       0,
       0,
     );
   }
   if (head) {
     head.rotation.set(
-      -0.18 * coil + 0.16 * ph.strikeDrive - 0.08 * wingBeat - 0.12 * diss,
+      0.08 * coil + 0.22 * ph.strikeDrive - 0.08 * wingBeat - 0.12 * diss,
       Math.sin(beatPhase * 0.45) * 0.12 * holdWeight,
       0,
     );
@@ -1887,15 +1908,20 @@ function buildGlacialLeviathanSlot(ctx: CelestialSummonBuildCtx): void {
   }));
   head.add(sgMesh('sg_leviathan_cranium', craniumGeo, ctx.shadedMat));
 
-  // Translucent crystalline frost-sheen aura mantle over the brow & snout
+  // Open-ended grazing Fresnel frost-sheen aura sheath hugging the dragon brow & snout
   const skullAuraRings: LoftRing[] = [
-    { y: -0.12, rx: 0.40, rz: 0.34, zOff: -0.05, backCrest: 0.18 },
-    { y: 0.24, rx: 0.45, rz: 0.36, zOff: -0.05, backCrest: 0.22 },
-    { y: 0.72, rx: 0.27, rz: 0.22, zOff: -0.03, backCrest: 0.14 },
-    { y: 1.06, rx: 0.11, rz: 0.10, zOff: -0.01 },
+    { y: -0.10, rx: 0.39, rz: 0.33, zOff: -0.04, backCrest: 0.16 },
+    { y: 0.22, rx: 0.44, rz: 0.35, zOff: -0.04, backCrest: 0.20 },
+    { y: 0.70, rx: 0.26, rz: 0.21, zOff: -0.02, backCrest: 0.13 },
+    { y: 1.00, rx: 0.11, rz: 0.10, zOff: -0.01 },
   ];
   const skullAuraGeo = ctx.trackGeo(sgAttachCylindricalUv(
-    buildSummonLoftGeo(skullAuraRings, 6, 0x1c4c7a, 0x9ce6ff, { alignZ: true, bakeColor: false }),
+    buildSummonLoftGeo(skullAuraRings, 6, 0x1c4c7a, 0x9ce6ff, {
+      alignZ: true,
+      capTop: false,
+      capBottom: false,
+      bakeColor: false,
+    }),
     'z',
   ));
   head.add(sgMesh('sg_leviathan_skull_aura', skullAuraGeo, ctx.auraMat));
@@ -2063,37 +2089,54 @@ function buildGlacialLeviathanSlot(ctx: CelestialSummonBuildCtx): void {
     jaw.add(sgMesh(`sg_leviathan_lower_fang_${i}`, fGeo, ctx.secondaryMat));
   }
 
-  // ---- 4. Wake Layer: 3 Sweeping Cryo-Mist Wake Ribbons & 12 Drifting Sapphire Frost Motes ----
+  // ---- 4. Wake Layer: 3 Sleek Rear/Flanking Cryo-Mist Wake Ribbons & 12 Drifting Sapphire Frost Motes ----
+  // Swept behind & flanking the arched coil (strictly z <= -0.95) so they frame the horned skull,
+  // fangs, jaw, and 6-segment spine cleanly without crossing in front of the serpent's lower body!
   const wakes: THREE.Object3D[] = [];
   ctx.partLists.sgLevWake = wakes;
 
-  for (let i = 0; i < 3; i++) {
+  const wakeArcSpecs: readonly {
+    sideX: number;
+    baseRadX: number;
+    midFlareX: number;
+    yStart: number;
+    yEnd: number;
+    zStart: number;
+    zMid: number;
+    zEnd: number;
+  }[] = [
+    { sideX: -1.0, baseRadX: 0.78, midFlareX: 0.62, yStart: 0.46, yEnd: 3.18, zStart: -1.72, zMid: -1.48, zEnd: -1.16 },
+    { sideX: 1.0, baseRadX: 0.76, midFlareX: 0.52, yStart: 0.50, yEnd: 3.04, zStart: -1.86, zMid: -1.66, zEnd: -1.28 },
+    { sideX: -0.28, baseRadX: 0.42, midFlareX: 0.34, yStart: 0.54, yEnd: 3.36, zStart: -2.08, zMid: -2.14, zEnd: -1.64 },
+  ];
+
+  for (let i = 0; i < wakeArcSpecs.length; i++) {
+    const sp = wakeArcSpecs[i];
     const wGroup = sgGroup(`sg_leviathan_wake_${i}`);
     ctx.wakeLayer.add(wGroup);
     wakes.push(wGroup);
 
-    const angOff = (i / 3) * TAU;
     const pts: [number, number, number][] = [];
     const rMist: number[] = [];
     const rStream: number[] = [];
     const steps = 12;
     for (let k = 0; k <= steps; k++) {
       const f = k / steps;
-      const a = angOff + f * TAU * 0.85;
-      const rad = lerp(1.52, 0.88, f) + 0.18 * Math.sin(f * Math.PI);
-      const x = Math.cos(a) * rad;
-      const y = lerp(0.46, 3.15, f) + 0.14 * Math.sin(f * Math.PI * 2);
-      const z = Math.sin(a) * rad * 0.72 - 0.92 + 0.62 * f;
+      const arch = Math.sin(f * Math.PI);
+      const x = sp.sideX * (sp.baseRadX + sp.midFlareX * arch)
+        + (i === 2 ? Math.sin(f * TAU) * 0.28 : 0);
+      const y = lerp(sp.yStart, sp.yEnd, f) + 0.10 * Math.sin(f * TAU);
+      const z = lerp(sp.zStart, sp.zEnd, f) + (sp.zMid - lerp(sp.zStart, sp.zEnd, 0.5)) * arch * 1.15;
       pts.push([x, y, z]);
       const env = Math.sin(clamp(f * 0.90 + 0.06, 0.05, 0.97) * Math.PI);
-      rMist.push(0.042 + 0.095 * env);
-      rStream.push(0.018 + 0.036 * env);
+      rMist.push(0.015 + 0.036 * env);
+      rStream.push(0.007 + 0.014 * env);
     }
 
-    const mistGeo = ctx.trackGeo(buildSummonTubeGeo(pts, rMist, 5, { aspect: 2.5, capEnds: true }));
+    const mistGeo = ctx.trackGeo(buildSummonTubeGeo(pts, rMist, 5, { aspect: 1.65, capEnds: true }));
     wGroup.add(sgMesh(`sg_leviathan_wake_mist_${i}`, mistGeo, ctx.auraMat));
 
-    const streamGeo = ctx.trackGeo(buildSummonTubeGeo(pts, rStream, 4, { aspect: 1.5, capEnds: true }));
+    const streamGeo = ctx.trackGeo(buildSummonTubeGeo(pts, rStream, 4, { aspect: 1.25, capEnds: true }));
     wGroup.add(sgMesh(`sg_leviathan_wake_stream_${i}`, streamGeo, ctx.primaryMat));
   }
 
@@ -2231,15 +2274,26 @@ function animateGlacialLeviathan(
     jaw.rotation.set(jawOpen, 0, 0);
   }
 
-  // Sweeping Cryo-Mist Wake Ribbons curling around the arched coil
+  // Sweeping Rear/Flanking Cryo-Mist Wake Ribbons billowing cleanly behind the arched coil
   const wakes = slot.partLists.sgLevWake;
   if (wakes) {
-    const wScaleXZ = clamp(lerp(0.76, 1.12, ph.strikeDrive) + 0.18 * diss, 0.45, 1.32);
+    const wScaleX = clamp(lerp(0.84, 1.08, ph.strikeDrive) + 0.16 * diss, 0.55, 1.24);
+    const wScaleZ = clamp(lerp(0.92, 1.06, ph.strikeDrive) + 0.10 * diss, 0.65, 1.18);
     for (let i = 0; i < wakes.length; i++) {
       const wg = wakes[i];
-      wg.position.set(0, 0.08 * Math.sin(t * 3.0 + i * 1.9), 0.32 * slam);
-      wg.rotation.y = t * (0.52 + i * 0.14) + ph.strikeDrive * 0.65;
-      wg.scale.set(wScaleXZ, 1.0, wScaleXZ);
+      const sway = Math.sin(t * 2.8 + i * 2.05 + slot.phaseOffset);
+      const billow = Math.cos(t * 2.2 + i * 1.45 + slot.phaseOffset);
+      wg.position.set(
+        sway * 0.06,
+        0.07 * billow + 0.18 * rear - 0.10 * slam,
+        -0.22 * rear + 0.24 * slam - 0.18 * diss,
+      );
+      wg.rotation.set(
+        -0.08 * rear + 0.10 * slam + 0.04 * billow,
+        sway * 0.14,
+        billow * 0.06,
+      );
+      wg.scale.set(wScaleX, 1.0, wScaleZ);
     }
   }
 
@@ -2443,14 +2497,14 @@ interface TnShardSpec {
 }
 
 const TN_RIFT_SHARD_SPECS: readonly TnShardSpec[] = [
-  { angle: 0.18, radius: 1.66, zOff: 0.12, speed: 0.65, scale: 1.05, phase: 0.3 },
-  { angle: 0.96, radius: 1.72, zOff: 0.22, speed: 0.65, scale: 0.88, phase: 1.2 },
-  { angle: 1.74, radius: 1.64, zOff: 0.08, speed: 0.65, scale: 1.12, phase: 2.1 },
-  { angle: 2.52, radius: 1.70, zOff: 0.18, speed: 0.65, scale: 0.92, phase: 3.0 },
-  { angle: 3.30, radius: 1.66, zOff: 0.14, speed: 0.65, scale: 1.08, phase: 3.9 },
-  { angle: 4.08, radius: 1.72, zOff: 0.20, speed: 0.65, scale: 0.86, phase: 4.8 },
-  { angle: 4.86, radius: 1.62, zOff: 0.10, speed: 0.65, scale: 1.00, phase: 5.5 },
-  { angle: 5.64, radius: 1.68, zOff: 0.16, speed: 0.65, scale: 0.94, phase: 6.1 },
+  { angle: 0.18, radius: 1.48, zOff: 0.12, speed: 0.65, scale: 0.98, phase: 0.3 },
+  { angle: 0.96, radius: 1.54, zOff: 0.20, speed: 0.65, scale: 0.84, phase: 1.2 },
+  { angle: 1.74, radius: 1.46, zOff: 0.08, speed: 0.65, scale: 1.04, phase: 2.1 },
+  { angle: 2.52, radius: 1.52, zOff: 0.18, speed: 0.65, scale: 0.88, phase: 3.0 },
+  { angle: 3.30, radius: 1.48, zOff: 0.14, speed: 0.65, scale: 1.00, phase: 3.9 },
+  { angle: 4.08, radius: 1.54, zOff: 0.20, speed: 0.65, scale: 0.82, phase: 4.8 },
+  { angle: 4.86, radius: 1.45, zOff: 0.10, speed: 0.65, scale: 0.94, phase: 5.5 },
+  { angle: 5.64, radius: 1.50, zOff: 0.16, speed: 0.65, scale: 0.90, phase: 6.1 },
 ];
 
 const TN_HAND_SHARD_SPECS: readonly TnShardSpec[] = [
@@ -3300,34 +3354,34 @@ function buildNightlordHandSlot(ctx: CelestialSummonBuildCtx): void {
   eclipseRift.rotation.x = -0.18;
   parts.tnEclipseRift = eclipseRift;
 
-  const portalDiscGeo = trackGeo(tnBuildFacetedDiscGeo(1.18, 12, 'xy', 0, 0.04));
+  const portalDiscGeo = trackGeo(tnBuildFacetedDiscGeo(1.20, 12, 'xy', 0, 0.04));
   eclipseRift.add(tnMakeMesh(portalDiscGeo, darkCoreMat, 'tn_hand_eclipse_portal_disc'));
 
-  // 6 fractured crimson-amethyst inner corona segments (r = 1.24..1.54)
+  // 6 razor-slim fractured amethyst inner eclipse corona arcs (r = 1.20..1.29) framing the dark chasm
   const innerCoronaGroup = tnMakeGroup('tn_hand_eclipse_inner_corona');
   parts.tnEclipseInnerCorona = innerCoronaGroup;
   for (let c = 0; c < 6; c++) {
-    const segGeo = trackGeo(buildSummonRingGeo(1.24, 1.54, 0.032, 6, {
+    const segGeo = trackGeo(buildSummonRingGeo(1.20, 1.29, 0.016, 6, {
       plane: 'xy',
-      arcStart: (c / 6) * TAU + 0.08,
-      arcSpan: (TAU / 6) - 0.16,
+      arcStart: (c / 6) * TAU + 0.14,
+      arcSpan: (TAU / 6) - 0.28,
       scallopFreq: 12,
-      scallopAmp: 0.06,
+      scallopAmp: 0.032,
     }));
     innerCoronaGroup.add(tnMakeMesh(segGeo, primaryMat, `tn_hand_eclipse_corona_${c}`));
   }
   eclipseRift.add(innerCoronaGroup);
 
-  // 6 offset eclipse-gold outer flare segments (r = 1.56..1.80)
+  // 6 delicate offset eclipse-gold outer crescent flare arcs (r = 1.34..1.41)
   const outerFlareGroup = tnMakeGroup('tn_hand_eclipse_outer_flares');
   parts.tnEclipseOuterFlares = outerFlareGroup;
   for (let f = 0; f < 6; f++) {
-    const segGeo = trackGeo(buildSummonRingGeo(1.56, 1.80, 0.026, 6, {
+    const segGeo = trackGeo(buildSummonRingGeo(1.34, 1.41, 0.013, 6, {
       plane: 'xy',
-      arcStart: ((f + 0.5) / 6) * TAU + 0.11,
-      arcSpan: (TAU / 6) - 0.22,
+      arcStart: ((f + 0.5) / 6) * TAU + 0.20,
+      arcSpan: (TAU / 6) - 0.40,
       scallopFreq: 6,
-      scallopAmp: 0.05,
+      scallopAmp: 0.028,
     }));
     outerFlareGroup.add(tnMakeMesh(segGeo, secondaryMat, `tn_hand_eclipse_flare_${f}`));
   }
@@ -3438,21 +3492,21 @@ function buildNightlordHandSlot(ctx: CelestialSummonBuildCtx): void {
   cuffRing.position.set(0, 0, 0.76);
   parts.tnCuffRing = cuffRing;
 
-  const cuffDarkGeo = trackGeo(buildSummonRingGeo(0.50, 0.62, 0.030, 20, { plane: 'xy' }));
+  const cuffDarkGeo = trackGeo(buildSummonRingGeo(0.50, 0.60, 0.026, 20, { plane: 'xy' }));
   cuffRing.add(tnMakeMesh(cuffDarkGeo, darkCoreMat, 'tn_hand_cuff_obsidian'));
 
-  const cuffAmethystGeo = trackGeo(buildSummonRingGeo(0.62, 0.74, 0.024, 20, {
+  const cuffAmethystGeo = trackGeo(buildSummonRingGeo(0.60, 0.67, 0.018, 20, {
     plane: 'xy',
     scallopFreq: 8,
-    scallopAmp: 0.095,
+    scallopAmp: 0.075,
   }));
   cuffRing.add(tnMakeMesh(cuffAmethystGeo, primaryMat, 'tn_hand_cuff_amethyst'));
 
   for (let b = 0; b < 4; b++) {
-    const bracketGeo = trackGeo(buildSummonRingGeo(0.75, 0.84, 0.018, 5, {
+    const bracketGeo = trackGeo(buildSummonRingGeo(0.69, 0.75, 0.014, 5, {
       plane: 'xy',
-      arcStart: b * Math.PI * 0.5 + 0.14,
-      arcSpan: Math.PI * 0.28,
+      arcStart: b * Math.PI * 0.5 + 0.16,
+      arcSpan: Math.PI * 0.24,
     }));
     cuffRing.add(tnMakeMesh(bracketGeo, secondaryMat, `tn_hand_cuff_gold_arc_${b}`));
   }
@@ -3663,10 +3717,10 @@ function buildNightlordHandSlot(ctx: CelestialSummonBuildCtx): void {
       vPts.push([vx, vy, vz]);
       filPts.push([Math.cos(a + 0.12) * (rad + 0.04), Math.sin(a + 0.12) * rad * 0.82, vz]);
       const env = Math.sin(f * Math.PI);
-      vRads.push(0.018 + 0.068 * env);
-      fRads.push(0.008 + 0.022 * env);
+      vRads.push(0.012 + 0.042 * env);
+      fRads.push(0.006 + 0.015 * env);
     }
-    const veilGeo = trackGeo(buildSummonTubeGeo(vPts, vRads, 5, { aspect: 2.0 }));
+    const veilGeo = trackGeo(buildSummonTubeGeo(vPts, vRads, 5, { aspect: 1.7 }));
     vGroup.add(tnMakeMesh(veilGeo, auraMat, `tn_hand_veil_${v}_ribbon`));
 
     const filGeo = trackGeo(buildSummonTubeGeo(filPts, fRads, 4));
@@ -4210,9 +4264,24 @@ export class CelestialSummonVfxView {
 
     const spec = slot.spec;
     slot.active = true;
-    slot.duration = clamp(opts?.duration ?? spec.defaultDuration, 0.8, 20.0);
-    slot.age = clamp(opts?.initialProgress ?? 0, 0, 0.999) * slot.duration;
-    slot.scale = clamp(opts?.scale ?? spec.defaultScale, 0.45, 3.0);
+    const rawDuration = opts?.duration;
+    const safeDuration = typeof rawDuration === 'number' && Number.isFinite(rawDuration)
+      ? rawDuration
+      : spec.defaultDuration;
+    slot.duration = clamp(safeDuration, 0.8, 20.0);
+
+    const rawProgress = opts?.initialProgress;
+    const safeProgress = typeof rawProgress === 'number' && Number.isFinite(rawProgress)
+      ? rawProgress
+      : 0;
+    slot.age = clamp(safeProgress, 0, 0.999) * slot.duration;
+
+    const rawScale = opts?.scale;
+    const safeScale = typeof rawScale === 'number' && Number.isFinite(rawScale)
+      ? rawScale
+      : spec.defaultScale;
+    slot.scale = clamp(safeScale, 0.45, 3.0);
+
     slot.yaw = resolveYawFromForwardOrYaw(forwardOrYaw);
     slot.spawnOrder = ++this.spawnCounter;
 
@@ -4225,20 +4294,31 @@ export class CelestialSummonVfxView {
     slot.summonPivot.rotation.set(0, slot.yaw, 0, 'YXZ');
     slot.root.visible = true;
 
-    this.animateSlot(slot, slot.age / slot.duration, this.elapsed);
+    const safeElapsed = Number.isFinite(this.elapsed) ? this.elapsed : 0;
+    this.elapsed = safeElapsed;
+    this.animateSlot(slot, slot.age / slot.duration, safeElapsed);
     return this.updateHandle(slot);
   }
 
   /** Advances all active celestial summons by `dt` seconds with zero heap allocations. */
   update(dt: number, time?: number): void {
     if (this.disposed) return;
-    const step = clamp(dt, 0, 0.25);
-    this.elapsed = time !== undefined ? time : this.elapsed + step;
+    const safeDt = typeof dt === 'number' && Number.isFinite(dt) ? dt : 0;
+    const step = clamp(safeDt, 0, 0.25);
+    if (typeof time === 'number' && Number.isFinite(time)) {
+      this.elapsed = time;
+    } else {
+      this.elapsed = Number.isFinite(this.elapsed) ? this.elapsed + step : step;
+    }
 
     for (let i = 0; i < this.slots.length; i++) {
       const slot = this.slots[i];
       if (!slot.active) continue;
       slot.age += step;
+      if (!Number.isFinite(slot.age) || !Number.isFinite(slot.duration) || slot.duration <= 0) {
+        slot.age = 0;
+        slot.duration = slot.spec.defaultDuration;
+      }
       if (slot.age >= slot.duration) {
         slot.active = false;
         slot.root.visible = false;
@@ -4251,9 +4331,11 @@ export class CelestialSummonVfxView {
   }
 
   private animateSlot(slot: CelestialSummonSlot, uNorm: number, t: number): void {
-    const ph = evaluateSummonPhase(uNorm, slot.phaseScratch);
+    const safeU = Number.isFinite(uNorm) ? uNorm : 0;
+    const safeT = Number.isFinite(t) ? t : 0;
+    const ph = evaluateSummonPhase(safeU, slot.phaseScratch);
     const u = slot.auraMat.uniforms;
-    u.uTime.value = t + slot.phaseOffset;
+    u.uTime.value = safeT + slot.phaseOffset;
     u.uOpacity.value = ph.visibility;
     u.uSurge.value = ph.surge;
     setSummonHDR(
@@ -4271,13 +4353,15 @@ export class CelestialSummonVfxView {
       1.68,
     );
 
-    slot.summonPivot.rotation.set(0, slot.yaw, 0, 'YXZ');
+    const safeYaw = Number.isFinite(slot.yaw) ? slot.yaw : 0;
+    slot.yaw = safeYaw;
+    slot.summonPivot.rotation.set(0, safeYaw, 0, 'YXZ');
 
     switch (slot.kind) {
-      case 'solar_phoenix_avatar': animateSolarPhoenix(slot, ph, t); break;
-      case 'glacial_leviathan_coil': animateGlacialLeviathan(slot, ph, t); break;
-      case 'tempest_wyrm_spiral': animateTempestWyrm(slot, ph, t); break;
-      case 'nightlord_astral_hand': animateNightlordHand(slot, ph, t); break;
+      case 'solar_phoenix_avatar': animateSolarPhoenix(slot, ph, safeT); break;
+      case 'glacial_leviathan_coil': animateGlacialLeviathan(slot, ph, safeT); break;
+      case 'tempest_wyrm_spiral': animateTempestWyrm(slot, ph, safeT); break;
+      case 'nightlord_astral_hand': animateNightlordHand(slot, ph, safeT); break;
     }
   }
 

@@ -102,8 +102,20 @@ export const SIGNATURE_SFX_KEYS = [
 
 export type SignatureSfxKey = (typeof SIGNATURE_SFX_KEYS)[number];
 
-/** Complete catalog of all rich procedural SFX keys (core + signature expansion cues). */
-export const ALL_SFX_KEYS = [...SFX_KEYS, ...SIGNATURE_SFX_KEYS] as const;
+/** Limit-Break, Horizon Waybeacon, Celestial Summon, Domain Nova, Sky Skiff & Siege Ballista SFX cues. */
+export const LIMIT_BREAK_SFX_KEYS = [
+  'waybeacon_ignite',
+  'blade_wave_launch',
+  'celestial_summon_roar',
+  'domain_nova_shatter',
+  'sky_skiff_hum',
+  'siege_ballista_loose',
+] as const;
+
+export type LimitBreakSfxKey = (typeof LIMIT_BREAK_SFX_KEYS)[number];
+
+/** Complete catalog of all rich procedural SFX keys (core + signature + limit-break/landmark expansion cues). */
+export const ALL_SFX_KEYS = [...SFX_KEYS, ...SIGNATURE_SFX_KEYS, ...LIMIT_BREAK_SFX_KEYS] as const;
 
 export type AllSfxKey = (typeof ALL_SFX_KEYS)[number];
 
@@ -1062,6 +1074,80 @@ export function playRichSfx(
       k.bell(587.33 * p, 1.58, 0.14 * v, 0.62, [1, 2.0, 2.76, 4.0]);
       k.bell(1174.66 * p, 1.45, 0.09 * v, 0.66, [1, 2.0, 3.0]);
       k.noise(5200 * p, 1.1, 0.65, 0.08 * v, 'highpass', 0.75, 0.62, 0.04);
+      return true;
+
+    // ------------------------------------------------------------------
+    // Limit-Break, Horizon Waybeacon, Sky Skiff & Siege Ballista Cues
+    // ------------------------------------------------------------------
+    case 'waybeacon_ignite':
+      // Resonant bronze bell + ascending harmonic chime swell (A4 -> C#5 -> E5 -> A5 -> C#6)
+      k.sub(110 * p, 52 * p, 0.42, 0.24 * v, 0);
+      k.bell(220.0 * p, 1.85, 0.19 * v, 0.008, [1, 1.5, 2.0, 2.76, 4.07]);
+      k.fm(440 * p, 1082 * p, 340, 0.92, 0.12 * v, 0.01, 0.99, 0.006);
+      k.noise(980 * p, 1.6, 0.72, 0.13 * v, 'bandpass', 3.4, 0.04, 0.09);
+      [440.0, 554.37, 659.25, 880.0, 1108.73].forEach((f, i) => {
+        k.bell(f * p, 1.15 - i * 0.06, 0.085 * v, 0.11 + i * 0.09, [1, 2.0, 3.01]);
+      });
+      k.noise(5400 * p, 1.2, 0.56, 0.07 * v, 'highpass', 0.78, 0.18, 0.07);
+      return true;
+
+    case 'blade_wave_launch':
+      // Sharp metallic air-cleave whoosh + crystalline harmonic tail
+      k.noise(5200 * p, 1.3, 0.16, 0.28 * v, 'highpass', 0.28, 0, 0.003);
+      k.noise(2900 * p, 1.6, 0.24, 0.30 * v, 'bandpass', 0.20, 0, 0.004);
+      k.sub(148 * p, 54 * p, 0.17, 0.26 * v, 0.004);
+      k.fm(1420 * p, 3690 * p, 1120, 0.26, 0.18 * v, 0.004, 0.46, 0.003);
+      k.bell(1760.0 * p, 0.58, 0.13 * v, 0.045, [1, 2.0, 3.01, 4.52]);
+      k.tone(2637.02 * p, 0.44, 0.07 * v, 'sine', 1.04, 0.08, 0.01);
+      return true;
+
+    case 'celestial_summon_roar':
+      // Sub-bass dimensional tear + brass/choir chord burst + shimmering celestial decay
+      k.noise(540 * p, 2.0, 0.46, 0.24 * v, 'bandpass', 5.2, 0, 0.02);
+      k.sub(82 * p, 26 * p, 1.35, 0.42 * v, 0.05);
+      k.fm(293.66 * p, 712 * p, 820, 0.92, 0.15 * v, 0.04, 0.72, 0.015);
+      k.tone(146.83 * p, 1.35, 0.13 * v, 'sawtooth', 1.01, 0.10, 0.09);
+      k.tone(220.0 * p, 1.30, 0.11 * v, 'sawtooth', 1.008, 0.12, 0.10);
+      k.tone(293.66 * p, 1.28, 0.10 * v, 'triangle', 1.005, 0.13, 0.11);
+      k.tone(349.23 * p, 1.24, 0.085 * v, 'sawtooth', 1.004, 0.15, 0.12);
+      k.bell(1174.66 * p, 1.78, 0.11 * v, 0.24, [1, 2.0, 3.01, 4.5]);
+      k.bell(1760.0 * p, 1.68, 0.085 * v, 0.36, [1, 2.0, 3.0]);
+      k.noise(5600 * p, 1.2, 1.08, 0.08 * v, 'highpass', 0.65, 0.24, 0.12);
+      return true;
+
+    case 'domain_nova_shatter':
+      // Crystalline glass/obsidian fracture crack + sub-drop impact + resonant echo
+      k.noise(6200 * p, 1.1, 0.18, 0.32 * v, 'highpass', 0.22, 0, 0.0025);
+      k.fm(2640 * p, 6420 * p, 1850, 0.20, 0.18 * v, 0, 0.34, 0.0025);
+      k.sub(92 * p, 24 * p, 1.08, 0.44 * v, 0.03);
+      k.noise(240 * p, 0.65, 0.94, 0.32 * v, 'lowpass', 0.24, 0.03, 0.006);
+      [1680, 2240, 2960, 3820].forEach((hz, i) => {
+        k.fm(hz * p, hz * 2.41 * p, 680, 0.24 - i * 0.02, 0.095 * v, 0.02 + i * 0.032, 0.88, 0.003);
+      });
+      k.bell(329.63 * p, 1.44, 0.13 * v, 0.11, [1, 1.5, 2.76, 4.18]);
+      k.bell(659.25 * p, 1.15, 0.075 * v, 0.38, [1, 2.0, 3.01]);
+      return true;
+
+    case 'sky_skiff_hum':
+      // Warm gyro-turbine harmonic thrum + aether chime
+      k.tone(110.0 * p, 1.08, 0.19 * v, 'triangle', 1.04, 0, 0.12);
+      k.tone(111.6 * p, 1.06, 0.15 * v, 'sine', 1.035, 0.01, 0.14);
+      k.tone(164.81 * p, 0.98, 0.11 * v, 'triangle', 1.06, 0.03, 0.14);
+      k.fm(220 * p, 55 * p, 48, 0.95, 0.12 * v, 0.02, 1.08, 0.10);
+      k.noise(640 * p, 2.2, 0.92, 0.13 * v, 'bandpass', 1.85, 0.01, 0.14);
+      k.bell(880.0 * p, 0.78, 0.10 * v, 0.14, [1, 2.0, 3.0]);
+      k.bell(1318.51 * p, 0.72, 0.085 * v, 0.28, [1, 2.0, 3.01]);
+      return true;
+
+    case 'siege_ballista_loose':
+      // Heavy torsion rope snap + timber thud + whistling bolt
+      k.sub(114 * p, 38 * p, 0.26, 0.38 * v, 0);
+      k.noise(320 * p, 0.85, 0.24, 0.30 * v, 'lowpass', 0.36, 0, 0.004);
+      k.tone(186 * p, 0.14, 0.20 * v, 'triangle', 0.52, 0, 0.003);
+      k.noise(2400 * p, 1.4, 0.12, 0.28 * v, 'bandpass', 2.4, 0.008, 0.0025);
+      k.fm(340 * p, 890 * p, 540, 0.22, 0.16 * v, 0.01, 0.48, 0.003);
+      k.tone(2280 * p, 0.68, 0.13 * v, 'sine', 0.34, 0.045, 0.015);
+      k.noise(3400 * p, 4.2, 0.74, 0.16 * v, 'bandpass', 0.32, 0.04, 0.018);
       return true;
 
     default:

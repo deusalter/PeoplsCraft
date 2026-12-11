@@ -1,19 +1,26 @@
-import { OstPlayer, type OstTrackId } from './ostPlayer';
+import { OstPlayer, type AnyOstTrackId, type ExpansionOstTrackId, type OstTrackId } from './ostPlayer';
 import {
   ALL_SFX_KEYS,
+  LIMIT_BREAK_SFX_KEYS,
   SFX_KEYS,
   SIGNATURE_SFX_KEYS,
   playRichSfx,
   type AllSfxKey,
+  type LimitBreakSfxKey,
   type SfxKey,
   type SignatureSfxKey,
 } from './sfxBank';
 
 export {
   ALL_SFX_KEYS,
+  LIMIT_BREAK_SFX_KEYS,
   SFX_KEYS,
   SIGNATURE_SFX_KEYS,
   type AllSfxKey,
+  type AnyOstTrackId,
+  type ExpansionOstTrackId,
+  type LimitBreakSfxKey,
+  type OstTrackId,
   type SfxKey,
   type SignatureSfxKey,
 };
@@ -30,7 +37,9 @@ export type Mood =
   | 'biome_hollows'
   | 'biome_sky'
   | 'sky_citadel'
+  | 'sky_citadel_harbor'
   | 'crucible_trial'
+  | 'celestial_limit_overture'
   | 'boss'
   | 'boss_moonsword_p1'
   | 'boss_moonsword_p2'
@@ -49,7 +58,7 @@ export type Mood =
   | 'menu'
   | 'none';
 
-function trackForMood(m: Mood): OstTrackId | null {
+function trackForMood(m: Mood): AnyOstTrackId | null {
   switch (m) {
     case 'boss_moonsword_p1': return 'boss_moonsword_p1';
     case 'boss_moonsword_p2': return 'boss_moonsword_p2';
@@ -68,7 +77,9 @@ function trackForMood(m: Mood): OstTrackId | null {
     case 'biome_hollows': return 'biome_hollows';
     case 'biome_sky': return 'biome_sky';
     case 'sky_citadel': return 'sky_citadel';
+    case 'sky_citadel_harbor': return 'sky_citadel_harbor';
     case 'crucible_trial': return 'crucible_trial';
+    case 'celestial_limit_overture': return 'celestial_limit_overture';
     case 'boss': return 'boss_generic';
     case 'hollows': return 'hollow';
     case 'rift': return 'islands';
@@ -106,7 +117,9 @@ const MOODS: Record<Mood, MoodDef | null> = {
   biome_hollows: null,
   biome_sky: null,
   sky_citadel: null,
+  sky_citadel_harbor: null,
   crucible_trial: null,
+  celestial_limit_overture: null,
   boss: null,
   boss_moonsword_p1: null,
   boss_moonsword_p2: null,
@@ -373,6 +386,26 @@ export class GameAudio {
         this.burst(600, 1.4, 2.2, 0.14 * v, 'bandpass', 2.4, 0, this.reverb);
         break;
     }
+  }
+
+  // ---- Typed helpers for Limit-Break & Landmark SFX expansion cues ----
+  playWaybeaconIgnite(vol = 1, pitch = 1, at?: [number, number, number]): void {
+    this.play('waybeacon_ignite', vol, pitch, at);
+  }
+  playBladeWaveLaunch(vol = 1, pitch = 1, at?: [number, number, number]): void {
+    this.play('blade_wave_launch', vol, pitch, at);
+  }
+  playCelestialSummonRoar(vol = 1, pitch = 1, at?: [number, number, number]): void {
+    this.play('celestial_summon_roar', vol, pitch, at);
+  }
+  playDomainNovaShatter(vol = 1, pitch = 1, at?: [number, number, number]): void {
+    this.play('domain_nova_shatter', vol, pitch, at);
+  }
+  playSkySkiffHum(vol = 1, pitch = 1, at?: [number, number, number]): void {
+    this.play('sky_skiff_hum', vol, pitch, at);
+  }
+  playSiegeBallistaLoose(vol = 1, pitch = 1, at?: [number, number, number]): void {
+    this.play('siege_ballista_loose', vol, pitch, at);
   }
 
   // ---- music ----

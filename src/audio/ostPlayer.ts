@@ -1,15 +1,17 @@
-// Live WebAudio lookahead synth sequencer for the 22-track DM Dokuro-inspired OST.
+// Live WebAudio lookahead synth sequencer for the DM Dokuro-inspired OST (22 core + 2 expansion suites).
 import {
-  OST_TRACKS,
+  ALL_OST_TRACKS,
   midiToHz,
+  type AnyOstTrackId,
   type DrumEvent,
+  type ExpansionOstTrackId,
   type NoteEvent,
   type OstTrack,
   type OstTrackId,
   type SynthVoice,
 } from './ostData';
 
-export type { OstTrackId } from './ostData';
+export type { AnyOstTrackId, ExpansionOstTrackId, OstTrackId } from './ostData';
 
 const LOOKAHEAD = 0.14;
 const MAX_VOICES = 28;
@@ -51,7 +53,7 @@ export class OstPlayer {
   private readonly noise: AudioBuffer;
   private readonly distCurve: Float32Array<ArrayBuffer>;
 
-  private _currentTrack: OstTrackId | null = null;
+  private _currentTrack: AnyOstTrackId | null = null;
   private activeBus: TrackBus | null = null;
   private readonly fadingBuses: TrackBus[] = [];
   private readonly voiceEnds: number[] = [];
@@ -66,11 +68,11 @@ export class OstPlayer {
     this.distCurve = makeDistortionCurve(3.6);
   }
 
-  get currentTrack(): OstTrackId | null {
+  get currentTrack(): AnyOstTrackId | null {
     return this._currentTrack;
   }
 
-  setTrack(track: OstTrackId | null): void {
+  setTrack(track: AnyOstTrackId | null): void {
     if (track === this._currentTrack) return;
     const now = this.ctx.currentTime;
 
@@ -92,8 +94,8 @@ export class OstPlayer {
     this.stepIndex = 0;
     this.nextStepTime = 0;
 
-    if (track !== null && OST_TRACKS[track]) {
-      const bus = this.createTrackBus(now, OST_TRACKS[track].lanes.length);
+    if (track !== null && ALL_OST_TRACKS[track]) {
+      const bus = this.createTrackBus(now, ALL_OST_TRACKS[track].lanes.length);
       this.activeBus = bus;
     }
   }
@@ -104,7 +106,7 @@ export class OstPlayer {
 
     const id = this._currentTrack;
     if (!id || !this.activeBus) return;
-    const track = OST_TRACKS[id];
+    const track = ALL_OST_TRACKS[id];
     if (!track) return;
 
     const stepSec = 60 / (track.bpm * 4);
