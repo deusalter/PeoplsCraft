@@ -1149,6 +1149,19 @@ const UI_BOOKS = {
   'ch_cn_t.solar_oath_shackles': [], 'ch_cn_t.glacial_rime_fetters': [], 'ch_cn_t.tempest_arc_tethers': [], 'ch_cn_t.nightlord_destined_chains': [],
   'ch_cn_l.solar_oath_shackles': [], 'ch_cn_l.glacial_rime_fetters': [], 'ch_cn_l.tempest_arc_tethers': [], 'ch_cn_l.nightlord_destined_chains': [],
   'ch_cn_e.solar_oath_shackles': [], 'ch_cn_e.glacial_rime_fetters': [], 'ch_cn_e.tempest_arc_tethers': [], 'ch_cn_e.nightlord_destined_chains': [],
+  rq_tab: [], rq_left_title: [], rq_right_title: [],
+  rq_mf_all: [], rq_mf_honored: [], rq_mf_unclaimed: [],
+  rq_mn_short: ['{n}'], rq_mn_tally: ['{n}'],
+  rq_mn_honor: [], rq_mn_uncl: [], rq_mn_sel: [], rq_mn_pick: [], rq_mn_rad: ['{m}'], rq_mn_empty: [],
+  'rq_mn_n.dawn_paladin_cenotaph': [], 'rq_mn_n.glacial_vanguard_stele': [], 'rq_mn_n.tempest_valkyrie_obelisk': [], 'rq_mn_n.nightlord_requiem_spire': [],
+  'rq_mn_c.dawn_paladin_cenotaph': [], 'rq_mn_c.glacial_vanguard_stele': [], 'rq_mn_c.tempest_valkyrie_obelisk': [], 'rq_mn_c.nightlord_requiem_spire': [],
+  'rq_mn_a.dawn_paladin_cenotaph': [], 'rq_mn_a.glacial_vanguard_stele': [], 'rq_mn_a.tempest_valkyrie_obelisk': [], 'rq_mn_a.nightlord_requiem_spire': [],
+  rq_ef_all: [], rq_ef_solar: [], rq_ef_frost: [], rq_ef_storm: [], rq_ef_void: [],
+  rq_ex_tally: ['{n}'], rq_ex_rad: ['{m}'], rq_ex_empty: [],
+  'rq_ex_n.solar_verdict_cleave': [], 'rq_ex_n.glacial_shatter_judgment': [], 'rq_ex_n.tempest_thunder_verdict': [], 'rq_ex_n.nightlord_destined_end': [],
+  'rq_ex_t.solar_verdict_cleave': [], 'rq_ex_t.glacial_shatter_judgment': [], 'rq_ex_t.tempest_thunder_verdict': [], 'rq_ex_t.nightlord_destined_end': [],
+  'rq_ex_b.solar_verdict_cleave': [], 'rq_ex_b.glacial_shatter_judgment': [], 'rq_ex_b.tempest_thunder_verdict': [], 'rq_ex_b.nightlord_destined_end': [],
+  'rq_ex_f.solar_verdict_cleave': [], 'rq_ex_f.glacial_shatter_judgment': [], 'rq_ex_f.tempest_thunder_verdict': [], 'rq_ex_f.nightlord_destined_end': [],
 };
 const UI_BOOKS_LONG = new Set(Object.keys(UI_BOOKS).filter((k) => k === 'awk_trigger_how' || /^(awk_h|rxn_desc|boss_u|bty_o|sk_desc|bst_sum|atl_s|ms_d|ms_h|enc_tr|enc_rw|enc_tp|lr_veil|lr_body)\./.test(k)));
 /** Lane crew's words of step 6 (ui-crew.json), and the slots of those that take any. */

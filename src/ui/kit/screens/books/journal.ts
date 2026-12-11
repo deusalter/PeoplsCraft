@@ -235,6 +235,16 @@ import {
   chroniclePages,
   chronicleRightFocusId,
 } from './chronicle';
+import {
+  EXECUTION_BURST_KEYS,
+  EXECUTION_FILTER_KEYS,
+  MONUMENT_FILTER_KEYS,
+  WAR_MONUMENT_KEYS,
+  type RequiemSpreadView,
+  requiemFocusId,
+  requiemPages,
+  requiemRightFocusId,
+} from './requiem';
 
 export type { AtlasSpreadView } from './atlas';
 export type { AwakeningCompendiumView } from './awakening';
@@ -367,6 +377,16 @@ export {
   chronicleRightFocusId,
 } from './chronicle';
 export type { ChronicleSpreadView } from './chronicle';
+export {
+  EXECUTION_BURST_KEYS,
+  EXECUTION_FILTER_KEYS,
+  MONUMENT_FILTER_KEYS,
+  WAR_MONUMENT_KEYS,
+  requiemFocusId,
+  requiemPages,
+  requiemRightFocusId,
+} from './requiem';
+export type { RequiemSpreadView } from './requiem';
 export { BUILD_ARCHETYPE_KEYS, buildPresetsPages } from './builds';
 export type { BuildPresetsSpreadView } from './builds';
 export { FORGE_RANK_KEYS, FORGE_SLOT_KEYS, forgePlannerPages } from './forgePlanner';
@@ -378,7 +398,7 @@ export type { MilestonesSpreadView } from './milestones';
 export type { RecipeCodexView } from './recipes';
 export type { TownRosterSpreadView } from './town';
 export type GuideMode = 'tasks' | 'recipes' | 'bestiary' | 'encounters' | 'crucible';
-export type StandingMode = 'standing' | 'town' | 'atlas' | 'studio' | 'shrines' | 'reliquary' | 'grimoire' | 'expeditions' | 'vaults' | 'sanctum' | 'atelier' | 'armory' | 'horizon' | 'vanguard' | 'zenith' | 'dominion' | 'firmament' | 'bastion' | 'wellspring' | 'chronicle';
+export type StandingMode = 'standing' | 'town' | 'atlas' | 'studio' | 'shrines' | 'reliquary' | 'grimoire' | 'expeditions' | 'vaults' | 'sanctum' | 'atelier' | 'armory' | 'horizon' | 'vanguard' | 'zenith' | 'dominion' | 'firmament' | 'bastion' | 'wellspring' | 'chronicle' | 'requiem';
 export type CrewMode = 'crew' | 'build' | 'presets' | 'forge' | 'milestones' | 'lore';
 
 export type JournalSection = 'guide' | 'awakening' | 'asked' | 'standing' | 'crew';
@@ -524,6 +544,7 @@ export interface JournalView {
   readonly bastion?: BastionSpreadView;
   readonly wellspring?: WellspringSpreadView;
   readonly chronicle?: ChronicleSpreadView;
+  readonly requiem?: RequiemSpreadView;
   crew: CrewPageView[]; member: number;
   /** Crew sub-mode: crew roster, Hero Build, Build Presets & Combat Telemetry, Forge Planner, Progression Milestones, or Lore Codex spread. */
   crewMode?: CrewMode;
@@ -1041,6 +1062,7 @@ function standingPages(v: JournalView): { left: Node[]; right: Node[] } {
   if (v.standingMode === 'bastion' && v.bastion) return bastionPages(v.bastion);
   if (v.standingMode === 'wellspring' && v.wellspring) return wellspringPages(v.wellspring);
   if (v.standingMode === 'chronicle' && v.chronicle) return chroniclePages(v.chronicle);
+  if (v.standingMode === 'requiem' && v.requiem) return requiemPages(v.requiem);
   if (standingAt.people !== v.people) standingAt.people = v.people, standingAt.part = 0;
   const pages = standingFlow(v, v.people);
   const part = Math.min(standingAt.part, Math.ceil(pages.length / 2) - 1);
@@ -1228,6 +1250,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
   const inBastion = sec === 'standing' && v.standingMode === 'bastion' && !!v.bastion;
   const inWellspring = sec === 'standing' && v.standingMode === 'wellspring' && !!v.wellspring;
   const inChronicle = sec === 'standing' && v.standingMode === 'chronicle' && !!v.chronicle;
+  const inRequiem = sec === 'standing' && v.standingMode === 'requiem' && !!v.requiem;
   const inLoadout = sec === 'crew' && v.crewMode === 'build' && !!v.loadout;
   const inPresets = sec === 'crew' && v.crewMode === 'presets' && !!v.buildPresets;
   const inForge = sec === 'crew' && v.crewMode === 'forge' && !!v.forgePlanner;
@@ -1257,6 +1280,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     : inBastion ? Math.max(v.bastion!.tears.length, v.bastion!.gates.length)
     : inWellspring ? Math.max(v.wellspring!.bursts.length, v.wellspring!.fountains.length)
     : inChronicle ? Math.max(v.chronicle!.chains.length, v.chronicle!.towers.length)
+    : inRequiem ? Math.max(v.requiem!.executions.length, v.requiem!.monuments.length)
     : inLoadout ? v.loadout!.trials.rows.length
     : inPresets ? v.buildPresets!.slots.length
     : inForge ? v.forgePlanner!.slots.length
@@ -1289,6 +1313,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     : inBastion ? (v.bastion!.selectedTearId ? v.bastion!.tears.findIndex((rt) => rt.id === v.bastion!.selectedTearId) : -1)
     : inWellspring ? (v.wellspring!.selectedBurstId ? v.wellspring!.bursts.findIndex((pb) => pb.id === v.wellspring!.selectedBurstId) : -1)
     : inChronicle ? (v.chronicle!.selectedChainId ? v.chronicle!.chains.findIndex((cn) => cn.id === v.chronicle!.selectedChainId) : -1)
+    : inRequiem ? (v.requiem!.selectedExecutionId ? v.requiem!.executions.findIndex((ex) => ex.id === v.requiem!.selectedExecutionId) : -1)
     : inLoadout ? v.loadout!.trials.selectedIdx
     : inPresets ? Math.max(0, v.buildPresets!.slots.findIndex((s) => s.id === v.buildPresets!.selectedSlotId))
     : inForge ? Math.max(0, v.forgePlanner!.slots.findIndex((s) => s.id === v.forgePlanner!.selectedSlot))
@@ -1312,12 +1337,12 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     }
   };
 
-  const spreads = inRecipes || inBestiary || inEncounters || inCrucible || inTown || inAtlas || inStudio || inShrines || inReliquary || inGrimoire || inExpeditions || inVaults || inSanctum || inAtelier || inArmory || inHorizon || inVanguard || inZenith || inDominion || inFirmament || inBastion || inWellspring || inChronicle ? 1
+  const spreads = inRecipes || inBestiary || inEncounters || inCrucible || inTown || inAtlas || inStudio || inShrines || inReliquary || inGrimoire || inExpeditions || inVaults || inSanctum || inAtelier || inArmory || inHorizon || inVanguard || inZenith || inDominion || inFirmament || inBastion || inWellspring || inChronicle || inRequiem ? 1
     : sec === 'guide' ? v.chapters.length
     : sec === 'awakening' ? (v.awakening ? AWAKENING_SPREADS : 1)
     : sec === 'asked' ? askedBreaks(v).length
     : sec === 'standing' ? standingSpreads(v).reduce((a, b) => a + b, 0) : 1;
-  const at = inRecipes || inBestiary || inEncounters || inCrucible || inTown || inAtlas || inStudio || inShrines || inReliquary || inGrimoire || inExpeditions || inVaults || inSanctum || inAtelier || inArmory || inHorizon || inVanguard || inZenith || inDominion || inFirmament || inBastion || inWellspring || inChronicle ? 0
+  const at = inRecipes || inBestiary || inEncounters || inCrucible || inTown || inAtlas || inStudio || inShrines || inReliquary || inGrimoire || inExpeditions || inVaults || inSanctum || inAtelier || inArmory || inHorizon || inVanguard || inZenith || inDominion || inFirmament || inBastion || inWellspring || inChronicle || inRequiem ? 0
     : sec === 'guide' ? v.chapter
     : sec === 'awakening' ? awkSpread
     : sec === 'asked' ? askedPageFor(v, Math.max(0, selU))
@@ -2286,6 +2311,82 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
             return true;
           }
         }
+        if (inRequiem && e.key === 'Tab') {
+          const curFocus = ui.focused();
+          const onLeft = !curFocus || curFocus.startsWith('rq.tab.') || curFocus.startsWith('rq.mf.') || curFocus.startsWith('rq.mn.');
+          ui.cue('page');
+          ui.focusOn(onLeft ? requiemRightFocusId(v.requiem!) : requiemFocusId(v.requiem!), true);
+          return true;
+        }
+        if (inRequiem && e.key >= '1' && e.key <= '4') {
+          const mn = v.requiem!.monuments[Number(e.key) - 1];
+          if (mn) {
+            ui.cue('page');
+            v.requiem!.onSelectMonument(mn.id);
+            ui.focusOn(`rq.mn.${mn.id}`, true);
+          }
+          return true;
+        }
+        if (inRequiem && (e.key === 'Enter' || e.key === ' ')) {
+          const curFocus = ui.focused();
+          if (curFocus === 'rq.tab.atlas') {
+            ui.cue('page');
+            v.requiem!.onAtlasMode();
+            return true;
+          }
+          if (curFocus === 'rq.tab.wellspring') {
+            ui.cue('page');
+            v.requiem!.onWellspringMode();
+            return true;
+          }
+          if (curFocus === 'rq.tab.chronicle') {
+            ui.cue('page');
+            v.requiem!.onChronicleMode();
+            return true;
+          }
+          if (curFocus && curFocus.startsWith('rq.mf.')) {
+            const mf = curFocus.slice('rq.mf.'.length) as (typeof MONUMENT_FILTER_KEYS)[number];
+            if (MONUMENT_FILTER_KEYS.includes(mf)) {
+              ui.cue('page');
+              v.requiem!.onMonumentFilter(mf);
+              return true;
+            }
+          }
+          if (curFocus && curFocus.startsWith('rq.ef.')) {
+            const ef = curFocus.slice('rq.ef.'.length) as (typeof EXECUTION_FILTER_KEYS)[number];
+            if (EXECUTION_FILTER_KEYS.includes(ef)) {
+              ui.cue('page');
+              v.requiem!.onExecutionFilter(ef);
+              return true;
+            }
+          }
+          if (curFocus && curFocus.startsWith('rq.mn.')) {
+            const mnId = curFocus.slice('rq.mn.'.length) as (typeof WAR_MONUMENT_KEYS)[number];
+            if (WAR_MONUMENT_KEYS.includes(mnId)) {
+              ui.cue('page');
+              v.requiem!.onSelectMonument(mnId);
+              return true;
+            }
+          }
+          if (curFocus && curFocus.startsWith('rq.ex.')) {
+            const exId = curFocus.slice('rq.ex.'.length) as (typeof EXECUTION_BURST_KEYS)[number];
+            if (EXECUTION_BURST_KEYS.includes(exId)) {
+              ui.cue('page');
+              v.requiem!.onSelectExecution(exId);
+              return true;
+            }
+          }
+          if (v.requiem!.selectedExecutionId) {
+            ui.cue('page');
+            v.requiem!.onSelectExecution(v.requiem!.selectedExecutionId);
+            return true;
+          }
+          if (v.requiem!.selectedMonumentId) {
+            ui.cue('page');
+            v.requiem!.onSelectMonument(v.requiem!.selectedMonumentId);
+            return true;
+          }
+        }
         if (e.key >= '1' && e.key <= String(SECTIONS.length)) { v.onSection(SECTIONS[Number(e.key) - 1]); return true; }
         if (inRecipes && (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowRight' || e.key === 'PageDown')) {
           const dir = e.key === 'ArrowLeft' || e.key === 'PageUp' ? -1 : 1;
@@ -2587,6 +2688,24 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
           ui.cue('page');
           v.chronicle!.onChainFilter(next);
           ui.focusOn(`ch.cf.${next}`, true);
+          return true;
+        }
+        if (inRequiem && (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowRight' || e.key === 'PageDown')) {
+          const dir = e.key === 'ArrowLeft' || e.key === 'PageUp' ? -1 : 1;
+          const curFocus = ui.focused();
+          if (curFocus && (curFocus.startsWith('rq.mf.') || curFocus.startsWith('rq.mn.'))) {
+            const idx = Math.max(0, MONUMENT_FILTER_KEYS.indexOf(v.requiem!.monumentFilter));
+            const next = MONUMENT_FILTER_KEYS[(idx + dir + MONUMENT_FILTER_KEYS.length) % MONUMENT_FILTER_KEYS.length];
+            ui.cue('page');
+            v.requiem!.onMonumentFilter(next);
+            ui.focusOn(`rq.mf.${next}`, true);
+            return true;
+          }
+          const idx = Math.max(0, EXECUTION_FILTER_KEYS.indexOf(v.requiem!.executionFilter));
+          const next = EXECUTION_FILTER_KEYS[(idx + dir + EXECUTION_FILTER_KEYS.length) % EXECUTION_FILTER_KEYS.length];
+          ui.cue('page');
+          v.requiem!.onExecutionFilter(next);
+          ui.focusOn(`rq.ef.${next}`, true);
           return true;
         }
         if (inForge && (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowRight' || e.key === 'PageDown')) {
@@ -3025,6 +3144,45 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
                 }
               } else {
                 ui.focusOn(chronicleRightFocusId(v.chronicle!), true);
+              }
+            }
+          } else if (inRequiem) {
+            const curFocus = ui.focused();
+            if (curFocus && (curFocus.startsWith('rq.mn.') || curFocus.startsWith('rq.mf.'))) {
+              const mnList = v.requiem!.monuments;
+              if (mnList.length) {
+                const curIdx = v.requiem!.selectedMonumentId
+                  ? mnList.findIndex((mn) => mn.id === v.requiem!.selectedMonumentId)
+                  : -1;
+                const nextIdx =
+                  curIdx < 0
+                    ? (d > 0 ? 0 : mnList.length - 1)
+                    : (curIdx + d + mnList.length) % mnList.length;
+                const mn = mnList[nextIdx];
+                if (mn) {
+                  v.requiem!.onSelectMonument(mn.id);
+                  ui.focusOn(`rq.mn.${mn.id}`, true);
+                }
+              } else {
+                ui.focusOn(requiemFocusId(v.requiem!), true);
+              }
+            } else {
+              const exList = v.requiem!.executions;
+              if (exList.length) {
+                const curIdx = v.requiem!.selectedExecutionId
+                  ? exList.findIndex((ex) => ex.id === v.requiem!.selectedExecutionId)
+                  : -1;
+                const nextIdx =
+                  curIdx < 0
+                    ? (d > 0 ? 0 : exList.length - 1)
+                    : (curIdx + d + exList.length) % exList.length;
+                const ex = exList[nextIdx];
+                if (ex) {
+                  v.requiem!.onSelectExecution(ex.id);
+                  ui.focusOn(`rq.ex.${ex.id}`, true);
+                }
+              } else {
+                ui.focusOn(requiemRightFocusId(v.requiem!), true);
               }
             }
           } else if (inLoadout) {
