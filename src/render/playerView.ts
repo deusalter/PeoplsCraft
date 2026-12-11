@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { clamp, lerp, smoothstep } from '../core/noise';
 import { T_BOX, T_LIQUID, T_OPAQUE, T_SOLID, texLayer } from '../data/blocks';
-import { item, TIERS } from '../data/items';
+import { ITEMS, TIERS } from '../data/items';
 import { type Part, rigOf } from '../data/mobs';
 import { HAND, HIP, PLAYER_PARTS, capeParts, trinketParts, wingParts } from '../data/playerModel';
 import { wingOf } from '../data/mobility';
@@ -30,8 +30,25 @@ import type { ItemModels } from './itemModel';
 import { createWingRig, isWingKey, type WingFlightMode, type WingRig } from './wingModels';
 import { FOG_COMMON, SKY_COMMON } from './shaders';
 
-/** Seconds of one swing of the arm (2.5), of the hurt flash, of the topple of a death before the body is hidden. */
-export const SWING_T = 0.24, HURT_T = 0.22, TOPPLE_T = 0.6, DEAD_HIDE = 1.4;
+/** Seconds of one swing of the arm (2.5), of the hurt flash, of the topple of a death before the body is hidden, and of a Heavy-Art cleave. */
+export const SWING_T = 0.24, HURT_T = 0.22, TOPPLE_T = 0.6, DEAD_HIDE = 1.4, HEAVY_ART_T = 0.52;
+
+/** High-level combat stance archetype derived from the player's currently held weapon. */
+export type WeaponClass = 'unarmed' | 'blade' | 'greatsword' | 'bow' | 'staff' | 'polearm';
+
+/** Classifies a held item key into one of the six athletic weapon-class poise archetypes. */
+export function weaponClassOf(held: string): WeaponClass {
+  if (!held) return 'unarmed';
+  const d = ITEMS.get(held);
+  const t = d?.icon?.t;
+  const st = d?.weapon?.style;
+  if (t === 'greatsword') return 'greatsword';
+  if (t === 'halberd' || /halberd|spear|lance|glaive|pike|polearm/i.test(held)) return 'polearm';
+  if (t === 'bow' || t === 'greatbow' || t === 'crossbow') return 'bow';
+  if (t === 'staff' || t === 'focus' || t === 'totem' || st === 'magic' || st === 'summon') return 'staff';
+  if (t === 'sword' || t === 'whip' || st === 'melee') return 'blade';
+  return 'unarmed';
+}
 
 /** Another player as the snapshots show it at the moment creatures are drawn at. `flags` are the PF_ bits. Fields under the
  *  first two lines are the view's own, advanced once a tick by the entity store. */
@@ -51,6 +68,19 @@ export class PlayerView {
   /** The block the host says it is digging (`dg`; dgy < 0: none), seconds to the next chips off it, to the next splash, and
    *  the speed it fell at as last placed (blocks per second). */
   dgx = 0; dgy = -1; dgz = 0; chipT = 0; splashT = 0; fallV = 0;
+  /** Optional combat stance drives (100% backward-compatible defaults). */
+  /** Active parry-guard / shield-deflect brace (0..1). */
+  guard = 0;
+  /** Parry deflect snap impulse (0..1: 0.55..1.0 backward impact recoil, 0.05..0.55 forward counter-deflect fling). */
+  parryImpact = 0;
+  /** Direct Heavy-Art cleave progress (0..1; 0 = inactive). */
+  heavyArt = 0;
+  /** Seconds remaining of `HEAVY_ART_T` Heavy-Art window. */
+  heavyArtT = 0;
+  /** Bow draw tension (0..1; also auto-activated when `PF_USING` is set while holding a `'bow'`). */
+  bowDraw = 0;
+  /** Wing fold-to-flare blend override (-1 = auto from grounded/airborne state, or 0..1 explicit override). */
+  wingFlare = -1;
 }
 
 /** Seconds between the chips and dig sounds of another player's digging, as the local body's dig ticks (`Interact`). */
@@ -423,6 +453,9 @@ const C_KNUCKLE = rgbOf(0xc48e68, 1.10);
 const C_HAIR = rgbOf(0x3a2a1e, 1.18);
 const C_EYE: RGB = [0.14, 0.17, 0.24];
 const C_EYE_WHITE: RGB = [0.92, 0.94, 0.98];
+const C_BUCKLER_STEEL = rgbOf(0x283244, 1.15);
+const C_BUCKLER_BOSS = rgbOf(0x4c5a72, 1.15);
+const C_BUCKLER_GOLD = rgbOf(0xdcb860, 1.12);
 
 const RIM_COOL: RGB = [0.24, 0.34, 0.48];
 const RIM_WARM: RGB = [0.40, 0.28, 0.18];
@@ -508,6 +541,8 @@ interface PlayerBodyGeos {
   kneeCap: THREE.BufferGeometry;
   shin: THREE.BufferGeometry;
   boot: THREE.BufferGeometry;
+  bucklerPlate: THREE.BufferGeometry;
+  bucklerRim: THREE.BufferGeometry;
   empty: THREE.BufferGeometry;
 }
 
@@ -966,6 +1001,72 @@ function buildPlayerBodyGeos(): PlayerBodyGeos {
     },
   ]);
 
+  // 13. Sculpted dark tempered-steel & gilded kite-buckler plate (mounted on forearmL during active guard/parry)
+  const bucklerPlate = mergeSculptGeos([
+    {
+      geo: buildCurvedPlateGeo(5.8 * PU, 6.4 * PU, 0.72 * PU, 0.42 * PU, C_BUCKLER_STEEL, RIM_COOL, {
+        taperBot: 0.48,
+        flareOut: 0.04,
+        notchBot: 0.85 * PU,
+      }),
+      pos: [0, 3.20 * PU, 0],
+    },
+    // Gilded upper brow plate
+    {
+      geo: buildCurvedPlateGeo(6.1 * PU, 1.35 * PU, 0.78 * PU, 0.48 * PU, C_BUCKLER_GOLD, RIM_GOLD, {
+        taperBot: 0.92,
+        flareOut: 0.02,
+        notchBot: 0,
+      }),
+      pos: [0, 3.35 * PU, 0.05 * PU],
+    },
+    // Sculpted vertical gilded central rib
+    {
+      geo: buildLoftedArmorGeo(
+        [
+          { y: -3.25 * PU, rx: 0.20 * PU, rz: 0.18 * PU },
+          { y: -0.90 * PU, rx: 0.34 * PU, rz: 0.26 * PU, frontCrest: 0.08 * PU },
+          { y: 1.40 * PU, rx: 0.36 * PU, rz: 0.26 * PU, frontCrest: 0.08 * PU },
+          { y: 3.15 * PU, rx: 0.24 * PU, rz: 0.18 * PU },
+        ],
+        6,
+        C_BUCKLER_GOLD,
+        RIM_GOLD,
+        { aoStrength: 0.14, metallicSpec: 0.36 },
+      ),
+      pos: [0, 0, 0.88 * PU],
+    },
+    // Burnished central steel boss / umbo dome
+    {
+      geo: buildLoftedArmorGeo(
+        [
+          { y: 0.0, rx: 1.46 * PU, rz: 1.46 * PU },
+          { y: 0.42 * PU, rx: 1.06 * PU, rz: 1.06 * PU },
+          { y: 0.78 * PU, rx: 0.36 * PU, rz: 0.36 * PU },
+        ],
+        8,
+        C_BUCKLER_BOSS,
+        RIM_COOL,
+        { aoStrength: 0.16, metallicSpec: 0.38 },
+      ),
+      pos: [0, 0.35 * PU, 0.86 * PU],
+      rot: [Math.PI / 2, 0, 0],
+    },
+  ]);
+
+  // 14. Beveled octagonal energy ward rim for the parry buckler (clamped base RGB <= 1.0, rendered with uGain <= 1.65)
+  const bucklerRim = new THREE.TorusGeometry(2.85 * PU, 0.20 * PU, 6, 8);
+  bucklerRim.scale(0.92, 1.12, 0.75);
+  bucklerRim.translate(0, 0.25 * PU, 0.68 * PU);
+  const rimVerts = bucklerRim.attributes.position.count;
+  const rimCol = new Float32Array(rimVerts * 3);
+  for (let i = 0; i < rimVerts; i++) {
+    rimCol[i * 3] = 0.56;
+    rimCol[i * 3 + 1] = 0.86;
+    rimCol[i * 3 + 2] = 1.0;
+  }
+  bucklerRim.setAttribute('color', new THREE.BufferAttribute(rimCol, 3));
+
   return {
     pelvis,
     spine,
@@ -979,6 +1080,8 @@ function buildPlayerBodyGeos(): PlayerBodyGeos {
     kneeCap,
     shin,
     boot,
+    bucklerPlate,
+    bucklerRim,
     empty: new THREE.BufferGeometry(),
   };
 }
@@ -1150,6 +1253,8 @@ interface PlayerSculptRig {
   elbowL: THREE.Group;
   forearmL: THREE.Group;
   wristL: THREE.Group;
+  parryBuckler: THREE.Group;
+  bucklerGlow: number;
 
   capeRoot: THREE.Group;
   capeSeg1: THREE.Group;
@@ -1194,6 +1299,7 @@ interface PlayerSculptRig {
   _yawVel: number;
   _capeWhipX: number;
   _capeWhipZ: number;
+  _wingFlareBlend: number;
 }
 
 function makeJoint(name: string, x = 0, y = 0, z = 0): THREE.Group {
@@ -1321,6 +1427,17 @@ function createSculptRig(
   const wristL = makeJoint('wristL', 0, -4.2 * PU, 0);
   forearmL.add(wristL);
 
+  // Sculpted kite-buckler shield mounted cleanly on the outer face of forearmL (visible only during guard/parry)
+  const parryBuckler = makeJoint('parryBuckler', 2.10 * PU, -2.30 * PU, 0.25 * PU);
+  parryBuckler.rotation.set(0, Math.PI / 2, 0, 'YXZ');
+  parryBuckler.visible = false;
+  const bucklerPlateMesh = makeBodyMesh('parryBuckler_plate', geos.bucklerPlate, bodyMat, light);
+  const bucklerRimMesh = new THREE.Mesh(geos.bucklerRim, emissiveMat);
+  bucklerRimMesh.name = 'parryBuckler_rim';
+  bucklerRimMesh.frustumCulled = false;
+  parryBuckler.add(bucklerPlateMesh, bucklerRimMesh);
+  forearmL.add(parryBuckler);
+
   // 3-segment velocity-reactive Hero Mantle / Cloak
   const capeRoot = makeJoint('capeRoot', 0, 5.85 * PU, -2.70 * PU);
   chest.add(capeRoot);
@@ -1430,7 +1547,7 @@ function createSculptRig(
   bootR.add(armorMounts.bootR.group);
   bootL.add(armorMounts.bootL.group);
 
-  return {
+  const rigObj: PlayerSculptRig = {
     slot: -1,
     used: false,
     root,
@@ -1454,6 +1571,8 @@ function createSculptRig(
     elbowL,
     forearmL,
     wristL,
+    parryBuckler,
+    bucklerGlow: 0,
     capeRoot,
     capeSeg1,
     capeSeg2,
@@ -1494,7 +1613,17 @@ function createSculptRig(
     _yawVel: 0,
     _capeWhipX: 0.16,
     _capeWhipZ: 0,
+    _wingFlareBlend: 0,
   };
+
+  bucklerRimMesh.onBeforeRender = (_r, _s, _c, _g, material) => {
+    const sm = material as THREE.ShaderMaterial;
+    sm.uniforms.uObj.value.copy(light);
+    sm.uniforms.uGain.value = clamp(rigObj.bucklerGlow, 0, 1.65);
+    sm.uniformsNeedUpdate = true;
+  };
+
+  return rigObj;
 }
 
 const ARMOR_SLOT_KEYS: readonly ArmorSlotKey[] = [
@@ -1536,8 +1665,8 @@ function applyArmorSlot(mount: ArmorSlotMount, piece: SculptedArmorPiece | null,
 
 function slashTrailPalette(held: string, mantle: MantleStyle): { core: RGB; rim: RGB } {
   if (held) {
-    const d = item(held);
-    if (d.tier !== undefined && TIERS[d.tier]) {
+    const d = ITEMS.get(held);
+    if (d && d.tier !== undefined && TIERS[d.tier]) {
       const hex = TIERS[d.tier].color;
       const r = ((hex >> 16) & 255) / 255;
       const g = ((hex >> 8) & 255) / 255;
@@ -1568,6 +1697,7 @@ function slashTrailPalette(held: string, mantle: MantleStyle): { core: RGB; rim:
 const P = {
   walk: 0, amp: 0, sprint: 0,
   swingA: 0, swingB: 0, atkWind: 0, atkStrike: 0, atkFade: 0, isAtk: 0, isSwinging: false,
+  isHeavy: 0, heavyStrike: 0, heavyFade: 0, guardK: 0,
   use: 0, crouch: 0, headX: 0, headY: 0, idle: 0,
   fly: 0, glide: 0, away: 0, stance: 0,
   pelvisDrop: 0, pelvisRx: 0, pelvisRy: 0, pelvisRz: 0,
@@ -1659,6 +1789,9 @@ export class PlayerRender {
     for (const r of this.rigs) {
       if (!r.used) {
         if (r.root.visible) r.root.visible = false;
+        r.parryBuckler.visible = false;
+        r.bucklerGlow = 0;
+        r._wingFlareBlend = 0;
         r.slashTrail.clear();
         r._hasTime = false;
       }
@@ -1749,6 +1882,9 @@ export class PlayerRender {
       rig._yawVel = 0;
       rig._capeWhipX = 0.16;
       rig._capeWhipZ = 0;
+      rig._wingFlareBlend = 0;
+      rig.parryBuckler.visible = false;
+      rig.bucklerGlow = 0;
       rig.slashTrail.clear();
     }
     rig.used = true;
@@ -1794,6 +1930,8 @@ export class PlayerRender {
       this.bodyGeos.kneeCap.dispose();
       this.bodyGeos.shin.dispose();
       this.bodyGeos.boot.dispose();
+      this.bodyGeos.bucklerPlate.dispose();
+      this.bodyGeos.bucklerRim.dispose();
       this.bodyGeos.empty.dispose();
       this.bodyGeos = null;
     }
@@ -1837,9 +1975,22 @@ export class PlayerRender {
       mRot.makeRotationZ(k * k * Math.PI / 2); mRot.setPosition(0.3 * (Math.cos(k * k * Math.PI / 2) - 1), 0.3 * Math.sin(k * k * Math.PI / 2), 0); mBase.multiply(mRot);
     }
 
-    // Combat swing (anticipation -> explosive snap -> weighted follow-through & recovery) vs rhythmic digging loop
-    const isAttack = v.swing > 0;
-    const isDig = !isAttack && !!(f & PF_DIG);
+    // Combat swing (anticipation -> explosive snap -> weighted follow-through & recovery), Heavy-Art cleave, parry-guard & weapon poise
+    const heavyU = v.heavyArt > 0
+      ? clamp(v.heavyArt, 0, 1)
+      : (v.heavyArtT > 0 ? clamp(1 - v.heavyArtT / HEAVY_ART_T, 0, 1) : -1);
+    const isHeavy = heavyU >= 0 && alive > 0 && lie <= 0;
+    const hCurve = isHeavy ? strikeSnapCurve(heavyU, 0.36, 0.66, 0.22) : null;
+    const hFade = isHeavy ? (heavyU > 0.78 ? 1 - smoothstep(0.78, 1.0, heavyU) : 1) : 0;
+    const hS = hCurve ? clamp(hCurve.strike, 0, 1.24) : 0;
+    const hWind = hCurve ? hCurve.windup : 0;
+    const hBlend = isHeavy ? hFade * clamp(Math.max(hWind, hS), 0, 1) : 0;
+
+    const guardK = alive * (1 - lie) * clamp(Math.max(v.guard, v.parryImpact > 0.02 ? 1 : 0), 0, 1);
+    const pImp = alive * (1 - lie) * clamp(v.parryImpact, 0, 1);
+
+    const isAttack = !isHeavy && v.swing > 0;
+    const isDig = !isHeavy && !isAttack && !!(f & PF_DIG);
     const swAtk = isAttack ? clamp(1 - v.swing / SWING_T, 0, 1) : -1;
     const swDig = isDig ? (time * 4.2) % 1 : -1;
     const atkCurve = isAttack ? strikeSnapCurve(swAtk, 0.24, 0.58, 0.15) : null;
@@ -1849,9 +2000,17 @@ export class PlayerRender {
     P.atkWind = atkCurve ? atkCurve.windup : 0;
     P.atkStrike = atkCurve ? atkCurve.strike : 0;
     P.atkFade = atkFade;
-    P.isSwinging = !!(atkCurve?.isSwinging && alive);
+    P.isHeavy = isHeavy ? 1 : 0;
+    P.heavyStrike = hS;
+    P.heavyFade = hFade;
+    P.guardK = guardK;
+    P.isSwinging = isHeavy ? !!(hCurve?.isSwinging && alive) : !!(atkCurve?.isSwinging && alive);
     P.swingA = isDig ? Math.sin(swDig * Math.PI) : (isAttack ? Math.sin(swAtk * Math.PI) : 0);
     P.swingB = isDig ? Math.sin(swDig * Math.PI * 2) * 0.5 : (isAttack ? Math.sin(swAtk * Math.PI * 2) * 0.5 : 0);
+
+    const wClass = weaponClassOf(held);
+    const drawK = wClass === 'bow' ? clamp(Math.max(v.bowDraw, (f & PF_USING) ? 1 : 0), 0, 1) : 0;
+    const useArm = wClass === 'bow' ? 0 : (f & PF_USING ? 1 : 0);
 
     P.use = f & PF_USING ? 1 : 0;
     P.amp = lie > 0 || !alive ? 0 : Math.min(0.8, v.moving * 0.14) * (f & PF_SNEAK ? 0.6 : 1);
@@ -1868,6 +2027,11 @@ export class PlayerRender {
     const runBlend = clamp(P.amp * 1.75, 0, 1) * (1 - air);
     const stance = clamp(1 - P.amp * 3.5, 0, 1) * (1 - air) * (1 - lie) * alive;
     P.stance = stance;
+    const combatSuppress = clamp(Math.max(P.isAtk ? atkFade : 0, hBlend, guardK), 0, 1);
+    const poiseW = stance * (1 - combatSuppress);
+    const bowUpperW = wClass === 'bow'
+      ? Math.max(poiseW, drawK * alive * (1 - lie) * (1 - air) * (1 - combatSuppress))
+      : 0;
     const breath = Math.sin(P.idle * 1.85);
     const atkS = clamp(P.atkStrike, 0, 1.15);
 
@@ -1897,10 +2061,6 @@ export class PlayerRender {
     P.legARy = -0.05 * stance;
     P.legARz = -0.048 * stance - P.glide * 0.05;
     P.kneeARx = 0.16 * stance + walkKneeA + P.glide * 0.64 + flyOnly * 0.46 + (P.isAtk ? P.atkWind * 0.16 * atkFade : 0);
-    P.ankleARx = -(P.legARx + P.kneeARx) * 0.85 * stance
-      + (toeOffA + heelStrikeA) * runBlend
-      + P.glide * 0.48
-      + flyOnly * 0.42;
 
     // Left leg (hipL -> kneeL -> ankleL, +X side)
     const phB = P.walk + Math.PI;
@@ -1915,10 +2075,6 @@ export class PlayerRender {
     P.legBRy = 0.08 * stance;
     P.legBRz = 0.048 * stance + P.glide * 0.05;
     P.kneeBRx = 0.21 * stance + walkKneeB + P.glide * 0.94 + flyOnly * 0.82 + (P.isAtk ? P.atkWind * 0.20 * atkFade : 0);
-    P.ankleBRx = -(P.legBRx + P.kneeBRx) * 0.85 * stance
-      + (toeOffB + heelStrikeB) * runBlend
-      + P.glide * 0.54
-      + flyOnly * 0.46;
 
     // ---- Articulated Torso (independent spine + chest bend, counter-coil & kinetic whip) ----
     const atkSpineRy = P.isAtk
@@ -1955,14 +2111,6 @@ export class PlayerRender {
     P.chestRz = -Math.cos(P.walk) * P.amp * 0.022 * (1 - air)
       + (P.isAtk ? -0.065 * clamp(P.atkStrike, 0, 1) * atkFade : 0);
 
-    P.bodyRx = P.spineRx + P.chestRx;
-    P.bodyRy = P.spineRy + P.chestRy;
-    P.bodyRz = P.spineRz + P.chestRz;
-
-    // Head look compensates smoothly for idle/glide torso orientation so gaze stays on target
-    P.headX = lie > 0 ? 0 : clamp(-pitch, -1.2, 1.2) - crouch * 0.45 + P.away * 0.55 - P.glide * 0.52 - flyOnly * 0.18;
-    P.headY = lie > 0 ? 0 : clamp(wrap(look - by) - (P.pelvisRy + P.bodyRy) * 0.65, -1.1, 1.1);
-
     // ---- Articulated Arms (shoulder -> elbow -> wrist kinetic whip) ----
     const walkArmA = -Math.sin(P.walk) * P.amp * 1.05 * (1 - air);
     const atkArmRx = P.isAtk
@@ -1974,33 +2122,36 @@ export class PlayerRender {
     const atkArmRz = P.isAtk
       ? lerp(-0.36 * P.atkWind, 0.30, atkS) * atkFade
       : (-P.swingB * 0.40);
-    const idleArmMask = (1 - P.use) * (1 - P.swingA) * (1 - P.isAtk);
+    const idleArmMask = (1 - useArm) * (1 - P.swingA) * (1 - P.isAtk) * (1 - P.isHeavy);
+    const idleSwayR = Math.sin(P.idle * 1.1) * 0.03 * (1 - P.away);
+    const idleSwayZ = Math.sin(P.idle * 0.9) * 0.025;
+    const idleSwayL = Math.sin(P.idle * 1.1 + 1) * 0.03 * (1 - P.away);
 
     P.shRRx = walkArmA
       + atkArmRx
-      - P.use * 1.32
+      - useArm * 1.32
       - 0.10 * stance * idleArmMask
       + P.glide * 0.46
       + flyOnly * (0.16 + P.amp * 0.22)
-      + Math.sin(P.idle * 1.1) * 0.03 * (1 - P.away);
-    P.shRRy = atkArmRy + P.use * 0.26 - 0.06 * stance * idleArmMask;
+      + idleSwayR;
+    P.shRRy = atkArmRy + useArm * 0.26 - 0.06 * stance * idleArmMask;
     P.shRRz = -0.10 * stance * (1 - P.isAtk)
       - 0.05 * (1 - stance) * (1 - P.isAtk)
       + atkArmRz
       - P.glide * 0.46
       - flyOnly * (0.28 + P.amp * 0.12)
-      + Math.sin(P.idle * 0.9) * 0.025;
+      + idleSwayZ;
 
     const pumpA = Math.max(0, -Math.sin(P.walk)) * P.amp * (0.78 + P.sprint * 0.36) * (1 - air);
     const atkElbA = P.isAtk
       ? lerp(-0.82 * P.atkWind, -0.22, atkS) * atkFade
       : (-P.swingA * 0.36);
-    const idleElbMask = (1 - P.use) * (1 - P.swingA) * (1 - P.isAtk);
+    const idleElbMask = (1 - useArm) * (1 - P.swingA) * (1 - P.isAtk) * (1 - P.isHeavy);
     P.elRRx = -0.12
       - 0.20 * stance * idleElbMask
       - pumpA
       + atkElbA
-      - P.use * 1.06
+      - useArm * 1.06
       - P.glide * 0.28
       - flyOnly * 0.26;
     P.wrRRx = -0.06 * stance * idleElbMask
@@ -2016,14 +2167,14 @@ export class PlayerRender {
       - 0.12 * stance * (1 - P.isAtk)
       + P.glide * 0.46
       + flyOnly * (0.12 + P.amp * 0.22)
-      + Math.sin(P.idle * 1.1 + 1) * 0.03 * (1 - P.away);
+      + idleSwayL;
     P.shLRy = 0.08 * stance + (P.isAtk ? -0.24 * clamp(P.atkStrike, 0, 1) * atkFade : 0);
     P.shLRz = 0.11 * stance
       + 0.06 * (1 - stance)
       + P.glide * 0.46
       + flyOnly * (0.30 + P.amp * 0.12)
       + (P.isAtk ? 0.20 * clamp(P.atkStrike, 0, 1) * atkFade : 0)
-      - Math.sin(P.idle * 0.9) * 0.025;
+      - idleSwayZ;
 
     const pumpB = Math.max(0, Math.sin(P.walk)) * P.amp * (0.78 + P.sprint * 0.36) * (1 - air);
     const atkElbB = P.isAtk
@@ -2036,6 +2187,199 @@ export class PlayerRender {
       - P.glide * 0.28
       - flyOnly * 0.30;
     P.wrLRx = -0.04 * stance;
+
+    // ---- Athletic Weapon-Class Poise (distinct coiled combat stances per weapon archetype) ----
+    if (poiseW > 1e-4 || bowUpperW > 1e-4) {
+      switch (wClass) {
+        case 'blade':
+          P.pelvisRy = lerp(P.pelvisRy, 0.14, poiseW);
+          P.spineRy = lerp(P.spineRy, 0.08, poiseW);
+          P.chestRy = lerp(P.chestRy, 0.10, poiseW);
+          P.kneeARx = lerp(P.kneeARx, 0.18, poiseW);
+          P.kneeBRx = lerp(P.kneeBRx, 0.23, poiseW);
+          P.shRRx = lerp(P.shRRx, -0.34 + idleSwayR, poiseW);
+          P.shRRz = lerp(P.shRRz, -0.14 + idleSwayZ, poiseW);
+          P.elRRx = lerp(P.elRRx, -0.46, poiseW);
+          P.wrRRx = lerp(P.wrRRx, -0.14, poiseW);
+          P.shLRx = lerp(P.shLRx, -0.28 + idleSwayL, poiseW);
+          P.elLRx = lerp(P.elLRx, -0.44, poiseW);
+          break;
+        case 'greatsword':
+          P.pelvisDrop -= 0.026 * poiseW;
+          P.legARz = lerp(P.legARz, -0.09, poiseW);
+          P.legBRz = lerp(P.legBRz, 0.09, poiseW);
+          P.kneeARx = lerp(P.kneeARx, 0.26, poiseW);
+          P.kneeBRx = lerp(P.kneeBRx, 0.31, poiseW);
+          P.pelvisRy = lerp(P.pelvisRy, 0.24, poiseW);
+          P.spineRy = lerp(P.spineRy, 0.12, poiseW);
+          P.chestRy = lerp(P.chestRy, 0.18, poiseW);
+          P.shRRx = lerp(P.shRRx, -0.68 + idleSwayR * 0.6, poiseW);
+          P.shRRz = lerp(P.shRRz, -0.24 + idleSwayZ * 0.5, poiseW);
+          P.elRRx = lerp(P.elRRx, -0.78, poiseW);
+          P.wrRRx = lerp(P.wrRRx, -0.18, poiseW);
+          P.shLRx = lerp(P.shLRx, -0.58 + idleSwayL * 0.6, poiseW);
+          P.shLRy = lerp(P.shLRy, -0.42, poiseW);
+          P.shLRz = lerp(P.shLRz, -0.18, poiseW);
+          P.elLRx = lerp(P.elLRx, -0.66, poiseW);
+          break;
+        case 'bow': {
+          const bw = bowUpperW;
+          P.pelvisRy = lerp(P.pelvisRy, lerp(-0.42, -0.56, drawK), bw);
+          P.spineRy = lerp(P.spineRy, lerp(-0.18, -0.22, drawK), bw);
+          P.chestRy = lerp(P.chestRy, lerp(-0.28, -0.36, drawK), bw);
+          P.legARx = lerp(P.legARx, 0.16, poiseW);
+          P.legBRx = lerp(P.legBRx, -0.22, poiseW);
+          P.kneeARx = lerp(P.kneeARx, 0.20 + drawK * 0.06, poiseW);
+          P.kneeBRx = lerp(P.kneeBRx, 0.24 + drawK * 0.06, poiseW);
+          P.shLRx = lerp(P.shLRx, lerp(-0.78, -1.34, drawK), bw);
+          P.shLRy = lerp(P.shLRy, lerp(0.24, 0.34, drawK), bw);
+          P.shLRz = lerp(P.shLRz, lerp(0.10, 0.12, drawK), bw);
+          P.elLRx = lerp(P.elLRx, lerp(-0.34, -0.14, drawK), bw);
+          P.shRRx = lerp(P.shRRx, lerp(-0.64, -1.38, drawK), bw);
+          P.shRRy = lerp(P.shRRy, lerp(-0.26, -0.54, drawK), bw);
+          P.shRRz = lerp(P.shRRz, lerp(-0.18, -0.42, drawK), bw);
+          P.elRRx = lerp(P.elRRx, lerp(-0.74, -1.32, drawK), bw);
+          break;
+        }
+        case 'staff':
+          P.pelvisRy = lerp(P.pelvisRy, -0.16, poiseW);
+          P.spineRy = lerp(P.spineRy, -0.06, poiseW);
+          P.chestRy = lerp(P.chestRy, -0.12, poiseW);
+          P.shRRx = lerp(P.shRRx, -0.86 + idleSwayR * 0.7, poiseW);
+          P.shRRz = lerp(P.shRRz, -0.16 + idleSwayZ * 0.6, poiseW);
+          P.elRRx = lerp(P.elRRx, -0.60, poiseW);
+          P.wrRRx = lerp(P.wrRRx, 0.26, poiseW);
+          P.shLRx = lerp(P.shLRx, -0.64 + Math.sin(P.idle * 2.1) * 0.06, poiseW);
+          P.shLRy = lerp(P.shLRy, -0.24, poiseW);
+          P.shLRz = lerp(P.shLRz, 0.22, poiseW);
+          P.elLRx = lerp(P.elLRx, -0.84, poiseW);
+          break;
+        case 'polearm':
+          P.pelvisDrop -= 0.032 * poiseW;
+          P.kneeARx = lerp(P.kneeARx, 0.28, poiseW);
+          P.kneeBRx = lerp(P.kneeBRx, 0.34, poiseW);
+          P.legARx = lerp(P.legARx, 0.18, poiseW);
+          P.legBRx = lerp(P.legBRx, -0.24, poiseW);
+          P.legARz = lerp(P.legARz, -0.08, poiseW);
+          P.legBRz = lerp(P.legBRz, 0.08, poiseW);
+          P.pelvisRy = lerp(P.pelvisRy, 0.30, poiseW);
+          P.spineRy = lerp(P.spineRy, 0.14, poiseW);
+          P.chestRy = lerp(P.chestRy, 0.20, poiseW);
+          P.shRRx = lerp(P.shRRx, 0.24 + idleSwayR * 0.5, poiseW);
+          P.shRRz = lerp(P.shRRz, -0.24, poiseW);
+          P.elRRx = lerp(P.elRRx, -0.86, poiseW);
+          P.wrRRx = lerp(P.wrRRx, 0.14, poiseW);
+          P.shLRx = lerp(P.shLRx, -0.94 + idleSwayL * 0.5, poiseW);
+          P.shLRy = lerp(P.shLRy, -0.36, poiseW);
+          P.shLRz = lerp(P.shLRz, -0.12, poiseW);
+          P.elLRx = lerp(P.elLRx, -0.58, poiseW);
+          break;
+        default:
+          break;
+      }
+    }
+
+    // ---- Active Parry-Guard & Shield-Deflect Brace + Impact Recoil / Counter-Deflect Snap ----
+    if (guardK > 0.01) {
+      const guardGround = guardK * (1 - air);
+      P.pelvisDrop -= 0.068 * guardGround;
+      P.kneeARx += 0.28 * guardGround;
+      P.kneeBRx += 0.34 * guardGround;
+      P.legARx += 0.14 * guardGround;
+      P.legBRx -= 0.20 * guardGround;
+      P.legARz -= 0.04 * guardGround;
+      P.legBRz += 0.04 * guardGround;
+
+      P.pelvisRy -= 0.30 * guardK;
+      P.spineRy -= 0.18 * guardK;
+      P.chestRy -= 0.28 * guardK;
+      P.spineRx += 0.12 * guardK;
+      P.chestRx += 0.14 * guardK;
+
+      P.shLRx = lerp(P.shLRx, -1.18, guardK);
+      P.shLRy = lerp(P.shLRy, -0.58, guardK);
+      P.shLRz = lerp(P.shLRz, -0.22, guardK);
+      P.elLRx = lerp(P.elLRx, -1.24, guardK);
+      P.wrLRx = lerp(P.wrLRx, 0.22, guardK);
+
+      P.shRRx = lerp(P.shRRx, -0.58, guardK);
+      P.shRRy = lerp(P.shRRy, -0.24, guardK);
+      P.shRRz = lerp(P.shRRz, -0.34, guardK);
+      P.elRRx = lerp(P.elRRx, -0.92, guardK);
+      P.wrRRx = lerp(P.wrRRx, -0.14, guardK);
+    }
+
+    if (pImp > 0.02) {
+      if (pImp >= 0.55) {
+        const recoil = (pImp - 0.55) / 0.45;
+        P.chestRx -= 0.26 * recoil;
+        P.chestRy += 0.34 * recoil;
+        P.shLRx += 0.30 * recoil;
+        P.elLRx -= 0.18 * recoil;
+        P.pelvisDrop -= 0.032 * recoil * (1 - air);
+      } else {
+        const deflect = Math.sin((pImp / 0.55) * Math.PI);
+        P.chestRx += 0.24 * deflect;
+        P.chestRy -= 0.42 * deflect;
+        P.shLRx -= 0.36 * deflect;
+        P.shLRz += 0.58 * deflect;
+        P.elLRx += 0.44 * deflect;
+      }
+    }
+
+    // ---- Heavy-Art Windup -> Explosive Strike -> Overshoot -> Weighted Follow-Through ----
+    if (isHeavy && hBlend > 1e-4) {
+      const hGround = 1 - air;
+      const hS01 = clamp(hS, 0, 1);
+      P.pelvisDrop += (-0.095 * hWind * (1 - hS01 * 0.42) - 0.042 * hS01) * hFade * hGround;
+      P.kneeARx += (0.34 * hWind * (1 - hS01 * 0.35) + 0.14 * hS01) * hFade * hGround;
+      P.kneeBRx += (0.40 * hWind * (1 - hS01 * 0.25) + 0.18 * hS01) * hFade * hGround;
+      P.legARx += lerp(0.18 * hWind, -0.24, hS) * hFade * hGround;
+      P.legBRx += lerp(-0.22 * hWind, 0.28, hS) * hFade * hGround;
+
+      P.pelvisRy = lerp(P.pelvisRy, lerp(0.44, -0.56, hS), hBlend);
+      P.spineRy = lerp(P.spineRy, lerp(0.34, -0.42, hS), hBlend);
+      P.chestRy = lerp(P.chestRy, lerp(0.46, -0.64, hS), hBlend);
+      const heavyPitch = lerp(-0.22 * hWind, 0.36, hS) * hFade;
+      P.spineRx += heavyPitch * 0.44;
+      P.chestRx += heavyPitch * 0.56;
+      P.spineRz += -0.10 * hS * hFade;
+      P.chestRz += -0.14 * hS * hFade;
+
+      P.shRRx = lerp(P.shRRx, lerp(-2.68, 0.42, hS), hBlend);
+      P.shRRy = lerp(P.shRRy, lerp(-0.34, 0.86, hS), hBlend);
+      P.shRRz = lerp(P.shRRz, lerp(-0.44, 0.42, hS), hBlend);
+      P.elRRx = lerp(P.elRRx, lerp(-1.16, -0.18, hS), hBlend);
+      P.wrRRx = lerp(P.wrRRx, lerp(-0.48, 0.62, hS), hBlend);
+      P.wrRRz = lerp(P.wrRRz, lerp(-0.26, 0.34, hS), hBlend);
+
+      // Off-hand drives forward during coil and whips back for counterbalance on strike
+      P.shLRx = lerp(P.shLRx, lerp(-0.92, 0.78, hS), hBlend);
+      P.shLRy = lerp(P.shLRy, lerp(-0.32, -0.42, hS), hBlend);
+      P.shLRz = lerp(P.shLRz, lerp(-0.14, 0.52, hS), hBlend);
+      P.elLRx = lerp(P.elLRx, lerp(-0.88, -0.36, hS), hBlend);
+    }
+
+    // Counter-plant grounded ankles after all stance/guard/Heavy-Art leg angles are finalized
+    const plantK = clamp(Math.max(stance, guardK, hBlend), 0, 1) * (1 - air) * (1 - lie) * alive;
+    P.ankleARx = -(P.legARx + P.kneeARx) * 0.85 * plantK
+      + (toeOffA + heelStrikeA) * runBlend
+      + P.glide * 0.48
+      + flyOnly * 0.42;
+    P.ankleBRx = -(P.legBRx + P.kneeBRx) * 0.85 * plantK
+      + (toeOffB + heelStrikeB) * runBlend
+      + P.glide * 0.54
+      + flyOnly * 0.46;
+
+    // Finalize combined torso angles & gaze-stabilized head tracking
+    P.bodyRx = P.spineRx + P.chestRx;
+    P.bodyRy = P.spineRy + P.chestRy;
+    P.bodyRz = P.spineRz + P.chestRz;
+
+    const gazeLock = clamp(Math.max(guardK, bowUpperW), 0, 1);
+    const headYawComp = lerp(0.65, 0.96, gazeLock);
+    P.headX = lie > 0 ? 0 : clamp(-pitch, -1.2, 1.2) - crouch * 0.45 + P.away * 0.55 - P.glide * 0.52 - flyOnly * 0.18 - guardK * 0.16;
+    P.headY = lie > 0 ? 0 : clamp(wrap(look - by) - (P.pelvisRy + P.bodyRy) * headYawComp, -1.25, 1.25);
 
     // Build pelvis world transform and pelvis-relative base matrix for BoxBatch compatibility
     mPart.makeTranslation(0, HIP + P.pelvisDrop, 0);
@@ -2264,12 +2608,22 @@ export class PlayerRender {
       sculpt.elbowR.rotation.set(P.elRRx, 0, 0, 'YXZ');
       sculpt.wristR.rotation.set(P.wrRRx, 0, P.wrRRz, 'YXZ');
 
-      // Left arm: shoulderL -> pauldronMountL / upperArmL -> elbowL -> forearmL -> wristL
+      // Left arm: shoulderL -> pauldronMountL / upperArmL -> elbowL -> forearmL -> wristL (+ sculpted parryBuckler)
       sculpt.shoulderL.rotation.set(P.shLRx, P.shLRy, P.shLRz, 'YXZ');
       const liftL = clamp(-P.shLRx * 0.20 + Math.max(0, P.shLRz) * 0.28, -0.06, 0.40);
       sculpt.pauldronMountL.rotation.set(-P.shLRx * 0.14, 0, liftL * 0.36, 'YXZ');
       sculpt.elbowL.rotation.set(P.elLRx, 0, 0, 'YXZ');
       sculpt.wristL.rotation.set(P.wrLRx, 0, 0, 'YXZ');
+
+      const showBuckler = guardK > 0.08 || pImp > 0.05;
+      sculpt.parryBuckler.visible = showBuckler;
+      if (showBuckler) {
+        const bScale = 0.88 + 0.12 * clamp(guardK + pImp * 0.45, 0, 1);
+        sculpt.parryBuckler.scale.setScalar(bScale);
+        sculpt.bucklerGlow = clamp(1.18 + guardK * 0.18 + pImp * 0.29, 0, 1.65);
+      } else {
+        sculpt.bucklerGlow = 0;
+      }
 
       // Right leg: hipR -> thighR -> kneeR (kneeCapR at half angle) -> shinR -> ankleR -> bootR
       sculpt.hipR.rotation.set(P.legARx, P.legARy, P.legARz, 'YXZ');
@@ -2284,7 +2638,11 @@ export class PlayerRender {
       sculpt.ankleL.rotation.set(P.ankleBRx, 0, 0, 'YXZ');
 
       // 3-segment velocity-reactive Hero Mantle / Cloak with traveling sine waves & angular-velocity sway
-      const atkWhip = P.isAtk ? clamp(P.atkStrike, 0, 1.15) * 0.42 * atkFade : P.swingA * 0.16;
+      const heavyWhip = P.isHeavy ? clamp(P.heavyStrike, 0, 1.0) * 0.78 * P.heavyFade : 0;
+      const atkWhip = Math.max(
+        P.isAtk ? clamp(P.atkStrike, 0, 1.15) * 0.42 * atkFade : P.swingA * 0.16,
+        heavyWhip,
+      );
       const targetWhipX = clamp(
         0.14
         + P.amp * (0.68 + P.sprint * 0.28) * (1 - air)
@@ -2293,14 +2651,14 @@ export class PlayerRender {
         + atkWhip
         + Math.abs(sculpt._yawVel) * 0.06,
         0.08,
-        1.32,
+        1.48,
       );
       const targetWhipZ = clamp(
-        -sculpt._yawVel * 0.10
-        - (P.chestRy + P.pelvisRy) * 0.22
+        -sculpt._yawVel * 0.12
+        - (P.chestRy + P.spineRy + P.pelvisRy) * (P.isHeavy ? 0.42 : 0.24)
         + Math.sin(P.walk) * P.amp * 0.08 * (1 - air),
-        -0.55,
-        0.55,
+        -0.78,
+        0.78,
       );
       const kCape = dt > 0 ? 1 - Math.exp(-9.0 * dt) : 1;
       sculpt._capeWhipX = lerp(sculpt._capeWhipX, targetWhipX, kCape);
@@ -2332,6 +2690,23 @@ export class PlayerRender {
           sculpt.wingAnchor.visible = true;
           const vy = (v.y - v.py) * 60;
           const bank = clamp(sculpt._yawVel * 0.28, -1, 1);
+          const isAirborne = P.glide > 0 || P.fly > 0 || !(f & PF_GROUND) || Math.abs(vy) > 0.6 || v.fallV > 0.8;
+
+          let targetFlare: number;
+          if (v.wingFlare >= 0) {
+            targetFlare = clamp(v.wingFlare, 0, 1);
+          } else if (P.glide || P.fly) {
+            targetFlare = 1.0;
+          } else if (!(f & PF_GROUND) || isAirborne) {
+            targetFlare = 0.90;
+          } else {
+            targetFlare = clamp(P.sprint * 0.22 + P.amp * 0.10, 0, 0.24);
+          }
+
+          sculpt._wingFlareBlend = dt > 0
+            ? lerp(sculpt._wingFlareBlend, targetFlare, 1 - Math.exp(-8.5 * dt))
+            : targetFlare;
+
           let mode: WingFlightMode = 'idle';
           if (P.glide) {
             if (vy > 0.35) mode = 'flap';
@@ -2342,6 +2717,10 @@ export class PlayerRender {
           } else if (!(f & PF_GROUND) && (v.fallV > 7.5 || vy < -8.5)) {
             mode = 'dive';
           }
+          if (targetFlare >= 0.75 && mode === 'idle') {
+            mode = vy < -5.5 ? 'dive' : (vy > 0.35 || !(f & PF_GROUND) ? 'flap' : 'glide');
+          }
+
           sculpt.wingRig.update(dt > 0 ? dt : 1 / 60, P.idle, {
             mode,
             speed: v.moving,
@@ -2352,9 +2731,23 @@ export class PlayerRender {
             blockLight: blk,
             hurtFlash: flash,
           });
+
+          // Smooth grounded wing fold vs airborne flare modulation
+          const flareK = clamp(sculpt._wingFlareBlend, 0, 1);
+          const foldK = 1 - flareK;
+          sculpt.wingRig.shoulderL.rotation.y += 0.42 * foldK - 0.22 * flareK;
+          sculpt.wingRig.shoulderR.rotation.y += -0.42 * foldK + 0.22 * flareK;
+          sculpt.wingRig.shoulderL.rotation.z += -0.22 * foldK + 0.18 * flareK;
+          sculpt.wingRig.shoulderR.rotation.z += 0.22 * foldK - 0.18 * flareK;
+          sculpt.wingRig.elbowL.rotation.y += 0.34 * foldK;
+          sculpt.wingRig.elbowR.rotation.y -= 0.34 * foldK;
+
+          sculpt.wingAnchor.userData.wingFlare = sculpt._wingFlareBlend;
         }
       } else {
         sculpt.wingAnchor.visible = false;
+        sculpt._wingFlareBlend = 0;
+        sculpt.wingAnchor.userData.wingFlare = 0;
       }
 
       // Recompute full nested world matrices so weaponMount & trail anchors are exact this frame
@@ -2386,7 +2779,7 @@ export class PlayerRender {
     }
     if (h.key !== key) { h.key = key; h.mesh.geometry = this.items.get(key); }
     h.used = true; h.mesh.visible = true;
-    const d = item(key), cube = this.items.isCube(key), tool = !!d.tool || !!d.weapon;
+    const d = ITEMS.get(key), cube = this.items.isCube(key), tool = !!d?.tool || !!d?.weapon;
     if (fromWeaponMount) {
       mTmp.identity();
     } else {
