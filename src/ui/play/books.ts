@@ -60,6 +60,7 @@ import type { HorizonSpreadView } from '../kit/screens/books/horizon';
 import type { VanguardSpreadView } from '../kit/screens/books/vanguard';
 import type { ZenithSpreadView } from '../kit/screens/books/zenith';
 import type { DominionSpreadView } from '../kit/screens/books/dominion';
+import type { FirmamentSpreadView } from '../kit/screens/books/firmament';
 import { MILESTONE_LIST_VISIBLE } from '../kit/screens/books/milestones';
 import { TOWN_LIST_VISIBLE } from '../kit/screens/books/town';
 import { BESTIARY_DROPS_VISIBLE, BESTIARY_LIST_VISIBLE } from '../kit/screens/books/bestiary';
@@ -252,6 +253,16 @@ import {
   setSigilElementFilter,
   sigilFieldsModel,
 } from '../models/bridgesSigilsGuide';
+import {
+  astralObservatoriesModel,
+  getObservatoriesMeteorsRev,
+  getObservatoriesMeteorsState,
+  meteorBarragesModel,
+  selectAstralObservatory,
+  selectMeteorBarrage,
+  setMeteorElementFilter,
+  setObservatoryFilter,
+} from '../models/observatoriesMeteorsGuide';
 import { TREE_ICON } from './skills';
 import { tonesOf } from './pack';
 import { sitsAgreed } from './shop';
@@ -1660,6 +1671,7 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
       vanguardTab: tx('ui.books:vg_tab'),
       zenithTab: tx('ui.books:zn_tab'),
       dominionTab: tx('ui.books:dm_tab'),
+      firmamentTab: tx('ui.books:fm_tab'),
       groupLabels: {
         all: tx('ui.books:atl_g.all'),
         overworld: tx('ui.books:atl_g.overworld'),
@@ -1736,6 +1748,10 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
     },
     onDominionMode: () => {
       kept.standingMode = 'dominion';
+      bump();
+    },
+    onFirmamentMode: () => {
+      kept.standingMode = 'firmament';
       bump();
     },
     onGroup: (grp) => {
@@ -3307,6 +3323,120 @@ function buildDominionView(g: PlayGame, bump: () => void): DominionSpreadView {
   };
 }
 
+function buildFirmamentView(g: PlayGame, bump: () => void): FirmamentSpreadView {
+  const st = getObservatoriesMeteorsState();
+  const filter = st.observatoryFilter;
+  const om = astralObservatoriesModel({
+    flags: g.flags,
+    dim: g.dim,
+    filter,
+    selectedObservatoryId: st.selectedObservatoryId,
+    onFilter: (f) => {
+      setObservatoryFilter(f);
+      bump();
+    },
+    onSelectObservatory: (id) => {
+      selectAstralObservatory(id);
+      bump();
+    },
+  });
+  const mm = meteorBarragesModel({
+    flags: g.flags,
+    elementFilter: st.meteorFilter,
+    selectedMeteorId: st.selectedMeteorId,
+    onElementFilter: (el) => {
+      setMeteorElementFilter(el);
+      bump();
+    },
+    onSelectMeteor: (id) => {
+      selectMeteorBarrage(id);
+      bump();
+    },
+  });
+
+  return {
+    observatoryFilter: om.filter,
+    observatories: om.entries.map((ob) => ({
+      id: ob.id,
+      name: ob.name,
+      peakLabel: ob.peakLabel,
+      scanRadiusM: ob.scanRadiusM,
+      scanText: ob.scanText,
+      arraySummary: ob.arraySummary,
+      aligned: ob.aligned,
+      statusLabel: ob.statusLabel,
+      selected: ob.selected,
+      actionLabel: ob.actionLabel,
+      accent: ob.accent,
+    })),
+    observatoryShortTally: om.shortTally,
+    observatoryTally: om.tallyText,
+    selectedObservatoryId: om.selectedObservatoryId,
+    meteorFilter: mm.elementFilter,
+    meteors: mm.entries.map((mt) => ({
+      id: mt.id,
+      element: mt.element,
+      name: mt.name,
+      craterRadiusM: mt.craterRadiusM,
+      craterText: mt.craterText,
+      skyTag: mt.skyTag,
+      impactSummary: mt.impactSummary,
+      counterCue: mt.counterCue,
+      mastered: mt.mastered,
+      selected: mt.selected,
+      accent: mt.accent,
+    })),
+    meteorTally: mm.tallyText,
+    selectedMeteorId: mm.selectedMeteorId,
+    words: {
+      atlasTab: tx('ui.books:atl_tab'),
+      zenithTab: tx('ui.books:zn_tab'),
+      dominionTab: tx('ui.books:dm_tab'),
+      firmamentTab: tx('ui.books:fm_tab'),
+      leftTitle: tx('ui.books:fm_left_title'),
+      rightTitle: tx('ui.books:fm_right_title'),
+      observatoryFilters: {
+        all: tx('ui.books:fm_of_all'),
+        aligned: tx('ui.books:fm_of_aligned'),
+        dormant: tx('ui.books:fm_of_dormant'),
+      },
+      meteorFilters: {
+        all: tx('ui.books:fm_mf_all'),
+        solar: tx('ui.books:fm_mf_solar'),
+        frost: tx('ui.books:fm_mf_frost'),
+        storm: tx('ui.books:fm_mf_storm'),
+        void: tx('ui.books:fm_mf_void'),
+      },
+      emptyObservatory: tx('ui.books:fm_ob_empty'),
+      emptyMeteor: tx('ui.books:fm_mt_empty'),
+    },
+    onAtlasMode: () => {
+      kept.standingMode = 'atlas';
+      bump();
+    },
+    onZenithMode: () => {
+      kept.standingMode = 'zenith';
+      bump();
+    },
+    onDominionMode: () => {
+      kept.standingMode = 'dominion';
+      bump();
+    },
+    onObservatoryFilter: (f) => {
+      om.onFilter(f);
+    },
+    onSelectObservatory: (id) => {
+      om.onSelectObservatory(id);
+    },
+    onMeteorFilter: (el) => {
+      mm.onElementFilter(el);
+    },
+    onSelectMeteor: (id) => {
+      mm.onSelectMeteor(id);
+    },
+  };
+}
+
 /** Where the journal was shut, kept between openings as the book is one book. */
 const kept = {
   section: 'guide' as JournalSection, chapter: -1, step: -1,
@@ -3374,6 +3504,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
   const vanguard = buildVanguardView(g, bump);
   const zenith = buildZenithView(g, bump);
   const dominion = buildDominionView(g, bump);
+  const firmament = buildFirmamentView(g, bump);
   const loadout = buildLoadoutView(g, bump);
   const buildPresets = buildPresetsSpreadView(g, bump);
   const forgePlanner = buildForgePlannerView(g, bump);
@@ -3489,6 +3620,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
     vanguard,
     zenith,
     dominion,
+    firmament,
     crew, member: kept.member,
     crewMode: kept.crewMode,
     onCrewMode: (mode) => { kept.crewMode = mode; bump(); },
@@ -3538,7 +3670,7 @@ export function journalWindow(g: PlayGame): PlayWindow {
     build: (ui: Ui): Node => journalScreen(journalView(g, () => { local++; ui.invalidate(); }), ui),
     // distances are read to 4 m, so a walk with the book open redraws it now and then and not every frame
     closed: sendClosed((op) => g.invc.send(op), true),
-    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${getBuildPresetsRev()}|${getForgePlannerRev()}|${getCrucibleBriefingRev()}|${getShrinePortalGuideRev()}|${getMarketReliquaryRev()}|${getInfusionEchoRev()}|${getRuinsHazardsRev()}|${getChestsWardsRev()}|${getCampArtsRev()}|${getWorkshopsTethersRev()}|${getTrophiesArsenalRev()}|${getBeaconsDomainsRev()}|${getDocksWavesRev()}|${getCitadelSummonsRev()}|${getBridgesSigilsRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
+    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${getBuildPresetsRev()}|${getForgePlannerRev()}|${getCrucibleBriefingRev()}|${getShrinePortalGuideRev()}|${getMarketReliquaryRev()}|${getInfusionEchoRev()}|${getRuinsHazardsRev()}|${getChestsWardsRev()}|${getCampArtsRev()}|${getWorkshopsTethersRev()}|${getTrophiesArsenalRev()}|${getBeaconsDomainsRev()}|${getDocksWavesRev()}|${getCitadelSummonsRev()}|${getBridgesSigilsRev()}|${getObservatoriesMeteorsRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
   };
 }
 
