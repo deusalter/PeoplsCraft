@@ -969,6 +969,7 @@ export class TempestView {
     gV.rotation.z = Math.PI * 0.5;
     this.halberdGlint.add(gH, gV);
     this.halberdGlint.position.set(0, 2.20, 0.16);
+    this.halberdGlint.scale.setScalar(0.001);
     this.halberdGlint.visible = false;
 
     // World-space weapon trail markers spanning the twin-pronged Vajra halberd blade
@@ -991,12 +992,12 @@ export class TempestView {
       depthWrite: false,
       side: THREE.DoubleSide,
     }));
-    const staggerDarkRingGeo = trackGeo(new THREE.TorusGeometry(0.86, 0.065, 6, 18));
-    const staggerRuneRingGeo = trackGeo(new THREE.TorusGeometry(0.86, 0.024, 6, 24));
-    const staggerShardGeo = trackGeo(new THREE.ConeGeometry(0.085, 0.36, 4));
+    const staggerDarkRingGeo = trackGeo(new THREE.TorusGeometry(0.74, 0.056, 6, 18));
+    const staggerRuneRingGeo = trackGeo(new THREE.TorusGeometry(0.74, 0.022, 6, 24));
+    const staggerShardGeo = trackGeo(new THREE.ConeGeometry(0.068, 0.26, 4));
     this.staggerFractureHalo.name = 'staggerFractureHalo';
-    this.staggerFractureHalo.position.set(0, 0.56, 0.56);
-    this.staggerFractureHalo.rotation.x = -0.88;
+    this.staggerFractureHalo.position.set(0, 0.96, 0.44);
+    this.staggerFractureHalo.rotation.x = -1.04;
     this.staggerFractureHalo.visible = false;
     this.staggerFractureHalo.add(
       new THREE.Mesh(staggerDarkRingGeo, staggerDarkMat),
@@ -1006,9 +1007,9 @@ export class TempestView {
     for (let i = 0; i < 8; i++) {
       const ang = (i / 8) * Math.PI * 2;
       const shard = new THREE.Mesh(staggerShardGeo, this.staggerGoldMat);
-      shard.position.set(Math.cos(ang) * 0.94, Math.sin(ang) * 0.94, (i % 2 === 0 ? 0.03 : -0.03));
+      shard.position.set(Math.cos(ang) * 0.80, Math.sin(ang) * 0.80, (i % 2 === 0 ? 0.03 : -0.03));
       shard.rotation.z = ang - Math.PI * 0.5;
-      shard.scale.set(1, i % 2 === 0 ? 1.12 : 0.84, 0.72);
+      shard.scale.set(1, i % 2 === 0 ? 1.08 : 0.82, 0.72);
       this.staggerFractureShards.add(shard);
     }
     s.chest.add(this.staggerFractureHalo);
@@ -1268,55 +1269,55 @@ export class TempestView {
       const lateralTremor = Math.cos(time * 43) * 0.032;
       p.directRigRy = false;
       p.rigY = 0;
-      p.rigRx = 0.08;
+      p.rigRx = 0.04;
       p.rigRy = 0;
       p.rigRz = 0;
-      p.pelvisDrop = -0.62;
-      p.pelvisRx = 0.24;
+      p.pelvisDrop = -0.38;
+      p.pelvisRx = 0.22;
       p.pelvisRy = -0.08;
       p.pelvisRz = 0;
       p.spineRx = 0.36 + tremor;
       p.spineRy = 0;
       p.spineRz = lateralTremor;
-      p.chestRx = 0.44 + tremor * 0.85;
+      p.chestRx = 0.42 + tremor * 0.85;
       p.chestRy = -0.06;
       p.chestRz = -lateralTremor * 0.8;
-      p.headRx = 0.48 + tremor * 1.15;
+      p.headRx = 0.44 + tremor * 1.15;
       p.headRy = lateralTremor * 1.4;
       p.headRz = 0;
 
-      // Deeply bent asymmetric kneel legs
-      p.hipLRx = -0.96;
+      // Grounded asymmetric kneel legs: planted left boot & floor-kissing right knee
+      p.hipLRx = -1.44;
       p.hipLRy = 0.16;
       p.hipLRz = 0.14;
-      p.kneeLRx = 1.24;
-      p.ankleLRx = -0.28;
+      p.kneeLRx = 1.20;
+      p.ankleLRx = -0.02;
 
-      p.hipRRx = 0.32;
+      p.hipRRx = 0.24;
       p.hipRRy = -0.14;
       p.hipRRz = -0.12;
-      p.kneeRRx = 1.42;
-      p.ankleRRx = 0.56;
+      p.kneeRRx = 1.26;
+      p.ankleRRx = 0.50;
 
-      // Drooping weapon & off-hand arms with bent elbows
-      p.shRRx = 0.44 + tremor * 0.9;
-      p.shRRy = -0.14;
-      p.shRRz = -0.24;
-      p.elRRx = -0.62;
+      // Heavy Vajra Halberd splayed diagonally outward/back above the arena floor (zero floor clipping)
+      p.shRRx = 0.10 + tremor * 0.9;
+      p.shRRy = -0.30;
+      p.shRRz = -0.46;
+      p.elRRx = -0.78;
       p.elRRz = 0.10;
-      p.wrRRx = 0.26;
+      p.wrRRx = -0.06;
       p.wrRRy = 0;
       p.wrRRz = 0.08;
-      p.weaponRx = 2.48;
-      p.weaponRy = 0.06;
-      p.weaponRz = 0.14;
+      p.weaponRx = -0.72;
+      p.weaponRy = 0.16;
+      p.weaponRz = 1.54;
 
-      p.shLRx = 0.52 - tremor * 0.9;
-      p.shLRy = 0.16;
+      p.shLRx = 0.14 - tremor * 0.9;
+      p.shLRy = 0.20;
       p.shLRz = 0.28;
-      p.elLRx = -0.68;
+      p.elLRx = -0.92;
       p.elLRz = -0.14;
-      p.wrLRx = 0.18;
+      p.wrLRx = 0.10;
       p.wrLRy = 0;
       p.wrLRz = 0;
 
@@ -1736,9 +1737,9 @@ export class TempestView {
     // Stagger vulnerability golden fracture halo animation
     if (this.staggerBlend > 0.02) {
       this.staggerFractureHalo.visible = true;
-      const sPulse = 1 + Math.sin(time * 10.5) * 0.065;
-      this.staggerFractureHalo.scale.setScalar(lerp(0.62, 1.06, this.staggerBlend) * sPulse);
-      this.staggerFractureHalo.rotation.x = -0.88;
+      const sPulse = 1 + Math.sin(time * 10.5) * 0.055;
+      this.staggerFractureHalo.scale.setScalar(lerp(0.62, 1.00, this.staggerBlend) * sPulse);
+      this.staggerFractureHalo.rotation.x = -1.04;
       this.staggerFractureShards.rotation.z -= step * 3.35;
       const gPulse = 0.94 + Math.sin(time * 14) * 0.08;
       setClampedRGB(this.staggerGoldMat.color, 1.76 * gPulse, 1.36 * gPulse, 0.28 * gPulse, 1.8);
@@ -1807,6 +1808,7 @@ export class TempestView {
       this.halberdGlint.rotation.z = time * 2.8;
       this.glintMat.opacity = 0.88;
     } else {
+      this.halberdGlint.scale.setScalar(0.001);
       this.glintMat.opacity = 0;
     }
 

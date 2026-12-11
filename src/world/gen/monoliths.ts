@@ -12,6 +12,7 @@
 import { BUILD_MAX, GEN } from '../../core/constants';
 import { hash01 } from '../../core/noise';
 import { B } from '../../data/blocks';
+import { isLandmarkBlocked } from './structures';
 import type { ChunkWriter } from './types';
 
 export type MonolithKind = 'brimstone_sanctuary' | 'astral_monolith_arena';
@@ -229,6 +230,7 @@ export function monolithAtRegion(
   const innerSpan = cellBlocks - ORIGIN_MARGIN * 2;
   const x = rx * cellBlocks + ORIGIN_MARGIN + Math.floor(hash01(rx, spec.salt + 1, rz, seed) * innerSpan);
   const z = rz * cellBlocks + ORIGIN_MARGIN + Math.floor(hash01(rx, spec.salt + 2, rz, seed) * innerSpan);
+  if (isLandmarkBlocked(x, z, spec.reach, dim, seed, null, gen)) return null;
   const y = spec.minY + Math.floor(hash01(rx, spec.salt + 3, rz, seed) * (spec.maxY - spec.minY + 1));
 
   return buildPlacementMeta(kind, rx, rz, x, y, z);

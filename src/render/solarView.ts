@@ -874,6 +874,7 @@ export class SolarView {
     gV.rotation.z = Math.PI * 0.5;
     this.hammerGlint.add(gH, gV);
     this.hammerGlint.position.set(0, headCenterY, 0.56);
+    this.hammerGlint.scale.setScalar(0.001);
     this.hammerGlint.visible = false;
 
     // Live world-space WeaponTrailRibbon anchors spanning the massive crucible anvil head
@@ -895,12 +896,12 @@ export class SolarView {
       depthWrite: false,
       side: THREE.DoubleSide,
     }));
-    const staggerDarkRingGeo = trackGeo(new THREE.TorusGeometry(0.86, 0.065, 6, 18));
-    const staggerRuneRingGeo = trackGeo(new THREE.TorusGeometry(0.86, 0.024, 6, 24));
-    const staggerShardGeo = trackGeo(new THREE.ConeGeometry(0.085, 0.36, 4));
+    const staggerDarkRingGeo = trackGeo(new THREE.TorusGeometry(0.76, 0.058, 6, 18));
+    const staggerRuneRingGeo = trackGeo(new THREE.TorusGeometry(0.76, 0.022, 6, 24));
+    const staggerShardGeo = trackGeo(new THREE.ConeGeometry(0.072, 0.28, 4));
     this.staggerFractureHalo.name = 'staggerFractureHalo';
-    this.staggerFractureHalo.position.set(0, 0.70, 0.68);
-    this.staggerFractureHalo.rotation.x = -0.88;
+    this.staggerFractureHalo.position.set(0, 1.44, 0.78);
+    this.staggerFractureHalo.rotation.x = -1.04;
     this.staggerFractureHalo.visible = false;
     this.staggerFractureHalo.add(
       new THREE.Mesh(staggerDarkRingGeo, staggerDarkMat),
@@ -910,9 +911,9 @@ export class SolarView {
     for (let i = 0; i < 8; i++) {
       const ang = (i / 8) * Math.PI * 2;
       const shard = new THREE.Mesh(staggerShardGeo, this.staggerGoldMat);
-      shard.position.set(Math.cos(ang) * 0.94, Math.sin(ang) * 0.94, (i % 2 === 0 ? 0.03 : -0.03));
+      shard.position.set(Math.cos(ang) * 0.82, Math.sin(ang) * 0.82, (i % 2 === 0 ? 0.03 : -0.03));
       shard.rotation.z = ang - Math.PI * 0.5;
-      shard.scale.set(1, i % 2 === 0 ? 1.12 : 0.84, 0.72);
+      shard.scale.set(1, i % 2 === 0 ? 1.08 : 0.82, 0.72);
       this.staggerFractureShards.add(shard);
     }
     this.skel.chest.add(this.staggerFractureHalo);
@@ -1179,44 +1180,45 @@ export class SolarView {
       const lateralTremor = Math.cos(time * 43) * 0.032;
       pose = createNeutralPose();
       pose.rigY = 0;
-      pose.rigRx = 0.08;
-      pose.pelvisDrop = -0.62;
-      pose.pelvisRx = 0.24;
+      pose.rigRx = 0.04;
+      pose.pelvisDrop = -0.36;
+      pose.pelvisRx = 0.22;
       pose.pelvisRy = -0.08;
       pose.spineRx = 0.36 + tremor;
       pose.spineRz = lateralTremor;
-      pose.chestRx = 0.44 + tremor * 0.85;
+      pose.chestRx = 0.42 + tremor * 0.85;
       pose.chestRy = -0.06;
       pose.chestRz = -lateralTremor * 0.8;
-      pose.headRx = 0.48 + tremor * 1.15;
+      pose.headRx = 0.44 + tremor * 1.15;
       pose.headRy = lateralTremor * 1.4;
 
-      // Deeply bent asymmetric kneel legs
-      pose.hipLRx = -0.96;
+      // Grounded asymmetric kneel legs: planted left boot & floor-kissing right knee
+      pose.hipLRx = -1.60;
       pose.hipLRy = 0.16;
       pose.hipLRz = 0.16;
-      pose.kneeLRx = 1.24;
-      pose.ankleLRx = -0.28;
+      pose.kneeLRx = 1.36;
+      pose.ankleLRx = -0.02;
 
-      pose.hipRRx = 0.32;
+      pose.hipRRx = 0.50;
       pose.hipRRy = -0.16;
       pose.hipRRz = -0.14;
-      pose.kneeRRx = 1.42;
-      pose.ankleRRx = 0.56;
+      pose.kneeRRx = 1.18;
+      pose.ankleRRx = 0.46;
 
-      // Drooping warhammer & off-hand gauntlet with bent elbows
-      pose.shRRx = 0.44 + tremor * 0.9;
-      pose.shRRy = -0.14;
-      pose.shRRz = -0.24;
-      pose.elRRx = -0.62;
-      pose.wrRRx = 0.28;
-      pose.weaponRx = 1.32;
-      pose.weaponRz = -0.16;
+      // Colossal Crucible Warhammer splayed diagonally outward/back above the arena floor (zero floor clipping)
+      pose.shRRx = 0.12 + tremor * 0.9;
+      pose.shRRy = -0.28;
+      pose.shRRz = -0.46;
+      pose.elRRx = -0.78;
+      pose.wrRRx = -0.06;
+      pose.weaponRx = -0.72;
+      pose.weaponRy = 0.18;
+      pose.weaponRz = 1.48;
 
-      pose.shLRx = 0.52 - tremor * 0.9;
-      pose.shLRy = 0.14;
-      pose.shLRz = 0.28;
-      pose.elLRx = -0.68;
+      pose.shLRx = 0.14 - tremor * 0.9;
+      pose.shLRy = 0.18;
+      pose.shLRz = 0.30;
+      pose.elLRx = -0.92;
       pose.wrLRy = -0.14;
 
       pose.capeLift = 0.10;
@@ -1673,9 +1675,9 @@ export class SolarView {
     // Stagger vulnerability golden fracture halo animation
     if (this.staggerBlend > 0.02) {
       this.staggerFractureHalo.visible = true;
-      const sPulse = 1 + Math.sin(time * 10.5) * 0.065;
-      this.staggerFractureHalo.scale.setScalar(lerp(0.62, 1.12, this.staggerBlend) * sPulse);
-      this.staggerFractureHalo.rotation.x = -0.88;
+      const sPulse = 1 + Math.sin(time * 10.5) * 0.055;
+      this.staggerFractureHalo.scale.setScalar(lerp(0.62, 1.02, this.staggerBlend) * sPulse);
+      this.staggerFractureHalo.rotation.x = -1.04;
       this.staggerFractureShards.rotation.z -= step * 3.35;
       const gPulse = 0.94 + Math.sin(time * 14) * 0.08;
       setClampedRGB(this.staggerGoldMat.color, 1.76 * gPulse, 1.36 * gPulse, 0.28 * gPulse, 1.8);
@@ -1758,6 +1760,7 @@ export class SolarView {
       this.hammerGlint.rotation.z = time * 2.6;
       this.glintMat.opacity = 0.88;
     } else {
+      this.hammerGlint.scale.setScalar(0.001);
       this.glintMat.opacity = 0;
     }
   }

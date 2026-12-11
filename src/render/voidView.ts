@@ -1092,6 +1092,7 @@ export class VoidView {
     gV.rotation.z = Math.PI * 0.5;
     this.voidGlint.add(gH, gV);
     this.voidGlint.position.set(0, 0.22, 0.20);
+    this.voidGlint.scale.setScalar(0.001);
     this.voidGlint.visible = false;
 
     // Live world-space trail markers spanning from ricasso to colossal Night-Greatsword tip
@@ -1107,15 +1108,15 @@ export class VoidView {
 
     // ---- Golden Vulnerability Fracture Halo (posture-broken / stagger-break indicator on chest) ----
     this.staggerFractureHalo.name = 'staggerFractureHalo';
-    this.staggerFractureHalo.position.set(0, 0.60, 0.56);
-    this.staggerFractureHalo.rotation.x = -0.88;
+    this.staggerFractureHalo.position.set(0, 1.02, 0.44);
+    this.staggerFractureHalo.rotation.x = -1.04;
     this.staggerFractureHalo.visible = false;
 
-    const fractureCoreRingGeo = trackGeo(new THREE.TorusGeometry(0.86, 0.065, 6, 18));
-    const fractureRuneOuterGeo = trackGeo(new THREE.TorusGeometry(0.92, 0.022, 6, 24));
-    const fractureRuneInnerGeo = trackGeo(new THREE.TorusGeometry(0.76, 0.016, 5, 18));
-    const fractureShardGeo = trackGeo(new THREE.ConeGeometry(0.062, 0.34, 4));
-    const fractureDarkShardGeo = trackGeo(new THREE.ConeGeometry(0.046, 0.24, 4));
+    const fractureCoreRingGeo = trackGeo(new THREE.TorusGeometry(0.74, 0.056, 6, 18));
+    const fractureRuneOuterGeo = trackGeo(new THREE.TorusGeometry(0.78, 0.020, 6, 24));
+    const fractureRuneInnerGeo = trackGeo(new THREE.TorusGeometry(0.64, 0.015, 5, 18));
+    const fractureShardGeo = trackGeo(new THREE.ConeGeometry(0.056, 0.26, 4));
+    const fractureDarkShardGeo = trackGeo(new THREE.ConeGeometry(0.042, 0.20, 4));
 
     const fractureCoreRing = new THREE.Mesh(fractureCoreRingGeo, this.staggerCoreMat);
     const fractureRuneOuter = new THREE.Mesh(fractureRuneOuterGeo, this.staggerHaloMat);
@@ -1125,14 +1126,14 @@ export class VoidView {
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2;
       const shard = new THREE.Mesh(fractureShardGeo, this.staggerHaloMat);
-      shard.position.set(Math.cos(a) * 0.96, Math.sin(a) * 0.96, (i % 2 === 0 ? 0.03 : -0.03));
+      shard.position.set(Math.cos(a) * 0.82, Math.sin(a) * 0.82, (i % 2 === 0 ? 0.03 : -0.03));
       shard.rotation.z = a - Math.PI * 0.5;
       this.staggerShardGroup.add(shard);
 
       if (i % 2 === 0) {
         const darkSpur = new THREE.Mesh(fractureDarkShardGeo, this.staggerCoreMat);
         const da = a + Math.PI / 8;
-        darkSpur.position.set(Math.cos(da) * 0.84, Math.sin(da) * 0.84, 0.02);
+        darkSpur.position.set(Math.cos(da) * 0.72, Math.sin(da) * 0.72, 0.02);
         darkSpur.rotation.z = da - Math.PI * 0.5;
         this.staggerShardGroup.add(darkSpur);
       }
@@ -1853,12 +1854,12 @@ export class VoidView {
 
       p.directRigRy = false;
       p.rigY = lerp(p.rigY, 0, sk);
-      p.rigRx = lerp(p.rigRx, 0.08, sk);
+      p.rigRx = lerp(p.rigRx, 0.04, sk);
       p.rigRy = lerp(p.rigRy, 0, sk);
       p.rigRz = lerp(p.rigRz, shiver * 0.45, sk);
 
-      p.pelvisDrop = lerp(p.pelvisDrop, -0.62, sk);
-      p.pelvisRx = lerp(p.pelvisRx, 0.24, sk);
+      p.pelvisDrop = lerp(p.pelvisDrop, -0.42, sk);
+      p.pelvisRx = lerp(p.pelvisRx, 0.22, sk);
       p.pelvisRy = lerp(p.pelvisRy, -0.10, sk);
       p.pelvisRz = lerp(p.pelvisRz, 0.05, sk);
 
@@ -1866,52 +1867,53 @@ export class VoidView {
       p.spineRy = lerp(p.spineRy, -0.08 + shiver2 * 0.6, sk);
       p.spineRz = lerp(p.spineRz, -0.04, sk);
 
-      p.chestRx = lerp(p.chestRx, 0.44 + shiver * 1.15, sk);
+      p.chestRx = lerp(p.chestRx, 0.42 + shiver * 1.15, sk);
       p.chestRy = lerp(p.chestRy, -0.10 - shiver2 * 0.7, sk);
       p.chestRz = lerp(p.chestRz, 0.04 + shiver * 0.5, sk);
 
-      p.headRx = lerp(p.headRx, 0.48 + shiver * 1.3, sk);
+      p.headRx = lerp(p.headRx, 0.44 + shiver * 1.3, sk);
       p.headRy = lerp(p.headRy, 0.14 + shiver2, sk);
       p.headRz = lerp(p.headRz, -0.10 + shiver * 0.6, sk);
 
-      // Drooping Night-Greatsword & off-hand shattered dagger arms
-      p.shRRx = lerp(p.shRRx, 0.34 + shiver * 0.9, sk);
-      p.shRRy = lerp(p.shRRy, -0.18, sk);
-      p.shRRz = lerp(p.shRRz, -0.22 + shiver2 * 0.5, sk);
-      p.elRRx = lerp(p.elRRx, -0.46, sk);
+      // Heavy Night-Greatsword splayed diagonally outward/back above the arena floor & off-hand dagger braced clear
+      p.shRRx = lerp(p.shRRx, 0.12 + shiver * 0.9, sk);
+      p.shRRy = lerp(p.shRRy, -0.30, sk);
+      p.shRRz = lerp(p.shRRz, -0.46 + shiver2 * 0.5, sk);
+      p.elRRx = lerp(p.elRRx, -0.78, sk);
       p.elRRz = lerp(p.elRRz, 0.10, sk);
-      p.wrRRx = lerp(p.wrRRx, 0.24, sk);
-      p.weaponRx = lerp(p.weaponRx, 1.48, sk);
-      p.weaponRz = lerp(p.weaponRz, 0.46, sk);
+      p.wrRRx = lerp(p.wrRRx, -0.06, sk);
+      p.weaponRx = lerp(p.weaponRx, -0.74, sk);
+      p.weaponRy = lerp(p.weaponRy, 0.18, sk);
+      p.weaponRz = lerp(p.weaponRz, 1.50, sk);
 
-      p.shLRx = lerp(p.shLRx, 0.42 - shiver * 0.9, sk);
-      p.shLRy = lerp(p.shLRy, 0.26, sk);
-      p.shLRz = lerp(p.shLRz, 0.18 - shiver2 * 0.5, sk);
-      p.elLRx = lerp(p.elLRx, -0.78, sk);
+      p.shLRx = lerp(p.shLRx, -0.18 - shiver * 0.9, sk);
+      p.shLRy = lerp(p.shLRy, 0.28, sk);
+      p.shLRz = lerp(p.shLRz, 0.36 - shiver2 * 0.5, sk);
+      p.elLRx = lerp(p.elLRx, -1.16, sk);
       p.elLRz = lerp(p.elLRz, -0.18, sk);
-      p.wrLRx = lerp(p.wrLRx, 0.18, sk);
+      p.wrLRx = lerp(p.wrLRx, -0.24, sk);
 
       // Droop 3rd skeletal arm inward cradling a dimmed shivering Night-Tear Orb!
-      thirdShRx = lerp(thirdShRx, 0.34 + shiver * 1.1, sk);
+      thirdShRx = lerp(thirdShRx, 0.24 + shiver * 1.1, sk);
       thirdShRy = lerp(thirdShRy, -0.32 + shiver2 * 0.5, sk);
-      thirdShRz = lerp(thirdShRz, 0.14 + shiver2 * 0.6, sk);
+      thirdShRz = lerp(thirdShRz, 0.18 + shiver2 * 0.6, sk);
       thirdElRx = lerp(thirdElRx, -1.32, sk);
       thirdWrRx = lerp(thirdWrRx, 0.22, sk);
       orbScale = lerp(orbScale, 0.68 + Math.sin(time * 38) * 0.04, sk);
       orbSpinSpeed = lerp(orbSpinSpeed, 0.55, sk);
 
-      // Deeply bent asymmetric grounded kneel legs
-      p.hipLRx = lerp(p.hipLRx, -0.96, sk);
+      // Grounded asymmetric kneel legs: planted left boot & floor-kissing right knee
+      p.hipLRx = lerp(p.hipLRx, -1.44, sk);
       p.hipLRy = lerp(p.hipLRy, 0.14, sk);
       p.hipLRz = lerp(p.hipLRz, 0.12, sk);
-      p.kneeLRx = lerp(p.kneeLRx, 1.24, sk);
-      p.ankleLRx = lerp(p.ankleLRx, -0.28, sk);
+      p.kneeLRx = lerp(p.kneeLRx, 1.20, sk);
+      p.ankleLRx = lerp(p.ankleLRx, -0.02, sk);
 
-      p.hipRRx = lerp(p.hipRRx, 0.32, sk);
+      p.hipRRx = lerp(p.hipRRx, 0.36, sk);
       p.hipRRy = lerp(p.hipRRy, -0.12, sk);
       p.hipRRz = lerp(p.hipRRz, -0.10, sk);
-      p.kneeRRx = lerp(p.kneeRRx, 1.42, sk);
-      p.ankleRRx = lerp(p.ankleRRx, 0.56, sk);
+      p.kneeRRx = lerp(p.kneeRRx, 1.24, sk);
+      p.ankleRRx = lerp(p.ankleRRx, 0.48, sk);
 
       p.capeLift = lerp(p.capeLift, 0.06, sk);
       p.capeWaveAmp = lerp(p.capeWaveAmp, 0.04, sk);
@@ -1930,10 +1932,10 @@ export class VoidView {
     const haloActive = this.staggerBlend > 0.02;
     this.staggerFractureHalo.visible = haloActive;
     if (haloActive) {
-      const haloPulse = 0.90 + 0.12 * Math.sin(time * 9.5);
-      const haloScale = (0.48 + 0.58 * this.staggerBlend) * haloPulse;
+      const haloPulse = 0.94 + 0.08 * Math.sin(time * 9.5);
+      const haloScale = (0.48 + 0.50 * this.staggerBlend) * haloPulse;
       this.staggerFractureHalo.scale.setScalar(haloScale);
-      this.staggerFractureHalo.rotation.x = -0.88;
+      this.staggerFractureHalo.rotation.x = -1.04;
       this.staggerRuneRing.rotation.z -= step * 3.1;
       this.staggerShardGroup.rotation.z += step * 2.2;
       this.staggerCoreMat.opacity = clamp(0.90 * this.staggerBlend, 0, 0.92);
@@ -2034,6 +2036,7 @@ export class VoidView {
       this.voidGlint.rotation.z = time * 2.6;
       this.glintMat.opacity = 0.90;
     } else {
+      this.voidGlint.scale.setScalar(0.001);
       this.glintMat.opacity = 0;
     }
 

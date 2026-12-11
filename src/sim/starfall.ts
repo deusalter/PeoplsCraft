@@ -212,6 +212,9 @@ export function tickStarfall(sim: Sim, st: StarfallState | null, dt: number): St
 export function maybeAutoStarfall(sim: Sim, st: StarfallState | null): StarfallState | null {
   if (st && st.active) return st;
   if (!sim.isNight()) return null;
+  if (sim.events.active) return null;
+  if (sim.shared.night?.held?.length) return null;
+  if (sim.realms[0].mobs.boss()) return null;
   if (sim.realms[0].players.length <= 0) return null;
   if (sim.rnd() < AUTO_STARFALL_CHANCE) {
     return startStarfall(sim, 0, 60);

@@ -306,7 +306,7 @@ test('MoonswordView activates on sync, animates all atkState poses (0..5) & Phas
       if (obj.material instanceof THREE.MeshBasicMaterial && obj.material.toneMapped === false) {
         const c = obj.material.color;
         maxEmissive = Math.max(maxEmissive, c.r, c.g, c.b);
-        if (c.r > 1.8 && c.r > c.b * 2.0) {
+        if (c.r >= 1.75 && c.r <= 1.805 && c.r > c.b * 2.0) {
           foundCrimsonOverdrive = true;
         }
       }

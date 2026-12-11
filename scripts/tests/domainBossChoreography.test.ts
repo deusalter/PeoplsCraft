@@ -322,6 +322,31 @@ for (const spec of BOSS_SPECS) {
         `${spec.name} (${label}): both knees must bend deeply > 1.0 rad (kneeL=${kneeL.rotation.x.toFixed(3)}, kneeR=${kneeR.rotation.x.toFixed(3)})`,
       );
       assertStaggerHaloHealthy(staggerHalo, spec.name, label);
+
+      // World-space floor-clearance & grounding assertions during stagger-break kneel (boss rooted at y = 0)
+      view.group.updateMatrixWorld(true);
+      const bodyBox = new THREE.Box3().setFromObject(view.group);
+      const ankleLBox = new THREE.Box3().setFromObject(view.group.getObjectByName('ankleL')!);
+      const kneeRBox = new THREE.Box3().setFromObject(view.group.getObjectByName('kneeR')!);
+      const weaponBox = new THREE.Box3().setFromObject(view.group.getObjectByName('weaponMount')!);
+      const haloBox = new THREE.Box3().setFromObject(staggerHalo);
+      assert.ok(
+        bodyBox.min.y >= -0.05,
+        `${spec.name} (${label}): full boss minY must stay grounded >= -0.05 during kneel (got ${bodyBox.min.y.toFixed(3)})`,
+      );
+      assert.ok(
+        ankleLBox.min.y >= -0.05 && kneeRBox.min.y >= -0.05,
+        `${spec.name} (${label}): planted left foot & kneeling right knee must not sink below -0.05 (ankleL=${ankleLBox.min.y.toFixed(3)}, kneeR=${kneeRBox.min.y.toFixed(3)})`,
+      );
+      assert.ok(
+        weaponBox.min.y >= -0.02,
+        `${spec.name} (${label}): weapon must stay above arena floor >= -0.02 during kneel (got ${weaponBox.min.y.toFixed(3)})`,
+      );
+      assert.ok(
+        haloBox.min.y >= 0.02,
+        `${spec.name} (${label}): staggerFractureHalo must stay clear above arena floor >= 0.02 during kneel (got ${haloBox.min.y.toFixed(3)})`,
+      );
+
       assert.equal(
         trailMesh.visible,
         false,
