@@ -58,7 +58,7 @@
    "voice": "note",
    "limit": 120,
    "assign": "items-b",
-   "entries": 142
+   "entries": 143
   },
   "rarity.desc": {
    "about": "Tooltip line for a grade: what it is a fact about (6.10)",
@@ -349,26 +349,47 @@
    "assign": "system",
    "entries": 20
   },
+  "trial.tier": {
+   "about": "Crucible trial tier name shown in trial banners",
+   "voice": "label",
+   "limit": 28,
+   "assign": "system",
+   "entries": 5
+  },
+  "trial.grade": {
+   "about": "Crucible trial clear grade label",
+   "voice": "label",
+   "limit": 16,
+   "assign": "system",
+   "entries": 4
+  },
+  "trial.mod": {
+   "about": "Crucible trial combat modifier label",
+   "voice": "label",
+   "limit": 28,
+   "assign": "system",
+   "entries": 4
+  },
   "banner": {
    "about": "Banner title in the middle of the screen",
    "voice": "sight",
    "limit": 40,
    "assign": "system",
-   "entries": 17
+   "entries": 21
   },
   "banner.sub": {
    "about": "Small line under a banner title",
    "voice": "sight",
    "limit": 60,
    "assign": "system",
-   "entries": 8
+   "entries": 12
   },
   "toast": {
    "about": "Toast at the lower left",
    "voice": "label",
    "limit": 90,
    "assign": "system",
-   "entries": 69
+   "entries": 74
   },
   "bed": {
    "about": "Answer of a bed or a room when it is checked",
@@ -792,13 +813,13 @@
  "never_shown": [
   {
    "file": "src/game.ts",
-   "line": 1204,
+   "line": 1212,
    "text": "chunks  ${c.meshed} meshed",
    "why": "the F3 overlay (game.ts debugLines: chunks, draw, cpu, pos, world, ents, view, with facing words such as \"north (-z)\"): a developer readout of counts, timings and positions, not game text"
   },
   {
    "file": "src/game.ts",
-   "line": 1201,
+   "line": 1209,
    "text": "'north (-z)', 'west (-x)', 'south (+z)', 'east (+x)'",
    "why": "the facing words of the F3 overlay's pos line: part of the same developer readout"
   },
@@ -810,37 +831,37 @@
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 72,
+   "line": 76,
    "text": "give <item> [count] [setting]",
    "why": "the usage line of a developer command, given only to someone typing commands where they are on; its words are argument names"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 78,
+   "line": 82,
    "text": "tp <x> <y> <z>",
    "why": "a developer command's usage line"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 264,
+   "line": 371,
    "text": "fill x0 y0 z0 x1 y1 z1 <block>",
    "why": "a developer command's usage line"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 286,
+   "line": 393,
    "text": "spawnat <creature> <x> <y> <z> [yaw]",
    "why": "a developer command's usage line"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 274,
+   "line": 381,
    "text": "hash cx0 cz0 cx1 cz1",
    "why": "a developer command's usage line"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 271,
+   "line": 378,
    "text": "simhash ${fnv(simState(sim)).toString(16)} tick ${sim.tick}",
    "why": "a hash of the simulation's state, for comparing two runs: a developer readout"
   },
@@ -858,49 +879,49 @@
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 279,
+   "line": 386,
    "text": "out.push(`${cx},${cz}:",
    "why": "the reply of the hash command, one hash of blocks for each chunk: a developer readout"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 81,
+   "line": 85,
    "text": "'fly ' + b.flying",
    "why": "a developer toggle answering with its own name and true or false"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 82,
+   "line": 86,
    "text": "'creative ' + p.modes.creative",
    "why": "a developer toggle answering with its own name and true or false"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 83,
+   "line": 87,
    "text": "'god ' + p.modes.god",
    "why": "a developer toggle answering with its own name and true or false"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 261,
+   "line": 368,
    "text": "'freeze ' + on",
    "why": "a developer toggle answering with its own name and true or false"
   },
   {
    "file": "src/sim/actions.ts",
-   "line": 398,
+   "line": 400,
    "text": "'summoning item'",
    "why": "fallback when no item has use summon<n>; every altar has a bait in src/data/items.ts, so eight.line:altar_waits always names one"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 91,
+   "line": 95,
    "text": "'flag <name>'",
    "why": "a developer command's usage line"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 92,
+   "line": 96,
    "text": "'event raid|moon|ashen'",
    "why": "a developer command's usage line"
   },
@@ -912,49 +933,49 @@
   },
   {
    "file": "src/game.ts",
-   "line": 1205,
+   "line": 1213,
    "text": "draw    ${info.render.calls} calls",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 1206,
+   "line": 1214,
    "text": "cpu     chunks ${this.prof.world",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 1207,
+   "line": 1215,
    "text": "pos     ${p.x.toFixed(2)}",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 1208,
+   "line": 1216,
    "text": "world   ${DIMS[this.dim].name}",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 1209,
+   "line": 1217,
    "text": "ents    ${this.ents.mobCount} creatures",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 1210,
+   "line": 1218,
    "text": "view    ${w.renderDist} chunks",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 267,
+   "line": 374,
    "text": "fill x0 y0 z0 x1 y1 z1 <block>: at most ${FILL_MAX} blocks",
    "why": "a developer command's usage line, with the most it may fill"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 276,
+   "line": 383,
    "text": "hash cx0 cz0 cx1 cz1: at most ${HASH_MAX} chunks",
    "why": "a developer command's usage line, with the most it may hash"
   },
@@ -966,13 +987,13 @@
   },
   {
    "file": "src/data/blocks.ts",
-   "line": 268,
+   "line": 269,
    "text": "'block table exceeds Uint8 range'",
    "why": "an assertion on the block table, thrown as the module loads: it fails only in a broken build, which the tests stop, and reaches a developer's console"
   },
   {
    "file": "src/data/blocks.ts",
-   "line": 275,
+   "line": 276,
    "text": "'unknown block: '",
    "why": "thrown when code names a block key the table lacks: a fault of the build that the tests stop, never a state of play"
   },
@@ -2306,12 +2327,87 @@
    "limit": 60,
    "assign": "system"
   },
+  "banner.sub:trial.clear": {
+   "surface": "banner.sub",
+   "key": "trial.clear",
+   "needs": [],
+   "file": "src/sim/trials.ts",
+   "line": 309,
+   "now": "{tier} finished in {sec}s",
+   "voice": "sight",
+   "limit": 60,
+   "assign": "system",
+   "slots": [
+    "{tier}",
+    "{sec}"
+   ],
+   "note": "banner subtitle on crucible clear with elapsed seconds",
+   "at": [
+    "src/sim/trials.ts:309",
+    "src/data/trials.ts:71"
+   ]
+  },
+  "banner.sub:trial.fail": {
+   "surface": "banner.sub",
+   "key": "trial.fail",
+   "needs": [],
+   "file": "src/sim/trials.ts",
+   "line": 326,
+   "now": "The ring closes and the feeders scatter",
+   "voice": "sight",
+   "limit": 60,
+   "assign": "system",
+   "note": "banner subtitle when a crucible trial fails",
+   "at": [
+    "src/sim/trials.ts:326",
+    "src/data/trials.ts:73"
+   ]
+  },
+  "banner.sub:trial.start": {
+   "surface": "banner.sub",
+   "key": "trial.start",
+   "needs": [],
+   "file": "src/sim/trials.ts",
+   "line": 414,
+   "now": "Waves: {waves}, active modifiers: {mods}",
+   "voice": "sight",
+   "limit": 60,
+   "assign": "system",
+   "slots": [
+    "{waves}",
+    "{mods}"
+   ],
+   "note": "banner subtitle when a crucible trial opens",
+   "at": [
+    "src/sim/trials.ts:414",
+    "src/data/trials.ts:67"
+   ]
+  },
+  "banner.sub:trial.wave": {
+   "surface": "banner.sub",
+   "key": "trial.wave",
+   "needs": [],
+   "file": "src/sim/trials.ts",
+   "line": 621,
+   "now": "{tier} presses on",
+   "voice": "sight",
+   "limit": 60,
+   "assign": "system",
+   "slots": [
+    "{tier}"
+   ],
+   "note": "banner subtitle under the wave number",
+   "at": [
+    "src/sim/trials.ts:621",
+    "src/data/trials.ts:69"
+   ]
+  },
   "banner.sub:turning": {
    "surface": "banner.sub",
    "key": "turning",
    "needs": [],
    "file": "src/sim/worldEvolution.ts",
-   "line": 364,
+   "line": 365,
    "now": "Seam veins and pale crystal spires split open",
    "voice": "sight",
    "limit": 60,
@@ -2516,12 +2612,86 @@
    "limit": 60,
    "assign": "rpg-stones"
   },
+  "banner:trial.clear": {
+   "surface": "banner",
+   "key": "trial.clear",
+   "needs": [],
+   "file": "src/sim/trials.ts",
+   "line": 308,
+   "now": "Trial Cleared: {grade}",
+   "voice": "sight",
+   "limit": 40,
+   "assign": "system",
+   "slots": [
+    "{grade}"
+   ],
+   "note": "banner title when all crucible waves are cleared",
+   "at": [
+    "src/sim/trials.ts:308",
+    "src/data/trials.ts:70"
+   ]
+  },
+  "banner:trial.fail": {
+   "surface": "banner",
+   "key": "trial.fail",
+   "needs": [],
+   "file": "src/sim/trials.ts",
+   "line": 326,
+   "now": "The Trial Breaks Off",
+   "voice": "sight",
+   "limit": 40,
+   "assign": "system",
+   "note": "banner title when a crucible trial is abandoned or times out",
+   "at": [
+    "src/sim/trials.ts:326",
+    "src/data/trials.ts:72"
+   ]
+  },
+  "banner:trial.start": {
+   "surface": "banner",
+   "key": "trial.start",
+   "needs": [],
+   "file": "src/sim/trials.ts",
+   "line": 413,
+   "now": "Crucible: {tier}",
+   "voice": "sight",
+   "limit": 40,
+   "assign": "system",
+   "slots": [
+    "{tier}"
+   ],
+   "note": "banner title when a crucible trial opens",
+   "at": [
+    "src/sim/trials.ts:413",
+    "src/data/trials.ts:66"
+   ]
+  },
+  "banner:trial.wave": {
+   "surface": "banner",
+   "key": "trial.wave",
+   "needs": [],
+   "file": "src/sim/trials.ts",
+   "line": 620,
+   "now": "Wave {wave} of {total}",
+   "voice": "sight",
+   "limit": 40,
+   "assign": "system",
+   "slots": [
+    "{wave}",
+    "{total}"
+   ],
+   "note": "banner title when the next crucible wave starts",
+   "at": [
+    "src/sim/trials.ts:620",
+    "src/data/trials.ts:68"
+   ]
+  },
   "banner:turning": {
    "surface": "banner",
    "key": "turning",
    "needs": [],
    "file": "src/sim/worldEvolution.ts",
-   "line": 364,
+   "line": 365,
    "now": "The Turning",
    "voice": "sight",
    "limit": 40,
@@ -7124,6 +7294,20 @@
    "limit": 120,
    "assign": "items-b"
   },
+  "block.desc:trial_altar": {
+   "surface": "block.desc",
+   "key": "trial_altar",
+   "needs": [
+    "block:trial_altar",
+    "item:trial_altar"
+   ],
+   "file": "src/data/blocks.ts",
+   "line": 235,
+   "now": "",
+   "voice": "note",
+   "limit": 120,
+   "assign": "items-b"
+  },
   "block.desc:umbrite_ore": {
    "surface": "block.desc",
    "key": "umbrite_ore",
@@ -7344,7 +7528,7 @@
    "key": "caps",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 259,
+   "line": 366,
    "now": "caps set",
    "voice": "label",
    "limit": 110,
@@ -7355,14 +7539,14 @@
    "key": "cleared",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 87,
+   "line": 91,
    "now": "cleared",
    "voice": "label",
    "limit": 110,
    "assign": "system",
    "at": [
-    "src/sim/cheats.ts:87",
-    "src/sim/cheats.ts:260"
+    "src/sim/cheats.ts:91",
+    "src/sim/cheats.ts:367"
    ]
   },
   "cmd:event": {
@@ -7370,7 +7554,7 @@
    "key": "event",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 92,
+   "line": 96,
    "now": "event started",
    "voice": "label",
    "limit": 110,
@@ -7381,14 +7565,14 @@
    "key": "failed",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 88,
+   "line": 92,
    "now": "failed",
    "voice": "label",
    "limit": 110,
    "assign": "system",
    "at": [
-    "src/sim/cheats.ts:88",
-    "src/sim/cheats.ts:289"
+    "src/sim/cheats.ts:92",
+    "src/sim/cheats.ts:396"
    ]
   },
   "cmd:filled": {
@@ -7396,7 +7580,7 @@
    "key": "filled",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 269,
+   "line": 376,
    "now": "filled",
    "voice": "label",
    "limit": 110,
@@ -7407,7 +7591,7 @@
    "key": "flag",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 91,
+   "line": 95,
    "now": "flag set",
    "voice": "label",
    "limit": 110,
@@ -7418,7 +7602,7 @@
    "key": "full",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 73,
+   "line": 77,
    "now": "inventory full",
    "voice": "label",
    "limit": 110,
@@ -7429,7 +7613,7 @@
    "key": "gave",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 73,
+   "line": 77,
    "now": "gave {n} {key}",
    "voice": "label",
    "limit": 110,
@@ -7444,7 +7628,7 @@
    "key": "gear",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 94,
+   "line": 98,
    "now": "{name} kit",
    "voice": "label",
    "limit": 110,
@@ -7454,8 +7638,8 @@
    ],
    "note": "the answer of gear; {name} is the name of the hardness from names.json",
    "at": [
-    "src/sim/cheats.ts:94",
-    "src/sim/cheats.ts:118"
+    "src/sim/cheats.ts:98",
+    "src/sim/cheats.ts:122"
    ]
   },
   "cmd:healed": {
@@ -7463,7 +7647,7 @@
    "key": "healed",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 84,
+   "line": 88,
    "now": "healed",
    "voice": "label",
    "limit": 110,
@@ -7474,7 +7658,7 @@
    "key": "help",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 295,
+   "line": 402,
    "now": "commands: give time tp fly creative god heal level kill spawn boss flag event dim gear locate",
    "voice": "label",
    "limit": 110,
@@ -7485,7 +7669,7 @@
    "key": "level",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 85,
+   "line": 89,
    "now": "level set",
    "voice": "label",
    "limit": 110,
@@ -7496,7 +7680,7 @@
    "key": "located",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 255,
+   "line": 362,
    "now": "{key} at {x} {y} {z}",
    "voice": "label",
    "limit": 110,
@@ -7514,7 +7698,7 @@
    "key": "none_found",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 255,
+   "line": 362,
    "now": "none found",
    "voice": "label",
    "limit": 110,
@@ -7525,7 +7709,7 @@
    "key": "off",
    "needs": [],
    "file": "src/sim/sim.ts",
-   "line": 377,
+   "line": 380,
    "now": "Commands are off on this server.",
    "voice": "label",
    "limit": 110,
@@ -7537,14 +7721,14 @@
    "key": "spawned",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 88,
+   "line": 92,
    "now": "spawned",
    "voice": "label",
    "limit": 110,
    "assign": "system",
    "at": [
-    "src/sim/cheats.ts:88",
-    "src/sim/cheats.ts:289"
+    "src/sim/cheats.ts:92",
+    "src/sim/cheats.ts:396"
    ]
   },
   "cmd:teleported": {
@@ -7552,7 +7736,7 @@
    "key": "teleported",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 79,
+   "line": 83,
    "now": "teleported",
    "voice": "label",
    "limit": 110,
@@ -7563,7 +7747,7 @@
    "key": "time",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 75,
+   "line": 79,
    "now": "time set",
    "voice": "label",
    "limit": 110,
@@ -7574,7 +7758,7 @@
    "key": "travelling",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 93,
+   "line": 97,
    "now": "travelling",
    "voice": "label",
    "limit": 110,
@@ -7585,7 +7769,7 @@
    "key": "unknown_creature",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 88,
+   "line": 92,
    "now": "unknown creature {key}",
    "voice": "label",
    "limit": 110,
@@ -7594,8 +7778,8 @@
     "{key}"
    ],
    "at": [
-    "src/sim/cheats.ts:88",
-    "src/sim/cheats.ts:284"
+    "src/sim/cheats.ts:92",
+    "src/sim/cheats.ts:391"
    ]
   },
   "cmd:unknown_item": {
@@ -7603,7 +7787,7 @@
    "key": "unknown_item",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 68,
+   "line": 72,
    "now": "unknown item {key}",
    "voice": "label",
    "limit": 110,
@@ -11183,7 +11367,7 @@
    "key": "altar_waits",
    "needs": [],
    "file": "src/sim/actions.ts",
-   "line": 398,
+   "line": 400,
    "now": "The altar waits for {a} {item}.",
    "voice": "sight",
    "limit": 60,
@@ -11242,7 +11426,7 @@
     "boss:7"
    ],
    "file": "src/sim/actions.ts",
-   "line": 399,
+   "line": 401,
    "now": "Kuranga comes up only at night.",
    "voice": "sight",
    "limit": 60,
@@ -12090,13 +12274,13 @@
    "key": "closed",
    "needs": [],
    "file": "src/game.ts",
-   "line": 397,
+   "line": 403,
    "now": "The connection was closed.",
    "voice": "label",
    "limit": 100,
    "assign": "system",
    "at": [
-    "src/game.ts:397",
+    "src/game.ts:403",
     "src/ui/play/menus.ts:307"
    ]
   },
@@ -12246,7 +12430,7 @@
    "key": "no_save",
    "needs": [],
    "file": "src/game.ts",
-   "line": 470,
+   "line": 476,
    "now": "Saving is unavailable",
    "voice": "label",
    "limit": 100,
@@ -12432,7 +12616,7 @@
    "key": "save_failed",
    "needs": [],
    "file": "src/game.ts",
-   "line": 509,
+   "line": 515,
    "now": "Save failed. Your progress may not be kept.",
    "voice": "label",
    "limit": 100,
@@ -12590,7 +12774,7 @@
    "key": "at",
    "needs": [],
    "file": "src/game.ts",
-   "line": 504,
+   "line": 510,
    "now": "  ·  at {x}, {y}, {z}",
    "voice": "label",
    "limit": 60,
@@ -12630,7 +12814,7 @@
    "key": "cause.fall",
    "needs": [],
    "file": "src/game.ts",
-   "line": 503,
+   "line": 509,
    "now": "The ground was farther than it looked",
    "voice": "sight",
    "limit": 60,
@@ -12641,7 +12825,7 @@
    "key": "cause.hunger",
    "needs": [],
    "file": "src/game.ts",
-   "line": 503,
+   "line": 509,
    "now": "Starved",
    "voice": "sight",
    "limit": 60,
@@ -12652,7 +12836,7 @@
    "key": "cause.lava",
    "needs": [],
    "file": "src/game.ts",
-   "line": 503,
+   "line": 509,
    "now": "Lava does not negotiate",
    "voice": "sight",
    "limit": 60,
@@ -12663,7 +12847,7 @@
    "key": "cause.none",
    "needs": [],
    "file": "src/game.ts",
-   "line": 501,
+   "line": 507,
    "now": "You did not get back up",
    "voice": "sight",
    "limit": 60,
@@ -12675,7 +12859,7 @@
    "key": "cause.shot",
    "needs": [],
    "file": "src/game.ts",
-   "line": 503,
+   "line": 509,
    "now": "Slain by a projectile",
    "voice": "sight",
    "limit": 60,
@@ -12687,7 +12871,7 @@
    "key": "cause.slain",
    "needs": [],
    "file": "src/game.ts",
-   "line": 503,
+   "line": 509,
    "now": "Slain by {name}",
    "voice": "sight",
    "limit": 60,
@@ -12701,7 +12885,7 @@
    "key": "cause.void",
    "needs": [],
    "file": "src/game.ts",
-   "line": 503,
+   "line": 509,
    "now": "There was nothing under you",
    "voice": "sight",
    "limit": 60,
@@ -25264,7 +25448,7 @@
    "key": "bed",
    "needs": [],
    "file": "src/game.ts",
-   "line": 852,
+   "line": 859,
    "now": "Right-click: rest / set spawn",
    "voice": "label",
    "limit": 48,
@@ -25275,7 +25459,7 @@
    "key": "berries",
    "needs": [],
    "file": "src/game.ts",
-   "line": 852,
+   "line": 859,
    "now": "Right-click: pick berries",
    "voice": "label",
    "limit": 48,
@@ -25286,7 +25470,7 @@
    "key": "needs_bait",
    "needs": [],
    "file": "src/game.ts",
-   "line": 112,
+   "line": 113,
    "now": "Needs {a} {item}",
    "voice": "label",
    "limit": 48,
@@ -25301,7 +25485,7 @@
    "key": "needs_pick",
    "needs": [],
    "file": "src/game.ts",
-   "line": 853,
+   "line": 860,
    "now": "Needs {a} {tier} pick or better",
    "voice": "label",
    "limit": 48,
@@ -25318,7 +25502,7 @@
     "boss:7"
    ],
    "file": "src/game.ts",
-   "line": 851,
+   "line": 858,
    "now": "Answers only at night",
    "voice": "label",
    "limit": 48,
@@ -25329,7 +25513,7 @@
    "key": "offer",
    "needs": [],
    "file": "src/game.ts",
-   "line": 112,
+   "line": 113,
    "now": "Right-click: offer the {item}",
    "voice": "label",
    "limit": 48,
@@ -25343,7 +25527,7 @@
    "key": "open",
    "needs": [],
    "file": "src/game.ts",
-   "line": 852,
+   "line": 859,
    "now": "Right-click: open",
    "voice": "label",
    "limit": 48,
@@ -25365,7 +25549,7 @@
    "key": "room",
    "needs": [],
    "file": "src/game.ts",
-   "line": 852,
+   "line": 859,
    "now": "Right-click: check this room",
    "voice": "label",
    "limit": 48,
@@ -25376,13 +25560,13 @@
    "key": "take_control",
    "needs": [],
    "file": "src/game.ts",
-   "line": 855,
+   "line": 862,
    "now": "Click to take control",
    "voice": "label",
    "limit": 48,
    "assign": "system",
    "at": [
-    "src/game.ts:855",
+    "src/game.ts:862",
     "src/ui/play/hud.ts:392",
     "src/ui/play/hud.ts:480"
    ]
@@ -25394,7 +25578,7 @@
     "mob:n_walker"
    ],
    "file": "src/game.ts",
-   "line": 842,
+   "line": 849,
    "now": "Right-click: speak to {name}",
    "voice": "label",
    "limit": 48,
@@ -25409,7 +25593,7 @@
    "key": "trade",
    "needs": [],
    "file": "src/game.ts",
-   "line": 842,
+   "line": 849,
    "now": "Right-click: trade with {name}",
    "voice": "label",
    "limit": 48,
@@ -25817,14 +26001,14 @@
    "key": "raising",
    "needs": [],
    "file": "src/game.ts",
-   "line": 155,
+   "line": 156,
    "now": "Raising the land",
    "voice": "sight",
    "limit": 60,
    "assign": "system",
    "at": [
-    "src/game.ts:155",
-    "src/game.ts:442"
+    "src/game.ts:156",
+    "src/game.ts:448"
    ]
   },
   "realm:returning": {
@@ -31489,7 +31673,7 @@
    "key": "coins",
    "needs": [],
    "file": "src/sim/actions.ts",
-   "line": 260,
+   "line": 261,
    "now": "+{n} coins",
    "voice": "label",
    "limit": 90,
@@ -31498,7 +31682,7 @@
     "{n}"
    ],
    "at": [
-    "src/sim/actions.ts:260",
+    "src/sim/actions.ts:261",
     "src/sim/asks.ts:269"
    ]
   },
@@ -31551,13 +31735,13 @@
    "key": "folk_ground",
    "needs": [],
    "file": "src/sim/actions.ts",
-   "line": 753,
+   "line": 755,
    "now": "Townsfolk settle only on the living ground.",
    "voice": "label",
    "limit": 90,
    "assign": "system",
    "at": [
-    "src/sim/actions.ts:753",
+    "src/sim/actions.ts:755",
     "src/sim/npcs.ts:136"
    ]
   },
@@ -31971,7 +32155,7 @@
    "key": "restarted",
    "needs": [],
    "file": "src/game.ts",
-   "line": 418,
+   "line": 424,
    "now": "Server restarted",
    "voice": "label",
    "limit": 90,
@@ -32198,12 +32382,102 @@
     "src/sim/quests.ts:39"
    ]
   },
+  "toast:trial_busy": {
+   "surface": "toast",
+   "key": "trial_busy",
+   "needs": [],
+   "file": "src/sim/trials.ts",
+   "line": 439,
+   "now": "A Crucible trial is already under way.",
+   "voice": "label",
+   "limit": 90,
+   "assign": "system",
+   "note": "toast when using a Crucible Altar while another trial is active",
+   "at": [
+    "src/sim/trials.ts:439",
+    "src/data/trials.ts:74"
+   ]
+  },
+  "toast:trial_mod_off": {
+   "surface": "toast",
+   "key": "trial_mod_off",
+   "needs": [],
+   "file": "src/sim/trials.ts",
+   "line": 115,
+   "now": "Trial modifier cleared: {mod}.",
+   "voice": "label",
+   "limit": 90,
+   "assign": "system",
+   "slots": [
+    "{mod}"
+   ],
+   "note": "toast when toggling a trial modifier off",
+   "at": [
+    "src/sim/trials.ts:115",
+    "src/data/trials.ts:77"
+   ]
+  },
+  "toast:trial_mod_on": {
+   "surface": "toast",
+   "key": "trial_mod_on",
+   "needs": [],
+   "file": "src/sim/trials.ts",
+   "line": 115,
+   "now": "Trial modifier set: {mod}.",
+   "voice": "label",
+   "limit": 90,
+   "assign": "system",
+   "slots": [
+    "{mod}"
+   ],
+   "note": "toast when toggling a trial modifier on",
+   "at": [
+    "src/sim/trials.ts:115",
+    "src/data/trials.ts:76"
+   ]
+  },
+  "toast:trial_reward": {
+   "surface": "toast",
+   "key": "trial_reward",
+   "needs": [],
+   "file": "src/sim/trials.ts",
+   "line": 294,
+   "now": "Crucible reward ({grade}): +{coins} lees.",
+   "voice": "label",
+   "limit": 90,
+   "assign": "system",
+   "slots": [
+    "{grade}",
+    "{coins}"
+   ],
+   "note": "toast when a crucible trial pays out its graded reward",
+   "at": [
+    "src/sim/trials.ts:294",
+    "src/data/trials.ts:78"
+   ]
+  },
+  "toast:trial_stopped": {
+   "surface": "toast",
+   "key": "trial_stopped",
+   "needs": [],
+   "file": "src/data/trials.ts",
+   "line": 75,
+   "now": "The Crucible trial has stopped.",
+   "voice": "label",
+   "limit": 90,
+   "assign": "system",
+   "note": "toast when an active crucible trial is stopped",
+   "at": [
+    "src/sim/cheats.ts:292",
+    "src/data/trials.ts:75"
+   ]
+  },
   "toast:turning": {
    "surface": "toast",
    "key": "turning",
    "needs": [],
    "file": "src/sim/worldEvolution.ts",
-   "line": 363,
+   "line": 364,
    "now": "The Turning opens glowing seam veins across the living ground.",
    "voice": "sight",
    "limit": 90,
@@ -32225,7 +32499,7 @@
    "key": "warband_call",
    "needs": [],
    "file": "src/sim/worldEvolution.ts",
-   "line": 652,
+   "line": 653,
    "now": "Sand-country warband answers the horn ({n} allies, {s}s).",
    "voice": "label",
    "limit": 90,
@@ -32240,7 +32514,7 @@
    "key": "warband_end",
    "needs": [],
    "file": "src/sim/worldEvolution.ts",
-   "line": 715,
+   "line": 716,
    "now": "The sand-country warband returns to the dunes.",
    "voice": "label",
    "limit": 90,
@@ -32260,6 +32534,162 @@
     "src/sim/invops.ts:267",
     "src/sim/rules.ts:85"
    ]
+  },
+  "trial.grade:bronze": {
+   "surface": "trial.grade",
+   "key": "bronze",
+   "needs": [],
+   "file": "src/data/trials.ts",
+   "line": 84,
+   "now": "Bronze",
+   "voice": "label",
+   "limit": 16,
+   "assign": "system",
+   "note": "crucible trial clear grade, fills {grade} in trial clear banner and reward toast"
+  },
+  "trial.grade:gold": {
+   "surface": "trial.grade",
+   "key": "gold",
+   "needs": [],
+   "file": "src/data/trials.ts",
+   "line": 86,
+   "now": "Gold",
+   "voice": "label",
+   "limit": 16,
+   "assign": "system",
+   "note": "crucible trial clear grade, fills {grade} in trial clear banner and reward toast"
+  },
+  "trial.grade:mythic": {
+   "surface": "trial.grade",
+   "key": "mythic",
+   "needs": [],
+   "file": "src/data/trials.ts",
+   "line": 87,
+   "now": "Apex",
+   "voice": "label",
+   "limit": 16,
+   "assign": "system",
+   "note": "crucible trial clear grade, fills {grade} in trial clear banner and reward toast"
+  },
+  "trial.grade:silver": {
+   "surface": "trial.grade",
+   "key": "silver",
+   "needs": [],
+   "file": "src/data/trials.ts",
+   "line": 85,
+   "now": "Silver",
+   "voice": "label",
+   "limit": 16,
+   "assign": "system",
+   "note": "crucible trial clear grade, fills {grade} in trial clear banner and reward toast"
+  },
+  "trial.mod:gale_born": {
+   "surface": "trial.mod",
+   "key": "gale_born",
+   "needs": [],
+   "file": "src/data/trials.ts",
+   "line": 90,
+   "now": "Gale-Born",
+   "voice": "label",
+   "limit": 28,
+   "assign": "system",
+   "note": "crucible trial combat modifier label, fills {mod} in toggle toasts"
+  },
+  "trial.mod:glass_cannon": {
+   "surface": "trial.mod",
+   "key": "glass_cannon",
+   "needs": [],
+   "file": "src/data/trials.ts",
+   "line": 88,
+   "now": "Glass Cannon",
+   "voice": "label",
+   "limit": 28,
+   "assign": "system",
+   "note": "crucible trial combat modifier label, fills {mod} in toggle toasts"
+  },
+  "trial.mod:no_mercy": {
+   "surface": "trial.mod",
+   "key": "no_mercy",
+   "needs": [],
+   "file": "src/data/trials.ts",
+   "line": 91,
+   "now": "No Mercy",
+   "voice": "label",
+   "limit": 28,
+   "assign": "system",
+   "note": "crucible trial combat modifier label, fills {mod} in toggle toasts"
+  },
+  "trial.mod:resonance_surge": {
+   "surface": "trial.mod",
+   "key": "resonance_surge",
+   "needs": [],
+   "file": "src/data/trials.ts",
+   "line": 89,
+   "now": "Resonance Surge",
+   "voice": "label",
+   "limit": 28,
+   "assign": "system",
+   "note": "crucible trial combat modifier label, fills {mod} in toggle toasts"
+  },
+  "trial.tier:bossrush": {
+   "surface": "trial.tier",
+   "key": "bossrush",
+   "needs": [],
+   "file": "src/data/trials.ts",
+   "line": 83,
+   "now": "Great Feeder Rush",
+   "voice": "label",
+   "limit": 28,
+   "assign": "system",
+   "note": "crucible trial tier name, fills {tier} in trial banners"
+  },
+  "trial.tier:hollow": {
+   "surface": "trial.tier",
+   "key": "hollow",
+   "needs": [],
+   "file": "src/data/trials.ts",
+   "line": 80,
+   "now": "Hollow Trial",
+   "voice": "label",
+   "limit": 28,
+   "assign": "system",
+   "note": "crucible trial tier name, fills {tier} in trial banners"
+  },
+  "trial.tier:meadow": {
+   "surface": "trial.tier",
+   "key": "meadow",
+   "needs": [],
+   "file": "src/data/trials.ts",
+   "line": 79,
+   "now": "Meadow Trial",
+   "voice": "label",
+   "limit": 28,
+   "assign": "system",
+   "note": "crucible trial tier name, fills {tier} in trial banners"
+  },
+  "trial.tier:mythic": {
+   "surface": "trial.tier",
+   "key": "mythic",
+   "needs": [],
+   "file": "src/data/trials.ts",
+   "line": 82,
+   "now": "Apex Trial",
+   "voice": "label",
+   "limit": 28,
+   "assign": "system",
+   "note": "crucible trial tier name, fills {tier} in trial banners"
+  },
+  "trial.tier:rift": {
+   "surface": "trial.tier",
+   "key": "rift",
+   "needs": [],
+   "file": "src/data/trials.ts",
+   "line": 81,
+   "now": "Island Trial",
+   "voice": "label",
+   "limit": 28,
+   "assign": "system",
+   "note": "crucible trial tier name, fills {tier} in trial banners"
   },
   "ui.benches:ask_how": {
    "surface": "ui.benches",
@@ -34645,7 +35075,7 @@
    "key": "small",
    "needs": [],
    "file": "src/game.ts",
-   "line": 245,
+   "line": 247,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -35699,7 +36129,7 @@
     "event:moon"
    ],
    "file": "src/sim/actions.ts",
-   "line": 847,
+   "line": 849,
    "now": "",
    "voice": "born",
    "limit": 110,
@@ -35716,7 +36146,7 @@
     "mob:n_walker"
    ],
    "file": "src/sim/actions.ts",
-   "line": 847,
+   "line": 849,
    "now": "",
    "voice": "born",
    "limit": 110,
@@ -35734,7 +36164,7 @@
     "event:raid"
    ],
    "file": "src/sim/actions.ts",
-   "line": 847,
+   "line": 849,
    "now": "",
    "voice": "born",
    "limit": 110,

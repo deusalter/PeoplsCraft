@@ -232,6 +232,7 @@ const INIT: BlockInit[] = [
   { key: 'relic_pedestal', name: 'Relic Pedestal', tex: ['relic_pedestal_top', 'gilded_bricks', 'relic_pedestal_side'], shape: 'box', box: [2, 0, 2, 14, 12, 14], use: 'pedestal', light: [12, 11, 7], emissive: 140, hard: 2.5, tool: 'pick', sound: 'stone' },
   { key: 'seam_beacon', name: 'Cleft-Moon Obelisk', tex: ['seam_beacon_top', 'deepstone', 'seam_beacon_side'], shape: 'box', box: [3, 0, 3, 13, 16, 13], use: 'seam_beacon', light: [14, 5, 15], emissive: 225, hard: 4, tool: 'pick', sound: 'crystal' },
   { key: 'zipline_post', name: 'Sky-Cable Post', tex: ['zipline_post_top', 'iron_block', 'zipline_post_side'], shape: 'box', box: [4, 0, 4, 12, 16, 12], use: 'zipline', light: [6, 14, 15], emissive: 195, hard: 2, tool: 'pick', sound: 'metal' },
+  { key: 'trial_altar', name: 'Crucible Altar', tex: ['trial_altar_top', 'gilded_bricks', 'trial_altar_side'], shape: 'box', box: [2, 0, 2, 14, 15, 14], use: 'trial_altar', light: [15, 11, 5], emissive: 215, hard: 4, tool: 'pick', sound: 'crystal' },
 ];
 
 /** The second look of the eighth stone and its base once `boss:8` is set (plan F.2): a texture layer and the tile it is
