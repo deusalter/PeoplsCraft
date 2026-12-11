@@ -1437,6 +1437,28 @@ const VD2_ROOTS = [
   m(E, 2), m(E, 2), m(C, 2), m(C, 2), m(F, 1), m(A, 1), m(B, 1), m(B, 1),
   m(F, 1), m(F, 1), m(Db, 2), m(Bb, 1), m(G, 1), m(C, 2), m(Ds, 2), m(B, 1),
 ];
+// Dark choir-pad ostinato voicings for Nightlord / Rift endgame intensity
+// (hollow gothic fifths + Phrygian b2 / tritone suspensions; zero mud in sub-bass)
+const VD2_DARK_CHOIR_OSTINATO = [
+  // A section: E Harmonic Minor shadows
+  [m(E, 3), m(B, 3), m(F, 4)],
+  [m(E, 3), m(B, 3), m(G, 4)],
+  [m(C, 3), m(G, 3), m(B, 3)],
+  [m(C, 3), m(G, 3), m(E, 4)],
+  [m(F, 3), m(B, 3), m(E, 4)],
+  [m(A, 2), m(E, 3), m(C, 4)],
+  [m(B, 2), m(Fs, 3), m(C, 4)],
+  [m(B, 2), m(Fs, 3), m(Ds, 4)],
+  // B section: F Harmonic Minor +1 semitone Nightreign ascent
+  [m(F, 3), m(C, 4), m(Ab, 4)],
+  [m(F, 3), m(B, 3), m(Ab, 4)],
+  [m(Db, 3), m(Ab, 3), m(F, 4)],
+  [m(Bb, 2), m(F, 3), m(Db, 4)],
+  [m(G, 3), m(Db, 4), m(E, 4)],
+  [m(C, 3), m(G, 3), m(E, 4)],
+  [m(Ds, 3), m(A, 3), m(C, 4)],
+  [m(B, 2), m(Fs, 3), m(Ds, 4)],
+];
 
 const TRACK_VOID_P2: OstTrack = {
   id: 'boss_void_p2',
@@ -1445,17 +1467,38 @@ const TRACK_VOID_P2: OstTrack = {
   energy: 0.99,
   reverb: 0.48,
   lanes: [
-    // Massive syncopated gothic organ + choir chords
-    chordLane('bellChoir', 0.68, -0.28, VD2_CHORDS, [
-      [0, 3, 0.98],
-      [3, 3, 0.88],
-      [6, 4, 0.94],
-      [10, 6, 0.92],
+    // Massive syncopated gothic organ + choir chords (trimmed for headroom with dark pad + bells)
+    chordLane('bellChoir', 0.52, -0.28, VD2_CHORDS, [
+      [0, 3, 0.96],
+      [3, 3, 0.86],
+      [6, 4, 0.92],
+      [10, 6, 0.90],
+    ]),
+    // Brooding dark choir-pad ostinato anchoring Nightlord / Rift abyssal dread
+    chordLane('pad', 0.32, -0.18, VD2_DARK_CHOIR_OSTINATO, [
+      [0, 6, 0.78],
+      [6, 4, 0.66],
+      [10, 6, 0.74],
+    ]),
+    // Eerie Nightlord cathedral-bell ostinato (haunting baroque tolling + tritone/b2 suspensions)
+    melodyLane('bell', 0.36, 0.32, [
+      // Bar 0-1 (Em -> C: solemn E5 -> F5 Phrygian sigh -> B5 -> C6)
+      [0, m(E, 5), 6, 0.86], [6, m(F, 5), 4, 0.78], [12, m(B, 5), 4, 0.82],
+      [16, m(C, 6), 6, 0.88], [22, m(B, 5), 4, 0.78], [28, m(G, 5), 4, 0.80],
+      // Bar 2-3 (F Phrygian -> Am -> B7b9 eerie tritone toll)
+      [32, m(F, 5), 6, 0.88], [38, m(B, 5), 4, 0.84], [44, m(A, 5), 4, 0.80],
+      [48, m(Ds, 5), 6, 0.90], [54, m(C, 6), 4, 0.86], [60, m(B, 5), 4, 0.88],
+      // Bar 4-5 (KEY LIFT: F Harmonic Minor Nightlord cathedral toll!)
+      [64, m(F, 5), 6, 0.92], [70, m(Ab, 5), 4, 0.84], [76, m(C, 6), 4, 0.88],
+      [80, m(Db, 6), 6, 0.94], [86, m(C, 6), 4, 0.86], [92, m(Bb, 5), 4, 0.84],
+      // Bar 6-7 (Gdim7 -> C7 -> D#dim7 -> B7b9 apocalyptic funeral bell cascade)
+      [96, m(G, 5), 4, 0.90], [100, m(Db, 6), 4, 0.92], [104, m(E, 6), 4, 0.94], [108, m(C, 6), 4, 0.88],
+      [112, m(Fs, 6), 4, 0.94], [116, m(C, 6), 4, 0.90], [120, m(Ds, 6), 4, 0.96], [124, m(B, 5), 4, 0.94],
     ]),
     // Furious 16th-note baroque harpsichord choir arps (left)
     arpLane(
       'harpsichord',
-      0.56,
+      0.45,
       -0.38,
       VD2_CHORDS,
       [0, 3, 2, 4, 1, 5, 3, 4],
@@ -1467,7 +1510,7 @@ const TRACK_VOID_P2: OstTrack = {
     // Shimmering upper harp-choir counter-arp (right)
     arpLane(
       'harp',
-      0.44,
+      0.32,
       0.36,
       VD2_CHORDS,
       [3, null, 4, 2, 5, null, 3, 6],
@@ -1479,14 +1522,14 @@ const TRACK_VOID_P2: OstTrack = {
     // Relentless distorted prog-metal bassline
     bassLane(
       'metalBass',
-      0.86,
+      0.76,
       0.0,
       VD2_ROOTS,
       [[0, 1, 0.98], [0, 1, 0.84], [7, 1, 0.90], [0, 1, 0.96], [0, 1, 0.84], [12, 1, 0.94], [0, 1, 0.96], [10, 1, 0.90]],
       [[0, 1, 1.0], [0, 1, 0.86], [12, 1, 0.96], [0, 1, 0.98], [7, 1, 0.92], [12, 1, 0.98], [0, 1, 0.96], [15, 1, 0.96]],
     ),
     // Blazing Void-Rift Phase 2 lead melody
-    melodyLane('lead', 0.76, 0.06, [
+    melodyLane('lead', 0.66, 0.06, [
       // Bar 0-1 (Em -> C)
       [0, m(E, 5), 3, 0.98], [3, m(G, 5), 3, 0.98], [6, m(B, 5), 3, 1.0], [9, m(A, 5), 3, 0.94], [12, m(G, 5), 2, 0.94], [14, m(Fs, 5), 2, 0.94],
       [16, m(G, 5), 3, 0.98], [19, m(C, 6), 3, 1.0], [22, m(B, 5), 3, 0.96], [25, m(A, 5), 3, 0.94], [28, m(G, 5), 4, 0.94],
@@ -1503,14 +1546,14 @@ const TRACK_VOID_P2: OstTrack = {
       [120, m(B, 5), 2, 1.0], [122, m(Ds, 6), 2, 1.0], [124, m(Fs, 6), 2, 1.0], [126, m(B, 6), 2, 1.0],
     ]),
     // Heroic counter-melody soaring above the Event Horizon climax
-    melodyLane('fluteLead', 0.46, 0.28, [
+    melodyLane('fluteLead', 0.35, 0.28, [
       [0, m(B, 5), 6, 0.84], [6, m(E, 6), 6, 0.88], [16, m(E, 6), 6, 0.88], [24, m(G, 6), 6, 0.90],
       [32, m(F, 6), 6, 0.88], [40, m(E, 6), 6, 0.86], [48, m(Fs, 6), 6, 0.90], [56, m(B, 6), 6, 0.94],
       [64, m(C, 6), 6, 0.92], [70, m(F, 6), 6, 0.96], [80, m(Ab, 6), 6, 0.96], [88, m(F, 6), 6, 0.92],
       [96, m(G, 6), 6, 0.94], [104, m(E, 6), 6, 0.94], [112, m(A, 6), 6, 0.96], [120, m(Ds, 6), 8, 0.98],
     ]),
   ],
-  drums: buildDrums(0.90, (_s, bar, i) => {
+  drums: buildDrums(0.86, (_s, bar, i) => {
     const out: DrumEvent[] = [];
     if (i === 0 && bar % 2 === 0) out.push({ hit: 'C', vel: 0.96 });
     // Ferocious odd-meter double-kick barrage

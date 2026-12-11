@@ -1386,7 +1386,7 @@ export class StationView {
     const hearthEmberBedGeo = trackGeo(buildFacetedCrystalGeo(0.18, 0.11, 6));
     const hearthFlameBladeGeo = trackGeo(
       clampGeoVertexColors(
-        buildCurvedPlateGeo(0.11, 0.30, 0.035, 0.016, CRYSTAL_SHADE_BASE, CRYSTAL_SHADE_RIM, {
+        buildCurvedPlateGeo(0.11, 0.38, 0.035, 0.016, CRYSTAL_SHADE_BASE, CRYSTAL_SHADE_RIM, {
           taperBot: 0.35,
           flareOut: 0.08,
         }),
@@ -2018,8 +2018,8 @@ export class StationView {
 
     // Angled iron woodworking vise at front-left edge
     const viseGroup = new THREE.Group();
-    viseGroup.position.set(-0.28, 1.03, 0.42);
-    viseGroup.rotation.y = -0.22;
+    viseGroup.position.set(-0.28, 1.03, 0.495);
+    viseGroup.rotation.y = -0.14;
     viseGroup.frustumCulled = false;
     const jaw = new THREE.Mesh(a.benchViseJawGeo, a.sculptedMat);
     jaw.rotation.x = 0.16;
@@ -2191,12 +2191,12 @@ export class StationView {
 
     // Arched fire-grate mouth & vertical iron grate bars (+Z front)
     const arch = new THREE.Mesh(a.furnaceArchGeo, a.sculptedMat);
-    arch.position.set(0, 1.045, 0.36);
+    arch.position.set(0, 1.045, 0.415);
     arch.frustumCulled = false;
     root.add(arch);
     for (let b = -1; b <= 1; b++) {
       const bar = new THREE.Mesh(a.furnaceGrateBarGeo, a.sculptedMat);
-      bar.position.set(b * 0.068, 1.02, 0.37);
+      bar.position.set(b * 0.068, 1.02, 0.43);
       bar.frustumCulled = false;
       root.add(bar);
     }
@@ -2206,7 +2206,8 @@ export class StationView {
       makeRgbHdrMat(lit ? [1.76, 0.88, 0.22] : [0.58, 0.22, 0.08], 0.84, { vertexColors: true }),
     );
     const coreMesh = new THREE.Mesh(a.furnaceCoreGeo, coreMat);
-    coreMesh.position.set(0, 0.01, 0.23);
+    coreMesh.position.set(0, 0.01, 0.35);
+    coreMesh.scale.set(1.06, 1.0, 0.65);
     coreMesh.frustumCulled = false;
     coreMesh.renderOrder = 5;
     root.add(coreMesh);
@@ -2349,17 +2350,17 @@ export class StationView {
     halo.renderOrder = 4;
     root.add(halo);
 
-    // Glowing ember heartwood core
-    const coreMat = this.trackMat(makeRgbHdrMat([1.76, 0.86, 0.22], 0.85, { vertexColors: true }));
+    // Glowing ember heartwood core (deep molten orange-crimson for flame contrast)
+    const coreMat = this.trackMat(makeRgbHdrMat([1.68, 0.46, 0.10], 0.85, { vertexColors: true }));
     const emberCore = new THREE.Mesh(a.hearthEmberBedGeo, coreMat);
     emberCore.position.set(0, 0.99, 0);
     emberCore.frustumCulled = false;
     emberCore.renderOrder = 5;
     root.add(emberCore);
 
-    // 3 swaying sculpted flame-tongue petals
+    // 3 swaying sculpted flame-tongue petals rising proudly above the brazier bowl
     const flameMat = this.trackMat(
-      makeRgbHdrMat([1.74, 1.24, 0.38], 0.84, {
+      makeRgbHdrMat([1.76, 1.28, 0.36], 0.84, {
         vertexColors: true,
         transparent: true,
         opacity: 0.88,
@@ -2367,7 +2368,7 @@ export class StationView {
       }),
     );
     const flameGroup = new THREE.Group();
-    flameGroup.position.set(0, 1.12, 0);
+    flameGroup.position.set(0, 1.21, 0);
     flameGroup.frustumCulled = false;
     const flames: THREE.Mesh[] = [];
     for (let i = 0; i < 3; i++) {

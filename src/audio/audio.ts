@@ -1,5 +1,22 @@
 import { OstPlayer, type OstTrackId } from './ostPlayer';
-import { playRichSfx } from './sfxBank';
+import {
+  ALL_SFX_KEYS,
+  SFX_KEYS,
+  SIGNATURE_SFX_KEYS,
+  playRichSfx,
+  type AllSfxKey,
+  type SfxKey,
+  type SignatureSfxKey,
+} from './sfxBank';
+
+export {
+  ALL_SFX_KEYS,
+  SFX_KEYS,
+  SIGNATURE_SFX_KEYS,
+  type AllSfxKey,
+  type SfxKey,
+  type SignatureSfxKey,
+};
 
 // Fully synthesized audio. Effects are short recipes of filtered noise and oscillators.
 // Music pairs a composed procedural OST (overworld, realms, and bespoke Phase 1/2 boss themes)

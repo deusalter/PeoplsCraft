@@ -1295,8 +1295,8 @@ function buildRiftFloatingCrownGeo(bandBase: RGB, bandRim: RGB): THREE.BufferGeo
  */
 function buildHoardMoundGeo(): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
-  const goldBase: RGB = [0.68, 0.48, 0.14];
-  const goldRim: RGB = [1.0, 0.86, 0.40];
+  const goldBase: RGB = [0.40, 0.24, 0.05];
+  const goldRim: RGB = [0.92, 0.72, 0.24];
   const coinMound = clampGeoVertexColors(
     buildLoftedArmorGeo(
       [
@@ -1308,7 +1308,7 @@ function buildHoardMoundGeo(): THREE.BufferGeometry {
       8,
       goldBase,
       goldRim,
-      { aoStrength: 0.16, metallicSpec: 0.56 },
+      { aoStrength: 0.26, metallicSpec: 0.56 },
     ),
     1.25,
   );
@@ -1397,12 +1397,13 @@ void main() {
   float wisp = clamp(ribbonA * 0.62 + ribbonB * 0.48, 0.0, 1.0);
 
   float ndv = abs(dot(normalize(vNormalView), normalize(vViewDir)));
-  float edgeGlow = pow(clamp(1.0 - ndv, 0.0, 1.0), 1.35);
-  float coreMix = smoothstep(0.08, 0.85, wisp * 0.72 + edgeGlow * 0.55);
+  float edgeSoft = smoothstep(0.06, 0.44, ndv);
+  float edgeGlow = pow(clamp(1.0 - ndv, 0.0, 1.0), 1.35) * edgeSoft;
+  float coreMix = smoothstep(0.08, 0.85, wisp * 0.78 + edgeGlow * 0.45);
 
-  vec3 rawCol = mix(uCoreCol, uAuraCol, coreMix) * (0.78 + 0.32 * edgeGlow);
+  vec3 rawCol = mix(uCoreCol, uAuraCol, coreMix) * (0.82 + 0.28 * wisp);
   vec3 col = min(rawCol, vec3(1.8));
-  float alpha = clamp(vFade * (0.16 + 0.42 * wisp + 0.24 * edgeGlow) * uIntensity, 0.0, 0.72);
+  float alpha = clamp(vFade * edgeSoft * (0.14 + 0.52 * wisp + 0.18 * edgeGlow) * uIntensity, 0.0, 0.70);
   if (alpha < 0.01) discard;
   gl_FragColor = vec4(col, alpha);
 }

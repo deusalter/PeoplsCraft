@@ -16,6 +16,15 @@ const MAX_VOICES = 28;
 const FADE_OUT_SEC = 0.18;
 const FADE_IN_SEC = 0.14;
 
+/**
+ * Headroom-safe RMS bus scaling for dense multi-lane OST tracks (e.g. 7–8 lane Phase 2 boss themes).
+ * Keeps standard 4–6 lane tracks at unity (1.0) while attenuating denser arrangements to prevent clipping.
+ */
+export function computeTrackHeadroomGain(laneCount: number): number {
+  if (!Number.isFinite(laneCount) || laneCount <= 6) return 1.0;
+  return Math.max(0.55, Math.min(1.0, Math.sqrt(6 / laneCount)));
+}
+
 interface TrackBus {
   readonly master: GainNode;
   readonly clean: GainNode;
@@ -84,7 +93,7 @@ export class OstPlayer {
     this.nextStepTime = 0;
 
     if (track !== null && OST_TRACKS[track]) {
-      const bus = this.createTrackBus(now);
+      const bus = this.createTrackBus(now, OST_TRACKS[track].lanes.length);
       this.activeBus = bus;
     }
   }
@@ -112,7 +121,7 @@ export class OstPlayer {
     }
   }
 
-  private createTrackBus(now: number): TrackBus {
+  private createTrackBus(now: number, laneCount = 6): TrackBus {
     const c = this.ctx;
     const master = c.createGain();
     master.gain.setValueAtTime(0.0001, now);
@@ -120,7 +129,7 @@ export class OstPlayer {
     master.connect(this.dest);
 
     const clean = c.createGain();
-    clean.gain.value = 1.0;
+    clean.gain.value = computeTrackHeadroomGain(laneCount);
     clean.connect(master);
 
     let left: AudioNode = clean;

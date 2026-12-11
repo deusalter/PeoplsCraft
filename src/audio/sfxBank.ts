@@ -84,11 +84,48 @@ export const SFX_KEYS = [
 
 export type SfxKey = (typeof SFX_KEYS)[number];
 
+/** Signature combat, mobility, storm, loot & boss phase-shift SFX expansion cues. */
+export const SIGNATURE_SFX_KEYS = [
+  'parry_clash',
+  'perfect_dodge',
+  'ground_slam',
+  'updraft_rush',
+  'thunder_crack',
+  'legendary_drop',
+  'boss_phase_shift',
+] as const;
+
+export type SignatureSfxKey = (typeof SIGNATURE_SFX_KEYS)[number];
+
+/** Complete catalog of all rich procedural SFX keys (core + signature expansion cues). */
+export const ALL_SFX_KEYS = [...SFX_KEYS, ...SIGNATURE_SFX_KEYS] as const;
+
+export type AllSfxKey = (typeof ALL_SFX_KEYS)[number];
+
 const MIN_GAIN = 0.0001;
 const MIN_FREQ = 20;
 
-const clampFreq = (hz: number): number => Math.max(MIN_FREQ, Math.min(20000, hz));
-const clampGain = (g: number): number => Math.max(MIN_GAIN, g);
+const clampFreq = (hz: number): number => Math.max(MIN_FREQ, Math.min(20000, Number.isFinite(hz) ? hz : 440));
+const clampGain = (g: number): number => Math.max(MIN_GAIN, Number.isFinite(g) ? g : MIN_GAIN);
+
+function attachCleanup(src: AudioScheduledSourceNode, nodesToDisconnect: readonly AudioNode[]): void {
+  try {
+    src.onended = () => {
+      for (let i = 0; i < nodesToDisconnect.length; i++) {
+        const node = nodesToDisconnect[i];
+        if (typeof node.disconnect === 'function') {
+          try {
+            node.disconnect();
+          } catch {
+            // Ignore disconnect errors on already-detached nodes
+          }
+        }
+      }
+    };
+  } catch {
+    // Guard against read-only mock source nodes
+  }
+}
 
 interface SynthKit {
   tone(
@@ -163,6 +200,7 @@ function makeKit(ctx: AudioContext, dest: AudioNode, noiseBuf: AudioBuffer): Syn
     g.gain.exponentialRampToValueAtTime(MIN_GAIN, t + Math.max(0.012, dur));
     o.connect(g);
     g.connect(dest);
+    attachCleanup(o, [o, g]);
     o.start(t);
     o.stop(t + dur + 0.025);
   };
@@ -197,6 +235,7 @@ function makeKit(ctx: AudioContext, dest: AudioNode, noiseBuf: AudioBuffer): Syn
     s.connect(f);
     f.connect(g);
     g.connect(dest);
+    attachCleanup(s, [s, f, g]);
     s.start(t, (Math.abs(Math.sin(t * 17.3 + freq)) * 0.85));
     s.stop(t + dur + 0.025);
   };
@@ -237,6 +276,7 @@ function makeKit(ctx: AudioContext, dest: AudioNode, noiseBuf: AudioBuffer): Syn
 
     car.connect(g);
     g.connect(dest);
+    attachCleanup(car, [car, mod, mg, g]);
     mod.start(t);
     car.start(t);
     mod.stop(t + dur + 0.025);
@@ -278,8 +318,10 @@ export function playRichSfx(
   vol: number,
   pitch: number,
 ): boolean {
-  const v = Math.max(0.001, vol);
-  const p = Math.max(0.25, Math.min(4, pitch));
+  const safeVol = Number.isFinite(vol) ? vol : 1;
+  const safePitch = Number.isFinite(pitch) ? pitch : 1;
+  const v = Math.max(0.001, Math.min(2.0, safeVol));
+  const p = Math.max(0.25, Math.min(4, safePitch));
   const k = makeKit(ctx, dest, noise);
 
   switch (name) {
@@ -875,6 +917,85 @@ export function playRichSfx(
       k.noise(2800 * p, 0.9, 0.22, 0.18 * v, 'highpass', 0.55, 0.025, 0.015);
       k.sub(118 * p, 54 * p, 0.22, 0.26 * v, 0.005);
       k.tone(392 * p, 0.24, 0.11 * v, 'sine', 1.48, 0.02, 0.02);
+      return true;
+
+    // ------------------------------------------------------------------
+    // Signature Combat, Mobility, Storm, Loot & Boss Phase-Shift Cues
+    // ------------------------------------------------------------------
+    case 'parry_clash':
+      // Crystalline metallic steel-bell ring + crisp pitch-dropped sub-bass clang + high harmonic sparkle
+      k.sub(168 * p, 54 * p, 0.17, 0.44 * v, 0);
+      k.noise(5600 * p, 2.0, 0.09, 0.30 * v, 'highpass', 0.48, 0, 0.003);
+      k.fm(1640 * p, 4120 * p, 1180, 0.42, 0.32 * v, 0, 1.03, 0.003);
+      k.bell(2637.02 * p, 0.62, 0.22 * v, 0.006, [1, 2.18, 3.54, 5.12]);
+      k.tone(3951.07 * p, 0.22, 0.10 * v, 'sine', 1.08, 0.014, 0.004);
+      k.tone(5274.04 * p, 0.18, 0.07 * v, 'sine', 1.05, 0.028, 0.004);
+      return true;
+
+    case 'perfect_dodge':
+      // Band-passed aerodynamic wind-whoosh + shimmering two-note astral chime (A5 -> E6)
+      k.noise(1250 * p, 2.2, 0.28, 0.36 * v, 'bandpass', 2.85, 0, 0.012);
+      k.noise(4600 * p, 1.4, 0.20, 0.18 * v, 'highpass', 0.62, 0.015, 0.01);
+      k.sub(145 * p, 78 * p, 0.16, 0.18 * v, 0);
+      k.bell(880.0 * p, 0.48, 0.18 * v, 0.02, [1, 2.0, 3.01]);
+      k.bell(1318.51 * p, 0.62, 0.20 * v, 0.085, [1, 2.0, 3.02, 4.5]);
+      k.tone(2637.02 * p, 0.38, 0.07 * v, 'sine', 1.03, 0.095, 0.012);
+      return true;
+
+    case 'ground_slam':
+      // Resonant low-frequency tectonic thump + filtered gravel/rock scatter crunch
+      k.sub(94 * p, 26 * p, 0.78, 0.58 * v, 0);
+      k.tone(142 * p, 0.34, 0.26 * v, 'triangle', 0.38, 0.004, 0.005);
+      k.noise(260 * p, 0.75, 0.68, 0.50 * v, 'lowpass', 0.24, 0, 0.004);
+      k.noise(1480 * p, 1.3, 0.24, 0.36 * v, 'bandpass', 0.36, 0.008, 0.004);
+      k.noise(2350 * p, 1.9, 0.14, 0.22 * v, 'bandpass', 0.52, 0.055, 0.004);
+      k.noise(3100 * p, 2.2, 0.12, 0.17 * v, 'bandpass', 0.6, 0.115, 0.004);
+      k.noise(2700 * p, 2.4, 0.11, 0.13 * v, 'bandpass', 0.55, 0.18, 0.004);
+      return true;
+
+    case 'updraft_rush':
+      // Airy upward-sweeping thermal wind-lift harmonic whoosh
+      k.noise(420 * p, 1.6, 0.56, 0.38 * v, 'bandpass', 5.2, 0, 0.045);
+      k.noise(2600 * p, 1.0, 0.46, 0.22 * v, 'highpass', 1.8, 0.04, 0.05);
+      k.tone(196 * p, 0.48, 0.18 * v, 'sine', 2.45, 0.01, 0.04);
+      k.tone(392 * p, 0.44, 0.13 * v, 'triangle', 1.85, 0.03, 0.05);
+      k.tone(587.33 * p, 0.42, 0.10 * v, 'sine', 1.65, 0.06, 0.05);
+      k.bell(1174.66 * p, 0.46, 0.10 * v, 0.12, [1, 1.5, 2.0]);
+      return true;
+
+    case 'thunder_crack':
+      // Jagged high-voltage crackle burst decaying into deep rolling sub-bass thunder
+      k.noise(5800 * p, 1.1, 0.14, 0.50 * v, 'highpass', 0.18, 0, 0.0025);
+      k.fm(2450 * p, 5620 * p, 2400, 0.14, 0.28 * v, 0, 0.24, 0.0025);
+      k.fm(1920 * p, 4480 * p, 1950, 0.12, 0.22 * v, 0.045, 0.32, 0.0025);
+      k.fm(2980 * p, 6400 * p, 1650, 0.10, 0.16 * v, 0.095, 0.40, 0.0025);
+      k.noise(1650 * p, 0.85, 0.28, 0.42 * v, 'bandpass', 0.22, 0.02, 0.004);
+      k.sub(84 * p, 26 * p, 1.45, 0.58 * v, 0.05);
+      k.sub(62 * p, 24 * p, 1.55, 0.40 * v, 0.22);
+      k.noise(210 * p, 0.6, 1.55, 0.52 * v, 'lowpass', 0.24, 0.05, 0.03);
+      return true;
+
+    case 'legendary_drop':
+      // Resonant harmonic triad fanfare bell chime for Epic/Legendary/Mythic loot drops (D5-F#5-A5-D6)
+      k.tone(293.66 * p, 1.45, 0.16 * v, 'triangle', 1.0, 0, 0.035);
+      k.bell(587.33 * p, 1.35, 0.18 * v, 0.0, [1, 2.0, 3.0, 4.0]);
+      k.bell(739.99 * p, 1.30, 0.17 * v, 0.075, [1, 2.0, 3.0, 4.0]);
+      k.bell(880.0 * p, 1.35, 0.18 * v, 0.15, [1, 2.0, 3.0, 4.0]);
+      k.bell(1174.66 * p, 1.55, 0.20 * v, 0.23, [1, 2.0, 3.01, 4.5]);
+      k.noise(6200 * p, 1.3, 0.48, 0.10 * v, 'highpass', 0.72, 0.08, 0.06);
+      return true;
+
+    case 'boss_phase_shift':
+      // Ominous brass/bell swell + sub-drop impact stinger
+      k.tone(73.42 * p, 0.78, 0.24 * v, 'sawtooth', 1.06, 0, 0.34);
+      k.tone(74.15 * p, 0.78, 0.20 * v, 'sawtooth', 1.055, 0.01, 0.34);
+      k.tone(110.0 * p, 0.74, 0.16 * v, 'triangle', 1.04, 0.04, 0.32);
+      k.noise(340 * p, 1.5, 0.56, 0.24 * v, 'bandpass', 4.6, 0, 0.26);
+      k.sub(72 * p, 24 * p, 1.45, 0.62 * v, 0.44);
+      k.noise(240 * p, 0.6, 1.15, 0.48 * v, 'lowpass', 0.22, 0.44, 0.008);
+      k.fm(293.66 * p, 718 * p, 680, 0.85, 0.22 * v, 0.45, 0.82, 0.006);
+      k.bell(146.83 * p, 2.2, 0.22 * v, 0.46, [1, 1.5, 2.76, 4.18]);
+      k.bell(220.0 * p, 1.8, 0.14 * v, 0.52, [1, 2.0, 2.76]);
       return true;
 
     default:
