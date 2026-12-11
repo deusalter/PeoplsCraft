@@ -66,6 +66,7 @@ import type { WellspringSpreadView } from '../kit/screens/books/wellspring';
 import type { ChronicleSpreadView } from '../kit/screens/books/chronicle';
 import type { RequiemSpreadView } from '../kit/screens/books/requiem';
 import type { SolsticeSpreadView } from '../kit/screens/books/solstice';
+import type { VesperSpreadView } from '../kit/screens/books/vesper';
 import { MILESTONE_LIST_VISIBLE } from '../kit/screens/books/milestones';
 import { TOWN_LIST_VISIBLE } from '../kit/screens/books/town';
 import { BESTIARY_DROPS_VISIBLE, BESTIARY_LIST_VISIBLE } from '../kit/screens/books/bestiary';
@@ -318,6 +319,16 @@ import {
   setPavilionFilter,
   setPulseFilter,
 } from '../models/pavilionsPulsesGuide';
+import {
+  celestialSpiresModel,
+  getSpiresSlashesRev,
+  getSpiresSlashesState,
+  phantomSlashesModel,
+  selectCelestialSpire,
+  selectPhantomSlash,
+  setSlashFilter,
+  setSpireFilter,
+} from '../models/spiresSlashesGuide';
 import { TREE_ICON } from './skills';
 import { tonesOf } from './pack';
 import { sitsAgreed } from './shop';
@@ -1732,6 +1743,7 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
       chronicleTab: tx('ui.books:ch_tab'),
       requiemTab: tx('ui.books:rq_tab'),
       solsticeTab: tx('ui.books:sl_tab'),
+      vesperTab: tx('ui.books:vs_tab'),
       groupLabels: {
         all: tx('ui.books:atl_g.all'),
         overworld: tx('ui.books:atl_g.overworld'),
@@ -1832,6 +1844,10 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
     },
     onSolsticeMode: () => {
       kept.standingMode = 'solstice';
+      bump();
+    },
+    onVesperMode: () => {
+      kept.standingMode = 'vesper';
       bump();
     },
     onGroup: (grp) => {
@@ -4089,6 +4105,120 @@ function buildSolsticeView(g: PlayGame, bump: () => void): SolsticeSpreadView {
   };
 }
 
+function buildVesperView(g: PlayGame, bump: () => void): VesperSpreadView {
+  const st = getSpiresSlashesState();
+  const filter = st.spireFilter;
+  const sm = celestialSpiresModel({
+    flags: g.flags,
+    dim: g.dim,
+    filter,
+    selectedSpireId: st.selectedSpireId,
+    onFilter: (f) => {
+      setSpireFilter(f);
+      bump();
+    },
+    onSelectSpire: (id) => {
+      selectCelestialSpire(id);
+      bump();
+    },
+  });
+  const pm = phantomSlashesModel({
+    flags: g.flags,
+    elementFilter: st.slashFilter,
+    selectedSlashId: st.selectedSlashId,
+    onElementFilter: (el) => {
+      setSlashFilter(el);
+      bump();
+    },
+    onSelectSlash: (id) => {
+      selectPhantomSlash(id);
+      bump();
+    },
+  });
+
+  return {
+    spireFilter: sm.filter,
+    spires: sm.entries.map((sp) => ({
+      id: sp.id,
+      name: sp.name,
+      cloisterLabel: sp.cloisterLabel,
+      auraRadiusM: sp.auraRadiusM,
+      auraText: sp.auraText,
+      auraSummary: sp.auraSummary,
+      lit: sp.lit,
+      statusLabel: sp.statusLabel,
+      selected: sp.selected,
+      actionLabel: sp.actionLabel,
+      accent: sp.accent,
+    })),
+    spireShortTally: sm.shortTally,
+    spireTally: sm.tallyText,
+    selectedSpireId: sm.selectedSpireId,
+    slashFilter: pm.elementFilter,
+    slashes: pm.entries.map((sl) => ({
+      id: sl.id,
+      element: sl.element,
+      name: sl.name,
+      radiusM: sl.radiusM,
+      radiusText: sl.radiusText,
+      cutTag: sl.cutTag,
+      slashSummary: sl.slashSummary,
+      effectSummary: sl.effectSummary,
+      mastered: sl.mastered,
+      selected: sl.selected,
+      accent: sl.accent,
+    })),
+    slashTally: pm.tallyText,
+    selectedSlashId: pm.selectedSlashId,
+    words: {
+      atlasTab: tx('ui.books:atl_tab'),
+      requiemTab: tx('ui.books:rq_tab'),
+      solsticeTab: tx('ui.books:sl_tab'),
+      vesperTab: tx('ui.books:vs_tab'),
+      leftTitle: tx('ui.books:vs_left_title'),
+      rightTitle: tx('ui.books:vs_right_title'),
+      spireFilters: {
+        all: tx('ui.books:vs_sf_all'),
+        lit: tx('ui.books:vs_sf_lit'),
+        unlit: tx('ui.books:vs_sf_unlit'),
+      },
+      slashFilters: {
+        all: tx('ui.books:vs_ef_all'),
+        solar: tx('ui.books:vs_ef_solar'),
+        frost: tx('ui.books:vs_ef_frost'),
+        storm: tx('ui.books:vs_ef_storm'),
+        void: tx('ui.books:vs_ef_void'),
+      },
+      emptySpire: tx('ui.books:vs_sp_empty'),
+      emptySlash: tx('ui.books:vs_sl_empty'),
+    },
+    onAtlasMode: () => {
+      kept.standingMode = 'atlas';
+      bump();
+    },
+    onRequiemMode: () => {
+      kept.standingMode = 'requiem';
+      bump();
+    },
+    onSolsticeMode: () => {
+      kept.standingMode = 'solstice';
+      bump();
+    },
+    onSpireFilter: (f) => {
+      sm.onFilter(f);
+    },
+    onSelectSpire: (id) => {
+      sm.onSelectSpire(id);
+    },
+    onSlashFilter: (el) => {
+      pm.onElementFilter(el);
+    },
+    onSelectSlash: (id) => {
+      pm.onSelectSlash(id);
+    },
+  };
+}
+
 /** Where the journal was shut, kept between openings as the book is one book. */
 const kept = {
   section: 'guide' as JournalSection, chapter: -1, step: -1,
@@ -4162,6 +4292,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
   const chronicle = buildChronicleView(g, bump);
   const requiem = buildRequiemView(g, bump);
   const solstice = buildSolsticeView(g, bump);
+  const vesper = buildVesperView(g, bump);
   const loadout = buildLoadoutView(g, bump);
   const buildPresets = buildPresetsSpreadView(g, bump);
   const forgePlanner = buildForgePlannerView(g, bump);
@@ -4283,6 +4414,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
     chronicle,
     requiem,
     solstice,
+    vesper,
     crew, member: kept.member,
     crewMode: kept.crewMode,
     onCrewMode: (mode) => { kept.crewMode = mode; bump(); },
@@ -4332,7 +4464,7 @@ export function journalWindow(g: PlayGame): PlayWindow {
     build: (ui: Ui): Node => journalScreen(journalView(g, () => { local++; ui.invalidate(); }), ui),
     // distances are read to 4 m, so a walk with the book open redraws it now and then and not every frame
     closed: sendClosed((op) => g.invc.send(op), true),
-    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${getBuildPresetsRev()}|${getForgePlannerRev()}|${getCrucibleBriefingRev()}|${getShrinePortalGuideRev()}|${getMarketReliquaryRev()}|${getInfusionEchoRev()}|${getRuinsHazardsRev()}|${getChestsWardsRev()}|${getCampArtsRev()}|${getWorkshopsTethersRev()}|${getTrophiesArsenalRev()}|${getBeaconsDomainsRev()}|${getDocksWavesRev()}|${getCitadelSummonsRev()}|${getBridgesSigilsRev()}|${getObservatoriesMeteorsRev()}|${getGatesRiftsRev()}|${getFountainsBurstsRev()}|${getTowersChainsRev()}|${getMonumentsExecutionsRev()}|${getPavilionsPulsesRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
+    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${getBuildPresetsRev()}|${getForgePlannerRev()}|${getCrucibleBriefingRev()}|${getShrinePortalGuideRev()}|${getMarketReliquaryRev()}|${getInfusionEchoRev()}|${getRuinsHazardsRev()}|${getChestsWardsRev()}|${getCampArtsRev()}|${getWorkshopsTethersRev()}|${getTrophiesArsenalRev()}|${getBeaconsDomainsRev()}|${getDocksWavesRev()}|${getCitadelSummonsRev()}|${getBridgesSigilsRev()}|${getObservatoriesMeteorsRev()}|${getGatesRiftsRev()}|${getFountainsBurstsRev()}|${getTowersChainsRev()}|${getMonumentsExecutionsRev()}|${getPavilionsPulsesRev()}|${getSpiresSlashesRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
   };
 }
 
