@@ -692,7 +692,7 @@ export class Gfx {
         this.pass(this.mUp, this.ups[i]);
         src = this.ups[i];
       }
-      f.tBloom.value = this.ups[0].texture; f.uBloom.value = this.bloomAmt + this.cineBloom * 0.42 + this.bossBloom + this.bossFlash * 0.22;
+      f.tBloom.value = this.ups[0].texture; f.uBloom.value = Math.min(0.82, this.bloomAmt + this.cineBloom * 0.24 + this.bossBloom * 0.62 + this.bossFlash * 0.14);
     } else { f.tBloom.value = this.black; f.uBloom.value = 0; }
     if (this.flash <= 0.001) this.flashColor.set(1.0, 0.15, 0.1);
     f.tScene.value = this.rt.texture; f.uFlash.value = clamp(this.flash + this.bossFlash, 0, 1); (f.uFlashColor.value as THREE.Vector3).copy(this.flashColor); f.uExposure.value = this.exposure; f.uLetterbox.value = this.letterbox;

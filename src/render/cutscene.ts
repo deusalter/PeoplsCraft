@@ -254,10 +254,10 @@ function buildSpecs(): Record<string, CutsceneSpec> {
         { t: 1.0, eye: [-1.8, 3.8, 11.2], look: [0, 3.8, 0], fov: 64, roll: 0 },
       ],
       beats: [
-        { at: 0.1, sound: ['cine_shimmer', 1.0, 1.18], bloom: 0.75, burst: ['vortex', 44, m.b_seraph.cA, m.b_seraph.cB] },
-        { at: 1.25, sound: ['cine_impact', 0.95, 1.22], chroma: 0.88, bloom: 1.25, shake: 0.45, ring: [m.b_seraph.cA, m.b_seraph.cB, 0.9, 17, 0.8, 3.6], bolts: [2, 6.4, m.b_seraph.cA, 46, 0.95, 0.72], banner: [m.b_seraph.title, m.b_seraph.sub, m.b_seraph.color] },
-        { at: 2.35, sound: ['cine_shimmer', 1.0, 1.35], chroma: 1.0, bloom: 1.42, shake: 0.52, ring: [0xffd86b, m.b_seraph.cB, 1.0, 20, 0.85, 5.0], dome: [19, m.b_seraph.cA, 0.9, 0xffffff], bolts: [2, 4.8, m.b_seraph.cB, 48, 0.9, 0.65], burst: ['burst', 60, m.b_seraph.cA, 0xffd86b] },
-        { at: 3.3, sound: ['cine_drop', 0.92, 1.12], chroma: 0.62, bloom: 1.05, ring: [m.b_seraph.cB, m.b_seraph.cA, 1.2, 18, 0.7, 2.2] },
+        { at: 0.1, sound: ['cine_shimmer', 1.0, 1.18], bloom: 0.55, burst: ['vortex', 44, m.b_seraph.cA, m.b_seraph.cB] },
+        { at: 1.25, sound: ['cine_impact', 0.95, 1.22], chroma: 0.92, bloom: 1.15, shake: 0.48, ring: [m.b_seraph.cA, m.b_seraph.cB, 0.9, 17, 0.8, 3.6], bolts: [2, 6.4, m.b_seraph.cA, 46, 0.95, 0.72], banner: [m.b_seraph.title, m.b_seraph.sub, m.b_seraph.color] },
+        { at: 2.35, sound: ['cine_shimmer', 1.0, 1.35], chroma: 1.08, bloom: 1.42, shake: 0.58, ring: [0xffd86b, m.b_seraph.cB, 1.0, 20, 0.85, 5.0], dome: [19, m.b_seraph.cA, 0.9, 0xffe6aa], bolts: [2, 4.8, m.b_seraph.cB, 48, 0.9, 0.65], burst: ['burst', 60, m.b_seraph.cA, 0xffd86b] },
+        { at: 3.3, sound: ['cine_drop', 0.92, 1.12], chroma: 0.58, bloom: 0.75, ring: [m.b_seraph.cB, m.b_seraph.cA, 1.2, 18, 0.7, 2.2] },
       ],
     },
     // 11. Kalaratri (The Eclipse Weaver): chilling low dolly under 6 scythe-legs -> tilt up into singularity core -> rifts & void floor eruption
@@ -288,11 +288,11 @@ function buildSpecs(): Record<string, CutsceneSpec> {
         { t: 1.0, eye: [-2.6, 4.2, 13.5], look: [0, 5.6, 0], fov: 68, roll: 0 },
       ],
       beats: [
-        { at: 0.1, sound: ['cine_rise', 1.0, 0.78], bloom: 0.65, burst: ['pillar', 52, m.b_arbiter.cA, m.b_arbiter.cB] },
-        { at: 1.05, sound: ['cine_impact', 1.0, 0.82], chroma: 0.8, bloom: 1.15, shake: 0.72, fissures: [0x6e4b1a, m.b_arbiter.cA, 8, 20], ring: [m.b_arbiter.cA, m.b_arbiter.cB, 1.4, 20, 0.8, 0.8], hazard: [20, 0xd94810, m.b_arbiter.cB, 2.4] },
-        { at: 1.85, sound: ['cine_shimmer', 1.0, 0.96], chroma: 0.9, bloom: 1.35, shake: 0.68, bolts: [6, 9.5, m.b_arbiter.cA, 56, 1.45, 1.05], banner: [m.b_arbiter.title, m.b_arbiter.sub, m.b_arbiter.color] },
-        { at: 2.65, sound: ['cine_drop', 1.0, 0.8], chroma: 1.1, bloom: 1.55, shake: 0.92, dome: [28, m.b_arbiter.cA, 1.1, 0xffffff], ring: [0xffffff, m.b_arbiter.cA, 1.4, 26, 0.95, 5.2], burst: ['burst', 80, m.b_arbiter.cA, 0xffffff] },
-        { at: 3.65, sound: ['cine_impact', 0.95, 1.04], chroma: 0.58, bloom: 1.05, ring: [m.b_arbiter.cB, 0xff6e1a, 1.8, 22, 0.75, 3.2] },
+        { at: 0.1, sound: ['cine_rise', 1.0, 0.78], bloom: 0.38, burst: ['pillar', 52, m.b_arbiter.cA, m.b_arbiter.cB] },
+        { at: 1.05, sound: ['cine_impact', 1.0, 0.82], chroma: 0.58, bloom: 0.58, shake: 0.72, fissures: [0x6e4b1a, m.b_arbiter.cA, 8, 20], ring: [m.b_arbiter.cA, m.b_arbiter.cB, 1.4, 20, 0.8, 0.8], hazard: [20, 0xd94810, m.b_arbiter.cB, 2.4] },
+        { at: 1.85, sound: ['cine_shimmer', 1.0, 0.96], chroma: 0.65, bloom: 0.68, shake: 0.68, bolts: [6, 9.5, m.b_arbiter.cA, 56, 1.45, 1.05], banner: [m.b_arbiter.title, m.b_arbiter.sub, m.b_arbiter.color] },
+        { at: 2.65, sound: ['cine_drop', 1.0, 0.8], chroma: 0.78, bloom: 0.75, shake: 0.92, dome: [28, m.b_arbiter.cA, 1.1, 0xffe49e], ring: [0xffe8b0, m.b_arbiter.cA, 1.4, 26, 0.95, 5.2], burst: ['burst', 80, m.b_arbiter.cA, 0xffe07a] },
+        { at: 3.65, sound: ['cine_impact', 0.95, 1.04], chroma: 0.44, bloom: 0.52, ring: [m.b_arbiter.cB, 0xff6e1a, 1.8, 22, 0.75, 3.2] },
       ],
     },
     // THE TURNING (Hardmode World-Fracture after boss:3): camera rockets 38 blocks skyward as violet-blue seams erupt!
