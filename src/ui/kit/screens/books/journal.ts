@@ -145,6 +145,16 @@ import {
   atelierPages,
   atelierRightFocusId,
 } from './atelier';
+import {
+  ARSENAL_FILTER_KEYS,
+  ARSENAL_FORM_KEYS,
+  BOSS_TROPHY_KEYS,
+  TROPHY_FILTER_KEYS,
+  type ArmorySpreadView,
+  armoryFocusId,
+  armoryPages,
+  armoryRightFocusId,
+} from './armory';
 
 export type { AtlasSpreadView } from './atlas';
 export type { AwakeningCompendiumView } from './awakening';
@@ -187,6 +197,16 @@ export {
   atelierRightFocusId,
 } from './atelier';
 export type { AtelierSpreadView } from './atelier';
+export {
+  ARSENAL_FILTER_KEYS,
+  ARSENAL_FORM_KEYS,
+  BOSS_TROPHY_KEYS,
+  TROPHY_FILTER_KEYS,
+  armoryFocusId,
+  armoryPages,
+  armoryRightFocusId,
+} from './armory';
+export type { ArmorySpreadView } from './armory';
 export { BUILD_ARCHETYPE_KEYS, buildPresetsPages } from './builds';
 export type { BuildPresetsSpreadView } from './builds';
 export { FORGE_RANK_KEYS, FORGE_SLOT_KEYS, forgePlannerPages } from './forgePlanner';
@@ -198,7 +218,7 @@ export type { MilestonesSpreadView } from './milestones';
 export type { RecipeCodexView } from './recipes';
 export type { TownRosterSpreadView } from './town';
 export type GuideMode = 'tasks' | 'recipes' | 'bestiary' | 'encounters' | 'crucible';
-export type StandingMode = 'standing' | 'town' | 'atlas' | 'studio' | 'shrines' | 'reliquary' | 'grimoire' | 'expeditions' | 'vaults' | 'sanctum' | 'atelier';
+export type StandingMode = 'standing' | 'town' | 'atlas' | 'studio' | 'shrines' | 'reliquary' | 'grimoire' | 'expeditions' | 'vaults' | 'sanctum' | 'atelier' | 'armory';
 export type CrewMode = 'crew' | 'build' | 'presets' | 'forge' | 'milestones' | 'lore';
 
 export type JournalSection = 'guide' | 'awakening' | 'asked' | 'standing' | 'crew';
@@ -335,6 +355,7 @@ export interface JournalView {
   vaults?: VaultsWardsSpreadView;
   sanctum?: SanctumSpreadView;
   readonly atelier?: AtelierSpreadView;
+  readonly armory?: ArmorySpreadView;
   crew: CrewPageView[]; member: number;
   /** Crew sub-mode: crew roster, Hero Build, Build Presets & Combat Telemetry, Forge Planner, Progression Milestones, or Lore Codex spread. */
   crewMode?: CrewMode;
@@ -843,6 +864,7 @@ function standingPages(v: JournalView): { left: Node[]; right: Node[] } {
   if (v.standingMode === 'vaults' && v.vaults) return vaultsWardsPages(v.vaults);
   if (v.standingMode === 'sanctum' && v.sanctum) return sanctumPages(v.sanctum);
   if (v.standingMode === 'atelier' && v.atelier) return atelierPages(v.atelier);
+  if (v.standingMode === 'armory' && v.armory) return armoryPages(v.armory);
   if (standingAt.people !== v.people) standingAt.people = v.people, standingAt.part = 0;
   const pages = standingFlow(v, v.people);
   const part = Math.min(standingAt.part, Math.ceil(pages.length / 2) - 1);
@@ -1021,6 +1043,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
   const inVaults = sec === 'standing' && v.standingMode === 'vaults' && !!v.vaults;
   const inSanctum = sec === 'standing' && v.standingMode === 'sanctum' && !!v.sanctum;
   const inAtelier = sec === 'standing' && v.standingMode === 'atelier' && !!v.atelier;
+  const inArmory = sec === 'standing' && v.standingMode === 'armory' && !!v.armory;
   const inLoadout = sec === 'crew' && v.crewMode === 'build' && !!v.loadout;
   const inPresets = sec === 'crew' && v.crewMode === 'presets' && !!v.buildPresets;
   const inForge = sec === 'crew' && v.crewMode === 'forge' && !!v.forgePlanner;
@@ -1041,6 +1064,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     : inVaults ? v.vaults!.wards.length
     : inSanctum ? v.sanctum!.arts.length
     : inAtelier ? Math.max(v.atelier!.tethers.length, v.atelier!.workshops.length)
+    : inArmory ? Math.max(v.armory!.forms.length, v.armory!.trophies.length)
     : inLoadout ? v.loadout!.trials.rows.length
     : inPresets ? v.buildPresets!.slots.length
     : inForge ? v.forgePlanner!.slots.length
@@ -1064,6 +1088,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     : inVaults ? (v.vaults!.pinnedWardId ? v.vaults!.wards.findIndex((wd) => wd.id === v.vaults!.pinnedWardId) : -1)
     : inSanctum ? (v.sanctum!.selectedArtId ? v.sanctum!.arts.findIndex((ar) => ar.id === v.sanctum!.selectedArtId) : -1)
     : inAtelier ? (v.atelier!.selectedTetherId ? v.atelier!.tethers.findIndex((th) => th.id === v.atelier!.selectedTetherId) : -1)
+    : inArmory ? (v.armory!.pinnedFormId ? v.armory!.forms.findIndex((fm) => fm.id === v.armory!.pinnedFormId) : -1)
     : inLoadout ? v.loadout!.trials.selectedIdx
     : inPresets ? Math.max(0, v.buildPresets!.slots.findIndex((s) => s.id === v.buildPresets!.selectedSlotId))
     : inForge ? Math.max(0, v.forgePlanner!.slots.findIndex((s) => s.id === v.forgePlanner!.selectedSlot))
@@ -1087,12 +1112,12 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     }
   };
 
-  const spreads = inRecipes || inBestiary || inEncounters || inCrucible || inTown || inAtlas || inStudio || inShrines || inReliquary || inGrimoire || inExpeditions || inVaults || inSanctum || inAtelier ? 1
+  const spreads = inRecipes || inBestiary || inEncounters || inCrucible || inTown || inAtlas || inStudio || inShrines || inReliquary || inGrimoire || inExpeditions || inVaults || inSanctum || inAtelier || inArmory ? 1
     : sec === 'guide' ? v.chapters.length
     : sec === 'awakening' ? (v.awakening ? AWAKENING_SPREADS : 1)
     : sec === 'asked' ? askedBreaks(v).length
     : sec === 'standing' ? standingSpreads(v).reduce((a, b) => a + b, 0) : 1;
-  const at = inRecipes || inBestiary || inEncounters || inCrucible || inTown || inAtlas || inStudio || inShrines || inReliquary || inGrimoire || inExpeditions || inVaults || inSanctum || inAtelier ? 0
+  const at = inRecipes || inBestiary || inEncounters || inCrucible || inTown || inAtlas || inStudio || inShrines || inReliquary || inGrimoire || inExpeditions || inVaults || inSanctum || inAtelier || inArmory ? 0
     : sec === 'guide' ? v.chapter
     : sec === 'awakening' ? awkSpread
     : sec === 'asked' ? askedPageFor(v, Math.max(0, selU))
@@ -1440,6 +1465,75 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
             return true;
           }
         }
+        if (inArmory && e.key >= '1' && e.key <= '4') {
+          const tr = v.armory!.trophies[Number(e.key) - 1];
+          if (tr) {
+            ui.cue('page');
+            v.armory!.onSelectTrophy(tr.id);
+            ui.focusOn(`ar.tr.${tr.id}`, true);
+          }
+          return true;
+        }
+        if (inArmory && e.key === 'Enter') {
+          const curFocus = ui.focused();
+          if (curFocus === 'ar.tab.atlas') {
+            ui.cue('page');
+            v.armory!.onAtlasMode();
+            return true;
+          }
+          if (curFocus === 'ar.tab.sanctum') {
+            ui.cue('page');
+            v.armory!.onSanctumMode();
+            return true;
+          }
+          if (curFocus === 'ar.tab.atelier') {
+            ui.cue('page');
+            v.armory!.onAtelierMode();
+            return true;
+          }
+          if (curFocus && curFocus.startsWith('ar.tf.')) {
+            const tf = curFocus.slice('ar.tf.'.length) as (typeof TROPHY_FILTER_KEYS)[number];
+            if (TROPHY_FILTER_KEYS.includes(tf)) {
+              ui.cue('page');
+              v.armory!.onTrophyFilter(tf);
+              return true;
+            }
+          }
+          if (curFocus && curFocus.startsWith('ar.ef.')) {
+            const ef = curFocus.slice('ar.ef.'.length) as (typeof ARSENAL_FILTER_KEYS)[number];
+            if (ARSENAL_FILTER_KEYS.includes(ef)) {
+              ui.cue('page');
+              v.armory!.onArsenalFilter(ef);
+              return true;
+            }
+          }
+          if (curFocus && curFocus.startsWith('ar.tr.')) {
+            const trId = curFocus.slice('ar.tr.'.length) as (typeof BOSS_TROPHY_KEYS)[number];
+            if (BOSS_TROPHY_KEYS.includes(trId)) {
+              ui.cue('page');
+              v.armory!.onSelectTrophy(trId);
+              return true;
+            }
+          }
+          if (curFocus && curFocus.startsWith('ar.fm.')) {
+            const fmId = curFocus.slice('ar.fm.'.length) as (typeof ARSENAL_FORM_KEYS)[number];
+            if (ARSENAL_FORM_KEYS.includes(fmId)) {
+              ui.cue('page');
+              v.armory!.onPinForm(fmId);
+              return true;
+            }
+          }
+          if (v.armory!.pinnedFormId) {
+            ui.cue('page');
+            v.armory!.onPinForm(v.armory!.pinnedFormId);
+            return true;
+          }
+          if (v.armory!.selectedTrophyId) {
+            ui.cue('page');
+            v.armory!.onSelectTrophy(v.armory!.selectedTrophyId);
+            return true;
+          }
+        }
         if (e.key >= '1' && e.key <= String(SECTIONS.length)) { v.onSection(SECTIONS[Number(e.key) - 1]); return true; }
         if (inRecipes && (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowRight' || e.key === 'PageDown')) {
           const dir = e.key === 'ArrowLeft' || e.key === 'PageUp' ? -1 : 1;
@@ -1581,6 +1675,24 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
           ui.focusOn(`at.tf.${next}`, true);
           return true;
         }
+        if (inArmory && (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowRight' || e.key === 'PageDown')) {
+          const dir = e.key === 'ArrowLeft' || e.key === 'PageUp' ? -1 : 1;
+          const curFocus = ui.focused();
+          if (curFocus && (curFocus.startsWith('ar.tf.') || curFocus.startsWith('ar.tr.'))) {
+            const idx = Math.max(0, TROPHY_FILTER_KEYS.indexOf(v.armory!.trophyFilter));
+            const next = TROPHY_FILTER_KEYS[(idx + dir + TROPHY_FILTER_KEYS.length) % TROPHY_FILTER_KEYS.length];
+            ui.cue('page');
+            v.armory!.onTrophyFilter(next);
+            ui.focusOn(`ar.tf.${next}`, true);
+            return true;
+          }
+          const idx = Math.max(0, ARSENAL_FILTER_KEYS.indexOf(v.armory!.arsenalFilter));
+          const next = ARSENAL_FILTER_KEYS[(idx + dir + ARSENAL_FILTER_KEYS.length) % ARSENAL_FILTER_KEYS.length];
+          ui.cue('page');
+          v.armory!.onArsenalFilter(next);
+          ui.focusOn(`ar.ef.${next}`, true);
+          return true;
+        }
         if (inForge && (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowRight' || e.key === 'PageDown')) {
           const dir = e.key === 'ArrowLeft' || e.key === 'PageUp' ? -1 : 1;
           const idx = Math.max(0, FORGE_RANK_KEYS.indexOf(v.forgePlanner!.targetRank));
@@ -1720,6 +1832,39 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
                 }
               } else {
                 ui.focusOn(atelierRightFocusId(v.atelier!), true);
+              }
+            }
+          } else if (inArmory) {
+            const curFocus = ui.focused();
+            if (curFocus && (curFocus.startsWith('ar.tr.') || curFocus.startsWith('ar.tf.'))) {
+              const trList = v.armory!.trophies;
+              if (trList.length) {
+                const curIdx = v.armory!.selectedTrophyId
+                  ? trList.findIndex((tr) => tr.id === v.armory!.selectedTrophyId)
+                  : -1;
+                const nextIdx = Math.min(trList.length - 1, Math.max(0, curIdx + d));
+                const tr = trList[nextIdx];
+                if (tr) {
+                  v.armory!.onSelectTrophy(tr.id);
+                  ui.focusOn(`ar.tr.${tr.id}`, true);
+                }
+              } else {
+                ui.focusOn(armoryFocusId(v.armory!), true);
+              }
+            } else {
+              const fmList = v.armory!.forms;
+              if (fmList.length) {
+                const curIdx = v.armory!.pinnedFormId
+                  ? fmList.findIndex((fm) => fm.id === v.armory!.pinnedFormId)
+                  : -1;
+                const nextIdx = Math.min(fmList.length - 1, Math.max(0, curIdx + d));
+                const fm = fmList[nextIdx];
+                if (fm) {
+                  v.armory!.onPinForm(fm.id);
+                  ui.focusOn(`ar.fm.${fm.id}`, true);
+                }
+              } else {
+                ui.focusOn(armoryRightFocusId(v.armory!), true);
               }
             }
           } else if (inLoadout) {
