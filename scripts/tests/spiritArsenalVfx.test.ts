@@ -1238,3 +1238,137 @@ test('SpiritArsenalVfxView: Zero-Allocation 16-Slot Pooling, setFormation() + sy
   assert.equal(view.activeCount(), 0, 'activeCount() remains 0 after post-dispose calls');
   assert.equal(scene.children.length, 0, 'scene.children remains empty after post-dispose calls');
 });
+
+// ============================================================================
+// Suite 4 — P1/P2 Craft, Rigging & Aim Regression Guards
+// ============================================================================
+
+test('SpiritArsenalVfxView: YXZ Diagonal Volley Aim Lock (<= 0.05 deg on all 4 archetypes), Attached Nightlord Pommel Ring (Zero Air Gap), Eclipse Monolith Clearance & Halo Z Clearance', () => {
+  const scene = new THREE.Scene();
+  const view = new SpiritArsenalVfxView(scene);
+
+  // 4A. Every weapon pivot on all 4 archetypes uses rotation.order === 'YXZ' and locks diagonal
+  //     volley aim (yaw = 52 deg, pitch = 22 deg) within <= 0.05 deg error!
+  const aimYawRad = (52 * Math.PI) / 180;
+  const aimPitchRad = (22 * Math.PI) / 180;
+  const targetDir: readonly [number, number, number] = [
+    Math.sin(aimYawRad) * Math.cos(aimPitchRad),
+    -Math.sin(aimPitchRad),
+    Math.cos(aimYawRad) * Math.cos(aimPitchRad),
+  ];
+  const expectedForward = new THREE.Vector3(targetDir[0], targetDir[1], targetDir[2]).normalize();
+  const actualForward = new THREE.Vector3();
+  const worldQuat = new THREE.Quaternion();
+
+  for (const kind of SPIRIT_ARSENAL_KINDS) {
+    const spec = getSpec(kind);
+    const count = spec.weaponCount;
+    const denom = Math.max(1, count - 1);
+
+    for (let i = 0; i < count; i++) {
+      // Choose volley phaseProgress where weapon i has local u = 0.45 -> aimBlend === 1.0
+      const startU = (i / denom) * 0.30;
+      const lockedProgress = startU + 0.45 * 0.70;
+
+      view.clear();
+      view.setFormation(`aim-${kind}`, kind, 0, 0, 0, {
+        yaw: 0,
+        phase: 'volley',
+        phaseProgress: lockedProgress,
+        targetDir,
+      });
+
+      const { root, slotIndex } = findSingleActiveSlot(view, kind);
+      const { weaponsLayer } = getSlotLayers(root, kind, slotIndex);
+      root.updateMatrixWorld(true);
+
+      const pivot = weaponsLayer.children[i];
+      assert.ok(pivot, `${kind}: missing weapon pivot[${i}]`);
+      assert.equal(
+        pivot.rotation.order,
+        'YXZ',
+        `${kind}: weapon pivot "${pivot.name}" must use rotation.order === 'YXZ' (got '${pivot.rotation.order}')`,
+      );
+
+      pivot.getWorldQuaternion(worldQuat);
+      actualForward.set(0, 0, 1).applyQuaternion(worldQuat).normalize();
+      const cosErr = Math.min(1, Math.max(-1, actualForward.dot(expectedForward)));
+      const errDeg = (Math.acos(cosErr) * 180) / Math.PI;
+      assert.ok(
+        errDeg <= 0.05,
+        `${kind}: weapon pivot "${pivot.name}" diagonal volley aim error ${errDeg.toFixed(4)} deg exceeds <= 0.05 deg`,
+      );
+    }
+  }
+
+  // 4B. Nightlord dagger pommel rings overlap/touch grip along Z (zero floating gap!) & eclipse filigree clears monolith roots
+  view.clear();
+  view.setFormation('nightlord-craft', 'nightlord_eclipse_daggers', 0, 0, 0, {
+    yaw: 0,
+    phase: 'hover',
+  });
+  const nightSlot = findSingleActiveSlot(view, 'nightlord_eclipse_daggers');
+  const localBoxA = new THREE.Box3();
+  const localBoxB = new THREE.Box3();
+
+  for (let i = 0; i < 7; i++) {
+    const grip = nightSlot.root.getObjectByName(`tn_nightlord_dagger_grip_${i}`);
+    const pommel = nightSlot.root.getObjectByName(`tn_nightlord_dagger_pommel_${i}`);
+    const pommelCollar = nightSlot.root.getObjectByName(`tn_nightlord_dagger_pommel_collar_${i}`);
+    assert.ok(grip instanceof THREE.Mesh, `missing tn_nightlord_dagger_grip_${i}`);
+    assert.ok(pommel instanceof THREE.Mesh, `missing tn_nightlord_dagger_pommel_${i}`);
+    assert.ok(pommelCollar instanceof THREE.Mesh, `missing tn_nightlord_dagger_pommel_collar_${i}`);
+
+    grip.geometry.computeBoundingBox();
+    pommel.geometry.computeBoundingBox();
+    assert.ok(grip.geometry.boundingBox && pommel.geometry.boundingBox);
+
+    localBoxA.copy(grip.geometry.boundingBox).translate(grip.position);
+    localBoxB.copy(pommel.geometry.boundingBox).translate(pommel.position);
+
+    assert.ok(
+      localBoxB.max.z >= localBoxA.min.z - 1e-4,
+      `tn_nightlord_dagger_pommel_${i} (z=[${localBoxB.min.z.toFixed(4)}, ${localBoxB.max.z.toFixed(4)}]) `
+      + `floats behind tn_nightlord_dagger_grip_${i} (z=[${localBoxA.min.z.toFixed(4)}, ${localBoxA.max.z.toFixed(4)}]) with an air gap`,
+    );
+  }
+
+  // Verify Nightlord eclipse filigree outer radius <= 0.77m strictly clears obsidian monolith roots (r >= 0.80m)
+  const flareSeg0 = nightSlot.root.getObjectByName('tn_nightlord_eclipse_flare_seg_0');
+  const monolith0 = nightSlot.root.getObjectByName('tn_nightlord_eclipse_monolith_0');
+  assert.ok(flareSeg0 instanceof THREE.Mesh, 'missing tn_nightlord_eclipse_flare_seg_0');
+  assert.ok(monolith0 instanceof THREE.Mesh, 'missing tn_nightlord_eclipse_monolith_0');
+  const flarePos = flareSeg0.geometry.attributes.position as THREE.BufferAttribute;
+  let flareMaxR = 0;
+  for (let v = 0; v < flarePos.count; v++) {
+    flareMaxR = Math.max(flareMaxR, Math.hypot(flarePos.getX(v), flarePos.getY(v)));
+  }
+  const monoPos = monolith0.geometry.attributes.position as THREE.BufferAttribute;
+  let monoMinR = Infinity;
+  for (let v = 0; v < monoPos.count; v++) {
+    monoMinR = Math.min(monoMinR, Math.hypot(monoPos.getX(v), monoPos.getY(v)));
+  }
+  assert.ok(
+    flareMaxR <= 0.77 + 1e-4 && monoMinR >= 0.80 - 1e-4 && flareMaxR < monoMinR,
+    `nightlord eclipse filigree outerR=${flareMaxR.toFixed(4)}m must be <= 0.77m and cleanly clear monolith root minR=${monoMinR.toFixed(4)}m (>= 0.80m)`,
+  );
+
+  // 4C. Solar & Glacial pommel halos sit cleanly behind sword hilts at z <= -0.88m in hover
+  for (const [kind, haloName] of [
+    ['solar_phalanx_blades', 'sg_solar_halo_arc_group'],
+    ['glacial_crystal_swords', 'sg_glacial_crest_group'],
+  ] as const) {
+    view.clear();
+    view.setFormation(`halo-${kind}`, kind, 0, 0, 0, { yaw: 0, phase: 'hover' });
+    const { root } = findSingleActiveSlot(view, kind);
+    const halo = root.getObjectByName(haloName);
+    assert.ok(halo, `${kind}: missing ${haloName}`);
+    assert.ok(
+      halo.position.z <= -0.88,
+      `${kind}: halo Z (${halo.position.z.toFixed(4)}m) must sit cleanly behind sword pommel tips (<= -0.88m)`,
+    );
+  }
+
+  view.dispose();
+  assert.equal(scene.children.length, 0);
+});

@@ -118,8 +118,8 @@ export const SPIRIT_ARSENAL_SPECS: readonly SpiritArsenalSpec[] = [
     subtitle: '7 Obsidian-Amethyst Crescent Daggers & Dark-Sun Eclipse Crest Ring',
     weaponCount: 7,
     patternKind: 3.0,
-    primaryHdr: [1.34, 0.26, 1.56],
-    secondaryHdr: [1.52, 0.96, 0.20],
+    primaryHdr: [1.26, 0.16, 1.58],
+    secondaryHdr: [1.48, 0.86, 0.14],
     bladeCoreRgb: [0.04, 0.012, 0.075],
     darkCoreRgb: [0.02, 0.01, 0.042],
   },
@@ -712,18 +712,42 @@ const SPIRIT_ARSENAL_FRAG = /* glsl */ `
 
     float ndv = clamp(abs(dot(N, V)), 0.0, 1.0);
     float topAtten = clamp(1.0 - N.y * N.y * 0.35, 0.62, 1.0);
-    float fresnel = pow(1.0 - ndv, 1.65) * topAtten;
-    float edgeMask = clamp(fresnel * 1.12 + smoothstep(0.76, 1.0, vUv.y) * 0.42, 0.0, 1.0);
 
     // Subtle animated elemental rune wave traveling guard -> tip
     float wave = 0.5 + 0.5 * sin(vUv.y * 14.0 - uTime * (4.8 + 4.5 * uCharge));
-    float rune = pow(wave, 3.0) * (0.32 + 0.45 * uCharge);
+    float rune = pow(wave, 3.0) * (0.28 + 0.42 * uCharge);
 
-    // Chromatic mix (zero complementary addition!) keeps RGB strictly <= 1.72 with 0% whiteout
+    // Tempest Arc Drones (patternKind == 2): narrow translucent Fresnel rim aura over sculpted bronze chassis
+    if (abs(uPatternKind - 2.0) < 0.5) {
+      float droneFresnel = pow(1.0 - ndv, 3.0) * topAtten;
+      float tipGlow = smoothstep(0.84, 1.0, vUv.y) * 0.48;
+      float edgeMask = clamp(droneFresnel * 1.18 + tipGlow * 0.55, 0.0, 1.0);
+      vec3 baseCol = mix(uCoreColor, uRimColor * (1.02 + 0.10 * uCharge), edgeMask);
+      vec3 finalRgb = min(
+        mix(baseCol, uAccentColor * 1.02, clamp(rune * edgeMask * 0.65, 0.0, 0.65)),
+        vec3(1.70)
+      );
+      float alpha = clamp((0.08 + 0.68 * droneFresnel) * uOpacity, 0.0, 0.78);
+      if (alpha < 0.01) discard;
+      gl_FragColor = vec4(finalRgb, alpha);
+      return;
+    }
+
+    // Blades (Solar, Glacial, Nightlord): dark core flats + razor HDR grazing/cutting rims & tip
+    float fresnel = pow(1.0 - ndv, 2.8) * topAtten;
+    float razorEdge = pow(abs(cos(vUv.x * 6.2831853)), 6.0) * 0.42;
+    float tipMask = smoothstep(0.82, 1.0, vUv.y) * 0.52;
+    float edgeMask = clamp(fresnel * 1.24 + razorEdge + tipMask, 0.0, 1.0);
+
+    // Chromatic mix (zero complementary addition!) keeps RGB strictly <= 1.70 with 0% whiteout
     vec3 baseCol = mix(uCoreColor, uRimColor * (1.02 + 0.10 * uCharge), edgeMask);
-    vec3 finalRgb = min(mix(baseCol, uAccentColor * 1.02, clamp(rune * (0.45 + 0.55 * fresnel), 0.0, 0.78)), vec3(1.70));
+    vec3 finalRgb = min(
+      mix(baseCol, uAccentColor * 1.02, clamp(rune * (0.14 + 0.86 * edgeMask), 0.0, 0.74)),
+      vec3(1.70)
+    );
 
-    float alpha = clamp((0.86 + 0.14 * fresnel) * uOpacity, 0.0, 0.96);
+    // Modulated interior alpha lets recessed dark fuller coreSpine read boldly
+    float alpha = clamp((0.42 + 0.52 * edgeMask) * uOpacity, 0.0, 0.96);
     if (alpha < 0.01) discard;
 
     gl_FragColor = vec4(finalRgb, alpha);
@@ -977,7 +1001,7 @@ const SG_SOLAR_ANGLES: readonly number[] = [
 const SG_SOLAR_CENTER_Y = 1.28;
 const SG_SOLAR_CENTER_Z = -0.58;
 const SG_SOLAR_FAN_R = 1.22;
-const SG_SOLAR_HALO_Z = -0.74;
+const SG_SOLAR_HALO_Z = -0.92;
 const SG_SOLAR_MOTE_COUNT = 6;
 
 // Glacial Crystal Estoc crescent layout: 6 estocs centered at (0, 1.56, -0.56), radius 1.24m -> y = 1.98..2.76m
@@ -992,7 +1016,7 @@ const SG_GLACIAL_ANGLES: readonly number[] = [
 const SG_GLACIAL_CENTER_Y = 1.28;
 const SG_GLACIAL_CENTER_Z = -0.56;
 const SG_GLACIAL_FAN_R = 1.24;
-const SG_GLACIAL_HALO_Z = -0.76;
+const SG_GLACIAL_HALO_Z = -0.92;
 const SG_GLACIAL_MOTE_COUNT = 10;
 
 // Sculpted hilt & trail loft profiles (aligned along local -Z via alignZ: true)
@@ -1268,7 +1292,7 @@ function buildSolarPhalanxSlot(ctx: SpiritArsenalBuildCtx): void {
   ctx.partLists.sgSolarWeapons = weapons;
   ctx.partLists.sgSolarTrails = trails;
 
-  // Linking Engraved Pommel Halo Arc centered cleanly behind pommels at (0, 1.55, -0.74)
+  // Linking Engraved Pommel Halo Arc centered cleanly behind pommel tips at (0, 1.28, -0.92)
   const haloGroup = sgNamedGroup('sg_solar_halo_arc_group');
   haloGroup.position.set(0, SG_SOLAR_CENTER_Y, SG_SOLAR_HALO_Z);
 
@@ -1277,7 +1301,7 @@ function buildSolarPhalanxSlot(ctx: SpiritArsenalBuildCtx): void {
       arcStart: Math.PI * 0.14,
       arcSpan: Math.PI * 0.72,
       scallopFreq: 10,
-      scallopAmp: 0.05,
+      scallopAmp: 0.018,
       shade: { baseHex: 0x8a5416, rimHex: 0xd8a034, metallicSpec: 0.38 },
     }),
   );
@@ -1292,7 +1316,7 @@ function buildSolarPhalanxSlot(ctx: SpiritArsenalBuildCtx): void {
       arcStart: Math.PI * 0.15,
       arcSpan: Math.PI * 0.70,
       scallopFreq: 14,
-      scallopAmp: 0.04,
+      scallopAmp: 0.018,
     }),
   );
   const haloNodeGeo = ctx.trackGeo(
@@ -1378,8 +1402,9 @@ function animateSolarPhalanx(
     const sinA = Math.sin(fanAngle);
     const cosA = Math.cos(fanAngle);
 
+    const diagSpread = smoothstep(0.45, 0.95, Math.abs(ph.aimYaw)) * kin.aimBlend;
     const radialBreath = Math.sin(lt * 1.75 + i * 0.92) * 0.024 * (1 - kin.aimBlend * 0.6);
-    const r = SG_SOLAR_FAN_R * fanScale + radialBreath;
+    const r = SG_SOLAR_FAN_R * fanScale + radialBreath + 0.04 * diagSpread;
     const bobY = Math.sin(lt * 2.35 + i * 1.18) * 0.052 * (1 - kin.aimBlend * 0.65);
 
     const hoverYaw = fanAngle * 0.22 + Math.sin(lt * 1.45 + i * 1.05) * 0.038;
@@ -1395,7 +1420,7 @@ function animateSolarPhalanx(
     const fwdY = -Math.sin(pitch);
     const fwdZ = Math.cos(yaw) * cp;
 
-    const baseX = sinA * r;
+    const baseX = sinA * r + Math.sign(sinA) * 0.06 * diagSpread;
     const baseY = SG_SOLAR_CENTER_Y + cosA * r + bobY;
     const baseZ = SG_SOLAR_CENTER_Z + (1 - cosA) * 0.06;
 
@@ -1432,7 +1457,7 @@ function animateSolarPhalanx(
     halo.position.set(
       0,
       SG_SOLAR_CENTER_Y + Math.sin(lt * 1.6) * 0.022,
-      SG_SOLAR_HALO_Z + 0.022 * Math.sin(lt * 1.4) + 0.038 * ph.charge,
+      SG_SOLAR_HALO_Z + 0.016 * Math.sin(lt * 1.4) - 0.032 * ph.charge,
     );
     halo.rotation.set(0, 0, Math.sin(lt * 0.9) * 0.032);
     halo.scale.setScalar(Math.max(0.01, hScale));
@@ -1702,8 +1727,9 @@ function animateGlacialSwords(
     const sinA = Math.sin(fanAngle);
     const cosA = Math.cos(fanAngle);
 
+    const diagSpread = smoothstep(0.45, 0.95, Math.abs(ph.aimYaw)) * kin.aimBlend;
     const radialBreath = Math.sin(lt * 1.9 + i * 0.88) * 0.022 * (1 - kin.aimBlend * 0.65);
-    const r = SG_GLACIAL_FAN_R * fanScale + radialBreath;
+    const r = SG_GLACIAL_FAN_R * fanScale + radialBreath + 0.04 * diagSpread;
     const bobY = Math.sin(lt * 2.55 + i * 1.04) * 0.048 * (1 - kin.aimBlend * 0.65);
 
     const hoverYaw = fanAngle * 0.24 + Math.sin(lt * 1.6 + i * 0.95) * 0.036;
@@ -1719,7 +1745,7 @@ function animateGlacialSwords(
     const fwdY = -Math.sin(pitch);
     const fwdZ = Math.cos(yaw) * cp;
 
-    const baseX = sinA * r;
+    const baseX = sinA * r + Math.sign(sinA) * 0.06 * diagSpread;
     const baseY = SG_GLACIAL_CENTER_Y + cosA * r + bobY;
     const baseZ = SG_GLACIAL_CENTER_Z + (1 - cosA) * 0.07;
 
@@ -1757,7 +1783,7 @@ function animateGlacialSwords(
     crest.position.set(
       0,
       SG_GLACIAL_CENTER_Y + Math.sin(lt * 1.75) * 0.020,
-      SG_GLACIAL_HALO_Z + 0.018 * Math.cos(lt * 1.5) + 0.034 * ph.charge,
+      SG_GLACIAL_HALO_Z + 0.014 * Math.cos(lt * 1.5) - 0.030 * ph.charge,
     );
     crest.rotation.set(0, 0, Math.sin(lt * 0.85) * 0.028);
     crest.scale.setScalar(Math.max(0.01, cScale));
@@ -1910,11 +1936,12 @@ function buildTempestDronesSlot(ctx: SpiritArsenalBuildCtx): void {
     }),
   );
 
+  // Recessed dark-indigo plasma muzzle-core nested cleanly inside the bronze chassis & collar bore
   const coreRings: readonly LoftRing[] = [
-    { y: -0.15, rx: 0.044, rz: 0.040 },
-    { y: 0.03, rx: 0.096, rz: 0.086 },
-    { y: 0.22, rx: 0.076, rz: 0.068 },
-    { y: 0.31, rx: 0.042, rz: 0.038 },
+    { y: 0.14, rx: 0.028, rz: 0.026 },
+    { y: 0.22, rx: 0.044, rz: 0.040 },
+    { y: 0.30, rx: 0.042, rz: 0.038 },
+    { y: 0.35, rx: 0.018, rz: 0.016 },
   ];
   const coreGeo = ctx.trackGeo(
     buildArsenalLoftGeo(coreRings, 8, TN_TEMPEST_COBALT_BASE, TN_TEMPEST_BRONZE_RIM, {
@@ -1923,12 +1950,16 @@ function buildTempestDronesSlot(ctx: SpiritArsenalBuildCtx): void {
     }),
   );
 
+  // Tight translucent Fresnel rim aura + recessed plasma muzzle lens (necks inside collar innerR=0.056 so
+  // bronze chassis & scalloped collar are NEVER occluded!)
   const energyRings: readonly LoftRing[] = [
-    { y: -0.20, rx: 0.054, rz: 0.048 },
-    { y: -0.02, rx: 0.146, rz: 0.124, frontCrest: 0.022, backCrest: 0.022, sideFlare: 0.18 },
-    { y: 0.14, rx: 0.122, rz: 0.104, frontCrest: 0.018, backCrest: 0.018 },
-    { y: 0.28, rx: 0.082, rz: 0.072 },
-    { y: 0.36, rx: 0.042, rz: 0.038 },
+    { y: -0.22, rx: 0.046, rz: 0.042 },
+    { y: -0.04, rx: 0.144, rz: 0.122, frontCrest: 0.026, backCrest: 0.026, sideFlare: 0.22 },
+    { y: 0.06, rx: 0.146, rz: 0.124, frontCrest: 0.028, backCrest: 0.028, sideFlare: 0.24 },
+    { y: 0.18, rx: 0.106, rz: 0.088, frontCrest: 0.016, backCrest: 0.016 },
+    { y: 0.23, rx: 0.046, rz: 0.044 },
+    { y: 0.28, rx: 0.048, rz: 0.046 },
+    { y: 0.36, rx: 0.024, rz: 0.022 },
   ];
   const energyGeo = ctx.trackGeo(
     tnApplyAxialZUVs(
@@ -1936,7 +1967,7 @@ function buildTempestDronesSlot(ctx: SpiritArsenalBuildCtx): void {
         alignZ: true,
         bakeColor: false,
       }),
-      -0.20,
+      -0.22,
       0.36,
     ),
   );
@@ -2076,54 +2107,69 @@ function buildTempestDronesSlot(ctx: SpiritArsenalBuildCtx): void {
   const gyroInnerGeo = ctx.trackGeo(buildArsenalRingXYGeo(0.156, 0.178, 0.010, 16));
   const gyroNodeGeo = ctx.trackGeo(buildArsenalStarGeo(0.036, 0.016, 4, 0.016));
 
-  // 4. Crackling dark-indigo + electric-cyan muzzle lightning prongs (z = 0..0.50 from muzzle at z = +0.28)
+  // 4. Crackling dark-indigo + electric-cyan muzzle lightning prongs (9-10 forward-flowing fine zig-zag points)
+  const prongRadii: readonly number[] = [
+    0.0070, 0.0062, 0.0055, 0.0048, 0.0042, 0.0036, 0.0030, 0.0023, 0.0018, 0.0010,
+  ];
   const muzzleProngAGeo = ctx.trackGeo(
     buildArsenalTubeGeo(
       [
-        [-0.034, 0.024, 0.0],
-        [-0.072, 0.052, 0.13],
-        [-0.022, 0.018, 0.25],
-        [-0.064, 0.042, 0.37],
-        [-0.010, 0.008, 0.50],
+        [-0.024, 0.016, 0.00],
+        [-0.034, 0.026, 0.05],
+        [-0.020, 0.014, 0.10],
+        [-0.038, 0.028, 0.16],
+        [-0.022, 0.012, 0.21],
+        [-0.034, 0.022, 0.27],
+        [-0.016, 0.009, 0.33],
+        [-0.024, 0.014, 0.39],
+        [-0.010, 0.006, 0.44],
+        [-0.004, 0.002, 0.49],
       ],
-      [0.014, 0.012, 0.010, 0.007, 0.003],
+      prongRadii,
       4,
     ),
   );
   const muzzleProngBGeo = ctx.trackGeo(
     buildArsenalTubeGeo(
       [
-        [0.034, -0.024, 0.0],
-        [0.070, -0.048, 0.14],
-        [0.020, -0.014, 0.27],
-        [0.062, -0.038, 0.39],
-        [0.010, -0.006, 0.50],
+        [0.024, -0.016, 0.00],
+        [0.032, -0.022, 0.06],
+        [0.018, -0.012, 0.11],
+        [0.036, -0.026, 0.17],
+        [0.020, -0.010, 0.23],
+        [0.032, -0.020, 0.29],
+        [0.015, -0.008, 0.35],
+        [0.022, -0.013, 0.40],
+        [0.009, -0.005, 0.45],
+        [0.003, -0.002, 0.49],
       ],
-      [0.014, 0.012, 0.010, 0.007, 0.003],
+      prongRadii,
       4,
     ),
   );
+  // Central bolt spine: dark-indigo core nested coaxially inside the primary lightning spark sheath
+  const centerBoltPts: readonly [number, number, number][] = [
+    [0.000, 0.000, 0.00],
+    [0.008, 0.006, 0.06],
+    [-0.007, 0.009, 0.12],
+    [0.011, -0.006, 0.18],
+    [-0.009, -0.008, 0.24],
+    [0.008, 0.007, 0.30],
+    [-0.006, 0.005, 0.36],
+    [0.005, -0.004, 0.42],
+    [0.000, 0.000, 0.48],
+  ];
   const muzzleDarkCoreGeo = ctx.trackGeo(
     buildArsenalTubeGeo(
-      [
-        [0, 0, 0.0],
-        [0.020, 0.016, 0.14],
-        [-0.018, -0.014, 0.28],
-        [0.008, 0.006, 0.44],
-      ],
-      [0.022, 0.018, 0.012, 0.004],
+      centerBoltPts,
+      [0.0056, 0.0049, 0.0043, 0.0037, 0.0031, 0.0025, 0.0019, 0.0014, 0.0008],
       4,
     ),
   );
   const muzzleSparkGeo = ctx.trackGeo(
     buildArsenalTubeGeo(
-      [
-        [0, 0, 0.01],
-        [-0.018, 0.018, 0.15],
-        [0.018, -0.016, 0.29],
-        [0, 0, 0.45],
-      ],
-      [0.010, 0.009, 0.007, 0.003],
+      centerBoltPts,
+      [0.0080, 0.0070, 0.0060, 0.0051, 0.0042, 0.0034, 0.0026, 0.0019, 0.0011],
       4,
     ),
   );
@@ -2168,6 +2214,7 @@ function buildTempestDronesSlot(ctx: SpiritArsenalBuildCtx): void {
     const st = TN_DRONE_STATIONS[i];
     const pivot = new THREE.Group();
     pivot.name = `tn_tempest_drone_${i}`;
+    pivot.rotation.order = 'YXZ';
     pivot.position.set(st[0], st[1], st[2]);
 
     const chassis = new THREE.Mesh(chassisGeo, ctx.shadedMat);
@@ -2432,9 +2479,13 @@ function animateTempestDrones(
     const fwdY = -Math.sin(pitch);
     const fwdZ = Math.cos(yaw) * cosP;
 
+    const diagSpread = smoothstep(0.45, 0.95, Math.abs(ph.aimYaw)) * k.aimBlend;
+    const spreadX = Math.sign(st[0]) * 0.06 * diagSpread;
+    const spreadY = (i === 1 || i === 2 ? 0.04 : 0.0) * diagSpread;
+
     // Keep ground clearance strictly >= 0.70m across every phase and aim pitch
-    const px = st[0] * spreadMul + swayX + fwdX * k.axialOffset;
-    const py = Math.max(1.22, lerp(2.14, st[1], spreadMul) + bob + fwdY * k.axialOffset);
+    const px = st[0] * spreadMul + swayX + spreadX + fwdX * k.axialOffset;
+    const py = Math.max(1.22, lerp(2.14, st[1], spreadMul) + bob + spreadY + fwdY * k.axialOffset);
     const pz = lerp(TN_TEMPEST_CREST_Z, st[2], spreadMul) + fwdZ * k.axialOffset;
 
     drone.position.set(px, py, pz);
@@ -2450,16 +2501,16 @@ function animateTempestDrones(
       gyro.rotation.set(tiltX, tiltY, time * spinRate * (i % 2 === 0 ? 1 : -1) + i * 0.9);
     }
 
-    // Crackling muzzle arcs: lively tremble during hover, blazing forward surge on volley
+    // Crackling muzzle arcs: slender electric tremble during hover, blazing forward surge on volley
     const arc = muzzleArcs[i];
     if (arc) {
       const jitter = Math.sin(time * 29.0 + i * 3.7);
       const jitter2 = Math.cos(time * 23.0 + i * 5.1);
       const surge = k.trailScale;
-      const arcScaleXY = (0.72 + 0.20 * Math.abs(jitter) + 0.52 * surge) * (0.45 + 0.55 * vis);
-      const arcScaleZ = (0.52 + 0.18 * Math.abs(jitter2) + 0.92 * surge) * (0.45 + 0.55 * vis);
+      const arcScaleXY = (0.78 + 0.16 * Math.abs(jitter) + 0.42 * surge) * (0.45 + 0.55 * vis);
+      const arcScaleZ = (0.64 + 0.18 * Math.abs(jitter2) + 0.88 * surge) * (0.45 + 0.55 * vis);
       arc.scale.set(arcScaleXY, arcScaleXY, arcScaleZ);
-      arc.rotation.set(jitter * 0.08, jitter2 * 0.08, time * 14.0 + i * 1.5);
+      arc.rotation.set(jitter * 0.06, jitter2 * 0.06, time * 14.0 + i * 1.5);
       arc.visible = k.scale > 0.12 && vis > 0.05;
     }
 
@@ -2531,34 +2582,49 @@ function buildNightlordDaggersSlot(ctx: SpiritArsenalBuildCtx): void {
   const trails: THREE.Object3D[] = [];
   const motes: THREE.Object3D[] = [];
 
-  // 1. Dark-Sun Eclipse Crest Ring at (0, 1.98, -0.68), outer radius <= 0.96m
+  // 1. Sculpted Dark-Obsidian Eclipse Crest Ring at (0, 1.76, -0.68) with slender HDR filigree & monolith clearance
   const crestGrp = new THREE.Group();
   crestGrp.name = 'tn_nightlord_eclipse_crest_group';
   crestGrp.position.set(0, TN_ECLIPSE_CENTER_Y, TN_ECLIPSE_CENTER_Z);
 
-  const darkSunGeo = ctx.trackGeo(buildArsenalRingXYGeo(0.36, 0.56, 0.028, 24));
+  const darkSunGeo = ctx.trackGeo(buildArsenalRingXYGeo(0.32, 0.48, 0.028, 24));
   const darkSun = new THREE.Mesh(darkSunGeo, ctx.darkCoreMat);
   darkSun.name = 'tn_nightlord_eclipse_dark_sun_ring';
 
   const innerBezelGeo = ctx.trackGeo(
-    buildArsenalRingXYGeo(0.31, 0.37, 0.020, 24, {
+    buildArsenalRingXYGeo(0.27, 0.33, 0.020, 24, {
       shade: {
         baseHex: TN_NIGHTLORD_OBSIDIAN_BASE,
         rimHex: TN_NIGHTLORD_VIOLET_RIM,
-        metallicSpec: 0.36,
+        metallicSpec: 0.38,
       },
     }),
   );
   const innerBezel = new THREE.Mesh(innerBezelGeo, ctx.shadedMat);
   innerBezel.name = 'tn_nightlord_eclipse_inner_bezel';
 
-  // 4 fractured crimson-amethyst inner corona segments (r = 0.58..0.72)
+  // Sculpted dark-obsidian beveled crown ring replacing bulky flat unshaded pastel slabs
+  const outerObsidianGeo = ctx.trackGeo(
+    buildArsenalRingXYGeo(0.47, 0.60, 0.024, 24, {
+      scallopFreq: 8,
+      scallopAmp: 0.022,
+      shade: {
+        baseHex: TN_NIGHTLORD_OBSIDIAN_BASE,
+        rimHex: TN_NIGHTLORD_VIOLET_RIM,
+        metallicSpec: 0.40,
+      },
+    }),
+  );
+  const outerObsidian = new THREE.Mesh(outerObsidianGeo, ctx.shadedMat);
+  outerObsidian.name = 'tn_nightlord_eclipse_outer_obsidian_ring';
+
+  // 4 slender (0.034m) HDR amethyst inner corona filigree arcs (r = 0.616..0.650)
   const coronaGrp = new THREE.Group();
   coronaGrp.name = 'tn_nightlord_eclipse_corona_group';
   const coronaSegGeo = ctx.trackGeo(
-    buildArsenalRingXYGeo(0.58, 0.72, 0.015, 8, {
-      arcStart: -Math.PI * 0.185,
-      arcSpan: Math.PI * 0.37,
+    buildArsenalRingXYGeo(0.616, 0.650, 0.011, 10, {
+      arcStart: -Math.PI * 0.19,
+      arcSpan: Math.PI * 0.38,
     }),
   );
   for (let s = 0; s < 4; s++) {
@@ -2568,13 +2634,13 @@ function buildNightlordDaggersSlot(ctx: SpiritArsenalBuildCtx): void {
     coronaGrp.add(seg);
   }
 
-  // 4 offset eclipse-gold outer flare segments (r = 0.73..0.84) + 4 angular obsidian monolith tabs (r = 0.80..0.96)
+  // 4 slender (0.030m) HDR eclipse-gold outer filigree arcs (r = 0.715..0.745 <= 0.77m) cleanly clearing monolith roots (r >= 0.80m)
   const flareGrp = new THREE.Group();
   flareGrp.name = 'tn_nightlord_eclipse_flare_group';
   const flareSegGeo = ctx.trackGeo(
-    buildArsenalRingXYGeo(0.73, 0.84, 0.013, 8, {
-      arcStart: -Math.PI * 0.165,
-      arcSpan: Math.PI * 0.33,
+    buildArsenalRingXYGeo(0.715, 0.745, 0.010, 10, {
+      arcStart: -Math.PI * 0.17,
+      arcSpan: Math.PI * 0.34,
     }),
   );
   for (let s = 0; s < 4; s++) {
@@ -2585,10 +2651,10 @@ function buildNightlordDaggersSlot(ctx: SpiritArsenalBuildCtx): void {
   }
 
   const monolithRings: readonly LoftRing[] = [
-    { y: 0.80, rx: 0.056, rz: 0.022 },
-    { y: 0.86, rx: 0.064, rz: 0.026, frontCrest: 0.008, backCrest: 0.008 },
-    { y: 0.92, rx: 0.040, rz: 0.020 },
-    { y: 0.96, rx: 0.010, rz: 0.008 },
+    { y: 0.80, rx: 0.046, rz: 0.020 },
+    { y: 0.85, rx: 0.052, rz: 0.024, frontCrest: 0.008, backCrest: 0.008 },
+    { y: 0.90, rx: 0.032, rz: 0.018 },
+    { y: 0.94, rx: 0.008, rz: 0.007 },
   ];
   const monolithGeo = ctx.trackGeo(
     buildArsenalLoftGeo(monolithRings, 6, TN_NIGHTLORD_OBSIDIAN_BASE, TN_NIGHTLORD_VIOLET_RIM, {
@@ -2603,7 +2669,7 @@ function buildNightlordDaggersSlot(ctx: SpiritArsenalBuildCtx): void {
     flareGrp.add(tab);
   }
 
-  crestGrp.add(darkSun, innerBezel, coronaGrp, flareGrp);
+  crestGrp.add(darkSun, innerBezel, outerObsidian, coronaGrp, flareGrp);
   ctx.crestLayer.add(crestGrp);
 
   // 2. Shared sculpted ritual crescent dagger geometries (left-curved & right-curved blades)
@@ -2694,7 +2760,23 @@ function buildNightlordDaggersSlot(ctx: SpiritArsenalBuildCtx): void {
     }),
   );
 
-  const pommelGeo = ctx.trackGeo(buildArsenalRingXYGeo(0.038, 0.062, 0.014, 12));
+  // Shaded pommel collar cap flush at grip butt (z = -0.22) + slim pommel ring seated into z = -0.215..-0.283
+  const pommelCollarRings: readonly LoftRing[] = [
+    { y: -0.236, rx: 0.016, rz: 0.014 },
+    { y: -0.222, rx: 0.028, rz: 0.024, sideFlare: 0.16 },
+    { y: -0.206, rx: 0.024, rz: 0.020 },
+  ];
+  const pommelCollarGeo = ctx.trackGeo(
+    buildArsenalLoftGeo(pommelCollarRings, 6, TN_NIGHTLORD_OBSIDIAN_BASE, TN_NIGHTLORD_GUARD_RIM, {
+      alignZ: true,
+      aoStrength: 0.26,
+      metallicSpec: 0.40,
+    }),
+  );
+
+  const pommelGeo = ctx.trackGeo(buildArsenalRingXYGeo(0.018, 0.034, 0.009, 14));
+  pommelGeo.rotateY(Math.PI * 0.5);
+  pommelGeo.computeVertexNormals();
 
   // Crimson-amethyst + gold launch trail (z = 0..-0.84 from hilt rear z = -0.24)
   const daggerTrailOuterGeo = ctx.trackGeo(
@@ -2738,6 +2820,7 @@ function buildNightlordDaggersSlot(ctx: SpiritArsenalBuildCtx): void {
 
     const pivot = new THREE.Group();
     pivot.name = `tn_nightlord_dagger_${i}`;
+    pivot.rotation.order = 'YXZ';
     pivot.position.set(
       Math.sin(a) * TN_DAGGER_ARC_RADIUS,
       TN_DAGGER_ARC_Y + Math.cos(a) * TN_DAGGER_ARC_RADIUS,
@@ -2763,9 +2846,12 @@ function buildNightlordDaggersSlot(ctx: SpiritArsenalBuildCtx): void {
     const grip = new THREE.Mesh(gripGeo, ctx.shadedMat);
     grip.name = `tn_nightlord_dagger_grip_${i}`;
 
+    const pommelCollar = new THREE.Mesh(pommelCollarGeo, ctx.shadedMat);
+    pommelCollar.name = `tn_nightlord_dagger_pommel_collar_${i}`;
+
     const pommel = new THREE.Mesh(pommelGeo, ctx.secondaryMat);
     pommel.name = `tn_nightlord_dagger_pommel_${i}`;
-    pommel.position.set(0, 0, -0.27);
+    pommel.position.set(0, 0, -0.249);
 
     const trailGrp = new THREE.Group();
     trailGrp.name = `tn_nightlord_dagger_trail_${i}`;
@@ -2780,7 +2866,7 @@ function buildNightlordDaggersSlot(ctx: SpiritArsenalBuildCtx): void {
     trailCore.name = `tn_nightlord_dagger_trail_core_${i}`;
     trailGrp.add(trailOuter, trailInner, trailCore);
 
-    pivot.add(blade, core, filigree, guard, collar, grip, pommel, trailGrp);
+    pivot.add(blade, core, filigree, guard, collar, grip, pommelCollar, pommel, trailGrp);
     ctx.weaponsLayer.add(pivot);
 
     daggers.push(pivot);
@@ -2859,11 +2945,13 @@ function animateNightlordDaggers(
   const flare = slot.parts.tnEclipseFlare;
 
   if (crest) {
-    const crestScale = ph.phase === 'manifesting'
+    // Tighter ~0.84x eclipse crest scale so the 7 curved ritual daggers shine as the hero swarm
+    const baseCrestScale = ph.phase === 'manifesting'
       ? clamp(easeOutBack(ph.manifestU, 1.6), 0.02, 1.10)
       : ph.phase === 'dissolving'
         ? lerp(1.0, 0.12, smoothstep(0, 1, ph.dissolveU))
         : 1.0 + 0.05 * ph.charge + 0.018 * Math.sin(time * 2.2);
+    const crestScale = baseCrestScale * 0.84;
     crest.position.set(
       0,
       TN_ECLIPSE_CENTER_Y + Math.sin(time * 1.8) * 0.036,
@@ -2896,11 +2984,12 @@ function animateNightlordDaggers(
     const baseAngle = TN_DAGGER_ANGLES[i];
     const k = evalWeaponKinematics(ph, i, count, slot.kinScratch);
 
+    const diagSpread = smoothstep(0.45, 0.95, Math.abs(ph.aimYaw)) * k.aimBlend;
     const radBreath = Math.sin(time * 2.3 + i * 0.92) * 0.040 * (1 - 0.55 * k.aimBlend);
-    const radius = TN_DAGGER_ARC_RADIUS * fanFrac + radBreath;
+    const radius = TN_DAGGER_ARC_RADIUS * fanFrac + radBreath + 0.04 * diagSpread;
     const ang = baseAngle * lerp(0.70, 1.0, fanFrac);
 
-    const baseX = Math.sin(ang) * radius;
+    const baseX = Math.sin(ang) * radius + Math.sign(Math.sin(ang)) * 0.06 * diagSpread;
     const baseY = TN_DAGGER_ARC_Y + Math.cos(ang) * radius;
     const bobY = Math.sin(time * 2.7 + i * 1.18) * 0.048 * (1 - 0.60 * k.aimBlend);
 
