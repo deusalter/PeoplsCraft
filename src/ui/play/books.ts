@@ -31,6 +31,7 @@ import {
   type GuideMode,
   type JournalSection,
   type JournalView,
+  type JukeboxPhotoView,
   type LoadoutSpreadView,
   type LoreCodexView,
   type MilestonesSpreadView,
@@ -38,6 +39,7 @@ import {
   type StandingMode,
   type TownBoardView,
   type TownRosterSpreadView,
+  JUKEBOX_LIST_VISIBLE,
   LORE_LIST_VISIBLE,
   journalScreen,
 } from '../kit/screens/books/journal';
@@ -55,6 +57,22 @@ import { type BestiaryFilter, bossBestiaryModel } from '../models/bossBestiary';
 import { codexModel } from '../models/codex';
 import { type EncounterCategory, encounterGuideModel } from '../models/encounterGuide';
 import { journalModel } from '../models/journal';
+import {
+  type JukeboxRealm,
+  type JukeboxTrackId,
+  getJukeboxState,
+  getPhotoModeState,
+  getStudioRev,
+  jukeboxModel,
+  photoModeModel,
+  setJukeboxPinnedTrack,
+  setPhotoFov,
+  setPhotoPreset,
+  toggleJukeboxAutoMood,
+  togglePhotoCleanFrame,
+  togglePhotoFreeOrbit,
+  togglePhotoPausedFrame,
+} from '../models/jukeboxPhoto';
 import { loadoutStatsModel } from '../models/loadoutStats';
 import { type LoreCategory, loreCodexModel } from '../models/loreCodex';
 import { type MilestoneGroup, milestonesModel } from '../models/milestones';
@@ -1096,6 +1114,7 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
       standingTab: tx('ui.books:atl_tab_standing'),
       townTab: tx('ui.books:twn_tab'),
       atlasTab: tx('ui.books:atl_tab'),
+      studioTab: tx('ui.books:jk_tab'),
       groupLabels: {
         all: tx('ui.books:atl_g.all'),
         overworld: tx('ui.books:atl_g.overworld'),
@@ -1120,6 +1139,10 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
     },
     onTownMode: () => {
       kept.standingMode = 'town';
+      bump();
+    },
+    onStudioMode: () => {
+      kept.standingMode = 'studio';
       bump();
     },
     onGroup: (grp) => {
@@ -1225,6 +1248,7 @@ function buildTownRosterView(g: PlayGame, bump: () => void): TownRosterSpreadVie
       standingTab: tx('ui.books:atl_tab_standing'),
       townTab: tx('ui.books:twn_tab'),
       atlasTab: tx('ui.books:atl_tab'),
+      studioTab: tx('ui.books:jk_tab'),
       groupLabels: {
         all: tx('ui.books:twn_g.all'),
         housed: tx('ui.books:twn_g.housed'),
@@ -1238,6 +1262,10 @@ function buildTownRosterView(g: PlayGame, bump: () => void): TownRosterSpreadVie
     },
     onAtlasMode: () => {
       kept.standingMode = 'atlas';
+      bump();
+    },
+    onStudioMode: () => {
+      kept.standingMode = 'studio';
       bump();
     },
     onGroup: (grp) => {
@@ -1259,6 +1287,162 @@ function buildTownRosterView(g: PlayGame, bump: () => void): TownRosterSpreadVie
   };
 }
 
+function buildJukeboxPhotoView(g: PlayGame, bump: () => void): JukeboxPhotoView {
+  const jkState = getJukeboxState();
+  const pmState = getPhotoModeState();
+  const ambientTrack: JukeboxTrackId = g.dim === 1 ? 'hollow' : g.dim === 2 ? 'islands' : 'overworld';
+  const jm = jukeboxModel({
+    flags: g.flags,
+    dim: g.dim,
+    activeRealm: kept.jkRealm,
+    activeTrackId: ambientTrack,
+    pinnedTrackId: jkState.pinnedTrackId,
+    playbackMode: jkState.playbackMode,
+    onSelectTrack: (id) => {
+      setJukeboxPinnedTrack(id);
+      bump();
+    },
+    onToggleAutoMood: () => {
+      toggleJukeboxAutoMood();
+      bump();
+    },
+  });
+  const pm = photoModeModel({
+    preset: pmState.preset,
+    fov: pmState.fov,
+    cleanFrame: pmState.cleanFrame,
+    freeOrbit: pmState.freeOrbit,
+    pausedFrame: pmState.pausedFrame,
+  });
+
+  const len = jm.tracks.length;
+  kept.jkRow = len > 0 ? Math.max(0, Math.min(len - 1, kept.jkRow)) : 0;
+  const maxScroll = Math.max(0, len - JUKEBOX_LIST_VISIBLE);
+  kept.jkScroll = Math.max(0, Math.min(maxScroll, kept.jkScroll));
+
+  return {
+    activeRealm: jm.activeRealm,
+    rows: jm.tracks.map((t) => ({
+      id: t.id,
+      realm: t.realm,
+      title: t.title,
+      bpm: t.bpm,
+      bpmLabel: tx('ui.books:jk_bpm', { n: t.bpm }),
+      scale: t.scale,
+      metaLine: tx('ui.books:jk_meta', { bpm: t.bpm, scale: t.scale }),
+      energy: t.energy,
+      unlocked: t.unlocked,
+      playing: t.playing,
+      pinned: t.pinned,
+      statusLabel: !t.unlocked
+        ? tx('ui.books:jk_st.locked')
+        : t.playing
+          ? tx('ui.books:jk_st.playing')
+          : t.pinned
+            ? tx('ui.books:jk_st.pinned')
+            : tx('ui.books:jk_st.unlocked'),
+    })),
+    rowIdx: kept.jkRow,
+    scroll: kept.jkScroll,
+    unlockedTally: `${jm.counts.unlocked}/${jm.counts.total}`,
+    playbackMode: jm.playbackMode,
+    playbackModeLabel: tx('ui.books:jk_mode.' + jm.playbackMode),
+    presets: pm.presets.map((p) => ({
+      id: p.id,
+      label: p.label,
+      shortLabel: p.shortLabel,
+      active: p.active,
+    })),
+    fov: pm.fov,
+    fovLabel: pm.fovLabel,
+    cleanFrame: pm.cleanFrame,
+    hudLabel: pm.hudLabel,
+    freeOrbit: pm.freeOrbit,
+    pausedFrame: pm.pausedFrame,
+    words: {
+      standingTab: tx('ui.books:atl_tab_standing'),
+      townTab: tx('ui.books:twn_tab'),
+      atlasTab: tx('ui.books:atl_tab'),
+      studioTab: tx('ui.books:jk_tab'),
+      studioTitle: tx('ui.books:jk_studio_title'),
+      realmTabs: {
+        sanctuary: tx('ui.books:jk_cat.sanctuary'),
+        wilds: tx('ui.books:jk_cat.wilds'),
+        trials: tx('ui.books:jk_cat.trials'),
+        domains: tx('ui.books:jk_cat.domains'),
+      },
+      realmHeads: {
+        sanctuary: tx('ui.books:jk_head.sanctuary'),
+        wilds: tx('ui.books:jk_head.wilds'),
+        trials: tx('ui.books:jk_head.trials'),
+        domains: tx('ui.books:jk_head.domains'),
+      },
+      presetHead: tx('ui.books:jk_preset_head'),
+      fovHead: tx('ui.books:jk_fov_head'),
+      frameHead: tx('ui.books:jk_frame_head'),
+      freeOrbitLabel: tx('ui.books:jk_free_orbit'),
+      pauseFrameLabel: tx('ui.books:jk_pause_frame'),
+      pinBtnLabel: tx('ui.books:jk_btn_pin'),
+      pinnedBtnLabel: tx('ui.books:jk_btn_pinned'),
+      emptyText: tx('ui.books:jk_empty'),
+    },
+    onStandingMode: () => {
+      kept.standingMode = 'standing';
+      bump();
+    },
+    onTownMode: () => {
+      kept.standingMode = 'town';
+      bump();
+    },
+    onAtlasMode: () => {
+      kept.standingMode = 'atlas';
+      bump();
+    },
+    onRealm: (realm) => {
+      kept.jkRealm = realm;
+      kept.jkRow = 0;
+      kept.jkScroll = 0;
+      bump();
+    },
+    onRow: (i) => {
+      kept.jkRow = len > 0 ? Math.max(0, Math.min(len - 1, i)) : 0;
+      if (kept.jkRow < kept.jkScroll) kept.jkScroll = kept.jkRow;
+      else if (kept.jkRow >= kept.jkScroll + JUKEBOX_LIST_VISIBLE) kept.jkScroll = kept.jkRow - JUKEBOX_LIST_VISIBLE + 1;
+      bump();
+    },
+    onScroll: (d) => {
+      kept.jkScroll = Math.max(0, Math.min(maxScroll, kept.jkScroll + d));
+      bump();
+    },
+    onSelectTrack: (id) => {
+      jm.onSelectTrack(id as JukeboxTrackId);
+    },
+    onToggleAutoMood: () => {
+      jm.onToggleAutoMood();
+    },
+    onPreset: (preset) => {
+      setPhotoPreset(preset);
+      bump();
+    },
+    onFov: (fov) => {
+      setPhotoFov(fov);
+      bump();
+    },
+    onToggleCleanFrame: () => {
+      togglePhotoCleanFrame();
+      bump();
+    },
+    onToggleFreeOrbit: () => {
+      togglePhotoFreeOrbit();
+      bump();
+    },
+    onTogglePausedFrame: () => {
+      togglePhotoPausedFrame();
+      bump();
+    },
+  };
+}
+
 /** Where the journal was shut, kept between openings as the book is one book. */
 const kept = {
   section: 'guide' as JournalSection, chapter: -1, step: -1,
@@ -1266,6 +1450,7 @@ const kept = {
   standingMode: 'standing' as StandingMode,
   twnGroup: 'all' as TownRosterGroup, twnRow: 0, twnScroll: 0,
   atlGroup: 'all' as AtlasRealmGroup, atlRow: 0, atlScroll: 0,
+  jkRealm: 'sanctuary' as JukeboxRealm, jkRow: 0, jkScroll: 0,
   crewMode: 'crew' as CrewMode, bldRelic: 0, bldTrial: 0,
   msGroup: 'all' as MilestoneGroup, msRow: 0, msScroll: 0,
   loreCat: 'sites' as LoreCategory, loreRow: 0, loreScroll: 0,
@@ -1308,6 +1493,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
   const encounters = buildEncounterGuideView(g, bump);
   const townRoster = buildTownRosterView(g, bump);
   const atlas = buildAtlasView(g, bump);
+  const jukebox = buildJukeboxPhotoView(g, bump);
   const loadout = buildLoadoutView(g, bump);
   const milestones = buildMilestonesView(g, bump);
   const lore = buildLoreCodexView(g, bump);
@@ -1407,6 +1593,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
     onStandingMode: (mode) => { kept.standingMode = mode; bump(); },
     townRoster,
     atlas,
+    jukebox,
     crew, member: kept.member,
     crewMode: kept.crewMode,
     onCrewMode: (mode) => { kept.crewMode = mode; bump(); },
@@ -1454,7 +1641,7 @@ export function journalWindow(g: PlayGame): PlayWindow {
     build: (ui: Ui): Node => journalScreen(journalView(g, () => { local++; ui.invalidate(); }), ui),
     // distances are read to 4 m, so a walk with the book open redraws it now and then and not every frame
     closed: sendClosed((op) => g.invc.send(op), true),
-    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
+    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
   };
 }
 

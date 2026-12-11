@@ -49,6 +49,7 @@ export interface TownRosterSpreadWords {
   readonly standingTab: string;
   readonly townTab: string;
   readonly atlasTab: string;
+  readonly studioTab?: string;
   readonly groupLabels: Readonly<Record<TownRosterGroup, string>>;
   readonly emptyText: string;
 }
@@ -69,6 +70,7 @@ export interface TownRosterSpreadView {
   readonly words: TownRosterSpreadWords;
   onStandingMode(): void;
   onAtlasMode(): void;
+  onStudioMode?(): void;
   onGroup(grp: TownRosterGroup): void;
   onRow(i: number): void;
   onScroll(d: number): void;
@@ -208,12 +210,19 @@ export function townRosterPages(v: TownRosterSpreadView): { left: Node[]; right:
   const at = Math.max(0, Math.min(maxScroll, v.scroll));
   const chosen = rows.length ? Math.max(0, Math.min(rows.length - 1, v.rowIdx)) : 0;
 
-  // ---- Left Page (126 x 148): 3 Mode Pills + Town Prosperity Box + 3 Filter Chips + 5 Scrollable Rows ----
-  const left: Node[] = [
-    smallPill('jr.town.standing', 0, 0, 44, cutSmall(w.standingTab, 40), false, () => v.onStandingMode()),
-    smallPill('jr.town.town', 46, 0, 38, cutSmall(w.townTab, 34), true, () => {}),
-    smallPill('jr.town.atlas', 86, 0, 40, cutSmall(w.atlasTab, 36), false, () => v.onAtlasMode()),
-  ];
+  // ---- Left Page (126 x 148): Mode Pills + Town Prosperity Box + 3 Filter Chips + 5 Scrollable Rows ----
+  const left: Node[] = v.onStudioMode && w.studioTab
+    ? [
+      smallPill('jr.town.standing', 0, 0, 38, cutSmall(w.standingTab, 34), false, () => v.onStandingMode()),
+      smallPill('jr.town.town', 40, 0, 26, cutSmall(w.townTab, 22), true, () => {}),
+      smallPill('jr.town.atlas', 68, 0, 28, cutSmall(w.atlasTab, 24), false, () => v.onAtlasMode()),
+      smallPill('jr.town.studio', 98, 0, 28, cutSmall(w.studioTab, 24), false, () => v.onStudioMode?.()),
+    ]
+    : [
+      smallPill('jr.town.standing', 0, 0, 44, cutSmall(w.standingTab, 40), false, () => v.onStandingMode()),
+      smallPill('jr.town.town', 46, 0, 38, cutSmall(w.townTab, 34), true, () => {}),
+      smallPill('jr.town.atlas', 86, 0, 40, cutSmall(w.atlasTab, 36), false, () => v.onAtlasMode()),
+    ];
 
   // y = 14..38: Recessed clay Town Prosperity Box (w = 126, h = 24)
   const housedTxt = cutSmall(v.housedLine, 54);
