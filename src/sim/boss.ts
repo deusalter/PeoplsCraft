@@ -528,7 +528,11 @@ export function bossTick(realm: Realm, m: Mob, dt: number): void {
   const a = b.atk;
   if (a) b.kind = a.t;
   let wn = 0;
-  const end = (extraCd = 0): void => { b.atk = null; b.aux.length = 0; b.cd = (P.cd[0] + rnd() * (P.cd[1] - P.cd[0])) / (1 + 0.08 * (b.n - 1)) + extraCd; };
+  const end = (extraCd = 0): void => {
+    const div = 1 + 0.08 * (b.n - 1);
+    b.atk = null; b.aux.length = 0;
+    b.cd = Math.min(P.cd[1] / div, (P.cd[0] + rnd() * (P.cd[1] - P.cd[0])) / div + extraCd);
+  };
   const aim = (): void => { b.ax = dx / d3; b.ay = dy / d3; b.az = dz / d3; };
   const cx = m.x, cy = m.y + (spec.cast ?? m.h * 0.6), cz = m.z;
   // aimed shots are sighted from the point they leave (which may be a head or an eye well above the body's middle); flat

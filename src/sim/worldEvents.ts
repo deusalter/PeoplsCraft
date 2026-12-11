@@ -434,6 +434,7 @@ export function tickWorldEvent(sim: Sim, st: WorldEventState | null, dt: number)
 export function maybeAutoWorldEvent(sim: Sim, st: WorldEventState | null): WorldEventState | null {
   if (st && st.active) return st;
   if (sim.events.active) return null;
+  if (sim.shared.night?.held?.length) return null;
   const realm = sim.realms[0];
   if (!realm || realm.mobs.boss()) return null;
   if (onlinePlayersOf(realm).length === 0) return null;
