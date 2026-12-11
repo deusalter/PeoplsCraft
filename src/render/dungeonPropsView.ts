@@ -1220,28 +1220,33 @@ void main() {
   // Expanding concentric mana ripples radiating from central fountainhead
   float ring1 = 0.5 + 0.5 * sin(r * 20.0 - uTime * speed + uPhase);
   float ring2 = 0.5 + 0.5 * sin(r * 32.0 - uTime * (speed * 1.38) + uPhase * 1.6);
+  float ringCrisp = pow(clamp(ring1 * 0.62 + ring2 * 0.38, 0.0, 1.0), 2.35);
   float causticA = sin(p.x * 10.5 + uTime * 1.45 + uPhase) * cos(p.y * 10.5 - uTime * 1.15);
   float causticB = sin((p.x + p.y) * 8.5 - uTime * 1.75) * cos((p.x - p.y) * 8.5 + uTime * 1.25);
-  float caustic = smoothstep(0.24, 0.90, 0.5 + 0.34 * causticA + 0.24 * causticB);
+  float caustic = smoothstep(0.28, 0.92, 0.5 + 0.34 * causticA + 0.24 * causticB);
 
   // Arcane starlight glints
   float starA = pow(clamp(0.5 + 0.5 * sin(p.x * 28.0 + uTime * 2.2) * cos(p.y * 28.0 - uTime * 1.9 + uPhase), 0.0, 1.0), 8.0);
   float starB = pow(clamp(0.5 + 0.5 * sin((p.x - p.y) * 22.0 - uTime * 2.7 + uPhase), 0.0, 1.0), 9.0);
-  float glints = (starA + starB) * (0.55 + 0.55 * uProximity);
+  float glints = (starA + starB) * (0.50 + 0.50 * uProximity);
 
-  vec3 manaHue = mix(uCyanColor, uVioletColor, swirl * 0.62 + smoothstep(0.15, 0.92, r) * 0.28);
-  vec3 col = mix(uDeepColor, manaHue, 0.42 + 0.36 * ring1 + 0.22 * caustic);
-  col += uCyanColor * pow(ring1 * 0.6 + ring2 * 0.4, 2.2) * (0.34 + 0.26 * uProximity);
-  col += mix(uCyanColor, uVioletColor, 0.35) * glints * 0.72;
+  // Luminous deep cerulean-aqua core transitioning into violet-tinted outer basin swirl
+  vec3 coreCerulean = vec3(0.05, 0.76, 1.44);
+  float outerBlend = smoothstep(0.22, 0.94, r);
+  vec3 manaHue = mix(coreCerulean, mix(uCyanColor, uVioletColor, swirl * 0.64 + outerBlend * 0.30), 0.35 + 0.65 * outerBlend);
+  vec3 col = mix(uDeepColor, manaHue, 0.28 + 0.38 * pow(ring1, 1.25) + 0.20 * caustic);
+  col += uCyanColor * ringCrisp * (0.34 + 0.24 * uProximity);
+  col += mix(uCyanColor, uVioletColor, 0.35) * glints * 0.58;
 
-  // Center fountainhead glow & outer basin lip foam
-  float centerGlow = smoothstep(0.42, 0.08, r) * (0.55 + 0.45 * ring2);
+  // Center fountainhead glow & outer basin lip foam (kept crisp so spiral rings resist bloom washout)
+  float centerGlow = smoothstep(0.44, 0.08, r) * (0.42 + 0.58 * ring2);
   float rimGlow = smoothstep(0.82, 0.99, r) * (0.50 + 0.50 * ring1);
-  col += uCyanColor * centerGlow * (0.32 + 0.28 * uProximity);
-  col += uVioletColor * rimGlow * (0.28 + 0.22 * uProximity);
+  col += uCyanColor * centerGlow * (0.20 + 0.18 * uProximity);
+  col += uVioletColor * rimGlow * (0.26 + 0.22 * uProximity);
 
+  col = min(col, vec3(1.68));
   col = min(col, vec3(1.8));
-  float alpha = clamp(0.84 + 0.12 * rimGlow + 0.04 * centerGlow, 0.0, 0.96);
+  float alpha = clamp(0.86 + 0.10 * rimGlow + 0.04 * centerGlow, 0.0, 0.96);
   gl_FragColor = vec4(col, alpha);
 }
 `;
@@ -1300,12 +1305,13 @@ const COL_ORE_IRON_RIM: RGB = [0.78, 0.84, 0.90];
 const COL_ORE_GOLD: RGB = [0.80, 0.62, 0.20];
 const COL_ORE_GOLD_RIM: RGB = [1.0, 0.88, 0.44];
 
-const COL_LIMESTONE: RGB = [0.50, 0.49, 0.45];
-const COL_LIMESTONE_RIM: RGB = [0.78, 0.76, 0.70];
-const COL_LIMESTONE_CARVED: RGB = [0.58, 0.56, 0.50];
-const COL_LIMESTONE_CARVED_RIM: RGB = [0.86, 0.84, 0.76];
-const COL_CRYPT_MORTAR: RGB = [0.24, 0.26, 0.30];
-const COL_CRYPT_MORTAR_RIM: RGB = [0.42, 0.46, 0.52];
+// Rich weathered travertine-ash stone (~0x8c8476 base / 0xc2b9a8 rim) & deep catacomb recess mortar
+const COL_LIMESTONE: RGB = [0.45, 0.42, 0.37];
+const COL_LIMESTONE_RIM: RGB = [0.69, 0.65, 0.59];
+const COL_LIMESTONE_CARVED: RGB = [0.54, 0.51, 0.46];
+const COL_LIMESTONE_CARVED_RIM: RGB = [0.76, 0.73, 0.66];
+const COL_CRYPT_MORTAR: RGB = [0.16, 0.17, 0.20];
+const COL_CRYPT_MORTAR_RIM: RGB = [0.28, 0.30, 0.34];
 const COL_CRYPT_MOSS: RGB = [0.20, 0.36, 0.25];
 const COL_CRYPT_MOSS_RIM: RGB = [0.42, 0.62, 0.42];
 
@@ -1965,11 +1971,13 @@ function buildCryptSarcophagusGeos(): {
 } {
   const parts: THREE.BufferGeometry[] = [];
 
-  // 1. Stepped Gothic Carved Limestone Sarcophagus Base (flush on y = 0.0)
+  // 1. Stepped Gothic Carved Travertine-Ash Sarcophagus Base (flush on y = 0.0)
   // Base Tier 1 (y = 0.0 .. 0.15)
   parts.push(
     buildChamferedBeamGeo(1.36, 0.15, 1.88, 0.09, COL_LIMESTONE, COL_LIMESTONE_RIM, {
-      aoStrength: 0.34,
+      aoStrength: 0.36,
+      metallicSpec: 0.08,
+      rimStrength: 0.28,
     }),
   );
   // Subtle weathered crypt moss cushions tucked at base corners
@@ -1992,7 +2000,11 @@ function buildCryptSarcophagusGeos(): {
   // Base Tier 2 (y = 0.15 .. 0.28)
   parts.push(
     transformGeo(
-      buildChamferedBeamGeo(1.14, 0.13, 1.66, 0.075, COL_LIMESTONE_CARVED, COL_LIMESTONE_CARVED_RIM),
+      buildChamferedBeamGeo(1.14, 0.13, 1.66, 0.075, COL_LIMESTONE_CARVED, COL_LIMESTONE_CARVED_RIM, {
+        aoStrength: 0.34,
+        metallicSpec: 0.10,
+        rimStrength: 0.28,
+      }),
       0,
       0.15,
       0,
@@ -2004,7 +2016,9 @@ function buildCryptSarcophagusGeos(): {
   parts.push(
     transformGeo(
       buildChamferedBeamGeo(0.92, 0.66, 1.44, 0.055, COL_CRYPT_MORTAR, COL_CRYPT_MORTAR_RIM, {
-        aoStrength: 0.42,
+        aoStrength: 0.48,
+        metallicSpec: 0.06,
+        rimStrength: 0.24,
       }),
       0,
       0.29,
@@ -2014,7 +2028,11 @@ function buildCryptSarcophagusGeos(): {
   // Bottom & top carved cornice moldings wrapping casket perimeter
   parts.push(
     transformGeo(
-      buildChamferedBeamGeo(1.04, 0.085, 1.56, 0.065, COL_LIMESTONE, COL_LIMESTONE_RIM),
+      buildChamferedBeamGeo(1.04, 0.085, 1.56, 0.065, COL_LIMESTONE, COL_LIMESTONE_RIM, {
+        aoStrength: 0.32,
+        metallicSpec: 0.08,
+        rimStrength: 0.28,
+      }),
       0,
       0.28,
       0,
@@ -2022,7 +2040,11 @@ function buildCryptSarcophagusGeos(): {
   );
   parts.push(
     transformGeo(
-      buildChamferedBeamGeo(1.06, 0.095, 1.58, 0.065, COL_LIMESTONE_CARVED, COL_LIMESTONE_CARVED_RIM),
+      buildChamferedBeamGeo(1.06, 0.095, 1.58, 0.065, COL_LIMESTONE_CARVED, COL_LIMESTONE_CARVED_RIM, {
+        aoStrength: 0.32,
+        metallicSpec: 0.10,
+        rimStrength: 0.28,
+      }),
       0,
       0.88,
       0,
@@ -2043,6 +2065,7 @@ function buildCryptSarcophagusGeos(): {
             4,
             COL_LIMESTONE_CARVED,
             COL_LIMESTONE_CARVED_RIM,
+            { aoStrength: 0.32, metallicSpec: 0.10, rimStrength: 0.30 },
           ),
           sx,
           0,
@@ -2068,6 +2091,7 @@ function buildCryptSarcophagusGeos(): {
             6,
             COL_LIMESTONE_CARVED,
             COL_LIMESTONE_CARVED_RIM,
+            { capTop: false, capBottom: false, aoStrength: 0.30, metallicSpec: 0.10 },
           ),
           faceX,
           0,
@@ -2091,6 +2115,7 @@ function buildCryptSarcophagusGeos(): {
           6,
           COL_LIMESTONE_CARVED,
           COL_LIMESTONE_CARVED_RIM,
+          { aoStrength: 0.28, metallicSpec: 0.12 },
         ),
       );
     }
@@ -2110,6 +2135,7 @@ function buildCryptSarcophagusGeos(): {
             6,
             COL_LIMESTONE_CARVED,
             COL_LIMESTONE_CARVED_RIM,
+            { capTop: false, capBottom: false, aoStrength: 0.30, metallicSpec: 0.10 },
           ),
           cx,
           0,
@@ -2130,24 +2156,33 @@ function buildCryptSarcophagusGeos(): {
         6,
         COL_LIMESTONE_CARVED,
         COL_LIMESTONE_CARVED_RIM,
+        { aoStrength: 0.28, metallicSpec: 0.12 },
       ),
     );
   }
 
-  // 3. Pitched Beveled Limestone Lid (y = 0.96 .. 1.24)
+  // 3. Pitched Beveled Travertine-Ash Lid (y = 0.96 .. 1.24)
   // Overhanging chamfered lid slab
   parts.push(
     transformGeo(
-      buildChamferedBeamGeo(1.12, 0.11, 1.64, 0.06, COL_LIMESTONE, COL_LIMESTONE_RIM),
+      buildChamferedBeamGeo(1.12, 0.11, 1.64, 0.06, COL_LIMESTONE, COL_LIMESTONE_RIM, {
+        aoStrength: 0.34,
+        metallicSpec: 0.08,
+        rimStrength: 0.26,
+      }),
       0,
       0.96,
       0,
     ),
   );
-  // Sculpted pitched hipped lid cap rising to beveled crest
+  // Sculpted pitched hipped lid cap rising to beveled crest (deeper travertine tier makes sword & shield relief pop)
   parts.push(
     transformGeo(
-      buildChamferedBeamGeo(0.92, 0.095, 1.48, 0.055, COL_LIMESTONE_CARVED, COL_LIMESTONE_CARVED_RIM),
+      buildChamferedBeamGeo(0.92, 0.095, 1.48, 0.055, COL_LIMESTONE, COL_LIMESTONE_RIM, {
+        aoStrength: 0.36,
+        metallicSpec: 0.08,
+        rimStrength: 0.26,
+      }),
       0,
       1.06,
       0,
@@ -2155,7 +2190,11 @@ function buildCryptSarcophagusGeos(): {
   );
   parts.push(
     transformGeo(
-      buildChamferedBeamGeo(0.68, 0.085, 1.32, 0.048, COL_LIMESTONE_CARVED, COL_LIMESTONE_CARVED_RIM),
+      buildChamferedBeamGeo(0.68, 0.085, 1.32, 0.048, COL_LIMESTONE, COL_LIMESTONE_RIM, {
+        aoStrength: 0.34,
+        metallicSpec: 0.08,
+        rimStrength: 0.26,
+      }),
       0,
       1.145,
       0,
@@ -2204,8 +2243,9 @@ function buildCryptSarcophagusGeos(): {
   parts.push(
     decodeSrgbVertexColors(
       bakeSculptedGeo(shieldGeo, COL_LIMESTONE, COL_LIMESTONE_RIM, {
-        aoStrength: 0.18,
-        metallicSpec: 0.18,
+        aoStrength: 0.24,
+        metallicSpec: 0.12,
+        rimStrength: 0.30,
       }),
     ),
   );
@@ -2234,15 +2274,20 @@ function buildCryptSarcophagusGeos(): {
   parts.push(
     decodeSrgbVertexColors(
       bakeSculptedGeo(pommelGeo, COL_LIMESTONE_CARVED, COL_LIMESTONE_CARVED_RIM, {
-        aoStrength: 0.18,
-        metallicSpec: 0.22,
+        aoStrength: 0.22,
+        metallicSpec: 0.14,
+        rimStrength: 0.30,
       }),
     ),
   );
   // Wrapped stone sword grip (z = 0.36 .. 0.54)
   parts.push(
     transformGeo(
-      buildChamferedBeamGeo(0.055, 0.048, 0.20, 0.014, COL_LIMESTONE, COL_LIMESTONE_RIM),
+      buildChamferedBeamGeo(0.055, 0.048, 0.20, 0.014, COL_LIMESTONE, COL_LIMESTONE_RIM, {
+        aoStrength: 0.26,
+        metallicSpec: 0.10,
+        rimStrength: 0.28,
+      }),
       0,
       1.265,
       0.45,
@@ -2251,7 +2296,11 @@ function buildCryptSarcophagusGeos(): {
   // Wide beveled Gothic crossguard (x = -0.26 .. +0.26, z = 0.34)
   parts.push(
     transformGeo(
-      buildChamferedBeamGeo(0.52, 0.058, 0.072, 0.018, COL_LIMESTONE_CARVED, COL_LIMESTONE_CARVED_RIM),
+      buildChamferedBeamGeo(0.52, 0.058, 0.072, 0.018, COL_LIMESTONE_CARVED, COL_LIMESTONE_CARVED_RIM, {
+        aoStrength: 0.22,
+        metallicSpec: 0.14,
+        rimStrength: 0.30,
+      }),
       0,
       1.27,
       0.34,
@@ -2282,8 +2331,9 @@ function buildCryptSarcophagusGeos(): {
   parts.push(
     decodeSrgbVertexColors(
       bakeSculptedGeo(bladeGeo, COL_LIMESTONE_CARVED, COL_LIMESTONE_CARVED_RIM, {
-        aoStrength: 0.16,
-        metallicSpec: 0.24,
+        aoStrength: 0.20,
+        metallicSpec: 0.14,
+        rimStrength: 0.30,
       }),
     ),
   );
@@ -2304,13 +2354,14 @@ function buildCryptSarcophagusGeos(): {
           8,
           COL_LIMESTONE,
           COL_LIMESTONE_RIM,
+          { aoStrength: 0.34, metallicSpec: 0.08, rimStrength: 0.28 },
         ),
         sx,
         0,
         0,
       ),
     );
-    // Fluted central limestone pedestal column (y = 0.12 .. 1.08)
+    // Fluted central travertine pedestal column (y = 0.12 .. 1.08)
     parts.push(
       transformGeo(
         buildFlutedLoftGeo(
@@ -2325,6 +2376,7 @@ function buildCryptSarcophagusGeos(): {
           5,
           COL_LIMESTONE_CARVED,
           COL_LIMESTONE_CARVED_RIM,
+          { aoStrength: 0.32, metallicSpec: 0.10, rimStrength: 0.30 },
         ),
         sx,
         0,
@@ -3491,9 +3543,9 @@ export class DungeonPropsView {
           uTime: { value: 0 },
           uPhase: { value: 0 },
           uProximity: { value: 0 },
-          uDeepColor: { value: new THREE.Color(0.08, 0.14, 0.34) },
-          uCyanColor: { value: new THREE.Color(0.28, 1.46, 1.66) },
-          uVioletColor: { value: new THREE.Color(1.18, 0.44, 1.68) },
+          uDeepColor: { value: new THREE.Color(0.03, 0.11, 0.30) },
+          uCyanColor: { value: new THREE.Color(0.09, 1.12, 1.62) },
+          uVioletColor: { value: new THREE.Color(1.06, 0.36, 1.62) },
         },
       }),
     );

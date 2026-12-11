@@ -92,7 +92,7 @@ export const STATUS_AURA_SPECS: readonly StatusAuraSpec[] = [
   {
     key: 'void_mark',
     label: 'Nightlord Eclipse Brand',
-    primaryHdr: [1.46, 0.34, 1.76],
+    primaryHdr: [1.36, 0.24, 1.78],
     secondaryHdr: [1.74, 1.24, 0.36],
   },
   {
@@ -690,10 +690,10 @@ function buildBurnAuraSlot(ctx: StatusAuraBuildCtx): void {
     const tongue = new THREE.Group();
     tongue.name = `burn_tongue_${i}`;
 
-    // Dark volcanic-char sculpted inner flame-horn
+    // Dark volcanic-char sculpted inner flame-horn (~22% broader chord, sleek curled tip)
     const charHornGeo = trackGeo(bfsEnsureMinY(
       bakeAuraSculptedGeo(
-        buildCurvedHornGeo(0.56, 0.078, 0.11 * parity, 0.04, 0.14, 9, 6, charBase, charRim),
+        buildCurvedHornGeo(0.56, 0.095, 0.11 * parity, 0.04, 0.14, 9, 6, charBase, charRim),
         0x26110e,
         0xd85a1a,
         { aoStrength: 0.30, rimStrength: 0.52, metallicSpec: 0.32 },
@@ -702,13 +702,13 @@ function buildBurnAuraSlot(ctx: StatusAuraBuildCtx): void {
     ));
     tongue.add(new THREE.Mesh(charHornGeo, shadedMat));
 
-    // Recessed soot-obsidian inner ember heart for dark-core contrast
+    // Recessed soot-obsidian inner ember heart for dark-core contrast (~22% broader belly, sleek tip)
     const sootCoreGeo = trackGeo(bfsEnsureMinY(
       buildAuraLoftGeo(
         [
-          { y: 0.02, rx: 0.018, rz: 0.018 },
-          { y: 0.10, rx: 0.052, rz: 0.046, frontCrest: 0.018 },
-          { y: 0.24, rx: 0.038, rz: 0.034, xOff: 0.03 * parity, zOff: 0.04 },
+          { y: 0.02, rx: 0.022, rz: 0.022 },
+          { y: 0.10, rx: 0.063, rz: 0.056, frontCrest: 0.022 },
+          { y: 0.24, rx: 0.046, rz: 0.041, xOff: 0.03 * parity, zOff: 0.04 },
           { y: 0.38, rx: 0.008, rz: 0.008, xOff: 0.06 * parity, zOff: 0.08 },
         ],
         6,
@@ -720,27 +720,27 @@ function buildBurnAuraSlot(ctx: StatusAuraBuildCtx): void {
     ));
     tongue.add(new THREE.Mesh(sootCoreGeo, darkCoreMat));
 
-    // Curled molten-gold outer flame tongue wrapping the volcanic horn
+    // Curled molten-gold outer flame tongue wrapping the volcanic horn (~22% broader chord)
     const outerFlameGeo = trackGeo(bfsEnsureMinY(
-      bfsStripColor(buildCurvedHornGeo(0.74, 0.088, 0.16 * parity, 0.06, 0.21, 10, 6, charBase, charRim)),
+      bfsStripColor(buildCurvedHornGeo(0.74, 0.108, 0.16 * parity, 0.06, 0.21, 10, 6, charBase, charRim)),
       0.004,
     ));
     const outerFlame = new THREE.Mesh(outerFlameGeo, primaryMat);
     outerFlame.position.set(0.018 * parity, 0.012, 0.022);
     tongue.add(outerFlame);
 
-    // Secondary curled gold side-lick for full 360-degree silhouette volume
+    // Secondary curled gold side-lick for bold 360-degree mid-torso silhouette volume
     const sideLickGeo = trackGeo(bfsEnsureMinY(
-      bfsStripColor(buildCurvedHornGeo(0.46, 0.050, -0.14 * parity, 0.03, -0.11, 8, 5, charBase, charRim)),
+      bfsStripColor(buildCurvedHornGeo(0.46, 0.061, -0.14 * parity, 0.03, -0.11, 8, 5, charBase, charRim)),
       0.004,
     ));
     const sideLick = new THREE.Mesh(sideLickGeo, primaryMat);
     sideLick.position.set(-0.022 * parity, 0.03, -0.016);
     tongue.add(sideLick);
 
-    // Crimson ember spire tip crowning the curled flame
+    // Crimson ember spire tip crowning the curled flame (broadened root tapering to sleek pointed tip)
     const tipGeo = trackGeo(bfsEnsureMinY(
-      bfsStripColor(buildCurvedHornGeo(0.38, 0.042, 0.11 * parity, 0.05, 0.13, 7, 5, charBase, charRim)),
+      bfsStripColor(buildCurvedHornGeo(0.38, 0.050, 0.11 * parity, 0.05, 0.13, 7, 5, charBase, charRim)),
       0.004,
     ));
     const tipMesh = new THREE.Mesh(tipGeo, secondaryMat);
@@ -808,7 +808,7 @@ function animateBurnAura(slot: StatusAuraSlot, time: number): void {
       const rawCycle = (time * 0.64 + i / 6) % 1;
       const cycle = rawCycle < 0 ? rawCycle + 1 : rawCycle;
       const angle = time * 1.95 + i * (TAU / 6) + Math.sin(cycle * Math.PI) * 0.32;
-      const orbitR = r * (1.14 + 0.08 * Math.sin(cycle * Math.PI));
+      const orbitR = r * (1.16 + 0.08 * Math.sin(cycle * Math.PI));
 
       const yLift = Math.max(0.05, lerp(0.08, 0.82, smoothstep(0, 1, cycle)) * h);
       const env = Math.sin(cycle * Math.PI);
@@ -1071,23 +1071,23 @@ function buildShockAuraSlot(ctx: StatusAuraBuildCtx): void {
   root.add(shockRing);
   ctx.parts.shockRing = shockRing;
 
-  // 2. Floating Mid-Height Dark-Indigo Ionized Ring
+  // 2. Floating Mid-Height Dark-Indigo Ionized Ring (~16% slimmer so vertical lightning arcs own silhouette)
   const midRing = new THREE.Group();
   midRing.name = 'shock_midRing';
 
   const midDarkGeo = trackGeo(bfsEnsureMinY(
-    buildAuraRingGeo(1.10, 1.24, 0.048, 24, {
+    buildAuraRingGeo(1.112, 1.228, 0.040, 24, {
       crestFreq: 8,
-      crestAmp: 0.06,
+      crestAmp: 0.055,
     }),
     0.0,
   ));
   midRing.add(new THREE.Mesh(midDarkGeo, darkCoreMat));
 
   const midCobaltGeo = trackGeo(bfsEnsureMinY(
-    buildAuraRingGeo(1.14, 1.23, 0.056, 24, {
+    buildAuraRingGeo(1.148, 1.222, 0.047, 24, {
       crestFreq: 8,
-      crestAmp: 0.075,
+      crestAmp: 0.068,
     }),
     0.004,
   ));
@@ -1096,10 +1096,10 @@ function buildShockAuraSlot(ctx: StatusAuraBuildCtx): void {
   root.add(midRing);
   ctx.parts.midRing = midRing;
 
-  // 3. Four Jagged Faceted Electric-Cobalt Lightning Arc Prongs
+  // 3. Four Jagged Faceted Electric-Cobalt Lightning Arc Prongs (~20% taller & thicker)
   const prongs: THREE.Object3D[] = [];
-  const tipDiamondGeo = trackGeo(bfsEnsureMinY(new THREE.OctahedronGeometry(0.036, 0), 0.002));
-  const rootSparkGeo = trackGeo(bfsEnsureMinY(new THREE.OctahedronGeometry(0.024, 0), 0.002));
+  const tipDiamondGeo = trackGeo(bfsEnsureMinY(new THREE.OctahedronGeometry(0.040, 0), 0.002));
+  const rootSparkGeo = trackGeo(bfsEnsureMinY(new THREE.OctahedronGeometry(0.026, 0), 0.002));
 
   for (let i = 0; i < 4; i++) {
     const prong = new THREE.Group();
@@ -1107,41 +1107,41 @@ function buildShockAuraSlot(ctx: StatusAuraBuildCtx): void {
     const seed = i * 1.73 + 0.35;
     const forkDir = i % 2 === 0 ? 1 : -1;
 
-    // Dark-indigo jagged core spine
+    // Dark-indigo jagged core spine (~21% longer & thicker)
     const coreBoltGeo = trackGeo(bfsEnsureMinY(
-      bfsBuildJaggedBoltGeo(0.58, 0.036, 0.082, seed),
+      bfsBuildJaggedBoltGeo(0.70, 0.044, 0.094, seed),
       0.0,
     ));
     prong.add(new THREE.Mesh(coreBoltGeo, darkCoreMat));
 
-    // Electric-cobalt outer jagged blade
+    // Electric-cobalt outer jagged blade (~21% longer & thicker)
     const outerBoltGeo = trackGeo(bfsEnsureMinY(
-      bfsBuildJaggedBoltGeo(0.62, 0.062, 0.092, seed),
+      bfsBuildJaggedBoltGeo(0.75, 0.075, 0.106, seed),
       0.0,
     ));
     prong.add(new THREE.Mesh(outerBoltGeo, primaryMat));
 
     // Secondary jagged fork spur snapping off the mid-kink
     const forkGeo = trackGeo(bfsEnsureMinY(
-      bfsBuildJaggedBoltGeo(0.28, 0.032, 0.052, seed + 1.4),
+      bfsBuildJaggedBoltGeo(0.34, 0.039, 0.060, seed + 1.4),
       0.0,
     ));
     const fork = new THREE.Mesh(forkGeo, primaryMat);
-    fork.position.set(0.045 * forkDir, 0.25, 0.015);
+    fork.position.set(0.052 * forkDir, 0.30, 0.016);
     fork.rotation.set(0.12, 0, -0.46 * forkDir);
     prong.add(fork);
 
     // Bright cyan-white tip crackle spire & discharge diamonds
     const tipArcGeo = trackGeo(bfsEnsureMinY(
-      bfsBuildJaggedBoltGeo(0.22, 0.026, 0.048, seed + 2.7),
+      bfsBuildJaggedBoltGeo(0.265, 0.031, 0.055, seed + 2.7),
       0.0,
     ));
     const tipArc = new THREE.Mesh(tipArcGeo, secondaryMat);
-    tipArc.position.set(0, 0.48, 0);
+    tipArc.position.set(0, 0.58, 0);
     prong.add(tipArc);
 
     const topSpark = new THREE.Mesh(tipDiamondGeo, secondaryMat);
-    topSpark.position.set(0, 0.68, 0);
+    topSpark.position.set(0, 0.82, 0);
     topSpark.scale.set(0.75, 1.55, 0.75);
     prong.add(topSpark);
 
@@ -1226,7 +1226,7 @@ function animateShockAura(slot: StatusAuraSlot, time: number): void {
       -time * 1.75,
       Math.cos(time * 2.7) * maxSafeTilt,
     );
-    midRing.scale.set(r, 0.85 + 0.20 * inten, r);
+    midRing.scale.set(r, 0.80 + 0.18 * inten, r);
   }
 
   // 4 Jagged Faceted Lightning Arc Prongs crackling asynchronously around r * 1.24
@@ -1243,7 +1243,7 @@ function animateShockAura(slot: StatusAuraSlot, time: number): void {
 
       const angle = time * (1.85 + (i % 2) * 0.35) + i * (TAU / 4) + jAng * 0.18;
       const orbitR = r * (1.24 + 0.06 * jRoll);
-      const baseHeightNorm = lerp(0.35, 0.54, 0.5 + 0.5 * Math.sin(time * (3.6 + i * 0.7) + i * 1.8));
+      const baseHeightNorm = lerp(0.30, 0.48, 0.5 + 0.5 * Math.sin(time * (3.6 + i * 0.7) + i * 1.8));
       const yPos = Math.max(0.16, baseHeightNorm * h);
 
       const snapWave = Math.pow(0.5 + 0.5 * Math.sin(time * (21 + i * 5.3) + i * 2.1), 4);
@@ -2048,14 +2048,40 @@ function buildVoidMarkAuraSlot(ctx: StatusAuraBuildCtx): void {
   eclipseRing.add(new THREE.Mesh(arcBodyAGeo, ctx.shadedMat));
   eclipseRing.add(new THREE.Mesh(arcBodyBGeo, ctx.shadedMat));
 
-  // Gilded inner bevel edge arcs tracing the twin obsidian crescents
-  const arcTrimAGeo = ctx.trackGeo(vvwBuildCrescentArcGeo(1.13, 1.19, 0.028, arcGap + 0.05, Math.PI - arcGap - 0.05, 20));
-  const arcTrimBGeo = ctx.trackGeo(vvwBuildCrescentArcGeo(1.13, 1.19, 0.028, Math.PI + arcGap + 0.05, TAU - arcGap - 0.05, 20));
+  // Gilded outer bevel edge arcs crowning the twin obsidian crescents (obsidian-gold outer rim)
+  const arcTrimAGeo = ctx.trackGeo(vvwBuildCrescentArcGeo(1.30, 1.355, 0.026, arcGap + 0.04, Math.PI - arcGap - 0.04, 20));
+  const arcTrimBGeo = ctx.trackGeo(vvwBuildCrescentArcGeo(1.30, 1.355, 0.026, Math.PI + arcGap + 0.04, TAU - arcGap - 0.04, 20));
   const trimA = new THREE.Mesh(arcTrimAGeo, ctx.secondaryMat);
-  trimA.position.y = 0.018;
+  trimA.position.y = 0.016;
   const trimB = new THREE.Mesh(arcTrimBGeo, ctx.secondaryMat);
-  trimB.position.y = 0.018;
+  trimB.position.y = 0.016;
   eclipseRing.add(trimA, trimB);
+
+  // Luminous Nightlord amethyst-violet inner crescent rune arcs lining the tilted sundered-moon ring
+  const violetInnerArcAGeo = ctx.trackGeo(vvwBuildCrescentArcGeo(1.11, 1.185, 0.036, arcGap + 0.03, Math.PI - arcGap - 0.03, 22));
+  const violetInnerArcBGeo = ctx.trackGeo(vvwBuildCrescentArcGeo(1.11, 1.185, 0.036, Math.PI + arcGap + 0.03, TAU - arcGap - 0.03, 22));
+  const violetInnerA = new THREE.Mesh(violetInnerArcAGeo, ctx.primaryMat);
+  violetInnerA.name = 'voidInnerArcA';
+  violetInnerA.position.y = 0.014;
+  const violetInnerB = new THREE.Mesh(violetInnerArcBGeo, ctx.primaryMat);
+  violetInnerB.name = 'voidInnerArcB';
+  violetInnerB.position.y = 0.014;
+  eclipseRing.add(violetInnerA, violetInnerB);
+
+  // 8 Luminous amethyst-violet etched inner rune sigils flanking the crescent arcs
+  const innerRuneGeo = ctx.trackGeo(vvwBuildRiftBladeGeo(0.115, 0.036, 0.038, 0.0));
+  const runeAngles: readonly number[] = [
+    0.66, 1.24, 1.90, 2.48,
+    Math.PI + 0.66, Math.PI + 1.24, Math.PI + 1.90, Math.PI + 2.48,
+  ];
+  for (let i = 0; i < runeAngles.length; i++) {
+    const ra = runeAngles[i];
+    const rune = new THREE.Mesh(innerRuneGeo, ctx.primaryMat);
+    rune.name = `voidInnerRune_${i}`;
+    rune.position.set(Math.cos(ra) * 1.135, 0.022, Math.sin(ra) * 1.135);
+    rune.rotation.set(Math.PI * 0.5, -ra, 0);
+    eclipseRing.add(rune);
+  }
 
   // Dark-core crimson-violet sundered eclipse emblem mounted at the front cleft (+X / a = 0)
   const emblem = new THREE.Group();
@@ -2090,16 +2116,25 @@ function buildVoidMarkAuraSlot(ctx: StatusAuraBuildCtx): void {
   eclipseRing.add(rearEmblem);
   ctx.parts.vvwRearEmblem = rearEmblem;
 
-  // Counter-rotating gilded rune astrolabe band studded with 6 diamond eclipse shards
+  // Counter-rotating obsidian-gold & luminous amethyst-violet rune astrolabe band studded with 6 diamond eclipse shards
   const astrolabe = new THREE.Group();
   astrolabe.name = 'vvwAstrolabe';
 
-  const astroBandGeo = ctx.trackGeo(buildAuraRingGeo(1.09, 1.16, 0.034, 36));
+  const astroBandGeo = ctx.trackGeo(buildAuraRingGeo(1.105, 1.155, 0.030, 36));
   const astroBand = new THREE.Mesh(astroBandGeo, ctx.secondaryMat);
-  astroBand.position.y = -0.017;
+  astroBand.position.y = -0.015;
   astrolabe.add(astroBand);
 
-  const astroCoreRailGeo = ctx.trackGeo(buildAuraRingGeo(1.06, 1.11, 0.022, 32));
+  const astroVioletRuneGeo = ctx.trackGeo(buildAuraRingGeo(1.03, 1.10, 0.042, 36, {
+    crestFreq: 12,
+    crestAmp: 0.09,
+  }));
+  const astroVioletRune = new THREE.Mesh(astroVioletRuneGeo, ctx.primaryMat);
+  astroVioletRune.name = 'voidAstrolabeVioletRune';
+  astroVioletRune.position.y = -0.008;
+  astrolabe.add(astroVioletRune);
+
+  const astroCoreRailGeo = ctx.trackGeo(buildAuraRingGeo(1.00, 1.045, 0.022, 32));
   const astroCoreRail = new THREE.Mesh(astroCoreRailGeo, ctx.darkCoreMat);
   astroCoreRail.position.y = -0.011;
   astrolabe.add(astroCoreRail);
@@ -2151,9 +2186,9 @@ function buildVoidMarkAuraSlot(ctx: StatusAuraBuildCtx): void {
   const floorShadowGeo = ctx.trackGeo(buildAuraRingGeo(1.02, 1.13, 0.022, 32));
   voidFloorRing.add(new THREE.Mesh(floorShadowGeo, ctx.darkCoreMat));
 
-  const floorRiftSeamGeo = ctx.trackGeo(buildAuraRingGeo(1.16, 1.24, 0.056, 36, {
+  const floorRiftSeamGeo = ctx.trackGeo(buildAuraRingGeo(1.14, 1.25, 0.062, 36, {
     crestFreq: 6,
-    crestAmp: 0.042,
+    crestAmp: 0.052,
   }));
   voidFloorRing.add(new THREE.Mesh(floorRiftSeamGeo, ctx.primaryMat));
 

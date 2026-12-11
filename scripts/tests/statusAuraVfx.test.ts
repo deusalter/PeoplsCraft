@@ -798,3 +798,139 @@ test('StatusAuraVfxView: Zero-Allocation Pooling, setTarget + syncEntries, Oldes
   assert.equal(view.activeCount(), 0, 'activeCount() remains 0 after post-dispose calls');
   assert.equal(scene.children.length, 0, 'scene.children remains empty after post-dispose calls');
 });
+
+// ============================================================================
+// Test 4 — P2 Visual Polish Guards (Burn Tongues, Shock Prongs, Void-Mark Ring)
+// ============================================================================
+
+test('Status Aura VFX P2 Polish: broader burn ember tongues, taller/thicker shock prongs over slimmer mid-ring, luminous amethyst-violet void_mark inner runes, and clean >= 0.55m radial clearance', () => {
+  const scene = new THREE.Scene();
+  const view = new StatusAuraVfxView(scene);
+
+  const humanoidEntries: StatusAuraEntry[] = [
+    { id: 'p2_burn', kind: 'burn', x: 0, y: 0, z: 0, radius: 0.65, height: 1.8, intensity: 1.0 },
+    { id: 'p2_shock', kind: 'shock', x: 0, y: 0, z: 0, radius: 0.65, height: 1.8, intensity: 1.0 },
+    { id: 'p2_void', kind: 'void_mark', x: 0, y: 0, z: 0, radius: 0.65, height: 1.8, intensity: 1.0 },
+  ];
+  view.syncEntries(humanoidEntries, 0.05, 0.9);
+
+  // 1. Burn: broadened ember tongues (~22% wider chord) with clean >= 0.55m torso clearance
+  const burnSlot = findSingleActiveSlot(view.group, 'burn');
+  burnSlot.updateMatrixWorld(true);
+  let burnTongueCount = 0;
+  let burnTongueMinRadial = Infinity;
+  let burnTongueMaxLocalWidth = 0;
+  for (const child of burnSlot.children) {
+    if (!child.name.startsWith('burn_tongue_')) continue;
+    burnTongueCount++;
+    child.traverse((obj) => {
+      if (!(obj instanceof THREE.Mesh)) return;
+      const pos = obj.geometry.attributes.position as THREE.BufferAttribute;
+      obj.geometry.computeBoundingBox();
+      if (obj.geometry.boundingBox) {
+        const w = obj.geometry.boundingBox.max.x - obj.geometry.boundingBox.min.x;
+        if (w > burnTongueMaxLocalWidth) burnTongueMaxLocalWidth = w;
+      }
+      for (let i = 0; i < pos.count; i++) {
+        _tmpVec.fromBufferAttribute(pos, i).applyMatrix4(obj.matrixWorld);
+        const rad = Math.hypot(_tmpVec.x, _tmpVec.z);
+        if (rad < burnTongueMinRadial) burnTongueMinRadial = rad;
+      }
+    });
+  }
+  assert.equal(burnTongueCount, 6, 'burn must retain all 6 rising curled ember tongues');
+  assert.ok(
+    burnTongueMaxLocalWidth >= 0.23,
+    `burn ember tongues must have broadened chord width (~22% wider, got maxLocalWidth=${burnTongueMaxLocalWidth.toFixed(4)})`,
+  );
+  assert.ok(
+    burnTongueMinRadial >= 0.55,
+    `burn ember tongues must maintain clean >= 0.55m radial clearance around humanoid body (got ${burnTongueMinRadial.toFixed(4)}m)`,
+  );
+
+  // 2. Shock: lengthened & thickened vertical prongs over slimmer horizontal mid-ring
+  const shockSlot = findSingleActiveSlot(view.group, 'shock');
+  shockSlot.updateMatrixWorld(true);
+  const shockMidRing = shockSlot.getObjectByName('shock_midRing');
+  assert.ok(shockMidRing, 'shock must contain shock_midRing');
+  let midRingLocalHeight = 0;
+  shockMidRing.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh)) return;
+    obj.geometry.computeBoundingBox();
+    if (obj.geometry.boundingBox) {
+      midRingLocalHeight = Math.max(midRingLocalHeight, obj.geometry.boundingBox.max.y - obj.geometry.boundingBox.min.y);
+    }
+  });
+  assert.ok(
+    midRingLocalHeight <= 0.050,
+    `shock horizontal mid-ring must be slimmed (~15% thinner, got localHeight=${midRingLocalHeight.toFixed(4)})`,
+  );
+
+  let shockProngCount = 0;
+  let prongMaxLocalHeight = 0;
+  let prongMinRadial = Infinity;
+  for (const child of shockSlot.children) {
+    if (!child.name.startsWith('shock_prong_')) continue;
+    shockProngCount++;
+    child.traverse((obj) => {
+      if (!(obj instanceof THREE.Mesh)) return;
+      const pos = obj.geometry.attributes.position as THREE.BufferAttribute;
+      obj.geometry.computeBoundingBox();
+      if (obj.geometry.boundingBox) {
+        const hSpan = obj.geometry.boundingBox.max.y - obj.geometry.boundingBox.min.y;
+        if (hSpan > prongMaxLocalHeight) prongMaxLocalHeight = hSpan;
+      }
+      for (let i = 0; i < pos.count; i++) {
+        _tmpVec.fromBufferAttribute(pos, i).applyMatrix4(obj.matrixWorld);
+        const rad = Math.hypot(_tmpVec.x, _tmpVec.z);
+        if (rad < prongMinRadial) prongMinRadial = rad;
+      }
+    });
+  }
+  assert.equal(shockProngCount, 4, 'shock must retain all 4 vertical lightning arc prongs');
+  assert.ok(
+    prongMaxLocalHeight >= 0.72,
+    `shock vertical lightning prongs must be lengthened ~20% (got maxLocalHeight=${prongMaxLocalHeight.toFixed(4)})`,
+  );
+  assert.ok(
+    prongMinRadial >= 0.55,
+    `shock vertical lightning prongs must maintain clean >= 0.55m radial clearance (got ${prongMinRadial.toFixed(4)}m)`,
+  );
+
+  // 3. Void-Mark: deeper Nightlord amethyst-violet inner rune accents on tilted eclipse ring + obsidian-gold outer rim
+  const voidSpec = STATUS_AURA_SPECS.find((s) => s.key === 'void_mark')!;
+  assert.ok(
+    voidSpec.primaryHdr[2] > voidSpec.primaryHdr[0] && voidSpec.primaryHdr[0] > voidSpec.primaryHdr[1]
+    && voidSpec.primaryHdr[1] <= 0.30 && voidSpec.primaryHdr[2] <= STATUS_AURA_MAX_HDR,
+    `void_mark primaryHdr must read as rich Nightlord amethyst-violet <= 1.80 HDR (got ${JSON.stringify(voidSpec.primaryHdr)})`,
+  );
+  const voidSlot = findSingleActiveSlot(view.group, 'void_mark');
+  voidSlot.updateMatrixWorld(true);
+  const eclipseRing = voidSlot.getObjectByName('eclipseRing');
+  assert.ok(eclipseRing, 'void_mark must contain tilted eclipseRing');
+  let innerVioletAccentCount = 0;
+  let eclipseMinRadial = Infinity;
+  eclipseRing.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh)) return;
+    if (/voidInnerArc|voidInnerRune|voidAstrolabeVioletRune/.test(obj.name)) {
+      innerVioletAccentCount++;
+    }
+    const pos = obj.geometry.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < pos.count; i++) {
+      _tmpVec.fromBufferAttribute(pos, i).applyMatrix4(obj.matrixWorld);
+      const rad = Math.hypot(_tmpVec.x, _tmpVec.z);
+      if (rad < eclipseMinRadial) eclipseMinRadial = rad;
+    }
+  });
+  assert.ok(
+    innerVioletAccentCount >= 11,
+    `void_mark tilted eclipseRing must infuse amethyst-violet inner crescent arcs, rune sigils, and astrolabe rune ring (found ${innerVioletAccentCount})`,
+  );
+  assert.ok(
+    eclipseMinRadial >= 0.55,
+    `void_mark tilted eclipseRing must maintain clean >= 0.55m radial clearance (got ${eclipseMinRadial.toFixed(4)}m)`,
+  );
+
+  assertMaterialsAndHdrAudit(view.group, 'p2-polish-audit');
+  view.dispose();
+});

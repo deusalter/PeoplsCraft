@@ -1058,3 +1058,98 @@ test('DungeonPropsView meets 120-frame zero-hitch budget (< 300ms), resists NaN/
   );
   assert.equal(view.group.parent, null, 'post-dispose calls must not re-attach group to scene');
 });
+
+// ----------------------------------------------------------------------------
+// 8. P2 Visual Polish Guards (Travertine-Ash Crypt & Cerulean-Aqua Wellspring)
+// ----------------------------------------------------------------------------
+
+test('P2 Polish: crypt_sarcophagus uses rich weathered travertine-ash stone with deep recess mortar, and mana_wellspring clamps cerulean-aqua water core <= 1.68 HDR', () => {
+  const view = new DungeonPropsView();
+  view.setProps(
+    [
+      makeProp('crypt_sarcophagus', 0, 23, 0, { seed: 0.43 }),
+      makeProp('mana_wellspring', 5, 23, 0, { seed: 0.77 }),
+    ],
+    0,
+  );
+  view.update(1 / 60, 0.85, 2.5, 24, 0, 0, null);
+  view.group.updateMatrixWorld(true);
+
+  let cryptStaticMesh: THREE.Mesh | null = null;
+  let wellspringWaterMat: THREE.ShaderMaterial | null = null;
+
+  view.group.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh) || !isEffectivelyVisible(obj, view.group)) return;
+    if (obj.parent?.name === 'crypt_sarcophagus' && obj.material instanceof THREE.MeshBasicMaterial && obj.material.toneMapped !== false) {
+      cryptStaticMesh = obj;
+    }
+    if (obj.parent?.name === 'mana_wellspring' && obj.material instanceof THREE.ShaderMaterial) {
+      wellspringWaterMat = obj.material;
+    }
+  });
+
+  // 1. Crypt sarcophagus weathered travertine-ash & deeper recess mortar audit
+  assert.ok(cryptStaticMesh !== null, 'expected visible static mesh for crypt_sarcophagus');
+  const colAttr = (cryptStaticMesh as THREE.Mesh).geometry.attributes.color as THREE.BufferAttribute;
+  assert.ok(colAttr && colAttr.count > 100, 'crypt_sarcophagus static mesh must carry sRGB-decoded vertex colors');
+  let sumR = 0;
+  let sumG = 0;
+  let sumB = 0;
+  let darkMortarVerts = 0;
+  let brightWashedOutVerts = 0;
+  for (let i = 0; i < colAttr.count; i++) {
+    const r = colAttr.getX(i);
+    const g = colAttr.getY(i);
+    const b = colAttr.getZ(i);
+    sumR += r;
+    sumG += g;
+    sumB += b;
+    if (r < 0.045 && g < 0.050 && b < 0.065) darkMortarVerts++;
+    if (r > 0.78 && g > 0.75 && b > 0.70) brightWashedOutVerts++;
+  }
+  const meanR = sumR / colAttr.count;
+  const meanG = sumG / colAttr.count;
+  const meanB = sumB / colAttr.count;
+  assert.ok(
+    meanR >= meanG && meanG > meanB,
+    `crypt_sarcophagus stone should have warm weathered travertine-ash balance R >= G > B (got ${meanR.toFixed(3)}, ${meanG.toFixed(3)}, ${meanB.toFixed(3)})`,
+  );
+  assert.ok(
+    meanR < 0.36,
+    `crypt_sarcophagus linear albedo should be toned down below bright ivory limestone (meanR=${meanR.toFixed(3)})`,
+  );
+  assert.ok(
+    darkMortarVerts >= 24,
+    `crypt_sarcophagus must include deep dark recess mortar shading (found ${darkMortarVerts} dark mortar verts)`,
+  );
+  assert.equal(
+    brightWashedOutVerts,
+    0,
+    `crypt_sarcophagus stone must have 0 washed-out ivory vertices (found ${brightWashedOutVerts})`,
+  );
+
+  // 2. Mana wellspring deep cerulean-aqua water core & strict <= 1.68 HDR clamp
+  assert.ok(wellspringWaterMat !== null, 'expected visible ShaderMaterial for mana_wellspring water');
+  const wMat = wellspringWaterMat as THREE.ShaderMaterial;
+  assert.match(
+    wMat.fragmentShader,
+    /vec3\s*\(\s*1\.68\s*\)/,
+    'WELLSPRING_WATER_FRAG must strictly clamp water output to <= 1.68 HDR',
+  );
+  const uDeep = wMat.uniforms.uDeepColor?.value as THREE.Color;
+  const uCyan = wMat.uniforms.uCyanColor?.value as THREE.Color;
+  const uViolet = wMat.uniforms.uVioletColor?.value as THREE.Color;
+  for (const [name, c] of [['uDeepColor', uDeep], ['uCyanColor', uCyan], ['uVioletColor', uViolet]] as const) {
+    assert.ok(c instanceof THREE.Color, `mana_wellspring water shader must expose ${name}`);
+    assert.ok(
+      c.r <= 1.6801 && c.g <= 1.6801 && c.b <= 1.6801,
+      `mana_wellspring ${name} (${c.r.toFixed(3)}, ${c.g.toFixed(3)}, ${c.b.toFixed(3)}) must stay <= 1.68 HDR`,
+    );
+  }
+  assert.ok(
+    uCyan.b > uCyan.g && uCyan.g > uCyan.r && uCyan.r <= 0.16,
+    `mana_wellspring uCyanColor must read as deep cerulean-aqua rather than pastel cyan (got ${uCyan.r.toFixed(3)}, ${uCyan.g.toFixed(3)}, ${uCyan.b.toFixed(3)})`,
+  );
+
+  view.dispose();
+});
