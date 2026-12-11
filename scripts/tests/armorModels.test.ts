@@ -334,3 +334,64 @@ test('PlayerRender builds sculpted lofted anatomy and articulates pelvis, torso,
   assert.ok(windElb > 0.55, `attack windup cocks weapon elbow (${windElb.toFixed(2)} rad)`);
   assert.ok(qW.angleTo(qS) > 0.45, `attack snaps torso from windup into strike (${qW.angleTo(qS).toFixed(2)} rad)`);
 });
+
+test('sculpted hero and tiered armor silhouettes feature angled multi-layer detail, balanced HDR, and MAX_PARTS headroom', () => {
+  const dummyItems = {} as unknown as ItemModels;
+  const renderer = new PlayerRender(dummyItems);
+
+  // 1. Skydancer: 6-tier angled Valkyrie cheek-wing plumes per side (12 total), V-chevron chest, winged ankle-spurs
+  const skyHelm = armorPartsFor(['skydancer_0', '', '']);
+  const skyPlumes = skyHelm.filter((q) => Math.abs(q.o?.[0] ?? 0) > 5.0 * U && q.r !== undefined);
+  assert.ok(skyPlumes.length >= 12, `skydancer helm has 6 angled plume tiers per cheek-wing (got ${skyPlumes.length})`);
+  const skyLegs = armorPartsFor(['', '', 'skydancer_2']);
+  const skySpurs = skyLegs.filter((q) => (q.a === 'legA' || q.a === 'legB') && (q.o?.[1] ?? 0) < -7 * U && (q.o?.[2] ?? 0) < -1 * U && q.r !== undefined);
+  assert.ok(skySpurs.length >= 6, `skydancer legs have multi-feather winged ankle-spurs (got ${skySpurs.length})`);
+
+  // 2. Duelist: 4-segment curved demonic horns per side (8 rotated segments rising > 13U) + V-angled crimson visor
+  const dueHelm = armorPartsFor(['duelist_0', '', '']);
+  const dueHornSegs = dueHelm.filter((q) => Math.abs(q.o?.[0] ?? 0) >= 3.0 * U && (q.o?.[1] ?? 0) >= 7.0 * U && q.r !== undefined);
+  assert.ok(dueHornSegs.length >= 8, `duelist helm has 4 curved horn segments per side (got ${dueHornSegs.length})`);
+  assert.ok(dueHelm.some((q) => (q.o?.[1] ?? 0) > 13 * U), 'duelist horn tips sweep above 13U');
+  const dueVisor = dueHelm.filter((q) => (q.e ?? 0) >= 1.4 && q.r !== undefined && Math.abs(q.r[2]) > 0.15);
+  assert.equal(dueVisor.length, 2, 'duelist helm has twin V-angled crimson visor slits');
+
+  // 3. Storm-Caller: 12+ dorsal halo segments & angled conductor pauldrons
+  const stmChest = armorPartsFor(['', 'stormcaller_1', '']);
+  const stmHalo = stmChest.filter((q) => q.a === 'body' && (q.o?.[2] ?? 0) < -4.0 * U && q.r !== undefined);
+  assert.ok(stmHalo.length >= 12, `stormcaller chest has multi-segment dorsal storm-halo (got ${stmHalo.length})`);
+
+  // 4. Solar Crucible: 7-ray sun-crown, forged furnace grate bars, and spiked articulated knee-guards
+  const cruHelm = armorPartsFor(['crucible_0', '', '']);
+  const cruRays = cruHelm.filter((q) => (q.o?.[1] ?? 0) > 9.5 * U && q.r !== undefined);
+  assert.ok(cruRays.length >= 7, `crucible helm has 7 radial sun-crown spikes (got ${cruRays.length})`);
+  const cruChest = armorPartsFor(['', 'crucible_1', '']);
+  const cruGrate = cruChest.filter((q) => q.a === 'body' && (q.o?.[2] ?? 0) > 3.0 * U && (q.e ?? 0) === 0);
+  assert.ok(cruGrate.length >= 4, `crucible furnace core has forged horizontal + vertical grate bars (got ${cruGrate.length})`);
+  const cruLegs = armorPartsFor(['', '', 'crucible_2']);
+  const cruKneeCops = cruLegs.filter((q) => (q.a === 'legA' || q.a === 'legB') && (q.o?.[1] ?? 0) <= -4.9 * U && (q.o?.[1] ?? 0) >= -5.8 * U);
+  assert.ok(cruKneeCops.length >= 6, `crucible legs have multi-part articulated spiked magma knee-guards (got ${cruKneeCops.length})`);
+
+  // 5. All 4 hero sets + wings + trinket + cape fit comfortably within MAX_PARTS & keep balanced HDR (<= 1.65)
+  for (const hero of ['skydancer', 'duelist', 'stormcaller', 'crucible'] as const) {
+    const loadout: [string, string, string] = [`${hero}_0`, `${hero}_1`, `${hero}_2`];
+    const parts = armorPartsFor(loadout);
+    assert.ok(parts.every((q) => (q.e ?? 0) <= 1.65), `${hero} keeps emissives balanced (<= 1.65)`);
+    assert.ok(parts.filter((q) => q.r !== undefined).length >= 35, `${hero} uses rich angled sculpted silhouettes`);
+    const combined = renderer.model(loadout, 'solar_cairn_wings', 'sovereign_light', 'prism_blink');
+    assert.ok(combined.length <= MAX_PARTS, `${hero} full loadout + mobility gear (${combined.length}) <= MAX_PARTS (${MAX_PARTS})`);
+  }
+
+  // 6. Tiered archetypes feature angled bevels, layered shoulder lames, and articulated knee-cops
+  for (const tierSet of [
+    ['iron_melee_0', 'iron_melee_1', 'iron_melee_2'],
+    ['aether_ranged_0', 'aether_ranged_1', 'aether_ranged_2'],
+    ['prism_magic_0', 'prism_magic_1', 'prism_magic_2'],
+    ['noctrium_summon_0', 'noctrium_summon_1', 'noctrium_summon_2'],
+    ['hide_0', 'hide_1', 'hide_2'],
+  ] as const) {
+    const parts = armorPartsFor(tierSet);
+    assert.ok(parts.filter((q) => q.r !== undefined).length >= 8, `${tierSet[0]} set uses angled sculpted parts`);
+    const knees = parts.filter((q) => (q.a === 'legA' || q.a === 'legB') && (q.o?.[1] ?? 0) <= -4.9 * U && (q.o?.[1] ?? 0) >= -5.8 * U);
+    assert.ok(knees.length >= 2, `${tierSet[2]} has articulated knee-cops`);
+  }
+});

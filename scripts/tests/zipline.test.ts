@@ -154,12 +154,12 @@ test('ZiplineView renders linked cables for active dim, animates HDR beads, swit
   assert.equal(cable0.visible, true);
   assert.equal(cable3.visible, false, 'unused cable slots remain hidden');
 
-  // Verify HDR bead material properties (rgb(1.2, 3.8, 4.8), toneMapped: false)
+  // Verify clamped HDR bead material properties (rich cyan <= 2.2 RGB, toneMapped: false)
   const beadMat = bead0.material as THREE.MeshBasicMaterial;
   assert.equal(beadMat.toneMapped, false, 'bead material has toneMapped = false');
-  assert.ok(Math.abs(beadMat.color.r - 1.2) < 1e-4);
-  assert.ok(Math.abs(beadMat.color.g - 3.8) < 1e-4);
-  assert.ok(Math.abs(beadMat.color.b - 4.8) < 1e-4);
+  assert.ok(beadMat.color.b > 1.8 && beadMat.color.b <= 2.21, `bead blue clamped HDR (${beadMat.color.b})`);
+  assert.ok(beadMat.color.g > 1.4 && beadMat.color.g <= 2.21, `bead green clamped HDR (${beadMat.color.g})`);
+  assert.ok(beadMat.color.r > 0.5 && beadMat.color.r < beadMat.color.b, `bead red cyan-balanced (${beadMat.color.r})`);
 
   // Animate beads across time and confirm bead position moves along the cable
   view.update(0.0);
