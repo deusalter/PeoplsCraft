@@ -3,6 +3,7 @@
 import type { RpgMirror } from '../../client/rpg';
 import { type EdgeMark, type ListenView, listenMarks } from '../../client/skillsight';
 import { hasText, tx } from '../../core/text';
+import { type WeatherKind, isWeatherKind } from '../../data/weather';
 import { type WorldEventId, isWorldEventId, worldEventOf } from '../../data/worldEvents';
 import type { MobView } from '../../render/mobView';
 import { type ElderBar, elderBar, elderUp } from './elders';
@@ -34,6 +35,63 @@ export function worldEventModel(ev: WorldEventInput | null | undefined): WorldEv
   return { id: ev.eventId, progress, remainingSec, tag };
 }
 
+export interface WeatherHudInput {
+  readonly kind: WeatherKind | string;
+  readonly intensity: number;
+}
+
+export interface WeatherHudModel {
+  kind: Exclude<WeatherKind, 'clear'>;
+  intensity: number;
+  label: string;
+  shortLabel: string;
+  severe: boolean;
+}
+
+type ActiveWeatherKind = Exclude<WeatherKind, 'clear'>;
+
+const WEATHER_SHORT_TOKEN: Readonly<Record<ActiveWeatherKind, string>> = {
+  rain: 'rain',
+  storm: 'storm',
+  blizzard: 'blizz',
+  ashfall: 'ash',
+  rift_squall: 'rift',
+  dust_squall: 'dust',
+  petal_drift: 'petal',
+};
+
+const WEATHER_SEVERE: Readonly<Record<ActiveWeatherKind, boolean>> = {
+  rain: false,
+  storm: true,
+  blizzard: true,
+  ashfall: false,
+  rift_squall: true,
+  dust_squall: true,
+  petal_drift: false,
+};
+
+function titleWords(token: string): string {
+  return token
+    .split('_')
+    .map((w) => (w.length > 0 ? w[0].toUpperCase() + w.slice(1) : w))
+    .join(' ');
+}
+
+export function weatherHudModel(input: WeatherHudInput | null | undefined): WeatherHudModel | null {
+  if (!input || !isWeatherKind(input.kind) || input.kind === 'clear') return null;
+  if (!Number.isFinite(input.intensity) || !(input.intensity > 0.02)) return null;
+  const kind: ActiveWeatherKind = input.kind;
+  const labelKey = 'ui.core:wx.' + kind;
+  const shortKey = 'ui.core:wx_s.' + kind;
+  return {
+    kind,
+    intensity: Math.max(0, Math.min(1, input.intensity)),
+    label: hasText(labelKey) ? tx(labelKey) : titleWords(kind),
+    shortLabel: hasText(shortKey) ? tx(shortKey) : titleWords(WEATHER_SHORT_TOKEN[kind]),
+    severe: WEATHER_SEVERE[kind],
+  };
+}
+
 export interface HudModel {
   elderBar: ElderBar | null;
   /** The `elder.up` line under the compass when an older animal's bar first shows (8.8), else null. */
@@ -50,16 +108,21 @@ export interface HudModel {
   bossMarks: number;
   /** Active dynamic world event state (Blood-Eclipse Surge, Solar-Flare Tempest, Astral Convergence), or null. */
   worldEvent: WorldEventModel | null;
+  /** Active non-clear biome weather state, or null. */
+  weather: WeatherHudModel | null;
 }
 export interface HudInput { rpg: RpgMirror; buffs: ReadonlyMap<string, number>; elders: readonly MobView[]; x: number; z: number; now: number; listen: ListenView;
   /** The realm the player is in, and the creature key of the one of the eight whose bar shows, or null. */
   dim: number; boss: string | null;
   /** Active dynamic world event sky state, if any. */
-  worldEvent?: WorldEventInput | null }
+  worldEvent?: WorldEventInput | null;
+  /** Active biome weather state, if any. */
+  weather?: WeatherHudInput | null }
 export function hudModel(i: HudInput): HudModel {
   const spots: number[] = [];
   for (const [id, until] of i.rpg.spots) if (until > i.now) spots.push(id);
   return { elderBar: elderBar(i.elders, i.x, i.z, i.now), elderUp: elderUp(i.elders, i.x, i.z, i.now), held: heldStrips(i.rpg, i.x, i.z), frames: statesModel({ buffs: i.buffs, rpg: i.rpg, now: i.now }).filter((f) => f.bad && f.icon), listen: listenMarks(i.listen), spots,
     askPips: askPips(i.rpg, i.dim), bossMarks: Math.max(0, Math.min(4, bossMarks(i.rpg, i.boss))),
-    worldEvent: worldEventModel(i.worldEvent) };
+    worldEvent: worldEventModel(i.worldEvent),
+    weather: weatherHudModel(i.weather) };
 }

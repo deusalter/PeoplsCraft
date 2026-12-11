@@ -15,5 +15,6 @@ export const SCREENS: NamedScreen[] = [
   { name: 'hud-first', title: 'HUD, a new arrival', world: true, build: (ui: Ui) => hudScreen(ui, { first: true }) },
   { name: 'hud-flasks', title: 'HUD, combat flasks and active buff timer chips', world: true, build: (ui: Ui) => hudScreen(ui, { boss: true, flasks: true }) },
   { name: 'hud-event', title: 'HUD, Blood-Eclipse Surge world event and Domain Boss posture bar', world: true, build: (ui: Ui) => hudScreen(ui, { boss: true, flasks: true, worldEvent: 'blood_eclipse', bossPosture: { posture: 0.68, phase: 1, phases: 2, domain: true } }) },
+  { name: 'hud-weather', title: 'HUD, active Storm weather chip with boss bar, world event, and tracker', world: true, build: (ui: Ui) => hudScreen(ui, { boss: true, flasks: true, worldEvent: 'blood_eclipse', weather: 'storm', bossPosture: { posture: 0.62, phase: 1, phases: 2, domain: true } }) },
   { name: 'hud-boss-break', title: 'HUD, Astral Convergence world event and Domain Boss stagger break', world: true, build: (ui: Ui) => hudScreen(ui, { boss: true, worldEvent: 'astral_convergence', bossPosture: { posture: 1, staggered: true, phase: 1, phases: 2, domain: true }, look: { icon: 'gloomshade', name: 'Rift Shardling', life: 0.38, hostile: true } }) },
 ];

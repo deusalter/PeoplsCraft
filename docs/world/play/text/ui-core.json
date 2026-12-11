@@ -125,5 +125,19 @@
  "ui.core:wev.tag.blood_eclipse": "+16% Crit",
  "ui.core:wev.tag.solar_flare": "+35% Ember",
  "ui.core:wev.tag.astral_convergence": "+75% Res",
- "ui.core:boss_stagger": "BREAK"
+ "ui.core:boss_stagger": "BREAK",
+ "ui.core:wx.rain": "Rain",
+ "ui.core:wx.storm": "Storm",
+ "ui.core:wx.blizzard": "Blizzard",
+ "ui.core:wx.ashfall": "Ashfall",
+ "ui.core:wx.rift_squall": "Rift Squall",
+ "ui.core:wx.dust_squall": "Dust Squall",
+ "ui.core:wx.petal_drift": "Petal Drift",
+ "ui.core:wx_s.rain": "Rain",
+ "ui.core:wx_s.storm": "Storm",
+ "ui.core:wx_s.blizzard": "Blizz",
+ "ui.core:wx_s.ashfall": "Ash",
+ "ui.core:wx_s.rift_squall": "Rift",
+ "ui.core:wx_s.dust_squall": "Dust",
+ "ui.core:wx_s.petal_drift": "Petal"
 }

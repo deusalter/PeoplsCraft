@@ -26,8 +26,17 @@ import {
   awakeningPages,
   awakeningRowCount,
 } from './awakening';
+import {
+  RECIPE_GUIDE_CATEGORIES,
+  RECIPE_LIST_VISIBLE,
+  type RecipeCodexView,
+  recipeCodexPages,
+  smallPill,
+} from './recipes';
 
 export type { AwakeningCompendiumView } from './awakening';
+export type { RecipeCodexView } from './recipes';
+export type GuideMode = 'tasks' | 'recipes';
 
 export type JournalSection = 'guide' | 'awakening' | 'asked' | 'standing' | 'crew';
 export const SECTIONS: JournalSection[] = ['guide', 'awakening', 'asked', 'standing', 'crew'];
@@ -128,6 +137,10 @@ export interface JournalView {
   chapters: GuideChapterView[];
   /** The Guide's page open and the step chosen on it. */
   chapter: number; step: number;
+  /** Guide sub-mode: quest tasks or interactive recipe & material source codex. */
+  guideMode?: GuideMode;
+  onGuideMode?(mode: GuideMode): void;
+  recipes?: RecipeCodexView;
   /** Awakening Compendium 7-spread data & selection state. */
   awakening?: AwakeningCompendiumView;
   awakeningSpread?: number;
@@ -206,8 +219,15 @@ function wholeSentences(text: string, w: number, lines: number): string {
 }
 
 function guidePages(v: JournalView): { left: Node[]; right: Node[] } {
+  if (v.guideMode === 'recipes' && v.recipes) return recipeCodexPages(v.recipes);
   const ch = v.chapters[v.chapter];
-  const left: Node[] = [pageHeading({ x: 0, y: 0, w: PW, text: cut(ch.title, PW) })];
+  const hasRecipes = Boolean(v.recipes && v.onGuideMode);
+  const left: Node[] = hasRecipes
+    ? [
+      pageHeading({ x: 0, y: 0, w: PW - 38, text: cut(ch.title, PW - 38) }),
+      smallPill('jr.guide.recipes', 90, 0, 36, v.recipes!.words.recipesTab, false, () => v.onGuideMode?.('recipes')),
+    ]
+    : [pageHeading({ x: 0, y: 0, w: PW, text: cut(ch.title, PW) })];
   let rowY = 14;
   ch.steps.forEach((st, i) => {
     const lines = wrap(st.title, PW - STEP_X - 1).slice(0, 2).map((l) => l.text);
@@ -712,11 +732,15 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
   const entries = sec === 'asked' ? askedEntries(v) : [];
   const selU = sec === 'asked' ? askedSelectedUnified(v) : 0;
 
-  const rows = sec === 'guide' ? v.chapters[v.chapter].steps.length
+  const inRecipes = sec === 'guide' && v.guideMode === 'recipes' && !!v.recipes;
+
+  const rows = inRecipes ? v.recipes!.items.length
+    : sec === 'guide' ? v.chapters[v.chapter].steps.length
     : sec === 'awakening' ? (v.awakening ? awakeningRowCount(v.awakening, awkSpread) : 0)
     : sec === 'asked' ? entries.length
     : sec === 'crew' ? v.crew.length : 0;
-  const chosen = sec === 'guide' ? v.step
+  const chosen = inRecipes ? v.recipes!.row
+    : sec === 'guide' ? v.step
     : sec === 'awakening' ? awkRow
     : sec === 'asked' ? Math.max(0, selU)
     : v.member;
@@ -734,11 +758,13 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     }
   };
 
-  const spreads = sec === 'guide' ? v.chapters.length
+  const spreads = inRecipes ? 1
+    : sec === 'guide' ? v.chapters.length
     : sec === 'awakening' ? (v.awakening ? AWAKENING_SPREADS : 1)
     : sec === 'asked' ? askedBreaks(v).length
     : sec === 'standing' ? standingSpreads(v).reduce((a, b) => a + b, 0) : 1;
-  const at = sec === 'guide' ? v.chapter
+  const at = inRecipes ? 0
+    : sec === 'guide' ? v.chapter
     : sec === 'awakening' ? awkSpread
     : sec === 'asked' ? askedPageFor(v, Math.max(0, selU))
     : sec === 'standing' ? standingSpreads(v).slice(0, v.people).reduce((a, b) => a + b, 0) + standingAt.part : 0;
@@ -777,12 +803,26 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
       key: (e: KeyEv) => {
         if (v.onClose && (e.key === 'Escape' || e.key === 'g' || e.key === 'G')) { v.onClose(); return true; }
         if (e.key >= '1' && e.key <= String(SECTIONS.length)) { v.onSection(SECTIONS[Number(e.key) - 1]); return true; }
+        if (inRecipes && (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowRight' || e.key === 'PageDown')) {
+          const dir = e.key === 'ArrowLeft' || e.key === 'PageUp' ? -1 : 1;
+          const idx = Math.max(0, RECIPE_GUIDE_CATEGORIES.indexOf(v.recipes!.category));
+          const next = RECIPE_GUIDE_CATEGORIES[(idx + dir + RECIPE_GUIDE_CATEGORIES.length) % RECIPE_GUIDE_CATEGORIES.length];
+          ui.cue('page');
+          v.recipes!.onCategory(next);
+          return true;
+        }
         if ((e.key === 'ArrowLeft' || e.key === 'PageUp') && at > 0) { turn(at - 1); return true; }
         if ((e.key === 'ArrowRight' || e.key === 'PageDown') && at < spreads - 1) { turn(at + 1); return true; }
         const d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
         if (d && rows) {
           const j = Math.min(rows - 1, Math.max(0, chosen + d));
-          if (sec === 'awakening') {
+          if (inRecipes) {
+            const curScroll = v.recipes!.scroll;
+            const nextScroll = j < curScroll ? j : j >= curScroll + RECIPE_LIST_VISIBLE ? j - RECIPE_LIST_VISIBLE + 1 : curScroll;
+            v.recipes!.onRow(j);
+            const focusIdx = Math.max(0, Math.min(RECIPE_LIST_VISIBLE - 1, j - nextScroll));
+            ui.focusOn(`rcp.row.${focusIdx}`, true);
+          } else if (sec === 'awakening') {
             v.onAwakeningRow?.(j);
             const focusIdx = awakeningIsScrolled(awkSpread) ? Math.max(0, Math.min(AWAKENING_LIST_VISIBLE - 1, j - awkScroll)) : j;
             ui.focusOn(`awk.row.${focusIdx}`, true);

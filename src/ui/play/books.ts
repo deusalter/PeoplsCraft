@@ -24,17 +24,21 @@ import {
   type BountyRowView,
   type CrewPageView,
   type GuideChapterView,
+  type GuideMode,
   type JournalSection,
   type JournalView,
+  type RecipeCodexView,
   type TownBoardView,
   journalScreen,
 } from '../kit/screens/books/journal';
+import { RECIPE_LIST_VISIBLE } from '../kit/screens/books/recipes';
 import { type KnownEntry, type KnownSection, type KnownView, knownScreen } from '../kit/screens/books/codex';
 import { NONE_YET, carryLine } from '../models/asks';
 import { ICONS as CODEX_ICONS } from '../kit/sample/codex-icons';
 import { awakeningModel } from '../models/awakening';
 import { codexModel } from '../models/codex';
 import { journalModel } from '../models/journal';
+import { RECIPE_CATEGORIES, type RecipeCategory, recipeCodexModel } from '../models/recipeCodex';
 import { skillDeckModel } from '../models/skillDeck';
 import { mainTree, skillsModel } from '../models/skills';
 import { type TrophyFilter, trophyHallModel } from '../models/trophyHall';
@@ -320,9 +324,127 @@ function buildTownView(g: PlayGame): TownBoardView {
   };
 }
 
+function buildRecipesView(g: PlayGame, bump: () => void): RecipeCodexView {
+  const m = recipeCodexModel(g.inv, { category: kept.rcpCat, onlyCraftable: kept.rcpOnlyReady });
+  const counts = {} as Record<RecipeCategory, { total: number; craftable: number }>;
+  for (const c of RECIPE_CATEGORIES) counts[c] = { total: 0, craftable: 0 };
+  for (const cs of m.categories) counts[cs.id] = { total: cs.total, craftable: cs.craftable };
+
+  const len = m.entries.length;
+  kept.rcpRow = len > 0 ? Math.max(0, Math.min(len - 1, kept.rcpRow)) : 0;
+  const maxScroll = Math.max(0, len - RECIPE_LIST_VISIBLE);
+  kept.rcpScroll = Math.max(0, Math.min(maxScroll, kept.rcpScroll));
+
+  const sel = m.entries[kept.rcpRow];
+  const ingLen = sel ? Math.min(5, sel.ingredients.length) : 0;
+  let ingIdx = 0;
+  if (sel && ingLen > 0) {
+    if (kept.rcpIng >= 0 && kept.rcpIng < ingLen) {
+      ingIdx = kept.rcpIng;
+    } else {
+      const miss = sel.ingredients.slice(0, ingLen).findIndex((ing) => !ing.enough);
+      ingIdx = miss >= 0 ? miss : 0;
+    }
+  }
+  const activeIng = sel?.ingredients[ingIdx];
+
+  return {
+    category: kept.rcpCat,
+    onlyReady: kept.rcpOnlyReady,
+    row: kept.rcpRow,
+    scroll: kept.rcpScroll,
+    ingIdx,
+    counts,
+    items: m.entries.map((e) => ({
+      recipeIndex: e.recipeIndex,
+      outKey: e.outKey,
+      outName: e.outName,
+      outCount: e.outCount,
+      rarity: e.rarity,
+      category: e.category,
+      station: e.station,
+      stationName: e.stationName,
+      ingredients: e.ingredients.map((ing) => ({
+        key: ing.key,
+        name: ing.name,
+        need: ing.need,
+        have: ing.have,
+        enough: ing.enough,
+        source: ing.source,
+      })),
+      canCraft: e.canCraft,
+    })),
+    words: {
+      title: tx('ui.books:rcp_title'),
+      tasksTab: tx('ui.books:rcp_tab_tasks'),
+      recipesTab: tx('ui.books:rcp_tab_recipes'),
+      readyFilter: tx('ui.books:rcp_ready_filter'),
+      stationLabel: tx('ui.books:rcp_station'),
+      readyTag: tx('ui.books:rcp_ready'),
+      missingTag: tx('ui.books:rcp_missing'),
+      ingredientsHead: tx('ui.books:rcp_ingredients'),
+      packHead: tx('ui.books:rcp_pack'),
+      sourceHead: tx('ui.books:rcp_source', { item: activeIng?.name ?? '' }),
+      sourceFallback: tx('ui.books:rcp_source_none'),
+      emptyReady: tx('ui.books:rcp_empty_ready'),
+      moreAbove: tx('ui.books:more_above'),
+      moreBelow: tx('ui.books:more_below'),
+      cats: {
+        weapons: tx('ui.books:rcp_cat.weapons'),
+        hero_armor: tx('ui.books:rcp_cat.hero_armor'),
+        wings_mobility: tx('ui.books:rcp_cat.wings_mobility'),
+        flasks_alchemy: tx('ui.books:rcp_cat.flasks_alchemy'),
+        relics_stations: tx('ui.books:rcp_cat.relics_stations'),
+      },
+      catShort: {
+        weapons: tx('ui.books:rcp_short.weapons'),
+        hero_armor: tx('ui.books:rcp_short.hero_armor'),
+        wings_mobility: tx('ui.books:rcp_short.wings_mobility'),
+        flasks_alchemy: tx('ui.books:rcp_short.flasks_alchemy'),
+        relics_stations: tx('ui.books:rcp_short.relics_stations'),
+      },
+    },
+    onCategory: (cat) => {
+      kept.rcpCat = cat;
+      kept.rcpRow = 0;
+      kept.rcpScroll = 0;
+      kept.rcpIng = -1;
+      bump();
+    },
+    onToggleReady: () => {
+      kept.rcpOnlyReady = !kept.rcpOnlyReady;
+      kept.rcpRow = 0;
+      kept.rcpScroll = 0;
+      kept.rcpIng = -1;
+      bump();
+    },
+    onRow: (i) => {
+      kept.rcpRow = len > 0 ? Math.max(0, Math.min(len - 1, i)) : 0;
+      if (kept.rcpRow < kept.rcpScroll) kept.rcpScroll = kept.rcpRow;
+      else if (kept.rcpRow >= kept.rcpScroll + RECIPE_LIST_VISIBLE) kept.rcpScroll = kept.rcpRow - RECIPE_LIST_VISIBLE + 1;
+      kept.rcpIng = -1;
+      bump();
+    },
+    onScroll: (d) => {
+      kept.rcpScroll = Math.max(0, Math.min(maxScroll, kept.rcpScroll + d));
+      bump();
+    },
+    onIngredient: (i) => {
+      kept.rcpIng = i;
+      bump();
+    },
+    onTasksMode: () => {
+      kept.guideMode = 'tasks';
+      bump();
+    },
+  };
+}
+
 /** Where the journal was shut, kept between openings as the book is one book. */
 const kept = {
   section: 'guide' as JournalSection, chapter: -1, step: -1,
+  guideMode: 'tasks' as GuideMode,
+  rcpCat: 'weapons' as RecipeCategory, rcpOnlyReady: false, rcpRow: 0, rcpScroll: 0, rcpIng: -1,
   ask: 0, bountyIdx: 0, people: 0, member: 0, memberSlot: null as number | null, index: -1,
   awkSpread: -1, awkRow: 0, awkScroll: 0, awkSkillEl: 'all' as CompendiumElementFilter,
   awkBossTab: 'bosses' as CompendiumBossTab, awkTrophyCat: 'all' as TrophyFilter,
@@ -354,6 +476,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
 
   const awk = buildAwakeningView(g, bump);
   const town = buildTownView(g);
+  const recipes = buildRecipesView(g, bump);
 
   const asked: AskedRowView[] = m.asked.map((a) => {
     const told = a.line === tx('ask.ui:told');
@@ -423,6 +546,9 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
 
   return {
     section: kept.section, chapters, chapter: kept.chapter, step: kept.step,
+    guideMode: kept.guideMode,
+    onGuideMode: (mode) => { kept.guideMode = mode; bump(); },
+    recipes,
     awakening: awk.view, awakeningSpread: kept.awkSpread, awakeningRow: kept.awkRow, awakeningScroll: kept.awkScroll,
     onAwakeningRow: (i) => {
       const len = awakeningRowCount(awk.view, kept.awkSpread);
