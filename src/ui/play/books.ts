@@ -57,6 +57,7 @@ import { ATLAS_LIST_VISIBLE } from '../kit/screens/books/atlas';
 import type { ArmorySpreadView } from '../kit/screens/books/armory';
 import type { AtelierSpreadView } from '../kit/screens/books/atelier';
 import type { HorizonSpreadView } from '../kit/screens/books/horizon';
+import type { VanguardSpreadView } from '../kit/screens/books/vanguard';
 import { MILESTONE_LIST_VISIBLE } from '../kit/screens/books/milestones';
 import { TOWN_LIST_VISIBLE } from '../kit/screens/books/town';
 import { BESTIARY_DROPS_VISIBLE, BESTIARY_LIST_VISIBLE } from '../kit/screens/books/bestiary';
@@ -219,6 +220,16 @@ import {
   setWaybeaconFilter,
   waybeaconsModel,
 } from '../models/beaconsDomainsGuide';
+import {
+  bladeWavesModel,
+  getDocksWavesRev,
+  getDocksWavesState,
+  selectBladeWave,
+  selectSkyDock,
+  setSkyDockFilter,
+  setWaveElementFilter,
+  skyDocksModel,
+} from '../models/docksWavesGuide';
 import { TREE_ICON } from './skills';
 import { tonesOf } from './pack';
 import { sitsAgreed } from './shop';
@@ -1624,6 +1635,7 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
       atelierTab: tx('ui.books:at_tab'),
       armoryTab: tx('ui.books:ar_tab'),
       horizonTab: tx('ui.books:hz_tab'),
+      vanguardTab: tx('ui.books:vg_tab'),
       groupLabels: {
         all: tx('ui.books:atl_g.all'),
         overworld: tx('ui.books:atl_g.overworld'),
@@ -1688,6 +1700,10 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
     },
     onHorizonMode: () => {
       kept.standingMode = 'horizon';
+      bump();
+    },
+    onVanguardMode: () => {
+      kept.standingMode = 'vanguard';
       bump();
     },
     onGroup: (grp) => {
@@ -2916,6 +2932,119 @@ function buildHorizonView(g: PlayGame, bump: () => void): HorizonSpreadView {
   };
 }
 
+function buildVanguardView(g: PlayGame, bump: () => void): VanguardSpreadView {
+  const st = getDocksWavesState();
+  const filter = st.dockFilter;
+  const dm = skyDocksModel({
+    flags: g.flags,
+    dim: g.dim,
+    filter,
+    selectedDockId: st.selectedDockId,
+    onFilter: (f) => {
+      setSkyDockFilter(f);
+      bump();
+    },
+    onSelectDock: (id) => {
+      selectSkyDock(id);
+      bump();
+    },
+  });
+  const wm = bladeWavesModel({
+    flags: g.flags,
+    elementFilter: st.waveFilter,
+    selectedWaveId: st.selectedWaveId,
+    onElementFilter: (el) => {
+      setWaveElementFilter(el);
+      bump();
+    },
+    onSelectWave: (id) => {
+      selectBladeWave(id);
+      bump();
+    },
+  });
+
+  return {
+    dockFilter: dm.filter,
+    docks: dm.entries.map((dk) => ({
+      id: dk.id,
+      name: dk.name,
+      zoneLabel: dk.zoneLabel,
+      perkSummary: dk.perkSummary,
+      active: dk.active,
+      statusLabel: dk.statusLabel,
+      selected: dk.selected,
+      actionLabel: dk.actionLabel,
+      accent: dk.accent,
+    })),
+    dockShortTally: dm.shortTally,
+    dockTally: dm.tallyText,
+    selectedDockId: dm.selectedDockId,
+    waveFilter: wm.elementFilter,
+    waves: wm.entries.map((wv) => ({
+      id: wv.id,
+      element: wv.element,
+      name: wv.name,
+      speedMps: wv.speedMps,
+      speedText: wv.speedText,
+      spanM: wv.spanM,
+      spanText: wv.spanText,
+      arcSummary: wv.arcSummary,
+      counterCue: wv.counterCue,
+      mastered: wv.mastered,
+      selected: wv.selected,
+      accent: wv.accent,
+    })),
+    waveTally: wm.tallyText,
+    selectedWaveId: wm.selectedWaveId,
+    words: {
+      atlasTab: tx('ui.books:atl_tab'),
+      armoryTab: tx('ui.books:ar_tab'),
+      horizonTab: tx('ui.books:hz_tab'),
+      vanguardTab: tx('ui.books:vg_tab'),
+      leftTitle: tx('ui.books:vg_left_title'),
+      rightTitle: tx('ui.books:vg_right_title'),
+      dockFilters: {
+        all: tx('ui.books:vg_df_all'),
+        active: tx('ui.books:vg_df_active'),
+        unbuilt: tx('ui.books:vg_df_unbuilt'),
+      },
+      waveFilters: {
+        all: tx('ui.books:vg_wf_all'),
+        solar: tx('ui.books:vg_wf_solar'),
+        frost: tx('ui.books:vg_wf_frost'),
+        storm: tx('ui.books:vg_wf_storm'),
+        void: tx('ui.books:vg_wf_void'),
+      },
+      emptyDock: tx('ui.books:vg_dk_empty'),
+      emptyWave: tx('ui.books:vg_wv_empty'),
+    },
+    onAtlasMode: () => {
+      kept.standingMode = 'atlas';
+      bump();
+    },
+    onArmoryMode: () => {
+      kept.standingMode = 'armory';
+      bump();
+    },
+    onHorizonMode: () => {
+      kept.standingMode = 'horizon';
+      bump();
+    },
+    onDockFilter: (f) => {
+      dm.onFilter(f);
+    },
+    onSelectDock: (id) => {
+      dm.onSelectDock(id);
+    },
+    onWaveFilter: (el) => {
+      wm.onElementFilter(el);
+    },
+    onSelectWave: (id) => {
+      wm.onSelectWave(id);
+    },
+  };
+}
+
 /** Where the journal was shut, kept between openings as the book is one book. */
 const kept = {
   section: 'guide' as JournalSection, chapter: -1, step: -1,
@@ -2980,6 +3109,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
   const atelier = buildAtelierView(g, bump);
   const armory = buildArmoryView(g, bump);
   const horizon = buildHorizonView(g, bump);
+  const vanguard = buildVanguardView(g, bump);
   const loadout = buildLoadoutView(g, bump);
   const buildPresets = buildPresetsSpreadView(g, bump);
   const forgePlanner = buildForgePlannerView(g, bump);
@@ -3092,6 +3222,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
     atelier,
     armory,
     horizon,
+    vanguard,
     crew, member: kept.member,
     crewMode: kept.crewMode,
     onCrewMode: (mode) => { kept.crewMode = mode; bump(); },
@@ -3141,7 +3272,7 @@ export function journalWindow(g: PlayGame): PlayWindow {
     build: (ui: Ui): Node => journalScreen(journalView(g, () => { local++; ui.invalidate(); }), ui),
     // distances are read to 4 m, so a walk with the book open redraws it now and then and not every frame
     closed: sendClosed((op) => g.invc.send(op), true),
-    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${getBuildPresetsRev()}|${getForgePlannerRev()}|${getCrucibleBriefingRev()}|${getShrinePortalGuideRev()}|${getMarketReliquaryRev()}|${getInfusionEchoRev()}|${getRuinsHazardsRev()}|${getChestsWardsRev()}|${getCampArtsRev()}|${getWorkshopsTethersRev()}|${getTrophiesArsenalRev()}|${getBeaconsDomainsRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
+    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${getBuildPresetsRev()}|${getForgePlannerRev()}|${getCrucibleBriefingRev()}|${getShrinePortalGuideRev()}|${getMarketReliquaryRev()}|${getInfusionEchoRev()}|${getRuinsHazardsRev()}|${getChestsWardsRev()}|${getCampArtsRev()}|${getWorkshopsTethersRev()}|${getTrophiesArsenalRev()}|${getBeaconsDomainsRev()}|${getDocksWavesRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
   };
 }
 

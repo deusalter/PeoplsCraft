@@ -1061,6 +1061,18 @@ const UI_BOOKS = {
   'hz_nv_n.solar_corona_nova': [], 'hz_nv_n.glacial_absolute_zero': [], 'hz_nv_n.tempest_maelstrom_surge': [], 'hz_nv_n.nightlord_eclipse_domain': [],
   'hz_nv_p.solar_corona_nova': [], 'hz_nv_p.glacial_absolute_zero': [], 'hz_nv_p.tempest_maelstrom_surge': [], 'hz_nv_p.nightlord_eclipse_domain': [],
   'hz_nv_c.solar_corona_nova': [], 'hz_nv_c.glacial_absolute_zero': [], 'hz_nv_c.tempest_maelstrom_surge': [], 'hz_nv_c.nightlord_eclipse_domain': [],
+  vg_tab: [], vg_left_title: [], vg_right_title: [],
+  vg_df_all: [], vg_df_active: [], vg_df_unbuilt: [],
+  vg_dk_short: ['{n}'], vg_dk_tally: ['{n}'],
+  vg_dk_active: [], vg_dk_plan: [], vg_dk_sel: [], vg_dk_pick: [], vg_dk_empty: [],
+  'vg_dk_n.harbor_gondola_crane': [], 'vg_dk_n.sky_skiff_mooring': [], 'vg_dk_n.siege_sun_ballista': [], 'vg_dk_n.rift_anchor_winch': [],
+  'vg_dk_z.harbor_gondola_crane': [], 'vg_dk_z.sky_skiff_mooring': [], 'vg_dk_z.siege_sun_ballista': [], 'vg_dk_z.rift_anchor_winch': [],
+  'vg_dk_p.harbor_gondola_crane': [], 'vg_dk_p.sky_skiff_mooring': [], 'vg_dk_p.siege_sun_ballista': [], 'vg_dk_p.rift_anchor_winch': [],
+  vg_wf_all: [], vg_wf_solar: [], vg_wf_frost: [], vg_wf_storm: [], vg_wf_void: [],
+  vg_wv_tally: ['{n}'], vg_wv_spd: ['{v}'], vg_wv_span: ['{m}'], vg_wv_empty: [],
+  'vg_wv_n.solar_dawn_wave': [], 'vg_wv_n.glacial_moonlight_arc': [], 'vg_wv_n.tempest_gale_crescent': [], 'vg_wv_n.nightlord_destined_cleave': [],
+  'vg_wv_a.solar_dawn_wave': [], 'vg_wv_a.glacial_moonlight_arc': [], 'vg_wv_a.tempest_gale_crescent': [], 'vg_wv_a.nightlord_destined_cleave': [],
+  'vg_wv_c.solar_dawn_wave': [], 'vg_wv_c.glacial_moonlight_arc': [], 'vg_wv_c.tempest_gale_crescent': [], 'vg_wv_c.nightlord_destined_cleave': [],
 };
 const UI_BOOKS_LONG = new Set(Object.keys(UI_BOOKS).filter((k) => k === 'awk_trigger_how' || /^(awk_h|rxn_desc|boss_u|bty_o|sk_desc|bst_sum|atl_s|ms_d|ms_h|enc_tr|enc_rw|enc_tp|lr_veil|lr_body)\./.test(k)));
 /** Lane crew's words of step 6 (ui-crew.json), and the slots of those that take any. */

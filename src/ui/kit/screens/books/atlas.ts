@@ -55,6 +55,7 @@ export interface AtlasSpreadWords {
   readonly atelierTab?: string;
   readonly armoryTab?: string;
   readonly horizonTab?: string;
+  readonly vanguardTab?: string;
   readonly groupLabels: Readonly<Record<AtlasRealmGroup, string>>;
   readonly hereTag: string;
   readonly unlockedTag: string;
@@ -87,6 +88,7 @@ export interface AtlasSpreadView {
   onAtelierMode?(): void;
   onArmoryMode?(): void;
   onHorizonMode?(): void;
+  onVanguardMode?(): void;
   onGroup(g: AtlasRealmGroup): void;
   onRow(i: number): void;
   onScroll(d: number): void;
@@ -231,7 +233,14 @@ export function atlasPages(v: AtlasSpreadView): { left: Node[]; right: Node[] } 
   const chosen = rows.length ? Math.max(0, Math.min(rows.length - 1, v.rowIdx)) : 0;
 
   // ---- Left Page (126 x 148): Header + 6 Realm Chips + Tally + 5 Destination Rows ----
-  const left: Node[] = v.onTownMode && w.townTab && v.onHorizonMode && w.horizonTab
+  const left: Node[] = v.onTownMode && w.townTab && v.onVanguardMode && w.vanguardTab
+    ? [
+      smallPill('jr.atlas.standing', 0, 0, 38, cutSmall(w.standingTab, 34), false, () => v.onStandingMode()),
+      smallPill('jr.atlas.town', 40, 0, 24, cutSmall(w.townTab, 20), false, () => v.onTownMode?.()),
+      smallPill('jr.atlas.atlas', 66, 0, 26, cutSmall(w.atlasTab, 22), true, () => {}),
+      smallPill('jr.atlas.vanguard', 94, 0, 32, cutSmall(w.vanguardTab, 28), false, () => v.onVanguardMode?.()),
+    ]
+    : v.onTownMode && w.townTab && v.onHorizonMode && w.horizonTab
     ? [
       smallPill('jr.atlas.standing', 0, 0, 38, cutSmall(w.standingTab, 34), false, () => v.onStandingMode()),
       smallPill('jr.atlas.town', 40, 0, 24, cutSmall(w.townTab, 20), false, () => v.onTownMode?.()),
