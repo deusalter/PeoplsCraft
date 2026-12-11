@@ -1023,6 +1023,19 @@ const UI_BOOKS = {
   'sn_ar_n.solar_judgment_pillar': [], 'sn_ar_n.glacial_lance_barrage': [], 'sn_ar_n.tempest_sky_smite': [], 'sn_ar_n.nightlord_eclipse_beam': [],
   'sn_ar_p.solar_judgment_pillar': [], 'sn_ar_p.glacial_lance_barrage': [], 'sn_ar_p.tempest_sky_smite': [], 'sn_ar_p.nightlord_eclipse_beam': [],
   'sn_ar_c.solar_judgment_pillar': [], 'sn_ar_c.glacial_lance_barrage': [], 'sn_ar_c.tempest_sky_smite': [], 'sn_ar_c.nightlord_eclipse_beam': [],
+  at_tab: [], at_tab_camps: [], at_left_title: [], at_right_title: [],
+  at_wf_all: [], at_wf_built: [], at_wf_blueprint: [],
+  at_ws_short: ['{n}'], at_ws_tally: ['{n}'],
+  at_ws_built: [], at_ws_plan: [], at_ws_sel: [], at_ws_pick: [],
+  at_ws_tier: ['{t}'], at_ws_empty: [],
+  'at_ws_n.runesmith_hearth_forge': [], 'at_ws_n.alchemist_distillery_bench': [], 'at_ws_n.starweaver_loom_frame': [], 'at_ws_n.void_transmuter_caldera': [],
+  'at_ws_s.runesmith_hearth_forge': [], 'at_ws_s.alchemist_distillery_bench': [], 'at_ws_s.starweaver_loom_frame': [], 'at_ws_s.void_transmuter_caldera': [],
+  at_tf_all: [], at_tf_solar: [], at_tf_frost: [], at_tf_storm: [], at_tf_void: [],
+  at_th_tally: ['{n}'], at_th_range: ['{m}'],
+  at_src_hero: [], at_src_boss: [], at_th_empty: [],
+  'at_th_n.solar_radiant_tether': [], 'at_th_n.glacial_frost_chain': [], 'at_th_n.tempest_chain_lightning': [], 'at_th_n.nightlord_void_siphon': [],
+  'at_th_e.solar_radiant_tether': [], 'at_th_e.glacial_frost_chain': [], 'at_th_e.tempest_chain_lightning': [], 'at_th_e.nightlord_void_siphon': [],
+  'at_th_c.solar_radiant_tether': [], 'at_th_c.glacial_frost_chain': [], 'at_th_c.tempest_chain_lightning': [], 'at_th_c.nightlord_void_siphon': [],
 };
 const UI_BOOKS_LONG = new Set(Object.keys(UI_BOOKS).filter((k) => k === 'awk_trigger_how' || /^(awk_h|rxn_desc|boss_u|bty_o|sk_desc|bst_sum|atl_s|ms_d|ms_h|enc_tr|enc_rw|enc_tp|lr_veil|lr_body)\./.test(k)));
 /** Lane crew's words of step 6 (ui-crew.json), and the slots of those that take any. */
