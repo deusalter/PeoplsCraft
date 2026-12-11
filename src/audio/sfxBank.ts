@@ -51,6 +51,12 @@ export const SFX_KEYS = [
   'solar_charge',
   'solar_slam',
   'solar_shatter',
+  'boss_frost_dash',
+  'boss_frost_sweep',
+  'boss_frost_spear',
+  'boss_frost_domain',
+  'boss_frost_nova',
+  'frost_chill',
   'boss_telegraph',
   'awakening_milestone',
   'awakening_act',
@@ -604,6 +610,68 @@ export function playRichSfx(
       [196, 293.66, 392, 587.33, 880].forEach((f, i) => {
         k.bell(f * p, 2.0 - i * 0.22, 0.16 * v / (1 + i * 0.25), 0.08 + i * 0.055, [1, 2.32, 3.85]);
       });
+      return true;
+
+    case 'boss_frost_dash':
+      // Crystalline wind-shear lance whoosh + sharp ice crack
+      k.noise(3800 * p, 1.8, 0.22, 0.36 * v, 'bandpass', 0.26, 0, 0.006);
+      k.noise(6400 * p, 1.3, 0.14, 0.24 * v, 'highpass', 0.48, 0.01);
+      k.fm(2240 * p, 5420 * p, 960, 0.16, 0.22 * v, 0.012, 0.62);
+      k.bell(1479.98 * p, 0.36, 0.14 * v, 0.025, [1, 2.34, 3.92]);
+      k.sub(124 * p, 52 * p, 0.18, 0.28 * v, 0.008);
+      return true;
+
+    case 'boss_frost_sweep':
+      // Razor glacial scythe shimmer + deep crystalline chime
+      k.noise(1950 * p, 1.5, 0.28, 0.34 * v, 'bandpass', 0.24, 0, 0.012);
+      k.noise(5600 * p, 1.4, 0.22, 0.24 * v, 'highpass', 0.42, 0.018);
+      k.fm(1180 * p, 2980 * p, 720, 0.28, 0.2 * v, 0.015, 0.56);
+      k.bell(369.99 * p, 0.78, 0.22 * v, 0.02, [1, 2.0, 2.76, 4.18]);
+      k.sub(112 * p, 48 * p, 0.24, 0.26 * v, 0.01);
+      return true;
+
+    case 'boss_frost_spear':
+      // Descending icicle whistle + shattering crystal impact
+      k.tone(2480 * p, 0.22, 0.16 * v, 'sine', 0.26, 0, 0.008);
+      k.noise(4800 * p, 3.2, 0.2, 0.2 * v, 'bandpass', 0.3, 0, 0.01);
+      k.sub(128 * p, 42 * p, 0.32, 0.46 * v, 0.14);
+      k.noise(5800 * p, 1.1, 0.24, 0.38 * v, 'highpass', 0.36, 0.14);
+      [1661.22, 2217.46, 2959.96, 3729.31].forEach((f, i) => {
+        k.fm(f * p, f * 2.38 * p, 620, 0.26, 0.15 * v, 0.14 + i * 0.024, 0.88);
+      });
+      return true;
+
+    case 'boss_frost_domain':
+      // Colossal glacier-shatter crack + sub-bass freeze drop + cathedral bell-choir resonance
+      k.noise(6200 * p, 1.0, 0.24, 0.54 * v, 'highpass', 0.16, 0);
+      k.fm(2680 * p, 6120 * p, 2100, 0.28, 0.32 * v, 0, 0.22);
+      k.noise(1400 * p, 0.9, 0.42, 0.44 * v, 'bandpass', 0.24, 0.02);
+      k.sub(68 * p, 24 * p, 1.55, 0.66 * v, 0.04);
+      k.noise(240 * p, 0.55, 1.35, 0.56 * v, 'lowpass', 0.22, 0.04);
+      [185.0, 277.18, 369.99, 440.0].forEach((f, i) => {
+        k.bell(f * p, 2.2 - i * 0.18, (0.17 * v) / (1 + i * 0.22), 0.08 + i * 0.05, [1, 2.0, 2.76, 4.18]);
+      });
+      k.tone(369.99 * p, 1.6, 0.14 * v, 'sawtooth', 0.99, 0.12, 0.24);
+      return true;
+
+    case 'boss_frost_nova':
+      // Expanding permafrost wave + shimmering crystal cascade
+      k.sub(96 * p, 34 * p, 0.68, 0.54 * v, 0);
+      k.noise(720 * p, 1.1, 0.58, 0.42 * v, 'bandpass', 4.2, 0, 0.025);
+      k.noise(5200 * p, 1.2, 0.42, 0.3 * v, 'highpass', 0.48, 0.03);
+      [739.99, 1108.73, 1479.98, 1760.0, 2217.46].forEach((f, i) => {
+        k.bell(f * p, 0.62 - i * 0.05, 0.14 * v, 0.03 + i * 0.048, [1, 2.34, 3.88]);
+      });
+      return true;
+
+    case 'frost_chill':
+      // Crystalline freeze-lock crackle
+      k.noise(6400 * p, 1.6, 0.16, 0.28 * v, 'highpass', 0.58, 0);
+      [1975.53, 2793.83, 3520.0].forEach((f, i) => {
+        k.fm(f * p, f * 2.46 * p, 540, 0.14, 0.15 * v, i * 0.028, 0.92);
+      });
+      k.bell(1479.98 * p, 0.38, 0.16 * v, 0.015, [1, 2.32, 3.9]);
+      k.tone(369.99 * p, 0.14, 0.12 * v, 'triangle', 0.62, 0);
       return true;
 
     case 'boss_telegraph':

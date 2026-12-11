@@ -1,13 +1,14 @@
 // The HUD of section 6 as a pure screen of a view, laid out on the stage: each part keeps its distance from the stage's
 // edge, its top or bottom, or its centre line, as the wireframe's third it stands in says. The HUD takes no pointer.
 // The mock (play/hud.ts) fills the view from the sample crew; the game from its mirrors (src/ui/play/hud.ts).
-import { TEXT } from '../../font/face';
-import { measure, rightX } from '../../font/measure';
+import { SMALL, TEXT } from '../../font/face';
+import { centreX, measure, rightX } from '../../font/measure';
 import { box, cut } from '../../font/wrap';
 import type { Node, Ui } from '../../node';
 import type { Colour } from '../../palette';
+import type { Surface } from '../../surface';
 import { CARRIED_MARKS } from '../../art/hud';
-import { type HitLook, crosshair, hotbar, pips, strip } from '../../parts/hud';
+import { type HitLook, crosshair, hotbar, paintStrip, pips, strip } from '../../parts/hud';
 import { type BossOpts, STATUS_H, TOAST_GAP, TOAST_W, banner, bannerHeight, bannerWidth, bossBar, heldChip, statusFrame, toast, toastHeight } from '../../parts/notices';
 import { CHAT_WRAP, CREW_ROW, type ChatLine, type CompassMark, type Member, READOUT_H, READOUT_W, type ReadoutOpts, chat, compass, crew, readout } from '../../parts/plates';
 
@@ -31,6 +32,15 @@ export const TRACKER_H = 12;
 
 export interface StateFrame { icon: string; good: boolean; seconds: number | null; stacks?: number }
 export interface ToastView { frame: Colour; icon?: string; title: string; line?: string; slide?: number }
+export interface HudBar extends Omit<BossOpts, 'x' | 'y'> {
+  /** Active boss phase index (0 = Phase 1, 1 = Phase 2, 2 = Phase 3+). */
+  phase?: number;
+  /** Total boss phases. */
+  phases?: number;
+  /** Smoothed boss phase intensity (0..1). */
+  rage?: number;
+}
+export interface TrackerProgress { frac: number; act?: number }
 
 export interface HudView {
   hidden: boolean;
@@ -42,7 +52,7 @@ export interface HudView {
   fallen?: boolean;
   compass: { heading: number; marks: CompassMark[]; night: { n: number; of: number } | null; place?: string; winds?: string[] };
   /** The column under the compass: a great feeder, an older animal, the world event, held great stones. */
-  bars: Omit<BossOpts, 'x' | 'y'>[];
+  bars: HudBar[];
   look: Omit<ReadoutOpts, 'cx' | 'y'> | null;
   /** A line in the readout's place when nothing is looked at: "Click to take control". */
   prompt: string | null;
@@ -50,7 +60,7 @@ export interface HudView {
   sight: string | null;
   crew: Member[] | null;
   states: StateFrame[];
-  tracker: { step: string; have: string } | null;
+  tracker: { step: string; have: string; progress?: TrackerProgress } | null;
   /** The toasts to show, the first oldest: two at most, as room allows. */
   toasts: ToastView[];
   banner: { frame: Colour; title: string; line?: string; colour?: Colour } | null;
@@ -73,8 +83,17 @@ export interface HudView {
   hotbar: { cells: ({ icon: string; n: number } | null)[]; chosen: number; cooling: (number | undefined)[]; keys?: (string | null)[] };
   /** Washes over the whole stage, in quarters: a blow taken (blood), standing in a gate (violet or ember). */
   wash: { blow: 0 | 1 | 2; gate: 0 | 1 | 2 | 3; gold: boolean };
-  /** Active mobility, resonance, skill & concerto gauges under the crosshair. */
-  mobility?: { wing: number | null; dash: number | null; res?: number | null; skill?: number | null; concerto?: number | null } | null;
+  /** Active mobility, resonance, skill & concerto gauges. */
+  mobility?: {
+    wing: number | null;
+    dash: number | null;
+    res?: number | null;
+    skill?: number | null;
+    skillCd?: number;
+    skillCount?: number;
+    skillIcon?: string;
+    concerto?: number | null;
+  } | null;
   /** Marks in the world, already placed on the screen: name tags, pings, floating numbers. */
   marks: Node[];
 }
@@ -102,7 +121,7 @@ export const TRACKER_W = 100;
  * has. A step longer than the column wraps to a second row, cut there with `…`; the count ends the last row. As one
  * line "Ready a room for a householder" ran 168 wide, over the compass's right end and the boss strip under it.
  */
-export function tracker(right: number, y: number, step: string, have: string): Node {
+export function tracker(right: number, y: number, step: string, have: string, progress?: TrackerProgress): Node {
   const c = have ? `  ${have}` : '';
   const one = `{step} ${step}`;
   const room = TRACKER_W - 2, indent = measure('{step} ');
@@ -118,17 +137,227 @@ export function tracker(right: number, y: number, step: string, have: string): N
     }
   }
   const last = rows.length - 1;
-  const w = Math.max(...rows.map((r, i) => (i ? indent : 0) + measure(r) + (i === last ? measure(c) : 0))) + 1;
-  const h = rows.length * 10 + 2;
+  const w = Math.max(progress ? 40 : 0, ...rows.map((r, i) => (i ? indent : 0) + measure(r) + (i === last ? measure(c) : 0))) + 1;
+  const h = rows.length * 10 + (progress ? 5 : 2);
   return {
     id: 'tracker', x: right - w - 1, y, w: w + 2, h, read: { text: have ? `${step} ${have}` : step },
     paint: (s) => {
       s.wash(0, 0, w + 2, h, 'root.0', 3);
+      if (progress) s.fill(0, 1, 1, h - 2, 'ember.lt');
       rows.forEach((r, i) => {
         // a wrapped row stands under the step's words, clear of the mark
         const x0 = i ? 1 + indent : 1, x = x0 + s.text(r, x0, 1 + i * 10, 'salt', true);
         if (i === last && c) s.text(c, x, 1 + i * 10, 'root.4', true);
       });
+      if (progress) {
+        const py = h - 3;
+        const act = Math.max(1, Math.min(4, Math.floor(progress.act ?? 1)));
+        for (let i = 0; i < 4; i++) {
+          const col: Colour = i + 1 < act ? 'growth.lt' : i + 1 === act ? 'ember.hi' : 'root.3';
+          s.fill(2 + i * 4, py, 3, 2, col);
+        }
+        const bx = 20, bw = Math.max(8, w - bx);
+        s.fill(bx, py, bw, 2, 'root.2');
+        const fw = Math.round(Math.max(0, Math.min(1, progress.frac)) * bw);
+        if (fw > 0) {
+          s.fill(bx, py, fw, 1, 'ember.lt');
+          s.fill(bx, py + 1, fw, 1, 'ember');
+        }
+      }
+    },
+  };
+}
+
+/** 5 by 5 dual-swap emblem for the Concerto Quick-Swap cap. */
+const SWAP_MARK = [
+  '.###.',
+  '#..##',
+  '.....',
+  '##..#',
+  '.###.',
+];
+
+/** Draws a 9 by 9 cut-corner key/emblem badge for the Combat Gauge Strip. */
+function paintKeyCap(s: Surface, x: number, y: number, border: Colour, bg: Colour): void {
+  s.fill(x + 1, y, 7, 1, 'root.0');
+  s.fill(x + 1, y + 8, 7, 1, 'root.0');
+  s.fill(x, y + 1, 1, 7, 'root.0');
+  s.fill(x + 8, y + 1, 1, 7, 'root.0');
+  s.fill(x + 1, y + 1, 7, 7, border);
+  s.fill(x + 2, y + 2, 5, 5, bg);
+}
+
+/**
+ * Boss bar wrapper that keeps the kit's 182 by 22 bossBar contract intact while layering crisp phase-threshold
+ * notches and a subtle animated Phase 2+ rim strictly on the strip rows (y = 12..20, never touching the name row).
+ */
+function bossNode(b: HudBar, x: number, y: number, id: string): Node {
+  const base = bossBar({ ...b, x, y });
+  if (b.event || b.elder) return { ...base, id, read: { text: b.name } };
+  const phase = b.phase ?? 0;
+  const rage = b.rage ?? 0;
+  const enraged = rage > 0.05 || phase >= 1;
+  const fierce = phase >= 2 || rage >= 0.85;
+  return {
+    ...base,
+    id,
+    anim: enraged || undefined,
+    read: { text: b.name },
+    paint: (s, live) => {
+      base.paint?.(s, live);
+      const fillW = Math.round(Math.max(0, Math.min(1, b.f)) * 180);
+      if (enraged) {
+        const pulse = Math.sin(live.t * (fierce ? 6.5 : 3.8)) * 0.5 + 0.5;
+        const hi: Colour = fierce ? (pulse > 0.5 ? 'ember.hi' : 'blood.lt') : (pulse > 0.5 ? 'ember.hi' : 'ember.lt');
+        const mid: Colour = fierce ? (pulse > 0.45 ? 'blood.lt' : 'ember') : (pulse > 0.45 ? 'ember.lt' : 'ember');
+        const dim: Colour = fierce ? 'blood.dk' : 'ember.dk';
+        if (fillW > 0) {
+          s.fill(1, 12, fillW, 1, mid);
+          s.fill(1, 20, fillW, 1, mid);
+        }
+        if (fillW < 180) {
+          s.fill(1 + fillW, 12, 180 - fillW, 1, dim);
+          s.fill(1 + fillW, 20, 180 - fillW, 1, dim);
+        }
+        s.fill(0, 13, 1, 7, hi);
+        s.fill(181, 13, 1, 7, fierce ? hi : dim);
+        s.fill(1, 12, 2, 1, hi);
+        s.fill(1, 20, 2, 1, hi);
+        s.fill(179, 12, 2, 1, hi);
+        s.fill(179, 20, 2, 1, hi);
+        if (fillW > 1 && fillW < 180) s.fill(fillW, 14, 1, 5, pulse > 0.5 ? 'salt' : 'ember.hi');
+      }
+      for (const m of b.marks ?? []) {
+        const mx = Math.max(2, Math.min(179, 1 + Math.round(m * 180)));
+        if (b.f <= m + 0.001) {
+          s.fill(mx, 12, 1, 1, 'blood.lt');
+          s.fill(mx, 14, 1, 5, 'root.3');
+          s.fill(mx, 20, 1, 1, 'blood.lt');
+        } else {
+          s.fill(mx - 1, 12, 3, 1, 'root.0');
+          s.fill(mx, 12, 1, 1, 'ember.hi');
+          s.fill(mx, 13, 1, 1, 'salt');
+          s.fill(mx, 14, 1, 5, 'ember.hi');
+          s.fill(mx, 19, 1, 1, 'salt');
+          s.fill(mx - 1, 20, 3, 1, 'root.0');
+          s.fill(mx, 20, 1, 1, 'ember.hi');
+        }
+      }
+    },
+  };
+}
+
+/**
+ * Unified horizontal Combat Gauge Strip (Resonance [R], Active Skill [B], Concerto Quick-Swap) seated cleanly over
+ * the hotbar vitals (at most 180 wide, 9 tall), pulsing brightly when Resonance or Concerto is ready.
+ */
+function combatStrip(cx: number, y: number, m: NonNullable<HudView['mobility']>): Node | null {
+  const hasRes = m.res !== undefined && m.res !== null;
+  const hasSkill = m.skill !== undefined && m.skill !== null;
+  const hasCon = m.concerto !== undefined && m.concerto !== null;
+  if (!hasRes && !hasSkill && !hasCon) return null;
+  const parts: ('res' | 'skill' | 'con')[] = [];
+  if (hasRes) parts.push('res');
+  if (hasSkill) parts.push('skill');
+  if (hasCon) parts.push('con');
+  const widths = { res: 62, skill: 58, con: 52 } as const;
+  const gap = 4;
+  const totalW = parts.reduce((a, k) => a + widths[k], 0) + gap * (parts.length - 1);
+  const resReady = hasRes && m.res! >= 0.999;
+  const conReady = hasCon && m.concerto! >= 0.999;
+  return {
+    id: 'combat',
+    x: cx - Math.floor(totalW / 2),
+    y,
+    w: totalW,
+    h: 9,
+    anim: resReady || conReady || undefined,
+    paint: (s, live) => {
+      let ox = 0;
+      for (const p of parts) {
+        if (p === 'res') {
+          const f = m.res!;
+          const ready = f >= 0.999;
+          const pulse = ready ? Math.sin(live.t * 6) * 0.5 + 0.5 : 0;
+          paintKeyCap(s, ox, 0, ready ? (pulse > 0.5 ? 'ember.hi' : 'ember.lt') : 'violet.lt', ready && pulse > 0.55 ? 'ember.dk' : 'root.1');
+          s.text('R', centreX('R', ox + 2, 5, SMALL), 2, ready ? 'salt' : 'violet.lt', false, SMALL);
+          if (ready) {
+            const rim: Colour = pulse > 0.5 ? 'ember.hi' : 'ember.lt';
+            s.fill(ox + 11, 0, 50, 1, rim);
+            s.fill(ox + 11, 8, 50, 1, pulse > 0.5 ? 'ember.hi' : 'ember');
+          }
+          const tones: [Colour, Colour, Colour] = ready
+            ? (pulse > 0.5 ? ['ember.hi', 'ember.lt', 'ember'] : ['ember.lt', 'ember', 'ember.dk'])
+            : ['violet.lt', 'violet.lt', 'violet.dk'];
+          paintStrip(s, { x: 0, y: 0, w: 52, f, tones, segments: 5, onWorld: true }, ox + 10, 1);
+          if (!ready && f > 0.04) {
+            const fw = Math.round(f * 50);
+            if (fw > 1 && fw < 50) s.fill(ox + 10 + fw, 2, 1, 5, 'salt');
+          } else if (ready) {
+            const g = Math.floor((live.t * 44) % 58) - 4;
+            for (let k = 0; k < 3; k++) {
+              const gx = g + k;
+              if (gx >= 0 && gx < 50) s.fill(ox + 11 + gx, 2, 1, k === 1 ? 3 : 2, k === 1 ? 'salt' : 'ember.hi');
+            }
+          }
+          ox += widths.res + gap;
+        } else if (p === 'skill') {
+          const f = m.skill!;
+          const ready = f >= 0.999;
+          paintKeyCap(s, ox, 0, ready ? 'growth.lt' : 'root.3', 'root.1');
+          s.text('B', centreX('B', ox + 2, 5, SMALL), 2, ready ? 'growth.lt' : 'root.4', false, SMALL);
+          paintStrip(s, { x: 0, y: 0, w: 38, f, tones: ready ? ['growth.lt', 'growth', 'growth.dk'] : ['arm.lt', 'arm', 'arm.dk'], segments: 4, onWorld: true }, ox + 10, 1);
+          if (!ready && f > 0.04) {
+            const fw = Math.round(f * 36);
+            if (fw > 1 && fw < 36) s.fill(ox + 10 + fw, 2, 1, 5, 'salt');
+          }
+          s.fill(ox + 50, 1, 7, 1, 'root.0');
+          s.fill(ox + 50, 7, 7, 1, 'root.0');
+          s.fill(ox + 49, 2, 1, 5, 'root.0');
+          s.fill(ox + 57, 2, 1, 5, 'root.0');
+          s.fill(ox + 50, 2, 7, 5, 'root.1');
+          if (!ready && (m.skillCd ?? 0) > 0.05) {
+            const sec = String(Math.min(99, Math.ceil(m.skillCd!)));
+            s.text(sec, centreX(sec, ox + 50, 7, SMALL), 2, 'salt', false, SMALL);
+          } else if ((m.skillCount ?? 0) > 1) {
+            s.text('N', centreX('N', ox + 50, 7, SMALL), 2, 'root.4', false, SMALL);
+          } else {
+            s.fill(ox + 53, 3, 1, 3, 'growth.lt');
+            s.fill(ox + 52, 4, 3, 1, 'growth.lt');
+            s.fill(ox + 53, 4, 1, 1, 'salt');
+          }
+          ox += widths.skill + gap;
+        } else {
+          const f = m.concerto!;
+          const ready = f >= 0.999;
+          const pulse = ready ? Math.sin(live.t * 6.4 + 1.1) * 0.5 + 0.5 : 0;
+          paintKeyCap(s, ox, 0, ready ? (pulse > 0.5 ? 'ember.hi' : 'cyan.lt') : 'cyan.dk', ready && pulse > 0.55 ? 'cyan.dk' : 'root.1');
+          const mc: Colour = ready ? (pulse > 0.5 ? 'salt' : 'ember.hi') : 'cyan.lt';
+          SWAP_MARK.forEach((row, j) => {
+            for (let i = 0; i < row.length; i++) if (row[i] === '#') s.fill(ox + 2 + i, 2 + j, 1, 1, mc);
+          });
+          if (ready) {
+            const rim: Colour = pulse > 0.5 ? 'ember.hi' : 'cyan.lt';
+            s.fill(ox + 11, 0, 40, 1, rim);
+            s.fill(ox + 11, 8, 40, 1, rim);
+          }
+          const tones: [Colour, Colour, Colour] = ready
+            ? (pulse > 0.5 ? ['ember.hi', 'dusk.lt', 'ember'] : ['cyan.lt', 'ember.lt', 'ember'])
+            : ['cyan.lt', 'arm', 'cyan.dk'];
+          paintStrip(s, { x: 0, y: 0, w: 42, f, tones, segments: 4, onWorld: true }, ox + 10, 1);
+          if (!ready && f > 0.04) {
+            const fw = Math.round(f * 40);
+            if (fw > 1 && fw < 40) s.fill(ox + 10 + fw, 2, 1, 5, 'salt');
+          } else if (ready) {
+            const g = Math.floor((live.t * 40 + 12) % 48) - 4;
+            for (let k = 0; k < 3; k++) {
+              const gx = g + k;
+              if (gx >= 0 && gx < 40) s.fill(ox + 11 + gx, 2, 1, k === 1 ? 3 : 2, k === 1 ? 'salt' : 'ember.hi');
+            }
+          }
+          ox += widths.con + gap;
+        }
+      }
     },
   };
 }
@@ -259,7 +488,7 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
   let lookY = READOUT_Y + (place ? 9 : 0);
   if (colBars.length) {
     const y0 = BOSS_Y, bars = colBars.slice(0, BARS_MOST);
-    bars.forEach((b, i) => out.push({ ...bossBar({ ...b, x: L(cx - 91), y: y0 + i * BOSS_PITCH }), id: `boss.${i}`, read: { text: b.name } }));
+    bars.forEach((b, i) => out.push(bossNode(b, L(cx - 91), y0 + i * BOSS_PITCH, `boss.${i}`)));
     centre = { x: L(cx - 91), y: y0, w: 182, h: (bars.length - 1) * BOSS_PITCH + 18 };
     lookY = centre.y + centre.h + 4;
   }
@@ -303,9 +532,9 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
   });
   const statusBottom = statusY + (n ? Math.ceil(n / STATUS_MOST) * rowDy : 0);
   const stepY = statusBottom;
-  let step: Node | null = v.tracker ? tracker(R(4), stepY, v.tracker.step, v.tracker.have) : null;
+  let step: Node | null = v.tracker ? tracker(R(4), stepY, v.tracker.step, v.tracker.have, v.tracker.progress) : null;
   // a held stone's chip in the step's row: the step stands 2 under the chips
-  if (step && chips.some((c) => meets(step!, c, 2))) step = tracker(R(4), 2 + 12 + 2, v.tracker!.step, v.tracker!.have);
+  if (step && chips.some((c) => meets(step!, c, 2))) step = tracker(R(4), 2 + 12 + 2, v.tracker!.step, v.tracker!.have, v.tracker!.progress);
   // On a narrow stage the step's row is the bars' row: while bars stand there the step waits, as the bar is the fight's.
   if (step && centre && meets(step, centre, 2)) step = null;
   if (step) out.push(step);
@@ -346,14 +575,16 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
   // While a great feeder's or an older animal's bar stands, toasts wait, their time not running, unless a window is
   // open: in a fight the bars and the readout pushed the toast down to the crosshair's height, over the animal's body
   // and the friends' tags.
+  const combatNode = !v.fallen && v.mobility ? combatStrip(L(cx), H - 64, v.mobility) : null;
+  const heldY = combatNode ? H - 76 : H - 66;
   const placed: Node[] = [];
   const fight = v.bars.some((b) => !b.event);
   if (v.toasts.length && !(fight && !v.covered)) {
     const reach = tx < L(cx) + READOUT_W / 2 + 4;
     const topY = Math.max(statusY + (n > STATUS_MOST ? 2 : 1) * (STATUS_H + 2) + 2 * 10 + 2 + 4, reach ? lookY0 + READOUT_H + 4 : 0);
     const crossY = Math.floor(H / 2) - 4;
-    // what a toast may not cover: the centre column, the crosshair, the name in hand, the pickups
-    const keep: Rect[] = [...(centre ? [centre] : []), { x: L(cx - 4), y: crossY, w: 9, h: 9 }, { x: L(cx - 91), y: H - 66, w: 182, h: 10 }];
+    // what a toast may not cover: the centre column, the crosshair, the name in hand, the combat strip, the pickups
+    const keep: Rect[] = [...(centre ? [centre] : []), { x: L(cx - 4), y: crossY, w: 9, h: 9 }, { x: L(cx - 91), y: heldY, w: 182, h: combatNode ? 22 : 10 }];
     const feedTop = (narrow ? 150 : H - 54) - 4;
     const fits = (r: Rect) => r.y + r.h <= feedTop && !keep.some((k) => meets(r, k, 2));
     const first = v.toasts[0], h0 = toastHeight(first);
@@ -401,24 +632,10 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
     }
     if (v.mobility.dash !== null) {
       out.push(strip({ x: L(cx - 20), y: my, w: 40, f: v.mobility.dash, tones: ['ember.lt', 'ember', 'ember.dk'], segments: 4, thin: true, onWorld: true }));
-      my += 6;
-    }
-    if (v.mobility.res !== undefined && v.mobility.res !== null) {
-      const ready = v.mobility.res >= 0.999;
-      out.push(strip({ x: L(cx - 26), y: my, w: 52, f: v.mobility.res, tones: ready ? ['ember.hi', 'ember.lt', 'ember'] : ['violet.lt', 'violet.lt', 'violet.dk'], segments: 5, thin: true, onWorld: true }));
-      my += 6;
-    }
-    if (v.mobility.skill !== undefined && v.mobility.skill !== null) {
-      const ready = v.mobility.skill >= 0.999;
-      out.push(strip({ x: L(cx - 22), y: my, w: 44, f: v.mobility.skill, tones: ready ? ['growth.lt', 'growth', 'growth.dk'] : ['arm.lt', 'arm', 'arm.dk'], segments: 4, thin: true, onWorld: true }));
-      my += 6;
-    }
-    if (v.mobility.concerto !== undefined && v.mobility.concerto !== null) {
-      const ready = v.mobility.concerto >= 0.999;
-      out.push(strip({ x: L(cx - 20), y: my, w: 40, f: v.mobility.concerto, tones: ready ? ['ember.hi', 'ember.lt', 'ember'] : ['arm.lt', 'arm', 'arm.dk'], segments: 4, thin: true, onWorld: true }));
     }
   }
-  if (v.held) out.push(washedLine(L(cx - Math.floor(measure(v.held.text) / 2)) - 2, H - 66, v.held.text, v.held.c, 'held'));
+  if (combatNode) out.push(combatNode);
+  if (v.held) out.push(washedLine(L(cx - Math.floor(measure(v.held.text) / 2)) - 2, heldY, v.held.text, v.held.c, 'held'));
   // Each figure stands 2 right of its mark, its digits centred on the mark's 9 rows.
   const leesX = 9 + 2 + measure(v.defence) + 8;
   out.push({

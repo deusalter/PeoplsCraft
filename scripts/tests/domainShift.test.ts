@@ -362,3 +362,139 @@ test('MoonswordView activates on sync, animates all atkState poses (0..5) & Phas
   assert.equal(scene.children.includes(view.group), false);
   assert.equal(scene.children.includes(trailMesh), false, 'dispose() must remove WeaponTrailRibbon from scene');
 });
+
+test('DomainShift Domain 4 (Glacial Abyssal Spire): 5.4s lifecycle, sculpted zero-BoxGeometry silhouette, camera choreography, glacial atmosphere & clean dispose', () => {
+  const scene = new THREE.Scene();
+  const domain = new DomainShift(scene);
+  const { audio, played } = mockAudio();
+  const cam = new THREE.PerspectiveCamera(75, 16 / 9, 0.08, 1400);
+  const camPos = { x: 8, y: 66, z: -12 };
+  const baseYaw = 0.25;
+  const basePitch = 0.0;
+  const baseFov = 75;
+
+  // Trigger Domain 4: Glacial Abyssal Spire
+  const ok = domain.trigger({ x: 8, y: 66, z: -42 }, 0, 'glacial_preview', audio, undefined, 4);
+  assert.equal(ok, true);
+  assert.equal(domain.domainId, 4);
+  assert.equal(domain.phase, 'cutscene');
+  assert.equal(domain.root.visible, true);
+  assert.deepEqual(played, ['moon_charge']);
+
+  // Advance to overhead raise & diamond star-glint window before cleave (t = 1.90s)
+  let t = 0;
+  for (let i = 0; i < 19; i++) {
+    t += 0.1;
+    domain.update(0.1, t, camPos, null, audio);
+  }
+  assert.equal(domain.phase, 'cutscene');
+  assert.equal(domain.splitAmt, 0);
+  assert.equal(domain.swordProgress, 0, 'swordProgress must stay 0 before glacial cleave starts at 1.98s');
+  assert.ok(domain.letterbox > 0.1, `letterbox should be active during cutscene (got ${domain.letterbox})`);
+  assert.equal(played.filter((s) => s === 'moon_cleave').length, 0);
+
+  // Inspect camera choreography during pre-cleave zoom-in (t = 2.10s)
+  for (let i = 0; i < 2; i++) {
+    t += 0.1;
+    domain.update(0.1, t, camPos, null, audio);
+  }
+  assert.equal(domain.applyCamera(cam, camPos, baseYaw, basePitch, baseFov), true);
+  assert.ok(cam.rotation.x > 0.35, `camera pitch must look skyward toward Frozen Aurora Eclipse Crown (got ${cam.rotation.x.toFixed(3)})`);
+  assert.ok(cam.fov < baseFov - 5, `camera must zoom in before glacial cleave (got fov=${cam.fov.toFixed(1)})`);
+
+  // Inspect sculpted Frost Sovereign silhouette, 6 dorsal wing-blades, 14 spires, zero BoxGeometry & clamped HDR <= 2.2
+  const glacialRoot = domain.root.getObjectByName('glacialRoot');
+  const sovereignGroup = domain.root.getObjectByName('glacialSovereignGroup');
+  const spireRoot = domain.root.getObjectByName('glacialSpireRoot');
+  assert.ok(glacialRoot, 'glacialRoot must exist in domain.root');
+  assert.equal(glacialRoot.visible, true, 'glacialRoot must be visible when domainId = 4');
+  assert.ok(sovereignGroup, 'glacialSovereignGroup must exist');
+  assert.ok(spireRoot, 'glacialSpireRoot must exist');
+  assert.equal(spireRoot.children.length, 14, 'Glacial Abyssal Spire must have 14 Glacier Spire Monoliths');
+
+  let boxGeoCount = 0;
+  let sovereignMeshCount = 0;
+  let wingBladeCount = 0;
+  let maxGlacialHdr = 0;
+  sovereignGroup.traverse((obj) => {
+    if (obj.name.startsWith('frostWingBlade_')) wingBladeCount++;
+    if (obj instanceof THREE.Mesh) {
+      sovereignMeshCount++;
+      if (obj.geometry instanceof THREE.BoxGeometry) boxGeoCount++;
+    }
+  });
+  glacialRoot.traverse((obj) => {
+    if (obj instanceof THREE.Mesh) {
+      if (obj.geometry instanceof THREE.BoxGeometry) boxGeoCount++;
+      if (obj.material instanceof THREE.MeshBasicMaterial && obj.material.toneMapped === false) {
+        const c = obj.material.color;
+        maxGlacialHdr = Math.max(maxGlacialHdr, c.r, c.g, c.b);
+      }
+    }
+  });
+  assert.equal(boxGeoCount, 0, 'Domain 4 Frost Sovereign & scene graph must contain zero raw BoxGeometry');
+  assert.equal(wingBladeCount, 6, 'Frost Sovereign must have 6 fanned dorsal crystalline wing-blades');
+  assert.ok(sovereignMeshCount >= 30, `Frost Sovereign must have rich sculpted multi-piece geometry (got ${sovereignMeshCount})`);
+  assert.ok(maxGlacialHdr <= 2.201, `Domain 4 HDR emissives must stay strictly clamped <= 2.2 (got ${maxGlacialHdr.toFixed(3)})`);
+
+  // Cross glacial sky-cleave impact at t = 2.25s -> 2.35s: flash spikes, FOV punches outward, & moon_cleave fires once
+  for (let i = 0; i < 3; i++) {
+    t += 0.1;
+    domain.update(0.1, t, camPos, null, audio);
+  }
+  assert.equal(played.filter((s) => s === 'moon_cleave').length, 1, 'moon_cleave must fire exactly once at t = 2.25s');
+  assert.ok(domain.flash > 0, `glacial cleave impact must trigger flash spike (got ${domain.flash})`);
+  assert.ok(domain.swordProgress > 0.7, `swordProgress must progress rapidly through cleave (got ${domain.swordProgress})`);
+  assert.equal(domain.applyCamera(cam, camPos, baseYaw, basePitch, baseFov), true);
+  assert.ok(cam.fov > baseFov + 5, `glacial impact must punch FOV outward (got fov=${cam.fov.toFixed(1)})`);
+
+  // Advance post-cleave (t = 3.20s): cleave complete & Frozen Crown / Aurora Halo expanded
+  for (let i = 0; i < 8; i++) {
+    t += 0.1;
+    domain.update(0.1, t, camPos, null, audio);
+  }
+  assert.ok(domain.swordProgress >= 0.99, `swordProgress must complete at 1.0 post-cleave (got ${domain.swordProgress})`);
+  assert.ok(domain.splitAmt > 0.5, `splitAmt must grow past 0.5 after sky-cleave (got ${domain.splitAmt})`);
+  assert.equal(played.filter((s) => s === 'moon_cleave').length, 1);
+
+  // Complete 5.4s cutscene -> persistent 'active' Glacial Abyssal Spire domain
+  for (let i = 0; i < 25; i++) {
+    t += 0.1;
+    domain.update(0.1, t, camPos, null, audio);
+  }
+  assert.equal(domain.phase, 'active');
+  assert.equal(domain.intensity, 1);
+  assert.equal(domain.letterbox, 0);
+  assert.equal(domain.swordProgress, 0);
+  assert.ok(domain.splitAmt >= 0.95, `splitAmt must reach >= 0.95 in active phase (got ${domain.splitAmt})`);
+  assert.equal(domain.applyCamera(cam, camPos, baseYaw, basePitch, baseFov), false, 'applyCamera must stop overriding in active phase');
+
+  // Verify glacial-midnight + aurora-cyan atmosphere & ice-cyan flashColor
+  const atm = domain.getAtmosphere();
+  assert.equal(atm.intensity, 1);
+  assert.equal(atm.letterbox, 0);
+  assert.deepEqual(atm.flashColor, [0.45, 0.92, 1.0]);
+  assert.ok(atm.zenith[2] > atm.zenith[0] && atm.zenith[2] > atm.zenith[1], 'zenith must be deep glacial-midnight blue');
+  assert.ok(atm.aurora[2] > atm.aurora[0] && atm.aurora[1] > atm.aurora[0], 'aurora must be aurora-cyan');
+  assert.ok(atm.tint[2] > atm.tint[0], 'tint must carry a cool glacial ice-cyan bias');
+  assert.ok(atm.bloomBoost > 0);
+  assert.ok(atm.vignetteBoost > 0);
+
+  // End domain -> smooth 1.4s dissolve back to idle
+  domain.endDomain(audio);
+  assert.equal(domain.phase, 'dissolving');
+  assert.equal(played.filter((s) => s === 'domain_shatter').length, 1);
+
+  for (let i = 0; i < 16; i++) {
+    t += 0.1;
+    domain.update(0.1, t, camPos, null, audio);
+  }
+  assert.equal(domain.phase, 'idle');
+  assert.equal(domain.intensity, 0);
+  assert.equal(domain.root.visible, false);
+
+  // Clean dispose removes scene root and blocks further triggers
+  domain.dispose();
+  assert.equal(scene.children.includes(domain.root), false);
+  assert.equal(domain.trigger(camPos, 0, 'after_dispose', audio, undefined, 4), false);
+});

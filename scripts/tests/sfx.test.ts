@@ -160,7 +160,7 @@ function createMockAudioContext(currentTime = 1.5) {
 }
 
 test('SFX_KEYS contains unique pure snake_case keys covering every combat, element, skill, boss, and progression cue', () => {
-  assert.ok(SFX_KEYS.length >= 47, `expected at least 47 procedural SFX keys, got ${SFX_KEYS.length}`);
+  assert.equal(SFX_KEYS.length, 56, `expected 56 procedural SFX keys, got ${SFX_KEYS.length}`);
   const seen = new Set<string>();
   const tokenRe = /^[a-z][a-z0-9_]*$/;
   for (const key of SFX_KEYS) {
@@ -180,6 +180,8 @@ test('SFX_KEYS contains unique pure snake_case keys covering every combat, eleme
     'skill_chorus', 'skill_eclipse',
     'tempest_charge', 'tempest_throw', 'tempest_strike',
     'solar_charge', 'solar_slam', 'solar_shatter',
+    'boss_frost_dash', 'boss_frost_sweep', 'boss_frost_spear',
+    'boss_frost_domain', 'boss_frost_nova', 'frost_chill',
     'boss_telegraph', 'awakening_milestone', 'awakening_act', 'landmark_discover',
     'parry_clang', 'slash_finisher', 'crit',
   ];

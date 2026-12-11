@@ -3,7 +3,7 @@
 // and existing structures/sites, and pairs handcrafted 3D voxel architecture with a guarded
 // high-value loot chest.
 import { SEA } from '../../core/constants';
-import { hash01 } from '../../core/noise';
+import { Simplex, fbm2, hash01 } from '../../core/noise';
 import { B } from '../../data/blocks';
 import { BIOME } from '../../data/biomes';
 import type { Climate } from './climate';
@@ -16,7 +16,13 @@ export type LandmarkKind =
   | 'frost_watchtower'
   | 'mycelial_cathedral'
   | 'skyrift_astrolabe'
-  | 'seam_wayshrine';
+  | 'seam_wayshrine'
+  | 'tide_temple'
+  | 'cinder_foundry'
+  | 'whispering_barrows'
+  | 'crystal_sanctum'
+  | 'eclipse_monolith'
+  | 'tempest_citadel';
 
 export const LANDMARK_KINDS: readonly LandmarkKind[] = [
   'briar_shrine',
@@ -25,6 +31,12 @@ export const LANDMARK_KINDS: readonly LandmarkKind[] = [
   'mycelial_cathedral',
   'skyrift_astrolabe',
   'seam_wayshrine',
+  'tide_temple',
+  'cinder_foundry',
+  'whispering_barrows',
+  'crystal_sanctum',
+  'eclipse_monolith',
+  'tempest_citadel',
 ] as const;
 
 export interface LandmarkPlacement {
@@ -50,6 +62,10 @@ export interface LandmarkSpec {
   guardCount: number;
   biomes?: readonly number[];
   maxSlope?: number;
+  /** Allows placement on shallow coastal reefs & beaches (down to SEA - 8) with a deep submerged foundation skirt. */
+  coastal?: boolean;
+  /** Restricts dim 1 placement to Crystal Caverns (`hollows_crystal`) regions. */
+  hollowsCrystal?: boolean;
 }
 
 export type BlockSetter = (x: number, y: number, z: number, id: number) => void;
@@ -94,6 +110,35 @@ export const LANDMARK_SPECS: Record<LandmarkKind, LandmarkSpec> = {
     kind: 'seam_wayshrine', dim: 0, cell: 24, chance: 0.45, radius: 11, salt: 563,
     lootTable: 'sea_inner', guardMob: 'rustbound', guardCount: 2,
     biomes: SEAM_BIOMES, maxSlope: 10,
+  },
+  tide_temple: {
+    kind: 'tide_temple', dim: 0, cell: 16, chance: 0.78, radius: 10, salt: 571,
+    lootTable: 'sea', guardMob: 'bog_lurker', guardCount: 3,
+    biomes: [BIOME.beach, BIOME.ocean], maxSlope: 10, coastal: true,
+  },
+  cinder_foundry: {
+    kind: 'cinder_foundry', dim: 0, cell: 16, chance: 0.72, radius: 10, salt: 577,
+    lootTable: 'store', guardMob: 'ashen_raider', guardCount: 3,
+    biomes: [BIOME.crags, BIOME.savanna], maxSlope: 14,
+  },
+  whispering_barrows: {
+    kind: 'whispering_barrows', dim: 0, cell: 16, chance: 0.72, radius: 10, salt: 587,
+    lootTable: 'mud', guardMob: 'gloomshade', guardCount: 3,
+    biomes: [BIOME.palewood, BIOME.swamp, BIOME.taiga], maxSlope: 10,
+  },
+  crystal_sanctum: {
+    kind: 'crystal_sanctum', dim: 1, cell: 14, chance: 0.85, radius: 10, salt: 593,
+    lootTable: 'hollow', guardMob: 'umbral_moth', guardCount: 3,
+    hollowsCrystal: true,
+  },
+  eclipse_monolith: {
+    kind: 'eclipse_monolith', dim: 0, cell: 22, chance: 0.55, radius: 11, salt: 599,
+    lootTable: 'sealed', guardMob: 'moonspawn', guardCount: 2,
+    biomes: [BIOME.plains, BIOME.bloomvale, BIOME.crags, BIOME.peaks], maxSlope: 12,
+  },
+  tempest_citadel: {
+    kind: 'tempest_citadel', dim: 2, cell: 14, chance: 0.72, radius: 11, salt: 607,
+    lootTable: 'air', guardMob: 'aether_wisp', guardCount: 3,
   },
 };
 
@@ -832,6 +877,720 @@ function buildSeamWayshrine(set: BlockSetter, addChest: ChestAdder, ox: number, 
   placeChest(set, addChest, ox, oy + 3, oz, LANDMARK_SPECS.seam_wayshrine.lootTable);
 }
 
+// ---- 7. Sunken Tide-Temple (Beach / Ocean coastal reefs, dim 0, loot 'sea') ---------
+
+function buildTideTemple(set: BlockSetter, addChest: ChestAdder, ox: number, oy: number, oz: number): void {
+  const seaStone = (dx: number, dz: number, k = 0): number =>
+    (((dx * 5 + dz * 11 + k * 3) & 3) === 0 ? B.wardstone : ((dx + dz + k) & 1) === 0 ? B.mossy_bricks : B.stone_bricks);
+
+  // Clear upper temple airspace so coastal dunes/trees never clip the colonnade
+  for (let dz = -9; dz <= 9; dz++) {
+    for (let dx = -9; dx <= 9; dx++) {
+      if (Math.abs(dx) + Math.abs(dz) > 14) continue;
+      for (let dy = 1; dy <= 12; dy++) set(ox + dx, oy + dy, oz + dz, 0);
+    }
+  }
+
+  // Deep submerged foundation pier down to oy - 11 so the temple anchors solidly into coastal reefs
+  for (let dz = -8; dz <= 8; dz++) {
+    for (let dx = -8; dx <= 8; dx++) {
+      const m = Math.abs(dx) + Math.abs(dz);
+      if (m > 12) continue;
+      for (let dy = -11; dy <= -2; dy++) {
+        const outer = Math.abs(dx) === 8 || Math.abs(dz) === 8 || m === 12;
+        set(ox + dx, oy + dy, oz + dz, outer ? (((dx + dz + dy) & 1) === 0 ? B.moss_stone : B.deepstone) : B.stone_bricks);
+      }
+      // Water-lapped reef apron at dy = -1 with recessed shallow tidal channels
+      const ring = Math.max(Math.abs(dx), Math.abs(dz));
+      const pool = ring === 7 && Math.abs(dx) >= 2 && Math.abs(dz) >= 2;
+      set(ox + dx, oy - 1, oz + dz, pool ? B.water : ring >= 7 ? B.moss_stone : seaStone(dx, dz, 1));
+    }
+  }
+
+  // Terraced prismarine/stone colonnade deck at dy = 0 (13x13 chamfered)
+  for (let dz = -6; dz <= 6; dz++) {
+    for (let dx = -6; dx <= 6; dx++) {
+      if (Math.abs(dx) + Math.abs(dz) > 10) continue;
+      const axis = dx === 0 || dz === 0;
+      const rim = Math.abs(dx) === 6 || Math.abs(dz) === 6;
+      set(ox + dx, oy, oz + dz, axis ? B.lumenite_block : rim ? B.wardstone : seaStone(dx, dz, 2));
+    }
+  }
+
+  // Elevated inner sanctum deck at dy = 1 (7x7) with inlaid glowing sea-glass mosaic
+  for (let dz = -3; dz <= 3; dz++) {
+    for (let dx = -3; dx <= 3; dx++) {
+      const rim = Math.abs(dx) === 3 || Math.abs(dz) === 3;
+      const cross = (dx === 0 || dz === 0) && !rim;
+      set(ox + dx, oy + 1, oz + dz, cross ? B.lumenite_block : rim ? B.wardstone : seaStone(dx, dz, 3));
+    }
+  }
+
+  // Four cardinal grand stepped approaches rising out of the shallows
+  for (const [sx, sz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as [number, number][]) {
+    const px = -sz, pz = sx;
+    for (let side = -1; side <= 1; side++) {
+      set(ox + sx * 7 + px * side, oy - 1, oz + sz * 7 + pz * side, side === 0 ? B.wardstone : B.mossy_bricks);
+      set(ox + sx * 4 + px * side, oy + 1, oz + sz * 4 + pz * side, side === 0 ? B.lumenite_block : B.wardstone);
+    }
+    // Flanking coastal coral & lantern bollards at the waterline
+    for (const side of [-2, 2]) {
+      const bx = ox + sx * 7 + px * side, bz = oz + sz * 7 + pz * side;
+      set(bx, oy, bz, B.mossy_bricks);
+      set(bx, oy + 1, bz, B.lantern);
+    }
+  }
+
+  // Vibrant reef coral clusters clinging to outer terrace corners
+  const coralSpots: [number, number, number][] = [
+    [-7, -5, B.gloomcap_teal], [-6, -6, B.gloomcap_violet], [-5, -7, B.crystal_cyan],
+    [7, -5, B.gloomcap_violet], [6, -6, B.gloomcap_teal], [5, -7, B.crystal_cyan],
+    [-7, 5, B.gloomcap_teal], [-6, 6, B.crystal_cyan], [7, 5, B.gloomcap_violet], [6, 6, B.gloomcap_teal],
+  ];
+  for (const [cx, cz, id] of coralSpots) {
+    set(ox + cx, oy, oz + cz, id);
+    if (Math.abs(cx) === 6 && Math.abs(cz) === 6) set(ox + cx, oy + 1, oz + cz, B.crystal_cyan);
+  }
+
+  // Terraced perimeter colonnade: 8 fluted columns + weathered architrave lintels
+  const colPositions: [number, number, number][] = [
+    [-5, -5, 6], [5, -5, 6], [-5, 5, 6], [5, 5, 6],
+    [-5, 0, 7], [5, 0, 7], [-2, 5, 6], [2, 5, 6],
+  ];
+  for (const [cx, cz, h] of colPositions) {
+    set(ox + cx, oy + 1, oz + cz, B.wardstone);
+    for (let dy = 2; dy <= h - 1; dy++) {
+      set(ox + cx, oy + dy, oz + cz, dy === 4 ? B.lumenite_block : seaStone(cx, cz, dy));
+    }
+    set(ox + cx, oy + h, oz + cz, B.wardstone);
+    set(ox + cx, oy + h + 1, oz + cz, h === 7 ? B.crystal_cyan : B.lantern);
+  }
+  // Weathered side architrave beams spanning along X = +/-5
+  for (const sx of [-5, 5]) {
+    for (let dz = -4; dz <= 4; dz++) {
+      if (dz === 0 || dz === 3) continue; // broken weathered gap for ruin silhouette
+      set(ox + sx, oy + 6, oz + dz, Math.abs(dz) === 2 ? B.lumenite_block : B.mossy_bricks);
+    }
+  }
+
+  // Soaring coral-framed sanctum arch along dz = -3 (dy = 2..11)
+  for (const sx of [-1, 1]) {
+    const px = ox + sx * 3, pz = oz - 3;
+    for (let dy = 2; dy <= 7; dy++) set(px, oy + dy, pz, dy === 5 ? B.lumenite_block : B.wardstone);
+    // Coral-encrusted arch buttress shoulders
+    set(ox + sx * 4, oy + 2, pz, B.mossy_bricks);
+    set(ox + sx * 4, oy + 3, pz, sx < 0 ? B.gloomcap_teal : B.gloomcap_violet);
+    set(ox + sx * 4, oy + 4, pz, B.crystal_cyan);
+    set(ox + sx * 4, oy + 5, pz, sx < 0 ? B.gloomcap_violet : B.gloomcap_teal);
+    set(ox + sx * 3, oy + 8, pz, B.lumenite_block);
+    set(ox + sx * 2, oy + 8, pz, B.wardstone);
+    set(ox + sx * 2, oy + 9, pz, B.crystal_cyan);
+    set(ox + sx * 1, oy + 9, pz, B.lumenite_block);
+    set(ox + sx * 1, oy + 10, pz, B.wardstone);
+  }
+  // Arch keystone crown with glowing prism crest
+  set(ox, oy + 10, oz - 3, B.lumenite_block);
+  set(ox, oy + 11, oz - 3, B.prism_crystal);
+  set(ox, oy + 9, oz - 3, B.crystal_cyan);
+
+  // Central glowing sea-lantern altar dais, pylons, relic pedestal, and sea loot chest
+  for (let dz = -2; dz <= 0; dz++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      set(ox + dx, oy + 2, oz + dz, dx === 0 && dz === -1 ? B.lumenite_block : B.wardstone);
+    }
+  }
+  set(ox - 2, oy + 2, oz - 1, B.resonance_pylon);
+  set(ox + 2, oy + 2, oz - 1, B.resonance_pylon);
+  set(ox, oy + 2, oz + 2, B.relic_pedestal);
+  set(ox - 2, oy + 2, oz + 2, B.crystal_cyan);
+  set(ox + 2, oy + 2, oz + 2, B.crystal_cyan);
+  set(ox, oy + 3, oz - 2, B.crystal_cyan);
+  set(ox, oy + 4, oz - 2, B.lantern);
+  placeChest(set, addChest, ox, oy + 3, oz - 1, LANDMARK_SPECS.tide_temple.lootTable);
+}
+
+// ---- 8. Cinder-Forge Foundry (Crags / Savanna, dim 0, loot 'store') -----------------
+
+function buildCinderFoundry(set: BlockSetter, addChest: ChestAdder, ox: number, oy: number, oz: number): void {
+  const basalt = (dx: number, dz: number, k = 0): number =>
+    (((dx * 7 + dz * 5 + k * 3) & 3) === 0 ? B.deepstone : ((dx + dz + k) & 1) === 0 ? B.scoria : B.stone_bricks);
+
+  // Clear hall and twin smokestack airspace
+  fillBox(set, ox - 9, oy + 1, oz - 8, ox + 9, oy + 16, oz + 8, 0);
+
+  // Deep solid basalt foundation skirt down to oy - 11 for crag & hillside blending
+  fillBox(set, ox - 8, oy - 11, oz - 7, ox + 8, oy - 1, oz + 7, B.scoria);
+
+  // Foundry floor deck (dy = 0) with iron trim apron
+  for (let dz = -7; dz <= 7; dz++) {
+    for (let dx = -8; dx <= 8; dx++) {
+      const edge = Math.abs(dx) === 8 || Math.abs(dz) === 7;
+      set(ox + dx, oy, oz + dz, edge ? B.deepstone : basalt(dx, dz));
+    }
+  }
+
+  // Recessed glowing lava forge channels along dx = +/-4 and back trough dz = -5
+  for (let dz = -5; dz <= 5; dz++) {
+    for (const lx of [-4, 4]) {
+      set(ox + lx, oy - 1, oz + dz, B.scoria);
+      set(ox + lx, oy, oz + dz, B.lava);
+    }
+  }
+  for (let dx = -4; dx <= 4; dx++) {
+    set(ox + dx, oy - 1, oz - 5, B.scoria);
+    set(ox + dx, oy, oz - 5, B.lava);
+  }
+  // Safe iron-grate walkways bridging the recessed lava channels
+  for (const bz of [0, 4]) {
+    for (const lx of [-4, 4]) set(ox + lx, oy, oz + bz, B.iron_block);
+  }
+
+  // Massive basalt crucible hall side walls (dx = +/-7) & north furnace wall (dz = -6)
+  for (let dy = 1; dy <= 7; dy++) {
+    for (let dz = -6; dz <= 6; dz++) {
+      for (const sx of [-7, 7]) {
+        const pillarCol = Math.abs(dz) === 6 || dz === 0 || Math.abs(dz) === 3;
+        const vent = !pillarCol && (dy === 4 || dy === 5);
+        if (vent) {
+          set(ox + sx, oy + dy, oz + dz, 0);
+        } else {
+          set(ox + sx, oy + dy, oz + dz, pillarCol ? (dy === 7 ? B.iron_block : B.nightglass) : basalt(sx, dz, dy));
+        }
+      }
+    }
+    for (let dx = -6; dx <= 6; dx++) {
+      const buttress = Math.abs(dx) === 3 || dx === 0;
+      set(ox + dx, oy + dy, oz - 6, buttress && dy >= 5 ? B.nightglass : basalt(dx, -6, dy));
+    }
+  }
+
+  // Front south gate wall (dz = +6) with wide arched foundry portal (dx = -2..2, dy = 1..5)
+  for (let dy = 1; dy <= 7; dy++) {
+    for (let dx = -6; dx <= 6; dx++) {
+      const adx = Math.abs(dx);
+      if (adx <= 2 && dy <= (adx === 2 ? 4 : 5)) {
+        set(ox + dx, oy + dy, oz + 6, 0);
+        continue;
+      }
+      if (adx === 3 && dy <= 6) {
+        set(ox + dx, oy + dy, oz + 6, B.nightglass);
+        continue;
+      }
+      set(ox + dx, oy + dy, oz + 6, dy === 6 && adx <= 2 ? B.iron_block : basalt(dx, 6, dy));
+    }
+  }
+  // South gate flanking hearth braziers and stepped threshold
+  for (let dx = -2; dx <= 2; dx++) set(ox + dx, oy, oz + 7, B.stone_bricks);
+  set(ox - 4, oy + 1, oz + 7, B.scoria); set(ox - 4, oy + 2, oz + 7, B.hearth_brazier);
+  set(ox + 4, oy + 1, oz + 7, B.scoria); set(ox + 4, oy + 2, oz + 7, B.hearth_brazier);
+
+  // Ribbed basalt roof trusses (dy = 8..9) with central smoke-vent oculus
+  for (const rz of [-6, -3, 0, 3, 6]) {
+    for (let dx = -7; dx <= 7; dx++) {
+      const adx = Math.abs(dx);
+      if (adx >= 5) set(ox + dx, oy + 8, oz + rz, B.scoria);
+      else if (adx >= 2) set(ox + dx, oy + 9, oz + rz, adx === 2 ? B.iron_block : B.deepstone);
+      else if (rz === -6 || rz === 6) set(ox + dx, oy + 9, oz + rz, B.nightglass);
+    }
+  }
+  for (let dz = -6; dz <= 6; dz++) {
+    set(ox - 6, oy + 8, oz + dz, B.deepstone);
+    set(ox + 6, oy + 8, oz + dz, B.deepstone);
+  }
+
+  // Twin obsidian smokestack pillars at (-6, -5) and (+6, -5) rising to dy = 16
+  for (const sx of [-1, 1]) {
+    const cx = ox + sx * 6, cz = oz - 5;
+    // Lower 3x3 heavy crucible flue (dy = 1..9)
+    for (let dy = 1; dy <= 9; dy++) {
+      for (let dz = -1; dz <= 1; dz++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const core = dx === 0 && dz === 0;
+          if (core) {
+            set(cx, oy + dy, cz, dy === 1 ? B.lava : 0);
+          } else {
+            const band = dy === 5 || dy === 9;
+            set(cx + dx, oy + dy, cz + dz, band ? B.iron_block : (Math.abs(dx) === 1 && Math.abs(dz) === 1) ? B.nightglass : B.scoria);
+          }
+        }
+      }
+    }
+    // Upper tapered obsidian chimney shaft (dy = 10..15) with glowing ember crown
+    for (let dy = 10; dy <= 14; dy++) {
+      set(cx, oy + dy, cz, dy === 14 ? B.crystal_amber : 0);
+      for (const [ox2, oz2] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        set(cx + ox2, oy + dy, cz + oz2, dy === 12 ? B.ash_glass : dy === 14 ? B.iron_block : B.nightglass);
+      }
+    }
+    set(cx, oy + 15, cz, B.hearth_brazier);
+  }
+
+  // North crucible furnace bay with emberforge, lit furnaces, and molten spout
+  set(ox, oy + 1, oz - 5, B.emberforge);
+  set(ox - 2, oy + 1, oz - 5, B.furnace_lit);
+  set(ox + 2, oy + 1, oz - 5, B.furnace_lit);
+  set(ox - 1, oy + 1, oz - 5, B.nightglass); set(ox - 1, oy + 2, oz - 5, B.iron_block);
+  set(ox + 1, oy + 1, oz - 5, B.nightglass); set(ox + 1, oy + 2, oz - 5, B.iron_block);
+  set(ox, oy + 3, oz - 5, B.crystal_amber);
+  set(ox, oy + 4, oz - 5, B.iron_block);
+
+  // Raised central anvil dais (dx = -2..2, dz = -2..2, dy = 1) with forge tools & loot chest
+  for (let dz = -2; dz <= 2; dz++) {
+    for (let dx = -2; dx <= 2; dx++) {
+      const corner = Math.abs(dx) === 2 && Math.abs(dz) === 2;
+      set(ox + dx, oy + 1, oz + dz, corner ? B.iron_block : B.deepstone);
+    }
+  }
+  set(ox, oy + 2, oz + 1, B.anvil);
+  set(ox - 2, oy + 2, oz, B.whetstone_post);
+  set(ox + 2, oy + 2, oz, B.relic_pedestal);
+  set(ox - 2, oy + 2, oz - 2, B.lantern);
+  set(ox + 2, oy + 2, oz - 2, B.lantern);
+  set(ox - 2, oy + 2, oz + 2, B.lantern);
+  set(ox + 2, oy + 2, oz + 2, B.lantern);
+  placeChest(set, addChest, ox, oy + 2, oz - 1, LANDMARK_SPECS.cinder_foundry.lootTable);
+}
+
+// ---- 9. Whispering Barrows (Palewood / Swamp / Taiga, dim 0, loot 'mud') ------------
+
+function buildWhisperingBarrows(set: BlockSetter, addChest: ChestAdder, ox: number, oy: number, oz: number): void {
+  const barrowStone = (dx: number, dz: number, k = 0): number =>
+    (((dx * 5 + dz * 13 + k) & 3) === 0 ? B.wardstone : ((dx + dz + k) & 1) === 0 ? B.mossy_bricks : B.moss_stone);
+
+  // Clear circular airspace above burial mound and rune dolmens
+  for (let dz = -9; dz <= 9; dz++) {
+    for (let dx = -9; dx <= 9; dx++) {
+      if (dx * dx + dz * dz > 90) continue;
+      for (let dy = 1; dy <= 10; dy++) set(ox + dx, oy + dy, oz + dz, 0);
+    }
+  }
+
+  // Deep solid foundation undercroft (dy = -10..-1) so sunken crypt never exposes on slopes
+  for (let dy = -10; dy <= -1; dy++) {
+    fillDisc(set, ox, oy + dy, oz, 8, (dx, dz, d2) => (d2 > 42 ? B.cobble : B.deepstone));
+  }
+
+  // Moss-draped stepped stone & turf burial mound (dy = 0..5)
+  fillDisc(set, ox, oy, oz, 7, (dx, dz, d2) => (d2 >= 36 ? barrowStone(dx, dz) : B.moss_stone));
+  fillDisc(set, ox, oy + 1, oz, 5, (dx, dz, d2) => (d2 >= 20 ? barrowStone(dx, dz, 1) : B.dirt));
+  fillDisc(set, ox, oy + 2, oz, 4, (dx, dz, d2) => (d2 >= 12 ? barrowStone(dx, dz, 2) : B.grass));
+  fillDisc(set, ox, oy + 3, oz, 3, (dx, dz, d2) => (d2 >= 6 ? barrowStone(dx, dz, 3) : B.grass));
+  fillDisc(set, ox, oy + 4, oz, 2, (dx, dz, d2) => (d2 >= 2 ? B.moss_stone : B.grass));
+  fillDisc(set, ox, oy + 5, oz, 1, (dx, dz, d2) => (d2 === 0 ? B.cairn_base : B.mossy_bricks));
+
+  // Crowning barrow cairn lantern & windswept palewood boughs on the tumulus crest
+  set(ox, oy + 6, oz, B.wardstone);
+  set(ox, oy + 7, oz, B.lantern);
+  set(ox - 2, oy + 4, oz - 1, B.pale_log);
+  set(ox - 2, oy + 5, oz - 1, B.pale_log);
+  set(ox - 2, oy + 6, oz - 1, B.pale_leaves);
+  set(ox - 1, oy + 6, oz - 1, B.pale_leaves);
+  set(ox - 3, oy + 5, oz - 1, B.pale_leaves);
+  set(ox + 2, oy + 4, oz + 1, B.fern);
+  set(ox + 3, oy + 3, oz - 2, B.glowshroom);
+  set(ox - 3, oy + 3, oz + 2, B.glowshroom);
+
+  // 4 megalithic glowing rune dolmens ringing the burial mound
+  const dolmens: [number, number][] = [[-7, -5], [7, -5], [-7, 5], [7, 5]];
+  for (const [dx0, dz0] of dolmens) {
+    const sx = Math.sign(dx0), sz = Math.sign(dz0);
+    // Grounded plinth under each dolmen down to oy - 10 so zero floating legs on hillsides
+    for (let dy = -10; dy <= 0; dy++) {
+      set(ox + dx0, oy + dy, oz + dz0, B.cobble);
+      set(ox + dx0 - sx, oy + dy, oz + dz0, B.cobble);
+      set(ox + dx0 - sx * 2, oy + dy, oz + dz0, B.cobble);
+      set(ox + dx0, oy + dy, oz + dz0 - sz, B.cobble);
+    }
+    // Twin stone orthostats leaning subtly inward with glowing cyan rune inlays
+    for (let dy = 1; dy <= 4; dy++) {
+      set(ox + dx0, oy + dy, oz + dz0, dy === 3 ? B.crystal_cyan : barrowStone(dx0, dz0, dy));
+      set(ox + dx0 - sx * 2, oy + dy, oz + dz0, dy === 2 ? B.wardstone : B.mossy_bricks);
+    }
+    // Heavy horizontal trilithon capstone spanning the orthostats at dy = 5
+    set(ox + dx0, oy + 5, oz + dz0, B.cairn_base);
+    set(ox + dx0 - sx, oy + 5, oz + dz0, B.wardstone);
+    set(ox + dx0 - sx * 2, oy + 5, oz + dz0, B.cairn_base);
+    set(ox + dx0 - sx, oy + 6, oz + dz0, B.lantern);
+  }
+
+  // Carved megalithic +Z barrow entrance descending cleanly into the sunken crypt
+  for (let dx = -1; dx <= 1; dx++) {
+    for (let dy = 1; dy <= 3; dy++) set(ox + dx, oy + dy, oz + 6, 0);
+    set(ox + dx, oy, oz + 6, B.stone_bricks);
+    for (let dy = 0; dy <= 2; dy++) set(ox + dx, oy + dy, oz + 5, 0);
+    set(ox + dx, oy - 1, oz + 5, B.mossy_bricks);
+    for (let dy = -1; dy <= 1; dy++) set(ox + dx, oy + dy, oz + 4, 0);
+    set(ox + dx, oy - 2, oz + 4, B.wardstone);
+    for (let dy = -2; dy <= 0; dy++) set(ox + dx, oy + dy, oz + 3, 0);
+    set(ox + dx, oy - 3, oz + 3, B.stone_bricks);
+  }
+  // Portal lintel arch and flanking barrow braziers at dz = 6
+  for (const sx of [-2, 2]) {
+    set(ox + sx, oy + 1, oz + 6, B.wardstone);
+    set(ox + sx, oy + 2, oz + 6, B.mossy_bricks);
+    set(ox + sx, oy + 3, oz + 6, B.wardstone);
+    set(ox + sx, oy + 1, oz + 7, B.moss_stone);
+    set(ox + sx, oy + 2, oz + 7, B.hearth_brazier);
+  }
+  for (let dx = -2; dx <= 2; dx++) set(ox + dx, oy + 4, oz + 6, dx === 0 ? B.crystal_cyan : B.cairn_base);
+
+  // Sunken crypt chamber (dx = -3..3, dz = -3..2, dy = -3..-1) with ossuary alcoves
+  fillBox(set, ox - 3, oy - 3, oz - 3, ox + 3, oy - 1, oz + 2, 0);
+  for (let dz = -3; dz <= 2; dz++) {
+    for (let dx = -3; dx <= 3; dx++) {
+      set(ox + dx, oy - 4, oz + dz, (dx === 0 || dz === -1) ? B.wardstone : B.deepstone);
+      set(ox + dx, oy, oz + dz, Math.abs(dx) <= 1 ? B.wardstone : B.mossy_bricks);
+    }
+  }
+  // Recessed bone-block ossuary niches along east & west walls
+  for (const sx of [-3, 3]) {
+    for (const nz of [-2, 0, 2]) {
+      set(ox + sx, oy - 3, oz + nz, B.bone_block);
+      set(ox + sx, oy - 2, oz + nz, nz === 0 ? B.glowshroom : B.bone_block);
+    }
+  }
+  // Whispering rune altar, relic pedestal, crypt lamps, and relic/scroll loot chest
+  set(ox - 2, oy - 3, oz - 2, B.runeloom);
+  set(ox + 2, oy - 3, oz - 2, B.relic_pedestal);
+  set(ox - 2, oy - 1, oz + 1, B.lantern);
+  set(ox + 2, oy - 1, oz + 1, B.lantern);
+  set(ox, oy - 2, oz - 4, B.crystal_cyan);
+  set(ox - 1, oy - 3, oz - 2, B.wardstone);
+  set(ox + 1, oy - 3, oz - 2, B.wardstone);
+  placeChest(set, addChest, ox, oy - 3, oz - 2, LANDMARK_SPECS.whispering_barrows.lootTable);
+}
+
+// ---- 10. Crystal Spire Sanctum (Hollows Crystal, dim 1, loot 'hollow') --------------
+
+function buildCrystalSanctum(set: BlockSetter, addChest: ChestAdder, ox: number, oy: number, oz: number): void {
+  // Solid deep undercroft foundation in Hollow rock (dy = -4..-1)
+  for (let dy = -4; dy <= -1; dy++) {
+    fillDisc(set, ox, oy + dy, oz, 9, (dx, dz, d2) => (d2 > 64 ? B.gloomstone : B.deepstone));
+  }
+
+  // Carve faceted crystal-geode cavern dome (radius 9, height 1..13) with crystal-studded shell
+  for (let dz = -9; dz <= 9; dz++) {
+    for (let dx = -9; dx <= 9; dx++) {
+      const d = Math.hypot(dx, dz);
+      if (d > 9.4) continue;
+      const maxH = d <= 2.5 ? 13 : d <= 5 ? 12 : d <= 7 ? 10 : d <= 8.2 ? 7 : 4;
+      for (let dy = 1; dy <= maxH; dy++) set(ox + dx, oy + dy, oz + dz, 0);
+      // Geode cavern shell directly over dome
+      const shellId = ((dx * 5 + dz * 7) & 7) === 0 ? B.crystal_violet : ((dx * 3 + dz * 11) & 7) === 0 ? B.crystal_cyan : B.gloomstone;
+      set(ox + dx, oy + maxH + 1, oz + dz, shellId);
+    }
+  }
+
+  // Open grand crystal-framed entrances on +Z and -Z so Hollow explorers walk right in
+  for (const sz of [-1, 1]) {
+    for (let dx = -2; dx <= 2; dx++) {
+      const h = 5 - Math.abs(dx);
+      for (let dy = 1; dy <= h; dy++) {
+        set(ox + dx, oy + dy, oz + sz * 8, 0);
+        set(ox + dx, oy + dy, oz + sz * 9, 0);
+      }
+      set(ox + dx, oy, oz + sz * 9, B.wardstone);
+    }
+    set(ox - 3, oy + 1, oz + sz * 8, B.crystal_violet);
+    set(ox + 3, oy + 1, oz + sz * 8, B.crystal_violet);
+    set(ox - 3, oy + 2, oz + sz * 8, B.prism_crystal);
+    set(ox + 3, oy + 2, oz + sz * 8, B.prism_crystal);
+  }
+
+  // Polished faceted sanctum floor (dy = 0) with inlaid radial amethyst star-rays
+  fillDisc(set, ox, oy, oz, 8, (dx, dz, d2) => {
+    if (d2 >= 56) return B.deepstone;
+    if (dx === 0 || dz === 0 || Math.abs(dx) === Math.abs(dz)) {
+      return d2 <= 16 ? B.prism_crystal : B.crystal_violet;
+    }
+    return ((dx + dz) & 1) === 0 ? B.wardstone : B.deepstone;
+  });
+
+  // 6 soaring faceted amethyst & prism crystal ribs arching to the suspended zenith
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
+    const ca = Math.cos(a), sa = Math.sin(a);
+    const ribPoints: [number, number, number][] = [
+      [7.6, 1, B.nightglass], [7.4, 2, B.nightglass], [7.0, 3, B.crystal_violet],
+      [6.4, 4, B.crystal_violet], [5.8, 5, B.prism_crystal], [5.1, 6, B.crystal_violet],
+      [4.4, 7, B.crystal_violet], [3.6, 8, B.prism_crystal], [2.8, 9, B.crystal_cyan],
+      [2.0, 10, B.crystal_violet], [1.2, 11, B.prism_crystal],
+    ];
+    for (const [r, dy, id] of ribPoints) {
+      const px = ox + Math.round(ca * r), pz = oz + Math.round(sa * r);
+      set(px, oy + dy, pz, id);
+      // Faceted outer buttress backing on lower arch
+      if (dy <= 5) {
+        const bx = ox + Math.round(ca * (r + 0.9)), bz = oz + Math.round(sa * (r + 0.9));
+        if (bx !== px || bz !== pz) set(bx, oy + dy, bz, dy <= 2 ? B.deepstone : B.nightglass);
+      }
+    }
+    // Glowing frond & sporelamp accents nestled at each rib plinth
+    const fx = ox + Math.round(ca * 6.0), fz = oz + Math.round(sa * 6.0);
+    set(fx, oy + 1, fz, i % 2 === 0 ? B.lumen_frond : B.sporelamp);
+  }
+
+  // Suspended central prism crystal chandelier crown at zenith (dy = 10..13)
+  set(ox, oy + 10, oz, B.prism_crystal);
+  set(ox, oy + 11, oz, B.lumenite_block);
+  set(ox + 1, oy + 11, oz, B.crystal_violet);
+  set(ox - 1, oy + 11, oz, B.crystal_violet);
+  set(ox, oy + 11, oz + 1, B.crystal_violet);
+  set(ox, oy + 11, oz - 1, B.crystal_violet);
+  set(ox, oy + 12, oz, B.crystal_cyan);
+  set(ox, oy + 13, oz, B.prism_crystal);
+
+  // Raised 2-tier faceted crystal altar dais (dy = 1..2)
+  fillDisc(set, ox, oy + 1, oz, 3, (dx, dz, d2) => (d2 >= 7 ? B.wardstone : B.deepstone));
+  fillDisc(set, ox, oy + 2, oz, 2, (dx, dz, d2) => (d2 === 0 ? B.prism_crystal : B.nightglass));
+
+  // Soaring faceted central crystal spire behind the altar chest (dz = -2, dy = 3..9)
+  set(ox, oy + 3, oz - 2, B.crystal_violet);
+  set(ox - 1, oy + 3, oz - 2, B.crystal_violet);
+  set(ox + 1, oy + 3, oz - 2, B.crystal_violet);
+  set(ox, oy + 4, oz - 2, B.lumenite_block);
+  set(ox - 1, oy + 4, oz - 2, B.prism_crystal);
+  set(ox + 1, oy + 4, oz - 2, B.prism_crystal);
+  set(ox, oy + 5, oz - 2, B.crystal_violet);
+  set(ox, oy + 6, oz - 2, B.prism_crystal);
+  set(ox, oy + 7, oz - 2, B.crystal_cyan);
+  set(ox, oy + 8, oz - 2, B.prism_crystal);
+  set(ox, oy + 9, oz - 2, B.crystal_violet);
+
+  // Resonance pylons, relic pedestal, and high-tier hollow chest
+  set(ox - 2, oy + 3, oz, B.resonance_pylon);
+  set(ox + 2, oy + 3, oz, B.resonance_pylon);
+  set(ox, oy + 2, oz + 3, B.relic_pedestal);
+  placeChest(set, addChest, ox, oy + 3, oz, LANDMARK_SPECS.crystal_sanctum.lootTable);
+}
+
+// ---- 11. Eclipse Monolith Ring (Highlands / Plains / Bloomvale rare, dim 0, 'sealed') -
+
+function buildEclipseMonolith(set: BlockSetter, addChest: ChestAdder, ox: number, oy: number, oz: number): void {
+  // Clear circular sanctuary sky volume above the Stonehenge ring
+  for (let dz = -10; dz <= 10; dz++) {
+    for (let dx = -10; dx <= 10; dx++) {
+      if (dx * dx + dz * dz > 110) continue;
+      for (let dy = 1; dy <= 13; dy++) set(ox + dx, oy + dy, oz + dz, 0);
+    }
+  }
+
+  // Deep circular deepstone foundation skirt (dy = -12..-1) for highlands & crags blending
+  for (let dy = -12; dy <= -1; dy++) {
+    fillDisc(set, ox, oy + dy, oz, 10, (dx, dz, d2) => (d2 >= 80 ? B.deepstone : B.stone_bricks));
+  }
+
+  // Outer raised obsidian-and-gilded monolith rim at dy = 0 (radius 10)
+  fillDisc(set, ox, oy, oz, 10, (dx, dz, d2) => {
+    if (d2 >= 85) return B.deepstone;
+    if (d2 >= 72) return ((dx + dz) & 1) === 0 ? B.gilded_bricks : B.nightglass;
+    if (d2 >= 36) return ((dx * 3 + dz * 5) & 3) === 0 ? B.nightglass : B.wardstone;
+    return 0; // carved open for sunken lunar bowl
+  });
+
+  // Stepped sunken lunar amphitheater bowl (dy = -1 outer step, dy = -2 inner eclipse floor)
+  for (let dz = -5; dz <= 5; dz++) {
+    for (let dx = -5; dx <= 5; dx++) {
+      const d2 = dx * dx + dz * dz;
+      if (d2 > 30) continue;
+      set(ox + dx, oy, oz + dz, 0);
+      if (d2 >= 18) {
+        set(ox + dx, oy - 1, oz + dz, ((dx + dz) & 1) === 0 ? B.gilded_bricks : B.wardstone);
+      } else {
+        set(ox + dx, oy - 1, oz + dz, 0);
+        // Sunken lunar eclipse crescent floor mosaic at dy = -2
+        const crescent = d2 >= 7 && d2 <= 14 && dx >= -1;
+        set(ox + dx, oy - 2, oz + dz, crescent ? B.gold_block : d2 <= 4 ? B.gilded_bricks : ((dx + dz) & 1) === 0 ? B.nightglass : B.deepstone);
+      }
+    }
+  }
+
+  // Four cardinal stepped stone descents bridging the outer rim into the sunken bowl
+  for (const [sx, sz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as [number, number][]) {
+    set(ox + sx * 6, oy, oz + sz * 6, B.gilded_bricks);
+    set(ox + sx * 5, oy - 1, oz + sz * 5, B.wardstone);
+    set(ox + sx * 4, oy - 1, oz + sz * 4, B.gilded_bricks);
+  }
+
+  // Stonehenge-like ring of 6 leaning obsidian-and-gold monoliths around radius 8.4
+  const crowns: [number, number, number][] = [];
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
+    const ca = Math.cos(a), sa = Math.sin(a);
+    const tx = -sa, tz = ca; // tangent for chunky 2-wide standing-stone face
+    const maxH = i % 2 === 0 ? 11 : 9;
+    for (let dy = 1; dy <= maxH; dy++) {
+      // Lean visibly inward as the monolith climbs
+      const r = 8.4 - (dy / maxH) * 2.1;
+      const px = ox + Math.round(ca * r), pz = oz + Math.round(sa * r);
+      const sx2 = ox + Math.round(ca * r + tx * 1.05), sz2 = oz + Math.round(sa * r + tz * 1.05);
+      const band = dy === 4 || dy === 8;
+      const blk = dy === maxH
+        ? B.gold_block
+        : dy === 6
+          ? (i % 2 === 0 ? B.crystal_violet : B.crystal_amber)
+          : band
+            ? B.gilded_bricks
+            : dy <= 2
+              ? B.deepstone
+              : B.nightglass;
+      set(px, oy + dy, pz, blk);
+      if (sx2 !== px || sz2 !== pz) {
+        set(sx2, oy + dy, sz2, band ? B.gold_block : dy >= maxH - 1 ? B.ash_glass : B.nightglass);
+      }
+    }
+    const topR = 8.4 - 2.1;
+    crowns.push([ox + Math.round(ca * topR), oy + maxH, oz + Math.round(sa * topR)]);
+  }
+
+  // Weathered trilithon lintel stones bridging paired monolith crowns
+  for (let pair = 0; pair < 3; pair++) {
+    const [x1, y1, z1] = crowns[pair * 2];
+    const [x2, y2, z2] = crowns[pair * 2 + 1];
+    const ly = Math.min(y1, y2) + 1;
+    for (let t = 0; t <= 4; t++) {
+      const lx = Math.round(x1 + ((x2 - x1) * t) / 4);
+      const lz = Math.round(z1 + ((z2 - z1) * t) / 4);
+      set(lx, ly, lz, t === 2 ? B.gold_block : B.gilded_bricks);
+    }
+  }
+
+  // Central sunken lunar brazier plinth, seam beacon, relic pedestals, and sealed vault chest
+  for (let dz = -1; dz <= 1; dz++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      set(ox + dx, oy - 1, oz + dz, dx === 0 && dz === 0 ? B.gold_block : B.nightglass);
+    }
+  }
+  set(ox, oy, oz + 1, B.hearth_brazier);
+  set(ox, oy, oz - 1, B.seam_beacon);
+  set(ox - 2, oy - 1, oz, B.relic_pedestal);
+  set(ox + 2, oy - 1, oz, B.relic_pedestal);
+  for (const sx of [-3, 3]) {
+    for (const sz of [-3, 3]) {
+      set(ox + sx, oy - 1, oz + sz, B.gilded_bricks);
+      set(ox + sx, oy, oz + sz, B.lantern);
+    }
+  }
+  placeChest(set, addChest, ox, oy, oz, LANDMARK_SPECS.eclipse_monolith.lootTable);
+}
+
+// ---- 12. Tempest Sky-Citadel (Skyrift / Shards, dim 2, loot 'air') ------------------
+
+function buildTempestCitadel(set: BlockSetter, addChest: ChestAdder, ox: number, oy: number, oz: number): void {
+  // Clear surrounding open sky volume
+  fillBox(set, ox - 10, oy - 5, oz - 10, ox + 10, oy + 14, oz + 10, 0);
+
+  // Tapered floating obsidian & storm-stone underside keel (dy = -5..-1)
+  for (let dy = -1; dy >= -4; dy--) {
+    const r = dy === -1 ? 6 : dy === -2 ? 5 : dy === -3 ? 3 : 2;
+    for (let dz = -r; dz <= r; dz++) {
+      for (let dx = -r; dx <= r; dx++) {
+        if (Math.abs(dx) + Math.abs(dz) > r * 2 - 1) continue;
+        const rim = Math.abs(dx) === r || Math.abs(dz) === r;
+        set(ox + dx, oy + dy, oz + dz, rim && dy === -1 ? B.gilded_bricks : (dx === 0 && dz === 0) ? B.storm_block : (Math.abs(dx) + Math.abs(dz)) % 2 === 0 ? B.nightglass : B.riftstone);
+      }
+    }
+  }
+  set(ox, oy - 5, oz, B.prism_crystal);
+
+  // Stepped obsidian-and-gilded bastion outer deck (dy = 0, [-6..6])
+  for (let dz = -6; dz <= 6; dz++) {
+    for (let dx = -6; dx <= 6; dx++) {
+      const edge = Math.abs(dx) === 6 || Math.abs(dz) === 6;
+      const diag = Math.abs(dx) === Math.abs(dz);
+      set(ox + dx, oy, oz + dz, edge ? B.gilded_bricks : diag ? B.storm_block : ((dx + dz) & 1) === 0 ? B.nightglass : B.riftstone);
+    }
+  }
+
+  // Raised inner sky-keep deck (dy = 1, [-4..4]) and central mythic vault dais (dy = 2, [-2..2])
+  for (let dz = -4; dz <= 4; dz++) {
+    for (let dx = -4; dx <= 4; dx++) {
+      const edge = Math.abs(dx) === 4 || Math.abs(dz) === 4;
+      set(ox + dx, oy + 1, oz + dz, edge ? B.gilded_bricks : (dx === 0 || dz === 0) ? B.storm_block : B.nightglass);
+    }
+  }
+  for (let dz = -2; dz <= 2; dz++) {
+    for (let dx = -2; dx <= 2; dx++) {
+      const corner = Math.abs(dx) === 2 && Math.abs(dz) === 2;
+      set(ox + dx, oy + 2, oz + dz, corner ? B.gold_block : (dx === 0 && dz === 0) ? B.storm_block : B.gilded_bricks);
+    }
+  }
+
+  // 4 soaring corner lightning spires at (+/-6, +/-6) rising to dy = 13
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      const px = ox + sx * 6, pz = oz + sz * 6;
+      // Buttressed base
+      set(px, oy + 1, pz, B.gilded_bricks);
+      set(px - sx, oy + 1, pz, B.nightglass);
+      set(px, oy + 1, pz - sz, B.nightglass);
+      set(px, oy + 2, pz, B.nightglass);
+      for (let dy = 3; dy <= 10; dy++) {
+        set(px, oy + dy, pz, dy % 3 === 0 ? B.storm_block : dy % 2 === 0 ? B.gilded_bricks : B.nightglass);
+      }
+      // Charged lightning-coil flare at dy = 8
+      set(px - sx, oy + 8, pz, B.crystal_cyan);
+      set(px, oy + 8, pz - sz, B.crystal_cyan);
+      // Lightning-rod spire finial (dy = 11..13)
+      set(px, oy + 11, pz, B.gold_block);
+      set(px, oy + 12, pz, B.storm_block);
+      set(px, oy + 13, pz, B.prism_crystal);
+    }
+  }
+
+  // 4 cardinal wind-arched bridgeways extending out to radius 10 with updraft pads
+  for (const [sx, sz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as [number, number][]) {
+    const px = -sz, pz = sx;
+    for (let dist = 7; dist <= 10; dist++) {
+      for (let side = -1; side <= 1; side++) {
+        const bx = ox + sx * dist + px * side, bz = oz + sz * dist + pz * side;
+        set(bx, oy, bz, side === 0 ? B.storm_block : B.gilded_bricks);
+        if (Math.abs(side) === 1 && dist <= 9) {
+          set(bx, oy + 1, bz, dist === 8 ? B.gilded_bricks : B.nightglass);
+        }
+      }
+    }
+    // Wind-arch soaring over each bridgeway at dist = 8 (dy = 2..5)
+    for (const side of [-1, 1]) {
+      const ax = ox + sx * 8 + px * side, az = oz + sz * 8 + pz * side;
+      set(ax, oy + 2, az, B.nightglass);
+      set(ax, oy + 3, az, B.storm_block);
+      set(ax, oy + 4, az, B.gilded_bricks);
+    }
+    set(ox + sx * 8, oy + 5, oz + sz * 8, B.prism_crystal);
+    set(ox + sx * 8, oy + 6, oz + sz * 8, B.lantern);
+    // Updraft wind-launcher pad at the bridgehead
+    set(ox + sx * 9, oy + 1, oz + sz * 9, B.updraft_pad);
+  }
+
+  // Central sky-vault pavilion arches (dy = 2..11) over the mythic chest
+  for (const sx of [-3, 3]) {
+    for (const sz of [-3, 3]) {
+      for (let dy = 2; dy <= 7; dy++) {
+        set(ox + sx, oy + dy, oz + sz, dy === 5 ? B.storm_block : dy % 2 === 0 ? B.gilded_bricks : B.nightglass);
+      }
+      set(ox + sx, oy + 8, oz + sz, B.gold_block);
+    }
+  }
+  // Crossed diagonal storm-arches meeting at the levitating storm crown
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      set(ox + sx * 2, oy + 8, oz + sz * 2, B.gilded_bricks);
+      set(ox + sx * 1, oy + 9, oz + sz * 1, B.storm_block);
+    }
+  }
+  set(ox, oy + 9, oz, B.lumenite_block);
+  set(ox, oy + 10, oz, B.prism_crystal);
+  set(ox, oy + 11, oz, B.crystal_cyan);
+
+  // Resonance pylons, relic pedestal, hearth brazier, and mythic sky-vault chest
+  set(ox - 2, oy + 3, oz, B.resonance_pylon);
+  set(ox + 2, oy + 3, oz, B.resonance_pylon);
+  set(ox, oy + 3, oz + 2, B.relic_pedestal);
+  set(ox, oy + 3, oz - 2, B.hearth_brazier);
+  placeChest(set, addChest, ox, oy + 3, oz, LANDMARK_SPECS.tempest_citadel.lootTable);
+}
+
 // ---- Public build entry point -------------------------------------------------------
 
 export function buildLandmark(
@@ -849,10 +1608,32 @@ export function buildLandmark(
     case 'mycelial_cathedral': buildMycelialCathedral(set, addChest, ox, oy, oz); break;
     case 'skyrift_astrolabe': buildSkyriftAstrolabe(set, addChest, ox, oy, oz); break;
     case 'seam_wayshrine': buildSeamWayshrine(set, addChest, ox, oy, oz); break;
+    case 'tide_temple': buildTideTemple(set, addChest, ox, oy, oz); break;
+    case 'cinder_foundry': buildCinderFoundry(set, addChest, ox, oy, oz); break;
+    case 'whispering_barrows': buildWhisperingBarrows(set, addChest, ox, oy, oz); break;
+    case 'crystal_sanctum': buildCrystalSanctum(set, addChest, ox, oy, oz); break;
+    case 'eclipse_monolith': buildEclipseMonolith(set, addChest, ox, oy, oz); break;
+    case 'tempest_citadel': buildTempestCitadel(set, addChest, ox, oy, oz); break;
   }
 }
 
+/** Alias for `/landmark <kind>` and external landmark builders. */
+export const buildLandmarkByKind = buildLandmark;
+
 // ---- Deterministic region placement & chunk stamping --------------------------------
+
+const hollowCrystalNoise = new Map<number, Simplex>();
+
+/** Pure mirror of HollowsGen's Crystal Caverns (`hollows_crystal`) biome predicate. */
+function isHollowsCrystal(seed: number, x: number, z: number): boolean {
+  let nB = hollowCrystalNoise.get(seed);
+  if (!nB) {
+    if (hollowCrystalNoise.size > 16) hollowCrystalNoise.clear();
+    nB = new Simplex(seed + 509);
+    hollowCrystalNoise.set(seed, nB);
+  }
+  return fbm2(nB, x / 180, z / 180, 2) > 0.22;
+}
 
 /** Cheap raw candidate draw for a landmark region (before structure/sibling clearance). */
 function rawLandmarkAt(
@@ -876,17 +1657,23 @@ function rawLandmarkAt(
       const sp = cl.spawn;
       if ((x - sp[0]) ** 2 + (z - sp[1]) ** 2 < LANDMARK_SPAWN_CLEAR * LANDMARK_SPAWN_CLEAR) return null;
       const h = cl.heightAt(x, z);
-      if (h < SEA + 1) return null;
+      if (spec.coastal) {
+        if (h < SEA - 8 || h > SEA + 4) return null;
+      } else {
+        if (h < SEA + 1 || h > 228) return null;
+      }
       if (spec.biomes && !spec.biomes.includes(cl.biomeAt(x, z))) return null;
       const r = Math.min(spec.radius, 8);
       const h1 = cl.heightAt(x + r, z), h2 = cl.heightAt(x - r, z), h3 = cl.heightAt(x, z + r), h4 = cl.heightAt(x, z - r);
       const lo = Math.min(h, h1, h2, h3, h4), hi = Math.max(h, h1, h2, h3, h4);
-      if (lo < SEA || (spec.maxSlope !== undefined && hi - lo > spec.maxSlope)) return null;
+      const minFloor = spec.coastal ? SEA - 11 : SEA;
+      if (lo < minFloor || (spec.maxSlope !== undefined && hi - lo > spec.maxSlope)) return null;
       y = Math.max(SEA + 1, h);
     } else {
       y = 100;
     }
   } else if (spec.dim === 1) {
+    if (spec.hollowsCrystal && !isHollowsCrystal(seed, x, z)) return null;
     y = 58 + Math.floor(hash01(rx, spec.salt + 3, rz, seed) * 34);
   } else {
     // Skyrift: hover cleanly above any nearby floating island layer so it never clips inside rock

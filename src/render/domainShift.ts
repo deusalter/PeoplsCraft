@@ -1,5 +1,5 @@
-// Sundered Moon (domainId = 1), Tempest Eye (domainId = 2) & Solar Crucible (domainId = 3)
-// Dimension Cutscene & Persistent Domain Skybox:
+// Sundered Moon (domainId = 1), Tempest Eye (domainId = 2), Solar Crucible (domainId = 3)
+// & Glacial Abyssal Spire (domainId = 4) Dimension Cutscene & Persistent Domain Skybox:
 // Domain 1: Splits a colossal 3D moon across the sky with a WuWa-inspired horizon cleave,
 //   shifting the world into a crimson-violet eclipse domain with orbiting astrolabe rings,
 //   an astral rift tear, 18 rising obsidian monoliths, and 72 rising astral embers.
@@ -9,6 +9,11 @@
 // Domain 3: Giant Crucible Titan hoists a 28-unit molten warhammer and SMASHES STRAIGHT INTO THE SUN,
 //   cracking it into 5 drifting blazing solar fragments around a dark volcanic eclipse-core with an
 //   intense golden corona ring, 6 towering molten obsidian forge-chains, and 14 rising ember monoliths.
+// Domain 4: Glacial Abyssal Spire (Nāga-Śīta — Frost-Reign Sovereign): Sculpted crystalline Frost Sovereign
+//   with 6 fanned dorsal wing-blades ascends before a giant Frozen Aurora Eclipse Crown, raises a colossal
+//   30-unit Glacial Halberd-Scythe overhead with a diamond star-glint, and cleaves the heavens at t = 2.25s,
+//   unleashing a persistent Frozen Crown Ring & Aurora Borealis Halo, 14 rising faceted crystalline Glacier
+//   Spire Monoliths, and 64 swirling frost-diamond sky shards.
 import * as THREE from 'three';
 import { clamp, hash01, lerp, smoothstep } from '../core/noise';
 import {
@@ -26,7 +31,7 @@ import {
 } from './bossRig';
 
 export type DomainPhase = 'idle' | 'cutscene' | 'active' | 'dissolving';
-export type DomainId = 1 | 2 | 3;
+export type DomainId = 1 | 2 | 3 | 4;
 
 export interface DomainAudio {
   play(name: string, vol?: number, pitch?: number): void;
@@ -114,6 +119,50 @@ const SOLAR_TITAN_ELEV = (26 * Math.PI) / 180;
 const SOLAR_FRAGMENT_COUNT = 5;
 const SOLAR_CHAIN_COUNT = 6;
 const SOLAR_MONOLITH_COUNT = 14;
+
+// Domain 4: Glacial Abyssal Spire — Nāga-Śīta (Frost-Reign Sovereign) constants
+// 5.4s colossal sculpted crystalline Frost Sovereign + 30-unit Glacial Halberd-Scythe sky-cleave
+const GLACIAL_CUTSCENE_DUR = 5.4;
+const GLACIAL_RISE_END = 1.40;
+const GLACIAL_GLINT_START = 1.65;
+const GLACIAL_GLINT_END = 2.22;
+const GLACIAL_CLEAVE_START = 1.98;
+const GLACIAL_IMPACT = 2.25;
+const GLACIAL_CLEAVE_END = 2.52;
+const GLACIAL_SIL_FADE_END = 3.76;
+const GLACIAL_CROWN_DIST = 200;
+const GLACIAL_CROWN_R = 40;
+const GLACIAL_CROWN_ELEV = (35 * Math.PI) / 180;
+const GLACIAL_SOVEREIGN_DIST = 92;
+const GLACIAL_SOVEREIGN_ELEV = (26 * Math.PI) / 180;
+const GLACIAL_SPIRE_COUNT = 14;
+const GLACIAL_SHARD_COUNT = 64;
+const GLACIAL_CROWN_SPIKE_COUNT = 12;
+
+interface GlacialSpireSpec {
+  group: THREE.Group;
+  crystalCap: THREE.Mesh;
+  angle: number;
+  radius: number;
+  baseY: number;
+  bobAmp: number;
+  bobFreq: number;
+  orbitSpeed: number;
+  spinSpeed: number;
+  phase: number;
+  riseDelay: number;
+}
+
+interface GlacialShardSpec {
+  angle: number;
+  radius: number;
+  yOff: number;
+  riseSpeed: number;
+  orbitSpeed: number;
+  scale: number;
+  spinSpeed: number;
+  phase: number;
+}
 
 interface SolarFragmentSpec {
   group: THREE.Group;
@@ -685,6 +734,23 @@ const SOLAR_SIL_PROPS: BossProportions = {
   capeSegLen: 0.78,
 };
 
+const FROST_SIL_PROPS: BossProportions = {
+  pelvisY: 1.74,
+  hipX: 0.21,
+  thighLen: 0.76,
+  shinLen: 0.76,
+  spineLen: 0.40,
+  chestLen: 0.82,
+  shoulderX: 0.64,
+  shoulderY: 0.68,
+  upperArmLen: 0.60,
+  forearmLen: 0.58,
+  neckY: 0.82,
+  capeY: 0.74,
+  capeZ: -0.26,
+  capeSegLen: 0.82,
+};
+
 /** Sculpted curved Vajra lightning halberd prong for the colossal 28-unit Tempest Eye cutscene weapon. */
 function buildTempestHalberdProngGeo(sideX: -1 | 1, length: number, spread: number, width: number, thickness: number): THREE.BufferGeometry {
   const segs = 16;
@@ -946,6 +1012,206 @@ function buildSolarFragmentGeo(radius: number, seed: number): THREE.BufferGeomet
   return geo;
 }
 
+/**
+ * Sweeping crystalline crescent blade for Nāga-Śīta's colossal 30-unit Glacial Halberd-Scythe.
+ * 4-point beveled crystal diamond cross-section with glacial-sapphire spine and bright frost-cyan cutting belly.
+ */
+function buildGlacialScytheBladeGeo(length: number, sweepX: number, maxWidth: number, thickness: number): THREE.BufferGeometry {
+  const segs = 20;
+  const ringVerts = 4;
+  const pos = new Float32Array((segs + 1) * ringVerts * 3);
+  const col = new Float32Array((segs + 1) * ringVerts * 3);
+  const idx: number[] = [];
+
+  for (let i = 0; i <= segs; i++) {
+    const u = i / segs;
+    // Curves upward then hooks dramatically outward like a frost-reaper scythe crescent
+    const cx = Math.pow(u, 0.88) * sweepX + Math.sin(u * Math.PI) * 1.45;
+    const cy = Math.sin(u * Math.PI * 0.72) * length - Math.pow(u, 2.3) * length * 0.62;
+    const wProfile = u < 0.45
+      ? lerp(0.52, 1.18, Math.sin((u / 0.45) * Math.PI * 0.5))
+      : Math.pow(Math.max(0, 1 - (u - 0.45) / 0.55), 0.72) * 1.18;
+    const w = maxWidth * wProfile;
+    const th = thickness * Math.pow(1 - u * 0.82, 0.62);
+
+    // Local tangent & outward normal in XY plane for crisp beveled scythe profile
+    const dx = sweepX * 0.88 * Math.pow(Math.max(u, 0.02), -0.12) + Math.cos(u * Math.PI) * Math.PI * 1.45;
+    const dy = Math.cos(u * Math.PI * 0.72) * Math.PI * 0.72 * length - 2.3 * Math.pow(Math.max(u, 0.01), 1.3) * length * 0.62;
+    const tLen = Math.hypot(dx, dy) || 1;
+    const nx = -dy / tLen;
+    const ny = dx / tLen;
+
+    const spineX = cx + nx * w * 0.36;
+    const spineY = cy + ny * w * 0.36;
+    const midX = cx - nx * w * 0.06;
+    const midY = cy - ny * w * 0.06;
+    const edgeX = cx - nx * w * 0.68;
+    const edgeY = cy - ny * w * 0.68;
+
+    const base = i * ringVerts;
+    // 0: deep abyssal glacial spine
+    pos[base * 3] = spineX; pos[base * 3 + 1] = spineY; pos[base * 3 + 2] = 0;
+    col[base * 3] = 0.06; col[base * 3 + 1] = 0.16; col[base * 3 + 2] = 0.34;
+    // 1: front faceted crystal ridge
+    pos[(base + 1) * 3] = midX; pos[(base + 1) * 3 + 1] = midY; pos[(base + 1) * 3 + 2] = th;
+    col[(base + 1) * 3] = 0.36 + u * 0.22; col[(base + 1) * 3 + 1] = 0.76 + u * 0.16; col[(base + 1) * 3 + 2] = 0.96;
+    // 2: razor frost-diamond inner cutting edge
+    pos[(base + 2) * 3] = edgeX; pos[(base + 2) * 3 + 1] = edgeY; pos[(base + 2) * 3 + 2] = 0;
+    col[(base + 2) * 3] = 0.65; col[(base + 2) * 3 + 1] = 0.94; col[(base + 2) * 3 + 2] = 1.0;
+    // 3: back faceted crystal ridge
+    pos[(base + 3) * 3] = midX; pos[(base + 3) * 3 + 1] = midY; pos[(base + 3) * 3 + 2] = -th;
+    col[(base + 3) * 3] = 0.14; col[(base + 3) * 3 + 1] = 0.38; col[(base + 3) * 3 + 2] = 0.64;
+
+    if (i < segs) {
+      const next = (i + 1) * ringVerts;
+      for (let k = 0; k < ringVerts; k++) {
+        const k2 = (k + 1) % ringVerts;
+        idx.push(base + k, base + k2, next + k, base + k2, next + k2, next + k);
+      }
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setIndex(idx);
+  return geo;
+}
+
+/** Razor-bright ice-cyan HDR cutting edge strip hugging the colossal Glacial Halberd-Scythe curve. */
+function buildGlacialScytheEdgeGeo(length: number, sweepX: number, maxWidth: number): THREE.BufferGeometry {
+  const segs = 20;
+  const pos = new Float32Array((segs + 1) * 2 * 3);
+  const col = new Float32Array((segs + 1) * 2 * 3);
+  const idx: number[] = [];
+
+  for (let i = 0; i <= segs; i++) {
+    const u = i / segs;
+    const cx = Math.pow(u, 0.88) * sweepX + Math.sin(u * Math.PI) * 1.45;
+    const cy = Math.sin(u * Math.PI * 0.72) * length - Math.pow(u, 2.3) * length * 0.62;
+    const wProfile = u < 0.45
+      ? lerp(0.52, 1.18, Math.sin((u / 0.45) * Math.PI * 0.5))
+      : Math.pow(Math.max(0, 1 - (u - 0.45) / 0.55), 0.72) * 1.18;
+    const w = maxWidth * wProfile;
+
+    const dx = sweepX * 0.88 * Math.pow(Math.max(u, 0.02), -0.12) + Math.cos(u * Math.PI) * Math.PI * 1.45;
+    const dy = Math.cos(u * Math.PI * 0.72) * Math.PI * 0.72 * length - 2.3 * Math.pow(Math.max(u, 0.01), 1.3) * length * 0.62;
+    const tLen = Math.hypot(dx, dy) || 1;
+    const nx = -dy / tLen;
+    const ny = dx / tLen;
+
+    const bright = 0.58 + 0.42 * Math.sin(u * Math.PI);
+    const i0 = i * 2, i1 = i0 + 1;
+    pos[i0 * 3] = cx - nx * w * 0.48; pos[i0 * 3 + 1] = cy - ny * w * 0.48; pos[i0 * 3 + 2] = 0.16;
+    pos[i1 * 3] = cx - nx * (w * 0.92 + (1 - u) * 0.28); pos[i1 * 3 + 1] = cy - ny * (w * 0.92 + (1 - u) * 0.28); pos[i1 * 3 + 2] = 0.16;
+    col[i0 * 3] = 0.35 * bright; col[i0 * 3 + 1] = 0.85 * bright; col[i0 * 3 + 2] = 1.0 * bright;
+    col[i1 * 3] = 0.92 * bright; col[i1 * 3 + 1] = 0.98 * bright; col[i1 * 3 + 2] = 1.0 * bright;
+    if (i < segs) idx.push(i0, i1, i0 + 2, i1, i1 + 2, i0 + 2);
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setIndex(idx);
+  return geo;
+}
+
+/**
+ * Undulating 3D Aurora Borealis Halo curtain ribbon orbiting the Frozen Aurora Eclipse Crown.
+ * Vertex colors shimmer across glacial teal, aurora cyan, and pale frost-violet without washing out.
+ */
+function buildAuroraRibbonGeo(radius: number, depth: number, waves: number, segs: number): THREE.BufferGeometry {
+  const pos = new Float32Array((segs + 1) * 2 * 3);
+  const col = new Float32Array((segs + 1) * 2 * 3);
+  const idx: number[] = [];
+
+  for (let i = 0; i <= segs; i++) {
+    const u = i / segs;
+    const a = u * Math.PI * 2;
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    const ripple = Math.sin(a * waves) * 4.5 + Math.cos(a * (waves * 2 - 1) + 0.7) * 2.2;
+    const rIn = radius + ripple * 0.55;
+    const rOut = radius + depth * 0.72 + ripple * 1.15;
+    const zWave = Math.cos(a * waves + 0.5) * depth * 0.42;
+
+    const i0 = i * 2;
+    const i1 = i0 + 1;
+    pos[i0 * 3] = ca * rIn;
+    pos[i0 * 3 + 1] = sa * rIn;
+    pos[i0 * 3 + 2] = zWave - depth * 0.35;
+
+    pos[i1 * 3] = ca * rOut;
+    pos[i1 * 3 + 1] = sa * rOut;
+    pos[i1 * 3 + 2] = zWave + depth * 0.45;
+
+    const shimmer = 0.55 + 0.45 * Math.sin(a * waves + 1.1);
+    // Inner luminous aurora-cyan/emerald edge
+    col[i0 * 3] = 0.22 + 0.24 * shimmer;
+    col[i0 * 3 + 1] = 0.82 + 0.16 * shimmer;
+    col[i0 * 3 + 2] = 0.96;
+    // Outer translucent frost-violet/cobalt mist wisp
+    col[i1 * 3] = 0.18 + 0.20 * (1 - shimmer);
+    col[i1 * 3 + 1] = 0.42 + 0.22 * shimmer;
+    col[i1 * 3 + 2] = 0.76;
+
+    if (i < segs) {
+      idx.push(i0, i1, i0 + 2, i1, i1 + 2, i0 + 2);
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setIndex(idx);
+  return geo;
+}
+
+/**
+ * Sculpted faceted crystalline dorsal wing-blade for Nāga-Śīta's 6 fanned frost-crystal wings.
+ * Built with buildLoftedArmorGeo (zero BoxGeometry) for crisp faceted diamond cross-sections.
+ */
+function buildFrostWingBladeGeo(length: number, width: number, thickness: number, base: RGB, rim: RGB): THREE.BufferGeometry {
+  return buildLoftedArmorGeo(
+    [
+      { y: 0, rx: width * 0.22, rz: thickness * 0.45 },
+      { y: length * 0.16, rx: width * 0.46, rz: thickness * 0.92, frontCrest: thickness * 0.42, backCrest: thickness * 0.32, sideFlare: 0.22 },
+      { y: length * 0.44, rx: width * 0.56, rz: thickness * 0.84, frontCrest: thickness * 0.48, backCrest: thickness * 0.30, sideFlare: 0.28 },
+      { y: length * 0.74, rx: width * 0.36, rz: thickness * 0.54, frontCrest: thickness * 0.30, sideFlare: 0.22 },
+      { y: length * 0.92, rx: width * 0.14, rz: thickness * 0.24, frontCrest: thickness * 0.14 },
+      { y: length, rx: 0.015, rz: 0.015 },
+    ],
+    6,
+    base,
+    rim,
+    { aoStrength: 0.20, metallicSpec: 0.38 },
+  );
+}
+
+/**
+ * Faceted asymmetrical crystalline Glacier Spire Monolith via lofted hexagonal crystal rings.
+ */
+function buildGlacialSpireGeo(height: number, baseR: number, seed: number): THREE.BufferGeometry {
+  const j1 = (hash01(1, 1, seed, 7) - 0.5) * 0.45;
+  const j2 = (hash01(2, 1, seed, 11) - 0.5) * 0.45;
+  const baseCol: RGB = [0.048, 0.125, 0.245];
+  const rimCol: RGB = [0.36, 0.86, 1.05];
+  return buildLoftedArmorGeo(
+    [
+      { y: -height * 0.50, rx: baseR * 0.55, rz: baseR * 0.52 },
+      { y: -height * 0.28, rx: baseR * 1.05, rz: baseR * 0.96, xOff: j1, frontCrest: baseR * 0.26, sideFlare: 0.16 },
+      { y: 0.0, rx: baseR * 0.88, rz: baseR * 0.82, zOff: j2, frontCrest: baseR * 0.22, backCrest: baseR * 0.18, sideFlare: 0.18 },
+      { y: height * 0.26, rx: baseR * 0.62, rz: baseR * 0.58, xOff: -j1 * 0.6, frontCrest: baseR * 0.16, sideFlare: 0.14 },
+      { y: height * 0.44, rx: baseR * 0.26, rz: baseR * 0.24, zOff: -j2 * 0.4 },
+      { y: height * 0.52, rx: 0.12, rz: 0.12 },
+    ],
+    6,
+    baseCol,
+    rimCol,
+    { aoStrength: 0.22, metallicSpec: 0.36 },
+  );
+}
+
 export class DomainShift {
   readonly root = new THREE.Group();
   phase: DomainPhase = 'idle';
@@ -1087,6 +1353,57 @@ export class DomainShift {
   private readonly sChainMagmaMat: THREE.MeshBasicMaterial;
   private readonly sMonolithMat: THREE.MeshBasicMaterial;
   private readonly sMonolithEmberMat: THREE.MeshBasicMaterial;
+
+  // Domain 4: Glacial Abyssal Spire — Nāga-Śīta (Frost-Reign Sovereign) scene graph
+  private readonly glacialRoot = new THREE.Group();
+  private readonly glacialPivot = new THREE.Group();
+  private readonly glacialCrownGroup = new THREE.Group();
+  private readonly glacialEclipseCore: THREE.Mesh;
+  private readonly glacialCrownRing = new THREE.Group();
+  private readonly glacialCrownOuterRing = new THREE.Group();
+  private readonly glacialAuroraHalo: THREE.Mesh;
+  private readonly glacialAuroraInner: THREE.Mesh;
+  private readonly glacialShockA: THREE.Mesh;
+  private readonly glacialShockB: THREE.Mesh;
+  private readonly glacialFractureGroup = new THREE.Group();
+  private readonly glacialCutsceneRoot = new THREE.Group();
+  private readonly glacialSovereignGroup = new THREE.Group();
+  private readonly frostSkel: BossSkeleton;
+  private readonly frostPose: BossPoseTarget = createNeutralPose();
+  private readonly glacialWingBlades: THREE.Group[] = [];
+  private readonly glacialWeaponPivot = new THREE.Group();
+  private readonly glacialWeaponGroup = new THREE.Group();
+  private readonly glacialWeaponRing: THREE.Mesh;
+  private readonly glacialGlintGroup = new THREE.Group();
+  private readonly glacialCleaveArc: THREE.Mesh;
+  private readonly glacialSpireRoot = new THREE.Group();
+  private readonly glacialSpires: GlacialSpireSpec[] = [];
+  private readonly glacialShardMesh: THREE.InstancedMesh;
+  private readonly glacialShards: GlacialShardSpec[] = [];
+
+  // Domain 4 animated materials (all HDR strictly clamped <= 2.2)
+  private readonly gEclipseCoreMat: THREE.MeshBasicMaterial;
+  private readonly gCrownRingMat: THREE.MeshBasicMaterial;
+  private readonly gCrownOuterMat: THREE.MeshBasicMaterial;
+  private readonly gAuroraMat: THREE.MeshBasicMaterial;
+  private readonly gShockAMat: THREE.MeshBasicMaterial;
+  private readonly gShockBMat: THREE.MeshBasicMaterial;
+  private readonly gFractureMat: THREE.MeshBasicMaterial;
+  private readonly gArmorMat: THREE.MeshBasicMaterial;
+  private readonly gTrimMat: THREE.MeshBasicMaterial;
+  private readonly gCloakMat: THREE.MeshBasicMaterial;
+  private readonly gWingMat: THREE.MeshBasicMaterial;
+  private readonly gVisorMat: THREE.MeshBasicMaterial;
+  private readonly gCoreGlowMat: THREE.MeshBasicMaterial;
+  private readonly gWeaponShaftMat: THREE.MeshBasicMaterial;
+  private readonly gWeaponBladeMat: THREE.MeshBasicMaterial;
+  private readonly gWeaponEdgeMat: THREE.MeshBasicMaterial;
+  private readonly gWeaponSilverMat: THREE.MeshBasicMaterial;
+  private readonly gGlintMat: THREE.MeshBasicMaterial;
+  private readonly gCleaveArcMat: THREE.MeshBasicMaterial;
+  private readonly gSpireMat: THREE.MeshBasicMaterial;
+  private readonly gSpireGlowMat: THREE.MeshBasicMaterial;
+  private readonly gShardMat: THREE.MeshBasicMaterial;
 
   private _domainId: DomainId = 1;
 
@@ -2636,11 +2953,535 @@ export class DomainShift {
     this.solarRoot.visible = false;
     this.root.add(this.solarRoot);
 
+    // =========================================================================
+    // DOMAIN 4: GLACIAL ABYSSAL SPIRE — NĀGA-ŚĪTA (FROST-REIGN SOVEREIGN)
+    //           (Sculpted Crystalline Frost Sovereign w/ 6 Fanned Dorsal Wing-Blades
+    //           + 30-unit Glacial Halberd-Scythe + Frozen Aurora Eclipse Crown
+    //           + 14 Rising Faceted Glacier Spire Monoliths + 64 Frost-Diamond Sky Shards)
+    // =========================================================================
+    this.glacialRoot.name = 'glacialRoot';
+    this.glacialCrownGroup.name = 'glacialCrownGroup';
+    this.glacialSovereignGroup.name = 'glacialSovereignGroup';
+    this.glacialWeaponGroup.name = 'glacialWeaponGroup';
+    this.glacialSpireRoot.name = 'glacialSpireRoot';
+
+    this.gEclipseCoreMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.98 }));
+    this.gEclipseCoreMat.color.setRGB(0.012, 0.024, 0.058);
+
+    this.gCrownRingMat = trackMat(new THREE.MeshBasicMaterial({
+      toneMapped: false, transparent: true, opacity: 0.94, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+    }));
+    this.gCrownRingMat.color.setRGB(0.46, 1.66, 2.15);
+
+    this.gCrownOuterMat = trackMat(new THREE.MeshBasicMaterial({
+      toneMapped: false, transparent: true, opacity: 0.86, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+    }));
+    this.gCrownOuterMat.color.setRGB(0.32, 1.38, 1.98);
+
+    this.gAuroraMat = trackMat(new THREE.MeshBasicMaterial({
+      vertexColors: true, toneMapped: false, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+    }));
+    this.gAuroraMat.color.setRGB(0.44, 1.72, 2.12);
+
+    this.gShockAMat = trackMat(new THREE.MeshBasicMaterial({
+      toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+    }));
+    this.gShockAMat.color.setRGB(0.56, 1.84, 2.18);
+
+    this.gShockBMat = trackMat(new THREE.MeshBasicMaterial({
+      toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+    }));
+    this.gShockBMat.color.setRGB(0.30, 1.42, 2.08);
+
+    this.gFractureMat = trackMat(new THREE.MeshBasicMaterial({
+      vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+    }));
+    this.gFractureMat.color.setRGB(0.62, 1.88, 2.18);
+
+    this.gArmorMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0.98 }));
+    this.gTrimMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0.98 }));
+    this.gCloakMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0.94, side: THREE.DoubleSide }));
+    this.gWingMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0.95 }));
+
+    this.gVisorMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1, side: THREE.DoubleSide }));
+    this.gVisorMat.color.setRGB(0.62, 1.86, 2.18);
+
+    this.gCoreGlowMat = trackMat(new THREE.MeshBasicMaterial({
+      toneMapped: false, transparent: true, opacity: 0.94, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+    }));
+    this.gCoreGlowMat.color.setRGB(0.45, 1.72, 2.15);
+
+    this.gWeaponShaftMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1 }));
+    this.gWeaponShaftMat.color.setRGB(0.028, 0.062, 0.135);
+
+    this.gWeaponBladeMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 1, side: THREE.DoubleSide }));
+    this.gWeaponEdgeMat = trackMat(new THREE.MeshBasicMaterial({
+      vertexColors: true, toneMapped: false, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+    }));
+    this.gWeaponEdgeMat.color.setRGB(0.48, 1.76, 2.15);
+
+    this.gWeaponSilverMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1 }));
+    this.gWeaponSilverMat.color.setRGB(0.66, 0.84, 1.04);
+
+    this.gGlintMat = trackMat(new THREE.MeshBasicMaterial({
+      vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+    }));
+    this.gGlintMat.color.setRGB(0.70, 1.92, 2.18);
+
+    this.gCleaveArcMat = trackMat(new THREE.MeshBasicMaterial({
+      vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+    }));
+    this.gCleaveArcMat.color.setRGB(0.54, 1.82, 2.18);
+
+    this.gSpireMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0.95 }));
+    this.gSpireGlowMat = trackMat(new THREE.MeshBasicMaterial({
+      toneMapped: false, transparent: true, opacity: 0.90, blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    this.gSpireGlowMat.color.setRGB(0.40, 1.62, 2.12);
+
+    this.gShardMat = trackMat(new THREE.MeshBasicMaterial({
+      toneMapped: false, transparent: true, opacity: 0.94, blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    this.gShardMat.color.setRGB(1, 1, 1);
+
+    // ---- 4A. Overhead Giant Frozen Aurora Eclipse Crown & Aurora Borealis Halo ----
+    this.glacialCrownGroup.position.set(
+      0,
+      Math.sin(GLACIAL_CROWN_ELEV) * GLACIAL_CROWN_DIST,
+      -Math.cos(GLACIAL_CROWN_ELEV) * GLACIAL_CROWN_DIST,
+    );
+    this.glacialCrownGroup.rotation.set(GLACIAL_CROWN_ELEV, 0, 0, 'XYZ');
+
+    const gCoreGeo = trackGeo(new THREE.SphereGeometry(GLACIAL_CROWN_R * 0.68, 22, 16));
+    this.glacialEclipseCore = new THREE.Mesh(gCoreGeo, this.gEclipseCoreMat);
+    this.glacialCrownGroup.add(this.glacialEclipseCore);
+
+    // Sculpted Crystalline Frozen Crown Ring + 12 Radiating Ice Diadem Spikes
+    const gCrownRingGeo = trackGeo(new THREE.TorusGeometry(GLACIAL_CROWN_R * 0.96, 2.15, 8, 56));
+    this.glacialCrownRing.add(new THREE.Mesh(gCrownRingGeo, this.gCrownRingMat));
+    const gCrownSpikeGeo = trackGeo(new THREE.ConeGeometry(2.6, 15.5, 5));
+    const gCrownSpikeSmallGeo = trackGeo(new THREE.ConeGeometry(1.75, 9.5, 5));
+    for (let i = 0; i < GLACIAL_CROWN_SPIKE_COUNT; i++) {
+      const a = (i / GLACIAL_CROWN_SPIKE_COUNT) * Math.PI * 2;
+      const major = i % 2 === 0;
+      const spike = new THREE.Mesh(major ? gCrownSpikeGeo : gCrownSpikeSmallGeo, this.gCrownRingMat);
+      const rSp = GLACIAL_CROWN_R * 0.96 + (major ? 7.2 : 4.4);
+      spike.position.set(Math.cos(a) * rSp, Math.sin(a) * rSp, 0);
+      spike.rotation.z = a - Math.PI * 0.5;
+      this.glacialCrownRing.add(spike);
+    }
+    this.glacialCrownGroup.add(this.glacialCrownRing);
+
+    // Counter-rotating Outer Crystalline Rune Ring with 12 Diamond Nodes
+    const gOuterRingGeo = trackGeo(new THREE.TorusGeometry(GLACIAL_CROWN_R * 1.46, 0.95, 6, 56));
+    const gOuterNodeGeo = trackGeo(new THREE.OctahedronGeometry(2.8, 0));
+    this.glacialCrownOuterRing.add(new THREE.Mesh(gOuterRingGeo, this.gCrownOuterMat));
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const node = new THREE.Mesh(gOuterNodeGeo, this.gCrownRingMat);
+      node.position.set(Math.cos(a) * GLACIAL_CROWN_R * 1.46, Math.sin(a) * GLACIAL_CROWN_R * 1.46, 0);
+      node.scale.set(0.75, 1.45, 0.75);
+      node.rotation.z = a + Math.PI * 0.5;
+      this.glacialCrownOuterRing.add(node);
+    }
+    this.glacialCrownGroup.add(this.glacialCrownOuterRing);
+
+    // Undulating Dual-Layer Aurora Borealis Halo Curtains
+    const gAuroraOuterGeo = trackGeo(buildAuroraRibbonGeo(GLACIAL_CROWN_R * 1.68, 28, 6, 64));
+    const gAuroraInnerGeo = trackGeo(buildAuroraRibbonGeo(GLACIAL_CROWN_R * 1.18, 18, 5, 48));
+    this.glacialAuroraHalo = new THREE.Mesh(gAuroraOuterGeo, this.gAuroraMat);
+    this.glacialAuroraHalo.position.z = -14;
+    this.glacialAuroraInner = new THREE.Mesh(gAuroraInnerGeo, this.gAuroraMat);
+    this.glacialAuroraInner.position.z = -8;
+    this.glacialCrownGroup.add(this.glacialAuroraHalo, this.glacialAuroraInner);
+
+    // Sky-shattering Glacial Shockwave Rings & 6 Frost-Fracture Rays on impact (t = 2.25s)
+    const gShockAGeo = trackGeo(new THREE.RingGeometry(0.84, 1.0, 56));
+    const gShockBGeo = trackGeo(new THREE.RingGeometry(0.88, 1.0, 56));
+    this.glacialShockA = new THREE.Mesh(gShockAGeo, this.gShockAMat);
+    this.glacialShockA.position.z = 16;
+    this.glacialShockA.visible = false;
+    this.glacialShockB = new THREE.Mesh(gShockBGeo, this.gShockBMat);
+    this.glacialShockB.position.z = 12;
+    this.glacialShockB.rotation.set(0.26, -0.22, 0);
+    this.glacialShockB.visible = false;
+
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + 0.18;
+      const fracGeo = trackGeo(buildJaggedBoltGeo(122, 2.9, 6.2, 12, 971 + i * 29));
+      const ray = new THREE.Mesh(fracGeo, this.gFractureMat);
+      ray.position.set(Math.cos(a) * 50, Math.sin(a) * 50, 14);
+      ray.rotation.z = a - Math.PI * 0.5;
+      this.glacialFractureGroup.add(ray);
+    }
+    this.glacialFractureGroup.visible = false;
+    this.glacialCrownGroup.add(this.glacialShockA, this.glacialShockB, this.glacialFractureGroup);
+
+    // ---- 4B. Colossal Sculpted Crystalline Frost Sovereign (Nāga-Śīta) + 30-unit Glacial Halberd-Scythe ----
+    this.glacialCutsceneRoot.position.set(
+      0,
+      Math.sin(GLACIAL_SOVEREIGN_ELEV) * GLACIAL_SOVEREIGN_DIST,
+      -Math.cos(GLACIAL_SOVEREIGN_ELEV) * GLACIAL_SOVEREIGN_DIST,
+    );
+    this.glacialCutsceneRoot.rotation.set(GLACIAL_SOVEREIGN_ELEV * 0.72, 0, 0, 'XYZ');
+
+    // Deep abyssal glacier armor + diamond frost-silver trim + aurora-cyan rim shading (ZERO BoxGeometry!)
+    const fBase: RGB = [0.058, 0.118, 0.235];
+    const fDark: RGB = [0.024, 0.052, 0.125];
+    const fCrystal: RGB = [0.52, 0.80, 0.98];
+    const fRim: RGB = [0.34, 0.88, 1.05];
+    const fCrystalRim: RGB = [0.72, 0.96, 1.12];
+    const fCloakBase: RGB = [0.018, 0.044, 0.105];
+    const fCloakTrim: RGB = [0.34, 0.92, 1.12];
+
+    this.frostSkel = createBossSkeleton(FROST_SIL_PROPS);
+    this.frostSkel.rig.name = 'frostSkelRig';
+    const frostRigMount = new THREE.Group();
+    frostRigMount.position.set(0, -11.2, 0);
+    frostRigMount.scale.setScalar(7.1);
+    frostRigMount.add(this.frostSkel.rig);
+
+    // Sculpted pelvis, crystalline frost girdle & layered armored hip tassets
+    const fPelvisGeo = trackGeo(buildLoftedArmorGeo(
+      [
+        { y: -0.15, rx: 0.18, rz: 0.15, frontCrest: 0.05 },
+        { y: -0.04, rx: 0.28, rz: 0.22, frontCrest: 0.08, backCrest: 0.04 },
+        { y: 0.07, rx: 0.34, rz: 0.25, frontCrest: 0.09, sideFlare: 0.16 },
+        { y: 0.15, rx: 0.29, rz: 0.22, frontCrest: 0.05 },
+      ],
+      8, fDark, fRim,
+    ));
+    const fBeltGeo = trackGeo(buildLoftedArmorGeo(
+      [
+        { y: 0.02, rx: 0.36, rz: 0.27, frontCrest: 0.10, sideFlare: 0.15 },
+        { y: 0.09, rx: 0.38, rz: 0.28, frontCrest: 0.13, sideFlare: 0.18 },
+        { y: 0.15, rx: 0.33, rz: 0.24, frontCrest: 0.07 },
+      ],
+      8, fCrystal, fCrystalRim, { metallicSpec: 0.40 },
+    ));
+    this.frostSkel.pelvis.add(
+      new THREE.Mesh(fPelvisGeo, this.gArmorMat),
+      new THREE.Mesh(fBeltGeo, this.gTrimMat),
+    );
+
+    const fTassetGeo = trackGeo(buildCurvedPlateGeo(0.46, 0.74, 0.16, 0.046, fBase, fRim, {
+      taperBot: 0.50, flareOut: 0.28, notchBot: 0.18,
+    }));
+    for (const sign of [1, -1] as const) {
+      const holder = new THREE.Group();
+      holder.rotation.y = sign * Math.PI * 0.5;
+      holder.add(new THREE.Mesh(fTassetGeo, this.gArmorMat));
+      (sign > 0 ? this.frostSkel.tassetL : this.frostSkel.tassetR).add(holder);
+    }
+    const fFrontTabardGeo = trackGeo(buildClothSegmentGeo(0.28, 0.38, 0.88, fCloakBase, fCloakTrim, {
+      tattered: true, pleatDepth: 0.036, hemGlow: true,
+    }));
+    const fFrontTabard = new THREE.Mesh(fFrontTabardGeo, this.gCloakMat);
+    fFrontTabard.position.set(0, -0.02, 0.05);
+    this.frostSkel.tassetFront.add(fFrontTabard);
+
+    // Sculpted serpentine waist & V-tapered crystalline cuirass + glowing frost-diamond heart core + high frost gorget
+    const fWaistGeo = trackGeo(buildLoftedArmorGeo(
+      [
+        { y: -0.02, rx: 0.27, rz: 0.21, frontCrest: 0.05, backCrest: 0.04 },
+        { y: 0.14, rx: 0.24, rz: 0.19, frontCrest: 0.06, backCrest: 0.05 },
+        { y: 0.28, rx: 0.29, rz: 0.22, frontCrest: 0.08, backCrest: 0.06 },
+        { y: 0.42, rx: 0.35, rz: 0.25, frontCrest: 0.09, backCrest: 0.06 },
+      ],
+      8, fDark, fRim,
+    ));
+    this.frostSkel.spine.add(new THREE.Mesh(fWaistGeo, this.gArmorMat));
+
+    const fChestGeo = trackGeo(buildLoftedArmorGeo(
+      [
+        { y: -0.04, rx: 0.33, rz: 0.24, frontCrest: 0.08, backCrest: 0.06 },
+        { y: 0.18, rx: 0.45, rz: 0.29, zOff: 0.02, frontCrest: 0.13, backCrest: 0.08, sideFlare: 0.14 },
+        { y: 0.44, rx: 0.59, rz: 0.33, zOff: 0.04, frontCrest: 0.16, backCrest: 0.10, sideFlare: 0.22 },
+        { y: 0.66, rx: 0.62, rz: 0.31, zOff: 0.02, frontCrest: 0.13, backCrest: 0.09, sideFlare: 0.24 },
+        { y: 0.80, rx: 0.35, rz: 0.23, zOff: 0.0 },
+      ],
+      8, fBase, fRim, { aoStrength: 0.24, metallicSpec: 0.36 },
+    ));
+    const fGorgetGeo = trackGeo(buildCurvedPlateGeo(0.58, 0.30, 0.19, 0.046, fCrystal, fCrystalRim, {
+      taperBot: 0.70, flareOut: 0.18, notchBot: 0.10,
+    }));
+    const fGorget = new THREE.Mesh(fGorgetGeo, this.gTrimMat);
+    fGorget.position.set(0, 0.82, 0.16);
+    fGorget.rotation.x = -0.24;
+    const fHeartCore = new THREE.Mesh(trackGeo(new THREE.OctahedronGeometry(0.18, 0)), this.gCoreGlowMat);
+    fHeartCore.position.set(0, 0.48, 0.43);
+    fHeartCore.scale.set(0.85, 1.55, 0.45);
+    this.frostSkel.chest.add(new THREE.Mesh(fChestGeo, this.gArmorMat), fGorget, fHeartCore);
+
+    // Layered Crystalline Pauldrons + Swept Ice-Spire Shoulder Crests
+    const fPaulGeo = trackGeo(buildCurvedPlateGeo(0.64, 0.52, 0.24, 0.052, fBase, fRim, {
+      taperBot: 0.60, flareOut: 0.32, notchBot: 0.14,
+    }));
+    const fPaulTrimGeo = trackGeo(buildCurvedPlateGeo(0.68, 0.24, 0.26, 0.048, fCrystal, fCrystalRim, {
+      taperBot: 0.82, flareOut: 0.24, notchBot: 0.08,
+    }));
+    const fPaulCrystalGeo = trackGeo(buildCurvedHornGeo(0.62, 0.075, 0.26, 0.14, -0.08, 7, 5, fCrystal, fCrystalRim));
+    for (const sign of [1, -1] as const) {
+      const pGrp = sign > 0 ? this.frostSkel.pauldronL : this.frostSkel.pauldronR;
+      const shell = new THREE.Group();
+      shell.rotation.y = sign * Math.PI * 0.5;
+      shell.add(new THREE.Mesh(fPaulGeo, this.gArmorMat));
+      const trim = new THREE.Mesh(fPaulTrimGeo, this.gTrimMat);
+      trim.position.set(0, 0.04, 0.02);
+      shell.add(trim);
+      pGrp.add(shell);
+      const crest = new THREE.Mesh(fPaulCrystalGeo, this.gTrimMat);
+      crest.position.set(sign * 0.22, 0.10, 0);
+      crest.scale.x = sign;
+      pGrp.add(crest);
+    }
+
+    // Sculpted Nāga-Śīta Sovereign Ice-Crown Greathelm + Angled Ice-Cyan V-Visor + 3 Swept Frost Crown Horns
+    const fHelmGeo = trackGeo(buildLoftedArmorGeo(
+      [
+        { y: -0.06, rx: 0.20, rz: 0.21, frontCrest: 0.06 },
+        { y: 0.12, rx: 0.26, rz: 0.28, zOff: 0.02, frontCrest: 0.14, backCrest: 0.06 },
+        { y: 0.32, rx: 0.28, rz: 0.30, zOff: 0.01, frontCrest: 0.15, backCrest: 0.10, sideFlare: 0.12 },
+        { y: 0.52, rx: 0.22, rz: 0.25, zOff: -0.02, frontCrest: 0.10, backCrest: 0.16 },
+        { y: 0.68, rx: 0.08, rz: 0.12, zOff: -0.06, frontCrest: 0.06, backCrest: 0.14 },
+      ],
+      8, fBase, fRim, { aoStrength: 0.22, metallicSpec: 0.38 },
+    ));
+    const fVisorGeo = trackGeo(buildCutsceneVisorVGeo(0.27, 0.064, 0.060, 0.055));
+    const fVisor = new THREE.Mesh(fVisorGeo, this.gVisorMat);
+    fVisor.position.set(0, 0.24, 0.38);
+
+    const fCrownSpireGeo = trackGeo(buildCurvedHornGeo(0.88, 0.072, 0.0, 0.12, -0.10, 7, 5, fCrystal, fCrystalRim));
+    const fHornGeo = trackGeo(buildCurvedHornGeo(1.06, 0.085, 0.42, 0.24, -0.16, 8, 6, fCrystal, fCrystalRim));
+    const fCrownSpire = new THREE.Mesh(fCrownSpireGeo, this.gTrimMat);
+    fCrownSpire.position.set(0, 0.56, 0.08);
+    const fHornL = new THREE.Mesh(fHornGeo, this.gTrimMat);
+    fHornL.position.set(0.20, 0.40, 0.04);
+    const fHornR = new THREE.Mesh(fHornGeo, this.gTrimMat);
+    fHornR.position.set(-0.20, 0.40, 0.04);
+    fHornR.scale.x = -1;
+    this.frostSkel.head.add(new THREE.Mesh(fHelmGeo, this.gArmorMat), fVisor, fCrownSpire, fHornL, fHornR);
+
+    // 6 Fanned Dorsal Crystalline Wing-Blades (3 tiers per side mounted on frostSkel.backMount)
+    const wingBladeSpecs = [
+      { len: 2.35, wid: 0.38, th: 0.10, yOff: 0.32, baseZRot: 0.58, baseYRot: 0.28 },
+      { len: 2.05, wid: 0.34, th: 0.09, yOff: 0.12, baseZRot: 1.06, baseYRot: 0.36 },
+      { len: 1.65, wid: 0.28, th: 0.08, yOff: -0.08, baseZRot: 1.54, baseYRot: 0.42 },
+    ];
+    for (let tier = 0; tier < wingBladeSpecs.length; tier++) {
+      const ws = wingBladeSpecs[tier];
+      const bladeGeo = trackGeo(buildFrostWingBladeGeo(ws.len, ws.wid, ws.th, fCrystal, fCrystalRim));
+      const spineGeo = trackGeo(new THREE.ConeGeometry(ws.wid * 0.14, ws.len * 0.86, 4));
+      for (const sign of [1, -1] as const) {
+        const wingPivot = new THREE.Group();
+        wingPivot.name = `frostWingBlade_${sign > 0 ? 'L' : 'R'}_${tier}`;
+        wingPivot.position.set(sign * 0.26, ws.yOff, -0.14 - tier * 0.05);
+        wingPivot.rotation.set(-0.18, sign * ws.baseYRot, -sign * ws.baseZRot);
+        wingPivot.add(new THREE.Mesh(bladeGeo, this.gWingMat));
+        const glowSpine = new THREE.Mesh(spineGeo, this.gCoreGlowMat);
+        glowSpine.position.set(0, ws.len * 0.46, 0.04);
+        wingPivot.add(glowSpine);
+        this.frostSkel.backMount.add(wingPivot);
+        this.glacialWingBlades.push(wingPivot);
+      }
+    }
+
+    // 3-segment velocity-whipped tattered glacial sovereign cape
+    const fCape1Geo = trackGeo(buildClothSegmentGeo(1.30, 1.72, FROST_SIL_PROPS.capeSegLen, fCloakBase, fCloakTrim, {
+      tattered: false, pleatDepth: 0.065, hemGlow: false,
+    }));
+    const fCape2Geo = trackGeo(buildClothSegmentGeo(1.70, 2.24, FROST_SIL_PROPS.capeSegLen, fCloakBase, fCloakTrim, {
+      tattered: false, pleatDepth: 0.080, hemGlow: false,
+    }));
+    const fCape3Geo = trackGeo(buildClothSegmentGeo(2.20, 2.88, FROST_SIL_PROPS.capeSegLen * 1.18, fCloakBase, fCloakTrim, {
+      tattered: true, pleatDepth: 0.095, hemGlow: true,
+    }));
+    this.frostSkel.cape1.add(new THREE.Mesh(fCape1Geo, this.gCloakMat));
+    this.frostSkel.cape2.add(new THREE.Mesh(fCape2Geo, this.gCloakMat));
+    this.frostSkel.cape3.add(new THREE.Mesh(fCape3Geo, this.gCloakMat));
+
+    // Articulated sculpted crystalline arms & legs
+    populateCutsceneLimbs(
+      this.frostSkel, trackGeo, this.gArmorMat, this.gTrimMat,
+      fBase, fDark, fCrystal, fRim, fCrystalRim, 1.02,
+    );
+
+    this.glacialSovereignGroup.add(frostRigMount);
+    this.glacialSovereignGroup.position.set(0, -9.2, -7.6);
+
+    // Colossal 30-unit Crystalline Glacial Halberd-Scythe (`glacialWeaponGroup`)
+    // Butt crystal spike (-8.5..-6.5) + faceted shaft (-6.5..+14.5) + crystal collar (+14.5) + top lance (+14.5..+21.5) = 30.0 units!
+    const gShaftGeo = trackGeo(new THREE.CylinderGeometry(0.42, 0.52, 21.0, 6));
+    const gButtGeo = trackGeo(new THREE.ConeGeometry(0.88, 2.0, 6));
+    const gBandGeo = trackGeo(new THREE.TorusGeometry(0.60, 0.12, 6, 14));
+    const gCollarGeo = trackGeo(new THREE.OctahedronGeometry(1.65, 0));
+    const gWeaponRingGeo = trackGeo(new THREE.TorusGeometry(2.85, 0.25, 6, 28));
+    const gTopLanceGeo = trackGeo(new THREE.ConeGeometry(0.95, 7.0, 6));
+    const gScytheBladeGeo = trackGeo(buildGlacialScytheBladeGeo(9.2, 11.4, 2.55, 0.56));
+    const gScytheEdgeGeo = trackGeo(buildGlacialScytheEdgeGeo(9.2, 11.4, 2.55));
+    const gBackPickGeo = trackGeo(buildCurvedHornGeo(5.6, 0.72, -3.4, 0.8, 0, 7, 5, fCrystal, fCrystalRim));
+
+    const gShaft = new THREE.Mesh(gShaftGeo, this.gWeaponShaftMat);
+    gShaft.position.set(0, 4.0, 0);
+    this.glacialWeaponGroup.add(gShaft);
+
+    for (let i = 0; i < 5; i++) {
+      const band = new THREE.Mesh(gBandGeo, this.gWeaponSilverMat);
+      band.position.set(0, -4.5 + i * 4.4, 0);
+      band.rotation.x = Math.PI * 0.5;
+      this.glacialWeaponGroup.add(band);
+    }
+
+    const gButt = new THREE.Mesh(gButtGeo, this.gWeaponSilverMat);
+    gButt.position.set(0, -7.5, 0);
+    gButt.rotation.x = Math.PI;
+    const gCollar = new THREE.Mesh(gCollarGeo, this.gWeaponSilverMat);
+    gCollar.position.set(0, 14.5, 0);
+    this.glacialWeaponRing = new THREE.Mesh(gWeaponRingGeo, this.gCoreGlowMat);
+    this.glacialWeaponRing.position.set(0, 14.5, 0);
+    const gTopLance = new THREE.Mesh(gTopLanceGeo, this.gCoreGlowMat);
+    gTopLance.position.set(0, 18.0, 0);
+
+    const gScytheBlade = new THREE.Mesh(gScytheBladeGeo, this.gWeaponBladeMat);
+    gScytheBlade.position.set(0.3, 13.8, 0);
+    const gScytheEdge = new THREE.Mesh(gScytheEdgeGeo, this.gWeaponEdgeMat);
+    gScytheEdge.position.set(0.3, 13.8, 0);
+    const gBackPick = new THREE.Mesh(gBackPickGeo, this.gTrimMat);
+    gBackPick.position.set(-0.4, 14.2, 0);
+    gBackPick.rotation.z = 0.72;
+
+    // Crisp 4-point Diamond Star-Glint at the Halberd-Scythe collar
+    const gGlintH = new THREE.Mesh(trackGeo(buildDiamondBeamGeo(30, 2.3)), this.gGlintMat);
+    const gGlintV = new THREE.Mesh(trackGeo(buildDiamondBeamGeo(26, 2.0)), this.gGlintMat);
+    gGlintV.rotation.z = Math.PI * 0.5;
+    const gGlintCore = new THREE.Mesh(trackGeo(new THREE.OctahedronGeometry(1.85, 0)), this.gGlintMat);
+    this.glacialGlintGroup.add(gGlintH, gGlintV, gGlintCore);
+    this.glacialGlintGroup.position.set(0, 14.6, 1.8);
+    this.glacialGlintGroup.visible = false;
+
+    this.glacialWeaponGroup.add(
+      gButt, gCollar, this.glacialWeaponRing, gTopLance,
+      gScytheBlade, gScytheEdge, gBackPick, this.glacialGlintGroup,
+    );
+    this.glacialWeaponPivot.position.set(4.4, -5.2, 2.8);
+    this.glacialWeaponPivot.add(this.glacialWeaponGroup);
+
+    // Sweeping ice-cyan sky-cleave crescent ribbon during plunge/cleave
+    const gArcGeo = trackGeo(buildCleaveBladeGeo(20, 32, Math.PI * 0.90, 28));
+    this.glacialCleaveArc = new THREE.Mesh(gArcGeo, this.gCleaveArcMat);
+    this.glacialCleaveArc.position.set(0, 4.5, 1.6);
+    this.glacialCleaveArc.rotation.z = -0.35;
+    this.glacialCleaveArc.visible = false;
+
+    this.glacialCutsceneRoot.add(this.glacialSovereignGroup, this.glacialWeaponPivot, this.glacialCleaveArc);
+    this.glacialCutsceneRoot.visible = false;
+
+    this.glacialPivot.add(this.glacialCrownGroup, this.glacialCutsceneRoot);
+    this.glacialRoot.add(this.glacialPivot);
+
+    // ---- 4C. 14 Rising Faceted Crystalline Glacier Spire Monoliths orbiting the Arena Perimeter ----
+    const gSpireBandGeo = trackGeo(new THREE.TorusGeometry(4.2, 0.28, 6, 18));
+    const gSpireCapGeo = trackGeo(new THREE.OctahedronGeometry(2.9, 0));
+    const gBasalCrystalGeo = trackGeo(buildLoftedArmorGeo(
+      [
+        { y: -5.5, rx: 1.65, rz: 1.55 },
+        { y: -1.8, rx: 1.85, rz: 1.72, frontCrest: 0.36, sideFlare: 0.16 },
+        { y: 2.2, rx: 1.12, rz: 1.04, frontCrest: 0.22 },
+        { y: 5.8, rx: 0.08, rz: 0.08 },
+      ],
+      5,
+      [0.055, 0.145, 0.28],
+      [0.42, 0.90, 1.08],
+      { aoStrength: 0.20, metallicSpec: 0.36 },
+    ));
+
+    for (let i = 0; i < GLACIAL_SPIRE_COUNT; i++) {
+      const g = new THREE.Group();
+      const angle = (i / GLACIAL_SPIRE_COUNT) * Math.PI * 2 + (hash01(i, 1, 977, 5) - 0.5) * 0.16;
+      const radius = 94 + hash01(i, 2, 983, 7) * 52;
+      const height = 24 + hash01(i, 3, 991, 11) * 26;
+      const baseR = 3.2 + hash01(i, 4, 997, 13) * 1.6;
+
+      const spireGeo = trackGeo(buildGlacialSpireGeo(height, baseR, 1009 + i * 17));
+      const spireMesh = new THREE.Mesh(spireGeo, this.gSpireMat);
+      g.add(spireMesh);
+
+      const bandLow = new THREE.Mesh(gSpireBandGeo, this.gSpireGlowMat);
+      bandLow.position.y = -height * 0.14;
+      bandLow.rotation.x = Math.PI * 0.5;
+      bandLow.scale.setScalar(baseR / 3.6);
+      const bandHigh = new THREE.Mesh(gSpireBandGeo, this.gSpireGlowMat);
+      bandHigh.position.y = height * 0.18;
+      bandHigh.rotation.x = Math.PI * 0.5;
+      bandHigh.scale.setScalar((baseR / 3.6) * 0.78);
+      g.add(bandLow, bandHigh);
+
+      // 3 angled faceted crystal buttresses around the spire base
+      for (let k = 0; k < 3; k++) {
+        const ka = (k / 3) * Math.PI * 2 + i * 0.7;
+        const buttress = new THREE.Mesh(gBasalCrystalGeo, this.gSpireMat);
+        buttress.position.set(Math.cos(ka) * baseR * 0.82, -height * 0.24, Math.sin(ka) * baseR * 0.82);
+        buttress.rotation.set(Math.sin(ka) * 0.26, ka, -Math.cos(ka) * 0.26);
+        g.add(buttress);
+      }
+
+      const crystalCap = new THREE.Mesh(gSpireCapGeo, this.gSpireGlowMat);
+      crystalCap.position.y = height * 0.56 + 3.6;
+      crystalCap.scale.set(0.75, 1.55, 0.75);
+      g.add(crystalCap);
+
+      g.rotation.z = (hash01(i, 5, 1013, 17) - 0.5) * 0.15;
+      this.glacialSpireRoot.add(g);
+
+      this.glacialSpires.push({
+        group: g,
+        crystalCap,
+        angle,
+        radius,
+        baseY: -10 + hash01(i, 6, 1019, 19) * 24,
+        bobAmp: 1.5 + hash01(i, 7, 1021, 23) * 2.4,
+        bobFreq: 0.44 + hash01(i, 8, 1031, 29) * 0.44,
+        orbitSpeed: (i % 2 === 0 ? 1 : -1) * (0.011 + hash01(i, 9, 1033, 31) * 0.014),
+        spinSpeed: (i % 2 === 0 ? 1 : -1) * (0.24 + hash01(i, 10, 1039, 37) * 0.34),
+        phase: hash01(i, 11, 1049, 41) * Math.PI * 2,
+        riseDelay: hash01(i, 12, 1051, 43) * 0.58,
+      });
+    }
+    this.glacialRoot.add(this.glacialSpireRoot);
+
+    // ---- 4D. 64 Swirling Frost-Diamond Sky Shards ----
+    const gShardGeo = trackGeo(new THREE.OctahedronGeometry(0.56, 0));
+    this.glacialShardMesh = new THREE.InstancedMesh(gShardGeo, this.gShardMat, GLACIAL_SHARD_COUNT);
+    this.glacialShardMesh.frustumCulled = false;
+    const gc = new THREE.Color();
+    for (let i = 0; i < GLACIAL_SHARD_COUNT; i++) {
+      const tintPick = hash01(i, 1, 1061, 7);
+      if (tintPick < 0.38) gc.setRGB(0.45, 1.76, 2.15);
+      else if (tintPick < 0.74) gc.setRGB(0.28, 1.50, 2.02);
+      else gc.setRGB(0.72, 1.94, 2.18);
+      this.glacialShardMesh.setColorAt(i, gc);
+      this.glacialShards.push({
+        angle: hash01(i, 2, 1063, 11) * Math.PI * 2,
+        radius: 18 + hash01(i, 3, 1069, 13) * 80,
+        yOff: hash01(i, 4, 1087, 17) * 96,
+        riseSpeed: 3.2 + hash01(i, 5, 1091, 19) * 6.4,
+        orbitSpeed: (hash01(i, 6, 1093, 23) - 0.5) * 0.34,
+        scale: 0.55 + hash01(i, 7, 1097, 29) * 1.05,
+        spinSpeed: 1.4 + hash01(i, 8, 1103, 31) * 2.6,
+        phase: hash01(i, 9, 1109, 37) * Math.PI * 2,
+      });
+    }
+    if (this.glacialShardMesh.instanceColor) this.glacialShardMesh.instanceColor.needsUpdate = true;
+    this.glacialRoot.add(this.glacialShardMesh);
+
+    this.glacialRoot.visible = false;
+    this.root.add(this.glacialRoot);
+
     this.root.traverse((obj) => { obj.frustumCulled = false; });
     this.scene.add(this.root);
   }
 
-  /** Active bespoke domain ID: 1 = Sundered Moon, 2 = Tempest Eye, 3 = Solar Crucible. */
+  /** Active bespoke domain ID: 1 = Sundered Moon, 2 = Tempest Eye, 3 = Solar Crucible, 4 = Glacial Abyssal Spire. */
   get domainId(): DomainId {
     return this._domainId;
   }
@@ -2685,14 +3526,16 @@ export class DomainShift {
 
     const isTempest = domainId === 2;
     const isSolar = domainId === 3;
+    const isGlacial = domainId === 4;
     this.moonPivot.visible = domainId === 1;
     this.monolithRoot.visible = domainId === 1;
     this.emberMesh.visible = domainId === 1;
     this.tempestRoot.visible = isTempest;
     this.solarRoot.visible = isSolar;
+    this.glacialRoot.visible = isGlacial;
 
     this.root.visible = true;
-    audio?.play('moon_charge', 0.95, isTempest ? 1.15 : isSolar ? 0.85 : 1);
+    audio?.play('moon_charge', 0.95, isGlacial ? 1.25 : isTempest ? 1.15 : isSolar ? 0.85 : 1);
     return true;
   }
 
@@ -2746,7 +3589,14 @@ export class DomainShift {
       const t = this.cutsceneT;
       const isTempest = this._domainId === 2;
       const isSolar = this._domainId === 3;
-      const cutsceneDur = isTempest ? TEMPEST_CUTSCENE_DUR : isSolar ? SOLAR_CUTSCENE_DUR : CUTSCENE_DUR;
+      const isGlacial = this._domainId === 4;
+      const cutsceneDur = isTempest
+        ? TEMPEST_CUTSCENE_DUR
+        : isSolar
+          ? SOLAR_CUTSCENE_DUR
+          : isGlacial
+            ? GLACIAL_CUTSCENE_DUR
+            : CUTSCENE_DUR;
 
       if (isTempest) {
         if (!this.cleavePlayed && t >= TEMPEST_IMPACT) {
@@ -2830,6 +3680,47 @@ export class DomainShift {
         if (t < 0.55) this.letterbox = 0.115 * smoothstep(0, 0.55, t);
         else if (t <= 4.55) this.letterbox = 0.115;
         else this.letterbox = 0.115 * (1 - smoothstep(4.55, SOLAR_CUTSCENE_DUR, t));
+      } else if (isGlacial) {
+        if (!this.cleavePlayed && t >= GLACIAL_IMPACT) {
+          this.cleavePlayed = true;
+          audio?.play('moon_cleave', 1.0, 1.28);
+        }
+
+        // Colossal 30-unit Glacial Halberd-Scythe overhead plunge/cleave (0..1 across 1.98s -> 2.52s)
+        if (t < GLACIAL_CLEAVE_START) {
+          this._swordProgress = 0;
+        } else if (t < GLACIAL_CLEAVE_END) {
+          const gu = clamp((t - GLACIAL_CLEAVE_START) / (GLACIAL_CLEAVE_END - GLACIAL_CLEAVE_START), 0, 1);
+          this._swordProgress = 1 - Math.pow(1 - gu, 3.4);
+        } else {
+          this._swordProgress = 1;
+        }
+
+        const preFrost = smoothstep(0, 1.55, t) * 0.55 + smoothstep(1.55, GLACIAL_IMPACT, t) * 0.17;
+        const postFrost = smoothstep(GLACIAL_IMPACT, 3.35, t) * 0.28;
+        this.intensity = clamp(preFrost + postFrost, 0, 1);
+
+        // Heavens shatter into the Frozen Crown Ring & Aurora Borealis Halo after impact (2.25s -> 4.45s)
+        if (t >= GLACIAL_IMPACT) {
+          const u = clamp((t - GLACIAL_IMPACT) / 2.20, 0, 1);
+          this.splitAmt = 1 - Math.pow(1 - u, 3);
+        } else {
+          this.splitAmt = 0;
+        }
+
+        // Crisp glacial ice-cyan flash spike on impact (t = 2.25s)
+        if (t >= GLACIAL_CLEAVE_START && t < GLACIAL_IMPACT) {
+          this.flash = smoothstep(GLACIAL_CLEAVE_START, GLACIAL_IMPACT, t) * 0.34;
+        } else if (t >= GLACIAL_IMPACT && t < 3.05) {
+          this.flash = Math.exp(-(t - GLACIAL_IMPACT) * 5.9);
+        } else {
+          this.flash = 0;
+        }
+
+        // Smooth cinema letterbox bars (0..0.115 across 5.4s)
+        if (t < 0.55) this.letterbox = 0.115 * smoothstep(0, 0.55, t);
+        else if (t <= 4.55) this.letterbox = 0.115;
+        else this.letterbox = 0.115 * (1 - smoothstep(4.55, GLACIAL_CUTSCENE_DUR, t));
       } else {
         if (!this.cleavePlayed && t >= CLEAVE_IMPACT) {
           this.cleavePlayed = true;
@@ -2922,8 +3813,326 @@ export class DomainShift {
       this.updateTempestVisuals(time, camPos);
     } else if (this._domainId === 3) {
       this.updateSolarVisuals(time, camPos);
+    } else if (this._domainId === 4) {
+      this.updateGlacialVisuals(time, camPos);
     } else {
       this.updateVisuals(time, camPos);
+    }
+  }
+
+  private updateGlacialVisuals(time: number, camPos: { x: number; y: number; z: number }): void {
+    this.root.visible = true;
+    this.root.position.set(camPos.x, camPos.y, camPos.z);
+    this.moonPivot.visible = false;
+    this.monolithRoot.visible = false;
+    this.emberMesh.visible = false;
+    this.tempestRoot.visible = false;
+    this.solarRoot.visible = false;
+    this.glacialRoot.visible = true;
+    this.glacialPivot.rotation.y = this.facingYaw;
+
+    const visAlpha = this.phase === 'cutscene'
+      ? smoothstep(0, 0.85, this.cutsceneT)
+      : this.phase === 'dissolving'
+        ? this.intensity
+        : 1;
+    const dissolveP = this.phase === 'dissolving' ? clamp(this.dissolveT / DISSOLVE_DUR, 0, 1) : 0;
+
+    // 1. Giant Frozen Aurora Eclipse Crown & Aurora Borealis Halo overhead
+    const split = this.splitAmt;
+    const crownScale = this.phase === 'cutscene'
+      ? lerp(0.58, 1.0, smoothstep(0, 1.45, this.cutsceneT)) + this.flash * 0.06
+      : lerp(1.0, 0.72, dissolveP);
+    this.glacialCrownGroup.scale.setScalar(crownScale);
+
+    this.glacialEclipseCore.visible = visAlpha > 0.01;
+    this.gEclipseCoreMat.opacity = visAlpha * (0.72 + 0.26 * Math.min(1, split + 0.35));
+
+    const chargeSpin = this.phase === 'cutscene' && this.cutsceneT < GLACIAL_IMPACT
+      ? 1 + smoothstep(0.4, GLACIAL_IMPACT, this.cutsceneT) * 3.8
+      : 1;
+    this.glacialCrownRing.rotation.z = time * 0.28 * chargeSpin;
+    const ringPulse = 0.96 + Math.sin(time * 2.8) * 0.04 + this.flash * 0.18 + split * 0.08;
+    this.glacialCrownRing.scale.setScalar(ringPulse);
+    this.gCrownRingMat.opacity = visAlpha * (0.68 + 0.28 * Math.min(1, split + this.flash));
+
+    this.glacialCrownOuterRing.rotation.set(
+      0.24 + split * 0.22,
+      -0.18 + split * 0.18,
+      -time * 0.22 * chargeSpin,
+    );
+    this.glacialCrownOuterRing.scale.setScalar(0.92 + split * 0.16 + dissolveP * 0.28);
+    this.gCrownOuterMat.opacity = visAlpha * (0.45 + 0.42 * this.intensity);
+
+    // Dual-layer undulating Aurora Borealis Halo expands dramatically after sky-cleave
+    const auroraExp = 0.65 + 0.45 * split + this.flash * 0.22;
+    this.glacialAuroraHalo.rotation.z = time * 0.14;
+    this.glacialAuroraHalo.rotation.x = Math.sin(time * 0.7) * 0.12;
+    this.glacialAuroraHalo.scale.setScalar(auroraExp);
+    this.glacialAuroraInner.rotation.z = -time * 0.22;
+    this.glacialAuroraInner.rotation.y = Math.cos(time * 0.85) * 0.14;
+    this.glacialAuroraInner.scale.setScalar(0.72 + 0.36 * split + Math.sin(time * 2.4) * 0.04);
+    this.gAuroraMat.opacity = visAlpha * (0.28 + 0.56 * Math.min(1, split + this.intensity * 0.5) + this.flash * 0.28);
+
+    // Sky-shattering Glacial Shockwave Rings & 6 Frost-Fracture Rays (2.25s -> 3.95s)
+    const showImpact = this.phase === 'cutscene' && this.cutsceneT >= GLACIAL_IMPACT && this.cutsceneT <= 3.95;
+    if (showImpact) {
+      const dtImp = this.cutsceneT - GLACIAL_IMPACT;
+      const uA = clamp(dtImp / 1.25, 0, 1);
+      const eA = 1 - Math.pow(1 - uA, 3);
+      this.glacialShockA.visible = uA < 1;
+      this.glacialShockA.scale.setScalar(lerp(16, 265, eA));
+      this.gShockAMat.opacity = Math.pow(1 - uA, 1.65) * 0.94;
+
+      const uB = clamp(dtImp / 1.65, 0, 1);
+      const eB = 1 - Math.pow(1 - uB, 2.5);
+      this.glacialShockB.visible = uB < 1;
+      this.glacialShockB.scale.setScalar(lerp(10, 310, eB));
+      this.glacialShockB.rotation.z = -time * 0.75;
+      this.gShockBMat.opacity = Math.pow(1 - uB, 1.55) * 0.76;
+
+      const uF = clamp(dtImp / 0.92, 0, 1);
+      this.glacialFractureGroup.visible = uF < 1;
+      this.glacialFractureGroup.scale.setScalar(lerp(0.42, 1.42, 1 - Math.pow(1 - uF, 2.4)));
+      this.gFractureMat.opacity = Math.pow(1 - uF, 1.45) * 0.95;
+    } else {
+      this.glacialShockA.visible = false;
+      this.glacialShockB.visible = false;
+      this.glacialFractureGroup.visible = false;
+    }
+
+    // 2. Colossal Sculpted Crystalline Frost Sovereign + 30-unit Glacial Halberd-Scythe (0.0s -> 3.76s)
+    const showCutscene = this.phase === 'cutscene' && this.cutsceneT < GLACIAL_SIL_FADE_END;
+    this.glacialCutsceneRoot.visible = showCutscene;
+    if (showCutscene) {
+      const t = this.cutsceneT;
+      let silAlpha = 1;
+      let silRise = 0;
+      let weaponAlpha = 1;
+      let weaponX = 4.4;
+      let weaponY = -5.2;
+      let weaponZ = 2.8;
+      let weaponXRot = 0;
+      let weaponZRot = -0.22;
+      let energyBoost = 1;
+      let wingFlare = 0;
+
+      if (t < GLACIAL_RISE_END) {
+        // 0.00s - 1.40s: Frost Sovereign ascends regally before the Frozen Aurora Eclipse Crown
+        const rise = smoothstep(0, GLACIAL_RISE_END, t);
+        const eased = 1 - Math.pow(1 - rise, 2.3);
+        silAlpha = smoothstep(0, 0.72, t);
+        silRise = lerp(-26, 0, eased);
+        weaponAlpha = silAlpha;
+        weaponY = lerp(-29, -5.0, eased);
+        weaponZRot = lerp(-0.38, -0.14, eased);
+        energyBoost = lerp(0.72, 1.28, rise);
+        wingFlare = lerp(-0.22, 0.08, eased);
+      } else if (t < GLACIAL_CLEAVE_START) {
+        // 1.40s - 1.98s: Hoists colossal 30-unit Glacial Halberd-Scythe high overhead with diamond star-glint
+        const raise = smoothstep(GLACIAL_RISE_END, GLACIAL_CLEAVE_START, t);
+        weaponX = lerp(4.4, 2.6, raise);
+        weaponY = lerp(-5.0, 9.8, raise);
+        weaponZ = lerp(2.8, 1.4, raise);
+        weaponXRot = lerp(0, -0.44, raise);
+        weaponZRot = lerp(-0.14, -0.88, raise);
+        energyBoost = lerp(1.28, 2.15, raise);
+        wingFlare = lerp(0.08, 0.42, raise);
+      } else if (t < GLACIAL_CLEAVE_END) {
+        // 1.98s - 2.52s: PLUNGES & CLEAVES THE 30-UNIT GLACIAL HALBERD-SCYTHE ACROSS THE SKY!
+        const sw = this._swordProgress;
+        weaponX = lerp(2.6, -7.2, sw);
+        weaponY = lerp(9.8, -4.6, sw);
+        weaponZ = lerp(1.4, -12.0, Math.sin(sw * Math.PI * 0.7));
+        weaponXRot = lerp(-0.44, 0.58, sw);
+        weaponZRot = lerp(-0.88, 1.78, sw);
+        energyBoost = 1.95 + Math.sin(sw * Math.PI) * 0.85;
+        weaponAlpha = 1 - smoothstep(0.84, 1.0, sw);
+        wingFlare = 0.42 + Math.sin(sw * Math.PI) * 0.24;
+      } else {
+        // 2.52s - 3.76s: Heavens shattered; Frost Sovereign dissolves upward into swirling frost shards
+        weaponAlpha = 0;
+        const fadeP = smoothstep(2.58, GLACIAL_SIL_FADE_END, t);
+        silAlpha = 1 - fadeP;
+        silRise = fadeP * 9.2;
+        energyBoost = lerp(1.65, 0.45, fadeP);
+        wingFlare = lerp(0.36, 0.55, fadeP);
+      }
+
+      this.glacialSovereignGroup.visible = silAlpha > 0.01;
+      if (this.glacialSovereignGroup.visible) {
+        this.glacialSovereignGroup.position.set(0, -9.2 + silRise, -7.6);
+        this.gArmorMat.opacity = silAlpha * 0.98;
+        this.gTrimMat.opacity = silAlpha * 0.98;
+        this.gCloakMat.opacity = silAlpha * 0.94;
+        this.gWingMat.opacity = silAlpha * 0.95;
+        this.gCoreGlowMat.opacity = silAlpha * 0.94;
+        this.gVisorMat.opacity = silAlpha;
+        const visorK = 0.86 + clamp(energyBoost - 1.0, 0, 1.6) * 0.14;
+        this.gVisorMat.color.setRGB(
+          clamp(0.62 * visorK, 0, 0.88),
+          clamp(1.86 * visorK, 0, 2.10),
+          clamp(2.14 * visorK, 0, 2.20),
+        );
+
+        // Animate all 6 fanned dorsal crystalline wing-blades with dynamic splay & shimmer
+        const baseZ = [0.58, 1.06, 1.54];
+        const baseY = [0.28, 0.36, 0.42];
+        for (let i = 0; i < this.glacialWingBlades.length; i++) {
+          const tier = Math.floor(i / 2);
+          const sign = i % 2 === 0 ? 1 : -1;
+          const blade = this.glacialWingBlades[i];
+          const wave = Math.sin(time * 3.4 + tier * 0.85) * 0.06;
+          blade.rotation.set(
+            -0.18 + wingFlare * 0.20,
+            sign * (baseY[tier] - wingFlare * 0.18),
+            -sign * (baseZ[tier] + wingFlare * (0.34 + tier * 0.12) + wave),
+          );
+        }
+
+        // Articulated Nāga-Śīta Frost Sovereign choreography:
+        // Regal hovering ascent -> arched overhead halberd-scythe hoist -> explosive sky-cleaving plunge!
+        const p = this.frostPose;
+        const hover = Math.sin(time * 3.4) * 0.05;
+        p.rigY = hover; p.rigRx = 0; p.rigRy = 0; p.rigRz = 0;
+        p.pelvisDrop = 0; p.elLRz = 0; p.elRRz = 0;
+        p.wrLRx = 0; p.wrLRy = 0; p.wrLRz = 0; p.wrRRx = 0; p.wrRRy = 0; p.wrRRz = 0;
+        p.weaponRx = 0; p.weaponRy = 0; p.weaponRz = 0;
+        p.hipLRy = 0.15; p.hipRRy = -0.15; p.headRz = 0;
+
+        if (t < GLACIAL_RISE_END) {
+          const r = smoothstep(0, GLACIAL_RISE_END, t);
+          p.pelvisRx = -0.05; p.pelvisRy = lerp(0.10, 0.18, r); p.pelvisRz = 0;
+          p.spineRx = -0.06; p.spineRy = 0.12; p.spineRz = 0;
+          p.chestRx = -0.04; p.chestRy = lerp(0.12, 0.20, r); p.chestRz = 0;
+          p.headRx = -0.14; p.headRy = -0.26;
+          p.shLRx = -0.78; p.shLRy = 0.10; p.shLRz = 0.34; p.elLRx = -1.04;
+          p.shRRx = -0.72; p.shRRy = -0.12; p.shRRz = -0.28; p.elRRx = -0.98;
+          p.hipLRx = -0.14; p.hipLRz = 0.16; p.kneeLRx = 0.48; p.ankleLRx = 0.34;
+          p.hipRRx = -0.78; p.hipRRz = -0.18; p.kneeRRx = 1.24; p.ankleRRx = 0.44;
+          p.capeLift = 0.62; p.capeWaveAmp = 0.16;
+        } else if (t < GLACIAL_CLEAVE_START) {
+          const h = smoothstep(GLACIAL_RISE_END, GLACIAL_CLEAVE_START, t);
+          p.pelvisRx = lerp(-0.05, -0.16, h); p.pelvisRy = lerp(0.18, 0.34, h); p.pelvisRz = lerp(0, -0.10, h);
+          p.spineRx = lerp(-0.06, -0.26, h); p.spineRy = lerp(0.12, 0.24, h); p.spineRz = lerp(0, -0.10, h);
+          p.chestRx = lerp(-0.04, -0.24, h); p.chestRy = lerp(0.20, 0.40, h); p.chestRz = lerp(0, -0.12, h);
+          p.headRx = lerp(-0.14, -0.44, h); p.headRy = lerp(-0.26, -0.58, h);
+          p.shLRx = lerp(-0.78, -2.68, h); p.shLRy = lerp(0.10, 0.22, h); p.shLRz = lerp(0.34, -0.14, h); p.elLRx = lerp(-1.04, -0.74, h);
+          p.shRRx = lerp(-0.72, -2.74, h); p.shRRy = lerp(-0.12, -0.20, h); p.shRRz = lerp(-0.28, 0.18, h); p.elRRx = lerp(-0.98, -0.74, h);
+          p.hipLRx = lerp(-0.14, 0.22, h); p.hipLRz = 0.20; p.kneeLRx = lerp(0.48, 0.68, h); p.ankleLRx = 0.40;
+          p.hipRRx = lerp(-0.78, -0.94, h); p.hipRRz = -0.20; p.kneeRRx = lerp(1.24, 1.40, h); p.ankleRRx = 0.46;
+          p.capeLift = lerp(0.62, 1.06, h); p.capeWaveAmp = 0.24;
+        } else if (t < GLACIAL_CLEAVE_END) {
+          const sw = this._swordProgress;
+          const ov = sw + Math.sin(sw * Math.PI) * 0.12;
+          p.pelvisDrop = lerp(0, -0.42, sw);
+          p.pelvisRx = lerp(-0.16, 0.28, ov); p.pelvisRy = lerp(0.34, -0.58, ov); p.pelvisRz = lerp(-0.10, 0.16, sw);
+          p.spineRx = lerp(-0.26, 0.44, ov); p.spineRy = lerp(0.24, -0.36, ov); p.spineRz = lerp(-0.10, 0.16, sw);
+          p.chestRx = lerp(-0.24, 0.34, ov); p.chestRy = lerp(0.40, -0.66, ov); p.chestRz = lerp(-0.12, 0.20, sw);
+          p.headRx = lerp(-0.44, -0.10, sw); p.headRy = lerp(-0.58, 0.68, sw);
+          p.shLRx = lerp(-2.68, -0.68, ov); p.shLRy = lerp(0.22, -0.72, ov); p.shLRz = lerp(-0.14, -0.38, ov); p.elLRx = lerp(-0.74, -0.52, sw);
+          p.shRRx = lerp(-2.74, -0.44, ov); p.shRRy = lerp(-0.20, -0.58, ov); p.shRRz = lerp(0.18, -0.84, ov); p.elRRx = lerp(-0.74, -0.64, sw);
+          p.hipLRx = lerp(0.22, -0.76, sw); p.hipLRz = 0.24; p.kneeLRx = lerp(0.68, 1.18, sw); p.ankleLRx = 0.32;
+          p.hipRRx = lerp(-0.94, 0.24, sw); p.hipRRz = -0.22; p.kneeRRx = lerp(1.40, 0.62, sw); p.ankleRRx = 0.34;
+          p.capeLift = 1.32; p.capeWaveAmp = 0.30;
+        } else {
+          const f = smoothstep(GLACIAL_CLEAVE_END, GLACIAL_SIL_FADE_END, t);
+          p.pelvisDrop = lerp(-0.42, -0.24, f);
+          p.pelvisRx = lerp(0.28, 0.14, f); p.pelvisRy = lerp(-0.58, -0.42, f); p.pelvisRz = 0.12;
+          p.spineRx = lerp(0.44, 0.24, f); p.spineRy = lerp(-0.36, -0.24, f); p.spineRz = 0.10;
+          p.chestRx = lerp(0.34, 0.18, f); p.chestRy = lerp(-0.66, -0.48, f); p.chestRz = 0.14;
+          p.headRx = -0.14; p.headRy = lerp(0.68, 0.48, f);
+          p.shLRx = -0.64; p.shLRy = -0.64; p.shLRz = -0.30; p.elLRx = -0.62;
+          p.shRRx = -0.42; p.shRRy = -0.50; p.shRRz = -0.74; p.elRRx = -0.72;
+          p.hipLRx = -0.66; p.hipLRz = 0.22; p.kneeLRx = 1.06; p.ankleLRx = 0.30;
+          p.hipRRx = 0.18; p.hipRRz = -0.20; p.kneeRRx = 0.56; p.ankleRRx = 0.30;
+          p.capeLift = lerp(1.32, 0.92, f); p.capeWaveAmp = 0.22;
+        }
+        applyBossPose(this.frostSkel, p, 0, time, 0, 3.4);
+      }
+
+      this.glacialWeaponPivot.visible = weaponAlpha > 0.01;
+      if (this.glacialWeaponPivot.visible) {
+        this.glacialWeaponPivot.position.set(weaponX, weaponY, weaponZ);
+        this.glacialWeaponGroup.rotation.set(weaponXRot, 0, weaponZRot);
+        this.glacialWeaponRing.rotation.z = time * (3.0 + energyBoost * 2.2);
+        this.gWeaponShaftMat.opacity = weaponAlpha;
+        this.gWeaponBladeMat.opacity = weaponAlpha;
+        this.gWeaponSilverMat.opacity = weaponAlpha;
+        this.gWeaponEdgeMat.opacity = weaponAlpha;
+        const edgeK = 0.88 + clamp(energyBoost - 1.0, 0, 1.5) * 0.14;
+        this.gWeaponEdgeMat.color.setRGB(
+          clamp(0.48 * edgeK, 0, 0.72),
+          clamp(1.76 * edgeK, 0, 2.04),
+          clamp(2.12 * edgeK, 0, 2.20),
+        );
+
+        const showGlint = t >= GLACIAL_GLINT_START && t <= GLACIAL_GLINT_END;
+        this.glacialGlintGroup.visible = showGlint;
+        if (showGlint) {
+          const gu = clamp((t - GLACIAL_GLINT_START) / (GLACIAL_GLINT_END - GLACIAL_GLINT_START), 0, 1);
+          const peak = 0.66;
+          const env = gu < peak ? Math.pow(smoothstep(0, peak, gu), 0.7) : Math.pow(1 - (gu - peak) / (1 - peak), 1.45);
+          this.glacialGlintGroup.scale.setScalar(0.36 + env * 1.52);
+          this.glacialGlintGroup.rotation.z = -weaponZRot + gu * 0.58;
+          this.gGlintMat.opacity = clamp(env * 1.1, 0, 1);
+        }
+      }
+
+      // Sweeping glacial sky-cleave crescent ribbon during plunge/cleave (1.98s -> 2.75s)
+      const showArc = t >= GLACIAL_CLEAVE_START && t <= 2.75;
+      this.glacialCleaveArc.visible = showArc;
+      if (showArc) {
+        const au = clamp((t - GLACIAL_CLEAVE_START) / (2.75 - GLACIAL_CLEAVE_START), 0, 1);
+        const afade = au < 0.18 ? smoothstep(0, 0.18, au) : Math.pow(1 - (au - 0.18) / 0.82, 1.65);
+        this.glacialCleaveArc.rotation.z = lerp(-0.82, 0.68, this._swordProgress);
+        this.glacialCleaveArc.scale.setScalar(lerp(0.86, 1.28, au));
+        this.gCleaveArcMat.opacity = afade * 0.92;
+      }
+    }
+
+    // 3. 14 Rising Faceted Crystalline Glacier Spire Monoliths orbiting the Arena Perimeter
+    const spireMaster = visAlpha * smoothstep(0.06, 0.58, this.intensity);
+    this.glacialSpireRoot.visible = spireMaster > 0.01;
+    this.gSpireMat.opacity = spireMaster * 0.95;
+    this.gSpireGlowMat.opacity = spireMaster * (0.72 + 0.24 * Math.sin(time * 2.9));
+    if (this.glacialSpireRoot.visible) {
+      for (let i = 0; i < this.glacialSpires.length; i++) {
+        const s = this.glacialSpires[i];
+        let rise = 1;
+        if (this.phase === 'cutscene') {
+          rise = smoothstep(1.30 + s.riseDelay, 3.85 + s.riseDelay, this.cutsceneT);
+        } else if (this.phase === 'dissolving') {
+          rise = 1 - smoothstep(0, 1, dissolveP);
+        }
+        const a = s.angle + time * s.orbitSpeed;
+        const bob = Math.sin(time * s.bobFreq + s.phase) * s.bobAmp * rise;
+        const y = lerp(-82, s.baseY, rise) + bob;
+        s.group.position.set(Math.cos(a) * s.radius, y, Math.sin(a) * s.radius);
+        s.group.rotation.y = time * s.spinSpeed + s.phase;
+        s.crystalCap.rotation.y = -time * 1.6 + s.phase;
+      }
+    }
+
+    // 4. 64 Swirling Frost-Diamond Sky Shards
+    const shardAlpha = visAlpha * smoothstep(0.12, 0.78, this.intensity);
+    this.glacialShardMesh.visible = shardAlpha > 0.01;
+    this.gShardMat.opacity = shardAlpha * 0.92;
+    if (this.glacialShardMesh.visible) {
+      for (let i = 0; i < GLACIAL_SHARD_COUNT; i++) {
+        const sh = this.glacialShards[i];
+        const a = sh.angle + time * sh.orbitSpeed;
+        const y = ((sh.yOff + time * sh.riseSpeed) % 96) - 24;
+        const glint = 0.72 + 0.28 * Math.sin(time * 4.8 + sh.phase);
+        const sc = sh.scale * glint * (0.5 + 0.5 * shardAlpha);
+        this.tmpPos.set(Math.cos(a) * sh.radius, y, Math.sin(a) * sh.radius);
+        this.tmpEuler.set(time * sh.spinSpeed + sh.phase, time * sh.spinSpeed * 0.8, sh.phase);
+        this.tmpQuat.setFromEuler(this.tmpEuler);
+        this.tmpScale.set(sc * 0.68, sc * 1.72, sc * 0.68);
+        this.tmpM.compose(this.tmpPos, this.tmpQuat, this.tmpScale);
+        this.glacialShardMesh.setMatrixAt(i, this.tmpM);
+      }
+      this.glacialShardMesh.instanceMatrix.needsUpdate = true;
     }
   }
 
@@ -2935,6 +4144,7 @@ export class DomainShift {
     this.emberMesh.visible = false;
     this.tempestRoot.visible = false;
     this.solarRoot.visible = true;
+    this.glacialRoot.visible = false;
     this.solarPivot.rotation.y = this.facingYaw;
 
     const visAlpha = this.phase === 'cutscene'
@@ -3251,6 +4461,7 @@ export class DomainShift {
     this.emberMesh.visible = false;
     this.tempestRoot.visible = true;
     this.solarRoot.visible = false;
+    this.glacialRoot.visible = false;
     this.tempestPivot.rotation.y = this.facingYaw;
 
     const visAlpha = this.phase === 'cutscene'
@@ -3537,6 +4748,7 @@ export class DomainShift {
     this.monolithRoot.visible = true;
     this.tempestRoot.visible = false;
     this.solarRoot.visible = false;
+    this.glacialRoot.visible = false;
     this.moonPivot.rotation.y = this.facingYaw;
 
     const visAlpha = this.phase === 'cutscene'
@@ -3865,7 +5077,7 @@ export class DomainShift {
     }
   }
 
-  /** Overrides the camera during the cutscene (5.4s Sundered Moon, 5.2s Tempest Eye, or 5.4s Solar Crucible). Returns true while overriding. */
+  /** Overrides the camera during the cutscene (5.4s Sundered Moon, 5.2s Tempest Eye, 5.4s Solar Crucible, or 5.4s Glacial Abyssal Spire). Returns true while overriding. */
   applyCamera(
     cam: THREE.PerspectiveCamera,
     basePos: { x: number; y: number; z: number },
@@ -3873,9 +5085,76 @@ export class DomainShift {
     basePitch: number,
     baseFov: number,
   ): boolean {
-    const cutsceneDur = this._domainId === 2 ? TEMPEST_CUTSCENE_DUR : this._domainId === 3 ? SOLAR_CUTSCENE_DUR : CUTSCENE_DUR;
+    const cutsceneDur = this._domainId === 2
+      ? TEMPEST_CUTSCENE_DUR
+      : this._domainId === 3
+        ? SOLAR_CUTSCENE_DUR
+        : this._domainId === 4
+          ? GLACIAL_CUTSCENE_DUR
+          : CUTSCENE_DUR;
     if (this.phase !== 'cutscene' || this.cutsceneT >= cutsceneDur) return false;
     const t = this.cutsceneT;
+
+    if (this._domainId === 4) {
+      // Glacial Abyssal Spire 5.4s choreography: sweeps low & tilts skyward as Nāga-Śīta cleaves the Frozen Aurora Eclipse Crown
+      const inBlend = smoothstep(0, 1.30, t);
+      const outBlend = smoothstep(3.45, 5.35, t);
+      const weight = inBlend * (1 - outBlend);
+
+      const fx = -Math.sin(this.facingYaw);
+      const fz = -Math.cos(this.facingYaw);
+      const rx = Math.cos(this.facingYaw);
+      const rz = -Math.sin(this.facingYaw);
+
+      const pullback = 4.8 + smoothstep(GLACIAL_IMPACT, 2.95, t) * 3.8;
+      const sweepSide = Math.sin(t * 0.86) * 2.2;
+      const lowDip = -0.38 + smoothstep(GLACIAL_IMPACT, 3.3, t) * 0.56;
+
+      const cineX = basePos.x - fx * pullback + rx * sweepSide;
+      const cineY = basePos.y + lowDip;
+      const cineZ = basePos.z - fz * pullback + rz * sweepSide;
+
+      const orbitYaw = this.facingYaw + Math.sin(t * 0.86) * 0.085;
+      const targetPitch = lerp(0.46, 0.58, smoothstep(1.0, GLACIAL_IMPACT, t));
+
+      let cineFov = baseFov;
+      if (t < GLACIAL_IMPACT) {
+        cineFov = baseFov - 11 * smoothstep(1.45, 2.20, t);
+      } else if (t < 2.90) {
+        const punch = smoothstep(GLACIAL_IMPACT, 2.34, t);
+        const settle = smoothstep(2.40, 2.90, t);
+        cineFov = lerp(baseFov - 11, baseFov + 15, punch) - settle * 6;
+      } else {
+        cineFov = lerp(baseFov + 9, baseFov, smoothstep(2.90, 5.15, t));
+      }
+
+      let shakePitch = 0;
+      let shakeYaw = 0;
+      let shakeRoll = 0;
+      if (t >= GLACIAL_IMPACT && t < 3.15) {
+        const dtImpact = t - GLACIAL_IMPACT;
+        const env = Math.exp(-dtImpact * 6.0);
+        shakePitch = env * 0.058 * Math.sin(dtImpact * 58);
+        shakeYaw = env * 0.048 * Math.cos(dtImpact * 49);
+        shakeRoll = env * 0.072 * Math.sin(dtImpact * 44 + 0.5);
+      }
+
+      const px = lerp(basePos.x, cineX, weight);
+      const py = lerp(basePos.y, cineY, weight);
+      const pz = lerp(basePos.z, cineZ, weight);
+      const yaw = lerpAngle(baseYaw, orbitYaw, weight) + shakeYaw;
+      const pitch = lerp(basePitch, targetPitch, weight) + shakePitch;
+      const roll = (-0.046 * Math.sin(t * 0.86) * weight) + shakeRoll;
+      const fov = lerp(baseFov, cineFov, Math.max(weight, smoothstep(1.45, 2.35, t) * (1 - outBlend)));
+
+      cam.position.set(px, py, pz);
+      cam.rotation.set(pitch, yaw, roll, 'YXZ');
+      if (Math.abs(cam.fov - fov) > 0.01) {
+        cam.fov = fov;
+        cam.updateProjectionMatrix();
+      }
+      return true;
+    }
 
     if (this._domainId === 3) {
       // Solar Crucible 5.4s choreography: pulls back & tilts skyward watching the Titan smash the sun into 5 fragments
@@ -4069,6 +5348,24 @@ export class DomainShift {
   }
 
   getAtmosphere(): DomainAtmosphere {
+    if (this._domainId === 4) {
+      // Glacial Abyssal Spire: deep glacial-midnight zenith, aurora-cyan horizon, crisp frost skyLight & controlled bloom
+      return {
+        intensity: this.intensity,
+        letterbox: this.letterbox,
+        flash: this.flash,
+        flashColor: [0.45, 0.92, 1.0],
+        bloomBoost: this.intensity * 0.36 + this.flash * 0.24,
+        zenith: [0.012, 0.032, 0.095],
+        horizon: [0.065, 0.24, 0.34],
+        skyLight: [0.12, 0.28, 0.38],
+        lightColor: [0.34, 0.72, 0.88],
+        aurora: [0.22, 0.84, 0.96],
+        tint: [0.88, 0.98, 1.08],
+        vignetteBoost: this.intensity * 0.24 + (this.phase === 'cutscene' ? 0.14 : 0),
+      };
+    }
+
     if (this._domainId === 3) {
       // Solar Crucible: deep volcanic obsidian-crimson zenith, molten amber-gold horizon, warm ember skyLight, controlled bloom (0.40)
       return {

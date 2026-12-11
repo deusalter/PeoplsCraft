@@ -1,4 +1,4 @@
-// Pure TypeScript musical composition data for the 10-track DM Dokuro-inspired OST.
+// Pure TypeScript musical composition data for the 12-track DM Dokuro-inspired OST.
 // Zero WebAudio or DOM imports; shared by the live WebAudio sequencer and offline WAV renderer.
 
 export type OstTrackId =
@@ -11,7 +11,9 @@ export type OstTrackId =
   | 'boss_tempest_p1'
   | 'boss_tempest_p2'
   | 'boss_solar_p1'
-  | 'boss_solar_p2';
+  | 'boss_solar_p2'
+  | 'boss_frost_p1'
+  | 'boss_frost_p2';
 
 export type SynthVoice =
   | 'harpsichord'
@@ -71,6 +73,8 @@ export const OST_TRACK_IDS: ReadonlyArray<OstTrackId> = [
   'boss_tempest_p2',
   'boss_solar_p1',
   'boss_solar_p2',
+  'boss_frost_p1',
+  'boss_frost_p2',
 ];
 
 /** Convert MIDI note number (69 = A4 = 440Hz) to frequency in Hz. */
@@ -1059,6 +1063,232 @@ const TRACK_SOLAR_P2: OstTrack = {
   }),
 };
 
+// ============================================================================
+// 11. BOSS_FROST_P1 — 144 BPM, F# Harmonic Minor / Phrygian (Crystalline Sovereign — Phase 1)
+// ============================================================================
+const FR1_CHORDS = [
+  [m(Fs, 3), m(Cs, 4), m(Fs, 4), m(A, 4)],
+  [m(Fs, 3), m(Cs, 4), m(A, 4), m(Cs, 5)],
+  [m(D, 3), m(A, 3), m(D, 4), m(Fs, 4)],
+  [m(D, 3), m(A, 3), m(Cs, 4), m(Fs, 4)],
+  // Glacial Phrygian bII (G) -> Bm -> C#7b9 cadence
+  [m(G, 3), m(D, 4), m(G, 4), m(B, 4)],
+  [m(B, 2), m(Fs, 3), m(B, 3), m(D, 4)],
+  [m(Cs, 3), m(Gs, 3), m(B, 3), m(F, 4)],
+  [m(Cs, 3), m(Gs, 3), m(D, 4), m(F, 4)],
+  // B section (bars 4-7)
+  [m(A, 3), m(Cs, 4), m(Fs, 4), m(A, 4)],
+  [m(Fs, 3), m(Cs, 4), m(Fs, 4), m(A, 4)],
+  [m(B, 2), m(Fs, 3), m(B, 3), m(D, 4)],
+  [m(G, 3), m(D, 4), m(G, 4), m(B, 4)],
+  [m(Gs, 3), m(B, 3), m(D, 4), m(F, 4)],
+  [m(B, 3), m(D, 4), m(F, 4), m(Gs, 4)],
+  [m(Cs, 3), m(Gs, 3), m(Cs, 4), m(Fs, 4)],
+  [m(Cs, 3), m(Gs, 3), m(Cs, 4), m(F, 4)],
+];
+const FR1_ROOTS = [
+  m(Fs, 2), m(Fs, 2), m(D, 2), m(D, 2), m(G, 1), m(B, 1), m(Cs, 2), m(Cs, 2),
+  m(A, 1), m(Fs, 1), m(B, 1), m(G, 1), m(Gs, 1), m(B, 1), m(Cs, 2), m(Cs, 2),
+];
+
+const TRACK_FROST_P1: OstTrack = {
+  id: 'boss_frost_p1',
+  bpm: 144,
+  steps: STEPS,
+  energy: 0.78,
+  reverb: 0.54,
+  lanes: [
+    // Sparkling crystalline baroque harpsichord 16th-note arpeggios
+    arpLane(
+      'harpsichord',
+      0.60,
+      -0.34,
+      FR1_CHORDS,
+      [0, 3, 2, 1, 3, 4, 2, 3],
+      [0, 2, 3, 5, 4, 3, 2, 4],
+      1,
+      0.86,
+      1,
+    ),
+    // Frozen music-box / crystal bell-box 16th sparkle counter-arpeggio
+    arpLane(
+      'bell',
+      0.42,
+      0.36,
+      FR1_CHORDS,
+      [0, null, 3, null, 4, null, 2, 5],
+      [0, 3, null, 5, 4, null, 6, 3],
+      2,
+      0.68,
+      1,
+    ),
+    // Haunting glacial cathedral choir pads
+    chordLane('bellChoir', 0.54, 0.22, FR1_CHORDS, [
+      [0, 8, 0.80],
+      [8, 8, 0.72],
+    ]),
+    // Driving punchy baroque frost bass
+    bassLane(
+      'metalBass',
+      0.72,
+      0.0,
+      FR1_ROOTS,
+      [[0, 2, 0.90], null, [0, 1, 0.76], [12, 1, 0.82], [7, 2, 0.84], null, [12, 1, 0.86], [7, 1, 0.80]],
+      [[0, 1, 0.92], [0, 1, 0.78], [7, 1, 0.84], [12, 1, 0.88], [0, 2, 0.90], null, [10, 1, 0.84], [7, 1, 0.82]],
+    ),
+    // Regal F# harmonic minor / Phrygian Frost Sovereign leitmotif
+    melodyLane('lead', 0.68, 0.06, [
+      // Bar 0-1 (F#m -> Dmaj7)
+      [0, m(Cs, 5), 2, 0.88], [2, m(Fs, 5), 2, 0.92], [4, m(A, 5), 4, 0.96], [8, m(Gs, 5), 2, 0.86], [10, m(Fs, 5), 2, 0.88], [12, m(F, 5), 4, 0.90],
+      [16, m(Fs, 5), 4, 0.94], [20, m(A, 5), 2, 0.88], [22, m(Cs, 6), 2, 0.94], [24, m(D, 6), 4, 0.98], [28, m(Cs, 6), 2, 0.90], [30, m(A, 5), 2, 0.88],
+      // Bar 2-3 (G Phrygian -> Bm -> C#7b9)
+      [32, m(B, 5), 4, 0.94], [36, m(G, 5), 4, 0.92], [40, m(Fs, 5), 4, 0.90], [44, m(D, 5), 4, 0.86],
+      [48, m(F, 5), 4, 0.92], [52, m(Gs, 5), 2, 0.88], [54, m(B, 5), 2, 0.94], [56, m(D, 6), 4, 0.96], [60, m(Cs, 6), 2, 0.92], [62, m(Gs, 5), 2, 0.88],
+      // Bar 4-5 (F#m/A -> Bm -> G Phrygian chill)
+      [64, m(A, 5), 4, 0.94], [68, m(B, 5), 2, 0.90], [70, m(Cs, 6), 2, 0.96], [72, m(A, 5), 4, 0.92], [76, m(Fs, 5), 4, 0.88],
+      [80, m(D, 6), 4, 0.98], [84, m(B, 5), 4, 0.92], [88, m(G, 5), 4, 0.94], [92, m(B, 5), 4, 0.90],
+      // Bar 6-7 (G#dim7 -> Bdim7 -> C#7sus4 -> C#7 crystalline cascade)
+      [96, m(D, 6), 2, 0.96], [98, m(B, 5), 2, 0.92], [100, m(Gs, 5), 2, 0.92], [102, m(F, 5), 2, 0.90],
+      [104, m(Gs, 5), 2, 0.94], [106, m(B, 5), 2, 0.96], [108, m(D, 6), 2, 0.98], [110, m(F, 6), 2, 0.98],
+      [112, m(Fs, 6), 4, 1.0], [116, m(F, 6), 4, 0.96], [120, m(Cs, 6), 4, 0.94], [124, m(Gs, 5), 2, 0.90], [126, m(F, 5), 2, 0.92],
+    ]),
+  ],
+  drums: buildDrums(0.72, (_s, bar, i) => {
+    const out: DrumEvent[] = [];
+    if (i === 0 && (bar === 0 || bar === 4)) out.push({ hit: 'C', vel: 0.84 });
+    if (i === 0 || i === 6 || i === 8 || i === 10 || i === 14) {
+      out.push({ hit: 'K', vel: i % 8 === 0 ? 0.92 : 0.76 });
+    }
+    if (i === 4 || i === 12) out.push({ hit: 'S', vel: 0.88 });
+    if (i % 2 === 0 || i === 15) {
+      out.push({ hit: i === 14 ? 'O' : 'H', vel: i % 4 === 0 ? 0.56 : 0.34 });
+    }
+    if (bar >= 4 && i === 0) out.push({ hit: 'A', vel: 0.44 });
+    if ((bar === 3 || bar === 7) && i >= 12) {
+      out.push({ hit: i % 2 === 0 ? 'S' : 'K', vel: 0.86 });
+    }
+    return out;
+  }),
+};
+
+// ============================================================================
+// 12. BOSS_FROST_P2 — 166 BPM, G# Harmonic Minor -> A Harmonic Minor Key-Lift Turnaround
+//     ("Absolute Zero Requiem — Phase 2")
+// ============================================================================
+const FR2_CHORDS = [
+  // A section: G# Harmonic Minor (+2 semitone escalation of Phase 1)
+  [m(Gs, 3), m(Ds, 4), m(Gs, 4), m(B, 4)],
+  [m(Gs, 3), m(Ds, 4), m(B, 4), m(Ds, 5)],
+  [m(E, 3), m(B, 3), m(E, 4), m(Gs, 4)],
+  [m(E, 3), m(B, 3), m(Ds, 4), m(Gs, 4)],
+  [m(A, 3), m(E, 4), m(A, 4), m(Cs, 5)],
+  [m(Cs, 3), m(Gs, 3), m(Cs, 4), m(E, 4)],
+  [m(Ds, 3), m(As, 3), m(Cs, 4), m(G, 4)],
+  [m(Ds, 3), m(As, 3), m(E, 4), m(G, 4)],
+  // B section: Dramatic +1 semitone key-lift to A Harmonic Minor -> D#7b9 turnaround back to G#m!
+  [m(A, 3), m(E, 4), m(A, 4), m(C, 5)],
+  [m(A, 3), m(C, 4), m(E, 4), m(A, 4)],
+  [m(F, 3), m(C, 4), m(F, 4), m(A, 4)],
+  [m(D, 3), m(A, 3), m(D, 4), m(F, 4)],
+  [m(Bb, 3), m(D, 4), m(F, 4), m(Bb, 4)],
+  [m(E, 3), m(B, 3), m(D, 4), m(Gs, 4)],
+  [m(Fs, 3), m(A, 3), m(C, 4), m(Ds, 4)],
+  [m(Ds, 3), m(As, 3), m(E, 4), m(G, 4)],
+];
+const FR2_ROOTS = [
+  m(Gs, 1), m(Gs, 1), m(E, 1), m(E, 1), m(A, 1), m(Cs, 2), m(Ds, 2), m(Ds, 2),
+  m(A, 1), m(A, 1), m(F, 1), m(D, 2), m(Bb, 1), m(E, 1), m(Fs, 1), m(Ds, 2),
+];
+
+const TRACK_FROST_P2: OstTrack = {
+  id: 'boss_frost_p2',
+  bpm: 166,
+  steps: STEPS,
+  energy: 0.98,
+  reverb: 0.50,
+  lanes: [
+    // Blistering twin-octave baroque harpsichord — left lower octave
+    arpLane(
+      'harpsichord',
+      0.54,
+      -0.38,
+      FR2_CHORDS,
+      [0, 2, 3, 1, 2, 4, 3, 1],
+      [0, 3, 2, 4, 3, 5, 4, 2],
+      1,
+      0.90,
+      0,
+    ),
+    // Blistering twin-octave baroque harpsichord — right upper octave counterpoint
+    arpLane(
+      'harpsichord',
+      0.48,
+      0.38,
+      FR2_CHORDS,
+      [3, 1, 4, 2, 5, 3, 4, 2],
+      [4, 2, 5, 3, 6, 4, 5, 3],
+      1,
+      0.86,
+      1,
+    ),
+    // Seismic sub-bass drops & ferocious prog-metal bass riffs
+    bassLane(
+      'metalBass',
+      0.86,
+      0.0,
+      FR2_ROOTS,
+      [[0, 1, 0.98], [0, 1, 0.84], [0, 1, 0.88], [7, 1, 0.92], [12, 1, 0.96], [0, 1, 0.84], [7, 1, 0.90], [10, 1, 0.92]],
+      [[0, 2, 1.0], null, [0, 1, 0.88], [12, 1, 0.96], [0, 1, 0.98], [7, 1, 0.92], [12, 1, 0.98], [15, 1, 0.96]],
+    ),
+    // Massive frozen cathedral choir chords
+    chordLane('bellChoir', 0.62, 0.28, FR2_CHORDS, [
+      [0, 8, 0.96],
+      [8, 8, 0.86],
+    ]),
+    // Soaring crystal-lead counterpoint & Absolute Zero climax shred
+    melodyLane('lead', 0.76, 0.06, [
+      // Bar 0-1 (G#m -> E)
+      [0, m(Ds, 5), 2, 0.96], [2, m(Gs, 5), 2, 0.98], [4, m(B, 5), 4, 1.0], [8, m(As, 5), 2, 0.94], [10, m(Gs, 5), 2, 0.94], [12, m(G, 5), 4, 0.96],
+      [16, m(Gs, 5), 4, 0.98], [20, m(B, 5), 2, 0.94], [22, m(Ds, 6), 2, 0.98], [24, m(E, 6), 4, 1.0], [28, m(Ds, 6), 2, 0.96], [30, m(B, 5), 2, 0.94],
+      // Bar 2-3 (A Phrygian -> C#m -> D#7b9)
+      [32, m(Cs, 6), 4, 0.98], [36, m(A, 5), 2, 0.94], [38, m(E, 5), 2, 0.92], [40, m(Gs, 5), 4, 0.96], [44, m(E, 5), 4, 0.92],
+      [48, m(G, 5), 2, 0.94], [50, m(As, 5), 2, 0.96], [52, m(Cs, 6), 2, 0.98], [54, m(E, 6), 2, 1.0], [56, m(G, 6), 4, 1.0], [60, m(Ds, 6), 2, 0.96], [62, m(E, 6), 2, 0.98],
+      // Bar 4-5 (KEY LIFT to A Harmonic Minor! Am -> F -> Dm)
+      [64, m(E, 5), 2, 0.98], [66, m(A, 5), 2, 1.0], [68, m(C, 6), 4, 1.0], [72, m(E, 6), 4, 1.0], [76, m(D, 6), 2, 0.96], [78, m(C, 6), 2, 0.96],
+      [80, m(F, 6), 4, 1.0], [84, m(E, 6), 2, 0.98], [86, m(C, 6), 2, 0.96], [88, m(D, 6), 4, 1.0], [92, m(C, 6), 2, 0.96], [94, m(A, 5), 2, 0.96],
+      // Bar 6-7 (Bb Phrygian -> E7 -> F#dim7 -> D#7b9 dramatic turnaround back to G#m!)
+      [96, m(D, 6), 2, 0.98], [98, m(F, 6), 2, 1.0], [100, m(Bb, 6), 4, 1.0], [104, m(Gs, 6), 2, 1.0], [106, m(E, 6), 2, 0.98], [108, m(D, 6), 2, 0.96], [110, m(B, 5), 2, 0.96],
+      [112, m(C, 6), 2, 0.98], [114, m(Ds, 6), 2, 1.0], [116, m(Fs, 6), 2, 1.0], [118, m(A, 6), 2, 1.0],
+      [120, m(G, 6), 2, 1.0], [122, m(E, 6), 2, 0.98], [124, m(Ds, 6), 2, 1.0], [126, m(G, 6), 2, 1.0],
+    ]),
+    // Soaring high crystalline bell counterpoint harmonizing the climax & key lift
+    melodyLane('bell', 0.46, -0.24, [
+      [0, m(Gs, 6), 6, 0.88], [8, m(Ds, 6), 6, 0.82], [16, m(E, 6), 6, 0.86], [24, m(B, 6), 6, 0.90],
+      [32, m(A, 6), 6, 0.88], [40, m(Cs, 6), 6, 0.84], [48, m(Ds, 6), 6, 0.88], [56, m(G, 6), 6, 0.92],
+      [64, m(A, 6), 6, 0.94], [72, m(C, 7), 6, 0.96], [80, m(F, 6), 6, 0.90], [88, m(D, 6), 6, 0.88],
+      [96, m(Bb, 6), 6, 0.94], [104, m(E, 6), 6, 0.90], [112, m(Fs, 6), 6, 0.92], [120, m(Ds, 6), 8, 0.96],
+    ]),
+  ],
+  drums: buildDrums(0.90, (_s, bar, i) => {
+    const out: DrumEvent[] = [];
+    if (i === 0 && bar % 2 === 0) out.push({ hit: 'C', vel: 0.96 });
+    // Ferocious double-kick + seismic downbeat impact
+    if (bar >= 4 || i % 2 === 0 || i === 1 || i === 3 || i === 9 || i === 15) {
+      out.push({ hit: 'K', vel: i % 4 === 0 ? 1.0 : 0.84 });
+    }
+    if (i === 4 || i === 12) out.push({ hit: 'S', vel: 0.98 });
+    // Metallic glacial anvil percussion on strong beats & B-section syncopation
+    if (i === 0 || i === 8 || (bar >= 4 && (i === 6 || i === 14))) {
+      out.push({ hit: 'A', vel: i === 0 ? 0.76 : 0.62 });
+    }
+    if (i % 2 === 0) out.push({ hit: i === 6 || i === 14 ? 'O' : 'H', vel: 0.62 });
+    if ((bar === 3 || bar === 7) && i >= 10) {
+      out.push({ hit: i % 2 === 0 ? 'S' : 'K', vel: 0.98 });
+    }
+    return out;
+  }),
+};
+
 export const OST_TRACKS: Record<OstTrackId, OstTrack> = {
   overworld: TRACK_OVERWORLD,
   hollow: TRACK_HOLLOW,
@@ -1070,4 +1300,6 @@ export const OST_TRACKS: Record<OstTrackId, OstTrack> = {
   boss_tempest_p2: TRACK_TEMPEST_P2,
   boss_solar_p1: TRACK_SOLAR_P1,
   boss_solar_p2: TRACK_SOLAR_P2,
+  boss_frost_p1: TRACK_FROST_P1,
+  boss_frost_p2: TRACK_FROST_P2,
 };

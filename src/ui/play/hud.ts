@@ -46,7 +46,7 @@ export interface HudGame extends PlayGame {
   readonly resCharge?: number;
   readonly concerto?: number;
   readonly activeSkill?: string;
-  readonly activeSkillCd?: number;
+  readonly activeSkillCd?: number; readonly activeSkillCount?: number;
   readonly awakening?: { readonly act: number; readonly done: number; readonly total: number; readonly next: string } | null;
   readonly cfg: { readonly settings: { readonly coords: boolean } };
 }
@@ -165,7 +165,7 @@ export class PlayHud {
   private marks: Node[] = []; private marksSig = '';
   private mobLook: Target = null; private lookT = 0;
   private view: HudView | null = null;
-  private pq = [0, 0, 0];
+  private pq = [0, 0, 0]; private bossKey = ''; private bossWas = 0; private bossLastF = 1; private bossHoldT = 0;
 
   constructor(private g: HudGame, private host: PlayHost) {
     const so = this.social;
@@ -333,7 +333,7 @@ export class PlayHud {
         }
       }
     }
-    this.model = m;
+    this.model = m; this.tickBoss(dt);
     this.view = null;
   }
 
@@ -363,12 +363,12 @@ export class PlayHud {
     const half = (n: number, max: number) => Math.round((n / Math.max(1, max)) * 20);
     return [
       inv.rev, inv.sel, half(st.hp, st.maxHp), half(st.hunger, 20), half(st.mana, st.maxMana), st.level, Math.floor((st.xp / st.xpNeeded()) * 18), Math.round(st.d.def ?? 0), inv.coins,
-      Math.round(st.salveCd * 2), Math.round(g.recallT), b ? Math.round((b.hp / b.maxHp) * 180) : -1, eb ? `${eb.name}:${Math.round((eb.life / Math.max(1, eb.most)) * 180)}` : '', g.event.a ?? '', g.event.k,
+      Math.round(st.salveCd * 2), Math.round(g.recallT), b ? `${Math.round((b.hp / Math.max(1, b.maxHp)) * 180)}:${Math.round(this.bossWas * 180)}:${b.boss?.phase ?? 0}:${Math.round((b.boss?.rage ?? 0) * 10)}` : -1, eb ? `${eb.name}:${Math.round((eb.life / Math.max(1, eb.most)) * 180)}` : '', g.event.a ?? '', g.event.k,
       Math.round(deg(p.yaw) * 84 / 69), Math.floor(g.clock * 24 * 60), this.toasts.map((t) => t.key + t.title).join('/'), this.feed.map((f) => f.n).join(','), this.banners[0]?.title ?? '',
-      this.social.rosterRev, this.social.chatRev, g.rpg.rev.held, g.rpg.rev.asks, g.rpg.rev.ps, g.rpg.rev.elders, g.rpg.rev.stones, g.quests.tracker().key, g.quests.tracker().have, g.awakening ? `${g.awakening.act}:${g.awakening.done}:${g.awakening.next}` : '',
+      this.social.rosterRev, this.social.chatRev, g.rpg.rev.held, g.rpg.rev.asks, g.rpg.rev.ps, g.rpg.rev.elders, g.rpg.rev.stones, g.quests.tracker().key, g.quests.tracker().have, g.awakening ? `${g.awakening.act}:${g.awakening.done}:${g.awakening.total}:${g.awakening.next}` : '',
       this.nameT > 0, this.savedT > 0, this.hitT > 0, this.crit, Math.ceil(this.blowT / 0.15), Math.ceil(this.gate.a * 3), this.gate.gold, this.sightText ?? '', this.prompt ?? '',
       this.targetSig(), st.dead, this.visible, !!this.host.window, JSON.stringify(this.host.windowRect()), this.chat.isOpen, this.roster.shown, this.marksSig, Math.floor(this.now), this.seen.size,
-      p.wing ? Math.round((p.wingFuel / Math.max(0.1, p.wing.time)) * 20) : -1, p.dash && p.dashCd > 0 ? Math.round((1 - p.dashCd / p.dash.cd) * 16) : -1, p.gliding, Math.round((g.resCharge ?? 0) / 5),
+      p.wing ? Math.round((p.wingFuel / Math.max(0.1, p.wing.time)) * 20) : -1, p.dash && p.dashCd > 0 ? Math.round((1 - p.dashCd / p.dash.cd) * 16) : -1, p.gliding, Math.round((g.resCharge ?? 0) / 2), (g.resCharge ?? 0) >= 100, Math.round((g.concerto ?? 0) / 2), (g.concerto ?? 0) >= 100, g.activeSkill ?? '', g.activeSkillCount ?? 0, Math.ceil((g.activeSkillCd ?? 0) * 4),
     ].join('|');
   }
 
@@ -458,8 +458,8 @@ export class PlayHud {
     const g = this.g, out: HudView['bars'] = [];
     const b = g.ents.boss();
     if (b && b.def.boss) {
-      const marks = b.def.boss.phases.filter((ph) => ph.below > 0 && ph.below < 1).map((ph) => ph.below);
-      out.push({ name: b.def.boss.title ? `${b.def.name}, ${b.def.boss.title}` : b.def.name, f: b.hp / Math.max(1, b.maxHp), marks, growth: m.bossMarks || undefined });
+      const bar = this.bossEntry(b, m);
+      out.push(bar);
     }
     const e = m.elderBar;
     if (e) out.push({ name: e.name, f: e.most > 0 ? e.life / e.most : 0, elder: true });
@@ -514,14 +514,14 @@ export class PlayHud {
     return soonestFirst(statesModel({ buffs: g.stats.buffs, rpg: g.rpg })).filter((s) => s.icon).map((s) => ({ icon: stateIcon(s.key, s.icon), good: !s.bad, seconds: s.seconds === null ? null : Math.ceil(s.seconds), stacks: s.stacks ?? undefined }));
   }
 
-  private tracker(): { step: string; have: string } | null {
+  private tracker(): HudView['tracker'] {
     const aw = this.g.awakening;
     if (aw && aw.next) {
       const actId = 'awakening.act:act' + aw.act;
       const titleId = 'awakening.title:' + aw.next;
       if (hasText(titleId)) {
         const prefix = hasText(actId) ? tx(actId) + ': ' : '';
-        return { step: prefix + tx(titleId), have: tx('ui.core:of', { n: aw.done, of: aw.total }) };
+        return { step: prefix + tx(titleId), have: tx('ui.core:of', { n: aw.done, of: aw.total }), progress: { frac: aw.done / Math.max(1, aw.total), act: aw.act } };
       }
     }
     const q = this.g.quests.tracker();
@@ -536,10 +536,10 @@ export class PlayHud {
     const rc = this.g.resCharge ?? 0;
     const res = rc > 0 ? Math.max(0, Math.min(1, rc / 100)) : null;
     const skDef = this.g.activeSkill ? activeSkillOf(this.g.activeSkill) : undefined;
-    const skill = skDef ? Math.max(0, Math.min(1, 1 - (this.g.activeSkillCd ?? 0) / Math.max(0.1, skDef.cd))) : null;
+    const skillCd = Math.max(0, this.g.activeSkillCd ?? 0), skill = skDef ? Math.max(0, Math.min(1, 1 - skillCd / Math.max(0.1, skDef.cd))) : null;
     const cc = this.g.concerto ?? 0;
     const concerto = cc > 0 ? Math.max(0, Math.min(1, cc / 100)) : null;
-    return wing !== null || dash !== null || res !== null || skill !== null || concerto !== null ? { wing, dash, res, skill, concerto } : null;
+    return wing !== null || dash !== null || res !== null || skill !== null || concerto !== null ? { wing, dash, res, skill, skillCd: skDef ? skillCd : undefined, skillCount: this.g.activeSkillCount ?? 0, skillIcon: skDef?.scrollKey, concerto } : null;
   }
 
   private held(): { text: string; c: Colour } | null {
@@ -564,6 +564,41 @@ export class PlayHud {
       cooling.push(cd > 0 ? Math.round(cd * 20) / 20 : undefined);
     }
     return { cells, chosen: inv.sel, cooling, keys: cells.map((c) => c?.icon ?? null) };
+  }
+
+  private tickBoss(dt: number): void {
+    const boss = this.g.ents.boss();
+    if (boss && boss.def.boss) {
+      const f = Math.max(0, Math.min(1, boss.hp / Math.max(1, boss.maxHp)));
+      if (boss.def.key !== this.bossKey || f > this.bossWas + 0.01) {
+        this.bossKey = boss.def.key; this.bossWas = f; this.bossLastF = f; this.bossHoldT = 0;
+      } else {
+        if (f < this.bossLastF - 0.004) this.bossHoldT = 0.28;
+        this.bossLastF = f;
+        if (f < this.bossWas - 0.002) {
+          if (this.bossHoldT > 0) this.bossHoldT = Math.max(0, this.bossHoldT - dt);
+          else this.bossWas = Math.max(f, this.bossWas - dt * 0.55);
+        } else this.bossWas = f;
+      }
+    } else if (this.bossKey) {
+      this.bossKey = ''; this.bossWas = 0; this.bossLastF = 1; this.bossHoldT = 0;
+    }
+  }
+
+  private bossEntry(b: NonNullable<ReturnType<HudGame['ents']['boss']>>, m: ReturnType<typeof hudModel>): HudView['bars'][number] {
+    const f = Math.max(0, Math.min(1, b.hp / Math.max(1, b.maxHp)));
+    const phases = b.def.boss!.phases;
+    const marks = phases.filter((ph) => ph.below > 0 && ph.below < 1).map((ph) => ph.below);
+    let hpPhase = 0;
+    for (let i = 0; i < phases.length; i++) if (f <= phases[i].below) hpPhase = i;
+    const phase = Math.max(b.boss?.phase ?? 0, hpPhase);
+    const rage = Math.max(b.boss?.rage ?? 0, phase > 0 ? Math.min(1, phase / Math.max(1, phases.length - 1)) : 0);
+    const was = this.bossKey === b.def.key && this.bossWas > f + 0.004 ? this.bossWas : undefined;
+    return {
+      name: b.def.boss!.title ? `${b.def.name}, ${b.def.boss!.title}` : b.def.name,
+      f, was, marks, growth: m.bossMarks || undefined,
+      phase, phases: phases.length, rage,
+    };
   }
 }
 
