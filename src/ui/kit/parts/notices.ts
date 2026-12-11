@@ -200,14 +200,19 @@ export interface StatusOpts {
   stacks?: number;
   /** The fifth frame of more than five: "+3" in place of a state. */
   more?: number;
+  /** Optional alchemical accent colour for combat flask chips and special buffs. */
+  accent?: Colour;
+  /** Optional short 2-3 character chip tag (e.g. 'RES', 'AEG', 'CRT'). */
+  tag?: string;
 }
 
 /** Whether a timer in its last ten seconds is lit: on for half a second, off for half, held lit for the first three. */
 export const blinkOn = (t: number): boolean => t < 3 || Math.floor(t * 2) % 2 === 0;
 
 /**
- * A status frame (5.18): a dark plate 18 by 18 framed in growth for a help, or in blood with its frame's corners cut
- * for a harm, the time left under it in the small face, blinking in blood.lt for the last ten seconds.
+ * A status frame (5.18): a dark plate 18 by 18 framed in growth for a help (or a flask's alchemical accent), or in
+ * blood with its frame's corners cut for a harm, the time left under it in the small face, blinking in blood.lt for
+ * the last ten seconds.
  */
 /** The mark of a state with no time left to count, 7 by 4: a loop closed on itself. */
 const LOOP = ['.##.##.', '#..#..#', '#..#..#', '.##.##.'];
@@ -217,10 +222,12 @@ export const STATUS_H = 27;
 
 export function statusFrame(o: StatusOpts): Node {
   const last = o.seconds !== null && o.seconds <= 10 && !o.more;
+  const frameTint: Colour = o.good ? (o.accent ?? 'growth') : 'blood';
   return {
     x: o.x, y: o.y, w: 18, h: STATUS_H, anim: last || undefined,
+    read: o.tag ? { text: o.tag } : undefined,
     paint: (s, live) => {
-      s.nine(o.good ? FRAMED_PLATE : HARM_PLATE, 0, 0, 18, 18, { tint: o.good ? 'growth' : 'blood' });
+      s.nine(o.good ? FRAMED_PLATE : HARM_PLATE, 0, 0, 18, 18, { tint: o.more ? (o.good ? 'growth' : 'blood') : frameTint });
       if (o.more) { const m = `+${o.more}`; s.text(m, centreX(m, 0, 18, SMALL), 6, 'salt', false, SMALL); return; }
       s.icon(o.icon, 1, 1);
       // the count in the small face on a badge of root.1 inside the plate's bottom right, clear of the frame: in the text
@@ -230,11 +237,18 @@ export function statusFrame(o: StatusOpts): Node {
         s.fill(14 - w, 9, w + 2, 7, 'root.1');
         s.text(n, 15 - w, 10, 'salt', false, SMALL);
       }
+      // Subtle 2px alchemical accent indicator bar at the top edge of the timer plate (y = 19) for tagged combat flasks.
+      const bar: Colour | undefined = o.tag && o.good ? (o.accent ?? 'growth.lt') : undefined;
       // A state with no end of its own (held while a thing is carried, or counted in stacks) has a loop on the plate
       // where the time stands: a frame with no plate under it, alone among frames with their times, said nothing.
       if (o.seconds === null) {
+        if (bar) {
+          s.fill(2, 19, 14, 1, bar);
+          s.fill(2, 20, 14, 1, 'root.0');
+        }
         s.fill(2, 20, 14, 7, 'root.1');
         s.fill(1, 21, 16, 5, 'root.1');
+        if (bar) { s.fill(2, 20, 2, 1, bar); s.fill(14, 20, 2, 1, bar); }
         LOOP.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') s.fill(5 + i, 21 + j, 1, 1, 'salt'); });
         return;
       }
@@ -244,8 +258,14 @@ export function statusFrame(o: StatusOpts): Node {
       // filled the counters and the gaps of the 3 by 5 figures and "2:31" read as a blot; a unit under the frame,
       // plate and frame read as one block.
       const t = clock(o.seconds);
+      if (bar) s.fill(2, 19, 14, 1, last ? 'blood.lt' : bar);
       s.fill(2, 20, 14, 7, 'root.1');
       s.fill(1, 21, 16, 5, 'root.1');
+      if (bar) {
+        const cap: Colour = last ? 'blood.lt' : bar;
+        s.fill(2, 20, 2, 1, cap);
+        s.fill(14, 20, 2, 1, cap);
+      }
       s.text(t, centreX(t, 1, 16, SMALL), 21, last ? 'blood.lt' : 'salt', false, SMALL);
     },
   };

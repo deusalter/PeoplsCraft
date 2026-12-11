@@ -605,8 +605,11 @@ const UI_CORE = ['small', 'sell_again', 'sells_for', 'sells_stack', 'pack', 'bod
   'hart.mirror_ambush', 'hart.bloom_ring', 'hart.constellation', 'hart.prism_rail', 'hart.meteor_joust',
   'hart.crescent_sunder', 'hart.tectonic_shatter', 'hart.briar_eruption', 'hart.solar_whirl', 'hart.abyssal_reel',
   'hart.cinder_cluster', 'hart.arrow_rain', 'hart.comet_barrage', 'hart.tailwind_jump', 'hart.nova_collapse',
-  'hart.pack_execute', 'hart.shrapnel_spiral', 'hart.guard_lunge', 'hart.pierce_shot', 'hart.arcane_pulse'];
-const UI_CORE_SLOTS = { feeders: ['{n}'], states_more: ['{n}'], buff_def: ['{n}'], buff_heal: ['{n}'], buff_speed: ['{n}'], sells_for: ['{price}'], sells_stack: ['{price}', '{total}'], level: ['{n}'], practice_to: ['{xp}', '{need}', '{n}'], patterns_of: ['{station}'], of: ['{n}', '{of}'], coord_x: ['{n}'], coord_y: ['{n}'], coord_z: ['{n}'], pickup_short: ['{n}', '{item}'],
+  'hart.pack_execute', 'hart.shrapnel_spiral', 'hart.guard_lunge', 'hart.pierce_shot', 'hart.arcane_pulse',
+  'buff_crit', 'buff_hp', 'buff_arm', 'buff_dmg',
+  'flask_does.flask_resonance', 'flask_does.flask_gale', 'flask_does.flask_aegis',
+  'flask_does.flask_crit', 'flask_does.flask_starlight', 'flask_does.flask_voidward'];
+const UI_CORE_SLOTS = { feeders: ['{n}'], states_more: ['{n}'], buff_def: ['{n}'], buff_heal: ['{n}'], buff_speed: ['{n}'], buff_crit: ['{n}'], buff_hp: ['{n}'], buff_arm: ['{n}'], buff_dmg: ['{n}'], sells_for: ['{price}'], sells_stack: ['{price}', '{total}'], level: ['{n}'], practice_to: ['{xp}', '{need}', '{n}'], patterns_of: ['{station}'], of: ['{n}', '{of}'], coord_x: ['{n}'], coord_y: ['{n}'], coord_z: ['{n}'], pickup_short: ['{n}', '{item}'],
   lo_set_part: ['{n}', '{name}'], lo_set_active: ['{name}'], lo_set_need: ['{bonus}'],
   lo_tier_name: ['{tier}', '{name}'], lo_tiered: ['{name}', '{tier}'],
   lo_wing_fly: ['{sec}', '{spd}'], lo_wing_short: ['{tier}', '{sec}'],
@@ -616,10 +619,12 @@ const UI_CORE_SLOTS = { feeders: ['{n}'], states_more: ['{n}'], buff_def: ['{n}'
 const UI_BENCHES = ['sort_pack', 'sort_chest', 'works', 'from', 'secs', 'only_bed', 'no_ore', 'needs_fuel', 'built_in', 'hollow', 'hollow_tip',
   'bed_lit', 'bed_cold', 'bed_heats', 'fuel_for', 'no_fire', 'fuel_below',
   'station_patterns', 'nothing_joins', 'pieces_short', 'n_short', 'one_short', 'ready_to_join', 'no_join', 'second_short', 'lay_two', 'left',
-  'buy', 'sell', 'asked', 'sit', 'title_buy', 'title_sell', 'title_asked', 'title_sit', 'price_each', 'price_lot', 'price_short', 'none_sold', 'no_stone', 'metres', 'ask_where', 'ask_how', 'ask_short', 'coin_of', 'fuel_carried', 'fuel_short', 'by_night', 'by_day', 'no_walker', 'nothing_yet', 'buy_one', 'buy_ten', 'buy_back', 'pack_sells', 'sit_there', 'sit_tonight', 'trade', 'shift', 'pays', 'open_too', 'stash_none', 'needs_grid'];
+  'buy', 'sell', 'asked', 'sit', 'title_buy', 'title_sell', 'title_asked', 'title_sit', 'price_each', 'price_lot', 'price_short', 'none_sold', 'no_stone', 'metres', 'ask_where', 'ask_how', 'ask_short', 'coin_of', 'fuel_carried', 'fuel_short', 'by_night', 'by_day', 'no_walker', 'nothing_yet', 'buy_one', 'buy_ten', 'buy_back', 'pack_sells', 'sit_there', 'sit_tonight', 'trade', 'shift', 'pays', 'open_too', 'stash_none', 'needs_grid',
+  'tab_rework', 'tab_temper', 'temper_btn', 'temper_empty', 'temper_hint', 'temper_max', 'temper_dmg', 'temper_crit', 'temper_res', 'temper_cap', 'temper_cap_next', 'temper_need', 'temper_short', 'temper_ready'];
 const UI_BENCHES_SLOTS = { from: ['{item}'], secs: ['{n}'], only_bed: ['{item}'], no_ore: ['{item}'], bed_lit: ['{n}'], fuel_for: ['{time}'],
   station_patterns: ['{station}'], pieces_short: ['{n}'], n_short: ['{n}', '{item}'], one_short: ['{item}'], ready_to_join: ['{item}'], left: ['{n}'],
-  title_buy: ['{name}'], title_sell: ['{name}'], title_asked: ['{name}'], title_sit: ['{name}'], price_each: ['{price}'], price_lot: ['{price}'], price_short: ['{price}', '{have}'], metres: ['{n}'], ask_where: ['{x}', '{z}'], ask_short: ['{n}', '{name}'], coin_of: ['{name}'], fuel_carried: ['{n}'], fuel_short: ['{n}'], pays: ['{price}'], open_too: ['{name}'], needs_grid: ['{n}', '{item}', '{pack}', '{grid}'] };
+  title_buy: ['{name}'], title_sell: ['{name}'], title_asked: ['{name}'], title_sit: ['{name}'], price_each: ['{price}'], price_lot: ['{price}'], price_short: ['{price}', '{have}'], metres: ['{n}'], ask_where: ['{x}', '{z}'], ask_short: ['{n}', '{name}'], coin_of: ['{name}'], fuel_carried: ['{n}'], fuel_short: ['{n}'], pays: ['{price}'], open_too: ['{name}'], needs_grid: ['{n}', '{item}', '{pack}', '{grid}'],
+  temper_cap: ['{name}'], temper_cap_next: ['{name}'], temper_need: ['{have}', '{need}'], temper_short: ['{n}'] };
 /** Lane books' words of step 6 (ui-books.json), each with the slots it takes. */
 const UI_BOOKS = {
   'sk_kind.square': [], 'sk_kind.cut': [], 'sk_kind.spike': [], 'sk_tip.square': ['{tree}'], 'sk_tip.cut': ['{tree}'], 'sk_tip.spike': ['{tree}'],
@@ -681,6 +686,22 @@ const UI_BOOKS = {
   'sk_desc.glacial_lance': [], 'sk_desc.aurora_shroud': [], 'sk_desc.volcanic_spire': [], 'sk_desc.thunder_step': [],
   'sk_desc.gravity_well': [], 'sk_desc.crimson_blossom': [], 'sk_desc.jade_tempest': [], 'sk_desc.mirror_aegis': [],
   'sk_desc.solar_pillar': [], 'sk_desc.void_rift_cut': [], 'sk_desc.comet_barrage': [], 'sk_desc.abyssal_crown': [],
+  trp_tab_bosses: [], trp_tab_hall: [], trp_title: [],
+  trp_cat_all: [], trp_cat_story: [], trp_cat_domain: [],
+  trp_unlocked: [], trp_locked: [],
+  trp_kind_story: ['{n}'], trp_kind_domain: ['{n}'],
+  trp_tier_tag: ['{n}'], trp_aura_head: ['{bonus}'],
+  trp_sanctuary: [], trp_counts: ['{s}', '{st}', '{d}', '{dt}'], trp_none: [],
+  'trp_arch.iron_horn': [], 'trp_arch.serpent_fang': [], 'trp_arch.bone_crest': [],
+  'trp_arch.mire_skull': [], 'trp_arch.tidal_trident': [], 'trp_arch.prism_shard': [],
+  'trp_arch.antler_crown': [], 'trp_arch.ember_mask': [], 'trp_arch.obsidian_blade': [],
+  'trp_arch.tempest_halberd': [], 'trp_arch.frost_spire': [], 'trp_arch.solar_halo': [],
+  'trp_arch.shattered_night_crown': [],
+  'trp_stat.max_hp': ['{n}'], 'trp_stat.armor': ['{n}'], 'trp_stat.crit_chance': ['{n}'],
+  'trp_stat.resonance_gain': ['{n}'], 'trp_stat.glide_speed': ['{n}'], 'trp_stat.melee_damage': ['{n}'],
+  'trp_stat.ranged_damage': ['{n}'], 'trp_stat.spell_damage': ['{n}'], 'trp_stat.stamina_regen': ['{n}'],
+  'trp_stat.move_speed': ['{n}'], 'trp_stat.posture_break': ['{n}'], 'trp_stat.life_leech': ['{n}'],
+  'trp_stat.all_damage': ['{n}'],
 };
 const UI_BOOKS_LONG = new Set(Object.keys(UI_BOOKS).filter((k) => k === 'awk_trigger_how' || /^(awk_h|rxn_desc|boss_u|bty_o|sk_desc)\./.test(k)));
 /** Lane crew's words of step 6 (ui-crew.json), and the slots of those that take any. */
@@ -1321,7 +1342,7 @@ const NEVER_SHOWN_TEXT = [
   ...["'Honed'", "label: '+1 Honed'", "'Tempered'", "'+2 Tempered'", "'Resonant'", "'+3 Resonant'", "'Ascended'", "'+4 Ascended'", "'Star-Forged'", "label: '+5 Star-Forged'", "'Sunder Edge'", "'Critical and heavy melee strikes shred 25% armor and unleash a 35% crescent cleave shockwave.'", "'Astral Echo'", "'Spells weave a delayed Astral Echo bolt for 35% spell damage and refund 20% mana on critical hits.'", "'Pierce Cascade'", "'Projectiles pierce +1 extra target and fracture on critical hits into 2 star-splinters for 30% damage.'", "'Twin Spirit'", "'Grants +1 bonus minion slot and echoes summon strikes with a Twin Spirit lash (+25% summon haste).'"]
     .map((n) => ['src/data/mastery.ts', n, 'internal tempering tier & capstone definitions in data table, not yet bound to a UI surface']),
   ...["'Veiled Eclipse'", "'Vajra-Jīmūt'", "'Glacies Frost-Crown'", "'Ignis Solar-Forge'", "'Kāla-Nāsa'"]
-    .map((n) => ['src/data/trophies.ts', n, 'internal domain-boss trophy catalog titles, not directly rendered on HUD']),
+    .map((n) => ['src/data/trophies.ts', n, 'canonical domain boss proper names in trophy catalog']),
 ];
 const neverShown = NEVER_SHOWN_TEXT.map(([file, needle, why]) => {
   const t = src(file), i = t.indexOf(needle);

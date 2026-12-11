@@ -8,6 +8,7 @@ import type { Colour } from '../../palette';
 import { PAGE_BOTTOM, PAGE_TEXT, pageHeading, pageRow } from '../../parts/book';
 import { button } from '../../parts/button';
 import { channel } from '../../parts/gauges';
+import { frameWell } from '../../parts/well';
 import type { Surface } from '../../surface';
 import { inkLine, para, whereLine } from '../books-common';
 
@@ -65,6 +66,58 @@ export interface CompendiumBossView {
   isDomain: boolean;
 }
 
+export type CompendiumBossTab = 'bosses' | 'trophies';
+export type CompendiumTrophyFilter = 'all' | 'story' | 'domain';
+export type CompendiumTrophyArchetype =
+  | 'antler_crown'
+  | 'serpent_fang'
+  | 'obsidian_blade'
+  | 'tempest_halberd'
+  | 'frost_spire'
+  | 'solar_halo'
+  | 'shattered_night_crown'
+  | 'iron_horn'
+  | 'bone_crest'
+  | 'tidal_trident'
+  | 'prism_shard'
+  | 'mire_skull'
+  | 'ember_mask';
+
+export interface CompendiumTrophyView {
+  id: string;
+  title: string;
+  category: 'story' | 'domain';
+  order: number;
+  tier: number;
+  tierTag: string;
+  kindLine: string;
+  archetype: CompendiumTrophyArchetype;
+  archetypeLabel: string;
+  accentColour: Colour;
+  coreColour: Colour;
+  unlocked: boolean;
+  auraLabel: string;
+  auraBonusText: string;
+}
+
+export interface CompendiumTrophiesView {
+  activeTab: CompendiumBossTab;
+  catFilter: CompendiumTrophyFilter;
+  unlocked: number;
+  total: number;
+  storyUnlocked: number;
+  storyTotal: number;
+  domainUnlocked: number;
+  domainTotal: number;
+  tally: string;
+  countsLine: string;
+  auraSummary: string;
+  hasAuras: boolean;
+  items: CompendiumTrophyView[];
+  onTab?(tab: CompendiumBossTab): void;
+  onFilter?(cat: CompendiumTrophyFilter): void;
+}
+
 export interface CompendiumWords {
   state: Record<'done' | 'now' | 'next' | 'later', string>;
   reward: string;
@@ -101,6 +154,15 @@ export interface CompendiumWords {
   equipLabel?: string;
   equippedLabel?: string;
   cycleLabel?: string;
+  bossTabLabel?: string;
+  trophyTabLabel?: string;
+  trophyTitle?: string;
+  trophyAll?: string;
+  trophyStory?: string;
+  trophyDomain?: string;
+  trophyUnlocked?: string;
+  trophyLocked?: string;
+  sanctuaryAurasLabel?: string;
 }
 
 export interface AwakeningCompendiumView {
@@ -124,6 +186,7 @@ export interface AwakeningCompendiumView {
     total: number;
     items: CompendiumBossView[];
   };
+  trophies?: CompendiumTrophiesView;
   words: CompendiumWords;
 }
 
@@ -157,6 +220,208 @@ function paintPip(g: Surface, el: CompendiumElement, x: number, y: number): void
   g.fill(x + 1, y + 1, 3, 5, ELEM_COLOUR[el]);
 }
 
+/** Framed 5x7 trophy archetype pip painted in its two named kit colours (dimmed when undiscovered). */
+function paintTrophyPip(g: Surface, accent: Colour, core: Colour, unlocked: boolean, x: number, y: number): void {
+  g.fill(x, y, 5, 7, unlocked ? 'root.0' : 'clay.dk');
+  g.fill(x + 1, y + 1, 3, 3, unlocked ? accent : 'stone.face');
+  g.fill(x + 1, y + 4, 3, 2, unlocked ? core : 'stone.dk');
+}
+
+/** 11x11 sculpted pixel-art crests for all 13 Boss Trophy archetypes (K=outline, A=accent, C=core, H=highlight). */
+const TROPHY_CRESTS: Readonly<Record<CompendiumTrophyArchetype, readonly string[]>> = {
+  iron_horn: [
+    '.K.......K.',
+    'KAK.....KAK',
+    'KAHK...KHAK',
+    'KACK...KCAK',
+    '.KACCKCCAK.',
+    '..KAAAAAK..',
+    '..KACCKAK..',
+    '...KCCCK...',
+    '...KAAAK...',
+    '....KCK....',
+    '....KKK....',
+  ],
+  serpent_fang: [
+    '....KKK....',
+    '...KAAAK...',
+    '..KAHCCAK..',
+    '..KAK.KAK..',
+    '.KAK...KAK.',
+    '.KAK..KCAK.',
+    '..K..KCHAK.',
+    '....KCAK...',
+    '...KCAK....',
+    '..KAAK.....',
+    '..KKK......',
+  ],
+  bone_crest: [
+    '..K..K..K..',
+    '.KAKKAKKAK.',
+    '.KAHKAKHAK.',
+    '..KAAAAAK..',
+    '.KACCKCCAK.',
+    '.KAKKCKKAK.',
+    '.KACCKCCAK.',
+    '..KAAAAAK..',
+    '...KAKAK...',
+    '...KCKCK...',
+    '....KKK....',
+  ],
+  mire_skull: [
+    '...KKKKK...',
+    '..KAHAAAK..',
+    '.KAAHCAAAK.',
+    'KAAACCCAAAK',
+    '.KKKKKKKKK.',
+    '..KAAAAAK..',
+    '..KCKAKCK..',
+    '..KAAAAAK..',
+    '...KAKAK...',
+    '...KCKCK...',
+    '....KKK....',
+  ],
+  tidal_trident: [
+    '.K...K...K.',
+    'KAK.KHK.KAK',
+    'KAK.KAK.KAK',
+    'KACKKAKKCAK',
+    '.KAAAAAAAK.',
+    '..KKKCKKK..',
+    '....KAK....',
+    '....KCK....',
+    '....KAK....',
+    '....KCK....',
+    '....KKK....',
+  ],
+  prism_shard: [
+    '.....K.....',
+    '....KHK....',
+    '...KAHAK...',
+    '.K.KACAK.K.',
+    'KAKKCCCKKAK',
+    'KCKKCHCKKCK',
+    'KAKKCCCKKAK',
+    '.K.KACAK.K.',
+    '...KAAAK...',
+    '....KCK....',
+    '.....K.....',
+  ],
+  antler_crown: [
+    'K..K...K..K',
+    'KAKK...KKAK',
+    '.KAK...KAK.',
+    'KAKAK.KAKAK',
+    '.KKAK.KAKK.',
+    '..KAKKKAK..',
+    '..KAHCHAK..',
+    '..KACCKAK..',
+    '...KAAAK...',
+    '....KCK....',
+    '....KKK....',
+  ],
+  ember_mask: [
+    '.K.......K.',
+    'KAKKKKKKKAK',
+    '.KAHAAAHAK.',
+    '.KACCCCCAK.',
+    '.KAKKCKKAK.',
+    '.KACCKCCAK.',
+    '..KAAAAAK..',
+    '..KACKCAK..',
+    '...KCCCK...',
+    '....KAK....',
+    '....KKK....',
+  ],
+  obsidian_blade: [
+    '........KKK',
+    '.......KHAK',
+    '......KACAK',
+    '.....KACAK.',
+    '....KACAK..',
+    '.K.KACAK...',
+    '.KKACAK....',
+    '..KCCK.....',
+    '.KCKAK.....',
+    'KAK..K.....',
+    'KK.........',
+  ],
+  tempest_halberd: [
+    '.....K.....',
+    '....KHK....',
+    '...KAHAK...',
+    '..KACCKAKK.',
+    '.KAHCCKAAAK',
+    '.KAAKKKACAK',
+    '..KK.KAKCK.',
+    '.....KAK...',
+    '.....KCK...',
+    '.....KAK...',
+    '.....KKK...',
+  ],
+  frost_spire: [
+    '.....K.....',
+    '....KHK....',
+    '.K..KAK..K.',
+    '.KAKKCKKAK.',
+    '..KAHCHAK..',
+    'KKKCCKCCKKK',
+    '..KAHCHAK..',
+    '.KAKKCKKAK.',
+    '.K..KAK..K.',
+    '....KCK....',
+    '.....K.....',
+  ],
+  solar_halo: [
+    '.....K.....',
+    '.K..KAK..K.',
+    '..KKAHAKK..',
+    '..KAHCHAK..',
+    '.KAHCCCHAK.',
+    'KAKCCHCCKAK',
+    '.KAHCCCHAK.',
+    '..KAHCHAK..',
+    '..KKAAAKK..',
+    '.K..KAK..K.',
+    '.....K.....',
+  ],
+  shattered_night_crown: [
+    '.....K.....',
+    '.K..KHK..K.',
+    'KAK..K..KAK',
+    'KAHK...KHAK',
+    'KACK.K.KCAK',
+    'KAAKKCKKAAK',
+    'KACCKHKCCAK',
+    '.KAAAAAAAK.',
+    '.KCCCKCCCK.',
+    '..KKKKKKK..',
+    '...........',
+  ],
+};
+
+function paintTrophyCrest(
+  g: Surface,
+  archetype: CompendiumTrophyArchetype,
+  accent: Colour,
+  core: Colour,
+  unlocked: boolean,
+  ox: number,
+  oy: number,
+): void {
+  const rows = TROPHY_CRESTS[archetype];
+  const map: Record<string, Colour> = unlocked
+    ? { K: 'root.0', A: accent, C: core, H: 'salt' }
+    : { K: 'clay.dk', A: 'stone.face', C: 'stone.dk', H: 'stone.lt' };
+  for (let j = 0; j < rows.length; j++) {
+    const r = rows[j];
+    for (let i = 0; i < r.length; i++) {
+      const c = map[r[i]];
+      if (c) g.fill(ox + i * 2, oy + j * 2, 2, 2, c);
+    }
+  }
+}
+
 function scrollArrow(id: string, x: number, y: number, d: -1 | 1, says: string, onPress: () => void): Node {
   return {
     id, x, y, w: 11, h: 10, takes: true, focus: true,
@@ -181,7 +446,9 @@ export function awakeningRowCount(v: AwakeningCompendiumView, spread: number): n
   if (spread >= 0 && spread < 4) return v.acts[spread]?.milestones.length ?? 0;
   if (spread === 4) return v.skills.items.length;
   if (spread === 5) return v.reactions.items.length;
-  if (spread === 6) return v.bosses.items.length;
+  if (spread === 6) {
+    return v.trophies?.activeTab === 'trophies' ? v.trophies.items.length : v.bosses.items.length;
+  }
   return 0;
 }
 
@@ -526,6 +793,129 @@ function reactionPages(
   return { left, right };
 }
 
+function modePill(
+  id: string,
+  x: number,
+  y: number,
+  w: number,
+  label: string,
+  active: boolean,
+  onPress: () => void,
+): Node {
+  return {
+    id, x, y, w, h: 12, takes: true, focus: true,
+    read: { label, on: active },
+    on: { click: () => onPress() },
+    paint: (g, live) => {
+      const border: Colour = live.focus && !live.hover ? 'salt' : 'root.0';
+      g.fill(0, 0, w, 12, border);
+      g.fill(1, 1, w - 2, 10, active ? 'root.2' : live.hover ? 'clay.lt' : 'clay.face');
+      const t = cut(label, w - 4);
+      const tx = Math.max(2, Math.floor((w - measure(t)) / 2));
+      g.text(t, tx, 2, active ? 'salt' : 'ink', active);
+    },
+  };
+}
+
+function bossTabBar(v: AwakeningCompendiumView): Node[] {
+  const tr = v.trophies;
+  if (!tr?.onTab) return [];
+  const w = v.words;
+  return [
+    modePill('awk.btab.bosses', 0, 21, 62, w.bossTabLabel ?? w.bossesTitle, tr.activeTab === 'bosses', () => tr.onTab?.('bosses')),
+    modePill('awk.btab.trophies', 64, 21, 62, w.trophyTabLabel ?? w.trophyTitle ?? '', tr.activeTab === 'trophies', () => tr.onTab?.('trophies')),
+  ];
+}
+
+function trophyPages(
+  v: AwakeningCompendiumView,
+  row: number,
+  scroll: number,
+  onRow: (i: number) => void,
+  onScroll: (d: number) => void,
+): { left: Node[]; right: Node[] } {
+  const tr = v.trophies!;
+  const w = v.words;
+  const items = tr.items;
+  const tallyW = measure(tr.tally);
+  const maxScroll = Math.max(0, items.length - AWAKENING_LIST_VISIBLE);
+  const at = Math.max(0, Math.min(maxScroll, scroll));
+  const chosen = Math.max(0, Math.min(items.length - 1, row));
+
+  const left: Node[] = [
+    pageHeading({ x: 0, y: 0, w: PW, text: cut(w.trophyTitle ?? '', PW - tallyW - 4) }),
+    inkLine(PW - tallyW - 2, 0, tallyW + 2, tr.tally, 'ink.faded', true),
+    channel({
+      x: 0, y: 13, len: PW,
+      f: tr.unlocked / Math.max(1, tr.total),
+      ramp: 'clay',
+    }),
+    ...bossTabBar(v),
+    modePill('awk.tcat.all', 0, 35, 38, w.trophyAll ?? w.allElem ?? '', tr.catFilter === 'all', () => tr.onFilter?.('all')),
+    modePill('awk.tcat.story', 40, 35, 42, w.trophyStory ?? '', tr.catFilter === 'story', () => tr.onFilter?.('story')),
+    modePill('awk.tcat.domain', 84, 35, 42, w.trophyDomain ?? '', tr.catFilter === 'domain', () => tr.onFilter?.('domain')),
+  ];
+
+  const listTop = 48;
+  const rowH = 10;
+  const count = Math.min(AWAKENING_LIST_VISIBLE, items.length - at);
+  for (let k = 0; k < count; k++) {
+    const idx = at + k;
+    const t = items[idx];
+    const tierW = measure(t.tierTag);
+    const rowNode = pageRow({
+      id: `awk.row.${k}`, x: 0, y: listTop + k * rowH, w: LIST_W, h: rowH,
+      chosen: idx === chosen, onChoose: () => onRow(idx),
+      paint: (g) => {
+        if (t.unlocked) g.text('{check}', 0, 0, 'growth.dk');
+        else paintMark(g, LOCK_MARK, 1, 'ink.faded', 2);
+        paintTrophyPip(g, t.accentColour, t.coreColour, t.unlocked, 9, 1);
+        const nameX = 16;
+        const nameW = Math.max(16, LIST_W - nameX - tierW - 4);
+        g.text(cut(t.title, nameW), nameX, 0, t.unlocked ? 'ink' : 'ink.faded');
+        g.text(t.tierTag, LIST_W - 1 - tierW, 0, t.unlocked && t.category === 'domain' ? 'violet.dk' : 'ink.faded');
+      },
+    });
+    rowNode.on = { ...rowNode.on, wheel: (ev) => { onScroll(ev.notches > 0 ? 1 : -1); return true; } };
+    left.push(rowNode);
+  }
+
+  if (at > 0) left.push(scrollArrow('awk.up', PW - 11, listTop, -1, w.moreAbove, () => onScroll(-1)));
+  if (at < maxScroll) left.push(scrollArrow('awk.down', PW - 11, listTop + (AWAKENING_LIST_VISIBLE - 1) * rowH, 1, w.moreBelow, () => onScroll(1)));
+
+  const t = items[chosen];
+  if (!t) return { left, right: [] };
+
+  const statusText = t.unlocked ? (w.trophyUnlocked ?? '') : (w.trophyLocked ?? '');
+  const right: Node[] = [
+    pageHeading({ x: 0, y: 0, w: PW, text: cut(t.title, PW) }),
+    inkLine(0, 14, PW, t.kindLine, t.category === 'domain' ? 'violet.dk' : 'ink.faded'),
+    frameWell({
+      x: 0, y: 26, w: 26, h: 26, host: 'clay', floor: t.unlocked ? 'root.1' : 'clay.sh',
+      kids: [{
+        x: 0, y: 0, w: 24, h: 24,
+        paint: (g) => paintTrophyCrest(g, t.archetype, t.accentColour, t.coreColour, t.unlocked, 1, 1),
+      }],
+    }),
+    {
+      x: 30, y: 26, w: PW - 30, h: 10,
+      paint: (g) => {
+        if (t.unlocked) g.text('{check}', 0, 0, 'growth.dk');
+        else paintMark(g, LOCK_MARK, 1, 'ink.faded', 2);
+        g.text(cut(statusText, PW - 40), 10, 0, t.unlocked ? 'growth.dk' : 'ink.faded');
+      },
+    },
+    para(30, 37, PW - 30, t.archetypeLabel, t.unlocked ? 'ink' : 'ink.faded', 2),
+    inkLine(0, 59, PW, t.auraLabel, t.unlocked ? 'arm.dk' : 'ink.faded'),
+    rule(73),
+    inkLine(0, 77, PW, w.sanctuaryAurasLabel ?? '', 'ink'),
+    inkLine(0, 88, PW, tr.countsLine, 'ink.faded'),
+    para(0, 101, PW, tr.auraSummary, tr.hasAuras ? 'growth.dk' : 'ink.faded', 4),
+  ];
+
+  return { left, right };
+}
+
 function bossPages(
   v: AwakeningCompendiumView,
   row: number,
@@ -533,45 +923,53 @@ function bossPages(
   onRow: (i: number) => void,
   onScroll: (d: number) => void,
 ): { left: Node[]; right: Node[] } {
+  if (v.trophies?.activeTab === 'trophies') {
+    return trophyPages(v, row, scroll, onRow, onScroll);
+  }
   const w = v.words;
   const items = v.bosses.items;
   const tallyW = measure(w.bossesTally);
   const maxScroll = Math.max(0, items.length - AWAKENING_LIST_VISIBLE);
   const at = Math.max(0, Math.min(maxScroll, scroll));
   const chosen = Math.max(0, Math.min(items.length - 1, row));
+  const hasTabs = Boolean(v.trophies?.onTab);
 
   const left: Node[] = [
     pageHeading({ x: 0, y: 0, w: PW, text: cut(w.bossesTitle, PW - tallyW - 4) }),
     inkLine(PW - tallyW - 2, 0, tallyW + 2, w.bossesTally, 'ink.faded', true),
     channel({
-      x: 0, y: 15, len: PW,
+      x: 0, y: hasTabs ? 13 : 15, len: PW,
       f: v.bosses.defeated / Math.max(1, v.bosses.total),
       ramp: 'clay',
       segments: v.bosses.total <= 12 ? v.bosses.total : undefined,
     }),
+    ...bossTabBar(v),
   ];
 
+  const listTop = hasTabs ? 36 : 26;
+  const rowH = hasTabs ? 11 : 12;
   const count = Math.min(AWAKENING_LIST_VISIBLE, items.length - at);
   for (let k = 0; k < count; k++) {
     const idx = at + k;
     const b = items[idx];
     const rowNode = pageRow({
-      id: `awk.row.${k}`, x: 0, y: 26 + k * 12, w: LIST_W, h: 12,
+      id: `awk.row.${k}`, x: 0, y: listTop + k * rowH, w: LIST_W, h: rowH,
       chosen: idx === chosen, onChoose: () => onRow(idx),
       paint: (g) => {
-        if (b.defeated) g.text('{check}', 0, 1, 'growth.dk');
-        else paintMark(g, OPEN_MARK, 1, 'ink', 3);
+        const ty = rowH >= 12 ? 1 : 0;
+        if (b.defeated) g.text('{check}', 0, ty, 'growth.dk');
+        else paintMark(g, OPEN_MARK, 1, 'ink', rowH >= 12 ? 3 : 2);
         const rightPad = b.isDomain ? 10 : 2;
-        g.text(cut(b.name, LIST_W - STEP_X - rightPad), STEP_X, 1, b.defeated ? 'ink.faded' : 'ink');
-        if (b.isDomain) g.text('{skull}', LIST_W - 8, 1, b.defeated ? 'ink.faded' : 'violet.dk');
+        g.text(cut(b.name, LIST_W - STEP_X - rightPad), STEP_X, ty, b.defeated ? 'ink.faded' : 'ink');
+        if (b.isDomain) g.text('{skull}', LIST_W - 8, ty, b.defeated ? 'ink.faded' : 'violet.dk');
       },
     });
     rowNode.on = { ...rowNode.on, wheel: (ev) => { onScroll(ev.notches > 0 ? 1 : -1); return true; } };
     left.push(rowNode);
   }
 
-  if (at > 0) left.push(scrollArrow('awk.up', PW - 11, 26, -1, w.moreAbove, () => onScroll(-1)));
-  if (at < maxScroll) left.push(scrollArrow('awk.down', PW - 11, 26 + (AWAKENING_LIST_VISIBLE - 1) * 12 + 2, 1, w.moreBelow, () => onScroll(1)));
+  if (at > 0) left.push(scrollArrow('awk.up', PW - 11, listTop, -1, w.moreAbove, () => onScroll(-1)));
+  if (at < maxScroll) left.push(scrollArrow('awk.down', PW - 11, listTop + (AWAKENING_LIST_VISIBLE - 1) * rowH + (rowH >= 12 ? 2 : 1), 1, w.moreBelow, () => onScroll(1)));
 
   const b = items[chosen];
   if (!b) return { left, right: [] };

@@ -6,7 +6,7 @@ import { type Colour, GRADES } from '../../palette';
 import { TOAST_MOST } from '../../parts/notices';
 import { type ChatLine, type CompassMark, type Member, nameTag, ping } from '../../parts/plates';
 import { BODY_STATES } from '../../sample/states';
-import { type HudView, chatBottom, chatWrap, hudParts, TRACKER_H, tracker } from './hudview';
+import { type HudView, type StateFrame, chatBottom, chatWrap, hudParts, TRACKER_H, tracker } from './hudview';
 import { CREW, SERVER, seat, strides } from '../../sample/crew';
 import { type Stack, stackGrade, stackName, thing } from '../../sample/play-items';
 
@@ -75,7 +75,20 @@ export interface HudOpts {
    * "Saved", which therefore stay where they stand: lifted over a full-width entry, the corner jumped as chat opened.
    */
   entry?: boolean;
+  /** Showcase all 6 endgame combat flasks + active debuff + regular buff alongside boss bar and combat gauge strip. */
+  flasks?: boolean;
 }
+
+const FLASK_STATES: StateFrame[] = [
+  { icon: 'spore_sac', good: false, seconds: 38, stacks: 2 },
+  { icon: 'flask_crit', good: true, seconds: 7, accent: 'rose.lt', tag: 'CRT' },
+  { icon: 'flask_resonance', good: true, seconds: 174, accent: 'violet.lt', tag: 'RES' },
+  { icon: 'flask_gale', good: true, seconds: 175, accent: 'cyan.lt', tag: 'GAL' },
+  { icon: 'flask_aegis', good: true, seconds: 176, accent: 'ember.lt', tag: 'AEG' },
+  { icon: 'flask_starlight', good: true, seconds: 178, accent: 'arm.lt', tag: 'STR' },
+  { icon: 'flask_voidward', good: true, seconds: 179, accent: 'violet.dk', tag: 'VOD' },
+  { icon: 'loaf', good: true, seconds: 252 },
+];
 
 const BAR: (Stack | null)[] = [
   { key: 'iron_pickaxe', n: 1 }, { key: 'iron_sword', n: 1, mod: 'keen' }, { key: 'iron_bow', n: 1 }, { key: 'arrow', n: 64 },
@@ -111,11 +124,11 @@ export function hud(ui: Ui, o: HudOpts): Node[] {
   const v: HudView = {
     hidden: false,
     compass: { heading: 20, marks, night: { n: first ? 1 : 3, of: 8 } },
-    bars: o.boss ? [{ name: 'Kankāl', f: 0.62, was: 0.7, marks: [0.66, 0.25] }, { name: 'Night raid', f: 0.4, event: 'blood' }] : [],
+    bars: o.boss ? (o.flasks ? [{ name: 'Kankāl', f: 0.54, was: 0.64, marks: [0.66, 0.25], phase: 1, phases: 3, rage: 0.65 }] : [{ name: 'Kankāl', f: 0.62, was: 0.7, marks: [0.66, 0.25] }, { name: 'Night raid', f: 0.4, event: 'blood' }]) : [],
     look: lk && said ? { icon: lk.icon, name: lk.name, life: lk.life, hostile: lk.hostile, use: o.prompt !== false ? lk.use : undefined, ...said } : null,
     prompt: null, sight: null,
     crew: o.crew !== false && !first ? FRIENDS : null,
-    states: first ? [] : BODY_STATES.map((s) => ({ icon: s.icon, good: s.good, seconds: s.seconds })),
+    states: first ? [] : o.flasks ? FLASK_STATES : BODY_STATES.map((s) => ({ icon: s.icon, good: s.good, seconds: s.seconds })),
     tracker: o.notices === false ? null : first ? { step: 'Gather wood', have: '0 of 4' } : { step: 'Smelt iron', have: '2 of 3' },
     toasts: first ? [] : toasts,
     banner: null,
@@ -131,6 +144,7 @@ export function hud(ui: Ui, o: HudOpts): Node[] {
     level: first ? null : '14', practice: first ? 0 : 320 / 900,
     hotbar: { chosen: 0, cells: first ? Array(9).fill(null) : BAR.map((s) => (s ? { icon: thing(s.key).icon, n: s.n } : null)), cooling: first ? [] : [undefined, undefined, undefined, undefined, undefined, undefined, 0.6, 0.3] },
     wash: { blow: 0, gate: 0, gold: false },
+    mobility: o.flasks ? { wing: 0.72, dash: 0.45, res: 1.0, skill: 0.65, skillCd: 3.2, skillCount: 3, concerto: 0.84 } : null,
     marks: world,
   };
   return hudParts(ui, v);

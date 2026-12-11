@@ -30,7 +30,7 @@ const STATUS_MOST = 5;
 /** The height of the Guide's present step on the HUD: one line on a strip of the chat wash. */
 export const TRACKER_H = 12;
 
-export interface StateFrame { icon: string; good: boolean; seconds: number | null; stacks?: number }
+export interface StateFrame { icon: string; good: boolean; seconds: number | null; stacks?: number; accent?: Colour; tag?: string }
 export interface ToastView { frame: Colour; icon?: string; title: string; line?: string; slide?: number }
 export interface HudBar extends Omit<BossOpts, 'x' | 'y'> {
   /** Active boss phase index (0 = Phase 1, 1 = Phase 2, 2 = Phase 3+). */
@@ -464,11 +464,15 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
   // In a fight a held stone's strip folds into a chip right of the compass, sharing its outline column, when every chip
   // fits there clear of the status frames' row; else it keeps its place in the column.
   const lowY = narrow ? 26 : 4;
+  // How many status frames fit per row right of the compass/boss column without overlap at every virtual width
+  // (3 at 320, 4 at 400, 5 at 427/480/573).
+  const availStatusR = R(4) - (L(cx + 91) + 2);
+  const statusPerRow = Math.min(STATUS_MOST, Math.max(1, Math.floor((availStatusR - 18) / STATUS_PITCH) + 1));
   const chips: Node[] = [];
   let colBars = v.bars;
   if (v.bars.some((b) => !b.event)) {
     const held = v.bars.filter((b) => b.event === 'arm' && b.roads);
-    const nStates = Math.min(STATUS_MOST, v.states.length);
+    const nStates = Math.min(statusPerRow, v.states.length);
     const statusRect: Rect | null = nStates ? { x: R(4 + 18 + (nStates - 1) * STATUS_PITCH), y: lowY, w: 18 + (nStates - 1) * STATUS_PITCH, h: STATUS_H } : null;
     let x = L(cx + 91) - 1;
     for (const b of held) {
@@ -517,9 +521,10 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
   // toast shows; toasts come in under the step at the stage's right edge.
   const tx = R(TOAST_W);
   const statusY = lowY;
-  // Past five states a second row of five stands 2 under the first before any fold: with nine states, four frames and
-  // a "+5" hid five, timed ones among them, until the pack was opened.
-  const rows = v.states.length > STATUS_MOST ? 2 : 1, room = rows * STATUS_MOST;
+  // Past one row of status frames, wrap into additional rows (up to 2 rows at 400+, 3 rows at 320 so 6 flasks + 2
+  // buffs fit cleanly without colliding with the compass, boss bars, or pickups).
+  const maxStatusRows = statusPerRow <= 3 ? 3 : 2;
+  const room = maxStatusRows * statusPerRow;
   const shownStates = v.states.length > room ? v.states.slice(0, room - 1) : v.states;
   const frames = shownStates.map((s): Parameters<typeof statusFrame>[0] => ({ ...s, x: 0, y: statusY }));
   // the fold takes the harm outline while any state it holds is bad, so that a harm is never hidden under a good frame
@@ -527,10 +532,11 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
   const n = frames.length;
   const rowDy = STATUS_H + 2;
   frames.forEach((f, k) => {
-    const r = Math.floor(k / STATUS_MOST), i = k % STATUS_MOST, inRow = Math.min(STATUS_MOST, n - r * STATUS_MOST);
+    const r = Math.floor(k / statusPerRow), i = k % statusPerRow, inRow = Math.min(statusPerRow, n - r * statusPerRow);
     out.push(statusFrame({ ...f, x: R(4 + 18 + (inRow - 1 - i) * STATUS_PITCH), y: statusY + r * rowDy }));
   });
-  const statusBottom = statusY + (n ? Math.ceil(n / STATUS_MOST) * rowDy : 0);
+  const statusRows = n ? Math.ceil(n / statusPerRow) : 0;
+  const statusBottom = statusY + statusRows * rowDy;
   const stepY = statusBottom;
   let step: Node | null = v.tracker ? tracker(R(4), stepY, v.tracker.step, v.tracker.have, v.tracker.progress) : null;
   // a held stone's chip in the step's row: the step stands 2 under the chips
@@ -581,11 +587,11 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
   const fight = v.bars.some((b) => !b.event);
   if (v.toasts.length && !(fight && !v.covered)) {
     const reach = tx < L(cx) + READOUT_W / 2 + 4;
-    const topY = Math.max(statusY + (n > STATUS_MOST ? 2 : 1) * (STATUS_H + 2) + 2 * 10 + 2 + 4, reach ? lookY0 + READOUT_H + 4 : 0);
+    const topY = Math.max(statusY + Math.max(1, statusRows) * (STATUS_H + 2) + 2 * 10 + 2 + 4, reach ? lookY0 + READOUT_H + 4 : 0);
     const crossY = Math.floor(H / 2) - 4;
     // what a toast may not cover: the centre column, the crosshair, the name in hand, the combat strip, the pickups
     const keep: Rect[] = [...(centre ? [centre] : []), { x: L(cx - 4), y: crossY, w: 9, h: 9 }, { x: L(cx - 91), y: heldY, w: 182, h: combatNode ? 22 : 10 }];
-    const feedTop = (narrow ? 150 : H - 54) - 4;
+    const feedTop = (narrow ? (combatNode ? 142 : 150) : H - 54) - 4;
     const fits = (r: Rect) => r.y + r.h <= feedTop && !keep.some((k) => meets(r, k, 2));
     const first = v.toasts[0], h0 = toastHeight(first);
     // Under a window a toast stands only where it meets nothing of the window: at the right edge, else at the left,
@@ -616,7 +622,7 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
   // before its count.
   const feed = v.feed.slice(narrow ? -3 : -4);
   const feedR = R(4), feedL = narrow ? feedR - FEED_W : Math.max(feedR - FEED_W_MOST, L(cx + 91) + 4);
-  const y0 = (narrow ? 150 : H - 54) - Math.max(0, feed.length - (narrow ? 3 : 4)) * 10;
+  const y0 = (narrow ? (combatNode ? 142 : 150) : H - 54) - Math.max(0, feed.length - (narrow ? 3 : 4)) * 10;
   feed.forEach((l, i) => { const t = feedText(l, feedR - feedL - 5); out.push(washedLine(feedR - measure(t) - 5, y0 + i * 10, t, l.c, `feed.${i}`)); });
   if (v.saved) out.push({ ...rightLine(R(4), H - 12, v.saved, 'salt', TEXT), id: 'saved' });
 

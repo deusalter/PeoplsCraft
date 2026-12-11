@@ -56,6 +56,7 @@ import { awakeningBonusesOf, getAwakeningState, importAwakening, nextMilestoneFo
 import { tickWarband } from './worldEvolution';
 import { tickSentryTotems } from './weaponTech';
 import { bountyMsg, tickTownProgression } from './townProgression';
+import { temperItem } from './mastery';
 
 /** Player Awakening milestones & learned Active Skills wire snapshot for welcome / sync. */
 export function progressWireFor(p: SimPlayer): ProgressWire {
@@ -385,6 +386,18 @@ export class Sim {
         this.sink.emit({ p: p.slot }, ['sks', sk.equipped, sk.learned.length, sk.cd]);
         this.sink.send(p.slot, { t: 'progress', ...progressWireFor(p) });
         if (sk.equipped) this.sink.emit({ p: p.slot }, ['s', 'click', 0.65, 1.15]);
+        break;
+      }
+      case 'temper': {
+        if (p.stats.dead) break;
+        const tres = temperItem(p.inv, m.slot);
+        if (tres.ok && tres.tier) {
+          p.stats.recompute(p.inv);
+          p.invDirty = true; p.statsDirty = true; p.unsaved = true;
+          const b = p.body;
+          this.realms[p.dim].burst(BURST.puff, b.x, b.y + 1.0, b.z, 18, tres.tier.color);
+          this.realms[p.dim].sound('craft', 0.9, 1.15, b.x, b.y + 1.0, b.z);
+        }
         break;
       }
       case 'item': onItem(this, p, m); break;

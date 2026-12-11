@@ -13,4 +13,5 @@ export const SCREENS: NamedScreen[] = [
   { name: 'hud-block-weak', title: 'HUD, looking at a block the pick is too weak for', world: true, build: (ui: Ui) => hudScreen(ui, { look: { icon: 'cindrite_ore', name: 'Jalit Ore', ore: 'cindrite_ore' } }) },
   { name: 'hud-chat', title: 'HUD, lines of chat just come in', world: true, build: (ui: Ui) => hudScreen(ui, { chat: true }) },
   { name: 'hud-first', title: 'HUD, a new arrival', world: true, build: (ui: Ui) => hudScreen(ui, { first: true }) },
+  { name: 'hud-flasks', title: 'HUD, combat flasks and active buff timer chips', world: true, build: (ui: Ui) => hudScreen(ui, { boss: true, flasks: true }) },
 ];
