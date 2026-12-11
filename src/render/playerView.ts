@@ -1253,6 +1253,7 @@ interface PlayerSculptRig {
   elbowL: THREE.Group;
   forearmL: THREE.Group;
   wristL: THREE.Group;
+  leftWeaponMount: THREE.Group;
   parryBuckler: THREE.Group;
   bucklerGlow: number;
 
@@ -1426,6 +1427,10 @@ function createSculptRig(
   elbowL.add(forearmL);
   const wristL = makeJoint('wristL', 0, -4.2 * PU, 0);
   forearmL.add(wristL);
+  // Left-hand weapon mount for vertical bows/crossbows held in the extended bow arm (+Y up, +Z aim forward)
+  const leftWeaponMount = makeJoint('leftWeaponMount', 0, -0.6 * PU, 0);
+  leftWeaponMount.rotation.set(Math.PI / 2, 0.68, 0, 'XYZ');
+  wristL.add(leftWeaponMount);
 
   // Sculpted kite-buckler shield mounted cleanly on the outer face of forearmL (visible only during guard/parry)
   const parryBuckler = makeJoint('parryBuckler', 2.10 * PU, -2.30 * PU, 0.25 * PU);
@@ -1571,6 +1576,7 @@ function createSculptRig(
     elbowL,
     forearmL,
     wristL,
+    leftWeaponMount,
     parryBuckler,
     bucklerGlow: 0,
     capeRoot,
@@ -1691,6 +1697,15 @@ function slashTrailPalette(held: string, mantle: MantleStyle): { core: RGB; rim:
     core: [0.05, 0.08, 0.14],
     rim: [0.58, 1.34, 1.72],
   };
+}
+
+/** Vertical reach from hip joint down to lowest boot sole point for grounded stance contact seating. */
+function groundedLegReach(hipRx: number, hipRz: number, kneeRx: number, ankleRx: number): number {
+  const shinPitch = hipRx + kneeRx;
+  const bootPitch = shinPitch + ankleRx;
+  const hipToAnkle = (6.0 * PU * Math.cos(hipRx) + 4.2 * PU * Math.cos(shinPitch)) * Math.cos(hipRz);
+  const soleDrop = 1.88 * PU * Math.cos(bootPitch) + 2.35 * PU * Math.abs(Math.sin(bootPitch));
+  return hipToAnkle + soleDrop;
 }
 
 /** Pose state for the body currently being drawn, computed once in draw() and applied across all joints. */
@@ -2205,11 +2220,13 @@ export class PlayerRender {
           P.elLRx = lerp(P.elLRx, -0.44, poiseW);
           break;
         case 'greatsword':
-          P.pelvisDrop -= 0.026 * poiseW;
+          P.pelvisDrop -= 0.022 * poiseW;
+          P.legARx = lerp(P.legARx, 0.14, poiseW);
+          P.legBRx = lerp(P.legBRx, -0.26, poiseW);
           P.legARz = lerp(P.legARz, -0.09, poiseW);
           P.legBRz = lerp(P.legBRz, 0.09, poiseW);
-          P.kneeARx = lerp(P.kneeARx, 0.26, poiseW);
-          P.kneeBRx = lerp(P.kneeBRx, 0.31, poiseW);
+          P.kneeARx = lerp(P.kneeARx, 0.34, poiseW);
+          P.kneeBRx = lerp(P.kneeBRx, 0.44, poiseW);
           P.pelvisRy = lerp(P.pelvisRy, 0.24, poiseW);
           P.spineRy = lerp(P.spineRy, 0.12, poiseW);
           P.chestRy = lerp(P.chestRy, 0.18, poiseW);
@@ -2255,13 +2272,13 @@ export class PlayerRender {
           P.elLRx = lerp(P.elLRx, -0.84, poiseW);
           break;
         case 'polearm':
-          P.pelvisDrop -= 0.032 * poiseW;
-          P.kneeARx = lerp(P.kneeARx, 0.28, poiseW);
-          P.kneeBRx = lerp(P.kneeBRx, 0.34, poiseW);
+          P.pelvisDrop -= 0.024 * poiseW;
+          P.kneeARx = lerp(P.kneeARx, 0.34, poiseW);
+          P.kneeBRx = lerp(P.kneeBRx, 0.46, poiseW);
           P.legARx = lerp(P.legARx, 0.18, poiseW);
-          P.legBRx = lerp(P.legBRx, -0.24, poiseW);
-          P.legARz = lerp(P.legARz, -0.08, poiseW);
-          P.legBRz = lerp(P.legBRz, 0.08, poiseW);
+          P.legBRx = lerp(P.legBRx, -0.28, poiseW);
+          P.legARz = lerp(P.legARz, -0.09, poiseW);
+          P.legBRz = lerp(P.legBRz, 0.09, poiseW);
           P.pelvisRy = lerp(P.pelvisRy, 0.30, poiseW);
           P.spineRy = lerp(P.spineRy, 0.14, poiseW);
           P.chestRy = lerp(P.chestRy, 0.20, poiseW);
@@ -2282,13 +2299,13 @@ export class PlayerRender {
     // ---- Active Parry-Guard & Shield-Deflect Brace + Impact Recoil / Counter-Deflect Snap ----
     if (guardK > 0.01) {
       const guardGround = guardK * (1 - air);
-      P.pelvisDrop -= 0.068 * guardGround;
-      P.kneeARx += 0.28 * guardGround;
-      P.kneeBRx += 0.34 * guardGround;
-      P.legARx += 0.14 * guardGround;
-      P.legBRx -= 0.20 * guardGround;
-      P.legARz -= 0.04 * guardGround;
-      P.legBRz += 0.04 * guardGround;
+      P.pelvisDrop -= 0.056 * guardGround;
+      P.legARx = lerp(P.legARx, 0.24, guardGround);
+      P.legBRx = lerp(P.legBRx, -0.58, guardGround);
+      P.kneeARx = lerp(P.kneeARx, 0.50, guardGround);
+      P.kneeBRx = lerp(P.kneeBRx, 0.88, guardGround);
+      P.legARz = lerp(P.legARz, -0.11, guardGround);
+      P.legBRz = lerp(P.legBRz, 0.11, guardGround);
 
       P.pelvisRy -= 0.30 * guardK;
       P.spineRy -= 0.18 * guardK;
@@ -2316,7 +2333,10 @@ export class PlayerRender {
         P.chestRy += 0.34 * recoil;
         P.shLRx += 0.30 * recoil;
         P.elLRx -= 0.18 * recoil;
-        P.pelvisDrop -= 0.032 * recoil * (1 - air);
+        P.pelvisDrop -= 0.018 * recoil * (1 - air);
+        P.legBRx -= 0.10 * recoil * (1 - air);
+        P.kneeARx += 0.14 * recoil * (1 - air);
+        P.kneeBRx += 0.16 * recoil * (1 - air);
       } else {
         const deflect = Math.sin((pImp / 0.55) * Math.PI);
         P.chestRx += 0.24 * deflect;
@@ -2331,15 +2351,18 @@ export class PlayerRender {
     if (isHeavy && hBlend > 1e-4) {
       const hGround = 1 - air;
       const hS01 = clamp(hS, 0, 1);
-      P.pelvisDrop += (-0.095 * hWind * (1 - hS01 * 0.42) - 0.042 * hS01) * hFade * hGround;
-      P.kneeARx += (0.34 * hWind * (1 - hS01 * 0.35) + 0.14 * hS01) * hFade * hGround;
-      P.kneeBRx += (0.40 * hWind * (1 - hS01 * 0.25) + 0.18 * hS01) * hFade * hGround;
-      P.legARx += lerp(0.18 * hWind, -0.24, hS) * hFade * hGround;
-      P.legBRx += lerp(-0.22 * hWind, 0.28, hS) * hFade * hGround;
+      const hYawS = clamp(hS, 0, 1.05);
+      P.pelvisDrop += (-0.072 * hWind * (1 - hS01 * 0.25) - 0.058 * hS01) * hFade * hGround;
+      P.legARx = lerp(P.legARx, lerp(0.34, -0.60, hS01), hBlend * hGround);
+      P.legBRx = lerp(P.legBRx, lerp(-0.70, 0.28, hS01), hBlend * hGround);
+      P.kneeARx = lerp(P.kneeARx, lerp(0.64, 0.90, hS01), hBlend * hGround);
+      P.kneeBRx = lerp(P.kneeBRx, lerp(1.04, 0.52, hS01), hBlend * hGround);
+      P.legARz = lerp(P.legARz, -0.10, hBlend * hGround);
+      P.legBRz = lerp(P.legBRz, 0.10, hBlend * hGround);
 
-      P.pelvisRy = lerp(P.pelvisRy, lerp(0.44, -0.56, hS), hBlend);
-      P.spineRy = lerp(P.spineRy, lerp(0.34, -0.42, hS), hBlend);
-      P.chestRy = lerp(P.chestRy, lerp(0.46, -0.64, hS), hBlend);
+      P.pelvisRy = lerp(P.pelvisRy, lerp(0.32, -0.38, hYawS), hBlend);
+      P.spineRy = lerp(P.spineRy, lerp(0.22, -0.26, hYawS), hBlend);
+      P.chestRy = lerp(P.chestRy, lerp(0.34, -0.44, hYawS), hBlend);
       const heavyPitch = lerp(-0.22 * hWind, 0.36, hS) * hFade;
       P.spineRx += heavyPitch * 0.44;
       P.chestRx += heavyPitch * 0.56;
@@ -2362,14 +2385,28 @@ export class PlayerRender {
 
     // Counter-plant grounded ankles after all stance/guard/Heavy-Art leg angles are finalized
     const plantK = clamp(Math.max(stance, guardK, hBlend), 0, 1) * (1 - air) * (1 - lie) * alive;
-    P.ankleARx = -(P.legARx + P.kneeARx) * 0.85 * plantK
+    P.ankleARx = -(P.legARx + P.kneeARx) * 0.94 * plantK
       + (toeOffA + heelStrikeA) * runBlend
       + P.glide * 0.48
       + flyOnly * 0.42;
-    P.ankleBRx = -(P.legBRx + P.kneeBRx) * 0.85 * plantK
+    P.ankleBRx = -(P.legBRx + P.kneeBRx) * 0.94 * plantK
       + (toeOffB + heelStrikeB) * runBlend
       + P.glide * 0.54
       + flyOnly * 0.46;
+
+    // Analytical hip-height contact seating so grounded stances never sink boots into the floor or hover
+    if (plantK > 1e-4) {
+      const maxReach = Math.max(
+        groundedLegReach(P.legARx, P.legARz, P.kneeARx, P.ankleARx),
+        groundedLegReach(P.legBRx, P.legBRz, P.kneeBRx, P.ankleBRx),
+      );
+      const groundSeatDrop = maxReach - HIP + 0.006;
+      if (P.pelvisDrop < groundSeatDrop - 0.012) {
+        P.pelvisDrop = lerp(P.pelvisDrop, groundSeatDrop - 0.002, plantK);
+      } else if (P.pelvisDrop > groundSeatDrop + 0.018) {
+        P.pelvisDrop = lerp(P.pelvisDrop, groundSeatDrop + 0.006, plantK);
+      }
+    }
 
     // Finalize combined torso angles & gaze-stabilized head tracking
     P.bodyRx = P.spineRx + P.chestRx;
@@ -2759,15 +2796,16 @@ export class PlayerRender {
       sculpt.slashTrail.update(dt, time, sculpt.trailBase, sculpt.trailTip, P.isSwinging);
 
       if (held) {
-        this.hold(sculpt.weaponMount.matrixWorld, held, sky, blk, true);
+        const isBow = wClass === 'bow';
+        this.hold((isBow ? sculpt.leftWeaponMount : sculpt.weaponMount).matrixWorld, held, sky, blk, true, isBow);
       }
     } else if (held && hand >= 0) {
-      this.hold(J[hand], held, sky, blk, false);
+      this.hold(J[hand], held, sky, blk, false, false);
     }
   }
 
-  /** The held item in the right fist: a block as a small cube, anything else as its sprite standing out ahead of the fist. */
-  private hold(J: THREE.Matrix4, key: string, sky: number, blk: number, fromWeaponMount: boolean): void {
+  /** The held item in the active weapon fist: blocks as small cubes, bows vertical in the extended bow hand, tools/weapons ahead of the right fist. */
+  private hold(J: THREE.Matrix4, key: string, sky: number, blk: number, fromWeaponMount: boolean, isBow = false): void {
     let h = this.held.find((q) => !q.used && q.key === key) ?? this.held.find((q) => !q.used);
     if (!h) {
       if (this.held.length >= MAX_HELD) return;
@@ -2786,6 +2824,14 @@ export class PlayerRender {
       mTmp.makeTranslation(HAND[0], HAND[1], HAND[2]);
     }
     if (cube) { mRot.makeScale(0.24, 0.24, 0.24); mRot.setPosition(0, -0.04, 0.1); }
+    else if (isBow) {
+      // Bows & crossbows are authored along +45 deg in XY (aim +X/+Y, upper limb -X/+Y, grip at +0.16,+0.14):
+      // align aim -> +Z and upper limb -> +Y in leftWeaponMount space so the riser sits directly in the extended left fist.
+      eul.set(0, -Math.PI / 2, -Math.PI / 4, 'YXZ'); mRot.makeRotationFromEuler(eul);
+      const s = 0.66;
+      mRot.scale(vS.set(s, s, s));
+      mRot.setPosition(0, 0.01, -0.11);
+    }
     else {
       // the sprite's plane along the arm's forward line, its upper right corner (a blade's tip) pointing ahead and up
       eul.set(tool ? -Math.PI / 4 - 0.35 : -0.3, -Math.PI / 2, 0, 'YXZ'); mRot.makeRotationFromEuler(eul);

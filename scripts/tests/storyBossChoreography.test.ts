@@ -133,6 +133,7 @@ function makeBossMobView(def: MobDef, opts: BossFrameOpts = {}): MobView {
   mv.hp = opts.hp ?? def.hp;
   mv.maxHp = def.hp;
   mv.onGround = opts.onGround ?? def.boss?.move === 'walk';
+  mv.noclip = !!def.boss && def.boss.move !== 'walk';
   mv.age = 5;
   mv.yaw = opts.yaw ?? 0;
   mv.ry = opts.ry ?? mv.yaw;
@@ -262,9 +263,10 @@ function matchedPostureDelta(base: readonly CapturedBox[], target: readonly Capt
   return maxMinD;
 }
 
-/** World-space minimum Y across all 8 corners of every captured unit box transform. */
-function computeWorldMinY(boxes: readonly CapturedBox[]): number {
+/** World-space minimum and maximum Y across all 8 corners of every captured unit box transform. */
+function computeWorldYBounds(boxes: readonly CapturedBox[]): { minY: number; maxY: number } {
   let minY = Infinity;
+  let maxY = -Infinity;
   for (const b of boxes) {
     const m = b.m;
     for (const sx of [-0.5, 0.5]) {
@@ -272,11 +274,17 @@ function computeWorldMinY(boxes: readonly CapturedBox[]): number {
         for (const sz of [-0.5, 0.5]) {
           const wy = m[1] * sx + m[5] * sy + m[9] * sz + m[13];
           if (wy < minY) minY = wy;
+          if (wy > maxY) maxY = wy;
         }
       }
     }
   }
-  return minY;
+  return { minY, maxY };
+}
+
+/** World-space minimum Y across all 8 corners of every captured unit box transform. */
+function computeWorldMinY(boxes: readonly CapturedBox[]): number {
+  return computeWorldYBounds(boxes).minY;
 }
 
 /** Mean and maximum box-center Y across the first `count` boxes. */
@@ -400,6 +408,22 @@ test('2. All 8 Story Bosses articulate distinctly from Phase-1 idle into Phase-2
       assert.ok(furyP2MinY >= -0.25, `${key} Phase-2 fury sank below ground (minY=${furyP2MinY.toFixed(3)})`);
       assert.ok(furyHpMinY >= -0.25, `${key} low-HP fury sank below ground (minY=${furyHpMinY.toFixed(3)})`);
       assert.ok(staggerMinY >= -0.25, `${key} stagger kneel sank below ground (minY=${staggerMinY.toFixed(3)})`);
+
+      // Verify active P2 Fury strike frames across strike in 0..1 stay strictly grounded (minY >= -0.20, no underground plunging)
+      const activeStrikes = [0.95, 0.85, 0.72, 0.58, 0.42, 0.25, 0.10];
+      for (const sv of activeStrikes) {
+        const strikeFrame = captureBossFrame(key, 1.5, {
+          hp: def.hp * 0.4,
+          shatteredPhase: 1,
+          boss: { phase: 1, rage: 1, kind: attack, pose: 1, ppose: 1, wind: 0, pwind: 0, strike: sv, pstrike: sv },
+        });
+        assertAllFiniteAndClamped(strikeFrame.boxes, `${key} active P2 strike=${sv}`);
+        const sMinY = computeWorldMinY(strikeFrame.boxes) - BASE_Y;
+        assert.ok(
+          sMinY >= -0.20,
+          `${key} (${attack}) active P2 Fury strike=${sv} plunged below ground (minY=${sMinY.toFixed(3)}, expected >= -0.20)`,
+        );
+      }
     }
   }
 });
@@ -446,23 +470,23 @@ test('3. All 8 Story Bosses articulate windup -> explosive strike -> Phase-2 amp
       `${key} (${attack}): Phase-2 strike should articulate with amplified fury vs Phase-1 strike (delta=${furyAmpDelta.toFixed(4)})`,
     );
 
-    // Multi-frame active strike sweep (5 frames: strike 0.95 -> 0.55) emitting live combat motion-trail ribbons
+    // Multi-frame active strike sweep (6 frames: strike 0.98 -> 0.58) emitting live combat motion-trail ribbons
     const host = makeMobHost(0, BASE_Y, 16, 2.0);
     const mr = new MobRender(host);
     const mv = makeBossMobView(def, {
       id: 201 + STORY_BOSS_KEYS.indexOf(key),
-      boss: { phase: 0, rage: 0.5, kind: attack, pose: 1, ppose: 1, wind: 0, pwind: 0, strike: 0.95, pstrike: 0.98 },
+      boss: { phase: 0, rage: 0.5, kind: attack, pose: 1, ppose: 1, wind: 0, pwind: 0, strike: 0.98, pstrike: 1.0 },
     });
 
-    const strikes = [0.95, 0.85, 0.75, 0.65, 0.55];
+    const strikes = [0.98, 0.90, 0.82, 0.74, 0.66, 0.58];
     let lastCaptured: CapturedBox[] = [];
-    let prevStrike = 0.98;
+    let prevStrike = 1.0;
     for (let f = 0; f < strikes.length; f++) {
-      const t = 2.0 + f * 0.035;
+      const t = 2.0 + f * 0.032;
       host.time = t;
-      mv.age = 5 + f * 0.035;
+      mv.age = 5 + f * 0.032;
       mv.pry = mv.ry;
-      mv.ry = f * 0.14;
+      mv.ry = -0.30 + f * 0.12;
       mv.yaw = mv.ry;
       mv.boss!.pstrike = prevStrike;
       mv.boss!.strike = strikes[f];
@@ -476,12 +500,46 @@ test('3. All 8 Story Bosses articulate windup -> explosive strike -> Phase-2 amp
 
     assert.ok(
       lastCaptured.length > baseCount,
-      `${key}: 5-frame active strike sweep should emit motion-trail boxes beyond body count (${lastCaptured.length} vs base ${baseCount})`,
+      `${key}: 6-frame active strike sweep should emit motion-trail boxes beyond body count (${lastCaptured.length} vs base ${baseCount})`,
     );
     assert.ok(
-      mr.activeTrailSegments > 0,
-      `${key}: expected mr.activeTrailSegments > 0 after active strike sweep (got ${mr.activeTrailSegments})`,
+      mr.activeTrailSegments >= 8 && mr.activeTrailSegments <= 10,
+      `${key}: expected 8..10 live combat motion-trail segments after 6-frame sweep (got ${mr.activeTrailSegments})`,
     );
+    // Verify trail ribbons have bold dark-core + HDR-rim pairs and stay anchored to non-peripheral strike limbs
+    const trailBoxes = lastCaptured.slice(baseCount);
+    assert.equal(
+      trailBoxes.length,
+      mr.activeTrailSegments * 2,
+      `${key}: expected 2 boxes (dark core + HDR rim) per trail segment`,
+    );
+    let maxCoreW = 0;
+    for (let ti = 0; ti < trailBoxes.length; ti += 2) {
+      const darkCore = trailBoxes[ti];
+      const hdrRim = trailBoxes[ti + 1];
+      assert.equal(darkCore.c, 0x110d1b, `${key}: trail core box must use dark obsidian core color`);
+      assert.ok(hdrRim.e > 0.5 && hdrRim.e <= EMISSIVE_CAP + EMISSIVE_EPS, `${key}: trail HDR rim emissive out of bounds (${hdrRim.e})`);
+      if (darkCore.sx > maxCoreW) maxCoreW = darkCore.sx;
+    }
+    assert.ok(
+      maxCoreW >= 0.25,
+      `${key}: expected bold motion-trail ribbon core width >= 0.25 (got ${maxCoreW.toFixed(3)})`,
+    );
+    // Verify newest motion-trail segments stay anchored to the boss's striking limbs (not detached out in empty space)
+    const bodyOnly = lastCaptured.slice(0, baseCount);
+    const newestIdx = [trailBoxes.length - 2, Math.max(0, Math.floor(trailBoxes.length / 2) - 2)];
+    for (const ni of newestIdx) {
+      const tb = trailBoxes[ni];
+      let bestDist = Infinity;
+      for (const bb of bodyOnly) {
+        const d = Math.hypot(bb.m[12] - tb.m[12], bb.m[13] - tb.m[13], bb.m[14] - tb.m[14]);
+        if (d < bestDist) bestDist = d;
+      }
+      assert.ok(
+        bestDist < 1.25,
+        `${key}: active motion-trail tip must remain anchored to a real striking limb (nearest body box dist=${bestDist.toFixed(2)})`,
+      );
+    }
 
     mr.dispose();
   }
@@ -570,6 +628,14 @@ test('4. All 8 Story Bosses enter dramatic Stagger-Break Recoil with micro-tremo
       assert.ok(
         darkCoreCount >= 8,
         `${label}: expected dark obsidian core ring segments (found ${darkCoreCount})`,
+      );
+
+      // Overhead riposte halo must sit strictly clear above the boss's staggered crown (zero body clipping)
+      const bodyY = computeWorldYBounds(res.boxes.slice(0, baseCount));
+      const ringY = computeWorldYBounds(ringBoxes);
+      assert.ok(
+        ringY.minY > bodyY.maxY + 0.35,
+        `${label}: golden fracture halo must clear boss crown cleanly (ringMinY=${ringY.minY.toFixed(3)} vs bodyMaxY=${bodyY.maxY.toFixed(3)}, clearance=${(ringY.minY - bodyY.maxY).toFixed(3)})`,
       );
     }
 

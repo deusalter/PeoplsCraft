@@ -155,6 +155,14 @@ function findSlashTrail(renderer: PlayerRender): THREE.Mesh | null {
   return found;
 }
 
+function findHeldWeaponMesh(renderer: PlayerRender): THREE.Mesh {
+  const mesh = renderer.group.children.find(
+    (obj): obj is THREE.Mesh => obj instanceof THREE.Mesh && obj.visible && obj.name !== 'player_slash_trail',
+  );
+  assert.ok(mesh, 'expected a visible held weapon THREE.Mesh directly under PlayerRender.group');
+  return mesh;
+}
+
 function getJoint(rig: THREE.Object3D, name: string): THREE.Object3D {
   const joint = rig.getObjectByName(name);
   assert.ok(joint, `missing required skeletal joint "${name}" inside player_rig`);
@@ -528,12 +536,12 @@ test('Weapon-class classifier & 5 distinct coiled grounded combat stances + acti
       `${spec.cls} poise must have non-zero spine/chest yaw twist (got ${torsoTwist.toFixed(3)})`,
     );
     assert.ok(
-      bootRMinY >= GROUND_Y - 0.12 && bootRMinY <= GROUND_Y + 0.20,
-      `${spec.cls} bootR minY must stay cleanly grounded near y=${GROUND_Y} (got ${bootRMinY.toFixed(3)})`,
+      bootRMinY >= GROUND_Y - 0.04 && bootRMinY <= GROUND_Y + 0.05,
+      `${spec.cls} bootR minY must stay cleanly grounded without sink near y=${GROUND_Y} (got ${bootRMinY.toFixed(4)})`,
     );
     assert.ok(
-      bootLMinY >= GROUND_Y - 0.12 && bootLMinY <= GROUND_Y + 0.20,
-      `${spec.cls} bootL minY must stay cleanly grounded near y=${GROUND_Y} (got ${bootLMinY.toFixed(3)})`,
+      bootLMinY >= GROUND_Y - 0.04 && bootLMinY <= GROUND_Y + 0.05,
+      `${spec.cls} bootL minY must stay cleanly grounded without sink near y=${GROUND_Y} (got ${bootLMinY.toFixed(4)})`,
     );
 
     snaps.push({
@@ -583,10 +591,15 @@ test('Weapon-class classifier & 5 distinct coiled grounded combat stances + acti
     const pelvis = getJoint(rig, 'pelvis');
     const chest = getJoint(rig, 'chest');
     const shoulderL = getJoint(rig, 'shoulderL');
+    const wristL = getJoint(rig, 'wristL');
+    const wristR = getJoint(rig, 'wristR');
+    const leftWeaponMount = getJoint(rig, 'leftWeaponMount');
     const upperArmR = getJoint(rig, 'upperArmR');
     const forearmR = getJoint(rig, 'forearmR');
     const bootR = getJoint(rig, 'bootR');
     const bootL = getJoint(rig, 'bootL');
+
+    assert.equal(isDescendantOf(leftWeaponMount, wristL), true, `bow draw (${label}): leftWeaponMount must be mounted on wristL`);
 
     const sidewaysYaw = pelvis.rotation.y + chest.rotation.y;
     const stringElbow = worldRelAngle(upperArmR, forearmR);
@@ -602,10 +615,35 @@ test('Weapon-class classifier & 5 distinct coiled grounded combat stances + acti
       stringElbow > 1.0,
       `bow draw (${label}) must pull right string elbow tightly back (elbowR=${stringElbow.toFixed(3)}, expected > 1.0)`,
     );
+
+    // Audit lock: bow must be held forward in the extended left hand (close to wristL, NOT behind back on wristR)
+    const invRoot = rig.matrixWorld.clone().invert();
+    const wpL = wristL.getWorldPosition(new THREE.Vector3()).applyMatrix4(invRoot);
+    const wpR = wristR.getWorldPosition(new THREE.Vector3()).applyMatrix4(invRoot);
+    const leftMountLocal = leftWeaponMount.getWorldPosition(new THREE.Vector3()).applyMatrix4(invRoot);
+    const heldBow = findHeldWeaponMesh(renderer);
+    const bowLocalMat = new THREE.Matrix4().multiplyMatrices(invRoot, heldBow.matrix);
+    const bowGripLocal = new THREE.Vector3(0.16, 0.14, 0).applyMatrix4(bowLocalMat);
+    const distToWristL = bowGripLocal.distanceTo(wpL);
+    const distToWristR = bowGripLocal.distanceTo(wpR);
+
+    assert.ok(
+      leftMountLocal.z > 0.45,
+      `bow draw (${label}) leftWeaponMount must sit forward in extended bow arm (localZ=${leftMountLocal.z.toFixed(3)}, expected > 0.45)`,
+    );
+    assert.ok(
+      bowGripLocal.z > 0.35,
+      `bow draw (${label}) held bow riser must sit forward ahead of torso (weaponLocalZ=${bowGripLocal.z.toFixed(3)}, expected > 0.35)`,
+    );
+    assert.ok(
+      distToWristL < 0.20 && distToWristL < distToWristR * 0.35,
+      `bow draw (${label}) held bow must sit tightly in wristL, not wristR (dL=${distToWristL.toFixed(3)}, dR=${distToWristR.toFixed(3)})`,
+    );
+
     const bR = measureBootMinY(bootR);
     const bL = measureBootMinY(bootL);
-    assert.ok(bR >= GROUND_Y - 0.12 && bR <= GROUND_Y + 0.20, `bow draw (${label}) bootR grounded (got ${bR.toFixed(3)})`);
-    assert.ok(bL >= GROUND_Y - 0.12 && bL <= GROUND_Y + 0.20, `bow draw (${label}) bootL grounded (got ${bL.toFixed(3)})`);
+    assert.ok(bR >= GROUND_Y - 0.04 && bR <= GROUND_Y + 0.05, `bow draw (${label}) bootR grounded without sink (got ${bR.toFixed(4)})`);
+    assert.ok(bL >= GROUND_Y - 0.04 && bL <= GROUND_Y + 0.05, `bow draw (${label}) bootL grounded without sink (got ${bL.toFixed(4)})`);
   }
 
   t.diagnostic(`minPairwisePoiseDiff=${minPairDiff.toFixed(3)}`);
@@ -642,6 +680,17 @@ test('Parry-guard brace drops hips, twists obliquely, raises sculpted parryBuckl
   const forearmL = getJoint(rigIdle, 'forearmL');
   const buckler = getJoint(rigIdle, 'parryBuckler');
 
+  const bootR = getJoint(rigIdle, 'bootR');
+  const bootL = getJoint(rigIdle, 'bootL');
+  const GROUND_Y = 10;
+  const assertFeetGrounded = (phase: string): void => {
+    const minFootY = Math.min(measureBootMinY(bootR), measureBootMinY(bootL)) - GROUND_Y;
+    assert.ok(
+      minFootY >= -0.04 && minFootY <= 0.05,
+      `${phase} must keep grounded boots within [-0.04, +0.05] (got minFootY=${minFootY.toFixed(4)})`,
+    );
+  };
+
   assert.equal(isDescendantOf(buckler, forearmL), true, 'parryBuckler must be mounted on forearmL');
   assert.equal(buckler.visible, false, 'parryBuckler must stay hidden when guard = 0 and parryImpact = 0');
 
@@ -650,6 +699,7 @@ test('Parry-guard brace drops hips, twists obliquely, raises sculpted parryBuckl
 
   // Active parry-guard brace (`guard = 1`)
   renderPose({ guard: 1, parryImpact: 0 }, 1.1);
+  assertFeetGrounded('parry_guard');
   const guardPelvisY = pelvis.position.y;
   const guardTorsoRy = pelvis.rotation.y + spine.rotation.y + chest.rotation.y;
   const guardElbowL = worldRelAngle(upperArmL, forearmL);
@@ -677,6 +727,7 @@ test('Parry-guard brace drops hips, twists obliquely, raises sculpted parryBuckl
 
   // Parry-Impact fresh backward recoil (`parryImpact = 0.90`)
   renderPose({ guard: 1, parryImpact: 0.90 }, 1.2);
+  assertFeetGrounded('parry_recoil');
   const recoilChestRx = chest.rotation.x;
   const recoilChestRy = chest.rotation.y;
   const qRecoilForearmL = forearmL.getWorldQuaternion(new THREE.Quaternion());
@@ -685,6 +736,7 @@ test('Parry-guard brace drops hips, twists obliquely, raises sculpted parryBuckl
 
   // Parry-Impact forward counter-deflect snap (`parryImpact = 0.28`)
   renderPose({ guard: 1, parryImpact: 0.28 }, 1.3);
+  assertFeetGrounded('parry_deflect');
   const deflectChestRx = chest.rotation.x;
   const deflectChestRy = chest.rotation.y;
   const qDeflectForearmL = forearmL.getWorldQuaternion(new THREE.Quaternion());
@@ -757,6 +809,18 @@ test('Heavy-art windup, explosive strike torque, live slash trail, cape whip, re
   const capeSeg1 = getJoint(rig, 'capeSeg1');
   const capeSeg2 = getJoint(rig, 'capeSeg2');
   const capeSeg3 = getJoint(rig, 'capeSeg3');
+  const bootR = getJoint(rig, 'bootR');
+  const bootL = getJoint(rig, 'bootL');
+  const GROUND_Y = 10;
+  let worstHeavyFootY = Infinity;
+  const sampleHeavyFeet = (phase: string): void => {
+    const minFootY = Math.min(measureBootMinY(bootR), measureBootMinY(bootL)) - GROUND_Y;
+    worstHeavyFootY = Math.min(worstHeavyFootY, minFootY);
+    assert.ok(
+      minFootY >= -0.04 && minFootY <= 0.05,
+      `${phase} must keep grounded boots within [-0.04, +0.05] without deep floor sink (got ${minFootY.toFixed(4)})`,
+    );
+  };
 
   const capeBend = (): number =>
     Math.abs(capeSeg1.rotation.x) + Math.abs(capeSeg2.rotation.x) + Math.abs(capeSeg3.rotation.x);
@@ -771,6 +835,7 @@ test('Heavy-art windup, explosive strike torque, live slash trail, cape whip, re
   // Windup phase (`heavyArt = 0.25`)
   renderStep({ heavyArt: 0.22 }, 0.02);
   renderStep({ heavyArt: 0.25 }, 0.02);
+  sampleHeavyFeet('heavy_wind');
 
   const windPelvisY = pelvis.position.y;
   const windTorsoRy = pelvis.rotation.y + spine.rotation.y + chest.rotation.y;
@@ -800,6 +865,7 @@ test('Heavy-art windup, explosive strike torque, live slash trail, cape whip, re
 
   for (const h of [0.42, 0.46, 0.50, 0.54, 0.56]) {
     renderStep({ heavyArt: h }, 0.018);
+    sampleHeavyFeet(`heavy_strike_${h.toFixed(2)}`);
     const torsoRy = pelvis.rotation.y + spine.rotation.y + chest.rotation.y;
     const qArmNow = forearmR.getWorldQuaternion(new THREE.Quaternion());
     minStrikeTorsoRy = Math.min(minStrikeTorsoRy, torsoRy);
@@ -816,12 +882,12 @@ test('Heavy-art windup, explosive strike torque, live slash trail, cape whip, re
 
   const totalTorsoTorque = windTorsoRy - minStrikeTorsoRy;
   assert.ok(
-    minStrikeTorsoRy < -0.45,
-    `heavy-art strike must snap torso across < -0.45 rad (got ${minStrikeTorsoRy.toFixed(3)})`,
+    minStrikeTorsoRy < -1.05 && minStrikeTorsoRy >= -1.65,
+    `heavy-art strike must drive torso cleanly into [-1.65, -1.05] rad without spinning backwards (got ${minStrikeTorsoRy.toFixed(3)})`,
   );
   assert.ok(
-    totalTorsoTorque > 0.90,
-    `heavy-art total torso torque delta must exceed 0.90 rad (got ${totalTorsoTorque.toFixed(3)})`,
+    totalTorsoTorque >= 1.60 && totalTorsoTorque <= 2.20,
+    `heavy-art total torso torque delta must stay in explosive [1.60, 2.20] rad range (got ${totalTorsoTorque.toFixed(3)})`,
   );
   assert.ok(
     maxArmCleaveDelta > 1.2,
@@ -866,15 +932,16 @@ test('Heavy-art windup, explosive strike torque, live slash trail, cape whip, re
   }
 
   assert.ok(
-    timerMaxTorsoRy > 0.35 && timerMinTorsoRy < -0.35 && (timerMaxTorsoRy - timerMinTorsoRy) > 0.85,
-    `heavyArtT countdown must drive full windup -> strike torso torque (max=${timerMaxTorsoRy.toFixed(3)}, min=${timerMinTorsoRy.toFixed(3)})`,
+    timerMaxTorsoRy > 0.35 && timerMinTorsoRy < -1.0 && timerMinTorsoRy >= -1.65 && (timerMaxTorsoRy - timerMinTorsoRy) >= 1.60,
+    `heavyArtT countdown must drive full windup -> strike torso torque >= 1.60 rad without over-spinning past -1.65 rad (max=${timerMaxTorsoRy.toFixed(3)}, min=${timerMinTorsoRy.toFixed(3)})`,
   );
   assert.equal(timerTrailVisible, true, 'heavyArtT countdown strike must emit visible live PlayerSlashTrail ribbon');
   assert.ok(timerTrailCount > 0, `heavyArtT countdown trail drawRange.count must be > 0 (got ${timerTrailCount})`);
 
   t.diagnostic(
     `windRy=${windTorsoRy.toFixed(2)}, strikeRy=${minStrikeTorsoRy.toFixed(2)}, torque=${totalTorsoTorque.toFixed(2)}, `
-    + `armCleave=${maxArmCleaveDelta.toFixed(2)}, trailVerts=${maxTrailCount}, cape=(bend:${idleCapeBend.toFixed(2)}->${maxCapeBend.toFixed(2)}, lat:${idleCapeLat.toFixed(2)}->${maxCapeLat.toFixed(2)})`,
+    + `worstFootY=${worstHeavyFootY.toFixed(4)}, armCleave=${maxArmCleaveDelta.toFixed(2)}, trailVerts=${maxTrailCount}, `
+    + `cape=(bend:${idleCapeBend.toFixed(2)}->${maxCapeBend.toFixed(2)}, lat:${idleCapeLat.toFixed(2)}->${maxCapeLat.toFixed(2)})`,
   );
 
   renderer.dispose();

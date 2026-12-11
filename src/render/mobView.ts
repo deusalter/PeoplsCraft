@@ -263,6 +263,7 @@ let cNpc = false, cNpcNear = 0, cWarband = false;
 let cArmARx = 0, cArmARy = 0, cArmARz = 0, cArmBRx = 0, cArmBRy = 0, cArmBRz = 0, cForeARx = 0, cForeBRx = 0;
 let cTorsoRx = 0, cTorsoRy = 0, cTorsoRz = 0, cTorsoOy = 0, cHeadRx = 0, cHeadRy = 0, cHeadRz = 0;
 let cLiveBoss = false, cPrevShatter = 0, cNewShatter = 0, cCoreX = 0, cCoreY = 0, cCoreZ = 0, cSuctionCol0 = 0xffd27a, cSuctionCol1 = 0xffffff;
+let cBodyMinX = 1e9, cBodyMaxX = -1e9, cBodyMaxY = -1e9, cBodyMinZ = 1e9, cBodyMaxZ = -1e9;
 let cP: readonly number[] = POSE0;
 
 /** Cached per-model locomotion & anatomy metadata computed once per Part[] (zero per-frame allocations). */
@@ -450,10 +451,12 @@ function evalLivingPose(time: number, id: number, npcIdle: number, npcWork: numb
 /** World matrix of every box's joint in the model being drawn, so `par` children can ride on it. */
 const joints: THREE.Matrix4[] = [];
 for (let i = 0; i < MAX_PARTS + 1; i++) joints.push(new THREE.Matrix4());
-/** Pre-allocated live striking-limb world anchor buffer (up to 4 tips per boss frame) for windup suction sparks. */
+/** Pre-allocated live striking-limb world anchor buffers (zero per-frame allocations). */
 const MAX_LIMB_ANCHORS = 4;
 const limbAnchors = new Float32Array(MAX_LIMB_ANCHORS * 3);
 let limbAnchorCount = 0;
+const trailAnchors = new Float32Array(2 * 3);
+let trailAnchorMask = 0;
 /** Telegraph shader pulse part masks. */
 const TELE_CRYSTAL = 1, TELE_EMBER = 2, TELE_RUNE = 4, TELE_LIMB = 8, TELE_TIP = 16;
 const CORE_ANAT = new Set([
@@ -468,6 +471,16 @@ const STRIKE_LIMB_A = new Set([
   'wingA', 'wingB', 'wingA2', 'wingB2', 'wingA3', 'wingB3',
   'head', 'jawA', 'jawB', 'mandA', 'mandB', 'claw', 'tendril', 'tendril2',
 ]);
+const PRIMARY_STRIKE_A = new Set([
+  'foreA', 'foreB', 'armA', 'armB',
+  'wingA3', 'wingB3', 'wingA2', 'wingB2', 'wingA', 'wingB',
+  'mandA', 'mandB',
+]);
+const SECONDARY_STRIKE_A = new Set(['jawA', 'jawB', 'head', 'claw', 'arch']);
+const PERIPH_A = new Set([
+  'orbitX', 'orbitY', 'orbitZ', 'halo', 'float', 'drift', 'seal',
+  'spin', 'spin2', 'spinx', 'spinz', 'bloom',
+]);
 const WEAPON_NAME_RE = /weapon|blade|sword|scythe|spear|lance|staff|mace|axe|fore|arm|hand|claw|wing|jaw|mand|head/i;
 interface BossPartMeta {
   /** 0 = never shatters, 1 = shatters at Phase 2 (phase >= 1), 2 = shatters at Phase 3 (phase >= 2). */
@@ -478,18 +491,23 @@ interface BossPartMeta {
   wavePos: Float32Array;
   /** Up to 4 prime non-shattering striking-limb tip indices used to anchor suction sparks. */
   suctionIdx: Int16Array;
+  /** Up to 2 prioritized non-peripheral striking-limb tip indices (left/right pair) for live combat motion-trail ribbons. */
+  trailIdx: Int16Array;
+  /** Maximum radial reach of non-phase-gated parts (for colossal ribbon width scaling). */
+  maxReach: number;
 }
 const BOSS_META = new WeakMap<Part[], BossPartMeta>();
-/** Precompute deterministic outer armor shatter plates, telegraph masks, wave progression, and suction anchors once per boss model. */
+/** Precompute deterministic outer armor shatter plates, telegraph masks, wave progression, and suction/trail anchors once per boss model. */
 function bossMetaOf(parts: Part[]): BossPartMeta {
   const cached = BOSS_META.get(parts);
   if (cached) return cached;
   const n = parts.length, rig = rigOf(parts);
   const shatterPhase = new Uint8Array(n), teleMask = new Uint8Array(n), wavePos = new Float32Array(n);
   const hasChild = new Uint8Array(n), headAnc = new Uint8Array(n), limbAnc = new Uint8Array(n), depth = new Uint8Array(n);
+  const primaryLimbAnc = new Uint8Array(n), secondaryLimbAnc = new Uint8Array(n), periphAnc = new Uint8Array(n);
   const wx = new Float32Array(n), wy = new Float32Array(n), wz = new Float32Array(n);
   if (rig) for (let i = 0; i < n; i++) if (rig[i] >= 0) hasChild[rig[i]] = 1;
-  let sumY = 0, minY = 1e9, maxY = -1e9;
+  let sumY = 0, minY = 1e9, maxY = -1e9, maxReach = 1.2;
   for (let i = 0; i < n; i++) {
     const p = parts[i], par = rig ? rig[i] : -1;
     const px = (par >= 0 ? wx[par] : 0) + p.p[0];
@@ -498,12 +516,21 @@ function bossMetaOf(parts: Part[]): BossPartMeta {
     wx[i] = px; wy[i] = py; wz[i] = pz;
     depth[i] = par >= 0 ? Math.min(12, depth[par] + 1) : 0;
     if (p.a === 'head' || p.n === 'head' || (par >= 0 && headAnc[par])) headAnc[i] = 1;
+    if ((p.a !== undefined && PERIPH_A.has(p.a)) || (par >= 0 && periphAnc[par] !== 0)) periphAnc[i] = 1;
+    const isPrim = (p.a !== undefined && PRIMARY_STRIKE_A.has(p.a)) || (par >= 0 && primaryLimbAnc[par] !== 0);
+    if (isPrim) primaryLimbAnc[i] = 1;
+    const isSec = (p.a !== undefined && SECONDARY_STRIKE_A.has(p.a)) || (par >= 0 && secondaryLimbAnc[par] !== 0);
+    if (isSec) secondaryLimbAnc[i] = 1;
     const isLimb = (p.a !== undefined && STRIKE_LIMB_A.has(p.a))
       || (p.n !== undefined && WEAPON_NAME_RE.test(p.n))
       || (p.par !== undefined && WEAPON_NAME_RE.test(p.par))
       || (par >= 0 && limbAnc[par] !== 0);
     if (isLimb) limbAnc[i] = 1;
-    const cy = py + (p.o ? p.o[1] : 0);
+    const cx = px + (p.o ? p.o[0] : 0), cy = py + (p.o ? p.o[1] : 0), cz = pz + (p.o ? p.o[2] : 0);
+    if (!p.ph) {
+      const reach = Math.hypot(cx, cz) + Math.max(p.s[0], p.s[2]) * 0.5;
+      if (reach > maxReach) maxReach = reach;
+    }
     sumY += cy;
     if (cy < minY) minY = cy;
     if (cy > maxY) maxY = cy;
@@ -580,6 +607,12 @@ function bossMetaOf(parts: Part[]): BossPartMeta {
   const p1Count = Math.min(7, Math.ceil(picked.length / 2));
   for (let k = 0; k < picked.length; k++) shatterPhase[picked[k].i] = k < p1Count ? 1 : 2;
   // pick up to 4 non-shattering distal striking-limb/crystal/ember anchors for live suction spark targets
+  // deprioritize distant peripheral orbit/float/halo/seal nodes when articulated strike limbs exist
+  let hasArticulatedStrike = false;
+  for (let i = 0; i < n; i++) {
+    if (shatterPhase[i] > 0 || parts[i].ph || periphAnc[i]) continue;
+    if (primaryLimbAnc[i] || secondaryLimbAnc[i]) { hasArticulatedStrike = true; break; }
+  }
   const sCands: { i: number; sc: number; cx: number; cy: number; cz: number }[] = [];
   for (let i = 0; i < n; i++) {
     if (shatterPhase[i] > 0 || parts[i].ph) continue;
@@ -587,7 +620,8 @@ function bossMetaOf(parts: Part[]): BossPartMeta {
     if ((tm & (TELE_LIMB | TELE_CRYSTAL | TELE_EMBER)) === 0) continue;
     const p = parts[i];
     const cx = wx[i] + (p.o ? p.o[0] : 0), cy = wy[i] + (p.o ? p.o[1] : 0), cz = wz[i] + (p.o ? p.o[2] : 0);
-    const sc = wavePos[i] * 2.2 + ((tm & TELE_LIMB) ? 1.4 : 0) + ((tm & TELE_TIP) ? 0.8 : 0) + ((p.e ?? 0) > 0 ? 0.35 : 0);
+    const periphPen = periphAnc[i] && hasArticulatedStrike ? -3.2 : 0;
+    const sc = wavePos[i] * 2.2 + ((tm & TELE_LIMB) ? 1.4 : 0) + ((tm & TELE_TIP) ? 0.8 : 0) + ((p.e ?? 0) > 0 ? 0.35 : 0) + periphPen;
     sCands.push({ i, sc, cx, cy, cz });
   }
   sCands.sort((a, b) => b.sc - a.sc || a.i - b.i);
@@ -614,7 +648,60 @@ function bossMetaOf(parts: Part[]): BossPartMeta {
   }
   const suctionIdx = new Int16Array(sPick.length);
   for (let k = 0; k < sPick.length; k++) suctionIdx[k] = sPick[k].i;
-  const meta: BossPartMeta = { shatterPhase, teleMask, wavePos, suctionIdx };
+
+  // Dedicated 2-tip live combat motion-trail anchor selector:
+  // Tier 1: articulated arms/forearms, wings, or outer mandibles (excludes peripheral orbit/float/halo/seal nodes)
+  // Tier 2: outer head/antlers, jaws, claws, or crystal wing-arches when no Tier 1 limbs exist
+  // Tier 3: fallback to non-peripheral (or penalized peripheral) telegraph parts
+  const tTier1: { i: number; sc: number; cx: number; cy: number; cz: number }[] = [];
+  const tTier2: { i: number; sc: number; cx: number; cy: number; cz: number }[] = [];
+  const tTier3: { i: number; sc: number; cx: number; cy: number; cz: number }[] = [];
+  for (let i = 0; i < n; i++) {
+    const p = parts[i];
+    if (shatterPhase[i] > 0 || p.ph) continue;
+    const cx = wx[i] + (p.o ? p.o[0] : 0), cy = wy[i] + (p.o ? p.o[1] : 0), cz = wz[i] + (p.o ? p.o[2] : 0);
+    const outDist = Math.hypot(cx, (cy - coreY) * 0.55, cz);
+    const fwdBonus = cz > 0 ? Math.min(1.8, cz * 0.52) : 0;
+    const latBonus = Math.min(1.5, Math.abs(cx) * 0.42);
+    const isDistalJoint = p.a === 'foreA' || p.a === 'foreB' || p.a === 'wingA3' || p.a === 'wingB3' || p.a === 'mandA' || p.a === 'mandB'
+      || (p.par !== undefined && /^(fore|tip|mand)/i.test(p.par));
+    const sc = outDist * 0.85 + depth[i] * 0.55 + fwdBonus + latBonus + (isDistalJoint ? 1.4 : 0) + (hasChild[i] ? -0.25 : 0.2);
+    if (!periphAnc[i] && primaryLimbAnc[i]) {
+      tTier1.push({ i, sc, cx, cy, cz });
+    } else if (!periphAnc[i] && secondaryLimbAnc[i]) {
+      tTier2.push({ i, sc, cx, cy, cz });
+    } else if ((teleMask[i] & (TELE_LIMB | TELE_CRYSTAL | TELE_EMBER)) !== 0) {
+      tTier3.push({ i, sc: sc + (periphAnc[i] ? -3.5 : 0), cx, cy, cz });
+    }
+  }
+  const tSrc = tTier1.length >= 2 ? tTier1 : (tTier1.length + tTier2.length >= 2 ? [...tTier1, ...tTier2] : [...tTier1, ...tTier2, ...tTier3]);
+  tSrc.sort((a, b) => b.sc - a.sc || a.i - b.i);
+  const tPool = Math.min(tSrc.length, 32);
+  const tUsed = new Uint8Array(tPool);
+  const tPick: typeof tSrc = [];
+  while (tPick.length < TRAIL_TIPS && tPick.length < tPool) {
+    let best = -1, bestV = -1e9;
+    for (let k = 0; k < tPool; k++) {
+      if (tUsed[k]) continue;
+      const c = tSrc[k];
+      let bonus = 0;
+      if (tPick.length > 0) {
+        const q = tPick[0];
+        const d = Math.hypot(c.cx - q.cx, c.cy - q.cy, c.cz - q.cz);
+        const oppSide = c.cx * q.cx < -0.04 ? 2.6 : 0;
+        bonus = oppSide + Math.min(2.4, d * 0.75);
+      }
+      const v = c.sc + bonus;
+      if (v > bestV) { bestV = v; best = k; }
+    }
+    if (best < 0) break;
+    tUsed[best] = 1;
+    tPick.push(tSrc[best]);
+  }
+  const trailIdx = new Int16Array(tPick.length);
+  for (let k = 0; k < tPick.length; k++) trailIdx[k] = tPick[k].i;
+
+  const meta: BossPartMeta = { shatterPhase, teleMask, wavePos, suctionIdx, trailIdx, maxReach };
   BOSS_META.set(parts, meta);
   return meta;
 }
@@ -1058,10 +1145,16 @@ export class MobRender {
       if (d.key === 'b_hart' && (b.kind === 'slam' || b.kind === 'voidRifts' || b.kind === 'ring' || b.kind === 'rain' || b.kind === 'summon')) {
         cRear = windC; cRearStrike = strikeC;
         const rearScale = b.kind === 'voidRifts' ? 0.66 : b.kind === 'slam' ? 0.64 : 0.58;
-        const rearAng = cRear * rearScale - cRearStrike * (b.kind === 'voidRifts' ? 0.24 : 0.2);
+        const rawRear = cRear * rearScale - cRearStrike * (b.kind === 'voidRifts' ? 0.24 : 0.2);
+        const rearAng = !m.noclip ? Math.max(-0.02, rawRear) : rawRear;
         mPitch += rearAng;
         if (rearAng > 0) lift += 1.08 * Math.sin(rearAng);
-        if (b.kind === 'voidRifts') mRoll += cTwist * (-0.16 * windC + 0.24 * strikeC);
+        else if (rearAng < 0) lift += Math.sin(-rearAng) * 4.8;
+        if (b.kind === 'voidRifts') {
+          const rRoll = cTwist * (-0.16 * windC + 0.24 * strikeC);
+          mRoll += rRoll;
+          if (!m.noclip) lift += Math.abs(Math.sin(rRoll)) * 0.52;
+        }
         q *= 1 - strikeP * strikeP * 0.12;
       }
       // Kālarātri predatory rearing pitch on slam/voidRifts & hunching singularity crouch on gravityWell
@@ -1073,9 +1166,18 @@ export class MobRender {
       if (!hasBody && ci < 0) {
         const lockYaw = (spec.move === 'burrow' && b.kind === 'burrow') || (cRaptor && b.kind === 'charge' && cOpen > 0.35);
         if (!lockYaw && cTwist !== 0) yaw += (-cTwist * windC + cTwist * 1.25 * strikeC) * 0.72;
-        if (!(d.key === 'b_hart' && cRear > 0) && !(spec.move === 'burrow' && b.kind === 'burrow')) {
+        if (!(d.key === 'b_hart' && (cRear > 0 || cRearStrike !== 0)) && !(spec.move === 'burrow' && b.kind === 'burrow')) {
           mPitch += -(cP[5] * windC + cP[6] * strikeC + cP[7] * cOpen) * 0.54;
         }
+      }
+      // Keep grounded Kuranga's fore-hooves & sweeping forward neck/antlers cleanly above terrain across all active strikes
+      if (d.key === 'b_hart' && !m.noclip && ci < 0) {
+        if (mPitch < -0.02) {
+          lift += Math.sin(-mPitch) * 1.45;
+          mPitch = Math.max(-0.05, mPitch * 0.28);
+        }
+        if (mPitch > 0) lift = Math.max(lift, 1.08 * Math.sin(mPitch));
+        if (lift < -0.04) lift = -0.04;
       }
       // Dramatic Boss Stagger / Posture-Broken Recoil Pose (root & whole-body articulation)
       if (cStagger > 0.01 && ci < 0) {
@@ -1363,6 +1465,8 @@ export class MobRender {
       }
     }
     limbAnchorCount = 0;
+    trailAnchorMask = 0;
+    cBodyMinX = 1e9; cBodyMaxX = -1e9; cBodyMaxY = -1e9; cBodyMinZ = 1e9; cBodyMaxZ = -1e9;
     this.boxes(batch, m, parts, time, 0, 0);
     if (b && spec && ci < 0) {
       if (cNewShatter > cPrevShatter) {
@@ -1379,7 +1483,7 @@ export class MobRender {
       // Live world-space active combat motion trails tracked to primary strike tips (cleared immediately on stagger)
       if (cStagger >= 0.25) {
         this.clearBossTrail(m.id);
-      } else if ((bStrike > 0.08 || (b.kind === 'charge' && cOpen > 0.35)) && limbAnchorCount > 0) {
+      } else if ((bStrike > 0.08 || (b.kind === 'charge' && cOpen > 0.35)) && (trailAnchorMask !== 0 || limbAnchorCount > 0)) {
         this.recordBossTrail(m, sky, blk, s);
       }
       // frame-delta-throttled inward suction sparks converging toward the boss's core & live striking limbs during windup
@@ -1432,6 +1536,7 @@ export class MobRender {
     const isMainBoss = !!(b && spec && i0 === 0);
     const meta = b && spec ? bossMetaOf(parts) : null;
     const suct = isMainBoss && cLiveBoss && (cRawWind > 0.04 || cStrikeP > 0.05 || (cKind === 'charge' && open > 0.30)) && meta ? meta.suctionIdx : null;
+    const trailIdx = isMainBoss && cLiveBoss && (cStrikeP > 0.05 || (cKind === 'charge' && open > 0.30)) && meta ? meta.trailIdx : null;
     // non-linear boss/elder pose drive: coils through curved wind-up, snaps with overshoot on strike, locks on charge (damped on stagger)
     const poseK = cPose * (0.34 + 0.66 * Math.min(1.06, Math.max(cWind, cStrikeP, open))) * (1 - cStagger * 0.85);
     // grounded knee-flex coil during anticipation windup, melee pullback, elder predatory stance, Phase-2 fury, or hit stagger
@@ -1583,7 +1688,7 @@ export class MobRender {
           rz = Math.sin(m.anim) * amp * (cKey === 'b_colossus' ? 0.12 : 0.065) + Math.cos(time * (bFreq * 0.55) + id) * (cKey === 'b_warden' ? 0.032 : 0.024) + cTorsoRz + flZ * 0.18;
           ry = Math.sin(m.anim) * amp * (cKey === 'b_colossus' ? 0.15 : 0.06) + colIdleRy + elderRy + cTorsoRy + cTwist * (-cWind + 1.25 * cStrike) + cAtk * 0.44 + flZ * 0.26;
           if (cKey === 'b_colossus') {
-            oy += Math.sin(time * bFreq + id) * (0.03 + 0.025 * cFuryActive) * idleStance + 0.08 * cFuryActive * idleStance + cWind * 0.14 - cStrikeP * cStrikeP * 0.36;
+            oy += Math.sin(time * bFreq + id) * (0.03 + 0.025 * cFuryActive) * idleStance + 0.08 * cFuryActive * idleStance + cWind * 0.14 - cStrikeP * cStrikeP * 0.16;
           } else if (cKey === 'b_warden') {
             const crossRise = cKind === 'crossGrid' ? cWind * 0.26 - cStrike * 0.14 : 0;
             oy += Math.sin(time * (bFreq * 0.85) + id) * (0.045 + 0.03 * cFuryActive) + 0.12 * cFuryActive + cCrouch * (cWind * 0.16 - cStrike * 0.16) + crossRise;
@@ -2140,6 +2245,30 @@ export class MobRender {
         if (cLiveBoss && !this.g.paused) this.spawnShard(mBox, part, sz[0], sz[1], sz[2], cSky, cBlk, i);
         continue;
       }
+      // track live staggered body bounds so the overhead golden fracture halo clears the crown with zero overlap
+      if (isMainBoss && cStagger > 0.05) {
+        const el = mBox.elements;
+        const hx = 0.5 * (Math.abs(el[0]) + Math.abs(el[4]) + Math.abs(el[8]));
+        const hy = 0.5 * (Math.abs(el[1]) + Math.abs(el[5]) + Math.abs(el[9]));
+        const hz = 0.5 * (Math.abs(el[2]) + Math.abs(el[6]) + Math.abs(el[10]));
+        const x0 = el[12] - hx, x1 = el[12] + hx, y1 = el[13] + hy, z0 = el[14] - hz, z1 = el[14] + hz;
+        if (x0 < cBodyMinX) cBodyMinX = x0;
+        if (x1 > cBodyMaxX) cBodyMaxX = x1;
+        if (y1 > cBodyMaxY) cBodyMaxY = y1;
+        if (z0 < cBodyMinZ) cBodyMinZ = z0;
+        if (z1 > cBodyMaxZ) cBodyMaxZ = z1;
+      }
+      // capture prioritized non-peripheral striking-limb tips in exact slot order for live combat motion-trail ribbons
+      if (trailIdx) {
+        for (let t = 0; t < trailIdx.length; t++) {
+          if (trailIdx[t] === i) {
+            const el = mBox.elements, ao = t * 3;
+            trailAnchors[ao] = el[12]; trailAnchors[ao + 1] = el[13]; trailAnchors[ao + 2] = el[14];
+            trailAnchorMask |= (1 << t);
+            break;
+          }
+        }
+      }
       // capture live world-space striking-limb tips for converging windup suction sparks
       if (suct && limbAnchorCount < MAX_LIMB_ANCHORS) {
         for (let s = 0; s < suct.length; s++) {
@@ -2181,7 +2310,7 @@ export class MobRender {
       this.put(batch, i0 + i, part.c, cSky, cBlk, cFlash, em, part.t ?? 0, sz[0], sz[1], sz[2]);
     }
   }
-  /** Emit a counter-tilted dark-core + molten-gold 24-piece vulnerability fracture ring around a staggered Story/World boss. */
+  /** Emit an unobstructed tilted overhead dark-core + molten-gold 24-piece vulnerability fracture halo above a staggered boss's crown. */
   private emitStaggerFractureRing(
     batch: BoxBatch,
     m: MobView,
@@ -2196,15 +2325,22 @@ export class MobRender {
   ): void {
     const st = cStagger;
     const pulse = 0.5 + 0.5 * Math.sin(time * 13.5 + m.id);
-    const scale = (0.72 + 0.34 * st) * (0.94 + 0.08 * pulse);
-    const rad = Math.max(1.05, Math.min(2.35, m.hw * 0.86 * s + 0.44)) * scale;
-    const fwd = Math.max(0.62, m.hw * 0.64 * s + 0.28);
-    const cy = y + Math.max(1.15, m.h * 0.56 * s);
-    const sinY = Math.sin(yaw), cosY = Math.cos(yaw);
-    const cx = x + sinY * fwd, cz = z + cosY * fwd;
+    const scale = (0.76 + 0.28 * st) * (0.95 + 0.06 * pulse);
+    const rad = Math.max(1.05, Math.min(2.25, m.hw * 0.84 * s + 0.42)) * scale;
+    // Tilted overhead riposte halo (~24.6 deg toward viewer/forward, matching 5-Domain staggerFractureHalo)
+    const tilt = 0.43;
+    const rx = -Math.PI * 0.5 + tilt + cStaggerTremor * 0.04;
+    const rz = cStaggerTremor * 0.05;
 
-    // Counter-tilted plane facing forward-upward cleanly in front of the hunched torso (no chest clipping)
-    eulB.set(-0.22 + cStaggerTremor * 0.05, yaw, cStaggerTremor * 0.06);
+    // Guarantee lowest tilted shard corner clears the boss's actual staggered bounding crown (maxBodyY + 0.45+)
+    const maxR = rad * 1.15 + 0.28 * scale;
+    const tiltDrop = maxR * Math.sin(tilt + 0.07) + 0.16 * scale;
+    const crownY = cBodyMaxY > -1e8 ? cBodyMaxY : y + m.h * s;
+    const cy = crownY + 0.50 + tiltDrop;
+    const cx = cBodyMinX < 1e8 ? (cBodyMinX + cBodyMaxX) * 0.5 : x;
+    const cz = cBodyMinZ < 1e8 ? (cBodyMinZ + cBodyMaxZ) * 0.5 : z;
+
+    eulB.set(rx, yaw, rz);
     mBase.makeRotationFromEuler(eulB);
     mBase.setPosition(cx, cy, cz);
 
@@ -2254,15 +2390,17 @@ export class MobRender {
       batch.add(mBox, 0xffe680, sky, blk, 0, emShard, 8, 0.088, sLen, 0.075);
     }
 
-    // Throttled golden vulnerability sparks
+    // Throttled golden vulnerability sparks along the tilted overhead halo plane
     if (this.emitFx && !this.g.paused && (this.g.particles.alive ?? 0) < 2400) {
+      const el = mBase.elements;
       for (let k = 0; k < 2; k++) {
         const a = time * 5.2 + m.id + k * 3.14;
         const r = rad * (0.75 + Math.random() * 0.45);
+        const lx = Math.cos(a) * r, ly = Math.sin(a) * r;
         this.g.particles.spawn(
-          cx + Math.cos(a) * r * cosY,
-          cy + Math.sin(a) * r,
-          cz - Math.cos(a) * r * sinY,
+          el[12] + el[0] * lx + el[4] * ly,
+          el[13] + el[1] * lx + el[5] * ly,
+          el[14] + el[2] * lx + el[6] * ly,
           (Math.random() - 0.5) * 1.4,
           0.9 + Math.random() * 1.1,
           (Math.random() - 0.5) * 1.4,
@@ -2323,12 +2461,17 @@ export class MobRender {
     slot.col1 = fx ? fx[1] : 0xffffff;
     slot.sky = sky;
     slot.blk = blk;
-    slot.width = Math.max(0.11, Math.min(0.28, m.hw * 0.14 * s));
+    const meta = bossMetaOf(m.def.parts);
+    const spanScale = Math.max(m.hw, meta.maxReach * 0.32);
+    slot.width = Math.max(0.20, Math.min(0.46, spanScale * 0.22 * s));
 
-    const nTips = Math.min(TRAIL_TIPS, limbAnchorCount);
+    const useDedicated = trailAnchorMask !== 0;
+    const nTips = useDedicated ? TRAIL_TIPS : Math.min(TRAIL_TIPS, limbAnchorCount);
     for (let ti = 0; ti < nTips; ti++) {
+      if (useDedicated && (trailAnchorMask & (1 << ti)) === 0) continue;
       const ao = ti * 3;
-      const px = limbAnchors[ao], py = limbAnchors[ao + 1], pz = limbAnchors[ao + 2];
+      const buf = useDedicated ? trailAnchors : limbAnchors;
+      const px = buf[ao], py = buf[ao + 1], pz = buf[ao + 2];
       if (!Number.isFinite(px) || !Number.isFinite(py) || !Number.isFinite(pz)) continue;
       const tip = slot.tips[ti];
       if (tip.count > 0) {
@@ -2366,7 +2509,7 @@ export class MobRender {
           const bx = tip.xs[k], by = tip.ys[k], bz = tip.zs[k];
           const dx = bx - ax, dy = by - ay, dz = bz - az;
           const len = Math.hypot(dx, dy, dz);
-          if (len < 0.025 || len > 3.6) continue;
+          if (len < 0.025 || len > 4.4) continue;
           const life = Math.max(0, 1 - tip.ages[k] / TRAIL_LIFE);
           const taper = (k / (tip.count - 1)) * life;
           if (taper < 0.08) continue;
@@ -2374,22 +2517,22 @@ export class MobRender {
           vDir.set(dx / len, dy / len, dz / len);
           qTmp.setFromUnitVectors(vZAxis, vDir);
           const mx = (ax + bx) * 0.5, my = (ay + by) * 0.5, mz = (az + bz) * 0.5;
-          const wCore = slot.width * (0.45 + 0.65 * taper);
-          const hCore = wCore * 0.34;
-          const segL = len * 1.12;
+          const wCore = slot.width * (0.48 + 0.68 * taper);
+          const hCore = wCore * 0.44;
+          const segL = len * 1.18;
 
           // Dark obsidian inner motion-trail core
           vPos.set(mx, my, mz);
-          vS.set(wCore * 1.25, hCore, segL);
+          vS.set(wCore * 1.24, hCore, segL);
           mBox.compose(vPos, qTmp, vS);
           batch.add(mBox, 0x110d1b, slot.sky, slot.blk, 0, 0.08, 6, wCore, hCore, segL);
 
           // Glowing boss-accent HDR outer cutting rim (strictly clamped <= 0.95)
-          const em = Math.min(0.95, 0.55 + 0.38 * taper);
-          vPos.set(mx, my + hCore * 0.55, mz);
-          vS.set(wCore * 0.72, hCore * 0.58, segL * 1.04);
+          const em = Math.min(0.95, 0.62 + 0.33 * taper);
+          vPos.set(mx, my + hCore * 0.56, mz);
+          vS.set(wCore * 0.84, hCore * 0.68, segL * 1.06);
           mBox.compose(vPos, qTmp, vS);
-          batch.add(mBox, ti === 0 ? slot.col0 : slot.col1, slot.sky, slot.blk, 0, em, 8, wCore * 0.72, hCore * 0.58, segL);
+          batch.add(mBox, ti === 0 ? slot.col0 : slot.col1, slot.sky, slot.blk, 0, em, 8, wCore * 0.84, hCore * 0.68, segL);
           segCount++;
         }
       }
