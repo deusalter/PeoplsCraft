@@ -65,6 +65,8 @@ export interface RecipeGuideWords {
   emptyReady: string;
   moreAbove: string;
   moreBelow: string;
+  pinLabel?: string;
+  unpinLabel?: string;
   cats: Record<RecipeGuideCategory, string>;
   catShort: Record<RecipeGuideCategory, string>;
 }
@@ -78,6 +80,7 @@ export interface RecipeCodexView {
   counts: Record<RecipeGuideCategory, { total: number; craftable: number }>;
   items: RecipeGuideEntryView[];
   words: RecipeGuideWords;
+  pinnedRecipeId?: string | null;
   onCategory(cat: RecipeGuideCategory): void;
   onToggleReady(): void;
   onRow(i: number): void;
@@ -85,6 +88,7 @@ export interface RecipeCodexView {
   onIngredient(i: number): void;
   onTasksMode(): void;
   onBestiaryMode?(): void;
+  onTogglePin?(outKey: string): void;
 }
 
 const PW = PAGE_TEXT.w;
@@ -221,7 +225,10 @@ export function recipeCodexPages(v: RecipeCodexView): { left: Node[]; right: Nod
   const entry = items[chosen];
   if (!entry) return { left, right: [] };
 
-  const nameBox = box(entry.outName, 105, 2);
+  const hasPin = Boolean(v.onTogglePin);
+  const isPinned = Boolean(hasPin && v.pinnedRecipeId === entry.outKey);
+  const nameW = hasPin ? 69 : 105;
+  const nameBox = box(entry.outName, nameW, 2);
   const statusText = entry.canCraft ? w.readyTag : w.missingTag;
   const statusW = measure(statusText);
   const packW = measure(w.packHead);
@@ -232,9 +239,21 @@ export function recipeCodexPages(v: RecipeCodexView): { left: Node[]; right: Nod
       paint: (g, live) => paintSlot(g, { ramp: 'clay', stack: { icon: entry.outKey, n: entry.outCount } }, live),
     },
     {
-      x: 21, y: 0, w: 105, h: Math.min(20, Math.max(10, nameBox.h)),
+      x: 21, y: 0, w: nameW, h: Math.min(20, Math.max(10, nameBox.h)),
       paint: (g) => { for (const l of nameBox.lines) g.text(l.text, 0, l.y, 'ink'); },
     },
+    ...(hasPin
+      ? [smallPill(
+        'rcp.pin',
+        92,
+        0,
+        34,
+        isPinned ? (w.unpinLabel ?? '') : (w.pinLabel ?? ''),
+        isPinned,
+        () => v.onTogglePin?.(entry.outKey),
+        { activeBg: 'ember.dk' },
+      )]
+      : []),
     inkLine(0, 22, PW - statusW - 4, entry.stationName, 'ink.faded'),
     inkLine(PW - statusW - 2, 22, statusW + 2, statusText, entry.canCraft ? 'growth.dk' : 'blood.dk', true),
     rule(33),

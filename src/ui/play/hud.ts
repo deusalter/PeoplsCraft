@@ -27,6 +27,7 @@ import type { HitLook } from '../kit/parts/hud';
 import type { CompassMark, Member, ReadoutOpts } from '../kit/parts/plates';
 import { type CombatCalloutKind, type HudView, type StateFrame, type ToastView, type WorldEventHud, hudScreen } from '../kit/screens/play/hudview';
 import { type DirectionalCompassPip, hudModel } from '../models/hud';
+import { getPinnedRecipeId, getPinnedRecipeRev, setPinnedRecipeId } from '../models/recipeCodex';
 import { statesModel } from '../models/states';
 import type { BossVictoryInput, TrialVictoryInput, VictoryCardInput } from '../models/victoryCard';
 import { type Floater, chatEntry, chatLines, floatTone, rosterMount, worldMarks } from './crew';
@@ -318,6 +319,8 @@ export class PlayHud {
     const max = 5.5;
     this.victory = { input: { ...input, kind: 'trial' }, t: max, max };
   }
+  /** Pin or clear a crafting recipe tracked in the left HUD column. */
+  setPinnedRecipe(id: string | null): void { setPinnedRecipeId(id); }
 
   // ---- every frame
 
@@ -403,6 +406,8 @@ export class PlayHud {
       victoryCard: this.victory && this.victory.t > 0
         ? { ...this.victory.input, remaining: this.victory.t / Math.max(0.01, this.victory.max) }
         : null,
+      pinnedRecipeId: getPinnedRecipeId(),
+      inv: g.inv,
       listen: { now, mobs: g.ents.mobs, world: g.world as never, x: p.x, y: p.y, z: p.z, sneaking: p.sneaking, held: held ? held.k : null, stats: g.stats } });
   }
 
@@ -437,7 +442,7 @@ export class PlayHud {
       ? `${this.victory.input.kind}:${this.victory.input.kind === 'boss' ? this.victory.input.bossKey : this.victory.input.tierKey}:${Math.round((this.victory.t / Math.max(0.01, this.victory.max)) * 20)}`
       : '';
     return [
-      inv.rev, inv.sel, half(st.hp, st.maxHp), half(st.hunger, 20), half(st.mana, st.maxMana), st.level, Math.floor((st.xp / st.xpNeeded()) * 18), Math.round(st.d.def ?? 0), inv.coins,
+      inv.rev, inv.sel, getPinnedRecipeRev(), half(st.hp, st.maxHp), half(st.hunger, 20), half(st.mana, st.maxMana), st.level, Math.floor((st.xp / st.xpNeeded()) * 18), Math.round(st.d.def ?? 0), inv.coins,
       Math.round(st.salveCd * 2), Math.round(g.recallT), b ? `${Math.round((b.hp / Math.max(1, b.maxHp)) * 180)}:${Math.round(this.bossWas * 180)}:${b.boss?.phase ?? 0}:${dv?.active ? dv.phase : 0}:${Math.round((b.boss?.rage ?? 0) * 10)}:${Math.round((rawBoss?.posture ?? this.bossPosture) * 60)}:${(rawBoss?.staggered ?? this.bossStaggerT > 0) ? 1 : 0}` : -1, eb ? `${eb.name}:${Math.round((eb.life / Math.max(1, eb.most)) * 180)}` : '', g.event.a ?? '', g.event.k, evSkySig, wxSig, cbSig, vcSig,
       Math.round(deg(p.yaw) * 84 / 69), Math.floor(g.clock * 24 * 60), this.toasts.map((t) => t.key + t.title).join('/'), this.feed.map((f) => f.n).join(','), this.banners[0]?.title ?? '',
       this.social.rosterRev, this.social.chatRev, g.rpg.rev.held, g.rpg.rev.asks, g.rpg.rev.ps, g.rpg.rev.elders, g.rpg.rev.stones, g.rpg.rev.pylons, g.rpg.rev.landmarks, g.rpg.rev.town,
@@ -482,6 +487,24 @@ export class PlayHud {
             gradeLetter: m.victoryCard.gradeLetter,
             accent: m.victoryCard.accent,
             remaining: m.victoryCard.remaining,
+          }
+        : null,
+      pinnedCraft: !this.roster.shown && m.pinnedCraft
+        ? {
+            outKey: m.pinnedCraft.outKey,
+            outName: m.pinnedCraft.outName,
+            stationName: m.pinnedCraft.stationName,
+            canCraft: m.pinnedCraft.canCraft,
+            metCount: m.pinnedCraft.metCount,
+            totalCount: m.pinnedCraft.totalCount,
+            ingredients: m.pinnedCraft.ingredients.map((ing) => ({
+              name: ing.name,
+              have: ing.have,
+              need: ing.need,
+              enough: ing.enough,
+            })),
+            readyLabel: tx('ui.core:pin_ready'),
+            headerLabel: tx('ui.core:pin_head'),
           }
         : null,
       look: st.dead ? null : this.look(),

@@ -6,9 +6,11 @@ import { hasText, tx } from '../../core/text';
 import { type WeatherKind, isWeatherKind } from '../../data/weather';
 import { type WorldEventId, isWorldEventId, worldEventOf } from '../../data/worldEvents';
 import type { MobView } from '../../render/mobView';
+import type { Inventory } from '../../sim/inventory';
 import { type ElderBar, elderBar, elderUp } from './elders';
 import { type StateRow, statesModel } from './states';
 import { askPips } from './asks';
+import { type PinnedCraftModel, pinnedCraftModel } from './recipeCodex';
 import { type HeldStrip, bossMarks, heldStrips } from './stones';
 import { type VictoryCardInput, type VictoryCardModel, victoryCardModel } from './victoryCard';
 
@@ -335,6 +337,8 @@ export interface HudModel {
   combatCallout: CombatCalloutModel | null;
   /** Active Boss Slain or Crucible Trial Cleared victory summary card, or null. */
   victoryCard: VictoryCardModel | null;
+  /** Active Pinned Craft Tracker state, or null. */
+  pinnedCraft: PinnedCraftModel | null;
 }
 export interface HudInput { rpg: RpgMirror; buffs: ReadonlyMap<string, number>; elders: readonly MobView[]; x: number; z: number; now: number; listen: ListenView;
   /** The realm the player is in, and the creature key of the one of the eight whose bar shows, or null. */
@@ -352,7 +356,13 @@ export interface HudInput { rpg: RpgMirror; buffs: ReadonlyMap<string, number>; 
   /** Optional active world event focus position for directional compass pip. */
   worldEventPos?: { readonly x: number; readonly z: number; readonly dim?: number } | null;
   /** Optional extra shrine/dungeon coordinates for directional compass pips. */
-  shrines?: readonly { readonly x: number; readonly z: number; readonly dim?: number }[] }
+  shrines?: readonly { readonly x: number; readonly z: number; readonly dim?: number }[];
+  /** Optional pinned recipe output key for the HUD craft tracker. */
+  pinnedRecipeId?: string | null;
+  /** Optional player inventory used to compute live pinned recipe ingredient counts. */
+  inv?: Inventory | null;
+  /** Optional precomputed pinned craft model override. */
+  pinnedCraft?: PinnedCraftModel | null }
 export function hudModel(i: HudInput): HudModel {
   const spots: number[] = [];
   for (const [id, until] of i.rpg.spots) if (until > i.now) spots.push(id);
@@ -363,5 +373,6 @@ export function hudModel(i: HudInput): HudModel {
     worldEvent: worldEventModel(i.worldEvent),
     weather: weatherHudModel(i.weather),
     combatCallout: combatCalloutModel(i.combatCallout),
-    victoryCard: victoryCardModel(i.victoryCard) };
+    victoryCard: victoryCardModel(i.victoryCard),
+    pinnedCraft: i.pinnedCraft !== undefined ? i.pinnedCraft : pinnedCraftModel(i.inv, i.pinnedRecipeId) };
 }

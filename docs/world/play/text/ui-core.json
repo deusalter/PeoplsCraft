@@ -155,5 +155,7 @@
  "ui.core:vic_boss_meta": "Kills: {n} | Time: {time}",
  "ui.core:vic_trial_meta": "Waves: {waves} | Time: {time}",
  "ui.core:vic_trial_reward": "+{coins} lees | +{xp} XP",
- "ui.core:vic_trial_reward_items": "+{coins} lees | +{xp} XP | {n} drops"
+ "ui.core:vic_trial_reward_items": "+{coins} lees | +{xp} XP | {n} drops",
+ "ui.core:pin_head": "PIN",
+ "ui.core:pin_ready": "Ready to craft"
 }
