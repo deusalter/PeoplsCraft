@@ -921,6 +921,23 @@ const UI_BOOKS = {
   'cr_ev_n.blood_moon': [], 'cr_ev_n.sky_storm': [], 'cr_ev_n.gloom_march': [], 'cr_ev_n.solar_eclipse': [], 'cr_ev_n.night_wake': [],
   'cr_ev_l.blood_moon': [], 'cr_ev_l.sky_storm': [], 'cr_ev_l.gloom_march': [], 'cr_ev_l.solar_eclipse': [], 'cr_ev_l.night_wake': [],
   'cr_ev_d.blood_moon': [], 'cr_ev_d.sky_storm': [], 'cr_ev_d.gloom_march': [], 'cr_ev_d.solar_eclipse': [], 'cr_ev_d.night_wake': [],
+  fp_tab: [], fp_synergy_title: [],
+  'fp_slot.weapon': [], 'fp_slot.head': [], 'fp_slot.chest': [], 'fp_slot.legs': [],
+  'fp_slot_s.weapon': [], 'fp_slot_s.head': [], 'fp_slot_s.chest': [], 'fp_slot_s.legs': [],
+  'fp_rk.0': [], 'fp_rk.1': [], 'fp_rk.2': [], 'fp_rk.3': [], 'fp_rk.4': [], 'fp_rk.5': [],
+  fp_equipped: [], fp_preview: [],
+  fp_stat_atk: [], fp_stat_def: [], fp_stat_crit: [], fp_stat_res: [],
+  fp_cat_head: [], fp_cat_ready: [], fp_cat_need: [], fp_cat_base: [], fp_cat_done: [],
+  fp_ms_lock: [], fp_ms_res: [], fp_ms_asc: ['{perk}'],
+  fp_owned: [], fp_target: [], fp_syn_tally: ['{have}', '{total}'], fp_cap_tag: ['{perk}'],
+  'fp_role.offhand': [], 'fp_role.relic': [], 'fp_role.echo': [],
+  'fp_cls.greatsword': [], 'fp_cls.halberd': [], 'fp_cls.staff': [], 'fp_cls.bow': [], 'fp_cls.blade': [],
+  'fp_syn_r.gs_offhand': [], 'fp_syn_r.gs_relic': [], 'fp_syn_r.gs_echo': [],
+  'fp_syn_r.hb_offhand': [], 'fp_syn_r.hb_relic': [], 'fp_syn_r.hb_echo': [],
+  'fp_syn_r.st_offhand': [], 'fp_syn_r.st_relic': [], 'fp_syn_r.st_echo': [],
+  'fp_syn_r.bw_offhand': [], 'fp_syn_r.bw_relic': [], 'fp_syn_r.bw_echo': [],
+  'fp_syn_r.bl_offhand': [], 'fp_syn_r.bl_relic': [], 'fp_syn_r.bl_echo': [],
+  'fp_syn_sum.greatsword': [], 'fp_syn_sum.halberd': [], 'fp_syn_sum.staff': [], 'fp_syn_sum.bow': [], 'fp_syn_sum.blade': [],
 };
 const UI_BOOKS_LONG = new Set(Object.keys(UI_BOOKS).filter((k) => k === 'awk_trigger_how' || /^(awk_h|rxn_desc|boss_u|bty_o|sk_desc|bst_sum|atl_s|ms_d|ms_h|enc_tr|enc_rw|enc_tp|lr_veil|lr_body)\./.test(k)));
 /** Lane crew's words of step 6 (ui-crew.json), and the slots of those that take any. */
