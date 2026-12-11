@@ -1,5 +1,5 @@
-// Pure TypeScript musical composition data for the 20-track DM Dokuro-inspired OST.
-// Zero WebAudio or DOM imports; shared by the live WebAudio sequencer and offline WAV renderer.
+// Pure TypeScript musical composition data for the 22-track DM Dokuro-inspired OST.
+// Zero WebAudio or DOM imports; shared by the live WebAudio sequencer and offline PCM/WAV renderer.
 
 export type OstTrackId =
   | 'overworld'
@@ -21,7 +21,9 @@ export type OstTrackId =
   | 'boss_harrier'
   | 'boss_seraph'
   | 'boss_abyssal'
-  | 'boss_arbiter';
+  | 'boss_arbiter'
+  | 'sky_citadel'
+  | 'crucible_trial';
 
 export type SynthVoice =
   | 'harpsichord'
@@ -91,6 +93,8 @@ export const OST_TRACK_IDS: ReadonlyArray<OstTrackId> = [
   'boss_seraph',
   'boss_abyssal',
   'boss_arbiter',
+  'sky_citadel',
+  'crucible_trial',
 ];
 
 /** Convert MIDI note number (69 = A4 = 440Hz) to frequency in Hz. */
@@ -971,7 +975,7 @@ const TRACK_SOLAR_P1: OstTrack = {
       [112, m(E, 5), 4, 0.96], [116, m(F, 5), 2, 0.92], [118, m(G, 5), 2, 0.96], [120, m(E, 5), 4, 0.96], [124, m(C, 5), 4, 0.96],
     ]),
   ],
-  drums: buildDrums(0.84, (_s, bar, i) => {
+  drums: buildDrums(0.66, (_s, bar, i) => {
     const out: DrumEvent[] = [];
     if (i === 0 && (bar === 0 || bar === 4)) out.push({ hit: 'C', vel: 0.90 });
     // Heavy doom-metal stomp + forged anvil strikes!
@@ -1656,7 +1660,7 @@ const TRACK_HARRIER: OstTrack = {
       [72, m(A, 6), 6, 0.88], [84, m(F, 6), 6, 0.86], [100, m(G, 6), 6, 0.88], [116, m(E, 6), 8, 0.90],
     ]),
   ],
-  drums: buildDrums(0.84, (_s, bar, i) => {
+  drums: buildDrums(0.66, (_s, bar, i) => {
     const out: DrumEvent[] = [];
     if (i === 0 && (bar === 0 || bar === 4)) out.push({ hit: 'C', vel: 0.88 });
     // Frantic desert gallop percussion (darabuka-style rapid syncopation)
@@ -2158,6 +2162,249 @@ const TRACK_BIOME_SKY: OstTrack = {
   }),
 };
 
+// ============================================================================
+// 21. SKY_CITADEL — 116 BPM, F Lydian (Spires of the Sunlit Aether)
+//     Soaring luminous Lydian sky-citadel theme with crystalline harp arpeggios,
+//     shimmering airy choir pads, silver wind-chime harmonics, and heroic melody
+// ============================================================================
+const SKC_CHORDS = [
+  // A section: Luminous F Lydian (Fmaj7#11 -> G/F -> Am9 -> Em7 -> Dm9 -> G13)
+  [m(F, 3), m(C, 4), m(E, 4), m(B, 4)],
+  [m(F, 3), m(C, 4), m(G, 4), m(A, 4)],
+  [m(F, 3), m(D, 4), m(G, 4), m(B, 4)],
+  [m(G, 3), m(D, 4), m(E, 4), m(B, 4)],
+  [m(A, 2), m(E, 3), m(B, 3), m(C, 4)],
+  [m(E, 3), m(B, 3), m(D, 4), m(G, 4)],
+  [m(D, 3), m(A, 3), m(E, 4), m(F, 4)],
+  [m(G, 2), m(D, 3), m(A, 3), m(B, 3)],
+  // B section: Heroic Sky-Island Citadel ascent (Fmaj7#11 -> G/F -> Am7 -> Cmaj7/G -> Dm9 -> Em7 -> Fmaj7#11 -> Gadd9)
+  [m(F, 3), m(C, 4), m(A, 4), m(B, 4)],
+  [m(F, 3), m(D, 4), m(G, 4), m(B, 4)],
+  [m(A, 2), m(E, 3), m(G, 3), m(C, 4)],
+  [m(G, 2), m(E, 3), m(B, 3), m(C, 4)],
+  [m(D, 3), m(A, 3), m(E, 4), m(F, 4)],
+  [m(E, 3), m(B, 3), m(D, 4), m(G, 4)],
+  [m(F, 3), m(C, 4), m(E, 4), m(B, 4)],
+  [m(G, 2), m(D, 3), m(A, 3), m(B, 3)],
+];
+const SKC_ROOTS = [
+  m(F, 2), m(F, 2), m(F, 2), m(G, 2), m(A, 1), m(E, 2), m(D, 2), m(G, 1),
+  m(F, 2), m(F, 2), m(A, 1), m(G, 1), m(D, 2), m(E, 2), m(F, 2), m(G, 1),
+];
+
+const TRACK_SKY_CITADEL: OstTrack = {
+  id: 'sky_citadel',
+  bpm: 116,
+  steps: STEPS,
+  energy: 0.52,
+  reverb: 0.64,
+  lanes: [
+    // Shimmering airy sky-citadel choir pads
+    chordLane('pad', 0.44, -0.18, SKC_CHORDS, [[0, 16, 0.76]]),
+    // Luminous celestial choir-bell harmonic swell
+    chordLane('bellChoir', 0.42, 0.20, SKC_CHORDS, [
+      [0, 8, 0.76],
+      [8, 8, 0.70],
+    ]),
+    // Crystalline cascading 2-octave Lydian harp arpeggios
+    arpLane(
+      'harp',
+      0.50,
+      -0.32,
+      SKC_CHORDS,
+      [0, 1, 2, 3, 4, 5, 3, 2],
+      [0, 2, 3, 4, 6, 5, 4, 3],
+      2,
+      0.72,
+      0,
+    ),
+    // Sparkling high celesta / crystalline counterpoint pulse
+    arpLane(
+      'piano',
+      0.36,
+      0.26,
+      SKC_CHORDS,
+      [null, 2, null, 4, 3, null, 5, 4],
+      [null, 3, 4, null, 5, 3, 6, 4],
+      2,
+      0.62,
+      1,
+    ),
+    // Heroic soaring Lydian sky-citadel melody (highlighting radiant #4 B natural)
+    melodyLane('fluteLead', 0.56, 0.06, [
+      // Bar 0-1 (Fmaj7#11 -> G/F -> G6)
+      [0, m(C, 5), 4, 0.80], [4, m(E, 5), 4, 0.86], [8, m(B, 5), 6, 0.92], [14, m(A, 5), 2, 0.80],
+      [16, m(G, 5), 4, 0.86], [20, m(B, 5), 4, 0.90], [24, m(D, 6), 6, 0.94], [30, m(C, 6), 2, 0.82],
+      // Bar 2-3 (Am9 -> Em7 -> Dm9 -> G13)
+      [32, m(B, 5), 4, 0.88], [36, m(A, 5), 4, 0.84], [40, m(G, 5), 6, 0.86], [46, m(E, 5), 2, 0.78],
+      [48, m(F, 5), 4, 0.84], [52, m(A, 5), 4, 0.88], [56, m(B, 5), 6, 0.90], [62, m(A, 5), 2, 0.80],
+      // Bar 4-5 (Heroic B-section ascent!)
+      [64, m(C, 6), 4, 0.92], [68, m(B, 5), 2, 0.86], [70, m(C, 6), 2, 0.90], [72, m(D, 6), 6, 0.96], [78, m(C, 6), 2, 0.86],
+      [80, m(E, 6), 6, 0.98], [86, m(D, 6), 2, 0.88], [88, m(C, 6), 4, 0.90], [92, m(G, 5), 4, 0.84],
+      // Bar 6-7 (Dm9 -> Em7 -> Fmaj7#11 -> Gadd9 sunlit resolution)
+      [96, m(A, 5), 4, 0.88], [100, m(C, 6), 4, 0.92], [104, m(B, 5), 4, 0.92], [108, m(G, 5), 4, 0.86],
+      [112, m(A, 5), 4, 0.90], [116, m(B, 5), 4, 0.94], [120, m(D, 6), 6, 0.96], [126, m(C, 6), 2, 0.86],
+    ]),
+    // Silver wind-chime harmonics shimmering in the high register
+    melodyLane('bell', 0.40, 0.36, [
+      [0, m(F, 6), 6, 0.58], [8, m(B, 6), 6, 0.56], [16, m(D, 6), 6, 0.60], [24, m(G, 6), 6, 0.56],
+      [32, m(E, 6), 6, 0.58], [40, m(B, 5), 6, 0.54], [48, m(A, 6), 6, 0.58], [56, m(D, 6), 6, 0.56],
+      [64, m(F, 6), 6, 0.62], [72, m(B, 6), 6, 0.60], [80, m(E, 6), 6, 0.64], [88, m(C, 6), 6, 0.58],
+      [96, m(A, 6), 6, 0.60], [104, m(G, 6), 6, 0.58], [112, m(B, 6), 6, 0.62], [120, m(D, 6), 8, 0.64],
+    ]),
+    // Buoyant warm sky-citadel pedal bass
+    bassLane(
+      'warmBass',
+      0.52,
+      0.0,
+      SKC_ROOTS,
+      [[0, 6, 0.72], null, null, null, null, null, [7, 2, 0.54], null],
+      [[0, 4, 0.76], null, [7, 2, 0.54], null, [12, 2, 0.62], null, [7, 2, 0.56], null],
+    ),
+  ],
+  drums: buildDrums(0.38, (_s, bar, i) => {
+    const out: DrumEvent[] = [];
+    if (i === 0 && (bar === 0 || bar === 4)) out.push({ hit: 'C', vel: 0.46 });
+    if (i === 0 || i === 10) out.push({ hit: 'K', vel: i === 0 ? 0.56 : 0.40 });
+    if (bar >= 4 && i === 12) out.push({ hit: 'S', vel: 0.34 });
+    if (i === 0 && (bar === 2 || bar === 6)) out.push({ hit: 'A', vel: 0.32 });
+    if (i % 2 === 0) out.push({ hit: i === 14 ? 'O' : 'H', vel: i % 4 === 0 ? 0.34 : 0.18 });
+    if (bar === 7 && (i === 14 || i === 15)) out.push({ hit: 'S', vel: 0.36 });
+    return out;
+  }),
+};
+
+// ============================================================================
+// 22. CRUCIBLE_TRIAL — 152 BPM, A Harmonic Minor (Oath of the Crucible)
+//     High-adrenaline combat gauntlet anthem with driving taiko/snare percussion,
+//     fierce staccato baroque string ostinato, cathedral organ chords, and
+//     relentless bell-accented boss-rush lead
+// ============================================================================
+const CRC_CHORDS = [
+  // A section: Fierce A Harmonic Minor gauntlet (Am -> F -> Dm -> E7b9)
+  [m(A, 2), m(E, 3), m(A, 3), m(C, 4)],
+  [m(A, 2), m(E, 3), m(B, 3), m(C, 4)],
+  [m(F, 2), m(C, 3), m(F, 3), m(A, 3)],
+  [m(F, 2), m(C, 3), m(E, 3), m(A, 3)],
+  [m(D, 3), m(A, 3), m(D, 4), m(F, 4)],
+  [m(D, 3), m(F, 3), m(B, 3), m(D, 4)],
+  [m(E, 2), m(B, 2), m(F, 3), m(Gs, 3)],
+  [m(E, 2), m(B, 2), m(E, 3), m(Gs, 3)],
+  // B section: Boss-rush surge (Am/C -> G -> F -> Dm7 -> Bb Neapolitan -> D#dim7 -> E7sus4 -> E7b9)
+  [m(C, 3), m(E, 3), m(A, 3), m(C, 4)],
+  [m(G, 2), m(D, 3), m(G, 3), m(B, 3)],
+  [m(F, 2), m(C, 3), m(F, 3), m(A, 3)],
+  [m(D, 3), m(A, 3), m(C, 4), m(F, 4)],
+  [m(Bb, 2), m(F, 3), m(Bb, 3), m(D, 4)],
+  [m(Ds, 3), m(Fs, 3), m(A, 3), m(C, 4)],
+  [m(E, 2), m(B, 2), m(E, 3), m(A, 3)],
+  [m(E, 2), m(B, 2), m(F, 3), m(Gs, 3)],
+];
+const CRC_ROOTS = [
+  m(A, 1), m(A, 1), m(F, 1), m(F, 1), m(D, 2), m(D, 2), m(E, 1), m(E, 1),
+  m(C, 2), m(G, 1), m(F, 1), m(D, 2), m(Bb, 1), m(Ds, 2), m(E, 1), m(E, 1),
+];
+
+const TRACK_CRUCIBLE_TRIAL: OstTrack = {
+  id: 'crucible_trial',
+  bpm: 152,
+  steps: STEPS,
+  energy: 0.88,
+  reverb: 0.42,
+  lanes: [
+    // Fierce staccato baroque string/harpsichord 16th-note ostinato
+    arpLane(
+      'harpsichord',
+      0.40,
+      -0.36,
+      CRC_CHORDS,
+      [0, 3, 2, 3, 1, 4, 2, 3],
+      [0, 2, 4, 3, 5, 4, 6, 3],
+      1,
+      0.84,
+      1,
+    ),
+    // Thunderous cathedral organ chords punching the combat gauntlet pulse
+    chordLane('bellChoir', 0.40, 0.28, CRC_CHORDS, [
+      [0, 6, 0.88],
+      [6, 4, 0.76],
+      [10, 6, 0.84],
+    ]),
+    // Dark orchestral string pad sustaining combat tension
+    chordLane('pad', 0.26, -0.20, CRC_CHORDS, [
+      [0, 8, 0.72],
+      [8, 8, 0.68],
+    ]),
+    // Driving staccato low-mid baroque rhythmic punctuation
+    arpLane(
+      'piano',
+      0.28,
+      -0.18,
+      CRC_CHORDS,
+      [0, null, 2, 0, null, 3, 2, 1],
+      [0, 1, 2, 3, 0, 2, 4, 3],
+      1,
+      0.74,
+      0,
+    ),
+    // Relentless galloping gauntlet bassline
+    bassLane(
+      'metalBass',
+      0.48,
+      0.0,
+      CRC_ROOTS,
+      [[0, 1, 0.92], [0, 1, 0.78], [0, 1, 0.84], [7, 1, 0.86], [0, 1, 0.90], [0, 1, 0.78], [12, 1, 0.88], [7, 1, 0.84]],
+      [[0, 1, 0.94], [0, 1, 0.82], [12, 1, 0.90], [0, 1, 0.84], [7, 1, 0.90], [0, 1, 0.84], [10, 1, 0.88], [12, 1, 0.92]],
+    ),
+    // Relentless boss-rush lead melody
+    melodyLane('lead', 0.54, 0.06, [
+      // Bar 0-1 (Am -> F)
+      [0, m(A, 5), 2, 0.94], [2, m(B, 5), 2, 0.90], [4, m(C, 6), 4, 0.98], [8, m(B, 5), 2, 0.90], [10, m(A, 5), 2, 0.90], [12, m(E, 5), 4, 0.92],
+      [16, m(F, 5), 4, 0.94], [20, m(A, 5), 2, 0.92], [22, m(C, 6), 2, 0.96], [24, m(B, 5), 4, 0.94], [28, m(A, 5), 4, 0.90],
+      // Bar 2-3 (Dm -> Bdim -> E7b9)
+      [32, m(D, 6), 4, 0.98], [36, m(C, 6), 2, 0.92], [38, m(B, 5), 2, 0.90], [40, m(A, 5), 4, 0.94], [44, m(F, 5), 4, 0.90],
+      [48, m(Gs, 5), 4, 0.96], [52, m(B, 5), 2, 0.94], [54, m(D, 6), 2, 0.96], [56, m(E, 6), 4, 1.0], [60, m(B, 5), 2, 0.92], [62, m(Gs, 5), 2, 0.94],
+      // Bar 4-5 (B section boss-rush surge: Am/C -> G -> F -> Dm7)
+      [64, m(C, 6), 4, 0.98], [68, m(E, 6), 4, 1.0], [72, m(D, 6), 4, 0.98], [76, m(B, 5), 4, 0.94],
+      [80, m(C, 6), 4, 0.98], [84, m(A, 5), 4, 0.94], [88, m(F, 5), 4, 0.94], [92, m(A, 5), 4, 0.94],
+      // Bar 6-7 (Bb Neapolitan -> D#dim7 -> E7b9 blistering harmonic-minor ascent)
+      [96, m(Bb, 5), 4, 0.98], [100, m(D, 6), 4, 1.0], [104, m(C, 6), 2, 0.98], [106, m(A, 5), 2, 0.96], [108, m(Fs, 5), 2, 0.96], [110, m(Ds, 5), 2, 0.96],
+      [112, m(E, 5), 2, 0.96], [114, m(Gs, 5), 2, 0.96], [116, m(A, 5), 2, 0.96], [118, m(B, 5), 2, 0.98],
+      [120, m(C, 6), 2, 0.98], [122, m(D, 6), 2, 1.0], [124, m(E, 6), 2, 1.0], [126, m(Gs, 6), 2, 1.0],
+    ]),
+    // Relentless bell-accented boss-rush chimes tolling across all 8 bars
+    melodyLane('bell', 0.32, 0.34, [
+      [0, m(A, 5), 6, 0.86], [6, m(E, 6), 4, 0.78], [12, m(C, 6), 4, 0.80],
+      [16, m(F, 5), 6, 0.84], [22, m(C, 6), 4, 0.78], [28, m(A, 5), 4, 0.78],
+      [32, m(D, 6), 6, 0.88], [38, m(F, 6), 4, 0.82], [44, m(B, 5), 4, 0.80],
+      [48, m(E, 6), 6, 0.90], [54, m(Gs, 5), 4, 0.84], [60, m(B, 5), 4, 0.86],
+      [64, m(A, 6), 6, 0.90], [72, m(G, 6), 6, 0.86], [80, m(F, 6), 6, 0.88], [88, m(D, 6), 6, 0.84],
+      [96, m(Bb, 5), 6, 0.90], [104, m(Ds, 6), 6, 0.90], [112, m(E, 6), 6, 0.92], [120, m(Gs, 6), 8, 0.94],
+    ]),
+  ],
+  drums: buildDrums(0.66, (_s, bar, i) => {
+    const out: DrumEvent[] = [];
+    if (i === 0 && bar % 2 === 0) out.push({ hit: 'C', vel: 0.90 });
+    // Driving taiko war-drum kick cadence + double-kick gauntlet surge in B section
+    if (i === 0 || i === 2 || i === 3 || i === 6 || i === 8 || i === 10 || i === 14 || (bar >= 4 && (i === 9 || i === 12 || i === 15))) {
+      out.push({ hit: 'K', vel: i === 0 || i === 6 || i === 8 ? 0.96 : 0.80 });
+    }
+    // Crisp driving military snare + odd-bar syncopated accents
+    if (i === 4 || i === 12 || (bar % 2 === 1 && i === 14)) {
+      out.push({ hit: 'S', vel: i === 14 ? 0.78 : 0.94 });
+    }
+    // Crucible anvil strikes on monumental gauntlet downbeats
+    if (i === 0 && (bar === 0 || bar === 2 || bar === 4 || bar === 6)) {
+      out.push({ hit: 'A', vel: 0.66 });
+    }
+    if (i % 2 === 0) out.push({ hit: i === 6 || i === 14 ? 'O' : 'H', vel: i % 4 === 0 ? 0.56 : 0.36 });
+    if ((bar === 3 || bar === 7) && i >= 10) {
+      out.push({ hit: i % 2 === 0 ? 'S' : 'K', vel: 0.94 });
+    }
+    return out;
+  }),
+};
+
 export const OST_TRACKS: Record<OstTrackId, OstTrack> = {
   overworld: TRACK_OVERWORLD,
   hollow: TRACK_HOLLOW,
@@ -2179,4 +2426,6 @@ export const OST_TRACKS: Record<OstTrackId, OstTrack> = {
   boss_seraph: TRACK_SERAPH,
   boss_abyssal: TRACK_ABYSSAL,
   boss_arbiter: TRACK_ARBITER,
+  sky_citadel: TRACK_SKY_CITADEL,
+  crucible_trial: TRACK_CRUCIBLE_TRIAL,
 };

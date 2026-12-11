@@ -131,7 +131,7 @@ test('midiToHz converts standard concert pitches accurately', () => {
   assert.ok(Math.abs(midiToHz(60) - 261.6255653) < 1e-5);
 });
 
-test('all 20 OST tracks have valid BPM, 128-step multi-voice data, and safe MIDI bounds', () => {
+test('all 22 OST tracks have valid BPM, 128-step multi-voice data, and safe MIDI bounds', () => {
   const expected: OstTrackId[] = [
     'overworld',
     'hollow',
@@ -153,9 +153,11 @@ test('all 20 OST tracks have valid BPM, 128-step multi-voice data, and safe MIDI
     'boss_seraph',
     'boss_abyssal',
     'boss_arbiter',
+    'sky_citadel',
+    'crucible_trial',
   ];
 
-  assert.equal(OST_TRACK_IDS.length, 20);
+  assert.equal(OST_TRACK_IDS.length, 22);
   assert.deepEqual([...OST_TRACK_IDS], expected);
 
   for (const id of expected) {
@@ -218,6 +220,7 @@ test('Phase 2 boss themes escalate BPM and intensity over Phase 1 and exploratio
     OST_TRACKS.islands.energy,
     OST_TRACKS.biome_hollows.energy,
     OST_TRACKS.biome_sky.energy,
+    OST_TRACKS.sky_citadel.energy,
   );
   for (const id of [
     'boss_generic',

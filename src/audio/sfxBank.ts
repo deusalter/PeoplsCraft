@@ -84,7 +84,7 @@ export const SFX_KEYS = [
 
 export type SfxKey = (typeof SFX_KEYS)[number];
 
-/** Signature combat, mobility, storm, loot & boss phase-shift SFX expansion cues. */
+/** Signature combat, mobility, mount, echo, trial, storm, loot, victory & boss phase-shift SFX expansion cues. */
 export const SIGNATURE_SFX_KEYS = [
   'parry_clash',
   'perfect_dodge',
@@ -93,6 +93,11 @@ export const SIGNATURE_SFX_KEYS = [
   'thunder_crack',
   'legendary_drop',
   'boss_phase_shift',
+  'mount_gallop',
+  'echo_summon',
+  'wing_flap',
+  'trial_wave_horn',
+  'victory_fanfare',
 ] as const;
 
 export type SignatureSfxKey = (typeof SIGNATURE_SFX_KEYS)[number];
@@ -903,12 +908,14 @@ export function playRichSfx(
       return true;
 
     case 'waystone_warp':
-      // Ethereal waystone teleport vortex: rising air spiral + phase-lifted harmonic chord + arrival chime
-      k.noise(480 * p, 1.8, 0.56, 0.26 * v, 'bandpass', 4.8, 0, 0.05);
-      k.tone(220 * p, 0.48, 0.18 * v, 'sine', 2.5, 0, 0.04);
-      k.tone(329.63 * p, 0.5, 0.14 * v, 'triangle', 2.2, 0.03, 0.05);
-      k.fm(880 * p, 1760 * p, 460, 0.44, 0.16 * v, 0.08, 1.45);
-      k.bell(659.25 * p, 0.95, 0.16 * v, 0.22, [1, 1.5, 2.0, 3.0]);
+      // Luminous crystalline D-Major-9th harmonic chord (D5-F#5-A5-C#6-E6) + sweeping spatial whoosh
+      k.noise(420 * p, 1.9, 0.62, 0.22 * v, 'bandpass', 5.4, 0, 0.045);
+      k.noise(4800 * p, 1.1, 0.68, 0.11 * v, 'highpass', 0.58, 0.12, 0.06);
+      k.sub(118 * p, 52 * p, 0.42, 0.18 * v, 0.06);
+      [587.33, 739.99, 880.0, 1108.73, 1318.51].forEach((f, i) => {
+        k.bell(f * p, 1.32 - i * 0.04, 0.105 * v, 0.04 + i * 0.05, [1, 2.0, 3.01]);
+      });
+      k.fm(1318.51 * p, 2637.02 * p, 380, 0.54, 0.09 * v, 0.18, 1.12, 0.02);
       return true;
 
     case 'wing_gust':
@@ -996,6 +1003,65 @@ export function playRichSfx(
       k.fm(293.66 * p, 718 * p, 680, 0.85, 0.22 * v, 0.45, 0.82, 0.006);
       k.bell(146.83 * p, 2.2, 0.22 * v, 0.46, [1, 1.5, 2.76, 4.18]);
       k.bell(220.0 * p, 1.8, 0.14 * v, 0.52, [1, 2.0, 2.76]);
+      return true;
+
+    case 'mount_gallop':
+      // Rhythmic two-beat earth-thud stride + hard hoof/claw resonance + turf scatter
+      k.sub(108 * p, 38 * p, 0.15, 0.30 * v, 0);
+      k.noise(340 * p, 0.9, 0.14, 0.24 * v, 'lowpass', 0.42, 0, 0.004);
+      k.fm(520 * p, 1240 * p, 340, 0.11, 0.14 * v, 0.006, 0.68, 0.003);
+      k.sub(96 * p, 34 * p, 0.17, 0.26 * v, 0.19);
+      k.noise(1480 * p, 1.6, 0.13, 0.18 * v, 'bandpass', 0.48, 0.195, 0.004);
+      k.fm(610 * p, 1490 * p, 380, 0.12, 0.13 * v, 0.20, 0.62, 0.003);
+      return true;
+
+    case 'echo_summon':
+      // Ethereal crystal chime + upward harmonic spirit shimmer sweep
+      k.noise(680 * p, 2.4, 0.68, 0.18 * v, 'bandpass', 4.6, 0, 0.06);
+      k.tone(329.63 * p, 0.58, 0.14 * v, 'sine', 2.0, 0.01, 0.05);
+      k.bell(987.77 * p, 0.85, 0.15 * v, 0.04, [1, 2.0, 3.01, 4.52]);
+      k.bell(1479.98 * p, 0.95, 0.14 * v, 0.16, [1, 2.0, 3.02]);
+      k.fm(1975.53 * p, 3951.07 * p, 420, 0.52, 0.10 * v, 0.10, 1.04, 0.03);
+      k.noise(5400 * p, 1.2, 0.55, 0.10 * v, 'highpass', 0.72, 0.18, 0.05);
+      return true;
+
+    case 'wing_flap':
+      // Sculpted aerodynamic wind-rush whoosh + feathered air-snap lift + trailing flutter
+      k.noise(420 * p, 1.3, 0.36, 0.28 * v, 'bandpass', 2.8, 0, 0.032);
+      k.noise(2900 * p, 1.1, 0.19, 0.22 * v, 'highpass', 0.48, 0.055, 0.008);
+      k.noise(280 * p, 0.8, 0.34, 0.24 * v, 'lowpass', 0.52, 0, 0.024);
+      k.sub(136 * p, 56 * p, 0.22, 0.22 * v, 0.015);
+      k.tone(310 * p, 0.28, 0.09 * v, 'sine', 1.65, 0.04, 0.025);
+      k.noise(1850 * p, 2.0, 0.28, 0.11 * v, 'bandpass', 0.62, 0.22, 0.015);
+      return true;
+
+    case 'trial_wave_horn':
+      // Deep resonant war-horn brass fifth (A2 -> E3 + A3) + hammered iron anvil toll
+      k.tone(110.0 * p, 1.38, 0.19 * v, 'sawtooth', 1.015, 0, 0.11);
+      k.tone(110.8 * p, 1.36, 0.14 * v, 'sawtooth', 1.012, 0.012, 0.12);
+      k.tone(164.81 * p, 1.28, 0.17 * v, 'sawtooth', 1.01, 0.14, 0.10);
+      k.tone(220.0 * p, 1.22, 0.11 * v, 'triangle', 1.0, 0.16, 0.11);
+      k.noise(480 * p, 1.4, 1.05, 0.11 * v, 'bandpass', 1.38, 0.02, 0.12);
+      k.sub(84 * p, 36 * p, 0.62, 0.22 * v, 0.08);
+      k.fm(880 * p, 2140 * p, 960, 0.78, 0.17 * v, 0.08, 0.98, 0.003);
+      k.bell(440 * p, 1.55, 0.14 * v, 0.082, [1, 1.52, 2.41, 3.68]);
+      return true;
+
+    case 'victory_fanfare':
+      // Triumphant 4-note heroic brass & cathedral-bell victory cadence (A4 -> D5 -> F#5 -> A5 + Dmaj bell)
+      k.tone(440.0 * p, 0.24, 0.14 * v, 'sawtooth', 1.005, 0, 0.018);
+      k.tone(220.0 * p, 0.26, 0.10 * v, 'triangle', 1.0, 0, 0.02);
+      k.bell(880.0 * p, 0.36, 0.09 * v, 0, [1, 2.0, 3.0]);
+      k.tone(587.33 * p, 0.24, 0.15 * v, 'sawtooth', 1.005, 0.20, 0.018);
+      k.bell(587.33 * p, 0.42, 0.10 * v, 0.20, [1, 2.0, 3.0]);
+      k.tone(739.99 * p, 0.26, 0.15 * v, 'sawtooth', 1.005, 0.40, 0.018);
+      k.bell(739.99 * p, 0.48, 0.10 * v, 0.40, [1, 2.0, 3.0]);
+      k.tone(880.0 * p, 1.38, 0.16 * v, 'sawtooth', 1.004, 0.62, 0.025);
+      k.tone(739.99 * p, 1.35, 0.11 * v, 'triangle', 1.0, 0.62, 0.03);
+      k.tone(293.66 * p, 1.42, 0.13 * v, 'sawtooth', 1.0, 0.62, 0.035);
+      k.bell(587.33 * p, 1.58, 0.14 * v, 0.62, [1, 2.0, 2.76, 4.0]);
+      k.bell(1174.66 * p, 1.45, 0.09 * v, 0.66, [1, 2.0, 3.0]);
+      k.noise(5200 * p, 1.1, 0.65, 0.08 * v, 'highpass', 0.75, 0.62, 0.04);
       return true;
 
     default:

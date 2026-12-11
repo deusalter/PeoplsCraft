@@ -1,7 +1,9 @@
-// Verification suite for Wave S2 procedural audio expansion:
-// - 7 signature combat, mobility, storm, loot & boss phase-shift SFX cues
+// Verification suite for Wave S2 + S3 procedural audio expansion:
+// - 12 signature SFX cues (+ upgraded luminous major-9th `waystone_warp`)
+// - 2 new procedural OST tracks: `sky_citadel` (116 BPM Lydian) & `crucible_trial` (152 BPM gauntlet)
 // - Kāla-Nāsa / Nightlord Phase 2 (`boss_void_p2`) cathedral-bell + dark choir-pad ostinato polish
-// - Headroom safety, finite AudioParam invariants, node cleanup, and 100% backward compatibility
+// - Real offline PCM waveform verification (non-silent RMS, peak <= 0.96 OST / <= 0.98 SFX,
+//   zero DC offset, zero NaN/Inf, distinct durations, headroom balance & clean node teardown)
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
@@ -12,6 +14,7 @@ import {
 } from '../../src/audio/audio';
 import { OST_TRACKS, OST_TRACK_IDS, midiToHz, type NoteEvent } from '../../src/audio/ostData';
 import { OstPlayer, computeTrackHeadroomGain } from '../../src/audio/ostPlayer';
+import { renderOstTrackPcm, renderSfxPcm } from '../../src/audio/pcmSynth';
 import { playRichSfx } from '../../src/audio/sfxBank';
 
 interface ParamOp {
@@ -272,17 +275,35 @@ const EXPECTED_SIGNATURE_CUES = [
   'thunder_crack',
   'legendary_drop',
   'boss_phase_shift',
+  'mount_gallop',
+  'echo_summon',
+  'wing_flap',
+  'trial_wave_horn',
+  'victory_fanfare',
 ] as const;
 
-test('SIGNATURE_SFX_KEYS exposes all 7 new cues while keeping core SFX_KEYS intact at 70', () => {
+const EXPANSION_6_SFX_CUES = [
+  'mount_gallop',
+  'echo_summon',
+  'wing_flap',
+  'trial_wave_horn',
+  'waystone_warp',
+  'victory_fanfare',
+] as const;
+
+test('SIGNATURE_SFX_KEYS exposes all 12 signature cues while keeping core SFX_KEYS intact at 70', () => {
   assert.deepEqual([...SIGNATURE_SFX_KEYS], [...EXPECTED_SIGNATURE_CUES]);
   assert.equal(SFX_KEYS.length, 70, 'core SFX_KEYS length must remain 70 for backward compatibility');
-  assert.equal(ALL_SFX_KEYS.length, 77, 'ALL_SFX_KEYS must expose 70 core + 7 signature cues');
-  assert.equal(new Set(ALL_SFX_KEYS).size, 77, 'ALL_SFX_KEYS must contain strictly unique cue names');
+  assert.equal(ALL_SFX_KEYS.length, 82, 'ALL_SFX_KEYS must expose 70 core + 12 signature cues');
+  assert.equal(new Set(ALL_SFX_KEYS).size, 82, 'ALL_SFX_KEYS must contain strictly unique cue names');
+  const allSet = new Set<string>(ALL_SFX_KEYS);
+  for (const cue of EXPANSION_6_SFX_CUES) {
+    assert.ok(allSet.has(cue), `ALL_SFX_KEYS must expose expanded signature cue '${cue}'`);
+  }
 });
 
-test('All 7 signature SFX cues synthesize finite, zero-click, headroom-safe graphs with clean node teardown', () => {
-  for (const cue of EXPECTED_SIGNATURE_CUES) {
+test('All 12 signature SFX cues + upgraded waystone_warp synthesize finite, zero-click, headroom-safe graphs with clean node teardown', () => {
+  for (const cue of [...EXPECTED_SIGNATURE_CUES, 'waystone_warp']) {
     const { ctx, dest, noise, nodes, fireAllOnEnded } = createDeterministicMockAudioContext(2.0);
     const handled = playRichSfx(ctx, dest, noise, cue, 1.0, 1.0);
     assert.equal(handled, true, `playRichSfx must handle signature cue '${cue}'`);
@@ -405,6 +426,79 @@ test('Signature SFX cues encode their distinct acoustic signatures (sweeps, chim
       'boss_phase_shift needs delayed sub-drop impact stinger',
     );
   }
+
+  // mount_gallop: rhythmic two-stride earth-thud sub + FM hoof/claw resonance
+  {
+    const { ctx, dest, noise, nodes } = createDeterministicMockAudioContext(1.0);
+    assert.equal(playRichSfx(ctx, dest, noise, 'mount_gallop', 1, 1), true);
+    const oscs = nodes.filter((n) => n.kind === 'osc');
+    const subs = oscs.filter((o) => (o.frequency?.ops[0]?.val ?? 999) < 120);
+    assert.ok(subs.length >= 2, 'mount_gallop needs two rhythmic earth-thud sub beats');
+    assert.ok(
+      subs.some((o) => (o.started ?? 0) >= 1.15),
+      'mount_gallop second hoof stride must be staggered in time',
+    );
+    assert.ok(
+      nodes.some((n) => n.kind === 'gain' && n.connectedTo.some((t) => oscs.some((o) => o.frequency === t))),
+      'mount_gallop needs FM hoof/claw resonance',
+    );
+  }
+
+  // echo_summon: upward spirit shimmer sweep + staggered ethereal crystal chimes
+  {
+    const { ctx, dest, noise, nodes } = createDeterministicMockAudioContext(1.0);
+    assert.equal(playRichSfx(ctx, dest, noise, 'echo_summon', 1, 1), true);
+    const bp = nodes.find((n) => n.kind === 'filter' && n.type === 'bandpass');
+    assert.ok(bp && bp.frequency && bp.frequency.ops.length >= 2, 'echo_summon needs swept bandpass shimmer');
+    assert.ok(bp.frequency.ops[1].val > bp.frequency.ops[0].val * 2, 'echo_summon spirit shimmer must sweep upward');
+    const oscs = nodes.filter((n) => n.kind === 'osc');
+    assert.ok(oscs.length >= 9, 'echo_summon needs rich layered crystal chime harmonics');
+  }
+
+  // wing_flap: sculpted upward wind-rush bandpass + crisp feathered highpass air-snap lift
+  {
+    const { ctx, dest, noise, nodes } = createDeterministicMockAudioContext(1.0);
+    assert.equal(playRichSfx(ctx, dest, noise, 'wing_flap', 1, 1), true);
+    assert.ok(nodes.some((n) => n.kind === 'filter' && n.type === 'bandpass'), 'wing_flap needs sculpted bandpass wind-rush');
+    assert.ok(nodes.some((n) => n.kind === 'filter' && n.type === 'highpass'), 'wing_flap needs feathered highpass air-snap');
+    assert.ok(nodes.some((n) => n.kind === 'filter' && n.type === 'lowpass'), 'wing_flap needs wing-membrane air billow');
+  }
+
+  // trial_wave_horn: deep resonant war-horn brass fifth (sawtooth root + fifth) + hammered anvil FM & bell
+  {
+    const { ctx, dest, noise, nodes } = createDeterministicMockAudioContext(1.0);
+    assert.equal(playRichSfx(ctx, dest, noise, 'trial_wave_horn', 1, 1), true);
+    const oscs = nodes.filter((n) => n.kind === 'osc');
+    const saws = oscs.filter((o) => o.type === 'sawtooth');
+    assert.ok(saws.length >= 3, 'trial_wave_horn needs layered war-horn brass fifth');
+    assert.ok(saws.some((o) => (o.frequency?.ops[0]?.val ?? 999) < 120), 'trial_wave_horn needs deep horn fundamental (~110Hz)');
+    assert.ok(
+      nodes.some((n) => n.kind === 'gain' && n.connectedTo.some((t) => oscs.some((o) => o.frequency === t))),
+      'trial_wave_horn needs FM hammered anvil strike',
+    );
+  }
+
+  // waystone_warp: luminous crystalline D-Major-9th chord (5 staggered bells) + upward spatial bandpass whoosh
+  {
+    const { ctx, dest, noise, nodes } = createDeterministicMockAudioContext(1.0);
+    assert.equal(playRichSfx(ctx, dest, noise, 'waystone_warp', 1, 1), true);
+    const bp = nodes.find((n) => n.kind === 'filter' && n.type === 'bandpass');
+    assert.ok(bp && bp.frequency && bp.frequency.ops.length >= 2, 'waystone_warp needs sweeping spatial whoosh');
+    assert.ok(bp.frequency.ops[1].val > bp.frequency.ops[0].val * 3, 'waystone_warp spatial whoosh must sweep dramatically upward');
+    const oscs = nodes.filter((n) => n.kind === 'osc');
+    assert.ok(oscs.length >= 16, 'waystone_warp needs full 5-note major-9th crystalline harmonic partials');
+  }
+
+  // victory_fanfare: triumphant 4-note heroic ascending brass & cathedral-bell cadence
+  {
+    const { ctx, dest, noise, nodes } = createDeterministicMockAudioContext(1.0);
+    assert.equal(playRichSfx(ctx, dest, noise, 'victory_fanfare', 1, 1), true);
+    const saws = nodes.filter((n) => n.kind === 'osc' && n.type === 'sawtooth');
+    const distinctStarts = new Set(saws.map((o) => Number((o.started ?? 0).toFixed(2))));
+    assert.ok(distinctStarts.size >= 4, `victory_fanfare needs 4-note brass cadence, got ${distinctStarts.size} stages`);
+    const maxEnd = Math.max(...nodes.map((n) => n.stopped ?? 0));
+    assert.ok(maxEnd - 1.0 >= 1.9, 'victory_fanfare must resolve with long triumphant cathedral-bell tail');
+  }
 });
 
 test('Signature SFX cues withstand NaN/Infinity/extreme inputs and work through GameAudio.play', () => {
@@ -416,13 +510,13 @@ test('Signature SFX cues withstand NaN/Infinity/extreme inputs and work through 
     [3.5, 4.0],
   ];
   for (const [vol, pitch] of extremeCases) {
-    for (const cue of EXPECTED_SIGNATURE_CUES) {
+    for (const cue of [...EXPECTED_SIGNATURE_CUES, 'waystone_warp']) {
       const { ctx, dest, noise } = createDeterministicMockAudioContext(0.5);
       assert.equal(playRichSfx(ctx, dest, noise, cue, vol, pitch), true);
     }
   }
 
-  // Verify GameAudio.play dispatches all 7 new cues cleanly via playRichSfx
+  // Verify GameAudio.play dispatches all signature cues cleanly via playRichSfx
   const prevWindow = (globalThis as Record<string, unknown>).window;
   const mock = createDeterministicMockAudioContext(0.25);
   (globalThis as Record<string, unknown>).window = {
@@ -434,11 +528,16 @@ test('Signature SFX cues withstand NaN/Infinity/extreme inputs and work through 
     const audio = new GameAudio();
     audio.unlock();
     assert.ok(audio.ctx, 'GameAudio should initialize with mock AudioContext');
-    for (const cue of EXPECTED_SIGNATURE_CUES) {
+    for (const cue of [...EXPECTED_SIGNATURE_CUES, 'waystone_warp']) {
       const before = mock.nodes.length;
       audio.play(cue, 0.9, 1.0);
       assert.ok(mock.nodes.length > before, `GameAudio.play('${cue}') must schedule audio nodes`);
     }
+    // Verify GameAudio.setMood routes sky_citadel and crucible_trial cleanly to OstPlayer
+    audio.setMood('sky_citadel');
+    audio.update();
+    audio.setMood('crucible_trial');
+    audio.update();
   } finally {
     if (prevWindow === undefined) {
       delete (globalThis as Record<string, unknown>).window;
@@ -517,8 +616,87 @@ test('Kāla-Nāsa / Nightlord Phase 2 (boss_void_p2) adds eerie cathedral-bell +
   assert.ok(stats.disconnects >= 1, 'stopping boss_void_p2 must fade out and disconnect its bus cleanly');
 });
 
-test('All 20 existing OST tracks and all 70 core SFX_KEYS remain intact and headroom-safe', () => {
-  assert.equal(OST_TRACK_IDS.length, 20);
+test('All 6 new/upgraded signature SFX cues render valid non-clipping PCM with zero DC offset, zero NaN/Inf, and distinct durations', () => {
+  const durations: number[] = [];
+  for (const cue of EXPANSION_6_SFX_CUES) {
+    const pcm = renderSfxPcm(cue, { sampleRate: 22050, vol: 1.0, pitch: 1.0 });
+    assert.equal(pcm.handled, true, `renderSfxPcm must handle '${cue}'`);
+    assert.ok(pcm.samples.length > 2205, `'${cue}' PCM buffer too short (${pcm.samples.length} samples)`);
+    assert.ok(pcm.rms >= 0.015, `'${cue}' RMS (${pcm.rms.toFixed(4)}) must be cleanly non-silent`);
+    assert.ok(pcm.peak > 0.05 && pcm.peak <= 0.98, `'${cue}' peak (${pcm.peak.toFixed(4)}) must stay <= 0.98`);
+    assert.ok(pcm.rawPeak <= 0.98, `'${cue}' pre-limiter rawPeak (${pcm.rawPeak.toFixed(4)}) must stay cleanly non-clipping <= 0.98`);
+    assert.ok(Math.abs(pcm.dcOffset) < 0.002, `'${cue}' DC offset (${pcm.dcOffset.toFixed(6)}) must be near zero`);
+    for (let i = 0; i < pcm.samples.length; i++) {
+      const s = pcm.samples[i];
+      assert.ok(Number.isFinite(s), `'${cue}' sample[${i}] is non-finite (${s})`);
+      assert.ok(Math.abs(s) <= 0.980001, `'${cue}' sample[${i}] exceeds 0.98 clamp (${s})`);
+    }
+    durations.push(pcm.durationSec);
+  }
+
+  // Verify every one of the 6 cues has a meaningfully distinct duration (rounded to 50ms buckets)
+  const sortedDurs = [...durations].sort((a, b) => a - b);
+  for (let i = 1; i < sortedDurs.length; i++) {
+    assert.ok(
+      sortedDurs[i] - sortedDurs[i - 1] >= 0.08,
+      `expected distinct durations across the 6 signature SFX cues, got ${sortedDurs.map((d) => d.toFixed(3)).join(', ')}`,
+    );
+  }
+});
+
+test('New OST tracks sky_citadel (116 BPM Lydian) and crucible_trial (152 BPM gauntlet) render headroom-safe PCM <= 0.96 with full multi-voice instrumentation', () => {
+  const sky = OST_TRACKS.sky_citadel;
+  const crucible = OST_TRACKS.crucible_trial;
+  assert.ok(sky, 'sky_citadel OST track must exist');
+  assert.ok(crucible, 'crucible_trial OST track must exist');
+
+  // Verify sky_citadel musical & instrumentation spec
+  assert.equal(sky.bpm, 116, 'sky_citadel must run at ~116 BPM');
+  assert.equal(sky.steps, 128);
+  const skyVoices = new Set(sky.lanes.map((l) => l.voice));
+  assert.ok(skyVoices.has('harp'), 'sky_citadel needs crystalline harp arpeggios');
+  assert.ok(skyVoices.has('pad') && skyVoices.has('bellChoir'), 'sky_citadel needs shimmering airy choir pads');
+  assert.ok(skyVoices.has('bell'), 'sky_citadel needs silver wind-chime harmonics');
+  assert.ok(skyVoices.has('fluteLead'), 'sky_citadel needs heroic soaring melody');
+  assert.ok(sky.lanes.length >= 7, 'sky_citadel must engage multi-lane headroom balancing');
+
+  // Verify crucible_trial musical & instrumentation spec
+  assert.equal(crucible.bpm, 152, 'crucible_trial must run at 152 BPM');
+  assert.equal(crucible.steps, 128);
+  assert.ok(crucible.energy > sky.energy, 'crucible_trial combat energy must exceed sky_citadel exploration energy');
+  const crcVoices = new Set(crucible.lanes.map((l) => l.voice));
+  assert.ok(crcVoices.has('harpsichord'), 'crucible_trial needs fierce staccato baroque ostinato');
+  assert.ok(crcVoices.has('bellChoir'), 'crucible_trial needs cathedral organ chords');
+  assert.ok(crcVoices.has('lead') && crcVoices.has('bell'), 'crucible_trial needs relentless bell-accented boss-rush lead');
+  assert.ok(crcVoices.has('metalBass'), 'crucible_trial needs driving combat bass');
+  assert.ok(crucible.lanes.length >= 7, 'crucible_trial must engage multi-lane headroom balancing');
+
+  // Verify automatic computeTrackHeadroomGain attenuation (< 1.0 for 7-lane arrangements)
+  const skyGain = computeTrackHeadroomGain(sky.lanes.length);
+  const crcGain = computeTrackHeadroomGain(crucible.lanes.length);
+  assert.ok(skyGain > 0.7 && skyGain < 1.0, `sky_citadel headroom gain (${skyGain}) must attenuate cleanly`);
+  assert.ok(crcGain > 0.7 && crcGain < 1.0, `crucible_trial headroom gain (${crcGain}) must attenuate cleanly`);
+
+  // Render full 128-step PCM waveforms for both tracks and verify zero clipping, RMS, DC, and finite samples
+  for (const id of ['sky_citadel', 'crucible_trial'] as const) {
+    const pcm = renderOstTrackPcm(id, { sampleRate: 22050, steps: 128 });
+    assert.equal(pcm.handled, true, `renderOstTrackPcm must render '${id}'`);
+    assert.ok(pcm.samples.length > 22050 * 8, `'${id}' full 128-step render should exceed 8 seconds`);
+    assert.ok(pcm.rms >= 0.025, `'${id}' RMS (${pcm.rms.toFixed(4)}) must be rich and non-silent`);
+    assert.ok(pcm.peak > 0.1 && pcm.peak <= 0.96, `'${id}' peak (${pcm.peak.toFixed(4)}) must stay cleanly <= 0.96`);
+    assert.ok(pcm.rawPeak <= 0.96, `'${id}' pre-limiter rawPeak (${pcm.rawPeak.toFixed(4)}) must stay cleanly non-clipping <= 0.96`);
+    assert.ok(Math.abs(pcm.dcOffset) < 0.002, `'${id}' DC offset (${pcm.dcOffset.toFixed(6)}) must stay near zero`);
+    assert.equal(pcm.headroomGain, computeTrackHeadroomGain(OST_TRACKS[id].lanes.length));
+    for (let i = 0; i < pcm.samples.length; i++) {
+      const s = pcm.samples[i];
+      assert.ok(Number.isFinite(s), `'${id}' sample[${i}] is non-finite (${s})`);
+      assert.ok(Math.abs(s) <= 0.960001, `'${id}' sample[${i}] exceeds 0.96 ceiling (${s})`);
+    }
+  }
+});
+
+test('All 22 OST tracks and all 70 core SFX_KEYS remain intact and headroom-safe', () => {
+  assert.equal(OST_TRACK_IDS.length, 22);
   for (const id of OST_TRACK_IDS) {
     const track = OST_TRACKS[id];
     assert.ok(track, `missing OST track ${id}`);

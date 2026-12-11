@@ -1,5 +1,5 @@
 // Comprehensive verification suite for PeoplsCraft's expanded procedural audio bank:
-// - All 20 DM Dokuro-inspired OST tracks (`src/audio/ostData.ts` + `src/audio/ostPlayer.ts`)
+// - All 22 DM Dokuro-inspired OST tracks (`src/audio/ostData.ts` + `src/audio/ostPlayer.ts`)
 // - All 70 layered procedural SFX cues (`src/audio/sfxBank.ts`)
 // Enforces WebAudio AudioParam invariants, zero-click envelopes, and non-clipping loudness bounds.
 import assert from 'node:assert/strict';
@@ -224,6 +224,8 @@ const EXPECTED_OST_IDS: readonly OstTrackId[] = [
   'boss_seraph',
   'boss_abyssal',
   'boss_arbiter',
+  'sky_citadel',
+  'crucible_trial',
 ];
 
 const NEW_SFX_CUES: readonly string[] = [
@@ -244,11 +246,11 @@ const NEW_SFX_CUES: readonly string[] = [
   'wing_gust',
 ];
 
-test('OST bank exposes all 20 unique tracks with valid multi-layer composition invariants', () => {
-  assert.equal(OST_TRACK_IDS.length, 20, `expected 20 OST tracks, got ${OST_TRACK_IDS.length}`);
-  assert.equal(new Set(OST_TRACK_IDS).size, 20, 'OST_TRACK_IDS must contain unique IDs');
+test('OST bank exposes all 22 unique tracks with valid multi-layer composition invariants', () => {
+  assert.equal(OST_TRACK_IDS.length, 22, `expected 22 OST tracks, got ${OST_TRACK_IDS.length}`);
+  assert.equal(new Set(OST_TRACK_IDS).size, 22, 'OST_TRACK_IDS must contain unique IDs');
   assert.deepEqual([...OST_TRACK_IDS], [...EXPECTED_OST_IDS]);
-  assert.equal(Object.keys(OST_TRACKS).length, 20);
+  assert.equal(Object.keys(OST_TRACKS).length, 22);
 
   for (const id of EXPECTED_OST_IDS) {
     const track = OST_TRACKS[id];
@@ -307,7 +309,7 @@ test('OST tracks enforce Phase 2 intensity escalation and boss vs biome hierarch
     assert.ok(OST_TRACKS[p2].energy > OST_TRACKS[p1].energy, `${p2} energy must exceed ${p1}`);
   }
 
-  const exploreIds: readonly OstTrackId[] = ['overworld', 'hollow', 'islands', 'biome_hollows', 'biome_sky'];
+  const exploreIds: readonly OstTrackId[] = ['overworld', 'hollow', 'islands', 'biome_hollows', 'biome_sky', 'sky_citadel'];
   const exploreMaxEnergy = Math.max(...exploreIds.map((id) => OST_TRACKS[id].energy));
   const bossIds = EXPECTED_OST_IDS.filter((id) => id.startsWith('boss_'));
   assert.equal(bossIds.length, 15, 'expected 15 boss tracks');
@@ -316,9 +318,11 @@ test('OST tracks enforce Phase 2 intensity escalation and boss vs biome hierarch
     assert.ok(OST_TRACKS[id].energy > exploreMaxEnergy, `${id} energy should exceed all biome/exploration tracks`);
     assert.ok(OST_TRACKS[id].bpm >= 136, `${id} bpm should be >= 136`);
   }
+  assert.ok(OST_TRACKS.crucible_trial.energy > exploreMaxEnergy, 'crucible_trial gauntlet energy should exceed exploration tracks');
+  assert.equal(OST_TRACKS.crucible_trial.bpm, 152, 'crucible_trial must drive at 152 BPM');
 });
 
-test('OstPlayer plays all 20 OST tracks seamlessly with strict WebAudio invariants and clean fade-out', () => {
+test('OstPlayer plays all 22 OST tracks seamlessly with strict WebAudio invariants and clean fade-out', () => {
   const { ctx, rawCtx, dest, noise, stats } = createStrictMockAudioContext(0.05);
   const player = new OstPlayer(ctx, dest, noise);
 

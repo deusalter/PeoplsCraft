@@ -29,6 +29,8 @@ export type Mood =
   | 'rift'
   | 'biome_hollows'
   | 'biome_sky'
+  | 'sky_citadel'
+  | 'crucible_trial'
   | 'boss'
   | 'boss_moonsword_p1'
   | 'boss_moonsword_p2'
@@ -65,6 +67,8 @@ function trackForMood(m: Mood): OstTrackId | null {
     case 'boss_arbiter': return 'boss_arbiter';
     case 'biome_hollows': return 'biome_hollows';
     case 'biome_sky': return 'biome_sky';
+    case 'sky_citadel': return 'sky_citadel';
+    case 'crucible_trial': return 'crucible_trial';
     case 'boss': return 'boss_generic';
     case 'hollows': return 'hollow';
     case 'rift': return 'islands';
@@ -101,6 +105,8 @@ const MOODS: Record<Mood, MoodDef | null> = {
   rift: { root: 196, scale: [0, 2, 4, 6, 7, 9, 11], chords: [[0, 7, 14, 18], [2, 9, 18], [-5, 2, 11], [0, 7, 16]], beat: 1.3, density: 0.3, oct: 1, pad: 0.04, keys: 0.075, bright: 1500, piece: [70, 120], gap: [45, 100], voice: 'bell' },
   biome_hollows: null,
   biome_sky: null,
+  sky_citadel: null,
+  crucible_trial: null,
   boss: null,
   boss_moonsword_p1: null,
   boss_moonsword_p2: null,
