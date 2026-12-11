@@ -70,6 +70,7 @@ import { AmbientWorldView } from './render/ambientWorldView';
 import { ArenaPropsView } from './render/arenaPropsView';
 import { TownAccentsView } from './render/townAccentsView';
 import { BossTrophyGallery, buildSanctuaryTrophyPlacements, collectOwnedTrophyIds } from './render/trophyView';
+import { RELIQUARY_KEYS, ReliquaryGalleryView, type ReliquaryEntry, type ReliquaryKey } from './render/relicPedestalView';
 import { TemperAuraView } from './render/temperAura';
 import { OffhandView } from './render/offhandView';
 import { CelestialView } from './render/celestialView';
@@ -160,6 +161,36 @@ const DOMAIN_FLAG_BY_BOSS: Readonly<Record<string, string>> = {
   b_void: 'domain:void',
 };
 const OFFHAND_RELIC_RE = /(ember|fire|cinder|solar|grimoire|tome|pyre|frost|ice|cryo|glacier|astrolabe|naga|sita|storm|tempest|lightning|thunder|conduit|vajra|spark|void|reliquary|lantern|kala|ward|obsidian|bastion|hollow|aether|buckler|lumenite|bulwark|aegis|kite|shield)/;
+type MutableReliquaryEntry = { key: ReliquaryKey; x: number; y: number; z: number; yaw: number; scale: number };
+const RELIQUARY_ARC_RADIUS = 8.5;
+const RELIQUARY_DOMAIN_FLAGS: readonly (readonly [string, number])[] = [
+  ['domain:moonsword', 0],
+  ['domain:tempest', 1],
+  ['domain:solar', 2],
+  ['domain:frost', 3],
+  ['domain:void', 4],
+];
+const RELIQUARY_TROPHY_BIT: Readonly<Record<string, number>> = {
+  trophy_eclipse: 0,
+  trophy_tempest: 1,
+  trophy_ignis: 2,
+  trophy_glacies: 3,
+  trophy_void: 4,
+};
+const RELIQUARY_PARRY_ITEMS = new Set([
+  'wardens_aegis', 'house_ward_charm', 'ward_aegis_blade', 'scroll_mirror_aegis', 'scroll_solar_aegis', 'sun_sigil',
+]);
+const RELIQUARY_SKY_ITEMS = new Set([
+  'leaf_glider', 'dune_wings', 'sporeveil_wings', 'stormplume_wings', 'prismglass_wings', 'solar_cairn_wings',
+  'harrier_pinion', 'solar_pinion', 'tempest_feather', 'seraph_vane', 'wind_band',
+]);
+const RELIQUARY_BLOOD_ITEMS = new Set([
+  'blood_chalice', 'vampire_fang', 'berserk_heart', 'abyssal_heart', 'ash_pyre_charm',
+]);
+const RELIQUARY_ASTRAL_ITEMS = new Set([
+  'rift_compass', 'star_shard', 'astral_hoverboard', 'prism_core', 'seam_heart',
+  'sovereign_light', 'nightlord_signet', 'blink_shard',
+]);
 
 
 export class Game {
@@ -167,7 +198,7 @@ export class Game {
   readonly player = new Player(); readonly interact: Interact; readonly debug: DebugOverlay; climate: Climate;
   readonly session: Session; readonly invc: InvClient; readonly blocks: BlockClient; readonly combat: Combat; readonly fx: FxPlay;
   readonly particles = new Particles(); readonly boxes = new BoxBatch(); readonly slash = new SlashView(); readonly grappleView = new GrappleView(); readonly afterimages = new AfterimageView(); readonly beacons = new BeaconView(); readonly haloView = new HaloView(); readonly npcEmotes = new NpcEmoteView(); readonly deathFx = new DeathFxView(); readonly audio = new GameAudio();
-  readonly domainShift: DomainShift; readonly moonswordView: MoonswordView; readonly tempestView: TempestView; readonly solarView: SolarView; readonly frostView: FrostView; readonly voidView: VoidView; readonly combatJuice: CombatJuice; readonly combatVfx: CombatVfxPool; readonly castAuraView: CastAuraView; readonly temperAura: TemperAuraView; readonly offhandView: OffhandView; readonly ambientFx: AmbientFxView; readonly ultView: UltView; readonly mountView: MountView; readonly echoView: EchoView; readonly ziplineView: ZiplineView; readonly starfallView: StarfallView; readonly slashArcs: SlashArcs; readonly pedestals: PedestalView; readonly stationView: StationView; readonly altarView: AltarView; readonly lootBeams: LootBeamView; readonly chestView: ChestView; readonly floraView: FloraView; readonly landmarkPropsView: LandmarkPropsView; readonly liquidVfxView: LiquidVfxView; readonly oreVeinView: OreVeinView; readonly ambientWorldView: AmbientWorldView; readonly arenaPropsView: ArenaPropsView; readonly townAccentsView: TownAccentsView; readonly trophyGallery: BossTrophyGallery; readonly artView: ArtVfxView; readonly beamView: BeamView; readonly trialView: TrialView; readonly eventSkyView: EventSkyView; readonly portalView: PortalView; readonly skyShrineView: SkyShrineView; readonly monolithView: MonolithView; readonly weatherView: WeatherView; readonly celestialView: CelestialView; readonly bossHazardView: BossHazardView; readonly bossAscensionVfx: BossAscensionVfxView;
+  readonly domainShift: DomainShift; readonly moonswordView: MoonswordView; readonly tempestView: TempestView; readonly solarView: SolarView; readonly frostView: FrostView; readonly voidView: VoidView; readonly combatJuice: CombatJuice; readonly combatVfx: CombatVfxPool; readonly castAuraView: CastAuraView; readonly temperAura: TemperAuraView; readonly offhandView: OffhandView; readonly ambientFx: AmbientFxView; readonly ultView: UltView; readonly mountView: MountView; readonly echoView: EchoView; readonly ziplineView: ZiplineView; readonly starfallView: StarfallView; readonly slashArcs: SlashArcs; readonly pedestals: PedestalView; readonly stationView: StationView; readonly altarView: AltarView; readonly lootBeams: LootBeamView; readonly chestView: ChestView; readonly floraView: FloraView; readonly landmarkPropsView: LandmarkPropsView; readonly liquidVfxView: LiquidVfxView; readonly oreVeinView: OreVeinView; readonly ambientWorldView: AmbientWorldView; readonly arenaPropsView: ArenaPropsView; readonly townAccentsView: TownAccentsView; readonly trophyGallery: BossTrophyGallery; readonly reliquaryGallery: ReliquaryGalleryView; readonly artView: ArtVfxView; readonly beamView: BeamView; readonly trialView: TrialView; readonly eventSkyView: EventSkyView; readonly portalView: PortalView; readonly skyShrineView: SkyShrineView; readonly monolithView: MonolithView; readonly weatherView: WeatherView; readonly celestialView: CelestialView; readonly bossHazardView: BossHazardView; readonly bossAscensionVfx: BossAscensionVfxView;
   private readonly fpOffhand = new FirstPersonOffhandView();
   private readonly fpOffhandState: FirstPersonOffhandState = {
     firstPerson: false, heldId: '', armorTier: 0, relicId: undefined, isBow: false,
@@ -178,6 +209,10 @@ export class Game {
   private lastBossAtkKind = ''; private lastBossAtkWind = 0; private lastBossHazardAt = -1e9;
   private openChestAt: [number, number, number] | null = null;
   private trophySyncT = 0; private trophyInvRev = -1; private trophyFlagsN = -1;
+  private trophyTownRev = -1; private trophyProgressRev = -1; private trophyPylonsRev = -1;
+  private reliquaryMask = -1; private reliquaryHubX = NaN; private reliquaryHubZ = NaN;
+  private readonly reliquaryEntryPool: MutableReliquaryEntry[] = RELIQUARY_KEYS.map((key) => ({ key, x: 0, y: 0, z: 0, yaw: 0, scale: 1 }));
+  private readonly reliquaryEntries: ReliquaryEntry[] = [];
   private readonly weatherAnchorPool: WaystoneAnchor[] = Array.from({ length: 24 }, () => ({ x: 0, y: 0, z: 0, kind: 'waystone' as const }));
   private readonly weatherAnchors: WaystoneAnchor[] = [];
   resCharge = 0; concerto = 0;
@@ -335,6 +370,7 @@ export class Game {
     this.altarView = new AltarView(this.gfx.scene);
     this.lootBeams = new LootBeamView(this.gfx.scene); this.chestView = new ChestView(this.gfx.scene); this.floraView = new FloraView(this.gfx.scene); this.landmarkPropsView = new LandmarkPropsView(this.gfx.scene); this.liquidVfxView = new LiquidVfxView(this.gfx.scene); this.oreVeinView = new OreVeinView(this.gfx.scene); this.ambientWorldView = new AmbientWorldView(this.gfx.scene); this.arenaPropsView = new ArenaPropsView(this.gfx.scene); this.townAccentsView = new TownAccentsView(this.gfx.scene);
     this.trophyGallery = new BossTrophyGallery(this.gfx.scene);
+    this.reliquaryGallery = new ReliquaryGalleryView(this.gfx.scene);
     this.pool = cfg.pool;
     // seed and dimension come with the welcome; nothing is generated before it
     this.world = new World(this.pool, this.gfx.materials, 0, 0);
@@ -748,7 +784,7 @@ export class Game {
     this.seed = m.world.seed; this.gen = m.world.gen; this.seedText = m.world.seedText; this.worldName = m.world.name;
     this.flags = new Set(m.flags); this.gfx.atlas.setBroken(this.flags.has(BROKEN_FLAG)); this.clock = m.clock; this.quest = m.quest; this.event = m.event; this.worldSpawn = m.spawn; this.dim = m.dim;
     this.pedestals.setAll(m.pedestals ?? [], m.dim);
-    this.trophyGallery.setDim(m.dim); this.trophySyncT = 0; this.trophyInvRev = -1;
+    this.trophyGallery.setDim(m.dim); this.trophySyncT = 0; this.trophyInvRev = -1; this.trophyFlagsN = -1; this.trophyTownRev = -1; this.trophyProgressRev = -1; this.trophyPylonsRev = -1; this.reliquaryMask = -1; this.reliquaryGallery.clear();
     this.ziplinePosts = (m.ziplines ?? []).map((q) => [...q] as ZiplinePost);
     this.ziplineView.setPosts(this.ziplinePosts, m.dim);
     this.zipRide = null;
@@ -779,7 +815,7 @@ export class Game {
       this.win.close(); p.frozen = true; this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.altarView.clear(); this.lootBeams.clear(); this.chestView.clear(); this.floraView.clear(); this.landmarkPropsView.clear(); this.liquidVfxView.clear(); this.oreVeinView.clear(); this.ambientWorldView.clear(); this.arenaPropsView.clear(); this.townAccentsView.clear(); this.openChestAt = null; this.skyShrineView.clear(); this.monolithView.clear(); this.weatherView.clear(); this.celestialView.clear(); this.bossHazardView.clear(); this.bossAscensionVfx.clear(); this.domainBossPos.clear(); this.fpOffhand.clear(); this.deflectK = 0; this.mswAtk = this.tmpAtk = this.solAtk = this.frsAtk = this.vdbAtk = 0; this.lastBossAtkKind = ''; this.lastBossAtkWind = 0; this.lastBossHazardAt = -1e9; this.deathFx.clear(); this.combatVfx.clear(); this.castAuraView.clear(); this.castChargeT = 0; this.lastHitAt = -1e9; this.lastSlamAt = -1e9; this.wasInUpdraft = false; this.updraftSfxCd = 0; this.lastLightningCount = 0; this.lastLightningFlash = 0; this.thunderSfxCd = 0; this.lastLegendDropAt = -1e9; this.wingFlapCd = 0; this.wasGliding = 0; this.mountGallopCd = 0; this.wasEchoStriking = false; this.bossStartAt.clear(); this.trialActive = false; this.trialWave = 0; this.lastTrialHornAt = -1e9; this.trialStartAt = -1; this.worldEventPos = null; this.batchHasLevelUp = false; this.batchTrialGrade = null; this.batchTrialSub = ''; this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
       this.dim = m.dim;
       this.pedestals.setDim(m.dim);
-      this.trophyGallery.setDim(m.dim); if (m.dim === 0) { this.trophySyncT = 0; this.trophyInvRev = -1; }
+      this.trophyGallery.setDim(m.dim); this.reliquaryGallery.clear(); this.reliquaryMask = -1; if (m.dim === 0) { this.trophySyncT = 0; this.trophyInvRev = -1; this.trophyFlagsN = -1; this.trophyTownRev = -1; this.trophyProgressRev = -1; this.trophyPylonsRev = -1; }
       this.ziplineView.setPosts(this.ziplinePosts, m.dim);
       this.zipRide = null;
       this.domainShift.endDomain();
@@ -892,6 +928,7 @@ export class Game {
     this.altarView.dispose();
     this.lootBeams.dispose(); this.chestView.dispose(); this.floraView.dispose(); this.landmarkPropsView.dispose(); this.liquidVfxView.dispose(); this.oreVeinView.dispose(); this.ambientWorldView.dispose(); this.arenaPropsView.dispose(); this.townAccentsView.dispose();
     this.trophyGallery.dispose();
+    this.reliquaryGallery.dispose();
     this.deathFx.dispose();
     this.npcEmotes.dispose();
     this.beamView.dispose();
@@ -1837,6 +1874,7 @@ export class Game {
       this.ambientWorldView.updateFrame(vdt, this.time, this.world, p.x, p.y, p.z, this.dim, this.clock, isNight(this.clock), this.world.biomeAt(Math.floor(p.x), Math.floor(p.z)), this.weatherView.state);
       this.arenaPropsView.updateFrame(vdt, this.time, this.world, p.x, p.y, p.z, this.dim, this.weatherView.state);
       this.townAccentsView.update(vdt, this.time, p.x, p.y, p.z, this.dim, this.world, this.clock % 1);
+      if (this.dim === 0) this.reliquaryGallery.update(vdt, this.time, p.x, p.y, p.z);
     }
     const domainCine = this.domainShift.applyCamera(this.gfx.camera, { x: p.ex, y: p.ey, z: p.ez }, p.yaw, p.pitch, this.cfg.settings.gfx.fov);
     if (!domainCine) this.cutscene.update(dt, this.gfx.camera, this.time, this.cfg.settings.gfx.fov);
@@ -1906,9 +1944,11 @@ export class Game {
     this.boxes.begin(); this.ents.render(this.boxes, a, this.time, this.hiddenBossIds); this.boxes.end();
     this.deathFx.update(this.still ? 0 : dt, this.time);
     this.npcEmotes.update(this.still ? 0 : dt, this.time, this.ents.mobs, a, p.ex, p.ey - p.eye, p.ez, this.npcMob?.id ?? 0);
-    if (this.ready && this.dim === 0 && ((this.trophySyncT -= this.still ? 0 : dt) <= 0 || this.invc.inv.rev !== this.trophyInvRev || this.flags.size !== this.trophyFlagsN)) {
+    if (this.ready && this.dim === 0 && ((this.trophySyncT -= this.still ? 0 : dt) <= 0 || this.invc.inv.rev !== this.trophyInvRev || this.flags.size !== this.trophyFlagsN || this.rpg.rev.town !== this.trophyTownRev || this.rpg.rev.progress !== this.trophyProgressRev || this.rpg.rev.pylons !== this.trophyPylonsRev)) {
       this.trophySyncT = 0.5; this.trophyInvRev = this.invc.inv.rev; this.trophyFlagsN = this.flags.size;
+      this.trophyTownRev = this.rpg.rev.town; this.trophyProgressRev = this.rpg.rev.progress; this.trophyPylonsRev = this.rpg.rev.pylons;
       this.trophyGallery.sync(buildSanctuaryTrophyPlacements(collectOwnedTrophyIds(this.invc.inv.slots, this.flags), this.worldSpawn[0], this.worldSpawn[1], (x, z) => { const ty = this.world.topY(Math.floor(x), Math.floor(z)); return ty >= 0 ? ty + 1 : Math.floor(p.y); }, 0), 0);
+      this.syncReliquaryGallery(p.x, p.y, p.z);
     }
     this.trophyGallery.setPlayerPos(p.ex, p.ey - p.eye, p.ez);
     this.trophyGallery.update(this.still ? 0 : dt);
@@ -2164,6 +2204,104 @@ export class Game {
     }
     out.length = n;
     return out;
+  }
+
+  private syncReliquaryGallery(px: number, py: number, pz: number): void {
+    let mask = 0;
+    const flags = this.flags;
+    for (let i = 0; i < RELIQUARY_DOMAIN_FLAGS.length; i++) {
+      if (flags.has(RELIQUARY_DOMAIN_FLAGS[i][0])) mask |= 1 << RELIQUARY_DOMAIN_FLAGS[i][1];
+    }
+    const inv = this.invc.inv;
+    const slots = inv.slots;
+    for (let i = 0; i < slots.length; i++) {
+      const s = slots[i];
+      if (!s || s.n <= 0) continue;
+      const k = s.k;
+      const tBit = RELIQUARY_TROPHY_BIT[k];
+      if (tBit !== undefined) mask |= 1 << tBit;
+      if (RELIQUARY_PARRY_ITEMS.has(k)) mask |= 1 << 5;
+      if (RELIQUARY_SKY_ITEMS.has(k)) mask |= 1 << 6;
+      if (RELIQUARY_BLOOD_ITEMS.has(k)) mask |= 1 << 7;
+      if (RELIQUARY_ASTRAL_ITEMS.has(k)) mask |= 1 << 8;
+    }
+    const acc = inv.acc;
+    for (let i = 0; i < acc.length; i++) {
+      const s = acc[i];
+      if (!s || s.n <= 0) continue;
+      const k = s.k;
+      const tBit = RELIQUARY_TROPHY_BIT[k];
+      if (tBit !== undefined) mask |= 1 << tBit;
+      if (RELIQUARY_PARRY_ITEMS.has(k)) mask |= 1 << 5;
+      if (RELIQUARY_SKY_ITEMS.has(k)) mask |= 1 << 6;
+      if (RELIQUARY_BLOOD_ITEMS.has(k)) mask |= 1 << 7;
+      if (RELIQUARY_ASTRAL_ITEMS.has(k)) mask |= 1 << 8;
+    }
+    const prog = this.rpg.progress;
+    if ((mask & (1 << 5)) === 0) {
+      if (flags.has('boss:3') || prog.done.includes('act2_the_turn') || prog.skills.includes('mirror_aegis') || prog.skills.includes('solar_aegis')) {
+        mask |= 1 << 5;
+      }
+    }
+    if ((mask & (1 << 6)) === 0) {
+      if (flags.has('dim:2') || prog.done.includes('act3_islands')) mask |= 1 << 6;
+    }
+    if ((mask & (1 << 7)) === 0) {
+      if (flags.has('event:moon') || flags.has('event:ashen')) mask |= 1 << 7;
+    }
+    if ((mask & (1 << 8)) === 0) {
+      if (prog.done.includes('act3_starfall') || this.rpg.pylons.length > 0) mask |= 1 << 8;
+    }
+
+    const hub = this.rpg.town.hub;
+    const hubX = hub ? hub[0] : this.worldSpawn[0];
+    const hubZ = hub ? hub[2] : this.worldSpawn[1];
+    const spawnTop = !hub ? this.world.topY(Math.floor(hubX), Math.floor(hubZ)) : -1;
+    const hubY = hub ? hub[1] : (spawnTop >= 0 ? spawnTop + 1 : py);
+
+    const out = this.reliquaryEntries;
+    out.length = 0;
+    if (mask === 0) {
+      if (this.reliquaryMask !== 0) {
+        this.reliquaryMask = 0;
+        this.reliquaryHubX = hubX;
+        this.reliquaryHubZ = hubZ;
+        this.reliquaryGallery.setEntries(out);
+      }
+      return;
+    }
+
+    let count = 0;
+    for (let bit = 0; bit < RELIQUARY_KEYS.length; bit++) {
+      if ((mask & (1 << bit)) !== 0) count++;
+    }
+    const arcSpan = count === 1 ? 0 : Math.min(Math.PI * 0.92, (count - 1) * (Math.PI / 8.5));
+    let changed = mask !== this.reliquaryMask || hubX !== this.reliquaryHubX || hubZ !== this.reliquaryHubZ;
+    let idx = 0;
+    for (let bit = 0; bit < RELIQUARY_KEYS.length; bit++) {
+      if ((mask & (1 << bit)) === 0) continue;
+      const offset = count === 1 ? 0 : -arcSpan * 0.5 + (idx / (count - 1)) * arcSpan;
+      const x = hubX + Math.sin(offset) * RELIQUARY_ARC_RADIUS;
+      const z = hubZ + Math.cos(offset) * RELIQUARY_ARC_RADIUS;
+      const y = floorNear(this.world, x, z, hubY);
+      const yaw = Math.atan2(hubX - x, hubZ - z);
+      const entry = this.reliquaryEntryPool[bit];
+      if (entry.x !== x || entry.y !== y || entry.z !== z || entry.yaw !== yaw) changed = true;
+      entry.x = x;
+      entry.y = y;
+      entry.z = z;
+      entry.yaw = yaw;
+      entry.scale = 1;
+      out.push(entry);
+      idx++;
+    }
+    if (changed) {
+      this.reliquaryMask = mask;
+      this.reliquaryHubX = hubX;
+      this.reliquaryHubZ = hubZ;
+      this.reliquaryGallery.setEntries(out);
+      this.reliquaryGallery.update(0, this.time, px, py, pz);
+    }
   }
 
   private domAudio(): DomainAudio {
