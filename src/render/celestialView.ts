@@ -60,6 +60,7 @@ const RENDER_ORDER_HALO = -50;
 const RENDER_ORDER_RIBBON = -48;
 const RENDER_ORDER_BODY = -46;
 const RENDER_ORDER_ACCENT = -45;
+const RENDER_ORDER_VEIN = -44;
 
 // Module-scope scratch math objects (zero per-frame heap allocations in update())
 const _sunDir = new THREE.Vector3();
@@ -533,8 +534,8 @@ void main() {
   float fineSwirl = vnoise(vec2(spiralAng * 3.2, r * 6.5 - uTime * 0.55));
 
   // Concentric astrolabe sight-rings + cardinal starlight diffraction cross
-  float ring1 = exp(-abs(r - 0.34) * 28.0) * 0.78;
-  float ring2 = exp(-abs(r - 0.56) * 26.0) * 0.62;
+  float ring1 = exp(-abs(r - 0.34) * 28.0) * 0.65;
+  float ring2 = exp(-abs(r - 0.56) * 26.0) * 0.51;
   float crossRay = (exp(-abs(p.x) * 24.0) + exp(-abs(p.y) * 24.0)) * exp(-r * 2.4) * 0.68;
   float coreGlow = exp(-r * 4.6) * 0.68;
 
@@ -546,7 +547,7 @@ void main() {
   col = mix(col, uGoldColor, smoothstep(0.24, 0.86, goldAccent));
   col = min(col, vec3(1.8));
 
-  float alpha = clamp(vortexMask * 0.74 + goldAccent * 0.48, 0.0, 0.86) * edgeFade * clamp(uOpacity, 0.0, 1.0);
+  float alpha = clamp(vortexMask * 0.64 + goldAccent * 0.41, 0.0, 0.78) * edgeFade * clamp(uOpacity, 0.0, 1.0);
   if (alpha < 0.008) discard;
   gl_FragColor = vec4(col, alpha);
 }
@@ -1940,7 +1941,7 @@ export class CelestialView {
       ribPivot.add(ribMesh);
 
       const veinGeo = this.trackGeo(buildRibMagmaVeinGeo(ribLen, baseR * 0.72, curveX, curveZ, seed));
-      const veinMesh = this.makeSkyMesh(veinGeo, this.calderaVeinMat, RENDER_ORDER_ACCENT, `CalderaRibMagmaVein_${i}`);
+      const veinMesh = this.makeSkyMesh(veinGeo, this.calderaVeinMat, RENDER_ORDER_VEIN, `CalderaRibMagmaVein_${i}`);
       ribPivot.add(veinMesh);
 
       this.hollowCrownGroup.add(ribPivot);
@@ -2206,7 +2207,7 @@ export class CelestialView {
         fluteCount: 8,
       }),
     );
-    const coreCageMesh = this.makeSkyMesh(coreCageGeo, astrolabeMat, RENDER_ORDER_ACCENT, 'SkyriftCoreObsidianCage');
+    const coreCageMesh = this.makeSkyMesh(coreCageGeo, astrolabeMat, RENDER_ORDER_BODY, 'SkyriftCoreObsidianCage');
     coreCageMesh.rotation.x = Math.PI * 0.36;
     this.skyriftCoreGroup.add(coreCageMesh);
 

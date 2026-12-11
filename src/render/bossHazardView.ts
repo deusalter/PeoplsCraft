@@ -662,11 +662,11 @@ function prBuildFractureShardGeo(seed: number): THREE.BufferGeometry {
   }
   pos.needsUpdate = true;
   geo.computeVertexNormals();
-  return bakeHazardSculptedGeo(geo, 0x171026, 0xb85cff, {
-    aoStrength: 0.26,
-    rimPower: 1.75,
-    rimStrength: 0.52,
-    metallicSpec: 0.52,
+  return bakeHazardSculptedGeo(geo, 0x181028, 0xd47eff, {
+    aoStrength: 0.22,
+    rimPower: 1.55,
+    rimStrength: 0.68,
+    metallicSpec: 0.56,
   });
 }
 
@@ -1089,7 +1089,7 @@ function buildVoidRiftSlot(ctx: HazardBuildCtx): void {
   floorObsidianMesh.position.y = 0.008;
   vortexFloor.add(floorObsidianMesh);
 
-  const floorVioletRingGeo = trackGeo(buildBeveledFloorRingGeo(0.35, 0.82, 0.050, 28, {
+  const floorVioletRingGeo = trackGeo(buildBeveledFloorRingGeo(0.54, 0.78, 0.050, 28, {
     crestFreq: 12,
     crestAmp: 0.05,
   }));
@@ -1218,7 +1218,7 @@ function buildVoidRiftSlot(ctx: HazardBuildCtx): void {
 
   // --- 8 Orbiting Obsidian & Amethyst Fracture Shards (`partLists.shards`, y >= 0.35) ---
   const shardTipGeo = trackGeo(new THREE.OctahedronGeometry(0.10, 0));
-  shardTipGeo.scale(0.46, 1.24, 0.40);
+  shardTipGeo.scale(0.54, 1.44, 0.48);
   shardTipGeo.computeVertexNormals();
 
   const shards: THREE.Object3D[] = [];
@@ -1231,7 +1231,7 @@ function buildVoidRiftSlot(ctx: HazardBuildCtx): void {
 
     const tipMat = i % 2 === 0 ? secondaryMat : primaryMat;
     const tipMesh = new THREE.Mesh(shardTipGeo, tipMat);
-    tipMesh.position.y = 0.11;
+    tipMesh.position.y = 0.15;
     shardGroup.add(tipMesh);
 
     const a0 = (i / 8) * TAU;
@@ -1765,7 +1765,7 @@ function buildLanceGridSlot(ctx: HazardBuildCtx): void {
   ctx.partLists.stakes = stakes;
 
   // Taut Dark-Core + Cyan/Gold Energy Chord Ribbons at 3 heights along X & Z
-  const chordCoreGeo = ctx.trackGeo(lsBuildChordRibbonGeo(0.97, 0.020, 0.011, 10));
+  const chordCoreGeo = ctx.trackGeo(lsBuildChordRibbonGeo(0.97, 0.020, 0.028, 10));
   const chordCyanGeo = ctx.trackGeo(lsBuildChordRibbonGeo(0.98, 0.050, 0.021, 12));
   const chordGoldEdgeGeo = ctx.trackGeo(lsBuildChordRibbonGeo(0.96, 0.013, 0.026, 10));
 
@@ -2071,12 +2071,12 @@ function buildSeismicSlamSlot(ctx: HazardBuildCtx): void {
     crestFreq: 8,
     crestAmp: 0.08,
   }));
-  const magmaInnerRingGeo = ctx.trackGeo(buildBeveledFloorRingGeo(0.18, 0.35, 0.050, 12, {
+  const magmaInnerRingGeo = ctx.trackGeo(buildBeveledFloorRingGeo(0.24, 0.39, 0.050, 12, {
     crestFreq: 6,
     crestAmp: 0.10,
   }));
-  const charCenterGeo = ctx.trackGeo(new THREE.CylinderGeometry(0.18, 0.24, 0.020, 10));
-  charCenterGeo.translate(0, 0.018, 0);
+  const charCenterGeo = ctx.trackGeo(new THREE.CylinderGeometry(0.25, 0.30, 0.026, 12));
+  charCenterGeo.translate(0, 0.023, 0);
 
   const magmaBasin = new THREE.Mesh(magmaBasinGeo, ctx.primaryMat);
   magmaBasin.position.y = 0.014;
@@ -2206,7 +2206,7 @@ function buildSeismicSlamSlot(ctx: HazardBuildCtx): void {
     buildHelixVortexRibbonGeo(0.16, 0.64, 0.14, 2.48, 2.60, 0.16, 0.032, 30),
   );
   const ashHelixGeo = ctx.trackGeo(
-    buildHelixVortexRibbonGeo(0.20, 0.78, 0.10, 2.32, 2.05, 0.11, 0.022, 26),
+    buildHelixVortexRibbonGeo(0.20, 0.78, 0.10, 2.32, 2.05, 0.16, 0.032, 26),
   );
 
   const outerHelix = new THREE.Mesh(outerHelixGeo, ctx.primaryMat);
