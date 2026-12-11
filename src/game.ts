@@ -31,6 +31,7 @@ import { AfterimageView } from './render/afterimage';
 import { BeaconView } from './render/beaconView';
 import { HaloView } from './render/haloView';
 import { NpcEmoteView } from './render/npcEmotes';
+import { DeathFxView } from './render/deathFx';
 import { DomainShift, type DomainAudio } from './render/domainShift';
 import { MoonswordView } from './render/moonswordView';
 import { TempestView } from './render/tempestView';
@@ -118,7 +119,7 @@ export class Game {
   readonly gfx: Gfx; readonly pool: WorkerPool; readonly world: World; readonly input: Input;
   readonly player = new Player(); readonly interact: Interact; readonly debug: DebugOverlay; climate: Climate;
   readonly session: Session; readonly invc: InvClient; readonly blocks: BlockClient; readonly combat: Combat; readonly fx: FxPlay;
-  readonly particles = new Particles(); readonly boxes = new BoxBatch(); readonly slash = new SlashView(); readonly grappleView = new GrappleView(); readonly afterimages = new AfterimageView(); readonly beacons = new BeaconView(); readonly haloView = new HaloView(); readonly npcEmotes = new NpcEmoteView(); readonly audio = new GameAudio();
+  readonly particles = new Particles(); readonly boxes = new BoxBatch(); readonly slash = new SlashView(); readonly grappleView = new GrappleView(); readonly afterimages = new AfterimageView(); readonly beacons = new BeaconView(); readonly haloView = new HaloView(); readonly npcEmotes = new NpcEmoteView(); readonly deathFx = new DeathFxView(); readonly audio = new GameAudio();
   readonly domainShift: DomainShift; readonly moonswordView: MoonswordView; readonly tempestView: TempestView; readonly solarView: SolarView; readonly frostView: FrostView; readonly ambientFx: AmbientFxView; readonly ultView: UltView; readonly mountView: MountView; readonly echoView: EchoView; readonly ziplineView: ZiplineView; readonly starfallView: StarfallView; readonly slashArcs: SlashArcs; readonly pedestals: PedestalView; readonly artView: ArtVfxView; readonly beamView: BeamView;
   resCharge = 0; concerto = 0;
   activeSkill = ''; activeSkillCount = 0; activeSkillCd = 0;
@@ -234,7 +235,7 @@ export class Game {
     this.world.vox.attach(s);
     this.invc = new InvClient(s, () => this.flags);
     this.invc.asks = () => this.rpg.asks;
-    this.gfx.scene.add(this.world.group, this.boxes.mesh, this.particles.mesh, this.slash.group, this.grappleView.group, this.afterimages.group, this.beacons.group, this.haloView.group, this.npcEmotes.group, this.pedestals.group);
+    this.gfx.scene.add(this.world.group, this.boxes.mesh, this.particles.mesh, this.slash.group, this.grappleView.group, this.afterimages.group, this.beacons.group, this.haloView.group, this.npcEmotes.group, this.deathFx.group, this.pedestals.group);
     this.gfx.shadowCasters = this.world.group;
     this.gfx.boxCaster = this.boxes;
     this.input = new Input(canvas);
@@ -438,7 +439,7 @@ export class Game {
     p.teleport(m.pos[0], m.pos[1], m.pos[2]); p.yaw = m.pos[3]; p.pitch = m.pos[4];
     this.tpId = m.tp; this.readySent = -1; this.ready = false; this.joined = true;
     this.portalT = 0; this.portalArmed = false; this.portalA = 0; this.portalGold = false; this.hud.setPortal(0, false);
-    this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
+    this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.deathFx.clear(); this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
     this.seenDims.clear(); this.seenDims.add(m.dim); this.pendingRealmCine = 0;
     this.showLoading(tx('realm:raising'));
   }
@@ -447,7 +448,7 @@ export class Game {
     const p = this.player, cfg = this.cfg;
     this.tpId = m.id;
     if (m.dim !== this.dim) {
-      this.win.close(); p.frozen = true; this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
+      this.win.close(); p.frozen = true; this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.deathFx.clear(); this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
       this.dim = m.dim;
       this.pedestals.setDim(m.dim);
       this.ziplineView.setPosts(this.ziplinePosts, m.dim);
@@ -533,6 +534,7 @@ export class Game {
   stop(): void { cancelAnimationFrame(this.raf); }
   dispose(): void {
     this.stop();
+    this.deathFx.dispose();
     this.npcEmotes.dispose();
     this.beamView.dispose();
     this.ambientFx.dispose();
@@ -1028,6 +1030,7 @@ export class Game {
     if (this.solarView.active && this.solarView.mobId > 0) this.hiddenBossIds.add(this.solarView.mobId);
     if (this.frostView.active && this.frostView.mobId > 0) this.hiddenBossIds.add(this.frostView.mobId);
     this.boxes.begin(); this.ents.render(this.boxes, a, this.time, this.hiddenBossIds); this.boxes.end();
+    this.deathFx.update(this.still ? 0 : dt, this.time);
     this.npcEmotes.update(this.still ? 0 : dt, this.time, this.ents.mobs, a, p.ex, p.ey - p.eye, p.ez, this.npcMob?.id ?? 0);
     this.ents.renderDrops(a);
     this.updateHand(dt);

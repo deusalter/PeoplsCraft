@@ -62,6 +62,8 @@ const mycelid_knight: Part[] = [
   B(0.13, 0.06, 0.13, 0, 1.62, 0, MK_SPOT, { o: [-0.25, 0.36, 0.03], r: [0, 0, 0.3], e: 0.75, a: 'head' }),
   B(0.13, 0.06, 0.13, 0, 1.62, 0, MK_SPOT, { o: [0.25, 0.36, 0.02], r: [0, 0, -0.3], e: 0.75, a: 'head' }),
   B(0.11, 0.06, 0.11, 0, 1.62, 0, MK_SPOT, { o: [0.02, 0.485, -0.07], e: 0.8, a: 'head' }),
+  B(0.14, 0.08, 0.12, 0, 1.62, 0, MK_RIM, { o: [-0.36, 0.25, -0.14], r: [-0.18, 0, 0.26], t: PAT.blotches, a: 'head' }),
+  B(0.14, 0.08, 0.12, 0, 1.62, 0, MK_RIM, { o: [0.36, 0.25, -0.14], r: [-0.18, 0, -0.26], t: PAT.blotches, a: 'head' }),
   // V-tapered layered fungal breastplate, beveled gorget, waist belt, faulds & spore-shelf backpack
   B(0.66, 0.56, 0.38, 0, 1.14, 0, MK_DARK, { t: PAT.plate }),
   B(0.74, 0.34, 0.44, 0, 1.25, 0.02, MK_ARM, { r: [0.06, 0, 0], t: PAT.plate }),
@@ -107,8 +109,8 @@ const mycelid_knight: Part[] = [
   B(0.38, 0.10, 0.09, -0.46, 1.38, 0, MK_BLADE, { o: [0, -0.68, 0.20], t: PAT.crystal, e: 0.55, a: 'armA' }),
   B(0.065, 0.19, 0.84, -0.46, 1.38, 0, MK_BLADE, { o: [0, -0.68, 0.64], t: PAT.crystal, e: 0.7, a: 'armA' }),
   B(0.12, 0.08, 0.72, -0.46, 1.38, 0, MK_BLADE, { o: [0, -0.68, 0.60], t: PAT.crystal, e: 0.9, a: 'armA' }),
-  B(0.055, 0.12, 0.28, -0.46, 1.38, 0, MK_BLADE, { o: [0, -0.68, 1.14], t: PAT.crystal, e: 0.95, a: 'armA' }),
-  B(0.045, 0.07, 0.16, -0.46, 1.38, 0, MK_BLADE, { o: [0, -0.68, 1.32], t: PAT.crystal, e: 1.05, a: 'armA' }),
+  B(0.055, 0.12, 0.28, -0.46, 1.38, 0, MK_BLADE, { o: [0, -0.68, 1.14], t: PAT.crystal, e: 0.92, a: 'armA' }),
+  B(0.045, 0.07, 0.16, -0.46, 1.38, 0, MK_BLADE, { o: [0, -0.68, 1.32], t: PAT.crystal, e: 0.95, a: 'armA' }),
 ];
 
 // ---- 3. Umbral Moth (Salaha) — eerie Hollow Luna-moth flyer (h = 0.5) ----------------------
@@ -216,23 +218,23 @@ const RR_BODY = 0x3b4da8, RR_DEEP = 0x222e6e, RR_BELLY = 0xb8d0ff;
 const RR_WING = 0x7494e8, RR_RIM = 0x9cb8ff, RR_STAR = 0xeef6ff, RR_GOLD = 0xffe89c;
 const rift_ray: Part[] = [
   // Hydrodynamic diamond-beveled central body & pale starlight belly
-  B(0.56, 0.20, 0.88, 0, 0.30, 0.02, RR_BODY, { t: PAT.scales }),
+  B(0.56, 0.20, 0.88, 0, 0.30, 0.02, RR_BODY, { t: PAT.scales, n: 'body' }),
   B(0.44, 0.12, 0.74, 0, 0.22, 0.04, RR_BELLY, { t: PAT.scales }),
   B(0.38, 0.14, 0.38, 0, 0.31, 0.50, RR_DEEP, { t: PAT.scales }),
   B(0.26, 0.06, 0.14, 0, 0.25, 0.66, RR_STAR, { e: 0.85 }),
   // Glowing celestial spine, constellation rune-plates & sweeping crystalline dorsal keel
   B(0.12, 0.075, 0.78, 0, 0.41, 0.04, RR_RIM, { t: PAT.runes, e: 0.85 }),
-  B(0.06, 0.16, 0.48, 0, 0.46, -0.06, RR_STAR, { r: [-0.24, 0, 0], t: PAT.crystal, e: 1.0 }),
+  B(0.06, 0.16, 0.48, 0, 0.46, -0.06, RR_STAR, { r: [-0.24, 0, 0], t: PAT.crystal, e: 0.95 }),
   B(0.045, 0.11, 0.28, 0, 0.43, -0.34, RR_RIM, { r: [-0.34, 0, 0], t: PAT.crystal, e: 0.85 }),
-  B(0.15, 0.06, 0.15, 0, 0.425, 0.34, RR_GOLD, { r: [0, 0.785, 0], t: PAT.runes, e: 0.95 }),
-  B(0.13, 0.06, 0.13, 0, 0.425, 0.02, RR_GOLD, { r: [0, 0.785, 0], t: PAT.runes, e: 0.95 }),
+  B(0.15, 0.06, 0.15, 0, 0.425, 0.34, RR_GOLD, { r: [0, 0.785, 0], t: PAT.runes, e: 0.92 }),
+  B(0.13, 0.06, 0.13, 0, 0.425, 0.02, RR_GOLD, { r: [0, 0.785, 0], t: PAT.runes, e: 0.92 }),
   B(0.10, 0.055, 0.10, 0, 0.415, -0.26, RR_GOLD, { r: [0, 0.785, 0], e: 0.85 }),
   ...sym([
     // Beveled dorsal carapace flank ridges
     B(0.12, 0.08, 0.68, -0.26, 0.36, 0.0, RR_DEEP, { r: [0, 0, 0.38], t: PAT.scales }),
     // Wide-set radiant star-eyes, dark brow ridge & twin curving 2-segment cephalic horn-fins
     B(0.10, 0.04, 0.12, -0.22, 0.385, 0.48, RR_DEEP, { r: [0, 0, -0.18] }),
-    B(0.08, 0.07, 0.10, -0.22, 0.34, 0.48, RR_STAR, { e: 1.05 }),
+    B(0.08, 0.07, 0.10, -0.22, 0.34, 0.48, RR_STAR, { e: 0.95 }),
     B(0.105, 0.07, 0.36, -0.22, 0.30, 0.66, RR_DEEP, { r: [0, 0.18, 0], t: PAT.scales }),
     B(0.065, 0.05, 0.28, -0.26, 0.31, 0.86, RR_RIM, { r: [0, 0.28, 0], t: PAT.crystal, e: 0.9 }),
     B(0.045, 0.04, 0.14, -0.22, 0.31, 1.00, RR_GOLD, { r: [0, -0.22, 0], t: PAT.crystal, e: 0.95 }),
@@ -240,20 +242,21 @@ const rift_ray: Part[] = [
     B(0.50, 0.08, 0.80, -0.26, 0.31, 0.04, RR_BODY, { o: [-0.25, 0, -0.02], t: PAT.scales, a: 'wingA', n: 'w1' }),
     B(0.50, 0.06, 0.12, 0, 0, 0, RR_RIM, { o: [-0.25, 0.02, 0.37], t: PAT.crystal, e: 0.8, par: 'w1' }),
     B(0.18, 0.055, 0.18, 0, 0, 0, RR_STAR, { o: [-0.25, 0.05, 0.02], r: [0, 0.785, 0], t: PAT.crystal, e: 0.9, par: 'w1' }),
-    B(0.10, 0.055, 0.10, 0, 0, 0, RR_GOLD, { o: [-0.25, 0.06, 0.02], r: [0, 0.785, 0], e: 1.0, par: 'w1' }),
+    B(0.10, 0.055, 0.10, 0, 0, 0, RR_GOLD, { o: [-0.25, 0.06, 0.02], r: [0, 0.785, 0], e: 0.95, par: 'w1' }),
     B(0.46, 0.06, 0.58, -0.46, 0, -0.06, RR_WING, { o: [-0.23, 0, -0.04], r: [0, 0.14, 0], t: PAT.scales, e: 0.28, a: 'wingA2', par: 'w1', n: 'w2' }),
     B(0.46, 0.05, 0.10, 0, 0, 0, RR_RIM, { o: [-0.23, 0.01, 0.25], r: [0, 0.14, 0], t: PAT.crystal, e: 0.9, par: 'w2' }),
     B(0.30, 0.04, 0.20, 0, 0, 0, RR_DEEP, { o: [-0.15, -0.01, -0.35], r: [0, 0.26, 0], par: 'w2' }),
     B(0.12, 0.045, 0.12, 0, 0, 0, RR_GOLD, { o: [-0.26, 0.04, -0.04], r: [0, 0.785, 0], e: 0.9, par: 'w2' }),
     B(0.42, 0.04, 0.34, -0.42, 0, -0.10, RR_RIM, { o: [-0.21, 0, -0.06], r: [0, 0.24, 0], t: PAT.crystal, e: 0.75, a: 'wingA3', par: 'w2', n: 'w3' }),
-    B(0.28, 0.04, 0.11, 0, 0, 0, RR_STAR, { o: [-0.25, 0.01, 0.08], r: [0, 0.24, 0], e: 1.0, par: 'w3' }),
+    B(0.28, 0.04, 0.11, 0, 0, 0, RR_STAR, { o: [-0.25, 0.01, 0.08], r: [0, 0.24, 0], e: 0.95, par: 'w3' }),
   ]),
   // Multi-jointed celestial whip tail (tail -> tail2) with dorsal crystal fin & star-blade tip
   B(0.115, 0.095, 0.64, 0, 0.29, -0.42, RR_DEEP, { o: [0, 0, -0.32], t: PAT.scales, a: 'tail', n: 'tail' }),
   B(0.06, 0.08, 0.54, 0, 0, 0, RR_RIM, { o: [0, 0.06, -0.29], t: PAT.crystal, e: 0.8, par: 'tail' }),
+  B(0.045, 0.06, 0.36, 0, 0, 0, RR_DEEP, { o: [0, -0.05, -0.26], r: [0.16, 0, 0], t: PAT.scales, par: 'tail' }),
   B(0.075, 0.06, 0.68, 0, 0, -0.62, RR_RIM, { o: [0, 0, -0.34], t: PAT.crystal, e: 0.8, a: 'tail2', par: 'tail', n: 'tail2' }),
-  B(0.22, 0.045, 0.28, 0, 0, 0, RR_STAR, { o: [0, 0, -0.72], r: [0, 0.785, 0], t: PAT.crystal, e: 1.05, par: 'tail2' }),
-  B(0.11, 0.05, 0.14, 0, 0, 0, RR_GOLD, { o: [0, 0.01, -0.72], r: [0, 0.785, 0], e: 1.0, par: 'tail2' }),
+  B(0.22, 0.045, 0.28, 0, 0, 0, RR_STAR, { o: [0, 0, -0.72], r: [0, 0.785, 0], t: PAT.crystal, e: 0.95, par: 'tail2' }),
+  B(0.11, 0.05, 0.14, 0, 0, 0, RR_GOLD, { o: [0, 0.01, -0.72], r: [0, 0.785, 0], e: 0.95, par: 'tail2' }),
 ];
 
 // ---- 6. Shardling (Sakal) — faceless crystalline golem warrior (h = 1.7, NO par!) ----------
@@ -290,6 +293,7 @@ const shardling: Part[] = [
   // Symmetrical angular torso facets, hip crystal skirts, shoulder spires, prism-blade forearms & legs (NO par!)
   ...sym([
     B(0.24, 0.32, 0.14, -0.23, 1.05, 0.16, SH_DEEP, { r: [0, -0.34, 0.14], t: PAT.crystal, e: 0.34 }),
+    B(0.16, 0.12, 0.14, -0.24, 1.24, 0.10, SH_ICE, { r: [0.14, -0.24, 0.28], t: PAT.crystal, e: 0.38 }),
     B(0.18, 0.24, 0.24, -0.26, 0.72, 0.02, SH_DEEP, { r: [0, 0.25, 0.24], t: PAT.crystal, e: 0.32 }),
     // Towering tilted crystalline shoulder spires + faceted prism-blade arms
     B(0.18, 0.46, 0.18, -0.46, 1.22, 0, SH_CYAN, { o: [-0.09, 0.18, 0], r: [0, 0.42, 0.44], t: PAT.crystal, e: 0.5, a: 'armA' }),
@@ -303,6 +307,7 @@ const shardling: Part[] = [
     B(0.24, 0.36, 0.24, -0.20, 0.72, 0, SH_DEEP, { o: [0, -0.18, 0], t: PAT.crystal, e: 0.28, a: 'legA' }),
     B(0.20, 0.18, 0.18, -0.20, 0.72, 0, SH_CYAN, { o: [0, -0.34, 0.09], r: [0.28, 0.42, 0], t: PAT.crystal, e: 0.48, a: 'legA' }),
     B(0.22, 0.34, 0.22, -0.20, 0.72, 0, SH_MAIN, { o: [0, -0.52, 0], t: PAT.crystal, e: 0.3, a: 'legA' }),
+    B(0.09, 0.20, 0.09, -0.20, 0.72, 0, SH_ROSE, { o: [-0.08, -0.48, -0.10], r: [-0.36, 0.42, 0.22], t: PAT.crystal, e: 0.45, a: 'legA' }),
     B(0.26, 0.10, 0.32, -0.20, 0.72, 0, SH_DARK, { o: [0, -0.67, 0.05], t: PAT.crystal, e: 0.26, a: 'legA' }),
   ]),
 ];

@@ -306,6 +306,7 @@ function gloomshade(): Part[] {
     B(0.46, 0.36, 0.08, 0, 1.06, 0.15, CLOAK, { r: [0.06, 0, 0], t: PAT.streaks }),
     B(0.42, 0.12, 0.30, 0, 0.76, 0, CORE, { t: PAT.bands }),
     B(0.48, 0.10, 0.34, 0, 0.80, 0.02, TATTER, { r: [0.08, 0, 0], t: PAT.plate }),
+    B(0.34, 0.14, 0.08, 0, 0.84, 0.16, TRIM, { r: [-0.14, 0, 0], t: PAT.streaks }),
     // Jagged shadow dorsal spine ridges
     B(0.07, 0.20, 0.09, 0, 1.32, -0.18, TATTER, { r: [-0.52, 0, 0], t: PAT.streaks }),
     B(0.06, 0.18, 0.08, 0, 1.12, -0.18, TRIM, { r: [-0.62, 0, 0] }),
@@ -334,6 +335,7 @@ function gloomshade(): Part[] {
       // Side hood cowl drapes + swept dark hood-crest horns (behind front face)
       B(0.075, 0.36, 0.34, 0, 1.54, 0.04, CLOAK, { o: [-0.21, 0.02, -0.03], r: [0, 0, 0.08], t: PAT.streaks, a: 'head' }),
       B(0.065, 0.24, 0.07, 0, 1.54, 0.04, TRIM, { o: [-0.18, 0.26, -0.14], r: [-0.52, 0, 0.42], t: PAT.streaks, a: 'head' }),
+      B(0.11, 0.14, 0.18, -0.22, 0.82, 0.04, CLOAK, { r: [0.08, -0.22, 0.24], t: PAT.streaks }),
       // Side shredded cloak ribbons
       B(0.12, 0.56, 0.06, -0.19, 0.88, -0.17, mixCol(CLOAK, TATTER, 0.6), { o: [0, -0.28, -0.02], t: PAT.streaks, a: 'tendril', ap: 1.4 }),
       B(0.09, 0.44, 0.055, -0.25, 0.80, -0.08, HEM, { o: [0, -0.22, 0], r: [0, 0, 0.10], t: PAT.streaks, a: 'tendril', ap: 2.8 }),
@@ -380,6 +382,9 @@ function thornling(): Part[] {
       B(0.06, 0.14, 0.12, 0, 0.875, 0, PETAL, { o: [-0.08, 0.255, -0.02], r: [0, 0, 0.50], t: PAT.plumes, a: 'head' }),
       B(0.055, 0.11, 0.09, 0, 0.875, 0, PETAL_D, { o: [-0.11, 0.215, -0.07], r: [-0.30, 0.45, 0.65], a: 'head' }),
       B(0.16, 0.05, 0.10, 0, 0.875, 0, LEAF, { o: [-0.15, 0.16, -0.03], r: [0, 0, 0.58], t: PAT.blotches, a: 'head' }),
+      B(0.048, 0.14, 0.05, 0, 0.875, 0, THORN, { o: [-0.13, 0.16, -0.11], r: [-0.42, 0, 0.52], a: 'head' }),
+      // Angled chest bark-rib flanges
+      B(0.10, 0.20, 0.08, -0.17, 0.59, 0.13, BARK_HI, { r: [0.08, -0.26, 0.18], t: PAT.streaks }),
       // Layered mossy shoulder leaf fronds & protruding shoulder thorns
       B(0.24, 0.07, 0.25, -0.25, 0.72, 0, LEAF, { r: [0, 0, 0.36], t: PAT.blotches }),
       B(0.18, 0.06, 0.20, -0.20, 0.77, -0.02, SEPAL, { r: [-0.20, 0, 0.56], t: PAT.blotches }),
@@ -477,6 +482,8 @@ function bogLurker(): Part[] {
     B(0.085, 0.15, 0.085, 0, 1.30, 0.08, CAT, { o: [-0.14, 0.39, -0.12], r: [-0.20, 0, 0.18], t: PAT.streaks, a: 'head' }),
     B(0.05, 0.30, 0.05, 0, 1.30, 0.08, REED, { o: [0.13, 0.28, -0.12], r: [-0.30, 0, -0.22], a: 'head' }),
     ...sym([
+      // Rear-head mossy driftwood brow spurs (strictly behind front face, o[2] = -0.08 < 0.19)
+      B(0.065, 0.16, 0.07, 0, 1.30, 0.08, ROOT, { o: [-0.18, 0.17, -0.08], r: [-0.34, 0, 0.48], t: PAT.streaks, a: 'head' }),
       // Angled torso flank boulders & wide moss-draped shoulders with driftwood spikes
       B(0.14, 0.40, 0.34, -0.36, 0.86, 0.0, MIRE, { r: [0, 0, 0.16], t: PAT.blotches }),
       B(0.30, 0.25, 0.34, -0.45, 1.11, 0.02, MUD, { r: [0, 0, 0.14], t: PAT.blotches }),
@@ -488,6 +495,7 @@ function bogLurker(): Part[] {
       // Long heavy gorilla-like mire arms with driftwood elbow spurs, kelp strips & clubbed fists
       B(0.22, 0.46, 0.22, -0.46, 1.04, 0.02, MUD, { o: [0, -0.22, 0], t: PAT.blotches, a: 'armA' }),
       B(0.08, 0.16, 0.08, -0.46, 1.04, 0.02, ROOT, { o: [-0.13, -0.38, -0.06], r: [-0.35, 0, 0.45], t: PAT.streaks, a: 'armA' }),
+      B(0.26, 0.11, 0.26, -0.46, 1.04, 0.02, MOSS, { o: [-0.02, -0.42, 0.02], r: [0, 0, 0.18], t: PAT.blotches, a: 'armA' }),
       B(0.25, 0.38, 0.25, -0.46, 1.04, 0.02, 0x363e24, { o: [0, -0.57, 0.04], r: [-0.14, 0, 0], t: PAT.streaks, a: 'armA' }),
       B(0.20, 0.14, 0.20, -0.46, 1.04, 0.02, ROOT_D, { o: [0, -0.74, 0.07], t: PAT.streaks, a: 'armA' }),
       B(0.065, 0.38, 0.07, -0.46, 1.04, 0.02, WEED, { o: [-0.13, -0.45, -0.04], t: PAT.streaks, a: 'armA' }),
@@ -505,7 +513,7 @@ function frostStalker(): Part[] {
   const PAW = 0x52687e, ICE = 0x86e8ff, ICE_HI = 0xc4f6ff, EYE = 0x56e4ff, NOSE = 0x1a222e;
   return [
     // Deep athletic arctic predator torso tapering to lean waist & haunches
-    B(0.50, 0.42, 0.52, 0, 0.63, 0.22, SNOW, { r: [0.06, 0, 0], t: PAT.streaks, a: 'breath' }),
+    B(0.50, 0.42, 0.52, 0, 0.63, 0.22, SNOW, { r: [0.06, 0, 0], t: PAT.streaks, a: 'breath', n: 'body' }),
     B(0.40, 0.32, 0.42, 0, 0.60, -0.16, FROST, { r: [-0.04, 0, 0], t: PAT.streaks, a: 'breath' }),
     B(0.46, 0.38, 0.34, 0, 0.61, -0.42, FROST, { r: [-0.10, 0, 0], t: PAT.streaks, a: 'breath' }),
     B(0.36, 0.12, 0.46, 0, 0.42, 0.18, RUFF, { r: [0.10, 0, 0], t: PAT.streaks, a: 'breath' }),
@@ -542,7 +550,7 @@ function frostStalker(): Part[] {
       B(0.026, 0.065, 0.026, 0, 0, 0, 0xf4faff, { o: [-0.068, -0.08, 0.35], par: 'head' }),
       B(0.024, 0.055, 0.024, 0, 0, 0, 0xe8f6ff, { o: [-0.06, 0.035, 0.24], par: 'jaw' }),
       B(0.088, 0.065, 0.03, 0, 0, 0, DARK, { o: [-0.11, 0.06, 0.165], r: [0, 0, -0.18], par: 'head' }),
-      B(0.078, 0.045, 0.04, 0, 0, 0, EYE, { o: [-0.11, 0.06, 0.175], r: [0, 0, -0.18], e: 1.05, par: 'head' }),
+      B(0.078, 0.045, 0.04, 0, 0, 0, EYE, { o: [-0.11, 0.06, 0.175], r: [0, 0, -0.18], e: 0.95, par: 'head' }),
       B(0.10, 0.04, 0.08, 0, 0, 0, SLATE, { o: [-0.11, 0.105, 0.165], r: [0.14, 0, -0.24], par: 'head' }),
       B(0.085, 0.19, 0.075, -0.12, 0.14, -0.04, SLATE, { o: [-0.02, 0.095, -0.02], r: [-0.26, 0.16, 0.24], a: 'earA', par: 'head', n: 'ear' }),
       B(0.045, 0.13, 0.03, 0, 0, 0, RUFF, { o: [-0.02, 0.085, 0.01], r: [-0.26, 0.16, 0.24], par: 'ear' }),
@@ -554,6 +562,7 @@ function frostStalker(): Part[] {
       B(0.025, 0.035, 0.06, 0, 0, 0, ICE_HI, { o: [-0.035, -0.222, 0.11], par: 'flk' }),
       B(0.025, 0.035, 0.06, 0, 0, 0, ICE_HI, { o: [0.035, -0.222, 0.11], par: 'flk' }),
       B(0.145, 0.26, 0.185, -0.19, 0.48, -0.40, FROST, { o: [0, -0.12, 0], t: PAT.streaks, a: 'legB', n: 'hl' }),
+      B(0.05, 0.11, 0.055, 0, 0, 0, ICE_HI, { o: [-0.075, -0.12, -0.05], r: [-0.40, 0, 0.42], t: PAT.crystal, e: 0.4, par: 'hl' }),
       B(0.095, 0.22, 0.11, 0, -0.24, 0, SLATE, { o: [0, -0.10, 0], a: 'shinB', par: 'hl', n: 'hlk' }),
       B(0.115, 0.06, 0.165, 0, 0, 0, PAW, { o: [0, -0.21, 0.03], par: 'hlk' }),
     ]),
@@ -605,7 +614,7 @@ function stonegnawer(): Part[] {
   const EYE = 0xff6828, MAW = 0xe05218, VENT = 0xff7a2e;
   return [
     // Heavy subterranean armored hull with glowing furnace seam under-core
-    B(0.62, 0.24, 0.84, 0, 0.28, -0.02, UNDER, { t: PAT.chitin }),
+    B(0.62, 0.24, 0.84, 0, 0.28, -0.02, UNDER, { t: PAT.chitin, n: 'body' }),
     B(0.68, 0.28, 0.38, 0, 0.34, 0.24, BODY, { t: PAT.chitin }),
     B(0.54, 0.24, 0.28, 0, 0.28, -0.44, dark(BODY, 0.86), { t: PAT.chitin }),
     // 4-tier vaulted overlapping stone-chitin dorsal carapace plates + serrated dorsal keel
@@ -629,10 +638,11 @@ function stonegnawer(): Part[] {
       B(0.04, 0.045, 0.20, -0.32, 0.44, 0.10, VENT, { e: 0.65 }),
       B(0.04, 0.04, 0.18, -0.29, 0.41, -0.20, VENT, { e: 0.6 }),
       B(0.065, 0.065, 0.16, -0.14, 0.30, -0.58, JOINT, { r: [-0.25, 0.24, 0] }),
-      // Brow horns, recessed furnace eyes, and serrated crushing pincer mandibles
+      // Brow horns, cheek flanges, recessed furnace eyes, and serrated crushing pincer mandibles
       B(0.06, 0.10, 0.06, 0, 0, 0, JOINT, { o: [-0.17, 0.14, 0.12], r: [0.35, -0.22, 0.42], par: 'head' }),
+      B(0.08, 0.12, 0.18, 0, 0, 0, PLATE, { o: [-0.22, 0.04, 0.06], r: [0.10, -0.26, 0.24], t: PAT.plate, par: 'head' }),
       B(0.088, 0.075, 0.04, 0, 0, 0, JOINT, { o: [-0.15, 0.05, 0.185], par: 'head' }),
-      B(0.075, 0.055, 0.05, 0, 0, 0, EYE, { o: [-0.15, 0.05, 0.195], e: 1.05, par: 'head' }),
+      B(0.075, 0.055, 0.05, 0, 0, 0, EYE, { o: [-0.15, 0.05, 0.195], e: 0.95, par: 'head' }),
       B(0.085, 0.095, 0.25, -0.14, -0.05, 0.16, JOINT, { o: [-0.06, 0, 0.13], r: [0, -0.36, 0], t: PAT.plate, a: 'mandA', par: 'head', n: 'md' }),
       B(0.065, 0.075, 0.16, 0, 0, 0, PLATE, { o: [0.02, 0, 0.25], r: [0, 0.74, 0], t: PAT.plate, par: 'md' }),
       B(0.04, 0.05, 0.06, 0, 0, 0, JOINT, { o: [0.00, 0, 0.16], r: [0, 0.95, 0], par: 'md' }),
@@ -686,7 +696,7 @@ function cragBat(): Part[] {
   const BONE = 0x1e1624, EAR_IN = 0x765064, EYE = 0xffca40, FANG = 0xf6f2ec, CLAW = 0xc8bcaa;
   return [
     // Compact furry bat torso with angled chest keel, neck ruff & webbed tail membrane
-    B(0.20, 0.22, 0.28, 0, 0.22, 0, FUR, { t: PAT.streaks, a: 'breath' }),
+    B(0.20, 0.22, 0.28, 0, 0.22, 0, FUR, { t: PAT.streaks, a: 'breath', n: 'body' }),
     B(0.16, 0.15, 0.14, 0, 0.21, 0.10, CHEST, { r: [0.16, 0, 0], t: PAT.streaks, a: 'breath' }),
     B(0.23, 0.10, 0.12, 0, 0.28, 0.10, CHEST, { r: [0.22, 0, 0], t: PAT.streaks }),
     B(0.18, 0.028, 0.15, 0, 0.16, -0.19, MEMB, { r: [-0.14, 0, 0], t: PAT.streaks }),
@@ -704,7 +714,7 @@ function cragBat(): Part[] {
       // Sharp fangs, scowling brow ridges, and glowing amber predator eyes
       B(0.022, 0.048, 0.022, 0, 0, 0, FANG, { o: [-0.032, -0.068, 0.122], par: 'head' }),
       B(0.065, 0.026, 0.05, 0, 0, 0, DARK, { o: [-0.058, 0.052, 0.092], r: [0, 0, -0.26], par: 'head' }),
-      B(0.045, 0.04, 0.035, 0, 0, 0, EYE, { o: [-0.055, 0.025, 0.094], e: 1.05, par: 'head' }),
+      B(0.045, 0.04, 0.035, 0, 0, 0, EYE, { o: [-0.055, 0.025, 0.094], e: 0.95, par: 'head' }),
       // Large notched radar ears with inner ear ridges
       B(0.078, 0.19, 0.048, -0.065, 0.08, -0.01, DARK, { o: [-0.032, 0.095, 0], r: [0.10, 0.16, 0.32], a: 'earA', par: 'head', n: 'ear' }),
       B(0.046, 0.13, 0.022, 0, 0, 0, EAR_IN, { o: [-0.032, 0.085, 0.018], r: [0.10, 0.16, 0.32], par: 'ear' }),
@@ -720,6 +730,7 @@ function cragBat(): Part[] {
       B(0.20, 0.022, 0.024, 0, 0, 0, BONE, { o: [-0.03, -0.005, -0.15], r: [0, -1.32, 0], par: 'wt' }),
       B(0.36, 0.02, 0.16, 0, 0, 0, MEMB, { o: [-0.19, -0.004, -0.09], r: [0, -0.15, 0], t: PAT.streaks, par: 'wt' }),
       B(0.24, 0.02, 0.15, 0, 0, 0, MEMB_D, { o: [-0.10, -0.004, -0.145], r: [0, -0.58, 0], t: PAT.streaks, par: 'wt' }),
+      B(0.14, 0.02, 0.09, 0, 0, 0, BONE, { o: [-0.36, 0.002, -0.08], r: [0, -0.26, 0], par: 'wt' }),
     ]),
   ];
 }
