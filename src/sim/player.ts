@@ -17,7 +17,7 @@ import type { Realm } from './realm';
 import { PlayerStats } from './stats';
 import { activeSetProc, evalBastionShock, evalCrucibleNova, evalDuelistBlink } from './setBonuses';
 import { gainResonance } from './ultimates';
-import { consumeSolarAegis, exportActiveSkills } from './activeSkills';
+import { applyAuroraShroudRetaliation, auroraShroudDamageMul, consumeSolarAegis, exportActiveSkills } from './activeSkills';
 import { exportAwakening } from './awakening';
 import type { Sim } from './sim';
 import { goHome, sendTp } from './travel';
@@ -218,7 +218,8 @@ export function hurtPlayer(sim: Sim, p: SimPlayer, dmg: number, fx: number, fz: 
   }
   const none = kind === 'fall' || kind === 'sun', half = kind === 'fire' || kind === 'loose';
   // docs/rpg/DESIGN.md 1.6: Brace and At the sitter cut the blow and its knock before armour
-  const took = st.damage(dmg * takenMul(sim, p), sim.rnd, none, (half ? 0.5 : 1) * looseDef(p));
+  const shroudMul = none ? 1 : auroraShroudDamageMul(p);
+  const took = st.damage(dmg * takenMul(sim, p) * shroudMul, sim.rnd, none, (half ? 0.5 : 1) * looseDef(p));
   knock *= knockMul(sim, p);
   if (took === 0) return 0;
   if (took < 0) { sim.realms[p.dim].floater(b.x, b.y + 2, b.z, tx('hud:dodged'), '#9ad0ff', false); return 0; }
@@ -230,6 +231,7 @@ export function hurtPlayer(sim: Sim, p: SimPlayer, dmg: number, fx: number, fz: 
   if (knock > 0) p.speedBudget = Math.max(p.speedBudget, Math.min(p.speedBudget + 2, speedCap(st, flightAllowed(p)) + 2));
   sim.sink.send(p.slot, { t: 'hurt', dmg: took, fx, fz, knock, cause, k: harmIndex(kind) });
   if (from && st.d.thorns > 0) sim.realms[p.dim].mobs.hurt(from, took * st.d.thorns + 1, fx - b.x, fz - b.z, 2, false, p, null, 'edge');
+  if (from && !none) applyAuroraShroudRetaliation(sim, p, from ?? undefined);
   // Armor Set Active Proc: Melee Plate Bastion Counter-Shock on taking a hostile blow
   if (from && !st.dead && sim.tick >= p.setProcCdTick) {
     const sp = activeSetProc(st.sets);

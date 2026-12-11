@@ -19,6 +19,7 @@ import { standingCheat } from './standing';
 import { startMoonsword } from './moonsword';
 import { startTempestBoss } from './tempestBoss';
 import { startSolarBoss, triggerSolarCutscene } from './solarBoss';
+import { startFrostBoss, triggerFrostCutscene } from './frostBoss';
 import { startStarfall } from './starfall';
 import { ULT_MAX } from './ultimates';
 import { CONCERTO_MAX, setConcerto } from './synergy';
@@ -100,6 +101,7 @@ export function cheat(sim: Sim, p: SimPlayer, cmd: string): string {
         mounts: [['ash_hound_whistle', 1], ['cloud_strider_bridle', 1], ['astral_hoverboard', 1], ['starfall_blade', 1], ['comet_bow', 1], ['star_shard', 12], ['prism_arrow', 99]],
         echoes: [['wisp_lantern_echo', 1], ['spore_sprite_echo', 1], ['storm_owl_echo', 1], ['prism_seraph_echo', 1], ['cleft_moon_echo', 1], ['zipline_post', 8]],
         weapons: [['eclipse_cleaver', 1], ['tempest_halberd', 1], ['veil_odachi', 1], ['seam_reaper', 1], ['eclipse_fangs', 1], ['astral_codex', 1], ['prism_raillance', 1], ['solstice_lance', 1], ['ashen_katana', 1], ['hollow_scythe', 1], ['thorn_fangs', 1], ['spore_grimoire', 1]],
+        bossweapons: [['glacial_halberd', 1], ['crucible_maul', 1], ['vajra_stormspear', 1], ['seraph_prismbow', 1], ['abyssal_twinblades', 1], ['arbiter_greatsword', 1]],
         armor: [['skydancer_0', 1], ['skydancer_1', 1], ['skydancer_2', 1], ['stormcaller_0', 1], ['stormcaller_1', 1], ['stormcaller_2', 1], ['duelist_0', 1], ['duelist_1', 1], ['duelist_2', 1], ['crucible_0', 1], ['crucible_1', 1], ['crucible_2', 1]],
         skills: [['scroll_root_snare', 1], ['scroll_sand_step', 1], ['scroll_spore_nova', 1], ['scroll_prism_clone', 1], ['scroll_tempest_spear', 1], ['scroll_astral_well', 1], ['scroll_lunar_rift', 1], ['scroll_solar_aegis', 1], ['scroll_gale_vault', 1], ['scroll_shadow_swap', 1], ['scroll_prism_beam', 1], ['scroll_sky_breaker', 1], ['scroll_star_chorus', 1], ['scroll_eclipse_domain', 1]],
       };
@@ -160,6 +162,30 @@ export function cheat(sim: Sim, p: SimPlayer, cmd: string): string {
       }
       sim.solar = triggerSolarCutscene(sim, p);
       return 'solar ' + (!!sim.solar);
+    }
+    case 'frostboss': {
+      if (!sim.frostBoss) sim.frostBoss = startFrostBoss(sim, p, Math.floor(b.x), Math.floor(b.y), Math.floor(b.z));
+      return 'frostboss ' + (!!sim.frostBoss);
+    }
+    case 'frostcutscene': {
+      const off = a[1] === 'off' || a[1] === 'end';
+      if (off) {
+        sim.sink.emit({ dim: p.dim }, ['dm', 0, b.x, b.y + 1, b.z, b.yaw, 0]);
+        return 'frost ' + false;
+      }
+      sim.frostBoss = triggerFrostCutscene(sim, p, sim.frostBoss);
+      return 'frost ' + (!!sim.frostBoss);
+    }
+    case 'domain': {
+      const off = a[1] === 'off' || a[1] === 'end' || a[1] === '0';
+      if (off) {
+        sim.sink.emit({ dim: p.dim }, ['dm', 0, b.x, b.y + 1, b.z, b.yaw, 0]);
+        return 'domain ' + false;
+      }
+      const id = num(a[1], 1, 4, true) ?? 1;
+      const dur = num(a[2], 6, 300) ?? 45;
+      sim.sink.emit({ dim: p.dim }, ['dm', id, b.x, b.y + 1, b.z, b.yaw, dur]);
+      return 'domain ' + id;
     }
     case 'landmark': {
       const kind = a[1] as LandmarkKind | undefined;

@@ -370,6 +370,10 @@ test('Defeating Sūrya-Kund dissolves Solar Crucible domain, hides sol view, and
     assert.ok(fx.some((e) => e[0] === 's' && e[1] === 'levelup'), 'played victory levelup sound');
 
     const activeDrops = realm.drops.list.filter((d) => d.active);
+    assert.ok(
+      activeDrops.some((d) => d.it.k === 'crucible_maul'),
+      'dropped guaranteed crucible_maul signature weapon',
+    );
     const gearDrop = activeDrops.find((d) => d.it.k === 'crucible_1' || d.it.k === 'solstice_lance');
     if (ITEMS.has('crucible_1') || ITEMS.has('solstice_lance')) {
       assert.ok(gearDrop, 'dropped guaranteed crucible_1 or solstice_lance');

@@ -145,6 +145,8 @@ export const WEAPON_ELEMENTS: Readonly<Record<string, ElementKind>> = {
   cairn_bow: 'ember',
   cairn_staff: 'ember',
   cairn_totem: 'ember',
+  crucible_maul: 'ember',
+  arbiter_greatsword: 'ember',
 
   // Storm — skyrift, gale, lightning, and wild-wind armaments
   tempest_arc_focus: 'storm',
@@ -156,6 +158,8 @@ export const WEAPON_ELEMENTS: Readonly<Record<string, ElementKind>> = {
   thorn_fangs: 'storm',
   splitter_glaive: 'storm',
   long_pike: 'storm',
+  vajra_stormspear: 'storm',
+  seraph_prismbow: 'storm',
 
   // Rift — eclipse, void, seam, lunar, and umbral armaments
   eclipse_cleaver: 'rift',
@@ -167,6 +171,7 @@ export const WEAPON_ELEMENTS: Readonly<Record<string, ElementKind>> = {
   world_breaker: 'rift',
   lunar_longbow: 'rift',
   sovereign_lash: 'rift',
+  abyssal_twinblades: 'rift',
 
   // Frost — prism, crystal, hollow, astral, starfall, and lumen armaments
   hollow_scythe: 'frost',
@@ -180,6 +185,7 @@ export const WEAPON_ELEMENTS: Readonly<Record<string, ElementKind>> = {
   prism_crossbow: 'frost',
   prism_star_focus: 'frost',
   prism_lash: 'frost',
+  glacial_halberd: 'frost',
 };
 
 const PREFIX_ELEMENTS: readonly (readonly [string, ElementKind])[] = [
@@ -220,39 +226,51 @@ export function elementOfWeapon(itemKey: string): ElementKind | null {
   return null;
 }
 
-/** Explicit elemental mapping for all 24 discoverable Active Skills (6 per element). */
+/** Explicit elemental mapping for all 36 discoverable Active Skills (9 per element). */
 export const SKILL_ELEMENTS: Readonly<Record<ActiveSkillKey, ElementKind>> = {
-  // Ember (6)
+  // Ember (9)
   solar_aegis: 'ember',
   ember_brand: 'ember',
   sand_step: 'ember',
   quicksand_sink: 'ember',
   stone_bulwark: 'ember',
   iron_meteor: 'ember',
+  volcanic_spire: 'ember',
+  crimson_blossom: 'ember',
+  solar_pillar: 'ember',
 
-  // Storm (6)
+  // Storm (9)
   tempest_spear: 'storm',
   gale_vault: 'storm',
   sky_breaker: 'storm',
   root_snare: 'storm',
   briar_whip: 'storm',
   bog_miasma: 'storm',
+  thunder_step: 'storm',
+  jade_tempest: 'storm',
+  comet_barrage: 'storm',
 
-  // Rift (6)
+  // Rift (9)
   lunar_rift: 'rift',
   astral_well: 'rift',
   shadow_swap: 'rift',
   gloom_chains: 'rift',
   eclipse_domain: 'rift',
   moth_swarm: 'rift',
+  gravity_well: 'rift',
+  void_rift_cut: 'rift',
+  abyssal_crown: 'rift',
 
-  // Frost (6)
+  // Frost (9)
   frost_ring: 'frost',
   tidal_surge: 'frost',
   prism_clone: 'frost',
   prism_beam: 'frost',
   spore_nova: 'frost',
   star_chorus: 'frost',
+  glacial_lance: 'frost',
+  aurora_shroud: 'frost',
+  mirror_aegis: 'frost',
 };
 
 /** Map any discoverable Active Skill key to its elemental affinity, or `null` if unknown. */

@@ -47,6 +47,18 @@ export type ArtCategory =
   | 'sky_breaker'
   | 'star_chorus'
   | 'eclipse_domain'
+  | 'glacial_lance'
+  | 'aurora_shroud'
+  | 'volcanic_spire'
+  | 'thunder_step'
+  | 'gravity_well'
+  | 'crimson_blossom'
+  | 'jade_tempest'
+  | 'mirror_aegis'
+  | 'solar_pillar'
+  | 'void_rift_cut'
+  | 'comet_barrage'
+  | 'abyssal_crown'
   | 'fallback';
 
 export type ArtSource = 'heavy' | 'skill' | 'reaction' | 'intro';
@@ -83,8 +95,9 @@ export function resolveArtCategory(rawKey: string): ArtCategory {
       return 'tempest';
     case 'constellation':
     case 'arrow_rain':
-    case 'comet_barrage':
       return 'constellation';
+    case 'comet_barrage':
+      return 'comet_barrage';
     case 'crescent_sunder':
       return 'sunder';
     case 'tectonic_shatter':
@@ -153,6 +166,29 @@ export function resolveArtCategory(rawKey: string): ArtCategory {
       return 'star_chorus';
     case 'eclipse_domain':
       return 'eclipse_domain';
+    // 12 Tier 2-6 Discoverable Active Skills (25-36)
+    case 'glacial_lance':
+      return 'glacial_lance';
+    case 'aurora_shroud':
+      return 'aurora_shroud';
+    case 'volcanic_spire':
+      return 'volcanic_spire';
+    case 'thunder_step':
+      return 'thunder_step';
+    case 'gravity_well':
+      return 'gravity_well';
+    case 'crimson_blossom':
+      return 'crimson_blossom';
+    case 'jade_tempest':
+      return 'jade_tempest';
+    case 'mirror_aegis':
+      return 'mirror_aegis';
+    case 'solar_pillar':
+      return 'solar_pillar';
+    case 'void_rift_cut':
+      return 'void_rift_cut';
+    case 'abyssal_crown':
+      return 'abyssal_crown';
     default:
       return 'fallback';
   }
@@ -2279,6 +2315,42 @@ export class ArtVfxView {
         break;
       case 'eclipse_domain':
         ({ dur, tick } = this.buildEclipseDomainEffect(root, mats, sc, cr, cg, cb));
+        break;
+      case 'glacial_lance':
+        ({ dur, tick } = this.buildGlacialLanceEffect(root, mats, dir, rawDirLen, sc, cr, cg, cb));
+        break;
+      case 'aurora_shroud':
+        ({ dur, tick } = this.buildAuroraShroudEffect(root, mats, sc, cr, cg, cb));
+        break;
+      case 'volcanic_spire':
+        ({ dur, tick } = this.buildVolcanicSpireEffect(root, mats, yaw, sc, cr, cg, cb));
+        break;
+      case 'thunder_step':
+        ({ dur, tick } = this.buildThunderStepEffect(root, mats, dir, rawDirLen, sc, cr, cg, cb));
+        break;
+      case 'gravity_well':
+        ({ dur, tick } = this.buildGravityWellVortexEffect(root, mats, sc, cr, cg, cb));
+        break;
+      case 'crimson_blossom':
+        ({ dur, tick } = this.buildCrimsonBlossomEffect(root, mats, sc, cr, cg, cb));
+        break;
+      case 'jade_tempest':
+        ({ dur, tick } = this.buildJadeTempestEffect(root, mats, yaw, sc, cr, cg, cb));
+        break;
+      case 'mirror_aegis':
+        ({ dur, tick } = this.buildMirrorAegisEffect(root, mats, sc, cr, cg, cb));
+        break;
+      case 'solar_pillar':
+        ({ dur, tick } = this.buildSolarPillarEffect(root, mats, sc, cr, cg, cb));
+        break;
+      case 'void_rift_cut':
+        ({ dur, tick } = this.buildVoidRiftCutEffect(root, mats, yaw, sc, cr, cg, cb));
+        break;
+      case 'comet_barrage':
+        ({ dur, tick } = this.buildCometBarrageEffect(root, mats, yaw, sc, cr, cg, cb));
+        break;
+      case 'abyssal_crown':
+        ({ dur, tick } = this.buildAbyssalCrownEffect(root, mats, sc, cr, cg, cb));
         break;
       default:
         ({ dur, tick } = this.buildFallbackEffect(root, mats, yaw, sc, cr, cg, cb));
@@ -5780,6 +5852,1243 @@ export class ArtVfxView {
           this.setOpacity(sl.outerMat, sFade * 0.96);
           this.setOpacity(sl.coreMat, sFade);
         }
+      },
+    };
+  }
+
+  // ============================================================================
+  // 10Q. Glacial Lance (`glacial_lance`) — 20-Block Cryo Lance + 4.5-Block Permafrost Shatter
+  // ============================================================================
+  private buildGlacialLanceEffect(
+    root: THREE.Group,
+    mats: THREE.Material[],
+    dir: THREE.Vector3,
+    rawDirLen: number,
+    sc: number,
+    cr: number,
+    cg: number,
+    cb: number,
+  ): { dur: number; tick: (age: number, dt: number, u: number) => void } {
+    const dur = 1.35;
+    const shatterAt = 0.22;
+    const lanceDist = rawDirLen > 1.5 ? clamp(rawDirLen, 4, 20) * sc : 20 * sc;
+
+    const frostCyan = this.rgb(lerp(cr, 0.42, 0.55), lerp(cg, 0.92, 0.55), lerp(cb, 1.0, 0.55));
+    const iceWhite = this.rgb(0.84, 0.96, 1.0);
+    const frostInk = this.darkCore(0.14, 0.42, 0.65);
+
+    const coreMat = this.trackBeam(mats, iceWhite, frostCyan, { additive: true });
+    const sheathMat = this.trackBeam(mats, frostCyan, this.darkBody(0.12, 0.36, 0.62, 0.28));
+    const crystalMat = this.trackCrystal(mats, this.darkBody(0.14, 0.34, 0.58, 0.28), frostCyan);
+    const ringMat = this.trackSlash(mats, frostCyan, frostInk, { wrap: true });
+    const runeMat = this.trackRune(mats, frostCyan, frostInk, { style: 1 });
+
+    // Oriented lance group pointing along dir
+    const lanceGroup = new THREE.Group();
+    lanceGroup.name = 'glacialLanceGroup';
+    this.setQuatFromNegZ(this.tmpQuat, dir);
+    lanceGroup.quaternion.copy(this.tmpQuat);
+
+    const coreBeam = new THREE.Mesh(this.geos.beamCylZ, coreMat);
+    coreBeam.name = 'glacialLanceCore';
+    const sheathBeam = new THREE.Mesh(this.geos.prismCylZ, sheathMat);
+    sheathBeam.name = 'glacialLanceSheath';
+    const spearTip = new THREE.Mesh(this.geos.lanceConeZ, crystalMat);
+    spearTip.name = 'glacialLanceTip';
+    lanceGroup.add(coreBeam, sheathBeam, spearTip);
+
+    const fins: THREE.Mesh[] = [];
+    for (let k = 0; k < 4; k++) {
+      const fin = new THREE.Mesh(this.geos.spire, crystalMat);
+      fin.name = `glacialIceFin${k}`;
+      const a = (k * Math.PI) / 2;
+      fin.position.set(Math.cos(a) * 0.45 * sc, Math.sin(a) * 0.45 * sc, -1.2 * sc);
+      fin.rotation.set(Math.PI * 0.38, 0, a - Math.PI * 0.5);
+      lanceGroup.add(fin);
+      fins.push(fin);
+    }
+    root.add(lanceGroup);
+
+    // 4.5-block permafrost shatter ring at impact point
+    const shatterGroup = new THREE.Group();
+    shatterGroup.name = 'glacialPermafrostGroup';
+    shatterGroup.position.set(dir.x * lanceDist, dir.y * lanceDist, dir.z * lanceDist);
+    shatterGroup.visible = false;
+
+    const permafrostFloor = new THREE.Mesh(this.geos.unitDisc, runeMat);
+    permafrostFloor.name = 'glacialPermafrostRing';
+    permafrostFloor.rotation.x = -Math.PI * 0.5;
+    permafrostFloor.position.y = 0.1 * sc;
+
+    const shockTorus = new THREE.Mesh(this.geos.thickTorus, ringMat);
+    shockTorus.name = 'glacialShockTorus';
+    shockTorus.rotation.x = Math.PI * 0.5;
+    shockTorus.position.y = 0.25 * sc;
+    shatterGroup.add(permafrostFloor, shockTorus);
+
+    const icicles: THREE.Mesh[] = [];
+    for (let k = 0; k < 8; k++) {
+      const ic = new THREE.Mesh(this.geos.spire, crystalMat);
+      ic.name = `glacialIcicle${k}`;
+      const ang = (k / 8) * Math.PI * 2;
+      ic.position.set(Math.cos(ang) * 4.2 * sc, 0, Math.sin(ang) * 4.2 * sc);
+      ic.rotation.set(Math.sin(ang) * 0.24, -ang, -Math.cos(ang) * 0.24);
+      shatterGroup.add(ic);
+      icicles.push(ic);
+    }
+    root.add(shatterGroup);
+
+    return {
+      dur,
+      tick: (age, dt, u) => {
+        const stretchU = clamp(age / shatterAt, 0, 1);
+        const curLen = lanceDist * (1 - Math.exp(-stretchU * 6.5));
+        const lanceFade = age < shatterAt ? 1.0 : Math.pow(1 - clamp((age - shatterAt) / (dur - shatterAt), 0, 1), 1.7);
+
+        const coreR = sc * lerp(0.24, 0.05, u);
+        const sheathR = sc * lerp(0.62, 0.14, u);
+        coreBeam.scale.set(coreR, coreR, Math.max(0.5, curLen));
+        sheathBeam.scale.set(sheathR, sheathR, Math.max(0.5, curLen));
+        sheathBeam.rotation.z += dt * 9.0;
+        spearTip.position.set(0, 0, -Math.max(0.5, curLen - 1.4 * sc));
+        spearTip.scale.set(sc * 0.72, sc * 0.72, sc * 2.4);
+        spearTip.visible = age < shatterAt + 0.25;
+
+        for (let k = 0; k < fins.length; k++) {
+          fins[k].scale.setScalar(sc * 0.45 * lanceFade);
+        }
+
+        if (age >= shatterAt) {
+          const su = clamp((age - shatterAt) / (dur - shatterAt), 0, 1);
+          const pop = 1 - Math.exp(-su * 9.0);
+          const sFade = smoothstep(0, 0.06, su) * Math.pow(1 - su, 1.45);
+          shatterGroup.visible = true;
+
+          const r = 4.5 * sc * pop;
+          permafrostFloor.scale.setScalar(r);
+          permafrostFloor.rotation.z += dt * 1.4;
+          shockTorus.scale.set(r, r, r * 0.35);
+          shockTorus.rotation.z -= dt * 3.8;
+
+          for (let k = 0; k < icicles.length; k++) {
+            const ang = (k / icicles.length) * Math.PI * 2;
+            const ir = lerp(1.0, 4.3, pop) * sc;
+            icicles[k].position.set(Math.cos(ang) * ir, 0, Math.sin(ang) * ir);
+            icicles[k].scale.set(sc * 0.85, sc * lerp(0.1, 1.25, pop) * (1 - su * 0.35), sc * 0.85);
+          }
+
+          ringMat.uniforms.uProgress.value = su;
+          runeMat.uniforms.uProgress.value = su;
+          this.setOpacity(ringMat, sFade * 0.94);
+          this.setOpacity(runeMat, sFade * 0.92);
+          this.setOpacity(crystalMat, sFade * 0.98);
+        } else {
+          shatterGroup.visible = false;
+          this.setOpacity(crystalMat, 0.98);
+        }
+
+        this.setOpacity(coreMat, lanceFade * 0.88);
+        this.setOpacity(sheathMat, lanceFade * 0.92);
+      },
+    };
+  }
+
+  // ============================================================================
+  // 10R. Aurora Shroud (`aurora_shroud`) — 4.0s Glacial-Aurora Veil + Crystal Frost Thorns
+  // ============================================================================
+  private buildAuroraShroudEffect(
+    root: THREE.Group,
+    mats: THREE.Material[],
+    sc: number,
+    cr: number,
+    cg: number,
+    cb: number,
+  ): { dur: number; tick: (age: number, dt: number, u: number) => void } {
+    const dur = 4.0;
+
+    const auroraMint = this.rgb(lerp(cr, 0.35, 0.55), lerp(cg, 0.96, 0.55), lerp(cb, 0.88, 0.55));
+    const auroraViolet = this.rgb(0.46, 0.62, 1.0);
+    const glacialInk = this.darkCore(0.08, 0.32, 0.42);
+
+    const domeMat = this.trackBeam(mats, auroraMint, this.darkBody(0.08, 0.34, 0.48, 0.22), { shellMode: true });
+    const ribbonMatA = this.trackSlash(mats, auroraMint, glacialInk);
+    const ribbonMatB = this.trackSlash(mats, auroraViolet, glacialInk);
+    const crownMat = this.trackSlash(mats, auroraMint, glacialInk, { wrap: true });
+    const runeMat = this.trackRune(mats, auroraMint, glacialInk, { style: 1 });
+    const thornMat = this.trackCrystal(mats, this.darkBody(0.1, 0.32, 0.48, 0.26), auroraMint);
+
+    const veilDome = new THREE.Mesh(this.geos.unitDome, domeMat);
+    veilDome.name = 'auroraVeilDome';
+    veilDome.position.y = 0.08 * sc;
+
+    const ribbon0 = new THREE.Mesh(this.geos.windSpiral, ribbonMatA);
+    ribbon0.name = 'auroraRibbon0';
+    const ribbon1 = new THREE.Mesh(this.geos.windSpiral, ribbonMatB);
+    ribbon1.name = 'auroraRibbon1';
+    ribbon1.rotation.y = Math.PI;
+
+    const crownRing = new THREE.Mesh(this.geos.flameRing, crownMat);
+    crownRing.name = 'auroraCrownRing';
+    crownRing.position.y = 0.16 * sc;
+
+    const floorSeal = new THREE.Mesh(this.geos.unitDisc, runeMat);
+    floorSeal.name = 'auroraFloorSeal';
+    floorSeal.rotation.x = -Math.PI * 0.5;
+    floorSeal.position.y = 0.1 * sc;
+
+    root.add(veilDome, ribbon0, ribbon1, crownRing, floorSeal);
+
+    const thorns: THREE.Mesh[] = [];
+    for (let k = 0; k < 6; k++) {
+      const th = new THREE.Mesh(this.geos.octaShard, thornMat);
+      th.name = `auroraThorn${k}`;
+      root.add(th);
+      thorns.push(th);
+    }
+
+    return {
+      dur,
+      tick: (age, dt, u) => {
+        const inA = smoothstep(0, 0.07, u);
+        const outA = 1 - smoothstep(0.88, 1.0, u);
+        const alpha = inA * outA;
+        const pulse = 1 + 0.05 * Math.sin(age * 6.0);
+
+        const domeR = 2.4 * sc * inA * pulse;
+        veilDome.scale.set(domeR, 2.7 * sc * inA, domeR);
+        veilDome.rotation.y += dt * 0.9;
+
+        ribbon0.rotation.y += dt * 2.4;
+        ribbon1.rotation.y -= dt * 2.1;
+        ribbon0.scale.set(sc * 1.15 * inA, sc * 0.72 * inA, sc * 1.15 * inA);
+        ribbon1.scale.set(sc * 0.95 * inA, sc * 0.8 * inA, sc * 0.95 * inA);
+
+        crownRing.scale.set(sc * 1.05 * inA, sc * 1.15 * inA, sc * 1.05 * inA);
+        crownRing.rotation.y -= dt * 1.3;
+
+        floorSeal.scale.setScalar(3.4 * sc * inA);
+        floorSeal.rotation.z += dt * 0.85;
+
+        for (let k = 0; k < thorns.length; k++) {
+          const ang = age * 2.2 + (k / thorns.length) * Math.PI * 2;
+          const r = 2.25 * sc * inA;
+          const y = (1.1 + Math.sin(age * 3.8 + k * 1.1) * 0.35) * sc;
+          thorns[k].position.set(Math.cos(ang) * r, y, Math.sin(ang) * r);
+          thorns[k].rotation.set(0.3, -ang + Math.PI * 0.5, age * 4.5 + k);
+          thorns[k].scale.set(sc * 0.9, sc * 1.65, sc * 0.7);
+        }
+
+        const erodeU = smoothstep(0.84, 1.0, u);
+        ribbonMatA.uniforms.uProgress.value = erodeU;
+        ribbonMatB.uniforms.uProgress.value = erodeU;
+        crownMat.uniforms.uProgress.value = erodeU;
+        this.setOpacity(domeMat, alpha * 0.52);
+        this.setOpacity(ribbonMatA, alpha * 0.88);
+        this.setOpacity(ribbonMatB, alpha * 0.82);
+        this.setOpacity(crownMat, alpha * 0.78);
+        this.setOpacity(runeMat, alpha * 0.9);
+        this.setOpacity(thornMat, alpha * 0.98);
+      },
+    };
+  }
+
+  // ============================================================================
+  // 10S. Volcanic Spire (`volcanic_spire`) — 3 Staggered Erupting Basalt-Magma Spires
+  // ============================================================================
+  private buildVolcanicSpireEffect(
+    root: THREE.Group,
+    mats: THREE.Material[],
+    yaw: number,
+    sc: number,
+    cr: number,
+    cg: number,
+    cb: number,
+  ): { dur: number; tick: (age: number, dt: number, u: number) => void } {
+    const dur = 1.65;
+    root.rotation.y = yaw;
+
+    const magmaRim = this.rgb(lerp(cr, 1.0, 0.6), lerp(cg, 0.36, 0.6), lerp(cb, 0.12, 0.6));
+    const emberGold = this.rgb(1.0, 0.72, 0.22);
+    const basaltBase = this.darkBody(0.24, 0.1, 0.08, 0.16);
+    const volcanicInk = this.darkCore(0.35, 0.08, 0.03);
+
+    const spireMat = this.trackCrystal(mats, basaltBase, magmaRim);
+    const ventMat = this.trackBeam(mats, emberGold, magmaRim);
+    const ringMat = this.trackSlash(mats, magmaRim, volcanicInk, { wrap: true });
+    const runeMat = this.trackRune(mats, magmaRim, volcanicInk, { style: 2 });
+
+    interface SpireNode {
+      group: THREE.Group;
+      mainSpire: THREE.Mesh;
+      subSpires: THREE.Mesh[];
+      vent: THREE.Mesh;
+      ring: THREE.Mesh;
+      rune: THREE.Mesh;
+      startT: number;
+    }
+
+    const nodes: SpireNode[] = [];
+    const dists = [3.5, 7.5, 11.5];
+    const startTimes = [0.0, 0.22, 0.44];
+
+    for (let s = 0; s < 3; s++) {
+      const g = new THREE.Group();
+      g.name = `volcanicSpire${s}`;
+      g.position.set(0, 0, -dists[s] * sc);
+      g.visible = false;
+
+      const mainSpire = new THREE.Mesh(this.geos.spire, spireMat);
+      mainSpire.name = `volcanicBasaltMain${s}`;
+      g.add(mainSpire);
+
+      const subSpires: THREE.Mesh[] = [];
+      for (let k = 0; k < 3; k++) {
+        const sub = new THREE.Mesh(this.geos.spire, spireMat);
+        const a = (k / 3) * Math.PI * 2 + s * 0.7;
+        sub.position.set(Math.cos(a) * 0.9 * sc, 0, Math.sin(a) * 0.9 * sc);
+        sub.rotation.set(Math.sin(a) * 0.36, -a, -Math.cos(a) * 0.36);
+        g.add(sub);
+        subSpires.push(sub);
+      }
+
+      const vent = new THREE.Mesh(this.geos.lanceConeZ, ventMat);
+      vent.rotation.x = Math.PI * 0.5;
+      vent.position.y = 0.2 * sc;
+      g.add(vent);
+
+      const ring = new THREE.Mesh(this.geos.thickTorus, ringMat);
+      ring.rotation.x = Math.PI * 0.5;
+      ring.position.y = 0.22 * sc;
+      g.add(ring);
+
+      const rune = new THREE.Mesh(this.geos.unitDisc, runeMat);
+      rune.rotation.x = -Math.PI * 0.5;
+      rune.position.y = 0.1 * sc;
+      g.add(rune);
+
+      root.add(g);
+      nodes.push({ group: g, mainSpire, subSpires, vent, ring, rune, startT: startTimes[s] });
+    }
+
+    return {
+      dur,
+      tick: (age, dt, u) => {
+        const globalFade = 1 - smoothstep(0.76, 1.0, u);
+        for (let s = 0; s < nodes.length; s++) {
+          const n = nodes[s];
+          const localAge = age - n.startT;
+          if (localAge < 0) {
+            n.group.visible = false;
+            continue;
+          }
+          n.group.visible = true;
+          const lu = clamp(localAge / (dur - n.startT), 0, 1);
+          const erupt = 1 - Math.exp(-localAge * 14.0);
+          const sink = smoothstep(0.72, 1.0, lu);
+          const hMul = lerp(0.05, 1.45 + s * 0.14, erupt) * (1 - sink * 0.65);
+
+          n.mainSpire.scale.set(sc * 1.45, sc * hMul, sc * 1.45);
+          for (let k = 0; k < n.subSpires.length; k++) {
+            n.subSpires[k].scale.set(sc * 0.85, sc * hMul * 0.68, sc * 0.85);
+          }
+          n.vent.scale.set(sc * lerp(1.1, 0.25, lu), sc * lerp(1.1, 0.25, lu), sc * lerp(5.2, 1.2, lu) * erupt);
+          const r = sc * lerp(0.6, 3.3, 1 - Math.exp(-localAge * 7.5));
+          n.ring.scale.set(r, r, r * 0.34);
+          n.ring.rotation.z += dt * 3.2;
+          n.rune.scale.setScalar(r * 1.05);
+        }
+
+        this.setOpacity(spireMat, globalFade * 0.98);
+        this.setOpacity(ventMat, globalFade * 0.88);
+        this.setOpacity(ringMat, globalFade * 0.92);
+        this.setOpacity(runeMat, globalFade * 0.9);
+      },
+    };
+  }
+
+  // ============================================================================
+  // 10T. Thunder Step (`thunder_step`) — 11-Block Electric Blink + Chain-Lightning Arc
+  // ============================================================================
+  private buildThunderStepEffect(
+    root: THREE.Group,
+    mats: THREE.Material[],
+    dir: THREE.Vector3,
+    rawDirLen: number,
+    sc: number,
+    cr: number,
+    cg: number,
+    cb: number,
+  ): { dur: number; tick: (age: number, dt: number, u: number) => void } {
+    const dur = 1.1;
+    const span = rawDirLen > 1.5 ? clamp(rawDirLen, 4, 14) * sc : 11 * sc;
+
+    const stormBlue = this.rgb(lerp(cr, 0.32, 0.55), lerp(cg, 0.86, 0.55), lerp(cb, 1.0, 0.55));
+    const arcGold = this.rgb(0.95, 0.92, 0.45);
+    const stormInk = this.darkCore(0.08, 0.26, 0.52);
+
+    const coreMat = this.trackBeam(mats, arcGold, stormBlue, { additive: true });
+    const sheathMat = this.trackBeam(mats, stormBlue, this.darkBody(0.1, 0.28, 0.55, 0.28));
+    const arcMat = this.trackSlash(mats, stormBlue, stormInk);
+    const ringMat = this.trackSlash(mats, arcGold, stormInk, { wrap: true });
+    const runeMat = this.trackRune(mats, stormBlue, stormInk, { style: 2 });
+
+    // Origin & destination discharge portals
+    const originPortal = new THREE.Group();
+    originPortal.name = 'thunderOriginPortal';
+    const origRune = new THREE.Mesh(this.geos.unitDisc, runeMat);
+    origRune.rotation.x = -Math.PI * 0.5;
+    origRune.position.y = 0.12 * sc;
+    const origRing = new THREE.Mesh(this.geos.hexTorus, ringMat);
+    origRing.rotation.x = Math.PI * 0.5;
+    origRing.position.y = 0.22 * sc;
+    originPortal.add(origRune, origRing);
+    root.add(originPortal);
+
+    const destPortal = new THREE.Group();
+    destPortal.name = 'thunderDestPortal';
+    destPortal.position.set(dir.x * span, dir.y * span, dir.z * span);
+    const destRune = new THREE.Mesh(this.geos.unitDisc, runeMat);
+    destRune.rotation.x = -Math.PI * 0.5;
+    destRune.position.y = 0.12 * sc;
+    const destRing = new THREE.Mesh(this.geos.thickTorus, ringMat);
+    destRing.rotation.x = Math.PI * 0.5;
+    destRing.position.y = 0.26 * sc;
+    destPortal.add(destRune, destRing);
+    root.add(destPortal);
+
+    // Chain-lightning bridge along dir
+    const bridge = new THREE.Group();
+    bridge.name = 'thunderChainBridge';
+    bridge.position.y = 1.0 * sc;
+    this.setQuatFromNegZ(this.tmpQuat, dir);
+    bridge.quaternion.copy(this.tmpQuat);
+
+    const chainCore = new THREE.Mesh(this.geos.beamCylZ, coreMat);
+    chainCore.name = 'thunderChainCore';
+    const chainSheath = new THREE.Mesh(this.geos.beamCylZ, sheathMat);
+    chainSheath.name = 'thunderChainSheath';
+    const chainBolt = new THREE.Mesh(this.geos.lightningBolt, arcMat);
+    chainBolt.name = 'thunderChainBolt';
+    chainBolt.rotation.x = -Math.PI * 0.5;
+    bridge.add(chainCore, chainSheath, chainBolt);
+
+    const crossArcs: THREE.Mesh[] = [];
+    for (let k = 0; k < 3; k++) {
+      const sl = new THREE.Mesh(this.geos.slashOuter, arcMat);
+      sl.name = `thunderArc${k}`;
+      sl.position.set(0, 0, -span * (0.22 + k * 0.28));
+      sl.rotation.set(0.15, (k % 2 === 0 ? 1 : -1) * 0.45, (k % 2 === 0 ? 1 : -1) * 0.65);
+      bridge.add(sl);
+      crossArcs.push(sl);
+    }
+    root.add(bridge);
+
+    return {
+      dur,
+      tick: (age, dt, u) => {
+        const ease = 1 - Math.exp(-u * 10.0);
+        const fade = smoothstep(0, 0.04, u) * Math.pow(1 - u, 1.6);
+        const flicker = 0.78 + 0.22 * Math.abs(Math.sin(age * 74));
+
+        const rOrig = sc * lerp(0.5, 2.8, ease);
+        const rDest = sc * lerp(0.6, 3.8, ease);
+        origRune.scale.setScalar(rOrig);
+        origRing.scale.set(rOrig, rOrig, rOrig * 0.35);
+        origRing.rotation.z += dt * 5.0;
+        destRune.scale.setScalar(rDest);
+        destRing.scale.set(rDest, rDest, rDest * 0.35);
+        destRing.rotation.z -= dt * 6.0;
+
+        const coreR = sc * lerp(0.28, 0.04, u) * flicker;
+        const sheathR = sc * lerp(0.75, 0.14, u);
+        chainCore.scale.set(coreR, coreR, span);
+        chainSheath.scale.set(sheathR, sheathR, span);
+        chainBolt.scale.set(sc * 1.4, span, sc * 1.4);
+        chainBolt.rotation.y += dt * 24.0;
+
+        for (let k = 0; k < crossArcs.length; k++) {
+          const widen = u < 0.25 ? lerp(0.3, 1.35, u / 0.25) : lerp(1.35, 0.1, (u - 0.25) / 0.75);
+          crossArcs[k].scale.set(sc * 0.58 * ease, sc * widen, sc);
+        }
+
+        arcMat.uniforms.uFlash.value = Math.exp(-u * 9.0);
+        this.setOpacity(coreMat, fade * 0.92 * flicker);
+        this.setOpacity(sheathMat, fade * 0.86);
+        this.setOpacity(arcMat, fade * 0.96);
+        this.setOpacity(ringMat, fade * 0.94);
+        this.setOpacity(runeMat, fade * 0.9);
+      },
+    };
+  }
+
+  // ============================================================================
+  // 10U. Gravity Well (`gravity_well`) — 3.5s Dark-Core Gravitational Vortex + 0.6s Pulses
+  // ============================================================================
+  private buildGravityWellVortexEffect(
+    root: THREE.Group,
+    mats: THREE.Material[],
+    sc: number,
+    cr: number,
+    cg: number,
+    cb: number,
+  ): { dur: number; tick: (age: number, dt: number, u: number) => void } {
+    const dur = 3.5;
+
+    const voidViolet = this.rgb(lerp(cr, 0.58, 0.55), lerp(cg, 0.28, 0.55), lerp(cb, 1.0, 0.55));
+    const riftMagenta = this.rgb(0.86, 0.24, 0.95);
+    const voidInk = this.darkCore(0.14, 0.03, 0.22, 0.03);
+
+    const voidCoreMat = new THREE.MeshBasicMaterial({
+      color: 0x000000,
+      transparent: true,
+      opacity: 0.96,
+      blending: THREE.NormalBlending,
+      depthWrite: true,
+      toneMapped: false,
+    });
+    mats.push(voidCoreMat);
+
+    const ringMatA = this.trackSlash(mats, voidViolet, voidInk, { wrap: true });
+    const ringMatB = this.trackSlash(mats, riftMagenta, voidInk, { wrap: true });
+    const runeMat = this.trackRune(mats, voidViolet, voidInk, { style: 2 });
+    const streamMat = this.trackBeam(mats, voidViolet, this.darkBody(0.16, 0.04, 0.28, 0.22));
+
+    const voidCore = new THREE.Mesh(this.geos.unitSphere, voidCoreMat);
+    voidCore.name = 'gravityWellVoidCore';
+    voidCore.position.y = 1.6 * sc;
+
+    const acc0 = new THREE.Mesh(this.geos.thickTorus, ringMatA);
+    acc0.name = 'gravityWellAccretion0';
+    acc0.position.y = 1.6 * sc;
+    acc0.rotation.set(Math.PI * 0.42, 0.25, 0);
+
+    const acc1 = new THREE.Mesh(this.geos.thinTorus, ringMatB);
+    acc1.name = 'gravityWellAccretion1';
+    acc1.position.y = 1.6 * sc;
+    acc1.rotation.set(Math.PI * 0.58, -0.32, 0.4);
+
+    const floorRune = new THREE.Mesh(this.geos.unitDisc, runeMat);
+    floorRune.name = 'gravityWellFloorRune';
+    floorRune.rotation.x = -Math.PI * 0.5;
+    floorRune.position.y = 0.12 * sc;
+
+    const pulseRing = new THREE.Mesh(this.geos.unitTorus, ringMatB);
+    pulseRing.name = 'gravityWellPulseRing';
+    pulseRing.rotation.x = Math.PI * 0.5;
+    pulseRing.position.y = 0.35 * sc;
+
+    root.add(voidCore, acc0, acc1, floorRune, pulseRing);
+
+    const streams: THREE.Mesh[] = [];
+    for (let k = 0; k < 4; k++) {
+      const st = new THREE.Mesh(this.geos.helixTether, streamMat);
+      st.name = `gravityWellStream${k}`;
+      st.position.y = 1.5 * sc;
+      st.rotation.y = (k * Math.PI) / 2;
+      root.add(st);
+      streams.push(st);
+    }
+
+    return {
+      dur,
+      tick: (age, dt, u) => {
+        const inA = smoothstep(0, 0.08, u);
+        const outA = 1 - smoothstep(0.88, 1.0, u);
+        const alpha = inA * outA;
+        const pulsePhase = (age % 0.6) / 0.6;
+
+        const coreR = 0.92 * sc * inA * (1 + 0.12 * Math.sin(age * 10.4));
+        voidCore.scale.setScalar(coreR);
+        voidCoreMat.opacity = alpha * 0.96;
+
+        acc0.scale.setScalar(2.45 * sc * inA);
+        acc1.scale.setScalar(3.3 * sc * inA);
+        acc0.rotation.z += dt * 3.6;
+        acc1.rotation.z -= dt * 4.4;
+
+        floorRune.scale.setScalar(7.6 * sc * inA);
+        floorRune.rotation.z -= dt * 1.1;
+
+        // 0.6s inward gravitational collapse ring
+        const pr = lerp(7.5, 1.0, pulsePhase) * sc * inA;
+        pulseRing.scale.set(pr, pr, pr * 0.32);
+        pulseRing.rotation.z += dt * 3.2;
+
+        for (let k = 0; k < streams.length; k++) {
+          streams[k].rotation.y += dt * 1.85;
+          streams[k].scale.set(sc * 0.95, sc * 0.95, sc * 6.5 * inA);
+        }
+
+        const erodeU = smoothstep(0.84, 1.0, u);
+        ringMatA.uniforms.uProgress.value = erodeU;
+        ringMatB.uniforms.uProgress.value = erodeU;
+        streamMat.uniforms.uProgress.value = erodeU;
+        this.setOpacity(ringMatA, alpha * 0.94);
+        this.setOpacity(ringMatB, alpha * (0.4 + 0.55 * (1 - pulsePhase)));
+        this.setOpacity(runeMat, alpha * 0.9);
+        this.setOpacity(streamMat, alpha * 0.72);
+      },
+    };
+  }
+
+  // ============================================================================
+  // 10V. Crimson Blossom (`crimson_blossom`) — 6-Petal Crimson-Obsidian Razor Bloom
+  // ============================================================================
+  private buildCrimsonBlossomEffect(
+    root: THREE.Group,
+    mats: THREE.Material[],
+    sc: number,
+    cr: number,
+    cg: number,
+    cb: number,
+  ): { dur: number; tick: (age: number, dt: number, u: number) => void } {
+    const dur = 1.45;
+
+    const crimsonRim = this.rgb(lerp(cr, 1.0, 0.58), lerp(cg, 0.16, 0.58), lerp(cb, 0.38, 0.58));
+    const roseAccent = this.rgb(1.0, 0.42, 0.58);
+    const obsidianInk = this.darkCore(0.24, 0.02, 0.08, 0.03);
+
+    const petalMat = this.trackSlash(mats, crimsonRim, obsidianInk);
+    const ringMat = this.trackSlash(mats, roseAccent, obsidianInk, { wrap: true });
+    const runeMat = this.trackRune(mats, crimsonRim, obsidianInk, { style: 0 });
+    const stamenMat = this.trackCrystal(mats, this.darkBody(0.26, 0.03, 0.09, 0.18), crimsonRim);
+
+    const floorLotus = new THREE.Mesh(this.geos.unitDisc, runeMat);
+    floorLotus.name = 'crimsonLotusFloor';
+    floorLotus.rotation.x = -Math.PI * 0.5;
+    floorLotus.position.y = 0.12 * sc;
+
+    const bloomRing = new THREE.Mesh(this.geos.thickTorus, ringMat);
+    bloomRing.name = 'crimsonBloomRing';
+    bloomRing.rotation.x = Math.PI * 0.5;
+    bloomRing.position.y = 0.35 * sc;
+    root.add(floorLotus, bloomRing);
+
+    const petalGroup = new THREE.Group();
+    petalGroup.name = 'crimsonPetalGroup';
+    petalGroup.position.y = 1.05 * sc;
+    root.add(petalGroup);
+
+    const petals: THREE.Mesh[] = [];
+    const stamens: THREE.Mesh[] = [];
+    for (let k = 0; k < 6; k++) {
+      const ang = (k / 6) * Math.PI * 2;
+      const petal = new THREE.Mesh(this.geos.crescentOuter, petalMat);
+      petal.name = `crimsonPetal${k}`;
+      petal.rotation.set(0.26, ang, 0.18);
+      petalGroup.add(petal);
+      petals.push(petal);
+
+      const stamen = new THREE.Mesh(this.geos.spire, stamenMat);
+      stamen.name = `crimsonStamen${k}`;
+      stamen.position.set(Math.cos(ang) * 2.4 * sc, 0, Math.sin(ang) * 2.4 * sc);
+      stamen.rotation.set(Math.sin(ang) * 0.32, -ang, -Math.cos(ang) * 0.32);
+      root.add(stamen);
+      stamens.push(stamen);
+    }
+
+    return {
+      dur,
+      tick: (_age, dt, u) => {
+        const ease = 1 - Math.exp(-u * 7.8);
+        const fade = smoothstep(0, 0.06, u) * Math.pow(1 - u, 1.55);
+        const flash = Math.exp(-u * 7.5);
+
+        const r = 7.5 * sc * ease;
+        floorLotus.scale.setScalar(r);
+        floorLotus.rotation.z += dt * 1.4;
+        bloomRing.scale.set(r, r, r * 0.32);
+        bloomRing.rotation.z -= dt * 3.8;
+
+        petalGroup.rotation.y += dt * lerp(7.5, 1.8, u);
+        for (let k = 0; k < petals.length; k++) {
+          const pSc = sc * lerp(0.55, 3.15, ease);
+          petals[k].scale.set(pSc, sc * lerp(0.8, 1.4, ease), pSc);
+
+          const ang = (k / stamens.length) * Math.PI * 2;
+          const sr = lerp(1.1, 5.2, ease) * sc;
+          stamens[k].position.set(Math.cos(ang) * sr, 0, Math.sin(ang) * sr);
+          stamens[k].scale.set(sc * 0.72, sc * lerp(0.2, 1.35, ease) * (1 - u * 0.35), sc * 0.72);
+        }
+
+        petalMat.uniforms.uFlash.value = flash;
+        this.setOpacity(petalMat, fade * 0.96);
+        this.setOpacity(ringMat, fade * 0.92);
+        this.setOpacity(runeMat, fade * 0.9);
+        this.setOpacity(stamenMat, fade * 0.98);
+      },
+    };
+  }
+
+  // ============================================================================
+  // 10W. Jade Tempest (`jade_tempest`) — 16-Block Traveling Twin-Cyclone Gale Corridor
+  // ============================================================================
+  private buildJadeTempestEffect(
+    root: THREE.Group,
+    mats: THREE.Material[],
+    yaw: number,
+    sc: number,
+    cr: number,
+    cg: number,
+    cb: number,
+  ): { dur: number; tick: (age: number, dt: number, u: number) => void } {
+    const dur = 1.5;
+    root.rotation.y = yaw;
+
+    const jadeRim = this.rgb(lerp(cr, 0.18, 0.55), lerp(cg, 0.96, 0.55), lerp(cb, 0.64, 0.55));
+    const galeInk = this.darkCore(0.04, 0.28, 0.18);
+
+    const funnelMat = this.trackBeam(mats, jadeRim, this.darkBody(0.05, 0.32, 0.22, 0.24), { shellMode: true });
+    const spiralMat = this.trackSlash(mats, jadeRim, galeInk);
+    const fissureMat = this.trackSlash(mats, jadeRim, galeInk);
+    const runeMat = this.trackRune(mats, jadeRim, galeInk, { style: 2 });
+
+    const twinGroup = new THREE.Group();
+    twinGroup.name = 'jadeTempestTwinGroup';
+
+    const buildCyclone = (name: string, xOff: number): THREE.Group => {
+      const cgGroup = new THREE.Group();
+      cgGroup.name = name;
+      cgGroup.position.set(xOff * sc, 0, 0);
+      const funnel = new THREE.Mesh(this.geos.sandFunnel, funnelMat);
+      const spiral = new THREE.Mesh(this.geos.windSpiral, spiralMat);
+      const blade = new THREE.Mesh(this.geos.windCrescent, spiralMat);
+      blade.position.y = 2.0 * sc;
+      cgGroup.add(funnel, spiral, blade);
+      return cgGroup;
+    };
+
+    const cycloneL = buildCyclone('jadeCycloneL', -1.45);
+    const cycloneR = buildCyclone('jadeCycloneR', 1.45);
+    twinGroup.add(cycloneL, cycloneR);
+    root.add(twinGroup);
+
+    const slipstream = new THREE.Mesh(this.geos.fissureOuter, fissureMat);
+    slipstream.name = 'jadeSlipstream';
+    slipstream.position.y = 0.14 * sc;
+
+    const launchRune = new THREE.Mesh(this.geos.unitDisc, runeMat);
+    launchRune.name = 'jadeLaunchRune';
+    launchRune.rotation.x = -Math.PI * 0.5;
+    launchRune.position.y = 0.1 * sc;
+
+    root.add(slipstream, launchRune);
+
+    return {
+      dur,
+      tick: (age, dt, u) => {
+        const travelU = clamp(age / 1.2, 0, 1);
+        const travelDist = 16.0 * sc * travelU;
+        const fade = smoothstep(0, 0.06, u) * Math.pow(1 - u, 1.35);
+
+        twinGroup.position.set(0, 0, -travelDist);
+        const sway = Math.sin(age * 9.5) * 0.35 * sc;
+        cycloneL.position.x = (-1.45 * sc) + sway;
+        cycloneR.position.x = (1.45 * sc) - sway;
+        cycloneL.rotation.y += dt * 11.5;
+        cycloneR.rotation.y -= dt * 11.5;
+        const cycSc = sc * lerp(0.75, 1.15, smoothstep(0, 0.25, travelU));
+        cycloneL.scale.set(cycSc, sc * 1.15, cycSc);
+        cycloneR.scale.set(cycSc, sc * 1.15, cycSc);
+
+        slipstream.scale.set(sc * 1.9, sc, Math.max(0.5, travelDist));
+        launchRune.scale.setScalar(sc * lerp(0.8, 3.6, 1 - Math.exp(-u * 8.0)));
+        launchRune.rotation.z += dt * 3.5;
+
+        this.setOpacity(funnelMat, fade * 0.72);
+        this.setOpacity(spiralMat, fade * 0.94);
+        this.setOpacity(fissureMat, fade * 0.85);
+        this.setOpacity(runeMat, fade * 0.86);
+      },
+    };
+  }
+
+  // ============================================================================
+  // 10X. Mirror Aegis (`mirror_aegis`) — 3.2s Crystalline Prism Barrier + 5 Counter-Darts
+  // ============================================================================
+  private buildMirrorAegisEffect(
+    root: THREE.Group,
+    mats: THREE.Material[],
+    sc: number,
+    cr: number,
+    cg: number,
+    cb: number,
+  ): { dur: number; tick: (age: number, dt: number, u: number) => void } {
+    const dur = 3.2;
+
+    const prismIce = this.rgb(lerp(cr, 0.52, 0.55), lerp(cg, 0.94, 0.55), lerp(cb, 1.0, 0.55));
+    const prismPink = this.rgb(0.88, 0.62, 1.0);
+    const prismInk = this.darkCore(0.12, 0.34, 0.55);
+
+    const plateMat = this.trackCrystal(mats, this.darkBody(0.14, 0.38, 0.62, 0.28), prismIce, { doubleSide: true });
+    const dartMat = this.trackCrystal(mats, this.darkBody(0.26, 0.18, 0.48, 0.28), prismPink);
+    const domeMat = this.trackBeam(mats, prismIce, this.darkBody(0.12, 0.32, 0.58, 0.22), { shellMode: true });
+    const runeMat = this.trackRune(mats, prismIce, prismInk, { style: 1 });
+
+    const dome = new THREE.Mesh(this.geos.unitDome, domeMat);
+    dome.name = 'mirrorAegisDome';
+    dome.position.y = 0.08 * sc;
+
+    const floorSeal = new THREE.Mesh(this.geos.unitDisc, runeMat);
+    floorSeal.name = 'mirrorAegisFloor';
+    floorSeal.rotation.x = -Math.PI * 0.5;
+    floorSeal.position.y = 0.1 * sc;
+
+    const orbitGroup = new THREE.Group();
+    orbitGroup.name = 'mirrorAegisOrbit';
+    root.add(dome, floorSeal, orbitGroup);
+
+    const plates: THREE.Mesh[] = [];
+    const darts: THREE.Mesh[] = [];
+    for (let k = 0; k < 5; k++) {
+      const ang = (k / 5) * Math.PI * 2;
+      const plate = new THREE.Mesh(this.geos.shieldPlate, plateMat);
+      plate.name = `mirrorPlate${k}`;
+      plate.position.set(Math.cos(ang) * 1.9 * sc, 1.2 * sc, Math.sin(ang) * 1.9 * sc);
+      plate.rotation.y = -ang + Math.PI * 0.5;
+      orbitGroup.add(plate);
+      plates.push(plate);
+
+      const dart = new THREE.Mesh(this.geos.lanceConeZ, dartMat);
+      dart.name = `mirrorCounterDart${k}`;
+      dart.position.set(Math.cos(ang) * 2.15 * sc, 2.05 * sc, Math.sin(ang) * 2.15 * sc);
+      dart.rotation.y = -ang - Math.PI * 0.5;
+      orbitGroup.add(dart);
+      darts.push(dart);
+    }
+
+    return {
+      dur,
+      tick: (age, dt, u) => {
+        const inA = smoothstep(0, 0.07, u);
+        const outA = 1 - smoothstep(0.88, 1.0, u);
+        const alpha = inA * outA;
+
+        dome.scale.set(2.3 * sc * inA, 2.5 * sc * inA, 2.3 * sc * inA);
+        dome.rotation.y -= dt * 0.8;
+        floorSeal.scale.setScalar(3.2 * sc * inA);
+        floorSeal.rotation.z += dt * 0.95;
+        orbitGroup.rotation.y += dt * 1.35;
+
+        for (let k = 0; k < plates.length; k++) {
+          const bob = Math.sin(age * 4.2 + k * 1.25) * 0.14 * sc;
+          plates[k].position.y = 1.2 * sc + bob;
+          plates[k].scale.setScalar(sc * 0.92 * inA);
+          darts[k].position.y = 2.05 * sc - bob * 0.7;
+          darts[k].scale.set(sc * 0.24 * inA, sc * 0.24 * inA, sc * 1.15 * inA);
+        }
+
+        this.setOpacity(plateMat, alpha * 0.96);
+        this.setOpacity(dartMat, alpha * 0.98);
+        this.setOpacity(domeMat, alpha * 0.44);
+        this.setOpacity(runeMat, alpha * 0.92);
+      },
+    };
+  }
+
+  // ============================================================================
+  // 10Y. Solar Pillar (`solar_pillar`) — 2.4s Colossal 5.5-Block Molten Sun-Forge Beam
+  // ============================================================================
+  private buildSolarPillarEffect(
+    root: THREE.Group,
+    mats: THREE.Material[],
+    sc: number,
+    cr: number,
+    cg: number,
+    cb: number,
+  ): { dur: number; tick: (age: number, dt: number, u: number) => void } {
+    const dur = 2.4;
+    const pillarH = 24.0 * sc;
+    const pillarR = 5.5 * sc;
+
+    const sunGold = this.rgb(lerp(cr, 1.0, 0.55), lerp(cg, 0.62, 0.55), lerp(cb, 0.14, 0.55));
+    const moltenCore = this.rgb(1.0, 0.88, 0.42);
+    const solarInk = this.darkCore(0.42, 0.14, 0.02);
+
+    const coreMat = this.trackBeam(mats, moltenCore, sunGold, { additive: true });
+    const sheathMat = this.trackBeam(mats, sunGold, this.darkBody(0.45, 0.14, 0.04, 0.26));
+    const crownMat = this.trackSlash(mats, sunGold, solarInk, { wrap: true });
+    const runeMat = this.trackRune(mats, sunGold, solarInk, { style: 0 });
+
+    const coreCyl = new THREE.Mesh(this.geos.unitCylY, coreMat);
+    coreCyl.name = 'solarPillarCore';
+    const sheathCyl = new THREE.Mesh(this.geos.hexBeaconY, sheathMat);
+    sheathCyl.name = 'solarPillarSheath';
+    const floorRune = new THREE.Mesh(this.geos.unitDisc, runeMat);
+    floorRune.name = 'solarPillarFloorRune';
+    floorRune.rotation.x = -Math.PI * 0.5;
+    floorRune.position.y = 0.12 * sc;
+    const flameCrown = new THREE.Mesh(this.geos.flameRing, crownMat);
+    flameCrown.name = 'solarPillarFlameCrown';
+    flameCrown.position.y = 0.16 * sc;
+
+    root.add(coreCyl, sheathCyl, floorRune, flameCrown);
+
+    const heatRings: THREE.Mesh[] = [];
+    for (let k = 0; k < 3; k++) {
+      const hr = new THREE.Mesh(this.geos.thickTorus, crownMat);
+      hr.name = `solarHeatRing${k}`;
+      hr.rotation.x = Math.PI * 0.5;
+      root.add(hr);
+      heatRings.push(hr);
+    }
+
+    return {
+      dur,
+      tick: (age, dt, u) => {
+        const pop = 1 - Math.exp(-age * 11.0);
+        const outA = 1 - smoothstep(0.84, 1.0, u);
+        const alpha = smoothstep(0, 0.05, u) * outA;
+        const pulse = 0.9 + 0.1 * Math.sin(age * 16.0);
+
+        const cR = 1.45 * sc * pop * pulse;
+        const sR = 3.8 * sc * pop;
+        coreCyl.scale.set(cR, pillarH, cR);
+        sheathCyl.scale.set(sR, pillarH, sR);
+        sheathCyl.rotation.y += dt * 4.2;
+
+        floorRune.scale.setScalar(pillarR * pop);
+        floorRune.rotation.z += dt * 1.1;
+        flameCrown.scale.set(2.25 * sc * pop, 2.2 * sc * pop, 2.25 * sc * pop);
+        flameCrown.rotation.y -= dt * 2.8;
+
+        for (let k = 0; k < heatRings.length; k++) {
+          const ph = ((age / 0.4) + k / 3) % 1;
+          const hr = heatRings[k];
+          hr.position.y = lerp(pillarH * 0.55, 0.25 * sc, ph);
+          const rr = lerp(2.2, 5.6, ph) * sc * pop;
+          hr.scale.set(rr, rr, rr * 0.34);
+          hr.rotation.z += dt * (k % 2 === 0 ? 4.0 : -4.0);
+        }
+
+        const erodeU = smoothstep(0.78, 1.0, u);
+        coreMat.uniforms.uProgress.value = erodeU;
+        sheathMat.uniforms.uProgress.value = erodeU;
+        crownMat.uniforms.uProgress.value = erodeU;
+        this.setOpacity(coreMat, alpha * 0.86);
+        this.setOpacity(sheathMat, alpha * 0.88);
+        this.setOpacity(crownMat, alpha * 0.92);
+        this.setOpacity(runeMat, alpha * 0.94);
+      },
+    };
+  }
+
+  // ============================================================================
+  // 10Z. Void Rift Cut (`void_rift_cut`) — 18-Block Dimensional Slash + 0.45s Eclipse Rupture
+  // ============================================================================
+  private buildVoidRiftCutEffect(
+    root: THREE.Group,
+    mats: THREE.Material[],
+    yaw: number,
+    sc: number,
+    cr: number,
+    cg: number,
+    cb: number,
+  ): { dur: number; tick: (age: number, dt: number, u: number) => void } {
+    const dur = 1.45;
+    const detonateAt = 0.45;
+    const cutLen = 18.0 * sc;
+    root.rotation.y = yaw;
+
+    const riftMagenta = this.rgb(lerp(cr, 0.82, 0.55), lerp(cg, 0.18, 0.55), lerp(cb, 1.0, 0.55));
+    const eclipseRed = this.rgb(1.0, 0.18, 0.48);
+    const voidInk = this.darkCore(0.12, 0.015, 0.18, 0.02);
+
+    const outerMat = this.trackSlash(mats, riftMagenta, voidInk);
+    const coreMat = this.trackSlash(mats, eclipseRed, voidInk);
+    const fissureMat = this.trackSlash(mats, riftMagenta, voidInk);
+    const runeMat = this.trackRune(mats, riftMagenta, voidInk, { style: 0 });
+
+    const seamGroup = new THREE.Group();
+    seamGroup.name = 'voidRiftSeam';
+    seamGroup.position.set(0, 1.5 * sc, -cutLen * 0.5);
+    seamGroup.rotation.y = Math.PI * 0.5;
+
+    const slashOuter = new THREE.Mesh(this.geos.slashOuter, outerMat);
+    slashOuter.name = 'voidRiftSlashOuter';
+    const slashCore = new THREE.Mesh(this.geos.slashCore, coreMat);
+    slashCore.name = 'voidRiftSlashCore';
+    slashCore.position.z = 0.04;
+    seamGroup.add(slashOuter, slashCore);
+    root.add(seamGroup);
+
+    const glint = new THREE.Mesh(this.geos.glintStar, coreMat);
+    glint.name = 'voidRiftGlint';
+    glint.position.set(0, 1.5 * sc, -cutLen * 0.5);
+    root.add(glint);
+
+    const fissure = new THREE.Mesh(this.geos.fissureOuter, fissureMat);
+    fissure.name = 'voidRiftFissure';
+    fissure.position.y = 0.12 * sc;
+    root.add(fissure);
+
+    const originRune = new THREE.Mesh(this.geos.unitDisc, runeMat);
+    originRune.rotation.x = -Math.PI * 0.5;
+    originRune.position.set(0, 0.1 * sc, -cutLen * 0.5);
+    root.add(originRune);
+
+    const ruptures: THREE.Mesh[] = [];
+    for (let k = 0; k < 4; k++) {
+      const rSl = new THREE.Mesh(this.geos.slashOuter, coreMat);
+      rSl.name = `voidRiftRupture${k}`;
+      rSl.position.set(0, 1.6 * sc, -cutLen * (0.2 + k * 0.2));
+      rSl.rotation.set(0.15, (k % 2 === 0 ? 1 : -1) * 0.45, (k % 2 === 0 ? 1 : -1) * 0.92);
+      rSl.visible = false;
+      root.add(rSl);
+      ruptures.push(rSl);
+    }
+
+    return {
+      dur,
+      tick: (age, dt) => {
+        if (age < detonateAt) {
+          const p = clamp(age / detonateAt, 0, 1);
+          const lengthFactor = (cutLen / 7.6) * (1 - Math.exp(-p * 9.0));
+          const tremor = 0.22 + 0.14 * Math.sin(age * 46.0);
+          seamGroup.scale.set(lengthFactor, sc * tremor, sc);
+          glint.visible = true;
+          glint.scale.setScalar(sc * lerp(0.6, 1.85, p));
+          glint.rotation.z += dt * 9.5;
+          fissure.scale.set(sc * 0.85, sc, cutLen * p);
+          originRune.scale.setScalar(sc * lerp(0.8, 3.2, p));
+
+          for (let k = 0; k < ruptures.length; k++) ruptures[k].visible = false;
+
+          outerMat.uniforms.uProgress.value = p * 0.18;
+          coreMat.uniforms.uProgress.value = p * 0.18;
+          outerMat.uniforms.uFlash.value = 0.2;
+          coreMat.uniforms.uFlash.value = 0.25;
+          this.setOpacity(outerMat, 0.92);
+          this.setOpacity(coreMat, 0.95);
+          this.setOpacity(fissureMat, 0.78);
+          this.setOpacity(runeMat, 0.75);
+        } else {
+          const p = clamp((age - detonateAt) / (dur - detonateAt), 0, 1);
+          const fade = Math.pow(1 - p, 1.5);
+          const flash = Math.exp(-p * 7.5);
+          const widen = p < 0.2 ? lerp(0.4, 2.75, p / 0.2) : lerp(2.75, 0.12, (p - 0.2) / 0.8);
+
+          seamGroup.scale.set(cutLen / 7.6, sc * widen, sc);
+          glint.visible = p < 0.45;
+          glint.scale.setScalar(sc * lerp(2.6, 0.3, p / 0.45));
+          glint.rotation.z -= dt * 14.0;
+          fissure.scale.set(sc * lerp(2.1, 0.5, p), sc, cutLen);
+          originRune.scale.setScalar(sc * lerp(3.4, 6.2, 1 - Math.exp(-p * 7.0)));
+
+          for (let k = 0; k < ruptures.length; k++) {
+            ruptures[k].visible = true;
+            ruptures[k].scale.set(sc * lerp(0.45, 1.2, 1 - Math.exp(-p * 9.0)), sc * widen * 0.82, sc);
+          }
+
+          outerMat.uniforms.uProgress.value = p;
+          coreMat.uniforms.uProgress.value = p;
+          fissureMat.uniforms.uProgress.value = p;
+          runeMat.uniforms.uProgress.value = p;
+          outerMat.uniforms.uFlash.value = flash;
+          coreMat.uniforms.uFlash.value = flash;
+          this.setOpacity(outerMat, fade * 0.98);
+          this.setOpacity(coreMat, fade);
+          this.setOpacity(fissureMat, fade * 0.9);
+          this.setOpacity(runeMat, fade * 0.88);
+        }
+      },
+    };
+  }
+
+  // ============================================================================
+  // 10AA. Comet Barrage (`comet_barrage`) — 6 Staggered Homing Azure-Gold Star-Comets
+  // ============================================================================
+  private buildCometBarrageEffect(
+    root: THREE.Group,
+    mats: THREE.Material[],
+    yaw: number,
+    sc: number,
+    cr: number,
+    cg: number,
+    cb: number,
+  ): { dur: number; tick: (age: number, dt: number, u: number) => void } {
+    const dur = 1.65;
+    root.rotation.y = yaw;
+
+    const azureRim = this.rgb(lerp(cr, 0.32, 0.55), lerp(cg, 0.82, 0.55), lerp(cb, 1.0, 0.55));
+    const starGold = this.rgb(1.0, 0.86, 0.34);
+    const astralInk = this.darkCore(0.08, 0.24, 0.48);
+
+    const starMat = this.trackCrystal(mats, this.darkBody(0.14, 0.32, 0.58, 0.28), starGold);
+    const tailMat = this.trackBeam(mats, azureRim, this.darkBody(0.12, 0.34, 0.65, 0.26));
+    const ringMat = this.trackSlash(mats, starGold, astralInk, { wrap: true });
+    const runeMat = this.trackRune(mats, azureRim, astralInk, { style: 0 });
+
+    const astrolabe = new THREE.Group();
+    astrolabe.name = 'cometAstrolabe';
+    astrolabe.position.set(0, 3.2 * sc, 0);
+    const astroRune = new THREE.Mesh(this.geos.unitDisc, runeMat);
+    astroRune.rotation.x = -Math.PI * 0.5;
+    const astroStar = new THREE.Mesh(this.geos.starPoly, ringMat);
+    astrolabe.add(astroRune, astroStar);
+    root.add(astrolabe);
+
+    interface CometShot {
+      group: THREE.Group;
+      head: THREE.Mesh;
+      tail: THREE.Mesh;
+      ring: THREE.Mesh;
+      startT: number;
+      sideX: number;
+      arcH: number;
+    }
+
+    const shots: CometShot[] = [];
+    for (let k = 0; k < 6; k++) {
+      const salvo = Math.floor(k / 2);
+      const side = k % 2 === 0 ? -1 : 1;
+      const g = new THREE.Group();
+      g.name = `cometShot${k}`;
+      g.visible = false;
+
+      const head = new THREE.Mesh(this.geos.fourPointStar, starMat);
+      head.scale.setScalar(0.55);
+      const tail = new THREE.Mesh(this.geos.lanceConeZ, tailMat);
+      tail.rotation.y = Math.PI;
+      tail.scale.set(0.36, 0.36, 2.8);
+      const ring = new THREE.Mesh(this.geos.thinTorus, ringMat);
+      ring.scale.setScalar(0.65);
+
+      g.add(head, tail, ring);
+      root.add(g);
+      shots.push({
+        group: g,
+        head,
+        tail,
+        ring,
+        startT: salvo * 0.18,
+        sideX: side * (1.2 + salvo * 0.65) * sc,
+        arcH: (2.8 + (k % 3) * 0.7) * sc,
+      });
+    }
+
+    return {
+      dur,
+      tick: (age, dt, u) => {
+        const alpha = smoothstep(0, 0.06, u) * (1 - smoothstep(0.78, 1.0, u));
+        astrolabe.scale.setScalar(sc * lerp(0.5, 2.8, 1 - Math.exp(-age * 9.0)));
+        astrolabe.rotation.y += dt * 2.2;
+
+        for (let k = 0; k < shots.length; k++) {
+          const sh = shots[k];
+          const localAge = age - sh.startT;
+          if (localAge < 0 || localAge > 0.95) {
+            sh.group.visible = false;
+            continue;
+          }
+          const lu = clamp(localAge / 0.95, 0, 1);
+          sh.group.visible = true;
+          const z = -17.5 * sc * Math.pow(lu, 0.92);
+          const x = sh.sideX * Math.sin(lu * Math.PI);
+          const y = lerp(sh.arcH, 0.55 * sc, lu) + Math.sin(lu * Math.PI) * 1.4 * sc;
+          sh.group.position.set(x, y, z);
+          sh.head.rotation.z += dt * 12.0;
+          sh.ring.scale.setScalar(lerp(0.4, 1.35, lu));
+        }
+
+        this.setOpacity(starMat, alpha * 0.98);
+        this.setOpacity(tailMat, alpha * 0.9);
+        this.setOpacity(ringMat, alpha * 0.92);
+        this.setOpacity(runeMat, alpha * 0.88);
+      },
+    };
+  }
+
+  // ============================================================================
+  // 10AB. Abyssal Crown (`abyssal_crown`) — 5.0s Sovereign Crown + 4 Orbiting Crimson Blades
+  // ============================================================================
+  private buildAbyssalCrownEffect(
+    root: THREE.Group,
+    mats: THREE.Material[],
+    sc: number,
+    cr: number,
+    cg: number,
+    cb: number,
+  ): { dur: number; tick: (age: number, dt: number, u: number) => void } {
+    const dur = 5.0;
+
+    const crimsonRim = this.rgb(lerp(cr, 0.96, 0.6), lerp(cg, 0.12, 0.6), lerp(cb, 0.34, 0.6));
+    const abyssViolet = this.rgb(0.68, 0.12, 0.88);
+    const abyssInk = this.darkCore(0.18, 0.015, 0.08, 0.02);
+
+    const bladeMat = this.trackCrystal(mats, this.darkBody(0.18, 0.02, 0.06, 0.14), crimsonRim);
+    const auraMat = this.trackSlash(mats, crimsonRim, abyssInk);
+    const crownRingMat = this.trackSlash(mats, crimsonRim, abyssInk, { wrap: true });
+    const accentRingMat = this.trackSlash(mats, abyssViolet, abyssInk, { wrap: true });
+    const floorMat = this.trackRune(mats, crimsonRim, abyssInk, { style: 0 });
+
+    const haloGroup = new THREE.Group();
+    haloGroup.name = 'abyssalCrownHalo';
+    haloGroup.position.set(0, 2.15 * sc, 0);
+    const hexCrown = new THREE.Mesh(this.geos.hexTorus, crownRingMat);
+    hexCrown.rotation.x = Math.PI * 0.5;
+    const innerCrown = new THREE.Mesh(this.geos.thinTorus, accentRingMat);
+    innerCrown.rotation.set(Math.PI * 0.5 + 0.18, 0, 0);
+    innerCrown.scale.setScalar(0.76);
+    haloGroup.add(hexCrown, innerCrown);
+    root.add(haloGroup);
+
+    const floorSeal = new THREE.Mesh(this.geos.unitDisc, floorMat);
+    floorSeal.name = 'abyssalCrownFloor';
+    floorSeal.rotation.x = -Math.PI * 0.5;
+    floorSeal.position.y = 0.1 * sc;
+    root.add(floorSeal);
+
+    const blades: { group: THREE.Group; core: THREE.Mesh; aura: THREE.Mesh }[] = [];
+    for (let k = 0; k < 4; k++) {
+      const bg = new THREE.Group();
+      bg.name = `abyssalBlade${k}`;
+      const core = new THREE.Mesh(this.geos.fourPointStar, bladeMat);
+      core.scale.set(0.48, 0.95, 0.48);
+      const aura = new THREE.Mesh(this.geos.crescentCore, auraMat);
+      aura.scale.setScalar(0.42);
+      bg.add(core, aura);
+      root.add(bg);
+      blades.push({ group: bg, core, aura });
+    }
+
+    return {
+      dur,
+      tick: (age, dt, u) => {
+        const inA = smoothstep(0, 0.05, u);
+        const outA = 1 - smoothstep(0.9, 1.0, u);
+        const alpha = inA * outA;
+
+        haloGroup.scale.setScalar(sc * 1.15 * inA);
+        hexCrown.rotation.z += dt * 1.4;
+        innerCrown.rotation.z -= dt * 2.2;
+        floorSeal.scale.setScalar(3.2 * sc * inA);
+        floorSeal.rotation.z -= dt * 0.7;
+
+        const baseR = 2.35 * sc * inA;
+        for (let k = 0; k < blades.length; k++) {
+          const ang = age * 2.4 + (k * Math.PI) / 2;
+          // Periodic 0.5s staggered lance surge
+          const lancePhase = ((age + k * 0.125) % 0.5) / 0.5;
+          const surge = lancePhase < 0.25 ? Math.sin((lancePhase / 0.25) * Math.PI) * 1.35 * sc : 0;
+          const r = baseR + surge;
+          const y = (1.65 + Math.sin(age * 3.6 + k * 1.57) * 0.26) * sc;
+          const bl = blades[k];
+          bl.group.position.set(Math.cos(ang) * r, y, Math.sin(ang) * r);
+          bl.group.rotation.y = -ang + Math.PI * 0.5;
+          bl.group.scale.setScalar(sc * inA * (1 + surge * 0.12));
+          bl.core.rotation.z += dt * 5.2;
+        }
+
+        const erodeU = smoothstep(0.86, 1.0, u);
+        auraMat.uniforms.uProgress.value = erodeU;
+        crownRingMat.uniforms.uProgress.value = erodeU;
+        accentRingMat.uniforms.uProgress.value = erodeU;
+        this.setOpacity(bladeMat, alpha * 0.98);
+        this.setOpacity(auraMat, alpha * 0.92);
+        this.setOpacity(crownRingMat, alpha * 0.94);
+        this.setOpacity(accentRingMat, alpha * 0.86);
+        this.setOpacity(floorMat, alpha * 0.88);
       },
     };
   }

@@ -214,6 +214,11 @@ function concludeSolarVictory(sim: Sim, st: SolarBossState): null {
   const ly = st.lastY + 1.2;
   const lz = st.lastZ;
 
+  // Guaranteed Boss Signature Weapon drop: sculpted 3D Crucible Maul
+  if (ITEMS.has('crucible_maul')) {
+    realm.drops.spawn(lx - 0.35, ly + 0.1, lz + 0.25, { k: 'crucible_maul', n: 1 });
+  }
+
   // Guaranteed signature crucible drop: crucible_1 or solstice_lance
   const primaryGear = sim.rnd() < 0.5 ? 'crucible_1' : 'solstice_lance';
   const altGear = primaryGear === 'crucible_1' ? 'solstice_lance' : 'crucible_1';

@@ -375,6 +375,14 @@ export const HEAVY_ART_BY_ITEM: Readonly<Record<string, HeavyArtKind>> = {
   tempest_halberd: 'prism_rail',
   prism_star_focus: 'constellation',
   long_pike: 'meteor_joust',
+
+  // 6 Mythic Boss Signature Weapons
+  glacial_halberd: 'soul_guillotine',
+  crucible_maul: 'tectonic_shatter',
+  vajra_stormspear: 'meteor_joust',
+  seraph_prismbow: 'arrow_rain',
+  abyssal_twinblades: 'mirror_ambush',
+  arbiter_greatsword: 'crescent_sunder',
 };
 
 /** Resolve the Signature Heavy Attack definition for any item key, with clean style fallbacks. */

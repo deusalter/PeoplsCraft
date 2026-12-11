@@ -17,6 +17,8 @@ export type Mood =
   | 'boss_tempest_p2'
   | 'boss_solar_p1'
   | 'boss_solar_p2'
+  | 'boss_frost_p1'
+  | 'boss_frost_p2'
   | 'menu'
   | 'none';
 
@@ -28,6 +30,8 @@ function trackForMood(m: Mood): OstTrackId | null {
     case 'boss_tempest_p2': return 'boss_tempest_p2';
     case 'boss_solar_p1': return 'boss_solar_p1';
     case 'boss_solar_p2': return 'boss_solar_p2';
+    case 'boss_frost_p1': return 'boss_frost_p1';
+    case 'boss_frost_p2': return 'boss_frost_p2';
     case 'boss': return 'boss_generic';
     case 'hollows': return 'hollow';
     case 'rift': return 'islands';
@@ -69,6 +73,8 @@ const MOODS: Record<Mood, MoodDef | null> = {
   boss_tempest_p2: null,
   boss_solar_p1: null,
   boss_solar_p2: null,
+  boss_frost_p1: null,
+  boss_frost_p2: null,
   none: null,
 };
 const STEPS = [-2, -1, -1, -1, 1, 1, 1, 2, 0, 3, -3];

@@ -1,5 +1,5 @@
 // Discoverable Active Skills & Skill Scrolls: data integrity, learning/cycling/persistence,
-// cast validation, all 24 weapon-independent skills, delayed phenomena, and Solar Aegis reflection.
+// cast validation, all 36 weapon-independent skills, delayed phenomena, and Aegis/Shroud wards.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
@@ -11,7 +11,10 @@ import { B } from '../../src/data/blocks';
 import { MS_BURN, MS_LOOSE, MS_PIN } from '../../src/data/states';
 import type { S2C } from '../../src/net/protocol';
 import {
+  applyAuroraShroudRetaliation,
+  auroraShroudDamageMul,
   castActiveSkill,
+  consumeMirrorAegis,
   consumeSolarAegis,
   cycleActiveSkill,
   equipActiveSkill,
@@ -25,7 +28,7 @@ import {
 import type { ChunkSource } from '../../src/sim/chunksource';
 import { STEP } from '../../src/sim/clock';
 import { BURST, type Fx, type Scope, type Sink } from '../../src/sim/fx';
-import type { SimPlayer } from '../../src/sim/player';
+import { hurtPlayer, type SimPlayer } from '../../src/sim/player';
 import type { RealmStore } from '../../src/sim/realm';
 import { Sim } from '../../src/sim/sim';
 import { MemStorage, type WorldRecord } from '../../src/sim/storage';
@@ -135,8 +138,8 @@ function hasArt(ev: [Scope, Fx][], key: string, color: number): boolean {
   });
 }
 
-test('ACTIVE_SKILLS table has 24 unique skills and clean lookups', () => {
-  assert.equal(ACTIVE_SKILLS.length, 24);
+test('ACTIVE_SKILLS table has 36 unique skills and clean lookups', () => {
+  assert.equal(ACTIVE_SKILLS.length, 36);
   const keys = new Set<string>();
   const scrolls = new Set<string>();
 
@@ -157,7 +160,7 @@ test('ACTIVE_SKILLS table has 24 unique skills and clean lookups', () => {
 
 test('learning scrolls, equipping, cycling, learnAllActiveSkills, and export/import persistence', () => {
   const { sim, p, ev } = rig();
-  assert.deepEqual(getSkillState(p), { learned: [], equipped: '', cd: 0, aegisT: 0 });
+  assert.deepEqual(getSkillState(p), { learned: [], equipped: '', cd: 0, aegisT: 0, shroudT: 0, mirrorT: 0 });
   assert.equal(cycleActiveSkill(p), '');
   assert.equal(equipActiveSkill(p, 'root_snare'), false);
 
@@ -208,11 +211,13 @@ test('learning scrolls, equipping, cycling, learnAllActiveSkills, and export/imp
     equipped: 'lunar_rift',
     cd: 0,
     aegisT: 0,
+    shroudT: 0,
+    mirrorT: 0,
   });
 
-  // learnAllActiveSkills populates all 24
+  // learnAllActiveSkills populates all 36
   learnAllActiveSkills(r2.p);
-  assert.equal(getSkillState(r2.p).learned.length, 24);
+  assert.equal(getSkillState(r2.p).learned.length, 36);
 });
 
 test('castActiveSkill is weapon-independent and enforces cooldown, Arm cost, and creative bypass', () => {
@@ -868,4 +873,304 @@ test('eclipse_domain opens 3.5s 9-block moon-cleave field slicing foes every 0.5
   tickActiveSkills(sim, 1.0);
   assert.equal(foe.hp, hpAtEnd, 'eclipse_domain should end after 3.5s');
   assert.equal(p.resCharge, 31, 'no more Resonance after domain ends');
+});
+
+test('glacial_lance pierces 20 blocks and shatters into a 4.5-block permafrost ring on first hit', () => {
+  const { sim, p, ev } = rig();
+  const realm = sim.realms[0];
+  learnActiveSkill(sim, p, 'scroll_glacial_lance');
+
+  const first = realm.mobs.spawn('stonegnawer', 10.5, GROUND, 0.5)!;
+  const ringFoe = realm.mobs.spawn('stonegnawer', 10.5, GROUND, 4.0)!; // 3.5 blocks from first hit
+  const pierceBehind = realm.mobs.spawn('stonegnawer', 18.5, GROUND, 0.5)!;
+  const far = realm.mobs.spawn('stonegnawer', 25.5, GROUND, 0.5)!;
+  for (const m of [first, ringFoe, pierceBehind, far]) m.hp = m.maxHp = 2000;
+
+  ev.length = 0;
+  assert.equal(castActiveSkill(sim, p, 1, 0, 0).ok, true);
+  assert.ok(hasArt(ev, 'glacial_lance', 0x70e8ff));
+  assert.ok(first.hp < 2000 && pierceBehind.hp < 2000, 'lance should pierce both inline hostiles within 20 blocks');
+  assert.ok(ringFoe.hp < 2000, 'permafrost ring should shatter around first hit within 4.5 blocks');
+  assert.ok((ringFoe.st & MS_PIN) !== 0 && (ringFoe.st & MS_LOOSE) !== 0, 'permafrost ring should pin and loosen');
+  assert.equal(far.hp, 2000, 'hostile beyond 20 blocks should be untouched');
+});
+
+test('aurora_shroud grants 4.0s +55% DR veil and glacial thorns chill retaliation', () => {
+  const { sim, p, ev } = rig();
+  const realm = sim.realms[0];
+  learnActiveSkill(sim, p, 'scroll_aurora_shroud');
+
+  const attacker = realm.mobs.spawn('stonegnawer', 3.5, GROUND, 0.5)!;
+  attacker.hp = attacker.maxHp = 2000;
+
+  assert.equal(auroraShroudDamageMul(p), 1.0);
+  ev.length = 0;
+  assert.equal(castActiveSkill(sim, p, 1, 0, 0).ok, true);
+  assert.ok(hasArt(ev, 'aurora_shroud', 0x64f4e8));
+  assert.equal(getSkillState(p).shroudT, 4.0);
+  assert.equal(auroraShroudDamageMul(p), 0.45, 'shroud should grant 55% damage reduction (0.45x taken)');
+
+  const hpAfterCast = attacker.hp;
+  assert.equal(applyAuroraShroudRetaliation(sim, p, attacker), true);
+  assert.ok(attacker.hp < hpAfterCast, 'thorns retaliation should damage attacker');
+  assert.ok((attacker.st & MS_PIN) !== 0 && (attacker.st & MS_LOOSE) !== 0, 'thorns retaliation should chill attacker');
+
+  // Verify live hurtPlayer hook applies 0.45x DR and thorns retaliation cleanly
+  const attacker2 = realm.mobs.spawn('stonegnawer', 3.5, GROUND, 1.5)!;
+  attacker2.hp = attacker2.maxHp = 2000;
+  p.stats.hp = p.stats.maxHp = 200;
+  p.stats.hurtT = 0;
+  const tookShrouded = hurtPlayer(sim, p, 100, attacker2.x, attacker2.z, 'Test', attacker2, 0, 'edge');
+  assert.ok(tookShrouded > 0 && tookShrouded <= 50, `shrouded hurtPlayer should cut 100 dmg to ~45 (got ${tookShrouded})`);
+  assert.ok(attacker2.hp < 2000 && (attacker2.st & MS_PIN) !== 0, 'hurtPlayer should trigger aurora shroud thorns retaliation');
+
+  tickActiveSkills(sim, 4.1);
+  assert.equal(getSkillState(p).shroudT, 0);
+  assert.equal(auroraShroudDamageMul(p), 1.0);
+  assert.equal(applyAuroraShroudRetaliation(sim, p, attacker), false);
+});
+
+test('volcanic_spire erupts 3 staggered magma spires forward along aim line launching foes skyward', () => {
+  const { sim, p, ev } = rig();
+  const realm = sim.realms[0];
+  learnActiveSkill(sim, p, 'scroll_volcanic_spire');
+
+  const m1 = realm.mobs.spawn('bog_lurker', 4.0, GROUND, 0.5)!;
+  const m2 = realm.mobs.spawn('bog_lurker', 8.0, GROUND, 0.5)!;
+  const m3 = realm.mobs.spawn('bog_lurker', 12.0, GROUND, 0.5)!;
+  for (const m of [m1, m2, m3]) m.hp = m.maxHp = 2000;
+
+  ev.length = 0;
+  assert.equal(castActiveSkill(sim, p, 1, 0, 0).ok, true);
+  assert.ok(hasArt(ev, 'volcanic_spire', 0xff5a24));
+  assert.ok(m1.hp < 2000 && m1.vy >= 8.5 && (m1.st & MS_BURN) !== 0, 'spire 1 erupts immediately');
+  assert.equal(m2.hp, 2000, 'spire 2 waits for stagger');
+  assert.equal(m3.hp, 2000, 'spire 3 waits for stagger');
+
+  tickActiveSkills(sim, 0.23);
+  assert.ok(m2.hp < 2000 && m2.vy >= 8.5, 'spire 2 erupts at 0.22s');
+  assert.equal(m3.hp, 2000);
+
+  tickActiveSkills(sim, 0.23);
+  assert.ok(m3.hp < 2000 && m3.vy >= 8.5 && (m3.st & MS_BURN) !== 0, 'spire 3 erupts at 0.44s');
+});
+
+test('thunder_step blinks 11 blocks forward leaving a chain-lightning arc across every foe in path', () => {
+  const { sim, p, ev, sent } = rig();
+  const realm = sim.realms[0];
+  learnActiveSkill(sim, p, 'scroll_thunder_step');
+
+  const mid1 = realm.mobs.spawn('stonegnawer', 4.5, GROUND, 0.5)!;
+  const mid2 = realm.mobs.spawn('stonegnawer', 9.5, GROUND, 1.5)!;
+  const sideFar = realm.mobs.spawn('stonegnawer', 5.5, GROUND, 9.5)!;
+  for (const m of [mid1, mid2, sideFar]) m.hp = m.maxHp = 2000;
+
+  sim.tick = 120;
+  ev.length = 0;
+  sent.length = 0;
+  assert.equal(castActiveSkill(sim, p, 1, 0, 0).ok, true);
+  assert.ok(hasArt(ev, 'thunder_step', 0x58d8ff));
+  assert.ok(p.body.x > 11.0, `expected ~11-block blink forward, got x=${p.body.x}`);
+  assert.equal(p.dashIframeTick, 120 + Math.round(0.4 / STEP));
+  assert.ok(sent.some(([, m]) => m.t === 'tp'));
+  assert.ok(mid1.hp < 2000 && mid2.hp < 2000, 'lightning arc should hit every hostile along path');
+  assert.ok((mid1.st & MS_LOOSE) !== 0 && (mid2.st & MS_LOOSE) !== 0);
+  assert.equal(sideFar.hp, 2000, 'hostile outside arc corridor should be untouched');
+});
+
+test('gravity_well opens 3.5s dark-core vortex 7 blocks ahead pulling foes inward and pulsing every 0.6s', () => {
+  const { sim, p, ev } = rig();
+  const realm = sim.realms[0];
+  learnActiveSkill(sim, p, 'scroll_gravity_well');
+
+  const mob = realm.mobs.spawn('stonegnawer', 13.5, GROUND, 0.5)!;
+  mob.hp = mob.maxHp = 3000;
+  const boss = realm.mobs.spawn('b_colossus', 11.5, GROUND, 0.5)!;
+  boss.hp = boss.maxHp = 5000;
+  const bossStartX = boss.x;
+
+  ev.length = 0;
+  assert.equal(castActiveSkill(sim, p, 1, 0, 0).ok, true);
+  assert.ok(hasArt(ev, 'gravity_well', 0x8c4eff));
+
+  const centerX = 7.5;
+  const distBefore = Math.abs(mob.x - centerX);
+  for (let i = 0; i < 6; i++) tickActiveSkills(sim, 0.6);
+  assert.ok(Math.abs(mob.x - centerX) < distBefore - 2.0, 'gravity_well should pull non-boss inward');
+  assert.equal(boss.x, bossStartX, 'boss should not be displaced');
+  assert.ok(mob.hp < 3000 && boss.hp < 5000, '0.6s rift pulses should damage foes inside vortex');
+
+  const hpEnd = mob.hp;
+  tickActiveSkills(sim, 1.0);
+  assert.equal(mob.hp, hpEnd, 'gravity_well should expire after 3.5s');
+});
+
+test('crimson_blossom sweeps 6-petal razor bloom around caster and heals 8% max HP per foe struck', () => {
+  const { sim, p, ev } = rig();
+  const realm = sim.realms[0];
+  learnActiveSkill(sim, p, 'scroll_crimson_blossom');
+
+  const f1 = realm.mobs.spawn('stonegnawer', 4.5, GROUND, 0.5)!;
+  const f2 = realm.mobs.spawn('stonegnawer', -4.5, GROUND, 0.5)!;
+  const f3 = realm.mobs.spawn('stonegnawer', 0.5, GROUND, 5.5)!;
+  const far = realm.mobs.spawn('stonegnawer', 12.5, GROUND, 0.5)!;
+  for (const m of [f1, f2, f3, far]) m.hp = m.maxHp = 2000;
+
+  p.stats.hp = 40; // maxHp = 100 -> 8% * 3 = +24 HP -> 64
+  ev.length = 0;
+  assert.equal(castActiveSkill(sim, p, 1, 0, 0).ok, true);
+  assert.ok(hasArt(ev, 'crimson_blossom', 0xff3868));
+  assert.ok(f1.hp < 2000 && f2.hp < 2000 && f3.hp < 2000);
+  assert.equal(far.hp, 2000);
+  assert.equal(p.stats.hp, 40 + Math.round(p.stats.maxHp * 0.08) * 3, 'should heal 8% max HP per foe struck');
+});
+
+test('jade_tempest summons a forward-traveling 16-block twin-cyclone corridor lifting and shredding enemies', () => {
+  const { sim, p, ev } = rig();
+  const realm = sim.realms[0];
+  learnActiveSkill(sim, p, 'scroll_jade_tempest');
+
+  const near = realm.mobs.spawn('stonegnawer', 3.0, GROUND, 0.5)!;
+  const far = realm.mobs.spawn('stonegnawer', 15.0, GROUND, 0.5)!;
+  near.hp = near.maxHp = 2000;
+  far.hp = far.maxHp = 2000;
+
+  ev.length = 0;
+  assert.equal(castActiveSkill(sim, p, 1, 0, 0).ok, true);
+  assert.ok(hasArt(ev, 'jade_tempest', 0x34f0a8));
+  assert.ok(near.hp < 2000 && near.vy >= 7.0, 'near foe should be lifted & shredded immediately');
+  assert.equal(far.hp, 2000, 'far foe waits for traveling cyclones');
+
+  for (let i = 0; i < 6; i++) tickActiveSkills(sim, 0.2);
+  assert.ok(far.hp < 2000 && far.vy >= 7.0, 'traveling twin cyclones should lift & shred foe at 15 blocks');
+});
+
+test('mirror_aegis manifests 3.2s crystal barrier absorbing next heavy hit and firing 5 refracted prism counter-bolts', () => {
+  const { sim, p, ev } = rig();
+  const realm = sim.realms[0];
+  learnActiveSkill(sim, p, 'scroll_mirror_aegis');
+
+  const attacker = realm.mobs.spawn('bog_lurker', 4.5, GROUND, 0.5)!;
+  attacker.hp = attacker.maxHp = 2000;
+
+  ev.length = 0;
+  assert.equal(castActiveSkill(sim, p, 1, 0, 0).ok, true);
+  assert.ok(hasArt(ev, 'mirror_aegis', 0x90f2ff));
+  assert.equal(getSkillState(p).mirrorT, 3.2);
+
+  // Triggered seamlessly through consumeSolarAegis (used by player hurt path)
+  const absorbed = consumeSolarAegis(sim, p, attacker);
+  assert.equal(absorbed, true);
+  assert.equal(getSkillState(p).mirrorT, 0);
+  assert.equal(realm.proj.alive, 5, 'mirror_aegis should fire 5 refracted prismray counter-bolts');
+  assert.ok(attacker.hp < 2000, 'counter-refraction should strike attacker');
+  assert.equal(consumeMirrorAegis(sim, p, attacker), false, 'barrier already consumed');
+
+  // Verify natural expiry after 3.2s
+  tickActiveSkills(sim, 13.5);
+  p.stats.mana = p.stats.maxMana;
+  assert.equal(castActiveSkill(sim, p, 1, 0, 0).ok, true);
+  assert.equal(getSkillState(p).mirrorT, 3.2);
+  tickActiveSkills(sim, 3.3);
+  assert.equal(getSkillState(p).mirrorT, 0);
+});
+
+test('solar_pillar calls down 5.5-block molten sun-forge beam with sustained searing ticks & heavy scorch', () => {
+  const { sim, p, ev } = rig();
+  const realm = sim.realms[0];
+  learnActiveSkill(sim, p, 'scroll_solar_pillar');
+
+  const foe = realm.mobs.spawn('bog_lurker', 12.5, GROUND, 0.5)!;
+  const outside = realm.mobs.spawn('bog_lurker', 20.5, GROUND, 0.5)!;
+  foe.hp = foe.maxHp = 5000;
+  outside.hp = outside.maxHp = 5000;
+
+  ev.length = 0;
+  assert.equal(castActiveSkill(sim, p, 1, 0, 0).ok, true);
+  assert.ok(hasArt(ev, 'solar_pillar', 0xff9424));
+  const hpAfterImpact = foe.hp;
+  assert.ok(hpAfterImpact < 5000 && (foe.st & MS_BURN) !== 0, 'initial pillar slam should sear & scorch target');
+  assert.equal(outside.hp, 5000);
+
+  for (let i = 0; i < 6; i++) tickActiveSkills(sim, 0.4);
+  assert.ok(foe.hp < hpAfterImpact - 100, 'sustained searing ticks should heavily damage target');
+
+  const hpEnd = foe.hp;
+  tickActiveSkills(sim, 1.0);
+  assert.equal(foe.hp, hpEnd, 'solar_pillar should finish after 2.4s');
+});
+
+test('void_rift_cut tears an 18-block rift line and detonates 0.45s later in a high-crit eclipse rupture', () => {
+  const { sim, p, ev } = rig();
+  const realm = sim.realms[0];
+  learnActiveSkill(sim, p, 'scroll_void_rift_cut');
+
+  const m1 = realm.mobs.spawn('stonegnawer', 6.5, GROUND, 0.5)!;
+  const m2 = realm.mobs.spawn('stonegnawer', 16.5, GROUND, 0.5)!;
+  const far = realm.mobs.spawn('stonegnawer', 22.5, GROUND, 0.5)!;
+  for (const m of [m1, m2, far]) m.hp = m.maxHp = 3000;
+
+  ev.length = 0;
+  assert.equal(castActiveSkill(sim, p, 1, 0, 0).ok, true);
+  assert.ok(hasArt(ev, 'void_rift_cut', 0xc83cff));
+  const m1AfterMark = m1.hp;
+  const m2AfterMark = m2.hp;
+  assert.ok(m1AfterMark < 3000 && m2AfterMark < 3000, 'initial slash should mark foes along 18-block line');
+  assert.equal(far.hp, 3000);
+
+  tickActiveSkills(sim, 0.3);
+  assert.equal(m1.hp, m1AfterMark, 'rupture waits for 0.45s');
+
+  tickActiveSkills(sim, 0.2);
+  assert.ok(m1AfterMark - m1.hp > 100 && m2AfterMark - m2.hp > 100, '0.45s eclipse rupture should deal massive crit burst');
+  assert.equal(far.hp, 3000);
+});
+
+test('comet_barrage launches 6 homing azure-gold star-comets in rapid staggered salvos within 18 blocks', () => {
+  const { sim, p, ev } = rig();
+  const realm = sim.realms[0];
+  learnActiveSkill(sim, p, 'scroll_comet_barrage');
+
+  const foe = realm.mobs.spawn('bog_lurker', 14.5, GROUND, 0.5)!;
+  foe.hp = foe.maxHp = 3000;
+
+  ev.length = 0;
+  assert.equal(castActiveSkill(sim, p, 1, 0, 0).ok, true);
+  assert.ok(hasArt(ev, 'comet_barrage', 0x5cc8ff));
+  assert.equal(realm.proj.alive, 2, 'salvo 1 fires 2 homing star-comets immediately');
+
+  tickActiveSkills(sim, 0.19);
+  assert.equal(realm.proj.alive, 4, 'salvo 2 fires 2 more homing star-comets');
+
+  tickActiveSkills(sim, 0.19);
+  assert.equal(realm.proj.alive, 6, 'salvo 3 completes all 6 homing azure-gold star-comets');
+  const activeProj = realm.proj.list.filter((pr) => pr.active);
+  assert.ok(activeProj.every((pr) => pr.key === 'cairnstar' && pr.homing >= 10));
+});
+
+test('abyssal_crown crowns caster for 5.0s with 4 orbiting blades lancing foes & granting +4 Resonance per hit', () => {
+  const { sim, p, ev } = rig();
+  const realm = sim.realms[0];
+  learnActiveSkill(sim, p, 'scroll_abyssal_crown');
+
+  const foe = realm.mobs.spawn('stonegnawer', 9.5, GROUND, 0.5)!;
+  foe.hp = foe.maxHp = 6000;
+  p.resCharge = 10;
+
+  ev.length = 0;
+  assert.equal(castActiveSkill(sim, p, 1, 0, 0).ok, true);
+  assert.ok(hasArt(ev, 'abyssal_crown', 0xe02858));
+
+  tickActiveSkills(sim, 0.5);
+  assert.ok(foe.hp < 6000, 'first orbital blade lance should strike at 0.5s');
+  assert.equal(p.resCharge, 14, 'each blade hit grants +4 Resonance (10 -> 14)');
+  assert.equal(realm.proj.alive, 1, 'blade lance fires a piercing moonblade projectile');
+
+  for (let i = 0; i < 9; i++) tickActiveSkills(sim, 0.5);
+  assert.equal(p.resCharge, 50, '10 hits over 5.0s should grant +40 Resonance (10 -> 50)');
+
+  const hpEnd = foe.hp;
+  tickActiveSkills(sim, 1.0);
+  assert.equal(foe.hp, hpEnd, 'abyssal_crown should end after 5.0s');
+  assert.equal(p.resCharge, 50, 'no Resonance gained after crown expires');
 });

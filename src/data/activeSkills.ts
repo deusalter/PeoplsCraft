@@ -26,7 +26,19 @@ export type ActiveSkillKey =
   | 'prism_beam'
   | 'sky_breaker'
   | 'star_chorus'
-  | 'eclipse_domain';
+  | 'eclipse_domain'
+  | 'glacial_lance'
+  | 'aurora_shroud'
+  | 'volcanic_spire'
+  | 'thunder_step'
+  | 'gravity_well'
+  | 'crimson_blossom'
+  | 'jade_tempest'
+  | 'mirror_aegis'
+  | 'solar_pillar'
+  | 'void_rift_cut'
+  | 'comet_barrage'
+  | 'abyssal_crown';
 
 export interface ActiveSkillDef {
   readonly key: ActiveSkillKey;
@@ -86,6 +98,30 @@ export const ACTIVE_SKILLS: readonly ActiveSkillDef[] = [
   { key: 'star_chorus', scrollKey: 'scroll_star_chorus', cd: 14, mana: 22, color: 0xffe26a, tier: 6 },
   /** Eclipse Altars / Sovereign Sanctum: opens a 3.5s crimson-violet 9-block moon-cleave field slicing foes every 0.5s and granting +3 Resonance per pulse. */
   { key: 'eclipse_domain', scrollKey: 'scroll_eclipse_domain', cd: 15, mana: 24, color: 0xff4ca8, tier: 6 },
+  /** Frost Crags / Rime Vaults: hurls a piercing 20-block crystalline frost lance that shatters into a 4.5-block permafrost ring on first hit. */
+  { key: 'glacial_lance', scrollKey: 'scroll_glacial_lance', cd: 8, mana: 13, color: 0x70e8ff, tier: 2 },
+  /** Polar Spires / Aurora Shrines: wraps the caster in a 4.0s glacial-aurora veil (+55% damage reduction & thorns chill retaliation). */
+  { key: 'aurora_shroud', scrollKey: 'scroll_aurora_shroud', cd: 12, mana: 15, color: 0x64f4e8, tier: 2 },
+  /** Magma Calderas / Basalt Kilns: erupts 3 staggered volcanic basalt-magma spires forward along aim line launching foes skyward. */
+  { key: 'volcanic_spire', scrollKey: 'scroll_volcanic_spire', cd: 9, mana: 15, color: 0xff5a24, tier: 3 },
+  /** Tempest Ridges / Arc Spires: blazing 11-block electric blink leaving a crackling chain-lightning arc across every foe between origin and destination. */
+  { key: 'thunder_step', scrollKey: 'scroll_thunder_step', cd: 8, mana: 14, color: 0x58d8ff, tier: 3 },
+  /** Umbral Faults / Seam Wells: opens a 3.5s dark-core gravitational vortex 7 blocks ahead that pulls foes inward and pulses rift damage every 0.6s. */
+  { key: 'gravity_well', scrollKey: 'scroll_gravity_well', cd: 12, mana: 18, color: 0x8c4eff, tier: 3 },
+  /** Blood-Ash Sanctums / Obsidian Gardens: unleashes a sweeping 6-petal crimson-obsidian razor bloom around the caster, healing 8% max HP per foe struck. */
+  { key: 'crimson_blossom', scrollKey: 'scroll_crimson_blossom', cd: 10, mana: 17, color: 0xff3868, tier: 4 },
+  /** Jade Cliffs / Cyclone Peaks: summons a forward-traveling 16-block twin-cyclone gale corridor that lifts and shreds enemies along its path. */
+  { key: 'jade_tempest', scrollKey: 'scroll_jade_tempest', cd: 11, mana: 18, color: 0x34f0a8, tier: 4 },
+  /** Prism Bastions / Mirror Vaults: manifests a 3.2s crystalline prism barrier that absorbs the next heavy hit and fires 5 refracted prism counter-bolts. */
+  { key: 'mirror_aegis', scrollKey: 'scroll_mirror_aegis', cd: 13, mana: 18, color: 0x90f2ff, tier: 4 },
+  /** Sun-Forge Citadels / Cairn Peaks: calls down a colossal 5.5-block molten sun-forge beam at aimed target dealing sustained searing ticks and heavy scorch. */
+  { key: 'solar_pillar', scrollKey: 'scroll_solar_pillar', cd: 13, mana: 21, color: 0xff9424, tier: 5 },
+  /** Seam Abyss / Eclipse Rifts: tears an 18-block dimensional rift slash across space, detonating 0.45s later in a high-crit eclipse rupture. */
+  { key: 'void_rift_cut', scrollKey: 'scroll_void_rift_cut', cd: 12, mana: 22, color: 0xc83cff, tier: 5 },
+  /** Starfall Spires / Astral Vaults: launches 6 homing azure-gold star-comets in rapid staggered salvos toward nearby hostiles within 18 blocks. */
+  { key: 'comet_barrage', scrollKey: 'scroll_comet_barrage', cd: 13, mana: 23, color: 0x5cc8ff, tier: 6 },
+  /** Sovereign Abyss / Crimson Throne: crowns the caster for 5.0s with 4 orbiting obsidian-crimson blades automatically lancing nearby foes & granting +4 Resonance per hit. */
+  { key: 'abyssal_crown', scrollKey: 'scroll_abyssal_crown', cd: 15, mana: 24, color: 0xe02858, tier: 6 },
 ];
 
 const BY_KEY = new Map<string, ActiveSkillDef>(ACTIVE_SKILLS.map((s) => [s.key, s]));

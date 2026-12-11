@@ -219,6 +219,10 @@ function concludeTempestVictory(sim: Sim, st: TempestBossState): null {
   const ly = st.lastY + 1.2;
   const lz = st.lastZ;
 
+  // Guaranteed Boss Signature Weapon drop: sculpted 3D Vajra Stormspear
+  if (ITEMS.has('vajra_stormspear')) {
+    realm.drops.spawn(lx - 0.35, ly + 0.1, lz + 0.25, { k: 'vajra_stormspear', n: 1 });
+  }
   // Guaranteed sculpted 3D lightning halberd if registered in ITEMS
   if (ITEMS.has('tempest_halberd')) {
     realm.drops.spawn(lx, ly, lz, { k: 'tempest_halberd', n: 1 });

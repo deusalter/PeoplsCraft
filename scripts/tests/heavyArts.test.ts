@@ -124,6 +124,12 @@ test('heavyArtForItem maps all 10 new hero weapons, 12 iconic arts, and 3 clean 
     ['prism_totem', 'pack_execute'],
     ['splitter_glaive', 'shrapnel_spiral'],
     ['sand_chakram', 'shrapnel_spiral'],
+    ['glacial_halberd', 'soul_guillotine'],
+    ['crucible_maul', 'tectonic_shatter'],
+    ['vajra_stormspear', 'meteor_joust'],
+    ['seraph_prismbow', 'arrow_rain'],
+    ['abyssal_twinblades', 'mirror_ambush'],
+    ['arbiter_greatsword', 'crescent_sunder'],
   ];
 
   for (const [itemKey, kind] of expectedPairs) {

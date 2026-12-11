@@ -299,6 +299,11 @@ function concludeFrostVictory(sim: Sim, st: FrostBossState): null {
   const ly = st.lastY + 1.2;
   const lz = st.lastZ;
 
+  // Guaranteed Boss Signature Weapon drop: sculpted 3D Glacial Halberd
+  if (ITEMS.has('glacial_halberd')) {
+    realm.drops.spawn(lx - 0.35, ly + 0.1, lz + 0.25, { k: 'glacial_halberd', n: 1 });
+  }
+
   // Guaranteed glacial endgame weapon drop (valid keys from src/data/items.ts)
   const primaryGear = sim.rnd() < 0.5 ? 'seam_reaper' : 'prism_raillance';
   const altGear = primaryGear === 'seam_reaper' ? 'prism_raillance' : 'seam_reaper';

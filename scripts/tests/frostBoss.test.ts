@@ -464,6 +464,10 @@ test('Defeating Nāga-Śīta dissolves Glacial Abyssal Spire domain, hides frs v
       assert.ok(ITEMS.has(d.it.k), `dropped item key "${d.it.k}" MUST exist in src/data/items.ts`);
     }
 
+    assert.ok(
+      activeDrops.some((d) => d.it.k === 'glacial_halberd'),
+      'dropped guaranteed glacial_halberd signature weapon',
+    );
     const gearDrop = activeDrops.find((d) => d.it.k === 'seam_reaper' || d.it.k === 'prism_raillance');
     assert.ok(gearDrop, 'dropped guaranteed seam_reaper or prism_raillance');
     gearSeen.add(gearDrop.it.k);

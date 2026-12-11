@@ -302,7 +302,14 @@ add('astral_codex', 'Astral Star-Folio', { t: 'grimoire', a: 0x6ce8ff, b: 0x2a3a
 add('prism_raillance', 'Prism Rail-Lance', { t: 'raillance', a: 0xf6a0f0, b: 0x5ab8ff, c: 0xffffff }, { stack: 1, rarity: 5, tier: 8, weapon: { style: 'ranged', dmg: 68, rate: 1.55, knock: 5, reach: 4.5, proj: 'prismray', ammo: false, projSpeed: 64 } });
 add('solstice_lance', 'Solstice Lance', { t: 'lance', a: 0xffd27a, b: 0xff7a2a, c: 0xffffff }, { stack: 1, rarity: 6, tier: 10, weapon: { style: 'melee', dmg: 96, rate: 1.85, knock: 8.5, reach: 5.6 } });
 add('tempest_halberd', 'Vajra Storm-Halberd', { t: 'halberd', a: 0x68d4ff, b: 0x1e2b4a, c: 0xffe26a }, { stack: 1, rarity: 6, tier: 10, weapon: { style: 'melee', dmg: 112, rate: 2.0, knock: 8.5, reach: 5.5 } });
-// 24 discoverable weapon-independent Active Skill Scrolls
+// 6 mythic boss signature sculpted weapons
+add('glacial_halberd', 'Glacial Halberd', { t: 'halberd', a: 0x52f2ff, b: 0x162436, c: 0xdcfbff }, { stack: 1, rarity: 6, tier: 10, weapon: { style: 'melee', dmg: 114, rate: 2.05, knock: 8.5, reach: 4.8 } });
+add('crucible_maul', 'Crucible Maul', { t: 'axe', a: 0xff7824, b: 0x261a16, c: 0xffe066 }, { stack: 1, rarity: 6, tier: 10, weapon: { style: 'melee', dmg: 138, rate: 1.55, knock: 12, reach: 4.3 } });
+add('vajra_stormspear', 'Vajra Stormspear', { t: 'lance', a: 0x42e8ff, b: 0x1b2442, c: 0xffe26a }, { stack: 1, rarity: 6, tier: 10, weapon: { style: 'melee', dmg: 106, rate: 2.35, knock: 8, reach: 5.0 } });
+add('seraph_prismbow', 'Seraph Prismbow', { t: 'greatbow', a: 0xff62b6, b: 0x5ab8ff, c: 0xffffff }, { stack: 1, rarity: 6, tier: 10, weapon: { style: 'ranged', dmg: 88, rate: 2.0, knock: 5, proj: 'prismray', ammo: false, projSpeed: 64 } });
+add('abyssal_twinblades', 'Abyssal Twinblades', { t: 'fangs', a: 0xf02e84, b: 0x1a1226, c: 0xff9ad0 }, { stack: 1, rarity: 6, tier: 10, weapon: { style: 'melee', dmg: 86, rate: 3.55, knock: 4.5, reach: 4.0 } });
+add('arbiter_greatsword', 'Arbiter Greatsword', { t: 'greatsword', a: 0xffd84a, b: 0x2b242c, c: 0xffffff }, { stack: 1, rarity: 6, tier: 10, weapon: { style: 'melee', dmg: 132, rate: 1.95, knock: 10, reach: 4.8 } });
+// 36 discoverable weapon-independent Active Skill Scrolls
 add('scroll_root_snare', 'Root-Snare Scroll', { t: 'scroll', a: 0x52e078, b: 0x6a4a2a, c: 0xb8ff98 }, { stack: 1, rarity: 2, use: 'skill_scroll' });
 add('scroll_sand_step', 'Sand-Step Scroll', { t: 'scroll', a: 0xf2c056, b: 0x8a5f34, c: 0xfff0b0 }, { stack: 1, rarity: 3, use: 'skill_scroll' });
 add('scroll_spore_nova', 'Spore-Nova Scroll', { t: 'scroll', a: 0x38f0d4, b: 0x4a346a, c: 0xb8fff0 }, { stack: 1, rarity: 4, use: 'skill_scroll' });
@@ -327,6 +334,18 @@ add('scroll_prism_beam', 'Prism-Beam Scroll', { t: 'scroll', a: 0xf688ff, b: 0x4
 add('scroll_sky_breaker', 'Sky-Breaker Scroll', { t: 'scroll', a: 0x68d4ff, b: 0x284268, c: 0xffe27a }, { stack: 1, rarity: 5, use: 'skill_scroll' });
 add('scroll_star_chorus', 'Star-Chorus Scroll', { t: 'scroll', a: 0xffe26a, b: 0x2a2c5a, c: 0xffffff }, { stack: 1, rarity: 6, use: 'skill_scroll' });
 add('scroll_eclipse_domain', 'Eclipse-Field Scroll', { t: 'scroll', a: 0xff4ca8, b: 0x1b1526, c: 0xd86af6 }, { stack: 1, rarity: 6, use: 'skill_scroll' });
+add('scroll_glacial_lance', 'Glacial-Lance Scroll', { t: 'scroll', a: 0x70e8ff, b: 0x1e4a6a, c: 0xe8fbff }, { stack: 1, rarity: 2, use: 'skill_scroll' });
+add('scroll_aurora_shroud', 'Aurora-Shroud Scroll', { t: 'scroll', a: 0x64f4e8, b: 0x1e4a56, c: 0xffffff }, { stack: 1, rarity: 2, use: 'skill_scroll' });
+add('scroll_volcanic_spire', 'Volcanic-Spire Scroll', { t: 'scroll', a: 0xff5a24, b: 0x4a2016, c: 0xffe06a }, { stack: 1, rarity: 3, use: 'skill_scroll' });
+add('scroll_thunder_step', 'Thunder-Step Scroll', { t: 'scroll', a: 0x58d8ff, b: 0x1e3458, c: 0xfff0a0 }, { stack: 1, rarity: 3, use: 'skill_scroll' });
+add('scroll_gravity_well', 'Gravity-Well Scroll', { t: 'scroll', a: 0x8c4eff, b: 0x22163c, c: 0xd8a8ff }, { stack: 1, rarity: 3, use: 'skill_scroll' });
+add('scroll_crimson_blossom', 'Crimson-Bloom Scroll', { t: 'scroll', a: 0xff3868, b: 0x3a1222, c: 0xffa8c4 }, { stack: 1, rarity: 4, use: 'skill_scroll' });
+add('scroll_jade_tempest', 'Jade-Tempest Scroll', { t: 'scroll', a: 0x34f0a8, b: 0x1a4a3c, c: 0xc8ffea }, { stack: 1, rarity: 4, use: 'skill_scroll' });
+add('scroll_mirror_aegis', 'Mirror-Aegis Scroll', { t: 'scroll', a: 0x90f2ff, b: 0x364a6a, c: 0xffffff }, { stack: 1, rarity: 4, use: 'skill_scroll' });
+add('scroll_solar_pillar', 'Solar-Pillar Scroll', { t: 'scroll', a: 0xff9424, b: 0x5a2814, c: 0xfff0a0 }, { stack: 1, rarity: 5, use: 'skill_scroll' });
+add('scroll_void_rift_cut', 'Void-Rift Scroll', { t: 'scroll', a: 0xc83cff, b: 0x1e1232, c: 0xff8cff }, { stack: 1, rarity: 5, use: 'skill_scroll' });
+add('scroll_comet_barrage', 'Comet-Barrage Scroll', { t: 'scroll', a: 0x5cc8ff, b: 0x24345a, c: 0xffe26a }, { stack: 1, rarity: 6, use: 'skill_scroll' });
+add('scroll_abyssal_crown', 'Abyssal-Crown Scroll', { t: 'scroll', a: 0xe02858, b: 0x1e1024, c: 0xff80a8 }, { stack: 1, rarity: 6, use: 'skill_scroll' });
 // 4 weapon-agnostic sculpted 3D Playstyle Hero Armor Sets
 add('skydancer_0', 'Skydancer Helm', { t: 'helm', a: 0x68d8ff, b: 0xf4d26a, c: 0xffffff }, { stack: 1, rarity: 4, tier: 6, armor: { slot: 0, set: 'skydancer' }, stats: { def: 8, speed: 0.08, jump: 0.12 } });
 add('skydancer_1', 'Skydancer Cuirass', { t: 'chest', a: 0x68d8ff, b: 0xf4d26a, c: 0xffffff }, { stack: 1, rarity: 4, tier: 6, armor: { slot: 1, set: 'skydancer' }, stats: { def: 12, dmg: 0.08, crit: 0.05 } });

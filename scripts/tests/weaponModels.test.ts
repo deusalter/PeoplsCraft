@@ -34,9 +34,25 @@ const EXPECTED_WEAPONS = [
   'void_harpoon',
   'splitter_glaive',
   'tempest_halberd',
+  // 6 Mythic Endgame Boss Signature Weapons
+  'glacial_halberd',
+  'crucible_maul',
+  'vajra_stormspear',
+  'seraph_prismbow',
+  'abyssal_twinblades',
+  'arbiter_greatsword',
 ] as const;
 
-test('registry exposes all 19 signature hero weapons with valid glow metadata', () => {
+const MYTHIC_BOSS_WEAPONS = new Set<string>([
+  'glacial_halberd',
+  'crucible_maul',
+  'vajra_stormspear',
+  'seraph_prismbow',
+  'abyssal_twinblades',
+  'arbiter_greatsword',
+]);
+
+test('registry exposes all 26 signature hero & mythic boss weapons with valid glow metadata', () => {
   assert.equal(SCULPTED_WEAPON_KEYS.length, EXPECTED_WEAPONS.length);
   for (const key of EXPECTED_WEAPONS) {
     assert.ok(SCULPTED_WEAPON_KEYS.includes(key), `missing ${key} in SCULPTED_WEAPON_KEYS`);
@@ -110,6 +126,9 @@ test('every sculpted weapon builds valid multi-part 3D BufferGeometry with unit 
       assert.ok(Number.isFinite(r) && Number.isFinite(g) && Number.isFinite(b), `${key}: non-finite vertex color`);
       assert.ok(r >= 0 && g >= 0 && b >= 0, `${key}: negative vertex color`);
       const peak = Math.max(r, g, b);
+      if (MYTHIC_BOSS_WEAPONS.has(key)) {
+        assert.ok(peak <= 2.2001, `${key}: mythic boss weapon HDR must be strictly clamped <= 2.2 (got ${peak.toFixed(3)})`);
+      }
       if (peak > 1.3) hdrGlowVerts++;
       else matteVerts++;
     }
@@ -122,6 +141,10 @@ test('every sculpted weapon builds valid multi-part 3D BufferGeometry with unit 
     assert.ok(spanY > 0.35 && spanY < 1.85, `${key}: Y span out of held-item range (${spanY.toFixed(3)})`);
     // Flat extruded sprites are only 0.0625 thick in Z; every 3D sculpted weapon must have genuine 3D depth!
     assert.ok(spanZ > 0.09 && spanZ < 0.95, `${key}: Z depth must exceed flat sprite thickness (${spanZ.toFixed(3)})`);
+    if (MYTHIC_BOSS_WEAPONS.has(key)) {
+      assert.ok(triCount >= 240, `${key}: mythic boss weapon expected super-detailed geometry (>=240 tris, got ${triCount})`);
+      assert.ok(spanZ > 0.14, `${key}: mythic boss weapon expected rich 3D depth (>0.14, got ${spanZ.toFixed(3)})`);
+    }
 
     assert.ok(matteVerts > 0, `${key}: must contain non-emissive matte/metal body vertices`);
     assert.ok(hdrGlowVerts > 0, `${key}: must contain HDR-bright glowing edge/core vertices`);
@@ -129,7 +152,7 @@ test('every sculpted weapon builds valid multi-part 3D BufferGeometry with unit 
     assert.ok(geo.boundingBox && !geo.boundingBox.isEmpty(), `${key}: boundingBox must be computed`);
     assert.ok(geo.boundingSphere && geo.boundingSphere.radius > 0.2, `${key}: boundingSphere must be computed`);
 
-    // Signature verifies distinct silhouettes across all 19 weapons
+    // Signature verifies distinct silhouettes across all 26 weapons
     const sig = `${pos.count}:${spanX.toFixed(3)}:${spanY.toFixed(3)}:${spanZ.toFixed(3)}`;
     assert.ok(!signatures.has(sig), `${key}: duplicate geometry signature ${sig}`);
     signatures.add(sig);
@@ -155,10 +178,21 @@ test('ItemModels hooks sculpted weapons via get(), isSculpted(), and glowColor()
   assert.equal(g1, g2, 'ItemModels.get() must cache sculpted weapon BufferGeometry');
   assert.ok(g1.getAttribute('position').count > 100);
 
-  // Also works for new hero weapons even before icon pixels are generated
+  // Also works for new hero & mythic boss weapons even before icon pixels are generated
   const gKatana = models.get('ashen_katana');
   assert.ok(gKatana instanceof THREE.BufferGeometry);
   assert.equal(models.get('ashen_katana'), gKatana);
+
+  for (const key of MYTHIC_BOSS_WEAPONS) {
+    assert.equal(models.isSculpted(key), true, `ItemModels.isSculpted(${key}) must be true`);
+    assert.deepEqual(models.glowColor(key), weaponGlow(key), `ItemModels.glowColor(${key}) must match`);
+    const gm1 = models.get(key);
+    const gm2 = models.get(key);
+    assert.ok(gm1 instanceof THREE.BufferGeometry, `ItemModels.get(${key}) must return BufferGeometry`);
+    assert.equal(gm1, gm2, `ItemModels.get(${key}) must cache BufferGeometry`);
+    assert.ok(gm1.getAttribute('position').count > 200, `ItemModels.get(${key}) must have rich vertex count`);
+    gm1.dispose();
+  }
 
   g1.dispose();
   gKatana.dispose();

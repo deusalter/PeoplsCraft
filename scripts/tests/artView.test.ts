@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import { ACTIVE_SKILLS } from '../../src/data/activeSkills';
 import {
   ArtVfxView,
   resolveArtCategory,
@@ -75,6 +76,21 @@ const NEW_16_ACTIVE_SKILL_KEYS: readonly string[] = [
   'sky_breaker',
   'star_chorus',
   'eclipse_domain',
+];
+
+const NEW_12_ACTIVE_SKILL_KEYS: readonly string[] = [
+  'glacial_lance',
+  'aurora_shroud',
+  'volcanic_spire',
+  'thunder_step',
+  'gravity_well',
+  'crimson_blossom',
+  'jade_tempest',
+  'mirror_aegis',
+  'solar_pillar',
+  'void_rift_cut',
+  'comet_barrage',
+  'abyssal_crown',
 ];
 
 function collectMeshes(root: THREE.Object3D): THREE.Mesh[] {
@@ -713,6 +729,211 @@ test('ArtVfxView spawnReaction and spawnIntro create stylized dark-core anime sh
   view.spawnIntro('', 0, Number.NaN, 0, 0, 0, 0, Number.NaN);
   view.update(0.05);
   assert.equal(view.activeCount(), 2);
+
+  view.dispose();
+});
+
+test('ArtVfxView spawns all 36 ACTIVE_SKILLS with bespoke dark-core ShaderMaterials and disposes cleanly with zero leaks', () => {
+  assert.equal(ACTIVE_SKILLS.length, 36, 'expected 36 discoverable active skills');
+  const view = new ArtVfxView();
+
+  for (const sk of ACTIVE_SKILLS) {
+    view.clear();
+    const cat = resolveArtCategory(sk.key);
+    assert.notEqual(cat, 'fallback', `${sk.key} must resolve to a bespoke category (not fallback)`);
+
+    view.spawnSkill(sk.key, 2, 10, -4, 0.8, 0.05, -0.6, sk.color);
+    assert.equal(view.activeCount(), 1, `spawned ${sk.key}`);
+    assert.equal(view.group.children.length, 1);
+
+    const fxRoot = view.group.children[0];
+    assert.equal(fxRoot.userData.category, cat, `${sk.key} routed cleanly`);
+    const meshes = collectMeshes(fxRoot);
+    assertStylizedShaderMeshes(sk.key, meshes);
+
+    // Track every unique material to verify dispose() is called on expiry with zero leaks
+    const mats = new Set<THREE.Material>();
+    let disposedCount = 0;
+    for (const m of meshes) {
+      const mat = m.material as THREE.Material;
+      if (!mats.has(mat)) {
+        mats.add(mat);
+        const origDispose = mat.dispose.bind(mat);
+        mat.dispose = () => {
+          disposedCount++;
+          origDispose();
+        };
+      }
+    }
+
+    // Step up to 6.0s to ensure every sustained skill expires cleanly
+    for (let step = 0; step < 120; step++) {
+      view.update(0.05);
+      if (view.activeCount() > 0) {
+        assert.ok(
+          Number.isFinite(fxRoot.position.x) && Number.isFinite(fxRoot.position.y) && Number.isFinite(fxRoot.position.z),
+          `${sk.key} root transforms stay finite`,
+        );
+      }
+    }
+    assert.equal(view.activeCount(), 0, `${sk.key} expires cleanly within 6.0s`);
+    assert.equal(view.group.children.length, 0, `${sk.key} removes root group on expiry`);
+    assert.equal(disposedCount, mats.size, `${sk.key} disposes all ${mats.size} GPU materials with zero leaks`);
+  }
+
+  view.dispose();
+  assert.equal(view.activeCount(), 0);
+});
+
+test('ArtVfxView animates bespoke choreography and shader archetypes for all 12 new Tier 2-6 active skills', () => {
+  const view = new ArtVfxView();
+
+  for (const key of NEW_12_ACTIVE_SKILL_KEYS) {
+    assert.equal(resolveArtCategory(key), key, `${key} resolves to its own dedicated ArtCategory`);
+  }
+
+  // 25. Glacial Lance
+  view.spawnSkill('glacial_lance', 0, 10, 0, 0, 0, -14, 0x70e8ff);
+  const lanceRoot = view.group.children[0];
+  const lanceCore = lanceRoot.getObjectByName('glacialLanceCore') as THREE.Mesh | undefined;
+  const permafrostGroup = lanceRoot.getObjectByName('glacialPermafrostGroup');
+  const icicle7 = lanceRoot.getObjectByName('glacialIcicle7') as THREE.Mesh | undefined;
+  assert.ok(lanceCore && permafrostGroup && icicle7, 'glacial_lance builds lance core, permafrost shatter, and 8 icicles');
+  assert.equal(permafrostGroup.visible, false, 'permafrost ring waits for shatterAt');
+  view.update(0.3);
+  assert.equal(permafrostGroup.visible, true, 'permafrost ring shatters after 0.22s');
+
+  // 26. Aurora Shroud
+  view.clear();
+  view.spawnSkill('aurora_shroud', 0, 10, 0, 0, 0, -1, 0x64f4e8);
+  const shroudRoot = view.group.children[0];
+  const shroudDome = shroudRoot.getObjectByName('auroraVeilDome');
+  const thorn5 = shroudRoot.getObjectByName('auroraThorn5');
+  assert.ok(shroudDome && thorn5, 'aurora_shroud spawns veil dome and 6 orbiting crystal thorns');
+  view.update(3.8);
+  assert.equal(view.activeCount(), 1, 'aurora_shroud persists through 3.8s of 4.0s');
+  view.update(0.3);
+  assert.equal(view.activeCount(), 0, 'aurora_shroud expires cleanly after 4.0s');
+
+  // 27. Volcanic Spire
+  view.clear();
+  view.spawnSkill('volcanic_spire', 0, 10, 0, 0, 0, -1, 0xff5a24);
+  const volcRoot = view.group.children[0];
+  const sp0 = volcRoot.getObjectByName('volcanicSpire0');
+  const sp1 = volcRoot.getObjectByName('volcanicSpire1');
+  const sp2 = volcRoot.getObjectByName('volcanicSpire2');
+  assert.ok(sp0 && sp1 && sp2, 'volcanic_spire creates 3 staggered basalt-magma spires');
+  view.update(0.1);
+  assert.equal(sp0.visible, true);
+  assert.equal(sp1.visible, false);
+  view.update(0.4); // age = 0.5s -> all 3 erupted
+  assert.equal(sp1.visible, true);
+  assert.equal(sp2.visible, true);
+
+  // 28. Thunder Step
+  view.clear();
+  view.spawnSkill('thunder_step', 0, 10, 0, 11, 0, 0, 0x58d8ff);
+  const thunderRoot = view.group.children[0];
+  const destPortal = thunderRoot.getObjectByName('thunderDestPortal');
+  const chainCore = thunderRoot.getObjectByName('thunderChainCore');
+  const arc2 = thunderRoot.getObjectByName('thunderArc2');
+  assert.ok(destPortal && chainCore && arc2, 'thunder_step spawns twin portals, chain core, and cross-arcs');
+  assert.ok(Math.abs(destPortal.position.x - 11) < 0.05, 'thunder_step places destination portal at 11-block vector');
+
+  // 29. Gravity Well
+  view.clear();
+  view.spawnSkill('gravity_well', 0, 10, 0, 0, 0, -1, 0x8c4eff);
+  const gravRoot = view.group.children[0];
+  const gCore = gravRoot.getObjectByName('gravityWellVoidCore') as THREE.Mesh | undefined;
+  const gPulse = gravRoot.getObjectByName('gravityWellPulseRing');
+  assert.ok(gCore && gPulse, 'gravity_well spawns pitch-black void core and 0.6s collapse pulse ring');
+  assert.equal((gCore.material as THREE.MeshBasicMaterial).color.getHex(), 0x000000);
+  view.update(3.3);
+  assert.equal(view.activeCount(), 1, 'gravity_well sustains through 3.3s of 3.5s');
+  view.update(0.3);
+  assert.equal(view.activeCount(), 0, 'gravity_well expires cleanly after 3.5s');
+
+  // 30. Crimson Blossom
+  view.clear();
+  view.spawnSkill('crimson_blossom', 0, 10, 0, 0, 0, -1, 0xff3868);
+  const crimsonRoot = view.group.children[0];
+  const petal5 = crimsonRoot.getObjectByName('crimsonPetal5');
+  const lotus = crimsonRoot.getObjectByName('crimsonLotusFloor');
+  assert.ok(petal5 && lotus, 'crimson_blossom spawns 6 razor petals and crimson lotus floor');
+  view.update(0.35);
+  assert.ok(lotus.scale.x > 5.0, 'crimson_blossom blooms outward toward 7.5 blocks');
+
+  // 31. Jade Tempest
+  view.clear();
+  view.spawnSkill('jade_tempest', 0, 10, 0, 0, 0, -1, 0x34f0a8);
+  const jadeRoot = view.group.children[0];
+  const twin = jadeRoot.getObjectByName('jadeTempestTwinGroup');
+  const slip = jadeRoot.getObjectByName('jadeSlipstream');
+  assert.ok(twin && slip, 'jade_tempest spawns twin cyclones and gale slipstream');
+  view.update(0.9);
+  assert.ok(twin.position.z < -10.0, 'jade_tempest twin cyclones race forward toward 16 blocks');
+
+  // 32. Mirror Aegis
+  view.clear();
+  view.spawnSkill('mirror_aegis', 0, 10, 0, 0, 0, -1, 0x90f2ff);
+  const mirrorRoot = view.group.children[0];
+  const plate4 = mirrorRoot.getObjectByName('mirrorPlate4') as THREE.Mesh | undefined;
+  const dart4 = mirrorRoot.getObjectByName('mirrorCounterDart4');
+  assert.ok(plate4 && dart4, 'mirror_aegis spawns 5 prism plates and 5 counter-darts');
+  assert.equal((plate4.material as THREE.ShaderMaterial).userData.shaderKind, 'crystal_shard');
+  view.update(3.0);
+  assert.equal(view.activeCount(), 1, 'mirror_aegis sustains through 3.0s of 3.2s');
+  view.update(0.3);
+  assert.equal(view.activeCount(), 0, 'mirror_aegis expires cleanly after 3.2s');
+
+  // 33. Solar Pillar
+  view.clear();
+  view.spawnSkill('solar_pillar', 0, 10, 0, 0, 0, -1, 0xff9424);
+  const solarRoot = view.group.children[0];
+  const sCore = solarRoot.getObjectByName('solarPillarCore');
+  const sFloor = solarRoot.getObjectByName('solarPillarFloorRune');
+  const sRing2 = solarRoot.getObjectByName('solarHeatRing2');
+  assert.ok(sCore && sFloor && sRing2, 'solar_pillar builds sun-forge core, 5.5-block rune floor, and 3 heat rings');
+  view.update(0.4);
+  assert.ok(sFloor.scale.x > 5.0, 'solar_pillar floor rune expands to 5.5 blocks');
+
+  // 34. Void Rift Cut
+  view.clear();
+  view.spawnSkill('void_rift_cut', 0, 10, 0, 0, 0, -1, 0xc83cff);
+  const riftRoot = view.group.children[0];
+  const seam = riftRoot.getObjectByName('voidRiftSeam');
+  const rup3 = riftRoot.getObjectByName('voidRiftRupture3');
+  assert.ok(seam && rup3, 'void_rift_cut spawns 18-block seam and 4 rupture cross-slashes');
+  view.update(0.25);
+  assert.equal(rup3.visible, false, 'void_rift_cut holds rupture before 0.45s');
+  view.update(0.25); // age = 0.50s
+  assert.equal(rup3.visible, true, 'void_rift_cut explodes open after 0.45s');
+
+  // 35. Comet Barrage
+  view.clear();
+  view.spawnSkill('comet_barrage', 0, 10, 0, 0, 0, -1, 0x5cc8ff);
+  const cometRoot = view.group.children[0];
+  const astro = cometRoot.getObjectByName('cometAstrolabe');
+  const shot0 = cometRoot.getObjectByName('cometShot0');
+  const shot5 = cometRoot.getObjectByName('cometShot5');
+  assert.ok(astro && shot0 && shot5, 'comet_barrage spawns astrolabe and 6 staggered star-comets');
+  view.update(0.1);
+  assert.equal(shot0.visible, true);
+  assert.equal(shot5.visible, false);
+  view.update(0.35); // age = 0.45s -> salvo 3 active
+  assert.equal(shot5.visible, true);
+
+  // 36. Abyssal Crown
+  view.clear();
+  view.spawnSkill('abyssal_crown', 0, 10, 0, 0, 0, -1, 0xe02858);
+  const crownRoot = view.group.children[0];
+  const halo = crownRoot.getObjectByName('abyssalCrownHalo');
+  const blade3 = crownRoot.getObjectByName('abyssalBlade3');
+  assert.ok(halo && blade3, 'abyssal_crown spawns sovereign crown halo and 4 orbiting crimson blades');
+  view.update(4.8);
+  assert.equal(view.activeCount(), 1, 'abyssal_crown sustains through 4.8s of 5.0s');
+  view.update(0.3);
+  assert.equal(view.activeCount(), 0, 'abyssal_crown expires cleanly after 5.0s');
 
   view.dispose();
 });

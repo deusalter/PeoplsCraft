@@ -34,6 +34,8 @@ import { DomainShift, type DomainAudio } from './render/domainShift';
 import { MoonswordView } from './render/moonswordView';
 import { TempestView } from './render/tempestView';
 import { SolarView } from './render/solarView';
+import { FrostView } from './render/frostView';
+import { AmbientFxView } from './render/ambientFx';
 import { MountView } from './render/mountView';
 import { EchoView } from './render/echoView';
 import { ZiplineView } from './render/ziplineView';
@@ -115,11 +117,11 @@ export class Game {
   readonly player = new Player(); readonly interact: Interact; readonly debug: DebugOverlay; climate: Climate;
   readonly session: Session; readonly invc: InvClient; readonly blocks: BlockClient; readonly combat: Combat; readonly fx: FxPlay;
   readonly particles = new Particles(); readonly boxes = new BoxBatch(); readonly slash = new SlashView(); readonly grappleView = new GrappleView(); readonly afterimages = new AfterimageView(); readonly beacons = new BeaconView(); readonly haloView = new HaloView(); readonly audio = new GameAudio();
-  readonly domainShift: DomainShift; readonly moonswordView: MoonswordView; readonly tempestView: TempestView; readonly solarView: SolarView; readonly ultView: UltView; readonly mountView: MountView; readonly echoView: EchoView; readonly ziplineView: ZiplineView; readonly starfallView: StarfallView; readonly slashArcs: SlashArcs; readonly pedestals: PedestalView; readonly artView: ArtVfxView;
+  readonly domainShift: DomainShift; readonly moonswordView: MoonswordView; readonly tempestView: TempestView; readonly solarView: SolarView; readonly frostView: FrostView; readonly ambientFx: AmbientFxView; readonly ultView: UltView; readonly mountView: MountView; readonly echoView: EchoView; readonly ziplineView: ZiplineView; readonly starfallView: StarfallView; readonly slashArcs: SlashArcs; readonly pedestals: PedestalView; readonly artView: ArtVfxView;
   resCharge = 0; concerto = 0;
   activeSkill = ''; activeSkillCount = 0; activeSkillCd = 0;
   awakening: { act: number; done: number; total: number; next: string } | null = null;
-  private hiddenBossIds = new Set<number>(); private mswPhase = 1; private tmpPhase = 1; private solPhase = 1;
+  private hiddenBossIds = new Set<number>(); private mswPhase = 1; private tmpPhase = 1; private solPhase = 1; private frsPhase = 1;
   private hudHiddenByCine = false;
   private dmFlashT = 0;
   private dmFlashCol = 0xffffff;
@@ -212,6 +214,8 @@ export class Game {
     this.moonswordView = new MoonswordView(this.gfx.scene);
     this.tempestView = new TempestView(this.gfx.scene);
     this.solarView = new SolarView(this.gfx.scene);
+    this.frostView = new FrostView(this.gfx.scene);
+    this.ambientFx = new AmbientFxView(this.gfx.scene);
     this.ultView = new UltView(this.gfx.scene);
     this.mountView = new MountView(this.gfx.scene);
     this.echoView = new EchoView(this.gfx.scene);
@@ -268,15 +272,16 @@ export class Game {
       onBossPhase: (mobIdx, x, y, z) => this.onBossPhase(mobIdx, x, y, z),
       onDomain: (domainId, x, y, z, yaw, dur) => {
         if (domainId > 0) {
-          this.domainShift.trigger({ x, y, z }, yaw, 'd' + domainId + '_' + Math.round(this.time * 10), this.domAudio(), dur, domainId === 3 ? 3 : domainId === 2 ? 2 : 1);
+          this.domainShift.trigger({ x, y, z }, yaw, 'd' + domainId + '_' + Math.round(this.time * 10), this.domAudio(), dur, domainId === 4 ? 4 : domainId === 3 ? 3 : domainId === 2 ? 2 : 1);
           this.dmFlashT = 0.55;
-          this.dmFlashCol = domainId === 3 ? 0xffbf33 : domainId === 2 ? 0x55e8ff : 0xdd55cc;
+          this.dmFlashCol = domainId === 4 ? 0x66e8ff : domainId === 3 ? 0xffbf33 : domainId === 2 ? 0x55e8ff : 0xdd55cc;
         } else this.domainShift.endDomain(this.domAudio());
       },
       onPedestal: (x, y, z, k) => { this.pedestals.set(this.dim, x, y, z, k); },
       onMoonsword: (mobId, phase, atkState, x, y, z, yaw, hp, maxHp) => { this.mswPhase = mobId > 0 ? phase : 1; this.moonswordView.sync(mobId > 0, mobId, phase, atkState, x, y, z, yaw, hp, maxHp); },
       onTempest: (mobId, phase, atkState, x, y, z, yaw, hp, maxHp) => { this.tmpPhase = mobId > 0 ? phase : 1; this.tempestView.sync(mobId > 0, mobId, phase, atkState, x, y, z, yaw, hp, maxHp); },
       onSolar: (mobId, phase, atkState, x, y, z, yaw, hp, maxHp) => { this.solPhase = mobId > 0 ? phase : 1; this.solarView.sync(mobId > 0, mobId, phase, atkState, x, y, z, yaw, hp, maxHp); },
+      onFrost: (mobId, phase, atkState, x, y, z, yaw, hp, maxHp) => { this.frsPhase = mobId > 0 ? phase : 1; this.frostView.sync(mobId > 0, mobId, phase, atkState, x, y, z, yaw, hp, maxHp); },
       onUlt: (kind, x, y, z, dx, dz, color, slot) => {
         const k = Math.max(0, Math.min(3, kind)) as UltKind;
         this.ultView.trigger(k, x, y, z, dx, dz, color, slot === undefined ? true : slot === this.slot);
@@ -414,9 +419,10 @@ export class Game {
     this.ziplinePosts = (m.ziplines ?? []).map((q) => [...q] as ZiplinePost);
     this.ziplineView.setPosts(this.ziplinePosts, m.dim);
     this.zipRide = null;
-    this.mswPhase = this.tmpPhase = this.solPhase = 1; this.moonswordView.sync(false, 0, 1, 0, 0, 0, 0, 0, 0, 0);
+    this.mswPhase = this.tmpPhase = this.solPhase = this.frsPhase = 1; this.moonswordView.sync(false, 0, 1, 0, 0, 0, 0, 0, 0, 0);
     this.tempestView.sync(false, 0, 1, 0, 0, 0, 0, 0, 0, 0);
     this.solarView.sync(false, 0, 1, 0, 0, 0, 0, 0, 0, 0);
+    this.frostView.sync(false, 0, 1, 0, 0, 0, 0, 0, 0, 0);
     this.awakening = null;
     this.resCharge = 0; p.mount = null;
     if (this.win.open) this.win.ended();
@@ -442,9 +448,10 @@ export class Game {
       this.ziplineView.setPosts(this.ziplinePosts, m.dim);
       this.zipRide = null;
       this.domainShift.endDomain();
-      this.mswPhase = this.tmpPhase = this.solPhase = 1; this.moonswordView.sync(false, 0, 1, 0, 0, 0, 0, 0, 0, 0);
+      this.mswPhase = this.tmpPhase = this.solPhase = this.frsPhase = 1; this.moonswordView.sync(false, 0, 1, 0, 0, 0, 0, 0, 0, 0);
       this.tempestView.sync(false, 0, 1, 0, 0, 0, 0, 0, 0, 0);
       this.solarView.sync(false, 0, 1, 0, 0, 0, 0, 0, 0, 0);
+      this.frostView.sync(false, 0, 1, 0, 0, 0, 0, 0, 0, 0);
       this.resCharge = 0; p.mount = null;
       if (m.dim > 0 && !this.seenDims.has(m.dim) && !this.cfg.det && !this.cfg.quick) { this.seenDims.add(m.dim); this.pendingRealmCine = m.dim; }
       this.world.setDim(m.dim, DIMS[m.dim].hasSky); this.world.setView(cfg.settings.gfx.renderDist, DIMS[m.dim].fogScale);
@@ -521,6 +528,8 @@ export class Game {
   stop(): void { cancelAnimationFrame(this.raf); }
   dispose(): void {
     this.stop();
+    this.ambientFx.dispose();
+    this.frostView.dispose();
     this.solarView.dispose();
     this.tempestView.dispose();
     this.moonswordView.dispose();
@@ -950,6 +959,10 @@ export class Game {
       this.tempestView.update(dt, this.time, tmpMob ? { x: tmpMob.x, y: tmpMob.y, z: tmpMob.z, yaw: tmpMob.yaw } : null);
       const solMob = this.solarView.active ? this.ents.mob(this.solarView.mobId) : null;
       this.solarView.update(dt, this.time, solMob ? { x: solMob.x, y: solMob.y, z: solMob.z, yaw: solMob.yaw } : null);
+      const frsMob = this.frostView.active ? this.ents.mob(this.frostView.mobId) : null;
+      this.frostView.update(dt, this.time, frsMob ? { x: frsMob.x, y: frsMob.y, z: frsMob.z, yaw: frsMob.yaw } : null);
+      const activeDomId = (this.domainShift.phase === 'cutscene' || this.domainShift.phase === 'active') ? this.domainShift.domainId : 0;
+      this.ambientFx.update(dt, this.time, p.ex, p.ey, p.ez, this.dim, this.world.biomeAt(Math.floor(p.x), Math.floor(p.z)), isNight(this.clock), activeDomId);
       this.ultView.update(dt, this.time);
       this.starfallView.update(dt, this.time, { x: p.ex, y: p.ey, z: p.ez });
       this.mountView.update(dt, this.time, p.mount?.key ?? null, p.ex, p.ey - p.eye, p.ez, p.yaw, p.vx, p.vy, p.vz, p.onGround, true);
@@ -1005,6 +1018,7 @@ export class Game {
     if (this.moonswordView.active && this.moonswordView.mobId > 0) this.hiddenBossIds.add(this.moonswordView.mobId);
     if (this.tempestView.active && this.tempestView.mobId > 0) this.hiddenBossIds.add(this.tempestView.mobId);
     if (this.solarView.active && this.solarView.mobId > 0) this.hiddenBossIds.add(this.solarView.mobId);
+    if (this.frostView.active && this.frostView.mobId > 0) this.hiddenBossIds.add(this.frostView.mobId);
     this.boxes.begin(); this.ents.render(this.boxes, a, this.time, this.hiddenBossIds); this.boxes.end();
     this.ents.renderDrops(a);
     this.updateHand(dt);
@@ -1196,9 +1210,9 @@ export class Game {
       play: (name: string, vol?: number, pitch?: number): void => {
         const id = this.domainShift.domainId;
         if (name === 'moon_charge') {
-          this.audio.play(id === 3 ? 'solar_charge' : id === 2 ? 'tempest_charge' : 'moon_charge', vol, pitch);
+          this.audio.play(id === 4 ? 'boss_frost_domain' : id === 3 ? 'solar_charge' : id === 2 ? 'tempest_charge' : 'moon_charge', vol, pitch);
         } else if (name === 'moon_cleave') {
-          this.audio.play(id === 3 ? 'solar_shatter' : id === 2 ? 'tempest_strike' : 'moon_cleave', vol, pitch);
+          this.audio.play(id === 4 ? 'boss_frost_nova' : id === 3 ? 'solar_shatter' : id === 2 ? 'tempest_strike' : 'moon_cleave', vol, pitch);
         } else {
           this.audio.play(name, vol, pitch);
         }
@@ -1213,9 +1227,11 @@ export class Game {
     if (this.moonswordView.active) return (this.mswPhase >= 2 || domId === 1) ? 'boss_moonsword_p2' : 'boss_moonsword_p1';
     if (this.tempestView.active) return (this.tmpPhase >= 2 || domId === 2) ? 'boss_tempest_p2' : 'boss_tempest_p1';
     if (this.solarView.active) return (this.solPhase >= 2 || domId === 3) ? 'boss_solar_p2' : 'boss_solar_p1';
+    if (this.frostView.active) return (this.frsPhase >= 2 || domId === 4) ? 'boss_frost_p2' : 'boss_frost_p1';
     if (domId === 1) return 'boss_moonsword_p2';
     if (domId === 2) return 'boss_tempest_p2';
     if (domId === 3) return 'boss_solar_p2';
+    if (domId === 4) return 'boss_frost_p2';
     if (boss) return 'boss';
     if (this.dim === 1) return 'hollows';
     if (this.dim === 2) return 'rift';

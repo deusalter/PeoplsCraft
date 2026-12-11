@@ -37,6 +37,7 @@ import { type SeamBreach, arenaTick, breachTick, haloTick, mineTick } from './ar
 import { type MoonswordState, tickMoonsword } from './moonsword';
 import { type TempestBossState, tickTempestBoss } from './tempestBoss';
 import { type SolarBossState, tickSolarBoss } from './solarBoss';
+import { type FrostBossState, tickFrostBoss } from './frostBoss';
 import { type PendingUlt, castUltimate, tickUltimates } from './ultimates';
 import { type StarfallState, maybeAutoStarfall, tickStarfall } from './starfall';
 import { echoTick, playerEcho } from './echoes';
@@ -145,6 +146,8 @@ export class Sim {
   tempest: TempestBossState | null = null;
   /** Active Sūrya-Kund Solar Crucible boss encounter, if running. */
   solar: SolarBossState | null = null;
+  /** Active Nāga-Śīta Frost-Reign Sovereign boss encounter, if running. */
+  frostBoss: FrostBossState | null = null;
   /** Active delayed Weapon Resonance Ultimate pulses. */
   ults: PendingUlt[] = [];
   /** Active nighttime Starfall Meteor Shower event, if running. */
@@ -447,6 +450,7 @@ export class Sim {
     if (this.moonsword) this.moonsword = tickMoonsword(this, this.moonsword, dt);
     if (this.tempest) this.tempest = tickTempestBoss(this, this.tempest, dt);
     if (this.solar) this.solar = tickSolarBoss(this, this.solar, dt);
+    if (this.frostBoss) this.frostBoss = tickFrostBoss(this, this.frostBoss, dt);
     if (this.tick % 30 === 12) {
       for (const p of this.players.values()) {
         if (!active(p)) continue;

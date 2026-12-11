@@ -376,6 +376,12 @@ test('Defeating Vajra-Jīmūt dissolves Tempest Eye domain, hides tmp view, and 
     assert.ok(scrollDrop, 'dropped guaranteed scroll_sky_breaker or scroll_tempest_spear');
     scrollKeysSeen.add(scrollDrop.it.k);
 
+    if (ITEMS.has('vajra_stormspear')) {
+      assert.ok(
+        activeDrops.some((d) => d.it.k === 'vajra_stormspear'),
+        'dropped guaranteed vajra_stormspear signature weapon',
+      );
+    }
     if (ITEMS.has('tempest_halberd')) {
       assert.ok(
         activeDrops.some((d) => d.it.k === 'tempest_halberd'),

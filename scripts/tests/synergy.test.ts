@@ -202,6 +202,12 @@ test('data tables: 4 elements, 6 symmetric reactions, weapon/skill element mappi
     ['comet_bow', 'frost'],
     ['halo_scepter', 'frost'],
     ['lumenite_sword', 'frost'],
+    ['glacial_halberd', 'frost'],
+    ['crucible_maul', 'ember'],
+    ['vajra_stormspear', 'storm'],
+    ['seraph_prismbow', 'storm'],
+    ['abyssal_twinblades', 'rift'],
+    ['arbiter_greatsword', 'ember'],
     ['wood_sword', null],
     ['iron_sword', null],
     ['apple', null],
@@ -210,15 +216,15 @@ test('data tables: 4 elements, 6 symmetric reactions, weapon/skill element mappi
     assert.equal(elementOfWeapon(key), expected, `elementOfWeapon(${key}) must be ${expected}`);
   }
 
-  // All 24 active skills cleanly mapped to one of the 4 elements
-  assert.equal(ACTIVE_SKILLS.length, 24);
+  // All 36 active skills cleanly mapped to one of the 4 elements
+  assert.equal(ACTIVE_SKILLS.length, 36);
   const counts: Record<ElementKind, number> = { ember: 0, storm: 0, rift: 0, frost: 0 };
   for (const sk of ACTIVE_SKILLS) {
     const el = elementOfSkill(sk.key);
     assert.ok(el !== null, `active skill ${sk.key} must have an element`);
     counts[el]++;
   }
-  assert.deepEqual(counts, { ember: 6, storm: 6, rift: 6, frost: 6 });
+  assert.deepEqual(counts, { ember: 9, storm: 9, rift: 9, frost: 9 });
   assert.equal(elementOfSkill('unknown_skill'), null);
 
   // Intro styles for all 5 weapon families + non-weapon null

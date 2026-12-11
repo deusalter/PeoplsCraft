@@ -310,7 +310,7 @@ const SIDE: MobDef[] = [
         { t: 'volley', proj: 'lightning', n: 9, spread: 0.82, dmg: 30, bursts: 3, gap: 0.2 },
       ] },
     ] }),
-  sideBoss('b_seraph', 'Marīci', 6800, 52, 22, 1.6, 5.6, 3600, seraph, [['seraph_vane', 1, 1, 2], ['prism_heart', 1, 4, 6], ['aether_bar', 1, 8, 12], ['feather', 1, 10, 16], ['greater_salve', 1, 3, 5]], {
+  sideBoss('b_seraph', 'Marīci', 6800, 52, 22, 1.6, 5.6, 3600, seraph, [['seraph_vane', 1, 1, 2], ['seraph_prismbow', 1, 1, 1], ['prism_heart', 1, 4, 6], ['aether_bar', 1, 8, 12], ['feather', 1, 10, 16], ['greater_salve', 1, 3, 5]], {
     n: 10, move: 'hover', cast: 3.2, spin: [0.8, 2.2], title: '', phases: [
       { below: 1, speed: 6.4, cd: [0.85, 1.35], attacks: [
         { t: 'lanceWall', proj: 'prismray', n: 8, dmg: 42, waves: 1 },
@@ -329,7 +329,7 @@ const SIDE: MobDef[] = [
         { t: 'spiral', proj: 'prismray', arms: 6, dur: 2.9, dmg: 42, spin: -2.4, counter: true },
       ] },
     ] }),
-  sideBoss('b_abyssal', 'Kālarātri', 18500, 86, 36, 2.0, 6.4, 14000, abyssal, [['abyssal_heart', 1, 1, 2], ['eclipse_ember', 1, 8, 12], ['eclipse_bar', 1, 8, 14], ['moon_sliver', 1, 6, 10], ['greater_salve', 1, 4, 6]], {
+  sideBoss('b_abyssal', 'Kālarātri', 18500, 86, 36, 2.0, 6.4, 14000, abyssal, [['abyssal_heart', 1, 1, 2], ['abyssal_twinblades', 1, 1, 1], ['eclipse_ember', 1, 8, 12], ['eclipse_bar', 1, 8, 14], ['moon_sliver', 1, 6, 10], ['greater_salve', 1, 4, 6]], {
     n: 11, move: 'hover', cast: 3.6, spin: [1.0, 2.0], title: '', phases: [
       { below: 1, speed: 6.8, cd: [0.8, 1.25], attacks: [
         { t: 'gravityWell', proj: 'moonblade', radius: 16, pull: 16, dmg: 80 },
@@ -350,7 +350,7 @@ const SIDE: MobDef[] = [
         { t: 'charge', speed: 39, dmg: 92, windup: 0.34, dur: 0.85, dashes: 3 },
       ] },
     ] }),
-  sideBoss('b_arbiter', 'Sūryānt', 28000, 100, 40, 2.2, 7.8, 24000, arbiter, [['solar_pinion', 1, 1, 2], ['cairn_heart', 1, 2, 3], ['eclipse_bar', 1, 12, 18], ['prism_bar', 1, 8, 14], ['greater_salve', 1, 5, 8]], {
+  sideBoss('b_arbiter', 'Sūryānt', 28000, 100, 40, 2.2, 7.8, 24000, arbiter, [['solar_pinion', 1, 1, 2], ['arbiter_greatsword', 1, 1, 1], ['cairn_heart', 1, 2, 3], ['eclipse_bar', 1, 12, 18], ['prism_bar', 1, 8, 14], ['greater_salve', 1, 5, 8]], {
     n: 12, move: 'hover', cast: 4.5, spin: [1.1, 2.4], title: '', phases: [
       { below: 1, speed: 6.5, cd: [0.75, 1.2], attacks: [
         { t: 'judgementPillars', proj: 'cairnstar', count: 4, dmg: 86 },
