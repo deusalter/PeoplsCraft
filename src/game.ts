@@ -84,6 +84,7 @@ import { CelestialView } from './render/celestialView';
 import { BossHazardView, type HazardKind } from './render/bossHazardView';
 import { BossAscensionVfxView } from './render/bossAscensionVfx';
 import { CombatFinisherVfxView, type CombatFinisherKind } from './render/combatFinisherVfx';
+import { SpellCircleVfxView, type SpellCircleKind } from './render/spellCircleVfx';
 import { StatusAuraVfxView, type StatusAuraEntry, type StatusAuraKind } from './render/statusAuraVfx';
 import { FirstPersonOffhandView, type FirstPersonOffhandState } from './render/firstPersonOffhand';
 import { floorNear } from './sim/boss';
@@ -110,6 +111,11 @@ import { SHOT } from './sim/rules';
 import type { PlayerStats } from './sim/stats';
 import { oldGait, oldPlanted } from './sim/old';
 import { RpgMirror } from './client/rpg';
+import {
+  type DamageChannel,
+  pushCombatTelemetry,
+  resetCombatTelemetryState,
+} from './ui/models/buildPresets';
 import {
   type JukeboxTrackId,
   type PhotoModeState,
@@ -268,6 +274,10 @@ const bossPhaseAuraKind = (key: string): StatusAuraKind | null => {
 };
 const VOID_BOSS_KEYS = new Set(['b_void', 'b_eclipse', 'b_abyssal', 'b_hart']);
 const VOID_KEY_RE = /(void|eclipse|abyssal|nightlord|kala|dim_|rift_|seam_|crescent_)/i;
+const SOLAR_CIRCLE_RE = /(solar|radiant|sanctu|heal|aegis|bulwark)/i;
+const FROST_CIRCLE_RE = /(frost|cryo|glacial|aurora|rime)/i;
+const STORM_CIRCLE_RE = /(storm|thunder|tempest|lightning|shock)/i;
+const ECLIPSE_CIRCLE_RE = /(eclipse|void|rift|abyssal)/i;
 const JUKEBOX_TRACK_TO_MOOD: Readonly<Record<JukeboxTrackId, Mood>> = {
   overworld: 'day',
   biome_sky: 'biome_sky',
@@ -308,6 +318,32 @@ export class Game {
   readonly domainShift: DomainShift; readonly moonswordView: MoonswordView; readonly tempestView: TempestView; readonly solarView: SolarView; readonly frostView: FrostView; readonly voidView: VoidView; readonly combatJuice: CombatJuice; readonly combatVfx: CombatVfxPool; readonly castAuraView: CastAuraView; readonly temperAura: TemperAuraView; readonly offhandView: OffhandView; readonly ambientFx: AmbientFxView; readonly ultView: UltView; readonly mountView: MountView; readonly echoView: EchoView; readonly ziplineView: ZiplineView; readonly starfallView: StarfallView; readonly slashArcs: SlashArcs; readonly pedestals: PedestalView; readonly stationView: StationView; readonly altarView: AltarView; readonly lootBeams: LootBeamView; readonly chestView: ChestView; readonly floraView: FloraView; readonly landmarkPropsView: LandmarkPropsView; readonly liquidVfxView: LiquidVfxView; readonly oreVeinView: OreVeinView; readonly ambientWorldView: AmbientWorldView; readonly arenaPropsView: ArenaPropsView; readonly townAccentsView: TownAccentsView; readonly dungeonPropsView: DungeonPropsView; readonly trophyGallery: BossTrophyGallery; readonly reliquaryGallery: ReliquaryGalleryView; readonly artView: ArtVfxView; readonly beamView: BeamView; readonly trialView: TrialView; readonly eventSkyView: EventSkyView; readonly portalView: PortalView; readonly skyShrineView: SkyShrineView; readonly monolithView: MonolithView; readonly weatherView: WeatherView; readonly celestialView: CelestialView; readonly bossHazardView: BossHazardView; readonly bossAscensionVfx: BossAscensionVfxView; readonly statusAuras: StatusAuraVfxView;
   private readonly fpOffhand = new FirstPersonOffhandView();
   private combatFinishers: CombatFinisherVfxView;
+  private spellCircles: SpellCircleVfxView;
+  private readonly spellCircleOpts: { yaw: number; colorHex: number | undefined; intensity: number } = {
+    yaw: 0,
+    colorHex: undefined,
+    intensity: 1,
+  };
+  private readonly telemetryEv: {
+    kind: 'hit' | 'parry' | 'stagger';
+    timeSec: number;
+    amount: number | undefined;
+    channel: DamageChannel | undefined;
+    weaponKey: string | undefined;
+    masteryLabel: string | undefined;
+  } = {
+    kind: 'hit',
+    timeSec: 0,
+    amount: undefined,
+    channel: undefined,
+    weaponKey: undefined,
+    masteryLabel: undefined,
+  };
+  private lastReactionKind = '';
+  private lastReactionAt = -1e9;
+  private lastSkillCastKey = '';
+  private lastSkillCastAt = -1e9;
+  private lastStaggerTelemetryAt = -1e9;
   private readonly lastFinisherAt: Record<CombatFinisherKind, number> = {
     parry_clash: -1e9,
     crit_cleave: -1e9,
@@ -517,6 +553,7 @@ export class Game {
     this.bossHazardView = new BossHazardView(this.gfx.scene);
     this.bossAscensionVfx = new BossAscensionVfxView(this.gfx.scene);
     this.combatFinishers = new CombatFinisherVfxView(this.gfx.scene);
+    this.spellCircles = new SpellCircleVfxView(this.gfx.scene);
     this.statusAuras = new StatusAuraVfxView(this.gfx.scene);
     this.photoPresetActive = this.lastPhotoState.preset !== 'dawn_crest';
     this.photoFovActive = this.lastPhotoState.fov !== 62;
@@ -572,6 +609,7 @@ export class Game {
       onParry: (x, y, z) => {
         this.audio.play('parry_clash', 0.9, 1.0, [x, y, z]);
         this.hud.combatCallout('parry');
+        this.recordTelemetryEvent('parry');
         this.combatJuice.spawnParryClash(x, y, z, 0xffd252);
         this.combatJuice.triggerHitStop(48);
         this.combatJuice.triggerCamPunch(0.45, 0, 0.28, -3.0);
@@ -607,6 +645,8 @@ export class Game {
           this.domainShift.trigger({ x, y, z }, yaw, 'd' + domainId + '_' + Math.round(this.time * 10), this.domAudio(), dur, domainId === 5 ? 5 : domainId === 4 ? 4 : domainId === 3 ? 3 : domainId === 2 ? 2 : 1);
           this.dmFlashT = 0.55;
           this.dmFlashCol = domainId === 5 ? 0xa64dff : domainId === 4 ? 0x66e8ff : domainId === 3 ? 0xffbf33 : domainId === 2 ? 0x55e8ff : 0xdd55cc;
+          const domCircle: SpellCircleKind = domainId === 3 ? 'solar_sanctum' : domainId === 4 ? 'frost_domain' : domainId === 2 ? 'storm_conduit' : 'eclipse_rift_seal';
+          this.spawnSpellCircle(domCircle, x, y, z, 4.6, 4.8, yaw, 1.0);
         } else this.domainShift.endDomain(this.domAudio());
       },
       onPedestal: (x, y, z, k) => { this.pedestals.set(this.dim, x, y, z, k); },
@@ -622,6 +662,9 @@ export class Game {
         if (isLocal) this.castChargeT = 0;
         const castEl = this.resolveUltCastElement(k, isLocal);
         this.castAuraView.triggerRelease(this.castAuraPos.set(x, y, z), castEl);
+        const ultCircle = this.resolveUltSpellCircle(k, castEl);
+        const ultYaw = dx * dx + dz * dz > 1e-4 ? Math.atan2(dx, dz) : this.player.yaw;
+        this.spawnSpellCircle(ultCircle, x, isLocal ? this.player.y : y, z, 3.3, 4.0, ultYaw, 1.0);
         if (k === 2 || castEl === 'void') {
           this.triggerCombatFinisher('void_execute', x + dx * 2.0, y + 1.25, z + dz * 2.0, undefined, 2.1, color > 0 ? color : undefined);
         }
@@ -654,6 +697,12 @@ export class Game {
         this.artView.spawnSkill(skillKey, x, y, z, dx, dy, dz, color);
         this.castChargeT = 0;
         this.castAuraView.triggerRelease(this.castAuraPos.set(x, y, z), this.castElementOfKey(skillKey, elementOfSkill(skillKey)));
+        const scKind = this.resolveSkillSpellCircle(skillKey);
+        if (scKind) {
+          const nearPlayer = Math.hypot(x - this.player.x, z - this.player.z) <= 2.5;
+          const scYaw = dx * dx + dz * dz > 1e-4 ? Math.atan2(dx, dz) : this.player.yaw;
+          this.spawnSpellCircle(scKind, x, nearPlayer ? this.player.y : y, z, 2.55, 3.4, scYaw, 1.0);
+        }
         if (Math.hypot(x - this.player.x, z - this.player.z) <= 3.5) {
           if (skillKey === 'solar_aegis') this.playerAegisT = Math.max(this.playerAegisT, 6.0);
           else if (skillKey === 'mirror_aegis') this.playerAegisT = Math.max(this.playerAegisT, 5.0);
@@ -739,19 +788,42 @@ export class Game {
       let hasTemperCraft = false;
       let temperBurst: { x: number; y: number; z: number; color: number } | null = null;
       let bestDrop: { rar: number; x: number; y: number; z: number } | null = null;
+      let batchReaction = '';
+      let batchSkill = '';
+      for (let i = 0; i < m.l.length; i++) {
+        const e = m.l[i];
+        if (e[0] === 'rxn') {
+          batchReaction = e[1];
+          this.lastReactionKind = e[1];
+          this.lastReactionAt = this.time;
+        } else if (e[0] === 'art') {
+          batchSkill = e[1];
+          this.lastSkillCastKey = e[1];
+          this.lastSkillCastAt = this.time;
+        }
+      }
       for (const ev of m.l) {
         if (ev[0] === 'f') {
           if (ev[4] === tx('toast:void_stance')) {
             this.batchHadRiposte = true;
             const gy = floorNear(this.world, ev[1], ev[3], ev[2] - 1.5);
             this.triggerCombatFinisher('riposte_break', ev[1], gy, ev[3], undefined, 2.05, 0xffe27a);
-          } else if (ev[6]) {
-            const dmg = Number(ev[4]);
-            if (Number.isFinite(dmg) && dmg >= 60) {
-              const dx = ev[1] - this.player.x, dz = ev[3] - this.player.z;
-              if (dx * dx + dz * dz <= 256) {
-                const kind: CombatFinisherKind = this.isVoidWeapon(this.inv.held()?.k ?? '') ? 'void_execute' : 'crit_cleave';
-                this.triggerCombatFinisher(kind, ev[1], ev[2] - 0.55, ev[3], undefined, kind === 'void_execute' ? 1.55 : 1.65);
+            this.recordTelemetryEvent('stagger');
+          } else {
+            const raw = ev[4];
+            const c0 = raw.length > 0 ? raw.charCodeAt(0) : 0;
+            if (c0 >= 49 && c0 <= 57) {
+              const dmg = Number(raw);
+              if (Number.isFinite(dmg) && dmg > 0) {
+                const dx = ev[1] - this.player.x, dz = ev[3] - this.player.z;
+                const d2 = dx * dx + dz * dz;
+                if (d2 <= 1296) {
+                  this.recordTelemetryHit(dmg, batchReaction || undefined, batchSkill || undefined);
+                }
+                if (ev[6] && dmg >= 60 && d2 <= 256) {
+                  const kind: CombatFinisherKind = this.isVoidWeapon(this.inv.held()?.k ?? '') ? 'void_execute' : 'crit_cleave';
+                  this.triggerCombatFinisher(kind, ev[1], ev[2] - 0.55, ev[3], undefined, kind === 'void_execute' ? 1.55 : 1.65);
+                }
               }
             }
           }
@@ -1035,7 +1107,7 @@ export class Game {
     p.teleport(m.pos[0], m.pos[1], m.pos[2]); p.yaw = m.pos[3]; p.pitch = m.pos[4];
     this.tpId = m.tp; this.readySent = -1; this.ready = false; this.joined = true;
     this.portalT = 0; this.portalArmed = false; this.portalA = 0; this.portalGold = false; this.hud.setPortal(0, false);
-    this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.altarView.clear(); this.lootBeams.clear(); this.chestView.clear(); this.floraView.clear(); this.landmarkPropsView.clear(); this.liquidVfxView.clear(); this.oreVeinView.clear(); this.ambientWorldView.clear(); this.arenaPropsView.clear(); this.townAccentsView.clear(); this.dungeonPropsView.clear(); this.wayfarerStructures.clear(); this.resetWayfarerSync(m.dim === 2 ? m.pos[0] : 0, m.dim === 2 ? m.pos[2] : 0); this.openChestAt = null; this.skyShrineView.clear(); this.monolithView.clear(); this.weatherView.clear(); this.celestialView.clear(); this.bossHazardView.clear(); this.bossAscensionVfx.clear(); this.combatFinishers.clear(); this.staggeredMobIds.clear(); this.seenStaggeredIds.clear(); this.batchHadRiposte = false; this.lastFinisherAt.parry_clash = this.lastFinisherAt.crit_cleave = this.lastFinisherAt.riposte_break = this.lastFinisherAt.void_execute = -1e9; this.statusAuras.clear(); this.playerAegisT = 0; this.playerFrostWardT = 0; this.domainBossPos.clear(); this.lastPlayerLevel = 0; this.lastMasteryBurstAt = -1e9; this.fpOffhand.clear(); this.deflectK = 0; this.mswAtk = this.tmpAtk = this.solAtk = this.frsAtk = this.vdbAtk = 0; this.lastBossAtkKind = ''; this.lastBossAtkWind = 0; this.lastBossHazardAt = -1e9; this.deathFx.clear(); this.combatVfx.clear(); this.castAuraView.clear(); this.castChargeT = 0; this.lastHitAt = -1e9; this.lastSlamAt = -1e9; this.wasInUpdraft = false; this.updraftSfxCd = 0; this.lastLightningCount = 0; this.lastLightningFlash = 0; this.thunderSfxCd = 0; this.lastLegendDropAt = -1e9; this.lastVictoryFanfareAt = -1e9; this.lastWaystoneWarpAt = -1e9; this.wingFlapCd = 0; this.wasGliding = 0; this.mountGallopCd = 0; this.lastEchoKey = null; this.echoInitSynced = false; this.wasEchoStriking = false; this.lastEchoSummonAt = -1e9; this.bossStartAt.clear(); this.bossKillCount.clear(); this.lastBossVictoryAt.clear(); this.trialActive = false; this.trialWave = 0; this.lastTrialHornAt = -1e9; this.trialStartAt = -1; this.lastTrialVictoryAt = -1e9; this.worldEventPos = null; this.batchHasLevelUp = false; this.batchTrialGrade = null; this.batchTrialSub = ''; this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
+    this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.altarView.clear(); this.lootBeams.clear(); this.chestView.clear(); this.floraView.clear(); this.landmarkPropsView.clear(); this.liquidVfxView.clear(); this.oreVeinView.clear(); this.ambientWorldView.clear(); this.arenaPropsView.clear(); this.townAccentsView.clear(); this.dungeonPropsView.clear(); this.wayfarerStructures.clear(); this.resetWayfarerSync(m.dim === 2 ? m.pos[0] : 0, m.dim === 2 ? m.pos[2] : 0); this.openChestAt = null; this.skyShrineView.clear(); this.monolithView.clear(); this.weatherView.clear(); this.celestialView.clear(); this.bossHazardView.clear(); this.bossAscensionVfx.clear(); this.combatFinishers.clear(); this.spellCircles.clear(); this.lastReactionKind = ''; this.lastReactionAt = -1e9; this.lastSkillCastKey = ''; this.lastSkillCastAt = -1e9; this.lastStaggerTelemetryAt = -1e9; resetCombatTelemetryState(); this.staggeredMobIds.clear(); this.seenStaggeredIds.clear(); this.batchHadRiposte = false; this.lastFinisherAt.parry_clash = this.lastFinisherAt.crit_cleave = this.lastFinisherAt.riposte_break = this.lastFinisherAt.void_execute = -1e9; this.statusAuras.clear(); this.playerAegisT = 0; this.playerFrostWardT = 0; this.domainBossPos.clear(); this.lastPlayerLevel = 0; this.lastMasteryBurstAt = -1e9; this.fpOffhand.clear(); this.deflectK = 0; this.mswAtk = this.tmpAtk = this.solAtk = this.frsAtk = this.vdbAtk = 0; this.lastBossAtkKind = ''; this.lastBossAtkWind = 0; this.lastBossHazardAt = -1e9; this.deathFx.clear(); this.combatVfx.clear(); this.castAuraView.clear(); this.castChargeT = 0; this.lastHitAt = -1e9; this.lastSlamAt = -1e9; this.wasInUpdraft = false; this.updraftSfxCd = 0; this.lastLightningCount = 0; this.lastLightningFlash = 0; this.thunderSfxCd = 0; this.lastLegendDropAt = -1e9; this.lastVictoryFanfareAt = -1e9; this.lastWaystoneWarpAt = -1e9; this.wingFlapCd = 0; this.wasGliding = 0; this.mountGallopCd = 0; this.lastEchoKey = null; this.echoInitSynced = false; this.wasEchoStriking = false; this.lastEchoSummonAt = -1e9; this.bossStartAt.clear(); this.bossKillCount.clear(); this.lastBossVictoryAt.clear(); this.trialActive = false; this.trialWave = 0; this.lastTrialHornAt = -1e9; this.trialStartAt = -1; this.lastTrialVictoryAt = -1e9; this.worldEventPos = null; this.batchHasLevelUp = false; this.batchTrialGrade = null; this.batchTrialSub = ''; this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
     this.seenDims.clear(); this.seenDims.add(m.dim); this.pendingRealmCine = 0;
     this.showLoading(tx('realm:raising'));
   }
@@ -1044,7 +1116,7 @@ export class Game {
     const p = this.player, cfg = this.cfg;
     this.tpId = m.id;
     if (m.dim !== this.dim) {
-      this.win.close(); p.frozen = true; this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.altarView.clear(); this.lootBeams.clear(); this.chestView.clear(); this.floraView.clear(); this.landmarkPropsView.clear(); this.liquidVfxView.clear(); this.oreVeinView.clear(); this.ambientWorldView.clear(); this.arenaPropsView.clear(); this.townAccentsView.clear(); this.dungeonPropsView.clear(); this.wayfarerStructures.clear(); this.resetWayfarerSync(m.dim === 2 ? m.x : 0, m.dim === 2 ? m.z : 0); this.openChestAt = null; this.skyShrineView.clear(); this.monolithView.clear(); this.weatherView.clear(); this.celestialView.clear(); this.bossHazardView.clear(); this.bossAscensionVfx.clear(); this.combatFinishers.clear(); this.staggeredMobIds.clear(); this.seenStaggeredIds.clear(); this.batchHadRiposte = false; this.statusAuras.clear(); this.playerAegisT = 0; this.playerFrostWardT = 0; this.domainBossPos.clear(); this.fpOffhand.clear(); this.deflectK = 0; this.mswAtk = this.tmpAtk = this.solAtk = this.frsAtk = this.vdbAtk = 0; this.lastBossAtkKind = ''; this.lastBossAtkWind = 0; this.lastBossHazardAt = -1e9; this.deathFx.clear(); this.combatVfx.clear(); this.castAuraView.clear(); this.castChargeT = 0; this.lastHitAt = -1e9; this.lastSlamAt = -1e9; this.wasInUpdraft = false; this.updraftSfxCd = 0; this.lastLightningCount = 0; this.lastLightningFlash = 0; this.thunderSfxCd = 0; this.lastLegendDropAt = -1e9; this.wingFlapCd = 0; this.wasGliding = 0; this.mountGallopCd = 0; this.wasEchoStriking = false; this.bossStartAt.clear(); this.trialActive = false; this.trialWave = 0; this.lastTrialHornAt = -1e9; this.trialStartAt = -1; this.worldEventPos = null; this.batchHasLevelUp = false; this.batchTrialGrade = null; this.batchTrialSub = ''; this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
+      this.win.close(); p.frozen = true; this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.altarView.clear(); this.lootBeams.clear(); this.chestView.clear(); this.floraView.clear(); this.landmarkPropsView.clear(); this.liquidVfxView.clear(); this.oreVeinView.clear(); this.ambientWorldView.clear(); this.arenaPropsView.clear(); this.townAccentsView.clear(); this.dungeonPropsView.clear(); this.wayfarerStructures.clear(); this.resetWayfarerSync(m.dim === 2 ? m.x : 0, m.dim === 2 ? m.z : 0); this.openChestAt = null; this.skyShrineView.clear(); this.monolithView.clear(); this.weatherView.clear(); this.celestialView.clear(); this.bossHazardView.clear(); this.bossAscensionVfx.clear(); this.combatFinishers.clear(); this.spellCircles.clear(); this.staggeredMobIds.clear(); this.seenStaggeredIds.clear(); this.batchHadRiposte = false; this.statusAuras.clear(); this.playerAegisT = 0; this.playerFrostWardT = 0; this.domainBossPos.clear(); this.fpOffhand.clear(); this.deflectK = 0; this.mswAtk = this.tmpAtk = this.solAtk = this.frsAtk = this.vdbAtk = 0; this.lastBossAtkKind = ''; this.lastBossAtkWind = 0; this.lastBossHazardAt = -1e9; this.deathFx.clear(); this.combatVfx.clear(); this.castAuraView.clear(); this.castChargeT = 0; this.lastHitAt = -1e9; this.lastSlamAt = -1e9; this.wasInUpdraft = false; this.updraftSfxCd = 0; this.lastLightningCount = 0; this.lastLightningFlash = 0; this.thunderSfxCd = 0; this.lastLegendDropAt = -1e9; this.wingFlapCd = 0; this.wasGliding = 0; this.mountGallopCd = 0; this.wasEchoStriking = false; this.bossStartAt.clear(); this.trialActive = false; this.trialWave = 0; this.lastTrialHornAt = -1e9; this.trialStartAt = -1; this.worldEventPos = null; this.batchHasLevelUp = false; this.batchTrialGrade = null; this.batchTrialSub = ''; this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
       this.dim = m.dim;
       this.pedestals.setDim(m.dim);
       this.trophyGallery.setDim(m.dim); this.reliquaryGallery.clear(); this.reliquaryMask = -1; if (m.dim === 0) { this.trophySyncT = 0; this.trophyInvRev = -1; this.trophyFlagsN = -1; this.trophyTownRev = -1; this.trophyProgressRev = -1; this.trophyPylonsRev = -1; }
@@ -1151,6 +1223,7 @@ export class Game {
     this.bossHazardView.dispose();
     this.bossAscensionVfx.dispose();
     this.combatFinishers.dispose();
+    this.spellCircles.dispose();
     this.statusAuras.dispose();
     this.fpOffhand.dispose();
     this.weatherView.dispose();
@@ -1292,6 +1365,121 @@ export class Game {
     const dx = p.x - x, dz = p.z - z;
     const finalYaw = yaw !== undefined ? yaw : (dx * dx + dz * dz > 0.04 ? Math.atan2(dx, dz) : p.yaw);
     this.combatFinishers.trigger(kind, x, y, z, finalYaw, radius, colorHex);
+  }
+  private spawnSpellCircle(
+    kind: SpellCircleKind,
+    x: number,
+    y: number,
+    z: number,
+    radius: number,
+    duration: number,
+    yaw = 0,
+    intensity = 1,
+    grounded = false,
+  ): void {
+    const gy = grounded ? y : floorNear(this.world, x, z, y);
+    const opts = this.spellCircleOpts;
+    opts.yaw = yaw;
+    opts.colorHex = undefined;
+    opts.intensity = intensity;
+    this.spellCircles.spawn(kind, x, gy, z, radius, duration, opts);
+  }
+  private resolveSkillSpellCircle(skillKey: string): SpellCircleKind | null {
+    if (!skillKey) return null;
+    if (
+      skillKey === 'solar_aegis' || skillKey === 'mirror_aegis' || skillKey === 'stone_bulwark'
+      || skillKey === 'solar_pillar' || skillKey === 'crimson_blossom' || SOLAR_CIRCLE_RE.test(skillKey)
+    ) return 'solar_sanctum';
+    if (
+      skillKey === 'frost_ring' || skillKey === 'aurora_shroud' || skillKey === 'glacial_lance'
+      || FROST_CIRCLE_RE.test(skillKey)
+    ) return 'frost_domain';
+    if (
+      skillKey === 'storm_dash' || skillKey === 'thunder_step' || skillKey === 'tempest_spear'
+      || STORM_CIRCLE_RE.test(skillKey)
+    ) return 'storm_conduit';
+    if (
+      skillKey === 'eclipse_domain' || skillKey === 'lunar_rift' || skillKey === 'void_rift_cut'
+      || skillKey === 'abyssal_crown' || skillKey === 'gravity_well' || skillKey === 'astral_well'
+      || ECLIPSE_CIRCLE_RE.test(skillKey)
+    ) return 'eclipse_rift_seal';
+    const el = elementOfSkill(skillKey);
+    if (el === 'ember') return 'solar_sanctum';
+    if (el === 'frost') return 'frost_domain';
+    if (el === 'storm') return 'storm_conduit';
+    if (el === 'rift') return 'eclipse_rift_seal';
+    return null;
+  }
+  private resolveUltSpellCircle(kind: UltKind, castEl: CastAuraElement): SpellCircleKind {
+    if (kind === 2 || castEl === 'void') return 'eclipse_rift_seal';
+    if (castEl === 'frost') return 'frost_domain';
+    if (castEl === 'lightning') return 'storm_conduit';
+    return 'solar_sanctum';
+  }
+  private resolveBossSpellCircle(bossKey?: string): SpellCircleKind | null {
+    switch (bossKey) {
+      case 'b_ignis': case 'b_luminarch': case 'b_arbiter': case 'b_sovereign': return 'solar_sanctum';
+      case 'b_glacies': case 'b_warden': return 'frost_domain';
+      case 'b_tempest': case 'b_regent': case 'b_seraph': return 'storm_conduit';
+      case 'b_void': case 'b_eclipse': case 'b_abyssal': case 'b_hart': return 'eclipse_rift_seal';
+      default: return null;
+    }
+  }
+  private inferTelemetryChannel(reactionKind?: string, skillKey?: string): DamageChannel {
+    const rx = reactionKind || (this.time - this.lastReactionAt < 0.15 ? this.lastReactionKind : '');
+    if (rx) {
+      if (rx === 'overload_nova') return 'ember';
+      if (rx === 'gravity_arc' || rx === 'superconduct') return 'storm';
+      if (rx === 'eclipse_detonation' || rx === 'crystal_collapse' || rx === 'thermal_shatter') return 'frost_rift';
+    }
+    const sk = skillKey || (this.time - this.lastSkillCastAt < 0.25 ? this.lastSkillCastKey : '');
+    if (sk) {
+      const skEl = elementOfSkill(sk);
+      if (skEl === 'ember') return 'ember';
+      if (skEl === 'storm') return 'storm';
+      if (skEl === 'frost' || skEl === 'rift') return 'frost_rift';
+    }
+    const heldKey = this.inv.held()?.k ?? '';
+    const el = elementOfWeapon(heldKey);
+    if (el === 'ember') return 'ember';
+    if (el === 'storm') return 'storm';
+    if (el === 'frost' || el === 'rift') return 'frost_rift';
+    const wpn = heldKey ? ITEMS.get(heldKey)?.weapon : undefined;
+    if (wpn?.proj === 'lightning') return 'storm';
+    return 'physical';
+  }
+  private fillTelemetryWeapon(): void {
+    const heldKey = this.inv.held()?.k ?? '';
+    const def = heldKey ? ITEMS.get(heldKey) : undefined;
+    if (heldKey && def?.weapon) {
+      this.telemetryEv.weaponKey = heldKey;
+      this.telemetryEv.masteryLabel = def.name;
+    } else {
+      this.telemetryEv.weaponKey = undefined;
+      this.telemetryEv.masteryLabel = undefined;
+    }
+  }
+  private recordTelemetryHit(amount: number, reactionKind?: string, skillKey?: string): void {
+    const ev = this.telemetryEv;
+    ev.kind = 'hit';
+    ev.timeSec = this.time;
+    ev.amount = amount;
+    ev.channel = this.inferTelemetryChannel(reactionKind, skillKey);
+    this.fillTelemetryWeapon();
+    pushCombatTelemetry(ev);
+  }
+  private recordTelemetryEvent(kind: 'parry' | 'stagger'): void {
+    if (kind === 'stagger') {
+      if (this.time - this.lastStaggerTelemetryAt < 0.25) return;
+      this.lastStaggerTelemetryAt = this.time;
+    }
+    const ev = this.telemetryEv;
+    ev.kind = kind;
+    ev.timeSec = this.time;
+    ev.amount = undefined;
+    ev.channel = undefined;
+    this.fillTelemetryWeapon();
+    pushCombatTelemetry(ev);
   }
   private inferHitStyle(crit: boolean, reactionKind?: string): CombatHitStyle {
     if (reactionKind) {
@@ -1445,6 +1633,8 @@ export class Game {
           colorHex,
           accentHex,
         });
+        const scKind = this.resolveBossSpellCircle(bossKey);
+        if (scKind) this.spawnSpellCircle(scKind, x, gy, z, 4.4, 4.6, 0, 1.0, true);
       }
     } else if (wasActive) {
       const lastPos = this.domainBossPos.get(bossKey);
@@ -1546,6 +1736,8 @@ export class Game {
   /** Boss awakening cutscene (FxHost callback). */
   onBossSummon(mobIdx: number, x: number, y: number, z: number): void {
     this.recordBossStart(MOB_LIST[mobIdx]?.key);
+    const gy = floorNear(this.world, x, z, y);
+    this.spawnSpellCircle('eclipse_rift_seal', x, gy, z, 4.2, 4.5, 0, 1.0, true);
     if (this.cfg.det || this.cfg.quick || this.stats.dead) return;
     const p = this.player;
     this.cutscene.playBossByIndex(mobIdx, x, y, z, p.x, p.y + p.eye, p.z, this.gfx.camera);
@@ -1592,7 +1784,10 @@ export class Game {
       colorHex: col,
       accentHex: acc,
     });
+    const scKind = this.resolveBossSpellCircle(bossDef?.key);
+    if (scKind) this.spawnSpellCircle(scKind, x, gy, z, 4.4, 4.6, 0, 1.0, true);
     this.triggerCombatFinisher('riposte_break', x, gy, z, undefined, 2.2, col);
+    this.recordTelemetryEvent('stagger');
     this.player.shake(0.32);
   }
   private resolveBossHazardKind(bossKey?: string): HazardKind {
@@ -2072,6 +2267,7 @@ export class Game {
       this.combatJuice.update(dt);
       this.combatVfx.update(vdt);
       this.combatFinishers.update(vdt);
+      this.spellCircles.update(vdt, this.time);
       this.syncBossHazards(activeBoss);
       this.bossHazardView.update(vdt, this.time);
       this.bossAscensionVfx.update(vdt, this.time);
@@ -3103,6 +3299,7 @@ export class Game {
         this.staggeredMobIds.add(m.id);
         const gy = floorNear(this.world, m.x, m.z, m.y);
         this.triggerCombatFinisher('riposte_break', m.x, gy, m.z, undefined, m.def.boss ? 2.1 : 1.55, 0xffe27a);
+        this.recordTelemetryEvent('stagger');
       }
     }
     if ((mask & MS_GRIP) !== 0) {

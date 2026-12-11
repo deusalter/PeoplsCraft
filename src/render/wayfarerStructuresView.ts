@@ -24,9 +24,10 @@
 //   3. Lantern Bridge Archway (`lantern_bridge_arch`, span ~3.8m, height ~3.4m, minY = 0.000):
 //      - Twin battered granite bridge buttresses (`x = +-1.48`) with stepped cutwater plinths,
 //        mossy lower masonry, and overhanging beveled capstones.
-//      - Sweeping laminated dark-oak structural arch ribs, 11 world-lit beveled granite voussoirs
-//        crowned by a proud bronze-rosette keystone medallion, peaked sculpted timber rooflet, and
-//        twin carved ridge-cap finial posts crowned with antique-bronze pagoda caps (`y = 3.40m`).
+//      - Sweeping laminated dark-oak structural arch ribs, 11 interlocking wedged granite voussoirs
+//        crowned by a proud bronze-rosette keystone medallion, twin sculpted diagonal oak knee-braces
+//        and a carved central king-post tying the arch haunches & keystone cleanly up into the peaked
+//        sculpted timber rooflet, and twin carved ridge-cap finial posts with bronze pagoda caps (`y = 3.40m`).
 //      - Twin suspended bronze-and-amber ribbed hexagonal paper festival lanterns (`lanternPivotL/R`,
 //        <= 1.76 HDR) hung on curved scrollwork brackets & chains with phase-offset wind sway.
 //   4. Wayfarer Camp Pavilion (`wayfarer_camp_pavilion`, footprint ~3.8x3.2m, height ~2.75m, minY = 0.000):
@@ -37,7 +38,7 @@
 //        wayfarer supply chest with brass lockplate tucked cleanly beneath the pavilion shelter.
 //      - Stone-ringed hearth campfire (`x = +0.98, z = +0.62`, minY = 0.000) with 8 faceted river
 //        cobbles, 4 world-lit charred firewood logs, glowing ember bed (<= 1.74 HDR), 3 dancing
-//        sculpted warm flame tongues (<= 1.78 HDR), and 4 spiraling rising ember sparks.
+//        sculpted fiery amber-orange flame tongues (<= 1.72 HDR), and 4 spiraling rising ember sparks.
 //
 // Craft & performance invariants:
 //   - 100% lofted, curved, faceted & vertex-shaded geometry (zero raw rectangular cube primitives).
@@ -553,6 +554,101 @@ function buildChamferedBeamGeo(
 }
 
 /**
+ * Lofts a chamfered trapezoidal arch voussoir centered vertically around `y = 0`, flaring cleanly
+ * from intrados (`widthBottom`) to extrados (`widthTop`) so adjacent arch stones wedge together
+ * tightly with crisp beveled mortar joints (zero raw cubic primitives, >= 192 vertices).
+ */
+function buildChamferedVoussoirGeo(
+  widthBottom: number,
+  widthTop: number,
+  height: number,
+  depth: number,
+  bevel: number,
+  base: RGB,
+  rim: RGB,
+  opts: {
+    aoStrength?: number;
+    metallicSpec?: number;
+    rimStrength?: number;
+    decodeSrgb?: boolean;
+  } = {},
+): THREE.BufferGeometry {
+  const halfH = height * 0.5;
+  const hd = depth * 0.5;
+  const minW = Math.min(widthBottom, widthTop);
+  const b = Math.min(bevel, minW * 0.22, hd * 0.42, height * 0.28);
+  const bY = Math.min(b, height * 0.16);
+
+  const profileY = [-halfH, -halfH + bY, halfH - bY, halfH];
+  const insetXZ = [b * 0.65, 0, 0, b * 0.65];
+
+  const pos: number[] = [];
+  const idx: number[] = [];
+  const sides = 8;
+
+  for (let r = 0; r < 4; r++) {
+    const y = profileY[r];
+    const tY = (y + halfH) / height;
+    const hw = lerp(widthBottom, widthTop, tY) * 0.5;
+    const ins = insetXZ[r];
+    const xOut = Math.max(0.002, hw - ins);
+    const zOut = Math.max(0.002, hd - ins);
+    const xIn = Math.max(0.001, xOut - b);
+    const zIn = Math.max(0.001, zOut - b);
+
+    const ringPts: readonly [number, number][] = [
+      [-xIn, zOut],
+      [xIn, zOut],
+      [xOut, zIn],
+      [xOut, -zIn],
+      [xIn, -zOut],
+      [-xIn, -zOut],
+      [-xOut, -zIn],
+      [-xOut, zIn],
+    ];
+    for (let s = 0; s < sides; s++) {
+      pos.push(ringPts[s][0], y, ringPts[s][1]);
+    }
+  }
+
+  for (let r = 0; r < 3; r++) {
+    const rowA = r * sides;
+    const rowB = (r + 1) * sides;
+    for (let s = 0; s < sides; s++) {
+      const sn = (s + 1) % sides;
+      idx.push(rowA + s, rowA + sn, rowB + s);
+      idx.push(rowA + sn, rowB + sn, rowB + s);
+    }
+  }
+
+  const botC = pos.length / 3;
+  pos.push(0, -halfH, 0);
+  for (let s = 0; s < sides; s++) {
+    const sn = (s + 1) % sides;
+    idx.push(botC, sn, s);
+  }
+
+  const topC = pos.length / 3;
+  const lastRow = 3 * sides;
+  pos.push(0, halfH, 0);
+  for (let s = 0; s < sides; s++) {
+    const sn = (s + 1) % sides;
+    idx.push(topC, lastRow + s, lastRow + sn);
+  }
+
+  const indexed = new THREE.BufferGeometry();
+  indexed.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  indexed.setIndex(idx);
+  const geo = ensureNonIndexedValid(indexed);
+  bakeSculptedGeo(geo, base, rim, {
+    aoStrength: opts.aoStrength ?? 0.28,
+    metallicSpec: opts.metallicSpec ?? 0.18,
+    rimStrength: opts.rimStrength ?? 0.40,
+  });
+  return opts.decodeSrgb === false ? clampLinearVertexColors(geo) : decodeSrgbVertexColors(geo);
+}
+
+/**
  * Sweeps a faceted cross-section along an arbitrary 3D polyline using a parallel-transport frame
  * for curved brackets, flying buttresses, arched oak ribs, scrollwork struts, and guy-ropes.
  */
@@ -788,11 +884,26 @@ function buildFlameTongueGeo(
     { y: height * 0.78, rx: radius * 0.40, rz: radius * 0.36, xOff: curveX * 0.78, zOff: curveZ * 0.78 },
     { y: height, rx: radius * 0.05, rz: radius * 0.05, xOff: curveX, zOff: curveZ },
   ];
-  return buildSculptedLoft(rings, 6, [0.90, 0.88, 0.84], [1.0, 1.0, 0.96], {
+  const geo = buildSculptedLoft(rings, 6, [0.94, 0.86, 0.76], [1.0, 0.96, 0.86], {
     aoStrength: 0.08,
     metallicSpec: 0.06,
     decodeSrgb: false,
   });
+
+  // Warm vertical flame gradient: bright golden-amber heart -> rich fiery amber-orange upper body & peak
+  const pAttr = geo.attributes.position as THREE.BufferAttribute;
+  const cAttr = geo.attributes.color as THREE.BufferAttribute;
+  const invH = height > 1e-4 ? 1 / height : 1;
+  for (let i = 0; i < pAttr.count; i++) {
+    const tY = clamp(pAttr.getY(i) * invH, 0, 1);
+    const upperGrad = smoothstep(0.18, 0.94, tY);
+    const r = clamp(cAttr.getX(i) * lerp(1.0, 0.98, upperGrad), 0, 1);
+    const g = clamp(cAttr.getY(i) * lerp(0.96, 0.54, upperGrad), 0, 1);
+    const b = clamp(cAttr.getZ(i) * lerp(0.76, 0.22, upperGrad), 0, 1);
+    cAttr.setXYZ(i, r, g, b);
+  }
+  cAttr.needsUpdate = true;
+  return geo;
 }
 
 /** 6-sided faceted diamond spark/ember mote (36 non-indexed vertices, linear colors in [0, 1]). */
@@ -1174,22 +1285,26 @@ varying vec3 vViewDir;
 void main() {
   // Soft view-dependent Fresnel core so cone silhouette feathers completely smoothly
   float ndv = clamp(abs(dot(normalize(vNormalV), normalize(vViewDir))), 0.0, 1.0);
-  float radialSoft = pow(ndv, 2.05);
+  float radialSoft = pow(ndv, 2.1);
 
-  // Smooth axial fade: enters softly at lens and hits 0.0 cleanly well before vUv.y = 1.0
+  // Smooth axial fade with steepened final ~25% outer tip roll-off so 4.6m cone ends dissolve
+  // invisibly into night air with zero faint elliptical cap rim
   float nearFade = smoothstep(0.0, 0.08, vUv.y);
-  float farFade = pow(1.0 - smoothstep(0.06, 0.86, vUv.y), 2.15);
-  float axial = nearFade * farFade;
+  float baseFade = pow(1.0 - smoothstep(0.05, 0.90, vUv.y), 1.9);
+  float tipFade = pow(1.0 - smoothstep(0.64, 0.92, vUv.y), 3.0);
+  float axial = nearFade * baseFade * tipFade;
 
   // Subtle volumetric coastal mist shimmer drifting outward along beam
   float mist = 0.88 + 0.12 * sin(vUv.y * 14.0 - uTime * 2.4 + uPhase + vUv.x * 6.2831853);
-  float coreMix = pow(ndv, 2.4) * (1.0 - vUv.y * 0.65);
+  float coreMix = pow(ndv, 2.4) * (1.0 - vUv.y * 0.68) * tipFade;
 
-  vec3 col = mix(uOuterColor, uCoreColor, coreMix) * mist;
+  // Attenuate outer glow energy smoothly alongside alpha across the final ~25%
+  float tipGlow = mix(0.20, 1.0, tipFade);
+  vec3 col = mix(uOuterColor, uCoreColor, coreMix) * mist * tipGlow;
   col = min(col, vec3(1.8));
 
   float alpha = radialSoft * axial * 0.56;
-  if (alpha < 0.008) discard;
+  if (alpha < 0.001) discard;
   gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.58));
 }
 `;
@@ -1819,8 +1934,8 @@ function buildCoastalLighthouseGeos(): Pick<
   const lighthouseBeaconLens = mergeSculptedGeos(lensParts);
 
   // Twin opposing conical sweep beams (length 4.6m each along +Z and -Z)
-  const lighthouseBeamPosZ = buildBeaconBeamConeGeo(0.15, 0.96, 4.6, 0.28, 1, 16, 6);
-  const lighthouseBeamNegZ = buildBeaconBeamConeGeo(0.15, 0.96, 4.6, 0.28, -1, 16, 6);
+  const lighthouseBeamPosZ = buildBeaconBeamConeGeo(0.15, 0.96, 4.6, 0.28, 1, 16, 10);
+  const lighthouseBeamNegZ = buildBeaconBeamConeGeo(0.15, 0.96, 4.6, 0.28, -1, 16, 10);
 
   return {
     lighthouseStatic,
@@ -2233,22 +2348,26 @@ function buildLanternBridgeArchGeos(): Pick<
     parts.push(dowel);
   }
 
-  // 3. 11 beveled granite arch voussoirs curving along the arch extrados + raised keystone medallion
+  // 3. 11 interlocking wedged granite arch voussoirs curving along the arch extrados + raised keystone medallion
   const voussoirCount = 11;
+  const voussoirRX = 1.46;
+  const voussoirRY = archRise + 0.09;
   for (let i = 0; i < voussoirCount; i++) {
     const t = (i + 0.5) / voussoirCount;
     const ang = lerp(Math.PI * 0.94, Math.PI * 0.06, t);
     const isKeystone = i === 5;
-    const rCenter = 1.46;
-    const vx = Math.cos(ang) * rCenter;
-    const vy = archBaseY + Math.sin(ang) * (archRise + 0.09);
-    const tiltZ = ang - Math.PI * 0.5;
+    const vx = Math.cos(ang) * voussoirRX;
+    const vy = archBaseY + Math.sin(ang) * voussoirRY;
+    // Align each wedged stone along the exact ellipse outward normal
+    const tiltZ = Math.atan2(Math.sin(ang) * voussoirRX, Math.cos(ang) * voussoirRY) - Math.PI * 0.5;
 
-    const w = isKeystone ? 0.26 : 0.21;
-    const h = isKeystone ? 0.30 : 0.22;
+    // Widened ~25%+ tangentially and subtly tapered intrados -> extrados to wedge cleanly together
+    const wBot = isKeystone ? 0.325 : 0.285;
+    const wTop = isKeystone ? 0.400 : 0.355;
+    const h = isKeystone ? 0.31 : 0.23;
     const d = isKeystone ? 0.54 : 0.46;
-    const block = buildChamferedBeamGeo(w, h, d, 0.028, COL_GRANITE, COL_GRANITE_RIM);
-    transformGeo(block, vx, vy - h * 0.5, 0, 0, 0, tiltZ);
+    const block = buildChamferedVoussoirGeo(wBot, wTop, h, d, 0.024, COL_GRANITE, COL_GRANITE_RIM);
+    transformGeo(block, vx, vy, 0, 0, 0, tiltZ);
     parts.push(reBakeAfterTransform(block, COL_GRANITE, COL_GRANITE_RIM));
 
     if (isKeystone) {
@@ -2266,7 +2385,8 @@ function buildLanternBridgeArchGeos(): Pick<
     }
   }
 
-  // 4. Peaked sculpted dark-oak rooflet & sweeping upturned ridge beam (y = 2.94..3.32m)
+  // 4. Peaked sculpted dark-oak rooflet, sweeping upturned ridge beam, carved central king-post &
+  //    twin sculpted diagonal oak knee-braces tying arch haunches & keystone cleanly into rooflet
   // Twin horizontal eave tie beams spanning across both posts (x = -1.86..+1.86)
   for (let ez = -1; ez <= 1; ez += 2) {
     parts.push(
@@ -2293,6 +2413,65 @@ function buildLanternBridgeArchGeos(): Pick<
     [1.92, 3.31, 0],
   ];
   parts.push(buildCurvedTubeGeo(ridgePts, [0.048, 0.064, 0.072, 0.064, 0.048], 6, COL_OAK_DARK, COL_OAK_DARK_RIM));
+
+  // Short carved central king-post rising from the bronze-rosette keystone crown into rooflet ridge underside
+  const kingPostRings: LoftRing[] = [
+    { y: 2.97, rx: 0.120, rz: 0.125 }, // flared plinth seated into keystone crown (clear of +-0.27 rosettes)
+    { y: 3.03, rx: 0.108, rz: 0.112 },
+    { y: 3.06, rx: 0.078, rz: 0.082 }, // carved concave waist
+    { y: 3.12, rx: 0.076, rz: 0.080 },
+    { y: 3.16, rx: 0.112, rz: 0.104 }, // flared saddle capital under rooflet peak
+    { y: 3.22, rx: 0.104, rz: 0.066 }, // tenon engaged cleanly into ridge beam underside
+  ];
+  parts.push(
+    buildSculptedLoft(kingPostRings, 8, COL_OAK_AGED, COL_OAK_AGED_RIM, {
+      aoStrength: 0.28,
+      metallicSpec: 0.14,
+    }),
+  );
+  // Antique-bronze carved waist collar band echoing the keystone rosette
+  parts.push(
+    transformGeo(
+      buildFacetedRingGeo(0.094, 0.016, 6, 8, COL_BRONZE, COL_BRONZE_RIM, {
+        angleOffset: Math.PI / 8,
+        yScale: 1.25,
+        metallicSpec: 0.46,
+      }),
+      0,
+      3.09,
+      0,
+    ),
+  );
+
+  // Twin sculpted diagonal oak knee-braces rising from arch haunches up into the rooflet underside
+  for (let side = -1; side <= 1; side += 2) {
+    const kneePts: [number, number, number][] = [
+      [side * 0.98, 2.54, 0], // mortised solidly into the granite/oak arch haunch
+      [side * 1.13, 2.77, 0], // gentle concave carpentry sweep across open spandrel
+      [side * 1.27, 2.97, 0],
+      [side * 1.40, 3.15, 0], // engaged cleanly into rooflet underside & post-ridge junction
+    ];
+    parts.push(
+      buildCurvedTubeGeo(kneePts, [0.066, 0.056, 0.056, 0.054], 6, COL_OAK_AGED, COL_OAK_AGED_RIM, {
+        aoStrength: 0.26,
+        metallicSpec: 0.14,
+      }),
+    );
+    // Forged-iron carpentry strap collar around knee-brace mid-span
+    const strap = buildFacetedRingGeo(0.062, 0.012, 5, 6, COL_IRON, COL_IRON_RIM, { metallicSpec: 0.44 });
+    transformGeo(strap, side * 1.20, 2.87, 0, 0, 0, -side * 0.60);
+    parts.push(reBakeAfterTransform(strap, COL_IRON, COL_IRON_RIM, { metallicSpec: 0.44 }));
+
+    // Transverse dark-oak eave tie-bolster joining each vertical post to front/back eave beams
+    parts.push(
+      transformGeo(
+        buildChamferedBeamGeo(0.16, 0.09, 0.72, 0.018, COL_OAK_DARK, COL_OAK_DARK_RIM),
+        side * 1.48,
+        2.94,
+        0,
+      ),
+    );
+  }
 
   // Curved antique-bronze lantern mounting brackets at x = +-0.88, y = 2.38..2.62m
   for (let side = -1; side <= 1; side += 2) {
@@ -3213,8 +3392,8 @@ export class WayfarerStructuresView {
           vertexColors: true,
           color:
             f === 0
-              ? new THREE.Color(1.76, 1.16, 0.34)
-              : new THREE.Color(1.72, 0.84, 0.22),
+              ? new THREE.Color(1.70, 0.90, 0.18)
+              : new THREE.Color(1.68, 0.76, 0.16),
           toneMapped: false,
           blending: THREE.NormalBlending,
         }),
@@ -3642,7 +3821,7 @@ export class WayfarerStructuresView {
     setClampedRGB(SCRATCH_COLOR, 1.74 * coalPulse, 0.58 * coalPulse, 0.14 * coalPulse, 1.74);
     slot.emberBedMat.color.copy(SCRATCH_COLOR);
 
-    // 3 dancing sculpted warm amber-orange flame tongues (strictly <= 1.78 HDR)
+    // 3 dancing sculpted warm amber-orange flame tongues (strictly <= 1.72 HDR)
     const windLean = 0.08 * clamp(wind, 0, 2.0);
     for (let f = 0; f < FLAME_TONGUE_COUNT; f++) {
       const fm = slot.flameTongues[f];
@@ -3656,9 +3835,9 @@ export class WayfarerStructuresView {
       fm.scale.set(0.88 + 0.18 * flick, 0.84 + 0.28 * flick, 0.88 + 0.18 * flick);
 
       if (f === 0) {
-        setClampedRGB(SCRATCH_COLOR, 1.78 * flick, 1.20 * flick, 0.36 * flick, 1.78);
+        setClampedRGB(SCRATCH_COLOR, 1.72 * flick, 0.92 * flick, 0.18 * flick, 1.72);
       } else {
-        setClampedRGB(SCRATCH_COLOR, 1.74 * flick, 0.86 * flick, 0.22 * flick, 1.76);
+        setClampedRGB(SCRATCH_COLOR, 1.70 * flick, 0.78 * flick, 0.16 * flick, 1.70);
       }
       slot.flameMats[f].color.copy(SCRATCH_COLOR);
     }

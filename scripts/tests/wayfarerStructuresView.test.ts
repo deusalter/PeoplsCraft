@@ -926,3 +926,143 @@ test('WayfarerStructuresView handles setStructure/removeStructure/syncStructures
   assert.equal(view.activeCount(), 0, 'post-dispose calls must keep activeCount() === 0');
   assert.equal(view.group.parent, null, 'post-dispose calls must not re-attach group to scene');
 });
+
+// ----------------------------------------------------------------------------
+// 8. Wave AO3 P2 Visual Polish Refinements Audit
+// ----------------------------------------------------------------------------
+
+test('WayfarerStructuresView P2 visual polish: interlocking bridge voussoirs & timber braces/king-post, fiery amber-orange flameTongue_0 (<= 1.72 HDR), and seamless lighthouse beam outer tip fade', () => {
+  const view = new WayfarerStructuresView();
+
+  // 1 & 2. `lantern_bridge_arch`: interlocking voussoirs + central king-post + twin diagonal oak knee-braces + flush minY === 0.000
+  view.setStructure(makeStructure('p2-bridge', 'lantern_bridge_arch', 0, 0, 0));
+  view.update(1 / 60, 0.5);
+  view.group.updateMatrixWorld(true);
+
+  let bridgeStaticMesh: THREE.Mesh | null = null;
+  view.group.traverse((obj) => {
+    if (obj instanceof THREE.Mesh && obj.name === 'bridgeStatic' && isEffectivelyVisible(obj, view.group)) {
+      bridgeStaticMesh = obj;
+    }
+  });
+  assert.ok(bridgeStaticMesh, 'lantern_bridge_arch must render visible bridgeStatic mesh');
+  const bPos = (bridgeStaticMesh as THREE.Mesh).geometry.attributes.position as THREE.BufferAttribute;
+  let bMinY = Infinity;
+  let kingPostVerts = 0;
+  let leftBraceVerts = 0;
+  let rightBraceVerts = 0;
+  for (let i = 0; i < bPos.count; i++) {
+    const x = bPos.getX(i);
+    const y = bPos.getY(i);
+    const z = bPos.getZ(i);
+    if (y < bMinY) bMinY = y;
+    // Central carved king-post connecting keystone crown to rooflet ridge underside
+    if (Math.abs(x) <= 0.16 && y >= 3.04 && y <= 3.22 && Math.abs(z) <= 0.14) kingPostVerts++;
+    // Twin diagonal oak knee-braces spanning arch haunches -> rooflet underside
+    if (x <= -1.05 && x >= -1.36 && y >= 2.68 && y <= 3.08 && Math.abs(z) <= 0.12) leftBraceVerts++;
+    if (x >= 1.05 && x <= 1.36 && y >= 2.68 && y <= 3.08 && Math.abs(z) <= 0.12) rightBraceVerts++;
+  }
+  assert.ok(Math.abs(bMinY) < 1e-5, `lantern_bridge_arch local minY must be exactly 0.000 (got ${bMinY})`);
+  assert.ok(
+    kingPostVerts >= 24,
+    `lantern_bridge_arch must include carved central king-post connecting keystone to rooflet (got ${kingPostVerts} verts)`,
+  );
+  assert.ok(
+    leftBraceVerts >= 24 && rightBraceVerts >= 24,
+    `lantern_bridge_arch must include twin sculpted diagonal oak knee-braces (L=${leftBraceVerts}, R=${rightBraceVerts})`,
+  );
+
+  // 3. `wayfarer_camp_pavilion`: warmer fiery amber-orange flameTongue_0 strictly <= 1.72 HDR
+  view.clear();
+  view.setStructure(makeStructure('p2-camp', 'wayfarer_camp_pavilion', 0, 0, 0));
+  view.update(1 / 60, 0.2);
+
+  let flame0: THREE.Mesh | null = null;
+  view.group.traverse((obj) => {
+    if (obj instanceof THREE.Mesh && obj.name === 'flameTongue_0' && isEffectivelyVisible(obj, view.group)) {
+      flame0 = obj;
+    }
+  });
+  assert.ok(flame0, 'wayfarer_camp_pavilion must render visible flameTongue_0');
+  const f0Mesh = flame0 as THREE.Mesh;
+  const f0Mat = f0Mesh.material as THREE.MeshBasicMaterial;
+  const f0Pos = f0Mesh.geometry.attributes.position as THREE.BufferAttribute;
+  const f0Col = f0Mesh.geometry.attributes.color as THREE.BufferAttribute;
+
+  // Verify flameTongue_0 upper body vertex colors warm toward rich amber-orange (lower G & B than base)
+  let baseGSum = 0;
+  let baseN = 0;
+  let upperGSum = 0;
+  let upperBSum = 0;
+  let upperN = 0;
+  for (let i = 0; i < f0Pos.count; i++) {
+    const y = f0Pos.getY(i);
+    if (y <= 0.16) {
+      baseGSum += f0Col.getY(i);
+      baseN++;
+    } else if (y >= 0.34) {
+      upperGSum += f0Col.getY(i);
+      upperBSum += f0Col.getZ(i);
+      upperN++;
+    }
+  }
+  assert.ok(baseN > 0 && upperN > 0, 'flameTongue_0 must span base and upper body vertices');
+  assert.ok(
+    upperGSum / upperN < baseGSum / baseN - 0.12,
+    `flameTongue_0 upper body must shift warmer/amber-orange vs base (baseG=${(baseGSum / baseN).toFixed(3)}, upperG=${(upperGSum / upperN).toFixed(3)})`,
+  );
+  assert.ok(
+    upperBSum / upperN < 0.42,
+    `flameTongue_0 upper body blue must stay low to prevent pale cream-yellow washout (upperB=${(upperBSum / upperN).toFixed(3)})`,
+  );
+
+  // Step across flicker cycle and assert strict <= 1.72 HDR and fiery amber-orange ratios
+  for (let step = 0; step < 24; step++) {
+    view.update(1 / 30, 0.2 + step * 0.08);
+    const c = f0Mat.color;
+    assert.ok(
+      c.r <= 1.72 + HDR_EPS && c.g <= 1.72 + HDR_EPS && c.b <= 1.72 + HDR_EPS,
+      `flameTongue_0 HDR must stay strictly <= 1.72 (got ${c.r.toFixed(3)}, ${c.g.toFixed(3)}, ${c.b.toFixed(3)})`,
+    );
+    assert.ok(
+      c.r > c.g * 1.55 && c.g > c.b * 3.5,
+      `flameTongue_0 must read as rich fiery amber-orange (got ${c.r.toFixed(3)}, ${c.g.toFixed(3)}, ${c.b.toFixed(3)})`,
+    );
+  }
+
+  // 4. `coastal_lighthouse`: steepened outer Fresnel beam tip fade in BEACON_BEAM_FRAG + flush minY === 0.000
+  view.clear();
+  view.setStructure(makeStructure('p2-lh', 'coastal_lighthouse', 0, 0, 0));
+  view.update(1 / 60, 0.5);
+
+  let beamMat: THREE.ShaderMaterial | null = null;
+  let lhStatic: THREE.Mesh | null = null;
+  view.group.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh) || !isEffectivelyVisible(obj, view.group)) return;
+    if (obj.name === 'beaconBeamA' && obj.material instanceof THREE.ShaderMaterial) {
+      beamMat = obj.material;
+    } else if (obj.name === 'lighthouseStatic') {
+      lhStatic = obj;
+    }
+  });
+  assert.ok(beamMat, 'coastal_lighthouse must expose active beaconBeamA ShaderMaterial');
+  assert.ok(lhStatic, 'coastal_lighthouse must expose visible lighthouseStatic mesh');
+  const lhPos = (lhStatic as THREE.Mesh).geometry.attributes.position as THREE.BufferAttribute;
+  let lhMinY = Infinity;
+  for (let i = 0; i < lhPos.count; i++) {
+    const y = lhPos.getY(i);
+    if (y < lhMinY) lhMinY = y;
+  }
+  assert.ok(Math.abs(lhMinY) < 1e-5, `coastal_lighthouse local minY must be exactly 0.000 (got ${lhMinY})`);
+
+  const beamFrag = (beamMat as THREE.ShaderMaterial).fragmentShader;
+  assert.ok(/tipFade/.test(beamFrag), 'BEACON_BEAM_FRAG must apply steepened outer tipFade roll-off');
+  assert.ok(/tipGlow/.test(beamFrag), 'BEACON_BEAM_FRAG must attenuate outer tipGlow energy alongside alpha');
+  assert.ok(
+    /if\s*\(\s*alpha\s*<\s*0\.00[12]\s*\)\s*discard/.test(beamFrag),
+    'BEACON_BEAM_FRAG must use a sub-quantization discard epsilon (< 0.002) for zero cap rim',
+  );
+
+  assertCraftStandards(view.group, 'p2-polish-audit');
+  view.dispose();
+});
