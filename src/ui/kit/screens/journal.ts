@@ -13,7 +13,11 @@ import {
   type TownBoardView,
   journalScreen,
 } from './books/journal';
-import { AWAKENING_LIST_VISIBLE, awakeningRowCount } from './books/awakening';
+import {
+  AWAKENING_LIST_VISIBLE,
+  type CompendiumElementFilter,
+  awakeningRowCount,
+} from './books/awakening';
 import { go } from './books-common';
 import type { NamedScreen } from './index';
 import { BARE, type Tones } from './play/figure';
@@ -124,12 +128,59 @@ const SAMPLE_AWAKENING: AwakeningCompendiumView = {
   bonusesText: '+10 max life',
   skills: {
     learned: 3, total: 36,
+    elemFilter: 'all',
+    elemCounts: { ember: { learned: 1, total: 9 }, storm: { learned: 2, total: 9 }, rift: { learned: 0, total: 9 }, frost: { learned: 0, total: 9 } },
     items: [
-      { name: 'Root-Snare', element: 'storm', tierText: 'Tier 1', costText: 'Arm cost: 12', cdText: 'Cooldown: 8 s', status: 'equipped', scrollName: 'Root-Snare Scroll' },
-      { name: 'Gale-Vault', element: 'storm', tierText: 'Tier 1', costText: 'Arm cost: 10', cdText: 'Cooldown: 7 s', status: 'learned', scrollName: 'Gale-Vault Scroll' },
-      { name: 'Ember-Brand', element: 'ember', tierText: 'Tier 2', costText: 'Arm cost: 12', cdText: 'Cooldown: 8 s', status: 'learned', scrollName: 'Ember-Brand Scroll' },
-      { name: 'Rime-Nova', element: 'frost', tierText: 'Tier 2', costText: 'Arm cost: 14', cdText: 'Cooldown: 10 s', status: 'pack', scrollName: 'Rime-Nova Scroll' },
-      { name: 'Lunar-Rift', element: 'rift', tierText: 'Tier 6', costText: 'Arm cost: 24', cdText: 'Cooldown: 12 s', status: 'unlearned', scrollName: 'Lunar-Rift Scroll' },
+      {
+        key: 'root_snare', name: 'Root-Snare', element: 'storm', tierText: 'Tier 1', costText: 'Arm cost: 12', cdText: 'Cooldown: 8 s',
+        metaText: 'T1, 12 Arm, 8s', status: 'equipped', scrollName: 'Root-Snare Scroll',
+        desc: 'Erupts thorny root spires in a ring that lift, pin and loosen nearby foes.',
+        reactions: [
+          { partner: 'ember', partnerName: 'Ember', name: 'Overload Nova', line: 'Ember: Overload Nova' },
+          { partner: 'rift', partnerName: 'Rift', name: 'Gravity Arc', line: 'Rift: Gravity Arc' },
+          { partner: 'frost', partnerName: 'Frost', name: 'Superconduct', line: 'Frost: Superconduct' },
+        ],
+      },
+      {
+        key: 'gale_vault', name: 'Gale-Vault', element: 'storm', tierText: 'Tier 1', costText: 'Arm cost: 10', cdText: 'Cooldown: 7 s',
+        metaText: 'T1, 10 Arm, 7s', status: 'learned', scrollName: 'Gale-Vault Scroll',
+        desc: 'Launches high into the air, refreshes wings and blasts foes below.',
+        reactions: [
+          { partner: 'ember', partnerName: 'Ember', name: 'Overload Nova', line: 'Ember: Overload Nova' },
+          { partner: 'rift', partnerName: 'Rift', name: 'Gravity Arc', line: 'Rift: Gravity Arc' },
+          { partner: 'frost', partnerName: 'Frost', name: 'Superconduct', line: 'Frost: Superconduct' },
+        ],
+      },
+      {
+        key: 'ember_brand', name: 'Ember-Brand', element: 'ember', tierText: 'Tier 2', costText: 'Arm cost: 12', cdText: 'Cooldown: 8 s',
+        metaText: 'T2, 12 Arm, 8s', status: 'learned', scrollName: 'Ember-Brand Scroll',
+        desc: 'Brands an aimed foe for a delayed fiery shockwave around the target.',
+        reactions: [
+          { partner: 'storm', partnerName: 'Storm', name: 'Overload Nova', line: 'Storm: Overload Nova' },
+          { partner: 'rift', partnerName: 'Rift', name: 'Eclipse Detonation', line: 'Rift: Eclipse Detonation' },
+          { partner: 'frost', partnerName: 'Frost', name: 'Thermal Shatter', line: 'Frost: Thermal Shatter' },
+        ],
+      },
+      {
+        key: 'frost_ring', name: 'Rime-Nova', element: 'frost', tierText: 'Tier 2', costText: 'Arm cost: 14', cdText: 'Cooldown: 10 s',
+        metaText: 'T2, 14 Arm, 10s', status: 'pack', scrollName: 'Rime-Nova Scroll',
+        desc: 'Erupts a crystalline rime ring that pins and loosens every nearby foe.',
+        reactions: [
+          { partner: 'ember', partnerName: 'Ember', name: 'Thermal Shatter', line: 'Ember: Thermal Shatter' },
+          { partner: 'storm', partnerName: 'Storm', name: 'Superconduct', line: 'Storm: Superconduct' },
+          { partner: 'rift', partnerName: 'Rift', name: 'Crystal Collapse', line: 'Rift: Crystal Collapse' },
+        ],
+      },
+      {
+        key: 'lunar_rift', name: 'Lunar-Rift', element: 'rift', tierText: 'Tier 6', costText: 'Arm cost: 24', cdText: 'Cooldown: 12 s',
+        metaText: 'T6, 24 Arm, 12s', status: 'unlearned', scrollName: 'Lunar-Rift Scroll',
+        desc: 'Blinks forward leaving 3 suspended crescent rifts that cleave after a beat.',
+        reactions: [
+          { partner: 'ember', partnerName: 'Ember', name: 'Eclipse Detonation', line: 'Ember: Eclipse Detonation' },
+          { partner: 'storm', partnerName: 'Storm', name: 'Gravity Arc', line: 'Storm: Gravity Arc' },
+          { partner: 'frost', partnerName: 'Frost', name: 'Crystal Collapse', line: 'Frost: Crystal Collapse' },
+        ],
+      },
     ],
   },
   reactions: {
@@ -176,32 +227,62 @@ const SAMPLE_AWAKENING: AwakeningCompendiumView = {
     defeated: 'Defeated', remaining: 'Remaining',
     unlocksLabel: 'Unlocks', bossSummary: 'Eight: 2 of 8, Domains: 0 of 4',
     moreAbove: 'More above', moreBelow: 'More below',
+    allElem: 'All', learnedSummary: '3 learned, 33 unseen', synergyLabel: 'Elemental Synergy',
+    equipLabel: 'Equip', equippedLabel: 'Equipped', cycleLabel: 'Cycle',
   },
 };
 
 function sample(name: string, title: string, section: JournalSection, present = PRESENT, awkSpread = 0): NamedScreen {
   let sec = section;
-  const st = { chapter: present.chapter, step: present.step, ask: 0, bounty: 0, people: 0, member: 0, awkSpread, awkRow: 0, awkScroll: 0 };
+  const st = {
+    chapter: present.chapter, step: present.step, ask: 0, bounty: 0, people: 0, member: 0,
+    awkSpread, awkRow: 0, awkScroll: 0, awkEl: 'all' as CompendiumElementFilter, awkEq: 'root_snare',
+  };
   const ch = chapters(present);
   return {
     name, title, world: true,
-    build: (ui) => journalScreen({
-      section: sec, chapters: ch, chapter: st.chapter, step: st.step,
-      awakening: SAMPLE_AWAKENING,
-      awakeningSpread: st.awkSpread,
-      awakeningRow: st.awkRow,
-      awakeningScroll: st.awkScroll,
-      onAwakeningRow: (i) => {
-        st.awkRow = i;
-        if (i < st.awkScroll) st.awkScroll = i;
-        else if (i >= st.awkScroll + AWAKENING_LIST_VISIBLE) st.awkScroll = i - AWAKENING_LIST_VISIBLE + 1;
-        ui.invalidate();
-      },
-      onAwakeningScroll: (d) => {
-        const max = Math.max(0, awakeningRowCount(SAMPLE_AWAKENING, st.awkSpread) - AWAKENING_LIST_VISIBLE);
-        st.awkScroll = Math.max(0, Math.min(max, st.awkScroll + d));
-        ui.invalidate();
-      },
+    build: (ui) => {
+      const allSk = SAMPLE_AWAKENING.skills.items.map((sk) => ({
+        ...sk,
+        status: (sk.status === 'equipped' || sk.status === 'learned')
+          ? (sk.key === st.awkEq ? 'equipped' as const : 'learned' as const)
+          : sk.status,
+      }));
+      const filteredSk = st.awkEl === 'all' ? allSk : allSk.filter((sk) => sk.element === st.awkEl);
+      const learnedSk = allSk.filter((sk) => sk.status === 'equipped' || sk.status === 'learned');
+      const awakening: AwakeningCompendiumView = {
+        ...SAMPLE_AWAKENING,
+        skills: {
+          ...SAMPLE_AWAKENING.skills,
+          elemFilter: st.awkEl,
+          items: filteredSk,
+          onFilter: (f) => { st.awkEl = f; st.awkRow = 0; st.awkScroll = 0; ui.invalidate(); },
+          onEquip: (k) => { st.awkEq = k; ui.invalidate(); },
+          onCycle: (dir) => {
+            if (!learnedSk.length) return;
+            const i = learnedSk.findIndex((sk) => sk.key === st.awkEq);
+            st.awkEq = learnedSk[(Math.max(0, i) + dir + learnedSk.length) % learnedSk.length].key ?? st.awkEq;
+            ui.invalidate();
+          },
+        },
+      };
+      return journalScreen({
+        section: sec, chapters: ch, chapter: st.chapter, step: st.step,
+        awakening,
+        awakeningSpread: st.awkSpread,
+        awakeningRow: st.awkRow,
+        awakeningScroll: st.awkScroll,
+        onAwakeningRow: (i) => {
+          st.awkRow = i;
+          if (i < st.awkScroll) st.awkScroll = i;
+          else if (i >= st.awkScroll + AWAKENING_LIST_VISIBLE) st.awkScroll = i - AWAKENING_LIST_VISIBLE + 1;
+          ui.invalidate();
+        },
+        onAwakeningScroll: (d) => {
+          const max = Math.max(0, awakeningRowCount(awakening, st.awkSpread) - AWAKENING_LIST_VISIBLE);
+          st.awkScroll = Math.max(0, Math.min(max, st.awkScroll + d));
+          ui.invalidate();
+        },
       town: SAMPLE_TOWN,
       bountyIdx: st.bounty,
       onBountyChoose: (i) => { st.bounty = i; ui.invalidate(); },
@@ -234,7 +315,8 @@ function sample(name: string, title: string, section: JournalSection, present = 
         ui.invalidate();
       },
       onClose: () => go('hud'),
-    }, ui),
+      }, ui);
+    },
   };
 }
 
@@ -242,6 +324,7 @@ export const SCREENS: NamedScreen[] = [
   sample('journal', 'Journal: the Guide', 'guide'),
   sample('journal-later', 'Journal: the Guide further on, steps done, present, next and later', 'guide', { chapter: 1, step: 3, have: 0 }),
   sample('journal-awakening', 'Journal: awakening', 'awakening'),
+  sample('journal-awakening-skills', 'Journal: awakening active skills', 'awakening', PRESENT, 4),
   sample('journal-asked', 'Journal: asked', 'asked'),
   sample('journal-standing', 'Journal: standing', 'standing'),
   sample('journal-crew', 'Journal: the crew', 'crew'),

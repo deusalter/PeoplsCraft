@@ -14,6 +14,8 @@ import {
   AWAKENING_LIST_VISIBLE,
   AWAKENING_SPREADS,
   type AwakeningCompendiumView,
+  type CompendiumElement,
+  type CompendiumElementFilter,
   awakeningRowCount,
 } from '../kit/screens/books/awakening';
 import {
@@ -32,6 +34,7 @@ import { ICONS as CODEX_ICONS } from '../kit/sample/codex-icons';
 import { awakeningModel } from '../models/awakening';
 import { codexModel } from '../models/codex';
 import { journalModel } from '../models/journal';
+import { skillDeckModel } from '../models/skillDeck';
 import { mainTree, skillsModel } from '../models/skills';
 import { TREE_ICON } from './skills';
 import { tonesOf } from './pack';
@@ -63,8 +66,9 @@ function whereOf(g: PlayGame, i: number): string | null {
   return name ? tx('ui.books:where_named', { place: name, way: how }) : how;
 }
 
-function buildAwakeningView(g: PlayGame): { view: AwakeningCompendiumView; act: number } {
+function buildAwakeningView(g: PlayGame, bump: () => void): { view: AwakeningCompendiumView; act: number } {
   const m = awakeningModel(g.rpg, g.flags, g.inv, g.stats);
+  const deck = skillDeckModel(g.rpg.progress.skills, g.rpg.progress.equipped, g.inv);
   const bonusParts: string[] = [];
   if (m.bonuses.hp > 0) bonusParts.push(tx('ui.books:awk_b_hp', { n: m.bonuses.hp }));
   if (m.bonuses.dmg > 0) bonusParts.push(tx('ui.books:awk_b_dmg', { n: Math.round(m.bonuses.dmg * 100) }));
@@ -75,6 +79,16 @@ function buildAwakeningView(g: PlayGame): { view: AwakeningCompendiumView; act: 
 
   const eightDone = m.bosses.items.filter((b) => !b.isDomain && b.defeated).length;
   const domainDone = m.bosses.items.filter((b) => b.isDomain && b.defeated).length;
+
+  const elemCounts: Partial<Record<CompendiumElement, { learned: number; total: number }>> = {};
+  for (const gr of deck.groups) {
+    elemCounts[gr.element] = { learned: gr.learnedCount, total: gr.total };
+  }
+  const activeGroup = kept.awkSkillEl === 'all' ? null : deck.groups.find((gr) => gr.element === kept.awkSkillEl) ?? null;
+  const visibleSkills = activeGroup ? activeGroup.skills : deck.all;
+  const learnedSummary = activeGroup
+    ? tx('ui.books:deck_el_counts', { el: activeGroup.name, learned: activeGroup.learnedCount, unseen: activeGroup.undiscoveredCount })
+    : tx('ui.books:deck_counts', { learned: deck.learnedCount, unseen: deck.undiscoveredCount });
 
   const view: AwakeningCompendiumView = {
     acts: m.acts.map((a) => ({
@@ -92,16 +106,41 @@ function buildAwakeningView(g: PlayGame): { view: AwakeningCompendiumView; act: 
     })),
     bonusesText: bonusParts.join(', '),
     skills: {
-      learned: m.skills.learnedCount,
-      total: m.skills.total,
-      items: m.skills.items.map((s) => ({
+      learned: deck.learnedCount,
+      total: deck.total,
+      elemFilter: kept.awkSkillEl,
+      elemCounts,
+      onFilter: (f) => {
+        kept.awkSkillEl = f;
+        kept.awkRow = 0;
+        kept.awkScroll = 0;
+        bump();
+      },
+      onEquip: (key) => {
+        g.session?.send({ t: 'artCycle', dir: 1, key });
+        bump();
+      },
+      onCycle: (dir) => {
+        g.session?.send({ t: 'artCycle', dir });
+        bump();
+      },
+      items: visibleSkills.map((s) => ({
+        key: s.key,
         name: s.name,
         element: s.element,
         tierText: tx('ui.books:awk_tier', { n: s.tier }),
         costText: tx('ui.books:awk_cost', { n: s.cost }),
         cdText: tx('ui.books:awk_cd', { n: s.cd }),
-        status: s.equipped ? 'equipped' : s.learned ? 'learned' : s.inPack ? 'pack' : 'unlearned',
+        metaText: tx('ui.books:deck_meta', { tier: s.tier, cost: s.cost, cd: s.cd }),
+        status: s.status === 'undiscovered' ? 'unlearned' : s.status,
         scrollName: s.scrollName,
+        desc: s.desc,
+        reactions: s.reactions.map((rx) => ({
+          partner: rx.partner,
+          partnerName: rx.partnerName,
+          name: rx.name,
+          line: tx('ui.books:deck_rxn_short', { partner: rx.partnerName, rxn: rx.name }),
+        })),
       })),
     },
     reactions: {
@@ -131,7 +170,7 @@ function buildAwakeningView(g: PlayGame): { view: AwakeningCompendiumView; act: 
       totalLine: tx('ui.books:awk_total', { n: m.doneCount, of: m.totalMilestones }),
       nextLine: m.nextStep ? tx('ui.books:awk_next', { title: m.nextStep.title }) : tx('ui.books:awk_all_done'),
       skillsTitle: tx('ui.books:awk_skills'),
-      skillsTally: tx('ui.core:of', { n: m.skills.learnedCount, of: m.skills.total }),
+      skillsTally: tx('ui.core:of', { n: deck.learnedCount, of: deck.total }),
       elem: {
         ember: tx('ui.books:el.ember'),
         storm: tx('ui.books:el.storm'),
@@ -142,7 +181,7 @@ function buildAwakeningView(g: PlayGame): { view: AwakeningCompendiumView; act: 
         equipped: tx('ui.books:awk_sk_eq'),
         learned: tx('ui.books:awk_sk_ok'),
         pack: tx('ui.books:awk_sk_pack'),
-        unlearned: tx('ui.books:awk_sk_no'),
+        unlearned: tx('ui.books:deck_unseen'),
       },
       scrollLabel: tx('ui.books:awk_scroll'),
       skillHint: tx('ui.books:awk_sk_hint'),
@@ -163,6 +202,12 @@ function buildAwakeningView(g: PlayGame): { view: AwakeningCompendiumView; act: 
       bossSummary: tx('ui.books:awk_boss_sum', { e: eightDone, d: domainDone }),
       moreAbove: tx('ui.books:more_above'),
       moreBelow: tx('ui.books:more_below'),
+      allElem: tx('ui.books:deck_all'),
+      learnedSummary,
+      synergyLabel: tx('ui.books:deck_synergy'),
+      equipLabel: tx('ui.books:deck_equip'),
+      equippedLabel: tx('ui.books:deck_equipped'),
+      cycleLabel: tx('ui.books:deck_cycle'),
     },
   };
   return { view, act: m.act };
@@ -220,7 +265,7 @@ function buildTownView(g: PlayGame): TownBoardView {
 const kept = {
   section: 'guide' as JournalSection, chapter: -1, step: -1,
   ask: 0, bountyIdx: 0, people: 0, member: 0, memberSlot: null as number | null, index: -1,
-  awkSpread: -1, awkRow: 0, awkScroll: 0,
+  awkSpread: -1, awkRow: 0, awkScroll: 0, awkSkillEl: 'all' as CompendiumElementFilter,
 };
 
 export function journalView(g: PlayGame, bump: () => void): JournalView {
@@ -247,7 +292,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
     }),
   }));
 
-  const awk = buildAwakeningView(g);
+  const awk = buildAwakeningView(g, bump);
   const town = buildTownView(g);
 
   const asked: AskedRowView[] = m.asked.map((a) => {

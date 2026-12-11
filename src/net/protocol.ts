@@ -266,8 +266,8 @@ export type C2S =
   | { t: 'heavy'; d: Vec3 }
   /** Cast equipped weapon-independent Active Skill (`KeyB`) along look vector `d`. */
   | { t: 'art'; d: Vec3 }
-  /** Cycle through learned Active Skills (`KeyN`). */
-  | { t: 'artCycle'; dir: number }
+  /** Cycle through learned Active Skills (`KeyN`), or directly equip a learned skill by `key`. */
+  | { t: 'artCycle'; dir: number; key?: string }
   | { t: 'bye' }
   /** Manual clock, local transports: run `n` steps. */
   | { t: 'step'; n: number }

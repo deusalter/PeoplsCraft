@@ -6,11 +6,20 @@ import { cut, wrap } from '../../font/wrap';
 import type { Node } from '../../node';
 import type { Colour } from '../../palette';
 import { PAGE_BOTTOM, PAGE_TEXT, pageHeading, pageRow } from '../../parts/book';
+import { button } from '../../parts/button';
 import { channel } from '../../parts/gauges';
 import type { Surface } from '../../surface';
 import { inkLine, para, whereLine } from '../books-common';
 
 export type CompendiumElement = 'ember' | 'storm' | 'rift' | 'frost';
+export type CompendiumElementFilter = 'all' | CompendiumElement;
+
+export interface CompendiumSkillReactionView {
+  partner: CompendiumElement;
+  partnerName: string;
+  name: string;
+  line: string;
+}
 
 export interface CompendiumMilestoneView {
   title: string;
@@ -29,13 +38,17 @@ export interface CompendiumActView {
 }
 
 export interface CompendiumSkillView {
+  key?: string;
   name: string;
   element: CompendiumElement;
   tierText: string;
   costText: string;
   cdText: string;
+  metaText?: string;
   status: 'equipped' | 'learned' | 'pack' | 'unlearned';
   scrollName: string;
+  desc?: string;
+  reactions?: CompendiumSkillReactionView[];
 }
 
 export interface CompendiumReactionView {
@@ -82,6 +95,12 @@ export interface CompendiumWords {
   bossSummary: string;
   moreAbove: string;
   moreBelow: string;
+  allElem?: string;
+  learnedSummary?: string;
+  synergyLabel?: string;
+  equipLabel?: string;
+  equippedLabel?: string;
+  cycleLabel?: string;
 }
 
 export interface AwakeningCompendiumView {
@@ -90,6 +109,11 @@ export interface AwakeningCompendiumView {
   skills: {
     learned: number;
     total: number;
+    elemFilter?: CompendiumElementFilter;
+    elemCounts?: Partial<Record<CompendiumElement, { learned: number; total: number }>>;
+    onFilter?(f: CompendiumElementFilter): void;
+    onEquip?(key: string): void;
+    onCycle?(dir: -1 | 1): void;
     items: CompendiumSkillView[];
   };
   reactions: {
@@ -248,6 +272,41 @@ function actPages(
   return { left, right };
 }
 
+const FILTER_ELEMS: readonly CompendiumElement[] = ['ember', 'storm', 'rift', 'frost'];
+
+function filterPill(
+  id: string,
+  x: number,
+  y: number,
+  w: number,
+  el: CompendiumElementFilter,
+  label: string,
+  tipText: string,
+  active: boolean,
+  onPress: () => void,
+): Node {
+  return {
+    id, x, y, w, h: 12, takes: true, focus: true,
+    read: { label: tipText, on: active },
+    tip: (live) => (live.hover ? { lines: [{ text: tipText, c: 'salt' }], delay: 0.3 } : null),
+    on: { click: () => onPress() },
+    paint: (g, live) => {
+      const border: Colour = live.focus && !live.hover ? 'salt' : 'root.0';
+      g.fill(0, 0, w, 12, border);
+      g.fill(1, 1, w - 2, 10, active ? 'root.2' : live.hover ? 'clay.lt' : 'clay.face');
+      if (el === 'all') {
+        const t = cut(label, w - 4);
+        const tx = Math.max(2, Math.floor((w - measure(t)) / 2));
+        g.text(t, tx, 2, active ? 'salt' : 'ink', active);
+      } else {
+        paintPip(g, el, 2, 2);
+        const t = cut(label, w - 10);
+        g.text(t, 8, 2, active ? 'salt' : 'ink', active);
+      }
+    },
+  };
+}
+
 function skillPages(
   v: AwakeningCompendiumView,
   row: number,
@@ -261,41 +320,126 @@ function skillPages(
   const maxScroll = Math.max(0, items.length - AWAKENING_LIST_VISIBLE);
   const at = Math.max(0, Math.min(maxScroll, scroll));
   const chosen = Math.max(0, Math.min(items.length - 1, row));
+  const hasFilters = Boolean(v.skills.onFilter);
+  const activeFilter: CompendiumElementFilter = v.skills.elemFilter ?? 'all';
 
   const left: Node[] = [
     pageHeading({ x: 0, y: 0, w: PW, text: cut(w.skillsTitle, PW - tallyW - 4) }),
     inkLine(PW - tallyW - 2, 0, tallyW + 2, w.skillsTally, 'ink.faded', true),
-    channel({ x: 0, y: 15, len: PW, f: v.skills.learned / Math.max(1, v.skills.total), ramp: 'clay' }),
+    channel({ x: 0, y: 13, len: PW, f: v.skills.learned / Math.max(1, v.skills.total), ramp: 'clay' }),
   ];
+
+  let listTop = 26;
+  let rowH = 12;
+  if (hasFilters) {
+    const allLabel = w.allElem ?? '';
+    left.push(filterPill(
+      'awk.el.all', 0, 22, 22, 'all', allLabel,
+      `${allLabel} (${v.skills.learned}/${v.skills.total})`,
+      activeFilter === 'all',
+      () => v.skills.onFilter?.('all'),
+    ));
+    FILTER_ELEMS.forEach((el, i) => {
+      const cnt = v.skills.elemCounts?.[el];
+      const init = w.elem[el].slice(0, 1);
+      const shortLbl = cnt ? `${init}${cnt.learned}` : init;
+      const tipLbl = cnt ? `${w.elem[el]} (${cnt.learned}/${cnt.total})` : w.elem[el];
+      left.push(filterPill(
+        `awk.el.${el}`, 24 + i * 26, 22, 24, el, shortLbl, tipLbl,
+        activeFilter === el,
+        () => v.skills.onFilter?.(el),
+      ));
+    });
+    if (w.learnedSummary) {
+      left.push(inkLine(0, 36, PW, w.learnedSummary, 'ink.faded'));
+    }
+    listTop = 47;
+    rowH = 10;
+  }
 
   const count = Math.min(AWAKENING_LIST_VISIBLE, items.length - at);
   for (let k = 0; k < count; k++) {
     const idx = at + k;
     const sk = items[idx];
     const rowNode = pageRow({
-      id: `awk.row.${k}`, x: 0, y: 26 + k * 12, w: LIST_W, h: 12,
+      id: `awk.row.${k}`, x: 0, y: listTop + k * rowH, w: LIST_W, h: rowH,
       chosen: idx === chosen, onChoose: () => onRow(idx),
       paint: (g) => {
-        paintPip(g, sk.element, 1, 2);
-        if (sk.status === 'equipped') g.text('{step}', 8, 1, 'ember.dk');
-        else if (sk.status === 'learned') g.text('{check}', 7, 1, 'growth.dk');
-        else if (sk.status === 'pack') paintMark(g, OPEN_MARK, 8, 'arm.dk', 3);
+        const ty = rowH >= 12 ? 1 : 0;
+        paintPip(g, sk.element, 1, rowH >= 12 ? 2 : 1);
+        if (sk.status === 'equipped') g.text('{step}', 8, ty, 'ember.dk');
+        else if (sk.status === 'learned') g.text('{check}', 7, ty, 'growth.dk');
+        else if (sk.status === 'pack') paintMark(g, OPEN_MARK, 8, 'arm.dk', rowH >= 12 ? 3 : 2);
         const nameX = 16;
         const c: Colour = sk.status === 'unlearned' ? 'ink.faded' : 'ink';
-        g.text(cut(sk.name, LIST_W - nameX - 1), nameX, 1, c);
+        g.text(cut(sk.name, LIST_W - nameX - 1), nameX, ty, c);
       },
     });
     rowNode.on = { ...rowNode.on, wheel: (ev) => { onScroll(ev.notches > 0 ? 1 : -1); return true; } };
     left.push(rowNode);
   }
 
-  if (at > 0) left.push(scrollArrow('awk.up', PW - 11, 26, -1, w.moreAbove, () => onScroll(-1)));
-  if (at < maxScroll) left.push(scrollArrow('awk.down', PW - 11, 26 + (AWAKENING_LIST_VISIBLE - 1) * 12 + 2, 1, w.moreBelow, () => onScroll(1)));
+  if (at > 0) left.push(scrollArrow('awk.up', PW - 11, listTop, -1, w.moreAbove, () => onScroll(-1)));
+  if (at < maxScroll) left.push(scrollArrow('awk.down', PW - 11, listTop + (AWAKENING_LIST_VISIBLE - 1) * rowH, 1, w.moreBelow, () => onScroll(1)));
 
   const sk = items[chosen];
   if (!sk) return { left, right: [] };
-  const head = pageHeading({ x: 0, y: 0, w: PW, text: sk.name, rows: 2 });
   const statusC: Colour = sk.status === 'equipped' ? 'ember.dk' : sk.status === 'learned' ? 'growth.dk' : sk.status === 'pack' ? 'arm.dk' : 'ink.faded';
+
+  if (sk.desc || sk.reactions?.length || v.skills.onEquip) {
+    const head = pageHeading({ x: 0, y: 0, w: PW, text: cut(sk.name, PW) });
+    const right: Node[] = [
+      head,
+      {
+        x: 0, y: 14, w: PW, h: 10,
+        paint: (g) => {
+          paintPip(g, sk.element, 0, 1);
+          g.text(w.elem[sk.element], 8, 0, 'ink');
+        },
+      },
+      inkLine(PW - 48, 14, 48, sk.tierText, 'ink.faded', true),
+      inkLine(0, 24, PW, w.skStatus[sk.status], statusC),
+      inkLine(0, 34, PW, sk.metaText ?? `${sk.costText}, ${sk.cdText}`, 'ink.faded'),
+    ];
+    if (sk.desc) {
+      right.push(para(0, 45, PW, sk.desc, 'ink', 3));
+    }
+    if (sk.reactions?.length) {
+      right.push(rule(77));
+      right.push(inkLine(0, 80, PW, w.synergyLabel ?? w.reactionsTitle, 'ink.faded'));
+      sk.reactions.slice(0, 3).forEach((rx, k) => {
+        const ly = 91 + k * 10;
+        right.push({
+          x: 0, y: ly, w: PW, h: 10,
+          paint: (g) => {
+            paintPip(g, rx.partner, 0, 1);
+            g.text(cut(rx.line, PW - 8), 8, 0, 'ink');
+          },
+        });
+      });
+    }
+    right.push(rule(123));
+    if (v.skills.onEquip || v.skills.onCycle) {
+      const equipLbl = sk.status === 'equipped' ? (w.equippedLabel ?? w.skStatus.equipped) : (w.equipLabel ?? '');
+      const canEquip = Boolean(sk.key && sk.status === 'learned' && v.skills.onEquip);
+      const canCycle = Boolean(v.skills.learned >= 2 && v.skills.onCycle);
+      right.push(button({
+        id: 'btn:awk-equip', x: 0, y: 127, w: 60, h: 16, ramp: 'clay',
+        label: equipLbl, disabled: !canEquip,
+        onPress: () => { if (sk.key) v.skills.onEquip?.(sk.key); },
+      }));
+      right.push(button({
+        id: 'btn:awk-cycle', x: 64, y: 127, w: 62, h: 16, ramp: 'clay',
+        label: w.cycleLabel ?? '', disabled: !canCycle,
+        onPress: () => v.skills.onCycle?.(1),
+      }));
+    } else {
+      right.push(para(0, 126, PW, w.skillHint, 'ink.faded', 2));
+    }
+    return { left, right };
+  }
+
+  const head = pageHeading({ x: 0, y: 0, w: PW, text: sk.name, rows: 2 });
   const y0 = head.h + 3;
   const right: Node[] = [
     head,

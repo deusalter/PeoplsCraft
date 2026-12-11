@@ -49,7 +49,7 @@ import { AWAKENING_MILESTONES } from '../data/awakening';
 import { type ZiplinePost } from './zipline';
 import { BURST } from './fx';
 import { tickHeavyArts, triggerHeavyArt } from './heavyArts';
-import { castActiveSkill, cycleActiveSkill, getSkillState, importActiveSkills, tickActiveSkills } from './activeSkills';
+import { castActiveSkill, cycleActiveSkill, equipActiveSkill, getSkillState, importActiveSkills, tickActiveSkills } from './activeSkills';
 import { activeSetProc, evalCrucibleNova, evalSkydancerAir } from './setBonuses';
 import { gainConcerto, tickSynergy } from './synergy';
 import { awakeningBonusesOf, getAwakeningState, importAwakening, nextMilestoneFor, tickAwakening } from './awakening';
@@ -379,9 +379,11 @@ export class Sim {
         break;
       }
       case 'artCycle': {
-        cycleActiveSkill(p, m.dir);
+        if (m.key) equipActiveSkill(p, m.key);
+        else cycleActiveSkill(p, m.dir);
         const sk = getSkillState(p);
         this.sink.emit({ p: p.slot }, ['sks', sk.equipped, sk.learned.length, sk.cd]);
+        this.sink.send(p.slot, { t: 'progress', ...progressWireFor(p) });
         if (sk.equipped) this.sink.emit({ p: p.slot }, ['s', 'click', 0.65, 1.15]);
         break;
       }

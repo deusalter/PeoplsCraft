@@ -2,11 +2,20 @@
 // and the three ops the old Practice tab sent: learn, letgo, keep.
 import { tx } from '../../core/text';
 import { NODES, ROW_NEED, type TreeKey, nodeIndex } from '../../data/skills';
+import type { ElementKind } from '../../data/synergy';
 import { cut } from '../kit/font/wrap';
 import type { Node, Ui } from '../kit/node';
 import type { NodeShape, NodeState } from '../kit/art/tree';
 import type { Colour } from '../kit/palette';
-import { type SkillNodeView, type SkillTreeView, type SkillsView, skillsScreen } from '../kit/screens/books/skills';
+import {
+  type SkillDeckGroupView,
+  type SkillDeckView,
+  type SkillNodeView,
+  type SkillTreeView,
+  type SkillsView,
+  skillsScreen,
+} from '../kit/screens/books/skills';
+import { skillDeckModel } from '../models/skillDeck';
 import { type SkillsModel, skillsModel } from '../models/skills';
 import type { PlayGame } from './game';
 import { type PlayWindow, sendClosed } from './host';
@@ -66,6 +75,7 @@ function linksOf(tree: SkillsModel['trees'][number]): [string, string][] {
 
 export function skillsWindow(g: PlayGame): PlayWindow {
   let seat = g.social.slot, tree: TreeKey | null = null, chosen: string | null = null, local = 0;
+  let deckMode = false, deckEl: ElementKind = 'ember', deckKey: string | null = null;
   const bump = (ui: Ui): void => { local++; ui.invalidate(); };
   const send = (ui: Ui, o: 'learn' | 'letgo' | 'keep', id: string): void => {
     const r = g.invc.send({ o, n: nodeIndex(id) });
@@ -95,11 +105,91 @@ export function skillsWindow(g: PlayGame): PlayWindow {
     const head = m.mine
       ? { text: tx('ui.books:sk_to_spend', { n: m.points }), c: (m.points > 0 ? 'growth.dk' : 'ink.faded') as Colour }
       : { text: tx('ui.books:sk_read_only', { name: cut(shown?.name ?? '', 90) }), c: 'ink.faded' as Colour };
+
+    const dm = skillDeckModel(g.rpg.progress.skills, g.rpg.progress.equipped, g.inv);
+    const groups: SkillDeckGroupView[] = dm.groups.map((gr) => ({
+      element: gr.element,
+      name: gr.name,
+      learnedCount: gr.learnedCount,
+      undiscoveredCount: gr.undiscoveredCount,
+      total: gr.total,
+      skills: gr.skills.map((s) => ({
+        key: s.key,
+        name: s.name,
+        scrollName: s.scrollName,
+        element: s.element,
+        elementName: s.elementName,
+        meta: tx('ui.books:deck_meta', { tier: s.tier, cost: s.cost, cd: s.cd }),
+        shortMeta: tx('ui.books:deck_short', { tier: s.tier, cd: s.cd }),
+        desc: s.desc,
+        status: s.status,
+        learned: s.learned,
+        equipped: s.equipped,
+        reactions: s.reactions.map((rx) => ({
+          partner: rx.partner,
+          partnerName: rx.partnerName,
+          name: rx.name,
+          line: tx('ui.books:deck_rxn_pair', { partner: rx.partnerName, rxn: rx.name }),
+        })),
+      })),
+    }));
+    const activeGroup = groups.find((gr) => gr.element === deckEl) ?? groups[0];
+    if (!deckKey || !activeGroup.skills.some((s) => s.key === deckKey)) {
+      deckKey = activeGroup.skills.find((s) => s.equipped)?.key
+        ?? activeGroup.skills.find((s) => s.learned)?.key
+        ?? activeGroup.skills[0]?.key
+        ?? '';
+    }
+    const deck: SkillDeckView = {
+      activeDeck: deckMode,
+      icon: 'mark:patterns',
+      tabName: tx('ui.books:deck_tab'),
+      element: activeGroup.element,
+      chosen: deckKey,
+      learnedCount: dm.learnedCount,
+      undiscoveredCount: dm.undiscoveredCount,
+      total: dm.total,
+      groups,
+      words: {
+        title: tx('ui.books:deck_tab'),
+        head: tx('ui.books:deck_head', { n: dm.learnedCount, of: dm.total }),
+        status: {
+          equipped: tx('ui.books:awk_sk_eq'),
+          learned: tx('ui.books:awk_sk_ok'),
+          pack: tx('ui.books:awk_sk_pack'),
+          undiscovered: tx('ui.books:deck_unseen'),
+        },
+        synergy: tx('ui.books:deck_synergy'),
+        scrollLabel: tx('ui.books:awk_scroll'),
+        equip: tx('ui.books:deck_equip'),
+        equipped: tx('ui.books:deck_equipped'),
+        cycle: tx('ui.books:deck_cycle'),
+        hint: tx('ui.books:deck_hint'),
+      },
+      onDeckMode: (on) => {
+        deckMode = on;
+        if (on && dm.equipped) {
+          const eqEntry = dm.all.find((s) => s.key === dm.equipped);
+          if (eqEntry) { deckEl = eqEntry.element; deckKey = eqEntry.key; }
+        }
+        bump(ui);
+      },
+      onElement: (el) => {
+        deckEl = el;
+        const gr = groups.find((x) => x.element === el);
+        deckKey = gr?.skills.find((s) => s.equipped)?.key ?? gr?.skills.find((s) => s.learned)?.key ?? gr?.skills[0]?.key ?? null;
+        bump(ui);
+      },
+      onChoose: (k) => { deckKey = k; bump(ui); },
+      onEquip: (k) => { g.session?.send({ t: 'artCycle', dir: 1, key: k }); bump(ui); },
+      onCycle: (dir) => { g.session?.send({ t: 'artCycle', dir }); bump(ui); },
+    };
+
     return {
-      trees, tree: ti, crew, whose, head, chosen,
+      trees, tree: ti, deck, crew, whose, head, chosen,
       back: m.mine && m.lettingGo ? tx('ui.books:sk_back', { n: m.lettingGo }) : undefined,
       words: { take: tx('skill.ui:take'), keep: tx('skill.ui:keep'), letgo: tx('skill.ui:letgo') },
-      onTree: (i) => { tree = m.trees[i].key; chosen = null; bump(ui); },
+      onTree: (i) => { deckMode = false; tree = m.trees[i].key; chosen = null; bump(ui); },
       onWhose: (i) => { seat = crew[i].slot; tree = null; chosen = null; bump(ui); },
       onChoose: (id) => { chosen = id; bump(ui); },
       onTake: (id) => send(ui, 'learn', id),
@@ -111,7 +201,7 @@ export function skillsWindow(g: PlayGame): PlayWindow {
   const w: PlayWindow = {
     name: 'skills',
     build: (ui: Ui): Node => skillsScreen(view(ui), ui),
-    rev: () => `${g.inv.rev}|${g.stats.sk}|${g.stats.sl}|${g.stats.level}|${g.social.rosterRev}|${local}`,
+    rev: () => `${g.inv.rev}|${g.stats.sk}|${g.stats.sl}|${g.stats.level}|${g.social.rosterRev}|${g.rpg.rev.progress}|${local}`,
     closed: sendClosed((op) => g.invc.send(op)),
   };
   return w;
