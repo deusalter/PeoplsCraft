@@ -913,3 +913,116 @@ test('MobilityVfxView: Zero-Allocation 16-Slot Pooling, Oldest-Slot Recycling, c
   assert.equal(view.activeCount(), 0, 'activeCount() stays 0 after post-dispose update()');
   assert.equal(scene.children.length, 0, 'scene.children stays empty after post-dispose update()');
 });
+
+// ============================================================================
+// Suite 4 — Warp-Blink Ribbon Tapered Portal Corridor, Zero Clipping, & Sweep
+// ============================================================================
+
+test('MobilityVfxView: warp_blink_ribbon transit rings taper cleanly around spear without clipping and sweep boldly into dissipation', () => {
+  const scene = new THREE.Scene();
+  const view = new MobilityVfxView(scene);
+  const spec = getSpec('warp_blink_ribbon');
+  const rad = spec.defaultRadius;
+  const dur = spec.duration;
+  const spawnY = 1.75;
+
+  view.trigger('warp_blink_ribbon', 0, spawnY, 0, 0, rad);
+  const slotRoot = findSingleActiveSlot(view, 'warp_blink_ribbon');
+
+  const spearRoot = slotRoot.getObjectByName('dw_warp_spear_root');
+  assert.ok(spearRoot instanceof THREE.Group, 'warp_blink_ribbon must expose dw_warp_spear_root');
+
+  const rings: THREE.Group[] = [];
+  for (let i = 0; i < 4; i++) {
+    const ring = slotRoot.getObjectByName(`dw_warp_ring_${i}`);
+    assert.ok(ring instanceof THREE.Group, `warp_blink_ribbon must expose dw_warp_ring_${i}`);
+    rings.push(ring);
+  }
+
+  const measureRadialXYInSlot = (
+    node: THREE.Object3D,
+    slotInverseWorld: THREE.Matrix4,
+  ): { minR: number; maxR: number } => {
+    let minR = Infinity;
+    let maxR = 0;
+    const localMat = new THREE.Matrix4();
+    const v = new THREE.Vector3();
+    node.traverse((obj) => {
+      if (!(obj instanceof THREE.Mesh)) return;
+      const pos = obj.geometry.attributes.position as THREE.BufferAttribute | undefined;
+      if (!pos) return;
+      localMat.multiplyMatrices(slotInverseWorld, obj.matrixWorld);
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i).applyMatrix4(localMat);
+        const rXY = Math.hypot(v.x, v.y);
+        if (rXY < minR) minR = rXY;
+        if (rXY > maxR) maxR = rXY;
+      }
+    });
+    return { minR, maxR };
+  };
+
+  // Peak explosive snap (u = 0.34)
+  let age = advanceToAge(view, 0, dur * 0.34, 0.01);
+  slotRoot.updateMatrixWorld(true);
+  const invSlotSnap = slotRoot.matrixWorld.clone().invert();
+
+  const snapRingScales = rings.map((r) => r.scale.x);
+  const minRingScale = Math.min(...snapRingScales);
+  const maxRingScale = Math.max(...snapRingScales);
+  const taperSpread = maxRingScale - minRingScale;
+
+  assert.ok(
+    taperSpread >= 0.15 * rad,
+    `warp_blink_ribbon @ u=0.34: transit rings must exhibit tapered stagger spread >= ${(0.15 * rad).toFixed(3)} `
+    + `(got ${taperSpread.toFixed(3)} across [${snapRingScales.map((s) => s.toFixed(3)).join(', ')}])`,
+  );
+  for (let i = 1; i < snapRingScales.length; i++) {
+    assert.ok(
+      snapRingScales[i] > snapRingScales[i - 1],
+      `warp_blink_ribbon @ u=0.34: ring ${i} (${snapRingScales[i].toFixed(3)}) must be wider than rear ring ${i - 1} (${snapRingScales[i - 1].toFixed(3)})`,
+    );
+  }
+
+  const { maxR: spearMaxR } = measureRadialXYInSlot(spearRoot, invSlotSnap);
+  assert.ok(spearMaxR > 0.05, `warp_blink_ribbon @ u=0.34: spearMaxR must be positive (got ${spearMaxR.toFixed(4)})`);
+
+  for (let i = 0; i < rings.length; i++) {
+    const { minR: innerAperture } = measureRadialXYInSlot(rings[i], invSlotSnap);
+    assert.ok(
+      innerAperture > spearMaxR,
+      `warp_blink_ribbon @ u=0.34: ring ${i} innerAperture (${innerAperture.toFixed(4)}) must strictly clear spearMaxR (${spearMaxR.toFixed(4)}) with zero interpenetration`,
+    );
+  }
+
+  const snapSpearZ = spearRoot.position.z;
+  const snapSpearXY = spearRoot.scale.x;
+
+  // Weighted dissipation (u = 0.68)
+  age = advanceToAge(view, age, dur * 0.68, 0.01);
+  assert.ok(age >= dur * 0.68 - 1e-6);
+  slotRoot.updateMatrixWorld(true);
+
+  const dissSpearZ = spearRoot.position.z;
+  const dissSpearXY = spearRoot.scale.x;
+  const dissRingScales = rings.map((r) => r.scale.x);
+
+  const forwardSweep = dissSpearZ - snapSpearZ;
+  assert.ok(
+    forwardSweep >= 0.45 * rad,
+    `warp_blink_ribbon: spear must sweep strongly forward from snap u=0.34 (${snapSpearZ.toFixed(3)}) to dissipation u=0.68 (${dissSpearZ.toFixed(3)}), delta=${forwardSweep.toFixed(3)}`,
+  );
+  assert.ok(
+    dissSpearXY < snapSpearXY - 0.10 * rad,
+    `warp_blink_ribbon: spear XY scale must taper into dissipation (${snapSpearXY.toFixed(3)} -> ${dissSpearXY.toFixed(3)})`,
+  );
+  for (let i = 0; i < rings.length; i++) {
+    assert.ok(
+      dissRingScales[i] < snapRingScales[i] - 0.20 * rad,
+      `warp_blink_ribbon: ring ${i} must visibly pinch shut from snap u=0.34 (${snapRingScales[i].toFixed(3)}) to dissipation u=0.68 (${dissRingScales[i].toFixed(3)})`,
+    );
+  }
+
+  view.dispose();
+  assert.equal(scene.children.length, 0);
+});

@@ -1154,3 +1154,181 @@ test('ShrineMonumentsView handles setShrine/removeShrine/syncShrines/clear pooli
   assert.equal(view.activeCount(), 0, 'post-dispose calls must keep activeCount() === 0');
   assert.equal(view.group.parent, null, 'post-dispose calls must not re-attach group to scene');
 });
+
+// ----------------------------------------------------------------------------
+// 7. Wave AS2 Geometry & Shading Regression Guards (P0/P1 Lockdowns)
+// ----------------------------------------------------------------------------
+
+test('Wave AS2 regressions: horizontal plinth caps resist whiteout (meanLuma < 0.72), sunfireAura clears Step-1 plinth corners, armillaryA maintains vertical span >= 0.80m at t=2.0s, and galeWhirl clears bronze compass spokes', () => {
+  const view = new ShrineMonumentsView();
+  const staticMeshNames: Record<ShrineMonumentKind, string> = {
+    shrine_sunfire: 'sunfireStatic',
+    shrine_tideglass: 'tideglassStatic',
+    shrine_gale: 'galeStatic',
+    shrine_starfall: 'starfallStatic',
+  };
+
+  // (a) Top-face plinth vertex color non-whiteout across all 4 elemental shrines
+  for (const kind of EXPECTED_KINDS) {
+    view.clear();
+    view.setShrine(makeShrine(`cap-${kind}`, kind, 0, 0, 0, { blessed: 1 }));
+    view.update(1 / 60, 1.0);
+    view.group.updateMatrixWorld(true);
+
+    let staticMesh: THREE.Mesh | null = null;
+    view.group.traverse((obj) => {
+      if (obj instanceof THREE.Mesh && obj.name === staticMeshNames[kind] && isEffectivelyVisible(obj, view.group)) {
+        staticMesh = obj;
+      }
+    });
+    assert.ok(staticMesh, `${kind}: expected visible static mesh ${staticMeshNames[kind]}`);
+
+    const geo = (staticMesh as THREE.Mesh).geometry;
+    const pos = geo.attributes.position as THREE.BufferAttribute;
+    const nrm = geo.attributes.normal as THREE.BufferAttribute;
+    const col = geo.attributes.color as THREE.BufferAttribute;
+
+    let capCount = 0;
+    let linearLumaSum = 0;
+    let maxSrgbLuma = 0;
+    for (let i = 0; i < pos.count; i++) {
+      const y = pos.getY(i);
+      const ny = nrm.getY(i);
+      if (ny > 0.9 && y > 0.1 && y <= 0.52) {
+        const r = col.getX(i);
+        const g = col.getY(i);
+        const b = col.getZ(i);
+        const linLuma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        const srgbLuma =
+          0.2126 * Math.pow(Math.max(0, r), 1 / 2.2) +
+          0.7152 * Math.pow(Math.max(0, g), 1 / 2.2) +
+          0.0722 * Math.pow(Math.max(0, b), 1 / 2.2);
+        linearLumaSum += linLuma;
+        if (srgbLuma > maxSrgbLuma) maxSrgbLuma = srgbLuma;
+        capCount++;
+      }
+    }
+    assert.ok(capCount >= 24, `${kind}: expected >= 24 horizontal plinth cap vertices (got ${capCount})`);
+    const meanLuma = linearLumaSum / capCount;
+    assert.ok(
+      meanLuma < 0.72,
+      `${kind}: horizontal plinth cap mean linear luma must stay < 0.72 (got ${meanLuma.toFixed(4)})`,
+    );
+    assert.ok(
+      maxSrgbLuma <= 0.845,
+      `${kind}: horizontal plinth cap pre-decode sRGB luma must stay <= 0.84 (got ${maxSrgbLuma.toFixed(4)})`,
+    );
+  }
+
+  // (b) sunfireAura innerR strictly outside Step-1 octagonal plinth corner radius
+  view.clear();
+  view.setShrine(makeShrine('as2-sunfire', 'shrine_sunfire', 0, 0, 0, { blessed: 1 }));
+  view.update(1 / 60, 2.0);
+  view.group.updateMatrixWorld(true);
+
+  let sunStatic: THREE.Mesh | null = null;
+  let sunAura: THREE.Mesh | null = null;
+  view.group.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh) || !isEffectivelyVisible(obj, view.group)) return;
+    if (obj.name === 'sunfireStatic') sunStatic = obj;
+    if (obj.name === 'sunfireAura') sunAura = obj;
+  });
+  assert.ok(sunStatic && sunAura, 'shrine_sunfire: expected visible sunfireStatic and sunfireAura meshes');
+
+  const sunStaticPos = (sunStatic as THREE.Mesh).geometry.attributes.position as THREE.BufferAttribute;
+  let step1MaxR = 0;
+  for (let i = 0; i < sunStaticPos.count; i++) {
+    if (sunStaticPos.getY(i) <= 0.22) {
+      const r = Math.hypot(sunStaticPos.getX(i), sunStaticPos.getZ(i));
+      if (r > step1MaxR) step1MaxR = r;
+    }
+  }
+  const sunAuraPos = (sunAura as THREE.Mesh).geometry.attributes.position as THREE.BufferAttribute;
+  let auraInnerR = Infinity;
+  let auraOuterR = 0;
+  for (let i = 0; i < sunAuraPos.count; i++) {
+    const r = Math.hypot(sunAuraPos.getX(i), sunAuraPos.getZ(i));
+    if (r < auraInnerR) auraInnerR = r;
+    if (r > auraOuterR) auraOuterR = r;
+  }
+  assert.ok(
+    auraInnerR > step1MaxR + 0.01,
+    `shrine_sunfire: sunfireAura innerR (${auraInnerR.toFixed(3)}) must be strictly outside Step-1 plinth corner radius (${step1MaxR.toFixed(3)})`,
+  );
+  assert.ok(
+    auraOuterR > auraInnerR + 0.35,
+    `shrine_sunfire: sunfireAura must form a visible ring outside plinth (${auraInnerR.toFixed(3)}..${auraOuterR.toFixed(3)})`,
+  );
+
+  // (c) shrine_starfall armillaryA vertical span >= 0.80m at t = 2.0s (and across timestamps)
+  view.clear();
+  view.setShrine(makeShrine('as2-starfall', 'shrine_starfall', 0, 0, 0, { seed: 0.58, blessed: 1 }));
+  const dtStar = 2.0 / 60;
+  for (let s = 0; s < 60; s++) {
+    view.update(dtStar, (s + 1) * dtStar);
+  }
+  view.group.updateMatrixWorld(true);
+
+  let armillaryAMesh: THREE.Mesh | null = null;
+  view.group.traverse((obj) => {
+    if (obj instanceof THREE.Mesh && obj.name === 'armillaryMeridianRing' && isEffectivelyVisible(obj, view.group)) {
+      armillaryAMesh = obj;
+    }
+  });
+  assert.ok(armillaryAMesh, 'shrine_starfall: expected visible armillaryMeridianRing mesh');
+  const armPos = (armillaryAMesh as THREE.Mesh).geometry.attributes.position as THREE.BufferAttribute;
+  const tmpV = new THREE.Vector3();
+  let armMinY = Infinity;
+  let armMaxY = -Infinity;
+  for (let i = 0; i < armPos.count; i++) {
+    tmpV.fromBufferAttribute(armPos, i).applyMatrix4((armillaryAMesh as THREE.Mesh).matrixWorld);
+    if (tmpV.y < armMinY) armMinY = tmpV.y;
+    if (tmpV.y > armMaxY) armMaxY = tmpV.y;
+  }
+  const armSpanY = armMaxY - armMinY;
+  assert.ok(
+    armSpanY >= 0.8,
+    `shrine_starfall: armillaryA vertical span at t=2.0s must be >= 0.80m (got ${armSpanY.toFixed(4)}m)`,
+  );
+
+  // (d) shrine_gale galeWhirl clearance cleanly above bronze compass spokes
+  view.clear();
+  view.setShrine(makeShrine('as2-gale', 'shrine_gale', 0, 0, 0, { blessed: 1 }));
+  view.update(1 / 60, 2.0);
+  view.group.updateMatrixWorld(true);
+
+  let galeStatic: THREE.Mesh | null = null;
+  let galeWhirl: THREE.Mesh | null = null;
+  view.group.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh) || !isEffectivelyVisible(obj, view.group)) return;
+    if (obj.name === 'galeStatic') galeStatic = obj;
+    if (obj.name === 'galeWhirl') galeWhirl = obj;
+  });
+  assert.ok(galeStatic && galeWhirl, 'shrine_gale: expected visible galeStatic and galeWhirl meshes');
+
+  const galeStaticPos = (galeStatic as THREE.Mesh).geometry.attributes.position as THREE.BufferAttribute;
+  let spokeMaxY = 0;
+  for (let i = 0; i < galeStaticPos.count; i++) {
+    const x = galeStaticPos.getX(i);
+    const y = galeStaticPos.getY(i);
+    const z = galeStaticPos.getZ(i);
+    // Sample North/South cardinal bronze compass spokes cleanly away from the East/West granite wings
+    if (Math.abs(x) < 0.14 && Math.abs(z) > 0.3 && Math.abs(z) < 1.15 && y > 0.42 && y < 0.5) {
+      if (y > spokeMaxY) spokeMaxY = y;
+    }
+  }
+  assert.ok(spokeMaxY > 0.44, `shrine_gale: expected bronze compass spokes above dais (got ${spokeMaxY.toFixed(4)}m)`);
+
+  const galeWhirlPos = (galeWhirl as THREE.Mesh).geometry.attributes.position as THREE.BufferAttribute;
+  let whirlMinY = Infinity;
+  for (let i = 0; i < galeWhirlPos.count; i++) {
+    tmpV.fromBufferAttribute(galeWhirlPos, i).applyMatrix4((galeWhirl as THREE.Mesh).matrixWorld);
+    if (tmpV.y < whirlMinY) whirlMinY = tmpV.y;
+  }
+  assert.ok(
+    whirlMinY > spokeMaxY + 0.005,
+    `shrine_gale: galeWhirl minY (${whirlMinY.toFixed(4)}m) must clear bronze compass spokes maxY (${spokeMaxY.toFixed(4)}m) by > 0.005m`,
+  );
+
+  view.dispose();
+});

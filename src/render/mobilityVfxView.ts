@@ -1045,8 +1045,8 @@ function animateAirDashRing(slot: MobilityVfxSlot, u: number, t: number): void {
     wakeOffsetZ = -0.18;
     wakeScale = lerp(0.72, 0.86, a);
 
-    featherRad = lerp(0.36, 0.44, a);
-    featherZBase = lerp(-0.20, -0.28, a);
+    featherRad = lerp(0.42, 0.50, a);
+    featherZBase = lerp(-0.24, -0.34, a);
     featherZStagger = 0.04;
     featherScaleXY = lerp(0.54, 0.74, a);
     featherScaleZ = lerp(0.54, 0.74, a);
@@ -1068,8 +1068,8 @@ function animateAirDashRing(slot: MobilityVfxSlot, u: number, t: number): void {
     wakeOffsetZ = lerp(-0.18, -0.42, s);
     wakeScale = lerp(0.86, 1.10, so);
 
-    featherRad = lerp(0.52, 0.68, so);
-    featherZBase = lerp(-0.18, -0.56, s);
+    featherRad = lerp(0.50, 0.73, so);
+    featherZBase = lerp(-0.34, -0.88, s);
     featherZStagger = lerp(0.05, 0.18, s);
     featherScaleXY = lerp(0.84, 1.14, so);
     featherScaleZ = lerp(0.86, 1.22, so);
@@ -1090,8 +1090,8 @@ function animateAirDashRing(slot: MobilityVfxSlot, u: number, t: number): void {
     wakeOffsetZ = lerp(-0.42, -0.68, ds);
     wakeScale = lerp(1.10, 1.22, ds);
 
-    featherRad = lerp(0.58, 0.64, ds);
-    featherZBase = lerp(-0.80, -1.44, ds);
+    featherRad = lerp(0.73, 0.77, ds);
+    featherZBase = lerp(-0.88, -1.50, ds);
     featherZStagger = lerp(0.14, 0.22, ds);
     featherScaleXY = lerp(0.98, 0.54, ds);
     featherScaleZ = lerp(1.04, 1.24, ds);
@@ -1315,7 +1315,7 @@ function animateWingLaunchBurst(slot: MobilityVfxSlot, u: number, t: number): vo
   const phase = evalMobilityPhase(u);
   const rUnit = slot.radius;
   const vis = phase.visibility;
-  const fBaseScale = clamp(rUnit * 0.62, 0.36, 2.20);
+  const fBaseScale = clamp(rUnit * 0.72, 0.42, 2.55);
 
   let collarRad: number;
   let collarYScale: number;
@@ -2481,6 +2481,7 @@ function animateWarpBlinkRibbon(slot: MobilityVfxSlot, u: number, t: number): vo
   slot.secondaryMat.opacity = clamp(phase.visibility * 0.94, 0, 0.95);
 
   // 1. Spatial Warp Spear choreography along +Z
+  const snapU = phase.phaseIndex === 1 ? clamp((u - 0.14) / 0.40, 0, 1) : 0;
   const spearRoot = slot.parts.spearRoot;
   if (spearRoot) {
     let spearZ: number;
@@ -2490,25 +2491,26 @@ function animateWarpBlinkRibbon(slot: MobilityVfxSlot, u: number, t: number): vo
 
     if (phase.phaseIndex === 0) {
       const a = phase.anticipation;
-      spearZ = lerp(-0.52, -0.74, a) * rad;
-      spearScaleXY = lerp(0.56, 0.86, a) * rad;
-      spearScaleZ = lerp(0.54, 0.68, a) * rad;
+      spearZ = lerp(-0.34, -0.48, a) * rad;
+      spearScaleXY = lerp(0.32, 0.44, a) * rad;
+      spearScaleZ = lerp(0.56, 0.84, a) * rad;
       spearRoll = -0.35 * a;
     } else if (phase.phaseIndex === 1) {
-      spearZ = lerp(-0.74, 0.56, phase.snapOvershoot) * rad;
-      spearScaleXY = lerp(0.86, 0.78, phase.snap) * rad;
-      spearScaleZ = lerp(0.68, 1.34, phase.snapOvershoot) * rad;
+      const spearProg = Math.pow(snapU, 0.78);
+      spearZ = lerp(-0.48, 0.28, spearProg) * rad;
+      spearScaleXY = (lerp(0.44, 0.48, snapU) + 0.02 * Math.sin(snapU * Math.PI)) * rad;
+      spearScaleZ = lerp(0.84, 1.48, spearProg) * rad;
       spearRoll = lerp(-0.35, 1.45, phase.snap);
     } else {
-      const d = smoothstep(0, 1, phase.dissipate);
-      spearZ = lerp(0.56, 1.12, d) * rad;
-      spearScaleXY = lerp(0.78, 0.12, d) * rad;
-      spearScaleZ = lerp(1.34, 1.92, d) * rad;
-      spearRoll = 1.45 + d * 0.85;
+      const dStreak = 1 - Math.pow(1 - phase.dissipate, 1.85);
+      spearZ = lerp(0.28, 1.18, dStreak) * rad;
+      spearScaleXY = lerp(0.48, 0.10, dStreak) * rad;
+      spearScaleZ = lerp(1.48, 1.94, dStreak) * rad;
+      spearRoll = 1.45 + dStreak * 0.95;
     }
 
-    // Clamp spear XY scale so radial extent stays well within <= 0.86 * rad
-    const safeSpearXY = Math.min(spearScaleXY, 0.94 * rad);
+    // Keep spear XY scale cleanly inside the hollow aperture of all 4 contracting transit rings
+    const safeSpearXY = Math.min(spearScaleXY, 0.54 * rad);
     spearRoot.position.set(0, 0, spearZ);
     spearRoot.rotation.set(0, 0, spearRoll + Math.sin(t * 14) * 0.04);
     spearRoot.scale.set(safeSpearXY, safeSpearXY, spearScaleZ);
@@ -2517,12 +2519,11 @@ function animateWarpBlinkRibbon(slot: MobilityVfxSlot, u: number, t: number): vo
   // 2. 4 Contracting Transit Rings staggered back-to-front along Z
   const transitRings = slot.partLists.transitRings;
   if (transitRings) {
-    const snapU = phase.phaseIndex === 1 ? clamp((u - 0.14) / 0.40, 0, 1) : 0;
     for (let i = 0; i < transitRings.length; i++) {
       const ring = transitRings[i];
       const baseZ = DW_WARP_RING_Z[i];
       const spinDir = DW_WARP_RING_SPIN_DIR[i];
-      const stagger = i * 0.09;
+      const stagger = i * 0.16;
 
       let ringScaleXY: number;
       let ringScaleZ: number;
@@ -2531,31 +2532,31 @@ function animateWarpBlinkRibbon(slot: MobilityVfxSlot, u: number, t: number): vo
 
       if (phase.phaseIndex === 0) {
         const a = phase.anticipation;
-        // Open wide along the warp lane (outer vertex radius 0.836 * 0.98 = 0.819 * rad <= 0.86 * rad)
-        ringScaleXY = lerp(0.66, 0.98, a) * rad;
+        // Open wide along the warp lane (outer vertex radius 0.836 * 1.02 = 0.853 * rad <= 0.86 * rad)
+        ringScaleXY = lerp(0.76, 1.02, a) * rad;
         ringScaleZ = lerp(0.72, 1.00, a) * rad;
         zShift = lerp(-0.08, 0.00, a) * rad;
         roll = DW_WARP_RING_INIT_ROLL[i] + spinDir * a * 0.45;
       } else if (phase.phaseIndex === 1) {
-        // Staggered back-to-front contraction: rear ring (i=0) clamps first, front ring (i=3) last!
-        const rs = clamp((snapU - stagger * 0.60) / (1 - stagger * 0.50), 0, 1);
-        const contract = easeOutExpo(rs);
-        ringScaleXY = lerp(0.98, 0.34, contract) * rad;
+        // Staggered back-to-front progressive contraction forming a tapered portal corridor at peak snap
+        const rs = clamp((snapU - stagger) / 0.52, 0, 1);
+        const contract = Math.pow(rs, 1.35);
+        ringScaleXY = lerp(1.02, 0.62, contract) * rad;
         ringScaleZ = lerp(1.00, 1.18, Math.sin(rs * Math.PI)) * rad;
         zShift = lerp(0.00, 0.10, contract) * rad;
         roll = DW_WARP_RING_INIT_ROLL[i] + spinDir * (0.45 + contract * 1.65);
       } else {
-        // Pinch shut and dissolve
-        const dLoc = clamp((phase.dissipate - stagger * 0.25) / (1 - stagger * 0.20), 0, 1);
-        const dSmooth = smoothstep(0, 1, dLoc);
-        ringScaleXY = lerp(0.34, 0.06, dSmooth) * rad;
-        ringScaleZ = lerp(1.00, 0.24, dSmooth) * rad;
-        zShift = lerp(0.10, 0.24, dSmooth) * rad;
-        roll = DW_WARP_RING_INIT_ROLL[i] + spinDir * (2.10 + dSmooth * 0.70);
+        // Visibly pinch shut behind the forward-streaking warp spear and dissolve
+        const dLoc = clamp((phase.dissipate - stagger * 0.32) / 0.68, 0, 1);
+        const pinch = 1 - Math.pow(1 - dLoc, 1.65);
+        ringScaleXY = lerp(0.62, 0.10, pinch) * rad;
+        ringScaleZ = lerp(1.00, 0.24, pinch) * rad;
+        zShift = lerp(0.10, 0.24, pinch) * rad;
+        roll = DW_WARP_RING_INIT_ROLL[i] + spinDir * (2.10 + pinch * 0.70);
       }
 
-      // Hard safety ceiling guaranteeing outer XY radius <= 0.85 * rad
-      const safeRingXY = Math.min(ringScaleXY, 0.99 * rad);
+      // Hard safety ceiling guaranteeing outer XY radius <= 0.86 * rad
+      const safeRingXY = Math.min(ringScaleXY, 1.02 * rad);
       ring.position.set(0, 0, baseZ * rad + zShift);
       ring.rotation.set(0, 0, roll);
       ring.scale.set(safeRingXY, safeRingXY, ringScaleZ);

@@ -59,7 +59,6 @@
 import * as THREE from 'three';
 import { clamp, lerp, smoothstep } from '../core/noise';
 import {
-  bakeSculptedGeo,
   buildLoftedArmorGeo,
   setClampedRGB,
   type LoftRing,
@@ -301,6 +300,97 @@ function transformGeo(
 }
 
 /**
+ * Architectural directional + hemisphere + AO + grazing rim vertex shader baker for stone
+ * plinths, columns, arches, and metallic trim. Attenuates grazing rim on horizontal top decks
+ * (`1 - ny*ny*0.85`) and clamps horizontal cap pre-decode sRGB luminance strictly `<= 0.82`
+ * (always `<= 0.84`) so coral marble, alpine granite, sandstone, and midnight basalt retain
+ * rich material saturation without chalky whiteout.
+ */
+function bakeArchitecturalGeo(
+  geo: THREE.BufferGeometry,
+  base: RGB,
+  rim: RGB,
+  opts: {
+    keyDir?: readonly [number, number, number];
+    aoStrength?: number;
+    rimPower?: number;
+    rimStrength?: number;
+    metallicSpec?: number;
+    topCapMaxLuma?: number;
+  } = {},
+): THREE.BufferGeometry {
+  if (!geo.attributes.normal) geo.computeVertexNormals();
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  const nrm = geo.attributes.normal as THREE.BufferAttribute;
+  const count = pos.count;
+
+  let minY = Infinity;
+  let maxY = -Infinity;
+  for (let i = 0; i < count; i++) {
+    const y = pos.getY(i);
+    if (y < minY) minY = y;
+    if (y > maxY) maxY = y;
+  }
+  const invSpan = maxY > minY + 1e-4 ? 1 / (maxY - minY) : 0;
+
+  const [lx, ly, lz] = opts.keyDir ?? [0.36, 0.78, 0.51];
+  const aoStrength = opts.aoStrength ?? 0.25;
+  const rimPower = opts.rimPower ?? 1.85;
+  const rimStrength = opts.rimStrength ?? 0.42;
+  const metallicSpec = opts.metallicSpec ?? 0.22;
+  const topCapMaxLuma = opts.topCapMaxLuma ?? 0.82;
+
+  const hx = lx * 0.65;
+  const hy = (ly + 0.35) * 0.65;
+  const hz = (lz + 0.85) * 0.65;
+  const hLen = Math.hypot(hx, hy, hz) || 1;
+  const hnx = hx / hLen;
+  const hny = hy / hLen;
+  const hnz = hz / hLen;
+
+  const col = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    const nx = nrm.getX(i);
+    const ny = nrm.getY(i);
+    const nz = nrm.getZ(i);
+    const yNorm = invSpan > 0 ? clamp((pos.getY(i) - minY) * invSpan, 0, 1) : 0.5;
+
+    const ndl = clamp(nx * lx + ny * ly + nz * lz, -1, 1);
+    const diffuse = 0.38 + 0.54 * smoothstep(-0.6, 0.88, ndl);
+    const ao = 1 - aoStrength * (1 - yNorm) * (1 - Math.max(0, ny) * 0.55);
+    const horizAtten = 1 - ny * ny * 0.85;
+    const spec =
+      Math.pow(clamp(nx * hnx + ny * hny + nz * hnz, 0, 1), 10) *
+      metallicSpec *
+      (1 - ny * ny * 0.55);
+    const rimAmt =
+      Math.pow(clamp(1 - Math.abs(nz), 0, 1), rimPower) * rimStrength * horizAtten +
+      Math.max(0, ny) * 0.025;
+
+    const lit = diffuse * ao;
+    let r = clamp(base[0] * lit + rim[0] * rimAmt + spec * (0.45 + base[0]), 0, 1);
+    let g = clamp(base[1] * lit + rim[1] * rimAmt + spec * (0.45 + base[1]), 0, 1);
+    let b = clamp(base[2] * lit + rim[2] * rimAmt + spec * (0.45 + base[2]), 0, 1);
+
+    if (ny > 0.5 && topCapMaxLuma < 1) {
+      const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      if (luma > topCapMaxLuma) {
+        const s = topCapMaxLuma / luma;
+        r *= s;
+        g *= s;
+        b *= s;
+      }
+    }
+
+    col[i * 3] = r;
+    col[i * 3 + 1] = g;
+    col[i * 3 + 2] = b;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  return geo;
+}
+
+/**
  * Re-computes world-space normals and re-bakes directional key + rim + AO vertex shading
  * AFTER rotating or positioning any lofted part so upper bevels always catch overhead light.
  */
@@ -313,14 +403,16 @@ function reBakeAfterTransform(
     metallicSpec?: number;
     rimStrength?: number;
     decodeSrgb?: boolean;
+    topCapMaxLuma?: number;
   } = {},
 ): THREE.BufferGeometry {
   geo.computeVertexNormals();
   sanitizePositionsAndNormals(geo);
-  bakeSculptedGeo(geo, base, rim, {
+  bakeArchitecturalGeo(geo, base, rim, {
     aoStrength: opts.aoStrength ?? 0.25,
     metallicSpec: opts.metallicSpec ?? 0.24,
-    rimStrength: opts.rimStrength ?? 0.44,
+    rimStrength: opts.rimStrength ?? 0.42,
+    topCapMaxLuma: opts.decodeSrgb === false ? 1.0 : (opts.topCapMaxLuma ?? 0.82),
   });
   return opts.decodeSrgb === false ? clampLinearVertexColors(geo) : decodeSrgbVertexColors(geo);
 }
@@ -379,10 +471,18 @@ function buildSculptedLoft(
     capBottom?: boolean;
     aoStrength?: number;
     metallicSpec?: number;
+    rimStrength?: number;
     decodeSrgb?: boolean;
+    topCapMaxLuma?: number;
   } = {},
 ): THREE.BufferGeometry {
   const geo = ensureNonIndexedValid(buildLoftedArmorGeo(rings, sides, base, rim, opts));
+  bakeArchitecturalGeo(geo, base, rim, {
+    aoStrength: opts.aoStrength ?? 0.25,
+    metallicSpec: opts.metallicSpec ?? 0.22,
+    rimStrength: opts.rimStrength ?? 0.42,
+    topCapMaxLuma: opts.decodeSrgb === false ? 1.0 : (opts.topCapMaxLuma ?? 0.82),
+  });
   return opts.decodeSrgb === false ? clampLinearVertexColors(geo) : decodeSrgbVertexColors(geo);
 }
 
@@ -470,10 +570,11 @@ function buildFlutedLoftGeo(
   indexed.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   indexed.setIndex(indices);
   const geo = ensureNonIndexedValid(indexed);
-  bakeSculptedGeo(geo, base, rim, {
+  bakeArchitecturalGeo(geo, base, rim, {
     aoStrength: opts.aoStrength ?? 0.26,
     metallicSpec: opts.metallicSpec ?? 0.24,
-    rimStrength: opts.rimStrength ?? 0.44,
+    rimStrength: opts.rimStrength ?? 0.42,
+    topCapMaxLuma: opts.decodeSrgb === false ? 1.0 : 0.82,
   });
   return opts.decodeSrgb === false ? clampLinearVertexColors(geo) : decodeSrgbVertexColors(geo);
 }
@@ -569,10 +670,11 @@ function buildChamferedSlabGeo(
   indexed.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   indexed.setIndex(idx);
   const geo = ensureNonIndexedValid(indexed);
-  bakeSculptedGeo(geo, base, rim, {
+  bakeArchitecturalGeo(geo, base, rim, {
     aoStrength: opts.aoStrength ?? 0.26,
     metallicSpec: opts.metallicSpec ?? 0.24,
-    rimStrength: opts.rimStrength ?? 0.42,
+    rimStrength: opts.rimStrength ?? 0.4,
+    topCapMaxLuma: opts.decodeSrgb === false ? 1.0 : 0.82,
   });
   return opts.decodeSrgb === false ? clampLinearVertexColors(geo) : decodeSrgbVertexColors(geo);
 }
@@ -694,10 +796,11 @@ function buildCurvedTubeGeo(
   indexed.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   indexed.setIndex(idx);
   const geo = ensureNonIndexedValid(indexed);
-  bakeSculptedGeo(geo, base, rim, {
+  bakeArchitecturalGeo(geo, base, rim, {
     aoStrength: opts.aoStrength ?? 0.24,
     metallicSpec: opts.metallicSpec ?? 0.34,
-    rimStrength: opts.rimStrength ?? 0.46,
+    rimStrength: opts.rimStrength ?? 0.44,
+    topCapMaxLuma: opts.decodeSrgb === false ? 1.0 : 0.82,
   });
   return opts.decodeSrgb === false ? clampLinearVertexColors(geo) : decodeSrgbVertexColors(geo);
 }
@@ -802,10 +905,11 @@ function buildSweptBladeGeo(
   indexed.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   indexed.setIndex(idx);
   const geo = ensureNonIndexedValid(indexed);
-  bakeSculptedGeo(geo, base, rim, {
+  bakeArchitecturalGeo(geo, base, rim, {
     aoStrength: opts.aoStrength ?? 0.25,
     metallicSpec: opts.metallicSpec ?? 0.24,
-    rimStrength: opts.rimStrength ?? 0.45,
+    rimStrength: opts.rimStrength ?? 0.44,
+    topCapMaxLuma: opts.decodeSrgb === false ? 1.0 : 0.82,
   });
   return opts.decodeSrgb === false ? clampLinearVertexColors(geo) : decodeSrgbVertexColors(geo);
 }
@@ -904,20 +1008,34 @@ function buildOpenFlutedBasinGeo(
     const rim = isInterior ? innerRim : outerRim;
 
     const ndl = clamp(nx * lx + ny * ly + nz * lz, -1, 1);
-    const diffuse = 0.44 + 0.62 * smoothstep(-0.6, 0.88, ndl);
+    const diffuse = 0.38 + 0.54 * smoothstep(-0.6, 0.88, ndl);
     const yNorm = clamp((vy - basePt.y) / Math.max(0.1, splitY - basePt.y), 0, 1);
-    const ao = 1 - 0.24 * (1 - yNorm) * (1 - Math.max(0, ny) * 0.6);
-    const spec = Math.pow(clamp(nx * hnx + ny * hny + nz * hnz, 0, 1), 10) * 0.26;
-    const rimAmt = Math.pow(clamp(1 - Math.abs(nz), 0, 1), 1.85) * 0.4 + Math.max(0, ny) * 0.1;
+    const ao = 1 - 0.24 * (1 - yNorm) * (1 - Math.max(0, ny) * 0.55);
+    const horizAtten = 1 - ny * ny * 0.85;
+    const spec =
+      Math.pow(clamp(nx * hnx + ny * hny + nz * hnz, 0, 1), 10) *
+      0.24 *
+      (1 - ny * ny * 0.55);
+    const rimAmt =
+      Math.pow(clamp(1 - Math.abs(nz), 0, 1), 1.85) * 0.38 * horizAtten +
+      Math.max(0, ny) * 0.025;
 
     const lit = diffuse * ao;
-    col[i * 3] = srgbToLinear(clamp(base[0] * lit + rim[0] * rimAmt + spec * (0.45 + base[0]), 0, 1));
-    col[i * 3 + 1] = srgbToLinear(
-      clamp(base[1] * lit + rim[1] * rimAmt + spec * (0.45 + base[1]), 0, 1),
-    );
-    col[i * 3 + 2] = srgbToLinear(
-      clamp(base[2] * lit + rim[2] * rimAmt + spec * (0.45 + base[2]), 0, 1),
-    );
+    let cr = clamp(base[0] * lit + rim[0] * rimAmt + spec * (0.45 + base[0]), 0, 1);
+    let cg = clamp(base[1] * lit + rim[1] * rimAmt + spec * (0.45 + base[1]), 0, 1);
+    let cb = clamp(base[2] * lit + rim[2] * rimAmt + spec * (0.45 + base[2]), 0, 1);
+    if (ny > 0.5) {
+      const luma = 0.2126 * cr + 0.7152 * cg + 0.0722 * cb;
+      if (luma > 0.82) {
+        const s = 0.82 / luma;
+        cr *= s;
+        cg *= s;
+        cb *= s;
+      }
+    }
+    col[i * 3] = srgbToLinear(cr);
+    col[i * 3 + 1] = srgbToLinear(cg);
+    col[i * 3 + 2] = srgbToLinear(cb);
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   return geo;
@@ -1027,10 +1145,72 @@ function buildFacetedRingGeo(
   indexed.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   indexed.setIndex(idx);
   const geo = ensureNonIndexedValid(indexed);
-  bakeSculptedGeo(geo, base, rim, {
+  bakeArchitecturalGeo(geo, base, rim, {
     aoStrength: 0.2,
     metallicSpec: opts.metallicSpec ?? 0.42,
-    rimStrength: 0.46,
+    rimStrength: 0.44,
+    topCapMaxLuma: decodeSrgb ? 0.82 : 1.0,
+  });
+  return decodeSrgb ? decodeSrgbVertexColors(geo) : clampLinearVertexColors(geo);
+}
+
+/**
+ * Sculpted fluted/scalloped torus collar matching `buildFlutedLoftGeo` / `buildOpenFlutedBasinGeo`
+ * phase (`x = sin(a)*r`, `z = cos(a)*r`, `flute = 1 + fluteAmp * cos(u * TAU * fluteLobes)`) so
+ * verdigris-bronze moldings wrap continuously and proudly around fluted coral-marble tiers & basins.
+ */
+function buildFlutedRingGeo(
+  majorR: number,
+  minorR: number,
+  radialSegs: number,
+  tubularSegs: number,
+  fluteLobes: number,
+  fluteAmp: number,
+  base: RGB,
+  rim: RGB,
+  opts: { decodeSrgb?: boolean; yScale?: number; metallicSpec?: number } = {},
+): THREE.BufferGeometry {
+  const decodeSrgb = opts.decodeSrgb ?? true;
+  const yScale = opts.yScale ?? 1.1;
+  const pos: number[] = [];
+  const idx: number[] = [];
+
+  for (let i = 0; i < tubularSegs; i++) {
+    const u = i / tubularSegs;
+    const a = u * TAU;
+    const sA = Math.sin(a);
+    const cA = Math.cos(a);
+    const flute = fluteAmp !== 0 ? 1 + fluteAmp * Math.cos(u * TAU * fluteLobes) : 1;
+    const localMajor = majorR * flute;
+    for (let j = 0; j < radialSegs; j++) {
+      const theta = (j / radialSegs) * TAU;
+      const cT = Math.cos(theta);
+      const sT = Math.sin(theta);
+      const r = localMajor + minorR * cT;
+      pos.push(sA * r, minorR * sT * yScale, cA * r);
+    }
+  }
+
+  for (let i = 0; i < tubularSegs; i++) {
+    const iNext = (i + 1) % tubularSegs;
+    const rowA = i * radialSegs;
+    const rowB = iNext * radialSegs;
+    for (let j = 0; j < radialSegs; j++) {
+      const jNext = (j + 1) % radialSegs;
+      idx.push(rowA + j, rowB + j, rowA + jNext);
+      idx.push(rowA + jNext, rowB + j, rowB + jNext);
+    }
+  }
+
+  const indexed = new THREE.BufferGeometry();
+  indexed.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  indexed.setIndex(idx);
+  const geo = ensureNonIndexedValid(indexed);
+  bakeArchitecturalGeo(geo, base, rim, {
+    aoStrength: 0.2,
+    metallicSpec: opts.metallicSpec ?? 0.42,
+    rimStrength: 0.44,
+    topCapMaxLuma: decodeSrgb ? 0.82 : 1.0,
   });
   return decodeSrgb ? decodeSrgbVertexColors(geo) : clampLinearVertexColors(geo);
 }
@@ -1066,10 +1246,11 @@ function buildFacetedCrystalGeo(
   indexed.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   indexed.setIndex(idx);
   const geo = ensureNonIndexedValid(indexed);
-  bakeSculptedGeo(geo, base, rim, {
+  bakeArchitecturalGeo(geo, base, rim, {
     aoStrength: 0.12,
     metallicSpec: opts.metallicSpec ?? 0.3,
-    rimStrength: opts.rimStrength ?? 0.48,
+    rimStrength: opts.rimStrength ?? 0.46,
+    topCapMaxLuma: opts.decodeSrgb === false ? 1.0 : 0.82,
   });
   return opts.decodeSrgb === false ? clampLinearVertexColors(geo) : decodeSrgbVertexColors(geo);
 }
@@ -1412,13 +1593,13 @@ function buildSunfireGeos(): {
   const staticParts: THREE.BufferGeometry[] = [];
   const runeParts: THREE.BufferGeometry[] = [];
 
-  // 1. Two-step octagonal desert sandstone plinth (flush at minY = 0.000)
+  // 1. Two-step octagonal desert sandstone plinth (flush at minY = 0.000, corner radius 1.34m so sunfireAura 1.38..1.92m clears cleanly)
   staticParts.push(
     buildFlutedLoftGeo(
       [
-        { y: 0.0, rx: 1.48, rz: 1.48, twist: Math.PI / 8 },
-        { y: 0.18, rx: 1.44, rz: 1.44, twist: Math.PI / 8 },
-        { y: 0.22, rx: 1.34, rz: 1.34, twist: Math.PI / 8 },
+        { y: 0.0, rx: 1.34, rz: 1.34, twist: Math.PI / 8 },
+        { y: 0.18, rx: 1.3, rz: 1.3, twist: Math.PI / 8 },
+        { y: 0.22, rx: 1.22, rz: 1.22, twist: Math.PI / 8 },
       ],
       8,
       0,
@@ -1428,7 +1609,7 @@ function buildSunfireGeos(): {
     ),
   );
   // Proud brushed-gold plinth step-1 collar band (cleanly outside plinth wall)
-  const collar1 = buildFacetedRingGeo(1.46, 0.036, 6, 8, SUN_GOLD_BASE, SUN_GOLD_RIM, {
+  const collar1 = buildFacetedRingGeo(1.32, 0.036, 6, 8, SUN_GOLD_BASE, SUN_GOLD_RIM, {
     yScale: 1.15,
     angleOffset: Math.PI / 8,
     metallicSpec: 0.44,
@@ -1440,9 +1621,9 @@ function buildSunfireGeos(): {
   staticParts.push(
     buildFlutedLoftGeo(
       [
-        { y: 0.2, rx: 1.18, rz: 1.18, twist: Math.PI / 8 },
-        { y: 0.4, rx: 1.12, rz: 1.12, twist: Math.PI / 8 },
-        { y: 0.45, rx: 1.02, rz: 1.02, twist: Math.PI / 8 },
+        { y: 0.2, rx: 1.08, rz: 1.08, twist: Math.PI / 8 },
+        { y: 0.4, rx: 1.02, rz: 1.02, twist: Math.PI / 8 },
+        { y: 0.45, rx: 0.94, rz: 0.94, twist: Math.PI / 8 },
       ],
       8,
       0,
@@ -1451,7 +1632,7 @@ function buildSunfireGeos(): {
       { aoStrength: 0.28, metallicSpec: 0.18 },
     ),
   );
-  const collar2 = buildFacetedRingGeo(1.15, 0.034, 6, 8, SUN_GOLD_BASE, SUN_GOLD_RIM, {
+  const collar2 = buildFacetedRingGeo(1.05, 0.034, 6, 8, SUN_GOLD_BASE, SUN_GOLD_RIM, {
     yScale: 1.15,
     angleOffset: Math.PI / 8,
     metallicSpec: 0.44,
@@ -1692,8 +1873,8 @@ function buildSunfireGeos(): {
   }
   const sunfireRingB = mergeSculptedGeos(ringBParts);
 
-  // 7. Base custom GLSL solar aura ring (`y = 0.035m`, outer radius 1.56m)
-  const sunfireAura = buildPolarDiskGeo(1.06, 1.56, 6, 36, false);
+  // 7. Base custom GLSL solar aura ring (`y = 0.016m`, 1.38..1.92m cleanly outside Step-1 plinth corner radius 1.34m)
+  const sunfireAura = buildPolarDiskGeo(1.38, 1.92, 6, 36, false);
 
   const sunfireStatic = clampGeoMinY(mergeSculptedGeos(staticParts), 0);
   const sunfireRunes = mergeSculptedGeos(runeParts);
@@ -1712,8 +1893,8 @@ function buildSunfireGeos(): {
 // 4B. Tideglass Wayshrine (`shrine_tideglass`, height ~3.25m, minY = 0.000)
 // ----------------------------------------------------------------------------
 
-const TIDE_CORAL_BASE: RGB = [0.84, 0.74, 0.7];
-const TIDE_CORAL_RIM: RGB = [0.97, 0.9, 0.86];
+const TIDE_CORAL_BASE: RGB = [0.8, 0.66, 0.62];
+const TIDE_CORAL_RIM: RGB = [0.95, 0.84, 0.78];
 const TIDE_PEARL_IN_BASE: RGB = [0.68, 0.78, 0.82];
 const TIDE_PEARL_IN_RIM: RGB = [0.88, 0.95, 0.97];
 const TIDE_VERDIGRIS_BASE: RGB = [0.24, 0.54, 0.48];
@@ -1744,11 +1925,11 @@ function buildTideglassGeos(): {
       { aoStrength: 0.28, metallicSpec: 0.2 },
     ),
   );
-  const mold1 = buildFacetedRingGeo(1.51, 0.036, 6, 24, TIDE_VERDIGRIS_BASE, TIDE_VERDIGRIS_RIM, {
+  const mold1 = buildFlutedRingGeo(1.52, 0.04, 6, 48, 12, 0.02, TIDE_VERDIGRIS_BASE, TIDE_VERDIGRIS_RIM, {
     yScale: 1.15,
     metallicSpec: 0.4,
   });
-  transformGeo(mold1, 0, 0.17, 0);
+  transformGeo(mold1, 0, 0.175, 0);
   staticParts.push(reBakeAfterTransform(mold1, TIDE_VERDIGRIS_BASE, TIDE_VERDIGRIS_RIM, { metallicSpec: 0.4 }));
 
   // Step 2 coral-marble dais
@@ -1766,11 +1947,11 @@ function buildTideglassGeos(): {
       { aoStrength: 0.26, metallicSpec: 0.22 },
     ),
   );
-  const mold2 = buildFacetedRingGeo(1.15, 0.034, 6, 24, TIDE_VERDIGRIS_BASE, TIDE_VERDIGRIS_RIM, {
+  const mold2 = buildFlutedRingGeo(1.155, 0.038, 6, 48, 12, 0.022, TIDE_VERDIGRIS_BASE, TIDE_VERDIGRIS_RIM, {
     yScale: 1.15,
     metallicSpec: 0.4,
   });
-  transformGeo(mold2, 0, 0.39, 0);
+  transformGeo(mold2, 0, 0.395, 0);
   staticParts.push(reBakeAfterTransform(mold2, TIDE_VERDIGRIS_BASE, TIDE_VERDIGRIS_RIM, { metallicSpec: 0.4 }));
 
   // 2. Sculpted fluted coral-marble pedestal column (`y = 0.42..0.84m`)
@@ -1789,7 +1970,7 @@ function buildTideglassGeos(): {
       { aoStrength: 0.28, metallicSpec: 0.22 },
     ),
   );
-  const waistCollar = buildFacetedRingGeo(0.5, 0.032, 6, 24, TIDE_BRASS_BASE, TIDE_BRASS_RIM, {
+  const waistCollar = buildFlutedRingGeo(0.495, 0.036, 6, 48, 12, 0.062, TIDE_BRASS_BASE, TIDE_BRASS_RIM, {
     yScale: 1.2,
     metallicSpec: 0.44,
   });
@@ -1826,28 +2007,28 @@ function buildTideglassGeos(): {
     ),
   );
 
-  // Proud verdigris-bronze sculpted rim collar hugging the outer basin under-lip (clear of inner water!)
-  const basinLipTrim = buildFacetedRingGeo(1.06, 0.028, 6, 36, TIDE_VERDIGRIS_BASE, TIDE_VERDIGRIS_RIM, {
+  // Proud 12-lobe scalloped verdigris-bronze rim collar hugging the outer basin under-lip (continuous past every flute crest, clear of inner water!)
+  const basinLipTrim = buildFlutedRingGeo(1.068, 0.036, 6, 48, 12, 0.076, TIDE_VERDIGRIS_BASE, TIDE_VERDIGRIS_RIM, {
     yScale: 1.05,
     metallicSpec: 0.42,
   });
-  transformGeo(basinLipTrim, 0, 1.27, 0);
+  transformGeo(basinLipTrim, 0, 1.28, 0);
   staticParts.push(
     reBakeAfterTransform(basinLipTrim, TIDE_VERDIGRIS_BASE, TIDE_VERDIGRIS_RIM, { metallicSpec: 0.42 }),
   );
 
   // 4. Twin Sweeping Coral-Marble & Verdigris-Bronze Ocean Wave-Crest Arches (`y = 0.40..3.25m`)
-  // Anchored cleanly into Step 2 dais shoulders and sweeping outward around the shell rim so
-  // they frame the open tide basin and hovering droplet with zero clipping!
+  // Anchored cleanly into Step 2 dais shoulders and flared outward around the fluted shell rim
+  // for crisp outer basin clearance, flowing C1-tangently at (0.42, 3.24) into the verdigris volutes!
   const waveArchSamples: readonly SweptBladeSample[] = [
-    { x: 0.94, y: 0.4, z: 0.0, halfW: 0.14, halfD: 0.14, ridge: 0.032 },
-    { x: 1.14, y: 0.88, z: 0.0, halfW: 0.15, halfD: 0.13, ridge: 0.036 },
-    { x: 1.26, y: 1.46, z: 0.0, halfW: 0.17, halfD: 0.125, ridge: 0.042 },
-    { x: 1.24, y: 2.04, z: 0.0, halfW: 0.16, halfD: 0.115, ridge: 0.04 },
-    { x: 1.04, y: 2.6, z: 0.0, halfW: 0.145, halfD: 0.1, ridge: 0.036 },
-    { x: 0.72, y: 3.04, z: 0.0, halfW: 0.115, halfD: 0.082, ridge: 0.028 },
-    { x: 0.38, y: 3.24, z: 0.0, halfW: 0.072, halfD: 0.056, ridge: 0.018 },
-    { x: 0.24, y: 3.12, z: 0.0, halfW: 0.042, halfD: 0.036, ridge: 0.012 },
+    { x: 0.96, y: 0.4, z: 0.0, halfW: 0.14, halfD: 0.14, ridge: 0.032 },
+    { x: 1.22, y: 0.88, z: 0.0, halfW: 0.15, halfD: 0.13, ridge: 0.036 },
+    { x: 1.38, y: 1.46, z: 0.0, halfW: 0.16, halfD: 0.125, ridge: 0.04 },
+    { x: 1.34, y: 2.04, z: 0.0, halfW: 0.15, halfD: 0.115, ridge: 0.038 },
+    { x: 1.12, y: 2.6, z: 0.0, halfW: 0.135, halfD: 0.098, ridge: 0.034 },
+    { x: 0.78, y: 3.06, z: 0.0, halfW: 0.102, halfD: 0.078, ridge: 0.025 },
+    { x: 0.58, y: 3.21, z: 0.0, halfW: 0.074, halfD: 0.06, ridge: 0.018 },
+    { x: 0.42, y: 3.24, z: 0.0, halfW: 0.048, halfD: 0.046, ridge: 0.012 },
   ];
 
   for (let side = -1; side <= 1; side += 2) {
@@ -1868,38 +2049,45 @@ function buildTideglassGeos(): {
       buildSweptBladeGeo(archSamples, TIDE_CORAL_BASE, TIDE_CORAL_RIM, {
         aoStrength: 0.24,
         metallicSpec: 0.22,
-        rimStrength: 0.45,
+        rimStrength: 0.44,
       }),
     );
 
     // Secondary cresting sea-wave fin flaring outward along the upper shoulder
     const crestFinSamples: SweptBladeSample[] = [
-      { x: 1.22 * side, y: 1.62, z: -0.05, halfW: 0.09, halfD: 0.07, ridge: 0.02 },
-      { x: 1.38 * side, y: 2.06, z: -0.06, halfW: 0.11, halfD: 0.07, ridge: 0.024 },
-      { x: 1.34 * side, y: 2.54, z: -0.05, halfW: 0.09, halfD: 0.055, ridge: 0.02 },
-      { x: 1.12 * side, y: 2.94, z: -0.03, halfW: 0.03, halfD: 0.022, ridge: 0.008 },
+      { x: 1.34 * side, y: 1.62, z: -0.05, halfW: 0.09, halfD: 0.07, ridge: 0.02 },
+      { x: 1.48 * side, y: 2.06, z: -0.06, halfW: 0.11, halfD: 0.07, ridge: 0.024 },
+      { x: 1.42 * side, y: 2.54, z: -0.05, halfW: 0.09, halfD: 0.055, ridge: 0.02 },
+      { x: 1.18 * side, y: 2.94, z: -0.03, halfW: 0.03, halfD: 0.022, ridge: 0.008 },
     ];
     staticParts.push(
       buildSweptBladeGeo(crestFinSamples, TIDE_VERDIGRIS_BASE, TIDE_VERDIGRIS_RIM, {
         aoStrength: 0.22,
         metallicSpec: 0.38,
-        rimStrength: 0.46,
+        rimStrength: 0.45,
       }),
     );
 
-    // Scrolled verdigris-bronze sea-foam volute spiral at the cresting wave tip
+    // Scrolled verdigris-bronze sea-foam volute spiral starting seamlessly at exact arch crest tip (0.42, 3.24)
     const volutePts: [number, number, number][] = [];
     const voluteRads: number[] = [];
-    const voluteSteps = 14;
+    const voluteSteps = 16;
+    const tipX = 0.42;
+    const tipY = 3.24;
+    const thetaStart = Math.PI * 0.46;
+    const thetaEnd = Math.PI * 2.18;
+    const rStart = 0.165;
+    const rEnd = 0.03;
+    const vCenterX = tipX - Math.cos(thetaStart) * rStart;
+    const vCenterY = tipY - Math.sin(thetaStart) * rStart;
     for (let v = 0; v <= voluteSteps; v++) {
       const u = v / voluteSteps;
-      // Logarithmic inward curl starting at arch crest tip (0.34, 3.21) spiraling inward
-      const theta = lerp(-0.35, Math.PI * 1.65, u);
-      const rad = lerp(0.18, 0.042, u);
-      const cx = (0.36 + Math.cos(theta) * rad) * side;
-      const cy = 3.04 + Math.sin(theta) * rad;
+      const theta = lerp(thetaStart, thetaEnd, u);
+      const rad = lerp(rStart, rEnd, u);
+      const cx = (vCenterX + Math.cos(theta) * rad) * side;
+      const cy = vCenterY + Math.sin(theta) * rad;
       volutePts.push([cx, cy, 0]);
-      voluteRads.push(lerp(0.046, 0.015, u));
+      voluteRads.push(lerp(0.05, 0.015, u));
     }
     staticParts.push(
       buildCurvedTubeGeo(volutePts, voluteRads, 6, TIDE_VERDIGRIS_BASE, TIDE_VERDIGRIS_RIM, {
@@ -1907,14 +2095,14 @@ function buildTideglassGeos(): {
       }),
     );
 
-    // Inner bronze wave-ribbon inlay tracing the arch belly
+    // Inner bronze wave-ribbon inlay tracing the flared arch belly up to the volute collar
     const ribPts: [number, number, number][] = [
-      [0.92 * side, 0.56, 0.11],
-      [1.08 * side, 1.12, 0.11],
-      [1.15 * side, 1.72, 0.1],
-      [1.08 * side, 2.34, 0.09],
-      [0.84 * side, 2.86, 0.075],
-      [0.46 * side, 3.16, 0.055],
+      [0.95 * side, 0.56, 0.11],
+      [1.18 * side, 1.12, 0.11],
+      [1.27 * side, 1.72, 0.1],
+      [1.18 * side, 2.34, 0.09],
+      [0.91 * side, 2.88, 0.074],
+      [0.54 * side, 3.19, 0.054],
     ];
     staticParts.push(
       buildCurvedTubeGeo(ribPts, [0.028, 0.03, 0.028, 0.026, 0.022, 0.014], 6, TIDE_BRASS_BASE, TIDE_BRASS_RIM, {
@@ -1968,10 +2156,10 @@ function buildTideglassGeos(): {
 // 4C. Gale Wayshrine (`shrine_gale`, height ~3.65m, minY = 0.000)
 // ----------------------------------------------------------------------------
 
-const GALE_GRANITE_BASE: RGB = [0.56, 0.6, 0.64];
-const GALE_GRANITE_RIM: RGB = [0.8, 0.86, 0.9];
-const GALE_SLATE_BASE: RGB = [0.4, 0.46, 0.52];
-const GALE_SLATE_RIM: RGB = [0.68, 0.76, 0.82];
+const GALE_GRANITE_BASE: RGB = [0.48, 0.53, 0.59];
+const GALE_GRANITE_RIM: RGB = [0.74, 0.8, 0.86];
+const GALE_SLATE_BASE: RGB = [0.34, 0.4, 0.47];
+const GALE_SLATE_RIM: RGB = [0.6, 0.68, 0.76];
 const GALE_BRONZE_BASE: RGB = [0.68, 0.52, 0.28];
 const GALE_BRONZE_RIM: RGB = [0.94, 0.78, 0.46];
 const GALE_DARK_BRONZE_BASE: RGB = [0.34, 0.28, 0.22];
@@ -2156,31 +2344,43 @@ function buildGaleGeos(): {
     staticParts.push(reBakeAfterTransform(foot, GALE_SLATE_BASE, GALE_SLATE_RIM, { metallicSpec: 0.18 }));
   }
 
-  // Swept antique-bronze wind-vane ribs accenting both monolith sails
-  const leftRibPts: [number, number, number][] = [
-    [-0.92, 0.54, 0.18],
-    [-1.02, 1.26, 0.16],
-    [-1.02, 2.02, 0.13],
-    [-0.82, 2.68, 0.1],
-    [-0.5, 3.16, 0.07],
+  // Swept antique-bronze wind-vane ribs mirrored onto BOTH front (+Z) & back (-Z) faces of both granite monolith wings
+  const leftRibBase: readonly [number, number, number, number][] = [
+    [-0.92, 0.54, 0.0, 0.18],
+    [-1.02, 1.26, -0.02, 0.17],
+    [-1.02, 2.02, -0.03, 0.15],
+    [-0.82, 2.68, -0.01, 0.115],
+    [-0.5, 3.16, 0.0, 0.07],
   ];
-  staticParts.push(
-    buildCurvedTubeGeo(leftRibPts, [0.036, 0.034, 0.03, 0.026, 0.018], 6, GALE_BRONZE_BASE, GALE_BRONZE_RIM, {
-      metallicSpec: 0.46,
-    }),
-  );
-  const rightRibPts: [number, number, number][] = [
-    [0.92, 0.54, -0.18],
-    [1.0, 1.24, -0.16],
-    [0.98, 1.96, -0.13],
-    [0.78, 2.54, -0.09],
-    [0.48, 2.88, -0.04],
+  const rightRibBase: readonly [number, number, number, number][] = [
+    [0.92, 0.54, 0.0, 0.18],
+    [1.0, 1.24, 0.02, 0.17],
+    [0.98, 1.96, 0.03, 0.145],
+    [0.78, 2.54, 0.01, 0.105],
+    [0.48, 2.88, 0.0, 0.045],
   ];
-  staticParts.push(
-    buildCurvedTubeGeo(rightRibPts, [0.036, 0.034, 0.03, 0.024, 0.016], 6, GALE_BRONZE_BASE, GALE_BRONZE_RIM, {
-      metallicSpec: 0.46,
-    }),
-  );
+  for (let zSign = -1; zSign <= 1; zSign += 2) {
+    const leftPts: [number, number, number][] = leftRibBase.map(([rx, ry, zc, zd]) => [
+      rx,
+      ry,
+      zc + zSign * zd,
+    ]);
+    staticParts.push(
+      buildCurvedTubeGeo(leftPts, [0.036, 0.034, 0.03, 0.026, 0.018], 6, GALE_BRONZE_BASE, GALE_BRONZE_RIM, {
+        metallicSpec: 0.46,
+      }),
+    );
+    const rightPts: [number, number, number][] = rightRibBase.map(([rx, ry, zc, zd]) => [
+      rx,
+      ry,
+      zc + zSign * zd,
+    ]);
+    staticParts.push(
+      buildCurvedTubeGeo(rightPts, [0.036, 0.034, 0.03, 0.024, 0.016], 6, GALE_BRONZE_BASE, GALE_BRONZE_RIM, {
+        metallicSpec: 0.46,
+      }),
+    );
+  }
 
   // Proud bronze harp-string anchor pins embedded cleanly along both inner monolith edges
   for (let i = 0; i < GALE_STRING_COUNT; i++) {
@@ -2317,7 +2517,7 @@ function buildGaleGeos(): {
 
   const galeAnemometer = mergeSculptedGeos(anemParts);
 
-  // 5. Subtle wind-compass spiral aura disk at `y = 0.44m`
+  // 5. Subtle wind-compass spiral aura disk at `y = 0.472m` (strictly above bronze compass spokes)
   const galeWhirl = buildPolarDiskGeo(0.28, 1.24, 6, 36, false);
 
   const galeStatic = clampGeoMinY(mergeSculptedGeos(staticParts), 0);
@@ -2336,7 +2536,7 @@ function buildGaleGeos(): {
 // 4D. Starfall Wayshrine (`shrine_starfall`, height ~3.75m, minY = 0.000)
 // ----------------------------------------------------------------------------
 
-const STAR_BASALT_BASE: RGB = [0.16, 0.18, 0.24];
+const STAR_BASALT_BASE: RGB = [0.18, 0.2, 0.28];
 const STAR_BASALT_RIM: RGB = [0.46, 0.54, 0.68];
 const STAR_OBSIDIAN_BASE: RGB = [0.1, 0.12, 0.18];
 const STAR_OBSIDIAN_RIM: RGB = [0.4, 0.5, 0.7];
@@ -2346,10 +2546,10 @@ const STAR_GOLD_BASE: RGB = [0.86, 0.76, 0.46];
 const STAR_GOLD_RIM: RGB = [1.0, 0.92, 0.68];
 
 const STAR_LANTERN_CORNERS: readonly (readonly [number, number])[] = [
-  [1.04, 1.04],
-  [-1.04, 1.04],
-  [-1.04, -1.04],
-  [1.04, -1.04],
+  [1.18, 1.18],
+  [-1.18, 1.18],
+  [-1.18, -1.18],
+  [1.18, -1.18],
 ];
 
 function buildStarfallGeos(): {
@@ -2500,17 +2700,40 @@ function buildStarfallGeos(): {
   transformGeo(topFinial, 0, 3.71, 0);
   staticParts.push(reBakeAfterTransform(topFinial, STAR_GOLD_BASE, STAR_GOLD_RIM, { metallicSpec: 0.5 }));
 
-  // 4. Four Grounded Dark-Basalt & Burnished-Silver Crystal Lantern Sconces (`minY = 0.000` at 4 dais corners)
+  // 4. Four Grounded Dark-Basalt & Burnished-Silver Crystal Lantern Sconces (`minY = 0.000` at [+-1.18, +-1.18], r = 1.67m)
+  // Positioned cleanly outside `daisSilverRing1` and linked to Step 1 by low radial basalt/silver buttress steps (`y = 0..0.135m`)!
   for (let c = 0; c < STAR_LANTERN_CORNERS.length; c++) {
     const [lx, lz] = STAR_LANTERN_CORNERS[c];
     const yawToCenter = Math.atan2(-lx, -lz);
+    const cornerDist = Math.hypot(lx, lz);
+    const dirX = lx / cornerDist;
+    const dirZ = lz / cornerDist;
 
-    // Flared octagonal basalt bollard base & shaft (`y = 0.000..0.52m`)
+    // Low radial basalt buttress step bridging Step 1 plinth to the outer lantern bollard below daisSilverRing1 (y = 0..0.135m)
+    const buttress = buildChamferedSlabGeo(0.32, 0.135, 0.44, 0.024, STAR_BASALT_BASE, STAR_BASALT_RIM, {
+      topTaperX: 0.86,
+      topTaperZ: 0.92,
+      aoStrength: 0.3,
+      metallicSpec: 0.22,
+    });
+    transformGeo(buttress, dirX * 1.46, 0.0, dirZ * 1.46, 0, yawToCenter, 0);
+    staticParts.push(reBakeAfterTransform(buttress, STAR_BASALT_BASE, STAR_BASALT_RIM, { metallicSpec: 0.22 }));
+
+    // Burnished-silver bridge trim strip crowning the radial buttress step cleanly beneath daisSilverRing1
+    const buttressTrim = buildChamferedSlabGeo(0.082, 0.018, 0.24, 0.006, STAR_SILVER_BASE, STAR_SILVER_RIM, {
+      metallicSpec: 0.5,
+    });
+    transformGeo(buttressTrim, dirX * 1.5, 0.126, dirZ * 1.5, 0, yawToCenter, 0);
+    staticParts.push(
+      reBakeAfterTransform(buttressTrim, STAR_SILVER_BASE, STAR_SILVER_RIM, { metallicSpec: 0.5 }),
+    );
+
+    // Flared octagonal basalt bollard base & shaft (`y = 0.000..0.52m`, cleanly clear of daisSilverRing1)
     const bollard = buildFlutedLoftGeo(
       [
-        { y: 0.0, rx: 0.24, rz: 0.24, twist: Math.PI / 8 },
-        { y: 0.18, rx: 0.2, rz: 0.2, twist: Math.PI / 8 },
-        { y: 0.24, rx: 0.15, rz: 0.15, twist: Math.PI / 8 },
+        { y: 0.0, rx: 0.22, rz: 0.22, twist: Math.PI / 8 },
+        { y: 0.18, rx: 0.18, rz: 0.18, twist: Math.PI / 8 },
+        { y: 0.24, rx: 0.145, rz: 0.145, twist: Math.PI / 8 },
         { y: 0.46, rx: 0.13, rz: 0.13, twist: Math.PI / 8 },
         { y: 0.52, rx: 0.17, rz: 0.17, twist: Math.PI / 8 },
       ],
@@ -2927,7 +3150,7 @@ export class ShrineMonumentsView {
     );
     const sunfireAuraMesh = new THREE.Mesh(g.sunfireAura, sunfireAuraMat);
     sunfireAuraMesh.name = 'sunfireAura';
-    sunfireAuraMesh.position.set(0, 0.035, 0);
+    sunfireAuraMesh.position.set(0, 0.016, 0);
     sunfireAuraMesh.renderOrder = 2;
     sunfireAuraMesh.frustumCulled = false;
     sunfireRoot.add(sunfireAuraMesh);
@@ -3061,7 +3284,7 @@ export class ShrineMonumentsView {
     );
     const galeWhirlMesh = new THREE.Mesh(g.galeWhirl, galeWhirlMat);
     galeWhirlMesh.name = 'galeWhirl';
-    galeWhirlMesh.position.set(0, 0.445, 0);
+    galeWhirlMesh.position.set(0, 0.472, 0);
     galeWhirlMesh.renderOrder = 2;
     galeWhirlMesh.frustumCulled = false;
     galeRoot.add(galeWhirlMesh);
@@ -3664,21 +3887,21 @@ export class ShrineMonumentsView {
     if (slot.phaseB < -1e6) slot.phaseB += 1e6;
     if (slot.phaseC > 1e6) slot.phaseC -= 1e6;
 
-    // Outer meridian ring
+    // Outer meridian ring pitched steeply so all 3 armillary rings form a bold spherical cage at every timestamp
     slot.starfallArmillaryA.rotation.set(
-      0.34 + 0.12 * Math.sin(time * 0.55 + basePhase),
+      1.32 + 0.12 * Math.sin(time * 0.55 + basePhase),
       slot.phaseA,
-      0.18 + 0.1 * Math.cos(time * 0.48 + basePhase),
+      0.18 + 0.08 * Math.cos(time * 0.48 + basePhase),
     );
-    // Middle ecliptic ring (tilted obliquely for authentic astronomical armillary silhouette)
+    // Middle ecliptic ring (oblique astronomical inclination complementary to outer meridian ring)
     slot.starfallArmillaryB.rotation.set(
-      1.12 + 0.14 * Math.cos(time * 0.68 + basePhase),
+      0.68 + 0.12 * Math.cos(time * 0.68 + basePhase),
       slot.phaseB,
-      -0.46 + 0.12 * Math.sin(time * 0.62 + basePhase),
+      -0.58 + 0.1 * Math.sin(time * 0.62 + basePhase),
     );
     // Inner equatorial ring
     slot.starfallArmillaryC.rotation.set(
-      -0.74 + 0.16 * Math.sin(time * 0.8 + basePhase),
+      -0.92 + 0.14 * Math.sin(time * 0.8 + basePhase),
       slot.phaseC * 0.85,
       slot.phaseC,
     );
