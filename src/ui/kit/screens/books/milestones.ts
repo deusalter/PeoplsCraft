@@ -49,6 +49,7 @@ export interface MilestonesSpreadWords {
   readonly crewTab: string;
   readonly buildTab: string;
   readonly milestonesTab: string;
+  readonly loreTab?: string;
   readonly groupLabels: Readonly<Record<MilestoneGroup, string>>;
   readonly reqHead: string;
   readonly nextHead: string;
@@ -71,6 +72,7 @@ export interface MilestonesSpreadView {
   readonly words: MilestonesSpreadWords;
   onCrewMode(): void;
   onBuildMode(): void;
+  onLoreMode?(): void;
   onGroup(grp: MilestoneGroup): void;
   onRow(i: number): void;
   onScroll(d: number): void;
@@ -226,12 +228,19 @@ export function milestonesPages(v: MilestonesSpreadView): { left: Node[]; right:
   const at = Math.max(0, Math.min(maxScroll, v.scroll));
   const chosen = rows.length ? Math.max(0, Math.min(rows.length - 1, v.rowIdx)) : 0;
 
-  // ---- Left Page (126 x 148): 3 Mode Pills + Completion & Medal Banner + 5 Category Chips + 5 Scrollable Rows ----
-  const left: Node[] = [
-    smallPill('ms.mode.crew', 0, 0, 38, cutSmall(w.crewTab, 34), false, () => v.onCrewMode()),
-    smallPill('ms.mode.build', 40, 0, 40, cutSmall(w.buildTab, 36), false, () => v.onBuildMode()),
-    smallPill('ms.mode.milestones', 82, 0, 44, cutSmall(w.milestonesTab, 40), true, () => {}),
-  ];
+  // ---- Left Page (126 x 148): 3 or 4 Mode Pills + Completion & Medal Banner + 5 Category Chips + 5 Scrollable Rows ----
+  const left: Node[] = v.onLoreMode && w.loreTab
+    ? [
+      smallPill('ms.mode.crew', 0, 0, 28, cutSmall(w.crewTab, 24), false, () => v.onCrewMode()),
+      smallPill('ms.mode.build', 30, 0, 30, cutSmall(w.buildTab, 26), false, () => v.onBuildMode()),
+      smallPill('ms.mode.milestones', 62, 0, 32, cutSmall(w.milestonesTab, 28), true, () => {}),
+      smallPill('ms.mode.lore', 96, 0, 30, cutSmall(w.loreTab, 26), false, () => v.onLoreMode?.()),
+    ]
+    : [
+      smallPill('ms.mode.crew', 0, 0, 38, cutSmall(w.crewTab, 34), false, () => v.onCrewMode()),
+      smallPill('ms.mode.build', 40, 0, 40, cutSmall(w.buildTab, 36), false, () => v.onBuildMode()),
+      smallPill('ms.mode.milestones', 82, 0, 44, cutSmall(w.milestonesTab, 40), true, () => {}),
+    ];
 
   // y = 14..36: Recessed clay Completion & Medal Banner (w = PW, h = 22)
   const medalTone = MEDAL_TONES[v.medal];
