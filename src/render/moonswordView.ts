@@ -15,6 +15,7 @@ import {
   createBossSkeleton,
   createNeutralPose,
   easeInOutCubic,
+  easeOutBack,
   lerpAngle,
   setClampedRGB,
   strikeSnapCurve,
@@ -36,9 +37,9 @@ const RIM_GOLD: RGB = [0.56, 0.42, 0.18];
 const RIM_CRIMSON: RGB = [0.52, 0.14, 0.32];
 
 const TRAIL_CORE_P1: RGB = [0.04, 0.02, 0.13];
-const TRAIL_RIM_P1: RGB = [1.82, 0.46, 2.15];
+const TRAIL_RIM_P1: RGB = [1.46, 0.42, 1.78];
 const TRAIL_CORE_P2: RGB = [0.13, 0.015, 0.05];
-const TRAIL_RIM_P2: RGB = [2.20, 0.28, 0.62];
+const TRAIL_RIM_P2: RGB = [1.78, 0.26, 0.56];
 
 const MOONSWORD_PROPS: BossProportions = {
   pelvisY: 1.68,
@@ -267,13 +268,15 @@ export class MoonswordView {
   // Animated sub-assemblies
   private readonly backHaloOuter = new THREE.Group();
   private readonly backHaloInner = new THREE.Group();
+  private readonly staggerFractureHalo = new THREE.Group();
+  private readonly staggerFractureShards = new THREE.Group();
   private readonly guardMoonRing: THREE.Mesh;
   private readonly swordGlint = new THREE.Group();
   private readonly trailBase = new THREE.Object3D();
   private readonly trailTip = new THREE.Object3D();
   private readonly trail: WeaponTrailRibbon;
 
-  // Clamped HDR materials (strictly <= 2.2 RGB via setClampedRGB)
+  // Clamped HDR materials (strictly <= 1.8 RGB via setClampedRGB, zero AdditiveBlending)
   private readonly coreSigilMat: THREE.MeshBasicMaterial;
   private readonly visorEyeMat: THREE.MeshBasicMaterial;
   private readonly haloMat: THREE.MeshBasicMaterial;
@@ -282,12 +285,14 @@ export class MoonswordView {
   private readonly bladeRuneMat: THREE.MeshBasicMaterial;
   private readonly guardRingMat: THREE.MeshBasicMaterial;
   private readonly glintMat: THREE.MeshBasicMaterial;
+  private readonly staggerGoldMat: THREE.MeshBasicMaterial;
 
   // Synced boss state
   private _active = false;
   private _mobId = -1;
   private _phase = 1;
   private _atkState = 0;
+  private _stagger = 0;
   private _hp = 1;
   private _maxHp = 1;
   private syncedX = 0;
@@ -305,6 +310,7 @@ export class MoonswordView {
   private atkTimer = 0;
   private spinAngle = 0;
   private phase2Blend = 0;
+  private staggerBlend = 0;
   private disposed = false;
 
   constructor(scene: THREE.Scene) {
@@ -316,48 +322,82 @@ export class MoonswordView {
     const trackMat = <T extends THREE.Material>(m: T): T => { this.materials.push(m); return m; };
 
     this.skel = createBossSkeleton(MOONSWORD_PROPS);
+    this.skel.rig.name = 'moonswordRig';
+    this.skel.pelvis.name = 'pelvis';
+    this.skel.spine.name = 'spine';
+    this.skel.chest.name = 'chest';
+    this.skel.neck.name = 'neck';
+    this.skel.head.name = 'head';
+    this.skel.backMount.name = 'backMount';
+    this.skel.pauldronL.name = 'pauldronL';
+    this.skel.pauldronR.name = 'pauldronR';
+    this.skel.shoulderL.name = 'shoulderL';
+    this.skel.elbowL.name = 'elbowL';
+    this.skel.wristL.name = 'wristL';
+    this.skel.offhandMount.name = 'offhandMount';
+    this.skel.shoulderR.name = 'shoulderR';
+    this.skel.elbowR.name = 'elbowR';
+    this.skel.wristR.name = 'wristR';
+    this.skel.weaponMount.name = 'weaponMount';
+    this.skel.hipL.name = 'hipL';
+    this.skel.kneeL.name = 'kneeL';
+    this.skel.ankleL.name = 'ankleL';
+    this.skel.hipR.name = 'hipR';
+    this.skel.kneeR.name = 'kneeR';
+    this.skel.ankleR.name = 'ankleR';
+    this.skel.tassetL.name = 'tassetL';
+    this.skel.tassetR.name = 'tassetR';
+    this.skel.tassetFront.name = 'tassetFront';
+    this.skel.cape1.name = 'cape1';
+    this.skel.cape2.name = 'cape2';
+    this.skel.cape3.name = 'cape3';
     this.group.add(this.skel.rig);
 
     const shadedMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
     const bladeCoreMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
     const capeMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
 
-    // Clamped HDR emissive materials (<= 2.2 RGB so bloom produces razor-sharp rims without washing out)
+    // Clamped HDR emissive materials (<= 1.8 RGB, NormalBlending so bloom stays crisp without whiteout)
     this.coreSigilMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, side: THREE.DoubleSide }));
-    setClampedRGB(this.coreSigilMat.color, 1.85, 0.30, 0.82, 2.1);
+    setClampedRGB(this.coreSigilMat.color, 1.56, 0.28, 0.78, 1.8);
 
     this.visorEyeMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, side: THREE.DoubleSide }));
-    setClampedRGB(this.visorEyeMat.color, 2.05, 0.24, 0.78, 2.2);
+    setClampedRGB(this.visorEyeMat.color, 1.72, 0.24, 0.72, 1.8);
 
     this.haloMat = trackMat(new THREE.MeshBasicMaterial({
-      toneMapped: false, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      toneMapped: false, transparent: true, opacity: 0.88, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide,
     }));
-    setClampedRGB(this.haloMat.color, 1.45, 0.65, 2.05, 2.1);
+    setClampedRGB(this.haloMat.color, 1.28, 0.56, 1.76, 1.8);
 
     this.haloInnerMat = trackMat(new THREE.MeshBasicMaterial({
-      toneMapped: false, transparent: true, opacity: 0.86, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      toneMapped: false, transparent: true, opacity: 0.82, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide,
     }));
-    setClampedRGB(this.haloInnerMat.color, 1.85, 0.36, 1.45, 2.1);
+    setClampedRGB(this.haloInnerMat.color, 1.58, 0.34, 1.32, 1.8);
 
     this.bladeEdgeMat = trackMat(new THREE.MeshBasicMaterial({
-      vertexColors: true, toneMapped: false, transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      vertexColors: true, toneMapped: false, transparent: true, opacity: 0.90, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide,
     }));
-    setClampedRGB(this.bladeEdgeMat.color, 1.72, 0.92, 2.15, 2.2);
+    setClampedRGB(this.bladeEdgeMat.color, 1.48, 0.76, 1.78, 1.8);
 
     this.bladeRuneMat = trackMat(new THREE.MeshBasicMaterial({
-      toneMapped: false, transparent: true, opacity: 0.90, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      toneMapped: false, transparent: true, opacity: 0.86, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide,
     }));
-    setClampedRGB(this.bladeRuneMat.color, 1.65, 0.28, 1.25, 2.0);
+    setClampedRGB(this.bladeRuneMat.color, 1.46, 0.28, 1.18, 1.8);
 
     this.guardRingMat = trackMat(new THREE.MeshBasicMaterial({
-      toneMapped: false, transparent: true, opacity: 0.90, blending: THREE.AdditiveBlending, depthWrite: false,
+      toneMapped: false, transparent: true, opacity: 0.86, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide,
     }));
-    setClampedRGB(this.guardRingMat.color, 1.75, 0.65, 1.95, 2.1);
+    setClampedRGB(this.guardRingMat.color, 1.50, 0.54, 1.74, 1.8);
 
     this.glintMat = trackMat(new THREE.MeshBasicMaterial({
-      vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide,
     }));
-    setClampedRGB(this.glintMat.color, 2.15, 0.55, 1.15, 2.2);
+    setClampedRGB(this.glintMat.color, 1.78, 0.48, 0.98, 1.8);
+
+    this.staggerGoldMat = trackMat(new THREE.MeshBasicMaterial({
+      toneMapped: false, transparent: true, opacity: 0.90, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide,
+    }));
+    setClampedRGB(this.staggerGoldMat.color, 1.76, 1.36, 0.28, 1.8);
 
     // =========================================================================
     // 1. Sculpted Pelvis, Gilded Gothic Belt & Articulated Hip Tassets
@@ -1021,6 +1061,37 @@ export class MoonswordView {
       this.trailTip,
     );
 
+    // Sculpted Golden Vulnerability Fracture Halo attached to chest (shown during stagger-break kneel)
+    const staggerDarkMat = trackMat(new THREE.MeshBasicMaterial({
+      color: new THREE.Color(0.04, 0.03, 0.06),
+      transparent: true,
+      opacity: 0.88,
+      blending: THREE.NormalBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    }));
+    const staggerDarkRingGeo = trackGeo(new THREE.TorusGeometry(0.86, 0.065, 6, 18));
+    const staggerRuneRingGeo = trackGeo(new THREE.TorusGeometry(0.86, 0.024, 6, 24));
+    const staggerShardGeo = trackGeo(new THREE.ConeGeometry(0.085, 0.36, 4));
+    this.staggerFractureHalo.name = 'staggerFractureHalo';
+    this.staggerFractureHalo.position.set(0, 0.56, 0.58);
+    this.staggerFractureHalo.rotation.x = -0.88;
+    this.staggerFractureHalo.visible = false;
+    this.staggerFractureHalo.add(
+      new THREE.Mesh(staggerDarkRingGeo, staggerDarkMat),
+      new THREE.Mesh(staggerRuneRingGeo, this.staggerGoldMat),
+      this.staggerFractureShards,
+    );
+    for (let i = 0; i < 8; i++) {
+      const ang = (i / 8) * Math.PI * 2;
+      const shard = new THREE.Mesh(staggerShardGeo, this.staggerGoldMat);
+      shard.position.set(Math.cos(ang) * 0.94, Math.sin(ang) * 0.94, (i % 2 === 0 ? 0.03 : -0.03));
+      shard.rotation.z = ang - Math.PI * 0.5;
+      shard.scale.set(1, i % 2 === 0 ? 1.12 : 0.84, 0.72);
+      this.staggerFractureShards.add(shard);
+    }
+    this.skel.chest.add(this.staggerFractureHalo);
+
     // World-space dark-core + HDR-rim slash ribbon
     this.trail = new WeaponTrailRibbon(scene, TRAIL_CORE_P1, TRAIL_RIM_P1, 26, 0.30);
 
@@ -1047,14 +1118,29 @@ export class MoonswordView {
     return this._atkState;
   }
 
+  get stagger(): number {
+    return this._stagger;
+  }
+
+  setStagger(amount: number): void {
+    this._stagger = clamp(amount, 0, 1);
+    if (this._stagger <= 0 && this._atkState !== 6) {
+      this.staggerBlend = 0;
+      this.staggerFractureHalo.visible = false;
+    }
+  }
+
   hide(): void {
     if (this.disposed) return;
     this._active = false;
     this._mobId = -1;
     this._atkState = 0;
+    this._stagger = 0;
+    this.staggerBlend = 0;
     this.atkTimer = 0;
     this.moveSpeed = 0;
     this.spinAngle = 0;
+    this.staggerFractureHalo.visible = false;
     this.group.visible = false;
     this.trail.clear();
   }
@@ -1070,6 +1156,7 @@ export class MoonswordView {
     yaw: number,
     hp: number,
     maxHp: number,
+    stagger?: number,
   ): void {
     if (this.disposed) return;
 
@@ -1089,11 +1176,15 @@ export class MoonswordView {
 
     this._active = true;
     this._mobId = mobId;
+    if (stagger !== undefined) {
+      this._stagger = clamp(stagger, 0, 1);
+    }
 
     if (atkState !== this._atkState) {
       this._atkState = atkState;
       this.atkTimer = 0;
       if (atkState !== 3) this.spinAngle = 0;
+      this.trail.clear();
     }
 
     if (!wasActive) {
@@ -1180,7 +1271,16 @@ export class MoonswordView {
   update(
     dt: number,
     time: number,
-    trackedPos?: { x: number; y: number; z: number; yaw: number } | null,
+    trackedPos?: {
+      x?: number;
+      y?: number;
+      z?: number;
+      yaw?: number;
+      stagger?: number;
+      staggered?: boolean;
+      stun?: number;
+      postureBroken?: boolean;
+    } | null,
   ): void {
     if (this.disposed || !this._active) {
       if (this.group.visible) this.group.visible = false;
@@ -1191,10 +1291,20 @@ export class MoonswordView {
     this.atkTimer += step;
 
     // Target transform: prefer live interpolated mob position if client supplied it
-    const tx = trackedPos ? trackedPos.x : this.syncedX;
-    const ty = trackedPos ? trackedPos.y : this.syncedY;
-    const tz = trackedPos ? trackedPos.z : this.syncedZ;
-    const tyaw = trackedPos ? trackedPos.yaw : this.syncedYaw;
+    const tx = typeof trackedPos?.x === 'number' ? trackedPos.x : this.syncedX;
+    const ty = typeof trackedPos?.y === 'number' ? trackedPos.y : this.syncedY;
+    const tz = typeof trackedPos?.z === 'number' ? trackedPos.z : this.syncedZ;
+    const tyaw = typeof trackedPos?.yaw === 'number' ? trackedPos.yaw : this.syncedYaw;
+
+    // Stagger-break / posture-broken state resolution
+    let rawStagger = this._stagger;
+    if (this._atkState === 6) rawStagger = 1;
+    if (trackedPos) {
+      if (typeof trackedPos.stagger === 'number') rawStagger = Math.max(rawStagger, clamp(trackedPos.stagger, 0, 1));
+      if (typeof trackedPos.stun === 'number') rawStagger = Math.max(rawStagger, clamp(trackedPos.stun, 0, 1));
+      if (trackedPos.staggered || trackedPos.postureBroken) rawStagger = 1;
+    }
+    this.staggerBlend = lerp(this.staggerBlend, rawStagger, step > 0 ? 1 - Math.exp(-14 * step) : 1);
 
     const posAlpha = step > 0 ? 1 - Math.exp(-16 * step) : 1;
     const yawAlpha = step > 0 ? 1 - Math.exp(-14 * step) : 1;
@@ -1229,7 +1339,59 @@ export class MoonswordView {
     let showGlint = false;
     let glintScale = 1.0;
 
-    switch (this._atkState) {
+    if (rawStagger > 0.05 || this._atkState === 6) {
+      // Articulated Stagger-Break / Posture-Broken Kneel Pose with micro-tremor shiver
+      const tremor = Math.sin(time * 34) * 0.045 + Math.sin(time * 53) * 0.03;
+      const lateralTremor = Math.cos(time * 43) * 0.032;
+      pose = createNeutralPose();
+      pose.rigY = 0;
+      pose.pelvisDrop = -0.62;
+      pose.pelvisRx = 0.24;
+      pose.pelvisRy = -0.10;
+      pose.spineRx = 0.36 + tremor;
+      pose.spineRz = lateralTremor;
+      pose.chestRx = 0.44 + tremor * 0.85;
+      pose.chestRy = -0.08;
+      pose.chestRz = -lateralTremor * 0.8;
+      pose.headRx = 0.48 + tremor * 1.15;
+      pose.headRy = lateralTremor * 1.4;
+
+      // Deeply bent asymmetric kneel legs
+      pose.hipLRx = -0.96;
+      pose.hipLRy = 0.16;
+      pose.hipLRz = 0.14;
+      pose.kneeLRx = 1.24;
+      pose.ankleLRx = -0.28;
+
+      pose.hipRRx = 0.32;
+      pose.hipRRy = -0.14;
+      pose.hipRRz = -0.12;
+      pose.kneeRRx = 1.42;
+      pose.ankleRRx = 0.56;
+
+      // Drooping weapon & off-hand arms with bent elbows
+      pose.shRRx = 0.44 + tremor * 0.9;
+      pose.shRRy = -0.12;
+      pose.shRRz = -0.24;
+      pose.elRRx = -0.62;
+      pose.wrRRx = 0.36;
+      pose.weaponRx = 1.46;
+      pose.weaponRz = -0.18;
+
+      pose.shLRx = 0.52 - tremor * 0.9;
+      pose.shLRy = 0.18;
+      pose.shLRz = 0.26;
+      pose.elLRx = -0.68;
+      pose.wrLRx = 0.24;
+
+      pose.capeLift = 0.12;
+      pose.capeWaveAmp = 0.035;
+      trailEmitting = false;
+      showGlint = false;
+      haloSpeed = 0.35;
+      haloScale = 0.92;
+      stiffness = 24;
+    } else switch (this._atkState) {
       case 1: {
         // 1 = Windup Raise: deep anticipation crouch + coiled spine + high cocked Odachi + star-glint
         const charge = easeInOutCubic(clamp(this.atkTimer / 0.42, 0, 1));
@@ -1385,58 +1547,156 @@ export class MoonswordView {
         break;
       }
       case 4: {
-        // 4 = Phase-2 Levitation: dramatic anime-boss hover with arched spine, tucked knee, sky-angled blade (NO T-pose!)
+        // 4 = Cinematic 3-Phase Phase-2 Awakening Roar Choreography (Anticipation -> Skyward Roar -> Weighted Drop)
         const floatBob = Math.sin(time * 2.8);
         pose = createNeutralPose();
-        pose.rigY = 1.24 + floatBob * 0.14;
-        pose.rigRx = -0.10;
-        pose.pelvisDrop = 0.04;
-        pose.pelvisRx = -0.10;
-        pose.pelvisRy = -0.24;
-        pose.spineRx = -0.14;
-        pose.spineRy = -0.08;
-        pose.chestRx = -0.22 + floatBob * 0.04;
-        pose.chestRy = -0.18;
-        pose.headRx = -0.22;
-        pose.headRy = 0.34;
-        pose.headRz = -0.06;
+        if (this.atkTimer < 0.24) {
+          // Phase A (0.00..0.24s): Coiled Anticipation Crouch
+          const uA = easeInOutCubic(clamp(this.atkTimer / 0.24, 0, 1));
+          pose.rigY = 0;
+          pose.pelvisDrop = lerp(-0.16, -0.54, uA);
+          pose.pelvisRx = lerp(0.08, 0.24, uA);
+          pose.pelvisRy = lerp(-0.20, -0.12, uA);
+          pose.spineRx = lerp(0.10, 0.28, uA);
+          pose.chestRx = lerp(0.10, 0.36, uA);
+          pose.headRx = lerp(-0.04, 0.22, uA);
 
-        // Iconic asymmetric levitation legs: left knee tucked high, right leg trailing
-        pose.hipLRx = -0.82 + floatBob * 0.06;
-        pose.hipLRy = 0.18;
-        pose.hipLRz = 0.16;
-        pose.kneeLRx = 1.38 - floatBob * 0.08;
-        pose.ankleLRx = 0.44;
+          pose.hipLRx = lerp(-0.34, -0.78, uA);
+          pose.hipLRy = 0.16;
+          pose.hipLRz = 0.14;
+          pose.kneeLRx = lerp(0.42, 1.12, uA);
+          pose.ankleLRx = lerp(-0.10, -0.34, uA);
 
-        pose.hipRRx = 0.22 - floatBob * 0.05;
-        pose.hipRRy = -0.16;
-        pose.hipRRz = -0.12;
-        pose.kneeRRx = 0.36 + floatBob * 0.05;
-        pose.ankleRRx = 0.48;
+          pose.hipRRx = lerp(0.14, -0.64, uA);
+          pose.hipRRy = -0.16;
+          pose.hipRRz = -0.14;
+          pose.kneeRRx = lerp(0.32, 1.12, uA);
+          pose.ankleRRx = lerp(-0.26, -0.38, uA);
 
-        // Sword held diagonally skyward across the silhouette + outstretched imperious off-hand
-        pose.shRRx = -2.24 + floatBob * 0.05;
-        pose.shRRy = 0.28;
-        pose.shRRz = -0.58;
-        pose.elRRx = -0.68;
-        pose.wrRRz = -0.24;
-        pose.weaponRx = 0.86;
-        pose.weaponRz = 0.34;
+          // Arms & Odachi pulled tightly inward across chest
+          pose.shRRx = lerp(0.18, -0.76, uA);
+          pose.shRRy = lerp(-0.20, 0.42, uA);
+          pose.shRRz = lerp(-0.24, 0.32, uA);
+          pose.elRRx = lerp(-0.78, -1.24, uA);
+          pose.weaponRx = lerp(1.06, 0.62, uA);
+          pose.weaponRz = lerp(-0.22, 0.36, uA);
 
-        pose.shLRx = -1.12 - floatBob * 0.06;
-        pose.shLRy = 0.32;
-        pose.shLRz = 0.64;
-        pose.elLRx = -0.52;
-        pose.wrLRx = -0.35;
+          pose.shLRx = lerp(-0.62, -0.88, uA);
+          pose.shLRy = lerp(0.22, -0.38, uA);
+          pose.shLRz = lerp(0.28, -0.24, uA);
+          pose.elLRx = lerp(-0.92, -1.28, uA);
 
-        pose.capeLift = 0.96;
-        pose.capeWaveAmp = 0.18;
-        edgeBoost = 1.34;
-        haloSpeed = 5.4;
-        haloScale = 1.34 + Math.sin(time * 6.2) * 0.08;
-        showGlint = true;
-        glintScale = 1.18 + Math.sin(time * 11) * 0.20;
-        stiffness = 14;
+          pose.capeLift = lerp(0.24, 0.10, uA);
+          pose.capeWaveAmp = 0.06;
+          edgeBoost = 1.10 + uA * 0.16;
+          haloSpeed = 2.6 + uA * 2.2;
+          haloScale = lerp(1.0, 0.88, uA);
+          showGlint = true;
+          glintScale = 0.85 + uA * 0.45;
+          stiffness = 26;
+        } else if (this.atkTimer <= 1.35) {
+          // Phase B (0.24..1.35s): Explosive Chest-Flared Skyward Roar with Overshoot
+          const surge = easeOutBack(clamp((this.atkTimer - 0.24) / 0.34, 0, 1), 1.9);
+          const surgeC = clamp(surge, 0, 1);
+          const roarVib = Math.sin(time * 42) * 0.045 * smoothstep(0.26, 0.44, this.atkTimer);
+          pose.rigY = lerp(0.0, 1.54, surge) + floatBob * 0.08 * surgeC;
+          pose.rigRx = lerp(0.10, -0.14, surgeC);
+          pose.pelvisDrop = lerp(-0.54, 0.04, surgeC);
+          pose.pelvisRx = lerp(0.24, -0.14, surgeC);
+          pose.pelvisRy = -0.22 * surgeC;
+          pose.spineRx = lerp(0.28, -0.26, surge);
+          pose.spineRy = -0.08 * surgeC;
+          pose.chestRx = lerp(0.36, -0.40, surge) + roarVib * 0.55;
+          pose.chestRy = -0.16 * surgeC;
+          pose.headRx = lerp(0.22, -0.54, surge) + roarVib;
+          pose.headRy = 0.20 * surgeC + Math.sin(time * 31) * 0.03;
+
+          // Iconic asymmetric tucked left knee (> 1.0) & trailing right leg
+          pose.hipLRx = lerp(-0.78, -0.86, surgeC) + floatBob * 0.05;
+          pose.hipLRy = 0.18;
+          pose.hipLRz = 0.16;
+          pose.kneeLRx = lerp(1.12, 1.36, surgeC) - floatBob * 0.05;
+          pose.ankleLRx = lerp(-0.34, 0.44, surgeC);
+
+          pose.hipRRx = lerp(-0.64, 0.24, surgeC) - floatBob * 0.04;
+          pose.hipRRy = -0.16;
+          pose.hipRRz = -0.12;
+          pose.kneeRRx = lerp(1.12, 0.30, surgeC) + floatBob * 0.04;
+          pose.ankleRRx = lerp(-0.38, 0.48, surgeC);
+
+          // Arms flung wide skyward with athletic bent elbows (<= -0.50, zero T-pose)
+          pose.shRRx = lerp(-0.76, -2.18, surgeC) + floatBob * 0.05;
+          pose.shRRy = lerp(0.42, 0.30, surgeC);
+          pose.shRRz = lerp(0.32, -0.68, surgeC);
+          pose.elRRx = lerp(-1.24, -0.66, surgeC);
+          pose.wrRRz = -0.24;
+          pose.weaponRx = lerp(0.62, 0.84, surgeC);
+          pose.weaponRz = lerp(0.36, 0.34, surgeC);
+
+          pose.shLRx = lerp(-0.88, -1.24, surgeC) - floatBob * 0.05;
+          pose.shLRy = lerp(-0.38, 0.34, surgeC);
+          pose.shLRz = lerp(-0.24, 0.78, surgeC);
+          pose.elLRx = lerp(-1.28, -0.58, surgeC);
+          pose.wrLRx = -0.34;
+
+          pose.capeLift = lerp(0.10, 1.08, surgeC);
+          pose.capeWaveAmp = 0.20;
+          edgeBoost = 1.32;
+          haloSpeed = 5.6;
+          haloScale = 1.34 + Math.sin(time * 6.4) * 0.08;
+          showGlint = true;
+          glintScale = 1.24 + Math.sin(time * 12) * 0.22;
+          stiffness = 22;
+        } else {
+          // Phase C (> 1.35s): Weighted Drop into Phase-2 Combat Hover/Stance
+          const settleU = smoothstep(1.35, 1.90, this.atkTimer);
+          pose.rigY = lerp(1.54, 0.42, settleU) + floatBob * 0.06;
+          pose.rigRx = lerp(-0.14, 0.04, settleU);
+          pose.pelvisDrop = lerp(0.04, -0.22, settleU);
+          pose.pelvisRx = lerp(-0.14, 0.10, settleU);
+          pose.pelvisRy = lerp(-0.22, -0.28, settleU);
+          pose.spineRx = lerp(-0.26, 0.08, settleU);
+          pose.spineRy = lerp(-0.08, -0.14, settleU);
+          pose.chestRx = lerp(-0.40, 0.08, settleU);
+          pose.chestRy = lerp(-0.16, -0.20, settleU);
+          pose.headRx = lerp(-0.54, -0.10, settleU);
+          pose.headRy = lerp(0.20, 0.42, settleU);
+
+          pose.hipLRx = lerp(-0.86, -0.44, settleU);
+          pose.hipLRy = 0.18;
+          pose.hipLRz = 0.14;
+          pose.kneeLRx = lerp(1.36, 0.58, settleU);
+          pose.ankleLRx = lerp(0.44, -0.12, settleU);
+
+          pose.hipRRx = lerp(0.24, 0.18, settleU);
+          pose.hipRRy = -0.18;
+          pose.hipRRz = -0.12;
+          pose.kneeRRx = lerp(0.30, 0.44, settleU);
+          pose.ankleRRx = lerp(0.48, -0.26, settleU);
+
+          pose.shRRx = lerp(-2.18, -0.28, settleU);
+          pose.shRRy = lerp(0.30, -0.24, settleU);
+          pose.shRRz = lerp(-0.68, -0.32, settleU);
+          pose.elRRx = lerp(-0.66, -0.82, settleU);
+          pose.wrRRz = -0.20;
+          pose.weaponRx = lerp(0.84, 1.08, settleU);
+          pose.weaponRz = lerp(0.34, -0.22, settleU);
+
+          pose.shLRx = lerp(-1.24, -0.78, settleU);
+          pose.shLRy = lerp(0.34, 0.24, settleU);
+          pose.shLRz = lerp(0.78, 0.36, settleU);
+          pose.elLRx = lerp(-0.58, -0.92, settleU);
+          pose.wrLRx = -0.24;
+
+          pose.capeLift = lerp(1.08, 0.48, settleU);
+          pose.capeWaveAmp = lerp(0.20, 0.12, settleU);
+          edgeBoost = lerp(1.32, 1.20, settleU);
+          haloSpeed = lerp(5.6, 3.2, settleU);
+          haloScale = lerp(1.34, 1.16, settleU) + Math.sin(time * 4.8) * 0.05;
+          showGlint = settleU < 0.7;
+          glintScale = lerp(1.18, 0.72, settleU);
+          stiffness = 18;
+        }
         break;
       }
       case 5: {
@@ -1504,6 +1764,19 @@ export class MoonswordView {
 
     this.guardMoonRing.rotation.x += step * (2.8 + p2 * 3.4);
 
+    // Stagger vulnerability golden fracture halo animation
+    if (this.staggerBlend > 0.02) {
+      this.staggerFractureHalo.visible = true;
+      const haloPulse = 1 + Math.sin(time * 10.5) * 0.065;
+      this.staggerFractureHalo.scale.setScalar(lerp(0.62, 1.06, this.staggerBlend) * haloPulse);
+      this.staggerFractureHalo.rotation.x = -0.88;
+      this.staggerFractureShards.rotation.z -= step * 3.35;
+      const gPulse = 0.94 + Math.sin(time * 14) * 0.08;
+      setClampedRGB(this.staggerGoldMat.color, 1.76 * gPulse, 1.36 * gPulse, 0.28 * gPulse, 1.8);
+    } else {
+      this.staggerFractureHalo.visible = false;
+    }
+
     // Update live world-space WeaponTrailRibbon (ensure world matrices are current first!)
     this.trail.setColors(
       [
@@ -1520,72 +1793,72 @@ export class MoonswordView {
     this.group.updateMatrixWorld(true);
     this.trail.update(step, time, this.trailBase, this.trailTip, trailEmitting);
 
-    // Phase-1 lunar violet-silver -> Phase-2 molten crimson overdrive (ALL strictly clamped <= 2.2!)
+    // Phase-1 lunar violet-silver -> Phase-2 vivid crimson overdrive [1.80, 0.24, 0.44] (ALL strictly clamped <= 1.8!)
     setClampedRGB(
       this.bladeEdgeMat.color,
-      lerp(1.55, 2.20, p2) * edgeBoost,
-      lerp(0.88, 0.34, p2) * edgeBoost,
-      lerp(2.10, 0.62, p2) * edgeBoost,
-      2.2,
+      lerp(1.42, 1.80, p2) * edgeBoost,
+      lerp(0.76, 0.24, p2) * edgeBoost,
+      lerp(1.76, 0.44, p2) * edgeBoost,
+      1.8,
     );
     setClampedRGB(
       this.bladeRuneMat.color,
-      lerp(1.55, 2.00, p2),
+      lerp(1.42, 1.78, p2),
       lerp(0.28, 0.22, p2),
-      lerp(1.45, 0.48, p2),
-      2.0,
+      lerp(1.36, 0.42, p2),
+      1.8,
     );
     setClampedRGB(
       this.haloMat.color,
-      lerp(1.38, 2.10, p2),
-      lerp(0.62, 0.26, p2),
-      lerp(2.05, 0.68, p2),
-      2.1,
+      lerp(1.26, 1.80, p2),
+      lerp(0.56, 0.24, p2),
+      lerp(1.76, 0.44, p2),
+      1.8,
     );
     setClampedRGB(
       this.haloInnerMat.color,
-      lerp(1.75, 2.08, p2),
-      lerp(0.36, 0.32, p2),
-      lerp(1.52, 0.64, p2),
-      2.1,
+      lerp(1.52, 1.78, p2),
+      lerp(0.34, 0.26, p2),
+      lerp(1.38, 0.48, p2),
+      1.8,
     );
     setClampedRGB(
       this.guardRingMat.color,
-      lerp(1.68, 2.10, p2),
-      lerp(0.64, 0.30, p2),
-      lerp(1.95, 0.64, p2),
-      2.1,
+      lerp(1.48, 1.80, p2),
+      lerp(0.56, 0.24, p2),
+      lerp(1.74, 0.44, p2),
+      1.8,
     );
 
-    const sigilPulse = 0.92 + Math.sin(time * (3.6 + p2 * 3.4)) * 0.14 + p2 * 0.18;
+    const sigilPulse = 0.92 + Math.sin(time * (3.6 + p2 * 3.4)) * 0.12 + p2 * 0.14;
     setClampedRGB(
       this.coreSigilMat.color,
-      lerp(1.78, 2.10, p2) * sigilPulse,
-      lerp(0.28, 0.22, p2) * sigilPulse,
-      lerp(0.86, 0.44, p2) * sigilPulse,
-      2.1,
+      lerp(1.54, 1.80, p2) * sigilPulse,
+      lerp(0.28, 0.24, p2) * sigilPulse,
+      lerp(0.84, 0.44, p2) * sigilPulse,
+      1.8,
     );
-    const eyePulse = 0.95 + p2 * 0.15 + (showGlint ? 0.12 : 0);
+    const eyePulse = 0.94 + p2 * 0.12 + (showGlint ? 0.10 : 0);
     setClampedRGB(
       this.visorEyeMat.color,
-      lerp(1.92, 2.20, p2) * eyePulse,
-      lerp(0.26, 0.20, p2) * eyePulse,
-      lerp(0.82, 0.46, p2) * eyePulse,
-      2.2,
+      lerp(1.66, 1.80, p2) * eyePulse,
+      lerp(0.26, 0.24, p2) * eyePulse,
+      lerp(0.78, 0.44, p2) * eyePulse,
+      1.8,
     );
 
-    // Crossguard 4-point star-glint visibility & shimmer (strictly clamped <= 2.2)
+    // Crossguard 4-point star-glint visibility & shimmer (strictly clamped <= 1.8)
     this.swordGlint.visible = showGlint;
     if (showGlint) {
       this.swordGlint.scale.setScalar(glintScale);
       this.swordGlint.rotation.z = time * 2.2;
-      this.glintMat.opacity = 0.94;
+      this.glintMat.opacity = 0.88;
       setClampedRGB(
         this.glintMat.color,
-        lerp(1.95, 2.20, p2),
-        lerp(0.68, 0.36, p2),
-        lerp(1.45, 0.62, p2),
-        2.2,
+        lerp(1.68, 1.80, p2),
+        lerp(0.62, 0.28, p2),
+        lerp(1.36, 0.48, p2),
+        1.8,
       );
     } else {
       this.glintMat.opacity = 0;

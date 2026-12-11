@@ -24,6 +24,8 @@ import {
   buildLoftedArmorGeo,
   createBossSkeleton,
   createNeutralPose,
+  easeInOutCubic,
+  easeOutBack,
   lerpAngle,
   setClampedRGB,
   strikeSnapCurve,
@@ -340,8 +342,11 @@ export class FrostView {
   private readonly trailBase = new THREE.Object3D();
   private readonly trailTip = new THREE.Object3D();
   private readonly trail: WeaponTrailRibbon;
+  private readonly staggerFractureHalo = new THREE.Group();
+  private readonly staggerRuneRing = new THREE.Group();
+  private readonly staggerShardGroup = new THREE.Group();
 
-  // Animated HDR materials (strictly clamped <= 2.15 to preserve razor-sharp crystalline contrast)
+  // Animated HDR materials (strictly clamped <= 1.80 to preserve razor-sharp crystalline contrast)
   private readonly visorMat: THREE.MeshBasicMaterial;
   private readonly heartGemMat: THREE.MeshBasicMaterial;
   private readonly frostRuneMat: THREE.MeshBasicMaterial;
@@ -351,6 +356,8 @@ export class FrostView {
   private readonly scytheEdgeMat: THREE.MeshBasicMaterial;
   private readonly guardGlowMat: THREE.MeshBasicMaterial;
   private readonly glintMat: THREE.MeshBasicMaterial;
+  private readonly staggerCoreMat: THREE.MeshBasicMaterial;
+  private readonly staggerHaloMat: THREE.MeshBasicMaterial;
 
   // Synced boss state
   private _active = false;
@@ -359,6 +366,7 @@ export class FrostView {
   private _atkState = 0;
   private _hp = 1;
   private _maxHp = 1;
+  private _stagger = 0;
   private syncedX = 0;
   private syncedY = 0;
   private syncedZ = 0;
@@ -374,6 +382,7 @@ export class FrostView {
   private atkTimer = 0;
   private spinAngle = 0;
   private phase2Blend = 0;
+  private staggerBlend = 0;
   private disposed = false;
 
   constructor(scene: THREE.Scene) {
@@ -401,47 +410,57 @@ export class FrostView {
     }));
     const cloakMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
 
-    // Razor-sharp clamped HDR cyan-diamond accents (strictly <= 2.15 RGB)
+    // Razor-sharp clamped HDR cyan-diamond accents (strictly <= 1.80 RGB, zero AdditiveBlending whiteout)
     this.visorMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, side: THREE.DoubleSide }));
-    setClampedRGB(this.visorMat.color, 0.44, 1.66, 2.04, 2.12);
+    setClampedRGB(this.visorMat.color, 0.36, 1.46, 1.72, 1.8);
 
     this.heartGemMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false }));
-    setClampedRGB(this.heartGemMat.color, 0.34, 1.56, 2.00, 2.10);
+    setClampedRGB(this.heartGemMat.color, 0.30, 1.42, 1.70, 1.8);
 
     this.frostRuneMat = trackMat(new THREE.MeshBasicMaterial({
-      toneMapped: false, transparent: true, opacity: 0.88, blending: THREE.AdditiveBlending, depthWrite: false,
+      toneMapped: false, transparent: true, opacity: 0.84, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide,
     }));
-    setClampedRGB(this.frostRuneMat.color, 0.28, 1.42, 1.92, 2.05);
+    setClampedRGB(this.frostRuneMat.color, 0.24, 1.28, 1.66, 1.8);
 
     this.wingEdgeMat = trackMat(new THREE.MeshBasicMaterial({
-      vertexColors: true, toneMapped: false, transparent: true, opacity: 0.90, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      vertexColors: true, toneMapped: false, transparent: true, opacity: 0.86, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide,
     }));
-    setClampedRGB(this.wingEdgeMat.color, 0.34, 1.48, 1.96, 2.08);
+    setClampedRGB(this.wingEdgeMat.color, 0.30, 1.36, 1.68, 1.8);
 
     this.astrolabeOuterMat = trackMat(new THREE.MeshBasicMaterial({
-      toneMapped: false, transparent: true, opacity: 0.86, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      toneMapped: false, transparent: true, opacity: 0.82, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide,
     }));
-    setClampedRGB(this.astrolabeOuterMat.color, 0.30, 1.46, 1.96, 2.08);
+    setClampedRGB(this.astrolabeOuterMat.color, 0.26, 1.32, 1.68, 1.8);
 
     this.astrolabeInnerMat = trackMat(new THREE.MeshBasicMaterial({
-      toneMapped: false, transparent: true, opacity: 0.84, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      toneMapped: false, transparent: true, opacity: 0.80, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide,
     }));
-    setClampedRGB(this.astrolabeInnerMat.color, 0.82, 1.72, 2.08, 2.12);
+    setClampedRGB(this.astrolabeInnerMat.color, 0.56, 1.48, 1.74, 1.8);
 
     this.scytheEdgeMat = trackMat(new THREE.MeshBasicMaterial({
-      vertexColors: true, toneMapped: false, transparent: true, opacity: 0.94, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      vertexColors: true, toneMapped: false, transparent: true, opacity: 0.90, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide,
     }));
-    setClampedRGB(this.scytheEdgeMat.color, 0.38, 1.58, 2.04, 2.10);
+    setClampedRGB(this.scytheEdgeMat.color, 0.34, 1.42, 1.72, 1.8);
 
     this.guardGlowMat = trackMat(new THREE.MeshBasicMaterial({
-      toneMapped: false, transparent: true, opacity: 0.90, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      toneMapped: false, transparent: true, opacity: 0.86, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide,
     }));
-    setClampedRGB(this.guardGlowMat.color, 0.62, 1.66, 2.05, 2.12);
+    setClampedRGB(this.guardGlowMat.color, 0.48, 1.46, 1.74, 1.8);
 
     this.glintMat = trackMat(new THREE.MeshBasicMaterial({
-      vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide,
     }));
-    setClampedRGB(this.glintMat.color, 0.66, 1.80, 2.10, 2.15);
+    setClampedRGB(this.glintMat.color, 0.54, 1.56, 1.78, 1.8);
+
+    this.staggerCoreMat = trackMat(new THREE.MeshBasicMaterial({
+      transparent: true, opacity: 0.90, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide,
+    }));
+    this.staggerCoreMat.color.setRGB(0.04, 0.03, 0.06);
+
+    this.staggerHaloMat = trackMat(new THREE.MeshBasicMaterial({
+      toneMapped: false, transparent: true, opacity: 0.90, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide,
+    }));
+    setClampedRGB(this.staggerHaloMat.color, 1.76, 1.36, 0.28, 1.8);
 
     // ---- Build Multi-Joint Articulated Skeleton ----
     this.skel = createBossSkeleton(FROST_PROPS);
@@ -1149,8 +1168,43 @@ export class FrostView {
     );
     s.weaponMount.add(this.halberdGroup);
 
-    // Live world-space deep abyssal-navy core + razor crystalline-cyan HDR rim weapon trail ribbon
-    this.trail = new WeaponTrailRibbon(scene, [0.02, 0.08, 0.22], [0.38, 1.64, 2.08], 26, 0.30);
+    // ---- 7. Golden Vulnerability Fracture Halo (posture-broken / stagger-break indicator on chest) ----
+    this.staggerFractureHalo.name = 'staggerFractureHalo';
+    this.staggerFractureHalo.position.set(0, 0.58, 0.56);
+    this.staggerFractureHalo.rotation.x = -0.88;
+    this.staggerFractureHalo.visible = false;
+
+    const fractureCoreRingGeo = trackGeo(new THREE.TorusGeometry(0.86, 0.065, 6, 18));
+    const fractureRuneOuterGeo = trackGeo(new THREE.TorusGeometry(0.92, 0.022, 6, 24));
+    const fractureRuneInnerGeo = trackGeo(new THREE.TorusGeometry(0.76, 0.016, 5, 18));
+    const fractureShardGeo = trackGeo(new THREE.ConeGeometry(0.062, 0.34, 4));
+    const fractureDarkShardGeo = trackGeo(new THREE.ConeGeometry(0.046, 0.24, 4));
+
+    const fractureCoreRing = new THREE.Mesh(fractureCoreRingGeo, this.staggerCoreMat);
+    const fractureRuneOuter = new THREE.Mesh(fractureRuneOuterGeo, this.staggerHaloMat);
+    const fractureRuneInner = new THREE.Mesh(fractureRuneInnerGeo, this.staggerHaloMat);
+    this.staggerRuneRing.add(fractureRuneOuter, fractureRuneInner);
+
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const shard = new THREE.Mesh(fractureShardGeo, this.staggerHaloMat);
+      shard.position.set(Math.cos(a) * 0.96, Math.sin(a) * 0.96, (i % 2 === 0 ? 0.03 : -0.03));
+      shard.rotation.z = a - Math.PI * 0.5;
+      this.staggerShardGroup.add(shard);
+
+      if (i % 2 === 0) {
+        const darkSpur = new THREE.Mesh(fractureDarkShardGeo, this.staggerCoreMat);
+        const da = a + Math.PI / 8;
+        darkSpur.position.set(Math.cos(da) * 0.84, Math.sin(da) * 0.84, 0.02);
+        darkSpur.rotation.z = da - Math.PI * 0.5;
+        this.staggerShardGroup.add(darkSpur);
+      }
+    }
+    this.staggerFractureHalo.add(fractureCoreRing, this.staggerRuneRing, this.staggerShardGroup);
+    s.chest.add(this.staggerFractureHalo);
+
+    // Live world-space deep abyssal-navy core + razor crystalline-cyan HDR rim weapon trail ribbon (<= 1.8)
+    this.trail = new WeaponTrailRibbon(scene, [0.02, 0.08, 0.22], [0.34, 1.46, 1.76], 26, 0.30);
 
     // Mount rig as children[0] of `this.group`
     this.group.add(s.rig);
@@ -1174,13 +1228,24 @@ export class FrostView {
     return this._atkState;
   }
 
+  get stagger(): number {
+    return this._stagger;
+  }
+
+  setStagger(amount: number): void {
+    this._stagger = clamp(amount, 0, 1);
+  }
+
   hide(): void {
     this._active = false;
     this._mobId = -1;
     this._atkState = 0;
+    this._stagger = 0;
+    this.staggerBlend = 0;
     this.atkTimer = 0;
     this.moveSpeed = 0;
     this.spinAngle = 0;
+    this.staggerFractureHalo.visible = false;
     this.trail.clear();
     this.group.visible = false;
   }
@@ -1196,6 +1261,7 @@ export class FrostView {
     yaw: number,
     hp: number,
     maxHp: number,
+    stagger?: number,
   ): void {
     if (this.disposed) return;
 
@@ -1205,6 +1271,9 @@ export class FrostView {
     this._phase = phase;
     this._hp = hp;
     this._maxHp = Math.max(1, maxHp);
+    if (stagger !== undefined) {
+      this._stagger = clamp(stagger, 0, 1);
+    }
     this.syncedX = x;
     this.syncedY = y;
     this.syncedZ = z;
@@ -1229,6 +1298,7 @@ export class FrostView {
       this.group.position.set(x, y, z);
       this.group.rotation.y = yaw;
       this.phase2Blend = phase >= 2 ? 1 : 0;
+      this.staggerBlend = atkState === 6 ? 1 : this._stagger;
       this.trail.clear();
     }
 
@@ -1238,7 +1308,16 @@ export class FrostView {
   update(
     dt: number,
     time: number,
-    follow?: { x: number; y: number; z: number; yaw: number } | null,
+    follow?: {
+      x?: number;
+      y?: number;
+      z?: number;
+      yaw?: number;
+      stagger?: number;
+      staggered?: boolean;
+      stun?: number;
+      postureBroken?: boolean;
+    } | null,
   ): void {
     if (this.disposed || !this._active) {
       if (this.group.visible) this.group.visible = false;
@@ -1248,10 +1327,24 @@ export class FrostView {
     const step = Math.max(0, Math.min(0.1, dt));
     this.atkTimer += step;
 
-    const tx = follow ? follow.x : this.syncedX;
-    const ty = follow ? follow.y : this.syncedY;
-    const tz = follow ? follow.z : this.syncedZ;
-    const tyaw = follow ? follow.yaw : this.syncedYaw;
+    const tx = follow && follow.x !== undefined ? follow.x : this.syncedX;
+    const ty = follow && follow.y !== undefined ? follow.y : this.syncedY;
+    const tz = follow && follow.z !== undefined ? follow.z : this.syncedZ;
+    const tyaw = follow && follow.yaw !== undefined ? follow.yaw : this.syncedYaw;
+
+    const followStagger = follow
+      ? Math.max(
+        follow.stagger ?? 0,
+        follow.stun ?? 0,
+        follow.staggered || follow.postureBroken ? 1 : 0,
+      )
+      : 0;
+    const rawStagger = clamp(
+      Math.max(this._stagger, followStagger, this._atkState === 6 ? 1 : 0),
+      0,
+      1,
+    );
+    this.staggerBlend = lerp(this.staggerBlend, rawStagger, step > 0 ? 1 - Math.exp(-14 * step) : 1);
 
     const posAlpha = step > 0 ? 1 - Math.exp(-16 * step) : 1;
     const yawAlpha = step > 0 ? 1 - Math.exp(-14 * step) : 1;
@@ -1534,63 +1627,175 @@ export class FrostView {
         break;
       }
       case 4: {
-        // 4 = Phase-2 Frost Ascension: iconic levitating ice-sovereign pose — arched back, asymmetric tucked knee,
-        // 6 floating blades fanned wide into a grand crystal halo, halberd-scythe held diagonally skyward (zero T-pose!)
-        const surgeSnap = strikeSnapCurve(clamp((this.atkTimer - 1.75) / 0.68, 0, 1), 0.38, 0.78, 0.14);
-        const surgeActive = this.atkTimer >= 1.75 && this.atkTimer <= 2.75;
+        // 4 = Cinematic 3-Phase Phase-2 Frost Awakening Roar:
+        // Phase A (0.00..0.24s): Anticipation Crouch ->
+        // Phase B (0.24..1.35s): Explosive Chest-Flared Skyward Roar with Overshoot (`easeOutBack`) ->
+        // Phase C (>1.35s): Weighted Drop into Phase-2 Combat Hover Stance (zero T-pose!)
+        if (this.atkTimer < 0.24) {
+          const crouchU = easeInOutCubic(clamp(this.atkTimer / 0.24, 0, 1));
+          stiffness = 26;
 
-        p.rigY = 1.46 + Math.sin(time * 3.0) * 0.13 + (surgeActive ? surgeSnap.strike * 0.22 : 0);
-        p.rigRx = -0.10;
-        p.rigRz = -0.05;
+          p.rigY = 0;
+          p.rigRx = lerp(0.06, 0.22, crouchU);
+          p.rigRz = -0.04 * crouchU;
 
-        p.pelvisDrop = 0;
-        p.pelvisRx = -0.12;
-        p.pelvisRy = 0.18;
-        p.spineRx = -0.16;
-        p.spineRy = -0.16;
-        p.chestRx = -0.24 - (surgeActive ? surgeSnap.strike * 0.08 : 0);
-        p.chestRy = -0.26 + (surgeActive ? surgeSnap.strike * 0.34 : 0);
-        p.headRx = -0.32;
-        p.headRy = 0.20;
+          p.pelvisDrop = lerp(-0.14, -0.54, crouchU);
+          p.pelvisRx = lerp(0.10, 0.24, crouchU);
+          p.pelvisRy = lerp(-0.14, -0.22, crouchU);
+          p.spineRx = lerp(0.12, 0.28, crouchU);
+          p.spineRy = -0.10;
+          p.chestRx = lerp(0.12, 0.36, crouchU);
+          p.chestRy = -0.16;
+          p.headRx = lerp(0.04, 0.22, crouchU);
+          p.headRy = 0.12;
 
-        // Right arm holds halberd-scythe diagonally skyward with bent sovereign elbow (zero T-pose)
-        p.shRRx = -2.44 - (surgeActive ? surgeSnap.strike * 0.32 : 0);
-        p.shRRy = -0.18;
-        p.shRRz = -0.44;
-        p.elRRx = lerp(-0.68, -0.26, surgeActive ? clamp(surgeSnap.strike, 0, 1) : 0);
-        p.weaponRx = 2.98;
-        p.weaponRz = -0.22;
+          // Arms pulled tight inward coiling glacial power
+          p.shRRx = lerp(-0.32, -0.58, crouchU);
+          p.shRRy = -0.34;
+          p.shRRz = lerp(-0.34, -0.14, crouchU);
+          p.elRRx = lerp(-0.88, -1.24, crouchU);
+          p.weaponRx = 1.88;
+          p.weaponRz = 0.42;
 
-        // Left arm poised gracefully across/upward channeling the glacial aurora with bent elbow
-        p.shLRx = -1.96 + Math.sin(time * 3.4) * 0.08;
-        p.shLRy = 0.28;
-        p.shLRz = 0.56;
-        p.elLRx = -0.60;
-        p.elLRz = -0.20;
+          p.shLRx = lerp(-0.48, -0.76, crouchU);
+          p.shLRy = 0.46;
+          p.shLRz = lerp(0.36, 0.14, crouchU);
+          p.elLRx = lerp(-0.92, -1.28, crouchU);
+          p.elLRz = -0.28;
 
-        // Iconic hovering ice-sovereign legs: left knee tucked sharply high, right leg extended gracefully downward
-        p.hipLRx = -0.92 + Math.sin(time * 2.6) * 0.06;
-        p.hipLRz = 0.15;
-        p.kneeLRx = 1.36;
-        p.ankleLRx = 0.46;
+          // Deeply coiled crouch knees
+          p.hipLRx = lerp(-0.48, -0.82, crouchU);
+          p.hipLRz = 0.16;
+          p.kneeLRx = lerp(0.56, 1.14, crouchU);
+          p.ankleLRx = -0.26;
+          p.hipRRx = lerp(-0.32, -0.74, crouchU);
+          p.hipRRz = -0.14;
+          p.kneeRRx = lerp(0.48, 1.10, crouchU);
+          p.ankleRRx = -0.24;
 
-        p.hipRRx = 0.26 - Math.sin(time * 2.6) * 0.05;
-        p.hipRRz = -0.10;
-        p.kneeRRx = 0.28;
-        p.ankleRRx = 0.40;
+          p.capeLift = 0.18;
+          p.capeWaveAmp = 0.10;
+          wingFan = lerp(0.08, -0.20, crouchU);
+          wingSpreadScale = lerp(1.0, 0.90, crouchU);
+          energyBoost = 1.45 + crouchU * 0.42;
+          astrolabeSpeed = 3.2 + crouchU * 2.4;
+          astrolabeScale = 0.92 + crouchU * 0.14;
+          guardSpinSpeed = 6.2;
+          showGlint = true;
+          glintScale = 0.72 + crouchU * 0.48;
+          emitTrail = false;
+        } else if (this.atkTimer <= 1.35) {
+          const roarU = clamp((this.atkTimer - 0.24) / 0.34, 0, 1);
+          const surge = easeOutBack(roarU, 1.9);
+          const roarTremor = Math.sin(time * 42) * 0.032 + Math.sin(time * 63) * 0.018;
+          stiffness = roarU < 0.9 ? 28 : 22;
 
-        p.capeLift = 1.08 + Math.sin(time * 8.0) * 0.16;
-        p.capeWaveAmp = 0.22;
-        // Grand sovereign crystal wing-halo fanned wide!
-        wingFan = 1.04 + Math.sin(time * 5.6) * 0.08;
-        wingSpreadScale = 1.32 + Math.sin(time * 5.6) * 0.06;
-        energyBoost = 2.04;
-        astrolabeSpeed = 5.4;
-        astrolabeScale = 1.46 + Math.sin(time * 6.4) * 0.10;
-        guardSpinSpeed = 10.5;
-        showGlint = true;
-        glintScale = 1.36 + Math.sin(time * 13) * 0.24;
-        emitTrail = surgeActive && surgeSnap.isSwinging;
+          p.rigY = Math.max(0.2, surge * 1.56) + Math.sin(time * 3.4) * 0.08;
+          p.rigRx = lerp(0.22, -0.14, clamp(surge, 0, 1.15));
+          p.rigRz = -0.05;
+
+          p.pelvisDrop = lerp(-0.54, 0, clamp(surge, 0, 1));
+          p.pelvisRx = lerp(0.24, -0.16, clamp(surge, 0, 1.12));
+          p.pelvisRy = 0.18;
+          p.spineRx = lerp(0.28, -0.26, clamp(surge, 0, 1.12)) + roarTremor * 0.6;
+          p.spineRy = -0.16;
+          p.chestRx = lerp(0.36, -0.40, clamp(surge, 0, 1.14)) + roarTremor;
+          p.chestRy = -0.24;
+          p.headRx = lerp(0.22, -0.54, clamp(surge, 0, 1.15)) + roarTremor * 1.35;
+          p.headRy = 0.16 + roarTremor * 0.5;
+
+          // Arms flung wide/skyward with bent athletic elbows (zero T-pose!)
+          p.shRRx = lerp(-0.58, -2.54, clamp(surge, 0, 1.12));
+          p.shRRy = -0.20;
+          p.shRRz = lerp(-0.14, -0.54, clamp(surge, 0, 1.10));
+          p.elRRx = lerp(-1.24, -0.64, clamp(surge, 0, 1));
+          p.weaponRx = lerp(1.88, 3.04, clamp(surge, 0, 1));
+          p.weaponRz = -0.24;
+
+          p.shLRx = lerp(-0.76, -2.06, clamp(surge, 0, 1.12)) + Math.sin(time * 4.0) * 0.06;
+          p.shLRy = 0.30;
+          p.shLRz = lerp(0.14, 0.72, clamp(surge, 0, 1.10));
+          p.elLRx = lerp(-1.28, -0.62, clamp(surge, 0, 1));
+          p.elLRz = -0.22;
+
+          // Iconic asymmetric hovering roar legs: left knee tucked sharply high, right leg extended gracefully
+          p.hipLRx = lerp(-0.82, -0.96, clamp(surge, 0, 1.06));
+          p.hipLRz = 0.16;
+          p.kneeLRx = lerp(1.14, 1.42, clamp(surge, 0, 1.04));
+          p.ankleLRx = 0.48;
+
+          p.hipRRx = lerp(-0.74, 0.28, clamp(surge, 0, 1.08));
+          p.hipRRz = -0.10;
+          p.kneeRRx = lerp(1.10, 0.28, clamp(surge, 0, 1));
+          p.ankleRRx = 0.42;
+
+          p.capeLift = lerp(0.18, 1.24, clamp(surge, 0, 1)) + Math.sin(time * 9.0) * 0.16;
+          p.capeWaveAmp = 0.24;
+          // Grand sovereign crystal wing-halo fanned wide!
+          wingFan = lerp(-0.20, 1.15, clamp(surge, 0, 1.08)) + Math.sin(time * 6.0) * 0.06;
+          wingSpreadScale = lerp(0.90, 1.36, clamp(surge, 0, 1.08)) + Math.sin(time * 6.0) * 0.05;
+          energyBoost = 1.98 + roarU * 0.16;
+          astrolabeSpeed = 5.8;
+          astrolabeScale = 1.48 + Math.sin(time * 7.2) * 0.10;
+          guardSpinSpeed = 11.2;
+          showGlint = true;
+          glintScale = 1.42 + Math.sin(time * 15) * 0.22;
+          emitTrail = false;
+        } else {
+          const settleU = easeInOutCubic(smoothstep(1.35, 1.90, this.atkTimer));
+          const surgeSnap = strikeSnapCurve(clamp((this.atkTimer - 1.75) / 0.68, 0, 1), 0.38, 0.78, 0.14);
+          const surgeActive = this.atkTimer >= 1.75 && this.atkTimer <= 2.75;
+          stiffness = 20;
+
+          p.rigY = lerp(1.58, 0.44, settleU) + Math.sin(time * 3.0) * 0.07 + (surgeActive ? surgeSnap.strike * 0.16 : 0);
+          p.rigRx = lerp(-0.14, 0.06, settleU);
+          p.rigRz = -0.04;
+
+          p.pelvisDrop = lerp(0, -0.14, settleU);
+          p.pelvisRx = lerp(-0.16, 0.08, settleU);
+          p.pelvisRy = lerp(0.18, -0.20, settleU);
+          p.spineRx = lerp(-0.26, 0.08, settleU);
+          p.spineRy = -0.16;
+          p.chestRx = lerp(-0.40, 0.06, settleU) - (surgeActive ? surgeSnap.strike * 0.08 : 0);
+          p.chestRy = lerp(-0.24, -0.24, settleU) + (surgeActive ? surgeSnap.strike * 0.34 : 0);
+          p.headRx = lerp(-0.54, -0.16, settleU);
+          p.headRy = lerp(0.16, 0.34, settleU);
+
+          p.shRRx = lerp(-2.54, -0.62, settleU) - (surgeActive ? surgeSnap.strike * 0.38 : 0);
+          p.shRRy = -0.20;
+          p.shRRz = lerp(-0.54, -0.38, settleU);
+          p.elRRx = lerp(-0.64, -0.78, settleU);
+          p.weaponRx = lerp(3.04, 2.24, settleU);
+          p.weaponRz = lerp(-0.24, 0.24, settleU);
+
+          p.shLRx = lerp(-2.06, -0.72, settleU) + Math.sin(time * 3.4) * 0.06;
+          p.shLRy = 0.32;
+          p.shLRz = lerp(0.72, 0.48, settleU);
+          p.elLRx = lerp(-0.62, -0.82, settleU);
+          p.elLRz = -0.22;
+
+          p.hipLRx = lerp(-0.96, -0.48, settleU);
+          p.hipLRz = 0.15;
+          p.kneeLRx = lerp(1.42, 0.68, settleU);
+          p.ankleLRx = lerp(0.48, 0.08, settleU);
+
+          p.hipRRx = lerp(0.28, 0.18, settleU);
+          p.hipRRz = -0.11;
+          p.kneeRRx = lerp(0.28, 0.44, settleU);
+          p.ankleRRx = lerp(0.42, 0.06, settleU);
+
+          p.capeLift = lerp(1.20, 0.62, settleU) + Math.sin(time * 7.2) * 0.10;
+          p.capeWaveAmp = 0.16;
+          wingFan = lerp(1.15, 0.62, settleU) + Math.sin(time * 5.0) * 0.05;
+          wingSpreadScale = lerp(1.36, 1.18, settleU);
+          energyBoost = lerp(1.96, 1.56, settleU);
+          astrolabeSpeed = lerp(5.8, 3.6, settleU);
+          astrolabeScale = lerp(1.46, 1.26, settleU);
+          guardSpinSpeed = lerp(11.0, 6.8, settleU);
+          showGlint = settleU < 0.65 || surgeActive;
+          glintScale = lerp(1.32, 0.96, settleU);
+          emitTrail = surgeActive && surgeSnap.isSwinging;
+        }
         break;
       }
       case 5: {
@@ -1684,8 +1889,99 @@ export class FrostView {
         break;
     }
 
+    // ---- Articulated Stagger-Break / Posture-Broken Kneel Pose (rawStagger > 0.05 or atkState === 6) ----
+    if (rawStagger > 0.05 || this._atkState === 6) {
+      const sk = this._atkState === 6 ? 1 : smoothstep(0.05, 0.45, rawStagger);
+      const shiver = (Math.sin(time * 34) * 0.045 + Math.sin(time * 53) * 0.03) * sk;
+      const shiver2 = (Math.cos(time * 41) * 0.036 + Math.sin(time * 61) * 0.022) * sk;
+
+      p.directRigRy = false;
+      p.rigY = lerp(p.rigY, 0, sk);
+      p.rigRx = lerp(p.rigRx, 0.08, sk);
+      p.rigRy = lerp(p.rigRy, 0, sk);
+      p.rigRz = lerp(p.rigRz, shiver * 0.45, sk);
+
+      p.pelvisDrop = lerp(p.pelvisDrop, -0.62, sk);
+      p.pelvisRx = lerp(p.pelvisRx, 0.24, sk);
+      p.pelvisRy = lerp(p.pelvisRy, -0.10, sk);
+      p.pelvisRz = lerp(p.pelvisRz, 0.05, sk);
+
+      p.spineRx = lerp(p.spineRx, 0.36 + shiver, sk);
+      p.spineRy = lerp(p.spineRy, -0.08 + shiver2 * 0.6, sk);
+      p.spineRz = lerp(p.spineRz, -0.04, sk);
+
+      p.chestRx = lerp(p.chestRx, 0.44 + shiver * 1.15, sk);
+      p.chestRy = lerp(p.chestRy, -0.10 - shiver2 * 0.7, sk);
+      p.chestRz = lerp(p.chestRz, 0.04 + shiver * 0.5, sk);
+
+      p.headRx = lerp(p.headRx, 0.48 + shiver * 1.3, sk);
+      p.headRy = lerp(p.headRy, 0.14 + shiver2, sk);
+      p.headRz = lerp(p.headRz, -0.10 + shiver * 0.6, sk);
+
+      // Drooping halberd-scythe & off-hand arms with exhausted tremor
+      p.shRRx = lerp(p.shRRx, 0.34 + shiver * 0.9, sk);
+      p.shRRy = lerp(p.shRRy, -0.18, sk);
+      p.shRRz = lerp(p.shRRz, -0.22 + shiver2 * 0.5, sk);
+      p.elRRx = lerp(p.elRRx, -0.48, sk);
+      p.elRRz = lerp(p.elRRz, 0.10, sk);
+      p.wrRRx = lerp(p.wrRRx, 0.24, sk);
+      p.weaponRx = lerp(p.weaponRx, 1.48, sk);
+      p.weaponRz = lerp(p.weaponRz, 0.46, sk);
+
+      p.shLRx = lerp(p.shLRx, 0.42 - shiver * 0.9, sk);
+      p.shLRy = lerp(p.shLRy, 0.26, sk);
+      p.shLRz = lerp(p.shLRz, 0.18 - shiver2 * 0.5, sk);
+      p.elLRx = lerp(p.elLRx, -0.78, sk);
+      p.elLRz = lerp(p.elLRz, -0.18, sk);
+      p.wrLRx = lerp(p.wrLRx, 0.18, sk);
+
+      // Deeply bent asymmetric grounded kneel legs
+      p.hipLRx = lerp(p.hipLRx, -0.96, sk);
+      p.hipLRy = lerp(p.hipLRy, 0.14, sk);
+      p.hipLRz = lerp(p.hipLRz, 0.12, sk);
+      p.kneeLRx = lerp(p.kneeLRx, 1.24, sk);
+      p.ankleLRx = lerp(p.ankleLRx, -0.28, sk);
+
+      p.hipRRx = lerp(p.hipRRx, 0.32, sk);
+      p.hipRRy = lerp(p.hipRRy, -0.12, sk);
+      p.hipRRz = lerp(p.hipRRz, -0.10, sk);
+      p.kneeRRx = lerp(p.kneeRRx, 1.42, sk);
+      p.ankleRRx = lerp(p.ankleRRx, 0.56, sk);
+
+      p.capeLift = lerp(p.capeLift, 0.06, sk);
+      p.capeWaveAmp = lerp(p.capeWaveAmp, 0.04, sk);
+
+      // Tuck dorsal frost wing-blades drooping downward & suppress weapon trail
+      wingFan = lerp(wingFan, -0.34, sk);
+      wingAimPitch = lerp(wingAimPitch, -0.52, sk);
+      wingSpreadScale = lerp(wingSpreadScale, 0.84, sk);
+      energyBoost = lerp(energyBoost, 0.58, sk);
+      astrolabeSpeed = lerp(astrolabeSpeed, 0.35, sk);
+      astrolabeScale = lerp(astrolabeScale, 0.86, sk);
+      guardSpinSpeed = lerp(guardSpinSpeed, 0.45, sk);
+      showGlint = false;
+      emitTrail = false;
+      stiffness = Math.max(stiffness, 24);
+    }
+
     // Apply full multi-joint skeletal pose + spring-driven pauldron, tasset, and 3-segment cape physics
     applyBossPose(this.skel, p, step, time, this.curYaw, this.moveSpeed, stiffness);
+
+    // Golden Vulnerability Fracture Halo around hunched chest when staggered
+    const haloActive = this.staggerBlend > 0.02;
+    this.staggerFractureHalo.visible = haloActive;
+    if (haloActive) {
+      const haloPulse = 0.90 + 0.12 * Math.sin(time * 9.5);
+      const haloScale = (0.48 + 0.58 * this.staggerBlend) * haloPulse;
+      this.staggerFractureHalo.scale.setScalar(haloScale);
+      this.staggerFractureHalo.rotation.x = -0.88;
+      this.staggerRuneRing.rotation.z -= step * 3.1;
+      this.staggerShardGroup.rotation.z += step * 2.2;
+      this.staggerCoreMat.opacity = clamp(0.90 * this.staggerBlend, 0, 0.92);
+      this.staggerHaloMat.opacity = clamp(0.90 * this.staggerBlend, 0, 0.92);
+      const gFlicker = 0.92 + 0.08 * Math.sin(time * 16);
+      setClampedRGB(this.staggerHaloMat.color, 1.76 * gFlicker, 1.36 * gFlicker, 0.28 * gFlicker, 1.8);
+    }
 
     // Animate 6 floating sculpted ice-crystal wing-blades (breathing, Phase-2 fan, Hail-Spears flare)
     const bladeK = step > 0 ? 1 - Math.exp(-11 * step) : 1;
@@ -1721,67 +2017,67 @@ export class FrostView {
     // Spinning snowflake guard on the Glacial Halberd-Scythe
     this.snowflakeGuard.rotation.x += step * guardSpinSpeed;
 
-    // Clamped HDR cyan-diamond accents (strictly <= 2.15 so crystalline frost contrast stays razor-sharp)
-    const boostK = 0.88 + clamp(energyBoost - 1.0, 0, 1.2) * 0.20;
+    // Clamped HDR cyan-diamond accents (strictly <= 1.80 so crystalline frost contrast stays razor-sharp)
+    const boostK = 0.90 + clamp(energyBoost - 1.0, -0.35, 1.1) * 0.14;
     setClampedRGB(
       this.scytheEdgeMat.color,
-      lerp(0.36, 0.72, p2) * boostK,
-      lerp(1.52, 1.82, p2) * boostK,
-      lerp(1.94, 2.10, p2) * boostK,
-      2.12,
+      lerp(0.32, 0.42, p2) * boostK,
+      lerp(1.36, 1.58, p2) * boostK,
+      lerp(1.64, 1.78, p2) * boostK,
+      1.8,
     );
     setClampedRGB(
       this.wingEdgeMat.color,
-      lerp(0.32, 0.68, p2) * boostK,
-      lerp(1.44, 1.78, p2) * boostK,
-      lerp(1.88, 2.08, p2) * boostK,
-      2.10,
+      lerp(0.28, 0.40, p2) * boostK,
+      lerp(1.30, 1.54, p2) * boostK,
+      lerp(1.60, 1.76, p2) * boostK,
+      1.8,
     );
     setClampedRGB(
       this.guardGlowMat.color,
-      lerp(0.56, 0.88, p2) * boostK,
-      lerp(1.62, 1.88, p2) * boostK,
-      lerp(1.96, 2.10, p2) * boostK,
-      2.12,
+      lerp(0.42, 0.56, p2) * boostK,
+      lerp(1.40, 1.60, p2) * boostK,
+      lerp(1.66, 1.78, p2) * boostK,
+      1.8,
     );
     setClampedRGB(
       this.astrolabeOuterMat.color,
-      lerp(0.28, 0.62, p2),
-      lerp(1.42, 1.74, p2),
-      lerp(1.88, 2.08, p2),
-      2.10,
+      lerp(0.24, 0.40, p2),
+      lerp(1.28, 1.54, p2),
+      lerp(1.58, 1.76, p2),
+      1.8,
     );
     setClampedRGB(
       this.astrolabeInnerMat.color,
-      lerp(0.76, 1.12, p2),
-      lerp(1.68, 1.92, p2),
-      lerp(1.98, 2.12, p2),
-      2.14,
+      lerp(0.54, 0.72, p2),
+      lerp(1.44, 1.64, p2),
+      lerp(1.68, 1.80, p2),
+      1.8,
     );
     setClampedRGB(
       this.frostRuneMat.color,
-      lerp(0.26, 0.56, p2),
-      lerp(1.38, 1.70, p2),
-      lerp(1.84, 2.04, p2),
-      2.08,
+      lerp(0.22, 0.38, p2),
+      lerp(1.24, 1.50, p2),
+      lerp(1.56, 1.74, p2),
+      1.8,
     );
 
-    const heartPulse = 0.92 + Math.sin(time * (3.8 + p2 * 3.4)) * 0.10 + p2 * 0.14;
+    const heartPulse = 0.92 + Math.sin(time * (3.8 + p2 * 3.4)) * 0.08 + p2 * 0.08;
     setClampedRGB(
       this.heartGemMat.color,
-      lerp(0.32, 0.66, p2) * heartPulse,
-      lerp(1.52, 1.82, p2) * heartPulse,
-      lerp(1.92, 2.10, p2) * heartPulse,
-      2.12,
+      lerp(0.28, 0.42, p2) * heartPulse,
+      lerp(1.34, 1.56, p2) * heartPulse,
+      lerp(1.64, 1.78, p2) * heartPulse,
+      1.8,
     );
 
-    const visorPulse = 0.94 + p2 * 0.12 + (showGlint ? 0.08 : 0);
+    const visorPulse = 0.94 + p2 * 0.08 + (showGlint ? 0.06 : 0);
     setClampedRGB(
       this.visorMat.color,
-      lerp(0.42, 0.78, p2) * visorPulse,
-      lerp(1.62, 1.88, p2) * visorPulse,
-      2.00 * visorPulse,
-      2.14,
+      lerp(0.36, 0.50, p2) * visorPulse,
+      lerp(1.44, 1.62, p2) * visorPulse,
+      1.74 * visorPulse,
+      1.8,
     );
 
     // 4-point frost-diamond glint flare
@@ -1789,15 +2085,15 @@ export class FrostView {
     if (showGlint) {
       this.frostGlint.scale.setScalar(glintScale);
       this.frostGlint.rotation.z = time * 2.6;
-      this.glintMat.opacity = 0.96;
+      this.glintMat.opacity = 0.88;
     } else {
       this.glintMat.opacity = 0;
     }
 
-    // Update live world-space deep abyssal-navy + razor crystalline-cyan HDR scythe trail ribbon
+    // Update live world-space deep abyssal-navy + razor crystalline-cyan HDR scythe trail ribbon (<= 1.80)
     this.trail.setColors(
       [0.02, lerp(0.08, 0.14, p2), lerp(0.22, 0.34, p2)],
-      [lerp(0.38, 0.82, p2), lerp(1.64, 1.88, p2), lerp(2.04, 2.14, p2)],
+      [lerp(0.34, 0.52, p2), lerp(1.44, 1.62, p2), lerp(1.70, 1.80, p2)],
     );
     this.group.updateMatrixWorld(true);
     this.trail.update(step, time, this.trailBase, this.trailTip, emitTrail);

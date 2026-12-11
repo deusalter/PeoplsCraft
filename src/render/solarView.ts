@@ -18,6 +18,8 @@ import {
   buildLoftedArmorGeo,
   createBossSkeleton,
   createNeutralPose,
+  easeInOutCubic,
+  easeOutBack,
   lerpAngle,
   setClampedRGB,
   strikeSnapCurve,
@@ -115,13 +117,15 @@ export class SolarView {
   private readonly chainRingL = new THREE.Group();
   private readonly chainRingR = new THREE.Group();
   private readonly centerHalo = new THREE.Group();
+  private readonly staggerFractureHalo = new THREE.Group();
+  private readonly staggerFractureShards = new THREE.Group();
   private readonly hammerCoreRing: THREE.Mesh;
   private readonly hammerGlint = new THREE.Group();
   private readonly trailBase = new THREE.Object3D();
   private readonly trailTip = new THREE.Object3D();
   private readonly weaponTrail: WeaponTrailRibbon;
 
-  // Animated HDR emissive materials (strictly clamped <= 2.2)
+  // Animated HDR emissive materials (strictly clamped <= 1.8, zero AdditiveBlending)
   private readonly visorMat: THREE.MeshBasicMaterial;
   private readonly furnaceCoreMat: THREE.MeshBasicMaterial;
   private readonly magmaSeamMat: THREE.MeshBasicMaterial;
@@ -129,12 +133,14 @@ export class SolarView {
   private readonly hammerMagmaMat: THREE.MeshBasicMaterial;
   private readonly hammerCoreMat: THREE.MeshBasicMaterial;
   private readonly glintMat: THREE.MeshBasicMaterial;
+  private readonly staggerGoldMat: THREE.MeshBasicMaterial;
 
   // Synced boss state
   private _active = false;
   private _mobId = -1;
   private _phase = 1;
   private _atkState = 0;
+  private _stagger = 0;
   private _hp = 1;
   private _maxHp = 1;
   private syncedX = 0;
@@ -152,6 +158,7 @@ export class SolarView {
   private atkTimer = 0;
   private coronaSpin = 0;
   private phase2Blend = 0;
+  private staggerBlend = 0;
   private disposed = false;
 
   constructor(scene: THREE.Scene) {
@@ -176,37 +183,42 @@ export class SolarView {
     const shadedMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
     const clothMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
 
-    // Controlled HDR emissive materials (`toneMapped: false`, strictly clamped <= 2.2)
-    this.visorMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false }));
-    setClampedRGB(this.visorMat.color, 1.88, 1.42, 0.46, 2.2);
+    // Controlled HDR emissive materials (`toneMapped: false`, strictly clamped <= 1.8, NormalBlending)
+    this.visorMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, side: THREE.DoubleSide }));
+    setClampedRGB(this.visorMat.color, 1.68, 1.22, 0.34, 1.8);
 
     this.furnaceCoreMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false }));
-    setClampedRGB(this.furnaceCoreMat.color, 1.80, 0.70, 0.11, 2.2);
+    setClampedRGB(this.furnaceCoreMat.color, 1.62, 0.72, 0.12, 1.8);
 
     this.magmaSeamMat = trackMat(new THREE.MeshBasicMaterial({
-      toneMapped: false, transparent: true, opacity: 0.90, blending: THREE.AdditiveBlending, depthWrite: false,
+      toneMapped: false, transparent: true, opacity: 0.86, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide,
     }));
-    setClampedRGB(this.magmaSeamMat.color, 1.62, 0.50, 0.08, 2.1);
+    setClampedRGB(this.magmaSeamMat.color, 1.54, 0.54, 0.09, 1.8);
 
     this.chainGlowMat = trackMat(new THREE.MeshBasicMaterial({
-      toneMapped: false, transparent: true, opacity: 0.88, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      toneMapped: false, transparent: true, opacity: 0.84, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide,
     }));
-    setClampedRGB(this.chainGlowMat.color, 1.65, 0.60, 0.10, 2.1);
+    setClampedRGB(this.chainGlowMat.color, 1.56, 0.62, 0.11, 1.8);
 
     this.hammerMagmaMat = trackMat(new THREE.MeshBasicMaterial({
-      toneMapped: false, transparent: true, opacity: 0.94, blending: THREE.AdditiveBlending, depthWrite: false,
+      toneMapped: false, transparent: true, opacity: 0.88, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide,
     }));
-    setClampedRGB(this.hammerMagmaMat.color, 1.80, 0.60, 0.09, 2.2);
+    setClampedRGB(this.hammerMagmaMat.color, 1.64, 0.64, 0.10, 1.8);
 
     this.hammerCoreMat = trackMat(new THREE.MeshBasicMaterial({
-      toneMapped: false, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false,
+      toneMapped: false, transparent: true, opacity: 0.88, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide,
     }));
-    setClampedRGB(this.hammerCoreMat.color, 1.90, 1.20, 0.28, 2.2);
+    setClampedRGB(this.hammerCoreMat.color, 1.70, 1.12, 0.26, 1.8);
 
     this.glintMat = trackMat(new THREE.MeshBasicMaterial({
-      vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide,
     }));
-    setClampedRGB(this.glintMat.color, 2.12, 1.44, 0.40, 2.2);
+    setClampedRGB(this.glintMat.color, 1.78, 1.28, 0.30, 1.8);
+
+    this.staggerGoldMat = trackMat(new THREE.MeshBasicMaterial({
+      toneMapped: false, transparent: true, opacity: 0.90, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide,
+    }));
+    setClampedRGB(this.staggerGoldMat.color, 1.76, 1.36, 0.28, 1.8);
 
     // ---- Build True Multi-Joint Skeleton ----
     this.skel = createBossSkeleton(SOLAR_PROPS);
@@ -874,11 +886,42 @@ export class SolarView {
       this.trailBase, this.trailTip,
     );
 
-    // Dark charred obsidian-ember core + blazing molten solar-gold HDR rim ribbon
+    // Sculpted Golden Vulnerability Fracture Halo attached to chest (shown during stagger-break kneel)
+    const staggerDarkMat = trackMat(new THREE.MeshBasicMaterial({
+      color: new THREE.Color(0.04, 0.03, 0.06),
+      transparent: true,
+      opacity: 0.88,
+      blending: THREE.NormalBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    }));
+    const staggerDarkRingGeo = trackGeo(new THREE.TorusGeometry(0.86, 0.065, 6, 18));
+    const staggerRuneRingGeo = trackGeo(new THREE.TorusGeometry(0.86, 0.024, 6, 24));
+    const staggerShardGeo = trackGeo(new THREE.ConeGeometry(0.085, 0.36, 4));
+    this.staggerFractureHalo.name = 'staggerFractureHalo';
+    this.staggerFractureHalo.position.set(0, 0.70, 0.68);
+    this.staggerFractureHalo.rotation.x = -0.88;
+    this.staggerFractureHalo.visible = false;
+    this.staggerFractureHalo.add(
+      new THREE.Mesh(staggerDarkRingGeo, staggerDarkMat),
+      new THREE.Mesh(staggerRuneRingGeo, this.staggerGoldMat),
+      this.staggerFractureShards,
+    );
+    for (let i = 0; i < 8; i++) {
+      const ang = (i / 8) * Math.PI * 2;
+      const shard = new THREE.Mesh(staggerShardGeo, this.staggerGoldMat);
+      shard.position.set(Math.cos(ang) * 0.94, Math.sin(ang) * 0.94, (i % 2 === 0 ? 0.03 : -0.03));
+      shard.rotation.z = ang - Math.PI * 0.5;
+      shard.scale.set(1, i % 2 === 0 ? 1.12 : 0.84, 0.72);
+      this.staggerFractureShards.add(shard);
+    }
+    this.skel.chest.add(this.staggerFractureHalo);
+
+    // Dark charred obsidian-ember core + blazing molten solar-gold HDR rim ribbon (strictly <= 1.8)
     this.weaponTrail = new WeaponTrailRibbon(
       scene,
       [0.06, 0.015, 0.008],
-      [2.05, 0.78, 0.14],
+      [1.68, 0.72, 0.14],
       24,
       0.26,
     );
@@ -908,13 +951,28 @@ export class SolarView {
     return this._atkState;
   }
 
+  get stagger(): number {
+    return this._stagger;
+  }
+
+  setStagger(amount: number): void {
+    this._stagger = clamp(amount, 0, 1);
+    if (this._stagger <= 0 && this._atkState !== 6) {
+      this.staggerBlend = 0;
+      this.staggerFractureHalo.visible = false;
+    }
+  }
+
   hide(): void {
     this._active = false;
     this._mobId = -1;
     this._atkState = 0;
+    this._stagger = 0;
+    this.staggerBlend = 0;
     this.atkTimer = 0;
     this.moveSpeed = 0;
     this.coronaSpin = 0;
+    this.staggerFractureHalo.visible = false;
     this.group.visible = false;
     this.weaponTrail.clear();
   }
@@ -930,6 +988,7 @@ export class SolarView {
     yaw: number,
     hp: number,
     maxHp: number,
+    stagger?: number,
   ): void {
     if (this.disposed) return;
 
@@ -947,6 +1006,10 @@ export class SolarView {
     if (!active) {
       this.hide();
       return;
+    }
+
+    if (stagger !== undefined) {
+      this._stagger = clamp(stagger, 0, 1);
     }
 
     if (atkState !== this._atkState) {
@@ -1042,7 +1105,16 @@ export class SolarView {
   update(
     dt: number,
     time: number,
-    follow?: { x: number; y: number; z: number; yaw: number } | null,
+    follow?: {
+      x?: number;
+      y?: number;
+      z?: number;
+      yaw?: number;
+      stagger?: number;
+      staggered?: boolean;
+      stun?: number;
+      postureBroken?: boolean;
+    } | null,
   ): void {
     if (this.disposed || !this._active) {
       if (this.group.visible) this.group.visible = false;
@@ -1053,10 +1125,20 @@ export class SolarView {
     const step = Math.max(0, Math.min(0.1, dt));
     this.atkTimer += step;
 
-    const tx = follow ? follow.x : this.syncedX;
-    const ty = follow ? follow.y : this.syncedY;
-    const tz = follow ? follow.z : this.syncedZ;
-    const tyaw = follow ? follow.yaw : this.syncedYaw;
+    const tx = typeof follow?.x === 'number' ? follow.x : this.syncedX;
+    const ty = typeof follow?.y === 'number' ? follow.y : this.syncedY;
+    const tz = typeof follow?.z === 'number' ? follow.z : this.syncedZ;
+    const tyaw = typeof follow?.yaw === 'number' ? follow.yaw : this.syncedYaw;
+
+    // Stagger-break / posture-broken state resolution
+    let rawStagger = this._stagger;
+    if (this._atkState === 6) rawStagger = 1;
+    if (follow) {
+      if (typeof follow.stagger === 'number') rawStagger = Math.max(rawStagger, clamp(follow.stagger, 0, 1));
+      if (typeof follow.stun === 'number') rawStagger = Math.max(rawStagger, clamp(follow.stun, 0, 1));
+      if (follow.staggered || follow.postureBroken) rawStagger = 1;
+    }
+    this.staggerBlend = lerp(this.staggerBlend, rawStagger, step > 0 ? 1 - Math.exp(-14 * step) : 1);
 
     const posAlpha = step > 0 ? 1 - Math.exp(-15 * step) : 1;
     const yawAlpha = step > 0 ? 1 - Math.exp(-13 * step) : 1;
@@ -1082,7 +1164,7 @@ export class SolarView {
     const p2 = this.phase2Blend;
     const lowHpRage = clamp(1 - this._hp / this._maxHp, 0, 1);
 
-    const pose = this.buildIdlePose(time, speedK, p2);
+    let pose = this.buildIdlePose(time, speedK, p2);
     let stiffness = 17;
     let energyBoost = 1.0 + p2 * 0.38 + lowHpRage * 0.15;
     let chainSpeed = 1.35 + p2 * 2.2;
@@ -1091,7 +1173,60 @@ export class SolarView {
     let glintScale = 1.0;
     let trailEmitting = false;
 
-    switch (this._atkState) {
+    if (rawStagger > 0.05 || this._atkState === 6) {
+      // Articulated Stagger-Break / Posture-Broken Kneel Pose with high-frequency micro-tremor
+      const tremor = Math.sin(time * 34) * 0.045 + Math.sin(time * 53) * 0.03;
+      const lateralTremor = Math.cos(time * 43) * 0.032;
+      pose = createNeutralPose();
+      pose.rigY = 0;
+      pose.rigRx = 0.08;
+      pose.pelvisDrop = -0.62;
+      pose.pelvisRx = 0.24;
+      pose.pelvisRy = -0.08;
+      pose.spineRx = 0.36 + tremor;
+      pose.spineRz = lateralTremor;
+      pose.chestRx = 0.44 + tremor * 0.85;
+      pose.chestRy = -0.06;
+      pose.chestRz = -lateralTremor * 0.8;
+      pose.headRx = 0.48 + tremor * 1.15;
+      pose.headRy = lateralTremor * 1.4;
+
+      // Deeply bent asymmetric kneel legs
+      pose.hipLRx = -0.96;
+      pose.hipLRy = 0.16;
+      pose.hipLRz = 0.16;
+      pose.kneeLRx = 1.24;
+      pose.ankleLRx = -0.28;
+
+      pose.hipRRx = 0.32;
+      pose.hipRRy = -0.16;
+      pose.hipRRz = -0.14;
+      pose.kneeRRx = 1.42;
+      pose.ankleRRx = 0.56;
+
+      // Drooping warhammer & off-hand gauntlet with bent elbows
+      pose.shRRx = 0.44 + tremor * 0.9;
+      pose.shRRy = -0.14;
+      pose.shRRz = -0.24;
+      pose.elRRx = -0.62;
+      pose.wrRRx = 0.28;
+      pose.weaponRx = 1.32;
+      pose.weaponRz = -0.16;
+
+      pose.shLRx = 0.52 - tremor * 0.9;
+      pose.shLRy = 0.14;
+      pose.shLRz = 0.28;
+      pose.elLRx = -0.68;
+      pose.wrLRy = -0.14;
+
+      pose.capeLift = 0.10;
+      pose.capeWaveAmp = 0.035;
+      chainSpeed = 0.4;
+      chainScale = 0.92;
+      showGlint = false;
+      trailEmitting = false;
+      stiffness = 24;
+    } else switch (this._atkState) {
       case 1: {
         // 1 = Molten Cleave Haymaker: 60°+ hip/spine/chest coil -> earth-shaking horizontal warhammer swing!
         const c = strikeSnapCurve(this.atkTimer / 0.90, 0.54, 0.80, 0.16);
@@ -1308,58 +1443,152 @@ export class SolarView {
         break;
       }
       case 4: {
-        // 4 = Phase-2 Shattered Sun Ascension: dramatic roaring titan ascension (NEVER a T-pose!)
+        // 4 = Cinematic 3-Phase Phase-2 Shattered Sun Awakening Roar (Anticipation -> Skyward Roar -> Weighted Drop)
         const swell = Math.sin(time * 3.0);
-        stiffness = 14;
+        pose = createNeutralPose();
+        if (this.atkTimer < 0.24) {
+          // Phase A (0.00..0.24s): Coiled Anticipation Crouch
+          const uA = easeInOutCubic(clamp(this.atkTimer / 0.24, 0, 1));
+          pose.rigY = 0;
+          pose.rigRx = lerp(0.06, 0.16, uA);
+          pose.pelvisDrop = lerp(-0.10, -0.54, uA);
+          pose.pelvisRx = lerp(0.06, 0.24, uA);
+          pose.pelvisRy = lerp(-0.10, -0.06, uA);
+          pose.spineRx = lerp(0.10, 0.28, uA);
+          pose.chestRx = lerp(0.12, 0.36, uA);
+          pose.headRx = lerp(-0.12, 0.22, uA);
 
-        pose.rigY = 1.34 + swell * 0.14;
-        pose.rigRx = -0.10;
-        pose.pelvisDrop = 0.04;
-        pose.pelvisRx = -0.06;
-        pose.pelvisRy = -0.12;
-        pose.spineRx = -0.18;
-        pose.chestRx = -0.24 + swell * 0.04;
-        pose.chestRy = 0.18;
+          pose.hipLRx = lerp(-0.26, -0.78, uA);
+          pose.hipLRz = 0.18;
+          pose.kneeLRx = lerp(0.36, 1.12, uA);
+          pose.ankleLRx = lerp(-0.12, -0.34, uA);
 
-        // Head thrown back roaring at the shattered sun
-        pose.headRx = -0.46 - swell * 0.05;
-        pose.headRy = -0.06;
-        pose.headRz = Math.sin(time * 3.8) * 0.08;
+          pose.hipRRx = lerp(-0.10, -0.64, uA);
+          pose.hipRRz = -0.18;
+          pose.kneeRRx = lerp(0.34, 1.12, uA);
+          pose.ankleRRx = lerp(-0.22, -0.38, uA);
 
-        // Iconic hovering titan asymmetric tucked knees
-        pose.hipLRx = -0.58 + Math.sin(time * 2.4) * 0.06;
-        pose.hipLRz = 0.18;
-        pose.kneeLRx = 1.18 + Math.sin(time * 2.4) * 0.06;
-        pose.ankleLRx = 0.24;
+          // Pull warhammer & gauntlet tightly inward
+          pose.shRRx = lerp(-0.22, -0.74, uA);
+          pose.shRRy = lerp(-0.18, 0.36, uA);
+          pose.shRRz = lerp(-0.26, 0.28, uA);
+          pose.elRRx = lerp(-0.68, -1.22, uA);
+          pose.weaponRx = lerp(0.78, 0.44, uA);
+          pose.weaponRz = -0.18;
 
-        pose.hipRRx = 0.22 - Math.sin(time * 2.4) * 0.06;
-        pose.hipRRz = -0.14;
-        pose.kneeRRx = 0.48 - Math.sin(time * 2.4) * 0.05;
-        pose.ankleRRx = 0.28;
+          pose.shLRx = lerp(-0.32, -0.82, uA);
+          pose.shLRy = lerp(0.16, -0.34, uA);
+          pose.shLRz = lerp(0.28, -0.24, uA);
+          pose.elLRx = lerp(-0.78, -1.24, uA);
 
-        // Warhammer hoisted powerfully at an heroic diagonal overhead; left gauntlet clawing skyward
-        pose.shRRx = -2.68 + swell * 0.05;
-        pose.shRRy = -0.22;
-        pose.shRRz = -0.36;
-        pose.elRRx = -0.46;
-        pose.wrRRz = -0.22;
-        pose.weaponRx = 0.22;
-        pose.weaponRz = -0.32;
+          pose.capeLift = lerp(0.24, 0.10, uA);
+          pose.capeWaveAmp = 0.06;
+          energyBoost = 1.45 + uA * 0.35;
+          chainSpeed = 3.2 + uA * 2.2;
+          chainScale = lerp(1.0, 0.90, uA);
+          showGlint = true;
+          glintScale = 0.90 + uA * 0.45;
+          stiffness = 26;
+        } else if (this.atkTimer <= 1.35) {
+          // Phase B (0.24..1.35s): Explosive Chest-Flared Skyward Roar with Overshoot
+          const surge = easeOutBack(clamp((this.atkTimer - 0.24) / 0.34, 0, 1), 1.9);
+          const surgeC = clamp(surge, 0, 1);
+          const roarVib = Math.sin(time * 42) * 0.045 * smoothstep(0.26, 0.44, this.atkTimer);
+          pose.rigY = lerp(0.0, 1.54, surge) + swell * 0.09 * surgeC;
+          pose.rigRx = lerp(0.16, -0.14, surgeC);
+          pose.pelvisDrop = lerp(-0.54, 0.04, surgeC);
+          pose.pelvisRx = lerp(0.24, -0.12, surgeC);
+          pose.pelvisRy = -0.12 * surgeC;
+          pose.spineRx = lerp(0.28, -0.26, surge);
+          pose.chestRx = lerp(0.36, -0.40, surge) + roarVib * 0.55;
+          pose.chestRy = 0.16 * surgeC;
 
-        pose.shLRx = -1.68 - swell * 0.06;
-        pose.shLRy = 0.24;
-        pose.shLRz = 0.72;
-        pose.elLRx = -0.94;
-        pose.wrLRy = -0.30;
+          // Head thrown back roaring skyward with subtle roar vibration
+          pose.headRx = lerp(0.22, -0.54, surge) + roarVib;
+          pose.headRy = -0.06 * surgeC + Math.sin(time * 31) * 0.03;
+          pose.headRz = Math.sin(time * 3.8) * 0.07 * surgeC;
 
-        pose.capeLift = 1.04;
-        pose.capeWaveAmp = 0.22;
+          // Iconic hovering titan asymmetric tucked left knee (> 1.0) & trailing right leg
+          pose.hipLRx = lerp(-0.78, -0.68, surgeC) + Math.sin(time * 2.4) * 0.05;
+          pose.hipLRz = 0.18;
+          pose.kneeLRx = lerp(1.12, 1.36, surgeC);
+          pose.ankleLRx = lerp(-0.34, 0.28, surgeC);
 
-        energyBoost = 2.2;
-        chainSpeed = 6.4;
-        chainScale = 1.52 + Math.sin(time * 7.0) * 0.12;
-        showGlint = true;
-        glintScale = 1.48 + Math.sin(time * 14) * 0.28;
+          pose.hipRRx = lerp(-0.64, 0.24, surgeC) - Math.sin(time * 2.4) * 0.05;
+          pose.hipRRz = -0.14;
+          pose.kneeRRx = lerp(1.12, 0.30, surgeC);
+          pose.ankleRRx = lerp(-0.38, 0.30, surgeC);
+
+          // Warhammer hoisted skyward & gauntlet clawed wide with athletic bent elbows (<= -0.50, zero T-pose)
+          pose.shRRx = lerp(-0.74, -2.54, surgeC) + swell * 0.05;
+          pose.shRRy = lerp(0.36, -0.22, surgeC);
+          pose.shRRz = lerp(0.28, -0.52, surgeC);
+          pose.elRRx = lerp(-1.22, -0.58, surgeC);
+          pose.wrRRz = -0.22;
+          pose.weaponRx = lerp(0.44, 0.24, surgeC);
+          pose.weaponRz = -0.30;
+
+          pose.shLRx = lerp(-0.82, -1.68, surgeC) - swell * 0.05;
+          pose.shLRy = lerp(-0.34, 0.26, surgeC);
+          pose.shLRz = lerp(-0.24, 0.78, surgeC);
+          pose.elLRx = lerp(-1.24, -0.88, surgeC);
+          pose.wrLRy = -0.30;
+
+          pose.capeLift = lerp(0.10, 1.12, surgeC);
+          pose.capeWaveAmp = 0.22;
+          energyBoost = 2.05;
+          chainSpeed = 6.4;
+          chainScale = 1.50 + Math.sin(time * 7.0) * 0.10;
+          showGlint = true;
+          glintScale = 1.42 + Math.sin(time * 14) * 0.24;
+          stiffness = 22;
+        } else {
+          // Phase C (> 1.35s): Weighted Drop into Phase-2 Combat Stance
+          const settleU = smoothstep(1.35, 1.90, this.atkTimer);
+          pose.rigY = lerp(1.54, 0.42, settleU) + swell * 0.06;
+          pose.rigRx = lerp(-0.14, 0.06, settleU);
+          pose.pelvisDrop = lerp(0.04, -0.18, settleU);
+          pose.pelvisRx = lerp(-0.12, 0.08, settleU);
+          pose.pelvisRy = lerp(-0.12, -0.14, settleU);
+          pose.spineRx = lerp(-0.26, 0.10, settleU);
+          pose.chestRx = lerp(-0.40, 0.12, settleU);
+          pose.chestRy = lerp(0.16, -0.14, settleU);
+          pose.headRx = lerp(-0.54, -0.16, settleU);
+          pose.headRy = lerp(-0.06, 0.22, settleU);
+
+          pose.hipLRx = lerp(-0.68, -0.34, settleU);
+          pose.hipLRz = 0.16;
+          pose.kneeLRx = lerp(1.36, 0.52, settleU);
+          pose.ankleLRx = lerp(0.28, -0.14, settleU);
+
+          pose.hipRRx = lerp(0.24, -0.06, settleU);
+          pose.hipRRz = -0.16;
+          pose.kneeRRx = lerp(0.30, 0.44, settleU);
+          pose.ankleRRx = lerp(0.30, -0.22, settleU);
+
+          pose.shRRx = lerp(-2.54, -0.46, settleU);
+          pose.shRRy = -0.20;
+          pose.shRRz = lerp(-0.52, -0.30, settleU);
+          pose.elRRx = lerp(-0.58, -0.74, settleU);
+          pose.wrRRz = -0.16;
+          pose.weaponRx = lerp(0.24, 0.82, settleU);
+          pose.weaponRz = -0.24;
+
+          pose.shLRx = lerp(-1.68, -0.48, settleU);
+          pose.shLRy = 0.20;
+          pose.shLRz = lerp(0.78, 0.36, settleU);
+          pose.elLRx = lerp(-0.88, -0.82, settleU);
+          pose.wrLRy = -0.24;
+
+          pose.capeLift = lerp(1.12, 0.48, settleU);
+          pose.capeWaveAmp = lerp(0.22, 0.12, settleU);
+          energyBoost = lerp(2.05, 1.60, settleU);
+          chainSpeed = lerp(6.4, 3.8, settleU);
+          chainScale = lerp(1.50, 1.26, settleU) + Math.sin(time * 5.0) * 0.06;
+          showGlint = settleU < 0.72;
+          glintScale = lerp(1.36, 0.86, settleU);
+          stiffness = 18;
+        }
         break;
       }
       case 5: {
@@ -1441,11 +1670,24 @@ export class SolarView {
     // Apply full multi-joint pose + secondary physics (pauldron lift, tasset flare, velocity-whipped 3-seg cape)
     applyBossPose(this.skel, pose, step, time, this.curYaw, this.moveSpeed, stiffness);
 
-    // Update world matrices & live WeaponTrailRibbon
+    // Stagger vulnerability golden fracture halo animation
+    if (this.staggerBlend > 0.02) {
+      this.staggerFractureHalo.visible = true;
+      const sPulse = 1 + Math.sin(time * 10.5) * 0.065;
+      this.staggerFractureHalo.scale.setScalar(lerp(0.62, 1.12, this.staggerBlend) * sPulse);
+      this.staggerFractureHalo.rotation.x = -0.88;
+      this.staggerFractureShards.rotation.z -= step * 3.35;
+      const gPulse = 0.94 + Math.sin(time * 14) * 0.08;
+      setClampedRGB(this.staggerGoldMat.color, 1.76 * gPulse, 1.36 * gPulse, 0.28 * gPulse, 1.8);
+    } else {
+      this.staggerFractureHalo.visible = false;
+    }
+
+    // Update world matrices & live WeaponTrailRibbon (strictly <= 1.8)
     this.group.updateMatrixWorld(true);
     this.weaponTrail.setColors(
       [lerp(0.06, 0.10, p2), lerp(0.015, 0.024, p2), 0.008],
-      [lerp(2.05, 2.20, p2), lerp(0.78, 1.36, p2), lerp(0.14, 0.30, p2)],
+      [lerp(1.68, 1.78, p2), lerp(0.72, 1.24, p2), lerp(0.14, 0.28, p2)],
     );
     this.weaponTrail.update(step, time, this.trailBase, this.trailTip, trailEmitting);
 
@@ -1461,52 +1703,52 @@ export class SolarView {
     // Warhammer crucible core ring spin
     this.hammerCoreRing.rotation.x += step * (3.4 + p2 * 4.0);
 
-    // Phase-1 forge amber -> Phase-2 rich molten solar gold (strictly clamped <= 2.2, zero white-out)
-    const boostK = 0.88 + clamp(energyBoost - 1.0, 0, 1.4) * 0.18;
-    const furnacePulse = 0.92 + Math.sin(time * (4.0 + p2 * 3.6)) * 0.10 + p2 * 0.14;
+    // Phase-1 forge amber -> Phase-2 rich molten solar gold (strictly clamped <= 1.8, zero white-out)
+    const boostK = 0.96 + clamp(energyBoost - 1.0, 0, 1.4) * 0.12;
+    const furnacePulse = 0.96 + Math.sin(time * (4.0 + p2 * 3.6)) * 0.06 + p2 * 0.08;
     setClampedRGB(
       this.furnaceCoreMat.color,
-      lerp(1.72, 2.04, p2) * furnacePulse,
-      lerp(0.66, 0.98, p2) * furnacePulse,
-      lerp(0.10, 0.18, p2) * furnacePulse,
-      2.2,
+      lerp(1.58, 1.78, p2) * furnacePulse,
+      lerp(0.68, 1.02, p2) * furnacePulse,
+      lerp(0.10, 0.22, p2) * furnacePulse,
+      1.8,
     );
     setClampedRGB(
       this.magmaSeamMat.color,
-      lerp(1.54, 1.94, p2) * boostK,
-      lerp(0.48, 0.74, p2) * boostK,
-      lerp(0.07, 0.14, p2) * boostK,
-      2.1,
+      lerp(1.48, 1.76, p2) * boostK,
+      lerp(0.52, 0.86, p2) * boostK,
+      lerp(0.08, 0.18, p2) * boostK,
+      1.8,
     );
     setClampedRGB(
       this.chainGlowMat.color,
-      lerp(1.60, 1.98, p2) * boostK,
-      lerp(0.58, 0.86, p2) * boostK,
-      lerp(0.09, 0.16, p2) * boostK,
-      2.1,
+      lerp(1.52, 1.78, p2) * boostK,
+      lerp(0.60, 0.94, p2) * boostK,
+      lerp(0.10, 0.20, p2) * boostK,
+      1.8,
     );
     setClampedRGB(
       this.hammerMagmaMat.color,
-      lerp(1.72, 2.08, p2) * boostK,
-      lerp(0.58, 0.90, p2) * boostK,
-      lerp(0.08, 0.18, p2) * boostK,
-      2.2,
+      lerp(1.58, 1.78, p2) * boostK,
+      lerp(0.60, 0.96, p2) * boostK,
+      lerp(0.09, 0.22, p2) * boostK,
+      1.8,
     );
     setClampedRGB(
       this.hammerCoreMat.color,
-      lerp(1.82, 2.14, p2) * boostK,
-      lerp(1.14, 1.48, p2) * boostK,
-      lerp(0.26, 0.42, p2) * boostK,
-      2.2,
+      lerp(1.64, 1.78, p2) * boostK,
+      lerp(1.06, 1.28, p2) * boostK,
+      lerp(0.24, 0.30, p2) * boostK,
+      1.8,
     );
 
-    const visorPulse = 0.94 + p2 * 0.12 + (showGlint ? 0.08 : 0);
+    const visorPulse = 0.96 + p2 * 0.08 + (showGlint ? 0.06 : 0);
     setClampedRGB(
       this.visorMat.color,
-      lerp(1.84, 2.10, p2) * visorPulse,
-      lerp(1.38, 1.64, p2) * visorPulse,
-      lerp(0.42, 0.58, p2) * visorPulse,
-      2.2,
+      lerp(1.66, 1.78, p2) * visorPulse,
+      lerp(1.18, 1.32, p2) * visorPulse,
+      lerp(0.32, 0.36, p2) * visorPulse,
+      1.8,
     );
 
     // 4-point HDR solar flare glint
@@ -1514,7 +1756,7 @@ export class SolarView {
     if (showGlint) {
       this.hammerGlint.scale.setScalar(glintScale);
       this.hammerGlint.rotation.z = time * 2.6;
-      this.glintMat.opacity = 0.96;
+      this.glintMat.opacity = 0.88;
     } else {
       this.glintMat.opacity = 0;
     }
