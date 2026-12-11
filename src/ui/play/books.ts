@@ -62,6 +62,8 @@ import type { ZenithSpreadView } from '../kit/screens/books/zenith';
 import type { DominionSpreadView } from '../kit/screens/books/dominion';
 import type { FirmamentSpreadView } from '../kit/screens/books/firmament';
 import type { BastionSpreadView } from '../kit/screens/books/bastion';
+import type { WellspringSpreadView } from '../kit/screens/books/wellspring';
+import type { ChronicleSpreadView } from '../kit/screens/books/chronicle';
 import { MILESTONE_LIST_VISIBLE } from '../kit/screens/books/milestones';
 import { TOWN_LIST_VISIBLE } from '../kit/screens/books/town';
 import { BESTIARY_DROPS_VISIBLE, BESTIARY_LIST_VISIBLE } from '../kit/screens/books/bestiary';
@@ -274,6 +276,26 @@ import {
   setGateFilter,
   setRiftElementFilter,
 } from '../models/gatesRiftsGuide';
+import {
+  getFountainsBurstsRev,
+  getFountainsBurstsState,
+  parryBurstsModel,
+  sanctuaryFountainsModel,
+  selectParryBurst,
+  selectSanctuaryFountain,
+  setBurstElementFilter,
+  setFountainFilter,
+} from '../models/fountainsBurstsGuide';
+import {
+  astralChainsModel,
+  clockTowersModel,
+  getTowersChainsRev,
+  getTowersChainsState,
+  selectAstralChain,
+  selectClockTower,
+  setChainElementFilter,
+  setTowerFilter,
+} from '../models/towersChainsGuide';
 import { TREE_ICON } from './skills';
 import { tonesOf } from './pack';
 import { sitsAgreed } from './shop';
@@ -1684,6 +1706,8 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
       dominionTab: tx('ui.books:dm_tab'),
       firmamentTab: tx('ui.books:fm_tab'),
       bastionTab: tx('ui.books:bs_tab'),
+      wellspringTab: tx('ui.books:ws_tab'),
+      chronicleTab: tx('ui.books:ch_tab'),
       groupLabels: {
         all: tx('ui.books:atl_g.all'),
         overworld: tx('ui.books:atl_g.overworld'),
@@ -1768,6 +1792,14 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
     },
     onBastionMode: () => {
       kept.standingMode = 'bastion';
+      bump();
+    },
+    onWellspringMode: () => {
+      kept.standingMode = 'wellspring';
+      bump();
+    },
+    onChronicleMode: () => {
+      kept.standingMode = 'chronicle';
       bump();
     },
     onGroup: (grp) => {
@@ -3567,6 +3599,236 @@ function buildBastionView(g: PlayGame, bump: () => void): BastionSpreadView {
   };
 }
 
+function buildWellspringView(g: PlayGame, bump: () => void): WellspringSpreadView {
+  const st = getFountainsBurstsState();
+  const filter = st.fountainFilter;
+  const fm = sanctuaryFountainsModel({
+    flags: g.flags,
+    dim: g.dim,
+    filter,
+    selectedFountainId: st.selectedFountainId,
+    onFilter: (f) => {
+      setFountainFilter(f);
+      bump();
+    },
+    onSelectFountain: (id) => {
+      selectSanctuaryFountain(id);
+      bump();
+    },
+  });
+  const pm = parryBurstsModel({
+    flags: g.flags,
+    elementFilter: st.burstFilter,
+    selectedBurstId: st.selectedBurstId,
+    onElementFilter: (el) => {
+      setBurstElementFilter(el);
+      bump();
+    },
+    onSelectBurst: (id) => {
+      selectParryBurst(id);
+      bump();
+    },
+  });
+
+  return {
+    fountainFilter: fm.filter,
+    fountains: fm.entries.map((fn) => ({
+      id: fn.id,
+      name: fn.name,
+      courtLabel: fn.courtLabel,
+      mistRadiusM: fn.mistRadiusM,
+      mistText: fn.mistText,
+      basinSummary: fn.basinSummary,
+      flowing: fn.flowing,
+      statusLabel: fn.statusLabel,
+      selected: fn.selected,
+      actionLabel: fn.actionLabel,
+      accent: fn.accent,
+    })),
+    fountainShortTally: fm.shortTally,
+    fountainTally: fm.tallyText,
+    selectedFountainId: fm.selectedFountainId,
+    burstFilter: pm.elementFilter,
+    bursts: pm.entries.map((pb) => ({
+      id: pb.id,
+      element: pb.element,
+      name: pb.name,
+      shockRadiusM: pb.shockRadiusM,
+      shockText: pb.shockText,
+      deflectTag: pb.deflectTag,
+      waveSummary: pb.waveSummary,
+      counterSummary: pb.counterSummary,
+      mastered: pb.mastered,
+      selected: pb.selected,
+      accent: pb.accent,
+    })),
+    burstTally: pm.tallyText,
+    selectedBurstId: pm.selectedBurstId,
+    words: {
+      atlasTab: tx('ui.books:atl_tab'),
+      firmamentTab: tx('ui.books:fm_tab'),
+      bastionTab: tx('ui.books:bs_tab'),
+      wellspringTab: tx('ui.books:ws_tab'),
+      leftTitle: tx('ui.books:ws_left_title'),
+      rightTitle: tx('ui.books:ws_right_title'),
+      fountainFilters: {
+        all: tx('ui.books:ws_ff_all'),
+        flowing: tx('ui.books:ws_ff_flowing'),
+        dry: tx('ui.books:ws_ff_dry'),
+      },
+      burstFilters: {
+        all: tx('ui.books:ws_bf_all'),
+        solar: tx('ui.books:ws_bf_solar'),
+        frost: tx('ui.books:ws_bf_frost'),
+        storm: tx('ui.books:ws_bf_storm'),
+        void: tx('ui.books:ws_bf_void'),
+      },
+      emptyFountain: tx('ui.books:ws_fn_empty'),
+      emptyBurst: tx('ui.books:ws_pb_empty'),
+    },
+    onAtlasMode: () => {
+      kept.standingMode = 'atlas';
+      bump();
+    },
+    onFirmamentMode: () => {
+      kept.standingMode = 'firmament';
+      bump();
+    },
+    onBastionMode: () => {
+      kept.standingMode = 'bastion';
+      bump();
+    },
+    onFountainFilter: (f) => {
+      fm.onFilter(f);
+    },
+    onSelectFountain: (id) => {
+      fm.onSelectFountain(id);
+    },
+    onBurstFilter: (el) => {
+      pm.onElementFilter(el);
+    },
+    onSelectBurst: (id) => {
+      pm.onSelectBurst(id);
+    },
+  };
+}
+
+function buildChronicleView(g: PlayGame, bump: () => void): ChronicleSpreadView {
+  const st = getTowersChainsState();
+  const filter = st.towerFilter;
+  const tm = clockTowersModel({
+    flags: g.flags,
+    dim: g.dim,
+    filter,
+    selectedTowerId: st.selectedTowerId,
+    onFilter: (f) => {
+      setTowerFilter(f);
+      bump();
+    },
+    onSelectTower: (id) => {
+      selectClockTower(id);
+      bump();
+    },
+  });
+  const cm = astralChainsModel({
+    flags: g.flags,
+    elementFilter: st.chainFilter,
+    selectedChainId: st.selectedChainId,
+    onElementFilter: (el) => {
+      setChainElementFilter(el);
+      bump();
+    },
+    onSelectChain: (id) => {
+      selectAstralChain(id);
+      bump();
+    },
+  });
+
+  return {
+    towerFilter: tm.filter,
+    towers: tm.entries.map((tw) => ({
+      id: tw.id,
+      name: tw.name,
+      plazaLabel: tw.plazaLabel,
+      chimeRadiusM: tw.chimeRadiusM,
+      chimeText: tw.chimeText,
+      craftSummary: tw.craftSummary,
+      chiming: tw.chiming,
+      statusLabel: tw.statusLabel,
+      selected: tw.selected,
+      actionLabel: tw.actionLabel,
+      accent: tw.accent,
+    })),
+    towerShortTally: tm.shortTally,
+    towerTally: tm.tallyText,
+    selectedTowerId: tm.selectedTowerId,
+    chainFilter: cm.elementFilter,
+    chains: cm.entries.map((cn) => ({
+      id: cn.id,
+      element: cn.element,
+      name: cn.name,
+      reachM: cn.reachM,
+      reachText: cn.reachText,
+      lockSec: cn.lockSec,
+      lockText: cn.lockText,
+      bindTag: cn.bindTag,
+      linkSummary: cn.linkSummary,
+      sealSummary: cn.sealSummary,
+      mastered: cn.mastered,
+      selected: cn.selected,
+      accent: cn.accent,
+    })),
+    chainTally: cm.tallyText,
+    selectedChainId: cm.selectedChainId,
+    words: {
+      atlasTab: tx('ui.books:atl_tab'),
+      bastionTab: tx('ui.books:bs_tab'),
+      wellspringTab: tx('ui.books:ws_tab'),
+      chronicleTab: tx('ui.books:ch_tab'),
+      leftTitle: tx('ui.books:ch_left_title'),
+      rightTitle: tx('ui.books:ch_right_title'),
+      towerFilters: {
+        all: tx('ui.books:ch_tf_all'),
+        chiming: tx('ui.books:ch_tf_chiming'),
+        stilled: tx('ui.books:ch_tf_stilled'),
+      },
+      chainFilters: {
+        all: tx('ui.books:ch_cf_all'),
+        solar: tx('ui.books:ch_cf_solar'),
+        frost: tx('ui.books:ch_cf_frost'),
+        storm: tx('ui.books:ch_cf_storm'),
+        void: tx('ui.books:ch_cf_void'),
+      },
+      emptyTower: tx('ui.books:ch_tw_empty'),
+      emptyChain: tx('ui.books:ch_cn_empty'),
+    },
+    onAtlasMode: () => {
+      kept.standingMode = 'atlas';
+      bump();
+    },
+    onBastionMode: () => {
+      kept.standingMode = 'bastion';
+      bump();
+    },
+    onWellspringMode: () => {
+      kept.standingMode = 'wellspring';
+      bump();
+    },
+    onTowerFilter: (f) => {
+      tm.onFilter(f);
+    },
+    onSelectTower: (id) => {
+      tm.onSelectTower(id);
+    },
+    onChainFilter: (el) => {
+      cm.onElementFilter(el);
+    },
+    onSelectChain: (id) => {
+      cm.onSelectChain(id);
+    },
+  };
+}
+
 /** Where the journal was shut, kept between openings as the book is one book. */
 const kept = {
   section: 'guide' as JournalSection, chapter: -1, step: -1,
@@ -3636,6 +3898,8 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
   const dominion = buildDominionView(g, bump);
   const firmament = buildFirmamentView(g, bump);
   const bastion = buildBastionView(g, bump);
+  const wellspring = buildWellspringView(g, bump);
+  const chronicle = buildChronicleView(g, bump);
   const loadout = buildLoadoutView(g, bump);
   const buildPresets = buildPresetsSpreadView(g, bump);
   const forgePlanner = buildForgePlannerView(g, bump);
@@ -3753,6 +4017,8 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
     dominion,
     firmament,
     bastion,
+    wellspring,
+    chronicle,
     crew, member: kept.member,
     crewMode: kept.crewMode,
     onCrewMode: (mode) => { kept.crewMode = mode; bump(); },
@@ -3802,7 +4068,7 @@ export function journalWindow(g: PlayGame): PlayWindow {
     build: (ui: Ui): Node => journalScreen(journalView(g, () => { local++; ui.invalidate(); }), ui),
     // distances are read to 4 m, so a walk with the book open redraws it now and then and not every frame
     closed: sendClosed((op) => g.invc.send(op), true),
-    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${getBuildPresetsRev()}|${getForgePlannerRev()}|${getCrucibleBriefingRev()}|${getShrinePortalGuideRev()}|${getMarketReliquaryRev()}|${getInfusionEchoRev()}|${getRuinsHazardsRev()}|${getChestsWardsRev()}|${getCampArtsRev()}|${getWorkshopsTethersRev()}|${getTrophiesArsenalRev()}|${getBeaconsDomainsRev()}|${getDocksWavesRev()}|${getCitadelSummonsRev()}|${getBridgesSigilsRev()}|${getObservatoriesMeteorsRev()}|${getGatesRiftsRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
+    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${getBuildPresetsRev()}|${getForgePlannerRev()}|${getCrucibleBriefingRev()}|${getShrinePortalGuideRev()}|${getMarketReliquaryRev()}|${getInfusionEchoRev()}|${getRuinsHazardsRev()}|${getChestsWardsRev()}|${getCampArtsRev()}|${getWorkshopsTethersRev()}|${getTrophiesArsenalRev()}|${getBeaconsDomainsRev()}|${getDocksWavesRev()}|${getCitadelSummonsRev()}|${getBridgesSigilsRev()}|${getObservatoriesMeteorsRev()}|${getGatesRiftsRev()}|${getFountainsBurstsRev()}|${getTowersChainsRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
   };
 }
 
