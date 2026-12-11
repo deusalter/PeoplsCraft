@@ -998,6 +998,18 @@ const UI_BOOKS = {
   'ex_tr_n.swinging_pendulum_arch': [], 'ex_tr_n.ember_brazier_jet': [], 'ex_tr_n.frost_spike_portcullis': [], 'ex_tr_n.eclipse_prism_turret': [],
   'ex_tr_c.swinging_pendulum_arch': [], 'ex_tr_c.ember_brazier_jet': [], 'ex_tr_c.frost_spike_portcullis': [], 'ex_tr_c.eclipse_prism_turret': [],
   'ex_tr_w.swinging_pendulum_arch': [], 'ex_tr_w.ember_brazier_jet': [], 'ex_tr_w.frost_spike_portcullis': [], 'ex_tr_w.eclipse_prism_turret': [],
+  vt_tab: [], vt_left_title: [], vt_right_title: [],
+  vt_track: [], vt_tracked: [], vt_pin: [], vt_pinned: [],
+  vt_tier: ['{n}'], vt_cache_prog: ['{open}', '{tot}'],
+  vt_caches_tally: ['{open}', '{tot}'], vt_wards_tally: ['{n}'],
+  vt_break: ['{el}'], vt_pin_none: [], vt_pin_head: ['{name}', '{el}'],
+  'vt_ch_n.oak_wayfarer_chest': [], 'vt_ch_n.gilt_crucible_coffer': [], 'vt_ch_n.frost_vault_strongbox': [], 'vt_ch_n.nightlord_eclipse_casket': [],
+  'vt_ch_l.oak_wayfarer_chest': [], 'vt_ch_l.gilt_crucible_coffer': [], 'vt_ch_l.frost_vault_strongbox': [], 'vt_ch_l.nightlord_eclipse_casket': [],
+  'vt_ch_r.oak_wayfarer_chest': [], 'vt_ch_r.gilt_crucible_coffer': [], 'vt_ch_r.frost_vault_strongbox': [], 'vt_ch_r.nightlord_eclipse_casket': [],
+  'vt_wd_n.solar_aegis_dome': [], 'vt_wd_n.frost_bastion_shell': [], 'vt_wd_n.storm_deflect_lattice': [], 'vt_wd_n.nightlord_eclipse_ward': [],
+  'vt_wd_a.solar_aegis_dome': [], 'vt_wd_a.frost_bastion_shell': [], 'vt_wd_a.storm_deflect_lattice': [], 'vt_wd_a.nightlord_eclipse_ward': [],
+  'vt_wd_e.solar_aegis_dome': [], 'vt_wd_e.frost_bastion_shell': [], 'vt_wd_e.storm_deflect_lattice': [], 'vt_wd_e.nightlord_eclipse_ward': [],
+  'vt_wd_t.solar_aegis_dome': [], 'vt_wd_t.frost_bastion_shell': [], 'vt_wd_t.storm_deflect_lattice': [], 'vt_wd_t.nightlord_eclipse_ward': [],
 };
 const UI_BOOKS_LONG = new Set(Object.keys(UI_BOOKS).filter((k) => k === 'awk_trigger_how' || /^(awk_h|rxn_desc|boss_u|bty_o|sk_desc|bst_sum|atl_s|ms_d|ms_h|enc_tr|enc_rw|enc_tp|lr_veil|lr_body)\./.test(k)));
 /** Lane crew's words of step 6 (ui-crew.json), and the slots of those that take any. */
