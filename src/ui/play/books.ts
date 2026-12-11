@@ -1,19 +1,35 @@
-// The journal and Known (lane B, docs/ui/WIRING.md 2.1, 3.1 to 3.3), drawn by the kit from the game's mirrors. Neither
-// sends an op: they are read.
+// The journal and Known (lane B, docs/ui/WIRING.md 2.1, 3.1 to 3.3), drawn by the kit from the game's mirrors.
 import { tx } from '../../core/text';
 import { realmName } from '../../client/social';
+import { bountyOf } from '../../data/bounties';
 import { SUBJECT, SUBJECTS, type Subject, cxFlag } from '../../data/codex';
 import { GREAT_REMAINS } from '../../data/harm';
-import { item, itemName } from '../../data/items';
+import { ITEMS, item, itemName } from '../../data/items';
 import { BOSSES, MOBS } from '../../data/mobs';
 import { QUESTS } from '../../data/quests';
 import { PF_AWAY } from '../../net/protocol';
 import type { Node, Ui } from '../kit/node';
 import type { Colour } from '../kit/palette';
-import { type AskedRowView, type CrewPageView, type GuideChapterView, type JournalSection, type JournalView, journalScreen } from '../kit/screens/books/journal';
+import {
+  AWAKENING_LIST_VISIBLE,
+  AWAKENING_SPREADS,
+  type AwakeningCompendiumView,
+  awakeningRowCount,
+} from '../kit/screens/books/awakening';
+import {
+  type AskedRowView,
+  type BountyRowView,
+  type CrewPageView,
+  type GuideChapterView,
+  type JournalSection,
+  type JournalView,
+  type TownBoardView,
+  journalScreen,
+} from '../kit/screens/books/journal';
 import { type KnownEntry, type KnownSection, type KnownView, knownScreen } from '../kit/screens/books/codex';
 import { NONE_YET, carryLine } from '../models/asks';
 import { ICONS as CODEX_ICONS } from '../kit/sample/codex-icons';
+import { awakeningModel } from '../models/awakening';
 import { codexModel } from '../models/codex';
 import { journalModel } from '../models/journal';
 import { mainTree, skillsModel } from '../models/skills';
@@ -24,6 +40,8 @@ import type { PlayGame } from './game';
 import { type PlayWindow, sendClosed } from './host';
 
 const DIRS = ['e', 'se', 's', 'sw', 'w', 'nw', 'n', 'ne'];
+const BOUNTY_STATES = ['offered', 'active', 'ready', 'claimed'] as const;
+
 /** "212 m east": how far and which way from the player, in the words the Guide's tracker uses for a way. */
 function away(g: PlayGame, x: number, z: number): string {
   const dx = x - g.player.x, dz = z - g.player.z;
@@ -45,8 +63,165 @@ function whereOf(g: PlayGame, i: number): string | null {
   return name ? tx('ui.books:where_named', { place: name, way: how }) : how;
 }
 
+function buildAwakeningView(g: PlayGame): { view: AwakeningCompendiumView; act: number } {
+  const m = awakeningModel(g.rpg, g.flags, g.inv, g.stats);
+  const bonusParts: string[] = [];
+  if (m.bonuses.hp > 0) bonusParts.push(tx('ui.books:awk_b_hp', { n: m.bonuses.hp }));
+  if (m.bonuses.dmg > 0) bonusParts.push(tx('ui.books:awk_b_dmg', { n: Math.round(m.bonuses.dmg * 100) }));
+  if (m.bonuses.crit > 0) bonusParts.push(tx('ui.books:awk_b_crit', { n: Math.round(m.bonuses.crit * 100) }));
+  if (m.bonuses.atkSpeed > 0) bonusParts.push(tx('ui.books:awk_b_spd', { n: Math.round(m.bonuses.atkSpeed * 100) }));
+  if (m.bonuses.resRate > 0) bonusParts.push(tx('ui.books:awk_b_res', { n: Math.round(m.bonuses.resRate * 100) }));
+  if (m.bonuses.concertoRate > 0) bonusParts.push(tx('ui.books:awk_b_con', { n: Math.round(m.bonuses.concertoRate * 100) }));
+
+  const eightDone = m.bosses.items.filter((b) => !b.isDomain && b.defeated).length;
+  const domainDone = m.bosses.items.filter((b) => b.isDomain && b.defeated).length;
+
+  const view: AwakeningCompendiumView = {
+    acts: m.acts.map((a) => ({
+      title: a.title,
+      tally: tx('ui.core:of', { n: a.doneCount, of: a.milestones.length }),
+      done: a.doneCount,
+      total: a.milestones.length,
+      milestones: a.milestones.map((ms) => ({
+        title: ms.title,
+        state: ms.state,
+        orderText: tx('ui.books:awk_step', { n: ms.order, of: m.totalMilestones }),
+        guidance: ms.guidance,
+        rewardText: ms.rewardLines.join(', '),
+      })),
+    })),
+    bonusesText: bonusParts.join(', '),
+    skills: {
+      learned: m.skills.learnedCount,
+      total: m.skills.total,
+      items: m.skills.items.map((s) => ({
+        name: s.name,
+        element: s.element,
+        tierText: tx('ui.books:awk_tier', { n: s.tier }),
+        costText: tx('ui.books:awk_cost', { n: s.cost }),
+        cdText: tx('ui.books:awk_cd', { n: s.cd }),
+        status: s.equipped ? 'equipped' : s.learned ? 'learned' : s.inPack ? 'pack' : 'unlearned',
+        scrollName: s.scrollName,
+      })),
+    },
+    reactions: {
+      items: m.reactions.items.map((r) => ({ name: r.name, pair: r.pair, desc: r.desc })),
+    },
+    bosses: {
+      defeated: m.bosses.defeatedCount,
+      total: m.bosses.total,
+      items: m.bosses.items.map((b) => ({
+        name: b.name,
+        realm: b.realm,
+        defeated: b.defeated,
+        unlockNote: b.unlockNote,
+        isDomain: b.isDomain,
+      })),
+    },
+    words: {
+      state: {
+        done: tx('ui.books:awk_state.done'),
+        now: tx('ui.books:awk_state.now'),
+        next: tx('ui.books:awk_state.next'),
+        later: tx('ui.books:awk_state.later'),
+      },
+      reward: tx('ui.books:awk_reward'),
+      bonuses: tx('ui.books:awk_bonuses'),
+      noBonuses: tx('ui.books:awk_no_bonuses'),
+      totalLine: tx('ui.books:awk_total', { n: m.doneCount, of: m.totalMilestones }),
+      nextLine: m.nextStep ? tx('ui.books:awk_next', { title: m.nextStep.title }) : tx('ui.books:awk_all_done'),
+      skillsTitle: tx('ui.books:awk_skills'),
+      skillsTally: tx('ui.core:of', { n: m.skills.learnedCount, of: m.skills.total }),
+      elem: {
+        ember: tx('ui.books:el.ember'),
+        storm: tx('ui.books:el.storm'),
+        rift: tx('ui.books:el.rift'),
+        frost: tx('ui.books:el.frost'),
+      },
+      skStatus: {
+        equipped: tx('ui.books:awk_sk_eq'),
+        learned: tx('ui.books:awk_sk_ok'),
+        pack: tx('ui.books:awk_sk_pack'),
+        unlearned: tx('ui.books:awk_sk_no'),
+      },
+      scrollLabel: tx('ui.books:awk_scroll'),
+      skillHint: tx('ui.books:awk_sk_hint'),
+      reactionsTitle: tx('ui.books:awk_rxns'),
+      reactionsTally: String(m.reactions.items.length),
+      rxnCountLine: tx('ui.books:awk_rxn_count', { n: m.reactions.count }),
+      introCountLine: tx('ui.books:awk_intro_count', { n: m.reactions.intros }),
+      effectLabel: tx('ui.books:awk_effect'),
+      triggerLabel: tx('ui.books:awk_trigger'),
+      triggerHow: tx('ui.books:awk_trigger_how'),
+      bossesTitle: tx('ui.books:awk_bosses'),
+      bossesTally: tx('ui.core:of', { n: m.bosses.defeatedCount, of: m.bosses.total }),
+      eightKind: tx('ui.books:awk_eight_kind'),
+      domainKind: tx('ui.books:awk_domain_kind'),
+      defeated: tx('ui.books:awk_defeated'),
+      remaining: tx('ui.books:awk_remaining'),
+      unlocksLabel: tx('ui.books:awk_unlocks'),
+      bossSummary: tx('ui.books:awk_boss_sum', { e: eightDone, d: domainDone }),
+      moreAbove: tx('ui.books:more_above'),
+      moreBelow: tx('ui.books:more_below'),
+    },
+  };
+  return { view, act: m.act };
+}
+
+function buildTownView(g: PlayGame): TownBoardView {
+  const t = g.rpg.town;
+  const rank = Math.max(1, Math.min(5, Math.floor(t?.rank ?? 1)));
+  const aura = Math.max(0, Math.min(5, Math.floor(t?.aura ?? 0)));
+  const rankName = tx('ui.books:town_rank.' + rank);
+  const bounties: BountyRowView[] = (t?.bounties ?? []).map(([id, stNum, prog, wireNeed]) => {
+    const def = bountyOf(id);
+    const state = BOUNTY_STATES[Math.max(0, Math.min(3, stNum))] ?? 'offered';
+    const need = Math.max(1, wireNeed || def?.need || 1);
+    const region = def ? tx('ui.books:bty_reg.' + def.region) : tx('ui.books:bty_reg.overworld');
+    const tier = def?.tier ?? 1;
+    const rwParts: string[] = [];
+    if (def?.reward.coins) rwParts.push(tx('ui.books:pays', { pay: tx('ask.ui:pay', { n: def.reward.coins }) }));
+    if (def?.reward.xp) rwParts.push(tx('ui.books:gives', { n: def.reward.xp }));
+    if (def?.reward.items?.length) {
+      const [k, n] = def.reward.items[0];
+      if (ITEMS.has(k)) rwParts.push(n > 1 ? tx('ui.books:awk_item_n', { n, item: item(k).name }) : item(k).name);
+    }
+    return {
+      id,
+      title: def ? tx('ui.books:bty_t.' + def.id) : tx('ui.books:bty_fallback'),
+      region,
+      tier,
+      tierLine: tx('ui.books:bty_tier', { region, tier }),
+      state,
+      stateText: tx('ui.books:bty_st.' + state),
+      prog: Math.max(0, prog),
+      need,
+      progressText: tx('ui.books:bty_prog', { have: Math.min(Math.max(0, prog), need), need }),
+      rewardText: rwParts.join(', '),
+      objectiveText: def ? tx('ui.books:bty_o.' + def.id, { n: need }) : tx('ui.books:bty_fallback'),
+    };
+  });
+  return {
+    rank,
+    rankName,
+    rankLine: tx('ui.books:town_banner', { rank, name: rankName }),
+    countsLine: tx('ui.books:town_counts', { h: t?.housed ?? 0, b: t?.bosses ?? 0, a: t?.acts ?? 1 }),
+    auraLine: tx('ui.books:town_aura.' + aura),
+    bounties,
+    emptyText: tx('ui.books:bty_none'),
+    acceptLabel: tx('ui.books:bty_accept'),
+    claimLabel: tx('ui.books:bty_claim'),
+    refreshLabel: tx('ui.books:bty_refresh'),
+    rewardLabel: tx('ui.books:awk_reward'),
+  };
+}
+
 /** Where the journal was shut, kept between openings as the book is one book. */
-const kept = { section: 'guide' as JournalSection, chapter: -1, step: -1, ask: 0, people: 0, member: 0, memberSlot: null as number | null, index: -1 };
+const kept = {
+  section: 'guide' as JournalSection, chapter: -1, step: -1,
+  ask: 0, bountyIdx: 0, people: 0, member: 0, memberSlot: null as number | null, index: -1,
+  awkSpread: -1, awkRow: 0, awkScroll: 0,
+};
 
 export function journalView(g: PlayGame, bump: () => void): JournalView {
   const index = g.quests.index, m = journalModel(index, g.flags, g.rpg, g.inv);
@@ -72,6 +247,9 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
     }),
   }));
 
+  const awk = buildAwakeningView(g);
+  const town = buildTownView(g);
+
   const asked: AskedRowView[] = m.asked.map((a) => {
     const told = a.line === tx('ask.ui:told');
     const where = a.where ? (a.where.dim === g.dim ? away(g, a.where.x + 0.5, a.where.z + 0.5) : tx('realm:compass.in', { place: realmName(a.where.dim) })) : null;
@@ -87,7 +265,8 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
       next: a.state === 'open' && a.carry.length ? tx('ui.books:give_at', { name: a.asker }) : told ? tx('ui.books:paid_at', { name: a.asker }) : null,
     };
   });
-  const open = m.asked.filter((a) => a.state === 'open').length;
+  const openBounties = town.bounties.filter((b) => b.state === 'active' || b.state === 'ready').length;
+  const open = m.asked.filter((a) => a.state === 'open').length + openBounties;
 
   const peoples = m.standing.map((p) => {
     const next = p.opens.findIndex((o) => !o.open);
@@ -121,33 +300,66 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
     };
   });
 
-  const clamp = (v: number, n: number): number => Math.max(0, Math.min(Math.max(0, n - 1), v));
+  const clamp = (v: number, len: number): number => Math.max(0, Math.min(Math.max(0, len - 1), v));
   kept.chapter = clamp(kept.chapter, chapters.length);
   kept.step = clamp(kept.step, chapters[kept.chapter].steps.length);
+  if (kept.awkSpread < 0) kept.awkSpread = clamp(awk.act - 1, AWAKENING_SPREADS);
+  else kept.awkSpread = clamp(kept.awkSpread, AWAKENING_SPREADS);
+  const awkRows = awakeningRowCount(awk.view, kept.awkSpread);
+  kept.awkRow = clamp(kept.awkRow, awkRows);
+  kept.awkScroll = Math.max(0, Math.min(Math.max(0, awkRows - AWAKENING_LIST_VISIBLE), kept.awkScroll));
   kept.ask = clamp(kept.ask, asked.length);
+  if (!town.bounties.length) kept.bountyIdx = -1;
+  else if (kept.bountyIdx >= town.bounties.length) kept.bountyIdx = town.bounties.length - 1;
   kept.people = clamp(kept.people, peoples.length);
   const bySlot = kept.memberSlot !== null ? members.findIndex((q) => q.slot === kept.memberSlot) : -1;
   kept.member = bySlot >= 0 ? bySlot : clamp(kept.member, crew.length);
   kept.memberSlot = members[kept.member]?.slot ?? null;
+
   return {
     section: kept.section, chapters, chapter: kept.chapter, step: kept.step,
+    awakening: awk.view, awakeningSpread: kept.awkSpread, awakeningRow: kept.awkRow, awakeningScroll: kept.awkScroll,
+    onAwakeningRow: (i) => {
+      const len = awakeningRowCount(awk.view, kept.awkSpread);
+      kept.awkRow = clamp(i, len);
+      if (kept.awkRow < kept.awkScroll) kept.awkScroll = kept.awkRow;
+      else if (kept.awkRow >= kept.awkScroll + AWAKENING_LIST_VISIBLE) kept.awkScroll = kept.awkRow - AWAKENING_LIST_VISIBLE + 1;
+      bump();
+    },
+    onAwakeningScroll: (d) => {
+      const max = Math.max(0, awakeningRowCount(awk.view, kept.awkSpread) - AWAKENING_LIST_VISIBLE);
+      kept.awkScroll = Math.max(0, Math.min(max, kept.awkScroll + d));
+      bump();
+    },
+    town, bountyIdx: kept.bountyIdx,
+    onBountyChoose: (i) => { kept.bountyIdx = i; bump(); },
+    onBountyAction: (act, id) => { g.session?.send({ t: 'bounty', act, ...(id ? { id } : {}) }); bump(); },
     tonight: [...m.tonight, ...sitsAgreed(g.clock, m.tonight)].slice(0, 2).map((t) => tx('ui.books:tonight_stone', { stone: t.stone, sitter: t.sitter })),
     asked, ask: kept.ask, peoples, people: kept.people, crew, member: kept.member,
     words: {
-      tabs: [tx('win:guide'), tx('ui.books:asked'), tx('ui.books:standing'), tx('ui.books:crew')],
+      tabs: [tx('win:guide'), tx('ui.books:awakening'), tx('ui.books:asked'), tx('ui.books:standing'), tx('ui.books:crew')],
       asked: tx('ui.books:asked'), open: open ? tx('ui.books:open', { n: open }) : null, none: NONE_YET(), tonight: tx('ui.books:tonight'),
       standing: tx('ui.books:standing'), raised: tx('ui.books:raised'), lowered: tx('ui.books:lowered'), opens: tx('ui.books:opens'),
       crew: tx('ui.books:crew'), level: tx('ui.books:level'), away: tx('ui.books:away'), worn: tx('ui.books:worn'), said: m.saidHead, skills: tx('ui.books:skills'),
     },
     onSection: (s) => { kept.section = s; bump(); },
     onPage: (i) => {
-      if (kept.section === 'standing') kept.people = i;
-      else { kept.chapter = i; kept.step = chapters[i].steps.findIndex((s) => s.state === 'now'); if (kept.step < 0) kept.step = 0; }
+      if (kept.section === 'awakening') {
+        kept.awkSpread = clamp(i, AWAKENING_SPREADS);
+        kept.awkRow = 0;
+        kept.awkScroll = 0;
+      } else if (kept.section === 'standing') {
+        kept.people = i;
+      } else {
+        kept.chapter = i;
+        kept.step = chapters[i].steps.findIndex((s) => s.state === 'now');
+        if (kept.step < 0) kept.step = 0;
+      }
       bump();
     },
     onChoose: (i) => {
       if (kept.section === 'guide') kept.step = i;
-      else if (kept.section === 'asked') kept.ask = i;
+      else if (kept.section === 'asked') { kept.bountyIdx = -1; kept.ask = i; }
       else if (kept.section === 'crew') { kept.member = i; kept.memberSlot = members[i]?.slot ?? null; }
       bump();
     },
@@ -165,7 +377,7 @@ export function journalWindow(g: PlayGame): PlayWindow {
     build: (ui: Ui): Node => journalScreen(journalView(g, () => { local++; ui.invalidate(); }), ui),
     // distances are read to 4 m, so a walk with the book open redraws it now and then and not every frame
     closed: sendClosed((op) => g.invc.send(op), true),
-    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${g.inv.rev}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
+    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.progress}|${g.inv.rev}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
   };
 }
 
@@ -198,8 +410,6 @@ const PICTURE: Record<string, string> = {
 /** A subject's picture: the creature's own, the kit's for a place or a people, else the thing it is named by. */
 function iconOf(g: PlayGame, key: string): string {
   const has = (k: string): boolean => g.icons.pixels.has(k) || g.icons.has(k);
-  // a creature with no picture of the books stands as its own model drawn small (mobicon.ts), never the section's
-  // mark: thirteen unmet creatures as one cat head read as a placeholder repeated
   if (!key.includes(':')) { const pic = 'codex:' + (MOBS.get(key)?.elder?.kind ?? key); return CODEX_ICONS[pic] ? pic : MOBS.has(key) ? 'mob:' + key : 'mark:creatures'; }
   if (PICTURE[key]) return PICTURE[key];
   const [kind, k] = key.split(':');
@@ -239,8 +449,6 @@ export function knownView(g: PlayGame, bump: () => void): KnownView {
   const sections: KnownSection[] = SECS.map((sec) => ({
     key: sec, name: tx('ui.books:cx_sec.' + sec), icon: SEC_ICON[sec],
     spreads: SPREADS[sec].map((sp) => {
-      // a codex subject stands once a step of it is known; every creature of the tables stands from the first, unmet
-      // ones as their masks, so the bestiary says how many there are to meet
       const entries = SUBJECTS.filter((x) => spreadOf(x.key) === sp && (x.list === 'beast' || known.has(x.key))).map(entryOf).slice(0, 49);
       return {
         id: 'cx.' + sp, heading: tx('ui.books:cx_sp.' + sp), blurb: tx('ui.books:cx_bl.' + sp, {}),

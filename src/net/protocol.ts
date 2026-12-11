@@ -172,10 +172,28 @@ export type StoreWire = [key: string, r: number, o: number];
 export type ElderWire = [site: string, day: number];
 export type HeldWire = [n: number, x: number, z: number, k: number, H: number, npc: number, b0: number, p0: number, p1: number, p2: number, p3: number];
 export type StoneWire = [n: number, g: number];
+/** Repeatable bounty board entry: [id, state (0=offered, 1=active, 2=ready, 3=claimed), progress, need]. */
+export type BountyWire = [id: string, state: number, prog: number, need: number];
+/** Living town progression & aura snapshot mirrored to clients. */
+export interface TownWire {
+  rank: number; score: number; housed: number; bosses: number; acts: number; aura: number; freeCharges: number;
+  hub: [x: number, y: number, z: number] | null; bounties: BountyWire[];
+}
+/** Placed Waystone Pylon coordinate across realms. */
+export type PylonWire = [dim: number, x: number, y: number, z: number];
+/** Discovered biome landmark pin: [kind, dim, x, z]. */
+export type LandmarkWire = [kind: string, dim: number, x: number, z: number];
+/** Discovered Era-II Turning Seam Vein coordinate in Overworld: [x, z]. */
+export type SeamVeinWire = [x: number, z: number];
+/** Player Awakening & Active Skill compendium snapshot mirrored to clients. */
+export interface ProgressWire { act: number; done: string[]; reactions: number; intros: number; skills: string[]; equipped: string }
+/** Destination payload for map fast-travel. */
+export interface TravelTarget { kind: 'home' | 'town' | 'waystone'; dim?: number; x?: number; y?: number; z?: number }
 /** Step 5's part of a `welcome` for a world with none of it yet. */
 export const rpgEmpty = (): RpgWelcome => ({ standing: { h: 0, s: 0 }, asks: [], known: [{}, {}, {}], marks: [], gates: [], stores: [], elders: [], held: [], stones: [] });
 export interface RpgWelcome { standing: { h: number; s: number }; asks: AskWire[]; known: KnownWire; marks: MarkWire[]; gates: GateWire[];
-  stores: StoreWire[]; elders: ElderWire[]; held: HeldWire[]; stones: StoneWire[] }
+  stores: StoreWire[]; elders: ElderWire[]; held: HeldWire[]; stones: StoneWire[];
+  town?: TownWire; pylons?: PylonWire[]; landmarks?: LandmarkWire[]; seamVeins?: SeamVeinWire[]; progress?: ProgressWire }
 /** The world event as a client mirrors it. */
 export interface EventWire { a: 'raid' | 'moon' | 'ashen' | null; k: number; g: number }
 /** One chunk's edit set: chunk, the nonce of the subscription it answers, edit revision, generation hash (0 unknown),
@@ -230,8 +248,10 @@ export type C2S =
   /** Set a mark of kind `i` at (x, z) in realm `d`, or remove mark `id` (10.5). */
   | { t: 'mark'; d: number; x: number; z: number; i: number }
   | { t: 'unmark'; id: number }
-  /** Travel to the near end with a Recall Stone from the pack (10.5). */
-  | { t: 'travel' }
+  /** Travel to the near end, Town Hub, or an unlocked Waystone from the map (10.5). */
+  | { t: 'travel'; to?: TravelTarget }
+  /** Accept, claim, or refresh repeatable Town Bounty Board tasks. */
+  | { t: 'bounty'; act: 'accept' | 'claim' | 'refresh'; id?: string }
   /** Unleash a charged Weapon Resonance Ultimate (`KeyR`) along look vector `d`. */
   | { t: 'ult'; d: Vec3 }
   /** Toggle riding the best equipped/carried mount artifact (`KeyZ`). */
@@ -323,7 +343,12 @@ export type S2C =
   | { t: 'stores'; l: StoreWire[] }
   | { t: 'elders'; l: ElderWire[]; del?: string[] }
   | { t: 'held'; l: HeldWire[] }
-  | { t: 'stones'; l: StoneWire[] };
+  | { t: 'stones'; l: StoneWire[] }
+  | ({ t: 'town' } & TownWire)
+  | { t: 'pylons'; l: PylonWire[] }
+  | { t: 'landmarks'; l: LandmarkWire[] }
+  | { t: 'seamVeins'; l: SeamVeinWire[] }
+  | ({ t: 'progress' } & ProgressWire);
 
 export type C2SOf<T extends C2S['t']> = Extract<C2S, { t: T }>;
 export type S2COf<T extends S2C['t']> = Extract<S2C, { t: T }>;

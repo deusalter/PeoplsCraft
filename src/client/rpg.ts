@@ -1,8 +1,11 @@
 // The client's mirrors of step 5 state (docs/rpg/DESIGN.md 0.7, 10.3): what the crew shares, the states of creatures in
 // view, Spotter's marks and loosened blocks, and the player's own states. State only, no DOM: the windows' models, the
 // HUD and the bot read it. Every mirror starts again from `welcome`. Part 1 writes it whole; later parts read it.
-import type { AskWire, ElderWire, GateWire, HeldWire, MarkWire, S2C, S2COf, StoneWire, StoreWire } from '../net/protocol';
+import type { AskWire, ElderWire, GateWire, HeldWire, LandmarkWire, MarkWire, ProgressWire, PylonWire, S2C, S2COf, SeamVeinWire, StoneWire, StoreWire, TownWire } from '../net/protocol';
 import { KnownSet } from '../sim/known';
+
+const emptyTown = (): TownWire => ({ rank: 1, score: 0, housed: 0, bosses: 0, acts: 0, aura: 0, freeCharges: 0, hub: null, bounties: [] });
+const emptyProgress = (): ProgressWire => ({ act: 1, done: [], reactions: 0, intros: 0, skills: [], equipped: '' });
 
 /** What the mirrors need of a session. */
 export interface RpgLink { on<T extends S2C['t']>(type: T, fn: (m: S2COf<T>) => void): void }
@@ -28,10 +31,20 @@ export class RpgMirror {
   readonly loose = new Map<string, number>();
   /** The player's own states as the last `stats` gave them: [key, value, end tick]. */
   ps: [string, number, number][] = [];
+  /** Living Town progression, active aura & repeatable bounty board snapshot. */
+  town: TownWire = emptyTown();
+  /** Placed Waystone Pylons across realms for interactive map fast-travel. */
+  pylons: PylonWire[] = [];
+  /** Discovered biome landmarks across realms. */
+  landmarks: LandmarkWire[] = [];
+  /** Recorded Era-II Turning Seam Veins in Overworld. */
+  seamVeins: SeamVeinWire[] = [];
+  /** Player Awakening milestones & learned Active Skills snapshot. */
+  progress: ProgressWire = emptyProgress();
   /** The sim tick of the last `welcome` or `time`, and the performance time it came, to count a state's end down. */
   tick = 0; tickAt = 0;
   /** Raised by every change, one counter per mirror, so a model redraws only when there is something new. */
-  rev = { standing: 0, asks: 0, known: 0, marks: 0, gates: 0, stores: 0, elders: 0, held: 0, stones: 0, states: 0, ps: 0 };
+  rev = { standing: 0, asks: 0, known: 0, marks: 0, gates: 0, stores: 0, elders: 0, held: 0, stones: 0, states: 0, ps: 0, town: 0, pylons: 0, landmarks: 0, seamVeins: 0, progress: 0 };
 
   /** The clock the mirror counts by: the one `connect` was given. */
   private clock: () => number = () => performance.now();
@@ -41,6 +54,11 @@ export class RpgMirror {
       this.standing = { ...m.standing }; this.asks = m.asks; this.known.fromWire(m.known); this.marks = m.marks; this.gates = m.gates; this.stores = m.stores;
       this.elders.clear(); for (const [k, d] of m.elders) this.elders.set(k, d);
       this.held = m.held; this.stones.clear(); for (const [n, g] of m.stones) this.stones.set(n, g);
+      this.town = m.town ? { ...m.town, bounties: [...m.town.bounties] } : emptyTown();
+      this.pylons = m.pylons ? [...m.pylons] : [];
+      this.landmarks = m.landmarks ? [...m.landmarks] : [];
+      this.seamVeins = m.seamVeins ? [...m.seamVeins] : [];
+      this.progress = m.progress ? { ...m.progress, done: [...m.progress.done], skills: [...m.progress.skills] } : emptyProgress();
       this.states.clear(); this.spots.clear(); this.loose.clear(); this.ps = [];
       this.tick = m.tick; this.tickAt = now();
       for (const k of Object.keys(this.rev) as (keyof RpgMirror['rev'])[]) this.rev[k]++;
@@ -56,6 +74,11 @@ export class RpgMirror {
     s.on('elders', (m) => { for (const [k, d] of m.l) this.elders.set(k, d); for (const k of m.del ?? []) this.elders.delete(k); this.rev.elders++; });
     s.on('held', (m) => { this.held = m.l; this.rev.held++; });
     s.on('stones', (m) => { this.stones.clear(); for (const [n, g] of m.l) this.stones.set(n, g); this.rev.stones++; });
+    s.on('town', (m) => { this.town = { rank: m.rank, score: m.score, housed: m.housed, bosses: m.bosses, acts: m.acts, aura: m.aura, freeCharges: m.freeCharges, hub: m.hub, bounties: m.bounties }; this.rev.town++; });
+    s.on('pylons', (m) => { this.pylons = m.l; this.rev.pylons++; });
+    s.on('landmarks', (m) => { this.landmarks = m.l; this.rev.landmarks++; });
+    s.on('seamVeins', (m) => { this.seamVeins = m.l; this.rev.seamVeins++; });
+    s.on('progress', (m) => { this.progress = { act: m.act, done: m.done, reactions: m.reactions, intros: m.intros, skills: m.skills, equipped: m.equipped }; this.rev.progress++; });
     s.on('fx', (m) => {
       for (const ev of m.l) {
         if (ev[0] === 'ms') { if (ev[2]) this.states.set(ev[1], ev[2]); else this.states.delete(ev[1]); this.rev.states++; }

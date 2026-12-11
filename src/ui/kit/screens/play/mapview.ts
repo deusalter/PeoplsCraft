@@ -13,7 +13,7 @@ import { type Colour, SEATS } from '../../palette';
 import type { PixelMap } from '../../pixmap';
 import { button, iconButton } from '../../parts/button';
 import { head } from '../../parts/plates';
-import { BED_MARK, ELDER_GONE, type KeptPicture, MARK_KINDS, PLACE_MARKS, chartUnit, chartWorld } from '../../parts/chart';
+import { ALTAR_DONE_MARK, BED_MARK, ELDER_GONE, type KeptPicture, LANDMARK_MARK, MARK_KINDS, PLACE_MARKS, SEAM_MARK, TOWN_MARK, WAYSTONE_MARK, chartUnit, chartWorld } from '../../parts/chart';
 import { frameWell, type RowSpec, well } from '../../parts/well';
 import { tabbedSlab } from '../../parts/tabs';
 import type { Surface } from '../../surface';
@@ -22,7 +22,7 @@ import { firstFocus, placeWindow } from '../books-common';
 /** What the chart draws at a place: one's own arrow, a friend's head, a ping, a mark, a place, a bed, the fall, a held
  *  road, the stair up or a locked door of a store. */
 export type ThingKind = 'me' | 'friend' | 'ping' | 'mark' | 'place' | 'bed' | 'fall' | 'road' | 'stair' | 'door';
-export type PlaceGlyph = 'altar' | 'gate' | 'mouth' | 'village' | 'elder' | 'store' | 'site';
+export type PlaceGlyph = 'altar' | 'altar_done' | 'gate' | 'mouth' | 'village' | 'elder' | 'store' | 'site' | 'waystone' | 'town' | 'landmark' | 'seam';
 
 export interface ChartThing {
   kind: ThingKind;
@@ -50,6 +50,12 @@ export interface ChartThing {
   mine?: boolean;
   /** A friend who has fallen: the skull in their head's frame, as on the HUD's crew. */
   fallen?: boolean;
+  /** Secondary line shown inside the floating hover tooltip plate. */
+  detail?: string;
+  /** True when this chart pin supports click-to-fast-travel. */
+  fastTravel?: boolean;
+  /** Destination key passed to `onFastTravel` when clicked on the chart. */
+  travelKey?: string;
 }
 
 export interface MapRow {
@@ -121,6 +127,7 @@ export interface MapView {
   onKind(k: number): void;
   onMark(x: number, z: number): void;
   onUnmark(id: number): void;
+  onFastTravel?(travelKey: string): void;
   onTravel(): void;
   onClose(): void;
 }
@@ -142,8 +149,13 @@ const unitOf = (v: MapView, x: number, z: number): [number, number] => chartUnit
 const placeMark = (t: ChartThing): PixelMap | null => {
   switch (t.glyph) {
     case 'altar': return ALTAR_MARK;
+    case 'altar_done': return ALTAR_DONE_MARK;
     case 'gate': return GATE_MARK;
     case 'mouth': return MOUTH_MARK;
+    case 'waystone': return WAYSTONE_MARK;
+    case 'town': return TOWN_MARK;
+    case 'landmark': return LANDMARK_MARK;
+    case 'seam': return SEAM_MARK;
     case 'elder': return t.grey ? ELDER_GONE : PLACE_MARKS.elder;
     case 'village': case 'store': case 'site': return PLACE_MARKS[t.glyph];
     default: return null;
@@ -161,7 +173,16 @@ function paintThing(s: Surface, t: ChartThing, u: number, w: number): void {
     case 'mark': s.draw(MARK_KINDS[t.icon ?? 0] ?? MARK_KINDS[0], u - 3, w - 3, { tint: t.seat ? seat : 'ember.lt' }); return;
     case 'bed': s.draw(BED_MARK, u - 3, w - 3, { tint: t.mine ? 'growth.lt' : seat }); return;
     case 'fall': s.map(COMPASS_MARKS.fell, u - 3, w - 3); return;
-    case 'place': { const m = placeMark(t); if (m) s.map(m, u - 3, w - 3); return; }
+    case 'place': {
+      const m = placeMark(t);
+      if (m) s.map(m, u - 3, w - 3);
+      if (t.fastTravel) {
+        const pip: Colour = t.glyph === 'town' ? 'growth.lt' : 'cyan.lt';
+        s.fill(u + 2, w - 4, 3, 3, 'root.0');
+        s.fill(u + 3, w - 3, 1, 1, pip);
+      }
+      return;
+    }
     case 'road': {
       if (t.here) { s.fill(u - 5, w - 5, 11, 1, 'salt'); s.fill(u - 5, w + 5, 11, 1, 'salt'); s.fill(u - 5, w - 4, 1, 9, 'salt'); s.fill(u + 5, w - 4, 1, 9, 'salt'); }
       s.map(ROAD_MARK, u - 3, w - 3);
@@ -208,8 +229,13 @@ function thingAccent(t: ChartThing): Colour {
     case 'fall': return 'blood.lt';
     case 'road': return 'ember.lt';
     case 'place':
-      if (t.glyph === 'elder') return t.grey ? 'root.4' : 'blood.lt';
+      if (t.glyph === 'waystone') return 'cyan.lt';
+      if (t.glyph === 'town') return 'growth.lt';
+      if (t.glyph === 'altar_done') return 'growth.lt';
       if (t.glyph === 'altar') return 'ember.hi';
+      if (t.glyph === 'landmark') return 'clay.lt';
+      if (t.glyph === 'seam') return 'violet.lt';
+      if (t.glyph === 'elder') return t.grey ? 'root.4' : 'blood.lt';
       if (t.glyph === 'gate') return 'violet.lt';
       if (t.glyph === 'village') return 'ember.lt';
       return 'stone.hi';
@@ -255,7 +281,7 @@ function paintRow(s: Surface, r: MapRow, w: number, h: number): void {
   if (r.head) { s.text(cut(r.name, w - 6), 3, 0, 'root.4', true); return; }
   const t = r.thing;
   if (r.group) {
-    const rail: Colour = r.group === 'place' ? 'ember' : t ? thingAccent(t) : 'root.3';
+    const rail: Colour = t ? thingAccent(t) : r.group === 'place' ? 'ember' : 'root.3';
     s.fill(0, 1, 1, h - (r.rule ? 3 : 2), rail);
   }
   if (t) {
@@ -352,6 +378,17 @@ export const mapScreen: Screen<MapView> = (v, ui) => {
     }
     return best;
   };
+  /** The nearest fast-travelable pin within `r` units of the chart pointer. */
+  const fastAt = (ex: number, ey: number, r: number): ChartThing | null => {
+    let best: ChartThing | null = null, bd = r * r + 1;
+    for (let i = v.things.length - 1; i >= 0; i--) {
+      const t = v.things[i];
+      if (!t.fastTravel || !t.travelKey) continue;
+      const [u, w] = spot(t), d = (u - ex) ** 2 + (w - ey) ** 2;
+      if (d < bd) { bd = d; best = t; }
+    }
+    return best;
+  };
   const chart: Node = {
     id: 'map.chart', x: 0, y: 0, w: CW, h: CH, takes: true,
     read: { label: v.title },
@@ -391,7 +428,14 @@ export const mapScreen: Screen<MapView> = (v, ui) => {
         if (v.grab.panned) v.onPan(v.grab.x - e.dx * v.zoom, v.grab.z - e.dy * v.zoom);
       },
       click: (e) => {
-        if (e.button !== 0 || v.grab.panned || v.kind === null) return;
+        if (e.button !== 0 || v.grab.panned) return;
+        const hit = v.onFastTravel ? fastAt(e.x, e.y, 7) : null;
+        if (hit?.travelKey && v.onFastTravel) {
+          ui.cue('press');
+          v.onFastTravel(hit.travelKey);
+          return;
+        }
+        if (v.kind === null) return;
         const [x, z] = chartWorld(CW, CH, v.zoom, v.centre.x, v.centre.z, e.x, e.y);
         ui.cue('put');
         v.onMark(x, z);
@@ -517,15 +561,21 @@ export const mapScreen: Screen<MapView> = (v, ui) => {
           s.unclip();
         }
         if (!f.name || u < -8 || w < -8 || u > CW + 8 || w > CH + 8) return;
-        const label = cut(f.name, CW);
-        const tw = measure(label) + 10;
+        const maxTextW = CW - 12;
+        const label = cut(f.name, maxTextW);
+        const sub = f.detail ? cut(f.detail, maxTextW) : '';
+        const tw = Math.min(CW, Math.max(measure(label), sub ? measure(sub) : 0) + 12);
+        const th = sub ? 23 : 13;
+        const rim: Colour = f.fastTravel ? (f.glyph === 'town' ? 'growth.lt' : 'cyan.lt') : 'root.3';
         const tx = Math.max(2, Math.min(W - tw - 2, 9 + u - Math.floor(tw / 2)));
-        const above = 19 + w - r - 15;
-        const ty = above >= 4 ? above : 19 + w + r + 4;
-        s.fill(tx - 1, ty - 1, tw + 2, 13, 'root.0');
-        s.fill(tx, ty, tw, 11, 'root.1');
-        s.fill(tx + 2, ty + 2, 2, 7, thingAccent(f));
-        s.text(label, tx + 6, ty, 'salt', true);
+        const above = 19 + w - r - th - 4;
+        const ty = above >= 3 ? above : Math.min(H - th - 3, 19 + w + r + 4);
+        s.fill(tx - 1, ty - 1, tw + 2, th + 2, 'root.0');
+        s.fill(tx, ty, tw, th, rim);
+        s.fill(tx + 1, ty + 1, tw - 2, th - 2, 'root.1');
+        s.fill(tx + 3, ty + 3, 2, th - 6, thingAccent(f));
+        s.text(label, tx + 7, ty + 1, 'salt', true);
+        if (sub) s.text(sub, tx + 7, ty + 11, f.fastTravel ? 'arm.lt' : 'root.4', true);
       },
     },
   );

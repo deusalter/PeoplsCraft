@@ -3,7 +3,7 @@ import { DAY_LENGTH, SEA } from '../core/constants';
 import { tx } from '../core/text';
 import { Climate } from '../world/gen/climate';
 import type { Item } from '../data/items';
-import { type C2S, FORGE_EVERY, type PlayerInfo, RTT_MAX_MS, type S2COf, SLOT_MAX, STATS_PER_SEC, TIME_EVERY, WHERE_EVERY } from '../net/protocol';
+import { type C2S, FORGE_EVERY, type PlayerInfo, type ProgressWire, RTT_MAX_MS, type S2COf, SLOT_MAX, STATS_PER_SEC, TIME_EVERY, WHERE_EVERY } from '../net/protocol';
 import { chatLine, endDig, endWindow, onAtk, onDig, onEdit, onFire, onItem, onOp, onTalk, onUse, revalidate, stOf, tickCredits } from './actions';
 import { PlayerBody } from './body';
 import { cheat } from './cheats';
@@ -52,6 +52,13 @@ import { gainConcerto, tickSynergy } from './synergy';
 import { awakeningBonusesOf, getAwakeningState, importAwakening, nextMilestoneFor, tickAwakening } from './awakening';
 import { tickWarband } from './worldEvolution';
 import { tickSentryTotems } from './weaponTech';
+import { bountyMsg, tickTownProgression } from './townProgression';
+
+/** Player Awakening milestones & learned Active Skills wire snapshot for welcome / sync. */
+export function progressWireFor(p: SimPlayer): ProgressWire {
+  const awk = getAwakeningState(p), sk = getSkillState(p);
+  return { act: awk.act, done: [...awk.completed], reactions: awk.reactions, intros: awk.intros, skills: [...sk.learned], equipped: sk.equipped };
+}
 
 export interface SimDeps {
   sink: Sink;
@@ -310,6 +317,7 @@ export class Sim {
       case 'mark': markMsg(this, p, m); break;
       case 'unmark': unmarkMsg(this, p, m); break;
       case 'travel': travelMsg(this, p, m); break;
+      case 'bounty': bountyMsg(this, p, m); break;
       case 'ult': {
         const u = castUltimate(this, p, m.d[0], m.d[1], m.d[2]);
         if (u) this.ults.push(u);
@@ -475,6 +483,7 @@ export class Sim {
     this.elders.prefetch();
     if (this.tick % 60 === 20) this.elders.tick();
     if (this.tick % 60 === 25) { standingTick(this); asksTick(this); }
+    if (this.tick % 60 === 28) tickTownProgression(this);
     if (this.tick % 60 === 35) knownTick(this);
     if (this.tick % 60 === 40) stonesTick(this);
     if (this.tick % 60 === 55) storesTick(this);
@@ -506,12 +515,13 @@ export class Sim {
         p.statsDirty = false;
       }
       if (tick % 30 === 12 || t.awk === '') {
-        const awkSt = getAwakeningState(p);
+        const awkSt = getAwakeningState(p), skSt = getSkillState(p);
         const nxt = nextMilestoneFor(this, p)?.key ?? '';
-        const ak = `${awkSt.act}|${awkSt.completed.length}|${nxt}`;
+        const ak = `${awkSt.act}|${awkSt.completed.length}|${awkSt.reactions}|${awkSt.intros}|${skSt.learned.length}|${skSt.equipped}|${nxt}`;
         if (ak !== t.awk) {
           t.awk = ak;
           sink.emit({ p: p.slot }, ['awk', awkSt.act, awkSt.completed.length, AWAKENING_MILESTONES.length, nxt]);
+          sink.send(p.slot, { t: 'progress', ...progressWireFor(p) });
         }
       }
     }

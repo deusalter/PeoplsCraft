@@ -15,6 +15,7 @@ import { type SimPlayer, active, gainXp } from './player';
 import type { Realm } from './realm';
 import * as rules from './rules';
 import type { Sim } from './sim';
+import { recordBountyStore } from './townProgression';
 import type { BlockEnt } from './voxels';
 
 const GREAT = new Set(GREAT_REMAINS);
@@ -169,7 +170,12 @@ export function storeChest(sim: Sim, p: SimPlayer, realm: Realm, x: number, y: n
   if (!first && jar) tell(sim, p, tx('toast:jar_gone'));
   const s = storeOfCell(sim, p.dim, x, y, z, 'chests');
   if (took.length === 1) {
-    if (s) { entry(sim, s.key).o = 1; told(sim); }
+    if (s) {
+      entry(sim, s.key).o = 1;
+      told(sim);
+      const kind = s.key.split('@')[0];
+      if (kind) recordBountyStore(sim, kind);
+    }
     sim.hub.emit('storeOpened', p, x, y, z);
   }
   sim.rpgRev++;

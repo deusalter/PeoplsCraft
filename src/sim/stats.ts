@@ -23,6 +23,7 @@ export const BUFFS: Record<string, { name: string; stats: Stats }> = {
   resonance: { name: 'Resonance', stats: { manaRegen: 3.5, magic: 0.1, summon: 0.1 } },
   honed: { name: 'Honed', stats: { melee: 0.12, ranged: 0.12, crit: 0.06 } },
   awakened: { name: 'Awakened', stats: { dmg: 0.15, atkSpeed: 0.12, speed: 0.12, def: 5 } },
+  town_aura: { name: 'Hearth Aura', stats: { regen: 0.4 } },
 };
 
 /** Forty zeros: no rank in any node (docs/rpg/DESIGN.md 1.4). */
@@ -59,6 +60,8 @@ export class PlayerStats {
   lifesteal = false; frenzy = false; private frenzyOn = false;
   /** Permanent 4-Act Awakening milestone stat bonuses synced by Sim / Awakening progression. */
   awakening: { hp: number; dmg: number; resRate: number; concertoRate: number; crit: number; atkSpeed: number } = { hp: 0, dmg: 0, resRate: 0, concertoRate: 0, crit: 0, atkSpeed: 0 };
+  /** Living Town Aura bonuses when near housed townsfolk in the Overworld. */
+  townAura: { rank: number; regen: number; stamina: number; craft: number } = { rank: 0, regen: 0, stamina: 0, craft: 0 };
   private regenT = 0; private starveT = 0; private gearRev = -1; private gearSel = -1;
 
   xpNeeded(): number { return Math.floor(30 + this.level * 22 + this.level * this.level * 4); }
@@ -107,6 +110,10 @@ export class PlayerStats {
     if (aw.dmg) d.dmg += aw.dmg;
     if (aw.crit) d.crit += aw.crit;
     if (aw.atkSpeed) d.atkSpeed += aw.atkSpeed;
+    if (this.townAura.rank > 0) {
+      d.regen += this.townAura.regen;
+      d.manaRegen += this.townAura.stamina * 4;
+    }
     this.maxHp = Math.round(100 + (this.level - 1) * 4 + a.vit * 6 + d.hp);
     this.maxMana = Math.round(40 + a.arc * 6 + d.mana);
     if (this.hp > this.maxHp) this.hp = this.maxHp;
@@ -132,7 +139,8 @@ export class PlayerStats {
     this.lastThrowT += dt;
     this.mana = Math.min(this.maxMana, this.mana + (2.2 + this.attr.arc * 0.12 + this.d.manaRegen) * manaMul(this) * dt);
     // hunger: a slow baseline plus exhaustion from effort
-    this.exhaustion += dt * (sprinting ? 0.055 : 0.014);
+    const exhMul = 1 - Math.min(0.5, this.townAura.stamina);
+    this.exhaustion += dt * (sprinting ? 0.055 : 0.014) * exhMul;
     if (this.exhaustion >= 1) { this.exhaustion -= 1; this.hunger = Math.max(0, this.hunger - 1); }
     this.regenT += dt;
     if (!noHeal && (this.hunger >= 14 || this.d.regen > 0)) {

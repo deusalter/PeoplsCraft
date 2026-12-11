@@ -9,6 +9,7 @@ import { STEP } from './clock';
 import { type SimPlayer, active, recall } from './player';
 import { marksWire } from './rpgstate';
 import type { Sim } from './sim';
+import { fastTravelTo } from './travel';
 
 const BYTES = (REGION_CELLS * REGION_CELLS) / 8;
 const regionKey = (cx: number, cz: number): string => `${Math.floor(cx / REGION_CELLS)},${Math.floor(cz / REGION_CELLS)}`;
@@ -122,8 +123,9 @@ export function unmarkMsg(sim: Sim, p: SimPlayer, m: C2SOf<'unmark'>): boolean {
   return true;
 }
 const refuse = (sim: Sim, p: SimPlayer, text: string): false => { sim.sink.emit({ p: p.slot }, ['t', text, '#ff9a8a']); return false; };
-/** C2S `travel`: the way to the near end with a Recall Stone from anywhere in the pack (10.2); `recall` judges the fight. */
-export function travelMsg(sim: Sim, p: SimPlayer, _m: C2SOf<'travel'>): boolean {
+/** C2S `travel`: fast-travel to Home, Town Hub, or an unlocked Waystone when `m.to` is set, else Recall Stone home (10.2). */
+export function travelMsg(sim: Sim, p: SimPlayer, m: C2SOf<'travel'>): boolean {
+  if (m.to) return fastTravelTo(sim, p, m.to);
   if (!active(p) || p.stats.dead) return false;
   if (p.inv.count('recall_stone') <= 0) return refuse(sim, p, tx('map.ui:no_stone'));
   if (p.recallT > 0) return refuse(sim, p, tx('map.ui:cooling', { s: Math.ceil(p.recallT) }));

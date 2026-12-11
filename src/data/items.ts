@@ -375,6 +375,7 @@ for (const k of ['cairn_edge', 'cairn_bow', 'cairn_staff', 'cairn_totem', 'cutte
 // starter leather set (no playstyle)
 ['Cap', 'Vest', 'Trousers'].forEach((p, slot) => add(`hide_${slot}`, `Hide ${p}`, { t: ['helm', 'chest', 'legs'][slot], a: 0xa8703c, b: 0x6a4420 },
   { stack: 1, armor: { slot: slot as 0 | 1 | 2, set: 'hide' }, stats: { def: 1 } }));
+mat('waystone_charge', 'Waystone Charge', 'gem', 0x58e6d9, 0x28488f, 2, 0xf7f2e3); L[L.length - 1].stack = 16;
 
 // ---- block items ----
 const FUEL: Record<string, number> = { oak_log: 15, pine_log: 15, pale_log: 15, kapok_log: 15, rose_log: 15, oak_planks: 12, pine_planks: 12, pale_planks: 12, kapok_planks: 12, rose_planks: 12, gloom_stem: 15, star_log: 15 };

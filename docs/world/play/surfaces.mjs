@@ -602,12 +602,58 @@ const UI_BOOKS = {
   sk_tab: ['{name}', '{n}'], sk_tab_you: ['{name}', '{n}'], sk_to_spend: ['{n}'], sk_back: ['{n}'], sk_read_only: ['{name}'],
   m_away: ['{n}', '{direction}'], where_named: ['{place}', '{way}'], gives: ['{n}'], 'for': ['{name}'], pays: ['{pay}'], give_at: ['{name}'], paid_at: ['{name}'], away: [], level_job: ['{n}', '{job}'], not_here: [], tonight_stone: ['{stone}', '{sitter}'], asked: [], standing: [], crew: [], open: ['{n}'], tonight: [], raised: [], lowered: [], opens: [], level: [], worn: [], worn_none: [], skills: [], tree_ranks: ['{tree}', '{n}'], tree_ranks_1: ['{tree}'],
   'more_1': [], 'more_n': ['{n}'], 'not_met': [], 'not_found': [], 'more_above': [], 'more_below': [], 'found': [], 'sort': [], 'sort_1': [], 'sort_2': [], 'killed': [], 'day': ['{n}'], 'back_1': [], 'back_n': ['{n}'], 'drops': [], 'remains_tip': [], 'site.ruinNest': [], 'site.swampMud': [], 'site.mudStore': [], 'site.storeRoom': [], 'site.vault': [], 'site.columnTop': [], 'site.oldStand': [], 'site.roost': [], 'site.raySpot': [], 'site.stump': [], 'cx_sec.creatures': [], 'cx_sec.matter': [], 'cx_sec.places': [], 'cx_sec.peoples': [], 'cx_sec.old': [], 'cx_sp.creatures': [], 'cx_sp.eight': [], 'cx_sp.elders': [], 'cx_sp.matter': [], 'cx_sp.places': [], 'cx_sp.sites': [], 'cx_sp.ground': [], 'cx_sp.peoples': [], 'cx_sp.old': [], 'cx_bl.creatures': [], 'cx_bl.eight': [], 'cx_bl.elders': [], 'cx_bl.matter': [], 'cx_bl.places': [], 'cx_bl.sites': [], 'cx_bl.ground': [], 'cx_bl.peoples': [], 'cx_bl.old': [],
+  awakening: [], 'awk_act.1': [], 'awk_act.2': [], 'awk_act.3': [], 'awk_act.4': [],
+  awk_step: ['{n}', '{of}'], awk_total: ['{n}', '{of}'],
+  'awk_state.done': [], 'awk_state.now': [], 'awk_state.next': [], 'awk_state.later': [],
+  awk_reward: [], awk_bonuses: [], awk_no_bonuses: [], awk_next: ['{title}'], awk_all_done: [], awk_item_n: ['{n}', '{item}'],
+  awk_b_hp: ['{n}'], awk_b_dmg: ['{n}'], awk_b_crit: ['{n}'], awk_b_spd: ['{n}'], awk_b_res: ['{n}'], awk_b_con: ['{n}'],
+  'awk_m.act1_hearth': [], 'awk_m.act1_first_scroll': [], 'awk_m.act1_hero_weapon': [], 'awk_m.act1_vanahar': [], 'awk_m.act1_maruhar': [],
+  'awk_m.act2_the_turn': [], 'awk_m.act2_hollow_gate': [], 'awk_m.act2_echo_bond': [], 'awk_m.act2_skill_arsenal': [], 'awk_m.act2_guhamat': [],
+  'awk_m.act3_islands': [], 'awk_m.act3_playstyle_armor': [], 'awk_m.act3_synergy_master': [], 'awk_m.act3_jimut_ratan': [], 'awk_m.act3_starfall': [],
+  'awk_m.act4_kuranga_nihan': [], 'awk_m.act4_grand_arsenal': [], 'awk_m.act4_cleft_moon': [], 'awk_m.act4_tempest_eye': [], 'awk_m.act4_solar_crucible': [],
+  'awk_h.act1_hearth': [], 'awk_h.act1_first_scroll': [], 'awk_h.act1_hero_weapon': [], 'awk_h.act1_vanahar': [], 'awk_h.act1_maruhar': [],
+  'awk_h.act2_the_turn': [], 'awk_h.act2_hollow_gate': [], 'awk_h.act2_echo_bond': [], 'awk_h.act2_skill_arsenal': [], 'awk_h.act2_guhamat': [],
+  'awk_h.act3_islands': [], 'awk_h.act3_playstyle_armor': [], 'awk_h.act3_synergy_master': [], 'awk_h.act3_jimut_ratan': [], 'awk_h.act3_starfall': [],
+  'awk_h.act4_kuranga_nihan': [], 'awk_h.act4_grand_arsenal': [], 'awk_h.act4_cleft_moon': [], 'awk_h.act4_tempest_eye': [], 'awk_h.act4_solar_crucible': [],
+  awk_skills: [], 'el.ember': [], 'el.storm': [], 'el.rift': [], 'el.frost': [],
+  awk_tier: ['{n}'], awk_cost: ['{n}'], awk_cd: ['{n}'],
+  awk_sk_eq: [], awk_sk_ok: [], awk_sk_pack: [], awk_sk_no: [], awk_scroll: [], awk_sk_hint: [],
+  awk_rxns: [], awk_rxn_count: ['{n}'], awk_intro_count: ['{n}'], awk_effect: [], awk_trigger: [], awk_trigger_how: [],
+  'rxn_name.eclipse_detonation': [], 'rxn_desc.eclipse_detonation': [], 'rxn_name.gravity_arc': [], 'rxn_desc.gravity_arc': [],
+  'rxn_name.overload_nova': [], 'rxn_desc.overload_nova': [], 'rxn_name.thermal_shatter': [], 'rxn_desc.thermal_shatter': [],
+  'rxn_name.superconduct': [], 'rxn_desc.superconduct': [], 'rxn_name.crystal_collapse': [], 'rxn_desc.crystal_collapse': [],
+  awk_bosses: [], awk_eight_kind: [], awk_domain_kind: [], awk_defeated: [], awk_remaining: [], awk_unlocks: [], awk_boss_sum: ['{e}', '{d}'],
+  'dom_name.moonsword': [], 'dom_name.tempest': [], 'dom_name.solar': [], 'dom_name.frost': [],
+  'dom_realm.moonsword': [], 'dom_realm.tempest': [], 'dom_realm.solar': [], 'dom_realm.frost': [],
+  'boss_u.b_colossus': [], 'boss_u.b_maw': [], 'boss_u.b_warden': [], 'boss_u.b_sporemother': [],
+  'boss_u.b_regent': [], 'boss_u.b_luminarch': [], 'boss_u.b_hart': [], 'boss_u.b_sovereign': [],
+  'boss_u.moonsword': [], 'boss_u.tempest': [], 'boss_u.solar': [], 'boss_u.frost': [],
+  'town_rank.1': [], 'town_rank.2': [], 'town_rank.3': [], 'town_rank.4': [], 'town_rank.5': [],
+  town_banner: ['{rank}', '{name}'], town_counts: ['{h}', '{b}', '{a}'],
+  'town_aura.0': [], 'town_aura.1': [], 'town_aura.2': [], 'town_aura.3': [], 'town_aura.4': [], 'town_aura.5': [],
+  bty_none: [], bty_fallback: [], bty_accept: [], bty_claim: [], bty_refresh: [],
+  'bty_st.offered': [], 'bty_st.active': [], 'bty_st.ready': [], 'bty_st.claimed': [],
+  'bty_reg.overworld': [], 'bty_reg.sand': [], 'bty_reg.hollow': [], 'bty_reg.islands': [],
+  bty_tier: ['{region}', '{tier}'], bty_prog: ['{have}', '{need}'],
+  'bty_t.ow_woodland_cull': [], 'bty_o.ow_woodland_cull': ['{n}'], 'bty_t.ow_briar_relic': [], 'bty_o.ow_briar_relic': ['{n}'],
+  'bty_t.ow_marsh_hunt': [], 'bty_o.ow_marsh_hunt': ['{n}'], 'bty_t.ow_tide_delve': [], 'bty_o.ow_tide_delve': ['{n}'],
+  'bty_t.sand_ember_patrol': [], 'bty_o.sand_ember_patrol': ['{n}'], 'bty_t.sand_obelisk_survey': [], 'bty_o.sand_obelisk_survey': ['{n}'],
+  'bty_t.sand_ashen_vanguard': [], 'bty_o.sand_ashen_vanguard': ['{n}'], 'bty_t.sand_store_raid': [], 'bty_o.sand_store_raid': ['{n}'],
+  'bty_t.hollow_spore_purge': [], 'bty_o.hollow_spore_purge': ['{n}'], 'bty_t.hollow_deep_stores': [], 'bty_o.hollow_deep_stores': ['{n}'],
+  'bty_t.hollow_knight_bounty': [], 'bty_o.hollow_knight_bounty': ['{n}'], 'bty_t.hollow_cathedral_sweep': [], 'bty_o.hollow_cathedral_sweep': ['{n}'],
+  'bty_t.islands_skyrift_cull': [], 'bty_o.islands_skyrift_cull': ['{n}'], 'bty_t.islands_astrolabe_pilgrim': [], 'bty_o.islands_astrolabe_pilgrim': ['{n}'],
+  'bty_t.islands_eclipse_watch': [], 'bty_o.islands_eclipse_watch': ['{n}'], 'bty_t.islands_air_vault': [], 'bty_o.islands_air_vault': ['{n}'],
 };
+const UI_BOOKS_LONG = new Set(Object.keys(UI_BOOKS).filter((k) => k === 'awk_trigger_how' || /^(awk_h|rxn_desc|boss_u|bty_o)\./.test(k)));
 /** Lane crew's words of step 6 (ui-crew.json), and the slots of those that take any. */
 const UI_CREW = ['roster_where', 'roster_level', 'roster_far', 'roster_lost', 'roster_elsewhere',
   'point_at', 'ground_unvisited', 'farther', 'farthest', 'closer', 'closest', 'mark', 'remove', 'cooling', 'recall_bed', 'recall_spawn', 'recall_here', 'no_stone', 'way', 'at', 'at_unwalked',
-  'more_places', 'room', 'room_shut', 'room_none', 'road', 'held_row', 'reach', 'rooms_entered', 'rooms_shut'];
-const UI_CREW_SLOTS = { cooling: ['{s}'], way: ['{n}', '{dir}'], at: ['{x}', '{z}', '{country}'], at_unwalked: ['{x}', '{z}'], more_places: ['{n}'], road: ['{n}'], held_row: ['{n}'], reach: ['{stone}'], rooms_entered: ['{n}'], rooms_shut: ['{n}'] };
+  'more_places', 'room', 'room_shut', 'room_none', 'road', 'held_row', 'reach', 'rooms_entered', 'rooms_shut',
+  'altar_done', 'altar_live', 'altar_tag', 'landmark_detail', 'lm_briar_shrine', 'lm_cinder_foundry', 'lm_crystal_sanctum', 'lm_eclipse_monolith', 'lm_frost_watchtower', 'lm_mycelial_cathedral',
+  'lm_seam_wayshrine', 'lm_skyrift_astrolabe', 'lm_sun_obelisk', 'lm_tempest_citadel', 'lm_tide_temple', 'lm_whispering_barrows', 'no_charges', 'no_waystone_charge', 'seam_detail', 'seam_vein',
+  'town_detail', 'town_free_charges', 'town_hub', 'town_recall', 'travel_here', 'travel_town', 'travel_waystone', 'waystone', 'waystone_charges', 'waystone_free', 'waystone_linked', 'waystone_tip'];
+const UI_CREW_SLOTS = { cooling: ['{s}'], way: ['{n}', '{dir}'], at: ['{x}', '{z}', '{country}'], at_unwalked: ['{x}', '{z}'], more_places: ['{n}'], road: ['{n}'], held_row: ['{n}'], reach: ['{stone}'], rooms_entered: ['{n}'], rooms_shut: ['{n}'],
+  town_detail: ['{rank}', '{n}'], town_free_charges: ['{n}'], waystone_charges: ['{n}'], waystone_free: ['{n}'] };
 {
   const TOWNSFOLK = ['wayfinder', 'provisioner', 'smith', 'apothecary', 'tinker', 'runescribe', 'beastcaller'];
   const ELDERS = ['elder_shade', 'elder_lurker', 'elder_gnawer', 'elder_knight', 'elder_stalker', 'elder_thorn', 'elder_bat', 'elder_ray', 'elder_shard'];
@@ -623,7 +669,7 @@ const UI_CREW_SLOTS = { cooling: ['{s}'], way: ['{n}', '{dir}'], at: ['{x}', '{z
   // -- lane benches: entries here
   for (const k of UI_BENCHES) e('ui.benches', k, 'ui-benches', UI_BENCHES_SLOTS[k] ? { slots: UI_BENCHES_SLOTS[k] } : {});
   // -- lane books: entries here
-  for (const [k, slots] of Object.entries(UI_BOOKS)) e('ui.books', k, 'ui-books', slots.length ? { slots } : {});
+  for (const [k, slots] of Object.entries(UI_BOOKS)) e('ui.books', k, 'ui-books', { ...(slots.length ? { slots } : {}), ...(UI_BOOKS_LONG.has(k) ? { limit: 120 } : {}) });
   // -- lane crew: entries here
   for (const k of UI_CREW) e('ui.crew', k, 'ui-crew', UI_CREW_SLOTS[k] ? { slots: UI_CREW_SLOTS[k] } : {});
   // -- lane menus: entries here
@@ -688,7 +734,7 @@ const UI_CREW_SLOTS = { cooling: ['{s}'], way: ['{n}', '{dir}'], at: ['{x}', '{z
   for (const k of ['fitted_weak', 'fitted_loose', 'fitted_sets', 'share', 'lees_taken', 'jar_gone', 'store_quiet']) e('toast', k, 'rpg-stores', { limit: 60, slots: { share: ['{items}'], lees_taken: ['{n}'], store_quiet: ['{n}'] }[k] });
   e('banner', 'flood', 'rpg-stores', { limit: 60 });
   // 10.8 (part 9)
-  for (const k of ['title', 'travel', 'bed', 'fall', 'known_none', 'cooling', 'no_stone', 'fight', 'no_crossing', 'mark_add', 'mark_remove', 'killed', 'near_end']) e('map.ui', k, 'rpg-map', k === 'cooling' ? { slots: ['{s}'] } : k === 'near_end' ? { slots: ['{name}'] } : {});
+  for (const k of ['title', 'travel', 'bed', 'fall', 'known_none', 'cooling', 'no_stone', 'no_charge', 'waystone_invalid', 'fight', 'no_crossing', 'mark_add', 'mark_remove', 'killed', 'near_end']) e('map.ui', k, 'rpg-map', k === 'cooling' ? { slots: ['{s}'] } : k === 'near_end' ? { slots: ['{name}'] } : {});
   for (const k of ['point', 'house', 'danger', 'store', 'stone', 'gate', 'ore', 'path']) e('mark.name', k, 'rpg-map');
   // 7.8 (part 10)
   for (const w of TOWNSFOLK) e('folk.unsupplied', w, 'rpg-turn', { needs: ['npc:' + w] });
@@ -843,6 +889,13 @@ L('toast', 'resting.many', PLY, '${who} resting (${sleepers.length}/${all.length
 L('toast', 'turning', 'src/sim/worldEvolution.ts', 'The Turning opens glowing seam veins across the living ground.', { voice: 'sight' });
 L('toast', 'warband_call', 'src/sim/worldEvolution.ts', 'Sand-country warband answers the horn ({n} allies, {s}s).', { slots: ['{n}', '{s}'] });
 L('toast', 'warband_end', 'src/sim/worldEvolution.ts', 'The sand-country warband returns to the dunes.');
+add('toast', 'town_rank_up', { slots: ['{rank}'] });
+add('toast', 'bounty_accepted');
+add('toast', 'bounty_full');
+add('toast', 'bounty_ready');
+add('toast', 'bounty_claimed', { slots: ['{coins}', '{xp}'] });
+add('toast', 'bounty_refreshed');
+add('toast', 'waystone_travel');
 // ---- beds and rooms ----
 L('bed', 'not_enclosed_big', NPC, 'The room is not enclosed (or is larger than 32 blocks across).');
 L('bed', 'not_enclosed', NPC, 'The room is not enclosed.');

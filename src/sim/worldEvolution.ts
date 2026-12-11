@@ -12,6 +12,7 @@ import { defIndex, type Mob } from './mobs';
 import { moveBody } from './physics';
 import { active, type SimPlayer } from './player';
 import type { Realm } from './realm';
+import { seamVeinsWire } from './rpgstate';
 import { standSpot } from './rules';
 import type { Sim } from './sim';
 
@@ -34,6 +35,23 @@ const WARBAND_LEASH_Y = 10;
 const VANGUARD_ATK_CD = 0.95;
 const HEXER_ATK_CD = 1.45;
 const POST_TURNING_CHUNK_CHANCE = 0.14;
+const SEAM_VEIN_DEDUP_R = 24;
+const SEAM_VEIN_MAX = 64;
+
+/** Record an Overworld seam vein origin into shared map state (deduplicated within 24 blocks, capped at 64 entries) and broadcast. */
+function recordSeamVein(sim: Sim, ox: number, oz: number): void {
+  const rx = Math.round(ox), rz = Math.round(oz);
+  const list = (sim.shared.seamVeins ??= []);
+  const r2 = SEAM_VEIN_DEDUP_R * SEAM_VEIN_DEDUP_R;
+  for (let i = 0; i < list.length; i++) {
+    const dx = list[i][0] - rx, dz = list[i][1] - rz;
+    if (dx * dx + dz * dz <= r2) return;
+  }
+  if (list.length >= SEAM_VEIN_MAX) return;
+  list.push([rx, rz]);
+  sim.rpgRev++;
+  sim.sink.broadcast({ t: 'seamVeins', l: seamVeinsWire(sim) });
+}
 
 /** Resolve deepglass gracefully: uses `deepglass` if present, otherwise Overworld Black Glass (`nightglass`). */
 export function deepglassBlockId(): number {
@@ -362,6 +380,7 @@ export function eruptTurningSeamVeins(sim: Sim, ox: number, oy: number, oz: numb
   sim.sink.emit({ dim: 0 }, ['s', 'bell', 0.85, 0.72, cx, cy, cz]);
   sim.sink.emit({ dim: 0 }, ['t', tx('toast:turning'), '#7cf4ff']);
   sim.sink.emit({ dim: 0 }, ['n', tx('banner:turning'), tx('banner.sub:turning'), '#a88cff']);
+  recordSeamVein(sim, ox, oz);
 
   return report;
 }
@@ -417,6 +436,7 @@ export function maybeSpawnPostTurningSeam(sim: Sim, chunkX: number, chunkZ: numb
 
   if (report.blocksChanged > 0) {
     realm.burst(BURST.puff, tip[0], tip[1] + 0.5, tip[2], 14, 0x7cf4ff);
+    recordSeamVein(sim, wx, wz);
   }
   return report;
 }

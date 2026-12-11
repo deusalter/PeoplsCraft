@@ -1,6 +1,6 @@
 // The journal (section 6, Journal; docs/ui/WIRING.md 3.1, 3.2): one book shared by the crew, with tabs for the Guide,
-// what is asked, standing and the crew. The view carries every word; the screen only lays it out. There is no Take or
-// Leave: the game has no op for either, and an ask is met by giving at the asker's window (map fault 2).
+// Awakening Compendium, what is asked (with Living Town Bounty Board), standing and the crew. The view carries every
+// word; the screen only lays it out.
 import { head as paintHead } from '../../parts/plates';
 import { AWAY_HEADS, HEADS, HEAD_SIZE } from '../../art/heads';
 import type { SilhouetteName } from '../../art/silhouettes';
@@ -10,6 +10,7 @@ import type { KeyEv, Node, Screen } from '../../node';
 import type { Colour } from '../../palette';
 import type { Surface } from '../../surface';
 import { type Section, BOOK_H, BOOK_TABS, BOOK_W, PAGE_BOTTOM, PAGE_TEXT, book, pageHeading, pageRow } from '../../parts/book';
+import { button } from '../../parts/button';
 import { channel, segmentEdges } from '../../parts/gauges';
 import { CHECK, paintSlot } from '../../parts/slot';
 import { pixmap } from '../../pixmap';
@@ -17,9 +18,19 @@ import { centred } from '../../scale';
 import { firstFocus, inkLine, para, whereLine } from '../books-common';
 import { FIGURE_SIZE, type Part as BodyPart, type Tones, figure, floor } from '../play/figure';
 import { frameWell } from '../../parts/well';
+import {
+  AWAKENING_LIST_VISIBLE,
+  AWAKENING_SPREADS,
+  type AwakeningCompendiumView,
+  awakeningIsScrolled,
+  awakeningPages,
+  awakeningRowCount,
+} from './awakening';
 
-export type JournalSection = 'guide' | 'asked' | 'standing' | 'crew';
-export const SECTIONS: JournalSection[] = ['guide', 'asked', 'standing', 'crew'];
+export type { AwakeningCompendiumView } from './awakening';
+
+export type JournalSection = 'guide' | 'awakening' | 'asked' | 'standing' | 'crew';
+export const SECTIONS: JournalSection[] = ['guide', 'awakening', 'asked', 'standing', 'crew'];
 
 /** A step of the Guide: `now` is the present one, `next` the one after it, `later` the rest not done. */
 export interface GuideStepView {
@@ -34,6 +45,35 @@ export interface GuideStepView {
   gives: string | null;
 }
 export interface GuideChapterView { title: string; steps: GuideStepView[] }
+
+export interface BountyRowView {
+  id: string;
+  title: string;
+  region: string;
+  tier: number;
+  tierLine: string;
+  state: 'offered' | 'active' | 'ready' | 'claimed';
+  stateText: string;
+  prog: number;
+  need: number;
+  progressText: string;
+  rewardText: string;
+  objectiveText: string;
+}
+
+export interface TownBoardView {
+  rank: number;
+  rankName: string;
+  rankLine: string;
+  countsLine: string;
+  auraLine: string;
+  bounties: BountyRowView[];
+  emptyText: string;
+  acceptLabel: string;
+  claimLabel: string;
+  refreshLabel: string;
+  rewardLabel: string;
+}
 
 export interface AskedRowView {
   title: string;
@@ -76,7 +116,7 @@ export interface CrewPageView {
   body: Record<BodyPart, Tones>;
 }
 export interface JournalWords {
-  tabs: [string, string, string, string];
+  tabs: readonly [string, string, string, string, string];
   asked: string; open: string | null; none: string; tonight: string;
   standing: string; raised: string; lowered: string; opens: string;
   crew: string; level: string; away: string; worn: string; said: string; skills: string;
@@ -88,19 +128,31 @@ export interface JournalView {
   chapters: GuideChapterView[];
   /** The Guide's page open and the step chosen on it. */
   chapter: number; step: number;
+  /** Awakening Compendium 7-spread data & selection state. */
+  awakening?: AwakeningCompendiumView;
+  awakeningSpread?: number;
+  awakeningRow?: number;
+  awakeningScroll?: number;
+  onAwakeningRow?(i: number): void;
+  onAwakeningScroll?(d: number): void;
+  /** Living Town Rank, Aura & Repeatable Bounty Board data & handlers. */
+  town?: TownBoardView;
+  bountyIdx?: number;
+  onBountyChoose?(i: number): void;
+  onBountyAction?(act: 'accept' | 'claim' | 'refresh', id?: string): void;
   tonight: string[];
   asked: AskedRowView[]; ask: number;
   peoples: PeopleSpreadView[]; people: number;
   crew: CrewPageView[]; member: number;
   onSection(s: JournalSection): void;
-  /** The Guide's chapter, or the people of the Standing spread. */
+  /** The Guide's chapter, the Awakening spread, or the people of the Standing spread. */
   onPage(i: number): void;
   onChoose(i: number): void;
   /** The kit page's own close; the game leaves it out and G or Esc closes the window by the host. */
   onClose?(): void;
 }
 
-const ICONS = ['mark:guide', 'mark:bounty', 'mark:standing', 'mark:crew'];
+const ICONS = ['mark:guide', 'mark:old', 'mark:bounty', 'mark:standing', 'mark:crew'];
 const PW = 126;
 /** The cell of the last line of what a step gives, on the right page: 12 above the page number's cell at the book's 163. */
 const GIVES_LAST = 163 - 12 - PAGE_TEXT.top;
@@ -112,12 +164,14 @@ const OPEN_MARK = ['#####', '#...#', '#...#', '#...#', '#####'];
 const LOCK_MARK = ['.###.', '.#.#.', '#####', '##.##', '#####'];
 /** The foot of a page's text, from its top: the arrows and the page numbers stand under it. */
 const PAGE_FOOT = PAGE_BOTTOM - PAGE_TEXT.top;
+/** Height of the compact Town Rank & Aura banner at the top of the Asked left page. */
+const TOWN_BANNER_BOTTOM = 38;
+const BOUNTY_ROW_H = 20;
 
 function paintMark(g: Surface, rows: string[], x: number, c: Colour, y = 3): void {
   rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] === '#') g.fill(x + i, y + j, 1, 1, c); });
 }
 
-/** The note mark of an ask with no thing to show: the compass's folded note (WIRING 3.12), flat in `clay.dk` mid-slot. */
 /**
  * An ask with no thing to show: a note 12 by 12 on the slot's floor, its top right corner folded down, three lines of
  * writing, lit along its top and left. The map's ask mark drawn flat in one brown was a plain square in the slot.
@@ -200,8 +254,6 @@ function guidePages(v: JournalView): { left: Node[]; right: Node[] } {
   if (st.gives) {
     const n = Math.min(3, box(st.gives, PW, 3).lines.length, Math.floor((GIVES_LAST + 10 - below - 4) / 10));
     if (n > 0) {
-      // the foot stands under a rule of its own, so that it reads as the page's foot and not as a line strayed from
-      // the telling: bare, it hung under 80 empty units with nothing to say what held it there
       const top = GIVES_LAST - (n - 1) * 10;
       right.push({ x: 0, y: top - 4, w: PW, h: 1, paint: (g) => g.fill(0, 0, PW, 1, 'clay.sh') });
       right.push(para(0, top, PW, st.gives, 'ink.faded', n));
@@ -212,95 +264,126 @@ function guidePages(v: JournalView): { left: Node[]; right: Node[] } {
 
 /**
  * Tonight's held stones over the asks (A3), two at most: "Tonight" on a line of its own and each stone under it from
- * the margin, wrapped to two lines. Hung right of the word, a stone's second line stood under the first word of its
- * place and read as a second column. Returns the lines and the rows' top.
+ * the margin, wrapped to two lines.
  */
-function tonightLines(v: JournalView): { lines: { text: string; y: number }[]; top: number } {
+function tonightLines(v: JournalView, startY = 14): { lines: { text: string; y: number }[]; top: number } {
   const lines: { text: string; y: number }[] = [];
-  let y = 24;
+  let y = startY + 10;
   for (const t of v.tonight.slice(0, 2)) {
     for (const l of box(t, PW, 2).lines) lines.push({ text: l.text, y: y + l.y });
     y = lines[lines.length - 1].y + 10;
   }
-  return { lines, top: v.tonight.length ? y + 4 : 14 };
+  return { lines, top: v.tonight.length ? y + 4 : startY };
 }
 
 /** The x of an ask's title, 2 right of its slot of 18, and the lines it takes: balanced when it needs three. */
 const ASK_X = 20;
 function askTitle(t: string): { text: string; y: number }[] {
   const b = box(t, PW - ASK_X, 3).lines;
-  // three lines wrapped greedily left a short "under a" between two full ones
   return b.length < 3 ? b : balanced(t, PW - ASK_X).slice(0, 3).map((l, i) => ({ text: l.text, y: i * 10 }));
 }
 
 /** An ask's row: its title on as many lines as it needs, three at most, and how it stands under it. */
 function askRowH(a: AskedRowView): number { return askTitle(a.title).length * 10 + 10; }
 
-/** Where each page of the asks begins: as many whole rows as stand above the page's foot. */
-function askBreaks(v: JournalView): number[] {
-  const top = tonightLines(v).top, out = [0];
+/** Unified entry on the Asked tab: repeatable Town Bounties first, then Householder Asks. */
+interface AskedEntry { kind: 'bounty' | 'ask'; idx: number; h: number }
+
+function askedEntries(v: JournalView): AskedEntry[] {
+  const out: AskedEntry[] = [];
+  if (v.town) {
+    v.town.bounties.forEach((_, i) => out.push({ kind: 'bounty', idx: i, h: BOUNTY_ROW_H }));
+  }
+  v.asked.forEach((a, i) => out.push({ kind: 'ask', idx: i, h: askRowH(a) }));
+  return out;
+}
+
+/** Top y of rows on the Asked left page. */
+function askedListTop(v: JournalView): number {
+  const base = v.town ? TOWN_BANNER_BOTTOM : 14;
+  const showTonight = v.tonight.length > 0 && (!v.town || v.town.bounties.length === 0);
+  return showTonight ? tonightLines(v, base).top : base;
+}
+
+/** Where each page of the Asked unified list begins: as many whole rows as stand above PAGE_FOOT. */
+function askedBreaks(v: JournalView): number[] {
+  const entries = askedEntries(v);
+  if (!entries.length) return [0];
+  const top = askedListTop(v), out = [0];
   let y = top;
-  v.asked.forEach((a, i) => {
-    const h = askRowH(a);
-    if (y + h > PAGE_FOOT && y > top) { out.push(i); y = top; }
-    y += h;
+  let prevKind: 'bounty' | 'ask' | null = null;
+  entries.forEach((e, i) => {
+    const gap = prevKind === 'bounty' && e.kind === 'ask' && y > top ? 4 : 0;
+    if (y + gap + e.h > PAGE_FOOT && y > top) {
+      out.push(i);
+      y = top;
+      prevKind = null;
+    } else {
+      y += gap;
+    }
+    y += e.h;
+    prevKind = e.kind;
   });
   return out;
 }
 
-/** The page of the asks that holds ask `i`. */
-function askPage(v: JournalView, i: number): number {
-  const br = askBreaks(v);
+/** Selected unified index on the Asked tab (-1 if empty). */
+function askedSelectedUnified(v: JournalView): number {
+  const bLen = v.town ? v.town.bounties.length : 0;
+  if (bLen > 0 && v.bountyIdx !== undefined && v.bountyIdx >= 0 && v.bountyIdx < bLen) return v.bountyIdx;
+  if (v.asked.length > 0) return bLen + Math.max(0, Math.min(v.asked.length - 1, v.ask));
+  if (bLen > 0) return 0;
+  return -1;
+}
+
+/** The page of the Asked tab that holds unified index `u`. */
+function askedPageFor(v: JournalView, u: number): number {
+  const br = askedBreaks(v);
   let p = 0;
-  while (p + 1 < br.length && br[p + 1] <= i) p++;
+  while (p + 1 < br.length && br[p + 1] <= u) p++;
   return p;
 }
 
-/** The asks' page on the left (A1 to A4), the chosen one on the right (A5 to A11). */
-function askedPages(v: JournalView): { left: Node[]; right: Node[] } {
-  const w = v.words;
-  const left: Node[] = [pageHeading({ x: 0, y: 0, w: PW, text: w.asked })];
-  if (w.open) left.push(inkLine(PW - 50, 0, 50, w.open, 'ink.faded', true));
-  const tl = tonightLines(v);
-  let y = tl.top;
-  if (v.tonight.length) {
-    const rule = tl.top - 3;
-    left.push({
-      x: 0, y: 0, w: PW, h: tl.top,
-      paint: (s) => {
-        s.text(w.tonight, 0, 14, 'ink.faded');
-        for (const l of tl.lines) s.text(l.text, 0, l.y, 'ink');
-        s.fill(0, rule, PW, 1, 'clay.sh');
-      },
-    });
+function bountyDetailRight(town: TownBoardView, b: BountyRowView, v: JournalView): Node[] {
+  const head = pageHeading({ x: 0, y: 0, w: PW, text: b.title, rows: 2 });
+  const stateC: Colour = b.state === 'ready' || b.state === 'claimed' ? 'growth.dk' : b.state === 'active' ? 'arm.dk' : 'ink.faded';
+  const y0 = head.h + 2;
+  const stW = measure(b.stateText);
+  const obj = para(0, y0 + 13, PW, b.objectiveText, 'ink', 3);
+  const stripY = y0 + 13 + obj.h + 4;
+  const rwY = Math.min(104, stripY + 25);
+  const right: Node[] = [
+    head,
+    inkLine(0, y0, PW - stW - 4, b.tierLine, 'ink.faded'),
+    inkLine(PW - stW - 2, y0, stW + 2, b.stateText, stateC, true),
+    obj,
+    ...carryStrip(0, stripY, PW, b.progressText, b.prog, b.need),
+  ];
+  if (rwY + 20 <= 128) {
+    right.push(inkLine(0, rwY, PW, town.rewardLabel, 'ink.faded'));
+    const maxLines = Math.max(1, Math.min(3, Math.floor((PAGE_FOOT - 20 - (rwY + 10)) / 10)));
+    right.push(para(0, rwY + 10, PW, b.rewardText, 'ink', maxLines));
   }
-  if (!v.asked.length) {
-    left.push(para(0, y, PW, w.none, 'ink.faded', 2));
-    return { left, right: [] };
-  }
-  const br = askBreaks(v), page = askPage(v, v.ask);
-  const end = br[page + 1] ?? v.asked.length;
-  for (let i = br[page]; i < end; i++) {
-    const a = v.asked[i], h = askRowH(a);
-    const title = askTitle(a.title), state = cut(a.state.text, PW - ASK_X);
-    left.push(pageRow({
-      id: `jr.ask.${i}`, x: 0, y, w: PW, h, chosen: i === v.ask, onChoose: () => v.onChoose(i),
-      paint: (g, live) => {
-        g.translate(0, 1);
-        // a met ask: its thing in the greys of what is past and a check on the slot's corner, so that a row met is
-        // told by a shape and not only by its last word
-        paintSlot(g, { ramp: 'clay', stack: null }, live);
-        if (a.icon) g.icon(a.icon, 1, 1, a.met ? 'dull' : 'full');
-        else noteMark(g);
-        if (a.met) g.map(CHECK, 11, 0);
-        g.translate(0, -1);
-        for (const l of title) g.text(l.text, ASK_X, 1 + l.y, 'ink');
-        g.text(state, ASK_X, h - 9, a.state.c);
-      },
+  const btnY = PAGE_FOOT - 16;
+  if (b.state === 'offered') {
+    right.push(button({
+      id: 'btn:bounty-accept', x: 0, y: btnY, w: 60, h: 16, ramp: 'clay', label: town.acceptLabel,
+      onPress: () => v.onBountyAction?.('accept', b.id),
     }));
-    y += h;
+  } else if (b.state === 'ready') {
+    right.push(button({
+      id: 'btn:bounty-claim', x: 0, y: btnY, w: 60, h: 16, ramp: 'clay', label: town.claimLabel,
+      onPress: () => v.onBountyAction?.('claim', b.id),
+    }));
   }
-  const a = v.asked[v.ask];
+  right.push(button({
+    id: 'btn:bounty-refresh', x: 64, y: btnY, w: 62, h: 16, ramp: 'clay', label: town.refreshLabel,
+    onPress: () => v.onBountyAction?.('refresh'),
+  }));
+  return right;
+}
+
+function askDetailRight(a: AskedRowView): Node[] {
   const title = box(a.title, PW, 3);
   const right: Node[] = [para(0, 0, PW, a.title, 'ink', 3), inkLine(0, title.h + 1, PW, a.asker, 'ink.faded')];
   let ry = title.h + 14;
@@ -314,6 +397,109 @@ function askedPages(v: JournalView): { left: Node[]; right: Node[] } {
   }
   right.push(inkLine(0, 128, PW, a.pay, 'ink'));
   if (a.next) right.push(para(0, 138, PW, a.next, 'ink.faded', 1));
+  return right;
+}
+
+/** The asks & repeatable Town Bounty Board pages. */
+function askedPages(v: JournalView): { left: Node[]; right: Node[] } {
+  const w = v.words;
+  const left: Node[] = [pageHeading({ x: 0, y: 0, w: PW, text: w.asked })];
+  if (w.open) left.push(inkLine(PW - 50, 0, 50, w.open, 'ink.faded', true));
+
+  const town = v.town;
+  if (town) {
+    left.push(inkLine(0, 14, PW, town.rankLine, 'ink'));
+    left.push(inkLine(0, 24, PW, town.auraLine, town.rank > 1 ? 'growth.dk' : 'ink.faded'));
+    left.push({ x: 0, y: 35, w: PW, h: 1, paint: (s) => s.fill(0, 0, PW, 1, 'clay.sh') });
+  }
+
+  const base = town ? TOWN_BANNER_BOTTOM : 14;
+  const showTonight = v.tonight.length > 0 && (!town || town.bounties.length === 0);
+  const tl = tonightLines(v, base);
+  let y = showTonight ? tl.top : base;
+  if (showTonight) {
+    const ruleY = tl.top - 3;
+    left.push({
+      x: 0, y: 0, w: PW, h: tl.top,
+      paint: (s) => {
+        s.text(w.tonight, 0, base, 'ink.faded');
+        for (const l of tl.lines) s.text(l.text, 0, l.y, 'ink');
+        s.fill(0, ruleY, PW, 1, 'clay.sh');
+      },
+    });
+  }
+
+  const entries = askedEntries(v);
+  if (!entries.length) {
+    left.push(para(0, y, PW, town ? town.emptyText : w.none, 'ink.faded', 2));
+    if (town) {
+      const right: Node[] = [
+        pageHeading({ x: 0, y: 0, w: PW, text: cut(town.rankLine, PW) }),
+        inkLine(0, 16, PW, town.countsLine, 'ink'),
+        inkLine(0, 28, PW, town.auraLine, town.rank > 1 ? 'growth.dk' : 'ink.faded'),
+        button({
+          id: 'btn:bounty-refresh', x: 0, y: PAGE_FOOT - 16, w: 62, h: 16, ramp: 'clay', label: town.refreshLabel,
+          onPress: () => v.onBountyAction?.('refresh'),
+        }),
+      ];
+      return { left, right };
+    }
+    return { left, right: [] };
+  }
+
+  const selU = askedSelectedUnified(v);
+  const br = askedBreaks(v), page = askedPageFor(v, Math.max(0, selU));
+  const end = br[page + 1] ?? entries.length;
+  let prevKind: 'bounty' | 'ask' | null = null;
+
+  for (let u = br[page]; u < end; u++) {
+    const e = entries[u];
+    if (prevKind === 'bounty' && e.kind === 'ask' && y > base) {
+      left.push({ x: 0, y: y + 1, w: PW, h: 1, paint: (s) => s.fill(0, 0, PW, 1, 'clay.sh') });
+      y += 4;
+    }
+    if (e.kind === 'bounty' && town) {
+      const b = town.bounties[e.idx];
+      const stW = measure(b.stateText);
+      const stateC: Colour = b.state === 'ready' || b.state === 'claimed' ? 'growth.dk' : b.state === 'active' ? 'arm.dk' : 'ink.faded';
+      left.push(pageRow({
+        id: `jr.bounty.${e.idx}`, x: 0, y, w: PW, h: BOUNTY_ROW_H, chosen: u === selU,
+        onChoose: () => v.onBountyChoose?.(e.idx),
+        paint: (g) => {
+          if (b.state === 'claimed' || b.state === 'ready') g.text('{check}', 0, 1, 'growth.dk');
+          else if (b.state === 'active') g.text('{step}', 2, 1, 'arm.dk');
+          else paintMark(g, OPEN_MARK, 1, 'ink', 3);
+          g.text(cut(b.title, PW - STEP_X - 1), STEP_X, 1, b.state === 'claimed' ? 'ink.faded' : 'ink');
+          g.text(cut(b.region, PW - STEP_X - stW - 4), STEP_X, 10, 'ink.faded');
+          g.text(b.stateText, PW - 1 - stW, 10, stateC);
+        },
+      }));
+    } else {
+      const a = v.asked[e.idx], h = e.h;
+      const title = askTitle(a.title), state = cut(a.state.text, PW - ASK_X);
+      left.push(pageRow({
+        id: `jr.ask.${e.idx}`, x: 0, y, w: PW, h, chosen: u === selU,
+        onChoose: () => { v.onBountyChoose?.(-1); v.onChoose(e.idx); },
+        paint: (g, live) => {
+          g.translate(0, 1);
+          paintSlot(g, { ramp: 'clay', stack: null }, live);
+          if (a.icon) g.icon(a.icon, 1, 1, a.met ? 'dull' : 'full');
+          else noteMark(g);
+          if (a.met) g.map(CHECK, 11, 0);
+          g.translate(0, -1);
+          for (const l of title) g.text(l.text, ASK_X, 1 + l.y, 'ink');
+          g.text(state, ASK_X, h - 9, a.state.c);
+        },
+      }));
+    }
+    y += e.h;
+    prevKind = e.kind;
+  }
+
+  const chosen = entries[Math.max(0, selU)];
+  const right = chosen.kind === 'bounty' && town
+    ? bountyDetailRight(town, town.bounties[chosen.idx], v)
+    : askDetailRight(v.asked[chosen.idx]);
   return { left, right };
 }
 
@@ -333,8 +519,7 @@ interface Flowed { h: number; keep?: boolean; under?: string; node: (y: number) 
 
 /**
  * A people's pages (3.1), as many as its lines need, two to a spread: its name, what it holds to and where the crew
- * stands with it; what each notch opens; then what raises and what lowers it, a row to each deed. A block that does not
- * fit above the page's foot begins the next page: a list run on whole read better than the same list cut at two lines.
+ * stands with it; what each notch opens; then what raises and what lowers it, a row to each deed.
  */
 function standingFlow(v: JournalView, pi: number): Node[][] {
   const w = v.words, p = v.peoples[pi];
@@ -353,8 +538,6 @@ function standingFlow(v: JournalView, pi: number): Node[][] {
         inkLine(0, 0, 60, w.standing), inkLine(PW - 60, 0, 60, p.notchText, 'ink.faded', true),
         channel({ x: 0, y: 11, len: PW, f: p.notch / n, ramp: 'clay', segments: n }),
         {
-          // N6: the way toward the next notch fills that notch's own cell in ember.dk, so that it reads as the cell
-          // filling; a mark of ember under the strip said nothing of what it was
           x: 0, y: 11, w: PW, h: 7,
           paint: (g) => {
             if (p.notch >= n || p.toward <= 0) return;
@@ -366,6 +549,19 @@ function standingFlow(v: JournalView, pi: number): Node[][] {
       ],
     }),
   });
+  if (pi === 0 && v.town) {
+    const t = v.town;
+    blocks.push({
+      h: 24,
+      node: (y) => ({
+        x: 0, y, w: PW, h: 20,
+        kids: [
+          inkLine(0, 0, PW, t.rankLine, 'ink'),
+          inkLine(0, 10, PW, t.auraLine, t.rank > 1 ? 'growth.dk' : 'ink.faded'),
+        ],
+      }),
+    });
+  }
   blocks.push({ h: 14, keep: true, node: (y) => pageHeading({ x: 0, y, w: PW, text: w.opens }) });
   p.opens.forEach((o) => {
     const lines = box(o.text, PW - STEP_X, 2).lines;
@@ -387,7 +583,6 @@ function standingFlow(v: JournalView, pi: number): Node[][] {
     if (!deeds.length) continue;
     blocks[blocks.length - 1].h += 3;
     blocks.push({ h: 14, keep: true, node: (y) => pageHeading({ x: 0, y, w: PW, text: head }) });
-    // each deed a row of its own, hung from a dot in faded ink
     for (const d of deeds) {
       const t = text(d, 'ink', 2, STEP_X);
       blocks.push({ h: t.h, under: head, node: (y) => ({ x: 0, y, w: PW, h: t.h, kids: [{ x: 2, y: 4, w: 3, h: 2, paint: (g) => g.fill(0, 0, 2, 2, 'ink.faded') }, { ...t.node(0) }] }) });
@@ -396,15 +591,11 @@ function standingFlow(v: JournalView, pi: number): Node[][] {
   const pages: Node[][] = [[pageHeading({ x: 0, y: 0, w: PW, text: cut(p.name, PW) })]];
   let y = 14;
   blocks.forEach((b, i) => {
-    // a heading stands with the block after it
     const need = b.keep && blocks[i + 1] ? b.h + blocks[i + 1].h : b.h;
     if (y + need - 2 > PAGE_FOOT && y > 0) {
-      // a spread run on from the one before it names the people again over its left page
       const left = pages.length % 2 === 0;
       pages.push(left ? [pageHeading({ x: 0, y: 0, w: PW, text: cut(p.name, PW) })] : []);
       y = left ? 14 : 0;
-      // a list run on over the leaf takes its heading again: under none, its rows read as a list of their own. Over
-      // the spine the heading still stands across the open spread, and written again it read as two lists.
       if (b.under && !b.keep && left) { pages[pages.length - 1].push(pageHeading({ x: 0, y, w: PW, text: b.under })); y += 14; }
     }
     pages[pages.length - 1].push(b.node(y));
@@ -433,7 +624,6 @@ const WORN_SLOTS: SilhouetteName[] = ['head', 'body', 'legs', 'trinket', 'trinke
 
 function crewPages(v: JournalView): { left: Node[]; right: Node[] } {
   const w = v.words;
-  // the level column is as wide as the wider of its heading and "away", right-aligned to the margin
   const col = Math.max(measure(w.level), measure(w.away));
   const left: Node[] = [pageHeading({ x: 0, y: 0, w: PW, text: w.crew }), inkLine(0, 0, PW - 2, w.level, 'ink.faded', true)];
   v.crew.forEach((m, i) => {
@@ -451,8 +641,6 @@ function crewPages(v: JournalView): { left: Node[]; right: Node[] } {
   });
   const m = v.crew[v.member];
   if (!m) return { left, right: [] };
-  // Under a short list the one chosen stands as worn, the pack's figure at its larger size in a well centred on the
-  // page: with one or two of the crew the page under the list was 130 by 120 of bare paper.
   const listEnd = 14 + v.crew.length * 12, room = PAGE_BOTTOM - PAGE_TEXT.top - listEnd - 8;
   const big = room >= 86, sz = big ? 'large' : 'small', fig = FIGURE_SIZE[sz];
   const ww = fig.w + 24, wh = fig.h + 12;
@@ -469,7 +657,6 @@ function crewPages(v: JournalView): { left: Node[]; right: Node[] } {
     { x: 0, y: 14, w: HEAD_SIZE, h: HEAD_SIZE, paint: (g) => { if (m.fallen) paintHead(g, m.seat, 0, 0, true); else g.map(head, 0, 0); } },
     ...m.lines.slice(0, 2).map((l, k) => inkLine(14, 14 + k * 10, PW - 14, l.text, l.c)),
   ];
-  // the groups 4 apart: with no "how far" line (oneself) Worn comes up into its row, where a band of 14 stood bare
   let y = 34;
   if (m.where) { right.push(whereLine(14, 34, PW - 14, m.where, 1)); y += 10; }
   y += 4;
@@ -477,12 +664,8 @@ function crewPages(v: JournalView): { left: Node[]; right: Node[] } {
   m.worn.forEach((icon, k) => {
     right.push({ x: k * 18, y: y + 10, w: 18, h: 18, paint: (g, live) => paintSlot(g, { ramp: 'clay', stack: icon ? { icon, n: 1 } : null, silhouette: WORN_SLOTS[k] }, live) });
   });
-  // the pieces by name under their slots, so that what is worn is read without the pointer
   const names = para(0, y + 30, PW, m.wornNames, 'ink.faded', 2);
   right.push(names);
-  // a slot to each tree, its ranks counted in the slot's corner as a stack is; a tree with none is its outline. Under
-  // each, its eight nodes as the tree draws a node's ranks: cells 3 by 3 a unit apart in a strip of root.0, four to a
-  // row, ember where a rank is taken, root.2 where none is. Five grey outlines said nothing the skill screen did not.
   const sy = y + 30 + Math.max(10, names.h) + 4;
   right.push(inkLine(0, sy, PW, w.skills));
   m.trees.forEach((t, k) => {
@@ -490,7 +673,6 @@ function crewPages(v: JournalView): { left: Node[]; right: Node[] } {
       x: k * 18, y: sy + 10, w: 18, h: 28, takes: true, tip: () => ({ lines: [{ text: t.tip, c: 'salt' }], delay: 0.2 }),
       paint: (g, live) => {
         paintSlot(g, t.ranks ? { ramp: 'clay', stack: { icon: t.icon, n: t.ranks } } : { ramp: 'clay', missing: t.icon }, live);
-        // a stack of one writes no count; a rank of one is still a count
         if (t.ranks === 1) g.text('1', 12, 8, 'salt');
         const n = t.nodes.length, cols = Math.min(4, n), rows = Math.ceil(n / 4);
         if (!n) return;
@@ -505,26 +687,68 @@ function crewPages(v: JournalView): { left: Node[]; right: Node[] } {
 
 /** The leaves of the book before each section, the Guide's chapters first: the pages run on as one book's do. */
 function leaves(v: JournalView): number[] {
-  const asked = askBreaks(v).length, peoples = Math.max(1, standingSpreads(v).reduce((a, b) => a + b, 0));
-  return [0, v.chapters.length, v.chapters.length + asked, v.chapters.length + asked + peoples];
+  const guideN = v.chapters.length;
+  const awkN = v.awakening ? AWAKENING_SPREADS : 1;
+  const askedN = askedBreaks(v).length;
+  const peoplesN = Math.max(1, standingSpreads(v).reduce((a, b) => a + b, 0));
+  return [0, guideN, guideN + awkN, guideN + awkN + askedN, guideN + awkN + askedN + peoplesN];
 }
 
 export const journalScreen: Screen<JournalView> = (v, ui) => {
   const si = SECTIONS.indexOf(v.section);
   const sec = v.section;
   firstFocus(ui, 'journal', null);
-  const pages = sec === 'guide' ? guidePages(v) : sec === 'asked' ? askedPages(v) : sec === 'standing' ? standingPages(v) : crewPages(v);
-  const rows = sec === 'guide' ? v.chapters[v.chapter].steps.length : sec === 'asked' ? v.asked.length : sec === 'crew' ? v.crew.length : 0;
-  const chosen = sec === 'guide' ? v.step : sec === 'asked' ? v.ask : v.member;
-  const rowId = (i: number) => ['jr', sec === 'guide' ? 'step' : sec === 'asked' ? 'ask' : 'member', i].join('.');
-  // Left and Right turn: the Guide by chapter, the asks by their pages, Standing by people
-  const spreads = sec === 'guide' ? v.chapters.length : sec === 'asked' ? askBreaks(v).length : sec === 'standing' ? standingSpreads(v).reduce((a, b) => a + b, 0) : 1;
-  const at = sec === 'guide' ? v.chapter : sec === 'asked' ? askPage(v, v.ask) : sec === 'standing' ? standingSpreads(v).slice(0, v.people).reduce((a, b) => a + b, 0) + standingAt.part : 0;
+
+  const awkSpread = Math.max(0, Math.min(AWAKENING_SPREADS - 1, v.awakeningSpread ?? 0));
+  const awkRow = v.awakeningRow ?? 0;
+  const awkScroll = v.awakeningScroll ?? 0;
+
+  const pages = sec === 'guide' ? guidePages(v)
+    : sec === 'awakening' ? (v.awakening ? awakeningPages(v.awakening, awkSpread, awkRow, awkScroll, (i) => v.onAwakeningRow?.(i), (d) => v.onAwakeningScroll?.(d)) : { left: [], right: [] })
+    : sec === 'asked' ? askedPages(v)
+    : sec === 'standing' ? standingPages(v)
+    : crewPages(v);
+
+  const entries = sec === 'asked' ? askedEntries(v) : [];
+  const selU = sec === 'asked' ? askedSelectedUnified(v) : 0;
+
+  const rows = sec === 'guide' ? v.chapters[v.chapter].steps.length
+    : sec === 'awakening' ? (v.awakening ? awakeningRowCount(v.awakening, awkSpread) : 0)
+    : sec === 'asked' ? entries.length
+    : sec === 'crew' ? v.crew.length : 0;
+  const chosen = sec === 'guide' ? v.step
+    : sec === 'awakening' ? awkRow
+    : sec === 'asked' ? Math.max(0, selU)
+    : v.member;
+
+  const selectAskedUnified = (u: number) => {
+    const e = entries[u];
+    if (!e) return;
+    if (e.kind === 'bounty') {
+      v.onBountyChoose?.(e.idx);
+      ui.focusOn(`jr.bounty.${e.idx}`, true);
+    } else {
+      v.onBountyChoose?.(-1);
+      v.onChoose(e.idx);
+      ui.focusOn(`jr.ask.${e.idx}`, true);
+    }
+  };
+
+  const spreads = sec === 'guide' ? v.chapters.length
+    : sec === 'awakening' ? (v.awakening ? AWAKENING_SPREADS : 1)
+    : sec === 'asked' ? askedBreaks(v).length
+    : sec === 'standing' ? standingSpreads(v).reduce((a, b) => a + b, 0) : 1;
+  const at = sec === 'guide' ? v.chapter
+    : sec === 'awakening' ? awkSpread
+    : sec === 'asked' ? askedPageFor(v, Math.max(0, selU))
+    : sec === 'standing' ? standingSpreads(v).slice(0, v.people).reduce((a, b) => a + b, 0) + standingAt.part : 0;
+
   const turn = (i: number) => {
     ui.cue('page');
-    if (sec === 'asked') v.onChoose(Math.min(v.asked.length - 1, askBreaks(v)[i] ?? 0));
-    else if (sec === 'standing') {
-      // the spread `i` overall: the people it falls in, and which of that people's spreads
+    if (sec === 'asked') {
+      const br = askedBreaks(v);
+      selectAskedUnified(Math.min(entries.length - 1, br[i] ?? 0));
+    } else if (sec === 'standing') {
       const sp = standingSpreads(v);
       let k = 0;
       while (k < sp.length - 1 && i >= sp[k]) i -= sp[k++];
@@ -533,6 +757,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
       ui.invalidate();
     } else v.onPage(i);
   };
+
   const leaf = leaves(v)[si] + at;
   const pos = centred(ui.w, ui.h, BOOK_W, BOOK_H);
   const sections: Section[] = v.words.tabs.map((name, i) => ({ id: `jr.rb.${SECTIONS[i]}`, name, icon: ICONS[i] }));
@@ -551,14 +776,22 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     on: {
       key: (e: KeyEv) => {
         if (v.onClose && (e.key === 'Escape' || e.key === 'g' || e.key === 'G')) { v.onClose(); return true; }
-        if (e.key >= '1' && e.key <= '4') { v.onSection(SECTIONS[Number(e.key) - 1]); return true; }
+        if (e.key >= '1' && e.key <= String(SECTIONS.length)) { v.onSection(SECTIONS[Number(e.key) - 1]); return true; }
         if ((e.key === 'ArrowLeft' || e.key === 'PageUp') && at > 0) { turn(at - 1); return true; }
         if ((e.key === 'ArrowRight' || e.key === 'PageDown') && at < spreads - 1) { turn(at + 1); return true; }
         const d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
         if (d && rows) {
           const j = Math.min(rows - 1, Math.max(0, chosen + d));
-          v.onChoose(j);
-          ui.focusOn(rowId(j), true);
+          if (sec === 'awakening') {
+            v.onAwakeningRow?.(j);
+            const focusIdx = awakeningIsScrolled(awkSpread) ? Math.max(0, Math.min(AWAKENING_LIST_VISIBLE - 1, j - awkScroll)) : j;
+            ui.focusOn(`awk.row.${focusIdx}`, true);
+          } else if (sec === 'asked') {
+            selectAskedUnified(j);
+          } else {
+            v.onChoose(j);
+            ui.focusOn(['jr', sec === 'guide' ? 'step' : 'member', j].join('.'), true);
+          }
           return true;
         }
       },
