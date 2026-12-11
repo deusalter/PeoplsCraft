@@ -75,6 +75,18 @@ export interface VictoryCardHud {
   readonly remaining: number;
 }
 
+export interface PinnedCraftHud {
+  readonly outKey: string;
+  readonly outName: string;
+  readonly stationName: string;
+  readonly canCraft: boolean;
+  readonly metCount: number;
+  readonly totalCount: number;
+  readonly ingredients: readonly { readonly name: string; readonly have: number; readonly need: number; readonly enough: boolean }[];
+  readonly readyLabel: string;
+  readonly headerLabel: string;
+}
+
 export interface StateFrame { icon: string; good: boolean; seconds: number | null; stacks?: number; accent?: Colour; tag?: string }
 export interface ToastView { frame: Colour; icon?: string; title: string; line?: string; slide?: number }
 export interface HudBar extends Omit<BossOpts, 'x' | 'y'> {
@@ -114,6 +126,8 @@ export interface HudView {
   combatCallout?: CombatCalloutHud | null;
   /** Boss victory or Crucible trial clear celebration card. */
   victoryCard?: VictoryCardHud | null;
+  /** Pinned crafting goal tracker chip seated in the left HUD column. */
+  pinnedCraft?: PinnedCraftHud | null;
   look: Omit<ReadoutOpts, 'cx' | 'y'> | null;
   /** A line in the readout's place when nothing is looked at: "Click to take control". */
   prompt: string | null;
@@ -561,6 +575,103 @@ export function victoryCardNode(cx: number, y: number, w: number, vc: VictoryCar
         s.fill(4, 40, fw, 2, vc.accent);
         if (fw > 1 && fw < trackW) s.fill(4 + fw - 1, 40, 1, 2, 'salt');
       }
+    },
+  };
+}
+
+/**
+ * Sculpted dark-plate Pinned Craft Tracker chip seated in the left HUD column:
+ * adapts cleanly between compact (`w < 84`, h = 28) and full (`w >= 84`, up to h = 38) modes.
+ */
+export function pinnedCraftChip(
+  x: number,
+  y: number,
+  w: number,
+  pin: PinnedCraftHud,
+  compact: boolean,
+): Node {
+  const accent: Colour = pin.canCraft ? 'growth' : 'ember';
+  const trim: Colour = pin.canCraft ? 'growth.dk' : 'ember.dk';
+  const shownIngs = [...pin.ingredients.filter((i) => !i.enough), ...pin.ingredients.filter((i) => i.enough)].slice(0, 2);
+  const h = compact ? 28 : 18 + Math.min(2, shownIngs.length) * 8 + 4;
+  const readText = [
+    pin.headerLabel,
+    pin.outName,
+    pin.canCraft ? pin.readyLabel : `${pin.metCount}/${pin.totalCount}`,
+    pin.stationName,
+  ].filter(Boolean).join(' ');
+
+  if (compact) {
+    const row1Text = pin.canCraft
+      ? cutSmall(pin.readyLabel, w - 7)
+      : cutSmall(`${pin.headerLabel} ${pin.metCount}/${pin.totalCount}`, w - 7);
+    const row2Text = cutSmall(pin.outName, w - 7);
+    const nextMissing = pin.ingredients.find((ing) => !ing.enough) ?? pin.ingredients[0] ?? null;
+    const row3Station = cutSmall(pin.stationName, w - 7);
+    const missCnt = nextMissing ? `${nextMissing.have}/${nextMissing.need}` : '';
+    const missCntW = missCnt ? measure(missCnt, SMALL) : 0;
+    const missName = nextMissing ? cutSmall(nextMissing.name, Math.max(10, w - 7 - missCntW - 2)) : '';
+
+    return {
+      id: 'pinned-craft',
+      x,
+      y,
+      w,
+      h,
+      read: { text: readText },
+      paint: (s) => {
+        s.fill(0, 0, w, h, 'root.0');
+        s.fill(1, 1, w - 2, h - 2, 'root.1');
+        s.fill(1, 1, 1, h - 2, accent);
+        s.fill(2, 1, w - 3, 1, trim);
+        s.fill(2, h - 2, w - 3, 1, 'root.2');
+
+        s.text(row1Text, 4, 3, pin.canCraft ? 'growth.lt' : 'ember.lt', false, SMALL);
+        s.text(row2Text, 4, 11, 'salt', false, SMALL);
+        if (pin.canCraft || !nextMissing) {
+          s.text(row3Station, 4, 19, pin.canCraft ? 'growth.lt' : 'stone.lt', false, SMALL);
+        } else {
+          s.text(missName, 4, 19, 'stone.lt', false, SMALL);
+          s.text(missCnt, w - 3 - missCntW, 19, nextMissing.enough ? 'growth.lt' : 'blood.lt', false, SMALL);
+        }
+      },
+    };
+  }
+
+  const readyWord = pin.readyLabel.trim().split(/\s+/)[0] || `${pin.metCount}/${pin.totalCount}`;
+  const statusText = pin.canCraft ? cutSmall(readyWord, 30) : `${pin.metCount}/${pin.totalCount}`;
+  const statusW = measure(statusText, SMALL);
+  const nameText = cutSmall(pin.outName, Math.max(16, w - 7 - statusW - 3));
+  const subText = pin.canCraft ? cutSmall(pin.readyLabel, w - 8) : cutSmall(pin.stationName, w - 8);
+  const ingRows = shownIngs.map((ing) => {
+    const cnt = `${ing.have}/${ing.need}`;
+    const cntW = measure(cnt, SMALL);
+    const name = cutSmall(ing.name, Math.max(12, w - 7 - cntW - 3));
+    return { name, cnt, cntW, enough: ing.enough };
+  });
+
+  return {
+    id: 'pinned-craft',
+    x,
+    y,
+    w,
+    h,
+    read: { text: readText },
+    paint: (s) => {
+      s.fill(0, 0, w, h, 'root.0');
+      s.fill(1, 1, w - 2, h - 2, 'root.1');
+      s.fill(1, 1, 1, h - 2, accent);
+      s.fill(2, 1, w - 3, 1, trim);
+      s.fill(2, h - 2, w - 3, 1, 'root.2');
+
+      s.text(nameText, 4, 3, 'salt', false, SMALL);
+      s.text(statusText, w - 3 - statusW, 3, pin.canCraft ? 'growth.lt' : 'ember.lt', false, SMALL);
+      s.text(subText, 4, 11, pin.canCraft ? 'growth.lt' : 'stone.lt', false, SMALL);
+      ingRows.forEach((ir, i) => {
+        const ry = 20 + i * 8;
+        s.text(ir.name, 4, ry, ir.enough ? 'stone.lt' : 'salt', false, SMALL);
+        s.text(ir.cnt, w - 3 - ir.cntW, ry, ir.enough ? 'growth.lt' : 'blood.lt', false, SMALL);
+      });
     },
   };
 }
@@ -1196,11 +1307,34 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
 
   if (crewNode) out.push(crewNode);
 
+  // Pinned Craft Tracker chip seated cleanly in the left column, clear of compass, crew, weather, chat, and bottom vitals.
+  let pinNode: Node | null = null;
+  if (v.pinnedCraft && !v.entry) {
+    const pinW = Math.min(126, L(cx - 91) - L(4) - 2);
+    if (pinW >= 58) {
+      const compactPin = pinW < 84;
+      const wxOverlapsPinX = Boolean(
+        weatherNode && weatherNode.x < L(4) + pinW + 2 && weatherNode.x + weatherNode.w > L(4) - 2,
+      );
+      const pinY = Math.max(
+        lowY,
+        crewNode ? crewNode.y + crewNode.h + 4 : lowY,
+        wxOverlapsPinX && weatherNode ? weatherNode.y + weatherNode.h + 2 : 0,
+      );
+      const cand = pinnedCraftChip(L(4), pinY, pinW, v.pinnedCraft, compactPin);
+      if (pinY + cand.h <= H - 56) {
+        pinNode = cand;
+        out.push(pinNode);
+      }
+    }
+  }
+
   // Chat is laid out before the band under the readout, which keeps clear of its column.
   let chatNode: Node | null = null;
   if (v.chat?.length) {
     const wxBottom = weatherNode && weatherNode.x === L(4) ? weatherNode.y + weatherNode.h + 2 : 0;
-    const top = Math.max(showCrew ? lowY + v.crew!.length * CREW_ROW + 1 : 4, wxBottom);
+    const pinBottom = pinNode ? pinNode.y + pinNode.h + 2 : 0;
+    const top = Math.max(showCrew ? lowY + v.crew!.length * CREW_ROW + 1 : 4, wxBottom, pinBottom);
     chatNode = { ...chat({ x: L(4), bottom: chatBottom(W, H), lines: v.chat, wrap: chatWrap(W), most: Math.floor((chatBottom(W, H) - top) / 10) }), id: 'chat' };
   }
 

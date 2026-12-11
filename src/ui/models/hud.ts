@@ -6,9 +6,11 @@ import { hasText, tx } from '../../core/text';
 import { type WeatherKind, isWeatherKind } from '../../data/weather';
 import { type WorldEventId, isWorldEventId, worldEventOf } from '../../data/worldEvents';
 import type { MobView } from '../../render/mobView';
+import type { Inventory } from '../../sim/inventory';
 import { type ElderBar, elderBar, elderUp } from './elders';
 import { type StateRow, statesModel } from './states';
 import { askPips } from './asks';
+import { type PinnedCraftModel, pinnedCraftModel } from './recipeCodex';
 import { type HeldStrip, bossMarks, heldStrips } from './stones';
 import { type VictoryCardInput, type VictoryCardModel, victoryCardModel } from './victoryCard';
 
@@ -147,6 +149,170 @@ export function combatCalloutModel(input: CombatCalloutInput | null | undefined)
   };
 }
 
+export type DirectionalPipKind = 'boss' | 'event' | 'waystone' | 'shrine';
+
+export interface DirectionalCompassPip {
+  readonly kind: DirectionalPipKind;
+  readonly deg: number;
+  readonly dist: number;
+  readonly x: number;
+  readonly z: number;
+}
+
+export interface CompassPipsInput {
+  readonly x: number;
+  readonly z: number;
+  readonly dim: number;
+  readonly rpg?: Pick<RpgMirror, 'town' | 'pylons' | 'landmarks'> | null;
+  readonly bossPos?: { readonly x: number; readonly z: number; readonly dim?: number } | null;
+  readonly worldEvent?: WorldEventInput | null;
+  readonly worldEventPos?: { readonly x: number; readonly z: number; readonly dim?: number } | null;
+  readonly shrines?: readonly { readonly x: number; readonly z: number; readonly dim?: number }[];
+}
+
+const COMPASS_PIP_MIN_DIST = 3;
+const COMPASS_POI_MAX_DIST = 768;
+const COMPASS_DEDUP_DIST = 8;
+const COMPASS_MAX_WAYSTONES = 2;
+const COMPASS_MAX_SHRINES = 2;
+
+/** Horizontal bearing in degrees from (px, pz) to (tx, tz): 0 = north (-z), 90 = east (+x), 180 = south (+z), 270 = west (-x). */
+export function bearingDeg(px: number, pz: number, tx: number, tz: number): number {
+  const raw = ((Math.atan2(tx - px, -(tz - pz)) * 180) / Math.PI + 360) % 360;
+  return raw >= 360 || raw === 0 ? 0 : raw;
+}
+
+function collectNearestPips(
+  px: number,
+  pz: number,
+  kind: DirectionalPipKind,
+  candidates: readonly { readonly x: number; readonly z: number }[],
+  maxCount: number,
+  maxDist: number,
+): DirectionalCompassPip[] {
+  const scored: { x: number; z: number; dist: number }[] = [];
+  for (const c of candidates) {
+    if (!Number.isFinite(c.x) || !Number.isFinite(c.z)) continue;
+    const dist = Math.hypot(c.x - px, c.z - pz);
+    if (!Number.isFinite(dist) || dist < COMPASS_PIP_MIN_DIST || dist > maxDist) continue;
+    scored.push({ x: c.x, z: c.z, dist });
+  }
+  scored.sort((a, b) => a.dist - b.dist);
+
+  const kept: DirectionalCompassPip[] = [];
+  for (const s of scored) {
+    if (kept.length >= maxCount) break;
+    let duplicate = false;
+    for (const k of kept) {
+      if (Math.hypot(s.x - k.x, s.z - k.z) < COMPASS_DEDUP_DIST) {
+        duplicate = true;
+        break;
+      }
+    }
+    if (duplicate) continue;
+    kept.push({
+      kind,
+      deg: bearingDeg(px, pz, s.x, s.z),
+      dist: s.dist,
+      x: s.x,
+      z: s.z,
+    });
+  }
+  return kept;
+}
+
+/** Build directional compass pips for active bosses, world events, nearest waystones, and shrines/landmarks. */
+export function compassPipsModel(input: CompassPipsInput): DirectionalCompassPip[] {
+  const { x: px, z: pz, dim, rpg } = input;
+  if (!Number.isFinite(px) || !Number.isFinite(pz)) return [];
+
+  const pips: DirectionalCompassPip[] = [];
+
+  if (input.bossPos && (input.bossPos.dim ?? dim) === dim) {
+    const bx = input.bossPos.x;
+    const bz = input.bossPos.z;
+    const dist = Math.hypot(bx - px, bz - pz);
+    if (Number.isFinite(dist) && dist >= COMPASS_PIP_MIN_DIST) {
+      pips.push({
+        kind: 'boss',
+        deg: bearingDeg(px, pz, bx, bz),
+        dist,
+        x: bx,
+        z: bz,
+      });
+    }
+  }
+
+  if (input.worldEvent?.active && isWorldEventId(input.worldEvent.eventId)) {
+    let target: { x: number; z: number; dist: number } | null = null;
+    if (input.worldEventPos && (input.worldEventPos.dim ?? dim) === dim) {
+      const ex = input.worldEventPos.x;
+      const ez = input.worldEventPos.z;
+      const dist = Math.hypot(ex - px, ez - pz);
+      if (Number.isFinite(dist) && dist >= COMPASS_PIP_MIN_DIST) {
+        target = { x: ex, z: ez, dist };
+      }
+    }
+    if (!target && dim === 0 && rpg?.town?.hub) {
+      const hx = rpg.town.hub[0];
+      const hz = rpg.town.hub[2];
+      const dist = Math.hypot(hx - px, hz - pz);
+      if (Number.isFinite(dist) && dist >= COMPASS_PIP_MIN_DIST) {
+        target = { x: hx, z: hz, dist };
+      }
+    }
+    if (!target && rpg?.landmarks?.length) {
+      for (const l of rpg.landmarks) {
+        if (l[1] !== dim) continue;
+        const lx = l[2];
+        const lz = l[3];
+        const dist = Math.hypot(lx - px, lz - pz);
+        if (!Number.isFinite(dist) || dist < COMPASS_PIP_MIN_DIST) continue;
+        if (!target || dist < target.dist) target = { x: lx, z: lz, dist };
+      }
+    }
+    if (target) {
+      pips.push({
+        kind: 'event',
+        deg: bearingDeg(px, pz, target.x, target.z),
+        dist: target.dist,
+        x: target.x,
+        z: target.z,
+      });
+    }
+  }
+
+  const waystoneCandidates: { x: number; z: number }[] = [];
+  if (rpg?.pylons) {
+    for (const p of rpg.pylons) {
+      if (p[0] === dim) waystoneCandidates.push({ x: p[1], z: p[3] });
+    }
+  }
+  if (dim === 0 && rpg?.town?.hub) {
+    waystoneCandidates.push({ x: rpg.town.hub[0], z: rpg.town.hub[2] });
+  }
+  pips.push(
+    ...collectNearestPips(px, pz, 'waystone', waystoneCandidates, COMPASS_MAX_WAYSTONES, COMPASS_POI_MAX_DIST),
+  );
+
+  const shrineCandidates: { x: number; z: number }[] = [];
+  if (rpg?.landmarks) {
+    for (const l of rpg.landmarks) {
+      if (l[1] === dim) shrineCandidates.push({ x: l[2], z: l[3] });
+    }
+  }
+  if (input.shrines) {
+    for (const s of input.shrines) {
+      if ((s.dim ?? dim) === dim) shrineCandidates.push({ x: s.x, z: s.z });
+    }
+  }
+  pips.push(
+    ...collectNearestPips(px, pz, 'shrine', shrineCandidates, COMPASS_MAX_SHRINES, COMPASS_POI_MAX_DIST),
+  );
+
+  return pips;
+}
+
 export interface HudModel {
   elderBar: ElderBar | null;
   /** The `elder.up` line under the compass when an older animal's bar first shows (8.8), else null. */
@@ -159,6 +325,8 @@ export interface HudModel {
   spots: number[];
   /** Where the player's open asks point in this realm (5.9): compass pips. */
   askPips: { x: number; z: number }[];
+  /** Directional compass pips for active bosses, world events, nearest waystones, and shrines/landmarks. */
+  compassPips: DirectionalCompassPip[];
   /** The growth of the one of the eight whose bar shows: up to four marks beside its name (11.2). */
   bossMarks: number;
   /** Active dynamic world event state (Blood-Eclipse Surge, Solar-Flare Tempest, Astral Convergence), or null. */
@@ -169,6 +337,8 @@ export interface HudModel {
   combatCallout: CombatCalloutModel | null;
   /** Active Boss Slain or Crucible Trial Cleared victory summary card, or null. */
   victoryCard: VictoryCardModel | null;
+  /** Active Pinned Craft Tracker state, or null. */
+  pinnedCraft: PinnedCraftModel | null;
 }
 export interface HudInput { rpg: RpgMirror; buffs: ReadonlyMap<string, number>; elders: readonly MobView[]; x: number; z: number; now: number; listen: ListenView;
   /** The realm the player is in, and the creature key of the one of the eight whose bar shows, or null. */
@@ -180,14 +350,29 @@ export interface HudInput { rpg: RpgMirror; buffs: ReadonlyMap<string, number>; 
   /** Active combat callout state, if any. */
   combatCallout?: CombatCalloutInput | null;
   /** Active Boss Slain or Crucible Trial Cleared victory card state, if any. */
-  victoryCard?: VictoryCardInput | null }
+  victoryCard?: VictoryCardInput | null;
+  /** Optional active boss position for directional compass pip. */
+  bossPos?: { readonly x: number; readonly z: number; readonly dim?: number } | null;
+  /** Optional active world event focus position for directional compass pip. */
+  worldEventPos?: { readonly x: number; readonly z: number; readonly dim?: number } | null;
+  /** Optional extra shrine/dungeon coordinates for directional compass pips. */
+  shrines?: readonly { readonly x: number; readonly z: number; readonly dim?: number }[];
+  /** Optional pinned recipe output key for the HUD craft tracker. */
+  pinnedRecipeId?: string | null;
+  /** Optional player inventory used to compute live pinned recipe ingredient counts. */
+  inv?: Inventory | null;
+  /** Optional precomputed pinned craft model override. */
+  pinnedCraft?: PinnedCraftModel | null }
 export function hudModel(i: HudInput): HudModel {
   const spots: number[] = [];
   for (const [id, until] of i.rpg.spots) if (until > i.now) spots.push(id);
   return { elderBar: elderBar(i.elders, i.x, i.z, i.now), elderUp: elderUp(i.elders, i.x, i.z, i.now), held: heldStrips(i.rpg, i.x, i.z), frames: statesModel({ buffs: i.buffs, rpg: i.rpg, now: i.now }).filter((f) => f.bad && f.icon), listen: listenMarks(i.listen), spots,
-    askPips: askPips(i.rpg, i.dim), bossMarks: Math.max(0, Math.min(4, bossMarks(i.rpg, i.boss))),
+    askPips: askPips(i.rpg, i.dim),
+    compassPips: compassPipsModel({ x: i.x, z: i.z, dim: i.dim, rpg: i.rpg, bossPos: i.bossPos, worldEvent: i.worldEvent, worldEventPos: i.worldEventPos, shrines: i.shrines }),
+    bossMarks: Math.max(0, Math.min(4, bossMarks(i.rpg, i.boss))),
     worldEvent: worldEventModel(i.worldEvent),
     weather: weatherHudModel(i.weather),
     combatCallout: combatCalloutModel(i.combatCallout),
-    victoryCard: victoryCardModel(i.victoryCard) };
+    victoryCard: victoryCardModel(i.victoryCard),
+    pinnedCraft: i.pinnedCraft !== undefined ? i.pinnedCraft : pinnedCraftModel(i.inv, i.pinnedRecipeId) };
 }

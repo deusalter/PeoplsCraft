@@ -15,11 +15,11 @@ const REST = { hover: false, down: false, focus: false, t: 0 };
 
 // ---- compass (5.26)
 
-export type CompassMark = { deg: number } & ({ kind: 'bed' | 'fell' | 'guide' | 'ask' } | { kind: 'friend' | 'ping'; seat: number });
+export type CompassMark = { deg: number } & ({ kind: 'bed' | 'fell' | 'guide' | 'ask' | 'boss' | 'event' | 'waystone' | 'shrine' } | { kind: 'friend' | 'ping'; seat: number });
 
-/** The order marks are drawn in: asks, then pings, then the guide, the bed and the fall, and friends' heads last, so a
- *  head is never under a diamond (map fault 1). */
-const MARK_ORDER: Record<CompassMark['kind'], number> = { ask: 0, ping: 1, guide: 2, bed: 3, fell: 4, friend: 5 };
+/** The order marks are drawn in: asks and passive landmarks first, then events and bosses, then pings, guide, bed, fall,
+ *  and friends' heads last, so a head is never under a diamond (map fault 1). */
+const MARK_ORDER: Record<CompassMark['kind'], number> = { ask: 0, shrine: 1, waystone: 2, event: 3, boss: 4, ping: 5, guide: 6, bed: 7, fell: 8, friend: 9 };
 
 export interface CompassOpts {
   x: number; y: number;

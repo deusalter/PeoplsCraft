@@ -31,12 +31,16 @@ import {
   type JournalSection,
   type JournalView,
   type LoadoutSpreadView,
+  type MilestonesSpreadView,
   type RecipeCodexView,
   type StandingMode,
   type TownBoardView,
+  type TownRosterSpreadView,
   journalScreen,
 } from '../kit/screens/books/journal';
 import { ATLAS_LIST_VISIBLE } from '../kit/screens/books/atlas';
+import { MILESTONE_LIST_VISIBLE } from '../kit/screens/books/milestones';
+import { TOWN_LIST_VISIBLE } from '../kit/screens/books/town';
 import { BESTIARY_DROPS_VISIBLE, BESTIARY_LIST_VISIBLE } from '../kit/screens/books/bestiary';
 import { RECIPE_LIST_VISIBLE } from '../kit/screens/books/recipes';
 import { type KnownEntry, type KnownSection, type KnownView, knownScreen } from '../kit/screens/books/codex';
@@ -47,9 +51,18 @@ import { type BestiaryFilter, bossBestiaryModel } from '../models/bossBestiary';
 import { codexModel } from '../models/codex';
 import { journalModel } from '../models/journal';
 import { loadoutStatsModel } from '../models/loadoutStats';
-import { RECIPE_CATEGORIES, type RecipeCategory, recipeCodexModel } from '../models/recipeCodex';
+import { type MilestoneGroup, milestonesModel } from '../models/milestones';
+import {
+  RECIPE_CATEGORIES,
+  type RecipeCategory,
+  getPinnedRecipeId,
+  getPinnedRecipeRev,
+  recipeCodexModel,
+  togglePinnedRecipeId,
+} from '../models/recipeCodex';
 import { skillDeckModel } from '../models/skillDeck';
 import { mainTree, skillsModel } from '../models/skills';
+import { type TownRosterGroup, townRosterModel } from '../models/townRoster';
 import { type TrophyFilter, trophyHallModel } from '../models/trophyHall';
 import { type AtlasRealmGroup, waystoneTravelModel } from '../models/waystoneTravel';
 import { TREE_ICON } from './skills';
@@ -400,6 +413,8 @@ function buildRecipesView(g: PlayGame, bump: () => void): RecipeCodexView {
       emptyReady: tx('ui.books:rcp_empty_ready'),
       moreAbove: tx('ui.books:more_above'),
       moreBelow: tx('ui.books:more_below'),
+      pinLabel: tx('ui.books:rcp_pin'),
+      unpinLabel: tx('ui.books:rcp_unpin'),
       cats: {
         weapons: tx('ui.books:rcp_cat.weapons'),
         hero_armor: tx('ui.books:rcp_cat.hero_armor'),
@@ -450,6 +465,11 @@ function buildRecipesView(g: PlayGame, bump: () => void): RecipeCodexView {
     },
     onBestiaryMode: () => {
       kept.guideMode = 'bestiary';
+      bump();
+    },
+    pinnedRecipeId: getPinnedRecipeId(),
+    onTogglePin: (outKey) => {
+      togglePinnedRecipeId(outKey);
       bump();
     },
   };
@@ -706,6 +726,7 @@ function buildLoadoutView(g: PlayGame, bump: () => void): LoadoutSpreadView {
       title: tx('ui.books:bld_title'),
       crewTab: tx('ui.books:bld_tab_crew'),
       buildTab: tx('ui.books:bld_tab'),
+      milestonesTab: tx('ui.books:ms_tab'),
       noWeapon: tx('ui.books:bld_no_wpn'),
       noArmor: tx('ui.books:bld_no_arm'),
       noWing: tx('ui.books:bld_no_wing'),
@@ -726,6 +747,94 @@ function buildLoadoutView(g: PlayGame, bump: () => void): LoadoutSpreadView {
     },
     onCrewMode: () => {
       kept.crewMode = 'crew';
+      bump();
+    },
+    onMilestonesMode: () => {
+      kept.crewMode = 'milestones';
+      bump();
+    },
+  };
+}
+
+function buildMilestonesView(g: PlayGame, bump: () => void): MilestonesSpreadView {
+  const m = milestonesModel({
+    flags: g.flags,
+    inv: g.inv,
+    rpg: g.rpg,
+    playerLevel: g.stats.level,
+    dim: g.dim,
+    hasBed: Boolean((g as { spawn?: unknown }).spawn),
+    activeGroup: kept.msGroup,
+  });
+  const len = m.entries.length;
+  kept.msRow = len > 0 ? Math.max(0, Math.min(len - 1, kept.msRow)) : 0;
+  const maxScroll = Math.max(0, len - MILESTONE_LIST_VISIBLE);
+  kept.msScroll = Math.max(0, Math.min(maxScroll, kept.msScroll));
+
+  return {
+    activeGroup: m.activeGroup,
+    rows: m.entries.map((e) => ({
+      id: e.id,
+      category: e.category,
+      categoryLabel: tx('ui.books:ms_g.' + e.category),
+      title: e.title,
+      description: e.description,
+      tip: e.tip,
+      current: e.cur,
+      target: e.max,
+      frac: e.frac,
+      done: e.done,
+      progressText: e.done ? tx('ui.books:ms_done_tag') : e.progressText,
+      steps: e.steps.map((st) => ({ label: st.label, done: st.done })),
+    })),
+    rowIdx: kept.msRow,
+    scroll: kept.msScroll,
+    tallyText: tx('ui.books:ms_tally', { done: m.completed, total: m.total, pct: m.completionPct }),
+    completionPct: m.completionPct,
+    medal: m.medal,
+    medalLabel: m.medalLabel,
+    nextTitle: m.nextRecommended ? m.nextRecommended.title : tx('ui.books:ms_all_done'),
+    nextProgress: m.nextRecommended ? m.nextRecommended.progressText : '',
+    allDone: m.nextRecommended === null,
+    words: {
+      title: tx('ui.books:ms_title'),
+      crewTab: tx('ui.books:bld_tab_crew'),
+      buildTab: tx('ui.books:bld_tab'),
+      milestonesTab: tx('ui.books:ms_tab'),
+      groupLabels: {
+        all: tx('ui.books:ms_g.all'),
+        explorer: tx('ui.books:ms_g.explorer'),
+        artisan: tx('ui.books:ms_g.artisan'),
+        slayer: tx('ui.books:ms_g.slayer'),
+        ascendant: tx('ui.books:ms_g.ascendant'),
+      },
+      reqHead: tx('ui.books:ms_req_head'),
+      nextHead: tx('ui.books:ms_next_head'),
+      allDoneText: tx('ui.books:ms_all_done'),
+      emptyText: tx('ui.books:ms_all_done'),
+    },
+    onCrewMode: () => {
+      kept.crewMode = 'crew';
+      bump();
+    },
+    onBuildMode: () => {
+      kept.crewMode = 'build';
+      bump();
+    },
+    onGroup: (grp) => {
+      kept.msGroup = grp;
+      kept.msRow = 0;
+      kept.msScroll = 0;
+      bump();
+    },
+    onRow: (i) => {
+      kept.msRow = len > 0 ? Math.max(0, Math.min(len - 1, i)) : 0;
+      if (kept.msRow < kept.msScroll) kept.msScroll = kept.msRow;
+      else if (kept.msRow >= kept.msScroll + MILESTONE_LIST_VISIBLE) kept.msScroll = kept.msRow - MILESTONE_LIST_VISIBLE + 1;
+      bump();
+    },
+    onScroll: (d) => {
+      kept.msScroll = Math.max(0, Math.min(maxScroll, kept.msScroll + d));
       bump();
     },
   };
@@ -779,6 +888,7 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
     words: {
       title: tx('ui.books:atl_title'),
       standingTab: tx('ui.books:atl_tab_standing'),
+      townTab: tx('ui.books:twn_tab'),
       atlasTab: tx('ui.books:atl_tab'),
       groupLabels: {
         all: tx('ui.books:atl_g.all'),
@@ -800,6 +910,10 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
     },
     onStandingMode: () => {
       kept.standingMode = 'standing';
+      bump();
+    },
+    onTownMode: () => {
+      kept.standingMode = 'town';
       bump();
     },
     onGroup: (grp) => {
@@ -855,13 +969,99 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
   };
 }
 
+function buildTownRosterView(g: PlayGame, bump: () => void): TownRosterSpreadView {
+  const m = townRosterModel({
+    flags: g.flags,
+    rpg: g.rpg,
+    coins: g.inv.coins,
+    activeGroup: kept.twnGroup,
+  });
+  const len = m.entries.length;
+  kept.twnRow = len > 0 ? Math.max(0, Math.min(len - 1, kept.twnRow)) : 0;
+  const maxScroll = Math.max(0, len - TOWN_LIST_VISIBLE);
+  kept.twnScroll = Math.max(0, Math.min(maxScroll, kept.twnScroll));
+
+  return {
+    activeGroup: m.activeGroup,
+    rows: m.entries.map((e) => ({
+      key: e.key,
+      name: e.name,
+      specialty: e.specialty,
+      housed: e.housed,
+      readyToArrive: e.statusKind === 'ready',
+      statusLabel: e.statusLabel,
+      standingShort: e.standingText,
+      standingText: e.standingText,
+      comfortLabel: e.comfortLabel,
+      bedTierLabel: e.bedTierLabel,
+      perkLine: e.perkLine,
+      arrivalHint: e.arrivalHint,
+      stockHead: tx('ui.books:twn_stock_head', { open: e.stockUnlocked, total: e.stockTotal }),
+      stock: e.stockPreview.map((s) => ({
+        itemKey: s.itemKey,
+        name: s.name,
+        priceLabel: tx(s.currency === 'ash_token' ? 'ui.books:twn_price_ash' : 'ui.books:twn_price_lees', { n: s.price }),
+        unlocked: s.unlocked,
+      })),
+    })),
+    rowIdx: kept.twnRow,
+    scroll: kept.twnScroll,
+    rankLine: tx('ui.books:twn_rank_head', { r: m.rank, name: m.rankName }),
+    housedLine: tx('ui.books:twn_housed_of', { h: m.housedCount, t: m.totalFolk }),
+    housedCount: m.housedCount,
+    prosperityFrac: m.prosperityFrac,
+    isMaxRank: m.nextRank === null,
+    nextRankLine: m.nextRank ? m.nextRank.requirementText : tx('ui.books:twn_max_rank'),
+    auraLine: m.auraSummary,
+    auraActive: m.auraActive,
+    words: {
+      title: tx('ui.books:twn_title'),
+      standingTab: tx('ui.books:atl_tab_standing'),
+      townTab: tx('ui.books:twn_tab'),
+      atlasTab: tx('ui.books:atl_tab'),
+      groupLabels: {
+        all: tx('ui.books:twn_g.all'),
+        housed: tx('ui.books:twn_g.housed'),
+        seeking: tx('ui.books:twn_g.seeking'),
+      },
+      emptyText: tx('ui.books:twn_empty'),
+    },
+    onStandingMode: () => {
+      kept.standingMode = 'standing';
+      bump();
+    },
+    onAtlasMode: () => {
+      kept.standingMode = 'atlas';
+      bump();
+    },
+    onGroup: (grp) => {
+      kept.twnGroup = grp;
+      kept.twnRow = 0;
+      kept.twnScroll = 0;
+      bump();
+    },
+    onRow: (i) => {
+      kept.twnRow = len > 0 ? Math.max(0, Math.min(len - 1, i)) : 0;
+      if (kept.twnRow < kept.twnScroll) kept.twnScroll = kept.twnRow;
+      else if (kept.twnRow >= kept.twnScroll + TOWN_LIST_VISIBLE) kept.twnScroll = kept.twnRow - TOWN_LIST_VISIBLE + 1;
+      bump();
+    },
+    onScroll: (d) => {
+      kept.twnScroll = Math.max(0, Math.min(maxScroll, kept.twnScroll + d));
+      bump();
+    },
+  };
+}
+
 /** Where the journal was shut, kept between openings as the book is one book. */
 const kept = {
   section: 'guide' as JournalSection, chapter: -1, step: -1,
   guideMode: 'tasks' as GuideMode,
   standingMode: 'standing' as StandingMode,
+  twnGroup: 'all' as TownRosterGroup, twnRow: 0, twnScroll: 0,
   atlGroup: 'all' as AtlasRealmGroup, atlRow: 0, atlScroll: 0,
   crewMode: 'crew' as CrewMode, bldRelic: 0, bldTrial: 0,
+  msGroup: 'all' as MilestoneGroup, msRow: 0, msScroll: 0,
   rcpCat: 'weapons' as RecipeCategory, rcpOnlyReady: false, rcpRow: 0, rcpScroll: 0, rcpIng: -1,
   bstFilter: 'all' as BestiaryFilter, bstRow: 0, bstScroll: 0, bstDrop: 0, bstDropScroll: 0,
   ask: 0, bountyIdx: 0, people: 0, member: 0, memberSlot: null as number | null, index: -1,
@@ -897,8 +1097,10 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
   const town = buildTownView(g);
   const recipes = buildRecipesView(g, bump);
   const bestiary = buildBestiaryView(g, bump);
+  const townRoster = buildTownRosterView(g, bump);
   const atlas = buildAtlasView(g, bump);
   const loadout = buildLoadoutView(g, bump);
+  const milestones = buildMilestonesView(g, bump);
 
   const asked: AskedRowView[] = m.asked.map((a) => {
     const told = a.line === tx('ask.ui:told');
@@ -992,11 +1194,13 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
     asked, ask: kept.ask, peoples, people: kept.people,
     standingMode: kept.standingMode,
     onStandingMode: (mode) => { kept.standingMode = mode; bump(); },
+    townRoster,
     atlas,
     crew, member: kept.member,
     crewMode: kept.crewMode,
     onCrewMode: (mode) => { kept.crewMode = mode; bump(); },
     loadout,
+    milestones,
     words: {
       tabs: [tx('win:guide'), tx('ui.books:awakening'), tx('ui.books:asked'), tx('ui.books:standing'), tx('ui.books:crew')],
       asked: tx('ui.books:asked'), open: open ? tx('ui.books:open', { n: open }) : null, none: NONE_YET(), tonight: tx('ui.books:tonight'),
@@ -1038,7 +1242,7 @@ export function journalWindow(g: PlayGame): PlayWindow {
     build: (ui: Ui): Node => journalScreen(journalView(g, () => { local++; ui.invalidate(); }), ui),
     // distances are read to 4 m, so a walk with the book open redraws it now and then and not every frame
     closed: sendClosed((op) => g.invc.send(op), true),
-    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
+    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
   };
 }
 

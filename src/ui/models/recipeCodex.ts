@@ -330,3 +330,136 @@ export function recipeCodexModel(
     craftableCount,
   };
 }
+
+// ---- Pinned Craft Tracker (HUD / Recipe Codex shared pure store & model) ----
+
+export interface PinnedCraftIngredient {
+  readonly key: string;
+  readonly name: string;
+  readonly have: number;
+  readonly need: number;
+  readonly enough: boolean;
+}
+
+export interface PinnedCraftModel {
+  readonly outKey: string;
+  readonly outName: string;
+  readonly outCount: number;
+  readonly stationName: string;
+  readonly ingredients: readonly PinnedCraftIngredient[];
+  readonly metCount: number;
+  readonly totalCount: number;
+  readonly canCraft: boolean;
+  readonly nextMissing: PinnedCraftIngredient | null;
+}
+
+let pinnedId: string | null = null;
+let pinnedRev = 0;
+
+function normalizeRecipeId(outKey: string | null | undefined): string | null {
+  if (!outKey) return null;
+  const trimmed = outKey.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+/** Return the currently pinned recipe output key, or `null` when nothing is pinned. */
+export function getPinnedRecipeId(): string | null {
+  return pinnedId;
+}
+
+/** Set or clear the currently pinned recipe output key; increments revision only on real changes. */
+export function setPinnedRecipeId(outKey: string | null): void {
+  const next = normalizeRecipeId(outKey);
+  if (next === pinnedId) return;
+  pinnedId = next;
+  pinnedRev++;
+}
+
+/** Toggle pinning for `outKey`: clears if already pinned, otherwise pins it, and returns the new pinned key. */
+export function togglePinnedRecipeId(outKey: string): string | null {
+  const next = normalizeRecipeId(outKey);
+  if (!next || pinnedId === next) {
+    setPinnedRecipeId(null);
+  } else {
+    setPinnedRecipeId(next);
+  }
+  return pinnedId;
+}
+
+/** Monotonic revision counter bumped whenever the pinned recipe changes. */
+export function getPinnedRecipeRev(): number {
+  return pinnedRev;
+}
+
+function countOwned(inv: Inventory | null | undefined, want: string): number {
+  if (!inv) return 0;
+  if (typeof inv.count === 'function') return inv.count(want);
+  let total = 0;
+  for (const s of inv.slots ?? []) {
+    if (s && matches(want, s.k)) total += s.n;
+  }
+  return total;
+}
+
+function buildPinnedFromRecipe(
+  recipe: Recipe,
+  inv: Inventory | null | undefined,
+): PinnedCraftModel {
+  const reqs = recipeNeeds(recipe);
+  const ingredients: PinnedCraftIngredient[] = [];
+  let metCount = 0;
+  let nextMissing: PinnedCraftIngredient | null = null;
+
+  for (const [key, need] of reqs) {
+    const have = countOwned(inv, key);
+    const enough = have >= need;
+    const ing: PinnedCraftIngredient = {
+      key,
+      name: ingredientNameOf(key),
+      have,
+      need,
+      enough,
+    };
+    ingredients.push(ing);
+    if (enough) {
+      metCount++;
+    } else if (nextMissing === null) {
+      nextMissing = ing;
+    }
+  }
+
+  const totalCount = ingredients.length;
+  const canCraft = totalCount > 0 && metCount === totalCount;
+  const def = ITEMS.get(recipe.out);
+
+  return {
+    outKey: recipe.out,
+    outName: def?.name ?? recipe.out,
+    outCount: recipe.n,
+    stationName: STATION_NAMES[recipe.station] ?? recipe.station,
+    ingredients,
+    metCount,
+    totalCount,
+    canCraft,
+    nextMissing: canCraft ? null : nextMissing,
+  };
+}
+
+/** Build the pure live Pinned Craft Tracker model for `recipeId` against the current inventory. */
+export function pinnedCraftModel(
+  inv: Inventory | null | undefined,
+  recipeId: string | null | undefined,
+): PinnedCraftModel | null {
+  const target = normalizeRecipeId(recipeId);
+  if (!target) return null;
+
+  let firstCandidate: PinnedCraftModel | null = null;
+  for (const r of RECIPES) {
+    if (r.out !== target) continue;
+    const candidate = buildPinnedFromRecipe(r, inv);
+    if (candidate.canCraft) return candidate;
+    if (firstCandidate === null) firstCandidate = candidate;
+  }
+
+  return firstCandidate;
+}
