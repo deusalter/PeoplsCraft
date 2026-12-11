@@ -910,3 +910,175 @@ test('AwakeningOrbsView: Zero-Allocation 24-Slot Pooling, setOrb() + syncOrbs(),
   assert.equal(view.activeCount(), 0, 'activeCount() stays 0 after post-dispose calls');
   assert.equal(scene.children.length, 0, 'scene.children stays empty after post-dispose calls');
 });
+
+// ============================================================================
+// Suite 4 — AV3/AW2 Craft Regressions: Vertex Color Clamp, Concentric Gimbal
+//           & Vane Clearances, Harmonic Splinters, Opaque Shaded Materials,
+//           & 100% Named Scene Graph
+// ============================================================================
+
+test('AwakeningOrbsView: AV3/AW2 Regressions (maxVertColor <= 0.95, posture concentric air-gaps, stamina vane clearance, harmonic splinters >= 60 deg, opaque shadedMat, zero unnamed meshes)', () => {
+  const scene = new THREE.Scene();
+  const view = new AwakeningOrbsView(scene);
+
+  for (let i = 0; i < AWAKENING_ORB_KINDS.length; i++) {
+    const kind = AWAKENING_ORB_KINDS[i];
+    view.setOrb(`reg-${kind}`, kind, i * 3.0, 0, 0, { scale: 1.0, proximity: 1.0 });
+  }
+  view.update(0.016, 2.0);
+
+  // 4A. maxVertColor <= 0.95, zero unnamed meshes, min verts >= 18, and baseShadedMat.transparent === false
+  let shadedMatCount = 0;
+  let globalMaxVertColor = 0;
+
+  for (const kind of AWAKENING_ORB_KINDS) {
+    const slotRoot = findSingleActiveSlot(view, kind);
+    const meshes = collectMeshes(slotRoot);
+    assert.ok(meshes.length >= 10, `${kind}: expected >= 10 meshes`);
+
+    for (const mesh of meshes) {
+      assert.ok(
+        typeof mesh.name === 'string' && mesh.name.trim().length > 0,
+        `${kind}: every child mesh must have a descriptive non-empty .name (found unnamed mesh)`,
+      );
+
+      const posAttr = mesh.geometry.attributes.position as THREE.BufferAttribute | undefined;
+      assert.ok(
+        posAttr && posAttr.count >= 18,
+        `${kind}: mesh "${mesh.name}" must have >= 18 vertices for sculpted silhouette (got ${posAttr?.count ?? 0})`,
+      );
+
+      const colAttr = mesh.geometry.attributes.color as THREE.BufferAttribute | undefined;
+      if (colAttr) {
+        for (let i = 0; i < colAttr.count; i++) {
+          const r = colAttr.getX(i);
+          const g = colAttr.getY(i);
+          const b = colAttr.getZ(i);
+          const peak = Math.max(r, g, b);
+          if (peak > globalMaxVertColor) globalMaxVertColor = peak;
+          assert.ok(
+            peak <= 0.95,
+            `${kind}: mesh "${mesh.name}" vertex color peak=${peak.toFixed(4)} exceeds 0.95 anti-chalk ceiling`,
+          );
+        }
+      }
+
+      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      for (const mat of mats) {
+        if (mat instanceof THREE.MeshBasicMaterial && mat.vertexColors === true) {
+          shadedMatCount++;
+          assert.equal(
+            mat.transparent,
+            false,
+            `${kind}: solid vertex-shaded material on "${mesh.name}" must have transparent === false`,
+          );
+        }
+      }
+    }
+  }
+  assert.ok(shadedMatCount >= 4, `expected opaque vertex-shaded materials across all 4 orbs (got ${shadedMatCount})`);
+  assert.ok(globalMaxVertColor <= 0.95, `global maxVertColor=${globalMaxVertColor.toFixed(4)} must be <= 0.95`);
+
+  // Helper: computes [minRadius, maxRadius] of a mesh's vertices relative to its orbBody origin
+  const measureOrbLocalRadii = (
+    orbBody: THREE.Group,
+    mesh: THREE.Mesh,
+  ): { minR: number; maxR: number } => {
+    const invOrb = new THREE.Matrix4().copy(orbBody.matrixWorld).invert();
+    const rel = new THREE.Matrix4().multiplyMatrices(invOrb, mesh.matrixWorld);
+    const pos = mesh.geometry.attributes.position as THREE.BufferAttribute;
+    const v = new THREE.Vector3();
+    let minR = Infinity;
+    let maxR = 0;
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(rel);
+      const r = v.length();
+      if (r < minR) minR = r;
+      if (r > maxR) maxR = r;
+    }
+    return { minR, maxR };
+  };
+
+  // 4B. posture_gold_orb: strict 3-way spherical radial air-gap separation (goldCage < innerBevelRing < outerBevelRing)
+  //     sampled across 30 timestamps at peak proximity (prox = 1.0) covering anticipation & explosive snap peaks!
+  const postureRoot = findSingleActiveSlot(view, 'posture_gold_orb');
+  const { orbBody: postureBody } = getSlotSubgroups(postureRoot, 'posture_gold_orb');
+  const goldCage = postureBody.getObjectByName('pn_posture_gold_cage') as THREE.Mesh | undefined;
+  const innerHdrLip = postureBody.getObjectByName('pn_posture_inner_hdr_lip') as THREE.Mesh | undefined;
+  const innerBevelRing = postureBody.getObjectByName('pn_posture_inner_bevel_ring') as THREE.Mesh | undefined;
+  const innerTeeth = postureBody.getObjectByName('pn_posture_inner_teeth') as THREE.Mesh | undefined;
+  const outerInnerDarts = postureBody.getObjectByName('pn_posture_outer_inner_darts') as THREE.Mesh | undefined;
+  const outerBevelRing = postureBody.getObjectByName('pn_posture_outer_bevel_ring') as THREE.Mesh | undefined;
+  assert.ok(goldCage && innerHdrLip && innerBevelRing && innerTeeth && outerInnerDarts && outerBevelRing, 'posture_gold_orb named concentric meshes must exist');
+
+  // 4C. stamina_gale_orb: vane inner clearance vs stabilizer halo across prox = 0 & prox = 1
+  const staminaRoot = findSingleActiveSlot(view, 'stamina_gale_orb');
+  const { orbBody: staminaBody } = getSlotSubgroups(staminaRoot, 'stamina_gale_orb');
+  const stabilizerRing = staminaBody.getObjectByName('vs_stamina_stabilizer_ring') as THREE.Mesh | undefined;
+  const vaneBody0 = staminaBody.getObjectByName('vs_stamina_vane_body_0') as THREE.Mesh | undefined;
+  const vaneWake0 = staminaBody.getObjectByName('vs_stamina_vane_wake_0') as THREE.Mesh | undefined;
+  assert.ok(stabilizerRing && vaneBody0 && vaneWake0, 'stamina_gale_orb stabilizer & vane meshes must exist');
+
+  // 4D. nightlord_soul_shard: harmonic 3-splinter angular spacing >= 60 deg & flush veinsGroup scale === 1
+  const nightlordRoot = findSingleActiveSlot(view, 'nightlord_soul_shard');
+  const { orbBody: nightlordBody } = getSlotSubgroups(nightlordRoot, 'nightlord_soul_shard');
+  const veinsGroup = nightlordBody.getObjectByName('pn_nightlord_veins_group');
+  const splinters = [0, 1, 2].map((i) => nightlordBody.getObjectByName(`pn_nightlord_splinter_${i}`));
+  assert.ok(veinsGroup && splinters.every(Boolean), 'nightlord_soul_shard veinsGroup & 3 named splinters must exist');
+
+  for (let step = 0; step < 30; step++) {
+    const t = 2.0 + step * 0.08;
+    view.update(0.08, t);
+    view.group.updateMatrixWorld(true);
+
+    // Posture 3-shell radial separation
+    const cageR = measureOrbLocalRadii(postureBody, goldCage);
+    const innerLipR = measureOrbLocalRadii(postureBody, innerHdrLip);
+    const innerRingR = measureOrbLocalRadii(postureBody, innerBevelRing);
+    const innerTeethR = measureOrbLocalRadii(postureBody, innerTeeth);
+    const outerDartsR = measureOrbLocalRadii(postureBody, outerInnerDarts);
+    const outerRingR = measureOrbLocalRadii(postureBody, outerBevelRing);
+
+    assert.ok(
+      cageR.maxR < innerLipR.minR - 0.004 && cageR.maxR < innerRingR.minR - 0.010,
+      `posture_gold_orb @ t=${t.toFixed(2)}: goldCage maxR (${cageR.maxR.toFixed(4)}) must strictly clear innerHdrLip minR (${innerLipR.minR.toFixed(4)}) & innerBevelRing minR (${innerRingR.minR.toFixed(4)})`,
+    );
+    assert.ok(
+      innerTeethR.maxR < outerDartsR.minR - 0.008 && innerRingR.maxR < outerRingR.minR - 0.020,
+      `posture_gold_orb @ t=${t.toFixed(2)}: innerTeeth maxR (${innerTeethR.maxR.toFixed(4)}) must strictly clear outerInnerDarts minR (${outerDartsR.minR.toFixed(4)}) & outerBevelRing minR (${outerRingR.minR.toFixed(4)})`,
+    );
+
+    // Stamina vane-vs-stabilizer clearance
+    const stabR = measureOrbLocalRadii(staminaBody, stabilizerRing);
+    const vBodyR = measureOrbLocalRadii(staminaBody, vaneBody0);
+    const vWakeR = measureOrbLocalRadii(staminaBody, vaneWake0);
+    assert.ok(
+      stabR.maxR < Math.min(vBodyR.minR, vWakeR.minR) - 0.015,
+      `stamina_gale_orb @ t=${t.toFixed(2)}: stabilizer maxR (${stabR.maxR.toFixed(4)}) must strictly clear vane minR (${Math.min(vBodyR.minR, vWakeR.minR).toFixed(4)})`,
+    );
+
+    // Nightlord flush veins & harmonic splinter spacing >= 60 deg
+    assert.ok(
+      Math.abs(veinsGroup.scale.x - 1) < 1e-6
+      && Math.abs(veinsGroup.scale.y - 1) < 1e-6
+      && Math.abs(veinsGroup.scale.z - 1) < 1e-6,
+      `nightlord_soul_shard @ t=${t.toFixed(2)}: veinsGroup must remain flush at scale (1,1,1)`,
+    );
+
+    const angles = splinters.map((sp) => Math.atan2(sp!.position.z, sp!.position.x));
+    for (let a = 0; a < 3; a++) {
+      for (let b = a + 1; b < 3; b++) {
+        let diff = Math.abs(angles[a] - angles[b]);
+        if (diff > Math.PI) diff = Math.PI * 2 - diff;
+        const deg = (diff * 180) / Math.PI;
+        assert.ok(
+          deg >= 60,
+          `nightlord_soul_shard @ t=${t.toFixed(2)}: splinters ${a} & ${b} angular separation ${deg.toFixed(1)} deg must be >= 60 deg`,
+        );
+      }
+    }
+  }
+
+  view.dispose();
+  assert.equal(scene.children.length, 0);
+});

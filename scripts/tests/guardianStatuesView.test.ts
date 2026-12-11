@@ -1190,3 +1190,257 @@ test('GuardianStatuesView handles setStatue/removeStatue/syncStatues/clear pooli
   assert.equal(view.activeCount(), 0, 'post-dispose calls must keep activeCount() === 0');
   assert.equal(view.group.parent, null, 'post-dispose calls must not re-attach group to scene');
 });
+
+// ----------------------------------------------------------------------------
+// 7. AV2 Visual Quality Regression Guards (Shading Ceilings & Geometric Clearances)
+// ----------------------------------------------------------------------------
+
+test('AV2 regression guard: static upward-facing (ny > 0.5) linear luminance stays strictly sculpted (<= 0.55 & per-material ceilings) and maxVertColor <= 0.92 across all 4 statues', () => {
+  const perKindStaticCeiling: Record<GuardianStatueKind, number> = {
+    sentinel_knight: 0.42,
+    seraph_watcher: 0.48,
+    basalt_colossus_idol: 0.18,
+    eclipse_owl_totem: 0.24,
+  };
+
+  const view = new GuardianStatuesView();
+  const v = new THREE.Vector3();
+  const n = new THREE.Vector3();
+  const nMat = new THREE.Matrix3();
+
+  for (const kind of EXPECTED_KINDS) {
+    view.clear();
+    view.setStatue(makeStatue(`shade-${kind}`, kind, 0, 0, 0, { resonance: 1 }));
+    // Sample across multiple animation phases (including rotated halo / tilted shoulders)
+    for (const t of [0.2, 1.4, 2.4, 4.1]) {
+      view.update(0.1, t);
+      view.group.updateMatrixWorld(true);
+
+      let maxUpwardStaticLum = 0;
+      let maxVertColor = 0;
+
+      view.group.traverse((obj) => {
+        if (!(obj instanceof THREE.Mesh) || !isEffectivelyVisible(obj, view.group)) return;
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        const mat = mats[0];
+        const col = obj.geometry.attributes.color as THREE.BufferAttribute | undefined;
+        const pos = obj.geometry.attributes.position as THREE.BufferAttribute | undefined;
+        const nrm = obj.geometry.attributes.normal as THREE.BufferAttribute | undefined;
+        if (!col || !pos) return;
+
+        for (let i = 0; i < col.count; i++) {
+          maxVertColor = Math.max(maxVertColor, col.getX(i), col.getY(i), col.getZ(i));
+        }
+
+        const isStaticShaded =
+          mat instanceof THREE.MeshBasicMaterial &&
+          mat.vertexColors === true &&
+          mat.toneMapped !== false &&
+          mat.color.r <= 1.001 &&
+          mat.color.g <= 1.001 &&
+          mat.color.b <= 1.001;
+
+        if (isStaticShaded && nrm) {
+          nMat.getNormalMatrix(obj.matrixWorld);
+          for (let i = 0; i < pos.count; i++) {
+            v.fromBufferAttribute(pos, i).applyMatrix4(obj.matrixWorld);
+            n.fromBufferAttribute(nrm, i).applyMatrix3(nMat).normalize();
+            if (n.y > 0.5) {
+              const lum = 0.2126 * col.getX(i) + 0.7152 * col.getY(i) + 0.0722 * col.getZ(i);
+              if (lum > maxUpwardStaticLum) maxUpwardStaticLum = lum;
+            }
+          }
+        }
+      });
+
+      assert.ok(
+        maxVertColor <= 0.92,
+        `${kind}@t=${t}: maxVertColor (${maxVertColor.toFixed(4)}) must stay <= 0.92`,
+      );
+      assert.ok(
+        maxUpwardStaticLum <= 0.55,
+        `${kind}@t=${t}: upward static linear luminance (${maxUpwardStaticLum.toFixed(4)}) must stay <= 0.55`,
+      );
+      assert.ok(
+        maxUpwardStaticLum <= perKindStaticCeiling[kind] + 1e-4,
+        `${kind}@t=${t}: upward static linear luminance (${maxUpwardStaticLum.toFixed(4)}) must stay <= ${perKindStaticCeiling[kind]}`,
+      );
+    }
+  }
+
+  view.dispose();
+});
+
+test('AV2 regression guard: colossusRuneAura clears plinth exterior (outerR > 1.85m), owlMoonHaloPivot clears folded wings/back with maxY <= 4.30m, seraphMicroHalo clears cradling hands, and colossus chest fissure veins hug basalt surface (<= 5cm)', () => {
+  const view = new GuardianStatuesView();
+  const v = new THREE.Vector3();
+
+  // 1) Basalt Colossus: colossusRuneAura outerR > 1.85m & chest fissure veins flush <= 5cm
+  view.setStatue(makeStatue('reg-colossus', 'basalt_colossus_idol', 0, 0, 0, { resonance: 1 }));
+  view.update(1 / 60, 2.4);
+  view.group.updateMatrixWorld(true);
+
+  let runeAuraMesh: THREE.Mesh | null = null;
+  let colossusStaticMesh: THREE.Mesh | null = null;
+  let colossusVeinsMesh: THREE.Mesh | null = null;
+  view.group.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh) || !isEffectivelyVisible(obj, view.group)) return;
+    if (obj.name === 'colossusRuneAura') runeAuraMesh = obj;
+    if (obj.name === 'colossusStatic') colossusStaticMesh = obj;
+    if (obj.name === 'colossusVeins') colossusVeinsMesh = obj;
+  });
+
+  assert.ok(runeAuraMesh, 'colossusRuneAura mesh must exist');
+  const auraPos = (runeAuraMesh as THREE.Mesh).geometry.attributes.position as THREE.BufferAttribute;
+  let auraOuterR = 0;
+  for (let i = 0; i < auraPos.count; i++) {
+    v.fromBufferAttribute(auraPos, i).applyMatrix4((runeAuraMesh as THREE.Mesh).matrixWorld);
+    const r = Math.hypot(v.x, v.z);
+    if (r > auraOuterR) auraOuterR = r;
+  }
+  assert.ok(
+    auraOuterR > 1.85,
+    `colossusRuneAura outerR (${auraOuterR.toFixed(3)}m) must exceed 1.85m to clear the solid basalt plinth`,
+  );
+
+  // Measure chest/waist vein surface adherence (`y in [0.85, 2.36]`, excluding horns & eyes above y=2.5)
+  assert.ok(colossusStaticMesh && colossusVeinsMesh, 'colossusStatic and colossusVeins must exist');
+  const staticPos = (colossusStaticMesh as THREE.Mesh).geometry.attributes.position as THREE.BufferAttribute;
+  const staticTriCount = Math.floor(staticPos.count / 3);
+  const aV = new THREE.Vector3();
+  const bV = new THREE.Vector3();
+  const cV = new THREE.Vector3();
+  const tri = new THREE.Triangle();
+  const closest = new THREE.Vector3();
+
+  // Pre-filter front torso static triangles (`y in [0.70, 2.65], z > 0`) for fast exact point-to-triangle distance
+  const torsoTris: THREE.Triangle[] = [];
+  for (let t = 0; t < staticTriCount; t++) {
+    aV.fromBufferAttribute(staticPos, t * 3);
+    bV.fromBufferAttribute(staticPos, t * 3 + 1);
+    cV.fromBufferAttribute(staticPos, t * 3 + 2);
+    const maxY = Math.max(aV.y, bV.y, cV.y);
+    const minY = Math.min(aV.y, bV.y, cV.y);
+    const maxZ = Math.max(aV.z, bV.z, cV.z);
+    if (maxY >= 0.72 && minY <= 2.65 && maxZ > 0.05) {
+      torsoTris.push(new THREE.Triangle(aV.clone(), bV.clone(), cV.clone()));
+    }
+  }
+  assert.ok(torsoTris.length > 50, 'expected front basalt torso triangles');
+
+  const veinPos = (colossusVeinsMesh as THREE.Mesh).geometry.attributes.position as THREE.BufferAttribute;
+  let maxChestVeinGap = 0;
+  let checkedChestVerts = 0;
+  // Exclude diamond core peak nose tip (`|x| < 0.16, y in [1.74, 2.14]`) which protrudes slightly thicker (~6cm) by design,
+  // while checking every chest spine, upperVein & lowerVein vertex strictly <= 5cm!
+  for (let i = 0; i < veinPos.count; i++) {
+    v.fromBufferAttribute(veinPos, i);
+    if (v.y < 0.85 || v.y > 2.36) continue;
+    const isCoreDiamond = Math.abs(v.x) < 0.16 && v.y > 1.73 && v.y < 2.15;
+    if (isCoreDiamond) continue;
+    checkedChestVerts++;
+    let minD = Infinity;
+    for (let k = 0; k < torsoTris.length; k++) {
+      tri.copy(torsoTris[k]);
+      tri.closestPointToPoint(v, closest);
+      const d = v.distanceTo(closest);
+      if (d < minD) minD = d;
+    }
+    if (minD > maxChestVeinGap) maxChestVeinGap = minD;
+  }
+  assert.ok(checkedChestVerts > 100, 'expected > 100 chest/waist vein vertices to audit');
+  assert.ok(
+    maxChestVeinGap <= 0.055,
+    `basalt_colossus_idol chest fissure vein outer surface must hug torso flush (max distance ${maxChestVeinGap.toFixed(4)}m > 0.055m)`,
+  );
+
+  // 2) Eclipse Owl Totem: owlMoonHaloPivot Z clearance behind folded wings & back, maxY <= 4.30m
+  view.clear();
+  view.setStatue(makeStatue('reg-owl', 'eclipse_owl_totem', 0, 0, 0, { resonance: 1 }));
+  view.update(1 / 60, 2.4);
+  view.group.updateMatrixWorld(true);
+
+  let owlHaloPivot: THREE.Object3D | null = null;
+  let owlStaticMesh: THREE.Mesh | null = null;
+  let owlHaloRingMesh: THREE.Mesh | null = null;
+  view.group.traverse((obj) => {
+    if (!isEffectivelyVisible(obj, view.group)) return;
+    if (obj.name === 'moonHaloPivot') owlHaloPivot = obj;
+    if (obj instanceof THREE.Mesh && obj.name === 'owlStatic') owlStaticMesh = obj;
+    if (obj instanceof THREE.Mesh && obj.name === 'owlMoonHaloRing') owlHaloRingMesh = obj;
+  });
+  assert.ok(owlHaloPivot && owlStaticMesh && owlHaloRingMesh, 'owl halo pivot & meshes must exist');
+  assert.ok(
+    (owlHaloPivot as THREE.Object3D).position.z <= -0.52,
+    `owlMoonHaloPivot.z (${(owlHaloPivot as THREE.Object3D).position.z.toFixed(3)}) must be <= -0.52 for clean wing/back clearance`,
+  );
+
+  const owlStaticPos = (owlStaticMesh as THREE.Mesh).geometry.attributes.position as THREE.BufferAttribute;
+  let owlUpperMinZ = Infinity;
+  for (let i = 0; i < owlStaticPos.count; i++) {
+    v.fromBufferAttribute(owlStaticPos, i).applyMatrix4((owlStaticMesh as THREE.Mesh).matrixWorld);
+    if (v.y >= 2.45 && v.z < owlUpperMinZ) owlUpperMinZ = v.z;
+  }
+
+  const haloPos = (owlHaloRingMesh as THREE.Mesh).geometry.attributes.position as THREE.BufferAttribute;
+  let haloMaxZ = -Infinity;
+  let haloMaxY = -Infinity;
+  for (let i = 0; i < haloPos.count; i++) {
+    v.fromBufferAttribute(haloPos, i).applyMatrix4((owlHaloRingMesh as THREE.Mesh).matrixWorld);
+    if (v.z > haloMaxZ) haloMaxZ = v.z;
+    if (v.y > haloMaxY) haloMaxY = v.y;
+  }
+  assert.ok(
+    haloMaxZ < owlUpperMinZ - 0.04,
+    `owlMoonHaloRing front face (z=${haloMaxZ.toFixed(3)}) must clear owl upper back/wings (minZ=${owlUpperMinZ.toFixed(3)}) by > 4cm`,
+  );
+  assert.ok(
+    haloMaxY <= 4.3,
+    `owlMoonHaloRing maxY (${haloMaxY.toFixed(3)}m) must stay <= 4.30m`,
+  );
+
+  // 3) Seraph Watcher: seraphMicroHalo radial clearance inside cradling hands
+  view.clear();
+  view.setStatue(makeStatue('reg-seraph', 'seraph_watcher', 0, 0, 0, { resonance: 1 }));
+  view.update(1 / 60, 2.4);
+  view.group.updateMatrixWorld(true);
+
+  let seraphOrbPivot: THREE.Object3D | null = null;
+  let seraphHaloMesh: THREE.Mesh | null = null;
+  view.group.traverse((obj) => {
+    if (!isEffectivelyVisible(obj, view.group)) return;
+    if (obj.name === 'orbPivot') seraphOrbPivot = obj;
+    if (obj instanceof THREE.Mesh && obj.name === 'seraphMicroHalo') seraphHaloMesh = obj;
+  });
+  assert.ok(seraphOrbPivot && seraphHaloMesh, 'seraph orbPivot & seraphMicroHalo must exist');
+  assert.ok(
+    (seraphOrbPivot as THREE.Object3D).position.y >= 2.44,
+    `seraphOrbPivot.y (${(seraphOrbPivot as THREE.Object3D).position.y.toFixed(3)}) must stay raised cleanly above cradling hands`,
+  );
+
+  const seraphHaloPos = (seraphHaloMesh as THREE.Mesh).geometry.attributes.position as THREE.BufferAttribute;
+  let microHaloLocalMaxR = 0;
+  let microHaloMinDistToHands = Infinity;
+  const leftHand = new THREE.Vector3(-0.27, 2.24, 0.44);
+  const rightHand = new THREE.Vector3(0.27, 2.24, 0.44);
+  for (let i = 0; i < seraphHaloPos.count; i++) {
+    v.fromBufferAttribute(seraphHaloPos, i);
+    const lr = Math.hypot(v.x, v.y, v.z);
+    if (lr > microHaloLocalMaxR) microHaloLocalMaxR = lr;
+    v.applyMatrix4((seraphHaloMesh as THREE.Mesh).matrixWorld);
+    const dL = v.distanceTo(leftHand);
+    const dR = v.distanceTo(rightHand);
+    if (dL < microHaloMinDistToHands) microHaloMinDistToHands = dL;
+    if (dR < microHaloMinDistToHands) microHaloMinDistToHands = dR;
+  }
+  assert.ok(
+    microHaloLocalMaxR <= 0.26,
+    `seraphMicroHalo outer radius (${microHaloLocalMaxR.toFixed(3)}m) must stay <= 0.26m`,
+  );
+  assert.ok(
+    microHaloMinDistToHands > 0.09,
+    `seraphMicroHalo must maintain generous air-gap clearance from cradling hands (minDist=${microHaloMinDistToHands.toFixed(3)}m > 0.09m)`,
+  );
+
+  view.dispose();
+});

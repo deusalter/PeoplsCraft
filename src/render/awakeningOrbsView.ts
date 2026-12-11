@@ -72,8 +72,8 @@ export const AWAKENING_ORB_SPECS: readonly AwakeningOrbSpec[] = [
     subtitle: 'Emerald-Teal Diamond Prism & 4 Silver-Wind Vane Crescents',
     hoverHeight: 0.74,
     primaryHdr: [0.28, 1.72, 1.22],
-    secondaryHdr: [1.46, 1.68, 1.76],
-    darkCoreRgb: [0.03, 0.09, 0.08],
+    secondaryHdr: [0.78, 1.54, 1.72],
+    darkCoreRgb: [0.02, 0.07, 0.06],
   },
   {
     key: 'posture_gold_orb',
@@ -82,7 +82,7 @@ export const AWAKENING_ORB_SPECS: readonly AwakeningOrbSpec[] = [
     hoverHeight: 0.72,
     primaryHdr: [1.76, 1.32, 0.34],
     secondaryHdr: [1.74, 0.84, 0.22],
-    darkCoreRgb: [0.06, 0.05, 0.08],
+    darkCoreRgb: [0.014, 0.012, 0.022],
   },
   {
     key: 'nightlord_soul_shard',
@@ -91,7 +91,7 @@ export const AWAKENING_ORB_SPECS: readonly AwakeningOrbSpec[] = [
     hoverHeight: 0.76,
     primaryHdr: [1.42, 0.44, 1.78],
     secondaryHdr: [0.46, 1.56, 1.78],
-    darkCoreRgb: [0.04, 0.02, 0.08],
+    darkCoreRgb: [0.012, 0.008, 0.022],
   },
 ];
 
@@ -223,18 +223,19 @@ function bakeOrbSculptedGeo(
     const yNorm = invSpan > 0 ? clamp((pos.getY(i) - minY) * invSpan, 0, 1) : 0.55;
 
     const ndl = clamp(nx * lx + ny * ly + nz * lz, -1, 1);
-    const diffuse = 0.34 + 0.74 * smoothstep(-0.55, 0.88, ndl);
-    const hemi = 0.10 * (0.5 + 0.5 * ny);
+    const diffuse = 0.34 + 0.70 * smoothstep(-0.55, 0.88, ndl);
+    const hemi = 0.09 * (0.5 + 0.5 * ny);
     const ao = 1 - aoStrength * (1 - yNorm) * (1 - Math.max(0, ny) * 0.52);
     const spec = Math.pow(clamp(nx * hx + ny * hy + nz * hz, 0, 1), 10) * metallicSpec;
+    const upwardDamp = 1 - ny * ny * 0.85;
     const rimAmt =
-      Math.pow(clamp(1 - Math.abs(nz), 0, 1), rimPower) * rimStrength +
-      Math.max(0, ny) * 0.10;
+      Math.pow(clamp(1 - Math.abs(nz), 0, 1), rimPower) * rimStrength * upwardDamp +
+      Math.max(0, ny) * 0.04;
 
     const lit = (diffuse + hemi) * ao;
-    col[i * 3] = clamp(base[0] * lit + rim[0] * rimAmt + spec * (0.36 + base[0]), 0, 1.32);
-    col[i * 3 + 1] = clamp(base[1] * lit + rim[1] * rimAmt + spec * (0.36 + base[1]), 0, 1.32);
-    col[i * 3 + 2] = clamp(base[2] * lit + rim[2] * rimAmt + spec * (0.36 + base[2]), 0, 1.32);
+    col[i * 3] = clamp(base[0] * lit + rim[0] * rimAmt + spec * (0.28 + base[0] * 0.72), 0, 0.90);
+    col[i * 3 + 1] = clamp(base[1] * lit + rim[1] * rimAmt + spec * (0.28 + base[1] * 0.72), 0, 0.90);
+    col[i * 3 + 2] = clamp(base[2] * lit + rim[2] * rimAmt + spec * (0.28 + base[2] * 0.72), 0, 0.90);
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   return geo;
@@ -641,12 +642,12 @@ const VS_VITALITY_FLOOR_GILT_RIM = 0xf0c96e;
 
 const VS_STAMINA_EMERALD_BASE = 0x0d7a64;
 const VS_STAMINA_EMERALD_RIM = 0x6efce0;
-const VS_STAMINA_SILVER_BASE = 0x7a929e;
-const VS_STAMINA_SILVER_RIM = 0xe8fbff;
-const VS_STAMINA_NEEDLE_BASE = 0x8ca2ae;
-const VS_STAMINA_NEEDLE_RIM = 0xf0fcff;
-const VS_STAMINA_FLOOR_SILVER_BASE = 0x6c808a;
-const VS_STAMINA_FLOOR_SILVER_RIM = 0xd8f0f6;
+const VS_STAMINA_SILVER_BASE = 0x3a525e;
+const VS_STAMINA_SILVER_RIM = 0x9edce8;
+const VS_STAMINA_NEEDLE_BASE = 0x44606e;
+const VS_STAMINA_NEEDLE_RIM = 0xa8e2ee;
+const VS_STAMINA_FLOOR_SILVER_BASE = 0x38505c;
+const VS_STAMINA_FLOOR_SILVER_RIM = 0x8ad0de;
 
 /**
  * Builds a razor-slim faceted HDR vein rib contouring a gemstone seam along +X in XY,
@@ -707,19 +708,21 @@ function vsBuildCrystalVeinRibGeo(
 function vsBuildVitalityCrownBossGeo(isNorth: boolean): THREE.BufferGeometry {
   const rings: LoftRing[] = isNorth
     ? [
-        { y: 0.236, rx: 0.044, rz: 0.044, sideFlare: 0.08 },
-        { y: 0.252, rx: 0.056, rz: 0.056, sideFlare: 0.14 },
-        { y: 0.268, rx: 0.040, rz: 0.040, sideFlare: 0.10 },
-        { y: 0.284, rx: 0.046, rz: 0.046, sideFlare: 0.16 },
-        { y: 0.308, rx: 0.010, rz: 0.010 },
+        { y: 0.226, rx: 0.042, rz: 0.042, sideFlare: 0.06 },
+        { y: 0.244, rx: 0.068, rz: 0.068, sideFlare: 0.10 },
+        { y: 0.258, rx: 0.080, rz: 0.080, sideFlare: 0.12 },
+        { y: 0.272, rx: 0.060, rz: 0.060, sideFlare: 0.10 },
+        { y: 0.286, rx: 0.048, rz: 0.048, sideFlare: 0.12 },
+        { y: 0.308, rx: 0.012, rz: 0.012 },
       ]
     : [
-        { y: -0.284, rx: 0.008, rz: 0.008 },
-        { y: -0.266, rx: 0.038, rz: 0.038, sideFlare: 0.14 },
-        { y: -0.250, rx: 0.052, rz: 0.052, sideFlare: 0.12 },
-        { y: -0.234, rx: 0.036, rz: 0.036, sideFlare: 0.08 },
+        { y: -0.284, rx: 0.014, rz: 0.014 },
+        { y: -0.273, rx: 0.060, rz: 0.060, sideFlare: 0.10 },
+        { y: -0.258, rx: 0.080, rz: 0.080, sideFlare: 0.12 },
+        { y: -0.242, rx: 0.064, rz: 0.064, sideFlare: 0.10 },
+        { y: -0.226, rx: 0.038, rz: 0.038, sideFlare: 0.06 },
       ];
-  return buildOrbLoftGeo(rings, 6, VS_VITALITY_GILT_BASE, VS_VITALITY_GILT_RIM, {
+  return buildOrbLoftGeo(rings, 12, VS_VITALITY_GILT_BASE, VS_VITALITY_GILT_RIM, {
     capTop: true,
     capBottom: true,
     aoStrength: 0.20,
@@ -777,17 +780,17 @@ function vsBuildStaminaWaistCoreGeo(): THREE.BufferGeometry {
 function buildVitalityEmberOrbSlot(ctx: AwakeningOrbBuildCtx): void {
   const { floorSigil, orbBody, shadedMat, primaryMat, secondaryMat, darkCoreMat, trackGeo, parts, partLists } = ctx;
 
-  // --- 1. Grounded Floor Sigil (strictly y >= 0.008) ---
-  const shadowGeo = trackGeo(buildOrbFloorRingXZGeo(0.14, 0.38, 0.008, 0.006, 24, {
+  // --- 1. Grounded Floor Sigil (strictly y >= 0.008, disjoint concentric bands) ---
+  const shadowGeo = trackGeo(buildOrbFloorRingXZGeo(0.12, 0.365, 0.008, 0.004, 24, {
     ridgeBias: 0.45,
   }));
   const shadowRing = new THREE.Mesh(shadowGeo, darkCoreMat);
   shadowRing.name = 'vs_vitality_floor_shadow';
   floorSigil.add(shadowRing);
 
-  const outerBezelGeo = trackGeo(buildOrbFloorRingXZGeo(0.34, 0.46, 0.012, 0.012, 24, {
+  const outerBezelGeo = trackGeo(buildOrbFloorRingXZGeo(0.378, 0.428, 0.015, 0.010, 24, {
     crestFreq: 6,
-    crestAmp: 0.045,
+    crestAmp: 0.038,
     ridgeBias: 0.52,
     shade: {
       baseHex: VS_VITALITY_FLOOR_GILT_BASE,
@@ -800,9 +803,9 @@ function buildVitalityEmberOrbSlot(ctx: AwakeningOrbBuildCtx): void {
   floorSigil.add(outerBezel);
   parts.vsFloorBezel = outerBezel;
 
-  const crimsonRingGeo = trackGeo(buildOrbFloorRingXZGeo(0.21, 0.258, 0.018, 0.008, 24, {
+  const crimsonRingGeo = trackGeo(buildOrbFloorRingXZGeo(0.175, 0.212, 0.016, 0.007, 24, {
     crestFreq: 4,
-    crestAmp: 0.036,
+    crestAmp: 0.032,
     ridgeBias: 0.50,
   }));
   const crimsonRing = new THREE.Mesh(crimsonRingGeo, primaryMat);
@@ -810,9 +813,9 @@ function buildVitalityEmberOrbSlot(ctx: AwakeningOrbBuildCtx): void {
   floorSigil.add(crimsonRing);
   parts.vsFloorCrimson = crimsonRing;
 
-  const goldRingGeo = trackGeo(buildOrbFloorRingXZGeo(0.384, 0.414, 0.020, 0.006, 24, {
+  const goldRingGeo = trackGeo(buildOrbFloorRingXZGeo(0.285, 0.308, 0.017, 0.006, 24, {
     crestFreq: 6,
-    crestAmp: 0.040,
+    crestAmp: 0.030,
     ridgeBias: 0.50,
   }));
   const goldRing = new THREE.Mesh(goldRingGeo, secondaryMat);
@@ -883,9 +886,9 @@ function buildVitalityEmberOrbSlot(ctx: AwakeningOrbBuildCtx): void {
   orbBody.add(cageGroup);
   parts.vsCageGroup = cageGroup;
 
-  const meridianGeo = trackGeo(buildOrbBevelRingGeo(0.245, 0.278, 0.018, 24, {
+  const meridianGeo = trackGeo(buildOrbBevelRingGeo(0.240, 0.268, 0.015, 24, {
     crestFreq: 6,
-    crestAmp: 0.022,
+    crestAmp: 0.018,
     ridgeBias: 0.54,
     shade: {
       baseHex: VS_VITALITY_GILT_BASE,
@@ -893,9 +896,9 @@ function buildVitalityEmberOrbSlot(ctx: AwakeningOrbBuildCtx): void {
       metallicSpec: 0.74,
     },
   }));
-  const filigreeGeo = trackGeo(buildOrbBevelRingGeo(0.258, 0.268, 0.021, 24, {
+  const filigreeGeo = trackGeo(buildOrbBevelRingGeo(0.250, 0.260, 0.017, 24, {
     crestFreq: 6,
-    crestAmp: 0.022,
+    crestAmp: 0.018,
     ridgeBias: 0.50,
   }));
 
@@ -906,9 +909,11 @@ function buildVitalityEmberOrbSlot(ctx: AwakeningOrbBuildCtx): void {
     mGroup.rotation.y = (i * Math.PI) / 3;
 
     const ringMesh = new THREE.Mesh(meridianGeo, shadedMat);
+    ringMesh.name = `vs_vitality_meridian_ring_${i}`;
     mGroup.add(ringMesh);
 
     const filigreeMesh = new THREE.Mesh(filigreeGeo, secondaryMat);
+    filigreeMesh.name = `vs_vitality_meridian_filigree_${i}`;
     mGroup.add(filigreeMesh);
 
     cageGroup.add(mGroup);
@@ -1032,13 +1037,13 @@ function animateVitalityEmberOrb(slot: AwakeningOrbSlot, t: number): void {
   const floorCrimson = slot.parts.vsFloorCrimson;
   if (floorCrimson) {
     floorCrimson.rotation.y = -slot.spinPhase * 0.56;
-    const fScale = 1 + prox * 0.12 + heartbeat * lerp(0.025, 0.055, prox);
+    const fScale = 1 + prox * 0.08 + heartbeat * lerp(0.018, 0.035, prox);
     floorCrimson.scale.set(fScale, 1, fScale);
   }
   const floorGold = slot.parts.vsFloorGold;
   if (floorGold) {
     floorGold.rotation.y = slot.spinPhase * 0.44;
-    const gScale = 1 + prox * 0.06 + shimmer * 0.025 * prox;
+    const gScale = 1 + prox * 0.05 + shimmer * 0.020 * prox;
     floorGold.scale.set(gScale, 1, gScale);
   }
 }
@@ -1046,22 +1051,22 @@ function animateVitalityEmberOrb(slot: AwakeningOrbSlot, t: number): void {
 function buildStaminaGaleOrbSlot(ctx: AwakeningOrbBuildCtx): void {
   const { floorSigil, orbBody, shadedMat, primaryMat, secondaryMat, darkCoreMat, trackGeo, parts, partLists } = ctx;
 
-  // --- 1. Grounded Floor Sigil (strictly y >= 0.008) ---
-  const shadowGeo = trackGeo(buildOrbFloorRingXZGeo(0.13, 0.37, 0.008, 0.006, 24, {
+  // --- 1. Grounded Floor Sigil (strictly y >= 0.008, disjoint concentric bands) ---
+  const shadowGeo = trackGeo(buildOrbFloorRingXZGeo(0.12, 0.360, 0.008, 0.004, 24, {
     ridgeBias: 0.45,
   }));
   const shadowRing = new THREE.Mesh(shadowGeo, darkCoreMat);
   shadowRing.name = 'vs_stamina_floor_shadow';
   floorSigil.add(shadowRing);
 
-  const compassGeo = trackGeo(buildOrbFloorRingXZGeo(0.33, 0.455, 0.012, 0.011, 24, {
+  const compassGeo = trackGeo(buildOrbFloorRingXZGeo(0.380, 0.428, 0.015, 0.010, 24, {
     crestFreq: 4,
-    crestAmp: 0.055,
+    crestAmp: 0.042,
     ridgeBias: 0.54,
     shade: {
       baseHex: VS_STAMINA_FLOOR_SILVER_BASE,
       rimHex: VS_STAMINA_FLOOR_SILVER_RIM,
-      metallicSpec: 0.74,
+      metallicSpec: 0.72,
     },
   }));
   const compassRing = new THREE.Mesh(compassGeo, shadedMat);
@@ -1069,9 +1074,9 @@ function buildStaminaGaleOrbSlot(ctx: AwakeningOrbBuildCtx): void {
   floorSigil.add(compassRing);
   parts.vsFloorCompass = compassRing;
 
-  const windSigilGeo = trackGeo(buildOrbFloorRingXZGeo(0.20, 0.252, 0.018, 0.007, 24, {
+  const windSigilGeo = trackGeo(buildOrbFloorRingXZGeo(0.175, 0.214, 0.016, 0.007, 24, {
     crestFreq: 4,
-    crestAmp: 0.060,
+    crestAmp: 0.045,
     ridgeBias: 0.50,
   }));
   const windSigil = new THREE.Mesh(windSigilGeo, primaryMat);
@@ -1079,9 +1084,9 @@ function buildStaminaGaleOrbSlot(ctx: AwakeningOrbBuildCtx): void {
   floorSigil.add(windSigil);
   parts.vsFloorWind = windSigil;
 
-  const silverSigilGeo = trackGeo(buildOrbFloorRingXZGeo(0.382, 0.408, 0.020, 0.005, 24, {
+  const silverSigilGeo = trackGeo(buildOrbFloorRingXZGeo(0.286, 0.308, 0.017, 0.005, 24, {
     crestFreq: 4,
-    crestAmp: 0.050,
+    crestAmp: 0.040,
     ridgeBias: 0.50,
   }));
   const silverSigil = new THREE.Mesh(silverSigilGeo, secondaryMat);
@@ -1141,14 +1146,14 @@ function buildStaminaGaleOrbSlot(ctx: AwakeningOrbBuildCtx): void {
   orbBody.add(haloGroup);
   parts.vsHaloGroup = haloGroup;
 
-  const haloRingGeo = trackGeo(buildOrbBevelRingGeo(0.200, 0.228, 0.012, 24, {
+  const haloRingGeo = trackGeo(buildOrbBevelRingGeo(0.198, 0.224, 0.012, 24, {
     crestFreq: 4,
-    crestAmp: 0.032,
+    crestAmp: 0.025,
     ridgeBias: 0.56,
     shade: {
       baseHex: VS_STAMINA_SILVER_BASE,
       rimHex: VS_STAMINA_SILVER_RIM,
-      metallicSpec: 0.80,
+      metallicSpec: 0.76,
     },
   }));
   const haloRing = new THREE.Mesh(haloRingGeo, shadedMat);
@@ -1156,7 +1161,7 @@ function buildStaminaGaleOrbSlot(ctx: AwakeningOrbBuildCtx): void {
   haloRing.rotation.x = Math.PI * 0.5;
   haloGroup.add(haloRing);
 
-  const haloHairlineGeo = trackGeo(buildOrbBevelRingGeo(0.193, 0.202, 0.007, 24, {
+  const haloHairlineGeo = trackGeo(buildOrbBevelRingGeo(0.191, 0.199, 0.007, 24, {
     ridgeBias: 0.50,
   }));
   const haloHairline = new THREE.Mesh(haloHairlineGeo, secondaryMat);
@@ -1164,28 +1169,28 @@ function buildStaminaGaleOrbSlot(ctx: AwakeningOrbBuildCtx): void {
   haloHairline.rotation.x = Math.PI * 0.5;
   haloGroup.add(haloHairline);
 
-  // --- 4. 4 Curved Silver-Wind Vane Crescents ---
+  // --- 4. 4 Curved Silver-Wind Vane Crescents (strictly r >= 0.272 clearing stabilizer halo) ---
   const vaneCarousel = new THREE.Group();
   vaneCarousel.name = 'vs_stamina_vane_carousel';
   orbBody.add(vaneCarousel);
   parts.vsVaneCarousel = vaneCarousel;
 
-  const vaneBodyGeo = trackGeo(buildOrbCrescentVaneGeo(0.25, 0.36, -0.56, 0.56, 0.022, 18, {
+  const vaneBodyGeo = trackGeo(buildOrbCrescentVaneGeo(0.276, 0.382, -0.54, 0.54, 0.030, 18, {
     ySweep: 0.072,
-    ridgeBias: 0.58,
+    ridgeBias: 0.56,
     shade: {
       baseHex: VS_STAMINA_SILVER_BASE,
       rimHex: VS_STAMINA_SILVER_RIM,
-      metallicSpec: 0.82,
+      metallicSpec: 0.78,
     },
   }));
-  const vaneLeadEdgeGeo = trackGeo(buildOrbCrescentVaneGeo(0.338, 0.370, -0.42, 0.56, 0.010, 14, {
+  const vaneLeadEdgeGeo = trackGeo(buildOrbCrescentVaneGeo(0.362, 0.392, -0.40, 0.54, 0.012, 14, {
     ySweep: 0.068,
     ridgeBias: 0.66,
   }));
-  const vaneWakeEdgeGeo = trackGeo(buildOrbCrescentVaneGeo(0.242, 0.264, -0.52, 0.30, 0.008, 12, {
+  const vaneWakeEdgeGeo = trackGeo(buildOrbCrescentVaneGeo(0.272, 0.292, -0.48, 0.28, 0.010, 12, {
     ySweep: 0.060,
-    ridgeBias: 0.42,
+    ridgeBias: 0.44,
   }));
 
   const vanePivots: THREE.Object3D[] = [];
@@ -1198,12 +1203,15 @@ function buildStaminaGaleOrbSlot(ctx: AwakeningOrbBuildCtx): void {
     pitchPivot.name = `vs_stamina_vane_pitch_${i}`;
 
     const bodyMesh = new THREE.Mesh(vaneBodyGeo, shadedMat);
+    bodyMesh.name = `vs_stamina_vane_body_${i}`;
     pitchPivot.add(bodyMesh);
 
     const leadMesh = new THREE.Mesh(vaneLeadEdgeGeo, secondaryMat);
+    leadMesh.name = `vs_stamina_vane_lead_${i}`;
     pitchPivot.add(leadMesh);
 
     const wakeMesh = new THREE.Mesh(vaneWakeEdgeGeo, primaryMat);
+    wakeMesh.name = `vs_stamina_vane_wake_${i}`;
     pitchPivot.add(wakeMesh);
 
     slotPivot.add(pitchPivot);
@@ -1258,7 +1266,7 @@ function animateStaminaGaleOrb(slot: AwakeningOrbSlot, t: number): void {
     const wobble = lerp(0.065, 0.14, prox);
     haloGroup.rotation.x = Math.sin(t * lerp(2.4, 6.2, prox) + phase) * wobble;
     haloGroup.rotation.z = Math.cos(t * lerp(2.1, 5.6, prox) + phase * 1.4) * wobble;
-    const haloScale = 1 + prox * 0.07;
+    const haloScale = 1 + prox * 0.055;
     haloGroup.scale.setScalar(haloScale);
   }
 
@@ -1293,13 +1301,13 @@ function animateStaminaGaleOrb(slot: AwakeningOrbSlot, t: number): void {
   const floorWind = slot.parts.vsFloorWind;
   if (floorWind) {
     floorWind.rotation.y = slot.spinPhase * 0.78;
-    const wScale = 1 + prox * 0.12 + galeWave * lerp(0.022, 0.052, prox);
+    const wScale = 1 + prox * 0.09 + galeWave * lerp(0.018, 0.040, prox);
     floorWind.scale.set(wScale, 1, wScale);
   }
   const floorSilver = slot.parts.vsFloorSilver;
   if (floorSilver) {
     floorSilver.rotation.y = -slot.spinPhase * 0.52;
-    const sScale = 1 + prox * 0.07 + crossWave * 0.022 * prox;
+    const sScale = 1 + prox * 0.055 + crossWave * 0.020 * prox;
     floorSilver.scale.set(sScale, 1, sScale);
   }
 }
@@ -1348,13 +1356,14 @@ const PN_SHARD_RINGS: readonly PnShardRing[] = [
 const PN_SHARD_BOT_APEX: readonly [number, number, number] = [-0.020, -0.280, 0.014];
 const PN_SHARD_TOP_APEX: readonly [number, number, number] = [0.026, 0.320, -0.018];
 
-const PN_SPLINTER_BASE_R: readonly [number, number, number] = [0.335, 0.365, 0.395];
-const PN_SPLINTER_TIGHT_R: readonly [number, number, number] = [0.245, 0.270, 0.295];
-const PN_SPLINTER_Y_BIAS: readonly [number, number, number] = [0.024, 0.042, -0.008];
-const PN_SPLINTER_Y_AMP: readonly [number, number, number] = [0.126, 0.144, 0.132];
-const PN_SPLINTER_ORBIT_SPEED: readonly [number, number, number] = [1.55, -1.94, 2.26];
+const PN_SPLINTER_BASE_R: readonly [number, number, number] = [0.320, 0.352, 0.382];
+const PN_SPLINTER_TIGHT_R: readonly [number, number, number] = [0.242, 0.268, 0.292];
+const PN_SPLINTER_Y_BIAS: readonly [number, number, number] = [0.055, -0.025, 0.015];
+const PN_SPLINTER_Y_AMP: readonly [number, number, number] = [0.088, 0.096, 0.084];
+const PN_SPLINTER_OSC_RATE: readonly [number, number, number] = [1.35, 1.65, 1.95];
+const PN_SPLINTER_OSC_AMP: readonly [number, number, number] = [0.18, 0.21, 0.16];
 const PN_SPLINTER_INC_PHASE: readonly [number, number, number] = [0.35, 2.45, 4.55];
-const PN_SPLINTER_SPIN_DIR: readonly [number, number, number] = [1.0, -1.35, 1.65];
+const PN_SPLINTER_SPIN_DIR: readonly [number, number, number] = [1.0, -1.25, 1.45];
 
 function pnFinalizeGeo(
   pos: number[],
@@ -1601,9 +1610,9 @@ function pnBuildFloorArcTracesGeo(
 function pnBuildOctaChevronArmorGeo(): THREE.BufferGeometry {
   const pos: number[] = [];
   const idx: number[] = [];
-  const eqR = 0.184;
-  const wingR = 0.128;
-  const wingY = 0.124;
+  const eqR = 0.145;
+  const wingR = 0.102;
+  const wingY = 0.100;
 
   for (let s = 0; s < 4; s++) {
     const aMid = ((s + 0.5) / 4) * TAU;
@@ -1618,10 +1627,10 @@ function pnBuildOctaChevronArmorGeo(): THREE.BufferGeometry {
     const nz = Math.sin(aNext) * wingR;
 
     // 4 beveled chevron blades embracing the corner (upper-left, upper-right, lower-left, lower-right)
-    pnPushBeveledStrut(pos, idx, ex, 0.012, ez, px, wingY, pz, 0.015, 0.012);
-    pnPushBeveledStrut(pos, idx, ex, 0.012, ez, nx, wingY, nz, 0.015, 0.012);
-    pnPushBeveledStrut(pos, idx, ex, -0.012, ez, px, -wingY, pz, 0.015, 0.012);
-    pnPushBeveledStrut(pos, idx, ex, -0.012, ez, nx, -wingY, nz, 0.015, 0.012);
+    pnPushBeveledStrut(pos, idx, ex, 0.010, ez, px, wingY, pz, 0.011, 0.009);
+    pnPushBeveledStrut(pos, idx, ex, 0.010, ez, nx, wingY, nz, 0.011, 0.009);
+    pnPushBeveledStrut(pos, idx, ex, -0.010, ez, px, -wingY, pz, 0.011, 0.009);
+    pnPushBeveledStrut(pos, idx, ex, -0.010, ez, nx, -wingY, nz, 0.011, 0.009);
 
     // Sculpted faceted diamond corner boss capping the chevron apex
     const base = pos.length / 3;
@@ -1629,14 +1638,14 @@ function pnBuildOctaChevronArmorGeo(): THREE.BufferGeometry {
     const cz = Math.sin(aMid);
     const tx = -cz;
     const tz = cx;
-    const bR = eqR - 0.008;
-    const tipR = eqR + 0.028;
+    const bR = eqR - 0.006;
+    const tipR = eqR + 0.019;
     pos.push(
       cx * tipR, 0, cz * tipR,
-      cx * bR, 0.036, cz * bR,
-      cx * bR + tx * 0.026, 0, cz * bR + tz * 0.026,
-      cx * bR, -0.036, cz * bR,
-      cx * bR - tx * 0.026, 0, cz * bR - tz * 0.026,
+      cx * bR, 0.026, cz * bR,
+      cx * bR + tx * 0.019, 0, cz * bR + tz * 0.019,
+      cx * bR, -0.026, cz * bR,
+      cx * bR - tx * 0.019, 0, cz * bR - tz * 0.019,
     );
     idx.push(
       base, base + 2, base + 1,
@@ -1682,20 +1691,20 @@ function pnBuildOctaCageFrameGeo(
     // Equatorial faceted crossbar
     pnPushBeveledStrut(pos, idx, x0, 0, z0, x1, 0, z1, ribHalfW * 0.86, ribHalfW * 0.74);
 
-    // Sculpted equatorial corner spire clasp
+    // Sculpted equatorial corner spire clasp (tipR strictly <= 0.175 local, <= 0.185 at peak snap)
     const base = pos.length / 3;
     const ca = Math.cos(a0);
     const sa = Math.sin(a0);
     const tx = -sa;
     const tz = ca;
-    const tipR = equatorR + 0.032;
-    const inR = equatorR - 0.010;
+    const tipR = equatorR + 0.013;
+    const inR = equatorR - 0.008;
     pos.push(
       ca * tipR, 0, sa * tipR,
-      ca * inR, 0.032, sa * inR,
-      ca * inR + tx * 0.022, 0, sa * inR + tz * 0.022,
-      ca * inR, -0.032, sa * inR,
-      ca * inR - tx * 0.022, 0, sa * inR - tz * 0.022,
+      ca * inR, 0.024, sa * inR,
+      ca * inR + tx * 0.016, 0, sa * inR + tz * 0.016,
+      ca * inR, -0.024, sa * inR,
+      ca * inR - tx * 0.016, 0, sa * inR - tz * 0.016,
     );
     idx.push(
       base, base + 2, base + 1,
@@ -1705,18 +1714,18 @@ function pnBuildOctaCageFrameGeo(
     );
   }
 
-  // Top & bottom faceted gold crown finials (bounded strictly within -0.262..+0.268)
+  // Top & bottom faceted gold crown finials (bounded strictly within -0.188..+0.188 local, <= 0.199 at peak snap)
   for (let dir = -1; dir <= 1; dir += 2) {
     const base = pos.length / 3;
-    const tipY = dir > 0 ? apexY + 0.022 : -(apexY + 0.016);
-    const neckY = dir * (apexY - 0.028);
-    const collarR = 0.034;
+    const tipY = dir > 0 ? apexY + 0.008 : -(apexY + 0.006);
+    const neckY = dir * (apexY - 0.018);
+    const collarR = 0.026;
     pos.push(0, tipY, 0);
     for (let s = 0; s < 4; s++) {
       const a = ((s + 0.5) / 4) * TAU;
       pos.push(Math.cos(a) * collarR, neckY, Math.sin(a) * collarR);
     }
-    pos.push(0, dir * (apexY - 0.048), 0);
+    pos.push(0, dir * (apexY - 0.034), 0);
     for (let s = 0; s < 4; s++) {
       const sn = (s + 1) % 4;
       if (dir > 0) {
@@ -1831,10 +1840,90 @@ function pnShardSurfacePoint(
   return [ring.cx + Math.cos(a) * r, ring.y, ring.cz + Math.sin(a) * r];
 }
 
+/** Appends a 5-sided faceted secondary crystal spur seated organically into the monolith. */
+function pnPushCrystalSpur(
+  pos: number[],
+  idx: number[],
+  rx: number,
+  ry: number,
+  rz: number,
+  tx: number,
+  ty: number,
+  tz: number,
+  girdleR: number,
+): void {
+  const dx = tx - rx;
+  const dy = ty - ry;
+  const dz = tz - rz;
+  const len = Math.hypot(dx, dy, dz);
+  if (len < 1e-4) return;
+  const ux = dx / len;
+  const uy = dy / len;
+  const uz = dz / len;
+
+  // Right-handed basis (p1, p2, u) with cross(p1, p2) = u
+  const refX = Math.abs(uy) < 0.88 ? 0 : 1;
+  const refY = Math.abs(uy) < 0.88 ? 1 : 0;
+  const refZ = 0;
+  let p1x = refY * uz - refZ * uy;
+  let p1y = refZ * ux - refX * uz;
+  let p1z = refX * uy - refY * ux;
+  const p1Len = Math.hypot(p1x, p1y, p1z) || 1;
+  p1x /= p1Len;
+  p1y /= p1Len;
+  p1z /= p1Len;
+
+  const p2x = uy * p1z - uz * p1y;
+  const p2y = uz * p1x - ux * p1z;
+  const p2z = ux * p1y - uy * p1x;
+
+  const sides = 5;
+  const rMod = [1.10, 0.88, 1.04, 0.84, 0.96];
+  const base = pos.length / 3;
+
+  // 0: root center, 1: sharp crystal tip
+  pos.push(rx, ry, rz, tx, ty, tz);
+
+  // 2..6: lower girdle ring (t = 0.32)
+  const gx = rx + dx * 0.32;
+  const gy = ry + dy * 0.32;
+  const gz = rz + dz * 0.32;
+  for (let s = 0; s < sides; s++) {
+    const a = (s / sides) * TAU;
+    const r = girdleR * rMod[s];
+    const ca = Math.cos(a) * r;
+    const sa = Math.sin(a) * r;
+    pos.push(gx + p1x * ca + p2x * sa, gy + p1y * ca + p2y * sa, gz + p1z * ca + p2z * sa);
+  }
+
+  // 7..11: upper crown shoulder ring (t = 0.68)
+  const hx = rx + dx * 0.68;
+  const hy = ry + dy * 0.68;
+  const hz = rz + dz * 0.68;
+  for (let s = 0; s < sides; s++) {
+    const a = (s / sides) * TAU + 0.08;
+    const r = girdleR * 0.68 * rMod[s];
+    const ca = Math.cos(a) * r;
+    const sa = Math.sin(a) * r;
+    pos.push(hx + p1x * ca + p2x * sa, hy + p1y * ca + p2y * sa, hz + p1z * ca + p2z * sa);
+  }
+
+  for (let s = 0; s < sides; s++) {
+    const sn = (s + 1) % sides;
+    const g0 = base + 2 + s;
+    const g1 = base + 2 + sn;
+    const h0 = base + 7 + s;
+    const h1 = base + 7 + sn;
+    idx.push(base, g1, g0);
+    idx.push(g0, g1, h1, g0, h1, h0);
+    idx.push(base + 1, h0, h1);
+  }
+}
+
 /**
  * Builds the custom chiseled asymmetric volcanic-obsidian crystal monolith for `nightlord_soul_shard`
  * spanning local y = -0.28..+0.32 with 7 irregular chiseled facets, a deep diagonal cleft shear,
- * and a cantilevered secondary crystal spur on the back-left flank.
+ * and a cohesive asymmetrical cluster of 3 sculpted basal/shoulder crystal spurs.
  */
 function pnBuildSunderedShardGeo(): THREE.BufferGeometry {
   const pos: number[] = [];
@@ -1878,41 +1967,18 @@ function pnBuildSunderedShardGeo(): THREE.BufferGeometry {
     idx.push(1, rLastBase + sn, rLastBase + s);
   }
 
-  // Secondary cantilevered obsidian spur jutting off the upper-left flank (y = +0.02..+0.255)
-  const spurBase = pos.length / 3;
-  const spurRootY = 0.015;
-  const spurMidY = 0.135;
-  const spurTipX = -0.148;
-  const spurTipY = 0.255;
-  const spurTipZ = -0.068;
-  const sAng = 3.55;
-  const sCa = Math.cos(sAng);
-  const sSa = Math.sin(sAng);
-  const sTx = -sSa;
-  const sTz = sCa;
-
-  // 0: root keel, 1: top sharp tip, 2..5: mid 4-sided crystal cross-section
-  pos.push(
-    sCa * 0.095, spurRootY, sSa * 0.095,
-    spurTipX, spurTipY, spurTipZ,
-    sCa * 0.175, spurMidY, sSa * 0.175,
-    sCa * 0.125 + sTx * 0.034, spurMidY + 0.018, sSa * 0.125 + sTz * 0.034,
-    sCa * 0.088, spurMidY + 0.022, sSa * 0.088,
-    sCa * 0.125 - sTx * 0.032, spurMidY - 0.012, sSa * 0.125 - sTz * 0.032,
-  );
-  for (let p = 0; p < 4; p++) {
-    const pn = (p + 1) % 4;
-    idx.push(spurBase, spurBase + 2 + p, spurBase + 2 + pn);
-    idx.push(spurBase + 1, spurBase + 2 + pn, spurBase + 2 + p);
-  }
+  // Cohesive asymmetrical cluster of 3 sculpted basal & shoulder crystal spurs
+  pnPushCrystalSpur(pos, idx, -0.052, -0.105, -0.024, -0.148, 0.092, -0.056, 0.044);
+  pnPushCrystalSpur(pos, idx, 0.046, -0.142, 0.032, 0.132, -0.008, 0.088, 0.036);
+  pnPushCrystalSpur(pos, idx, 0.024, -0.015, -0.048, 0.072, 0.176, -0.122, 0.032);
 
   return pnFinalizeGeo(pos, idx, {
-    baseHex: 0x161024,
-    rimHex: 0xa86cf6,
-    aoStrength: 0.24,
-    rimPower: 1.58,
-    rimStrength: 0.68,
-    metallicSpec: 0.84,
+    baseHex: 0x24163c,
+    rimHex: 0xc896ff,
+    aoStrength: 0.28,
+    rimPower: 1.50,
+    rimStrength: 0.64,
+    metallicSpec: 0.80,
   });
 }
 
@@ -1920,12 +1986,12 @@ function pnBuildSunderedShardGeo(): THREE.BufferGeometry {
 function pnBuildFractureFaceGeo(): THREE.BufferGeometry {
   const pos: number[] = [];
   const idx: number[] = [];
-  const boost = 0.0025;
+  const boost = 0.0012;
 
   // Triangulate the indented cleavage channel spanning facets 1 -> 2 -> 3 across rings 0..4
   for (let r = 0; r <= 4; r++) {
     const p1 = pnShardSurfacePoint(r, 1, boost);
-    const p2 = pnShardSurfacePoint(r, 2, boost + 0.002);
+    const p2 = pnShardSurfacePoint(r, 2, boost + 0.0010);
     const p3 = pnShardSurfacePoint(r, 3, boost);
     pos.push(p1[0], p1[1], p1[2], p2[0], p2[1], p2[2], p3[0], p3[1], p3[2]);
   }
@@ -2023,19 +2089,34 @@ function pnBuildEclipseSplinterParts(
     metallicSpec: 0.80,
   });
 
-  // Recessed inner cleavage facet on facet 2 (the pinched dark side)
+  // Recessed inner cleavage facet on facet 2 (sculpted 8-triangle / 24-vertex faceted bevel)
+  const yMid = (yLo + yHi) * 0.5;
   const cPos: number[] = [
-    -skewX * 0.55, -botLen * 0.72, -skewZ * 0.55,
-    Math.cos(angs[1]) * radius * 0.82, yLo, Math.sin(angs[1]) * radius * 0.82,
-    Math.cos(angs[2]) * radius * 0.66, yHi * 0.4, Math.sin(angs[2]) * radius * 0.66,
-    Math.cos(angs[3]) * radius * 0.86, yHi, Math.sin(angs[3]) * radius * 0.86,
-    skewX * 0.78, topLen * 0.78, skewZ * 0.78,
+    // 0: bottom cleft tip
+    -skewX * 0.58, -botLen * 0.78, -skewZ * 0.58,
+    // 1..3: lower station (f1, f2 cleft floor, f3)
+    Math.cos(angs[1]) * radius * 0.84, yLo, Math.sin(angs[1]) * radius * 0.84,
+    Math.cos(angs[2]) * radius * 0.64, yLo, Math.sin(angs[2]) * radius * 0.64,
+    Math.cos(angs[3]) * radius * 0.88, yLo, Math.sin(angs[3]) * radius * 0.88,
+    // 4..6: upper station (f1, f2 cleft floor, f3)
+    Math.cos(angs[1] + 0.14) * radius * 0.86 + skewX * 0.22, yHi, Math.sin(angs[1] + 0.14) * radius * 0.86 + skewZ * 0.22,
+    Math.cos(angs[2] + 0.14) * radius * 0.66 + skewX * 0.22, yMid + (yHi - yMid) * 0.6, Math.sin(angs[2] + 0.14) * radius * 0.66 + skewZ * 0.22,
+    Math.cos(angs[3] + 0.14) * radius * 0.90 + skewX * 0.22, yHi, Math.sin(angs[3] + 0.14) * radius * 0.90 + skewZ * 0.22,
+    // 7: top cleft tip
+    skewX * 0.82, topLen * 0.82, skewZ * 0.82,
   ];
   const cIdx: number[] = [
+    // Bottom cleavage fan
     0, 1, 2,
     0, 2, 3,
-    4, 3, 2,
-    4, 2, 1,
+    // Mid channel walls (f1->f2 and f2->f3)
+    1, 4, 5,
+    1, 5, 2,
+    2, 5, 6,
+    2, 6, 3,
+    // Top cleavage fan
+    7, 5, 4,
+    7, 6, 5,
   ];
   const coreFaceGeo = pnFinalizeGeo(cPos, cIdx);
 
@@ -2072,30 +2153,33 @@ function pnBuildEclipseSplinterParts(
 function buildPostureGoldOrbSlot(ctx: AwakeningOrbBuildCtx): void {
   const { floorSigil, orbBody, shadedMat, primaryMat, secondaryMat, darkCoreMat, trackGeo, parts } = ctx;
 
-  // --- A. Grounded Floor Sigil (y = 0.008..0.024) ---
+  // --- A. Grounded Floor Sigil (y = 0.008..0.025, strictly disjoint concentric bands) ---
   const floorShadow = new THREE.Mesh(
-    trackGeo(pnBuildFacetedFloorDiscGeo(0.285, 0.008, 0.004, 8)),
+    trackGeo(pnBuildFacetedFloorDiscGeo(0.290, 0.008, 0.004, 8)),
     darkCoreMat,
   );
+  floorShadow.name = 'pn_posture_floor_shadow';
   floorSigil.add(floorShadow);
 
   const floorGoldGroup = new THREE.Group();
+  floorGoldGroup.name = 'pn_posture_floor_gold_group';
   const floorGoldRing = new THREE.Mesh(
     trackGeo(
-      buildOrbFloorRingXZGeo(0.275, 0.355, 0.012, 0.010, 8, {
+      buildOrbFloorRingXZGeo(0.282, 0.332, 0.015, 0.009, 8, {
         crestFreq: 4,
-        crestAmp: 0.055,
+        crestAmp: 0.045,
         ridgeBias: 0.48,
         shade: { baseHex: 0x8a6322, rimHex: 0xffd878, metallicSpec: 0.78 },
       }),
     ),
     shadedMat,
   );
+  floorGoldRing.name = 'pn_posture_floor_gold_ring';
   floorGoldGroup.add(floorGoldRing);
 
   const floorTicks = new THREE.Mesh(
     trackGeo(
-      pnBuildFloorCompassTicksGeo(0.320, 0.405, 0.013, 0.009, 4, {
+      pnBuildFloorCompassTicksGeo(0.322, 0.376, 0.0155, 0.0085, 4, {
         baseHex: 0x9c7228,
         rimHex: 0xffe286,
         metallicSpec: 0.82,
@@ -2103,115 +2187,132 @@ function buildPostureGoldOrbSlot(ctx: AwakeningOrbBuildCtx): void {
     ),
     shadedMat,
   );
+  floorTicks.name = 'pn_posture_floor_ticks';
   floorGoldGroup.add(floorTicks);
   floorSigil.add(floorGoldGroup);
   parts.pnFloorGold = floorGoldGroup;
 
   const floorPulseRing = new THREE.Mesh(
-    trackGeo(buildOrbFloorRingXZGeo(0.244, 0.272, 0.018, 0.006, 8, { ridgeBias: 0.50 })),
+    trackGeo(buildOrbFloorRingXZGeo(0.186, 0.212, 0.016, 0.006, 8, { ridgeBias: 0.50 })),
     primaryMat,
   );
+  floorPulseRing.name = 'pn_posture_floor_pulse';
   floorSigil.add(floorPulseRing);
   parts.pnFloorPulse = floorPulseRing;
 
   const floorOuterTrace = new THREE.Mesh(
-    trackGeo(buildOrbFloorRingXZGeo(0.358, 0.376, 0.016, 0.005, 16, { ridgeBias: 0.50 })),
+    trackGeo(buildOrbFloorRingXZGeo(0.398, 0.416, 0.016, 0.005, 16, { ridgeBias: 0.50 })),
     secondaryMat,
   );
+  floorOuterTrace.name = 'pn_posture_floor_outer_trace';
   floorSigil.add(floorOuterTrace);
   parts.pnFloorOuterTrace = floorOuterTrace;
 
-  // --- B. Interlocking Antique-Gold & Obsidian Octahedron Relic (local minY >= -0.29) ---
+  // --- B. Interlocking Antique-Gold & Obsidian Octahedron Relic (Shell 1: maxR <= 0.186 eq / <= 0.199 3D) ---
   const coreGroup = new THREE.Group();
+  coreGroup.name = 'pn_posture_core_group';
   orbBody.add(coreGroup);
   parts.pnCoreGroup = coreGroup;
 
   const obsidianCore = new THREE.Mesh(
-    trackGeo(buildOrbCrystalGeo(0.18, 0.22, 0.22, 4, { girdleHalfH: 0.045 })),
+    trackGeo(buildOrbCrystalGeo(0.142, 0.180, 0.180, 4, { girdleHalfH: 0.036 })),
     darkCoreMat,
   );
+  obsidianCore.name = 'pn_posture_obsidian_core';
   coreGroup.add(obsidianCore);
 
   const cornerChevrons = new THREE.Mesh(trackGeo(pnBuildOctaChevronArmorGeo()), shadedMat);
+  cornerChevrons.name = 'pn_posture_corner_chevrons';
   coreGroup.add(cornerChevrons);
 
   // Interlocking rotated (45 deg) antique-gold faceted cage octahedron + HDR riposte seams
   const cageGroup = new THREE.Group();
+  cageGroup.name = 'pn_posture_cage_group';
   cageGroup.rotation.y = Math.PI * 0.25;
   coreGroup.add(cageGroup);
   parts.pnCageGroup = cageGroup;
 
   const goldCage = new THREE.Mesh(
-    trackGeo(pnBuildOctaCageFrameGeo(0.208, 0.248, 0.0155)),
+    trackGeo(pnBuildOctaCageFrameGeo(0.162, 0.180, 0.0115)),
     shadedMat,
   );
+  goldCage.name = 'pn_posture_gold_cage';
   cageGroup.add(goldCage);
 
   const cageGirdle = new THREE.Mesh(
     trackGeo(
-      buildOrbBevelRingGeo(0.186, 0.214, 0.013, 8, {
+      buildOrbBevelRingGeo(0.148, 0.167, 0.010, 8, {
         ridgeBias: 0.50,
         shade: { baseHex: 0x845e20, rimHex: 0xffdc7c, metallicSpec: 0.80 },
       }),
     ),
     shadedMat,
   );
+  cageGirdle.name = 'pn_posture_cage_girdle';
   cageGirdle.rotation.x = Math.PI * 0.5;
   cageGroup.add(cageGirdle);
 
   const seamGroup = new THREE.Group();
+  seamGroup.name = 'pn_posture_seam_group';
   cageGroup.add(seamGroup);
   parts.pnSeamGroup = seamGroup;
 
   const meridianSeams = new THREE.Mesh(
-    trackGeo(pnBuildOctaSeamVeinsGeo(0.194, 0.236, 0.0068)),
+    trackGeo(pnBuildOctaSeamVeinsGeo(0.153, 0.176, 0.0052)),
     primaryMat,
   );
+  meridianSeams.name = 'pn_posture_meridian_seams';
   seamGroup.add(meridianSeams);
 
   const eqSeamBand = new THREE.Mesh(
-    trackGeo(buildOrbBevelRingGeo(0.183, 0.197, 0.0065, 4, { ridgeBias: 0.50 })),
+    trackGeo(buildOrbBevelRingGeo(0.145, 0.156, 0.0052, 4, { ridgeBias: 0.50 })),
     secondaryMat,
   );
+  eqSeamBand.name = 'pn_posture_eq_seam_band';
   eqSeamBand.rotation.x = Math.PI * 0.5;
   eqSeamBand.rotation.z = Math.PI * 0.25;
   seamGroup.add(eqSeamBand);
 
   // --- C. Twin Counter-Tilted Beveled Compass Rings (+34 deg & -34 deg) ---
+  // Shell 3: Outer counter-tilted compass ring (+34 deg, inner >= 0.272, ring 0.288..0.330)
   const outerGimbal = new THREE.Group();
+  outerGimbal.name = 'pn_posture_outer_gimbal';
   outerGimbal.rotation.order = 'YXZ';
   outerGimbal.rotation.z = PN_COMPASS_TILT;
   orbBody.add(outerGimbal);
   parts.pnOuterGimbal = outerGimbal;
 
   const outerSpin = new THREE.Group();
+  outerSpin.name = 'pn_posture_outer_spin';
   outerGimbal.add(outerSpin);
   parts.pnOuterSpin = outerSpin;
 
   const outerBevelRing = new THREE.Mesh(
     trackGeo(
-      buildOrbBevelRingGeo(0.255, 0.305, 0.022, 24, {
+      buildOrbBevelRingGeo(0.288, 0.330, 0.018, 24, {
         crestFreq: 4,
-        crestAmp: 0.032,
+        crestAmp: 0.024,
         ridgeBias: 0.50,
         shade: { baseHex: 0x6b4b1e, rimHex: 0xf6ca64, metallicSpec: 0.78 },
       }),
     ),
     shadedMat,
   );
+  outerBevelRing.name = 'pn_posture_outer_bevel_ring';
   outerBevelRing.rotation.x = Math.PI * 0.5;
   outerSpin.add(outerBevelRing);
 
   const outerHdrLip = new THREE.Mesh(
-    trackGeo(buildOrbBevelRingGeo(0.244, 0.258, 0.0075, 24, { ridgeBias: 0.50 })),
+    trackGeo(buildOrbBevelRingGeo(0.278, 0.289, 0.0065, 24, { ridgeBias: 0.50 })),
     primaryMat,
   );
+  outerHdrLip.name = 'pn_posture_outer_hdr_lip';
   outerHdrLip.rotation.x = Math.PI * 0.5;
   outerSpin.add(outerHdrLip);
 
   const outerTeeth = new THREE.Mesh(
     trackGeo(
-      pnBuildCompassTeethGeo(0.295, 0.338, 0.017, 0.012, {
+      pnBuildCompassTeethGeo(0.324, 0.356, 0.014, 0.010, {
         baseHex: 0x9c7228,
         rimHex: 0xffe48c,
         metallicSpec: 0.84,
@@ -2219,49 +2320,55 @@ function buildPostureGoldOrbSlot(ctx: AwakeningOrbBuildCtx): void {
     ),
     shadedMat,
   );
+  outerTeeth.name = 'pn_posture_outer_teeth';
   outerSpin.add(outerTeeth);
 
   const outerInnerDarts = new THREE.Mesh(
-    trackGeo(pnBuildCompassTeethGeo(0.248, 0.226, 0.009, 0.006)),
+    trackGeo(pnBuildCompassTeethGeo(0.282, 0.272, 0.008, 0.005)),
     secondaryMat,
   );
+  outerInnerDarts.name = 'pn_posture_outer_inner_darts';
   outerSpin.add(outerInnerDarts);
 
-  // Inner counter-tilted compass ring (-34 deg)
+  // Shell 2: Inner counter-tilted compass ring (-34 deg, lip 0.208..0.216, ring 0.215..0.244, teeth <= 0.256)
   const innerGimbal = new THREE.Group();
+  innerGimbal.name = 'pn_posture_inner_gimbal';
   innerGimbal.rotation.order = 'YXZ';
   innerGimbal.rotation.z = -PN_COMPASS_TILT;
   orbBody.add(innerGimbal);
   parts.pnInnerGimbal = innerGimbal;
 
   const innerSpin = new THREE.Group();
+  innerSpin.name = 'pn_posture_inner_spin';
   innerGimbal.add(innerSpin);
   parts.pnInnerSpin = innerSpin;
 
   const innerBevelRing = new THREE.Mesh(
     trackGeo(
-      buildOrbBevelRingGeo(0.215, 0.255, 0.018, 24, {
+      buildOrbBevelRingGeo(0.215, 0.244, 0.014, 24, {
         crestFreq: 4,
-        crestAmp: 0.028,
+        crestAmp: 0.020,
         ridgeBias: 0.52,
         shade: { baseHex: 0x8f6626, rimHex: 0xffe48c, metallicSpec: 0.82 },
       }),
     ),
     shadedMat,
   );
+  innerBevelRing.name = 'pn_posture_inner_bevel_ring';
   innerBevelRing.rotation.x = Math.PI * 0.5;
   innerSpin.add(innerBevelRing);
 
   const innerHdrLip = new THREE.Mesh(
-    trackGeo(buildOrbBevelRingGeo(0.205, 0.218, 0.0068, 24, { ridgeBias: 0.50 })),
+    trackGeo(buildOrbBevelRingGeo(0.208, 0.216, 0.0055, 24, { ridgeBias: 0.50 })),
     secondaryMat,
   );
+  innerHdrLip.name = 'pn_posture_inner_hdr_lip';
   innerHdrLip.rotation.x = Math.PI * 0.5;
   innerSpin.add(innerHdrLip);
 
   const innerTeeth = new THREE.Mesh(
     trackGeo(
-      pnBuildCompassTeethGeo(0.247, 0.282, 0.014, 0.010, {
+      pnBuildCompassTeethGeo(0.240, 0.256, 0.011, 0.008, {
         baseHex: 0x7a5620,
         rimHex: 0xffda78,
         metallicSpec: 0.80,
@@ -2269,12 +2376,14 @@ function buildPostureGoldOrbSlot(ctx: AwakeningOrbBuildCtx): void {
     ),
     shadedMat,
   );
+  innerTeeth.name = 'pn_posture_inner_teeth';
   innerSpin.add(innerTeeth);
 
   const innerHdrNotches = new THREE.Mesh(
-    trackGeo(pnBuildCompassTeethGeo(0.248, 0.267, 0.007, 0.0055)),
+    trackGeo(pnBuildCompassTeethGeo(0.240, 0.252, 0.006, 0.0045)),
     primaryMat,
   );
+  innerHdrNotches.name = 'pn_posture_inner_hdr_notches';
   innerHdrNotches.rotation.y = Math.PI * 0.25;
   innerSpin.add(innerHdrNotches);
 }
@@ -2309,13 +2418,13 @@ function animatePostureGoldOrb(slot: AwakeningOrbSlot, t: number): void {
   if (cageGroup) {
     cageGroup.rotation.y =
       Math.PI * 0.25 + snap * lerp(0.11, 0.22, prox) - anticipation * 0.045;
-    const cageScale = 1 + snap * lerp(0.036, 0.068, prox) - anticipation * 0.022;
+    const cageScale = 1 + snap * lerp(0.030, 0.055, prox) - anticipation * 0.018;
     cageGroup.scale.setScalar(cageScale);
   }
 
   const seamGroup = slot.parts.pnSeamGroup;
   if (seamGroup) {
-    seamGroup.scale.setScalar(1 + snap * lerp(0.025, 0.048, prox));
+    seamGroup.scale.setScalar(1 + snap * lerp(0.018, 0.036, prox));
   }
 
   // Twin counter-tilted beveled compass rings (+34 deg / -34 deg)
@@ -2326,7 +2435,7 @@ function animatePostureGoldOrb(slot: AwakeningOrbSlot, t: number): void {
     outerGimbal.rotation.y = spin * 0.24;
     outerGimbal.rotation.z = PN_COMPASS_TILT + tiltBreath;
     outerGimbal.rotation.x = Math.cos(t * 1.35 + ph) * 0.035;
-    const oScale = 1 + snap * lerp(0.032, 0.068, prox) - anticipation * 0.018;
+    const oScale = 1 + snap * lerp(0.026, 0.048, prox) - anticipation * 0.012;
     outerGimbal.scale.setScalar(oScale);
     outerSpin.rotation.y = spin * 1.18 + snap * lerp(0.12, 0.24, prox);
   }
@@ -2337,7 +2446,7 @@ function animatePostureGoldOrb(slot: AwakeningOrbSlot, t: number): void {
     innerGimbal.rotation.y = -spin * 0.32;
     innerGimbal.rotation.z = -PN_COMPASS_TILT - tiltBreath;
     innerGimbal.rotation.x = -Math.cos(t * 1.35 + ph) * 0.035;
-    const iScale = 1 + snap * lerp(0.042, 0.080, prox) - anticipation * 0.020;
+    const iScale = 1 + snap * lerp(0.026, 0.045, prox) - anticipation * 0.014;
     innerGimbal.scale.setScalar(iScale);
     innerSpin.rotation.y = -spin * 1.68 - snap * lerp(0.16, 0.30, prox);
   }
@@ -2350,13 +2459,13 @@ function animatePostureGoldOrb(slot: AwakeningOrbSlot, t: number): void {
   const floorPulse = slot.parts.pnFloorPulse;
   if (floorPulse) {
     floorPulse.rotation.y = spin * 0.44;
-    const fp = 1 + snap * lerp(0.045, 0.105, prox) + prox * 0.04;
+    const fp = 1 + snap * lerp(0.040, 0.095, prox) + prox * 0.04;
     floorPulse.scale.set(fp, 1, fp);
   }
   const floorOuter = slot.parts.pnFloorOuterTrace;
   if (floorOuter) {
     floorOuter.rotation.y = -spin * 0.56;
-    const fo = 1 + snap * lerp(0.035, 0.085, prox) + prox * 0.05;
+    const fo = 1 + snap * lerp(0.030, 0.075, prox) + prox * 0.04;
     floorOuter.scale.set(fo, 1, fo);
   }
 
@@ -2398,119 +2507,132 @@ function buildNightlordSoulShardSlot(ctx: AwakeningOrbBuildCtx): void {
     partLists,
   } = ctx;
 
-  // --- A. Grounded Floor Sigil (y = 0.008..0.024) ---
+  // --- A. Grounded Floor Sigil (y = 0.008..0.025, strictly disjoint concentric bands) ---
   const voidDisc = new THREE.Mesh(
-    trackGeo(pnBuildFacetedFloorDiscGeo(0.255, 0.008, 0.004, 7)),
+    trackGeo(pnBuildFacetedFloorDiscGeo(0.245, 0.008, 0.0035, 7)),
     darkCoreMat,
   );
+  voidDisc.name = 'pn_nightlord_floor_disc';
   floorSigil.add(voidDisc);
 
   const voidOuterShadow = new THREE.Mesh(
     trackGeo(
-      buildOrbFloorRingXZGeo(0.245, 0.335, 0.008, 0.006, 14, {
+      buildOrbFloorRingXZGeo(0.248, 0.375, 0.008, 0.0035, 14, {
         crestFreq: 7,
-        crestAmp: 0.075,
+        crestAmp: 0.055,
         ridgeBias: 0.45,
       }),
     ),
     darkCoreMat,
   );
+  voidOuterShadow.name = 'pn_nightlord_floor_outer_shadow';
   floorSigil.add(voidOuterShadow);
 
   const floorAmethystSigil = new THREE.Mesh(
     trackGeo(
-      buildOrbFloorRingXZGeo(0.275, 0.365, 0.012, 0.010, 21, {
+      buildOrbFloorRingXZGeo(0.278, 0.334, 0.015, 0.010, 21, {
         crestFreq: 7,
-        crestAmp: 0.105,
-        ridgeBias: 0.44,
-        shade: { baseHex: 0x1b122c, rimHex: 0xa46cf0, metallicSpec: 0.74 },
+        crestAmp: 0.075,
+        ridgeBias: 0.46,
+        shade: { baseHex: 0x26183f, rimHex: 0xb67ef8, metallicSpec: 0.74 },
       }),
     ),
     shadedMat,
   );
+  floorAmethystSigil.name = 'pn_nightlord_floor_amethyst';
   floorSigil.add(floorAmethystSigil);
   parts.pnVoidFloorSigil = floorAmethystSigil;
 
   const floorVioletTrace = new THREE.Mesh(
     trackGeo(
-      buildOrbFloorRingXZGeo(0.234, 0.256, 0.018, 0.006, 21, {
+      buildOrbFloorRingXZGeo(0.186, 0.208, 0.016, 0.006, 21, {
         crestFreq: 7,
-        crestAmp: 0.085,
+        crestAmp: 0.060,
         ridgeBias: 0.50,
       }),
     ),
     primaryMat,
   );
+  floorVioletTrace.name = 'pn_nightlord_floor_violet';
   floorSigil.add(floorVioletTrace);
   parts.pnVoidFloorViolet = floorVioletTrace;
 
   const floorCyanArcs = new THREE.Mesh(
-    trackGeo(pnBuildFloorArcTracesGeo(0.320, 0.344, 0.018, 0.005, 3, 1.18)),
+    trackGeo(pnBuildFloorArcTracesGeo(0.394, 0.418, 0.016, 0.005, 3, 1.18)),
     secondaryMat,
   );
+  floorCyanArcs.name = 'pn_nightlord_floor_cyan';
   floorSigil.add(floorCyanArcs);
   parts.pnVoidFloorCyan = floorCyanArcs;
 
   // --- B. Sundered Jagged Amethyst-Obsidian Crystal Fragment (y = -0.28..+0.32) ---
   const shardGroup = new THREE.Group();
+  shardGroup.name = 'pn_nightlord_shard_group';
   orbBody.add(shardGroup);
   parts.pnShardGroup = shardGroup;
 
   const monolith = new THREE.Mesh(trackGeo(pnBuildSunderedShardGeo()), shadedMat);
+  monolith.name = 'pn_nightlord_monolith';
   shardGroup.add(monolith);
 
   const fractureFace = new THREE.Mesh(trackGeo(pnBuildFractureFaceGeo()), darkCoreMat);
+  fractureFace.name = 'pn_nightlord_fracture_face';
   shardGroup.add(fractureFace);
 
   const veinsGroup = new THREE.Group();
+  veinsGroup.name = 'pn_nightlord_veins_group';
   shardGroup.add(veinsGroup);
   parts.pnShardVeins = veinsGroup;
 
-  // Royal-violet primary diagonal cleavage veins tucked flush in the monolith grooves
+  // Royal-violet primary cleavage veins seated strictly flush (+0.002m) along exact monolith mesh edges
   const violetPaths: [number, number, number][][] = [
     [
-      pnShardSurfacePoint(0, 1, 0.004),
-      pnShardSurfacePoint(1, 2, 0.006),
-      pnShardSurfacePoint(2, 2, 0.006),
-      pnShardSurfacePoint(3, 3, 0.005),
-      pnShardSurfacePoint(4, 3, 0.004),
+      pnShardSurfacePoint(0, 1, 0.002),
+      pnShardSurfacePoint(1, 2, 0.0025),
+      pnShardSurfacePoint(2, 2, 0.0025),
+      pnShardSurfacePoint(3, 3, 0.002),
+      pnShardSurfacePoint(4, 3, 0.002),
     ],
     [
-      pnShardSurfacePoint(1, 5, 0.004),
-      pnShardSurfacePoint(2, 4, 0.005),
-      pnShardSurfacePoint(3, 4, 0.005),
-      pnShardSurfacePoint(4, 5, 0.004),
+      pnShardSurfacePoint(0, 4, 0.002),
+      pnShardSurfacePoint(1, 4, 0.002),
+      pnShardSurfacePoint(2, 5, 0.002),
+      pnShardSurfacePoint(3, 5, 0.002),
+      pnShardSurfacePoint(4, 5, 0.002),
     ],
   ];
   const violetVeins = new THREE.Mesh(
-    trackGeo(pnBuildShardCrackVeinsGeo(violetPaths, 0.0052, 0.0045)),
+    trackGeo(pnBuildShardCrackVeinsGeo(violetPaths, 0.0038, 0.0024)),
     primaryMat,
   );
+  violetVeins.name = 'pn_nightlord_violet_veins';
   veinsGroup.add(violetVeins);
 
-  // Cyan starlight counter-diagonal capillary fracture veins
+  // Cyan starlight capillary fracture veins seated strictly flush (+0.002m) along exact monolith mesh edges
   const cyanPaths: [number, number, number][][] = [
     [
-      pnShardSurfacePoint(0, 3, 0.004),
-      pnShardSurfacePoint(1, 2, 0.005),
-      pnShardSurfacePoint(2, 1, 0.005),
-      pnShardSurfacePoint(3, 0, 0.005),
-      pnShardSurfacePoint(4, 0, 0.004),
+      pnShardSurfacePoint(0, 0, 0.002),
+      pnShardSurfacePoint(1, 0, 0.002),
+      pnShardSurfacePoint(2, 1, 0.002),
+      pnShardSurfacePoint(3, 1, 0.002),
+      pnShardSurfacePoint(4, 1, 0.002),
     ],
     [
-      pnShardSurfacePoint(0, 6, 0.004),
-      pnShardSurfacePoint(1, 5, 0.005),
-      pnShardSurfacePoint(2, 6, 0.005),
-      pnShardSurfacePoint(3, 5, 0.004),
+      pnShardSurfacePoint(0, 5, 0.002),
+      pnShardSurfacePoint(1, 6, 0.002),
+      pnShardSurfacePoint(2, 6, 0.002),
+      pnShardSurfacePoint(3, 0, 0.002),
+      pnShardSurfacePoint(4, 0, 0.002),
     ],
   ];
   const cyanVeins = new THREE.Mesh(
-    trackGeo(pnBuildShardCrackVeinsGeo(cyanPaths, 0.0042, 0.0038)),
+    trackGeo(pnBuildShardCrackVeinsGeo(cyanPaths, 0.0034, 0.0022)),
     secondaryMat,
   );
+  cyanVeins.name = 'pn_nightlord_cyan_veins';
   veinsGroup.add(cyanVeins);
 
-  // --- C. 3 Tiny Fractured Eclipse Splinters (r = 0.29..0.35, local y >= -0.26) ---
+  // --- C. 3 Tiny Fractured Eclipse Splinters (r = 0.24..0.38, harmonic 120-deg orbit) ---
   const splinters: THREE.Object3D[] = [];
   const splinterSpecs: readonly [number, number, number, number, number, boolean][] = [
     [0.068, 0.052, 0.028, 0.010, 0.006, true],
@@ -2521,14 +2643,18 @@ function buildNightlordSoulShardSlot(ctx: AwakeningOrbBuildCtx): void {
   for (let i = 0; i < 3; i++) {
     const [topLen, botLen, rad, sx, sz, usePrimaryFin] = splinterSpecs[i];
     const pivot = new THREE.Group();
+    pivot.name = `pn_nightlord_splinter_${i}`;
     const built = pnBuildEclipseSplinterParts(topLen, botLen, rad, sx, sz);
 
     const bodyMesh = new THREE.Mesh(trackGeo(built.bodyGeo), shadedMat);
+    bodyMesh.name = `pn_nightlord_splinter_body_${i}`;
     const faceMesh = new THREE.Mesh(trackGeo(built.coreFaceGeo), darkCoreMat);
+    faceMesh.name = `pn_nightlord_splinter_face_${i}`;
     const finMesh = new THREE.Mesh(
       trackGeo(built.edgeFinGeo),
       usePrimaryFin ? primaryMat : secondaryMat,
     );
+    finMesh.name = `pn_nightlord_splinter_fin_${i}`;
     pivot.add(bodyMesh, faceMesh, finMesh);
     orbBody.add(pivot);
     splinters.push(pivot);
@@ -2562,29 +2688,32 @@ function animateNightlordSoulShard(slot: AwakeningOrbSlot, t: number): void {
 
   const veinsGroup = slot.parts.pnShardVeins;
   if (veinsGroup) {
-    veinsGroup.scale.setScalar(1 + starWave * lerp(0.010, 0.028, prox));
+    veinsGroup.scale.setScalar(1);
   }
 
-  // 3 fractured eclipse splinters whipping faster & drawing tighter on proximity
+  // 3 fractured eclipse splinters in coherent harmonic same-direction 120-deg orbit
   const splinters = slot.partLists.pnEclipseSplinters;
   if (splinters) {
+    const baseOrbit = spin * 1.48 + ph;
     for (let i = 0; i < splinters.length && i < 3; i++) {
       const sp = splinters[i];
-      const angle = spin * PN_SPLINTER_ORBIT_SPEED[i] + i * (TAU / 3) + ph;
+      const harmonicOsc =
+        Math.sin(t * PN_SPLINTER_OSC_RATE[i] + i * 2.094 + ph) * PN_SPLINTER_OSC_AMP[i];
+      const angle = baseOrbit + i * (TAU / 3) + harmonicOsc;
       const r =
         lerp(PN_SPLINTER_BASE_R[i], PN_SPLINTER_TIGHT_R[i], prox) +
-        Math.sin(t * 3.4 + i * 2.1 + ph) * 0.014;
+        Math.sin(t * 2.8 + i * 2.1 + ph) * 0.012;
       const yWave =
         Math.sin(angle + PN_SPLINTER_INC_PHASE[i]) *
         PN_SPLINTER_Y_AMP[i] *
         lerp(1.0, 0.68, prox);
-      const yPos = clamp(PN_SPLINTER_Y_BIAS[i] + yWave, -0.17, 0.22);
+      const yPos = clamp(PN_SPLINTER_Y_BIAS[i] + yWave, -0.16, 0.21);
 
       sp.position.set(Math.cos(angle) * r, yPos, Math.sin(angle) * r);
       sp.rotation.y = -angle + Math.PI * 0.5;
-      sp.rotation.x = 0.34 + Math.sin(angle * 2.0 + i) * 0.42;
-      sp.rotation.z = spin * PN_SPLINTER_SPIN_DIR[i] * 1.65;
-      const spScale = 1.48 + prox * 0.14 + starWave * 0.06;
+      sp.rotation.x = 0.32 + Math.sin(angle * 2.0 + i) * 0.34;
+      sp.rotation.z = spin * PN_SPLINTER_SPIN_DIR[i] * 1.50;
+      const spScale = 1.42 + prox * 0.14 + starWave * 0.05;
       sp.scale.setScalar(spScale);
     }
   }
@@ -2597,13 +2726,13 @@ function animateNightlordSoulShard(slot: AwakeningOrbSlot, t: number): void {
   const floorViolet = slot.parts.pnVoidFloorViolet;
   if (floorViolet) {
     floorViolet.rotation.y = spin * 0.56;
-    const fv = 1 + resonance * 0.048 + prox * 0.055;
+    const fv = 1 + resonance * 0.045 + prox * 0.055;
     floorViolet.scale.set(fv, 1, fv);
   }
   const floorCyan = slot.parts.pnVoidFloorCyan;
   if (floorCyan) {
     floorCyan.rotation.y = spin * 0.96;
-    const fc = lerp(1.02, 0.90, prox) + starWave * 0.032;
+    const fc = lerp(1.02, 0.97, prox) + starWave * 0.025;
     floorCyan.scale.set(fc, 1, fc);
   }
 
@@ -2670,7 +2799,7 @@ export class AwakeningOrbsView {
 
     const baseShadedMat = trackMat(new THREE.MeshBasicMaterial({
       vertexColors: true,
-      transparent: true,
+      transparent: false,
       opacity: 1.0,
       blending: THREE.NormalBlending,
       side: THREE.DoubleSide,

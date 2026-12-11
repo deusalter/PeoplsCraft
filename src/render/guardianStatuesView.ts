@@ -60,7 +60,6 @@
 import * as THREE from 'three';
 import { clamp, lerp, smoothstep } from '../core/noise';
 import {
-  bakeSculptedGeo,
   buildCurvedHornGeo,
   buildCurvedPlateGeo,
   buildLoftedArmorGeo,
@@ -197,31 +196,309 @@ function srgbToLinear(c: number): number {
   return clamp(Math.pow(s, 2.2), 0, 1);
 }
 
+interface GuardianBakeOpts {
+  keyDir?: readonly [number, number, number];
+  aoStrength?: number;
+  rimPower?: number;
+  rimStrength?: number;
+  metallicSpec?: number;
+  decodeSrgb?: boolean;
+  maxUpwardLinearLum?: number;
+  upwardCapMode?: 'y' | 'xy' | 'all';
+  maxLinearChannel?: number;
+}
+
 /**
- * Decodes sRGB vertex colors to linear light space via `Math.pow(c, 2.2)` and clamps strictly
- * to `[0, 1]` so sandstone, antique bronze, alabaster marble, volcanic basalt, obsidian,
- * twilight slate, and burnished silver read with rich sculpted contrast under ACES Filmic.
+ * Guardian-specific vertex baker replacing `bakeSculptedGeo`:
+ * - Dampens grazing Fresnel rim on upward-facing normals by `Math.pow(1 - Math.max(0, ny), 1.4)`
+ *   so flat top caps and plinth steps receive ZERO grazing rim blowout.
+ * - Removes any `+ Math.max(0, ny) * 0.10` vertical boost.
+ * - Decodes sRGB -> linear via `Math.pow(c, 2.2)` (unless `decodeSrgb === false`), smoothly
+ *   enforces per-material upward-facing (`ny > 0.5`) linear luminance ceilings, and clamps
+ *   every vertex color channel strictly <= 0.90 (`0.895`) for museum-grade ACES contrast.
  */
-function decodeSrgbVertexColors(geo: THREE.BufferGeometry): THREE.BufferGeometry {
+function bakeGuardianGeo(
+  geo: THREE.BufferGeometry,
+  base: RGB,
+  rim: RGB,
+  opts: GuardianBakeOpts = {},
+): THREE.BufferGeometry {
+  if (!geo.attributes.normal) geo.computeVertexNormals();
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  const nrm = geo.attributes.normal as THREE.BufferAttribute;
+  const count = pos.count;
+
+  let minY = Infinity;
+  let maxY = -Infinity;
+  for (let i = 0; i < count; i++) {
+    const y = pos.getY(i);
+    if (y < minY) minY = y;
+    if (y > maxY) maxY = y;
+  }
+  const invSpan = maxY > minY + 1e-4 ? 1 / (maxY - minY) : 0;
+
+  const [lxRaw, lyRaw, lzRaw] = opts.keyDir ?? [0.38, 0.72, 0.58];
+  const lLen = Math.hypot(lxRaw, lyRaw, lzRaw) || 1;
+  const lx = lxRaw / lLen;
+  const ly = lyRaw / lLen;
+  const lz = lzRaw / lLen;
+
+  const aoStrength = opts.aoStrength ?? 0.26;
+  const rimPower = opts.rimPower ?? 1.9;
+  const rimStrength = opts.rimStrength ?? 0.42;
+  const metallicSpec = opts.metallicSpec ?? 0.2;
+  const decodeSrgb = opts.decodeSrgb !== false;
+  const maxUpLum = opts.maxUpwardLinearLum;
+  const upMode = opts.upwardCapMode ?? 'y';
+  const maxCh = opts.maxLinearChannel ?? 0.895;
+
+  const hx = lx * 0.65;
+  const hy = (ly + 0.32) * 0.65;
+  const hz = (lz + 0.88) * 0.65;
+  const hLen = Math.hypot(hx, hy, hz) || 1;
+  const hnx = hx / hLen;
+  const hny = hy / hLen;
+  const hnz = hz / hLen;
+
+  const col = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    const nx = nrm.getX(i);
+    const ny = nrm.getY(i);
+    const nz = nrm.getZ(i);
+    const yNorm = invSpan > 0 ? clamp((pos.getY(i) - minY) * invSpan, 0, 1) : 0.5;
+
+    const ndl = clamp(nx * lx + ny * ly + nz * lz, -1, 1);
+    const diffuse = 0.34 + 0.62 * smoothstep(-0.62, 0.9, ndl);
+    const ao = 1 - aoStrength * (1 - yNorm) * (1 - Math.max(0, ny) * 0.42);
+    const upRimDamp = Math.pow(clamp(1 - Math.max(0, ny), 0, 1), 1.4);
+    const spec =
+      Math.pow(clamp(nx * hnx + ny * hny + nz * hnz, 0, 1), 10) *
+      metallicSpec *
+      (0.2 + 0.8 * upRimDamp);
+    const rimAmt = Math.pow(clamp(1 - Math.abs(nz), 0, 1), rimPower) * rimStrength * upRimDamp;
+
+    const lit = diffuse * ao;
+    const rawR = clamp(base[0] * lit + rim[0] * rimAmt + spec * (0.36 + base[0]), 0, 0.95);
+    const rawG = clamp(base[1] * lit + rim[1] * rimAmt + spec * (0.36 + base[1]), 0, 0.95);
+    const rawB = clamp(base[2] * lit + rim[2] * rimAmt + spec * (0.36 + base[2]), 0, 0.95);
+
+    let r = decodeSrgb ? srgbToLinear(rawR) : rawR;
+    let g = decodeSrgb ? srgbToLinear(rawG) : rawG;
+    let b = decodeSrgb ? srgbToLinear(rawB) : rawB;
+
+    if (decodeSrgb && maxUpLum !== undefined) {
+      let upWeight = 0;
+      if (upMode === 'all') {
+        upWeight = 1;
+      } else if (upMode === 'xy') {
+        upWeight = smoothstep(0.32, 0.48, Math.hypot(nx, ny));
+      } else {
+        upWeight = smoothstep(0.34, 0.49, ny);
+      }
+      if (upWeight > 0) {
+        const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        if (lum > maxUpLum) {
+          const targetLum = lerp(lum, maxUpLum, upWeight);
+          const s = targetLum / lum;
+          r *= s;
+          g *= s;
+          b *= s;
+        }
+      }
+    }
+
+    col[i * 3] = Number.isFinite(r) ? clamp(r, 0, maxCh) : 0;
+    col[i * 3 + 1] = Number.isFinite(g) ? clamp(g, 0, maxCh) : 0;
+    col[i * 3 + 2] = Number.isFinite(b) ? clamp(b, 0, maxCh) : 0;
+  }
+
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  return geo;
+}
+
+/**
+ * Enforces an exact upward-facing linear luminance ceiling & channel cap across a merged
+ * static geometry so no plinth cap or animated static part can ever blow out under ACES.
+ */
+function enforceGuardianShadeCeiling(
+  geo: THREE.BufferGeometry,
+  maxUpwardLinearLum: number,
+  upwardCapMode: 'y' | 'xy' | 'all' = 'y',
+  maxLinearChannel = 0.895,
+): THREE.BufferGeometry {
+  const nAttr = geo.attributes.normal as THREE.BufferAttribute | undefined;
   const cAttr = geo.attributes.color as THREE.BufferAttribute | undefined;
-  if (!cAttr) return geo;
-  const arr = cAttr.array as Float32Array;
-  for (let i = 0; i < arr.length; i++) {
-    arr[i] = srgbToLinear(arr[i]);
+  if (!nAttr || !cAttr) return geo;
+  const count = cAttr.count;
+  for (let i = 0; i < count; i++) {
+    const nx = nAttr.getX(i);
+    const ny = nAttr.getY(i);
+    let r = clamp(cAttr.getX(i), 0, maxLinearChannel);
+    let g = clamp(cAttr.getY(i), 0, maxLinearChannel);
+    let b = clamp(cAttr.getZ(i), 0, maxLinearChannel);
+
+    let upWeight = 0;
+    if (upwardCapMode === 'all') {
+      upWeight = 1;
+    } else if (upwardCapMode === 'xy') {
+      upWeight = smoothstep(0.32, 0.48, Math.hypot(nx, ny));
+    } else {
+      upWeight = smoothstep(0.34, 0.49, ny);
+    }
+    if (upWeight > 0) {
+      const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      if (lum > maxUpwardLinearLum) {
+        const targetLum = lerp(lum, maxUpwardLinearLum, upWeight);
+        const s = targetLum / lum;
+        r *= s;
+        g *= s;
+        b *= s;
+      }
+    }
+    cAttr.setXYZ(i, clamp(r, 0, maxLinearChannel), clamp(g, 0, maxLinearChannel), clamp(b, 0, maxLinearChannel));
   }
   cAttr.needsUpdate = true;
   return geo;
 }
 
-function clampLinearVertexColors(geo: THREE.BufferGeometry): THREE.BufferGeometry {
-  const cAttr = geo.attributes.color as THREE.BufferAttribute | undefined;
-  if (!cAttr) return geo;
-  const arr = cAttr.array as Float32Array;
-  for (let i = 0; i < arr.length; i++) {
-    const raw = arr[i];
-    arr[i] = Number.isFinite(raw) ? clamp(raw, 0, 1) : 0;
+/**
+ * Samples the exact front (+Z) triangle surface Z of a `buildLoftedArmorGeo` cross-section
+ * at world `(x, y)` so inlaid veins, cores, and chest reliefs hug the lofted stone flush
+ * to sub-millimeter precision with zero hovering gaps or clipping pockets.
+ */
+function sampleLoftFrontSurfaceZ(
+  rings: readonly LoftRing[],
+  sides: number,
+  x: number,
+  y: number,
+): number {
+  const nRings = rings.length;
+  if (nRings === 0) return 0;
+
+  let r0 = 0;
+  let r1 = 0;
+  let t = 0;
+  if (y <= rings[0].y) {
+    r0 = 0;
+    r1 = 0;
+    t = 0;
+  } else if (y >= rings[nRings - 1].y) {
+    r0 = nRings - 1;
+    r1 = nRings - 1;
+    t = 0;
+  } else {
+    for (let r = 0; r < nRings - 1; r++) {
+      if (y >= rings[r].y && y <= rings[r + 1].y) {
+        r0 = r;
+        r1 = r + 1;
+        const span = rings[r1].y - rings[r0].y;
+        t = span > 1e-6 ? (y - rings[r0].y) / span : 0;
+        break;
+      }
+    }
   }
-  cAttr.needsUpdate = true;
+
+  const evalRingVert = (ring: LoftRing, s: number): [number, number] => {
+    const a = (s / sides) * TAU;
+    const sa = Math.sin(a);
+    const ca = Math.cos(a);
+    const xOff = ring.xOff ?? 0;
+    const zOff = ring.zOff ?? 0;
+    const fCrest = ring.frontCrest ?? 0;
+    const bCrest = ring.backCrest ?? 0;
+    const sFlare = ring.sideFlare ?? 0;
+    const vx = xOff + sa * ring.rx * (1 + sFlare * Math.pow(Math.abs(sa), 3));
+    let vz = zOff + ca * ring.rz;
+    if (ca > 0.35 && fCrest !== 0) {
+      vz += fCrest * Math.pow((ca - 0.35) / 0.65, 2.2);
+    } else if (ca < -0.35 && bCrest !== 0) {
+      vz -= bCrest * Math.pow((-ca - 0.35) / 0.65, 2.2);
+    }
+    return [vx, vz];
+  };
+
+  const verts: [number, number][] = [];
+  for (let s = 0; s < sides; s++) {
+    const [x0, z0] = evalRingVert(rings[r0], s);
+    const [x1, z1] = evalRingVert(rings[r1], s);
+    verts.push([lerp(x0, x1, t), lerp(z0, z1, t)]);
+  }
+
+  let bestZ = -Infinity;
+  for (let s = 0; s < sides; s++) {
+    const [ax, az] = verts[s];
+    const [bx, bz] = verts[(s + 1) % sides];
+    const minX = Math.min(ax, bx) - 1e-5;
+    const maxX = Math.max(ax, bx) + 1e-5;
+    if (x >= minX && x <= maxX) {
+      const dx = bx - ax;
+      const u = Math.abs(dx) > 1e-6 ? clamp((x - ax) / dx, 0, 1) : 0.5;
+      const z = lerp(az, bz, u);
+      if (z > bestZ) bestZ = z;
+    }
+  }
+
+  if (!Number.isFinite(bestZ)) {
+    // Clamp to nearest side silhouette vertex if x slightly exceeds outer radius
+    let nearestDist = Infinity;
+    for (let s = 0; s < sides; s++) {
+      const d = Math.abs(verts[s][0] - x);
+      if (d < nearestDist) {
+        nearestDist = d;
+        bestZ = verts[s][1];
+      }
+    }
+  }
+  return Number.isFinite(bestZ) ? bestZ : 0;
+}
+
+/** Evaluates a smooth centripetal Catmull-Rom 3D spline into `totalSamples` evenly spaced points. */
+function sampleCatmullRom3D(
+  ctrl: readonly (readonly [number, number, number])[],
+  totalSamples: number,
+): [number, number, number][] {
+  const n = ctrl.length;
+  if (n < 2 || totalSamples < 2) return ctrl.map((p) => [p[0], p[1], p[2]]);
+  const out: [number, number, number][] = [];
+  const segCount = n - 1;
+  for (let i = 0; i < totalSamples; i++) {
+    const globalU = (i / (totalSamples - 1)) * segCount;
+    const seg = Math.min(segCount - 1, Math.floor(globalU));
+    const u = globalU - seg;
+    const u2 = u * u;
+    const u3 = u2 * u;
+
+    const p0 = ctrl[Math.max(0, seg - 1)];
+    const p1 = ctrl[seg];
+    const p2 = ctrl[Math.min(n - 1, seg + 1)];
+    const p3 = ctrl[Math.min(n - 1, seg + 2)];
+
+    const evalAxis = (k: 0 | 1 | 2): number =>
+      0.5 *
+      (2 * p1[k] +
+        (-p0[k] + p2[k]) * u +
+        (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * u2 +
+        (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * u3);
+
+    out.push([evalAxis(0), evalAxis(1), evalAxis(2)]);
+  }
+  return out;
+}
+
+/** Orients a geometry whose local +Y is its symmetry axis (e.g. a torus ring) along `dir` at `pos`. */
+function transformRingAlongTangent(
+  geo: THREE.BufferGeometry,
+  pos: readonly [number, number, number],
+  tangent: readonly [number, number, number],
+): THREE.BufferGeometry {
+  const tLen = Math.hypot(tangent[0], tangent[1], tangent[2]) || 1;
+  SCRATCH_POS.set(tangent[0] / tLen, tangent[1] / tLen, tangent[2] / tLen);
+  SCRATCH_SCALE.set(0, 1, 0);
+  SCRATCH_QUAT.setFromUnitVectors(SCRATCH_SCALE, SCRATCH_POS);
+  SCRATCH_POS.set(pos[0], pos[1], pos[2]);
+  SCRATCH_SCALE.set(1, 1, 1);
+  SCRATCH_M4.compose(SCRATCH_POS, SCRATCH_QUAT, SCRATCH_SCALE);
+  geo.applyMatrix4(SCRATCH_M4);
   return geo;
 }
 
@@ -310,22 +587,18 @@ function reBakeAfterTransform(
   geo: THREE.BufferGeometry,
   base: RGB,
   rim: RGB,
-  opts: {
-    aoStrength?: number;
-    metallicSpec?: number;
-    rimStrength?: number;
-    decodeSrgb?: boolean;
-  } = {},
+  opts: GuardianBakeOpts = {},
 ): THREE.BufferGeometry {
   const nonIdx = ensureNonIndexedValid(geo);
-  bakeSculptedGeo(nonIdx, base, rim, {
-    aoStrength: opts.aoStrength ?? 0.25,
+  return bakeGuardianGeo(nonIdx, base, rim, {
+    aoStrength: opts.aoStrength ?? 0.26,
     metallicSpec: opts.metallicSpec ?? 0.24,
-    rimStrength: opts.rimStrength ?? 0.44,
+    rimStrength: opts.rimStrength ?? 0.42,
+    decodeSrgb: opts.decodeSrgb,
+    maxUpwardLinearLum: opts.maxUpwardLinearLum,
+    upwardCapMode: opts.upwardCapMode,
+    maxLinearChannel: opts.maxLinearChannel,
   });
-  return opts.decodeSrgb === false
-    ? clampLinearVertexColors(nonIdx)
-    : decodeSrgbVertexColors(nonIdx);
 }
 
 function mergeSculptedGeos(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
@@ -382,11 +655,21 @@ function buildSculptedLoft(
     capBottom?: boolean;
     aoStrength?: number;
     metallicSpec?: number;
+    rimStrength?: number;
     decodeSrgb?: boolean;
+    maxUpwardLinearLum?: number;
+    upwardCapMode?: 'y' | 'xy' | 'all';
   } = {},
 ): THREE.BufferGeometry {
   const geo = ensureNonIndexedValid(buildLoftedArmorGeo(rings, sides, base, rim, opts));
-  return opts.decodeSrgb === false ? clampLinearVertexColors(geo) : decodeSrgbVertexColors(geo);
+  return bakeGuardianGeo(geo, base, rim, {
+    aoStrength: opts.aoStrength ?? 0.26,
+    metallicSpec: opts.metallicSpec ?? 0.22,
+    rimStrength: opts.rimStrength ?? 0.42,
+    decodeSrgb: opts.decodeSrgb,
+    maxUpwardLinearLum: opts.maxUpwardLinearLum,
+    upwardCapMode: opts.upwardCapMode,
+  });
 }
 
 interface FlutedRing {
@@ -473,12 +756,12 @@ function buildFlutedLoftGeo(
   indexed.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   indexed.setIndex(indices);
   const geo = ensureNonIndexedValid(indexed);
-  bakeSculptedGeo(geo, base, rim, {
+  return bakeGuardianGeo(geo, base, rim, {
     aoStrength: opts.aoStrength ?? 0.26,
     metallicSpec: opts.metallicSpec ?? 0.24,
-    rimStrength: opts.rimStrength ?? 0.44,
+    rimStrength: opts.rimStrength ?? 0.42,
+    decodeSrgb: opts.decodeSrgb,
   });
-  return opts.decodeSrgb === false ? clampLinearVertexColors(geo) : decodeSrgbVertexColors(geo);
 }
 
 /**
@@ -572,12 +855,12 @@ function buildChamferedSlabGeo(
   indexed.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   indexed.setIndex(idx);
   const geo = ensureNonIndexedValid(indexed);
-  bakeSculptedGeo(geo, base, rim, {
+  return bakeGuardianGeo(geo, base, rim, {
     aoStrength: opts.aoStrength ?? 0.26,
     metallicSpec: opts.metallicSpec ?? 0.24,
-    rimStrength: opts.rimStrength ?? 0.42,
+    rimStrength: opts.rimStrength ?? 0.4,
+    decodeSrgb: opts.decodeSrgb,
   });
-  return opts.decodeSrgb === false ? clampLinearVertexColors(geo) : decodeSrgbVertexColors(geo);
 }
 
 /**
@@ -699,12 +982,12 @@ function buildCurvedTubeGeo(
   indexed.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   indexed.setIndex(idx);
   const geo = ensureNonIndexedValid(indexed);
-  bakeSculptedGeo(geo, base, rim, {
+  return bakeGuardianGeo(geo, base, rim, {
     aoStrength: opts.aoStrength ?? 0.24,
     metallicSpec: opts.metallicSpec ?? 0.3,
-    rimStrength: opts.rimStrength ?? 0.45,
+    rimStrength: opts.rimStrength ?? 0.42,
+    decodeSrgb: opts.decodeSrgb,
   });
-  return opts.decodeSrgb === false ? clampLinearVertexColors(geo) : decodeSrgbVertexColors(geo);
 }
 
 interface SweptBladeSample {
@@ -805,12 +1088,12 @@ function buildSweptBladeGeo(
   indexed.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   indexed.setIndex(idx);
   const geo = ensureNonIndexedValid(indexed);
-  bakeSculptedGeo(geo, base, rim, {
+  return bakeGuardianGeo(geo, base, rim, {
     aoStrength: opts.aoStrength ?? 0.25,
     metallicSpec: opts.metallicSpec ?? 0.24,
-    rimStrength: opts.rimStrength ?? 0.45,
+    rimStrength: opts.rimStrength ?? 0.42,
+    decodeSrgb: opts.decodeSrgb,
   });
-  return opts.decodeSrgb === false ? clampLinearVertexColors(geo) : decodeSrgbVertexColors(geo);
 }
 
 /**
@@ -916,12 +1199,11 @@ function buildDrapedStoneCloakGeo(
   indexed.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   indexed.setIndex(idx);
   const geo = ensureNonIndexedValid(indexed);
-  bakeSculptedGeo(geo, base, rim, {
+  return bakeGuardianGeo(geo, base, rim, {
     aoStrength: 0.28,
     metallicSpec: 0.16,
-    rimStrength: 0.44,
+    rimStrength: 0.42,
   });
-  return decodeSrgbVertexColors(geo);
 }
 
 /** Sculpted faceted torus ring in XZ plane for plinth bands, column moldings, and halos. */
@@ -968,12 +1250,12 @@ function buildFacetedRingGeo(
   indexed.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   indexed.setIndex(idx);
   const geo = ensureNonIndexedValid(indexed);
-  bakeSculptedGeo(geo, base, rim, {
+  return bakeGuardianGeo(geo, base, rim, {
     aoStrength: 0.2,
     metallicSpec: opts.metallicSpec ?? 0.44,
-    rimStrength: 0.46,
+    rimStrength: 0.44,
+    decodeSrgb,
   });
-  return decodeSrgb ? decodeSrgbVertexColors(geo) : clampLinearVertexColors(geo);
 }
 
 /**
@@ -1054,12 +1336,12 @@ function buildCrescentArcGeo(
   indexed.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   indexed.setIndex(idx);
   const geo = ensureNonIndexedValid(indexed);
-  bakeSculptedGeo(geo, base, rim, {
+  return bakeGuardianGeo(geo, base, rim, {
     aoStrength: 0.18,
     metallicSpec: opts.metallicSpec ?? 0.52,
-    rimStrength: 0.5,
+    rimStrength: 0.46,
+    decodeSrgb: opts.decodeSrgb,
   });
-  return opts.decodeSrgb === false ? clampLinearVertexColors(geo) : decodeSrgbVertexColors(geo);
 }
 
 /** Faceted bipyramid crystal/gem/star-stud (>= 18 vertices) for glowing cores, motes & eyes. */
@@ -1090,12 +1372,12 @@ function buildFacetedCrystalGeo(
   indexed.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   indexed.setIndex(idx);
   const geo = ensureNonIndexedValid(indexed);
-  bakeSculptedGeo(geo, base, rim, {
+  return bakeGuardianGeo(geo, base, rim, {
     aoStrength: 0.12,
     metallicSpec: opts.metallicSpec ?? 0.34,
-    rimStrength: opts.rimStrength ?? 0.48,
+    rimStrength: opts.rimStrength ?? 0.44,
+    decodeSrgb: opts.decodeSrgb,
   });
-  return opts.decodeSrgb === false ? clampLinearVertexColors(geo) : decodeSrgbVertexColors(geo);
 }
 
 /** Faceted multi-ring starlight orb (>= 288 vertices) for the Seraph Watcher's levitating orb. */
@@ -1383,14 +1665,14 @@ interface SharedStatueGeos {
 // 4A. Sentinel Knight Statue (`sentinel_knight`, height ~3.95m, minY = 0.000)
 // ----------------------------------------------------------------------------
 
-const KNIGHT_STONE_BASE: RGB = [0.64, 0.52, 0.38];
-const KNIGHT_STONE_RIM: RGB = [0.86, 0.74, 0.54];
-const KNIGHT_STONE_DARK_BASE: RGB = [0.47, 0.37, 0.26];
-const KNIGHT_STONE_DARK_RIM: RGB = [0.72, 0.59, 0.43];
-const KNIGHT_BRONZE_BASE: RGB = [0.88, 0.66, 0.26];
-const KNIGHT_BRONZE_RIM: RGB = [1.0, 0.9, 0.5];
-const KNIGHT_IRON_BASE: RGB = [0.24, 0.21, 0.19];
-const KNIGHT_IRON_RIM: RGB = [0.52, 0.46, 0.38];
+const KNIGHT_STONE_BASE: RGB = [0.6, 0.48, 0.34];
+const KNIGHT_STONE_RIM: RGB = [0.76, 0.63, 0.45];
+const KNIGHT_STONE_DARK_BASE: RGB = [0.42, 0.33, 0.23];
+const KNIGHT_STONE_DARK_RIM: RGB = [0.62, 0.5, 0.36];
+const KNIGHT_BRONZE_BASE: RGB = [0.76, 0.55, 0.2];
+const KNIGHT_BRONZE_RIM: RGB = [0.92, 0.76, 0.36];
+const KNIGHT_IRON_BASE: RGB = [0.22, 0.2, 0.19];
+const KNIGHT_IRON_RIM: RGB = [0.46, 0.42, 0.36];
 
 function buildSentinelKnightGeos(): {
   knightStatic: THREE.BufferGeometry;
@@ -1711,36 +1993,37 @@ function buildSentinelKnightGeos(): {
     );
   }
 
-  // 6. Sweeping Multi-Fold Draped Weathered Stone Mantle (`y = 0.73..2.96m`)
+  // 6. Sweeping Multi-Fold Draped Weathered Stone Mantle (`y = 0.73..2.94m`)
   staticParts.push(
     buildDrapedStoneCloakGeo(
-      2.94,
+      2.92,
       0.73,
-      0.54,
-      0.86,
-      -0.29,
-      -0.66,
-      0.072,
+      0.46,
+      0.82,
+      -0.28,
+      -0.64,
       0.068,
+      0.064,
       KNIGHT_STONE_DARK_BASE,
       KNIGHT_STONE_DARK_RIM,
-      { xBiasTop: -0.06, xBiasBot: -0.12, wrapCurve: 0.26, pleatCount: 4.5 },
+      { xBiasTop: 0.0, xBiasBot: -0.05, wrapCurve: 0.22, pleatCount: 4.5 },
     ),
   );
-  // Draped shoulder mantle cowl wrapping over the left shoulder & diagonally across the back
+  // Draped shoulder mantle collar routed cleanly around outer back-shoulder/neck perimeter (tucked under pauldrons)
   const mantleWrap = buildCurvedTubeGeo(
     [
-      [-0.62, 2.76, -0.18],
-      [-0.56, 2.98, 0.06],
-      [-0.3, 2.96, 0.22],
-      [0.02, 2.88, -0.22],
-      [0.44, 2.86, -0.26],
+      [-0.45, 2.8, -0.22],
+      [-0.41, 2.89, -0.1],
+      [-0.24, 2.93, -0.23],
+      [0.0, 2.92, -0.29],
+      [0.24, 2.92, -0.25],
+      [0.44, 2.83, -0.22],
     ],
-    [0.11, 0.13, 0.115, 0.105, 0.095],
+    [0.066, 0.078, 0.082, 0.08, 0.076, 0.065],
     8,
     KNIGHT_STONE_DARK_BASE,
     KNIGHT_STONE_DARK_RIM,
-    { ellipticalRatio: 0.75, metallicSpec: 0.16 },
+    { ellipticalRatio: 0.74, metallicSpec: 0.16 },
   );
   staticParts.push(
     reBakeAfterTransform(mantleWrap, KNIGHT_STONE_DARK_BASE, KNIGHT_STONE_DARK_RIM, {
@@ -1748,19 +2031,19 @@ function buildSentinelKnightGeos(): {
     }),
   );
 
-  // 7. Bent Articulated Armored Arms Clasped Solemnly on Greatsword Pommel
+  // 7. Bent Articulated Armored Arms Clasped Solemnly on Greatsword Grip (below sunburst pommel)
   for (const side of [-1, 1] as const) {
-    const handY = side === -1 ? 2.21 : 2.29;
-    // Upper arm + bent elbow + tapered forearm vambrace sweeping cleanly to pommel at z = +0.44
+    const handY = side === -1 ? 2.11 : 2.22;
+    // Upper arm + bent elbow + tapered forearm vambrace sweeping cleanly to grip at z = +0.44
     const armGeo = buildCurvedTubeGeo(
       [
-        [side * 0.56, 2.76, -0.02],
-        [side * 0.59, 2.54, 0.09],
-        [side * 0.52, 2.35, 0.22],
-        [side * 0.34, 2.28, 0.36],
-        [side * 0.12, handY, 0.44],
+        [side * 0.55, 2.75, -0.02],
+        [side * 0.56, 2.52, 0.09],
+        [side * 0.49, 2.32, 0.21],
+        [side * 0.31, handY + 0.07, 0.35],
+        [side * 0.1, handY, 0.44],
       ],
-      [0.14, 0.128, 0.118, 0.112, 0.092],
+      [0.135, 0.124, 0.114, 0.106, 0.086],
       8,
       KNIGHT_STONE_BASE,
       KNIGHT_STONE_RIM,
@@ -1770,35 +2053,34 @@ function buildSentinelKnightGeos(): {
       reBakeAfterTransform(armGeo, KNIGHT_STONE_BASE, KNIGHT_STONE_RIM, { metallicSpec: 0.22 }),
     );
 
-    // Bronze elbow couter fin
-    const couter = buildFacetedCrystalGeo(
-      0.085,
-      0.1,
-      0.1,
-      0.085,
-      6,
+    // Snug curved antique-bronze elbow couter cap seated directly into the elbow bend
+    const couter = buildCurvedPlateGeo(
+      0.16,
+      0.17,
+      0.065,
+      0.03,
       KNIGHT_BRONZE_BASE,
       KNIGHT_BRONZE_RIM,
-      { metallicSpec: 0.46 },
+      { taperBot: 0.72, flareOut: 0.06, notchBot: 0.03 },
     );
-    transformGeo(couter, side * 0.56, 2.34, 0.2, 0.3, side * 0.5, side * -0.5);
+    transformGeo(couter, side * 0.49, 2.4, 0.19, -0.18, side * 1.18, side * 0.12);
     staticParts.push(
       reBakeAfterTransform(couter, KNIGHT_BRONZE_BASE, KNIGHT_BRONZE_RIM, { metallicSpec: 0.46 }),
     );
 
-    // Sculpted bronze-plated gauntlet clasping the greatsword grip/pommel
+    // Sculpted bronze-plated gauntlet clasping the greatsword grip cleanly below the pommel
     const gauntlet = buildSculptedLoft(
       [
-        { y: -0.06, rx: 0.105, rz: 0.11, frontCrest: 0.02 },
-        { y: 0.0, rx: 0.118, rz: 0.12, frontCrest: 0.03 },
-        { y: 0.06, rx: 0.1, rz: 0.105, frontCrest: 0.02 },
+        { y: -0.052, rx: 0.088, rz: 0.095, frontCrest: 0.018 },
+        { y: 0.0, rx: 0.098, rz: 0.104, frontCrest: 0.024 },
+        { y: 0.052, rx: 0.084, rz: 0.092, frontCrest: 0.016 },
       ],
       8,
       KNIGHT_BRONZE_BASE,
       KNIGHT_BRONZE_RIM,
       { metallicSpec: 0.48 },
     );
-    transformGeo(gauntlet, side * 0.055, handY, 0.44, 0.12, side * -0.3, 0);
+    transformGeo(gauntlet, side * 0.046, handY, 0.44, 0.1, side * -0.26, 0);
     staticParts.push(
       reBakeAfterTransform(gauntlet, KNIGHT_BRONZE_BASE, KNIGHT_BRONZE_RIM, { metallicSpec: 0.48 }),
     );
@@ -1866,12 +2148,12 @@ function buildSentinelKnightGeos(): {
       reBakeAfterTransform(quillon, KNIGHT_BRONZE_BASE, KNIGHT_BRONZE_RIM, { metallicSpec: 0.5 }),
     );
   }
-  // Ribbed dark-iron grip + sculpted bronze sunburst pommel (`y = 1.96..2.39m`)
+  // Ribbed dark-iron grip + raised sculpted bronze sunburst pommel (`y = 1.96..2.49m`, cleanly separated above gauntlets!)
   const swordGrip = buildSculptedLoft(
     [
-      { y: 1.96, rx: 0.052, rz: 0.046 },
-      { y: 2.12, rx: 0.048, rz: 0.044 },
-      { y: 2.28, rx: 0.052, rz: 0.048 },
+      { y: 1.96, rx: 0.05, rz: 0.044 },
+      { y: 2.15, rx: 0.046, rz: 0.042 },
+      { y: 2.34, rx: 0.05, rz: 0.046 },
     ],
     8,
     KNIGHT_IRON_BASE,
@@ -1883,16 +2165,16 @@ function buildSentinelKnightGeos(): {
     reBakeAfterTransform(swordGrip, KNIGHT_IRON_BASE, KNIGHT_IRON_RIM, { metallicSpec: 0.38 }),
   );
   const pommel = buildFacetedCrystalGeo(
-    0.095,
-    0.095,
-    0.075,
-    0.095,
+    0.088,
+    0.092,
+    0.068,
+    0.088,
     8,
     KNIGHT_BRONZE_BASE,
     KNIGHT_BRONZE_RIM,
     { metallicSpec: 0.52 },
   );
-  transformGeo(pommel, 0, 2.35, 0.44);
+  transformGeo(pommel, 0, 2.41, 0.44);
   staticParts.push(
     reBakeAfterTransform(pommel, KNIGHT_BRONZE_BASE, KNIGHT_BRONZE_RIM, { metallicSpec: 0.52 }),
   );
@@ -1955,39 +2237,59 @@ function buildSentinelKnightGeos(): {
     reBakeAfterTransform(helmBrow, KNIGHT_BRONZE_BASE, KNIGHT_BRONZE_RIM, { metallicSpec: 0.5 }),
   );
 
-  // Sweeping curved antique-bronze crest plume arching high over the greathelm (`maxY ~ 3.95m`)
+  // Solid sculpted antique-bronze crest-mount comb anchored directly into helmet crown (`y = 3.46..3.64, z = +0.18..-0.24`)
+  const helmCrestMountXY = buildSweptBladeGeo(
+    [
+      { x: 0.16, y: -0.06, z: 0, halfW: 0.052, halfD: 0.036, ridge: 0.012 },
+      { x: 0.05, y: 0.06, z: 0, halfW: 0.078, halfD: 0.042, ridge: 0.014 },
+      { x: -0.1, y: 0.04, z: 0, halfW: 0.082, halfD: 0.04, ridge: 0.014 },
+      { x: -0.24, y: -0.1, z: 0, halfW: 0.062, halfD: 0.034, ridge: 0.01 },
+    ],
+    KNIGHT_BRONZE_BASE,
+    KNIGHT_BRONZE_RIM,
+    { metallicSpec: 0.5 },
+  );
+  transformGeo(helmCrestMountXY, 0, 3.54, 0.02, 0, -Math.PI * 0.5, 0);
+  staticParts.push(
+    reBakeAfterTransform(helmCrestMountXY, KNIGHT_BRONZE_BASE, KNIGHT_BRONZE_RIM, {
+      metallicSpec: 0.5,
+    }),
+  );
+
+  // Sweeping curved antique-bronze crest plume seated FLUSH into the comb & crown with ZERO daylight gap (`maxY ~ 3.94m`)
   // Built in XY (x = front-to-back, y = height) then rotated -PI/2 around Y so +X maps to +Z.
   const helmCrestXY = buildSweptBladeGeo(
     [
-      { x: 0.18, y: 0.02, z: 0, halfW: 0.032, halfD: 0.022, ridge: 0.01 },
-      { x: 0.08, y: 0.2, z: 0, halfW: 0.068, halfD: 0.032, ridge: 0.014 },
-      { x: -0.06, y: 0.34, z: 0, halfW: 0.105, halfD: 0.036, ridge: 0.016 },
-      { x: -0.26, y: 0.28, z: 0, halfW: 0.098, halfD: 0.032, ridge: 0.014 },
-      { x: -0.44, y: 0.08, z: 0, halfW: 0.068, halfD: 0.026, ridge: 0.01 },
-      { x: -0.52, y: -0.16, z: 0, halfW: 0.026, halfD: 0.014, ridge: 0.006 },
+      { x: 0.19, y: -0.02, z: 0, halfW: 0.058, halfD: 0.026, ridge: 0.01 },
+      { x: 0.09, y: 0.14, z: 0, halfW: 0.12, halfD: 0.034, ridge: 0.014 },
+      { x: -0.05, y: 0.25, z: 0, halfW: 0.155, halfD: 0.038, ridge: 0.016 },
+      { x: -0.21, y: 0.2, z: 0, halfW: 0.148, halfD: 0.034, ridge: 0.014 },
+      { x: -0.32, y: 0.02, z: 0, halfW: 0.11, halfD: 0.028, ridge: 0.01 },
+      { x: -0.37, y: -0.18, z: 0, halfW: 0.068, halfD: 0.022, ridge: 0.008 },
+      { x: -0.35, y: -0.36, z: 0, halfW: 0.028, halfD: 0.014, ridge: 0.006 },
     ],
     KNIGHT_BRONZE_BASE,
     KNIGHT_BRONZE_RIM,
     { metallicSpec: 0.52 },
   );
-  // Map +X -> +Z via ry = -PI/2 so front of crest starts over brow (+Z) and sweeps back (-Z) to y = 3.95m!
-  transformGeo(helmCrestXY, 0, 3.56, 0.02, 0, -Math.PI * 0.5, 0);
+  // Map +X -> +Z via ry = -PI/2 so front of crest anchors over brow (+Z) and sweeps back (-Z) down the nape!
+  transformGeo(helmCrestXY, 0, 3.53, 0.02, 0, -Math.PI * 0.5, 0);
   staticParts.push(
     reBakeAfterTransform(helmCrestXY, KNIGHT_BRONZE_BASE, KNIGHT_BRONZE_RIM, {
       metallicSpec: 0.52,
     }),
   );
 
-  // Sculpted dark-iron recessed visor frame & antique-bronze brow overhang framing the T-visor
+  // Sculpted dark-iron recessed visor frame seated FLUSH into the helm faceplate under the proud brow overhang
   const visorFrameHoriz = buildCurvedTubeGeo(
     [
-      [-0.175, 3.318, 0.265],
-      [-0.105, 3.326, 0.348],
-      [0.0, 3.332, 0.376],
-      [0.105, 3.326, 0.348],
-      [0.175, 3.318, 0.265],
+      [-0.17, 3.318, 0.238],
+      [-0.1, 3.324, 0.314],
+      [0.0, 3.328, 0.342],
+      [0.1, 3.324, 0.314],
+      [0.17, 3.318, 0.238],
     ],
-    [0.028, 0.036, 0.04, 0.036, 0.028],
+    [0.022, 0.028, 0.03, 0.028, 0.022],
     6,
     KNIGHT_IRON_BASE,
     KNIGHT_IRON_RIM,
@@ -1998,11 +2300,11 @@ function buildSentinelKnightGeos(): {
   );
   const visorFrameVert = buildCurvedTubeGeo(
     [
-      [0.0, 3.33, 0.375],
-      [0.0, 3.26, 0.366],
-      [0.0, 3.19, 0.345],
+      [0.0, 3.326, 0.342],
+      [0.0, 3.258, 0.332],
+      [0.0, 3.192, 0.315],
     ],
-    [0.032, 0.028, 0.022],
+    [0.025, 0.022, 0.018],
     6,
     KNIGHT_IRON_BASE,
     KNIGHT_IRON_RIM,
@@ -2011,14 +2313,14 @@ function buildSentinelKnightGeos(): {
   staticParts.push(
     reBakeAfterTransform(visorFrameVert, KNIGHT_IRON_BASE, KNIGHT_IRON_RIM, { metallicSpec: 0.32 }),
   );
-  // Proud sculpted antique-bronze brow overhang crowning the visor slit
+  // Proud sculpted antique-bronze brow overhang projecting cleanly OVER the recessed visor slit
   const visorBrowOverhang = buildCurvedTubeGeo(
     [
-      [-0.19, 3.368, 0.26],
-      [-0.108, 3.376, 0.358],
-      [0.0, 3.382, 0.398],
-      [0.108, 3.376, 0.358],
-      [0.19, 3.368, 0.26],
+      [-0.188, 3.364, 0.244],
+      [-0.106, 3.372, 0.336],
+      [0.0, 3.378, 0.378],
+      [0.106, 3.372, 0.336],
+      [0.188, 3.364, 0.244],
     ],
     [0.018, 0.024, 0.028, 0.024, 0.018],
     6,
@@ -2032,16 +2334,16 @@ function buildSentinelKnightGeos(): {
     }),
   );
 
-  // Proud glowing warm-gold T-visor ember slit sitting cleanly outside the dark-iron visor recess
+  // Recessed glowing warm-gold T-visor ember slit nested cleanly inside the dark-iron faceplate recess
   const visorSlit = buildCurvedTubeGeo(
     [
-      [-0.158, 3.32, 0.292],
-      [-0.088, 3.326, 0.374],
-      [0.0, 3.332, 0.404],
-      [0.088, 3.326, 0.374],
-      [0.158, 3.32, 0.292],
+      [-0.148, 3.32, 0.256],
+      [-0.084, 3.324, 0.33],
+      [0.0, 3.328, 0.356],
+      [0.084, 3.324, 0.33],
+      [0.148, 3.32, 0.256],
     ],
-    [0.014, 0.02, 0.023, 0.02, 0.014],
+    [0.01, 0.014, 0.016, 0.014, 0.01],
     6,
     [1, 0.94, 0.66],
     [1, 1, 0.94],
@@ -2050,11 +2352,11 @@ function buildSentinelKnightGeos(): {
   emberParts.push(visorSlit);
   const visorSlitVert = buildCurvedTubeGeo(
     [
-      [0.0, 3.328, 0.402],
-      [0.0, 3.268, 0.392],
-      [0.0, 3.212, 0.374],
+      [0.0, 3.324, 0.355],
+      [0.0, 3.266, 0.346],
+      [0.0, 3.214, 0.33],
     ],
-    [0.017, 0.014, 0.01],
+    [0.013, 0.011, 0.008],
     6,
     [1, 0.92, 0.64],
     [1, 1, 0.92],
@@ -2074,7 +2376,12 @@ function buildSentinelKnightGeos(): {
     { decodeSrgb: false },
   );
 
-  const knightStatic = clampGeoMinY(mergeSculptedGeos(staticParts), 0);
+  const knightStatic = enforceGuardianShadeCeiling(
+    clampGeoMinY(mergeSculptedGeos(staticParts), 0),
+    0.4,
+    'y',
+    0.895,
+  );
   const knightVisorAndEmbers = mergeSculptedGeos(emberParts);
   const knightPlinthRunes = mergeSculptedGeos(runeParts);
   const knightWardAura = buildPolarDiskGeo(0.28, 0.96, 6, 32, false);
@@ -2092,14 +2399,14 @@ function buildSentinelKnightGeos(): {
 // 4B. Seraph Watcher Statue (`seraph_watcher`, height ~4.15m, minY = 0.000)
 // ----------------------------------------------------------------------------
 
-const SERAPH_MARBLE_BASE: RGB = [0.85, 0.85, 0.83];
-const SERAPH_MARBLE_RIM: RGB = [1.0, 0.99, 0.96];
-const SERAPH_SHADOW_BASE: RGB = [0.6, 0.63, 0.72];
-const SERAPH_SHADOW_RIM: RGB = [0.86, 0.89, 0.96];
-const SERAPH_GOLD_BASE: RGB = [0.86, 0.68, 0.28];
-const SERAPH_GOLD_RIM: RGB = [1.0, 0.9, 0.52];
-const SERAPH_VISOR_BASE: RGB = [0.1, 0.13, 0.22];
-const SERAPH_VISOR_RIM: RGB = [0.22, 0.3, 0.46];
+const SERAPH_MARBLE_BASE: RGB = [0.71, 0.72, 0.74];
+const SERAPH_MARBLE_RIM: RGB = [0.86, 0.88, 0.92];
+const SERAPH_SHADOW_BASE: RGB = [0.49, 0.53, 0.63];
+const SERAPH_SHADOW_RIM: RGB = [0.72, 0.76, 0.86];
+const SERAPH_GOLD_BASE: RGB = [0.78, 0.58, 0.2];
+const SERAPH_GOLD_RIM: RGB = [0.94, 0.8, 0.4];
+const SERAPH_VISOR_BASE: RGB = [0.06, 0.08, 0.14];
+const SERAPH_VISOR_RIM: RGB = [0.14, 0.2, 0.32];
 
 function buildSeraphWingFeather(
   side: number,
@@ -2296,54 +2603,78 @@ function buildSeraphWatcherGeos(): {
     ),
   );
 
-  // Pointed draped alabaster hood framing a deep shadowed slate-indigo cowl cavity (`y = 2.90..3.58m`)
+  // Pointed draped alabaster cathedral hood with recessed face cavity, side cheek drapes & proud brow overhang (`y = 2.90..3.60m`)
   const hoodOuter = buildSculptedLoft(
     [
-      { y: 2.9, rx: 0.31, rz: 0.26, zOff: -0.05, backCrest: 0.04 },
-      { y: 3.12, rx: 0.33, rz: 0.28, zOff: -0.05, backCrest: 0.06 },
-      { y: 3.34, rx: 0.29, rz: 0.3, zOff: -0.02, frontCrest: 0.08, backCrest: 0.08 },
-      { y: 3.48, rx: 0.17, rz: 0.21, zOff: -0.05, frontCrest: 0.05, backCrest: 0.09 },
-      { y: 3.58, rx: 0.05, rz: 0.07, zOff: -0.1 },
+      { y: 2.9, rx: 0.31, rz: 0.24, zOff: -0.05, backCrest: 0.05 },
+      { y: 3.12, rx: 0.34, rz: 0.24, zOff: -0.05, backCrest: 0.07 },
+      { y: 3.3, rx: 0.32, rz: 0.27, zOff: -0.02, frontCrest: 0.06, backCrest: 0.08 },
+      { y: 3.4, rx: 0.28, rz: 0.33, zOff: 0.02, frontCrest: 0.13, backCrest: 0.09 },
+      { y: 3.51, rx: 0.18, rz: 0.23, zOff: -0.02, frontCrest: 0.07, backCrest: 0.09 },
+      { y: 3.6, rx: 0.05, rz: 0.07, zOff: -0.08 },
     ],
     10,
     SERAPH_MARBLE_BASE,
     SERAPH_MARBLE_RIM,
-    { aoStrength: 0.34, metallicSpec: 0.24 },
+    { aoStrength: 0.36, metallicSpec: 0.22 },
   );
   staticParts.push(hoodOuter);
 
-  // Deep shadowed slate-indigo recessed cowl face inside the open hood arch (`y = 2.98..3.36m`)
+  // Sculpted cathedral hood side-drape cheeks framing the recessed shadowed cowl opening cleanly
+  for (const side of [-1, 1] as const) {
+    const hoodCheek = buildCurvedTubeGeo(
+      [
+        [side * 0.23, 2.92, 0.17],
+        [side * 0.27, 3.15, 0.22],
+        [side * 0.21, 3.35, 0.3],
+        [side * 0.06, 3.44, 0.39],
+      ],
+      [0.068, 0.074, 0.068, 0.052],
+      8,
+      SERAPH_MARBLE_BASE,
+      SERAPH_MARBLE_RIM,
+      { ellipticalRatio: 1.2, metallicSpec: 0.22 },
+    );
+    staticParts.push(
+      reBakeAfterTransform(hoodCheek, SERAPH_MARBLE_BASE, SERAPH_MARBLE_RIM, {
+        aoStrength: 0.32,
+        metallicSpec: 0.22,
+      }),
+    );
+  }
+
+  // Deep shadowed slate-indigo recessed cowl face seated deep inside the open cathedral hood (`zOff = 0.10`)
   const faceVisor = buildSculptedLoft(
     [
-      { y: 2.98, rx: 0.16, rz: 0.12, frontCrest: 0.03 },
-      { y: 3.15, rx: 0.2, rz: 0.15, frontCrest: 0.04 },
-      { y: 3.3, rx: 0.17, rz: 0.14, frontCrest: 0.02 },
-      { y: 3.37, rx: 0.1, rz: 0.1 },
+      { y: 2.97, rx: 0.16, rz: 0.11, frontCrest: 0.02 },
+      { y: 3.15, rx: 0.19, rz: 0.125, frontCrest: 0.025 },
+      { y: 3.31, rx: 0.16, rz: 0.115, frontCrest: 0.015 },
+      { y: 3.37, rx: 0.09, rz: 0.085 },
     ],
     8,
     SERAPH_VISOR_BASE,
     SERAPH_VISOR_RIM,
-    { aoStrength: 0.42, metallicSpec: 0.14 },
+    { aoStrength: 0.45, metallicSpec: 0.12 },
   );
-  transformGeo(faceVisor, 0, 0, 0.145);
+  transformGeo(faceVisor, 0, 0, 0.1);
   staticParts.push(
     reBakeAfterTransform(faceVisor, SERAPH_VISOR_BASE, SERAPH_VISOR_RIM, {
-      aoStrength: 0.42,
-      metallicSpec: 0.14,
-      rimStrength: 0.22,
+      aoStrength: 0.45,
+      metallicSpec: 0.12,
+      rimStrength: 0.18,
     }),
   );
 
-  // Subtle gilded hood-rim arch framing the dark cowl shadow & glowing azure serene eye-glints
+  // Proud pointed gilded cathedral hood-rim arch projecting well forward of the shadowed face & eyes
   const hoodGoldTrim = buildCurvedTubeGeo(
     [
-      [-0.22, 2.96, 0.2],
-      [-0.25, 3.18, 0.24],
-      [-0.16, 3.36, 0.3],
-      [0.0, 3.43, 0.34],
-      [0.16, 3.36, 0.3],
-      [0.25, 3.18, 0.24],
-      [0.22, 2.96, 0.2],
+      [-0.22, 2.94, 0.22],
+      [-0.26, 3.16, 0.27],
+      [-0.17, 3.36, 0.35],
+      [0.0, 3.45, 0.43],
+      [0.17, 3.36, 0.35],
+      [0.26, 3.16, 0.27],
+      [0.22, 2.94, 0.22],
     ],
     [0.022, 0.026, 0.028, 0.03, 0.028, 0.026, 0.022],
     6,
@@ -2355,7 +2686,7 @@ function buildSeraphWatcherGeos(): {
     reBakeAfterTransform(hoodGoldTrim, SERAPH_GOLD_BASE, SERAPH_GOLD_RIM, { metallicSpec: 0.52 }),
   );
 
-  // Delicate serene azure eye-glints floating cleanly inside the deep shadowed cowl cavity
+  // Delicate serene azure eye-glints visible inside the deep shadowed cathedral cowl (`z = 0.265`)
   for (const side of [-1, 1] as const) {
     const eyeGlint = buildFacetedCrystalGeo(
       0.038,
@@ -2367,20 +2698,20 @@ function buildSeraphWatcherGeos(): {
       [0.9, 1.0, 1.0],
       { decodeSrgb: false },
     );
-    transformGeo(eyeGlint, side * 0.072, 3.19, 0.325);
+    transformGeo(eyeGlint, side * 0.068, 3.18, 0.265);
     glintParts.push(eyeGlint);
   }
 
-  // Two gracefully curved robed forearms extending forward to cradle the levitating orb (`z = +0.42`)
+  // Two gracefully curved robed forearms extending wide & low to cradle the raised starlight orb (`x = +-0.27, y = 2.24, z = 0.44`)
   for (const side of [-1, 1] as const) {
     const sleeve = buildCurvedTubeGeo(
       [
         [side * 0.44, 2.74, 0.0],
-        [side * 0.48, 2.52, 0.12],
-        [side * 0.42, 2.36, 0.26],
-        [side * 0.26, 2.33, 0.4],
+        [side * 0.49, 2.5, 0.11],
+        [side * 0.44, 2.31, 0.26],
+        [side * 0.31, 2.25, 0.4],
       ],
-      [0.135, 0.145, 0.135, 0.095],
+      [0.132, 0.142, 0.13, 0.086],
       8,
       SERAPH_MARBLE_BASE,
       SERAPH_MARBLE_RIM,
@@ -2390,37 +2721,37 @@ function buildSeraphWatcherGeos(): {
       reBakeAfterTransform(sleeve, SERAPH_MARBLE_BASE, SERAPH_MARBLE_RIM, { metallicSpec: 0.22 }),
     );
 
-    // Sculpted gilded cuff & upturned alabaster hand cupping the orb
-    const cuff = buildFacetedRingGeo(0.088, 0.022, 6, 10, SERAPH_GOLD_BASE, SERAPH_GOLD_RIM, {
+    // Sculpted gilded cuff & upturned alabaster palm seated cleanly outside the orbiting micro-halo
+    const cuff = buildFacetedRingGeo(0.082, 0.02, 6, 10, SERAPH_GOLD_BASE, SERAPH_GOLD_RIM, {
       metallicSpec: 0.52,
     });
-    transformGeo(cuff, side * 0.25, 2.33, 0.4, Math.PI * 0.45, side * -0.5, 0);
+    transformGeo(cuff, side * 0.305, 2.25, 0.4, Math.PI * 0.45, side * -0.45, 0);
     staticParts.push(
       reBakeAfterTransform(cuff, SERAPH_GOLD_BASE, SERAPH_GOLD_RIM, { metallicSpec: 0.52 }),
     );
 
     const hand = buildSculptedLoft(
       [
-        { y: -0.025, rx: 0.065, rz: 0.09 },
-        { y: 0.025, rx: 0.072, rz: 0.095 },
+        { y: -0.025, rx: 0.064, rz: 0.095 },
+        { y: 0.025, rx: 0.07, rz: 0.1 },
       ],
       8,
       SERAPH_MARBLE_BASE,
       SERAPH_MARBLE_RIM,
       { metallicSpec: 0.24 },
     );
-    transformGeo(hand, side * 0.19, 2.33, 0.43, 0.15, side * -0.45, side * 0.28);
+    transformGeo(hand, side * 0.27, 2.24, 0.44, 0.22, side * -0.42, side * 0.32);
     staticParts.push(
       reBakeAfterTransform(hand, SERAPH_MARBLE_BASE, SERAPH_MARBLE_RIM, { metallicSpec: 0.24 }),
     );
   }
 
-  // 3. 4 Sweeping Tiered Carved Stone Wings (`y = 1.72..4.15m`)
+  // 3. 4 Sweeping Tiered Carved Stone Wings (`y = 1.72..4.15m`) with lush overlapping wing roots
   // Sculpted gilded wing-harness hub on back
   const harness = buildFacetedCrystalGeo(
-    0.26,
+    0.28,
+    0.36,
     0.34,
-    0.32,
     0.16,
     8,
     SERAPH_GOLD_BASE,
@@ -2432,57 +2763,73 @@ function buildSeraphWatcherGeos(): {
     reBakeAfterTransform(harness, SERAPH_GOLD_BASE, SERAPH_GOLD_RIM, { metallicSpec: 0.52 }),
   );
 
-  // Upper grand wing feather tiers (5 sculpted swept feather-vanes per side, peaking at y = 4.15m!)
+  // Upper grand wing feather tiers (widened overlapping roots `halfW: 0.14..0.18`, peaking at y = 4.15m!)
   const upperWingTiers: readonly (readonly SweptBladeSample[])[] = [
     // Primary tallest crown-arching pinion (reaches maxY = 4.15m!)
     [
-      { x: 0.22, y: 2.74, z: -0.26, halfW: 0.12, halfD: 0.052, ridge: 0.018 },
-      { x: 0.58, y: 3.16, z: -0.34, halfW: 0.15, halfD: 0.056, ridge: 0.02 },
-      { x: 0.98, y: 3.68, z: -0.44, halfW: 0.14, halfD: 0.048, ridge: 0.018 },
-      { x: 1.32, y: 4.02, z: -0.52, halfW: 0.105, halfD: 0.036, ridge: 0.014 },
-      { x: 1.48, y: 4.15, z: -0.58, halfW: 0.036, halfD: 0.018, ridge: 0.008 },
+      { x: 0.2, y: 2.74, z: -0.25, halfW: 0.18, halfD: 0.054, ridge: 0.018 },
+      { x: 0.58, y: 3.16, z: -0.34, halfW: 0.195, halfD: 0.058, ridge: 0.02 },
+      { x: 0.98, y: 3.68, z: -0.44, halfW: 0.16, halfD: 0.048, ridge: 0.018 },
+      { x: 1.32, y: 4.02, z: -0.52, halfW: 0.11, halfD: 0.036, ridge: 0.014 },
+      { x: 1.48, y: 4.15, z: -0.58, halfW: 0.038, halfD: 0.018, ridge: 0.008 },
     ],
     // Second wide upper sweeping feather vane
     [
-      { x: 0.24, y: 2.68, z: -0.28, halfW: 0.11, halfD: 0.046, ridge: 0.016 },
-      { x: 0.66, y: 3.0, z: -0.36, halfW: 0.14, halfD: 0.048, ridge: 0.016 },
-      { x: 1.12, y: 3.4, z: -0.46, halfW: 0.12, halfD: 0.04, ridge: 0.014 },
-      { x: 1.54, y: 3.72, z: -0.56, halfW: 0.038, halfD: 0.018, ridge: 0.008 },
+      { x: 0.22, y: 2.68, z: -0.27, halfW: 0.175, halfD: 0.048, ridge: 0.016 },
+      { x: 0.64, y: 3.0, z: -0.36, halfW: 0.185, halfD: 0.05, ridge: 0.016 },
+      { x: 1.1, y: 3.4, z: -0.46, halfW: 0.145, halfD: 0.042, ridge: 0.014 },
+      { x: 1.54, y: 3.72, z: -0.56, halfW: 0.04, halfD: 0.018, ridge: 0.008 },
     ],
     // Third mid-upper feather vane
     [
-      { x: 0.24, y: 2.6, z: -0.3, halfW: 0.105, halfD: 0.042, ridge: 0.014 },
-      { x: 0.68, y: 2.84, z: -0.38, halfW: 0.13, halfD: 0.044, ridge: 0.014 },
-      { x: 1.14, y: 3.12, z: -0.46, halfW: 0.105, halfD: 0.036, ridge: 0.012 },
-      { x: 1.46, y: 3.3, z: -0.54, halfW: 0.034, halfD: 0.016, ridge: 0.006 },
+      { x: 0.22, y: 2.6, z: -0.29, halfW: 0.165, halfD: 0.044, ridge: 0.014 },
+      { x: 0.66, y: 2.84, z: -0.38, halfW: 0.175, halfD: 0.046, ridge: 0.014 },
+      { x: 1.12, y: 3.12, z: -0.46, halfW: 0.13, halfD: 0.036, ridge: 0.012 },
+      { x: 1.46, y: 3.3, z: -0.54, halfW: 0.036, halfD: 0.016, ridge: 0.006 },
     ],
     // Fourth secondary upper vane
     [
-      { x: 0.24, y: 2.52, z: -0.32, halfW: 0.095, halfD: 0.038, ridge: 0.012 },
-      { x: 0.66, y: 2.68, z: -0.4, halfW: 0.115, halfD: 0.038, ridge: 0.012 },
-      { x: 1.06, y: 2.84, z: -0.46, halfW: 0.088, halfD: 0.03, ridge: 0.01 },
-      { x: 1.3, y: 2.94, z: -0.52, halfW: 0.03, halfD: 0.014, ridge: 0.006 },
+      { x: 0.22, y: 2.52, z: -0.31, halfW: 0.155, halfD: 0.04, ridge: 0.012 },
+      { x: 0.64, y: 2.68, z: -0.4, halfW: 0.16, halfD: 0.04, ridge: 0.012 },
+      { x: 1.04, y: 2.84, z: -0.46, halfW: 0.11, halfD: 0.032, ridge: 0.01 },
+      { x: 1.3, y: 2.94, z: -0.52, halfW: 0.032, halfD: 0.014, ridge: 0.006 },
     ],
   ];
 
-  // Lower curved secondary stone wings (3 sweeping outward-and-downward vanes per side!)
+  // Overlapping sculpted upper-covert wing-shoulder arches bridging wing roots with zero splayed gaps
+  const covertWingArches: readonly (readonly SweptBladeSample[])[] = [
+    [
+      { x: 0.18, y: 2.7, z: -0.21, halfW: 0.19, halfD: 0.048, ridge: 0.016 },
+      { x: 0.48, y: 2.96, z: -0.27, halfW: 0.2, halfD: 0.046, ridge: 0.016 },
+      { x: 0.8, y: 3.24, z: -0.35, halfW: 0.14, halfD: 0.036, ridge: 0.012 },
+      { x: 1.02, y: 3.44, z: -0.41, halfW: 0.048, halfD: 0.02, ridge: 0.008 },
+    ],
+    [
+      { x: 0.18, y: 2.56, z: -0.23, halfW: 0.175, halfD: 0.044, ridge: 0.014 },
+      { x: 0.5, y: 2.74, z: -0.3, halfW: 0.18, halfD: 0.042, ridge: 0.014 },
+      { x: 0.82, y: 2.92, z: -0.37, halfW: 0.125, halfD: 0.032, ridge: 0.01 },
+      { x: 1.04, y: 3.04, z: -0.42, halfW: 0.044, halfD: 0.018, ridge: 0.006 },
+    ],
+  ];
+
+  // Lower curved secondary stone wings (3 sweeping outward-and-downward vanes per side with widened roots!)
   const lowerWingTiers: readonly (readonly SweptBladeSample[])[] = [
     [
-      { x: 0.22, y: 2.46, z: -0.3, halfW: 0.105, halfD: 0.044, ridge: 0.014 },
-      { x: 0.62, y: 2.4, z: -0.38, halfW: 0.125, halfD: 0.044, ridge: 0.014 },
-      { x: 0.98, y: 2.24, z: -0.46, halfW: 0.1, halfD: 0.036, ridge: 0.012 },
-      { x: 1.24, y: 1.98, z: -0.52, halfW: 0.034, halfD: 0.016, ridge: 0.006 },
+      { x: 0.2, y: 2.46, z: -0.29, halfW: 0.155, halfD: 0.044, ridge: 0.014 },
+      { x: 0.6, y: 2.4, z: -0.38, halfW: 0.16, halfD: 0.044, ridge: 0.014 },
+      { x: 0.98, y: 2.24, z: -0.46, halfW: 0.12, halfD: 0.036, ridge: 0.012 },
+      { x: 1.24, y: 1.98, z: -0.52, halfW: 0.036, halfD: 0.016, ridge: 0.006 },
     ],
     [
-      { x: 0.2, y: 2.38, z: -0.32, halfW: 0.098, halfD: 0.04, ridge: 0.012 },
-      { x: 0.56, y: 2.22, z: -0.4, halfW: 0.115, halfD: 0.04, ridge: 0.012 },
-      { x: 0.88, y: 1.96, z: -0.46, halfW: 0.088, halfD: 0.032, ridge: 0.01 },
-      { x: 1.08, y: 1.72, z: -0.5, halfW: 0.03, halfD: 0.014, ridge: 0.006 },
+      { x: 0.18, y: 2.38, z: -0.31, halfW: 0.145, halfD: 0.04, ridge: 0.012 },
+      { x: 0.54, y: 2.22, z: -0.4, halfW: 0.15, halfD: 0.04, ridge: 0.012 },
+      { x: 0.88, y: 1.96, z: -0.46, halfW: 0.105, halfD: 0.032, ridge: 0.01 },
+      { x: 1.08, y: 1.72, z: -0.5, halfW: 0.032, halfD: 0.014, ridge: 0.006 },
     ],
     [
-      { x: 0.18, y: 2.3, z: -0.34, halfW: 0.088, halfD: 0.036, ridge: 0.01 },
-      { x: 0.48, y: 2.04, z: -0.4, halfW: 0.1, halfD: 0.034, ridge: 0.01 },
-      { x: 0.74, y: 1.74, z: -0.45, halfW: 0.03, halfD: 0.014, ridge: 0.006 },
+      { x: 0.16, y: 2.3, z: -0.33, halfW: 0.14, halfD: 0.036, ridge: 0.01 },
+      { x: 0.46, y: 2.04, z: -0.4, halfW: 0.135, halfD: 0.034, ridge: 0.01 },
+      { x: 0.74, y: 1.74, z: -0.45, halfW: 0.034, halfD: 0.014, ridge: 0.006 },
     ],
   ];
 
@@ -2499,16 +2846,28 @@ function buildSeraphWatcherGeos(): {
         ),
       );
     }
+    for (let c = 0; c < covertWingArches.length; c++) {
+      const isUpper = c === 0;
+      staticParts.push(
+        buildSeraphWingFeather(
+          side,
+          covertWingArches[c],
+          isUpper ? SERAPH_MARBLE_BASE : SERAPH_SHADOW_BASE,
+          isUpper ? SERAPH_MARBLE_RIM : SERAPH_SHADOW_RIM,
+          0.26,
+        ),
+      );
+    }
     // Gleaming antique-gold leading arch spar crowning each upper wing
     const upperGoldSpar = buildCurvedTubeGeo(
       [
-        [side * 0.2, 2.8, -0.23],
-        [side * 0.56, 3.24, -0.3],
+        [side * 0.18, 2.8, -0.21],
+        [side * 0.56, 3.24, -0.29],
         [side * 0.96, 3.76, -0.4],
         [side * 1.32, 4.08, -0.48],
         [side * 1.48, 4.15, -0.55],
       ],
-      [0.044, 0.042, 0.036, 0.028, 0.014],
+      [0.046, 0.042, 0.036, 0.028, 0.014],
       6,
       SERAPH_GOLD_BASE,
       SERAPH_GOLD_RIM,
@@ -2553,37 +2912,47 @@ function buildSeraphWatcherGeos(): {
     );
   }
 
-  // 4. Levitating Faceted Azure Starlight Orb (`r = 0.165m`) & Orbiting Antique-Gold Micro-Halo
-  const seraphOrb = buildFacetedOrbGeo(0.165, 6, 12, [0.85, 0.96, 1.0], [1.0, 1.0, 1.0], false);
+  // 4. Levitating Faceted Azure Starlight Orb (`r = 0.145m`) & Compact Orbiting Antique-Gold Micro-Halo (`r = 0.225m`)
+  const seraphOrb = buildFacetedOrbGeo(0.145, 6, 12, [0.85, 0.96, 1.0], [1.0, 1.0, 1.0], false);
 
   const haloParts: THREE.BufferGeometry[] = [];
   haloParts.push(
-    buildFacetedRingGeo(0.27, 0.022, 6, 20, SERAPH_GOLD_BASE, SERAPH_GOLD_RIM, {
-      yScale: 1.2,
+    buildFacetedRingGeo(0.225, 0.018, 6, 20, SERAPH_GOLD_BASE, SERAPH_GOLD_RIM, {
+      yScale: 1.15,
       metallicSpec: 0.54,
     }),
   );
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * TAU;
     const pip = buildFacetedCrystalGeo(
-      0.036,
-      0.044,
-      0.044,
-      0.036,
+      0.026,
+      0.032,
+      0.032,
+      0.026,
       6,
       SERAPH_GOLD_BASE,
       SERAPH_GOLD_RIM,
       { metallicSpec: 0.54 },
     );
-    transformGeo(pip, Math.cos(a) * 0.27, 0, Math.sin(a) * 0.27);
+    transformGeo(pip, Math.cos(a) * 0.225, 0, Math.sin(a) * 0.225);
     haloParts.push(
       reBakeAfterTransform(pip, SERAPH_GOLD_BASE, SERAPH_GOLD_RIM, { metallicSpec: 0.54 }),
     );
   }
-  const seraphMicroHalo = mergeSculptedGeos(haloParts);
+  const seraphMicroHalo = enforceGuardianShadeCeiling(
+    mergeSculptedGeos(haloParts),
+    0.45,
+    'all',
+    0.895,
+  );
 
-  const seraphStatic = clampGeoMinY(mergeSculptedGeos(staticParts), 0);
-  const seraphOrbAura = buildPolarDiskGeo(0.02, 0.44, 6, 28, true);
+  const seraphStatic = enforceGuardianShadeCeiling(
+    clampGeoMinY(mergeSculptedGeos(staticParts), 0),
+    0.45,
+    'y',
+    0.895,
+  );
+  const seraphOrbAura = buildPolarDiskGeo(0.02, 0.36, 6, 28, true);
   const seraphEyeGlints = mergeSculptedGeos(glintParts);
 
   return {
@@ -2599,12 +2968,12 @@ function buildSeraphWatcherGeos(): {
 // 4C. Basalt Colossus Idol (`basalt_colossus_idol`, height ~3.75m, minY = 0.000)
 // ----------------------------------------------------------------------------
 
-const COLOSSUS_BASALT_BASE: RGB = [0.27, 0.26, 0.29];
-const COLOSSUS_BASALT_RIM: RGB = [0.58, 0.56, 0.62];
-const COLOSSUS_DARK_BASE: RGB = [0.18, 0.17, 0.21];
-const COLOSSUS_DARK_RIM: RGB = [0.46, 0.45, 0.52];
-const COLOSSUS_OBSIDIAN_BASE: RGB = [0.14, 0.13, 0.19];
-const COLOSSUS_OBSIDIAN_RIM: RGB = [0.5, 0.47, 0.64];
+const COLOSSUS_BASALT_BASE: RGB = [0.33, 0.32, 0.36];
+const COLOSSUS_BASALT_RIM: RGB = [0.56, 0.54, 0.62];
+const COLOSSUS_DARK_BASE: RGB = [0.2, 0.19, 0.24];
+const COLOSSUS_DARK_RIM: RGB = [0.44, 0.43, 0.52];
+const COLOSSUS_OBSIDIAN_BASE: RGB = [0.15, 0.14, 0.21];
+const COLOSSUS_OBSIDIAN_RIM: RGB = [0.48, 0.44, 0.62];
 
 function buildColossusShoulderGeo(side: number): {
   stone: THREE.BufferGeometry;
@@ -2648,30 +3017,30 @@ function buildColossusShoulderGeo(side: number): {
     }),
   );
 
-  // Proud glowing molten-amber vertical & chevron rune strips inlaid on front & outer face
-  const frontRune = buildChamferedSlabGeo(0.048, 0.48, 0.04, 0.01, [1, 0.9, 0.65], [1, 1, 0.9], {
+  // Proud glowing molten-amber vertical & chevron rune strips conformed cleanly to tapered rock (`y = -0.18..0.22`)
+  const frontRune = buildChamferedSlabGeo(0.046, 0.4, 0.036, 0.009, [1, 0.9, 0.65], [1, 1, 0.9], {
     decodeSrgb: false,
     aoStrength: 0.06,
   });
-  transformGeo(frontRune, side * 0.02, -0.22, 0.275);
+  transformGeo(frontRune, side * 0.02, -0.18, 0.258, -0.05, 0, 0);
   runeParts.push(frontRune);
 
-  const sideRune = buildChamferedSlabGeo(0.04, 0.36, 0.052, 0.01, [1, 0.9, 0.65], [1, 1, 0.9], {
+  const sideRune = buildChamferedSlabGeo(0.038, 0.34, 0.048, 0.009, [1, 0.9, 0.65], [1, 1, 0.9], {
     decodeSrgb: false,
     aoStrength: 0.06,
   });
-  transformGeo(sideRune, side * 0.315, -0.14, 0.02);
+  transformGeo(sideRune, side * 0.312, -0.13, 0.02);
   runeParts.push(sideRune);
 
-  const crossRune = buildChamferedSlabGeo(0.18, 0.042, 0.04, 0.008, [1, 0.9, 0.65], [1, 1, 0.9], {
+  const crossRune = buildChamferedSlabGeo(0.17, 0.04, 0.036, 0.008, [1, 0.9, 0.65], [1, 1, 0.9], {
     decodeSrgb: false,
     aoStrength: 0.06,
   });
-  transformGeo(crossRune, side * 0.02, 0.08, 0.28);
+  transformGeo(crossRune, side * 0.02, 0.07, 0.272);
   runeParts.push(crossRune);
 
   return {
-    stone: mergeSculptedGeos(stoneParts),
+    stone: enforceGuardianShadeCeiling(mergeSculptedGeos(stoneParts), 0.17, 'y', 0.895),
     runes: mergeSculptedGeos(runeParts),
   };
 }
@@ -2743,36 +3112,39 @@ function buildBasaltColossusGeos(): {
     );
   }
 
-  // 2. Ancient Volcanic-Basalt Monolith Bust/Torso (`y = 0.74..2.62m`)
+  // 2. Ancient 12-Sided Chiseled Volcanic-Basalt Monolith Bust/Torso (`y = 0.74..2.64m`)
+  const colossusTorsoSides = 12;
+  const colossusTorsoRings: readonly LoftRing[] = [
+    { y: 0.74, rx: 0.78, rz: 0.62, frontCrest: 0.06, backCrest: 0.05 },
+    { y: 1.18, rx: 0.74, rz: 0.56, frontCrest: 0.075, backCrest: 0.06 },
+    { y: 1.62, rx: 0.87, rz: 0.63, zOff: 0.03, frontCrest: 0.1, backCrest: 0.07, sideFlare: 0.12 },
+    { y: 2.08, rx: 0.99, rz: 0.65, zOff: 0.04, frontCrest: 0.11, backCrest: 0.08, sideFlare: 0.15 },
+    { y: 2.46, rx: 0.88, rz: 0.57, zOff: 0.02, frontCrest: 0.075, backCrest: 0.06 },
+    { y: 2.64, rx: 0.55, rz: 0.43 },
+  ];
   staticParts.push(
     buildSculptedLoft(
-      [
-        { y: 0.74, rx: 0.78, rz: 0.64, frontCrest: 0.06, backCrest: 0.05 },
-        { y: 1.18, rx: 0.74, rz: 0.58, frontCrest: 0.08, backCrest: 0.06 },
-        { y: 1.62, rx: 0.86, rz: 0.64, zOff: 0.03, frontCrest: 0.11, backCrest: 0.07, sideFlare: 0.12 },
-        { y: 2.08, rx: 0.98, rz: 0.66, zOff: 0.04, frontCrest: 0.12, backCrest: 0.08, sideFlare: 0.15 },
-        { y: 2.46, rx: 0.88, rz: 0.58, zOff: 0.02, frontCrest: 0.08, backCrest: 0.06 },
-        { y: 2.64, rx: 0.56, rz: 0.44 },
-      ],
-      8,
+      colossusTorsoRings,
+      colossusTorsoSides,
       COLOSSUS_BASALT_BASE,
       COLOSSUS_BASALT_RIM,
       { aoStrength: 0.3, metallicSpec: 0.22 },
     ),
   );
 
-  // Carved geometric angular pectoral relief monolith plates + shoulder collar ridges
+  // Carved geometric angular pectoral relief monolith plates seated PROUD on front chest (`z ~ 0.68`, zero clipping!)
   for (const side of [-1, 1] as const) {
+    const pecSurfZ = sampleLoftFrontSurfaceZ(colossusTorsoRings, colossusTorsoSides, side * 0.37, 2.26);
     const pecPlate = buildCurvedPlateGeo(
-      0.46,
-      0.56,
-      0.11,
-      0.07,
+      0.4,
+      0.35,
+      0.045,
+      0.052,
       COLOSSUS_DARK_BASE,
       COLOSSUS_DARK_RIM,
-      { taperBot: 0.72, flareOut: 0.06, notchBot: 0.06 },
+      { taperBot: 0.78, flareOut: 0.02, notchBot: 0.03 },
     );
-    transformGeo(pecPlate, side * 0.34, 2.38, 0.56, 0.12, side * 0.34, 0);
+    transformGeo(pecPlate, side * 0.38, 2.45, Math.max(0.68, pecSurfZ + 0.01) - 0.02, 0.03, side * 0.34, 0);
     staticParts.push(
       reBakeAfterTransform(pecPlate, COLOSSUS_DARK_BASE, COLOSSUS_DARK_RIM, { metallicSpec: 0.26 }),
     );
@@ -2794,37 +3166,72 @@ function buildBasaltColossusGeos(): {
     );
   }
 
-  // 3. Stern Angular Carved Stone Mask, Heavy Brow & Obsidian Crown (`y = 2.58..3.56m`)
+  // 3. Stern 12-Sided Chiseled Stone Mask, Recessed Angular Brow/Cheek Overhangs & Obsidian Crown (`y = 2.56..3.56m`)
   staticParts.push(
     buildSculptedLoft(
       [
-        { y: 2.56, rx: 0.36, rz: 0.36, zOff: 0.06, frontCrest: 0.08 },
-        { y: 2.8, rx: 0.44, rz: 0.42, zOff: 0.08, frontCrest: 0.11 },
-        { y: 3.06, rx: 0.48, rz: 0.44, zOff: 0.06, frontCrest: 0.08 },
-        { y: 3.24, rx: 0.52, rz: 0.48, zOff: 0.09, frontCrest: 0.14, sideFlare: 0.1 },
-        { y: 3.42, rx: 0.44, rz: 0.42, zOff: 0.02, frontCrest: 0.07 },
-        { y: 3.55, rx: 0.26, rz: 0.26, zOff: -0.02 },
+        { y: 2.56, rx: 0.35, rz: 0.35, zOff: 0.05, frontCrest: 0.06 },
+        { y: 2.8, rx: 0.43, rz: 0.4, zOff: 0.06, frontCrest: 0.085, sideFlare: 0.08 },
+        { y: 3.06, rx: 0.46, rz: 0.41, zOff: 0.04, frontCrest: 0.05 },
+        { y: 3.24, rx: 0.53, rz: 0.47, zOff: 0.09, frontCrest: 0.15, sideFlare: 0.12 },
+        { y: 3.42, rx: 0.44, rz: 0.41, zOff: 0.02, frontCrest: 0.07 },
+        { y: 3.56, rx: 0.25, rz: 0.25, zOff: -0.02 },
       ],
-      8,
+      12,
       COLOSSUS_BASALT_BASE,
       COLOSSUS_BASALT_RIM,
       { aoStrength: 0.28, metallicSpec: 0.24 },
     ),
   );
 
-  // Chiseled monolithic nose ridge & dark carved stone beard/chin monolith
+  // Chiseled angular brow overhangs & stern cheekbone monolith plates framing the recessed furnace eyes
+  for (const side of [-1, 1] as const) {
+    const browLedge = buildChamferedSlabGeo(
+      0.28,
+      0.11,
+      0.18,
+      0.026,
+      COLOSSUS_OBSIDIAN_BASE,
+      COLOSSUS_OBSIDIAN_RIM,
+      { topTaperX: 1.08, topTaperZ: 1.12, metallicSpec: 0.46 },
+    );
+    transformGeo(browLedge, side * 0.2, 3.16, 0.47, 0.14, side * 0.28, side * 0.18);
+    staticParts.push(
+      reBakeAfterTransform(browLedge, COLOSSUS_OBSIDIAN_BASE, COLOSSUS_OBSIDIAN_RIM, {
+        metallicSpec: 0.46,
+      }),
+    );
+
+    const cheekPlate = buildChamferedSlabGeo(
+      0.22,
+      0.24,
+      0.16,
+      0.03,
+      COLOSSUS_DARK_BASE,
+      COLOSSUS_DARK_RIM,
+      { topTaperX: 1.14, topTaperZ: 1.05, metallicSpec: 0.26 },
+    );
+    transformGeo(cheekPlate, side * 0.28, 2.74, 0.4, -0.06, side * 0.42, side * -0.08);
+    staticParts.push(
+      reBakeAfterTransform(cheekPlate, COLOSSUS_DARK_BASE, COLOSSUS_DARK_RIM, {
+        metallicSpec: 0.26,
+      }),
+    );
+  }
+
+  // Chiseled monolithic nose ridge & dark carved stone beard/chin seated FLUSH against lower jaw (`y = 2.54, z = 0.34`)
   const noseBridge = buildChamferedSlabGeo(0.11, 0.32, 0.16, 0.024, COLOSSUS_DARK_BASE, COLOSSUS_DARK_RIM, {
     topTaperX: 0.85,
   });
-  transformGeo(noseBridge, 0, 2.86, 0.49, -0.08, 0, 0);
+  transformGeo(noseBridge, 0, 2.86, 0.48, -0.08, 0, 0);
   staticParts.push(
     reBakeAfterTransform(noseBridge, COLOSSUS_DARK_BASE, COLOSSUS_DARK_RIM, { metallicSpec: 0.24 }),
   );
 
-  const chinBeard = buildChamferedSlabGeo(0.32, 0.34, 0.2, 0.04, COLOSSUS_DARK_BASE, COLOSSUS_DARK_RIM, {
-    topTaperX: 1.24,
+  const chinBeard = buildChamferedSlabGeo(0.32, 0.34, 0.24, 0.04, COLOSSUS_DARK_BASE, COLOSSUS_DARK_RIM, {
+    topTaperX: 1.22,
   });
-  transformGeo(chinBeard, 0, 2.48, 0.44, 0.12, 0, 0);
+  transformGeo(chinBeard, 0, 2.54, 0.34, 0.08, 0, 0);
   staticParts.push(
     reBakeAfterTransform(chinBeard, COLOSSUS_DARK_BASE, COLOSSUS_DARK_RIM, { metallicSpec: 0.24 }),
   );
@@ -2847,9 +3254,9 @@ function buildBasaltColossusGeos(): {
     }),
   );
 
-  // 4. Twin Massive Sweeping Curved Dark-Obsidian Ram-Horns (`maxY ~ 3.75m`)
+  // 4. Twin Massive Smooth 13-Sample Curved Dark-Obsidian Ram-Horns (`maxY ~ 3.75m`)
   for (const side of [-1, 1] as const) {
-    const hornPts: readonly [number, number, number][] = [
+    const hornCtrl: readonly (readonly [number, number, number])[] = [
       [side * 0.42, 3.22, 0.04],
       [side * 0.68, 3.5, -0.04],
       [side * 0.96, 3.68, -0.06],
@@ -2858,11 +3265,16 @@ function buildBasaltColossusGeos(): {
       [side * 1.14, 2.96, 0.5],
       [side * 0.94, 2.86, 0.58],
     ];
-    const hornRadii = [0.165, 0.145, 0.125, 0.105, 0.082, 0.056, 0.022];
+    const hornPts = sampleCatmullRom3D(hornCtrl, 13);
+    const hornRadii: number[] = [];
+    for (let i = 0; i < hornPts.length; i++) {
+      const u = i / (hornPts.length - 1);
+      hornRadii.push(lerp(0.162, 0.02, Math.pow(u, 1.15)));
+    }
     const horn = buildCurvedTubeGeo(
       hornPts,
       hornRadii,
-      8,
+      10,
       COLOSSUS_OBSIDIAN_BASE,
       COLOSSUS_OBSIDIAN_RIM,
       { metallicSpec: 0.54 },
@@ -2873,53 +3285,91 @@ function buildBasaltColossusGeos(): {
       }),
     );
 
-    // 2 widened glowing molten-amber band collars aligned strictly perpendicular to the horn spine
-    const bandA = buildFacetedRingGeo(0.172, 0.028, 6, 12, [1, 0.92, 0.64], [1, 1, 0.92], {
+    // 2 tightly clasped glowing molten-amber band collars oriented along EXACT local horn spine tangents!
+    const idxA = 2;
+    const tanA: [number, number, number] = [
+      hornPts[idxA + 1][0] - hornPts[idxA - 1][0],
+      hornPts[idxA + 1][1] - hornPts[idxA - 1][1],
+      hornPts[idxA + 1][2] - hornPts[idxA - 1][2],
+    ];
+    const bandA = buildFacetedRingGeo(0.148, 0.024, 6, 12, [1, 0.92, 0.64], [1, 1, 0.92], {
       decodeSrgb: false,
     });
-    transformGeo(bandA, side * 0.68, 3.5, -0.04, -0.214, 0, side * -0.853);
+    transformRingAlongTangent(bandA, hornPts[idxA], tanA);
     veinParts.push(bandA);
 
-    const bandB = buildFacetedRingGeo(0.134, 0.024, 6, 12, [1, 0.92, 0.64], [1, 1, 0.92], {
+    const idxB = 6;
+    const tanB: [number, number, number] = [
+      hornPts[idxB + 1][0] - hornPts[idxB - 1][0],
+      hornPts[idxB + 1][1] - hornPts[idxB - 1][1],
+      hornPts[idxB + 1][2] - hornPts[idxB - 1][2],
+    ];
+    const bandB = buildFacetedRingGeo(0.108, 0.021, 6, 12, [1, 0.92, 0.64], [1, 1, 0.92], {
       decodeSrgb: false,
     });
-    transformGeo(bandB, side * 1.18, 3.58, 0.08, -0.707, 0, side * 0.496);
+    transformRingAlongTangent(bandB, hornPts[idxB], tanB);
     veinParts.push(bandB);
   }
 
-  // 5. Proud Glowing Molten-Amber Geometric Fissure Veins & Blazing Furnace Eyes (`<= 1.78` HDR)
-  // Central vertical chest fissure spine seated cleanly proud of the monolith chest
-  const chestSpine = buildChamferedSlabGeo(0.072, 1.24, 0.06, 0.014, [1, 0.92, 0.66], [1, 1, 0.94], {
-    decodeSrgb: false,
-    aoStrength: 0.05,
-  });
-  transformGeo(chestSpine, 0, 1.06, 0.805);
+  // 5. Flush Surface-Projected Molten-Amber Geometric Fissure Veins & Blazing Furnace Eyes (`<= 1.78` HDR)
+  // Every waypoint is projected directly onto `sampleLoftFrontSurfaceZ(colossusTorsoRings, 12, x, y) + 0.015`!
+  const projectVeinPt = (x: number, y: number, proud = 0.015): [number, number, number] => [
+    x,
+    y,
+    sampleLoftFrontSurfaceZ(colossusTorsoRings, colossusTorsoSides, x, y) + proud,
+  ];
+
+  // Central contoured vertical chest fissure spine hugging the curved basalt chest & waist flush
+  const chestSpinePts: [number, number, number][] = [
+    projectVeinPt(0, 0.96, 0.015),
+    projectVeinPt(0, 1.18, 0.015),
+    projectVeinPt(0, 1.42, 0.015),
+    projectVeinPt(0, 1.66, 0.015),
+    projectVeinPt(0, 1.94, 0.016),
+    projectVeinPt(0, 2.18, 0.015),
+    projectVeinPt(0, 2.38, 0.015),
+  ];
+  const chestSpine = buildCurvedTubeGeo(
+    chestSpinePts,
+    [0.024, 0.028, 0.032, 0.034, 0.036, 0.032, 0.026],
+    6,
+    [1, 0.92, 0.66],
+    [1, 1, 0.94],
+    { decodeSrgb: false, aoStrength: 0.04 },
+  );
   veinParts.push(chestSpine);
 
-  // Central diamond furnace-heart sigil on monolith chest
+  // Central diamond furnace-heart sigil seated flush onto monolith chest (`surfaceZ + 0.015`)
   const chestCore = buildFacetedCrystalGeo(
-    0.16,
-    0.21,
-    0.21,
-    0.075,
+    0.15,
+    0.2,
+    0.2,
+    0.056,
     6,
     [1, 0.94, 0.7],
     [1, 1, 0.95],
     { decodeSrgb: false },
   );
-  transformGeo(chestCore, 0, 1.94, 0.83);
+  const coreSurfZ = sampleLoftFrontSurfaceZ(colossusTorsoRings, colossusTorsoSides, 0, 1.94);
+  transformGeo(chestCore, 0, 1.94, coreSurfZ + 0.015);
   veinParts.push(chestCore);
 
-  // Diagonal geometric chest & flank molten fissure veins (pushed proudly forward with zero clipping!)
+  // Diagonal geometric chest & flank molten fissure veins densely projected onto torso surface (+2.0cm proud, zero chord dip!)
   for (const side of [-1, 1] as const) {
     const upperVein = buildCurvedTubeGeo(
       [
-        [side * 0.08, 2.04, 0.835],
-        [side * 0.39, 2.24, 0.78],
-        [side * 0.73, 2.34, 0.56],
-        [side * 0.96, 2.22, 0.25],
+        projectVeinPt(side * 0.06, 1.95, 0.02),
+        projectVeinPt(side * 0.16, 1.98, 0.021),
+        projectVeinPt(side * 0.27, 2.01, 0.021),
+        projectVeinPt(side * 0.38, 2.04, 0.021),
+        projectVeinPt(side * 0.49, 2.07, 0.021),
+        projectVeinPt(side * 0.6, 2.11, 0.021),
+        projectVeinPt(side * 0.71, 2.16, 0.021),
+        projectVeinPt(side * 0.81, 2.21, 0.02),
+        projectVeinPt(side * 0.89, 2.18, 0.02),
+        projectVeinPt(side * 0.95, 2.12, 0.019),
       ],
-      [0.032, 0.034, 0.032, 0.026],
+      [0.028, 0.03, 0.03, 0.03, 0.03, 0.029, 0.028, 0.027, 0.025, 0.022],
       6,
       [1, 0.92, 0.66],
       [1, 1, 0.94],
@@ -2929,12 +3379,17 @@ function buildBasaltColossusGeos(): {
 
     const lowerVein = buildCurvedTubeGeo(
       [
-        [side * 0.06, 1.52, 0.805],
-        [side * 0.4, 1.38, 0.73],
-        [side * 0.71, 1.1, 0.55],
-        [side * 0.85, 0.84, 0.29],
+        projectVeinPt(side * 0.06, 1.54, 0.02),
+        projectVeinPt(side * 0.16, 1.49, 0.021),
+        projectVeinPt(side * 0.26, 1.43, 0.021),
+        projectVeinPt(side * 0.36, 1.37, 0.021),
+        projectVeinPt(side * 0.46, 1.3, 0.021),
+        projectVeinPt(side * 0.55, 1.21, 0.021),
+        projectVeinPt(side * 0.63, 1.1, 0.02),
+        projectVeinPt(side * 0.7, 0.98, 0.02),
+        projectVeinPt(side * 0.75, 0.85, 0.019),
       ],
-      [0.028, 0.028, 0.026, 0.022],
+      [0.026, 0.027, 0.027, 0.027, 0.026, 0.025, 0.024, 0.022, 0.02],
       6,
       [1, 0.92, 0.66],
       [1, 1, 0.94],
@@ -2942,12 +3397,12 @@ function buildBasaltColossusGeos(): {
     );
     veinParts.push(lowerVein);
 
-    // Twin deep-set slanted blazing furnace eyes beneath the heavy basalt brow (`y = 3.09m`)
-    const furnaceEye = buildChamferedSlabGeo(0.16, 0.068, 0.075, 0.016, [1, 0.95, 0.74], [1, 1, 0.96], {
+    // Twin deep-set slanted blazing furnace eyes tucked beneath the chiseled obsidian brow overhangs (`y = 3.04m`)
+    const furnaceEye = buildChamferedSlabGeo(0.15, 0.062, 0.07, 0.015, [1, 0.95, 0.74], [1, 1, 0.96], {
       decodeSrgb: false,
       aoStrength: 0.04,
     });
-    transformGeo(furnaceEye, side * 0.21, 3.06, 0.51, 0, side * 0.24, side * 0.18);
+    transformGeo(furnaceEye, side * 0.19, 3.04, 0.46, 0, side * 0.26, side * 0.18);
     veinParts.push(furnaceEye);
   }
 
@@ -2955,9 +3410,15 @@ function buildBasaltColossusGeos(): {
   const leftShoulder = buildColossusShoulderGeo(-1);
   const rightShoulder = buildColossusShoulderGeo(1);
 
-  const colossusStatic = clampGeoMinY(mergeSculptedGeos(staticParts), 0);
+  const colossusStatic = enforceGuardianShadeCeiling(
+    clampGeoMinY(mergeSculptedGeos(staticParts), 0),
+    0.17,
+    'y',
+    0.895,
+  );
   const colossusVeinsAndEyes = mergeSculptedGeos(veinParts);
-  const colossusRuneAura = buildPolarDiskGeo(0.76, 1.66, 6, 32, false);
+  // Expanded ground caldera magma-fissure ring clearing the plinth exterior (`1.48..2.12m`) and threading around obsidian spurs!
+  const colossusRuneAura = buildPolarDiskGeo(1.48, 2.12, 6, 36, false);
 
   return {
     colossusStatic,
@@ -2974,14 +3435,14 @@ function buildBasaltColossusGeos(): {
 // 4D. Eclipse Owl Totem (`eclipse_owl_totem`, height ~4.10m, minY = 0.000)
 // ----------------------------------------------------------------------------
 
-const OWL_SLATE_BASE: RGB = [0.36, 0.37, 0.47];
-const OWL_SLATE_RIM: RGB = [0.66, 0.68, 0.84];
-const OWL_DARK_BASE: RGB = [0.22, 0.23, 0.33];
-const OWL_DARK_RIM: RGB = [0.5, 0.52, 0.68];
-const OWL_SILVER_BASE: RGB = [0.8, 0.83, 0.91];
-const OWL_SILVER_RIM: RGB = [0.99, 0.99, 1.0];
-const OWL_TALON_BASE: RGB = [0.68, 0.65, 0.56];
-const OWL_TALON_RIM: RGB = [0.92, 0.89, 0.78];
+const OWL_SLATE_BASE: RGB = [0.36, 0.37, 0.48];
+const OWL_SLATE_RIM: RGB = [0.58, 0.61, 0.78];
+const OWL_DARK_BASE: RGB = [0.21, 0.22, 0.33];
+const OWL_DARK_RIM: RGB = [0.44, 0.46, 0.63];
+const OWL_SILVER_BASE: RGB = [0.64, 0.67, 0.76];
+const OWL_SILVER_RIM: RGB = [0.85, 0.88, 0.95];
+const OWL_TALON_BASE: RGB = [0.58, 0.54, 0.44];
+const OWL_TALON_RIM: RGB = [0.8, 0.76, 0.64];
 
 function buildEclipseOwlGeos(): {
   owlStatic: THREE.BufferGeometry;
@@ -3061,9 +3522,9 @@ function buildEclipseOwlGeos(): {
     ),
   );
 
-  // Proud burnished-silver column collar bands & carved perch capital (`y = 1.56..1.76m`)
-  for (const ringY of [0.62, 1.14, 1.56] as const) {
-    const r = ringY < 0.8 ? 0.64 : ringY < 1.3 ? 0.55 : 0.64;
+  // Proud burnished-silver column collar bands framing the lunar glyph panel cleanly (`y = 0.62, 1.50`) without bisecting glyphs!
+  for (const ringY of [0.62, 1.5] as const) {
+    const r = ringY < 0.8 ? 0.64 : 0.62;
     const band = buildFacetedRingGeo(r, 0.028, 6, 8, OWL_SILVER_BASE, OWL_SILVER_RIM, {
       angleOffset: Math.PI / 8,
       metallicSpec: 0.52,
@@ -3158,40 +3619,45 @@ function buildEclipseOwlGeos(): {
     }
   }
 
-  // Multi-tiered carved twilight-slate owl torso (`y = 1.84..3.06m`)
+  // Multi-tiered carved twilight-slate owl torso (`y = 1.84..3.04m`)
+  const owlTorsoRings: readonly LoftRing[] = [
+    { y: 1.84, rx: 0.36, rz: 0.34, zOff: -0.02 },
+    { y: 2.1, rx: 0.48, rz: 0.44, zOff: 0.04, frontCrest: 0.05 },
+    { y: 2.46, rx: 0.54, rz: 0.46, zOff: 0.05, frontCrest: 0.06, sideFlare: 0.08 },
+    { y: 2.8, rx: 0.5, rz: 0.41, zOff: 0.03, frontCrest: 0.04 },
+    { y: 3.04, rx: 0.34, rz: 0.31, zOff: 0.02 },
+  ];
   staticParts.push(
-    buildSculptedLoft(
-      [
-        { y: 1.84, rx: 0.36, rz: 0.34, zOff: -0.02 },
-        { y: 2.1, rx: 0.48, rz: 0.44, zOff: 0.04, frontCrest: 0.06 },
-        { y: 2.46, rx: 0.54, rz: 0.47, zOff: 0.06, frontCrest: 0.08, sideFlare: 0.08 },
-        { y: 2.8, rx: 0.5, rz: 0.42, zOff: 0.04, frontCrest: 0.05 },
-        { y: 3.04, rx: 0.34, rz: 0.32, zOff: 0.02 },
-      ],
-      12,
-      OWL_SLATE_BASE,
-      OWL_SLATE_RIM,
-      { aoStrength: 0.26, metallicSpec: 0.24 },
-    ),
+    buildSculptedLoft(owlTorsoRings, 12, OWL_SLATE_BASE, OWL_SLATE_RIM, {
+      aoStrength: 0.26,
+      metallicSpec: 0.24,
+    }),
   );
 
-  // Layered scalloped chest plumage reliefs (3 overlapping arched tiers across the breast!)
-  const chestTiers: readonly { y: number; z: number; w: number; h: number; silver: boolean }[] = [
-    { y: 2.84, z: 0.39, w: 0.56, h: 0.24, silver: true },
-    { y: 2.6, z: 0.44, w: 0.62, h: 0.28, silver: false },
-    { y: 2.34, z: 0.42, w: 0.54, h: 0.28, silver: true },
+  // Layered scalloped chest plumage reliefs seated PROUDLY along the true torso front contour (`z = 0.48..0.58`, zero clipping!)
+  const chestTiers: readonly {
+    y: number;
+    z: number;
+    rx: number;
+    w: number;
+    h: number;
+    silver: boolean;
+  }[] = [
+    { y: 2.88, z: 0.465, rx: -0.06, w: 0.56, h: 0.23, silver: true },
+    { y: 2.64, z: 0.505, rx: -0.01, w: 0.62, h: 0.26, silver: false },
+    { y: 2.38, z: 0.485, rx: 0.07, w: 0.56, h: 0.26, silver: true },
   ];
   for (let c = 0; c < chestTiers.length; c++) {
     const ct = chestTiers[c];
     const base = ct.silver ? OWL_SILVER_BASE : OWL_DARK_BASE;
     const rim = ct.silver ? OWL_SILVER_RIM : OWL_DARK_RIM;
     const spec = ct.silver ? 0.5 : 0.24;
-    const plate = buildCurvedPlateGeo(ct.w, ct.h, 0.14, 0.036, base, rim, {
-      taperBot: 0.68,
-      flareOut: 0.1,
-      notchBot: 0.08,
+    const plate = buildCurvedPlateGeo(ct.w, ct.h, 0.12, 0.036, base, rim, {
+      taperBot: 0.72,
+      flareOut: 0.05,
+      notchBot: 0.07,
     });
-    transformGeo(plate, 0, ct.y, ct.z, 0.08, 0, 0);
+    transformGeo(plate, 0, ct.y, ct.z, ct.rx, 0, 0);
     staticParts.push(reBakeAfterTransform(plate, base, rim, { metallicSpec: spec }));
   }
 
@@ -3308,14 +3774,14 @@ function buildEclipseOwlGeos(): {
     staticParts.push(reBakeAfterTransform(tail, OWL_DARK_BASE, OWL_DARK_RIM, { metallicSpec: 0.24 }));
   }
 
-  // 3. Nocturnal Owl Head, Burnished-Silver Facial Disc, Hooked Beak, Ear Tufts & Luminous Eyes
+  // 3. Nocturnal Owl Head (slightly flattened facial plane so discs, eyes & beak sit 100% proud with zero slicing!)
   staticParts.push(
     buildSculptedLoft(
       [
-        { y: 2.96, rx: 0.32, rz: 0.3, zOff: 0.03 },
-        { y: 3.14, rx: 0.4, rz: 0.36, zOff: 0.04, frontCrest: 0.04 },
-        { y: 3.34, rx: 0.39, rz: 0.35, zOff: 0.03, frontCrest: 0.05 },
-        { y: 3.48, rx: 0.26, rz: 0.24, zOff: 0.0 },
+        { y: 2.96, rx: 0.32, rz: 0.28, zOff: 0.02 },
+        { y: 3.14, rx: 0.4, rz: 0.32, zOff: 0.02, frontCrest: 0.015 },
+        { y: 3.34, rx: 0.39, rz: 0.31, zOff: 0.01, frontCrest: 0.015 },
+        { y: 3.48, rx: 0.26, rz: 0.23, zOff: -0.01 },
       ],
       12,
       OWL_SLATE_BASE,
@@ -3324,43 +3790,63 @@ function buildEclipseOwlGeos(): {
     ),
   );
 
-  // Twin burnished-silver eye-disc brow rings + horned sweeping ear-tuft crests (`y = 3.36..3.68m`)
+  // Twin burnished-silver eye-disc brow rings, horned ear-tufts & flush-hugging brow trims (`y = 3.24..3.72m`)
   for (const side of [-1, 1] as const) {
-    // Facial disc silver brow ring
-    const discRing = buildFacetedRingGeo(0.145, 0.024, 6, 12, OWL_SILVER_BASE, OWL_SILVER_RIM, {
+    // Facial disc silver brow ring seated cleanly proud (`z = 0.39`) on the facial plane
+    const discRing = buildFacetedRingGeo(0.132, 0.022, 6, 12, OWL_SILVER_BASE, OWL_SILVER_RIM, {
+      yScale: 1.15,
       metallicSpec: 0.54,
     });
-    transformGeo(discRing, side * 0.155, 3.24, 0.35, Math.PI * 0.5, side * 0.22, 0);
+    transformGeo(discRing, side * 0.155, 3.24, 0.39, Math.PI * 0.5, side * 0.18, 0);
     staticParts.push(
       reBakeAfterTransform(discRing, OWL_SILVER_BASE, OWL_SILVER_RIM, { metallicSpec: 0.54 }),
     );
 
     // Sweeping horned ear-tuft crest in twilight slate
+    const earBaseX = side * 0.18;
+    const earBaseY = 3.34;
+    const earBaseZ = 0.19;
+    const earLen = 0.38;
+    const earBaseR = 0.088;
+    const earCurveX = side * 0.23;
+    const earCurveY = 0.04;
+    const earCurveZ = -0.1;
     const earTuft = buildCurvedHornGeo(
-      0.38,
-      0.088,
-      side * 0.24,
-      0.04,
-      -0.14,
+      earLen,
+      earBaseR,
+      earCurveX,
+      earCurveY,
+      earCurveZ,
       7,
       6,
       OWL_DARK_BASE,
       OWL_DARK_RIM,
     );
-    transformGeo(earTuft, side * 0.2, 3.36, 0.12);
+    transformGeo(earTuft, earBaseX, earBaseY, earBaseZ);
     staticParts.push(
       reBakeAfterTransform(earTuft, OWL_DARK_BASE, OWL_DARK_RIM, { metallicSpec: 0.28 }),
     );
 
-    // Burnished-silver brow plume trim sweeping up into the ear-tuft
+    // Burnished-silver brow plume trim hugging the EXACT front ridge curve of `earTuft` (zero floating antennae!)
+    const earFrontPt = (u: number): [number, number, number] => {
+      const u2 = u * u;
+      const rad = Math.max(0.005, earBaseR * Math.pow(1 - u, 1.25));
+      return [
+        earBaseX + earCurveX * Math.pow(u, 1.35),
+        earBaseY + u * earLen + earCurveY * u2,
+        earBaseZ + earCurveZ * Math.sin(u * Math.PI * 0.72) + earCurveZ * 0.35 * u2 + rad * 0.78,
+      ];
+    };
     const browTrim = buildCurvedTubeGeo(
       [
-        [side * 0.04, 3.24, 0.38],
-        [side * 0.18, 3.38, 0.32],
-        [side * 0.34, 3.55, 0.14],
-        [side * 0.44, 3.68, -0.02],
+        [side * 0.055, 3.33, 0.37],
+        [side * 0.145, 3.36, 0.32],
+        earFrontPt(0.18),
+        earFrontPt(0.48),
+        earFrontPt(0.78),
+        earFrontPt(0.98),
       ],
-      [0.022, 0.026, 0.024, 0.012],
+      [0.018, 0.022, 0.022, 0.02, 0.015, 0.009],
       6,
       OWL_SILVER_BASE,
       OWL_SILVER_RIM,
@@ -3370,53 +3856,51 @@ function buildEclipseOwlGeos(): {
       reBakeAfterTransform(browTrim, OWL_SILVER_BASE, OWL_SILVER_RIM, { metallicSpec: 0.54 }),
     );
 
-    // Large luminous violet-gold faceted owl eye (`<= 1.78` HDR)
+    // Large luminous violet-gold faceted owl eye seated cleanly proud (`z = 0.41`) inside silver disc
     const eyeMesh = buildFacetedCrystalGeo(
-      0.095,
-      0.095,
-      0.095,
-      0.068,
+      0.088,
+      0.088,
+      0.088,
+      0.055,
       8,
       [1.0, 0.92, 0.85],
       [1.0, 1.0, 1.0],
       { decodeSrgb: false },
     );
-    transformGeo(eyeMesh, side * 0.155, 3.24, 0.36, 0, side * 0.22, 0);
+    transformGeo(eyeMesh, side * 0.155, 3.24, 0.41, 0, side * 0.18, 0);
     eyeParts.push(eyeMesh);
   }
 
-  // Sculpted hooked burnished-silver raptor beak (`y = 3.08..3.25m, z = +0.36..+0.52`)
-  const beak = buildCurvedHornGeo(0.22, 0.072, 0, -0.1, 0.16, 6, 6, OWL_SILVER_BASE, OWL_SILVER_RIM);
-  transformGeo(beak, 0, 3.24, 0.37, 1.48, 0, 0);
+  // Sculpted hooked burnished-silver raptor beak seated cleanly proud (`z = 0.41..0.56`)
+  const beak = buildCurvedHornGeo(0.21, 0.068, 0, -0.095, 0.15, 6, 6, OWL_SILVER_BASE, OWL_SILVER_RIM);
+  transformGeo(beak, 0, 3.23, 0.41, 1.48, 0, 0);
   staticParts.push(
     reBakeAfterTransform(beak, OWL_SILVER_BASE, OWL_SILVER_RIM, { metallicSpec: 0.54 }),
   );
 
-  // 4. Slowly Rotating Bold Tapered Crescent-Moon Halo (~226 deg arc framing the owl's crown!)
-  // Thick beveled lunar belly arches over the top (+PI/2) tapering smoothly to crisp crescent horns
-  // at -23 deg and +203 deg, leaving a bold unmistakable open crescent mouth (`134 deg` gap)!
+  // 4. Slowly Rotating Bold Tapered Crescent-Moon Halo (~226 deg arc framing the owl's crown with generous Z separation!)
   const haloParts: THREE.BufferGeometry[] = [];
   const startA = -Math.PI * 0.13;
   const endA = Math.PI * 1.13;
   haloParts.push(
-    buildCrescentArcGeo(0.74, 0.135, 0.048, startA, endA, 34, OWL_SILVER_BASE, OWL_SILVER_RIM, {
+    buildCrescentArcGeo(0.72, 0.115, 0.042, startA, endA, 34, OWL_SILVER_BASE, OWL_SILVER_RIM, {
       metallicSpec: 0.56,
-      outerOffset: 0.03,
+      outerOffset: 0.022,
     }),
   );
   // 3 sculpted burnished-silver orbiting star-studs floating cleanly inside the open crescent mouth & flanking tips
   const starDefs: readonly { ang: number; rad: number; scale: number }[] = [
-    { ang: -Math.PI * 0.5, rad: 0.72, scale: 1.15 }, // Polar star floating in open crescent mouth
-    { ang: -Math.PI * 0.26, rad: 0.76, scale: 0.85 }, // Right crescent-horn companion star
-    { ang: Math.PI * 1.26, rad: 0.76, scale: 0.85 }, // Left crescent-horn companion star
+    { ang: -Math.PI * 0.5, rad: 0.7, scale: 1.1 }, // Polar star floating in open crescent mouth
+    { ang: -Math.PI * 0.26, rad: 0.74, scale: 0.82 }, // Right crescent-horn companion star
+    { ang: Math.PI * 1.26, rad: 0.74, scale: 0.82 }, // Left crescent-horn companion star
   ];
   for (let s = 0; s < starDefs.length; s++) {
     const sd = starDefs[s];
     const stud = buildFacetedCrystalGeo(
-      0.052 * sd.scale,
-      0.072 * sd.scale,
-      0.072 * sd.scale,
-      0.042 * sd.scale,
+      0.048 * sd.scale,
+      0.068 * sd.scale,
+      0.068 * sd.scale,
+      0.038 * sd.scale,
       6,
       OWL_SILVER_BASE,
       OWL_SILVER_RIM,
@@ -3435,13 +3919,18 @@ function buildEclipseOwlGeos(): {
       reBakeAfterTransform(stud, OWL_SILVER_BASE, OWL_SILVER_RIM, { metallicSpec: 0.56 }),
     );
   }
-  const owlMoonHalo = mergeSculptedGeos(haloParts);
+  const owlMoonHalo = enforceGuardianShadeCeiling(
+    mergeSculptedGeos(haloParts),
+    0.23,
+    'xy',
+    0.895,
+  );
 
   // Violet-silver glowing inner crescent inlay band hugging the inner concave edge of the moon belly
   const owlMoonHaloInlay = buildCrescentArcGeo(
-    0.66,
-    0.034,
-    0.052,
+    0.645,
+    0.03,
+    0.046,
     startA + 0.16,
     endA - 0.16,
     28,
@@ -3450,10 +3939,15 @@ function buildEclipseOwlGeos(): {
     { decodeSrgb: false, metallicSpec: 0.3 },
   );
 
-  const owlStatic = clampGeoMinY(mergeSculptedGeos(staticParts), 0);
+  const owlStatic = enforceGuardianShadeCeiling(
+    clampGeoMinY(mergeSculptedGeos(staticParts), 0),
+    0.23,
+    'y',
+    0.895,
+  );
   const owlEyes = mergeSculptedGeos(eyeParts);
   const owlColumnGlyphs = mergeSculptedGeos(glyphParts);
-  const owlHaloAura = buildPolarDiskGeo(0.4, 0.94, 6, 36, true);
+  const owlHaloAura = buildPolarDiskGeo(0.38, 0.88, 6, 36, true);
 
   return {
     owlStatic,
@@ -3761,7 +4255,7 @@ export class GuardianStatuesView {
     );
     const seraphOrbPivot = new THREE.Group();
     seraphOrbPivot.name = 'orbPivot';
-    seraphOrbPivot.position.set(0, 2.45, 0.42);
+    seraphOrbPivot.position.set(0, 2.5, 0.46);
     const seraphOrbMesh = new THREE.Mesh(g.seraphOrb, seraphOrbMat);
     seraphOrbMesh.name = 'seraphStarlightOrb';
     seraphOrbMesh.frustumCulled = false;
@@ -3873,7 +4367,7 @@ export class GuardianStatuesView {
     );
     const colossusRuneAuraMesh = new THREE.Mesh(g.colossusRuneAura, colossusRuneAuraMat);
     colossusRuneAuraMesh.name = 'colossusRuneAura';
-    colossusRuneAuraMesh.position.set(0, 0.04, 0);
+    colossusRuneAuraMesh.position.set(0, 0.018, 0);
     colossusRuneAuraMesh.renderOrder = 2;
     colossusRuneAuraMesh.frustumCulled = false;
     colossusRoot.add(colossusRuneAuraMesh);
@@ -3928,7 +4422,7 @@ export class GuardianStatuesView {
     );
     const owlMoonHaloPivot = new THREE.Group();
     owlMoonHaloPivot.name = 'moonHaloPivot';
-    owlMoonHaloPivot.position.set(0, 3.44, -0.22);
+    owlMoonHaloPivot.position.set(0, 3.36, -0.56);
     const owlHaloRingMesh = new THREE.Mesh(g.owlMoonHalo, this.sharedStaticMat);
     owlHaloRingMesh.name = 'owlMoonHaloRing';
     owlHaloRingMesh.frustumCulled = false;
@@ -4332,11 +4826,11 @@ export class GuardianStatuesView {
     if (slot.phaseA > 1e6) slot.phaseA -= 1e6;
     if (slot.phaseB > 1e6) slot.phaseB -= 1e6;
 
-    // Levitating azure starlight orb bobs gracefully between outstretched palms (`y = 2.45, z = +0.42`)
-    const bobAmp = lerp(0.032, 0.068, res);
+    // Levitating azure starlight orb bobs gracefully between outstretched palms (`y = 2.50, z = +0.46`)
+    const bobAmp = lerp(0.028, 0.052, res);
     const bob = Math.sin(slot.phaseB * 1.4 + basePhase) * bobAmp;
-    slot.seraphOrbPivot.position.set(0, 2.45 + bob, 0.42);
-    const orbScale = lerp(0.95, 1.08, res) + Math.sin(time * 2.6 + basePhase) * 0.025;
+    slot.seraphOrbPivot.position.set(0, 2.5 + bob, 0.46);
+    const orbScale = lerp(0.95, 1.04, res) + Math.sin(time * 2.6 + basePhase) * 0.02;
     slot.seraphOrbPivot.scale.set(orbScale, orbScale, orbScale);
 
     // Tilted antique-gold micro-halo orbits cleanly around the azure orb
