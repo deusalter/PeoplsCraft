@@ -166,7 +166,7 @@ test('snapshot at its bounds: the largest ids and counts, negative coordinates, 
   same(g, s);
   assert.equal(g.players.length, 255); assert.equal(g.players[0].slot, 250); assert.equal(g.players[0].flags, 0x7fff); assert.equal(g.players[1].y, -64);
   assert.equal(g.mobs[0].id, 65535); assert.equal(g.mobs[0].x, ox - 1024); assert.equal(g.mobs[0].z, oz - 1024); assert.equal(g.mobs[0].y, -64);
-  assert.equal(g.mobs[0].boss!.hp, 0xffffffff); assert.equal(g.mobs[0].boss!.age, 25.5); assert.equal(g.mobs[0].boss!.kind, 10);
+  assert.equal(g.mobs[0].boss!.hp, 0xffffffff); assert.equal(g.mobs[0].boss!.age, 25.5); assert.equal(g.mobs[0].boss!.kind, BOSS_KINDS.length - 1);
   assert.equal(g.mobs[1].id, 1); assert.equal(g.mobs[1].x, ox + 1023.96875); assert.equal(g.mobs[1].y, 1983.96875);
   assert.equal(g.tick, 0xffffffff); assert.equal(g.ackMove, 0xffff); assert.equal(g.tp, 255); assert.equal(g.hp, 6553.5);
   // nothing in it at all

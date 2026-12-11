@@ -70,6 +70,7 @@ export const projHarm = (key: string): HarmKind => PROJ_HARM[key] ?? 'edge';
 /** Boss attack primitives: their own kind, or null where the projectile's kind is used. Contact is the creature row's. */
 export const ATTACK_HARM: Record<string, HarmKind | null> = {
   charge: 'weight', slam: 'weight', burrow: 'weight', rise: 'weight', beam: 'loose', volley: null, spiral: null, rain: null, ring: null, summon: null, teleport: null,
+  vortex: 'weight', lanceWall: null, crossGrid: 'loose', gravityWell: 'loose', voidRifts: 'edge', judgementPillars: 'fire', solarOrbital: 'fire',
 };
 
 /** The nine items whose carrier is in the drawing state (2.3). */

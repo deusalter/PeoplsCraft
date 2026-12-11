@@ -121,7 +121,7 @@ export const PS_PLAYER = 1;
 export const FRESH_SECONDS = 0.25, HURT_SECONDS = 0.22;
 
 /** Attack kinds of the boss extension, by number. '' is no attack yet. */
-export const BOSS_KINDS = ['', 'charge', 'slam', 'volley', 'spiral', 'rain', 'ring', 'summon', 'teleport', 'beam', 'burrow'] as const;
+export const BOSS_KINDS = ['', 'charge', 'slam', 'volley', 'spiral', 'rain', 'ring', 'summon', 'teleport', 'beam', 'burrow', 'vortex', 'lanceWall', 'crossGrid', 'gravityWell', 'voidRifts', 'judgementPillars', 'solarOrbital'] as const;
 /** Set in the kind byte while an attack is running. */
 export const BOSS_RUNNING = 0x80;
 export const bossKind = (kind: string): number => Math.max(0, (BOSS_KINDS as readonly string[]).indexOf(kind));
