@@ -28,11 +28,16 @@ export class MobView {
   popen = 0; drop = 0;
   /** Eased world light (sky, block; ls < 0 = not sampled yet) and the drawn yaw now and one tick ago. */
   ls = -1; lb = 0; ry = 0; pry = 0;
+  /** Highest boss phase whose outer armor plates have been shattered off this view (0 = intact, 1 = Phase 2, 2 = Phase 3). */
+  shatteredPhase = 0;
+  /** Per-boss frame-delta accumulator for throttling windup inward suction sparks. */
+  suctionAcc = 0;
 }
 
 export interface MobHost { world: World; particles: Particles; audio: GameAudio; player: { x: number; y: number; z: number; shake(a: number): void }; gfx: { dayAmt: number }; paused: boolean; time: number }
 
 const mBase = new THREE.Matrix4(), mPart = new THREE.Matrix4(), mRot = new THREE.Matrix4(), mTmp = new THREE.Matrix4(), mBox = new THREE.Matrix4(), eul = new THREE.Euler(), eulB = new THREE.Euler(0, 0, 0, 'YXZ'), vS = new THREE.Vector3();
+const vPos = new THREE.Vector3(), vScale = new THREE.Vector3(), qTmp = new THREE.Quaternion(), qStep = new THREE.Quaternion();
 /** Boss body language per attack kind: [0] armA rx, [1] armB rx, [2] arm spread, [3] elbow bend, [4] arm rx added at the strike,
  *  waist lean [5] in the wind-up, [6] at the strike and [7] while a charge is under way, [8] head and [9] neck rx while the pose is held,
  *  [10] kinetic torso twist ry (coils opposite on wind-up, whips through on strike), [11] vertical anticipation crouch (<0) or rise (>0). */
@@ -215,23 +220,229 @@ function atkCurve(rem: number): number {
   return 1.22 * (1 - easeOutBack((t - 0.44) / 0.56, 0.95));
 }
 // pose of the creature being drawn, set once by draw() and read by boxes() for every box list of that creature
-let cAmp = 0, cMv = 0, cAtk = 0, cPose = 0, cLook = 0, cWind = 0, cStrike = 0, cStrikeP = 0, cRage = 0, cAim = 0, cJaw = 0, cOpen = 0, cSpin = 0, cGal = 0, cFlinch = 0, cFlinchX = 0, cFlinchZ = 0, cTurn = 0, cFq = 16, cFa = 0.75, cBob = 0, cSky = 1, cBlk = 0, cFlash = 0, cEmul = 1, cGlow = 0, cPhz = 0;
+let cAmp = 0, cMv = 0, cAtk = 0, cPose = 0, cLook = 0, cWind = 0, cRawWind = 0, cStrike = 0, cStrikeP = 0, cRage = 0, cAim = 0, cJaw = 0, cOpen = 0, cSpin = 0, cGal = 0, cFlinch = 0, cFlinchX = 0, cFlinchZ = 0, cTurn = 0, cFq = 16, cFa = 0.75, cBob = 0, cSky = 1, cBlk = 0, cFlash = 0, cEmul = 1, cGlow = 0, cPhz = 0;
 let cKey = '', cKind = '', cRaptor = false, cSeraphic = false, cFocus = 0, cRear = 0, cRearStrike = 0, cTwist = 0, cCrouch = 0, cWingSpread = 0;
+let cLiveBoss = false, cPrevShatter = 0, cNewShatter = 0, cCoreX = 0, cCoreY = 0, cCoreZ = 0, cSuctionCol0 = 0xffd27a, cSuctionCol1 = 0xffffff;
 let cP: readonly number[] = POSE0;
 /** World matrix of every box's joint in the model being drawn, so `par` children can ride on it. */
 const joints: THREE.Matrix4[] = [];
 for (let i = 0; i < MAX_PARTS + 1; i++) joints.push(new THREE.Matrix4());
+/** Pre-allocated live striking-limb world anchor buffer (up to 4 tips per boss frame) for windup suction sparks. */
+const MAX_LIMB_ANCHORS = 4;
+const limbAnchors = new Float32Array(MAX_LIMB_ANCHORS * 3);
+let limbAnchorCount = 0;
+/** Telegraph shader pulse part masks. */
+const TELE_CRYSTAL = 1, TELE_EMBER = 2, TELE_RUNE = 4, TELE_LIMB = 8, TELE_TIP = 16;
+const CORE_ANAT = new Set([
+  'head', 'body', 'neck', 'neck2', 'breath',
+  'legA', 'legB', 'shinA', 'shinB', 'footA', 'footB',
+  'armA', 'armB', 'foreA', 'foreB',
+  'wingA', 'wingB', 'wingA2', 'wingB2', 'wingA3', 'wingB3',
+  'jawA', 'jawB', 'mandA', 'mandB', 'crawlerA', 'crawlerB',
+]);
+const STRIKE_LIMB_A = new Set([
+  'armA', 'armB', 'foreA', 'foreB',
+  'wingA', 'wingB', 'wingA2', 'wingB2', 'wingA3', 'wingB3',
+  'head', 'jawA', 'jawB', 'mandA', 'mandB', 'claw', 'tendril', 'tendril2',
+]);
+const WEAPON_NAME_RE = /weapon|blade|sword|scythe|spear|lance|staff|mace|axe|fore|arm|hand|claw|wing|jaw|mand|head/i;
+interface BossPartMeta {
+  /** 0 = never shatters, 1 = shatters at Phase 2 (phase >= 1), 2 = shatters at Phase 3 (phase >= 2). */
+  shatterPhase: Uint8Array;
+  /** Bitmask of TELE_* categories for sequential windup glow pulses. */
+  teleMask: Uint8Array;
+  /** Normalized 0..1 wave distance from core (0) to outer limb/facet tip (1). */
+  wavePos: Float32Array;
+  /** Up to 4 prime non-shattering striking-limb tip indices used to anchor suction sparks. */
+  suctionIdx: Int16Array;
+}
+const BOSS_META = new WeakMap<Part[], BossPartMeta>();
+/** Precompute deterministic outer armor shatter plates, telegraph masks, wave progression, and suction anchors once per boss model. */
+function bossMetaOf(parts: Part[]): BossPartMeta {
+  const cached = BOSS_META.get(parts);
+  if (cached) return cached;
+  const n = parts.length, rig = rigOf(parts);
+  const shatterPhase = new Uint8Array(n), teleMask = new Uint8Array(n), wavePos = new Float32Array(n);
+  const hasChild = new Uint8Array(n), headAnc = new Uint8Array(n), limbAnc = new Uint8Array(n), depth = new Uint8Array(n);
+  const wx = new Float32Array(n), wy = new Float32Array(n), wz = new Float32Array(n);
+  if (rig) for (let i = 0; i < n; i++) if (rig[i] >= 0) hasChild[rig[i]] = 1;
+  let sumY = 0, minY = 1e9, maxY = -1e9;
+  for (let i = 0; i < n; i++) {
+    const p = parts[i], par = rig ? rig[i] : -1;
+    const px = (par >= 0 ? wx[par] : 0) + p.p[0];
+    const py = (par >= 0 ? wy[par] : 0) + p.p[1];
+    const pz = (par >= 0 ? wz[par] : 0) + p.p[2];
+    wx[i] = px; wy[i] = py; wz[i] = pz;
+    depth[i] = par >= 0 ? Math.min(12, depth[par] + 1) : 0;
+    if (p.a === 'head' || p.n === 'head' || (par >= 0 && headAnc[par])) headAnc[i] = 1;
+    const isLimb = (p.a !== undefined && STRIKE_LIMB_A.has(p.a))
+      || (p.n !== undefined && WEAPON_NAME_RE.test(p.n))
+      || (p.par !== undefined && WEAPON_NAME_RE.test(p.par))
+      || (par >= 0 && limbAnc[par] !== 0);
+    if (isLimb) limbAnc[i] = 1;
+    const cy = py + (p.o ? p.o[1] : 0);
+    sumY += cy;
+    if (cy < minY) minY = cy;
+    if (cy > maxY) maxY = cy;
+  }
+  const coreY = n > 0 ? sumY / n : 0, spanY = Math.max(1, maxY - minY);
+  const rawWave = new Float32Array(n);
+  let minW = 1e9, maxW = -1e9;
+  for (let i = 0; i < n; i++) {
+    const p = parts[i];
+    const cx = wx[i] + (p.o ? p.o[0] : 0), cy = wy[i] + (p.o ? p.o[1] : 0), cz = wz[i] + (p.o ? p.o[2] : 0);
+    const rw = Math.hypot(cx, (cy - coreY) * 0.85, cz) + depth[i] * 0.48;
+    rawWave[i] = rw;
+    if (rw < minW) minW = rw;
+    if (rw > maxW) maxW = rw;
+    let mask = 0;
+    const t = p.t ?? 0;
+    if (t === 8) mask |= TELE_CRYSTAL;
+    if (t === 9) mask |= TELE_EMBER;
+    if (t === 10 || t === 4) mask |= TELE_RUNE;
+    if (limbAnc[i]) mask |= TELE_LIMB;
+    teleMask[i] = mask;
+  }
+  const invW = 1 / Math.max(0.001, maxW - minW);
+  for (let i = 0; i < n; i++) {
+    const wp = Math.max(0, Math.min(1, (rawWave[i] - minW) * invW));
+    wavePos[i] = wp;
+    if ((teleMask[i] & TELE_LIMB) && wp >= 0.62) teleMask[i] |= TELE_TIP;
+  }
+  // deterministic outer decorative armor/shell plate selection (7 for Phase 2 + 7 for Phase 3; skips core/head/eyes/parent joints)
+  const cands: { i: number; sc: number; cx: number; cy: number; cz: number }[] = [];
+  for (let i = 0; i < n; i++) {
+    const p = parts[i];
+    if (hasChild[i] || p.n || p.ph || headAnc[i]) continue;
+    if (p.a && CORE_ANAT.has(p.a)) continue;
+    const cx = wx[i] + (p.o ? p.o[0] : 0), cy = wy[i] + (p.o ? p.o[1] : 0), cz = wz[i] + (p.o ? p.o[2] : 0);
+    const vol = p.s[0] * p.s[1] * p.s[2], maxD = Math.max(p.s[0], p.s[1], p.s[2]), rXZ = Math.hypot(cx, cz);
+    if (vol < 0.015 || maxD < 0.16) continue;
+    if (rXZ < 0.14 && vol > 1.2) continue;
+    const t = p.t ?? 0, e = p.e ?? 0;
+    let sc = Math.min(2.6, rXZ * 0.9) + Math.min(1.6, Math.cbrt(vol) * 1.1);
+    if (t === 6 || t === 12 || t === 3 || t === 5) sc += 2.4;
+    else if (t === 8 || t === 9 || t === 10 || t === 7 || t === 2) sc += 1.7;
+    else if (t === 11) sc += 0.7;
+    if (e <= 0.15) sc += 1.4;
+    else if (e <= 0.5) sc += 0.5;
+    else sc -= 0.6;
+    if (Math.abs(cy - coreY) < spanY * 0.45) sc += 0.35;
+    if (vol > 4.0) sc -= 1.2;
+    cands.push({ i, sc, cx, cy, cz });
+  }
+  cands.sort((a, b) => b.sc - a.sc || a.i - b.i);
+  const poolLen = Math.min(cands.length, 48);
+  const picked: typeof cands = [];
+  const used = new Uint8Array(poolLen);
+  const want = Math.min(14, poolLen);
+  while (picked.length < want) {
+    let best = -1, bestV = -1e9;
+    for (let k = 0; k < poolLen; k++) {
+      if (used[k]) continue;
+      const c = cands[k];
+      let minD = 99;
+      for (let j = 0; j < picked.length; j++) {
+        const q = picked[j];
+        const d = Math.hypot(c.cx - q.cx, (c.cy - q.cy) * 0.8, c.cz - q.cz);
+        if (d < minD) minD = d;
+      }
+      const v = c.sc + (picked.length ? Math.min(2.2, minD * 0.9) : 0);
+      if (v > bestV) { bestV = v; best = k; }
+    }
+    if (best < 0) break;
+    used[best] = 1;
+    picked.push(cands[best]);
+  }
+  const p1Count = Math.min(7, Math.ceil(picked.length / 2));
+  for (let k = 0; k < picked.length; k++) shatterPhase[picked[k].i] = k < p1Count ? 1 : 2;
+  // pick up to 4 non-shattering distal striking-limb/crystal/ember anchors for live suction spark targets
+  const sCands: { i: number; sc: number; cx: number; cy: number; cz: number }[] = [];
+  for (let i = 0; i < n; i++) {
+    if (shatterPhase[i] > 0 || parts[i].ph) continue;
+    const tm = teleMask[i];
+    if ((tm & (TELE_LIMB | TELE_CRYSTAL | TELE_EMBER)) === 0) continue;
+    const p = parts[i];
+    const cx = wx[i] + (p.o ? p.o[0] : 0), cy = wy[i] + (p.o ? p.o[1] : 0), cz = wz[i] + (p.o ? p.o[2] : 0);
+    const sc = wavePos[i] * 2.2 + ((tm & TELE_LIMB) ? 1.4 : 0) + ((tm & TELE_TIP) ? 0.8 : 0) + ((p.e ?? 0) > 0 ? 0.35 : 0);
+    sCands.push({ i, sc, cx, cy, cz });
+  }
+  sCands.sort((a, b) => b.sc - a.sc || a.i - b.i);
+  const sPool = Math.min(sCands.length, 24);
+  const sUsed = new Uint8Array(sPool);
+  const sPick: typeof sCands = [];
+  while (sPick.length < MAX_LIMB_ANCHORS && sPick.length < sPool) {
+    let best = -1, bestV = -1e9;
+    for (let k = 0; k < sPool; k++) {
+      if (sUsed[k]) continue;
+      const c = sCands[k];
+      let minD = 99;
+      for (let j = 0; j < sPick.length; j++) {
+        const q = sPick[j];
+        const d = Math.hypot(c.cx - q.cx, c.cy - q.cy, c.cz - q.cz);
+        if (d < minD) minD = d;
+      }
+      const v = c.sc + (sPick.length ? Math.min(1.8, minD * 0.7) : 0);
+      if (v > bestV) { bestV = v; best = k; }
+    }
+    if (best < 0) break;
+    sUsed[best] = 1;
+    sPick.push(sCands[best]);
+  }
+  const suctionIdx = new Int16Array(sPick.length);
+  for (let k = 0; k < sPick.length; k++) suctionIdx[k] = sPick[k].i;
+  const meta: BossPartMeta = { shatterPhase, teleMask, wavePos, suctionIdx };
+  BOSS_META.set(parts, meta);
+  return meta;
+}
+/** Pre-allocated destructible boss armor debris pool (zero per-frame allocations). */
+const MAX_SHARDS = 64;
+const SHARD_LIFE = 3.6;
+interface ArmorShard {
+  active: boolean;
+  x: number; y: number; z: number;
+  vx: number; vy: number; vz: number;
+  qx: number; qy: number; qz: number; qw: number;
+  avx: number; avy: number; avz: number;
+  sx: number; sy: number; sz: number;
+  rsx: number; rsy: number; rsz: number;
+  c: number; pat: number; e: number; sky: number; blk: number; sparkCol: number;
+  age: number; maxAge: number; bounces: number; sparkAcc: number;
+}
+function newArmorShard(): ArmorShard {
+  return {
+    active: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0,
+    qx: 0, qy: 0, qz: 0, qw: 1, avx: 0, avy: 0, avz: 0,
+    sx: 1, sy: 1, sz: 1, rsx: 1, rsy: 1, rsz: 1,
+    c: 0xffffff, pat: 0, e: 0, sky: 1, blk: 0, sparkCol: 0xffd27a,
+    age: 0, maxAge: SHARD_LIFE, bounces: 0, sparkAcc: 0,
+  };
+}
 /** Dying creatures stay visible for a moment in a small pool of frozen copies. */
 const CORPSES = 12;
 
 export class MobRender {
   private corpses: MobView[] = []; private corpseT = new Float32Array(CORPSES); private corpseDur = new Float32Array(CORPSES); private corpseTime = new Float32Array(CORPSES);
+  private shards: ArmorShard[] = [];
   /** Pixelated contact shadows under creatures, drawn after the terrain. */
   readonly shadows = new ShadowBatch();
 
-  constructor(private g: MobHost) { for (let i = 0; i < CORPSES; i++) this.corpses.push(new MobView()); }
+  constructor(private g: MobHost) {
+    for (let i = 0; i < CORPSES; i++) this.corpses.push(new MobView());
+    for (let i = 0; i < MAX_SHARDS; i++) this.shards.push(newArmorShard());
+  }
 
-  clearCorpses(): void { this.corpseT.fill(0); this.corpseDur.fill(0); this.spinAcc.clear(); this.lastTime = 0; }
+  /** Number of currently active spinning boss armor debris shards in the pool. */
+  get activeShards(): number {
+    let n = 0;
+    for (let i = 0; i < MAX_SHARDS; i++) if (this.shards[i].active) n++;
+    return n;
+  }
+
+  clearCorpses(): void {
+    this.corpseT.fill(0); this.corpseDur.fill(0); this.spinAcc.clear(); this.lastTime = -1;
+    for (let i = 0; i < MAX_SHARDS; i++) this.shards[i].active = false;
+  }
 
   /** Leave a frozen copy of `m` (already inactive) to play its death: topple or fall for creatures, shudder and shatter for bosses. */
   corpse(m: MobView): void {
@@ -309,9 +520,9 @@ export class MobRender {
   // ---- rendering ----
   private fxClock = 0; private emitFx = false;
   /** Smoothly integrated per-boss visual angular acceleration for seals & orbital rings (purely visual). */
-  private spinAcc = new Map<number, number>(); private lastTime = 0; private frameDt = 0;
+  private spinAcc = new Map<number, number>(); private lastTime = -1; private frameDt = 0;
   render(batch: BoxBatch, list: readonly MobView[], alpha: number, time: number, hiddenIds?: ReadonlySet<number>): void {
-    this.frameDt = !this.g.paused && this.lastTime > 0 && time > this.lastTime ? Math.min(0.05, time - this.lastTime) : 0;
+    this.frameDt = !this.g.paused && this.lastTime >= 0 && time > this.lastTime ? Math.min(0.05, time - this.lastTime) : 0;
     this.lastTime = time;
     if (this.spinAcc.size > 16) this.spinAcc.clear();
     this.emitFx = !this.g.paused && (time - this.fxClock >= 0.055 || time < this.fxClock);
@@ -319,6 +530,7 @@ export class MobRender {
     this.shadows.begin();
     for (const m of list) if (m.active && (!hiddenIds || !hiddenIds.has(m.id))) this.draw(batch, m, alpha, time, -1);
     for (let i = 0; i < CORPSES; i++) if (this.corpseT[i] < this.corpseDur[i]) this.draw(batch, this.corpses[i], alpha, this.corpseTime[i], i);
+    this.stepAndRenderShards(batch, this.frameDt);
     this.shadows.end();
   }
   // explosion of a shattering boss, read by put(): progress (0 = intact) and the centre the pieces fly from
@@ -533,7 +745,21 @@ export class MobRender {
     if (b) {
       const rawPose = b.ppose + (b.pose - b.ppose) * al;
       cPose = rawPose * rawPose * (3 - 2 * rawPose);
-      cWind = windC; cStrike = strikeC; cStrikeP = strikeP; cRage = b.rage; cAim = b.paim + (b.aim - b.paim) * al; cPhz = Math.max(0, b.phase);
+      cWind = windC; cRawWind = Math.max(0, Math.min(1, bWind)); cStrike = strikeC; cStrikeP = strikeP; cRage = b.rage; cAim = b.paim + (b.aim - b.paim) * al; cPhz = Math.max(0, b.phase);
+      cLiveBoss = ci < 0;
+      const fx = BOSS_FX[d.key];
+      cSuctionCol0 = fx ? fx[0] : 0xffd27a;
+      cSuctionCol1 = fx ? fx[1] : 0xffffff;
+      cCoreX = x; cCoreY = y + (spec?.cast ?? m.h * 0.55) * s; cCoreZ = z;
+      const targetPhase = Math.min(2, cPhz);
+      if (ci < 0) {
+        if (targetPhase < m.shatteredPhase) m.shatteredPhase = targetPhase;
+        cPrevShatter = m.shatteredPhase;
+        cNewShatter = targetPhase;
+      } else {
+        cPrevShatter = m.shatteredPhase;
+        cNewShatter = m.shatteredPhase;
+      }
       // integrate smooth visual angular acceleration for seals & orbital rings during windup/strike/rage
       let acc = this.spinAcc.get(m.id) ?? 0;
       if (ci < 0 && this.frameDt > 0) {
@@ -551,11 +777,10 @@ export class MobRender {
       // the whole body flares as an attack gathers, surges brightly right before release, and pulses hotter in later phases
       const surgeEm = windSurge > 0 ? (windSurge / 0.22) * (windSurge / 0.22) * 1.45 : 0;
       emul *= 1 + bWind * 1.2 + surgeEm + bStrike * (d.key === 'b_sovereign' || d.key === 'b_arbiter' ? 0.95 : 0.55) + cRear * 0.35 + b.rage * (0.42 + 0.1 * Math.sin(time * 5 + m.id));
-      // throttled boss aura, charge trails & telegraph particles (capped at ~18 Hz)
+      // throttled boss aura, charge trails & strike ring particles (capped at ~18 Hz; windup suction sparks run post-boxes on live limb tips)
       if (this.emitFx && ci < 0) {
-        const fx = BOSS_FX[d.key];
         if (fx) {
-          const cy = y + (spec?.cast ?? m.h * 0.55) * s, rad = Math.max(1.3, m.hw * 1.55 * s);
+          const cy = cCoreY, rad = Math.max(1.3, m.hw * 1.55 * s);
           const charging = b.kind === 'charge' && cOpen > 0.45;
           if (charging) {
             const vdx = m.x - m.px, vdy = m.y - m.py, vdz = m.z - m.pz, vl = Math.hypot(vdx, vdy, vdz);
@@ -571,30 +796,21 @@ export class MobRender {
             const dsp = 2.4 + Math.random() * 2.0;
             g.particles.spawn(x - dx * m.hw * 0.55 * s + rx * dLat, y + (walk ? 0.18 : m.h * 0.22 * s) + Math.random() * 0.35, z - dz * m.hw * 0.55 * s + rz * dLat, -dx * dsp + (Math.random() - 0.5) * 1.2, (walk ? 1.5 : -dy * 1.5) + Math.random() * 1.1, -dz * dsp + (Math.random() - 0.5) * 1.2, 0.42, 0.14, Math.random() < 0.55 ? fx[0] : 0xfff4d6, 0.85, walk ? 5.5 : fx[2] * 0.35);
           }
-          if (bWind > 0.35) {
-            const cnt = bWind > 0.72 ? 2 : 1, baseAng = time * 7.2 + m.id;
-            for (let i = 0; i < cnt; i++) {
-              const ang = baseAng + i * 3.1416 + (Math.random() - 0.5) * 0.55, r = rad * (1.05 + (1 - bWind) * 0.65 + Math.random() * 0.3);
-              const dy = (Math.random() - 0.5) * m.h * 0.65 * s;
-              const ox = Math.cos(ang) * r, oz = Math.sin(ang) * r;
-              const px = x + ox, py = cy + dy, pz = z + oz;
-              const pull = 1.9 + bWind * 0.9, swirl = 1.65;
-              g.particles.spawn(px, py, pz, -ox * pull - oz * swirl, (cy - py) * 1.5 + fx[3] * 0.35, -oz * pull + ox * swirl, 0.42, 0.14 + bWind * 0.07, i ? fx[1] : fx[0], 1, fx[2] * 0.2);
-            }
-          } else if (bStrike > 0.72) {
+          if (bStrike > 0.72) {
             const baseAng = time * 12 + m.id, sp = 5.4 + bStrike * 3.0, ringR = Math.max(0.65, m.hw * 0.65 * s);
             for (let i = 0; i < 4; i++) {
               const ang = baseAng + i * 1.5708, ca = Math.cos(ang), sa = Math.sin(ang);
               g.particles.spawn(x + ca * ringR, cy, z + sa * ringR, ca * sp, (i % 2 ? 0.55 : -0.15) + fx[3] * 0.55, sa * sp, 0.44, 0.19 + bStrike * 0.06, i % 2 ? fx[1] : fx[0], 1, fx[2] * 0.35);
             }
-          } else if (!charging && b.rage > 0.35 && Math.random() < 0.38) {
+          } else if (!charging && bWind <= 0.04 && b.rage > 0.35 && Math.random() < 0.38) {
             const ang = Math.random() * 6.2832, r = rad * (0.45 + Math.random() * 0.65);
             g.particles.spawn(x + Math.cos(ang) * r, y + Math.random() * m.h * 0.8 * s, z + Math.sin(ang) * r, -Math.sin(ang) * 0.7, fx[3] * 1.05, Math.cos(ang) * 0.7, 0.72, 0.13, Math.random() < 0.55 ? fx[0] : fx[1], 0.9, fx[2] * 0.28);
           }
         }
       }
     } else {
-      cPose = 0; cWind = 0; cStrike = 0; cStrikeP = 0; cRage = 0; cAim = 0; cFocus = 0; cSpin = time * 2.2; cPhz = 0; cP = POSE0; cJaw = cOpen;
+      cPose = 0; cWind = 0; cRawWind = 0; cStrike = 0; cStrikeP = 0; cRage = 0; cAim = 0; cFocus = 0; cSpin = time * 2.2; cPhz = 0; cP = POSE0; cJaw = cOpen;
+      cLiveBoss = false; cPrevShatter = 0; cNewShatter = 0;
       // walkers dip a little with every step
       cBob = d.ai === 'minion' || d.ai === 'flyer' || d.ai === 'fish' || d.ai === 'hopper' ? 0 : -Math.abs(Math.sin(m.anim)) * amp * 0.07 * Math.min(1, m.h);
     }
@@ -614,7 +830,30 @@ export class MobRender {
         }
       }
     }
+    limbAnchorCount = 0;
     this.boxes(batch, m, parts, time, 0, 0);
+    if (b && ci < 0) {
+      if (cNewShatter > cPrevShatter) {
+        if (!g.paused) {
+          g.audio.play('slam', 0.8, 1.25, [x, y, z]);
+          g.player.shake(0.18);
+        }
+        m.shatteredPhase = cNewShatter;
+      }
+      // frame-delta-throttled inward suction sparks converging toward the boss's core & live striking limbs during windup
+      if (cRawWind > 0.04) {
+        if (!g.paused && this.frameDt > 0) {
+          m.suctionAcc += this.frameDt;
+          const interval = 0.068 - cRawWind * 0.036;
+          if (m.suctionAcc >= interval) {
+            m.suctionAcc = Math.min(interval, m.suctionAcc - interval);
+            this.emitWindupSuction(m, cRawWind, time, s);
+          }
+        }
+      } else {
+        m.suctionAcc = 0;
+      }
+    }
     const sg = b ? b.segs : null, pg = b ? b.psegs : null, sp = spec ? spec.seg : undefined;
     if (sg && pg && sp) {
       // body segments: each is the `seg` box list, tapering, turned toward the link ahead of it, with serpentine slither undulation
@@ -646,6 +885,9 @@ export class MobRender {
    *  ripple), `i0` numbers the boxes for the shatter. */
   private boxes(batch: BoxBatch, m: MobView, parts: Part[], time: number, apAdd: number, i0: number): void {
     const rig = rigOf(parts), b = m.boss, id = m.id, amp = cAmp, P = cP, open = cOpen;
+    const isMainBoss = !!(b && i0 === 0);
+    const meta = b ? bossMetaOf(parts) : null;
+    const suct = isMainBoss && cLiveBoss && cRawWind > 0.04 && meta ? meta.suctionIdx : null;
     // non-linear boss pose drive: coils through curved wind-up, snaps with overshoot on strike, locks on charge
     const poseK = cPose * (0.34 + 0.66 * Math.min(1.06, Math.max(cWind, cStrikeP, open)));
     // grounded knee-flex coil during anticipation windup, melee pullback, or hit stagger
@@ -1080,12 +1322,198 @@ export class MobRender {
       J.multiplyMatrices(par >= 0 ? joints[par] : mBase, mPart);
       // a phase-gated box is skipped, but its joint above still carries any children
       if (part.ph && b && (cPhz < part.ph[0] || cPhz > part.ph[1])) continue;
+      // destructible boss armor: skip already-shattered outer plates (safe: never have children)
+      const sp = isMainBoss && meta ? meta.shatterPhase[i] : 0;
+      if (sp > 0 && sp <= cPrevShatter) continue;
       const r = part.r, sz = part.s, o = part.o;
       if (r) { eul.set(r[0], r[1], r[2]); mTmp.makeRotationFromEuler(eul); } else mTmp.identity();
       mTmp.scale(vS.set(sz[0] * ps, sz[1] * sy * ps, sz[2] * ps));
       if (o) mTmp.setPosition(o[0] * os, o[1] * os, o[2] * os);
       mBox.multiplyMatrices(J, mTmp);
-      this.put(batch, i0 + i, part.c, cSky, cBlk, cFlash, (part.e ?? 0) * pe * cEmul + cGlow, part.t ?? 0, sz[0], sz[1], sz[2]);
+      // phase break just happened: launch this exact outer plate from its live world transform into the debris pool and hide it
+      if (sp > 0 && sp <= cNewShatter) {
+        if (cLiveBoss && !this.g.paused) this.spawnShard(mBox, part, sz[0], sz[1], sz[2], cSky, cBlk, i);
+        continue;
+      }
+      // capture live world-space striking-limb tips for converging windup suction sparks
+      if (suct && limbAnchorCount < MAX_LIMB_ANCHORS) {
+        for (let s = 0; s < suct.length; s++) {
+          if (suct[s] === i) {
+            const el = mBox.elements, ao = limbAnchorCount * 3;
+            limbAnchors[ao] = el[12]; limbAnchors[ao + 1] = el[13]; limbAnchors[ao + 2] = el[14];
+            limbAnchorCount++;
+            break;
+          }
+        }
+      }
+      let em = (part.e ?? 0) * pe * cEmul + cGlow;
+      // sequential telegraph shader pulse while winding up: traveling energy wave surges core -> crystal/ember/striking limb tip
+      if (cLiveBoss && cRawWind > 0.001 && meta) {
+        const tm = meta.teleMask[i];
+        if (tm !== 0) {
+          const w = cRawWind;
+          const wp = i0 === 0 ? meta.wavePos[i] : Math.min(1, meta.wavePos[i] * 0.45 + (apAdd / 8.5) * 0.55);
+          const front = w * 1.12;
+          const bandRaw = Math.max(0, 1 - Math.abs(wp - front) * 2.9);
+          const band = bandRaw * bandRaw;
+          const ripRaw = Math.sin(time * 13.5 - wp * 6.8 + w * 4.5) * 0.5 + 0.5;
+          const rip = ripRaw * ripRaw;
+          const trail = wp <= front ? Math.min(1, (front - wp) * 2.4) * 0.28 : 0;
+          const tipU = (tm & TELE_TIP) && w > 0.55 ? (w - 0.55) / 0.45 : 0;
+          const tip = tipU * tipU * 0.72;
+          let pulse = 0;
+          if (tm & TELE_EMBER) pulse = Math.max(pulse, (band * 1.05 + rip * 0.38 * w + trail) * w);
+          if (tm & TELE_CRYSTAL) pulse = Math.max(pulse, (band * 0.95 + rip * 0.34 * w + trail) * w);
+          if (tm & TELE_LIMB) pulse = Math.max(pulse, (band * 0.85 + rip * 0.26 * w + trail * 0.8 + tip) * w);
+          else if (tm & TELE_RUNE) pulse = Math.max(pulse, (band * 0.52 + rip * 0.22 * w) * w);
+          em += Math.min(1.45, pulse);
+        }
+      }
+      // keep live boss HDR emissive clamped cleanly <= 2.2 so silhouettes stay crisp and never white out
+      if (cLiveBoss && em > 2.2) em = 2.2;
+      this.put(batch, i0 + i, part.c, cSky, cBlk, cFlash, em, part.t ?? 0, sz[0], sz[1], sz[2]);
+    }
+  }
+  /** Emit crisp inward suction sparks converging toward the boss's core and live striking limbs during windup. */
+  private emitWindupSuction(m: MobView, w: number, time: number, s: number): void {
+    const ps = this.g.particles;
+    if ((ps.alive ?? 0) >= 2400) return;
+    const rad = Math.max(1.25, m.hw * 1.5 * s);
+    const cnt = w > 0.72 ? 3 : w > 0.35 ? 2 : 1;
+    const baseAng = time * 8.5 + m.id;
+    for (let j = 0; j < cnt; j++) {
+      const useLimb = limbAnchorCount > 0 && ((j & 1) === 0 || w > 0.65);
+      let tx = cCoreX, ty = cCoreY, tz = cCoreZ;
+      if (useLimb) {
+        const ai = ((Math.floor(time * 20) + j + m.id) % limbAnchorCount) * 3;
+        tx = limbAnchors[ai]; ty = limbAnchors[ai + 1]; tz = limbAnchors[ai + 2];
+      }
+      const r = (useLimb ? 1.05 + (1 - w) * 1.1 : rad * (0.95 + (1 - w) * 0.7)) * (0.8 + Math.random() * 0.4);
+      const ang = baseAng + j * 2.0944 + (Math.random() - 0.5) * 0.5;
+      const el = (Math.random() - 0.5) * 1.35, ce = Math.cos(el);
+      const ox = Math.cos(ang) * ce * r, oy = Math.sin(el) * r * 0.8, oz = Math.sin(ang) * ce * r;
+      const life = 0.24 + (1 - w) * 0.16;
+      const pull = 1.35 / life, swirl = 1.35 + w * 1.15;
+      const col = w > 0.82 && j === 0 ? 0xfff8dc : (j & 1 ? cSuctionCol1 : cSuctionCol0);
+      ps.spawn(tx + ox, ty + oy, tz + oz, -ox * pull - oz * swirl, -oy * pull, -oz * pull + ox * swirl, life, 0.09 + w * 0.07, col, 1, 0);
+    }
+  }
+  /** Launch a detached boss armor plate from its live world-space transform into the pre-allocated debris pool. */
+  private spawnShard(m: THREE.Matrix4, part: Part, rsx: number, rsy: number, rsz: number, sky: number, blk: number, partIdx: number): void {
+    m.decompose(vPos, qTmp, vScale);
+    if (!Number.isFinite(vPos.x) || !Number.isFinite(vPos.y) || !Number.isFinite(vPos.z) || !Number.isFinite(vScale.x)) return;
+    if (Math.abs(vScale.x) < 0.005 || Math.abs(vScale.y) < 0.005 || Math.abs(vScale.z) < 0.005) return;
+    // pick first free slot, or recycle the oldest active shard if pool is full
+    let slot = -1, oldest = 0, oldestAge = -1;
+    for (let i = 0; i < MAX_SHARDS; i++) {
+      const sh = this.shards[i];
+      if (!sh.active) { slot = i; break; }
+      if (sh.age > oldestAge) { oldestAge = sh.age; oldest = i; }
+    }
+    const sh = this.shards[slot >= 0 ? slot : oldest];
+    let dx = vPos.x - cCoreX, dy = vPos.y - cCoreY, dz = vPos.z - cCoreZ;
+    const dl = Math.hypot(dx, dy, dz);
+    if (dl > 0.05) { dx /= dl; dy /= dl; dz /= dl; }
+    else { const a = partIdx * 2.39996; dx = Math.cos(a); dy = 0.45; dz = Math.sin(a); }
+    const h1 = ((partIdx * 73 + 19) % 100) / 100;
+    const h2 = ((partIdx * 41 + 37) % 100) / 100;
+    const h3 = ((partIdx * 29 + 53) % 100) / 100;
+    const spd = 4.6 + h1 * 4.2;
+    sh.active = true;
+    sh.x = vPos.x; sh.y = vPos.y; sh.z = vPos.z;
+    sh.vx = dx * spd + (h2 - 0.5) * 1.8;
+    sh.vy = Math.max(2.6, dy * spd + 3.6 + h3 * 2.4);
+    sh.vz = dz * spd + (h3 - 0.5) * 1.8;
+    qTmp.normalize();
+    sh.qx = qTmp.x; sh.qy = qTmp.y; sh.qz = qTmp.z; sh.qw = qTmp.w;
+    sh.avx = (h1 < 0.5 ? -1 : 1) * (3.8 + h2 * 5.8);
+    sh.avy = (h2 < 0.5 ? -1 : 1) * (3.4 + h3 * 5.4);
+    sh.avz = (h3 < 0.5 ? -1 : 1) * (3.2 + h1 * 5.2);
+    sh.sx = vScale.x; sh.sy = vScale.y; sh.sz = vScale.z;
+    sh.rsx = rsx; sh.rsy = rsy; sh.rsz = rsz;
+    sh.c = part.c; sh.pat = part.t ?? 0; sh.e = Math.min(1.3, part.e ?? 0);
+    sh.sky = sky; sh.blk = blk; sh.sparkCol = cSuctionCol0;
+    sh.age = 0; sh.maxAge = SHARD_LIFE + (h1 - 0.5) * 0.4; sh.bounces = 0; sh.sparkAcc = 0;
+    // crisp fracture spark burst at detach point
+    const ps = this.g.particles;
+    if ((ps.alive ?? 0) < 2500) {
+      for (let k = 0; k < 3; k++) {
+        const ka = partIdx * 1.7 + k * 2.094;
+        ps.spawn(sh.x, sh.y, sh.z, sh.vx * 0.5 + Math.cos(ka) * 2.8, sh.vy * 0.5 + 1.4 + k * 0.6, sh.vz * 0.5 + Math.sin(ka) * 2.8,
+          0.32 + k * 0.08, 0.13, k === 0 ? 0xfff4d2 : cSuctionCol0, 1, 9);
+      }
+    }
+  }
+  /** Advance spinning voxel armor debris (gravity, ground bounce, sparks, scale-out fade) and render into shared BoxBatch. */
+  private stepAndRenderShards(batch: BoxBatch, dt: number): void {
+    const w = this.g.world, ps = this.g.particles;
+    for (let i = 0; i < MAX_SHARDS; i++) {
+      const sh = this.shards[i];
+      if (!sh.active) continue;
+      if (dt > 0) {
+        sh.age += dt;
+        if (sh.age >= sh.maxAge) { sh.active = false; continue; }
+        sh.vy -= 22.0 * dt;
+        const drag = Math.max(0, 1 - 0.35 * dt);
+        sh.vx *= drag; sh.vz *= drag;
+        let nx = sh.x + sh.vx * dt, ny = sh.y + sh.vy * dt, nz = sh.z + sh.vz * dt;
+        const halfH = Math.max(0.08, Math.min(Math.abs(sh.sx), Math.abs(sh.sy), Math.abs(sh.sz)) * 0.45);
+        // horizontal block deflection (skip while escaping solid ground, e.g. burrowing bosses)
+        const inSolid = T_SOLID[w.getBlock(Math.floor(sh.x), Math.floor(sh.y), Math.floor(sh.z))];
+        if (!inSolid) {
+          if (T_SOLID[w.getBlock(Math.floor(nx), Math.floor(sh.y), Math.floor(sh.z))]) { sh.vx = -sh.vx * 0.4; nx = sh.x; }
+          if (T_SOLID[w.getBlock(Math.floor(nx), Math.floor(sh.y), Math.floor(nz))]) { sh.vz = -sh.vz * 0.4; nz = sh.z; }
+        }
+        // ground collision & bounce
+        const by = Math.floor(ny - halfH);
+        if (sh.vy < 0 && T_SOLID[w.getBlock(Math.floor(nx), by, Math.floor(nz))]) {
+          ny = by + 1 + halfH;
+          if (Math.abs(sh.vy) > 1.8 && sh.bounces < 4) {
+            sh.vy = -sh.vy * 0.44;
+            sh.vx *= 0.68; sh.vz *= 0.68;
+            sh.avx *= 0.72; sh.avy *= 0.72; sh.avz *= 0.72;
+            sh.bounces++;
+            if ((ps.alive ?? 0) < 2400) {
+              ps.spawn(nx, by + 1.05, nz, sh.vx * 0.4 + 1.4, 2.4, sh.vz * 0.4 - 1.1, 0.28, 0.11, sh.sparkCol, 1, 10);
+              ps.spawn(nx, by + 1.05, nz, sh.vx * 0.4 - 1.2, 2.0, sh.vz * 0.4 + 1.3, 0.24, 0.09, 0xfff4d2, 1, 10);
+            }
+          } else {
+            sh.vy = 0;
+            const grFric = Math.max(0, 1 - 10 * dt), spDamp = Math.max(0, 1 - 9 * dt);
+            sh.vx *= grFric; sh.vz *= grFric;
+            sh.avx *= spDamp; sh.avy *= spDamp; sh.avz *= spDamp;
+          }
+        }
+        sh.x = nx; sh.y = ny; sh.z = nz;
+        // exact 3D quaternion spin integration
+        const angSpd = Math.hypot(sh.avx, sh.avy, sh.avz);
+        if (angSpd > 1e-4) {
+          const ha = angSpd * dt * 0.5, sn = Math.sin(ha) / angSpd, cs = Math.cos(ha);
+          qStep.set(sh.avx * sn, sh.avy * sn, sh.avz * sn, cs);
+          qTmp.set(sh.qx, sh.qy, sh.qz, sh.qw).premultiply(qStep).normalize();
+          sh.qx = qTmp.x; sh.qy = qTmp.y; sh.qz = qTmp.z; sh.qw = qTmp.w;
+        }
+        // brief trailing fracture embers while flying fast
+        sh.sparkAcc += dt;
+        if (sh.age < 1.2 && sh.sparkAcc >= 0.08 && (sh.vx * sh.vx + sh.vy * sh.vy + sh.vz * sh.vz) > 4) {
+          sh.sparkAcc = 0;
+          if ((ps.alive ?? 0) < 2300) {
+            ps.spawn(sh.x, sh.y, sh.z, -sh.vx * 0.15, 0.6, -sh.vz * 0.15, 0.24, 0.09, sh.sparkCol, 1, 3);
+          }
+        }
+      }
+      // smooth scale-out fade near end of ~3.5s life
+      const fadeStart = sh.maxAge - 0.85;
+      const fade = sh.age > fadeStart ? Math.max(0, 1 - (sh.age - fadeStart) / 0.85) : 1;
+      const sc = fade * fade * (3 - 2 * fade);
+      if (sc <= 0.005) continue;
+      const heat = Math.max(0, 1 - sh.age / 0.75);
+      const em = Math.min(2.2, sh.e + heat * heat * 0.85);
+      vPos.set(sh.x, sh.y, sh.z);
+      qTmp.set(sh.qx, sh.qy, sh.qz, sh.qw);
+      vS.set(sh.sx * sc, sh.sy * sc, sh.sz * sc);
+      mBox.compose(vPos, qTmp, vS);
+      batch.add(mBox, sh.c, sh.sky, sh.blk, heat * 0.35, em, sh.pat, sh.rsx, sh.rsy, sh.rsz);
     }
   }
   /** Add the box in mBox, first throwing it outward when a boss is shattering. */

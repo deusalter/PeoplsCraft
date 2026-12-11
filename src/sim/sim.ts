@@ -50,6 +50,8 @@ import { castActiveSkill, cycleActiveSkill, getSkillState, importActiveSkills, t
 import { activeSetProc, evalCrucibleNova, evalSkydancerAir } from './setBonuses';
 import { gainConcerto, tickSynergy } from './synergy';
 import { awakeningBonusesOf, getAwakeningState, importAwakening, nextMilestoneFor, tickAwakening } from './awakening';
+import { tickWarband } from './worldEvolution';
+import { tickSentryTotems } from './weaponTech';
 
 export interface SimDeps {
   sink: Sink;
@@ -465,6 +467,8 @@ export class Sim {
     tickHeavyArts(this, dt);
     tickActiveSkills(this, dt);
     tickSynergy(this, dt);
+    tickWarband(this, dt);
+    tickSentryTotems(this, dt);
     if (this.starfall) this.starfall = tickStarfall(this, this.starfall, dt);
     else if (this.tick % 60 === 48) this.starfall = maybeAutoStarfall(this, this.starfall);
     if (this.tick % 6 === 3) { mineTick(this); haloTick(this, dt * 6); breachTick(this, dt * 6); echoTick(this, dt * 6); }

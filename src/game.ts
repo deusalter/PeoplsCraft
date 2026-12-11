@@ -40,6 +40,7 @@ import { MountView } from './render/mountView';
 import { EchoView } from './render/echoView';
 import { ZiplineView } from './render/ziplineView';
 import { ArtVfxView } from './render/artView';
+import { BeamView } from './render/beamView';
 import { gauntletColorsOf } from './render/armorModels';
 import { StarfallView } from './render/starfallView';
 import { UltView, type UltKind } from './render/ultView';
@@ -117,7 +118,7 @@ export class Game {
   readonly player = new Player(); readonly interact: Interact; readonly debug: DebugOverlay; climate: Climate;
   readonly session: Session; readonly invc: InvClient; readonly blocks: BlockClient; readonly combat: Combat; readonly fx: FxPlay;
   readonly particles = new Particles(); readonly boxes = new BoxBatch(); readonly slash = new SlashView(); readonly grappleView = new GrappleView(); readonly afterimages = new AfterimageView(); readonly beacons = new BeaconView(); readonly haloView = new HaloView(); readonly audio = new GameAudio();
-  readonly domainShift: DomainShift; readonly moonswordView: MoonswordView; readonly tempestView: TempestView; readonly solarView: SolarView; readonly frostView: FrostView; readonly ambientFx: AmbientFxView; readonly ultView: UltView; readonly mountView: MountView; readonly echoView: EchoView; readonly ziplineView: ZiplineView; readonly starfallView: StarfallView; readonly slashArcs: SlashArcs; readonly pedestals: PedestalView; readonly artView: ArtVfxView;
+  readonly domainShift: DomainShift; readonly moonswordView: MoonswordView; readonly tempestView: TempestView; readonly solarView: SolarView; readonly frostView: FrostView; readonly ambientFx: AmbientFxView; readonly ultView: UltView; readonly mountView: MountView; readonly echoView: EchoView; readonly ziplineView: ZiplineView; readonly starfallView: StarfallView; readonly slashArcs: SlashArcs; readonly pedestals: PedestalView; readonly artView: ArtVfxView; readonly beamView: BeamView;
   resCharge = 0; concerto = 0;
   activeSkill = ''; activeSkillCount = 0; activeSkillCd = 0;
   awakening: { act: number; done: number; total: number; next: string } | null = null;
@@ -223,6 +224,7 @@ export class Game {
     this.starfallView = new StarfallView(this.gfx.scene);
     this.slashArcs = new SlashArcs(this.gfx.scene);
     this.artView = new ArtVfxView(this.gfx.scene);
+    this.beamView = new BeamView(this.gfx.scene);
     this.pedestals = new PedestalView(this.models);
     this.pool = cfg.pool;
     // seed and dimension come with the welcome; nothing is generated before it
@@ -314,6 +316,8 @@ export class Game {
       },
       onConcerto: (charge) => { this.concerto = charge; },
       onAwakening: (act, done, total, next) => { this.awakening = { act, done, total, next }; },
+      onPrismBeam: (ax, ay, az, bx, by, bz, color, bounces) => { this.beamView.spawnBeam(ax, ay, az, bx, by, bz, color, bounces); },
+      onSentry: (id, x, y, z, color) => { if (color === 0) this.beamView.removeSentry(id); else this.beamView.spawnSentry(id, x, y, z, color); },
     }); this.fx.connect(s);
     this.blocks = new BlockClient({
       vox: this.world.vox, session: s, inv: this.invc, bodies: this.ents, me: this.invc, body: this.player, autoTool: () => cfg.settings.autoTool, loose: (x, y, z) => this.rpg.isLoose(x, y, z),
@@ -433,7 +437,7 @@ export class Game {
     p.teleport(m.pos[0], m.pos[1], m.pos[2]); p.yaw = m.pos[3]; p.pitch = m.pos[4];
     this.tpId = m.tp; this.readySent = -1; this.ready = false; this.joined = true;
     this.portalT = 0; this.portalArmed = false; this.portalA = 0; this.portalGold = false; this.hud.setPortal(0, false);
-    this.cutscene.stop(); this.slash.clear(); this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
+    this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
     this.seenDims.clear(); this.seenDims.add(m.dim); this.pendingRealmCine = 0;
     this.showLoading(tx('realm:raising'));
   }
@@ -442,7 +446,7 @@ export class Game {
     const p = this.player, cfg = this.cfg;
     this.tpId = m.id;
     if (m.dim !== this.dim) {
-      this.win.close(); p.frozen = true; this.cutscene.stop(); this.slash.clear(); this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
+      this.win.close(); p.frozen = true; this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
       this.dim = m.dim;
       this.pedestals.setDim(m.dim);
       this.ziplineView.setPosts(this.ziplinePosts, m.dim);
@@ -528,6 +532,7 @@ export class Game {
   stop(): void { cancelAnimationFrame(this.raf); }
   dispose(): void {
     this.stop();
+    this.beamView.dispose();
     this.ambientFx.dispose();
     this.frostView.dispose();
     this.solarView.dispose();
@@ -981,6 +986,7 @@ export class Game {
       }
       this.slashArcs.update(dt);
       this.artView.update(dt);
+      this.beamView.update(dt, this.time);
       this.pedestals.update(this.time);
     }
     const domainCine = this.domainShift.applyCamera(this.gfx.camera, { x: p.ex, y: p.ey, z: p.ez }, p.yaw, p.pitch, this.cfg.settings.gfx.fov);

@@ -142,6 +142,9 @@ loose('house_ward_charm', 1, 'tinker', ['wardens_aegis', 1], ['soul_reliquary', 
 loose('ash_pyre_charm', 1, 'tinker', ['maw_fang', 1], ['ash_token', 4], ['cinder_bar', 4]);
 loose('ward_aegis_blade', 1, 'tinker', ['lumenite_sword', 1], ['warden_sigil', 1], ['gold_bar', 4]);
 loose('ash_cinder_bow', 1, 'tinker', ['cinder_bow', 1], ['scorched_core', 1], ['ash_token', 4]);
+loose('warband_horn', 1, 'tinker', ['ash_token', 4], ['ember_dust', 4], ['gold_bar', 2]);
+loose('prism_refractor', 1, 'runeloom', ['prism_bar', 5], ['mana_crystal', 6]);
+loose('sentry_totem_rod', 1, 'runeloom', ['lumenite', 4], ['star_shard', 2]);
 loose('town_pylon', 1, 'tinker', ['lumenite_block', 1], ['gold_bar', 4], ['mana_crystal', 4], ['stone_bricks', 4]);
 // ---- grand endgame apex fusion weapons ----
 loose('world_breaker', 1, 'tinker', ['solstice_halberd', 1], ['ward_aegis_blade', 1], ['cairn_heart', 1], ['elder_knight_remains', 1]);

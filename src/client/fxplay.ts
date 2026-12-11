@@ -59,6 +59,9 @@ export interface FxHost {
   onIntro?(style: string, x: number, y: number, z: number, dx: number, dy: number, dz: number, color: number): void;
   onConcerto?(charge: number): void;
   onAwakening?(act: number, done: number, total: number, next: string): void;
+  onPrismBeam?(ax: number, ay: number, az: number, bx: number, by: number, bz: number, color: number, bounces: number): void;
+  onSentry?(id: number, x: number, y: number, z: number, color: number): void;
+  onMeteorDive?(x: number, y: number, z: number, radius: number, dropHeight: number, color: number): void;
 }
 
 /** The codes the entity store plays itself: projectiles, drops, creature removals, boss marks. */
@@ -145,6 +148,17 @@ export class FxPlay {
       case 'intro': g.onIntro?.(ev[1], ev[2], ev[3], ev[4], ev[5], ev[6], ev[7], ev[8]); break;
       case 'cnc': g.onConcerto?.(ev[1]); break;
       case 'awk': g.onAwakening?.(ev[1], ev[2], ev[3], ev[4]); break;
+      case 'pbm': g.onPrismBeam?.(ev[1], ev[2], ev[3], ev[4], ev[5], ev[6], ev[7], ev[8]); break;
+      case 'snt': g.onSentry?.(ev[1], ev[2], ev[3], ev[4], ev[5]); break;
+      case 'dm_dive': {
+        g.onMeteorDive?.(ev[1], ev[2], ev[3], ev[4], ev[5], ev[6]);
+        const vfx = g.gfx?.bossVfx, r = Math.max(4.5, ev[4]), col = ev[6] || 0xffd27a;
+        vfx?.dome(ev[1], ev[2] + 0.1, ev[3], r * 1.15, col, 0.62, 0xffffff);
+        vfx?.ring(ev[1], ev[2] + 0.2, ev[3], r * 1.35, col, 0.68);
+        vfx?.fissures(ev[1], ev[2] + 0.05, ev[3], col, 0xffffff, Math.min(8, 4 + Math.floor(ev[5] / 8)), r * 1.25);
+        g.gfx?.pulseEffect?.(0.28, 0.35);
+        break;
+      }
     }
   }
 

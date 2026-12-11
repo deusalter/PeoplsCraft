@@ -26,6 +26,7 @@ import { CONCERTO_MAX, setConcerto } from './synergy';
 import { cycleActiveSkill, equipActiveSkill, getSkillState, learnAllActiveSkills } from './activeSkills';
 import { awakeningBonusesOf, getAwakeningState, nextMilestoneFor, tickAwakening } from './awakening';
 import { harmTest } from './states';
+import { eruptTurningSeamVeins, summonWarband } from './worldEvolution';
 
 let climate: Climate | null = null, climateSeed = NaN;
 /** The most cells one `fill` sets. */
@@ -104,6 +105,7 @@ export function cheat(sim: Sim, p: SimPlayer, cmd: string): string {
         bossweapons: [['glacial_halberd', 1], ['crucible_maul', 1], ['vajra_stormspear', 1], ['seraph_prismbow', 1], ['abyssal_twinblades', 1], ['arbiter_greatsword', 1]],
         armor: [['skydancer_0', 1], ['skydancer_1', 1], ['skydancer_2', 1], ['stormcaller_0', 1], ['stormcaller_1', 1], ['stormcaller_2', 1], ['duelist_0', 1], ['duelist_1', 1], ['duelist_2', 1], ['crucible_0', 1], ['crucible_1', 1], ['crucible_2', 1]],
         skills: [['scroll_root_snare', 1], ['scroll_sand_step', 1], ['scroll_spore_nova', 1], ['scroll_prism_clone', 1], ['scroll_tempest_spear', 1], ['scroll_astral_well', 1], ['scroll_lunar_rift', 1], ['scroll_solar_aegis', 1], ['scroll_gale_vault', 1], ['scroll_shadow_swap', 1], ['scroll_prism_beam', 1], ['scroll_sky_breaker', 1], ['scroll_star_chorus', 1], ['scroll_eclipse_domain', 1]],
+        masterplan: [['warband_horn', 1], ['prism_refractor', 1], ['sentry_totem_rod', 1], ['resonance_pylon', 8], ['solar_cairn_wings', 1]],
       };
       const pick = packs[a[1]] ? a[1] : 'mobility';
       for (const [k, n] of packs[pick]) if (ITEMS.has(k)) p.inv.add({ k, n });
@@ -238,6 +240,14 @@ export function cheat(sim: Sim, p: SimPlayer, cmd: string): string {
     case 'starfall': {
       sim.starfall = startStarfall(sim, p.dim, num(a[1], 10, 180) ?? 60);
       return 'starfall ' + (!!sim.starfall);
+    }
+    case 'fracture': {
+      const rep = eruptTurningSeamVeins(sim, b.x, b.y, b.z);
+      return `fracture ${rep.fissures} ${rep.blocksChanged}`;
+    }
+    case 'warband': {
+      const wb = summonWarband(sim, p);
+      return 'warband ' + (wb ? wb.members.length : 0);
     }
     case 'locate': {
       if (climateSeed !== sim.seed) { climate = new Climate(sim.seed); climateSeed = sim.seed; }

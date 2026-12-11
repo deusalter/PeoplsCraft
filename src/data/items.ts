@@ -144,6 +144,8 @@ add('ironbark', 'Bark Draught', { t: 'flask', a: 0x8a6a3a }, { buff: ['ironbark'
 add('swiftroot', 'Flower Tea', { t: 'flask', a: 0x7fd66b }, { buff: ['swift', 180], stack: 20, rarity: 1 });
 add('recall_stone', 'Recall Stone', { t: 'rune', a: 0x6ab8f6, b: 0x8a8e96 }, { stack: 1, rarity: 2, use: 'recall' });
 add('seam_elixir', 'Seam Elixir', { t: 'flask', a: 0x5ab8ff, b: 0xc07bff }, { buff: ['awakened', 240], stack: 20, rarity: 4 });
+add('warband_horn', 'Warband Horn', { t: 'whistle', a: 0xff8a2a, b: 0xf4cb3a, c: 0xffe06a }, { stack: 1, rarity: 4, use: 'warband' });
+add('sentry_totem_rod', 'Sentry Totem Rod', { t: 'totem', a: 0x6ce8ff, b: 0x4fe6e0, c: 0xffe27a }, { stack: 1, rarity: 3, use: 'sentry' });
 // ammo
 add('arrow', 'Arrow', { t: 'arrow', a: 0xb8b8c0, b: 0x9a6a3a }, { ammoDmg: 2, tags: ['arrow'] });
 add('barbed_arrow', 'Barbed Arrow', { t: 'arrow', a: 0xd4d6dc, b: 0x5a5a62 }, { ammoDmg: 5, rarity: 1, tags: ['arrow'] });
@@ -272,6 +274,7 @@ add('lunar_longbow', 'Lunar Crescent Bow', { t: 'greatbow', a: 0xd86af6, b: 0x1e
 add('spore_well_staff', 'Spore Vortex Staff', { t: 'focus', a: 0x4ae6b8, b: 0x6a3f9a, c: 0xb8fff0 }, { stack: 1, rarity: 4, tier: 6, weapon: { style: 'magic', dmg: 34, rate: 1.5, knock: 2, proj: 'sporebomb', mana: 14, projSpeed: 22 } });
 add('tempest_arc_focus', 'Tempest Arc Focus', { t: 'focus', a: 0x6a9cff, b: 0xfff8b8, c: 0xffffff }, { stack: 1, rarity: 4, tier: 7, weapon: { style: 'magic', dmg: 44, rate: 2.0, knock: 3, proj: 'lightning', mana: 13, projSpeed: 38 } });
 add('prism_star_focus', 'Cairn Star Focus', { t: 'focus', a: 0xffd27a, b: 0xf6a0f0, c: 0xffffff }, { stack: 1, rarity: 6, tier: 10, weapon: { style: 'magic', dmg: 74, rate: 2.0, knock: 4, proj: 'cairnstar', mana: 18, projSpeed: 34 } });
+add('prism_refractor', 'Prism Refractor', { t: 'focus', a: 0x6ce8ff, b: 0xf6a0f0, c: 0xffffff }, { stack: 1, rarity: 5, tier: 8, weapon: { style: 'magic', dmg: 58, rate: 1.75, knock: 3, mana: 14 } });
 add('thorn_lash', 'Thorn Lash', { t: 'whip', a: 0x6ae05a, b: 0x8a5f3c, c: 0x4fe6e0 }, { stack: 1, rarity: 2, tier: 3, weapon: { style: 'melee', dmg: 16, rate: 2.2, knock: 3, reach: 5.4 } });
 add('prism_lash', 'Prism Lash', { t: 'whip', a: 0xf6a0f0, b: 0xd86af6, c: 0xffffff }, { stack: 1, rarity: 5, tier: 9, weapon: { style: 'melee', dmg: 54, rate: 2.4, knock: 4, reach: 6.4 } });
 add('ward_aegis_blade', 'Wardkeeper Blade', { t: 'greatsword', a: 0x6ab8f6, b: 0xf4cb3a, c: 0xffffff }, { stack: 1, rarity: 4, tier: 6, weapon: { style: 'melee', dmg: 38, rate: 1.9, knock: 7, reach: 4.5 } });

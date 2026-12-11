@@ -12,6 +12,7 @@ import type { Drop } from '../data/blocks';
 import { burnedKill, burnedRows } from './states';
 import { forcedDrop } from './old';
 import { dealGreat, grownXp } from './stones';
+import { maybeTriggerTurningEruption } from './worldEvolution';
 
 /** Stacks `mail` holds at most; what comes beyond them is lost. */
 export const MAIL_MAX = 36;
@@ -136,10 +137,14 @@ export function onMobKilled(realm: Realm, m: Mob): void {
     const st = (sim.shared.stones ??= {}), day = Math.floor(sim.shared.clock);
     st[d.boss.n] = { g: st[d.boss.n]?.g ?? 0, held: st[d.boss.n]?.held ?? 0, killed: day };
     sim.rpgRev++;
-    if (!sim.flags.has('boss:' + d.boss.n)) sim.hub.emit('firstKill', d.boss.n);
+    const first = !sim.flags.has('boss:' + d.boss.n);
+    if (first) sim.hub.emit('firstKill', d.boss.n);
     endFight(realm, m, 'won');
     // the day of the first kill, kept for what changes eight nights after it (plan D.2)
-    if (!sim.flags.has('boss:' + d.boss.n)) sim.addFlag('bossday:' + d.boss.n + ':' + Math.floor(sim.shared.clock));
+    if (first) {
+      sim.addFlag('bossday:' + d.boss.n + ':' + Math.floor(sim.shared.clock));
+      if (d.boss.n === 3 && realm.dim === 0) maybeTriggerTurningEruption(sim, m.x, m.y, m.z);
+    }
     sim.addFlag('boss:' + d.boss.n);
     sim.sink.emit({ dim: realm.dim }, ['n', tx('eight.line:fallen', { name: d.name }), d.boss.n === 8 ? '' : tx('eight.line:fallen.sub'), '#ffe27a']);
     sim.sink.emit({ dim: realm.dim }, ['s', 'levelup', 1, 1]); sim.sink.emit({ dim: realm.dim }, ['k', 0.6]);

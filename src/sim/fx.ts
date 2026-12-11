@@ -82,7 +82,13 @@ export type Fx =
   /** Local player Concerto Swap Gauge sync (0..100). */
   | ['cnc', number]
   /** Local player 4-Act Awakening Guide sync: act (1..4), completedCount, totalCount, nextMilestoneKey ('' if all done). */
-  | ['awk', number, number, number, string];
+  | ['awk', number, number, number, string]
+  /** Refractor Prism-Beam Focus laser segment: ax, ay, az, bx, by, bz, colorHex, bounces. */
+  | ['pbm', number, number, number, number, number, number, number, number]
+  /** Deployable Sentry Totem spawn/update/remove: id, x, y, z, colorHex (0 removes). */
+  | ['snt', number, number, number, number, number]
+  /** Wing Altitude-Scaled Meteor Dive-Slam shockwave: x, y, z, radius, dropHeight, colorHex. */
+  | ['dm_dive', number, number, number, number, number, number];
 
 /** Who an event is for. The host resolves it against its connections.
  *  `ps`, `pe`, `da`, `dn` and `dd` are not culled by the scope's reach: of the connections a scope names, the host tells

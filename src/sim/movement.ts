@@ -17,6 +17,7 @@ import { harmIndex } from '../data/harm';
 import { bodyFree, freeSpot, maxSpeed, speedCap } from './rules';
 import type { Sim } from './sim';
 import { sendTp } from './travel';
+import { DIVE_SLAM_MIN_HEIGHT, resolveMeteorDiveSlam } from './weaponTech';
 
 /** Ticks a base of the rise rule lasts, and the ticks after a blow in which a rise or a knock is allowed for. */
 const RISE_TICKS = 60, HURT_TICKS = 60, KNOCK_RISE = 2;
@@ -159,22 +160,26 @@ export function handleMove(sim: Sim, p: SimPlayer, buf: DataView | ArrayBuffer):
     // Server-validated Meteor Dive-Slam (`MV_SLAM`): requires wings, airborne drop >= 2.2 blocks, and 1.8s cooldown
     if (!wasGrounded && wing && !flying && (m.flags & MV_SLAM) !== 0 && landed >= 2.2 && tick >= p.slamCdTick) {
       p.slamCdTick = tick + Math.round(1.8 / STEP);
-      const drop = Math.min(24, landed), rad = 4.5 + wing.tier * 0.45;
-      const held = p.inv.held(), wpn = held ? item(held.k).weapon : undefined;
-      const base = (10 + wing.tier * 5 + (wpn?.style === 'melee' ? wpn.dmg * 0.55 : 3)) * (0.75 + Math.min(18, drop) * 0.045) * st.dmgMult('melee');
-      const mobs = realm.mobs;
-      for (let i = 0; i < mobs.hi; i++) {
-        const q = mobs.list[i];
-        if (!q.active || !q.def.hostile) continue;
-        const qdx = q.x - x, qdz = q.z - z, d = Math.hypot(qdx, q.y - y, qdz);
-        if (d > rad) continue;
-        const falloff = 1 - (d / rad) * 0.4;
-        mobs.hurt(q, base * falloff, qdx || 0.1, qdz, 7, drop >= 10, p, null, 'weight');
-        if (q.active && !q.boss) { q.vy = Math.max(q.vy, 5.8); q.onGround = false; }
+      if (landed >= DIVE_SLAM_MIN_HEIGHT) {
+        resolveMeteorDiveSlam(sim, p, landed);
+      } else {
+        const drop = Math.min(24, landed), rad = 4.5 + wing.tier * 0.45;
+        const held = p.inv.held(), wpn = held ? item(held.k).weapon : undefined;
+        const base = (10 + wing.tier * 5 + (wpn?.style === 'melee' ? wpn.dmg * 0.55 : 3)) * (0.75 + Math.min(18, drop) * 0.045) * st.dmgMult('melee');
+        const mobs = realm.mobs;
+        for (let i = 0; i < mobs.hi; i++) {
+          const q = mobs.list[i];
+          if (!q.active || !q.def.hostile) continue;
+          const qdx = q.x - x, qdz = q.z - z, d = Math.hypot(qdx, q.y - y, qdz);
+          if (d > rad) continue;
+          const falloff = 1 - (d / rad) * 0.4;
+          mobs.hurt(q, base * falloff, qdx || 0.1, qdz, 7, drop >= 10, p, null, 'weight');
+          if (q.active && !q.boss) { q.vy = Math.max(q.vy, 5.8); q.onGround = false; }
+        }
+        realm.burst(BURST.puff, x, y + 0.35, z, 24, wing.color);
+        realm.sound('slam', 0.9, 0.9 + wing.tier * 0.05, x, y, z);
+        sim.sink.emit({ p: p.slot }, ['k', 0.42]);
       }
-      realm.burst(BURST.puff, x, y + 0.35, z, 24, wing.color);
-      realm.sound('slam', 0.9, 0.9 + wing.tier * 0.05, x, y, z);
-      sim.sink.emit({ p: p.slot }, ['k', 0.42]);
     }
     if (!wasGrounded && landed > 3.6 && !st.d.noFall && !mount?.noFallDmg && !zipping && !p.modes.creative) {
       st.hurtT = 0;

@@ -171,7 +171,7 @@ const modifiers = [], rarities = [];
     else {
       const o = a.list[3] ?? '', d = new RegExp(`desc: ${STR}`).exec(o);
       desc = d ? lit(d[1]) : '';
-      cls = /weapon:/.test(o) ? 'weapon' : /armor:/.test(o) ? 'armour' : /ammoDmg:/.test(o) ? 'ammo' : /use: '(net|jar|skill_scroll)'/.test(o) ? 'food' : /use: '(door|gate\d)'/.test(o) ? 'placed' : /food:|heal:|restoreMana:|buff:|use: 'recall'/.test(o) ? 'food' : '';
+      cls = /weapon:/.test(o) ? 'weapon' : /armor:/.test(o) ? 'armour' : /ammoDmg:/.test(o) ? 'ammo' : /use: '(net|jar|skill_scroll|warband|sentry)'/.test(o) ? 'food' : /use: '(door|gate\d)'/.test(o) ? 'placed' : /food:|heal:|restoreMana:|buff:|use: 'recall'/.test(o) ? 'food' : '';
       if (!cls) { fail(`${F_ITEMS}:${line}: item '${key}' is of no class this script knows (tool, weapon, armour, ammunition, material, food, trinket, bait, placed)`); continue; }
     }
     items.push({ key, name, desc, line, cls });
@@ -791,6 +791,8 @@ L('banner.sub', 'level', PLY, '+2 attribute points · press E to spend', { voice
 L('banner', 'morning', PLY, "'Morning'", { now: 'Morning' });
 L('banner.sub', 'morning', PLY, 'You wake rested');
 L('banner.sub', 'first', TRV, 'Click to look around · E for inventory · G for the guide', { voice: 'label', note: 'under the name of the world, the first time a player stands on the ground over the mouth' });
+L('banner', 'turning', 'src/sim/worldEvolution.ts', 'The Turning', { voice: 'sight' });
+L('banner.sub', 'turning', 'src/sim/worldEvolution.ts', 'Seam veins and pale crystal spires split open', { voice: 'sight' });
 // ---- toasts ----
 L('toast', 'task_done', 'src/sim/quests.ts', 'Guide: ${q.title} ✔  (+${xp} xp)', { now: 'Guide: {title} ✔  (+{xp} xp)', note: 'the tick is not in the font' });
 L('toast', 'folk_leaves', NPC, '${d.name} has nowhere to stay and leaves.', { now: '{name} has nowhere to stay and leaves.' });
@@ -838,6 +840,9 @@ L('toast', 'resting.one', PLY, '${who} resting (${sleepers.length}/${all.length}
   note: 'tickSleep, to everyone on the living ground, when one player is in a bed and not all are; {n} is how many are in a bed and {m} how many the night waits for. The loader writes the whole line through this entry or toast:resting.many' });
 L('toast', 'resting.many', PLY, '${who} resting (${sleepers.length}/${all.length})', { now: '{names} and {name} are resting ({n}/{m})', slots: ['{names}', '{name}', '{n}', '{m}'], alsoAt: [[PLY, "' and ' + sleepers.at(-1) + ' are'"]],
   note: 'the same toast when two or more are in a bed; {names} is every name but the last, joined with a comma and a space, and {name} the last' });
+L('toast', 'turning', 'src/sim/worldEvolution.ts', 'The Turning opens glowing seam veins across the living ground.', { voice: 'sight' });
+L('toast', 'warband_call', 'src/sim/worldEvolution.ts', 'Sand-country warband answers the horn ({n} allies, {s}s).', { slots: ['{n}', '{s}'] });
+L('toast', 'warband_end', 'src/sim/worldEvolution.ts', 'The sand-country warband returns to the dunes.');
 // ---- beds and rooms ----
 L('bed', 'not_enclosed_big', NPC, 'The room is not enclosed (or is larger than 32 blocks across).');
 L('bed', 'not_enclosed', NPC, 'The room is not enclosed.');

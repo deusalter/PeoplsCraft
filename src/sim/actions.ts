@@ -43,6 +43,8 @@ import { oldUse } from './old';
 import type { Realm } from './realm';
 import * as rules from './rules';
 import type { Sim } from './sim';
+import { deploySentryTotem, fireRefractorBeam } from './weaponTech';
+import { summonWarband } from './worldEvolution';
 
 export const DIG_SURPLUS = 1.0, ACT_SURPLUS = 0.5;
 /** Use kinds that open a crafting station, and which. */
@@ -569,7 +571,7 @@ export function fire(sim: Sim, p: SimPlayer, ox: number, oy: number, oz: number,
   const w = sim.realms[p.dim], inv = p.inv, st = p.stats, b = p.body, it = inv.held(), wpn = it ? item(it.k).weapon : undefined, style = wpn?.style ?? 'melee';
   if (!wpn || style === 'melee' || st.dead) { sim.refused.fire++; return 0; }
   // checked before anything is paid: a shot the pool cannot hold would spend its arrow or arm on nothing
-  if (style !== 'summon' && w.proj.full) return 4;
+  if (style !== 'summon' && it?.k !== 'prism_refractor' && w.proj.full) return 4;
   const crit = sim.rnd() < st.d.crit, others = { dim: p.dim, x: b.x, y: b.y, z: b.z, r: 40, not: p.slot };
   const arch = archetypeOf(it?.k);
   const wpnEl = it ? elementOfWeapon(it.k) : null;
@@ -595,6 +597,9 @@ export function fire(sim: Sim, p: SimPlayer, ox: number, oy: number, oz: number,
       const ang = count > 1 ? ((i / (count - 1)) - 0.5) * fan!.spread : 0;
       const [rx, ry, rz] = yawRot(dx, dy + (arch?.boomerang ? 0 : 0.02), dz, ang);
       w.proj.fire(kind, ox + rx * 0.4, oy - 0.12 + ry * 0.4, oz + rz * 0.4, rx, ry, rz, baseDmg * dMul, p, i === 0 ? cseq : 0, speed, 'ranged', wpn.knock, crit, lead, burn, grav, mod.life, pArch);
+    }
+    if (it?.k === 'prism_raillance') {
+      fireRefractorBeam(sim, p, ox, oy - 0.12, oz, dx, dy, dz, baseDmg * 0.5, { color: 0xf6a0f0 });
     }
     // Armor Set Active Proc: Ranged Leather Gale Surge (haste + bonus volley arrow on crit/cadence)
     p.setHitN++;
@@ -631,10 +636,17 @@ export function fire(sim: Sim, p: SimPlayer, ox: number, oy: number, oz: number,
     const baseDmg = wpn.dmg * st.dmgMult('magic') * (crit ? 2 : 1) * mod!.dmg;
     const speed = wpn.projSpeed === undefined ? undefined : wpn.projSpeed * mod!.speed;
     const fan = arch?.fan, count = fan ? fan.count : 1, dMul = fan ? fan.dmgMul : 1;
-    for (let i = 0; i < count; i++) {
-      const ang = count > 1 ? ((i / (count - 1)) - 0.5) * fan!.spread : 0;
-      const [rx, ry, rz] = yawRot(dx, dy, dz, ang);
-      w.proj.fire(wpn.proj!, ox + rx * 0.5, oy - 0.15 + ry * 0.5, oz + rz * 0.5, rx, ry, rz, baseDmg * dMul, p, i === 0 ? cseq : 0, speed, 'magic', wpn.knock, crit, lead, 0, arch?.homing ? 0 : mod!.grav, mod!.life, pArch);
+    if (it?.k === 'prism_refractor') {
+      fireRefractorBeam(sim, p, ox, oy - 0.12, oz, dx, dy, dz, baseDmg, { color: 0x6ce8ff });
+    } else {
+      for (let i = 0; i < count; i++) {
+        const ang = count > 1 ? ((i / (count - 1)) - 0.5) * fan!.spread : 0;
+        const [rx, ry, rz] = yawRot(dx, dy, dz, ang);
+        w.proj.fire(wpn.proj!, ox + rx * 0.5, oy - 0.15 + ry * 0.5, oz + rz * 0.5, rx, ry, rz, baseDmg * dMul, p, i === 0 ? cseq : 0, speed, 'magic', wpn.knock, crit, lead, 0, arch?.homing ? 0 : mod!.grav, mod!.life, pArch);
+      }
+      if (it?.k === 'prism_star_focus') {
+        fireRefractorBeam(sim, p, ox, oy - 0.12, oz, dx, dy, dz, baseDmg * 0.5, { color: 0xffd27a });
+      }
     }
     // Starlight Halo Scepter: activates an 8s orbiting 3D crystal blade halo around the caster
     if (arch?.halo) {
@@ -861,6 +873,25 @@ export function onItem(sim: Sim, p: SimPlayer, m: C2SOf<'item'>): number {
   }
   if (d.use === 'recall') return recall(sim, p) ? 2 : 0;
   if (d.use === 'blink') { if (m.slot !== p.inv.sel || p.useCredit < USE_COST || !useBlink(sim, p)) return 0; p.useCredit -= USE_COST; return 2; }
+  if (d.use === 'warband') {
+    if (m.slot !== p.inv.sel || p.useCredit < USE_COST || !summonWarband(sim, p)) return 0;
+    p.useCredit -= USE_COST;
+    return 2;
+  }
+  if (d.use === 'sentry' || (d.weapon?.style === 'summon' && m.at)) {
+    if (m.slot !== p.inv.sel || p.useCredit < USE_COST) return 0;
+    let sx: number, sy: number, sz: number;
+    if (m.at) {
+      if (!inReach(p, m.at[0], m.at[1], m.at[2], 2.5)) return 0;
+      sx = m.at[0] + 0.5; sy = m.at[1]; sz = m.at[2] + 0.5;
+    } else {
+      const [dx, , dz] = dirOf(p), len = Math.hypot(dx, dz) || 1;
+      sx = p.body.x + (dx / len) * 2.5; sy = p.body.y; sz = p.body.z + (dz / len) * 2.5;
+    }
+    deploySentryTotem(sim, p, sx, sy, sz, { color: d.icon?.a ?? 0x72f0ff });
+    p.useCredit -= USE_COST;
+    return 2;
+  }
   if (d.use === 'skill_scroll') {
     if (p.useCredit < USE_COST) return 0;
     const res = learnActiveSkill(sim, p, it!.k);

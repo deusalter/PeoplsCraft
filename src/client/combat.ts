@@ -208,6 +208,19 @@ export class Combat implements ActHost {
       this.useCd = USE_COST; this.v.swing();
       return true;
     }
+    if (d.use === 'warband') {
+      const seq = c.nextSeq();
+      this.session.act({ t: 'item', seq, slot: inv.sel });
+      this.useCd = USE_COST; this.v.swing();
+      return true;
+    }
+    if (d.use === 'sentry') {
+      const seq = c.nextSeq();
+      const at: [number, number, number] | undefined = hit ? [hit.x + hit.nx, hit.y + hit.ny, hit.z + hit.nz] : undefined;
+      this.session.act(at ? { t: 'item', seq, slot: inv.sel, at } : { t: 'item', seq, slot: inv.sel });
+      this.useCd = USE_COST; this.v.swing();
+      return true;
+    }
     // docs/rpg/DESIGN.md 4.5: the host throws the Wire Net along the look it holds, or opens the Sealed Jar; either is spent
     if (d.use === 'net' || d.use === 'jar') {
       const seq = c.nextSeq();
@@ -222,6 +235,12 @@ export class Combat implements ActHost {
       return r !== 0;
     }
     if (d.weapon) {
+      if (d.weapon.style === 'summon' && hit) {
+        const seq = c.nextSeq();
+        this.session.act({ t: 'item', seq, slot: inv.sel, at: [hit.x + hit.nx, hit.y + hit.ny, hit.z + hit.nz] });
+        this.useCd = USE_COST; this.v.swing();
+        return true;
+      }
       this.session.send({ t: 'heavy', d: [dir.x, dir.y, dir.z] });
       this.useCd = 0.35; this.v.swing();
       return true;

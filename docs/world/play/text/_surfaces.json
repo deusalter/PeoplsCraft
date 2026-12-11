@@ -37,7 +37,7 @@
    "voice": "note",
    "limit": 120,
    "assign": "items-a",
-   "entries": 233
+   "entries": 234
   },
   "mod.desc": {
    "about": "Tooltip line for a modifier on a piece: what it is a fact about (6.10)",
@@ -51,7 +51,7 @@
    "voice": "note",
    "limit": 120,
    "assign": "items-b",
-   "entries": 179
+   "entries": 181
   },
   "block.desc": {
    "about": "Tooltip line of a block, shown on its item",
@@ -354,21 +354,21 @@
    "voice": "sight",
    "limit": 40,
    "assign": "system",
-   "entries": 16
+   "entries": 17
   },
   "banner.sub": {
    "about": "Small line under a banner title",
    "voice": "sight",
    "limit": 60,
    "assign": "system",
-   "entries": 7
+   "entries": 8
   },
   "toast": {
    "about": "Toast at the lower left",
    "voice": "label",
    "limit": 90,
    "assign": "system",
-   "entries": 66
+   "entries": 69
   },
   "bed": {
    "about": "Answer of a bed or a room when it is checked",
@@ -792,13 +792,13 @@
  "never_shown": [
   {
    "file": "src/game.ts",
-   "line": 1198,
+   "line": 1204,
    "text": "chunks  ${c.meshed} meshed",
    "why": "the F3 overlay (game.ts debugLines: chunks, draw, cpu, pos, world, ents, view, with facing words such as \"north (-z)\"): a developer readout of counts, timings and positions, not game text"
   },
   {
    "file": "src/game.ts",
-   "line": 1195,
+   "line": 1201,
    "text": "'north (-z)', 'west (-x)', 'south (+z)', 'east (+x)'",
    "why": "the facing words of the F3 overlay's pos line: part of the same developer readout"
   },
@@ -810,37 +810,37 @@
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 71,
+   "line": 72,
    "text": "give <item> [count] [setting]",
    "why": "the usage line of a developer command, given only to someone typing commands where they are on; its words are argument names"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 77,
+   "line": 78,
    "text": "tp <x> <y> <z>",
    "why": "a developer command's usage line"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 254,
+   "line": 264,
    "text": "fill x0 y0 z0 x1 y1 z1 <block>",
    "why": "a developer command's usage line"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 276,
+   "line": 286,
    "text": "spawnat <creature> <x> <y> <z> [yaw]",
    "why": "a developer command's usage line"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 264,
+   "line": 274,
    "text": "hash cx0 cz0 cx1 cz1",
    "why": "a developer command's usage line"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 261,
+   "line": 271,
    "text": "simhash ${fnv(simState(sim)).toString(16)} tick ${sim.tick}",
    "why": "a hash of the simulation's state, for comparing two runs: a developer readout"
   },
@@ -858,49 +858,49 @@
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 269,
+   "line": 279,
    "text": "out.push(`${cx},${cz}:",
    "why": "the reply of the hash command, one hash of blocks for each chunk: a developer readout"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 80,
+   "line": 81,
    "text": "'fly ' + b.flying",
    "why": "a developer toggle answering with its own name and true or false"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 81,
+   "line": 82,
    "text": "'creative ' + p.modes.creative",
    "why": "a developer toggle answering with its own name and true or false"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 82,
+   "line": 83,
    "text": "'god ' + p.modes.god",
    "why": "a developer toggle answering with its own name and true or false"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 251,
+   "line": 261,
    "text": "'freeze ' + on",
    "why": "a developer toggle answering with its own name and true or false"
   },
   {
    "file": "src/sim/actions.ts",
-   "line": 396,
+   "line": 398,
    "text": "'summoning item'",
    "why": "fallback when no item has use summon<n>; every altar has a bait in src/data/items.ts, so eight.line:altar_waits always names one"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 90,
+   "line": 91,
    "text": "'flag <name>'",
    "why": "a developer command's usage line"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 91,
+   "line": 92,
    "text": "'event raid|moon|ashen'",
    "why": "a developer command's usage line"
   },
@@ -912,49 +912,49 @@
   },
   {
    "file": "src/game.ts",
-   "line": 1199,
+   "line": 1205,
    "text": "draw    ${info.render.calls} calls",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 1200,
+   "line": 1206,
    "text": "cpu     chunks ${this.prof.world",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 1201,
+   "line": 1207,
    "text": "pos     ${p.x.toFixed(2)}",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 1202,
+   "line": 1208,
    "text": "world   ${DIMS[this.dim].name}",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 1203,
+   "line": 1209,
    "text": "ents    ${this.ents.mobCount} creatures",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 1204,
+   "line": 1210,
    "text": "view    ${w.renderDist} chunks",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 257,
+   "line": 267,
    "text": "fill x0 y0 z0 x1 y1 z1 <block>: at most ${FILL_MAX} blocks",
    "why": "a developer command's usage line, with the most it may fill"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 266,
+   "line": 276,
    "text": "hash cx0 cz0 cx1 cz1: at most ${HASH_MAX} chunks",
    "why": "a developer command's usage line, with the most it may hash"
   },
@@ -978,7 +978,7 @@
   },
   {
    "file": "src/data/items.ts",
-   "line": 393,
+   "line": 396,
    "text": "'unknown item: '",
    "why": "thrown when code names an item key the table lacks: a fault of the build that the tests stop, never a state of play"
   },
@@ -2306,6 +2306,17 @@
    "limit": 60,
    "assign": "system"
   },
+  "banner.sub:turning": {
+   "surface": "banner.sub",
+   "key": "turning",
+   "needs": [],
+   "file": "src/sim/worldEvolution.ts",
+   "line": 364,
+   "now": "Seam veins and pale crystal spires split open",
+   "voice": "sight",
+   "limit": 60,
+   "assign": "system"
+  },
   "banner:ashen.lost": {
    "surface": "banner",
    "key": "ashen.lost",
@@ -2504,6 +2515,17 @@
    "voice": "sight",
    "limit": 60,
    "assign": "rpg-stones"
+  },
+  "banner:turning": {
+   "surface": "banner",
+   "key": "turning",
+   "needs": [],
+   "file": "src/sim/worldEvolution.ts",
+   "line": 364,
+   "now": "The Turning",
+   "voice": "sight",
+   "limit": 40,
+   "assign": "system"
   },
   "beast.habit:aether_wisp": {
    "surface": "beast.habit",
@@ -7322,7 +7344,7 @@
    "key": "caps",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 249,
+   "line": 259,
    "now": "caps set",
    "voice": "label",
    "limit": 110,
@@ -7333,14 +7355,14 @@
    "key": "cleared",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 86,
+   "line": 87,
    "now": "cleared",
    "voice": "label",
    "limit": 110,
    "assign": "system",
    "at": [
-    "src/sim/cheats.ts:86",
-    "src/sim/cheats.ts:250"
+    "src/sim/cheats.ts:87",
+    "src/sim/cheats.ts:260"
    ]
   },
   "cmd:event": {
@@ -7348,7 +7370,7 @@
    "key": "event",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 91,
+   "line": 92,
    "now": "event started",
    "voice": "label",
    "limit": 110,
@@ -7359,14 +7381,14 @@
    "key": "failed",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 87,
+   "line": 88,
    "now": "failed",
    "voice": "label",
    "limit": 110,
    "assign": "system",
    "at": [
-    "src/sim/cheats.ts:87",
-    "src/sim/cheats.ts:279"
+    "src/sim/cheats.ts:88",
+    "src/sim/cheats.ts:289"
    ]
   },
   "cmd:filled": {
@@ -7374,7 +7396,7 @@
    "key": "filled",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 259,
+   "line": 269,
    "now": "filled",
    "voice": "label",
    "limit": 110,
@@ -7385,7 +7407,7 @@
    "key": "flag",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 90,
+   "line": 91,
    "now": "flag set",
    "voice": "label",
    "limit": 110,
@@ -7396,7 +7418,7 @@
    "key": "full",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 72,
+   "line": 73,
    "now": "inventory full",
    "voice": "label",
    "limit": 110,
@@ -7407,7 +7429,7 @@
    "key": "gave",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 72,
+   "line": 73,
    "now": "gave {n} {key}",
    "voice": "label",
    "limit": 110,
@@ -7422,7 +7444,7 @@
    "key": "gear",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 93,
+   "line": 94,
    "now": "{name} kit",
    "voice": "label",
    "limit": 110,
@@ -7432,8 +7454,8 @@
    ],
    "note": "the answer of gear; {name} is the name of the hardness from names.json",
    "at": [
-    "src/sim/cheats.ts:93",
-    "src/sim/cheats.ts:116"
+    "src/sim/cheats.ts:94",
+    "src/sim/cheats.ts:118"
    ]
   },
   "cmd:healed": {
@@ -7441,7 +7463,7 @@
    "key": "healed",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 83,
+   "line": 84,
    "now": "healed",
    "voice": "label",
    "limit": 110,
@@ -7452,7 +7474,7 @@
    "key": "help",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 285,
+   "line": 295,
    "now": "commands: give time tp fly creative god heal level kill spawn boss flag event dim gear locate",
    "voice": "label",
    "limit": 110,
@@ -7463,7 +7485,7 @@
    "key": "level",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 84,
+   "line": 85,
    "now": "level set",
    "voice": "label",
    "limit": 110,
@@ -7474,7 +7496,7 @@
    "key": "located",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 245,
+   "line": 255,
    "now": "{key} at {x} {y} {z}",
    "voice": "label",
    "limit": 110,
@@ -7492,7 +7514,7 @@
    "key": "none_found",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 245,
+   "line": 255,
    "now": "none found",
    "voice": "label",
    "limit": 110,
@@ -7503,7 +7525,7 @@
    "key": "off",
    "needs": [],
    "file": "src/sim/sim.ts",
-   "line": 375,
+   "line": 377,
    "now": "Commands are off on this server.",
    "voice": "label",
    "limit": 110,
@@ -7515,14 +7537,14 @@
    "key": "spawned",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 87,
+   "line": 88,
    "now": "spawned",
    "voice": "label",
    "limit": 110,
    "assign": "system",
    "at": [
-    "src/sim/cheats.ts:87",
-    "src/sim/cheats.ts:279"
+    "src/sim/cheats.ts:88",
+    "src/sim/cheats.ts:289"
    ]
   },
   "cmd:teleported": {
@@ -7530,7 +7552,7 @@
    "key": "teleported",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 78,
+   "line": 79,
    "now": "teleported",
    "voice": "label",
    "limit": 110,
@@ -7541,7 +7563,7 @@
    "key": "time",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 74,
+   "line": 75,
    "now": "time set",
    "voice": "label",
    "limit": 110,
@@ -7552,7 +7574,7 @@
    "key": "travelling",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 92,
+   "line": 93,
    "now": "travelling",
    "voice": "label",
    "limit": 110,
@@ -7563,7 +7585,7 @@
    "key": "unknown_creature",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 87,
+   "line": 88,
    "now": "unknown creature {key}",
    "voice": "label",
    "limit": 110,
@@ -7572,8 +7594,8 @@
     "{key}"
    ],
    "at": [
-    "src/sim/cheats.ts:87",
-    "src/sim/cheats.ts:274"
+    "src/sim/cheats.ts:88",
+    "src/sim/cheats.ts:284"
    ]
   },
   "cmd:unknown_item": {
@@ -7581,7 +7603,7 @@
    "key": "unknown_item",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 67,
+   "line": 68,
    "now": "unknown item {key}",
    "voice": "label",
    "limit": 110,
@@ -11161,7 +11183,7 @@
    "key": "altar_waits",
    "needs": [],
    "file": "src/sim/actions.ts",
-   "line": 396,
+   "line": 398,
    "now": "The altar waits for {a} {item}.",
    "voice": "sight",
    "limit": 60,
@@ -11193,7 +11215,7 @@
    "key": "fallen",
    "needs": [],
    "file": "src/sim/loot.ts",
-   "line": 144,
+   "line": 149,
    "now": "{name} has fallen",
    "voice": "sight",
    "limit": 60,
@@ -11207,7 +11229,7 @@
    "key": "fallen.sub",
    "needs": [],
    "file": "src/sim/loot.ts",
-   "line": 144,
+   "line": 149,
    "now": "Check the guide for what this unlocks",
    "voice": "sight",
    "limit": 60,
@@ -11220,7 +11242,7 @@
     "boss:7"
    ],
    "file": "src/sim/actions.ts",
-   "line": 397,
+   "line": 399,
    "now": "Kuranga comes up only at night.",
    "voice": "sight",
    "limit": 60,
@@ -12068,13 +12090,13 @@
    "key": "closed",
    "needs": [],
    "file": "src/game.ts",
-   "line": 393,
+   "line": 397,
    "now": "The connection was closed.",
    "voice": "label",
    "limit": 100,
    "assign": "system",
    "at": [
-    "src/game.ts:393",
+    "src/game.ts:397",
     "src/ui/play/menus.ts:307"
    ]
   },
@@ -12224,7 +12246,7 @@
    "key": "no_save",
    "needs": [],
    "file": "src/game.ts",
-   "line": 466,
+   "line": 470,
    "now": "Saving is unavailable",
    "voice": "label",
    "limit": 100,
@@ -12410,7 +12432,7 @@
    "key": "save_failed",
    "needs": [],
    "file": "src/game.ts",
-   "line": 505,
+   "line": 509,
    "now": "Save failed. Your progress may not be kept.",
    "voice": "label",
    "limit": 100,
@@ -12568,7 +12590,7 @@
    "key": "at",
    "needs": [],
    "file": "src/game.ts",
-   "line": 500,
+   "line": 504,
    "now": "  ·  at {x}, {y}, {z}",
    "voice": "label",
    "limit": 60,
@@ -12608,7 +12630,7 @@
    "key": "cause.fall",
    "needs": [],
    "file": "src/game.ts",
-   "line": 499,
+   "line": 503,
    "now": "The ground was farther than it looked",
    "voice": "sight",
    "limit": 60,
@@ -12619,7 +12641,7 @@
    "key": "cause.hunger",
    "needs": [],
    "file": "src/game.ts",
-   "line": 499,
+   "line": 503,
    "now": "Starved",
    "voice": "sight",
    "limit": 60,
@@ -12630,7 +12652,7 @@
    "key": "cause.lava",
    "needs": [],
    "file": "src/game.ts",
-   "line": 499,
+   "line": 503,
    "now": "Lava does not negotiate",
    "voice": "sight",
    "limit": 60,
@@ -12641,7 +12663,7 @@
    "key": "cause.none",
    "needs": [],
    "file": "src/game.ts",
-   "line": 497,
+   "line": 501,
    "now": "You did not get back up",
    "voice": "sight",
    "limit": 60,
@@ -12653,7 +12675,7 @@
    "key": "cause.shot",
    "needs": [],
    "file": "src/game.ts",
-   "line": 499,
+   "line": 503,
    "now": "Slain by a projectile",
    "voice": "sight",
    "limit": 60,
@@ -12665,7 +12687,7 @@
    "key": "cause.slain",
    "needs": [],
    "file": "src/game.ts",
-   "line": 499,
+   "line": 503,
    "now": "Slain by {name}",
    "voice": "sight",
    "limit": 60,
@@ -12679,7 +12701,7 @@
    "key": "cause.void",
    "needs": [],
    "file": "src/game.ts",
-   "line": 499,
+   "line": 503,
    "now": "There was nothing under you",
    "voice": "sight",
    "limit": 60,
@@ -17123,7 +17145,7 @@
     "item:abyssal_twinblades"
    ],
    "file": "src/data/items.ts",
-   "line": 310,
+   "line": 313,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17136,7 +17158,7 @@
     "item:aether_axe"
    ],
    "file": "src/data/items.ts",
-   "line": 238,
+   "line": 240,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17150,7 +17172,7 @@
     "item:aether_bow"
    ],
    "file": "src/data/items.ts",
-   "line": 244,
+   "line": 246,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17164,7 +17186,7 @@
     "item:aether_magic_0"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17178,7 +17200,7 @@
     "item:aether_magic_1"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17192,7 +17214,7 @@
     "item:aether_magic_2"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17206,7 +17228,7 @@
     "item:aether_melee_0"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17220,7 +17242,7 @@
     "item:aether_melee_1"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17234,7 +17256,7 @@
     "item:aether_melee_2"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17248,7 +17270,7 @@
     "item:aether_pickaxe"
    ],
    "file": "src/data/items.ts",
-   "line": 238,
+   "line": 240,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17262,7 +17284,7 @@
     "item:aether_ranged_0"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17276,7 +17298,7 @@
     "item:aether_ranged_1"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17290,7 +17312,7 @@
     "item:aether_ranged_2"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17304,7 +17326,7 @@
     "item:aether_shovel"
    ],
    "file": "src/data/items.ts",
-   "line": 238,
+   "line": 240,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17318,7 +17340,7 @@
     "item:aether_staff"
    ],
    "file": "src/data/items.ts",
-   "line": 246,
+   "line": 248,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17332,7 +17354,7 @@
     "item:aether_summon_0"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17346,7 +17368,7 @@
     "item:aether_summon_1"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17360,7 +17382,7 @@
     "item:aether_summon_2"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17374,7 +17396,7 @@
     "item:aether_sword"
    ],
    "file": "src/data/items.ts",
-   "line": 243,
+   "line": 245,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17388,7 +17410,7 @@
     "item:aether_totem"
    ],
    "file": "src/data/items.ts",
-   "line": 247,
+   "line": 249,
    "now": "Summons a minion that fights for you.",
    "voice": "note",
    "limit": 120,
@@ -17402,7 +17424,7 @@
     "item:arbiter_greatsword"
    ],
    "file": "src/data/items.ts",
-   "line": 311,
+   "line": 314,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17415,7 +17437,7 @@
     "item:arrow"
    ],
    "file": "src/data/items.ts",
-   "line": 148,
+   "line": 150,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17428,7 +17450,7 @@
     "item:ash_cinder_bow"
    ],
    "file": "src/data/items.ts",
-   "line": 278,
+   "line": 281,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17441,7 +17463,7 @@
     "item:ashen_katana"
    ],
    "file": "src/data/items.ts",
-   "line": 294,
+   "line": 297,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17454,7 +17476,7 @@
     "item:astral_codex"
    ],
    "file": "src/data/items.ts",
-   "line": 301,
+   "line": 304,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17467,7 +17489,7 @@
     "item:barbed_arrow"
    ],
    "file": "src/data/items.ts",
-   "line": 149,
+   "line": 151,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17480,7 +17502,7 @@
     "item:cairn_bow"
    ],
    "file": "src/data/items.ts",
-   "line": 261,
+   "line": 263,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17493,7 +17515,7 @@
     "item:cairn_edge"
    ],
    "file": "src/data/items.ts",
-   "line": 260,
+   "line": 262,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17506,7 +17528,7 @@
     "item:cairn_staff"
    ],
    "file": "src/data/items.ts",
-   "line": 262,
+   "line": 264,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17519,7 +17541,7 @@
     "item:cairn_totem"
    ],
    "file": "src/data/items.ts",
-   "line": 263,
+   "line": 265,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17532,7 +17554,7 @@
     "item:cinder_axe"
    ],
    "file": "src/data/items.ts",
-   "line": 238,
+   "line": 240,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17546,7 +17568,7 @@
     "item:cinder_bow"
    ],
    "file": "src/data/items.ts",
-   "line": 244,
+   "line": 246,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17560,7 +17582,7 @@
     "item:cinder_magic_0"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17574,7 +17596,7 @@
     "item:cinder_magic_1"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17588,7 +17610,7 @@
     "item:cinder_magic_2"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17602,7 +17624,7 @@
     "item:cinder_melee_0"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17616,7 +17638,7 @@
     "item:cinder_melee_1"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17630,7 +17652,7 @@
     "item:cinder_melee_2"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17644,7 +17666,7 @@
     "item:cinder_pickaxe"
    ],
    "file": "src/data/items.ts",
-   "line": 238,
+   "line": 240,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17658,7 +17680,7 @@
     "item:cinder_ranged_0"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17672,7 +17694,7 @@
     "item:cinder_ranged_1"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17686,7 +17708,7 @@
     "item:cinder_ranged_2"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17700,7 +17722,7 @@
     "item:cinder_shovel"
    ],
    "file": "src/data/items.ts",
-   "line": 238,
+   "line": 240,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17714,7 +17736,7 @@
     "item:cinder_staff"
    ],
    "file": "src/data/items.ts",
-   "line": 246,
+   "line": 248,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17728,7 +17750,7 @@
     "item:cinder_summon_0"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17742,7 +17764,7 @@
     "item:cinder_summon_1"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17756,7 +17778,7 @@
     "item:cinder_summon_2"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17770,7 +17792,7 @@
     "item:cinder_sword"
    ],
    "file": "src/data/items.ts",
-   "line": 243,
+   "line": 245,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17784,7 +17806,7 @@
     "item:cinder_totem"
    ],
    "file": "src/data/items.ts",
-   "line": 247,
+   "line": 249,
    "now": "Summons a minion that fights for you.",
    "voice": "note",
    "limit": 120,
@@ -17798,7 +17820,7 @@
     "item:comet_bow"
    ],
    "file": "src/data/items.ts",
-   "line": 292,
+   "line": 295,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17811,7 +17833,7 @@
     "item:crucible_0"
    ],
    "file": "src/data/items.ts",
-   "line": 359,
+   "line": 362,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17824,7 +17846,7 @@
     "item:crucible_1"
    ],
    "file": "src/data/items.ts",
-   "line": 360,
+   "line": 363,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17837,7 +17859,7 @@
     "item:crucible_2"
    ],
    "file": "src/data/items.ts",
-   "line": 361,
+   "line": 364,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17850,7 +17872,7 @@
     "item:crucible_maul"
    ],
    "file": "src/data/items.ts",
-   "line": 307,
+   "line": 310,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17863,7 +17885,7 @@
     "item:cutter_saw"
    ],
    "file": "src/data/items.ts",
-   "line": 363,
+   "line": 366,
    "now": "A cutter's two-handled steel saw. It fells timber faster than any axe made here.",
    "voice": "note",
    "limit": 120,
@@ -17877,7 +17899,7 @@
     "item:duelist_0"
    ],
    "file": "src/data/items.ts",
-   "line": 356,
+   "line": 359,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17890,7 +17912,7 @@
     "item:duelist_1"
    ],
    "file": "src/data/items.ts",
-   "line": 357,
+   "line": 360,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17903,7 +17925,7 @@
     "item:duelist_2"
    ],
    "file": "src/data/items.ts",
-   "line": 358,
+   "line": 361,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17916,7 +17938,7 @@
     "item:eclipse_axe"
    ],
    "file": "src/data/items.ts",
-   "line": 238,
+   "line": 240,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17930,7 +17952,7 @@
     "item:eclipse_bow"
    ],
    "file": "src/data/items.ts",
-   "line": 244,
+   "line": 246,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17944,7 +17966,7 @@
     "item:eclipse_cleaver"
    ],
    "file": "src/data/items.ts",
-   "line": 290,
+   "line": 293,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17957,7 +17979,7 @@
     "item:eclipse_fangs"
    ],
    "file": "src/data/items.ts",
-   "line": 299,
+   "line": 302,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17970,7 +17992,7 @@
     "item:eclipse_magic_0"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17984,7 +18006,7 @@
     "item:eclipse_magic_1"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -17998,7 +18020,7 @@
     "item:eclipse_magic_2"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18012,7 +18034,7 @@
     "item:eclipse_melee_0"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18026,7 +18048,7 @@
     "item:eclipse_melee_1"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18040,7 +18062,7 @@
     "item:eclipse_melee_2"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18054,7 +18076,7 @@
     "item:eclipse_pickaxe"
    ],
    "file": "src/data/items.ts",
-   "line": 238,
+   "line": 240,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18068,7 +18090,7 @@
     "item:eclipse_ranged_0"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18082,7 +18104,7 @@
     "item:eclipse_ranged_1"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18096,7 +18118,7 @@
     "item:eclipse_ranged_2"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18110,7 +18132,7 @@
     "item:eclipse_shovel"
    ],
    "file": "src/data/items.ts",
-   "line": 238,
+   "line": 240,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18124,7 +18146,7 @@
     "item:eclipse_staff"
    ],
    "file": "src/data/items.ts",
-   "line": 246,
+   "line": 248,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18138,7 +18160,7 @@
     "item:eclipse_summon_0"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18152,7 +18174,7 @@
     "item:eclipse_summon_1"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18166,7 +18188,7 @@
     "item:eclipse_summon_2"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18180,7 +18202,7 @@
     "item:eclipse_sword"
    ],
    "file": "src/data/items.ts",
-   "line": 243,
+   "line": 245,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18194,7 +18216,7 @@
     "item:eclipse_totem"
    ],
    "file": "src/data/items.ts",
-   "line": 247,
+   "line": 249,
    "now": "Summons a minion that fights for you.",
    "voice": "note",
    "limit": 120,
@@ -18208,7 +18230,7 @@
     "item:ember_arrow"
    ],
    "file": "src/data/items.ts",
-   "line": 150,
+   "line": 152,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18221,7 +18243,7 @@
     "item:ember_flail"
    ],
    "file": "src/data/items.ts",
-   "line": 288,
+   "line": 291,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18234,7 +18256,7 @@
     "item:gale_greatbow"
    ],
    "file": "src/data/items.ts",
-   "line": 269,
+   "line": 271,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18247,7 +18269,7 @@
     "item:glacial_halberd"
    ],
    "file": "src/data/items.ts",
-   "line": 306,
+   "line": 309,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18260,7 +18282,7 @@
     "item:halo_scepter"
    ],
    "file": "src/data/items.ts",
-   "line": 285,
+   "line": 288,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18273,7 +18295,7 @@
     "item:hide_0"
    ],
    "file": "src/data/items.ts",
-   "line": 373,
+   "line": 376,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18286,7 +18308,7 @@
     "item:hide_1"
    ],
    "file": "src/data/items.ts",
-   "line": 373,
+   "line": 376,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18299,7 +18321,7 @@
     "item:hide_2"
    ],
    "file": "src/data/items.ts",
-   "line": 373,
+   "line": 376,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18312,7 +18334,7 @@
     "item:hollow_scythe"
    ],
    "file": "src/data/items.ts",
-   "line": 296,
+   "line": 299,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18325,7 +18347,7 @@
     "item:hunter_harness"
    ],
    "file": "src/data/items.ts",
-   "line": 366,
+   "line": 369,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -18338,7 +18360,7 @@
     "item:iron_axe"
    ],
    "file": "src/data/items.ts",
-   "line": 238,
+   "line": 240,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18352,7 +18374,7 @@
     "item:iron_bow"
    ],
    "file": "src/data/items.ts",
-   "line": 244,
+   "line": 246,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18366,7 +18388,7 @@
     "item:iron_magic_0"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18380,7 +18402,7 @@
     "item:iron_magic_1"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18394,7 +18416,7 @@
     "item:iron_magic_2"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18408,7 +18430,7 @@
     "item:iron_melee_0"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18422,7 +18444,7 @@
     "item:iron_melee_1"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18436,7 +18458,7 @@
     "item:iron_melee_2"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18450,7 +18472,7 @@
     "item:iron_pickaxe"
    ],
    "file": "src/data/items.ts",
-   "line": 238,
+   "line": 240,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18464,7 +18486,7 @@
     "item:iron_ranged_0"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18478,7 +18500,7 @@
     "item:iron_ranged_1"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18492,7 +18514,7 @@
     "item:iron_ranged_2"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18506,7 +18528,7 @@
     "item:iron_shovel"
    ],
    "file": "src/data/items.ts",
-   "line": 238,
+   "line": 240,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18520,7 +18542,7 @@
     "item:iron_staff"
    ],
    "file": "src/data/items.ts",
-   "line": 246,
+   "line": 248,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18534,7 +18556,7 @@
     "item:iron_summon_0"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18548,7 +18570,7 @@
     "item:iron_summon_1"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18562,7 +18584,7 @@
     "item:iron_summon_2"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18576,7 +18598,7 @@
     "item:iron_sword"
    ],
    "file": "src/data/items.ts",
-   "line": 243,
+   "line": 245,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18590,7 +18612,7 @@
     "item:iron_totem"
    ],
    "file": "src/data/items.ts",
-   "line": 247,
+   "line": 249,
    "now": "Summons a minion that fights for you.",
    "voice": "note",
    "limit": 120,
@@ -18604,7 +18626,7 @@
     "item:long_pike"
    ],
    "file": "src/data/items.ts",
-   "line": 367,
+   "line": 370,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -18617,7 +18639,7 @@
     "item:lumenite_axe"
    ],
    "file": "src/data/items.ts",
-   "line": 238,
+   "line": 240,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18631,7 +18653,7 @@
     "item:lumenite_bow"
    ],
    "file": "src/data/items.ts",
-   "line": 244,
+   "line": 246,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18645,7 +18667,7 @@
     "item:lumenite_magic_0"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18659,7 +18681,7 @@
     "item:lumenite_magic_1"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18673,7 +18695,7 @@
     "item:lumenite_magic_2"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18687,7 +18709,7 @@
     "item:lumenite_melee_0"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18701,7 +18723,7 @@
     "item:lumenite_melee_1"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18715,7 +18737,7 @@
     "item:lumenite_melee_2"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18729,7 +18751,7 @@
     "item:lumenite_pickaxe"
    ],
    "file": "src/data/items.ts",
-   "line": 238,
+   "line": 240,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18743,7 +18765,7 @@
     "item:lumenite_ranged_0"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18757,7 +18779,7 @@
     "item:lumenite_ranged_1"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18771,7 +18793,7 @@
     "item:lumenite_ranged_2"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18785,7 +18807,7 @@
     "item:lumenite_shovel"
    ],
    "file": "src/data/items.ts",
-   "line": 238,
+   "line": 240,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18799,7 +18821,7 @@
     "item:lumenite_staff"
    ],
    "file": "src/data/items.ts",
-   "line": 246,
+   "line": 248,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18813,7 +18835,7 @@
     "item:lumenite_summon_0"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18827,7 +18849,7 @@
     "item:lumenite_summon_1"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18841,7 +18863,7 @@
     "item:lumenite_summon_2"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18855,7 +18877,7 @@
     "item:lumenite_sword"
    ],
    "file": "src/data/items.ts",
-   "line": 243,
+   "line": 245,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18869,7 +18891,7 @@
     "item:lumenite_totem"
    ],
    "file": "src/data/items.ts",
-   "line": 247,
+   "line": 249,
    "now": "Summons a minion that fights for you.",
    "voice": "note",
    "limit": 120,
@@ -18883,7 +18905,7 @@
     "item:lunar_longbow"
    ],
    "file": "src/data/items.ts",
-   "line": 271,
+   "line": 273,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18896,7 +18918,7 @@
     "item:noctrium_axe"
    ],
    "file": "src/data/items.ts",
-   "line": 238,
+   "line": 240,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18910,7 +18932,7 @@
     "item:noctrium_bow"
    ],
    "file": "src/data/items.ts",
-   "line": 244,
+   "line": 246,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18924,7 +18946,7 @@
     "item:noctrium_magic_0"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18938,7 +18960,7 @@
     "item:noctrium_magic_1"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18952,7 +18974,7 @@
     "item:noctrium_magic_2"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18966,7 +18988,7 @@
     "item:noctrium_melee_0"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18980,7 +19002,7 @@
     "item:noctrium_melee_1"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18994,7 +19016,7 @@
     "item:noctrium_melee_2"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19008,7 +19030,7 @@
     "item:noctrium_pickaxe"
    ],
    "file": "src/data/items.ts",
-   "line": 238,
+   "line": 240,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19022,7 +19044,7 @@
     "item:noctrium_ranged_0"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19036,7 +19058,7 @@
     "item:noctrium_ranged_1"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19050,7 +19072,7 @@
     "item:noctrium_ranged_2"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19064,7 +19086,7 @@
     "item:noctrium_shovel"
    ],
    "file": "src/data/items.ts",
-   "line": 238,
+   "line": 240,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19078,7 +19100,7 @@
     "item:noctrium_staff"
    ],
    "file": "src/data/items.ts",
-   "line": 246,
+   "line": 248,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19092,7 +19114,7 @@
     "item:noctrium_summon_0"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19106,7 +19128,7 @@
     "item:noctrium_summon_1"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19120,7 +19142,7 @@
     "item:noctrium_summon_2"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19134,7 +19156,7 @@
     "item:noctrium_sword"
    ],
    "file": "src/data/items.ts",
-   "line": 243,
+   "line": 245,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19148,7 +19170,7 @@
     "item:noctrium_totem"
    ],
    "file": "src/data/items.ts",
-   "line": 247,
+   "line": 249,
    "now": "Summons a minion that fights for you.",
    "voice": "note",
    "limit": 120,
@@ -19162,7 +19184,7 @@
     "item:nova_conduit"
    ],
    "file": "src/data/items.ts",
-   "line": 282,
+   "line": 285,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19175,7 +19197,7 @@
     "item:prism_arrow"
    ],
    "file": "src/data/items.ts",
-   "line": 152,
+   "line": 154,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19188,7 +19210,7 @@
     "item:prism_axe"
    ],
    "file": "src/data/items.ts",
-   "line": 238,
+   "line": 240,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19202,7 +19224,7 @@
     "item:prism_bow"
    ],
    "file": "src/data/items.ts",
-   "line": 244,
+   "line": 246,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19216,7 +19238,7 @@
     "item:prism_crossbow"
    ],
    "file": "src/data/items.ts",
-   "line": 270,
+   "line": 272,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19229,7 +19251,7 @@
     "item:prism_lash"
    ],
    "file": "src/data/items.ts",
-   "line": 276,
+   "line": 279,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19242,7 +19264,7 @@
     "item:prism_magic_0"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19256,7 +19278,7 @@
     "item:prism_magic_1"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19270,7 +19292,7 @@
     "item:prism_magic_2"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19284,7 +19306,7 @@
     "item:prism_melee_0"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19298,7 +19320,7 @@
     "item:prism_melee_1"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19312,7 +19334,7 @@
     "item:prism_melee_2"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19326,7 +19348,7 @@
     "item:prism_pickaxe"
    ],
    "file": "src/data/items.ts",
-   "line": 238,
+   "line": 240,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19340,7 +19362,7 @@
     "item:prism_raillance"
    ],
    "file": "src/data/items.ts",
-   "line": 302,
+   "line": 305,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19353,7 +19375,7 @@
     "item:prism_ranged_0"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19367,7 +19389,7 @@
     "item:prism_ranged_1"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19381,12 +19403,25 @@
     "item:prism_ranged_2"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
    "assign": "items-a",
    "note": "made by the generator; hardness prism"
+  },
+  "gear.desc:prism_refractor": {
+   "surface": "gear.desc",
+   "key": "prism_refractor",
+   "needs": [
+    "item:prism_refractor"
+   ],
+   "file": "src/data/items.ts",
+   "line": 277,
+   "now": "",
+   "voice": "note",
+   "limit": 120,
+   "assign": "items-a"
   },
   "gear.desc:prism_shovel": {
    "surface": "gear.desc",
@@ -19395,7 +19430,7 @@
     "item:prism_shovel"
    ],
    "file": "src/data/items.ts",
-   "line": 238,
+   "line": 240,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19409,7 +19444,7 @@
     "item:prism_staff"
    ],
    "file": "src/data/items.ts",
-   "line": 246,
+   "line": 248,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19423,7 +19458,7 @@
     "item:prism_star_focus"
    ],
    "file": "src/data/items.ts",
-   "line": 274,
+   "line": 276,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19436,7 +19471,7 @@
     "item:prism_summon_0"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19450,7 +19485,7 @@
     "item:prism_summon_1"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19464,7 +19499,7 @@
     "item:prism_summon_2"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19478,7 +19513,7 @@
     "item:prism_sword"
    ],
    "file": "src/data/items.ts",
-   "line": 243,
+   "line": 245,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19492,7 +19527,7 @@
     "item:prism_totem"
    ],
    "file": "src/data/items.ts",
-   "line": 247,
+   "line": 249,
    "now": "Summons a minion that fights for you.",
    "voice": "note",
    "limit": 120,
@@ -19506,7 +19541,7 @@
     "item:sand_chakram"
    ],
    "file": "src/data/items.ts",
-   "line": 268,
+   "line": 270,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19519,7 +19554,7 @@
     "item:seam_breaker"
    ],
    "file": "src/data/items.ts",
-   "line": 266,
+   "line": 268,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19532,7 +19567,7 @@
     "item:seam_reaper"
    ],
    "file": "src/data/items.ts",
-   "line": 297,
+   "line": 300,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19545,7 +19580,7 @@
     "item:seeker_harp"
    ],
    "file": "src/data/items.ts",
-   "line": 286,
+   "line": 289,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19558,7 +19593,7 @@
     "item:seraph_prismbow"
    ],
    "file": "src/data/items.ts",
-   "line": 309,
+   "line": 312,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19571,7 +19606,7 @@
     "item:sky_weaver_bow"
    ],
    "file": "src/data/items.ts",
-   "line": 281,
+   "line": 284,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19584,7 +19619,7 @@
     "item:skydancer_0"
    ],
    "file": "src/data/items.ts",
-   "line": 350,
+   "line": 353,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19597,7 +19632,7 @@
     "item:skydancer_1"
    ],
    "file": "src/data/items.ts",
-   "line": 351,
+   "line": 354,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19610,7 +19645,7 @@
     "item:skydancer_2"
    ],
    "file": "src/data/items.ts",
-   "line": 352,
+   "line": 355,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19623,7 +19658,7 @@
     "item:solstice_halberd"
    ],
    "file": "src/data/items.ts",
-   "line": 267,
+   "line": 269,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19636,7 +19671,7 @@
     "item:solstice_lance"
    ],
    "file": "src/data/items.ts",
-   "line": 303,
+   "line": 306,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19649,7 +19684,7 @@
     "item:sovereign_lash"
    ],
    "file": "src/data/items.ts",
-   "line": 283,
+   "line": 286,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19662,7 +19697,7 @@
     "item:splitter_glaive"
    ],
    "file": "src/data/items.ts",
-   "line": 287,
+   "line": 290,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19675,7 +19710,7 @@
     "item:spore_grimoire"
    ],
    "file": "src/data/items.ts",
-   "line": 300,
+   "line": 303,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19688,7 +19723,7 @@
     "item:spore_well_staff"
    ],
    "file": "src/data/items.ts",
-   "line": 272,
+   "line": 274,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19701,7 +19736,7 @@
     "item:starfall_blade"
    ],
    "file": "src/data/items.ts",
-   "line": 291,
+   "line": 294,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19714,7 +19749,7 @@
     "item:stone_axe"
    ],
    "file": "src/data/items.ts",
-   "line": 238,
+   "line": 240,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19728,7 +19763,7 @@
     "item:stone_bow"
    ],
    "file": "src/data/items.ts",
-   "line": 244,
+   "line": 246,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19742,7 +19777,7 @@
     "item:stone_pickaxe"
    ],
    "file": "src/data/items.ts",
-   "line": 238,
+   "line": 240,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19756,7 +19791,7 @@
     "item:stone_shovel"
    ],
    "file": "src/data/items.ts",
-   "line": 238,
+   "line": 240,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19770,7 +19805,7 @@
     "item:stone_staff"
    ],
    "file": "src/data/items.ts",
-   "line": 368,
+   "line": 371,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -19783,7 +19818,7 @@
     "item:stone_sword"
    ],
    "file": "src/data/items.ts",
-   "line": 243,
+   "line": 245,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19797,7 +19832,7 @@
     "item:stormcaller_0"
    ],
    "file": "src/data/items.ts",
-   "line": 353,
+   "line": 356,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19810,7 +19845,7 @@
     "item:stormcaller_1"
    ],
    "file": "src/data/items.ts",
-   "line": 354,
+   "line": 357,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19823,7 +19858,7 @@
     "item:stormcaller_2"
    ],
    "file": "src/data/items.ts",
-   "line": 355,
+   "line": 358,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19836,7 +19871,7 @@
     "item:tempest_arc_focus"
    ],
    "file": "src/data/items.ts",
-   "line": 273,
+   "line": 275,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19849,7 +19884,7 @@
     "item:tempest_halberd"
    ],
    "file": "src/data/items.ts",
-   "line": 304,
+   "line": 307,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19862,7 +19897,7 @@
     "item:thorn_fangs"
    ],
    "file": "src/data/items.ts",
-   "line": 298,
+   "line": 301,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19875,7 +19910,7 @@
     "item:thorn_lash"
    ],
    "file": "src/data/items.ts",
-   "line": 275,
+   "line": 278,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19888,7 +19923,7 @@
     "item:umbrite_axe"
    ],
    "file": "src/data/items.ts",
-   "line": 238,
+   "line": 240,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19902,7 +19937,7 @@
     "item:umbrite_bow"
    ],
    "file": "src/data/items.ts",
-   "line": 244,
+   "line": 246,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19916,7 +19951,7 @@
     "item:umbrite_magic_0"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19930,7 +19965,7 @@
     "item:umbrite_magic_1"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19944,7 +19979,7 @@
     "item:umbrite_magic_2"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19958,7 +19993,7 @@
     "item:umbrite_melee_0"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19972,7 +20007,7 @@
     "item:umbrite_melee_1"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19986,7 +20021,7 @@
     "item:umbrite_melee_2"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -20000,7 +20035,7 @@
     "item:umbrite_pickaxe"
    ],
    "file": "src/data/items.ts",
-   "line": 238,
+   "line": 240,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -20014,7 +20049,7 @@
     "item:umbrite_ranged_0"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -20028,7 +20063,7 @@
     "item:umbrite_ranged_1"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -20042,7 +20077,7 @@
     "item:umbrite_ranged_2"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -20056,7 +20091,7 @@
     "item:umbrite_shovel"
    ],
    "file": "src/data/items.ts",
-   "line": 238,
+   "line": 240,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -20070,7 +20105,7 @@
     "item:umbrite_staff"
    ],
    "file": "src/data/items.ts",
-   "line": 246,
+   "line": 248,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -20084,7 +20119,7 @@
     "item:umbrite_summon_0"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -20098,7 +20133,7 @@
     "item:umbrite_summon_1"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -20112,7 +20147,7 @@
     "item:umbrite_summon_2"
    ],
    "file": "src/data/items.ts",
-   "line": 252,
+   "line": 254,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -20126,7 +20161,7 @@
     "item:umbrite_sword"
    ],
    "file": "src/data/items.ts",
-   "line": 243,
+   "line": 245,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -20140,7 +20175,7 @@
     "item:umbrite_totem"
    ],
    "file": "src/data/items.ts",
-   "line": 247,
+   "line": 249,
    "now": "Summons a minion that fights for you.",
    "voice": "note",
    "limit": 120,
@@ -20154,7 +20189,7 @@
     "item:vajra_stormspear"
    ],
    "file": "src/data/items.ts",
-   "line": 308,
+   "line": 311,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -20167,7 +20202,7 @@
     "item:veil_odachi"
    ],
    "file": "src/data/items.ts",
-   "line": 295,
+   "line": 298,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -20180,7 +20215,7 @@
     "item:void_arrow"
    ],
    "file": "src/data/items.ts",
-   "line": 151,
+   "line": 153,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -20193,7 +20228,7 @@
     "item:void_harpoon"
    ],
    "file": "src/data/items.ts",
-   "line": 289,
+   "line": 292,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -20206,7 +20241,7 @@
     "item:ward_aegis_blade"
    ],
    "file": "src/data/items.ts",
-   "line": 277,
+   "line": 280,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -20219,7 +20254,7 @@
     "item:wood_axe"
    ],
    "file": "src/data/items.ts",
-   "line": 238,
+   "line": 240,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -20233,7 +20268,7 @@
     "item:wood_bow"
    ],
    "file": "src/data/items.ts",
-   "line": 244,
+   "line": 246,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -20247,7 +20282,7 @@
     "item:wood_pickaxe"
    ],
    "file": "src/data/items.ts",
-   "line": 238,
+   "line": 240,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -20261,7 +20296,7 @@
     "item:wood_shovel"
    ],
    "file": "src/data/items.ts",
-   "line": 238,
+   "line": 240,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -20275,7 +20310,7 @@
     "item:wood_sword"
    ],
    "file": "src/data/items.ts",
-   "line": 243,
+   "line": 245,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -20289,7 +20324,7 @@
     "item:woodland_cleaver"
    ],
    "file": "src/data/items.ts",
-   "line": 265,
+   "line": 267,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -20302,7 +20337,7 @@
     "item:world_breaker"
    ],
    "file": "src/data/items.ts",
-   "line": 280,
+   "line": 283,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -20753,7 +20788,7 @@
     "item:ash_hound_whistle"
    ],
    "file": "src/data/items.ts",
-   "line": 223,
+   "line": 225,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -20766,7 +20801,7 @@
     "item:ash_pyre_charm"
    ],
    "file": "src/data/items.ts",
-   "line": 217,
+   "line": 219,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -20792,7 +20827,7 @@
     "item:astral_hoverboard"
    ],
    "file": "src/data/items.ts",
-   "line": 225,
+   "line": 227,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -20818,7 +20853,7 @@
     "item:berserk_heart"
    ],
    "file": "src/data/items.ts",
-   "line": 220,
+   "line": 222,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -20831,7 +20866,7 @@
     "item:binders_whistle"
    ],
    "file": "src/data/items.ts",
-   "line": 183,
+   "line": 185,
    "now": "+1 minion.",
    "voice": "note",
    "limit": 120,
@@ -20844,7 +20879,7 @@
     "item:blink_shard"
    ],
    "file": "src/data/items.ts",
-   "line": 221,
+   "line": 223,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -20883,7 +20918,7 @@
     "item:bounding_boots"
    ],
    "file": "src/data/items.ts",
-   "line": 175,
+   "line": 177,
    "now": "+14% speed, +22% jump height.",
    "voice": "note",
    "limit": 120,
@@ -20896,7 +20931,7 @@
     "item:briar_bracer"
    ],
    "file": "src/data/items.ts",
-   "line": 179,
+   "line": 181,
    "now": "+4 defense. Attackers take 40% of the damage they deal.",
    "voice": "note",
    "limit": 120,
@@ -20922,7 +20957,7 @@
     "item:cairn_key"
    ],
    "file": "src/data/items.ts",
-   "line": 166,
+   "line": 168,
    "now": "Lay it on the Cairn. Nihān comes up through the base to take it.",
    "voice": "note",
    "limit": 120,
@@ -20961,7 +20996,7 @@
     "item:cleft_moon_echo"
    ],
    "file": "src/data/items.ts",
-   "line": 231,
+   "line": 233,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -20974,7 +21009,7 @@
     "item:cloud_bottle"
    ],
    "file": "src/data/items.ts",
-   "line": 173,
+   "line": 175,
    "now": "Grants a second jump in mid-air.",
    "voice": "note",
    "limit": 120,
@@ -20987,7 +21022,7 @@
     "item:cloud_strider_bridle"
    ],
    "file": "src/data/items.ts",
-   "line": 224,
+   "line": 226,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -21039,7 +21074,7 @@
     "item:delvers_charm"
    ],
    "file": "src/data/items.ts",
-   "line": 188,
+   "line": 190,
    "now": "+25% mining speed.",
    "voice": "note",
    "limit": 120,
@@ -21056,7 +21091,7 @@
     "block:door_z_open"
    ],
    "file": "src/data/items.ts",
-   "line": 154,
+   "line": 156,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -21069,7 +21104,7 @@
     "item:duelists_sigil"
    ],
    "file": "src/data/items.ts",
-   "line": 184,
+   "line": 186,
    "now": "+9% all damage, +5% critical chance.",
    "voice": "note",
    "limit": 120,
@@ -21082,7 +21117,7 @@
     "item:dune_wings"
    ],
    "file": "src/data/items.ts",
-   "line": 205,
+   "line": 207,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -21121,7 +21156,7 @@
     "item:eclipse_mask"
    ],
    "file": "src/data/items.ts",
-   "line": 165,
+   "line": 167,
    "now": "Lay it on a Kuranga Altar at night. Kuranga comes up to it.",
    "voice": "note",
    "limit": 120,
@@ -21134,7 +21169,7 @@
     "item:eclipse_shard"
    ],
    "file": "src/data/items.ts",
-   "line": 201,
+   "line": 203,
    "now": "+14% all damage, +6% critical chance.",
    "voice": "note",
    "limit": 120,
@@ -21147,7 +21182,7 @@
     "item:eclipse_veil"
    ],
    "file": "src/data/items.ts",
-   "line": 211,
+   "line": 213,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -21316,7 +21351,7 @@
     "item:feather_charm"
    ],
    "file": "src/data/items.ts",
-   "line": 174,
+   "line": 176,
    "now": "Negates fall damage.",
    "voice": "note",
    "limit": 120,
@@ -21342,7 +21377,7 @@
     "item:flier_net"
    ],
    "file": "src/data/items.ts",
-   "line": 369,
+   "line": 372,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -21381,7 +21416,7 @@
     "item:gale_emblem"
    ],
    "file": "src/data/items.ts",
-   "line": 176,
+   "line": 178,
    "now": "Second jump and no fall damage.",
    "voice": "note",
    "limit": 120,
@@ -21459,7 +21494,7 @@
     "item:grit_sash"
    ],
    "file": "src/data/items.ts",
-   "line": 210,
+   "line": 212,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -21485,7 +21520,7 @@
     "item:heart_locket"
    ],
    "file": "src/data/items.ts",
-   "line": 185,
+   "line": 187,
    "now": "+20 maximum health.",
    "voice": "note",
    "limit": 120,
@@ -21524,7 +21559,7 @@
     "item:hollow_gate_kit"
    ],
    "file": "src/data/items.ts",
-   "line": 155,
+   "line": 157,
    "now": "Raises a gate to the hollow where you place it.",
    "voice": "note",
    "limit": 120,
@@ -21537,7 +21572,7 @@
     "item:house_ward_charm"
    ],
    "file": "src/data/items.ts",
-   "line": 216,
+   "line": 218,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -21563,7 +21598,7 @@
     "item:iron_bracer"
    ],
    "file": "src/data/items.ts",
-   "line": 178,
+   "line": 180,
    "now": "+3 defense.",
    "voice": "note",
    "limit": 120,
@@ -21589,7 +21624,7 @@
     "item:leaf_glider"
    ],
    "file": "src/data/items.ts",
-   "line": 204,
+   "line": 206,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -21602,7 +21637,7 @@
     "item:lees_jar"
    ],
    "file": "src/data/items.ts",
-   "line": 370,
+   "line": 373,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -21615,7 +21650,7 @@
     "item:lucky_coin"
    ],
    "file": "src/data/items.ts",
-   "line": 191,
+   "line": 193,
    "now": "Creatures drop 25% more coins and loot.",
    "voice": "note",
    "limit": 120,
@@ -21641,7 +21676,7 @@
     "item:magnet_shell"
    ],
    "file": "src/data/items.ts",
-   "line": 189,
+   "line": 191,
    "now": "Pulls dropped items from farther away.",
    "voice": "note",
    "limit": 120,
@@ -21654,7 +21689,7 @@
     "item:mana_charm"
    ],
    "file": "src/data/items.ts",
-   "line": 186,
+   "line": 188,
    "now": "+40 maximum mana.",
    "voice": "note",
    "limit": 120,
@@ -21680,7 +21715,7 @@
     "item:marksman_lens"
    ],
    "file": "src/data/items.ts",
-   "line": 181,
+   "line": 183,
    "now": "+8% ranged damage, +4% critical chance.",
    "voice": "note",
    "limit": 120,
@@ -21693,7 +21728,7 @@
     "item:maw_fang"
    ],
    "file": "src/data/items.ts",
-   "line": 196,
+   "line": 198,
    "now": "+10% critical chance.",
    "voice": "note",
    "limit": 120,
@@ -21719,7 +21754,7 @@
     "item:mossheart_sprig"
    ],
    "file": "src/data/items.ts",
-   "line": 195,
+   "line": 197,
    "now": "Health regenerates faster. +15 health.",
    "voice": "note",
    "limit": 120,
@@ -21745,7 +21780,7 @@
     "item:mycelial_crown"
    ],
    "file": "src/data/items.ts",
-   "line": 198,
+   "line": 200,
    "now": "+1 minion, +12% totem damage.",
    "voice": "note",
    "limit": 120,
@@ -21798,7 +21833,7 @@
     "item:prism_blink"
    ],
    "file": "src/data/items.ts",
-   "line": 212,
+   "line": 214,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -21811,7 +21846,7 @@
     "item:prism_core"
    ],
    "file": "src/data/items.ts",
-   "line": 200,
+   "line": 202,
    "now": "+16% crystal-work damage, +40 mana, faster mana regeneration.",
    "voice": "note",
    "limit": 120,
@@ -21837,7 +21872,7 @@
     "item:prism_lens"
    ],
    "file": "src/data/items.ts",
-   "line": 164,
+   "line": 166,
    "now": "Lay it on a Ratan Altar. Ratan comes to it.",
    "voice": "note",
    "limit": 120,
@@ -21850,7 +21885,7 @@
     "item:prism_seraph_echo"
    ],
    "file": "src/data/items.ts",
-   "line": 230,
+   "line": 232,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -21863,7 +21898,7 @@
     "item:prism_tether"
    ],
    "file": "src/data/items.ts",
-   "line": 214,
+   "line": 216,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -21876,7 +21911,7 @@
     "item:prismglass_wings"
    ],
    "file": "src/data/items.ts",
-   "line": 208,
+   "line": 210,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -21928,7 +21963,7 @@
     "item:reach_gauntlet"
    ],
    "file": "src/data/items.ts",
-   "line": 193,
+   "line": 195,
    "now": "+1.5 block reach, +6% attack speed.",
    "voice": "note",
    "limit": 120,
@@ -21954,7 +21989,7 @@
     "item:rift_gate_kit"
    ],
    "file": "src/data/items.ts",
-   "line": 156,
+   "line": 158,
    "now": "Raises a gate to the islands where you place it.",
    "voice": "note",
    "limit": 120,
@@ -21980,7 +22015,7 @@
     "item:root_tether"
    ],
    "file": "src/data/items.ts",
-   "line": 213,
+   "line": 215,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22006,7 +22041,7 @@
     "item:sages_ring"
    ],
    "file": "src/data/items.ts",
-   "line": 182,
+   "line": 184,
    "now": "+8% crystal-work damage, +20 mana.",
    "voice": "note",
    "limit": 120,
@@ -22045,7 +22080,7 @@
     "item:scroll_abyssal_crown"
    ],
    "file": "src/data/items.ts",
-   "line": 348,
+   "line": 351,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22058,7 +22093,7 @@
     "item:scroll_astral_well"
    ],
    "file": "src/data/items.ts",
-   "line": 318,
+   "line": 321,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22071,7 +22106,7 @@
     "item:scroll_aurora_shroud"
    ],
    "file": "src/data/items.ts",
-   "line": 338,
+   "line": 341,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22084,7 +22119,7 @@
     "item:scroll_bog_miasma"
    ],
    "file": "src/data/items.ts",
-   "line": 328,
+   "line": 331,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22097,7 +22132,7 @@
     "item:scroll_briar_whip"
    ],
    "file": "src/data/items.ts",
-   "line": 324,
+   "line": 327,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22110,7 +22145,7 @@
     "item:scroll_comet_barrage"
    ],
    "file": "src/data/items.ts",
-   "line": 347,
+   "line": 350,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22123,7 +22158,7 @@
     "item:scroll_crimson_blossom"
    ],
    "file": "src/data/items.ts",
-   "line": 342,
+   "line": 345,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22136,7 +22171,7 @@
     "item:scroll_eclipse_domain"
    ],
    "file": "src/data/items.ts",
-   "line": 336,
+   "line": 339,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22149,7 +22184,7 @@
     "item:scroll_ember_brand"
    ],
    "file": "src/data/items.ts",
-   "line": 323,
+   "line": 326,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22162,7 +22197,7 @@
     "item:scroll_frost_ring"
    ],
    "file": "src/data/items.ts",
-   "line": 325,
+   "line": 328,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22175,7 +22210,7 @@
     "item:scroll_gale_vault"
    ],
    "file": "src/data/items.ts",
-   "line": 321,
+   "line": 324,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22188,7 +22223,7 @@
     "item:scroll_glacial_lance"
    ],
    "file": "src/data/items.ts",
-   "line": 337,
+   "line": 340,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22201,7 +22236,7 @@
     "item:scroll_gloom_chains"
    ],
    "file": "src/data/items.ts",
-   "line": 331,
+   "line": 334,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22214,7 +22249,7 @@
     "item:scroll_gravity_well"
    ],
    "file": "src/data/items.ts",
-   "line": 341,
+   "line": 344,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22227,7 +22262,7 @@
     "item:scroll_iron_meteor"
    ],
    "file": "src/data/items.ts",
-   "line": 329,
+   "line": 332,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22240,7 +22275,7 @@
     "item:scroll_jade_tempest"
    ],
    "file": "src/data/items.ts",
-   "line": 343,
+   "line": 346,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22253,7 +22288,7 @@
     "item:scroll_lunar_rift"
    ],
    "file": "src/data/items.ts",
-   "line": 319,
+   "line": 322,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22266,7 +22301,7 @@
     "item:scroll_mirror_aegis"
    ],
    "file": "src/data/items.ts",
-   "line": 344,
+   "line": 347,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22279,7 +22314,7 @@
     "item:scroll_moth_swarm"
    ],
    "file": "src/data/items.ts",
-   "line": 332,
+   "line": 335,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22292,7 +22327,7 @@
     "item:scroll_prism_beam"
    ],
    "file": "src/data/items.ts",
-   "line": 333,
+   "line": 336,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22305,7 +22340,7 @@
     "item:scroll_prism_clone"
    ],
    "file": "src/data/items.ts",
-   "line": 316,
+   "line": 319,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22318,7 +22353,7 @@
     "item:scroll_quicksand_sink"
    ],
    "file": "src/data/items.ts",
-   "line": 326,
+   "line": 329,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22331,7 +22366,7 @@
     "item:scroll_root_snare"
    ],
    "file": "src/data/items.ts",
-   "line": 313,
+   "line": 316,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22344,7 +22379,7 @@
     "item:scroll_sand_step"
    ],
    "file": "src/data/items.ts",
-   "line": 314,
+   "line": 317,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22357,7 +22392,7 @@
     "item:scroll_shadow_swap"
    ],
    "file": "src/data/items.ts",
-   "line": 330,
+   "line": 333,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22370,7 +22405,7 @@
     "item:scroll_sky_breaker"
    ],
    "file": "src/data/items.ts",
-   "line": 334,
+   "line": 337,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22383,7 +22418,7 @@
     "item:scroll_solar_aegis"
    ],
    "file": "src/data/items.ts",
-   "line": 320,
+   "line": 323,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22396,7 +22431,7 @@
     "item:scroll_solar_pillar"
    ],
    "file": "src/data/items.ts",
-   "line": 345,
+   "line": 348,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22409,7 +22444,7 @@
     "item:scroll_spore_nova"
    ],
    "file": "src/data/items.ts",
-   "line": 315,
+   "line": 318,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22422,7 +22457,7 @@
     "item:scroll_star_chorus"
    ],
    "file": "src/data/items.ts",
-   "line": 335,
+   "line": 338,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22435,7 +22470,7 @@
     "item:scroll_stone_bulwark"
    ],
    "file": "src/data/items.ts",
-   "line": 322,
+   "line": 325,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22448,7 +22483,7 @@
     "item:scroll_tempest_spear"
    ],
    "file": "src/data/items.ts",
-   "line": 317,
+   "line": 320,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22461,7 +22496,7 @@
     "item:scroll_thunder_step"
    ],
    "file": "src/data/items.ts",
-   "line": 340,
+   "line": 343,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22474,7 +22509,7 @@
     "item:scroll_tidal_surge"
    ],
    "file": "src/data/items.ts",
-   "line": 327,
+   "line": 330,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22487,7 +22522,7 @@
     "item:scroll_void_rift_cut"
    ],
    "file": "src/data/items.ts",
-   "line": 346,
+   "line": 349,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22500,7 +22535,7 @@
     "item:scroll_volcanic_spire"
    ],
    "file": "src/data/items.ts",
-   "line": 339,
+   "line": 342,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22527,6 +22562,19 @@
    ],
    "file": "src/data/items.ts",
    "line": 109,
+   "now": "",
+   "voice": "note",
+   "limit": 120,
+   "assign": "items-b"
+  },
+  "item.desc:sentry_totem_rod": {
+   "surface": "item.desc",
+   "key": "sentry_totem_rod",
+   "needs": [
+    "item:sentry_totem_rod"
+   ],
+   "file": "src/data/items.ts",
+   "line": 148,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22565,7 +22613,7 @@
     "item:shadow_cloak"
    ],
    "file": "src/data/items.ts",
-   "line": 192,
+   "line": 194,
    "now": "10% chance to slip a hit entirely.",
    "voice": "note",
    "limit": 120,
@@ -22604,7 +22652,7 @@
     "item:skyrunner_treads"
    ],
    "file": "src/data/items.ts",
-   "line": 177,
+   "line": 179,
    "now": "Speed, height, a second jump and a soft landing.",
    "voice": "note",
    "limit": 120,
@@ -22617,7 +22665,7 @@
     "item:solar_cairn_wings"
    ],
    "file": "src/data/items.ts",
-   "line": 209,
+   "line": 211,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22643,7 +22691,7 @@
     "item:soul_reliquary"
    ],
    "file": "src/data/items.ts",
-   "line": 187,
+   "line": 189,
    "now": "+30 health, +50 mana and steady regeneration of both.",
    "voice": "note",
    "limit": 120,
@@ -22656,7 +22704,7 @@
     "item:sovereign_light"
    ],
    "file": "src/data/items.ts",
-   "line": 202,
+   "line": 204,
    "now": "A piece of the housing with its gem in it. Everything, a little better.",
    "voice": "note",
    "limit": 120,
@@ -22682,7 +22730,7 @@
     "item:spore_censer"
    ],
    "file": "src/data/items.ts",
-   "line": 162,
+   "line": 164,
    "now": "Lay it on a Guhamāt Altar. Guhamāt comes to the smoke.",
    "voice": "note",
    "limit": 120,
@@ -22708,7 +22756,7 @@
     "item:spore_sprite_echo"
    ],
    "file": "src/data/items.ts",
-   "line": 228,
+   "line": 230,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22721,7 +22769,7 @@
     "item:sporeveil_wings"
    ],
    "file": "src/data/items.ts",
-   "line": 206,
+   "line": 208,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22734,7 +22782,7 @@
     "item:spring_anklet"
    ],
    "file": "src/data/items.ts",
-   "line": 172,
+   "line": 174,
    "now": "+20% jump height.",
    "voice": "note",
    "limit": 120,
@@ -22786,7 +22834,7 @@
     "item:storm_kite"
    ],
    "file": "src/data/items.ts",
-   "line": 163,
+   "line": 165,
    "now": "Fly it from a Jīmūt Altar. Jīmūt comes to it.",
    "voice": "note",
    "limit": 120,
@@ -22799,7 +22847,7 @@
     "item:storm_owl_echo"
    ],
    "file": "src/data/items.ts",
-   "line": 229,
+   "line": 231,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22825,7 +22873,7 @@
     "item:stormplume_wings"
    ],
    "file": "src/data/items.ts",
-   "line": 207,
+   "line": 209,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22838,7 +22886,7 @@
     "item:strider_boots"
    ],
    "file": "src/data/items.ts",
-   "line": 171,
+   "line": 173,
    "now": "+12% movement speed.",
    "voice": "note",
    "limit": 120,
@@ -22851,7 +22899,7 @@
     "item:sunken_lure"
    ],
    "file": "src/data/items.ts",
-   "line": 160,
+   "line": 162,
    "now": "Lay it on a Maruhar Altar. Maruhar comes up to it.",
    "voice": "note",
    "limit": 120,
@@ -22877,7 +22925,7 @@
     "item:tempest_feather"
    ],
    "file": "src/data/items.ts",
-   "line": 199,
+   "line": 201,
    "now": "+22% speed, +8% attack speed, no fall damage.",
    "voice": "note",
    "limit": 120,
@@ -22903,7 +22951,7 @@
     "item:tide_fins"
    ],
    "file": "src/data/items.ts",
-   "line": 190,
+   "line": 192,
    "now": "Swim 60% faster.",
    "voice": "note",
    "limit": 120,
@@ -22942,7 +22990,7 @@
     "item:vampire_fang"
    ],
    "file": "src/data/items.ts",
-   "line": 219,
+   "line": 221,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22955,8 +23003,21 @@
     "item:verdant_idol"
    ],
    "file": "src/data/items.ts",
-   "line": 159,
+   "line": 161,
    "now": "Lay it on a Vanahar Altar. Vanahar comes up to it.",
+   "voice": "note",
+   "limit": 120,
+   "assign": "items-b"
+  },
+  "item.desc:warband_horn": {
+   "surface": "item.desc",
+   "key": "warband_horn",
+   "needs": [
+    "item:warband_horn"
+   ],
+   "file": "src/data/items.ts",
+   "line": 147,
+   "now": "",
    "voice": "note",
    "limit": 120,
    "assign": "items-b"
@@ -22968,7 +23029,7 @@
     "item:warden_bell"
    ],
    "file": "src/data/items.ts",
-   "line": 161,
+   "line": 163,
    "now": "Lay it on a Kankāl Altar. Kankāl comes up to it.",
    "voice": "note",
    "limit": 120,
@@ -22994,7 +23055,7 @@
     "item:wardens_aegis"
    ],
    "file": "src/data/items.ts",
-   "line": 197,
+   "line": 199,
    "now": "+8 defense and you barely budge when struck.",
    "voice": "note",
    "limit": 120,
@@ -23007,7 +23068,7 @@
     "item:warriors_band"
    ],
    "file": "src/data/items.ts",
-   "line": 180,
+   "line": 182,
    "now": "+8% melee damage.",
    "voice": "note",
    "limit": 120,
@@ -23033,7 +23094,7 @@
     "item:wisp_lantern_echo"
    ],
    "file": "src/data/items.ts",
-   "line": 227,
+   "line": 229,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -24930,7 +24991,7 @@
     "mod:arcane"
    ],
    "file": "src/data/items.ts",
-   "line": 434,
+   "line": 437,
    "now": "",
    "voice": "note",
    "limit": 90,
@@ -24943,7 +25004,7 @@
     "mod:blessed"
    ],
    "file": "src/data/items.ts",
-   "line": 430,
+   "line": 433,
    "now": "",
    "voice": "note",
    "limit": 90,
@@ -24956,7 +25017,7 @@
     "mod:brittle"
    ],
    "file": "src/data/items.ts",
-   "line": 438,
+   "line": 441,
    "now": "",
    "voice": "note",
    "limit": 90,
@@ -24969,7 +25030,7 @@
     "mod:dull"
    ],
    "file": "src/data/items.ts",
-   "line": 429,
+   "line": 432,
    "now": "",
    "voice": "note",
    "limit": 90,
@@ -24982,7 +25043,7 @@
     "mod:fleet"
    ],
    "file": "src/data/items.ts",
-   "line": 435,
+   "line": 438,
    "now": "",
    "voice": "note",
    "limit": 90,
@@ -24995,7 +25056,7 @@
     "mod:heavy"
    ],
    "file": "src/data/items.ts",
-   "line": 428,
+   "line": 431,
    "now": "",
    "voice": "note",
    "limit": 90,
@@ -25008,7 +25069,7 @@
     "mod:keen"
    ],
    "file": "src/data/items.ts",
-   "line": 425,
+   "line": 428,
    "now": "",
    "voice": "note",
    "limit": 90,
@@ -25021,7 +25082,7 @@
     "mod:lucky"
    ],
    "file": "src/data/items.ts",
-   "line": 436,
+   "line": 439,
    "now": "",
    "voice": "note",
    "limit": 90,
@@ -25034,7 +25095,7 @@
     "mod:menacing"
    ],
    "file": "src/data/items.ts",
-   "line": 437,
+   "line": 440,
    "now": "",
    "voice": "note",
    "limit": 90,
@@ -25047,7 +25108,7 @@
     "mod:radiant"
    ],
    "file": "src/data/items.ts",
-   "line": 439,
+   "line": 442,
    "now": "",
    "voice": "note",
    "limit": 90,
@@ -25060,7 +25121,7 @@
     "mod:savage"
    ],
    "file": "src/data/items.ts",
-   "line": 426,
+   "line": 429,
    "now": "",
    "voice": "note",
    "limit": 90,
@@ -25073,7 +25134,7 @@
     "mod:stalwart"
    ],
    "file": "src/data/items.ts",
-   "line": 432,
+   "line": 435,
    "now": "",
    "voice": "note",
    "limit": 90,
@@ -25086,7 +25147,7 @@
     "mod:swift"
    ],
    "file": "src/data/items.ts",
-   "line": 427,
+   "line": 430,
    "now": "",
    "voice": "note",
    "limit": 90,
@@ -25099,7 +25160,7 @@
     "mod:vital"
    ],
    "file": "src/data/items.ts",
-   "line": 433,
+   "line": 436,
    "now": "",
    "voice": "note",
    "limit": 90,
@@ -25112,7 +25173,7 @@
     "mod:warding"
    ],
    "file": "src/data/items.ts",
-   "line": 431,
+   "line": 434,
    "now": "",
    "voice": "note",
    "limit": 90,
@@ -25203,7 +25264,7 @@
    "key": "bed",
    "needs": [],
    "file": "src/game.ts",
-   "line": 847,
+   "line": 852,
    "now": "Right-click: rest / set spawn",
    "voice": "label",
    "limit": 48,
@@ -25214,7 +25275,7 @@
    "key": "berries",
    "needs": [],
    "file": "src/game.ts",
-   "line": 847,
+   "line": 852,
    "now": "Right-click: pick berries",
    "voice": "label",
    "limit": 48,
@@ -25225,7 +25286,7 @@
    "key": "needs_bait",
    "needs": [],
    "file": "src/game.ts",
-   "line": 111,
+   "line": 112,
    "now": "Needs {a} {item}",
    "voice": "label",
    "limit": 48,
@@ -25240,7 +25301,7 @@
    "key": "needs_pick",
    "needs": [],
    "file": "src/game.ts",
-   "line": 848,
+   "line": 853,
    "now": "Needs {a} {tier} pick or better",
    "voice": "label",
    "limit": 48,
@@ -25257,7 +25318,7 @@
     "boss:7"
    ],
    "file": "src/game.ts",
-   "line": 846,
+   "line": 851,
    "now": "Answers only at night",
    "voice": "label",
    "limit": 48,
@@ -25268,7 +25329,7 @@
    "key": "offer",
    "needs": [],
    "file": "src/game.ts",
-   "line": 111,
+   "line": 112,
    "now": "Right-click: offer the {item}",
    "voice": "label",
    "limit": 48,
@@ -25282,7 +25343,7 @@
    "key": "open",
    "needs": [],
    "file": "src/game.ts",
-   "line": 847,
+   "line": 852,
    "now": "Right-click: open",
    "voice": "label",
    "limit": 48,
@@ -25304,7 +25365,7 @@
    "key": "room",
    "needs": [],
    "file": "src/game.ts",
-   "line": 847,
+   "line": 852,
    "now": "Right-click: check this room",
    "voice": "label",
    "limit": 48,
@@ -25315,13 +25376,13 @@
    "key": "take_control",
    "needs": [],
    "file": "src/game.ts",
-   "line": 850,
+   "line": 855,
    "now": "Click to take control",
    "voice": "label",
    "limit": 48,
    "assign": "system",
    "at": [
-    "src/game.ts:850",
+    "src/game.ts:855",
     "src/ui/play/hud.ts:392",
     "src/ui/play/hud.ts:480"
    ]
@@ -25333,7 +25394,7 @@
     "mob:n_walker"
    ],
    "file": "src/game.ts",
-   "line": 837,
+   "line": 842,
    "now": "Right-click: speak to {name}",
    "voice": "label",
    "limit": 48,
@@ -25348,7 +25409,7 @@
    "key": "trade",
    "needs": [],
    "file": "src/game.ts",
-   "line": 837,
+   "line": 842,
    "now": "Right-click: trade with {name}",
    "voice": "label",
    "limit": 48,
@@ -25756,14 +25817,14 @@
    "key": "raising",
    "needs": [],
    "file": "src/game.ts",
-   "line": 154,
+   "line": 155,
    "now": "Raising the land",
    "voice": "sight",
    "limit": 60,
    "assign": "system",
    "at": [
-    "src/game.ts:154",
-    "src/game.ts:438"
+    "src/game.ts:155",
+    "src/game.ts:442"
    ]
   },
   "realm:returning": {
@@ -30813,7 +30874,7 @@
    "key": "set.crucible",
    "needs": [],
    "file": "src/data/items.ts",
-   "line": 408,
+   "line": 411,
    "now": "Heavy hits or blows taken erupt a healing molten nova",
    "voice": "label",
    "limit": 70,
@@ -30824,7 +30885,7 @@
    "key": "set.duelist",
    "needs": [],
    "file": "src/data/items.ts",
-   "line": 407,
+   "line": 410,
    "now": "Dash or parry unleashes a crimson slash wave + resonance",
    "voice": "label",
    "limit": 70,
@@ -30835,7 +30896,7 @@
    "key": "set.hide",
    "needs": [],
    "file": "src/data/items.ts",
-   "line": 404,
+   "line": 407,
    "now": "+1 defense, +4% speed",
    "voice": "label",
    "limit": 70,
@@ -30846,7 +30907,7 @@
    "key": "set.magic",
    "needs": [],
    "file": "src/data/items.ts",
-   "line": 416,
+   "line": 419,
    "now": "+{pct}% crystal-work damage, +{n} mana",
    "voice": "label",
    "limit": 70,
@@ -30861,7 +30922,7 @@
    "key": "set.melee",
    "needs": [],
    "file": "src/data/items.ts",
-   "line": 414,
+   "line": 417,
    "now": "+{pct}% melee damage, +{n} defense",
    "voice": "label",
    "limit": 70,
@@ -30876,7 +30937,7 @@
    "key": "set.ranged",
    "needs": [],
    "file": "src/data/items.ts",
-   "line": 415,
+   "line": 418,
    "now": "+{pct}% ranged damage, +{crit}% critical chance",
    "voice": "label",
    "limit": 70,
@@ -30891,7 +30952,7 @@
    "key": "set.skydancer",
    "needs": [],
    "file": "src/data/items.ts",
-   "line": 405,
+   "line": 408,
    "now": "+28% airborne power (+38% gliding), kills refill wings",
    "voice": "label",
    "limit": 70,
@@ -30902,7 +30963,7 @@
    "key": "set.stormcaller",
    "needs": [],
    "file": "src/data/items.ts",
-   "line": 406,
+   "line": 409,
    "now": "Hovering storm halo arcs lightning at nearby feeders",
    "voice": "label",
    "limit": 70,
@@ -30913,7 +30974,7 @@
    "key": "set.summon",
    "needs": [],
    "file": "src/data/items.ts",
-   "line": 417,
+   "line": 420,
    "now": "+{pct}% totem damage, +{n} minion(s)",
    "voice": "label",
    "limit": 70,
@@ -31381,7 +31442,7 @@
    "key": "burned_kill",
    "needs": [],
    "file": "src/sim/loot.ts",
-   "line": 130,
+   "line": 131,
    "now": "",
    "voice": "label",
    "limit": 90,
@@ -31428,7 +31489,7 @@
    "key": "coins",
    "needs": [],
    "file": "src/sim/actions.ts",
-   "line": 258,
+   "line": 260,
    "now": "+{n} coins",
    "voice": "label",
    "limit": 90,
@@ -31437,7 +31498,7 @@
     "{n}"
    ],
    "at": [
-    "src/sim/actions.ts:258",
+    "src/sim/actions.ts:260",
     "src/sim/asks.ts:269"
    ]
   },
@@ -31490,13 +31551,13 @@
    "key": "folk_ground",
    "needs": [],
    "file": "src/sim/actions.ts",
-   "line": 741,
+   "line": 753,
    "now": "Townsfolk settle only on the living ground.",
    "voice": "label",
    "limit": 90,
    "assign": "system",
    "at": [
-    "src/sim/actions.ts:741",
+    "src/sim/actions.ts:753",
     "src/sim/npcs.ts:136"
    ]
   },
@@ -31519,7 +31580,7 @@
    "key": "full_health",
    "needs": [],
    "file": "src/client/combat.ts",
-   "line": 248,
+   "line": 267,
    "now": "Already at full health",
    "voice": "label",
    "limit": 90,
@@ -31574,7 +31635,7 @@
    "key": "kill_coins",
    "needs": [],
    "file": "src/sim/loot.ts",
-   "line": 84,
+   "line": 85,
    "now": "+{n}c",
    "voice": "label",
    "limit": 90,
@@ -31762,7 +31823,7 @@
    "key": "no_salves",
    "needs": [],
    "file": "src/client/combat.ts",
-   "line": 247,
+   "line": 266,
    "now": "No salves",
    "voice": "label",
    "limit": 90,
@@ -31910,7 +31971,7 @@
    "key": "restarted",
    "needs": [],
    "file": "src/game.ts",
-   "line": 414,
+   "line": 418,
    "now": "Server restarted",
    "voice": "label",
    "limit": 90,
@@ -31972,7 +32033,7 @@
    "key": "salve_wait",
    "needs": [],
    "file": "src/client/combat.ts",
-   "line": 269,
+   "line": 288,
    "now": "Salves need {n}s more",
    "voice": "label",
    "limit": 90,
@@ -32137,6 +32198,17 @@
     "src/sim/quests.ts:39"
    ]
   },
+  "toast:turning": {
+   "surface": "toast",
+   "key": "turning",
+   "needs": [],
+   "file": "src/sim/worldEvolution.ts",
+   "line": 363,
+   "now": "The Turning opens glowing seam veins across the living ground.",
+   "voice": "sight",
+   "limit": 90,
+   "assign": "system"
+  },
   "toast:use_at_altar": {
    "surface": "toast",
    "key": "use_at_altar",
@@ -32144,6 +32216,32 @@
    "file": "src/client/combat.ts",
    "line": 191,
    "now": "Use this at its altar. The guide points the way.",
+   "voice": "label",
+   "limit": 90,
+   "assign": "system"
+  },
+  "toast:warband_call": {
+   "surface": "toast",
+   "key": "warband_call",
+   "needs": [],
+   "file": "src/sim/worldEvolution.ts",
+   "line": 652,
+   "now": "Sand-country warband answers the horn ({n} allies, {s}s).",
+   "voice": "label",
+   "limit": 90,
+   "assign": "system",
+   "slots": [
+    "{n}",
+    "{s}"
+   ]
+  },
+  "toast:warband_end": {
+   "surface": "toast",
+   "key": "warband_end",
+   "needs": [],
+   "file": "src/sim/worldEvolution.ts",
+   "line": 715,
+   "now": "The sand-country warband returns to the dunes.",
    "voice": "label",
    "limit": 90,
    "assign": "system"
@@ -34547,7 +34645,7 @@
    "key": "small",
    "needs": [],
    "file": "src/game.ts",
-   "line": 243,
+   "line": 245,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -35601,7 +35699,7 @@
     "event:moon"
    ],
    "file": "src/sim/actions.ts",
-   "line": 835,
+   "line": 847,
    "now": "",
    "voice": "born",
    "limit": 110,
@@ -35618,7 +35716,7 @@
     "mob:n_walker"
    ],
    "file": "src/sim/actions.ts",
-   "line": 835,
+   "line": 847,
    "now": "",
    "voice": "born",
    "limit": 110,
@@ -35636,7 +35734,7 @@
     "event:raid"
    ],
    "file": "src/sim/actions.ts",
-   "line": 835,
+   "line": 847,
    "now": "",
    "voice": "born",
    "limit": 110,

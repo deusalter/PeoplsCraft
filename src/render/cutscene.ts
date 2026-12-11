@@ -34,9 +34,19 @@ export interface CineBeat {
   dome?: readonly [maxRadius: number, color: number, dur: number, coreColor?: number];
   bolts?: readonly [count: number, radius: number, color: number, height: number, width: number, dur: number];
   fissures?: readonly [color: number, accent: number, lines: number, length: number];
+  vortex?: readonly [radius: number, color: number, progress?: number, dur?: number];
+  singularity?: readonly [radius: number, color: number, progress?: number, yOff?: number, dur?: number];
+  rift?: readonly [count: number, radius: number, length: number, color: number, progress?: number, dur?: number];
+  hazard?: readonly [radius: number, color: number, accent: number, dur?: number];
   burst?: readonly [kind: 'pillar' | 'vortex' | 'burst' | 'rain', count: number, colorA: number, colorB: number];
   banner?: readonly [title: string, sub: string, color: string];
 }
+
+type SustainedVfx =
+  | { kind: 'vortex'; t: number; dur: number; radius: number; color: number; p0: number }
+  | { kind: 'singularity'; t: number; dur: number; radius: number; color: number; p0: number; yOff: number }
+  | { kind: 'rift'; t: number; dur: number; count: number; radius: number; length: number; color: number; p0: number }
+  | { kind: 'hazard'; t: number; dur: number; radius: number; color: number; accent: number };
 
 export interface CutsceneSpec {
   id: string;
@@ -61,7 +71,18 @@ function catmull(p0: number, p1: number, p2: number, p3: number, t: number): num
   return 0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3);
 }
 
-const BOSS_KEYS = ['b_colossus', 'b_maw', 'b_warden', 'b_sporemother', 'b_regent', 'b_luminarch', 'b_hart', 'b_sovereign'] as const;
+const BOSS_KEYS = [
+  'b_colossus', 'b_maw', 'b_warden', 'b_sporemother',
+  'b_regent', 'b_luminarch', 'b_hart', 'b_sovereign',
+  'b_harrier', 'b_seraph', 'b_abyssal', 'b_arbiter',
+] as const;
+
+const BOSS_ALIASES: Record<string, string> = {
+  harrier: 'b_harrier',
+  seraph: 'b_seraph',
+  abyssal: 'b_abyssal',
+  arbiter: 'b_arbiter',
+};
 
 const BOSS_META: Record<string, { title: string; sub: string; color: string; cA: number; cB: number }> = {
   b_colossus: { title: 'VANAHAR', sub: 'Strongest of the Woodland Host', color: '#7fd66b', cA: 0x88ff64, cB: 0x3da844 },
@@ -72,6 +93,10 @@ const BOSS_META: Record<string, { title: string; sub: string; color: string; cA:
   b_luminarch: { title: 'RATAN', sub: 'Densest Crystal on the Root', color: '#ff5f8a', cA: 0xf66ce2, cB: 0x5ab8ff },
   b_hart: { title: 'KURANGA', sub: 'Deep-Kind of the Dark Night', color: '#c07bff', cA: 0xd86af6, cB: 0xfff0d4 },
   b_sovereign: { title: 'NIHAN', sub: 'What Lies in the Eighth Base', color: '#ffe27a', cA: 0xffd27a, cB: 0xffffff },
+  b_harrier: { title: 'VĀYUHA', sub: 'Sovereign of the Sand-Wind', color: '#f5b84c', cA: 0xffb84a, cB: 0xffe89a },
+  b_seraph: { title: 'MARĪCI', sub: 'Prism Cathedral Seraph', color: '#7ce4ff', cA: 0x7ce4ff, cB: 0xd858a8 },
+  b_abyssal: { title: 'KĀLARĀTRI', sub: 'The Eclipse Weaver', color: '#d82a7a', cA: 0xd82a7a, cB: 0x9a3aff },
+  b_arbiter: { title: 'SŪRYĀNT', sub: 'The Solar Arbiter', color: '#ffd268', cA: 0xffb838, cB: 0xfff4c8 },
 };
 
 /** Bespoke camera choreography + beat sheets for every boss awakening, The Turning, realms, and beacons. */
@@ -201,6 +226,75 @@ function buildSpecs(): Record<string, CutsceneSpec> {
         { at: 3.1, sound: ['cine_impact', 0.9, 1.1], chroma: 0.5, bloom: 0.95, ring: [m.b_sovereign.cA, 0xff9a3a, 1.4, 18, 0.65, 2.2] },
       ],
     },
+    // 9. Vayuha (Desert Harrier Sovereign): low canyon-skimming dune rush -> dutch-tilt upward whip -> cyclone & twin sand-lightning
+    b_harrier: {
+      id: 'b_harrier', duration: 4.1,
+      keys: [
+        { t: 0.0, eye: [9.5, 1.1, 16.0], look: [0, 2.2, 0], fov: 76, roll: -0.05 },
+        { t: 0.28, eye: [6.8, 1.3, 9.2], look: [0, 3.0, 0], fov: 64, roll: -0.10 },
+        { t: 0.58, eye: [-5.2, 2.0, 5.4], look: [0, 5.8, 0], fov: 50, roll: 0.16 },
+        { t: 0.82, eye: [-9.8, 6.8, 7.2], look: [0, 4.4, 0], fov: 58, roll: -0.06 },
+        { t: 1.0, eye: [-2.4, 3.2, 11.5], look: [0, 3.4, 0], fov: 68, roll: 0 },
+      ],
+      beats: [
+        { at: 0.08, sound: ['cine_rise', 0.95, 1.08], shake: 0.22, vortex: [14, m.b_harrier.cA, 0.2, 2.4], burst: ['vortex', 42, m.b_harrier.cA, m.b_harrier.cB] },
+        { at: 1.15, sound: ['thunder', 1.0, 1.12], chroma: 0.85, bloom: 1.15, shake: 0.65, bolts: [2, 5.8, m.b_harrier.cB, 42, 1.05, 0.65], ring: [m.b_harrier.cA, m.b_harrier.cB, 1.2, 18, 0.72, 1.4], banner: [m.b_harrier.title, m.b_harrier.sub, m.b_harrier.color] },
+        { at: 2.15, sound: ['cine_drop', 1.0, 0.96], chroma: 0.92, bloom: 1.25, shake: 0.78, dome: [19, m.b_harrier.cA, 0.85, 0xfff4c8], bolts: [2, 8.2, m.b_harrier.cA, 40, 0.95, 0.55], burst: ['burst', 56, m.b_harrier.cA, 0xff6e1a] },
+        { at: 3.1, sound: ['wing_flap', 0.95, 0.82], bloom: 0.55, ring: [m.b_harrier.cB, m.b_harrier.cA, 1.5, 16, 0.6, 3.8] },
+      ],
+    },
+    // 10. Marici (Prism Cathedral Seraph): majestic rising spiral around 6 stained-glass wings -> push through iridescent halo
+    b_seraph: {
+      id: 'b_seraph', duration: 4.3,
+      keys: [
+        { t: 0.0, eye: [12.5, 2.2, 10.0], look: [0, 3.4, 0], fov: 66, roll: 0.03 },
+        { t: 0.30, eye: [4.5, 5.2, -11.0], look: [0, 4.2, 0], fov: 56, roll: -0.06 },
+        { t: 0.58, eye: [-10.8, 7.6, -2.5], look: [0, 4.8, 0], fov: 50, roll: 0.05 },
+        { t: 0.80, eye: [-4.2, 5.4, 6.2], look: [0, 4.6, 0], fov: 42, roll: 0.08 },
+        { t: 1.0, eye: [-1.8, 3.8, 11.2], look: [0, 3.8, 0], fov: 64, roll: 0 },
+      ],
+      beats: [
+        { at: 0.1, sound: ['cine_shimmer', 1.0, 1.18], bloom: 0.75, burst: ['vortex', 44, m.b_seraph.cA, m.b_seraph.cB] },
+        { at: 1.25, sound: ['cine_impact', 0.95, 1.22], chroma: 0.88, bloom: 1.25, shake: 0.45, ring: [m.b_seraph.cA, m.b_seraph.cB, 0.9, 17, 0.8, 3.6], bolts: [2, 6.4, m.b_seraph.cA, 46, 0.95, 0.72], banner: [m.b_seraph.title, m.b_seraph.sub, m.b_seraph.color] },
+        { at: 2.35, sound: ['cine_shimmer', 1.0, 1.35], chroma: 1.0, bloom: 1.42, shake: 0.52, ring: [0xffd86b, m.b_seraph.cB, 1.0, 20, 0.85, 5.0], dome: [19, m.b_seraph.cA, 0.9, 0xffffff], bolts: [2, 4.8, m.b_seraph.cB, 48, 0.9, 0.65], burst: ['burst', 60, m.b_seraph.cA, 0xffd86b] },
+        { at: 3.3, sound: ['cine_drop', 0.92, 1.12], chroma: 0.62, bloom: 1.05, ring: [m.b_seraph.cB, m.b_seraph.cA, 1.2, 18, 0.7, 2.2] },
+      ],
+    },
+    // 11. Kalaratri (The Eclipse Weaver): chilling low dolly under 6 scythe-legs -> tilt up into singularity core -> rifts & void floor eruption
+    b_abyssal: {
+      id: 'b_abyssal', duration: 4.5,
+      keys: [
+        { t: 0.0, eye: [-5.5, 0.9, 14.5], look: [0, 2.0, 0], fov: 64, roll: -0.05 },
+        { t: 0.30, eye: [-1.4, 0.75, 6.8], look: [0, 3.4, 0], fov: 52, roll: 0.09 },
+        { t: 0.58, eye: [3.2, 1.4, 5.2], look: [0, 6.2, 0], fov: 44, roll: -0.12 },
+        { t: 0.82, eye: [9.6, 5.8, 7.6], look: [0, 3.6, 0], fov: 58, roll: 0.06 },
+        { t: 1.0, eye: [2.8, 3.2, 11.8], look: [0, 3.4, 0], fov: 66, roll: 0 },
+      ],
+      beats: [
+        { at: 0.1, sound: ['cine_rise', 1.0, 0.68], shake: 0.25, singularity: [2.6, m.b_abyssal.cA, 0.15, 3.6, 2.6], burst: ['vortex', 44, m.b_abyssal.cA, m.b_abyssal.cB] },
+        { at: 1.15, sound: ['cine_impact', 1.0, 0.72], chroma: 0.85, bloom: 1.1, shake: 0.62, rift: [3, 6.5, 13, m.b_abyssal.cA, 0.25, 1.9], hazard: [18, m.b_abyssal.cB, m.b_abyssal.cA, 2.4], banner: [m.b_abyssal.title, m.b_abyssal.sub, m.b_abyssal.color] },
+        { at: 2.3, sound: ['cine_drop', 1.0, 0.66], chroma: 1.05, bloom: 1.38, shake: 0.88, dome: [22, m.b_abyssal.cA, 0.95, m.b_abyssal.cB], ring: [m.b_abyssal.cA, m.b_abyssal.cB, 1.0, 22, 0.85, 0.6], burst: ['burst', 66, m.b_abyssal.cA, m.b_abyssal.cB] },
+        { at: 3.35, sound: ['roar', 0.95, 0.68], chroma: 0.6, bloom: 0.85, shake: 0.5, ring: [m.b_abyssal.cB, 0xffe6f4, 1.4, 19, 0.7, 3.6] },
+      ],
+    },
+    // 12. Suryant (The Solar Arbiter): grand 4.8s climax! Reverent push-in -> 8-line fissures + 6 solar pillars + blinding golden dome + wing crane
+    b_arbiter: {
+      id: 'b_arbiter', duration: 4.8,
+      keys: [
+        { t: 0.0, eye: [0.0, 2.4, 19.5], look: [0, 5.2, 0], fov: 64, roll: 0 },
+        { t: 0.26, eye: [4.8, 1.9, 11.2], look: [0, 7.6, 0], fov: 50, roll: -0.07 },
+        { t: 0.52, eye: [13.5, 11.2, -3.0], look: [0, 7.8, 0], fov: 48, roll: 0.08 },
+        { t: 0.78, eye: [-11.8, 9.4, 9.5], look: [0, 6.8, 0], fov: 54, roll: -0.06 },
+        { t: 1.0, eye: [-2.6, 4.2, 13.5], look: [0, 5.6, 0], fov: 68, roll: 0 },
+      ],
+      beats: [
+        { at: 0.1, sound: ['cine_rise', 1.0, 0.78], bloom: 0.65, burst: ['pillar', 52, m.b_arbiter.cA, m.b_arbiter.cB] },
+        { at: 1.05, sound: ['cine_impact', 1.0, 0.82], chroma: 0.8, bloom: 1.15, shake: 0.72, fissures: [0x6e4b1a, m.b_arbiter.cA, 8, 20], ring: [m.b_arbiter.cA, m.b_arbiter.cB, 1.4, 20, 0.8, 0.8], hazard: [20, 0xd94810, m.b_arbiter.cB, 2.4] },
+        { at: 1.85, sound: ['cine_shimmer', 1.0, 0.96], chroma: 0.9, bloom: 1.35, shake: 0.68, bolts: [6, 9.5, m.b_arbiter.cA, 56, 1.45, 1.05], banner: [m.b_arbiter.title, m.b_arbiter.sub, m.b_arbiter.color] },
+        { at: 2.65, sound: ['cine_drop', 1.0, 0.8], chroma: 1.1, bloom: 1.55, shake: 0.92, dome: [28, m.b_arbiter.cA, 1.1, 0xffffff], ring: [0xffffff, m.b_arbiter.cA, 1.4, 26, 0.95, 5.2], burst: ['burst', 80, m.b_arbiter.cA, 0xffffff] },
+        { at: 3.65, sound: ['cine_impact', 0.95, 1.04], chroma: 0.58, bloom: 1.05, ring: [m.b_arbiter.cB, 0xff6e1a, 1.8, 22, 0.75, 3.2] },
+      ],
+    },
     // THE TURNING (Hardmode World-Fracture after boss:3): camera rockets 38 blocks skyward as violet-blue seams erupt!
     fracture: {
       id: 'fracture', duration: 5.2,
@@ -281,6 +375,7 @@ export class CutsceneDirector {
   private startFov = 75;
   private skipping = false;
   private skipT = 0;
+  private sustained: SustainedVfx[] = [];
 
   // Decaying post-FX channels (also usable for non-hijacking finale pulses like boss deaths!)
   private bar = 0;
@@ -316,6 +411,7 @@ export class CutsceneDirector {
     this.startFov = cam.fov;
     this.skipping = false;
     this.skipT = 0;
+    this.sustained.length = 0;
     return true;
   }
 
@@ -351,6 +447,7 @@ export class CutsceneDirector {
   stop(): void {
     this.spec = null;
     this.skipping = false;
+    this.sustained.length = 0;
     this.bar = this.chroma = this.bloom = this.vig = this.shakeAmt = this.pulseBarT = 0;
     this.applyPost();
   }
@@ -358,11 +455,15 @@ export class CutsceneDirector {
   /** Available cutscene IDs for dev/preview commands. */
   static names(): string[] { return Object.keys(SPECS); }
 
-  /** Resolve a friendly alias (`boss1`..`boss8`, `fracture`, `dim1`, `dim2`, `beacon`) to a spec ID. */
+  /** Lookup a cutscene spec by resolved ID (read-only). */
+  static spec(id: string): CutsceneSpec | null { return SPECS[id] ?? null; }
+
+  /** Resolve a friendly alias (`boss1`..`boss12`, `harrier`, `seraph`, `abyssal`, `arbiter`, `fracture`, `dim1`, `dim2`, `beacon`) to a spec ID. */
   static resolve(name: string): string | null {
     const k = name.trim().toLowerCase();
     if (SPECS[k]) return k;
-    const m = /^boss([1-8])$/.exec(k);
+    if (BOSS_ALIASES[k]) return BOSS_ALIASES[k];
+    const m = /^boss([1-9]|1[0-2])$/.exec(k);
     if (m) return BOSS_KEYS[+m[1] - 1];
     return null;
   }
@@ -378,10 +479,10 @@ export class CutsceneDirector {
     const t = text.trim();
     if (!/^\/?cutscene\b/i.test(t)) return null;
     const arg = t.replace(/^\/?cutscene\s*/i, '').trim();
-    if (!arg || arg === 'list') return 'Cutscenes: boss1..boss8, fracture, dim1, dim2, beacon, stop';
+    if (!arg || arg === 'list') return 'Cutscenes: boss1..boss12, harrier, seraph, abyssal, arbiter, fracture, dim1, dim2, beacon, stop';
     if (arg === 'stop') { this.stop(); return 'Cutscene stopped.'; }
     const resolved = CutsceneDirector.resolve(arg);
-    if (!resolved) return 'Unknown cutscene. Try: boss1..boss8, fracture, dim1, dim2, beacon';
+    if (!resolved) return 'Unknown cutscene. Try: boss1..boss12, harrier, seraph, abyssal, arbiter, fracture, dim1, dim2, beacon';
     const ax = liveBoss ? liveBoss.x : px + fx * 12;
     const ay = liveBoss ? liveBoss.y : py - 1.6;
     const az = liveBoss ? liveBoss.z : pz + fz * 12;
@@ -424,11 +525,14 @@ export class CutsceneDirector {
     this.t += dt;
     if (this.skipping) this.skipT += dt;
 
-    // Fire timed narrative/FX beats
+    // Fire timed narrative/FX beats & refresh sustained BossVfx channels
     if (!this.skipping) {
+      this.updateSustained(dt);
       while (this.beatIdx < spec.beats.length && spec.beats[this.beatIdx].at <= this.t) {
         this.fireBeat(spec.beats[this.beatIdx++]);
       }
+    } else if (this.sustained.length) {
+      this.sustained.length = 0;
     }
 
     const p = clamp(this.t / spec.duration, 0, 1);
@@ -469,6 +573,7 @@ export class CutsceneDirector {
     if (this.t >= spec.duration || (this.skipping && this.skipT >= 0.3)) {
       this.spec = null;
       this.skipping = false;
+      this.sustained.length = 0;
       cam.position.copy(vPlayerEye);
     }
   }
@@ -503,7 +608,60 @@ export class CutsceneDirector {
       }
     }
     if (b.fissures) vfx.fissures(this.ax, this.ay, this.az, b.fissures[0], b.fissures[1], b.fissures[2], b.fissures[3]);
+    if (b.vortex) {
+      const [radius, color, p0 = 0.5, dur = 0] = b.vortex;
+      vfx.vortex(this.ax, this.ay, this.az, radius, color, p0);
+      if (dur > 0) this.sustained.push({ kind: 'vortex', t: 0, dur, radius, color, p0 });
+    }
+    if (b.singularity) {
+      const [radius, color, p0 = 0.4, yOff = 3.2, dur = 0] = b.singularity;
+      vfx.singularity(this.ax, this.ay + yOff, this.az, radius, color, p0);
+      if (dur > 0) this.sustained.push({ kind: 'singularity', t: 0, dur, radius, color, p0, yOff });
+    }
+    if (b.rift) {
+      const [count, radius, length, color, p0 = 0.4, dur = 0] = b.rift;
+      this.emitRifts(vfx, count, radius, length, color, p0);
+      if (dur > 0) this.sustained.push({ kind: 'rift', t: 0, dur, count, radius, length, color, p0 });
+    }
+    if (b.hazard) {
+      const [radius, color, accent, dur = 0] = b.hazard;
+      vfx.hazard(this.ax, this.ay, this.az, radius, color, accent);
+      if (dur > 0) this.sustained.push({ kind: 'hazard', t: 0, dur, radius, color, accent });
+    }
     if (b.burst) this.spawnParticles(b.burst[0], b.burst[1], b.burst[2], b.burst[3]);
+  }
+
+  private emitRifts(vfx: Gfx['bossVfx'], count: number, radius: number, length: number, color: number, progress: number): void {
+    const n = Math.max(1, Math.min(4, Math.round(count)));
+    for (let i = 0; i < n; i++) {
+      const ang = (i / n) * Math.PI * 2 + 0.45;
+      const rx = this.ax + (radius > 0 ? Math.cos(ang) * radius : 0);
+      const rz = this.az + (radius > 0 ? Math.sin(ang) * radius : 0);
+      vfx.rift(rx, this.ay, rz, ang + Math.PI * 0.5, length, color, progress);
+    }
+  }
+
+  private updateSustained(dt: number): void {
+    if (!this.sustained.length) return;
+    const vfx = this.host.gfx.bossVfx;
+    for (let i = this.sustained.length - 1; i >= 0; i--) {
+      const s = this.sustained[i];
+      s.t += dt;
+      if (s.t >= s.dur) {
+        this.sustained.splice(i, 1);
+        continue;
+      }
+      const k = clamp(s.t / s.dur, 0, 1);
+      if (s.kind === 'vortex') {
+        vfx.vortex(this.ax, this.ay, this.az, s.radius, s.color, lerp(s.p0, 1, k));
+      } else if (s.kind === 'singularity') {
+        vfx.singularity(this.ax, this.ay + s.yOff, this.az, s.radius, s.color, lerp(s.p0, 1, k));
+      } else if (s.kind === 'rift') {
+        this.emitRifts(vfx, s.count, s.radius, s.length, s.color, lerp(s.p0, 1, k));
+      } else {
+        vfx.hazard(this.ax, this.ay, this.az, s.radius, s.color, s.accent);
+      }
+    }
   }
 
   private spawnParticles(kind: 'pillar' | 'vortex' | 'burst' | 'rain', count: number, cA: number, cB: number): void {
