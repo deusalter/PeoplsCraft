@@ -51,6 +51,7 @@ export interface AtlasSpreadWords {
   readonly grimoireTab?: string;
   readonly expeditionsTab?: string;
   readonly vaultsTab?: string;
+  readonly sanctumTab?: string;
   readonly groupLabels: Readonly<Record<AtlasRealmGroup, string>>;
   readonly hereTag: string;
   readonly unlockedTag: string;
@@ -79,6 +80,7 @@ export interface AtlasSpreadView {
   onGrimoireMode?(): void;
   onExpeditionsMode?(): void;
   onVaultsMode?(): void;
+  onSanctumMode?(): void;
   onGroup(g: AtlasRealmGroup): void;
   onRow(i: number): void;
   onScroll(d: number): void;
@@ -223,7 +225,14 @@ export function atlasPages(v: AtlasSpreadView): { left: Node[]; right: Node[] } 
   const chosen = rows.length ? Math.max(0, Math.min(rows.length - 1, v.rowIdx)) : 0;
 
   // ---- Left Page (126 x 148): Header + 6 Realm Chips + Tally + 5 Destination Rows ----
-  const left: Node[] = v.onTownMode && w.townTab && v.onVaultsMode && w.vaultsTab
+  const left: Node[] = v.onTownMode && w.townTab && v.onSanctumMode && w.sanctumTab
+    ? [
+      smallPill('jr.atlas.standing', 0, 0, 38, cutSmall(w.standingTab, 34), false, () => v.onStandingMode()),
+      smallPill('jr.atlas.town', 40, 0, 24, cutSmall(w.townTab, 20), false, () => v.onTownMode?.()),
+      smallPill('jr.atlas.atlas', 66, 0, 26, cutSmall(w.atlasTab, 22), true, () => {}),
+      smallPill('jr.atlas.sanctum', 94, 0, 32, cutSmall(w.sanctumTab, 28), false, () => v.onSanctumMode?.()),
+    ]
+    : v.onTownMode && w.townTab && v.onVaultsMode && w.vaultsTab
     ? [
       smallPill('jr.atlas.standing', 0, 0, 38, cutSmall(w.standingTab, 34), false, () => v.onStandingMode()),
       smallPill('jr.atlas.town', 40, 0, 24, cutSmall(w.townTab, 20), false, () => v.onTownMode?.()),

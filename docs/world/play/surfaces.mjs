@@ -1010,6 +1010,19 @@ const UI_BOOKS = {
   'vt_wd_a.solar_aegis_dome': [], 'vt_wd_a.frost_bastion_shell': [], 'vt_wd_a.storm_deflect_lattice': [], 'vt_wd_a.nightlord_eclipse_ward': [],
   'vt_wd_e.solar_aegis_dome': [], 'vt_wd_e.frost_bastion_shell': [], 'vt_wd_e.storm_deflect_lattice': [], 'vt_wd_e.nightlord_eclipse_ward': [],
   'vt_wd_t.solar_aegis_dome': [], 'vt_wd_t.frost_bastion_shell': [], 'vt_wd_t.storm_deflect_lattice': [], 'vt_wd_t.nightlord_eclipse_ward': [],
+  sn_tab: [], sn_left_title: [], sn_right_title: [],
+  'sn_cf.all': [], 'sn_cf.kindled': [], 'sn_cf.unkindled': [],
+  'sn_af.all': [], 'sn_af.solar': [], 'sn_af.frost': [], 'sn_af.storm': [], 'sn_af.void': [],
+  sn_kindled: [], sn_cold: [], sn_track: [], sn_tracked: [],
+  sn_src_boss: [], sn_src_hero: [],
+  sn_camp_tally: ['{n}'], sn_art_tally: ['{n}'], sn_ant: ['{s}'],
+  sn_empty_camp: [], sn_empty_art: [],
+  'sn_cp_n.hearth_bonfire_shrine': [], 'sn_cp_n.frost_lantern_camp': [], 'sn_cp_n.sky_windchime_perch': [], 'sn_cp_n.eclipse_remembrance_altar': [],
+  'sn_cp_z.hearth_bonfire_shrine': [], 'sn_cp_z.frost_lantern_camp': [], 'sn_cp_z.sky_windchime_perch': [], 'sn_cp_z.eclipse_remembrance_altar': [],
+  'sn_cp_b.hearth_bonfire_shrine': [], 'sn_cp_b.frost_lantern_camp': [], 'sn_cp_b.sky_windchime_perch': [], 'sn_cp_b.eclipse_remembrance_altar': [],
+  'sn_ar_n.solar_judgment_pillar': [], 'sn_ar_n.glacial_lance_barrage': [], 'sn_ar_n.tempest_sky_smite': [], 'sn_ar_n.nightlord_eclipse_beam': [],
+  'sn_ar_p.solar_judgment_pillar': [], 'sn_ar_p.glacial_lance_barrage': [], 'sn_ar_p.tempest_sky_smite': [], 'sn_ar_p.nightlord_eclipse_beam': [],
+  'sn_ar_c.solar_judgment_pillar': [], 'sn_ar_c.glacial_lance_barrage': [], 'sn_ar_c.tempest_sky_smite': [], 'sn_ar_c.nightlord_eclipse_beam': [],
 };
 const UI_BOOKS_LONG = new Set(Object.keys(UI_BOOKS).filter((k) => k === 'awk_trigger_how' || /^(awk_h|rxn_desc|boss_u|bty_o|sk_desc|bst_sum|atl_s|ms_d|ms_h|enc_tr|enc_rw|enc_tp|lr_veil|lr_body)\./.test(k)));
 /** Lane crew's words of step 6 (ui-crew.json), and the slots of those that take any. */

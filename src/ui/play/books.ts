@@ -42,6 +42,7 @@ import {
   type MarketReliquarySpreadView,
   type MilestonesSpreadView,
   type RecipeCodexView,
+  type SanctumSpreadView,
   type ShrinesPortalsSpreadView,
   type StandingMode,
   type TownBoardView,
@@ -76,6 +77,16 @@ import {
   saveBuildPresetSlot,
 } from '../models/buildPresets';
 import { codexModel } from '../models/codex';
+import {
+  campShrinesModel,
+  getCampArtsRev,
+  getCampArtsState,
+  orbitalArtsModel,
+  selectOrbitalArt,
+  setCampFilter,
+  setOrbitalArtFilter,
+  trackCampShrine,
+} from '../models/campArtsGuide';
 import {
   getChestsWardsRev,
   getChestsWardsState,
@@ -1576,6 +1587,7 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
       grimoireTab: tx('ui.books:gr_tab'),
       expeditionsTab: tx('ui.books:ex_tab'),
       vaultsTab: tx('ui.books:vt_tab'),
+      sanctumTab: tx('ui.books:sn_tab'),
       groupLabels: {
         all: tx('ui.books:atl_g.all'),
         overworld: tx('ui.books:atl_g.overworld'),
@@ -1624,6 +1636,10 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
     },
     onVaultsMode: () => {
       kept.standingMode = 'vaults';
+      bump();
+    },
+    onSanctumMode: () => {
+      kept.standingMode = 'sanctum';
       bump();
     },
     onGroup: (grp) => {
@@ -2397,6 +2413,118 @@ function buildVaultsWardsView(g: PlayGame, bump: () => void): VaultsWardsSpreadV
   };
 }
 
+function buildSanctumView(g: PlayGame, bump: () => void): SanctumSpreadView {
+  const st = getCampArtsState();
+  const filter = st.campFilter;
+  const cm = campShrinesModel({
+    flags: g.flags,
+    dim: g.dim,
+    filter,
+    trackedCampId: st.trackedCampId,
+    onFilter: (f) => {
+      setCampFilter(f);
+      bump();
+    },
+    onTrackCamp: (id) => {
+      trackCampShrine(id);
+      bump();
+    },
+  });
+  const am = orbitalArtsModel({
+    flags: g.flags,
+    elementFilter: st.artFilter,
+    selectedArtId: st.selectedArtId,
+    onElementFilter: (el) => {
+      setOrbitalArtFilter(el);
+      bump();
+    },
+    onSelectArt: (id) => {
+      selectOrbitalArt(id);
+      bump();
+    },
+  });
+
+  return {
+    campFilter: cm.filter,
+    camps: cm.entries.map((c) => ({
+      id: c.id,
+      name: c.name,
+      biomeZone: c.biomeZone,
+      boonSummary: c.boonSummary,
+      kindled: c.kindled,
+      statusLabel: c.statusLabel,
+      tracked: c.tracked,
+      trackLabel: c.trackLabel,
+      accent: c.accent,
+    })),
+    campShortTally: cm.shortTally,
+    campTally: cm.tallyText,
+    trackedCampId: cm.trackedCampId,
+    artFilter: am.elementFilter,
+    arts: am.entries.map((a) => ({
+      id: a.id,
+      element: a.element,
+      name: a.name,
+      patternSummary: a.patternSummary,
+      dodgeCue: a.dodgeCue,
+      anticipationText: a.anticipationText,
+      source: a.source,
+      sourceLabel: a.sourceLabel,
+      mastered: a.mastered,
+      selected: a.selected,
+      accent: a.accent,
+    })),
+    artTally: am.tallyText,
+    selectedArtId: am.selectedArtId,
+    words: {
+      atlasTab: tx('ui.books:atl_tab'),
+      expeditionsTab: tx('ui.books:ex_tab'),
+      vaultsTab: tx('ui.books:vt_tab'),
+      sanctumTab: tx('ui.books:sn_tab'),
+      leftTitle: tx('ui.books:sn_left_title'),
+      rightTitle: tx('ui.books:sn_right_title'),
+      campFilters: {
+        all: tx('ui.books:sn_cf.all'),
+        kindled: tx('ui.books:sn_cf.kindled'),
+        unkindled: tx('ui.books:sn_cf.unkindled'),
+      },
+      artFilters: {
+        all: tx('ui.books:sn_af.all'),
+        solar: tx('ui.books:sn_af.solar'),
+        frost: tx('ui.books:sn_af.frost'),
+        storm: tx('ui.books:sn_af.storm'),
+        void: tx('ui.books:sn_af.void'),
+      },
+      emptyCamp: tx('ui.books:sn_empty_camp'),
+      emptyArt: tx('ui.books:sn_empty_art'),
+    },
+    onAtlasMode: () => {
+      kept.standingMode = 'atlas';
+      bump();
+    },
+    onExpeditionsMode: () => {
+      kept.standingMode = 'expeditions';
+      bump();
+    },
+    onVaultsMode: () => {
+      kept.standingMode = 'vaults';
+      bump();
+    },
+    onCampFilter: (f) => {
+      cm.onFilter(f);
+    },
+    onTrackCamp: (id) => {
+      cm.onTrackCamp(id);
+    },
+    onArtFilter: (el) => {
+      am.onElementFilter(el);
+    },
+    onSelectArt: (id) => {
+      am.onSelectArt(id);
+    },
+  };
+}
+
 /** Where the journal was shut, kept between openings as the book is one book. */
 const kept = {
   section: 'guide' as JournalSection, chapter: -1, step: -1,
@@ -2457,6 +2585,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
   const grimoire = buildInfusionGrimoireView(g, bump);
   const expeditions = buildExpeditionsView(g, bump);
   const vaults = buildVaultsWardsView(g, bump);
+  const sanctum = buildSanctumView(g, bump);
   const loadout = buildLoadoutView(g, bump);
   const buildPresets = buildPresetsSpreadView(g, bump);
   const forgePlanner = buildForgePlannerView(g, bump);
@@ -2565,6 +2694,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
     grimoire,
     expeditions,
     vaults,
+    sanctum,
     crew, member: kept.member,
     crewMode: kept.crewMode,
     onCrewMode: (mode) => { kept.crewMode = mode; bump(); },
@@ -2614,7 +2744,7 @@ export function journalWindow(g: PlayGame): PlayWindow {
     build: (ui: Ui): Node => journalScreen(journalView(g, () => { local++; ui.invalidate(); }), ui),
     // distances are read to 4 m, so a walk with the book open redraws it now and then and not every frame
     closed: sendClosed((op) => g.invc.send(op), true),
-    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${getBuildPresetsRev()}|${getForgePlannerRev()}|${getCrucibleBriefingRev()}|${getShrinePortalGuideRev()}|${getMarketReliquaryRev()}|${getInfusionEchoRev()}|${getRuinsHazardsRev()}|${getChestsWardsRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
+    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${getBuildPresetsRev()}|${getForgePlannerRev()}|${getCrucibleBriefingRev()}|${getShrinePortalGuideRev()}|${getMarketReliquaryRev()}|${getInfusionEchoRev()}|${getRuinsHazardsRev()}|${getChestsWardsRev()}|${getCampArtsRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
   };
 }
 
