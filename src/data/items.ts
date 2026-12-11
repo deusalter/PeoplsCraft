@@ -231,6 +231,15 @@ acc('spore_sprite_echo', 'Hollow Spore-Sprite', 'charm', 0x4ae6b8, 0xc07bff, 3, 
 acc('storm_owl_echo', 'Tempest Owl Echo', 'feather', 0x6ce8ff, 0xfff0a0, 4, { crit: 0.12 });
 acc('prism_seraph_echo', 'Prism Seraph Echo', 'crown', 0xf6a0f0, 0x6ce8ff, 5, { def: 6, mana: 30 });
 acc('cleft_moon_echo', 'Sundered-Moon Echo', 'gem', 0xff5ce0, 0xfff0d0, 6, { dmg: 0.1, crit: 0.08 });
+// 8 build-defining endgame relic accessories
+acc('blood_chalice', 'Crimson Chalice', 'bowl', 0xd82444, 0xd8a83c, 4, { melee: 0.16, crit: 0.08, hp: 35 });
+acc('storm_capacitor', 'Storm Capacitor', 'gear', 0x4ee0ff, 0xffe46b, 4, { atkSpeed: 0.14, speed: 0.14, crit: 0.08 });
+acc('frost_lens', 'Glacial Prism Lens', 'lens', 0x70f0ff, 0xd8f8ff, 4, { magic: 0.16, crit: 0.09, manaRegen: 3.5 });
+acc('rift_compass', 'Astral Way-Compass', 'coin', 0x5c7eff, 0xffe27a, 5, { summon: 0.18, speed: 0.14, mana: 45 });
+acc('sun_sigil', 'Solar Crucible Sigil', 'sigil', 0xffd84a, 0xc84418, 5, { def: 12, hp: 45, dmg: 0.14 });
+acc('nightlord_signet', 'Nightlord Signet', 'ring', 0x2c2448, 0xb068ff, 6, { dmg: 0.18, crit: 0.12, mana: 50, def: 10 });
+acc('wind_band', 'Zephyr Stride Band', 'bracer', 0x78e8c8, 0xf4f8ff, 3, { speed: 0.12, ranged: 0.12, crit: 0.06 });
+acc('seam_heart', 'Heart of the Seam', 'amulet', 0x5ab8ff, 0xc878ff, 5, { hp: 50, def: 10, dmg: 0.12, manaRegen: 3 });
 
 // ---- generated gear ----
 const TOOL: [string, ToolKind, string, number][] = [['pickaxe', 'pick', 'Pick', 0.5], ['axe', 'axe', 'Axe', 0.75], ['shovel', 'shovel', 'Shovel', 0.4]];

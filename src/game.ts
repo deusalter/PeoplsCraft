@@ -50,6 +50,9 @@ import { UltView, type UltKind } from './render/ultView';
 import { SlashArcs } from './render/slashArc';
 import { PedestalView } from './render/pedestalView';
 import { StationView } from './render/stationView';
+import { TemperAuraView } from './render/temperAura';
+import { OffhandView } from './render/offhandView';
+import { elementOfSkill } from './data/synergy';
 import { bestMountIn } from './data/mounts';
 import { bestEchoIn } from './data/echoes';
 import { type ZiplinePost, type ZiplineRide, stepZiplineRide, ziplineBroken, ziplinePlaced } from './sim/zipline';
@@ -122,7 +125,7 @@ export class Game {
   readonly player = new Player(); readonly interact: Interact; readonly debug: DebugOverlay; climate: Climate;
   readonly session: Session; readonly invc: InvClient; readonly blocks: BlockClient; readonly combat: Combat; readonly fx: FxPlay;
   readonly particles = new Particles(); readonly boxes = new BoxBatch(); readonly slash = new SlashView(); readonly grappleView = new GrappleView(); readonly afterimages = new AfterimageView(); readonly beacons = new BeaconView(); readonly haloView = new HaloView(); readonly audio = new GameAudio();
-  readonly domainShift: DomainShift; readonly moonswordView: MoonswordView; readonly tempestView: TempestView; readonly solarView: SolarView; readonly frostView: FrostView; readonly voidView: VoidView; readonly combatJuice: CombatJuice; readonly ambientFx: AmbientFxView; readonly ultView: UltView; readonly mountView: MountView; readonly echoView: EchoView; readonly ziplineView: ZiplineView; readonly starfallView: StarfallView; readonly slashArcs: SlashArcs; readonly pedestals: PedestalView; readonly stationView: StationView; readonly artView: ArtVfxView; readonly beamView: BeamView; readonly trialView: TrialView;
+  readonly domainShift: DomainShift; readonly moonswordView: MoonswordView; readonly tempestView: TempestView; readonly solarView: SolarView; readonly frostView: FrostView; readonly voidView: VoidView; readonly combatJuice: CombatJuice; readonly temperAura: TemperAuraView; readonly offhandView: OffhandView; readonly ambientFx: AmbientFxView; readonly ultView: UltView; readonly mountView: MountView; readonly echoView: EchoView; readonly ziplineView: ZiplineView; readonly starfallView: StarfallView; readonly slashArcs: SlashArcs; readonly pedestals: PedestalView; readonly stationView: StationView; readonly artView: ArtVfxView; readonly beamView: BeamView; readonly trialView: TrialView;
   resCharge = 0; concerto = 0;
   activeSkill = ''; activeSkillCount = 0; activeSkillCd = 0;
   awakening: { act: number; done: number; total: number; next: string } | null = null;
@@ -222,6 +225,8 @@ export class Game {
     this.frostView = new FrostView(this.gfx.scene);
     this.voidView = new VoidView(this.gfx.scene);
     this.combatJuice = new CombatJuice(this.gfx.scene);
+    this.temperAura = new TemperAuraView();
+    this.offhandView = new OffhandView();
     this.ambientFx = new AmbientFxView(this.gfx.scene);
     this.ultView = new UltView(this.gfx.scene);
     this.mountView = new MountView(this.gfx.scene);
@@ -281,6 +286,7 @@ export class Game {
         this.combatJuice.spawnParryClash(x, y, z, 0xffd252);
         this.combatJuice.triggerHitStop(48);
         this.combatJuice.triggerCamPunch(0.45, 0, 0.28, -3.0);
+        this.offhandView.triggerParryWard(true);
       },
       onBossSummon: (mobIdx, x, y, z) => this.onBossSummon(mobIdx, x, y, z),
       onBossDeath: (mobIdx, x, y, z) => this.onBossDeath(mobIdx, x, y, z),
@@ -376,8 +382,8 @@ export class Game {
     this.gauntletMesh.position.set(0, 0, 0.08); this.gauntletMesh.visible = false; this.gauntletMesh.frustumCulled = false;
     this.gauntletTrimMesh = new THREE.Mesh(buildSculptedGauntletTrimGeo(), new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, toneMapped: false }));
     this.gauntletTrimMesh.position.set(0, 0, -0.015); this.gauntletTrimMesh.visible = false; this.gauntletTrimMesh.frustumCulled = false;
-    this.handGroup.add(this.armMesh, this.gauntletMesh, this.gauntletTrimMesh, this.itemMesh);
-    this.leftHandGroup.add(this.leftArmMesh); this.leftHandGroup.visible = false;
+    this.handGroup.add(this.armMesh, this.gauntletMesh, this.gauntletTrimMesh, this.itemMesh, this.temperAura.group);
+    this.leftHandGroup.add(this.leftArmMesh, this.offhandView.group); this.leftHandGroup.visible = false;
     this.gfx.handScene.add(this.handGroup, this.leftHandGroup);
 
     this.loading = loadingMenu();
@@ -569,6 +575,8 @@ export class Game {
     this.trialView.dispose();
     this.stationView.dispose();
     this.beamView.dispose();
+    this.temperAura.dispose();
+    this.offhandView.dispose();
     this.combatJuice.dispose();
     this.ambientFx.dispose();
     this.voidView.dispose();
@@ -820,6 +828,7 @@ export class Game {
       this.audio.play('swing', 0.65, 1.45);
       this.onSwing(false);
       this.slashArcs.spawnParryRing(p.x, p.y + 1.05, p.z);
+      this.offhandView.triggerParryWard(false);
     }
     if (p.mantled) {
       this.audio.play('step_stone', 0.75, 1.25);
@@ -1256,6 +1265,12 @@ export class Game {
         this.handGroup.rotation.z += isMelee ? 0.94 : 0.98;
       }
     }
+    this.temperAura.setLevel(h?.t ?? 0);
+    this.temperAura.update(dt, this.time);
+    this.offhandView.setElement(this.activeSkill ? (elementOfSkill(this.activeSkill) ?? '') : '');
+    this.offhandView.setConcertoReady(this.concerto >= 100);
+    this.offhandView.update(dt, this.time);
+    if (this.offhandView.isActive) this.leftHandGroup.visible = true;
     const l = this.world.getLight(Math.floor(p.x), Math.floor(p.y + p.eye), Math.floor(p.z));
     const glow = key ? this.models.glowColor(key) : null;
     const em = glow ? Math.min(0.85, glow.strength * 0.48) : d?.block !== undefined && BLOCKS[d.block].emissive > 100 ? 0.5 : 0;

@@ -206,6 +206,12 @@ loose('duelist_2', 1, 'tinker', ['seam_essence', 4], ['eclipse_bar', 6], ['moon_
 loose('crucible_0', 1, 'tinker', ['seam_essence', 5], ['cinder_bar', 6], ['gold_bar', 5]);
 loose('crucible_1', 1, 'tinker', ['cairn_seal', 1], ['cinder_bar', 8], ['seam_essence', 6]);
 loose('crucible_2', 1, 'tinker', ['seam_essence', 5], ['cinder_bar', 6], ['eclipse_bar', 4]);
+// ---- 5 build-defining endgame relic accessory recipes (<= 9 grid cells each) ----
+loose('wind_band', 1, 'anvil', ['feather', 3], ['gold_bar', 2], ['umbrite_bar', 2], ['moth_dust', 1]);
+loose('blood_chalice', 1, 'tinker', ['vampire_fang', 1], ['heart_locket', 1], ['seam_essence', 3], ['cinder_bar', 3]);
+loose('storm_capacitor', 1, 'tinker', ['storm_plume', 1], ['aether_bar', 3], ['seam_essence', 3], ['mana_crystal', 2]);
+loose('frost_lens', 1, 'runeloom', ['frost_fang', 2], ['lumenite', 2], ['prism_bar', 2], ['glass', 1], ['mana_crystal', 2]);
+loose('seam_heart', 1, 'tinker', ['soul_reliquary', 1], ['seam_essence', 4], ['prism_heart', 1], ['eclipse_bar', 2]);
 
 // ---- tier gear ----
 const HELM = ['MMM', 'M M'], CHEST = ['M M', 'MMM', 'MMM'], LEGS = ['MMM', 'M M', 'M M'];
